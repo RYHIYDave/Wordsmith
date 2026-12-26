@@ -1,0 +1,344 @@
+// THE RANGER IN THE PAINT OF THE OTHER TEN, behind a switch that is OFF (`RANGER_CALM`; it needs `RANGER_ANEW` on as well). HE is not touched: the same scout in the same things (art/ranger_anew.ts), on
+// his own bones, in his own pose, of his own size. Only the brush is another: large flat pieces under the one hard light, each stuff in three to five clear tones, a dark line only where one form lies over
+// another. It takes what paintRangerAnew takes and gives what that gives.
+//   WHAT IS LARGE NOW: his tunic ends in seven leaves, each folded once down its middle; its body, its short caps and his lime sleeves are three things apart; his cloak falls in eight long planes, each of one
+//   tone from the shoulder to the hem; a boot is a shaft, a cuff and a foot; his bow one clean limb up and one down. His face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
+//   LEFT OUT, as at his size they were only dots: the lacing of the tunic, the straps of his bracers, the thread over the cloak's hem, the cords round the bow's limbs, the seam of the boots, the pouch at his belt.
+//   NOT YET HERE (he only stands): the arrow's ghost, the snare, the horn, the squirrel, his six other bows. They are in art/ranger_anew.ts and come with his moves.
+import type { Light } from '../engine/px';
+import type { TailRoot } from '../engine/tails';
+import { Sculpt } from '../dev/sculpt';
+import { CYAN } from './kit';
+import { ARROW_LONG, BOW_BRACE, BOW_HALF } from './moves3';
+import type { RuAround, RuFrame, RuSide } from './ranger_up';
+import { ruOnBack } from './ranger_up_moves';
+import { CANVAS3, girdle, mid, stage } from './skin';
+import type { Sheet } from './skin';
+import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from './skeleton';
+import type { Build, Posed, Skeleton, V3 } from './skeleton';
+import { WU_RIM, WU_SPIN, turnedStage } from './warrior_up';
+import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
+import type { Stuff } from './anew_solid';
+
+/** THE SWITCH: off. */
+export const RANGER_CALM = { on: false };
+
+// ---- HIS STUFFS: his own colours (art/ranger_anew.ts), seven tones each; which of them are used, and where one ends, is in `steps` ----
+/** THE ONE DARK of every line in him, and of his outline: a line that runs over two stuffs stays one line. */
+const INK = '#120f2c';
+const WOOL = ramp7(INK, '#143a4a', '#185a44', '#258242', '#50aa46', '#94d05a', '#e2f3a0');
+const SLEEVE = ramp7(INK, '#19405a', '#1f6a50', '#3a9a4e', '#79c856', '#c6ea74', '#e8f79c');
+const FELT = ramp7(INK, '#152f60', '#0f5078', '#127c90', '#26a6a6', '#5cd0bc', '#c4f2d4');
+const CLOAK = ramp7(INK, '#162a58', '#134c74', '#18768a', '#36a4a4', '#7cd0b8', '#d2f2d0');
+const LINING = ramp7(INK, '#16204e', '#173662', '#1a4e72', '#246c84', '#3f8c92', '#7cc0b0');
+const LEATHER = ramp7(INK, '#2a1640', '#43204a', '#5f2c54', '#7e4060', '#9a586a', '#cc8a80');
+const CUFF = ramp7(INK, '#412146', '#683650', '#92525a', '#b87866', '#dcaa82', '#fae0b2');
+const GLOVE = ramp7(INK, '#24133a', '#3c1c44', '#57284c', '#763c54', '#a05c62', '#dca084');
+const HOSE = ramp7(INK, '#1b1a4a', '#2a2868', '#3e3c86', '#5856a2', '#8480c0', '#c4bce0');
+const PINKS = ramp7(INK, '#640e56', '#a01a66', '#d6307a', '#f25a88', '#ff8c98', '#ffb6ac');
+const HAIR = ramp7(INK, '#2e1830', '#4a2430', '#6c382c', '#925432', '#bc7e46', '#eab878');
+const FACE = ramp7(INK, '#5c3462', '#945a70', '#c4857e', '#e8b092', '#fad6b0', '#fde2c0');
+const BOWWOOD = ramp7(INK, '#221d62', '#342d8c', '#4a42b0', '#6a62d0', '#8e86ea', '#bab2fa');
+const VANE = ramp7(INK, '#0c6a80', '#1494ac', '#22d0e0', '#6ce8ee', '#b8fff8', '#dcfffa');
+const INK7 = ramp7(...Array.from({ length: 7 }, () => INK));
+
+const D = Math.PI / 180;
+const HEAD_K = 1.1, HEAD_UP = 0.6, CAP_TIP = 16, CAP_COCK = 12, CAP_UP = 0.66;
+const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
+const sum = (...v: V3[]): V3 => v.reduce((a, b) => add(a, b));
+const squareTo = (v: V3, w: V3): V3 => norm(sub(v, mul(w, dot(v, w))), [1, 0, 0]);
+const floor = (p: V3, z = 0): V3 => (p[2] < z ? [p[0], p[1], z] : p);
+const bez = (a: V3, c: V3, b: V3, k: number): V3 => add(add(mul(a, (1 - k) * (1 - k)), mul(c, 2 * k * (1 - k))), mul(b, k * k));
+
+/**
+ * HIS FACE, by how far round he is turned from who looks on (degrees). 1 to 6: his skin's tones; K: the dark of an eye and of his mouth; w: the light in it; B b h: his brows and his moustache, brown, in
+ * three tones. The cap's shade lies over his brow in one band; the moustache is the thing to know him by, so it is as dark as his hair and nothing else in his face is.
+ */
+const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
+  '-45': { x: -6, y: -3, rows: ['...22222', '45bbb5bb', '455wK5K3', '45555643', '44545664', '44hhhhb.', '4hhhhhb.', '4h4554b.', '..4544..'] },
+  '0': { x: -5, y: -3, rows: ['222222222', '5bbb5bbb3', '4wK555Kw3', '.55565443', '.55466443', '.4hhhhhb3', '.hhhhhhhb', '.h45554b.', '..45554..', '...444...'] },
+  '45': { x: -3, y: -3, rows: ['.222....', '.bb5bbb.', '.5K5Kw54', '.5655554', '.6655554', '.hhhhh54', '.hhhhhh4', '..4554h3', '..45543.', '...443..'] },
+  '90': { x: -2, y: -2, rows: ['..2....', '..5bb..', '..5Kw54', '.655554', '.645554', '..hhh54', '..hhhh4', '..55h54', '..5554.'] },
+  '-90': { x: -3, y: -2, rows: ['..22...', '4bbb...', '4wK4...', '44445..', '44443..', '4hhhb..', '4hhhh..', '34h44..', '.3444..'] },
+};
+
+/** HIM AT A POSE, from one of his sides. */
+export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, around: RuAround = {}, rim: string | null = WU_RIM): RuFrame {
+  const { spin, camera: view, ax } = WU_SPIN[side];
+  const raw = stage(view, ax, CANVAS3.ay, CANVAS3);
+  const parts: Sheet[] = [], part0 = raw.part;
+  raw.part = (where) => { const p = part0(where); parts.push(p); return p; };
+  const st = turnedStage(raw, spin), eye = st.eye;
+  const b = new Solid7();
+  b.sun = 0.55;
+  b.overOwn = true;
+  b.dotsOwn = true;
+  const [, , pel] = trunkOf(B, s);
+  const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
+  const wind = around.wind ?? 0, from = around.past ?? around.prev ?? null;
+  const lag: V3 = from ? mul(sub(s.pelvis, from.pelvis), -0.6) : [0, 0, 0], lagC: V3 = len(lag) > 6 ? mul(lag, 6 / len(lag)) : lag;
+  const [aS, aE, aW] = B.armR, [lH, lK, lA] = B.legR;
+
+  const cloth: Partial<Stuff> = { whole: 9, seam: 0.8, takes: 0 };
+  const wool = b.stuff({ ramp: WOOL, gain: 1.35, lift: 0.05, steps: [1, 2, 2, 3, 3, 4, 5], ...cloth });
+  const under = b.stuff({ ramp: WOOL, gain: 0.7, lift: -0.1, steps: [1, 1, 1, 2, 2, 2, 2], whole: 8, takes: 0 });
+  const sleeve = b.stuff({ ramp: SLEEVE, gain: 1.35, lift: 0.1, steps: [2, 2, 2, 4, 4, 5, 5], whole: 8, seam: 0.6, takes: 0 });
+  const cloak = b.stuff({ ramp: CLOAK, gain: 1.4, lift: 0.03, steps: [1, 1, 2, 3, 3, 4, 5], ...cloth });
+  const lining = b.stuff({ ramp: LINING, gain: 0.9, lift: -0.06, steps: [1, 1, 1, 2, 2, 3, 3], whole: 9, takes: 0 });
+  const boot = b.stuff({ ramp: LEATHER, gain: 1.35, lift: 0.05, steps: [2, 2, 2, 3, 3, 5, 5], whole: 7, seam: 0.7, takes: 0 });
+  const leather = b.stuff({ ramp: LEATHER, gain: 1.3, lift: 0.04, steps: [2, 2, 2, 3, 3, 5, 5], whole: 6, seam: 0.6, takes: 0 });
+  const cuff = b.stuff({ ramp: CUFF, gain: 1.3, lift: 0.0, steps: [2, 2, 2, 4, 4, 5, 5], whole: 5, seam: 0.5, takes: 0 });
+  const glove = b.stuff({ ramp: GLOVE, gain: 1.3, lift: 0.04, steps: [2, 2, 2, 3, 3, 4, 4], whole: 5, seam: 0.5, takes: 0 });
+  const hose = b.stuff({ ramp: HOSE, gain: 1.35, lift: 0.06, steps: [2, 2, 2, 2, 4, 5, 5], whole: 8, seam: 0.8, takes: 0 });
+  const pink = b.stuff({ ramp: PINKS, gain: 1.2, lift: 0.06, steps: [2, 2, 2, 3, 4, 4, 4], whole: 5, seam: 0.5, takes: 0 });
+  const hair = b.stuff({ ramp: HAIR, gain: 1.2, lift: 0.04, steps: [1, 2, 2, 3, 3, 4, 4], whole: 4, takes: 0 });
+  const skin = b.stuff({ ramp: FACE, gain: 0.95, lift: 0.18, steps: [3, 3, 3, 3, 4, 5, 5], least: 2, whole: 3, takes: 0 });
+  const wood = b.stuff({ ramp: BOWWOOD, gain: 1.5, lift: 0.06, steps: [2, 2, 3, 3, 4, 5, 5], least: 2, whole: 5, bold: 1.6, takes: 0 });
+  const vane = b.stuff({ ramp: VANE, gain: 1.1, lift: 0.08, steps: [2, 2, 2, 3, 3, 4, 4], whole: 4, seam: 0.5, takes: 0, bold: 1.3, glows: true });
+  const ink = b.stuff({ ramp: INK7, takes: 0 }), brown = b.stuff({ ramp: HAIR, takes: 0 }), mark = b.stuff({ ramp: FACE, takes: 0 }), pale = b.stuff({ ramp: ramp7('#5a4a66', '#8a7a8c', '#b8aab0', '#dccfc8', '#f2e8dc', '#fff8ea', '#ffffff'), takes: 0 });
+  let capTone: ((t: number, p: V3) => number) | null = null;
+  const felt: number = b.stuff({ ramp: FELT, lift: 0.075, whole: 6, takes: 0, paint: (_u, _v, t, p) => (capTone ? [felt, capTone(t, p)] : 0) });
+
+  // ---- HIS LEGS: dark hose, tall boots with one broad turned cuff ----
+  for (const S of ['L', 'R'] as const) {
+    const L = S === 'L', hip = L ? s.hipL : s.hipR, knee = L ? s.kneeL : s.kneeR, ankle = L ? s.ankleL : s.ankleR, heel = L ? s.heelL : s.heelR, toe = L ? s.toeL : s.toeR;
+    const fd = norm(sub(toe, heel)), td = norm(sub(knee, hip)), sd = norm(sub(ankle, knee)), tf = squareTo(fd, td), ts = norm(cross(td, tf)), sf = squareTo(fd, sd), ss = norm(cross(sd, sf));
+    const T = (t: number, r: number): V3[] => ring(lerp3(hip, knee, t), mul(tf, r), mul(ts, r), 6);
+    const C = (t: number, r: number, k = 0): V3[] => ring(add(lerp3(knee, ankle, t), mul(sf, -k)), mul(sf, r), mul(ss, r * 0.96), 6);
+    b.loft(`leg${S}`, hose, [T(-0.05, lH + 0.7), T(0.5, lH + 0.4), T(1.0, lK + 0.8)], { cap: [true, true] });
+    b.loft(`leg${S}`, hose, [C(-0.06, lK + 0.8), C(0.3, lK + 0.5)], { cap: [true, true] });
+    b.loft(`boot${S}`, boot, [C(0.2, lK + 0.5), C(0.45, lK + 0.75, 0.25), C(0.78, lA + 0.85), C(1.06, lA + 0.85)], { cap: [true, true] });
+    b.loft(`cuff${S}`, cuff, [C(0.1, lK + 0.7), C(0.12, lK + 1.3), C(0.32, lK + 1.5), C(0.33, lK + 0.6)], { cap: [false, false] });
+    const fu0 = norm(sub([0, 0, 1], mul(fd, fd[2])), [0, 0, 1]), fs = norm(cross(fu0, fd)), F = len(sub(toe, heel));
+    const row = (x: number, w: number, hi: number): V3[] => ([[-1, 0], [-0.85, 0.68], [0, 1], [0.85, 0.68], [1, 0]] as const).map(([l, z]) => floor(sum(heel, mul(fd, x), mul(fs, l * w), mul(fu0, z * hi)), 0.02));
+    b.loft(`foot${S}`, boot, [row(-0.8, 1.7, 3.6), row(F * 0.3, 2.1, 4.2), row(F * 0.72, 2.5, 3.0), row(F + 0.7, 1.6, 1.7)], { cap: [true, true] });
+  }
+
+  // ---- HIS TUNIC: green wool, close at the ribs, drawn in by a dark belt ----
+  const rows: { c: V3; x: V3; y: V3 }[] = [
+    { c: add(s.pelvis, mul(hu, -1.2)), x: mul(hf, B.pelvisDeep + 1.0), y: mul(hl, B.pelvisHalf + 0.9) },
+    { c: s.waist, x: mul(norm(add(hf, s.belly[0])), B.waistDeep + 1.1), y: mul(norm(add(hl, s.belly[1])), B.waistHalf + 0.9) },
+    { c: s.ribs, x: mul(cf, B.ribDeep + 0.9), y: mul(cl, B.ribHalf + 0.6) },
+    { c: add(s.ribs, mul(cu, 4.4)), x: mul(cf, B.ribDeep + 1.0), y: mul(cl, B.shoulderHalf - 1.0) },
+    { c: add(s.neck, mul(cu, -1.4)), x: mul(cf, B.ribDeep - 1.2), y: mul(cl, B.shoulderHalf - 3.8) },
+  ];
+  b.loft('trunk', wool, rows.map((r) => ring(r.c, r.x, r.y, 8, undefined, 22.5)), { cap: [true, true] });
+  const onBody = (h: number, deg: number, out: number): V3 => {
+    const i = Math.min(rows.length - 2, Math.floor(h)), at = (r: { c: V3; x: V3; y: V3 }): V3 => sum(r.c, mul(r.x, Math.cos(deg * D) * (1 + out / len(r.x))), mul(r.y, Math.sin(deg * D) * (1 + out / len(r.y))));
+    return lerp3(at(rows[i]), at(rows[i + 1]), h - i);
+  };
+  // (the quiver's strap, one dark band across him)
+  {
+    const pts = [[3.35, -46], [2.7, -16], [2.0, 14], [1.35, 48]] as const, strip = (d: number, o: number): V3[] => pts.map(([h, a]) => onBody(h + d, a, o));
+    b.loft('strap', glove, [strip(0.24, 0.5), strip(-0.2, 0.5)], { open: true });
+  }
+
+  // ---- ITS SKIRT: seven leaves, each folded down its middle, over a dark underskirt; a thigh pushes it out, and it follows him (the sums of art/ranger_anew.ts) ----
+  const waistRing = girdle(pel, 0.55, 1.4), hipMid = mid(s.hipL, s.hipR), hem = Math.max(3.5, hipMid[2] - B.thigh * 0.24);
+  const skirtAt = (deg: number): { top: V3; low: V3; out: V3 } => {
+    const a = deg * D, outH = norm(add(mul(hf, Math.cos(a)), mul(hl, Math.sin(a)))), outF = norm([outH[0], outH[1], 0], [1, 0, 0]);
+    const top = sum(waistRing.c, mul(norm(waistRing.u), Math.cos(a) * len(waistRing.u)), mul(norm(waistRing.v), Math.sin(a) * len(waistRing.v)));
+    const base = Math.hypot(len(waistRing.u) * Math.cos(a), len(waistRing.v) * Math.sin(a)) + 0.7, centre: V3 = [hipMid[0], hipMid[1], 0];
+    let out = base, rest = -Infinity;
+    for (const [hip, knee] of [[s.hipL, s.kneeL], [s.hipR, s.kneeR]] as const) for (const k of [0.2, 0.32, 0.44]) {
+      const pt = lerp3(hip, knee, k);
+      if (pt[2] < hem - 3) continue;
+      const rel: V3 = [pt[0] - centre[0], pt[1] - centre[1], 0], radial = dot(rel, outF);
+      if (Math.abs(dot(rel, [-outF[1], outF[0], 0])) < 3.2 + lK && radial + lK + 1.3 > out) { out = radial + lK + 1.3; rest = Math.max(rest, pt[2]); }
+    }
+    const lowZ = out > base + 2 ? Math.max(hem, rest - lK * 0.3) : hem, flutter = Math.sin((wind + deg / 360) * Math.PI * 2) * 0.35;
+    let low: V3 = add([centre[0] + outF[0] * out, centre[1] + outF[1] * out, lowZ], add(lagC, mul(outF, flutter)));
+    const tilt = clamp((1 - Math.max(0, hu[2]) - 0.12) / 0.3);
+    if (tilt > 0) {
+      const sa = Math.sin(a), knee = Math.abs(sa) < 0.3 ? mid(s.kneeL, s.kneeR) : sa > 0 ? s.kneeL : s.kneeR, hip = Math.abs(sa) < 0.3 ? hipMid : sa > 0 ? s.hipL : s.hipR;
+      low = lerp3(low, add(lerp3(hip, knee, 0.75), mul(outH, lK + 1.4)), tilt);
+    }
+    return { top, low: floor(low, 2.2), out: outH };
+  };
+  {
+    const N = 7, W = 360 / N, cols = Array.from({ length: 14 }, (_, i) => skirtAt((i * 360) / 14));
+    b.loft('under', under, [cols.map((c) => c.top), cols.map((c) => add(c.low, mul(c.out, -0.5)))], { back: lining });
+    for (let i = 0; i < N; i++) {
+      const a = i * W + 4, m = skirtAt(a), l = skirtAt(a - W * 0.5), r = skirtAt(a + W * 0.5), dn = norm(sub(m.low, m.top)), behind = Math.cos(a * D) < -0.2, o = (c: { out: V3 }, k: number): V3 => mul(c.out, k);
+      const T: V3[] = [add(l.top, o(l, 0.3)), add(m.top, o(m, 0.9)), add(r.top, o(r, 0.3))], M: V3[] = [add(lerp3(l.top, l.low, 0.74), o(l, 0.5)), add(lerp3(m.top, m.low, 0.86), o(m, behind ? 0.2 : 1.9)), add(lerp3(r.top, r.low, 0.74), o(r, 0.5))];
+      const tip = floor(sum(m.low, mul(dn, behind ? 0.4 : 3.3 + [0.6, 0, 0.8, 0.2, 0.7, 0, 0.4][i]), o(m, 0.9)), 0.6);
+      for (const [x, y] of [[0, 1], [1, 2]] as const) {
+        // (one plane from the belt to its point: one tone)
+        const n = norm(cross(sub(M[x], T[y]), sub(M[y], T[x])), [0, 0, 1]);
+        const dk = x === 0 ? -0.22 : 0.12;
+        b.tri(`leaf${i}`, wool, T[x], M[x], M[y], dk, under, undefined, n);
+        b.tri(`leaf${i}`, wool, T[x], M[y], T[y], dk, under, undefined, n);
+        b.tri(`leaf${i}`, wool, M[x], tip, M[y], dk, under, undefined, n);
+      }
+    }
+  }
+  {
+    const belt = girdle(pel, 0.62, 1.15), r = (z: number, o: number): V3[] => ring(add(belt.c, mul(hu, z)), mul(hf, len(belt.u) + o), mul(hl, len(belt.v) + o), 8, undefined, 22.5);
+    b.loft('belt', glove, [r(-1.2, 0.4), r(-1.1, 1.4), r(1.0, 1.4), r(1.1, 0.4)]);
+    b.block('buckle', vane, add(belt.c, mul(hf, len(belt.u) + 1.5)), mul(hl, 1.3), mul(hu, 1.1), mul(hf, 0.35));
+  }
+
+  // ---- HIS NECKERCHIEF: a roll round his neck, its corner folded down on his chest ----
+  {
+    const c = add(s.neck, add(mul(cf, 0.45), mul(cu, -1.35))), r = (z: number, o: number, sag: number): V3[] => ring(add(c, mul(cu, z)), mul(cf, 3.0 + o), mul(cl, 3.3 + o), 8, undefined, 22.5).map((p) => add(p, mul(cu, -sag * Math.max(0, dot(norm(sub(p, c)), cf)))));
+    b.loft('kerchief', pink, [r(1.3, -0.3, 0.6), r(0.8, 1.0, 0.9), r(-1.3, 1.3, 1.3), r(-1.6, 0.2, 1.2)]);
+    const f = onBody(3.55, 0, 1.6), lft = onBody(3.7, 46, 1.1), rgt = onBody(3.7, -46, 1.1), tip = onBody(2.35, -4, 1.2);
+    b.tri('kerpoint', pink, lft, f, tip, 0.0, pink);
+    b.tri('kerpoint', pink, f, rgt, tip, 0.0, pink);
+  }
+
+  // ---- HIS ARMS: lime sleeves, bracers of plain leather, gloves shut round what they hold ----
+  const away = q.stow > 0.5, held = away ? ruOnBack(s) : { grip: s.handL, point: s.point, across: s.across }, grip = held.grip, p3 = held.point, ac = held.across;
+  for (const S of ['L', 'R'] as const) {
+    const sg = S === 'L' ? 1 : -1, sh = S === 'L' ? s.shoulderL : s.shoulderR, el = S === 'L' ? s.elbowL : s.elbowR, hand = S === 'L' ? s.handL : s.handR, ua = norm(sub(el, sh)), fa = norm(sub(hand, el), cf);
+    let bend = sub(ua, fa);
+    bend = len(bend) > 0.15 ? norm(bend) : mul(cu, -1);
+    const uf = squareTo(bend, ua), us = norm(cross(ua, uf)), vf = squareTo(bend, fa), vs = norm(cross(fa, vf));
+    const U = (t: number, r: number): V3[] => ring(lerp3(sh, el, t), mul(uf, r), mul(us, r), 6), V = (t: number, r: number): V3[] => ring(lerp3(el, hand, t), mul(vf, r), mul(vs, r), 6);
+    b.loft(`arm${S}`, sleeve, [U(0.05, aS + 0.7), U(0.5, aS + 0.7), U(1.04, aE + 0.9)], { cap: [true, true] });
+    b.loft(`fore${S}`, sleeve, [V(-0.08, aE + 0.7), V(0.12, aE + 1.0), V(0.36, aE + 0.6)], { cap: [true, true] });
+    // (the tunic's short cap over the point of his shoulder, darker than the sleeve it stands off)
+    const ca = norm(add(ua, mul(cl, sg * 0.5))), cb = squareTo(cu, ca), cc = norm(cross(ca, cb)), K = (k: number, r: number): V3[] => ring(add(sh, add(mul(ca, k), mul(cu, 0.15))), mul(cb, r), mul(cc, r), 6);
+    b.loft(`cap${S}`, wool, [K(-2.8, 1.4), K(-0.9, aS + 1.2), K(2.2, aS + 1.6), K(2.2, aS + 0.6)], { cap: [true, false] });
+    b.loft(`brace${S}`, leather, [V(0.3, aE + 0.5), V(0.31, aE + 1.0), V(0.8, aW + 0.7), V(0.82, aW)], {});
+    const g = squareTo(away && S === 'L' ? cu : ac, fa), out = norm(cross(g, fa));
+    b.loft(`hand${S}`, glove, [V(0.78, aW + 0.7), V(0.9, aW + 0.7)], { cap: [true, true] });
+    b.block(`hand${S}`, glove, add(hand, mul(fa, 0.2)), mul(fa, 1.7), mul(g, 1.8), mul(out, 1.45));
+  }
+
+  // ---- HIS CLOAK: one sheet hung from his shoulders to his hips (the four rings, the give for an elbow drawn back and the lag of art/ranger_anew.ts), in eight long planes ----
+  {
+    const f = norm([cf[0], cf[1], 0], [1, 0, 0]), l = norm([cl[0], cl[1], 0], [0, 1, 0]), full = B.shoulderHalf + aS + 0.9;
+    let deep = B.ribDeep + 2.2;
+    const reach: [number, number] = [full, full];
+    for (const el of [s.elbowL, s.elbowR]) {
+      const d = sub(el, s.ribs), back = -dot(d, f), sideK = dot(d, l), out = Math.abs(sideK);
+      if (back + aE < 0.5) continue;
+      const inside = out - aE - 0.8;
+      if (inside >= B.shoulderHalf * 0.7) reach[sideK >= 0 ? 0 : 1] = Math.min(reach[sideK >= 0 ? 0 : 1], inside);
+      else deep = Math.max(deep, (back + aE + 1.1) / Math.sqrt(Math.max(0.2, 1 - (out / full) ** 2)));
+    }
+    const fly = 1.0 + Math.sin(wind * Math.PI * 2) * 0.9, lean = (reach[0] - reach[1]) / 2, wide = (reach[0] + reach[1]) / 2;
+    const ROWS = [
+      { c: add(s.neck, mul(cu, 0.6)), u: B.ribDeep + 1.1, v: B.shoulderHalf * 0.8 + aS + 0.3, k: 0, on: true },
+      { c: add(lerp3(s.neck, s.ribs, 0.55), mul(l, lean * 0.3)), u: B.ribDeep + 1.9, v: B.shoulderHalf + aS + 0.8, k: 0.5, on: true },
+      { c: add(add(mid(s.waist, s.ribs), mul(f, -0.6)), add(mul(l, lean), mul(lagC, 0.4))), u: deep, v: wide + 0.5, k: 1.1, on: false },
+      { c: add([s.pelvis[0], s.pelvis[1], Math.max(3, s.pelvis[2] - B.thigh * 0.2)], add(mul(f, -0.8 - fly), add(mul(l, lean), lagC))), u: deep + 0.7, v: wide + 1.5, k: 1.7, on: false },
+    ];
+    // (round him by degrees, and whether the fold stands out there or in: six broad planes, light at his one side and dark at his other)
+    const COLS = [92, 122, 150, 178, 206, 238, 268], FOLD = [0.2, 1.1, -0.9, 1.1, -0.9, 1.1, 0.2], DEEP = [0, 0.1, -0.16, 0.1, -0.16, 0];
+    const G = ROWS.map((r, ri) => COLS.map((deg, ci) => {
+      const fold = FOLD[ci] * r.k, sway = ri === 3 ? Math.sin((wind + ci / COLS.length) * Math.PI * 2) * 0.4 : 0;
+      return sum(r.c, mul(r.on ? cf : f, Math.cos(deg * D) * (r.u + fold)), mul(r.on ? cl : l, Math.sin(deg * D) * (r.v + fold * 0.6 + sway)));
+    }));
+    for (let c = 0; c + 1 < COLS.length; c++) {
+      // (each fold one plane, of one tone, from under the hood to the hem)
+      const own = norm(cross(sub(G[3][c], G[1][c + 1]), sub(G[3][c + 1], G[1][c])), [0, 0, 1]), md = ((COLS[c] + COLS[c + 1]) / 2) * D, about = norm(add(mul(f, Math.cos(md)), mul(l, Math.sin(md)))), n = norm(add(mul(own, dot(own, about) < 0 ? -0.62 : 0.62), mul(about, 0.5)));
+      for (let i = 0; i < 3; i++) {
+        b.tri('cloak', cloak, G[i][c], G[i + 1][c], G[i + 1][c + 1], DEEP[c], lining, undefined, n);
+        b.tri('cloak', cloak, G[i][c], G[i + 1][c + 1], G[i][c + 1], DEEP[c], lining, undefined, n);
+      }
+    }
+    // HIS HOOD, down behind his neck: one roll of the cloth, its point between his shoulder blades
+    const hc = add(s.neck, add(mul(cf, -(B.ribDeep + 1.0)), mul(cu, -1.4))), hr = (z: number, x: number, y: number, back: number): V3[] => ring(sum(hc, mul(cu, z), mul(cf, -back)), mul(cf, x), mul(cl, y), 8, undefined, 22.5);
+    b.loft('hood', cloak, [hr(0.4, 1.4, 3.4, 0), hr(2.0, 2.6, 5.0, 0), hr(0.4, 3.6, 6.4, 0.5), hr(-1.8, 2.8, 5.4, 0.4)], { cap: [true, false], back: lining });
+    const hp = add(hc, add(mul(cf, -2.9), mul(cu, -0.6))), top = add(hp, mul(cf, -1.1)), end = add(hp, add(mul(cu, -7.4), mul(cf, -1.2)));
+    b.tri('hoodpoint', cloak, add(hp, mul(cl, 4.6)), top, end, -0.16, cloak, undefined, norm(add(mul(cf, -1), mul(cl, 0.45))));
+    b.tri('hoodpoint', cloak, top, add(hp, mul(cl, -4.6)), end, -0.36, cloak, undefined, norm(add(mul(cf, -1), mul(cl, -0.45))));
+    // ---- HIS QUIVER, on his back outside the cloak: a tube of leather with a broad pale rim; three fletchings stand out of it ----
+    const q0 = add(s.ribs, add(mul(cf, -B.ribDeep - 3.6), add(mul(cl, -B.shoulderHalf * 1.1), mul(cu, B.chest - 1.8)))), q1 = add(s.ribs, add(mul(cf, -B.ribDeep - 3.6), add(mul(cl, B.shoulderHalf * 0.35), mul(cu, -6.0))));
+    const qd = norm(sub(q0, q1)), qs = norm(cross(qd, cf), cl), qo = norm(cross(qd, qs)), qr = (k: number, r: number): V3[] => ring(lerp3(q1, q0, k), mul(qs, r), mul(qo, r * 0.9), 6);
+    b.loft('quiver', leather, [qr(-0.03, 1.7), qr(0.5, 2.3), qr(0.9, 2.6)], { cap: [true, true] });
+    b.loft('qrim', cuff, [qr(0.86, 2.4), qr(0.87, 3.0), qr(1.02, 3.1), qr(1.03, 1.8)], { cap: [false, true] });
+    // (each a spindle of four sides, leaning apart, so that they are three and not a ball)
+    for (const [k, up] of [[-2.5, 5.0], [2.5, 5.6], [0, 7.2]] as const) {
+      const a = norm(add(qd, mul(qs, k * 0.1))), r = (h: number, w: number): V3[] => ring(sum(q0, mul(qs, k * 0.8), mul(a, up * h)), mul(qs, w), mul(qo, w), 4);
+      b.loft(`vane${k}`, vane, [r(0, 0.7), r(0.4, 1.5), r(0.76, 1.4), r(1, 0.2)], { cap: [false, true] });
+    }
+    b.glows.push({ a: lerp3(q0, add(q0, mul(qd, 5)), 0.6), b: add(q0, mul(qd, 5.5)), r: 2.6, k: 0.9 });
+  }
+
+  // ---- HIS HEAD ----
+  const [ff, fl, fu] = s.face, R: V3 = [B.headR[0] * HEAD_K, B.headR[1] * HEAD_K, B.headR[2] * HEAD_K], HC = add(s.head, mul(fu, HEAD_UP));
+  const H = (f: number, l: number, u: number): V3 => sum(HC, mul(ff, f * R[0]), mul(fl, l * R[1]), mul(fu, u * R[2]));
+  b.loft('neck', skin, [ring(add(s.neck, mul(cu, -0.8)), mul(cf, 2.0), mul(cl, 2.1), 7), ring(H(-0.1, 0, -0.5), mul(ff, 2.0), mul(fl, 2.1), 7)], { dk: () => -0.2 });
+  {
+    const RINGS: readonly [number, readonly (readonly [number, number])[]][] = [
+      [0.75, [[0.8, 0], [0.74, 0.36], [0.5, 0.74], [0.1, 0.9], [-0.5, 0.75], [-0.9, 0]]],
+      [0.2, [[0.98, 0], [0.94, 0.4], [0.72, 0.82], [0.1, 0.96], [-0.5, 0.8], [-0.95, 0]]],
+      [-0.2, [[0.96, 0], [0.92, 0.4], [0.72, 0.84], [0.1, 0.94], [-0.5, 0.75], [-0.92, 0]]],
+      [-0.7, [[0.92, 0], [0.84, 0.4], [0.6, 0.74], [0.0, 0.8], [-0.4, 0.55], [-0.75, 0]]],
+      [-1.2, [[0.8, 0], [0.64, 0.28], [0.36, 0.42], [-0.05, 0.44], [-0.3, 0.3], [-0.45, 0]]],
+    ];
+    b.loft('face', skin, RINGS.map(([u, r]) => [...r.map(([f, l]) => H(f, l, u)), ...r.slice(1, 5).reverse().map(([f, l]) => H(f, -l, u))]), { cap: [true, true] });
+    const br = H(0.94, 0, -0.1), tip = H(1.32, 0, -0.44), wl = H(0.9, 0.26, -0.54), wr = H(0.9, -0.26, -0.54), un = H(0.94, 0, -0.62);
+    b.tri('face', skin, br, wl, tip, 0.12); b.tri('face', skin, br, tip, wr, 0.12); b.tri('face', skin, tip, wl, un, -0.14); b.tri('face', skin, tip, un, wr, -0.14);
+    for (const k of [1, -1]) b.block('face', skin, H(-0.06, k * 1.12, 0.02), mul(ff, 0.95), mul(fu, 1.3), mul(fl, 0.4));
+    // (his hair, brown, from under the cap down to his nape: one mass, its foot cut in three)
+    const hs = (u: number, o: number, cut = 0): V3[] => [74, 104, 134, 164, 196, 226, 256, 286].map((a, n) => H(Math.cos(a * D) * (1 + o) - 0.04, Math.sin(a * D) * (1 + o), u - cut * [0, 0.14, 0.02, 0.2, 0.2, 0.02, 0.14, 0][n]));
+    b.loft('hair', hair, [hs(0.7, 0.02), hs(0.1, 0.14), hs(-0.5, 0.08, 1)], { open: true });
+    const at = H(0.88, 0, -0.1), turn = Math.round(Math.atan2(dot(eye, fl), dot(eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
+    if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [brown, 2] : ch === 'b' ? [brown, 3] : ch === 'h' ? [brown, 4] : [mark, Number(ch)];
+      if (ch !== '.') b.dot(at, stuff, tone, 'face', map.x + x, map.y + y, 6);
+    }));
+  }
+
+  // ---- HIS CAP, calm since the 25th of December and as it was then (art/ranger_anew.ts): three tones by its own round form, one fold from the quill back over the crown ----
+  const slump = clamp((Math.acos(clamp(fu[2], -1, 1)) / D - 12) / 38), wu0 = norm(add(mul(fu, 1 - 0.65 * slump), [0, 0, 0.65 * slump]), fu), wf0 = norm(sub(ff, mul(wu0, dot(ff, wu0))), ff), TIP = CAP_TIP * D, COCK = CAP_COCK * D;
+  const wu1 = norm(sub(mul(wu0, Math.cos(TIP)), mul(wf0, Math.sin(TIP)))), wf = norm(add(mul(wf0, Math.cos(TIP)), mul(wu0, Math.sin(TIP)))), wl1 = cross(wu1, wf), wu = norm(add(mul(wu1, Math.cos(COCK)), mul(wl1, Math.sin(COCK)))), wl = cross(wu, wf);
+  const capC = add(add(HC, mul(fu, R[2] * (CAP_UP - 0.1 * slump))), mul(wf0, -R[0] * (0.16 + 0.25 * slump))), quillAt = add(capC, add(mul(wf, -R[0] * 0.15), add(mul(wl, -R[1] * 0.5), mul(wu, R[2] * 0.5))));
+  {
+    const [x0, y0] = st.at([0, 0, 0]), toRight = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), toEye = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]);
+    const LIGHT = norm(sum(mul(toRight, -0.6), mul(toEye, 0.42), [0, 0, 0.68])), mm = sum(capC, mul(wl, -0.3 * R[1]), mul(wf, -0.15 * R[0]), mul(wu, 0.05 * R[2]));
+    capTone = (t, p) => {
+      const d = sub(p, mm), a = dot(d, wf) / R[0], c = dot(d, wl) / R[1], u = dot(d, wu) / R[2];
+      if (t <= 1 || u < -0.12) return Math.min(t, 3);
+      const k = dot(norm(sum(mul(wf, a / 2.1), mul(wl, c / 3), mul(wu, u * 2.6 + 0.25))), LIGHT), go = -a - 0.05, off = c - (-0.32 + 0.75 * go - 0.18 * go * go);
+      if (go > 0 && Math.abs(off) < 0.17) return 3;
+      return k > 0.66 ? 5 : k > 0.25 ? 4 : 3;
+    };
+    const wide = 1 - 0.18 * slump, r = (u: number, x: number, y: number, sl: number): V3[] => ring(sum(capC, mul(wu, u * R[2]), mul(wl, -sl * R[1]), mul(wf, -sl * 0.5 * R[0])), mul(wf, x * R[0]), mul(wl, y * R[1]), 16, undefined, 11.25)
+      .map((p) => { const e = clamp(dot(norm(sub(p, capC)), norm(add(mul(wl, -0.85), mul(wf, -0.5))))), bk = clamp(-dot(norm(sub(p, capC)), wf)); return add(p, add(mul(wu, -e * e * sl * 3.6 + bk * 2.6 * clamp((0.5 - u) * 1.8)), mul(wf, bk * (u < 0.3 ? 1.1 : 0.5)))); });
+    b.loft('band', glove, [r(-0.34, 0.92, 1.02, 0), r(-0.34, 1.1, 1.2, 0), r(-0.1, 1.14, 1.26, 0)]);
+    b.loft('cap', felt, [r(-0.12, 1.1, 1.2, 0), r(-0.08, 1.38 * wide, 1.66 * wide, 0.22), r(0.1, 1.52 * wide, 1.86 * wide, 0.34), r(0.3, 1.36 * wide, 1.68 * wide, 0.32), r(0.46, 0.95 * wide, 1.2 * wide, 0.24), r(0.42, 0.4, 0.5, 0.3)], { cap: [false, true] });
+  }
+
+  // ---- HIS BOW: one clean limb up and one down, a grip of dark cord, a horn nock at each tip ----
+  const nocks: V3[] = [];
+  for (const sg of [1, -1] as const) {
+    const t = add(grip, add(mul(ac, sg * BOW_HALF * (1 - 0.13 * q.draw)), mul(p3, -(BOW_BRACE + 0.05 * B.tall * q.draw)))), ctl = add(grip, add(mul(ac, sg * BOW_HALF * 0.72), mul(p3, 0.6))), curl = add(t, add(mul(ac, sg * 1.1), mul(p3, 1.5)));
+    const N = 6, limb = Array.from({ length: N + 1 }, (_, i) => ({ p: bez(add(grip, mul(ac, sg * 1.6)), ctl, t, i / N), x: 1.45 - 0.55 * (i / N), y: 1.4 - 0.55 * (i / N) }));
+    b.loft(`bow${sg}`, wood, along([...limb, { p: curl, x: 0.75, y: 0.7 }], p3, 4, 45), { cap: [true, true] });
+    b.block('nock', cuff, add(curl, mul(p3, 0.3)), mul(ac, 0.9), mul(p3, 0.8), mul(norm(cross(ac, p3)), 0.8), 0.1);
+    nocks.push(curl);
+  }
+  b.loft('grip', glove, along([{ p: add(grip, mul(ac, -2.3)), x: 1.6, y: 1.55 }, { p: add(grip, mul(ac, 2.3)), x: 1.6, y: 1.55 }], p3, 6), { cap: [true, true] });
+
+  // ---- the string and the arrow on it ----
+  const lights: Light[] = [], strung = !away && q.draw >= 0.2;
+  {
+    const line = st.part(grip);
+    const thread = (a: V3, c: V3): void => {
+      const [xa, ya] = st.at(a), [xb, yb] = st.at(c), za = st.near(a) + 1.3, zb = st.near(c) + 1.3, n = Math.max(1, Math.ceil(Math.max(Math.abs(xb - xa), Math.abs(yb - ya))));
+      for (let i = 0; i <= n; i++) line.put(Math.round(xa + ((xb - xa) * i) / n - 0.5), Math.round(ya + ((yb - ya) * i) / n - 0.5), CYAN[3], za + ((zb - za) * i) / n);
+    };
+    if (strung) {
+      thread(nocks[0], s.handR);
+      thread(s.handR, nocks[1]);
+      // (HIS ARROW: a shaft of light wood, its under side in shade, both unbroken; a pale steel head)
+      const to = add(s.handR, mul(p3, ARROW_LONG * B.tall)), [xa, ya] = st.at(s.handR), [xb, yb] = st.at(to), za = st.near(s.handR) + 0.4, zb = st.near(to) + 0.4, L = Math.hypot(xb - xa, yb - ya) || 1, ux = (xb - xa) / L, uy = (yb - ya) / L, n = Math.max(1, Math.ceil(L)), flat = Math.abs(ux) > 0.4, straight = Math.min(Math.abs(ux), Math.abs(uy)) < 0.2;
+      for (let i = 0; i <= n - 3; i++) {
+        const k = i / n, x = Math.round(xa + (xb - xa) * k - 1), y = Math.round(ya + (yb - ya) * k - 1);
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) line.put(x + dx, y + dy, straight && (flat ? dy : dx) ? '#7c4a3e' : '#d6a35c', za + (zb - za) * k + (dy ? 0 : 0.01));
+      }
+      for (let i = 0; i < 6; i++) {
+        const cx = xb - ux * (5 - i), cy = yb - uy * (5 - i), half = i < 3 ? 1.6 : i < 5 ? 1.0 : 0.4;
+        for (let w = -half; w <= half + 1e-6; w += 0.5) line.put(Math.round(cx - uy * w - 0.5), Math.round(cy + ux * w - 0.5), w * (flat ? ux : -uy) > 0.4 ? '#a9b4cc' : '#ffffff', zb + 0.1);
+      }
+    } else thread(nocks[0], nocks[1]);
+  }
+  const [qx, qy] = st.at(quillAt), tails: TailRoot[] = [{ id: 'r-feather', x: qx, y: qy, over: true }];
+  const drawn = paint7(b, st, parts, CANVAS3.w, CANVAS3.h, rim);
+  return { px: drawn.px, lights, tails, drawn: { ...drawn, st: raw }, sc: new Sculpt(), s, spin, ax, ay: CANVAS3.ay, bowMat: wood };
+}

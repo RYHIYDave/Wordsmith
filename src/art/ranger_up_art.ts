@@ -28,6 +28,7 @@ import { bonesAt, solve } from './skeleton';
 import type { Posed, Skeleton } from './skeleton';
 import { paintRangerUp } from './ranger_up';
 import { RANGER_ANEW, paintRangerAnew } from './ranger_anew';
+import { RANGER_CALM, paintRangerCalm } from './ranger_calm';
 import { steady } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import type { BowSkin, RuFrame, RuSide } from './ranger_up';
@@ -99,8 +100,8 @@ function frameAt(m: Move3, t: number, view: RuSide, rim: string | null | undefin
   const past = ruPosed(m, before(m, t, 3 * FRAME)).s;
   const ghost = ruSmeared(m, t) ? { q: prev.q, s: prev.s } : undefined;
   // (THE RANGER'S UNIQUE BOWS, art/bow_skins.ts: the bow in his hand, and the moment, for what of it moves of itself)
-  // (HIM PAINTED ANEW, behind his switch, off: art/ranger_anew.ts)
-  return (RANGER_ANEW.on ? paintRangerAnew : paintRangerUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}) }, rim === undefined ? undefined : rim);
+  // (HIM PAINTED ANEW, behind his switch, off: art/ranger_anew.ts; and in the paint of the other ten, behind another, off: art/ranger_calm.ts)
+  return (RANGER_ANEW.on ? (RANGER_CALM.on ? paintRangerCalm : paintRangerAnew) : paintRangerUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}) }, rim === undefined ? undefined : rim);
 }
 /** (HIM PAINTED ANEW) The frames painted last, kept: a list is painted in its order, and each frame looks at those beside it. */
 const RAW = new Map<string, RuFrame>();
