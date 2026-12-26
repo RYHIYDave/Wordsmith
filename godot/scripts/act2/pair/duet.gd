@@ -185,6 +185,7 @@ func step(dt: float, h) -> void:
 		if at != "" and not ph in ["sky", "fall", "up", "fly", "crash"]:
 			_over(1.0)
 	_run(dt)
+	_dulls()
 	_keeps_out(dt)
 	_air_shades()
 	_see()
@@ -2273,6 +2274,16 @@ func fell(m) -> void:
 
 func grieves(m) -> bool:
 	return alone and up(m) and clock - _left_at < GRIEF
+
+
+## WHO LIES THERE IS DEAD, and is not taken for one that flies: once it has been looked at it goes dull and cold, down to the light of the stones it lies on.
+func _dulls() -> void:
+	var m = sa if up(ql) else ql
+	if not alone or m == null or not is_instance_valid(m) or not m.dead:
+		return
+	var k := _sm((clock - _left_at - 1.0) / 1.6)
+	var c := Color.WHITE.lerp(Color(0.58, 0.55, 0.70) if m == ql else Color(0.66, 0.62, 0.76), k)
+	m.modulate = Color(c.r, c.g, c.b, m.modulate.a)
 
 
 ## The one that is left: it draws back a step from where the other lies and looks; then up, and it says so.
