@@ -12,7 +12,7 @@ case $KIND in
   pair) A="--only=fromfar --what=film --boss=scraper --near=1 --cls=warrior --words=swift --behind=none --whirls=3 --focus=quill --react=0.6";;
   crier-far) A="--only=fromfar --what=film --boss=crier --crierintro=1 --cls=spellslinger";;
   cantor-far) A="--only=fromfar --what=film --boss=cantor --cls=mage";;
-  pair-far) A="--only=fromfar --what=film --boss=scraper --cls=ranger --words=bare --react=0.6";;
+  pair-far) A="--only=fromfar --what=film --boss=scraper --cls=ranger --words=bare --half=5 --react=0.6";;
 esac
 if [ -z "$SHARED" ]; then
   [ -e override.cfg ] && { echo "override.cfg is there already"; exit 1; }

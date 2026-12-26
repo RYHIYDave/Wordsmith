@@ -37,6 +37,8 @@ var _go_until := 0.0
 var _fled := 0
 var _leapt := -9.0
 var _pace: Array = []
+## (so far from the middle of the hall he stands still and shoots, and no farther)
+var INNER := 8.5
 var _slipped := {}
 var _shots := 0
 var _uses := -1
@@ -425,7 +427,7 @@ func _away(lead) -> Vector2:
 		_go_until = maxf(_go_until, _clock + 2.2)
 	elif near > minf(6.6, KEEP) and sees:
 		_go_until = 0.0
-	if _clock >= _go_until and sees and near < KEEP + 1.4 and p.distance_to(_hall()) < 8.5:
+	if _clock >= _go_until and sees and near < KEEP + 1.4 and p.distance_to(_hall()) < INNER:
 		_way_now = Vector2.ZERO
 		return Vector2.INF
 	# (a way chosen is kept for a moment; what is marked is left by _escape, before this is asked)
@@ -542,6 +544,9 @@ func _where_to(p: Vector2, them: Array, who, lead) -> Vector2:
 func _film(f: int) -> void:
 	WHIRLS = int(M._arg("whirls")) if M._arg("whirls") != "" else -1
 	HALF = float(M._arg("half")) if M._arg("half") != "" else 6.4
+	# (`--half=5`: and no farther from the middle than a step more does he stand and shoot: a film in the middle of the hall)
+	if M._arg("half") != "":
+		INNER = HALF + 1.2
 	lay = M._arg("lay")
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "ranger"
 	before_fight = func():
