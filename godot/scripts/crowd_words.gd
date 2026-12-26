@@ -1,6 +1,6 @@
 ## WORDS OVER A CROWD (with the crowds on, horde.gd HORDES; without them nothing here is asked and all is as it was). In a dense crowd the names over the packs lay on one another, the numbers
 ## piled up over the hero and MISS stood ten high. So:
-##   NAMES    at most NAMES at once, those nearest the hero; none over another, none under what stands on the glass (the corner, the pack, NEW TALENT, the map, the moves at the foot). One
+##   NAMES    at most NAMES at once, those nearest the hero; none over another, none under what stands on the glass (the corner, the pack, NEW TALENT, the map, the moves at the foot) or on the hero's own bar. One
 ##            that is shown keeps its place till another is nearer by STAYS tiles, so that they do not flicker. A boss's name is the screen's own and always there.
 ##   NUMBERS  at most NUMBERS at once, of them HIS the hero's own; the largest stay.
 ##   MISS     at most MISSES at once, and once in MISS_EVERY seconds over one foe.
@@ -14,8 +14,8 @@ const NUMBERS := 10
 const HIS := 3
 const MISSES := 3
 const MISS_EVERY := 1.0
-## (over the words that rise: fx.gd Z_TEXT)
-const Z := 55
+## (over the words that rise, fx.gd Z_TEXT, and over the crests and names over their heads, monster.gd)
+const Z := 61
 
 static var _frame := -1
 static var _shown := {}
@@ -99,6 +99,13 @@ static func on_glass(main) -> Array:
 					top = r.position.y * 2.0 - 34.0 if top < 0.0 else minf(top, r.position.y * 2.0 - 34.0)
 		if top >= 0.0:
 			_glass.append(on_ * Rect2(0.0, top - 4.0, H.size.x, H.size.y - top + 4.0))
+	# (nor on what the hero has over his head)
+	var h = main.hero
+	if h != null and is_instance_valid(h) and main._monsters != null and main._monsters.fx != null:
+		var L = h.get_node_or_null("Loud")
+		var said: bool = (L != null and L.says != "") or main._monsters.fx.floaters.any(func(f): return loud_one(f))
+		# (his own bar of life never)
+		_glass.append(h.get_global_transform_with_canvas() * (Rect2(-76.0, -190.0, 152.0, 98.0) if said else Rect2(-24.0, -108.0 - h._lift, 48.0, 16.0)))
 	var P = main._mini
 	if P != null and is_instance_valid(P) and P.visible:
 		var W := floorf(P.size.x / 2.0)
