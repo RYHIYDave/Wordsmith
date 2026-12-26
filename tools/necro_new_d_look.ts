@@ -6,6 +6,6 @@ import { encodePng } from './png.mjs';
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });
 for (const s of (process.env.SIDES ?? 'front,back,toward,side').split(',') as N.NdSide[]) {
-  const p = N.paintNd(s, { lining: process.env.LINING ? ramp7(...process.env.LINING.split(',')) : undefined, ...(process.env.LOOK ? JSON.parse(process.env.LOOK) : {}) }, process.env.RIM === '0' ? null : N.ND_RIM);
+  const p = N.paintNd(s, { lining: process.env.LINING ? ramp7(...process.env.LINING.split(',')) : undefined }, process.env.RIM === '0' ? null : N.ND_RIM);
   writeFileSync(`${out}/${s}.png`, encodePng(p.px.w, p.px.h, Buffer.from(p.px.d.buffer, p.px.d.byteOffset, p.px.d.length)));
 }
