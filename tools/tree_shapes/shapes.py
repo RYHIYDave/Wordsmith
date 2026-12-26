@@ -92,22 +92,23 @@ SHAPES["spellslinger"] = {
 
 # THREE WEAPONS IN THEIR RACK: axe, greatsword, hammer; the rail over them carries the last three, the one under them what every weapon has
 _up = hard("112,96! 120,82 150,75 198,72")[:-1] + ["198,72!", "294,64!", "390,72!", "440,76!", "476,82!"]
-_low = hard("112,360! 120,380 150,388 204,389")[:-1] + ["204,389!", "294,389!"] + hard("384,389 438,388 468,380 476,360!")
-_grip = lambda x, y: ["%d,%d! %d,%d!" % (x + d, y, x + d, 380) for d in (-9, 9)]
+_low = hard("112,360! 120,380 150,390 204,391")[:-1] + ["204,391!", "294,391!"] + hard("384,391 438,390 468,380 476,360!")
 SHAPES["warrior"] = {
     "at": {"rend": (112, 336), "twinaxes": (42, 306), "redmist": (112, 240), "bulwark": (34, 168), "headlong": (112, 124),
-        "sweepingcut": (294, 302), "gswhirlwind": (226, 284), "bigskewer": (362, 284), "drilledleap": (294, 236), "secondwind": (325, 170), "footwork": (294, 104),
+        "sweepingcut": (294, 308), "gswhirlwind": (222, 296), "bigskewer": (366, 296), "drilledleap": (263, 236), "secondwind": (325, 170), "footwork": (294, 104),
         "heavyhead": (476, 336), "tremors": (546, 306), "bulldozer": (476, 240), "thickskin": (550, 126), "wideswing": (476, 126),
-        "honededge": (202, 216), "giantslayer": (394, 216), "rollthrust": (204, 350), "resolute": (384, 350),
-        "executioner": (198, 32), "mastertop": (294, 30), "unbreakable": (390, 32)},
+        "honededge": (190, 214), "giantslayer": (396, 216), "rollthrust": (204, 362), "resolute": (384, 362),
+        "executioner": (198, 32), "mastertop": (294, 30), "unbreakable": (390, 32),
+        "battleaxe": (112, 386), "greatsword": (294, 391), "warhammer": (476, 386)},
     "buttons": [112, 294, 476],
+    "weapons": ["battleaxe", "greatsword", "warhammer"],
     "slim": ["honededge", "giantslayer", "rollthrust", "resolute", "executioner", "mastertop", "unbreakable"],
-    "strokes": ["rend! redmist! headlong", "rend twinaxes", "redmist 84,228 54,254! bulwark 54,82! 84,108 headlong", "redmist honededge 250,228 drilledleap 338,228 giantslayer bulldozer",
-        "gswhirlwind sweepingcut bigskewer", "sweepingcut! drilledleap", "drilledleap! 263,218! 263,100! 294,64! footwork!", "drilledleap! 325,218! secondwind! 325,100! 294,64! footwork!",
+    "strokes": ["battleaxe! rend! redmist! headlong", "greatsword! sweepingcut!", "warhammer! heavyhead!", "rend twinaxes", "redmist 84,228 54,254! bulwark 54,82! 84,108 headlong", "redmist honededge drilledleap", "drilledleap 300,258 344,246 giantslayer bulldozer",
+        "gswhirlwind sweepingcut bigskewer", "sweepingcut! 263,304! drilledleap!", "drilledleap! 263,100! 294,64! footwork!", "drilledleap! 325,230! secondwind! 325,100! 294,64! footwork!",
         "heavyhead! bulldozer! 476,172! 402,172! 402,82! 476,82! wideswing!", "bulldozer! 476,172! 550,172! thickskin! 550,82! 476,82! wideswing!", "heavyhead tremors"]
         + rail(_up, {"headlong": ["112,96!"], "footwork": ["294,64!"], "wideswing": ["476,82!"]}, {"executioner": "198,72", "mastertop": "294,64", "unbreakable": "390,72"})
-        + rail(_low, {"rend": ["112,360!"], "sweepingcut": ["294,389!"], "heavyhead": ["476,360!"]}, {"rollthrust": "204,389", "resolute": "384,389"}),
-    "thin": ["112,152! 142,170! 112,188!", "263,238! 263,296!", "325,238! 325,296!"] + _grip(112, 364) + _grip(294, 330) + _grip(476, 364),
+        + rail(_low, {"rend": ["112,360!"], "sweepingcut": ["294,391!"], "heavyhead": ["476,360!"]}, {"rollthrust": "204,391", "resolute": "384,391"}),
+    "thin": ["112,152! 142,170! 112,188!", "325,230! 325,304!"],
     "taken": ["rend", "redmist", "bulwark", "headlong"],
 }
 
@@ -147,15 +148,26 @@ def guard(c, a, half=34, bend=9):
     return " ".join("%.1f,%.1f" % (c[0] + vx * p + ux * q, c[1] + vy * p + uy * q) for p, q in ps)
 
 
+def blade(a, b, half=27, tip=20):
+    """a dagger's two edges along the way from a to b, drawn together to its point a little beyond b"""
+    d = math.hypot(b[0] - a[0], b[1] - a[1]); ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    out = []
+    for q in (1, -1):
+        out.append("%.1f,%.1f! %.1f,%.1f %.1f,%.1f!" % (a[0] - uy * half * q, a[1] + ux * half * q, a[0] + ux * d * 0.7 - uy * half * 0.95 * q, a[1] + uy * d * 0.7 + ux * half * 0.95 * q, b[0] + ux * tip, b[1] + uy * tip))
+    return out
+
+
 # A NARROW MASK, three daggers fanned out behind it: the two eyes are what he begins with
+_at = {"asthrough": (362, 295), "aslong": (438, 295), "asshadow": (400, 229), "asslip": (400, 361), "asagain": (400, 430),
+    "asvenom": (295, 229), "asnumb": (218, 200), "asspread": (141, 171), "asblack": (56, 139), "asthick": (286, 306), "asburst": (322, 376),
+    "asbehind": (370, 163), "asfirst": (340, 97), "asvanish": (310, 31),
+    "asthrow": (505, 229), "assleeves": (520, 163), "ashome": (536, 97), "asround": (552, 31), "asquick": (514, 306), "asten": (478, 376)}
 SHAPES["assassin"] = {
-    "at": {"asthrough": (392, 284), "aslong": (470, 284), "asshadow": (424, 218), "asslip": (432, 350), "asagain": (432, 424),
-        "asvenom": (318, 250), "asnumb": (232, 224), "asspread": (146, 198), "asblack": (50, 169), "asthick": (290, 330), "asburst": (314, 414),
-        "asbehind": (380, 152), "asfirst": (338, 88), "asvanish": (300, 31),
-        "asthrow": (508, 214), "assleeves": (528, 147), "ashome": (544, 80), "asround": (478, 34), "asquick": (558, 292), "asten": (540, 376)},
-    "strokes": ["asthrough asvenom! asnumb! asspread! asblack", "aslong asthrow! assleeves! ashome! asround", "asthrough 404,246 asshadow", "aslong 454,244 asshadow", "asshadow! asbehind! asfirst! asvanish",
-        "asshadow 434,284 asslip! asagain", "asvenom asthick asburst", "asthrow asquick asten"],
-    "thin": ["430,190 382,206 354,262 358,330 392,398 432,456!", "430,190 484,206 510,262 506,330 472,398 432,456!"],
+    "at": _at,
+    "strokes": ["asthrough asvenom! asnumb! asspread! asblack", "aslong asthrow! assleeves! ashome! asround", "asthrough 368,256 asshadow", "aslong 432,256 asshadow", "asshadow! asbehind! asfirst! asvanish",
+        "asshadow! asslip! asagain", "asvenom asthick asburst", "asthrow asquick asten"],
+    "thin": ["295,229 340,200 400,190 460,200 505,229", "322,376 352,420 400,452!", "478,376 448,420 400,452!",
+        guard((98, 155), 159.5), guard((325, 64), 114.5), guard((544, 64), 76.5)],
     "taken": ["asthrough", "asvenom", "asnumb", "asshadow"],
 }
 
@@ -202,7 +214,7 @@ SHAPES["gladiator"] = {
         "glthird": (142, 404), "glthumb": (48, 290), "glshow": (446, 404), "glencore": (540, 290)},
     "strokes": ["glduel! glside! glwall! glanswer! glspikes! gltower", "glduel! glborn! glquick! glcuts! glapplause! glboth", "glwall 196,180 glheal 224,90 glring", "glquick 392,180 glfeet 364,90 glblood",
         "glduel! 262,402 200,424 glthird 84,362 glthumb", "glduel! 326,402 388,424 glshow 504,362 glencore"],
-    "thin": ["190,228 238,266 294,278 350,266 398,228", ring(294, 158, 34)] + leaves(_wl) + leaves(flip(_wl)),
+    "thin": ["190,228 238,266 294,278 350,266 398,228", ring(294, 158, 34), guard((262, 319), 128, 30, -8), guard((326, 319), 52, 30, 8)] + leaves(_wl) + leaves(flip(_wl)),
     "taken": ["glside", "glwall", "glborn", "glquick"],
 }
 
@@ -217,5 +229,91 @@ SHAPES["cleric"] = {
     "strokes": ["clpush clember clhot clblaze clashes", "clpush clcold clnumb clthick clshatter", "clchain clcold", "clchain clstatic clquick clanswer clthree", "clember clwarm clmartyr",
         "clstatic! clwaves! clcircle", "clcold clwalk cldeep"],
     "thin": spikes(_at["clashes"]) + spikes(_at["clshatter"]) + spikes(_at["clthree"]),
+    "chain": ["clember", "clhot", "clblaze", "clashes", "clcold", "clnumb", "clthick", "clshatter", "clstatic", "clquick", "clanswer", "clthree"],
+    "slim": ["clhot", "clblaze", "clnumb", "clthick", "clquick", "clanswer"],
     "taken": ["clpush", "clember", "clhot", "clchain"],
+}
+
+# HIS CLAW: three long bent talons out of the palm; the way of four is a talon's back, the short one its inner edge
+def _talon(x): return {0: (x, 84), 1: (x - 72, 140), 2: (x - 108, 216), 3: (x - 34, 392), 4: (x + 2, 166), 5: (x - 22, 268)}
+_a, _b, _c = _talon(150), _talon(326), _talon(502)
+_b[0] = (326, 104)
+SHAPES["demon"] = {
+    "at": {"dmpursuit": (254, 36), "dmfeast": (398, 36), "bigmaw": (326, 36),
+        "dmfours": _a[0], "dmlust": _a[1], "dmwave": _a[2], "dmsouls": _a[3], "dmpounce": _a[4], "dmdevour": _a[5],
+        "dmfan": _b[0], "dmdrag": _b[1], "dmpyre": _b[2], "dmearth": _b[3], "dmtwice": (_b[4][0], 176), "dmrites": _b[5],
+        "dmhide": _c[0], "dmdread": _c[1], "dmward": _c[2], "dmunquench": _c[3], "dmcloser": _c[4], "dmroar": _c[5]},
+    "strokes": ["dmpursuit dmfours dmlust dmwave %d,316 dmsouls" % (150 - 98), "dmfours dmpounce dmdevour", "dmpursuit! dmfan! dmdrag dmpyre %d,316 dmearth" % (326 - 98), "dmfan dmtwice dmrites", "dmfeast! dmfan!", "dmfan bigmaw",
+        "dmfeast dmhide dmdread dmward %d,316 dmunquench" % (502 - 98), "dmhide dmcloser dmroar"],
+    "thin": ["%d,268 %d,330 %d,392" % (x - 22, x - 34, x - 34) for x in (150, 326, 502)],
+    "taken": ["dmpursuit", "dmfours", "dmlust", "dmfan"],
+}
+
+# HIS BOW, fully drawn: the arrow the middle way, the string from tip to tip over its nock, the limbs TRAPS and ARROWS
+_at = {"steadyaim": (36, 231), "quickdraw": (112, 231), "longshot": (188, 231), "lightstep": (280, 231), "huntersmark": (400, 231), "piercing": (474, 231), "farsight": (552, 231),
+    "fleet": (262, 28), "rolltumble": (328, 30), "keeneye": (262, 434), "widetraps": (424, 150), "splitshot": (424, 312), "snare": (394, 74), "snipe": (394, 388), "minefield": (494, 156), "hail": (494, 306),
+    "windrunner": (196, 160), "wildcompanion": (272, 162), "rally": (346, 162), "evasive": (262, 95), "countershot": (328, 96),
+    "venom": (246, 310), "huntcompanion": (316, 314), "bigbarrage": (156, 302)}
+SHAPES["ranger"] = {
+    "at": _at,
+    "strokes": ["steadyaim! quickdraw! longshot! lightstep! huntersmark! piercing! farsight", "fleet! steadyaim! keeneye", "huntersmark widetraps snare", "huntersmark splitshot snipe", "widetraps! minefield! farsight", "splitshot! hail! farsight",
+        "fleet rolltumble", "fleet 222,88 windrunner 160,214 quickdraw", "keeneye 266,370 venom 214,268 156,262 quickdraw", "quickdraw bigbarrage", "windrunner wildcompanion rally", "windrunner evasive countershot", "venom huntcompanion"],
+    "thin": ["394,74 366,42 328,30", "394,388 340,424 262,434"],
+    "slim": ["fleet-windrunner", "windrunner-quickdraw", "keeneye-venom", "venom-quickdraw", "bigbarrage", "wildcompanion", "rally", "evasive", "countershot", "huntcompanion"],
+    "taken": ["steadyaim", "quickdraw", "longshot", "lightstep"],
+}
+
+# ONE STAFF upright, its crystal in the middle; fire licks up out of it, lightning jumps, frost grows straight
+_at = {"root": (294, 448), "kindling": (294, 392), "searing": (294, 320), "aura": (294, 240), "ball": (362, 370),
+    "charged": (216, 404), "forking": (212, 322), "beam": (142, 404), "bigprism": (138, 314), "bittercold": (430, 404), "deepfreeze": (376, 296), "spear": (502, 380),
+    "flamewarp": (262, 170), "fuel": (330, 140), "inferno": (262, 96), "lasting": (340, 34),
+    "stormwarp": (190, 210), "overload": (116, 176), "stormcaller": (60, 96), "rollblink": (108, 243),
+    "frostwarp": (398, 206), "rime": (470, 160), "shatter": (536, 90), "iceshell": (468, 240), "wardingwarp": (536, 262)}
+SHAPES["mage"] = {
+    "at": _at,
+    "strokes": ["root! kindling! searing! aura", "root! 262,434! 250,440! charged! 204,364! 218,356! forking! 224,280! 240,284! aura!", "root! bittercold! 404,350! deepfreeze! aura!", "kindling 330,398 ball", "charged! 186,396! 174,410! beam", "forking! 178,308! 168,324! bigprism", "bittercold! spear",
+        "aura 262,206 flamewarp 296,132 fuel 306,108 inferno 262,52 lasting", "aura! 246,232! 238,206! stormwarp! 156,204! 148,180! overload! 96,136! 86,142! stormcaller! 110,50! 122,66! 180,22! 196,40! 250,20! lasting!", "stormwarp! 150,220! 146,238! rollblink!",
+        "aura! frostwarp! rime! shatter! lasting!", "frostwarp! iceshell! wardingwarp!"],
+    "slim": ["root-charged", "charged-forking", "forking-aura", "root-bittercold", "bittercold-deepfreeze", "deepfreeze-aura", "beam", "bigprism", "ball", "spear"],
+    "thin": ["294,188! 340,222! 340,262! 294,296! 248,262! 248,222! 294,188!", "282,310! 282,452!", "306,310! 306,452!"], "taken": ["kindling", "searing", "aura", "flamewarp"],
+}
+
+# A GEAR: teeth without, six spokes to its hub
+_g = (294, 231)
+_p = lambda a, r=182: on(_g[0], _g[1], r, a)
+_at = {"bombsaway": _p(180), "clustervials": _p(150), "tar": _p(120), "madmixture": _p(90), "alchemy": _p(60), "thebigone": _p(30), "growthserum": _p(0), "overdrive": _p(-30), "prospector": _p(-60), "markii": _p(-90),
+    "shrapnel": _p(-120), "lightningrod": _p(-150), "fortune": (184, 242), "cointoss": (252, 254), "contraptions": (206, 174), "teslafence": (276, 186), "gunarm": (208, 322), "smokescreen": (404, 231), "bodyguard": (376, 300),
+    "rollbomb": (44, 197), "bigcluster": (44, 265)}
+def _rimmed(r0, r1, n=12, off=15, wide=8.5, top=6.0):
+    out = []
+    for i in range(n):
+        a = off + 360 * i / n
+        out += ["%g,%g!" % on(_g[0], _g[1], r, a + d) for r, d in ((r0, -wide), (r1, -top), (r1, top), (r0, wide))]
+    return " ".join(out + out[:1])
+_ring = ["bombsaway", "clustervials", "tar", "madmixture", "alchemy", "thebigone", "growthserum", "overdrive", "prospector", "markii", "shrapnel", "lightningrod", "bombsaway"]
+_hub = (330, 222)
+SHAPES["tinkerer"] = {
+    "at": _at,
+    "strokes": [a + "! " + " ".join(hard(ring(_g[0], _g[1], 182, 180 - 30 * i - 5, 180 - 30 * i - 25, 4))) + " " + b + "!" for i, (a, b) in enumerate(zip(_ring, _ring[1:]))]
+        + ["bombsaway! fortune! cointoss", "clustervials! contraptions! teslafence", "lightningrod! gunarm!", "growthserum! smokescreen", "overdrive! bodyguard", "bombsaway! rollbomb", "bombsaway! bigcluster"],
+    "thin": [_rimmed(188, 214), ring(_hub[0], _hub[1], 24), "208,322! 312,242!", "376,300! 342,244!", "385,73! 338,198!"],
+    "taken": ["bombsaway", "clustervials", "tar", "contraptions"],
+}
+
+# A WRAPPED FIST COMING AT YOU: the way JUMP is the fist, its four knuckles, the fold of the fingers, the thumb; PUNCH and KICK are its wraps, flying off
+_l = {"vlauncher": (36, 32), "vknockdown": (106, 40), "vguardup": (36, 104), "vviperjab": (130, 118), "vpoisonstance": (62, 176), "vstiffjab": (130, 226), "vquickhands": (54, 282), "vheavyhands": (140, 312), "vflurry": (40, 362), "vuppercut": (112, 402)}
+_twin = dict(zip(_l, ["vthunderknee", "vaftershock", "vwallslam", "vlonglegs", "vlightningstance", "vswitchkick", "bigkicks", "vcannonkick", "vjumpknee", "vleapkick"]))
+_at = dict(_l); _at.update({_twin[i]: (W - x, y) for i, (x, y) in _l.items()})
+_at.update({"vfullset": (294, 64), "vhangtime": (294, 156), "vfirestance": (294, 240), "vfirestarter": (196, 232), "vstoke": (392, 232), "vlightfeet": (294, 398), "vmomentum": (232, 322), "rollshoulder": (360, 326)})
+_ls = ["vlauncher! vknockdown 190,24 vfullset", "vknockdown vviperjab vstiffjab", "vknockdown vguardup 18,170 48,226 vstiffjab", "vviperjab vpoisonstance vguardup",
+    "vstiffjab 88,258 vquickhands", "vstiffjab 142,270 vheavyhands", "vstiffjab! 96,296 vflurry", "vstiffjab! 104,310 100,360 vuppercut"]
+def _other(t):
+    return " ".join((_twin[p.rstrip("!")] + ("!" if p.endswith("!") else "")) if p.rstrip("!") in _twin else (p if "," not in p else flip(p)) for p in t.split())
+_top = "184,196 176,150 196,122 226,128 238,150! 244,120 262,108 278,114!"
+SHAPES["brawler"] = {
+    "at": _at,
+    "strokes": _ls + [_other(t) for t in _ls] + ["vfullset! vhangtime!", "vfirestarter " + _top + " vhangtime!", "vhangtime! " + " ".join(flip(_top).split()[::-1]) + " vstoke", "vfirestarter 176,292 188,356 232,392 vlightfeet 356,392 400,356 412,292 vstoke",
+        "vfirestarter vfirestance vstoke", "vlightfeet 252,366 vmomentum", "vlightfeet 338,368 rollshoulder"],
+    "thin": ["240,156! 240,216!", "294,192! 294,206!", "348,156! 348,216!", "212,282! 296,290 376,284!"],
+    "taken": ["vlightfeet", "vfirestarter", "vhangtime", "vfullset"],
 }

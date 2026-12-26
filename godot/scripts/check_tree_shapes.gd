@@ -15,6 +15,15 @@ const TAKEN := {
 	"warrior": ["battleaxe", "rend", "redmist", "bulwark", "headlong"],
 	"necromancer": ["ncswap", "ncmore", "nckeen", "ncgiant"],
 	"spellslinger": ["ssload", "ssjump", "ssaim", "sssixth"],
+	"assassin": ["asthrough", "asvenom", "asnumb", "asshadow"],
+	"cannoneer": ["cnkick", "cnbigger", "cnchain", "cnnails"],
+	"gladiator": ["glside", "glwall", "glborn", "glquick"],
+	"cleric": ["clpush", "clember", "clhot", "clblaze"],
+	"demon": ["dmpursuit", "dmfours", "dmlust", "dmfan"],
+	"ranger": ["fleet", "steadyaim", "quickdraw", "longshot"],
+	"mage": ["kindling", "searing", "aura", "flamewarp"],
+	"tinkerer": ["bombsaway", "clustervials", "tar", "contraptions"],
+	"brawler": ["vlightfeet", "vfirestarter", "vhangtime", "vfullset"],
 }
 
 var M
@@ -159,12 +168,16 @@ func _rules() -> void:
 		var want := {}
 		for t in tree["talents"]:
 			for f in t["from"]:
+				if T.is_weapon(c, f):
+					continue
 				want["%s-%s" % ([f, t["id"]] if f < t["id"] else [t["id"], f])] = true
 		var have := {}
 		for w in Shapes.shape(c)["ways"]:
-			have["%s-%s" % ([w[0], w[1]] if w[0] < w[1] else [w[1], w[0]])] = true
+			var a := Shapes._named(w[0])
+			var b := Shapes._named(w[1])
+			have["%s-%s" % ([a, b] if a < b else [b, a])] = true
 		var miss: Array = want.keys().filter(func(k): return not have.has(k))
-		var over: Array = have.keys().filter(func(k): return not want.has(k) and not k.contains("root"))
+		var over: Array = have.keys().filter(func(k): return not want.has(k) and not k.contains("root") and not T._weapons().any(func(w): return k.contains(w)))
 		_line(miss.is_empty() and over.is_empty(), "%s: %d lines, each where one talent opens another %s %s" % [c, have.size(), miss, over])
 		var now := _fingers(c)
 		Shapes.ON = false

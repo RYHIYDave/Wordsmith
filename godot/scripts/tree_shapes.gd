@@ -41,13 +41,27 @@ static func shape(cls: String) -> Dictionary:
 	return _D[cls] if has(cls) else {}
 
 
+## (THE TINKERER A TURRET HERO: five of hers stand in five others' places: heroes/tinkerer_turrets.gd NODES)
+static func _named(id: String) -> String:
+	var TK = load("res://scripts/heroes/tinkerer_turrets.gd")
+	return str(TK.NODES[id]["id"]) if TK.TINK_TURRETS and TK.NODES.has(id) else id
+
+
 ## The talents' places on the ground {id: Vector2}.
 static func places(cls: String) -> Dictionary:
 	var out := {}
 	var at: Dictionary = shape(cls)["at"]
 	for i in at:
-		out[i] = Vector2(at[i][0], at[i][1])
+		out[_named(i)] = Vector2(at[i][0], at[i][1])
 	return out
+
+
+## Whether this tree is one the shape was made for: a place for each of its talents (a switch may have put in one the shape does not know: then the painted things).
+static func fits(cls: String, tree: Dictionary) -> bool:
+	if not has(cls):
+		return false
+	var at := places(cls)
+	return (tree["talents"] as Array).all(func(t): return at.has(t["id"]))
 
 
 ## The lines as they lie on the screen: {ways: [[a, b, points, slim, corners, length, its lip's points, its lip's corners]], thin: [points]}.
@@ -69,7 +83,7 @@ static func lines(cls: String, from: Vector2, k: float) -> Dictionary:
 				bends.append(ps[i])
 		# (its lower lip: a dot to the right, two down)
 		var lip := Transform2D(0.0, Vector2(1.0, 2.0))
-		ways.append([w[0], w[1], ps, int(w[3]) == 1, bends, far, lip * ps, lip * bends])
+		ways.append([_named(w[0]), _named(w[1]), ps, int(w[3]) == 1, bends, far, lip * ps, lip * bends])
 	return {"ways": ways, "thin": (D["thin"] as Array).map(put)}
 
 

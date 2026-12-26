@@ -101,7 +101,7 @@ def cleared(line, ws, at, big, gap=8.0):
     runs, now = [], []
     segs = [(p, q) for w in ws.values() for p, q in zip(w, w[1:])]
     for p in fine(line):
-        shut = any(max(abs(p[0]-x), abs(p[1]-y), (abs(p[0]-x) + abs(p[1]-y)) / 1.5) < (29 if big.get(i) else 23) + 5 for i, (x, y) in at.items() if i != "root") \
+        shut = any(max(abs(p[0]-x), abs(p[1]-y), (abs(p[0]-x) + abs(p[1]-y)) / 1.5) < (29 if big.get(i) else 23) + 5 for i, (x, y) in at.items() if i in big) \
             or any(off(p, a, b) < gap for a, b in segs)
         if shut:
             if len(now) > 4: runs.append(now)
@@ -116,6 +116,21 @@ def cleared(line, ws, at, big, gap=8.0):
         return out + [r[-1]]
     return [slim(r) for r in runs]
 
+def linked(line, r0, r1, step=13.0):
+    """a chain's links along a line, one flat and one on edge by turns, between the rims of its two talents"""
+    ps = fine(line, 1.0); a = 0
+    while a < len(ps) - 1 and math.hypot(ps[a][0]-ps[0][0], ps[a][1]-ps[0][1]) < r0: a += 1
+    b = len(ps) - 1
+    while b > a and math.hypot(ps[b][0]-ps[-1][0], ps[b][1]-ps[-1][1]) < r1: b -= 1
+    n = max(1, round((b - a) / step)); out = []
+    for i in range(n):
+        m = a + (b - a) * (i + 0.5) / n; j = int(m)
+        c = ps[j]; q, r = ps[max(0, j-4)], ps[min(len(ps)-1, j+4)]
+        l = math.hypot(r[0]-q[0], r[1]-q[1]) or 1; ux, uy = (r[0]-q[0]) / l, (r[1]-q[1]) / l
+        w, h = (6.5 if i % 2 == 0 else 2.5), (b - a) / n * 0.66
+        out.append([(c[0] + ux * h * math.cos(k * math.pi / 6) - uy * w * math.sin(k * math.pi / 6), c[1] + uy * h * math.cos(k * math.pi / 6) + ux * w * math.sin(k * math.pi / 6)) for k in range(13)])
+    return out
+
 def cross(p, q, r): return (q[0]-p[0])*(r[1]-p[1]) - (q[1]-p[1])*(r[0]-p[0])
 def meets(a, b, c, d):
     e = 1e-3
@@ -126,21 +141,30 @@ def off(p, a, b):
     t = 0 if l == 0 else max(0, min(1, ((p[0]-a[0])*vx + (p[1]-a[1])*vy) / l))
     return math.hypot(p[0]-a[0]-t*vx, p[1]-a[1]-t*vy)
 
+# THE TINKERER A TURRET HERO: her new talents in the old ones' places (heroes/tinkerer_turrets.gd NODES); the shape knows them by the old names
+OLD = {"totem": "cointoss", "assemblyline": "fortune", "crossfire": "alchemy", "saddleguns": "prospector", "onthemarch": "smokescreen"}
+def renamed(tree):
+    for n in tree["nodes"]:
+        n["id"] = OLD.get(n["id"], n["id"]); n["from"] = [OLD.get(f, f) for f in n["from"]]
+    return tree
+
 def check(cls, shape, tree):
     bad = []; at = shape["at"]
     nodes = {n["id"]: n for n in tree["nodes"] if not n.get("weapon")}
     for i in nodes:
         if i not in at: bad.append("no place: " + i)
+    # (the Warrior's three weapons: no talents of the tree, but the grips his ways begin at)
+    grips = [n["id"] for n in tree["nodes"] if n.get("weapon")]
     for i in at:
-        if i not in nodes and i != "root": bad.append("no such talent: " + i)
+        if i not in nodes and i != "root" and i not in grips: bad.append("no such talent: " + i)
     if bad: return bad, {}, []
     ws, thin = ways(shape)
-    want = {frozenset((n["id"], f)) for n in nodes.values() for f in n["from"] if f in nodes}
+    want = {frozenset((n["id"], f)) for n in nodes.values() for f in n["from"] if f in nodes or f in grips}
     if "root" in at: want |= {frozenset((n["id"], "root")) for n in nodes.values() if not n["from"]}
     have = {frozenset(k) for k in ws}
     for k in want - have: bad.append("not drawn: " + "-".join(sorted(k)))
     for k in have - want: bad.append("no such line: " + "-".join(sorted(k)))
-    ids = [i for i in at if i != "root"]
+    ids = [i for i in at if i in nodes]
     least = 999
     for i, a in enumerate(ids):
         x, y = at[a]
@@ -161,11 +185,12 @@ def check(cls, shape, tree):
             d = min(off(at[n], p, q) for p, q in zip(ws[k], ws[k][1:]))
             if d < half + 4: bad.append("under: %s passes %s (%.0f)" % ("-".join(k), n, d))
     thin = [r for line in thin for r in cleared(line, ws, at, {n: nodes[n]["big"] for n in nodes})]
+    thin += [l for q in ws if q[0] in shape.get("chain", ()) and q[1] in shape.get("chain", ()) for l in linked(ws[q], 32 if nodes[q[0]]["big"] else 26, 32 if nodes[q[1]]["big"] else 26)]
     return bad, ws, thin, least
 
 def is_slim(shape, q):
     """a line that is no part of the figure itself (from one weapon to the next): slimmer"""
-    return any(i in shape.get("slim", ()) for i in q)
+    return any(i in shape.get("slim", ()) for i in q) or "%s-%s" % q in shape.get("slim", ()) or "%s-%s" % q[::-1] in shape.get("slim", ())
 
 # --- to look at ---
 def see(cls, shape, tree, ws, thin, taken=(), bare=False, k=2):
@@ -176,13 +201,12 @@ def see(cls, shape, tree, ws, thin, taken=(), bare=False, k=2):
         d.line(q, fill=c, width=int(w * k), joint="curve")
         for x, y in (q[0], q[-1]):
             r = w * k / 2; d.ellipse((x - r, y - r, x + r, y + r), fill=c)
-    for t in thin:
-        line(t, 2, "#2b3070")
     fat = {q: 5 if is_slim(shape, q) else 8 for q in ws}
     for q, w in ws.items(): line(w, fat[q], "#3d4590", 1.2, 1.6)
     for q, w in ws.items(): line(w, fat[q] - 1, "#08071c")
     for q, w in ws.items():
         if all(i in taken or i == "root" for i in q) and not bare: line(w, fat[q] - 3, "#3fc8cc"); line(w, 1.5, "#c8fffa", -0.5, -0.8)
+    for t in thin: line(t, 2, "#343a80")
     if not bare:
         for n in tree["nodes"]:
             if n.get("weapon"): continue
@@ -202,7 +226,7 @@ if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, here)
     from shapes import SHAPES
-    trees = json.load(open(a["trees"]))
+    trees = {c: renamed(t) for c, t in json.load(open(a["trees"])).items()}
     only = a["only"].split(",") if "only" in a else list(SHAPES)
     out, pics, wrong = {}, [], 0
     for c in only:

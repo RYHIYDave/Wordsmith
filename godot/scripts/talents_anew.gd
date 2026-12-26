@@ -97,12 +97,21 @@ static func places(cls: String, tree: Dictionary) -> Dictionary:
 	return out
 
 
+## (whether this tree lies in its hero's shape: asked anew only when the tree or the switch is another)
+var _asked := []
+func _shaped(cls: String, tree: Dictionary) -> bool:
+	var q := [cls, Shapes.now(), tree["talents"].size()]
+	if _asked.is_empty() or _asked[0] != q:
+		_asked = [q, Shapes.fits(cls, tree)]
+	return _asked[1]
+
+
 func lay_out(cls: String) -> Dictionary:
 	var tree := Talents.tree(cls)
 	var nu = I._nu
 	var top: float = I._page_y + 32.0
 	var room := Vector2(nu.x1 - nu.x0, I._vh() - 10.0 - top)
-	var shaped := Shapes.has(cls)
+	var shaped := _shaped(cls, tree)
 	var ground: Vector2 = Shapes.ART if shaped else ART
 	var k := minf(1.0, minf(room.x / ground.x, room.y / ground.y))
 	var size := ground * k
