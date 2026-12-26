@@ -20,7 +20,11 @@ static var _D := {}
 
 const DARK := Color("#08071c")
 const LIP := Color("#3d4590")
-const THIN := Color("#2d3276")
+## (a way to what can be taken now, one that only leads on, and the way out of where the tree begins)
+const LIP_OPEN := Color("#8592e4")
+const LIP_DIM := Color("#262a5a")
+const WAY := Color("#aeb8ff")
+const THIN := Color("#292d69")
 const MELT := Color("#3fc8cc")
 const SHINE := Color("#d8fffa")
 
@@ -64,7 +68,7 @@ static func fits(cls: String, tree: Dictionary) -> bool:
 	return (tree["talents"] as Array).all(func(t): return at.has(t["id"]))
 
 
-## The lines as they lie on the screen: {ways: [[a, b, points, slim, corners, length, its lip's points, its lip's corners]], thin: [points], cut: [[points, corners, the lip's points, the lip's corners, slim]]}.
+## The lines as they lie on the screen: {ways: [[a, b, points, slim, corners, length, its lip's points, its lip's corners]], thin: [points], cut: [[points, corners, the lip's points, the lip's corners, slim]], k}.
 static func lines(cls: String, from: Vector2, k: float) -> Dictionary:
 	var D := shape(cls)
 	var put := func(ps: Array) -> PackedVector2Array:
@@ -94,7 +98,7 @@ static func lines(cls: String, from: Vector2, k: float) -> Dictionary:
 				bends.append(ps[i])
 		var lip := Transform2D(0.0, Vector2(1.0, 2.0))
 		cut.append([ps, bends, lip * ps, lip * bends, int(w[1]) == 1])
-	return {"ways": ways, "thin": (D["thin"] as Array).map(put), "cut": cut}
+	return {"ways": ways, "thin": (D["thin"] as Array).map(put), "cut": cut, "k": k}
 
 
 ## The first `share` of a line.
@@ -120,21 +124,39 @@ static func stroke(ci: CanvasItem, ps: PackedVector2Array, bends: PackedVector2A
 
 
 ## THE GROOVES (`ci`: the page, in its own dots; `L`: lines(); `lit` {number of a way: how much of it is poured, 0 to 1, and from which end: [share, from its second end]};
-## `faint`: the ways out of the light, another weapon's).
-static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, faint: Dictionary) -> void:
+## `open` {number: true}: the ways that lead to what can be taken now, lighter than those that lead on; `out` {number: from its second end}: the ways out of where the tree begins:
+## their first stretch is light and ends in an arrow's head).
+static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, open: Dictionary, out: Dictionary) -> void:
 	for ps in L["thin"]:
 		ci.draw_polyline(ps, THIN, 2.0)
 	var ways: Array = L["ways"]
 	for c in L["cut"]:
-		stroke(ci, c[2], c[3], LIP, 5.0 if c[4] else 8.0)
+		stroke(ci, c[2], c[3], LIP_DIM, 5.0 if c[4] else 8.0)
 	for i in ways.size():
 		var w: Array = ways[i]
-		stroke(ci, w[6], w[7], LIP if not faint.has(i) else Color("#3b4490"), 5.0 if w[3] else 8.0)
+		stroke(ci, w[6], w[7], LIP_OPEN if open.has(i) else (LIP if lit.has(i) else LIP_DIM), 5.0 if w[3] else 8.0)
 	for c in L["cut"]:
 		stroke(ci, c[0], c[1], DARK, 4.0 if c[4] else 7.0)
 	for i in ways.size():
 		var w: Array = ways[i]
 		stroke(ci, w[2], w[4], DARK, 4.0 if w[3] else 7.0)
+	for i in out:
+		var w: Array = ways[i]
+		var ps: PackedVector2Array = w[2]
+		if out[i]:
+			ps = ps.duplicate()
+			ps.reverse()
+		# (its head ends before the next talent's plate; where the two stand too near for one, the road between them is light)
+		var tip_at: float = minf(62.0, w[5] / L["k"] - 35.0) * L["k"]
+		if tip_at < 43.0 * L["k"]:
+			# (too near for an arrow: the whole short road is light)
+			stroke(ci, ps, PackedVector2Array(), WAY, 3.0)
+			continue
+		var head := part(ps, w[5], tip_at / w[5])
+		var tip := head[-1]
+		var way: Vector2 = (tip - part(ps, w[5], (tip_at - 6.0) / w[5])[-1]).normalized()
+		stroke(ci, head, PackedVector2Array(), WAY, 3.0)
+		ci.draw_colored_polygon(PackedVector2Array([tip + way * 5.0, tip - way * 6.0 + way.orthogonal() * 8.0, tip - way * 6.0 - way.orthogonal() * 8.0]), WAY)
 	for i in lit:
 		var w: Array = ways[i]
 		var ps: PackedVector2Array = w[2]
@@ -154,6 +176,26 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, faint: Dictiona
 			# (the head of what runs: white-hot)
 			ci.draw_circle(ps[-1], wide + 3.0, Color(MELT, 0.45))
 			ci.draw_circle(ps[-1], wide, Color.WHITE)
+
+
+## A TALENT'S PLATE ON THE SHAPES, in three states one tells apart without thinking: "took", cyan; "can", what one can take next, in full colour with a bright rim; "shut", not yet,
+## half as light. `start`: where the tree begins: a second rim of cyan round it, that stays when it is taken; `beat` 0 to 1, how bright that rim is now.
+static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dictionary, sel: bool, start: bool, beat := 1.0) -> void:
+	mid = mid.round()
+	var at := func(z: float) -> Rect2: return Rect2(mid - Vector2(z, z) / 2.0, Vector2(z, z))
+	if start:
+		Slate.cut(ci, at.call(s + 18.0), Color(Slate.CYAN, beat), floorf((s + 18.0) / 4.0))
+		Slate.cut(ci, at.call(s + 11.0), Slate.INK, floorf((s + 11.0) / 4.0))
+	if sel:
+		Slate.cut(ci, at.call(s + 14.0), Color.WHITE if start else Slate.CYAN, floorf((s + 14.0) / 4.0))
+		Slate.cut(ci, at.call(s + 8.0), Slate.INK, floorf((s + 8.0) / 4.0))
+	Slate.cut(ci, Rect2(mid - Vector2(s, s) / 2.0 + Vector2(0, 4), Vector2(s + 2, s)), Color("#07061a"), floorf(s / 4.0))
+	var rim: Color = Slate.CYAN if how == "took" or start else (Color("#d6dcff") if how == "can" else Color("#30335a"))
+	var face: Color = Color("#0f5a72") if how == "took" else (Color("#323a90") if how == "can" else Color("#101231"))
+	Slate.cut(ci, at.call(s), rim, floorf(s / 4.0))
+	Slate.cut(ci, at.call(s - 6.0), face, floorf((s - 6.0) / 4.0))
+	ci.draw_rect(Rect2(mid.x - floorf(s / 4.0), mid.y - s / 2.0, floorf(s / 2.0), 3), Color.WHITE if how != "shut" else Color(1, 1, 1, 0.08))
+	Slate.runes(ci, mid, rune["rows"], Color("#d8fffa") if how == "took" else (rune["color"] if how == "can" else Color("#3b3e66")), Color.WHITE if how != "shut" else Color("#4c5080"), 5.0 if s >= 56.0 else 4.0)
 
 
 ## THE WARRIOR'S TREE without his shield, made of the one he had (`was`; talents.gd tree()). BULWARK is the axe's (he stands in the crowd), SECOND WIND the greatsword's,

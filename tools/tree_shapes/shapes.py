@@ -92,12 +92,12 @@ SHAPES["spellslinger"] = {
 # THREE WEAPONS IN THEIR RACK: axe, greatsword, hammer; the rail over them carries the last three, the one under them what every weapon has. Each weapon has two ways up from
 # its first talent: the two sides of a shaft, the two edges of the blade
 _up = hard("112,96! 120,82 150,75 198,72")[:-1] + ["198,72!", "294,64!", "390,72!", "440,76!", "476,82!"]
-_low = ["98,386!"] + hard("98,386! 118,391 204,391")[1:-1] + ["204,391!", "294,391!", "384,391!"] + hard("384,391 464,391 484,386!")[1:]
+_low = ["98,386!"] + hard("98,386! 118,391 190,391")[1:-1] + ["190,391!", "294,391!", "396,391!"] + hard("396,391 464,391 484,386!")[1:]
 SHAPES["warrior"] = {
     "at": {"rend": (98, 336), "twinaxes": (32, 326), "redmist": (112, 240), "bulwark": (34, 168), "headlong": (112, 124),
         "sweepingcut": (294, 308), "gswhirlwind": (197, 296), "bigskewer": (391, 296), "drilledleap": (263, 236), "secondwind": (325, 170), "footwork": (294, 104),
         "heavyhead": (484, 336), "tremors": (551, 306), "bulldozer": (468, 240), "thickskin": (550, 126), "wideswing": (476, 126),
-        "honededge": (190, 214), "giantslayer": (396, 216), "rollthrust": (204, 362), "resolute": (384, 362),
+        "honededge": (190, 214), "giantslayer": (396, 216), "rollthrust": (190, 362), "resolute": (396, 362),
         "executioner": (198, 32), "mastertop": (294, 30), "unbreakable": (390, 32),
         "battleaxe": (98, 386), "greatsword": (294, 391), "warhammer": (484, 386)},
     "weapons": ["battleaxe", "greatsword", "warhammer"], "buttons": [98, 294, 484],
@@ -107,8 +107,8 @@ SHAPES["warrior"] = {
         "gswhirlwind sweepingcut bigskewer", "sweepingcut! 263,304! drilledleap! 263,100! 294,64! footwork!", "sweepingcut! 325,304! secondwind! 325,100! 294,64! footwork!",
         "heavyhead! 468,308! bulldozer! 468,172! 402,172! 402,82! 476,82! wideswing!", "heavyhead! 502,308! 502,172! 550,172! thickskin! 550,82! 476,82! wideswing!", "heavyhead tremors"]
         + rail(_up, {"headlong": ["112,96!"], "footwork": ["294,64!"], "wideswing": ["476,82!"]}, {"executioner": "198,72", "mastertop": "294,64", "unbreakable": "390,72"})
-        + rail(_low, {"battleaxe": ["98,386!"], "greatsword": ["294,391!"], "warhammer": ["484,386!"]}, {"rollthrust": "204,391"})
-        + rail(_low, {"rend": ["98,386!"], "sweepingcut": ["294,391!"], "heavyhead": ["484,386!"], "rollthrust": ["204,391!"]}, {"resolute": "384,391"}),
+        + rail(_low, {"battleaxe": ["98,386!"], "greatsword": ["294,391!"], "warhammer": ["484,386!"]}, {"rollthrust": "190,391"})
+        + rail(_low, {"rend": ["98,386!"], "sweepingcut": ["294,391!"], "heavyhead": ["484,386!"], "rollthrust": ["190,391!"]}, {"resolute": "396,391"}),
     "thin": ["112,152! 142,170! 112,188!"],
     "taken": ["greatsword", "sweepingcut", "drilledleap", "secondwind", "footwork"],
 }
@@ -331,11 +331,11 @@ SHAPES["tinkerer"] = {
 }
 
 # A WRAPPED FIST COMING AT YOU: the way JUMP is the fist, its four knuckles, the fold of the fingers, the thumb; PUNCH and KICK are its wraps, flying off
-_l = {"vlauncher": (36, 32), "vknockdown": (106, 40), "vguardup": (36, 104), "vviperjab": (130, 118), "vpoisonstance": (62, 176), "vstiffjab": (130, 226), "vquickhands": (54, 282), "vheavyhands": (140, 312), "vflurry": (40, 362), "vuppercut": (112, 402)}
+_l = {"vlauncher": (36, 32), "vknockdown": (106, 40), "vguardup": (36, 104), "vviperjab": (130, 118), "vpoisonstance": (60, 174), "vstiffjab": (130, 226), "vquickhands": (54, 282), "vheavyhands": (140, 312), "vflurry": (40, 362), "vuppercut": (112, 402)}
 _twin = dict(zip(_l, ["vthunderknee", "vaftershock", "vwallslam", "vlonglegs", "vlightningstance", "vswitchkick", "bigkicks", "vcannonkick", "vjumpknee", "vleapkick"]))
 _at = dict(_l); _at.update({_twin[i]: (W - x, y) for i, (x, y) in _l.items()})
 _at.update({"vfullset": (294, 64), "vhangtime": (294, 156), "vfirestance": (294, 240), "vfirestarter": (196, 232), "vstoke": (392, 232), "vlightfeet": (402, 384), "vmomentum": (288, 316), "rollshoulder": (302, 384)})
-_ls = ["vlauncher! vknockdown 190,24 vfullset", "vknockdown vviperjab vstiffjab", "vknockdown vguardup 18,170 48,226 vstiffjab", "vviperjab vpoisonstance vguardup",
+_ls = ["vlauncher! vknockdown 190,24 vfullset", "vknockdown vviperjab 160,158 168,192 160,216 vstiffjab", "vknockdown vguardup 18,170 48,226 vstiffjab", "vviperjab vpoisonstance vguardup",
     "vstiffjab 88,258 vquickhands", "vstiffjab 142,270 vheavyhands", "vstiffjab! 96,296 vflurry", "vstiffjab! 104,310 100,360 vuppercut"]
 def _other(t):
     return " ".join((_twin[p.rstrip("!")] + ("!" if p.endswith("!") else "")) if p.rstrip("!") in _twin else (p if "," not in p else flip(p)) for p in t.split())
