@@ -200,7 +200,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 						P._hurt(p, p["dmg"], at)
 						if src != null and is_instance_valid(src):
 							SC.poison(src, hero, before - hero.life, SC.POISON_SHARE)
-					P.sfx.play("fire", linear_to_db(0.4))
+					P.sfx.play("venom_lands", -4.0)
 				else:
 					# (the pool burns whoever stands in it, tick by tick, until it shrinks away)
 					var next := float(p["hit"]) + float(SC.POOL["tick"]) * int(p["done"])

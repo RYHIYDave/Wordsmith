@@ -5727,7 +5727,7 @@ func _foewords_shots(h: Hero, dir: String) -> void:
 	_monsters.shoot(sarcher, -_w_face, float(sarcher.def["projSpeed"]), 6.0, FW_ROLL)
 	await _wait(1.0)
 	_fw_line("shot", "%s's arrow lands: %s, words %s, %d harm (the game: phys, [\"swift\"], %d)" % [sarcher.title, h.last_blow.get("el", "-"), h.last_blow.get("words", []), h.last_blow.get("dmg", 0), _fw_exact("phys", [], "")], h.last_blow.get("el", "") == "phys" and h.last_blow.get("words", []) == ["swift"] and h.last_blow.get("dmg", 0) == _fw_exact("phys", [], ""))
-	# A MARK: the cultist's sigil, its own element Flame, no words (game.ts cultistSigil, stepActionF2)
+	# A MARK: the cultist's fire under the ground, its own element Flame, no words (cult_burst.gd)
 	_fw_clean(h)
 	h.last_blow = {}
 	_monsters.perils.sigil(h.world.x, h.world.y, FW_ROLL, 0.0, cultist)

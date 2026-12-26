@@ -45,6 +45,7 @@ const _Warden2F := preload("res://scripts/act1/warden2.gd")
 const Melds52T := preload("res://scripts/melds52.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const CultBurst := preload("res://scripts/cult_burst.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const HideClip := preload("res://scripts/hide_clip.gd")
@@ -1123,6 +1124,9 @@ func _pick(dist: float, sees: bool) -> int:
 			continue
 		if mv["id"] == "charge" and _lane(dist).is_empty():
 			continue
+		# (the cultists' fire: only so many under way about him at once, none on another: cult_burst.gd)
+		if mv["id"] == "sigil" and not CultBurst.may(mgr.perils, mgr.hero.world):
+			continue
 		return i
 	return -1
 
@@ -1173,9 +1177,8 @@ func _start(i: int, hero, dist: float) -> void:
 		"pierce":
 			_aim = mgr.perils.aim(self, world, _aim_end(face), mv["windup"])
 		"sigil":
-			# (FLOOR 2: the cultist's fire sigil, its ring under where the hero stands as it begins its cast: game/action_f2.ts)
-			mgr.perils.sigil(hero.world.x, hero.world.y, _roll() * mv["dmg"], mv["windup"], self)
-			mgr.sfx.play("fire", -8.0)
+			# (THE CULTISTS' FIRE, under where the hero stands as the cast begins: cult_burst.gd; its clock his own, whatever a word makes of it)
+			mgr.perils.sigil(hero.world.x, hero.world.y, _roll() * mv["dmg"], _t, self)
 
 
 ## landMove: the end of its wind-up.
@@ -1336,7 +1339,7 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 		"lockdown":
 			pass  # (its bars crash at the peril's own clock: perils.gd)
 		"sigil":
-			pass  # (its sigil erupts at the peril's own clock: perils.gd)
+			pass  # (the ground bursts at the mark's own clock: cult_burst.gd)
 		"summon":
 			mgr.summon(self)
 		"charge":
