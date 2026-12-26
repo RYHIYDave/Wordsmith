@@ -31,7 +31,7 @@ func _process(dt: float) -> void:
 		over = Rect2(at + size * Vector2(0.10, 0.12), size * Vector2(0.80, 0.80)).has_point(hero.position - Vector2(0, 30))
 	if not over and ice != null and is_instance_valid(ice):
 		for b in ice.blocks:
-			if is_instance_valid(b) and b.state == "stands" and b.position.y > hero.position.y + 3.0 and b.box().has_point(hero.position - Vector2(0, 30)):
+			if is_instance_valid(b) and b.state == "stands" and b.hero_behind:
 				over = true
 	k = move_toward(k, 0.55 if over else 0.0, dt * 5.0)
 	visible = k > 0.02 and S.is_visible_in_tree()

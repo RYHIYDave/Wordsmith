@@ -66,6 +66,18 @@ static func tone(l, stuff: String, i: int) -> Color:
 	return Color(l.land["inks"][int(l.land["at"][stuff]) + i])
 
 
+## (the pieces' picture, dot by dot)
+var _dots: Image = null
+
+
+func dots() -> Image:
+	if _dots == null:
+		_dots = sheet.get_image()
+		if _dots.is_compressed():
+			_dots.decompress()
+	return _dots
+
+
 ## (how long since a block was heard to fall in)
 var quiet_since := 9.0
 
@@ -722,25 +734,37 @@ class Block extends Node2D:
 	func stands() -> bool:
 		return state == "stands"
 
-	## Does somebody stand behind it: the hero's breast, or his own head, breast or haunches?
+	## Does its picture cover the point `p` of the picture (its own outline, not the box round it)?
+	func covers(p: Vector2) -> bool:
+		var c: Array = ice.lake.land["ice"][kind]
+		var q := p - position + Vector2(float(c[4]), float(c[5]))
+		return q.x >= 0.0 and q.y >= 0.0 and q.x < float(c[2]) and q.y < float(c[3]) and ice.dots().get_pixel(int(c[0]) + int(q.x), int(c[1]) + int(q.y)).r > 0.002
+
+	## (is more than half of the hero behind it)
+	var hero_behind := false
+
 	func _hides() -> bool:
-		var B := box()
 		var h = ice.hero
-		if is_instance_valid(h) and h.position.y < position.y - 3.0 and B.has_point(h.position - Vector2(0, 30)):
+		hero_behind = false
+		if is_instance_valid(h) and h.position.y < position.y - 3.0:
+			var n := 0
+			for x in [-7.0, 0.0, 7.0]:
+				for y in [14.0, 30.0, 46.0]:
+					n += 1 if covers(h.position + Vector2(x, -y)) else 0
+			hero_behind = n >= 5
+		# (what he is about to leap through stands whole till he does; the hero is seen through it all the same: snow/wolf_behind.gd)
+		if not is_instance_valid(m) or m.dead or fight.now == "smash" and fight.ph in ["down", "crouch", "pounce"]:
+			return false
+		if hero_behind:
 			return true
-		# (what he is about to leap through stands whole till he does)
-		if not is_instance_valid(m) or m.dead or fight.gone() or fight.now == "smash" or m.position.y > position.y - 3.0 or m._sprite == null or not m._sprite.visible:
+		if fight.gone() or m.position.y > position.y - 3.0 or m._sprite == null or not m._sprite.visible:
 			return false
 		var f := Iso.to_screen(m.face.x, m.face.y).normalized()
-		for k in [66.0, 24.0, -30.0]:
-			if B.has_point(m.position + f * k - Vector2(0, 44.0 + fight.lift_alive(m))):
-				return true
-		return false
-
-	## (what of the picture it covers, where it stands)
-	func box() -> Rect2:
-		var c: Array = ice.lake.land["ice"][kind]
-		return Rect2(position + Vector2(-float(c[4]) + float(c[2]) * 0.10, -float(c[5]) + 6.0), Vector2(float(c[2]) * 0.80, float(c[5]) - 6.0))
+		var on := 0
+		for k in [70.0, 42.0, 14.0, -18.0]:
+			for y in [36.0, 58.0]:
+				on += 1 if covers(m.position + f * k - Vector2(0, y + fight.lift_alive(m))) else 0
+		return on >= 3
 
 	func _place(u: float) -> void:
 		var to := Iso.to_screen(world.x, world.y)
