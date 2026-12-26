@@ -30,7 +30,10 @@ func round_() -> float:
 
 
 func spawned(m) -> void:
+	kind_ = m.kind
 	duet = Duet.of(m)
+	# (no ring of dots under it: shadows.gd)
+	m.set_meta("own_ring", true)
 	m.max_life = roundf(m.max_life * LIFE)
 	m.life = roundf(m.life * LIFE)
 
@@ -69,6 +72,16 @@ func lift(_m) -> float:
 
 func over(_m) -> float:
 	return later
+
+
+## (in the air it throws its own outline: duet.gd _air_shades)
+func shadowless(_m) -> bool:
+	return gone or high > 3.0
+
+
+## (the signs of its words over its head: not up in the air, nor over the hero in the claw)
+func badges_off() -> bool:
+	return gone or high > 3.0 or duet != null and duet.at == "claw" and not duet.ph in ["creep", "grab"]
 
 
 func aloft(_m) -> bool:
@@ -117,3 +130,28 @@ func treads(m, by: float) -> void:
 	trod += by
 	var n: int = m.art.count(0, "walk")
 	pic = ["walk", posmod(int(trod / round_() * n), n)]
+
+
+# --- for the checks that measure a fight (check_boss_profile.gd) ---
+
+var kind_ := ""
+## Each move: [how often used, how often it struck him].
+var hits: Dictionary:
+	get:
+		return duet.count if duet != null else {}
+
+
+func read_acts() -> Array:
+	return Duet.acts_of(kind_)
+
+
+func read_act():
+	return duet.act_of(kind_) if duet != null else null
+
+
+func told_now() -> Array:
+	return duet.born_now(kind_) if duet != null else []
+
+
+func asks_swipe(_hero, react: float) -> bool:
+	return duet != null and duet.asks_swipe(react)

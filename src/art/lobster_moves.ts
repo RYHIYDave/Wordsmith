@@ -288,16 +288,16 @@ function grab(t: number): LbPose {
   feelers(P, KN(t, [[0, -0.6], [G.hit, 0.4]]));
   return P;
 }
-/** What he holds the hero with: the claw pointing up, one finger at each side of his waist. */
-const HELD: Arm = { hand: [47, -17, 58], fwd: [0.3, 0.04, 1], up: [1, -0.1, -0.3], open: 0.3, elbow: [-0.7, -0.8, 0.1] };
+/** What he holds the hero with: the claw level, high over his head, one finger at each side of the hero's waist: head and legs of him are seen above and below it from every side. */
+const HELD: Arm = { hand: [56, -15, 39], fwd: [0.93, 0.1, -0.34], up: [0.34, 0, 0.93], open: 0.3, elbow: [-0.5, -0.8, 0.5] };
 /** Nobody in it: her beak is coming. */
-const LIFTS = (P: LbPose, k: number): void => { about(P, -24 * k, -37 + 4 * k, LB_Z + 4 * k); P.feet = LB_FEET.map((f, i): V3 => { const r = i >> 1; return [f[0] - [20, 8, 0, 0][r] * k, f[1] * (1 - 0.1 * k), [22, 4, 0, 0][r] * k]; }); P.tail = TAIL0.map((d, i) => d + (-14 - 2 * i) * k); P.fan = 0.55 + 0.5 * k; };
+const LIFTS = (P: LbPose, k: number): void => { about(P, -31 * k, -37 + 5 * k, LB_Z + 4 * k); P.feet = LB_FEET.map((f, i): V3 => { const r = i >> 1; return [f[0] - [26, 12, 0, 0][r] * k, f[1] * (1 - 0.1 * k), [34, 12, 0, 0][r] * k]; }); P.tail = TAIL0.map((d, i) => d + (-24 - 2 * i) * k); P.fan = 0.55 + 0.5 * k; };
 export const LIFT = { long: 0.6 } as const;
 function lift(t: number): LbPose {
   const P = grab(GRAB.long), k = KN(t, [[0, 0], [0.42, 1.08, 'out'], [LIFT.long, 1]]), from = P.arms[1];
   P.x = 0; P.yaw = 0; LIFTS(P, clamp(k, 0, 1.1));
   // (up by the side, over his head)
-  const h: Arm = { ...HELD, hand: KV(t, [[0, from.hand], [0.2, [78, -30, 34]], [0.42, [HELD.hand[0] - 3, HELD.hand[1], HELD.hand[2] + 3], 'out'], [LIFT.long, HELD.hand]]), fwd: KV(t, [[0, from.fwd], [0.2, [0.9, -0.05, 0.5]], [0.42, HELD.fwd], [LIFT.long, HELD.fwd]]), up: KV(t, [[0, from.up], [0.2, [-0.2, -0.3, 1]], [0.42, HELD.up], [LIFT.long, HELD.up]]) };
+  const h: Arm = { ...HELD, hand: KV(t, [[0, from.hand], [0.2, [76, -24, 22]], [0.42, [HELD.hand[0] - 2, HELD.hand[1], HELD.hand[2] + 3], 'out'], [LIFT.long, HELD.hand]]), fwd: KV(t, [[0, from.fwd], [0.2, [1, -0.02, -0.12]], [0.42, HELD.fwd], [LIFT.long, HELD.fwd]]), up: KV(t, [[0, from.up], [0.2, [0.12, -0.15, 1]], [0.42, HELD.up], [LIFT.long, HELD.up]]) };
   P.arms = [mixArm(P.arms[0], { hand: [70, 38, -4], fwd: [1, 0.25, 0.1], up: [0, 0.5, 0.86], open: 0.5 }, sm(t / LIFT.long)), h];
   feelers(P, 0.3); P.eyes = 1.5;
   return P;
@@ -306,7 +306,7 @@ function lift(t: number): LbPose {
 export const HOLD = { period: 0.8 } as const;
 function hold(t: number): LbPose {
   const a = (TAU * t) / HOLD.period, P = lift(LIFT.long), s = Math.sin(a), c = Math.sin(2 * a);
-  P.arms[1].hand = [HELD.hand[0] + 2.5 * s, HELD.hand[1] + 2 * c, HELD.hand[2] + 1.6 * c]; P.arms[1].fwd = [HELD.fwd[0] + 0.05 * c, HELD.fwd[1] + 0.09 * s, 1];
+  P.arms[1].hand = [HELD.hand[0] + 2.5 * s, HELD.hand[1] + 2 * c, HELD.hand[2] + 1.6 * c]; P.arms[1].fwd = [HELD.fwd[0], HELD.fwd[1] + 0.09 * s, HELD.fwd[2] + 0.05 * c];
   P.arms[0].hand = [70, 38, -4 + 3 * s]; P.arms[0].open = 0.5 + 0.35 * c; P.roll = 1.5 * s; P.chew = t * 3;
   P.tail = P.tail.map((d, i) => d + 2 * i * 0.5 * s);
   return P;
@@ -315,7 +315,7 @@ function hold(t: number): LbPose {
 export const TUG = { period: 0.9 } as const;
 function tug(t: number): LbPose {
   const a = (TAU * t) / TUG.period, P = lift(LIFT.long), k = Math.max(0, Math.sin(a)) ** 0.7 - 0.35 * Math.max(0, -Math.sin(a)), Q: LbPose = { ...P };
-  about(P, -24 - 7 * k, -33 - 9 * k, LB_Z + 4 + 3 * k);
+  about(P, -31 - 7 * k, -32 - 9 * k, LB_Z + 4 + 3 * k);
   P.arms = [{ hand: [66, 42, 6 + 7 * k], fwd: [1, 0.35, 0.2], up: [0, 0.5, 0.86], open: 0.5 + 0.5 * Math.sin(a * 2) }, holdAt(P, Q, { ...HELD, open: 0.22 }, 1)];
   P.feet = LB_FEET.map((f, i): V3 => { const r = i >> 1; return [f[0] - [20, 4, -4, -6][r] + (r > 0 ? 5 * k : 0), f[1] * 1.02, [22 + 6 * Math.sin(a * 3 + i), 3, 0, 0][r]]; });
   P.tail = TAIL0.map((d, i) => d - 14 - 2 * i + 8 * k); feelers(P, 0.5, 6, 0.35, t); P.eyes = 1.3; P.chew = t * 4;

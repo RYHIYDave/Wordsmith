@@ -702,6 +702,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				_born(boss, d, t, dangers, warned)
 		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
+		if m_on and mate.h2 != null and mate.h2.has_method("told_now"):
+			# (FLOOR 13'S PAIR painted anew: the other's own)
+			for d in mate.h2.told_now():
+				d["until"] = t + float(d["lasts"])
+				_born(mate, d, t, dangers, ms["warned"])
 		if kind == "ratking":
 			_ratking_words(boss, t, dangers, warned)
 		if kind == "gking" and b_on:
@@ -728,6 +733,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_dir = Vector2.ZERO
 			h.auto_attack = true
 			h.auto_whirl = false
+			continue
+		if good and lead != null and is_instance_valid(lead) and lead.h2 != null and lead.h2.has_method("asks_swipe") and lead.h2.asks_swipe(h, REACT):
+			# (held fast, a swipe alone frees him: the lobster's claw)
+			h.auto_roll = h.world + Vector2(1.4, -1.4)
+			evades += 1
 			continue
 		var esc := _escape(lead, dangers, t) if good else {}
 		if not esc.is_empty():

@@ -211,29 +211,445 @@ func _moves() -> void:
 				due += every
 				await _snap("%s_%05d" % [k, roundi(t * 1000.0)])
 				n += 1
-			else:
-				await M.get_tree().process_frame
+			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			h.unhurt = true
 		print("PAIRSIMPLE move %s: %.2f s, %d pictures; told %s" % [k, t, n, D.told.slice(-4)])
 		D.told = []
 
 
+# --- the pictures for the report --------------------------------------------------------------------------------------------------------------------------------------
+
+## [name, scene, where each stands, the moment of its sign, the moment of its blow, where the hero goes in between (tiles, from where he stood)]
 func _stills() -> void:
-	pass
+	var shots := [
+		["1_snap", "snap", func(): return D.ph == "do" and D.pt >= 0.64, func(): return D.ph == "do" and D.pt >= 0.84, Vector2(0.5, -1.7)],
+		["2_smash", "smash", func(): return D.ph == "do" and D.pt >= 0.86, func(): return D.ph == "stuckin" and D.pt >= 1.26, Vector2(1.6, -1.9)],
+		["3_shot", "shot", func(): return D.ph == "coil" and D.pt >= 0.9, func(): return D.ph == "crash" and D.pt >= 0.05 or D.ph == "fly" and not D.yard.lines.all(func(L): return L["whole"]) and D._far - D._gone_by < 5.0, Vector2(1.6, 1.6)],
+		["4_stabs", "stabs", func(): return D.ph == "do" and D._n == 2 and D.pt >= 1.36, func(): return D.ph == "do" and D._n == 3 and D.pt >= 1.66, Vector2(0.9, -1.4)],
+		["5_dive", "dive", func(): return D.ph == "sky" and D.pt >= 1.62, func(): return D.ph == "struck" and D.pt >= 0.12, Vector2(-1.6, 1.5)],
+		["6_wind", "wind", func(): return D.ph == "beat" and D._n == 1 and D.pt >= 0.95 + 0.5, func(): return D.ph == "beat" and D._n == 2 and D.pt >= 0.95 + 0.80, Vector2.ZERO],
+		["7_claw", "wind", func(): return D.at == "claw" and D.ph == "runs" and D.ql.world.distance_to(D._run_end()) < 1.9, func(): return D.at == "claw" and D.ph == "tug" and D.pt >= 0.22, Vector2.ZERO],
+		["8_drop", "drop", func(): return D.ph == "sky" and D.pt >= 2.15, func(): return D.ph == "crater" and D.pt >= 0.12, Vector2(2.2, -2.0)],
+	]
+	for q in shots:
+		if _a("pose") != "" and not str(q[0]).get_slice("_", 1) in _a("pose").split(","):
+			continue
+		await _stage(q[1])
+		D._begin(q[1])
+		var got := 0
+		var t := 0.0
+		var from: Vector2 = h.world
+		while t < 12.0 and D.at != "" and got < 2:
+			h.unhurt = true
+			if (q[2 + got] as Callable).call():
+				await _snap("still_%s_%s" % [q[0], "ab"[got]])
+				got += 1
+				if got == 1 and str(q[0]) == "7_claw":
+					h.auto_roll = h.world + Vector2(2.0, 2.0)
+				from = h.world
+			# (once the sign has been seen he goes out of it)
+			h.auto_dir = Vector2.ZERO
+			if got == 1 and (q[4] as Vector2) != Vector2.ZERO:
+				var way: Vector2 = from + (q[4] as Vector2) - h.world
+				if way.length() > 0.2:
+					_go(way)
+					h.world = h.world.move_toward(from + (q[4] as Vector2), 3.0 * M.get_process_delta_time())
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		h.auto_dir = Vector2.ZERO
+		print("PAIRSIMPLE still %s: %d of 2" % [q[0], got])
 
 
+## Both animals, from in front, from the side, from behind, beside the hero and the Stoker (as he is painted anew), all of them facing the same way.
 func _beside() -> void:
-	pass
+	await _stage("snap")
+	var st := Sprite2D.new()
+	st.centered = false
+	M._monsters.stands.add_child(st)
+	var art = load("res://scripts/baked_figure.gd").new()
+	art.setup("stoker_anew")
+	var n := 0
+	for f: Vector2 in [Vector2(0.7071, 0.7071), Vector2(1, 0), Vector2(0.7071, -0.7071), Vector2(-0.7071, -0.7071)]:
+		for i in 60:
+			D.quiet = 99.0
+			var side := Vector2(1, -1).normalized()
+			D.at = "beside"
+			sa.world = home - side * 1.4
+			ql.world = home + side * 2.6
+			h.world = home + side * 5.0
+			h._place()
+			h.face = f
+			sa.face = f
+			ql.face = f
+			sa.h2.stands(sa)
+			ql.h2.stands(ql)
+			await M.get_tree().process_frame
+		await _snap("beside_%d" % n)
+		n += 1
+	D.at = ""
 
+
+# --- is he struck where it trembled, and only there ----------------------------------------------------------------------------------------------------------------------
 
 func _signs() -> void:
-	pass
+	RenderingServer.render_loop_enabled = _a("pictures") == "1"
+	var tries := int(_a("tries", "40"))
+	var wrong := 0
+	for k in Array(_a("pose", "snap,smash,shot,stabs,dive,drop").split(",")):
+		var tally := {}
+		for n in tries:
+			await _stage(k)
+			D._begin(k)
+			h.practice = true
+			var t := 0.0
+			var put := {}
+			while t < 9.0 and D.at != "":
+				h.unhurt = false
+				h.life = h.max_life
+				h.barrier = h.max_barrier
+				h._invuln = 0.0
+				h.auto_dir = Vector2.ZERO
+				for q in D.now.duplicate():
+					var id: String = q["id"]
+					# (its last tenth: he is set down somewhere round its rim)
+					if float(q["in"]) < 0.1 and float(q["in"]) > 0.0 and not put.has(id + str(D._n)) and not (id.begins_with("wave") and n % 2 == 0) and not (id == "smash" and n % 2 == 1):
+						var S: Dictionary = q["shape"]
+						for g in 60:
+							var o: Vector2 = S["at"]
+							var R := 1.0 + (float(S["size"][0]) if int(S["kind"]) == Room.DISC else float(S["size"][1]))
+							var p: Vector2 = o + Vector2.from_angle(randf() * TAU) * R * sqrt(randf())
+							if absf(Room.off(S, p)) < 0.8 and absf(Room.off(S, p)) > 0.06 and h._clear(p.x, p.y):
+								h.world = p
+								h._place()
+								put[id + str(D._n)] = [p, Room.off(S, p) < 0.0, id, D.count.duplicate(true)]
+								break
+				var was: float = h.life + h.barrier
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				for key in put.keys():
+					var Q: Array = put[key]
+					if Q.size() == 4:
+						Q.append(0.0)
+					Q[4] += M.get_process_delta_time()
+					if h.life + h.barrier < was - 0.5 and Q.size() == 5:
+						Q.append(true)
+				if not put.is_empty() and put.values().all(func(Q): return Q.size() > 5 or Q.size() == 5 and Q[4] > (0.75 if str(Q[2]).begins_with("wave") or Q[2] == "shot" else 0.3)):
+					for Q in put.values():
+						var T: Array = tally.get_or_add(Q[2], [0, 0, 0, 0])
+						var hit: bool = Q.size() > 5
+						T[0 if Q[1] else 1] += 1
+						if Q[1] != hit:
+							T[2 if Q[1] else 3] += 1
+							wrong += 1
+					put.clear()
+					if k != "stabs":
+						break
+				if k == "stabs" and D.ph != "do" and t > 1.0 and D._n >= 3:
+					break
+			D._over(99.0)
+		for id in tally:
+			var T: Array = tally[id]
+			print("PAIRSIMPLE SIGN %s: set down inside %d times, struck %d; outside %d times, struck %d" % [id, T[0], T[0] - T[2], T[1], T[3]])
+	print("PAIRSIMPLE SIGNS %s" % ("all as shown" if wrong == 0 else "%d WRONG" % wrong))
+	RenderingServer.render_loop_enabled = true
+
+
+# --- a whole fight, played --------------------------------------------------------------------------------------------------------------------------------------------
+
+## THE HAND: a player with his wits about him, not a machine. He sees what trembles `REACT` after it begins, one time in `BLIND` not at all; he walks out of it, or swipes if walking is too late;
+## else he goes for the one that lies open, stuck or dizzy, or the nearer, stands at its side and strikes. In the claw he swipes after `SWIPE` seconds.
+var REACT := 0.42
+var BLIND := 7
+var SWIPE := 1.0
+var _saw := {}
+var _blind := {}
+var _roll_due := 0.0
+var _pick = null
+var _never := false
+var _n_seen := 0
+var _held_n := 0
+var _was_held := false
+
+func _hand(dt: float) -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	_roll_due -= dt
+	var p: Vector2 = h.world
+	var held: bool = not D._him.is_empty()
+	if held and not _was_held:
+		_held_n += 1
+	_was_held = held
+	if held:
+		if not _never and D._him["what"] == "held" and float(D._him["t"]) > SWIPE and not (_a("speared") == str(_held_n)):
+			h.auto_roll = p + Vector2(1.5, 1.5)
+		return
+	var hot: Array = []
+	var ids := {}
+	for q in D.now:
+		var id: String = q["id"]
+		ids[id] = true
+		if not _saw.has(id):
+			_saw[id] = 0.0
+			_n_seen += 1
+			_blind[id] = _never or BLIND > 0 and _n_seen % BLIND == 0
+		_saw[id] = float(_saw[id]) + dt
+		if float(_saw[id]) >= REACT and not _blind[id]:
+			hot.append(q)
+	for id in _saw.keys():
+		if not ids.has(id):
+			_saw.erase(id)
+	for w in D._waves:
+		if not _never:
+			hot.append({"id": "running", "shape": D.box(w["o"], w["u"], float(w["gone"]) - 0.3, minf(float(w["far"]), float(w["gone"]) + 3.0), D.WAVE["wide"]), "in": 0.15})
+	var worst = null
+	for q in hot:
+		if Room.off(q["shape"], p) < 0.35 and (worst == null or float(q["in"]) < float(worst["in"])):
+			worst = q
+	if worst != null:
+		var best := Vector2.ZERO
+		var least := INF
+		for i in 16:
+			var w := Vector2.from_angle(TAU * i / 16.0)
+			var d := 0.0
+			while d < 6.0:
+				d += 0.15
+				var q := p + w * d
+				if not h._clear(q.x, q.y):
+					d = INF
+					break
+				if Room.off(worst["shape"], q) > 0.4:
+					break
+			if d >= 6.0:
+				continue
+			var end := p + w * d
+			var cost := d + (2.0 if hot.any(func(x): return Room.off(x["shape"], end) < 0.2) else 0.0) + 0.10 * end.distance_to(D.mid)
+			for m in [sa, ql]:
+				if D.up(m) and not m.h2.gone and end.distance_to(m.world) < 1.2:
+					cost += 1.0
+			if cost < least:
+				least = cost
+				best = w * d
+		if best != Vector2.ZERO:
+			if best.length() / 4.4 > float(worst["in"]) - 0.06 and _roll_due <= 0.0 and h.held <= 0.0:
+				h.auto_roll = p + best.normalized() * maxf(2.4, best.length() + 0.7)
+				_roll_due = 3.2
+			else:
+				_go(best)
+			return
+	var foe = _foe()
+	if foe == null:
+		return
+	var to: Vector2 = foe.world - p
+	h._turn(to.normalized())
+	var reach: float = float(foe.r) + 1.0
+	var spot := _side_of(foe, reach)
+	var way: Vector2 = spot - p
+	var in_reach: bool = to.length() < reach + 0.55
+	h.auto_attack = in_reach
+	h.auto_whirl = in_reach and float(h.readiness()["whirl"]) >= 1.0 and D.open_k(foe) > 1.0
+	if way.length() > (0.35 if not in_reach else 1.3) and not hot.any(func(x): return Room.off(x["shape"], p + way.normalized() * 0.7) < 0.2 and Room.off(x["shape"], p) > 0.2):
+		_go(way)
+
+
+func _foe():
+	var got = null
+	var least := INF
+	for m in [sa, ql]:
+		if not D.up(m) or m.h2.gone or m.h2.high > 30.0:
+			continue
+		var d: float = h.world.distance_to(m.world) - (5.0 if D.open_k(m) > 1.0 else 0.0) - (0.9 if m == _pick else 0.0)
+		# (not into what is about to strike)
+		if D.at != "" and m == D._lead() and D.open_k(m) <= 1.0:
+			d += 0.8
+		if d < least:
+			least = d
+			got = m
+	_pick = got
+	return got
+
+
+## His place by it: at its flank, on the side he is on, rather to the left or right of it as we see it than before or behind it.
+func _side_of(m, r: float) -> Vector2:
+	var best: Vector2 = h.world
+	var least := INF
+	for i in 16:
+		var u := Vector2.from_angle(TAU * i / 16.0)
+		var p: Vector2 = m.world + u * r
+		if not h._clear(p.x, p.y):
+			continue
+		var c: float = p.distance_to(h.world) + 1.1 * maxf(0.0, u.dot(m.face)) + 1.3 * absf(u.x + u.y) * 0.7071 + 0.12 * p.distance_to(D.mid)
+		if c < least:
+			least = c
+			best = p
+	return best
+
+
+## One fight from now to its end. What is written down of it: every scene with when it begins, the openings, the pauses, what each two seconds were.
+func _plays(secs: float) -> Dictionary:
+	var t := 0.0
+	var R := {"line": [], "open": 0.0, "opens": [], "idle": 0.0, "idle_most": 0.0, "at": {}, "low": 1.0, "flasks": 0, "worst": 0.0, "blows": 0, "first": -1.0, "out": 0.0}
+	var was := ""
+	var idle := 0.0
+	var open_was := false
+	var life_was: float = h.life + h.barrier
+	var whole: float = h.max_life + h.max_barrier
+	var after := 0.0
+	while t < secs:
+		await M.get_tree().process_frame
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		if _a("trace") == "1" and int(t / 2.0) != int((t - dt) / 2.0):
+			print("PAIRSIMPLE   %.0f s: at %s %s; his life %s, hers %s; the hero %d and %d, %.1f from him, %.1f from her" % [t, D.at, D.ph, _left(sa), _left(ql), h.life, h.barrier, h.world.distance_to(sa.world) if D.up(sa) else -1.0, h.world.distance_to(ql.world) if D.up(ql) else -1.0])
+		preload("res://scripts/pair_signs_log.gd").step(D, h)
+		if not D.up(sa) and not D.up(ql):
+			h.auto_dir = Vector2.ZERO
+			h.auto_attack = false
+			h.auto_whirl = false
+			if after == 0.0:
+				R["t"] = t
+				Bare.mark("falls")
+			after += dt
+			if after > float(_a("after", "0.2")):
+				break
+			continue
+		if (not D.up(sa) or not D.up(ql)) and float(R["first"]) < 0.0:
+			R["first"] = t
+			R["fell"] = "he" if not D.up(sa) else "she"
+			Bare.mark("first falls")
+		var now_: String = D.at + ("" if D.at != "claw" else (" held" if D.ph in ["lift", "shown", "runs"] else (" tug" if D.ph in ["tug", "free", "runs_late"] else "")))
+		if now_ != was:
+			(R["line"] as Array).append([snappedf(t, 0.1), now_ if now_ != "" else "-"])
+			was = now_
+		R["at"][D.at] = float(R["at"].get(D.at, 0.0)) + dt
+		if D.at == "" and not D.grieves(sa) and not D.grieves(ql):
+			idle += dt
+			R["idle"] += dt
+			R["idle_most"] = maxf(R["idle_most"], idle)
+		else:
+			idle = 0.0
+		var open_now: bool = D.up(sa) and D.open_k(sa) > 1.0 or D.up(ql) and D.open_k(ql) > 1.0
+		if open_now:
+			R["open"] += dt
+			if not open_was:
+				(R["opens"] as Array).append(snappedf(t, 0.1))
+		open_was = open_now
+		var now_life: float = h.life + h.barrier
+		if now_life < life_was - 1.0:
+			R["blows"] += 1
+			R["worst"] = maxf(R["worst"], (life_was - now_life) / whole)
+		life_was = now_life
+		R["low"] = minf(R["low"], h.life / h.max_life)
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			R["flasks"] += 1
+			life_was = h.life + h.barrier
+		if not h.alive:
+			R["fell_at"] = t
+			break
+		if D.grieves(sa) or D.grieves(ql):
+			_stands_off()
+		else:
+			_hand(dt)
+	R["t"] = R.get("t", t)
+	R["count"] = D.count
+	R["left"] = [_left(sa), _left(ql)]
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	return R
+
+
+func _left(m) -> int:
+	return 0 if not is_instance_valid(m) or m.dead else maxi(1, roundi(100.0 * m.life / m.max_life))
+
+
+## While the one that is left looks at the other he stands off, and sees it.
+func _stands_off() -> void:
+	h.auto_attack = false
+	h.auto_whirl = false
+	var off: Vector2 = h.world - D._lies
+	if off.length() < 3.0:
+		_go(off if off.length() > 0.1 else Vector2(1, -1))
+	else:
+		_go(Vector2.ZERO)
+		h._turn(-off.normalized())
 
 
 func _fights() -> void:
-	pass
+	_never = _a("hand") == "never"
+	REACT = float(_a("react", "0.6" if _a("hand") != "good" else "0.35"))
+	BLIND = 0 if _a("hand") == "good" else 7
+	var all := {}
+	for n in int(_a("n", "2")):
+		seed(100 + 17 * n + int(_a("seed", "0")))
+		await _floor13()
+		_taught()
+		for m in M._monsters.list.duplicate():
+			if m != sa and m != ql:
+				M._monsters.list.erase(m)
+				m.queue_free()
+		for m in [sa, ql]:
+			m.waits = false
+			m.wake_up()
+		h.world = M._free_near(D.sa.world + Vector2(4.0, 1.5))
+		h._place()
+		h.unhurt = false
+		h.practice = false
+		h.life = h.max_life
+		h.barrier = h.max_barrier
+		M.loot.potions = M.loot.POTIONS
+		RenderingServer.render_loop_enabled = _a("pictures") == "1"
+		_saw = {}
+		_blind = {}
+		var lives := [sa.max_life, ql.max_life]
+		var R: Dictionary = await _plays(float(_a("secs", "200")))
+		RenderingServer.render_loop_enabled = true
+		var plain: float = (float(R["at"].get("snap", 0.0)) + float(R["at"].get("stabs", 0.0))) / maxf(1.0, float(R["t"]))
+		print("PAIRSIMPLE FIGHT %d %s %s: %.1f s, left %s of lives %s; %s fell first at %.1f s; the hero: %d blows, the worst %d%%, lowest %d%%, flasks %d%s; plain moves %d%% of the time; %d openings, %d%% of the time, at %s; pauses %.1f s in all, the longest %.1f" % [n, h.cls, _a("hand", "middling"), R["t"], R["left"], lives, R.get("fell", "none"), R["first"], R["blows"], roundi(100.0 * float(R["worst"])), roundi(100.0 * float(R["low"])), R["flasks"], (", HE FELL at %.1f s" % float(R["fell_at"])) if R.has("fell_at") else "", roundi(100.0 * plain), (R["opens"] as Array).size(), roundi(100.0 * float(R["open"]) / maxf(1.0, float(R["t"]))), R["opens"], R["idle"], R["idle_most"]])
+		print("PAIRSIMPLE   %s" % " | ".join((R["line"] as Array).map(func(x): return "%.1f %s" % x)))
+		print("PAIRSIMPLE   used and struck: %s" % " ".join((R["count"] as Dictionary).keys().map(func(k): return "%s %d/%d" % [k, R["count"][k][0], R["count"][k][1]])))
+		for k in R["count"]:
+			var a: Array = all.get_or_add(k, [0, 0])
+			a[0] += int(R["count"][k][0])
+			a[1] += int(R["count"][k][1])
+	print("PAIRSIMPLE ALL %s" % " ".join(all.keys().map(func(k): return "%s %d/%d" % [k, all[k][0], all[k][1]])))
 
 
+## (tools/clean_film.sh pair) From before the entrance on.
 func _film() -> void:
-	pass
+	REACT = float(_a("react", "0.42"))
+	BLIND = int(_a("blind", "7"))
+	SWIPE = float(_a("swipe", "1.1"))
+	await _floor13()
+	h.unhurt = true
+	h.world = M._spot_near(sa.world, 8.2, sa.world)
+	h._place()
+	M.loot.derive()
+	_taught()
+	if Bare.ON:
+		Bare.plain(h, Array(_a("words", "power").split(",")), true, ["power"])
+		Bare.wordless(M)
+		Bare.hears(M, sa)
+	Bare.mark("begin")
+	var w := 0.0
+	while w < 30.0 and (sa.waits or sa.cine != null):
+		h.unhurt = true
+		h.auto_dir = Vector2.ZERO
+		if sa.cine == null or sa.cine.waiting:
+			_go(sa.world - h.world)
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.unhurt = false
+	Bare.mark("fight")
+	var R: Dictionary = await _plays(float(_a("secs", "130")))
+	Bare.mark("end")
+	if Bare.ON:
+		Bare.heard(dir)
+	print("PAIRSIMPLE FILM %.1f s; %s" % [R["t"], " | ".join((R["line"] as Array).map(func(x): return "%.1f %s" % x))])
+	print("PAIRSIMPLE   used and struck: %s; blows on him %d, the worst %d%%, flasks %d%s" % [R["count"], R["blows"], roundi(100.0 * float(R["worst"])), R["flasks"], (", HE FELL at %.1f s" % float(R["fell_at"])) if R.has("fell_at") else ""])

@@ -182,7 +182,7 @@ func _watch() -> void:
 		print("HARM %.0f s: his life %d%%, shots %d, nearest %.1f, singers up %s, struck_n %s, he at %s, hero at %s, kit range %s" % [_clock, roundi(100.0 * b0.life / b0.max_life), _shots, h.world.distance_to(b0.world), b0.h2.singers.filter(func(o): return is_instance_valid(o) and not o.dead).map(func(o): return roundi(100.0 * o.life / o.max_life)) if b0.h2 != null and "singers" in b0.h2 else "", b0.get_meta("struck_n", 0), (b0.world - _hall()).snapped(Vector2(0.1, 0.1)), (h.world - _hall()).snapped(Vector2(0.1, 0.1)), h._act])
 	if M._arg("trace") == "pair" and int(_clock / 1.5) != int((_clock - dt) / 1.5) and them[0].h2.get("duet") != null:
 		var D = them[0].h2.duet
-		print("PAIR %.0f %s; at '%s', bare %s, in vain %d, keeps off %s, seam %s; %.1f off, runs %s, stands %s, shots %d; %s held %.1f goes %s at %s" % [_clock, " ".join(them.map(func(m): return "%s %d%% %s" % [m.kind[0], roundi(100.0 * m.life / m.max_life), _id_of(m, _act(m)).get_slice(":", 1)])), D.at, D.sa.h2.bare if D.up(D.sa) else "-", D.in_vain, D.keeps_off(), D.seam.has("cut"), _near_of(them), RUNS, h.auto_dir == Vector2.ZERO, _shots, h._act, h.held, (_to - _hall()).snapped(Vector2(0.1, 0.1)), (h.world - _hall()).snapped(Vector2(0.1, 0.1))])
+		print("PAIR %.0f %s; at '%s' '%s', keeps off %s; %.1f off, runs %s, stands %s, shots %d; %s held %.1f goes %s at %s" % [_clock, " ".join(them.map(func(m): return "%s %d%%" % [m.kind[0], roundi(100.0 * m.life / m.max_life)])), D.at, D.ph, D.keeps_off(), _near_of(them), RUNS, h.auto_dir == Vector2.ZERO, _shots, h._act, h.held, (_to - _hall()).snapped(Vector2(0.1, 0.1)), (h.world - _hall()).snapped(Vector2(0.1, 0.1))])
 	var u: int = int(h.uses[0]) + int(h.uses[1])
 	_shots += maxi(0, u - _uses) if _uses >= 0 else 0
 	_uses = u
@@ -226,12 +226,6 @@ func _step_of(m, dt: float) -> void:
 	if a != null and o == null:
 		o = {"act": a, "name": _id_of(m, a), "d0": h.world.distance_to(m.world), "at": h.world, "came": false, "life": h.life + h.barrier, "from": _clock}
 		_acts_on[id] = o
-	if M._arg("trace") == "snip" and a != null and m.h2.get("duet") != null and float(a["t"]) >= 0.43 and not o.has("shut") and (str(o["name"]).contains("snip") or str(o["name"]).contains("stab") and float(a["t"]) >= 0.6):
-		o["shut"] = true
-		var f: Vector2 = m.face
-		var d0: Vector2 = o["at"] - m.world
-		var d1: Vector2 = h.world - m.world
-		print("SNIP %s: he was %.1f ahead %.1f aside as it began, is %.1f ahead %.1f aside as it falls; keeps off %s; he does '%s'" % [o["name"], d0.dot(f), d0.cross(f), d1.dot(f), d1.cross(f), m.h2.duet.keeps_off(), h._act])
 	var went: float = (m.world - (_was.get(id, m.world) as Vector2)).length() / maxf(dt, 0.001)
 	_was[id] = m.world
 	var d: float = h.world.distance_to(m.world)
@@ -242,8 +236,7 @@ func _step_of(m, dt: float) -> void:
 		_vains.append(snappedf(_vain[id], 0.1))
 		_vain[id] = 0.0
 	if M._arg("trace") != "" and a == null and went < 0.3 and int(_clock * 2.0) != int((_clock - dt) * 2.0) and float(_idle.get(id, 0.0)) > 1.0:
-		var W = m.h2.get("duet")
-		print("FROMFAR trace %s %.1f at %s clear %s mode %s far_t %s" % [m.kind, _clock, m.world, m.mgr.clear(m.world.x, m.world.y, 0.42), m.h2.mode, W._far_t if W != null else ""])
+		print("FROMFAR trace %s %.1f at %s clear %s mode %s" % [m.kind, _clock, m.world, m.mgr.clear(m.world.x, m.world.y, 0.42), m.h2.mode])
 	if a == null and went < 0.3 and m.stun_t <= 0.0 and m.frozen_t <= 0.0:
 		_idle[id] = float(_idle.get(id, 0.0)) + dt
 		var Q = m.h2.get("duet") if m.h2 != null else null
@@ -254,8 +247,7 @@ func _step_of(m, dt: float) -> void:
 		_idles.append(snappedf(_idle[id], 0.1))
 		if float(_idle[id]) > 2.5:
 			var D = m.h2.get("duet") if m.h2 != null else null
-			print("FROMFAR   the %s stood %.1f s till %.1f s, %.1f from him%s" % [m.kind, _idle[id], _clock, h.world.distance_to(m.world), "" if D == null else "; at '%s', the cut %s, pin %s, hem %s, alone %s, it at %s (the middle %s), acts %s, ready %s, sees him %s, dash waits %.1f, reel %.1f" % [D.at, "open" if not D.seam.is_empty() else "-",
-				"on" if not D.pin.is_empty() else "-", D.hem.get("state", "-"), D.alone, m.world - D._mid, D._mid, m.state, D.ready(m), m.mgr.sees(m.world, h.world), float(D._far_t[m.kind]), m.stagger_t]])
+			print("FROMFAR   the %s stood %.1f s till %.1f s, %.1f from him%s" % [m.kind, _idle[id], _clock, h.world.distance_to(m.world), "" if D == null else "; at '%s' '%s', alone %s, it at %s from the middle, %s, sees him %s, reel %.1f" % [D.at, D.ph, D.alone, m.world - D.mid, m.state, m.mgr.sees(m.world, h.world), m.stagger_t]])
 			var W: Dictionary = _idle_why.get(id)
 			print("FROMFAR      meanwhile %s" % ", ".join(W.keys().filter(func(k): return W[k] > 0.3).map(func(k): return "%s %.1f" % [k, W[k]])))
 		_idle_why.erase(id)
@@ -316,29 +308,25 @@ func _glass(them: Array, dt: float) -> void:
 
 # --- HE KEEPS AWAY ---
 
-## (she sews the Scraper up on his back: off him with her first, from wherever he stands)
+## (floor 13's lobster and crane: at the one who lies open, stuck or on his back, wherever he stands: his thumb puts the aim there)
 func _target(boss) -> Dictionary:
-	# (the Scraper with his claw empty: at him, whoever is nearer: his thumb puts the aim there)
 	h.touch_aim.erase(0)
 	# (the glass, with nobody's finger on it, lets go of all he does as soon as an aim is set: it rests meanwhile)
 	if M._touch != null:
 		M._touch.set_process(false)
 	for m in _them():
-		if far and m.h2 != null and m.h2.get("bare") == true and h.world.distance_to(m.world) < 9.5:
+		var D = m.h2.get("duet") if m.h2 != null else null
+		if D != null and far and D.open_k(m) > 1.0 and h.world.distance_to(m.world) < 9.5:
 			h.touch_aim[0] = m.world
 			return {"at": m.world, "r": float(m.r), "real": true}
-	for m in _them():
-		var D = m.h2.get("duet") if m.h2 != null else null
-		if D != null and far and D.at in ["sew", "darn"] and D.ql != null and is_instance_valid(D.ql) and not D.ql.dead and h.world.distance_to(D.ql.world) < 9.0:
-			return {"at": D.ql.world, "r": float(D.ql.r), "real": true}
 	return super(boss)
 
 
 func _hall() -> Vector2:
 	if is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("duet") != null:
-		return _boss.h2.duet._mid
+		return _boss.h2.duet.mid
 	if is_instance_valid(_partner) and _partner.h2 != null and _partner.h2.get("duet") != null:
-		return _partner.h2.duet._mid
+		return _partner.h2.duet.mid
 	var a = M.map.area("boss")
 	if a != null and a.has("blob"):
 		return Vector2(float(a["blob"]["x"]), float(a["blob"]["y"]))
@@ -346,16 +334,6 @@ func _hall() -> Vector2:
 		if r["kind"] == "boss":
 			return Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
 	return h.world
-
-
-## (a film: once each he does not see it in time, that one sees what they do to him: the hem drawn tight with him in its loop, his shadow sewn to the ground)
-func _lets(D) -> bool:
-	if not Bare.ON or D == null or D.alone:
-		return false
-	var hem_on: bool = not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"]
-	if hem_on and not "dragged in" in D.told:
-		return not D.hem["holes"].is_empty()
-	return not "shadow sewn down" in D.told and (D._to_pin != Vector2.INF or D.ql != null and is_instance_valid(D.ql) and D.ql.h2.doing() == "quill:pin")
 
 
 ## (every other time the carpet lies he thinks of its end; a film: `--pulls=1`, the first time)
@@ -381,19 +359,7 @@ func _dare(boss) -> bool:
 func _escape(boss, dangers: Array, t: float) -> Dictionary:
 	if _dare(boss):
 		return {}
-	for m in _them():
-		if m.h2 != null and _lets(m.h2.get("duet")):
-			return {}
 	return super(boss, dangers, t)
-
-
-## What else is coming that is no act of theirs: the sheet that falls.
-func _falls_on(p: Vector2) -> bool:
-	for m in _them():
-		var D = m.h2.get("duet") if m.h2 != null else null
-		if D != null and D.at == "falls" and D.t > D.SHEET_FOLLOWS + 0.5 * REACT and p.distance_to(D._target) < D.SHEET_R + 0.35:
-			return true
-	return false
 
 
 ## Which way he goes now (INF: he stands and shoots; ZERO: he is left to the good player's own ways).
@@ -408,15 +374,8 @@ func _away(lead) -> Vector2:
 		if p.distance_to(m.world) < near:
 			near = p.distance_to(m.world)
 			who = m
-	var D = who.h2.get("duet") if who.h2 != null else null
 	if _dare(who):
 		return Vector2.INF
-	# (sewn down, or under the sheet: he shoots where he stands)
-	if D != null and (not D.pin.is_empty() or D.at == "under"):
-		return Vector2.INF
-	# (the thread lies round him: across it)
-	if D != null and not D.hem.is_empty() and D.hem["state"] == "slack" and float(D.hem["t"]) >= REACT * 0.8 and D.in_loop(p, 0.3):
-		return -D.left(D.hem["u"]) * float(D.hem["side"])
 	var sees: bool = lead.mgr.sees(p, who.world)
 	# (the Cantor about to shout: he goes and stands before a wall of the gorge, off to one side of him; and it comes back in his face)
 	if kind == "cantor" and who.h2 != null and "cds" in who.h2 and who.h2.cds.size() > 2:
@@ -436,30 +395,23 @@ func _away(lead) -> Vector2:
 				to = end + s
 		if to != Vector2.INF and at < 9.0 and who.world.distance_to(end) > 2.2:
 			return to - p if at > 0.3 else Vector2.INF
-	var must := _falls_on(p)
 	# (he has spent himself: a player turns and shoots now, near as he is, and does not run)
 	# (his bell lies four tiles before him: from as near as that he goes on, shooting as he goes)
 	var room := 4.9 if kind == "cantor" and who.h2 != null and who.h2.act != null and int(who.h2.act["i"]) == 0 else 1.8
-	if not must and near > room and sees and them.any(func(m): return _open(m)):
+	if near > room and sees and them.any(func(m): return _open(m)):
 		_go_until = 0.0
 		return Vector2.INF
-	if _lets(D):
-		if not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"] and not D.hem["holes"].is_empty():
-			# (off the row she sews, on the side her thread lies: from there it drags him all the way to her)
-			var spot: Vector2 = (D.hem["holes"][0] as Vector2) + (D.hem["u"] as Vector2) * 1.7 + D.left(D.hem["u"]) * float(D.hem["side"]) * 1.4
-			return spot - p if p.distance_to(spot) > 0.3 else Vector2.INF
-		return Vector2.INF
 	# (near: he runs till there is room again, and only then turns and shoots)
-	if must or near < KEEP - 1.8:
+	if near < KEEP - 1.8:
 		_go_until = maxf(_go_until, _clock + 2.2)
 	elif near > minf(6.6, KEEP) and sees:
 		_go_until = 0.0
-	if not must and _clock >= _go_until and sees and near < KEEP + 1.4 and p.distance_to(_hall()) < 8.5:
+	if _clock >= _go_until and sees and near < KEEP + 1.4 and p.distance_to(_hall()) < 8.5:
 		_way_now = Vector2.ZERO
 		return Vector2.INF
 	# (a way chosen is kept for a moment; what is marked is left by _escape, before this is asked)
 	var leaps: bool = near < 3.0 and _clock - _leapt > EVADE_EVERY + 1.0 and h.held <= 0.0
-	if must or leaps or _clock >= _plan_next or p.distance_to(_to) < 0.4 or not lead.mgr.clear(p.x + _way_now.x * 0.6, p.y + _way_now.y * 0.6, 0.3):
+	if leaps or _clock >= _plan_next or p.distance_to(_to) < 0.4 or not lead.mgr.clear(p.x + _way_now.x * 0.6, p.y + _way_now.y * 0.6, 0.3):
 		_to = _where_to(p, them, who, lead)
 		_plan_next = _clock + 0.4
 	if p.distance_to(_to) < 0.3:
@@ -559,8 +511,6 @@ func _where_to(p: Vector2, them: Array, who, lead) -> Vector2:
 			# (seen from the side, he and it, rather than one above the other; off the near rim, and on the open middle)
 			var off: Vector2 = q - who.world
 			good += 0.7 * absf(off.x - off.y) / maxf(1.0, off.length()) - 0.3 * maxf(0.0, (q - mid).x + (q - mid).y - 3.0) - 0.5 * maxf(0.0, q.distance_to(mid) - (HALF - 0.9))
-			if _falls_on(q):
-				good -= 8.0
 			if good > most:
 				most = good
 				best = q
