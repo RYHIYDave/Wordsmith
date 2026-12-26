@@ -58,10 +58,18 @@ vec2 clump(float a) {
 	}
 	return best;
 }
-// ONE OF ITS SHEETS: how far (dots) this is from its free edge, which climbs aslant from the wall's foot to its crest the way it turns (less than 0: the sheet lies here)
-float sheet(float a, float up, float n, float wide, float slant, float s, float spin) {
+// ONE OF ITS SHEETS: how far (dots) this is from its free edge, which climbs aslant from the wall's foot to its crest the way it turns (less than 0: the sheet lies here); how far in it is from there,
+// a share of its whole breadth (its other edge is torn into tongues that trail behind); and a line in it now and then, broken, along the way it slides (-1 a dark one, 1 a light one)
+vec3 sheet(float a, float up, float n, float wide, float slant, float s, float spin) {
 	float x = a / 6.28318 * n + s - t * spin * n / 6.28318 + slant * up + 0.07 * (n1(up * 2.6 + 11.0 * s, seed + 51.0) - 0.5) + 0.022 * (n1(up * 15.0 + 5.0 * s - t * 2.0, seed + 53.0) - 0.5);
-	return (fract(x) - wide) * 6.28318 / n * R * 27.0;
+	float f = fract(x), all_ = 6.28318 / n * R * 27.0, in_ = (wide - f) / wide;
+	if (f < wide && f < wide * (0.05 + 0.30 * pow(n1(up * 9.0 + 3.0 * s, seed + 55.0), 1.6) + 0.10 * n1(up * 31.0 + s, seed + 57.0))) { return vec3(99.0, 1.0, 0.0); }
+	float ln = 0.0;
+	for (int i = 0; i < 5; i++) {
+		float at_ = 0.10 + 0.15 * float(i) + 0.07 * (n1(up * 3.3 + float(i) * 7.0, seed + 59.0 + s) - 0.5), there = smoothstep(0.44, 0.74, n1(up * 3.1 + float(i) * 13.0 + t * 1.1, seed + 63.0 + s));
+		if (abs(in_ - at_) * wide * all_ < 4.6 * there && there > 0.15) { ln = i == 1 || i == 4 ? 1.0 : -1.0; }
+	}
+	return vec3((f - wide) * all_, in_, ln);
 }
 // which way round, how far behind its foremost edge, how high its crest is here (0: none of it), how far its lip is thrown
 // (`all_`: beyond this slice too, for the light on it)
@@ -190,11 +198,13 @@ void fragment() {
 					// GREAT SHEETS OF IT, each in one tone, the upper lighter; a lit rim along the free edge of each, its shade on the one under it. No line in them but where one tears
 					vec4 wf = where(p + vec2(0.0, fine), true); if (wf.z <= 0.0) { wf = w; }
 					vec2 cl = clump(wf.x);
-					float u1 = clamp(fine / max(1.0, wf.z), 0.0, 1.4), v1 = min(1.3, fine / (high * k * 0.86)), form = 2.7 + 1.35 * smoothstep(-0.7, 0.75, -sun), A = sheet(wf.x, v1, 2.0, 0.43, 0.31, 0.13, 1.7), B = sheet(wf.x, v1, 3.0, 0.50, 0.44, 0.57, 0.9);
+					float u1 = clamp(fine / max(1.0, wf.z), 0.0, 1.4), v1 = min(1.3, fine / (high * k * 0.86)), form = 2.7 + 1.35 * smoothstep(-0.7, 0.75, -sun), A, B;
+					vec3 sa = sheet(wf.x, v1, 2.0, 0.46, 0.31, 0.13, 1.7), sb = sheet(wf.x, v1, 3.0, 0.54, 0.44, 0.57, 0.9);
+					A = sa.x; B = sb.x;
 					float frays = n1(v1 * 5.0 + 3.0, seed + 71.0), tears = step(0.45, nr(wf.x, lines * 1.3, seed + 23.0));
-					if (A < 0.0) { q = form + 1.0 + (A > -5.0 ? 1.2 : 0.0) - (A > -34.0 * frays && A < -5.0 && tears < 0.5 ? 1.0 : 0.0); }
+					if (A < 0.0) { q = form + 1.0 + 0.9 * sa.z + (A > -5.0 ? 1.2 : 0.0) - (A > -34.0 * frays && A < -5.0 && tears < 0.5 ? 1.0 : 0.0); }
 					else {
-						q = B < 0.0 ? form - 0.05 + (B > -5.0 ? 1.1 : 0.0) - (B > -26.0 * frays && B < -5.0 && tears < 0.5 ? 0.9 : 0.0) : form - 1.15 - (B < 10.0 + 8.0 * frays ? 0.9 : 0.0);
+						q = B < 0.0 ? form - 0.05 + 0.9 * sb.z + (B > -5.0 ? 1.1 : 0.0) - (B > -26.0 * frays && B < -5.0 && tears < 0.5 ? 0.9 : 0.0) : form - 1.15 - (B < 10.0 + 8.0 * frays ? 0.9 : 0.0);
 						if (A < 13.0 + 11.0 * frays) { q -= 1.1; }
 					}
 					// (torn low, it is all streaks)

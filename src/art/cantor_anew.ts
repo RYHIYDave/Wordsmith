@@ -48,7 +48,7 @@ export const PALE = {
   iron: ramp7('#2f2b4e', '#3a3660', '#4a4770', '#5f5c86', '#8583a4', '#b9b8cc', '#f2f0f2'),
   wood: ramp7('#38213a', '#40263c', '#4f2f40', '#704640', '#96684c', '#be966a', '#e6c896'),
   bronze: ramp7('#48283c', '#523040', '#74463a', '#a87038', '#d6a04a', '#f6d482', '#fff8d0'),
-  hollow: ramp7('#2a1630', '#2a1630', '#2e1a36', '#321c3a', '#36203e', '#3a2242', '#402848'),
+  hollow: ramp7('#2e1a35', '#2e1a35', '#2e1a36', '#321c3a', '#36203e', '#3a2242', '#402848'),
   bone: ramp7('#4c3a44', '#4c3a44', '#6e565c', '#a58e80', '#e2d0aa', '#f0e2c0', '#fbf3dc'),
   soot: ramp7('#38262e', '#38262e', '#42303a', '#4c3a42', '#5a464a', '#6a5454', '#7a625e'),
 } as const;
@@ -130,7 +130,7 @@ export const VOICE_BONE: readonly (readonly RGB[])[] = OFFS.map((o) => PALE.bone
 /** THE LIGHT THAT CLIMBS IN HIS PIPES (`Look.fill`): the bone lit through from within, pink at its edges, gold in the middle of it; each voice's two in a step of one colour of their own, as their bone is. */
 export const FILL = ramp7('#6a0f50', '#a01a60', '#e23a78', '#ff6a8c', '#ff9c7e', '#ffc884', '#fff2b4');
 export const VOICE_FILL: readonly (readonly RGB[])[] = OFFS.map((o) => FILL.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
-export const ASH = ramp7('#433e48', '#433e48', '#5c5860', '#85807f', '#aea89f', '#b8b2a8', '#c6c0b4');
+export const ASH = ramp7('#463f4c', '#463f4c', '#605867', '#8b8389', '#b4aaa8', '#beb5b0', '#cac1ba');
 export const LOOK0: Look = { t: 0, come: [0, 0, 0], jaw: 0, sing: 0.4, open: 0, shake: 0, swing: 0, fling: 0, clap: 0, wind: [0, 0, 0], flutter: 0, torn: 0, staff: { foot: [0, 0, 0], up: [0, 0, 1] }, leftOn: false };
 
 /** His canvas, his floor point on it. */
@@ -475,11 +475,12 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const deep = inn(0.62, 2.2), mid = add(c, mul(pp.dir, -2.6));
     for (let j = 0; j < deep.length; j++) b.tri(`${name}in`, sounds ? FIRE3 : HOLLOW, mid, deep[j], deep[(j + 1) % deep.length]);
   });
-  // (two iron rails across them, before and behind)
+  // (two iron rails across them, before and behind; dull ones in his fight: a glint along them was a white line across his back)
+  const RAIL = L.coded ? st(R7.iron, { gain: 0.9, lift: -0.05 }) : IRON;
   for (const [from, to, d] of [[0, 8, 22], [2, 6, 46]] as const) for (const s2 of [1, -1]) {
     const on = pipes.map((pp, n) => ({ pp, n })).filter(({ n }) => (s2 < 0 ? n < 9 && n >= from && n <= to : n >= 9 + from && n <= 8 + to) && (L.burst?.[n < 9 ? n : n - 9] ?? 0) < 1);
     if (on.length < 2) continue;
-    b.loft(`rail${d}${s2}`, IRON, along(on.map(({ pp }) => ({ p: add(add(pp.pts[0], mul(pp.dir, d + pp.drop)), mul(back, s2 * (pp.r + 0.4))), x: 1.1, y: 0.7 })), cu, 4, 45), { cap: [true, true] });
+    b.loft(`rail${d}${s2}`, RAIL, along(on.map(({ pp }) => ({ p: add(add(pp.pts[0], mul(pp.dir, d + pp.drop)), mul(back, s2 * (pp.r + 0.4))), x: 1.1, y: 0.7 })), cu, 4, 45), { cap: [true, true] });
   }
   // (THE WIND CHEST: one arched beam of bone across his back, wider than his shoulders, from hip to hip; a knuckle under each pipe)
   if ((L.burst ?? []).filter((k) => k >= 1).length < 9) {

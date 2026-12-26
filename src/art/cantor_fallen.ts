@@ -61,18 +61,18 @@ export function fallenSolid(b: Solid7, way: number, set: number, c: Cloths, long
   const k = Math.max(0, Math.min(1, set)), air = 1 + 0.45 * (1 - k) ** 2 - 0.1 * Math.sin(Math.PI * k), out = 1 - 0.2 * (1 - k) ** 2 + 0.05 * Math.sin(Math.PI * k);
   const P = (x: number, y: number, l: number, r: number, h: number, top = 0): Place => ({ c: [x, y, 0], l: l * out, r: r * out, h: h * air, top });
   if (way === 0) {
-    // (one leg straight, the other drawn up out to his right; his trunk turned a little on the arm that is under him; the robe has slid to his left and lies there in folds)
-    foot(b, 'L', c, [-2, 9, 2.2], [-10, 12, 1.2]);
-    foot(b, 'R', c, [6, -19, 2.4], [-1, -25, 1.3]);
-    over(b, 'knee', c.ROBE, c.LIN, [P(5, -17, 7, 8, 2.6), P(13, -17, 8, 8, 8), P(21, -15, 9, 7.5, 10.4), P(27, -7, 9, 9, 10.5)], { n: 9, seed: 71, fold: 0.16, ends: 3 });
-    over(b, 'robe', c.ROBE, c.LIN, [P(-5, 8, 13, 11, 2.4), P(4, 7, 15, 12, 5.4), P(15, 4, 17, 12, 8), P(26, 0, 17, 11.5, 12), P(36, -1, 13, 10, 10), P(47, 1, 11, 10, 11.4)], { seed: 3, fold: 0.18, ends: 3.6 });
+    // (one leg straight, the other drawn up out to his right; his trunk bent to the other side and turned a little on the arm that is under him; the robe has slid to his left and lies there in folds)
+    foot(b, 'L', c, [-1, 15, 2.2], [-9, 19, 1.2]);
+    foot(b, 'R', c, [9, -23, 2.4], [3, -30, 1.3]);
+    over(b, 'knee', c.ROBE, c.LIN, [P(8, -21, 7, 8, 2.6), P(16, -20, 8, 8, 8.4), P(24, -16, 9, 7.5, 11.5), P(29, -6, 9, 9, 11)], { n: 9, seed: 71, fold: 0.16, ends: 3 });
+    over(b, 'robe', c.ROBE, c.LIN, [P(-4, 14, 14, 11, 2.4), P(5, 11, 17, 12, 5.4), P(16, 6, 19, 12, 8.4), P(27, 0, 18, 11.5, 13), P(37, -3, 13, 10, 10.4), P(47, -2, 11, 10, 12)], { seed: 3, fold: 0.18, ends: 3.6 });
     // (the arm that is under him: its elbow stands out at his side)
-    b.loft('sleeveL', c.ROBE, along([{ p: [47, 9, 5.4], x: 4.6, y: 4.8 }, { p: [41, 17.5, 3.8], x: 4.2, y: 4.8 }, { p: [34, 11, 3], x: 3.6, y: 4 }], [0, 0, 1], 8, 22), { back: c.LIN, cap: [true, true] });
-    arm(b, 'R', c, [47, -7, 6.6], [57, -17, 3.6], [71, -12, 1.4], { wide: 5.4 });
-    over(b, 'cape', c.CAPE, c.LIN, [P(30, -1.5, 17, 13, 11.6), P(40, -0.5, 18, 14.5, 12.8, 0.12), P(49, 1.4, 14.5, 13, 13.4, 0.1), P(55.5, 2, 9, 8.5, 9.8)], { seed: 11, fold: 0.2, ends: 2.8 });
-    over(b, 'capehem', c.HEM, c.LIN, [P(28.6, -1.6, 17.4, 13.4, 11.7), P(30.6, -1.5, 17.5, 13.5, 12.1)], { seed: 11, fold: 0.2, ends: 0 });
+    b.loft('sleeveL', c.ROBE, along([{ p: [48, 7, 5.8], x: 4.6, y: 4.8 }, { p: [43, 17, 4], x: 4.2, y: 4.8 }, { p: [35, 11, 3], x: 3.6, y: 4 }], [0, 0, 1], 8, 22), { back: c.LIN, cap: [true, true] });
+    arm(b, 'R', c, [47, -10, 7], [55, -22, 3.8], [69, -22, 1.4], { wide: 5.4 });
+    over(b, 'cape', c.CAPE, c.LIN, [P(30, -3, 17, 13, 12.2), P(40, -3, 18, 14.5, 13.6, 0.12), P(49, 0, 14.5, 13, 14, 0.1), P(55, 3, 9, 8.5, 10.2)], { seed: 11, fold: 0.2, ends: 2.8 });
+    over(b, 'capehem', c.HEM, c.LIN, [P(28.6, -3, 17.4, 13.4, 12.3), P(30.6, -3, 17.5, 13.5, 12.7)], { seed: 11, fold: 0.2, ends: 0 });
     // (the hood, come over his head, which lies turned on its cheek)
-    over(b, 'hood', c.CAPE, c.LIN, [P(52, 2, 9.4, 9, 10.8), P(58, 0.6, 9, 8.2, 13), P(63.5, -2, 7.6, 7, 11.4), P(68, -4.6, 5.2, 4.6, 6.4), P(70.4, -6, 2.8, 2.4, 1.6)], { n: 9, seed: 5, fold: 0.1, flat: 2.8 });
+    over(b, 'hood', c.CAPE, c.LIN, [P(51.5, 3, 9.4, 9, 11.2), P(57.5, 5, 9, 8.2, 13.6), P(63, 8, 7.6, 7, 12), P(67, 11, 5.2, 4.6, 6.8), P(69, 13, 2.8, 2.4, 1.6)], { n: 9, seed: 5, fold: 0.1, flat: 2.8 });
   } else if (way === 1) {
     // (along y: his head to his left; his knees drawn up before him, x)
     foot(b, 'L', c, [11, -12, 2.2], [20, -15, 1.4]);

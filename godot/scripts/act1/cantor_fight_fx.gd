@@ -667,7 +667,7 @@ func ends() -> void:
 ## the sand by it jumps.
 ## (while his pipes burst, one after another, the sand jumps up at his feet; as he breaks it is thrown out all round him)
 ## `inks`: his list of colours then (cantor_fight.gd `inks`): what was ash in him is ash there.
-const ASH := Color(0.78, 0.83, 0.96)
+const ASH := Color(0.82, 0.85, 1.0)
 func remains(at: Vector2, face: Vector2, bell_at: Vector2, breaks: float, tolls: float, inks := 0) -> void:
 	_bursts(at, face, inks)
 	for i in 10:
