@@ -107,6 +107,11 @@ func _among(v: Vector2) -> bool:
 	return absf(right) < 3.8 and down > -2.4 and down < 1.6
 
 
+func _in_picture(m) -> bool:
+	var v: Vector2 = Iso.to_screen(m.world.x - h.world.x, m.world.y - h.world.y)
+	return absf(v.x) < 330.0 and absf(v.y) < 160.0
+
+
 ## She goes to that place of the lawn (along the picture, down it, from its middle), and does nothing else on the way.
 func _goes_to(right: float, down: float, secs := 1.4) -> void:
 	var p: Vector2 = _mid_at + _way(right, down)
@@ -158,7 +163,7 @@ func _film() -> void:
 	h.world = _mid_at + _way(-8.6, 1.6)
 	h._place()
 	_turns = []
-	for q in [["cultist", -3.2, 0.7], ["dagger", -1.0, 1.3], ["priest", 0.9, -0.2], ["dagger", 2.6, 0.7]] if on.call(1) else []:
+	for q in [["cultist", -3.3, 0.6], ["dagger", 0.0, 1.3], ["priest", 1.5, -0.3], ["dagger", 3.0, 0.8]] if on.call(1) else []:
 		_no_flames()
 		var m = _stands(q[0], q[1], q[2], 0.3)
 		if m != null:
@@ -303,7 +308,7 @@ func _film() -> void:
 		_tell_of("the last wave")
 		H._heard(pack, false)
 		_lean_to = Vector2(0.0, -10.0)
-		await _till(5.0, func(_t: float) -> void: _on_with_it(), func() -> bool: return _left(foes_).is_empty() and _late.is_empty())
+		await _till(5.0, func(_t: float) -> void: _on_with_it(), func() -> bool: return _late.is_empty() and _left(foes_).all(func(m): return not _in_picture(m)))
 		h.auto_attack = false
 
 	_walk(Vector2.ZERO)
@@ -314,8 +319,7 @@ func _film() -> void:
 		d["t"] = maxf(float(d["t"]), 9.0)
 	# (who has lost his way and stands somewhere outside the picture is none of this any more)
 	for m in _left(foes_):
-		var v: Vector2 = Iso.to_screen(m.world.x - h.world.x, m.world.y - h.world.y)
-		if absf(v.x) > 330.0 or absf(v.y) > 160.0:
+		if not _in_picture(m):
 			M._monsters.list.erase(m)
 			foes_.erase(m)
 			m.queue_free()
