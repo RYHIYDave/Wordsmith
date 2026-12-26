@@ -49,6 +49,8 @@ func run(main, hero, d: String) -> void:
 			await _light()
 		"nooks":
 			await _nooks()
+		"sides":
+			await _sides()
 		"cost":
 			await _cost()
 		"fall":
@@ -132,6 +134,24 @@ func _held(at: Vector2, face: Vector2, list := "", i := 0) -> void:
 	boss._place()
 
 
+## `--what=sides --list=walk --i=0`: one of his pictures from all eight sides, and where his eyes are in it.
+func _sides() -> void:
+	await _on_the_ice("warrior")
+	h.world = home + Vector2(3.0, 3.0)
+	h._place()
+	RenderingServer.render_loop_enabled = true
+	for k in 8:
+		for n in 12:
+			boss.h2.ground.fresh()
+			_held(Vector2.ZERO, Vector2.from_angle(PI / 4.0 + k * TAU / 8.0), str(M._arg("list")), int(M._arg("i")))
+			for x in [2.0, 1.0, 0.0, -1.0, -2.0]:
+				boss.h2.ground.part(boss.world + boss.face * x, 1.5, 1.0)
+			await M.get_tree().process_frame
+			_nothing_over()
+		print("WOLFSIDE %d: his eyes %s" % [k, (boss._lit_f.get("lights", []) as Array).map(func(q): return "%d %d" % [q["dx"] * 2.0 * boss.look, q["dy"] * 2.0 * boss.look])])
+		await _snap("side_%d" % k)
+
+
 ## As his drawn page's first picture has it: he comes on slowly through it, low, the hero before him.
 func _mist_still() -> void:
 	await _on_the_ice("warrior")
@@ -177,7 +197,7 @@ const STILLS := [
 	["skidround", "pounce", false, Vector2(1.0, 3.3), "aside", [["round_1", "skid", 0.10], ["round_2", "skid", 0.42], ["round_3", "skid", 0.80], ["round_4", "skid", 1.25]]],
 	["runby", "runby", false, Vector2(2.4, -3.6), "stand", [["runby_round", "round", 0.6], ["runby_sign", "in", 0.16], ["runby_blow", "slash", 0.235], ["runby_after", "slash", 0.30]]],
 	["mist", "mist", false, Vector2(-3.0, -1.6), "stand", [["mist_into", "into", -0.3], ["mist_sign", "bank", 0.6], ["mist_blow", "pounce", 0.13]]],
-	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "ring", 0.45], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
+	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "backs", 0.75], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
 	["found", "ring", false, Vector2(-3.0, -1.0), "seek", [["found_1", "fall", 0.14], ["found_2", "fall", 0.62], ["found_3", "fall", 1.16]]],
 	["howl", "howl", false, Vector2(-3.0, -2.0), "off", [["howl_1", "cry", 1.25], ["howl_cracks", "cry", 1.72], ["howl_shadow", "cry", 2.62], ["howl_strikes", "cry", 2.98], ["howl_down", "down", 0.38], ["howl_over", "over", 0.30], ["smash_sign", "crouch", 0.25], ["smash_blow", "pounce", 0.20]]],
 	["leg", "leg", true, Vector2(-3.3, -0.4), "stand", [["leg_sign", "crouch", 0.36], ["leg_has", "haul", 0.34], ["leg_drags", "haul", 0.95]]],

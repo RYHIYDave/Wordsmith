@@ -7,8 +7,9 @@
 ##   THE RUN-BY (`runby`): a wide curve round him at full run, in, and a forepaw through him as he goes past; twice, in his second half three times, each from another side. Struck
 ##     in the ribs as he cuts in, he loses his feet.
 ##   INTO THE MIST (`into`, `bank`): he trots into a bank and does not come out; the bank comes; two eyes low in it; he bursts out of its front. A second and a half at most.
-##   THE RING OF EYES (`ring`): a cloud goes before the moon, the banks close round the hero; six pairs of eyes walk round him in them. One pair blinks and breathes; there his back
-##     goes through the mist like a fin. A blow there, and he crashes out on his side (`fall`), the one time he lies; else he leaps out of that very place.
+##   THE RING OF EYES (`backs`, `ring`): he backs off from the hero, head low; the mist creeps in from all sides and closes round them, the dark behind it; he goes into it backward: it closes over
+##     his legs, takes him from the tail on, his eyes last. Then six pairs of eyes walk round the hero in it. One pair blinks and breathes; there his back goes through the mist like a fin. A blow there, and he crashes out on his side
+##     (`fall`), the one time he lies; else he leaps out of that very place. Where he breaks out the mist is torn open; the rest is drawn away over the ice, and the light comes back with it.
 ##   THE HOWL (`up`, `cry`, `down`): on the plates before the frozen fall. It goes through the ice; the fall breaks, and comes down on the lake, piece after piece, each with its shadow
 ##     before it, and stands there a while (snow/wolf_ice.gd). He comes down over them, from block to block; what the hero stands behind he smashes.
 ##   BY THE LEG (`haul`), from half his life: his jaws shut round an ankle; he drags the hero backward in a curve; two blows on the muzzle or a swipe free him.
@@ -45,8 +46,14 @@ const SKID := {"long": 1.5, "slides": 0.62, "far": 2.0, "hits": 0.24}
 const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.45, "blow": 0.55, "arc": 1.5, "sets": 4.6, "ahead": 0.75, "ribs": 2.7}
 ## INTO THE MIST: how long he takes to be gone; how fast the bank comes; from how far off he bursts out; how long at most from the last hair to the leap.
 const MIST := {"goes": 0.42, "pace": 5.4, "from": 3.3, "least": 0.75, "most": 1.3}
-## THE RING: how far off; the banks closed so soon, he gone in them; the eyes from then, each so long after the other; when the true one shows itself, when his back goes through; when he leaps.
-const RING := {"r": 3.05, "shut": 0.85, "eyes": 0.8, "each": 0.09, "tells": 1.45, "fin": 2.28, "sinks": 2.95, "leaps": 3.85, "round": 0.42, "near": 0.85, "tall": 1.15, "rise": 13.0, "line": 25.0}
+## THE FOG COMES AND GOES: for so long; how far he backs off, a tile more or less; when it closes over his legs; from when to when it takes him, from his tail on; till when his eyes burn in it alone
+## (the ring's own time); how much shorter his walk before it is.
+const FOG := {"comes": 1.4, "goes": 1.4, "off": 1.35, "legs": 0.60, "takes": 0.52, "taken": 1.34, "shut": 1.02, "saves": 0.55}
+## (his walk, and backward the same: src/art/mist_wolf_hunt.ts)
+const WALK := {"n": 22, "tiles": 1.7}
+## THE RING: how far off; he is gone in it from `shut` on (`backs` before it takes that long and more); the eyes from then, each so long after the other; when the true one shows itself, when his back
+## goes through; when he leaps.
+const RING := {"r": 3.05, "shut": 0.85, "eyes": 1.05, "each": 0.076, "tells": 1.45, "fin": 2.28, "sinks": 2.95, "leaps": 3.85, "round": 0.42, "near": 0.85, "tall": 1.15, "rise": 13.0, "line": 25.0}
 const FALL := {"lies": 0.2, "up": 1.3, "long": 1.8, "thrown": 1.5, "off": 2.3}
 ## How he lies there (dots from where he is, his head to the left; the other way turned over), and how much each counts to be seen: his face, his muzzle, his breast, his belly, his haunch, his paws.
 const LAID := [[Vector2(-102, -2), 1.6], [Vector2(-126, 16), 1.2], [Vector2(-52, -26), 0.6], [Vector2(0, -34), 0.4], [Vector2(56, -48), 0.3], [Vector2(20, 48), 0.3]]
@@ -146,7 +153,7 @@ func struck_voice(m) -> void:
 # --- where he can be struck, and how he is drawn ---
 
 func gone() -> bool:
-	return ph == "bank" or ph == "ring" and pt >= float(RING["shut"]) and _fin <= 0.0
+	return ph == "bank" or ph == "ring" and _fin <= 0.0 or ph == "backs" and pt >= float(FOG["taken"])
 
 
 func reachable(_m) -> bool:
@@ -155,7 +162,7 @@ func reachable(_m) -> bool:
 
 ## (his shadow goes with him: shadows.gd)
 func shadowless(_m) -> bool:
-	return gone() or ph == "into" and _gone > 0.5
+	return gone() or ph == "into" and _gone > 0.5 or ph == "backs" and _backed > 0.35
 
 
 func unaimed(_m) -> bool:
@@ -168,7 +175,7 @@ func seen_by(m) -> bool:
 
 ## (nor is he pushed off the one he has by the leg)
 func aloft(_m) -> bool:
-	return ph in ["pounce", "bank", "ring", "up", "cry", "down", "haul"]
+	return ph in ["pounce", "bank", "backs", "ring", "up", "cry", "down", "haul"]
 
 
 ## (in his end: how high he still is: snow/wolf_end.gd)
@@ -190,7 +197,7 @@ func lift_alive(_m) -> float:
 			return _ledge
 		"ring":
 			# (his back through the mist, like a fin: all of him that is below it is not drawn, `cut`)
-			return lerpf(-56.0, -31.0, _fin) if pt >= float(RING["shut"]) else 0.0
+			return lerpf(-56.0, -31.0, _fin)
 	return 0.0
 
 
@@ -226,9 +233,13 @@ func shown_alive(m) -> Dictionary:
 			return _run_picture(0.0)
 		"bank":
 			return {"hide": true}
+		"backs":
+			# (one paw behind the other)
+			if gone():
+				return {"hide": true}
+			var s: String = m.art.EIGHT_ORDER[m.art.eight_side(m.face.x, m.face.y)]
+			return {"list": "walk", "i": posmod(-floori(gt * float(WALK["n"])), int(WALK["n"]))} if s in ["toward", "front", "frontL"] else {"list": "stalkL" if turn > 0.0 else "stalkR", "i": posmod(-floori(gt * 16.0), 16)}
 		"ring":
-			if pt < float(RING["shut"]):
-				return _run_picture(turn)
 			return {"list": "stalkL" if turn > 0.0 else "stalkR", "i": posmod(floori(gt * 16.0), 16)} if _fin > 0.02 else {"hide": true}
 		"fall":
 			return {"list": "fall", "i": floori(pt * 20.0)}
@@ -278,14 +289,17 @@ func died(m) -> void:
 	m.z_index = 0
 	if ground == null:
 		return
-	ground.let_go()
+	if ph in ["backs", "ring"]:
+		ground.goes(m.world, m.face, float(FOG["goes"]))
+	else:
+		ground.let_go()
 	ground.holds = null
-	ground.lake.cloud(false)
+	ground.lake.day(m.position, float(FOG["goes"]))
 	var e = load("res://scripts/snow/wolf_end.gd").new()
 	e.m = m
 	e.ground = ground
 	e.hero = m.mgr.hero
-	e.was = {"ph": ph if ph != "ring" and ph != "bank" else "hunt", "pt": pt, "list": pic.get("list", "heave"), "i": pic.get("i", 0), "lift": up_, "way": _way if ph == "skid" else m.face}
+	e.was = {"ph": ph if not ph in ["backs", "ring", "bank"] else "hunt", "pt": pt, "list": pic.get("list", "heave"), "i": pic.get("i", 0), "lift": up_, "way": _way if ph == "skid" else m.face}
 	held = {"list": e.was["list"], "i": e.was["i"]}
 	fallen = up_
 	ending = e
@@ -345,7 +359,10 @@ func holds(m) -> void:
 		var s: int = side.call(m.face.rotated(a))
 		for l in (["stalkL", "runL"] if turn > 0.0 else ["stalkR", "runR"]):
 			m.art.want(l, s)
-	if ph in ["hunt", "crouch", "runby", "into", "bank", "ring", "down"]:
+	if ph == "backs" or now == "turns" or not plan.is_empty() and plan[0] == "ring":
+		for a in [0.0, 0.785, -0.785]:
+			m.art.want("walk", side.call(h.rotated(a)))
+	if ph in ["hunt", "crouch", "runby", "into", "bank", "backs", "ring", "down"]:
 		for l in ["crouch", "pounce"]:
 			m.art.want(l, side.call(h))
 	if ph in ["crouch", "pounce", "bank"]:
@@ -412,6 +429,8 @@ func step(m, dt: float, hero) -> void:
 			_into(m, dt * k, hero)
 		"bank":
 			_in_bank(m, dt * k, hero)
+		"backs":
+			_backs(m, was, dt * k, hero)
 		"ring":
 			_ring(m, was, dt * k, hero)
 		"fall":
@@ -430,9 +449,10 @@ func step(m, dt: float, hero) -> void:
 	m.z_index = 4 if ph == "cry" or ph == "down" and (_hops[_hop + 1][2] != null or pt < 0.30) else 0
 	_counts(m, dt)
 	if ph != "bank" and ph != "ring":
-		# (the mist parts round his legs and closes behind him)
+		# (the mist parts round his legs and closes behind him; as he backs into it, it closes over them)
+		var bare: float = 0.96 * (1.0 - smoothstep(float(FOG["legs"]) - 0.35, float(FOG["legs"]), pt)) if ph == "backs" else 0.96
 		for x in [1.05, 0.0, -1.0]:
-			ground.part(m.world + m.face * x, 0.78, 0.96)
+			ground.part(m.world + m.face * x, 0.78, bare)
 	_look(m, hero)
 	_own_colours(m)
 	hit_new = false
@@ -458,7 +478,7 @@ func _counts(m, dt: float) -> void:
 		secs["most_hidden"] = maxf(secs["most_hidden"], _hid_for)
 	else:
 		_hid_for = 0.0
-		secs["part" if ph == "ring" and _fin > 0.0 and pt >= float(RING["shut"]) else "seen"] += dt
+		secs["part" if ph == "ring" and _fin > 0.0 else "seen"] += dt
 	if ph == "fall" and pt >= float(FALL["lies"]) and pt < float(FALL["up"]):
 		secs["lies"] += dt
 	if ph == "skid":
@@ -487,9 +507,14 @@ func _own_colours(m) -> void:
 		m.modulate = Color(lerpf(1.0, 1.0 / maxf(0.3, c.r), 0.85), lerpf(1.0, 1.0 / maxf(0.3, c.g), 0.85), lerpf(1.0, 1.0 / maxf(0.3, c.b), 0.85), m.modulate.a)
 		if m._sprite.material is ShaderMaterial and m._sprite.material.has_meta("clips"):
 			var way := Iso.to_screen(m.face.x, m.face.y).normalized()
-			m._sprite.material.set_shader_parameter("into", Vector3(way.x, way.y, _gone if ph == "into" else 0.0))
+			# (backward: from the tail on; as flat as the mist lies; and evenly: no tuft of him left hanging in the air)
+			if ph == "backs":
+				way = _tailward(m)
+			m._sprite.material.set_shader_parameter("uneven", 34.0 if ph == "backs" else 80.0)
+			m._sprite.material.set_shader_parameter("into", Vector3(way.x, way.y, _backed) if ph == "backs" else Vector3(way.x, way.y, _gone if ph == "into" else 0.0))
 			m._sprite.material.set_shader_parameter("feet", m.position)
-			m._sprite.material.set_shader_parameter("line", m.position.y - float(RING["line"]) if ph == "ring" and pt >= float(RING["shut"]) else 1e9)
+			# (what of him is under the mist: it closes over his legs as he backs into it)
+			m._sprite.material.set_shader_parameter("line", m.position.y - float(RING["line"]) if ph == "ring" else m.position.y + lerpf(26.0, -13.0, smoothstep(float(FOG["legs"]) - 0.10, float(FOG["legs"]) + 0.25, pt)) if ph == "backs" else 1e9)
 
 
 ## BOTH ARE IN THE PICTURE, whole, and it is calm: it lies between the two of them, goes back as he goes wide, and does not follow his circles.
@@ -497,7 +522,7 @@ func _look(m, hero) -> void:
 	if not hero.alive or ph in ["up", "cry", "down", "run"]:
 		return
 	var p: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, 40) - hero.position
-	if ph == "ring":
+	if ph == "ring" or ph == "backs":
 		p = Iso.to_screen(mid.x, mid.y) - Vector2(0, 40) - hero.position
 	var see: Vector2 = hero.get_viewport_rect().size
 	var need := maxf((absf(p.x) + 190.0) * 2.0 / see.x, (absf(p.y) + 130.0) * 2.0 / see.y)
@@ -624,6 +649,8 @@ func _next(m, hero) -> void:
 		day = "runby" if day == "pounce" and randf() < 0.75 else "pounce"
 		plan = [day, _great(m)]
 	now = plan.pop_front()
+	if now == "ring" and _turns_first(m, hero):
+		return
 	# (no room for it where the hero stands: another of his great ones in its place; it comes as soon as there is)
 	var no_room := []
 	while now in ["mist", "ring"] and not (_into_begins(m, hero) if now == "mist" else _ring_begins(m, hero)):
@@ -672,7 +699,9 @@ func _hunts(m, hero, long := -1.0) -> void:
 	ground.holds = null
 	turn = _hand(m, hero)
 	_fast = false
-	to("hunt", long if long >= 0.0 else randf_range(HUNT["least"], HUNT["most"]))
+	var secs_: float = long if long >= 0.0 else randf_range(HUNT["least"], HUNT["most"])
+	# (the fog takes its time to come: it is taken from his walk before it)
+	to("hunt", maxf(0.12, secs_ - float(FOG["saves"])) if not plan.is_empty() and plan[0] == "ring" else secs_)
 
 
 # --- the pounce ---
@@ -1187,25 +1216,127 @@ func _ring_begins(m, hero) -> bool:
 		return false
 	_count("ring", 0)
 	turn = _hand(m, hero)
-	_ang = (m.world - mid).angle()
 	_fin = 0.0
+	_backed = 0.0
 	eyes.clear()
-	to("ring")
-	hear(m, "wall", 0.0, 2.3, 2.3 - 1.36 + float(RING["shut"]))
-	ground.lake.cloud(true)
-	# (the five close round him: one behind him up the picture, two at his sides, two low ones before him toward us)
-	var slots := [[Vector2(-6, -98), 1.0], [Vector2(-186, -34), 0.96], [Vector2(190, -26), 0.96], [Vector2(-128, 66), 0.62], [Vector2(134, 74), 0.62]]
-	var free: Array = ground.banks.duplicate()
-	for s in slots:
-		var p: Vector2 = mid + Iso.to_world(s[0])
-		var best = null
-		for b in free:
-			if best == null or b.at.distance_to(p) < best.at.distance_to(p):
-				best = b
-		free.erase(best)
-		# (behind him and at his sides they stand to his chest; before him, toward us, they lie as low as ever)
-		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.8, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0, 0.42)
+	from = m.world
+	at_him = _off_into(m, hero)
+	to("backs")
+	hear(m, "wall")
+	# (the mist comes, and the dark after it)
+	ground.comes(mid, at_him, float(RING["tall"]), float(RING["rise"]), float(FOG["comes"]))
+	ground.lake.night(Iso.to_screen(mid.x, mid.y), 0.22 * float(FOG["comes"]), 0.80 * float(FOG["comes"]))
 	return true
+
+
+## He goes into the mist backward, his face to the hero: so he begins it where one sees his face and the length of him, up the picture from the hero and to one side. (From anywhere else: on round
+## him first, at a run; not for long.)
+func _turns_first(m, hero) -> bool:
+	if _seen_backing(m, hero.world - m.world) or _back_for > 1.1:
+		return false
+	plan.push_front("ring")
+	now = "turns"
+	to("hunt", 0.1)
+	_fast = true
+	return true
+
+
+var _eye_was := Vector2(0, -60)
+
+
+## Which way on the picture it draws his fur out as he backs into it: from his head to his tail, but flat over the ice, as all of it lies. (Straight to us: up the picture.)
+func _tailward(m) -> Vector2:
+	var way := -Iso.to_screen(m.face.x, m.face.y).normalized()
+	return Vector2(way.x, way.y * 0.35).normalized() if absf(way.x) > 0.45 else way
+
+
+## (his walk is drawn from three sides: straight to us, and three quarters to us, to the left and to the right)
+func _seen_backing(m, f: Vector2) -> bool:
+	return m.art.EIGHT_ORDER[m.art.eight_side(f.x, f.y)] in ["front", "frontL"]
+
+
+## Where he is gone in it: straight away from the hero, or as near to that as there is room; not further than the mist lies, nor out of the picture.
+func _off_into(m, hero) -> Vector2:
+	var d: Vector2 = m.world - hero.world
+	var far := d.length()
+	var best: Vector2 = m.world
+	var worth := -INF
+	for a in [0.0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3]:
+		for L in [float(FOG["off"]), 0.9, 1.7]:
+			var p: Vector2 = m.world + d.normalized().rotated(a) * L
+			if not ok(m, p, 0.5) or not ok(m, m.world.lerp(p, 0.5), 0.45):
+				continue
+			var s := Iso.to_screen(p.x - mid.x, p.y - mid.y)
+			var v: float = -absf(a) * 0.8 - absf(L - float(FOG["off"])) * 0.5 - maxf(0.0, absf(s.x) - 250.0) / 60.0 - maxf(0.0, -s.y - 130.0) / 30.0 - maxf(0.0, s.y - 40.0) / 30.0 - maxf(0.0, 3.3 - p.distance_to(hero.world))
+			if v > worth:
+				worth = v
+				best = p
+	if far < 0.05:
+		return m.world
+	return best
+
+
+## (how much of him it has taken, from the tail on)
+var _backed := 0.0
+var _last_eyes = null
+
+
+## HE BACKS OFF INTO IT, his head low, his eyes on the hero: the mist closes over his legs; it takes him from the tail on, his fur drawn out into rags of it; his eyes burn in it a moment longer,
+## and go out.
+func _backs(m, was: float, dt: float, hero) -> void:
+	var u := clampf(pt / float(FOG["taken"]), 0.0, 1.0)
+	var before: Vector2 = m.world
+	# (off at once, slower at the end)
+	m.world = from.lerp(at_him, 1.0 - pow(1.0 - u, 1.35))
+	gt += maxf(m.world.distance_to(before), 0.35 * dt if u < 1.0 else 0.0) / float(WALK["tiles"])
+	if hero.alive:
+		_steer(m, hero.world - m.world, 9.0, dt)
+	m._place()
+	_fast = false
+	# (it closes round the hero wherever he goes now, till it is nearly shut)
+	if hero.alive and pt < float(FOG["comes"]) - 0.4:
+		var to_: Vector2 = mid.move_toward(hero.world, 3.4 * dt)
+		if ok(m, to_, 0.5) and to_ != mid:
+			ground.shifts(to_ - mid)
+			var c := Iso.to_screen(to_.x, to_.y)
+			ground.lake.shade.x = c.x
+			ground.lake.shade.y = c.y
+			mid = to_
+	# (his own eyes, where they are in his picture)
+	var eye := Vector2.ZERO
+	var ls: Array = m._lit_f.get("lights", []) if m._sprite != null else []
+	if not ls.is_empty():
+		for q in ls:
+			eye += Vector2(float(q["dx"]), float(q["dy"])) * 2.0 * float(m.look) / ls.size()
+		_eye_was = eye
+	# (as far as his eyes, and no further, till they are all that is left: mistwolf_anew.gd GOES)
+	var till: float = clampf((150.0 - (_eye_was + Vector2(0, 42)).dot(_tailward(m))) / 340.0 - 0.10, 0.2, 1.0)
+	_backed = till * smoothstep(float(FOG["takes"]), float(FOG["taken"]), pt)
+	if crossed(was, pt, float(FOG["takes"]) + 0.1):
+		hear(m, "slip")
+	if crossed(was, pt, FOG["taken"]):
+		_last_eyes = Eyes.new()
+		_last_eyes.open = 1.0
+		m.mgr.stands.add_child(_last_eyes)
+	if is_instance_valid(_last_eyes):
+		# (they go down into it)
+		var low := smoothstep(float(FOG["taken"]), float(FOG["comes"]), pt)
+		_last_eyes.at(Iso.to_world(m.position + Vector2(_eye_was.x, 0.0)), (hero.world - m.world).normalized(), lerpf(-_eye_was.y, minf(-_eye_was.y, 26.0), low))
+	if pt >= float(FOG["comes"]):
+		_in_the_ring(m)
+
+
+## It is shut, and he gone in it. He goes to another of the six places: to one that will be up the picture from the hero as his back goes through the mist, where it is seen from the side.
+func _in_the_ring(m) -> void:
+	var shut := float(RING["shut"])
+	_ang = (m.world - mid).angle()
+	var then: float = -turn * float(RING["round"]) * (float(RING["fin"]) + 0.3 - shut)
+	var ways: Array = [0, 1, 2, 3, 4, 5].map(func(k): return _ang + k * TAU / 6.0)
+	ways.sort_custom(func(a, b): return absf(angle_difference(a + then, -PI * 0.75)) < absf(angle_difference(b + then, -PI * 0.75)))
+	_ang = ways[0 if randf() < 0.6 else 1]
+	it_is = 0
+	to("ring")
+	pt = shut
 
 
 ## Where on the ring the pair `i` walks now (world); the first of them is not he.
@@ -1214,27 +1345,8 @@ func _pair_at(i: int) -> Vector2:
 
 
 func _ring(m, was: float, dt: float, hero) -> void:
-	var shut := float(RING["shut"])
-	if pt < shut:
-		# (he goes round with them as they close, whole, and is gone in them)
-		var r: float = maxf(float(RING["r"]) + 0.2, m.world.distance_to(mid) - dt * 5.0)
-		_ang += turn * -1.0 * float(PACE["run"]) * 0.8 * dt / r
-		var p := mid + Vector2.from_angle(_ang) * r
-		m.face = (p - m.world).normalized() if p.distance_to(m.world) > 0.001 else m.face
-		m.world = p
-		m._place()
-		_fast = true
-		gt += PACE["run"] * 0.8 * dt / float(RUN["tiles"])
-		return
-	if crossed(was, pt, shut):
-		hear(m, "slip")
-		# (gone in them he goes to another of the six places: to one that will be up the picture from the hero as his back goes through the mist, where it is seen from the side)
-		_ang = (m.world - mid).angle()
-		var then: float = -turn * float(RING["round"]) * (float(RING["fin"]) + 0.3 - shut)
-		var ways: Array = [0, 1, 2, 3, 4, 5].map(func(k): return _ang + k * TAU / 6.0)
-		ways.sort_custom(func(a, b): return absf(angle_difference(a + then, -PI * 0.75)) < absf(angle_difference(b + then, -PI * 0.75)))
-		_ang = ways[0 if randf() < 0.6 else 1]
-		it_is = 0
+	if crossed(was, pt, FOG["shut"]) and is_instance_valid(_last_eyes):
+		_last_eyes.shut(0.08)
 	# (they walk round him, he among them; his place is the first pair's)
 	_ang += turn * -1.0 * float(RING["round"]) * dt
 	gt += dt * 1.1
@@ -1278,12 +1390,17 @@ func _ring(m, was: float, dt: float, hero) -> void:
 		hear(m, "come", 0.0, 1.5, float(POUNCE["flies"]) * 2.0)
 	if pt >= float(RING["leaps"]):
 		_shut()
-		ground.let_go()
-		ground.lake.cloud(false)
 		m.face = (hero.world - m.world).normalized()
+		_tears_open(m, m.face)
 		if ice != null:
 			ice.burst(m.world, m.face)
 		_leaps(m, hero)
+
+
+## THE FOG GOES: his body tears it open where he breaks out, `way` he goes; and the light comes back with it.
+func _tears_open(m, way: Vector2) -> void:
+	ground.goes(m.world, way, float(FOG["goes"]))
+	ground.lake.day(Iso.to_screen(m.world.x, m.world.y), float(FOG["goes"]))
 
 
 func _eye_high(p: Vector2) -> float:
@@ -1292,19 +1409,19 @@ func _eye_high(p: Vector2) -> float:
 
 
 func _shut() -> void:
-	for e in eyes + two:
+	for e in eyes + two + [_last_eyes]:
 		if is_instance_valid(e):
 			e.shut(0.08)
 	eyes.clear()
 	two.clear()
+	_last_eyes = null
 
 
 ## THERE HE IS: out of it on his side, his head flat on the ice toward us and away from the hero, his legs limp beside him.
 func _found(m, hero) -> void:
 	_count("found", 1)
 	_shut()
-	ground.let_go()
-	ground.lake.cloud(false)
+	_tears_open(m, (mid - m.world).normalized())
 	from = m.world
 	at_him = from
 	_way = (mid - from).normalized()

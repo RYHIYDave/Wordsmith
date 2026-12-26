@@ -12,6 +12,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Lake := preload("res://scripts/snow/wolf_lake.gd")
 const DIR := "res://assets/wolf_lake/"
 const WIND := Vector2(0.97, 0.235)
 const CRACK := """shader_type canvas_item;
@@ -21,7 +22,7 @@ uniform float run = 1.0;
 uniform float shut = 0.0;
 uniform int gone = 0;
 uniform int white = 0;
-uniform vec3 shade = vec3(0.0);
+//NIGHT
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
@@ -32,18 +33,31 @@ void fragment() {
 	if (a > 0 && ((gone >> (a - 1)) & 1) == 1 || b > 0 && ((gone >> (b - 1)) & 1) == 1) discard;
 	// (where it runs just now the ice is white)
 	vec3 c = texelFetch(tones, ivec2(run < 1.0 && q.g > run - 0.07 ? white : i, 0), 0).rgb;
-	if (shade.z > 0.0) {
-		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
-		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
-	}
+	c = night(c, w);
 	COLOR = vec4(c, 1.0);
 }"""
 
+## THE FALL WITH PIECES OF IT GONE: only where those that are gone (`gone`, a bit each) hung.
+const BROKEN := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+uniform int gone = 0;
+//NIGHT
+varying vec2 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec4 q = texture(TEXTURE, UV);
+	int of = int(q.g * 255.0 + 0.5);
+	if (of == 0 || ((gone >> (of - 1)) & 1) == 0) { discard; }
+	vec3 c = texelFetch(tones, ivec2(int(q.r * 255.0 + 0.5) - 1, 0), 0).rgb;
+	c = night(c, w);
+	COLOR = vec4(c, 1.0);
+}"""
 ## A PIECE: its own ink; what of it is under the water is not seen, by how far it hangs over the place where it stands (`lift`, dots; below 0 it is in deeper).
 const PIECE := """shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest, repeat_disable;
-uniform vec3 shade = vec3(0.0);
+//NIGHT
 uniform float lift = 0.0;
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -52,17 +66,14 @@ void fragment() {
 	int d = int(q.r * 255.0 + 0.5) - 1;
 	if (d < 0 || floor(q.g * 255.0 + 0.5) - 128.0 + lift < 0.0) discard;
 	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
-	if (shade.z > 0.0) {
-		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
-		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
-	}
+	c = night(c, w);
 	COLOR = vec4(c, COLOR.a);
 }"""
 ## WHAT IT HAS DONE TO THE LAKE: each dot of it has its moment.
 const FOOT := """shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest, repeat_disable;
-uniform vec3 shade = vec3(0.0);
+//NIGHT
 uniform float run = 1.0;
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -71,10 +82,7 @@ void fragment() {
 	int d = int(q.r * 255.0 + 0.5) - 1;
 	if (d < 0 || q.g > run) discard;
 	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
-	if (shade.z > 0.0) {
-		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
-		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
-	}
+	c = night(c, w);
 	COLOR = vec4(c, 1.0);
 }"""
 ## What makes the ice darker there: its long shade, soaked snow (src/art/wolf_ice_foot.ts FAR, NEAR, SOAKED, BOTH). `cast`: is there anything left that throws a shade.
@@ -94,7 +102,7 @@ static var _shaders := {}
 static func shader_of(code: String) -> Shader:
 	if not _shaders.has(code):
 		_shaders[code] = Shader.new()
-		_shaders[code].code = code
+		_shaders[code].code = code.replace("//NIGHT", Lake.NIGHT)
 	return _shaders[code]
 
 
@@ -129,8 +137,7 @@ func lay_on(lake_, mgr_) -> void:
 	sheet = load(DIR + "ice.png")
 	feet_pic = load(DIR + "foot.png")
 	cracks = load(DIR + "cracks.png")
-	crack_run = Shader.new()
-	crack_run.code = CRACK
+	crack_run = shader_of(CRACK)
 	lake.flats.add_child(self)
 	# (over the hall, under all that stands: the fall with the pieces gone)
 	_broken = Sprite2D.new()
@@ -138,25 +145,7 @@ func lay_on(lake_, mgr_) -> void:
 	_broken.centered = false
 	_broken.position = lake.mid + Vector2(lake.land["broken"][0], lake.land["broken"][1])
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = """shader_type canvas_item;
-render_mode unshaded;
-uniform sampler2D tones : filter_nearest, repeat_disable;
-uniform int gone = 0;
-uniform vec3 shade = vec3(0.0);
-varying vec2 w;
-void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
-void fragment() {
-	vec4 q = texture(TEXTURE, UV);
-	int of = int(q.g * 255.0 + 0.5);
-	if (of == 0 || ((gone >> (of - 1)) & 1) == 0) { discard; }
-	vec3 c = texelFetch(tones, ivec2(int(q.r * 255.0 + 0.5) - 1, 0), 0).rgb;
-	if (shade.z > 0.0) {
-		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
-		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
-	}
-	COLOR = vec4(c, 1.0);
-}"""
+	m.shader = shader_of(BROKEN)
 	m.set_shader_parameter("tones", lake.tones)
 	_broken.material = m
 	_broken.visible = false
