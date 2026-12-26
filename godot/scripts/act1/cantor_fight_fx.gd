@@ -533,7 +533,8 @@ func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) 
 		var luck := randf() * 99.0
 		for i in range(1, n + 1):
 			var g: Vector2 = (_ploughs[0] as Vector2).lerp(c, float(i) / n) + Vector2.from_angle(float(_ploughs[1]) + far * i / n) * r
-			_cut.append([g, clock, 0.95, luck + 7.3 * i])
+			# (it falls in soon behind the bell: never the whole round of it lies there at once, a ring drawn into the sand)
+			_cut.append([g, clock - 0.52, 0.95, luck + 7.3 * i])
 		_ploughs = [c, a, int(_ploughs[2]) + 1]
 		_turned = 9999
 		if int(_ploughs[2]) % 4 == 0:
@@ -834,7 +835,9 @@ func _step(dt: float) -> bool:
 	if _plough == null and not _cut.is_empty() and clock - float(_cut[-1][1]) > 0.15:
 		_cuts.append(_cut)
 		if _floor != null:
-			_floor.furrow(_cut.slice(0, _turned))
+			# (of all its turns only the last)
+			var n := mini(_turned, _cut.size())
+			_floor.furrow(_cut.slice(maxi(0, n - 52), n))
 		_cut = []
 	_lights = _lights.filter(func(l): l[3] += dt; return l[3] < l[4])
 	if _floor != null:
@@ -912,7 +915,8 @@ func _wave(q: Dictionary, dt: float) -> void:
 			_jolt(at, r, 190.0, was)
 			_lights.append([at, 90.0 + r * 40.0, 0.6 * clampf((dies - r) / 3.0, 0.0, 1.0), 0.0, 0.001])
 			var d := h.distance_to(at)
-			if d >= maxf(float(rules.LAST["safe"]), was - 0.3) and d <= r + 0.3 and not sheltered(at, h) and comes_to(at, h):
+			# (as it breaks out it strikes from its inner foot on, as its sign says)
+			if d >= maxf(float(rules.LAST["safe"]), was - 0.3 if t > 0.08 else 0.0) and d <= r + 0.3 and not sheltered(at, h) and comes_to(at, h):
 				_strike(q, "note", q["dmg"], at, 1, 1.6)
 			q["done"] = r >= dies
 

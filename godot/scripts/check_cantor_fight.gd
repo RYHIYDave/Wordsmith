@@ -559,7 +559,13 @@ func _signs() -> void:
 				if t >= float(q[4]) and from == Vector2.INF:
 					# (he aims at where the hero is: aimed first, then the hero is set down near the mark's edge)
 					var side := Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.2, 2.6)
+					# (only where one can stand: set down in the rock the game takes him out of it, to where nobody asked for him)
 					from = spot + (side if q[0] != "note" else Vector2.ZERO)
+					while not M.map.fits(from.x, from.y, 0.32) or not F.bare_rock(from):
+						side = Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.2, 2.6)
+						from = spot + (side if q[0] != "note" else Vector2.ZERO)
+						if q[0] == "note":
+							break
 				h.world = spot if from == Vector2.INF else from
 				h._invuln = 0.0
 				h._knock_t = 0.0
@@ -574,7 +580,7 @@ func _signs() -> void:
 			if inside != struck:
 				print("SIGNS   %s: %s though %s it, he %s from him" % [q[0], "struck" if struck else "not struck", "in" if inside else "out of", (from - boss.world).snapped(Vector2(0.01, 0.01))])
 		print("SIGNS cantor %-6s stood in the mark: struck %d, not %d; stood out of it: struck %d, not %d" % [q[0], n["in_hit"], n["in_missed"], n["out_hit"], n["out_missed"]])
-	print("SIGNS done")
+	print("SIGNS done; the sand's own step %.2f ms on the mean, %.2f at the most (this machine)" % [Fx.took[1] / maxf(1.0, Fx.took[2]) / 1000.0, Fx.took[0] / 1000.0])
 
 
 func _walls() -> void:

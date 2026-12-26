@@ -30,7 +30,8 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float n1(float x, float s) { float i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(h1(vec2(i, s)), h1(vec2(i + 1.0, s)), f); }
 vec2 tile(vec2 p) { return vec2(p.y / 16.0 + p.x / 32.0, p.y / 16.0 - p.x / 32.0) / 2.0; }
 """
-## What does not change: each dot's tone (and 16 more in the shade), how strong the ripple over it is, which row of the ripple it is.
+## What does not change: each dot's tone (and 16 more in the shade), how strong the ripple over it is, which row of the ripple it is; and how far aside it looks in the marks, so that what is
+## planed has a torn edge (four bits each way, and one: 0 is no floor of his).
 const STILL := """
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
@@ -47,6 +48,10 @@ uniform vec3 gone[8];
 varying vec2 at;
 //WORDS
 int number(vec2 q) { return int(texelFetch(was, ivec2(clamp(q, vec2(0.0), size - 1.0)), 0).r * 255.0 + 0.5); }
+float aside(vec2 p) {
+	vec2 j = floor(clamp(vec2(n2(p / vec2(13.0, 7.0)), n2(p / vec2(12.0, 6.0) + 17.0)), vec2(0.0), vec2(0.999)) * vec2(16.0, 15.0));
+	return (1.0 + j.x + 16.0 * j.y) / 255.0;
+}
 int shut(vec2 q) { int n = number(q); return n < 59 || n > 63 ? 1 : 0; }
 bool sand(int n) { return n >= 55 && n <= 63; }
 // (which of the light sands lies about there: its thin lines left out)
@@ -115,7 +120,7 @@ void fragment() {
 		strong = clamp(strong * 3.0, 0.0, 1.0) * smoothstep(0.20, 0.50, n1(g.x * 0.30 + 37.0 * h1(vec2(line, 5.0)), line));
 		// (a lip or a foot of the drift comes before a ripple)
 		if (lip < 0) { tone = max(tone - 1, 1); strong = 0.0; }
-		COLOR = stays ? vec4(0.0) : vec4(float(tone + (shade ? 16 : 0)) / 255.0, strong, min(row, 15.0) / 255.0, 1.0);
+		COLOR = stays ? vec4(0.0) : vec4(float(tone + (shade ? 16 : 0)) / 255.0, strong, min(row, 15.0) / 255.0, aside(p));
 	} else if (sand(n) && n >= 59) {
 		// (outside: the gorge's own light sands, but the edge between two of them torn, in long flat tongues)
 		vec2 to = vec2(64.0 * (n2(vec2(p.x / 150.0, p.y / 17.0) + seed) - 0.5) + 20.0 * (n2(vec2(p.x / 40.0, p.y / 6.0)) - 0.5), 9.0 * (n2(p / vec2(60.0, 40.0)) - 0.5));
@@ -126,7 +131,7 @@ void fragment() {
 			// (its lip toward the light)
 			int tone = there >= 62 ? 6 : (there == 61 ? 5 : 3);
 			if (mine && drift(p - vec2(3.0, 1.5)) < 0.0) { tone = 6; }
-			COLOR = vec4(float(tone) / 255.0, 0.0, 15.0 / 255.0, 1.0);
+			COLOR = vec4(float(tone) / 255.0, 0.0, 15.0 / 255.0, aside(p));
 		}
 	}
 }
@@ -142,29 +147,31 @@ uniform vec3 lit[8] : source_color;
 uniform vec3 shade[8] : source_color;
 varying vec2 px;
 //WORDS
-// (the scours: long, thin, away from him; how far within one, dots)
-float scour(vec2 p) {
+// (the scours: long, thin, away from him; 1 on its lit edge, -1 in the soft shade beside it)
+int scour(vec2 p) {
 	vec2 d = tile(p) - sang;
 	float r = length(d), x = (atan(d.y, d.x) / 6.28318 + 0.5) * 46.0, i = floor(x);
 	float from = 2.4 + 4.6 * h1(vec2(i, 3.0)), long = 1.1 + 2.6 * h1(vec2(i, 4.0)), u = (r - from) / long;
-	if (u < 0.0 || u > 1.0) { return -1.0; }
-	float side = abs(x - i - 0.25 - 0.5 * h1(vec2(i, 5.0)) - 0.05 * sin(r * 1.3 + i)) / 46.0 * 6.28318 * r * 30.0;
-	return 1.5 * sin(3.14159 * sqrt(u)) - side;
+	if (u < 0.0 || u > 1.0) { return 0; }
+	float side = (x - i - 0.25 - 0.5 * h1(vec2(i, 5.0)) - 0.05 * sin(r * 1.3 + i)) * 4.1 * r, w = 1.5 * sin(3.14159 * sqrt(u));
+	if (d.x + d.y < 0.4 * (d.y - d.x)) { side = -side; }
+	return abs(side) < w ? 1 : (side > 0.0 && side < w + 2.0 && w > 0.5 ? -1 : 0);
 }
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 p = floor(px) + 0.5;
 	vec4 s = texelFetch(still, ivec2(floor(p - o)), 0);
-	if (s.a < 0.5) { discard; }
+	int j = int(s.a * 255.0 + 0.5) - 1;
+	if (j < 0) { discard; }
 	int tone = int(s.r * 255.0 + 0.5), row = int(s.b * 255.0 + 0.5), crest = 0;
-	vec2 cell = (tile(p) - mid) * 4.0 + 48.0 + 1.1 * (vec2(n2(p / vec2(13.0, 7.0)), n2(p / vec2(12.0, 6.0) + 17.0)) - 0.5);
+	vec2 cell = (tile(p) - mid) * 4.0 + 48.0 + 1.1 * (vec2(float(j & 15), float(j >> 4)) / 15.0 - 0.5);
 	vec4 m = texelFetch(marks, ivec2(clamp(cell, vec2(0.0), vec2(95.0))), 0);
 	if (m.r < 0.002) {
 		// (its lit edge, and the soft shade under it; toward both ends it is thinner)
 		float strong = s.g;
 		if (row < 6 && strong > 0.12) { crest = row < (strong > 0.45 ? 2 : 1) ? (strong > 0.3 ? 2 : 1) : (row >= 2 && row < (strong > 0.72 ? 6 : (strong > 0.4 ? 5 : 3)) ? -1 : 0); }
 	} else if (m.g > 0.006) {
-		crest = scour(p) > 0.0 ? 1 : (scour(p - vec2(0.0, 2.0)) > 0.0 ? -1 : 0);
+		crest = scour(p);
 	}
 	// (in the shade a ripple's edge needs one step more to be seen at all)
 	int k = clamp((tone & 15) + crest + (tone > 15 && crest == 2 ? 1 : 0), 0, 7);
@@ -631,11 +638,11 @@ class Traces extends Node2D:
 		for q in lines:
 			var k := clampf((f.clock - float(q[2])) / COMES, 0.0, 1.0)
 			if k > 0.0:
-				draw_polyline(q[0], Color(0.0, q[1], 0.0, 0.15 * k), 9.0)
+				draw_polyline(q[0], Color(0.0, q[1], 0.0, 0.13 * k), 11.0)
 				draw_set_transform(Vector2(-1, -1))
-				draw_polyline(q[0], Color(0.0, q[1], 0.0, 0.16 * k), 5.0)
-				draw_set_transform(Vector2(2, 3))
-				draw_polyline(q[0], Color(1.0, q[1], 0.0, 0.30 * k), 3.0)
+				draw_polyline(q[0], Color(0.0, q[1], 0.0, 0.12 * k), 6.0)
+				draw_set_transform(Vector2(3, 4))
+				draw_polyline(q[0], Color(1.0, q[1], 0.0, 0.20 * k), 3.0)
 
 
 ## The bell's pits that stay: shallow, the side toward the light dark, the one across from it lit.
@@ -665,12 +672,14 @@ class Dents extends Node2D:
 				var r := d.length() / (0.87 + 0.07 * sin(a * [3.0, 2.0, 4.0, 3.0][i] + 1.0 + i * 1.7) + 0.05 * sin(a * [7.0, 5.0, 6.0, 8.0][i] + 2.0 + i))
 				var sun := -(d.x * 0.86 + d.y * 0.5) / maxf(d.length(), 0.01)
 				var c := Color(0, 0, 0, 0)
-				if r < 0.62:
+				var out: float = hh.call(floorf(a * 5.0), 1.0 + i)
+				if r < 0.66:
 					# (its floor, a breath darker; nearer the light its wall throws shade over it)
-					c = Color(0.26, 0.10, 0.30, 0.34 if r > 0.30 and sun > 0.15 else 0.16)
-				elif r < 0.86:
-					c = Color(0.24, 0.09, 0.28, 0.46) if sun > 0.05 else (Color(0.98, 0.78, 0.58, 0.52) if sun < -0.25 else Color(0, 0, 0, 0))
-				elif r < 1.0:
-					c = Color(0.98, 0.78, 0.58, 0.50) if sun > 0.35 and hh.call(floorf(a * 6.0), 1.0 + i) > 0.16 else (Color(0.24, 0.09, 0.28, 0.24) if sun < -0.35 else Color(0, 0, 0, 0))
+					c = Color(0.26, 0.10, 0.30, 0.34 if r > 0.26 + 0.16 * out and sun > 0.0 else 0.19)
+				elif r < 0.88:
+					# (the wall away from the light in the dark, the one across from it lit, neither all along: no line is drawn round it)
+					c = Color(0.24, 0.09, 0.28, 0.44) if sun > 0.12 else (Color(0.96, 0.76, 0.57, 0.34) if sun < -0.42 and out > 0.2 else Color(0.26, 0.10, 0.30, 0.10))
+				elif r < 0.98:
+					c = Color(0.96, 0.76, 0.57, 0.28) if sun > 0.62 and out > 0.34 else (Color(0.24, 0.09, 0.28, 0.16) if sun < -0.55 else Color(0, 0, 0, 0))
 				im.set_pixel(x, y, c)
 		return ImageTexture.create_from_image(im)
