@@ -1,6 +1,6 @@
 # THE WARRIOR, UP CLOSE: SECOND BY SECOND
 
-The fight 69.5 s: whole 92%, hidden 7% (1.4 s at most at a stretch), only his back 1%, lying 3%, skidding 16%, open 21%.
+The fight 70.9 s: whole 96%, hidden 4% (1.3 s at most at a stretch), only his back 0%, lying 2%, skidding 21%, open 23%.
 
 | second | what one sees |
 |---|---|
@@ -15,88 +15,92 @@ The fight 69.5 s: whole 92%, hidden 7% (1.4 s at most at a stretch), only his ba
 | 9.0 | he runs round |
 | 10.0 | he cuts in |
 | 10.5 | he slashes past |
-| 11.1 | he runs round |
+| 11.0 | he runs round |
 | 11.9 | he cuts in |
-| 12.3 | he slashes past |
-| 12.8 | he circles me |
-| 13.7 | he hides away |
-| 14.4 | eyes come nearer |
-| 15.1 | he leaps |
-| 15.5 | he skids |
-| 17.1 | he circles me |
-| 17.8 | he crouches |
-| 18.6 | he leaps |
-| 19.0 | he skids |
-| 20.5 | he circles me |
-| 21.3 | mist closes in |
-| 22.2 | eyes circle me |
-| 23.5 | he falls down |
-| 24.8 | he gets up |
-| 25.4 | he circles me |
+| 12.1 | he slashes past |
+| 12.6 | he circles me |
+| 13.3 | he hides away |
+| 13.9 | eyes come nearer |
+| 14.7 | he leaps |
+| 15.1 | he skids |
+| 16.1 | he circles me |
+| 16.6 | he crouches |
+| 17.4 | he leaps |
+| 17.8 | he skids |
+| 19.3 | he circles me |
+| 19.8 | mist closes in |
+| 20.7 | eyes circle me |
+| 21.9 | he falls down |
+| 23.2 | he gets up |
+| 23.8 | he circles me |
+| 24.4 | he runs round |
+| 25.0 | he cuts in |
+| 25.5 | he slashes past |
 | 26.0 | he runs round |
-| 26.6 | he cuts in |
-| 27.0 | he slashes past |
-| 27.5 | he runs round |
-| 28.2 | he cuts in |
-| 28.7 | he slashes past |
-| 29.1 | he circles me |
-| 29.9 | he runs off |
-| 31.7 | he climbs up |
-| 32.2 | he stands there |
-| 32.7 | he howls |
-| 34.0 | the ice falls |
-| 35.3 | he leaps down |
-| 36.9 | he crouches |
-| 37.5 | he leaps |
-| 37.9 | he skids |
-| 38.9 | he circles me |
-| 39.7 | he crouches |
-| 40.4 | he leaps |
-| 40.8 | he skids |
-| 41.8 | he circles me |
-| 42.3 | he hides away |
-| 43.0 | eyes come nearer |
-| 43.7 | he leaps |
-| 44.1 | he skids |
-| 45.7 | he circles me |
-| 46.3 | he runs round |
-| 46.9 | he cuts in |
-| 47.6 | he slashes past |
-| 48.1 | he runs round |
-| 48.5 | he cuts in |
-| 49.0 | he slashes past |
-| 49.5 | he runs round |
-| 50.0 | he cuts in |
-| 50.5 | he slashes past |
-| 51.0 | he circles me |
-| 51.5 | he crouches |
-| 52.2 | he leaps |
-| 52.6 | he drags me |
-| 54.6 | he circles me |
-| 56.1 | he crouches |
-| 56.8 | he leaps |
-| 57.2 | he skids |
-| 58.8 | he circles me |
-| 59.3 | mist closes in |
-| 60.2 | eyes circle me |
-| 62.6 | he falls down |
-| 63.9 | he gets up |
-| 64.5 | he circles me |
-| 65.1 | he crouches |
-| 65.8 | he leaps |
-| 66.2 | he skids |
-| 67.8 | he circles me |
-| 68.5 | he runs off |
-| 69.1 | he climbs up |
-| 69.7 | he stands there |
-| 70.2 | he howls |
-| 71.4 | the ice falls |
-| 72.8 | he leaps down |
-| 74.4 | he crouches |
+| 26.9 | he cuts in |
+| 27.2 | he slashes past |
+| 27.8 | he circles me |
+| 28.4 | he runs off |
+| 29.7 | he climbs up |
+| 30.3 | he stands there |
+| 30.8 | he howls |
+| 32.0 | the ice falls |
+| 33.4 | he leaps down |
+| 35.0 | he crouches |
+| 35.5 | he leaps |
+| 36.0 | he skids |
+| 37.5 | he circles me |
+| 38.9 | he crouches |
+| 39.6 | he leaps |
+| 40.0 | he skids |
+| 41.5 | he circles me |
+| 42.2 | he hides away |
+| 43.3 | eyes come nearer |
+| 44.1 | he leaps |
+| 44.5 | he skids |
+| 45.5 | he circles me |
+| 46.2 | he runs round |
+| 46.6 | he cuts in |
+| 47.0 | he slashes past |
+| 47.5 | he runs round |
+| 48.0 | he cuts in |
+| 48.6 | he slashes past |
+| 49.1 | he skids |
+| 50.6 | he circles me |
+| 51.1 | he crouches |
+| 51.8 | he leaps |
+| 52.2 | he drags me |
+| 54.2 | he circles me |
+| 54.8 | he crouches |
+| 55.5 | he leaps |
+| 56.0 | he skids |
+| 56.9 | he circles me |
+| 57.4 | he runs off |
+| 59.2 | he climbs up |
+| 59.7 | he stands there |
+| 60.2 | he howls |
+| 61.5 | the ice falls |
+| 62.8 | he leaps down |
+| 64.4 | he crouches |
+| 65.0 | he leaps |
+| 65.4 | he skids |
+| 67.0 | he circles me |
+| 67.5 | he runs round |
+| 68.4 | he cuts in |
+| 68.9 | he slashes past |
+| 69.3 | he runs round |
+| 69.7 | he cuts in |
+| 69.9 | he circles me |
+| 70.9 | he crouches |
+| 71.6 | he leaps |
+| 72.0 | he skids |
+| 73.6 | he circles me |
+| 74.2 | he crouches |
 | 74.9 | he leaps |
-| 75.4 | he skids |
-| 75.7 | he lands |
-| 76.4 | he looks up |
-| 77.5 | wind takes him |
-| 79.1 | two eyes hang |
-| 80.5 | the lake, empty |
+| 75.3 | he skids |
+| 76.8 | he circles me |
+| 77.2 | thrown back |
+| 77.7 | he looks up |
+| 78.8 | wind takes him |
+| 80.4 | two eyes hang |
+| 81.8 | the lake, empty |
