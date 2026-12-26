@@ -267,6 +267,9 @@ func _anywhere() -> void:
 				if int(t * 1.4) != int((t - M.get_process_delta_time()) * 1.4):
 					way = Vector2.from_angle(randf() * TAU)
 				h.auto_dir = way if randf() < 0.97 else Vector2.ZERO
+				# (held in the claw, every second time he swipes, sooner or later)
+				if D.at == "claw" and not D._him.is_empty() and n % 2 == 0 and float(D._him["t"]) > 0.2 + 0.1 * (n % 14):
+					h.auto_roll = h.world + Vector2.from_angle(randf() * TAU) * 1.5
 				h.unhurt = true
 				h.life = h.max_life
 				await M.get_tree().process_frame

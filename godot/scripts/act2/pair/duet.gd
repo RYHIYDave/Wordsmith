@@ -518,6 +518,12 @@ func _out_of(m, p: Vector2) -> Vector2:
 		return Vector2.ZERO
 	var on := Geometry2D.get_closest_point_to_segment(p, m.world - m.face * 2.5, m.world + m.face * 1.2) if m == sa else m.world as Vector2
 	var out := p - on
+	if m == sa and at in ["", "dive", "dive3", "stabs"]:
+		# (as he only waits: nor behind his claws, where nobody would see him)
+		var c := Geometry2D.get_closest_point_to_segment(p, m.world + m.face * 1.2, m.world + m.face * 3.3)
+		if (p - c).x + (p - c).y < 0.0:
+			on = c
+			out = p - c
 	var n: Vector2 = out.normalized() if out.length() > 0.02 else left(m.face) * (1.0 if left(m.face).x + left(m.face).y >= 0.0 else -1.0)
 	var room_ := (1.0 + 0.5 * maxf(0.0, -(n.x + n.y) * 0.7071)) if m == sa else 0.45
 	return n * maxf(0.0, room_ - out.length())
@@ -1562,8 +1568,8 @@ func _s_wind(dt: float) -> void:
 			if both:
 				_lurks(dt)
 				# (blown right into it, or it has come up behind him)
-				_in_it = _in_it + dt if _in_the_claw() else 0.0
-				if _n > 0 and pt > 0.8 and able(sa) and _in_it > 0.05:
+				# (his warning is that he comes: three beats long, low, the claw open, for all to see; near enough, he pounces)
+				if _n > 0 and pt > 0.8 and able(sa) and _in_the_claw(4.3):
 					done_at["wind"] = clock
 					at = "claw"
 					_uses("claw")
@@ -1582,7 +1588,6 @@ func _s_wind(dt: float) -> void:
 
 
 var _gust := 0.0
-var _in_it := 0.0
 
 ## Downwind of the hero, low, his claw open; and with every beat of hers he comes a little nearer behind him: whoever looks sees him come.
 func _lurks(dt: float) -> void:
@@ -1591,10 +1596,6 @@ func _lurks(dt: float) -> void:
 	var k := clampf(pt / (float(WIND["beat"]) * int(WIND["beats"])), 0.0, 1.0) if ph == "beat" else 0.0
 	var far_: float = minf(clear_run(hero.world, _u, float(CREEP["from"]), 0.4), lerpf(float(CREEP["from"]), 3.0, _sm(k)))
 	_lair = hero.world + _u * maxf(2.6, far_)
-	# (the stones before his claw scrape once it is all but round him)
-	var reach_ := box(sa.world, sa.face, 1.6, 3.9, 0.85)
-	if ph == "beat" and Room.off(reach_, hero.world) < 0.5:
-		_sign("claw", reach_, 0.6, 0.5, 0.45)
 	var to := _round_him(sa, _lair)
 	var d: float = sa.world.distance_to(_lair)
 	if d > 0.25:
@@ -1613,7 +1614,8 @@ var _lair := Vector2.ZERO
 func _round_him(m, to: Vector2, what := Vector2.INF, r := 2.6) -> Vector2:
 	var o: Vector2 = hero.world if what == Vector2.INF else what
 	var near := Geometry2D.get_closest_point_to_segment(o, m.world, to)
-	if near.distance_to(o) > r or m.world.distance_to(to) < 1.0:
+	# (going off from it he need not go round it)
+	if near.distance_to(o) > r or m.world.distance_to(to) < 1.0 or (to - m.world).dot(o - m.world) <= 0.0:
 		return to
 	var side: Vector2 = left((to - m.world).normalized())
 	if side.dot(near - o) < 0.0:
@@ -1622,11 +1624,11 @@ func _round_him(m, to: Vector2, what := Vector2.INF, r := 2.6) -> Vector2:
 
 
 ## Whether the hero is between the fingers of his open claw.
-func _in_the_claw() -> bool:
+func _in_the_claw(reach := 3.8) -> bool:
 	var to: Vector2 = hero.world - sa.world
 	var x: float = to.dot(sa.face)
 	var y: float = to.dot(left(sa.face))
-	return x > 1.6 and x < 3.8 and absf(y + 0.3) < 0.85 and A1.open_to(hero)
+	return x > 1.6 and x < reach and absf(y + 0.3) < 0.85 and A1.open_to(hero)
 
 
 var _creep_t := 0.0
@@ -1652,7 +1654,7 @@ func _s_claw(dt: float) -> void:
 				_slide(m, -f * 2.6 * dt)
 			# (the claw is over the ground before him, on his right: its stones scrape)
 			_sign("claw", box(m.world, f, 1.6, 3.9, 0.85), clampf(pt / 0.5, 0.0, 0.8), 0.5, 0.45)
-			if _in_the_claw() and pt > 0.12:
+			if _in_the_claw(4.2) and pt > 0.12:
 				_u = axis(f)
 				_ph("grab")
 			elif pt > float(S["secs"]):
@@ -1702,7 +1704,7 @@ func _s_claw(dt: float) -> void:
 			_her_steps(dt, true)
 			if _breaks_out():
 				return
-			if pt >= float(S["shown"]) - _run_time() and _her_at_mark():
+			if pt >= float(S["shown"]) - _run_time() and (_her_at_mark() or pt > float(S["shown"]) + 0.8):
 				_ph("runs")
 		"late":
 			# (the claw is empty; she has not seen it: to her mark, beak down, and on)
@@ -1710,7 +1712,10 @@ func _s_claw(dt: float) -> void:
 			m.h2.round_of(m, "hold", pt)
 			_her_steps(dt, true)
 			_n = _n + 1 if _her_at_mark() else 0
-			if _n > 7:
+			# (no longer than a second and a half, whatever stands in her way)
+			if _n > 7 or pt > 1.5:
+				_flits.erase("quill")
+				ql.h2.high = 0.0
 				_ph("runs_late")
 		"runs", "runs_late":
 			m.h2.round_of(m, "hold", pt)
@@ -1762,7 +1767,7 @@ func _her_mark() -> void:
 	_far = 0.0
 	for d in [8.2, 7.6, 7.0, 6.4, 5.8]:
 		_to = side + _u * float(d)
-		if fits(_to, 0.35):
+		if fits(_to, 0.45):
 			break
 
 

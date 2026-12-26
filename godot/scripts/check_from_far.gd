@@ -194,6 +194,11 @@ func _watch() -> void:
 		preload("res://scripts/pair_signs_log.gd").step(them[0].h2.duet, h)
 	else:
 		preload("res://scripts/pair_signs_log.gd").one(them[0], h)
+	# (`--trace=claw`: the wind and the claw, six times a second: where he stands before the lobster)
+	if M._arg("trace") == "claw" and them[0].h2.get("duet") != null and them[0].h2.duet.at in ["wind", "claw"] and int(_clock * 6.0) != int((_clock - dt) * 6.0) and them[0].h2.duet.up(them[0].h2.duet.sa):
+		var D = them[0].h2.duet
+		var to: Vector2 = h.world - D.sa.world
+		print("CLAW %.2f %s %s %.2f: he is %.1f before him, %.1f aside; %.1f from her; the lobster %.1f from where it lurks; act '%s' rolls %s" % [_clock, D.at, D.ph, D.pt, to.dot(D.sa.face), to.dot(D.left(D.sa.face)), h.world.distance_to(D.ql.world) if D.up(D.ql) else -1.0, D.sa.world.distance_to(D._lair), h._act, h.roll != null and h.roll.active()])
 	_frames += 1
 	# (how much of the fight he is more than eight tiles from the middle of the hall, and how far at most)
 	var off: float = h.world.distance_to(_hall())
