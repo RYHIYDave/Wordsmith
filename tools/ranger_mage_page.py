@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """THE RANGER AND THE MAGE IN THE PAINT OF THE OTHER TEN, on one page: all twelve in a row four times enlarged, once with the two as they are now and once with the two new ones; each of the two from four
-sides, five times, now beside new; the counts (docs/audit/2026-12-25/tools/patches.py's: how many dots of one colour lie together, the share in patches of 12 and more, the neighbours of another colour).
+sides, five times, now beside new. The counts (docs/audit/2026-12-25/tools/patches.py's: how many dots of one colour lie together, the share in patches of 12 and more, the neighbours of another colour) are
+said, and written to --out; they are not on the page.
     python3 tools/ranger_mage_page.py <folder of the stills> <page.png> [--assassin <folder>] [--necromancer <folder>] [--out <counts.txt>]
 The stills are tools/ranger_mage_calm.ts's: ranger and mage, each now, new, nowbare and bare, and the Warrior's scarf. The other ten are cut 1:1 out of the game's own files; the two folders hold another
 branch's `assassin_anew` and `necromancer_anew` (json and png), where they are newer than the ones here."""
@@ -167,35 +168,21 @@ def main():
             x += (a.width + b.width) * 5 + 40 + room
         y = foot + 130
 
-    # ---- the counts ----
+    y += M - 40
+
+    # ---- the counts: not on the page, in the text beside it ----
     say = lambda c: (f'{c[0]:.1f}', f'{c[1]:.0f} %', f'{c[2]:.0f} %')
     lines = ['COUNTED on the pictures 1:1, as docs/audit/2026-12-25/tools/patches.py counts: dots of one colour together / share in patches of 12 and more / neighbours of another colour.',
              'Aim: 5 and more; at most 45 %. In brackets: with his feather, with her braids.', '']
-    d.text((M, y), 'THE COUNTS', font=font(44), fill=(255, 255, 255))
-    d.text((M + 340, y + 14), 'aim: 5 dots and more of one colour together, at most 45 % neighbours of another colour; in brackets with his feather, with her braids', font=font(28, False), fill=(214, 216, 222))
-    y += 78
-    half = (wide - 2 * M) // 2
-    heads = ('', 'dots together', 'in patches of 12+', 'other neighbours')
-    xs = (0, 330, 760, 1200)
-    for c, who in enumerate(('ranger', 'mage')):
-        for h, x in zip((who.capitalize(),) + heads[1:], xs):
-            d.text((M + c * half + x, y), h, font=font(28), fill=(255, 224, 150))
+    for who in ('ranger', 'mage'):
         lines.append(who.upper())
-        for i, s in enumerate(('frontL', 'front', 'backL', 'side', 'toward', 'sideL', 'back', 'away')):
-            now, new, full = counted(own(who, 'nowbare', s)), counted(own(who, 'bare', s)), counted(own(who, 'new', s))
-            a, b, f = say(now), say(new), say(full)
-            Y = y + 46 + i * 40
-            d.text((M + c * half, Y), SEEN[s], font=font(28, False), fill=(232, 233, 238))
-            for k in range(3):
-                d.text((M + c * half + xs[k + 1], Y), f'{a[k]}  >  {b[k]}  ({f[k]})', font=font(28, False), fill=(232, 233, 238))
+        for s in ('frontL', 'front', 'backL', 'side', 'toward', 'sideL', 'back', 'away'):
+            a, b, f = (say(counted(own(who, how, s))) for how in ('nowbare', 'bare', 'new'))
             lines.append(f'  {SEEN[s]:<12} now {" / ".join(a):<20} new {" / ".join(b):<20} ({" / ".join(f)})')
-    y += 46 + 8 * 40 + 20
     all10 = {n: counted(i) for n, i in ten.items()}
     lo, hi = (lambda k: min(c[k] for c in all10.values())), (lambda k: max(c[k] for c in all10.values()))
     text = f'The other ten, front left: {lo(0):.1f} to {hi(0):.1f} dots together, {lo(1):.0f} to {hi(1):.0f} % in patches of 12 and more, {lo(2):.0f} to {hi(2):.0f} % neighbours of another colour.'
-    d.text((M, y), text, font=font(28, False), fill=(214, 216, 222))
     lines += ['', text] + [f'  {n:<12} {" / ".join(say(c))}' for n, c in all10.items()]
-    y += 40 + M
     img.crop((0, 0, wide, y)).quantize(256, method=Image.MEDIANCUT, dither=Image.NONE).save(page, optimize=True) if '--small' in args else img.crop((0, 0, wide, y)).save(page, optimize=True)
     print('\n'.join(lines))
     if 'out' in more:
