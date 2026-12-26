@@ -561,8 +561,8 @@ func _goes(m, to: Vector2, pace: float, dt: float, look := Vector2.ZERO, rate :=
 
 
 ## She flies over to `to`, low: a few wingbeats.
-func _flit(m, to: Vector2) -> void:
-	_flits[m.kind] = {"t": 0.0, "from": m.world, "to": to, "dur": clampf(m.world.distance_to(to) / 8.5, 0.35, 0.95), "from_high": m.h2.high}
+func _flit(m, to: Vector2, pace := 8.5) -> void:
+	_flits[m.kind] = {"t": 0.0, "from": m.world, "to": to, "dur": clampf(m.world.distance_to(to) / pace, 0.35, 8.0 / pace), "from_high": m.h2.high}
 	_sound("wings", -6.0)
 
 
@@ -596,6 +596,9 @@ func _waits(m, dt: float) -> void:
 		return
 	var S: Dictionary = _spots.get(m.kind, {"t": 0.0, "p": m.world, "still": 0.0})
 	S["t"] = float(S["t"]) - dt
+	# (nor before or behind the other, as we see them: black and white in one heap)
+	if float(S["t"]) < 1.6 and _mix(m, S["p"]) > 0.22:
+		S["t"] = 0.0
 	if float(S["t"]) <= 0.0 or not _good_spot(m, S["p"]):
 		# (it stands a moment, then goes a few steps on, round him)
 		S["p"] = _standoff(m, float(S["t"]) <= 0.0)
@@ -677,7 +680,7 @@ func _good_spot(m, p: Vector2) -> bool:
 	if lead != null and lead != m and up(lead) and not lead.h2.gone and (p.distance_to(lead.world) < 4.2 or _covers(m, p, lead.world, 90.0)):
 		return false
 	# (nor where he will fly along, nor before the place where he will lie)
-	if at in ["shot", "shot2"] and m == ql and ph in ["coil", "fly", "crash", "back", "right"]:
+	if at in ["shot", "shot2"] and m == ql and ph != "":
 		var end: Vector2 = _o + _u * (_far - TAIL)
 		if Room.off(_lane(), p) < 1.8 or p.distance_to(end) < 4.2 or _covers(m, p, end, 130.0):
 			return false
@@ -690,6 +693,26 @@ func _stays(m, dt: float) -> void:
 		return
 	_turn(m, hero.world - m.world, dt, 7.0)
 	m.h2.stands(m)
+
+
+## HOW MUCH OF HER PICTURE LIES OVER OR UNDER HIS (0: they are seen apart), she at `p`, he at `q` looking along `f`; `open_`: her wings are out.
+static func mixed(p: Vector2, q: Vector2, f: Vector2, open_ := false) -> float:
+	var at_ := Iso.to_screen(p.x, p.y)
+	var w := 96.0 if open_ else 42.0
+	var hers := Rect2(at_.x - w, at_.y - 156.0, 2.0 * w, 162.0)
+	var B := body(q, f)
+	var his := Rect2(Iso.to_screen(B[0].x, B[0].y), Vector2.ZERO).expand(Iso.to_screen(B[1].x, B[1].y)).grow_individual(30.0, 62.0, 30.0, 16.0)
+	return hers.intersection(his).get_area() / hers.get_area()
+
+
+## The same for one of them, standing at `p`, and the other where it is now.
+func _mix(m, p: Vector2, open_ := false) -> float:
+	var o = ql if m == sa else sa
+	if alone:
+		return mixed(p, _lies, _lay, open_) if m == ql else 0.0
+	if not up(o) or o.h2.gone or o.h2.high > 60.0:
+		return 0.0
+	return mixed(p, o.world, o.face, open_) if m == ql else mixed(o.world, p, axis(hero.world - p), o.h2.pic[0] in WIDE)
 
 
 ## Whether, standing at `p`, it would stand before `what` as we see it (`wide`: half as broad as that is, dots).
@@ -710,7 +733,10 @@ func _standoff(m, on := false) -> Vector2:
 			var p: Vector2 = hero.world + Vector2.from_angle(TAU * i / 24.0) * float(r)
 			if not fits(p, 0.5):
 				continue
-			var s: float = -0.45 * p.distance_to(m.world) - 0.10 * p.distance_to(mid) - (0.0 if _good_spot(m, p) else 9.0)
+			var s: float = -0.45 * p.distance_to(m.world) - 0.24 * p.distance_to(mid) - (0.0 if _good_spot(m, p) else 9.0)
+			# (and not across his lane, before his tail)
+			if at in ["shot", "shot2"] and m == ql and ph != "" and signf((p - _o).cross(_u)) != signf((m.world - _o).cross(_u)):
+				s -= 5.0
 			# (rather to one side of him as we see it than behind or before him)
 			s -= 0.5 * maxf(0.0, (p.x + p.y - hero.world.x - hero.world.y) - 1.6) - 0.22 * absf((p.x - p.y) - (hero.world.x - hero.world.y))
 			if on and p.distance_to(m.world) < 1.3:
@@ -719,7 +745,7 @@ func _standoff(m, on := false) -> Vector2:
 			if off < 4.6:
 				s += 1.7 * (p - m.world).normalized().dot(away) + 0.9 * (p - m.world).normalized().dot(begun)
 			if up(o):
-				s += 0.35 * minf(6.0, p.distance_to(o.world))
+				s += 0.35 * minf(6.0, p.distance_to(o.world)) - 5.0 * _mix(m, p)
 			if s > most:
 				most = s
 				best = p
@@ -1083,6 +1109,10 @@ func _shot_way(m) -> bool:
 				_to = p
 			if keeps_off():
 				break
+	# (his lane, as far as it is known yet: she gets out of it now, not as he is about to fly)
+	if best > -INF:
+		_o = _to
+		_far = _to_the_edge(_o, _u)
 	return best > -INF
 
 
@@ -1236,7 +1266,7 @@ func _s_stabs(dt: float) -> void:
 				else:
 					# (once: then she strikes from there)
 					_n = 1
-					_flit(m, p)
+					_flit(m, p, 11.5)
 			elif pt > 2.6:
 				_cannot()
 			else:
@@ -1318,7 +1348,7 @@ func _beside(m, r: float) -> Vector2:
 
 ## How ill it stands there for one who looks on: before the hero, behind something, in the other's body.
 func _awkward(m, p: Vector2) -> float:
-	return (1.6 if _covers(m, p, hero.world, 40.0) else 0.0) + (2.5 if _hidden(m, p) else 0.0) + (4.0 if _in_a_body(m, p) else 0.0)
+	return (1.6 if _covers(m, p, hero.world, 40.0) else 0.0) + (2.5 if _hidden(m, p) else 0.0) + (4.0 if _in_a_body(m, p) else 0.0) + 3.0 * _mix(m, p)
 
 
 # --- 5. THE DIVE ---
@@ -1380,6 +1410,10 @@ func _dives(dt: float, times: int) -> void:
 	match ph:
 		"":
 			if _flies(m, dt):
+				return
+			# (before or behind him as we see it: first a wingbeat aside, that one sees who goes up)
+			if t < 0.1 and _mix(m, m.world, true) > 0.25:
+				_flit(m, _standoff(m), 11.5)
 				return
 			_ph("rise")
 		"rise":
@@ -1491,14 +1525,24 @@ func _beat_down(m) -> void:
 	yard.wind(((mid - m.world).normalized() if m.world.distance_to(mid) > 0.5 else Vector2(0.7, -0.7)), 0.5)
 
 
-## Which way she looks as she comes down at `p`: down the picture, and with room behind her to stand.
+## Which way she looks as she comes down at `p`: rather down the picture, with room behind her to stand, and seen apart from him.
 func _landing(p: Vector2) -> Vector2:
-	for u in [Vector2(1, 0), Vector2(0, 1), Vector2(0.7071, 0.7071), Vector2(0.7071, -0.7071), Vector2(-0.7071, 0.7071), Vector2(0, -1), Vector2(-1, 0), Vector2(-0.7071, -0.7071)]:
-		if fits(p - u * float(DIVE["behind"]), 0.4) and not _hidden(ql, p - u * float(DIVE["behind"])):
-			return u
-	# (nowhere so: then only where she can stand, the nearer to the middle the better)
-	var best := axis(p - mid)
+	var best := Vector2.ZERO
 	var least := INF
+	var k := 0
+	for u in [Vector2(1, 0), Vector2(0, 1), Vector2(0.7071, 0.7071), Vector2(0.7071, -0.7071), Vector2(-0.7071, 0.7071), Vector2(0, -1), Vector2(-1, 0), Vector2(-0.7071, -0.7071)]:
+		k += 1
+		var q: Vector2 = p - u * float(DIVE["behind"])
+		if not fits(q, 0.4):
+			continue
+		var c := 0.13 * k + (3.0 if _hidden(ql, q) else 0.0) + 4.0 * _mix(ql, q, true)
+		if c < least:
+			least = c
+			best = u
+	if best != Vector2.ZERO:
+		return best
+	# (nowhere so: then only where she can stand, the nearer to the middle the better)
+	best = axis(p - mid)
 	for i in 8:
 		var u := Vector2.from_angle(i * PI / 4.0)
 		var q: Vector2 = p - u * float(DIVE["behind"])
@@ -1536,6 +1580,7 @@ func _s_wind(dt: float) -> void:
 					s -= 1.5
 				if _in_a_body(m, p):
 					s -= 3.0
+				s -= 2.0 * _mix(m, p, true)
 				# (into the yard rather than out of it: what comes then is to be seen)
 				s -= 0.3 * maxf(0.0, (hero.world + u * 5.0).distance_to(mid) - 4.0)
 				if s > best:
@@ -2198,6 +2243,8 @@ func fell(m) -> void:
 		o.h2.high = 0.0 if o == sa else 170.0 if o.h2.gone else o.h2.high
 		o.h2.gone = false
 	told.append("%.1f %s falls" % [clock, m.kind])
+	var where: Vector2 = _lies
+	mgr.after(0.3, func(): if yard != null: yard.breaks(where, 1.9 if m == sa else 1.3))
 	_cry("lobster_falls" if m == sa else "crane_falls")
 	if up(o):
 		EndLook.on(m, hero, 1.25, LOOK, 40.0, 0.4)

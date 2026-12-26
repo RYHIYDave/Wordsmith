@@ -100,6 +100,7 @@ func _fresh() -> void:
 	_dares = {}
 	_pulled = {}
 	_vain = {}
+	_mixed = {}
 	_vains = []
 	_idle = {}
 	_idles = []
@@ -137,7 +138,7 @@ func _say(cls: String, n: int, r: Dictionary) -> void:
 	print("FROMFAR %s" % JSON.stringify({"cls": cls, "n": n, "far": far, "won": r.get("won"), "secs": roundi(float(r.get("t", 0))), "falls": r.get("falls"), "flasks": r.get("flasks"), "rolls": r.get("evades"),
 		"blows": all.size(), "worst": snappedf(worst, 0.01), "off_mid": snappedf(_dists[_dists.size() / 2], 0.1) if not _dists.is_empty() else 0, "off_low": snappedf(_dists[_dists.size() / 10], 0.1) if not _dists.is_empty() else 0,
 		"walked_after_most": _vains.slice(-3), "stood_most": _idles.slice(-3), "both_seen": snappedf(float(_seen["both"]) / maxi(1, _frames), 0.01), "hero_seen": snappedf(float(_seen["hero"]) / maxi(1, _frames), 0.01),
-		"shots": _shots, "harm_a_second": roundi(_harm / maxf(1.0, float(r.get("t", 1)))), "out_of_it_most": snappedf(float(_seen["gone_most"]), 0.1), "off_the_middle": [snappedf(float(_seen["out"]) / maxi(1, _frames), 0.01), snappedf(float(_seen["out_most"]), 0.1)], "moves": _table_of}))
+		"shots": _shots, "harm_a_second": roundi(_harm / maxf(1.0, float(r.get("t", 1)))), "out_of_it_most": snappedf(float(_seen["gone_most"]), 0.1), "off_the_middle": [snappedf(float(_seen["out"]) / maxi(1, _frames), 0.01), snappedf(float(_seen["out_most"]), 0.1)], "one_over_the_other": _mixed.keys().map(func(k): return "%s %d%%" % [k, roundi(100.0 * _mixed[k][1] / maxf(1.0, _mixed[k][0]))]), "moves": _table_of}))
 	var by := {}
 	for b in all:
 		by[b["mv"]] = int(by.get(b["mv"], 0)) + 1
@@ -214,6 +215,15 @@ func _watch() -> void:
 		var to: Vector2 = h.world - D.sa.world
 		print("CLAW %.2f %s %s %.2f: he is %.1f before him, %.1f aside; %.1f from her; the lobster %.1f from where it lurks; act '%s' rolls %s" % [_clock, D.at, D.ph, D.pt, to.dot(D.sa.face), to.dot(D.left(D.sa.face)), h.world.distance_to(D.ql.world) if D.up(D.ql) else -1.0, D.sa.world.distance_to(D._lair), h._act, h.roll != null and h.roll.active()])
 	_frames += 1
+	# (floor 13's two: how much of the time they lie one over the other in the picture: in all, while she strikes, while he does)
+	if them.size() == 2 and them[0].h2.get("duet") != null and them[0].h2.duet.up(them[0]) and them[0].h2.duet.up(them[1]):
+		var D = them[0].h2.duet
+		if not D.ql.h2.gone and not D.sa.h2.gone and D.ql.h2.high < 60.0:
+			var over: bool = D.mixed(D.ql.world - Vector2(D.ql.h2.high, D.ql.h2.high) / 32.0, D.sa.world, D.sa.face, D.ql.h2.pic[0] in D.WIDE) > 0.25
+			for k in ["all"] + (["hers"] if D.at in ["dive", "stabs", "wind"] else ["his"] if D.at in ["snap", "smash", "shot"] else []):
+				var a: Array = _mixed.get_or_add(k, [0, 0])
+				a[0] += 1
+				a[1] += 1 if over else 0
 	# (how much of the fight he is more than eight tiles from the middle of the hall, and how far at most)
 	var off: float = h.world.distance_to(_hall())
 	if off < 40.0:
@@ -242,6 +252,7 @@ func _watch() -> void:
 ## A fight that stands still: nothing new told for so long: said once, with all that could hold it.
 var _told_n := 0
 var _told_t := 0.0
+var _mixed := {}
 func _stands_still(them: Array, dt: float) -> void:
 	var D = them[0].h2.get("duet") if them[0].h2 != null else null
 	if D == null:
