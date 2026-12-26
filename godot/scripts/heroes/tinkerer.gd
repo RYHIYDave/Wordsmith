@@ -183,12 +183,14 @@ func _bomb_heard(was: String, vol: float, db := 0.0) -> void:
 
 ## Her wrench, as she taps: one of three, by which of her three taps it is; begun so long before it lands (seconds).
 const WRENCH_LEAD := 0.075
+## (over her machines, whose bombs go off all through a fight: so much louder than it was made, dB)
+const WRENCH_UP := 6.0
 var _wrenched = null
 func _wrench() -> void:
 	if windup.is_empty() or int(windup["skill"]) != 0 or is_same(_wrenched, windup) or float(windup["t"]) > WRENCH_LEAD:
 		return
 	_wrenched = windup
-	hers("wrench_" + ["a", "b", "c"][maxi(0, int(h.painted._tap)) % 3], "", 0.0)
+	hers("wrench_" + ["a", "b", "c"][maxi(0, int(h.painted._tap)) % 3], "", 0.0, WRENCH_UP)
 
 
 func _open(p: Vector2) -> bool:

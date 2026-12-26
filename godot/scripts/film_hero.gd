@@ -820,8 +820,7 @@ func _tinkerer_wild() -> void:
 	h._turn((one.world - h.world).normalized())
 	var blows := {"n": 0, "seen": null}
 	# (nothing over the three of them: the machines a little quieter, the wrench as near as she is)
-	h.sfx.mix = {"tink_bomb": ["", -9.0], "tink_bomb_go": ["", -12.0], "tink_turret_go": ["", -7.0], "tink_turret_down": ["", -5.0], "tink_turret_up": ["", -9.0], "hit": ["", -7.0], "crit": ["", -7.0],
-		"tink_wrench_a": ["", 6.0], "tink_wrench_b": ["", 6.0], "tink_wrench_c": ["", 6.0]}
+	h.sfx.mix = {"tink_bomb": ["", -9.0], "tink_bomb_go": ["", -12.0], "tink_turret_go": ["", -7.0], "tink_turret_down": ["", -5.0], "tink_turret_up": ["", -9.0], "hit": ["", -7.0], "crit": ["", -7.0]}
 	t = 0.0
 	while blows["n"] < 3 and t < 2.0:
 		h.touch_aim = {0: one.world, 1: one.world}
@@ -897,13 +896,19 @@ func _tinkerer_wild() -> void:
 	h.aim_hold.let_go()
 	_told("let go")
 	# (till the first is down they stand)
-	await _play(0.56)
+	t = 0.0
+	while t < 1.2 and not h.big.rockets.any(func(q): return float(q["t"]) + 1.5 / 30.0 >= float(h.big.N["flight"])):
+		await _play(0.001)
+		t += M.get_process_delta_time()
 	for m in _living():
 		m.life = 1.0
-	# (out of the middle of them, to all sides, as the Cannoneer's keg throws them, hero.gd burst_from: THE FILM'S OWN; in the game her rockets throw them away from her)
-	h.burst_from = [mid, 2.6, 2.9]
 	await _play(0.42)
-	print("NOTE %d stand as she turns away" % _living().size())
+	var ways := {"left": 0, "right": 0, "up": 0, "down": 0}
+	for m in pack:
+		if is_instance_valid(m) and m.dead and not m._flung.is_empty():
+			var on: Vector2 = m._flung["on"]
+			ways[("left" if on.x < 0.0 else "right") if absf(on.x) > absf(on.y) * 2.0 else ("up" if on.y < 0.0 else "down")] += 1
+	print("NOTE %d stand as she turns away; they flew %s" % [_living().size(), ways])
 	_told("turns away")
 	zoom = 1.8
 	lean_ = Vector2(215.0, 0.0)
@@ -911,7 +916,6 @@ func _tinkerer_wild() -> void:
 	h._turn(Vector2(1.0, 0.0))
 	await _play(1.15, func(_t: float) -> void: h.fling_pic = [46, 0.0])
 	h.fling_pic = []
-	h.burst_from = []
 	print("NOTE she stood %.2f s on one spot at the longest (to %.2f); a body lay near her %.2f s at the longest; %d of the pack left standing" % [_spot_most, _spot_when, _near_most, _living().size()])
 	_keeps = Callable()
 	_waits_at = Vector2.INF
