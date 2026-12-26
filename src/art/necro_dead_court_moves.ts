@@ -146,6 +146,8 @@ function falls(kind: Kind, n: number, body: (i: number) => N, L: Partial<Record<
 
 // --- STANDING, WALKING, RUNNING ----------------------------------------------------------------------------------------------------------------------------------
 const plus = (a: number[], b: readonly number[]): number[] => a.map((v, i) => v + (b[i] ?? 0));
+/** The Claws hold their head a little to the left, so that the broken side of the helmet is seen from there too (necro_dead_court.ts STANDS): how far, where a move says the way of the head itself. */
+const AWRY = (kind: Kind): number => (kind === 'claws' ? 11 : 0);
 /** He stands guard: two seconds round, his weight shifting a little on his feet, his head a beat late; painted seven times a second. `look`: his head turned to his left, degrees. */
 function stand(kind: Kind, look: number): Move {
   const n = 60, R = REST[kind];
@@ -168,7 +170,7 @@ function carried(kind: Kind, R: N, s: number, c: number, run: boolean): Partial<
   const swing = { handL: plus(R.handL, [-6.5 * s, 0, 0.8 * Math.abs(s)]) };
   if (kind === 'claws') return run
     // (the quick one: bent low, his long hands reaching out ahead of him, one after the other, the fingers hanging open)
-    ? { handR: [18 + 17 * s, -15.5, 38 + 5 * s + 2 * c], handL: [18 - 17 * s, 15.5, 38 - 5 * s + 2 * c], elbowR: [-0.7, -0.8, -0.45 + 0.5 * s], elbowL: [-0.7, 0.8, -0.45 - 0.5 * s], hang: [0.45 - 0.15 * s, 0.45 + 0.15 * s], curl: [0.35, 0.35], spread: 1.4, hips: [18, -2.5 * s, -11 * s], chest: [22 + 2.5 * c, 0, 24 * s], head: [-37 + 3 * c, 0, -13 * s] }
+    ? { handR: [18 + 17 * s, -15.5, 38 + 5 * s + 2 * c], handL: [18 - 17 * s, 15.5, 38 - 5 * s + 2 * c], elbowR: [-0.7, -0.8, -0.45 + 0.5 * s], elbowL: [-0.7, 0.8, -0.45 - 0.5 * s], hang: [0.45 - 0.15 * s, 0.45 + 0.15 * s], curl: [0.35, 0.35], spread: 1.4, hips: [18, -2.5 * s, -11 * s], chest: [22 + 2.5 * c, 0, 24 * s], head: [-37 + 3 * c, 0, 9 - 13 * s] }
     : { handR: plus(R.handR, [6 * s, 0, 0.8 * Math.abs(s)]), handL: plus(R.handL, [-6 * s, 0, 0.8 * Math.abs(s)]) };
   if (kind === 'spear') return run
     // (levelled at his hip, both hands on it)
@@ -189,7 +191,7 @@ function walk(kind: Kind): Move {
   return posed(kind, n, { loop: 0, pack: 'go' }, (i) => {
     const p = i / n, a = p * TAU, L = foot(p, 0.32 * go, 0.6, go, 4.6, 40), Q = foot(p - 0.5, 0.32 * go, 0.6, go, 4.6, 40), s = Math.cos(a - 0.35), c = Math.cos(2 * a - 0.9), side = Math.sin(a + 0.5);
     // (his weight comes down on the foot that lands, and he is drawn up over it; the head nods a beat late)
-    return { ...R, hip: [0.8, (kind === 'giant' ? 2.4 : 1.5) * side, R.hip[2] - 1.5 - 1.1 * c], hips: [4, -3.5 * side, -7 * s], chest: [-1, 4 * side, 15 * s], head: [-11 + 2.2 * Math.cos(2 * a - 2.0), -1.5 * side, -7 * s], jaw: R.jaw + 5 * Math.max(0, Math.cos(2 * a - 1.6)), footL: [L.x, kind === 'giant' ? 7 : 5.4, 2.4 + L.z], footR: [Q.x, kind === 'giant' ? -7 : -5.4, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 9, outR: -9, wind: [-0.18, 0, 0.03 * c], ...carried(kind, R, s, c, false) };
+    return { ...R, hip: [0.8, (kind === 'giant' ? 2.4 : 1.5) * side, R.hip[2] - 1.5 - 1.1 * c], hips: [4, -3.5 * side, -7 * s], chest: [-1, 4 * side, 15 * s], head: [-11 + 2.2 * Math.cos(2 * a - 2.0), -1.5 * side, AWRY(kind) - 7 * s], jaw: R.jaw + 5 * Math.max(0, Math.cos(2 * a - 1.6)), footL: [L.x, kind === 'giant' ? 7 : 5.4, 2.4 + L.z], footR: [Q.x, kind === 'giant' ? -7 : -5.4, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 9, outR: -9, wind: [-0.18, 0, 0.03 * c], ...carried(kind, R, s, c, false) };
   });
 }
 function run(kind: Kind): Move {
@@ -238,7 +240,7 @@ export const CLAWS_RAKE: readonly Key[] = [
   { f: 10.5, hip: [27.5, 1, -10], hips: [23, 3, 31], chest: [29, 9, 54], head: [-34, 0, -68], handR: [34, 28, 18], glow: 1.2, curl: [0.7, 0.8] },
   { f: 13, hip: [22, 1, -9], hips: [21, 2, 28], chest: [27, 8, 50], handR: [28, 28, 20] },
   { f: 17, hip: [8, 0.4, -5], hips: [12, 4, 8], chest: [12, 0, 12], head: [-24, 0, -10], handR: [14, -8, 27], elbowR: [-1, -0.8, 0.1], hang: [0.5, 0.5], curl: [0.6, 0.6], handL: [4, 18, 32], elbowL: [-1, 0.8, 0.1], footL: [22, 6, 2.4], footR: [-2, -6.2, 6], toeR: 30, wind: [0, 0, 0], glow: 1 },
-  { f: 21, hip: [-1, -1, 0.4], hips: [2, 8, -6], chest: [-1, -8, 6], head: [-16, 3, 4], jaw: 24, handR: [5.8, -19.2, 30.4], hang: [0.8, 0.8], curl: [0.5, 0.5], spread: 1.15, handL: [4.2, 19.2, 29.8], footL: [6, 5.8, 2.4], footR: [-3, -6.2, 2.4], toeR: 0, outR: -27, outL: 9 },
+  { f: 21, hip: [-1, -1, 0.4], hips: [2, 8, -6], chest: [-1, -8, 6], head: [-16, 3, 15], jaw: 24, handR: [5.8, -19.2, 30.4], hang: [0.8, 0.8], curl: [0.5, 0.5], spread: 1.15, handL: [4.2, 19.2, 29.8], footL: [6, 5.8, 2.4], footR: [-3, -6.2, 2.4], toeR: 0, outR: -27, outL: 9 },
 ];
 /** The second: both arms flung wide behind him, his breast bared; then both hands at once, together and across. */
 export const CLAWS_BOTH: readonly Key[] = [
@@ -251,7 +253,7 @@ export const CLAWS_BOTH: readonly Key[] = [
   { f: 10.5, hip: [27.5, 0, -10], hips: [23, 0, 0], chest: [35, 0, 0], head: [-40, 0, 0], handR: [30, 27, 24], handL: [30, -27, 29], curl: [0.7, 0.7], glow: 1.2 },
   { f: 13, hip: [22, 0, -9], hips: [21, 0, 0], chest: [30, 0, 0], handR: [27, 24, 26], handL: [27, -24, 31] },
   { f: 17, hip: [8, 0, -5], hips: [12, 4, -3], chest: [12, -4, 3], head: [-26, 0, 0], handR: [14, -10, 30], handL: [14, 10, 32], elbowR: [-1, -0.8, 0.1], elbowL: [-1, 0.8, 0.1], hang: [0.5, 0.5], footR: [21, -6, 2.4], footL: [-1, 6, 6], toeL: 30, wind: [0, 0, 0], glow: 1 },
-  { f: 21, hip: [-1, -1, 0.4], hips: [2, 8, -6], chest: [-1, -8, 6], head: [-16, 3, 4], jaw: 24, handR: [5.8, -19.2, 30.4], hang: [0.8, 0.8], curl: [0.5, 0.5], spread: 1.15, handL: [4.2, 19.2, 29.8], footR: [0, -6.2, 2.4], footL: [4, 5.8, 2.4], toeL: 0, outR: -27, outL: 9 },
+  { f: 21, hip: [-1, -1, 0.4], hips: [2, 8, -6], chest: [-1, -8, 6], head: [-16, 3, 15], jaw: 24, handR: [5.8, -19.2, 30.4], hang: [0.8, 0.8], curl: [0.5, 0.5], spread: 1.15, handL: [4.2, 19.2, 29.8], footR: [0, -6.2, 2.4], footL: [4, 5.8, 2.4], toeL: 0, outR: -27, outL: 9 },
 ];
 /** THE SPEAR. The first, a thrust: drawn back past his hip in both hands, then all his length behind it, and pulled out again. */
 export const SPEAR_THRUST: readonly Key[] = [
@@ -490,7 +492,7 @@ export function courtLists(kind: Kind): Record<string, Move> {
   // (there is never more than one giant, he always climbs out toward whoever looks, and he does not turn his head: two ways to fall, one side of his rising, no turned heads of his)
   const [one, two, n] = BLOWS[kind], giant = kind === 'giant';
   return {
-    stand: stand(kind, 0), ...(giant ? {} : { stand_l: stand(kind, 28), stand_r: stand(kind, -28) }), walk: walk(kind), run: run(kind),
+    stand: stand(kind, 0), ...(giant ? {} : { stand_l: stand(kind, 28 - AWRY(kind)), stand_r: stand(kind, -28 - AWRY(kind)) }), walk: walk(kind), run: run(kind),
     strike: keyed(kind, one, n, { pack: 'strike', hit: 8 }), strike2: keyed(kind, two, n, { pack: 'strike', hit: 8 }), struck: keyed(kind, struckOf(kind), 12, { pack: 'strike' }),
     stoop: keyed(kind, stoopOf(kind), 8, { pack: 'go', loop: 7 }), ...(giant ? {} : { leap: posed(kind, 12, { pack: 'go' }, (i) => lifted(at(leapOf(kind), i, REST[kind]), high(i))) }),
     rise: { ...rise(kind), ...(giant ? { one: 4 } : {}) }, crumble: falls(kind, 24, (i) => at(sagOf(kind), i, REST[kind]), HEAP, 18), crumble2: falls(kind, 26, (i) => at(felledOf(kind), i, REST[kind]), SPLIT, 20),

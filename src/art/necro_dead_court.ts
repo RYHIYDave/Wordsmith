@@ -3,7 +3,7 @@
 // WHO THEY ARE: the guard of a cold queen, dead as long as she has reigned; they stand tall as at her door. WHAT OF: old bone; what is left of their harness, one dull dark steel, held by straps of
 // leather; short torn cloth of her own robe's grey; in the skull a small cold light, a last ember of it in the cage. Told apart by outline and weapon, never by colour:
 //   blade   THE OLD KNIGHT (picked by the owner, 26 December 2026; the others are his brothers): a barbute, a breastplate with a hole in it, a broad straight sword held low
-//   claws   hardly anything left on him: a steel collar and one shoulder piece; his skull bare; the bones of his fingers long as knives
+//   claws   hardly anything left on him: a steel collar and one shoulder piece; his helmet broken, the right cheek of it gone, the skull bare in it; the bones of his fingers long as knives
 //   spear   the helmet, his ribs bare; a long spear, its butt on the floor beside his foot
 //   guard   helmet, whole breastplate, both shoulder pieces; a tall plain shield before his left side, an axe hanging low
 //   giant   the same knight, a head and a half taller than she is and twice as broad; his breastplate torn open; the greatest blade of all, its point resting on the floor
@@ -93,12 +93,10 @@ function longBone(o: Figure, s: number, a: V3, b: V3, r: number, ka = 1.6, kb = 
   o.tube(s, [a, p(0.1), p(0.21), p(0.52), p(0.8), p(0.91), b], [r * ka, r * ka * 0.92, r * 1.04, r * 0.82, r * 1.0, r * kb * 0.94, r * kb]);
 }
 
-/** WHAT IS SAID OF A SKULL: how its light burns (0 to 2). It is calm and round: no crack, no seam, no line is drawn on it. */
-export interface Face { glow: number; /** how much larger than a man's (its places are the frame's own) */ k?: number }
-/** A SKULL'S SHAPE, ring on ring from the crown to the teeth: how high; how far it goes ahead and behind; half its breadth, and how far ahead that is; how square its front is. */
-const SKULL: readonly (readonly [z: number, front: number, back: number, half: number, mid: number, square: number])[] = [
-  [10.75, -0.2, -0.3, 0.05, -0.25, 1], [10.64, 1.3, -1.8, 1.55, -0.25, 1], [10.3, 2.6, -2.9, 2.85, -0.2, 1], [9.75, 3.8, -3.85, 3.85, -0.2, 1], [9.05, 4.85, -4.5, 4.6, -0.2, 1], [8.35, 5.6, -4.95, 5.1, -0.2, 0.95], [7.6, 6.6, -5.15, 5.25, -0.2, 0.84], [7.1, 7.0, -5.2, 5.2, -0.1, 0.8],
-  [6.6, 6.7, -5.2, 4.9, 0.0, 0.82], [5.9, 6.25, -5.2, 4.6, 0.5, 0.8], [4.8, 6.35, -5.0, 4.6, 1.1, 0.8], [3.6, 6.7, -4.3, 4.65, 1.8, 0.8], [2.4, 6.6, -3.0, 3.95, 2.7, 0.85], [1.1, 6.5, 0.0, 3.0, 3.3, 0.88], [-0.3, 6.2, 1.6, 2.7, 3.6, 0.9], [-0.9, 5.4, 2.2, 2.2, 3.7, 0.95],
+/** THE FACE OF A SKULL, ring on ring from the brow to where the teeth begin: how high; how far it goes ahead and behind; half its breadth, and how far ahead that is; how square its front is. (What is above the brow is only the dark in the helmet.) */
+const FACE: readonly (readonly [z: number, front: number, back: number, half: number, mid: number, square: number])[] = [
+  [9.0, 0.1, -0.1, 0.05, 0, 1], [8.9, 3.2, -2.6, 2.4, -0.2, 0.9], [7.75, 4.8, -3.9, 3.7, -0.2, 0.9], [7.6, 5.7, -4.4, 4.4, -0.2, 0.84], [7.0, 6.7, -4.8, 4.9, -0.1, 0.8], [6.6, 6.7, -4.9, 4.9, 0.0, 0.82], [5.9, 6.25, -4.8, 4.6, 0.5, 0.8], [4.8, 6.35, -4.6, 4.6, 1.1, 0.8], [3.6, 6.7, -4.0, 4.5, 1.8, 0.8],
+  [2.4, 6.6, -2.6, 3.4, 2.7, 0.85], [1.1, 6.5, 0.0, 2.6, 3.3, 0.88], [0.2, 6.3, 1.6, 2.4, 3.6, 0.9], [-0.1, 5.4, 2.2, 1.9, 3.7, 0.95],
 ];
 /** Dots of a row of teeth: a dark one between two light, every second dot of the picture, whichever way he is turned. */
 function teeth(o: Court, s: number, v: number, at0: (k: number) => V3, n: (k: number) => V3, dark: number, shift = 0, on?: number): void {
@@ -114,48 +112,47 @@ function teeth(o: Court, s: number, v: number, at0: (k: number) => V3, n: (k: nu
     o.mark(s, p, C.Bone, dark, { n: nn, through: 1.5, on, w: wide, h: wide });
   }
 }
-function skull(o: Court, S: Fr, J: Fr, H: Face): void {
-  const P = (a: number, b: number, c: number): V3 => at(S, [a, b, c]);
+/** WHAT A BROKEN HELMET SHOWS OF HIS SKULL (there is no bare one among them): the right half of his face, bone, his jaw hanging under it; the other half is the dark inside the steel. Calm and round: no crack, no seam.
+ * Gives back the piece that is dark, for the light and the teeth that are drawn on it. */
+function halfSkull(o: Court, S: Fr, J: Fr, glow: number): number {
+  const P = (a: number, b: number, c: number): V3 => at(S, [a, b, c]), M = FACE.length - 1, N = 48;
   o.part = 'skull';
-  const R = (r: readonly number[]): number[] => r.map((q) => q * (H.k ?? 1));
-  const N = 48, skin = (a: number, i: number): V3 => {
-    const [z, f, b, half, mid, sq] = SKULL[i], c = Math.cos(a * D), n = Math.sin(a * D), e = c > 0 ? sq : 1;
+  const skin = (a: number, i: number): V3 => {
+    const [z, f, b, half, mid, sq] = FACE[i], c = Math.cos(a * D), n = Math.sin(a * D), e = c > 0 ? sq : 1;
     return P(mid + Math.sign(c) * Math.abs(c) ** e * (c > 0 ? f - mid : mid - b), Math.sign(n) * Math.abs(n) ** e * half, z);
   };
-  const bone = o.piece(C.Bone, 'skull', { dk: 0.01, paint: (a, z) => {
+  const bone = o.piece(C.Bone, 'helm', { dk: 0.01, paint: (a, z) => {
     const A = Math.abs(a);
-    // (the pits: their upper edge falls toward the nose; the nose)
-    const up = 7.0, lo = 2.7, mid = (up + lo) / 2;
-    if ((Math.abs(A - 32) / 21) ** 3 + (Math.abs(z - mid) / ((up - lo) / 2)) ** 3 < 1) return z > lo + 1.15 ? { m: C.Void, tone: 0 } : { tone: 0 };
+    // (the left half of the opening, and what is over the brow: dark; in the slit under it one sees the bone)
+    if (a > (z > 3.2 ? 9 : 30) || z > 6.85) return { m: C.Void, tone: 0 };
+    // (the pit: its upper edge falls toward the nose; the nose; the hollow of the cheek under the bone of it)
+    if ((Math.abs(A - 32) / 21) ** 3 + (Math.abs(z - 4.85) / 2.15) ** 3 < 1) return z > 3.85 ? { m: C.Void, tone: 0 } : { tone: 0 };
     if (z > 1.35 && z < 3.4 && A < 8.6 * (1 - (z - 1.35) / 3) && (A > 1.4 || z > 2.1)) return { m: C.Void, tone: 0 };
-    // (the brow: a level ridge over both pits; the hollow of the temple)
-    if (z > 6.9 && z < 7.9 && A < 54) return { dk: 0.07 };
-    if (A > 55 && A < 94 && z > 4.4 && z < 8.2) return { dk: A < 72 ? -0.15 : -0.05 };
-    return null;
+    if (z < 2.2 && A > 46) return { m: C.Void, tone: 0 };
+    // (the hollow of the temple)
+    return A > 55 && z > 4.4 ? { dk: A < 72 ? -0.15 : -0.05 } : null;
   } });
-  o.net(bone, [...SKULL].reverse().map((_, i) => Array.from({ length: N + 1 }, (_2, j) => skin(-180 + (360 * j) / N, SKULL.length - 1 - i))), (i, j) => [-180 + (360 * j) / N, SKULL[SKULL.length - 1 - i][0]], { closed: true });
-  // (the cheekbones: out from beside the nose, back to the ear, the hollow of the cheek under them)
-  for (const y of [1, -1]) {
-    const c = o.piece(C.Bone, 'skull', { dk: 0.1 });
-    o.tube(c, [P(5.7, y * 2.9, 2.75), P(4.6, y * 4.5, 2.6), P(2.6, y * 5.4, 3.1), P(-0.4, y * 5.4, 4.0)], R([0.75, 0.85, 0.75, 0.45]));
+  o.net(bone, FACE.map((_, i) => Array.from({ length: N + 1 }, (_2, j) => skin(-180 + (360 * j) / N, M - i))), (i, j) => [-180 + (360 * j) / N, FACE[M - i][0]], { closed: true });
+  // (the cheekbone: out from beside the nose, back to the ear)
+  o.tube(o.piece(C.Bone, 'helm', { dk: 0.12 }), [P(5.8, -2.6, 2.7), P(4.7, -4.4, 2.5), P(2.6, -5.35, 3.0), P(-0.4, -5.2, 4.0)], [0.8, 0.95, 0.8, 0.45]);
+  // (the light deep in the pit: two dots, the one toward the nose its hot heart)
+  if (glow > 0.05) {
+    // (from the other side it lies nearer to the nose, so that one sees it in the dark of the pit)
+    const V = SIDES[o.view], n = norm(sub(S.x, mul(S.y, 0.45))), p = S.y[0] * V.f[1] + S.y[1] * V.l[1] > 0.2 ? P(6.7, -1.75, 4.6) : P(6.2, -2.55, 4.55);
+    o.mark(bone, p, C.Light, glow > 0.5 ? 3 : 1, { n, w: glow > 1.4 ? 3 : 2, h: glow > 1.4 ? 2 : 1, eye: 3, through: 2.6, on: C.Void });
+    if (glow > 0.5) o.mark(bone, add(p, mul(S.y, 0.45)), C.Light, 5, { n, through: 2.8, on: C.Void });
   }
-  // (the light deep in each pit: two dots, the one toward the nose its hot heart)
-  if (H.glow > 0.05) for (const y of [1, -1]) {
-    const n = norm(add(S.x, mul(S.y, y * 0.45))), p = P(6.2, y * 2.55, 4.55), wide = (H.glow > 1.4 ? 3 : 2) + (H.k && H.k > 1.3 ? 1 : 0);
-    o.mark(bone, p, C.Light, H.glow > 0.5 ? 3 : 1, { n, w: wide, h: H.glow > 1.4 || (H.k && H.k > 1.3) ? 2 : 1, eye: H.k ? 3 : 2, through: 2.6, on: C.Void });
-    if (H.glow > 0.5) o.mark(bone, add(p, mul(S.y, -y * 0.45)), C.Light, 5, { n, through: 2.8, on: C.Void });
-  }
-  // (the row above: the bone it stands in ends in single teeth, the dark between them)
-  teeth(o, bone, o.view, (k) => P(6.3 - 1.9 * (2 * k - 1) ** 2, (2 * k - 1) * 2.7, -0.55), (k) => norm(add(S.x, mul(S.y, (2 * k - 1) * 1.1))), 1);
-  // THE JAW: hinged under the ears, hanging a little open: between it and the row above is the dark of his mouth, behind it the dark of his throat
+  // (the dark of his mouth and throat; his teeth in it, two dots long, from the slit round to his right cheek)
+  o.lump(o.piece(C.Void, 'helm', {}), P(1.9, 0.1, -2.4), f3(S), [3.2, 2.5, 3.2], { nu: 14, nv: 8 });
+  const row = (k: number): number => (50 - 138 * k) * D;
+  for (const [z, tone] of [[-0.1, 6], [-1.05, 5]] as const) teeth(o, bone, o.view, (k) => P(2.9 + 3.9 * Math.max(0, Math.cos(row(k))) ** 0.8, 2.75 * Math.sin(row(k)), z), (k) => add(mul(S.x, Math.cos(row(k))), mul(S.y, Math.sin(row(k)))), tone, 0, C.Void);
+  // THE JAW: the blow broke it too. It hangs crooked by its left hinge, lower on his right; its arms, up to the ears, are in the deepest shade, so one sees the chin and what teeth are left in it
   o.part = 'jaw';
-  const Q = (a: number, b: number, c: number): V3 => at(J, [a, b, c]);
-  const gap = o.piece(C.Void, 'mouth', {});
-  o.lump(gap, P(2.6, 0, -1.9), f3(S), R([2.9, 2.5, 1.9]) as unknown as V3, { nu: 14, nv: 8 });
-  const jw = o.piece(C.Bone, 'jaw', { dk: 0.09 });
-  o.tube(jw, [Q(-1.4, 4.4, 1.2), Q(-1.4, 4.45, -1.7), Q(-0.2, 4.1, -3.9), Q(2.3, 3.0, -4.8), Q(4.3, 1.6, -5.2), Q(4.9, 0, -5.3), Q(4.3, -1.6, -5.2), Q(2.3, -3.0, -4.8), Q(-0.2, -4.1, -3.9), Q(-1.4, -4.45, -1.7), Q(-1.4, -4.4, 1.2)], R([0.55, 0.85, 1.1, 1.15, 1.35, 1.45, 1.35, 1.15, 1.1, 0.85, 0.55]));
-  // (four teeth of its own, standing up out of it into the dark)
-  for (const q of [-1.35, -0.45, 0.45, 1.35]) { const tn = norm(add(J.x, mul(J.y, q * 0.34))), c = Q(5.1 - 0.3 * q * q, q * 1.7, -3.9), t0 = o.piece(C.Bone, 'jaw', { dk: 0.2, bold: 1.7 }); o.tube(t0, [add(c, mul(tn, 0.2)), add(add(c, mul(norm(J.z), 1.5)), mul(tn, 0.35))], R([0.5, 0.4]), { n: 6 }); }
+  const H = turned(J, [-0.3, -0.5, -1.2], 4, -14, 0), Q = (a: number, b: number, c: number): V3 => at(H, [a, b, c]);
+  const jw = o.piece(C.Bone, 'helm', { dk: 0.14, paint: (u) => (Math.abs(u / 24.4 - 0.5) > 0.24 ? { tone: 0 } : null) });
+  o.tube(jw, [Q(-1.4, 4.4, 1.2), Q(-1.4, 4.4, -1.7), Q(-0.2, 3.7, -3.9), Q(2.3, 2.5, -4.8), Q(4.3, 1.4, -5.2), Q(4.9, 0, -5.3), Q(4.3, -1.4, -5.2), Q(2.3, -2.5, -4.8), Q(-0.2, -3.7, -3.9), Q(-1.4, -4.4, -1.7), Q(-1.4, -4.4, 1.2)], [0.5, 0.7, 0.9, 1.1, 1.35, 1.45, 1.35, 1.1, 0.9, 0.7, 0.5]);
+  for (const q of [-2.0, -1.2, -0.3, 0.6]) { const tn = norm(add(J.x, mul(J.y, q * 0.34))), c = Q(5.1 - 0.3 * q * q, q * 1.6, -3.9), t0 = o.piece(C.Bone, 'helm', { dk: 0.2, bold: 1.7 }); o.tube(t0, [add(c, mul(tn, 0.2)), add(add(c, mul(norm(H.z), 1.5)), mul(tn, 0.35))], [0.5, 0.4], { n: 6 }); }
+  return bone;
 }
 
 /** THE CAGE, a wedge, broad above and narrow at the waist: four ribs a side, out of the backbone, round and down to the breastbone, the lowest short of it; a last ember of the cold light low inside. */
@@ -472,25 +469,30 @@ function strapOver(o: Court, Ch: Fr, group: string, P: readonly V3[], r = 0.95):
   const s = o.piece(C.Cord, group, { dk: -0.02, bold: 1.3 });
   o.tube(s, P.map((p) => at(Ch, p)), P.map((_, i) => (i && i < P.length - 1 ? r * 1.1 : r)), { n: 8 });
 }
+/** WHERE A HELMET IS BROKEN: a blow split it from the brow down over his right eye and took the cheek piece with it. From the middle (0) round to his right ear: how high the steel is gone there, a ragged line. */
+const BROKEN: readonly (readonly [deg: number, z: number])[] = [[-104, -0.8], [-95, 2.3], [-87, 2.0], [-78, 5.2], [-68, 4.4], [-57, 7.0], [-46, 6.3], [-34, 7.3], [-19, 9.8], [-5, 6.8], [4, 6.6]];
+const brokenTo = (deg: number): number => { for (let i = 1; i < BROKEN.length; i++) { const [a, z] = BROKEN[i - 1], [b, y] = BROKEN[i]; if (deg >= a && deg <= b) return z + ((y - z) * (deg - a)) / (b - a); } return -99; };
 /** THE BARBUTE: one piece of old dark steel, drawn down over the cheeks to the jaw; a low ridge from brow to nape is all that is on it. Its opening is a T: in the dark of it the two lights, and in the slit below them his teeth.
- * A dent over his left brow, two nicks in the edge. */
-function barbute(o: Court, S: Fr, J: Fr, glow: number): void {
+ * A dent over his left brow, two nicks in the edge. `broken` (the Claws): its right cheek is gone; there one sees the skull that is in it. */
+function barbute(o: Court, S: Fr, J: Fr, glow: number, broken = false): void {
   const P = (a: number, b: number, c: number): V3 => at(S, [a, b, c]), N = 90;
-  // (what is in it: the dark, the lights, two rows of teeth, the chin under it)
+  // (what is in it: the dark, the lights, two rows of teeth, the chin under it; of the broken one the dark fills its left half)
   o.part = 'skull';
-  const dark = o.piece(C.Void, 'skull', {});
-  o.lump(dark, P(1.0, 0, 1.6), f3(S), [6.0, 5.2, 7.6], { nu: 24, nv: 14 });
+  const dark = broken ? halfSkull(o, S, J, glow) : o.piece(C.Void, 'skull', {});
+  o.part = 'skull';
+  if (!broken) o.lump(dark, P(1.0, 0, 1.6), f3(S), [6.0, 5.2, 7.6], { nu: 24, nv: 14 });
   // (the far one a little nearer to the middle, so that from either side one sees both in the opening)
   const V = SIDES[o.view], far = (y: number): boolean => y * (S.y[0] * V.f[1] + S.y[1] * V.l[1]) < -0.2;
-  if (glow > 0.05) for (const y of [1, -1]) {
+  if (glow > 0.05) for (const y of broken ? [1] : [1, -1]) {
+    // (of a broken one, turned far away, one sees no more of it than its last dot: none)
+    if (broken && S.y[0] * V.f[1] + S.y[1] * V.l[1] < -0.5) continue;
     const n = norm(add(S.x, mul(S.y, y * 0.45))), p = far(y) ? (o.large ? P(6.6, y * 1.15, 4.6) : P(7.0, y * 1.75, 4.7)) : P(6.5, y * 2.8, 4.7);
     o.mark(dark, p, C.Light, glow > 0.5 ? 3 : 1, { n, w: o.large ? 4 : 2, h: o.large ? 2 : 1, eye: 3, through: 2.6, on: C.Void });
     if (glow > 0.5) o.mark(dark, add(p, mul(S.y, -y * 0.45)), C.Light, 5, { n, w: o.large ? 2 : 1, h: o.large ? 2 : 1, through: 2.8, on: C.Void });
   }
-  for (const [z, x, tone, shift] of [[0.0, 6.9, 6, 0], [-0.95, 6.9, 5, 0], [-2.9, 6.7, 5, 1]] as const) teeth(o, dark, o.view, (k) => P(x - 0.7 * (2 * k - 1) ** 2, (2 * k - 1) * 2.7, z), () => S.x, tone, shift, C.Void);
+  if (!broken) for (const [z, x, tone, shift] of [[0.0, 6.9, 6, 0], [-0.95, 6.9, 5, 0], [-2.9, 6.7, 5, 1]] as const) teeth(o, dark, o.view, (k) => P(x - 0.7 * (2 * k - 1) ** 2, (2 * k - 1) * 2.7, z), () => S.x, tone, shift, C.Void);
   o.part = 'jaw';
-  const chin = o.piece(C.Bone, 'jaw', { dk: 0.06 });
-  o.tube(chin, [at(J, [1.6, 3.0, -4.9]), at(J, [3.8, 1.7, -5.5]), at(J, [4.6, 0, -5.7]), at(J, [3.8, -1.7, -5.5]), at(J, [1.6, -3.0, -4.9])], [1.1, 1.35, 1.45, 1.35, 1.1]);
+  if (!broken) o.tube(o.piece(C.Bone, 'jaw', { dk: 0.06 }), [at(J, [1.6, 3.0, -4.9]), at(J, [3.8, 1.7, -5.5]), at(J, [4.6, 0, -5.7]), at(J, [3.8, -1.7, -5.5]), at(J, [1.6, -3.0, -4.9])], [1.1, 1.35, 1.45, 1.35, 1.1]);
   // (from the jaw up: how high; how far ahead and behind; half its breadth)
   const RB: readonly (readonly [z: number, front: number, back: number, half: number])[] = [[-6.2, 7.2, -4.6, 5.3], [-4.2, 7.5, -4.7, 5.6], [-2.0, 7.7, -4.9, 5.8], [0.4, 7.8, -5.2, 5.95], [2.8, 7.75, -5.5, 6.05], [5.2, 7.5, -5.7, 6.0], [6.8, 7.2, -5.65, 5.8], [8.0, 6.5, -5.35, 5.35], [8.95, 5.5, -4.8, 4.7], [9.7, 4.3, -4.0, 3.75], [10.2, 3.0, -2.9, 2.65], [10.5, 1.5, -1.7, 1.4], [10.6, 0.0, -0.3, 0.05]];
   /** Its lower edge: a point beside the slit, up over the hinge of the jaw; behind it is cut straight over the neck. */
@@ -500,20 +502,22 @@ function barbute(o: Court, S: Fr, J: Fr, glow: number): void {
     // (the ridge: a narrow keel along the middle, on the crown upward, before and behind outward; the dent; at the nape it draws in to the neck, and its edge is turned out)
     const crease = Math.max(0, 1 - Math.abs(y) / 1.25), w = step(7.2, 9.8, m[0]), dent = 1.2 * Math.max(0, 1 - Math.hypot((deg - 46) / 20, (m[0] - 8.5) / 1.6)) ** 1.4, z = m[0];
     const turn = step(96, 124, Math.abs(deg)) * (1.5 * (1 - step(-0.9, 0.9, z)) - 0.8 * Math.max(0, 1 - Math.abs(z - 1.9) / 2.6));
-    return P((c > 0 ? c ** 0.9 * m[1] : Math.abs(c) ** 0.9 * m[2]) * (1 - dent / 8) + Math.sign(c) * (1.15 * crease * (1 - w) + turn * Math.abs(c)), y * (1 - dent / 7) + Math.sin(a) * turn, z + 0.8 * crease * w - dent * 0.35);
+    // (along a break the steel is bent a little outward)
+    const bent = broken && deg < -6 && deg > -104 ? 0.95 * Math.max(0, 1 - Math.max(0, z - brokenTo(deg)) / 2.2) : 0;
+    return P((c > 0 ? c ** 0.9 * m[1] : Math.abs(c) ** 0.9 * m[2]) * (1 - dent / 8) + Math.sign(c) * (1.15 * crease * (1 - w) + turn * Math.abs(c)) + bent * c, y * (1 - dent / 7) + Math.sin(a) * (turn + bent), z + 0.8 * crease * w - dent * 0.35);
   };
   const zOf = (i: number): number => { const q = clamp(Math.floor(i), 0, RB.length - 2); return RB[q][0] + (RB[q + 1][0] - RB[q][0]) * (i - q); }, halfOf = (i: number): number => { const q = clamp(Math.floor(i), 0, RB.length - 2); return RB[q][3] + (RB[q + 1][3] - RB[q][3]) * (i - q); };
   // (seen exactly from the side one sees only the end of its opening: there it is a slot drawn out to a point, no round eye)
   const sx = S.x[0] * V.f[0] + S.x[1] * V.l[0], sy = S.x[0] * V.f[1] + S.x[1] * V.l[1], profile = Math.abs(sx) > 0.9 * Math.hypot(sx, sy);
   // (which side of the ridge looks away from the light, as he is seen)
   const lee = S.y[0] * V.f[0] + S.y[1] * V.l[0];
-  const open = (deg: number, z: number): boolean => {
+  const gone = (deg: number, z: number): boolean => broken && z < brokenTo(deg), open = (deg: number, z: number): boolean => {
     const A = Math.abs(deg);
-    if (z < edge(A)) return true;
+    if (z < edge(A) || gone(deg, z)) return true;
     // (the T, its ends rounded; a nick in the left cheek's edge, another over the right eye)
-    const nick = Math.max(0, 1 - Math.abs(z + 1.6) / 1.0) * (deg > 0 ? 8 : 0), nick2 = Math.max(0, 1 - Math.abs(deg + 28) / 7) * 1.1;
+    const nick = Math.max(0, 1 - Math.abs(z + 1.6) / 1.0) * (deg > 0 && !broken ? 8 : 0), nick2 = Math.max(0, 1 - Math.abs(deg + 28) / 7) * 1.1;
     if (profile ? Math.abs(z - 4.9) < 1.35 * (1 - ((A - 20) / 52) ** 3) : z > 2.9 && z < 6.6 + nick2 && A < 58 - 10 * Math.max(0, Math.abs(z - 4.75) - 0.9)) return true;
-    return z <= 3.4 && A < 19 + nick;
+    return z <= 3.4 && A < (broken ? 22 : 19) + nick;
   };
   // (a round thing of his head: the painter takes nubs off it)
   o.part = 'skull';
@@ -521,6 +525,8 @@ function barbute(o: Court, S: Fr, J: Fr, glow: number): void {
     const z = zOf(i), A = Math.abs(deg), y = Math.sin(deg * D) * halfOf(i);
     if (open(deg, z)) return { gone: true };
     if (back) return null;
+    // (the edge of a break is bright: there the old dark is off it)
+    if (broken && (gone(deg, z - 1.0) || gone(deg - 7, z) || gone(deg + 7, z))) return { tone: gone(deg, z - 1.0) ? 6 : 5 };
     // (the ridge from brow to nape: its keel in the light, beside it its own shade; behind, the edge that is turned out)
     if (Math.abs(y) < 0.6) return z > 8.2 ? { dk: 0.3 } : { tone: 5 };
     if (Math.abs(lee) > 0.3 && y * Math.sign(lee) > 0 && Math.abs(y) < 1.7) return { dk: -0.2 };
@@ -604,7 +610,7 @@ export interface CourtPose extends Pose {
 export interface Build extends Frame { thin: number; k: number }
 export const BUILD: Record<Kind, Build> = {
   blade: { waist: 5.2, neck: [0.4, 7.0], wide: 12.8, arm: 1.04, leg: 1.13, thin: 1.14, k: 1.03 },
-  claws: { waist: 3.6, neck: [0.5, 6.6], wide: 12.6, arm: 1.1, leg: 1.13, thin: 1.1, k: 1.12 },
+  claws: { waist: 3.6, neck: [0.5, 6.6], wide: 12.6, arm: 1.1, leg: 1.13, thin: 1.1, k: 1.03 },
   spear: { waist: 5.0, neck: [0.4, 7.0], wide: 12.2, arm: 1.06, leg: 1.2, thin: 1.08, k: 1.03 },
   guard: { waist: 4.6, neck: [0.4, 6.8], wide: 13.2, arm: 1.04, leg: 1.08, thin: 1.24, k: 1.0 },
   giant: { waist: 3.6, neck: [0.6, 5.0], wide: 13.4, arm: 0.94, leg: 0.82, thin: 1.2, k: 0.82 },
@@ -617,8 +623,8 @@ const TALL: Pose = {
 export const STANDS: Record<Kind, Pose> = {
   /** His sword arm hangs, the elbow a little bent, the hand beside the hip bone; the blade slants forward and down, its point low before the front foot. */
   blade: { ...TALL, handR: [0.8, -14.2, 28.4], sword: norm([0.43, -0.4, -0.81]), edge: norm([0.72, -0.4, 0.57]) },
-  /** His weight on his right leg; both arms hang, a little out from him, the long fingers spread down to his knees. */
-  claws: { ...TALL, hip: [-1.2, -1.2, 1.0], hips: [1, 8, -6], chest: [-2, -8, 6], head: [-15, 3, 4], jaw: 24, handR: [5.6, -19.2, 30.6], handL: [4.0, 19.2, 30.0], elbowR: [-1, -0.8, 0.1], elbowL: [-1, 0.8, 0.1], footR: [-3.0, -6.2, LONG.ankle], footL: [4.0, 5.8, LONG.ankle], outR: -27, outL: 9 },
+  /** His weight on his right leg; both arms hang, a little out from him, the long fingers spread down to his knees. His head a little to his left: so one sees where his helmet is broken from there too. */
+  claws: { ...TALL, hip: [-1.2, -1.2, 1.0], hips: [1, 8, -6], chest: [-2, -8, 6], head: [-15, 3, 15], jaw: 24, handR: [5.6, -19.2, 30.6], handL: [4.0, 19.2, 30.0], elbowR: [-1, -0.8, 0.1], elbowL: [-1, 0.8, 0.1], footR: [-3.0, -6.2, LONG.ankle], footL: [4.0, 5.8, LONG.ankle], outR: -27, outL: 9 },
   /** Straight as his spear: it stands on the floor beside his right foot, his hand on it at the height of his breast. */
   spear: { ...TALL, hip: [-0.9, 0.8, 1.3], hips: [0, -5, -4], chest: [-5, 5, 2], head: [-10, 0, 4], jaw: 12, handR: [3.4, -19.0, 41.5], elbowR: [-0.8, -0.5, -0.8], handL: [0.6, 13.0, 29.0], footR: [2.2, -5.4, LONG.ankle], footL: [-2.6, 5.8, LONG.ankle], outR: -14, outL: 26, sword: norm([0.02, -0.05, 1]), edge: norm([0.5, -0.86, 0]) },
   /** Square on his feet behind his shield, which stands on the floor before his left side; the axe hangs from his right hand. */
@@ -628,15 +634,15 @@ export const STANDS: Record<Kind, Pose> = {
 };
 
 // --- THE FIVE ----------------------------------------------------------------------------------------------------------------------------------------
-/** His legs, hips, cage and head: the same for all of them; `helm`: the barbute, else his bare skull. */
-function bones(o: Court, P: CourtPose, t: number, B: Build, helm: boolean): Places {
+/** His legs, hips, cage and head: the same for all of them; `broken`: his helmet is. */
+function bones(o: Court, P: CourtPose, t: number, B: Build, broken = false): Places {
   const F = joints(P, B), k = B.k, big = (Q: Fr): Fr => ({ o: Q.o, x: mul(Q.x, k), y: mul(Q.y, k), z: mul(Q.z, k) }), J0 = turned(F.skull, [1.6 * k, 0, 2.6 * k], P.jaw, 0, 0);
   o.straight = true;
   o.thin = B.thin;
   leg(o, F, 'L', 3); leg(o, F, 'R', 11);
   hips(o, F.pelvis);
   cage(o, F.chest, F.pelvis, { life: P.fire ?? 0.4 * P.glow, wide: B.wide, t, nape: at(F.skull, [-1.6, 0, 1.4]) });
-  if (helm) barbute(o, big(F.skull), big(J0), P.glow); else skull(o, big(F.skull), big(J0), { glow: P.glow, k });
+  barbute(o, big(F.skull), big(J0), P.glow, broken);
   return F;
 }
 /** The ball of each shoulder, where no steel lies on it. */
@@ -651,7 +657,7 @@ function freeArm(o: Court, F: Places, n: 'L' | 'R', seed: number, P: CourtPose, 
   arm(o, F, n, seed, undefined, P.curl?.[i] ?? at0[0], at0[1], P.hang?.[i] ?? at0[2], B.arm);
 }
 function theBlade(o: Court, P: CourtPose, t: number): Places {
-  const B = BUILD.blade, F = bones(o, P, t, B, true), h = held(F);
+  const B = BUILD.blade, F = bones(o, P, t, B), h = held(F);
   arm(o, F, 'R', 27, h, 0.5, 55, 0.7, B.arm);
   if (P.both) arm(o, F, 'L', 21, { p: add(h.p, mul(h.way, -P.both)), way: h.way }, 0.5, 55, 0.7, B.arm); else freeArm(o, F, 'L', 21, P, B, [1.35, 50, 0.7]);
   shoulderBalls(o, F, ['L', 'R']);
@@ -660,7 +666,7 @@ function theBlade(o: Court, P: CourtPose, t: number): Places {
   return F;
 }
 function theClaws(o: Court, P: CourtPose, t: number): Places {
-  const B = BUILD.claws, F = bones(o, P, t, B, false), K = (a: number, b: number, c: number): V3 => [a, b, c], w = P.spread ?? 1.15;
+  const B = BUILD.claws, F = bones(o, P, t, B, true), K = (a: number, b: number, c: number): V3 => [a, b, c], w = P.spread ?? 1.15;
   arm(o, F, 'R', 37, undefined, P.curl?.[0] ?? 0.5, -14, P.hang?.[0] ?? 0.8, B.arm, w);
   arm(o, F, 'L', 31, undefined, P.curl?.[1] ?? 0.5, -14, P.hang?.[1] ?? 0.8, B.arm, w);
   shoulderBalls(o, F, ['R']);
@@ -673,7 +679,7 @@ function theClaws(o: Court, P: CourtPose, t: number): Places {
   return F;
 }
 function theSpear(o: Court, P: CourtPose, t: number): Places {
-  const B = BUILD.spear, F = bones(o, P, t, B, true), h = held(F), p = h.way, up = P.grip ?? SPEAR.hand, K = (a: number, b: number, c: number): V3 => [a, b, c];
+  const B = BUILD.spear, F = bones(o, P, t, B), h = held(F), p = h.way, up = P.grip ?? SPEAR.hand, K = (a: number, b: number, c: number): V3 => [a, b, c];
   arm(o, F, 'R', 41, h, 0.5, 55, 0.7, B.arm);
   if (P.both) arm(o, F, 'L', 47, { p: add(h.p, mul(p, -P.both)), way: p }, 0.5, 55, 0.7, B.arm); else freeArm(o, F, 'L', 47, P, B, [1.35, 50, 0.7]);
   shoulderBalls(o, F, ['L', 'R']);
@@ -684,7 +690,7 @@ function theSpear(o: Court, P: CourtPose, t: number): Places {
   return F;
 }
 function theGuard(o: Court, P: CourtPose, t: number): Places {
-  const B = BUILD.guard, F = bones(o, P, t, B, true), h = held(F);
+  const B = BUILD.guard, F = bones(o, P, t, B), h = held(F);
   arm(o, F, 'R', 51, h, 0.5, 55, 0.7, B.arm);
   axe(o, add(h.p, mul(h.way, P.grip ?? 0)), h.way, F.arms.x, 17.0, 1.3);
   breastplate(o, F.chest, 'whole');
@@ -697,7 +703,7 @@ function theGuard(o: Court, P: CourtPose, t: number): Places {
   return F;
 }
 function theGiant(o: Court, P: CourtPose, t: number): Places {
-  const B = BUILD.giant, F = bones(o, P, t, B, true), h = held(F, 1.8);
+  const B = BUILD.giant, F = bones(o, P, t, B), h = held(F, 1.8);
   arm(o, F, 'R', 61, h, 0.5, 55, 0.7, B.arm);
   if (P.both) arm(o, F, 'L', 67, { p: add(h.p, mul(h.way, -P.both)), way: h.way }, 0.5, 55, 0.7, B.arm); else freeArm(o, F, 'L', 67, P, B, [0.7, -30, 0.7]);
   steel(o, h.p, h.way, F.arms.x, { long: 31, half: 3.3, grip: 7.6, guard: 5.8, groove: true, nicks: [[0.22, 0.5], [0.47, 0.85], [0.56, 0.4]], tip: 0.72 });
