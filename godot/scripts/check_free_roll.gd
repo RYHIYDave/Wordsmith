@@ -1344,3 +1344,38 @@ func _bigitems(c: String) -> void:
 		h.world = spot
 		await _run(0.6)
 	_line(true, "%s: his big moves with the items and the words" % c)
+
+
+## `--frpart=sounds --of=<the new six>`: what is played for his plain roll and for what his stone makes of it: [sound, seconds after the swipe].
+const OWN := {"necromancer": [["nc_roll"], ["ncswap"], []], "assassin": [["as_roll"], ["asthrough", "asshadow"], ["as_dash", "as_gone"]], "cannoneer": [["cn_roll"], ["cnkick"], ["cn_leap", "cn_belly"]],
+	"gladiator": [["gl_roll"], ["glside"], ["gl_sidestep"]], "cleric": [["cl_roll"], ["clpush"], ["cl_rush"]], "spellslinger": [["ss_roll"], ["ssload"], []]}
+func _sounds(c: String) -> void:
+	_bare_floor()
+	var said: Array = []
+	var ok := true
+	for k in 2:
+		await _hero(c, OWN[c][1] if k == 1 else [])
+		h.world += Vector2(6, 0)
+		crowd([Vector2(1.5, 0.3)])
+		h.kit.sounds.clear()
+		var heard: Array = []
+		var last: String = ""
+		h.auto_roll = h.world + EAST * 3.0
+		var t := 0.0
+		while t < 1.1:
+			var asked: int = h.sfx.asked
+			t += await _tick()
+			# (struck at in it, for Gone)
+			if c == "assassin" and k == 1 and t > 0.09 and t < 0.13:
+				h.unhurt = false
+				h.hurt_by(20.0, "phys", [], {}, foes_[0])
+				h.unhurt = true
+			if h.sfx.asked > asked and h.sfx.last_player != null and h.sfx.last_player.stream != null:
+				var n_: String = h.sfx.last_player.stream.resource_path.get_file().get_basename()
+				heard.append([n_, snappedf(t, 0.01)])
+		var names: Array = heard.map(func(q): return str(q[0]).rstrip("0123456789").trim_suffix("_"))
+		for want_ in OWN[c][0] if k == 0 else OWN[c][2]:
+			ok = ok and names.has(want_)
+		said.append("%s %s" % ["plain" if k == 0 else str(OWN[c][1]), str(heard)])
+		_away()
+	_line(ok, "%s: %s" % [c, " | ".join(said)])

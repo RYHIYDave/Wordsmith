@@ -138,7 +138,8 @@ func _vanish_for(secs: float) -> void:
 	if h.unseen == null:
 		h.unseen = Unseen.new(h)
 	h.unseen.vanish(secs)
-	snd("as_gone", "", 0.0)
+	# (its end, the breath cut off, as his shade goes: assassin_look.gd _gone_from)
+	snd_part("as_gone", 0.0, 0.05)
 	_say({"t": "asGone", "x": h.world.x, "y": h.world.y})
 
 

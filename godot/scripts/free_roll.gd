@@ -491,16 +491,19 @@ func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 			K.r5_done = false
 			K.mv = {"id": "dodge", "f": mv.get("f0", HOP[0]), "globe": -1, "hit": [], "n": K._plays, "x0": from.x, "y0": from.y, "fx": dir.x, "fy": dir.y, "ax": dir.x, "ay": dir.y, "wx": 0.0, "wy": 0.0,
 				"carried": Vector2.ZERO, "props": false, "tid": null}
-		# (the new six: a name of its own for each, that waits for a sound of its own; till then the nearest of his own there is: six_kit.gd snd)
+		# (the new six, each a sound of its own: six_kit.gd snd, snd_part)
 		"asthrough":
 			K.snd("as_dash", "as_step", 0.0, "dodge", -6.0)
 		"clpush":
 			K.snd("cl_rush", "cl_ward_go", 0.0)
 		"glside":
-			K.snd("gl_sidestep", "gl_hop", 0.0, "dodge", -8.0)
+			# (its sole scrapes as he goes, its landing as he lands: it was made for a shorter step)
+			K.snd_part("gl_sidestep", 0.0, 0.0, 0.15)
+			K._after(float(PLAIN["secs"]) - 0.01, func() -> void: K.snd_part("gl_sidestep", 0.0, 0.155))
 		"cnkick":
-			K.snd("cn_leap", "dodge", -4.0)
-			h.sfx.voice(h.cls, "attack")
+			# (from its second step, so that he pushes off in it as he does; his shout with that)
+			K.snd_part("cn_leap", 0.0, 0.34 - float(RUN_UP[0]))
+			K._after(float(RUN_UP[0]) - 0.04, func() -> void: h.sfx.voice(h.cls, "attack"))
 		_:
 			if not BIG.has(kind):
 				var own_: String = K.rolls_with() if K != null and K.has_method("rolls_with") else ""

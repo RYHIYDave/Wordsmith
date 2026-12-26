@@ -375,6 +375,26 @@ func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) 
 		sounds.pop_front()
 
 
+## A stretch of a sound of his own: from `from`, and (`till`) no further than there, seconds.
+func snd_part(own_: String, db: float, from: float, till := -1.0) -> void:
+	if h.sfx._takes_of(own_).is_empty():
+		return
+	var was: int = h.sfx.asked
+	h.sfx.last_player = null
+	h.sfx.play(own_, db)
+	sounds.append([own_, "", db])
+	var p = h.sfx.last_player
+	if p == null or h.sfx.asked == was:
+		return
+	if from > 0.0:
+		p.seek(from)
+	if till > 0.0:
+		var of = p.stream
+		_after(till - from, func() -> void:
+			if is_instance_valid(p) and p.stream == of:
+				p.stop())
+
+
 ## (roll.gd, free_roll.gd) His own roll's sound, where there is one: as_roll, cn_roll, gl_roll, cl_roll, ss_roll.
 func rolls_with() -> String:
 	var own_: String = "%s_roll" % SOUND_OF[h.cls]
