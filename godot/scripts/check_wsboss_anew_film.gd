@@ -10,6 +10,8 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
+	# (THE FORGE: one word in the saddle, then four melds of four pairs of colours, cut one after another by tools/wsboss_forge_cut.py)
+	"forge": [["charge:in", "flame"], ["scald", "thunder", "fumes", "avalanche"], 0.94],
 	"mends": [["charge:in"], ["thunder", "fumes"], 0.94],
 	"fight": [["charge:in", "power", "gore", "frost", "poison", "stomp", "flame", "lightning", "charge:left", "charge:over"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
 	"rest": [[], ["blight", "wildfire"], 0.53],
@@ -214,7 +216,7 @@ func _hands() -> void:
 			_walk(_spot - h.world, 0.3)
 		return
 	# (the melds the film shows whole are not struck out of his hands: he holds his sword while the words hang)
-	if _b.h2._id() == "wsboss:meld" and float(_b.h2.act["t"]) > 0.7 and float(_b.h2.act["t"]) < 2.0:
+	if _b.h2._id() == "wsboss:meld" and float(_b.h2.act["t"]) > 0.45 and float(_b.h2.act["t"]) < 1.6:
 		h.auto_attack = false
 		if M._arg("bare") != "" and _lead != "meld":
 			_b.h2.act["lost"] = -9.0
@@ -308,7 +310,7 @@ func _middle() -> bool:
 			h.auto_attack = false
 			return true
 	# (while the two words hang, and between his moves: beside him, to the right of the picture, the middle within three tiles)
-	if id == "wsboss:meld" and t < 1.9:
+	if id == "wsboss:meld" and t < 1.75:
 		var best: Vector2 = h.world
 		var least := INF
 		for i in 24:
@@ -474,6 +476,8 @@ func _direct() -> void:
 			var id: String = _b.h2._id()
 			_said.append("%.1f %s%s" % [_t, id.trim_prefix("wsboss:"), (" " + _b.h2.meld_of()) if id == "wsboss:meld" else ""])
 			print("WSFIGHT %s, his life %d%%, the hero's %d%%" % [_said[-1], roundi(100.0 * _b.life / _b.max_life), roundi(100.0 * h.life / h.max_life)])
+			# (which picture of the film that is: the game stands still for a blink at a blow, its clock runs behind the film)
+			print("WSFRAME %d %s" % [Engine.get_frames_drawn(), _said[-1]])
 			if id == "wsboss:spent":
 				_tired = true
 			if id == "wsboss:meld":
@@ -523,6 +527,11 @@ func _direct() -> void:
 	if M._arg("bare") != "" and not _b.h2.in_saddle() and _b.h2._id() != "wsboss:fall":
 		if _held == Vector2.ZERO:
 			_held = _b.world
+			# (the film of the forge is cut from meld to meld: he stands left of the middle, the hero beside him, whatever way he was thrown)
+			if M._arg("film") == "forge":
+				_held = Vector2(10.6, 11.4)
+				h.world = _held + Vector2(3.0, -0.4)
+				h._place()
 		_b.world = _held
 	# (nor in the saddle, while he says a word)
 	if M._arg("bare") != "" and _b.h2.in_saddle() and int(_b.h2.a1.get("fallDue", 0)) == 0:
@@ -553,7 +562,8 @@ func _direct() -> void:
 			_b.life = _b.max_life * (0.5 if done else least) if done or _b.life < _b.max_life * least else minf(_b.life, _b.max_life * (least + 0.06))
 	else:
 		var over: bool = _melds >= MELDS.size() and act == null and float(A.get("clock", 0.0)) > float(A.get("meldUntil", 0.0)) + (2.5 if M._arg("film") == "rest" else 0.1)
-		var least := 0.5 - 0.42 * _melds / maxi(1, MELDS.size())
+		# (the forge whole each time: he stays over the quarter of his life under which two blows do)
+		var least := 0.5 - (0.2 if M._arg("film") == "forge" else 0.42) * _melds / maxi(1, MELDS.size())
 		_b.life = maxf(1.0 if over and _b.h2._id() != "wsboss:death" else _b.life, _b.max_life * least if not over else 1.0) if not int(A.get("dying", 0)) else _b.life
 		if not over:
 			_b.life = minf(_b.life, _b.max_life * (least + (0.06 if _melds > 0 else 0.0)))
@@ -575,6 +585,9 @@ func _direct() -> void:
 	if act != null or foot:
 		if foot and act == null and _melds >= MELDS.size():
 			A["wait"] = 1.0
+			return
+		if foot and act == null and M._arg("film") == "forge" and (_melds == 0 and float(A.get("clock", 0.0)) < 5.0 or float(A.get("clock", 0.0)) < float(A.get("meldUntil", 0.0)) + 1.2):
+			A["wait"] = 0.4
 			return
 		if foot and act == null:
 			# (spent once, after the second meld: it is seen; no more of it, a film has no time to wait)

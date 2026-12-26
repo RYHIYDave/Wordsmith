@@ -231,6 +231,13 @@ func _forge() -> void:
 				await _snap("%s_%03d" % [w, n])
 				n += 1
 				was = act["t"]
+				if M._arg("struck") != "" and was > float(M._arg("struck")):
+					preload("res://scripts/act3/ws_anew_rules.gd").broken(boss.h2, boss, h)
+					for k in 24:
+						await _snap("%s_%03d" % [w, n])
+						n += 1
+						await M.get_tree().process_frame
+					break
 				await M.get_tree().process_frame
 			print("WSFORGE %s: %d pictures, to %.2f s" % [w, n, was])
 

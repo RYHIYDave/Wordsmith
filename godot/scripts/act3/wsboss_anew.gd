@@ -105,6 +105,7 @@ static func _line_clear(m, list: String, i: int) -> void:
 	var half: float = m.PF.width(m._said) * 0.5 + 5.0
 	var y: float = -float(m._said_lift) + 4.0
 	var rings: Array = []
+	var signs: Array = []
 	if not all.is_empty():
 		var q: Array = all[mini(i, all.size() - 1)]
 		rings.append(spun(Vector3(q[0], q[1], q[2]), m) * 0.5)
@@ -113,6 +114,11 @@ static func _line_clear(m, list: String, i: int) -> void:
 		var t: float = float(m.h2.act["t"]) if m.h2.act != null and m.h2._id() == "wsboss:meld" else 0.0
 		var h: Vector2 = (P.shade_hand(m, t, true) - P.K.at(m.world)) * 0.5
 		rings.append(Vector2(h.x, minf(h.y - 50.0, -118.0)))
+		if t > 0.0:
+			# (never over the signs: neither where its fist swings its word up to between two blows, nor where what they made hangs)
+			for b in P.AR.MELD["hits"]:
+				signs.append((P.Forge.its(m, float(b) - 0.1) - P.K.at(m.world)) * 0.5)
+			signs.append((P.Forge.one(m, float(P.AR.MELD["one"]) + 0.25) - P.K.at(m.world)) * 0.5)
 	var was: float = m.get_meta("line_x", 0.0)
 	var best := was
 	var least := INF
@@ -122,6 +128,9 @@ static func _line_clear(m, list: String, i: int) -> void:
 		for r in rings:
 			if absf(r.y - y) < 24.0 and absf(r.x - x) < half + 15.0:
 				bad += 1000.0
+		for r in signs:
+			if absf(r.y - y) < 34.0 and absf(r.x - x) < half + 26.0:
+				bad += 700.0
 		var cost := bad + absf(x) + 0.6 * absf(x - was)
 		if cost < least:
 			least = cost
