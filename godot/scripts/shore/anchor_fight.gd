@@ -12,7 +12,7 @@ const UP := 39.2
 const FIGURE := "chained_fight3"
 const DEEDS := [
 	{"id": "chop", "clip": "chop", "near": 0.0, "far": 4.4, "first": 0.0}, {"id": "whirl", "clip": "out", "near": 0.0, "far": 17.0, "first": 0.0},
-	{"id": "spin", "clip": "turn", "near": 0.0, "far": 9.5, "first": 2.0}, {"id": "smash", "clip": "smash", "near": 0.0, "far": 7.6, "first": 0.0},
+	{"id": "spin", "clip": "turn", "near": 0.0, "far": 9.5, "first": 2.0}, {"id": "smash", "clip": "smash", "near": 0.0, "far": 8.8, "first": 0.0},
 	{"id": "home", "clip": "back", "near": 0.0, "far": 0.0, "first": 0.0}, {"id": "tear", "clip": "tear", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0},
 ]
 const GREAT_ONES := ["whirl", "smash", "spin"]
@@ -20,9 +20,9 @@ const SHARE := {"chop": 0.34, "whirl": 0.8, "spin": 0.7, "smash": 0.85, "home": 
 ## (seconds, tiles, dots)
 const CHOP := {"hit": 0.7, "long": 1.75, "lock": 0.28, "ahead": 3.7, "r": 1.6, "half": 1.05}
 ## (`from`: it leaves his shoulder; `slow`, `fast`: radians a second as it begins and as he lets it fly; `turns`: how far round from behind him; `r`, `z`: how far out and how high it goes)
-const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.25, "r": 4.2, "z": 208.0, "lean": 44.0, "flies": 0.42, "lock": 0.34, "stuck": 0.75, "hit": 2.15, "least": 3.0, "most": 11.0}
+const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.25, "r": 4.2, "z": 208.0, "lean": 44.0, "flies": 0.42, "stuck": 0.75, "hit": 2.15, "least": 3.0, "most": 11.0}
 const SPIN := {"from": 0.14, "turn": 0.8, "slow": 2.6, "fast": 10.4, "turns": 3.0, "r": 5.0, "z": 66.0, "lean": 58.0, "near": 1.65, "out": 2.35, "pace": 1.5, "runs": 3.2, "dizzy": 1.75}
-const SMASH := {"from": 0.14, "hit": 0.8, "lock": 0.3, "least": 4.2, "most": 7.0, "r": 2.1, "under": 0.8, "stuck": 1.0}
+const SMASH := {"from": 0.14, "hit": 0.8, "lock": 0.3, "least": 4.2, "most": 8.4, "r": 2.1, "under": 0.8, "stuck": 1.0}
 const HOME := {"long": 1.0, "from": 0.14, "to": 0.66, "half": 0.85}
 ## How far its crown is from its middle, and its ring.
 const CROWN := 1.75
@@ -166,7 +166,7 @@ func _count(id: String) -> void:
 		_lashes += 1
 
 
-## Never one move twice running; the plain one a third of all at most; else whichever great one he has made least that reaches the hero.
+## Never one move twice running; the plain one a third of all at most; else a great one that reaches the hero, mostly the one he has made least.
 func _choose(m, hero) -> String:
 	if not hero.alive or m._cd > 0.0:
 		return ""
@@ -181,12 +181,17 @@ func _choose(m, hero) -> String:
 	if _last != "chop" and dist <= 4.0 and (_lashes + 1) * 3 <= _chosen + 1:
 		return "chop"
 	var best := ""
+	var other := ""
 	for id: String in GREAT_ONES:
 		if id == _last or dist > float(DEEDS[idx(id)]["far"]) or cds[idx(id)] > 0.0:
 			continue
 		if best == "" or int(used.get(id, 0)) < int(used.get(best, 0)):
+			other = best
 			best = id
-	return best
+		else:
+			other = id
+	# (not by heart: one time in three the other, unless he has made that too often already)
+	return other if other != "" and randf() < 0.36 and int(used.get(other, 0)) <= int(used.get(best, 0)) + 1 else best
 
 
 func _start(m, id: String, hero) -> void:
@@ -317,12 +322,16 @@ func _whirl(m, t0: float, t: float, hero) -> void:
 		_clip(m, "fling", t - go)
 	else:
 		_clip(m, "stuck", fmod(t - go - 0.8, 0.6))
-	if t < hit - float(WHIRL["lock"]):
-		if t < go:
-			_turn(m, hero)
-		# (where he runs to)
-		var to: Vector2 = hero.world + _hero_v * 0.5 - m.world
-		act["at"] = m.world + to.normalized() * clampf(to.length(), float(WHIRL["least"]), float(WHIRL["most"])) if to.length() > 0.05 else m.world + m.face * float(WHIRL["least"])
+	if t < go:
+		_turn(m, hero)
+		# (where he runs to, but never past him to his other side: what is let go is thrown the way he looks, and goes nowhere else after that)
+		var is_: Vector2 = hero.world - m.world
+		var way: Vector2 = is_.normalized() if is_.length() > 0.05 else m.face
+		var to: Vector2 = is_ + _hero_v * 0.5
+		if to.dot(way) < 0.4:
+			to += way * (0.4 - to.dot(way))
+		act["at"] = m.world + to.normalized() * clampf(to.length(), float(WHIRL["least"]), float(WHIRL["most"]))
+		m.face = to.normalized()
 	# (heard loudest as it passes the hero, before him: PASS seconds into the sound; from turn to turn a little higher)
 	if t + PASS < go + 0.2 and floorf(round_at(t0 + PASS) / TAU) < floorf(round_at(t + PASS) / TAU):
 		_passes(m, clampf((t - 0.3) / (go - 0.6), 0.0, 1.0))
