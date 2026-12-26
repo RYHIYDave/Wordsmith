@@ -23,7 +23,7 @@ const SCULPT_ACTS := [
 	{"id": "cens:blind", "clip": "cover", "long": 2.8, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:paint", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:flood", "clip": "flood", "long": 3.6, "hit": 2.1, "dmg": 1.4, "cooldown": 15.0, "first": 5.0, "after": 0.0, "near": 0.0, "far": 14.0},
-	{"id": "cens:heads", "clip": "sweep", "long": 60.0, "hit": 1.04, "dmg": 1.2, "cooldown": 8.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:heads", "clip": "sweep", "long": 60.0, "hit": 1.04, "dmg": 1.12, "cooldown": 8.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:bodies", "clip": "fling", "long": 2.1, "hit": 0.38, "dmg": 0.0, "cooldown": 17.0, "first": 2.0, "after": 0.0, "near": 0.0, "far": 99.0},
 ]
 const I_CROSS := 1
@@ -39,9 +39,12 @@ const RIDE := {"goes": 16.0, "warn": 0.82, "hit": 0.7, "fast": 17.5, "half": 0.7
 const HOLD_AGAIN := 6.0
 
 ## (measured: check_ratking_deadly.gd --boss=censor --censorbusts=1; his life so many times his kind's, his blows so much of theirs)
-static var MINE := {"life": 2.6, "harm": 1.15}
-## So many whole heads he leaves on the floor's columns till his second act, for the bodies.
-const LEAVES := 6
+static var MINE := {"life": 2.45, "harm": 1.35}
+## So many whole heads he leaves on the floor's columns till his second act, and in it so many till the bodies have stood up once.
+const LEAVES := 7
+const LEAVES2 := 4
+## WHO FIGHTS HIM UP CLOSE (seen at his elbow within so many seconds) has him near: the heads come from a group close by, and the ride from wall to wall is not so often.
+const AT_HIS_ELBOW := 12.0
 
 var jolt := 0.0
 ## (whether something of the hero's fight is to be done a moment from now: [when, what])
@@ -53,6 +56,14 @@ var _lane2 := {}
 ## (the checks: each act as it began, and each great blow as it falls: [seconds, which])
 var log_: Array = []
 var blows_: Array = []
+## (how many of his plain strokes he has begun, and of all; which great move was the last)
+var _plains := 0
+var _all := 0
+var _last_great := 0
+## (when the hero was at his elbow last; whether the bodies have stood up in this fight)
+var _elbow := -99.0
+var _raised := false
+var _coming := 0.0
 ## (the checks: HEADS ROLL from behind this group alone)
 var only_group := -1
 
@@ -97,7 +108,15 @@ func step(m, dt: float, hero) -> void:
 	# (AFTER A GREAT MOVE HE COMES BACK TO THE HERO, fast, till he is before him again: there is his moment to be struck)
 	if act == null and not hid and hero.alive:
 		var off: float = m.world.distance_to(hero.world)
-		_pace = PACE * (1.0 + 1.5 * clampf((off - 3.4) / 1.6, 0.0, 1.0))
+		_pace = PACE * (1.0 + 1.9 * clampf((off - 3.2) / 1.6, 0.0, 1.0))
+		# (to one who fights him up close he comes first, and only then draws breath: so there is a moment after each great move in which he can be struck)
+		if off > 3.0 and _coming < 1.5 and clock - _elbow < AT_HIS_ELBOW:
+			_coming += dt
+			rest = maxf(rest, 0.55 + dt)
+	else:
+		_coming = 0.0
+	if m.world.distance_to(hero.world) < 2.4:
+		_elbow = clock
 	super(m, dt, hero)
 	if Busts.here():
 		_swept(m)
@@ -167,6 +186,12 @@ func _great() -> void:
 
 
 func start_act(m, A: Array, i: int, hero) -> void:
+	if i in [I_CROSS, I_TAKE, I_HUSH2, I_OUT, I_FLOOD, I_HEADS, I_BODIES, I_LIGHT, 0]:
+		_all += 1
+		if i == 0:
+			_plains += 1
+		else:
+			_last_great = i
 	log_.append([snappedf(clock, 0.1), str(A[i]["id"]), phase, snappedf(m.life / maxf(1.0, m.max_life), 0.01), snappedf(m.world.distance_to(hero.world), 0.1)])
 	super(m, A, i, hero)
 
@@ -183,12 +208,14 @@ func _choose(m, hero) -> void:
 	if phase == 3 and _paint_cd <= 0.0 and light.beams.any(func(b): return float(b["shut"]) < 0.0 and float(b["t"]) > 3.2):
 		next = I_PAINT
 		return
-	# (never more than two of his plain strokes between two great moves; mostly one, often none)
-	if plain >= _between:
+	# (never more than two of his plain strokes between two great moves; mostly one, often none; and never more than a third of all he does)
+	var full: bool = (_plains + 1) * 3 > _all + 1
+	if plain >= _between or full:
 		var best := -1
 		var most := -INF
 		for i in GREATER[phase - 1]:
-			if cds[i] > 0.0 or not _may(m, i, hero):
+			# (if his plain ones are used up he does not wait for a great one: whichever comes soonest, but never the same twice)
+			if cds[i] > (6.0 if full and i != _last_great else 0.0) or not _may(m, i, hero):
 				continue
 			# (what has waited longest; the heads against one who keeps off)
 			var k: float = -cds[i] + randf() * 2.5
@@ -196,6 +223,9 @@ func _choose(m, hero) -> void:
 				k += 7.0
 			if i == I_TAKE:
 				k -= 6.0
+			# (the bodies while there are heads for them)
+			if i == I_BODIES and not _raised:
+				k += 9.0
 			if k > most:
 				most = k
 				best = i
@@ -207,6 +237,9 @@ func _choose(m, hero) -> void:
 		plain = 0
 		var r := randf()
 		_between = 0 if r < 0.6 else (1 if r < 0.96 else 2)
+		# (after a long one the next follows at once)
+		if next in [I_CROSS, I_LIGHT]:
+			_between = 0
 
 
 func _may(m, i: int, hero) -> bool:
@@ -288,7 +321,10 @@ func end(m, a: Dictionary, hero) -> void:
 	var id := str(a["id"])
 	for b in (Busts.live.list if Busts.here() else []):
 		b.erase("held")
+	if id == "cens:cross" and clock - _elbow < AT_HIS_ELBOW + 8.0:
+		cds[I_CROSS] += 5.0
 	if id == "cens:bodies":
+		_raised = true
 		# (they come while he is gone)
 		next = I_OUT
 		cds[I_OUT] = 0.0
@@ -440,15 +476,18 @@ func _roll_from(m, hero) -> Dictionary:
 		return {}
 	var best := {}
 	var most := -INF
-	var left := 0
-	for g in range(1, 5):
-		left += Busts.live.standing(g, Busts.WHOLE).size()
+	var left := _whole_left()
+	var keep: int = LEAVES if phase == 1 else (LEAVES2 if phase == 2 and not _raised else 0)
+	var close: bool = clock - _elbow < AT_HIS_ELBOW
+	var way_off: float = 3.8 if close else 6.0
+	var dear: float = 0.8 if close else 0.22
+	var go: float = 0.14 if close else 0.3
 	for g in range(1, 5):
 		if only_group > 0 and g != only_group:
 			continue
 		var W: Array = Busts.live.standing(g, Busts.WHOLE)
 		# (some he leaves, for his second act)
-		if W.size() < 2 or (phase == 1 and left - mini(W.size(), int(ROLL["most"])) < LEAVES):
+		if W.size() < 2 or left - mini(W.size(), int(ROLL["most"])) < keep:
 			continue
 		var c := Vector2.ZERO
 		for b in W:
@@ -458,7 +497,7 @@ func _roll_from(m, hero) -> Dictionary:
 		if at == Vector2.INF:
 			continue
 		# (nearer to him first; more heads; the hero not too near them and not too far)
-		var k: float = minf(4.0, W.size()) * 1.3 - at.distance_to(m.world) * 0.3 - absf(hero.world.distance_to(c) - 6.0) * 0.22 + randf() * 0.6
+		var k: float = minf(4.0, W.size()) * 1.3 - at.distance_to(m.world) * go - absf(hero.world.distance_to(c) - way_off) * dear + randf() * 0.6
 		if k > most:
 			most = k
 			W.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(hero.world) < (y["at"] as Vector2).distance_squared_to(hero.world))
@@ -467,11 +506,19 @@ func _roll_from(m, hero) -> Dictionary:
 		var at := _behind(m, hero, q[0])
 		if at == Vector2.INF:
 			continue
-		var k: float = minf(4.0, q[1].size()) * 1.3 - at.distance_to(m.world) * 0.3 - absf(hero.world.distance_to(q[0]) - 6.0) * 0.22 + randf() * 0.6 - 1.6
+		var k: float = minf(4.0, q[1].size()) * 1.3 - at.distance_to(m.world) * go - absf(hero.world.distance_to(q[0]) - way_off) * dear + randf() * 0.6 - 1.6
 		if k > most:
 			most = k
 			best = {"who": [], "bits": q[1], "at": at, "g": -1}
 	return best
+
+
+## How many whole ones the four groups on the floor still have.
+func _whole_left() -> int:
+	var n := 0
+	for g in range(1, 5):
+		n += Busts.live.standing(g, Busts.WHOLE).size()
+	return n
 
 
 ## A place behind `c`, as the hero sees it, that he can stand on; INF, none.
@@ -610,6 +657,7 @@ func _lane_through(m, hero, from: Vector2, not_along: Vector2) -> Dictionary:
 		at = mid + (at - mid).normalized() * 8.6
 	var best := {}
 	var cost := INF
+	var scarce: bool = Busts.here() and _whole_left() <= (LEAVES + 2 if phase == 1 else LEAVES2 + 2)
 	for i in 24:
 		var f := Vector2.from_angle(PI * i / 12.0)
 		if not_along != Vector2.ZERO:
@@ -637,7 +685,7 @@ func _lane_through(m, hero, from: Vector2, not_along: Vector2) -> Dictionary:
 			n += 1
 		if shut:
 			continue
-		var k: float = s0.distance_to(from) * (0.55 if not_along == Vector2.ZERO else 0.95) - long * 0.2 + maxf(0.0, n - 2) * 1.2 - minf(2.0, n) * 0.5 + randf() * 1.2 + maxf(0.0, 4.0 + u0) * 1.5
+		var k: float = s0.distance_to(from) * (0.55 if not_along == Vector2.ZERO else 0.95) - long * 0.2 + (n * 2.5 if scarce else maxf(0.0, n - 2) * 1.6 - minf(2.0, n) * 0.5) + randf() * 1.2 + maxf(0.0, 4.0 + u0) * 1.5
 		if k < cost:
 			cost = k
 			best = {"o": s0, "f": f, "a": long}

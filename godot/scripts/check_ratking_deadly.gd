@@ -213,10 +213,15 @@ func run(main, hero, d: String) -> void:
 					print("RKLOG %s %s %s" % [cls, hand, JSON.stringify(_acts_log)])
 					var g0 := 0.0
 					var most := 0.0
+					var long_: Array = []
+					var was := "his first moment"
 					for q in _great_log:
 						most = maxf(most, float(q[0]) - g0)
+						if float(q[0]) - g0 > 6.5:
+							long_.append("%.1f s %s to %s" % [float(q[0]) - g0, was, q[1]])
+						was = str(q[1])
 						g0 = float(q[0])
-					print("RKGREAT %s %s: %d great blows, the longest without one %.1f s, on the average %.1f s" % [cls, hand, _great_log.size(), most, g0 / maxf(1.0, _great_log.size())])
+					print("RKGREAT %s %s: %d great blows, the longest without one %.1f s, on the average %.1f s; over 6.5: %s" % [cls, hand, _great_log.size(), most, g0 / maxf(1.0, _great_log.size()), ", ".join(long_)])
 					_acts_log = []
 				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,
