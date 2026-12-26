@@ -151,6 +151,7 @@ func stands_now(dt: float) -> void:
 	if W != null and kit.wheels.is_empty() and on.begins_with("big_go") and int(kit._shown[1]) in [7, 8, 9, 10]:
 		stand("wheel0", W.pic("wheel_from_%d" % clampi(int(kit.last_big["step"]), 1, 3), 0.0, side_of(kit.h.face)), kit.h.world)
 	_sweep_goes(not kit.attack.is_empty() and int(kit.attack["skill"]) == 0 and float(kit.attack["age"]) > float(kit.attack["wind"]) - 0.075 and float(kit.attack["age"]) < float(kit.attack["wind"]) + 0.1)
+	_swath_drawn()
 
 
 func told(e: Dictionary, fx) -> void:
@@ -289,23 +290,71 @@ static func _on_edge(p: Array, f: float) -> Vector2:
 	return (p[int(u)] as Vector2).lerp(p[int(u) + 1], u - int(u))
 
 
+## IT IS DRAWN SMALL, A DOT OF IT A DOT OF HER, and laid over the place enlarged, so that its edge is stepped as everything painted is (one little surface of two halves, what lies beyond her
+## and what is before her: 264 by 112 dots, 0.1 MB, drawn only while a trail is in the air).
+const SWATH := Rect2(-66.0, -80.0, 132.0, 112.0)
+var _swath: SubViewport = null
+var _swath_from := Vector2.ZERO
+
+
+class _Strokes extends Node2D:
+	var look
+
+	func _draw() -> void:
+		look._strokes(self)
+
+
+func _swath_drawn() -> void:
+	if _swept.is_empty():
+		return
+	if _swath == null:
+		_swath = SubViewport.new()
+		_swath.size = Vector2i(int(SWATH.size.x) * 2, int(SWATH.size.y))
+		_swath.transparent_bg = true
+		_swath.disable_3d = true
+		var s := _Strokes.new()
+		s.look = self
+		_swath.add_child(s)
+		add_child(_swath)
+	_swath_from = at(kit.h.world, kit.h._lift)
+	_swath.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_swath.get_child(0).queue_redraw()
+
+
 func _sweep_laid(c: CanvasItem, far: bool) -> void:
+	if _swath != null and not _swept.is_empty():
+		c.draw_texture_rect_region(_swath.get_texture(), Rect2(_swath_from + SWATH.position * 2.0, SWATH.size * 2.0), Rect2(0.0 if far else SWATH.size.x, 0.0, SWATH.size.x, SWATH.size.y))
+
+
+func _strokes(c: CanvasItem) -> void:
 	for i in range(1, _swept.size()):
 		var p: Dictionary = _swept[i - 1]
 		var q: Dictionary = _swept[i]
-		if bool(q["far"]) != far or q["n"] != p["n"] or int(q["k"]) != int(p["k"]) + 1:
+		if q["n"] != p["n"] or int(q["k"]) != int(p["k"]) + 1:
+			continue
+		var a: Array = []
+		var out := false
+		for w in [p["p"], q["p"]]:
+			var o: Array = []
+			for x in w:
+				var v: Vector2 = ((x as Vector2) - _swath_from) * 0.5 - SWATH.position
+				out = out or v.x < 0.0 or v.y < 0.0 or v.x > SWATH.size.x or v.y > SWATH.size.y
+				o.append(v if q["far"] else v + Vector2(SWATH.size.x, 0.0))
+			a.append(o)
+		# (she is far from where she struck: nothing of it falls into the other half)
+		if out:
 			continue
 		var age: float = float(q["t"]) / SWEEP_T
+		var col: Color = SWEEP[0 if age < 0.16 else 1 if age < 0.5 else 2 if age < 0.78 else 3]
 		for b in BANDS:
 			# (each band lets go in its own time, those at its two ends first)
 			var torn: float = float((b * 11 + 5) % 16) / 16.0 * 0.4 + 0.45 * absf((b + 0.5) / BANDS - 0.55)
 			if age > 1.0 - torn:
 				continue
-			var col: Color = SWEEP[0 if age < 0.16 else 1 if age < 0.5 else 2 if age < 0.78 else 3]
-			var x0 := _on_edge(p["p"], float(b) / BANDS)
-			var x1 := _on_edge(p["p"], float(b + 1) / BANDS)
-			var y0 := _on_edge(q["p"], float(b) / BANDS)
-			var y1 := _on_edge(q["p"], float(b + 1) / BANDS)
+			var x0 := _on_edge(a[0], float(b) / BANDS)
+			var x1 := _on_edge(a[0], float(b + 1) / BANDS)
+			var y0 := _on_edge(a[1], float(b) / BANDS)
+			var y1 := _on_edge(a[1], float(b + 1) / BANDS)
 			for tri in [[x0, x1, y1], [x0, y1, y0]]:
-				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 0.2:
+				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 0.05:
 					c.draw_primitive(PackedVector2Array(tri), PackedColorArray([col, col, col]), PackedVector2Array())

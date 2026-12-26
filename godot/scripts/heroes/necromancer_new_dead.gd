@@ -145,6 +145,12 @@ func go(dt: float) -> void:
 		if here.has(id):
 			continue
 		by[id]["gone"] = maxf(0.0, float(by[id]["gone"])) + dt
+		# (the oldest, gone for a younger one, or all of them with her: the rules tell of none of these; he falls in a heap too)
+		if float(by[id]["gone"]) > 0.03 and not by[id].has("told"):
+			by[id]["told"] = true
+			_falls_apart(by[id], "crumble", by[id]["at"])
+			if look._may_ring():
+				kit.snd("nc_dead_gone", "", linear_to_db(0.8))
 		if float(by[id]["gone"]) > 0.4:
 			by.erase(id)
 
@@ -165,7 +171,11 @@ func _ceased(p: Vector2):
 
 func comes_apart(p: Vector2, how: String) -> void:
 	var s = _ceased(p)
+	_falls_apart(s, how, p if how == "burst" or s == null else s["at"])
+
+
+func _falls_apart(s, how: String, at: Vector2) -> void:
 	var kind: String = s["kind"] if s != null else "rib"
 	var S = Sets.get_set("necromancer_anew_" + kind)
 	if S != null:
-		look.play(S, ("giant_" if kind == "giant" else "dead_") + how, p if how == "burst" or s == null else s["at"], int(s["side"]) if s != null else 0, {"stands": true})
+		look.play(S, ("giant_" if kind == "giant" else "dead_") + how, at, int(s["side"]) if s != null else 0, {"stands": true})
