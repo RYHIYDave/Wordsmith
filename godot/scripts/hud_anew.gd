@@ -61,6 +61,8 @@ func draw() -> void:
 	var ink: Color = H.P["ink"]
 	H.arrow_at = {}
 	S.fit_to(H.get_viewport_rect().size.y)
+	# (his life, level and gold in the corner count with them)
+	H.written = [Rect2(H.position, Vector2(left() + 352.0, 92.0))]
 	_dots()
 	var log_end := _corner(pulse)
 	H.corner_end = log_end
@@ -276,6 +278,23 @@ func name_lines(s: int, room: float) -> Array:
 	return [two, ns]
 
 
+## From where to where a move's name reaches, from where its block begins (`_attacks` below lays it so); dots.
+const NAMES_APART := 42.0
+func _name_reach(q: Array, beside: bool, gap: float) -> Array:
+	var hw: float = q[2] if beside else 0.0
+	var nl := name_lines(q[0], q[1] + hw + gap - 6.0)
+	var a := INF
+	var b := -INF
+	for k in nl[0].size():
+		var long: float = S.pieces(null, Vector2.ZERO, nl[0][k], nl[1][k])
+		var from: float = hw + (float(q[1]) - long) / 2.0
+		if hw > 0.0 and nl[0].size() == 1 and long > float(q[1]):
+			from = hw + float(q[1]) - long
+		a = minf(a, from)
+		b = maxf(b, from + long)
+	return [a, b]
+
+
 ## The three slabs in one low row over the screen's foot; returns the top of what stands there.
 func _attacks(pulse: bool) -> float:
 	var ci: CanvasItem = H._ci
@@ -314,6 +333,22 @@ func _attacks(pulse: bool) -> float:
 	if wide > x1 - x0:
 		gap = maxf(6.0, gap - (wide - (x1 - x0)) / maxf(1.0, it.size() - 1))
 		wide = total + (says if beside else 0.0) + gap * (it.size() - 1)
+	# (a name wider than its slab: the next block stands so much farther off that two names never read as one)
+	var off: Array = []
+	var more := 0.0
+	for i in it.size():
+		off.append(0.0)
+		if i == 0:
+			continue
+		var a := _name_reach(it[i - 1], beside, gap)
+		var b := _name_reach(it[i], beside, gap)
+		var step: float = it[i - 1][1] + (it[i - 1][2] if beside else 0.0) + gap
+		off[i] = maxf(0.0, NAMES_APART - (step + b[0] - a[1]))
+		more += off[i]
+	var fits := clampf((x1 - x0 - wide) / maxf(1.0, more), 0.0, 1.0)
+	for i in it.size():
+		off[i] = floorf(off[i] * fits)
+		wide += off[i]
 	var x := roundf((x0 + x1 - wide) / 2.0)
 	var y: float = H.size.y - LIFT - SLAB_H
 	var top := y
@@ -327,6 +362,7 @@ func _attacks(pulse: bool) -> float:
 		var s: int = it[i][0]
 		var w: float = it[i][1]
 		var hw: float = it[i][2] if beside else 0.0
+		x += off[i]
 		var r := Rect2(x + hw, y, w, SLAB_H)
 		# (its name over it: as wide as its own share of the row)
 		var share: float = w + hw + gap - 6.0
@@ -591,6 +627,7 @@ func _said(y: float, W: float) -> void:
 			if y > room:
 				return
 			S.text(H._ci, Vector2(left(), y), ln, Color(m["color"], a), S.LINE, "l", true)
+			_wrote(y, S.width(ln))
 			y += 27.0
 
 
@@ -705,19 +742,27 @@ func _at_left(b: Dictionary, y: float) -> float:
 	var wide := minf(580.0, H.size.x * 0.5)
 	for l in S.wrap(key, wide):
 		S.text(ci, Vector2(left(), y), l, Color(S.CYAN, a), S.LINE, "l", true)
+		_wrote(y, S.width(l))
 		y += 28.0
 	# (a sentence to a line)
 	for q in str(b.get("sub", "")).replace(". ", ".|").split("|", false):
 		for l in S.wrap(q, wide):
 			S.text(ci, Vector2(left(), y), l, Color(S.TEXT, a), S.LINE, "l", true)
+			_wrote(y, S.width(l))
 			y += 26.0
 	if str(b.get("skip", "")) != "":
 		var sr := Rect2(left(), y + 6.0, 110.0, S.THUMB - 6.0)
 		S.button(ci, sr, "SKIP")
+		_wrote(sr.position.y, sr.size.x, sr.size.y)
 		H._skip_button = _gp(sr)
 		H._skip_what = str(b["skip"])
 		y = sr.end.y
 	return y
+
+
+## (what stands written at the left, the screen's dots: a name in town that it would lie on goes out while it stands: town.gd _covered)
+func _wrote(y: float, w: float, h := 21.0) -> void:
+	H.written.append(Rect2(H.position + Vector2(left(), y), Vector2(w, h)))
 
 
 ## Clear of the wheel in town: the box where it is, or at the left, under what stands in the corner.
