@@ -123,6 +123,21 @@ export class Solid7 {
   dotsOwn = false;
   /** THE GUNSLINGER ADDED: dots of the picture where a part is not laid (a knee that comes through his coat by a few dots): by the dot, the parts' numbers. Null: every part is laid everywhere. */
   unlaid: Map<number, readonly number[]> | null = null;
+  /** THE RANGER AND THE MAGE ADDED: ONE STUFF, ONE TONE IN EVERY MOVE. Parts that belong together (a sleeve; a skirt), and by how much the light on all of them is raised or lowered (`shiftOf` says by how much, so that they are as light
+   * as they are while the figure stands). Their stuffs are held to `steps`. */
+  readonly keeps: { name: string; parts: RegExp; shift: number }[] = [];
+  /** Only told, not painted: how much light every dot of those parts has, and of which stuff it is (dots in the shade of another part left out: those thin rims are gone when the crumbs are). */
+  told: Map<string, Told> | null = null;
+  /** THE SAME TWO ADDED: A PICTURE CARRIED ALONG: the tone each place of a piece had in a picture of the same figure, piece for piece (by the piece's number: where on it, and the tone). A place takes the tone of the nearest that was
+   * seen there, whatever the light, and it is no crumb. So a figure that only breathes keeps the picture it began with. */
+  worn: ReadonlyMap<number, readonly (readonly [number, number, number])[]> | null = null;
+  /** THE SAME TWO ADDED: this figure, piece for piece, at other moments of its move (itself among them, if it is to count): how light a place of it is, is the mean of how light that place is in all of them, so that no plane
+   * blinks as it turns through the light. Those of another number of pieces are left out. Null: its own light alone. */
+  amid: readonly Solid7[] | null = null;
+  /** THE MAGE ADDED: CLOTH LIES OVER WHAT IT COVERS: a part of these (a knee) that comes through the outer face of that cloth by less than `by` is not laid there. */
+  readonly covers: { cloth: RegExp; under: RegExp; by: number }[] = [];
+  /** Whether the picture tells which place of the solid each of its dots shows (`Drawn7.places`). */
+  tells = false;
   /** The parts' names, by their numbers. */
   parts(): string[] { return [...this.names.keys()]; }
   /** The same, as the Fleshmancer's painter asks for them. */
@@ -214,7 +229,9 @@ const GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2
 const BIAS = 0.45;
 
 /** `piece`, `tone`: which part each dot is of, and its tone (0 to 6), for `steady` and for the checks that a tone stands still (tools/*_anew_flicker.ts). */
-export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[] }
+export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[]; places?: Places }
+/** Which piece of the solid each dot of a picture shows (-1: none), and where on it. */
+export interface Places { tri: Int32Array; u: Float32Array; v: Float32Array }
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
  * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. `from`: where his light comes from, by the
@@ -254,8 +271,15 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       put(y * w0 + x, A[2] + (B[2] - A[2]) * u + (C[2] - A[2]) * v, u, v);
     }
   };
-  scr.forEach((P, n) => fill(P.map((p) => [(p[0] - ox) * S, (p[1] - oy) * S, p[2]] as V3), sw, sh, (i, z, u, v) => {
+  const onScreen = (P: readonly V3[]): V3[] => P.map((p) => [(p[0] - ox) * S, (p[1] - oy) * S, p[2]]);
+  const cloths = b.covers.map((c) => {
+    const names = b.parts(), over = names.map((n) => c.cloth.test(n)), front = new Float32Array(sw * sh).fill(-Infinity);
+    b.tris.forEach((t, n) => { if (over[t.g] && dot(t.n, eye) > 0) fill(onScreen(scr[n]), sw, sh, (i, z) => { if (z > front[i]) front[i] = z; }); });
+    return { front, below: names.map((n) => c.under.test(n)), by: c.by };
+  });
+  scr.forEach((P, n) => fill(onScreen(P), sw, sh, (i, z, u, v) => {
     if (z <= Z[i]) return;
+    for (const c of cloths) if (c.below[b.tris[n].g] && z > c.front[i] && z < c.front[i] + c.by) return;
     if (b.unlaid?.get((Math.floor(Math.floor(i / sw) / S) + oy) * W + Math.floor((i % sw) / S) + ox)?.includes(b.tris[n].g)) return;
     Z[i] = z; T[i] = n; U[i] = u; V[i] = v;
   }));
@@ -268,6 +292,15 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   const lw = Math.ceil((u1 - u0) * LS) + 4, lh = Math.ceil((v1 - v0) * LS) + 4;
   const LZ = new Float32Array(lw * lh).fill(-Infinity);
   for (const t of casts) fill(t.map((p) => [(dot(p, lx) - u0) * LS + 2, (dot(p, ly) - v0) * LS + 2, dot(p, L)] as V3), lw, lh, (i, z) => { if (z > LZ[i]) LZ[i] = z; });
+  // (and what it sees of the figure at the other moments that count, if there are any: `amid`)
+  const amid = (b.amid ?? []).filter((o) => o.tris.length === b.tris.length).map((o) => {
+    const cs = o.tris.filter((t) => !o.stuffs[t.m].glows).map((t) => t.p);
+    let a0 = 1e9, c0 = 1e9, a1 = -1e9, c1 = -1e9;
+    for (const t of cs) for (const p of t) { const u = dot(p, lx), v = dot(p, ly); a0 = Math.min(a0, u); a1 = Math.max(a1, u); c0 = Math.min(c0, v); c1 = Math.max(c1, v); }
+    const w0 = Math.ceil((a1 - a0) * LS) + 4, h0 = Math.ceil((c1 - c0) * LS) + 4, map = new Float32Array(w0 * h0).fill(-Infinity);
+    for (const t of cs) fill(t.map((p) => [(dot(p, lx) - a0) * LS + 2, (dot(p, ly) - c0) * LS + 2, dot(p, L)] as V3), w0, h0, (i, z) => { if (z > map[i]) map[i] = z; });
+    return { o, map, a0, c0, w0 };
+  });
   // (and what the lamp from below sees, if there is one: how much of it falls on a point)
   let lamp: ((P: V3, n: V3) => number) | null = null;
   if (b.below && casts.length) {
@@ -328,6 +361,17 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const back = Math.max(0, -dot(n, L)) * 0.05;
     return [0.225 + 0.09 * n[2] + 0.05 * dot(n, eye) + back + (sun ? b.sun * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(n, rx)) + t.dk * (sun ? 1 : 0.6), sun];
   };
+  /** The mean light of a place of a piece over the moments that count, and whether the sun is on it in most of them. */
+  const over = (n: number, u: number, v: number, flip: boolean): [number, boolean] => {
+    let sum = 0, suns = 0;
+    for (const { o, map, a0, c0, w0 } of amid) {
+      const t = o.tris[n], P = at3(t, u, v), m = flip ? mul(t.n, -1) : t.n, nl = dot(m, L);
+      const sun = nl > 0.02 && map[Math.floor((dot(P, ly) - c0) * LS + 2) * w0 + Math.floor((dot(P, lx) - a0) * LS + 2)] <= dot(P, L) + BIAS + 0.5 * (1 - nl);
+      if (sun) suns++;
+      sum += 0.225 + 0.09 * m[2] + 0.05 * dot(m, eye) + Math.max(0, -nl) * 0.05 + (sun ? b.sun * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(m, rx)) + t.dk * (sun ? 1 : 0.6);
+    }
+    return [sum / amid.length, suns * 2 > amid.length];
+  };
   const own = new Map<number, number>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     own.clear();
@@ -355,9 +399,9 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const k = (y + oy) * W + x + ox;
     const t = b.tris[T[q]];
     const l = still.tris[T[q]], n = dot(t.n, eye) < 0 ? mul(l.n, -1) : l.n;
-    const [, sun] = light(l, at3(l, U[q], V[q]), n);
+    const [bright, sun] = amid.length ? over(T[q], U[q], V[q], dot(t.n, eye) < 0) : [ks[ks.length >> 1][0], light(l, at3(l, U[q], V[q]), n)[1]];
     const s = b.stuffs[mat(t)];
-    zb[k] = Z[q]; stuff[k] = mat(t); piece[k] = t.g; K[k] = 0.42 + (ks[ks.length >> 1][0] - 0.42) * (s.gain ?? 1) + (s.lift ?? 0); who[k] = q; lit[k] = sun ? 1 : 0;
+    zb[k] = Z[q]; stuff[k] = mat(t); piece[k] = t.g; K[k] = 0.42 + (bright - 0.42) * (s.gain ?? 1) + (s.lift ?? 0); who[k] = q; lit[k] = sun ? 1 : 0;
     if (sun && s.gloss !== undefined && dot(n, half) > s.gloss) glint[k] = 1;
     if (lamp && s.low) {
       const e = lamp(at3(l, U[q], V[q]), n) * (s.lows ?? 1);
@@ -387,10 +431,35 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       other[k] = ((p.d[i] << 16) | (p.d[i + 1] << 8) | p.d[i + 2]) >>> 0;
     }
   });
+  // ---- what keeps its tone: told, or raised and lowered ----
+  if (b.keeps.length) {
+    const of = b.parts().map((n) => b.keeps.findIndex((g) => g.parts.test(n)));
+    for (let k = 0; k < N; k++) {
+      if (stuff[k] < 0 || stuff[k] >= 1000 || piece[k] < 0 || of[piece[k]] < 0) continue;
+      const g = b.keeps[of[piece[k]]];
+      if (b.told) {
+        const s = b.stuffs[stuff[k]];
+        let rim0 = false;
+        for (const j of [k - 1, k + 1, k - W, k + W]) {
+          if (stuff[j] === undefined || stuff[j] < 0 || stuff[j] >= 1000) continue;
+          const dz = zb[j] - zb[k];
+          if (piece[j] !== piece[k] ? dz > 0.7 || (s.seam !== undefined && dz > s.seam && !b.stuffs[stuff[j]].glows) : dz > 3.2) rim0 = true;
+        }
+        if (rim0) continue;
+        let q = b.told.get(g.name);
+        if (!q) b.told.set(g.name, (q = []));
+        q.push([K[k], stuff[k]]);
+      } else K[k] += g.shift;
+    }
+    if (b.told) return null as unknown as Drawn7;
+  }
+  const places: Places | undefined = b.tells ? { tri: who.map((q) => (q < 0 ? -1 : T[q])), u: Float32Array.from(who, (q) => (q < 0 ? 0 : U[q])), v: Float32Array.from(who, (q) => (q < 0 ? 0 : V[q])) } : undefined;
   // ---- its tone: the dark of a fold, the edge of what stands before it, the light on its own edge ----
   const colour = new Uint32Array(N);
   const step = new Uint8Array(N), line = new Uint8Array(N);
   const lamped = new Map<number, RGB>();
+  // (the tone a dot has carried along, one more than it is; 0: none)
+  const wears = new Int8Array(N);
   // (to the canvas's own edge: a thrown axe or a sweep may be cut by it)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x;
@@ -424,7 +493,12 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
         if (dz < -1.6 && (i === 0 || i === 2)) top = true;
       } else if (dz > 3.2) under = Math.max(under, 1);
     }
+    if (b.worn && !s.paint && who[k] >= 0) {
+      const l = b.worn.get(T[who[k]]);
+      if (l) { const u0 = U[who[k]], v0 = V[who[k]]; let near = 1e9; for (const [u, v, w] of l) { const d = (u - u0) ** 2 + (v - v0) ** 2 + (u - u0) * (v - v0); if (d < near) { near = d; wears[k] = w + 1; } } }
+    }
     if (line[k]) t = 0;
+    else if (wears[k]) t = wears[k] - 1;
     else if (under) t = Math.min(t - under, lit[k] ? 3 : 1);
     else if (s.edge && top && lit[k] && t >= 3) t++;
     else if (s.hem !== undefined && top) t = Math.max(t, s.hem - (lit[k] ? 0 : 2));
@@ -469,7 +543,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   const was = tone.slice();
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const k = y * W + x;
-    if (stuff[k] < 0 || stuff[k] >= 1000 || b.stuffs[stuff[k]].soft) continue;
+    if (stuff[k] < 0 || stuff[k] >= 1000 || b.stuffs[stuff[k]].soft || wears[k]) continue;
     const js = [k - 1, k + 1, k - W, k + W].filter((j) => piece[j] === piece[k] && who[j] === who[k]);
     if (js.length >= 3 && js.every((j) => was[j] === was[js[0]]) && was[js[0]] !== was[k]) tone[k] = was[js[0]];
   }
@@ -480,12 +554,12 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const own = [k0];
     line[k0] = 3;
     for (let i = 0; i < own.length; i++) for (const d of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) if (line[own[i] + d] === 1) { line[own[i] + d] = 3; own.push(own[i] + d); }
-    if (own.length < 4) for (const k of own) line[k] = 0;
+    if (own.length < 4) for (const k of own) { line[k] = 0; if (wears[k]) tone[k] = wears[k] - 1; }
   }
   if (b.stuffs.some((s) => s.whole)) for (let pass = 0; pass < 3; pass++) {
     const seen = new Uint8Array(N), glints = new Map<number, number[]>(), small: number[][] = [], biggest = new Map<number, number[]>();
     for (let k0 = 0; k0 < N; k0++) {
-      if (seen[k0] || stuff[k0] < 0 || stuff[k0] >= 1000 || line[k0] || !b.stuffs[stuff[k0]].whole) continue;
+      if (seen[k0] || stuff[k0] < 0 || stuff[k0] >= 1000 || line[k0] || wears[k0] || !b.stuffs[stuff[k0]].whole) continue;
       const own: number[] = [k0];
       seen[k0] = 1;
       for (let i = 0; i < own.length; i++) for (const j of [own[i] - 1, own[i] + 1, own[i] - W, own[i] + W]) {
@@ -528,7 +602,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     const [fx, fy] = st.at(d.p);
     const k0 = Math.floor(fy) * W + Math.floor(fx);
     const k = k0 + d.dy * W + d.dx;
-    if (piece[k0] !== d.on || piece[k] !== d.on || zb[k0] - st.near(d.p) > d.through) continue;
+    // (`through` without end: a dot of a drawn face is seen where the face is, also when a hand or an arrow lies over the point it is told from)
+    if (piece[k] !== d.on || (d.through !== Infinity && (piece[k0] !== d.on || zb[k0] - st.near(d.p) > d.through))) continue;
     who[k] = d.m;
     tone[k] = d.tone;
     step[k] = 0;
@@ -571,7 +646,22 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
   }
   if (rim) edge(out, rim);
-  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts() };
+  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts(), ...(places ? { places } : {}) };
+}
+/** How much light the dots of a part have, and the number of each one's stuff. */
+export type Told = [number, number][];
+/** The mean brightness (of 255) of such dots with their light raised by `d`. */
+export function meanOf(b: Solid7, dots: Told, d = 0): number {
+  let sum = 0;
+  for (const [v, m] of dots) { const s = b.stuffs[m], f = Math.floor((v + d) * 6.9), u = s.steps ? s.steps[Math.max(0, Math.min(6, f))] : f, c = s.ramp[Math.max(s.least ?? 0, Math.min(6, u))]; sum += 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }
+  return sum / Math.max(1, dots.length);
+}
+/** The least their light must be raised or lowered by for their mean brightness to lie between `lo` and `hi`; if nothing brings it there, what brings it nearest. */
+export function shiftOf(b: Solid7, dots: Told, [lo, hi]: readonly [number, number]): number {
+  const far = (d: number): number => { const v = meanOf(b, dots, d); return Math.max(0, lo - v, v - hi); };
+  let best = 0, off = far(0);
+  for (let i = 1; i <= 32 && off > 0; i++) for (const d of [i * 0.012, -i * 0.012]) { const o = far(d); if (o < off - 0.01) { off = o; best = d; } if (off <= 0) break; }
+  return best;
 }
 /**
  * A TONE STANDS STILL: a frame with those just before and after it (`near`, in their order, itself among them): a dot that belongs to one

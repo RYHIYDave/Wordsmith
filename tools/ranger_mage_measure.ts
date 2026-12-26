@@ -2,7 +2,8 @@
 //   node --import tsx tools/ranger_mage_measure.ts <ranger|mage> <side 0-7> [list ...]        one line a list; ALL=1 names every picture that is out
 //     far    how far a dot of his body, his bow or her staff lies from today's outline at the most, and how many lie further than two dots (in, out: today's that are missing, new ones that are too many)
 //     foot   how far his soles are from where they are today (dots, the lowest row of his boots and their middle)
-//     tone   the mean light (of 255) of his face, his sleeves, his skirt: the largest step from one picture to the next while he does not turn
+//     tone   the mean light (of 255) of his face (of the dots seen in both pictures), each sleeve, his skirt and the rest, lines left out: the largest step from one picture to the next while he does not turn (more than 8 degrees
+//            from one to the next), how many steps are over 6, and how many of those fall where he turns
 //     ends   how many dots of the first and the last picture are not the standing picture's (for the moves that begin and end in the stand)
 // Nothing of the game imports it.
 // @ts-ignore - node typings are not part of this project
@@ -18,7 +19,10 @@ import { MU_MOVES } from '../src/art/mage_up_moves';
 import { MM_MOVES, mageAt } from '../src/art/mage_moves_anew';
 import { mmFrame } from '../src/art/mage_moves_anew_art';
 import { dot } from '../src/art/skeleton';
-import type { Skeleton } from '../src/art/skeleton';
+import type { Skeleton, V3 } from '../src/art/skeleton';
+import { MM_CANVAS } from '../src/art/mage_moves_anew_paint';
+import { CANVAS3, stage } from '../src/art/skin';
+import { WU_SPIN, turnedStage } from '../src/art/warrior_up';
 import { paintWithoutCanvas } from '../tests/helpers';
 
 declare const process: { argv: string[]; env: Record<string, string | undefined> };
@@ -50,22 +54,43 @@ function away(m: Uint8Array): Uint8Array {
   return d;
 }
 const boots = (p: Pic, m: Uint8Array): [number, number] => { let low = 0; for (let k = 0; k < W * H; k++) if (m[k] === 1 && Math.abs((k % W) - AX) < 60) low = Math.max(low, Math.floor(k / W)); let n = 0, sx = 0; for (let y = low - 3; y <= low; y++) for (let x = 0; x < W; x++) if (m[y * W + x] === 1) { n++; sx += x; } return [low, sx / Math.max(1, n)]; };
-const PARTS: Record<string, RegExp> = who === 'ranger' ? { face: /^face$/, sleeve: /^(arm|fore)[LR]$/, skirt: /^leaf/ } : { face: /^face$/, sleeve: /^(arm|fore)[LR]$/, skirt: /^skirt$/ };
+const PARTS: Record<string, RegExp> = { sleeveL: /^(arm|fore)L$/, sleeveR: /^(arm|fore)R$/, skirt: who === 'ranger' ? /^leaf/ : /^skirt$/, body: /^(trunk|cap[LR])$/, cloak: /^(cloak|hood|hoodpoint|cape|roll)$/, legs: /^leg[LR]$/, boots: /^(boot|foot|cuff)[LR]$/, hat: /^(hat|brim|cap)$/ };
+/** The dark of a line. */
+const INKED = (d: ArrayLike<number>, i: number): boolean => d[i] === 18 && d[i + 1] === 15 && d[i + 2] === 44;
+/** How much the light of the face's dots that are seen in both pictures changed, the head laid on the head (of 255). */
+function faceStep(a: Pic, b: Pic): number | null {
+  if (!a.piece || !b.piece || !a.names || !b.names) return null;
+  const of = (p: Pic): Map<number, number> => { const m = new Map<number, number>(), n = p.names!.indexOf('face'), [hx, hy] = turnedStage(stage(WU_SPIN[side].camera, p.ax, p.ay, p.px.w > 176 ? MM_CANVAS : CANVAS3), WU_SPIN[side].spin).at(p.s.head), x0 = Math.floor(hx) - 40, y1 = Math.floor(hy); for (let k = 0; k < p.piece!.length; k++) if ((p.piece![k] === n || p.piece![k] === -3) && !INKED(p.px.d, k * 4)) m.set((Math.floor(k / p.px.w) - y1 + 200) * 1000 + (k % p.px.w) - x0, 0.3 * p.px.d[k * 4] + 0.59 * p.px.d[k * 4 + 1] + 0.11 * p.px.d[k * 4 + 2]); return m; };
+  const A = of(a), B = of(b); let best: number | null = null, least = 1e9;
+  // (a drawn face goes from dot to dot: the one is laid on the other where it lies best, one dot to any side)
+  for (const o of [0, -1, 1, -1000, 1000, -1001, -999, 999, 1001]) { let sa = 0, sb = 0, n = 0, off = 0; for (const [k, v] of A) { const w = B.get(k + o); if (w !== undefined) { sa += v; sb += w; off += Math.abs(v - w); n++; } } if (n >= 24 && off / n < least) { least = off / n; best = Math.abs(sa - sb) / n; } }
+  return best;
+}
+const TURN = 8;
 let worst = 0;
 for (const l of lists) {
   if (only.length && !only.includes(l.name)) continue;
-  let far = 0, inn = 0, out = 0, outN = 0, foot = 0, shift = 0; const named: string[] = [], tones: Record<string, (number | null)[]> = { face: [], sleeve: [], skirt: [] }, look: number[] = [];
+  let far = 0, inn = 0, out = 0, outN = 0, foot = 0, shift = 0; const named: string[] = [], tones: Record<string, (number | null)[]> = Object.fromEntries(Object.keys(PARTS).map((n) => [n, []])), look: V3[] = [], faces: (number | null)[] = [null]; let last: Pic | null = null;
+  // (today's first, all of them, then the new ones: each painter keeps the pictures it needs again)
+  calm(false);
+  const was = Array.from({ length: l.n }, (_, i) => { const a = l.at(i), ma = mask(a); return { ma, foot: boots(a, ma) }; });
+  calm(true);
   for (let i = 0; i < l.n; i++) {
-    calm(false); const a = l.at(i), ma = mask(a); calm(true); const b = l.at(i), mb = mask(b);
+    const { ma } = was[i], b = l.at(i), mb = mask(b);
     const da = away(ma), db = away(mb); let f = 0, m1 = 0, m2 = 0;
     for (let k = 0; k < W * H; k++) { if (mb[k] === 1 && da[k] > 0) { f = Math.max(f, da[k]); if (da[k] > 2) m2++; } if (ma[k] === 1 && db[k] > 0) { f = Math.max(f, db[k]); if (db[k] > 2) m1++; } }
     far = Math.max(far, f); inn = Math.max(inn, m1); out = Math.max(out, m2); if (m1 + m2 > 0) { outN++; named.push(`${i}(${f}:${m1}/${m2})`); }
-    const [la, xa] = boots(a, ma), [lb, xb] = boots(b, mb); foot = Math.max(foot, Math.abs(la - lb)); shift = Math.max(shift, Math.abs(xa - xb));
-    for (const [n, re] of Object.entries(PARTS)) { let sum = 0, c = 0; if (b.piece && b.names) for (let k = 0; k < b.piece.length; k++) if (b.piece[k] >= 0 && b.piece[k] < 100000 && re.test(b.names[b.piece[k]])) { const d = b.px.d; sum += 0.3 * d[k * 4] + 0.59 * d[k * 4 + 1] + 0.11 * d[k * 4 + 2]; c++; } tones[n].push(c > 24 ? sum / c : null); }
-    look.push(Math.atan2(b.s.face[0][1], b.s.face[0][0]));
+    const [la, xa] = was[i].foot, [lb, xb] = boots(b, mb); foot = Math.max(foot, Math.abs(la - lb)); shift = Math.max(shift, Math.abs(xa - xb));
+    for (const [n, re] of Object.entries(PARTS)) { let sum = 0, c = 0; if (b.piece && b.names) for (let k = 0; k < b.piece.length; k++) if (b.piece[k] >= 0 && b.piece[k] < 100000 && re.test(b.names[b.piece[k]]) && !INKED(b.px.d, k * 4)) { const d = b.px.d; sum += 0.3 * d[k * 4] + 0.59 * d[k * 4 + 1] + 0.11 * d[k * 4 + 2]; c++; } tones[n].push(c >= 20 ? sum / c : null); }
+    if (last) faces.push(faceStep(last, b));
+    last = { ...b, px: { ...b.px, d: b.px.d.slice() } as Pic['px'], piece: b.piece?.slice() };
+    look.push(b.s.chest[0]);
   }
-  const step = (t: (number | null)[]): string => { let best = 0, at = -1; for (let i = 1; i < t.length; i++) { const a = t[i - 1], b = t[i]; if (a === null || b === null) continue; if (Math.abs(a - b) > best) { best = Math.abs(a - b); at = i; } } return `${best.toFixed(1)}@${at}`; };
+  // (he turns: his chest looks another way than in the picture before, by more than TURN degrees)
+  const turns = look.map((v, i) => i > 0 && Math.acos(Math.max(-1, Math.min(1, dot(v, look[i - 1])))) * (180 / Math.PI) > TURN);
+  const step = (d: (i: number) => number | null, n: number): string => { let best = 0, at = -1, over = 0, turned = 0; for (let i = 1; i < n; i++) { const v = d(i); if (v === null) continue; if (v > 6) { if (turns[i]) turned++; else over++; } if (!turns[i] && v > best) { best = v; at = i; } } return `${best.toFixed(1)}@${at}${over ? ` (${over} over 6)` : ''}${turned ? ` (${turned} as he turns)` : ''}`; };
+  if (process.env.SHOW) for (const [n, t] of Object.entries(tones)) if (new RegExp(process.env.SHOW).test(n)) console.log(`${l.name} ${n}: ${t.map((v, i) => (v === null ? '-' : v.toFixed(0)) + (turns[i] ? 't' : '')).join(' ')}`);
+  const byPart = Object.entries(tones).map(([n, t]) => `${n} ${step((i) => (t[i - 1] === null || t[i] === null ? null : Math.abs(t[i - 1]! - t[i]!)), t.length)}`).join('  ');
   worst = Math.max(worst, inn + out);
-  console.log(`${who} ${side.padEnd(6)} ${l.name.padEnd(12)} ${String(l.n).padStart(3)} pictures  far ${String(far).padStart(2)}  over two dots: in ${outN} pictures, at most ${inn} missing ${out} too many   foot ${foot} row ${shift.toFixed(1)} across   tone face ${step(tones.face)} sleeve ${step(tones.sleeve)} skirt ${step(tones.skirt)}${process.env.ALL ? '  ' + named.join(' ') : ''}`);
+  console.log(`${who} ${side.padEnd(6)} ${l.name.padEnd(12)} ${String(l.n).padStart(3)} pictures  far ${String(far).padStart(2)}  over two dots: in ${outN} pictures, at most ${inn} missing ${out} too many   foot ${foot} row ${shift.toFixed(1)} across   \n      tone  face ${step((i) => faces[i], faces.length)}  ${byPart}${process.env.ALL ? '  ' + named.join(' ') : ''}`);
 }
-void dot;

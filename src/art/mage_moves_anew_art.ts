@@ -1,18 +1,32 @@
 // THE MAGE'S NEW MOVES AS PICTURES: a moment of one, painted, with what the painter wants to know of the moments before it.
 import { lightsOut } from './kit';
 import { MM_BODY, mageAt } from './mage_moves_anew';
-import type { MageMove } from './mage_moves_anew';
+import type { MageAt, MageMove } from './mage_moves_anew';
 import { MM_CANVAS, paintMageMoves } from './mage_moves_anew_paint';
-import { MAGE_CALM, paintMageMovesCalm } from './mage_calm';
+import { MAGE_CALM, mageRange, mageSolid, mageTold, paintMageMovesCalm } from './mage_calm';
+import { muAgain, muFirst, muStands } from './mage_up_art';
+import { litAt } from './calm_light';
+import type { Lit } from './calm_light';
+import { steady } from './anew_solid';
+import type { Drawn7 } from './anew_solid';
+import { Px } from '../engine/px';
+import { stage } from './skin';
+import { WU_SPIN, turnedStage } from './warrior_up';
 import type { MmFrame } from './mage_moves_anew_paint';
-import type { MuSide, StaffSkin } from './mage_up';
-import { STAFF_UP } from './moves3';
+import type { MuAround, MuFrame, MuSide, StaffSkin } from './mage_up';
+import { STAFF_DOWN, STAFF_UP } from './moves3';
 import { add, mul } from './skeleton';
 import type { V3 } from './skeleton';
 
 const FRAME = 1 / 30;
 /** `bare`: no streak behind the staff (it is the game's to draw, along the staff's own way). */
 export function mmFrame(m: MageMove, t: number, side: MuSide, staff?: StaffSkin | null, bare = true): MmFrame & { orb: number } {
+  if (MAGE_CALM.on) return calmFrame(m, t, side, staff, bare);
+  const { s, q, loose, orb, around } = asked(m, t, staff, bare), f = paintMageMoves(s, q, side, MM_BODY, loose, around);
+  return { ...f, ...(q.out > 0.01 ? lightsOut(f as never, q.out) as object : {}), orb };
+}
+/** Her at a moment, and what the painter wants to know of the moments before it. */
+function asked(m: MageMove, t: number, staff: StaffSkin | null | undefined, bare: boolean): MageAt & { around: MuAround } {
   const now = mageAt(m, t), trail: [V3, V3][] = [];
   // (a thrust sweeps nothing: only the last of its way out is seen)
   const far = m.name === 'wave2' ? FRAME * 0.42 : FRAME;
@@ -20,7 +34,36 @@ export function mmFrame(m: MageMove, t: number, side: MuSide, staff?: StaffSkin 
     const a = mageAt(m, m.round ? t - (far * i) / 8 : Math.max(0, t - (far * i) / 8)), up = STAFF_UP + a.loose.slide;
     trail.push([add(a.s.handR, mul(a.s.point, up * 0.5)), add(a.s.handR, mul(a.s.point, up))]);
   }
-  const more = { wind: (t / 1.2) % 1, trail: bare ? undefined : trail, ...(staff !== undefined ? { staff } : {}) };
-  const f = MAGE_CALM.on ? paintMageMovesCalm(now.s, now.q, side, MM_BODY, now.loose, MM_CANVAS, more) : paintMageMoves(now.s, now.q, side, MM_BODY, now.loose, more);
-  return { ...f, ...(now.q.out > 0.01 ? lightsOut(f as never, now.q.out) as object : {}), orb: now.orb };
+  return { ...now, around: { wind: (t / 1.2) % 1, trail: bare ? undefined : trail, ...(staff !== undefined ? { staff } : {}) } };
+}
+
+// ---- IN THE PAINT OF THE OTHER TEN (art/mage_calm.ts, behind its switch), lit as art/calm_light.ts says; where a move has the stand's own pose it has the stand's own picture (art/mage_up_art.ts `muFirst`), laid on this canvas ----
+const LATELY = new Map<string, MmFrame & { orb: number }>();
+const still = (l: MageAt['loose']): boolean => [l.robe, l.cape, l.tip, l.hair].every((v) => Math.hypot(...v) < 0.05) && Math.abs(l.turn) < 0.5 && [l.out, l.blow, l.tuck, l.crook / 10, l.cock / 10, l.slide, l.dim, l.orb, l.pull].every((v) => Math.abs(v) < 0.01);
+function calmFrame(m: MageMove, t: number, side: MuSide, staff: StaffSkin | null | undefined, bare: boolean): MmFrame & { orb: number } {
+  const now = mageAt(m, t), n = still(now.loose) ? muStands(now) : -1;
+  if (n >= 0) return onHere(muAgain(muFirst(n, side, undefined, staff).f), now, side);
+  const F = 1 / m.fps, key = `${m.name}|${side}|${staff === undefined ? 'own' : staff ? staff.id : 'none'}`;
+  const a = { key, end: m.long, round: m.round ? [0, m.long] as const : null, F, range: mageRange(side),
+    solid: (u: number) => { const p = asked(m, u, staff, true); return mageSolid(p.s, p.q, side, MM_BODY, p.around, { loose: p.loose, canvas: MM_CANVAS }); },
+    told: (u: number, lit: Lit) => { const p = asked(m, u, staff, true); return mageTold(p.s, p.q, side, MM_BODY, { ...p.around, ...lit }, { loose: p.loose, canvas: MM_CANVAS }); } };
+  const near = [t - F, t, t + F].map((u0) => {
+    const u = m.round ? ((u0 % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, u0)), k = `${key}|${u.toFixed(5)}|${bare}`;
+    let f = LATELY.get(k);
+    if (!f) {
+      const { s, q, loose, orb, around } = asked(m, u, staff, bare), g = paintMageMovesCalm(s, q, side, MM_BODY, loose, MM_CANVAS, { ...around, ...litAt(a, u) });
+      f = { ...g, ...(q.out > 0.01 ? lightsOut(g as never, q.out) as object : {}), orb };
+      LATELY.set(k, f);
+      if (LATELY.size > 6) LATELY.delete(LATELY.keys().next().value as string);
+    }
+    return f;
+  });
+  return { ...near[1], lights: near[1].lights.map((l) => ({ ...l })), px: steady(near as unknown as Drawn7[], 1, 1) };
+}
+/** A picture of the game's own canvas laid on this one, floor point on floor point. */
+function onHere(f: MuFrame & { stone?: V3 }, now: MageAt, side: MuSide): MmFrame & { orb: number } {
+  const { w, h, ax, ay } = MM_CANVAS, dx = ax - f.ax, dy = ay - f.ay, px = new Px(w, h), z = new Float32Array(w * h).fill(-Infinity), stuff = new Int32Array(w * h).fill(-1), piece = new Int32Array(w * h).fill(-1), d = f.drawn as unknown as Drawn7;
+  for (let y = 0; y < f.px.h; y++) for (let x = 0; x < f.px.w; x++) { const i = y * f.px.w + x, X = x + dx, Y = y + dy, k = Y * w + X; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; px.d.set(f.px.d.subarray(i * 4, i * 4 + 4), k * 4); z[k] = d.z[i]; stuff[k] = d.stuff[i]; piece[k] = d.piece[i]; }
+  const v = turnedStage(stage(WU_SPIN[side].camera, ax, ay, MM_CANVAS), WU_SPIN[side].spin), at = (p: V3): V3 => { const [x, y] = v.at(p); return [x - ax, y - ay, v.near(p) - v.near([0, 0, 0])]; };
+  return { px, lights: f.lights.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy })), tails: f.tails!.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy })), ax, ay, head: at(f.stone!), foot: at(add(now.s.handR, mul(now.s.point, now.loose.slide - STAFF_DOWN))), palm: at(now.s.handL), charge: { ...f.charge!, x: f.charge!.x + dx, y: f.charge!.y + dy }, z, stuff, piece, names: d.names, orb: now.orb } as MmFrame & { orb: number };
 }

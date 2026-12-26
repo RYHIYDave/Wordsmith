@@ -27,6 +27,7 @@
 // HIS FIVE SIDES are the Warrior's (art/warrior_up.ts WuSide, WU_SPIN): in front and from behind as the game has always had a
 // hero, side-on, toward the camera and away from it; mirrored, his eight facings (art/warrior_up_art.ts wuFacing).
 
+import type { Solid7 } from './anew_solid';
 import type { Light } from '../engine/px';
 import type { TailRoot } from '../engine/tails';
 import { BROWN, CYAN, INDIGO, INK, LEAF, MAIL, PINK, PLUM, SKIN4, TEAL, hash } from './kit';
@@ -96,6 +97,10 @@ export interface RuAround {
   bow?: BowSkin;
   /** The moment of the move, in seconds: for what of a bow moves of itself (the Rainwalker's rain). */
   t?: number;
+  /** (In the paint of the other ten, art/ranger_calm.ts) Him at the moments whose light this picture has; by how much the light on each of his parts is raised or lowered (`Solid7.keeps`); the picture he carries along (`Solid7.worn`). */
+  amid?: readonly Solid7[];
+  shifts?: ReadonlyMap<string, number>;
+  worn?: Solid7['worn'];
 }
 
 /**

@@ -37,6 +37,7 @@
 // HER EIGHT SIDES are the Warrior's (art/warrior_up.ts WuSide, WU_SPIN): every one truly painted, none mirrored, her staff in
 // her right hand and her pouch at her right hip whichever way she faces (art/warrior_up_art.ts wuFacing).
 
+import type { Solid7 } from './anew_solid';
 import type { Light } from '../engine/px';
 import type { TailRoot } from '../engine/tails';
 import { book, bookShut, mageLight } from './hero_mage';
@@ -102,6 +103,10 @@ const SKIRT_SLACK = 1.3;
 
 /** What a frame is painted in the light of. */
 export interface MuAround {
+  /** (In the paint of the other ten, art/mage_calm.ts) Her at the moments whose light this picture has; by how much the light on each of her parts is raised or lowered (`Solid7.keeps`); the picture she carries along (`Solid7.worn`). */
+  amid?: readonly Solid7[];
+  shifts?: ReadonlyMap<string, number>;
+  worn?: Solid7['worn'];
   /** The figure a frame earlier, and a few frames earlier (cloth follows a few frames behind). */
   prev?: Skeleton | null;
   past?: Skeleton | null;

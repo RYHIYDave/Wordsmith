@@ -18,14 +18,14 @@ import { BROWN, CYAN } from './kit';
 import { ARROW_LONG, BOW_BRACE, BOW_HALF, WILD } from './moves3';
 import { PLAIN_BOW } from './ranger_up';
 import type { BowAt, RuAround, RuFrame, RuSide } from './ranger_up';
-import { ruOnBack } from './ranger_up_moves';
+import { RU_MOVES, ruOnBack } from './ranger_up_moves';
 import { CANVAS3, girdle, mid, stage } from './skin';
 import type { Sheet, Stage } from './skin';
-import { add, cross, dot, heading, len, lerp3, mul, norm, sub, trunkOf } from './skeleton';
+import { add, bonesAt, cross, dot, heading, len, lerp3, mul, norm, solve, sub, trunkOf } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { WU_RIM, WU_SPIN, turnedStage } from './warrior_up';
-import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
-import type { RGB, Stuff } from './anew_solid';
+import { Solid7, along, meanOf, paint7, ramp7, ring } from './anew_solid';
+import type { RGB, Stuff, Told } from './anew_solid';
 
 /** THE SWITCH: off. */
 export const RANGER_CALM = { on: false };
@@ -63,13 +63,24 @@ const bez = (a: V3, c: V3, b: V3, k: number): V3 => add(add(mul(a, (1 - k) * (1 
  * HIS FACE, by how far round he is turned from who looks on (degrees). 1 to 6: his skin's tones (2: the cap's shade over his brow); K: the dark of an eye; w: the light in it; B b h: his hair, his brows and
  * his moustache, brown, in three tones. A dot is laid only where his face is seen (`Solid7.dot`): what stands before it hides it, and his outline stays the solid's.
  */
-const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
+export const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
   '-45': { x: -7, y: -3, rows: ['BBb.22222', 'Bb5bbb5bb', 'Bb55wK5K3', 'Bb5555643', '.b4545664', '.44hhhhb.', '.4hhhhhb.', '..h4554b.', '...4544..'] },
   '0': { x: -5, y: -5, rows: ['bb', 'bb', '222222222', '5bbb5bbb3', '4wK555Kw3', '.55565443', '.55466443', '.4hhhhhb3', '.hhhhhhhb', '.h45554b.', '..45554..', '...444...'] },
   '45': { x: -3, y: -3, rows: ['.222....', '.bb5bbb.', '.5K5Kw54bBBB', '.5655554b43B', '.6655554b54B', '.hhhhh54b43.', '.hhhhhh43...', '..4554h3', '..45543.', '...443..'] },
   '90': { x: -2, y: -2, rows: ['..2....', '..5bb..', '..5Kw54', '.655554', '.645554', '..hhh54', '..hhhh4', '..55h54', '..5554.'] },
   '-90': { x: -3, y: -2, rows: ['..22...', '4bbb...', '4wK4...', '44445..', '44443..', '4hhhb..', '4hhhh..', '34h44..', '.3444..'] },
 };
+
+/** THE SAME, HIS HEAD THROWN BACK to shoot at the sky (the Volley; from 28 degrees on): by how far round he is turned, the nearest of these. His moustache is seen from below, his eyes lie under the cap's edge, his chin stands out before his neck. */
+export const RAISED: readonly { turn: number; x: number; y: number; rows: string[] }[] = [
+  { turn: -82, x: -3, y: -1, rows: ['22......', '2bb556..', '..bK5h..', '..555hh.', '..455hh4', '..445bh.', '....454.', '..334.3.', '..33....'] },
+  { turn: -61, x: -5, y: -3, rows: ['2222......', '.2b5K.....', '.bbb556...', '.55wK5664.', '.555554hh.', '.55554hhh.', '.4555hhh44', '.4455hb554', '....444543', '.....3343.', '....3333..'] },
+  { turn: -33, x: -5, y: -4, rows: ['..222.....', '.555bb....', '5bbb555...', '555555K4..', '55wK5664..', 'b55555643.', 'b5555hhhh3', 'b45hhhhhb.', '.45hhb554.', '..4555653.', '..3445543.', '...33443..', '....333...'] },
+  { turn: 8, x: -4, y: -4, rows: ['...22222..', '..bb55bb..', '.55555543.', '.wK555Kw3.', '5555664433', '5555444433', '45hhhhhh3.', '.hhhhhhb3.', '.hh555bh..', '.4566543..', '..45543...', '..33333...', '..333.....'] },
+  { turn: 44, x: -4, y: -3, rows: ['......222.', '....bb5552', '...5K5bbb4', '..66555554', '..6655Kw54', '.hh4555554', 'hhhh555544', '4hhhhh5544', '554bhh5444', '4555444433', '.33444433.', '...3333...'] },
+  { turn: 69, x: -5, y: -2, rows: ['......5b22', '.....5Kb52', '..66555bb5', '...455Kwb5', '..hh555555', '.4hhh55555', '554hhh555.', '.554bb55..', '.4444.....', '..333.....'] },
+  { turn: 90, x: -3, y: -1, rows: ['..5.b22', '..Kwb52', '.h5555.', 'hh555..', '4hh55..', '45.....', '.54....', '.44....', '.3.....'] },
+];
 
 /** Filled, dot by dot, between two lines that begin and end together: `pts` its one edge and then the other, back again. */
 function fill(on: Sheet, pts: readonly (readonly [number, number])[], c: string, z: number): void {
@@ -95,6 +106,33 @@ export function calmBlaze(st: Stage, at: BowAt, n: number): void {
   fill(on, flame(back, past * (1 + 0.1 * lick(0)), wide, 0.8 * lick(3)), CYAN[2], z);
   fill(on, flame(back * 0.8, past * 0.72, wide * 0.68, 0.5 * lick(3)), CYAN[3], z + 0.01);
   if (n > 0) fill(on, flame(back * 0.5, past * 0.45, wide * 0.4, 0), '#ffffff', z + 0.02);
+}
+
+/** WHAT KEEPS ITS TONE in every move: his parts that are of one stuff, each as light as it is while he stands. */
+const KEEPS: readonly (readonly [string, RegExp])[] = [['sleeveL', /^(arm|fore)L$/], ['sleeveR', /^(arm|fore)R$/], ['skirt', /^leaf/], ['tunic', /^(trunk|cap[LR])$/], ['cloak', /^(cloak|hood|hoodpoint)$/], ['legL', /^legL$/], ['legR', /^legR$/], ['bootL', /^(boot|foot)L$/], ['bootR', /^(boot|foot)R$/], ['braceL', /^braceL$/], ['braceR', /^braceR$/]];
+/** What is asked for instead of a picture: his solid alone, how much light the dots of each of those parts have, or which place of his solid each dot of the picture shows. */
+let asked: 'solid' | 'told' | 'places' | null = null;
+function ask<T>(what: 'solid' | 'told' | 'places', paint: () => unknown): T { asked = what; try { return paint() as T; } finally { asked = null; } }
+/** His solid, not painted: for the light of the pictures round it (`Solid7.amid`). */
+export const rangerSolid = (s: Skeleton, q: Posed, side: RuSide, B: Build, around: RuAround): Solid7 => ask('solid', () => paintRangerCalm(s, q, side, B, around, null));
+/** How much light he has, part by part (`Solid7.told`), and his solid. */
+export const rangerTold = (s: Skeleton, q: Posed, side: RuSide, B: Build, around: RuAround): { solid: Solid7; told: ReadonlyMap<string, Told> } => ask('told', () => paintRangerCalm(s, q, side, B, around, null));
+/** HIM AT A POSE, and which place of his solid each dot shows. */
+export const rangerPlaces = (s: Skeleton, q: Posed, side: RuSide, B: Build, around: RuAround): RuFrame => ask('places', () => paintRangerCalm(s, q, side, B, around));
+/** How light each of those parts is while he stands, seen from that side: the darkest and the lightest of twenty-four moments of the standing loop, and at least three (of 255) to either side of their middle. */
+const RANGE = new Map<string, ReadonlyMap<string, readonly [number, number]>>();
+export function rangerRange(side: RuSide): ReadonlyMap<string, readonly [number, number]> {
+  let m = RANGE.get(side);
+  if (!m) {
+    const g = RU_MOVES.rstand, long = g.motion.keys[g.motion.keys.length - 1].at, all = new Map<string, { lo: number; hi: number; dots: number }>();
+    for (let i = 0; i < 24; i++) {
+      const t = (long * i) / 24, q = bonesAt(g.motion.keys, g.rest, t), { solid, told } = rangerTold(solve(g.build, q), q, side, g.build, { wind: (t / 1.2) % 1 });
+      for (const [k, d] of told) { const v = meanOf(solid, d), a = all.get(k); all.set(k, a ? { lo: Math.min(a.lo, v), hi: Math.max(a.hi, v), dots: a.dots + d.length } : { lo: v, hi: v, dots: d.length }); }
+    }
+    m = new Map([...all].filter(([, a]) => a.dots >= 24 * 10).map(([k, a]) => [k, [Math.min(a.lo, (a.lo + a.hi) / 2 - 3), Math.max(a.hi, (a.lo + a.hi) / 2 + 3)]]));
+    RANGE.set(side, m);
+  }
+  return m;
 }
 
 /** HIM AT A POSE, from one of his sides. */
@@ -311,10 +349,10 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     // (his hair, brown, from under the cap down to his nape: one mass, its foot cut in three)
     const hs = (u: number, o: number, cut = 0): V3[] => [74, 104, 134, 164, 196, 226, 256, 286].map((a, n) => H(Math.cos(a * D) * (1 + o) - 0.04, Math.sin(a * D) * (1 + o), u - cut * [0, 0.14, 0.02, 0.2, 0.2, 0.02, 0.14, 0][n]));
     b.loft('hair', hair, [hs(0.7, 0.02), hs(0.1, 0.14), hs(-0.5, 0.08, 1)], { open: true });
-    const at = H(0.88, 0, -0.1), turn = Math.round(Math.atan2(dot(eye, fl), dot(eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
+    const at = H(0.88, 0, -0.1), turn = Math.atan2(dot(eye, fl), dot(eye, ff)) / D, up = ff[2] > Math.sin(28 * D), map = up ? (Math.abs(turn) < 105 ? RAISED.reduce((a, c) => (Math.abs(c.turn - turn) < Math.abs(a.turn - turn) ? c : a)) : undefined) : FACES[String(Math.round(turn / 45) * 45)];
     if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [brown, 2] : ch === 'b' ? [brown, 3] : ch === 'h' ? [brown, 4] : [mark, Number(ch)];
-      if (ch !== '.') b.dot(at, stuff, tone, 'face', map.x + x, map.y + y, 6);
+      if (ch !== '.') b.dot(at, stuff, tone, 'face', map.x + x, map.y + y, Infinity);
     }));
   }
 
@@ -405,6 +443,8 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
         if (more) for (const [d, tone, up] of [[2, INK, -0.02], [1, ink[1], 0], [0, ink[0], 0.01]] as const) on.put(x + (Math.abs(ux) > Math.abs(uy) ? 0 : d), y + (Math.abs(ux) > Math.abs(uy) ? d : 0), tone, za + (zb - za) * k + up);
         else for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) on.put(x + dx, y + dy, straight && (flat ? dy : dx) ? ink[1] : ink[0], za + (zb - za) * k + (dy ? 0 : 0.01));
       }
+      // (its fletching, cyan as those in his quiver, on those he holds in his hand)
+      if (more) for (let i = 1; i <= 4; i += 0.5) for (const [w, tone] of [[-1.7, CYAN[3]], [-1, CYAN[3]], [1.7, CYAN[2]], [1, CYAN[2]]] as const) on.put(Math.round(xa + ux * i - uy * w - 0.5), Math.round(ya + uy * i + ux * w - 0.5), tone, za + 0.2);
       for (let i = 0; i < 6; i++) {
         const cx = xb - ux * (5 - i), cy = yb - uy * (5 - i), half = i < 3 ? 1.6 : i < 5 ? 1.0 : 0.4;
         for (let w = -half; w <= half + 1e-6; w += 0.5) on.put(Math.round(cx - uy * w - 0.5), Math.round(cy + ux * w - 0.5), w * (flat ? ux : -uy) > 0.4 ? ink[3] : ink[2], zb + 0.1);
@@ -464,6 +504,14 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     }
   }
   const [qx, qy] = st.at(quillAt), tails: TailRoot[] = [{ id: 'r-feather', x: qx, y: qy, over: true }];
+  // (in his moves the strap lies on him and the hood on the cloak, however he bends; his stand is left as it is)
+  if (around.amid) b.covers.push({ cloth: /^strap$/, under: /^(trunk|cap[LR])$/, by: 1.8 }, { cloth: /^(hood|hoodpoint)$/, under: /^cloak$/, by: 1.2 });
+  if (asked === 'solid') return b as never;
+  b.amid = around.amid ?? null;
+  b.worn = around.worn ?? null;
+  for (const [name, parts] of KEEPS) b.keeps.push({ name, parts, shift: around.shifts?.get(name) ?? 0 });
+  if (asked === 'told') { b.told = new Map(); paint7(b, st, parts, CANVAS3.w, CANVAS3.h, rim); return { solid: b, told: b.told } as never; }
+  b.tells = asked === 'places';
   const drawn = paint7(b, st, parts, CANVAS3.w, CANVAS3.h, rim);
   // (told as the old sculptor tells it, for his reflections of floor 18: art/reflections_up.ts. A unique bow leaves its own solids there)
   if (bow === PLAIN_BOW) {

@@ -18,11 +18,12 @@ import type { Loose, MmFrame } from './mage_moves_anew_paint';
 import { STAFF_DOWN, STAFF_UP } from './moves3';
 import { CANVAS3, girdle, mid, stage, tippedFrom } from './skin';
 import type { Sheet, Stage } from './skin';
-import { about, add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from './skeleton';
+import { MU_MOVES } from './mage_up_moves';
+import { about, add, bonesAt, cross, dot, len, lerp3, mul, norm, solve, sub, trunkOf } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { WU_RIM, WU_SPIN, turnedStage } from './warrior_up';
-import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
-import type { Drawn7, RGB, Stuff } from './anew_solid';
+import { Solid7, along, meanOf, paint7, ramp7, ring } from './anew_solid';
+import type { Drawn7, RGB, Stuff, Told } from './anew_solid';
 
 /** THE SWITCH: off. */
 export const MAGE_CALM = { on: false };
@@ -72,7 +73,7 @@ const bez = (a: V3, c: V3, b: V3, k: number): V3 => add(add(mul(a, (1 - k) * (1 
 const nearestOn = (p: V3, a: V3, b: V3): V3 => { const ab = sub(b, a); return add(a, mul(ab, clamp(dot(sub(p, a), ab) / (dot(ab, ab) || 1)))); };
 
 /** HER FACE, by how far round she is turned from who looks on (degrees). 1 to 6: her skin's tones; K: the dark of an eye; w: the light in it; h b B: her hair swept over her brow, and her brows; m: her mouth. */
-const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
+export const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
   '-45': { x: -4, y: -5, rows: ['hhhhhbb', 'hhhb33b', 'hb44443', '5BBB5BB', '55wK5K.', '555564.', '555463.', '455mm..', '44554..', '.3443..'] },
   '0': { x: -3, y: -5, rows: ['hhhhhbb', 'hhhb33b', 'hb44443', 'BB554BB', 'wK554Kw', '5556443', '.55634.', '.4mmm3.', '..543..'] },
   '45': { x: -1, y: -4, rows: ['hhhh33b', 'hb4443b', 'BB5BBB4', '.K5Kw54', '5655554', '5645554', '.mm5543', '..5543.', '..443..'] },
@@ -137,6 +138,33 @@ function openBook(p: Sheet, x: number, y: number, turn: number): void {
 }
 function shutBook(p: Sheet, x: number, y: number): void {
   for (let i = -2; i <= 3; i++) for (let j = -3; j <= 3; j++) p.set(x + i, y + j, i === 3 ? '#ece0d2' : j === 3 ? '#38103c' : i === -2 ? '#c25a74' : '#96305c');
+}
+
+/** WHAT KEEPS ITS TONE in every move: her parts that are of one stuff, each as light as it is while she stands. */
+const KEEPS: readonly (readonly [string, RegExp])[] = [['sleeveL', /^(arm|fore)L$/], ['sleeveR', /^(arm|fore)R$/], ['skirt', /^skirt$/], ['bodice', /^trunk$/], ['cape', /^(cape|roll)$/], ['legL', /^legL$/], ['legR', /^legR$/], ['bootL', /^(boot|foot|cuff)L$/], ['bootR', /^(boot|foot|cuff)R$/], ['plateL', /^plateL$/], ['plateR', /^plateR$/]];
+/** What is asked for instead of a picture: her solid alone, how much light the dots of each of those parts have, or which place of her solid each dot of the picture shows. */
+let asked: 'solid' | 'told' | 'places' | null = null;
+function ask<T>(what: 'solid' | 'told' | 'places', paint: () => unknown): T { asked = what; try { return paint() as T; } finally { asked = null; } }
+/** Her solid, not painted: for the light of the pictures round it (`Solid7.amid`). */
+export const mageSolid = (s: Skeleton, q: Posed, side: MuSide, B: Build, around: MuAround, more: Partial<MageMore> = {}): Solid7 => ask('solid', () => paintMageCalm(s, q, side, B, around, null, more));
+/** How much light she has, part by part (`Solid7.told`), and her solid. */
+export const mageTold = (s: Skeleton, q: Posed, side: MuSide, B: Build, around: MuAround, more: Partial<MageMore> = {}): { solid: Solid7; told: ReadonlyMap<string, Told> } => ask('told', () => paintMageCalm(s, q, side, B, around, null, more));
+/** HER AT A POSE, and which place of her solid each dot shows. */
+export const magePlaces = (s: Skeleton, q: Posed, side: MuSide, B: Build, around: MuAround): MuFrame => ask('places', () => paintMageCalm(s, q, side, B, around));
+/** How light each of those parts is while she stands, seen from that side: the darkest and the lightest of twenty-four moments of the standing loop, and at least three (of 255) to either side of their middle. */
+const RANGE = new Map<string, ReadonlyMap<string, readonly [number, number]>>();
+export function mageRange(side: MuSide): ReadonlyMap<string, readonly [number, number]> {
+  let m = RANGE.get(side);
+  if (!m) {
+    const g = MU_MOVES.mstand, long = g.motion.keys[g.motion.keys.length - 1].at, all = new Map<string, { lo: number; hi: number; dots: number }>();
+    for (let i = 0; i < 24; i++) {
+      const t = (long * i) / 24, q = bonesAt(g.motion.keys, g.rest, t), { solid, told } = mageTold(solve(g.build, q), q, side, g.build, { wind: (t / 1.2) % 1 });
+      for (const [k, d] of told) { const v = meanOf(solid, d), a = all.get(k); all.set(k, a ? { lo: Math.min(a.lo, v), hi: Math.max(a.hi, v), dots: a.dots + d.length } : { lo: v, hi: v, dots: d.length }); }
+    }
+    m = new Map([...all].filter(([, a]) => a.dots >= 24 * 10).map(([k, a]) => [k, [Math.min(a.lo, (a.lo + a.hi) / 2 - 3), Math.max(a.hi, (a.lo + a.hi) / 2 + 3)]]));
+    RANGE.set(side, m);
+  }
+  return m;
 }
 
 /** HER AT A POSE, from one of her sides. */
@@ -393,7 +421,7 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     const face = H(0.88, 0, -0.1), turn = Math.round(Math.atan2(dot(eye, fl), dot(eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
     if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [rose, 1] : ch === 'b' ? [rose, 2] : ch === 'h' ? [rose, 3] : ch === 'm' ? [lips, 3] : [mark, Number(ch)];
-      if (ch !== '.') b.dot(face, stuff, tone, 'face', map.x + x, map.y + y, 6);
+      if (ch !== '.') b.dot(face, stuff, tone, 'face', map.x + x, map.y + y, Infinity);
     }));
   }
   // her braids: from behind each ear forward over her collar bone, two heavy turns; seen from behind three, the first of them a thick twist beside her head; the game hangs the rest
@@ -575,6 +603,16 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   }
   if (q.prop === 6) { ball(hx, hy - 1, 2.2 + 1.6 * clamp(q.pt)); lights.push({ x: hx, y: hy - 1, r: 11 + 7 * q.pt, color: SPARK[3], a: 0.5 + 0.25 * q.pt }); }
 
+  // (her robe lies over her knees, however far a bent leg would come through its great planes)
+  b.covers.push({ cloth: /^skirt$/, under: /^(leg|boot|cuff|foot)[LR]$/, by: 9 });
+  // (and in her moves her cape over her arms; her stand is left as it is)
+  if (around.amid) b.covers.push({ cloth: /^(cape|roll)$/, under: /^(arm|fore)[LR]$/, by: 1.5 });
+  if (asked === 'solid') return b as never;
+  b.amid = around.amid ?? null;
+  b.worn = around.worn ?? null;
+  for (const [name, parts] of KEEPS) b.keeps.push({ name, parts, shift: around.shifts?.get(name) ?? 0 });
+  if (asked === 'told') { b.told = new Map(); paint7(b, st, parts, room.w, room.h, rim); return { solid: b, told: b.told } as never; }
+  b.tells = asked === 'places';
   const drawn = paint7(b, st, parts, room.w, room.h, rim);
   const tails: TailRoot[] = tailsAt.map((t) => { const [x, y] = st.at(t.p); return { id: t.id, x, y, over: st.near(t.p) > st.near(s.ribs) + 0.8, blast: gale > 0.02 ? gale * 1.4 : 0 }; });
   return { px: drawn.px, lights, tails, charge: { x: more.loose ? lx : tx, y: more.loose ? ly : ty, heat: loose.dim > 0.6 ? 0 : heat }, drawn: { ...drawn, st: raw }, sc: new Sculpt(), s, spin, ax, ay, staffMats: [wood, steel], seen: { hemZ, cuffZ }, legMats: { hose, robe, boot }, stone: stone3 };
