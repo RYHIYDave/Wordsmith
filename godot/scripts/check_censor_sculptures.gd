@@ -633,6 +633,10 @@ func _fight() -> void:
 		_passes(t)
 		if not boss.h2.hid and int(t * 30.0) % 5 == 0:
 			_apart.append(h.world.distance_to(boss.world))
+			_from_mid.append(h.world.distance_to(MID))
+		if boss.h2.act != null and str(boss.h2.acts()[boss.h2.act["i"]]["id"]) == "cens:bodies" and _bodies_at.x > 98.0:
+			_bodies_at = boss.world
+			_bodies_hero = h.world
 		if boss.h2.hid:
 			away += M.get_process_delta_time()
 		elif boss.h2.act != null and str(boss.h2.acts()[boss.h2.act["i"]]["id"]) == "cens:blind":
@@ -672,6 +676,9 @@ func _fight() -> void:
 	h.auto_whirl = false
 	print("CENSFIGHT BOTH IN THE PICTURE: %.1f s of %.1f not (hero or he cut or out)" % [_unseen, t])
 	print("CENSFIGHT REACHED %s; the hero stood about %.1f s" % [JSON.stringify(boss.h2.hits), _stood_still])
+	# (for the choice of a fight to film: whether its great moments are in the open)
+	var edge := _from_mid.filter(func(d): return d > 6.5).size()
+	print("CENSFIGHT WHERE: %d of 100 of it more than 6.5 tiles off the middle; the bodies stood up %.1f and %.1f tiles off it, he and the hero" % [100 * edge / maxi(1, _from_mid.size()), _bodies_at.distance_to(MID), _bodies_hero.distance_to(MID)])
 	_apart.sort()
 	if not _apart.is_empty():
 		print("CENSFIGHT APART: half the time more than %.1f tiles, a quarter of it less than %.1f, a tenth less than %.1f" % [_apart[_apart.size() / 2], _apart[_apart.size() / 4], _apart[_apart.size() / 10]])
@@ -702,6 +709,9 @@ func _fight() -> void:
 
 ## (NO STROKE OF HIS LIES THROUGH A BUST THAT STANDS: looked at a quarter of a second after each has fallen)
 var _apart: Array = []
+var _from_mid: Array = []
+var _bodies_at := Vector2(99, 99)
+var _bodies_hero := Vector2(99, 99)
 var _lanes_told := 0
 var _lanes_empty := 0
 var _fallen := 0
