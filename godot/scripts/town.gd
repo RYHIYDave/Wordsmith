@@ -84,6 +84,8 @@ const CityStair := preload("res://scripts/city_stair.gd")
 const WordsHome := preload("res://scripts/words_home.gd")
 const WAY_NAME := "WAYPOINT"
 const WAY_LIFT := 30.0
+## (how far over the wheel's middle its name is: portal.gd)
+const WHEEL_LIFT := 78.0
 const STAIRS_TOLD := 1.5
 const STAIRS_LINE := "The stairs have caved in. Take the WAYPOINT down."
 const PF := preload("res://scripts/pixel_font.gd")
@@ -203,6 +205,9 @@ func _ready() -> void:
 		anew = main.prison_anew
 	# (THE CITY TOWN CLEARED, main.gd CITY_TOWN_CLEAR: the camp's cleared layout, assets/campclear, while it is on)
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
+	# (THE PORTAL, portal.gd, off: where it stands there is no gate any more)
+	_lay_portal()
+	_lay_way_out()
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
 	if LEXICON_IN_STASH:
 		# (THE PRISON TOWN: the tile it stood on, in the very middle of the hall, is floor to walk again: nothing is drawn there, and
@@ -308,6 +313,48 @@ func _ready() -> void:
 	_show()
 
 
+## THE PORTAL IN PLACE OF THE GATE (portal.gd, its switch PORTAL, off): in a town painted anew that it has been baked for.
+const Portal := preload("res://scripts/portal.gd")
+var portal = null
+func _lay_portal() -> void:
+	var name := "camp" if camp else "rim" if rim else "hall"
+	if not Portal.PORTAL or anew == null or not Portal.made(name):
+		return
+	data["gate"] = null
+	for k in ["leaves0", "bar0"]:
+		anew._show(k, 99)
+	portal = Portal.new()
+	add_child(portal)
+	portal.lay(self, name)
+	anew.portal = portal
+
+
+## (THE PORTAL RUN: the portal is the one way out: portal_town.gd; null with its switch off)
+const PortalRun := preload("res://scripts/portal_run.gd")
+var way_out = null
+## (and what its people say there: town_talk.gd)
+const TownTalk := preload("res://scripts/town_talk.gd")
+var talker = null
+func _lay_way_out() -> void:
+	if main == null or not PortalRun.on():
+		return
+	# (the ways of before lead nowhere and say nothing)
+	told_barred = true
+	told_stairs = true
+	_told_onward = true
+	data["stations"] = (data["stations"] as Array).filter(func(s): return str(s["kind"]) != "gate")
+	way_out = preload("res://scripts/portal_town.gd").new()
+	way_out.main = main
+	way_out.town = self
+	way_out.hero = hero
+	add_child(way_out)
+	talker = TownTalk.new()
+	talker.main = main
+	talker.town = self
+	talker.hero = hero
+	add_child(talker)
+
+
 func _one_of_the_folk(kind: String, at: Vector2) -> void:
 	var n := Sprite2D.new()
 	n.centered = false
@@ -376,7 +423,10 @@ func _city_moments() -> void:
 	city_stair.loot = loot
 	city_stair.stands = stands
 	add_child(city_stair)
-	if WordsHome.due(main):
+	# (THE PORTAL RUN: the stair leads nowhere, and no words fly up it)
+	if way_out != null:
+		city_stair.told = true
+	elif WordsHome.due(main):
 		words_home = WordsHome.new()
 		words_home.main = main
 		words_home.hero = hero
@@ -490,6 +540,8 @@ func _process(dt: float) -> void:
 	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep); not while they are blocked (the stone lies on
 	# it): then, once a visit, as he comes near them, the line that points him to the waypoint
 	var st = data["stair"]
+	if way_out != null:
+		return
 	if stairs_blocked:
 		if not told_stairs and hero.alive and stairs_far() < STAIRS_TOLD:
 			told_stairs = true
@@ -519,6 +571,9 @@ func _first_meld() -> void:
 			return
 	fm_say_at = -1.0
 	fm_told = true
+	if talker != null:
+		TownTalk.gives(main, "meld")
+		return
 	main.giver_says("wordsmith", loot.first_meld_line(), loot.MSG_QUEST)
 
 
@@ -564,11 +619,25 @@ func names_now() -> Array:
 		if not STATION_NAME.has(k):
 			continue
 		var at: Vector2 = Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0
+		# (THE PORTAL RUN: the mystic's name over her own head, not over her awning, where one stands before the wheel)
+		var hers = _head_of(k) if way_out != null and k == "mystic" else null
+		if hers != null:
+			labels.append({"x": hers.x, "y": hers.y, "text": STATION_NAME[k], "color": Color.WHITE if k == near else Color("#b0f0dc")})
+			continue
 		labels.append({"x": at.x, "y": at.y - float(s.get("lift", NAME_LIFT[k])), "text": STATION_NAME[k], "color": Color.WHITE if k == near else Color("#b0f0dc")})
 	# (THE TOWN'S STAIRS BLOCKED, its switch on: the prison town's waypoint named too; white while he stands on it awake)
 	var way = main._way if main != null else null
 	# (ONE RUN: every way down says the name of the floor it leads to: the waypoint, the stairs, the gate, the camp's way on, its hill stair)
-	if main != null and main.OneRun.on():
+	if way_out != null:
+		# (THE PORTAL RUN: one way out, its name over the wheel while it is at rest)
+		var to := "PORTAL: LEVEL %d" % int(PortalRun.next(main)["level"])
+		if portal != null and portal.state == "still" and way_out.settled():
+			var p: Vector2 = portal.middle() / 2.0
+			labels.append({"x": p.x, "y": p.y - WHEEL_LIFT, "text": to, "color": Color("#b0f0dc")})
+		elif portal == null and way != null:
+			var p: Vector2 = Iso.to_screen(way.at.x, way.at.y) / 2.0
+			labels.append({"x": p.x, "y": p.y - WAY_LIFT, "text": to, "color": Color.WHITE if way.here() else Color("#b0f0dc")})
+	elif main != null and main.OneRun.on():
 		var to: String = main.OneRun.way_name(main).to_upper()
 		var ways: Array = []
 		if way != null and way.awake:
@@ -600,6 +669,15 @@ func names_now() -> Array:
 	return labels
 
 
+## A name's place over the head of whoever stands there, game pixels; null: nobody is drawn there.
+const HEAD := 34.0
+func _head_of(kind: String):
+	for f in _folk:
+		if str(f["kind"]) == kind:
+			return Iso.to_screen(float(f["x"]), float(f["y"])) / 2.0 - Vector2(0, HEAD)
+	return null
+
+
 ## What is drawn of them (below): each name on its dark plate, the labels' own rule keeping one off another.
 func _draw_labels(labels: Array) -> void:
 	labels.sort_custom(func(a, b): return a["y"] > b["y"])
@@ -614,8 +692,25 @@ func _draw_labels(labels: Array) -> void:
 				break
 			y -= 8.0
 		placed.append([x, y, w])
-		_names.draw_rect(Rect2(x, y - 1.0, w, 7.0), Color(Color("#07050a"), 0.78))
-		PF.draw(_names, l["text"], x + 2.0, y, l["color"], {"font": "small"})
+		var a := _seen_name(str(l["text"]), Rect2(x, y - 1.0, w, 7.0))
+		if a <= 0.0:
+			continue
+		_names.draw_rect(Rect2(x, y - 1.0, w, 7.0), Color(Color("#07050a"), 0.78 * a))
+		PF.draw(_names, l["text"], x + 2.0, y, Color(l["color"], a), {"font": "small"})
+
+
+## (THE PORTAL RUN) A name that what somebody says, or what stands written at the left, would lie on goes out while that stands, whole, in 0.2 s; it comes
+## back so. 1: it is there. `r`: its slip, game pixels.
+var _names_out := {}
+func _seen_name(text: String, r: Rect2) -> float:
+	if way_out == null or main == null or main._hud == null or main._speech == null:
+		return 1.0
+	var T: Transform2D = _names.get_global_transform_with_canvas()
+	var on := Rect2(T * (r.position * 2.0), T.get_scale() * r.size * 2.0)
+	var over: bool = main._speech.boxed.has_area() and main._speech.boxed.intersects(on) or main._hud.written.any(func(q): return q.intersects(on))
+	var a: float = move_toward(float(_names_out.get(text, 0.0 if over else 1.0)), 0.0 if over else 1.0, get_process_delta_time() / 0.2)
+	_names_out[text] = a
+	return a
 
 
 # --- what each thing shows now ---
@@ -831,6 +926,8 @@ func _use() -> void:
 			# 2026, 08:35: “I don’t want the prompts to be any different than if you were walking up to them to use their shop.”)
 			if given_at >= 0.0 and _word_due > 0.0:
 				prompt = ["", ""]
+			elif talker != null and talker.due() != "":
+				prompt = ["E: Wordsmith", "hear"]
 			elif main.tablet_due():
 				# (ENDLESS_KEY: at the Shaft's Rim, the four shards held: game.ts handInNear, KEY_TEXT.prompt)
 				prompt = ["E: Wordsmith", "tablet"]
@@ -854,7 +951,10 @@ func _use() -> void:
 			var due: String = loot.armourer_due()
 			var clap: String = main.quest1115.clapper_due() if main.quest1115 != null else ""
 			var song: String = main.quest1620.bird_due() if main.quest1620 != null else ""
-			if due == "reward":
+			if loot.burn_tut_offered():
+				# (THE FIRST BURN, THE PORTAL RUN: he gives the plain weapon, and the lesson begins; used again, his shelves)
+				prompt = ["E: Armourer", "firstburn"]
+			elif due == "reward":
 				prompt = ["E: " + str(loot.quest_text["rewardPrompt"]), "task"]
 			elif clap == "clapperGive":
 				prompt = ["E: " + main.quest1115.prompt_of(clap), "clapper"]
@@ -922,6 +1022,8 @@ func _rim_ready() -> void:
 
 func _do(what: String) -> void:
 	match what:
+		"hear":
+			talker.hear()
 		"daystone":
 			preload("res://scripts/daily/daily_panel.gd").open(main, main.Daily.shown())
 		"gate":
@@ -950,6 +1052,9 @@ func _do(what: String) -> void:
 			given_at = _t
 			_word_due = _t + float(_ring["power"]["done"])
 			loot.say("The ring is lit.", Color(0.35, 0.9, 1.0))
+			# (said while the ring gathers its light: the word's own page opens as it comes)
+			if talker != null:
+				TownTalk.gives(main, "word")
 			sfx.play("ring_power")
 		"task":
 			# (game.ts armourerHandIn: he asks the hero to put out floor 3's furnace; or, the furnace out, gives his word, HEAVY)
@@ -957,6 +1062,12 @@ func _do(what: String) -> void:
 			# (THE FIRST BURN: his line on it once his reward's words have had their time: _first_burn)
 			if loot.burn_tut_due() and not bt_told:
 				bt_say_at = _t + float(main._speech.talk_line.get("long", 3.0)) + 0.2 if main._speech != null else _t + 3.0
+		"firstburn":
+			if talker != null:
+				talker.first_burn()
+			sfx.play("rare")
+			loot.burn_tut_give()
+			main.save_now()
 		"meldask":
 			loot.ask_meld()
 		"wordsmith":
@@ -976,7 +1087,7 @@ func _do(what: String) -> void:
 			if loot.first_meld_due():
 				fm_say_at = _t + float(GIVEN["settled"])
 				fm_told = false
-			if int(main.way_depth) < 6:
+			if int(main.way_depth) < 6 and way_out == null:
 				main.way_depth = 6
 				barred = true
 				unbar = -1.0
@@ -1099,7 +1210,7 @@ func _step_gate(dt: float) -> void:
 	var here := floori(hero.world.y) * int(main.map.w) + floori(hero.world.x)
 	if hero.alive and gate_open > 0.85 and _gate.get("tiles", []).has(here) and main.has_floor(6):
 		# (ONE FLOOR IS ONE RUN: every way down leads to the deepest floor reached)
-		main.go_to("floor%d" % (maxi(6, main.way_down()) if main.OneFloor.on() else 6), "down")
+		main.go_to("floor%d" % (main.way_from(6) if main.OneFloor.on() else 6), "down")
 
 
 ## (THE TOWN PAINTED ANEW) Its bar, a wagon's pole, breaks as it is unbarred: at 0.7 s it goes, at 1.7 s its halves strike the wall: heard and felt as today's.
@@ -1273,7 +1384,7 @@ var _told_onward := false
 
 func _camp_onward() -> void:
 	var o = data.get("onward")
-	if o == null or not hero.alive or main._going:
+	if o == null or not hero.alive or main._going or way_out != null:
 		return
 	# (THE CITY TOWN'S OTHER FOUR MOMENTS: asleep until the carts are hauled open: city_more.gd)
 	if city_more != null and not city_more.carts_open():
@@ -1283,7 +1394,7 @@ func _camp_onward() -> void:
 		_told_onward = true
 		if main.has_floor(11):
 			loot.city_carts = true
-			main.go_to("floor%d" % (maxi(11, main.way_down()) if main.OneFloor.on() else 11), "down")
+			main.go_to("floor%d" % (main.way_from(11) if main.OneFloor.on() else 11), "down")
 		else:
 			loot.say("The way on into the city. (Floor 11 is not in the Godot version yet.)", Color(0.55, 0.6, 0.8))
 	elif d > 2.5:

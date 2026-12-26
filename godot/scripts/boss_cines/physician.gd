@@ -258,6 +258,26 @@ void fragment() {
 	COLOR = vec4(vec3(0.8, 0.9, 0.55) * v * 0.24, a);
 }"""
 
+## In his theatre painted anew: the same pool in the light of his fight's own lamp, brighter board by board in hard steps, as the hall itself is lit there
+## (house_anew.gd `dusked`); no dots.
+const POOL_ANEW := """shader_type canvas_item;
+render_mode unshaded, blend_add;
+uniform float a = 1.0;
+uniform vec2 mid = vec2(0.0);
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float g1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	vec2 w = floor(at) + 0.5;
+	vec2 f = vec2(w.y / 16.0 + w.x / 32.0, w.y / 16.0 - w.x / 32.0) * 0.5;
+	float row = floor(f.y / 0.25);
+	float q = length((w - mid) * vec2(1.0, 2.0)) / 150.0 + 0.17 * (g1(vec2(row + 1.0, floor(f.x / 0.85 + 5.0 * g1(vec2(row, 1.0))))) - 0.5);
+	float v = clamp(floor((1.06 - q) * 5.4), 0.0, 5.0) / 5.0;
+	COLOR = vec4(vec3(1.0, 0.84, 0.54) * v * 0.2, a);
+}"""
+## (his fight's lamp, act2/ph_hall.gd, as large as the old one was here)
+const TIN := 0.3
+
 ## The lit air under its mouth, in dots that thin outward.
 const HALO := """shader_type canvas_item;
 render_mode unshaded, blend_add;
@@ -378,6 +398,10 @@ class Scene extends Node:
 	var _chain: Node2D
 	var _halo: Sprite2D
 	var _boards: Node2D
+	## (his theatre painted anew: his fight's own painted lamp, its light in the air; null: the old picture)
+	var _tin: Node2D = null
+	var _air: Node2D = null
+	var _clock := 0.0
 	var _tails: Array = []
 	var _pool_was = null
 	var _dark_k := 0.0
@@ -525,8 +549,9 @@ class Scene extends Node:
 		_floor = Node2D.new()
 		_root.add_child(_floor)
 		_pool = Sprite2D.new()
-		_pool.texture = _blank(300, 150)
-		_pool.material = _mat(POOL)
+		var anew: bool = look.anew != null and look.anew.has_method("fight_light")
+		_pool.texture = _blank(300, 150) if not anew else _blank(340, 170)
+		_pool.material = _mat(POOL if not anew else POOL_ANEW)
 		_floor.add_child(_pool)
 		_stand = Node2D.new()
 		_stand.y_sort_enabled = true
@@ -547,6 +572,15 @@ class Scene extends Node:
 		_halo.scale = Vector2(1.5, 1.5)
 		_halo.material = _mat(HALO)
 		_stand.add_child(_halo)
+		if anew:
+			_halo.visible = false
+			_figs["lamp"].visible = false
+			_air = Node2D.new()
+			_air.draw.connect(_draw_air)
+			_stand.add_child(_air)
+			_tin = Node2D.new()
+			_tin.draw.connect(func() -> void: _painted().tin(_tin, _hung(_tin), 1.0, _clock))
+			_stand.add_child(_tin)
 		for k in ["him", "hero"]:
 			var s := Sprite2D.new()
 			s.centered = false
@@ -567,6 +601,19 @@ class Scene extends Node:
 		_chain = Node2D.new()
 		_chain.draw.connect(_links)
 		_stand.add_child(_chain)
+
+	func _painted():
+		return load("res://scripts/act2/ph_hall.gd").Lamp
+
+	## (from the painted lamp's own places to those of `on`: it hangs from the chain's end, as far out of the plumb as that)
+	func _hung(on: Node2D) -> Callable:
+		var v := Vector2(-sin(deg_to_rad(tilt)), cos(deg_to_rad(tilt)))
+		var u := Vector2(v.y, -v.x)
+		var o := top() - on.position + v * 34.0 * TIN
+		return func(x: float, y: float) -> Vector2: return o + (u * x + v * y) * TIN
+
+	func _draw_air() -> void:
+		_painted().air(_air, _hung(_air), lamp - _air.position, 78.0, 14.0, 1.5 * _dark_k)
 
 	func _blank(w: int, h: int) -> Texture2D:
 		var t := PlaceholderTexture2D.new()
@@ -622,6 +669,13 @@ class Scene extends Node:
 			# (before the scene: with his nods)
 			own.show_on(_figs["arms"], art, _nth("arms", t if t >= 0.0 else fposmod(float(m._anim_t), 2.0 * Times.NOD)), at - _figs["arms"].position)
 		_figs["lamp"].position = lamp
+		if _tin != null:
+			_clock = Time.get_ticks_msec() / 1000.0 if t < 0.0 else t
+			_tin.position = lamp + Vector2(0, 0.4)
+			_tin.queue_redraw()
+			_air.position = lamp - Vector2(0, 1)
+			_air.queue_redraw()
+			_pool.material.set_shader_parameter("mid", lamp)
 		own.show_on(_figs["lamp"], art, int(pics["lamp"][clampi(roundi(tilt / float(pics["tilt"])) + 7, 0, 14)]), top() - lamp)
 		_figs["lamp"].modulate = Color.WHITE.lerp(Color(1.32, 1.3, 1.2), _dark_k)
 		# (he is the one to be seen, black as he is: the light finds him from further off, and over its shade)
@@ -700,6 +754,14 @@ class Scene extends Node:
 		var o: Vector2 = _chain.position
 		var a := top() - o
 		var rail := Vector2(wheel, lamp.y - 260.0) - o
+		if _tin != null:
+			# (a real chain: from the rail to its collar; over the needle's ring while that has it)
+			if caught != Vector2.INF:
+				_painted().chain(_chain, caught - o, a, TIN)
+				_painted().chain(_chain, rail, caught - o, TIN)
+			else:
+				_painted().chain(_chain, a.lerp(rail, 0.9), a, TIN)
+			return
 		if caught != Vector2.INF:
 			own.links(_chain, a, caught - o, a)
 			own.links(_chain, caught - o, rail, a)

@@ -436,6 +436,13 @@ func _play(f: int, life_k: float) -> Dictionary:
 			# (WS_AUTORUN_NOHOLD=1: his tap alone, so that the Demon's ring is seen to grow to its widest)
 			h.auto_whirl = OS.get_environment("WS_AUTORUN_NOHOLD") != "1" and _holds()
 			since = 0.0
+			# (one who shoots looses at the nearest, kit.gd _aim: in a crowd that one is whom he is at, not the one behind it)
+			if not (target is Spot) and h.kit != null and chain == null:
+				var near = M._monsters.nearest(h.world, dlen)
+				if near != null and near != target and not near.waits and M._monsters.sees(h.world, near.world):
+					target = near
+					hit_life = float(near.life)
+					hit_since = 0.0
 			# (STRUCK AT IN VAIN: twelve seconds at it, in reach and in sight, and its life no less: pictured, let be for twenty)
 			if not (target is Spot):
 				if float(target.life) < hit_life - 0.01:

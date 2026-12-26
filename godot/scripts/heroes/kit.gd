@@ -791,7 +791,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 		h._landed_on(i)
 		if (p["words"] as Array).has("heavy"):
 			h._tell({"t": "heavy", "x": at.x, "y": at.y, "r": 1.1, "big": false})
-	h.sfx.play("power" if (p["words"] as Array).has("power") else "hit", linear_to_db(0.6))
+	h.sfx.play("power" if (p["words"] as Array).has("power") and not preload("res://scripts/bare_film.gd").ON else "hit", linear_to_db(0.6))
 	if float(r["splash"]) > 0.0:
 		var rad: float = float(r["splash"]) * float(r["size"])
 		h._tell(h._vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": "blast" if float(r["splash_dmg"]) >= 1.0 else "shock", "words": p["words"]}))

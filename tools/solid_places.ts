@@ -117,7 +117,7 @@ import { NIGHT, rowOf } from '../src/art/solid/world';
 export const PLACES: Record<string, Place> = {
   fen: {
     out: 'godot/assets/fen_anew', layings: ['floor10v3', 'floor10v3_n1', 'floor10v3_n3', 'floor10v3_n4'], mist: FN.SEA,
-    lay: (name) => FN.layFen({ name, layout: read(`godot/assets/${name}/layout.json`) as Layout, walks: read(`godot/assets/${name}/walkways.json`), holds: read(`godot/assets/${name}/holds.json`), gate: read('godot/assets/f10gate/gate.json') }),
+    lay: (name) => FN.layFen({ name, layout: read(`godot/assets/${name}/layout.json`) as Layout, walks: read(`godot/assets/${name}/walkways.json`), holds: read(`godot/assets/${name}/holds.json`), gate: read('godot/assets/f10gate/gate.json'), worn: read('godot/assets/eye_feast/feast.json').worn }),
     sea: { pictures: [['bed', FD.DW, FD.DH, FD.dot], ['net', 512, 512, FD.net]], rows: FN.palettes, more: () => ({ z: FN.WET, water: rowOf(FN.SUNK), sunk: rowOf(FN.SUNK), mirror: rowOf(FN.MIRROR), sea: rowOf(FN.SEA), bed: rowOf(FN.BED) }) },
   },
   tomb: {

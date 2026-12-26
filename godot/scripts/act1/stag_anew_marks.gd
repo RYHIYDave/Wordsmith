@@ -267,7 +267,7 @@ static func _gore(P, B: Vector2, m: float, face: Vector2) -> void:
 	var near: float = G["near"]
 	var reach: float = G["reach"]
 	var hit: float = G["hit"]
-	if m > 0.1 and m < hit:
+	if m > 0.1 and m < hit and not SG.Signs.ON:
 		var L := []
 		var n := roundi(2.0 * half * reach / EVERY)
 		for i in n + 1:

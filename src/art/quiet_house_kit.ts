@@ -90,9 +90,15 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
   } else if (z === 'theatre') {
     S.v = 0.75;
     planks(x, y, OAK, 3);
-    // SAND, strewn round the table, thickest under the lamp, trodden thin at its edge
-    const d = hy(x - stage.x, y - stage.y) + (noise(x * 0.9, y * 0.9, 21) - 0.5) * 2.2 + (noise(x * 4, y * 4, 22) - 0.5) * 0.7;
-    if (d < 5.2) { S.m = BOARD; S.v = 1.9 + (noise(x * 0.8, y * 0.8, 23) - 0.5) * 0.24; } else if (d < 6 && noise(x * 5, y * 5, 24) > 0.52) { S.m = BOARD; S.v = 0.7; }
+    // SAND, strewn over all of it where he works and they watch, one calm tone; bare boards only along the walls, where the beds and the benches stand,
+    // and its edge torn (so it is on his page, docs/audit/2026-12-23/physician-fight/fight_drawn.png)
+    const q = r!, c = 3.4, ux = mx(0, mx(q.x + 3.2 + c - x, x - (q.x + q.w - 1.1 - c))), uy = mx(0, mx(q.y + 3.3 + c - y, y - (q.y + q.h - 1.1 - c)));
+    const d = c - hy(ux, uy) + (noise(x * 0.9, y * 0.9, 21) - 0.5) * 2.0 + (noise(x * 4, y * 4, 22) - 0.5) * 0.6;
+    if (d > 0) {
+      // (trodden thin here and there, the boards under it show their joints, one tone and no more)
+      const w = 0.5, n = Math.floor(y / w), fy = y - n * w, u = x / 2.6 + h2(n, 5, 41), fx = (u - Math.floor(u)) * 2.6, thin = noise(x * 0.42, y * 0.42, 25) + (noise(x * 3, y * 3, 26) - 0.5) * 0.3;
+      S.m = BOARD; S.v = 1.62 + (thin > 0.62 && (fy < 0.034 || fx < 0.034) ? -0.8 : 0);
+    } else if (d > -0.7 && noise(x * 5, y * 5, 24) > 0.52) { S.m = BOARD; S.v = 0.7; }
   } else if (z === 'chapel') { S.v = 0.45; flags(x, y, FLAG, 31, 0.5); } else { S.v = 0.6; flags(x, y, FLAG, 11); }
   // (a drain: an iron grate, a palm high and wide, the tiles wet round it)
   for (const q of drains) {
@@ -108,6 +114,8 @@ function blocks(u: number, z: number, s: number, k: number): number {
   return ((ch - fv < 0.05 ? 0.4 : 0) + (r < 0.12 ? -0.6 : r > 0.9 ? 0.5 : (r - 0.5) * 0.24)) * k;
 }
 export const TOPS = 3.3;
+/** One course of the wall's blocks: a near wall cut low. */
+export const COURSE = 0.27;
 function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: number, nz: number, what: number): void {
   if (what === 1) { S.m = FLAG; S.v = Number.isNaN(u) ? 0.3 : 0.3 + blocks(u, z, 2, 1); return; } // (the ground's foot)
   if (what === 3) { S.m = WASH; S.v = 1.1; return; }
@@ -175,10 +183,10 @@ export const bar = (u: number, b: number, w: number, h: number, th: number): boo
   return (ab(u - w / 2 - Math.round((u - w / 2) / g) * g) < th && ab(u) < w / 2 - 0.05) || (ab(b - Math.round(b / k) * k) < th && b > 0.1 && b < h - 0.1);
 };
 /** The light a window throws: its own shape, its bars cut out; (p, c): the wall's line and the window's middle on it. */
-export function throws(q: Window, th = 0.036): void {
+export function throws(q: Window, th = 0.036, air = true): void {
   const ax = A.AX, ay = A.AY, z1 = q.z + q.h, X = [q.p + ax * q.z, q.p + ax * z1], Y = [q.c - q.w / 2 + ay * z1, q.c + q.w / 2 + ay * q.z];
   const inn = (a: number, b: number): [number, number] => { const k = (a - q.p) / ax; return [b - ay * k - q.c, k - q.z]; };
-  const f = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return ab(u) < q.w / 2 && k > 0 && k < q.h && !bar(u, k, q.w, q.h, th); }, hull = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return ab(u) < q.w / 2 && k > 0 && k < q.h; };
+  const f = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return ab(u) < q.w / 2 && k > 0 && k < q.h && !bar(u, k, q.w, q.h, th); }, hull = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return air && ab(u) < q.w / 2 && k > 0 && k < q.h; };
   if (q.face === 'x') A.open({ x0: X[0], x1: X[1], y0: Y[0], y1: Y[1], f, hull }); else A.open({ x0: Y[0], x1: Y[1], y0: X[0], y1: X[1], f: (x, y) => f(y, x), hull: (x, y) => hull(y, x) });
 }
 /** A TALL WINDOW: its reveal in the wall, the lit wet panes, its bars; and, outside, the head of the street lamp it has its light from (`lamp`). */

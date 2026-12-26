@@ -453,6 +453,22 @@ func voice(who: String, cry: String) -> void:
 	_cry(who, "death")
 
 
+## A LINE OF HIS THAT BELONGS TO A MOMENT: take `take` of his cry `cry`, one time in `one_in`, and never sooner after his last than his cries come.
+func voice_now(who: String, cry: String, take: int, one_in: float) -> void:
+	if _clock - _cried["attack"] < VOICE_TUNE["attackGap"] or randf() * one_in >= 1.0:
+		return
+	var takes: Array = _takes_of("%s_%s" % [who, cry])
+	if takes.size() < take:
+		return
+	_cried["attack"] = _clock
+	var p := _line_player()
+	p.stream = takes[take - 1]
+	p.volume_db = linear_to_db(VOICE_TUNE["vol"])
+	p.bus = &"Voices"
+	p.play()
+	last_cry = [who, "attack"]
+
+
 func _cry(who: String, kind: String) -> bool:
 	var takes: Array = []
 	for t in CRIES[kind]:

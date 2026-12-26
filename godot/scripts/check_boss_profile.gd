@@ -178,6 +178,10 @@ var KEEP := 0.0
 ## (the Cantor's fight done over, for his film: so many of his singers struck down before himself; and the laying he is fought in)
 var SINGERS_FIRST := 0
 var lay := ""
+## (steered, he uses his second move too: the one who keeps away, check_from_far.gd)
+var SECONDS := false
+## (steered, and only running now: he does not shoot)
+var RUNS := false
 const PACE := 4.6
 ## (WS_PROFILE_EVADE: seconds between his evades at most; "0", he never evades, and walks out of all, as the Brawler: part y2)
 var EVADE_EVERY := 4.0
@@ -202,6 +206,12 @@ var _res2 := {}
 ## (the Censor's ink, dodged but counted apart from his moves: each [what, warning] the good player stood in, this fight)
 var _aside: Array = []
 ## (called as the fight is set up, if given: the shapes' films make the player one that far on, check_boss_shapes.gd _seasoned)
+## (a film's: he walks in to him and sees his entrance, in place of being set down before him)
+var walk_in := Callable()
+## (a film's: which way he goes now for a clever answer of his own, ZERO none: `steer(boss)`)
+var steer := Callable()
+## (and whether he stands where he is, whatever is coming, till the right moment: `stay(boss)`)
+var stay := Callable()
 var before_fight := Callable()
 
 
@@ -253,6 +263,8 @@ static func _acts(boss) -> Array:
 	if ai == null:
 		# (a boss of the old kind, the Warden: his moves, monster_moves.gd)
 		return boss.get("_moves") if boss.get("_moves") is Array else []
+	if ai.has_method("read_acts"):
+		return ai.read_acts()
 	if ai.has_method("acts"):
 		return ai.acts()
 	return ai.get("ACTS") if ai.get("ACTS") is Array else []
@@ -270,6 +282,8 @@ static func _act(boss):
 		if boss.has_meta("prof_act"):
 			boss.remove_meta("prof_act")
 		return null
+	if ai.has_method("read_act"):
+		return ai.read_act()
 	var a = ai.get("act")
 	return a if a is Dictionary else null
 
@@ -298,6 +312,9 @@ func run(main, hero, d: String) -> void:
 	var cap := float(OS.get_environment("WS_PROFILE_CAP")) if OS.has_environment("WS_PROFILE_CAP") else 150.0
 	if OS.has_environment("WS_PROFILE_REACT"):
 		REACT = float(OS.get_environment("WS_PROFILE_REACT"))
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was_fear: bool = Fear.BOSS_FEAR
@@ -329,7 +346,7 @@ func run(main, hero, d: String) -> void:
 			res[side][player] = []
 			_res2[side][player] = []
 			for cls in classes:
-				seed(7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
+				seed(int(OS.get_environment("WS_PROFILE_SEED")) * 977 + 7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
 				var rec: Dictionary = await _fight(cls, f, player, cap)
 				res[side][player].append(rec)
 				_res2[side][player].append(rec.get("mate", {}))
@@ -411,7 +428,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		h.world = M._free_near(boss.world + boss.face * 5.0)
 		if not boss.mgr.sees(boss.world, h.world):
 			h.world = M._free_near(boss.world + Vector2(1.0, 1.0).normalized() * 3.5)
-	if kind == "queen" or kind == "cantor" or kind == "wsboss" or kind in SIDE:
+	if walk_in.is_valid():
+		# (a film from his entrance on: tools/clean_film.sh)
+		await walk_in.call(boss)
+	elif kind == "queen" or kind == "cantor" or kind == "wsboss" or kind in SIDE:
 		# (THE CARRION QUEEN AND THE CANTOR: woken as the fight begins. The run sets the hero down 6 tiles before her perch; there,
 		# fights after the first sometimes found him out of her sight and her asleep for good, he standing out of reach: the run's
 		# own place, not the game's, where she is woken as he comes up onto her eyrie)
@@ -623,6 +643,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				mv = {"am_drop": "rain", "am_arm": "floorArms", "am_grasp": "floorArms"}.get(str(lb["mark"]), mv)
 			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
 			var top: float = took * float(lb.get("roll_k", 1.0))
+			if boss.get("h2") != null and boss.h2.has_method("most_k"):
+				top = minf(top, maxf(took, float(boss.h2.most_k()) * whole))
 			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
 			if OS.has_environment("WS_PROFILE_TRACE"):
 				print("BOSSPROFILE trace %s %.2f landed %s #%d (%.0f%%; x%.2f) his act %s kitmv %s, held %.2f, dist %.2f, dangers %s" % [player, t, mv, idx, took / whole * 100.0,
@@ -679,6 +701,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				d["until"] = t + float(d["lasts"])
 				_born(boss, d, t, dangers, warned)
 			boss.h2.told.clear()
+		elif b_on and boss.h2 != null and boss.h2.has_method("told_now"):
+			for d in boss.h2.told_now():
+				d["until"] = t + float(d["lasts"])
+				_born(boss, d, t, dangers, warned)
 		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
 		if kind == "ratking":
@@ -702,6 +728,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var dl := to.length()
 		var tr: float = float(tg["r"])
+		if stay.is_valid() and stay.call(lead):
+			h._turn(to.normalized())
+			h.auto_dir = Vector2.ZERO
+			h.auto_attack = true
+			h.auto_whirl = false
+			continue
 		var esc := _escape(lead, dangers, t) if good else {}
 		if not esc.is_empty():
 			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")
@@ -715,7 +747,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			var need: float = float(esc["dist"]) / PACE + (0.3 if h._act != "" else 0.0)
 			# (not the Brawler's: his jump crouches first and is struck where he stands; he walks out)
 			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
-				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				if preload("res://scripts/bare_film.gd").ON and h.roll != null:
+					h.auto_roll = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				else:
+					h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
 				last_evade = t
 				evades += 1
 			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
@@ -750,6 +785,13 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 		if dl > 0.01:
 			h._turn(to.normalized())
+		if steer.is_valid():
+			var sw: Vector2 = steer.call(lead)
+			if sw != Vector2.ZERO:
+				h.auto_dir = Iso.to_screen(sw.x, sw.y).normalized() if sw != Vector2.INF else Vector2.ZERO
+				h.auto_attack = dl <= reach + tr + 2.0 and not RUNS
+				h.auto_whirl = SECONDS and not RUNS and dl <= reach + tr + 1.0 and Engine.get_process_frames() % 120 < 24
+				continue
 		var go := dl > reach + tr
 		var held_off := false
 		if good:
@@ -765,6 +807,14 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_dir = -Iso.to_screen(to.normalized().x, to.normalized().y).normalized()
 		else:
 			h.auto_dir = Vector2.ZERO
+			# (a film: he does not stand between him and us, but beside him: round to the nearer side, shooting as he goes)
+			if preload("res://scripts/bare_film.gd").ON and good and not melee and dl > 1.5:
+				var off_ := -to.normalized()
+				var side_ := Vector2(1, -1).normalized() * (1.0 if off_.dot(Vector2(1, -1)) >= 0.0 else -1.0)
+				var a_ := off_.angle_to(side_)
+				var w_ := off_.rotated(signf(a_) * PI / 2.0)
+				if absf(a_) > 0.45 and boss.mgr.clear(h.world.x + w_.x * 0.7, h.world.y + w_.y * 0.7, 0.3) and not dangers.any(func(x): return _inside(lead, x, h.world + w_ * 0.8)):
+					h.auto_dir = Iso.to_screen(w_.x, w_.y).normalized()
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing
@@ -786,7 +836,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	if paired:
 		mins = maxf(alive_t, 1.0) / 60.0
 	var won: bool = _all_down(boss, mate, paired)
-	var rec := {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
+	# (how much of his life is left, his mate's with it)
+	var left := 0.0
+	for x in [boss, mate]:
+		if x != null and is_instance_valid(x) and not x.dead:
+			left += float(x.life) / maxf(1.0, float(x.max_life)) / (2.0 if paired else 1.0)
+	var rec := {"left": left, "cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": b_life,
 		"basic": "slam" if kind == "eye" else ("wsboss:charge" if kind == "wsboss" else b_basic), "aside": _aside.duplicate(), "aside_n": _aside.size() / mins,
@@ -846,7 +901,8 @@ static func _basic_id(boss) -> String:
 ## A move of his begun: what it will strike, as a player reads it from his start.
 func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	# (one that tells his dangers himself: `told`)
-	if boss.h2 != null and "told" in boss.h2:
+	# (not the Warden wearing the prison: his `told` is a list of what he did, for the count; read as the others', he was never dodged at all)
+	if boss.h2 != null and "told" in boss.h2 and not boss.h2.has_method("danger"):
 		return
 	var A := _acts(boss)
 	var i := int(act.get("i", -1))
@@ -1311,6 +1367,13 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var a1: Dictionary = boss.h2.a1
 		var f := Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
 		var TU: Dictionary = WSB.D()["tune"]
+		if WSB.AR.on() and id == "wsboss:meld" and boss.h2.meld_of() == "frostbite":
+			# (anew: the round where the gale will not reach is seen while its words hang: ws_anew_paint.gd _calm)
+			var show := float(WSB.AR.MELD["its"][1]) - 0.3
+			var slam := float(WSB.AR.MELD["slam"])
+			_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(boss.world) > float(WSB.D()["tune2"]["frostbite"]["eye"]) - PAD, "show": show / rate, "len": (slam - show) / rate, "until": t + slam / rate + 0.05,
+				"act": act, "label": "wsboss:frostbite"}, t, dangers, warned)
+			return
 		if WSB.AR.on() and id in ["wsboss:charge", "wsboss:gore", "wsboss:stomp", "wsboss:frost"]:
 			_ws_turning(boss, act, id, t, rate, dangers, warned)
 			return
@@ -2557,7 +2620,7 @@ func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, w
 			d["until"] = t + (hit + 0.05) / rate
 		"wsboss:stomp":
 			var S: Dictionary = WSB.A("STOMP")
-			var R := float(TU["stomp"]["reach"])
+			var R: float = boss.h2.stomp_reach(boss)
 			var band := float(TU["stomp"]["band"])
 			var hit := float(S["hit"])
 			var foot := func() -> Vector2: return o + (face.call() as Vector2) * float(TU["stomp"]["foot"])
@@ -3228,12 +3291,14 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	var g := {}
 	var single := 0.0
 	var single_mv := ""
+	var tops := {}
 	for r in all:
 		for b in r["blows"]:
 			var k := "%s #%d" % [b["mv"], b["idx"]]
 			if not g.has(k):
 				g[k] = []
 			g[k].append(b["share"])
+			tops[k] = maxf(float(tops.get(k, 0.0)), float(b["top"]))
 			if float(b["hard"]) > 1.0 and float(b["top"]) > single:
 				single = float(b["top"])
 				single_mv = k
@@ -3259,6 +3324,9 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	for k in g:
 		ls.append("%s %.0f%% x%d" % [k, _mean(g[k]) * 100.0, g[k].size()])
 	o["  each blow landed, mean, times"] = ", ".join(ls) if not ls.is_empty() else "-"
+	var hi_k: Array = tops.keys()
+	hi_k.sort_custom(func(x, y): return tops[x] > tops[y])
+	print("BOSSPROFILE TOPS " + ", ".join(hi_k.slice(0, 8).map(func(x): return "%s %.1f%%" % [x, 100.0 * float(tops[x])])))
 	# (the good player's alone: which of his moves land on one who dodges, times a minute)
 	var gm := {}
 	var gs := 0.0
@@ -3327,6 +3395,9 @@ func film(main, hero, d: String) -> void:
 	kind = M._arg("boss") if M._arg("boss") != "" else (OS.get_environment("WS_PROFILE_BOSS") if OS.has_environment("WS_PROFILE_BOSS") else "chained")
 	var cls: String = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior").split(" ", false)[0]
 	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was: bool = Fear.BOSS_FEAR

@@ -437,6 +437,8 @@ var told_carrier := false
 var chained_beaten: Array = []
 ## (THE CHAINED FOE MADE PLAIN: whether this hero has been shown the banner the first time he met one: chained_rare.gd)
 var chained_told := false
+## (THE PORTAL, portal.gd: which of the great ones have already looked out at him in full: {10: true}; empty while it is off)
+var wheel_met := {}
 ## (THE RIFT, rift_play.gd: whether this hero has been told the one line of it, the first time he comes near one)
 var rift_told := false
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet has fallen for this hero, the first time the foreman fell: it falls
@@ -984,7 +986,9 @@ func on_kill(m) -> void:
 		_orb(at)
 		return
 	if other != null:
-		say("%s falls. %s fights on alone." % [m.title, other.title], Color("#ff8a3a"))
+		# (in their new fight the other one's cry and stance say it: act2/pair/)
+		if not preload("res://scripts/anew.gd").new_fight(m):
+			say("%s falls. %s fights on alone." % [m.title, other.title], Color("#ff8a3a"))
 		_gold(at, randi_range(12, 22) * p)
 		_item(at, 4)
 		_orb(at)
@@ -996,6 +1000,9 @@ func on_kill(m) -> void:
 			_item(at, 4 if i == 0 else (2 if deep else 1))
 		_boss_unique(m, at)
 		_orb(at)
+		# (THE PORTAL RUN: what the level's quest gave: portal_gifts.gd)
+		if main != null and main.PortalRun.quiet(main):
+			preload("res://scripts/portal_gifts.gd").gift(main, m, at)
 		# (FLESH_DUST: the Fleshmancer's runedust where he fell, held under the floor while his pit closes; the minifm none)
 		if FLESH_DUST and str(m.kind) == "fleshmancer" and main != null and main.quest610 != null:
 			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT if m.h2 == null or not m.h2.has_method("end_secs") else m.h2.end_secs() + 0.4)
@@ -1313,7 +1320,9 @@ func power() -> int:
 	if main != null and int(main.endless) > 0 and (main.in_endless or main.is_home(main.place)):
 		return main.endless_power()
 	if map != null and int(map.depth) >= 1:
-		return clampi(int(map.depth), 1, 20)
+		# (THE PORTAL RUN: the level's number, whichever floor it is laid as: portal_run.gd)
+		var as_n: int = main.PortalRun.other_level(main, int(map.depth)) if main != null else 0
+		return as_n if as_n > 0 else clampi(int(map.depth), 1, 20)
 	return _town_power()
 
 
@@ -1719,7 +1728,9 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 		p = at + Vector2(randf_range(-0.7, 0.7), randf_range(-0.7, 0.7))
 		if map == null or not map.walkable(floori(p.x), floori(p.y)):
 			p = at
-	p = _off_pits(p, at)
+	p = _off_cut(_off_pits(p, at))
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	var n := _WordDrop.new()
 	n.sheet = sheet
 	n.src = pics["word:" + w]["rect"]
@@ -1733,6 +1744,18 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 	sfx.play("rare", linear_to_db(0.8))
 
 
+## Never into a cut in the ground that will close: beside it (floor 13's two).
+func _off_cut(at: Vector2) -> Vector2:
+	# (theirs alone: floor 10's gate keeps only its monsters off, not what is dropped)
+	if main == null or main.map == null or main.map.keep_off == null or main.map.keep_off.get_method() != &"_off_it" or not main.map.keep_off.call(at.x, at.y, 0.3):
+		return at
+	for i in 24:
+		var q := at + Vector2.from_angle(i * 2.4) * (0.5 + 0.12 * i)
+		if main.map.walkable(floori(q.x), floori(q.y)) and not main.map.keep_off.call(q.x, q.y, 0.3):
+			return q
+	return at
+
+
 ## A word's own colour (art/icons.ts WORD_COLOR).
 func word_color(w: String) -> Color:
 	return Color(_words["color"].get(w, "#ffffff"))
@@ -1742,6 +1765,9 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 	# (THE DAILY FLOOR: nothing drops but the fight's life orbs)
 	if main != null and main.daily != null and kind != "orb":
 		return
+	if preload("res://scripts/bare_film.gd").ON:
+		return
+	at = _off_cut(at)
 	var n := Node2D.new()
 	var s := Sprite2D.new()
 	s.texture = _pic_tex(pic)
@@ -1797,7 +1823,7 @@ func _process(dt: float) -> void:
 	msgs = msgs.filter(func(m): return m["t"] < m["life"])
 	# (held while the floor's name is up, as the HUD holds it: hud.gd)
 	var held: bool = main != null and main.get("_hud") != null and not (main._hud.floor_card as Dictionary).is_empty()
-	if not toast.is_empty() and not held:
+	if not toast.is_empty() and not held and not (main != null and main.news_waits()):
 		toast["t"] += dt
 		if toast["t"] > (TOAST_BIG if toast["big"] else TOAST):
 			toast = {}
@@ -1890,7 +1916,8 @@ func _offer(dt: float) -> void:
 	if Words.SLOT_MOMENT and main.slot_moment_up():
 		_quiet = 0.0
 		return
-	var busy := false
+	# (THE PORTAL RUN: not as he goes into its light or is thrown out of it, nor into what is said to him: portal_town.gd)
+	var busy: bool = main.PortalRun.on() and main.portal_busy()
 	if monsters != null:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(hero.world) < BUSY_NEAR:
@@ -2145,7 +2172,7 @@ func gain_xp(n: float) -> void:
 		points += 1
 		derive()
 		hero.life = hero.max_life
-		say("Level %d!" % level, Color(0.35, 0.9, 1.0))
+		say(("Hero level %d!" if main != null and main.PortalRun.on() else "Level %d!") % level, Color(0.35, 0.9, 1.0))
 		# (`levelup`, which has no file, played nothing at all till the new sound batch, sfx.gd NEW_SOUNDS: its recorded `level_up`)
 		sfx.play("level_up" if sfx.new_on() else "levelup")
 		# THE FIRST LEVELS: a move opens with this level (game.ts gainXp, `moveOpen`): its moment on the HUD, and the news
@@ -2247,7 +2274,8 @@ func enter_place(m, st: Node2D, mons, is_floor1: bool) -> void:
 	if m == null or int(m.depth) < 1 or stands == null or m.rooms.size() <= 1:
 		return
 	var first: bool = is_floor1 and cleared == 0
-	cleared = maxi(cleared, int(m.depth) - 1)
+	# (THE PORTAL RUN: by the level's number, whichever floor it is laid as: portal_run.gd)
+	cleared = maxi(cleared, (main.PortalRun.level(main) if main != null and main.PortalRun.counts(main) else int(m.depth)) - 1)
 	# (ENDLESS MODE, NO STORY: no fallen wordsmith on an endless level: game.ts storyHere)
 	if main != null and not main.story_here():
 		return
@@ -2851,13 +2879,17 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 
 ## Floor 3's furnace still burns for this hero (game.ts furnaceBurns): one who has been down past floor 3 has it out.
 func furnace_burns() -> bool:
+	# (THE PORTAL RUN: no errand to it: portal_run.gd)
+	if main != null and main.PortalRun.on():
+		return false
 	return furnace != "out" and furnace != "done" and cleared < 3 and (main == null or int(main.way_depth) < 4)
 
 
 ## What the armourer has for this hero (game.ts armourerDue): "furnace", his quest (the ring lit, the furnace burning, not
 ## yet asked); "reward" (the furnace out); or "".
 func armourer_due() -> String:
-	if not ring_lit:
+	# (THE PORTAL RUN, no quests: portal_run.gd QUESTS; the word he gave is the Stoker's to leave)
+	if not ring_lit or main != null and main.PortalRun.quiet(main):
 		return ""
 	if furnace == "out":
 		return "reward"
@@ -2895,6 +2927,21 @@ func burn_tut_starts() -> bool:
 	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
 
 
+## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, has
+## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him ("burned", main.gd
+## talk_said). A mark stands over the armourer till he is used; nothing makes him.
+const BURN_FROM := 3
+func burn_tut_offered() -> bool:
+	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts() or main.talk_said.has("burned"):
+		return false
+	if not ring_lit or first_word_waits():
+		return false
+	for w in words:
+		if int(words[w]) > 0 and not DoorWords.is_door(w) and not (w in ["splitting", "binding"]):
+			return true
+	return false
+
+
 ## (THE FIRST BURN) Is the lesson waiting to be shown?
 func burn_tut_due() -> bool:
 	return BURN_TUT and burn_tut == "due" and main != null and int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
@@ -2904,6 +2951,8 @@ func burn_tut_due() -> bool:
 func burn_tut_end() -> void:
 	if burn_tut == "due":
 		burn_tut = "done"
+		if main != null and main.PortalRun.on():
+			main.talk_said["burned"] = [1]
 
 
 ## (THE FIRST BURN) The plain weapon the armourer gives: a white piece of the hero's own kind (own_kind: the Warrior's made his axe or
@@ -2971,6 +3020,8 @@ const TAKEN := {"leap": 0.22, "slam": 0.5, "burst": 0.3, "gone": 0.8, "top_z": 4
 ## Has the wordsmith his ask for the Meldstone (game.ts meldAskDue): the armourer has rewarded him, it is not asked, not his,
 ## and the gate down the mountain is still barred.
 func meld_ask_due() -> bool:
+	if main != null and main.PortalRun.quiet(main):
+		return false
 	return furnace == "done" and not meld_ask and meld == "" and (main == null or (int(main.way_depth) < 6 and not main.OneRun.lost(main, "meld")))
 
 

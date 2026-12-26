@@ -42,6 +42,8 @@ export function layMasque(L0: Layout, t: Told): { movers: Mover[]; more: Record<
   }
   K.fresh(R); K.dry();
   for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.isTall(i, j)) A.setWall(i, j, K.TALL);
+  // (THE NEAR WALLS OF THE PRINCE'S HALL, the two toward the eye: one course high all along, so that no wall takes the picture from his fight)
+  for (let j = hall[1] - 1; j <= hall[3] + 1; j++) for (let i = hall[0] - 1; i <= hall[2] + 2; i++) if (A.kindAt(i, j) === 2 && !A.cutAt(i, j) && !A.isTall(i, j) && (i >= hall[2] || j >= hall[3])) A.setWall(i, j, K.COURSE, false);
   const movers: Mover[] = [], windows: K.Window[] = [], couples: number[][] = [], nests: [number, number, string][] = [], runs: [string, number, number, number, number][] = [];
 
   // THE GREAT THINGS that take a wall of their own

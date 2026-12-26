@@ -137,6 +137,11 @@ func enter(where: String) -> void:
 	if not on() or main.is_home(where) or main.map == null:
 		return
 	var depth: int = main.map.depth
+	# (THE PORTAL RUN, its quests off: portal_run.gd QUESTS)
+	if main.PortalRun.mute(main):
+		if depth == 19 and main.look != null and main.look.data.get("variants", {}).has("bird"):
+			main.look.show_variant("bird", 1.0)
+		return
 	if depth == 12 and main.map.captain_jar != null:
 		# (in the side chamber nearest the Rat King's cistern; once taken, not there again: the look's state of its jar)
 		var cj: Dictionary = main.map.captain_jar
@@ -211,7 +216,7 @@ func _jar_variant(cj: Dictionary) -> String:
 
 ## What the armourer has for this hero of the songbird: his ask (the Princess fallen), or the three parts brought; "".
 func bird_due() -> String:
-	if not on():
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if bird_whole():
 		return "birdGive"
@@ -224,7 +229,7 @@ func bird_due() -> String:
 
 ## What the stranger has for this hero: his ask for a whole court (a royal's card held), or the four brought; "".
 func court_due() -> String:
-	if not on() or court == "given":
+	if not on() or court == "given" or main.PortalRun.quiet(main):
 		return ""
 	var cards: Dictionary = main.loot.cards
 	var all := true

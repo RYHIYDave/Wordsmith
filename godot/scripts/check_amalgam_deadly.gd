@@ -41,7 +41,8 @@ class Far extends Node:
 func _trial(cls: String, f: int) -> void:
 	await super._trial(cls, f)
 	h.loadout.front[0] = ["fire"]
-	h.loadout.front[1] = ["power"]
+	# (WS_LEVEL, portal_run.gd: at a level under 6 he has the one word)
+	h.loadout.front[1] = ["power"] if M.PortalRun.as_level <= 0 or M.PortalRun.as_level >= 6 else []
 	M.loot.derive()
 
 
@@ -88,7 +89,7 @@ func run(main, hero, d: String) -> void:
 	for cls in classes:
 		for hand in hands:
 			for n in fights:
-				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0))
+				seed(9000 + 31 * all.find(cls) + 1000 * (n + int(M._arg("from"))) + (5 if hand == "middling" else 0))
 				REACT = 0.6
 				_opens = []
 				_used = {}
@@ -100,6 +101,6 @@ func run(main, hero, d: String) -> void:
 				var gaps := {}
 				for o in _opens:
 					gaps[o[0]] = snappedf(minf(float(gaps.get(o[0], 99.0)), float(o[1])), 0.01)
-				print("AMDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "used": _used.duplicate(), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
+				print("AMDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "used": _used.duplicate(), "life": r["life"], "left": snappedf(float(r["left"]), 0.01), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix("ratking:"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001), snappedf(float(b["t"]), 0.1)]), "warned": least, "stood": gaps}))
 	print("AMDEADLY done")

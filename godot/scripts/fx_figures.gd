@@ -103,7 +103,7 @@ func read(m: Object) -> int:
 	return bits
 
 
-## (one whose dots are places in a list of colours, 0 nothing there: the giant Rat King, act2/ratking_ink.gd)
+## (one whose dots are places in a list of colours, 0 nothing there: the giant Amalgamation, amalgam_ink.gd)
 static var _flat_inked: ShaderMaterial
 static func _flat_material(inked := false) -> ShaderMaterial:
 	if inked:
@@ -330,10 +330,7 @@ func follow() -> void:
 		var listed: bool = Anew.listed(sp)
 		var colours: Texture2D = null if listed else Numbered.list(sp.material)
 		over.visible = sp.visible if listed else true
-		if listed and m.kind == "ratking":
-			# (the giant Rat King, so big that half of it says it)
-			tint.a *= 0.5
-		elif listed and m.kind == "censor":
+		if listed and m.kind == "censor":
 			# (he is black and white, and stays it)
 			tint.a *= 0.3
 		# (the giant Amalgamation, bigger still, and all of it fine bones: amalgam.gd tint_k; gone while it is not to be seen)

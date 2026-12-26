@@ -52,6 +52,7 @@ static func on() -> bool:
 
 const PW := preload("res://scripts/phone_words.gd")
 const QOF := preload("res://scripts/quests_one_floor.gd")
+const PortalRun := preload("res://scripts/portal_run.gd")
 
 
 # --- the floors past the last built ---
@@ -79,6 +80,8 @@ static func steps_of(s: Dictionary) -> Array:
 
 ## A floor's name in running text; past the last built its number before it.
 static func name_at(main, floor_n: int, level := 0) -> String:
+	if PortalRun.on() and level > 0:
+		return "Level %d" % number(main, level)
 	var nm: String = PW.running(PW.name_of(floor_n))
 	if level > 0:
 		return "floor %d, %s" % [number(main, level), nm]
@@ -87,6 +90,9 @@ static func name_at(main, floor_n: int, level := 0) -> String:
 
 ## Where his town leads down to.
 static func way_name(main) -> String:
+	# (THE PORTAL RUN: the level; its place is the wheel's to say)
+	if PortalRun.on():
+		return "Level %d" % PortalRun.level(main)
 	if int(main.endless) > 0:
 		return name_at(main, int(main.endless_floor), int(main.endless))
 	return name_at(main, main.way_down())
@@ -94,6 +100,8 @@ static func way_name(main) -> String:
 
 ## A saved hero's line on the start screen and his card: "level 7, the Headsman's Yard", the floor he is on or goes down to.
 static func line_of(main, s: Dictionary) -> String:
+	if PortalRun.on():
+		return "Hero level %d, %s" % [maxi(1, int(s.get("level", 1))), PortalRun.name_in(s)]
 	var lv := maxi(1, int(s.get("level", 1)))
 	var e := int(s.get("endless", 0))
 	var k = s.get("keep")
@@ -113,6 +121,8 @@ static func mid_floor(main, cls: String) -> String:
 	var k = s.get("keep") if s is Dictionary else null
 	if not (k is Dictionary) or not str(k.get("place", "")).begins_with("floor"):
 		return ""
+	if PortalRun.on():
+		return PortalRun.name_in(s)
 	return name_at(main, int(str(k["place"]).trim_prefix("floor")), int(s.get("endless", 0)) if k.get("endless", false) else 0)
 
 
@@ -122,6 +132,9 @@ static func mid_floor(main, cls: String) -> String:
 static func past(main, n: int) -> bool:
 	if int(main.endless) > 0:
 		return true
+	# (THE PORTAL RUN: by where he has been, not by its number)
+	if PortalRun.counts(main):
+		return PortalRun.past(main, n)
 	return (int(main.map.depth) if main.map != null and not main.is_home(main.place) else maxi(int(main.way_depth), int(main.loot.cleared) + 1)) > n
 
 

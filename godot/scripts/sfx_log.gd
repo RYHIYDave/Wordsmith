@@ -96,6 +96,13 @@ func _cry(who: String, kind: String) -> bool:
 	return ok
 
 
+func play_file(file: String, volume_db := 0.0) -> void:
+	var turn := _next
+	super(file, volume_db)
+	if _next != turn:
+		_note(file, last_player, volume_db)
+
+
 func play_path(path: String, volume_db := 0.0) -> void:
 	var before := last_player
 	var at := _line_at.duplicate()

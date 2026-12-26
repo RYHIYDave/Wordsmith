@@ -247,8 +247,8 @@ func _measure(f: String, what: String, i: int) -> void:
 		sum += Watch.sums[key][0]
 		top.append([key, Watch.sums[key][0] / 1000.0 / n, float(Watch.sums[key][1]) / n])
 	top.sort_custom(func(a, b): return a[1] > b[1])
-	_put("RUN floor %s %s %d | watched script %.2f ms a frame | process %.2f (middle) | draw calls %d | commands %d" % [f, what, i, sum / 1000.0 / n,
-		proc[n / 2], draws[n / 2], objs[n / 2]])
+	_put("RUN floor %s %s %d | watched script %.2f ms a frame | process %.2f (middle), %.2f (longest) | draw calls %d | commands %d" % [f, what, i, sum / 1000.0 / n,
+		proc[n / 2], proc[n - 1], draws[n / 2], objs[n / 2]])
 	for t in top.slice(0, int(_env("WS_FRAME_TOP", "25"))):
 		_put("    %-52s %7.3f ms  %7.2f times" % t)
 

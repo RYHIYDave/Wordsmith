@@ -1,7 +1,8 @@
 // THE GUNSLINGER'S MOVES, DECEMBER'S, UNCHANGED (docs/mockups/heroes6_idles/spellslinger_idle.ts at 49fc64c6c): standing, the glide, running, the shots, the reload. A gunslinger's
 // dance: smooth, balanced, gliding; he goes on the balls of his feet, his hips pivoting over them, both wands always with him and always ready, the duster a beat behind.
 import { SS_B, SS_HUNCH, T, FR, ease, fromChest, inChest, rise, rnd, slerp, spark, bolt, wristCap } from './spellslinger';
-import type { Ctx, Dir, Moment } from './spellslinger';
+import type { Ctx, Dir, Held, Moment } from './spellslinger';
+import type { Light } from './spellslinger_anew_lights';
 import { add, cross, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Posed, V3 } from '../skeleton';
 import { RUN_CARRY } from '../../dev/brawler_moves';
@@ -120,6 +121,8 @@ export function flatAt(side: 1 | -1, on: 'toe' | 'heel', x: number, y: number, t
 }
 
 /** The breath: in (1) and out (-1), twice a round. */
+/** A CURL OF SMOKE off a wand's end: where what left it between `a` and `b` seconds ago is by now, from its foot up; it climbs `up` lengths a second and winds. */
+export const curl = (from: V3, a: number, b: number, up: number): V3[] => Array.from({ length: 7 }, (_, i) => { const q = a + ((b - a) * i) / 6; return add(from, [Math.sin(q * 13) * 4.2 * q ** 0.7, Math.cos(q * 11) * 3.2 * q ** 0.7 - 1.2 * q, 0.8 + up * q]); });
 const breath = (t: number): number => Math.sin((2 * Math.PI * 2 * t) / IDLE_LONG);
 
 export function idleAt(t: number): Moment {
@@ -231,6 +234,18 @@ export function idleAt(t: number): Moment {
   const holdRoll = 15 * (rise(t, SPIN.a, SPIN.b) - rise(t, SPIN.e, SPIN.f)) - 70 * (rise(t, SPIN.c, SPIN.d) - rise(t, SPIN.e, SPIN.f));
   return {
     pose, aimL, aimR, sway, orbit, capR, rollR: holdRoll,
+    glow: (at) => {
+      const out: Light[] = [], f = Math.round(t / FR);
+      if (spinPhi !== null) out.push({ k: 'trail', at: Array.from({ length: 9 }, (_, j) => at.tips(idleAt(Math.max(SPIN.b, t - j * FR * 0.2)))[1]), w: 4.6, hot: 0.6, seed: f });
+      if (t >= SPIN.c + FR && t < SPIN.d + 2 * FR) { const k = (t - SPIN.c - FR) / (SPIN.d - SPIN.c); out.push({ k: 'bloom', at: at.tipR, r: 6.4 - 2.6 * k }, { k: 'bolt', a: add(at.tipR, [0, 0, 1]), b: add(at.tipR, [1.4 * rnd(5, 1), 1.4 * rnd(6, 1), 7]), seed: 61, n: 4, jag: 1.3 }); }
+      // (the smoke: born at the muzzle as long as it is held up, one curl of it; then it leaves it and thins)
+      const born = t - (SPIN.d - FR), old = Math.max(0, t - SPIN.e);
+      if (born > FR && old < 0.4) out.push({ k: 'smoke', at: curl(at.tipR, old, Math.min(0.42, born), 21), w: 2.6, u: old / 0.4 });
+      // (his other hand's knuckles crackle, each bolt held for three pictures)
+      const crack = rise(t, SPIN.b - 0.04, SPIN.b + 0.1) * (1 - rise(t, SPIN.e, SPIN.e + 0.16)), n = Math.floor(f / 3);
+      if (crack > 0.05 && n % 3 !== 2) { const d = norm(sub(at.s.handL, at.s.elbowL)), kn = add(at.s.handL, mul(d, 2.6)); out.push({ k: 'bolt', a: kn, b: add(kn, add(mul(d, 3.0 + 2 * Math.abs(rnd(n, 1))), [1.6 * rnd(n, 5), 1.6 * rnd(n, 6), 2.6 + 2 * Math.abs(rnd(n, 7))])), seed: n * 7, n: 4, jag: 0.9, w: 1.5 }); }
+      return out;
+    },
     fx: (c, at) => {
       // the arc of light behind the whirling muzzle: where its tip was over the last frame and a half
       if (spinPhi !== null) {
@@ -408,6 +423,14 @@ export function walkAt(t: number): Moment {
   const sw: V3 = [-1.8 * T - 0.6 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.4 * T * Math.cos(W - 2 * Math.PI * mid - 1.2), 0.8 * T + 0.4 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
   return {
     pose, aimL: ahead3(-5 + 3 * sweep), aimR: ahead3(-5 - 3 * sweep), sway: sw, orbit: ((2 * Math.PI) / 5) * ph, pistol: 1,
+    // (a scrap of light off the rowel as a heel is lowered)
+    glow: ({ s }) => (['L', 'R'] as const).flatMap((side): Light[] => {
+      const q = (((ph + (side === 'L' ? 0 : 0.5)) % 1) + 1) % 1 - 0.08, age = q / 0.16;
+      if (q < 0 || q > 0.115) return [];
+      const heel = side === 'L' ? s.heelL : s.heelR, bk = norm(sub(heel, side === 'L' ? s.toeL : s.toeR)), ac = norm(cross(bk, [0, 0, 1]));
+      const v = add(mul(bk, 3.0), add(mul(ac, side === 'L' ? 0.8 : -0.8), [0, 0, 3.2]));
+      return [{ k: 'chip', at: add(add(heel, mul(bk, 1.6)), add(mul(v, 0.1 + 0.9 * age), [0, 0, 1.0 - 1.6 * age * age])), dir: v, long: 7.4 - 2 * age, wide: 3.4, t: age < 0.6 ? 4 : 3 }];
+    }),
     fx: (c) => {
       // HIS SPURS STRIKE CYAN SPARKS as each heel is lowered onto the floor, kicked up and back off the rowel
       const { s } = c.w;
@@ -506,6 +529,8 @@ export function runAt(t: number): Moment {
   const aimR = ahead3(-4 + 3 * turn);
   return {
     pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * 2 * ph, pistol: 1,
+    // (the light of each wand blown back over its barrel by his own wind, as a torch's is, licking up and down with his steps)
+    glow: (at) => [at.tipL, at.tipR].map((q, n): Light => { const lick = Math.sin(W * 2 + n * 2.1), long = 1 + 0.16 * Math.sin(W * 3 + n); return { k: 'trail', at: [0, 1, 2, 3, 4].map((i) => add(q, [-i * 1.9 * long, 0, i * (0.95 + 0.22 * lick) - i * i * 0.05]) as V3), w: 4.4, hot: 0, seed: n, run: Math.round(ph * 28) % 7, behind: 0 }; }),
     fx: (c) => {
       // THE MUZZLES STREAM CYAN: where each tip was a moment ago, hanging in the air he has left behind (the floor's way
       // back, as fast as he goes), thinning out
@@ -688,6 +713,15 @@ export function shotsAt(t: number, s1: 1 | -1, s2: 1 | -1 | 0, gap: number): Mom
   const sw: V3 = [-1.2 * T - 2.2 * T * jolt + 0.8 * T * lean, -2.0 * T * turn, 0.6 * T + 1.4 * T * jolt];
   return {
     pose, aimL: aimOf(1, L), aimR: aimOf(-1, R), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62, pistol: 1,
+    glow: (at) => ([[1, uL], [-1, uR]] as [1 | -1, number][]).flatMap(([side, u0]): Light[] => {
+      const tip = side > 0 ? at.tipL : at.tipR, { part, k } = part3(u0), out: Light[] = [], age = u0 - TK3.draw;
+      if (part === 'draw' && k > 0.45) out.push({ k: 'bloom', at: tip, r: 2.6 + (3.2 * (k - 0.45)) / 0.55 });
+      if (age < -1e-6 || age > 0.62) return out;
+      // (the shot went off where the wand's end was then, the way it lay; there its fire stays as the wand is thrown up out of it)
+      if (age < 3 * FR - 1e-6) { const q = side > 0 ? 0 : 1, then = shotsAt(t - age, s1, s2, gap), end = at.tips(then)[q]; out.push({ k: 'flare', at: end, dir: norm(add(mul(at.ways(then)[q], 0.8), mul(norm(sub(TARGET, end)), 0.2))), i: Math.min(2, Math.floor(age / FR + 1e-6)), seed: side > 0 ? 3 : 6 }); }
+      if (age > FR && age < 0.6) out.push({ k: 'smoke', at: curl(tip, Math.max(0, age - 0.24), age, 24), w: 2.7, u: age / 0.6 });
+      return out;
+    }),
     fx: (c, at) => {
       for (const [side, u0] of [[1, uL], [-1, uR]] as [1 | -1, number][]) {
         const tip = side > 0 ? at.tipL : at.tipR;
@@ -910,7 +944,24 @@ export function reload2At(t: number): Moment {
     // 4 by 4, ruling A)
     rollL: -50 * rise(t, RL2.spin1 - 0.16, RL2.spin1 - 0.04) * (1 - rise(t, RL2.cock - 0.1, RL2.cock + 0.04)),
     fx: (c, at) => reloadLights(c, at, t, reload2At, 0),
+    glow: (at) => reloadGlow(at, t, reload2At, 0),
   };
+}
+/** The reload's lights, whole: a torn arc behind each spinning muzzle; the six spent charges, a small flame each, that fall and die on the floor; the snap. */
+function reloadGlow(at: Held, t: number, self: (t: number) => Moment, drift: number): Light[] {
+  const out: Light[] = [], from = RL2.spin0 + 0.08, flung = RL2.jolt + FR;
+  if (t >= from && t < RL2.spin1) { const was = Array.from({ length: 9 }, (_, j) => at.tips(self(Math.max(from, t - j * FR * 0.2)))); for (const q of [0, 1] as const) out.push({ k: 'trail', at: was.map((w) => w[q]), w: 4.6, hot: 0.6, seed: q + Math.round(t / FR) }); }
+  if (t >= flung) {
+    const sk = solve(SS_B, { ...standing(SS_B), ...self(flung).pose } as Posed), g = 320 * T;
+    for (const side of [1, -1] as const) for (let i = 0; i < 3; i++) {
+      const dt = t - flung - i * 0.025, p0: V3 = add(side > 0 ? sk.handL : sk.handR, [0.6 * rnd(i, side), side * (0.8 + 0.5 * i), 2.5]), v: V3 = [4 + 6 * rnd(i, side + 5), side * (16 + 6 * Math.abs(rnd(i, side + 9))), 8];
+      if (dt < 0) continue;
+      const land = (v[2] + Math.sqrt(v[2] * v[2] + 2 * g * (p0[2] - 0.4))) / g, td = Math.min(dt, land), die = (dt - land) / 0.25, p: V3 = [p0[0] + v[0] * td - drift * dt, p0[1] + v[1] * td, Math.max(0.5, p0[2] + v[2] * td - 0.5 * g * td * td)];
+      if (die < 0.7) out.push({ k: 'chip', at: p, dir: die < 0 ? [v[0], v[1], v[2] - g * td] : [v[0], v[1], 0], long: die < 0 ? 8.4 : 7.4 - 2 * die, wide: die < 0 ? 4 : 3.6, t: die < 0 ? 5 : die < 0.4 ? 4 : 3 });
+    }
+  }
+  if (t >= RL2.snap - 1e-6 && t < RL2.snap + 3 * FR) { const k = (t - RL2.snap) / (3 * FR); for (const q of [at.tipL, at.tipR]) out.push({ k: 'bloom', at: q, r: 7 - 3.6 * k }); }
+  return out;
 }
 /** The reload's lights at `t`: the arcs, the spent charges, the snap's flare, the nova. `self`: the move they belong to; `drift`: how fast the floor goes back under him. */
 function reloadLights(c: Ctx, at: { tipL: V3; tipR: V3 }, t: number, self: (t: number) => Moment, drift: number): void {
@@ -981,7 +1032,7 @@ export function reloadRunAt(t: number, quick: number): Moment {
   const r = reload2At(Math.min(t, RL2.settle - 1e-3)), g = runAt(t / quick), p: Partial<Bones> = { ...g.pose };
   for (const k of ['lhIn', 'lhx', 'lhy', 'lhz', 'le', 'rhIn', 'rhx', 'rhy', 'rhz', 're'] as const) (p as Record<string, number | undefined>)[k] = r.pose[k];
   p.twist = (g.pose.twist as number) * 0.45 + ((r.pose.twist as number) ?? 0);
-  return { ...r, pose: p, sway: g.sway, fx: (c, at) => reloadLights(c, at, t, (q) => reloadRunAt(q, quick), RUN_CARRY / quick) };
+  return { ...r, pose: p, sway: g.sway, fx: (c, at) => reloadLights(c, at, t, (q) => reloadRunAt(q, quick), RUN_CARRY / quick), glow: (at) => reloadGlow(at, t, (q) => reloadRunAt(q, quick), RUN_CARRY / quick) };
 }
 /** From one way a wand points to another, by way of straight up before him. */
 const rolledUp = (a: V3, b: V3, k: number): V3 => { const top = norm([0.3, 0, 1]), q = slerp(a, top, Math.min(1, k * 1.7)); return slerp(q, b, ease(Math.max(0, (k - 0.35) / 0.65))); };

@@ -5,7 +5,8 @@
 ##   THEIR BEDS: one laid near a ward bed lies in it (as the floor's monsters.json has it, its `a1`), drawn lying (list `abed`), facing as
 ##     the bed has it; struck, or the hero passing within 3.5 tiles in its sight (at a moment of its own), it RISES (list `rise`, 2.3 s:
 ##     its feet on the floor at 1.32 s, stood at 1.96, carried 0.36 tiles on clear of the bed's iron). In its bed, and rising, it is not
-##     brought down until it has stood.
+##     brought down until it has stood. One laid there by the Physician's new fight (ph_hall.gd _woken) rises quicker (its `a1` `rate`) and
+##     to a place on the floor looked for beforehand (`tx`, `ty`), whatever solid its bed is.
 extends "res://scripts/act1/act1.gd"
 
 const GAIT := {"pace": 0.8, "cycle": 1.0 / 8.0, "setOff": 0.0, "halt": 0.0, "stopAt": 1.1, "slack": 0.3, "trueBack": true}
@@ -51,10 +52,26 @@ func call_up(wait: float) -> void:
 	a1["wait"] = wait
 
 
+## THE HOUSE OF QUIET PAINTED ANEW HAS LOWER BEDS (house_anew.gd): there one lies so many picture pixels lower, till its feet are on the floor.
+const LOWER := 9.0
+
+static func lower(mgr) -> float:
+	return LOWER if mgr.main != null and mgr.main.look != null and mgr.main.look.get("anew") != null else 0.0
+
+
+## (monster.gd _place: half the picture pixels it is drawn off the floor)
+func lift(m) -> float:
+	# (`tx`: in a bed of the Physician's own, ph_hall.gd: as high as ever)
+	if int(a1.get("bed", 0)) == 0 or a1.has("tx"):
+		return 0.0
+	var up := 0.0 if act == null else clampf((float(act["t"]) - 0.7) / (float(RISE["feet"]) - 0.7), 0.0, 1.0)
+	return -0.5 * lower(m.mgr) * (1.0 - up)
+
+
 func tick(m, dt: float, dist: float, hero) -> bool:
 	if int(a1.get("bed", 0)) == 2 and (act == null or ACTS[act["i"]]["id"] != "patient:rise"):
 		# (its rising broken off: it is up at once, where its rising would have left it, clear of the bed)
-		m.world = Vector2(a1["lx"], a1["ly"]) + Vector2(a1["bfx"], a1["bfy"]) * float(RISE["step"])
+		m.world = _stands()
 		a1["bed"] = 0
 	if int(a1.get("bed", 0)) != 1:
 		return false
@@ -71,6 +88,13 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	return float(a1["wait"]) > 0.0
 
 
+## Where it stands once it has risen.
+func _stands() -> Vector2:
+	if a1.has("tx"):
+		return Vector2(a1["tx"], a1["ty"])
+	return Vector2(a1["lx"], a1["ly"]) + Vector2(a1["bfx"], a1["bfy"]) * float(RISE["step"])
+
+
 func forced(_m) -> int:
 	return 1 if (int(a1.get("bed", 0)) == 1 and int(a1.get("go", 0)) == 1 and float(a1.get("wait", 0.0)) <= 0.0) else -1
 
@@ -81,6 +105,8 @@ func start(m, a: Dictionary, _hero) -> void:
 	# (it rises facing as it lay, the way its picture of rising is drawn)
 	m.face = Vector2(a1["bfx"], a1["bfy"])
 	act["hand"] = hand_of(true, m.face, m.art)
+	if a1.has("rate"):
+		act["rate"] = float(a1["rate"])
 	a1["bed"] = 2
 
 
@@ -109,6 +135,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			m.mgr.sfx.play_new_gap("patient_rise", 0.4, linear_to_db(0.7))
 		# (leaning out, pushing off the bed and up: carried on clear of its iron as they stand)
 		var k := func(t: float) -> float: return clampf((t - float(RISE["feet"])) / (float(RISE["up"]) - float(RISE["feet"])), 0.0, 1.0)
+		if a1.has("tx"):
+			m.world = Vector2(a1["lx"], a1["ly"]).lerp(_stands(), float(k.call(t1)))
+			return
 		m.world += m.face * (float(k.call(t1)) - float(k.call(t0))) * float(RISE["step"])
 		return
 	if a["id"] != "patient:scream":
