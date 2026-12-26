@@ -99,9 +99,24 @@ func _whole() -> void:
 
 func _play_whole(cls: String, n: int, w: String) -> void:
 	var at := {"boss": -1.0, "life": 0.0, "flasks": 0, "falls_way": 0, "fell": 0, "down": false, "by": []}
+	# (who took how much of him on the way, in whole lives; the hardest blow)
+	var took := {}
+	var top := [0.0, ""]
+	var seen := [0]
 	var watch := func() -> void:
 		if not is_instance_valid(M) or M.is_home(M.place):
 			return
+		while h.blow_log != null and seen[0] < h.blow_log.size():
+			var q: Dictionary = h.blow_log[seen[0]]
+			seen[0] += 1
+			var k := (float(q.get("dmg", 0.0)) + float(q.get("barrier", 0.0))) / maxf(1.0, h.max_life + h.max_barrier)
+			var by = q.get("by")
+			var who: String = str(by.kind) if by != null and is_instance_valid(by) else str(h.struck_by)
+			if at["boss"] < 0.0:
+				took[who] = snappedf(float(took.get(who, 0.0)) + k, 0.01)
+			if k > float(top[0]):
+				top[0] = snappedf(k, 0.001)
+				top[1] = who
 		var b = _the_boss()
 		if at["boss"] < 0.0 and b != null and not b.waits and b.state != "sleep" and b.world.distance_to(h.world) < 15.0:
 			at["boss"] = over.clock - over.t0
@@ -122,7 +137,7 @@ func _play_whole(cls: String, n: int, w: String) -> void:
 	var got: Dictionary = await race(M, h)
 	M.get_tree().process_frame.disconnect(watch)
 	print("WHOLE " + JSON.stringify({"card": M._arg("whole"), "n": n, "cls": cls, "word": w, "seed": M._arg("seed"), "won": M.home_way != null and M.home_way.state != "", "falls": at["fell"], "falls_way": at["falls_way"], "by": at["by"],
-		"to_boss": roundi(at["boss"]), "life_there": at["life"], "flasks_there": at["flasks"], "secs": roundi(over.clock - over.t0), "low": snappedf(got["low"], 0.01), "drunk": got["flasks"]}))
+		"to_boss": roundi(at["boss"]), "life_there": at["life"], "flasks_there": at["flasks"], "secs": roundi(over.clock - over.t0), "low": snappedf(got["low"], 0.01), "drunk": got["flasks"], "took": took, "top": top}))
 
 
 ## What a hero of level `n` has: his level, his points, his gear.

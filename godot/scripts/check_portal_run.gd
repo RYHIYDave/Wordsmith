@@ -1066,8 +1066,14 @@ func _title_says() -> String:
 ## A new hero from the start screen: level 1; closed in the middle of it.
 func _app1() -> void:
 	var C = _hand()
+	h.walked = 0.0
 	M._title_picked("warrior", "normal", "town")
 	await C._go(1.5)
+	await _shot("new_1")
+	await C._go(3.0)
+	await _shot("new_2")
+	await C._go(4.0)
+	await _shot("new_3")
 	_line(M.place == "floor1" and PR.level(M) == 1 and M._hud._place_name() == "Level 1, the Warden's Tomb", "a new hero picked: at once on level 1, %s" % M._hud._place_name())
 	var dead: int = await C._fight(12.0)
 	await C._close()
