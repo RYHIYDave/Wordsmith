@@ -244,6 +244,9 @@ static var _white: Texture2D = null
 
 
 static func mat(name: String) -> ShaderMaterial:
+	# (his four clouds painted: ws_anew_air.gd)
+	if name.begins_with("air-"):
+		return load("res://scripts/act3/ws_anew_air.gd").mat(name)
 	if not _mats.has(name):
 		var base: String = name.get_slice("_", 0)
 		var m := ShaderMaterial.new()

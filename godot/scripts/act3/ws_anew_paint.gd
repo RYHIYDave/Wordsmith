@@ -17,6 +17,9 @@ const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 const Sail := preload("res://scripts/act3/ws_anew_sail.gd")
 const Forge := preload("res://scripts/act3/ws_anew_forge.gd")
 const Hall := preload("res://scripts/act3/ws_hall.gd")
+## (HIS FOUR CLOUDS PAINTED, wind_anew.gd; `--windanew=0`: as they were, here)
+const Wind := preload("res://scripts/wind_anew.gd")
+const Air := preload("res://scripts/act3/ws_anew_air.gd")
 const RIME := Color("#a8d0f4")
 const ROTTEN := Color("#34601c")
 const BURNT := Color("#120a12")
@@ -1243,7 +1246,10 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 								warm = k2
 								way = d
 					S.light(q, r * 1.25, "poison", 0.5 * g_)
-					S.gas(int(s["k"]) % 5, q, whole, g_, warm, way)
+					if Wind.WIND_ANEW:
+						Air.fumes(S, int(s["k"]) % 5, q, whole, g_, warm, way)
+					else:
+						S.gas(int(s["k"]) % 5, q, whole, g_, warm, way)
 				elif boom >= 0.0:
 					S.soak(q, whole * 1.05, Color("#1a1214"), 1.0 * c01((2.4 - boom) / 1.0))
 					if boom < 0.55:
@@ -1464,6 +1470,14 @@ static func _veiled(S, q: Vector2, up: float, r: float) -> float:
 
 ## SCALD'S STEAM: one great heaped cloud as high as his shade's shoulders, only its head and the ring of its staff looking out; both beams light it from within.
 static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float) -> void:
+	if Wind.WIND_ANEW:
+		var both: Array = []
+		for kind in ["fire", "frost"]:
+			var B := WM.scald_beam_at(t, kind)
+			if not B.is_empty():
+				both.append([(K.at(w + _beam_way(f, float(B["ang"]))) - o).normalized(), kind, 0.45 + 0.55 * float(B["on"])])
+		Air.steam(S, o, both, t, a, P._clock)
+		return
 	S.dim(o + Vector2(-14, 4), 132.0, 0.4 * a)
 	var ways: Array = []
 	for kind in ["fire", "frost"]:
@@ -1499,6 +1513,9 @@ static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float)
 
 ## (THE WREATH, as November's: a closed bank of whirling snow round the calm, just outside it, higher behind him than before; within it the paving is bare and dark; there from the moment his words hang, low, and rising)
 static func _wreath(S, o: Vector2, E: float, on: float, ck: float) -> void:
+	if Wind.WIND_ANEW:
+		Air.gale(S, K.at(Vector2(12, 12)), Iso.to_world(o), 8.0, E, 0.0, on)
+		return
 	for i in 30:
 		var g := TAU * (i + 0.35 * _h(i, 22.0)) / 30.0 + ck * 0.8
 		var r := E * 45.25 * (1.12 + 0.07 * _h(i, 23.0))
@@ -1513,6 +1530,10 @@ static func _wreath(S, o: Vector2, E: float, on: float, ck: float) -> void:
 static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float, on: float, ck: float) -> void:
 	if not AF.own():
 		S.soak(mid, R * 47.0, RIME, 0.4 * on)
+	if Wind.WIND_ANEW:
+		S.light(o, E * 44.0, "fire", 0.5 * on)
+		Air.gale(S, mid, w, R, E, on)
+		return
 	var s = S.patch("driven", mid, Vector2(R * 46.0, R * 23.0), Color(1, 1, 1, on))
 	if s != null:
 		s.material.set_shader_parameter("him", w - Vector2(12, 12))
@@ -1555,6 +1576,7 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 	var him = p.get("src")
 	var hw: Vector2 = him.world if him != null and is_instance_valid(him) else C
 	var ck: float = P._clock
+	var painted: bool = Wind.WIND_ANEW
 	S.light(K.at(C + side * (R - safe * 0.5)), 120.0, "fire", 0.5 * c01(t / 0.4) * c01((float(p["dur"]) - 0.6 - t) / 0.5))
 	var front := float(A["front"]) - R
 	var tail := float(A["tail"]) - R
@@ -1574,6 +1596,9 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			else:
 				S.smoke(o + Vector2(0, -5), Vector2(30 + 26 * u, 10 + 7 * u), SNOW, 0.85 * (1.0 - u), o.y)
 		var up := c01((t - out + 0.7) / 0.7)
+		if painted:
+			Air.avalanche(S, C, f, side, R, -R, -R - 4.0, edge, hw - C, up * 0.62, ck)
+			return
 		if up > 0.0:
 			for i in 9:
 				var q := -R * 0.94 + i * (R * 0.94 + edge - 0.7) / 8.0
@@ -1587,14 +1612,16 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 	# (what is left when it has gone by: rags of it, melting)
 	if front >= R:
 		S.soak(K.at(C - side * safe * 0.5), (R - safe * 0.5) * 44.0, RIME, 0.75 * fade)
-	if tail < R:
+	if painted:
+		Air.avalanche(S, C, f, side, R, front, tail if tail > -R + 0.05 else -R - 4.0, edge, hw - C, 0.62 + 0.38 * c01((t - out) / 0.18), ck)
+	if tail < R and not painted:
 		var s = S.patch("river", K.at(C), Vector2(R * 46.0, R * 23.0), Color.WHITE)
 		if s != null:
 			s.material.set_shader_parameter("way", f)
 			s.material.set_shader_parameter("side", side)
 			s.material.set_shader_parameter("ends", Vector4(front, tail if tail > -R + 0.05 else -R - 4.0, edge, 0.0))
 			s.material.set_shader_parameter("him", hw - C)
-	if tail < R:
+	if tail < R and not painted:
 		# THE HEAD
 		if front < R - 0.1:
 			for i in 16:
@@ -1658,7 +1685,7 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 	fade = minf(fade, c01(1.0 - (t - out - float(AV["cross"]) - float(AV["stream"]) - float(AV["tail"])) / 0.4))
 	var L := sqrt(maxf(0.0, R * R - edge * edge)) - 0.3
 	var steep := absf(way.y) > 0.3
-	for i in 26 if steep else 15:
+	for i in 0 if painted else 26 if steep else 15:
 		var s := -L + 2.0 * L * i / (25.0 if steep else 14.0)
 		if s > front:
 			continue
@@ -1677,6 +1704,10 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			var u := fposmod(t * 1.6 + _h(i, 46.0), 1.0)
 			var o := K.at(b)
 			var away := (K.at(C + f) - K.at(C)) * 0.9 * u
+			if painted:
+				if i % 3 == 0:
+					Air.over_rim(S, o, away, u, i)
+				continue
 			# (at the back it goes down behind the floor)
 			S.thing("puff%d" % (i % 4), floori(ck * 9.0 + i) % 4, o + away + Vector2(0, 230.0 * u * u), o.y - 60.0 if away.y < 0.0 else o.y + 40.0, (1.0 - u) * (0.0 if away.y < 0.0 and u > 0.35 else 1.0), 1.0, 0.75 * (1.0 - 0.4 * u), 0, Color(0.86, 0.94, 1.0))
 
