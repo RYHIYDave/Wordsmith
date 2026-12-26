@@ -48,8 +48,8 @@ function many<T extends object>(keys: readonly (readonly [number, Partial<T>, Go
 }
 
 // --- WHAT IS SAID OF HIM -------------------------------------------------------------------------------------------------------------------------------------
-/** His body; `seen`: how far he turns his face to whoever looks (0 to 1: he is painted from eight sides, and his face is his). */
-interface Body extends Pose { seen: number; short: number; wide: number }
+/** His body; `seen`: how far he turns his face to whoever looks (0 to 1: he is painted from eight sides, and his face is his); `nod`: the staff's skull (art/fleshmancer_anew.ts Extra). */
+interface Body extends Pose { seen: number; short: number; wide: number; nod: number }
 type BodyKey = readonly [number, Partial<Body>, Go?];
 /** THE GREAT ARM. Planted: where its knuckles are on the floor, which way its fingers look (degrees to his left), how steep the back of it stands (the heel of the hand comes up as he goes past it).
  * In the air: its wrist, its way, how open; `palm`: its palm to who stands before him. */
@@ -99,7 +99,7 @@ interface Ran { body: (t: number) => Body; arm: (t: number) => Great; feet: ((t:
 const RAN = new Map<OneMove, Ran>();
 function run(m: OneMove): Ran {
   const have = RAN.get(m); if (have) return have;
-  const T = m.loop ? m.long : 0, S = m.on ?? 0, rest: Body = { ...REST, palm: 0, yaw: 0, seen: 0, short: 0.12, wide: 0.12 };
+  const T = m.loop ? m.long : 0, S = m.on ?? 0, rest: Body = { ...REST, palm: 0, yaw: 0, seen: 0, short: 0.12, wide: 0.12, nod: 0 };
   const body0 = many<Body>(m.body, rest, T, { px: S }), body = (t: number): Body => { const p = body0(t); return m.more ? { ...p, ...m.more(t, p) } : p; };
   // THE ARM: runs in which it stands, and what it does between them
   const K = T ? [-1, 0, 1].flatMap((k) => m.arm.map(([t, q, g]) => [t + k * T, isDown(q) ? { ...q, k: [q.k[0] + k * S, q.k[1]] } : { ...q, w: [q.w[0] + k * S, q.w[1], q.w[2]] }, g] as ArmKey)) : m.arm;
@@ -578,14 +578,6 @@ const drops: OneMove = {
   feet: [[[0, F([-6, 12, 20], 18, 50)], [0.24, F([-2, 20, 4], 20, 10)], [0.32, F([-2, 22, 0], 24), '!'], [0.62, F([-2, 22, 0], 24)], [0.72, F([-8, 17, 6], 20, 24)], [0.82, FL2, '!']], [[0, F([4, -8, 18], -18, 50)], [0.28, F([4, -2, 4], -16, 20)], [0.36, F([4, -2, 0], -18), '!'], [0.74, F([4, -2, 0], -18)], [0.92, FR2]]],
   staff: [[0, { foot: [-24, 20, 30], way: [0.3, -0.5, 0.8], high: 34 }], [0.14, { foot: [0, 38, 26], way: [0, -0.1], high: 30 }], [0.28, { foot: [10, 56, 6], way: [-0.05, -0.46], high: 36 }], [DROPS.caught, { foot: [10, 58, 0], way: [-0.05, -0.5], high: 40 }, '!'], [0.6, { foot: [10, 58, 0], way: [-0.1, -0.55], high: 42 }], [0.72, { foot: [8, 44, 7], way: [-0.14, -0.2], high: 39 }], [0.86, POLE2, '!']],
 };
-/** HE GIVES THE HALL HIS HEART, off the crutch: the last arm goes from him sideways, and into the floor; and he is down on his knees (from .62 on: art/fleshmancer_fight_moves.ts gives). */
-const gives1: OneMove = {
-  long: 0.62, second: true, right: 0.36, from: 0, times: hold(0, 0.61, 1 / 16), root: still,
-  body: [[0, { ...CROUCH }], [0.1, { px: 1, py: 3, pz: 0, pitch: 16, bend: 8, roll: 6, side: 2, faceUp: 14, jaw: 1, heat: 1.2 }], [0.34, { px: 0, py: 0, pz: -12, pitch: 11, bend: 36, roll: 0, side: 0, twist: 0, faceUp: -14, heat: 0.4, eyes: 0.7 }, '!'], [0.62, { px: 0, py: 0, pz: -9, pitch: 9, bend: 40, faceUp: -18, twist: 3, heat: 0.4, eyes: 0.6 }]],
-  arm: [[0, { ...HAND2, p: P2 }], [0.06, { ...HAND2, tl: 20, p: P2 }], [0.16, { w: [36, -56, 30], d: [0.5, -0.8, 0], c: 0.3, p: [-0.5, -0.4, 1] }], [0.32, { w: [30, -88, 13], d: [0.4, -0.9, -0.1], c: 0.5, p: [-0.8, -0.2, 0.5] }], [0.62, { w: [28, -100, -90], d: [0.3, -0.9, -0.4], c: 0.9, p: [-0.8, -0.2, 0.3] }]], goes: (t) => smooth((t - 0.26) / 0.34) ** 1.5,
-  feet: [[[0, FL2], [0.2, F([-10, 12, 5], 20, 50)], [0.32, F([-14, 9, 5], 20, 72, [0.5, 0.1, -1]), '!']], [[0, FR2], [0.24, F([-4, -9, 5], -20, 50)], [0.36, F([-12, -9, 5], -20, 72, [0.5, -0.1, -1]), '!']]],
-  staff: [[0, POLE2], [0.3, { foot: [16, 6, 0], way: [0, 0.05], high: 38 }], [0.62, { foot: [10, -14, 0], way: [-0.05, 0], high: 38 }]],
-};
 // --- ACT THREE: ONE ARM AND THE STAFF --------------------------------------------------------------------------------------------------------------------------------------
 /** THE SECOND ARM CUT OFF. The blow: it gives at its stitches; it is off him (from there on a thing of its own: tools/flesh_onearm_props.ts `offarm`), and he pitches over where it held him; his own great arm
  * comes out from under the yoke and catches him; he gets his feet under him; the staff goes up; its flame leaps; he stands. (`cut0` with it still on him, `cut1` without; seen from in front only.) */
@@ -630,4 +622,89 @@ const ends: OneMove = {
   feet: [[[0, FL], [2.1, FL], [2.36, F([-14, 9, 8], 16, 74, [0.5, 0.2, -1])], [2.5, F([-14, 9, 8], 16, 74, [0.5, 0.2, -1])], [ENDS.gone, F([-14, 9, -230], 16, 74, [0.5, 0.2, -1])]], [[0, FR], [2.0, FR], [2.28, F([-10, -20, 8], -20, 74, [0.5, -0.2, -1])], [2.5, F([-10, -20, 8], -20, 74, [0.5, -0.2, -1])], [ENDS.gone, F([-10, -20, -230], -20, 74, [0.5, -0.2, -1])]]],
   staff: [[0, POLE], [0.55, { ...POLE, way: [0.02, 0.12], high: 40 }], [0.72, { foot: [16, -35, 14], way: [0.06, 0.06], high: 34 }], [ENDS.lifts, HIGHUP, '<'], [1.3, { ...HIGHUP, way: [-0.1, 0.06] }], [ENDS.back, { foot: [14, -34, 40], way: [-0.34, 0.24], high: 24 }], [1.52, { foot: [18, -38, 26], way: [-0.42, 0.3], high: 30 }], [1.76, { foot: [16, -37, 0], way: [0.03, 0.03], high: 42 }, '!'], [ENDS.long, { foot: [16, -37, 0], way: [0.02, 0.03], high: 30 }]],
 };
-export const ONE_MOVES: Readonly<Record<string, OneMove>> = { idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1), rib, call, takes, reel: reelOf(KD, LD), reelS: reelOf(HAND, FL), sink, burst, onback, puts, idle1, walk1, turn1L: turn1By(1), turn1R: turn1By(-1), leap, falls1, drops, gives1, cut0, cut1, ends };
+// THE STAFF'S OWN FIRE, AND THREE SPELLS OUT OF IT ------------------------------------------------------------------------------------------------------------------------
+/** THE FLAME: the staff comes up off the floor; he leans back, its skull opens its jaws and draws breath; and he throws himself in behind it: the staff level under his arm, the skull looking out over its end.
+ * The fire breaks out of its jaws at `goes`. */
+export const FLAME = { draws: 0.3, goes: 0.93, long: 1.0 };
+const CAST: Partial<Body> = { ...STAND, px: 7, py: -9, pz: -10, yaw: 0, pitch: 20, bend: 8, roll: -6, side: 6, twist: 26, faceUp: 10, faceTurn: 2, heat: 2.4, jaw: 1.35, eyes: 2, nod: 60, short: 0.05 };
+const CASTS: Pole = { foot: [-4, -22, 31], way: [0.95, 0.04, 0.26], high: 28 }, CL = F([13, 8, 0], 8), CR = F([-16, -23, 0], -44, 16), PC: V3 = [-0.8, 0.9, 0.7];
+const BREATH: Partial<Body> = { px: -10, py: -12, pz: -1, yaw: 0, pitch: -19, bend: -19, roll: -10, side: 6, twist: 18, faceUp: 20, faceTurn: 4, heat: 0.5, jaw: 1.2, eyes: 2, nod: 26, short: 0.12 };
+const flame: OneMove = {
+  long: FLAME.long, from: 0, root: still, times: [...hold(0, 0.78, 1 / 14), 0.8, 0.86, 0.9, 0.93, 0.96],
+  body: [[0, { ...STAND, seen: 0 }], [0.12, { px: 1, py: -10, pz: -9, pitch: 8, bend: 16, roll: -9, side: 13, twist: 4, heat: 1.6, jaw: 0.3 }], [0.42, { ...BREATH, heat: 1.0, jaw: 0.95 }], [0.78, { ...BREATH, px: -12, pitch: -23, bend: -25, pz: 1.5, heat: 0.12, jaw: 1.45 }], [0.86, { ...BREATH, px: -7, pitch: -15, bend: -16, pz: -5, heat: 0.3, jaw: 1.45, nod: 36 }], [FLAME.goes, { ...CAST, px: 9, pitch: 24, bend: 11 }, '!'], [FLAME.long, CAST]],
+  more: (t, p) => { const k = within(t, 0.4, 0.86); return { pz: p.pz + shiver(t, 0.5, 3) * k, bend: p.bend + shiver(t, 1.0, 5) * k, roll: p.roll + shiver(t, 0.7, 1) * k }; },
+  arm: [[0, { ...HAND, p: P0 }], [0.12, { ...HAND, tl: 9, p: [-0.65, 1, 0.4] }], [0.5, { ...HAND, tl: 24, p: [-0.76, 1, 0.68] }], [0.82, { ...HAND, tl: 25, p: [-0.76, 1, 0.7] }], [FLAME.goes, { ...HAND, tl: 11, p: PC, spread: 1.25 }, '!'], [FLAME.long, { ...HAND, tl: 12, p: PC, spread: 1.2 }]],
+  feet: [[[0, FL], [0.78, FL], [0.85, F([6, 7, 6], 18, -10)], [FLAME.goes, CL, '!']], [[0, FR], [0.14, FR], [0.24, F([-8, -24, 5], -36, 16)], [0.33, CR, '!']]],
+  staff: [[0, POLE], [0.1, { ...POLE, foot: [16, -37, 2] }], [0.42, { foot: [10, -28, 26], way: [0.3, 0.02], high: 28 }], [0.8, { foot: [4, -28, 31], way: [0.2, 0.02], high: 28 }], [0.87, { foot: [2, -26, 30], way: [0.6, 0.04, 0.75], high: 28 }], [FLAME.goes, { ...CASTS, foot: [0, -22, 31] }, '!'], [FLAME.long, CASTS]],
+};
+/** HE DRAWS IT ACROSS THE HALL: an eighth of a turn at a time, round the great hand that stands: `S` 1 to his left, -1 to his right; one after the other, as many as he likes. Told on the floor of the way he
+ * looks at its end. */
+export const FIRES = { long: 0.42 };
+const castAt = (o: Spot): { body: Partial<Body>; hand: Down; feet: [Step, Step]; staff: Pole } => {
+  const p = put(o, [CAST.px ?? 0, CAST.py ?? 0]), k = put(o, HAND.k), f = (s: Step): Step => ({ b: put(o, s.b), to: s.to + o.deg, heel: s.heel, knee: s.knee }), v = put({ x: 0, y: 0, deg: o.deg }, CASTS.way);
+  return { body: { ...CAST, px: p[0], py: p[1], yaw: o.deg, faceTurn: (CAST.faceTurn ?? 0) + o.deg }, hand: { k: [k[0], k[1]], az: HAND.az + o.deg, tl: 12 }, feet: [f(CL), f(CR)], staff: { foot: put(o, CASTS.foot), way: [v[0], v[1], CASTS.way[2]], high: CASTS.high } };
+};
+const fireBy = (S: 1 | -1): OneMove => {
+  const N = 4, at = Array.from({ length: N + 1 }, (_, i) => castAt(about(-45 * S * (1 - i / N)))), A = at[0], Z = at[N], T = FIRES.long, one = S > 0 ? 1 : 0, two = 1 - one;
+  const over = (u: Step, v: Step): Step => ({ b: [(u.b[0] + v.b[0]) / 2, (u.b[1] + v.b[1]) / 2, 6], to: (u.to + v.to) / 2, heel: Math.max(u.heel, v.heel, 24), knee: norm(kneeOf((u.to + v.to) / 2), [1, 0, 0]) });
+  const f = (k: 0 | 1, t0: number): readonly FootKey[] => [[0, A.feet[k]], [t0, A.feet[k]], [t0 + 0.09, over(A.feet[k], Z.feet[k])], [t0 + 0.17, Z.feet[k], '!']];
+  const f1 = f(one as 0 | 1, 0.02), f2 = f(two as 0 | 1, 0.21);
+  return {
+    from: -45 * S, to: 0, long: T, times: hold(0, T - 0.01, T / 8), root: (t) => { const q = about(-45 * S * (1 - t / T)); return [t >= T - 1e-6 ? 0 : q.x, t >= T - 1e-6 ? 0 : q.y, 0]; },
+    body: at.map((q, i) => [(T * i) / N, { ...q.body, pz: (CAST.pz ?? 0) + (i % 2 ? 1.6 : -0.8), roll: (CAST.roll ?? 0) - 3 * S, side: (CAST.side ?? 0) - 2 * S }, '/'] as BodyKey),
+    more: (t, p) => ({ bend: p.bend + 1.2 * Math.sin((t / T) * Math.PI * 4), jaw: 1.3 + 0.1 * Math.sin((t / T) * Math.PI * 6), heat: 2.4 + 0.2 * Math.sin((t / T) * Math.PI * 4) }),
+    arm: at.map((q, i) => [(T * i) / N, { ...q.hand, az: q.hand.az + 9 * S * (1 - (2 * i) / N), tl: i % 2 ? 17 : 13, p: put({ x: 0, y: 0, deg: -45 * S * (1 - i / N) }, PC), spread: 1.2 }, '/'] as ArmKey),
+    feet: (S > 0 ? [f2, f1] : [f1, f2]) as readonly [readonly FootKey[], readonly FootKey[]],
+    staff: at.map((q, i) => [(T * i) / N, q.staff, '/'] as PoleKey),
+  };
+};
+/** It is out: the skull hangs, its jaws still open; he takes it back, and stands. */
+export const OUT = { long: 0.7 };
+const flameout: OneMove = {
+  long: OUT.long, to: 0, root: still, times: hold(0, OUT.long - 0.01, 1 / 15),
+  body: [[0, { ...CAST, seen: 0 }], [0.14, { ...CAST, px: 4, pz: -13, pitch: 24, bend: 19, faceUp: -2, heat: 0.3, jaw: 1.1, eyes: 1, nod: 40 }], [0.4, { px: 2, py: -10, pz: -9, pitch: 8, bend: 17, roll: -10, side: 13, twist: 8, faceUp: 0, heat: 0.7, jaw: 0.5, nod: 6 }], [0.52, { nod: 0 }], [OUT.long, { ...STAND, eyes: REST.eyes, nod: 0, seen: 0 }]],
+  arm: [[0, { ...HAND, tl: 12, p: PC, spread: 1.2 }], [0.2, { ...HAND, tl: 8, p: [-0.65, 1, 0.45] }], [OUT.long, { ...HAND, p: P0, spread: 1.1 }]],
+  feet: [[[0, CL], [0.32, CL], [0.42, F([4, 7, 5], 20, 10)], [0.52, FL, '!']], [[0, CR], [0.16, CR], [0.26, F([-6, -25, 5], -36, 14)], [0.36, FR, '!']]],
+  staff: [[0, CASTS], [0.15, { foot: [2, -26, 24], way: [0.95, 0.02, 0.05], high: 30 }], [0.36, { foot: [16, -33, 12], way: [0.34, 0.1], high: 38 }], [0.5, POLE, '!']],
+};
+/** THE SKULLS: up on his toes with the staff as high as he can, and he knocks it on the floor. They come up at `hits`. */
+export const KNOCK = { up: 0.4, hits: 0.54, long: 1.45 };
+const BOWS: Partial<Body> = { px: 9, py: -12, pz: -14, yaw: 0, pitch: 24, bend: 20, roll: -4, side: 4, twist: 18, faceUp: 14, faceTurn: 4, heat: 2.6, jaw: 1.2, eyes: 2 };
+const knock: OneMove = {
+  long: KNOCK.long, from: 0, to: 0, root: still, times: [...hold(0, 0.42, 1 / 15), 0.42, 0.46, 0.5, 0.54, 0.58, 0.63, 0.7, 0.78, ...hold(0.88, 1.12, 0.1), ...hold(1.12, KNOCK.long - 0.01, 1 / 15)],
+  body: [[0, { ...STAND, seen: 0 }], [0.12, { px: 2, py: -10, pz: -9.5, pitch: 9, bend: 17, roll: -8, side: 12, twist: 6, heat: 1.6 }], [KNOCK.up, { px: -3, py: -11, pz: 4, yaw: 0, pitch: -10, bend: -12, roll: -12, side: 6, twist: 18, faceUp: 14, heat: 2.2, jaw: 0.9, eyes: 2 }], [0.45, { px: -3, pz: 4.4, pitch: -11, bend: -13 }], [KNOCK.hits, BOWS, '!'], [0.63, { ...BOWS, pz: -11.5, bend: 15 }], [0.78, { ...BOWS, pz: -14.5, bend: 21 }], [1.06, { ...BOWS, pz: -13, bend: 18, heat: 2 }], [KNOCK.long, { ...STAND, eyes: REST.eyes, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 0.56, 1.1); return { bend: p.bend + shiver(t, 0.9, 5) * k, pz: p.pz + shiver(t, 0.5, 3) * k }; },
+  arm: [[0, { ...HAND, p: P0 }], [KNOCK.up, { ...HAND, tl: 25, p: [-0.76, 1, 0.7] }], [KNOCK.hits, { ...HAND, tl: 7, p: [-0.6, 1, 0.4], spread: 1.25 }, '!'], [1.1, { ...HAND, tl: 9, p: [-0.64, 1, 0.42], spread: 1.2 }], [KNOCK.long, { ...HAND, p: P0, spread: 1.1 }]],
+  feet: [[[0, FL], [0.22, FL], [KNOCK.up, heeled(FL, 34)], [KNOCK.hits, FL, '!']], [[0, FR], [0.22, FR], [KNOCK.up, heeled(FR, 40)], [0.46, heeled(FR, 40)], [KNOCK.hits, F([10, -25, 0], -20), '!'], [1.1, F([10, -25, 0], -20)], [1.2, F([6, -25, 5], -26, 16)], [1.3, FR, '!']]],
+  staff: [[0, POLE], [0.14, { ...POLE, foot: [17, -36, 2] }], [KNOCK.up, { foot: [22, -31, 42], way: [-0.02, 0.04], high: 23 }], [0.45, { foot: [22, -31, 43], way: [-0.03, 0.04], high: 23 }], [KNOCK.hits, { foot: [30, -34, 0], way: [0.02, 0.05], high: 43 }, '!'], [1.14, { foot: [30, -34, 0], way: [0.04, 0.06], high: 43 }], [1.26, { foot: [22, -36, 6], way: [-0.02, 0.1], high: 42 }], [1.36, POLE, '!']],
+};
+/** THE RIBS: he drives the staff into the floor and hangs himself on it backwards, like on a crowbar: the floor gives at `breaks`. */
+export const LEVER = { drives: 0.5, heaves: 0.72, breaks: 0.98, out: 1.5, long: 2.0 };
+const lever: OneMove = {
+  long: LEVER.long, from: 0, to: 0, root: still, times: [...hold(0, 0.42, 1 / 15), 0.42, 0.46, 0.5, 0.54, 0.6, 0.68, 0.76, 0.84, 0.9, 0.94, 0.98, 1.02, 1.08, 1.16, ...hold(1.26, 1.5, 0.12), ...hold(1.5, LEVER.long - 0.01, 1 / 15)],
+  body: [[0, { ...STAND, seen: 0 }], [0.12, { px: 1, py: -10, pz: -9, pitch: 7, bend: 16, roll: -9, side: 13, twist: 5 }], [0.36, { px: -3, py: -11, pz: 1, yaw: 0, pitch: -9, bend: -12, roll: -11, side: 4, twist: 20, faceUp: 10, heat: 2, jaw: 0.7, eyes: 2 }], [LEVER.drives, { px: 17, py: -11, pz: -13, pitch: 34, bend: 18, roll: -2, side: 0, twist: 22, faceUp: 16, heat: 2.2, jaw: 1 }, '!'],
+    [LEVER.heaves, { px: 13, py: -11, pz: -16, pitch: 20, bend: 20, roll: -4, side: 2, twist: 14, faceUp: 8, jaw: 0.6 }], [0.86, { px: 6, py: -11, pz: -15, pitch: 6, bend: 12, roll: -6, side: 4, twist: 10, faceUp: 8 }], [LEVER.breaks, { px: -13, py: -22, pz: -14, pitch: -20, bend: -14, roll: -25, side: -10, twist: 0, faceUp: 24, heat: 2.6, jaw: 1.2 }, '<'], [1.12, { px: -15, py: -25, pz: -17, pitch: -23, bend: -8, roll: -30, side: -12, faceUp: 26 }],
+    [1.46, { px: -13, py: -23, pz: -15, pitch: -18, bend: -6, roll: -25, side: -8, faceUp: 18, heat: 2 }], [1.66, { px: -5, py: -10, pz: -10, pitch: -2, bend: 10, roll: -10, side: 10, twist: 6, faceUp: 6, heat: 1.4, jaw: 0.5 }], [LEVER.long, { ...STAND, eyes: REST.eyes, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 0.56, 0.92) + within(t, 1.04, 1.44); return { bend: p.bend + shiver(t, 1.3, 5) * k, pz: p.pz + shiver(t, 0.7, 3) * k, roll: p.roll + shiver(t, 0.9, 1) * k }; },
+  arm: [[0, { ...HAND, p: P0 }], [0.36, { ...HAND, tl: 23, p: [-0.76, 1, 0.68] }], [LEVER.drives, { ...HAND, tl: 8, p: [-0.5, 1, 0.5], spread: 1.25 }, '!'], [0.84, { ...HAND, tl: 11, p: [-0.6, 1, 0.5] }], [LEVER.breaks, { ...HAND, tl: 24, p: [-0.85, 1, 0.5], spread: 1.3 }], [1.44, { ...HAND, tl: 22, p: [-0.82, 1, 0.5], spread: 1.25 }], [LEVER.long, { ...HAND, p: P0, spread: 1.1 }]],
+  feet: [[[0, FL], [0.24, FL], [0.36, F([6, 6, 7], 20, 10)], [LEVER.drives, F([20, 7, 0], 6), '!'], [0.88, F([20, 7, 0], 6)], [LEVER.breaks, F([20, 7, 0], 6, -24)], [1.5, F([20, 7, 0], 6, -20)], [1.6, F([8, 6, 5], 18, 8)], [1.7, FL, '!']], [[0, FR], [0.36, heeled(FR, 40)], [0.5, heeled(FR, 58)], [0.7, heeled(FR, 40)], [0.86, FR], [0.96, F([-14, -34, 4], -50, 6)], [1.03, F([-24, -42, 0], -58), '!'], [1.56, F([-24, -42, 0], -58)], [1.68, F([-10, -32, 5], -42, 14)], [1.78, FR, '!']]],
+  staff: [[0, POLE], [0.12, { ...POLE, foot: [18, -36, 3] }], [0.36, { foot: [44, -33, 34], way: [-0.42, 0.06], high: 40 }], [LEVER.drives, { foot: [60, -31, -9], way: [-0.46, 0.05], high: 52 }, '!'], [LEVER.heaves, { foot: [60, -31, -9], way: [-0.5, 0.06], high: 53 }], [0.86, { foot: [60, -31, -9], way: [-0.62, 0.08], high: 53 }], [LEVER.breaks, { foot: [56, -29, -8], way: [-1.5, -0.85], high: 56 }, '<'], [1.12, { foot: [56, -29, -8], way: [-1.85, -1.1], high: 56 }], [1.46, { foot: [56, -29, -8], way: [-1.6, -0.95], high: 56 }], [1.58, { foot: [40, -33, 8], way: [-0.6, -0.2], high: 48 }], [1.8, POLE, '!']],
+};
+/** THE SLAM: up on his two legs, the arm straight up over him, the hand opening at the top of it; it comes down flat, he after it; he leans on it; and gets up behind it. */
+export const SLAM = { up: 0.6, goes: 0.98, hit: 1.12, lies: 2.15, long: 2.85 };
+const KS: readonly [number, number] = [112, 2], E8 = behindIt(KS), Z8 = stoodAt(E8), LS = F([20, 10, 0], 14), RS = F([-14, -20, 0], -34), RS2 = F([54, -20, 0], -14);
+const TALL: Partial<Body> = { px: 4, py: -5, pz: 6, yaw: 0, pitch: -15, bend: -20, roll: -6, side: -10, twist: 16, faceUp: 22, faceTurn: 2, heat: 2.2, jaw: 1, eyes: 2 }, LEANS: Partial<Body> = { px: 56, py: -7, pz: -15, yaw: -8, pitch: 46, bend: 24, roll: 0, side: 2, twist: -20, faceUp: 14, faceTurn: 0, heat: 1.2, jaw: 0.8 };
+const slam: OneMove = {
+  long: SLAM.long, from: 0, to: E8.deg, times: [...hold(0, 0.64, 1 / 16), ...hold(0.64, 0.96, 0.08), 0.98, 1.01, 1.04, 1.0667, 1.0933, 1.12, 1.15, 1.19, 1.24, 1.3, 1.4, ...hold(1.52, 2.1, 0.145), ...hold(2.1, SLAM.long - 0.01, 1 / 15)],
+  root: (t) => { const k = clamp((t - 0.98) / 0.16), v = clamp((t - 2.2) / 0.5); return [E8.x * (0.6 * k + 0.4 * smooth(v)), E8.y * smooth(v), t >= SLAM.long - 1e-6 ? E8.deg : 0]; },
+  body: [[0, { ...STAND, seen: 0 }], [0.14, { px: 3, py: -9, pz: -13, pitch: 14, bend: 22, roll: -5, side: 12, twist: 0, faceTurn: 4, heat: 1.4 }], [0.34, { px: 2, py: -7, pz: -4, pitch: -2, bend: 2, roll: -8, side: 0, twist: 10, faceUp: 10, heat: 1.8, jaw: 0.5 }], [SLAM.up, TALL], [0.92, { ...TALL, px: 3, pz: 7, pitch: -18, bend: -24, twist: 18 }],
+    [SLAM.goes, { px: 8, py: -5, pz: 5, pitch: -10, bend: -20, roll: -4, side: -8, twist: 4 }], [1.05, { px: 32, py: -5, pz: 8, pitch: 18, bend: 2, roll: -2, side: -4, twist: -16, faceUp: 20, jaw: 1.1, heat: 2.4 }], [SLAM.hit, { ...LEANS, pitch: 50, bend: 26, pz: -16 }, '!'], [1.22, { ...LEANS, pz: -11, bend: 17, pitch: 42 }], [1.38, { ...LEANS, bend: 28, faceUp: -4, heat: 0.8, jaw: 0.5, eyes: 1 }],
+    [1.75, { ...LEANS, pz: -13.5, bend: 23, faceUp: -2, heat: 0.8, jaw: 0.4, eyes: 1 }], [2.05, { ...LEANS, bend: 27, faceUp: 0, heat: 0.9, eyes: 1.2 }], [2.3, { px: 54, py: -8, pz: -13, yaw: -18, pitch: 28, bend: 26, roll: 2, side: 8, twist: -8, faceUp: 6, faceTurn: -14, heat: 1.1 }], [2.55, { px: E8.x - 6, py: E8.y - 8, pz: -8, yaw: -38, pitch: 12, bend: 17, roll: -5, side: 13, twist: 4, faceUp: 5, faceTurn: -30, heat: 1.2, jaw: 0.4 }], [SLAM.long, { ...Z8.body, eyes: REST.eyes, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 0.6, 0.96); return { pz: p.pz + shiver(t, 0.6, 3) * k, roll: p.roll + shiver(t, 1.1, 1) * k, bend: p.bend + shiver(t, 0.9, 5) * k + 1.6 * Math.sin(t * 9) * within(t, 1.4, 2.1) }; },
+  arm: [[0, { ...HAND, p: P0 }], [0.14, { ...HAND, tl: 8, p: [-0.6, 1, 0.4] }], [0.22, { ...HAND, tl: 42, p: [-0.6, 0.8, 0.8] }], [0.32, { w: [26, 40, 44], d: [0.4, 0.2, -0.6], c: 0.5, p: [-0.6, 0.9, 0.2], spread: 1.1 }], [0.44, { w: [2, 40, 84], d: [-0.4, 0.2, 0.9], c: 0.75, p: [-0.7, 0.8, -0.2], palm: 0.5 }], [SLAM.up, { w: [-4, 20, 124], d: [-0.2, -0.05, 1], c: 0.5, p: [-0.7, 0.8, 0], palm: 1, spread: 1.2 }], [0.74, { w: [-5, 18, 127], d: [-0.3, -0.05, 1], c: 0, p: [-0.7, 0.8, 0], palm: 1, spread: 1.5 }], [0.92, { w: [-12, 18, 126], d: [-0.5, 0, 0.9], c: 0, p: [-0.7, 0.8, 0], palm: 1, spread: 1.5 }],
+    [SLAM.goes, { w: [-4, 17, 128], d: [-0.3, 0, 1], c: 0, p: [-0.6, 0.9, 0], palm: 0.7, spread: 1.5 }], [1.0267, { w: [34, 14, 128], d: [0.5, 0, 0.8], c: 0, p: [-0.4, 1, 0.2], palm: 0, spread: 1.5 }], [1.06, { w: [78, 9, 106], d: [0.95, 0, 0.1], c: 0, p: [-0.3, 1, 0.3], spread: 1.5 }], [1.0933, { w: [92, 5, 58], d: [0.95, 0, -0.2], c: 0, p: [-0.2, 1, 0.5], spread: 1.5 }],
+    [SLAM.hit, { k: KS, az: -4, tl: 7, p: [-0.2, 0.9, 0.9], spread: 1.45 }, '!'], [1.3, { k: KS, az: -4, tl: 6, p: [-0.2, 0.9, 0.9], spread: 1.4 }], [2.1, { k: KS, az: -4, tl: 9, p: [-0.25, 0.9, 0.9], spread: 1.25 }], [2.4, { k: KS, az: -20, tl: 11, p: [-0.3, 0.6, 1], spread: 1.15 }], [SLAM.long, { ...Z8.hand, p: put({ x: 0, y: 0, deg: -45 }, P0), spread: 1.1 }]],
+  feet: [[[0, FL], [0.3, FL], [0.4, F([10, 9, 8], 18, 6)], [0.5, LS, '!'], [0.97, LS], [1.03, heeled(LS, 50)], [1.08, F([30, 9, 14], 8, 60, [0.8, 0.2, -0.4])], [1.16, F([24, 9, 7], 6, 66, [0.9, 0.2, -0.5]), '!'], [2.2, F([24, 9, 7], 6, 66, [0.9, 0.2, -0.5])], [2.34, F([40, 10, 7], -14, 30)], [2.46, Z8.feet[0], '!']], [[0, FR], [0.42, FR], [0.52, F([-8, -22, 6], -34, 14)], [0.62, RS, '!'], [0.92, RS], [1.0, F([6, -20, 12], -26, 40)], [1.07, F([38, -20, 16], -16, -12, [1, -0.1, 0.5])], [SLAM.hit, RS2, '!'], [2.4, RS2], [2.5, F([52, -24, 5], -44, 18)], [2.6, Z8.feet[1], '!']]],
+  staff: [[0, POLE], [0.3, { ...POLE, way: [-0.05, 0.1], high: 41 }], [0.42, { foot: [12, -36, 8], way: [-0.2, -0.05], high: 38 }], [SLAM.up, { foot: [4, -36, 22], way: [-0.42, -0.2], high: 34 }], [0.95, { foot: [2, -36, 23], way: [-0.5, -0.22], high: 34 }], [1.05, { foot: [26, -40, 24], way: [-0.7, -0.3], high: 36 }], [SLAM.hit, { foot: [50, -44, 14], way: [-0.8, -0.35], high: 38 }], [1.24, { foot: [62, -44, 0], way: [-0.3, 0.1], high: 42 }, '!'], [2.3, { foot: [62, -44, 0], way: [-0.16, 0.12], high: 42 }], [2.44, { foot: [62, -46, 6], way: [-0.1, 0.06], high: 42 }], [2.56, Z8.staff, '!']],
+};
+export const ONE_MOVES: Readonly<Record<string, OneMove>> = { idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1), rib, call, takes, reel: reelOf(KD, LD), reelS: reelOf(HAND, FL), sink, burst, onback, puts, idle1, walk1, turn1L: turn1By(1), turn1R: turn1By(-1), leap, falls1, drops, cut0, cut1, ends, flame, fireL: fireBy(1), fireR: fireBy(-1), flameout, knock, lever, slam };

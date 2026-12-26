@@ -121,7 +121,8 @@ export function moment(q0: Moment, side?: string, now?: { hang: FaFrame['hang'];
   const mv: FaMove = { long: 1, fps: 1, n: 1, pose: () => P, ...(st ? { plant: { foot: st.foot, way: norm(st.way) } } : {}) };
   let fr = frameOf(mv, 0);
   if (st?.up) { const h = st.left ? fr.s.handL : fr.s.handR, on = at3(st.foot, norm(st.way), st.high); fr = frameOf({ ...mv, plant: { foot: add(st.foot, sub(h, on)), way: norm(st.way) } }, 0); }
-  const s = fr.s;
+  const s = fr.s, nod = (q.pose as { nod?: number }).nod;
+  if (nod) fr.x = { ...fr.x, nod };
   if (!st) { const [cf, cl, cu] = s.chest, way = norm(at3(mul(cu, 0.86), cl, -0.5, cf, -0.1)), mid = at3(s.neck, cf, -10, cu, -4, cl, 2); fr.x = { ...fr.x, onStaff: null, staff: { foot: at3(mid, way, -43), way } }; } else if (!st.left) fr.x = { ...fr.x, gripR: true };
   // THE CLOTH, hung for this one moment: from his hips down, its hem gone where the air and the last step have taken it
   const n = fr.hang.c.length, L = 5.2 * (1 - (q.short ?? 0.12)), bl = q.blown ?? [0, 0, 0], dn = norm(add(mul(s.hips[2], -0.45), [0, 0, -0.55])); let c = s.pelvis;

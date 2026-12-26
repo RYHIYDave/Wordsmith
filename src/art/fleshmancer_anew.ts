@@ -80,6 +80,8 @@ export interface Extra {
   staff?: { foot: V3; way: V3; roll?: number } | null;
   /** (planted, but his right hand is closed round it all the same: his last act's end, art/fleshmancer_end.ts) */
   gripR?: boolean;
+  /** How far the skull looks up from where it looks as it sits on the staff, towards the staff's end, degrees (71: straight out over it: art/fleshmancer_onearm_moves.ts FLAME). */
+  nod?: number;
 }
 /** The robe as it hangs this moment (moves.ts): the middle of each of its rings below the hips, how each is turned, how far each flares. */
 export interface Hang { c: V3[]; turn: number[]; flare: number[]; flap: number[] }
@@ -581,7 +583,7 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     boneOf(b, 'spur', bone, on(46), at3(on(51), sf.left, -5.0, sf.fwd, -2), 0.85, 1.2);
   }
   // (the skull looks where he looks, a little down over the staff's head)
-  const su = norm(at3(sf.way, sf.fwd, -0.34)), sfw = sq(sf.fwd, su), sl = cross(su, sfw);
+  const nod = x.nod ? 0.3278 + (x.nod * Math.PI) / 180 : 0, su = nod ? norm(at3(mul(sf.way, Math.cos(nod)), sf.fwd, -Math.sin(nod))) : norm(at3(sf.way, sf.fwd, -0.34)), sfw = sq(nod ? add(mul(sf.fwd, Math.cos(nod)), mul(sf.way, Math.sin(nod))) : sf.fwd, su), sl = cross(su, sfw);
   const sk = skullSolid(b, 'skull', { bone, black, fire }, sf.skull, sfw, sl, su, x.jaw, heat, 1.16);
   if (heat > 0.05) {
     b.glows.push({ a: at3(sf.skull, su, 2), b: at3(sf.skull, su, 13), r: 17 + 9 * Math.min(2, heat), k: (0.62 + 0.42 * Math.min(2, heat)) * (G ? 0.5 : 1) });
