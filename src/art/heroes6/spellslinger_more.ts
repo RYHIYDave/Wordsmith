@@ -2,7 +2,8 @@
 // carries itself); struck from behind, THE WHIRL and his fall, new. And what flies from him: flashes, bullets, what is left hanging in the air.
 import { FR, SS_B, SS_HUNCH, T, bolt, ease, inChest, rise, rnd, slerp, spark } from './spellslinger';
 import type { Ctx, Hand, Moment } from './spellslinger';
-import { ARM_L, D2R, FIGHT, IDLE_LONG, ahead3, aim3, flatAt, footAt, homeAt, restH, tipOf } from './spellslinger_moves';
+import type { Light } from './spellslinger_anew_lights';
+import { ARM_L, D2R, FIGHT, IDLE_LONG, ahead3, aim3, curl, flatAt, footAt, homeAt, restH, tipOf } from './spellslinger_moves';
 import { add, cross, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Posed, V3 } from '../skeleton';
 
@@ -82,6 +83,13 @@ export function fanAt(t: number, beats: number = FAN.n): Moment {
   const sw: V3 = [-1.8 * T - 1.2 * T * lean - 0.8 * T * buck, 0.8 * T * sweep, 0.8 * T];
   return {
     pose, aimL, aimR, sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62, capL: 78, pistol: 1,
+    glow: (at) => {
+      const out: Light[] = [], aft = t - (FAN.brace + beats * FAN.each);
+      // (the heel of his hand on the hammer: a crack of light off it, the same for its two pictures)
+      for (let j = 0; j < beats; j++) { const age = t - (FAN.brace + (j + 0.45) * FAN.each); if (age > -1e-6 && age < 2 * FR - 1e-6) { const heel = add(at.s.handL, [0.6, 0, 0.8]); out.push({ k: 'bolt', a: heel, b: add(heel, [rnd(j % 6, 1) * 2.5, rnd(j % 6, 2) * 3.5, 4.6]), seed: (j % 6) * 11, n: 3, jag: 0.9, w: age < FR ? 2.2 : 1.5 }); } }
+      if (aft > 0.04 && aft < 0.5) out.push({ k: 'smoke', at: curl(at.tipR, Math.max(0, aft - 0.2), Math.min(0.3, aft), 20), w: 2.6, u: aft / 0.5 });
+      return out;
+    },
     fx: (c, at) => {
       for (let j = 0; j < beats; j++) {
         const age = t - (FAN.brace + (j + 0.45) * FAN.each);
@@ -295,6 +303,8 @@ export function hitAt(t: number): Moment {
   const sw: V3 = [2.4 * T * k - 1.2 * T, 0, 1.0 * T + 1.5 * T * k];
   return {
     pose, aimL: up(1), aimR: up(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62, pistol: 1,
+    // (light shaken off both wands: one scrap of flame each, thrown up and back, gone before it is small)
+    glow: (at) => (t < 5.5 * FR ? [at.tipL, at.tipR].map((tip, n): Light => { const kk = t / (5.5 * FR), v: V3 = [rnd(n, 61) * 1.4 - 0.6, (n ? -1 : 1) * 1.5, 3.4]; return { k: 'chip', at: add(tip, add(mul(v, 0.3 + 1.7 * kk), [0, 0, -1.6 * kk * kk])), dir: v, long: 9 - 2.6 * kk, wide: 4 - 0.8 * kk, t: kk < 0.6 ? 4 : 3 }; }) : []),
     fx: (c, at) => {
       // the runes round his muzzles shaken loose: a few of his own cyan sparks off each wand as he is struck
       if (t < 6 * FR) {
@@ -331,7 +341,8 @@ export function rollHere(t: number): Moment {
   const up = Math.max(0, ...low.map(([q, r]) => r - q[2]));
   if (up > 0) for (const k of t > 0.12 && t < 0.47 ? ['pz', 'lfz', 'rfz'] : ['pz']) pose[k] += up;
   return {
-    ...m, pose: pose as Partial<Bones>, aimL: aimOf(1), aimR: aimOf(-1), capL: 62, capR: 62, sway: mul(m.sway as V3, 1 - held), wrap: rise(t, 0.02, 0.13) * (1 - rise(t, 0.4, 0.96)), spun: t > 0.9 ? { k: 0.36 * (1 - rise(t, 0.94, 1.11)), lag: 0, apart: 14 } : undefined,
+    ...m, pose: pose as Partial<Bones>, aimL: aimOf(1), aimR: aimOf(-1), capL: 62, capR: 62, sway: mul(m.sway as V3, 1 - held), pistol: 1 - held, wrap: rise(t, 0.02, 0.13) * (1 - rise(t, 0.4, 0.96)), spun: t > 0.9 ? { k: 0.36 * (1 - rise(t, 0.94, 1.11)), lag: 0, apart: 14 } : undefined,
+    glow: (at) => (t > ROLL.dive && t < ROLL.over ? [at.tipL, at.tipR].map((q, n): Light => ({ k: 'trail', at: [0, 1, 2, 3].map((i) => [q[0] - i * 2.6, q[1] + rnd(i, 61 + n) * 0.8, Math.max(1.2, q[2] + i * 0.8)] as V3), w: 3.2, hot: 0.2, seed: n })) : []),
     // (what light his wands leave behind them as they go over with him, never under the floor)
     fx: (c, at) => { if (t > ROLL.dive && t < ROLL.over) for (const [n, q] of [at.tipL, at.tipR].entries()) for (let i = 1; i < 4; i++) spark(c, [q[0] - i * 2.4, q[1] + rnd(i, 61 + n) * 1.2, Math.max(1.2, q[2] + i * 0.7)], 0.62 - 0.1 * i, i === 1 ? 2 : 0, 0.25); },
   };
@@ -401,12 +412,15 @@ function wake(c: Ctx, tips: readonly V3[], far: number): void {
 function wisps(c: Ctx, tips: readonly V3[], age: number, n: number): void {
   tips.forEach((q, sd) => { for (let w = 0; w < n; w++) { const z = age - w * 0.07; if (z >= 0 && z <= 0.34) spark(c, add(q, [rnd(w, 71 + sd) * z * 3, rnd(w, 73 + sd) * z * 3, 0.6 + 16 * z]), 0.5 - 0.9 * z, w === 0 ? 1.8 : 0, 0.2 - 0.5 * z); } });
 }
+/** The same two, whole: one torn ribbon behind each wand's end, `far` degrees back; one curl off each. */
+const wakes = (tips: readonly V3[], far: number, turned = 0): Light[] => tips.map((tip, q): Light => ({ k: 'trail', at: Array.from({ length: 15 }, (_, j) => { const a = -(j / 14) * far * D2R, out = 1 - 0.03 * (j / 14); return [(tip[0] * Math.cos(a) - tip[1] * Math.sin(a)) * out, (tip[0] * Math.sin(a) + tip[1] * Math.cos(a)) * out, tip[2] - 0.8 * (j / 14)] as V3; }), w: 6, hot: 0.8, seed: q, run: Math.round((-turned / far) * 28) }));
+const curls = (tips: readonly V3[], age: number, n: number): Light[] => (age - n * 0.07 < 0.34 ? tips.map((q): Light => ({ k: 'smoke', at: curl(q, Math.max(0, age - n * 0.07), Math.min(0.34, age), 18), w: 2.6, u: Math.max(0, Math.min(1, (age - 0.12) / (n * 0.07 + 0.22))) })) : []);
 const made = (h: Held, more: Partial<Moment>): Moment => ({ ...h, sway: [0, 0, 0], orbit: 0, ...more });
 /** INTO IT, picture `i` of ten: he drops his weight and draws his coat round him the other way, and lets go. */
 export function whirlInAt(i: number): Moment {
   const TURNS = [-5, -15, -27, -37, -44, -48, -48, -43, -32, -17], a = ease(Math.min(1, (i + 1) / 4.5)), b = ease(Math.max(0, (i - 4.5) / 4.5));
   const h = b > 0 ? between(COIL, WHEEL, b) : between(REST, COIL, a);
-  return made(h, { turn: TURNS[i], pistol: 1 - b, hat: 5 * a, spun: { k: i < 5 ? 0.4 * a : 0.4 + 0.55 * b, lag: i < 5 ? -36 * a : -36 + 112 * ease(Math.max(0, (i - 5) / 4)), apart: i < 5 ? -24 * a : -24 + 44 * b, third: b }, orbit: i * 0.2, fx: i > 6 ? (c, at) => wake(c, [at.tipL, at.tipR], 20 * (i - 6)) : undefined });
+  return made(h, { turn: TURNS[i], pistol: 1 - b, hat: 5 * a, spun: { k: i < 5 ? 0.4 * a : 0.4 + 0.55 * b, lag: i < 5 ? -36 * a : -36 + 112 * ease(Math.max(0, (i - 5) / 4)), apart: i < 5 ? -24 * a : -24 + 44 * b, third: b }, orbit: i * 0.2, fx: i > 6 ? (c, at) => wake(c, [at.tipL, at.tipR], 20 * (i - 6)) : undefined, glow: i > 6 ? (at) => wakes([at.tipL, at.tipR], 20 * (i - 6)) : undefined });
 }
 /**
  * ROUND AND ROUND, picture `i` of the 24 of a turn. Three foes a turn: his face stays on one for five pictures while his shoulders go on, then snaps round to the next in three. The tails go their
@@ -415,7 +429,7 @@ export function whirlInAt(i: number): Moment {
 export function whirlAt(i: number): Moment {
   const n = ((i % 8) + 8) % 8, face = n < 5 ? 48 - n * 15 : -12 + (60 * (n - 4)) / 4, a = (i / 24) * 2 * Math.PI, w = Math.sin(a), up = (at: number, wide: number) => Math.max(0, Math.cos(a - (at / 24) * 2 * Math.PI) - 1 + wide) / wide;
   return made({ ...WHEEL, pose: { ...WHEEL.pose, faceTurn: face, pz: (WHEEL.pose.pz as number) + 0.4 * Math.sin(2 * a) } }, {
-    turn: i * 15, hat: 5, spun: { k: 0.95 + 0.05 * Math.sin(2 * a + 1), lag: 82 + 9 * w, apart: 20, third: Math.min(1, 1.6 * up(6, 0.8)), flip: [150 * up(17, 0.7), -150 * up(4, 0.7)] }, orbit: a * 2, fx: (c, at) => wake(c, [at.tipL, at.tipR], 74),
+    turn: i * 15, hat: 5, spun: { k: 0.95 + 0.05 * Math.sin(2 * a + 1), lag: 82 + 9 * w, apart: 20, third: Math.min(1, 1.6 * up(6, 0.8)), flip: [150 * up(17, 0.7), -150 * up(4, 0.7)] }, orbit: a * 2, fx: (c, at) => wake(c, [at.tipL, at.tipR], 74), glow: (at) => wakes([at.tipL, at.tipR], 74, i * 15),
   });
 }
 /** THE STOP, picture `i`: three pictures on round, both boots slammed down apart, and dead; the tails swing on past him, wrap once round his legs and fall; then he lowers both wands (20 to 25). */
@@ -432,7 +446,7 @@ export function whirlOutAt(i: number): Moment {
     const q = h.pose as Record<string, number>, A = STOP.pose as Record<string, number>, B = REST.pose as Record<string, number>;
     for (const [n, k1] of [['l', rise(i, 19, 22.5)], ['r', rise(i, 21.8, STOPS - 1)]] as const) { for (const v of ['fx', 'fy', 'fz', 'fp', 'ft']) q[n + v] = (A[n + v] ?? 0) + ((B[n + v] ?? 0) - (A[n + v] ?? 0)) * k1; q[n + 'fz'] += 2.4 * Math.sin(Math.PI * k1); }
   }
-  return made({ ...h, pose: { ...h.pose, px: (h.pose.px as number) + rock, pz: (h.pose.pz as number) - rock * 0.5 } }, { turn: TURNS[i] ?? 0, pistol: rise(i, 0, 3), hat: 5 * (1 - down), spun: { k, lag, apart: at([20, 20, 24, 44, 62, 70, 58, 46, 38, 32, 28, 24, 20, 18, 16, 16]), third: Math.max(0, 0.8 - 0.2 * i), flip: [0, at([0, 0, -40, -90, -120, -110, -80, -45, -20, 0])] }, sway: [-1.2 * T * down, 0, 0.6 * T * down], orbit: 0.5 * (1 - down), fx: i < 4 ? (c, at) => wake(c, [at.tipL, at.tipR], [60, 44, 26, 12][i]) : i > 5 ? (c, at) => wisps(c, [at.tipL, at.tipR], (i - 5) * FR, 6) : undefined });
+  return made({ ...h, pose: { ...h.pose, px: (h.pose.px as number) + rock, pz: (h.pose.pz as number) - rock * 0.5 } }, { turn: TURNS[i] ?? 0, pistol: rise(i, 0, 3), hat: 5 * (1 - down), spun: { k, lag, apart: at([20, 20, 24, 44, 62, 70, 58, 46, 38, 32, 28, 24, 20, 18, 16, 16]), third: Math.max(0, 0.8 - 0.2 * i), flip: [0, at([0, 0, -40, -90, -120, -110, -80, -45, -20, 0])] }, sway: [-1.2 * T * down, 0, 0.6 * T * down], orbit: 0.5 * (1 - down), fx: i < 4 ? (c, at) => wake(c, [at.tipL, at.tipR], [60, 44, 26, 12][i]) : i > 5 ? (c, at) => wisps(c, [at.tipL, at.tipR], (i - 5) * FR, 6) : undefined, glow: i < 4 ? (at) => wakes([at.tipL, at.tipR], [60, 44, 26, 12][i]) : i > 5 ? (at) => curls([at.tipL, at.tipR], (i - 5) * FR, 6) : undefined });
 }
 void homeAt;
 
@@ -471,7 +485,7 @@ export function sitAt(t: number): Moment {
     ...h, pose: p as Partial<Bones>, hat: 26 * tip, dim, lies: rise(t, FALLS.hit + 0.1, FALLS.sat), sway: [-1.2 * T * (1 - down), 0, 0.6 * T + 3 * T * Math.sin(Math.PI * down)],
     orbit: ((2 * Math.PI) / 5) * 4 * (Math.min(t, FALLS.home) + Math.max(0, age) * 0.3) / IDLE_LONG,
     // (a last wisp off each wand)
-    fx: age > 0 ? (c, at) => wisps(c, [at.tipL, at.tipR], age, 4) : undefined,
+    fx: age > 0 ? (c, at) => wisps(c, [at.tipL, at.tipR], age, 4) : undefined, glow: age > 0 ? (at) => curls([at.tipL, at.tipR], age, 4) : undefined,
   };
 }
 

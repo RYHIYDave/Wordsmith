@@ -60,7 +60,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if not crossed(t0, t1, float(a["hit"])):
 			return
 		var r := rel(m, hero)
-		if open_to(hero) and blow_strikes(r.x, r.y):
+		if blow_strikes(r.x, r.y) and finds(hero):
 			blow(m, hero, float(a["dmg"]))
 			knock(hero, m.world, float(BLOW9["knock"]))
 		peril(m, "orderly:slam", beside(m.world, m.face, act["hand"], BLOW_AT.x, BLOW_AT.y), {"dur": SLAM_MARK})

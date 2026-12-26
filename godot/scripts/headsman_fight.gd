@@ -321,6 +321,23 @@ func shadowless(m) -> bool:
 	return up > 4.0 and room.has_area() and not room.has_point(m.world)
 
 
+## (sight.gd: a monster is drawn while the hero sees the tile it stands on) On the far wall, on his scaffold and across the yard he is drawn all the same, once his
+## fight has begun and the hero is in his yard. Before that, in his entrance, and from outside the yard: as anything is.
+func seen_by(m) -> bool:
+	var hero = m.mgr.hero
+	if begun_here and m.cine == null and hero != null and room.has_area() and room.grow(1.5).has_point(hero.world):
+		return true
+	var s = m.mgr.main.get("sight") if m.mgr.main != null else null
+	if s == null or s.all:
+		return true
+	var x := floori(m.world.x)
+	var y := floori(m.world.y)
+	if x < 0 or y < 0 or x >= s.map.w or y >= s.map.h:
+		return false
+	var i: int = y * s.map.w + x
+	return s.visible_now[i] == 1 or (m.dead and s.explored[i] == 1)
+
+
 ## (shadows.gd) In the wide yard the moon throws his own shadow, in the air too (yard_anew.gd): no round blot under him besides.
 func lit_by_place() -> bool:
 	return wide

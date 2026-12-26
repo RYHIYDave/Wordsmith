@@ -227,6 +227,9 @@ func _may_whirl(t: float, asks: bool) -> bool:
 		_whirl_n += 1
 		_whirl_t = t
 	return _whirl_n <= WHIRLS and t - _whirl_t < 0.4
+## (check_ratking_deadly.gd `--hands=roller`)
+var only_rolls := false
+var _round_k := 1.0
 
 
 func _put(s: String) -> void:
@@ -326,6 +329,9 @@ func run(main, hero, d: String) -> void:
 	var cap := float(OS.get_environment("WS_PROFILE_CAP")) if OS.has_environment("WS_PROFILE_CAP") else 150.0
 	if OS.has_environment("WS_PROFILE_REACT"):
 		REACT = float(OS.get_environment("WS_PROFILE_REACT"))
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was_fear: bool = Fear.BOSS_FEAR
@@ -357,7 +363,7 @@ func run(main, hero, d: String) -> void:
 			res[side][player] = []
 			_res2[side][player] = []
 			for cls in classes:
-				seed(7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
+				seed(int(OS.get_environment("WS_PROFILE_SEED")) * 977 + 7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
 				var rec: Dictionary = await _fight(cls, f, player, cap)
 				res[side][player].append(rec)
 				_res2[side][player].append(rec.get("mate", {}))
@@ -654,6 +660,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				mv = {"am_drop": "rain", "am_arm": "floorArms", "am_grasp": "floorArms"}.get(str(lb["mark"]), mv)
 			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
 			var top: float = took * float(lb.get("roll_k", 1.0))
+			if boss.get("h2") != null and boss.h2.has_method("most_k"):
+				top = minf(top, maxf(took, float(boss.h2.most_k()) * whole))
 			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
 			if OS.has_environment("WS_PROFILE_TRACE"):
 				print("BOSSPROFILE trace %s %.2f landed %s #%d (%.0f%%; x%.2f) his act %s kitmv %s, held %.2f, dist %.2f, dangers %s" % [player, t, mv, idx, took / whole * 100.0,
@@ -738,6 +746,20 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		# (the player's hands)
 		# (what he goes for: the boss; the Drowned Eye's nearest tentacle his blows reach, or his body in phase 3; floor 13's pair the
 		# nearer of the two)
+		# (THE ONE WHO ONLY ROLLS, `--hands=roller`: check_ratking_deadly.gd; without end, round the boss, turned where a wall stops him; he never strikes)
+		if only_rolls:
+			h.auto_attack = false
+			h.auto_whirl = false
+			h.auto_dir = Vector2.ZERO
+			if h.roll == null or not h.roll.busy():
+				var o_: Vector2 = h.world - lead.world
+				var w_: Vector2 = o_.orthogonal().normalized() * _round_k if o_.length() > 0.1 else Vector2(1, 0)
+				w_ = (w_ + o_.normalized() * clampf((4.0 - o_.length()) * 0.25, -0.8, 0.8)).normalized()
+				if h.roll != null and h.roll._end_of(h.world, w_, 2.0).distance_to(h.world) < 1.2:
+					_round_k = -_round_k
+					w_ = -w_
+				h.auto_roll = h.world + w_ * 3.0
+			continue
 		var tg: Dictionary = _target(lead)
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var dl := to.length()
@@ -753,6 +775,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_roll = h.world + Vector2(1.4, -1.4)
 			evades += 1
 			continue
+		if good and _rolls_through(dangers, t):
+			evades += 1
+			continue
 		var esc := _escape(lead, dangers, t) if good else {}
 		if not esc.is_empty():
 			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")
@@ -765,8 +790,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			# (how long till he is out: walking, and first the end of a swing he is in)
 			var need: float = float(esc["dist"]) / PACE + (0.3 if h._act != "" else 0.0)
 			# (not the Brawler's: his jump crouches first and is struck where he stands; he walks out)
-			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
-				if preload("res://scripts/bare_film.gd").ON and h.roll != null:
+			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and (cls != "brawler" or preload("res://scripts/swipe_hold.gd").on):
+				# (with the swipe a roll, he rolls: a swipe is all his hand can make)
+				if (preload("res://scripts/bare_film.gd").ON or preload("res://scripts/swipe_hold.gd").on) and h.roll != null:
 					h.auto_roll = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
 				else:
 					h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
@@ -817,7 +843,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			# (never back into what is still to strike: not a step nearer, nor a swing that would carry him into it)
 			var nxt: Vector2 = h.world + to.normalized() * 0.6
 			for x in dangers:
-				if t >= float(x.get("seen", x["born"])) + REACT and _inside(lead, x, nxt):
+				if not x.has("roll") and t >= float(x.get("seen", x["born"])) + REACT and _inside(lead, x, nxt):
 					held_off = true
 		if go and not held_off:
 			var wd := to.normalized()
@@ -855,7 +881,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	if paired:
 		mins = maxf(alive_t, 1.0) / 60.0
 	var won: bool = _all_down(boss, mate, paired)
-	var rec := {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
+	# (how much of his life is left, his mate's with it)
+	var left := 0.0
+	for x in [boss, mate]:
+		if x != null and is_instance_valid(x) and not x.dead:
+			left += float(x.life) / maxf(1.0, float(x.max_life)) / (2.0 if paired else 1.0)
+	var rec := {"left": left, "cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": b_life,
 		"basic": "slam" if kind == "eye" else ("wsboss:charge" if kind == "wsboss" else b_basic), "aside": _aside.duplicate(), "aside_n": _aside.size() / mins,
@@ -912,17 +943,26 @@ static func _basic_id(boss) -> String:
 
 # --- WHAT THE GOOD PLAYER READS AS COMING ---
 
+## Whether his `danger` is asked for a place (the Crier's and the Rat King's new fights, whose own checks do), not for a move.
+func _of_a_place(his) -> bool:
+	for q in his.get_method_list():
+		if str(q["name"]) == "danger":
+			return (q["args"] as Array).size() > 1 and int(q["args"][1]["type"]) == TYPE_VECTOR2
+	return false
+
+
 ## A move of his begun: what it will strike, as a player reads it from his start.
 func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	# (one that tells his dangers himself: `told`)
-	if boss.h2 != null and "told" in boss.h2:
+	# (not the Warden wearing the prison: his `told` is a list of what he did, for the count; read as the others', he was never dodged at all)
+	if boss.h2 != null and "told" in boss.h2 and not boss.h2.has_method("danger"):
 		return
 	var A := _acts(boss)
 	var i := int(act.get("i", -1))
 	if i < 0 or i >= A.size():
 		return
 	# (one whose own rules say what is coming, each as a player reads it: the Warden wearing the prison, act1/warden_anew.gd)
-	if boss.h2 != null and boss.h2.has_method("danger"):
+	if boss.h2 != null and boss.h2.has_method("danger") and not _of_a_place(boss.h2):
 		for x in boss.h2.danger(boss, act, h):
 			x["until"] = t + float(x["until"])
 			_born(boss, x, t, dangers, warned)
@@ -1373,6 +1413,13 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var a1: Dictionary = boss.h2.a1
 		var f := Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
 		var TU: Dictionary = WSB.D()["tune"]
+		if WSB.AR.on() and id == "wsboss:meld" and boss.h2.meld_of() == "frostbite":
+			# (anew: the round where the gale will not reach is seen while its words hang: ws_anew_paint.gd _calm)
+			var show := float(WSB.AR.MELD["its"][1]) - 0.3
+			var slam := float(WSB.AR.MELD["slam"])
+			_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(boss.world) > float(WSB.D()["tune2"]["frostbite"]["eye"]) - PAD, "show": show / rate, "len": (slam - show) / rate, "until": t + slam / rate + 0.05,
+				"act": act, "label": "wsboss:frostbite"}, t, dangers, warned)
+			return
 		if WSB.AR.on() and id in ["wsboss:charge", "wsboss:gore", "wsboss:stomp", "wsboss:frost"]:
 			_ws_turning(boss, act, id, t, rate, dangers, warned)
 			return
@@ -2619,7 +2666,7 @@ func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, w
 			d["until"] = t + (hit + 0.05) / rate
 		"wsboss:stomp":
 			var S: Dictionary = WSB.A("STOMP")
-			var R := float(TU["stomp"]["reach"])
+			var R: float = boss.h2.stomp_reach(boss)
 			var band := float(TU["stomp"]["band"])
 			var hit := float(S["hit"])
 			var foot := func() -> Vector2: return o + (face.call() as Vector2) * float(TU["stomp"]["foot"])
@@ -2929,19 +2976,50 @@ func _inside(boss, d: Dictionary, p: Vector2) -> bool:
 	return r.x >= float(d["f0"]) and r.x <= float(d["f1"]) and r.y >= float(d["l0"]) and r.y <= float(d["l1"])
 
 
+## WHAT RUNS OVER THE WHOLE FLOOR (a danger with `roll`: in how many seconds it is on him; `from`: where it runs out from): there is no way out of it, he rolls through it toward where it
+## comes from, just before it is on him. His hand is as good as ROLL_MISS says: that much too soon or too late, at the most.
+var ROLL_MISS := 0.13
+var _rolled := -9.0
+
+func _rolls_through(dangers: Array, t: float) -> bool:
+	for d in dangers:
+		if not d.has("roll") or d.get("rolled", false):
+			continue
+		if not d.has("miss"):
+			d["miss"] = randf_range(-ROLL_MISS, ROLL_MISS)
+		var left: float = d["roll"].call()
+		if left < -0.1:
+			d["rolled"] = true
+			continue
+		# (the first of its safe time is on it)
+		if t < float(d["born"]) + REACT * 0.7 or left > 0.09 + float(d["miss"]):
+			continue
+		d["rolled"] = true
+		if t - _rolled < 1.55 or h.held > 0.0:
+			continue
+		_rolled = t
+		var way: Vector2 = (d["from"] - h.world).normalized() if h.world.distance_to(d["from"]) > 0.4 else Vector2(1, 0)
+		if h.roll != null:
+			h.auto_roll = h.world + way * 3.0
+		else:
+			h.auto_lunge = h.world + way * 3.0
+		return true
+	return false
+
+
 ## The way out of the most pressing danger he stands in, read REACT after it showed: {way, dist, left}; {} if none. Sixteen ways
 ## round him tried, each walked out along in tenths of a tile until he is out of it; a way that meets a wall, or ends in another
 ## danger already seen, left out; the shortest of the rest.
 func _escape(boss, dangers: Array, t: float) -> Dictionary:
 	var best = null
 	for d in dangers:
-		if t < float(d["born"]) + REACT or not _inside(boss, d, h.world):
+		if d.has("roll") or t < float(d["born"]) + REACT or not _inside(boss, d, h.world):
 			continue
 		if best == null or float(d["strike"]) < float(best["strike"]):
 			best = d
 	if best == null:
 		return {}
-	var others: Array = dangers.filter(func(x): return not is_same(x, best) and t >= float(x.get("seen", x["born"])) + REACT)
+	var others: Array = dangers.filter(func(x): return not is_same(x, best) and not x.has("roll") and t >= float(x.get("seen", x["born"])) + REACT)
 	var pick := {}
 	var fallback := {}
 	for k in 16:
@@ -3290,12 +3368,14 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	var g := {}
 	var single := 0.0
 	var single_mv := ""
+	var tops := {}
 	for r in all:
 		for b in r["blows"]:
 			var k := "%s #%d" % [b["mv"], b["idx"]]
 			if not g.has(k):
 				g[k] = []
 			g[k].append(b["share"])
+			tops[k] = maxf(float(tops.get(k, 0.0)), float(b["top"]))
 			if float(b["hard"]) > 1.0 and float(b["top"]) > single:
 				single = float(b["top"])
 				single_mv = k
@@ -3321,6 +3401,9 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	for k in g:
 		ls.append("%s %.0f%% x%d" % [k, _mean(g[k]) * 100.0, g[k].size()])
 	o["  each blow landed, mean, times"] = ", ".join(ls) if not ls.is_empty() else "-"
+	var hi_k: Array = tops.keys()
+	hi_k.sort_custom(func(x, y): return tops[x] > tops[y])
+	print("BOSSPROFILE TOPS " + ", ".join(hi_k.slice(0, 8).map(func(x): return "%s %.1f%%" % [x, 100.0 * float(tops[x])])))
 	# (the good player's alone: which of his moves land on one who dodges, times a minute)
 	var gm := {}
 	var gs := 0.0
@@ -3389,6 +3472,9 @@ func film(main, hero, d: String) -> void:
 	kind = M._arg("boss") if M._arg("boss") != "" else (OS.get_environment("WS_PROFILE_BOSS") if OS.has_environment("WS_PROFILE_BOSS") else "chained")
 	var cls: String = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior").split(" ", false)[0]
 	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was: bool = Fear.BOSS_FEAR

@@ -1,5 +1,5 @@
 ## THE GIANT AMALGAMATION'S PICTURES (floor 4, AMALGAM_GIANT: amalgam.gd), as tools/bake_amalgam_giant.ts packs them: one byte a dot, each dot
-## a place in a list of 256 colours (a quarter of the memory), as the giant Rat King's are (act2/ratking_ink.gd). Asked as any monster's figure
+## a place in a list of 256 colours (a quarter of the memory). Asked as any monster's figure
 ## is (baked_figure.gd). EIGHT TRUE SIDES, none mirrored; it turns through them, TURN seconds each.
 ## Read beside the game as he comes near (`fetch`), let go of when none is near (monsters.gd NEAR_FETCH, NEAR_DROP).
 ## A SIDE AND A MOVE AT A TIME (tools/split_amalgam.ts): what it stands and walks in for all eight sides, `s<side>_base`; its moves, a sheet each, only for the

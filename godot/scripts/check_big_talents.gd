@@ -3,6 +3,7 @@
 extends "res://scripts/check_big_moves.gd"
 
 const Big := preload("res://scripts/big_talents.gd")
+const FreeWords := preload("res://scripts/free_roll_words.gd")  # (THE ROLL IS FREE: his words of 26 Dec; the bigger moves themselves are looked at by check_free_roll.gd)
 const ROW := [Vector2(2.0, 0.1), Vector2(3.0, -0.2), Vector2(4.0, 0.2)]
 
 
@@ -47,8 +48,21 @@ func run(main, hero, d: String) -> void:
 		var old := []
 		for t in Talents.tree(cls)["talents"]:
 			for w in ["Warp ", "a Warp", "Blast Jump", "Smoke Step", "Shoulder Charge", "Trap holds", "flying blow", "Flying ", "jump's", "dodging jump", "SWIPE:"]:
+				# (the free roll gives the Mage her Warp back in name and deed)
+				if FreeWords.ON and cls == "mage" and w in ["Warp ", "a Warp"]:
+					continue
 				if str(t["text"]).contains(w):
 					old.append([t["id"], w])
+		# (her clockwork dragons on, aimed.gd TINK_DRAGONS: no card of hers speaks of a rocket)
+		if cls == "tinkerer":
+			for t in Talents.tree(cls)["talents"]:
+				var said: String = str(t["name"]) + ": " + str(t["text"])
+				if t["id"] in ["bigcluster", "bombsaway"]:
+					print("CARD ", said)
+				if FreeWords.ON and t["id"] == "rollbomb":
+					continue
+				if Aimed.dragons() and said.to_lower().contains("rocket"):
+					old.append([t["id"], "rocket"])
 		_t(old.is_empty(), "%s: no card speaks of an old swipe move %s" % [cls, str(old) if not old.is_empty() else ""])
 		_t(Talents.tree(cls)["talents"].any(func(x): return str(x["id"]).begins_with("big")) , "%s: his big move's stone is in the tree" % cls)
 		await call("_" + cls)
@@ -81,6 +95,16 @@ func _ranger() -> void:
 	_t(h.big.made == 1 and l.reduce(func(a, b): return a + b, 0.0) > 5.0, "Barrage: arrow on arrow (%s)" % str(l))
 	await roll_with("ranger", ["fleet", "windrunner", "evasive", "quickdraw", "longshot", "lightstep", "huntersmark", "widetraps", "minefield"])
 	_t(h.kit.traps.size() == 3, "Light Step and Minefield: the roll leaves 3 traps (%d)" % h.kit.traps.size())
+	if FreeWords.ON:
+		await _run(0.4)
+		var stood: float = h.dodge_chance()
+		h.auto_dir = Vector2(1, 0)
+		await _run(0.3)
+		var ran: float = h.dodge_chance()
+		h.auto_dir = Vector2.ZERO
+		await _run(0.3)
+		_t(stood < 0.4 and ran >= 0.4 and h.dodge_chance() < 0.4, "Evasive: standing %.2f, running %.2f, standing again %.2f" % [stood, ran, h.dodge_chance()])
+		return
 	_t(h.evasive_t > 0.0, "Evasive after the plain roll (%.1f s)" % h.evasive_t)
 	h.killed(M._monsters.list[0])
 	_t(h.roll.cd <= 0.0, "Windrunner: a kill, the roll ready")
@@ -126,6 +150,9 @@ func _demon() -> void:
 	h.kit.cd[2] = 10.0
 	h.auto_roll = h.world + Vector2(3, 0)
 	await _run(0.4)
+	if FreeWords.ON:
+		_t(h.roll.last_kind == "shadow" and h.roll.waits.has("shadow") and float(h.roll.waits["shadow"][0]) < 2.8, "Shadow Step: through one that burns already, a second less to wait (%s)" % str(h.roll.waits))
+		return
 	_t(h.kit.cd[2] < 8.9, "Hot Pursuit: rolled through one that burns, a second nearer (%.1f after 0.4 s)" % h.kit.cd[2])
 
 
@@ -136,10 +163,30 @@ func _tinkerer() -> void:
 	h.aim_hold.start(Vector2(1, 0), "test")
 	await _run(0.45)
 	h.aim_hold.let_go()
+	# (THE CLOCKWORK DRAGONS on, tinkerer_dragons.gd: the small ones are dragons too, in their own list; and what he loses is told blow by blow)
+	if "dragons" in h.big:
+		var most := 0
+		var blows: Array = []
+		var had: float = lost()[0]
+		var t := 0.0
+		while t < 1.9:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			most = maxi(most, h.big.dragons.filter(func(q): return q.get("bit_of", false)).size())
+			if lost()[0] > had + 0.01:
+				blows.append([snappedf(t, 0.01), snappedf(lost()[0] - had, 0.01)])
+				had = lost()[0]
+		_t(most == 3 and blows.size() == 2 and blows[1][0] - blows[0][0] < 0.3 and blows[1][1] < blows[0][1] * 0.5, "Cluster Rockets: %d small dragons out of it; Bombs Away: a second bomb ([when, taps] %s)" % [most, str(blows)])
+		await _smoke_too()
+		return
 	await _run(0.65)
 	var small: int = h.big.rockets.filter(func(q): return q["small"]).size()
 	await _run(0.8)
 	_t(small == 3 and lost()[0] > 1.9, "Cluster Rockets: %d small ones out of it; Bombs Away: a second bomb (%s)" % [small, str(lost())])
+	await _smoke_too()
+
+
+func _smoke_too() -> void:
 	# (with her turrets on, On the March stands in its place: tinkerer_turrets.gd)
 	if h.kit.TK.TINK_TURRETS:
 		return
@@ -153,7 +200,11 @@ func _brawler() -> void:
 	l = await made_with("brawler", ["vstiffjab", "vlauncher", "vmomentum"], [Vector2(1.1, 0.0), Vector2(1.3, 0.5)], 0.5)
 	_t(h.kit.r5_primed, "Momentum: its last blow makes the next hit the third")
 	await roll_with("brawler", ["vlightfeet", "vfirestarter"])
-	_t(h.kit.r5_primed and absf(h.roll.full - 1.0) < 0.02, "Light Feet: the roll in %.2f s; Fire Starter: the next hit the third" % h.roll.full)
+	if FreeWords.ON:
+		await _run(0.2)
+		_t(h.kit.r5_primed and h.roll.last_kind == "jump", "Light Feet: the roll is his Jump (%s); Fire Starter: the next hit the third" % h.roll.last_kind)
+	else:
+		_t(h.kit.r5_primed and absf(h.roll.full - 1.0) < 0.02, "Light Feet: the roll in %.2f s; Fire Starter: the next hit the third" % h.roll.full)
 	h.kit.r5_primed = false
 	await ready("brawler", ["vstoke"])
 	crowd([Vector2(1.0, 0.0)])

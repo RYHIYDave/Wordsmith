@@ -36,7 +36,8 @@ func strike(at: Vector2, rad: float) -> void:
 		if int(p.get("state", 1)) != 0 or (p["kind"] != "barrel" and p["kind"] != "urn"):
 			continue
 		var where := Vector2(p["x"], p["y"])
-		if where.distance_to(at) > rad + 0.4:
+		# (`tiles`: a thing longer than one tile, struck wherever a blow reaches it: the shore's boat and its boards, tools/shore_map.ts)
+		if where.distance_to(at) > rad + 0.4 and not p.get("tiles", []).any(func(q): return Vector2(q[0] + 0.5, q[1] + 0.5).distance_to(at) <= rad + 0.4):
 			continue
 		p["state"] = 1
 		p["solid"] = false
@@ -63,11 +64,13 @@ func shot_stopped(at: Vector2, clear: float) -> void:
 	for p in map.props:
 		if int(p.get("state", 1)) != 0 or (p["kind"] != "barrel" and p["kind"] != "urn"):
 			continue
-		var tx := float(int(p["tx"]))
-		var ty := float(int(p["ty"]))
-		var nearest := Vector2(clampf(at.x, tx, tx + 1.0), clampf(at.y, ty, ty + 1.0))
-		if nearest.distance_to(at) <= clear + 0.01:
-			strike(Vector2(p["x"], p["y"]), 0.0)
+		for q in p.get("tiles", [[p["tx"], p["ty"]]]):
+			var tx := float(int(q[0]))
+			var ty := float(int(q[1]))
+			var nearest := Vector2(clampf(at.x, tx, tx + 1.0), clampf(at.y, ty, ty + 1.0))
+			if nearest.distance_to(at) <= clear + 0.01:
+				strike(Vector2(p["x"], p["y"]), 0.0)
+				break
 
 
 func _open(p: Dictionary) -> void:

@@ -143,7 +143,7 @@ func _tap(r: Rect2) -> void:
 	inv._mouse = Vector2(-1000, -1000)
 	inv.queue_redraw()
 	await M.get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn()
 
 
 func _tap_button(action: String) -> bool:
@@ -180,7 +180,15 @@ func _hud_tap(r: Rect2) -> void:
 func _settle() -> void:
 	for i in 3:
 		await M.get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	await _drawn()
+
+
+## (without a screen nothing says that a frame is drawn; what is laid out, is)
+func _drawn() -> void:
+	if DisplayServer.get_name() == "headless":
+		await M.get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw
 
 
 func run(main, hero, d: String) -> void:

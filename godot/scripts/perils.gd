@@ -13,6 +13,7 @@ extends Node2D
 const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
+const NothingOld := preload("res://scripts/nothing_old.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const SmallTrolls := preload("res://scripts/small_trolls.gd")
@@ -425,7 +426,7 @@ static var _true_far := {}
 func hold_true(near: Dictionary, gone: float, keep: float) -> void:
 	for k in _true_of:
 		var i: int = _true_of[k]
-		if near.has(k):
+		if near.has(k) and not NothingOld.films(k):
 			_true_far[i] = 0.0
 			if _fx_sheets[i] == null and not _fx_asked.has(i):
 				_fx_asked[i] = true
@@ -524,6 +525,9 @@ static func _sheet(i: int) -> Texture2D:
 func warm(kinds: Array) -> void:
 	var want := {}
 	for k in kinds:
+		# (one whose fight or paint is new: nothing of his old films is seen: nothing_old.gd)
+		if NothingOld.films(k):
+			continue
 		for s in _fx.get("kinds", {}).get(k, []):
 			for i in _fx.get("sets", {}).get(s, []):
 				want[int(i)] = true
@@ -2947,6 +2951,8 @@ func _st_stays(p: Dictionary) -> bool:
 
 ## Whether a blow of his may land on the hero now: not in the air of his lunge, nor while nothing harms him.
 func _st_free() -> bool:
+	if hero._invuln > 0.0:
+		hero.rolled_through("st")
 	return hero._invuln <= 0.0 and hero._act != "lunge"
 
 
@@ -2961,7 +2967,7 @@ func _st_coals(p: Dictionary, t: float, o: Vector2) -> void:
 		if (int(p["landed"]) & (1 << i)) != 0 or t < ST.COALS_HIT + ST.coal_lands(i):
 			continue
 		p["landed"] = int(p["landed"]) | (1 << i)
-		if not struck and _st_free() and hero.world.distance_to(ST.coal_spot(k, o, aim, i)) <= reach:
+		if not struck and hero.world.distance_to(ST.coal_spot(k, o, aim, i)) <= reach and _st_free():
 			struck = true
 			# (his fire is Flame whatever his words: act1_rules/stoker.ts)
 			_hurt(p, float(p["dmg"]) * ST.TUNE["coal"], ST.coal_spot(k, o, aim, i), "fire")
@@ -2990,7 +2996,7 @@ func _st_rake(p: Dictionary, t: float, o: Vector2) -> void:
 	var in_band: bool = d >= ST.RAKE_FIRE["r0"] - edge and d <= ST.RAKE_FIRE["r1"] + edge
 	var in_arc: bool = deg >= ST.RAKE_ARC[0] - 6.0 and deg <= ST.RAKE_ARC[1] + 6.0
 	var way := clampf(deg, ST.RAKE_ARC[0], ST.RAKE_ARC[1])
-	if not p["struck"] and in_band and in_arc and _st_free() and absf(ST.rake_way(since) - way) < 10.0:
+	if not p["struck"] and in_band and in_arc and absf(ST.rake_way(since) - way) < 10.0 and _st_free():
 		p["struck"] = true
 		_hurt(p, float(p["dmg"]) * ST.TUNE["rake"], hero.world, "fire")
 	var tick := floori(since / ST.TUNE["tick"])

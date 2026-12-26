@@ -192,7 +192,7 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
     F.ball('face', 'face', add(add(hc, mul(od, 0.6)), mul(fu, -0.7)), [mul(od, 4.0), mul(ol, 4.3), mul(fu, 5.0)], () => ({ s: 'dark', o: 0, own: 1 }));
   }
   const seen = dot(od, st.eye) > 0.15 && living, fires = seen && glare > 0.2 ? [{ p: add(hc, add(mul(od, 6.5), mul(fu, -0.6))), r: 3.4, k: 1.2 * glare }] : [];
-  const P = paintFigure(F, st, CANVAS, inkOf, SEAM, { fires, rim: !m.dying, ...(under ? { floor: 0 } : {}) }), eyes: { p: readonly [number, number]; k: number }[] = [];
+  const P = paintFigure(F, st, CANVAS, inkOf, SEAM, { fires, rim: !m.dying, colours: LIST.pal, ...(under ? { floor: 0 } : {}) }), eyes: { p: readonly [number, number]; k: number }[] = [];
   // HIS HEAD AS OCTOBER HAS IT, dot for dot: the hollow of the hood black, no face in it, and in that dark two round lamps well apart, the Eye's gold, as big and
   // as bright and in the same places. The paint is only in how they burn: a white heart to the upper left, the gold round it, an ember where the ring turns away.
   if (seen) {

@@ -13,10 +13,14 @@ var dir := ""
 
 
 func _boss():
+	# (of the Millrace's pair the one that still stands)
+	var fallen = null
 	for m in M._monsters.list:
 		if is_instance_valid(m) and m.boss:
-			return m
-	return null
+			if not m.dead:
+				return m
+			fallen = m
+	return fallen
 
 
 ## (filming: every frame kept, as the phone shows it: Godot's own film is the game's plain 960 by 540)

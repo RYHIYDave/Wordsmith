@@ -33,7 +33,7 @@ export interface Loose {
 export const STILL: Loose = { robe: [0, 0, 0], cape: [0, 0, 0], tip: [0, 0, 0], hair: [0, 0, 0], turn: 0, out: 0, blow: 0, gust: 0, tuck: 0, crook: 0, cock: 0, slide: 0, dim: 0, orb: 0, pull: 0 };
 
 /** Room for a staff at arm's length and a robe in a storm: larger than the game's own canvas; her floor point is in its middle. */
-export const MM_CANVAS = { w: 256, h: 224, ax: 128, ay: 152 };
+export const MM_CANVAS = { w: 288, h: 224, ax: 144, ay: 152 };
 const D = Math.PI / 180;
 type RGB = readonly [number, number, number];
 const hex = (s: string): RGB => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];

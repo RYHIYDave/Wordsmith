@@ -202,7 +202,9 @@ static func wanted(game, where: String, seed: int) -> bool:
 		return false
 	if sure:
 		return true
-	if str(game._visit_kept.get("place", "")) == where or not allowed(int(game.map.depth), game.in_endless, int(game.loot.cleared)):
+	# (THE PORTAL: by the level, not by the floor it is laid as)
+	var as_n: int = game.PortalRun.other_level(game, int(game.map.depth))
+	if str(game._visit_kept.get("place", "")) == where or not allowed(as_n if as_n > 0 else int(game.map.depth), game.in_endless, int(game.loot.cleared)):
 		return false
 	return absi(hash("rift %d %s" % [seed, where])) % (ONE_IN_ENDLESS if game.in_endless else ONE_IN) == 0
 
@@ -220,7 +222,7 @@ func lay(mdata: Dictionary, seed: int) -> bool:
 		return false
 	place = place_for if place_for != "" else can[_rng.randi_range(0, can.size() - 1)]
 	P = PLACES[place]
-	var got = at_for if at_for != Vector2.INF else _spot(mdata)
+	var got = at_for if at_for != Vector2.INF else await preload("res://scripts/portal_ahead.gd").aside(_spot.bind(mdata))
 	if got == null:
 		return false
 	at = got
@@ -740,7 +742,13 @@ func pull() -> float:
 
 ## This hero's own number (PULL_AT), softer on the first floors (SOFT).
 func his_pull() -> float:
-	return (pull_for if pull_for > 0.0 else _pull_at()) * lerpf(SOFT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0)) * lerpf(1.0, still_for, clampf((_stood_t - STILL_FOR) / 0.5, 0.0, 1.0))
+	return (pull_for if pull_for > 0.0 else _pull_at()) * lerpf(SOFT, 1.0, clampf((_grade() - FROM) / 6.0, 0.0, 1.0)) * lerpf(1.0, still_for, clampf((_stood_t - STILL_FOR) / 0.5, 0.0, 1.0))
+
+
+## What it is reckoned by: the floor's own number; with the portal, the level's (portal_run.gd).
+func _grade() -> float:
+	var n: int = main.PortalRun.other_level(main, int(map.depth)) if main != null else 0
+	return float(n if n > 0 else int(map.depth))
 
 
 func _pull_at() -> float:
@@ -782,7 +790,7 @@ func _make(q: Dictionary, p: Vector2):
 	var D: Dictionary = monsters._defs[kind]
 	var way: Vector2 = (hero.world - p).normalized()
 	# (lighter on the first floors, where he has not the reach of his words yet: LIGHT of it on floor 2, all of it from floor 8)
-	var life := maxf(1.0, roundf(float(_plain["life"]) * float(q["life"]) * lerpf(LIGHT, 1.0, clampf((float(map.depth) - FROM) / 6.0, 0.0, 1.0))))
+	var life := maxf(1.0, roundf(float(_plain["life"]) * float(q["life"]) * lerpf(LIGHT, 1.0, clampf((_grade() - FROM) / 6.0, 0.0, 1.0))))
 	var dmg := float(_plain["dmg"]) * float(q["dmg"]) * BLOW
 	var rare: bool = q["gives"] in ["rare", "chief"]
 	# (no `xp`: the game's own mark of one that was called up, which leaves nothing)

@@ -99,6 +99,7 @@
 //                render/act1_fx/queen.ts 'queen:burst'): the crater and the rock bursting behind where she strikes (`floor`), and
 //                before it over the figures (`air`). Its floor point where her talons strike. 2.5 s.
 // A film's `k0`: the frame its first picture is, counted from the film's own time 0 (less than 0: it begins before it).
+import { PARTED } from '../src/art/skin';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import type { Sprite } from '../src/engine/px';
@@ -198,6 +199,8 @@ import { HELD_WORD_IDS } from '../src/game/types';
 import { TILE3 as PH_TILE3 } from '../src/art/new_mobs3';
 import { BOOK_CANVAS, bookPainted } from '../src/art/action_f11_warden';
 import { toSprite as wbSprite } from '../src/art/kit';
+/** (what the NEW figures still throw out of this sheet, the runaway horse and the Order's knife: no line of ink round it: src/art/parting.ts) */
+const parted = <T>(f: () => T): T => { PARTED.on = true; try { return f(); } finally { PARTED.on = false; } };
 
 paintWithoutCanvas();
 gameSwitches();
@@ -606,7 +609,7 @@ for (const view of ['front', 'back'] as const) {
   const still = (name: string, list: Sprite[]): void => {
     films[name] = { fps: FPS, n: list.length, k0: 0, layers: { stand: list.map((sp) => pic(sp)) } };
   };
-  for (const view of ['front', 'back'] as const) still(`gr_horse_${view}`, Array.from({ length: HORSE_N }, (_, i) => horseSprite(i, view)));
+  for (const view of ['front', 'back'] as const) still(`gr_horse_${view}`, Array.from({ length: HORSE_N }, (_, i) => parted(() => horseSprite(i, view))));
   still('gr_mist', Array.from({ length: MIST_N }, (_, i) => mistSprite(i)));
   for (const who of ['partisan', 'sword'] as const) {
     for (let d = 1; d <= 8; d++) {
@@ -659,7 +662,7 @@ for (const view of ['front', 'back'] as const) {
     films[`ft_fire_${view}`] = { fps: FT, n: nf, k0: 0, layers: { stand: Array.from({ length: nf }, (_, k) => pic(toSprite(ftFire(k / FT, view), null, FT_FIRE_CANVAS.ax, FT_FIRE_CANVAS.ay))) } };
     const nw = Math.ceil(PALM_WAVE.long * FT) + 1;
     films[`od_wave_${view}`] = { fps: FT, n: nw, k0: 0, layers: { stand: Array.from({ length: nw }, (_, k) => pic(toSprite(odWave(k / FT, view), null, OD_WAVE_CANVAS.ax, OD_WAVE_CANVAS.ay))) } };
-    films[`od_knife_${view}`] = { fps: FT, n: 31, k0: 0, layers: { stand: Array.from({ length: 31 }, (_, k) => pic(toSprite(odKnife(k / FT, view), null, OD_KNIFE_CANVAS.ax, OD_KNIFE_CANVAS.ay))) } };
+    films[`od_knife_${view}`] = { fps: FT, n: 31, k0: 0, layers: { stand: Array.from({ length: 31 }, (_, k) => pic(toSprite(parted(() => odKnife(k / FT, view)), null, OD_KNIFE_CANVAS.ax, OD_KNIFE_CANVAS.ay))) } };
   }
   tables.ft_tray = Array.from({ length: Math.round(TRAY_FLIGHT.long * FT) + 1 }, (_, k) => { const c = trayFlight(k / FT).c; return [c[0] / T3, c[1] / T3]; });
   tables.od_rush = Array.from({ length: Math.round(OD_RUSH.long * FT) + 1 }, (_, k) => rushCarry(k / FT) / T3);

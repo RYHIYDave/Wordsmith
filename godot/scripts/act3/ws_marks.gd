@@ -400,6 +400,8 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				var bolt := r == 2
 				if bolt:
 					hero.kick(4.0)
+					if AR.on():
+						Snd.bolt(P, not (lay["spots"] as Array).any(func(z): return int(z.get("r", 0)) == 2 and float(z["t"]) > float(s["t"])))
 				var q := Vector2(s["x"], s["y"])
 				var reach := float(T2["hail"]["bolt"]["reach"]) if bolt else float(T2["hail"]["reach"])
 				if h.distance_to(q) <= reach and _hurt(P, p, float(T2["hail"]["bolt"]["dmg"]) if bolt else float(T2["hail"]["dmg"]), q) and not bolt:
@@ -409,17 +411,23 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			for s in lay.get("spots", []):
 				var lock := float(s["t"])
 				var bolt := float(s["t"]) + float(s.get("r", 0.6))
-				if t >= lock and t < bolt - float(p.get("tl", 0.25)):
+				if s.has("aim"):
+					if t >= lock and (t < bolt - 0.25 or not s.has("on")) and p.get("src") != null and is_instance_valid(p["src"]):
+						AR.strike_at(s, lay["spots"], p["src"], hero)
+				elif t >= lock and t < bolt - float(p.get("tl", 0.25)):
 					var f := minf(1.0, dt * 1.5)
 					s["x"] = float(s["x"]) + (h.x - float(s["x"])) * f
 					s["y"] = float(s["y"]) + (h.y - float(s["y"])) * f
 				var q := Vector2(s["x"], s["y"])
 				if t0 < bolt and t >= bolt:
 					hero.kick(6.0)
-					_snd(P, "wsn_bolt", "thunder", 0.9)
+					if AR.on():
+						Snd.bolt(P, is_same(s, lay["spots"][-1]))
+					else:
+						_snd(P, "wsn_bolt", "thunder", 0.9)
 					if h.distance_to(q) <= float(T2["thunder"]["reach"]):
 						_hurt(P, p, float(T2["thunder"]["dmg"]), q)
-				var u := t - bolt - float(TH["clapAfter"])
+				var u := t - bolt - (float(TH["clapAfter"]) if not AR.on() else float(AR.STORM["clap"]))
 				if u > 0.0 and u < float(TH["clapLong"]) and (int(s.get("done", 0)) & 1) == 0:
 					var k := 1.0 - u / float(TH["clapLong"])
 					var rr := 0.3 + float(p.get("tc", TH["clap"])) * (1.0 - k * k)
@@ -443,6 +451,9 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			var G: Dictionary = lay.get("grid", {})
 			if G.is_empty():
 				return
+			# (anew: flag by flag, as it is seen to fall sick)
+			if AR.on():
+				h = preload("res://scripts/act3/ws_anew_floor.gd").flag(h)
 			var i := floori((h.x - float(G["x0"])) / float(G["size"]))
 			var j := floori((h.y - float(G["y0"])) / float(G["size"]))
 			var n := int(G["n"])
@@ -490,7 +501,10 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 					_tick(P, p, dt, float(T2["fumes"]["every"]), float(T2["fumes"]["dmg"]))
 				if t0 < boom and t >= boom:
 					hero.kick(4.0)
-					_snd(P, "wsn_fumes_burn", "explode", 0.8)
+					if AR.on():
+						Snd.burn(P, p, (lay["spots"] as Array).size())
+					else:
+						_snd(P, "wsn_fumes_burn", "explode", 0.8)
 					if in_it:
 						_hurt(P, p, float(T2["fumes"]["boom"]), q)
 		"wildfire":

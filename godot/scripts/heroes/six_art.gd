@@ -10,17 +10,28 @@
 extends "res://scripts/baked_hero.gd"
 
 const NAMES := ["stand", "stand2", "stand3", "run", "town_stand", "town_walk", "tap1", "tap2", "tap3", "hold", "hold_on", "hold_end", "roll",
-	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload", "big_wait", "tap1_home", "tap2_home", "run_bare", "stand_bare", "big_go_1", "big_go_2", "glide", "reload_run", "over_leap", "over_cut"]
+	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload", "big_wait", "tap1_home", "tap2_home", "run_bare", "stand_bare", "big_go_1", "big_go_2", "glide", "reload_run", "over_leap", "over_cut",
+	"big_walk_2", "big_walk_3", "big_lift_0", "big_lift_12", "big_take", "big_take_3", "big_set_0", "big_set_12", "big_set_3_0", "big_set_3_12", "big_plant_0", "big_plant_12", "step_low", "step_round", "step_over", "step_up", "flick", "cannonball", "home"]
 ## The lists the rest of the game asks for by number (baked_hero.gd IDLE, WALK, ...; a throw's in an entrance 46 and 47): every other from 200 on.
 const PLACES := {"stand": 0, "run": 2, "tap1": 14, "tap2": 19, "hold": 20, "roll": 40, "struck_f": 46, "struck_b": 47}
 const NEAR := {"stand2": "stand", "stand3": "stand", "town_stand": "stand", "town_walk": "run", "tap2": "tap1", "tap3": "tap2", "hold_on": "hold",
 	"hold_end": "hold", "big_1": "big_in", "big_2": "big_1", "big_3": "big_2", "big_on": "big_3", "big_go": "tap3", "big_end": "big_go",
-	"big_walk": "", "big_in": "hold", "roll": "run", "struck_b": "struck_f", "struck_f": "stand", "fall": "", "card": "", "hold": "tap1", "reload": "hold_end"}
-const ROOM := 240
+	"big_walk": "", "big_in": "hold", "roll": "run", "struck_b": "struck_f", "struck_f": "stand", "fall": "", "card": "", "hold": "tap1", "reload": "hold_end",
+	"step_low": "tap1", "step_round": "tap2", "step_over": "tap3", "step_up": "tap1", "flick": "stand"}
+const ROOM := 260
 
 ## (where they are read from: a check lays its own elsewhere)
 static var DIR := "res://assets/heroes"
 static var _here := {}
+## THE NECROMANCER DESIGNED NEW (src/art/necro_new_b.ts, necro_new_dead.ts; every list of hers and of her dead's baked by tools/necro_new_b_bake.ts into a folder of its own, laid out as
+## today's): off; `--necronew=1` on for a run (main.gd), before her pictures are first asked for.
+static var NECRO_NEW := false
+const NECRO_DIR := "res://assets/necro_new"
+
+
+## Where the pictures of `c` (a hero, or a set of things of his) are kept.
+static func dir_of(c: String) -> String:
+	return NECRO_DIR if NECRO_NEW and c.begins_with("necromancer") else DIR
 
 ## name -> {"n", "fps", "hit", "loop", "tip"}; only what is there
 var lists := {}
@@ -30,17 +41,18 @@ var _cols := PackedByteArray()
 
 
 static func file(c: String) -> String:
-	return "%s/%s_anew.json" % [DIR, c]
+	return "%s/%s_anew.json" % [dir_of(c), c]
 
 
 static func is_here(c: String) -> bool:
-	if not _here.has(DIR + c):
-		_here[DIR + c] = preload("res://scripts/ink.gd").words_here(file(c))
-	return bool(_here[DIR + c])
+	var k := dir_of(c) + c
+	if not _here.has(k):
+		_here[k] = preload("res://scripts/ink.gd").words_here(file(c))
+	return bool(_here[k])
 
 
 static func of(c: String, at_place: String):
-	return new(DIR, c + "_anew", at_place)
+	return new(dir_of(c), c + "_anew", at_place)
 
 
 static func number(n: String) -> int:
@@ -70,7 +82,45 @@ func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> vo
 	for k in ["lamps", "wands", "looks", "worn", "inks_by_dead", "inks_of", "things"]:
 		if data.has(k):
 			more[k] = data[k]
+	if at_place == "card" and there:
+		_lend_run(data)
 	_named(data.get("lists"), at_place)
+
+
+## CHOSEN ON HIS CARD HE RUNS (class_cards.gd), as the others do: one whose card was baked without his run (the Cannoneer, the Cleric, the
+## Gunslinger: they stood still) runs there in the pictures he runs in on a floor. They are in the same sheets and packs: nothing more is taken in.
+func _lend_run(data: Dictionary) -> void:
+	var a := -1
+	var L = data.get("lists")
+	if L is Array:
+		for i in L.size():
+			if str(L[i]["name"] if L[i] is Dictionary else L[i]) == "run":
+				a = i
+	elif L is Dictionary and L.has("run"):
+		a = int(L["run"].get("at", L["run"].get("list", (L as Dictionary).keys().find("run")))) if L["run"] is Dictionary else int(L["run"])
+	var ki := (data["keys"] as Array).find_custom(func(k): return k["place"] == "dungeon")
+	if a < 0 or ki < 0 or _some(a):
+		return
+	var lens: Array = data["keys"][ki]["lens"]
+	for side in mini(lens.size(), _lists.size()):
+		if a >= lens[side].size():
+			continue
+		while _lists[side].size() <= a:
+			_lists[side].append(PackedInt32Array())
+		var to := PackedInt32Array()
+		to.resize(int(lens[side][a]))
+		_lists[side][a] = to
+	var at: Array = data["keys"][ki]["at"]
+	for i in range(0, at.size(), 4):
+		if int(at[i + 1]) == a:
+			_lists[int(at[i])][a][int(at[i + 2])] = int(at[i + 3])
+	var packs: Array = data.get("packs", [])
+	for pi in packs.size():
+		var pat: Array = packs[pi]["at"]
+		for n in range(0, pat.size(), 5):
+			if int(pat[n]) == ki and int(pat[n + 2]) == a:
+				_lists[int(pat[n + 1])][a][int(pat[n + 3])] = -1
+				_packed[_key(int(pat[n + 1]), a, int(pat[n + 3]))] = Vector2i(pi, int(pat[n + 4]))
 
 
 ## The names laid on: the lists put where the rest of the game looks for them.
@@ -200,12 +250,27 @@ var _overs := {}
 func hold_weapon(what: String) -> void:
 	var name := "%s-%s" % [_group_of, what]
 	if what != "" and not _overs.has(what):
-		_overs[what] = new(_dir, name, _place_of) if preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_dir, name]) else null
+		if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_dir, name]):
+			_overs[what] = null
+		elif _dir == NECRO_DIR:
+			# (the new Necromancer's: only what each changes in her pictures)
+			_overs[what] = load("res://scripts/heroes/necro_new_arms.gd").new(self, _dir, name)
+		else:
+			_overs[what] = new(_dir, name, _place_of)
 	var to = _overs.get(what)
 	if to != over:
+		if over != null and over.has_method("rest"):
+			over.rest()
 		over = to
 		if over != null:
 			over._key_now = "-"
+
+
+## (and those of the scythe in her hands: necro_new_arms.gd)
+func trim() -> void:
+	super()
+	if over != null and over.has_method("rest"):
+		over.trim()
 
 
 ## WITH ANOTHER WEAPON IN HAND whose file has every list of his, his plain one's sheets are not shown: `down` lets go of them, or takes them in again (the Cleric's
@@ -250,6 +315,10 @@ func nearest_to(n: String) -> String:
 ## Where the weapon's point (or muzzle) is in picture `i` of list `n` from side `side`: game pixels from his foot; Vector2.INF where the bake says
 ## nothing.
 func tip(n: String, side: int, i: int, which := "tip") -> Vector2:
+	if which == "tip" and over != null and over.has_method("point"):
+		var on = over.point(n, side, i)
+		if on != null:
+			return on
 	var t = lists.get(n, {}).get(which)
 	if not t is Array or side >= t.size() or not t[side] is Array or (t[side] as Array).is_empty():
 		return Vector2.INF

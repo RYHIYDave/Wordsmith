@@ -14,7 +14,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
 	deep_far = [0.5, Vector2(342, 61)]
 	deep_near = [0.26, Vector2(-188, 123)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var s: Dictionary = head["more"]["swing"]
 	_swing = Vector2(s["x"], s["y"])
 	_chain = Node2D.new()

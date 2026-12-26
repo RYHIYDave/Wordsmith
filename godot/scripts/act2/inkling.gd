@@ -127,7 +127,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		return
 	# (both claws raked down across before them, crossing: whoever they close across is struck)
 	var r := rel(m, hero)
-	if r.x > -0.2 and r.x <= float(LASH["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(LASH["half"]) and open_to(hero):
+	if r.x > -0.2 and r.x <= float(LASH["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(LASH["half"]) and finds(hero):
 		blow(m, hero, a["dmg"])
 	sound(m, "swing", 0.35)
 

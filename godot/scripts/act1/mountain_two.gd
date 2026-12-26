@@ -282,6 +282,9 @@ static func _stands(P, p: Dictionary) -> bool:
 			var way := Vector2(p["fx"], p["fy"])
 			var since: float = t - float(_drowned.SLICK["lands"])
 			_put(P, p, "fx_two_up", "drowned", "gush", floori(t * 20.0) if t >= 0.0 and t < 0.45 else -1, at, way, 1.6)
+			# (on the shore sea water, not the Fen's black: shore/shore_way.gd `_drowned`)
+			if p.has("ashore"):
+				return true
 			_put(P, p, "fx_two", "drowned", "slick", lying(since, float(p["dur"]) - t, _drowned.SLICK["spread"], _drowned.SLICK["fade"], 3, 2, 4, 1.5) if since >= 0.0 else -1, at, way, FLAT)
 			return true
 		"drowned:rime":

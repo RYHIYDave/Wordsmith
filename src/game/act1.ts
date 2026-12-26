@@ -127,9 +127,9 @@ export const ACT1_FLOORS: Readonly<Record<number, Act1FloorDef>> = {
   // the dungeon (its pool of light round the hero), their own lamps and candles lighting them.
   11: { depth: 11, land: 'gateward', place: 'The Gate Ward', name: "The Crier's Square", boss: 'crier', light: { dark: 0.3, tint: [40, 24, 44], vignette: 0.3, pool: 0.12 } },
   12: { depth: 12, land: 'undercity', place: 'The Undercity', name: "The King's Cistern", boss: 'ratking', light: { dark: 0.82, tint: [6, 10, 12], vignette: 0.34, pool: 0.5 } },
-  13: { depth: 13, land: 'millrace', place: 'The Millrace', name: 'The Pulping Floor', boss: 'palimpsest', light: { dark: 0.34, tint: [16, 22, 44], vignette: 0.3, pool: 0.14 } },
+  13: { depth: 13, land: 'millrace', place: 'The Millrace', name: 'The Drowned Mill', boss: 'palimpsest', light: { dark: 0.34, tint: [16, 22, 44], vignette: 0.3, pool: 0.14 } },
   14: { depth: 14, land: 'housequiet', place: 'The House of Quiet', name: "The Physician's Theatre", boss: 'physician', light: { dark: 0.72, tint: [10, 16, 12], vignette: 0.32, pool: 0.42 } },
-  15: { depth: 15, land: 'library', place: 'The Great Library', name: 'The Reading Room', boss: 'censor', light: { dark: 0.8, tint: [12, 8, 6], vignette: 0.34, pool: 0.46 } },
+  15: { depth: 15, land: 'library', place: 'The Silent Hall', name: 'The Silent Hall', boss: 'censor', light: { dark: 0.8, tint: [12, 8, 6], vignette: 0.34, pool: 0.46 } },
   // ACT 2, PART TWO, THE HIGH CITY (HIGH_CITY): his doc's places and each boss's floor; the Swan Gardens at dawn (his doc's palette
   // "Dawn rose, swan white, deep hedge green"; the art chat's ground painted for a low sun from the upper left)
   16: { depth: 16, land: 'swangardens', place: 'The Swan Gardens', name: 'The Swan Pavilion', boss: 'princess', light: { dark: 0.06, tint: [58, 32, 52], vignette: 0.28, pool: 0 } },

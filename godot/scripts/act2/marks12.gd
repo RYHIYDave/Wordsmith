@@ -53,7 +53,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 			hero.kick(1.0)
 			P.sfx.play("hit", linear_to_db(0.4))
 			var at := Vector2(p["x"], p["y"])
-			if hero.world.distance_to(at) > float(DR.NET["r"]) + A1.HERO_R * 0.5 or not A1.open_to(hero):
+			if hero.world.distance_to(at) > float(DR.NET["r"]) + A1.HERO_R * 0.5 or not A1.finds(hero):
 				return true
 			var was: float = hero.life
 			P._hurt(p, p["dmg"], at)

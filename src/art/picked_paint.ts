@@ -4,6 +4,7 @@
 import { add, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import type { Stage } from './skin';
+import { partForms } from './parting';
 
 export type RGB = readonly [number, number, number];
 export type Inks = Record<string, readonly RGB[]>;
@@ -70,7 +71,7 @@ export class Figure {
 export interface Painted { w: number; h: number; ax: number; ay: number; d: Uint8Array; z: Float32Array; name: (string | null)[]; at: (p: V3) => readonly [number, number]; near: (p: V3) => number }
 /** The way the one light comes from, as a figure on `st` has it. */
 export const lightOf = (st: Stage): V3 => norm([0, 1, 2].map((i) => st.back[i][0] * -0.66 + st.back[i][1] * -0.6 + st.back[i][2] * 0.45) as unknown as V3);
-export interface Light { /** Its own fires: what they light, warm. */ fires?: { p: V3; r: number; k: number }[]; /** What of it is under this height is not seen (rising, sinking). */ floor?: number; rim: boolean }
+export interface Light { /** Its own fires: what they light, warm. */ fires?: { p: V3; r: number; k: number }[]; /** What of it is under this height is not seen (rising, sinking). */ floor?: number; rim: boolean; /** The list of colours the numbers stand in: given, forms part by light and shade and no seam is laid (parting.ts; 26 December 2026). */ colours?: readonly Entry4[] }
 
 /** ALL OF IT, seen from the stage's side, lit and painted. */
 export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; ax: number; ay: number }, ink: (s: string, tone: number) => number, seamOf: number, L0: Light): Painted {
@@ -134,7 +135,7 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
     // THE SEAM: where another piece stands before it
     let seam = false;
     for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) { const X1 = x + i, Y1 = y + j, q = Y1 * w + X1; if (X1 < 0 || Y1 < 0 || X1 >= w || Y1 >= h || who[q] < 0) continue; const dz = zb[q] - zb[k]; if (F.parts[who[q]].piece !== me.piece ? dz > 0.9 : dz > 5) seam = true; }
-    if (l.soft) seam = false;
+    if (l.soft || L0.colours) seam = false;
     out[k] = seam && !l.own ? seamOf : l.own ? ink(l.s, l.o) : ink(l.s, Math.max(0, T + l.o * (0.35 + 0.11 * T)));
     if (!seam && l.streak && T > 2.9) out[k] = ink('wet', T > 4 ? 1.5 : 0.5);
     // (wet: small broken lights, never one smooth patch)
@@ -145,7 +146,13 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
   const ring = (from: Uint8Array, c: number): void => { for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x; if (!out[k] && (from[k - 1] || from[k + 1] || from[k - w] || from[k + w])) out[k] = c; } };
   // (what is fog has no edge: only what is whole)
   for (let k = 0; k < N; k++) if (looks[k]?.soft) body[k] = 0;
-  ring(body, seamOf);
-  if (L0.rim) { for (let k = 0; k < N; k++) if (out[k] === seamOf && who[k] < 0) body[k] = seamOf; ring(body, 1); }
+  if (L0.colours) {
+    const own = Array.from(who), first = new Int16Array(N), tone = new Int8Array(N);
+    for (let k = 0; k < N; k++) if (own[k] >= 0) { first[k] = 3 + Math.floor((out[k] - 3) / 7) * 7; tone[k] = out[k] - first[k]; }
+    partForms({ w, h, d: out, own, near: zb, first, tone, colours: L0.colours, apart: (e, q) => { const dz = zb[e] - zb[q]; return F.parts[who[e]].piece !== F.parts[who[q]].piece ? dz > 0.9 : dz > 5; }, air: (q) => !!looks[q]?.soft, kept: (q) => !!looks[q]?.own });
+    for (let k = 0; k < N; k++) if (who[k] < 0 && out[k]) body[k] = out[k];
+    if (L0.rim) ring(body, 1);
+  } else ring(body, seamOf);
+  if (L0.rim && !L0.colours) { for (let k = 0; k < N; k++) if (out[k] === seamOf && who[k] < 0) body[k] = seamOf; ring(body, 1); }
   return { w, h, ax: size.ax, ay: size.ay, d: out, z: zb, name: Array.from(who, (m) => (m < 0 ? null : F.parts[m].name)), at: (p) => { const q = st.at(p); return [q[0], q[1]]; }, near: st.near };
 }

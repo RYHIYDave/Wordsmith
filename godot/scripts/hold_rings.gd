@@ -232,7 +232,7 @@ func load_problem(it, w: String) -> String:
 	if w == "" or int(loot.words.get(w, 0)) <= 0:
 		return "No spare word"
 	if DoorWords.is_door(w):
-		return "Only for the Rim's door"
+		return DoorWords.only()
 	var hd: Dictionary = it["hold"]
 	if str(hd["w"]) == w and int(hd["n"]) >= int(TUNE["most"]):
 		return "The ring is full"

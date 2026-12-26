@@ -199,13 +199,13 @@ func _process(dt: float) -> void:
 		if not told and hero.alive and hero.world.distance_to(at + Vector2(0, 0.4)) < TOLD_NEAR:
 			told = true
 			loot.say(LINE, LINE_COLOR)
-	elif state == "open" and hero.alive and not _going and not main._going and hero.scene_pace <= 0.0:
+	elif state == "open" and hero.alive and not _going and not main._going and hero.scene_pace <= 0.0 and not main.PortalRun.on():
 		# UP THE STAIR: on its first step he goes up the hill, to where floor 16 begins
 		if hero.world.y < UP_Y and hero.world.x > UP_X.x and hero.world.x < UP_X.y:
 			_going = true
 			if main.has_floor(16):
 				main.sfx.play("step_stone", linear_to_db(0.6))
-				main.go_to("floor%d" % (maxi(16, main.way_down()) if main.OneFloor.on() else 16), "down")
+				main.go_to("floor%d" % (main.way_from(16) if main.OneFloor.on() else 16), "down")
 			else:
 				loot.say("The stair climbs to the High City. (Floor 16 is not in the Godot version yet.)", Color(0.55, 0.6, 0.8))
 	_glows.queue_redraw()

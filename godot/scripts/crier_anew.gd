@@ -138,7 +138,7 @@ static func _hold_fight(m) -> void:
 	a.keep_ms = 1200
 	# (his stand and his march, one group, not while a long move of his is far from its end)
 	var want: Array = [] if F.move in ["heave", "grab", "stalk", "ringing", "gape", "still", "slip", "onback", "kick"] or F.move in ["shout", "ears"] and F.t < 1.9 else ["idle", "walk"]
-	want.append_array({"": ["toll"], "toll": ["tossed"] if F.clock - F._tossed_at > 8.0 else [], "shout": ["ears"] if F.t < 2.9 else [], "still": ["beat"], "heave": ["grab", "stalk", "bare"], "grab": ["stalk", "bare"], "stalk": ["ring", "take"], "ringing": ["take"], "gape": ["take", "stalk"], "take": ["ears"],
+	want.append_array({"": ["toll"], "toll": ["tossed"] if F.clock - F._tossed_at > 8.0 else [], "shout": ["pour"] if F.t < 2.9 else [], "still": ["beat"], "heave": ["grab", "stalk", "bare"], "grab": ["stalk", "bare"], "stalk": ["ring", "take"], "ringing": ["take"], "gape": ["take", "stalk"], "take": ["idle"],
 		"lines": ["stride", "kick"], "kick": ["stride"], "stride": ["slip", "onback"], "slip": ["onback"], "onback": ["getup"]}.get(F.move, []))
 	if F.move == "" and F.rest < 0.5:
 		for g in ["shout", "heave"]:
@@ -149,7 +149,7 @@ static func _hold_fight(m) -> void:
 	if m.life < m.max_life * 0.12:
 		want.append("die")
 	if F.move in ["shout", "heave", "kick"] or F.bell != null:
-		want.append_array(["p.bellh" if F.hole else "p.bell", "p.fall", "p.lie0", "p.cut"] if F.move != "shout" else ["p.lie0"])
+		want.append_array(["p.bellh" if F.hole else "p.bell", "p.fall", "p.cut"] if F.move != "shout" else [])
 	for l in want:
 		a.want(l, here)
 		if a.has("%s.t%d" % [l, mini(F.bent, 2)]):

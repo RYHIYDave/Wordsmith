@@ -1,7 +1,7 @@
 ## HOW DEADLY THE QUEEN OF GLASS'S NEW FIGHT IS (act3/gqueen_fight.gd), as check_ratking_deadly.gd measures the others and in its own lines
 ## (`RKDEADLY {...}`): `--only=gqueendeadly --boss=gqueen --gqueenfight=1 --placesanew=18 --shots=<dir>`; WS_PROFILE_CLS the heroes,
 ## WS_RK_FIGHTS fights each of each hand. What the middling hand reads of her new moves, and what he goes for in the ring of mirrors, is here.
-## With `--far=1` whoever plays keeps five to six tiles from her, walking off as she comes. Then a line `GQHITS`: each move, how often begun, how often it hit.
+## With `--far=1` whoever plays keeps six to eight tiles from her, walking off as she comes. Then a line `GQHITS`: each move, how often begun, how often it hit.
 extends "res://scripts/check_ratking_deadly.gd"
 
 const FF := preload("res://scripts/act3/gqueen_fight.gd")
@@ -24,6 +24,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	for b in r["blows"]:
 		var k := str(b["mv"]).trim_prefix("gqueen:")
 		hits[k] = int(hits.get(k, 0)) + (1 if int(b["idx"]) <= 1 else 0)
+	print("GQPIECES " + JSON.stringify(FK.told))
+	FK.told = {}
 	print("GQHITS " + JSON.stringify({"cls": cls, "hand": player, "far": M._arg("far"), "used": used, "hits": hits}))
 	return r
 
@@ -66,10 +68,8 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 			_dgr(boss, t, dangers, lane, 0.0, 0.25, float(p["dur"]) - 0.5, "furrow", {"quiet": true})
 		"gqueen:f_line":
 			var L: Array = p["line"]
-			var a := Vector2(L[0]) + Vector2(0.5, 0.5)
-			var b := Vector2(L[-1]) + Vector2(0.5, 0.5)
 			var len_: float = float(FF.LN["go"]) - float(FF.LN["turn"])
-			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return FF._near(q, a, b) < float(FF.LN["half"]) + PAD * 0.7, 0.0, len_ + 0.1, len_ + 0.45, "line")
+			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return L.slice(1).any(func(s): return absf(q.x - s.x - 0.5) < 0.62 and absf(q.y - s.y - 0.5) < 0.62), 0.0, len_ + 0.1, len_ + 0.45, "line")
 		"gqueen:f_second":
 			var reach: float = float(FK.SECOND["reach"]) + PAD
 			var fan := func(q: Vector2) -> bool:
@@ -78,29 +78,44 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 			_dgr(boss, t, dangers, fan, 0.45, float(FK.SECOND["hit"]), float(FK.SECOND["hit"]) + 0.05, "second")
 		"gqueen:f_sun":
 			var W: Array = p["way"]
-			for i in 4:
+			for i in W.size() - 1:
 				var a: Vector2 = W[i]
 				var b: Vector2 = W[i + 1]
 				var near := func(q: Vector2) -> bool: return not p.has("back") and FF._near(q, a.lerp(b, 0.12), b) < float(FK.SUN["half"]) + PAD * 0.7
 				_dgr(boss, t, dangers, near, 0.5, float(FK.SUN["throws"]) + i * float(FK.SUN["leg"]), float(FK.SUN["over"]), "beam", {"quiet": i > 0})
 
 
+## (`--rangedhand=far`: the hero's thumbs are taken by one who keeps six to eight tiles off, and what happens is written down: check_gqueen_ranged.gd)
+func run(main, hero, d: String) -> void:
+	if main._arg("rangedhand") != "":
+		var ranged = load("res://scripts/check_gqueen_ranged.gd").new()
+		ranged.begin(main, hero, main._arg("rangedhand"), d)
+		main.add_child(ranged)
+	await super(main, hero, d)
+
+
 ## (once a frame of the middling hand's: what of her marks has changed)
 func _escape(boss, dangers: Array, t: float) -> Dictionary:
+	own_marks(boss, dangers, t)
+	return super(boss, dangers, t)
+
+
+func own_marks(boss, dangers: Array, t: float) -> void:
+	# (each reader for himself)
+	var READ := "_read%d" % get_instance_id()
 	for p in M._monsters.perils.list:
 		var n := str(p.get("a1", ""))
-		if n == "gqueen:f_pawn" and p["st"] == "lean" and not p.has("_read"):
-			p["_read"] = true
+		if n == "gqueen:f_pawn" and p["st"] == "lean" and not p.has(READ):
+			p[READ] = true
 			var f: Vector2i = p["way"]
 			var on: Vector2 = FK._mid((p["sq"] as Vector2i) + f + Vector2i(-f.y, f.x) * int(p["side"]))
-			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return q.distance_to(on) < float(FK.PAWN["r"]) + PAD * 0.5, 0.0, float(FK.PAWN["lean"]) + float(FK.PAWN["fall"]), 0.8, "pawn")
-		elif n == "gqueen:f_ring" and p.has("aim") and not p.has("_read"):
-			p["_read"] = true
+			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return absf(q.x - on.x) < float(FK.PAWN["half"]) + 0.08 and absf(q.y - on.y) < float(FK.PAWN["half"]) + 0.08, 0.0, float(FK.PAWN["lean"]) + float(FK.PAWN["fall"]), 0.8, "pawn")
+		elif n == "gqueen:f_ring" and p.has("aim") and not p.has(READ):
+			p[READ] = true
 			var a: Vector2 = p["spots"][int(p["true"])]
 			var b: Vector2 = p["aim"]
 			b += (b - a).normalized() * 1.6
-			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return float(p["left"]) < 0.4 and FF._near(q, a, b) < float(FF.LN["half"]) + PAD * 0.7, 0.0, float(FK.RING["aim"]), float(FK.RING["aim"]) + 0.3, "ring")
-	return super(boss, dangers, t)
+			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return float(p["left"]) < 0.4 and FF._near(q, a, b) < FF.FLY_HALF + PAD * 0.7, 0.0, float(FK.RING["aim"]), float(FK.RING["aim"]) + 0.3, "ring")
 
 
 ## In the ring of mirrors the middling hand goes for the glass he is not seen in, a second after they have risen; the one who never dodges
@@ -108,10 +123,10 @@ func _escape(boss, dangers: Array, t: float) -> Dictionary:
 func _target(boss) -> Dictionary:
 	if M._arg("far") == "1" and FF_id(boss) != "gqueen:inring":
 		var off: Vector2 = h.world - boss.world
-		if off.length() >= 4.9:
+		if off.length() >= 6.0:
 			# (far enough: he stands and shoots from there)
 			return {"at": boss.world, "r": 1.7, "real": true}
-		if off.length() < 4.9:
+		if off.length() < 6.0:
 			# (away from her along whatever way there is most room)
 			var best: Vector2 = h.world
 			var far := -1.0

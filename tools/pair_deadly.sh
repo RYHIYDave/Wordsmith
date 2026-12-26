@@ -1,5 +1,5 @@
 #!/bin/bash
-# How deadly floor 13's pair is, six heroes, two hands, two fights each (check_ratking_deadly.gd, tools/ratking_deadly.sh): tools/pair_deadly.sh <dir> [new|old] [hands: middling,never]
+# How deadly floor 13's pair is, six heroes, two hands, two fights each (check_ratking_deadly.gd): tools/pair_deadly.sh <dir> [new|old] [hands: middling,never]
 #   new: the lobster and the crane (--newfights=pair); old: the pair of today. HEROES="warrior mage": only these; FIGHTS=1: so many each.
 OUT=$(realpath -m "$1"); ROOT=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$OUT"; cd "$ROOT/godot"; rm -f "$OUT"/deadly_*.log
 [ "${2:-new}" = new ] && NEW="--newfights=pair --placesanew=all --pairintro=0 --pairanewintro=0"

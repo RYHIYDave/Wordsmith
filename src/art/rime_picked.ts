@@ -206,7 +206,7 @@ export function paintRimePicked(m: Moment, side: number, bare = false, asleep = 
     const f = icicles[S0], q = i - 1.5, base = add(f.base[i], mul(f.e2, q * 0.75)), way0 = norm(sub(lerp3(f.knuckles[i], f.tips[i], 0.6), f.base[i])), way = norm(add(way0, mul(f.e2, q * 0.13))), l = 14.5 * LONG[S0][i], tip = add(base, mul(way, l));
     F.limb('arm' + S0, 'claw' + S0 + i, [add(base, mul(way, -1)), add(base, mul(way, l * 0.3)), add(base, mul(way, l * 0.7)), tip], [1.25, 1.05, 0.62, 0.1], wrap((d) => { const e = dot(d.n, WEST); return { s: 'core', o: e > 0.45 ? 6 : e > -0.25 ? 3 + (i % 2) : 2, own: 1 }; }), f.e1, 8);
   }
-  const mouth = hollowOf(s), P = paintFigure(F, st, RS_CANVAS, ink, SEAM, { rim: !m.dying }), eyes: RimePainted['eyes'] = [], W = P.w, H = P.h;
+  const mouth = hollowOf(s), P = paintFigure(F, st, RS_CANVAS, ink, SEAM, { rim: !m.dying, colours: LIST.pal }), eyes: RimePainted['eyes'] = [], W = P.w, H = P.h;
   // ITS EYE, where his pick has it: deep in the hollow, dull pink, two dots (the one of the two that lies in the dark)
   let lit: { x: number; y: number; best: number } | null = null;
   for (const b of bits) if (b.piece === 'eye' && b.shape.k === 'dot' && dot(b.shape.facing, st.eye) > -0.3 && formed > 0.55 && !asleep) {

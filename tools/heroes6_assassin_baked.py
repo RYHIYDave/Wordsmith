@@ -59,7 +59,7 @@ def things():
     for i in range(8): put(D['marks']['at'][i], 40 + i * 40, 310)
     for i in range(0, 32, 2): put(D['stuck']['at']['plain'][i], 420 + i * 24, 310)
     for i in range(6):
-        for k in ('paid_behind', 'paid_before'): put(D[k]['at'][i], 110 + i * 205, 440)
+        for k in ('paid_behind',): put(D[k]['at'][i], 110 + i * 205, 440)
     for i, n in enumerate(range(12)): q, ax, ay = pic(2, 'big_1', n, colours()); im.alpha_composite(q, (60 + i * 100 - ax, 730 - ay))
     im.convert('RGB').save(O + 'baked_things.png')
 if __name__ == '__main__':

@@ -124,7 +124,9 @@ const RANGER_RUN_REDRAW := true
 static var RANGER_ANEW := false:
 	set(on):
 		RANGER_ANEW = on
+		# (his pictures are in the paint of the other ten since the 26th of December, src/art/ranger_calm.ts, and so is the feather: tails.gd CALM)
 		preload("res://scripts/tails.gd").BARBS = on
+		preload("res://scripts/tails.gd").CALM = on
 
 
 ## The group of a hero's pictures (assets/heroes): `g`, his class or a skin's of his.
@@ -334,6 +336,7 @@ var harder_off := false
 ## Barrier and life together; a blow that was more today stays as today); THE BREATH (rule 3b), for 2.5 s after a harder blow of
 ## his (the hero's clock: it stands still while the game is paused) that boss's blows are as today (`hard_until` on him).
 const BossFear := preload("res://scripts/boss_fear.gd")
+const PortalRun := preload("res://scripts/portal_run.gd")
 const BOSS_HIT_CAP := 0.6
 const BOSS_HIT_BREATH := 2.5
 ## (a check's: every blow on him kept here as it lands, while it is an Array; null, none kept)
@@ -453,6 +456,7 @@ var auto_lunge := Vector2.INF
 ## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const Six := preload("res://scripts/heroes/six.gd")
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 ## (SWIPE AND HOLD, his big move: aimed.gd, aimed_move.gd, heroes/big/<his>.gd: the hold as the hands give it (touch.gd, pad.gd, the Space key below); his move, made
 ## when first wanted)
 const Aimed := preload("res://scripts/aimed.gd")
@@ -461,6 +465,8 @@ var big = null
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
+## ENEMIES CANNOT SEE HIM (the Assassin's Gone and Vanish: unseen.gd; heroes/assassin.gd makes it); null for anybody else.
+var unseen = null
 var _space := SwipeHold.Press.new()
 ## (TOUCH, touch.gd) Where the touch's aim puts each move: 0 the quick, 1 the slow (floor tiles); empty with a mouse or keys.
 var touch_aim := {}
@@ -475,6 +481,37 @@ var scene_after := 0.0
 var _knock := Vector2.ZERO
 var _knock_t := 0.0
 var _invuln := 0.0
+## THE PICTURE GLIDES AFTER HIM where he is one moment here and the next there (the Assassin): how far it is behind him, screen pixels, and its speed.
+var glide := Vector2.ZERO
+var _glide_v := Vector2.ZERO
+const GLIDE := 0.16
+
+
+## He goes from `a` to `b` in this very moment: the picture stays where it is, and comes after him.
+func glide_from(a: Vector2, b: Vector2) -> void:
+	var by := Iso.to_screen(a.x, a.y) - Iso.to_screen(b.x, b.y)
+	if map != null and not map.height.is_empty():
+		by.y += map.lift_at(b.x, b.y) - map.lift_at(a.x, a.y)
+	glide += by
+	# (this frame's offset has been worked out already)
+	_cam.offset += by
+
+
+func _glide_on(dt: float) -> void:
+	if glide == Vector2.ZERO:
+		return
+	# (a spring that never swings over: it starts softly and it stops softly)
+	var w := 2.0 / GLIDE
+	var x := w * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var tmp := (_glide_v + glide * w) * dt
+	_glide_v = (_glide_v - tmp * w) * e
+	glide = (glide + tmp) * e
+	if glide.length() < 0.5 and _glide_v.length() < 4.0:
+		glide = Vector2.ZERO
+		_glide_v = Vector2.ZERO
+
+
 var _sprite: Sprite2D
 ## WHAT IS DRAWN WITH HIS PICTURE (render.ts, the hero drawn): the pool of light behind him (px.ts drawAura: his frame's `aura`,
 ## added); his scarf, feather or braids (engine/tails.ts: tails.gd), those that hang behind him and those in front.
@@ -524,6 +561,8 @@ var _riding := false
 ## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
 var fling_lift := 0.0
 var fling_pic: Array = []
+## (what is bursting this moment: [its middle, how wide, how far it throws them], tiles; [] nothing: hit_monster)
+var burst_from: Array = []
 ## (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: it has him by the leg: act1/wolf_fight.gd. `way`: from his feet to his head on the floor; `t` since when;
 ## `off`: how far before him, tiles, his feet are; `up`: off the floor. Empty: nobody has.)
 var dragged := {}
@@ -712,6 +751,9 @@ func dodge_floor() -> float:
 	var f := 0.0
 	if evasive_t > 0.0 and has("evasive"):
 		f = maxf(f, float(Talents.def("evasive")["floor"]))
+	# (THE ROLL IS FREE, EVASIVE: while he runs)
+	if Roll.FREE and has("evasive") and kit != null and kit.walked_way != Vector2.ZERO and not (roll != null and roll.busy()):
+		f = maxf(f, 0.4)
 	if has("smokescreen") and wakes != null and is_instance_valid(wakes) and wakes.patch_at("smoke", world) != null:
 		f = maxf(f, float(Talents.def("smokescreen")["floor"]))
 	return f
@@ -947,7 +989,8 @@ func uniques_changed() -> void:
 		if kit != null:
 			kit.cd[2] = 0.0
 	# (UNIQUE ITEMS: Sprung Heels, the Brawler's jump twice: game.ts refresh, maxCharges)
-	if kit != null and str(Words.skill(loadout.id(2)).get("kind", "")) == "vjump":
+	# (THE ROLL IS FREE: the Jump is a roll of his, and the slot his big move's: free_roll.gd)
+	if kit != null and str(Words.skill(loadout.id(2)).get("kind", "")) == "vjump" and not Roll.FREE:
 		kit.max_charges[2] = int(uniques.ut["heels"]["jumps"]) if uniques != null and uniques.wears("sprungheels") else 1
 		kit.charges[2] = mini(kit.charges[2], kit.max_charges[2])
 
@@ -1017,19 +1060,35 @@ func _tell(e: Dictionary) -> void:
 ## where it is on). Off, stone everywhere, as it was. (STEP_DB: each a little under or over, to stand as loud as the stone's.)
 const STEP_GROUND := {6: "step_gravel", 7: "step_gravel", 8: "step_gravel", 9: "step_earth", 10: "bog_step", 16: "step_earth",
 	17: "step_carpet", 18: "step_carpet"}
-const STEP_DB := {"bog_step": -3.5, "step_gravel": -1.5, "step_earth": -1.0}
+const STEP_DB := {"bog_step": -3.5, "step_gravel": -1.5, "step_earth": -1.0, "step_snow": 8.0, "step_ice": 8.0}
+
+
+## (a place that says itself what lies under his foot: snow/wolf_lake.gd)
+var step_of := Callable()
 
 
 ## The step's sound where he stands now.
 func step_sound() -> String:
+	if step_of.is_valid():
+		return step_of.call(world)
 	if sfx == null or not sfx.new_on() or map == null or practice:
 		return "step_stone"
+	# (in a beast's belly: act1/eye_feast_boss.gd)
+	if has_meta("treads"):
+		return str(get_meta("treads"))
 	if map.walkways != null:
 		var tx := floori(world.x)
 		var ty := floori(world.y)
 		for k in map.walkways.of_tile.get(ty * map.w + tx, []):
 			if map.walkways.on_walk(k, world, 0.0):
 				return "step_wood"
+	if map.steps_by.is_valid():
+		var here: String = map.steps_by.call(world)
+		if here != "":
+			return here
+	# (a place that says it itself: `map.set_meta("steps", ...)`)
+	if map.has_meta("steps"):
+		return str(map.get_meta("steps"))
 	return str(STEP_GROUND.get(map.depth, "step_stone"))
 
 
@@ -1203,6 +1262,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	if m.glances(world):
 		m.glance()
 		return
+	# (HE COULD NOT BE SEEN: whom he strikes knows him again, nobody else: unseen.gd)
+	if unseen != null:
+		unseen.struck(m)
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var base := base_for(el)
@@ -1365,6 +1427,14 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# (nor whoever he stands on: heroes/gladiator.gd, over their heads)
 		if (str(cls) == "ranger" and i == 1) or (i == 2 and kit != null and kit.has_method("treads") and kit.treads()):
 			m.flung_by(goes, 0.25, 5.0)
+		# (THE LAST ONE: he holds him by the shoulder till every cut has opened, and lets him drop: heroes/assassin.gd)
+		if str(cls) == "assassin" and i == 1:
+			m.flung_by(goes, 0.45, 10.0, 0.2)
+		# (WHAT BURSTS THROWS THEM OUT OF ITS OWN MIDDLE, to all sides: heroes/cannoneer.gd, a keg and the Big One; the nearer, the higher)
+		if burst_from.size() == 3:
+			var out: Vector2 = m.world - (burst_from[0] as Vector2)
+			var close := clampf(1.0 - out.length() / float(burst_from[1]), 0.0, 1.0)
+			m.flung_by(out.normalized() if out.length() > 0.15 else Vector2.from_angle(m.id * 2.4), float(burst_from[2]) * (0.75 + 0.5 * close), 46.0 + 52.0 * close)
 		m.flung_by(goes, 1.9 if i == 2 else 0.9, 62.0 if i == 2 else 24.0)
 	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
 	if crit and not quiet and sfx != null:
@@ -2002,6 +2072,8 @@ func _process(dt: float) -> void:
 	if bleed_t > 0.0:
 		bleed_t = maxf(0.0, bleed_t - on)
 	_invuln = maxf(0.0, _invuln - dt)
+	if unseen != null:
+		unseen.step(dt)
 	# (Frenzied: the frenzy makes every wait come round faster: game.ts updateHero)
 	_whirl_cd = maxf(0.0, _whirl_cd - dt * cd_pace())
 	_lunge_cd = maxf(0.0, _lunge_cd - dt * cd_pace())
@@ -2024,6 +2096,7 @@ func _process(dt: float) -> void:
 	if look_want != Vector2.ZERO or look_up == Vector2.ZERO:
 		look_pace = 0.0 if look_want == Vector2.ZERO else look_pace
 	look_want = Vector2.ZERO
+	_glide_on(dt)
 	if look_zoom != 1.0 or look_zoom_want != 1.0:
 		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * (look_zoom_pace if look_zoom_pace > 0.0 else 2.5)))
 		if absf(look_zoom - look_zoom_want) < 0.004:
@@ -2033,7 +2106,7 @@ func _process(dt: float) -> void:
 		if not scene_on:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0
-	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + glide.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
 	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
@@ -2169,7 +2242,7 @@ func _process(dt: float) -> void:
 	# 1, before his moves: while he rolls it is all he does, what he has sent flying going on (roll.gd)
 	if SwipeHold.on:
 		if roll == null:
-			roll = Roll.new(self)
+			roll = Roll.of(self)
 			roll.make_fx()
 		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0 and shut_i != 2, dt):
 			"roll":
@@ -2193,7 +2266,7 @@ func _process(dt: float) -> void:
 			auto_lunge = world + aim_hold.dir * float(Words.skill(loadout.id(2)).get("range", LUNGE["range"]))
 		if big != null or Aimed.ON:
 			big = Aimed.of(self, big)
-		if big != null and not roll.active():
+		if big != null and not roll.busy():
 			var all_of_him: bool = big.step(dt, hooked, way)
 			if big.active():
 				auto_roll = Vector2.INF
@@ -2215,7 +2288,7 @@ func _process(dt: float) -> void:
 			_show()
 			queue_redraw()
 			return
-	elif roll != null and (roll.active() or not roll.ghosts.is_empty()):
+	elif roll != null and (roll.busy() or not roll.ghosts.is_empty()):
 		roll.mv = {}
 		roll.ghosts = []
 
@@ -2332,7 +2405,13 @@ func _process(dt: float) -> void:
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
 			var stp := step_sound()
-			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
+			# (the new Necromancer glides: heroes/necromancer.gd hem_for)
+			var own_: Array = kit.hem_for(stp) if kit != null and kit.has_method("hem_for") else []
+			if own_.is_empty():
+				sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
+			else:
+				sfx.play(own_[0], own_[1])
+				_step_in = own_[2]
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, _list if Moves.ON and _anew() else LAND_LIST):
@@ -2433,9 +2512,20 @@ func _begin_whirl1() -> void:
 	_whirl_full = _whirl_cd
 	mana -= mana_of(1)
 	_landed = false
+	_turn_k = 1.0
 	_spin_k = play_pace(1)
 	if cw != null:
 		cw.begin(1, world + face * 2.0)
+	_start(WHIRL_LIST, "whirl1")
+	moves.turn_begins(_side)
+
+
+## (UNIQUE ITEMS, Pirouette with the free roll: heroes/big/warrior.gd) The one spin for nothing: no wait of its own begun, no mana; `k` times as hard.
+var _turn_k := 1.0
+func free_turn(k: float) -> void:
+	_landed = false
+	_turn_k = k
+	_spin_k = play_pace(1)
 	_start(WHIRL_LIST, "whirl1")
 	moves.turn_begins(_side)
 
@@ -2451,7 +2541,7 @@ func _land_whirl1() -> void:
 	_boons(1)
 	kick(float(WHIRL1["kick"]))
 	sfx.play("whirl", -2.0)
-	_whirl1_cut(world, 1.0, false)
+	_whirl1_cut(world, _turn_k, false)
 	var r: Dictionary = loadout.r(1)
 	if float(r["echo"]) > 0.0:
 		var at := world
@@ -2836,6 +2926,8 @@ func _miss_over(src, by: Vector2) -> void:
 			foe = f
 			break
 	var cyan := Color("#7af8f0")
+	if foe != null and CrowdWords.on() and not CrowdWords.may_miss(foe, fx.clock):
+		return
 	if foe != null:
 		var sp = foe._sprite
 		var head := 26.0
@@ -2905,8 +2997,41 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			blow_log.append(lb)
 
 
+## What a blow dodged does for him, by chance or by his roll.
+func _has_dodged() -> void:
+	# (THE FIFTEEN OF THE THREE DEFENCES: Feint, Afterimage, Close Call: what a blow dodged does)
+	if uniques != null:
+		uniques.dodged()
+	# (DEFENCE IN EVERY TREE: Counter Shot, his next arrow readied; Guard Up, the Brawler's next punch: heroes/brawler.gd)
+	if Talents.DEFENCE_TALENTS:
+		if has("countershot") and not counter_ready:
+			counter_ready = true
+			if fx != null:
+				fx.float_text(world.x, world.y - 0.6, "COUNTER", Color("#7af8f0"), false, 26.0)
+		if kit != null and kit.has_method("dodged"):
+			kit.dodged()
+
+
+## ROLL THROUGH A HIT (free_roll.gd; nothing with the roll as it was): a blow of `who`'s (a monster, or a word for what a boss lays) has found him, and only his roll kept it
+## off: a blow dodged, everywhere the game knows one; once for each of them in one roll.
+func rolled_through(who = null, from := Vector2.INF) -> void:
+	if roll == null or not Roll.FREE or (unseen != null and unseen.away) or not roll.saves(who):
+		return
+	var src = who if who is Object and is_instance_valid(who) else null
+	var by: Vector2 = src.world if src != null and src.get("world") is Vector2 else (from if from != Vector2.INF else world + face)
+	_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y, "rolled": true})
+	if fx != null:
+		_miss_over(src, by)
+	_has_dodged()
+	if kit != null and kit.has_method("rolled_through"):
+		kit.rolled_through(src)
+
+
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
 	if not alive or _invuln > 0.0:
+		# (not a trap's: no dodge is one of those)
+		if alive and not bare and trap_by == "" and _invuln > 0.0:
+			rolled_through(src if src != null and is_instance_valid(src) else blow_by, from)
 		return
 	# (A BOSS THAT HAS FALLEN HURTS NOBODY: boss_fallen.gd)
 	if BossFallen.BOSS_FALLEN:
@@ -2952,17 +3077,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 			_miss_over(src, by)
 		sfx.play("swing", linear_to_db(0.35))
 		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0}
-		# (THE FIFTEEN OF THE THREE DEFENCES: Feint, Afterimage, Close Call: what a blow dodged does)
-		if uniques != null:
-			uniques.dodged()
-		# (DEFENCE IN EVERY TREE: Counter Shot, his next arrow readied; Guard Up, the Brawler's next punch: heroes/brawler.gd)
-		if Talents.DEFENCE_TALENTS:
-			if has("countershot") and not counter_ready:
-				counter_ready = true
-				if fx != null:
-					fx.float_text(world.x, world.y - 0.6, "COUNTER", Color("#7af8f0"), false, 26.0)
-			if kit != null and kit.has_method("dodged"):
-				kit.dodged()
+		_has_dodged()
 		return
 	# (SMOKING in front: a blow of one his Smoking has smoked misses him now and then: class_words.gd)
 	if cw != null and not bare and cw.misses(src):
@@ -3058,6 +3173,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
 	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
 		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
+	# (THE PORTAL RUN: no blow of anybody's takes more than so much of him: portal_run.gd MOST)
+	if PortalRun.most > 0.0:
+		dmg = minf(dmg, floorf(PortalRun.most * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
@@ -3796,6 +3914,17 @@ func ride(lift: float, hidden: PackedVector2Array) -> void:
 	_place()
 
 
+## HE WADES (the river before the Troll Chieftain's hall, jungle/way_life.gd): so many dots lower, and what of him is under the water's face not drawn; at 0 he is on dry ground again.
+func wade(deep: float) -> void:
+	fling_lift = -deep
+	for c in [_tails_back, _sprite, _phased, _tails_front]:
+		if c != null:
+			c.use_parent_material = _relief or deep > 0.0
+	var at := Iso.to_screen(world.x, world.y)
+	_clip_at(PackedVector2Array() if deep <= 0.0 else PackedVector2Array([at + Vector2(-90, 0), at, at + Vector2(90, 0), at + Vector2(90, 70), at + Vector2(0, 70), at + Vector2(-90, 70)]))
+	_place()
+
+
 func ride_end() -> void:
 	if not _riding:
 		return
@@ -4051,6 +4180,9 @@ func _show_anew(side: int) -> bool:
 var _red_at := -9.0
 func _hit_tint() -> Color:
 	if _flash <= 0.0:
+		return Color.WHITE
+	# (THE NECROMANCER DESIGNED NEW: struck, she has pictures of her own; red would be laid over all that is in one picture with her, the wheel of bone she holds up: a quarter of the screen)
+	if cls == "necromancer" and kit != null and kit.has_method("anew") and kit.anew():
 		return Color.WHITE
 	if cls != "demon":
 		return Color(2.0, 0.7, 0.7)
@@ -4425,6 +4557,12 @@ func _draw() -> void:
 		# (the Warlock's pact: always while it is full, he is the demon, or he changes: render.ts)
 		if kit != null and kit.has_method("draw_over"):
 			kit.draw_over(self, -104.0 - _lift, 0.0)
+		return
+	# (a film without writing: check_eye_feast.gd `--bare=1`)
+	if has_meta("no_bar"):
+		# (or without the bar only: what his kit wears over him, the Gunslinger's six, stays)
+		if str(get_meta("no_bar")) == "but his own" and kit != null and kit.has_method("draw_over"):
+			kit.draw_over(self, -104.0 - _lift, 1.0)
 		return
 	var w := 44.0
 	var top := -104.0 - _lift

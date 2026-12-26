@@ -39,7 +39,7 @@ static func make(on, at: Vector2i, bit: int):
 		layers.append(n)
 	root.add_child(h)
 	h.visibility_layer = 1 << bit
-	h.lay(root, layers[0], layers[1])
+	preload("res://scripts/portal_ahead.gd").whole(h.lay.bind(root, layers[0], layers[1]))
 	h.on_layer(1 << bit)
 	return h
 
@@ -55,7 +55,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	warm_tint = Color(0.3, -0.04, 0.02, 0.0)
 	night_cast = Vector3(0.05, 0.03, 0.12)
 	_off = Vector2((shift.x - shift.y) * 32.0, (shift.x + shift.y) * 16.0)
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var beyond := Polygon2D.new()
 	beyond.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
 	beyond.color = Color8(6, 5, 16)

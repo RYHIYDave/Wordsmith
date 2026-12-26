@@ -11,6 +11,8 @@
 extends RefCounted
 
 static var SWIPE_HOLD_ALL := false
+## (THE ROLL IS FREE, with it: roll.gd FREE)
+const FreeWords := preload("res://scripts/free_roll_words.gd")
 ## (the big moves in place of the old swipe moves: SWIPE_HOLD_ALL sets it, main.gd)
 static var ON := false
 
@@ -73,8 +75,17 @@ static func key_of(h) -> String:
 
 static var _scripts := {}
 
+## THE TINKERER'S SALVO MADE ANEW, her clockwork dragons (heroes/big/tinkerer_dragons.gd): off; `--tinkdragons=1` on for a run (main.gd). Only with her painted moves (painted_moves.gd ON).
+static var TINK_DRAGONS := false
+
+
+static func dragons() -> bool:
+	return TINK_DRAGONS and load("res://scripts/painted_moves.gd").ON
+
 
 static func script_of(key: String):
+	if key == "tinkerer" and dragons():
+		key = "tinkerer_dragons"
 	if not _scripts.has(key):
 		var p := "res://scripts/heroes/big/%s.gd" % key
 		_scripts[key] = load(p) if ResourceLoader.exists(p) else null

@@ -25,6 +25,9 @@ func run(main, hero, dir: String) -> void:
 	M = main
 	hero.unhurt = true
 	M.loot.taught = true
+	if M._arg("part") == "crowd":
+		await _crowd(hero, dir)
+		return
 	if M._arg("part") == "floor":
 		await _floors(hero, dir)
 		return
@@ -121,6 +124,75 @@ func _one(kind: String, figure: String, seen: Dictionary, room: SubViewport, bas
 	m.queue_free()
 	G.list.erase(m)
 	G.set_process(true)
+
+
+## A CROWD OF THEM (`--part=crowd --who=champion,golem --floors=4,16 --each=3`): all of `who` mixed about the hero on each of `floors`, some standing, some at the top of a blow; a picture a floor in <shots>/crowd/.
+func _crowd(h, dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir + "/crowd")
+	var F = load("res://scripts/film_join.gd").new()
+	F.M = M
+	F.h = h
+	var who: Array = Array(M._arg("who").split(","))
+	var each := maxi(1, int(M._arg("each")))
+	for fl in M._arg("floors").split(","):
+		await M.go_to("floor%s" % fl, "down")
+		F._plain()
+		await M._wait(5.0)
+		M.sight.see_all()
+		var most := -1
+		var c := Vector2.ZERO
+		for ty in range(8, M.map.h - 8, 3):
+			for tx in range(8, M.map.w - 8, 3):
+				var got := 0
+				for dy in range(-6, 7, 2):
+					for dx in range(-6, 7, 2):
+						got += 1 if M.map.fits(tx + dx + 0.5, ty + dy + 0.5, 0.4) else 0
+				if M.map.walkable(tx, ty) and got > most:
+					most = got
+					c = Vector2(tx + 0.5, ty + 0.5)
+		for o in M._monsters.list.duplicate():
+			if is_instance_valid(o):
+				o.visible = false
+				o.queue_free()
+		M._monsters.list.clear()
+		h.world = c
+		var G = M._monsters
+		var all: Array = []
+		var n := who.size() * each
+		for i in n:
+			var kind: String = who[i % who.size()]
+			if not G._plain.has(kind) and not G.fresh_plain(kind).is_empty():
+				G._plain[kind] = G.fresh_plain(kind)
+			var a := TAU * 0.618 * i
+			var r := 2.4 + 3.4 * sqrt(float(i) / n)
+			# (the picture is twice as wide as high: spread along it)
+			var at: Vector2 = c + Vector2(1, -1) * cos(a) * r * 1.0 + Vector2(1, 1) * sin(a) * r * 0.62
+			var m = G.call_up(kind, at, 900 + i, [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)][i % 4])
+			if m != null:
+				all.append([m, m.world, m.face, "attack" if i % 3 == 2 else "idle"])
+		for i in 40:
+			for q in all:
+				q[0]._cd = 9.0
+				q[0].world = q[1]
+				q[0].face = q[2]
+			h.world = c
+			await M.get_tree().process_frame
+		G.set_process(false)
+		for q in all:
+			q[0].world = q[1]
+			q[0].face = q[2]
+			q[0]._set_list(q[3], true)
+			q[0]._anim_t = 0.6 if q[3] == "attack" else 0.12
+			q[0]._place()
+			q[0]._show()
+			q[0].queue_redraw()
+		for i in 3:
+			await M.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/crowd/floor%s_%s.png" % [dir, fl, who[0]])
+		G.set_process(true)
+		print("LINEUP CROWD on floor %s: %d of %d" % [fl, all.size(), n])
+	print("LINEUP DONE: crowds")
 
 
 ## On its floor: two of it, one toward us and one away, he between them, in the widest open place there is.

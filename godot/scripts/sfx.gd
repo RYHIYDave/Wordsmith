@@ -195,6 +195,20 @@ func play_new_gap(name: String, gap: float, volume_db := 0.0) -> void:
 ## so soon is one sound, not a stack of the same one (a crowd's wake cries, a whirl's hits landing in one frame). By the game's own
 ## clock. LIVE.
 const SAME_GAP := 0.04
+## (set while a sound is asked for: it throws dice of its own, and what one hears changes nothing of what the game's dice decide; and it has voices of its own, so that a quick
+## bow's arrows do not cut a long one short; none: the game's)
+var own_dice: RandomNumberGenerator = null
+var _owns: Array[AudioStreamPlayer] = []
+func _own_voice() -> AudioStreamPlayer:
+	for p in _owns:
+		if not p.playing:
+			return p
+	if _owns.size() < 6:
+		_owns.append(AudioStreamPlayer.new())
+		add_child(_owns[-1])
+		return _owns[-1]
+	_owns.append(_owns.pop_front())
+	return _owns[-1]
 var _same_last := {}
 ## (for the checks: how many sounds were asked for, heard or not)
 var asked := 0
@@ -338,12 +352,13 @@ func play(name: String, volume_db := 0.0) -> void:
 			return
 		volume_db -= less
 	_same_last[name] = _clock
-	var p := _voices[_next]
-	_next = (_next + 1) % VOICES
+	var p := _voices[_next] if own_dice == null else _own_voice()
+	if own_dice == null:
+		_next = (_next + 1) % VOICES
 	last_player = p
 	p.stream = _pick(name, takes)
 	p.volume_db = volume_db
-	last_pitch = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD) if spread_on() else 1.0
+	last_pitch = 1.0 + (randf_range(-PITCH_SPREAD, PITCH_SPREAD) if own_dice == null else own_dice.randf_range(-PITCH_SPREAD, PITCH_SPREAD)) if spread_on() else 1.0
 	p.pitch_scale = last_pitch
 	p.bus = _dull_bus() if CROWD_BLOWS and (name in DULL or _voice(name) or name.begins_with("atk")) else &"Effects"
 	if dull > 0:
@@ -378,7 +393,7 @@ func _pick(key: String, takes: Array):
 	var pool := takes
 	if takes.size() >= 3 and _last_take.has(key):
 		pool = takes.filter(func(t): return t != _last_take[key])
-	var t = pool.pick_random()
+	var t = pool.pick_random() if own_dice == null else pool[own_dice.randi() % pool.size()]
 	_last_take[key] = t
 	return t
 
@@ -436,6 +451,22 @@ func voice(who: String, cry: String) -> void:
 			_cried["grunt"] = s
 		return
 	_cry(who, "death")
+
+
+## A LINE OF HIS THAT BELONGS TO A MOMENT: take `take` of his cry `cry`, one time in `one_in`, and never sooner after his last than his cries come.
+func voice_now(who: String, cry: String, take: int, one_in: float) -> void:
+	if _clock - _cried["attack"] < VOICE_TUNE["attackGap"] or randf() * one_in >= 1.0:
+		return
+	var takes: Array = _takes_of("%s_%s" % [who, cry])
+	if takes.size() < take:
+		return
+	_cried["attack"] = _clock
+	var p := _line_player()
+	p.stream = takes[take - 1]
+	p.volume_db = linear_to_db(VOICE_TUNE["vol"])
+	p.bus = &"Voices"
+	p.play()
+	last_cry = [who, "attack"]
 
 
 func _cry(who: String, kind: String) -> bool:

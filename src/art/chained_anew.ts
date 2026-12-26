@@ -69,6 +69,9 @@ export interface CoExtra {
   heap?: readonly (readonly V3[])[];
   /** The cage broken open before his face (his fight drawn anew, docs/audit/2026-12-23/chained-fight; nowhere in the game yet). */
   broken?: boolean;
+  /** The iron off his right wrist (his end on the shore: src/art/anchor_moves.ts). */
+  bareR?: boolean;
+  bareL?: boolean;
   /** The great chain at his neck in place of the ball (his new fight). */
   post?: boolean;
 }
@@ -298,7 +301,7 @@ function bareFace(b: Solid7, m: Record<'skin' | 'dim' | 'dark' | 'nail' | 'fire'
 }
 
 /** HIM, one moment, from one side. */
-export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; ax: number; ay: number; marks: Record<string, [number, number]>; eyes: number; hot: { at: [number, number]; k: number }[]; cut: boolean } {
+export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; ax: number; ay: number; marks: Record<string, [number, number]>; eyes: number; hot: { at: [number, number]; k: number }[]; cut: boolean; z: Float32Array } {
   const { s, x, free } = fr;
   const b = new Solid7();
   b.fire = WARM;
@@ -420,7 +423,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
     // THE IRON ON HIS WRIST: a cuff, its flange, its staple; the flesh pinched in under it
     const cu0 = at3(ha, fd, -7.6);
     const C = (h: number, r: number): V3[] => ring(at3(cu0, fd, h), mul(fi, r), mul(fs, r * 1.08), 10);
-    if (!(left && free >= 1 && x.hotL < 0 )) {
+    if (!(left && free >= 1 && x.hotL < 0) && !(left ? x.bareL : x.bareR)) {
       b.loft(`cuff${S}`, iron, [C(-3.6, 3.6), C(-3.6, 5.2), C(-2.2, 5.6), C(-1.8, 4.9), C(1.8, 4.9), C(2.2, 5.6), C(3.6, 5.2), C(3.6, 3.6)], { dk: (i) => (i === 3 ? 0.04 : 0) });
       b.block(`cuffbolt${S}`, rust, at3(cu0, fi, 5.6), mul(fi, 0.9), mul(fs, 1.5), mul(fd, 1.2), 0.1);
     }
@@ -599,5 +602,5 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
   const dr = paint7(b, st, [], W, H, null), out = dr.px;
   const P = (p: V3): [number, number] => st.at(p) as [number, number];
   edge(out, ENEMY_RIM);
-  return { px: out, ax, ay, marks: { eyeL: P(eyeAt[0]), eyeR: P(eyeAt[1]), head: P(hc) }, eyes, hot: hots.map((h) => ({ at: P(h.at), k: h.k })), cut: false };
+  return { px: out, ax, ay, marks: { eyeL: P(eyeAt[0]), eyeR: P(eyeAt[1]), head: P(hc) }, eyes, hot: hots.map((h) => ({ at: P(h.at), k: h.k })), cut: false, z: dr.z };
 }

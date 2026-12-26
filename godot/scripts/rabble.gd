@@ -6,7 +6,7 @@
 ##   ITS PLACE ROUND HIM (`seat`, horde.gd): right at him, or in a ring further out that goes slowly round him, till there is room nearer. It keeps
 ##     off the others by horde.gd's own grid, not by monsters.gd _part. The last few of a big crowd may run.
 ##   HOW IT COMES (`comes`): out of the ground, the water, the wood ... (horde.gd PLACE); nothing reaches it till it is out.
-##   NO BAR, NO NAME, NO LIGHTS: one node and one picture. Its shadow is the one blot all share (shadows.gd).
+##   NO NAME, NO LIGHTS: one node and one picture. Its shadow is the one blot all share (shadows.gd); its little red bar, once it is hurt, one drawing for all of them (crowd_bars.gd).
 ##   IT FLIES when it falls (`fling`, given by horde.gd at the end of the frame it died in): the way of the blow, into those behind it, over
 ##     an edge if there is one, a wall stops it; then two or three pale pieces lie there a moment (horde.gd leave).
 extends "res://scripts/monster.gd"
@@ -32,6 +32,12 @@ var goes_round := 1.0
 ## (how it comes in: horde.gd _spot; how long it takes, how far it is)
 var way_in := {}
 var _in_all := 0.0
+const UP_RATE := 2.3
+const Patient := preload("res://scripts/act2/patient.gd")
+const FreePlace2 := preload("res://scripts/free_place.gd")
+var _quick := 1.0
+## (how far its picture is let down, picture pixels: in a bed painted lower: act2/patient.gd LOWER)
+var low := 0.0
 var _tile := -1
 var runs := 0.0
 ## (its picture as last drawn: list, number, side)
@@ -67,7 +73,7 @@ func _put(up: float) -> void:
 
 
 func _set_place() -> void:
-	_put(_lift + 2.0 * pop + _air())
+	_put(_lift + 2.0 * pop - low + _air())
 
 
 ## (a flier's height, picture pixels: lower as it strikes)
@@ -95,9 +101,14 @@ func cut_lights(_dark) -> void:
 	pass
 
 
-## (nothing over its head, not its bar either)
+## (nothing over its head by a node of its own: its bar is drawn with all the others': crowd_bars.gd)
 func _shows_over() -> bool:
 	return false
+
+
+## (one drawn smaller than its kind is elsewhere has its head as much lower: horde.gd SMALL)
+func _head() -> float:
+	return super._head() * look
 
 
 ## (a trap's spikes, a dart: a share of a big one's life; one of the rabble is done with it)
@@ -157,6 +168,10 @@ func step(dt: float, hero) -> void:
 	if dead:
 		_fall(dt)
 		return
+	if cut_still > 0.0:
+		cut_still = maxf(0.0, cut_still - dt)
+		vel = Vector2.ZERO
+		return
 	if state == "sleep":
 		_picture()
 		if horde.beat == beat and seen and world.distance_squared_to(hero.world) < 10.5:
@@ -165,6 +180,7 @@ func step(dt: float, hero) -> void:
 	_acc += dt
 	_anim_t += dt * _tk
 	if state == "rise":
+		_anim_t += dt * _tk * (_quick - 1.0)
 		_come_in(dt)
 		return
 	if _flash > 0.0:
@@ -194,8 +210,32 @@ func step(dt: float, hero) -> void:
 	_picture()
 
 
+## Nothing low in the way to `p`, `l` tiles off, that it would see over and run against (the next three tiles of it).
+func _floor_to(p: Vector2, l: float) -> bool:
+	if flies:
+		return true
+	var map = mgr.map
+	var w: int = map.w
+	var on := (p - world) / l * 0.45
+	var q := world
+	for i in mini(7, int(l / 0.45)):
+		q += on
+		if map.walk[int(q.y) * w + int(q.x)] == 0:
+			return false
+	return true
+
+
 ## So far on, along a wall where it meets one; never over a ledge.
+var _held_up := 0.0
+
 func _walk_on(d: Vector2) -> void:
+	var was := world
+	_walk(d)
+	if not flies and world.distance_squared_to(was) < d.length_squared() * 0.06:
+		_held_up = 0.7
+
+
+func _walk(d: Vector2) -> void:
 	var x := world.x + d.x
 	var y := world.y + d.y
 	if _may(x, y):
@@ -204,6 +244,10 @@ func _walk_on(d: Vector2) -> void:
 		world.x = x
 	elif _may(world.x, y):
 		world.y = y
+	elif not flies and mgr.map.walk[int(world.y) * int(mgr.map.w) + int(world.x)] == 0:
+		# (it stands in a solid: free_place.gd)
+		world = FreePlace2.loose(self, d.length(), 0.2)
+		_good = world
 	if not mgr.map.height.is_empty():
 		_lift = mgr.map.lift_at(world.x, world.y)
 	_set_place()
@@ -233,9 +277,14 @@ func comes(s: Dictionary) -> void:
 			list = "emerge"
 		"beds", "ink":
 			list = "rise"
+	_quick = 1.0
 	if list != "" and art.has(list):
 		_set_list(list, true)
 		_t = art.length(list)
+		if str(s["how"]) == "beds":
+			# (up in a second, as the Physician's patients: act2/ph_hall.gd UP_RATE)
+			_quick = UP_RATE
+			_t /= _quick
 	else:
 		_set_list("walk", true)
 		_t = maxf(0.4, (s["from"] as Vector2).distance_to(s["out"]) / maxf(1.0, speed)) if str(s["how"]) in ["wood", "corn", "hedge", "mirror"] else 0.62
@@ -280,6 +329,11 @@ func _come_in(dt: float) -> void:
 	var how := str(way_in.get("how", ""))
 	var a: Vector2 = way_in.get("from", world)
 	var b: Vector2 = way_in.get("out", world)
+	if how == "beds" and _list == "rise":
+		# (his feet on the floor, then up and off the bed: act2/patient.gd RISE; over its iron, not behind it, till then)
+		low = Patient.lower(mgr) * (1.0 - clampf((k * 2.3 - 0.7) / 0.62, 0.0, 1.0))
+		k = clampf((k * 2.3 - 1.32) / 0.64, 0.0, 1.0)
+		_sprite.z_index = 1 if k < 0.3 else 0
 	world = a.lerp(b, k)
 	_picture()
 	_set_place()
@@ -288,11 +342,11 @@ func _come_in(dt: float) -> void:
 		"wood", "corn", "hedge", "mirror":
 			_sprite.self_modulate = Color("#10141c").lerp(Color.WHITE, clampf(k * 1.4, 0.0, 1.0))
 			_sprite.self_modulate.a = clampf(k * 3.0, 0.0, 1.0)
-		"water", "lip", "dark":
+		"water", "lip", "dark", "grass":
 			# (up from below: what is still under is not drawn)
 			_shown = -1
 			_up(k)
-			_sprite.self_modulate = (Color("#0a0812") if how == "dark" else Color("#7aa0a8") if how == "water" else Color("#8a8078")).lerp(Color.WHITE, k)
+			_sprite.self_modulate = (Color("#0a0812") if how == "dark" else Color("#7aa0a8") if how == "water" else Color("#5a7a48") if how == "grass" else Color("#8a8078")).lerp(Color.WHITE, k)
 	if _t <= 0.0:
 		_sprite.self_modulate = Color.WHITE
 		_shown = -1
@@ -354,6 +408,9 @@ func _think(hero) -> void:
 	var to: Vector2 = hero.world - world
 	var dist := to.length()
 	var on: Vector2 = to / dist if dist > 0.01 else face
+	# (a kind of the crowd with ways of its own: junglefolk/finback.gd)
+	if _own(hero, t, dist, on):
+		return
 	match state:
 		"windup":
 			_t -= t * wind_chill()
@@ -406,7 +463,7 @@ func _think(hero) -> void:
 				way = Vector2(on.y, -on.x) * clampf(turn * dist, -1.0, 1.0) * -1.0 - on * clampf((r - dist) * 1.6, -1.0, 1.0)
 				if way.length() > 1.0:
 					way = way.normalized()
-			elif l < 0.7 or mgr.sees(world, p):
+			elif l < 0.7 or mgr.sees(world, p) and _floor_to(p, l):
 				way = g / l
 			else:
 				way = horde.way(world)
@@ -432,6 +489,13 @@ func _think(hero) -> void:
 		vel = Vector2.ZERO
 		_set_list("attack", true)
 		return
+	# (it ran against something low that it sees over, a bed, a table: a while by the floor's ways, round it)
+	if _held_up > 0.0:
+		_held_up -= t
+		if dist > _reach() + 0.5 and lead.is_empty() and holds_off <= 0.0:
+			var round_it: Vector2 = horde.way(world)
+			if round_it != Vector2.ZERO:
+				way = round_it
 	var push: Vector2 = horde.push(self)
 	vel = way * full * slows + push * 4.5
 	var most := full * 1.35 + 0.4
@@ -461,8 +525,14 @@ func _think(hero) -> void:
 			_good = world
 		else:
 			vel = back * 5.0
+			# (and not at the same edge again: a while by the floor's ways, which go by the middles of its tiles)
+			_held_up = 0.7
 	if not mgr.map.height.is_empty():
 		_behind()
+
+
+func _own(_hero, _t: float, _dist: float, _on: Vector2) -> bool:
+	return false
 
 
 ## (on a floor with ledges: what stands behind raised ground cut off by it, as every monster is: monster.gd _place)

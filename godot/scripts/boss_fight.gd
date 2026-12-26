@@ -58,13 +58,17 @@ func begin() -> void:
 
 
 ## Where he comes into the hall: in the portal's light at the bottom of the shaft (as the game brings him down); through a gate, well
-## inside it, so that it falls behind him (doors.gd); on the floor of the Drowned Eye, on his stone (act1/stone.gd); on the open
+## inside it, so that it falls behind him (doors.gd); where his hall is all there is of the place, where one comes into it; on the floor of the Drowned Eye, on his stone (act1/stone.gd); on the open
 ## ground, before the boss where he looks, far enough off that he walks into his ground.
 func where_to_stand() -> Vector2:
 	var b = targets[0]
 	var map = main.map
-	if main.place == "final":
+	if main.place == "final" or main.lake != null:
+		# (on the Mist Wolf's lake: where one comes down onto the ice)
 		return hero.world
+	if Door.by_himself(kind):
+		# (in the Chieftain's jungle: on the street that leads to him, the way behind him)
+		return main._free_near(preload("res://scripts/jungle/troll_city.gd").STREET)
 	for d in map.doors:
 		# (floor 3's gate is the Chained One's: the Stoker is met in his own hall)
 		if str(d["kind"]) == "bossgate" and kind != "stoker":

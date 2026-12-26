@@ -3,9 +3,11 @@
 ## tools/menus_anew/trees.ts): the Warrior's three weapons and his shield, the Ranger's great arrow, the Tinkerer's gear; the points are iron eyes
 ## set in them, and the light runs from one to the next as they are taken. The card stands at the foot of the game's half; the view moves up a
 ## little so that the hero stands over it (`lift`).
+## THE TREES SHAPED LIKE THEIR HEROES (tree_shapes.gd, on): nothing is painted under them; the talents and the grooves between them make the shape. `_sh` says so for this tree.
 extends RefCounted
 
 const S := preload("res://scripts/slate.gd")
+const Shapes := preload("res://scripts/tree_shapes.gd")
 const Talents := preload("res://scripts/talents.gd")
 
 ## the ground the things are painted for: the trees' pictures are this large, and the points fall where they were painted for
@@ -22,6 +24,9 @@ var where := Rect2()
 ## how far the game is moved up under the card, so that the hero stands clear of it (dots; it eases)
 var lift := 0.0
 var _places := []
+## (the shape's lines as they lie now, and what they were laid for)
+var _lines := {}
+var _laid := []
 
 
 func _init(page) -> void:
@@ -92,27 +97,48 @@ static func places(cls: String, tree: Dictionary) -> Dictionary:
 	return out
 
 
+## (whether this tree lies in its hero's shape: asked anew only when the tree or the switch is another)
+var _asked := []
+func _shaped(cls: String, tree: Dictionary) -> bool:
+	var q := [cls, Shapes.now(), tree["talents"].size()]
+	if _asked.is_empty() or _asked[0] != q:
+		_asked = [q, Shapes.fits(cls, tree)]
+	return _asked[1]
+
+
 func lay_out(cls: String) -> Dictionary:
 	var tree := Talents.tree(cls)
 	var nu = I._nu
 	var top: float = I._page_y + 32.0
 	var room := Vector2(nu.x1 - nu.x0, I._vh() - 10.0 - top)
-	var k := minf(1.0, minf(room.x / ART.x, room.y / ART.y))
-	var size := ART * k
+	var shaped := _shaped(cls, tree)
+	if shaped:
+		tree["shape"] = Shapes.shape(cls)["title"]
+		# (a branch that has no name in the talents' own table)
+		for p in tree["paths"]:
+			if str(p["name"]) == "":
+				p["name"] = Shapes.shape(cls)["names"].get(p["id"], "")
+	var ground: Vector2 = Shapes.ART if shaped else ART
+	# (a shape's ground may reach five dots past the page's own margin on either side: nothing of it but air lies there)
+	var k := minf(1.0, minf((room.x + (12.0 if shaped else 0.0)) / ground.x, room.y / ground.y))
+	var size := ground * k
 	where = Rect2((Vector2(nu.x0, top) + (room - size) / 2.0).round(), size)
 	var rm: Array = room_of(cls, tree) + ([0] if ROOMS.has(cls) else [])
 	var to := func(x: float, y: float) -> Vector2: return where.position + place(rm, tree["square"], Vector2(x, y)) * k
 	var nodes: Array = []
 	var at := {}
 	var pre := Talents.pre_point(cls)
-	if _places.is_empty() or _places[0] != cls or _places[1].size() != tree["talents"].size():
-		_places = [cls, places(cls, tree)]
+	if _places.is_empty() or _places[0] != cls or _places[2] != shaped or _places[3] != tree["talents"].size():
+		_places = [cls, Shapes.places(cls) if shaped else places(cls, tree), shaped, tree["talents"].size()]
+	if shaped and _laid != [cls, where, k]:
+		_laid = [cls, where, k]
+		_lines = Shapes.lines(cls, where.position, k)
 	for d in tree["talents"]:
 		var c: Vector2 = where.position + _places[1][d["id"]] * k
 		var n := {"def": d, "dot": c, "c": c / 2.0, "r": Rect2()}
 		if pre and Talents.is_weapon(cls, d["id"]):
 			n["weapon"] = true
-			n["dot"] = Vector2(c.x, where.end.y - 30.0 * k)
+			n["dot"] = Vector2(c.x, where.end.y - (30.0 if not shaped else 28.0) * k)
 			n["r"] = Rect2((n["dot"] - Vector2(60, 28) * k) / 2.0, Vector2(120, 56) * k / 2.0)
 			n["c"] = n["dot"] / 2.0
 		nodes.append(n)
@@ -128,9 +154,145 @@ func lay_out(cls: String) -> Dictionary:
 				z = minf(z, maxf(off.x, off.y))
 		n["r"] = Rect2((n["dot"] - Vector2(z, z) / 2.0) / 2.0, Vector2(z, z) / 2.0)
 	var root = to.call(float(tree["root"][0]), float(tree["root"][1])) if tree["root"] != null and not pre else null
+	if shaped:
+		root = where.position + _places[1]["root"] * k if _places[1].has("root") else null
 	P.lay = {"cls": cls, "tree": tree, "nodes": nodes, "at": at, "root": root / 2.0 if root != null else null, "labels": [], "head_y": I._page_y / 2.0, "unit": 1.0, "to": to,
-		"r": Rect2(Vector2(nu.x0, I._page_y) / 2.0, Vector2(nu.x1 - nu.x0, I._page_h) / 2.0), "pre": Rect2(), "k": k}
+		"r": Rect2(Vector2(nu.x0, I._page_y) / 2.0, Vector2(nu.x1 - nu.x0, I._page_h) / 2.0), "pre": Rect2(), "k": k, "shaped": shaped}
 	return P.lay
+
+
+## How the shape's lines lie now: which are poured {number: [share, from its second end]}, which lead to what can be taken {number: true}, and which go out of where the tree
+## begins, that not yet taken {number: from its second end}.
+func _poured(h, taken: Array, starts: Array) -> Array:
+	var lit := {}
+	var open := {}
+	var out := {}
+	var new_one: String = P.flash["id"] if not P.flash.is_empty() else ""
+	var q: float = clampf(P.flash["t"] / Shapes.POUR, 0.0, 1.0) if new_one != "" else 1.0
+	for i in _lines["ways"].size():
+		var a: String = _lines["ways"][i][0]
+		var b: String = _lines["ways"][i][1]
+		var ta: bool = a == "root" or taken.has(a)
+		var tb: bool = b == "root" or taken.has(b)
+		if ta and tb:
+			lit[i] = [q, a == new_one] if new_one == a or new_one == b else [1.0, false]
+		elif (ta or tb) and Talents.open(h.cls, taken, b if ta else a):
+			open[i] = true
+		elif not ta and not tb and not _lines["ways"][i][3] and (starts.has(a) or starts.has(b)):
+			out[i] = not starts.has(a)
+	return [lit, open, out]
+
+
+## WHERE THE TREE BEGINS: what the very first point can go to (the Warrior's: with the weapon he holds).
+static func starts_of(cls: String, tree: Dictionary, held: String) -> Array:
+	var out := []
+	for d in tree["talents"]:
+		if Talents.is_weapon(cls, d["id"]) or not (d["from"] as Array).all(func(f): return Talents.is_weapon(cls, f)):
+			continue
+		if held == "" or d["path"] == held or not Talents.D["weapons"]["paths"].has(d["path"]):
+			out.append(d["id"])
+	return out
+
+
+## The branches' titles: [[middle and top of the letters, the words, their colour, their place, the branch, its last talent], ...]; found once for a page.
+var _named := []
+func _titles(cls: String, tree: Dictionary) -> Array:
+	if not _named.is_empty() and _named[0] == _laid:
+		return _named[1]
+	var got := []
+	var where_to: Dictionary = Shapes.shape(cls)["titles"]
+	for p in tree["paths"]:
+		if str(p["name"]) == "" or not where_to.has(p["id"]):
+			continue
+		var n: Dictionary = P.lay["at"][Shapes._named(where_to[p["id"]][0])]
+		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0
+		var w := S.width(p["name"], S.LOW)
+		var c: Vector2 = n["dot"]
+		match str(where_to[p["id"]][1]):
+			"up":
+				c += Vector2(0, -half - Shapes.TITLE - 14.0)
+			"down":
+				c += Vector2(0, half + Shapes.TITLE)
+			"left":
+				c += Vector2(-half - Shapes.TITLE - w / 2.0, -7)
+			"right":
+				c += Vector2(half + Shapes.TITLE + w / 2.0, -7)
+			"foot":
+				# (a figure of two halves, the Gladiator's laurel: one title under its middle and its lowest point)
+				c.y = where.position.y + float(where_to[p["id"]][2]) * P.lay["k"] + Shapes.TITLE
+		c = c.round()
+		got.append([c, str(p["name"]), Color(p["color"]), Rect2(c.x - w / 2.0, c.y, w, 14.0), p["id"], n["def"]["id"]])
+	_named = [_laid.duplicate(), got]
+	return got
+
+
+## The word START beside each of them, where it lies on no talent, no road and no title: [[its middle and top, its size, how much it lies on, its place], ...]; found
+## once for a page.
+var _words := []
+func _start_words(starts: Array, titles: Array) -> Array:
+	var key := [_laid, starts]
+	if not _words.is_empty() and _words[0] == key:
+		return _words[1]
+	var dots := PackedVector2Array()
+	for ps in (_lines["ways"] as Array).map(func(w): return w[2]) + (_lines["cut"] as Array).map(func(w): return w[0]):
+		for i in range(1, ps.size()):
+			var many := maxi(1, ceili(ps[i].distance_to(ps[i - 1]) / 5.0))
+			for u in many:
+				dots.append(ps[i - 1].lerp(ps[i], float(u) / many))
+	var got := []
+	for n in [S.LINE, S.LOW]:
+		got = []
+		var worst := 0.0
+		var laid := titles.map(func(q): return (q[3] as Rect2).grow(4.0))
+		for id in starts:
+			var mid: Vector2 = P.lay["at"][id]["dot"]
+			var w := S.width("START", n)
+			var h: float = 7.0 * n
+			var best := INF
+			var c := Vector2.ZERO
+			var tries := []
+			for far in [0.0, 8.0, 18.0, 30.0]:
+				for v in [0.0, -8.0, 8.0, -16.0, 16.0, -24.0, 24.0, -32.0, 32.0]:
+					tries.append_array([Vector2(-38.0 - far - w / 2.0, v - h / 2.0), Vector2(38.0 + far + w / 2.0, v - h / 2.0)])
+				for v in [0.0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3, -0.4, 0.4, -0.5, 0.5, -0.6, 0.6, -0.7, 0.7, -0.8, 0.8]:
+					tries.append_array([Vector2(v * w, -38.0 - far - h), Vector2(v * w, 38.0 + far)])
+			for i in tries.size():
+				var q: Vector2 = (mid + tries[i]).round()
+				# (two dots clear of a plate, one clear of a road, which is eight wide)
+				var box := Rect2(q.x - w / 2.0, q.y, w, h).grow(2.0)
+				if box.position.x < where.position.x - 8.0 or box.end.x > where.end.x + 22.0 or box.position.y < I._page_y + 26.0 or box.end.y > where.end.y + 4.0:
+					continue
+				var bad := i * 0.01
+				for m in P.lay["nodes"]:
+					var half := 31.0 if m["def"]["big"] else (33.0 if starts.has(m["def"]["id"]) else 25.0)
+					var r := Rect2(m["dot"] - Vector2(half, half), Vector2(half, half) * 2.0) if not m.get("weapon", false) else Rect2(m["r"].position * 2.0, m["r"].size * 2.0)
+					if box.intersects(r):
+						bad += 100.0
+					# (never nearer to another beginning than to its own, and rather on the side away from it)
+					if m["def"]["id"] != id and starts.has(m["def"]["id"]):
+						var apart: float = box.get_center().distance_to(m["dot"]) / maxf(1.0, box.get_center().distance_to(mid))
+						bad += 40.0 if apart < 1.0 else 5.0 * maxf(0.0, 1.6 - apart)
+				# (it stays at its own rim: farther off it would be read as another's)
+				var off := (mid - box.get_center()).abs() - box.size / 2.0
+				if maxf(off.x, off.y) > 48.0:
+					bad += 40.0
+				for r in laid:
+					if box.intersects(r):
+						bad += 100.0
+				var near := box.grow(3.0)
+				for u in dots:
+					if near.has_point(u):
+						bad += 10.0
+				if bad < best:
+					best = bad
+					c = q
+			got.append([c, n, best, Rect2(c.x - w / 2.0, c.y, w, h).grow(4.0)])
+			laid.append(got[-1][3])
+			worst = maxf(worst, best)
+		if worst < 10.0:
+			break
+	_words = [key, got]
+	return got
 
 
 func _line(a: Vector2, b: Vector2, on: bool, open: bool, w := 4.0) -> void:
@@ -176,25 +338,43 @@ func draw(h, level: int, t: float, dt: float) -> void:
 				var same: bool = m["def"]["path"] == n["def"]["path"]
 				if same == over:
 					_line(a, n["dot"], taken.has(n["def"]["id"]) and taken.has(f), Talents.open(h.cls, taken, n["def"]["id"]), 6.0 if over else 4.0)
-	lines.call(false)
-	var pic := _pic(h.cls)
+	var shaped: bool = lay["shaped"]
+	var starts := []
+	if shaped:
+		starts = starts_of(h.cls, tree, held)
+		var po := _poured(h, taken, starts)
+		# (the Warrior's: whose weapon's way each line is, his own or another's; what joins two of them is nobody's)
+		var whose := {}
+		if held != "":
+			for i in _lines["ways"].size():
+				var p0: String = at[_lines["ways"][i][0]]["def"]["path"]
+				if p0 == at[_lines["ways"][i][1]]["def"]["path"] and Talents.D["weapons"]["paths"].has(p0):
+					whose[i] = p0 == held
+		Shapes.draw(I, _lines, po[0], po[1], po[2], whose)
+	else:
+		lines.call(false)
+	var pic := _pic(h.cls) if not shaped else {}
 	if not pic.is_empty():
 		for q in pic["parts"]:
 			var dim: bool = held != "" and Talents.D["weapons"]["paths"].has(q[4]) and q[4] != held
 			var r := Rect2(where.position + Vector2(q[5], q[6]) * k, Vector2(q[2], q[3]) * 2.0 * k)
 			I.draw_texture_rect_region(pic["tex"], r, Rect2(q[0], q[1], q[2], q[3]), Color(0.46, 0.46, 0.62) if dim else Color.WHITE)
-	if lay["root"] != null:
+	if lay["root"] != null and not shaped:
 		for n in lay["nodes"]:
 			if (n["def"]["from"] as Array).is_empty():
 				_line(lay["root"] * 2.0, n["dot"], taken.has(n["def"]["id"]), true, 6.0)
-	lines.call(true)
+	if not shaped:
+		lines.call(true)
 	if lay["root"] != null:
-		S.point(I, lay["root"] * 2.0, 46.0, "open", {"rows": ["..X..", ".XoX.", "XoooX", ".XoX.", "..X.."], "color": S.CYAN})
+		S.point(I, lay["root"] * 2.0, 46.0 if not shaped else 34.0, "open", {"rows": ["..X..", ".XoX.", "XoooX", ".XoX.", "..X.."], "color": S.CYAN})
 	for n in lay["nodes"]:
 		var d: Dictionary = n["def"]
 		var took: bool = taken.has(d["id"])
 		if n.get("weapon", false):
 			var r := Rect2(n["r"].position * 2.0, n["r"].size * 2.0)
+			if shaped:
+				Shapes.weapon(I, r, d["id"], took, P.sel == d["id"])
+				continue
 			S.button(I, r, "YOURS" if took else "SWAP", took, "slate", P.sel == d["id"])
 			if P.sel == d["id"] and not took:
 				I.draw_rect(r.grow(3.0), S.CYAN, false, 3.0)
@@ -202,6 +382,14 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var opened: bool = not took and Talents.open(h.cls, taken, d["id"])
 		var can: bool = opened and spare > 0 and Talents.ported(h.cls, d["id"])
 		var z := GREAT if d["big"] else SMALL
+		if shaped:
+			# (what was just taken is lit once the cyan has run to it)
+			var pouring: bool = took and not P.flash.is_empty() and P.flash["id"] == d["id"] and P.flash["t"] < Shapes.POUR
+			var first: bool = starts.has(d["id"])
+			# (where the tree begins: its second rim swells and sinks slowly till the first point is spent, then it lies still)
+			var beat := 0.85 + 0.15 * sin(t * 2.2) if first and Talents.spent(h.cls, taken) == 0 else 1.0
+			Shapes.plate(I, n["dot"], z, "took" if took and not pouring else ("can" if opened or pouring else "shut"), P._rune_of(tree, d), P.sel == d["id"], first, beat, held != "" and d["path"] == held)
+			continue
 		if can:
 			# (one that can be taken now: a ring that breathes round it)
 			var g := z + 10.0 + 4.0 * sin(t * 6.0)
@@ -211,6 +399,15 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			var q: float = P.flash["t"] / 0.8
 			var g := z + 10.0 + 44.0 * q
 			I.draw_rect(Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(1, 1, 1, 1.0 - q), false, 4.0)
+	if shaped:
+		var titles := _titles(h.cls, tree)
+		for q in titles:
+			S.text(I, q[0], q[1], q[2], S.LOW, "c", true)
+		var begun := _start_words(starts, titles)
+		if Talents.spent(h.cls, taken) == 0:
+			for q in begun:
+				S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
+		return
 	# the ways' names, where the tree has them and there is no thing that says it
 	for p in tree["paths"]:
 		if str(p["name"]) == "" or Talents.pre_point(h.cls) and Talents.D["weapons"]["paths"].has(p["id"]):
@@ -284,10 +481,16 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 	var took: bool = h.talents.has(d["id"])
 	var weapon := Talents.is_weapon(h.cls, d["id"])
 	var why := Talents.take_problem(h.cls, level, h.talents, d["id"])
+	# (the Warrior's weapon by the word on its button; on the painted trees as it was)
+	var named: String = Shapes.WEAPONS[d["id"]] if weapon and P.lay["shaped"] else ""
 	var w := minf(590.0, nu.g1 - nu.g0)
 	var x: float = nu.g1 - w
 	var inner := w - 40.0
 	var says := _says(h, d, tree, inner)
+	if named != "" and not took and why != "":
+		# (what must come first, over its button)
+		for l in S.wrap(why + ".", inner):
+			says.append([l, Color.WHITE])
 	var group: String = P._pet_group(d["id"]) if P._pets() != null and took else ""
 	var rows := (1 if took and d["pick"] != null else 0) + (1 if group != "" else 0)
 	var hh := 94.0 + says.size() * 26.0 + 10.0 + (rows + 1) * (S.THUMB + 6.0) + 6.0
@@ -305,7 +508,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 		if p["id"] == d["path"]:
 			path = str(p["name"])
 			pc = Color(p["color"])
-	S.text(I, Vector2(x + 90.0, y + 62.0), "WEAPON: FREE TO SWAP" if weapon else (("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT"), pc)
+	S.text(I, Vector2(x + 90.0, y + 62.0), ("WEAPON: FREE TO SWITCH" if named != "" else "WEAPON: FREE TO SWAP") if weapon else (("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT"), pc)
 	var ty := y + 94.0
 	for l in says:
 		S.text(I, Vector2(x + 20.0, ty), l[0], l[1])
@@ -332,14 +535,31 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 		var pw := floorf((w - 24.0 - 6.0 * (ids.size() - 1)) / ids.size())
 		for i in ids.size():
 			var r := Rect2(x + 12.0 + i * (pw + 6.0), row, pw, S.THUMB)
-			S.button(I, r, names[ids[i]], now == ids[i])
+			# (the Ranger's animals painted anew, companions.gd COMPANIONS_ANEW: its picture on its button, its name beside it)
+			var ic: Array = P._pets().icon(ids[i]) if what == "pet" else []
+			if ic.is_empty():
+				S.button(I, r, names[ids[i]], now == ids[i])
+			else:
+				var d2: float = S.slab(I, r, now == ids[i], "slate", false)
+				I.draw_texture_rect_region(ic[0], Rect2((r.position + Vector2(4, (r.size.y - 54.0) / 2.0 + d2)).round(), Vector2(54, 54)), ic[1], Color.WHITE if now == ids[i] else Color(0.8, 0.8, 0.88))
+				var rest := r.size.x - 66.0
+				var n: int = S.fit(names[ids[i]], rest, [S.LINE, S.LOW])
+				S.text(I, Vector2(r.position.x + 60.0 + rest / 2.0, r.position.y + (r.size.y - 7.0 * n) / 2.0 + d2), names[ids[i]], S.CYAN if now == ids[i] else S.TEXT, n, "c")
 			if what == "pet":
 				out.append([r, "tal_pet", ids[i]])
 			elif now != ids[i]:
 				out.append([r, "tal_pick", ids[i]])
 		row -= S.THUMB + 6.0
 	var full := Rect2(x + 12.0, by, w - 24.0, S.THUMB)
-	if took:
+	if named != "":
+		P.foot = "SELECTED" if took else "SWITCH TO %s (FREE)" % named
+		if took:
+			S.text(I, Vector2(x + 22.0, by + (S.THUMB - 27.0) / 2.0), P.foot, Color("#8af078"))
+		else:
+			S.button(I, full, P.foot, false, "pink" if why == "" else "dead", why == "" and full.has_point(I._mouse))
+			if why == "":
+				out.append([full, "tal_take", d["id"]])
+	elif took:
 		var word := "YOURS" if weapon else "TAKEN"
 		P.foot = word
 		var tw := S.text(I, Vector2(x + 22.0, by + (S.THUMB - 27.0) / 2.0), word, Color("#8af078"))

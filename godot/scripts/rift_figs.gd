@@ -23,6 +23,8 @@ func fetch(names: Array) -> void:
 			f = BakedFigure.new(Dunefolk.dir_of(n), n, Dunefolk.info(), false, true)
 		else:
 			f = BakedFigure.new(DIR, n, _info, false, true)
+			# (one who is dressed in new paint as he is made: his old sheets not asked for: nothing_old.gd)
+			f.stand_in = f.stand_in or preload("res://scripts/nothing_old.gd").body(n)
 		f.fetch()
 		figs[n] = f
 

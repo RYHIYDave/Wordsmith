@@ -303,7 +303,8 @@ func died(m) -> void:
 	# (THE SPARE GEAR: none when the hero already holds the crank's gear, or has used it; the floor laid again on a trip home and
 	# back has the Stoker alive again, and his fall would leave a second gear the ways on would wait for: furnace.gd _held)
 	var L = m.mgr.loot
-	if L != null and str(L.furnace) in ["gear", "out", "done"]:
+	# (THE PORTAL RUN: the floor's boss, he leaves no gear: portal_run.gd)
+	if (L != null and str(L.furnace) in ["gear", "out", "done"]) or m.boss:
 		var fade0: Tween = m.create_tween()
 		fade0.tween_interval(DIES_LONG)
 		fade0.tween_property(m._sprite, "modulate:a", 0.0, PIECES_FADE)

@@ -67,6 +67,36 @@ func _ready() -> void:
 		stone = Vector2(float(map.stone["cx"]), float(map.stone["cy"]))
 	if map.landing != null:
 		landing = Vector2(float(map.landing["x"]), float(map.landing["y"]))
+	if stone != Vector2.INF and Feast.on(main):
+		_opens()
+
+
+## (floor 10's map keeps two rows of its flags shut, four and two, on both sides of where the jetty comes in, though they are whole and but five low kerb stones stand on them: HE EATS THE FLOOR is
+## walked all over, and only the kerb stones themselves are in one's way (KERBS; one whose sett he bit away is gone with it, act1/eye_feast_draw.gd `_props`). What the fight takes from it, it asks for itself: eye_feast_boss.gd `_tiles`)
+const KERBS := [Vector2(2.5, 1.58), Vector2(3.6, 1.58), Vector2(4.7, 1.58), Vector2(2.5, 3.42), Vector2(3.6, 3.42)]  # (src/art/fen_anew.ts `kerb`, tiles from the stone's middle)
+func _opens() -> void:
+	var half := {}
+	for ty in range(floori(stone.y) - 13, floori(stone.y) + 14):
+		for tx in range(floori(stone.x) - 13, floori(stone.x) + 14):
+			var i: int = ty * int(map.w) + tx
+			var p := F.world_to_stone(stone, tx + 0.5, ty + 0.5)
+			if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h or p.x < 0.0 or p.x > 17.0 or p.y < 0.0 or p.y > 11.4 or map.tiles[i] != map.FLOOR or map.walk[i] == 1:
+				continue
+			map.walk[i] = 1
+			if p.y > 11.0:
+				half[i] = true
+	if half.is_empty():
+		return
+	# (one of them lies half over its front edge: only the half that is stone)
+	var old = map.fence
+	map.fence = func(x: float, y: float, r: float) -> bool:
+		if half.has(floori(y) * int(map.w) + floori(x)) and F.world_to_stone(stone, x, y).y > 10.8:
+			return false
+		for k in KERBS:
+			var d := Vector2(x, y) - stone - (k as Vector2)
+			if absf(d.x) < 0.15 + r * 0.5 and absf(d.y) < 0.11 + r * 0.5:
+				return false
+		return old == null or old.call(x, y, r)
 
 
 ## (BOSS INTROS) Whether his entrance is to be played: for HE EATS THE FLOOR (act1/eye_feast.gd) the one with his new body.
@@ -148,13 +178,14 @@ func _feast(dt: float) -> void:
 	var to := Vector2.ZERO
 	var fast := 2.6
 	if not Inside.now.is_empty():
-		zoom = SCREEN.y / 424.0
-		lean = mid + Vector2(0, -48.0) - o
+		# (inside him there is no outside: his flesh goes on to every edge of the picture)
+		zoom = SCREEN.y / 366.0
+		lean = mid + Vector2(0, -44.0) - o
 		# (his eye's end: near enough to be seen)
 		var near := FeastShow.near()
 		if near > 0.0:
-			zoom = lerpf(zoom, 1.75, near)
-			lean = (mid + Vector2(0, -48.0)).lerp(FeastShow.near_at() + Vector2(0, -8.0), near) - o
+			zoom = lerpf(zoom, 1.45, near)
+			lean = (mid + Vector2(0, -44.0)).lerp(FeastShow.near_at() + Vector2(0, -8.0), near) - o
 		cam.zoom = Vector2(zoom, zoom)
 		RenderingServer.set_default_clear_color(Color("#0b0610"))
 		cam.offset += lean + Vector2(0, roundf(Giant.tip) * 2.0)
@@ -167,16 +198,54 @@ func _feast(dt: float) -> void:
 		if f2 != null:
 			var k: String = f2.mv.get("k", "")
 			if k in ["spit", "eye"]:
-				at = Vector2((float(f2.mv["u"]) - 8.5) * 22.0, -168.0)
-				want = 0.75
-				pull = 0.22
+				# (all of him under his bar, his lid clear of it, and the hero over the buttons)
+				at = Vector2((float(f2.mv["u"]) - 8.5) * 22.0, -242.0)
+				want = 0.70
+				pull = 0.12
+				fast = 5.0
+				if k == "eye":
+					# (drawn back it stands high over his crown: room for it; and stuck in the stone, it and the hero are what one looks at: a little nearer)
+					var t_: float = f2.mv.get("t", 0.0)
+					var hit_: float = f2.mv["hit"]
+					var high_ := smoothstep(hit_ - 0.80, hit_ - 0.42, t_) * (1.0 - smoothstep(hit_ - 0.02, hit_ + 0.12, t_))
+					var near_ := smoothstep(hit_ + 0.10, hit_ + 0.30, t_) * (1.0 - smoothstep(hit_ + float(Feast.EYE["stuck"]) - 0.1, hit_ + float(Feast.EYE["stuck"]) + 0.2, t_))
+					at.y += -52.0 * high_ + 22.0 * near_
+					want += -0.05 * high_ + 0.055 * near_
+			elif k == "laser":
+				# (all of him, all of the stone he hunts the hero over; nearer while his eye lies there)
+				var t_: float = f2.mv.get("t", 0.0)
+				var lies_ := smoothstep(float(f2.mv["ends"]) + 0.2, float(f2.mv["ends"]) + 0.7, t_) * (1.0 - smoothstep(float(f2.mv["home"]) - 0.1, float(f2.mv["home"]) + 0.2, t_))
+				var fires_: float = f2.mv["fires"]
+				var high_ := smoothstep(fires_ - 0.95, fires_ - 0.5, t_) * (1.0 - smoothstep(fires_ + 0.02, fires_ + 0.25, t_))
+				at = Vector2((float(f2.mv["u"]) - 8.5) * 16.0, -214.0 + 30.0 * lies_ - 46.0 * high_)
+				want = 0.68 + 0.06 * lies_ - 0.035 * high_
+				pull = 0.10
+				fast = 5.0
+			elif k == "arm":
+				# (ALL OF THE ARM IS IN THE PICTURE as it stands drawn back; before the far side, higher and a little further off)
+				var r2: Vector2 = f2.mv["root"]
+				if r2.y < 0.0 and r2.x > -0.4 and r2.x < 17.4:
+					at = Vector2((r2.x - 8.5) * 18.0, -229.0)
+					want = 0.76
+					pull = 0.12
+				else:
+					at = Vector2(90.0 * signf(r2.x - 8.5), -96.0)
+					want = 0.85
+					pull = 0.20
+				fast = 6.5
 			elif k == "drink":
-				at = Vector2(0, -232.0)
-				want = 0.63
+				# (when he is gone and the waves come, a little nearer)
+				var comes: bool = float(f2.mv.get("t", 0.0)) > float(Feast.DRINK["back"]) - 0.4
+				at = Vector2(0, -232.0 if not comes else -196.0)
+				want = 0.63 if not comes else 0.70
 				pull = 0.1
 			elif k == "rake":
-				at = Vector2(110.0 * f2.side, -84.0)
-				want = 0.76
+				# (all of him behind the one end, and all of the stone to the other)
+				var rears_ := 1.0 - smoothstep(float(Feast.RAKE["rise"]) + float(Feast.RAKE["reach"]) - 0.02, float(Feast.RAKE["rise"]) + float(Feast.RAKE["reach"]) + 0.4, float(f2.mv.get("t", 0.0)))
+				at = Vector2(128.0 * f2.side, -138.0 - 44.0 * rears_)
+				want = 0.72 - 0.03 * rears_
+				pull = 0.10
+				fast = 5.0
 			elif k in ["bite", "jam"]:
 				var q: Dictionary = Feast.bite_at(f2.mv["site"])
 				# (all of him under his bar: the further back he comes up, the higher it looks)
@@ -184,13 +253,20 @@ func _feast(dt: float) -> void:
 				want = 0.71 if float(q["v"]) < 5.0 else 0.79
 				pull = 0.24
 				fast = 5.0
+				if k == "jam" and float(f2.mv.get("t", 0.0)) > 0.4:
+					# (held fast he is there for a while, and his eye before one: a little nearer)
+					at.y = -221.0 if float(q["v"]) < 5.0 else -62.0
+					want = 0.74 if float(q["v"]) < 5.0 else 0.86
+					fast = 1.6
 			elif k == "close" or f2.mode == "swallow":
-				at = FeastShow.uv(f2.isle["u"], f2.isle["v"]) + Vector2(0, -92.0)
-				want = 0.86 + 0.5 * smoothstep(1.2, 2.2, f2.ph_t if f2.mode == "swallow" else 0.0)
+				var in_ := smoothstep(0.9, 2.1, f2.ph_t if f2.mode == "swallow" else 0.0)
+				at = FeastShow.uv(f2.isle["u"], f2.isle["v"]) + Vector2(0, -96.0 + 34.0 * in_)
+				want = 0.86 + 0.62 * in_
+				fast = 4.0
 				pull = 0.1
 			elif f2.mode == "won":
-				at = FeastShow.uv(f2.isle.get("u", 8.5), f2.isle.get("v", 6.0)) + Vector2(0, -120.0)
-				want = 0.86
+				at = FeastShow.uv(f2.isle.get("u", 8.5), f2.isle.get("v", 6.0)) + Vector2(0, -218.0)
+				want = 0.68
 				pull = 0.1
 		to = (mid + at).lerp(o + Vector2(0, -90.0), pull) - o
 	zoom += (want - zoom) * (1.0 - exp(-dt * fast))

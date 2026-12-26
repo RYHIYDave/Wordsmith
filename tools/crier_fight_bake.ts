@@ -19,7 +19,7 @@ import { edge } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
 import { TILE3 } from '../src/art/new_mobs3';
 import { stage } from '../src/art/skin';
-import { heading, mul, norm, sub } from '../src/art/skeleton';
+import { heading, lerp3, mul, norm, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
@@ -40,9 +40,9 @@ function made(list: string, i: number, bent: number, hole: boolean, brass: boole
   if (fr.x.bell) { const top = fr.x.bell.top, hung = Math.hypot(...sub(top, fr.s.handL)) > 9; parts(b, /^(bell|clapper)/, HB, hung ? [top[0], top[1], top[2] - 14] : top); keys.hand = at3(top, fr.x.bell.way, 24 * HB); }
   const own = m.bent?.(t), B = own !== undefined ? own : BENDS[bent];
   keys.rim = rimOf(fr.x); keys.way = at3(keys.rim, fr.x.way, TILE3);
-  if (brass && B) bend(b, fr.x, B[0], B[1], B[2]);
+  if (brass && B) { const go = bend(b, fr.x, B[0], m.roll ? norm(lerp3(B[1], [0, 0, -1], m.roll(t))) : B[1], B[2]); if (list === 'pour') { keys.rim = go(keys.rim); keys.way = go(keys.way); } }
   if (!brass) { parts(b, BRASSY, 0, [0, 0, 0]); b.glows.length = 0; }
-  if (m.back?.(t) ?? true) Object.assign(keys, slung(b, fr, { hole: hole ? HOLE : undefined, swing: m.swing?.(t), breaks: m.breaks?.(t) }));
+  if (m.back?.(t) ?? true) Object.assign(keys, slung(b, fr, { hole: hole ? HOLE : undefined, swing: m.swing?.(t), slide: m.slide?.(t), breaks: m.breaks?.(t) }));
   const h = m.held?.(t, fr);
   if (h) { const g = great(b, h.top, h.dn, [-0.3, 1, 0], { hole: hole ? HOLE : undefined }); keys.gbell = g.mid; }
   keys.mouth = mouthAt(fr.head);
@@ -205,9 +205,9 @@ const v3 = (c: V3): string => `Vector3(${[c[0] / TILE3, c[1] / TILE3, c[2]].map(
 const each = (l: string, f: (k: Record<string, V3>) => V3 | undefined, bent = 0): string => Array.from({ length: CF_MOVES[l].n }, (_, i) => { const k = f(made(l, i, bent, false, true).keys); return k ? v3(k) : 'Vector3.INF'; }).join(', ');
 const tab = (name: string, ls: string[], f: (k: Record<string, V3>) => V3 | undefined): string => `const ${name} := {\n${ls.map((l) => `\t"${l}": [${each(l, f)}],`).join('\n')}\n}\n`;
 writeFileSync('godot/scripts/act2/crier_fight_at.gd', `## WRITTEN BY tools/crier_fight_bake.ts, never by hand: for each picture of a move, tiles before him, tiles to his left, picture dots up: the middle of his trumpet's rim
-## (RIM, straight), his handbell's mouth (HAND), the middle of the great bell (BELL), his mouth (MOUTH). FPS, LONG: how fast each list plays and how long it is.
+## (RIM, straight), and as he empties it (POUR, by how it is bent; POUR_WAY: a tile further out of it), his handbell's mouth (HAND), the middle of the great bell (BELL), his mouth (MOUTH). FPS, LONG: how fast each list plays and how long it is.
 extends RefCounted
-${tab('RIM', ['shout'], (k) => k.rim)}${tab('HAND', ['toll'], (k) => k.hand)}${tab('BELL', ['heave', 'shout', 'idle', 'walk'], (k) => k.gbell)}${tab('MOUTH', ['die', 'shout'], (k) => k.mouth)}const FPS := {${CF_LISTS.map((l) => `"${l}": ${CF_MOVES[l].fps}.0`).join(', ')}}
+${tab('RIM', ['shout'], (k) => k.rim)}const POUR := [${[0, 1, 2].map((q) => `[${each('pour', (k) => k.rim, q)}]`).join(',\n\t')}]\nconst POUR_WAY := [${[0, 1, 2].map((q) => `[${each('pour', (k) => k.way, q)}]`).join(',\n\t')}]\n${tab('HAND', ['toll'], (k) => k.hand)}${tab('BELL', ['heave', 'shout', 'idle', 'walk'], (k) => k.gbell)}${tab('MOUTH', ['die', 'shout'], (k) => k.mouth)}const FPS := {${CF_LISTS.map((l) => `"${l}": ${CF_MOVES[l].fps}.0`).join(', ')}}
 const LONG := {${CF_LISTS.map((l) => `"${l}": ${CF_MOVES[l].long}`).join(', ')}}
 `);
 rmSync(tmp, { recursive: true });

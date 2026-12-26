@@ -25,6 +25,15 @@ const BARB_ID := "r-feather"
 const BARB := [[12, 98, 124], [18, 136, 164], [34, 208, 224], [184, 255, 248], [26, 176, 200]]
 ## (where along it a notch is cut, and in which of its two sides)
 const NOTCH := [[0.36, 1.0], [0.58, -1.0], [0.8, 1.0]]
+## THE SAME FEATHER, CALM (off; it needs BARBS as well; engine/tails.ts FEATHER.calm): the same size, curve and swing in three clear tones, the inner
+## side of its curl, the outer side, and that one's edge where it looks up to the light; and on the inner side three dark slits where its barbs
+## stand open, how far along it.
+static var CALM := false
+const CALM_TONES := [[18, 136, 164], [34, 208, 224], [184, 255, 248]]
+## (no black line down its sides, the owner's word of the 26th of December: round it, and in its slits, its own deep teal)
+const CALM_DEEP := [12, 92, 118]
+const CALM_SLIT := [10, 80, 106]
+const OPEN := [0.36, 0.52, 0.68]
 ## (of each dot of the feather: how near the middle of it, how far along it, how far to which side of its quill, which side is upper)
 var _near := PackedFloat32Array()
 var _far := PackedFloat32Array()
@@ -38,6 +47,8 @@ var clock := 0.0
 ## (a wind of a scene's own on them, game pixels a second a second: boss_cines/moth.gd; none, as before)
 var pull := Vector2.ZERO
 var left := 0.0
+## (which way the figure faces on the screen, 1 to the right, -1 to the left: its feather curls the other way)
+var face := 1.0
 var ox := 0.0
 var oy := 0.0
 var placed := false
@@ -133,6 +144,7 @@ func step(dt: float, roots: Array, ax: float, ay: float, facing: float, fx: floa
 		placed = true
 	ox = fx
 	oy = fy
+	face = -1.0 if facing < 0.0 else 1.0
 	# (a tail gone from the figure is dropped; a new one starts in its still-air shape)
 	for id in chains.keys():
 		var kept := false
@@ -318,7 +330,7 @@ func paint(over: bool) -> Rect2i:
 		tips.append(_rgb(d["tip"]) if d.has("tip") else null)
 		var cloth_on := d.has("cloth")
 		cloths.append(d["cloth"].map(_rgb) if cloth_on else null)
-		seams.append(_rgb(d["seam"]) if d.has("seam") else INK)
+		seams.append(_rgb(d["seam"]) if d.has("seam") else (CALM_DEEP if barbed and CALM else INK))
 		var weave := int(d.get("weave", 0))
 		weaves.append(weave)
 		if weave > 0 and cross.is_empty():
@@ -378,7 +390,7 @@ func paint(over: bool) -> Rect2i:
 							y1 = py
 	if k == 0 or x1 < 0:
 		return Rect2i()
-	if barb > 0:
+	if barb > 0 and not CALM:
 		# (its notches: a bite out of its edge, slanting in toward the quill)
 		for py in range(y0, y1 + 1):
 			for px in range(x0, x1 + 1):
@@ -424,6 +436,22 @@ func paint(over: bool) -> Rect2i:
 				work[o] = tip[0]
 				work[o + 1] = tip[1]
 				work[o + 2] = tip[2]
+				work[o + 3] = 255
+				continue
+			if barb > 0 and m == barb and CALM:
+				# (`s`: how far to the outer side of its curl; a slit runs from beside the quill out to the inner edge, slanting toward the tip;
+				# the bare quill at the cap is pale toward the light)
+				var s := -_wide[i] * face
+				var f := _far[i]
+				var slit := false
+				if s < -0.25:
+					for at in OPEN:
+						if absf(f - float(at) + s * 0.016) < 0.018:
+							slit = true
+				var cc: Array = CALM_SLIT if slit else CALM_TONES[(2 if _wide[i] > -0.3 else 0) if f < 0.12 else (2 if s > 0.0 and (mask[i - PW] == 0 or mask[i - 1] == 0) else (1 if s > -0.3 else 0))]
+				work[o] = cc[0]
+				work[o + 1] = cc[1]
+				work[o + 2] = cc[2]
 				work[o + 3] = 255
 				continue
 			if barb > 0 and m == barb:
