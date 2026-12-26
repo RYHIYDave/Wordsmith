@@ -10,7 +10,7 @@ import { clean } from './chained_anew_clean';
 import { encodePng } from './png.mjs';
 const [out, what, sides = 'front,side,toward,back'] = process.argv.slice(2), big = new Set<string>();
 const seen = (view: string): PaintView => { if (!big.has(view)) { big.add(view); const v = viewOf(view as PaintView); for (const r of v.rows as unknown as number[][]) for (let i = 0; i < 3; i++) r[i] *= BIG; for (const r of v.back as unknown as number[][]) for (let i = 0; i < 3; i++) r[i] /= BIG; } return view as PaintView; };
-const C = 330, A = [165, 250], jobs = what.split(';').flatMap((q) => { const [l, is] = q.split(':'); return is.split(',').map((i) => [l, Number(i)] as const); }), S = sides.split(','), W = C * jobs.length, H = C * S.length, d = Buffer.alloc(W * H * 4);
+const C = 330, A = [165, 262], jobs = what.split(';').flatMap((q) => { const [l, is] = q.split(':'); return is.split(',').map((i) => [l, Number(i)] as const); }), S = sides.split(','), W = C * jobs.length, H = C * S.length, d = Buffer.alloc(W * H * 4);
 for (let i = 0; i < W * H; i++) { d[i * 4] = 96; d[i * 4 + 1] = 92; d[i * 4 + 2] = 106; d[i * 4 + 3] = 255; }
 for (const [n, [l, i]] of jobs.entries()) { const m = MOVES.find((q) => nameOf(q) === l)!, g = anFrame(m, i); for (const [r, side] of S.entries()) {
   const v = seen(SPIN.includes(l) ? `turn${TURNED[side as 'front'] + 11.25 * i}` : EIGHT_VIEW[side as 'front']), p = paintCo(g, v); clean(p.px);

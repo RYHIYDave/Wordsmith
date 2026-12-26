@@ -20,7 +20,8 @@ anybody yet; at which second of each what happens stands in docs/audit/2026-12-2
 | it is home, in his palm and on his shoulder | `moor_air_caught` | 0.05 s before |
 | let out of his fists | `moor_air_out` | as the move begins |
 | once round his head; once round him | `moor_air_round`; `moor_air_spin` | 0.4 s before it passes the hero, a little higher from turn to turn |
-| let fly; up from behind and over | `moor_air_fly`; `moor_air_over` | as he lets go; 0.3 s into the smash |
+| up from behind and over, in the smash and at the end of his turns | `moor_air_over` | 0.5 s before it strikes |
+| buried to the crown at the end of his turns; torn out again in two heaves | `moor_anchor_land` (2 dB up) with `moor_torn_out` (3 dB down) under it; `moor_heave_2`, `_3` | at the blow; 0.94 and 1.26 s after it |
 | it comes down; the plain blow | `moor_anchor_land`; `moor_chop` | at the blow |
 | through a rib of the hull; the rib falls | `moor_anchor_rib`; `moor_mast_fall` | at once |
 | jerked out of the sand | `moor_air_jerk` | as it lets go |

@@ -82,6 +82,8 @@ export interface CaMove {
   endFree?: Free; shift?: number; openEnd?: boolean;
   /** The move it comes out of, if not his stand: how his chains, his hair and his rags lie as it begins. */
   after?: string;
+  /** ... as they lie when that move is over, not as it begins. */
+  afterLast?: boolean;
   /** Pictures of it that may be shown for two (its slow parts): the frame shown at frame `i`. */
   as?: (i: number) => number;
   /** Chains that drag him down: when each comes over him, and from where to where on the floor (degrees, how far). */
@@ -615,7 +617,7 @@ export function worked(free: Free, list: string): Held[] {
   const m = caMove(free, list), names = [...NAMES[free]];
   const stand = list === 'idle' ? null : worked(free, 'idle')[0];
   const goalOf = m.openEnd ? null : m.endFree !== undefined ? worked(m.endFree, 'idle')[0] : stand, shift = m.shift ?? 0;
-  const start = m.after ? worked(free, m.after)[0] : list.startsWith('halt') ? worked(free, 'walk')[Math.round((list === 'halt' ? 0 : Number(list.slice(4))) / KEEP)] : stand;
+  const from = m.after ? worked(free, m.after) : [], start = m.after ? from[m.afterLast ? from.length - 1 : 0] : list.startsWith('halt') ? worked(free, 'walk')[Math.round((list === 'halt' ? 0 : Number(list.slice(4))) / KEEP)] : stand;
   const uAt = (t: number): Skeleton => boned(m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long)));
   let u0 = uAt(0), s0 = scaleS(u0);
   const rope: Record<string, Chain> = {};

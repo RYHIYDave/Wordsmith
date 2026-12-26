@@ -33,6 +33,8 @@ film('anchor', 1, () => pic(T.planted(O, 0, 0)));
 film('leans', LEANS * 8, (i) => pic(T.planted(O, 0.13 * (1 + Math.floor(i / 8)), ((i % 8) / 8) * Math.PI * 2)));
 film('flame', T.FLAMES, (i) => T.flame(i, 0)); film('flameL', 3, (i) => T.flame(i * 3, -1)); film('flameR', 3, (i) => T.flame(i * 3, 1));
 film('splash', T.SPLASHES, T.splash);
+film('pit', 4, T.pit); for (const k of [0, 1, 2]) film(`slab${k}`, 8, (i) => wetSand(pic(T.slab(M, k, i), 3)));
+for (const [name, wet] of [['wave', true], ['clay', false]] as const) { film(`${name}B`, T.SHEETS, (i) => T.sheets(i, true, wet)); film(`${name}F`, T.SHEETS, (i) => T.sheets(i, false, wet)); }
 for (const k of [0, 1, 2, 3]) film(`stake${k}`, 3, (i) => pic(T.stake(O, k, i)));
 film('basket', 2, (i) => pic(T.basket(O, i)));
 for (const k of [0, 1, 2, 3, 4, 5, 6]) film(`bit${k}`, 8, (i) => wetSand(pic(T.bit(M, k, i), 3)));

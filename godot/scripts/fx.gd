@@ -441,6 +441,9 @@ func advance(dt: float, lights := true) -> void:
 	if _held:
 		var now := Time.get_ticks_usec()
 		real = minf(0.1, (now - _held_tick) / 1000000.0)
+		# (a film is written slower than it is seen: there a hold is as long as so many of its pictures)
+		if OS.has_feature("movie"):
+			real = dt / maxf(0.01, Engine.time_scale)
 		_held_tick = now
 	if freeze > 0.0:
 		freeze = maxf(0.0, freeze - real)

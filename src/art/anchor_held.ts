@@ -1,7 +1,7 @@
 // THE ANCHOR IN HIS HANDS: the shore's own (shore_things.ts), painted by the shore's own painter, put into the Chained One's picture dot by dot by which of the two is nearer to the
 // eye: so his fists close round its shank, and his head stands before its arms (src/art/anchor_moves.ts; tools/anchor_fight_bake.ts).
 import * as A from './solid/world';
-import { bareShore, SAND, WET } from './ship_shore';
+import { bareShore, SAND, WEED, WET } from './ship_shore';
 import * as T from './shore_things';
 import type { Px } from '../engine/px';
 import type { V3 } from './skeleton';
@@ -9,6 +9,8 @@ import type { V3 } from './skeleton';
 export const TILE_U = 32 / Math.sqrt(2 / 3) / 1.2;
 export interface Held { /** its middle, his space */ mid: V3; /** along its shank, crown to ring */ u: V3; /** 4 wet clods and weed on it, 3 bare, and on down */ size?: number }
 export interface Shot { w: number; h: number; ax: number; ay: number; c: Uint8Array; z: Float32Array; /** 1: on its edge toward the light */ e: Uint8Array }
+/** (its stock: src/art/shore_things.ts) */
+export const isOak = (n: number): boolean => { const o = A.rowOf(WEED, 1); return n >= o && n < o + 9; };
 let ready = false;
 const open = (): void => {
   if (ready) return;
@@ -17,12 +19,12 @@ const open = (): void => {
   bareShore({ w: n, h: n, tiles: new Array(n * n).fill(1), cut: [], height: [], stair: [], walk: [], doors: [], rooms: [], props: [], stairs: [], ways: {} } as never);
 };
 const O: T.V = [24.5, 24.5, 3], have = new Map<string, Shot>();
-/** The anchor seen by itself (`flat`: its arms level, else broad to the eye), its shank the way `u` (the world's own ways): each dot's colour of the shore's list, and how high over its middle what is seen there is (tiles). */
-export function shot(u: V3, size = 3, flat = false): Shot {
+/** The anchor seen by itself (`flat`: its arms level, else broad to the eye; `arms`: the way its first arm goes, told), its shank the way `u` (the world's own ways): each dot's colour of the shore's list, and how high over its middle what is seen there is (tiles). */
+export function shot(u: V3, size = 3, flat = false, arms?: V3): Shot {
   open();
-  const q = 24, l = Math.hypot(...u), k = u.map((v) => Math.round((v / l) * q) / q), key = `${k.join()}|${size}|${flat}`, old = have.get(key);
+  const q = 24, l = Math.hypot(...u), k = u.map((v) => Math.round((v / l) * q) / q), key = `${k.join()}|${size}|${flat}|${arms?.map((v) => v.toFixed(2)).join() ?? ''}`, old = have.get(key);
   if (old) return old;
-  const things = T.anchor(O, k as unknown as T.V, size, false, flat ? [-k[1], k[0], 0] : undefined, flat ? -1.45 : 1, 1.3); // (level, the long half of its stock is up: nothing of it hangs toward the sand)
+  const things = T.anchor(O, k as unknown as T.V, size, false, flat ? [-k[1], k[0], 0] : arms as T.V | undefined, flat ? -1.45 : 1, 1.3); // (level, the long half of its stock is up: nothing of it hangs toward the sand)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const t of things) { const b = t.box; x0 = Math.min(x0, (b[0] - b[4]) * 32); x1 = Math.max(x1, (b[3] - b[1]) * 32); y0 = Math.min(y0, (b[0] + b[1]) * 16 - b[5] * A.ZPX); y1 = Math.max(y1, (b[3] + b[4]) * 16 - b[2] * A.ZPX); }
   x0 = Math.floor(x0); y0 = Math.floor(y0);
@@ -43,8 +45,15 @@ export function shot(u: V3, size = 3, flat = false): Shot {
   have.set(key, s);
   return s;
 }
-/** The shore's colours by day. */
-export const colour = (n: number, edge = 0): readonly number[] => { open(); const c = A.NIGHT[n]; return edge ? c.map((v, i) => Math.round(v * (1 - 0.7 * edge) + [150, 166, 204][i] * 0.7 * edge)) : c; };
+/** The way its first arm goes when it is buried to the crown, its shank `u`: one arm deep in the sand, the other up out of it, and as broad to the eye as that lets it be. */
+export function buried(u: V3): V3 {
+  const n = (v: V3): V3 => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; }, x = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let w = n(x(u, T.EYE as V3)); if (w[2] < 0) w = [-w[0], -w[1], -w[2]];
+  const h = Math.hypot(u[0], u[1]), up: V3 = [(-u[0] / h) * u[2], (-u[1] / h) * u[2], h]; // (over its shank, in the upright plane it stands in)
+  return n([w[0] + 1.2 * up[0], w[1] + 1.2 * up[1], w[2] + 1.2 * up[2]]);
+}
+/** The shore's colours by day; the light edge is the iron's alone, its oak has none. */
+export const colour = (n: number, edge = 0): readonly number[] => { open(); const c = A.NIGHT[n]; return edge && !isOak(n) ? c.map((v, i) => Math.round(v * (1 - 0.7 * edge) + [150, 166, 204][i] * 0.7 * edge)) : c; };
 /** From his own ways (before him, to his left, up) to the world's, for a view told by its rows (skin.ts viewOf). */
 export function toWorld(rows: readonly (readonly number[])[]): (v: V3) => V3 {
   const k = (x: number, y: number): [number, number] => { const d = x / 32, s = y / 16; return [(d + s) / 2, (s - d) / 2]; };

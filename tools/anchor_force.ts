@@ -3,7 +3,7 @@
 // The weapon's point is the anchor's crown. While he holds it that is his picture's own; out on the chain it goes the way the game has it (godot/scripts/shore/anchor_fight.gd _over; its throw).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { TILE_U } from '../src/art/anchor_held';
-import { MOVES, nameOf } from '../src/art/anchor_moves';
+import { MOVES, SLAM, nameOf } from '../src/art/anchor_moves';
 import type { AnMove } from '../src/art/anchor_moves';
 import { stood } from '../src/art/chained_anew_moves';
 import { add, lerp3, mul, norm, project } from '../src/art/skeleton';
@@ -37,5 +37,21 @@ const chest = (s: ReturnType<typeof stood>): V3 => lerp3(s.ribs, s.neck, 0.5);
     const q: [V3, V3] = [[hand[0] + r * Math.cos(g) * TILE_U, hand[1], hand[2] + r * Math.sin(g) * TILE_U], [-Math.cos(g), 0, -Math.sin(g)]], a = mix(shoulder, q, sm(0.14, 0.32, t)), [p, u] = mix(a, STUCK(far), Math.max(0, Math.min(1, (t - 0.7) / (hit - 0.7))) ** 2);
     return { w: crown(p, u), c: chest(s) };
   }, [(far + 1.45) * TILE_U, 0, 2]);
+}
+{
+  // (from the end of his last turn: up over him, hung there, hauled down: anchor_fight.gd _slams)
+  const m = of('slam'), far = 3.0, hit = SLAM.hit, e0 = (62 * Math.PI) / 180, mid = 1.75 * Math.sin(e0) - 0.62, end: [V3, V3] = [[(far - mid / Math.tan(e0)) * TILE_U, 0, mid * TILE_U], [-Math.cos(e0), 0, Math.sin(e0)]];
+  save('slam', 'the anchor hauled down from over his head at the end of his turns', hit, 1.3, (t) => {
+    const s = stood(m, Math.min(t, 1.3)), hand = lerp3(s.handL, s.handR, 0.5), over = Math.PI * 0.6; const e = 0; let g = 0, r = 3.05;
+    if (t >= hit) return { w: crown(end[0], end[1]), c: chest(s) };
+    if (t < SLAM.hangs) { const k = t / SLAM.hangs, q = k * (2 - k); g = Math.PI + (over - Math.PI) * q; r = 4.2 - 1.15 * q; } else if (t < SLAM.hauls) { const k = (t - SLAM.hangs) / (SLAM.hauls - SLAM.hangs); g = over + 0.12 * k * k; } else {
+      // (its crown on one great arc about a place before his breast, faster and faster till it is in the ground; the shank along the chain, till the crown bites)
+      const k = (t - SLAM.hauls) / (hit - SLAM.hauls), h0 = stood(m, SLAM.hauls), c0 = lerp3(h0.handL, h0.handR, 0.5), a0 = over + 0.12, P = [0.5, 2.6], C0 = [c0[0] / TILE_U + 4.8 * Math.cos(a0) - P[0], c0[2] / TILE_U + 4.8 * Math.sin(a0) - P[1]], b = crown(end[0], end[1]), C1 = [b[0] / TILE_U - P[0], b[2] / TILE_U - P[1]];
+      const p0 = Math.atan2(C0[1], C0[0]), p1 = Math.atan2(C1[1], C1[0]), w = k ** 2.7, p = p0 + (p1 - p0) * w, R = Math.hypot(...(C0 as [number, number])) * (1 - w) + Math.hypot(...(C1 as [number, number])) * w, q: V3 = [(P[0] + R * Math.cos(p)) * TILE_U, hand[1] * (1 - k), (P[1] + R * Math.sin(p)) * TILE_U];
+      return { w: q, c: chest(s) };
+    }
+    const [p, u] = mix([[hand[0] + r * Math.cos(g) * TILE_U, hand[1], hand[2] + r * Math.sin(g) * TILE_U], [-Math.cos(g), 0, -Math.sin(g)]], end, e);
+    return { w: crown(p, u), c: chest(s) };
+  }, [far * TILE_U, 0, -6]); // (the ground it is buried in, a hand deep)
 }
 console.log(`H ${H.toFixed(1)}`);

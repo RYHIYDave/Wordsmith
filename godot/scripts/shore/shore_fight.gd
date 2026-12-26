@@ -135,7 +135,7 @@ func _stands(dt: float) -> void:
 		var since: float = h._clock - float(c["since"])
 		var shake := 1.6 * sin(_t * 70.0) * exp(-since * 9.0) if since < 0.6 else 0.0
 		var at: Vector2 = c["at"] + Vector2(shake, -shake) * 0.02
-		_put("col%d" % i, "stake%d" % KIND[i % 2], 2 - int(c["hp"]), at)
+		_put("col%d" % i, "stake%d" % KIND[i % 2], 2 - int(c["hp"]), at, _jumps(at))
 		_shade("col%d" % i, "stake%d" % KIND[i % 2], 2 - int(c["hp"]), at)
 		if int(c["hp"]) < int(c.get("was", 2)):
 			_splinter(c["at"], int(c["hp"]) == 0)
@@ -144,15 +144,17 @@ func _stands(dt: float) -> void:
 		var b: Dictionary = h.baskets[i]
 		var at: Vector2 = b["at"]
 		var tip: Vector2 = at + (Vector2(0.05, -0.05) if i % 2 else Vector2(-0.06, 0.04)) * 1.62
-		_put("bas%d" % i, "basket", i % 2, at)
+		var jump := _jumps(at)
+		_put("bas%d" % i, "basket", i % 2, at, jump)
 		_shade("bas%d" % i, "basket", i % 2, at)
 		var r := _t - _roar
 		if r >= 0.0 and r < 0.45:
 			var side := Iso.to_screen(at.x, at.y).x - Iso.to_screen(m.world.x, m.world.y).x
-			_put("fla%d" % i, "flameR" if side > 0.0 else "flameL", int(_t * 18.0 + i) % 3, tip, 66.0, at.x + at.y - tip.x - tip.y + 0.05)
+			_put("fla%d" % i, "flameR" if side > 0.0 else "flameL", int(_t * 18.0 + i) % 3, tip, 66.0 + jump, at.x + at.y - tip.x - tip.y + 0.05)
 		elif b["lit"]:
-			_put("fla%d" % i, "flame", int(_t * 13.0 + i * 3) % 10, tip, 62.0, at.x + at.y - tip.x - tip.y + 0.05)
+			_put("fla%d" % i, "flame", int(_t * 13.0 + i * 3) % 10, tip, 62.0 + jump, at.x + at.y - tip.x - tip.y + 0.05)
 	_anchor(dt)
+	_torn_up(dt)
 	for b in _bits:
 		b["t"] = float(b["t"]) + dt
 		b["at"] = (b["at"] as Vector2) + (b["v"] as Vector2) * dt * (1.0 if float(b["z"]) > 0.0 else 0.0)
@@ -204,6 +206,8 @@ func _draw_marks() -> void:
 	_splats = _splats.filter(func(q): return _t - float(q[1]) < 5.0)
 	for q in _splats:
 		_pic(_marks, "splat", int(q[2]) % 4, q[0], clampf((5.0 - (_t - float(q[1]))) / 1.5, 0.0, 1.0))
+	for q in _pits:
+		_pic(_marks, "pit", q["n"], q["at"])
 	_craters = _craters.filter(func(q): return now - float(q["t"]) < FRESH)
 	for q in _craters:
 		_pic(_marks, "crater" if int(q["k"]) == 0 else "scar", int(q["n"]) % 3, q["at"], clampf((FRESH - (now - float(q["t"]))) / 2.0, 0.0, 1.0))
@@ -232,6 +236,101 @@ func crater(at: Vector2, great: bool) -> void:
 		var a := i / (26.0 if great else 13.0) * TAU + 0.3 * CoFx._hash(i, 5)
 		var on := maxf(0.0, Vector2.from_angle(a).dot(way))
 		_bits.append({"at": at + Vector2.from_angle(a) * 0.7, "v": Vector2.from_angle(a) * (1.0 + 2.2 * CoFx._hash(i, 6)) + way * 1.6 * on, "z": 3.0, "u": (120.0 + 190.0 * CoFx._hash(i, 7)) * (1.0 if great else 0.75), "k": i, "t": 0.0})
+
+
+## THE HEAVIEST BLOW: buried to the crown at `at`, come down the way `way`. A deep pit with a rim of plates and long cracks, which stays; plates of wet sand thrown high, that come down again and break; the
+## crown the ground gives up, of water in the pool and of wet sand beyond it, in a few great sheets; a low wave that runs out over all that is struck (anchor_signs.gd surge); and what stands about jumps.
+var _pits: Array = []
+var _slabs: Array = []
+var _crowns: Array = []
+var _slammed := -9.0
+var _slam_at := Vector2.ZERO
+## (where the ring's own water stands, its middle and how far: src/art/ship_shore.ts POOLS)
+const POOL := 4.6
+
+
+func slams(at: Vector2, way: Vector2) -> void:
+	_slammed = _t
+	_slam_at = at
+	if at.x < _shore_at(at.y) + 0.9:
+		_goes_in(0, Vector2(minf(at.x, _shore_at(at.y) - 0.35), at.y), 0.0)
+	else:
+		_pits.append({"at": at, "n": (_pits.size() * 3 + int(absf(way.angle()) * 5.0)) % 4})
+		if _pits.size() > 9:
+			_pits.pop_front()
+	_crowns.append({"at": at, "t": _t, "wet": at.distance_to(h.mid) < POOL})
+	var seed_ := int(at.x * 13.0 + at.y * 29.0) + _pits.size() * 7
+	for i in 11:
+		var a := i / 11.0 * TAU + 0.5 * CoFx._hash(i, seed_)
+		var on := Vector2.from_angle(a)
+		var far := 0.8 + 1.5 * CoFx._hash(i, seed_ + 1)
+		_slabs.append({"at": at + on * 0.75, "v": on * far + way * 0.7, "z": 6.0, "u": 250.0 + 170.0 * CoFx._hash(i, seed_ + 2), "k": [0, 1, 0, 2, 1, 0, 2, 1, 0, 1, 2][i], "i": int(CoFx._hash(i, seed_ + 3) * 8.0), "spin": (9.0 + 9.0 * CoFx._hash(i, seed_ + 4)) * (1.0 if i % 2 else -1.0), "t": 0.0})
+	for i in 44:
+		var a := i / 44.0 * TAU + 0.4 * CoFx._hash(i, seed_ + 5)
+		_bits.append({"at": at + Vector2.from_angle(a) * (0.5 + 0.6 * CoFx._hash(i, seed_ + 6)), "v": Vector2.from_angle(a) * (1.2 + 3.4 * CoFx._hash(i, seed_ + 7)) + way * 0.8, "z": 4.0, "u": 150.0 + 260.0 * CoFx._hash(i, seed_ + 8), "k": i, "t": 0.0})
+	if h.signs != null and is_instance_valid(h.signs):
+		h.signs.surge(at)
+
+
+## (how high what stands there is thrown by it just now: the nearer the sooner and the higher)
+func _jumps(at: Vector2) -> float:
+	var far := at.distance_to(_slam_at)
+	var u := (_t - _slammed - far * 0.022) / 0.26
+	return 13.0 * exp(-far * 0.1) * 4.0 * u * (1.0 - u) if u > 0.0 and u < 1.0 else 0.0
+
+
+func _torn_up(dt: float) -> void:
+	for i in _crowns.size():
+		var c: Dictionary = _crowns[i]
+		var n := int((_t - float(c["t"])) / 0.045)
+		if n < 0 or n >= 16:
+			continue
+		var name := "wave" if c["wet"] else "clay"
+		_put("crB%d" % i, name + "B", n, c["at"], 0.0, -1.0)
+		_put("crF%d" % i, name + "F", n, c["at"], 0.0, 1.3)
+	_crowns = _crowns.filter(func(c): return _t - float(c["t"]) < 0.8)
+	for q in _slabs:
+		q["t"] = float(q["t"]) + dt
+		q["u"] = float(q["u"]) - 760.0 * dt
+		q["z"] = float(q["z"]) + float(q["u"]) * dt
+		q["at"] = (q["at"] as Vector2) + (q["v"] as Vector2) * dt
+		if float(q["z"]) <= 0.0:
+			# (it breaks where it falls)
+			_splats.append([q["at"], _t, int(q["i"])])
+			for i in 5:
+				var a := i * 1.26 + float(q["i"])
+				_bits.append({"at": q["at"] + Vector2.from_angle(a) * 0.15, "v": Vector2.from_angle(a) * 1.3, "z": 3.0, "u": 70.0 + 50.0 * CoFx._hash(i, int(q["i"])), "k": i + int(q["i"]), "t": 0.0})
+	_slabs = _slabs.filter(func(q): return float(q["z"]) > 0.0)
+	for i in _slabs.size():
+		var q: Dictionary = _slabs[i]
+		_put("slab%d" % i, "slab%d" % int(q["k"]), posmod(int(q["i"]) + int(float(q["t"]) * float(q["spin"])), 8), q["at"], q["z"])
+
+
+## (what flies off its flukes as it is hauled down: torn strands along the way they came; drawn by _draw_glow)
+var _strands: Array = []
+
+
+func _streaks() -> void:
+	if now.is_empty() or not now.get("falls", false) or now["how"] != "air" or h.act == null:
+		return
+	var go: float = h.let_go()
+	var t: float = h.act["t"]
+	for k in 15:
+		# (from one fluke's tip over the crown to the other's)
+		var th := (k / 14.0 - 0.5) * 2.5
+		var long := 0.045 + 0.075 * CoFx._hash(k, int(t * 40.0) % 31) * (1.0 - 0.35 * absf(th))
+		var pts := PackedVector2Array()
+		for j in 7:
+			var s := t - go - long * j / 6.0
+			if s < float(h.BURIES["hauls"]) - 0.03:
+				break
+			var q: Dictionary = h._slams(m, s)
+			var u: Vector3 = q["u"]
+			var w := u.cross(Vector3(1.225, 1.225, 1.0).normalized()).normalized()
+			var p := u * (1.85 - 1.85 * cos(th) - 1.75) + w * 1.85 * sin(th)
+			pts.append((Iso.to_screen(q["at"].x + p.x, q["at"].y + p.y) - Vector2(0, float(q["z"]) + p.z * UP)))
+		if pts.size() > 1:
+			_strands.append([pts, k])
 
 
 func _pic(on: Node2D, film: String, i: int, at: Vector2, a := 1.0) -> void:
@@ -309,6 +408,19 @@ func _draw_glow() -> void:
 		var o := Iso.to_screen(q[0].x, q[0].y).round() - Vector2(0, roundf(q[1]))
 		_glow.draw_rect(Rect2(o, Vector2(2, q[2] if q.size() > 2 else 2.0)), Color(0.86, 0.9, 0.84))
 	_drops.clear()
+	for q in _strands:
+		var pts: PackedVector2Array = q[0]
+		for j in pts.size() - 1:
+			# (in dots of two, as everything here; bright at its head, breaking off behind)
+			var a: Vector2 = pts[j]
+			var b: Vector2 = pts[j + 1]
+			var n := maxi(1, int(maxf(absf(b.x - a.x), absf(b.y - a.y)) / 2.0))
+			for i in n:
+				if CoFx._hash(int(q[1]) * 7 + i / 5, j) < 0.13 * j:
+					continue
+				var o := (a.lerp(b, float(i) / n) / 2.0).floor() * 2.0
+				_glow.draw_rect(Rect2(o, Vector2(2, 4 if j < 2 and int(q[1]) % 3 == 0 else 2)), [Color(0.90, 0.93, 0.95), Color(0.72, 0.78, 0.86), Color(0.55, 0.60, 0.74)][mini(2, j / 2)])
+	_strands.clear()
 	_glints = _glints.filter(func(q): return _t - float(q[1]) < 0.22)
 	for b in h.baskets:
 		if b["lit"]:
@@ -376,7 +488,7 @@ var _trail: Array = []
 
 
 ## (its pictures by themselves: which one shows its shank that way)
-static func _view(u: Vector3, bites := false, flat := false) -> Array:
+static func _view(u: Vector3, bites := false, flat := false, deep := false) -> Array:
 	var az := atan2(u.y, u.x)
 	var el := rad_to_deg(atan2(u.z, Vector2(u.x, u.y).length()))
 	var n := 0
@@ -389,6 +501,9 @@ static func _view(u: Vector3, bites := false, flat := false) -> Array:
 		for q in Its.FLAT:
 			n += int(q[1])
 		var w: int = Its.BITES["ways"]
+		if deep:
+			n += w
+			w = Its.BURIED["ways"]
 		return Its.PICS[n + posmod(roundi(az / TAU * w), w)]
 	var best := 0
 	for i in of.size():
@@ -401,7 +516,7 @@ static func _view(u: Vector3, bites := false, flat := false) -> Array:
 
 
 func _iron(key: String, q: Dictionary, a := 1.0, deeper := 0.0) -> void:
-	var p := _view(q["u"], q["how"] == "bites", q.get("flat", false))
+	var p := _view(q["u"], q["how"] == "bites", q.get("flat", false), q.get("deep", false))
 	var s = _spr.get(key)
 	if s == null or not is_instance_valid(s):
 		s = Sprite2D.new()
@@ -414,6 +529,11 @@ func _iron(key: String, q: Dictionary, a := 1.0, deeper := 0.0) -> void:
 	_used[key] = true
 	var at: Vector2 = q["at"]
 	var o := Iso.to_screen(at.x, at.y)
+	if q.get("deep", false):
+		# (its shaft shudders after the blow)
+		var since := _t - _slammed
+		o.x += roundf(3.4 * sin(since * 74.0) * exp(-since * 5.0)) if since < 0.9 else 0.0
+		deeper += 0.25
 	var y := (at.x + at.y + deeper) * 16.0
 	s.visible = true
 	s.region_rect = Rect2(p[0], p[1], p[2], p[3])
@@ -453,6 +573,7 @@ func _anchor(dt: float) -> void:
 	if quick:
 		for k in mini(2, _trail.size()):
 			_iron("gho%d" % k, _trail[-1 - k], [0.34, 0.16][k], -0.05)
+	_streaks()
 	_trail.append(now)
 	while _trail.size() > 3:
 		_trail.pop_front()
@@ -561,7 +682,8 @@ func _loose() -> void:
 ## (a check that has the camera itself says no)
 var lean_ := true
 ## THE CAMERA goes up as far as the anchor's way over his head needs it.
-const REACHES := 185.0
+const REACHES := 250.0
+var _jolted := false
 func _look(dt: float) -> void:
 	var hero = m.mgr.hero
 	if hero == null or hero._cam == null or _hidden() or not lean_:
@@ -570,17 +692,22 @@ func _look(dt: float) -> void:
 		_up = 0.0
 		return
 	var act = h.act
-	var his: bool = act != null and not m.dead and hero.alive and (str(act["id"]) == "whirl" and float(act["t"]) < 2.2 or str(act["id"]) == "smash" and float(act["t"]) < 0.8 or str(act["id"]) == "chop" and float(act["t"]) < 0.62)
+	var his: bool = act != null and not m.dead and hero.alive and (str(act["id"]) == "whirl" and float(act["t"]) < h.let_go() + float(h.WHIRL["flies"]) - 0.04 or str(act["id"]) == "smash" and float(act["t"]) < 0.8 or str(act["id"]) == "chop" and float(act["t"]) < 0.62)
 	var was := _up
 	_up = move_toward(_up, 1.0 if his else 0.0, dt / (0.4 if his else 0.6))
-	if _up <= 0.0:
-		if was > 0.0:
+	# (the heaviest blow: the whole picture drops with it, and comes up again)
+	var since := _t - _slammed
+	var jolt := -20.0 * exp(-since * 9.0) * cos(since * 27.0) if since >= 0.0 and since < 0.5 else 0.0
+	if _up <= 0.0 and jolt == 0.0:
+		if was > 0.0 or _jolted:
 			hero.lean = Vector2.ZERO
+		_jolted = false
 		return
+	_jolted = jolt != 0.0
 	if his:
 		var half: float = m.get_viewport().get_visible_rect().size.y / 2.0
-		_need = clampf(m.position.y - 372.0 - (hero.position.y - 24.0) + half, -REACHES, 0.0)
-	hero.lean = Vector2(0.0, _need * _up * _up * (3.0 - 2.0 * _up))
+		_need = clampf(m.position.y - (440.0 if str(act["id"]) == "whirl" else 372.0) - (hero.position.y - 24.0) + half, -REACHES, 0.0)
+	hero.lean = Vector2(0.0, _need * _up * _up * (3.0 - 2.0 * _up) + roundf(jolt))
 
 
 # --- HIS END, where he is killed ---
@@ -709,6 +836,11 @@ static func _spots(q: Dictionary) -> Array:
 	if w.x - w.y < 0.0:
 		w = -w
 	w = (w * cos(0.42) + u.cross(w) * sin(0.42)).normalized()
+	if q.get("deep", false):
+		w = u.cross(eye).normalized()
+		w = -w if w.z < 0.0 else w
+		var level := Vector2(u.x, u.y).length()
+		w = (w + 1.2 * Vector3(-u.x / level * u.z, -u.y / level * u.z, level)).normalized()
 	var n := u.cross(w)
 	var all: Array = []
 	for i in 10:
