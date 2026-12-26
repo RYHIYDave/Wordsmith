@@ -327,7 +327,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	carried(m, d)
 	if p.is_empty():
 		return
-	var free := open_to(hero)
 	if crossed(t0, t1, a["hit"]):
 		beat(m, hero, move)
 		if fight != null:
@@ -338,15 +337,15 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"smash":
 			if crossed(t0, t1, 0.4):
 				sound(m, "swing", 0.4)
-			if crossed(t0, t1, a["hit"]) and free:
+			if crossed(t0, t1, a["hit"]):
 				# (on its ring where the club lands; and under the club as it comes down, between him and there)
 				var c := spot(p, CK, LANDS["smash"][0], LANDS["smash"][1])
 				var n := spot(p, CK, UNDER, LANDS["smash"][1])
-				if h.distance_to(c) <= tiles(smash_ring(), CK) + HERO_R or near_line(h, n, c) <= smash_under() + HERO_R:
+				if (h.distance_to(c) <= tiles(smash_ring(), CK) + HERO_R or near_line(h, n, c) <= smash_under() + HERO_R) and finds(hero):
 					_strike(m, hero, p, 1, 1.0, KNOCK["smash"], c)
 		"slam":
 			# (the crack running out along the lane: struck as it reaches him)
-			if t1 >= float(a["hit"]) and (int(p["d"]) & 1) == 0 and free:
+			if t1 >= float(a["hit"]) and (int(p["d"]) & 1) == 0:
 				var cf: float = LANDS["slam"][0]
 				var cl: float = LANDS["slam"][1]
 				var K := crack()
@@ -355,14 +354,15 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var f := r.x * TILE3 / CK
 				var l := r.y * TILE3 / CK
 				if f >= cf - float(K["back"]) - 8.0 and f <= front + 6.0 and absf(l - cl) <= float(K["half"]) + HERO_R * TILE3 / CK and t1 - float(a["hit"]) < float(K["runs"]) + 0.15:
-					_strike(m, hero, p, 1, 1.0, KNOCK["slam"], spot(p, CK, f, cl))
+					if finds(hero):
+						_strike(m, hero, p, 1, 1.0, KNOCK["slam"], spot(p, CK, f, cl))
 				# (painted anew: and whoever is where he comes down, in the shadow of his leap)
-				elif fight != null and t0 < float(a["hit"]) + 0.05 and h.distance_to(spot(p, CK, cf, cl)) <= SLAM_UNDER + HERO_R:
+				elif fight != null and t0 < float(a["hit"]) + 0.05 and h.distance_to(spot(p, CK, cf, cl)) <= SLAM_UNDER + HERO_R and finds(hero):
 					_strike(m, hero, p, 1, 1.0, KNOCK["slam"], m.world)
 		"warcry":
 			if crossed(t0, t1, a["hit"]):
 				# (the roar: those near him struck and thrown; the rage on him)
-				if free and h.distance_to(m.world) <= tiles(roar_ring(), CK) + HERO_R:
+				if h.distance_to(m.world) <= tiles(roar_ring(), CK) + HERO_R and finds(hero):
 					_strike(m, hero, p, 1, 1.0, KNOCK["roar"], m.world)
 				a1["rage"] = RAGE["lasts"]
 				peril(m, "warchief:rage", m.world, {"dur": 1e9})
@@ -378,7 +378,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					sound(m, "swing", 0.7)
 			# (whoever he runs into, as he runs: struck and thrown; by his profile, his lane wider than his body: whoever is in it
 			# before him, from where he set off to his body's front, as its warning is drawn: none beside him or behind)
-			if t1 > 1.15 and t0 < (1.8 if fight != null else 1.5) and (int(p["d"]) & 1) == 0 and free:
+			if t1 > 1.15 and t0 < (1.8 if fight != null else 1.5) and (int(p["d"]) & 1) == 0:
 				var swept := near_line(h, x0, m.world)
 				var half: float = rush_half(m.r)
 				var hit: bool = swept <= m.r + HERO_R
@@ -386,7 +386,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					var o := Vector2(p["x"], p["y"])
 					var along := Stoker.in_frame(int(p["a"]), o, h).x
 					hit = along >= 0.0 and along <= Stoker.in_frame(int(p["a"]), o, m.world).x + m.r + HERO_R
-				if hit:
+				if hit and finds(hero):
 					_strike(m, hero, p, 1, 1.0, KNOCK["rush"], m.world - m.face)
 	a1["px"] = m.world.x
 	a1["py"] = m.world.y

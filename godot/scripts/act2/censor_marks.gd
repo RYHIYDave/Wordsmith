@@ -84,7 +84,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				var head1 := minf(a, b + SPEED * t)
 				var r := A1.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), hero.world)
 				# (`w`: BY HIS PROFILE, as wide as his Strike-Through strikes, his switch on; else today's)
-				if r.x >= head0 - 0.3 and r.x <= head1 + 0.15 and r.x >= b - 0.2 and absf(r.y) <= float(p.get("w", CE.STRIKE["half"])) + A1.HERO_R * 0.5 and A1.open_to(hero):
+				if r.x >= head0 - 0.3 and r.x <= head1 + 0.15 and r.x >= b - 0.2 and absf(r.y) <= float(p.get("w", CE.STRIKE["half"])) + A1.HERO_R * 0.5 and A1.finds(hero):
 					var was: float = hero.life
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 					if hero.life < was:
@@ -123,11 +123,11 @@ static func _bars(P, p: Dictionary, src, dt := 0.0) -> void:
 	var map = P.hero.monsters.map if P.hero.monsters != null else null
 	if int(p["done"]) == 0 and int(p["d"]) == 1 and t >= 0.0:
 		p["done"] = 1
-		if A1.open_to(hero):
-			for b in p["bars"]:
-				if CE.under_bar(b, hero.world.x, hero.world.y):
+		for b in p["bars"]:
+			if CE.under_bar(b, hero.world.x, hero.world.y):
+				if A1.finds(hero):
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
-					break
+				break
 		hero.kick(2.0 if int(p["c"]) == 2 else 1.0)
 		P.sfx.play("slam", linear_to_db(0.6 if int(p["c"]) == 2 else 0.35))
 		if src != null and is_instance_valid(src) and not src.dead and src.h2 != null:

@@ -56,7 +56,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				if src != null and is_instance_valid(src):
 					Act1.sound(src, "step_gravel", 0.7)
 				var h = P.hero
-				if h != null and Act1.open_to(h) and h.world.distance_to(Vector2(p["x"], p["y"])) <= 0.6:
+				if h != null and h.world.distance_to(Vector2(p["x"], p["y"])) <= 0.6 and Act1.finds(h):
 					if src != null and is_instance_valid(src):
 						src.harm_hero(h, float(p["roll"]))
 					h.kick(1.6)
@@ -95,7 +95,7 @@ static func _lands(P, p: Dictionary) -> void:
 	if h == null:
 		return
 	h.kick(8.0 if under(p, h.world, 4.0) else 3.0)
-	if under(p, h.world) and Act1.open_to(h) and src != null and is_instance_valid(src):
+	if under(p, h.world) and src != null and is_instance_valid(src) and Act1.finds(h):
 		src.harm_hero(h, float(p["roll"]))
 		var f := _way(p)
 		var s := signf((h.world - Vector2(p["x"], p["y"])).dot(f))

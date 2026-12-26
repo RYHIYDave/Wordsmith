@@ -160,7 +160,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# (its hands clutch shut: whoever they close on is struck and slowed; whoever is in the rime as it races out, frozen in place)
 			var r := rel(m, hero)
 			var free := open_to(hero)
-			if free and r.x >= float(GRAB["fwd"][0]) - HERO_R * 0.5 and r.x <= float(GRAB["fwd"][1]) + HERO_R * 0.5 and absf(r.y) <= float(GRAB["half"]):
+			if r.x >= float(GRAB["fwd"][0]) - HERO_R * 0.5 and r.x <= float(GRAB["fwd"][1]) + HERO_R * 0.5 and absf(r.y) <= float(GRAB["half"]) and finds(hero):
 				blow(m, hero, a["dmg"])
 				hero.chill_k = maxf(hero.chill_k if hero.chill_t > 0.0 else 0.0, GRAB["slow"])
 				hero.chill_t = maxf(hero.chill_t, GRAB["secs"])
@@ -201,7 +201,7 @@ static func step_slick(P, p: Dictionary) -> void:
 	if int(p["done"]) == 0 and t >= float(SLICK["lands"]):
 		p["done"] = 1
 		p["b"] = t + float(STING["every"])
-		if free and in_cone(along, aside, float(SLICK["long"]) + HERO_R * 0.5):
+		if in_cone(along, aside, float(SLICK["long"]) + HERO_R * 0.5) and finds(hero):
 			P._hurt(p, p["dmg"])
 		return
 	if int(p["done"]) == 0:
@@ -211,6 +211,6 @@ static func step_slick(P, p: Dictionary) -> void:
 	if reach <= float(SLICK["from"]) or not in_cone(along, aside, reach):
 		return
 	hero.chill(0.12, 1.0 - float(SLICK["slow"]))
-	if t >= float(p["b"]) and free:
+	if t >= float(p["b"]) and free:  # asks only: the slick stings again and again, nothing to roll through
 		p["b"] = t + float(STING["every"])
 		P._hurt(p, float(p["dmg"]) * float(STING["share"]), Vector2.INF, "", true)

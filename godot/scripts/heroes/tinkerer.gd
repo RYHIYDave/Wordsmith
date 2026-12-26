@@ -575,10 +575,7 @@ func _move_step(dt: float) -> void:
 		land_t = 0.0
 		# (UNIQUE ITEMS: the Tow Line, a Golem that did not ride her jump pounds where it stands as she lands)
 		if h.uniques != null and h.uniques.wears("towline"):
-			for g in _up():
-				if g.get("towed", false) or g["act"] == "jump":
-					continue
-				_pounds(int(g["skill"]), Vector2(g["x"], g["y"]), float(h.loadout.r(int(g["skill"]))["count_dmg"]) * float(h.uniques.ut["tow"]["share"]), 0, false, g)
+			tow_pounds()
 		# (DEFENCE IN EVERY TREE: Smoke Screen, smoke where she lands, and in it one blow in two misses her: hero.gd dodge_floor)
 		if Talents.DEFENCE_TALENTS and h.has("smokescreen") and h.wakes != null and not TK.TINK_TURRETS:
 			var SS: Dictionary = Talents.def("smokescreen")
@@ -910,22 +907,42 @@ func _tow_ride(x0: Vector2, x1: Vector2) -> void:
 		h.uniques._say({"id": "towline", "what": "ride"})
 
 
+## THE TOW LINE, as she comes down: a Golem that did not ride with her pounds where it stands.
+func tow_pounds() -> void:
+	for g in _up():
+		if g.get("towed", false) or g["act"] == "jump":
+			continue
+		_pounds(int(g["skill"]), Vector2(g["x"], g["y"]), float(h.loadout.r(int(g["skill"]))["count_dmg"]) * float(h.uniques.ut["tow"]["share"]), 0, false, g)
+
+
+## (THE ROLL IS FREE, free_roll.gd: her Rocket Jump by the Company Scrip) What it costs her now, -1 if she cannot pay; and paid.
+func scrip_cost() -> int:
+	var L = h.monsters.loot if h.monsters != null else null
+	if L == null:
+		return -1
+	var cost: int = maxi(1, roundi(float(h.uniques.ut["scrip"]["gold"]) * maxf(1.0, float(L.power()))))
+	return cost if L.gold >= cost else -1
+
+
+func scrip_pays() -> void:
+	var cost := scrip_cost()
+	if cost < 0:
+		return
+	h.monsters.loot.gold -= cost
+	h._tell({"t": "text", "x": h.world.x, "y": h.world.y, "text": "-%d gold" % cost, "color": "#ffd27a"})
+	h.uniques._say({"id": "companyscrip", "what": "paid", "gold": cost})
+
+
 ## (game.ts scrip) THE COMPANY SCRIP: her whistle or her Blast Jump, just used, has no cooldown, for gold; without the gold, its
 ## cooldown as ever.
 func _scrip(i: int) -> void:
 	if h.uniques == null or not h.uniques.wears("companyscrip"):
 		return
-	var L = h.monsters.loot if h.monsters != null else null
-	if L == null:
+	if scrip_cost() < 0:
 		return
-	var cost: int = maxi(1, roundi(float(h.uniques.ut["scrip"]["gold"]) * maxf(1.0, float(L.power()))))
-	if L.gold < cost:
-		return
-	L.gold -= cost
 	charges[i] = max_charges[i]
 	cd[i] = 0.0
-	h._tell({"t": "text", "x": h.world.x, "y": h.world.y, "text": "-%d gold" % cost, "color": "#ffd27a"})
-	h.uniques._say({"id": "companyscrip", "what": "paid", "gold": cost})
+	scrip_pays()
 
 
 ## (game.ts armOf) The arm on her Golem: its cannon; with her tree's GUN ARM, the tesla coil (his word of 21 Nov 2026: the node

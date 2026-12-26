@@ -120,7 +120,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	# FLAT ON THE FLOOR in two frames: whoever is in its dust is struck, and shoved back off the book
 	var r := rel(m, hero)
 	var b := beside(m.world, m.face, act["hand"], SLAM_AT.x, SLAM_AT.y)
-	if open_to(hero) and slam_strikes(r.x, r.y):
+	if slam_strikes(r.x, r.y) and finds(hero):
 		var was: float = hero.life
 		blow(m, hero, a["dmg"])
 		if hero.life < was:

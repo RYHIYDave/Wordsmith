@@ -332,7 +332,7 @@ func _spear(m, dt: float, hero) -> void:
 
 ## It comes at him: within `half` tiles of it he is struck, once; thrown on along its way.
 func _strike(m, hero, half: float, move: String, way: Vector2, knock_k: float) -> void:
-	if hit or not hero.alive or not open_to(hero) or m.world.distance_to(hero.world) > half + HERO_R * 0.5:
+	if hit or not hero.alive or m.world.distance_to(hero.world) > half + HERO_R * 0.5 or not finds(hero):
 		return
 	hit = true
 	boss.h2.swan_blow(boss, hero, move)
@@ -341,9 +341,9 @@ func _strike(m, hero, half: float, move: String, way: Vector2, knock_k: float) -
 
 ## Whoever pushes into the closed ring: a wing's blow, and a step back out. Not from inside: who is in, is in.
 func _wing_blow(m, hero, c: Vector2) -> void:
-	if not hero.alive or not open_to(hero) or m.world.distance_to(hero.world) > WING + HERO_R * 0.4:
+	if not hero.alive or m.world.distance_to(hero.world) > WING + HERO_R * 0.4:
 		return
-	if hero.world.distance_to(c) < float(boss.h2.R) - 0.25 or not boss.h2.wing_ready():
+	if hero.world.distance_to(c) < float(boss.h2.R) - 0.25 or not finds(hero) or not boss.h2.wing_ready():
 		return
 	boss.h2.swan_blow(boss, hero, "wing")
 	knock(hero, c, 1.1)

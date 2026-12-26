@@ -202,7 +202,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, a["hit"]):
 				var r := rel(m, hero)
 				# (BY HIS PROFILE, his switch on: as long and as wide as his entry's; else today's)
-				if r.x >= -0.3 and r.x <= size_of(m, "thrust", "reach", float(THRUST["reach"])) and absf(r.y) <= size_of(m, "thrust", "half", float(THRUST["half"])) and open_to(hero):
+				if r.x >= -0.3 and r.x <= size_of(m, "thrust", "reach", float(THRUST["reach"])) and absf(r.y) <= size_of(m, "thrust", "half", float(THRUST["half"])) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 		"prince:masks":
 			if not crossed(t0, t1, a["hit"]):

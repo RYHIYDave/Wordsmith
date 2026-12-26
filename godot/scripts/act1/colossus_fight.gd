@@ -619,6 +619,13 @@ func pace_at(p: Vector2) -> float:
 	return 1.0
 
 
+## (ROLL THROUGH A HIT, roll.gd FREE: a blow of this fight found him and only his dodge saved him; whoever steps it tells the hero, rolled_through)
+var rolled := false
+func _spared(dodging: bool) -> bool:
+	rolled = rolled or dodging
+	return dodging
+
+
 ## A step of the fight: `hero` where he stands on the stone, `dodging` while he rolls or leaps through.
 func step(dt: float, hero: Vector2, dodging: bool) -> Array:
 	var ev: Array = []
@@ -717,7 +724,7 @@ func _step_arms(dt: float, hero: Vector2, dodging: bool, arm_round: bool, ev: Ar
 			if not a.landed and a.t >= SLAM["hit"]:
 				a.landed = true
 				ev.append({"t": "slam", "id": a.id, "line": a.line})
-				if not dodging and off_line(hero, a.line) < SLAM["width"] / 2.0 + HERO_R:
+				if off_line(hero, a.line) < SLAM["width"] / 2.0 + HERO_R and not _spared(dodging):
 					ev.append({"t": "hurt", "by": "slam", "mult": HURTS["slam"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 			if was < SLAM["drag"] and a.t >= SLAM["drag"]:
 				ev.append({"t": "drag", "id": a.id})
@@ -859,7 +866,7 @@ func _step_waves(dt: float, hero: Vector2, dodging: bool, ev: Array) -> void:
 		var ahead: float = front - (hero.x - HERO_R) if w.from == "l" else hero.x + HERO_R - front
 		if ahead >= 0.0 and ahead < WAVE["face"] + 2.0 * HERO_R:
 			w.passed = true
-			if not dodging:
+			if not _spared(dodging):
 				ev.append({"t": "hurt", "by": "wave", "mult": HURTS["wave"], "du": WAVE["knock"] if w.from == "l" else -WAVE["knock"], "dv": 0.0, "secs": 0.25})
 		elif ahead >= WAVE["face"] + 2.0 * HERO_R:
 			w.passed = true
@@ -875,7 +882,7 @@ func _step_waves(dt: float, hero: Vector2, dodging: bool, ev: Array) -> void:
 		crash["t"] += dt
 		if not crash["hit"] and crash["t"] >= CRASH["hit"]:
 			crash["hit"] = true
-			if not dodging and hero.distance_to(Vector2(STONE["w"] / 2.0, CRASH["v"])) < CRASH["r"] + HERO_R:
+			if hero.distance_to(Vector2(STONE["w"] / 2.0, CRASH["v"])) < CRASH["r"] + HERO_R and not _spared(dodging):
 				ev.append({"t": "hurt", "by": "crash", "mult": HURTS["crash"], "du": 0.0, "dv": 1.2, "secs": 0.3})
 		if not crash["surge"] and crash["t"] >= CRASH["surge"][0]:
 			crash["surge"] = true
@@ -937,7 +944,7 @@ func _step_shovel(dt: float, hero: Vector2, dodging: bool, ev: Array) -> void:
 			H["passed"] = true
 		elif over:
 			H["passed"] = true
-			if not dodging:
+			if not _spared(dodging):
 				var to_end: float = hero.x - HERO_R if S.end == "l" else STONE["w"] - hero.x - HERO_R
 				var k := clampf(to_end, 0.0, HOOK["knock"])
 				ev.append({"t": "hurt", "by": "scrape", "mult": HURTS["scrape"], "du": -k if S.end == "l" else k, "dv": 0.0, "secs": HOOK["knockSecs"]})
@@ -947,7 +954,7 @@ func _step_shovel(dt: float, hero: Vector2, dodging: bool, ev: Array) -> void:
 		if not S.snapped and S.snap >= SNAP["shut"]:
 			S.snapped = true
 			ev.append({"t": "snap", "end": S.end})
-			if not dodging and in_snap(S.end, hero):
+			if in_snap(S.end, hero) and not _spared(dodging):
 				ev.append({"t": "hurt", "by": "snap", "mult": HURTS["snap"], "du": 1.0 if S.end == "l" else -1.0, "dv": 0.0, "secs": 0.3})
 		if S.snap >= SNAP["long"]:
 			S.snapping = false
@@ -1023,7 +1030,7 @@ func _step_eye(dt: float, hero: Vector2, dodging: bool, body_round: bool, ev: Ar
 			ev.append({"t": "gaze"})
 		if not E.landed and E.t >= GAZE["warn"] and E.t < GAZE["warn"] + GAZE["sweep"] and gaze_crosses(E, was, hero):
 			E.landed = true
-			if not dodging:
+			if not _spared(dodging):
 				ev.append({"t": "hurt", "by": "gaze", "mult": HURTS["gaze"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 		if E.t >= GAZE["long"]:
 			_end_eye()
@@ -1031,7 +1038,7 @@ func _step_eye(dt: float, hero: Vector2, dodging: bool, body_round: bool, ev: Ar
 		if not E.landed and E.t >= EYE_SLAM["hit"]:
 			E.landed = true
 			ev.append({"t": "eyeSlam", "u": E.at.x, "v": E.at.y})
-			if not dodging and hero.distance_to(E.at) < EYE_SLAM["r"] + HERO_R:
+			if hero.distance_to(E.at) < EYE_SLAM["r"] + HERO_R and not _spared(dodging):
 				ev.append({"t": "hurt", "by": "eye", "mult": HURTS["eye"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 		if E.t >= EYE_SLAM["long"]:
 			_end_eye()
@@ -1043,7 +1050,7 @@ func _step_body2(dt: float, hero: Vector2, dodging: bool, body_was: float, ev: A
 	var P: Dictionary = BODY2["bile"]["pool"]
 	for p in pools:
 		p.t += dt
-		if not dodging and p.t >= p.burn and hero.distance_to(Vector2(p.u, p.v)) < pool_r(p.t):
+		if p.t >= p.burn and hero.distance_to(Vector2(p.u, p.v)) < pool_r(p.t) and not _spared(dodging):
 			p.burn = p.t + P["tick"]
 			ev.append({"t": "hurt", "by": "pool", "mult": HURTS["pool"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 	pools = pools.filter(func(p): return p.t < P["life"])
@@ -1102,7 +1109,7 @@ func _step_body2(dt: float, hero: Vector2, dodging: bool, body_was: float, ev: A
 		if not B.landed and B.t >= L["land"]:
 			B.landed = true
 			ev.append({"t": "bile", "u": B.at.x, "v": B.at.y})
-			if not dodging and hero.distance_to(B.at) < L["splash"] + HERO_R:
+			if hero.distance_to(B.at) < L["splash"] + HERO_R and not _spared(dodging):
 				ev.append({"t": "hurt", "by": "bile", "mult": HURTS["bile"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 			var q := Pool.new()
 			q.u = B.at.x
@@ -1117,7 +1124,7 @@ func _step_body2(dt: float, hero: Vector2, dodging: bool, body_was: float, ev: A
 			ev.append({"t": "gaze"})
 		if not B.landed and B.t >= GAZE["warn"] and B.t < GAZE["warn"] + GAZE["sweep"] and gaze_crosses(B, was, hero):
 			B.landed = true
-			if not dodging:
+			if not _spared(dodging):
 				ev.append({"t": "hurt", "by": "gaze", "mult": HURTS["gaze"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 		if B.t >= GAZE["long"]:
 			_end_body2()
@@ -1161,7 +1168,7 @@ func _step_rain(dt: float, hero: Vector2, dodging: bool, ev: Array) -> void:
 		r.t += dt
 		if was < RAIN["warn"] and r.t >= RAIN["warn"]:
 			ev.append({"t": "rain", "u": r.u, "v": r.v})
-			if not dodging and hero.distance_to(Vector2(r.u, r.v)) < RAIN["r"] + HERO_R:
+			if hero.distance_to(Vector2(r.u, r.v)) < RAIN["r"] + HERO_R and not _spared(dodging):
 				ev.append({"t": "hurt", "by": "rain", "mult": HURTS["rain"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 	rains = rains.filter(func(r): return r.t < RAIN["warn"] + 0.4)
 	if ph != 3 or mode != "fight" or not siege or last:

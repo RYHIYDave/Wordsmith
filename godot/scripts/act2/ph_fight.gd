@@ -107,7 +107,7 @@ func _count(id: String, hit := false) -> void:
 
 ## A blow of his that lands: double, if his lens has found the hero (no blow of his over 29% of a whole life: anew.gd MOST).
 func _strike(m, hero, id: String, mult: float) -> void:
-	if not open_to(hero):
+	if not finds(hero):
 		return
 	var k := mult
 	if _double > 0.0:
@@ -531,7 +531,7 @@ func _bed(m, dt: float, hero) -> void:
 			hall.push_bed(c, m.face)
 			_as(m, "push", pt)
 			var q := from_figure(c, m.face, 1, hero.world)
-			if absf(q.y) < float(BED["half"]) and q.x > -1.0 and q.x < 1.15 and open_to(hero):
+			if absf(q.y) < float(BED["half"]) and q.x > -1.0 and q.x < 1.15 and finds(hero):
 				_count("bed", true)
 				act["to"] = hall.lamp_at()
 				hall.carry(hero, true)

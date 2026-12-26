@@ -619,7 +619,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sp["b"] = m.world.y
 			# (checked along the way he came this step: he is fast)
 			# (BY HIS PROFILE, his switch on: as near as his entry's "charge.r"; else today's)
-			if int(a1.get("struck", 0)) == 0 and off_line(was, m.world, hero.world) <= size_of(m, "charge", "r", float(CHARGE["hit"])) and open_to(hero):
+			if int(a1.get("struck", 0)) == 0 and off_line(was, m.world, hero.world) <= size_of(m, "charge", "r", float(CHARGE["hit"])) and finds(hero):
 				a1["struck"] = 1
 				blow(m, hero, float(a["dmg"]))
 		if int(a1.get("stopped", 0)) == 0 and (crossed(t0, t1, r1) or (t1 > r0 and float(act["b"]) >= float(act["a"]))):

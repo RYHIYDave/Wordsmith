@@ -145,7 +145,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			if int(p["done"]) == 0 and t >= float(p["hit"]):
 				p["done"] = 1
 				var F: Dictionary = UFR.UF_2["fall"]
-				if h.distance_to(at) <= float(F["r"]) + A1.HERO_R * 0.5 and hero.alive and A1.open_to(hero):
+				if h.distance_to(at) <= float(F["r"]) + A1.HERO_R * 0.5 and hero.alive and A1.finds(hero):
 					P._hurt(p, p["dmg"], at)
 					A1.knock(hero, at, 0.8)
 				hero.kick(3.0)
@@ -213,7 +213,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 						P.sfx.play("slam", linear_to_db(0.3))
 						hero.kick(1.0)
 						break
-					if int(p["done"]) == 0 and h.distance_to(q) <= float(S["r"]) + A1.HERO_R * 0.6 and A1.open_to(hero):
+					if int(p["done"]) == 0 and h.distance_to(q) <= float(S["r"]) + A1.HERO_R * 0.6 and A1.finds(hero):
 						p["done"] = 1
 						P._hurt(p, p["dmg"], q)
 						A1.knock(hero, q + Vector2(-f.y, f.x) * 0.01, 1.0)

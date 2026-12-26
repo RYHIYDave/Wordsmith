@@ -794,6 +794,10 @@ func _notification(what: int) -> void:
 		world = now
 
 
+## (unseen.gd: this step it has lost him)
+var lost_him := false
+
+
 func step(dt: float, hero) -> void:
 	# (a minion's leader's words whole since the champion's cry, for so long yet: game.ts updateMonsters)
 	if rally_t > 0.0:
@@ -895,6 +899,14 @@ func step(dt: float, hero) -> void:
 		return
 	# (awake, what the hero's words have done to it runs down; frozen, stunned or staggered, it does nothing: _afflicted)
 	if state != "sleep" and state != "rise" and _afflicted(real):
+		_place()
+		_show()
+		_redraw()
+		return
+	# (HE CANNOT BE SEEN, the Assassin's Gone and Vanish: it stands and looks about: unseen.gd)
+	if lost_him:
+		hero.unseen.turns(self)
+		_set_list("idle")
 		_place()
 		_show()
 		_redraw()

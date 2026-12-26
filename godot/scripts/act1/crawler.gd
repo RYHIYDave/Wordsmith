@@ -244,7 +244,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, a["hit"]):
 				# IT COMES DOWN ON HIM, and grabs what it comes down on
 				var p := beside(m.world, m.face, act["hand"], LEAP["at"], 0.0)
-				if hero.world.distance_to(p) <= float(LEAP["r"]) and open_to(hero):
+				if hero.world.distance_to(p) <= float(LEAP["r"]) and finds(hero):
 					blow(m, hero, a["dmg"])
 					a1["grab"] = 1
 					a1["ox"] = hero.world.x

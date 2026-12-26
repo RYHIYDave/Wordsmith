@@ -166,7 +166,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if not inFan or near > f1 or near <= f0:
 		return
 	act["b"] = 1
-	if open_to(hero):
+	if finds(hero):
 		blow(m, hero, float(a["dmg"]))
 
 

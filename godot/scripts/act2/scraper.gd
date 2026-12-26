@@ -347,7 +347,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			# THE SNAP: whoever is in its mark is struck
 			var c := ahead(m.world, m.face, SNAP_AT.x, SNAP_AT.y)
-			if open_to(hero) and hero.world.distance_to(c) <= SNAP_R + HERO_R * 0.5:
+			if hero.world.distance_to(c) <= SNAP_R + HERO_R * 0.5 and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			peril(m, "scraper:snap", m.world, {"dur": SNAP_FOR})
 			hero.kick(3.0)
@@ -368,7 +368,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if angle > half + 0.05:
 				return
 			var claw := half * (1.0 - _sm((t1 - float(SCOUR["sweep"][0])) / (float(SCOUR["sweep"][1]) - float(SCOUR["sweep"][0]))))
-			if angle + 0.02 >= claw and open_to(hero):
+			if angle + 0.02 >= claw and finds(hero):
 				act["a"] = 1
 				blow(m, hero, float(a["dmg"]))
 				sound(m, "hit", 0.5)
@@ -387,7 +387,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if m.mgr.clear(to.x, to.y, ROOM):
 				m.world = to
 			# WHOEVER IS IN ITS LANE as it goes is struck, and thrown aside
-			if int(act["a"]) == 0 and open_to(hero) and in_box(hero, from, -m.face, 0.0, RUSH_LANE, RUSH_HALF):
+			if int(act["a"]) == 0 and in_box(hero, from, -m.face, 0.0, RUSH_LANE, RUSH_HALF) and finds(hero):
 				act["a"] = 1
 				blow(m, hero, float(a["dmg"]))
 				var r := rel_of(from, m.face, hero.world)

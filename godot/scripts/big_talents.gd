@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Aimed := preload("res://scripts/aimed.gd")
+const FreeWords := preload("res://scripts/free_roll_words.gd")
 
 const TWIGS := {
 	"warrior": {"id": "bigskewer", "name": "Skewer", "path": "gsword", "from": "sweepingcut", "at": [2.8, 3.1],
@@ -178,6 +179,9 @@ static func came_up(roll, from: Vector2, to: Vector2) -> void:
 	var h = roll.h
 	if not Aimed.ON or h.kit == null:
 		return
+	# (THE ROLL IS FREE: what the Mage's, the Brawler's do of it is free_roll.gd's; the Tinkerer's smoke is still a roll's)
+	if FreeWords.on() and h.cls != "tinkerer":
+		return
 	match h.cls:
 		"mage":
 			if (h.has("flamewarp") or h.has("stormwarp") or h.has("frostwarp") or h.has("wardingwarp")) and every(roll, "warp", float(N["every"])):
@@ -194,7 +198,8 @@ static func came_up(roll, from: Vector2, to: Vector2) -> void:
 
 ## A kill of his (hero.gd killed).
 static func killed(h) -> void:
-	if h.has("windrunner") and h.roll != null:
+	# (THE ROLL IS FREE: Windrunner is an arrow's: heroes/ranger.gd on_kill)
+	if h.has("windrunner") and h.roll != null and not FreeWords.on():
 		h.roll.cd = 0.0
 	if (h.has("footwork") and Aimed.key_of(h) == "warrior") or (h.has("headlong") and Aimed.key_of(h) == "warrior_axe"):
 		Aimed.sooner(h, float(N["kill"]))

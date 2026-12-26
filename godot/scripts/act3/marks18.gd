@@ -113,7 +113,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				if not P.hero.monsters.map.open_at(floori(q.x), floori(q.y)):
 					p["a"] = int(p["a"]) | (1 << i)
 					continue
-				if hero.alive and _seg(hero.world, q0, q) <= float(QG.TUNE["shard_hit"]) and hero._act != "lunge" and A1.open_to(hero):
+				if hero.alive and _seg(hero.world, q0, q) <= float(QG.TUNE["shard_hit"]) and hero._act != "lunge" and A1.finds(hero):
 					p["a"] = int(p["a"]) | (1 << i)
 					P._hurt(p, p["dmg"], q)
 		"reflection:arrow", "reflection:bolt", "reflection:axe":
@@ -124,7 +124,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				var at0: Vector2 = Vector2(p["x"], p["y"]) + f * RF.shot_out(b, maxf(0.0, t - dt))
 				if not P.hero.monsters.map.open_at(floori(at.x), floori(at.y)):
 					p["done"] = 1
-				elif hero.alive and _seg(hero.world, at0, at) <= float(b["hit"]) and A1.open_to(hero):
+				elif hero.alive and _seg(hero.world, at0, at) <= float(b["hit"]) and A1.finds(hero):
 					p["done"] = 1
 					P._hurt(p, p["dmg"], at)
 				if DancersAnew.DANCERS_ANEW and (int(p["done"]) == 1 or t + dt >= float(p["dur"])):
@@ -136,7 +136,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				var f := Vector2(p["fx"], p["fy"])
 				var fw := a.dot(f)
 				var side := absf(a.x * f.y - a.y * f.x)
-				if absf(fw - along) <= 0.5 and side <= float(RF.WAVE["half"]) + along * 0.25 and A1.open_to(hero):
+				if absf(fw - along) <= 0.5 and side <= float(RF.WAVE["half"]) + along * 0.25 and A1.finds(hero):
 					p["done"] = 1
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]) + f * along)
 		"reflection:orb", "reflection:vial":
@@ -149,14 +149,14 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					DancersMarks.burst(P, at, b["burst"])
 				else:
 					P.hero._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["burst"], "el": "phys", "style": "blast"})
-				if hero.alive and hero.world.distance_to(at) <= float(b["burst"]) and A1.open_to(hero):
+				if hero.alive and hero.world.distance_to(at) <= float(b["burst"]) and A1.finds(hero):
 					P._hurt(p, p["dmg"], at)
 		"gqueen:hall":
 			if p.has("say_t"):
 				p["say_t"] = maxf(0.0, float(p["say_t"]) - dt)
 		"gqueen:cloud":
 			# (her poison: who stands in it, a little each half second)
-			if hero.alive and t >= float(p["a"]) and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(QN.CLOUD["r"]) and A1.open_to(hero):
+			if hero.alive and t >= float(p["a"]) and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(QN.CLOUD["r"]) and A1.finds(hero):
 				p["a"] = t + float(QN.CLOUD["every"])
 				P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]), "", true)
 		"gqueen:ring":
@@ -171,7 +171,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				p["d"] = t
 				p["dur"] = t + 0.8
 				P.sfx.play("shatter", 0.0)
-				if whole > 0 and hero.alive and A1.open_to(hero):
+				if whole > 0 and hero.alive and A1.finds(hero):
 					P._hurt(p, float(p["dmg"]) * whole, Vector2(p["x"], p["y"]))
 	return t < float(p["dur"])
 

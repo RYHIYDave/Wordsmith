@@ -353,7 +353,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, a["hit"]):
 				sound(m, "shatter", 0.35)
 				# (BY HER PROFILE, her switch on: as far and as wide as her entry's; else today's)
-				if d <= size_of(m, "comb", "reach", float(COMB["reach"])) and absf(atan2(r.y, r.x)) <= size_of(m, "comb", "half", float(COMB["half"])) and open_to(hero):
+				if d <= size_of(m, "comb", "reach", float(COMB["reach"])) and absf(atan2(r.y, r.x)) <= size_of(m, "comb", "half", float(COMB["half"])) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 				# (her poison where its teeth struck)
 				peril(m, "gqueen:cloud", m.world + m.face * float(COMB["at"]), {"dur": CLOUD["long"], "dmg": m._roll() * float(CLOUD["bite"]), "a": 0.0})
@@ -366,7 +366,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, a["hit"]) and int(a1.get("struck", 0)) == 0:
 				a1["struck"] = 1
 				# (BY HER PROFILE, her switch on: as far and as wide as her entry's; else today's)
-				if d <= size_of(m, "out", "reach", float(GLASS["reach"])) and absf(atan2(r.y, r.x)) <= size_of(m, "out", "half", float(GLASS["half"])) and open_to(hero):
+				if d <= size_of(m, "out", "reach", float(GLASS["reach"])) and absf(atan2(r.y, r.x)) <= size_of(m, "out", "half", float(GLASS["half"])) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 		"gqueen:reflect":
 			if not crossed(t0, t1, a["hit"]):
@@ -400,7 +400,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, float(a["hit"]) + float(SHATTER["cross"])):
 				var F := hall_frame(m.mgr.main)
 				# (BY HER PROFILE, her switch on: its lanes as wide as her entry's; else today's)
-				if not F.is_empty() and in_lane(F, hero.world, size_of(m, "shatter", "half", float(SHATTER["half"]))) and open_to(hero):
+				if not F.is_empty() and in_lane(F, hero.world, size_of(m, "shatter", "half", float(SHATTER["half"]))) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 
 

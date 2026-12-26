@@ -76,7 +76,14 @@ func _step_own(dt: float) -> void:
 
 
 ## A kill of his (game.ts talentKill): Windrunner, a roll back.
-func on_kill(_m) -> void:
+func on_kill(m) -> void:
+	# (THE ROLL IS FREE, WINDRUNNER: an arrow that kills, and the next goes at once, with no draw; one of a tap's, once a tap)
+	if Aimed.FreeWords.on() and h.has("windrunner") and m.last_skill == 0 and not _run_used and str(_def(0)["kind"]) == "projectile":
+		_run_used = true
+		_no_draw = true
+		swing_t = 0.0
+		if not windup.is_empty() and int(windup["skill"]) == 0:
+			_loose_now()
 	if h.has("windrunner") and charges[2] < max_charges[2] and not Aimed.ON:
 		charges[2] += 1
 		cd[2] = float(h.loadout.r(2)["cooldown"]) if charges[2] < max_charges[2] else 0.0
@@ -194,6 +201,33 @@ func _deliver(i: int, from: Vector2, to: Vector2, frac: float, primary: bool) ->
 	# (its boons and the last words': kit.gd _used)
 	if primary:
 		_used(i, from, way, frac, def["kind"] != "snipe")
+
+
+## (WINDRUNNER, the roll free: the next arrow is not drawn; whether this tap's arrows have given it)
+const NO_DRAW := 0.09
+var _no_draw := false
+var _run_used := false
+
+
+func _use_basic(at: Vector2) -> void:
+	super(at)
+	if _no_draw and not windup.is_empty():
+		_loose_now()
+
+
+func _loose_now() -> void:
+	_no_draw = false
+	windup["t"] = minf(float(windup["t"]), NO_DRAW)
+	if not attack.is_empty():
+		var was: float = attack["wind"]
+		attack["wind"] = minf(was, float(attack["age"]) + NO_DRAW)
+		attack["t"] = maxf(0.05, float(attack["t"]) - (was - float(attack["wind"])))
+
+
+func _release() -> void:
+	if not windup.is_empty() and int(windup["skill"]) == 0:
+		_run_used = false
+	super()
 
 
 # =====================================================================================================================

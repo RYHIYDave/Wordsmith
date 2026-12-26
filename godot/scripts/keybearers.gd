@@ -141,7 +141,10 @@ class Kit:
 
 	## keybearers.ts open: whether the hero can be struck now: standing (the game not over), not unhurtable, not in the air
 	## of his lunge.
+	## (asked last, where a blow has found him: hero.gd rolled_through)
 	static func can_strike(hero) -> bool:
+		if hero.alive and hero._invuln > 0.0:
+			hero.rolled_through("key")
 		return hero.alive and hero._invuln <= 0.0 and hero._act != "lunge"
 
 	## ringAt: how far out the ring of fire's edge is `t` seconds from its burst (tiles).

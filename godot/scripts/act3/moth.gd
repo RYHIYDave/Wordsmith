@@ -317,7 +317,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			peril(m, "moth:gust", m.world, {"fx": wf.x, "fy": wf.y, "dur": D()["gustFx"]["long"], "hit": 0.0})
 			# (BY HER PROFILE, her switch on: as wide and as long as her entry's; else today's)
 			var C: Dictionary = D()["cone"]
-			if open_to(hero) and in_gust(m.world, wf, hero.world, size_of(m, "buffet", "deg", float(C["deg"])), size_of(m, "buffet", "tiles", float(C["tiles"]))):
+			if in_gust(m.world, wf, hero.world, size_of(m, "buffet", "deg", float(C["deg"])), size_of(m, "buffet", "tiles", float(C["tiles"]))) and finds(hero):
 				blow(m, hero, a["dmg"])
 				# (thrown back by the wind, so far as the floor lets him)
 				var d: Vector2 = hero.world - m.world
@@ -348,7 +348,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if es != 1.0:
 				ec["es"] = es
 			peril(m, "moth:eclipse", m.world, ec)
-			if open_to(hero) and MP.in_eclipse(m.world.x, m.world.y, ax, ay, hero.world.x, hero.world.y, es):
+			if MP.in_eclipse(m.world.x, m.world.y, ax, ay, hero.world.x, hero.world.y, es) and finds(hero):
 				blow(m, hero, a["dmg"])
 		"moth:swarm":
 			if not crossed(t0, t1, hit):

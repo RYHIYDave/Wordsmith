@@ -432,14 +432,14 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			# (brought down hard far before him: in its line, or in the star of cracks round where the ferrule strikes)
 			var r := rel(m, hero)
-			if rap_strikes(r.x, r.y, size_of(m, "rap", "r", float(RAP["r"]))) and open_to(hero):
+			if rap_strikes(r.x, r.y, size_of(m, "rap", "r", float(RAP["r"]))) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(3.0)
 			sound(m, "slam", 0.6)
 		"physician:draw":
 			if crossed(t0, t1, DRAW9_HIT):
 				var r := rel(m, hero)
-				if draw_strikes(r.x, r.y, size_of(m, "draw", "to", float(LUNGE["to"])), size_of(m, "draw", "half", float(LUNGE["half"]))) and open_to(hero):
+				if draw_strikes(r.x, r.y, size_of(m, "draw", "to", float(LUNGE["to"])), size_of(m, "draw", "half", float(LUNGE["half"]))) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 					if held_word() == "":
 						_draw_out(m, hero)

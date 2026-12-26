@@ -416,7 +416,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			var r := rel(m, hero)
 			var d := r.length()
-			if free and d >= float(BITE9["near"]) - HERO_R and d <= float(BITE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(BITE9["arc"]) / 2.0):
+			if d >= float(BITE9["near"]) - HERO_R and d <= float(BITE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(BITE9["arc"]) / 2.0) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(2.0)
 			sound(m, "hit", 0.6)
@@ -450,10 +450,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					hero.kick(1.0)
 			# (run down as the ball comes by: once, thrown aside)
 			var b := int(act.get("b", 0))
-			if free and (b & 1) == 0 and c1 > c0 and t1 > float(ROLL9["strike"][0]):
+			if (b & 1) == 0 and c1 > c0 and t1 > float(ROLL9["strike"][0]):
 				var along: float = (hero.world - from).dot(m.face)
 				var aside: float = -(hero.world.x - from.x) * m.face.y + (hero.world.y - from.y) * m.face.x
-				if absf(aside) <= float(ROLL9["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6:
+				if absf(aside) <= float(ROLL9["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6 and finds(hero):
 					act["b"] = b | 1
 					var was: float = hero.life
 					blow(m, hero, float(a["dmg"]))
@@ -463,7 +463,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, ROLL9["stop"]):
 				# (he bursts open at its end)
 				b = int(act.get("b", 0))
-				if free and (b & 2) == 0 and hero.world.distance_to(m.world) <= float(ROLL9["endR"]) + HERO_R * 0.5:
+				if (b & 2) == 0 and hero.world.distance_to(m.world) <= float(ROLL9["endR"]) + HERO_R * 0.5 and finds(hero):
 					act["b"] = b | 2
 					blow(m, hero, float(a["dmg"]) * 0.6)
 					knock(hero, m.world, 0.8)
@@ -474,7 +474,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.45))
 			if crossed(t0, t1, UNKNOT9["hit"]):
 				# (THEY BURST OUTWARD: whoever is within its ring)
-				if free and hero.world.distance_to(m.world) <= float(UNKNOT9["ring"]) + HERO_R * 0.5:
+				if hero.world.distance_to(m.world) <= float(UNKNOT9["ring"]) + HERO_R * 0.5 and finds(hero):
 					blow(m, hero, float(a["dmg"]) * 2.0)
 				hero.kick(3.0)
 				a1["bx"] = m.world.x
@@ -491,7 +491,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "ratking:swarm", Vector2(a1["sx"], a1["sy"]), {"dur": SWARM9["for"], "a": m.world.x, "b": m.world.y})
 			# THE SWARM, twice as wide, as it runs over the hero: it bites, a little, now and then
 			var out := float(UNKNOT9["out"])
-			if t1 > out and t0 < out + float(SWARM9["for"]) and free:
+			if t1 > out and t0 < out + float(SWARM9["for"]) and free:  # asks only: its bites come again and again, nothing to roll through
 				var sp := swarm9_span(t1 - out)
 				var s0 := Vector2(a1["sx"], a1["sy"])
 				var l: Vector2 = m.world - s0

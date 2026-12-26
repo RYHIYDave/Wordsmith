@@ -695,7 +695,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			# (down and across before him, from his right to his left: whoever the stroke comes down through)
 			var r := rel(m, hero)
 			var bearing := rad_to_deg(atan2(r.y, r.x))
-			if r.x > 0.2 and r.length() <= float(SLASH["reach"]) + HERO_R * 0.5 and bearing >= float(SLASH["from"]) and bearing <= float(SLASH["to"]) and open_to(hero):
+			if r.x > 0.2 and r.length() <= float(SLASH["reach"]) + HERO_R * 0.5 and bearing >= float(SLASH["from"]) and bearing <= float(SLASH["to"]) and finds(hero):
 				blow(m, hero, a["dmg"])
 			peril(m, "censor:slash", m.world, {"dur": SLASH["mark"], "done": 1})
 			hero.kick(2.0)
@@ -707,7 +707,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			var r := from_figure(o, m.face, act["hand"], hero.world)
 			# (BY HIS PROFILE, his switch on: as wide either side as his entry's "strike.half", the brush and its line; else today's)
 			var sh := size_of(m, "strike", "half", float(STRIKE["half"]))
-			var hit: bool = r.x > 0.3 and r.x <= float(STRIKE["point"].x) + 0.15 and absf(r.y) <= sh + HERO_R * 0.5 and open_to(hero)
+			var hit: bool = r.x > 0.3 and r.x <= float(STRIKE["point"].x) + 0.15 and absf(r.y) <= sh + HERO_R * 0.5 and finds(hero)
 			if hit:
 				blow(m, hero, a["dmg"])
 			var more := {"dur": STRIKE["lie"], "dmg": m._roll() * float(a["dmg"]), "a": act["a"], "b": STRIKE["point"].x, "done": 1 if hit else 0,
@@ -754,11 +754,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if not crossed(t0, t1, a["hit"]):
 				return
 			p["done"] = 1
-			if open_to(hero):
-				for b in p["bars"]:
-					if under_bar(b, hero.world.x, hero.world.y):
+			for b in p["bars"]:
+				if under_bar(b, hero.world.x, hero.world.y):
+					if finds(hero):
 						blow(m, hero, a["dmg"])
-						break
+					break
 			hero.kick(5.0)
 			sound(m, "slam", 1.0)
 			lay(m, p)

@@ -171,12 +171,11 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
-	var free := open_to(hero)
 	if a["id"] == "deer:gore":
 		if not crossed(t0, t1, a["hit"]):
 			return
 		var r := rel(m, hero)
-		if free and r.x > -0.2 and r.x <= float(GORE["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(GORE["half"]):
+		if r.x > -0.2 and r.x <= float(GORE["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(GORE["half"]) and finds(hero):
 			blow(m, hero, a["dmg"])
 			knock(hero, m.world, GORE["knock"])
 		hero.kick(2.0)
@@ -208,11 +207,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var from := Vector2(act["x"], act["y"])
 	m.world = from + m.face * c1
 	# (a hero in its lane as it comes by: struck, once, and thrown aside)
-	if int(a1["struck"]) == 0 and free and c1 > c0:
+	if int(a1["struck"]) == 0 and c1 > c0:
 		var dh: Vector2 = hero.world - from
 		var along: float = dh.dot(m.face)
 		var aside: float = -dh.x * m.face.y + dh.y * m.face.x
-		if absf(aside) <= float(CHARGE["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6:
+		if absf(aside) <= float(CHARGE["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6 and finds(hero):
 			a1["struck"] = 1
 			blow(m, hero, a["dmg"])
 			var s := 1.0 if aside >= 0.0 else -1.0
@@ -280,7 +279,7 @@ static func step_hedge(P, p: Dictionary) -> void:
 		if absf(float(v) - along) < absf(near - along):
 			near = v
 	var j_near: int = hedge_at().find(near)
-	if t - hedge_up(j_near) > 0.3 and t >= float(p["b"]) and open_to(hero):
+	if t - hedge_up(j_near) > 0.3 and t >= float(p["b"]) and finds(hero):
 		p["b"] = t + float(STING["every"])
 		P._hurt(p, float(p["dmg"]) * float(STING["share"]), hero.world, "", true)
 

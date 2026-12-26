@@ -645,7 +645,7 @@ func _snap(m, was: float, dt: float, hero) -> void:
 		var d: Vector2 = hero.world - m.world
 		var f := d.dot(m.face)
 		var l: float = absf(d.dot(m.face.orthogonal()))
-		if f > -float(SNAP["back"]) and f < float(SNAP["far"]) and l < float(SNAP["wide"]) + HERO_R and open_to(hero):
+		if f > -float(SNAP["back"]) and f < float(SNAP["far"]) and l < float(SNAP["wide"]) + HERO_R and finds(hero):
 			_blow(m, hero, float(LEG["bite"]) if now == "leg" else BITE, "bite")
 			_count("leg" if now == "leg" else "snap", 1)
 			if now == "leg" and hero.alive and _grab(m, hero):

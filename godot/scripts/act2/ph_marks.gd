@@ -91,7 +91,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				# THE ONE HUGE STRIKE: his instruments close in on the field from all round
 				p["done"] = 1
 				var hero = P.hero
-				if hero.world.distance_to(Vector2(p["x"], p["y"])) <= _fr(p) and A1.open_to(hero):
+				if hero.world.distance_to(Vector2(p["x"], p["y"])) <= _fr(p) and A1.finds(hero):
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 				hero.kick(8.0)
 				P.sfx.play("slam", 0.0)

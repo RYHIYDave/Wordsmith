@@ -14,7 +14,7 @@ const MOVE := {
 	"go": [0.15, 0.25, 0.25, 0.25], "still": 0.3, "safe": true, "mana": 14.0, "cast": "leap",
 	"group": "aimed-warrior",
 	"pics": {"big_in": {"list": 0}, "big_1": {"list": 1}, "big_go": {"list": 2}, "big_end": {"list": 3}},
-	"sound_in": ["swing", -12.0], "sound_go": ["lunge", -4.0],
+	"sound_in": ["swing", -12.0], "sound_go": ["lunge", -4.0], "leaves": ["him", [1.0, 1.5, 2.5, 4.0]],
 }
 ## (his painted moves: painted_moves.gd, warrior/BAKED.md)
 const PAINTED := {"group": "", "pics": {}}
@@ -80,10 +80,12 @@ func landed(n: int) -> void:
 		var m = skewered
 		strike(m, float(N["slam"]))
 		blast(at, float(N["slam_r"]), float(N["slam"]), dir, 2)
+		D["leaves"] = []
 		if not m.dead:
 			m.stagger_from(h.world)
 		h.kick(3.0)
 	skewered = null
+	_pirouette()
 	var a := last_from
 	var b := last_to
 	var r2: Dictionary = h.loadout.r(2)
@@ -91,6 +93,16 @@ func landed(n: int) -> void:
 		h._after(float(N["twin_after"]), func() -> void: _again(a, b, float(N["dmg"][n]) * float(N["twin"])))
 	if float(r2["echo"]) > 0.0:
 		h._after(float(N["echo_after"]), func() -> void: _again(a, b, float(N["dmg"][n]) * float(h.loadout.r(2)["echo"])))
+
+
+## (THE ROLL IS FREE; UNIQUE ITEMS: Pirouette, “Lunge ends with a free spin of Whirlwind where you land.”: he comes out of the drive turning, in the pictures of his own Whirl; with the
+## Whirlwind stone as hard as the two of its cuts his old Lunge gave him, hero.gd _fly)
+func _pirouette() -> void:
+	if not Aimed.FreeWords.on() or h.uniques == null or not h.uniques.wears("pivot") or not h.move_open(1):
+		return
+	D["still"] = 0.0
+	h.uniques._say({"id": "pivot", "what": "turn"})
+	h.free_turn(float(h.uniques.ut["pivot"]["cuts"]) if h.loadout.id(1) != "whirl" else 1.0)
 
 
 ## Down a line already run: every enemy on it struck once more, his after-images along it.

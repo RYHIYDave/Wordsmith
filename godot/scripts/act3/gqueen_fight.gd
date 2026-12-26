@@ -670,7 +670,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, a["hit"]):
 				heard(m, "gqueen_furrow")
 				var r := rel(m, hero)
-				if r.length() <= float(RK["reach"]) and absf(atan2(r.y, r.x)) <= float(RK["half"]) * (1.0 if r.length() > 1.2 else 2.7) and open_to(hero):
+				if r.length() <= float(RK["reach"]) and absf(atan2(r.y, r.x)) <= float(RK["half"]) * (1.0 if r.length() > 1.2 else 2.7) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 				peril(m, "gqueen:f_furrow", m.world + m.face * float(RK["at"]), hers(m, "furrow", {"dur": RK["more"], "dmg": m._roll() * 0.1, "fx": m.face.x, "fy": m.face.y, "a": 0.0}))
 				hero.kick(3.0)
@@ -679,11 +679,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			slide(m, (a1["him"] as Vector2) * float(a1["gap"]) * (smooth((t1 - 0.05) / 0.45) - smooth((t0 - 0.05) / 0.45)))
 			if crossed(t0, t1, float(LS["go"]) - 0.16):
 				heard(m, "gqueen_lash")
-			if int(a1["struck"]) == 0 and t1 > float(LS["go"]) and t0 < float(LS["stop"]) + 0.1 and open_to(hero) and train != null:
+			if int(a1["struck"]) == 0 and t1 > float(LS["go"]) and t0 < float(LS["stop"]) + 0.1 and train != null:
 				var off: Vector2 = hero.world - m.world
 				var at := fposmod(rad_to_deg(m.face.angle_to(off)) - 60.0, 360.0) + 60.0
 				var on: float = float(LS["lag"]) * Train.LINKS * clampf(off.length() / 2.6, 0.0, 1.0)
-				if off.length() <= train.left * Train.LINK + 0.35 and at <= tail_at(t0 - on) + 4.0 and at >= tail_at(t1 - on) - 4.0:
+				if off.length() <= train.left * Train.LINK + 0.35 and at <= tail_at(t0 - on) + 4.0 and at >= tail_at(t1 - on) - 4.0 and finds(hero):
 					a1["struck"] = 1
 					blow(m, hero, float(a["dmg"]))
 					# (the way it sweeps, and out from her)
@@ -719,7 +719,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var go: Vector2 = to - was
 			var step_ := float(LN["speed"]) * (t1 - t0)
 			m.world = to if go.length() <= step_ else was + go.normalized() * step_
-			if int(a1["struck"]) == 0 and open_to(hero) and _over(hero.world, was, m.world):
+			if int(a1["struck"]) == 0 and _over(hero.world, was, m.world) and finds(hero):
 				a1["struck"] = 1
 				blow(m, hero, float(a["dmg"]))
 				knock(hero, _beside_way(hero.world, was, m.face), 1.4)
