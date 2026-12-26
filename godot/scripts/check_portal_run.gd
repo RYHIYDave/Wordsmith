@@ -11,6 +11,7 @@
 ##           from where he comes out to the boss, as much of it seen as he would see: way_<card>_<n>.png; WS_LAYING for one laying
 ##   burn    THE FIRST BURN (loot.gd burn_tut_offered): when the armourer has it for him and when not; used, the plain weapon and the lesson, by taps on the
 ##           screen; SKIP; once to whoever plays; his line when there is one; in all three towns nothing of it over the wheel
+##   names   everywhere a floor is named; alone in its run (after `saves` it meets the hero that one left)
 ##   chain   one hero through levels 1 to 27 by the game's own ways: out of his town, the place laid as strong as its number, home
 extends RefCounted
 
