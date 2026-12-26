@@ -65,7 +65,9 @@ func rises(kind: String, _at: Vector2) -> void:
 	if kind == "giant":
 		kit.snd("nc_giant_up", "", 0.0)
 	elif _may_ring():
+		# (the ground breaks, and his bones find one another)
 		kit.snd("nc_dead_rise", "", linear_to_db(0.4), "own")
+		kit.snd("nc_dead_up", "", linear_to_db(0.8), "own")
 
 
 func steps(s: Dictionary, half: int) -> void:

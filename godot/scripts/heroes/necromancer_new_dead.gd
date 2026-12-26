@@ -188,6 +188,10 @@ func _whom(at: Vector2):
 func go(dt: float) -> void:
 	_t += dt
 	var her: Vector2 = kit.h.world
+	# (another place: whoever stood or fell about her stays behind in the old one)
+	if _her_was != Vector2.INF and her.distance_to(_her_was) > 9.0 and kit.dead.is_empty():
+		by.clear()
+		_due.clear()
 	_she_goes = _her_was != Vector2.INF and her.distance_to(_her_was) > 0.4 * dt
 	_her_was = her
 	_home = _home + dt if kit.wheels.is_empty() else 0.0
@@ -377,15 +381,13 @@ func go(dt: float) -> void:
 		if float(by[id]["gone"]) > 0.03 and not by[id].has("told"):
 			by[id]["told"] = true
 			_falls_apart(by[id], "burst" if by[id].get("going", false) else "crumble", by[id]["at"])
-			if look._may_ring():
-				kit.snd("nc_dead_gone", "", linear_to_db(0.8))
 		if float(by[id]["gone"]) > 0.4:
 			by.erase(id)
 
 
 ## Who has gone for a younger one because she has as many as she can: he is the younger one from now on (FRESH).
 func _called_again() -> void:
-	if kit.dead.size() < kit.most() or kit.h.has("ncgiant"):
+	if kit.dead.size() < kit.most():
 		return
 	var turn := _rose >= FRESH
 	for d in kit.dead:
@@ -466,6 +468,8 @@ func _go_down(dt: float) -> void:
 		var pre := "giant_" if q[0] == "giant" else "dead_"
 		var ways: Array = ["crumble", "crumble3", "crumble2"].filter(func(w): return S.lists.has(pre + w))
 		look.play(S, pre + ways[_way_down % ways.size()], q[2], q[1], {"stands": true, "up": raised(q[2])})
+		if look._may_ring():
+			kit.snd("nc_dead_gone", "", linear_to_db(0.8), "own")
 		_fell = 0.0
 	for i in _due.size():
 		var q: Array = _due[i]

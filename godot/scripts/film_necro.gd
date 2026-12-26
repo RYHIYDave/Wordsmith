@@ -238,6 +238,25 @@ func _moves() -> void:
 		h.aim_hold.let_go()
 		await _play(2.4)
 		_gone_all()
+	# (only when asked for: the giant drawn up her blade; once she lets go too early, and the last of him climbs out again)
+	if only.has("giantbig"):
+		h.first_levels = false
+		h.talents.append_array(["ncgiant", "nclonger"])
+		for k in 2:
+			h._turn(side)
+			h.kit.dead.clear()
+			for i in 5:
+				h.kit.raise_at(h.world + _way(-2.0, 0.2))
+			await _play(1.9)
+			tell.call("the giant goes up her blade" if k == 0 else "she lets go too early")
+			_clear_waits()
+			h.aim_hold.start(side, "test")
+			await _play(2.7 if k == 0 else 0.98, func(_t: float) -> void:
+				if h.big.held():
+					h.aim_hold.aim(side * 6.0, -1.0, 6.0))
+			h.aim_hold.let_go()
+			await _play(2.4)
+		h.talents.erase("ncgiant")
 	if on.call("struck"):
 		for d in [1.0, -1.0]:
 			h._turn(side)
@@ -256,6 +275,9 @@ func _moves() -> void:
 		# (her dead, made of whom she cuts down: they come up, run to her, strike as she strikes; sent, they leap and burst; one whose time is over falls in a heap)
 		h.kit.dead.clear()
 		h.talents.erase("ncgiant")
+		# (they stay long enough to be sent: three seconds more, a talent of hers)
+		if not h.has("nclonger"):
+			h.talents.append("nclonger")
 		if giant:
 			h.talents.append("ncgiant")
 		h._turn(side)
