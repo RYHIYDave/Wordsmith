@@ -52,39 +52,48 @@ The Warped Wordsmith was met by the hero of level 20: the table of heroes ends t
 Everything of the test page on. The way and the boss measured apart (above) each let him begin whole; here he comes to the boss with what the way has left him.
 
 --- before, at level 2 (no BEGINNER, no SOFT; the Stag's way x0.65) ---
-place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
-furnace        3            0     0   -                                                     0.91           2.7  3.0 to 4.1
-garden         3            1     1   the Lightning Swift Princess 1, a Poison P            1.00           3.0  3.5 to 5.0
-keep           3            0     0   -                                                     0.94           3.0  3.9 to 4.9
-pinewood       3            1     0   a Firepot Thrower 1                                   0.95           2.7  3.7 to 4.8
-sewers         3            2     1   the Flame Power Rat King 1, a Poison Silen            1.00           2.7  3.5 to 6.4
-yard           2            0     0   -                                                     0.92           3.0  3.1 to 3.4
-all           17            4     2
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+furnace        3            0     0      0  -                                                     0.91           2.7  3.0 to 4.1
+garden         3            1     1      0  the Lightning Swift Princess 1, a Poison P            1.00           3.0  3.5 to 5.0
+keep           3            0     0      0  -                                                     0.94           3.0  3.9 to 4.9
+pinewood       3            1     0      0  a Firepot Thrower 1                                   0.95           2.7  3.7 to 4.8
+sewers         3            2     1      0  the Flame Power Rat King 1, a Poison Silen            1.00           2.7  3.5 to 6.4
+yard           2            0     0      0  -                                                     0.92           3.0  3.1 to 3.4
+all           17            4     2      0
 
 --- now, at level 2 (every blow x0.8 at level 2, 0.87 at 3, 0.94 at 4; the Firepot Throwers' x0.5 on top: portal_run.gd BEGINNER, SOFT) ---
-place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
-canyon         3            0     0   -                                                     1.00           3.0  4.7 to 7.4
-furnace        3            0     0   -                                                     0.99           3.0  2.9 to 4.0
-gallery        3            0     0   -                                                     1.00           3.0  2.5 to 7.4
-garden         6            0     0   -                                                     0.99           3.0  3.7 to 6.1
-gate           3            1     0   a Silent Scribe 1                                     0.95           1.7  2.0 to 4.8
-keep           6            0     0   -                                                     1.00           3.0  3.1 to 6.8
-ledge          3            0     0   -                                                     1.00           3.0  5.0 to 7.3
-ossuary        3            0     0   -                                                     1.00           3.0  4.8 to 5.7
-pinewood      12            1     0   a Power Chanter 1                                     1.00           3.0  2.5 to 4.9
-quarry         3            0     0   -                                                     0.94           3.0  2.9 to 5.5
-sewers         6            1     0   the Lightning Swift Rat King 1                        0.90           2.5  3.1 to 6.2
-ward           3            0     0   -                                                     1.00           3.0  3.3 to 6.6
-yard           5            0     0   -                                                     0.95           2.6  3.3 to 5.9
-all           59            3     0
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+canyon         3            0     0      0  -                                                     1.00           3.0  4.7 to 7.4
+furnace        3            0     0      0  -                                                     0.99           3.0  2.9 to 4.0
+gallery        3            0     0      0  -                                                     1.00           3.0  2.5 to 7.4
+garden         6            0     0      0  -                                                     0.99           3.0  3.7 to 6.1
+gate           3            1     0      0  a Silent Scribe 1                                     0.95           1.7  2.0 to 4.8
+keep           6            0     0      0  -                                                     1.00           3.0  3.1 to 6.8
+ledge          3            0     0      0  -                                                     1.00           3.0  5.0 to 7.3
+ossuary        3            0     0      0  -                                                     1.00           3.0  4.8 to 5.7
+pinewood      12            1     0      0  a Power Chanter 1                                     1.00           3.0  2.5 to 4.9
+quarry         3            0     0      0  -                                                     0.94           3.0  2.9 to 5.5
+sewers         6            1     0      0  the Lightning Swift Rat King 1                        0.90           2.5  3.1 to 6.2
+ward           3            0     0      0  -                                                     1.00           3.0  3.3 to 6.6
+yard           6            0     0      1  -                                                     0.95           2.6  3.3 to 5.9
+all           60            3     0      1
 
 --- now, at level 3 ---
-place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
-all            0            0     0
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+pinewood       3            0     0      0  -                                                     1.00           3.0  3.2 to 3.6
+quarry         3            0     0      0  -                                                     0.82           3.0  3.3 to 5.3
+sewers         3            0     0      0  -                                                     0.93           3.0  3.3 to 6.5
+all            9            0     0      0
 
 --- now, at level 4 ---
-place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
-all            0            0     0
+place      plays  with a fall  lost  stood  by                                         life at the boss  flasks there  minutes
+garden         3            0     0      1  -                                                     0.95           2.5  3.9 to 4.0
+gate           3            0     0      0  -                                                     0.83           1.7  1.9 to 3.5
+ossuary        3            0     0      0  -                                                     1.00           3.0  4.6 to 5.6
+all            9            0     0      1
+
+Lost: fallen for good (a second fall). Stood: neither; the Ranger's hand stood still till its 15 minutes were up, once in the yard, once in the garden. Both levels
+were played again three times each with the Ranger, two of them with the same seed: won all six, in 313 to 373 s.
 
 === EACH ONE ===
 boss canyon as 2 mage careless falls 1 top 18% (rockfall) 35 s won life 2033.0 left 0% 

@@ -136,6 +136,9 @@ func _play_whole(cls: String, n: int, w: String) -> void:
 	M.get_tree().process_frame.connect(watch)
 	var got: Dictionary = await race(M, h)
 	M.get_tree().process_frame.disconnect(watch)
+	# (neither won nor fallen for good: he stood still somewhere; where, and what is about him)
+	if at["fell"] < 2 and not (M.home_way != null and M.home_way.state != ""):
+		print("WHOLE STOOD at %s; about him %s" % [h.world, M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 10.0).map(func(m): return "%s %s %s%s" % [m.kind, m.world, m.state, "" if M._monsters.sees(h.world, m.world) else " (not seen)"])])
 	print("WHOLE " + JSON.stringify({"card": M._arg("whole"), "n": n, "cls": cls, "word": w, "seed": M._arg("seed"), "won": M.home_way != null and M.home_way.state != "", "falls": at["fell"], "falls_way": at["falls_way"], "by": at["by"],
 		"to_boss": roundi(at["boss"]), "life_there": at["life"], "flasks_there": at["flasks"], "secs": roundi(over.clock - over.t0), "low": snappedf(got["low"], 0.01), "drunk": got["flasks"], "took": took, "top": top}))
 
