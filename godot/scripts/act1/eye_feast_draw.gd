@@ -816,7 +816,8 @@ static func _wants(f) -> Array:
 	if k == "close":
 		return ["wreck", "bits", "swallow"]
 	if k == "drink":
-		return ["wreck", "bits", "bed", "rise", "split", "gape", "surge"]
+		# (HE DOES NOT DRINK ANY MORE: the owner, 25 December 2026, "Skip all of it (Recommended)". No move of the fight comes here; the pictures of the dry bed and of the two waves are gone)
+		return ["wreck", "bits", "rise", "split", "gape"]
 	var out := ["wreck", "bits", "rise", "split", "gape"]
 	# (and what they have in common with his entrance's: how he bursts up, how he shuts: one file, front.bin)
 	out += ["looms", "shut", "maw", "piece"]
@@ -5128,7 +5129,7 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 		"eyeHit":
 			# INTO HIS OWN FLESH: it is pressed in under it and heaves up round it, a fold runs out from there through all of his floor, shreds and slime fly
 			var on_ := _lies_in(f.belly)
-			var in_: String = "wood" if f.belly.timber else ("stone" if _on_slab(f.belly.spot) else "flesh")
+			var in_: String = sticks_in(f.belly)
 			G["tip_v"] = float(G["tip_v"]) + 230.0
 			G["dent"] = {"at": f.belly.spot, "t": 0.0, "in": in_}
 			_gore(on_, 1.0, in_)
@@ -5336,6 +5337,17 @@ static func _wood_by(p: Vector2) -> Vector2:
 static func _way_in(top: Vector3, spot: Vector3, q: float) -> Vector3:
 	var s := 1.0 if spot.x >= top.x else -1.0
 	return top.bezier_interpolate(Vector3(top.x + s * 24.0, 196.0, lerpf(top.z, spot.z, 0.14)), Vector3(spot.x + s * 66.0, 158.0, lerpf(top.z, spot.z, 0.80)), spot, pow(clampf(q, 0.0, 1.0), 1.35))
+
+
+## What it has come down in.
+static func sticks_in(b) -> String:
+	return "wood" if b.timber else ("stone" if _on_slab(b.spot) else "flesh")
+
+
+## (when he pulls at it: seconds from when it struck)
+static func pulls_at(b) -> Array:
+	var n := 4 if b.timber else 3
+	return range(n).map(func(i): return 0.42 + i * (b.stays() - 0.42) / n)
 
 
 ## How hard he pulls at it now, 0 to 1: twice, or three times where it is wood that holds it, and once more as it comes out.

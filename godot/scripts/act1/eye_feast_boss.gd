@@ -340,6 +340,10 @@ const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0
 	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_swallow", 0.0, 1.12]],
 	"beats": [["eyf_stomach", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]],
 	"laserLoads": [["colossus_gaze_charge", 1.0, 0.18]], "laserBurns": [["eyf_laser", 0.0, 0.0]], "laserEnds": [["eyf_limp", -2.0, 0.10]], "eyeFalls": [["eyf_strike", -9.0, 0.0]]}
+## IN HIS BELLY, where his eye comes down in his own flesh (docs/audit/2026-12-25/sounds/eye_belly/HOW.md on the branch they came from): in place of what is said above of the same moments; and as he
+## pulls at it, and as it comes out: `_goes`. The pop is OUT_AT into its sound.
+const IN_FLESH := {"eyeHit": 0.0, "eyeFalls": -8.0}
+const OUT_AT := 0.225
 ## The hero's own noise and the hall's air stand back while he fights.
 var _mixed := {}
 ## (sfx.gd mix)
@@ -418,6 +422,15 @@ func _goes(m, f, dt: float) -> void:
 		if a1["shakes"] <= 0.0:
 			a1["shakes"] = 0.09
 			m.mgr.hero.kick(2.6)
+	# (stuck in his own flesh: it creaks at each pull, and does not give; and it is sucked out of it)
+	if f.mode == "belly" and f.belly != null and f.belly.eye == "stuck" and not f.belly.spent and Show.sticks_in(f.belly) == "flesh":
+		var due: Array = Show.pulls_at(f.belly) + [f.belly.stays() - OUT_AT + 0.06]
+		var n_ := int(a1.get("pulled", 0)) if float(a1.get("pullT", 0.0)) <= f.belly.eye_t else 0
+		if n_ < due.size() and f.belly.eye_t >= float(due[n_]):
+			sfx.play("eyf_pull" if n_ < due.size() - 1 else "eyf_out", 0.0)
+			n_ += 1
+		a1["pulled"] = n_
+		a1["pullT"] = f.belly.eye_t
 	# (it is stuck: he pulls, and pulls again; and it comes out of the stone)
 	if k == "eye" and int(f.mv.get("pulled", 0)) < 3:
 		var n := int(f.mv.get("pulled", 0))
@@ -429,6 +442,11 @@ func _goes(m, f, dt: float) -> void:
 ## (his voice is made by somebody else: here its places, silent till then: as he comes up the first time, at his first bite, jammed, as he drinks, at his end)
 const VOICE := {"armUp2": "", "bites": "", "jams": "", "drinks": "", "won": ""}
 static func _heard(m, e: Dictionary) -> void:
+	var f = m.h2.a1["fight"]
+	if f.mode == "belly" and f.belly != null and str(e["t"]) in IN_FLESH and Show.sticks_in(f.belly) == "flesh":
+		# (into his own flesh, not onto stone: a wet slam; spent it only drops there)
+		says(m.mgr.sfx, "eyf_flesh", IN_FLESH[str(e["t"])])
+		return
 	for q in SAYS.get(str(e["t"]), []):
 		says(m.mgr.sfx, q[0], q[1], q[2])
 	# (shut on nothing, at the end of a rake or as a beam gave)

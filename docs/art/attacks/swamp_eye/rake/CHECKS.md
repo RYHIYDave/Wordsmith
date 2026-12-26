@@ -3,8 +3,8 @@
 **The cards** (`CARD.txt`, the whole output, unedited): how each of his two arms comes down along the stone, out of the film the owner is shown (`force_1.json` the one behind it, `force_2.json`
 the one before it). Class `BOSS`, by the same rules as the arm that slams (`../arm_slam`).
 
-NOT CHECKED BY A SECOND PAIR OF EYES: this chat works alone at the owner's word, so whoever drew it also ran the card. The second look of the standard's section 7 is owed, by the main chat,
-before it goes live.
+Second look: the main chat, 25 December 2026, 23:30 Eastern: passes. (Whoever drew it had run the card alone; the main chat then looked, on the owner's films, half a second by half a second at the phone's size: wound up where one sees it,
+it lands in one picture, stays where it landed, leaves an opening one understands; the marks are there before the blow.)
 
 ## 2.1 to 2.5, the plan
 
@@ -38,3 +38,6 @@ hung flat and grey, no tooth on it. Now: the arm knocks it over and rolls it bef
 it up off the edge into his open mouth, and his jaws no longer go to before it is there; it stands across his mouth, broken in the middle, each end on the teeth of one of his halves (`held`, tools/eye6/jam6.py:
 rendered with him, so his teeth lie before it and its shade on him), shakes as he strains, and flies to pieces as his jaws go to through it. His eye's light no longer flashes over all the water as he shuts on it.
 The same for the ram and the mast, behind either end. The arms, their times, reach and harm are as they were, and so is the card.
+
+**The ram and the mast between his jaws** (25 December 2026, 23:50 Eastern; until then only the wagon had been looked at in the game): each filmed alone, raked in from (8, 4): they stand across his mouth from
+his teeth on one side to the other, his tongue before them, and break as his jaws shut. Nothing to mend.

@@ -11,7 +11,7 @@ const DIR = 'godot/assets/eye_feast', man = JSON.parse(readFileSync(`${DIR}/feas
 const held = (g: string): number => man.groups[g].sheets.concat(man.groups[g].lays ?? []).reduce((n: number, s: number[]) => n + s[2] * s[3], 0) / 1048576;
 
 test('every group is baked, picture for picture', () => {
-  // (his army stands as four wrecks, `hulk`. Modelled since by tools/eye3d, with a number of pictures of their own: his wave, `surge`; no thrown water
+  // (his army stands as four wrecks, `hulk`. Modelled since by tools/eye3d, with a number of pictures of their own; he does not drink any more, so the dry bed and his wave, `bed` and `surge`, are gone; no thrown water
   // and no foam by him: rings of light on the water, godot/scripts/act1/fen_water.gd; his eye as it tears, `peel`; what spills of it is drawn by the game, no longer jelly)
   // (his bites and his jaws jammed are one group now, `maw`, tools/eye6: he stands in the hole he makes)
   // (and how he comes up, `looms`: made anew by tools/eye6 on 25 December 2026, 72 pictures)
@@ -19,15 +19,15 @@ test('every group is baked, picture for picture', () => {
   // (what the rake rolls along, `roll`, and what then stands across his mouth, `held`)
   // (his end, `melt`: anew too, in the shape he has now, tools/eye6/shots6.py)
   // (his stomach twice, by how many pieces of the platform lie in it: tools/eye3d/belly.py `lain`)
-  const own: Record<string, number> = { surge: 17, peel: 15, looms: 72, spit: 17, maw: 12, lash: 6, rakel: 17, raker: 17, room: 2, melt: 8, held: 18, roll: 36 };
-  for (const g of Object.keys(GROUPS).filter((q) => !['army', 'wave', 'wavelow', 'jelly', 'splash', 'spray', 'bite_far', 'bite_left', 'bite_right', 'jam', 'left', 'right'].includes(q) && !(q in own))) assert.equal(man.groups[g].pics.length, GROUPS[g].n, g);
+  const own: Record<string, number> = { peel: 15, looms: 72, spit: 17, maw: 12, lash: 6, rakel: 17, raker: 17, room: 2, melt: 8, held: 18, roll: 36 };
+  for (const g of Object.keys(GROUPS).filter((q) => !['army', 'wave', 'wavelow', 'jelly', 'splash', 'spray', 'bite_far', 'bite_left', 'bite_right', 'jam', 'left', 'right', 'bed'].includes(q) && !(q in own))) assert.equal(man.groups[g].pics.length, GROUPS[g].n, g);
   for (const g of Object.keys(own)) assert.equal(man.groups[g].pics.length, own[g], g);
   assert.equal(man.looks.n, EYES.length); assert.equal(man.teeth, TEETH); assert.equal(man.in, IN);
 });
 test('under 14 MB on disk; no sheet over 4096; what a move holds is under 45 MB', () => {
   const disk = readdirSync(DIR).reduce((n: number, f: string) => n + statSync(`${DIR}/${f}`).size, 0) / 1048576; assert.ok(disk < 14, `${disk}`);
   for (const g of Object.keys(man.groups)) for (const s of man.groups[g].sheets) assert.ok(s[2] <= 4096 && s[3] <= 4096, g);
-  const always = ['eye', 'rim', 'fly', 'wreck', 'bits'], sets = [['rise', 'split', 'gape', 'chew', 'spit'], ['maw', 'piece'], ['looms', 'gape', 'spit', 'lash', 'piece'], ['rakel', 'roll', 'held'], ['raker', 'roll', 'held'], ['bed', 'surge', 'drift', 'rise', 'split', 'gape'], ['swallow', 'room'], ['room', 'melt']];
+  const always = ['eye', 'rim', 'fly', 'wreck', 'bits'], sets = [['rise', 'split', 'gape', 'chew', 'spit'], ['maw', 'piece'], ['looms', 'gape', 'spit', 'lash', 'piece'], ['rakel', 'roll', 'held'], ['raker', 'roll', 'held'], ['drift', 'rise', 'split', 'gape'], ['swallow', 'room'], ['room', 'melt']];
   // (rise, split and gape are one file, held once)
   for (const s of sets) { const files = new Set<string>(), mb = [...always, ...s].filter((g) => !files.has(man.groups[g].file) && files.add(man.groups[g].file)).reduce((n, g) => n + held(g), 0); assert.ok(mb < 45, `${s}: ${mb}`); }
 });

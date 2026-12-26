@@ -720,6 +720,14 @@ func _rules() -> void:
 		var w: Vector2 = CF.stone_to_world(S, u, v)
 		return map.fits(w.x, w.y, 0.3)
 	_is(fits.call(3.0, 1.6) and fits.call(8.5, 6.0) and fits.call(3.0, 9.0), "the whole stone walked before a bite")
+	# (every place of it, a little in from its edge, wherever the fight itself says that one stands)
+	var shut_: Array = []
+	for j in range(2, 43):
+		for i in range(3, 65):
+			var p_ := Vector2(i * 0.25, j * 0.25)
+			if f.holds(p_, 0.3) and not fits.call(p_.x, p_.y):
+				shut_.append(p_)
+	_is(shut_.is_empty(), "no place of the whole stone is shut (%d, first %s)" % [shut_.size(), str(shut_.slice(0, 3))])
 	# (three bites, the hero under each)
 	for i in [0, 3, 4]:
 		var q: Dictionary = Feast.bite_at(i)
