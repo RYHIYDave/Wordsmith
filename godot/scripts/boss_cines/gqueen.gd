@@ -37,7 +37,7 @@ const ENTRANCE := {
 	"way": "door",
 	"long": T.LONG,
 	"breath": 1.4,
-	"no_ring": true,
+	"no_ring": true, "no_line": true,
 	"zoom": 1.0, "ease": 7.0,
 	"open": [[T.FROM, T.LONG]],
 	"flips": 2,
