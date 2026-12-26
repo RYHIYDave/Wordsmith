@@ -64,10 +64,21 @@ static func shade(f: Dictionary, look: float) -> Sprite2D:
 	return S
 
 
+## ITS COLOURS OUTSIDE THE JUNGLE: the same pictures read through another list (tools/jungle_centipede_colours.py, centipede-mountain-<a, b, c>.png). "": the jungle's, until one of the three is picked.
+static var MOUNTAIN := ""
+
+
+static func colours(mgr) -> ShaderMaterial:
+	if MOUNTAIN == "" or Folk.the_way(mgr) != null:
+		return Folk.ink()
+	Folk.ink()
+	return Folk.Ink.ink(Folk.DIR, "centipede_" + MOUNTAIN, "centipede-mountain-" + MOUNTAIN)
+
+
 ## Its colours on the sprite that shows it.
 static func ink(m) -> void:
 	if m._sprite.material == null or not m._sprite.material.has_meta("figure"):
-		m._sprite.material = Folk.ink()
+		m._sprite.material = colours(m.mgr)
 
 
 ## THE PINCERS GO INTO THE GROUND at `at`: chips of stone and dust; and as it tears them out, a few more.
