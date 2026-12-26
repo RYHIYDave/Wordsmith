@@ -127,12 +127,13 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 		float left = c_n(f * 1.7 + 3.0) * 0.7 + 0.3 * c_n(f * 5.0);
 		if (r < cflood.z && left > (1.0 - cflood.w) * 1.05 - 0.02) {
 			under_ = true;
-			float q = r * 2.1 - TIME * 0.8 + 0.6 * sin(a * 5.0 + r * 0.7) + 0.35 * sin(a * 13.0 - r);
-			float n1 = c_h(vec2(floor(q), 3.0)), run_ = fract(a * max(r, 1.0) * 0.17 + n1 * 7.0 + TIME * 0.03), off = abs(fract(q) - 0.5);
-			c = vec3(0.02, 0.027, 0.056);
-			if (off < 0.13 && run_ < 0.55) c = vec3(0.042, 0.062, 0.118);
-			if (off < 0.05 && run_ > 0.1 && run_ < 0.42) c = vec3(0.09, 0.135, 0.235);
-			if (off < 0.03 && run_ > 0.2 && run_ < 0.3 && n1 > 0.55) c = vec3(0.36, 0.47, 0.62);
+			// (A MIRROR, NOT A HOLE: the pale slate of his hall lies in it, torn by long black strokes that run round him as it ran, thick here, thin there, and here and there a hard light. So one sees who stands in it)
+			float q = r * 1.3 - TIME * 0.55 + 0.7 * sin(a * 5.0 + r * 0.7) + 0.4 * sin(a * 13.0 - r);
+			float n1 = c_h(vec2(floor(q), 3.0)), run_ = fract(a * max(r, 1.0) * 0.13 + n1 * 7.0 + TIME * 0.03);
+			float big_ = c_n(f * 0.62 + vec2(n1 * 0.7, TIME * 0.1)), off = abs(fract(q) - 0.5) + 0.22 * (c_n(vec2(a * r * 2.6, q * 3.0)) - 0.5);
+			float ink_ = (0.04 + 0.4 * smoothstep(0.38, 0.72, big_)) * smoothstep(0.0, 0.16, run_) * smoothstep(1.0, 0.7, run_);
+			c = off < ink_ ? vec3(0.03, 0.04, 0.08) : (off > 0.4 && big_ < 0.5 ? vec3(0.27, 0.355, 0.52) : vec3(0.225, 0.3, 0.455));
+			if (off < 0.07 && run_ > 0.3 && run_ < 0.52 && n1 > 0.35) c = vec3(0.48, 0.59, 0.75);
 			float dry_ = max(max(c_lit(f + vec2(0.16, 0.0)), c_lit(f - vec2(0.16, 0.0))), max(c_lit(f + vec2(0.0, 0.16)), c_lit(f - vec2(0.0, 0.16))));
 			if (dry_ > 0.5) c = c_n(f * 6.0) > 0.42 ? vec3(0.66, 0.74, 0.82) : vec3(0.13, 0.18, 0.29);
 		}
@@ -156,7 +157,8 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 				vec2 g = f + 0.17 * vec2(i < 2 ? (i == 0 ? 1.0 : -1.0) : 0.0, i > 1 ? (i == 2 ? 1.0 : -1.0) : 0.0);
 				if (max(c_lit(g), sunny(g) ? 1.0 : 0.0) < 0.5) out_ = 1.0;
 			}
-			if (safe_ < 0.5 && r_ < k * 1.5) c = mix(c, vec3(0.05, 0.045, 0.1) + 0.32 * c, min(1.0, (k * 1.5 - r_) * 4.0));
+			// (the dark of his hall is as deep as it may be already: the stones only turn cold, or nobody is seen on them)
+			if (safe_ < 0.5 && r_ < k * 1.5) c = mix(c, mix(vec3(0.05, 0.045, 0.1) + 0.32 * c, vec3(0.035, 0.035, 0.05) + 0.72 * c * vec3(0.96, 0.95, 0.92), cdark * cwet), min(1.0, (k * 1.5 - r_) * 4.0));
 			if (out_ > 0.5 && k > 0.12 + 0.3 * c_n(f * 2.6)) {
 				vec3 b = mix(vec3(0.75, 0.13, 0.42), vec3(1.0, 0.31, 0.54), smoothstep(0.2, 0.5, k));
 				return mix(b, vec3(1.0, 0.82, 0.44), smoothstep(0.74, 0.8, k));
@@ -432,7 +434,7 @@ func _tell(L) -> void:
 			var b: Dictionary = L.beams[i]
 			var g: Vector2 = Light.GROUPS[int(b["g"])][0]
 			bm.append(Vector4(g.x, g.y, b["dir"].x, b["dir"].y))
-			bw.append(Vector3(Light.BEAM["near"], Light.BEAM["far"], Light.opened(b)))
+			bw.append(Vector3(Light.BEAM["near"], Light.BEAM["far"], Light.lies(b)))
 		else:
 			bm.append(Vector4.ZERO)
 			bw.append(Vector3.ZERO)
@@ -557,7 +559,7 @@ func _wet(P, L) -> void:
 	for i in 3:
 		var b = L.beams[i] if i < L.beams.size() else null
 		bm.append(Vector4(Light.GROUPS[int(b["g"])][0].x, Light.GROUPS[int(b["g"])][0].y, b["dir"].x, b["dir"].y) if b != null else Vector4.ZERO)
-		bw.append(Vector3(Light.BEAM["near"], Light.BEAM["far"], Light.opened(b)) if b != null else Vector3.ZERO)
+		bw.append(Vector3(Light.BEAM["near"], Light.BEAM["far"], Light.lies(b)) if b != null else Vector3.ZERO)
 	for c in P._cast_mats.values():
 		c.set_shader_parameter("whet", P.whet)
 		c.set_shader_parameter("cbeam", bm)
@@ -592,7 +594,7 @@ func _stops(L) -> PackedVector4Array:
 			if b.has("stop"):
 				# (it falls about him as wide as it goes, a moment after it finds him)
 				b["pool"] = move_toward(float(b.get("pool", 0.0)), 1.0, get_process_delta_time() / 0.14)
-				to = Vector4(b["at"].x, b["at"].y, float(b["pool"]) * Light.opened(b), 0.0)
+				to = Vector4(b["at"].x, b["at"].y, float(b["pool"]) * Light.lies(b), 0.0)
 			else:
 				b["pool"] = 0.0
 		out.append(to)
@@ -638,7 +640,7 @@ func _look_on(L) -> Vector2:
 		if left > 0.0:
 			return Vector2(minf(1.0, left * 1.4) * L.shown, -1.0)
 	for b in L.beams:
-		var o := Light.opened(b)
+		var o := Light.lies(b)
 		var d: Vector2 = m.world - Light.GROUPS[int(b["g"])][0]
 		if o > 0.3 and absf(d.cross(b["dir"])) < lerpf(float(Light.BEAM["near"]), float(Light.BEAM["far"]), d.length() / float(Light.BEAM["long"])) + 0.25 and d.dot(b["dir"]) > 0.2:
 			return Vector2(o, -1.0 if Iso.to_screen(d.x, d.y).x >= 0.0 else 1.0)
@@ -725,6 +727,25 @@ func _process(dt: float) -> void:
 		if _next <= 0.0 and not _panes_left.is_empty():
 			_next = 0.35
 			_panes_left.pop_front()["k"] = 0.01
+	elif not _panes_were.is_empty():
+		_clears(P, dt)
+
+
+## THE LIGHT IS BACK (act2/censor_sculptures.gd `_dawn`): the ink runs off the other windows too, those it was not on before he struck out the light. (The hall's own clock lets it run on, faces_anew.gd `_blind`, and tells its
+## shaders of it while it does.)
+func _clears(P, dt: float) -> void:
+	_panes_left = []
+	var on := false
+	for q in P._panes:
+		if _panes_were.get(q["q"][0], 1.0) == 0.0 and float(q["k"]) > 0.0:
+			q["k"] = float(q["k"]) - dt / 0.8 - dt / 2.2
+			if float(q["k"]) <= 0.02:
+				q["k"] = 0.0
+			else:
+				on = true
+	if not on:
+		_panes_were = {}
+		P._tell_all()
 
 
 ## The strips of the day on the floor: those of shafts struck out go, a hair of the brush at a time.

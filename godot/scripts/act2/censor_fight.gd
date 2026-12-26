@@ -160,7 +160,7 @@ func step(m, dt: float, hero) -> void:
 	if Anew.IN_LIGHT and next == I_FLOOD and hero.alive and rest <= 0.0:
 		gt += dt * 1.6
 		mode = "walk"
-		if _dash(m, FLOOD_AT, FLOOD_GOES, dt):
+		if _dash(m, FLOOD_AT, _flood_goes(), dt):
 			m.face = to.normalized() if to.length() > 0.1 else m.face
 			start_act(m, acts(), next, hero)
 			return
@@ -278,6 +278,20 @@ func _trail(m) -> void:
 ## Whether act `i` is made from however far (act2/censor_sculptures.gd).
 func _any_far(_i: int) -> bool:
 	return false
+
+
+func _flood_goes() -> float:
+	return FLOOD_GOES
+
+
+## The moves that no look breaks off.
+func _through_all() -> Array:
+	return [I_BLIND, I_LIGHT, I_FLOOD]
+
+
+## Whether a face struck opens its eyes now, and its look blinds him (act2/censor_sculptures.gd: whenever it is dark).
+func _blinds() -> bool:
+	return phase == 3
 
 
 ## How long his plain stroke is; the way he goes round what stands in it (act2/censor_sculptures.gd has its own of both).
@@ -755,7 +769,7 @@ func _struck_at(at: Vector2, rad: float) -> void:
 		if int(act["ph"]) == 1 and float(act["s"]) > 0.6 and at.distance_to(m.world) < minf(rad, 0.9) + 0.6:
 			_found(m)
 		return
-	if phase == 3:
+	if _blinds():
 		var g := Light.near(at, rad)
 		if g >= 0:
 			_open(m, g, _middle(m))
@@ -830,7 +844,7 @@ func _lights(m, dt: float, hero) -> void:
 			peril(m, "cens:hem", m.world, {"dur": 1e18, "done": 1})
 		elif i < all.size() - 1 and all.slice(i + 1).any(func(p): return p.get("a1") == "cens:stroke"):
 			all.append(all.pop_at(i))
-	if phase < 3 or not hero.alive or _blind_cd > 0.0 or (act != null and int(act["i"]) in [I_BLIND, I_LIGHT, I_FLOOD]) or not light.lit(m.world):
+	if not _blinds() or not hero.alive or _blind_cd > 0.0 or (act != null and int(act["i"]) in _through_all()) or not light.lit(m.world):
 		return
 	# (IT LOOKS AT HIM: whatever he was at is over)
 	_blind_cd = BLIND_AGAIN
@@ -884,11 +898,17 @@ func _homeward(_m, goes: Vector2, wall: Vector2) -> Array:
 	return [goes - f * 1.8, f, minf(16.0, wall.distance_to(goes) + 1.8)]
 
 
+## How he goes up over the rows (act2/censor_sculptures.gd: quicker).
+func _rows() -> Dictionary:
+	return ROWS
+
+
 ## THE LIGHT STRUCK OUT: to the foot of the rows, up over the faces, and along them from shaft to shaft; down again.
 func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 	act["s"] += dt
-	var X: float = ROWS["x"]
-	high = float(ROWS["high"]) * smoothstep(float(ROWS["from"]), X, m.world.x)
+	var R := _rows()
+	var X: float = R["x"]
+	high = float(R["high"]) * smoothstep(float(R["from"]), X, m.world.x)
 	var S := sun(m)
 	match int(act["ph"]):
 		0:
@@ -905,7 +925,7 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 					light.night = true
 					act["t"] = a["long"]
 					return
-			if _dash(m, Vector2(X, Light.shaft_y(act["order"][0], X, S)), ROWS["fast"], dt):
+			if _dash(m, Vector2(X, Light.shaft_y(act["order"][0], X, S)), R["fast"], dt):
 				act["ph"] = 1
 				act["s"] = 0.0
 				act["spared"] = false
@@ -921,10 +941,10 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 				_dash(m, at, 6.0, dt)
 			else:
 				m.face = Light.FALL.normalized()
-				if act["spared"] and s < float(ROWS["cut"]):
+				if act["spared"] and s < float(R["cut"]):
 					_pic(m, "reel", s - go)
 				else:
-					_pic(m, "attack", 0.8 + s - float(ROWS["cut"]))
+					_pic(m, "attack", 0.8 + s - float(R["cut"]))
 			if was < 0.05 and s >= 0.05:
 				# (and its strip on the floor with it)
 				var f := Light.FALL.normalized()
@@ -936,14 +956,14 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 					if goes == Vector2.INF:
 						goes = hero.world
 					var L := _homeward(m, goes, wall)
-					act["bar"] = bar(m, L[0], L[1], L[2], float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
+					act["bar"] = bar(m, L[0], L[1], L[2], float(R["cut"]) - 0.05, float(a["dmg"]), true)
 				else:
-					act["bar"] = bar(m, wall, f, 9.0, float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
+					act["bar"] = bar(m, wall, f, 9.0, float(R["cut"]) - 0.05, float(a["dmg"]), true)
 					# (as broad as the shaft was)
 					act["bar"]["w"] = Light.BROAD / 2.0
-			if was < float(ROWS["cut"]) - 0.06 and s >= float(ROWS["cut"]) - 0.06:
+			if was < float(R["cut"]) - 0.06 and s >= float(R["cut"]) - 0.06:
 				say(m, "censor_brush_up", 0.7, true)
-			if was < float(ROWS["cut"]) and s >= float(ROWS["cut"]):
+			if was < float(R["cut"]) and s >= float(R["cut"]):
 				if act["spared"]:
 					act["saved"] = int(act.get("saved", 0)) + 1
 					act["bar"]["dur"] = -9.0
@@ -957,7 +977,7 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 						_drips.append([clock + 0.56, -5.5])
 						_drips.append([clock + 1.16, -9.0])
 					hero.kick(2.5)
-			if s >= float(ROWS["each"]):
+			if s >= float(R["each"]):
 				act["n"] += 1
 				act["s"] = 0.0
 				act["spared"] = false

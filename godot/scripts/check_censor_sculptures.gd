@@ -82,6 +82,8 @@ func run(main, hero, d: String) -> void:
 			await _dark()
 		"homeward":
 			await _homeward()
+		"sky":
+			await _back_and_forth()
 		"entrance":
 			await _entrance()
 		"fight":
@@ -385,6 +387,14 @@ func _move(i: int, name: String) -> void:
 			# (`--then=1`: he goes on as he would)
 			if boss.h2.act == null and M._arg("then") != "1":
 				_calm()
+			# (`--strikes=2.4`: from then on the hero strikes at whichever body is nearest)
+			var b = _body_near(9.0) if M._arg("strikes") != "" and t >= float(M._arg("strikes")) else null
+			h.auto_attack = b != null and h.world.distance_to(b.world) < 1.5
+			h.auto_dir = Vector2.ZERO
+			if b != null:
+				h._turn((b.world - h.world).normalized())
+				if not h.auto_attack:
+					_go(b.world - h.world)
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 		await _snap("%s_%02d" % [name, n])
@@ -522,6 +532,9 @@ func _counts() -> void:
 			was = float(q[0])
 		print("CENSCULP HIS GREAT BLOWS %s" % JSON.stringify(H.blows_))
 	_after_the_dark(H)
+	if H != null:
+		# (how often the light went out and came back, how often bodies stood up: seconds of his clock, that of the fight's first moment)
+		print("CENSCULP TALE " + JSON.stringify(H.tale.merged({"from": snappedf(_clock0, 0.1)})))
 	print("CENSCULP ACTS " + ", ".join(boss.h2.log_.map(func(q): return "%s %s-%s" % [str(q[1]).trim_prefix("cens:"), q[0], q[5] if q.size() > 5 else "?"])))
 	print("CENSCULP COUNTS: plain strokes %d, great moves %d (%s), words taken %d, blind %d, painted shut %d; busts broken %s; bodies %s; longest between two great blows %.1f s" % [plain, great, U, int(U.get("cens_take", 0)), int(U.get("cens_blind", 0)), int(U.get("cens_paint", 0)), Busts.broken, Bodies.counted, gap])
 
@@ -666,6 +679,59 @@ func _dark() -> void:
 			t += M.get_process_delta_time()
 		await _snap("dark_%02d" % n)
 	_after_the_dark(AI)
+
+
+## LIGHT AND DARK (`--what=sky`): he paints the day out with two strokes (out_XX), what he does then, and how it comes back (back_XX). `--hero_at=x,y`, `--boss_at=x,y`; `--act=3`: in that act of his; `--long=1`: the long way,
+## up over the rows; `--bodies=1`: they come too, if it is their time; `--outs=`, `--backs=`: seconds from the moment he begins, and from the moment the light begins to come back.
+func _back_and_forth() -> void:
+	await _settle()
+	var AI = boss.h2
+	for who in ["hero_at", "boss_at"]:
+		if M._arg(who) != "":
+			var at := Vector2(float(M._arg(who).get_slice(",", 0)), float(M._arg(who).get_slice(",", 1)))
+			if who == "hero_at":
+				h.world = at
+				h._place()
+			else:
+				boss.world = at
+	if M._arg("act") != "":
+		AI.phase = int(M._arg("act"))
+		AI._eyes_due = AI.phase == 3
+	AI._long = M._arg("long") == "1"
+	AI._fell = AI.clock + (0.0 if M._arg("bodies") == "1" else 99.0)
+	AI._back_at = AI.clock - 30.0
+	AI._due = 10.0
+	AI.rest = 0.0
+	var t := 0.0
+	while (AI.act == null or not int(AI.act["i"]) in [4, 12]) and t < 20.0:
+		if AI.act == null:
+			AI.rest = minf(AI.rest, 0.2)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var A: Array = [0.0, 0.2, 0.35, 0.45, 0.52, 0.58, 0.64, 0.72, 0.8, 0.9, 1.0, 1.15, 1.25, 1.33, 1.4, 1.48, 1.56, 1.65, 1.8, 2.0, 2.3, 2.6, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5]
+	if M._arg("outs") != "":
+		A = Array(M._arg("outs").split(",")).map(func(q): return float(q))
+	t = 0.0
+	for n in A.size():
+		while t < float(A[n]) and AI._dawns < 0.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		if AI._dawns >= 0.0:
+			break
+		await _snap("out_%02d" % n)
+	while AI._dawns < 0.0 and t < 40.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	A = [0.05, 0.12, 0.2, 0.28, 0.36, 0.44, 0.5, 0.56, 0.62, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3, 1.5, 1.8, 2.2, 2.8, 3.5]
+	if M._arg("backs") != "":
+		A = Array(M._arg("backs").split(",")).map(func(q): return float(q))
+	t = AI._dawns
+	for n in A.size():
+		while t < float(A[n]):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await _snap("back_%02d" % n)
+	print("CENSCULP the light: %s; his moves %s" % [JSON.stringify(AI.tale), ", ".join(AI.log_.map(func(q): return "%s %s-%s" % [str(q[1]).trim_prefix("cens:"), q[0], q[5] if q.size() > 5 else "?"]))])
 
 
 ## How long after it went dark his next great move began.
@@ -960,6 +1026,8 @@ func _fight() -> void:
 	_aligned(128.0)
 	h.blow_log = []
 	boss.h2._elbow = 128.0
+	boss.h2._back_at = 128.0
+	boss.h2._fell = 128.0
 	_clock0 = boss.h2.clock
 	if M._arg("trail") == "1":
 		print("TRAIL 0 what lies about: %s" % [Busts.live.lying.map(func(p): return "%s %.6f %.6f" % [p["key"], p["at"].x, p["at"].y])])
@@ -1363,7 +1431,7 @@ func _playing(far: bool) -> void:
 			_why = 6
 			return
 	# (his last act: a face struck awake, as soon as none looks)
-	if boss.h2.phase == 3 and L.beams.is_empty() and _open_wait <= 0.0 and id != "cens:blind" and not boss.h2.hid:
+	if boss.h2.phase == 3 and L.night and L.beams.is_empty() and _open_wait <= 0.0 and id != "cens:blind" and not boss.h2.hid:
 		var g := _face_near(p)
 		if g != Vector2.INF:
 			h._turn((g - p).normalized())

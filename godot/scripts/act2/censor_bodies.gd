@@ -3,11 +3,13 @@
 ## src/art/censor_bodies.ts (tools/censor_bodies_bake.ts); the heads are the busts' own (assets/fx/censor_heads.png `up{who}_{way}`).
 ##   THREE AT A TIME, no more. It comes silently, not fast, its hands before it, from a side of its own (`slot`), and round what stands.
 ##   WHOM IT REACHES IT HOLDS by the leg for a second, lying (`HOLDS`); and his stroke is on its way to that spot (censor_sculptures.gd `held_at`). It does no harm itself.
-##   STRUCK, ONE BLOW: the marble bursts and the ink falls together. WHERE THE DAY LIES, OR A FACE LOOKS, it dries, stands still and crumbles; its head falls with it.
+##   STRUCK, ONE BLOW: the ink falls together, and the head rolls off it and lies there, whole: he may set it on ink again. WHERE THE DAY LIES, OR A FACE LOOKS, it dries, stands still and crumbles; its head falls with
+##   it. So it does too after nine seconds (`LASTS`), if it has not reached him.
 ##   As he dies they fall where they stand.
 extends "res://scripts/act1/act1.gd"
 
 const Busts := preload("res://scripts/act2/censor_busts.gd")
+const Mon := preload("res://scripts/monster.gd")
 const DIR := "res://assets/fx/"
 const PACE := 1.95
 const REACH := 1.32
@@ -15,6 +17,7 @@ const HOLDS := 1.0
 const RISES := 1.15
 const FALLS := 0.42
 const DRIES := 1.5
+const LASTS := 9.0
 ## (its walk's pictures: how many tiles once round)
 const STRIDE := 1.5
 
@@ -210,7 +213,7 @@ func step(m, dt: float, hero) -> void:
 				# (it has done what it was made for: it lets go, and is ink)
 				_fall(m, false)
 				return
-	if live and is_now in ["walk", "hold"] and _dry(m.world):
+	if live and (is_now in ["walk", "hold"] and _dry(m.world) or (is_now == "walk" and at_t > LASTS)):
 		_wet_for += dt
 		if _wet_for > 0.25:
 			_now("dry")
@@ -283,8 +286,10 @@ func _burst(m, struck: bool) -> void:
 	if B != null:
 		var h := {"who": who, "at": m.world + way * 0.2, "z": 1.75 if is_now != "hold" else 0.6, "v": on * 4.0, "vz": 1.5}
 		if struck:
-			h["mute"] = true
-			B._crack(h, on)
+			# (the head off its shoulders: it falls, rolls a little way, and lies; there where nothing stands in its way, or it would burst on a column)
+			h.merge({"vz": 2.4, "v": _clear_way(h["at"], on, 2.0) * randf_range(2.6, 3.4), "bounces": 9, "lasts": true, "drag": 2.1}, true)
+			B._splinters(h["at"], float(h["z"]) - 0.2, on, 4)
+			B.throw(h)
 			B.crown_off(who, h["at"], float(h["z"]) + 0.2, on.rotated(randf_range(-1.2, 1.2)))
 			if boss != null and is_instance_valid(boss) and boss.h2 != null:
 				boss.h2.stone(boss, "cenb_down")
@@ -299,6 +304,8 @@ func _burst(m, struck: bool) -> void:
 	f.dark = B.dark if B != null else 0.0
 	f.world = m.world
 	f.dry = is_now == "dry"
+	# (THE LITTLE RED BAR, as over every enemy that is hurt: one blow is all it has, so it is there with the blow and runs out with it. None in a film with nothing on the glass)
+	f.bar = struck and Mon.RED_BARS and not preload("res://scripts/bare_film.gd").ON
 	m.mgr.stands.add_child(f)
 	if boss != null and is_instance_valid(boss) and boss.h2 != null:
 		boss.h2.peril(boss, "sculp:puddle", m.world, {"dur": 5.0, "a": 0.62, "no": randi()})
@@ -307,11 +314,20 @@ func _burst(m, struck: bool) -> void:
 			s.visible = false
 
 
+## The way nearest to `f` on which nothing stands for `far` tiles.
+static func _clear_way(at: Vector2, f: Vector2, far: float) -> Vector2:
+	for deg in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 115.0, -115.0, 150.0, -150.0, 180.0]:
+		var q := f.rotated(deg_to_rad(deg))
+		if Busts.live.along(at, q, far, 0.34).is_empty():
+			return q
+	return f
+
+
 func _drop_head(m, on: Vector2) -> void:
 	if not Busts.here():
 		return
 	Busts.live.crown_off(who, m.world + way * 0.15, 1.9 if is_now != "hold" else 0.8, way.rotated(randf_range(-1.2, 1.2)) * 0.6)
-	Busts.live.throw({"who": who, "at": m.world + way * 0.15, "z": 1.7 if is_now != "hold" else 0.6, "v": on * 1.5 + way * 0.5, "vz": 0.4, "bounces": 0})
+	Busts.live.throw({"who": who, "at": m.world + way * 0.15, "z": 1.7 if is_now != "hold" else 0.6, "v": _clear_way(m.world, on if on != Vector2.ZERO else way, 1.4) * 1.5, "vz": 0.4, "bounces": 9, "lasts": true, "drag": 2.6})
 	_head.visible = false
 
 
@@ -386,6 +402,7 @@ class Falls:
 	var dark := 0.0
 	var world := Vector2.ZERO
 	var dry := false
+	var bar := false
 	var _s: Sprite2D
 
 	func _ready() -> void:
@@ -396,8 +413,21 @@ class Falls:
 		_s.material = mat
 		add_child(_s)
 		visible = not dry
+		z_index = 60 if bar else 0
+		_s.z_index = -60 if bar else 0
+
+	func _draw() -> void:
+		if not bar:
+			return
+		draw_set_transform(Vector2(0, -112), 0.0, Vector2(2, 2))
+		var w: float = Mon.BAR_WIDE[0]
+		draw_rect(Rect2(-w / 2.0 - 1.0, -1.0, w + 2.0, 4.0), Mon.INK)
+		draw_rect(Rect2(-w / 2.0, 0.0, w, 2.0), Mon.BL1)
+		draw_rect(Rect2(-w / 2.0, 0.0, maxf(0.0, roundf(w * (1.0 - k * 1.9))), 2.0), Mon.BL4)
 
 	func _process(dt: float) -> void:
+		if bar:
+			queue_redraw()
 		k += dt / 0.42
 		if k >= 1.0:
 			queue_free()

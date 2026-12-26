@@ -2,6 +2,7 @@
 ## grey has gone and how far the flood. The fight changes it; the marks ask it where ink dries (`lit`); censor_anew_hall.gd shows it.
 ##   THE DAY falls in FIVE SHAFTS side by side; he strikes them out one by one (`shafts`, 1 whole, 0 gone).
 ##   TEN GROUPS OF BUSTS stand on the floor. Struck in the third act, one opens its eyes: A BEAM along the floor, that turns slowly after him.
+##   LIGHT AND DARK GO BACK AND FORTH in his fight with the sculptures (act2/censor_sculptures.gd `_sky`): one whose eyes are open takes its look off the floor and burns the day free (`burns`).
 extends RefCounted
 
 ## Where each group stands (tiles), and those of its faces that were struck out: [x, y, height]. (HIS SCULPTURES AS THINGS, off: then the groups are those of act2/censor_busts.gd
@@ -31,6 +32,8 @@ var shafts: Array = [1.0, 1.0, 1.0, 1.0, 1.0]
 var shown := 0.0
 var dark := 0.0
 var night := false
+## (how dark it is to be while it is not night yet: the first of his two quick strokes takes half of the day)
+var half := 0.0
 ## Whose eyes are open: {g: which group, dir: the way it looks, t: since it was struck, shut: since it was painted over, or -1}.
 var beams: Array = []
 var grey := {}
@@ -48,10 +51,15 @@ static func opened(b: Dictionary) -> float:
 	return k
 
 
+## How much of beam `b` lies on the floor: it leaves it as it burns the day free.
+static func lies(b: Dictionary) -> float:
+	return opened(b) * (1.0 - smoothstep(0.0, 0.2, float(b["burns"]))) if b.has("burns") else opened(b)
+
+
 ## Whether a face's eyes light the floor at `w`.
 func lit(w: Vector2, more := 0.0) -> bool:
 	for b in beams:
-		var k := opened(b)
+		var k := lies(b)
 		if k <= 0.3:
 			continue
 		var d: Vector2 = w - GROUPS[int(b["g"])][0]
@@ -66,7 +74,7 @@ func lit(w: Vector2, more := 0.0) -> bool:
 
 ## How far along look `b` the place `w` lies, if it lies in its lane (`more`: a body's own breadth); else -1.
 static func along(b: Dictionary, w: Vector2, more := 0.0) -> float:
-	var k := opened(b)
+	var k := lies(b)
 	var d: Vector2 = w - GROUPS[int(b["g"])][0]
 	var u: float = d.dot(b["dir"])
 	if k <= 0.3 or u < 0.6 or u > float(BEAM["long"]):
@@ -110,12 +118,14 @@ func wake(g: int, toward: Vector2) -> void:
 
 
 func step(dt: float, at: Vector2, follow: bool) -> void:
-	dark = move_toward(dark, 1.0 if night and over < 0.0 else 0.0, dt / 1.2)
+	dark = move_toward(dark, 0.0 if over >= 0.0 else (1.0 if night else half), dt / 1.2)
 	for b in beams:
 		b["t"] += dt
+		if b.has("burns"):
+			b["burns"] += dt
 		if float(b["shut"]) >= 0.0:
 			b["shut"] += dt
-		elif follow:
+		elif follow and not b.has("burns"):
 			var to: Vector2 = at - GROUPS[int(b["g"])][0]
 			var most := deg_to_rad(float(BEAM["turns"])) * dt
 			b["dir"] = (b["dir"] as Vector2).rotated(clampf((b["dir"] as Vector2).angle_to(to), -most, most)).normalized()

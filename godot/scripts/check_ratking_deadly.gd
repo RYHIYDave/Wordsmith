@@ -24,6 +24,7 @@ func _trial(cls: String, f: int) -> void:
 var _hits = {}
 var _acts_log: Array = []
 var _great_log: Array = []
+var _tale := {}
 var _stuck := 0
 var _stood_at := Vector2.INF
 var _stood_t := 0.0
@@ -43,6 +44,8 @@ func _watch() -> void:
 		if _boss.h2.get("log_") != null:
 			_acts_log = _boss.h2.log_
 			_great_log = _boss.h2.blows_
+			if _boss.h2.get("tale") != null:
+				_tale = _boss.h2.tale
 			if int(_boss.h2.stuck_) > _stuck:
 				_stuck = _boss.h2.stuck_
 				print("RKSTUCK he hung in a move: %s at %s" % [_acts_log[-1], _boss.world])
@@ -188,7 +191,7 @@ func _whom(boss) -> Dictionary:
 	if _cens(boss) and boss.h2.hid:
 		return {"at": h.world, "r": 0.0, "real": not _good_now}
 	if _cens(boss) and REACT < 9.0 and _good_now:
-		if boss.h2.phase == 3 and boss.h2.light.beams.is_empty():
+		if boss.h2.phase == 3 and boss.h2.light.beams.is_empty() and boss.h2.light.night:
 			var g := Vector2(-99, -99)
 			for q in CensLight.GROUPS:
 				if not q[1].is_empty() and q[0].distance_to(h.world) < g.distance_to(h.world):
@@ -302,6 +305,10 @@ func run(main, hero, d: String) -> void:
 					_strokes = 0
 					_in_them = 0
 					_acts_log = []
+				if not _tale.is_empty():
+					# (the Censor: how often the light went out and came back, how often bodies stood up and how many: seconds of the fight)
+					print("RKTALE %s %s %s" % [cls, hand, JSON.stringify(_tale)])
+					_tale = {}
 				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "life": r["life"], "left": snappedf(float(r["left"]), 0.01), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,
 					"mate": (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else []).map(func(b): return [str(b["mv"]), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)])}))

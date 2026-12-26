@@ -12,7 +12,12 @@
 ##     stands up behind him like a wake for a second, then falls, and lies. Then once more, across it, through where the hero is by then.
 ##   HE STEALS YOUR WORD (cens:take): he comes at the hero, strikes his brush across the weapon, and the light is wiped off it like wet paint; the brush burns with that word's own fire; ONE great stroke of
 ##     it across the hall; and it is spent, and the light runs back. Under six seconds, all of it. (`_steals`; the thread, the badge and the light over half the hall are gone: censor_fight.gd has them yet.)
-##   HE GIVES THEM BODIES (cens:bodies; from the second act on): act2/censor_bodies.gd; and while they come he strikes himself out.
+##   HE GIVES THEM BODIES (cens:bodies), from his first act on and again each time the last of them has been broken for six seconds, in light and dark: act2/censor_bodies.gd. He is over one of them in a moment, draws
+##     his brush over it, and the ink runs down it and stands up; two at a time, three in his third act.
+##   LIGHT AND DARK GO BACK AND FORTH, all through the fight, whatever act it is (`_sky`; the wish of his owner: more of it): the first dark ten to fifteen seconds in, each dark and each light eight seconds. He paints the day out
+##     with two strokes that strike at the hero too (cens:dusk; once, as his second act begins, the long way, up over the rows: cens:light). THE DARK IS HIS: the flood, the way through his ink; and one head always
+##     opens its eyes: on the floor in its look no ink of his reaches the hero, and he himself is blind in it. Then that head burns the day free (`_dawn`). BY DAY he rolls the colossal head, rides the cross, wipes the word
+##     off the weapon, hushes the hall.
 extends "res://scripts/act2/censor_fight.gd"
 
 const Busts := preload("res://scripts/act2/censor_busts.gd")
@@ -21,16 +26,17 @@ const Dull := preload("res://scripts/act2/censor_dull.gd")
 const SCULPT_ACTS := [
 	{"id": "cens:stroke", "clip": "attack", "long": 1.5, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 4.4},
 	{"id": "cens:cross", "clip": "brace", "long": 60.0, "hit": 0.7, "dmg": 1.15, "cooldown": 13.0, "first": 7.0, "after": 0.0, "near": 0.0, "far": 99.0},
-	{"id": "cens:take", "clip": "walk", "long": 60.0, "hit": 0.58, "dmg": 1.2, "cooldown": 20.0, "first": 12.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:take", "clip": "walk", "long": 60.0, "hit": 0.58, "dmg": 1.2, "cooldown": 18.0, "first": 8.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:hush", "clip": "hush", "long": 2.6, "hit": 1.06, "dmg": 0.0, "cooldown": 14.0, "first": 4.0, "after": 0.0, "near": 0.0, "far": 14.0},
 	{"id": "cens:light", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.9, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:out", "clip": "self", "long": 60.0, "hit": 0.8, "dmg": 1.15, "cooldown": 13.0, "first": 6.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:blind", "clip": "cover", "long": 2.8, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:paint", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
-	{"id": "cens:flood", "clip": "flood", "long": 3.6, "hit": 2.1, "dmg": 1.4, "cooldown": 15.0, "first": 5.0, "after": 0.0, "near": 0.0, "far": 14.0},
+	{"id": "cens:flood", "clip": "flood", "long": 3.6, "hit": 2.1, "dmg": 1.4, "cooldown": 13.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 14.0},
 	{"id": "cens:heads", "clip": "sweep", "long": 60.0, "hit": 1.04, "dmg": 1.12, "cooldown": 8.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
-	{"id": "cens:bodies", "clip": "fling", "long": 2.1, "hit": 0.38, "dmg": 0.0, "cooldown": 17.0, "first": 2.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:bodies", "clip": "fling", "long": 1.7, "hit": 0.38, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:rolls", "clip": "lean", "long": 60.0, "hit": 1.62, "dmg": 1.12, "cooldown": 15.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:dusk", "clip": "cross", "long": 60.0, "hit": 0.6, "dmg": 0.9, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 ]
 const I_CROSS := 1
 const I_TAKE := 2
@@ -38,8 +44,11 @@ const I_HUSH2 := 3
 const I_HEADS := 9
 const I_BODIES := 10
 const I_ROLLS := 11
-## Which great moves each act has (the one that has waited longest comes first, `_choose`).
-const GREATER := [[11, 9, 1, 3, 2], [11, 10, 9, 1, 5, 3, 2], [8, 11, 9, 10, 1, 5, 3]]
+const I_DUSK := 12
+## Which great moves he has by day, and which in the dark (the one that has waited longest comes first, `_choose`); so long each takes about, seconds: none is begun that would last far into the next change.
+const BY_DAY := [11, 9, 1, 3, 2]
+const BY_NIGHT := [8, 5, 9]
+const LASTS := {1: 5.2, 2: 4.2, 3: 2.6, 5: 4.2, 8: 3.8, 9: 3.4, 11: 4.0}
 const LONGER := 7.0
 ## (`told`: so long before the heads are at the hero their lanes are fixed, and told, from near and from far, but never less than `aim` before they fly; `gap`: so far apart they go by where the hero is. Fixed as the brush goes back, 1.04 s before, no head and no ride met
 ## the measuring hand once in 76: what is aimed at where he stood a second ago is a show and no move)
@@ -56,7 +65,7 @@ const RIDE := {"goes": 16.0, "warn": 0.8, "hit": 0.7, "fast": 24.0, "half": 0.76
 const HOLD_AGAIN := 6.0
 
 ## (measured: check_ratking_deadly.gd --boss=censor --censorbusts=1; his life so many times his kind's, his blows so much of theirs)
-static var MINE := {"life": 2.6, "harm": 1.3}
+static var MINE := {"life": 2.6, "harm": 1.5}
 ## So many whole heads he leaves on the floor's columns till his second act, in it so many till the bodies have stood up once, and from then on so many: there is light in the hall's middle too in his
 ## third act, not at its walls alone. What he throws then he sweeps up from what lies broken.
 const LEAVES := 7
@@ -119,6 +128,9 @@ func spawned(m) -> void:
 	_far_hits = 0
 	_life_seen = INF
 	Bodies.counted = {}
+	_back_at = -1.0
+	_due = randf_range(SKY["first"][0], SKY["first"][1])
+	tale = {"out": [], "back": [], "rose": []}
 	if Busts.here():
 		Busts.live.m = m
 		Busts.live.again()
@@ -184,6 +196,8 @@ func step(m, dt: float, hero) -> void:
 		_coming = 0.0
 	if m.world.distance_to(hero.world) < 2.4:
 		_elbow = clock
+	if Busts.here():
+		_sky(m, dt, hero)
 	super(m, dt, hero)
 	if Busts.here():
 		_swept(m)
@@ -223,9 +237,10 @@ func _swept(m) -> void:
 	var t: float = m._anim_t
 	var was: float = float(_swung[1]) if _swung[0] == l and float(_swung[1]) <= t else t - 0.034
 	_swung = [l, t]
-	if act == null or hid or m.dead or high > 0.3 or not swing().has(l):
+	# (he draws it OVER those who are to have bodies, and breaks none of them)
+	if act == null or hid or m.dead or high > 0.3 or int(act["i"]) == I_BODIES or not swing().has(l):
 		return
-	var out: Array = act.get("those", []).map(func(q): return q[1]) if int(act["i"]) == I_BODIES else (act["roll"].get("who", []) if int(act["i"]) == I_HEADS and act.has("roll") else [])
+	var out: Array = act["roll"].get("who", []) if int(act["i"]) == I_HEADS and act.has("roll") else []
 	var by := str(SCULPT_ACTS[int(act["i"])]["id"])
 	var those: Array = Busts.live.list.filter(func(b): return int(b["is"]) != Busts.BROKE and not out.has(b) and clock - float(b.get("met", -9.0)) >= 0.9 and m.world.distance_to(b["at"]) < 5.6)
 	# (the hair itself, from its root to its tip; as he only draws back, no more than what it goes right through)
@@ -278,7 +293,7 @@ func start_act(m, A: Array, i: int, hero) -> void:
 	if i == I_BLIND:
 		_since_blind = 0
 		_blind_was = clock
-	if i in [I_CROSS, I_TAKE, I_HUSH2, I_OUT, I_FLOOD, I_HEADS, I_BODIES, I_LIGHT, I_ROLLS, 0]:
+	if i in [I_CROSS, I_TAKE, I_HUSH2, I_OUT, I_FLOOD, I_HEADS, I_BODIES, I_LIGHT, I_ROLLS, I_DUSK, 0]:
 		_all += 1
 		if i == 0:
 			_plains += 1
@@ -292,35 +307,39 @@ func start_act(m, A: Array, i: int, hero) -> void:
 
 func _choose(m, hero) -> void:
 	next = 0
-	# (the first thing he does once a face has looked at him: all the ink of the hall to him, and out again. Its look is the one dry place)
-	if phase == 3 and cds[I_FLOOD] <= 0.0 and hero.world.distance_to(FLOOD_AT) < 13.0:
-		next = I_FLOOD
-		plain = 0
+	if not Busts.here():
+		super(m, hero)
 		return
-	if phase == 3 and _paint_cd <= 0.0 and light.beams.any(func(b): return float(b["shut"]) < 0.0 and float(b["t"]) > 3.2):
+	# (more than one face awake: he goes and paints one of them shut. Never the last)
+	var awake: Array = light.beams.filter(func(b): return float(b["shut"]) < 0.0)
+	if phase == 3 and light.night and _dawns < 0.0 and _paint_cd <= 0.0 and awake.size() > 1 and awake.any(func(b): return float(b["t"]) > 3.2):
 		next = I_PAINT
 		return
+	# (so long yet till the light changes)
+	var left := _left()
 	# (never more than two of his plain strokes between two great moves; mostly one, often none; and never more than a third of all he does)
 	var full: bool = (_plains + 1) * 3 > _all + 1
 	if plain >= _between or full:
 		var best := -1
 		var most := -INF
-		for i in GREATER[phase - 1]:
+		# (in the last moment of the dark what is his by day already: the light is there before its blow)
+		var dark: bool = light.night and _dawns < 0.0 and left > 1.3
+		for i in (BY_NIGHT if dark else BY_DAY):
 			# (if his plain ones are used up he does not wait for a great one: whichever comes soonest, but never the same twice)
-			if cds[i] > (6.0 if full and i != _last_great else 0.0) or not _may(m, i, hero):
+			if cds[i] > (6.0 if full and i != _last_great else 0.0) or (left < float(LASTS[i]) * 0.5 and (dark or not light.night) and _dawns < 0.0) or not _may(m, i, hero):
 				continue
 			# (what has waited longest; the heads against one who keeps off)
 			var k: float = -cds[i] + randf() * 2.5
 			if i == I_HEADS and (hero.world.distance_to(m.world) > 5.0 or _off > 0.5):
 				k += 14.0 if _keeps_off else 7.0
 			if i == I_TAKE:
-				k -= 6.0
+				k -= 1.0
 			# (THE COLOSSAL HEADS: twice at the least before his third act)
 			if i == I_ROLLS:
-				k += 9.0 if phase < 3 and Busts.here() and Busts.live.rolled < 2 else 2.0
-			# (the bodies while there are heads for them)
-			if i == I_BODIES and not _raised:
-				k += 9.0
+				k += 9.0 if phase < 3 and Busts.live.rolled < 2 else 2.0
+			# (what is his in the dark alone)
+			if i in [I_FLOOD, I_OUT] and i != _last_great:
+				k += 8.0
 			if k > most:
 				most = k
 				best = i
@@ -331,7 +350,7 @@ func _choose(m, hero) -> void:
 	else:
 		plain = 0
 		var r := randf()
-		_between = 0 if r < (0.85 if _keeps_off else 0.6) else (1 if r < 0.96 else 2)
+		_between = 0 if r < (0.85 if _keeps_off else 0.65) else (1 if r < 0.97 else 2)
 		# (after a long one the next follows at once)
 		if next in [I_CROSS, I_LIGHT]:
 			_between = 0
@@ -345,7 +364,10 @@ func _may(m, i: int, hero) -> bool:
 		_tip = _tip_from(m, hero)
 		return not _tip.is_empty()
 	if i == I_BODIES:
-		return phase >= 2 and _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2
+		return _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2
+	# (the flood: only while one looks, for its look is the one dry place; and he makes it in the middle of his hall)
+	if i == I_FLOOD:
+		return light.night and hero.world.distance_to(FLOOD_AT) < 13.0 and light.beams.any(func(b): return float(b["shut"]) < 0.0)
 	# (he turns once round with the brush at the end of his arm, and what stands there would be gone before the Hush comes to who hid behind it)
 	if i == I_HUSH2 and Busts.here() and Busts.live.standing(-1, Busts.WHOLE).any(func(b): return (b["at"] as Vector2).distance_to(m.world) < 3.7):
 		return false
@@ -367,6 +389,14 @@ func soon() -> Array:
 			out = ["lean"]
 		I_TAKE:
 			out = ["take", "attack"]
+	# (what comes by the clock and not by his choice)
+	if Busts.here():
+		if not light.night and _left() < 1.6:
+			out.append("cross")
+		if clock - _fell > _till_more - 1.6:
+			out.append("fling")
+		if light.night and not light.beams.is_empty() and _blind_cd < 1.0:
+			out.append("cover")
 	return out
 
 
@@ -421,6 +451,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			_tips(m, a, dt * float(act.get("rate", 1.0)), hero)
 		"cens:take":
 			_steals(m, a, dt * float(act.get("rate", 1.0)), hero)
+		"cens:dusk":
+			_dusk(m, a, dt * float(act.get("rate", 1.0)), hero)
+		"cens:blind":
+			# (HE COVERS HIS EYES: in his third act for all of it, before that he has them free again sooner. The middle of it is one picture)
+			if crossed(t0, t1, float(COVERS["at"])):
+				act["t"] += float(COVERS["less"][phase - 1])
 		_:
 			if str(a["id"]) in ["cens:hush", "cens:flood"] and crossed(t0, t1, a["hit"]):
 				_great()
@@ -429,6 +465,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			var was: float = light.shafts.reduce(func(x, y): return x + float(y), 0.0)
 			super(m, a, t0, t1, dt, hero)
+			if act != null and str(a["id"]) == "cens:light" and light.night and Busts.here() and not act.has("out"):
+				act["out"] = true
+				_went_out()
 			if str(a["id"]) == "cens:light" and light.shafts.reduce(func(x, y): return x + float(y), 0.0) < was:
 				_great()
 
@@ -459,12 +498,17 @@ func end(m, a: Dictionary, hero) -> void:
 		cds[I_HEADS] = minf(cds[I_HEADS], 2.0)
 	if id == "cens:bodies":
 		_raised = true
-		# (they come while he is gone)
-		next = I_OUT
-		cds[I_OUT] = 0.0
-		rest = 0.12
-	elif id == "cens:light" and Busts.here():
-		# (and in the first dark the next at once)
+		if light.night and _left() > 2.6 and _last_out != nights:
+			# (they come while he is gone)
+			next = I_OUT
+			cds[I_OUT] = 0.0
+		elif next == 0:
+			# (they come, and so does he)
+			_between = 0
+			_choose(m, hero)
+		rest = 0.15
+	elif id in ["cens:light", "cens:dusk"] and Busts.here():
+		# (and in the dark the next at once)
 		next = _in_the_dark(m, hero)
 		_at_once = next
 		rest = 0.0
@@ -481,11 +525,13 @@ func end(m, a: Dictionary, hero) -> void:
 		rest = 0.15
 	elif next != 0 and id != "cens:stroke":
 		# (between two great ones he is there to be struck)
-		rest = randf_range(0.75, 1.15)
-	_breath = randf_range(1.15, 1.45) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood", "cens:light"] and not at_once else 0.0
+		rest = randf_range(0.5, 0.85)
+	_breath = randf_range(0.95, 1.25) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood", "cens:light"] and not at_once else 0.0
 	if id == "cens:rolls":
 		# (nothing else of his while it rolls)
-		rest = maxf(rest, 1.0)
+		rest = maxf(rest, 0.9)
+	if id == "cens:out":
+		_last_out = nights
 	if _breath > 0.0 and clock - _elbow < AT_HIS_ELBOW and not _keeps_off:
 		rest = _breath
 
@@ -499,11 +545,10 @@ var _at_once := -1
 func _down_at_once(m, a: Dictionary, dt: float, hero) -> void:
 	if not act.has("down"):
 		act["down"] = _free_by(m, Vector2(float(DOWN["x"]), clampf(m.world.y, 26.0, 37.0)))
-		dark_ = clock
 	act["s"] += dt
 	light.shown = move_toward(light.shown, 0.0, dt / 0.6)
 	if float(act["s"]) < float(DOWN["waits"]):
-		_pic(m, "attack", 0.8 + float(ROWS["each"]) - float(ROWS["cut"]) + float(act["s"]))
+		_pic(m, "attack", 0.8 + float(ROWS2["each"]) - float(ROWS2["cut"]) + float(act["s"]))
 		return
 	gt += dt * 2.6
 	_pic(m, "walk", gt)
@@ -518,31 +563,288 @@ func _down_at_once(m, a: Dictionary, dt: float, hero) -> void:
 		act["t"] = a["long"]
 
 
-## What he does then: the second of the colossal heads rolls, if there was but one; else he gives the heads bodies, and goes through the ink to the hero while they stand up (`end`); else through the ink at once.
+# --- LIGHT AND DARK, BACK AND FORTH ---
+
+## HIS OWN CLOCK FOR IT, whatever act it is and however fast he goes down, seconds: the day lies so long the first time (`first`), so long each time after (`day`); then so long the dark (`night`); so soon after
+## it fell one that opens its eyes (`wakes`), and there is always one, as long as one is whole; so long he is not blinded by it (`his`).
+## (the day's are told from when it is back to when he begins to paint it out: a second and a half more, and it is gone)
+const SKY := {"first": [9.6, 10.5], "day": [7.3, 7.9], "night": [7.4, 8.0], "wakes": 0.15, "his": 3.9}
+## THE LONG WAY, once: up over the rows of faces, as he always did it, only quicker from shaft to shaft (censor_fight.gd ROWS).
+const ROWS2 := {"x": 20.5, "from": 24.0, "high": 34.0, "fast": 13.0, "each": 0.84, "cut": 0.6}
+## HE PAINTS THE DAY OUT, where he is and in the middle of his fight: his brush up, the day's shafts stand in the air; two strokes, one after the other, each at the hero, along the floor; and with each the same swing throws
+## its ink up across half of the shafts (`cuts`), and they are gone: under two seconds. (`at`: when they fall in his move `cross`, that runs so much faster; `warn`: so long each is told; `flies`: so long the ink)
+const DUSK := {"at": [0.6, 1.5], "rate": 1.12, "warn": 0.52, "cuts": [[2, 3, 4], [0, 1]], "flies": 0.16, "over": 1.98}
+## AND THE LIGHT COMES BACK (`_dawn`): the head that is awake takes its look off the floor and up to where his strokes hang across the day, and burns a hole into them; they glow at the rim, tear and drip; shaft by shaft the day
+## comes in, first the middle one. (`tears`: when the first is there, `each`: so long after it each next one; `shuts`: the eyes close; `long`: all of it)
+const DAWN := {"high": 1.75, "tears": 0.46, "each": 0.12, "shuts": 1.2, "long": 1.95}
+## So much shorter his blindness is in his first two acts, from which moment of it on.
+const COVERS := {"at": 0.9, "less": [1.4, 1.1, 0.3]}
+var _out_at := -1.0
+var _back_at := -1.0
+var _due := 10.0
+var nights := 0
+var _last_out := -1
+var _dawns := -1.0
+## (his second act begins, the light goes out the long way next time; his third: the next to wake looks straight at him)
+var _long := false
+var _eyes_due := false
+## (when the last of the bodies was gone; so long after it the next stand up; till when some are still on their way up)
+var _fell := 0.0
+var _till_more := 3.0
+var _rising := 0.0
+## (the checks: when the light went out and when it came back, when bodies stood up and how many)
+var tale := {"out": [], "back": [], "rose": []}
+
+
+## HOWEVER FAST HE GOES DOWN, THE LIGHT GOES OUT THREE TIMES: before that he does not fall (censor_fight.gd has a floor for each of his acts; this is that of the third).
+const LAST := 0.05
+func life_floor(m) -> float:
+	if Busts.here() and phase == 3 and nights < 3 and m.life >= -2.0 * m.max_life:
+		return minf(_life_was, m.max_life * LAST)
+	return super(m)
+
+
+## So long yet till the light changes.
+func _left() -> float:
+	return _due - (clock - (_out_at if light.night else maxf(0.0, _back_at)))
+
+
+func _sky(m, dt: float, hero) -> void:
+	# (from the first moment of the fight on, not from his entrance's)
+	if _back_at < 0.0 or m.waits or m.cine != null:
+		_back_at = clock
+		_fell = clock
+	if (act != null and int(act["i"]) == I_BODIES) or clock < _rising or not _bodies(m).is_empty():
+		_fell = clock
+	if _dawns >= 0.0:
+		_dawning(m, dt)
+		return
+	if not light.night:
+		return
+	var d := clock - _out_at
+	if d > float(SKY["wakes"]) and (act == null or int(act["i"]) != I_LIGHT) and light.beams.all(func(b): return float(b["shut"]) >= 0.0):
+		var g := _first_eyes(hero)
+		if _eyes_due:
+			# (THE FACES OPEN THEIR EYES: his third act)
+			_blind_cd = 0.0
+			_open(m, g, m.world)
+			_eyes_due = false
+		else:
+			# (it looks at the hero first, there where he will need it, and turns after him who fights him)
+			_open(m, g, hero.world)
+	# (not before the flood's wave has gone by, if he has called it)
+	var wave: bool = act != null and int(act["i"]) == I_FLOOD and float(act["t"]) < float(SCULPT_ACTS[I_FLOOD]["hit"]) + 1.0
+	if (d >= _due and not wave) or d > _due + 3.4:
+		_dawn(m)
+
+
+func _went_out() -> void:
+	_out_at = clock
+	dark_ = clock
+	# (he has his own dark for a moment before a look finds him; at the beginning of his third act it finds him at once: `_sky`)
+	_blind_cd = maxf(_blind_cd, float(SKY["his"]))
+	_due = randf_range(SKY["night"][0], SKY["night"][1])
+	nights += 1
+	tale["out"].append(snappedf(clock, 0.1))
+
+
+func _dusk(m, a: Dictionary, dt: float, hero) -> void:
+	var rate: float = DUSK["rate"]
+	var was: float = act["s"]
+	act["s"] += dt * rate
+	var s: float = act["s"]
+	_pic(m, "cross", s)
+	light.shown = move_toward(light.shown, 1.0, dt / 0.3)
+	for n in 2:
+		var blow: float = DUSK["at"][n]
+		var told: float = blow - float(DUSK["warn"]) * rate
+		if was <= told and s > told:
+			# (at the hero, a little before where he runs; not straight up the picture: he goes aside for it as for all his strokes)
+			m.face = _toward(m, hero, 0.25)
+			var off: float = m.world.distance_to(hero.world)
+			var at: Vector2 = m.world + m.face * off
+			var by := _stands(m, at)
+			act["by"] = by
+			if by != m.world:
+				m.face = (at - by).normalized()
+			act["f"] = m.face
+			bar(m, by + m.face * float(STROKE["from"]), m.face, clampf(off + 1.6, LONGER, 10.5), (blow - s) / rate, float(a["dmg"]))
+			say(m, "censor_brush_up", 0.6, true)
+		elif s > told and s < blow and act.has("by"):
+			m.world = m.world.move_toward(act["by"], ASIDE * m.slow() * dt)
+			m.face = act["f"]
+		if was < blow and s >= blow:
+			_cut(m, hero, 4.0)
+			var S := sun(m)
+			var tip: Vector2 = Anew.brush(m)
+			var K: Array = DUSK["cuts"][n]
+			peril(m, "sculp:flung", m.world, {"dur": 0.5, "done": 1, "sx": tip.x, "sy": tip.y, "no": randi(), "to": K.map(func(i): return _in_shaft(i, S, float(DAWN["high"])))})
+			_late.append([clock + float(DUSK["flies"]), _cuts_day.bind(m, n), true])
+	if s >= float(DUSK["over"]):
+		act["t"] = a["long"]
+
+
+## A place in the middle of shaft `i`, `z` up.
+static func _in_shaft(i: int, S: Vector2, z: float) -> Vector3:
+	var x: float = 27.0 - Light.FALL.x * z
+	return Vector3(x, Light.shaft_y(i, x, S), z)
+
+
+## His ink is across them, and they are gone: the first time half of the day, then all of it.
+func _cuts_day(m, n: int) -> void:
+	if not is_instance_valid(m) or m.dead:
+		return
+	var S := sun(m)
+	var K: Array = DUSK["cuts"][n]
+	for i in K:
+		light.shafts[i] = 0.0
+	light.half = 0.5
+	peril(m, "sculp:cut", m.world, {"dur": 1.5, "a": float(K[0]), "b": float(K[-1]), "sx": S.x, "sy": S.y, "z": float(DAWN["high"]), "no": randi(), "done": 1, "n": n})
+	say(m, "censor_dark", 0.8)
+	_drips.append([clock + 0.5, -7.0])
+	m.mgr.hero.kick(2.0)
+	if not light.shafts.any(func(k): return float(k) > 0.0):
+		light.night = true
+		_went_out()
+
+
+func _dawn(m) -> void:
+	_dawns = 0.0
+	var S := sun(m)
+	var hole := _in_shaft(2, S, float(DAWN["high"]))
+	# (the one that is awake longest)
+	var whose = null
+	for b in light.beams:
+		if float(b["shut"]) < 0.0 and Light.opened(b) > 0.5 and Light.whole(int(b["g"])) and (whose == null or float(b["t"]) > float(whose["t"])):
+			whose = b
+	if whose != null:
+		whose["burns"] = 0.0
+		whose["hole"] = hole
+		say(m, "censor_eyes", 0.7)
+	peril(m, "sculp:burnt", Vector2(hole.x, hole.y), {"dur": 2.0, "z": hole.z, "sx": S.x, "sy": S.y, "burns": whose != null, "no": randi(), "done": 1})
+	# (what of the flood lies yet runs off)
+	for p in m.mgr.perils.list:
+		if p.get("a1") == "cens:flood" and p.get("src") == m:
+			p["dur"] = minf(float(p["dur"]), float(p["t"]) + 1.0)
+
+
+func _dawning(m, dt: float) -> void:
+	var was := _dawns
+	_dawns += dt
+	for k in 5:
+		if _dawns >= float(DAWN["tears"]) + float(DAWN["each"]) * k:
+			light.shafts[[2, 1, 3, 0, 4][k]] = 1.0
+	light.shown = smoothstep(float(DAWN["tears"]) - 0.1, float(DAWN["tears"]) + 0.2, _dawns) * (1.0 - smoothstep(1.35, float(DAWN["long"]), _dawns))
+	if was < float(DAWN["tears"]) and _dawns >= float(DAWN["tears"]):
+		light.night = false
+		light.half = 0.0
+		_back_at = clock
+		_due = randf_range(SKY["day"][0], SKY["day"][1])
+		tale["back"].append(snappedf(clock, 0.1))
+		stone(m, "cenb_dry")
+		_drips.append([clock + 0.3, -5.5])
+		_drips.append([clock + 0.7, -8.0])
+		m.mgr.hero.kick(1.5)
+	if _dawns >= float(DAWN["shuts"]):
+		for b in light.beams:
+			if float(b["shut"]) < 0.0:
+				b["shut"] = 0.0
+	if _dawns >= float(DAWN["long"]):
+		_dawns = -1.0
+		light.shown = 0.0
+
+
+## (a move of his that ends takes the shafts out of the air: not while they come back)
+func _there(m) -> void:
+	var was: float = light.shown
+	super(m)
+	if _dawns >= 0.0:
+		light.shown = was
+
+
+## In the dark whoever is struck opens its eyes, and its look blinds him.
+func _blinds() -> bool:
+	return light.night if Busts.here() else super()
+
+
+## (his way through the ink, and the bodies, are his great moves in the dark: a look that broke them off left him nothing in it but plain strokes. It finds him after them)
+func _through_all() -> Array:
+	return super() + ([I_OUT, I_BODIES, I_DUSK] if Busts.here() else [])
+
+
+func _flood_goes() -> float:
+	return 9.5
+
+
+func _rows() -> Dictionary:
+	return ROWS2 if Busts.here() else super()
+
+
+## THE FIRST THING HE DOES IN THE DARK. The first time the flood, so that one learns there what the light on the floor is for; then by turns it, or his way through the ink; and the heads get their bodies if it is time.
 func _in_the_dark(m, hero) -> int:
-	if Busts.live.rolled < 2 and _may(m, I_ROLLS, hero):
-		return I_ROLLS
-	if _may(m, I_BODIES, hero):
+	if nights > 1 and _may_raise(m, hero):
 		return I_BODIES
+	if nights % 2 == 1:
+		cds[I_FLOOD] = 0.0
+		return I_FLOOD
 	cds[I_OUT] = 0.0
 	return I_OUT
 
 
-## (that one waits for nothing: not for the hero to come near, nor to be seen)
+## Whether it is time for bodies: none there, and the last gone so long. (No two whole heads near: after a while longer one will do.)
+func _may_raise(m, hero) -> bool:
+	if clock - _fell < _till_more or not hero.alive or not _bodies(m).is_empty():
+		return false
+	return _to_raise(m, hero).size() >= (2 if clock - _fell < _till_more + 2.0 else 1)
+
+
+## WHAT COMES BY THE CLOCK AND NOT BY HIS CHOICE: the light, and the bodies. (At once after his move, but he who strikes him up close has his moment first: a second at the most.)
 func _turns(m, hero) -> bool:
+	if not Busts.here():
+		return super(m, hero)
 	if _at_once >= 0:
 		var i := _at_once
 		_at_once = -1
-		if hero.alive and _may(m, i, hero):
+		if i == I_FLOOD:
+			# (in the middle of his hall: he goes there now)
+			next = I_FLOOD
+			rest = 0.0
+		elif hero.alive and _may(m, i, hero):
 			start_act(m, acts(), i, hero)
 			return true
-	return super(m, hero)
+	if phase == 1 and m.life <= m.max_life * float(_phases()[0]):
+		phase = 2
+		_long = true
+	if phase == 2 and m.life <= m.max_life * float(_phases()[1]):
+		phase = 3
+		_eyes_due = true
+		if next == I_ROLLS:
+			next = 0
+		m.mgr.loot.say("The faces open their eyes", Color("#ffe2a0"))
+	if not light.night and _dawns < 0.0:
+		var over := -_left()
+		if over >= 0.0 and (rest <= 0.3 or over > 1.0):
+			if _long and clock - _fell > _till_more - 1.7 and _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2:
+				# (up there he is for six seconds: so the bodies first, that somebody is with the hero meanwhile)
+				start_act(m, acts(), I_BODIES, hero)
+				return true
+			if _long:
+				_long = false
+				m.mgr.loot.say("%s strikes out the light" % m.title, FOE)
+				start_act(m, acts(), I_LIGHT, hero)
+			else:
+				start_act(m, acts(), I_DUSK, hero)
+			return true
+	if (rest <= 0.3 or clock - _fell > _till_more + 1.0) and _may_raise(m, hero) and (light.night or _left() > 0.8) and next != I_FLOOD:
+		start_act(m, acts(), I_BODIES, hero)
+		return true
+	return false
 
 
-## (THE FIRST EYES OF HIS THIRD ACT ARE THOSE OF A COLOSSAL HEAD THAT HAS ROLLED: they open from down there, and the light comes from the floor. The one that lies nearest the hero)
+## (THE FIRST EYES OF HIS THIRD ACT ARE THOSE OF A COLOSSAL HEAD THAT HAS ROLLED: they open from down there, and the light comes from the floor. The one that lies nearest the hero; before that act whichever is nearest)
 func _first_eyes(hero) -> int:
 	var best := -1
-	for b in (Busts.live.list if Busts.here() else []):
+	for b in (Busts.live.list if Busts.here() and phase == 3 else []):
 		var i := int(b["g"]) - 1
 		if b.has("lies") and int(b["is"]) == Busts.WHOLE and Light.whole(i) \
 				and (best < 0 or hero.world.distance_to(Light.GROUPS[i][0]) < hero.world.distance_to(Light.GROUPS[best][0])):
@@ -754,10 +1056,10 @@ func _jolted(m, sec: float, kick: float) -> void:
 		m.mgr.hero.fx.hold_for(0.045)
 
 
-## The hero's great blow, his leap's landing, breaks one too, as long as he has no better use for it (in the third act it opens its eyes).
+## The hero's great blow, his leap's landing, breaks one too, as long as he has no better use for it (in the dark it opens its eyes).
 func _struck_at(at: Vector2, rad: float) -> void:
 	var m = _me2
-	if Busts.here() and m != null and is_instance_valid(m) and not m.dead and not m.waits and phase < 3 and Anew.move == 2 and rad >= 0.9:
+	if Busts.here() and m != null and is_instance_valid(m) and not m.dead and not m.waits and phase < 3 and not light.night and Anew.move == 2 and rad >= 0.9:
 		for b in Busts.live.standing(-1, Busts.LESS):
 			var d: Vector2 = b["at"] - at
 			if d.length() < rad * 0.8 + 0.2:
@@ -1467,15 +1769,18 @@ func _bodies(m) -> Array:
 	return m.mgr.list.filter(func(b): return is_instance_valid(b) and b.h2 != null and b.h2.get_script() == Bodies and not b.dead)
 
 
-## Which busts give their heads: three, out of two groups about four and a half tiles from the hero (not at his feet, not at the hall's other end), on two sides of him: so they come at him at once, and
-## not one after the other. [which of his two flings, the bust]
+## Which busts give their heads: two, in his third act three, out of two groups about four and a half tiles from the hero (not at his feet, not at the hall's other end), on two sides of him: so they come at him at once,
+## and not one after the other; none that the day lies on, or a look: there no ink stands. [which of his two flings, the bust]
+const MANY := [2, 2, 3]
 func _to_raise(m, hero) -> Array:
 	if not Busts.here():
 		return []
 	var H: Vector2 = hero.world
 	var G: Array = []
+	var most: int = MANY[phase - 1]
+	var wet := func(b) -> bool: return not light.lit(b["at"], 0.3) and not preload("res://scripts/act2/censor_fight_marks.gd").day_at(m.mgr.perils, b["at"])
 	for g in range(1, 5):
-		var W: Array = Busts.live.standing(g, Busts.WHOLE)
+		var W: Array = Busts.live.standing(g, Busts.WHOLE).filter(wet)
 		var d: float = Busts.live.middle(g).distance_to(H)
 		if not W.is_empty() and d > 2.0:
 			G.append([absf(d - 4.5) + (4.0 if d > 8.5 else 0.0) - 0.8 * mini(2, W.size()), W, d])
@@ -1483,16 +1788,16 @@ func _to_raise(m, hero) -> Array:
 	var out: Array = []
 	for i in mini(2, G.size()):
 		var W: Array = G[i][1]
-		if float(G[i][2]) > 8.5 and out.size() + Busts.live.fallen().size() >= 3:
+		if float(G[i][2]) > 8.5 and out.size() + Busts.live.fallen().size() >= most:
 			continue
 		W.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(H) < (y["at"] as Vector2).distance_squared_to(H))
-		for b in W.slice(0, 2 if out.is_empty() else 3 - out.size()):
+		for b in W.slice(0, mini(2, most) if out.is_empty() else maxi(0, most - out.size())):
 			out.append([0 if out.is_empty() or i == 0 else 1, b])
 	# (too few of them whole: the ink gathers up what lies broken, and holds it together; each on another side of him than those before)
-	var F: Array = Busts.live.fallen().filter(func(q): return (q["at"] as Vector2).distance_to(H) > 2.4 and (q["at"] as Vector2).distance_to(H) < 8.0 and m.mgr.clear(q["at"].x, q["at"].y, 0.34, false))
-	while out.size() < 3 and not F.is_empty():
+	var F: Array = Busts.live.fallen().filter(func(q): return (q["at"] as Vector2).distance_to(H) > 2.4 and (q["at"] as Vector2).distance_to(H) < 8.0 and wet.call(q) and m.mgr.clear(q["at"].x, q["at"].y, 0.34, false))
+	while out.size() < most and not F.is_empty():
 		var best = null
-		var most := -INF
+		var top := -INF
 		for q in F:
 			var to: Vector2 = q["at"] - H
 			# (no two with one face, and not out of one heap)
@@ -1502,20 +1807,58 @@ func _to_raise(m, hero) -> Array:
 			for o in out:
 				apart = minf(apart, absf(to.angle_to((o[1]["at"] as Vector2) - H)))
 			var k: float = minf(apart, 1.8) * 2.0 - absf(to.length() - 4.5) * 0.7
-			if k > most:
-				most = k
+			if k > top:
+				top = k
 				best = q
 		if best == null:
 			break
 		F.erase(best)
 		out.append([0 if out.is_empty() else 1, {"g": -1, "who": best["who"], "at": best["at"], "z": 0.1, "h": 0.0, "k": 0.0, "is": Busts.WHOLE, "lies": true}])
-	return out.slice(0, 3)
+	return out.slice(0, most)
+
+
+## WHERE HE STANDS TO DO IT: over them, a brush's length from the first, behind it or beside it as we see it (he is twice as high as they are), and never between it and the hero: there they come out. (so fast he is
+## there, so near, and never on his way for longer)
+const OVER := {"fast": 14.0, "near": 1.95, "most": 0.85}
+func _over(m, at: Vector2, hero) -> Vector2:
+	var best: Vector2 = m.world
+	var cost := INF
+	var on: Vector2 = (hero.world - at).normalized()
+	for i in 16:
+		for far in [1.0, 1.22]:
+			var way := Vector2.from_angle(TAU * i / 16.0)
+			var q: Vector2 = at + way * float(OVER["near"]) * far
+			if not on_ground(m, q.x, q.y) or not m.mgr.clear(q.x, q.y, 0.42, false):
+				continue
+			var c: float = 0.22 * q.distance_to(m.world) + 2.6 * maxf(0.0, way.dot(on) + 0.1) + 1.7 * maxf(0.0, way.dot(Vector2(0.7071, 0.7071)))
+			if c < cost:
+				cost = c
+				best = q
+	return best
 
 
 func _giving(m, _a: Dictionary, t0: float, t1: float, hero) -> void:
-	if t0 == 0.0:
+	if not act.has("those"):
 		act["those"] = _to_raise(m, hero)
+		if act["those"].is_empty():
+			act["t"] = float(SCULPT_ACTS[I_BODIES]["long"])
+			return
+		act["go"] = _over(m, act["those"][0][1]["at"], hero)
+		act["s"] = 0.0
+	if act.has("go"):
+		# (he is over it in a moment, his mask on it)
+		var dt := t1 - t0
+		act["s"] += dt
+		act["t"] = 0.0
+		gt += dt * 2.0
+		_pic(m, "walk", gt)
+		if not _dash(m, act["go"], float(OVER["fast"]), dt) and float(act["s"]) < float(OVER["most"]):
+			return
+		act.erase("go")
+		m._set_list("fling", true)
+		m.face = (act["those"][0][1]["at"] as Vector2 - m.world).normalized()
 		say(m, "censor_brush_up", 0.8, true)
+		return
 	for i in 2:
 		var at: float = [0.38, 0.82][i]
 		var W: Array = act["those"].filter(func(q): return int(q[0]) == i).map(func(q): return q[1])
@@ -1527,6 +1870,7 @@ func _giving(m, _a: Dictionary, t0: float, t1: float, hero) -> void:
 			hero.kick(2.0)
 			_great()
 			later(0.2, stone.bind(m, "cenb_splash"))
+			_rising = clock + 1.6
 			var tip: Vector2 = Anew.brush(m)
 			var all: Array = (Busts.live.standing(int(W[0]["g"]), Busts.LESS) if int(W[0]["g"]) >= 0 else []) + W.filter(func(b): return b.has("lies"))
 			peril(m, "sculp:flung", m.world, {"dur": 0.5, "done": 1, "sx": tip.x, "sy": tip.y, "to": all.map(func(b): return Vector3(b["at"].x, b["at"].y, b["z"])), "no": randi()})
@@ -1566,6 +1910,13 @@ func _stands_up(m, b: Dictionary, n: int) -> void:
 		return
 	peril(m, "sculp:puddle", at, {"dur": 2.4, "a": 0.62, "no": randi(), "done": 1})
 	stone(m, "cenb_rise")
+	# (he needs a second and more for it: so the next stand up six to eight seconds after the last was broken)
+	_till_more = randf_range(4.6, 5.5)
+	# (the checks: how many at once)
+	if tale["rose"].is_empty() or clock - float(tale["rose"][-1][0]) > 3.0:
+		tale["rose"].append([snappedf(clock, 0.1), 1])
+	else:
+		tale["rose"][-1][1] += 1
 	Bodies.raise_one(m, at, who, from, TAU * n / 3.0 + 0.6)
 
 

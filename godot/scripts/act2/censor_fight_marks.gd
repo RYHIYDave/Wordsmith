@@ -1577,6 +1577,9 @@ static func _beam(P, c: CanvasItem, L, b: Dictionary, _t: float) -> void:
 	var side := f.orthogonal()
 	var long := _in_hall(o, f, float(Light.BEAM["long"]))
 	var from := New._at(o, Light.high(g) * 39.2)
+	if b.has("burns"):
+		_burns(c, b, from, New._at(b["at"] if b.has("at") and b["at"] is Vector2 else o + f * long * 0.7), k, _t)
+		return
 	var far := lerpf(float(Light.BEAM["near"]), float(Light.BEAM["far"]), long / float(Light.BEAM["long"])) * k
 	# (light in the air: from the eyes to the strip it lies on; strongest at the eyes)
 	var hot := Color(1.0, 0.9, 0.62, 0.42 * k)
@@ -1620,6 +1623,20 @@ static func _blades(c: CanvasItem, from: Vector2, a: Vector2, d: Vector2, k: flo
 		for q in [[0.0, 0.12 + o, 1.6], [0.12 + o, 0.26 + o, 1.3], [0.26 + o, 0.43 + o, 1.05], [0.43 + o, 0.62 + o, 0.82], [0.62 + o, 0.82 + o, 0.64], [0.82 + o, 1.0, 0.5]]:
 			var col := Color(1.0, 0.92, 0.68, float(B[2]) * float(q[2]) * k)
 			_quad(c, [e0.lerp(f0, q[0]), e1.lerp(f1, q[0]), e1.lerp(f1, q[1]), e0.lerp(f0, q[1])], [col, col, col, col])
+
+
+## ITS LOOK LEAVES THE FLOOR AND GOES UP to his ink across the day (`hole`: where it meets it), in a fifth of a second, narrow and strong; and burns there (censor_sculpture_marks.gd _burnt) till the light is through.
+static func _burns(c: CanvasItem, b: Dictionary, from: Vector2, was: Vector2, k: float, t: float) -> void:
+	var u: float = b["burns"]
+	var h: Vector3 = b["hole"]
+	var to := New._at(Vector2(h.x, h.y), h.z * 39.2)
+	var on := New._e(0.0, 0.2, u)
+	# (round, not straight across: its way is a turn of the head)
+	var at := from + (was - from).normalized().slerp((to - from).normalized(), on) * lerpf(was.distance_to(from), to.distance_to(from), on) if was.distance_to(from) > 1.0 else to
+	var out := (1.0 - New._e(0.85, 1.15, u)) * k
+	var w := (at - from).orthogonal().normalized() * lerpf(26.0, 13.0, on)
+	_blades(c, from, at + w, at - w, minf(1.6, 1.0 + 0.8 * on) * out, t)
+	_glow_at(c, from, 34.0 + 16.0 * on, Color("#fff0c0"), 0.5 * out, 1.0)
 
 
 ## THE STROKE THROUGH A SHAFT: across it up there, from him over the rows; it hangs, and runs down.

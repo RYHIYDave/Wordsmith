@@ -6,6 +6,7 @@
 ##   sculp:floor   the lanes of ink the heads leave where they roll.
 ##   sculp:puddle  the pool a body stands up out of, or falls into.     sculp:flung  ink off his brush in high arcs over a group.
 ##   sculp:foot    a stroke that has run against a great one's block: up its side, and round its foot.
+##   sculp:cut     his ink across the day's shafts in the air: it hangs there, drips, and is gone, and the shafts with it.     sculp:burnt  a head's look burns a hole into it, and the day comes back through.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -16,6 +17,7 @@ const Busts := preload("res://scripts/act2/censor_busts.gd")
 const Anew := preload("res://scripts/censor_anew.gd")
 const Boots := preload("res://scripts/act2/censor_boots.gd")
 const Word := preload("res://scripts/act2/censor_word.gd")
+const Light := preload("res://scripts/act2/censor_light.gd")
 const WAKE_STANDS := 0.95
 const SOAKS := 0.7
 const LANE_GOES := 0.2
@@ -364,10 +366,111 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			_wiped(P, c, p, t)
 		"sculp:home":
 			_home(P, c, p, t)
+		"sculp:cut":
+			_cut(c, p, t)
+		"sculp:burnt":
+			_burnt(c, p, t)
 		"sculp:lane":
 			if t >= 0.0 and t < 0.3:
 				pass
 	void_(P)
+
+
+## HIS STROKE ACROSS THE SHAFTS, from the outer edge of shaft `a` to that of shaft `b`, `z` up: where it begins (fat), where it ends (torn), on the screen. The drips under it hang straight down (`_across`).
+static func _over_shafts(a: int, b: int, S: Vector2, z: float) -> Array:
+	var x: float = 27.0 - Light.FALL.x * z
+	var sd := 1.0 if a > b else -1.0
+	var o := New._at(Vector2(x, Light.shaft_y(a, x, S) + sd * Light.BROAD * 0.9), z * 39.2)
+	var e := New._at(Vector2(x, Light.shaft_y(b, x, S) - sd * Light.BROAD * 1.5), z * 39.2)
+	return [o, e]
+
+
+## The painted stroke (assets/fx/censor_shaft_stroke.png, one of its five), laid from `o` to `e`, `fat` of its own breadth, from `u0` to `u1` of its way.
+static func _across(c: CanvasItem, o: Vector2, e: Vector2, row: int, fat: float, u0: float, u1: float, col := Color.WHITE) -> void:
+	if u1 <= u0:
+		return
+	var d := e - o
+	var turned := d.x < 0.0
+	# (its own left to right; from right to left it is the same picture seen in a glass)
+	c.draw_set_transform_matrix(Transform2D(d / 480.0, Vector2(0, fat), o))
+	c.draw_texture_rect_region(Marks.SHAFT_ART, Rect2(480.0 * u0, -44, 480.0 * (u1 - u0), 112), Rect2(480.0 * u0, 112 * (row % 5), 480.0 * (u1 - u0), 112), col)
+	c.draw_set_transform_matrix(Transform2D.IDENTITY)
+	void_(turned)
+
+
+## HIS INK ACROSS THE DAY: there at one swing, it hangs, sags and drips; then it goes from its torn end back.
+static func _cut(c: CanvasItem, p: Dictionary, t: float) -> void:
+	var q := _over_shafts(int(p["a"]), int(p["b"]), Vector2(p["sx"], p["sy"]), float(p["z"]))
+	var gone := New._e(0.85, 1.45, t)
+	var sag := Vector2(0, 16.0 * New._e(0.5, 1.45, t))
+	_across(c, q[0] + sag, q[1] + sag, int(p["n"]) * 2 + 1, 0.95 - 0.2 * gone, 0.0, minf(clampf(t / 0.11, 0.0, 1.0), 1.0 - gone))
+	_rain(c, q[0], q[1], int(p["no"]) % 97, 16, t - 0.12)
+
+
+## Drops of ink off a stroke in the air, from `o` to `e`, down to the floor.
+static func _rain(c: CanvasItem, o: Vector2, e: Vector2, no: int, n: int, t: float, late := 0.7) -> void:
+	for i in n:
+		var u := t - late * _h(i, no)
+		if u <= 0.0 or u > 0.72:
+			continue
+		var at := o.lerp(e, 0.04 + 0.7 * _h(i, no + 1)) + Vector2(0, 24.0 + 26.0 * u + 330.0 * u * u)
+		var big := 2.0 + 2.0 * float(i % 3 == 0)
+		var a := 1.0 - New._e(0.55, 0.72, u)
+		c.draw_rect(Rect2(at.round(), Vector2(big, big * 2.0 + 14.0 * u)), Color(New.DEEP, a))
+		c.draw_rect(Rect2(at.round() + Vector2(0, big), Vector2(1, 2)), Color("#a4bcd4", a))
+
+
+## THE DAY BURNS THROUGH: in the dark his ink still hangs across it, two strokes of it; a head's look (censor_fight_marks.gd _burns) meets it, a hole opens there, white, its rim aglow, and eats outward along the strokes; what is
+## left of them tears in pieces, that fall and drip; and the shafts stand there again.
+const BURN := {"seen": 0.2, "eats": [0.2, 0.62], "falls": 0.46}
+static func _burnt(c: CanvasItem, p: Dictionary, t: float) -> void:
+	var S := Vector2(p["sx"], p["sy"])
+	var z: float = p["z"]
+	var no: int = int(p["no"]) % 97
+	var hole := New._at(Vector2(p["x"], p["y"]), z * 39.2)
+	var seen := New._e(0.0, float(BURN["seen"]), t)
+	var eats := New._e(BURN["eats"][0], BURN["eats"][1], t)
+	var u := maxf(0.0, t - float(BURN["falls"]))
+	for n in 2:
+		var q := _over_shafts([4, 0][n], [2, 1][n] if n == 0 else 2, S, z)
+		# (what stands of it yet: in lengths, each falls by itself; the hole has eaten those next to it first)
+		for i in 5:
+			var u0 := i / 5.0
+			var u1 := (i + 1) / 5.0
+			var m: Vector2 = (q[0] as Vector2).lerp(q[1], (u0 + u1) / 2.0)
+			var near := m.distance_to(hole)
+			if near < 20.0 + 90.0 * eats and eats > 0.0:
+				continue
+			var v := maxf(0.0, u - 0.0012 * near - 0.1 * _h(i, no + n))
+			var off := Vector2((_h(i, no + 7) - 0.5) * 40.0 * v, 30.0 * v + 420.0 * v * v)
+			var a := seen * (1.0 - New._e(0.5, 0.72, v))
+			if a > 0.0:
+				_across(c, (q[0] as Vector2) + off, (q[1] as Vector2) + off, n * 2 + 1, 0.95 * (1.0 - 0.5 * v), u0, u1, Color(1, 1, 1, a))
+		_rain(c, q[0], q[1], no + n * 13, 15, u, 0.45)
+	var out := 1.0 - New._e(0.64, 0.86, t)
+	if eats <= 0.0 or out <= 0.0:
+		return
+	# (the hole: the day itself in it, a thin rim of fire where it bites, burnt black ink round that; torn like paper, longer along his strokes than across them)
+	# (the light is through: it is gone in the light, it does not fade)
+	var r := (5.0 + 36.0 * eats) * out
+	Marks._glow_at(c, hole, r * 2.0, Color("#ffd078"), 0.4 * out, 1.0)
+	if r < 3.0:
+		return
+	for ring in [[4.0, Color(New.DEEP, seen)], [1.5, Color("#c2461a")], [0.0, Color("#ffb04a")], [-3.0, Color("#e6e6da")]]:
+		var pts := PackedVector2Array()
+		for i in 64:
+			var an := TAU * i / 64.0
+			var way := Vector2(cos(an), sin(an))
+			var on := way.dot(Vector2(-0.894, 0.447))
+			var bite := 0.8 + 0.2 * sin(an * 3.0 + no) + 0.14 * sin(an * 7.0 + no * 1.7 + t * 5.0) + 0.16 * (_h(i, no + 3) - 0.5) + 0.2 * (_h(i / 4, no + 4) - 0.5)
+			pts.append(hole + way * maxf(1.0, r * bite * (0.42 + 1.5 * on * on) + float(ring[0]) * minf(1.0, eats * 3.0) * out))
+		c.draw_colored_polygon(pts, ring[1])
+	for i in 18:
+		var v := (t - float(BURN["eats"][0]) - 0.34 * _h(i, no + 21)) / 0.5
+		if v > 0.0 and v < 1.0:
+			var way := Vector2.from_angle(TAU * _h(i, no + 22)) * (44.0 + 60.0 * _h(i, no + 23))
+			var at := hole + way * v + Vector2(0, 70.0 * v * v - 26.0 * v)
+			c.draw_rect(Rect2(at.round(), Vector2(3, 3) if v < 0.5 else Vector2(2, 2)), Color("#ffb648").lerp(Color("#8a2f10"), v))
 
 
 ## THE LIGHT WIPED OFF THE HERO'S WEAPON, like wet paint: his brush draws it off in one smear, thick at the brush, torn into three strands and thinner to the weapon it came from; it lets go there, and is all in
