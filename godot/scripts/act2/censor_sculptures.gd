@@ -489,6 +489,17 @@ func end(m, a: Dictionary, hero) -> void:
 		rest = _breath
 
 
+## (THE FIRST EYES OF HIS THIRD ACT ARE THOSE OF A COLOSSAL HEAD THAT HAS ROLLED: they open from down there, and the light comes from the floor. The one that lies nearest the hero)
+func _first_eyes(hero) -> int:
+	var best := -1
+	for b in (Busts.live.list if Busts.here() else []):
+		var i := int(b["g"]) - 1
+		if b.has("lies") and int(b["is"]) == Busts.WHOLE and Light.whole(i) \
+				and (best < 0 or hero.world.distance_to(Light.GROUPS[i][0]) < hero.world.distance_to(Light.GROUPS[best][0])):
+			best = i
+	return best if best >= 0 else super(hero)
+
+
 ## HE DRAWS BREATH: before one who fights him up close he does not go round him, he stands, his mask to him, the brush down.
 ## AND HE IS NEVER HELD BY WHAT STANDS IN HIS HALL: in a crook of busts and stumps he goes round it by one hand till he is out (censor_busts.gd lead; he stood wedged behind a group for two seconds).
 var _led := {"held": false, "hand": 1.0}
@@ -537,6 +548,11 @@ func broken(m, a: Dictionary, hero) -> void:
 	if held != null:
 		_loose(m, hero)
 	super(m, a, hero)
+
+
+## (his end is long: he burns out, falls apart, and the words he has struck out fly free. The light that takes the hero home opened in the middle of it, before him: home_way.gd)
+func way_waits() -> float:
+	return 3.2
 
 
 func died(m) -> void:

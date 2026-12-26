@@ -24,6 +24,8 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "hall"
 	_season()
+	# (the words he carries are dealt with the floor, and one of them makes him a third harder: by the seed too)
+	M.visit_next = 9000 + (int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	M.go_to("floor15", "down")
 	await M._wait(1.0)
 	h = M.hero
@@ -801,6 +803,9 @@ const A1 := preload("res://scripts/act1/act1.gd")
 var _hides := false
 func _bare() -> void:
 	super()
+	# (nor the light that takes the hero home, once he is down)
+	if M.home_way != null and is_instance_valid(M.home_way):
+		M.home_way.set_process(false)
 	if not _hides:
 		_hides = true
 		M._monsters.stands.child_entered_tree.connect(func(q) -> void:
@@ -821,6 +826,10 @@ func _fight() -> void:
 	h.unhurt = true
 	h.world = Vector2(22.6, 43.0) if M._arg("bossintros") == "1" else M._spot_near(boss.world, 8.2, boss.world)
 	h._place()
+	# (the floor cleared, as check_boss_intro.gd has it: nobody comes in behind him)
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
 	M.loot.derive()
 	_taught()
 	var ears = null
@@ -968,8 +977,9 @@ func _fight() -> void:
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle, at %s, his last %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID), boss.world.snapped(Vector2(0.1, 0.1)), boss.h2.log_.slice(-3).map(func(q): return "%s %s" % [q[1], q[0]])])
 	var u := 0.0
+	var said_home := ""
 	var fell: Vector2 = boss.world
-	while u < (8.0 if bare else 4.0):
+	while u < (6.6 if bare else 7.0):
 		for d in M.loot._drops:
 			if d.get("node") != null and is_instance_valid(d["node"]):
 				d["node"].visible = false
@@ -979,6 +989,10 @@ func _fight() -> void:
 			h._turn((boss.world - h.world).normalized())
 		await _frame()
 		u += M.get_process_delta_time()
+		# (when the light that takes him home begins to come: way_waits)
+		if not bare and M.home_way != null and M.home_way.state != said_home:
+			said_home = M.home_way.state
+			print("CENSFIGHT %.1f s after his fall the way home: '%s'" % [u, said_home])
 	if RenderingServer.frame_post_draw.is_connected(_keep):
 		RenderingServer.frame_post_draw.disconnect(_keep)
 	await _snap("end")

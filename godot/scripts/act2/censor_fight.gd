@@ -684,15 +684,20 @@ func _turns(m, hero) -> bool:
 		next = 0
 		m.mgr.loot.say("The faces open their eyes", Color("#ffe2a0"))
 		# (the first of them by itself, the one nearest the hero, and straight at him: so it is seen what they can)
-		var g := 0
-		for i in Light.GROUPS.size():
-			if not Light.whole(i):
-				continue
-			if not Light.whole(g) or hero.world.distance_to(Light.GROUPS[i][0]) < hero.world.distance_to(Light.GROUPS[g][0]):
-				g = i
-		_open(m, g, m.world)
+		_open(m, _first_eyes(hero), m.world)
 		_blind_cd = 0.0
 	return false
+
+
+## Whose they are.
+func _first_eyes(hero) -> int:
+	var g := 0
+	for i in Light.GROUPS.size():
+		if not Light.whole(i):
+			continue
+		if not Light.whole(g) or hero.world.distance_to(Light.GROUPS[i][0]) < hero.world.distance_to(Light.GROUPS[g][0]):
+			g = i
+	return g
 
 
 ## (no blow of the hero's, however great, goes past an act of his; what takes him many times over is no blow, but a check's or a key's: then he falls)
