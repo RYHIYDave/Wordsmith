@@ -84,7 +84,8 @@ function paint(m: Man): Px {
   // (between his brows, at his eyes' corners: he is old)
   const thin = (m0: Mask | null, ps: readonly P2[], w: number, tone: string): void => { c.stroke(m0, ps.map((q, i) => [q[0], q[1], i === 0 || i === ps.length - 1 ? w * 0.5 : w] as const), tone, true); };
   // the hollows his eyes lie in
-  for (const s of [-1, 1]) c.on(skin, [F(s * 2, -4), F(s * 7, -7), F(s * 13, -5), F(s * 14.4, 1), F(s * 11, 4.6), F(s * 6, 5), F(s * 2.8, 3)], SKIN[1]);
+  for (const s of [-1, 1]) c.on(skin, [F(s * 2, -4), F(s * 7, -7), F(s * 13, -5), F(s * 14.4, 1), F(s * 11, 4.6), F(s * 6, 5), F(s * 2.8, 3)], s < 0 ? SKIN[2] : SKIN[1]);
+  c.on(skin, [F(-2.2, -4), F(-3.6, -4.6), F(-7, -3.2), F(-12, -2.4), F(-13.6, 0.4), F(-11.6, 3.4), F(-7, 4), F(-3.6, 3)], SKIN[1]);
   for (const s of [-1, 1]) { thin(skin, [F(s * 1.5, -9.6), F(s * 1.1, -7.4), F(s * 1.9, -5)], 0.9, s < 0 ? SKIN[2] : SKIN[1]); thin(skin, [F(s * 11.6, 5.4), F(s * 13, 6.4), F(s * 14, 8.6)], 0.8, s < 0 ? SKIN[3] : SKIN[2]); }
   c.on(skin, [F(-12.6, 6.6), F(-9.4, 7.6), F(-6.6, 8.4), F(-9, 9.6), F(-12.4, 9)], SKIN[5]);
   // eyes
@@ -134,7 +135,8 @@ function paint(m: Man): Px {
   L([[0, 21, 13], [0, 32, 14]], [[-1, 108, 13], [3, 136, 8]], SNOW[4], undefined, SNOW[3], SNOW[2]);
   // his mouth: a dark line and the lip under it
   const [ml, mr] = m.mouth ?? [0, 0];
-  c.form([F(-3, 21.4, 3), F(0, 20.8, 4), F(3, 21.4, 3), F(1.8, 23.4, 3), F(-1.8, 23.4, 3)], SKIN[2]);
+  const under = c.form([F(-2.8, 21.4, 3), F(0, 20.8, 4), F(2.8, 21.4, 3), F(1.7, 23.1, 3), F(-1.7, 23.1, 3)], SKIN[3]);
+  c.on(under, [F(0.4, 20, 4), F(4, 20, 3), F(4, 25, 3), F(-3, 25, 3), F(-1, 22.6, 4)], SKIN[2]);
   // the moustache, two great locks
   const [ll, lr] = m.lift ?? [0, 0];
   c.form([F(-8, 15, 3), F(8, 15, 3), F(6.4, 20.6, 4), F(0, 20.8, 5), F(-6.4, 20.6, 4)], SNOW[3]);

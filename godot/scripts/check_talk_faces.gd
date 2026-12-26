@@ -30,7 +30,11 @@ func run(M, h, dir: String) -> void:
 	h.world = M._free_near(M.town.smith_at() + Vector2(1.3, 0.4))
 	h._place()
 	await M._wait(1.2)
+	# (what he calls out as one comes near is over)
 	M._speech.talk_line = {}
+	await M._wait(0.4)
+	M._speech.talk_line = {}
+	await M._wait(0.1)
 	for q in SAID:
 		Faces.TALK_FACES = q[0] != "now"
 		Faces.LOOK = q[0]
