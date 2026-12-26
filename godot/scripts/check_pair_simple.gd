@@ -6,6 +6,7 @@
 ##   `--what=signs [--tries=60]`  the hero set down at random round the edge of what trembles, the move played: is he struck where it trembled, and only there (`--pictures=0`: no pictures)
 ##   `--what=fight --hero=warrior|ranger [--from=near|far] [--hand=good|middling|never] [--fights=3] [--secs=200]`  whole fights, both sides' lives the game's own: how long, each move how often begun
 ##                 and how often it struck, the openings, the gaps, the sounds. PAIRSIMPLE lines.
+##   `--what=entrance [--every=0.2] [--from=0 --till=11]`  they come in: a picture every so often: in_<ms>.png; nothing of it left behind it (`--pictures=0`: only that)
 ##   `--what=film --hero=... --from=...`  one fight from the entrance on, nothing on the glass (`--barefilm=1`), for tools/clean_film.sh
 extends RefCounted
 
@@ -49,6 +50,8 @@ func run(main, hero, d: String) -> void:
 			await _signs()
 		"fight":
 			await _fights()
+		"entrance":
+			await _entrance()
 		"film":
 			await _film()
 	print("PAIRSIMPLE done")
@@ -662,6 +665,56 @@ func _fights() -> void:
 
 
 ## (tools/clean_film.sh pair) From before the entrance on.
+## THEY COME IN, as the game has it: the hero walks up to the yard, the scene takes him.
+func _entrance() -> void:
+	await _floor13()
+	h.unhurt = true
+	h.world = M._spot_near(sa.world, 9.2, sa.world)
+	h._place()
+	_taught()
+	print("PAIRSIMPLE ENTRANCE he waits: %s, she %s; scene %s; yard's middle %s" % [sa.h2.pic, ql.h2.pic, sa.has_meta("pair_anew_scene"), D.mid])
+	var w := 0.0
+	var due := float(_a("from", "0"))
+	var every := float(_a("every", "0.2"))
+	var till := float(_a("till", "11"))
+	var began := -1.0
+	var mem0 := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6
+	var most := 0.0
+	var ended := -1.0
+	var hurt := 0.0
+	var life0: float = h.life
+	RenderingServer.render_loop_enabled = false
+	while w < 40.0:
+		# (once the scene has him his feet are the scene's)
+		if sa.waits and (sa.cine == null or sa.cine.waiting):
+			_go(sa.world - h.world)
+		elif sa.cine == null:
+			h.auto_dir = Vector2.ZERO
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+		var c = sa.cine
+		if c != null and not c.waiting:
+			if began < 0.0:
+				began = w
+				print("PAIRSIMPLE ENTRANCE begins at %.1f s, the hero %.1f from the middle" % [w, h.world.distance_to(D.mid)])
+		elif began >= 0.0 and ended < 0.0:
+			ended = w - began
+			print("PAIRSIMPLE ENTRANCE over after %.2f s: he %s at %s, she %s at %s, the hero at %s (from the middle)" % [ended, sa.h2.pic, (sa.world - D.mid).snapped(Vector2(0.1, 0.1)), ql.h2.pic, (ql.world - D.mid).snapped(Vector2(0.1, 0.1)), (h.world - D.mid).snapped(Vector2(0.1, 0.1))])
+		hurt = maxf(hurt, life0 - h.life)
+		most = maxf(most, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1e6)
+		if began >= 0.0:
+			var t := w - began
+			if t > till:
+				break
+			# (drawn only for the two pictures before each one kept: needs --fixed-fps)
+			RenderingServer.render_loop_enabled = _a("pictures") != "0" and t >= due - 0.07
+			if t >= due and _a("pictures") != "0":
+				due += every
+				await _snap("in_%05d" % roundi(t * 1000.0))
+	RenderingServer.render_loop_enabled = true
+	print("PAIRSIMPLE ENTRANCE most held %.1f MB, %.1f as he came in; harm done to him %.0f; scene left: %s; first scene of the fight: %s" % [most, mem0, hurt, sa.has_meta("pair_anew_scene"), D.told])
+
+
 func _film() -> void:
 	REACT = float(_a("react", "0.42"))
 	BLIND = int(_a("blind", "7"))
@@ -680,7 +733,6 @@ func _film() -> void:
 	var w := 0.0
 	while w < 30.0 and (sa.waits or sa.cine != null):
 		h.unhurt = true
-		h.auto_dir = Vector2.ZERO
 		if sa.cine == null or sa.cine.waiting:
 			_go(sa.world - h.world)
 		await M.get_tree().process_frame

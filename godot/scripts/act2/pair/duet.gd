@@ -167,12 +167,8 @@ func step(dt: float, h) -> void:
 	_frame = f
 	hero = h
 	clock += dt
-	if yard == null and (up(sa) or up(ql)):
-		_find_mid()
-		yard = Yard.of(mgr, mid)
-	if room == null:
-		room = Room.of(mgr.perils, "setts")
-		_over_the_shades.call_deferred()
+	if yard == null and (up(sa) or up(ql)) or room == null:
+		sets_up()
 	now = []
 	_watch_him(dt)
 	yard.step(dt)
@@ -186,6 +182,21 @@ func step(dt: float, h) -> void:
 	_run(dt)
 	_air_shades()
 	_see()
+
+
+## The yard with its washing, and what moves its stones (their entrance has them made as the floor is laid: boss_cines/scraper_anew.gd).
+func sets_up() -> void:
+	if yard == null:
+		_find_mid()
+		yard = Yard.of(mgr, mid)
+	if room == null and mgr.perils != null:
+		room = Room.of(mgr.perils, "setts")
+		_over_the_shades.call_deferred()
+
+
+## (their entrance: the paving hops a little round `p`)
+func scar_at(p: Vector2, r: float, secs: float) -> void:
+	_scar("clap", disc(p, r), secs, 1.0, 4.0, 7.0, 0.04, 0.3)
 
 
 func _run(dt: float) -> void:

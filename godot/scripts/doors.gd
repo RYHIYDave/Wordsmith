@@ -73,6 +73,9 @@ static func lines_of(kind: String) -> Array:
 	if kind == "gqueen" and preload("res://scripts/gqueen_anew.gd").DRAWN == "gqueen_fight":
 		var one: String = load("res://scripts/act3/gqueen_fight.gd").LINE_AS_SHE_COMES
 		return [] if one == "" else [one]
+	# (the lobster and the crane, off, are animals: neither says a word)
+	if kind in ["scraper", "quill"] and preload("res://scripts/pair_anew.gd").PAIR_ANEW:
+		return []
 	return LINES.get(kind, [])
 
 

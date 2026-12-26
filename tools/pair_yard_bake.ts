@@ -1,6 +1,6 @@
 // WHAT BREAKS IN THE PAIR'S YARD, BAKED (src/art/pair_yard.ts):  npx tsx tools/pair_yard_bake.ts [look.png]     godot/assets/monsters/pair_yard.png and .json: name -> [x, y, w, h, where it stands in it]
 import { writeFileSync } from 'node:fs';
-import { YARD, paintYard } from '../src/art/pair_yard';
+import { BITS, YARD, paintYard } from '../src/art/pair_yard';
 import { encodePng } from './png.mjs';
 const got = YARD.map((n) => {
   const { px, ax, ay } = paintYard(n), { w: W, h: H, d } = px;
@@ -8,7 +8,7 @@ const got = YARD.map((n) => {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { n, d, W, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1, ax: ax - x0, ay: ay - y0 };
 });
-const W = got.reduce((s, g) => s + g.w + 1, 0), H = Math.max(...got.map((g) => g.h)), out = Buffer.alloc(W * H * 4), where: Record<string, unknown> = { bits: YARD.length - 1 };
+const W = got.reduce((s, g) => s + g.w + 1, 0), H = Math.max(...got.map((g) => g.h)), out = Buffer.alloc(W * H * 4), where: Record<string, unknown> = { bits: BITS };
 let x = 0;
 for (const g of got) {
   for (let r = 0; r < g.h; r++) Buffer.from(g.d.buffer, g.d.byteOffset + ((g.y0 + r) * g.W + g.x0) * 4, g.w * 4).copy(out, (r * W + x) * 4);

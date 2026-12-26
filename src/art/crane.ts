@@ -14,7 +14,7 @@ import type { PaintView } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import type { Painted7 } from './lobster';
-import { BEAK, BLACK, BURN, CROWN, D, GOLD, HORN, LEG, PINKED, WHITE, at3, bones, clamp, cutFloor, mixn, sq, turn, worldOf } from './pair_kit';
+import { BEAK, BLACK, BURN, CROWN, D, GOLD, HORN, LEG, PINKED, WHITE, at3, bones, clamp, cutFloor, mixn, ownOf, ownWay, sq, turn, worldOf } from './pair_kit';
 import type { Place } from './pair_kit';
 
 export const CR_CANVAS = { w: 600, h: 540, ax: 300, ay: 390 } as const;
@@ -45,6 +45,10 @@ export interface CrPose extends Place {
   eye: number;
   glint: number;
   alive: boolean;
+  /** (her entrance alone, art/pair_entrance.ts) HER LEFT WING HELD ACROSS HER BREAST LIKE A SHEET ON A LINE: how much (0 to 1); where its arm points: 0 across to her right, 90 up, 180 out to her
+   * left; how far its hand is folded back behind it (1) or swung out (0); the wind in its hem (a round); where the end at her shoulder hangs, over the floor; how broad it is drawn out (times
+   * her arm), how long it hangs. */
+  cape?: { k: number; at: number; hand: number; wave: number; from: V3; wide: number; long: number };
 }
 
 // --- HOW SHE IS BUILT ------------------------------------------------------------------------------------------------------------------------------------
@@ -84,6 +88,7 @@ export function craneSolid(P: CrPose): Solid7 {
   b.fire = PINKED;
   const W = (p: V3): V3 => worldOf(P, p), O = W([0, 0, 0]), T = (v: V3): V3 => sub(W(v), O);
   // --- her stuffs ---
+  const tucked = !!P.cape && P.cape.k > 0.9 && P.cape.hand > 0.5, thin = tucked ? 0.2 : 0;
   const white = b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.12, least: 1, whole: 5 });
   const down = b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.1, least: 1, whole: 4, paint: (u, v, t) => (hash(Math.floor(u * 7), Math.floor(v * 14 + (Math.floor(u * 7) & 1) * 0.5), 3) > 0.84 && t > 1 ? -1 : 0) });
   const black = b.stuff({ ramp: BLACK, gain: 1.5, lift: -0.1, gloss: 0.93, shine: 1, whole: 3 });
@@ -92,7 +97,7 @@ export function craneSolid(P: CrPose): Solid7 {
     if (u > from + 0.12 * (hash(Math.floor(v * 5), seed, 2) - 0.5)) return [black, clamp(t - 2, 0, 5)];
     return Math.abs(v - 0.5) < 0.1 && u > 0.12 ? -1 : 0;
   };
-  const plumeM = [0, 1, 2].map((i) => b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.12, least: 1, whole: 5, bold: 1.1, paint: ink(i, 9) }));
+  const plumeM = [0, 1, 2].map((i) => b.stuff({ ramp: WHITE, gain: 1.35 - 2.2 * thin, lift: 0.12 + thin, least: tucked ? 2 : 1, whole: 5, bold: 1.1, paint: ink(i, 9) }));
   const fingerM = [0, 1, 2].map((i) => b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.12, least: 1, whole: 4, bold: 1.15, paint: ink(i + 4, 0.36) }));
   const under = b.stuff({ ramp: GOLD, gain: 0.75, lift: 0.22, least: 2, whole: 4, paint: (u, v, t) => (Math.abs(v - 0.5) < 0.12 && u > 0.1 ? -2 : 0) });
   const underF = b.stuff({ ramp: GOLD, gain: 0.75, lift: 0.22, least: 2, whole: 4, paint: (u, v, t) => (u > 0.42 + 0.1 * hash(Math.floor(v * 4), 3, 2) ? [black, clamp(t - 2, 0, 4)] : Math.abs(v - 0.5) < 0.12 ? -2 : 0) });
@@ -121,52 +126,60 @@ export function craneSolid(P: CrPose): Solid7 {
   const slate = (x: number, deg: number, L: number, w: number): void => { const c = Math.cos(deg * D), s = Math.sin(deg * D), k = Math.sqrt(Math.max(0.1, 1 - (x / 31) ** 2)); const n = norm(at3(mul(bz, c), by, s)), p = at3(at3(mul(bx, x), bz, c * 13.2 * k), by, s * 13.6 * k); feather('slate', at3(p, n, 0.4), norm(at3(mul(bx, -1), n, 0.12, [0, 0, 1], -0.35)), n, L, w, plumeM[count % 3], -1, [0, 0, 0], 0.3, 0.46); };
   for (const [x, L, w, degs] of [[6, 21, 13, [118, -118, 150, -150, 180]], [16, 20, 12, [30, -30, 90, -90, 128, -128, 165, -165]], [23, 16, 10, [0, 52, -52, 104, -104, 150, -150]]] as const) for (const d of degs) slate(x, d, L, w);
   // her tail: short, white; the black plumes that hang over it are the innermost of her folded wings
-  for (const k of [-2, 2, -1, 1, 0]) feather('tail', at3(mul(bx, -25), by, k * 1.6, bz, 1.5), norm(turn(at3(mul(bx, -1), by, k * 0.14, bz, -0.2), [0, 1, 0], P.tail)), bz, 24 - Math.abs(k) * 2, 7, plumeM[count % 3], under);
+  // (drawn in behind her wing as it hangs across her: nothing of her shows under it but her legs)
+  if (!tucked) for (const k of [-2, 2, -1, 1, 0]) feather('tail', at3(mul(bx, -25), by, k * 1.6, bz, 1.5), norm(turn(at3(mul(bx, -1), by, k * 0.14, bz, -0.2), [0, 1, 0], P.tail)), bz, 24 - Math.abs(k) * 2, 7, plumeM[count % 3], under);
 
   // --- HER WINGS ---------------------------------------------------------------------------------------------------------------------------------------------
-  const sp = clamp(P.open), op = clamp(sp * 1.35), shutM = b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.02, least: 1, whole: 5 }), backS = sp > 0.3 ? under : shutM, backF = sp > 0.3 ? underF : shutM;
+  const sp0 = clamp(P.open), shutM = b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.02, least: 1, whole: 5 }), ck0 = P.cape ? clamp(P.cape.k) : 0;
   for (const side of [1, -1]) {
-    const sh = at3(at3(mul(bx, SHOULDER[0]), by, side * mixn(9.4, SHOULDER[1], sp)), bz, SHOULDER[2] - 2 * (1 - sp));
+    const ck = side > 0 ? ck0 : 0, sp = Math.max(sp0, ck), op = clamp(sp * 1.35), lined = sp > 0.3 && !(ck > 0.5 && P.cape!.at < 40), backS = lined ? under : shutM, backF = lined ? underF : shutM;
+    if (tucked && side < 0) continue;
+    const sh = lerp3(at3(at3(mul(bx, SHOULDER[0]), by, side * mixn(9.4, SHOULDER[1], sp)), bz, SHOULDER[2] - 2 * (1 - sp)), ck ? ownOf(P, P.cape!.from) : [0, 0, 0], ck), wide = ck ? mixn(1, P.cape!.wide, ck) : 1, drop = ck ? (P.cape!.long - WING.sec) * ck : 0;
     const dirAt = (up: number, fwd: number): V3 => norm([Math.sin(fwd * D), side * Math.cos(up * D) * Math.cos(fwd * D), Math.sin(up * D)]);
     const foldIn = norm([-0.94, side * 0.07, -0.2]), foldOut = norm([-0.9, side * -0.14, -0.34]);
-    const inD = norm(lerp3(foldIn, dirAt(P.lift, 14 + P.sweep), op)), outD = norm(lerp3(foldOut, dirAt(P.lift + P.bend, -10 + P.sweep * 1.5), op));
-    const wrist = at3(sh, inD, mixn(17, WING.arm, sp)), tip = at3(wrist, outD, mixn(9, WING.hand, sp));
+    let inD = norm(lerp3(foldIn, dirAt(P.lift, 14 + P.sweep), op)), outD = norm(lerp3(foldOut, dirAt(P.lift + P.bend, -10 + P.sweep * 1.5), op));
+    // (across her: the way its arm goes, the way its feathers hang, the side it shows)
+    const ca = (P.cape?.at ?? 0) * D, chand = (P.cape?.hand ?? 0) * ck, cin = ownWay(P, norm([0.5 * Math.sin(ca), -Math.cos(ca), 0.87 * Math.sin(ca)])), chang = sq(ownWay(P, [-0.4 * (ca / Math.PI), -0.9 * Math.sin(ca), -1]), cin), cup = norm(cross(cin, chang)), cout = norm(at3(mul(cin, Math.cos(chand * 165 * D)), chang, Math.sin(chand * 165 * D)));
+    if (ck) { inD = norm(lerp3(inD, cin, ck)); outD = norm(lerp3(outD, cout, ck)); }
+    const wrist = at3(sh, inD, mixn(17, WING.arm, sp) * wide), tip = at3(wrist, outD, mixn(9, WING.hand, sp));
     // (the upper side of the wing; `back`: from its fore edge to its hind one)
     const plane = (d: V3): { up: V3; back: V3 } => {
       const b0 = sq([-1, 0, 0], d), u0 = norm(cross(d, b0)), u1 = dot(u0, [0, 0, 1]) + 0.35 * dot(u0, [0, side, 0]) * (Math.abs(d[2]) > 0.9 ? 1 : 0) < 0 ? mul(u0, -1) : u0, tw = turn(b0, d, -side * P.twist * op);
       return { up: norm(lerp3([0, side, 0.28], turn(u1, d, -side * P.twist * op), op)), back: norm(lerp3([-0.86, 0, -0.5], tw, op)) };
     };
-    const pI = plane(inD), pO = plane(outD), lagO = mul(pO.up, Math.sin(P.flex * D) * WING.prim * 0.62 * sp), lagI = mul(pI.up, Math.sin(P.flex * D) * WING.sec * 0.3 * sp);
+    const own = (q: { up: V3; back: V3 }): { up: V3; back: V3 } => (ck ? { up: norm(lerp3(q.up, cup, ck)), back: norm(lerp3(q.back, chang, ck)) } : q), pI = own(plane(inD)), pO = own(plane(outD));
+    const waves = (i: number): V3 => (ck ? mul(cup, ck * 5 * Math.sin((P.cape?.wave ?? 0) * Math.PI * 2 + i * 0.85)) : [0, 0, 0]);
+    const lagO = mul(pO.up, Math.sin(P.flex * D) * WING.prim * 0.62 * sp), lagI = mul(pI.up, Math.sin(P.flex * D) * WING.sec * 0.3 * sp);
     // the black plumes nearest her body: folded they hang over her tail
     for (let i = 2; i >= 0; i--) {
       const k = i / 2, r = lerp3(sh, wrist, 0.1 + 0.16 * k), open = norm(at3(pI.back, inD, 0.02 + 0.1 * k)), shut = norm([-0.86, side * (0.0 + 0.07 * k), -0.38 - 0.12 * k]);
-      feather('drape', at3(at3(at3(r, [-1, 0, 0], 19 * (1 - sp)), [0, 0, 1], (2.5 - 3 * k) * (1 - sp)), pI.up, 1.4 + 0.8 * k + 1.8 * (1 - sp) - (1 - sp) * (1 - k) * 3), norm(lerp3(shut, open, op)), pI.up, mixn(40 - 4 * k, 37, sp), 10, blackF, blackF, at3(at3(mul(lagI, 0.8), [0, 0, 1], -17 * (1 - sp)), [1, 0, 0], 5 * (1 - sp)), 0.34, 0.36);
+      feather('drape', at3(at3(at3(r, [-1, 0, 0], 19 * (1 - sp)), [0, 0, 1], (2.5 - 3 * k) * (1 - sp)), pI.up, 1.4 + 0.8 * k + 1.8 * (1 - sp) - (1 - sp) * (1 - k) * 3), norm(lerp3(shut, open, op)), pI.up, mixn(40 - 4 * k, 37, sp) + (drop + 3 - 3 * k) * ck, 10 + 5 * ck, ck > 0.4 ? plumeM[i % 3] : blackF, ck > 0.4 ? backS : blackF, at3(at3(mul(lagI, 0.8), [0, 0, 1], -17 * (1 - sp)), [1, 0, 0], 5 * (1 - sp)), 0.34, mixn(0.36, 0.6, ck));
     }
     // the great ones at her hand, spread like fingers, black to their ends
     const PR = 8, SE = 7;
     for (let i = PR - 1; i >= 0; i--) {
-      const k = i / (PR - 1), r = lerp3(tip, wrist, k), a = (8 + 66 * k ** 0.9) * D, open = norm(at3(mul(outD, Math.cos(a)), pO.back, Math.sin(a)));
+      const k = i / (PR - 1), r = at3(lerp3(tip, wrist, k), pO.up, -2.6 * chand), a = (8 + 66 * k ** 0.9) * D, open = norm(lerp3(norm(at3(mul(outD, Math.cos(a)), pO.back, Math.sin(a))), pO.back, chand));
       const shut = norm([-0.95 + 0.08 * k, side * (-0.02 + 0.06 * k), -0.24 - 0.22 * k]);
-      feather('prim', at3(r, pO.up, -0.9 + 0.3 * k + (1 - sp) * (1.0 - 1.5 * k)), norm(lerp3(shut, open, op)), pO.up, mixn(30 - 6 * k, WING.prim - 9 * k, sp), mixn(6.6, 11, sp), fingerM[i % 3], backF, mul(lagO, 1 - 0.55 * k), 0.26, 0.34);
+      feather('prim', at3(r, pO.up, -0.9 + 0.3 * k + (1 - sp) * (1.0 - 1.5 * k)), norm(lerp3(shut, open, op)), pO.up, mixn(30 - 6 * k, WING.prim - 9 * k, sp) * (1 - 0.5 * chand), mixn(6.6, 11, sp), fingerM[i % 3], backF, add(mul(lagO, 1 - 0.55 * k), waves(i + 1)), 0.26, 0.34);
     }
     // the ones along her arm
     for (let i = SE - 1; i >= 0; i--) {
       const k = i / (SE - 1), r = lerp3(wrist, sh, k * 0.86), open = norm(at3(pI.back, inD, 0.22 - 0.2 * k)), shut = norm([-0.86, side * 0.05, -0.42 - 0.12 * k]);
-      feather('sec', at3(r, pI.up, -0.5 + (1 - sp) * (1.8 + 0.5 * k)), norm(lerp3(shut, open, op)), pI.up, mixn(26 - 5 * k, WING.sec - 2 * k, sp), mixn(9.8, 12.4, sp), plumeM[i % 3], backS, mul(lagI, 1 - 0.5 * k), 0.26, 0.46);
+      feather('sec', at3(r, pI.up, -0.5 + (1 - sp) * (1.8 + 0.5 * k)), norm(lerp3(shut, open, op)), pI.up, mixn(26 - 5 * k, WING.sec - 2 * k, sp) + drop, mixn(9.8, 12.4, sp) * wide, plumeM[i % 3], backS, add(mul(lagI, 1 - 0.5 * k), waves(i)), 0.26, mixn(0.46, 0.64, ck));
     }
     // two rows of short ones over their roots
     for (const [row, L] of [[1, 21], [2, 13]] as const) for (let i = 6; i >= 0; i--) {
       const k = i / 6, on = k < 0.36, r = on ? lerp3(tip, wrist, k / 0.36) : lerp3(wrist, sh, (k - 0.36) / 0.66), q = on ? pO : pI;
       const open = norm(at3(q.back, on ? outD : inD, on ? 0.7 - k : 0.16)), shut = norm([-0.9, side * 0.06, -0.38]);
-      feather('cov', at3(r, q.up, 0.8 * row + (1 - sp) * 2.2), norm(lerp3(shut, open, op)), q.up, mixn(L * 0.95, L * 1.15, sp), mixn(10.5, 12.5, sp), plumeM[(i + row) % 3], backS, [0, 0, 0], 0.26, 0.48);
+      feather('cov', at3(r, q.up, 0.8 * row + (1 - sp) * 2.2), norm(lerp3(shut, open, op)), q.up, mixn(L * 0.95, L * 1.15, sp), mixn(10.5, 12.5, sp) * wide, plumeM[(i + row) % 3], backS, [0, 0, 0], 0.26, 0.48);
     }
     // the arm in it, along its fore edge
     b.loft(`arm${side}`, white, along([{ p: W(at3(sh, pI.up, 0.6)), x: 5.6, y: 5 }, { p: W(at3(lerp3(sh, wrist, 0.5), pI.up, 0.8)), x: 5, y: 4.4 }, { p: W(at3(wrist, pI.up, 0.7)), x: 4, y: 3.6 }, { p: W(at3(tip, pO.up, 0.3)), x: 1.8, y: 1.6 }], T([0, 0, 1]), 7), { cap: [true, true] });
   }
 
   // --- HER NECK: white at its root, black from there up, a white line down its nape -------------------------------------------------------------------------------
-  const { ps } = neckOf(P, 16), h = headOf(P);
-  {
+  const { ps } = neckOf(P, 16), h = headOf(P), away = tucked && P.eye <= 0;
+  if (!away) {
     const nm = b.stuff({ ramp: BLACK, gain: 1.5, lift: 0.02, gloss: 0.9, shine: 1, whole: 3, paint: (u, v, t) => {
       const e = 0.3 + 0.14 * (hash(Math.floor(v * 9), 4, 3) - 0.3);
       if (u < e) return [white, clamp(t + 2, 1, 6)];
@@ -185,7 +198,7 @@ export function craneSolid(P: CrPose): Solid7 {
   }
 
   // --- HER HEAD: a wedge, black in the cheek, the eye burning in it; the crown; the beak ---------------------------------------------------------------------------
-  {
+  if (!away) {
     const H = (f: number, l: number, u: number): V3 => W(at3(at3(h.c, h.f, f), h.l, l, h.u, u));
     const R = (f: number, w: number, up: number, low: number, mid = 0): V3[] => Array.from({ length: 12 }, (_, j) => { const a = ((j + 0.5) / 12) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return H(f, s * w, mid + 0.6 + c * (c > 0 ? up : low)); });
     const hm = b.stuff({ ramp: BLACK, gain: 1.5, lift: 0.0, gloss: 0.92, shine: 1, whole: 3, paint: (u, v, t) => (u < 0.42 && Math.abs(v - 0.5) > 0.2 ? [white, clamp(t + 2, 1, 6)] : 0) });

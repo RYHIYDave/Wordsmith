@@ -7,6 +7,7 @@ import { stage } from './skin';
 import { add } from './skeleton';
 import type { V3 } from './skeleton';
 import { at3 } from './pair_kit';
+import { IRON, WOOD } from './pair_entrance';
 
 /** Willow, peeled: the yard's own wood (src/art/millrace_anew.ts RAMPS), a tone warmer. */
 export const WICKER = ramp7('#2a1f3e', '#4a3448', '#6c4c4e', '#8c6450', '#b28662', '#d8ae7c', '#f4e0b4');
@@ -38,9 +39,33 @@ function bit(b: Solid7, n: number): void {
   else { const p = [0, 1, 2, 3].map((i) => [-9, -3, 4, 10].map((x, j): V3 => [x + 2 * (hash(i, j, n) - 0.5), (i - 1.5) * 6 + 2 * (hash(j, i, n) - 0.5), 2 + 3 * Math.sin(i * 1.4 + j * 1.9 + n)])); b.loft('rag', l, p, { open: true, back: l }); }
   void at3;
 }
-export const YARD = ['basket', 'bit0', 'bit1', 'bit2', 'bit3', 'bit4'] as const;
-export function paintYard(name: (typeof YARD)[number]): { px: Px; ax: number; ay: number } {
+/** WHAT IS LEFT OF THE GREAT TUB (their entrance): its staves, two kinds, each in eight places of a turn (in the air) and in four ways it lies; its hoops, sprung, in pieces; the board. */
+function stave(b: Solid7, kind: number, d: V3, w: V3, L: number): void {
+  const n: V3 = [d[1] * w[2] - d[2] * w[1], d[2] * w[0] - d[0] * w[2], d[0] * w[1] - d[1] * w[0]], c: V3 = [0, 0, Math.max(3, Math.abs(d[2]) * L * 0.5)];
+  const m = b.stuff({ ramp: WOOD, gain: 1.45, lift: 0.06, whole: 2, paint: (u, v) => { if (u < 0.12 || u > 0.7 && u < 0.8) return -2; const g = Math.floor(v * 16); return hash(g, kind, 7) > 0.62 && hash(Math.floor(u * 8), g, 3) > 0.4 ? -1 : 0; } });
+  const rows = [-0.5, -0.2, 0.2, 0.46, 0.5].map((q, i) => { const h = i === 4 ? 4.2 : 7.4, bow = 3 * (1 - 4 * q * q), e = i === 4 ? 0 : 2 * (hash(i, kind, 2) - 0.5); return [[h, 2], [-h, 2], [-h, -2], [h, -2]].map(([x, y]): V3 => at3(at3(c, d, q * L + (i > 2 ? 3 * (x > 0 ? hash(kind, 4, 4) : -hash(kind, 5, 5)) : 0)), w, x + e, n, y + bow)); });
+  b.loft('stave', m, rows, { cap: [true, true] });
+}
+const turnOf = (k: number, n: number): { d: V3; w: V3 } => { const a = (k / n) * Math.PI; return { d: [Math.cos(a) * 0.62, Math.cos(a) * 0.62, Math.sin(a) * 0.88], w: [0.6, -0.7, 0.3] }; };
+function wreck(b: Solid7, name: string): void {
+  const [what, kind, k] = [name.replace(/\d.*/, ''), Number(name.match(/\d/)?.[0] ?? 0), Number(name.split('_')[1] ?? 0)];
+  if (what === 'stave') { const { d, w } = turnOf(k, 8), l = Math.hypot(...d), e: V3 = [d[0] / l, d[1] / l, d[2] / l], q = w[0] * e[0] + w[1] * e[1] + w[2] * e[2], s: V3 = [w[0] - e[0] * q, w[1] - e[1] * q, w[2] - e[2] * q], sl = Math.hypot(...s); stave(b, kind, e, [s[0] / sl, s[1] / sl, s[2] / sl], kind ? 46 : 50); }
+  else if (what === 'lies') { const a = (k / 4) * Math.PI + 0.25; stave(b, kind, [Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], kind ? 46 : 50); }
+  else if (what === 'hoop') {
+    const m = b.stuff({ ramp: IRON, gain: 1.5, lift: 0.1, gloss: 0.95, shine: 1, bold: 1.4 }), a0 = [0.2, 2.5, 4.4][kind], L = [1.7, 1.2, 1.5][kind];
+    const ps = Array.from({ length: 12 }, (_, i): V3 => { const a = a0 + (i / 11) * L; return [Math.cos(a) * 46 - Math.cos(a0 + L / 2) * 38, Math.sin(a) * 46 - Math.sin(a0 + L / 2) * 38, 2 + (i > 8 ? (i - 8) * 3 : 0)]; });
+    b.loft('hoop', m, along(ps.map((p) => ({ p, x: 2.8, y: 1.1 })), Z, 4), { cap: [true, true] });
+  } else {
+    const w = b.stuff({ ramp: WOOD, gain: 1.45, lift: 0.1, whole: 2 }), tin = b.stuff({ ramp: IRON, gain: 1.3, lift: 0.2, paint: (u) => ((u * 9) % 1 < 0.4 ? -2 : 0) }), a = 0.5, x: V3 = [Math.cos(a), Math.sin(a), 0], y: V3 = [-Math.sin(a), Math.cos(a), 0];
+    b.loft('board', tin, [-14, 14].map((q) => [at3([0, 0, 3], x, q, y, -10), at3([0, 0, 3], x, q, y, 10)]), { open: true, back: tin });
+    for (const q of [-12, 12]) b.loft(`rail${q}`, w, along([{ p: at3([0, 0, 3], x, -20, y, q), x: 2.2, y: 2.2 }, { p: at3([0, 0, 3], x, 18, y, q), x: 2.2, y: 2.2 }], Z, 4, 45), { cap: [true, true] });
+    b.loft('top', w, along([{ p: at3([0, 0, 3], x, 16, y, -14), x: 2.6, y: 2.6 }, { p: at3([0, 0, 3], x, 16, y, 14), x: 2.6, y: 2.6 }], Z, 4, 45), { cap: [true, true] });
+  }
+}
+export const BITS = 5;
+export const YARD: readonly string[] = ['basket', 'bit0', 'bit1', 'bit2', 'bit3', 'bit4', ...[0, 1].flatMap((n) => Array.from({ length: 8 }, (_, k) => `stave${n}_${k}`)), ...[0, 1].flatMap((n) => Array.from({ length: 4 }, (_, k) => `lies${n}_${k}`)), 'hoop0', 'hoop1', 'hoop2', 'board'];
+export function paintYard(name: string): { px: Px; ax: number; ay: number } {
   const b = new Solid7();
-  if (name === 'basket') basket(b); else bit(b, Number(name.slice(3)));
+  if (name === 'basket') basket(b); else if (name.startsWith('bit')) bit(b, Number(name.slice(3))); else wreck(b, name);
   return { px: paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, null).px, ax: C.ax, ay: C.ay };
 }

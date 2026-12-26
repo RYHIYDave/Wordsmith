@@ -69,9 +69,17 @@ func over(_m) -> float:
 	return later
 
 
+## (their entrance: a sheet on a line has no round shade under it)
+var no_round := false
+
 ## (in the air it throws its own outline: duet.gd _air_shades)
 func shadowless(_m) -> bool:
-	return gone or high > 3.0
+	return gone or high > 3.0 or no_round
+
+
+## Seen whatever stands between (corn, washing): all through their entrance, and by whoever is in their yard (sight.gd).
+func seen_by(m) -> bool:
+	return m.cine != null and is_instance_valid(m.cine) and not m.cine.waiting or m.mgr.hero != null and m.world.distance_to(m.mgr.hero.world) < 13.0
 
 
 ## (the signs of its words over its head: not up in the air, nor over the hero in the claw)

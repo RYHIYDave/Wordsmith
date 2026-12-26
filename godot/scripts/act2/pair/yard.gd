@@ -70,7 +70,7 @@ func _set_up() -> void:
 func _line(a: Vector2, b: Vector2) -> void:
 	var L := {"a": a, "b": b, "sheets": [], "posts": [], "whole": true, "no": lines.size()}
 	# (two or three pieces on each, no two lines alike)
-	var cut: Array = [[0.03, 0.5, 0.53, 0.97], [0.03, 0.33, 0.37, 0.66, 0.70, 0.97], [0.03, 0.62, 0.66, 0.97]][lines.size() % 3]
+	var cut: Array = [[0.03, 0.5, 0.53, 0.97], [0.03, 0.33, 0.37, 0.66, 0.70, 0.97], [0.12, 0.54, 0.58, 0.97]][lines.size() % 3]
 	for i in cut.size() / 2:
 		var s := _Sheet.new()
 		s.yard = self
@@ -121,6 +121,15 @@ func step(dt: float) -> void:
 	for k in baskets:
 		if is_instance_valid(k):
 			k.step(dt)
+
+
+## The washing line across the far side of the yard, straight across the picture (their entrance hangs one sheet of it otherwise); null if this yard has none.
+func far_line() -> Variant:
+	for L in lines:
+		var d: Vector2 = (L["b"] as Vector2) - (L["a"] as Vector2)
+		if absf(d.x + d.y) < 0.5 and L["whole"]:
+			return L
+	return null
 
 
 # --- what the two do to it ---

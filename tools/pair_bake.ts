@@ -9,7 +9,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { LISTS, moveOf, pairPainted, shownFor } from '../src/art/pair_moves';
+import { LISTS, moveOf, oneSide, pairPainted, shownFor } from '../src/art/pair_moves';
+import { TUBS } from '../src/art/pair_entrance';
+import type { TubPose } from '../src/art/pair_entrance';
 import type { Who } from '../src/art/pair_moves';
 import { gripAt } from '../src/art/lobster_moves';
 import { headOf, pointOf } from '../src/art/crane';
@@ -43,9 +45,10 @@ function paintJob({ who, side, list, out }: Job): string[] {
     // (what it gives off, faint: their eyes; the cutter's edge and the beak as they are about to strike)
     const L: unknown[] = [], r2 = (v: number): number => Math.round(v * 50) / 100;
     const gives = (q: V3, r: number, a: number): void => { const [gx, gy] = p.at(q); L.push({ x: r2(gx - x0), y: r2(gy - y0), r: Math.round(r), color: '#ff4f8a', a: Math.round(a * 100) / 100 }); };
-    if (!list.startsWith('f_')) {
+    const inTub = (TUBS as readonly string[]).includes(list);
+    if (!list.startsWith('f_') && !(inTub && !(P0 as TubPose).face)) {
       if (who === 'lb') {
-        const P = P0 as LbPose;
+        const P = inTub ? (P0 as TubPose).lb! : (P0 as LbPose);
         if (P.eyes > 0.3) gives(worldOf(P, [46, 0, 21]), 9, 0.12 * Math.min(1.3, P.eyes));
         if (P.glint > 0.5) { const c = clawOf(P, 0), t = tipsOf(P, 0)[0]; gives(worldOf(P, [(c.hand[0] + t[0]) / 2, (c.hand[1] + t[1]) / 2, (c.hand[2] + t[2]) / 2]), 14, 0.18 * P.glint); }
       } else {
@@ -71,12 +74,14 @@ async function main(): Promise<void> {
   const t0 = performance.now(), whos = (arg('who')?.split(',') ?? ['lb', 'cr']) as Who[], cache = arg('cache') ?? path.join(tmpdir(), 'pair-cache');
   mkdirSync(cache, { recursive: true });
   const src = (f: string): string => readFileSync(f, 'utf8');
+  const entrance = createHash('sha1').update(src('src/art/pair_entrance.ts')).digest('hex');
   const painter = { lb: createHash('sha1').update(src('src/art/lobster.ts') + src('src/art/pair_kit.ts').split('// --- KEYS')[0] + src('src/art/anew_solid.ts')).digest('hex'), cr: createHash('sha1').update(src('src/art/crane.ts') + src('src/art/pair_kit.ts').split('// --- KEYS')[0] + src('src/art/anew_solid.ts')).digest('hex') };
   const at = (who: Who, side: string, list: string): string => {
     const m = moveOf(who, list), poses = Array.from({ length: m.n }, (_, i) => (shownFor(m, i) === i ? m.pose(i / m.fps) : 0));
-    return path.join(cache, `${who}_${list}_${side}_${createHash('sha1').update(painter[who] + JSON.stringify(poses, (_k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)) + (list.startsWith('f_') ? 'f' : '')).digest('hex').slice(0, 16)}`);
+    return path.join(cache, `${who}_${list}_${side}_${createHash('sha1').update(painter[who] + JSON.stringify(poses, (_k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)) + (list.startsWith('f_') ? 'f' : '') + (oneSide(who, list) ? entrance : '')).digest('hex').slice(0, 16)}`);
   };
-  const jobs: Job[] = whos.flatMap((who) => LISTS[who].flatMap((list) => ORDER.map((side) => ({ who, side, list, out: at(who, side, list) })))), todo = jobs.filter((j) => !existsSync(`${j.out}.json`));
+  // (their entrance's lists are painted from one side, and stand under the first in the figure: baked_figure.gd shows them from whichever it is asked for)
+  const jobs: Job[] = whos.flatMap((who) => LISTS[who].flatMap((list) => ORDER.filter((_, si) => !si || !oneSide(who, list)).map((side) => ({ who, side, list, out: at(who, side, list) })))), todo = jobs.filter((j) => !existsSync(`${j.out}.json`));
   console.log(`${jobs.length} lists and sides, ${todo.length} to paint`);
   let done = 0;
   await Promise.all(Array.from({ length: Math.min(4, cpus().length, todo.length) }, () => new Promise<void>((ok, no) => {
@@ -90,28 +95,38 @@ async function main(): Promise<void> {
   const dir = 'godot/assets/monsters', listsFile = path.join(dir, 'pair_lists.json'), all: Record<string, unknown> = existsSync(listsFile) ? JSON.parse(src(listsFile)) : {};
   for (const who of whos) {
     const NAME = NAMES[who], LS = LISTS[who];
-    const got = ORDER.flatMap((side, si) => LS.map((list, li) => { const f = at(who, side, list); return { si, li, list, m: JSON.parse(src(`${f}.json`)) as Meta[], b: readFileSync(`${f}.bin`) }; }));
+    const got = ORDER.flatMap((side, si) => LS.flatMap((list, li) => { if (si && oneSide(who, list)) return []; const f = at(who, side, list); return [{ si, li, list, m: JSON.parse(src(`${f}.json`)) as Meta[], b: readFileSync(`${f}.bin`) }]; }));
     // --- its list of colours: the 255 most seen, every other the nearest of them
-    const count = new Map<number, number>(), dots = (b: Buffer): Uint32Array => new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-    for (const g of got) {
-      const v = dots(g.b);
-      let last = -1, n = 0;
-      for (let i = 0; i < v.length; i++) { if (v[i] === last) { n++; continue; } if (n) count.set(last, (count.get(last) ?? 0) + n); last = v[i]; n = 1; }
-      if (n) count.set(last, (count.get(last) ?? 0) + n);
+    // (what only their entrance has comes after all the rest, that a sheet of the fight keeps its colours' places whatever is painted for the entrance)
+    let count = new Map<number, number>();
+    const dots = (b: Buffer): Uint32Array => new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+    const clear = (c: number): boolean => c >>> 24 === 0, cols: number[] = [];
+    for (const late of [false, true]) {
+      count = new Map();
+      for (const g of got.filter((q) => !!oneSide(who, q.list) === late)) {
+        const v = dots(g.b);
+        let last = -1, n = 0;
+        for (let i = 0; i < v.length; i++) { if (v[i] === last) { n++; continue; } if (n) count.set(last, (count.get(last) ?? 0) + n); last = v[i]; n = 1; }
+        if (n) count.set(last, (count.get(last) ?? 0) + n);
+      }
+      const had = new Set(cols);
+      cols.push(...[...count].filter(([c]) => !clear(c) && !had.has(c)).sort((a, b) => b[1] - a[1]).map(([c]) => c));
     }
-    const clear = (c: number): boolean => c >>> 24 === 0;
-    const cols = [...count].filter(([c]) => !clear(c)).sort((a, b) => b[1] - a[1]).map(([c]) => c), INK = cols.slice(0, 255), near = new Map<number, number>();
+    const INK = cols.slice(0, 255), near = new Map<number, number>();
     const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
     INK.forEach((c, i) => near.set(c, i + 1));
     for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
     // --- the sheets: each list by itself, but for those that always follow one another
     for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
     const QUIET = ['idle', 'walk'], TOGETHER = [['fly', 'crash'], ['grab', 'lift', 'f_grab', 'f_lift'], ['hold', 'f_hold'], ['hurl', 'f_hurl'], ['fall', 'crater'], ['stuck', 'pop'], ['rise', 'climb', 'glide'], ['dive', 'strike'], ['aim', 'run']].map((q) => q.filter((l) => LS.includes(l))).filter((q) => q.length);
-    const heaps = [...QUIET.map((l) => [l]), ...TOGETHER, ...LS.filter((l) => !QUIET.includes(l) && !TOGETHER.flat().includes(l)).map((l) => [l])];
-    const frames: number[][] = [], parts: unknown[] = [], atL: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, lens = ORDER.map(() => LS.map((l) => moveOf(who, l).n)), partOf = new Map<string, number>(), biggest: Record<string, number> = {};
+    const heaps = [...QUIET.map((l) => [l]), ...TOGETHER, ...LS.filter((l) => !oneSide(who, l) && !QUIET.includes(l) && !TOGETHER.flat().includes(l)).map((l) => [l])];
+    const late = [['soak', 'hops', 'comes'], ['rises', 'offers'], ['veil', 'shifts', 'peeks', 'unfolds'], ['lands', 'claps', 'tock']].filter((q) => LS.includes(q[0]));
+    const frames: number[][] = [], parts: unknown[] = [], atL: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, lens = ORDER.map((_, si) => LS.map((l) => (si && oneSide(who, l) ? 0 : moveOf(who, l).n))), partOf = new Map<string, number>(), biggest: Record<string, number> = {};
     let mem = 0, disk = 0;
-    ORDER.forEach((_, si) => {
-      for (const heap of heaps) {
+    // (the entrance's sheets last: the others keep their numbers)
+    [...ORDER.keys(), -1].forEach((q) => {
+      const si = Math.max(0, q);
+      for (const heap of q < 0 ? late : heaps) {
         const ms = got.filter((g) => g.si === si && heap.includes(g.list)).flatMap((g) => { const v = dots(g.b); return g.m.map((m) => ({ ...m, v, li: g.li, list: g.list })); }).sort((a, b) => b.h - a.h || a.li - b.li || a.i - b.i), area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
         let best: { w: number; h: number; pos: number[][] } | null = null;
         for (let w = Math.max(Math.ceil(Math.sqrt(area) * 0.7), ...ms.map((m) => m.w)); w <= Math.min(4096, Math.sqrt(area) * 1.8 + 400); w += 16) {
@@ -132,7 +147,7 @@ async function main(): Promise<void> {
         const png = encodeGrey(best.w, best.h, d);
         sheets.push(`${NAME}-${n}.png`);
         writeFileSync(path.join(dir, `${NAME}-${n}.png`), png);
-        for (const l of heap) (groups[`${si}:${LS.indexOf(l)}`] ??= []).push(n);
+        for (const l of heap) for (const s of q < 0 ? ORDER.keys() : [si]) (groups[`${s}:${LS.indexOf(l)}`] ??= []).push(n);
         mem += best.w * best.h; disk += png.length; biggest[heap[0]] = Math.max(biggest[heap[0]] ?? 0, best.w * best.h);
       }
     });
