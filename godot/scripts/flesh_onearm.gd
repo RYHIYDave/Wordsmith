@@ -18,7 +18,7 @@ static var _arm: Dictionary = {}
 
 static func lists_of() -> Variant:
 	if _lists == null:
-		_lists = JSON.parse_string(FileAccess.get_file_as_string(DIR + "flesh_onearm_lists.json"))[DRAWN]
+		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "flesh_onearm_lists.json"))[DRAWN]
 	return _lists
 
 
@@ -29,7 +29,8 @@ static func move(list: String) -> Dictionary:
 
 static func told() -> Dictionary:
 	if _moves == null:
-		_moves = JSON.parse_string(FileAccess.get_file_as_string(DIR + "flesh_onearm_moves.json"))
+		# (over 200 KB: packed when the game is built, and only ink.gd reads it then)
+		_moves = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "flesh_onearm_moves.json"))
 	return _moves
 
 

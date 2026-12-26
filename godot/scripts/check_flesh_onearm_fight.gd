@@ -1067,9 +1067,7 @@ func _one(ai, what: String) -> void:
 				# (`/flame/hide`: and he goes behind them)
 				if then == "flame" and ai.act == null and not ai._jaws.is_empty() and ai.mgr_said != "flame":
 					ai.mgr_said = "flame"
-					boss.face = ai.w8.rotated(PI / 4.0)
-					ai.play(boss, "idle", 0.0, boss.face)
-					ai._do(boss, "flame", {"along": 1})
+					ai._do(boss, "flame", {"held": ai.HELD})
 				if q.size() > 4 and not ai._jaws.is_empty() and float(ai._jaws[0]["t"]) > ai.SHUT:
 					var J: Dictionary = ai._jaws[0]
 					h.world = h.world.lerp(J["c"] + J["n"] * 2.3, 0.2)

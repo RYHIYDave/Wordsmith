@@ -300,6 +300,7 @@ static func _mat(code: String) -> ShaderMaterial:
 func begin(dt: float) -> void:
 	super(dt)
 	lamps.clear()
+	under.clear()
 	_n = 0
 
 
@@ -1000,9 +1001,18 @@ func _show_cracks(e: Dictionary) -> void:
 
 var _lines: Array = []
 var _sparks: Array = []
+## (the shades of what flies, on the floor under it, for this picture: [where, how large in tiles, how dark 0 to 1])
+var under: Array = []
 
 func _draw() -> void:
 	super()
+	for q in under:
+		for ring in [[1.0, 0.2], [0.72, 0.24]]:
+			var P := PackedVector2Array()
+			for j in 14:
+				var p: Vector2 = q[0] + Vector2.from_angle(TAU * j / 14.0) * float(q[1]) * float(ring[0])
+				P.append(Iso.to_screen(p.x, p.y).round())
+			draw_colored_polygon(P, Color(0.035, 0.02, 0.10, float(ring[1]) * float(q[2])))
 	for q in _lines:
 		draw_line(q[0], q[1], q[2], q[3])
 	_lines.clear()

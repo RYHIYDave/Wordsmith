@@ -36,13 +36,21 @@ const HANGS := 0.8
 const EACH := 0.27
 const FLIES := 12.5
 const BURSTS := 0.82
-## THE RIBS: shut so long after they broke out; the lines so far to either side of the middle, that many in each, that far from one another; they stand so long; what they shut on (along, and to either side)
+## THE RIBS: shut so long after they broke out; the lines so far to either side of the middle, four in the one, three in the other between them, that far from one another; they stand two seconds and are gone in a
+## third of one; what they shut on (along, and to either side). None of them stands nearer to him than CLEAR, so that he is always seen: who is close as he drives his staff in is carried out to CARRIED on the stones
 const SHUT := 0.66
-const LINES := 1.35
-const IN_LINE := 5
-const APART := 0.86
-const STAND := 3.3
-const BITES := [2.3, 1.3]
+const LINES := 1.25
+const IN_LINE := 4
+const APART := 1.15
+const STAND := 2.0
+const CRUMBLES := 0.3
+const BITES := [2.1, 1.15]
+const CLEAR := 2.45
+const CARRIED := 3.55
+## (his staff's skull is that far before him as he blows: only ribs beyond it hold his fire. Round one who stood nearer they come nearer, and then it is the great hand that follows them)
+const BEYOND := 4.2
+## (his fire is held against them so long before he draws it on)
+const HELD := 0.45
 
 ## The arm that lies there: {at, t, landed, grabbed}.
 var off_arm := {}
@@ -77,7 +85,7 @@ func _turns(m) -> void:
 		_from = _clock
 	if phase == 2:
 		if m.life <= m.max_life * LAST_THIRD:
-			_worn = clampf(1.0 + (_clock - _from - 60.0) / 85.0, 1.0, 1.4)
+			_worn = clampf(1.0 + (_clock - _from - 56.0) / 48.0, 1.0, 1.9)
 			_do(m, "cut")
 	elif phase == 1:
 		super(m)
@@ -105,7 +113,9 @@ func _do(m, id: String, more := {}) -> void:
 		"flame":
 			_flame_begins(m)
 		"ribs":
+			# (his staff out of the floor again quicker than he drove it in)
 			_jaw = {}
+			act["long"] = lerpf(float(K["LEVER"]["out"]), float(act["long"]), 0.5)
 		"slam":
 			act["org"] = org
 
@@ -144,6 +154,8 @@ func _run(m, dt: float, hero) -> void:
 	var at := func(T: float) -> bool: return t0 < T and t1 >= T or T <= 0.0 and t0 <= 0.0
 	if A["id"] == "flame":
 		_stage(m, A, t1)
+	elif A["id"] == "ribs" and t1 > float(K["LEVER"]["out"]):
+		at_ = 2.0 * at_ - float(K["LEVER"]["out"])
 	elif A["id"] == "slam" and A.has("by"):
 		org = A["org"] + (A["by"] as Vector2) * smoothstep(float(K["SLAM"]["goes"]), float(K["SLAM"]["hit"]) - 0.01, t1)
 	_shows(m)
@@ -152,7 +164,7 @@ func _run(m, dt: float, hero) -> void:
 		at_ = t1
 		act = null
 		m.state = "chase"
-		m._cd = 0.2
+		m._cd = 0.0 if A["id"] == "ribs" else 0.2
 		_after(m, hero)
 
 
@@ -171,6 +183,8 @@ func _below(m, dt: float, hero) -> void:
 
 ## (nothing of the hall he had before he was drawn with one arm: no heart, no ribs out of the walls; what his spells have set going goes on by itself)
 func _hall(m, dt: float, hero) -> void:
+	if fire_ == null and phase == 3:
+		fire_ = Fire.new(fx.stands)
 	_waves_go()
 	_heads_go(m, dt, hero)
 	_jaws_go(m, dt, hero)
@@ -191,8 +205,6 @@ var _clawed := false
 var _last := ""
 ## (since when he has been on his way to him, to do what is next)
 var _going := -1.0
-## (after the ribs: from which end of them he will draw his fire to the other)
-var _from_end := 0
 
 func _picks(d: float) -> void:
 	# (his claw between two of them, never twice, and only at one who is there)
@@ -210,13 +222,24 @@ func _picks(d: float) -> void:
 
 ## Can it find him from where he stands?
 func _fits(id: String, d: float) -> bool:
+	if id == "ribs":
+		return not _jaw_at(m_, hero_).is_empty()
 	return d < float({"slam": 5.7, "swing": 3.4, "flame": 7.3}.get(id, 99.0))
 
 
 ## Will it be long enough since the last great one when this one comes? So many seconds to wait still (0 or under: none).
 func _too_soon(id: String) -> float:
-	# (drawn along his ribs the fire finds nobody before it has come round to them)
-	return great_at + BETWEEN - float(COMES_AT[id]) - (0.4 if id == "flame" and _from_end != 0 else 0.0) - _clock if COMES_AT.has(id) else 0.0
+	return great_at + BETWEEN - float(COMES_AT[id]) - _clock if COMES_AT.has(id) else 0.0
+
+
+## Do his ribs stand, far enough from him and long enough yet to hold his fire? (Then it comes at once: they are there two seconds, and whoever is behind them, or caught in them, it does not find.)
+func _ribs_stand() -> bool:
+	return _jaws.any(func(J): return float(J["t"]) < float(J["stands"]) - 1.1 and _nearest(J) > BEYOND)
+
+
+## How near to him the nearest of them stands.
+func _nearest(J: Dictionary) -> float:
+	return J["feet"].reduce(func(a, f): return minf(a, (f[0] as Vector2).distance_to(m_.world)), INF)
 
 
 func _stops(m, hero) -> bool:
@@ -253,7 +276,8 @@ func _stands(m, hero) -> void:
 		_picks(d)
 		_going = _clock
 	var id: String = next_[0]
-	var wait := _too_soon(id)
+	var on_ribs := id == "flame" and _ribs_stand()
+	var wait := 0.0 if on_ribs else _too_soon(id)
 	if not _fits(id, d) or not m.sees_hero(hero):
 		# (he goes after him, but not for long: then it is something that finds him from here)
 		if id == "swing":
@@ -267,13 +291,8 @@ func _stands(m, hero) -> void:
 		wait = _too_soon(id)
 	elif wait > 0.75 and d > 3.4 and _nearer(m, hero, to):
 		return
-	# (after the ribs the fire is drawn along them, from one end to the other: he turns to the one end first)
-	_from_end = 0
-	if id == "flame" and not _jaws.is_empty():
-		var o: float = w8.angle_to(to)
-		_from_end = 1 if o < 0.0 else -1
-	var turn: int = clampi(roundi(w8.angle_to(to.rotated(_from_end * PI / 4.0)) / (PI / 4.0)), -1, 1)
-	if turn != 0 and turns_ < 5 and (id != "skulls" or wait > 0.4):
+	var turn: int = clampi(roundi(w8.angle_to(to) / (PI / 4.0)), -1, 1)
+	if turn != 0 and turns_ < 5 and not (on_ribs and absf(w8.angle_to(to)) < 1.2) and (id != "skulls" or wait > 0.4):
 		_turn_by(m, turn)
 		return
 	if wait > 0.0 or m._cd > 0.0:
@@ -281,7 +300,7 @@ func _stands(m, hero) -> void:
 	next_.pop_front()
 	_going = _clock
 	_last = id
-	_do(m, id, {"along": _from_end} if _from_end != 0 else {})
+	_do(m, id, {"held": HELD} if on_ribs else {})
 
 
 # --- THE STONES THAT STIR, more than one place of them at once ----------------------------------------------------------------------------------------------------------------------------
@@ -381,7 +400,8 @@ func _flame_begins(m) -> void:
 	var slow: float = act.get("slow", 0.0)
 	act["t0"] = float(K["FLAME"]["goes"]) + slow
 	act["t1"] = float(K["FLAME"]["long"]) + slow
-	act["t2"] = float(act["t1"]) + EIGHTHS * float(K["FIRES"]["long"])
+	act["first"] = float(K["FIRES"]["long"]) + float(act.get("held", 0.0))
+	act["t2"] = float(act["t1"]) + _by(act, EIGHTHS)
 	act["long"] = float(act["t2"]) + float(K["OUT"]["long"])
 	act["stage"] = -1
 	act["S"] = 0
@@ -393,6 +413,11 @@ func _flame_begins(m) -> void:
 			m.art.want("fireR" if i > 0 else "fireL", m.art.side_of(f.x, f.y)[0])
 
 
+## (how long till he has drawn it so many eighths round: against his ribs he holds it, the first eighth is the longer by that)
+func _by(A: Dictionary, u: float) -> float:
+	return float(A["first"]) * minf(u, 1.0) + float(K["FIRES"]["long"]) * maxf(0.0, u - 1.0)
+
+
 ## Which of his lists he is in, and how far: he draws breath; an eighth of a turn, and the next; it is out.
 func _stage(m, A: Dictionary, t: float) -> void:
 	var slow: float = A.get("slow", 0.0)
@@ -400,7 +425,9 @@ func _stage(m, A: Dictionary, t: float) -> void:
 	if t < float(A["t1"]):
 		at_ = t if t < 0.5 else (0.5 + 0.28 * pingpong((t - 0.5) / 0.28, 1.0) if t < 0.5 + slow else t - slow)
 		return
-	var i := int((t - float(A["t1"])) / R) if t < float(A["t2"]) else 90
+	var u: float = t - float(A["t1"])
+	var first: float = A["first"]
+	var i := (0 if u < first else mini(EIGHTHS - 1, 1 + int((u - first) / R))) if t < float(A["t2"]) else 90
 	if A["stage"] != i:
 		var r: Array = OneArm.move(gait)["root"].back()
 		m.world = _held(m, on_floor(float(r[0]), float(r[1])))
@@ -409,7 +436,7 @@ func _stage(m, A: Dictionary, t: float) -> void:
 			play(m, "fireL" if A["S"] > 0 else "fireR", 0.0, w8.rotated(-float(A["S"]) * PI / 4.0))
 		else:
 			play(m, "flameout", 0.0, w8)
-	at_ = t - float(A["t1"]) - i * R if i < 90 else t - float(A["t2"])
+	at_ = t - float(A["t2"]) if i == 90 else (u * R / first if i == 0 else u - first - (i - 1) * R)
 
 
 ## Which way the skull looks now.
@@ -428,23 +455,20 @@ func _skull(m) -> Array:
 
 func _draws_fire(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 	var T0: float = A["t0"]
-	if fire_ == null:
-		fire_ = Fire.new(fx.stands)
 	if at.call(0.1):
 		snd("draws")
 		# (the first of it goes straight at him: that much is seen from the beginning)
-		_wave(_line_of(m.world + w8 * 0.6, w8, 0.4, REACH + 0.6, 0.55, 0.0, FAST), _clock + T0 - t1, _clock + 0.12, 0.5, T0 - 0.3)
+		var stop := _bars(m.world + w8 * 0.6, m.world + w8 * (REACH + 1.2))
+		_wave(_line_of(m.world + w8 * 0.6, w8, 0.4, REACH + 0.6 if stop == Vector2.INF else stop.distance_to(m.world) - 0.7, 0.55, 0.0, FAST), _clock + T0 - t1, _clock + 0.12, 0.5, T0 - 0.3)
 	_breathes(m, smoothstep(0.16, 0.5, t1) * (1.0 - smoothstep(T0 - 0.03, T0 + 0.1, t1)))
-	if A["S"] == 0 and A.has("along"):
-		A["S"] = A["along"]
 	if A["S"] == 0 and t1 >= T0 - AHEAD:
 		# (and then after him, whichever way he has gone)
 		var o: float = w8.angle_to(hero.world + hv * 0.4 - m.world)
 		A["S"] = -1 if o > 0.0 else 1
-	if A["S"] != 0 and t1 >= 0.12 and int(A.get("told", 0)) < EIGHTHS and t1 >= T0 - AHEAD + int(A.get("told", 0)) * float(K["FIRES"]["long"]):
+	if A["S"] != 0 and t1 >= 0.12 and int(A.get("told", 0)) < EIGHTHS and t1 >= T0 - AHEAD + _by(A, int(A.get("told", 0))):
 		var i := int(A.get("told", 0))
 		A["told"] = i + 1
-		_wave(_swept(m, A, i, t1), _clock + T0 - t1, _clock, float(K["FIRES"]["long"]) + 0.1, 0.42, 0.62, 0.72)
+		_wave(_swept(m, A, i, t1), _clock + T0 - t1, _clock, _by(A, i + 1) - _by(A, i) + 0.1, 0.42, 0.62, 0.72)
 	if at.call(T0):
 		_jets = []
 		_jet_from = _clock
@@ -477,7 +501,6 @@ func _swept(m, A: Dictionary, i: int, _t: float) -> Array:
 		A["from"] = on_floor(float(q[0]), float(q[1]))
 		A["pivot"] = pivot
 		A["way"] = w8
-	var R: float = K["FIRES"]["long"]
 	var seen_ := {}
 	for k in 9:
 		var u := (i + k / 8.0)
@@ -492,7 +515,7 @@ func _swept(m, A: Dictionary, i: int, _t: float) -> Array:
 			for off in [-0.58, -0.3, 0.0, 0.3, 0.58]:
 				var c := Vector2i(((p + d.orthogonal() * float(off)) * 2.0).floor())
 				if not seen_.has(c):
-					seen_[c] = float(K["FLAME"]["long"]) - float(K["FLAME"]["goes"]) + u * R + x / FAST
+					seen_[c] = float(K["FLAME"]["long"]) - float(K["FLAME"]["goes"]) + _by(A, u) + x / FAST
 			x += 0.42
 	var out: Array = []
 	var done: Dictionary = A.get("done", {})
@@ -507,7 +530,7 @@ func _swept(m, A: Dictionary, i: int, _t: float) -> Array:
 				done[c + w] = true
 				z += w
 				break
-		out.append([c.x, c.y, clampf((float(seen_[c]) - i * R) / R * 0.8, 0.0, 0.85), 0.85, seen_[c], z])
+		out.append([c.x, c.y, clampf((float(seen_[c]) - _by(A, i)) / (_by(A, i + 1) - _by(A, i)) * 0.8, 0.0, 0.85), 0.85, seen_[c], z])
 	A["done"] = done
 	return out
 
@@ -518,6 +541,8 @@ const WICKS := [Vector2(-5, -12), Vector2(1, -13), Vector2(6, -11)]
 func _breathes(m, k: float) -> void:
 	var q := _skull(m)
 	var to := Iso.to_screen(q[0].x, q[0].y) - Vector2(0.0, float(q[1]) * 39.19)
+	if fire_ == null:
+		return
 	fire_.lean(fx.place, to, k, _clock)
 	var shop = m.mgr.stands.get_node_or_null("FleshWorkshop")
 	if shop != null and k > 0.05:
@@ -556,13 +581,16 @@ func _breathes(m, k: float) -> void:
 
 ## Where one of his ribs stands between two places: there; INF: nowhere.
 func _bars(a: Vector2, b: Vector2) -> Vector2:
+	var out := Vector2.INF
 	for j in _jaws:
 		if float(j["t"]) < SHUT or float(j["t"]) > float(j["stands"]):
 			continue
-		var x = Geometry2D.segment_intersects_segment(a, b, j["c"] - j["a"] * 2.25, j["c"] + j["a"] * 2.25)
-		if x != null:
-			return x
-	return Vector2.INF
+		for r in [-1.0, 1.0]:
+			var q: Vector2 = j["c"] + j["n"] * LINES * float(r)
+			var x = Geometry2D.segment_intersects_segment(a, b, q - j["a"] * 2.1, q + j["a"] * 2.1)
+			if x != null and (out == Vector2.INF or a.distance_to(x) < a.distance_to(out)):
+				out = x
+	return out
 
 
 ## THE STREAM, as it runs now: what left the jaws a moment ago is that much farther out, the way it went.
@@ -717,7 +745,7 @@ func _heads_go(m, dt: float, hero) -> void:
 					fx.bits(q["at"], 6, 30.0, 26.0, 0.2)
 					fx.crater(q["at"], 22.0, 2.4, 5.0)
 					if j % 2 == 0:
-						snd("skulls_up")
+						_less("skulls_up", 0.0 if j == 0 else -3.0)
 				var u := minf(1.0, t / 0.36)
 				q["z"] = -0.45 + 1.75 * (1.0 - pow(1.0 - u, 2.4)) + 0.05 * sin(_clock * 7.0 + j * 2.0) * u
 				q["a"] = rotate_toward(q["a"], (hero.world - (q["at"] as Vector2)).angle(), dt * 8.5 * smoothstep(0.12, 0.4, t))
@@ -734,7 +762,9 @@ func _heads_go(m, dt: float, hero) -> void:
 					q["z0"] = q["z"]
 					q["long"] = clampf(to.distance_to(q["at"]) / FLIES, 0.46, 0.8)
 					q["a"] = (to - (q["at"] as Vector2)).angle()
-					snd("skull_flies")
+					# (of five that fly one hears three, and all of them burst, the later ones softer)
+					if j % 2 == 0:
+						snd("skull_flies")
 					_wave(_ring_of(to, BURSTS + 0.06, 0.0), _clock + float(q["long"]), _clock, 0.12, float(q["long"]) * 0.8, 0.95, 1.1)
 			"flies":
 				var u := minf(1.0, t / float(q["long"]))
@@ -743,7 +773,7 @@ func _heads_go(m, dt: float, hero) -> void:
 				if u >= 1.0:
 					q["is"] = "bursts"
 					q["t"] = 0.0
-					snd("skull_bursts")
+					_less("skull_bursts", 0.0 if j == 0 else -3.0)
 					hero.kick(2.6)
 					fx.press(q["at"], 34.0, 0.8, 1.2)
 					fx.burst(q["at"], 74.0, 32.0, 0.7, -0.4)
@@ -763,11 +793,11 @@ func _heads_go(m, dt: float, hero) -> void:
 				if cut > 0.0:
 					s.region_rect.size.y = maxf(1.0, s.region_rect.size.y - cut)
 				fx.lamp(Iso.to_screen(at.x, at.y), 105.0, 0.7 * minf(1.0, t * 4.0), Color8(255, 110, 100))
-				_under_it(at, 0.4)
+				_under_it(at, 0.44, float(q["z"]))
 			"flies":
 				fx.put("head%d" % j, "flies%d" % _nth(q["a"], 16), int(t * 15.0) % 6, at, float(q["z"]) * 39.19)
 				fx.lamp(Iso.to_screen(at.x, at.y), 120.0, 0.8, Color8(255, 110, 100))
-				_under_it(at, 0.45)
+				_under_it(at, 0.44, float(q["z"]))
 			"bursts":
 				fx.put("head%d" % j, "bursts", int(t / 0.065), at)
 				fx.lamp(Iso.to_screen(at.x, at.y), 190.0, 1.5 * exp(-t * 7.0), Color8(255, 140, 100))
@@ -779,52 +809,101 @@ static func _nth(a: float, n: int) -> int:
 	return posmod(roundi(-a / TAU * n), n)
 
 
-func _under_it(p: Vector2, r: float) -> void:
-	fx.marks.append({"k": "shade", "a": p, "b": p, "r": r, "whole": 0.01, "dur": 0.05, "t": 0.0})
+## Its shade on the floor under it: the smaller and the softer the higher it is.
+func _under_it(p: Vector2, r: float, high: float) -> void:
+	var k := clampf(high / 2.2, 0.0, 1.0)
+	fx.under.append([p, r * (1.0 - 0.45 * k), 1.0 - 0.6 * k])
+
+
+## A sound of his, so much softer.
+func _less(id: String, db: float) -> void:
+	var sfx = m_.mgr.sfx
+	var was = sfx.last_player
+	snd(id)
+	if db != 0.0 and sfx.last_player != null and sfx.last_player != was and sfx.last_player.playing:
+		sfx.last_player.volume_db += db
 
 
 # --- 3. THE RIBS ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-## Each {c (its middle), n (the way across it), a (along it), t (since they broke out), feet: [where, which way it closes], stands}.
+## Each {c (its middle), n (the way across it), a (along it), t (since they broke out), feet: [where, which way it closes, how much later than the first], out, dir (how far who stood close is carried, and which way), stands}.
 var _jaws: Array = []
 var _jaw := {}
+## Where they would break out round one who stands there now, across his way to him: shut, they are a wall between the two. {}: there is no room for them (but `any`).
+func _jaw_at(m, hero, any := false) -> Dictionary:
+	var to: Vector2 = hero.world - m.world
+	var d := to.length()
+	var dir: Vector2 = to / d if d > 0.1 else w8
+	var out := 0.0
+	if d < CARRIED:
+		for k in [1.0, 0.8, 0.6, 0.4, 0.2]:
+			var e: Vector2 = m.world + dir * lerpf(d, CARRIED, k)
+			if m.mgr.clear(e.x, e.y, 0.35):
+				out = (CARRIED - d) * float(k)
+				break
+	var n := Vector2.from_angle(roundf(dir.angle() / (PI / 4.0)) * PI / 4.0)
+	var a := n.orthogonal()
+	var c: Vector2 = m.world + dir * minf(d + out, 8.5) + (hv * 0.3 if out <= 0.0 else Vector2.ZERO)
+	var J := {}
+	for step_ in 14:
+		var feet: Array = []
+		var near := INF
+		for r in [-1.0, 1.0]:
+			# (four in the line that is nearer to who looks on, so that he who stands in the middle is between two of them; three in the other, between those)
+			var four: bool = (n.x + n.y) * float(r) > 0.05 or absf(n.x + n.y) < 0.05 and r > 0.0
+			for i in (IN_LINE if four else IN_LINE - 1):
+				var x := (i - (IN_LINE - 1) * 0.5 + (0.0 if four else 0.5)) * APART
+				var f: Vector2 = c + n * LINES * float(r) + a * x
+				near = minf(near, f.distance_to(m.world))
+				if _stands_there(f):
+					feet.append([f, -n * float(r), 0.03 * absf(x) + 0.02 * randf()])
+		J = {"c": c, "n": n, "a": a, "t": 0.0, "feet": feet, "stands": SHUT + STAND, "out": out, "dir": dir}
+		if near >= CLEAR:
+			break
+		c += dir * 0.12
+	return J if any or J["feet"].size() >= 5 else {}
+
+
 func _levers(m, _A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> void:
 	var L: Dictionary = K["LEVER"]
-	if at.call(0.3):
-		# (settled here: to either side of where he will be, across his way to him: shut, they are a wall between the two)
-		var to: Vector2 = hero.world + hv * 0.35 - m.world
-		var n := Vector2.from_angle(roundf(to.angle() / (PI / 4.0)) * PI / 4.0)
-		var c: Vector2 = m.world + to.normalized() * clampf(to.length(), 2.6, 8.5)
-		_jaw = {"c": c, "n": n, "a": n.orthogonal(), "t": 0.0, "feet": [], "stands": SHUT + STAND, "id": _strip_n}
-		_strip_n += 1
-		var hits: float = float(L["breaks"]) + SHUT
-		var box := Rect2(c, Vector2.ZERO).grow(3.2)
-		var a: Vector2 = _jaw["a"]
-		_wave(_stones(box, func(p: Vector2) -> float: return maxf(absf((p - c).dot(a)) - float(BITES[0]), absf((p - c).dot(n)) - float(BITES[1])), func(p: Vector2) -> float: return absf((p - c).dot(a)) / 2.4, hits), _clock - t1, _clock, 0.45, hits - t1 - 0.15, 0.95, 1.15)
 	if at.call(L["drives"]):
 		var p := on_floor(1.95, -1.03)
 		snd("drives")
-		hero.kick(4.0)
+		hero.kick(5.0)
 		fx.press(p, 40.0, 1.0, 1.3)
 		fx.burst(p, 70.0, 30.0, 0.7, -0.6)
 		fx.bits(p, 10, 44.0, 30.0, 0.2)
 		fx.cracks(p, 14.0, 60.0, 5, 1.6)
+		# (from here on it is settled where they come: round where he is, or where the stones have carried him that run out from under the staff)
+		_jaw = _jaw_at(m, hero, true)
+		_jaw["id"] = _strip_n
+		_strip_n += 1
+		if next_ == ["flame"] and _nearest(_jaw) <= BEYOND:
+			next_ = ["slam"]
+		if float(_jaw["out"]) > 0.05:
+			_jumps(m.world, 0.7, CARRIED + 0.7)
+			if hero.alive and not (hero.roll != null and hero.roll.active()):
+				var was: float = hero._knock_t
+				hero.knock(_jaw["dir"], float(_jaw["out"]) * 0.5)
+				if float(hero._knock_t) > was:
+					hero._knock_t = 0.24
+		var c: Vector2 = _jaw["c"]
+		var n: Vector2 = _jaw["n"]
+		var a: Vector2 = _jaw["a"]
+		var hits: float = float(L["breaks"]) + SHUT
+		_wave(_stones(Rect2(c, Vector2.ZERO).grow(3.2), func(p_: Vector2) -> float: return maxf(absf((p_ - c).dot(a)) - float(BITES[0]), absf((p_ - c).dot(n)) - float(BITES[1])), func(p_: Vector2) -> float: return absf((p_ - c).dot(a)) / 2.4, hits), _clock - t1, _clock, 0.4, hits - t1 - 0.15, 0.95, 1.15)
 	if at.call(L["breaks"]):
 		var p := on_floor(1.95, -1.03)
 		fx.crater(p, 30.0, 1.4, 6.0)
 		fx.fly(p, 4, 46.0, 34.0, 0.3)
 		snd("ribs_break")
 		hero.kick(5.0)
-		_jaw["t"] = 0.0
-		for row_ in [-1.0, 1.0]:
-			for i in IN_LINE:
-				var f: Vector2 = _jaw["c"] + _jaw["n"] * LINES * float(row_) + _jaw["a"] * ((i - 2) * APART + 0.21 * float(row_))
-				if _stands_there(f):
-					_jaw["feet"].append([f, -(_jaw["n"] as Vector2) * float(row_), 0.022 * absi(i - 2) + 0.02 * randf()])
-					fx.press(f, 30.0, 1.0, 1.2)
-					if i % 2 == 0:
-						fx.burst(f, 52.0, 24.0, 0.6, 0.3)
-						fx.bits(f, 5, 34.0, 34.0, 0.3)
+		for i in _jaw["feet"].size():
+			var f: Vector2 = _jaw["feet"][i][0]
+			fx.press(f, 30.0, 1.0, 1.2)
+			if i % 2 == 0:
+				fx.burst(f, 52.0, 24.0, 0.6, 0.3)
+				fx.bits(f, 5, 34.0, 34.0, 0.3)
 		_jaws.append(_jaw)
 
 
@@ -854,23 +933,25 @@ func _jaws_go(m, dt: float, hero) -> void:
 			if t > SHUT - 0.07:
 				k = 5 if t < SHUT - 0.02 else (6 if t < SHUT + 0.12 else 7)
 			if t > S:
-				k = 8 if t < S + 0.16 + float(f[2]) * 3.0 else (9 if t < S + 0.75 else 10)
+				# (from the tips down, and gone)
+				if t > S + CRUMBLES:
+					continue
+				k = 8 if t < S + 0.08 else (9 if t < S + 0.17 else 10)
+				if t0 < S + 0.17 and t >= S + 0.17:
+					fx.bits(f[0], 4, 26.0, 18.0, 0.3)
+					if i % 2 == 0:
+						fx.burst(f[0], 44.0, 18.0, 0.45, 0.3)
 			var dir := _nth((f[1] as Vector2).angle(), 8)
-			var gone_ := clampf((S + 1.15 - t) / 0.25, 0.0, 1.0)
-			fx.put("jawsh%d_%d" % [J["id"], i], "jawsh%d" % dir, k, f[0], 0.0, -1.7, Color(1, 1, 1, gone_))
-			var s: Sprite2D = fx.put("jaw%d_%d" % [J["id"], i], "jaw%d" % dir, k, f[0], 0.0 if gone_ > 0.99 else -14.0 * (1.0 - gone_), 0.0, Color(1, 1, 1, gone_))
-			# (who stands behind it is seen)
-			var h := Iso.to_screen(hero.world.x, hero.world.y) - Vector2(0.0, 26.0)
-			if f[0].x + f[0].y > hero.world.x + hero.world.y and Rect2(s.position + s.offset, s.region_rect.size).grow(-4.0).has_point(h):
-				s.modulate.a = minf(gone_, 0.45)
+			fx.put("jawsh%d_%d" % [J["id"], i], "jawsh%d" % dir, k, f[0], 0.0, -1.7)
+			fx.put("jaw%d_%d" % [J["id"], i], "jaw%d" % dir, k, f[0])
 			# (shut, nobody goes through them)
 			if t > SHUT and t < S and hero.alive:
 				var o: Vector2 = hero.world - f[0]
-				if o.length() < 0.5:
-					var p: Vector2 = f[0] + (o.normalized() if o.length() > 0.02 else J["n"]) * 0.5
+				if o.length() < 0.45:
+					var p: Vector2 = f[0] + (o.normalized() if o.length() > 0.02 else J["n"]) * 0.45
 					if m.mgr.clear(p.x, p.y, 0.3):
 						hero.world = p
-	_jaws = _jaws.filter(func(J): return float(J["t"]) < float(J["stands"]) + 1.15)
+	_jaws = _jaws.filter(func(J): return float(J["t"]) < float(J["stands"]) + CRUMBLES + 0.05)
 
 
 # --- 4. THE ONE HAND SLAMS -----------------------------------------------------------------------------------------------------------------------------------------------------------------

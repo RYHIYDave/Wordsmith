@@ -63,17 +63,17 @@ func _init(s: Node2D) -> void:
 		_made.code = FIRE
 	_mat = ShaderMaterial.new()
 	_mat.shader = _made
+	# (there from the beginning and never hidden: a node that is shown again draws itself anew, and what was laid on it by hand is gone for that picture)
+	for i in PIECES:
+		var n := Node2D.new()
+		n.material = _mat
+		stands.add_child(n)
+		_nodes.append(n)
 
 
 ## `P`: its middle from the jaws out, evenly: [where over the floor, how high (tiles), half its breadth (dots), how far along it (dots), how far out (0 to 1), how strong (0 to 1)].
 func show(P: Array, now: float) -> void:
 	_mat.set_shader_parameter("now", fposmod(now, 40.0))
-	if _nodes.is_empty():
-		for i in PIECES:
-			var n := Node2D.new()
-			n.material = _mat
-			stands.add_child(n)
-			_nodes.append(n)
 	var S: Array = P.map(func(q): return Iso.to_screen(q[0].x, q[0].y) - Vector2(0.0, float(q[1]) * 39.19))
 	var N: Array = []
 	# (one side of all of it is the one toward the sky)
@@ -87,7 +87,6 @@ func show(P: Array, now: float) -> void:
 		RenderingServer.canvas_item_clear(ci)
 		var a := int(float(k) * (P.size() - 1) / PIECES)
 		var b := int(float(k + 1) * (P.size() - 1) / PIECES)
-		n.visible = b > a
 		if b <= a:
 			continue
 		var mid: Vector2 = (P[a][0] + P[b][0]) * 0.5
@@ -114,7 +113,7 @@ func show(P: Array, now: float) -> void:
 func hide() -> void:
 	for n in _nodes:
 		if is_instance_valid(n):
-			n.visible = false
+			RenderingServer.canvas_item_clear(n.get_canvas_item())
 
 
 func away() -> void:

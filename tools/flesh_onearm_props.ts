@@ -232,10 +232,34 @@ for (const [i, S] of [-1, 1].entries()) films[`wick${i}`] = [0, 1, 2, 3].map((k)
 // --- THE SKULLS OF HIS DEAD, OUT OF THE PAVING, BURNING: as large as his own twice over. `hangs`: over the hole they came out of, their fire upward; `flies`: sixteen ways, jaws snapping, their fire torn off
 //     behind them in tongues and rags; `bursts`: on the stones, in fire and pieces. The place of each is the middle of the skull (of the burst: the floor)
 const SKC = { w: 320, h: 320, ax: 160, ay: 160 }, V0 = stage(EIGHT_VIEW.front, 0, 0), seenAt = (p: V3): [number, number] => { const q = V0.at(mul(p, BIG)); return [q[0], q[1]]; };
-const skullPx = (f: V3, jaw: number, heat: number): Px => { const g = norm(f), l = norm(cross([0, 0, 1], g)), u = cross(g, l); return paintProp(SKC, EIGHT_VIEW.front, (b, m) => {
-  // (round and smooth from behind: without his own skull's seam from ear to ear, its ridge and its crack, which were a helmet's)
-  const quad = b.quad.bind(b), loft = b.loft.bind(b), not = /seam|crack|nape|hollow/; b.quad = ((n: string, ...r: unknown[]) => { if (!not.test(n)) (quad as (...x: unknown[]) => void)(n, ...r); }) as typeof b.quad; b.loft = ((n: string, ...r: unknown[]) => { if (!not.test(n)) (loft as (...x: unknown[]) => void)(n, ...r); }) as typeof b.loft;
-  skullSolid(b, 'skull', { bone: m.bone, black: m.black, fire: m.fire }, [0, 0, 0], g, l, u, jaw, heat, 1.95); }, true, BIG).px; }, skullClean = (f: V3, jaw: number, heat: number): Px => unlined(skullPx(f, jaw, heat));
+const skullPx = (f: V3, jaw: number, heat: number): Px => { const g = norm(f), l = norm(cross([0, 0, 1], g)), u = cross(g, l), K = 1.95; return paintProp(SKC, EIGHT_VIEW.front, (b, m) => {
+  // (as the game's own small skeletons have it: a round pale head, bone all round two holes that stand apart, a notch for the nose, a row of teeth, the jaw by itself. Lit by its own fire: its shade side is bone too, never dark.)
+  const bone = b.stuff({ ramp: ramp7('#4c3856', '#7a6068', '#a98a7a', '#d2b694', '#efdfbe', '#fffaea', '#fffaea'), gain: 1.25, lift: 0.1, edge: true, whole: 4 }), P = (x: number, y: number, z: number): V3 => at([0, 0, 0], g, x * K, l, y * K, u, z * K);
+  // THE HEAD: round, longer behind than before
+  const R = (z: number, fr: number, bk: number, w: number, n = 12): V3[] => Array.from({ length: n }, (_, j) => { const a = ((j + 0.5) / n) * Math.PI * 2, c = Math.cos(a); return P(c > 0 ? c * fr : c * bk, Math.sin(a) * w, z); });
+  b.loft('cran', bone, [R(-3.4, 4.7, 4.6, 4.9), R(-1.6, 5.7, 6.4, 6.0), R(0.8, 6.1, 7.3, 6.7), R(3.4, 5.9, 7.1, 6.5), R(5.6, 4.5, 5.6, 5.1), R(7.0, 2.4, 3.1, 2.8), R(7.5, 0.4, 0.5, 0.4)], { cap: [true, true] });
+  // THE FACE: from the brow to the teeth, a little narrower the lower it is, the cheekbones out
+  const FACE = [[4.4, 4.6, 4.0], [2.2, 6.15, 5.6], [0.6, 6.6, 5.9], [-1.6, 6.7, 5.7], [-3.4, 7.0, 5.0], [-5.0, 7.0, 3.7], [-6.2, 6.7, 3.3]] as const, OUT = [[0, 0], [0.5, 0.2], [0.93, 1.5], [1, 4.6]] as const;
+  b.loft('face', bone, FACE.map(([z, x, w]) => [3, 2, 1, 0, -1, -2, -3].map((i) => { const [y, back] = OUT[Math.abs(i)]; return P(x - back, Math.sign(i) * y * w, z); })), { cap: [true, true] });
+  // (where the face is at a height and so far to the side: its holes lie on it, not before it)
+  const skin = (y: number, z: number): number => { let i = 0; while (i < FACE.length - 2 && FACE[i + 1][0] > z) i++; const [z0, x0, w0] = FACE[i], [z1, x1, w1] = FACE[i + 1], t = (z - z0) / (z1 - z0), x = x0 + (x1 - x0) * t, q = Math.min(1, Math.abs(y) / (w0 + (w1 - w0) * t)); let j = 0; while (j < 2 && OUT[j + 1][0] < q) j++; return x - OUT[j][1] - ((OUT[j + 1][1] - OUT[j][1]) * (q - OUT[j][0])) / (OUT[j + 1][0] - OUT[j][0]); };
+  // THE SOCKETS: round, wide, black; a light the size of a coin in the middle of each
+  for (const s of [1, -1]) {
+    const on = (y: number, z: number, out: number): V3 => P(skin(y, z) + out, s * y, z);
+    const ring = (r: number, out: number, k: number): V3[] => Array.from({ length: k }, (_, i) => { const t = (i / k) * Math.PI * 2; return on(3.05 + r * Math.cos(t), -0.75 + r * 1.08 * Math.sin(t), out); });
+    const S0 = ring(2.25, 0.16, 16), S1 = ring(1.1, 0.16, 16); for (let i = 0; i < 16; i++) b.quad(`socket${s}`, m.black, S1[i], S0[i], S0[(i + 1) % 16], S1[(i + 1) % 16]);
+    for (let i = 0; i < 16; i++) b.tri(`socket${s}`, m.black, on(3.05, -0.75, 0.16), S1[i], S1[(i + 1) % 16]); const E0 = ring(0.95, 0.3, 8), c1 = on(3.05, -0.75, 0.3); if (heat > 0.05) for (let i = 0; i < 8; i++) b.quad(`light${s}${i}`, m.fire, c1, E0[i], E0[(i + 1) % 8], c1, 0, -1, [5, 0, 4, 0]);
+  }
+  b.tri('nose', m.black, P(7.35, 0, -2.0), P(7.5, 1.0, -4.0), P(7.5, -1.0, -4.0));
+  // THE TEETH: a row above and a row below, black between them
+  for (let i = 0; i < 6; i++) b.block(`up${i}`, bone, P(6.75 - Math.abs(i - 2.5) * 0.4, (i - 2.5) * 1.12, -6.6), mul(g, 0.5 * K), mul(l, 0.42 * K), mul(u, 0.75 * K), 0.1);
+  // THE JAW on its hinges
+  const open = -jaw * 38 * (Math.PI / 180), hx = 0.4, hz = -3.6, J = (x: number, y: number, z: number): V3 => P(hx + (x - hx) * Math.cos(open) - (z - hz) * Math.sin(open), y, hz + (x - hx) * Math.sin(open) + (z - hz) * Math.cos(open));
+  b.quad('throat', m.black, P(5.6, 2.9, -6.3), P(5.6, -2.9, -6.3), J(5.4, -2.7, -8.2), J(5.4, 2.7, -8.2));
+  for (const s of [1, -1]) b.loft(`hinge${s}`, bone, [[0.1, 5.1, -2.6, 1.2], [0.4, 4.8, -5.4, 1.2], [1.6, 4.2, -8.0, 1.1], [5.2, 2.8, -8.9, 1.0]].map(([x, y, z, r], i) => { const o = i ? J(x, s * y, z) : P(x, s * y, z); return Array.from({ length: 6 }, (_, k) => { const t = (k / 6) * Math.PI * 2; return at(o, i > 2 ? u : g, r * K * Math.cos(t), l, 0.7 * r * K * Math.sin(t)); }); }), { cap: [true, true] });
+  b.loft('chin', bone, [[2.9, 5.2], [1.2, 6.7], [-1.2, 6.7], [-2.9, 5.2]].map(([y, x]) => Array.from({ length: 6 }, (_, k) => { const t = (k / 6) * Math.PI * 2, o = J(x, y, -8.9); return at(o, g, 0.9 * K * Math.cos(t), u, 1.05 * K * Math.sin(t)); })), { cap: [true, true] });
+  for (let i = 0; i < 5; i++) b.block(`low${i}`, bone, J(6.2 - Math.abs(i - 2) * 0.45, (i - 2) * 1.12, -7.9), mul(g, 0.45 * K), mul(l, 0.42 * K), mul(u, 0.6 * K), 0.1);
+}, true, BIG).px; }, skullClean = (f: V3, jaw: number, heat: number): Px => unlined(skullPx(f, jaw, heat));
 /** NO DARK LINE ROUND IT: where the bone ends it is bone, its own deep tone, and the one dot of light lies on it (the nearly black dots that touch what is not bone). */
 const unlined = (p: Px): Px => {
   const { w, h, d } = p, v = new Uint32Array(d.buffer, d.byteOffset, w * h), was = v.slice(), L = (c: number): number => 0.3 * (c & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * ((c >> 16) & 255), rim = (c: number): boolean => { const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255; return r > 120 && g < 0.55 * r && b > g; };
@@ -267,18 +291,23 @@ films.bursts = [0, 1, 2, 3, 4, 5].map((k) => {
   const bits = paintProp(SKC, EIGHT_VIEW.front, (b, m) => { for (let j = 0; j < 7; j++) { const g = j * 0.9 + 0.4, r = 34 * u * (0.6 + 0.7 * hash(j, 6, 6)), z = 26 * Math.sin(Math.min(1, u * 1.05) * Math.PI) * (0.5 + hash(j, 7, 7)), c: V3 = [Math.cos(g) * r, Math.sin(g) * r, 3 + z], w = norm([Math.cos(g + u * 5 + j), Math.sin(g + u * 4), 0.6 * Math.cos(u * 6 + j)]); boneOf(b, `bit${j}`, m.bone, at(c, w, -3.4 - 2 * hash(j, 1, 1)), at(c, w, 3.4 + 2 * hash(j, 2, 1)), 2.6, 0.5); } }, true, BIG).px; unlined(bits);
   return { px: k > 4 ? bits : overlay(p, bits), ax: SKC.ax, ay: SKC.ay };
 });
-// --- THE GREAT RIBS THAT BREAK OUT OF THE PAVING, LEAN OVER AND CLAP SHUT: eight ways one may close (`jaw0` along +x, then an eighth on each time); the place of each is its foot. `jawsh`: its shade, a
-//     picture of its own that lies on the floor. 0, 1 coming up; 2 up; 3, 4 leant back; 5 closing; 6 shut; 7 it stands; 8 it cracks; 9 broken; 10 its stump sinks
-const RIB_: readonly (readonly [number, number])[] = [[0, -5], [-9, 20], [-12.5, 46], [-5, 70], [14, 88], [36, 95]], JAW: readonly (readonly [number, number])[] = [[0.3, -4], [0.64, -10], [1, -14], [1, -25], [1, -27], [1, -5], [1, 15], [1, 12], [1, 10], [0.46, 9], [0.24, 6]];
+// --- THE RIBS THAT BREAK OUT OF THE PAVING, LEAN OVER AND CLAP SHUT, like a trap: eight ways one may close (`jaw0` along +x, then an eighth on each time, to the left); the place of each is its foot. No
+//     higher than a hero and a third at any moment, and slim: whoever is between them is seen over them and between them. `jawsh`: its shade, a picture of its own that lies on the floor. 0, 1 coming up; 2 up;
+//     3, 4 leant back; 5 closing; 6 shut; 7 it stands; 8, 9, 10 it crumbles from its tip down
+const RIB_: readonly (readonly [number, number])[] = [[0, -5], [-5, 13], [-5.5, 30], [3, 45], [19, 54], [37, 54]], JAW: readonly (readonly [number, number])[] = [[0.3, 0], [0.64, -4], [1, -14], [1, -21], [1, -23], [1, -7], [1, 6], [1, 4], [0.76, 4], [0.5, 4], [0.24, 4]];
 const JC = { w: 420, h: 420, ax: 210, ay: 270 };
 const ribAt = (b: Solid7, m: PropStuffs, dir: number, k: number): void => {
   const [much, lean] = JAW[k], g = (dir / 8) * Math.PI * 2, n: V3 = [Math.cos(g), Math.sin(g), 0], ref: V3 = [-n[1], n[0], 0], th = (lean * Math.PI) / 180, P = (x: number, z: number): V3 => { const X = x * Math.cos(th) + z * Math.sin(th), Z = z * Math.cos(th) - x * Math.sin(th); return [n[0] * X, n[1] * X, Z]; };
   const curve = (u: number): [number, number] => { const q = u * (RIB_.length - 1), i = Math.min(RIB_.length - 2, Math.floor(q)), v = q - i, a = RIB_[Math.max(0, i - 1)], c = RIB_[i], d = RIB_[i + 1], e = RIB_[Math.min(RIB_.length - 1, i + 2)]; return [0, 1].map((j) => 0.5 * (2 * c[j] + (d[j] - a[j]) * v + (2 * a[j] - 5 * c[j] + 4 * d[j] - e[j]) * v * v + (3 * c[j] - a[j] - 3 * d[j] + e[j]) * v ** 3)) as [number, number]; };
   const part = (u0: number, u1: number, N = 9): V3[] => { const s = curve(u0); return Array.from({ length: N }, (_, i) => { const [x, z] = curve(u0 + ((u1 - u0) * i) / (N - 1)); return P(x - (k < 2 ? s[0] : 0), z - (k < 2 ? s[1] + 5 : 0)); }); };
-  if (k < 2) greatRib(b, 'r', m.bone, part(1 - much, 1), 6.4 * (0.5 + 0.5 * much), ref, 16, 0.1);
-  else if (k < 9) { greatRib(b, 'r', m.bone, part(0, 1), 6.8, ref, 20, 0.09); if (k === 8) for (let j = 0; j < 4; j++) { const [x, z] = curve(0.46 + 0.02 * j), c = P(x, z), t: V3 = [-n[1], n[0], 0]; b.quad(`crack${j}`, m.black, at(c, t, -6.4, [0, 0, 1], j), at(c, t, -6.2, [0, 0, 1], j + 1.4), at(c, t, 6.2, [0, 0, 1], 2 - j), at(c, t, 6.4, [0, 0, 1], 0.6 - j)); } }
-  else { const [x, z] = curve(much), c = P(x, z); greatRib(b, 'r', m.bone, part(0, much), 6.6, ref, 12, 0.72); for (let j = 0; j < 4; j++) boneOf(b, `s${j}`, m.bone, at(c, [0, 0, 1], -3), at(c, [0, 0, 1], 9 + 7 * hash(j, dir, 2), n, 7 * (hash(j, 1, dir) - 0.4), [-n[1], n[0], 0], 7 * (hash(j, 2, dir) - 0.5)), 2.9, 0.25);
-    if (k === 9) { const t: V3 = [-n[1], n[0], 0], q = at([0, 0, 5], n, 28, t, 9 * (dir % 2 ? 1 : -1)); greatRib(b, 'q', m.bone, [at(q, n, -20, t, 7), at(q, n, -4, t, 1, [0, 0, 1], 3), at(q, n, 14, t, 2, [0, 0, 1], 2), at(q, n, 32, t, 11, [0, 0, 1], -2)], 5.6, [0, 0, 1], 12, 0.12); } }
+  if (k < 2) greatRib(b, 'r', m.bone, part(1 - much, 1), 4.7 * (0.5 + 0.5 * much), ref, 16, 0.12);
+  else if (k < 8) greatRib(b, 'r', m.bone, part(0, 1), 4.7, ref, 20, 0.1);
+  else {
+    // (what is left of it stands, splintered; what has come off it is on its way down, in pieces)
+    const [x, z] = curve(much), c = P(x, z), down = (k - 8) / 2; greatRib(b, 'r', m.bone, part(0, much), 4.7, ref, 12, 0.72);
+    for (let j = 0; j < 3; j++) boneOf(b, `s${j}`, m.bone, at(c, [0, 0, 1], -2), at(c, [0, 0, 1], 5 + 5 * hash(j, dir, 2), n, 5 * (hash(j, 1, dir) - 0.4), ref, 5 * (hash(j, 2, dir) - 0.5)), 2.1, 0.25);
+    for (let j = 0; j < 4 + 2 * (k - 8); j++) { const u = Math.min(1, much + 0.12 + 0.13 * j), [px, pz] = curve(u), q = P(px, pz), fall = (0.35 + 0.65 * down) * (0.5 + 0.5 * hash(j, k, 4)), o: V3 = [q[0] + 9 * (hash(j, 3, dir) - 0.5), q[1] + 9 * (hash(j, 4, dir) - 0.5), Math.max(2.2, pz * (1 - fall) - 4 * down)], w = norm([hash(j, k, 7) - 0.5, hash(j, k, 8) - 0.5, (hash(j, k, 9) - 0.5) * (1 - down)]); boneOf(b, `p${j}`, m.bone, at(o, w, -4.2), at(o, w, 4.2), 3.1 * (1 - 0.5 * u), 0.7); }
+  }
 };
 for (let dir = 0; dir < 8; dir++) {
   films[`jaw${dir}`] = JAW.map((_, k) => ({ px: unlined(paintProp(JC, EIGHT_VIEW.front, (b, m) => { ribAt(b, m, dir, k); }, true, BIG).px), ax: JC.ax, ay: JC.ay }));
