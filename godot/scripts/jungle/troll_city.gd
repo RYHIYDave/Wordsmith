@@ -79,6 +79,7 @@ void fragment() {
 var _trees: Array = []     # {node, shade, at, gone, thin}
 var _smoke: Polygon2D
 var _roast: Roast
+var _dice := RandomNumberGenerator.new()
 var _shafts: Array = []
 var _mid_at := Vector2.ZERO
 ## THE WAY TO IT, in the same map: what of it moves (jungle/troll_way.gd).
@@ -124,6 +125,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_roast = Roast.new()
 	_roast.position = _mid_at + Vector2(0, 2)
 	_roast.set_meta("anew", true)
+	_roast.hiss = _hiss
 	stands.add_child(_roast)
 	_over_roast()
 	for i in SHAFTS.size():
@@ -160,6 +162,17 @@ func _over_roast() -> void:
 	_smoke.position = _mid_at - Vector2(0, 80 if _roast.hangs else 34)
 
 
+## The fat has run into the fire: one hiss, softer the further off the hero is, none beyond the clearing. (Its own dice: chief_anew_fight.gd HALL.)
+func _hiss() -> void:
+	if hero == null or not is_instance_valid(hero) or monsters == null or monsters.sfx == null:
+		return
+	var far: float = hero.world.distance_to(Vector2(head["more"]["fire"][0], head["more"]["fire"][1]))
+	if far < 11.0:
+		monsters.sfx.own_dice = _dice
+		monsters.sfx.play("chiefj_fat", -10.0 * clampf((far - 4.0) / 7.0, 0.0, 1.0))
+		monsters.sfx.own_dice = null
+
+
 ## He tears it off: the spit is empty from now on.
 func roast_taken() -> void:
 	if _roast != null and _roast.hangs:
@@ -176,6 +189,8 @@ class Roast extends Node2D:
 	var t := 0.0
 	var next := 0.4
 	var drops: Array = []
+	var fell := 0
+	var hiss: Callable
 
 	func _process(dt: float) -> void:
 		t += dt
@@ -183,9 +198,13 @@ class Roast extends Node2D:
 			next -= dt
 			if next <= 0.0:
 				next = 0.35 + 0.7 * randf()
-				drops.append({"x": roundf(randf_range(-26.0, 30.0)), "t": 0.0, "n": randf() * 50.0})
+				fell += 1
+				# (a drop makes a spark; every seventh time it runs: a whole gush of it, and the fire flares, and hisses once)
+				drops.append({"x": roundf(randf_range(-26.0, 30.0)), "t": 0.0, "n": randf() * 50.0, "runs": fell % 7 == 4})
 		for q in drops:
 			q["t"] += dt
+			if q["runs"] and q["t"] >= 0.46 and q["t"] - dt < 0.46:
+				hiss.call()
 		drops = drops.filter(func(q): return q["t"] < 0.9)
 		queue_redraw()
 
@@ -196,20 +215,30 @@ class Roast extends Node2D:
 		for q in drops:
 			var u: float = q["t"]
 			# (it gathers, falls, and where it falls the flames jump, and it goes off in a wisp)
-			if u < 0.3:
-				draw_rect(Rect2(q["x"], -UP + 20.0, 1, 2 if u < 0.18 else 3), Color("#f2cc7a"))
-			elif u < 0.46:
-				draw_rect(Rect2(q["x"], roundf(lerpf(-UP + 21.0, -16.0, ((u - 0.3) / 0.16) ** 2.0)), 1, 3), Color("#ffe2a0"))
-			else:
+			var runs: bool = q["runs"]
+			for z in (4 if runs else 1):
+				var dx: float = q["x"] + [0.0, 3.0, -4.0, 6.0][z]
+				var v := u - 0.02 * z
+				if v > 0.0 and v < 0.3:
+					draw_rect(Rect2(dx, -UP + 20.0, 1, 2 if v < 0.18 else 3), Color("#f2cc7a"))
+				elif v > 0.0 and v < 0.46:
+					draw_rect(Rect2(dx, roundf(lerpf(-UP + 21.0, -16.0, ((v - 0.3) / 0.16) ** 2.0)), 1, 5 if runs else 3), Color("#ffe2a0"))
+			if u >= 0.46:
 				var k := (u - 0.46) / 0.44
-				var x: float = clampf(q["x"], -12.0, 12.0)
-				if k < 0.45:
-					var h := roundf(15.0 * sin(k / 0.45 * PI))
+				var x: float = clampf(q["x"], -12.0, 12.0) * (0.4 if runs else 1.0)
+				var on := k / (0.8 if runs else 0.4)
+				if on < 1.0:
+					var h := roundf((25.0 if runs else 8.0) * sin(on * PI))
 					draw_rect(Rect2(x - 1, -18.0 - h, 2, h), Color("#ffc466"))
 					draw_rect(Rect2(x - 2, -16.0 - h * 0.5, 4, h * 0.5), Color("#f8a446"))
-				for i in 4:
+					if runs:
+						# (tongues to both sides of it, each its own height, a bright heart)
+						draw_rect(Rect2(x - 6, -15.0 - roundf(h * 0.55), 3, roundf(h * 0.55)), Color("#f08434"))
+						draw_rect(Rect2(x + 4, -15.0 - roundf(h * 0.7), 3, roundf(h * 0.7)), Color("#f8a446"))
+						draw_rect(Rect2(x - 1, -15.0 - roundf(h * 0.4), 3, roundf(h * 0.4)), Color("#fff2c0"))
+				for i in (9 if runs else 2):
 					var a := fposmod(sin(q["n"] + i * 7.3) * 43.7, 1.0)
-					draw_rect(Rect2(roundf(x + (a - 0.5) * 16.0 + 5.0 * k), roundf(-22.0 - 34.0 * k * (0.6 + 0.6 * a)), 2 if k < 0.5 else 1, 2 if k < 0.5 else 1), Color(0.95, 0.94, 0.86, 0.75 * (1.0 - k)))
+					draw_rect(Rect2(roundf(x + (a - 0.5) * (30.0 if runs else 16.0) + 5.0 * k), roundf(-22.0 - 34.0 * k * (0.6 + 0.6 * a)), 2 if k < 0.5 else 1, 2 if k < 0.5 else 1), Color(0.95, 0.94, 0.86, 0.75 * (1.0 - k)))
 
 
 ## One of the trees he can tear out, and the shade of its roof on the grass, torn, a little to the right of it: it is noon.

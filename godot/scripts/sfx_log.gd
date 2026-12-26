@@ -69,10 +69,16 @@ func play(name: String, volume_db := 0.0) -> void:
 	var next: AudioStreamPlayer = _voices[_next]
 	var left := next.stream.get_length() - next.get_playback_position() if next.playing and next.stream != null else 0.0
 	var was: String = next.stream.resource_path.get_file() if next.stream != null else ""
+	var before := last_player
+	last_player = null
 	super(name, volume_db)
-	if _next == turn:
+	if last_player == null:
+		last_player = before
 		unheard[name] = int(unheard.get(name, 0)) + 1
 		return
+	# (one with voices of its own cuts nobody short)
+	if _next == turn:
+		left = 0.0
 	# (played by another name and as loud as a fight has it: sfx.gd `mix`)
 	name = heard[-1][0]
 	volume_db = last_player.volume_db

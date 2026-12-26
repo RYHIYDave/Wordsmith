@@ -59,7 +59,7 @@ export const at = (sx: number, sy: number): [number, number] => [MID + (sx / 32 
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- what stands where
 type Hard = [number, number, number];
-type Stood = { still: Put[]; hard: Hard[]; camps: { n: string; at: number[]; up: Put[]; down: Put[] }[]; pulls: number[][]; fire: number[] };
+type Stood = { still: Put[]; hard: Hard[]; stones: Hard[]; camps: { n: string; at: number[]; up: Put[]; down: Put[] }[]; pulls: number[][]; fire: number[] };
 let stood: Stood | null = null;
 /** (what one may stand behind is a piece of its own) */
 const stands = (L: Put[]): Put[] => L.map((p) => ({ ...p, stand: true }));
@@ -72,16 +72,18 @@ function standing(): Stood {
   const still: Put[] = [], hard: Hard[] = [], camps: Stood['camps'] = [], pulls: Stood['pulls'] = [];
   const P = (sx: number, sy: number, f: (x: number, y: number) => void): void => { const [x, y] = at(sx, sy); f(x, y); };
   const hold = (x: number, y: number, r: number): void => { hard.push([x, y, r]); };
+  // (what of it is old stone: he sounds otherwise when he rolls against it)
+  const stones: Hard[] = [], rock = (x: number, y: number, r: number): void => { hold(x, y, r); stones.push([x, y, r]); };
   // THE GREAT HEAD, and the two that have sunk: one by the street, one across from it
-  P(-34, -262, (x, y) => { const h = T.head(x, y, -0.16, 1.04, 0.1, 0.03, 0.24, 11, 1); still.push(...h.puts); hold(x, y, 2.0); });
-  P(-408, 134, (x, y) => { const h = T.head(x, y, 0.55, 0.46, 1.1, -0.3, 0.3, 23, 0.8, { broken: -1, crack: -1, horns: false, lids: -0.12 }); still.push(...stands(h.puts)); hold(x, y, 0.9); });
-  P(448, 78, (x, y) => { const h = T.head(x, y, -0.6, 0.45, 1.45, 0.36, 0.26, 31, 0.8, { broken: 1, crack: 1, horns: false, ears: 0, lids: -0.2 }); still.push(...stands(h.puts)); hold(x, y, 0.85); });
+  P(-34, -262, (x, y) => { const h = T.head(x, y, -0.16, 1.04, 0.1, 0.03, 0.24, 11, 1); still.push(...h.puts); rock(x, y, 2.0); });
+  P(-408, 134, (x, y) => { const h = T.head(x, y, 0.55, 0.46, 1.1, -0.3, 0.3, 23, 0.8, { broken: -1, crack: -1, horns: false, lids: -0.12 }); still.push(...stands(h.puts)); rock(x, y, 0.9); });
+  P(448, 78, (x, y) => { const h = T.head(x, y, -0.6, 0.45, 1.45, 0.36, 0.26, 31, 0.8, { broken: 1, crack: 1, horns: false, ears: 0, lids: -0.2 }); still.push(...stands(h.puts)); rock(x, y, 0.85); });
   // (its broken tusk, as it fell: before it, in the grass)
-  P(-150, -146, (x, y) => { still.push(T.fallenTusk(x, y, Math.PI - 0.62, 3)); for (const u of [-0.8, 0, 0.8]) hold(x + Math.cos(Math.PI - 0.62) * u, y + Math.sin(Math.PI - 0.62) * u, 0.42); });
+  P(-150, -146, (x, y) => { still.push(T.fallenTusk(x, y, Math.PI - 0.62, 3)); for (const u of [-0.8, 0, 0.8]) rock(x + Math.cos(Math.PI - 0.62) * u, y + Math.sin(Math.PI - 0.62) * u, 0.42); });
   // what else is left of the city: a gateway behind on the right, columns, drums, blocks
   P(396, -186, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 - 0.2, 57, [2.2, 1.6], 2.5)));
-  for (const [sx, sy, r, h, s] of [[-158, -210, 0.44, 2.7, 3], [96, -236, 0.42, 1.7, 4], [324, -150, 0.46, 3.2, 5], [-222, -186, 0.44, 1.1, 6], [470, -40, 0.42, 1.5, 8], [-262, 192, 0.4, 0.5, 9], [276, 184, 0.4, 0.42, 10], [-58, 236, 0.42, 0.62, 12], [-150, 226, 0.4, 0.44, 13]] as const) P(sx, sy, (x, y) => { still.push(T.column(x, y, r, h, s, sy > 0)); hold(x, y, r * 0.9); });
-  for (const [sx, sy, t, n, s] of [[372, 132, 2.4, 3, 22], [44, -218, 0.9, 1, 23], [-368, 93, 0.9, 2, 21]] as const) P(sx, sy, (x, y) => { still.push(T.drums(x, y, t, 0.38, n, s, sy > 0)); for (let i = 0; i < n; i++) hold(x + Math.cos(t) * (i - (n - 1) / 2) * 0.74, y + Math.sin(t) * (i - (n - 1) / 2) * 0.74, 0.36); });
+  for (const [sx, sy, r, h, s] of [[-158, -210, 0.44, 2.7, 3], [96, -236, 0.42, 1.7, 4], [324, -150, 0.46, 3.2, 5], [-222, -186, 0.44, 1.1, 6], [470, -40, 0.42, 1.5, 8], [-262, 192, 0.4, 0.5, 9], [276, 184, 0.4, 0.42, 10], [-58, 236, 0.42, 0.62, 12], [-150, 226, 0.4, 0.44, 13]] as const) P(sx, sy, (x, y) => { still.push(T.column(x, y, r, h, s, sy > 0)); rock(x, y, r * 0.9); });
+  for (const [sx, sy, t, n, s] of [[372, 132, 2.4, 3, 22], [44, -218, 0.9, 1, 23], [-368, 93, 0.9, 2, 21]] as const) P(sx, sy, (x, y) => { still.push(T.drums(x, y, t, 0.38, n, s, sy > 0)); for (let i = 0; i < n; i++) rock(x + Math.cos(t) * (i - (n - 1) / 2) * 0.74, y + Math.sin(t) * (i - (n - 1) / 2) * 0.74, 0.36); });
   for (const [sx, sy, k, s] of [[-112, -206, 1, 31], [46, -200, 0.7, 32], [470, 118, 1, 34], [372, -146, 0.9, 36], [150, 232, 0.9, 37], [-520, 236, 1.1, 38], [-300, -168, 0.9, 39]] as const) P(sx, sy, (x, y) => still.push(T.rubble(x, y, k, s)));
   // HIS CAMP, on the side of the street: the great lair and a lesser one, a hide, bones; the fire in the middle
   P(-416, -84, (x, y) => { still.push(...T.lair(x, y, 0.42, 5, 1.3, 3.3, 2.9, true)); hold(x - 1.0, y - 0.5, 1.7); });
@@ -94,7 +96,7 @@ function standing(): Stood {
   for (const [i, [sx, sy, t]] of ([[-300, 74, 0.9], [-208, 146, 1.45], [344, 96, 2.2], [214, 158, 0.2], [-300, -34, 0.5], [322, -88, 2.6]] as const).entries()) P(sx, sy, (x, y) => camps.push({ n: 'barricade', at: [x, y], up: T.barricade(x, y, t, 80 + i), down: T.splinters(x, y, t, 80 + i) }));
   // what he tears out (chief_jungle_tree.ts; Godot stands them there: the same trees as lie in his hands)
   for (const [sx, sy] of [[-270, -140], [258, -146], [384, 0]]) P(sx, sy, (x, y) => { pulls.push([x, y]); hold(x, y, 0.42); });
-  return (stood = { still, hard, camps, pulls, fire: [MID, MID] });
+  return (stood = { still, hard, stones, camps, pulls, fire: [MID, MID] });
 }
 
 /** Its map: what is open, what one can walk on. */
@@ -210,6 +212,6 @@ export function layCity(layout: Layout, J: Jungle, way: Floor | null = null): La
   const movers: Mover[] = [], M = (kind: string, i: number, p: number[], steps: (Put[] | null)[]): void => { movers.push({ kind, i, x: p[0], y: p[1], steps } as Mover); };
   Q.camps.forEach((c, i) => M('camp', i, c.at, [c.up, c.down]));
   movers.push(...(W.wayMovers() as unknown as Mover[]));
-  return { movers, more: { way: { logs: W.LOGS, swing: W.SWING, net: W.NET, props: W.PROPS.map((p) => p.what) }, fire: Q.fire, camps: Q.camps.map((c) => [c.n, ...c.at]), pulls: Q.pulls, camp: [MID, MID, 9, 10, 14], sun: SUN, lies: LIES, street: STREET.end, pick: [GRASS, MOSS, EARTH].map((m) => A.rowOf(m)) } } as unknown as Laid;
+  return { movers, more: { way: { logs: W.LOGS, swing: W.SWING, net: W.NET, props: W.PROPS.map((p) => p.what) }, fire: Q.fire, camps: Q.camps.map((c) => [c.n, ...c.at]), pulls: Q.pulls, stones: Q.stones.map((c) => c.map((v) => Math.round(v * 100) / 100)), camp: [MID, MID, 9, 10, 14], sun: SUN, lies: LIES, street: STREET.end, pick: [GRASS, MOSS, EARTH].map((m) => A.rowOf(m)) } } as unknown as Laid;
 }
 void [BAMBOO, BARK, BONE, HIDE, LEAF, PALM, STONE, TUSK];
