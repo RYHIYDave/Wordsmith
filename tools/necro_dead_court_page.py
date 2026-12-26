@@ -2,6 +2,7 @@
 #   python3 tools/necro_dead_court_page.py five <dir of hers> <out.jpg>     all five from before, from the side and from behind, four times; below, she among nine of them at the game's true size on a light floor and a dark one
 #   python3 tools/necro_dead_court_page.py eight <dir of hers> <out.jpg>    each of them turned once round, twice as large as in the game's own dots
 #   python3 tools/necro_dead_court_page.py shapes <dir of hers> <out.jpg>   their flat shapes among those of the game's own dead
+#   python3 tools/necro_dead_court_page.py moves - <out.jpg>                what each of them does, read out of the finished pictures the game shows (assets/necro_new)
 import json
 import os
 import sys
@@ -166,5 +167,33 @@ def shapes(d, out):
     pile([row([(black(dead(n, v) if n.startswith('dead') else hers(d, n, v)), W[n], OFF.get(n, (0, 0))[i]) for n in names], 2, 186, 46) for i, v in enumerate((2, 0))], out)
 
 
+def moves(d, out):
+    """what each of the five does, a few pictures of every move, front left; every box as wide as what stands in it, so that no point is cut off"""
+    A = [('rise', 9, 'he climbs out'), ('rise', 19, 'bone by bone'), ('rise', 30, 'the helmet last'), ('walk', 6, 'walks'), ('run', 3, 'runs'), ('strike', 6, 'first blow'), ('strike', 8, 'it lands')]
+    B = [('strike2', 6, 'second blow'), ('strike2', 8, 'it lands'), ('struck', 3, 'is struck'), ('crumble', 9, 'falls'), ('crumble2', 8, 'another way'), ('crumble3', 9, 'a third'), ('burst', 3, 'bursts'), ('climb', 9, 'up her blade')]
+    LAST, rows = {'claws': 'the skull last'}, []
+    for k in FIVE:
+        g, z, gap = k == 'giant', 2 if k == 'giant' else 3, 6 if k == 'giant' else 7
+        for cells in (A, B):
+            ps, over = [], (26 if cells is A else 10) * 3 // z
+            for l, i, t in cells:
+                if g and l == 'crumble3':
+                    continue
+                # (the giant climbs out towards you, whatever way he goes then: those are the only pictures of it)
+                a, ax, ay = hero(f'necromancer_anew_{k}', 'toward' if g and l == 'rise' else 'frontL', f'{"giant" if g else "dead"}_{l}', 5 if g and l == 'run' else i)
+                ps.append((a, ax, ay, LAST.get(k, t) if t == 'the helmet last' else t))
+            # (a box is never narrower than its words)
+            w = [max(a.shape[1] + 2 * gap, int(len(t) * 17.5 / z) + 8) for a, _, _, t in ps]
+            up, down = max(ay for _, _, ay, _ in ps), max(a.shape[0] - ay for a, _, ay, _ in ps)
+            im, x = Image.new('RGBA', (sum(w) * z, (over + up + down + 4) * z + 44), SLATE + (255,)), 0
+            ImageDraw.Draw(im).line((0, (over + up) * z, im.width, (over + up) * z), fill=(84, 82, 100, 255), width=2)
+            for (a, ax, ay, t), wi in zip(ps, w):
+                put(im, (a, ax, ay), (x + (wi - a.shape[1]) // 2 + ax) * z, (over + up) * z, z)
+                words(im, (x + wi // 2) * z, (over + up + down + 4) * z, t, 32)
+                x += wi
+            rows.append(im)
+    pile(rows, out)
+
+
 if __name__ == '__main__':
-    {'five': five, 'eight': eight, 'shapes': shapes}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    {'five': five, 'eight': eight, 'shapes': shapes, 'moves': moves}[sys.argv[1]](sys.argv[2], sys.argv[3])
