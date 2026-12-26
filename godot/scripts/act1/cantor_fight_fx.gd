@@ -19,7 +19,7 @@ const PATH := [[0.56,-2.79,-1.08,55,-1.29,-0.21,71],[0.5767,-2.79,-1.07,72,-1.22
 ## (his light, in what glows of the sand at the last)
 const PINK := Color8(255, 96, 140)
 const GOLD := Color8(255, 214, 120)
-const DARK := 0.62
+const DARK := 0.55
 
 ## ON THE GROUND: 0 the sand shaken loose where it will be struck, 1 the bell's shade, 2 the hole it made, 8 the rock round his ground a tone deeper while he fights.
 const GROUND := """
@@ -291,6 +291,16 @@ func ends_from(c: Vector2) -> PackedFloat32Array:
 			r += 0.25
 		# (on the side toward us the light ends half a tile before the floor does: over the rim there is nothing to stand on)
 		out.append(maxf(0.8, r - 0.12 - 0.5 * maxf(0.0, (f.x + f.y) * 0.7071)))
+	# (a smooth line, short of the notches in the rock: ended in each notch by itself a wave broke into scraps)
+	for turn in 2:
+		var was := out.duplicate()
+		for i in 128:
+			var least := INF
+			var sum := 0.0
+			for j in range(-4, 5):
+				least = minf(least, was[(i + j + 128) % 128])
+				sum += was[(i + j + 128) % 128]
+			out[i] = minf(was[i], lerpf(least, sum / 9.0, 0.45)) if turn == 0 else sum / 9.0
 	if _ends_of.size() > 40:
 		_ends_of.clear()
 	_ends_of[key] = out
@@ -617,7 +627,7 @@ func choir_rises(who, hero, life: float) -> Array:
 	for i in 4:
 		var at: Vector2 = places[i]
 		var to: Vector2 = who.world - at
-		var o = Am.new_monster(who.mgr, who.get_script(), def, at, to.normalized(), who.pack_id, maxf(1.0, roundf(life)), 0)
+		var o = Am.new_monster(who.mgr, who.get_script(), def, at, to.normalized(), who.pack_id, maxf(1.0, roundf(life * Rules.HARDY)), 0)
 		o.h2 = Rules.Singer.new()
 		o.art = who.mgr.figure_of("cantor_singer%d" % i)
 		o.set_meta("choir", who)

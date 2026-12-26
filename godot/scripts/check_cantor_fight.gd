@@ -17,6 +17,7 @@ const POSES := {
 	"1bell": [0, Vector2(-1, 0.25), 4.3, 1.0, [0.56, 0.68, 0.72, 0.76, 0.8, 0.92, 0.96, 1.0, 1.04, 1.3, 1.4, 1.5], [0.38, 0.86, Vector2(-0.6, -1)]],
 	"2whirl": [1, Vector2(-1, 0.3), 3.4, 1.0, [0.4, 0.5, 0.56, 1.2, 1.35, 1.5, 1.6, 2.2, 2.3, 2.4, 2.6], [0.1, 0.55, Vector2(-1, 0.2)]],
 	"3listen": [2, Vector2(-1, 0.1), 5.0, 1.0, [0.6, 0.8, 0.9, 1.3, 1.45, 1.55, 1.7, 1.9, 2.1, 2.3], [0.76, 1.4, Vector2(0, 1)]],
+	"3right": [2, Vector2(1, 0.25), 3.6, 1.0, [1.3, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6]],
 	"3face": [2, Vector2(-1, -0.35), 4.6, 1.0, [3.1, 3.3, 3.5, 3.6, 3.7, 3.8, 3.9, 4.0, 4.1, 4.3, 4.6]],
 	"4rings": [3, Vector2(-1, 0.4), 3.6, 1.0, [0.9, 1.0, 1.04, 1.4, 1.5, 1.6, 1.7, 2.0, 2.4, 2.9, 3.2]],
 	"5choir": [4, Vector2(-1, 0.6), 3.0, 1.0, [0.5, 0.7, 0.85, 1.2, 1.35, 1.5, 1.6, 1.8, 2.0, 2.2]],
@@ -188,48 +189,53 @@ func _film_it() -> void:
 	L.write(dir + "/sounds.json")
 
 
-## THE CLEVER ANSWER TO HIS SHOUT, once in a film: as it is due he goes and stands with a wall of the gorge close behind him, and the Cantor comes after; it comes back in his own face.
+## THE CLEVER ANSWER TO HIS SHOUT, once in a film: as it is due he goes and stands with a wall of the gorge close behind him, seen from where the Cantor is; it comes back in his own face.
 ## (which way now; ZERO: nothing of the kind; INF: he stands there and waits for it)
 var _wall_at := Vector2.INF
+var _wall_of := Vector2.INF
 
 func _to_the_wall(b) -> Vector2:
 	var R = b.h2
-	if R == null or R.act != null or R.cds.size() <= Rules.LISTEN or int(R.tally.get("own_face", [0, 0])[0]) > 0 or float(R.cds[Rules.LISTEN]) > 4.0:
-		_wall_at = Vector2.INF if R != null and R.act == null else _wall_at
-		return _to_the_middle(b)
+	if R == null or R.cds.size() <= Rules.LISTEN or int(R.tally.get("own_face", [0, 0])[0]) > 0 or R.open_for[1] < 12.0:
+		return _beside(b)
+	var at_it: bool = R.act != null and int(R.act["i"]) == Rules.LISTEN
+	if float(R.cds[Rules.LISTEN]) > 1.8 and not at_it or at_it and float(R.act["t"]) > float(Rules.VOICE["aim"]):
+		_wall_at = Vector2.INF
+		return _beside(b)
 	var F = Fx.of(b)
-	if _wall_at == Vector2.INF:
+	if _wall_at == Vector2.INF or b.world.distance_to(_wall_of) > 1.2:
 		var best := INF
-		for i in 24:
-			var f := Vector2.from_angle(TAU * i / 24.0)
-			var wall: float = F.wall_from(F.mid, f, 12.0)
-			if wall == INF or wall < 2.0:
+		_wall_at = Vector2.INF
+		_wall_of = b.world
+		for i in 32:
+			var f := Vector2.from_angle(TAU * i / 32.0)
+			var gives: float = F.wall_from(b.world + f * 0.7, f, 9.0)
+			if gives == INF or gives < 1.4:
 				continue
-			var at: Vector2 = F.mid + f * (wall - 0.65)
-			# (a wall behind or beside, never the near rim: the shout runs across the picture, whole, and one sees what it breaks)
-			if f.x + f.y > 0.15:
+			var at: Vector2 = b.world + f * (gives - 0.5)
+			if not M.map.fits(at.x, at.y, 0.4) or F.places.any(func(q): return q.distance_to(at) < 1.5):
 				continue
-			var cost: float = at.distance_to(h.world) + 6.0 * (1.0 - absf(f.x - f.y) / 1.4143)
-			if M.map.fits(at.x, at.y, 0.4) and cost < best:
+			# (the shout runs across the picture, whole, and one sees what it breaks)
+			var cost: float = at.distance_to(h.world) + 3.0 * (1.0 - absf(f.x - f.y) / 1.4143)
+			if cost < best:
 				best = cost
 				_wall_at = at
 	if _wall_at == Vector2.INF:
-		return Vector2.ZERO
-	return Vector2.INF if h.world.distance_to(_wall_at) < 0.3 else _wall_at - h.world
+		return _beside(b)
+	return Vector2.INF if h.world.distance_to(_wall_at) < 0.35 else _wall_at - h.world
 
 
-## (between his moves he leads him off the near rim: the ground fills the picture then)
-func _to_the_middle(b) -> Vector2:
-	var R = b.h2
-	if R == null or R.act != null:
+## (close by he fights him from beside, not between him and us nor behind him; and leads him off the near rim: the ground fills the picture then)
+func _beside(b) -> Vector2:
+	var off: Vector2 = h.world - b.world
+	if off.length() > 2.4 or off.length() < 0.2:
 		return Vector2.ZERO
-	var up: Vector2 = Fx.of(b).mid + Vector2(-0.9, -0.9)
-	var low: float = ((h.world - up).x + (h.world - up).y) / 1.4143
-	var aside: float = ((h.world - up).x - (h.world - up).y) / 1.4143
-	if low > 0.8:
-		return Vector2(-1, -1) + (up - h.world).limit_length(1.0) * 0.5
-	# (nor off to one side of it)
-	return (up - h.world) if absf(aside) > 3.2 else Vector2.ZERO
+	var side := Vector2(1, -1).normalized() * (1.0 if off.dot(Vector2(1, -1)) >= 0.0 else -1.0)
+	var a := off.angle_to(side)
+	if absf(a) < 0.6:
+		return Vector2.ZERO
+	var to: Vector2 = b.world + off.normalized().rotated(signf(a) * minf(absf(a), 0.7)) * 1.3
+	return to - h.world if M.map.fits(to.x, to.y, 0.35) else Vector2.ZERO
 
 
 ## (his shout begun and a wall close behind the hero: he stands till the aim is taken, then slips aside)
@@ -238,7 +244,7 @@ func _till_he_aims(b) -> bool:
 	if R == null or R.act == null or int(R.act["i"]) != Rules.LISTEN or float(R.act["t"]) > float(Rules.VOICE["aim"]) + 0.04 or int(R.tally.get("own_face", [0, 0])[0]) > 0:
 		return false
 	var to: Vector2 = (h.world - b.world).normalized()
-	return Fx.of(b).wall_from(b.world + to * 0.7, to, 9.5) <= Rules.NEAR
+	return Fx.of(b).wall_from(b.world + to * 0.7, to, 9.5) + 0.7 - h.world.distance_to(b.world) < Rules.BEHIND
 
 
 ## He comes in by the way one comes, and his entrance plays (its own rules set it off).
@@ -471,7 +477,7 @@ func _walls() -> void:
 				var at := p - f * 2.5
 				if M.map.fits(at.x, at.y, 0.4):
 					best = minf(best, F.wall_from(at + f * 0.7, f, 9.5))
-			if best <= Rules.NEAR:
+			if best + 0.7 - 2.5 < Rules.BEHIND:
 				good += 1
 			least = minf(least, best)
 	print("CANTORFIGHT WALLS: from %d of %d places of his ground (%d%%) a hero has a wall behind him that throws it back in his face; the nearest %.1f tiles from his mouth" % [good, all, roundi(100.0 * good / maxi(1, all)), least])

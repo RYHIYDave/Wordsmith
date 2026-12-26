@@ -6,13 +6,13 @@
 ##   THE WHIRL (whirl): the bell goes round him at the staff's full length, twice, faster; at his feet one is under it. From half his life three times, and he goes toward the hero with it. Then it
 ##     flies on, drags him two steps and down on his knee: the opening.
 ##   LISTEN! (listen): bent back like a bow, his pipes fill one after another; three fronts of sand as high as a man, one behind the other, a clear gap between. With a wall of rock close behind the
-##     hero the last comes back off it, into his own face: he is thrown down, 2.9 s.
+##     hero the last comes back off it, into his own face: he is thrown down, 2.45 s.
 ##   THE RINGS (rings): the staff rammed into the sand, the bell on it struck with the flat of his hand, three times, at an uneven beat his arm shows: a ridge of sand runs out over the whole
 ##     floor each time. One rolls through it.
 ##   THE CHOIR (choir): four singers stand on their stones round his gorge. They do nothing until he points: that one's pipe fills with light and a ring runs out from its stone. From half his life
 ##     two of them, then all four, one after another. One struck down is two of his pipes dark for good, and as much of his life gone as it had.
 ##   THE LAST NOTE (note): below a third, once every 20 s: he rises to all his height, all his pipes fill, the sand creeps toward him and heaps up round him; at 2.4 s it runs out as one great
-##     breaking wave. Within its bank, at his feet, or behind a singer's stone, one is safe. After it he is empty (empty, 2.3 s).
+##     breaking wave. Within its bank, at his feet, or behind a singer's stone, one is safe. After it he is empty (empty, 2.1 s).
 ##   Never the same great move twice within 14 s; two great ones to a bell.
 extends "res://scripts/act1/act1.gd"
 
@@ -36,24 +36,24 @@ const GAIT := {"pace": 1.9, "cycle": 1.2, "setOff": 0.0, "halt": 0.0, "stopAt": 
 ## (his own pace, tiles a second: his strides are as long as he goes)
 const PACE := 2.3
 const ACTS := [
-	{"id": "cantor:bell", "clip": "bell", "long": 2.05, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.4, "near": 0.0, "far": 6.0},
-	{"id": "cantor:whirl", "clip": "wind", "long": 3.77, "hit": 0.62, "dmg": 0.9, "cooldown": 14.0, "first": 2.0, "after": 0.4, "near": 0.0, "far": 5.6},
-	{"id": "cantor:listen", "clip": "listen", "long": 3.0, "hit": 1.0, "dmg": 0.6, "cooldown": 14.0, "first": 5.0, "after": 0.35, "near": 0.0, "far": 9.5},
-	{"id": "cantor:rings", "clip": "gong", "long": 5.55, "hit": 1.08, "dmg": 0.55, "cooldown": 15.0, "first": 8.5, "after": 0.4, "near": 0.0, "far": 16.0},
-	{"id": "cantor:choir", "clip": "lead", "long": 1.45, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.5, "after": 0.3, "near": 0.0, "far": 16.0},
+	{"id": "cantor:bell", "clip": "bell", "long": 2.05, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 6.0},
+	{"id": "cantor:whirl", "clip": "wind", "long": 3.77, "hit": 0.62, "dmg": 0.9, "cooldown": 14.0, "first": 2.0, "after": 0.2, "near": 0.0, "far": 5.6},
+	{"id": "cantor:listen", "clip": "listen", "long": 3.0, "hit": 1.0, "dmg": 0.6, "cooldown": 14.0, "first": 5.0, "after": 0.15, "near": 0.0, "far": 9.5},
+	{"id": "cantor:rings", "clip": "gong", "long": 5.55, "hit": 1.08, "dmg": 0.55, "cooldown": 15.0, "first": 8.5, "after": 0.15, "near": 0.0, "far": 16.0},
+	{"id": "cantor:choir", "clip": "lead", "long": 1.45, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.5, "after": 0.2, "near": 0.0, "far": 16.0},
 	{"id": "cantor:note", "clip": "note", "long": 3.4, "hit": 2.4, "dmg": 1.25, "cooldown": 20.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 16.0},
-	{"id": "cantor:empty", "clip": "empty", "long": 2.3, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
-	{"id": "cantor:down", "clip": "down", "long": 2.9, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
-	{"id": "cantor:whirl", "clip": "wind", "long": 4.37, "hit": 0.62, "dmg": 0.9, "cooldown": 14.0, "first": 0.0, "after": 0.4, "near": 0.0, "far": 0.0, "forced": true},
-	{"id": "cantor:choir", "clip": "lead", "long": 1.95, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true},
-	{"id": "cantor:choir", "clip": "lead", "long": 3.4, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true},
+	{"id": "cantor:empty", "clip": "empty", "long": 2.1, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
+	{"id": "cantor:down", "clip": "down", "long": 2.45, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
+	{"id": "cantor:whirl", "clip": "wind", "long": 4.37, "hit": 0.62, "dmg": 0.9, "cooldown": 14.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
+	{"id": "cantor:choir", "clip": "lead", "long": 1.95, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
+	{"id": "cantor:choir", "clip": "lead", "long": 3.4, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
 ]
 ## (the bell on the sand, so far before him, so far to his right, tiles: src/art/cantor_fight.ts placesAt; `aim`: from then he goes for that spot; so far on at the most, and back)
 const BLOW := {"shows": 0.06, "aim": 0.42, "goes": 0.5, "hit": 0.8, "lands": 1.14, "bell": 3.5, "aside": 0.46, "most": 2.6, "back": -1.7, "r": 1.35, "lead": 0.34}
 ## (its way: how far out the bell goes; what of the ground is under staff and bell; how fast he turns at first and at last, radians a second; the wind-up; how far it drags him)
 const TURN := {"wind": 0.62, "r": 2.92, "in": 1.4, "out": 3.65, "from": 6.63, "to": 14.3, "goes": 1.7, "drags": 2.3, "drag_for": 0.4, "lands": 0.44, "lag": 0.16}
 const VOICE := {"aim": 0.72, "beat": 0.5, "speed": 7.0, "half": 0.72, "far": 9.5, "back_speed": 9.0, "back_dmg": 0.6, "mouth": 0.55}
-const NEAR := 4.6
+## (his voice comes back off a wall that stands no further than so many tiles behind the hero as he aims)
 const BEHIND := 2.2
 ## (from four tiles on the fronts grow no broader; so far to either side of their middle)
 const BROAD := 3.0
@@ -72,6 +72,8 @@ const THIRD := 1.0 / 3.0
 const LIFE := 3.3
 const HARD := 0.76
 const VOICE_LIFE := 0.045
+## (a singer has so many times that himself)
+const HARDY := 1.5
 ## (his sounds, each by a name of its own: what is borrowed till they are made)
 const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_soft": ["bell_muffled", -8.0, 0.6], "whirl": ["gust", -7.0, 0.8], "breath": ["gust", -4.0, 0.7], "shout": ["crier_shout", -4.0, 0.66],
 	"wall": ["ledge_crumble", 0.0, 0.75], "face": ["slam", -1.0, 0.75], "voice": ["choir_copy", -3.0, 1.0], "voice_gone": ["choir_silent", -4.0, 1.0], "ram": ["slam", -8.0, 0.7],
@@ -94,6 +96,9 @@ const NOTES := [0.6, 0.75, 0.9, 1.12]
 
 ## what a check reads: each move, how often it was made and how often it struck the hero (one move once)
 static var tally := {}
+## (and when each was begun, seconds into the fight; how long he has stood open, and fought)
+static var diary: Array = []
+static var open_for := [0.0, 0.0]
 var told: Array = []
 var singers: Array = []
 var _was := Vector2.INF
@@ -182,8 +187,13 @@ func tell_ring(hero, at: Vector2, secs: float, label: String) -> void:
 	tell(still, maxf(0.02, left.call()), secs + (float(RING["dies"]) - float(RING["from"])) / v, label, {"roll": left, "from": at})
 
 
-## (whether he stands open just now, for the check that plays from far: it turns and shoots)
+## (for the check that plays from far: he stands rooted behind his rings or his choir, or lies open: it turns and shoots)
 func stands_open() -> bool:
+	return helpless() or act != null and int(IS.get(act["i"], act["i"])) in [RINGS, CHOIR]
+
+
+## Whether he can do nothing just now: he heaves at his bell, hangs there empty, lies.
+func helpless() -> bool:
 	if act == null:
 		return false
 	var t: float = act["t"]
@@ -253,7 +263,13 @@ func signs() -> Array:
 # --- every step ---
 
 func tick(m, dt: float, _dist: float, hero) -> bool:
+	if _clock == 0.0:
+		diary = []
+		open_for = [0.0, 0.0]
 	_clock += dt
+	open_for[1] += dt
+	if helpless():
+		open_for[0] += dt
 	var F = fx(m)
 	F.begin(m, self)
 	# (how the hero is going: over the last tenth or so of a second)
@@ -261,7 +277,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		var v: Vector2 = (hero.world - _was) / dt
 		_vel = _vel.lerp(v.limit_length(5.0), clampf(dt * 9.0, 0.0, 1.0))
 	_was = hero.world
-	_solid(m, hero, F)
+	_solid(m, hero, F, dt)
 	if singers.is_empty():
 		singers = F.choir_rises(m, hero, m.max_life * VOICE_LIFE)
 	# (whoever is not on his stone as the fight begins, his entrance not played: up it now)
@@ -276,23 +292,37 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		if not (gone_voices() >> i) & 1 and (not is_instance_valid(o) or o.dead):
 			a1["gone"] = gone_voices() | (1 << i)
 			heard(m, "voice_gone", NOTES[i])
+			diary.append([snappedf(_clock, 0.1), "(voice %d gone)" % (i + 1)])
 			# (two of his pipes dark for good: it costs him what that voice had of life. The arrows of one who stands far off find the singers before him: they are not lost)
 			m.life = maxf(1.0, m.life - m.max_life * VOICE_LIFE)
 			F.cracks(m)
 	if _comes_back and act == null:
 		m._cd = maxf(m._cd, 0.1)
-	return _homeward(m, dt, hero)
+	return _homeward(m, dt, hero) or _at_once(m, _dist, hero)
+
+
+## HIS WAIT OVER HE BEGINS OUT OF HIS STRIDE: he does not walk it to its end first (act1.gd step). His last note, once it is due, as soon as he is in the middle.
+func _at_once(m, dist: float, hero) -> bool:
+	if act != null or _next >= 0 or m._cd > 0.0 or not hero.alive or cds.size() != ACTS.size() or _comes_back:
+		return false
+	var i := _pick(m, ACTS, dist, dist < 16.0 and m.sees_hero(hero))
+	if i < 0:
+		return false
+	start_act(m, ACTS, i, hero)
+	return true
 
 
 ## Between two moves he strides on toward the middle of his gorge till his wait is over: his waves run out round him, and not a wall behind him.
 func _homeward(m, dt: float, hero) -> bool:
-	if act != null or _next >= 0 or not hero.alive or _comes_back:
+	if act != null or _next >= 0 or not hero.alive or _comes_back or m._cd > 9.0:
 		return false
-	var to: Vector2 = fx(m).mid - m.world
+	var to: Vector2 = _around(m, fx(m).mid - m.world)
 	# (his last note he sings in the middle of it, and nowhere else)
 	var due: bool = m.life < m.max_life * THIRD and cds.size() > NOTE and cds[NOTE] <= 0.0
 	if to.length() < 2.6 or (m._cd <= 0.0 and not due):
 		return false
+	for k in cds.size():
+		cds[k] -= dt * m.rage()
 	m.face = m.face.slerp(to.normalized(), clampf(dt * 7.0, 0.0, 1.0)).normalized() if m.face.dot(to) > -0.99 * to.length() else to.normalized()
 	m.state = "chase"
 	aside(m, dt, PACE, hero)
@@ -300,14 +330,28 @@ func _homeward(m, dt: float, hero) -> bool:
 	return true
 
 
+## The way `to`, turned aside so far that it goes past a stone that stands in it.
+func _around(m, to: Vector2) -> Vector2:
+	var way := to.normalized()
+	for at in fx(m).places:
+		var d: Vector2 = at - m.world
+		if d.dot(way) > 0.0 and d.length() < minf(2.4, to.length() + 0.6) and absf(way.cross(d)) < 1.3:
+			var side := 1.0 if way.cross(d) >= 0.0 else -1.0
+			way = way.rotated(-side * (asin(clampf(1.3 / maxf(d.length(), 0.01), 0.0, 1.0)) - asin(clampf(absf(way.cross(d)) / maxf(d.length(), 0.01), 0.0, 1.0))))
+	return way * to.length()
+
+
 ## (a stone is as solid as it looks: who walks into one goes round it)
-func _solid(m, hero, F) -> void:
+func _solid(m, hero, F, dt: float) -> void:
 	for at in F.places:
 		for who in [hero, m]:
 			var d: Vector2 = who.world - at
 			var r := 0.98 if who == hero else 1.1
 			if d.length() < r and (who != hero or hero._act != "lunge") and (who == hero or act == null):
-				who.world = m.mgr.map.slide(who.world, 0.3, (d.normalized() if d.length() > 0.01 else Vector2(1, 0)) * (r - d.length()))
+				var out := d.normalized() if d.length() > 0.01 else Vector2(1, 0)
+				# (he, going straight at it, is led past it)
+				var by := out.orthogonal() * (1.0 if out.orthogonal().dot(m.face) >= 0.0 else -1.0) * 1.4 * dt if who == m else Vector2.ZERO
+				who.world = m.mgr.map.slide(who.world, 0.3, out * (r - d.length()) + by)
 
 
 # --- which move ---
@@ -371,6 +415,10 @@ func start(m, a: Dictionary, hero) -> void:
 			_begun[is_] = _clock
 			cds[is_] = float(ACTS[is_]["cooldown"])
 		count(fear_id(a), false)
+	else:
+		# (up again he does not begin with the plain bell)
+		_greats = 0
+	diary.append([snappedf(_clock, 0.1), str(a["id"]).trim_prefix("cantor:")])
 	match is_:
 		DOWN:
 			m.face = _keep
@@ -426,9 +474,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		NOTE:
 			_note(m, F, n, dmg, t0, t1, dt, hero)
 		EMPTY:
+			# (he comes round a little quicker than he sank down)
+			m._anim_t = t1 if t1 < 1.2 else 1.2 + (t1 - 1.2) * 1.22
 			if crossed(t0, t1, 0.35) or crossed(t0, t1, 0.95):
 				F.coughs(m.world + m.face * 1.1, m.face)
 		DOWN:
+			m._anim_t = t1 if t1 < 1.3 else 1.3 + (t1 - 1.3) * 1.39
 			if crossed(t0, t1, 0.05):
 				F.cracks(m)
 			if t1 < 0.42:
@@ -563,13 +614,14 @@ func _listen(m, F, n: int, dmg: float, t0: float, t1: float, hero) -> void:
 		_turn(m, ahead(hero, 0.25) - m.world)
 	if t1 < 1.0:
 		F.breath(m.world, m.face, t1)
+	if crossed(t0, t1, 0.08):
+		var off: float = maxf(0.0, m.world.distance_to(hero.world) - 1.0) / float(V["speed"])
+		tell(func(p: Vector2) -> bool: return F.in_cone(p, m.world, m.face, float(V["half"]), float(V["far"])), 1.0 - t1 + off, 1.0 + 2.0 * float(V["beat"]) - t1 + off + 0.1, "listen")
 	if crossed(t0, t1, float(V["aim"])):
 		var at: Vector2 = m.world + m.face * float(V["mouth"])
 		# (the wall close behind the hero as he aims: lured)
 		var gives: float = F.wall_from(at, m.face, float(V["far"]))
-		act["strong"] = gives < INF and (gives <= NEAR or gives + float(V["mouth"]) - m.world.distance_to(hero.world) < BEHIND)
-		var last: float = 1.0 + 2.0 * float(V["beat"]) - t1
-		tell(F.in_cone.bind(m.world, m.face, float(V["half"]), minf(gives, float(V["far"])) + 0.8), 1.0 - t1 + maxf(0.0, m.world.distance_to(hero.world) - 1.0) / float(V["speed"]), last + minf(gives, float(V["far"])) / float(V["speed"]) + (minf(gives, 9.0) / float(V["back_speed"]) if act["strong"] else 0.0), "listen")
+		act["strong"] = gives < INF and gives + float(V["mouth"]) - m.world.distance_to(hero.world) < BEHIND
 	for i in 3:
 		if crossed(t0, t1, 1.0 + i * float(V["beat"])):
 			hero.kick(7.0 if i == 0 else 4.5)
@@ -604,8 +656,9 @@ func _rings(m, F, n: int, dmg: float, t0: float, t1: float, hero) -> void:
 		else:
 			var from: float = 0.5 if k == 0 else float(S[k - 1]) + 0.32
 			var left: float = float(S[k]) - t1
-			# (drawn back at his ease, held; and the slap itself always as quick)
-			u = 1.08 - left if left < 0.08 else 0.5 + 0.5 * smoothstep(0.0, 1.0, clampf((t1 - from) / maxf(0.1, float(S[k]) - 0.2 - from), 0.0, 1.0))
+			# (drawn back at once, all of him, and held there straining for as long as the beat is; the slap itself always as quick)
+			var back := clampf((t1 - from) / minf(0.46, maxf(0.1, float(S[k]) - 0.14 - from)), 0.0, 1.0)
+			u = 1.08 - left if left < 0.08 else 0.5 + 0.5 * smoothstep(0.0, 1.0, back) - (0.034 if back >= 1.0 and int(t1 * 15.0) % 2 else 0.0)
 			F.dances(post, 1.5, clampf(1.0 - left / 0.6, 0.0, 1.0))
 	m._anim_t = u
 	for k in 3:
@@ -788,6 +841,16 @@ class Singer extends "res://scripts/act1/act1.gd":
 		since = 0.0
 		fills = secs
 
+	## WHO SHOOTS AT THE CANTOR SHOOTS PAST THEM: up there one is struck only by whoever comes to his stone, or turns to him and means him (monsters.gd shut_in: `unseen`).
+	func _meant(m, hero) -> bool:
+		var d: Vector2 = m.world - hero.world
+		if d.length() < 1.75:
+			return true
+		if absf(angle_difference(d.angle(), (hero.face as Vector2).angle())) > 0.16:
+			return false
+		var he = m.get_meta("choir") if m.has_meta("choir") else null
+		return he == null or not is_instance_valid(he) or he.dead or absf(angle_difference((he.world - hero.world).angle(), (hero.face as Vector2).angle())) > 0.3
+
 	## Up his stone from behind it.
 	func climbs(secs: float) -> void:
 		hid = false
@@ -810,6 +873,7 @@ class Singer extends "res://scripts/act1/act1.gd":
 			if since > fills + HOLDS:
 				since = -1.0
 		m.state = "chase"
+		m.unseen = hid or not _meant(m, hero)
 		var to: Vector2 = hero.world - m.world
 		if to.length() > 0.05 and since < 0.0:
 			m.face = to.normalized()
@@ -835,8 +899,20 @@ class Singer extends "res://scripts/act1/act1.gd":
 
 	## (the blow turns him side on: he falls across the picture. Fallen toward or away from it he looked to be standing still)
 	func died(m) -> void:
+		m.unseen = false
 		m.face = Vector2(1, -1).normalized() * (1.0 if m.face.x - m.face.y >= 0.0 else -1.0)
 
-	## (struck down he lies over his stone)
 	func lift(_m) -> float:
-		return STONE / 2.0 * _u()
+		return STONE / 2.0 * _u() * (1.0 - fell * fell)
+
+	## Struck down he goes over the edge of his stone and lies beside it (monster.gd asks one who is dead each step; false: his body fades as any does).
+	var fell := 0.0
+	func lying(m, dt: float) -> bool:
+		if fell < 1.0 and home != Vector2.INF:
+			var to: Vector2 = home + m.face * 1.9
+			if fell == 0.0 and not m.mgr.map.fits(to.x, to.y, 0.05, true):
+				m.face = -m.face
+			fell = minf(1.0, fell + dt / 0.45)
+			m.world = home + m.face * 0.95 * smoothstep(0.0, 1.0, fell)
+			m._place()
+		return false

@@ -129,7 +129,9 @@ void fragment() {
 				// ITS BACK: it falls away behind, in long streaks
 				float l = side(where(g - vec2(2.0, 0.0), true), hit), r = side(where(g + vec2(2.0, 0.0), true), hit), u = side(where(g - vec2(0.0, 2.0), true), hit), dn = side(where(g + vec2(0.0, 2.0), true), hit);
 				vec3 nn = normalize(vec3(clamp(l - r, -9.0, 9.0) / 4.0, clamp(u - dn, -14.0, 14.0) / 8.0, 0.75));
-				q = 2.2 + lit + 3.0 * dot(nn, normalize(vec3(-0.62, -0.34, 0.62))) + 0.7 * up + (line > mix(1.0, 0.58, smoothstep(0.25, 0.6, brk)) ? 0.9 : 0.0) - (line < mix(0.0, 0.32, smoothstep(0.25, 0.6, brk)) ? 0.8 : 0.0);
+				// (lifted only where it lies in the shade; full in the light it keeps its darker streaks, else it is a cloth)
+				float sunny = dot(nn, normalize(vec3(-0.62, -0.34, 0.62))), bright = smoothstep(0.25, 0.8, sunny), cut = smoothstep(0.25, 0.6, brk);
+				q = min(2.2 + lit * (1.0 - bright) + 2.7 * sunny + 0.7 * up, 4.9) + (line > mix(1.0, 0.58, cut) ? 0.9 : 0.0) - (line < mix(0.0, 0.34 + 0.12 * bright, cut) ? 0.9 + 0.9 * bright : 0.0);
 				if (up > 0.93) { q = 6.0; }
 			}
 			COLOR = vec4(sand[int(clamp(floor(q), 0.0, 6.0))], 1.0);
