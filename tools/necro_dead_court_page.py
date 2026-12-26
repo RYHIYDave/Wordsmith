@@ -1,5 +1,6 @@
 # HER DEAD COURT BESIDE THE GAME'S OWN SKELETONS: the pages one looks at. The enemy's and herself are read out of the game's own files, hers out of tools/necro_dead_court_look.ts.
-#   python3 tools/necro_dead_court_page.py one <dir of hers> <out.png>        THE BLADE between the skeleton and the champion, four times; below, all at the game's true size on a floor of the game
+#   python3 tools/necro_dead_court_page.py one <dir of hers> <out.png>        THE BLADE between the game's skeleton and its archer, four times; below, all at the game's true size on a light floor and a dark one
+#   python3 tools/necro_dead_court_page.py sides <dir of hers> <out.png>      THE BLADE from his four sides, four times; below, the other three sides at the game's true size on the two floors
 #   python3 tools/necro_dead_court_page.py five <dir of hers> <out.png>       all five beside her from the front left, the front right and behind
 #   python3 tools/necro_dead_court_page.py pairs <dir of hers> <out.png>      each of them beside the one of the game's own he will be held against
 #   python3 tools/necro_dead_court_page.py ground <dir of hers> <out.png>     all at the game's true size on a floor of the game; their black shapes
@@ -73,12 +74,18 @@ def shade(im, x, y, w, z):
     im.paste(p, (x - W // 2, y - H // 2), p)
 
 
-def floor(w, h, z, mx=3778, my=2380):
-    """a patch of a floor of the game: the court of the Gate Ward, floor 11 (the measure for places: docs/art/RULEBOOK.md), as it lies in the game, its middle at (mx, my)"""
+# (the floors one looks at them on: its pieces' name, the number of its first piece across and down, a good place on it)
+COURTYARD, LIGHT, DARK = ('floor11', -5, 0, 3778, 2380), ('floor6v3', -8, 2, 4200, 1780), ('floor19v2', -8, 0, 4830, 1280)
+
+
+def floor(w, h, z, mx=None, my=None, which=COURTYARD):
+    """a patch of a floor of the game, as it lies in the game, its middle at (mx, my): the court of the Gate Ward, floor 11 (the measure for places: docs/art/RULEBOOK.md), or another"""
+    name, i0, j0 = which[:3]
+    mx, my = mx or which[3], my or which[4]
     out, x0, y0 = Image.new('RGBA', (w, h), (10, 8, 22, 255)), mx - w // 2, my - h // 2
     for i in range(x0 // 512, (x0 + w) // 512 + 1):
         for j in range(y0 // 512, (y0 + h) // 512 + 1):
-            f = f'{ROOT}/looks/floor11_g_{i - 5}_{j}.png'
+            f = f'{ROOT}/looks/{name}_g_{i + i0}_{j + j0}.png'
             if os.path.exists(f):
                 t = Image.open(f).convert('RGBA')
                 out.paste(t, (i * 512 - x0, j * 512 - y0), t)
@@ -89,26 +96,34 @@ def words(im, x, y, t, size=22, c=(214, 208, 196)):
     ImageDraw.Draw(im).text((x, y), t, font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', size), fill=c, anchor='ma')
 
 
+def on_floor(which, w, h, z, who):
+    """a patch of a floor, `who` on it: (picture, how far across, 0 to 1, how far down, how wide the shade under him)"""
+    fl = floor(w, h, z, which=which)
+    for p, fx, fy, sw in who:
+        X, Y = int(w * fx) * z, fy * z
+        shade(fl, X, Y, sw, z)
+        put(fl, p, X, Y, z)
+    return fl
+
+
 def one(d, out):
     Z, H = 4, 98
     W = [70, 88, 70]
     top = Image.new('RGBA', (sum(W) * Z, H * Z + 34), SLATE + (255,))
     x = 0
-    for w, p, t in zip(W, [dead('dead_skeleton_0', 2), hers(d, 'blade', 2), dead('dead_champion_0', 2)], ['the game\'s skeleton', 'HERS: the Blade', 'the game\'s champion']):
+    for w, p, t in zip(W, [dead('dead_skeleton_0', 2), hers(d, 'blade', 2), dead('dead_marksman_0', 2)], ['the game\'s skeleton', 'HERS: the Blade', 'the game\'s archer']):
         put(top, p, (x + w // 2 + 2) * Z, (H - 14) * Z, Z)
         words(top, (x + w // 2) * Z, H * Z + 2, t, 18)
         x += w
-    fw, z = top.width // 2, 2
-    fl = floor(fw, 150, z)
-    for p, fx, fy, sw in [(dead('dead_marksman_0', 2), 0.12, 96, 34), (dead('dead_skeleton_0', 2), 0.29, 122, 30), (hers(d, 'blade', 2), 0.485, 116, 40), (hero('necromancer_anew', 'frontL', 'stand'), 0.68, 104, 46), (dead('dead_champion_0', 2), 0.88, 118, 34)]:
-        X, Y = int(fw * fx) * z, fy * z
-        shade(fl, X, Y, sw, z)
-        put(fl, p, X, Y, z)
-    im = Image.new('RGBA', (top.width, top.height + fl.height), SLATE + (255,))
-    im.paste(top, (0, 0))
-    im.paste(fl, (0, top.height))
-    im.convert('RGB').save(out, quality=95, subsampling=0)
-    print(out, im.size)
+    who = [(dead('dead_marksman_0', 2), 0.12, 96, 34), (dead('dead_skeleton_0', 2), 0.33, 112, 30), (hers(d, 'blade', 2), 0.57, 108, 40), (hero('necromancer_anew', 'frontL', 'stand'), 0.82, 112, 46)]
+    pile([top] + [on_floor(q, top.width // 2, 132, 2, who) for q in (LIGHT, DARK)], out)
+
+
+def sides(d, out):
+    """him alone, from his four sides; and the three sides `one` does not show at the game's true size on the two floors"""
+    W = {2: 80, 0: 58, 3: 60, 1: 90}
+    top = row([(hers(d, 'blade', v), W[v], {2: 8, 0: 6, 3: -4, 1: -10}[v]) for v in W], 4, 104, 20, ['from the front left', 'from the front right', 'from behind, left', 'from behind, right'])
+    pile([top] + [on_floor(q, top.width // 2, 120, 2, [(dead('dead_skeleton_0', 0), 0.1, 88, 30), (hers(d, 'blade', 0), 0.33, 90, 40), (hers(d, 'blade', 3), 0.58, 92, 40), (hers(d, 'blade', 1), 0.8, 92, 40)]) for q in (LIGHT, DARK)], out)
 
 
 COURT = [('claws', 'the Claws', 78), ('blade', 'the Blade', 84), (None, 'the Necromancer', 108), ('spear', 'the Spear', 70), ('guard', 'the Guard', 66), ('giant', 'the Giant', 106)]
@@ -179,4 +194,4 @@ def eight(d, out):
 
 
 if __name__ == '__main__':
-    {'one': one, 'five': five, 'pairs': pairs, 'ground': ground, 'eight': eight}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    {'one': one, 'sides': sides, 'five': five, 'pairs': pairs, 'ground': ground, 'eight': eight}[sys.argv[1]](sys.argv[2], sys.argv[3])

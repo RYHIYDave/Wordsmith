@@ -1,11 +1,14 @@
 // THE PAINTER OF HER DEAD COURT (necro_dead_court.ts). NO BLACK OUTLINE, round nothing and round no part of him: bone goes right to its border and the one dot of the friend's light lies on it.
 // It takes the solids of picked_solid.ts (`Figure`: pieces with places of their own that can be drawn on) and paints them as dead_solid.ts paints the game's own small skeletons. FORMS PART BY LIGHT
 // AND SHADE ALONE:
-//   - one light from the upper left; what stands in another part's shadow is dark, with a crisp edge;
-//   - of two things that cross, the one behind is a tone darker where they cross, and the one in front throws one dot of shade on it, in the deep tone of ITS OWN stuff;
+//   - one light from the upper left; what stands in another part's shadow is dark, with a crisp edge (cloth throws none on itself: its folds are read by the way they turn);
+//   - of two things that cross, the one behind is a tone darker where they cross, and right beside the one in front it takes the deep tone of ITS OWN stuff; never as dark as a hollow;
+//   - his head throws a deeper shade on neck, collarbones and first rib: that parts the chin from them;
 //   - an edge toward the light is a little lighter; the outside away from the light is in its own shade (so he stands out on a pale floor without a line);
-//   - a gap is what is behind it: the dark inside of a cage, or the floor.
-// The darkest tone of any stuff is about 40 of 255, and lies only in hollows (the ramps: necro_dead_court.ts). COUNTED by docs/audit/2026-12-26/tools/outlines.py (branch claude/happy-shannon-jfjx0w).
+//   - a gap is what is behind it: the dark inside of a cage, or the floor;
+//   - a round thing keeps no nub of one to three dots where its turn is caught just above a row.
+// NOTHING IS BLACK: the darkest tone of any stuff is about 42 of 255 (the ramps: necro_dead_court.ts), for hollows and the deepest folds of the cape. COUNTED by docs/audit/2026-12-26/tools/outlines.py
+// (branch claude/happy-shannon-jfjx0w); that counter sees only what is darker than 34, so count these with its DARK at 48 too.
 import { SIDES } from './dead_solid';
 import type { Picture } from './dead_solid';
 import { add, clamp, cross, dot, len, mul, norm, sub } from './picked_solid';
@@ -75,8 +78,10 @@ export function paintSoft(o: Figure, v: number, K: Look, how: { rim?: boolean } 
       const touch = g.paint ? g.paint(t.u[0] * a + t.u[2] * b + t.u[4] * c, t.u[1] * a + t.u[3] * b + t.u[5] * c, back) : null;
       const m = inside ? g.inside! : touch?.m ?? g.m, st = K.stuffs[m];
       const X = Math.floor((dot(P, lx) - u0) * LS + 2), Y = Math.floor((dot(P, ly) - v0) * LS + 2);
-      const dark = X >= 0 && Y >= 0 && X < lw && Y < lh && L.z[Y * lw + X] > dot(P, LIGHT) + 1.2, l = Math.max(0, dot(N, LIGHT));
-      let k = st.base + 0.07 * Math.max(0, N[2]) + (dark ? 0.16 * l : st.gain * l);
+      // (cloth throws no shade on itself: its folds are read by the way they turn, calm)
+      const e2 = X >= 0 && Y >= 0 && X < lw && Y < lh ? Y * lw + X : -1, own2 = e2 >= 0 && L.t[e2] >= 0 && T[L.t[e2]].s === t.s && g.inside !== undefined;
+      const dark = e2 >= 0 && !own2 && L.z[e2] > dot(P, LIGHT) + 1.2, l = Math.max(0, dot(N, LIGHT));
+      let k = st.base + 0.07 * Math.max(0, N[2]) + (dark ? 0.24 * l : st.gain * l);
       if (st.shine && !dark) k += st.shine * Math.max(0, dot(N, HALF)) ** (st.tight ?? 14);
       k += g.dk + (inside ? g.insideDk ?? 0 : 0) + (touch?.dk ?? 0);
       if (touch?.tone !== undefined) k = (touch.tone + 0.5) / 7;
@@ -98,7 +103,23 @@ export function paintSoft(o: Figure, v: number, K: Look, how: { rim?: boolean } 
     own[q] = g.s; mat[q] = bm; tone[q] = bc[1] / bc[0]; deep[q] = g.z; warm[q] = g.f / g.c; fixed[q] = bc[2] * 2 > bc[0] ? 1 : 0;
   }
 
+  // (a round thing has no nub on it: one to three dots alone on a row far longer than they are, the turn of the round caught just above a row, are taken off)
+  for (const [ax, ay] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+    const is = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && own[y * w + x] >= 0, round = (x: number, y: number): boolean => is(x, y) && o.pieces[own[y * w + x]].part === 'skull';
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const sx = ay ? 1 : 0, sy = ax ? 1 : 0;
+      if (!round(x, y) || is(x + ax, y + ay) || is(x - sx, y - sy)) continue;
+      let n = 1;
+      while (is(x + sx * n, y + sy * n)) n++;
+      if (n > 3) continue;
+      let under = true;
+      for (let k = -2; k < n + 2; k++) under = under && round(x + sx * k - ax, y + sy * k - ay);
+      if (under) for (let k = 0; k < n; k++) own[(y + sy * k) * w + x + sx * k] = -1;
+    }
+  }
+
   const nbs = (x: number, y: number): number[] => [x > 0 ? y * w + x - 1 : -1, y > 0 ? (y - 1) * w + x : -1, x < w - 1 ? y * w + x + 1 : -1, y < h - 1 ? (y + 1) * w + x : -1];
+  const head = (q: number): boolean => { const e = o.pieces[own[q]].part; return e === 'skull' || e === 'jaw'; };
   const bodily = (q: number): boolean => own[q] >= 0 && !o.pieces[own[q]].air && !o.pieces[own[q]].glow;
   // --- WHERE ONE THING ENDS BEFORE ANOTHER, by shade ---
   const t7 = new Int8Array(w * h);
@@ -118,10 +139,13 @@ export function paintSoft(o: Figure, v: number, K: Look, how: { rim?: boolean } 
     }
     const lit = [nb[0], nb[1]].some((e) => e < 0 || own[e] < 0 || (own[e] !== own[q] && deep[e] < deep[q] - 1.6)), lee = [nb[2], nb[3]].some((e) => e < 0 || own[e] < 0);
     if (!fixed[q]) {
-      if (by > 0) k = Math.min(k - 0.2 * by, by === 1 ? 0.4 : 0.52);
+      // (under his head: its shade on the neck, the collarbones, the first rib; that is what parts the chin from them)
+      if (!head(q)) for (let j = 3; j >= 1; j--) { const e = q - j * w; if (e >= 0 && own[e] >= 0 && head(e) && deep[e] > deep[q] + 0.8) k = Math.min(k, [0.2, 0.27, 0.41][j - 1]); }
+      // (what stands behind is a tone or two darker, never as dark as a hollow)
+      if (by > 0) k = Math.max(Math.min(k, 0.16), Math.min(k - 0.2 * by, by === 1 ? 0.4 : 0.52));
       else {
-        if (near > 0) k -= 0.13 * near;
-        if (lit && k > 0.42) k += st.edge ?? 0.1;
+        if (near > 0) k = Math.max(Math.min(k, 0.3), k - 0.13 * near);
+        if (lit && k > 0.3) k += st.edge ?? 0.1;
         if (lee) k = Math.min(k - 0.1, 0.45);
       }
     }
