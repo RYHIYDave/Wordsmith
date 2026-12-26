@@ -1,4 +1,10 @@
-// draft 2
+// THE TALKING FACES: who speaks in the town's talk (godot/scripts/talk_panel.gd), painted as a bust of his own that PLAYS his lines. The wordsmith first: the man of
+// the owner's yes of 8 October (docs/mockups/wordsmith/README.md), as the town painted anew has him: teal cowl up, teal mantle, night-blue robe, long white beard,
+// heavy white brows, eyes that burn cyan and have a look, runes along the cowl's edge and one on his brow. He is deadpan: the joke falls on the last words, and there
+// his face does ONE small thing. Those are his LOOKS.
+//   HOW: a head of real places (talk_faces_brush.ts `holder`: turned, bowed, laid over), so that every look is the same man truly turned and one look can go over into
+//   another; on it forms cut out of flat colour, three to five tones a stuff, light from the upper left, the portal's cyan on the side where the wheel stands.
+//   One dot is two of the panel's units, as large as a dot of the town behind it. Baked by tools/talk_faces_bake.ts, looked at with tools/talk_faces_look.ts.
 import { Cut, holder, lock } from './talk_faces_brush';
 import type { Held, Mask, P2 } from './talk_faces_brush';
 import type { Px } from '../engine/px';
@@ -21,7 +27,9 @@ const HOLLOW = '#0c0a22';
 
 interface Brow { in: [number, number]; mid: [number, number]; out: [number, number]; tuft: [number, number]; w?: number }
 interface Eye { /** How far the lid is down over it, 0 to 1. */ lid?: number; up: number; low: number; gx: number; gy: number; tilt?: number; slit?: number }
-interface Man { held: Held; brow: [Brow, Brow]; eye: [Eye, Eye]; lift?: [number, number]; mouth?: [number, number]; body?: number; shoulders?: [number, number]; lines?: [number, number]; cheeks?: [number, number]; glow?: number; /** His beard's near lock drawn in, out of a hand's way. */ bare?: boolean; hand?: (c: Cut) => void }
+/** A look: how he holds his head, brows and eyes (the picture's left one first), and what else goes with it. `lift`, `mouth`: the moustache's and the mouth's corners, up;
+ *  `shoulders`: down (less: up); `lines`: folds in his brow; `glow`: the portal shines full on him. */
+interface Man { held: Held; brow: [Brow, Brow]; eye: [Eye, Eye]; lift?: [number, number]; mouth?: [number, number]; body?: number; shoulders?: [number, number]; lines?: [number, number]; glow?: number; /** His beard's near lock drawn in, out of a hand's way. */ bare?: boolean; hand?: (c: Cut) => void }
 
 // (the runes on him are the game's own, as the Lexicon has them, art/icons.ts GLYPH: along the hood's edge words he has made, on his brow the hourglass)
 const RUNES: readonly WordId[] = ['leech', 'power', 'fire', 'lightning'];
@@ -31,11 +39,13 @@ const face = (x: number, y: number): number => 17 * Math.sqrt(Math.max(0.04, 1 -
 function paint(m: Man): Px {
   const c = new Cut(FACE_W, FACE_H), H = holder(m.held), F = (x: number, y: number, z = 0, k?: number): P2 => H(x * 1.16, y * 1.13 + 1, face(x, y) - 17 + z, k);
   const [sl, sr] = m.shoulders ?? [0, 0], bx = m.body ?? 52, B = (x: number, y: number, k?: number): P2 => [bx + x, y + (x < 0 ? sl : sr) * Math.min(1, Math.abs(x) / 24), k];
+  /** (his hem goes up only a little with a shoulder) */
+  const N = (x: number, y: number, k?: number): P2 => [bx + x, y + (x < 0 ? sl : sr) * 0.2, k];
   // the robe's sleeves, the mantle over them
-  const robe = c.form([B(-46, 106), B(-34, 98), B(34, 98), B(46, 106), B(54, 170, 1), B(-54, 170, 1)], BLUE[2]);
-  c.on(robe, [B(-60, 100), B(-32, 100), B(-28, 170), B(-60, 170)], BLUE[3]);
-  c.on(robe, [B(34, 100), B(60, 100), B(60, 170), B(40, 170)], BLUE[1]);
-  const mantle = c.form([B(-20, 86), B(-32, 88), B(-42, 95), B(-50, 111), B(-40, 113), B(-28, 119), B(-16, 134, 1), B(16, 134, 1), B(28, 119), B(40, 113), B(50, 111), B(42, 95), B(32, 88), B(20, 86)], TEAL[3], { ink: BLUE[0] });
+  const robe = c.form([N(-46, 106), N(-34, 98), N(34, 98), N(46, 106), N(54, 170, 1), N(-54, 170, 1)], BLUE[2]);
+  c.on(robe, [N(-60, 100), N(-32, 100), N(-28, 170), N(-60, 170)], BLUE[3]);
+  c.on(robe, [N(34, 100), N(60, 100), N(60, 170), N(40, 170)], BLUE[1]);
+  const mantle = c.form([B(-20, 86), B(-32, 88), B(-42, 95), N(-50, 111), N(-40, 113), N(-28, 119), N(-16, 134, 1), N(16, 134, 1), N(28, 119), N(40, 113), N(50, 111), B(42, 95), B(32, 88), B(20, 86)], TEAL[3], { ink: BLUE[0] });
   c.on(mantle, [B(-32, 84), B(-47, 96), B(-55, 114), B(-44, 113), B(-37, 101), B(-24, 92)], TEAL[4]);
   c.on(mantle, [B(10, 78), B(26, 88), B(30, 102), B(22, 134), B(60, 134), B(60, 84)], TEAL[2]);
   c.on(mantle, [B(37, 90), B(41, 104), B(37, 134), B(60, 134), B(60, 90)], TEAL[1]);
@@ -85,18 +95,20 @@ function paint(m: Man): Px {
   c.on(band, [R(-40, 50), R(-40, -40), R(-2, -46), R(-1, -30), R(-13, -22), R(-20, -8), R(-22, 6), R(-21, 50)], TEAL[3]);
   c.on(band, [R(10, -40), R(11, -24), R(20, -9), R(22, 6), R(18, 50), R(50, 50), R(50, -40)], TEAL[1]);
   // the beard: broad locks from cheek to breast
+  // (it hangs from his chin, wherever that is held)
+  const off = F(0, 28, 2)[0] - bx;
   const L = (from: readonly (readonly [number, number, number])[], end: readonly (readonly [number, number, number])[], tone: string, lit?: string, low?: string): Mask => {
-    const ps = [...from.map(([x, y, w]) => { const q = F(x, y, 2); return [q[0], q[1], w] as const; }), ...end.map(([x, y, w]) => [bx + x, y, w] as const)];
+    const ps = [...from.map(([x, y, w]) => { const q = F(x, y, 2); return [q[0], q[1], w] as const; }), ...end.map(([x, y, w], i) => [bx + x + off * (0.8 - 0.25 * i), y, w] as const)];
     const f = c.form(lock(ps), tone, { ink: SNOW[1] });
     if (lit) c.stroke(f, ps.map(([x, y, w]) => [x - w * 0.42, y, w * 0.62] as const), lit);
     if (low) c.stroke(f, ps.map(([x, y, w]) => [x + w * 0.46, y, w * 0.6] as const), low);
     return f;
   };
-  const far = L([[13, 4, 3], [14, 14, 8], [14, 26, 12]], [[17, 98, 13], [22, 113, 5], [24, 118, 1]], SNOW[2], undefined, SNOW[1]);
+  const far = L([[13, 4, 3], [14, 14, 8], [13, 26, 11]], [[17, 98, 13], [22, 113, 5], [24, 118, 1]], SNOW[2], undefined, SNOW[1]);
   if (m.bare) L([[-13, 4, 3], [-14, 14, 8], [-13, 26, 10]], [[-9, 92, 6], [-5, 98, 1]], SNOW[4], undefined, SNOW[3]);
   else L([[-13, 4, 3], [-14, 14, 8], [-14, 26, 12]], [[-18, 98, 13], [-23, 111, 6], [-26, 117, 1]], SNOW[4], undefined, SNOW[3]);
   L([[9, 18, 8], [9, 30, 13]], [[10, 106, 14], [14, 130, 8]], SNOW[3], undefined, SNOW[2]);
-  L([[-8, 18, 8], [-8, 30, 13]], [[-9, 106, 14], [-14, 130, 8]], SNOW[4], undefined, SNOW[3]);
+  L([[-8, 18, 8], [-8, 30, 13]], [[m.bare ? -3 : -9, 106, 14], [m.bare ? -6 : -14, 130, 8]], SNOW[4], undefined, SNOW[3]);
   L([[0, 21, 13], [0, 32, 14]], [[-1, 108, 13], [3, 136, 8]], SNOW[4], undefined, SNOW[3]);
   // his mouth: a dark line and the lip under it
   const [ml, mr] = m.mouth ?? [0, 0];
@@ -162,7 +174,7 @@ function sleeve(c: Cut, x: number, y: number): void {
 /** His open hand, palm up, its fingers out to the side: (x, y) the middle of the palm. */
 function openHand(c: Cut, x: number, y: number): void {
   sleeve(c, x + 7, y + 17);
-  finger(c, [x + 4, y - 3], [x + 5.6, y - 18], 5.8, -1.4);
+  finger(c, [x + 3, y - 3], [x + 3.4, y - 18], 6, -1.6);
   finger(c, [x - 1, y - 5], [x - 9.6, y - 18.6], 5.2, -1);
   finger(c, [x - 4.6, y - 3.4], [x - 17.4, y - 13.4], 5.4, -1.4);
   finger(c, [x - 6.6, y - 0.4], [x - 19.6, y - 6], 5.2, -1.4);
@@ -184,12 +196,13 @@ function atBeard(c: Cut, x: number, y: number): void {
   finger(c, [x + 7.6, y + 1.6], [x - 3, y + 2.6], 4.8, 0.4); finger(c, [x + 6.6, y + 6], [x - 2, y + 7], 4.6, 0.4);
   finger(c, [x - 5, y - 1], [x - 8, y - 14], 5.6, -1.6);
 }
+/** One look of his, painted: FACE_W by FACE_H dots, the panel's window at WINDOW in it. */
 export function talkFace(look: Look): Px {
   const e: Eye = { up: 1.7, low: 2.3, gx: 0, gy: 0 };
   switch (look) {
     case 'brow': return paint({ held: { yaw: 14, nod: 1, roll: -13, at: [50, 69] }, body: 54, brow: [HIGH, PRESSED], eye: [{ ...e, up: 2.8 }, { ...e, up: 1, low: 1.8 }], lines: [2, 0], mouth: [0, 1.4], lift: [0, 2] });
     case 'sidelong': return paint({ held: { yaw: -22, nod: 1, roll: -9, at: [46, 68] }, body: 48, brow: [{ ...EVEN, in: [2.2, -6.6], mid: [7.6, -8.4] }, { ...HIGH, in: [2.4, -7], mid: [7.6, -10], out: [13.4, -8] }], eye: [{ ...e, up: 2, gx: 2.4 }, { ...e, up: 2.2, gx: 3 }], glow: 1 });
-    case 'shrug': return paint({ held: { yaw: 8, nod: 4, roll: 10, at: [60, 71] }, body: 58, shoulders: [-21, -9], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.25 }, { ...e, up: 1.9, lid: 0.25 }], lines: [1, 1], mouth: [-1.4, -1.4], bare: true, hand: (c) => openHand(c, 36, 94) });
+    case 'shrug': return paint({ held: { yaw: 8, nod: 4, roll: 10, at: [60, 71] }, body: 58, shoulders: [-21, -9], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.25 }, { ...e, up: 1.9, lid: 0.25 }], lines: [1, 1], lift: [7, 0], mouth: [-1.4, -1.4], bare: true, hand: (c) => openHand(c, 36, 94) });
     case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 5, at: [53, 66] }, brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 1.6, lid: 0.5 }, { ...e, up: 2.2, low: 2.8, gy: 1.6, lid: 0.42 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
     case 'pleased': return paint({ held: { yaw: 7, nod: -9, roll: 6, at: [52, 68] }, brow: [{ ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }, { ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }], eye: [{ ...e, up: 1, low: 1, slit: 2.4 }, { ...e, up: 1, low: 1, slit: 2.4 }], lift: [6, 1], mouth: [2, 0] });
     default: return paint({ held: { yaw: 0, nod: 0, roll: 0, at: [52, 68] }, brow: [EVEN, EVEN], eye: [{ ...e, up: 2, lid: 0.16 }, { ...e, up: 2, lid: 0.16 }] });
