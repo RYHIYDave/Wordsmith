@@ -9,7 +9,7 @@ import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import { FRIEND_RIM } from './hero3_knight';
 import { stage } from './skin';
-import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
+import { add, cross, dot, len, lerp3, mul, norm, reach, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { WU_SPIN, turnedStage } from './warrior_up';
 import type { WuSide } from './warrior_up';
@@ -40,7 +40,7 @@ const GOWN = ramp7('#0c0616', '#1e0a24', '#380f32', '#5a1a40', '#823250', '#b466
 const BONE = ramp7('#1c1034', '#3f2c52', '#74597a', '#ad9292', '#dcc8ae', '#f7ecd2', '#fffef4');
 const SKIN = ramp7('#2c1a48', '#5c4676', '#9882aa', '#cdbbd0', '#ecdfe8', '#fbf5f8', '#ffffff');
 const HAIR = ramp7('#05051a', '#0a0c26', '#11143a', '#1c2456', '#2f3e7c', '#5468a6', '#a4b6e0');
-const WOOD = ramp7('#0a0616', '#170d24', '#2a1732', '#43273e', '#6a434c', '#a27a6c', '#dcc0a0');
+const WOOD = ramp7('#0a0616', '#170d24', '#24122b', '#43273e', '#6a434c', '#a27a6c', '#dcc0a0');
 const STEEL = ramp7('#0b1026', '#1e2846', '#3a4a70', '#6379a0', '#9cb2cc', '#d8e6f2', '#ffffff');
 /** The friend's light. */
 const CYAN = ramp7('#063048', '#0c5a74', '#1490a8', '#22d0e0', '#7cf4f0', '#d4fffa', '#ffffff');
@@ -76,12 +76,13 @@ function mats(b: Solid7): Mats {
 export interface Look { flame: number; little: number }
 export const LOOKS: Record<string, Look> = { c: { flame: 1, little: 1 }, three: { flame: 1, little: 0 }, dark: { flame: 0, little: 1 } };
 
-/** Her joints as she stands (for the skeleton she will move on). */
+/** Her joints as she stands (for the skeleton she will move on): both arms of the same two bones, the elbow where those lengths put it. */
+const ARM = 14, SH = { L: [0, 6.8, 50.4] as V3, R: [0, -6.4, 50.2] as V3 }, HAND = { L: [24.6, 8.4, 49] as V3, R: [7.8, -1.8, 47.4] as V3 };
 export const STAND = {
-  neck: [-0.6, 0, 53.6] as V3, head: [0.7, 0, 67.2] as V3, brow: 70,
-  shoulderL: [0, 6.8, 50.4] as V3, elbowL: [8.8, 10.2, 41.6] as V3, handL: [23, 8.0, 49] as V3,
-  shoulderR: [0, -6.0, 49.6] as V3, elbowR: [-0.4, -9.8, 40.6] as V3, handR: [7.8, -1.8, 47.4] as V3,
-  scythe: [23, 8.0, 0] as V3,
+  neck: [-0.6, 0, 53.6] as V3, head: [0.7, 0, 67.2] as V3, brow: 70, arm: ARM,
+  shoulderL: SH.L, elbowL: reach(SH.L, HAND.L, ARM, ARM, [-0.2, 0.5, -1]).mid, handL: HAND.L,
+  shoulderR: SH.R, elbowR: reach(SH.R, HAND.R, ARM, ARM, [-0.7, -0.6, -0.65]).mid, handR: HAND.R,
+  scythe: [HAND.L[0], HAND.L[1], 0] as V3,
 };
 
 /** Where the light comes from, in her own space, for one who looks from `eye` (the same light as anew_solid's). */
@@ -225,8 +226,8 @@ function arms(b: Solid7, m: Mats): void {
     const w = S > 0 ? 'L' : 'R', sh = S > 0 ? J.shoulderL : J.shoulderR, el = S > 0 ? J.elbowL : J.elbowR, hd = S > 0 ? J.handL : J.handR;
     const u = norm(sub(el, sh)), f = norm(sub(hd, el)), back = sub(hd, mul(f, S > 0 ? 4.4 : 3.6));
     const R = (c: V3, d: V3, r: number, r2 = r): V3[] => { const a = sq(UP, d); return ring(c, mul(a, r), mul(cross(d, a), r2), 7); };
-    b.loft(`up${w}`, m.gown, [R(add(sh, [0, -S * 1.6, 1]), u, 1.9), R(add(sh, mul(u, 1)), u, 2.8), R(lerp3(sh, el, 0.55), u, 2.4), R(el, norm(add(u, f)), 2.2)], { cap: [true, true] });
-    b.loft(`fore${w}`, m.gown, [R(el, norm(add(u, f)), 2.2), R(lerp3(el, back, 0.5), f, 2.2), R(back, f, 1.9)], { cap: [true, true] });
+    b.loft(`up${w}`, m.gown, [R(add(sh, [0, -S * 1.6, 1]), u, 1.9), R(add(sh, mul(u, 1)), u, 2.4), R(lerp3(sh, el, 0.55), u, 2.2), R(el, norm(add(u, f)), 2.1)], { cap: [true, true] });
+    b.loft(`fore${w}`, m.gown, [R(el, norm(add(u, f)), 2.1), R(lerp3(el, back, 0.5), f, 2.2), R(back, f, 1.9)], { cap: [true, true] });
     b.loft(`wrist${w}`, m.skin, [R(sub(back, f), f, 1.3), R(lerp3(back, hd, 0.7), f, 1.3)], { cap: [true, true] });
   }
 }
