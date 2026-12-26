@@ -84,107 +84,99 @@
 "name": "step_stone",
 "file": "step_stone_3.mp3",
 "db": -12.0,
-"pitch": 1.019,
+"pitch": 1.024,
 "who": "the hero and the rest"
 },
 {
 "t": 7.67,
 "name": "step_stone",
-"file": "step_stone_2.mp3",
+"file": "step_stone_4.mp3",
 "db": -12.0,
-"pitch": 1.037,
+"pitch": 0.971,
 "who": "the hero and the rest"
 },
 {
-"t": 7.97,
+"t": 7.83,
 "name": "whirl",
-"file": "whirl_1.mp3",
+"file": "whirl_2.mp3",
 "db": -6.0,
-"pitch": 1.02,
+"pitch": 0.988,
 "who": "the hero and the rest"
 },
 {
-"t": 8.57,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.02,
-"who": "the hero and the rest"
-},
-{
-"t": 9.1,
-"name": "cantor_singer",
-"file": "cantor_singer_1.mp3",
-"db": 0.0,
-"pitch": 0.6,
-"who": "the fight"
-},
-{
-"t": 9.1,
-"name": "roll_tumble",
-"file": "roll_tumble_2.mp3",
-"db": -2.0,
-"pitch": 0.99,
-"who": "the hero and the rest"
-},
-{
-"t": 9.67,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.966,
-"who": "the hero and the rest"
-},
-{
-"t": 9.67,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.974,
-"who": "the hero and the rest"
-},
-{
-"t": 10.47,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.009,
-"who": "the hero and the rest"
-},
-{
-"t": 10.47,
+"t": 7.83,
 "name": "cult_hurt",
 "file": "cult_hurt_1.mp3",
 "db": -10.4,
-"pitch": 0.962,
+"pitch": 0.977,
 "who": "the hero and the rest"
 },
 {
-"t": 10.47,
-"name": "crit",
-"file": "crit_1.mp3",
-"db": -7.0,
-"pitch": 0.981,
-"who": "the hero and the rest"
-},
-{
-"t": 10.47,
+"t": 7.83,
 "name": "hit",
-"file": "hit_2.mp3",
-"db": -10.0,
-"pitch": 1.019,
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 0.987,
 "who": "the hero and the rest"
 },
 {
-"t": 10.67,
+"t": 8.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.967,
+"who": "the hero and the rest"
+},
+{
+"t": 9.17,
+"name": "cantor_singer",
+"file": "cantor_singer_1.mp3",
+"db": 0.0,
+"pitch": 0.9,
+"who": "the fight"
+},
+{
+"t": 9.27,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.97,
+"who": "the hero and the rest"
+},
+{
+"t": 9.87,
 "name": "roll_tumble",
 "file": "roll_tumble_1.mp3",
 "db": -2.0,
-"pitch": 1.003,
+"pitch": 1.016,
 "who": "the hero and the rest"
 },
 {
-"t": 10.7,
+"t": 10.17,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 1.031,
+"who": "the hero and the rest"
+},
+{
+"t": 10.37,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 0.978,
+"who": "the hero and the rest"
+},
+{
+"t": 10.37,
+"name": "hit",
+"file": "hit_2.mp3",
+"db": -9.0,
+"pitch": 1.015,
+"who": "the hero and the rest"
+},
+{
+"t": 10.77,
 "name": "cantor_bell",
 "file": "cantor_bell_1.mp3",
 "db": 0.0,
@@ -192,167 +184,111 @@
 "who": "the fight"
 },
 {
-"t": 10.97,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 0.962,
-"who": "the hero and the rest"
-},
-{
-"t": 11.3,
+"t": 11.17,
 "name": "swing",
 "file": "swing_1.mp3",
 "db": -9.0,
-"pitch": 1.012,
+"pitch": 0.997,
 "who": "the hero and the rest"
 },
 {
-"t": 12.1,
+"t": 11.97,
 "name": "swing",
 "file": "swing_2.mp3",
 "db": -9.0,
-"pitch": 1.015,
+"pitch": 0.981,
 "who": "the hero and the rest"
 },
 {
-"t": 12.1,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.977,
-"who": "the hero and the rest"
-},
-{
-"t": 12.37,
-"name": "gust",
-"file": "gust_2.mp3",
-"db": -7.0,
-"pitch": 0.8,
-"who": "the fight"
-},
-{
-"t": 12.9,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.003,
-"who": "the hero and the rest"
-},
-{
-"t": 12.9,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.965,
-"who": "the hero and the rest"
-},
-{
-"t": 13.1,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 0.972,
-"who": "the hero and the rest"
-},
-{
-"t": 13.1,
+"t": 11.97,
 "name": "cult_death",
 "file": "cult_death_2.mp3",
 "db": -10.0,
+"pitch": 1.019,
+"who": "the hero and the rest"
+},
+{
+"t": 11.97,
+"name": "cantor_voice_gone",
+"file": "cantor_voice_gone_2.mp3",
+"db": 0.0,
+"pitch": 1.12,
+"who": "the fight"
+},
+{
+"t": 12.23,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 1.03,
+"who": "the hero and the rest"
+},
+{
+"t": 12.77,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.014,
+"who": "the hero and the rest"
+},
+{
+"t": 12.97,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
 "pitch": 1.024,
 "who": "the hero and the rest"
 },
 {
-"t": 13.1,
+"t": 12.97,
 "name": "hit",
 "file": "hit_2.mp3",
-"db": -12.0,
-"pitch": 0.967,
+"db": -9.0,
+"pitch": 0.996,
 "who": "the hero and the rest"
 },
 {
-"t": 13.1,
-"name": "choir_silent",
-"file": "choir_silent_1.mp3",
-"db": -5.0,
-"pitch": 0.6,
+"t": 12.97,
+"name": "cantor_whirl",
+"file": "cantor_whirl_3.mp3",
+"db": 0.0,
+"pitch": 1.0,
 "who": "the fight"
 },
 {
-"t": 13.43,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"db": -12.0,
-"pitch": 1.023,
-"who": "the hero and the rest"
-},
-{
-"t": 13.63,
-"name": "gust",
-"file": "gust_1.mp3",
-"db": -7.0,
-"pitch": 0.928,
-"who": "the fight"
-},
-{
-"t": 13.8,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 1.012,
-"who": "the hero and the rest"
-},
-{
-"t": 13.87,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"db": -12.0,
-"pitch": 1.04,
-"who": "the hero and the rest"
-},
-{
-"t": 13.93,
+"t": 13.3,
 "name": "step_stone",
 "file": "step_stone_3.mp3",
 "db": -12.0,
-"pitch": 1.003,
+"pitch": 1.039,
 "who": "the hero and the rest"
 },
 {
-"t": 14.03,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 1.028,
-"who": "the hero and the rest"
-},
-{
-"t": 14.1,
+"t": 13.57,
 "name": "step_stone",
 "file": "step_stone_2.mp3",
 "db": -12.0,
-"pitch": 1.038,
+"pitch": 0.976,
 "who": "the hero and the rest"
 },
 {
-"t": 14.13,
-"name": "gust",
-"file": "gust_1.mp3",
-"db": -7.0,
-"pitch": 1.056,
+"t": 13.6,
+"name": "cantor_whirl",
+"file": "cantor_whirl_2.mp3",
+"db": 0.0,
+"pitch": 1.075,
 "who": "the fight"
 },
 {
-"t": 14.2,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 0.995,
+"t": 13.97,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.025,
 "who": "the hero and the rest"
 },
 {
-"t": 14.57,
+"t": 14.67,
 "name": "cantor_echo",
 "file": "cantor_echo_1.mp3",
 "db": 0.0,
@@ -360,47 +296,47 @@
 "who": "the fight"
 },
 {
-"t": 14.73,
+"t": 14.77,
 "name": "swing",
 "file": "swing_2.mp3",
 "db": -9.0,
-"pitch": 1.002,
+"pitch": 0.974,
 "who": "the hero and the rest"
 },
 {
-"t": 15.53,
+"t": 15.03,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 1.033,
+"who": "the hero and the rest"
+},
+{
+"t": 15.4,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 1.039,
+"who": "the hero and the rest"
+},
+{
+"t": 15.4,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 0.982,
+"who": "the hero and the rest"
+},
+{
+"t": 16.03,
 "name": "swing",
 "file": "swing_1.mp3",
 "db": -9.0,
-"pitch": 0.976,
+"pitch": 1.016,
 "who": "the hero and the rest"
 },
 {
-"t": 15.53,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 1.017,
-"who": "the hero and the rest"
-},
-{
-"t": 15.73,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.03,
-"who": "the hero and the rest"
-},
-{
-"t": 15.73,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 1.038,
-"who": "the hero and the rest"
-},
-{
-"t": 16.33,
+"t": 16.5,
 "name": "cantor_0_1",
 "file": "cantor_0_1.ogg",
 "db": 0.0,
@@ -408,7 +344,7 @@
 "who": "the fight"
 },
 {
-"t": 16.33,
+"t": 16.5,
 "name": "cantor_breath",
 "file": "cantor_breath_1.mp3",
 "db": 0.0,
@@ -416,31 +352,31 @@
 "who": "the fight"
 },
 {
-"t": 16.37,
+"t": 16.83,
 "name": "swing",
 "file": "swing_1.mp3",
 "db": -9.0,
-"pitch": 0.998,
+"pitch": 1.02,
 "who": "the hero and the rest"
 },
 {
-"t": 16.37,
-"name": "hit",
-"file": "hit_1.mp3",
+"t": 16.83,
+"name": "crit",
+"file": "crit_1.mp3",
 "db": -7.0,
-"pitch": 0.965,
+"pitch": 1.036,
 "who": "the hero and the rest"
 },
 {
-"t": 17.13,
+"t": 17.27,
 "name": "roll_tumble",
 "file": "roll_tumble_1.mp3",
 "db": -2.0,
-"pitch": 1.002,
+"pitch": 0.987,
 "who": "the hero and the rest"
 },
 {
-"t": 17.37,
+"t": 17.53,
 "name": "cantor_shout",
 "file": "cantor_shout_1.mp3",
 "db": 0.0,
@@ -448,111 +384,95 @@
 "who": "the fight"
 },
 {
-"t": 17.43,
+"t": 17.57,
 "name": "step_stone",
 "file": "step_stone_2.mp3",
 "db": -12.0,
-"pitch": 1.029,
+"pitch": 1.011,
 "who": "the hero and the rest"
 },
 {
-"t": 17.77,
+"t": 17.87,
 "name": "swing",
 "file": "swing_1.mp3",
 "db": -9.0,
-"pitch": 0.963,
+"pitch": 0.976,
 "who": "the hero and the rest"
 },
 {
-"t": 17.97,
-"name": "ledge_crumble",
-"file": "ledge_crumble_2.mp3",
-"db": -4.0,
-"pitch": 0.75,
-"who": "the fight"
-},
-{
-"t": 18.2,
+"t": 18.37,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
 "db": -12.0,
-"pitch": 0.994,
+"pitch": 1.006,
 "who": "the hero and the rest"
 },
 {
-"t": 18.4,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.015,
-"who": "the hero and the rest"
+"t": 18.63,
+"name": "cantor_wall",
+"file": "cantor_wall_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
 },
 {
-"t": 18.4,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -9.0,
-"pitch": 0.997,
-"who": "the hero and the rest"
-},
-{
-"t": 19.0,
+"t": 18.67,
 "name": "swing",
 "file": "swing_1.mp3",
 "db": -9.0,
-"pitch": 0.968,
+"pitch": 0.969,
 "who": "the hero and the rest"
 },
 {
-"t": 19.0,
+"t": 19.13,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"db": -6.0,
+"pitch": 1.038,
+"who": "the hero and the rest"
+},
+{
+"t": 19.13,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 1.012,
+"who": "the hero and the rest"
+},
+{
+"t": 19.77,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.023,
+"who": "the hero and the rest"
+},
+{
+"t": 19.77,
 "name": "crit",
 "file": "crit_2.mp3",
 "db": -7.0,
-"pitch": 1.02,
+"pitch": 1.007,
 "who": "the hero and the rest"
 },
 {
-"t": 19.0,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -10.0,
-"pitch": 0.993,
-"who": "the hero and the rest"
-},
-{
-"t": 19.8,
+"t": 20.57,
 "name": "swing",
 "file": "swing_2.mp3",
 "db": -9.0,
-"pitch": 0.982,
+"pitch": 1.014,
 "who": "the hero and the rest"
 },
 {
-"t": 19.8,
-"name": "hit",
-"file": "hit_1.mp3",
+"t": 20.57,
+"name": "crit",
+"file": "crit_1.mp3",
 "db": -7.0,
-"pitch": 0.985,
+"pitch": 1.001,
 "who": "the hero and the rest"
 },
 {
-"t": 20.07,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"db": -12.0,
-"pitch": 0.978,
-"who": "the hero and the rest"
-},
-{
-"t": 20.3,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"db": -12.0,
-"pitch": 1.003,
-"who": "the hero and the rest"
-},
-{
-"t": 20.4,
+"t": 20.67,
 "name": "cantor_bell",
 "file": "cantor_bell_1.mp3",
 "db": 0.0,
@@ -560,191 +480,119 @@
 "who": "the fight"
 },
 {
-"t": 20.73,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.989,
-"who": "the hero and the rest"
-},
-{
-"t": 20.73,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.035,
-"who": "the hero and the rest"
-},
-{
-"t": 20.93,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.018,
-"who": "the hero and the rest"
-},
-{
-"t": 20.93,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -9.0,
-"pitch": 1.006,
-"who": "the hero and the rest"
-},
-{
-"t": 21.57,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.981,
-"who": "the hero and the rest"
-},
-{
-"t": 21.57,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.98,
-"who": "the hero and the rest"
-},
-{
-"t": 21.83,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 0.962,
-"who": "the hero and the rest"
-},
-{
-"t": 21.93,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"db": -12.0,
-"pitch": 1.02,
-"who": "the hero and the rest"
-},
-{
-"t": 22.0,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 0.987,
-"who": "the hero and the rest"
-},
-{
-"t": 22.07,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"db": -12.0,
-"pitch": 0.982,
-"who": "the hero and the rest"
-},
-{
-"t": 22.37,
+"t": 21.37,
 "name": "swing",
 "file": "swing_2.mp3",
 "db": -9.0,
-"pitch": 1.027,
-"who": "the hero and the rest"
-},
-{
-"t": 22.37,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
 "pitch": 1.031,
 "who": "the hero and the rest"
 },
 {
-"t": 22.77,
-"name": "slam",
-"file": "slam_2.mp3",
-"db": -8.0,
-"pitch": 0.7,
-"who": "the fight"
-},
-{
-"t": 23.17,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.024,
-"who": "the hero and the rest"
-},
-{
-"t": 23.17,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.002,
-"who": "the hero and the rest"
-},
-{
-"t": 23.4,
+"t": 21.63,
 "name": "whirl",
 "file": "whirl_1.mp3",
 "db": -6.0,
-"pitch": 0.975,
+"pitch": 0.983,
 "who": "the hero and the rest"
 },
 {
-"t": 23.4,
+"t": 21.63,
 "name": "hit",
 "file": "hit_2.mp3",
+"db": -9.0,
+"pitch": 1.035,
+"who": "the hero and the rest"
+},
+{
+"t": 22.27,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.033,
+"who": "the hero and the rest"
+},
+{
+"t": 22.6,
+"name": "cantor_ram",
+"file": "cantor_ram_2.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 23.07,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.007,
+"who": "the hero and the rest"
+},
+{
+"t": 23.37,
+"name": "cantor_bell",
+"file": "cantor_bell_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 23.4,
+"name": "roll_tumble",
+"file": "roll_tumble_2.mp3",
+"db": -2.0,
+"pitch": 0.998,
+"who": "the hero and the rest"
+},
+{
+"t": 23.7,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 0.961,
+"who": "the hero and the rest"
+},
+{
+"t": 24.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.011,
+"who": "the hero and the rest"
+},
+{
+"t": 24.63,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"db": -6.0,
+"pitch": 1.005,
+"who": "the hero and the rest"
+},
+{
+"t": 24.63,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 1.016,
+"who": "the hero and the rest"
+},
+{
+"t": 25.27,
+"name": "swing",
+"file": "swing_2.mp3",
 "db": -9.0,
 "pitch": 1.026,
 "who": "the hero and the rest"
 },
 {
-"t": 23.57,
+"t": 25.37,
 "name": "roll_tumble",
 "file": "roll_tumble_1.mp3",
 "db": -2.0,
-"pitch": 0.989,
+"pitch": 1.028,
 "who": "the hero and the rest"
 },
 {
-"t": 23.57,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 24.13,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.031,
-"who": "the hero and the rest"
-},
-{
-"t": 24.37,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 1.034,
-"who": "the hero and the rest"
-},
-{
-"t": 24.93,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.981,
-"who": "the hero and the rest"
-},
-{
-"t": 24.93,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.011,
-"who": "the hero and the rest"
-},
-{
-"t": 25.57,
+"t": 25.43,
 "name": "cantor_bell",
 "file": "cantor_bell_1.mp3",
 "db": 0.0,
@@ -753,1302 +601,30 @@
 },
 {
 "t": 25.67,
-"name": "roll_tumble",
-"file": "roll_tumble_2.mp3",
-"db": -2.0,
-"pitch": 1.007,
-"who": "the hero and the rest"
-},
-{
-"t": 26.1,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.023,
-"who": "the hero and the rest"
-},
-{
-"t": 26.1,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 1.026,
-"who": "the hero and the rest"
-},
-{
-"t": 26.7,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.031,
-"who": "the hero and the rest"
-},
-{
-"t": 26.7,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.969,
-"who": "the hero and the rest"
-},
-{
-"t": 27.17,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 0.94,
-"who": "the fight"
-},
-{
-"t": 27.27,
-"name": "roll_tumble",
-"file": "roll_tumble_2.mp3",
-"db": -2.0,
-"pitch": 1.02,
-"who": "the hero and the rest"
-},
-{
-"t": 27.83,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.981,
-"who": "the hero and the rest"
-},
-{
-"t": 27.83,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.961,
-"who": "the hero and the rest"
-},
-{
-"t": 28.63,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.983,
-"who": "the hero and the rest"
-},
-{
-"t": 28.63,
-"name": "crit",
-"file": "crit_1.mp3",
-"db": -7.0,
-"pitch": 1.02,
-"who": "the hero and the rest"
-},
-{
-"t": 28.63,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -10.0,
-"pitch": 0.964,
-"who": "the hero and the rest"
-},
-{
-"t": 28.83,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 0.981,
-"who": "the hero and the rest"
-},
-{
-"t": 28.83,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -9.0,
-"pitch": 0.964,
-"who": "the hero and the rest"
-},
-{
-"t": 29.17,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"db": -12.0,
-"pitch": 1.003,
-"who": "the hero and the rest"
-},
-{
-"t": 29.33,
-"name": "cantor_singer",
-"file": "cantor_singer_1.mp3",
-"db": 0.0,
-"pitch": 0.9,
-"who": "the fight"
-},
-{
-"t": 29.47,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.976,
-"who": "the hero and the rest"
-},
-{
-"t": 29.47,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.016,
-"who": "the hero and the rest"
-},
-{
-"t": 29.97,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"db": -12.0,
-"pitch": 0.996,
-"who": "the hero and the rest"
-},
-{
-"t": 30.27,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.991,
-"who": "the hero and the rest"
-},
-{
-"t": 30.47,
-"name": "roll_tumble",
-"file": "roll_tumble_2.mp3",
-"db": -2.0,
-"pitch": 1.037,
-"who": "the hero and the rest"
-},
-{
-"t": 30.9,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 31.07,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.984,
-"who": "the hero and the rest"
-},
-{
-"t": 31.5,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
 "db": -12.0,
-"pitch": 0.984,
-"who": "the hero and the rest"
-},
-{
-"t": 31.87,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.998,
-"who": "the hero and the rest"
-},
-{
-"t": 32.27,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"db": -12.0,
-"pitch": 1.026,
-"who": "the hero and the rest"
-},
-{
-"t": 32.5,
-"name": "gust",
-"file": "gust_2.mp3",
-"db": -7.0,
-"pitch": 0.8,
-"who": "the fight"
-},
-{
-"t": 32.67,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.029,
-"who": "the hero and the rest"
-},
-{
-"t": 33.4,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 0.974,
-"who": "the hero and the rest"
-},
-{
-"t": 33.7,
-"name": "gust",
-"file": "gust_2.mp3",
-"db": -7.0,
-"pitch": 0.928,
-"who": "the fight"
-},
-{
-"t": 34.6,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.017,
-"who": "the hero and the rest"
-},
-{
-"t": 34.63,
-"name": "cantor_echo",
-"file": "cantor_echo_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 34.83,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"db": -12.0,
-"pitch": 0.994,
-"who": "the hero and the rest"
-},
-{
-"t": 35.4,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.024,
-"who": "the hero and the rest"
-},
-{
-"t": 36.2,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.021,
-"who": "the hero and the rest"
-},
-{
-"t": 36.37,
-"name": "cantor_0_2",
-"file": "cantor_0_2.ogg",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 36.37,
-"name": "cantor_breath",
-"file": "cantor_breath_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 37.0,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.025,
-"who": "the hero and the rest"
-},
-{
-"t": 37.17,
-"name": "roll_tumble",
-"file": "roll_tumble_1.mp3",
-"db": -2.0,
-"pitch": 0.993,
-"who": "the hero and the rest"
-},
-{
-"t": 37.4,
-"name": "cantor_shout",
-"file": "cantor_shout_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 37.47,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"db": -12.0,
-"pitch": 1.033,
-"who": "the hero and the rest"
-},
-{
-"t": 37.8,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.973,
-"who": "the hero and the rest"
-},
-{
-"t": 37.8,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 1.036,
-"who": "the hero and the rest"
-},
-{
-"t": 37.93,
-"name": "ledge_crumble",
-"file": "ledge_crumble_1.mp3",
-"db": -4.0,
-"pitch": 0.75,
-"who": "the fight"
-},
-{
-"t": 38.9,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 1.025,
-"who": "the hero and the rest"
-},
-{
-"t": 38.9,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 1.016,
-"who": "the hero and the rest"
-},
-{
-"t": 39.07,
-"name": "cantor_shout_back",
-"file": "cantor_shout_back_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 39.4,
-"name": "cantor_fall",
-"file": "cantor_fall_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 39.4,
-"name": "cantor_hurt_1",
-"file": "cantor_hurt_1.mp3",
-"db": -1.0,
-"pitch": 1.038,
-"who": "the fight"
-},
-{
-"t": 39.5,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.973,
-"who": "the hero and the rest"
-},
-{
-"t": 39.5,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.0,
-"who": "the hero and the rest"
-},
-{
-"t": 40.3,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.012,
-"who": "the hero and the rest"
-},
-{
-"t": 40.3,
-"name": "crit",
-"file": "crit_1.mp3",
-"db": -7.0,
-"pitch": 1.036,
-"who": "the hero and the rest"
-},
-{
-"t": 40.3,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -10.0,
-"pitch": 1.003,
-"who": "the hero and the rest"
-},
-{
-"t": 41.1,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.977,
-"who": "the hero and the rest"
-},
-{
-"t": 41.1,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.961,
-"who": "the hero and the rest"
-},
-{
-"t": 41.37,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.028,
-"who": "the hero and the rest"
-},
-{
-"t": 41.37,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -9.0,
-"pitch": 1.021,
-"who": "the hero and the rest"
-},
-{
-"t": 42.0,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.015,
-"who": "the hero and the rest"
-},
-{
-"t": 42.0,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 1.02,
-"who": "the hero and the rest"
-},
-{
-"t": 42.57,
-"name": "slam",
-"file": "slam_1.mp3",
-"db": -8.0,
-"pitch": 0.7,
-"who": "the fight"
-},
-{
-"t": 42.8,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.005,
-"who": "the hero and the rest"
-},
-{
-"t": 42.8,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.971,
-"who": "the hero and the rest"
-},
-{
-"t": 43.23,
-"name": "roll_tumble",
-"file": "roll_tumble_2.mp3",
-"db": -2.0,
-"pitch": 0.987,
-"who": "the hero and the rest"
-},
-{
-"t": 43.33,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 43.53,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"db": -12.0,
-"pitch": 1.022,
-"who": "the hero and the rest"
-},
-{
-"t": 43.8,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"db": -12.0,
-"pitch": 0.978,
-"who": "the hero and the rest"
-},
-{
-"t": 44.0,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 0.964,
-"who": "the hero and the rest"
-},
-{
-"t": 44.6,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.993,
-"who": "the hero and the rest"
-},
-{
-"t": 45.2,
-"name": "roll_tumble",
-"file": "roll_tumble_1.mp3",
-"db": -2.0,
-"pitch": 1.022,
-"who": "the hero and the rest"
-},
-{
-"t": 45.3,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 1.08,
-"who": "the fight"
-},
-{
-"t": 45.5,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -12.1,
-"pitch": 0.998,
-"who": "the fight"
-},
-{
-"t": 45.77,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.027,
-"who": "the hero and the rest"
-},
-{
-"t": 46.17,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 1.015,
-"who": "the hero and the rest"
-},
-{
-"t": 46.4,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 0.993,
-"who": "the hero and the rest"
-},
-{
-"t": 46.4,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 1.026,
-"who": "the hero and the rest"
-},
-{
-"t": 46.87,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 0.94,
-"who": "the fight"
-},
-{
-"t": 47.0,
-"name": "roll_tumble",
-"file": "roll_tumble_2.mp3",
-"db": -2.0,
-"pitch": 0.992,
-"who": "the hero and the rest"
-},
-{
-"t": 47.57,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.991,
-"who": "the hero and the rest"
-},
-{
-"t": 47.57,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.011,
-"who": "the hero and the rest"
-},
-{
-"t": 48.37,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.981,
-"who": "the hero and the rest"
-},
-{
-"t": 48.37,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.995,
-"who": "the hero and the rest"
-},
-{
-"t": 48.83,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.036,
-"who": "the hero and the rest"
-},
-{
-"t": 48.83,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 1.002,
-"who": "the hero and the rest"
-},
-{
-"t": 49.0,
-"name": "cantor_singer",
-"file": "cantor_singer_1.mp3",
-"db": 0.0,
-"pitch": 0.75,
-"who": "the fight"
-},
-{
-"t": 49.13,
-"name": "roll_tumble",
-"file": "roll_tumble_1.mp3",
-"db": -2.0,
-"pitch": 1.0,
-"who": "the hero and the rest"
-},
-{
-"t": 49.43,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"db": -12.0,
-"pitch": 1.015,
-"who": "the hero and the rest"
-},
-{
-"t": 49.7,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 0.973,
-"who": "the hero and the rest"
-},
-{
-"t": 49.97,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"db": -12.0,
-"pitch": 1.031,
-"who": "the hero and the rest"
-},
-{
-"t": 50.33,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.013,
-"who": "the hero and the rest"
-},
-{
-"t": 50.33,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.033,
-"who": "the hero and the rest"
-},
-{
-"t": 50.53,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 50.77,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"db": -12.0,
-"pitch": 1.012,
-"who": "the hero and the rest"
-},
-{
-"t": 51.03,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"db": -12.0,
-"pitch": 1.029,
-"who": "the hero and the rest"
-},
-{
-"t": 51.4,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.976,
-"who": "the hero and the rest"
-},
-{
-"t": 51.8,
-"name": "step_stone",
-"file": "step_stone_1.mp3",
-"db": -12.0,
-"pitch": 1.007,
-"who": "the hero and the rest"
-},
-{
-"t": 52.07,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.027,
-"who": "the hero and the rest"
-},
-{
-"t": 52.07,
-"name": "crit",
-"file": "crit_2.mp3",
-"db": -7.0,
-"pitch": 0.982,
-"who": "the hero and the rest"
-},
-{
-"t": 52.07,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -12.0,
-"pitch": 0.966,
-"who": "the hero and the rest"
-},
-{
-"t": 52.13,
-"name": "gust",
-"file": "gust_2.mp3",
-"db": -7.0,
-"pitch": 0.8,
-"who": "the fight"
-},
-{
-"t": 52.67,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.013,
-"who": "the hero and the rest"
-},
-{
-"t": 52.67,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.996,
-"who": "the hero and the rest"
-},
-{
-"t": 53.43,
-"name": "gust",
-"file": "gust_2.mp3",
-"db": -7.0,
-"pitch": 0.928,
-"who": "the fight"
-},
-{
-"t": 53.47,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.971,
-"who": "the hero and the rest"
-},
-{
-"t": 53.47,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.036,
-"who": "the hero and the rest"
-},
-{
-"t": 54.03,
-"name": "gust",
-"file": "gust_2.mp3",
-"db": -7.0,
-"pitch": 1.056,
-"who": "the fight"
-},
-{
-"t": 54.27,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.036,
-"who": "the hero and the rest"
-},
-{
-"t": 54.27,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.019,
-"who": "the hero and the rest"
-},
-{
-"t": 54.53,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 1.002,
-"who": "the hero and the rest"
-},
-{
-"t": 54.53,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 0.987,
-"who": "the hero and the rest"
-},
-{
-"t": 54.53,
-"name": "gust",
-"file": "gust_2.mp3",
-"db": -7.0,
-"pitch": 1.184,
-"who": "the fight"
-},
-{
-"t": 54.87,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"db": -12.0,
-"pitch": 0.975,
-"who": "the hero and the rest"
-},
-{
-"t": 55.0,
-"name": "cantor_echo",
-"file": "cantor_echo_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 55.17,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.012,
-"who": "the hero and the rest"
-},
-{
-"t": 55.17,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.966,
-"who": "the hero and the rest"
-},
-{
-"t": 55.97,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.018,
-"who": "the hero and the rest"
-},
-{
-"t": 55.97,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.011,
-"who": "the hero and the rest"
-},
-{
-"t": 56.77,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
 "pitch": 1.04,
 "who": "the hero and the rest"
 },
 {
-"t": 56.77,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.002,
-"who": "the hero and the rest"
-},
-{
-"t": 56.83,
-"name": "cantor_0_1",
-"file": "cantor_0_1.ogg",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 56.83,
-"name": "cantor_breath",
-"file": "cantor_breath_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 57.03,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 1.017,
-"who": "the hero and the rest"
-},
-{
-"t": 57.03,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 0.967,
-"who": "the hero and the rest"
-},
-{
-"t": 57.6,
-"name": "roll_tumble",
-"file": "roll_tumble_1.mp3",
-"db": -2.0,
-"pitch": 0.98,
-"who": "the hero and the rest"
-},
-{
-"t": 57.87,
-"name": "cantor_shout",
-"file": "cantor_shout_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 58.17,
+"t": 26.07,
 "name": "swing",
-"file": "swing_1.mp3",
+"file": "swing_2.mp3",
 "db": -9.0,
-"pitch": 0.982,
+"pitch": 1.0,
 "who": "the hero and the rest"
 },
 {
-"t": 58.4,
+"t": 26.47,
 "name": "step_stone",
-"file": "step_stone_3.mp3",
+"file": "step_stone_4.mp3",
 "db": -12.0,
-"pitch": 1.008,
-"who": "the hero and the rest"
-},
-{
-"t": 58.93,
-"name": "ledge_crumble",
-"file": "ledge_crumble_1.mp3",
-"db": -4.0,
-"pitch": 0.75,
-"who": "the fight"
-},
-{
-"t": 58.97,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.979,
-"who": "the hero and the rest"
-},
-{
-"t": 58.97,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.961,
-"who": "the hero and the rest"
-},
-{
-"t": 59.47,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 0.979,
-"who": "the hero and the rest"
-},
-{
-"t": 59.47,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -9.0,
-"pitch": 1.018,
-"who": "the hero and the rest"
-},
-{
-"t": 60.07,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.985,
-"who": "the hero and the rest"
-},
-{
-"t": 60.07,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.979,
-"who": "the hero and the rest"
-},
-{
-"t": 60.07,
-"name": "eyrie_wind",
-"file": "eyrie_wind_1.mp3",
-"db": -5.0,
-"pitch": 1.1,
-"who": "the fight"
-},
-{
-"t": 60.87,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.037,
-"who": "the hero and the rest"
-},
-{
-"t": 60.87,
-"name": "crit",
-"file": "crit_2.mp3",
-"db": -7.0,
-"pitch": 0.993,
-"who": "the hero and the rest"
-},
-{
-"t": 60.87,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -10.0,
-"pitch": 0.97,
-"who": "the hero and the rest"
-},
-{
-"t": 61.67,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.973,
-"who": "the hero and the rest"
-},
-{
-"t": 61.67,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
 "pitch": 1.009,
 "who": "the hero and the rest"
 },
 {
-"t": 61.93,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 1.022,
-"who": "the hero and the rest"
-},
-{
-"t": 61.93,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -9.0,
-"pitch": 1.04,
-"who": "the hero and the rest"
-},
-{
-"t": 62.57,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.988,
-"who": "the hero and the rest"
-},
-{
-"t": 62.57,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.982,
-"who": "the hero and the rest"
-},
-{
-"t": 62.63,
-"name": "cantor_roar_1",
-"file": "cantor_roar_1.mp3",
-"db": 0.0,
-"pitch": 1.016,
-"who": "the fight"
-},
-{
-"t": 62.63,
-"name": "cantor_chord_1",
-"file": "cantor_chord_1_1.mp3",
-"db": -10.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 62.63,
-"name": "cantor_chord_2",
-"file": "cantor_chord_2_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 62.63,
-"name": "cantor_chord_3",
-"file": "cantor_chord_3_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 62.63,
-"name": "cantor_chord_4",
-"file": "cantor_chord_4_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 62.63,
-"name": "cantor_bursts",
-"file": "cantor_bursts_1.mp3",
-"db": -2.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 63.37,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.031,
-"who": "the hero and the rest"
-},
-{
-"t": 63.37,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 1.006,
-"who": "the hero and the rest"
-},
-{
-"t": 64.17,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.967,
-"who": "the hero and the rest"
-},
-{
-"t": 64.17,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 1.022,
-"who": "the hero and the rest"
-},
-{
-"t": 64.43,
-"name": "whirl",
-"file": "whirl_2.mp3",
-"db": -6.0,
-"pitch": 0.991,
-"who": "the hero and the rest"
-},
-{
-"t": 64.43,
-"name": "crit",
-"file": "crit_2.mp3",
-"db": -7.0,
-"pitch": 1.039,
-"who": "the hero and the rest"
-},
-{
-"t": 64.43,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -12.0,
-"pitch": 1.025,
-"who": "the hero and the rest"
-},
-{
-"t": 64.7,
-"name": "amb_f8",
-"file": "amb_f8_1.mp3",
-"db": 0.0,
-"pitch": 1.034,
-"who": "the hero and the rest"
-},
-{
-"t": 65.07,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 1.027,
-"who": "the hero and the rest"
-},
-{
-"t": 65.07,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.982,
-"who": "the hero and the rest"
-},
-{
-"t": 65.87,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.028,
-"who": "the hero and the rest"
-},
-{
-"t": 65.87,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 0.968,
-"who": "the hero and the rest"
-},
-{
-"t": 66.67,
+"t": 26.87,
 "name": "swing",
 "file": "swing_2.mp3",
 "db": -9.0,
@@ -2056,71 +632,7 @@
 "who": "the hero and the rest"
 },
 {
-"t": 66.67,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.989,
-"who": "the hero and the rest"
-},
-{
-"t": 66.93,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 0.994,
-"who": "the hero and the rest"
-},
-{
-"t": 66.93,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -9.0,
-"pitch": 1.021,
-"who": "the hero and the rest"
-},
-{
-"t": 67.2,
-"name": "cantor_singer",
-"file": "cantor_singer_1.mp3",
-"db": 0.0,
-"pitch": 0.75,
-"who": "the fight"
-},
-{
-"t": 67.57,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.969,
-"who": "the hero and the rest"
-},
-{
-"t": 67.57,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.984,
-"who": "the hero and the rest"
-},
-{
-"t": 67.73,
-"name": "cantor_singer",
-"file": "cantor_singer_1.mp3",
-"db": 0.0,
-"pitch": 1.12,
-"who": "the fight"
-},
-{
-"t": 67.77,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -12.1,
-"pitch": 0.989,
-"who": "the fight"
-},
-{
-"t": 67.8,
+"t": 27.07,
 "name": "roll_tumble",
 "file": "roll_tumble_1.mp3",
 "db": -2.0,
@@ -2128,175 +640,7 @@
 "who": "the hero and the rest"
 },
 {
-"t": 68.1,
-"name": "step_stone",
-"file": "step_stone_4.mp3",
-"db": -12.0,
-"pitch": 1.023,
-"who": "the hero and the rest"
-},
-{
-"t": 68.4,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 1.001,
-"who": "the hero and the rest"
-},
-{
-"t": 68.83,
-"name": "slam",
-"file": "slam_1.mp3",
-"db": -8.0,
-"pitch": 0.7,
-"who": "the fight"
-},
-{
-"t": 68.87,
-"name": "step_stone",
-"file": "step_stone_3.mp3",
-"db": -12.0,
-"pitch": 1.027,
-"who": "the hero and the rest"
-},
-{
-"t": 69.2,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.979,
-"who": "the hero and the rest"
-},
-{
-"t": 69.2,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.001,
-"who": "the hero and the rest"
-},
-{
-"t": 69.6,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 69.63,
-"name": "roll_tumble",
-"file": "roll_tumble_2.mp3",
-"db": -2.0,
-"pitch": 0.999,
-"who": "the hero and the rest"
-},
-{
-"t": 69.93,
-"name": "warrior_attack",
-"file": "warrior_attack_b_1.mp3",
-"db": -0.9,
-"pitch": 1.0,
-"who": "the hero and the rest"
-},
-{
-"t": 70.2,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.979,
-"who": "the hero and the rest"
-},
-{
-"t": 70.2,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 1.008,
-"who": "the hero and the rest"
-},
-{
-"t": 71.0,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.968,
-"who": "the hero and the rest"
-},
-{
-"t": 71.0,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.982,
-"who": "the hero and the rest"
-},
-{
-"t": 71.23,
-"name": "cantor_bell",
-"file": "cantor_bell_1.mp3",
-"db": 0.0,
-"pitch": 1.08,
-"who": "the fight"
-},
-{
-"t": 71.8,
-"name": "swing",
-"file": "swing_2.mp3",
-"db": -9.0,
-"pitch": 0.996,
-"who": "the hero and the rest"
-},
-{
-"t": 71.8,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -7.0,
-"pitch": 1.031,
-"who": "the hero and the rest"
-},
-{
-"t": 72.1,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.025,
-"who": "the hero and the rest"
-},
-{
-"t": 72.1,
-"name": "crit",
-"file": "crit_2.mp3",
-"db": -7.0,
-"pitch": 1.027,
-"who": "the hero and the rest"
-},
-{
-"t": 72.1,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -12.0,
-"pitch": 0.998,
-"who": "the hero and the rest"
-},
-{
-"t": 72.7,
-"name": "swing",
-"file": "swing_1.mp3",
-"db": -9.0,
-"pitch": 0.977,
-"who": "the hero and the rest"
-},
-{
-"t": 72.7,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 0.98,
-"who": "the hero and the rest"
-},
-{
-"t": 73.27,
+"t": 27.07,
 "name": "cantor_bell",
 "file": "cantor_bell_1.mp3",
 "db": 0.0,
@@ -2304,63 +648,127 @@
 "who": "the fight"
 },
 {
-"t": 73.3,
-"name": "roll_tumble",
-"file": "roll_tumble_1.mp3",
-"db": -2.0,
-"pitch": 1.01,
+"t": 27.33,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -12.1,
+"pitch": 1.017,
+"who": "the fight"
+},
+{
+"t": 27.67,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 0.998,
 "who": "the hero and the rest"
 },
 {
-"t": 73.6,
+"t": 28.03,
 "name": "step_stone",
 "file": "step_stone_1.mp3",
 "db": -12.0,
-"pitch": 0.979,
+"pitch": 1.022,
 "who": "the hero and the rest"
 },
 {
-"t": 73.93,
+"t": 28.33,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 0.991,
+"who": "the hero and the rest"
+},
+{
+"t": 28.33,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 1.008,
+"who": "the hero and the rest"
+},
+{
+"t": 28.97,
 "name": "swing",
 "file": "swing_1.mp3",
 "db": -9.0,
-"pitch": 1.023,
+"pitch": 1.037,
 "who": "the hero and the rest"
 },
 {
-"t": 73.93,
-"name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.011,
+"t": 29.37,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 0.993,
 "who": "the hero and the rest"
 },
 {
-"t": 74.53,
-"name": "whirl",
-"file": "whirl_1.mp3",
-"db": -6.0,
-"pitch": 1.013,
-"who": "the hero and the rest"
-},
-{
-"t": 74.53,
-"name": "hit",
-"file": "hit_1.mp3",
+"t": 29.77,
+"name": "swing",
+"file": "swing_1.mp3",
 "db": -9.0,
-"pitch": 0.974,
+"pitch": 0.981,
 "who": "the hero and the rest"
 },
 {
-"t": 75.13,
+"t": 30.17,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 1.03,
+"who": "the hero and the rest"
+},
+{
+"t": 30.57,
+"name": "cantor_singer",
+"file": "cantor_singer_1.mp3",
+"db": 0.0,
+"pitch": 0.75,
+"who": "the fight"
+},
+{
+"t": 30.57,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.008,
+"who": "the hero and the rest"
+},
+{
+"t": 30.97,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.993,
+"who": "the hero and the rest"
+},
+{
+"t": 31.37,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.03,
+"who": "the hero and the rest"
+},
+{
+"t": 31.77,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 0.996,
+"who": "the hero and the rest"
+},
+{
+"t": 31.87,
 "name": "roll_tumble",
 "file": "roll_tumble_1.mp3",
 "db": -2.0,
-"pitch": 0.969,
+"pitch": 0.965,
 "who": "the hero and the rest"
 },
 {
-"t": 75.23,
+"t": 32.13,
 "name": "cantor_bell",
 "file": "cantor_bell_1.mp3",
 "db": 0.0,
@@ -2368,39 +776,791 @@
 "who": "the fight"
 },
 {
-"t": 75.7,
+"t": 32.43,
 "name": "swing",
 "file": "swing_1.mp3",
 "db": -9.0,
+"pitch": 0.996,
+"who": "the hero and the rest"
+},
+{
+"t": 32.87,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 0.973,
+"who": "the hero and the rest"
+},
+{
+"t": 33.23,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 0.971,
+"who": "the hero and the rest"
+},
+{
+"t": 33.67,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 1.031,
+"who": "the hero and the rest"
+},
+{
+"t": 34.03,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 0.972,
+"who": "the hero and the rest"
+},
+{
+"t": 34.37,
+"name": "cantor_whirl",
+"file": "cantor_whirl_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 34.47,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 1.009,
+"who": "the hero and the rest"
+},
+{
+"t": 34.97,
+"name": "cantor_whirl",
+"file": "cantor_whirl_2.mp3",
+"db": 0.0,
+"pitch": 1.075,
+"who": "the fight"
+},
+{
+"t": 35.77,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -12.1,
+"pitch": 1.012,
+"who": "the fight"
+},
+{
+"t": 36.0,
+"name": "cantor_echo",
+"file": "cantor_echo_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 36.03,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.038,
+"who": "the hero and the rest"
+},
+{
+"t": 36.27,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 1.019,
+"who": "the hero and the rest"
+},
+{
+"t": 36.83,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.038,
+"who": "the hero and the rest"
+},
+{
+"t": 37.07,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 1.025,
+"who": "the hero and the rest"
+},
+{
+"t": 37.63,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 0.967,
+"who": "the hero and the rest"
+},
+{
+"t": 37.77,
+"name": "cantor_0_2",
+"file": "cantor_0_2.ogg",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 37.77,
+"name": "cantor_breath",
+"file": "cantor_breath_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 38.43,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.971,
+"who": "the hero and the rest"
+},
+{
+"t": 38.57,
+"name": "roll_tumble",
+"file": "roll_tumble_2.mp3",
+"db": -2.0,
+"pitch": 1.022,
+"who": "the hero and the rest"
+},
+{
+"t": 38.8,
+"name": "cantor_shout",
+"file": "cantor_shout_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 38.87,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.963,
+"who": "the hero and the rest"
+},
+{
+"t": 39.23,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.006,
+"who": "the hero and the rest"
+},
+{
+"t": 39.47,
+"name": "cantor_wall",
+"file": "cantor_wall_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 39.67,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 0.969,
+"who": "the hero and the rest"
+},
+{
+"t": 40.03,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.013,
+"who": "the hero and the rest"
+},
+{
+"t": 40.53,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 0.97,
+"who": "the hero and the rest"
+},
+{
+"t": 40.53,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 1.003,
+"who": "the hero and the rest"
+},
+{
+"t": 40.67,
+"name": "cantor_shout_back",
+"file": "cantor_shout_back_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 41.1,
+"name": "cantor_fall",
+"file": "cantor_fall_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 41.17,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.031,
+"who": "the hero and the rest"
+},
+{
+"t": 41.97,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 0.988,
+"who": "the hero and the rest"
+},
+{
+"t": 42.77,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.969,
+"who": "the hero and the rest"
+},
+{
+"t": 43.03,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"db": -6.0,
+"pitch": 1.02,
+"who": "the hero and the rest"
+},
+{
+"t": 43.03,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 0.999,
+"who": "the hero and the rest"
+},
+{
+"t": 43.67,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.969,
+"who": "the hero and the rest"
+},
+{
+"t": 44.3,
+"name": "cantor_ram",
+"file": "cantor_ram_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 44.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.028,
+"who": "the hero and the rest"
+},
+{
+"t": 44.97,
+"name": "roll_tumble",
+"file": "roll_tumble_2.mp3",
+"db": -2.0,
+"pitch": 1.009,
+"who": "the hero and the rest"
+},
+{
+"t": 45.07,
+"name": "cantor_bell",
+"file": "cantor_bell_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 45.27,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 0.977,
+"who": "the hero and the rest"
+},
+{
+"t": 45.73,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.006,
+"who": "the hero and the rest"
+},
+{
+"t": 46.07,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.968,
+"who": "the hero and the rest"
+},
+{
+"t": 46.3,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 1.005,
+"who": "the hero and the rest"
+},
+{
+"t": 46.3,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 1.002,
+"who": "the hero and the rest"
+},
+{
+"t": 46.93,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.002,
+"who": "the hero and the rest"
+},
+{
+"t": 47.07,
+"name": "roll_tumble",
+"file": "roll_tumble_2.mp3",
+"db": -2.0,
+"pitch": 1.019,
+"who": "the hero and the rest"
+},
+{
+"t": 47.13,
+"name": "cantor_bell",
+"file": "cantor_bell_1.mp3",
+"db": 0.0,
+"pitch": 1.08,
+"who": "the fight"
+},
+{
+"t": 47.37,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 0.984,
+"who": "the hero and the rest"
+},
+{
+"t": 47.73,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 0.982,
+"who": "the hero and the rest"
+},
+{
+"t": 48.53,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 0.971,
+"who": "the hero and the rest"
+},
+{
+"t": 48.77,
+"name": "cantor_bell",
+"file": "cantor_bell_1.mp3",
+"db": 0.0,
+"pitch": 0.94,
+"who": "the fight"
+},
+{
+"t": 48.8,
+"name": "whirl",
+"file": "whirl_1.mp3",
+"db": -6.0,
+"pitch": 0.998,
+"who": "the hero and the rest"
+},
+{
+"t": 48.8,
+"name": "hit",
+"file": "hit_2.mp3",
+"db": -9.0,
+"pitch": 0.997,
+"who": "the hero and the rest"
+},
+{
+"t": 49.0,
+"name": "roll_tumble",
+"file": "roll_tumble_2.mp3",
+"db": -2.0,
+"pitch": 1.01,
+"who": "the hero and the rest"
+},
+{
+"t": 49.53,
+"name": "cantor_fills",
+"file": "cantor_fills_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 49.57,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.964,
+"who": "the hero and the rest"
+},
+{
+"t": 49.83,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 1.028,
+"who": "the hero and the rest"
+},
+{
+"t": 50.07,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.984,
+"who": "the hero and the rest"
+},
+{
+"t": 50.4,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.008,
+"who": "the hero and the rest"
+},
+{
+"t": 50.93,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 0.972,
+"who": "the hero and the rest"
+},
+{
+"t": 51.2,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 0.993,
+"who": "the hero and the rest"
+},
+{
+"t": 51.47,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.961,
+"who": "the hero and the rest"
+},
+{
+"t": 51.73,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
 "pitch": 0.992,
 "who": "the hero and the rest"
 },
 {
-"t": 75.7,
+"t": 51.87,
+"name": "roll_tumble",
+"file": "roll_tumble_2.mp3",
+"db": -2.0,
+"pitch": 1.023,
+"who": "the hero and the rest"
+},
+{
+"t": 52.0,
+"name": "cantor_roar_1",
+"file": "cantor_roar_1.mp3",
+"db": 0.0,
+"pitch": 0.961,
+"who": "the fight"
+},
+{
+"t": 52.0,
+"name": "cantor_chord_1",
+"file": "cantor_chord_1_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 52.0,
+"name": "cantor_chord_2",
+"file": "cantor_chord_2_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 52.0,
+"name": "cantor_chord_3",
+"file": "cantor_chord_3_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 52.0,
+"name": "cantor_bursts",
+"file": "cantor_bursts_1.mp3",
+"db": -2.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 52.43,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.02,
+"who": "the hero and the rest"
+},
+{
+"t": 52.87,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 0.97,
+"who": "the hero and the rest"
+},
+{
+"t": 52.87,
 "name": "hit",
-"file": "hit_1.mp3",
-"db": -7.0,
-"pitch": 1.012,
+"file": "hit_2.mp3",
+"db": -9.0,
+"pitch": 0.971,
 "who": "the hero and the rest"
 },
 {
-"t": 75.97,
-"name": "step_stone",
-"file": "step_stone_2.mp3",
-"db": -12.0,
-"pitch": 1.027,
+"t": 53.5,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.01,
 "who": "the hero and the rest"
 },
 {
-"t": 76.5,
+"t": 54.3,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.968,
+"who": "the hero and the rest"
+},
+{
+"t": 55.1,
 "name": "swing",
 "file": "swing_2.mp3",
 "db": -9.0,
+"pitch": 0.963,
+"who": "the hero and the rest"
+},
+{
+"t": 55.37,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 1.007,
+"who": "the hero and the rest"
+},
+{
+"t": 55.37,
+"name": "crit",
+"file": "crit_1.mp3",
+"db": -7.0,
+"pitch": 0.993,
+"who": "the hero and the rest"
+},
+{
+"t": 55.37,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -12.0,
 "pitch": 1.04,
 "who": "the hero and the rest"
 },
 {
-"t": 76.5,
+"t": 56.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.023,
+"who": "the hero and the rest"
+},
+{
+"t": 56.57,
+"name": "cantor_singer",
+"file": "cantor_singer_1.mp3",
+"db": 0.0,
+"pitch": 0.9,
+"who": "the fight"
+},
+{
+"t": 56.8,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.995,
+"who": "the hero and the rest"
+},
+{
+"t": 57.1,
+"name": "cantor_singer",
+"file": "cantor_singer_1.mp3",
+"db": 0.0,
+"pitch": 0.6,
+"who": "the fight"
+},
+{
+"t": 57.1,
+"name": "roll_tumble",
+"file": "roll_tumble_1.mp3",
+"db": -2.0,
+"pitch": 1.012,
+"who": "the hero and the rest"
+},
+{
+"t": 57.4,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.993,
+"who": "the hero and the rest"
+},
+{
+"t": 57.93,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -9.0,
+"pitch": 1.002,
+"who": "the hero and the rest"
+},
+{
+"t": 58.2,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 1.008,
+"who": "the hero and the rest"
+},
+{
+"t": 58.53,
+"name": "cantor_whirl",
+"file": "cantor_whirl_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 58.57,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 1.014,
+"who": "the hero and the rest"
+},
+{
+"t": 58.57,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -9.0,
+"pitch": 1.008,
+"who": "the hero and the rest"
+},
+{
+"t": 58.97,
+"name": "roll_tumble",
+"file": "roll_tumble_1.mp3",
+"db": -2.0,
+"pitch": 1.021,
+"who": "the hero and the rest"
+},
+{
+"t": 59.23,
+"name": "cantor_whirl",
+"file": "cantor_whirl_2.mp3",
+"db": 0.0,
+"pitch": 1.075,
+"who": "the fight"
+},
+{
+"t": 59.27,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.967,
+"who": "the hero and the rest"
+},
+{
+"t": 59.67,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 0.997,
+"who": "the hero and the rest"
+},
+{
+"t": 59.8,
+"name": "cantor_whirl",
+"file": "cantor_whirl_3.mp3",
+"db": 0.0,
+"pitch": 1.15,
+"who": "the fight"
+},
+{
+"t": 60.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -9.0,
+"pitch": 1.024,
+"who": "the hero and the rest"
+},
+{
+"t": 60.73,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 1.031,
+"who": "the hero and the rest"
+},
+{
+"t": 60.83,
+"name": "cantor_echo",
+"file": "cantor_echo_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 61.03,
+"name": "whirl",
+"file": "whirl_2.mp3",
+"db": -6.0,
+"pitch": 0.973,
+"who": "the hero and the rest"
+},
+{
+"t": 61.03,
 "name": "cantor_end",
 "file": "cantor_end_1.mp3",
 "db": 0.0,
@@ -2408,71 +1568,55 @@
 "who": "the fight"
 },
 {
-"t": 76.5,
+"t": 61.03,
 "name": "monster_die",
-"file": "monster_die_2.mp3",
+"file": "monster_die_1.mp3",
 "db": -5.1,
-"pitch": 0.963,
+"pitch": 0.995,
 "who": "the fight"
 },
 {
-"t": 76.5,
+"t": 61.03,
 "name": "cult_death",
-"file": "cult_death_1.mp3",
+"file": "cult_death_2.mp3",
 "db": -13.0,
-"pitch": 1.007,
+"pitch": 1.027,
 "who": "the fight"
 },
 {
-"t": 76.5,
+"t": 61.03,
 "name": "rare",
 "file": "rare_1.mp3",
 "db": -2.9,
-"pitch": 0.975,
+"pitch": 1.024,
 "who": "the hero and the rest"
 },
 {
-"t": 76.5,
+"t": 61.03,
 "name": "hit",
-"file": "hit_2.mp3",
-"db": -13.0,
-"pitch": 0.983,
+"file": "hit_1.mp3",
+"db": -15.0,
+"pitch": 0.988,
 "who": "the hero and the rest"
 },
 {
-"t": 76.77,
-"name": "step_gravel",
-"file": "step_gravel_2.mp3",
-"db": -9.5,
-"pitch": 1.017,
-"who": "the hero and the rest"
-},
-{
-"t": 77.03,
+"t": 61.47,
 "name": "step_gravel",
 "file": "step_gravel_4.mp3",
 "db": -9.5,
-"pitch": 1.034,
+"pitch": 1.026,
 "who": "the hero and the rest"
 },
 {
-"t": 77.3,
-"name": "step_gravel",
-"file": "step_gravel_3.mp3",
-"db": -9.5,
-"pitch": 0.964,
-"who": "the hero and the rest"
-},
-{
-"t": 77.87,
+"t": 62.4,
 "name": "cantor_death_1",
 "file": "cantor_death_1.mp3",
 "db": 1.0,
-"pitch": 0.969,
+"pitch": 1.024,
 "who": "the fight"
 },
 {
-"t": 78.87,
+"t": 63.4,
 "name": "cantor_bell",
 "file": "cantor_bell_1.mp3",
 "db": -5.0,
