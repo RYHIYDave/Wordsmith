@@ -10,7 +10,7 @@ import path from 'node:path';
 import { paintList } from '../src/art/gqueen_anew_glass';
 import { QA_LISTS, QA_MOVES } from '../src/art/gqueen_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { QF_LISTS, QF_MOVES, paintFight } from '../src/art/gqueen_fight';
+import { QF_LISTS, QF_MOVES, TEETH, paintFight, teethOf } from '../src/art/gqueen_fight';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 
@@ -119,7 +119,7 @@ for (const g of got) {
     mem += best.w * best.h; disk += png.length;
   }
 }
-writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, ...(FIGHT ? { hems: Object.fromEntries(lists.map((l) => [l, got[0].m.filter((m) => m.list === l).map((m) => m.hem)])) } : {}) }));
+writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, ...(FIGHT ? { hems: Object.fromEntries(lists.map((l) => [l, got[0].m.filter((m) => m.list === l).map((m) => m.hem)])), teeth: { from: TEETH.from, fps: TEETH.fps, at: teethOf() } } : {}) }));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));

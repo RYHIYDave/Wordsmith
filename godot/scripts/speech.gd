@@ -133,7 +133,7 @@ func boss_ends(m) -> void:
 ## The hero says a line: over his head (render/fx.ts say), and in his voice.
 func say(text: String, secs := QUIP_TIME) -> void:
 	var h = _hero()
-	if h == null or text == "" or hushed():
+	if h == null or text == "" or hushed() or preload("res://scripts/bare_film.gd").ON:
 		return
 	quip = {"text": text, "t": 0.0, "long": secs}
 	var f = V.get("hero", {}).get(h.cls, {}).get(text)

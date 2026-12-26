@@ -2,7 +2,7 @@
 // She is art/gqueen_anew.ts, painted WITHOUT her train: the train is a cloth of its own, laid over the floor by the game as she goes
 // (godot/scripts/act3/gqueen_train.gd), so it never lies the same way twice. Where it hangs on her goes out with each picture (`hemOf`).
 // What carries her over the floor (the lunge, the flight, the tug) is the game's; a pose only leans into it.
-import { coldEdge, drawQa } from './gqueen_anew';
+import { combIn, drawQa } from './gqueen_anew';
 import type { QaFrame } from './gqueen_anew';
 import { QA_MOVES, REST, beats, frameOf } from './gqueen_anew_moves';
 import type { Beat, Pose, QaMove } from './gqueen_anew_moves';
@@ -13,8 +13,10 @@ import { ENEMY_RIM } from './mkit';
 import type { PaintView } from './skin';
 
 const D = Math.PI / 180;
-/** Her mirrors in this fight: larger pieces, more of them blazing. */
-export const QF_LOOK = { cells: 8, bright: 0.74, train: false, mirrorComb: true, closed: true } as const;
+/** SHE IS THE DRAWN PAGE'S (docs/audit/2026-12-23/gqueen-fight/fight_drawn.png, which has the owner's yes; tools/gqueen_fight_drawn.ts LOOK): a black gown open over
+ * lilac, lilac in her sleeves, pieces of mirror white, blue grey and black down her front and her back, a white crown, her tortoiseshell comb. Three rounds had
+ * made her one closed dark blue shape with a comb of glass (`closed`, `mirrorComb`), and nobody saw her in her hall. */
+export const QF_LOOK = { cells: 8, bright: 0.74, train: false } as const;
 type P = Partial<Pose>;
 const move = (long: number, list: readonly Beat[], ends: { start?: P; end?: P } = {}, more: Partial<QaMove> = {}, own: Parameters<typeof beats>[2] = {}): QaMove => ({ long, fps: 30, n: Math.round(long * 30) + 1, pose: beats(long, list, own, ends), ...more });
 const shiver = (a: number, b: number, k: number) => (t: number): number => (t > a && t < b ? k * (Math.sin(t * 61) * 0.6 + Math.sin(t * 43 + 2) * 0.4) : 0);
@@ -107,12 +109,22 @@ export function hemOf(fr: QaFrame): [number, number, number, number, number] {
   const c = fr.cloth.c, q = c[c.length - 1], a = fr.cloth.turn[c.length - 1], r = fr.cloth.flare[c.length - 1];
   return [q[0] - Math.cos(a * D) * r * 0.15, q[1] - Math.sin(a * D) * r * 0.15, Math.max(0, q[2] - 1.4), a, r * 0.98];
 }
+/** THE WAY HER COMB'S TEETH GO as it comes down (her own lengths, before her, to her left, up; 120 a second from `from` on): five of them, evenly over its breadth.
+ * The game draws their tearing of the air from this, so that it runs where they run (godot/scripts/act3/gqueen_fight_marks.gd _claws). */
+export const TEETH = { from: 0.58, to: 0.84, fps: 120 } as const;
+export function teethOf(): number[][] {
+  const m: QaMove = { ...QF_MOVES.rake, fps: TEETH.fps, n: Math.round(RAKE.long * TEETH.fps) + 1 }, out: number[][] = [];
+  for (let i = Math.round(TEETH.from * TEETH.fps); i <= Math.round(TEETH.to * TEETH.fps); i++) {
+    const T = combIn(frameOf(m, i).s).tips;
+    out.push([0, 1, 2, 3, 4].flatMap((k) => { const u = (k / 4) * (T.length - 1), a = Math.min(T.length - 2, Math.floor(u)), v = u - a; return [0, 1, 2].map((n) => Math.round((T[a][n] * (1 - v) + T[a + 1][n] * v) * 100) / 100); }));
+  }
+  return out;
+}
 /** Picture `i` of list `name`, as the bake takes it. */
 export function paintFight(name: string, i: number, view: PaintView): QaPicture & { hem: number[] } {
   const m = QF_MOVES[name], fr = frameOf(name === 'die' ? QA_MOVES.die : m, name === 'die' ? Math.min(i, 37) : i), hem = hemOf(fr).map((v) => Math.round(v * 100) / 100);
   if (name === 'die') { const e = paintEnd(i, view), n = Math.min(i, 37), h = hemOf(frameOf(QA_MOVES.die, n)).map((v) => Math.round(v * 100) / 100); return { ...e, lights: [], hem: h } as unknown as QaPicture & { hem: number[] }; }
   const d = drawQa(fr, view, name === 'tug' || name === 'falls' ? { ...QF_LOOK, under: 0.5 } : QF_LOOK);
-  coldEdge(d.px);
   edge(d.px, ENEMY_RIM);
   return { px: d.px, ax: d.ax, ay: d.ay, lights: [], hem } as unknown as QaPicture & { hem: number[] };
 }

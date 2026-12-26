@@ -23,6 +23,8 @@ const QR := preload("res://scripts/act1/queen.gd")
 const BG := preload("res://scripts/act1/boss_ground.gd")
 ## (SHE PAINTED ANEW, off: queen_anew.gd)
 const Anew2 := preload("res://scripts/act1/queen_anew.gd")
+## (HER ECLIPSE AS THE PLACE ITSELF SHOWS IT, wind_anew.gd)
+const Eclipse := preload("res://scripts/act1/eclipse_anew.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 
 ## (art/mkit.ts FLAME; the painters' white, scorched rock and ink)
@@ -250,6 +252,11 @@ static func _drop_tex(depth: int, D: Dictionary) -> Texture2D:
 ## dark (`fx_air`, gone with the mark).
 static func _dark(P, p: Dictionary) -> void:
 	var d = p.get("fx_air")
+	if Anew2.QUEEN_ANEW and Eclipse.drawn_here():
+		if d != null and is_instance_valid(d):
+			d.queue_free()
+			p.erase("fx_air")
+		return
 	if d == null or not is_instance_valid(d):
 		d = Dark.new()
 		d.z_index = 50
@@ -356,7 +363,7 @@ static func draw(P, p: Dictionary) -> void:
 				P._film_floor("qn_burst", t, at + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"]))
 		"queen:eclipse":
 			# (each pool's rim, where it is)
-			for q in QR.pools_of(p):
+			for q in QR.pools_of(p) if not (Anew2.QUEEN_ANEW and Eclipse.drawn_here()) else []:
 				if Anew2.QUEEN_ANEW:
 					Anew2.pool(P, q, t)
 					continue
@@ -412,7 +419,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			var size: Vector2 = tex.get_size() * float(fr["scale"])
 			var o: Vector2 = Iso.to_screen(w.x, w.y) + Vector2(0.0, -2.0 * up) + fr["offset"] * float(fr["scale"])
 			Ink.among(c, tex)
-			c.draw_texture_rect(tex, Rect2(o.x + size.x, o.y, -size.x, size.y) if fr["flip"] else Rect2(o, size), false)
+			# (out of the painted dark it comes lit, as he and she are)
+			var lit := Color(2.1, 1.9, 2.0) if Anew2.QUEEN_ANEW and Eclipse.drawn_here() else Color.WHITE
+			c.draw_texture_rect(tex, Rect2(o.x + size.x, o.y, -size.x, size.y) if fr["flip"] else Rect2(o, size), false, lit)
 
 
 ## (where her talons struck, on the screen)

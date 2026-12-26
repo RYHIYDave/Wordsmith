@@ -528,6 +528,7 @@ func _go(m, way: Vector2, sp: float, dt: float, round_ := 0.0) -> void:
 
 
 ## Which great move he means to make next ("" none).
+const FromFar := preload("res://scripts/from_far.gd")
 func _great(m, hero, dist: float) -> String:
 	var off := far_t > 0.55
 	if backs < next_in and not off and not hidden_t > 0.9:
@@ -539,11 +540,15 @@ func _great(m, hero, dist: float) -> String:
 		var every: float = {"hurl": HURL_, "both": BOTH_, "shove": SHOVE_, "wedge": WEDGE_, "stomp": STOMP_, "skim": SKIM_, "take": TAKE_}[q]["every"]
 		if q != "skim" and q != "hurl":
 			every = maxf(every, AGAIN)
+		# (ONE WHO KEEPS OFF gets another block sooner, though three lie: the oldest falls to dust as he rips it out)
+		var again: bool = FromFar.ON and q == "hurl" and off and far_t > 1.6 and dist < 11.0
+		if again:
+			every = 5.0
 		if _clock - float(last[q]) < every:
 			continue
 		var can := false
 		match q:
-			"hurl": can = dist > 1.0 and dist < 11.0 and blocks < 3
+			"hurl": can = dist > 1.0 and dist < 11.0 and (blocks < 3 or again)
 			"both": can = blocks > 0 and dist < 12.0
 			"shove": can = _shovable(m, hero) != null
 			"wedge": can = dist < 7.6
@@ -577,6 +582,8 @@ func _start_great(m, id: String, hero) -> bool:
 			var d: Vector2 = (b["at"] - m.world).normalized()
 			_do(m, "goto", hero, {"then": "take", "block": b, "to": _by(b["at"], d)})
 		_:
+			if FromFar.ON and id == "hurl" and fx.lying().size() >= 3:
+				fx.crumble(fx.lying()[0])
 			_do(m, id, hero)
 	last[id] = _clock
 	backs = 0
@@ -698,20 +705,32 @@ func _on_hurl(m, dt: float, t0: float, t: float, hero) -> void:
 	if crossed(t0, t, H["rip"]):
 		hero.kick(4.0)
 		fx.pit(_p(m, H["pit"][0], -H["pit"][1]))
+	if Fx.Signs.ON and t > 0.3 and t < float(H["off"]):
+		# (its shade goes from his feet to where it will come down)
+		var to: Vector2 = _hurls_to(m, hero)[0]
+		var k := (t - 0.3) / (float(H["off"]) - 0.3)
+		fx.block_shade("hurl", to, 0.72 * k, H["r"])
 	if crossed(t0, t, H["off"]):
 		snd(m, "throw")
 		var from := _p(m, H["from"][0], -H["from"][1])
-		var d: float = clampf(hero.world.distance_to(m.world), H["least"], H["most"])
-		var fly := 0.34 + 0.035 * d
-		var aim: Vector2 = hero.world + (_v * (fly * 0.75)).limit_length(1.8)
-		var way: Vector2 = aim - m.world
-		way = way.normalized() * clampf(way.length(), H["least"], H["most"]) if way.length() > 0.1 else m.face * 3.0
-		var to: Vector2 = m.world + way
-		while to.distance_to(m.world) > 2.0 and not m.mgr.clear(to.x, to.y, 0.4):
-			to = m.world + (to - m.world) * 0.92
-		fx.throw_block(from, float(H["from"][2]) * 1.247, to, fly)
+		var at := _hurls_to(m, hero)
+		fx.throw_block(from, float(H["from"][2]) * 1.247, at[0], at[1])
 	if t >= float(H["long"]):
 		_stand(m)
+
+
+## Where his block will come down, thrown now, and how long it flies.
+func _hurls_to(m, hero) -> Array:
+	var H: Dictionary = HURL_
+	var d: float = clampf(hero.world.distance_to(m.world), H["least"], H["most"])
+	var fly := 0.34 + 0.035 * d
+	var aim: Vector2 = hero.world + (_v * (fly * 0.75)).limit_length(1.8)
+	var way: Vector2 = aim - m.world
+	way = way.normalized() * clampf(way.length(), H["least"], H["most"]) if way.length() > 0.1 else m.face * 3.0
+	var to: Vector2 = m.world + way
+	while to.distance_to(m.world) > 2.0 and not m.mgr.clear(to.x, to.y, 0.4):
+		to = m.world + (to - m.world) * 0.92
+	return [to, fly]
 
 
 ## (fx) The block has come down.
@@ -982,6 +1001,10 @@ func _on_wedge(m, dt: float, t0: float, t: float, hero) -> void:
 	var on := func(grow: float) -> bool:
 		var r := rel(m, hero)
 		return r.x > float(W["line"]) * U - 0.05 - grow and r.x < (float(W["line"]) + float(W["len"])) * U + grow and absf(r.y) < float(W["wide"]) * 0.5 * U + grow
+	if Fx.Signs.ON and t > 0.15 and t < float(W["heave"]):
+		# (the slab he will tip: its paving lifts and splits from his fingers' line outward)
+		var l := float(W["line"]) * U
+		fx.heaves("wedge", {"kind": Fx.Signs.BOX, "at": m.world, "way": m.face, "size": [l, l + float(W["len"]) * U, float(W["wide"]) * 0.5 * U], "from": m.world, "run": [l, l + float(W["len"]) * U]}, clampf((t - 0.15) / (float(W["heave"]) - 0.15), 0.0, 1.0), {"tilt": 9.0, "open": 0.06})
 	if crossed(t0, t, W["heave"]):
 		snd(m, "heave")
 		_heavy(m, hero, 10.0, 0.06)
@@ -1041,23 +1064,38 @@ func _on_skim(m, dt: float, t0: float, t: float, hero) -> void:
 	if crossed(t0, t, S["grab"]):
 		snd(m, "skim_up")
 		fx.burst(_p(m, 90.0, 48.0), 3, 0.4)
+	if Fx.Signs.ON and t > 0.25 and t < float(S["off"]):
+		# (WHERE IT WILL TOUCH, the first touch first; and from when he turns no more it is these three places, as they are seen)
+		if t < 0.96 or not act.has("plan"):
+			act["plan"] = _skims(m, hero)
+		var P: Array = act["plan"]
+		for n in 3:
+			var far: float = float(P[2]) + n * float(S["step"])
+			fx._touch(n, (P[0] as Vector2) + (P[1] as Vector2) * far, clampf((t - 0.25) / (float(S["off"]) - 0.25) * (1.0 - far / float(S["speed"]) + 0.09 * n), 0.0, 1.0))
 	if crossed(t0, t, S["off"]):
 		snd(m, "skim")
-		var from := _p(m, S["from"][0], S["from"][1])
-		var d: float = hero.world.distance_to(from)
-		var aim: Vector2 = hero.world + (_v * (d / float(S["speed"]) + 0.1)).limit_length(2.6)
-		var way: Vector2 = (aim - from).normalized()
-		# (one of its three touches falls where he will be)
-		var far: float = aim.distance_to(from)
-		var first: float = fposmod(far, float(S["step"]))
-		if first < 1.0:
-			first += float(S["step"])
-		var n0 := roundi((far - first) / float(S["step"]))
-		if n0 > 2:
-			first += float(S["step"]) * (n0 - 2)
-		fx.skim(from, way, first)
+		var P: Array = act["plan"] if act.has("plan") else _skims(m, hero)
+		fx.skim(P[0], P[1], P[2])
 	if t >= float(S["long"]):
 		_stand(m)
+
+
+## His skimming stone, thrown now: whence, which way, how far off its first touch.
+func _skims(m, hero) -> Array:
+	var S: Dictionary = SKIM_
+	var from := _p(m, S["from"][0], S["from"][1])
+	var d: float = hero.world.distance_to(from)
+	var aim: Vector2 = hero.world + (_v * (d / float(S["speed"]) + 0.1)).limit_length(2.6)
+	var way: Vector2 = (aim - from).normalized()
+	# (one of its three touches falls where he will be)
+	var far: float = aim.distance_to(from)
+	var first: float = fposmod(far, float(S["step"]))
+	if first < 1.0:
+		first += float(S["step"])
+	var n0 := roundi((far - first) / float(S["step"]))
+	if n0 > 2:
+		first += float(S["step"]) * (n0 - 2)
+	return [from, way, first]
 
 
 # --- the straight hand ---
@@ -1113,9 +1151,9 @@ func _on_take(m, dt: float, t0: float, t: float, hero) -> void:
 		_turn(m, (aim - m.world).rotated(off), dt, 1.3)
 		var want := clampf((aim - m.world).length() - float(T["at"][0]) * U, -1.2, 1.6)
 		slide(m, m.face * clampf(want, -1.0, 1.0) * 2.4 * dt)
-		fx.warn_square(_p(m, T["at"][0], T["at"][1]), clampf((t - float(T["up"]) + 0.2) / 0.6, 0.0, 1.0))
+		fx.warn_square(_p(m, T["at"][0], T["at"][1]), clampf((t - float(T["up"]) + 0.2) / (float(T["down"]) - float(T["up"]) + 0.2 if Fx.Signs.ON else 0.6), 0.0, 1.0))
 	elif t >= float(T["lock"]) and t < float(T["down"]):
-		fx.warn_square(_p(m, T["at"][0], T["at"][1]), 1.0)
+		fx.warn_square(_p(m, T["at"][0], T["at"][1]), clampf((t - float(T["up"]) + 0.2) / (float(T["down"]) - float(T["up"]) + 0.2), 0.0, 1.0) if Fx.Signs.ON else 1.0)
 	if crossed(t0, t, T["down"]):
 		var at := _p(m, T["at"][0], T["at"][1])
 		b["held"] = false

@@ -281,15 +281,208 @@ func forced(m) -> int:
 	# (his last phase: the Hush climbs off him)
 	if int(m.form) == 0 and m.life <= m.max_life * CLIMB_AT:
 		return CLIMB_I
+	# (ONE WHO STANDS OFF THREE SECONDS is charged, whatever else he would do: from_far.gd, off)
+	if FromFar.ON and _off > 3.0 and m._cd <= 0.0 and m.mgr.hero.alive and m.sees_hero(m.mgr.hero) and _off_by <= float(CHARGE["most"]) + 1.0:
+		_off = 0.0
+		return 0
 	return -1
 
 
+const FromFar := preload("res://scripts/from_far.gd")
+var _off := 0.0
+var _off_by := 0.0
 func tick(m, dt: float, _dist: float, hero) -> bool:
+	_off_by = hero.world.distance_to(m.world)
+	_off = _off + dt if _off_by > 4.0 and hero.alive else 0.0
+	if Signs.ON and not m.dead:
+		_signs(m, hero)
 	# (the Hush at his side: where it stands, and its moves)
 	var p := mark_of(m, "gking:hush")
 	if not p.is_empty() and float(p["c"]) == 0.0:
 		_hush_step(m, p, dt, hero)
 	return false
+
+
+## WHERE IT WILL LAND, SAID BY HIS HALL (room_signs.gd, off).
+const Signs := preload("res://scripts/room_signs.gd")
+const Fx := preload("res://scripts/act3/gk_anew_fx.gd")
+var Marks = load("res://scripts/act3/gk_anew_marks.gd")
+func _signs(m, hero) -> void:
+	var S = Signs.of(m.mgr.perils, "keep")
+	if S == null:
+		return
+	var id: String = str(acts()[int(act["i"])]["id"]) if act != null and act.has("i") else ""
+	var t: float = float(act["t"]) if act != null else 0.0
+	# "MAKE WAY FOR THE KING": the floor does. Along all the way he will come the flags bow to both sides, one row after the other from him to beyond the hero, like courtiers
+	# who step back and bend; between them the way lies open, its joints lit; the banners on the wall swing after it. He comes, and behind him they fall flat again
+	if id == "gking:charge":
+		if t < float(CHARGE["warn"]) and not act.has("from"):
+			act["from"] = m.world
+			act["face"] = m.face
+			act["seen"] = {}
+		if act.has("from") and t < 2.3:
+			_make_way(S, m, t)
+	# THE CROWN'S WEIGHT: its own shade on the flags under it, a ring of long points, wide and faint, then small and black; the flags begin to sink under its weight
+	var crown := mark_of(m, "gking:weight")
+	if not crown.is_empty():
+		var down: float = float(crown["t"]) - float(WEIGHT_FX["drop"][1])
+		if down < 0.0:
+			_crown_shade(S, crown, m)
+		elif down < 0.8:
+			# (it is down: the flags round it jump, and settle)
+			var cc := Vector2(crown["x"], crown["y"])
+			S.stones("crown weighs", {"kind": Signs.DISC, "at": cc, "size": [float(crown.get("wr", WEIGHT["r"]))], "from": cc, "run": [0.0, 4.4]}, 0.74 * (1.0 - down / 0.8), {"sink": -1.0, "hop": 9.0, "tilt": 8.0, "open": 0.05, "beat": 17.0, "warm": 0.0, "dust": 160.0})
+	# THE LINE HIS SWORD CUT: before it bursts its heat runs out from it to both sides, flag by flag: they shiver, and their joints glow
+	var cut := mark_of(m, "gking:sparks")
+	if not cut.is_empty() and float(cut["d"]) > 0.0 and float(cut["c"]) == 0.0:
+		var soon: float = (float(cut["t"]) - float(cut["d"])) / (float(CHARGE["burst"]) + float(CHARGE["pop"][0]))
+		if soon < 1.0:
+			var L := sparks_line(cut)
+			var w := Vector2(cut["fx"], cut["fy"])
+			var lr := float(cut.get("lr", CHARGE["line"]))
+			S.stones("hot line", {"kind": Signs.BOX, "at": L[0], "way": w, "size": [-lr, (L[1] - L[0]).dot(w) + lr, lr, lr], "from": L[0], "run": [-99.0, lr], "aside": 0.0}, minf(1.0, soon * 1.15), {"slab": true, "sink": 0.0, "hop": 4.0, "tilt": 3.5, "open": 0.055, "beat": 23.0, "warm": 1.0, "dust": 130.0})
+	# THE CURTAINS: before the faces comes their wind: along each of the three streams the runner ripples and the dust of the hall runs
+	var faces := mark_of(m, "gking:faces")
+	var hit: float = acts()[3]["hit"]
+	if id == "gking:curtains" and t > 0.12 and t < hit:
+		_streams(S, m, m.world, m.face, from_figure(m.world, m.face, act["hand"], hero.world), (t - 0.12) / (hit - 0.12 + 0.75))
+	elif not faces.is_empty() and float(faces["t"]) < float(CURTAINS_FX["long"]):
+		_streams(S, m, Vector2(faces["x"], faces["y"]), Vector2(faces["fx"], faces["fy"]), Vector2(faces["a"], faces["b"]), clampf((hit - 0.12 + float(faces["t"])) / (hit - 0.12 + 0.75), 0.0, 1.0))
+	# THE DECREE: the long shades of his knights fall along the lanes they will march, and the floor rattles in their step
+	var march := mark_of(m, "gking:decree")
+	var blow: float = acts()[1]["hit"]
+	if id == "gking:decree" and t > 0.12 and t < blow:
+		_lanes(S, m.world, m.face, int(act["hand"]), -maxf(2.0, open_for(m, m.world, -m.face, -float(DECREE_FX["from"])) - 0.5), maxf(3.0, open_for(m, m.world, m.face, DECREE_FX["to"]) - 0.5), t - blow, m)
+	elif not march.is_empty() and not march.has("fell"):
+		var since: float = march["t"]
+		if since < 0.95:
+			# (his sword goes into the stones: the flags round the blade jump, and settle)
+			var blade := Vector2(march["x"], march["y"]) + Vector2(march["fx"], march["fy"]) * float(Marks.DRIVEN)
+			S.stones("blade", {"kind": Signs.DISC, "at": blade, "size": [1.9 * smoothstep(-0.05, 0.12, since) + 0.3], "from": blade, "run": [0.0, 3.4]}, 1.0 - since / 0.95, {"sink": -2.0, "hop": 13.0, "tilt": 12.0, "open": 0.05, "beat": 17.0, "warm": 0.6, "dust": 240.0})
+		_lanes(S, Vector2(march["x"], march["y"]), Vector2(march["fx"], march["fy"]), int(march["hand"]), march["a"], march["b"], march["t"], m)
+
+
+func _make_way(S, m, t: float) -> void:
+	var warn_: float = CHARGE["warn"]
+	var o: Vector2 = act["from"]
+	var f: Vector2 = act["face"]
+	var half := size_of(m, "charge", "r", float(CHARGE["hit"]))
+	var long := maxf(0.6, float(act["a"])) + half
+	# (whole at six tenths of its warning)
+	var front := lerpf(-0.6, long + 1.6, clampf(t / (warn_ * 0.6), 0.0, 1.0))
+	var run := warn_ + float(CHARGE["run"])
+	var back := -2.0 if t < warn_ else float(act["b"]) - 1.0 + maxf(0.0, t - run) * 14.0
+	S.stones("make way", {"kind": Signs.BOX, "at": o, "way": f, "size": [0.0, long, half, half], "from": o, "run": [0.0, long], "aside": 0.9, "since": back, "till": front}, clampf(t / warn_, 0.0, 1.0),
+		{"sink": 2.0, "hop": 2.0, "tilt": 9.0, "open": 0.08, "beat": 19.0, "warm": 1.25, "dust": 150.0 if back < long else 0.0, "bow": Vector4(half, front, back, 1.0)})
+	# (each banner as the row beneath it bows)
+	for i in Signs.BANNERS.size():
+		var w := Vector2(float(Signs.BANNERS[i][0]) + 4.0, float(Signs.BANNERS[i][1]))
+		if not act["seen"].has(i) and front >= clampf((w - o).dot(f), 0.0, long):
+			act["seen"][i] = true
+			S.swing(i, 1.0 if f.y > -0.1 else -1.0, 0.75 * clampf(1.25 - absf((w - o).cross(f)) / 26.0, 0.4, 1.0))
+
+
+## The crown as it throws its shade: how far it has turned (gk_anew_marks.gd: fifteen degrees a picture, six a second), its band, and of its eight points the four with crosses longer.
+func _crown_shade(S, p: Dictionary, _m) -> void:
+	var t: float = p["t"]
+	var land: float = WEIGHT_FX["drop"][1]
+	var c := Vector2(p["x"], p["y"])
+	var r := float(p.get("wr", WEIGHT["r"]))
+	var k := clampf((t - 0.1) / (land - 0.1), 0.0, 1.0)
+	if k <= 0.0:
+		return
+	S.stones("crown weighs", {"kind": Signs.DISC, "at": c, "size": [r], "from": c, "run": [0.0, r]}, k * 0.62, {"sink": 6.0, "hop": 1.5, "tilt": 5.0, "open": 0.045, "beat": 15.0, "warm": 0.3, "dust": 190.0})
+	var turn := deg_to_rad(15.0) * (1.0 + floorf(t * 6.0))
+	var near := smoothstep(0.0, 1.0, k)
+	var wide := r * lerpf(1.34, 1.0, near)
+	for soft in [true, false]:
+		var pieces: Array = []
+		var R := wide * (lerpf(1.2, 1.06, near) if soft else 1.0)
+		for i in 8:
+			var a := turn + i * TAU / 8.0
+			var tall := (0.62 if i % 2 == 0 else 0.4) * (1.12 if soft else 1.0)
+			var P := func(b: float, q: float) -> Vector2: return c + Vector2.from_angle(a + b) * R * q
+			# (a stretch of its band; the point that stands on it, thrown outward and with the light; and its cross)
+			pieces.append([P.call(-0.40, 0.64), P.call(-0.2, 0.65), P.call(0.0, 0.64), P.call(0.2, 0.65), P.call(0.40, 0.64), P.call(0.40, 0.45), P.call(0.2, 0.46), P.call(0.0, 0.45), P.call(-0.2, 0.46), P.call(-0.40, 0.45)])
+			var tip: Vector2 = P.call(0.0, 0.62 + 0.3 * tall) + THROWN * R * tall * 1.05
+			var foot: Vector2 = P.call(0.0, 0.55)
+			var side := (tip - foot).normalized().orthogonal() * R
+			pieces.append([foot - side * 0.13, foot + side * 0.13, foot.lerp(tip, 0.5) + side * 0.055, tip, foot.lerp(tip, 0.5) - side * 0.055])
+			if i % 2 == 0:
+				var x := foot.lerp(tip, 0.6)
+				var u := (tip - foot).normalized() * R * 0.055
+				pieces.append([x - side * 0.17 - u, x + side * 0.17 - u * 0.6, x + side * 0.15 + u, x - side * 0.16 + u * 0.8])
+		S.shade("crown soft" if soft else "crown", pieces, lerpf(0.34, 0.2, near) if soft else lerpf(0.12, 0.74, near))
+
+
+## (which way his hall's light throws a shade: down from the throne's windows)
+const THROWN := Vector2(-0.31, 0.95)
+
+
+func _streams(S, m, o: Vector2, f: Vector2, at: Vector2, on_: float) -> void:
+	var k := minf(1.0, on_ * 1.3)
+	var to := beside(o, f, 1, at.x, at.y)
+	# (as near as a face strikes, and how far it weaves)
+	var half := size_of(m, "curtains", "r", float(FACES["hit"])) + 0.15
+	var i := 0
+	for fr in CURTAINS_FX["from"]:
+		var a := beside(o, f, 1, float(fr[0]), float(fr[1]))
+		var way := (to - a).normalized()
+		# (as far as the hall's floor goes, either way)
+		var back := 0.0
+		while back < a.distance_to(to) and m.mgr.map.fits(to.x - way.x * (back + 0.4), to.y - way.y * (back + 0.4), 0.1):
+			back += 0.4
+		var on := 0.0
+		while on < float(CURTAINS_FX["reach"]) - 4.0 and m.mgr.map.fits(to.x + way.x * (on + 0.4), to.y + way.y * (on + 0.4), 0.1):
+			on += 0.4
+		var box := {"kind": Signs.BOX, "at": to - way * back, "way": way, "size": [0.0, back + on, half, half], "from": to - way * back, "run": [0.0, back + on]}
+		S.stones("curtain floor %d" % i, box, k, {"sink": 0.0, "hop": 8.0, "tilt": 11.0, "open": 0.03, "wave": 1.7, "warm": 0.8, "dust": 90.0})
+		S.wind("curtain %d" % i, box, k, {"dust": 170.0})
+		i += 1
+
+
+func _lanes(S, o: Vector2, f: Vector2, hand: int, from: float, to: float, t: float, m) -> void:
+	var L: Array = Fx.KNIGHT[_quarter(f)]
+	var tex: Texture2D = preload("res://scripts/act3/gk_anew_marks.gd")._pics()
+	var every: float = DECREE_FX["every"]
+	var pace: float = DECREE_FX["pace"]
+	for l in int(DECREE_FX["lines"]):
+		var tt := t - l * (float(DECREE_FX["apart"]) / pace)
+		if tt < -1.25 or tt > (to - from) / pace:
+			continue
+		var x := from + pace * maxf(0.0, tt - float(DECREE_FX["rise"]) * 0.5)
+		var k := clampf((tt + 1.25) / 1.25, 0.0, 1.0)
+		var long := minf(5.4 * smoothstep(0.0, 0.72, k), to - x + 0.6)
+		if long < 0.3:
+			continue
+		var y := -float(DECREE_FX["half"])
+		var run: Array = []
+		var n := 0
+		while y <= float(DECREE_FX["half"]) + every + 1e-6:
+			var there := y <= float(DECREE_FX["half"]) + 1e-6
+			for g in DECREE_GAPS[l % DECREE_GAPS.size()]:
+				if absf(y - float(g)) < every * 0.9:
+					there = false
+			var w := beside(o, f, hand, x, y)
+			if there and not m.mgr.map.fits(w.x + f.x * 0.4, w.y + f.y * 0.4, 0.1):
+				there = false
+			if there:
+				run.append(y)
+				var pic: Array = L[posmod(floori(maxf(0.0, tt) * float(DECREE_FX["fps"]) * 0.75) + roundi(y * 2.0), L.size())]
+				S.shade_of("knight %d %d" % [l, n], tex, Rect2(pic[0], pic[1], pic[2], pic[3]), Vector2(pic[4], pic[5]), w, f, long, 1.35, 0.62 + 0.33 * k)
+			elif not run.is_empty():
+				var mid: Vector2 = beside(o, f, hand, x, (float(run[0]) + float(run[-1])) * 0.5)
+				var half := (float(run[-1]) - float(run[0])) * 0.5 + float(DECREE["side"])
+				S.stones("march %d %d" % [l, n], {"kind": Signs.BOX, "at": mid, "way": f, "size": [-float(DECREE["fwd"]), long, half, half], "from": mid - f * 6.0, "run": [6.0, 6.0 + maxf(1.0, long)]}, minf(0.74, k * 1.25),
+					{"sink": 0.0, "hop": 8.0, "tilt": 7.0, "open": 0.045, "beat": 15.7, "warm": 0.75, "dust": 130.0})
+				run = []
+			y += every
+			n += 1
+
+
+## (the four square ways of his knights' pictures: gk_anew_marks.gd _side)
+static func _quarter(f: Vector2) -> int:
+	return 0 if f.x > 0.5 else 1 if f.y < -0.5 else 2 if f.y > 0.5 else 3
 
 
 func start(m, a: Dictionary, _hero) -> void:

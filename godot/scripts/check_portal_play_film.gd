@@ -85,7 +85,12 @@ func _whole() -> void:
 	M.portal = {"level": n, "card": M._arg("whole"), "deck": ["ward"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
 	M._build("town", "start")
 	M._arrived()
-	M.go_warp("floor%d" % PR.floor_of(M))
+	if n > 20:
+		M.endless = n - 20
+	if PR.floor_of(M) == PR.LAST_HALL:
+		M.go_final()
+	else:
+		M.go_warp("floor%d" % PR.floor_of(M))
 	await _go(0.5)
 	h.life = h.max_life
 	h.barrier = h.max_barrier
@@ -143,7 +148,7 @@ func _play_whole(cls: String, n: int, w: String) -> void:
 
 ## What a hero of level `n` has: his level, his points, his gear.
 func _kit(n: int, cls := "warrior") -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"][cls][str(n)]
+	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"][cls][str(clampi(n, 2, 20))]
 
 
 func _run(n: int, more: Dictionary, cls := "warrior") -> void:

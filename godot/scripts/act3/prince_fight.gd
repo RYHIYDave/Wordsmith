@@ -3,11 +3,11 @@
 ## windows' blaze, the clock's hand, the guests, the hold, the mask: prince_fight_hall.gd. (docs/audit/2026-12-23/prince-fight/fight_drawn.png is the plan.)
 ##   ONE, TWO, THREE (about half of all he does): two cutting steps nearer, then the long lunge at where the hero stood as the third window blazed, half a second before;
 ##     then he bows, one second. Quicker each third of his life, never under 1.3 s for the three.
-##   MAY I HAVE THIS DANCE? (from 20 s on, every 28): his hand held out 0.8 s; whoever is still within reach is taken. The pair turns the way the stick is pushed; the guests come
+##   MAY I HAVE THIS DANCE? (from 13 s on, every 21): whoever keeps away he comes for, whirling over the floor, his cloak catching fire; then his hand held out 0.8 s; whoever is still within reach is taken. The pair turns the way the stick is pushed; the guests come
 ##     from one side and thrust on the fourth beat: whoever has his back to them is run through.
 ##   WHICH ONE IS HE? (once in the second third of his life, once in the last): six of him round the hero for 3 s. His cloak has rents. The right one struck: the others were
 ##     clothes, and he is down. A wrong one, or none: they all thrust.
-##   THE CLOCK STRIKES (every 24 s at the soonest): 1.5 s its hand climbs; 1.2 s all stands still, and what moves the hand's shadow cuts. He too: a hero near him as the hand comes
+##   THE CLOCK STRIKES (every 18 s at the soonest): 1.5 s its hand climbs; 1.2 s all stands still, and what moves the hand's shadow cuts. He too: a hero near him as the hand comes
 ##     up makes him leap, and he cannot stay up on one toe. The first stroke only frightens. (The windows go out one by one as his life goes, for good.)
 ##   WEAR MINE (once, in the last third): his mask flung on the hero's face. It burns; the guests follow whoever wears it, and run over whoever stands in their way. Rolled off
 ##     after a second, or gone by itself after five.
@@ -18,7 +18,7 @@ extends "res://scripts/act3/hc.gd"
 const Hall := preload("res://scripts/prince_fight_hall.gd")
 const GAIT := {"pace": 4.5, "cycle": 0.4, "setOff": 0.0, "halt": 0.0, "stopAt": 3.4, "slack": 0.8, "trueBack": true}
 ## (src/art/prince_fight.ts TIMES: his first cut, his second, off the floor, landed)
-const T3 := {"one": 0.4, "two": 0.967, "off": 1.5, "land": 1.6, "long": 1.9}
+const T3 := {"one": 0.4, "two": 0.967, "off": 1.5, "land": 1.6, "long": 1.9, "lead": 0.42}
 const RATE := [1.0, 1.14, 1.32]
 const BLAZE := 0.5
 const REACH := {"cut": 2.0, "turn": 2.15, "half": 0.75, "past": 0.7, "far": 5.2, "short": 2.3, "slide": 1.35}
@@ -28,17 +28,17 @@ const BOW := {"long": 1.0}
 const GUARD := {"front": 0.5, "arc": 62.0, "turn": 2.3, "step": 0.5}
 ## His life against today's: what the length of the fight asks for beyond what he does (70 to 110 s).
 const LIFE := 9.0
-const DANCE := {"first": 20.0, "every": 28.0, "ask": 0.8, "from": 4.6, "reach": 2.3, "beats": 3.5, "strike": 3.2, "apart": 1.45, "clear": 45.0, "turn": 7.5, "lead": 1.25, "his": 0.05}
+const DANCE := {"first": 13.0, "every": 21.0, "ask": 0.8, "from": 10.5, "come": 3.0, "swift": 9.5, "reach": 2.3, "beats": 3.5, "strike": 3.2, "apart": 1.45, "clear": 45.0, "turn": 7.5, "lead": 1.25, "his": 0.05}
 const WHICH := {"whirl": 0.95, "time": 3.0, "look": 0.6, "r": 2.7, "n": 6}
-const CLOCK := {"first": 9.0, "every": 24.0, "climb": 1.5, "still": 1.2, "grace": 0.28, "near": 4.4, "leap": 0.2, "his": 0.06, "tips": 0.62}
+const CLOCK := {"first": 7.0, "every": 18.0, "climb": 1.5, "still": 1.2, "grace": 0.28, "near": 4.4, "leap": 0.2, "his": 0.06, "tips": 0.62}
 const MASK := {"fly": 1.0, "burn": 0.03, "off": 1.0, "long": 5.0}
-const DART := {"long": 0.8, "air": [0.17, 0.6], "carry": 4.6, "every": [2.6, 2.1, 1.7], "keep": [2.8, 6.4]}
+const DART := {"long": 0.8, "air": [0.17, 0.6], "carry": 4.6, "every": [2.6, 2.1, 1.7], "keep": [2.8, 6.4], "off": 5.0, "near": 4.6}
 ## (between two great ones; the same again)
-const GAP := 8.0
+const GAP := 4.5
 const AGAIN := 14.0
 ## What each takes of a hero, his plain blow being 1 (check_prince_fight.gd weighs them)
 const DMG := {"cut": 0.17, "turn": 0.2, "lunge": 0.62, "run": 0.64, "thrust": 0.72, "hand": 0.62}
-const A := {"three": 0, "bow": 1, "dart": 2, "ask": 3, "hold": 4, "stuck": 5, "fling": 6, "whirl": 7, "choose": 8, "all": 9, "still": 10, "caught": 11, "give": 12, "down": 13}
+const A := {"three": 0, "bow": 1, "dart": 2, "ask": 3, "hold": 4, "stuck": 5, "fling": 6, "whirl": 7, "choose": 8, "all": 9, "still": 10, "caught": 11, "give": 12, "down": 13, "come": 14}
 const ACTS := [
 	{"id": "prince:three", "clip": "three", "long": 1.9, "hit": 1.6, "forced": true},
 	{"id": "prince:bow", "clip": "bow", "long": 1.0, "hit": 0.0, "forced": true},
@@ -54,6 +54,7 @@ const ACTS := [
 	{"id": "prince:caught", "clip": "leap", "long": 9.0, "hit": 9.0, "forced": true},
 	{"id": "prince:give", "clip": "give", "long": 1.2, "hit": 1.0, "after": 0.3, "forced": true},
 	{"id": "prince:down", "clip": "cut", "long": 1.7, "hit": 0.0, "after": 0.3, "forced": true},
+	{"id": "prince:come", "clip": "whirl", "long": 1.25, "hit": 9.0, "forced": true},
 ]
 
 ## His hall, for as long as he fights in it (prince_fight_hall.gd); null where he is met anywhere else: then he fights without its windows and its clock.
@@ -75,7 +76,11 @@ var _seen_life := 1.0
 var _hits := {}
 var _from := Vector2.ZERO
 var _spot := Vector2.ZERO
+var _swish: AudioStreamPlayer = null
 var _aimed := false
+## (how the hero runs, tiles a second)
+var _runs := Vector2.ZERO
+var _ran_at := Vector2.ZERO
 ## The hold: the middle of the pair, the way from him to the hero, the way to the guests; and the way he drifts.
 var _mid := Vector2.ZERO
 var _way := 0.0
@@ -103,10 +108,17 @@ var _was := Vector2.ZERO
 
 
 ## Each of his sounds is as loud as it was made (docs/audit/2026-12-24/sounds/prince); one still borrowed (prince_fight_hall.gd SOUNDS), as loud as asked.
+static var _turns := {}
 static func sound(m, name: String, vol: float) -> void:
 	var takes: Array = m.mgr.sfx._takes_of(name)
 	var his: bool = not takes.is_empty() and str(takes[0].resource_path).get_file().begins_with("prince_")
+	# (of two takes one after the other, never the same twice running: the game's own rule for that begins with three, sfx.gd `_pick`)
+	if takes.size() == 2:
+		_turns[name] = 1 - int(_turns.get(name, 1))
+		m.mgr.sfx._takes[name] = [takes[_turns[name]]]
 	m.mgr.sfx.play(name, 0.0 if his else linear_to_db(vol))
+	if takes.size() == 2:
+		m.mgr.sfx._takes[name] = takes
 
 
 func gait() -> Dictionary:
@@ -133,6 +145,8 @@ func begun(m) -> void:
 	super(m)
 	m.max_life = roundf(m.max_life * LIFE)
 	m.life = m.max_life
+	Hall.ball_in()
+	m.tree_exiting.connect(Hall.ball_out)
 
 
 ## (struck, only the place the blade lands on is lit: prince_fight_show.gd)
@@ -203,7 +217,7 @@ func hidden() -> bool:
 
 ## (the words he carries, over his head: not while he has the hero in his arms, stands among the six, or is dead)
 func badges_off() -> bool:
-	return doing() in ["ask", "dance", "hold", "which", "choose", "all", "down"]
+	return doing() in ["ask", "come", "dance", "hold", "which", "choose", "all", "down"]
 
 
 # --- his step ---
@@ -215,6 +229,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		m.set_meta("own_ring", true)
 	me = m
 	t += dt
+	# (how the hero runs: `_three`)
+	_runs = _runs.lerp((hero.world - _ran_at) / maxf(dt, 0.001), 1.0 - exp(-dt * 9.0)) if _ran_at != Vector2.ZERO and hero.world.distance_to(_ran_at) < 1.0 else Vector2.ZERO
+	_ran_at = hero.world
 	_looks = m.face if doing() != "" or _looks == Vector2.ZERO else _looks.rotated(clampf(_looks.angle_to(m.face), -float(GUARD["turn"]) * dt, float(GUARD["turn"]) * dt))
 	# (the hall's own chime holds its peace: in his fight the clock strikes when he has it strike)
 	if hall != null and hall.masque != null:
@@ -223,23 +240,24 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	# (the cloak is fanned by his turning, and cools slowly)
 	var want := 0.0
 	match doing():
-		"three":
-			want = 0.75 if float(act["t"]) > 0.3 else 0.2
-		"dart", "which", "all", "caught", "fling":
-			want = 0.95
+		# (it hangs and flies deep red; it is the dance it catches fire in, and the whirl of the six)
 		"hold":
-			want = 0.7
+			want = 1.0
+		"which", "come":
+			want = 0.8
+		"dance":
+			want = 0.35
 		"bow", "down", "still":
 			want = 0.0
-		# (all six gone cold: only the torn edges of one still burn)
+		# (all six burn low, one as the other: only the torn edges of one are gold)
 		"choose":
-			want = -0.95
+			want = 0.0
 		_:
-			want = 0.12 if mode != "walk" else 0.35
-	want += 0.12 * ph
+			want = 0.0
+	want += 0.06 * ph
 	if clock == 2 and doing() != "down":
 		want = minf(want, 0.1)
-	heat = move_toward(heat, want, dt * (5.0 if want > heat or want < -0.5 else 1.6))
+	heat = move_toward(heat, want, dt * (4.0 if want > heat else 0.9))
 	if _slip >= 0.0 and t > _slip:
 		_slip = -1.0
 		if doing() == "choose":
@@ -286,14 +304,15 @@ func forced(m) -> int:
 		if k < 0.33 and not made.has("mask") and dist < 10.0:
 			return _great("mask", A["give"])
 		if t >= float(DANCE["first"]) and t - float(last.get("dance", -99.0)) >= float(DANCE["every"]) and dist < float(DANCE["from"]) and hall != null and (k > 0.34 or made.has("mask")):
-			return _great("dance", A["ask"])
+			return _great("dance", A["come"] if dist > float(DANCE["come"]) else A["ask"])
 	if float(a1.get("dart", 0.0)) <= t and dist < 8.5:
 		var w := _dart_way(m, hero)
 		if w != Vector2.ZERO:
 			a1["way"] = w
 			return A["dart"]
 		a1["dart"] = t + 0.4
-	if dist < 7.4:
+	# (whoever keeps off he steps out to the further: `_three`)
+	if dist < 9.0:
 		return A["three"]
 	return -1
 
@@ -328,18 +347,20 @@ func _dart_way(m, hero) -> Vector2:
 	var d := maxf(to.length(), 1.0)
 	var best := Vector2.ZERO
 	var least := INF
-	var there: Vector2 = m.world
-	if hall != null:
+	# (from one who keeps off, slantwise to within a lunge of him: with every leap he is nearer)
+	var most: float = float(DART["keep"][1]) if d < float(DART["off"]) else float(DART["near"])
+	var there: Vector2 = m.world + Vector2.from_angle(randf() * TAU) * 3.0
+	if hall != null and d < float(DART["off"]):
 		if m.world.distance_to(hall.middle() + Vector2.from_angle(_place) * 4.6) < 3.0:
 			_place += randf_range(1.5, 2.6)
 		there = hall.middle() + Vector2.from_angle(_place) * 4.6
-	for k in 16:
-		var w := Vector2.from_angle(k / 16.0 * TAU)
+	for k in 24:
+		var w := Vector2.from_angle(k / 24.0 * TAU)
 		if w.dot(to) / d > 0.8:
 			continue
 		var e: Vector2 = m.world + w * float(DART["carry"])
 		var de: float = hero.world.distance_to(e)
-		if de < float(DART["keep"][0]) or de > float(DART["keep"][1]) or (hall != null and not hall.inside(e, 1.6)):
+		if de < float(DART["keep"][0]) or de > most or (hall != null and not hall.inside(e, 1.6)):
 			continue
 		var ok := true
 		for s in range(1, 9):
@@ -365,8 +386,12 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["dart"] = t + float(DART["every"][phase_of(m)]) * randf_range(0.9, 1.25)
 		"three":
 			act["rate"] = float(RATE[phase_of(m)])
+			a1["leads"] = not a1.get("leads", true)
+			act["step"] = clampf((m.world.distance_to(hero.world) - 4.2) / 2.0, 1.1, 2.5)
 			if hall != null:
 				hall.beat(1, m.world + m.face * 0.9)
+		"come":
+			sound(m, "prince_ring", 0.7)
 		"dance":
 			if hall != null:
 				hall.call_guests(m.world.lerp(hero.world, 0.5))
@@ -401,6 +426,9 @@ func end(m, a: Dictionary, hero) -> void:
 					hall.send_guests()
 				great_end = t
 				m._cd = 0.35
+		"come":
+			next = A["ask"]
+			m._cd = 0.0
 		"hold":
 			_let_go(m, hero)
 		"which":
@@ -444,11 +472,15 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"dart":
 			var a0: float = DART["air"][0]
 			var a9: float = DART["air"][1]
+			if crossed(t0, t1, a0):
+				sound(m, "prince_aside", 0.5)
 			var d: float = float(DART["carry"]) * (clampf((t1 - a0) / (a9 - a0), 0.0, 1.0) - clampf((t0 - a0) / (a9 - a0), 0.0, 1.0))
 			if d > 0.0:
 				carry(m, Vector2(a1.get("way", Vector2.ZERO)) * d)
 		"dance":
 			_ask(m, t0, t1, hero)
+		"come":
+			_come(m, dt, hero)
 		"hold":
 			_hold(m, t0, t1, dt, hero)
 		"fling":
@@ -478,9 +510,9 @@ func _toward(m, d: float, least: float, hero) -> void:
 func _three(m, t0: float, t1: float, hero) -> void:
 	var rate := float(act.get("rate", 1.0))
 	if t1 > 0.2 and t0 < 0.42:
-		_toward(m, 1.1 * (minf(t1, 0.42) - maxf(t0, 0.2)) / 0.22, 1.5, hero)
+		_toward(m, float(act.get("step", 1.1)) * (minf(t1, 0.42) - maxf(t0, 0.2)) / 0.22, 1.5, hero)
 	if t1 > 0.62 and t0 < 0.98:
-		_toward(m, 1.2 * (minf(t1, 0.98) - maxf(t0, 0.62)) / 0.36, 1.5, hero)
+		_toward(m, maxf(1.2, float(act.get("step", 1.2))) * (minf(t1, 0.98) - maxf(t0, 0.62)) / 0.36, 1.5, hero)
 	if crossed(t0, t1, float(T3["one"]) - 0.06):
 		sound(m, "prince_cut", 0.5)
 	if crossed(t0, t1, float(T3["one"])):
@@ -490,13 +522,29 @@ func _three(m, t0: float, t1: float, hero) -> void:
 				hall.beat(2, m.world + m.face * 0.9)
 	if crossed(t0, t1, float(T3["two"]) - 0.2):
 		sound(m, "prince_turn", 0.65)
+		_swish = m.mgr.sfx.last_player
 	if crossed(t0, t1, float(T3["two"])):
 		_arc(m, hero, float(REACH["turn"]), 2.2, "turn")
-	# (the third window blazes half a second before he lands, by the clock on the wall, and its light lies where he will)
+	# (the lane's own sound: its tick, 0.46 s after its beginning, falls on the moment the lane lies still, however quick his step is)
+	if hall != null and crossed(t0, t1, maxf(float(T3["two"]) + 0.02, float(T3["land"]) - BLAZE * rate) - 0.46 * rate):
+		sound(m, "prince_lane", 0.7)
+	# (and what is left of his second cut gives way to that tick: it is the warning)
+	if hall != null and _swish != null and crossed(t0, t1, maxf(float(T3["two"]) + 0.02, float(T3["land"]) - BLAZE * rate) - 0.12 * rate):
+		if is_instance_valid(_swish) and _swish.playing and _swish.stream != null and str(_swish.stream.resource_path).get_file().begins_with("prince_turn"):
+			_swish.volume_db -= 3.0
+		_swish = null
+	# (whoever keeps off and runs: every other time he strikes not at where they are but at where they are running to; the lane shows it)
+	var goal: Vector2 = hero.world
+	if a1.get("leads", false) and goal.distance_to(m.world) > 3.4 and _runs.length() > 2.0:
+		goal += _runs.limit_length(5.0) * float(T3["lead"])
+	# (as he turns, the window's own lane of light swings over the floor to the hero and follows him; then it lies still: there he lands, half a second later by the clock on the wall)
+	if hall != null and not _aimed and t1 >= 0.62:
+		var far: Vector2 = goal - m.world
+		hall.seek(m.world, m.world + far.normalized() * (clampf(far.length(), 1.6, float(REACH["far"])) + float(REACH["past"])), float(REACH["half"]) + HERO_R * 0.5)
 	if not _aimed and t1 >= maxf(float(T3["two"]) + 0.02, float(T3["land"]) - BLAZE * rate):
 		_aimed = true
 		_from = m.world
-		var to: Vector2 = hero.world - m.world
+		var to: Vector2 = goal - m.world
 		var l := clampf(to.length(), 1.6, float(REACH["far"]))
 		if to.length() > 0.01:
 			m.face = to.normalized()
@@ -504,6 +552,7 @@ func _three(m, t0: float, t1: float, hero) -> void:
 		if hall != null:
 			if hall != null:
 				hall.beat(3, _spot, BLAZE)
+				hall.lane(m.world, _spot + m.face * float(REACH["past"]), float(REACH["half"]) + HERO_R * 0.5, BLAZE)
 	if crossed(t0, t1, float(T3["off"]) - 0.02):
 		sound(m, "prince_lunge", 1.0)
 		preload("res://scripts/boss_voices.gd").cry(m, "effort")
@@ -542,11 +591,25 @@ static func _line(hero, a: Vector2, b: Vector2, half: float) -> bool:
 
 # --- MAY I HAVE THIS DANCE? ---
 
+## Across the floor to whoever stands off, whirling: till he stands before them, or his breath is out.
+func _come(m, dt: float, hero) -> void:
+	var to: Vector2 = hero.world - m.world
+	if to.length() > 0.2:
+		m.face = to.normalized()
+	if to.length() > 1.75:
+		carry(m, m.face * minf(float(DANCE["swift"]) * dt, to.length() - 1.75))
+	else:
+		act["t"] = float(ACTS[A["come"]]["long"])
+
+
 func _ask(m, _t0: float, t1: float, hero) -> void:
 	# (his hand follows him a little, as a hand held out does)
 	var to: Vector2 = hero.world - m.world
 	if to.length() > 0.2 and t1 < 0.7:
 		m.face = m.face.slerp(to.normalized(), 0.06).normalized()
+		# (and he after it, a gliding step: no faster than one walks)
+		if to.length() > 1.7 and t1 > 0.15:
+			carry(m, m.face * minf(2.6 * (t1 - _t0), to.length() - 1.7))
 	if t1 < float(DANCE["ask"]) - 1e-4 or _told != "":
 		return
 	if to.length() <= float(DANCE["reach"]) and open_to(hero) and hero._act not in ["leap"] and not (hero.roll != null and hero.roll.active()):
@@ -685,7 +748,7 @@ class Double extends "res://scripts/act3/hc.gd":
 	func shown(m) -> Dictionary:
 		if not m.dead:
 			return {}
-		m.modulate.a = clampf((1.15 - m._dead_for) / 0.35, 0.0, 1.0)
+		m.modulate.a = clampf((1.15 - m._dead_for) / 0.35, 0.0, 1.0) * (0.4 if hall != null and m._dead_for < 0.75 and hall.hides(m, m.mgr.hero) else 1.0)
 		if m._dead_for > 1.2:
 			m.mgr.take_off.call_deferred(m)
 		return {"list": "die", "i": clampi(17 + int(m._dead_for * 24.0), 17, 36)}
@@ -743,7 +806,7 @@ func _ring(m, t0: float, t1: float, hero) -> void:
 			if m.get(k) != null:
 				m.set(k, 0.0)
 		for i in 5:
-			var d = m.mgr.call_up("dancer", m.world, m.pack_id, m.face)
+			var d = m.mgr.call_up("dancer", m.world, m.pack_id, m.face, {}, true)
 			if d == null:
 				continue
 			var D := Double.new()
@@ -830,9 +893,14 @@ func _undouble(fall: bool) -> void:
 func _all(m, t0: float, t1: float, hero) -> void:
 	if t0 <= 0.0:
 		_round = _round.lerp(hero.world, 1.0) if hero.world.distance_to(_round) < 2.2 else _round
+		if hall != null:
+			hall.ring(_round, 2.0, 0.65, _turned)
+			sound(m, "prince_six", 0.8)
 	# (their points follow him for a quarter of a second; then the light lies where they will meet, and he must be out of it)
 	elif t1 < 0.24:
 		_round = _round.lerp(hero.world, 0.4)
+		if hall != null:
+			hall.ring_at(_round)
 	if crossed(t0, t1, 0.24) and hall != null:
 		hall.beat(3, _round, 0.41)
 	if crossed(t0, t1, 0.55):
@@ -854,7 +922,7 @@ func _clock(m, dt: float, hero) -> void:
 	match clock:
 		0:
 			# (in the last third the mask and the six come first)
-			if _seen_life < 0.34 and (not made.has("mask") or int(made.get("which", 0)) < 2) or t < clock_at or not hero.alive or doing() in ["dance", "hold", "stuck", "fling", "which", "choose", "all", "give", "down"] or worn >= 0.0 or next >= 0 or t - great_end < GAP:
+			if _seen_life < 0.34 and (not made.has("mask") or int(made.get("which", 0)) < 2) or t < clock_at or not hero.alive or doing() in ["come", "dance", "hold", "stuck", "fling", "which", "choose", "all", "give", "down"] or worn >= 0.0 or next >= 0 or t - great_end < GAP:
 				return
 			clock = 1
 			clock_t = 0.0
@@ -998,7 +1066,7 @@ func shown(m) -> Dictionary:
 				return {"list": "parry", "i": mini(7, int((t - _parry) * 20.0))}
 		"all":
 			return {"list": "three", "i": floori((0.95 + float(act["t"])) * 20.0)}
-		"which":
+		"which", "come":
 			return {"list": "whirl", "i": int(float(act["t"]) * 15.0) % 10}
 		"choose":
 			return {"list": "idle", "i": int(t * 5.0) % 12}

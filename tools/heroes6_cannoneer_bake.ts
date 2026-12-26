@@ -22,6 +22,8 @@ export const LISTS: Record<string, { move: string; step: number; fps: number; fr
   hold: { move: 'hold', step: 1, fps: 30 }, roll: { move: 'roll', step: 1, fps: 30 }, big_in: { move: 'big_in', step: 1, fps: 30 }, big_1: { move: 'big_1', step: 1, fps: 30 }, big_2: { move: 'big_2', step: 1, fps: 30 },
   big_3: { move: 'big_3', step: 1, fps: 30 }, big_go: { move: 'big_go', step: 1, fps: 30 }, big_end: { move: 'big_end', step: 1, fps: 30 }, struck_f: { move: 'struck_f', step: 1, fps: 30 }, struck_b: { move: 'struck_b', step: 1, fps: 30 },
   fall: { move: 'fall', step: 2, fps: 15 }, ready: { move: 'ready', step: 1, fps: 30 },
+  // (THE BIG ONE loaded as he walks, and what lies between that and all else)
+  ...Object.fromEntries(Object.keys(CN_MOVES).filter((k) => /^big_(walk|lift|take|set|plant)/.test(k)).map((k) => [k, { move: k, step: 1, fps: 30 }])),
 };
 const [dir, list, side] = process.argv.slice(2), W = CN_CANVAS.w, H = CN_CANVAS.h, bins: Uint8Array[] = [];
 let at = 0;

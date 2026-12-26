@@ -687,6 +687,11 @@ func _draw() -> void:
 		if not card.is_empty():
 			_boss_card(W, H)
 		return
+	# (a film with nothing on the glass: bare_film.gd)
+	if preload("res://scripts/bare_film.gd").ON:
+		if not card.is_empty():
+			_boss_card(W, H)
+		return
 	# (THE MENUS PAINTED ANEW, slate.gd ON: the same things in the new look: hud_anew.gd)
 	if Slate.ON:
 		if _anew == null:
@@ -1674,14 +1679,19 @@ func _lesson_card(top: float, W: float) -> float:
 		lines = ["Press SPACE to roll.", "Hold SPACE for %s. The mouse aims." % name]
 	elif main._touch.mode == "one":
 		lines[1] = "Swipe, then tap at once, for %s." % name
+	# (what else his own is to be told of: the Cannoneer's)
+	var more := Aimed.says(hero, "lesson")
+	var tall := 42.0 + (13.0 if more != "" else 0.0)
 	var fade := clampf(minf(lesson_t / 0.18, (LESSON_FOR - lesson_t) / 0.4), 0.0, 1.0)
-	var bw := minf(W - 8.0, maxf(_width(lines[0]), _width(lines[1])) + 44.0)
+	var bw := minf(W - 8.0, maxf(maxf(_width(lines[0]), _width(lines[1])), _width(more) if more != "" else 0.0) + 44.0)
 	var bx := floorf((W - bw) / 2.0)
-	_box(bx, top, bw, 42.0, Color(T["bg"], 0.92 * fade), Color(T["accent"], 0.92 * fade))
+	_box(bx, top, bw, tall, Color(T["bg"], 0.92 * fade), Color(T["accent"], 0.92 * fade))
 	_text("HOW TO PLAY", floorf(W / 2.0), top + 4, Color(T["accent"], fade), {"align": "center", "font": "small"})
 	_text(lines[0], floorf(W / 2.0), top + 13, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
 	_text(lines[1], floorf(W / 2.0), top + 26, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
-	return top + 42.0
+	if more != "":
+		_text(more, floorf(W / 2.0), top + 39, Color(T["text"], fade), {"align": "center", "shadow": Color(P["ink"], fade)})
+	return top + tall
 
 
 ## THE LUNGE'S BUTTON (hud.ts): its picture, its words' pips, its wait, SPACE over it, its name with its words, the prompt's arrow.
@@ -2268,6 +2278,8 @@ func card_scale(name: String, W: float) -> int:
 func _boss_card(W: float, H: float) -> void:
 	var n: String = card["name"]
 	var name := n.to_upper() if n.to_lower().begins_with("the ") else "THE " + n.to_upper()
+	if preload("res://scripts/bare_film.gd").ON:
+		name = preload("res://scripts/bare_film.gd").card(n)
 	var scale := card_scale(name, W)
 	var w := _width(name) * scale
 	var h := 9.0 * scale
@@ -2350,7 +2362,7 @@ func _floor_card(W: float, H: float) -> void:
 	for d in [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]:
 		_text(name, cx + d[0] * k, y + d[1] * k, Color(STONE_EDGE, a), {"align": "center", "scale": scale})
 	_text(name, cx, y, Color(STONE_FACE, a), {"align": "center", "scale": scale})
-	PF.draw(self, name, cx, y, Color(STONE_UNDER, a), {"align": "center", "scale": scale, "from": roundf(h * 0.55)})
+	PF.draw(_ci, name, cx, y, Color(STONE_UNDER, a), {"align": "center", "scale": scale, "from": roundf(h * 0.55)})
 	# the level under it, its letters spaced out, between two short rules
 	var level: String = str(floor_card["level"]).to_upper()
 	var gap := 2.0
@@ -2381,8 +2393,8 @@ func _floor_card(W: float, H: float) -> void:
 	for i in level.length():
 		var ch := level[i]
 		if ch != " ":
-			PF.draw(self, ch, x + 1, ly + 1, Color(STONE_INK, a), {"font": "small"})
-			PF.draw(self, ch, x, ly, Color(STONE_SMALL, a), {"font": "small"})
+			PF.draw(_ci, ch, x + 1, ly + 1, Color(STONE_INK, a), {"font": "small"})
+			PF.draw(_ci, ch, x, ly, Color(STONE_SMALL, a), {"font": "small"})
 		x += widths[i] + gap
 	var ry := ly + 2.0
 	if not no_level:
@@ -2400,8 +2412,8 @@ func _floor_card(W: float, H: float) -> void:
 		for i in hero_line.length():
 			var ch := hero_line[i]
 			if ch != " ":
-				PF.draw(self, ch, hx + 1, below + 1, Color(STONE_INK, a), {"font": "small"})
-				PF.draw(self, ch, hx, below, Color(STONE_SMALL, a), {"font": "small"})
+				PF.draw(_ci, ch, hx + 1, below + 1, Color(STONE_INK, a), {"font": "small"})
+				PF.draw(_ci, ch, hx, below, Color(STONE_SMALL, a), {"font": "small"})
 			hx += (3.0 if ch == " " else PF.width(ch, "small")) + gap
 		below += 12.0
 	# (ENDLESS MODE: the warning under it, in the enemy's pink, in the letters of the screen's lines, to be read at a glance)

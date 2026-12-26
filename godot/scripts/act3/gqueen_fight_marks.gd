@@ -1,8 +1,7 @@
 ## WHAT THE QUEEN OF GLASS LAYS ON THE FLOOR IN HER NEW FIGHT (act3/gqueen_fight.gd, off with it), all of it of her own stuff:
-##   gqueen:f_rake     where the comb will come down: five scratches start in the floor before her, and run on till it does.
-##   gqueen:f_furrow   five straight scars of its teeth; the slabs they cross break loose along their joints and tip up, cold light under them, and settle again;
-##                     while they stand open they bite whoever stands on them.
-##   gqueen:f_lash     where her train will sweep: half a circle scored in the floor, and the sparks and chips it throws along its edge.
+##   gqueen:f_rake     where the comb will come down: its sign; and its five teeth tearing the air on their own way (gqueen_fight.json `teeth`).
+##   gqueen:f_furrow   what they leave: five torn furrows with poison standing in them. While it glows it bites whoever stands in it; then they lie dry a while.
+##   gqueen:f_lash     where her train will sweep: its sign; and the sparks and chips it throws along its edge.
 ##   gqueen:f_line     HER LINE: the squares freeze one after another, then she is over them, splinters fly up behind her, and the ice stays a while:
 ##                     whoever goes on it slides.
 ##   gqueen:f_pawn     one of her pieces: it hops square by square at him, and goes over slantwise.
@@ -12,7 +11,8 @@
 ##   gqueen:f_splinters  the glass of one that was not hers, flying at him who broke it.
 ##   gqueen:f_sun      three glasses, the dust that shines along the light's way, and the light, leg by leg.
 ##   gqueen:f_end      her last glass, that cracks as she does.
-## Every standing glass (also the twelve of her hall, `stand_hall`): act3/gqueen_things.gd.
+## WHERE EACH WILL STRIKE: something goes on in the room there before it does, never a shape drawn on the floor: act3/gqueen_signs.gd.
+## Every standing glass (also those of her hall, `stand_hall`): act3/gqueen_things.gd.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -29,10 +29,12 @@ const STAYS := 3.6
 const MELT := 0.7
 const BITE := {"every": 0.7, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
-const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 1.0, "steps": 7, "most": 17.0, "gap": 0.45}
+const Sign := preload("res://scripts/act3/gqueen_signs.gd")
+const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.45, "fall": 0.17, "half": 0.62, "steps": 7, "most": 13.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
-const RING := {"r": 3.3, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
-const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.5, "every": 1.2, "hit": 0.3, "gone": 0.5}
+## (nine tiles across, each glass with a bar of life)
+const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
+const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.4, "every": 1.2, "hit": 0.2, "gone": 0.5}
 const END := {"crack": 1.3, "parts": 3.42}
 const GOLD: Array[Color] = [Color("#46283c"), Color("#966046"), Color("#ecb254"), Color("#ffe8a0"), Color("#fffffa")]
 
@@ -65,10 +67,14 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	var hero = P.hero
 	match str(p["a1"]):
 		"gqueen:f_rake":
-			return _acting(p) and float(p["src"].h2.act["t"]) < 0.76
+			if not _rake(P, p):
+				gone(P, p)
+				return false
 		"gqueen:f_lash":
 			if not _acting(p) and float(p["t"]) < 0.5:
+				gone(P, p)
 				return false
+			_lash_sign(P, p)
 		"gqueen:f_furrow":
 			var f := Vector2(p["fx"], p["fy"])
 			var d: Vector2 = hero.world - Vector2(p["x"], p["y"])
@@ -127,6 +133,11 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 static func gone(_P, p: Dictionary) -> void:
 	_free(p, "node")
 	_free(p, "beam")
+	_free(p, "light")
+	for n in p.get("signs", []):
+		if is_instance_valid(n):
+			n.go()
+	p["signs"] = []
 	for g in p.get("panes", []):
 		if is_instance_valid(g):
 			g.queue_free()
@@ -170,20 +181,107 @@ static func _ice(P, p: Dictionary) -> void:
 		P.move_child(n, 0)
 		p["node"] = n
 	n.queue_redraw()
+	var sp = p.get("spikes")
+	if sp == null or not is_instance_valid(sp):
+		sp = Spikes.new()
+		sp.p = p
+		n.add_child(sp)
+		p["spikes"] = sp
+	sp.queue_redraw()
+	# (the rime is pink where it grows as she is about to come, and gold at the very last)
+	var F: GDScript = _fx()
+	var due: float = float(F.LN["go"]) - float(F.LN["turn"])
+	var burn := clampf((float(p["t"]) / due - 0.45) / 0.55, 0.0, 1.0) if float(p["left"]) < 0.0 and not p.has("gone_at") else 0.0
+	(n.material as ShaderMaterial).set_shader_parameter("burn", burn)
+	sp.burn = burn
+
+
+## Sign `i` of mark `p`, made when first wanted.
+static func _sign(P, p: Dictionary, i: int, kind: String):
+	var A: Array = p.get("signs", [])
+	while A.size() <= i:
+		A.append(Sign.made(P, kind))
+	p["signs"] = A
+	return A[i]
+
+
+static func _signs_go(p: Dictionary) -> void:
+	for n in p.get("signs", []):
+		if is_instance_valid(n):
+			n.go()
+	p["signs"] = []
+
+
+## THE COMB: shards come up before her, from her outward, over all it will strike (RK: 2.6 tiles and 0.7 of a turn's way to either side; close by nearly all round
+## her), where she will be by then, for it carries her on; and for a moment after it the way its teeth went.
+static func _rake(P, p: Dictionary) -> bool:
+	var F: GDScript = _fx()
+	var src = p.get("src")
+	if _acting(p):
+		var t: float = src.h2.act["t"]
+		p["last"] = t
+		if t < float(F.RK["hit"]):
+			var on: float = float(F.RK["lunge"]) * A1.smooth((float(F.RK["hit"]) - float(F.RK["go"])) / float(F.RK["over"]))
+			var n = _sign(P, p, 0, "comb")
+			if not p.has("way"):
+				p["way"] = src.face
+				var f: Vector2 = src.face
+				var far: float = float(F.RK["reach"]) + 0.12
+				var wide: float = float(F.RK["half"]) + 0.03
+				n.strew(far, func(q: Vector2) -> float:
+					var r := q.length()
+					if r > far or r < 0.3 or absf(f.angle_to(q)) > (wide if r > 1.15 else wide * 2.4):
+						return -1.0
+					return clampf((r - 0.3) / 2.4, 0.0, 1.0), floori(p["x"] * 7.0) + floori(p["y"] * 13.0))
+			n.rise(src.h2.a1.get("from", src.world) + (p["way"] as Vector2) * on, (t - 0.04) / 0.56, (t - 0.5) / 0.22)
+		else:
+			_signs_go(p)
+		return t < 1.05
+	# (jerked back, or struck dead, before it was down)
+	return false
+
+
+## THE LASH: the shards come up the way her train will come, from her one side round behind her to the other. She goes nearer to him as she turns: they are where she will
+## stand by then.
+static func _lash_sign(P, p: Dictionary) -> void:
+	var F: GDScript = _fx()
+	var LS: Dictionary = F.LS
+	var t: float = p["t"]
+	var src = p["src"]
+	if is_instance_valid(src) and not src.dead and t < float(LS["stop"]):
+		p["x"] = src.world.x
+		p["y"] = src.world.y
+	if t < float(LS["go"]) + 0.1:
+		var n = _sign(P, p, 0, "lash")
+		if not p.has("ends"):
+			p["ends"] = src.world + (src.h2.a1["him"] as Vector2) * float(src.h2.a1["gap"])
+			var back := -Vector2(p["fx"], p["fy"]).normalized()
+			var far: float = float(p["long"]) + 0.35
+			var a: float = float(LS["a"]) + 3.0
+			n.strew(far, func(q: Vector2) -> float:
+				var r := q.length()
+				var g := rad_to_deg(back.angle_to(q))
+				if r > far or r < 0.5 or absf(g) > a:
+					return -1.0
+				return clampf((a - g) / (2.0 * a), 0.0, 1.0), floori(p["x"] * 7.0) + floori(p["y"] * 13.0), 0.38)
+		n.rise(p["ends"], (t - 0.02) / 0.44, (t - 0.38) / 0.18)
+	else:
+		_signs_go(p)
 
 
 class Ice extends Node2D:
 	var p: Dictionary
-	static var _mat: ShaderMaterial
+	static var _code: Shader
 
 	func _init() -> void:
-		if _mat == null:
-			_mat = ShaderMaterial.new()
-			_mat.shader = Shader.new()
-			_mat.shader.code = """
+		if _code == null:
+			_code = Shader.new()
+			_code.code = """
 shader_type canvas_item;
 render_mode unshaded;
-// a square of her floor gone to ice: white rime at its edge, clear and streaked in its middle. UV: in it, -1 to 1 either way; COLOR: r how far, g which.
+// a square of her floor gone to ice: white rime at its edge, clear and streaked in its middle. UV: in it, -1 to 1 either way; COLOR: r how far, g which, b and a the way
+// it creeps, from the square before it to the one after. burn: the rime's own edge pink, then gold, as she is about to come.
+uniform float burn = 0.0;
 varying vec2 wp;
 float h(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
 float sn(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -192,13 +290,21 @@ void fragment() {
 	vec2 q = floor(wp) + 0.5;
 	float u = max(abs(UV.x), abs(UV.y));
 	float rime = u + 0.24 * (sn(q / vec2(6.0, 3.0) + COLOR.g * 90.0) - 0.5);
-	if (rime <= 1.0 - COLOR.r * 1.06) discard;
+	vec2 w = COLOR.ba * 2.0 - 1.0;
+	float on = 0.5 + 0.5 * dot(UV, w) / max(abs(w.x) + abs(w.y), 0.01) + 0.34 * (sn(q / vec2(9.0, 4.0) + COLOR.g * 50.0) - 0.5);
+	float come = COLOR.r * 1.5 - on;
+	if (come <= 0.0 || rime <= 1.0 - COLOR.r * 1.4) discard;
 	float s = mod(floor((q.x + 2.0 * q.y) / 6.0), 4.0);
 	vec3 c = rime > 0.86 ? vec3(0.98, 0.992, 1.0) : rime > 0.66 ? vec3(0.77, 0.863, 0.988) : s < 1.5 ? vec3(0.70, 0.80, 0.96) : vec3(0.44, 0.57, 0.85);
-	COLOR = vec4(c, rime > 0.66 ? 0.94 : 0.72);
+	float al = rime > 0.66 || come < 0.12 ? 0.94 : 0.72;
+	if (come < 0.12) c = vec3(0.98, 0.992, 1.0);
+	float r = h(floor(q / 2.0) * 0.731);
+	if (burn > 0.0 && rime > 0.80 && r < burn * 1.5) c = burn > 0.62 ? vec3(1.0, 0.91, 0.63) : vec3(1.0, 0.42, 0.62);
+	COLOR = vec4(c, al);
 }
 """
-		material = _mat
+		material = ShaderMaterial.new()
+		material.shader = _code
 
 	func _draw() -> void:
 		var FM = load("res://scripts/act3/gqueen_fight_marks.gd")
@@ -209,8 +315,35 @@ void fragment() {
 				continue
 			var s: Vector2i = L[i]
 			var pts := PackedVector2Array([Iso.to_screen(s.x, s.y), Iso.to_screen(s.x + 1, s.y), Iso.to_screen(s.x + 1, s.y + 1), Iso.to_screen(s.x, s.y + 1)])
-			var c := Color(k, GP.hash(s.x, s.y, 9), 0, 1)
+			var w: Vector2i = s - (L[i - 1] as Vector2i)
+			var c := Color(k, GP.hash(s.x, s.y, 9), 0.5 + 0.5 * w.x, 0.5 + 0.5 * w.y)
 			draw_primitive(pts, PackedColorArray([c, c, c, c]), PackedVector2Array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]))
+
+
+## The points of ice that stand along a frozen square's edges, over it.
+class Spikes extends Node2D:
+	var p: Dictionary
+	var burn := 0.0
+
+	func _draw() -> void:
+		var FM = load("res://scripts/act3/gqueen_fight_marks.gd")
+		var L: Array = p["line"]
+		for i in range(1, L.size()):
+			var k: float = FM.frozen(p, i)
+			if k < 0.6:
+				continue
+			var s: Vector2i = L[i]
+			for j in 7:
+				var u := GP.hash(i * 7 + j, s.x, 13)
+				var e := j % 4
+				var q: Vector2 = [Vector2(u, 0), Vector2(1, u), Vector2(u, 1), Vector2(0, u)][e]
+				var at := Iso.to_screen(s.x + q.x, s.y + q.y).round()
+				var high := (4.0 + 9.0 * GP.hash(s.y, i * 5 + j, 14)) * (k - 0.6) / 0.4
+				var lean := (GP.hash(j, i, 15) - 0.5) * 5.0
+				if high < 1.5:
+					continue
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-2, 0), at + Vector2(lean, -high), at + Vector2(2, 0)]), ICE[3 if j % 2 else 2])
+				draw_line(at + Vector2(-2, 0), at + Vector2(lean, -high), ICE[4] if burn < 0.2 or j % 3 == 0 else (Color("#ff6b9e") if burn < 0.62 else GOLD[3]), 1.0)
 
 
 # --- HER PIECES ---
@@ -223,7 +356,7 @@ static func rows(m, to: Vector2) -> Array:
 	var PT: Dictionary = _fx().PT
 	var out: Array = []
 	for k in PT["off"]:
-		# (their row two squares short of him, on the files either side of his, and one farther out: one hop, and they are at him)
+		# (their row two squares short of him, his own file its middle: one hop, and those beside it are at him)
 		var s := Vector2i(floori(to.x), floori(to.y)) - f * int(PT["ahead"]) + n * int(k)
 		if m.mgr.clear(s.x + 0.5, s.y + 0.5, 0.35, false):
 			out.append([s, f])
@@ -232,6 +365,26 @@ static func rows(m, to: Vector2) -> Array:
 
 static func _mid(s: Vector2i) -> Vector2:
 	return Vector2(s) + Vector2(0.5, 0.5)
+
+
+## ONE AFTER ANOTHER, never more than two at once: whether this one may set out now.
+static func _its_turn(P, p: Dictionary, src) -> bool:
+	var busy := 0
+	for q in P.list:
+		if str(q.get("a1", "")) != "gqueen:f_pawn" or is_same(q, p):
+			continue
+		if q["st"] in ["hop", "lean", "fall"]:
+			busy += 1
+	if busy >= 2:
+		return false
+	# (a breath between one setting out and the next)
+	return P._clock - float(src.h2.a1.get("piece_at", -9.0)) > 0.22
+
+
+## (for the checks: what became of her pieces)
+static var told := {}
+static func _tell(what: String) -> void:
+	told[what] = int(told.get(what, 0)) + 1
 
 
 static func _pawn(P, p: Dictionary, dt: float) -> bool:
@@ -248,10 +401,12 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 	var shake := 0.0
 	var live: bool = src != null and is_instance_valid(src) and not src.dead and not p.get("over", false)
 	if not live or float(p["t"]) > float(PAWN["most"]):
+		_tell("over" if p.get("over", false) else ("old" if live else "she died"))
 		_burst(P, p, at)
 		return false
 	# (she goes through it: her own doing)
 	if src.h2._id() == "gqueen:fly" and src.world.distance_to(at) < 0.8:
+		_tell("she flew through")
 		_burst(P, p, at)
 		return false
 	match st:
@@ -260,13 +415,21 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 				p["st"] = "stand"
 				p["s"] = 0.0
 				_lands(P, p, at)
+		"stand" when not _its_turn(P, p, src):
+			# (two of them are on their way: this one waits, and is still)
+			p["s"] = minf(u, 0.21)
 		"stand":
 			var side := 0
 			if u > 0.2 and hero.alive:
+				# (at where he will be: it leans when he is on that square, or about to be)
+				var to: Vector2 = hero.world + (src.h2.a1.get("hv", Vector2.ZERO) as Vector2) * 0.32
 				for k in [-1, 1]:
-					if hero.world.distance_to(_mid(s + f + Vector2i(-f.y, f.x) * k)) < 0.72:
+					if to.distance_to(_mid(s + f + Vector2i(-f.y, f.x) * k)) < 0.62:
 						side = k
 			if side != 0:
+				_tell("leans")
+				_fx().take(P.sfx, "gqueen_square")
+				src.h2.a1["piece_at"] = P._clock
 				p["st"] = "lean"
 				p["s"] = 0.0
 				p["side"] = side
@@ -284,11 +447,12 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 				elif not hero.monsters.clear(to.x + 0.5, to.y + 0.5, 0.3, false) or int(p["steps"]) >= int(PAWN["steps"]):
 					if not src.h2.a1.get("second", false) and int(p["steps"]) >= 3:
 						src.h2.a1["second"] = true
-						src.h2.peril(src, "gqueen:f_second", at, src.h2.hers(src, "second", {"dur": 9.0, "dmg": float(p["dmg"]) * 1.15}))
+						src.h2.peril(src, "gqueen:f_second", at, src.h2.hers(src, "second", {"dur": 9.0, "dmg": float(p["dmg"]) * 1.92}))
 					_burst(P, p, at)
 					return false
 				else:
 					p["st"] = "hop"
+					src.h2.a1["piece_at"] = P._clock
 		"stuck":
 			shake = 1.6
 			if u > 0.35:
@@ -316,20 +480,31 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 			pic = _over(p, 3 + mini(3, floori(u / float(PAWN["fall"]) * 4.0)))
 			if u >= float(PAWN["fall"]):
 				var on := _mid(s + f + Vector2i(-f.y, f.x) * int(p["side"]))
-				if hero.alive and hero.world.distance_to(on) <= float(PAWN["r"]) and A1.open_to(hero):
+				if hero.alive and absf(hero.world.x - on.x) <= float(PAWN["half"]) and absf(hero.world.y - on.y) <= float(PAWN["half"]) and A1.open_to(hero):
+					_tell("strikes")
 					P._hurt(p, p["dmg"], on)
 				hero.kick(2.5)
 				_burst(P, p, at.lerp(on, 0.75))
 				return false
+	if st == "lean" or st == "fall":
+		var on := _mid(s + f + Vector2i(-f.y, f.x) * int(p["side"]))
+		var k := 1.0 if st == "fall" else u / float(PAWN["lean"])
+		p["on"] = on
+		p["near"] = k
 	var n = p.get("node")
 	if n == null or not is_instance_valid(n):
 		n = Things.sprite(P.stands)
 		p["node"] = n
 	Things.wear(n, pic, clampf(u / 0.4, 0.05, 1.0) if st == "rise" else 1.0)
+	n.visible = st != "rise" or u > 0.0
 	var scr := Iso.to_screen(at.x, at.y)
 	n.position = scr + Vector2(roundf(shake * sin(u * 70.0)), 0)
 	n.offset.y -= roundf(up)
 	n.modulate = Color(2.2, 2.2, 2.4) if float(p["t"]) - float(p["struck"]) < 0.08 else Color.WHITE
+	# (he behind it is seen through it)
+	var off := Iso.to_screen(hero.world.x - at.x, hero.world.y - at.y)
+	p["thin"] = move_toward(float(p.get("thin", 1.0)), 0.5 if absf(off.x) < 24.0 and off.y < -2.0 and off.y > -58.0 else 1.0, dt * 6.0)
+	n.modulate.a = p["thin"]
 	p["x"] = at.x
 	p["y"] = at.y
 	p["up"] = up
@@ -347,7 +522,14 @@ static func _lands(P, p: Dictionary, at: Vector2) -> void:
 	p["cracks"].append([at, float(p["t"])])
 	if at.distance_to(P.hero.world) < 5.0:
 		P.hero.kick(1.2)
-	_fx().hear(P.sfx, "gqueen_pawn")
+	# (five of them come down one after another: one is heard for two that fall close together, every second one softer, and those far from him hardly)
+	var a1: Dictionary = p["src"].h2.a1
+	var since: float = P._clock - float(a1.get("knock_at", -9.0))
+	if since < 0.42:
+		return
+	a1["knock_at"] = P._clock
+	a1["knock_soft"] = since < 1.0 and not a1.get("knock_soft", false)
+	_fx().hear(P.sfx, "gqueen_pawn", (0.7 if a1["knock_soft"] else 1.0) * (1.0 if at.distance_to(P.hero.world) < 5.0 else 0.6))
 
 
 static func _burst(P, p: Dictionary, at: Vector2) -> void:
@@ -380,7 +562,7 @@ static func _second(P, p: Dictionary) -> bool:
 	if n == null or not is_instance_valid(n):
 		n = Sprite2D.new()
 		n.centered = false
-		n.material = _glass().ink(_glass().DRAWN)
+		n.material = Things.glassy()
 		P.stands.add_child(n)
 		p["node"] = n
 	var u := t - float(SECOND["rise"])
@@ -390,7 +572,7 @@ static func _second(P, p: Dictionary) -> bool:
 	n.scale = Vector2.ONE * float(fr["scale"])
 	var go := f * 1.0 * A1.smooth((u - 0.67) / 0.16)
 	n.position = Iso.to_screen(at.x + go.x, at.y + go.y)
-	n.modulate = Color(1.0, 1.35, 2.1, 0.62 * clampf(t / 0.4, 0.0, 1.0))
+	n.modulate = Color(1, 1, 1, 0.9 * clampf(t / 0.4, 0.0, 1.0))
 	if not p["done"] and t >= float(SECOND["hit"]):
 		p["done"] = 1
 		var d: Vector2 = hero.world - at
@@ -418,6 +600,8 @@ static func _door(P, p: Dictionary, dt: float) -> bool:
 	if not on:
 		p["left"] = maxf(0.0, float(p["left"])) + dt
 	p["panes"][0].show_it(minf(t / 0.35, 1.0) if on else 1.0 - float(p["left"]) / 0.35, 0, 0.35 if t < 1.6 else 0.0)
+	# (as into water: from where her hand goes in, ring after ring)
+	p["panes"][0].rings(t - float(_fx().IN["go"]))
 	return float(p["left"]) < 0.35
 
 
@@ -446,19 +630,41 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 	var spots: Array = p["spots"]
 	var t: float = p["t"]
 	if (p.get("panes", []) as Array).is_empty():
-		p["panes"] = spots.map(func(q): return Things.Pane.new().set_up(P, q, _tag(q, Vector2(p["x"], p["y"]))))
+		# (six breaks round him, no two neighbours alike)
+		p["panes"] = range(spots.size()).map(func(i): return Things.Pane.new().set_up(P, spots[i], _tag(spots[i], Vector2(p["x"], p["y"])), [0, 3, 1, 4, 2, 3][i % 6]))
 	var on: bool = is_instance_valid(src) and not src.dead and src.h2._id() == "gqueen:inring" and not p.get("over", false)
 	if on and t >= float(RING["long"]) - float(RING["aim"]) and not p.has("aim"):
 		p["aim"] = P.hero.world
+		_fx().take(P.sfx, "gqueen_shards", 3)
 	if not on and float(p["left"]) < 0.0:
 		# (found or not: all that are left burst)
 		p["left"] = 0.0
+		_fx().goes_dark(P, P.sfx, true)
 		for i in spots.size():
 			if not p["panes"][i].gone:
 				_breaks(P, p, i, i == int(p["true"]))
 	if float(p["left"]) >= 0.0:
 		p["left"] = float(p["left"]) + dt
 	var left: float = p["left"]
+	if p.has("aim") and left < 0.0:
+		# (hers is not found: shards spring up one after another from her glass toward him, the way she will come over the floor)
+		var from: Vector2 = spots[int(p["true"])]
+		var d: Vector2 = (p["aim"] as Vector2) - from
+		var k := (t - float(RING["long"]) + float(RING["aim"])) / float(RING["aim"])
+		if d.length() > 0.2:
+			var n = _sign(P, p, 0, "way")
+			if n._sites.is_empty():
+				var f := d.normalized()
+				var far := d.length() + 1.6
+				var half: float = float(_fx().FLY_HALF) + 0.05
+				n.strew(far, func(q: Vector2) -> float:
+					var ahead := q.dot(f)
+					if ahead < 0.35 or ahead > far or absf(q.x * f.y - q.y * f.x) > half:
+						return -1.0
+					return ahead / far, floori(from.x * 7.0) + floori(from.y * 13.0), 0.29)
+			n.rise(from, k * 1.25, (k - 0.5) / 0.4)
+	elif left >= 0.0:
+		_signs_go(p)
 	for i in spots.size():
 		var g = p["panes"][i]
 		var k := minf(t / float(RING["rise"]), 1.0) if left < 0.0 else clampf(1.0 - (left - 1.6) / 0.5, 0.0, 1.0)
@@ -467,6 +673,23 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 		if on and not g.gone:
 			g.seen(src, P.hero, P._clock, i == int(p["true"]), i)
 	return left < 2.1
+
+
+## (each glass's bar of life over it, as a monster's; over everything that stands)
+static func _bars(c: CanvasItem, p: Dictionary) -> void:
+	if float(p["left"]) >= 0.0 or float(p["t"]) < float(RING["rise"]):
+		return
+	const W := 44.0
+	for i in p["spots"].size():
+		if p["panes"].size() <= i or p["panes"][i].gone:
+			continue
+		var s := Iso.to_screen(p["spots"][i].x, p["spots"][i].y)
+		var at := (s - Vector2(W * 0.5, 146.0)).round()
+		var k := clampf(float(p["life"][i]) / float(RING["life"]), 0.0, 1.0)
+		c.draw_rect(Rect2(at - Vector2(2, 2), Vector2(W + 4, 10)), Color("#100c18"))
+		c.draw_rect(Rect2(at, Vector2(W, 6)), Color("#3a1428"))
+		c.draw_rect(Rect2(at, Vector2(roundf(W * k), 6)), Color("#ff3a78"))
+		c.draw_rect(Rect2(at, Vector2(roundf(W * k), 2)), Color("#ffd0e4"))
 
 
 static func _breaks(P, p: Dictionary, i: int, loud := true) -> void:
@@ -509,6 +732,7 @@ static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
 					p["src"].h2.found_out(p["src"], P.hero)
 					return
 				_breaks(P, p, i)
+				_fx().goes_dark(P, P.sfx)
 				# (not hers: its glass flies at him)
 				P.list.append({"kind": "a1", "a1": "gqueen:f_splinters", "x": P.hero.world.x, "y": P.hero.world.y, "fx": 1.0, "fy": 0.0, "from": q, "t": 0.0, "hit": 0.0, "dur": float(RING["flies"]) + 0.05,
 					"dmg": p["src"]._roll() * float(RING["wrong"]), "done": 0, "a": 0.0, "b": 0.0, "c": 0.0, "d": 0.0, "src": p["src"], "of": p["src"], "roll_k": 1.0, "fear_move": "wrong glass", "by": p.get("by", {})})
@@ -523,67 +747,113 @@ static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
 					return
 
 
-## The twelve glasses of her hall and her great one at its end, each at its place; as many of them broken as have been.
+## THE GLASSES OF HER HALL, blue and whole as the fight begins: five along its long back wall, each before one of its arches, one on the wall beside her great glass, and that one.
+## Flat against the walls: the floor is free for the two of them. Each that breaks in her moves is one of these, and is not put back. [along the hall, across it, tiles; which of
+## them breaks as the how manieth]
+const HALL := [[-9.9, 9.15, 2], [-5.5, 9.15, 0], [-1.1, 9.15, 4], [3.3, 9.15, 1], [7.7, 9.15, 3], [-10.65, -6.1, 5]]
+static func hall_place(F: Dictionary, i: int) -> Vector2:
+	return Vector2(F["x"], F["y"]) + (F["u"] as Vector2) * float(HALL[i][0]) + (F["v"] as Vector2) * float(HALL[i][1])
+
+
 static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 	if (p.get("panes", []) as Array).is_empty():
-		var QN: GDScript = _fx().get_base_script()
 		var A: Array = []
-		for i in 12:
-			var g: Array = QN.pier_glass(F, i)
-			A.append(Things.Pane.new().set_up(P, g[0], "p" if F["along_x"] else "n"))
-			# (none on the eye's side of the hall: they would stand with their backs before the fight)
-			A[-1].set_meta("near", int(QN.HALL_MIRRORS[i][2]) < 0)
+		for i in HALL.size():
+			A.append(Things.Pane.new().set_up(P, hall_place(F, i), "p" if F["along_x"] == (i < 5) else "n", i))
 		A.append(Things.Pane.new().set_up(P, F["mirror"], "g"))
 		p["panes"] = A
 	var broke := int(p.get("broke", 0))
-	for i in 13:
+	for i in HALL.size():
 		var g = p["panes"][i]
-		var n := (i * 5 + 2) % 12
-		if i < 12 and n < broke and not g.gone:
+		if int(HALL[i][2]) * 2 < broke and not g.gone:
 			g.gone = true
-		if i == 12 and broke >= 12:
-			g.gone = float(P._clock) > float(p.get("great", P._clock + 1.9))
-			if not p.has("great"):
-				p["great"] = P._clock + 1.9
-			g.show_it(1.0, 2)
-			continue
-		g.show_it(0.0 if g.get_meta("near", false) else 1.0, 0)
+		g.show_it(1.0, 0)
+		if not g.gone:
+			g.mirrors(p.get("src"), P.hero, F["v"] if i < 5 else F["u"])
+	# (each that goes takes its light with it: gallery_anew.gd _quieter)
+	p["dark"] = (p["panes"] as Array).reduce(func(n, g): return n + (1 if g.gone else 0), 0)
+	for g in p["panes"]:
+		g.dusk = 0.95 - 0.012 * int(p["dark"])
+	var great = p["panes"][HALL.size()]
+	if broke >= 12:
+		if not p.has("great"):
+			p["great"] = P._clock + 1.9
+		if not great.gone and float(P._clock) > float(p["great"]):
+			_fx().goes_dark(P, P.sfx)
+		great.gone = float(P._clock) > float(p["great"])
+	great.show_it(1.0, 2 if broke >= 12 else 0)
+	if not great.gone:
+		great.mirrors(p.get("src"), P.hero, F["u"])
 
 
 # --- THE SUN THROWN ---
 
-## The way it will take: from her over three glasses round him to the floor. Twice through where he stands.
+## THE WAY IT WILL TAKE, the page's greatest picture: from her at one end of the hall over where he stands to a glass at the other end; from it to one far out on the side that has
+## the more room; and from that back across her own beam to a third: a triangle as large as the hall. {way, left, last, lit}
 static func sun_way(m, hero) -> Dictionary:
-	var h: Vector2 = hero.world + (m.h2.a1.get("hv", Vector2.ZERO) as Vector2) * 0.25
-	var d: Vector2 = (h - m.world).normalized() if h.distance_to(m.world) > 0.2 else m.face
-	var n := Vector2(-d.y, d.x) * (1.0 if randf() < 0.5 else -1.0)
-	var fit := func(q: Vector2, from: Vector2) -> Vector2:
-		for k in 8:
-			if m.mgr.clear(q.x, q.y, 0.35, false):
-				break
-			q = q.lerp(from, 0.14)
-		return q
-	# (each turned a little about him, if it would stand before him or before her on the screen)
-	var free := func(off: Vector2) -> Vector2:
-		for turn in [0.0, 0.35, -0.35, 0.7, -0.7, 1.0, -1.0]:
-			var q: Vector2 = fit.call(h + off.rotated(turn), h)
-			var hides := false
-			for who in [h, m.world]:
-				var e: Vector2 = Iso.to_screen(q.x - who.x, q.y - who.y)
-				hides = hides or (absf(e.x) < 62.0 and e.y > 0.0 and e.y < 120.0)
-			if not hides:
-				return q
-		return fit.call(h + off, h)
-	var a: Vector2 = free.call(d * 2.3 + n * 0.5)
-	var b: Vector2 = free.call(n * 3.0 - d * 0.5)
-	var c: Vector2 = free.call(d * 0.6 - n * 2.9)
-	return {"way": [m.world, a, b, c, fit.call(h - d * 0.9 - n * 1.0, h)], "left": -1.0, "last": -9.0, "lit": 0}
+	var open := func(q: Vector2) -> bool: return m.mgr.clear(q.x, q.y, 0.4, false)
+	var out := func(from: Vector2, d: Vector2, most: float) -> float:
+		var far := 0.0
+		while far < most and open.call(from + d * (far + 0.25)):
+			far += 0.25
+		return far
+	var s: Vector2 = m.world
+	var h: Vector2 = hero.world + (m.h2.a1.get("hv", Vector2.ZERO) as Vector2) * 0.3
+	# (through him; but never so steep that it would not go down the length of the hall)
+	var F: Dictionary = _fx().hall_frame(m.mgr.main)
+	var mid: Vector2 = Vector2(F["x"], F["y"]) if not F.is_empty() else h
+	var axis: Vector2 = (mid - s).normalized() if mid.distance_to(s) > 1.5 else m.face
+	var d: Vector2 = (h - s).normalized() if h.distance_to(s) > 0.5 else axis
+	d = axis.rotated(clampf(axis.angle_to(d), -0.55, 0.55))
+	var long: float = maxf(2.0, out.call(s, d, 15.0) - 0.3)
+	var a := s + d * long
+	var n := Vector2(-d.y, d.x)
+	var best := 0.0
+	var b := s + d * long * 0.6
+	for side in [1.0, -1.0]:
+		for u in [0.72, 0.6, 0.48]:
+			var foot := s + d * long * float(u)
+			var room: float = out.call(foot, n * side, 7.5)
+			# (rather toward the eye, as on the page, and never right before him)
+			var q: Vector2 = foot + n * side * maxf(0.8, room - 0.3)
+			var e: Vector2 = Iso.to_screen(q.x - h.x, q.y - h.y)
+			var is_worth := room + (0.8 if (n * side).x + (n * side).y > 0.0 else 0.0) - (3.0 if absf(e.x) < 60.0 and e.y > 0.0 and e.y < 120.0 else 0.0)
+			if is_worth > best:
+				best = is_worth
+				b = q
+	# (on the side away from the eye, whichever side the other stands on: the light passes before this glass, and no way crosses another in the open)
+	var beyond := n if n.x + n.y < 0.0 else -n
+	var c0 := s + d * long * 0.27
+	# (just beside the first way, so that the last one closes the triangle; but so far off it that a shot at her down that way does not strike this glass by chance)
+	var c := c0 + beyond * clampf(out.call(c0, beyond, 1.25) - 0.2, 0.3, 0.9)
+	return {"way": [s, a, b, c], "left": -1.0, "last": -9.0, "lit": 0}
+
+
+## Where she goes to throw it from: that end of the hall, on the picture's left or its right, that he is farther from.
+static func sun_spot(m, hero) -> Vector2:
+	var F: Dictionary = _fx().hall_frame(m.mgr.main)
+	if F.is_empty():
+		return m.world
+	var mid := Vector2(F["x"], F["y"])
+	var best: Vector2 = m.world
+	var most := -INF
+	for w in [Vector2(-1.0, 0.86), Vector2(1.0, -0.86), Vector2(-1.0, 0.55), Vector2(1.0, -0.55)]:
+		var d := (w as Vector2).normalized()
+		var far := 0.0
+		while far < 8.6 and m.mgr.clear((mid + d * (far + 0.3)).x, (mid + d * (far + 0.3)).y, 0.45, false):
+			far += 0.3
+		var q := mid + d * maxf(0.0, far - 0.7)
+		var worth: float = q.distance_to(hero.world) - 0.45 * q.distance_to(m.world) + far * 0.3
+		if worth > most:
+			most = worth
+			best = q
+	return best
 
 
 ## Its corners on the screen: her sail's middle, the middle of each glass, the floor.
 static func _corner(p: Dictionary, i: int) -> Vector2:
 	var w: Vector2 = p["way"][i]
-	return Iso.to_screen(w.x, w.y) - Vector2(0, [104.0, 62.0, 62.0, 62.0, 0.0][i])
+	return Iso.to_screen(w.x, w.y) - Vector2(0, [104.0, 62.0, 62.0, 62.0][i])
 
 
 ## How far leg `i` has run, 0 to 1.
@@ -596,15 +866,31 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 	var t: float = p["t"]
 	var hero = P.hero
 	if (p.get("panes", []) as Array).is_empty():
-		p["panes"] = [1, 2, 3].map(func(i): return Things.Pane.new().set_up(P, p["way"][i], _tag(p["way"][i], hero.world)))
+		var c: Vector2 = ((p["way"][0] as Vector2) + p["way"][1] + p["way"][2]) / 3.0
+		p["panes"] = [1, 2, 3].map(func(i): return Things.Pane.new().set_up(P, p["way"][i], _tag(p["way"][i], c), i + 1))
 	var on: bool = is_instance_valid(src) and not src.dead and src.h2._id() == "gqueen:sail" and t < float(SUN["over"]) and not p.get("over", false)
 	if not on and float(p["left"]) < 0.0:
 		p["left"] = 0.0
 	if float(p["left"]) >= 0.0:
 		p["left"] = float(p["left"]) + dt
-	var legs := 4
+	var legs := 3
 	if p.has("back"):
 		legs = int(p["back"]) + 1
+	# (where it will burn: each leg's own way over the floor, from the first of the dust till it runs it)
+	for i in 3:
+		var A: Vector2 = p["way"][i]
+		var B: Vector2 = p["way"][i + 1]
+		var from := A.lerp(B, 0.12)
+		if on and i < legs and _run_of(p, i) <= 0.0:
+			var due: float = float(SUN["throws"]) + i * float(SUN["leg"])
+			var k := (t - float(SUN["from"])) / (due - float(SUN["from"]))
+			_sign(P, p, i, "sun").gather(from, B - from, float(SUN["half"]) + 0.08, k, (k - 0.7) / 0.3)
+		elif (p.get("signs", []) as Array).size() > i and is_instance_valid(p["signs"][i]):
+			p["signs"][i].go()
+	# (it ends in a held breath 1.13 s on, and the light comes right on it)
+	if on and t >= float(SUN["throws"]) - 1.13 and not p.has("dusted"):
+		p["dusted"] = true
+		_fx().take(P.sfx, "gqueen_dust")
 	for i in legs:
 		if on and _run_of(p, i) > 0.0 and int(p["lit"]) <= i:
 			p["lit"] = i + 1
@@ -612,8 +898,8 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 			if i == 0:
 				_fx().hear(P.sfx, "gqueen_beam")
 				src.h2.cries(src, "gqueen_roar_1")
-			if i == 3:
-				hero.kick(1.5)
+			if i == 0:
+				hero.kick(2.5)
 	if on and p.has("back") and _run_of(p, int(p["back"])) >= 1.0:
 		# (it swings round, and she has it herself)
 		p["back_at"] = t
@@ -626,7 +912,7 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 			var a: Vector2 = p["way"][i]
 			var b: Vector2 = p["way"][i + 1]
 			# (not at her own feet, nor at a glass's: there it is over him)
-			if _fx()._near(hero.world, a.lerp(b, 0.12), b) <= float(SUN["half"]) + (0.3 if i == 3 and hero.world.distance_to(b) < 0.8 else 0.0):
+			if _fx()._near(hero.world, a.lerp(b, 0.12), b) <= float(SUN["half"]):
 				p["last"] = t
 				P._hurt(p, p["dmg"], a)
 				break
@@ -645,7 +931,48 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 		P._air.add_child(n)
 		p["beam"] = n
 	n.queue_redraw()
+	_sun_light(P, p, on, legs)
 	return float(p["left"]) < 1.3
+
+
+## The light it lays on the floor under its way, warm, in hard steps; the paving's joints are seen in it.
+static func _sun_light(P, p: Dictionary, on: bool, legs: int) -> void:
+	var n = p.get("light")
+	if n == null or not is_instance_valid(n):
+		n = SunFloor.new()
+		# (the shader whole before it is worn: one given its words afterwards is not taken)
+		var sh := Shader.new()
+		sh.code = _fx().Train._glow_shader().code.replace("vec3(0.27, 0.27, 0.29)", "vec3(0.62, 0.50, 0.28)")
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		n.material = mat
+		n.material.set_shader_parameter("gives", 1.5)
+		P.add_child(n)
+		P.move_child(n, 0)
+		p["light"] = n
+	var st := PackedVector4Array()
+	var k := 1.0 if on else clampf(1.0 - float(p["left"]) / 0.25, 0.0, 1.0)
+	for i in p["way"].size():
+		var w: Vector2 = p["way"][i]
+		var lit: bool = i <= legs and (i == 0 or _run_of(p, i - 1) > 0.0) and _run_of(p, 0) > 0.0
+		st.append(Vector4(w.x, w.y, 0.12, (0.86 if lit else 0.0) * k))
+	while st.size() < 7:
+		st.append(st[st.size() - 1])
+	n.material.set_shader_parameter("st", st)
+	var from := Vector2(INF, INF)
+	var to := Vector2(-INF, -INF)
+	for q in p["way"]:
+		var s := Iso.to_screen(q.x, q.y)
+		from = from.min(s)
+		to = to.max(s)
+	n.box = Rect2(from - Vector2(80, 40), to - from + Vector2(160, 80))
+	n.queue_redraw()
+
+
+class SunFloor extends Node2D:
+	var box := Rect2()
+	func _draw() -> void:
+		draw_rect(box, Color.WHITE)
 
 
 ## THE LIGHT ITSELF: torn bars of it, white in the middle, gold at its ragged edge, never one even line; and before it, along all its way, the dust.
@@ -669,13 +996,13 @@ void fragment() {
 	float tick = floor(TIME * 16.0);
 	float side = uv.y < 0.0 ? 0.0 : 1.0;
 	float blade = floor((uv.x + abs(uv.y) * 1.6) / 9.0);
-	float w = COLOR.g * 40.0 * (0.35 + 0.95 * h(vec2(blade, side + tick * 0.37)));
+	float w = COLOR.g * 40.0 * (0.62 + 0.62 * h(vec2(blade, side + tick * 0.37)));
 	float a = abs(uv.y);
 	if (a > w) discard;
 	float bar = h(vec2(floor((uv.x - tick * 7.0 + uv.y * 1.5) / 5.0), 8.0));
 	vec3 c = vec3(0.925, 0.698, 0.33); float al = 0.62;
 	if (a < w * 0.66) { c = bar < 0.24 ? vec3(0.925, 0.698, 0.33) : vec3(1.0, 0.91, 0.63); al = 0.9; }
-	if (a < w * 0.36) { c = bar < 0.1 ? vec3(1.0, 0.91, 0.63) : vec3(1.0, 1.0, 0.98); al = 1.0; }
+	if (a < w * 0.42) { c = bar < 0.1 ? vec3(1.0, 0.91, 0.63) : vec3(1.0, 1.0, 0.98); al = 1.0; }
 	COLOR = vec4(c, al * COLOR.r);
 }
 """
@@ -702,12 +1029,12 @@ void fragment() {
 			return
 		if float(p["left"]) >= 0.0:
 			return
-		for i in (int(p["back"]) + 1 if p.has("back") else 4):
+		for i in (int(p["back"]) + 1 if p.has("back") else 3):
 			var r: float = FM._run_of(p, i)
 			if r > 0.0:
 				var since: float = t - float(FM.SUN["throws"]) - i * float(FM.SUN["leg"])
 				var a: Vector2 = FM._corner(p, i)
-				leg(a, a.lerp(FM._corner(p, i + 1), r), 1.0, 9.0 + 7.0 * maxf(0.0, 1.0 - since / 0.15))
+				leg(a, a.lerp(FM._corner(p, i + 1), r), 1.0, 12.0 + 7.0 * maxf(0.0, 1.0 - since / 0.15))
 
 
 ## The dust along its way: a good second of it before the light, thicker and brighter as it comes.
@@ -717,7 +1044,7 @@ static func _dust(P, c: CanvasItem, p: Dictionary) -> void:
 	if t < from or float(p["left"]) >= 0.0:
 		return
 	var k := clampf((t - from) / (float(SUN["throws"]) - from), 0.0, 1.0)
-	for i in 4:
+	for i in 3:
 		if _run_of(p, i) > 0.0:
 			continue
 		var a := _corner(p, i)
@@ -740,34 +1067,58 @@ static func _dust(P, c: CanvasItem, p: Dictionary) -> void:
 static func _end(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var src = p.get("src")
+	if not p.has("dies"):
+		# (never close by her great glass or a wall, where the frames would hide her: her last glide takes her clear of them)
+		p["dies"] = Vector2(p["x"], p["y"])
+		var F: Dictionary = _fx().hall_frame(P.hero.monsters.main)
+		if not F.is_empty():
+			var q := Vector2(clampf(p["x"], F["x"] - 7.0, F["x"] + 8.0), clampf(p["y"], F["y"] - 6.0, F["y"] + 6.5))
+			# (nor onto him)
+			var from: Vector2 = q - P.hero.world
+			if q != p["dies"] and from.length() < 1.6:
+				q = P.hero.world + (from.normalized() if from.length() > 0.1 else Vector2(1, 0)) * 1.8
+			if P.hero.monsters.clear(q.x, q.y, 0.4, false):
+				p["x"] = q.x
+				p["y"] = q.y
 	var at := Vector2(p["x"], p["y"])
-	# (the picture is still kept in her hall)
-	if t < 8.0 and is_instance_valid(src) and src is Node and src.h2 != null and src.h2.has_method("_eye_on"):
-		src.h2._eye_on(src, P.hero)
+	if t < 0.7 and is_instance_valid(src) and src is Node:
+		src.world = (p["dies"] as Vector2).lerp(at, A1.smooth(t / 0.6))
+	# (the picture goes to her: she and her glass near its middle, he still in it)
+	if t < 14.0:
+		var off := Iso.to_screen(at.x - P.hero.world.x, at.y - P.hero.world.y) + Vector2(0, -44)
+		P.hero.look_pace = 2.2
+		P.hero.look_want = Vector2(clampf(off.x * 0.8, -300.0, 300.0), clampf(off.y * 0.9, -170.0, 170.0))
 	if (p.get("panes", []) as Array).is_empty():
-		# (behind her as the eye sees it)
-		p["panes"] = [Things.Pane.new().set_up(P, at + Vector2(-1.15, -0.95), "f")]
+		_last_glass(P, p, src, at)
 	var g = p["panes"][0]
+	# (whole again, if she was half seen through for him who stood behind her: gqueen_fight.gd _let_him_be_seen)
+	if is_instance_valid(src) and src is Node and t < 1.0 and src.get("_sprite") != null:
+		src._sprite.modulate.a = move_toward(src._sprite.modulate.a, 1.0, 6.0 * P.get_process_delta_time())
+	# (she turns to it as she sinks)
+	if is_instance_valid(src) and src is Node and t < 1.0:
+		var was: float = p["from"]
+		src.face = Vector2.from_angle(was + wrapf((p["way"] as Vector2).angle() - was, -PI, PI) * A1.smooth(t / 0.8))
 	# (her own lines run from 1.3 to 3.0, and she comes apart from 3.42 on: src/art/gqueen_fight_end.ts END; her sound is of the same length)
-	if t >= END["parts"] and not g.gone:
-		g.gone = true
-		shards(P, g.w, 26, 1.7, 110.0)
+	# (the glass goes on standing, cracked as she was: for once it has told the truth)
+	if t >= END["parts"] and not p.has("fell"):
+		p["fell"] = 1
 		P.hero.kick(3.0)
 	if t >= END["crack"] and int(p["done"]) == 0:
 		p["done"] = 1
 		_fx().hear(P.sfx, "gqueen_end")
 		if is_instance_valid(src) and src is Node and src.h2 != null:
 			src.h2.cries(src, "gqueen_death")
-	g.show_it(minf(t / 0.5, 1.0) if t < 7.6 else 1.0 - (t - 7.6) / 0.8, 0 if t < END["crack"] else (1 if t < 2.0 else 2), 0.25 if t < END["crack"] else 0.0)
-	if is_instance_valid(src) and src is Node and t < END["crack"]:
-		g.seen(src, P.hero, 0.0, true, 0)
-		g.him.visible = false
-		g.her.scale *= 1.1
+	g.show_it(minf(t / 0.5, 1.0) if t < 15.0 else 1.0 - (t - 15.0) / 0.8, 0 if t < END["crack"] else (1 if t < 2.0 else 2), 0.25 if t < END["crack"] else 0.0)
+	# (it gives her back as she kneels, and the crack runs through both)
+	if is_instance_valid(src) and src is Node and t < float(END["parts"]):
+		g.kneels(src, p["way"])
 	else:
 		g.her.visible = false
 	var T = src.h2.train if is_instance_valid(src) and src.h2 != null else null
 	if T != null and is_instance_valid(T):
 		T.glassy = clampf((t - END["crack"]) / 1.7, 0.0, 1.0)
+		# (gone up like a sail as she was struck: it comes down with her)
+		T.sail = move_toward(T.sail, 0.0, 2.4 * P.get_process_delta_time())
 		if t >= END["parts"] + 0.35 and not p.has("tore"):
 			p["tore"] = true
 			for i in range(1, T.left + 1, 2):
@@ -776,31 +1127,47 @@ static func _end(P, p: Dictionary) -> void:
 			T.visible = false
 
 
+## Her last glass, one she can look into from where she kneels: at the side of the picture he does not stand on, or before her if she is turned from the eye.
+## [the way to it, how it stands, how far off]
+const LAST := [[Vector2(1, -1), "f", 2.1], [Vector2(-1, 1), "f", 2.1], [Vector2(-1, -1), "f", 1.5], [Vector2(-1, 0), "g", 1.5]]
+static func _last_glass(P, p: Dictionary, src, at: Vector2) -> void:
+	var face: Vector2 = src.face if is_instance_valid(src) and src is Node else Vector2(1, 1)
+	var best: Array = LAST[0]
+	var least := INF
+	for q in LAST:
+		var d := (q[0] as Vector2).normalized()
+		var spot := at + d * float(q[2])
+		var cost := absf(face.angle_to(d)) * 0.5 + (0.0 if (q[0] as Vector2).x * (q[0] as Vector2).y < 0.0 else 1.4)
+		if P.hero.world.distance_to(spot) < 1.6 or (P.hero.world - at).normalized().dot(d) > 0.6:
+			cost += 3.0
+		if not P.hero.monsters.clear(spot.x, spot.y, 0.5, false):
+			cost += 6.0
+		if cost < least:
+			least = cost
+			best = q
+	p["way"] = (best[0] as Vector2).normalized()
+	p["from"] = face.angle()
+	p["panes"] = [Things.Pane.new().set_up(P, at + p["way"] * float(best[2]), best[1])]
+
+
 # --- on the floor ---
 
 static func draw(P, p: Dictionary) -> void:
 	match str(p["a1"]):
 		"gqueen:f_rake":
-			if _acting(p):
-				var src = p["src"]
-				var t: float = src.h2.act["t"]
-				_scratches(P, src.world + src.face * 1.9, src.face, clampf((t - 0.15) / 0.58, 0.0, 1.0), 0.0, 1.0)
-		"gqueen:f_lash":
-			_scored(P, p)
+			if _rake_behind(p):
+				_claws(P, p)
 		"gqueen:f_furrow":
 			var t: float = p["t"]
-			_gashes(P, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t, clampf((float(p["dur"]) - t) / 0.6, 0.0, 1.0))
+			_furrows(P, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t, clampf((float(p["dur"]) - t) / 0.6, 0.0, 1.0))
 		"gqueen:f_pawn":
 			for q in p["cracks"]:
 				_crack(P, q[0], float(p["t"]) - float(q[1]))
-			if float(p.get("up", 0.0)) > 0.0 or p["st"] == "lean":
-				# (its shade: under it as it hops; where it will come down as it leans)
-				var at := Vector2(p["x"], p["y"])
-				var f: Vector2i = p["way"]
-				if p["st"] == "lean":
-					at = _mid((p["sq"] as Vector2i) + f + Vector2i(-f.y, f.x) * int(p["side"]))
-				var k := clampf(float(p["s"]) / float(PAWN["lean"]), 0.0, 1.0) if p["st"] == "lean" else 0.7
-				_shade(P, at, 0.3 + 0.55 * k, 0.6 * k)
+			if p["st"] in ["lean", "fall"] and p.has("on"):
+				_tips(P, Vector2(p["x"], p["y"]), p["on"], float(p["near"]))
+			if float(p.get("up", 0.0)) > 0.0:
+				# (its shade under it as it hops)
+				_shade(P, Vector2(p["x"], p["y"]), 0.3 + 0.55 * 0.7, 0.42)
 		"gqueen:f_shards":
 			var t: float = p["t"]
 			for i in int(p["n"]):
@@ -810,41 +1177,142 @@ static func draw(P, p: Dictionary) -> void:
 				var h := GP.hash(i + int(p["seed"]), 6, 61)
 				var q := _shard(p, i, _lies(p, i))
 				slab(P, q, 5.5 + 7.0 * GP.hash(i + int(p["seed"]), 2, 61), h * TAU + _lies(p, i) * 5.0, 0.0, i + int(p["seed"]), a)
-		"gqueen:f_ring":
-			if p.has("aim") and float(p["left"]) < 0.0:
-				# (where she will come over the floor)
-				var from: Vector2 = p["spots"][int(p["true"])]
-				var to: Vector2 = p["aim"]
-				var k := clampf((float(p["t"]) - float(RING["long"]) + float(RING["aim"])) / 0.4, 0.0, 1.0)
-				var d := to - from
-				if d.length() > 0.2:
-					for i in 3:
-						_line_crack(P, from, d.normalized(), (d.length() + 1.6) * k, (i - 1) * 0.42, i)
-		"gqueen:f_sun":
-			if float(p["left"]) < 0.0:
-				_sun_floor(P, p)
 
 
-## A square cracked where a piece came down on it.
+## Where a piece came down: rime shoots in from the four corners of its square, branching, and melts; and dust is pressed out from under it.
 static func _crack(P, at: Vector2, t: float) -> void:
-	var a := clampf((3.0 - t) / 0.8, 0.0, 1.0)
-	if a <= 0.0:
+	if t > 0.95:
 		return
-	var c := Iso.to_screen(at.x, at.y)
-	for i in 8:
-		var h := GP.hash(i, floori(at.x), 71)
-		var w := i * TAU / 8.0 + (h - 0.5) * 0.6
-		var m := c + Vector2(cos(w) * 11.0, sin(w) * 5.5)
-		var e := c + Vector2(cos(w + (h - 0.5) * 0.7) * (17.0 + 12.0 * h), sin(w + (h - 0.5) * 0.7) * (8.0 + 6.0 * h))
-		P.draw_line(c + (m - c) * 0.4, m, Color(ICE[0], a), 3.0)
-		P.draw_line(m, e, Color(ICE[0], a), 2.0)
-		P.draw_line(m + Vector2(0, 1), e + Vector2(0, 1), Color(ICE[3], 0.7 * a), 1.0)
+	var s := Vector2(floorf(at.x), floorf(at.y))
+	var mid := s + Vector2(0.5, 0.5)
+	var a := clampf((0.95 - t) / 0.45, 0.0, 1.0)
+	var grown := A1.smooth(t / 0.2)
+	var seed_ := int(s.x) * 7 + int(s.y) * 13
+	for c in 4:
+		var corner: Vector2 = s + [Vector2(0.03, 0.03), Vector2(0.97, 0.03), Vector2(0.97, 0.97), Vector2(0.03, 0.97)][c]
+		var way := (mid - corner).normalized()
+		# (three ferns out of each: one inward, one along either edge)
+		for f in 3:
+			var turn: float = [0.0, 0.62, -0.62][f] + (GP.hash(c, f, seed_ + 3) - 0.5) * 0.3
+			var far: float = ([0.44, 0.40, 0.38][f] as float) * (0.75 + 0.4 * GP.hash(f, c, seed_ + 5)) * grown
+			var d := way.rotated(turn)
+			var was := corner
+			var n := 4
+			for i in range(1, n + 1):
+				var q: Vector2 = corner + d * far * float(i) / n + d.orthogonal() * (GP.hash(i, c * 3 + f, seed_) - 0.5) * 0.05
+				var tone: Color = ICE[4 if i < 3 else 3]
+				P.draw_line(Iso.to_screen(was.x, was.y).round(), Iso.to_screen(q.x, q.y).round(), Color(tone, a), 2.0 if i == 1 else 1.0)
+				# (its barbs, shorter toward the tip)
+				if i < n and (f == 0 or i == 2):
+					for side in [1.0, -1.0]:
+						var b: Vector2 = q + d.rotated(side * 0.85) * far * 0.30 * (1.0 - float(i) / (n + 0.6)) * (0.6 + 0.8 * GP.hash(i, f, seed_ + int(side) + 9))
+						P.draw_line(Iso.to_screen(q.x, q.y).round(), Iso.to_screen(b.x, b.y).round(), Color(ICE[3], a * 0.9), 1.0)
+				was = q
 	if t < 0.3:
-		# (dust pressed out from under it)
+		var c := Iso.to_screen(at.x, at.y)
 		for i in 12:
 			var w := i * TAU / 12.0
 			var d := 14.0 + 46.0 * sqrt(t / 0.3)
 			P.draw_rect(Rect2((c + Vector2(cos(w) * d, sin(w) * d * 0.5)).floor(), Vector2(3, 2)), Color(0.72, 0.74, 0.88, 1.0 - t / 0.3))
+
+
+## WHERE ONE OF HER PIECES WILL COME DOWN: its own shade tips over the floor before it, longer and darker as it leans, and the square under it gives: it breaks into four slabs
+## of that very square, each as thick as the paving is, that tilt and stand apart; what is in the gaps is pink, then gold.
+const SHAPE := [[0.0, 0.36], [0.10, 0.37], [0.18, 0.27], [0.36, 0.15], [0.56, 0.12], [0.60, 0.21], [0.66, 0.21], [0.69, 0.12], [0.76, 0.2], [0.86, 0.23], [0.95, 0.16], [1.0, 0.03]]
+static func _tips(P, at: Vector2, on: Vector2, k: float) -> void:
+	var s := Vector2(floorf(on.x), floorf(on.y))
+	var seed_ := int(s.x) * 7 + int(s.y) * 13
+	# (the square and a third of a tile of those round it, its rim as it broke: six slabs, no two alike)
+	var mid_ := s + Vector2(0.5, 0.5)
+	var rim: Array = []
+	for i in 10:
+		var w := (i + 0.5 * GP.hash(i, seed_, 81)) * TAU / 10.0
+		var d := Vector2.from_angle(w)
+		rim.append(mid_ + d * minf(0.88, 0.62 / maxf(absf(d.x), absf(d.y))) * (0.92 + 0.3 * GP.hash(i, seed_, 84)))
+	var m1 := mid_ + Vector2(-0.16 + 0.12 * GP.hash(1, seed_, 85), -0.20)
+	var m2 := mid_ + Vector2(0.14, 0.10 + 0.14 * GP.hash(2, seed_, 85))
+	var plates := [[rim[8], rim[9], rim[0], m2, m1], [rim[0], rim[1], rim[2], m2], [rim[2], rim[3], m2], [rim[3], rim[4], rim[5], m1, m2], [rim[5], rim[6], m1], [rim[6], rim[7], rim[8], m1]]
+	var give := clampf((k - 0.05) / 0.35, 0.0, 1.0)
+	if give > 0.0:
+		var top := _square_colour(P, s)
+		var hot := Color("#ff4f8a") if k < 0.72 else GOLD[3]
+		var S := PackedVector2Array(rim.map(func(q): return Iso.to_screen(q.x, q.y)))
+		P.draw_colored_polygon(S, Color(0.04, 0.03, 0.13).lerp(hot, clampf((k - 0.12) / 0.3, 0.0, 1.0)))
+		var order := range(6)
+		order.sort_custom(func(a, b): return plates[a].reduce(func(t, q): return t + q.x + q.y, 0.0) / plates[a].size() < plates[b].reduce(func(t, q): return t + q.x + q.y, 0.0) / plates[b].size())
+		for i in order:
+			var pts: Array = plates[i]
+			var mid := Vector2.ZERO
+			for q in pts:
+				mid += q / float(pts.size())
+			# (tipped so that its upper side is seen: its far edge goes up, never past edge on)
+			var lean := Vector2.from_angle(-0.75 * PI + (GP.hash(i, seed_, 83) - 0.5) * 2.4)
+			var high := (3.0 + 5.0 * GP.hash(i, seed_, 82)) * give * (0.7 + 0.5 * k)
+			var steep := (12.0 + 12.0 * GP.hash(i, seed_, 86)) * give * (0.6 + 0.5 * k)
+			var o := PackedVector2Array()
+			for q in pts:
+				# (a little smaller than its place, so that the gaps are seen; one side of it up in the air)
+				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.3 * give)
+				o.append(Iso.to_screen(w.x, w.y) - Vector2(0, maxf(0.0, high + steep * ((q as Vector2) - mid).dot(lean))))
+			var tone: float = [0.10, -0.24, 0.22, -0.10, 0.16, -0.18][i]
+			# (two tones off the floor round it: darker where a window's light lies, lighter where none does)
+			tone += -0.34 if top.get_luminance() > 0.42 else 0.12
+			var col := top.lightened(tone) if tone > 0.0 else top.darkened(-tone)
+			var under := PackedVector2Array()
+			for q in o:
+				under.append(q + Vector2(0, 9))
+			_fan(P, under, top.darkened(0.72))
+			_fan(P, o, col)
+			for n in o.size():
+				var e := o[(n + 1) % o.size()] - o[n]
+				# (its upper edges take the light)
+				if e.x >= 0.0:
+					P.draw_line(o[n], o[(n + 1) % o.size()], Color("#e6ecff"), 1.0)
+				else:
+					# (and what burns under them runs along the edges on the eye's side)
+					P.draw_line(o[n] + Vector2(0, 1), o[(n + 1) % o.size()] + Vector2(0, 1), hot, 2.0)
+	# (its shade, over them)
+	var way := (on - at)
+	var n := Vector2(-way.y, way.x).normalized()
+	var long := lerpf(0.3, 1.45, minf(1.0, k * 1.1)) / maxf(0.01, way.length())
+	var o := PackedVector2Array()
+	for q in SHAPE:
+		var w: Vector2 = at + way * float(q[0]) * long + n * float(q[1])
+		o.append(Iso.to_screen(w.x, w.y))
+	for i in range(SHAPE.size() - 1, -1, -1):
+		var w: Vector2 = at + way * float(SHAPE[i][0]) * long - n * float(SHAPE[i][1])
+		o.append(Iso.to_screen(w.x, w.y))
+	P.draw_colored_polygon(o, Color(0.03, 0.03, 0.13, 0.26 + 0.24 * k))
+
+
+## (a slab from its middle out: however it is tipped, it can be drawn)
+static func _fan(P, o: PackedVector2Array, col: Color) -> void:
+	var c := Vector2.ZERO
+	for q in o:
+		c += q / float(o.size())
+	var pts := PackedVector2Array(o)
+	pts.append(c)
+	var of := PackedInt32Array()
+	for n in o.size():
+		of.append_array([o.size(), n, (n + 1) % o.size()])
+	var cols := PackedColorArray()
+	cols.resize(pts.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), of, pts, cols)
+
+
+## What a square of her floor looks like: light or dark, or the carpet, in a window's light or out of it.
+static func _square_colour(P, s: Vector2) -> Color:
+	var main = P.hero.monsters.main
+	var F: Dictionary = _fx().hall_frame(main)
+	var mid := s + Vector2(0.5, 0.5)
+	var red: bool = not F.is_empty() and absf((mid - Vector2(F["x"], F["y"])).dot(F["v"])) < 1.4
+	var light: bool = (int(s.x) + int(s.y)) % 2 == 0
+	var place = main.look.anew if main.look != null else null
+	var lit: bool = place != null and is_instance_valid(place) and place.has_method("at_floor") and place.at_floor(mid).r > 0.5
+	if lit:
+		return Color("#9b93a0") if red else (Color("#b5b2a5") if light else Color("#a4a29a"))
+	return Color("#45306e") if red else (Color("#5d6184") if light else Color("#434768"))
 
 
 static func _shade(P, at: Vector2, r: float, a: float) -> void:
@@ -857,107 +1325,37 @@ static func _shade(P, at: Vector2, r: float, a: float) -> void:
 	P.draw_colored_polygon(o, Color(0.03, 0.03, 0.12, a))
 
 
-static func _line_crack(P, from: Vector2, f: Vector2, long: float, side: float, seed_: int) -> void:
+## WHAT THE COMB'S TEETH LEAVE, the page's: five torn furrows, thin where a tooth went in, deep, thin again where it came out, black along their far side, and her
+## poison standing in them. It glows as long as it bites (SETTLES), then it has dried and they lie dark till the mark goes.
+static func _furrows(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
 	var n := Vector2(f.y, -f.x)
-	var m := maxi(2, int(long / 0.3))
-	var was := Vector2.ZERO
-	for i in m + 1:
-		var q := from + f * long * i / m + n * (side + (GP.hash(i, seed_, 33) - 0.5) * 0.16)
-		var s := Iso.to_screen(q.x, q.y)
-		if i > 0:
-			P.draw_line(was + Vector2(0, 1), s + Vector2(0, 1), Color(ICE[0], 0.95), 3.0)
-			P.draw_line(was, s, ICE[4 if i % 3 else 3], 1.0 if i % 2 else 2.0)
-		was = s
-
-
-## The light it lays on the floor under its way, and where it burns.
-static func _sun_floor(P, p: Dictionary) -> void:
-	for i in 4:
-		if (p.has("back") and i > int(p["back"])) or _run_of(p, i) <= 0.0:
-			continue
-		var a: Vector2 = p["way"][i]
-		var b: Vector2 = p["way"][i + 1]
-		var n := maxi(2, int(a.distance_to(b) / 0.42))
-		for j in n:
-			var q := a.lerp(b, (j + 0.5) / n)
-			var h := GP.hash(j, i, 91 + floori(P._clock * 9.0) % 3)
-			var c := Iso.to_screen(q.x, q.y)
-			var o := PackedVector2Array()
-			for k in 8:
-				var w := k * TAU / 8.0
-				o.append(c + Vector2(cos(w) * 30.0, sin(w) * 14.0) * (0.55 + 0.6 * GP.hash(k, j + i * 20, 93)))
-			P.draw_colored_polygon(o, Color(GOLD[2], 0.10 + 0.12 * h))
-		if i == 3:
-			var c := Iso.to_screen(b.x, b.y)
-			for r in 3:
-				var o := PackedVector2Array()
-				for k in 12:
-					var w := k * TAU / 12.0
-					o.append(c + Vector2(cos(w) * 34.0, sin(w) * 17.0) * (1.0 - r * 0.28) * (0.75 + 0.4 * GP.hash(k, r + floori(P._clock * 14.0), 95)))
-				P.draw_colored_polygon(o, Color(GOLD[2 + r], 0.75))
-
-
-## Five lines torn the way `f` from `at`: hairline cracks that run out ahead of the comb's teeth, `k` how far.
-static func _scratches(P, at: Vector2, f: Vector2, k: float, _deep: float, a: float) -> void:
-	if k <= 0.0 or a <= 0.0:
-		return
-	for i in 5:
-		var long: float = RAKE_LONG * [0.8, 0.95, 1.0, 0.92, 0.74][i] * k
-		_line_crack(P, at, f, long, (i / 4.0 - 0.5) * 2.0 * RAKE_HALF * 1.15, i)
-
-
-## THE FLOOR BROKEN by the comb: where its five teeth came down five straight scars, over two or three squares; and those squares break loose along their own
-## joints and tip up at one edge, so that one sees how thick they are, with a cold blue light under them, as if the floor were a pane over ice. They settle
-## within SETTLES; a thin line of each scar stays till the mark goes.
-static func _gashes(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
-	var n := Vector2(f.y, -f.x)
-	var up := clampf(t / 0.07, 0.0, 1.0) * (1.0 - A1.smooth((t - 0.75) / (SETTLES - 0.75)))
-	# (a knock as they fall back)
-	if t > SETTLES:
-		up = 0.08 * maxf(0.0, sin((t - SETTLES) * 20.0)) * maxf(0.0, 1.0 - (t - SETTLES) * 4.0)
-	# (the three squares most crossed; each its corners' height: back, right, front, left)
-	var tall := {}
-	if up > 0.01:
-		var n_of := {}
-		for i in 5:
-			for k in 12:
-				var q := at + f * (0.1 + k * 0.19) + n * (i / 2.0 - 1.0) * RAKE_HALF * 1.1
-				var c := Vector2i(floori(q.x), floori(q.y))
-				n_of[c] = int(n_of.get(c, 0)) + 1
-		var cells: Array = n_of.keys()
-		cells.sort_custom(func(p, q): return n_of[p] > n_of[q] or (n_of[p] == n_of[q] and p.x < q.x))
-		cells = cells.slice(0, 3)
-		cells.sort_custom(func(p, q): return p.x + p.y < q.x + q.y)
-		for i in cells.size():
-			var c: Vector2i = cells[i]
-			var high := (22.0 + 8.0 * GP.hash(c.x, c.y, 37)) * up * (1.0 if i % 2 == 0 else 0.72)
-			# (the edge that rises faces the eye, now the one, now the other)
-			var right: bool = (absf(f.x) >= absf(f.y)) == (i % 2 == 0)
-			tall[c] = [0.0, high, high * 0.75, 0.0] if right else [0.0, 0.0, high * 0.75, high]
-			_tipped(P, c, tall[c], right, up, t, a, i)
+	var wet := clampf(1.0 - (t - SETTLES) / 0.3, 0.0, 1.0)
+	var flare := maxf(0.0, 1.0 - t / 0.25)
+	const WIDE := [2.0, 4.0, 5.0, 6.0, 6.0, 5.0, 4.0, 3.0, 1.0]
 	for i in 5:
 		var v := (i / 4.0 - 0.5) * 2.0
-		var from := at + n * v * RAKE_HALF * 1.1 - f * 0.12 * absf(v)
-		var long: float = RAKE_LONG * [0.8, 0.95, 1.05, 0.97, 0.78][i] * minf(1.0, 0.4 + t / 0.06)
-		var was := Vector2.INF
-		var cell := Vector2i(-9999, 0)
-		for k in 25:
-			var q := from + f * long * k / 24.0
-			var c := Vector2i(floori(q.x), floori(q.y))
-			var s := Iso.to_screen(q.x, q.y)
-			if tall.has(c):
-				var g: Array = tall[c]
-				var x := q.x - c.x
-				var y := q.y - c.y
-				s.y -= float(g[1]) * x * (1.0 - y) + float(g[2]) * x * y + float(g[3]) * (1.0 - x) * y
-			if was != Vector2.INF and c == cell:
-				if up > 0.02:
-					P.draw_line(was, s, Color(0.05, 0.06, 0.2, a), 2.0 if k > 2 and k < 22 else 1.0)
-					P.draw_line(was + Vector2(0, -1), s + Vector2(0, -1), Color(0.55, 0.78, 1.0, a * minf(1.0, 0.35 + up)), 1.0)
-				else:
-					P.draw_line(was, s, Color(0.10, 0.11, 0.27, 0.75 * a), 1.0)
-			was = s
-			cell = c
+		var long: float = (RAKE_LONG + 0.15) * [0.8, 0.95, 1.0, 0.92, 0.74][i] * minf(1.0, 0.35 + t / 0.07)
+		var pts := PackedVector2Array()
+		for k in 10:
+			var q := at + n * v * RAKE_HALF * (1.0 + 0.24 * k / 9.0) + f * (long * k / 9.0 - 0.12 * absf(v)) + n * (GP.hash(k, i, 33) - 0.5) * 0.09
+			pts.append(Iso.to_screen(q.x, q.y))
+		for k in 9:
+			var w: float = WIDE[k]
+			var up := Vector2(0, -2)
+			P.draw_line(pts[k] + up, pts[k + 1] + up, Color(0.03, 0.01, 0.08, a), w)
+			if w > 1.0:
+				P.draw_line(pts[k], pts[k + 1], Color(VENOM[1].lerp(Color(0.10, 0.08, 0.22), 1.0 - wet), a), w)
+				P.draw_line(pts[k] + Vector2(0, 1), pts[k + 1] + Vector2(0, 1), Color(VENOM[2].lerp(VENOM[4], flare).lerp(Color(0.15, 0.12, 0.30), 1.0 - wet), a), maxf(1.0, w - 2.0))
+				if w > 4.0:
+					P.draw_line(pts[k] + Vector2(0, 1), pts[k + 1] + Vector2(0, 1), Color(VENOM[3].lerp(VENOM[4], flare), a * wet), 1.0)
+			# (the lip of the stone, broken up on the near side)
+			P.draw_line(pts[k] + Vector2(0, w * 0.5 + 1.0), pts[k + 1] + Vector2(0, w * 0.5 + 1.0), Color(0.53, 0.55, 0.74, 0.75 * a), 1.0)
+		if wet > 0.0:
+			# (its light in it: a few bright places that crawl along)
+			for k in 4:
+				var u := fposmod(GP.hash(k, i, 41) + t * 0.18, 1.0) * 8.0
+				var c := pts[int(u)].lerp(pts[int(u) + 1], u - int(u)) + Vector2(0, 1)
+				P.draw_rect(Rect2(c.floor(), Vector2(3.0 + 4.0 * GP.hash(i, k, 42), 1)), Color(VENOM[4 if k == 0 else 3], wet * a))
 	if t < 0.5:
 		# (corners of slabs and dust, thrown up along them)
 		for i in 15:
@@ -973,38 +1371,56 @@ static func _gashes(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
 				P.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, 0), c + Vector2(-r * 0.2, -r * 0.8), c + Vector2(r, -r * 0.2), c + Vector2(r * 0.4, r * 0.7)]), Color(Color("#a4a9d0"), 1.0 - k * k))
 
 
-## One square of the floor broken loose, its corners `lift` high: tipped up at the edge that faces the eye (`right` or left of the front corner).
-static func _tipped(P, c: Vector2i, lift: Array, right: bool, k: float, t: float, a: float, i: int) -> void:
-	var w := Vector2(c)
-	var S: Array = [w, w + Vector2(1, 0), w + Vector2(1, 1), w + Vector2(0, 1)].map(func(z): return Iso.to_screen(z.x, z.y))
-	var mid: Vector2 = (S[0] + S[2]) * 0.5
-	var hall: Dictionary = _fx().hall_frame(P.hero.monsters.main)
-	var red: bool = not hall.is_empty() and absf((w + Vector2(0.5, 0.5) - Vector2(hall["x"], hall["y"])).dot(hall["v"])) < 1.0
-	var top := Color("#4a2d78") if red else (Color("#8388b6") if (c.x + c.y) % 2 == 0 else Color("#5c608c"))
-	# (the light under it: brightest where the gap is widest)
-	var g := (0.8 + 0.2 * sin(t * 30.0 + i)) * minf(1.0, k * 2.5)
-	var B := Color(0.14, 0.30, 0.72, a * minf(1.0, k * 4.0))
-	var L := Color(0.60, 0.86, 1.0, a * g)
-	var cols := [B, L if right else B, L, B if right else L]
-	P.draw_primitive(PackedVector2Array(S), PackedColorArray(cols), PackedVector2Array())
-	var T: Array = []
-	for j in 4:
-		T.append(mid + (S[j] - mid) * 0.95 - Vector2(0, lift[j]))
-	var thick := Vector2(0, 7.0 * minf(1.0, k * 3.0))
-	# (its two edges that face the eye: the tipped one, and the one that slopes down from it)
-	for e in ([[2, 3], [1, 2]] if right else [[1, 2], [2, 3]]):
-		var lit_: bool = (e[0] == 1) == right
-		_quad(P, [T[e[0]], T[e[1]], T[e[1]] + thick, T[e[0]] + thick], Color(top.darkened(0.42 if lit_ else 0.6), a))
-		P.draw_line(T[e[0]] + thick, T[e[1]] + thick, Color(0.6, 0.84, 1.0, 0.85 * a * minf(1.0, k * 2.0)), 1.0)
-	_quad(P, T, Color(top.lightened(0.08), a))
-	for e in [[1, 2], [2, 3]]:
-		P.draw_line(T[e[0]], T[e[1]], Color(ICE[4], a), 1.0)
-	P.draw_line(T[0], T[1], Color(0.1, 0.11, 0.27, a), 1.0)
-	P.draw_line(T[0], T[3], Color(0.1, 0.11, 0.27, a), 1.0)
+## THE FIVE TEETH IN THE AIR, the page's: a round bow BEFORE her, from over her head down to where the comb has come down, five thin torn streaks one in another, violet where
+## they began, white at the teeth; gone in a quarter of a second. Its foot is where the teeth are (gqueen_fight.json `teeth`), its middle her breast. Turned from the eye she
+## stands before it (`_rake_behind`): then it is drawn on the floor's side of her.
+const BOW := {"from": 122.0, "mid": [5.0, 58.0], "gone": 0.24}
+static func _claws(c: CanvasItem, p: Dictionary) -> void:
+	var F: GDScript = _fx()
+	var D: Dictionary = F.teeth()
+	if D.is_empty() or not p.has("last") or not p.has("way"):
+		return
+	var src = p["src"]
+	if not is_instance_valid(src):
+		return
+	var now: float = p["last"]
+	var go: float = F.RK["go"]
+	var hit: float = F.RK["hit"]
+	var fade := clampf(1.0 - (now - hit) / float(BOW["gone"]), 0.0, 1.0)
+	if now < go + 0.01 or fade <= 0.0:
+		return
+	var f: Vector2 = F.side_way(p["way"])
+	var from: Vector2 = src.h2.a1.get("from", src.world)
+	var at := from + (p["way"] as Vector2) * float(F.RK["lunge"]) * A1.smooth((now - go) / float(F.RK["over"]))
+	# (the middle tooth as it lands: how far before her, how high)
+	var q: Array = D["at"][clampi(roundi((hit + 0.015 - float(D["from"])) * float(D["fps"])), 0, D["at"].size() - 1)]
+	var tip := Vector2(float(q[6]) - float(BOW["mid"][0]), float(q[8]) - float(BOW["mid"][1]))
+	var side: float = float(q[7])
+	var r := tip.length()
+	var end := rad_to_deg(tip.angle())
+	var done := clampf((now - go) / (hit - go), 0.0, 1.0)
+	# (its tail lets go as it fades)
+	var tail := lerpf(float(BOW["from"]), 40.0, 1.0 - fade)
+	for i in 5:
+		var v := i / 2.0 - 1.0
+		var head := lerpf(float(BOW["from"]), end, done)
+		var first := tail - 7.0 * absf(v)
+		var was := Vector2.INF
+		for j in 33:
+			var u := j / 32.0
+			var g := deg_to_rad(lerpf(first, head, u))
+			var x := float(BOW["mid"][0]) + cos(g) * (r + v * 10.0)
+			var z := float(BOW["mid"][1]) + sin(g) * (r + v * 10.0)
+			var w: Vector2 = A1.beside(at, f, 1, x * F.Train.LEN, (side + v * 9.0) * F.Train.LEN)
+			var s := Iso.to_screen(w.x, w.y) - Vector2(0, maxf(0.0, z) * F.Train.HIGH)
+			if was != Vector2.INF and (u > 0.8 or GP.hash(j, i, 77) > 0.14):
+				var tone := 2 if u < 0.38 else (3 if u < 0.72 else 4)
+				c.draw_line(was, s, Color(VENOM[tone], minf(1.0, 0.25 + 1.1 * u) * minf(1.0, fade * 1.5)), 1.0 if u < 0.3 else (2.0 if i % 2 == 0 or u > 0.7 else 1.0))
+			was = s
 
 
-static func _quad(P, q: Array, c: Color) -> void:
-	P.draw_primitive(PackedVector2Array(q), PackedColorArray([c, c, c, c]), PackedVector2Array())
+static func _rake_behind(p: Dictionary) -> bool:
+	return p.has("way") and (p["way"] as Vector2).x + (p["way"] as Vector2).y < -0.25
 
 
 ## A broad flat piece of mirror, four or five cornered, as it turns over: white along the edge that takes the light, dark along the other.
@@ -1022,38 +1438,6 @@ static func slab(c: CanvasItem, at: Vector2, r: float, turn: float, roll: float,
 		var q := pts[(i + 1) % n]
 		var m := (p + q) * 0.5 - at
 		c.draw_line(p, q, Color(ICE[4], a) if m.x + m.y * 1.6 < 0.0 else Color(ICE[0], a), 1.0)
-
-
-## WHERE HER TRAIN WILL SWEEP: half a circle scored in the floor, fine at first, from her one side round behind her to the other; then, as it goes over it, sparks and
-## chips off its edge; the scores stay a moment.
-static func _scored(P, p: Dictionary) -> void:
-	var F: GDScript = _fx()
-	var LS: Dictionary = F.LS
-	var t: float = p["t"]
-	var src = p["src"]
-	if is_instance_valid(src) and not src.dead and t < float(LS["stop"]):
-		p["x"] = src.world.x
-		p["y"] = src.world.y
-	var c := Vector2(p["x"], p["y"])
-	var w := Vector2(p["fx"], p["fy"]).angle()
-	var r: float = p["long"]
-	var a := clampf((float(p["dur"]) - t) / 0.7, 0.0, 1.0)
-	var done: float = F.tail_at(t - 0.08) if t > float(LS["go"]) else 400.0
-	for ring in 3:
-		var rr: float = r * [1.0, 0.8, 0.56][ring] + 0.05
-		var was := Vector2.INF
-		for i in 25:
-			var g := 180.0 + float(LS["a"]) - i * float(LS["a"]) / 12.0
-			if i / 24.0 > clampf((t - 0.06) / 0.4, 0.0, 1.0):
-				break
-			var wob := (GP.hash(i, ring, 51) - 0.5) * 0.09
-			var q := c + Vector2.from_angle(w + deg_to_rad(g)) * (rr + wob)
-			var s := Iso.to_screen(q.x, q.y)
-			if was != Vector2.INF and (ring == 0 or GP.hash(i, ring, 52) > 0.35):
-				var torn: bool = g >= done
-				P.draw_line(was + Vector2(0, 1), s + Vector2(0, 1), Color(ICE[0], 0.9 * a), 4.0 if torn else 2.0)
-				P.draw_line(was, s, Color(ICE[4 if i % 3 else 3], a), 2.0 if torn and ring == 0 else 1.0)
-			was = s
 
 
 ## (what flies off the edge of it as it sweeps)
@@ -1108,6 +1492,13 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		return
 	if str(p["a1"]) == "gqueen:f_lash":
 		_sparks(c, p)
+		return
+	if str(p["a1"]) == "gqueen:f_rake":
+		if not _rake_behind(p):
+			_claws(c, p)
+		return
+	if str(p["a1"]) == "gqueen:f_ring":
+		_bars(c, p)
 		return
 	if str(p["a1"]) == "gqueen:f_splinters":
 		var a := Iso.to_screen(p["from"].x, p["from"].y) - Vector2(0, 60)

@@ -442,7 +442,7 @@ func _button(x: float, y: float, w: float, h: float, label: String, small := fal
 # --- the screen ---
 
 func _draw() -> void:
-	if main == null or main.hero == null or main.map == null or hud == null or hud.T.is_empty():
+	if main == null or main.hero == null or main.map == null or hud == null or hud.T.is_empty() or preload("res://scripts/bare_film.gd").ON:
 		return
 	T = hud.T
 	P = hud.P

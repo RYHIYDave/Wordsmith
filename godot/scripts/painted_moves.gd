@@ -133,7 +133,10 @@ func names() -> Array:
 		"ranger":
 			return [["ranger_moves", "ranger_moves-" + (g.get_slice("-", 1) if g != "" else "plain")]]
 		"tinkerer":
-			return [["tinkerer_moves", "tinkerer_moves-" + (g.get_slice("-", 1) if g != "" else "plain")]]
+			var wrench: String = g.get_slice("-", 1) if g != "" else "plain"
+			var hers := [["tinkerer_moves", "tinkerer_moves-" + wrench]]
+			# (her salvo made anew: aimed.gd TINK_DRAGONS)
+			return hers + [["tinkerer_salvo", "tinkerer_salvo-" + wrench]] if preload("res://scripts/aimed.gd").TINK_DRAGONS else hers
 		"mage":
 			return [["mage_moves", ""]] if g == "" else [["mage-bare_moves", g + "_moves"]]
 		"demon":

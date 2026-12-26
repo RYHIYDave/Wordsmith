@@ -153,6 +153,9 @@ var _golem_nodes := {}
 var _stands: Array = []
 
 
+## (a film with nothing laid over it, film_hero.gd: no lamp over a turret, no ring round the one that goes next)
+static var bare := false
+
 class _Air extends Node2D:
 	var look
 
@@ -548,6 +551,64 @@ func _piece(c: CanvasItem, key: String, x: float, y: float, a := 1.0, k := 1.0) 
 	c.draw_texture_rect_region(_fsheet, Rect2(X - float(p[4]) * k, Y - float(p[5]) * k, float(p[2]) * k, float(p[3]) * k), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a))
 
 
+## HER LARGER BOMBS (her own from her hand; the big one an old turret hands on, The Big One's), `k` times the little one's size, painted dot by dot at that size, as her rockets are
+## (big/tinkerer.gd rocket_pic): the little one's picture drawn larger had dots as large, and its rim was a broken frame. A round black iron ball lit from above and from the left, a brass
+## collar, a wick, its spark. `fr` 0 to 7 as it tumbles (an eighth of a turn each), 8 and 9 as it sits and spits. Each is painted once.
+static var _bombs := {}
+static func bomb_pic(k: float, fr: int) -> ImageTexture:
+	var key := roundi(k * 10.0) * 16 + fr
+	if _bombs.has(key):
+		return _bombs[key]
+	var r := 3.7 * k
+	var half := ceili(r * 2.1) + 3
+	var a: float = TAU * fr / 8.0 if fr < 8 else -0.95
+	var on := Vector2.from_angle(a)
+	var by_ := on.orthogonal()
+	var img := Image.create(half * 2 + 1, half * 2 + 1, false, Image.FORMAT_RGBA8)
+	var body := {}
+	for y in range(-half, half + 1):
+		for x in range(-half, half + 1):
+			var p := Vector2(x, y)
+			var u := p.dot(on)
+			var v := p.dot(by_)
+			var c := ""
+			# (the wick: out of the collar, bent over to one side)
+			var w := (u - r * 1.25) / (r * 0.6)
+			if w >= 0.0 and w <= 1.0 and absf(v - w * w * r * 0.4) <= 0.75:
+				c = "a8804c" if v < w * w * r * 0.4 else "6e4a28"
+			if u >= r * 0.8 and u <= r * 1.28 and absf(v) <= r * 0.4:
+				c = "f0dca0" if p.dot(by_ * (1.0 if by_.y < 0.0 else -1.0)) > r * 0.14 else ("c8b484" if u < r * 1.1 else "8a7040")
+			if p.length() <= r:
+				# (how far each dot of the ball looks up into the light)
+				var n := Vector3(p.x / r, p.y / r, sqrt(maxf(0.0, 1.0 - p.length_squared() / (r * r))))
+				var l := n.dot(Vector3(-0.5, -0.68, 0.54))
+				c = "c4c2dc" if l > 0.975 else ("6e6c90" if l > 0.86 else ("4a4866" if l > 0.6 else ("343248" if l > 0.24 else ("23212f" if l > -0.2 else "15131e"))))
+			if c != "":
+				body[Vector2i(x, y)] = Color(c)
+	const NEXT := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var o := Vector2i(half, half)
+	for q in body:
+		for n in NEXT:
+			var e: Vector2i = q + n + o
+			if not body.has(q + n) and e.x >= 0 and e.y >= 0 and e.x <= half * 2 and e.y <= half * 2:
+				img.set_pixelv(e, Color("0a0910"))
+	for q in body:
+		img.set_pixelv(q + o, body[q])
+	# (its spark: a small star, large and small by turns)
+	var tip := on * r * 1.9 + by_ * r * 0.42
+	var big := fr % 2 == 0
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var far := absi(x) + absi(y)
+			if far > (2 if big else 1) or (far == 2 and x != 0 and y != 0):
+				continue
+			var e := Vector2i(roundi(tip.x) + x, roundi(tip.y) + y) + o
+			if e.x >= 0 and e.y >= 0 and e.x <= half * 2 and e.y <= half * 2:
+				img.set_pixelv(e, Color("fffbe6") if far == 0 else (Color("ffc23a") if far == 1 else Color("e84a14")))
+	_bombs[key] = ImageTexture.create_from_image(img)
+	return _bombs[key]
+
+
 ## One of the Golem's pieces, its anchor at (x, y) picture pixels on `c`, turned over about its anchor (flipSprite).
 func gpiece(c: CanvasItem, key: String, x: float, y: float, flip := false, a := 1.0) -> void:
 	var p = _gpics.get(key)
@@ -913,6 +974,8 @@ func _draw() -> void:
 ## (HER TURRETS) Which goes next: the ring of its blast on the floor round the oldest of three, dashes of her cyan going round,
 ## beating.
 func _draw_next(c: Dictionary) -> void:
+	if bare:
+		return
 	var r: float = float(TK.BLOW["r"]) * float(kit.h.loadout.r(int(c["skill"]))["size"])
 	# (nobody by it: it will only fold up; its ring faint)
 	var beat := (0.5 + 0.5 * sin(_t * 9.0)) if kit._foes_by(Vector2(c["x"], c["y"])) else -0.7
@@ -980,6 +1043,8 @@ func _part(c: CanvasItem, key: String, x: float, y: float, k: float, up: float, 
 ## (HER TURRETS) Over each turret standing, over whatever stands before it, a little lamp of her cyan, so that they are counted in the
 ## thick of a crowd; the oldest of three, its fuse instead.
 func _draw_lamps(c: CanvasItem) -> void:
+	if bare:
+		return
 	var goes_next = kit.next_to_blow()
 	for q in kit.contraptions:
 		if float(q["broke"]) >= 0.0 or float(q["t"]) < float(kit._C()["set"]):
@@ -1118,6 +1183,11 @@ func draw_air(c: CanvasItem) -> void:
 			var bk := 1.0 if not l["hand"] else (0.9 if l.get("little", false) else (2.6 if l.get("big", false) else 1.7))
 			if str(l.get("made", "")) != "" and after < 0.0:
 				_tail(l, Vector2(_gx(bx, by) + float(l.get("sx", 0.0)) * (1.0 - bu), _gy(bx, by) - bup), bu, bup)
+			if bk > 1.0:
+				# (larger than its picture: painted at its own size, bomb_pic)
+				var pic := bomb_pic(bk, fr if after < 0.0 else 8 + fr)
+				c.draw_texture(pic, Vector2(roundf(_gx(bx, by) + float(l.get("sx", 0.0)) * (1.0 - bu)), roundf(_gy(bx, by) - bup)) * 2.0 - ((pic.get_size() - Vector2.ONE) * 0.5))
+				continue
 			_piece(c, "bomb:%d" % fr, _gx(bx, by) + float(l.get("sx", 0.0)) * (1.0 - bu), _gy(bx, by) - bup, 1.0, bk)
 			continue
 		var u := float(l["t"]) / float(l["flight"])

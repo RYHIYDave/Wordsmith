@@ -55,6 +55,14 @@ func run(main, hero, d: String) -> void:
 	if part == "strength":
 		await load("res://scripts/check_heroes6_strength.gd").new().run(main, hero, d)
 		return
+	# (one crowd of a floor's horde against one hero: check_six_crowd.gd)
+	if part == "crowd":
+		await load("res://scripts/check_six_crowd.gd").new().run(main, hero, d)
+		return
+	# (the same crowd, filmed: film_six_crowd.gd)
+	if part == "crowdfilm":
+		await load("res://scripts/film_six_crowd.gd").new().run(main, hero, d)
+		return
 	if has_method("_" + part):
 		await call("_" + part)
 	print("HEROES6 %s %s DONE: %d lines, %d WRONG %s" % [part, h.cls, n, bad.size(), str(bad) if not bad.is_empty() else ""])
@@ -228,7 +236,7 @@ func _hold(at: Vector2, wait := 0.9) -> void:
 
 ## His big move toward `at`, let go at step `s` (1 to 3).
 func _big(at: Vector2, s: int, wait := 1.2) -> void:
-	K.hold_for = [0.0, 0.85, 1.65, 2.45][s]
+	K.hold_for = ([0.0, 0.85, 1.4, 2.45] if h.cls == "cannoneer" else [0.0, 0.85, 1.65, 2.45])[s]
 	await _press(2, at)
 	# (`wait` counts from when his blow leaves him: with his own pictures a moment after he lets go)
 	await _go(K.hold_for + wait + (h.big.lands() if h.big != null else 0.0))
@@ -274,14 +282,20 @@ func _hits() -> void:
 		var name_: String = q.get_slice(" ", 0)
 		var far := 1.8 if name_ != "big_go" else (3.0 if q.ends_with("1") else 6.0)
 		var a = null
+		# (whom the tap before struck: the nearest; a stone he has shed lies further off and is nobody's target)
 		for m in M._monsters.list:
-			if is_instance_valid(m) and not m.dead and name_.begins_with("tap") and q != "tap1":
+			if is_instance_valid(m) and not m.dead and name_.begins_with("tap") and q != "tap1" and (a == null or m.world.distance_to(h.world) < a.world.distance_to(h.world)):
 				a = m
 		if a == null:
 			a = _foe(Vector2(far, 0))
 		var was: float = a.life
 		var said := {"got": ""}
 		var see := func() -> void:
+			# (a thing thrown does its harm where it gets to: her wheel is right if it leaves her hand in the picture of the throw)
+			if name_ == "big_go" and K.get("wheels") is Array:
+				if said["got"] == "" and not K.wheels.is_empty():
+					said["got"] = "%s %d" % ["big_go" if str(K._shown[0]).begins_with("big_go") else str(K._shown[0]), K._shown[1]]
+				return
 			if said["got"] == "" and is_instance_valid(a) and a.life < was - 0.5 and (name_ != "big_go" or was - a.life > 0.0):
 				if name_ == "big_go" and str(K._shown[0]) != "big_go" and str(K._shown[0]) != "big_end":
 					was = a.life
@@ -305,7 +319,13 @@ func _hits() -> void:
 			K.hold_for = 0.85 if q.ends_with("1") else 2.45
 			await _press(2, a.world)
 			await _go(K.hold_for + 1.4, see)
+		# (her hold calls her dead, and has no picture of a blow of its own)
+		if not h.art.lists.has(name_):
+			continue
 		var L: Dictionary = h.art.lists[name_]
+		# (a move of many blows, the Gunslinger's Fan and Dance, has no one picture of its blow: `--part=rules` looks at those)
+		if L.get("hit") == null:
+			continue
 		var want := roundi(float(L["hit"]) * float(L["fps"]))
 		var got: String = said["got"]
 		_line(got.get_slice(" ", 0) == name_ and absi(int(got.get_slice(" ", 1)) - want) <= 2, "%s: the harm is done in picture %s, the blow is painted in %d" % [q, got, want])
@@ -327,7 +347,9 @@ func _rules() -> void:
 		var t := 0.0
 		var was := 0
 		var longest := -1.0
-		while t < 5.0 and longest < 0.0:
+		# (when each step is reached, and when it goes by itself: every charge's own, the Cannoneer's quicker: heroes/big/cannoneer.gd)
+		var own_: Array = {"cannoneer": [0.6, 1.7, 5.0]}.get(c, [0.8, 2.4, 4.0])
+		while t < 6.0 and longest < 0.0:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			var s: int = int(K.big.get("step", was)) if K.holding() else was
@@ -336,7 +358,7 @@ func _rules() -> void:
 				was = s
 			if not K.holding():
 				longest = t
-		_line(at.size() == 3 and _near(at[0], 0.8, 0.08) and _near(at[2], 2.4, 0.05) and _near(longest, 4.0, 0.04), "SWIPE AND HOLD: steps at %s s, goes by itself at %.2f s" % [at, longest])
+		_line(at.size() == 3 and _near(at[0], own_[0], 0.08) and _near(at[2], own_[1], 0.05) and _near(longest, own_[2], 0.04), "SWIPE AND HOLD: steps at %s s, goes by itself at %.2f s" % [at, longest])
 		_line(_near(K.cd[2], float(h.loadout.r(2)["cooldown"]), 0.12) and K.charges[2] == 0 and _near(float(K._def(2)["cooldown"]), 15.0, 0.001), "its wait counts from there: %.1f s" % K.cd[2])
 		await _fresh()
 		K.hold_for = 99.0
@@ -346,6 +368,133 @@ func _rules() -> void:
 		await _go(0.2)
 		_line(K.big.is_empty() and K.charges[2] == 0, "grabbed, he loses it, and it is spent")
 	await call("_rules_" + c)
+
+
+## THE CANNONEER LOADS WHILE HE WALKS, AND STOPS TO FIRE (`--cls=cannoneer --part=walks`).
+func _walks() -> void:
+	await _at("cannoneer")
+	var P: float = h.walk_pace()
+	var ring := Vector2(4.5, 1.5)
+	for way_ in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		await _fresh()
+		K.hold_for = 99.0
+		# (so that he walks through the middle of the room, and neither he nor his ring comes to a wall)
+		h.world = home - Vector2(way_.x + way_.y, way_.y - way_.x).normalized() * 3.0
+		h._place()
+		h._turn(ring.normalized())
+		h.aim_hold.start(ring, "test", ring.length())
+		var seen := {"off": 0.0, "ring": 0.0, "sides": {}, "far": 0.0, "secs": 0.0, "pics": {}}
+		await _go(0.1, func() -> void: h.auto_dir = way_)
+		var last := {"p": h.world}
+		await _go(1.85, func() -> void:
+			h.auto_dir = way_
+			var went: Vector2 = h.world - last["p"]
+			last["p"] = h.world
+			seen["far"] += went.length()
+			seen["secs"] += M.get_process_delta_time() if went.length() > 0.0 else 0.0
+			if went.length() > 0.001:
+				seen["off"] = maxf(seen["off"], absf(rad_to_deg(h.face.angle_to(went))))
+			seen["ring"] = maxf(seen["ring"], (h.big.spot() - h.world).distance_to(ring))
+			seen["pics"][str(K._shown[0])] = true)
+		_line(_near(seen["far"] / maxf(0.01, seen["secs"]), P * 2.0 / 3.0, 0.05) and h.big.steps == 3, "loading he walks %.2f tiles a second, two thirds of %.2f; loaded" % [seen["far"] / maxf(0.01, seen["secs"]), P])
+		_line(seen["off"] < 1.0 and seen["ring"] < 0.16, "his body goes the way he walks (%.1f degrees off at most), the ring lies where the thumb has it (%.2f tiles off at most); he is seen in %s" % [seen["off"], seen["ring"], " ".join(seen["pics"].keys())])
+		# (let go of, the stick still pushed)
+		var spot: Vector2 = h.big.spot()
+		var stood: Vector2 = h.world
+		h.aim_hold.let_go()
+		var secs := 0.0
+		var sides := [h._side]
+		while secs < 1.0 and h.big.st != "go":
+			h.auto_dir = way_
+			await M.get_tree().process_frame
+			secs += M.get_process_delta_time()
+			if sides[-1] != h._side:
+				sides.append(h._side)
+		var turned: float = absf(rad_to_deg(h.face.angle_to(spot - h.world)))
+		var stayed: float = h.world.distance_to(stood)
+		while h.big.st == "go":
+			h.auto_dir = way_
+			await M.get_tree().process_frame
+			if not K.balls.is_empty():
+				spot = spot if K.balls[0]["to"].distance_to(spot) < 0.05 else Vector2.INF
+		var back: Vector2 = h.world - stood
+		_line(secs < 0.2 and stayed < 0.12 and turned < 1.0 and spot != Vector2.INF, "let go he stands (%.2f tiles), is round to the ring after %.2f s through %d sides, and it goes where the ring lay" % [stayed, secs, sides.size()])
+		_line(_near(back.length(), 3.0, 0.08) and absf(back.angle_to(-ring)) < 0.06, "thrown back %.2f tiles, straight, whatever the stick says" % back.length())
+		h.auto_dir = Vector2.ZERO
+		await _go(0.5)
+	# (what breaks it)
+	for when in ["as he walks", "as he swings round"]:
+		await _fresh()
+		K.hold_for = 99.0
+		h.aim_hold.start(ring, "test", ring.length())
+		await _go(1.2, func() -> void: h.auto_dir = Vector2.LEFT)
+		if when != "as he walks":
+			h.aim_hold.let_go()
+			await _go(0.05)
+		h.held = 0.5
+		await _go(0.3)
+		_line(not h.big.active() and K.balls.is_empty() and K.charges[2] == 0, "grabbed %s, he loses it, and it is spent" % when)
+		h.auto_dir = Vector2.ZERO
+	# (standing, as it always was)
+	await _fresh()
+	K.hold_for = 99.0
+	h._turn(ring.normalized())
+	h.aim_hold.start(ring, "test", ring.length())
+	await _go(1.3)
+	h.aim_hold.let_go()
+	var t := 0.0
+	var plants_ := false
+	while t < 0.5 and h.big.st != "go":
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		plants_ = plants_ or h.big.st == "plant"
+	_line(t < 0.08 and not plants_, "standing and looking at it, let go it goes at once (%.2f s)" % t)
+	await _go(1.0)
+	await _his_sounds(ring)
+
+
+## HIS SOUNDS IN IT: each stroke's thud as the rammer is home in the pictures, walking and standing; the stamp before the shot; his heels as he is down; the barrel's skid only where it slides.
+func _his_sounds(ring: Vector2) -> void:
+	var count := func(n: String) -> int: return K.sounds.filter(func(x): return x[0] == n).size()
+	for walks in [true, false]:
+		await _fresh()
+		K.hold_for = 99.0
+		K.sounds.clear()
+		h._turn(ring.normalized())
+		h.aim_hold.start(ring, "test", ring.length())
+		var thuds := []
+		var homes := []
+		var clock := {"t": 0.0, "n": 0, "was": ["", 0]}
+		await _go(2.0, func() -> void:
+			h.auto_dir = Vector2.LEFT if walks else Vector2.ZERO
+			clock["t"] += M.get_process_delta_time()
+			if count.call("cn_ram") > clock["n"]:
+				clock["n"] += 1
+				thuds.append(clock["t"] + 0.155)
+			# (the picture the rammer is home in: 20 of the first stroke, 18 of the ramming, 13 of his walk's round)
+			var now: Array = K._shown
+			var home_: int = {"big_in": 20, "big_1": 18, "big_2": 18, "big_walk": 13, "big_walk_2": 13}.get(str(now[0]), 99)
+			var w: Array = clock["was"]
+			if int(now[1]) >= home_ and (int(w[1]) < home_ or str(w[0]) != str(now[0]) and not (str(w[0]).begins_with("big_walk") and int(w[1]) >= home_)):
+				homes.append(clock["t"])
+			clock["was"] = [now[0], now[1]])
+		var off := 0.0
+		for i in mini(thuds.size(), homes.size()):
+			off = maxf(off, absf(thuds[i] - homes[i]))
+		_line(thuds.size() == homes.size() and thuds.size() >= 2 and off < 0.07, "%s: %d strokes seen, %d heard, the thud %.3f s off the picture at most" % ["walking" if walks else "standing", homes.size(), thuds.size(), off])
+		h.aim_hold.let_go()
+		await _go(1.0)
+		h.auto_dir = Vector2.ZERO
+		var names: Array = K.sounds.map(func(x): return x[0])
+		_line(count.call("cn_plant") == (1 if walks else 0) and count.call("cn_heels") == 1 and names.find("cn_plant") < names.find("cn_big_go") and names.find("cn_big_go") < names.find("cn_heels"), "%s, let go: %s" % ["walking" if walks else "standing", " ".join(names.slice(names.rfind("cn_ram") + 1))])
+	for off_ in [0.0, 4.5]:
+		await _fresh()
+		K.sounds.clear()
+		if off_ > 0.0:
+			_foe(ring.normalized() * off_)
+		await _hold(home + ring.normalized() * maxf(off_, 0.1))
+		await _go(1.0)
+		_line(count.call("cn_keg_skid") == (1 if off_ > 0.0 else 0) and count.call("cn_keg_down") == 1, "a barrel %s: %s" % ["shoved %.1f tiles" % off_ if off_ > 0.0 else "set down", " ".join(K.sounds.map(func(x): return x[0]))])
 
 
 func _rules_necromancer() -> void:
@@ -448,6 +597,143 @@ func _rules_assassin() -> void:
 	_line(K.marks_on(a) == 1 and h.world.x > a.world.x, "THE ROLL TURNED: through it, a mark on it")
 
 
+## THE ASSASSIN IN A CROWD (`--part=chain --cls=assassin --hordes=1`): the marks that leap, and THE LAST ONE that goes on (heroes/assassin.gd _leap, _chain).
+func _rabble_at(off: Vector2):
+	var H = M._monsters.horde
+	var p: Vector2 = home + off
+	if not M._monsters.clear(p.x, p.y, 0.25):
+		return null
+	var m = H.one(H.FOLK[H.depth], p, {})
+	m._cd = 1e9
+	m.speed = 0.0
+	return m
+
+
+## So many of the rabble between `lo` and `hi` tiles of him, evenly strewn.
+func _crowd_of(many: int, lo: float, hi: float) -> Array:
+	var out: Array = []
+	var k := 0
+	while out.size() < many and k < 400:
+		k += 1
+		var m = _rabble_at(Vector2.from_angle(k * 2.39996) * lerpf(lo, hi, sqrt(fmod(k * 0.61803, 1.0))))
+		if m != null:
+			out.append(m)
+	return out
+
+
+func _chain() -> void:
+	await _at("assassin")
+	if M._monsters.horde == null:
+		_line(false, "no horde here: --hordes=1")
+		return
+	M._monsters.horde.crowds.clear()
+	await _fresh()
+	var a = _rabble_at(Vector2(1.5, 0))
+	var b = _foe(Vector2(3.2, 0.8))
+	await _tap(a.world, 0.3)
+	_line((not is_instance_valid(a) or a.dead) and K.marks_on(b) == 1, "it dies of the stab: its mark is on the next (%d)" % K.marks_on(b))
+	a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 3)
+	await _tap(a.world, 0.3)
+	_line(K.marks_on(b) == 5, "three on it and the stab's own: four leap to the one with one (%d)" % K.marks_on(b))
+	await _fresh()
+	a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 2)
+	await _tap(a.world, 0.3)
+	var hung: int = K.loose.size()
+	b = _foe(Vector2(3.5, 0))
+	await _go(0.2)
+	_line(hung == 1 and K.marks_on(b) == 3 and K.loose.is_empty(), "nobody near: they hang there, and go to the first who comes (%d)" % K.marks_on(b))
+	for all in [[], ["aslong", "asthrough", "asten", "asburst", "asvanish", "asagain", "asbehind", "asspread", "asvenom", "asfirst"]]:
+		await _fresh()
+		h.talents = all
+		h.talents_changed()
+		var them := _crowd_of(26, 1.3, 5.6)
+		await _go(0.2)
+		var first = them[0]
+		for m in them:
+			if m.world.distance_to(h.world) < first.world.distance_to(h.world):
+				first = m
+		K.mark(first, 10)
+		var want: int = K.marks_on(first)
+		var at0: Vector2 = h.world
+		# (how many stand within 2 tiles of a place where they stand thickest)
+		var thick: int = them.map(func(o): return them.filter(func(m): return m.world.distance_to(o.world) < 2.0).size()).max()
+		var aim := Vector2(1, 0)
+		await _press(1, at0 + aim * 3.0)
+		h.auto_whirl = false
+		var far := 0.0
+		var stood := 0
+		var hurtable := false
+		var secs := 0.0
+		var began := false
+		while secs < 2.0 and (not began or not K.move.is_empty()):
+			await M.get_tree().process_frame
+			secs += M.get_process_delta_time()
+			began = began or not K.move.is_empty()
+			if began and not K.move.is_empty():
+				far = maxf(far, K.move["next"].world.distance_to(at0))
+				hurtable = hurtable or h._invuln <= 0.0
+				stood = them.filter(func(m): return is_instance_valid(m) and m.dead).size()
+		var steps: int = K.chains[-1][0]
+		var near_him: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and not K.is_cut(m) and m.world.distance_to(h.world) < 2.0).size()
+		var near_mid: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(at0) < 2.0).size()
+		_line(steps == want and stood == 0 and far <= 5.4 and not hurtable, "%s: %d marks, %d steps in %.2f s, nobody fell before the last, the furthest %.1f tiles from where he began, never to be hurt" % ["with ten of his talents" if not all.is_empty() else "THE CHAIN", want, steps, secs, far])
+		_line(near_him * 3 <= thick, "he is out of the thick of it: %d within 2 tiles of him, %d where they stood thickest (%d where he began)" % [near_him, thick, near_mid])
+		var order: Array = K.cut_ones.map(func(q): return q["m"])
+		var fell: Array = []
+		var t := 0.0
+		while t < 1.2:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			for m in order:
+				if not fell.has(m) and (not is_instance_valid(m) or m.dead):
+					fell.append(m)
+		_line(fell == order and fell.size() == want, "they fall in the order he went through them: %d of %d" % [fell.size(), want])
+		if not all.is_empty():
+			# (nothing of his winds the count up by itself)
+			_line(K.marks.values().reduce(func(s, e): return s + int(e["n"]), 0) == 0 and K.move.is_empty(), "and it is over: no mark is left by the chain itself")
+	await _fresh()
+	h.talents = []
+	h.talents_changed()
+	var big = _foe(Vector2(2.0, 0), h.avg_hit(1, 1.0) * 2.6)
+	var rest := _crowd_of(8, 2.8, 4.6)
+	K.mark(big, 8)
+	await _hold(big.world, 1.9)
+	_line((not is_instance_valid(big) or big.dead) and K.chains[-1][0] == 6, "a big one takes what it needs (3 of 8) and he goes on: %d steps, %d of the others down" % [K.chains[-1][0], rest.filter(func(m): return not is_instance_valid(m) or m.dead).size()])
+	await _fresh()
+	b = _foe(Vector2(2.0, 0))
+	b.boss = true
+	_crowd_of(8, 2.8, 4.6)
+	K.mark(b, 8)
+	var chains0: int = K.chains.size()
+	# (no gate of his here, and no entrance: he does not wait behind it)
+	await _go(0.02, func() -> void: b.waits = false)
+	b.waits = false
+	K._hold(h.world, Vector2(1, 0), b.world, 1.0, 0, true)
+	await _go(0.6, func() -> void: b.waits = false)
+	_line(_near(_share(b, 1), 4.8) and K.chains.size() == chains0, "a boss: all eight into him, %.0f%%" % (_hit(b) / _one(1) * 100))
+	await _fresh()
+	b = _rabble_at(Vector2(2.0, 0))
+	K.mark(b, 8)
+	await _hold(b.world, 0.4)
+	var left: int = K.loose.reduce(func(s, q): return s + int(q["n"]), 0)
+	_line(K.chains[-1][0] == 1 and K.move.is_empty(), "only one there: one step, and he stands (%d of the marks hang there)" % left)
+	await _fresh()
+	big = _foe(Vector2(2.2, 0.8), h.avg_hit(1, 1.0) * 3.5)
+	var few := _crowd_of(4, 1.4, 3.6)
+	K.mark(few[0], 8)
+	await _press(1, few[0].world)
+	h.auto_whirl = false
+	var through: Array = []
+	for i in 40:
+		await M.get_tree().process_frame
+		for q in K.cut_ones:
+			if not through.has(q["m"]):
+				through.append(q["m"])
+	_line(through.size() == 5 and through[-1] == big and K.chains[-1][0] == 5, "marks enough for all of them (4 light, and 4 for the big one): %d steps, the big one %s" % [K.chains[-1][0], "last" if not through.is_empty() and through[-1] == big else "not last"])
+
+
 func _rules_cannoneer() -> void:
 	await _fresh()
 	var a = _foe(Vector2(5.0, 0))
@@ -474,7 +760,7 @@ func _rules_cannoneer() -> void:
 		a = _foe(Vector2(5.0, 0))
 		b = _foe(Vector2(5.0, [2.0, 3.0, 4.0][s] - 0.2))
 		var c = _foe(Vector2(5.0, -[2.0, 3.0, 4.0][s] - 1.8))
-		K.hold_for = [0.85, 1.65, 2.45][s]
+		K.hold_for = [0.85, 1.4, 2.45][s]
 		await _press(2, home + Vector2(5, 0))
 		await _go(K.hold_for + 1.2)
 		var want: float = [2.0, 3.3, 5.2][s]
@@ -1932,6 +2218,147 @@ func _tree() -> void:
 	await _snap("tree")
 
 
+## `--part=chaintalents --hordes=1`: what each of the talents that touch THE LAST ONE does when it goes on through a crowd.
+func _chaintalents() -> void:
+	await _at("assassin")
+	M._monsters.horde.crowds.clear()
+	# (a chain of eight through a crowd, he with `t` alone; `at`: called as it is over)
+	var go := func(t: Array, extra := Callable()) -> Array:
+		await _fresh()
+		h.talents = t
+		h.talents_changed()
+		if h.roll != null:
+			h.roll.cd = 5.0
+		var them := _crowd_of(30, 1.3, 5.4)
+		if extra.is_valid():
+			extra.call(them)
+		var first = them[0]
+		for m in them:
+			if m.world.distance_to(h.world) < first.world.distance_to(h.world):
+				first = m
+		K.mark(first, 12)
+		await _press(1, home + Vector2(3, 0))
+		h.auto_whirl = false
+		await _go(0.15)
+		while not K.move.is_empty():
+			await M.get_tree().process_frame
+		return them
+	var down := func(them: Array) -> int: return them.filter(func(m): return not is_instance_valid(m) or m.dead).size()
+	var them: Array = await go.call([])
+	await _go(1.0)
+	var plain: int = down.call(them)
+	_line(plain == 8, "nothing: %d fall" % plain)
+	# (he ends at their edge, where now and then nobody stands within the ring's reach of the last one: done again till two do)
+	var by := 0
+	var gone_ := 0
+	var tries := 0
+	while by < 2 and tries < 8:
+		tries += 1
+		them = await go.call(["asburst"])
+		var last_ = K.cut_ones[-1]["m"]
+		by = them.filter(func(m): return is_instance_valid(m) and not m.dead and not K.is_cut(m) and m.world.distance_to(last_.world) <= 2.5).size()
+		await _go(1.0)
+		gone_ = down.call(them)
+	_line(by >= 2 and gone_ > 8, "PARTING CUT: the ring opens at the last of the eight: %d stood within its reach, %d fall in all (chain %d)" % [by, gone_, tries])
+	them = await go.call(["asvanish"])
+	await _go(0.35)
+	var ready_: bool = h.roll == null or h.roll.cd <= 0.0
+	var safe: float = h._invuln
+	await _go(0.9)
+	_line(ready_ and safe > 0.8 and h._invuln <= 0.05, "VANISH: the roll ready, %.2f s from the first that falls, and not again with each of the eight (%.2f left after them)" % [safe, h._invuln])
+	them = await go.call(["asten"])
+	await _go(1.2)
+	_line(down.call(them) == 10 and K.chains[-1][0] == 10, "TEN: %d steps, %d fall" % [K.chains[-1][0], down.call(them)])
+	them = await go.call(["asbehind"])
+	_line(K._sharp == 3, "BEHIND YOU: his next %d stabs are the harder" % K._sharp)
+	them = await go.call(["asvenom", "asnumb", "asspread"], func(all: Array) -> void:
+		for m in all:
+			m.dose(0.4, 4.0))
+	await _go(1.0)
+	var spread: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and m.poison_dps > 0.45).size()
+	_line(spread > 0, "CATCHING: what the fallen had in them goes on to %d who stand" % spread)
+	await _fresh()
+	h.talents = ["aslong"]
+	var a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 2)
+	await _tap(a.world, 0.3)
+	_line(K.loose.size() == 1 and float(K.loose[0]["t"]) > 6.0, "LONG MEMORY: marks with nobody to go to hang there %.1f s" % (float(K.loose[0]["t"]) if not K.loose.is_empty() else 0.0))
+	await _fresh()
+	h.talents = ["asslip", "asagain"]
+	var big = _foe(Vector2(3.0, 0))
+	a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 4)
+	await _hold(a.world, 0.6)
+	_line(K.marks_on(big) == 3 and K.move.is_empty(), "ONCE MORE: a big one that lives through the last of them keeps %d, and he stops there" % K.marks_on(big))
+
+
+## `--part=juggle --hordes=1`: three, six and nine knives into forty of the rabble before him: how many fall, what marks are left, and on how many. Then VANISH: his hold pressed
+## as often as a quick thumb can (every 0.35 s) in a crowd that does not end, for ten seconds: how long of them nothing could have hurt him.
+func _juggle() -> void:
+	await _at("assassin")
+	M._monsters.horde.crowds.clear()
+	for round_ in 2:
+		for s in 3:
+			await _fresh()
+			h.unhurt = true
+			var them: Array = []
+			var k := 0
+			while them.size() < 40 and k < 500:
+				k += 1
+				var m = _rabble_at(Vector2.from_angle(lerpf(-1.0, 1.0, fmod(k * 0.61803 + round_ * 0.37, 1.0))) * lerpf(1.6, 7.5, sqrt(fmod(k * 0.7548777, 1.0))))
+				if m != null:
+					them.append(m)
+			await _big(home + Vector2(5, 0), s + 1, 2.4)
+			var on: Array = them.filter(func(m): return is_instance_valid(m) and K.marks_on(m) > 0).map(func(m): return K.marks_on(m))
+			on.sort()
+			_line(true, "JUGGLING %d knives into 40 of the rabble: %d fall, marks left on those who stand %s" % [K.many(s), them.filter(func(m): return not is_instance_valid(m) or m.dead).size(), on])
+	for all in [[], ["asvanish"], ["asvanish", "asten", "aslong", "asround", "ashome", "assleeves", "asthrough", "asfirst", "asagain"]]:
+		await _fresh()
+		h.talents = all
+		h.talents_changed()
+		var them: Array = []
+		var again := 0.0
+		var t := 0.0
+		var safe := 0.0
+		var fell := 0
+		var n0: int = K.chains.size()
+		while t < 10.0:
+			them = them.filter(func(m): return is_instance_valid(m) and not m.dead)
+			while them.size() < 20:
+				var m = _rabble_at(h.world - home + Vector2.from_angle(randf() * TAU) * randf_range(1.2, 4.0))
+				if m == null:
+					break
+				them.append(m)
+				fell += 1
+			h.life = h.max_life
+			h.auto_attack = true
+			again -= 1.0 / 30.0
+			if again <= 0.0 and K.move.is_empty():
+				h.auto_whirl = true
+				again = 0.35
+			await M.get_tree().process_frame
+			var dt: float = M.get_process_delta_time()
+			t += dt
+			safe += dt if h._invuln > 0.0 else 0.0
+		h.auto_whirl = false
+		h.auto_attack = false
+		_line(safe < 8.0, "his hold every 0.35 s for ten seconds in a crowd without end, %s: %d fell, %d chains, untouchable for %.1f s of the ten" % [all, fell - 20, K.chains.size() - n0, safe])
+
+
+## `--part=movecards`: his three moves as the attacks page reads them out, a picture each, as a phone has it.
+func _movecards() -> void:
+	await _at(str(M._arg("cls")))
+	preload("res://scripts/cards_true.gd").CARDS_TRUE = true
+	h.loadout.refresh()
+	M._inv.toggle()
+	M._inv._page = "attacks"
+	for i in 3:
+		M._inv._press("plate", i)
+		M._inv.queue_redraw()
+		await _go(0.5)
+		await _snap("card_%d" % (i + 1))
+
+
 ## His nine knives with nobody in their way: in the stone, and torn out one after another.
 ## WHAT THE HEAVY MOMENTS COST (`--part=heavy`, with a window): the floor's plain ones by the forty round the hero, he idle; then the Necromancer with all her dead
 ## about her (seven, `ncmore` taken) and as they are sent, or the Cannoneer's Big One, the third step, into the forty (anybody else: his hold at them). A line a phase: the
@@ -1984,6 +2411,17 @@ func _heavy() -> void:
 		await _press(2, home + Vector2(2.5, 0))
 		await _go(2.45)
 		await _measure("forty, the Big One down among them", 1.8)
+	elif c == "assassin":
+		# (his own is in a crowd of the horde: the marks over their heads, then the chain; `--hordes=1`)
+		await _fresh()
+		h.unhurt = true
+		var them := _crowd_of(40, 1.3, 5.4)
+		await _measure("forty of the rabble round him", 2.0)
+		for i in 8:
+			K.mark(them[i * 4], 8)
+		await _measure("forty, eight of them marked in full", 1.5)
+		await _press(1, home + Vector2(3, 0))
+		await _measure("forty, THE CHAIN of eight and their fall", 1.8)
 	else:
 		await _press(1, home + Vector2(2.5, 0))
 		await _measure("forty, his hold", 1.8)

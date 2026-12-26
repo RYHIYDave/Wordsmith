@@ -70,6 +70,9 @@ const WORDS := {
 		"dmpursuit": "Each Burning enemy you roll through reduces Hellgate's cooldown by 1 second.",
 	},
 }
+## (HER CLOCKWORK DRAGONS on, aimed.gd TINK_DRAGONS: no rocket is spoken of)
+const DRAGON_WORDS := {"bombsaway": "Each clockwork dragon sets off a second bomb where it blows up, for 50% of its damage."}
+const DRAGON_TWIG := {"name": "Cluster Dragons", "text": "Each clockwork dragon breaks into 3 small dragons as it blows up. Each small dragon deals 50% of the damage."}
 ## (her turrets, heroes/tinkerer_turrets.gd on: her cards there, but this one)
 const TURRET_WORDS := {"bombsaway": "Salvo also sets down a turret where you stand."}
 const N := {"every": 4.0, "trap": 3.0, "trap_dmg": 1.2, "kill": 1.0, "light": 0.67, "stoke": 1.0}
@@ -80,6 +83,8 @@ static func text(cls: String, id: String) -> String:
 		return ""
 	if cls == "tinkerer" and preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
 		return str(TURRET_WORDS.get(id, ""))
+	if cls == "tinkerer" and Aimed.dragons() and DRAGON_WORDS.has(id):
+		return str(DRAGON_WORDS[id])
 	return str(WORDS.get(cls, {}).get(id, ""))
 
 
@@ -97,6 +102,8 @@ static func lay(cls: String, t: Dictionary) -> void:
 		if NAMES.get(cls, {}).has(x["id"]):
 			x["name"] = NAMES[cls][x["id"]]
 	var d: Dictionary = TWIGS.get(cls, {})
+	if cls == "tinkerer" and Aimed.dragons():
+		d = d.merged(DRAGON_TWIG, true)
 	if d.is_empty() or by.has(d["id"]) or not by.has(d["from"]):
 		return
 	(t["talents"] as Array).append({"id": d["id"], "name": d["name"], "text": d["text"], "word": null, "big": false, "path": d["path"], "at": (d["at"] as Array).duplicate(),

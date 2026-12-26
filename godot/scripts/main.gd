@@ -218,6 +218,8 @@ var hero_mode := "normal"
 ## `entry`: the run as he came into this floor ({} in town); `deaths`: the heroes lost (meta); `wake_note`: the line he wakes to.
 var entry := {}
 var deaths := 0
+## THE CHALK ON THE START SCREEN'S WALL: the levels brought to their end by the heroes of this save, the lost ones' too (title_anew.gd chalk; meta).
+var chalk := {}
 
 
 ## ENDLESS MODE (game/endless.ts; game.ts endless, endlessFloor, inEndless, nextEndless, power, tough, storyHere): past the last
@@ -1163,6 +1165,9 @@ static func files_of(where: String) -> String:
 
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
+	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
+	if where == "floor9" and TrollCity.ON:
+		return TrollCity.FILES
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
 	if where.begins_with("floor") and where.substr(5).is_valid_int() and open_rooms_on(int(where.substr(5))):
@@ -1516,6 +1521,9 @@ func _ready() -> void:
 	# (THE RANGER PAINTED ANEW: `--rangeranew=1` on for a run: hero.gd RANGER_ANEW)
 	# (set either way: its setter tells the feather, tails.gd BARBS, which a new first value of its own would not)
 	Hero.RANGER_ANEW = Hero.RANGER_ANEW if _arg("rangeranew") == "" else _arg("rangeranew") == "1"
+	# (HIS SIX ANIMALS PAINTED ANEW: `--animalsanew=1` on for a run: companions.gd COMPANIONS_ANEW)
+	if _arg("animalsanew") != "":
+		preload("res://scripts/companions.gd").COMPANIONS_ANEW = _arg("animalsanew") == "1"
 	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
 	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
 	# (FLOOR 10'S WAY IN TO ITS BOSS: `--f10gate=1` on for a run, `=0` off: act1/f10_gate.gd F10_GATE)
@@ -1539,6 +1547,9 @@ func _ready() -> void:
 	# machine by an earlier one, and `--swipehold` is over it)
 	# (SWIPE AND HOLD FOR EVERY HERO, off: `--swipeholdall=1` on for a run, or the test page's row; it takes the TRY row's place: aimed.gd SWIPE_HOLD_ALL)
 	const AimedAll := preload("res://scripts/aimed.gd")
+	# (THE TINKERER'S SALVO MADE ANEW, her clockwork dragons, off: `--tinkdragons=1` on for a run: aimed.gd TINK_DRAGONS)
+	if _arg("tinkdragons") != "":
+		AimedAll.TINK_DRAGONS = _arg("tinkdragons") == "1"
 	if _arg("swipeholdall") != "":
 		AimedAll.SWIPE_HOLD_ALL = _arg("swipeholdall") == "1"
 	# (THE SIX NEW HEROES are played with it, so their switch turns it on with it: heroes/six.gd)
@@ -1577,6 +1588,8 @@ func _ready() -> void:
 	# (THE SIX NEW HEROES, off: `--heroes6=1` on for a run, then `--cls=<id>`; `--heroes6open=1` none of them for sale: heroes/six.gd)
 	if _arg("heroes6") != "":
 		SixHeroes.HEROES6 = _arg("heroes6") == "1"
+	# (THE NECROMANCER DESIGNED NEW, off: heroes/six_art.gd NECRO_NEW)
+	preload("res://scripts/heroes/six_art.gd").NECRO_NEW = _arg("necronew") == "1"
 	SixHeroes.OPEN = _arg("heroes6open") == "1"
 	if _arg("sixshut") == "0":
 		SixHeroes.SHUT = []
@@ -1711,6 +1724,12 @@ func _ready() -> void:
 	# (THE WARDEN DRAWN ANEW, off: `--wardenredraw=1`: act1/warden2.gd)
 	if _arg("wardenredraw") != "":
 		preload("res://scripts/act1/warden2.gd").WARDEN_REDRAW = _arg("wardenredraw") == "1"
+	# (WHERE A BOSS WILL STRIKE, SAID BY THE ROOM ITSELF, off: `--roomsigns=1`: room_signs.gd)
+	# (AN ANSWER TO ONE WHO KEEPS AWAY, off: `--fromfar=1`: from_far.gd)
+	if _arg("fromfar") != "":
+		preload("res://scripts/from_far.gd").ON = _arg("fromfar") == "1"
+	if _arg("roomsigns") != "":
+		preload("res://scripts/room_signs.gd").ON = _arg("roomsigns") == "1"
 	# (THE WARDEN WEARS THE PRISON, his new body and his new fight, off: `--wardenanew=1`: act1/warden_anew.gd)
 	if _arg("wardenanew") != "":
 		preload("res://scripts/act1/warden_anew.gd").WARDEN_ANEW = _arg("wardenanew") == "1"
@@ -1765,6 +1784,9 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, ON: `--queenintro=0` for a run without: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (WIND, FOG AND DARK PAINTED, in the Carrion Queen's fight anew and the end boss's: `--windanew=0` for a run as they were: wind_anew.gd)
+	if _arg("windanew") != "":
+		load("res://scripts/wind_anew.gd").WIND_ANEW = _arg("windanew") == "1"
 	# (THE FLESHMANCER'S ENTRANCE, ON: `--fleshintro=0` for a run without: boss_cines/fleshmancer.gd)
 	if _arg("fleshintro") != "":
 		load("res://scripts/boss_cines/fleshmancer.gd").FLESH_INTRO = _arg("fleshintro") == "1"
@@ -1815,6 +1837,9 @@ func _ready() -> void:
 	# (his life bar and his thumb's mark put away in every entrance, ON: `--herobaroff=0` for a run with them: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
+	# (a film with nothing on the glass: bare_film.gd)
+	if _arg("barefilm") != "":
+		preload("res://scripts/bare_film.gd").ON = _arg("barefilm") == "1"
 	# (THE FLESHMANCER PAINTED ANEW, off: `--fleshanew=1`: fleshmancer_anew.gd FLESH_ANEW)
 	if _arg("fleshanew") != "":
 		preload("res://scripts/fleshmancer_anew.gd").FLESH_ANEW = _arg("fleshanew") == "1"
@@ -1873,6 +1898,11 @@ func _ready() -> void:
 	# (THE MENUS PAINTED ANEW, off till they are all there: slate.gd)
 	if _arg("menusanew") != "":
 		preload("res://scripts/slate.gd").ON = _arg("menusanew") == "1"
+	# (THE START SCREEN PAINTED ANEW, four stills to choose from, title_anew.gd: off; `--titleanew=1` to `4`)
+	if _arg("titleanew") != "":
+		preload("res://scripts/title_anew.gd").PIC = clampi(int(_arg("titleanew")), 0, 4)
+	if _arg("titlealive") != "":
+		preload("res://scripts/title_anew.gd").LIVE = _arg("titlealive") == "1"
 	if _arg("warrioranew") != "":
 		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
@@ -1901,15 +1931,23 @@ func _ready() -> void:
 	# (THE ROLLER, her Golem with her new look, moves and turrets, heroes/tinkerer_roller.gd: `--roller=0` today's in his place, to measure him against)
 	if _arg("roller") != "":
 		load("res://scripts/heroes/tinkerer_roller.gd").ON = _arg("roller") == "1"
-	# (THE RAT KING FIGHTS AS THE GIANT HE IS, off till his yes: `--ratkinggiant=1`: act2/ratking.gd RATKING_GIANT)
-	if _arg("ratkinggiant") != "":
-		load("res://scripts/act2/ratking.gd").RATKING_GIANT = _arg("ratkinggiant") == "1"
+	# (THE RAT KING'S NEW FIGHT, a heap of rats tied by their tails, off: act2/ratking_fight.gd)
+	if _arg("ratkingfight") != "":
+		preload("res://scripts/act2/ratking_fight.gd").RATKING_FIGHT = _arg("ratkingfight") == "1"
 	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
+	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
+	if _arg("chiefjungle") != "":
+		TrollCity.ON = _arg("chiefjungle") == "1"
 	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
 	if _arg("gqueenfight") == "1":
 		preload("res://scripts/gqueen_anew.gd").fight_on()
+	# (THE SIGNS OF THE FINISHED BOSSES, for one who stands far off, off: `--farsigns=1`: boss_signs.gd)
+	if _arg("farsigns") != "":
+		preload("res://scripts/boss_signs.gd").FAR_SIGNS = _arg("farsigns") == "1"
+	if _arg("laying") != "":
+		preload("res://scripts/boss_signs.gd").LAID = int(_arg("laying"))
 	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
 	preload("res://scripts/anew.gd").fights_flag(_arg)
 	# (THE DROWNED EYE, HE EATS THE FLOOR, alone for a run: `--eyefight=1`, and floor 10 painted anew under it: act1/eye_feast.gd)
@@ -1917,6 +1955,8 @@ func _ready() -> void:
 		preload("res://scripts/act1/eye_feast.gd").EYE_FIGHT = true
 		if not PrisonWhole.Places.ON.has(10):
 			PrisonWhole.Places.ON = PrisonWhole.Places.ON + [10]
+	# (his water is his fight's, whichever flag turned it on)
+	preload("res://scripts/act1/fen_water.gd").turn_on(preload("res://scripts/act1/eye_feast.gd").EYE_FIGHT)
 	# (their life by which hero comes: `--whocomes=0` without: who_comes.gd)
 	# (and how long they last: `--bosslife=0`, for measuring, the life their makers gave them: who_comes.gd LIFE_FOR_LENGTH)
 	if _arg("bosslife") != "":
@@ -2065,7 +2105,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
@@ -2288,6 +2328,9 @@ func title_up(first: String) -> Node:
 	# (A SAVE EACH, its switch on: every hero with a save of his own, the one in play among them, for the class cards)
 	if Save.each_on(self):
 		for c in Save.others:
+			# (a hero whose seat is shut: kept in the file, on no card)
+			if SixHeroes.not_here(str(c)):
+				continue
 			ts.saves[c] = OneRun.line_of(self, Save.others[c]) if OneRun.on() else Save.line_of(Save.others[c])
 		if not _restored.is_empty():
 			ts.saves[hero.cls] = OneRun.line_of(self, _restored) if OneRun.on() else Save.line_of(_restored)
@@ -2863,6 +2906,7 @@ const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
 const CampAnew := preload("res://scripts/camp_anew.gd")
 const RimAnew := preload("res://scripts/rim_anew.gd")
+const TrollCity := preload("res://scripts/jungle/troll_city.gd")
 var prison_anew = null
 
 
@@ -3078,6 +3122,8 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = CampAnew.new()
 		if RimAnew.here(where, look.place):
 			prison_anew = RimAnew.new()
+		if TrollCity.here(where, look.place):
+			prison_anew = TrollCity.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero
@@ -3384,6 +3430,7 @@ func _build(where: String, arrive: String) -> void:
 	for m in monsters.list:
 		kinds[m.kind] = true
 	perils.warm(kinds.keys())
+	preload("res://scripts/room_signs.gd").learn(perils, kinds.keys(), hero)
 	await Ahead.breath("films asked for")
 	hero.monsters = monsters
 	_monsters = monsters
@@ -5797,12 +5844,12 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
-const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
-	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
-	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
+const ANEW_CHECKS := {"nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
+	"ratkingdeadly": "check_ratking_deadly", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
+	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
 	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "golemright": "check_golem_right", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
-	"pairpainted": "check_pair_anew"}
+	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who"}
 
 
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has
@@ -5811,6 +5858,16 @@ const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_ane
 ## marksman (his line of aim, his great arrow), the Warden (his bolts, the Lockdown's shadows and its bars, the dead he
 ## calls). Each picture at twice the size; then the game quits, saying which moves were made.
 func _shoot(hero: Hero, dir: String) -> void:
+	# (A HERO WHO FIGHTS FROM FAR, laid over whichever boss's check is run: check_ranged_hand.gd, tools/ranged_runs.sh)
+	if _arg("rangedhand") != "":
+		var ranged = load("res://scripts/check_ranged_hand.gd").new()
+		ranged.begin(self, hero, _arg("rangedhand"), dir)
+		add_child(ranged)
+	# (EACH OF A BOSS'S WARNINGS PICTURED, with him and the hero and without: check_room_signs.gd)
+	if _arg("signs") != "":
+		var signs = load("res://scripts/check_room_signs.gd").new()
+		signs.begin(self, _arg("signs"), dir)
+		add_child(signs)
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
 	if _arg("only") == "words":
@@ -5868,6 +5925,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)
 	if _arg("only") == "rangerrun":
 		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HIS SIX ANIMALS PAINTED ANEW, in the game as it runs: check_animals.gd, --only=animals --cls=ranger)
+	if _arg("only") == "animals":
+		await preload("res://scripts/check_animals.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RANGER PAINTED ANEW, beside today's, on a dark floor and a light one: check_ranger_anew.gd, --only=rangeranew --cls=ranger)
@@ -5937,6 +5999,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE START SCREEN: check_title.gd; and the real way of it, a saved hero, CONTINUE, and a new hero over him: title_live)
 	if _arg("only") == "title_live":
 		await preload("res://scripts/check_title.gd").new().live(self, hero, dir)
+		return
+	# (THE LIVING START SCREEN, picture 1 of title_anew.gd: check_title_alive.gd; its film)
+	if _arg("only") == "titlealive":
+		await load("res://scripts/check_title_alive.gd").new().run(self, hero, dir)
+		get_tree().quit()
 		return
 	# (A SAVE EACH, AS IN PLAY: check_save_each_live.gd, the game begun again between its steps)
 	if _arg("only") == "saveeach_live":
@@ -6227,6 +6294,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_big_moves.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "salvo":
+		await preload("res://scripts/check_salvo.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "bigtalents":
 		await preload("res://scripts/check_big_talents.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6275,6 +6346,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/film_nun.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "necrofilm":
+		await load("res://scripts/film_necro.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "bossend":
 		await load("res://scripts/check_boss_end.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6285,6 +6360,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "queenfilm":
 		await load("res://scripts/film_queen.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "herofilm":
+		await load("res://scripts/film_hero.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "twoholds":
@@ -7049,10 +7128,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "amalgamposes":
 		await preload("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	if _arg("only") == "ratkingposes":
-		await preload("res://scripts/check_ratking_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)

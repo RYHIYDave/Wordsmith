@@ -60,6 +60,13 @@ static func now() -> bool:
 	return ON and Anew.ON and TK.TINK_TURRETS and load("res://scripts/painted_moves.gd").ON
 
 
+## HIS SOUNDS (tinkerer.gd hers), and how long before the moment each begins (seconds): his fist lands so far into each of the first five, so far into the sixth; his
+## rolling is so long and slows to its end: as he has less far to go, only the end of it is heard.
+const FIST := 0.03
+const SIXTH := 0.14
+const ROLLS := 1.13
+
+
 func _init(k) -> void:
 	_kit = weakref(k)
 	h = k.h
@@ -100,7 +107,7 @@ func send(i: int, to: Vector2, frac: float) -> void:
 	told["sent"] += 1
 	if g["act"] != "arrive" and g["act"] != "jump":
 		_off(g)
-	kit._sfx("whistle", 0.7)
+	kit.hers("whistle", "whistle", 0.7)
 	kit._plant_over()
 
 
@@ -109,7 +116,10 @@ func _new(i: int, frac: float) -> Dictionary:
 	var seat := 0
 	while kit._up().any(func(q): return int(q["seat"]) == seat):
 		seat += 1
-	var p: Vector2 = kit._stand_near(h.world - h.face * 0.7 + Vector2(-h.face.y, h.face.x) * (1.0 if seat == 0 else -1.0))
+	# (he drops in on the side of her that is farther from the eye: she is not hidden as she whistles; a second one on the other)
+	var by_ := Vector2(-h.face.y, h.face.x)
+	var far := -1.0 if by_.x + by_.y > 0.0 else 1.0
+	var p: Vector2 = kit._stand_near(h.world - h.face * 0.7 + by_ * (far if seat == 0 else -far))
 	return {"id": kit._next_golem, "x": p.x, "y": p.y, "fx": h.face.x, "fy": h.face.y, "act": "arrive", "act_t": 0.0, "did": false, "target": null, "ax": p.x, "ay": p.y,
 		"cannon_cd": 0.0, "jump_cd": 0.0, "walked": 0.0, "skill": i, "seat": seat, "jx": p.x, "jy": p.y, "twin": 0, "echo": 0.0, "grow_t": 0.0, "over_t": 0.0,
 		"zap_t": 1.0, "held": -1.0, "ch_frac": frac, "skid": 0.0, "shot_age": 9.0, "over": {}, "foe": null, "swing": 0.0}
@@ -118,6 +128,8 @@ func _new(i: int, frac: float) -> Dictionary:
 # ---------------------------------------------------------------------------------------------------------------- what he does
 
 func _act(g: Dictionary, what: String) -> void:
+	if what == "fold":
+		kit.hers("roller_shuts", "", 0.0)
 	g["act"] = what
 	g["act_t"] = 0.0
 	g["did"] = false
@@ -207,7 +219,8 @@ func step(g: Dictionary, dt: float, gdt: float) -> void:
 		"arrive":
 			if t >= float(N["fall"]):
 				kit._say({"t": "rollerDrop", "x": g["x"], "y": g["y"]})
-				kit._sfx("slam", 0.45)
+				if _none("roller_in"):
+					kit._sfx("slam", 0.45)
 				_act(g, "roll")
 				g["over"] = {}
 				g["roll_t"] = 0.0
@@ -306,6 +319,9 @@ func _roll(g: Dictionary, dt: float, gdt: float) -> void:
 				g["arc"] = 0.0
 			else:
 				goal = out
+	if float(g["roll_t"]) == 0.0:
+		g["roll_t"] = 1e-4
+		_rolls_heard(at(g).distance_to(goal) / float(N["pace"]))
 	g["roll_t"] = float(g["roll_t"]) + gdt
 	var was := at(g)
 	var fast: float = gdt / maxf(dt, 1e-5)
@@ -323,7 +339,7 @@ func _roll(g: Dictionary, dt: float, gdt: float) -> void:
 		g["show_a"] = rad_to_deg(atan2(float(g["fy"]), float(g["fx"])))
 		_act(g, "open")
 		kit._say({"t": "rollerOpen", "x": g["x"], "y": g["y"]})
-		kit._sfx("trapSet", 0.6)
+		kit.hers("roller_opens", "trapSet", 0.6)
 
 
 ## Whoever stands in his way is rolled over, once each time he goes, and knocked aside.
@@ -347,7 +363,32 @@ func _through(g: Dictionary, was: Vector2) -> void:
 		if is_instance_valid(m) and not is_same(m, g.get("foe")):
 			m.throw_from(m.world - way.normalized().rotated((side if side != 0.0 else 1.0) * 1.1), 0.9, 0.18)
 		kit._say({"t": "rollerOver", "x": m.world.x, "y": m.world.y, "fx": way.x, "fy": way.y})
-		kit._sfx("golemPunch", 0.5)
+		kit.hers("roller_blow", "golemPunch", 0.5, -5.0)
+
+
+func _none(what: String) -> bool:
+	return h.sfx._takes_of("tink_" + what).is_empty()
+
+
+## He rolls for `secs`: so much of his rolling as ends when he is there.
+func _rolls_heard(secs: float) -> void:
+	if _none("roller_in") or secs < 0.12:
+		return
+	kit.hers("roller_in", "", 0.0)
+	var p = h.sfx.last_player
+	if p != null and p.playing and p.stream != null and p.stream.resource_path.get_file().begins_with("tink_roller_in") and secs < ROLLS:
+		p.seek(ROLLS - secs)
+
+
+## The next of his six blows, heard so long before it lands that it lands with his fist (if there is still somebody before him).
+func _blow_heard(g: Dictionary, f: float) -> void:
+	var k: int = g["hit_n"]
+	if k >= 6 or int(g.get("told_n", -1)) == k or _none("roller_blow") or f < float(HITS[k]) - (SIXTH if k == 5 else FIST) * 30.0:
+		return
+	if not h.monsters.list.any(func(m): return fights(m) and _before(g, m, 0.35)):
+		return
+	g["told_n"] = k
+	kit.hers("roller_sixth" if k == 5 else "roller_blow", "", 0.0, 1.5 if k == 2 else 0.0)
 
 
 ## Whether `m` is before him, within his fists' reach (and `more`).
@@ -361,6 +402,7 @@ func _before(g: Dictionary, m, more := 0.0) -> bool:
 func _punch(g: Dictionary) -> void:
 	_act(g, "punch")
 	g["hit_n"] = 0
+	g["told_n"] = -1
 
 
 func _blows(g: Dictionary, gdt: float) -> void:
@@ -376,6 +418,7 @@ func _blows(g: Dictionary, gdt: float) -> void:
 			var p: Vector2 = h.map.slide(at(g), 0.3, way)
 			g["x"] = p.x
 			g["y"] = p.y
+	_blow_heard(g, f)
 	while int(g["hit_n"]) < 6 and f >= float(HITS[int(g["hit_n"])]):
 		var k: int = g["hit_n"]
 		g["hit_n"] = k + 1
@@ -408,10 +451,15 @@ func _blow(g: Dictionary, k: int) -> bool:
 	var p: Vector2 = hit[0].world
 	told["blow"] += 1
 	kit._say({"t": "rollerBlow", "x": p.x, "y": p.y, "x0": g["x"], "y0": g["y"], "fx": face.x, "fy": face.y, "big": big, "sixth": k == 5, "grown": kit.golem_grow(g)})
-	kit._sfx("golemPunch", 1.0 if big else 0.6)
+	var own_ := not _none("roller_blow")
+	if not own_:
+		kit._sfx("golemPunch", 1.0 if big else 0.6)
+	elif int(g.get("told_n", -1)) != k:
+		kit.hers("roller_sixth" if k == 5 else "roller_blow", "", 0.0)
 	var third: bool = h.cw.blow(i) if h.cw != null else false
 	if big:
-		kit._sfx("slam", 0.7 if k == 5 else 0.45)
+		if not own_:
+			kit._sfx("slam", 0.7 if k == 5 else 0.45)
 		kit._thump(3.5 if k == 5 else 2.0, p)
 		if k == 5 and coil:
 			# (the beam is the sixth: along it, not all round)
@@ -499,8 +547,11 @@ func _place(g: Dictionary) -> Vector2:
 	return p if kit._stands(p) and (h.monsters == null or h.monsters.sees(h.world, p)) else h.world - h.face * 0.6
 
 
+## (a film, film_hero.gd: he stays by her, whoever comes near)
+static var kept := false
+
 func _called(g: Dictionary) -> bool:
-	if h.monsters == null or h.in_town:
+	if h.monsters == null or h.in_town or kept:
 		return false
 	var m = _nearest(h.world, float(N["guard"]), g)
 	if m == null:
@@ -515,7 +566,7 @@ func _stand(g: Dictionary, dt: float) -> void:
 	# (sent to an empty place, he holds it a moment before he comes home)
 	if float(g.get("sent", 0.0)) > 0.0:
 		g["sent"] = maxf(0.0, float(g["sent"]) - dt * 0.4)
-		var m = _nearest(at(g), float(N["next"]), g)
+		var m = null if kept else _nearest(at(g), float(N["next"]), g)
 		if m != null:
 			g["foe"] = m
 			g["sent"] = 0.0

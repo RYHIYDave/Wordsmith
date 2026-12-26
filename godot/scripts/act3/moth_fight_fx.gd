@@ -87,6 +87,62 @@ void fragment() {
 }
 """
 
+## THE PALE LIGHT BEHIND HER in her last night (boss_signs.gd, off): the moon has found the fog where she is, in torn banks, brightest at her back; against it one sees her wings, and
+## what flies with her.
+const MOON := """
+shader_type canvas_item;
+render_mode blend_add, unshaded;
+uniform vec2 c = vec2(0.0);
+uniform float k = 0.0;
+uniform float clock = 0.0;
+uniform vec3 tower = vec3(0.0, 0.0, 1.0);
+varying vec2 at;
+void vertex() { at = VERTEX; }
+float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + 1.7) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 p = floor(at / 2.0) * 2.0, d = (p - c) / vec2(400.0, 265.0);
+	float bank = vn(p / vec2(120.0, 46.0) + vec2(clock * 0.10, 0.0)) * 0.62 + vn(p / vec2(44.0, 17.0) - vec2(clock * 0.17, 3.0)) * 0.30;
+	float v = 1.12 - length(d) + (bank - 0.46) * 0.75;
+	float s = floor(clamp(v, 0.0, 1.0) * 6.0) / 6.0;
+	// (it is in the fog, behind; on the tower's own stones only a little of it falls)
+	vec2 e = (at - tower.xy) / vec2(tower.z, tower.z * 0.5);
+	if (dot(e, e) < 1.0 || (abs(e.x) < 1.0 && e.y > 0.0)) { s *= 0.40; }
+	COLOR = vec4(mix(vec3(0.34, 0.36, 0.60), vec3(0.74, 0.76, 0.90), s) * s * k, 1.0);
+}
+"""
+const Signs := preload("res://scripts/boss_signs.gd")
+var _moon: Polygon2D = null
+var _moon_k := 0.0
+
+
+## (it comes with her last act, and follows her slowly, as light does that is far behind)
+func _moonlit(dt: float) -> void:
+	if not Signs.FAR_SIGNS or m == null or not is_instance_valid(m):
+		return
+	var here: bool = of.stage == 3 and not m.dead and not of.move in ["last", "spin", "cocoon", "burst"]
+	_moon_k = move_toward(_moon_k, 1.0 if here else 0.0, dt / 1.6)
+	if _moon == null:
+		if _moon_k <= 0.0:
+			return
+		_moon = Polygon2D.new()
+		_moon.polygon = PackedVector2Array([Vector2(-640, -430), Vector2(640, -430), Vector2(640, 430), Vector2(-640, 430)])
+		_moon.material = _made(MOON)
+		add_child(_moon)
+		move_child(_moon, 0)
+		_moon.add_to_group("boss_signs")
+		_moon_at = at(of.pos) - Vector2(0, 150.0 + of.up)
+	_moon.visible = _moon_k > 0.0 and not Signs.mute
+	_moon_at = _moon_at.lerp(at(of.pos) - Vector2(0, 150.0 + of.up), 1.0 - exp(-dt * 2.4))
+	_moon.polygon = PackedVector2Array([_moon_at + Vector2(-640, -430), _moon_at + Vector2(640, -430), _moon_at + Vector2(640, 430), _moon_at + Vector2(-640, 430)])
+	_moon.material.set_shader_parameter("c", _moon_at)
+	_moon.material.set_shader_parameter("k", _moon_k * 1.0)
+	_moon.material.set_shader_parameter("clock", clock)
+	var T := at(of.top)
+	_moon.material.set_shader_parameter("tower", Vector3(T.x, T.y, (of.top_r + 0.9) * 45.26))
+
+
+var _moon_at := Vector2.ZERO
 var of = null
 var m = null
 var clock := 0.0
@@ -322,6 +378,7 @@ func _process(dt: float) -> void:
 	if m == null or not is_instance_valid(m):
 		return
 	clock += dt
+	_moonlit(dt)
 	for b in bits:
 		b[6] += dt
 		b[0] += b[2] * dt

@@ -126,6 +126,15 @@ func go(_n: int, _at: Vector2) -> void:
 	pass
 
 
+## A charge let go of, asked before it goes: true, and he has to stop and plant himself first (`st` "plant", his file's own doing); then planted() each frame till it is true.
+func plants() -> bool:
+	return false
+
+
+func planted(_dt: float) -> bool:
+	return true
+
+
 ## Each frame of the blow, `k` 0 to 1.
 func going(_dt: float, _k: float) -> void:
 	pass
@@ -253,10 +262,21 @@ func step(dt: float, hooked: bool, way: Vector2) -> bool:
 			if not hold.held or t >= float(D["longest"]):
 				if str(D["kind"]) == "channel":
 					_close()
-				else:
+				elif not plants():
 					_let_go()
 				return st != ""
 			return float(D["walk"]) <= 0.0
+		"plant":
+			# (let go of as he walked: he stops, turns to his aim and plants himself; then as ever)
+			t += dt
+			if hooked or not h.alive or h.frozen_t > 0.0:
+				_spend()
+				st = ""
+				ended(true)
+				return false
+			if planted(dt):
+				_let_go()
+			return st != ""
 		"go":
 			t += dt
 			if bool(D["safe"]) and h.move_safe():
@@ -799,7 +819,8 @@ class _Fx extends Node2D:
 	func _draw() -> void:
 		var here: Vector2 = m.h.position
 		m._draw_ghosts(self, here)
-		m.draw_mark(self, here)
+		if not preload("res://scripts/bare_film.gd").ON:
+			m.draw_mark(self, here)
 		m.draw_more(self, here)
 		get_child(0).queue_redraw()
 
@@ -808,5 +829,6 @@ class _Mark extends Node2D:
 	var m
 
 	func _draw() -> void:
-		m.draw_mark(self, m.h.position, false)
+		if not preload("res://scripts/bare_film.gd").ON:
+			m.draw_mark(self, m.h.position, false)
 		m.draw_over(self, m.h.position)

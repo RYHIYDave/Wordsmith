@@ -2,10 +2,10 @@
 ## src/art/glass_queen_entrance.ts, baked by tools/bake_gqueen_entrance.ts). Behind GQUEEN_INTRO, off: `--gqueenintro=1`.
 ## HER HALL IS EMPTY as you come (`wait`): she is not to be seen in it from the moment the floor is laid. He walks up to her great glass.
 ##   HE ALONE in it: his own image, turned as he turns, in his own light, on the hall's own floor. He believes in it; so do we.
-##   SHE IS THERE, behind his image, her hand on its shoulder, as she speaks: "Looking-glass, Looking-glass". He looks round: nobody.
-##   "On the wall": she looks from him to us. Then round him, to the inside of the glass, and THROUGH it, asking: her face, a hand on each side of
+##   SHE IS THERE, behind his image, her hand on its shoulder. She says nothing. He looks round: nobody.
+##   She looks from him to us. Then round him, to the inside of the glass, and THROUGH it: her face, a hand on each side of
 ##   the frame, the whole of her; the glass bursts out past its frame with her; high over him, one hand on it still, the other raised, open.
-##   SHE COMES DOWN, on the silence after "all?": her glass, and every glass in the hall after it, down the row, white and then black with cracks. In
+##   SHE COMES DOWN, in silence: her glass, and every glass in the hall after it, down the row, white and then black with cracks. In
 ##   none of them is there a hero. Her name; her fight's own stand. He has given ground all the while: five tiles.
 ## IT TOUCHES NOBODY. The cracks close in the fight's first second: her hall's own glasses are under them, untouched.
 ## THE HALL HAS ONE LAYING (assets/floor18): her glass at 133.2, 44.5, facing +x, at the head of the runner; the doorway he comes in by is four
@@ -20,16 +20,12 @@ static var GQUEEN_INTRO := false
 const Iso := preload("res://scripts/iso.gd")
 const QN := preload("res://scripts/act3/gqueen.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
-const PF := preload("res://scripts/pixel_font.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const T := preload("res://scripts/gqueen_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "gqueen_entrance"
 ## (SHE PAINTED ANEW, off: the same scene with the new figure in it: gqueen_anew.gd, src/art/gqueen_anew_entrance.ts)
 const Anew := preload("res://scripts/gqueen_anew.gd")
-## (her line as it is spoken: what of it is written, from when: her voice's own pauses)
-const SAID := [[0.0, "Looking-glass,"], [1.02, "Looking-glass,"], [2.2, "on the wall,"], [3.48, "who in this land"], [4.62, "is the fairest"], [5.45, "of all?"]]
-const LINE := "Looking-glass, Looking-glass, on the wall, who in this land is the fairest of all?"
 ## (between one glass and the next down the row)
 const RUN := 0.095
 
@@ -41,14 +37,11 @@ const ENTRANCE := {
 	"way": "door",
 	"long": T.LONG,
 	"breath": 1.4,
-	"no_ring": true,
-	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
+	"no_ring": true, "no_line": true,
+	"zoom": 1.0, "ease": 7.0,
 	"open": [[T.FROM, T.LONG]],
 	"flips": 2,
-	## (she is in her glass, her line beside its frame)
-	"line_gap": 115,
 	"beats": [
-		{"t": T.LINE, "do": "own", "fn": "her_line", "secs": 6.4, "says": true},
 		{"t": T.FROM, "do": "clip", "clip": "scene", "from": 0.004},
 		{"t": T.FACE - 0.12, "do": "own", "fn": "water"},
 		{"t": T.BURST, "do": "own", "fn": "burst"},
@@ -72,11 +65,6 @@ static func _low(c, name: String, db: float, pitch: float) -> void:
 	sfx.play(name, db)
 	if sfx.last_player != null:
 		sfx.last_player.pitch_scale = pitch
-
-
-static func her_line(c, b) -> void:
-	c.m.call_line(LINE, float(b["secs"]))
-	c.m._said = SAID[0][1]
 
 
 ## The glass giving, as water does.
@@ -266,15 +254,6 @@ class Scene extends Node:
 			m.mgr.hero.self_modulate.a = 0.0
 		# (till she is out on the floor her pictures are the scene's own to show: her shadow comes with her, not before her)
 		m._sprite.visible = t >= T.GREAT - 0.15 and str(m._list) == "scene"
-		if t >= T.LINE and float(m._said_t) > 0.0:
-			for q in SAID:
-				if t - T.LINE >= float(q[0]):
-					m._said = q[1]
-			# (gone as she comes down)
-			m._said_t = minf(m._said_t, maxf(0.001, T.CRACK - 0.02 - t))
-			# (each piece of it beginning where the first did, beside her)
-			if m._say_kept.has("at") and not bool(m._say_kept["at"]["tail"]) and float(m._say_kept["at"]["x"]) > 0.0:
-				m._say_kept["at"]["x"] = 14.0 + (PF.width(m._said) + 10.0) / 2.0
 		if not c.waiting:
 			_him(t)
 		_glass(t, P)

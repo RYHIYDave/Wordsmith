@@ -21,43 +21,6 @@
 extends "res://scripts/act1/act1.gd"
 
 const FloorMap := preload("res://scripts/floor_map.gd")
-const Ink := preload("res://scripts/act2/ratking_ink.gd")
-const Rats := preload("res://scripts/act2/ratking_rats.gd")
-const Riders := preload("res://scripts/act2/ratking_riders.gd")
-## THE GIANT (the owner's word on the film of his entrance, 22 Dec 2026: “It’s very cool but it makes the actual boss look inadequate
-## lol”): the King his entrance ends with, one enormous rat made of three hundred, fights his fight: the same moves, clocks, warnings,
-## life and harm; his body, what he strikes and how near he comes fitted to one another (FIT). His pictures act2/ratking_ink.gd, what goes
-## with him act2/ratking_rats.gd. OFF: `--ratkinggiant=1` (main.gd). Set before his floor is made.
-static var RATKING_GIANT := false:
-	set(on):
-		RATKING_GIANT = on
-		_fit(on)
-## (what the giant's body changes, tiles, degrees: today's kept in WAS)
-const FIT := {"GAIT": {"stopAt": 3.6, "cycle": 0.25}, "BITE9": {"near": 1.6, "reach": 5.1, "arc": 68.0, "mark": 0.0}, "ROLL9": {"half": 1.4, "endR": 2.6, "mark": 0.01},
-	"UNKNOT9": {"ring": 4.0}, "WORDS": {"from": 2.7, "rise": 25.0}, "UNKNOT": {"near": 3.4, "far": 5.4, "apart": 5.0, "room": 1.9},
-	"far": [4.8, 12.0, 0.0, 9.0], "near": [0.0, 3.2, 2.2, 0.0], "r": 1.9,
-	"dmg": [0.56, 0.5, 0.66, 0.2]}
-## (HE STANDS OPEN, so many seconds, after a pair, after his roll, and as he has heaped himself up again: he does nothing, and can be struck)
-const OPEN := 1.3
-## (HARDER BY WHAT HE DOES, not by more life: under two thirds of it a bite is followed by another at once, he turned on the hero afresh;
-## under a third his roll comes back)
-const AGAIN := {"bite": 0.66, "roll": 0.34}
-static var _was := {}
-## (how hard each lands: the hold, the kick, how far whoever it strikes is thrown, in shares of a heavy blow's step)
-const LANDS := {"hold": 0.1, "kick": 7.0, "throw": 1.5}
-
-
-static func _fit(on: bool) -> void:
-	var T := {"GAIT": GAIT, "BITE9": BITE9, "ROLL9": ROLL9, "UNKNOT9": UNKNOT9, "WORDS": WORDS, "UNKNOT": UNKNOT}
-	if _was.is_empty():
-		for k in T:
-			_was[k] = (T[k] as Dictionary).duplicate()
-	for k in T:
-		for q in FIT[k]:
-			T[k][q] = FIT[k][q] if on else _was[k][q]
-	_acts9 = []
-
-
 static var GAIT := {"pace": 1.2, "cycle": 0.25, "setOff": 0.0, "halt": 0.0, "stopAt": 1.9, "slack": 0.5, "trueBack": true}
 ## (art/ratking_action.ts BITE9, ROLL9, WORDS9, UNKNOT9; their hits)
 static var BITE9 := {"mark": 3.0 / 30.0, "rear": 12.0 / 30.0, "hit": 29.0 / 30.0, "long": 66.0 / 30.0, "near": 0.6, "reach": 3.4, "arc": 130.0}
@@ -97,12 +60,6 @@ func acts() -> Array:
 	if _acts9.is_empty():
 		_acts9 = ACTS.duplicate(true)
 		_acts9[2]["far"] = roll9_along(ROLL9["stop"])
-		if RATKING_GIANT:
-			for i in 4:
-				_acts9[i]["near"] = FIT["near"][i]
-				_acts9[i]["dmg"] = FIT["dmg"][i]
-				if i != 2:
-					_acts9[i]["far"] = FIT["far"][i]
 	return _acts9
 
 
@@ -154,85 +111,7 @@ func reachable(_m) -> bool:
 	return not unknotted()
 
 
-## (what goes with the giant: made as he first wakes)
-var rats = null
-var riders = null
-var _again := false
-var _open := 0.0
-
-
-## BY HIS PROFILE, as act1.gd has it; but how near and how far the giant reaches is his body's.
-func fear_a(m, a: Dictionary, key: String):
-	if RATKING_GIANT and (key == "near" or key == "far"):
-		return a[key]
-	# (nothing at once on the heels of his burst: he stands open)
-	if RATKING_GIANT and key == "chain":
-		return ""
-	return super.fear_a(m, a, key)
-
-
-## Whether he goes so fast now that he leaves himself behind in the air: his ball let go; his burst.
-func fast_now() -> bool:
-	if act == null:
-		return false
-	var t: float = act["t"]
-	var id: String = acts()[act["i"]]["id"]
-	return (id == "ratking:roll" and t >= float(ROLL9["strike"][0]) and t < float(ROLL9["brake"])) or (id == "ratking:unknot" and t >= float(UNKNOT9["hit"]) - 0.04 and t < float(UNKNOT9["hit"]) + 0.14)
-
-
-## A BODY AS BROAD AS HIS KEEPS OFF THE WALLS: where there is not room for it he goes back from them, a step at a time (not in his roll's run,
-## nor while he is rats).
-func _off_walls(m, dt: float) -> void:
-	if fast_now() or unknotted() or m.mgr.clear(m.world.x, m.world.y, 1.7):
-		return
-	var v := Vector2.ZERO
-	for k in 16:
-		var d := Vector2.from_angle(k * TAU / 16.0)
-		for far in [1.1, 1.8, 2.6]:
-			if not m.mgr.clear(m.world.x + d.x * far, m.world.y + d.y * far, 0.3):
-				v -= d / far
-	if v.length() > 0.01:
-		slide(m, v.normalized() * 2.6 * dt)
-
-
-## No one blow of the giant's takes more than this share of the hero whole, his life and his Barrier (hero.gd _hurt_by).
-func most_k() -> float:
-	return 0.29 if RATKING_GIANT else INF
-
-
-## (a body as big as his flashes fainter as it is struck: monster.gd)
-func flash_k(_m) -> float:
-	return 0.3 if RATKING_GIANT else 1.0
-
-
-## (touch.gd: the gold ring of whoever is aimed at is drawn by him, under his feet)
-func own_ring() -> bool:
-	return rats != null
-
-
-## (monster.gd _head: how high the top of him is now, game pixels; less than 0, as his figure's)
-func head_now() -> float:
-	return rats.head() if rats != null else -1.0
-
-
-func _with(m) -> void:
-	if rats != null or not RATKING_GIANT or m.mgr == null or m.mgr.main == null or m.mgr.main.get("look") == null:
-		return
-	rats = Rats.new()
-	rats.m = m
-	rats.art = m.art
-	rats.look = m.mgr.main.look
-	rats.hero = m.mgr.hero
-	rats.look.flat_layer.add_child(rats)
-	riders = Riders.on(m, m.art)
-	riders.rats = rats
-	m.tree_exiting.connect(rats.queue_free)
-
-
 func spawned(_m) -> void:
-	if RATKING_GIANT:
-		_m.art = Ink.new()
-		_m.r = FIT["r"]
 	a1 = {"word": 0, "run": 0.0, "sx": 0.0, "sy": 0.0, "bx": 0.0, "by": 0.0, "bit": -1.0, "fight": 0.0}
 
 
@@ -252,19 +131,69 @@ static func sluice_at(fight: float):
 	if fight < float(SLUICES["first"]):
 		return null
 	var s := fmod(fight - float(SLUICES["first"]), float(SLUICES["every"]))
-	return s if s < float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3 else null
+	return s if s < float(SLUICES["burst"]) + runs + float(FLOOD["drain"]) + 0.3 else null
+
+
+## (how fast the flood's front runs, tiles a second; the new fight's own is slower: ratking_fight.gd)
+static var front := float(FLOOD["front"])
+## (when the first voice goes home after his end, seconds: undercity_anew.gd; his new end is longer, and its flames are painted)
+static var voices_at := 2.2
+static var voices_painted := false
+## (how long each runs, seconds: ratking_fight.gd has its own)
+static var runs := float(FLOOD["runs"])
+
+
+## THE RIVERS OF THE NEW FIGHT (ratking_fight.gd rivers_now; empty: the five lanes): {gate, c: its middle at four places of its way, tiles across the cistern from its middle,
+## h: half its width there, end: how far it runs, late: seconds after the first, seed}.
+static var rivers: Array = []
+const KNOT := 22.0 / 3.0
+
+
+static func _knots(k: Array, u: float) -> float:
+	var q := clampf(u / KNOT, 0.0, 2.9999)
+	var i := floori(q)
+	return (cubic_interpolate(k[i], k[i + 1], k[i - 1] if i > 0 else 2.0 * k[0] - k[1], k[i + 2] if i < 2 else 2.0 * k[3] - k[2], q - i))
+
+
+static func river_mid(r: Dictionary, u: float) -> float:
+	return _knots(r["c"], u)
+
+
+static func river_half(r: Dictionary, u: float) -> float:
+	return _knots(r["h"], u)
+
+
+## Which river is over a point of the cistern (`u` tiles from the gates, `y` across) `m` seconds into the sluices' clock; -1 none.
+static func river_over(u: float, y: float, m: float) -> int:
+	for k in rivers.size():
+		var r: Dictionary = rivers[k]
+		var s := m - float(SLUICES["burst"]) - float(r["late"])
+		if s <= 0.0 or u < 0.0 or u > float(r["end"]):
+			continue
+		var a: float = (y - river_mid(r, u)) / maxf(0.3, river_half(r, u))
+		var tail := 0.0 if s < runs else float(r["end"]) * (s - runs) / float(FLOOD["drain"])
+		if absf(a) < 0.94 and u >= tail and u <= front * s - 2.6 * a * a:
+			return k
+	return -1
+
+
+## (the ones that open this time; none: the five lanes)
+func rivers_now(_m) -> Array:
+	return []
 
 
 static func flood_span(m: float, i: int, len: float) -> Vector2:
 	var s := m - float(SLUICES["burst"]) - i * float(FLOOD["stagger"])
 	if s <= 0.0:
 		return Vector2.ZERO
-	var front := minf(len, float(FLOOD["front"]) * s)
-	var tail := 0.0 if s < float(FLOOD["runs"]) else minf(len, len * (s - float(FLOOD["runs"])) / float(FLOOD["drain"]))
-	return Vector2(tail, front)
+	var fore := minf(len, front * s)
+	var tail := 0.0 if s < runs else minf(len, len * (s - runs) / float(FLOOD["drain"]))
+	return Vector2(tail, fore)
 
 
 static func flooded(x: float, y: float, m: float, half: float, lanes: Array) -> bool:
+	if not rivers.is_empty():
+		return river_over(x + half, y, m) >= 0
 	var i := -1
 	for k in lanes.size():
 		if absf(y - float(lanes[k]["y"])) < float(lanes[k]["half"]):
@@ -278,6 +207,15 @@ static func flooded(x: float, y: float, m: float, half: float, lanes: Array) -> 
 
 
 static func gate_up(m: float, i: int) -> float:
+	if not rivers.is_empty():
+		var opens := false
+		for r in rivers:
+			if int(r["gate"]) == i:
+				m -= float(r["late"])
+				opens = true
+		if not opens:
+			return 0.0
+		i = 0
 	var s0 := float(SLUICES["gates"]) + i * 0.05
 	if m < s0:
 		return 0.0
@@ -286,9 +224,9 @@ static func gate_up(m: float, i: int) -> float:
 	var s := m - float(SLUICES["burst"]) - i * float(FLOOD["stagger"])
 	if s < 2.0 / 30.0:
 		return float(FLOOD["gateLift"]) + (1.0 - float(FLOOD["gateLift"])) * clampf(s / (2.0 / 30.0), 0.0, 1.0)
-	if s < float(FLOOD["runs"]):
+	if s < runs:
 		return 1.0
-	return 1.0 - _sm((s - float(FLOOD["runs"])) / 0.35)
+	return 1.0 - _sm((s - runs) / 0.35)
 
 
 ## cisternOf: the King's Cistern, from the floor's boss room: the gates on its longer wall, the water running across to the other.
@@ -323,31 +261,14 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 	a1["fight"] = was + dt
 	if was == 0.0 and OS.has_environment("WS_RK_TRACE"):
 		print("RATKING BEGINS at frame %d" % Engine.get_frames_drawn())
-	if RATKING_GIANT:
-		_with(m)
-		if rats != null:
-			rats.fighting = true
-			_off_walls(m, dt)
-			# (one that cannot keep up, now and then, as he goes)
-			if mode == "walk" and floori(was / 0.5) != floori(a1["fight"] / 0.5):
-				rats.spill(1, 1.3, -m.face, 30.0)
 	var s = sluice_at(a1["fight"])
 	var before = sluice_at(was)
 	if s != null and (before == null or float(s) < float(before)):
 		var c := cistern_of(m)
-		peril(m, "ratking:sluice", Vector2(c["x"], c["y"]), {"t": s, "hit": 0.0, "dur": float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3,
+		rivers = rivers_now(m)
+		var late := 0.0 if rivers.is_empty() else float(rivers.back()["late"])
+		peril(m, "ratking:sluice", Vector2(c["x"], c["y"]), {"t": s, "hit": 0.0, "dur": float(SLUICES["burst"]) + runs + float(FLOOD["drain"]) + 0.3 + late,
 			"dmg": m._roll() * 0.6, "el": "frost", "a": c["half"], "b": c["across"], "c": 1 if c["alongY"] else 0, "d": 0})
-	# (he stands open: his moves' own waits go on, he does not)
-	if _open > 0.0 and act == null:
-		_open -= dt
-		m.state = "chase"
-		if mode != "stand":
-			_to("stand")
-		gt += dt
-		for k in cds.size():
-			cds[k] -= dt
-		_show(m)
-		return true
 	return false
 
 
@@ -379,8 +300,7 @@ static func flight_of(m, at: Vector2, f: Vector2) -> float:
 
 ## When his word's line is locked on his move's clock: BY HIS PROFILE, "wordLock" (WORDS9.lock today, 1.0 s).
 func word_lock(m) -> float:
-	# (the giant's leaves him two tiles nearer whoever it is for, so its line is locked that much sooner: never less than 0.6 s from the lock to the blow, however near he is)
-	return float(fear_k(m, "wordLock", WORDS9["lock"])) - (0.37 if RATKING_GIANT else 0.0)
+	return float(fear_k(m, "wordLock", WORDS9["lock"]))
 
 
 ## wordFrom: where his word flies from now, and its way: toward his aim (act x, y).
@@ -460,7 +380,7 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 		return true
 	var hero = m.mgr.hero
 	var f: Vector2 = (hero.world - m.world) / maxf(0.01, dist)
-	return clear_for(m, m.world, f, 1.4 if RATKING_GIANT else 0.6, 4.0) >= 3.6
+	return clear_for(m, m.world, f, 0.6, 4.0) >= 3.6
 
 
 func start(m, a: Dictionary, hero) -> void:
@@ -478,7 +398,7 @@ func start(m, a: Dictionary, hero) -> void:
 			act["x"] = m.world.x
 			act["y"] = m.world.y
 			var far := roll9_along(ROLL9["stop"])
-			a1["run"] = clear_for(m, m.world, m.face, 1.4 if RATKING_GIANT else 0.6, far + 0.6)
+			a1["run"] = clear_for(m, m.world, m.face, 0.6, far + 0.6)
 			peril(m, "ratking:roll9", m.world, {"hit": ROLL9["hit"], "dur": float(ROLL9["stop"]) + 0.6, "d": minf(a1["run"], far)})
 		"ratking:unknot":
 			a1["sx"] = m.world.x
@@ -498,10 +418,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var d := r.length()
 			if free and d >= float(BITE9["near"]) - HERO_R and d <= float(BITE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(BITE9["arc"]) / 2.0):
 				blow(m, hero, float(a["dmg"]))
-				_throws(m, hero)
-			if RATKING_GIANT:
-				_lands(m, 16, 2.6, 0.8)
-				return
 			hero.kick(2.0)
 			sound(m, "hit", 0.6)
 		"ratking:words":
@@ -521,8 +437,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				"dmg": m._roll() * float(a["dmg"]), "el": harm["el"], "by": by, "fear_move": "words"})
 			sound(m, "fire", 0.7)
 			hero.kick(1.0)
-			if RATKING_GIANT:
-				_lands(m, 9, 2.0, 0.45)
 		"ratking:roll":
 			if crossed(t0, t1, ROLL9["mark"]):
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.5))
@@ -534,13 +448,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				m.world = from + m.face * c1
 				if floori(t1 * 4.0) != floori(t0 * 4.0) and t1 > float(ROLL9["hit"]):
 					hero.kick(1.0)
-			if RATKING_GIANT and rats != null:
-				if crossed(t0, t1, ROLL9["hit"]):
-					hero.kick(5.0)
-					sound(m, "slam", 0.6)
-				# (some are left lying in his wake, and run after him)
-				if t1 > float(ROLL9["hit"]) and t1 < float(ROLL9["brake"]) and floori(t1 * 9.0) != floori(t0 * 9.0):
-					rats.spill(2, 1.5, -m.face, 50.0)
 			# (run down as the ball comes by: once, thrown aside)
 			var b := int(act.get("b", 0))
 			if free and (b & 1) == 0 and c1 > c0 and t1 > float(ROLL9["strike"][0]):
@@ -553,9 +460,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					if hero.life < was:
 						var s := 1.0 if aside >= 0.0 else -1.0
 						knock(hero, hero.world + Vector2(m.face.y * s * 0.05, -m.face.x * s * 0.05), KNOCK)
-						if RATKING_GIANT:
-							m.mgr.fx.hold_for(float(LANDS["hold"]))
-							hero.kick(float(LANDS["kick"]))
 			if crossed(t0, t1, ROLL9["stop"]):
 				# (he bursts open at its end)
 				b = int(act.get("b", 0))
@@ -565,8 +469,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					knock(hero, m.world, 0.8)
 				hero.kick(3.0)
 				sound(m, "slam", 0.7)
-				if RATKING_GIANT:
-					_lands(m, 14, 2.8, 0.0)
 		"ratking:unknot":
 			if crossed(t0, t1, 0.12):
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.45))
@@ -574,24 +476,14 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				# (THEY BURST OUTWARD: whoever is within its ring)
 				if free and hero.world.distance_to(m.world) <= float(UNKNOT9["ring"]) + HERO_R * 0.5:
 					blow(m, hero, float(a["dmg"]) * 2.0)
-					_throws(m, hero)
 				hero.kick(3.0)
-				if RATKING_GIANT:
-					_lands(m, 0, 0.0, 0.7)
 				a1["bx"] = m.world.x
 				a1["by"] = m.world.y
 				peril(m, "ratking:ring", m.world, {"dur": 0.6})
-			if RATKING_GIANT and rats != null and crossed(t0, t1, BURST_OVER):
-				# (they are down, and rats on the floor: where they will heap themselves up again known from now)
-				a1["to"] = knot_spot(m, hero)
-				var mine = act
-				var out0 := float(UNKNOT9["out"])
-				rats.flood(m.world, a1["to"], hero.world, func(): return float(mine["t"]) - out0 if act != null and is_same(act, mine) else INF, func(tau): return swarm9_span(tau), out0 - BURST_OVER)
 			if crossed(t0, t1, UNKNOT9["out"]):
 				a1["sx"] = m.world.x
 				a1["sy"] = m.world.y
-				m.world = a1["to"] if RATKING_GIANT and a1.get("to") != null else knot_spot(m, hero)
-				a1["to"] = null
+				m.world = knot_spot(m, hero)
 				var to: Vector2 = hero.world - m.world
 				if to.length() > 0.01:
 					m.face = to.normalized()
@@ -618,57 +510,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.3))
 
 
-## (from when his burst is rats on the floor: art/ratking_fight_moves.ts BURST_OVER)
-const BURST_OVER := 1.32
-
-
-## WHAT HIS WEIGHT DOES as he comes down: the hold, the kick, the sound, and some of him shaken off, that run back in.
-func _lands(m, n: int, far: float, loud: float) -> void:
-	m.mgr.fx.hold_for(float(LANDS["hold"]))
-	m.mgr.hero.kick(float(LANDS["kick"]))
-	if loud > 0.0:
-		sound(m, "slam", loud)
-	if rats != null and n > 0:
-		rats.spill(n, far)
-
-
-func _throws(m, hero) -> void:
-	if RATKING_GIANT:
-		knock(hero, m.world, float(LANDS["throw"]))
-
-
-## (AGAIN: the more he is hurt)
-func end(m, a: Dictionary, hero) -> void:
-	if not RATKING_GIANT or m.dead or not hero.alive:
-		return
-	var was := _again
-	_again = false
-	var id := fear_id(a)
-	if was or id == "roll" or id == "unknot":
-		_open = OPEN
-	if was or not AGAIN.has(id) or m.life > m.max_life * float(AGAIN[id]) or not m.sees_hero(hero):
-		return
-	var i: int = 0 if id == "bite" else 2
-	var A := acts()
-	var dist: float = hero.world.distance_to(m.world)
-	if dist < float(A[i]["near"]) * 0.6 or dist > float(A[i]["far"]) or not can(m, A[i], dist, true):
-		return
-	_open = 0.0
-	start_act(m, A, i, hero)
-	_again = true
-	if OS.has_environment("WS_RK_TRACE"):
-		print("RATKING AGAIN %s at %.0f%% of his life, frame %d" % [id, 100.0 * m.life / m.max_life, Engine.get_frames_drawn()])
-
-
 ## (a word of his still in the air goes out with him)
 func died(m) -> void:
 	if OS.has_environment("WS_RK_TRACE"):
 		print("RATKING FALLS at frame %d" % Engine.get_frames_drawn())
-	if RATKING_GIANT:
-		_with(m)
-		if rats != null:
-			rats.clear()
-			rats.flee(110, 1.45, 1.75)
 	for p in m.mgr.perils.list:
 		if p.get("kind") == "a1" and p.get("a1") == "ratking:word" and p.get("src") == m and int(p["done"]) == 0:
 			p["dur"] = minf(float(p["dur"]), float(p["t"]))
@@ -676,19 +521,10 @@ func died(m) -> void:
 
 ## render/act1_fx/ratking.ts sprite: unknotting, its pictures; while his swarm runs, none of him; knotting again, the knot's.
 func shown(m) -> Dictionary:
-	# (his own pictures are looked up in his colours; those his entrance lends him are not)
-	if RATKING_GIANT and not m.art.has_method("pic"):
-		m._sprite.material = null
-	elif RATKING_GIANT and m._sprite.material == null:
-		m._sprite.material = Ink.own()
-		# (his pictures held only near him, as every figure's: monsters.gd _hold_near; the knot's never taken in)
-		m.mgr._figures["ratking"] = m.art
 	if m.dead or act == null or acts()[act["i"]]["id"] != "ratking:unknot":
 		return {}
 	var t: float = act["t"]
 	var out := float(UNKNOT9["out"])
-	if RATKING_GIANT and t >= BURST_OVER and t < out:
-		return {"hide": true}
 	if t < out:
 		return {}
 	if t < out + float(SWARM9["for"]):

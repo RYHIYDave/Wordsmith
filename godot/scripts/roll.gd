@@ -82,8 +82,11 @@ func active() -> bool:
 
 
 ## (THE SIX NEW HEROES, in their own pictures: no hoop under them; the roll's button by the big move's shows the same wait: hud.gd _roll_mark)
+## (a film with nothing laid over it: film_hero.gd)
+static var bare := false
+
 func no_rings() -> bool:
-	return h.kit != null and h.kit.has_method("quiet") and h.kit.own()
+	return bare or h.kit != null and h.kit.has_method("quiet") and h.kit.own()
 
 
 ## The talent that turns his roll, or "" for the plain one (only a stone of his own class's tree: talents.gd ROLL_TWIGS).
@@ -229,7 +232,11 @@ func _begin(at: Vector2, way: Vector2) -> void:
 				bombs.append({"world": from, "t": 0.0, "fuse": float(T["fuse"])})
 		_:
 			# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: a body tumbling over the floor)
-			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
+			var own_: String = h.kit.rolls_with() if h.kit != null and h.kit.has_method("rolls_with") else ""
+			if own_ != "":
+				h.sfx.play(own_, 0.0)
+			else:
+				h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
 	if h.kit != null and h.kit.has_method("roll_begins"):
 		h.kit.roll_begins(mv)
 		last_to = mv["to"]
@@ -490,7 +497,8 @@ class _Fx extends Node2D:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# (ITS WAIT: a thin cyan ring under his feet filling round as the roll comes back, gone once it is ready; nothing on the HUD)
 		var ready: float = r.readiness()
-		if not r.no_rings() and ready < 1.0 and r.mv.is_empty() and h.alive:
+		# (a bare film shows no waits: bare_film.gd)
+		if not r.no_rings() and not preload("res://scripts/bare_film.gd").ON and ready < 1.0 and r.mv.is_empty() and h.alive:
 			draw_set_transform(Vector2(0, -float(h._lift)), 0.0, Vector2(1.0, 0.5))
 			draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 48, Color(0.04, 0.04, 0.1, 0.45), 4.0)
 			draw_arc(Vector2.ZERO, 22.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(CYAN.r, CYAN.g, CYAN.b, 0.8), 2.0)

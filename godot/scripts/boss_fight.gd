@@ -58,12 +58,13 @@ func begin() -> void:
 
 
 ## Where he comes into the hall: in the portal's light at the bottom of the shaft (as the game brings him down); through a gate, well
-## inside it, so that it falls behind him (doors.gd); on the floor of the Drowned Eye, on his stone (act1/stone.gd); on the open
+## inside it, so that it falls behind him (doors.gd); where his hall is all there is of the place, where one comes into it; on the floor of the Drowned Eye, on his stone (act1/stone.gd); on the open
 ## ground, before the boss where he looks, far enough off that he walks into his ground.
 func where_to_stand() -> Vector2:
 	var b = targets[0]
 	var map = main.map
-	if main.place == "final":
+	if main.place == "final" or Door.by_himself(kind):
+		# (in the Chieftain's jungle: at the end of the street that leads to him)
 		return hero.world
 	for d in map.doors:
 		# (floor 3's gate is the Chained One's: the Stoker is met in his own hall)

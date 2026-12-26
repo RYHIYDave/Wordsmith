@@ -61,18 +61,13 @@ const LINES := {
 	"physician": ["Say ah.", "Hold still. This won't hurt.", "Your last words, please."],
 	"palimpsest": ["Shhhhhhhhh...", "Rrrrsssshhhh...", "Sssshhhh."],
 	"censor": ["..."],
-	# (ACT 3, THE HIGH CITY: the Glass Queen asks her looking-glass; the King calls for his music)
-	"gqueen": ["Looking-glass, Looking-glass, on the wall, who in this land is the fairest of all?"],
+	# (ACT 3, THE HIGH CITY: the Glass Queen says nothing as she comes, in no fight of hers; the King calls for his music)
 	"gking": ["Music! Music!"],
 	# (floor 17's Prince, as his fight begins: the owner's pick of 20 Dec 2026, “No mask? Then wear mine. (Recommended)”)
 	"prince": ["No mask? Then wear mine."],
 }
-## What `kind` says as he comes. (The Queen of Glass in her new fight, off: the old tale's line is gone; one new one has its place there, still empty:
-## act3/gqueen_fight.gd LINE_AS_SHE_COMES.)
+## What `kind` says as he comes; nothing: he has no line.
 static func lines_of(kind: String) -> Array:
-	if kind == "gqueen" and preload("res://scripts/gqueen_anew.gd").DRAWN == "gqueen_fight":
-		var one: String = load("res://scripts/act3/gqueen_fight.gd").LINE_AS_SHE_COMES
-		return [] if one == "" else [one]
 	return LINES.get(kind, [])
 
 

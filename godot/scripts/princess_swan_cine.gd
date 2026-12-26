@@ -170,13 +170,14 @@ class Scene extends Node:
 		layer.add_child(s)
 		return s
 
-	func _round(cols: Array, offs: Array, big: Vector2, mode: int) -> Sprite2D:
+	## (`wide`: that many times as far out in as fine a grain; the offsets then count from there)
+	func _round(cols: Array, offs: Array, big: Vector2, mode: int, wide := 1) -> Sprite2D:
 		var g := GradientTexture2D.new()
 		g.fill = GradientTexture2D.FILL_RADIAL
 		g.fill_from = Vector2(0.5, 0.5)
 		g.fill_to = Vector2(1.0, 0.5)
-		g.width = 192
-		g.height = 96
+		g.width = 192 * wide
+		g.height = 96 * wide
 		g.gradient = Gradient.new()
 		g.gradient.colors = PackedColorArray(cols)
 		g.gradient.offsets = PackedFloat32Array(offs)
@@ -191,18 +192,19 @@ class Scene extends Node:
 		return s
 
 	## THE MOON: the lawn put down to a deep blue, one pale pool of light with all of them in it.
+	## (dark as far out as her entrance shows, then soft out to nothing: she waits in it, and a square rim of it was seen from the way)
 	func _light_down() -> void:
 		# (HER LAWN PAINTED ANEW, floor 16 in places_anew.gd, is in the first gold of the morning: no moon there; the edges a little darker, the middle a breath of gold)
 		day = load("res://scripts/places_anew.gd").ON.has(16)
 		if day:
-			_night = _round([Color.WHITE, Color(0.96, 0.95, 0.94), DUSK, DUSK], [0.0, 0.14, 0.40, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
+			_night = _round([Color.WHITE, Color(0.96, 0.95, 0.94), DUSK, DUSK, Color.WHITE], [0.0, 0.07, 0.20, 0.56, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL, 2)
 			_pool = _round([Color(0.12, 0.09, 0.03), Color(0.08, 0.06, 0.02), Color(0.02, 0.015, 0.0), Color(0, 0, 0)], [0.0, 0.4, 0.75, 1.0], Vector2(2.6, 2.6), CanvasItemMaterial.BLEND_MODE_ADD)
 			# (the place's own blue, as every shadow on that lawn: a hard edge, thrown a little to the lower left)
 			_shade = _round([Color(0.10, 0.14, 0.27, 0.92), Color(0.10, 0.14, 0.27, 0.92), Color(0.10, 0.14, 0.27, 0.0)], [0.0, 0.8, 0.81], Vector2(0.66, 0.6), CanvasItemMaterial.BLEND_MODE_MIX)
 			_shade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			_shade.position = at + Vector2(-18, 9)
 			return
-		_night = _round([Color.WHITE, Color(0.84, 0.88, 1.0), NIGHT, NIGHT], [0.0, 0.12, 0.34, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL)
+		_night = _round([Color.WHITE, Color(0.84, 0.88, 1.0), NIGHT, NIGHT, Color.WHITE], [0.0, 0.06, 0.17, 0.56, 1.0], Vector2(9, 9), CanvasItemMaterial.BLEND_MODE_MUL, 2)
 		_pool = _round([Color(0.26, 0.31, 0.42), Color(0.2, 0.25, 0.36), Color(0.07, 0.09, 0.15), Color(0, 0, 0)], [0.0, 0.45, 0.76, 1.0], Vector2(2.5, 2.5), CanvasItemMaterial.BLEND_MODE_ADD)
 		_shade = _round([Color(0.02, 0.02, 0.08, 0.7), Color(0.02, 0.02, 0.08, 0.5), Color(0.02, 0.02, 0.08, 0.0)], [0.0, 0.6, 1.0], Vector2(0.78, 0.72), CanvasItemMaterial.BLEND_MODE_MIX)
 
@@ -256,10 +258,10 @@ class Scene extends Node:
 			if day:
 				# (softly back to the morning, over the whole of what is left)
 				b = _e(COVER - 0.1, LONG - 0.1, t)
-				g.colors = PackedColorArray([Color.WHITE, Color(0.96, 0.95, 0.94).lerp(Color.WHITE, b), DUSK.lerp(Color.WHITE, b), DUSK.lerp(Color.WHITE, b)])
+				g.colors = PackedColorArray([Color.WHITE, Color(0.96, 0.95, 0.94).lerp(Color.WHITE, b), DUSK.lerp(Color.WHITE, b), DUSK.lerp(Color.WHITE, b), Color.WHITE])
 				_pool.modulate = Color(1.0 - b, 1.0 - b, 1.0 - b)
 				return
-			g.colors = PackedColorArray([Color.WHITE, Color(0.84, 0.88, 1.0).lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b)])
+			g.colors = PackedColorArray([Color.WHITE, Color(0.84, 0.88, 1.0).lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b), NIGHT.lerp(Color.WHITE, b), Color.WHITE])
 			_pool.modulate = Color(1.0 - b, 1.0 - b, 1.0 - b)
 
 	func once(what: String, when: float) -> bool:

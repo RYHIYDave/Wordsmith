@@ -214,6 +214,8 @@ func _ongoing(dt: float) -> void:
 func _cracks_at(x: float, y: float, long: float, n: int, dur: float) -> void:
 	# (a floor left clean, the Headsman's yard: only his axe breaks its stones: fx.gd clean_floor)
 	if fx.clean_floor:
+		if fx.torn.is_valid():
+			fx.torn.call(Vector2(x, y), long, false)
 		return
 	# (they read as a spider on every floor: a small plate of it broken instead)
 	if fx.Kit.ON:

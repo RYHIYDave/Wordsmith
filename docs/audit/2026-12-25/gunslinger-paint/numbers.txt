@@ -1,0 +1,19 @@
+Standing, front and back (side 0 and side 1). Whole dots only; a patch is dots of one colour that touch side by side.
+
+| | dots of one colour lying together, on average | lie in patches of 12 dots and more | neighbours of another colour | single dots |
+|---|---|---|---|---|
+| Cannoneer | 6.2 / 6.5 | 63 / 62 % | 38 / 38 % | 177 / 143 |
+| Gladiator | 4.7 / 4.4 | 50 / 51 % | 45 / 47 % | 184 / 155 |
+| Cleric | 5.0 / 6.7 | 50 / 62 % | 43 / 34 % | 163 / 110 |
+| Assassin | 6.3 / 6.5 | 65 / 62 % | 38 / 34 % | 78 / 58 |
+| Gunslinger, as he was | 3.8 / 4.3 | 43 / 53 % | 55 / 50 % | 216 / 176 |
+| GUNSLINGER, NOW | 5.6 / 8.1 | 58 / 76 % | 40 / 30 % | 104 / 81 |
+
+His outline now against his outline before, whole dots (the old one had a dark line right round him, the four and he now have it only on the side away from the light):
+
+| side | dots in either | only now | the furthest of them | only before | the furthest of them | height before | height now |
+|---|---|---|---|---|---|---|---|
+| front | 1713 | 60 | 2.0 | 108 | 2.0 | 75 | 74 |
+| back | 1696 | 69 | 2.0 | 106 | 3.0 | 75 | 75 |
+| toward | 1758 | 36 | 1.4 | 103 | 3.0 | 76 | 76 |
+| side | 1606 | 54 | 1.4 | 88 | 3.0 | 75 | 75 |

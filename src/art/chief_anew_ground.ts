@@ -1,5 +1,5 @@
-// WHAT THE TROLL CHIEFTAIN'S GROUND GIVES, painted by the hand that paints him (art/chief_anew.ts), in the evening colours of the wood he lives in (chief_anew_things.ts
-// pineInto): the slabs of turf and the clods that go up with him as he gets up (godot/scripts/boss_cines/warchief.gd), the pit he sat in; and for his end
+// WHAT THE TROLL CHIEFTAIN'S GROUND GIVES, painted by the hand that paints him (art/chief_anew.ts), in the colours of the meadow he lives on (pinewood_anew.ts MEADOW,
+// TRODDEN): the slabs of turf and the clods that go up with him as he gets up (godot/scripts/boss_cines/warchief.gd), the pit he sat in; and for his end
 // (godot/scripts/act1/chief_anew_end.gd) the skulls that roll off his heaps and the bird that comes down on his antler. Baked by tools/chief_anew_things_bake.ts.
 import { Solid7, along, ramp7 } from './anew_solid';
 import { at3, paintSolid, row } from './chief_anew';
@@ -9,11 +9,11 @@ import { cross, norm } from './skeleton';
 import type { V3 } from './skeleton';
 
 const D = Math.PI / 180, C = { w: 360, h: 300, ax: 180, ay: 190 };
-const SOIL = ramp7('#1e0c30', '#2b1438', '#3c1e46', '#5d3050', '#74403e', '#885232', '#a76837');
-const TURF = ramp7('#221d48', '#2d3050', '#444a40', '#5f6732', '#837e36', '#a69539', '#c8b24a');
-const DRY = ramp7('#3a2440', '#5a3a46', '#7e5648', '#a27a5a', '#c09c72', '#dcc294', '#f4e6c0');
-const ROOT = ramp7('#271032', '#34163a', '#4a2242', '#6e3638', '#88482a', '#ad6132', '#d07c3c');
-const STONE = ramp7('#271a40', '#34244e', '#5a4658', '#866d50', '#a88658', '#c79f64', '#e8cc94');
+const SOIL = ramp7('#1e1426', '#33232f', '#4a3236', '#664a40', '#80604a', '#9c7c56', '#c2a274');
+const TURF = ramp7('#20343a', '#304a3a', '#48603e', '#677a43', '#7c8e4e', '#94a45c', '#bcc47e');
+const DRY = ramp7('#341a40', '#5a2e4a', '#94584a', '#c0864a', '#e3b254', '#f9d67c', '#fff2bc');
+const ROOT = ramp7('#1c1428', '#302234', '#4a3038', '#6a4440', '#86583e', '#a87a56', '#d0a67c');
+const STONE = ramp7('#1e2438', '#343e54', '#525e70', '#747e8a', '#969e9e', '#b8bfb6', '#e0e2d2');
 const BONE = ramp7('#2c2440', '#51465c', '#827678', '#b0a698', '#d6ceb8', '#f0ead6', '#fffff4');
 const stuffs = (b: Solid7) => ({
   soil: b.stuff({ ramp: SOIL, gain: 1.5, lift: 0.02, paint: (u, v) => (hash(Math.floor(u * 7), Math.floor(v * 24), 81) > 0.78 ? 1 : 0) }),

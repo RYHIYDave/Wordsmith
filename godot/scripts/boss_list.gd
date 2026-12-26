@@ -175,13 +175,15 @@ func layout() -> Dictionary:
 			var sub := "FLOOR %d" % int(b[1])
 			if Door.SIDE.has(b[0]):
 				sub += ", SIDE BOSS"
+			if Door.by_himself(b[0]):
+				sub = "IN HIS JUNGLE"
 			buttons.append({"kind": b[0], "name": b[2], "sub": sub, "r": Rect2(bx + i * (bw + gap), y, bw, bh), "finale": false, "tuned": Door.waiting_tuned(b[0])})
 		y += bh + row_gap
 	heads.append(["THE FINALE", y])
 	y += head_h
 	var fw := minf(x1 - x0 - 12.0, bw * 3.0 + gap * 2.0)
 	var F: Array = Door.FINALE
-	buttons.append({"kind": F[0], "name": F[2], "sub": "THE BOTTOM OF THE SHAFT", "r": Rect2(floorf((x0 + x1) / 2.0 - fw / 2.0), y, fw, bh), "finale": true, "tuned": Door.waiting_tuned(F[0])})
+	buttons.append({"kind": F[0], "name": F[2], "sub": "THE BOTTOM OF THE SHAFT" + (", NEW" if Door.is_new(F[0]) else ""), "r": Rect2(floorf((x0 + x1) / 2.0 - fw / 2.0), y, fw, bh), "finale": true, "tuned": Door.waiting_tuned(F[0]) and not Door.is_new(F[0])})
 	return {"panel": panel, "titleY": title_y, "lines": lines, "linesY": lines_y, "heads": heads, "buttons": buttons, "heroes": hero_buttons,
 		"back": Rect2(x0 + 6.0, bottom - 4.0 - back_h, PF.width("BACK") + 24.0, back_h)}
 

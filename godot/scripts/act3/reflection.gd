@@ -178,7 +178,8 @@ func start(m, a: Dictionary, hero) -> void:
 		# (put before the glass, facing out of it, where the art's step-out ends)
 		a1["out"] = 2
 		var f := Vector2(a1.get("ofx", 0.0), a1.get("ofy", 1.0))
-		m.world = Vector2(a1.get("ox", m.world.x), a1.get("oy", m.world.y)) + f * float(STEP["out"])
+		# (where a body fits and a way leads to the hero, close by it: free_place.gd)
+		m.world = preload("res://scripts/free_place.gd").set_down(m.mgr, Vector2(a1.get("ox", m.world.x), a1.get("oy", m.world.y)) + f * float(STEP["out"]), m.r, 1.6)
 		m.face = f
 		return
 	# (where it aims: the hero as the blow is begun)

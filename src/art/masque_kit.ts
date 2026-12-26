@@ -128,6 +128,8 @@ export const free = (face: 'x' | 'y', p: number, a: number, b: number): boolean 
 
 // --- floor and walls ---
 export const TALL = 3.3;
+/** One course of the palace's stone: the near walls of the Prince's hall. */
+export const COURSE = 0.29;
 function floorSkin(px: number, py: number, i: number, j: number): void {
   let k = at(i + 0.5, j + 0.5);
   for (const s of spills) if (px > s.o.x0 && px < s.o.x1 && py > s.o.y0 && py < s.o.y1 && s.o.f(px, py)) { S.m = ROOM + s.k; break; } else S.m = -1;
@@ -137,7 +139,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   let v = 0;
   if (k < 7) {
     // THE SEVEN'S MARBLE, half a tile a slab, as today: two marbles checkered (blue, green, white), or pale ones with a small dark square at their corners
-    if (k === 6) { v = 0.42 + (s < 0.16 ? -0.6 : 0) - (line ? 0.6 : 0); S.mirror = 0.5; S.gloss = 0.5; }
+    if (k === 6) { v = 0.42 + (s < 0.16 ? -0.6 : 0) - (line ? 0.6 : 0); S.mirror = 0.78; S.gloss = 0.5; }
     else if (k & 1) { const c = ab(fx - Math.round(fx)) + ab(fy - Math.round(fy)); v = c < 0.25 ? -0.55 : s < 0.1 ? -0.2 : 0.45; if (c > 0.25 && line) v -= 0.75; S.mirror = 0.42; S.gloss = 0.25; }
     else { v = ((gx + gy) & 1 ? 0.45 : -0.3) - (line ? 0.3 : 0); S.mirror = 0.42; S.gloss = 0.25; }
     for (const r of rects) if (r.k === k && px > r.x0 && px < r.x1 && py > r.y0 && py < r.y1) { const e = mn(px - r.x0, r.x1 - px, py - r.y0, r.y1 - py); if (ab(e - 0.96) < 0.035) v -= 0.55; else if (e < 0.96) v -= 0.22; break; }
@@ -196,7 +198,10 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   if (what === 2) { S.m = STONE;
     // (their heads: leads, dark; a lit lip all round)
     const e = 0.1, lip = A.kindAt(Math.floor(px + e), Math.floor(py)) !== 2 || A.kindAt(Math.floor(px), Math.floor(py + e)) !== 2 || A.kindAt(Math.floor(px - e), Math.floor(py)) !== 2 || A.kindAt(Math.floor(px), Math.floor(py - e)) !== 2;
-    S.v = lip ? 0.5 : -0.75; return; }
+    S.v = lip ? 0.5 : -0.75;
+    // (the Prince's low near walls: the windows' light passes over them, or it lies on their heads like panes of glass)
+    if (pz < COURSE + 0.05 && pz > 0) S.lit = 2.28 + S.v * 0.8;
+    return; }
   if (what === 1) { course(Number.isNaN(u) ? px + py : u, pz); return; }
 }
 /** The palace's own outside: courses 0.26 high. */

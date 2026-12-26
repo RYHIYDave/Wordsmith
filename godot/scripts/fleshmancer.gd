@@ -536,6 +536,8 @@ static func raise_dead(m, at: Vector2, hero, secs: float) -> void:
 	var mgr = m.mgr
 	if not mgr._defs.has("skeleton"):
 		return
+	# (where a body fits and a way leads to the hero: free_place.gd)
+	at = preload("res://scripts/free_place.gd").set_down(mgr, at)
 	var def: Dictionary = mgr._defs["skeleton"]
 	var deep := float(mgr.map.depth) - 1.0
 	var life := roundf(float(def["life"]) * (1.0 + DEPTH_SCALE["life"] * deep))

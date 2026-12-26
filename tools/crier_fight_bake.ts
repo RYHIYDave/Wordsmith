@@ -13,13 +13,13 @@ import type { CnFrame } from '../src/art/crier_anew';
 import { REST, frameOf } from '../src/art/crier_anew_moves';
 import { BENDS, BIG, CF_LISTS, CF_MOVES, GREAT, HB, HOLE, SHOUT, at3, bend, great, parts, slung } from '../src/art/crier_fight';
 import type { T7 } from '../src/art/crier_fight';
-import { Solid7, paint7 } from '../src/art/anew_solid';
+import { Solid7, along, paint7, ramp7 } from '../src/art/anew_solid';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { edge } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
 import { TILE3 } from '../src/art/new_mobs3';
 import { stage } from '../src/art/skin';
-import { heading, mul, norm, sub } from '../src/art/skeleton';
+import { heading, lerp3, mul, norm, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
@@ -40,9 +40,9 @@ function made(list: string, i: number, bent: number, hole: boolean, brass: boole
   if (fr.x.bell) { const top = fr.x.bell.top, hung = Math.hypot(...sub(top, fr.s.handL)) > 9; parts(b, /^(bell|clapper)/, HB, hung ? [top[0], top[1], top[2] - 14] : top); keys.hand = at3(top, fr.x.bell.way, 24 * HB); }
   const own = m.bent?.(t), B = own !== undefined ? own : BENDS[bent];
   keys.rim = rimOf(fr.x); keys.way = at3(keys.rim, fr.x.way, TILE3);
-  if (brass && B) bend(b, fr.x, B[0], B[1], B[2]);
+  if (brass && B) { const go = bend(b, fr.x, B[0], m.roll ? norm(lerp3(B[1], [0, 0, -1], m.roll(t))) : B[1], B[2]); if (list === 'pour') { keys.rim = go(keys.rim); keys.way = go(keys.way); } }
   if (!brass) { parts(b, BRASSY, 0, [0, 0, 0]); b.glows.length = 0; }
-  if (m.back?.(t) ?? true) Object.assign(keys, slung(b, fr, { hole: hole ? HOLE : undefined, swing: m.swing?.(t) }));
+  if (m.back?.(t) ?? true) Object.assign(keys, slung(b, fr, { hole: hole ? HOLE : undefined, swing: m.swing?.(t), slide: m.slide?.(t), breaks: m.breaks?.(t) }));
   const h = m.held?.(t, fr);
   if (h) { const g = great(b, h.top, h.dn, [-0.3, 1, 0], { hole: hole ? HOLE : undefined }); keys.gbell = g.mid; }
   keys.mouth = mouthAt(fr.head);
@@ -78,9 +78,19 @@ const lying = (bent: number, lift: number, roll: number) => (): Solid7 => {
 const flying = (k: number) => (): Solid7 => { const b = lying(1, 0, 0)(), a = -k * 45 * D, c = Math.cos(a), q = Math.sin(a); for (const r of b.tris as unknown as T7[]) r.p = r.p.map((p) => [p[0] * c + (p[2] - 6) * q, p[1], -p[0] * q + (p[2] - 6) * c] as V3); b.glows.length = 0; return b; };
 const turning = (k: number, hole: boolean) => alone((b) => { const a = (-150 + k * 25) * D, dn: V3 = [Math.sin(-a), 0, -Math.cos(a)]; great(b, mul(dn, -GREAT.high / 2), dn, [0, 1, 0], { hole: hole ? HOLE : undefined }); });
 const rocked = (k: number, hole: boolean) => alone((b) => { const a = 13 * Math.sin((k / 8) * Math.PI * 2) * D, dn = norm([Math.sin(a), 0, -Math.cos(a)] as V3); great(b, [-dn[0] * GREAT.high, 0, GREAT.high * Math.cos(a) + Math.abs(Math.sin(a)) * GREAT.r], dn, [1, 0, 0], { hole: hole ? HOLE : undefined }); });
+/** THE GREAT BELL TIPPED OFF HIS BACK at his end: it comes down on the one side of its lip, rolls over it and back, and stays askew on what is left of the yoke. */
+const TIPS = [58, 34, 14, 30, 23, 26, 24.5];
+const tipped = (k: number, hole: boolean) => alone((b) => {
+  const a = TIPS[k] * D, dn = norm([0, Math.sin(a), -Math.cos(a)] as V3), z = GREAT.high * Math.cos(a) + Math.sin(a) * GREAT.r + (k ? 0 : 15);
+  great(b, [0, -dn[1] * GREAT.high * 0.5, z], dn, [1, 0, 0], { hole: hole ? HOLE : undefined });
+  if (k < 2) return;
+  const wood = b.stuff({ ramp: ramp7('#180c1e', '#2e1826', '#4c2a30', '#70443c', '#986850', '#c89a74', '#f2d8ac'), gain: 1.5, lift: 0.04 });
+  b.loft('yoke', wood, along([{ p: [-20, 21, 3.4], x: 3.6, y: 3.2 }, { p: [4, 24, 3.6], x: 4.2, y: 3.8 }, { p: [22, 27, 3.6], x: 3.4, y: 3 }, { p: [27, 28, 5], x: 1.2, y: 2.6 }], [0, 0, 1], 8), { cap: [true, true] });
+});
 const eight = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 export const THINGS: Record<string, (() => Solid7)[]> = {
   'p.bell': eight(8).map((k) => rocked(k, false)), 'p.bellh': eight(8).map((k) => rocked(k, true)), 'p.cut': [alone((b) => { great(b, [0, 0, GREAT.high], [0, 0, -1], [0, -1, 0], { cut: true }); })],
+  'p.tip': eight(7).map((k) => tipped(k, false)), 'p.tiph': eight(7).map((k) => tipped(k, true)),
   'p.fall': eight(7).map((k) => turning(k, false)), 'p.lie0': [lying(0, 0, 0)], 'p.lie1': [lying(1, 0, 0)], 'p.lie2': [lying(2, 0, 0)], 'p.fly': eight(8).map((k) => flying(k)),
 };
 /** (what looks the same from every side is painted from one) */
@@ -195,9 +205,9 @@ const v3 = (c: V3): string => `Vector3(${[c[0] / TILE3, c[1] / TILE3, c[2]].map(
 const each = (l: string, f: (k: Record<string, V3>) => V3 | undefined, bent = 0): string => Array.from({ length: CF_MOVES[l].n }, (_, i) => { const k = f(made(l, i, bent, false, true).keys); return k ? v3(k) : 'Vector3.INF'; }).join(', ');
 const tab = (name: string, ls: string[], f: (k: Record<string, V3>) => V3 | undefined): string => `const ${name} := {\n${ls.map((l) => `\t"${l}": [${each(l, f)}],`).join('\n')}\n}\n`;
 writeFileSync('godot/scripts/act2/crier_fight_at.gd', `## WRITTEN BY tools/crier_fight_bake.ts, never by hand: for each picture of a move, tiles before him, tiles to his left, picture dots up: the middle of his trumpet's rim
-## (RIM, straight), his handbell's mouth (HAND), the middle of the great bell (BELL), his mouth (MOUTH). FPS, LONG: how fast each list plays and how long it is.
+## (RIM, straight), and as he empties it (POUR, by how it is bent; POUR_WAY: a tile further out of it), his handbell's mouth (HAND), the middle of the great bell (BELL), his mouth (MOUTH). FPS, LONG: how fast each list plays and how long it is.
 extends RefCounted
-${tab('RIM', ['shout'], (k) => k.rim)}${tab('HAND', ['toll'], (k) => k.hand)}${tab('BELL', ['heave', 'shout', 'idle', 'walk'], (k) => k.gbell)}${tab('MOUTH', ['die', 'shout'], (k) => k.mouth)}const FPS := {${CF_LISTS.map((l) => `"${l}": ${CF_MOVES[l].fps}.0`).join(', ')}}
+${tab('RIM', ['shout'], (k) => k.rim)}const POUR := [${[0, 1, 2].map((q) => `[${each('pour', (k) => k.rim, q)}]`).join(',\n\t')}]\nconst POUR_WAY := [${[0, 1, 2].map((q) => `[${each('pour', (k) => k.way, q)}]`).join(',\n\t')}]\n${tab('HAND', ['toll'], (k) => k.hand)}${tab('BELL', ['heave', 'shout', 'idle', 'walk'], (k) => k.gbell)}${tab('MOUTH', ['die', 'shout'], (k) => k.mouth)}const FPS := {${CF_LISTS.map((l) => `"${l}": ${CF_MOVES[l].fps}.0`).join(', ')}}
 const LONG := {${CF_LISTS.map((l) => `"${l}": ${CF_MOVES[l].long}`).join(', ')}}
 `);
 rmSync(tmp, { recursive: true });

@@ -5,7 +5,8 @@
 import collections,gzip,json,math,os
 def rd(p): return json.load(open(p) if os.path.exists(p) else gzip.open(p+'.gz','rt'))
 # [floor, layings, a point in the hall (by the boss's own place, his kind), how wide the free circle may be asked for, what never moves]
-HALLS=[('floor9',['floor9','floor9_n1','floor9_n2','floor9_n3'],'warchief',11.0,[]),
+# (the chieftain's fire burns in the middle of his meadow, as on the page of his fight: he eats at it, and rolls over it)
+HALLS=[('floor9',['floor9','floor9_n1','floor9_n2','floor9_n3'],'warchief',11.0,["the trolls' fire"]),
        ('floor9',['floor9','floor9_n1','floor9_n2','floor9_n3'],'mistwolf',12.0,[]),
        ('floor13',['floor13'],'scraper',12.0,[]),('floor16',['floor16'],'princess',12.0,['a terrace wall'])]
 out=collections.OrderedDict()

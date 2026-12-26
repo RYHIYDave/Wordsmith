@@ -13,6 +13,7 @@ import { Sculpt, draw, onBall, onCone } from '../../dev/sculpt';
 import type { Cone, Drawn, Ell, Hit } from '../../dev/sculpt';
 import { faceAt, faceMarks, farSide, limbFrame, manBody, manHead, onHead, shadeOf, tailorFor } from '../../dev/sculpt_classes';
 import type { Who } from '../../dev/sculpt_classes';
+import type { Light } from './spellslinger_anew_lights';
 import { womanBody, womanHead } from '../../dev/sculpt_tinkerer';
 
 /** The canvas this run draws on: the heroes' own for every film; wider for the reload alone, so that its nova fits (its ring
@@ -518,6 +519,8 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
     }
     panels.push({ i, top, foot, dir });
   }
+  COAT.boards = panels;
+  COAT.runs.clear();
   if (SPUN) { flung(c, mat, panels, SPUN); return; }
   if (WRAP > 0) { wrapped(c, mat, panels, beltC, WRAP); return; }
   panels.forEach(({ i, top, foot, dir }, k) => {
@@ -538,6 +541,9 @@ function tails(c: Ctx, mat: number, len: number, flare: number, gap: number, n =
  */
 const TORN = [1.02, 0.84, 1.0, 0.76, 0.95, 0.9, 1.04, 0.78, 0.98, 0.82, 1.03, 0.88];
 const CLOTH = 6;
+/** HIS COAT AS IT LIES in the picture just built, for whoever paints him another way (spellslinger_anew.ts): each board's place at his belt, at its foot and the way it looks out; and, where it is
+ * thrown out or wrapped, each board's run from the belt to the hem, point by point. By the board's number, 1 to 10. */
+export const COAT: { boards: { i: number; top: V3; foot: V3; dir: V3 }[]; runs: Map<number, V3[]> } = { boards: [], runs: new Map() };
 function flung(c: Ctx, mat: number, panels: { i: number; top: V3; foot: V3; dir: V3 }[], q: Spun): void {
   const lining = liningOf(c);
   const mid0 = mul(panels.reduce<V3>((a, o) => add(a, o.top), [0, 0, 0]), 1 / panels.length), on = Math.min(1, q.k / 0.35), step = 1 / CLOTH;
@@ -603,6 +609,7 @@ function sheet(c: Ctx, mat: number, lining: number, lines: V3[][], tail: { i: nu
     }
     if (l[n][2] < 0.9) l[n] = [l[n][0], l[n][1], 0.9];
   }
+  lines.forEach((l, k) => COAT.runs.set(tail[k].i, [...l]));
   lines.forEach((l, k) => {
     for (let n = 0; n < CLOTH; n++) {
       const a = l[n], b = l[n + 1], long = Math.hypot(...sub(b, a)), along = norm(sub(b, a), DOWN);
@@ -1155,7 +1162,11 @@ export interface Moment {
   dim?: number;
   /** Lights of the moment, drawn once the figure is (with the hands and the wands' tips). */
   fx?: (c: Ctx, at: { hl: Hand; hr: Hand; tipL: V3; tipR: V3 }) => void;
+  /** THE SAME LIGHTS for the paint of the other four (spellslinger_anew.ts): whole torn pieces where `fx` strings dots, at the same moments and in the same places. */
+  glow?: (at: Held) => Light[];
 }
+/** What `glow` is told of him: his joints, where the lights of his two wands are, and where they are and how they point in another moment of his. */
+export interface Held { s: Skeleton; tipL: V3; tipR: V3; tips: (m: Moment) => [V3, V3]; /** the ways his wands point in it */ ways: (m: Moment) => [V3, V3] }
 
 /** Each wand's way in a frame (after the wrist's cap), for the measure of where it points against the line to the eye. */
 export const AIMS: V3[][] = [];
@@ -1503,13 +1514,13 @@ export function paintSl(m: Moment, deg: number): SlPicture {
   return out;
 }
 /** HIM MEASURED, not drawn (tools/heroes6_spellslinger_check.ts, _forward.ts, _force.ts): his joints, the ways his wands point, their ends, how far each wrist is turned, what lies in what. */
-export function measureSl(m: Moment, deg = 0): { s: Skeleton; aims: V3[]; tips: V3[]; wrists: number[]; clips: [string, number][]; grips: number[] } {
+export function measureSl(m: Moment, deg = 0): { s: Skeleton; aims: V3[]; tips: V3[]; wrists: number[]; clips: [string, number][]; grips: number[]; coat: typeof COAT } {
   SIDE.deg = deg;
   GRIPS.length = 0;
   MEASURED.on = true;
   duelist(m);
   MEASURED.on = false;
-  const out = { s: solve(SS_B, { ...standing(SS_B), ...m.pose } as Posed), aims: AIMS[AIMS.length - 1], tips: [...TIPS], wrists: WRISTS[WRISTS.length - 1].slice(0, 2), clips: CLIPS[CLIPS.length - 1], grips: GRIPS.slice(-2) };
+  const out = { s: solve(SS_B, { ...standing(SS_B), ...m.pose } as Posed), aims: AIMS[AIMS.length - 1], tips: [...TIPS], wrists: WRISTS[WRISTS.length - 1].slice(0, 2), clips: CLIPS[CLIPS.length - 1], grips: GRIPS.slice(-2), coat: { boards: COAT.boards, runs: new Map(COAT.runs) } };
   AIMS.length = WRISTS.length = CLIPS.length = 0;
   return out;
 }
