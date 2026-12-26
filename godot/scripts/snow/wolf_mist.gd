@@ -1,7 +1,9 @@
 ## THE MIST ON THE MIST WOLF'S LAKE (snow/wolf_lake.gd), as his drawn page has it (docs/audit/2026-12-23/wolf-fight/fight_drawn.png, its first picture): FIVE BANKS that lie on
 ## the ice, knee-deep, each with a shape and an end (src/art/wolf_mist.ts paints how high each stands; tools/wolf_mist_bake.ts). Nothing of it lies over the whole picture.
 ##   ITS COST: a dot of it is asked for only where mist can be (each row's boxes, and how high it stands near there: both baked): what one sees is the same as if all were asked.
-##   IN WHOLE DOTS, laid in his page's own steps, six dots high: along each step's upper left edge the moon, its flat top, its darker face, under its front the deep blue on the ice.
+##   IN WHOLE DOTS, laid in his page's own steps, six dots high: along each step's upper left edge the moon, its flat top, its darker face. PALER THAN THE ICE, always: its own shade is as light
+##   as the lightest ice (as dark as its floor it is a ledge of rock); he is black before it. Its foot thins out over the ice in a few see-through strips, broken.
+##   AND IT CREEPS: its rims roll slowly along the wind, also where the bank stays (what does not move is stone).
 ##   IT MOVES SLOWLY AND AS ONE MASS (`Bank`): each has its place on the lake and drifts about it, out of the hero's way; it may be called (`call_to`): that is how it says that the wolf
 ##   is in it. It parts round legs and round stones (`part`), and a blow cuts a lane into it that closes again (`lane`: every blow of the hero's comes here by way of `live`,
 ##   act1/wolf_ground.gd). Round the hero it is always open: it never stands between him and us.
@@ -42,12 +44,12 @@ const float HAIR = 0.013;
 // (HIS PAGE'S OWN STEPS, tools/mist_wolf_fight_drawn.py bands: how high each lies; its flat top, its face toward us, how whole it is)
 const float HIGH[6] = { 1.5, 7.5, 13.5, 20.45, 27.4, 34.3 };
 const int LAID[7] = { 0, 1, 7, 13, 20, 27, 34 };
-const vec3 FLAT[6] = { vec3(0.300, 0.330, 0.580), vec3(0.427, 0.472, 0.726), vec3(0.606, 0.655, 0.872), vec3(0.835, 0.870, 0.975), vec3(0.865, 0.893, 0.980), vec3(0.884, 0.909, 0.982) };
-const vec3 FACE[6] = { vec3(0.215, 0.240, 0.470), vec3(0.353, 0.395, 0.649), vec3(0.488, 0.538, 0.788), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915) };
-const float LIES[6] = { 0.5, 1.0, 1.0, 1.0, 1.0, 1.0 };
+const vec3 FLAT[6] = { vec3(0.800, 0.838, 0.960), vec3(0.752, 0.797, 0.948), vec3(0.835, 0.872, 0.976), vec3(0.912, 0.936, 0.991), vec3(0.930, 0.950, 0.993), vec3(0.940, 0.958, 0.995) };
+const vec3 FACE[6] = { vec3(0.628, 0.674, 0.888), vec3(0.628, 0.674, 0.888), vec3(0.672, 0.718, 0.912), vec3(0.738, 0.784, 0.942), vec3(0.750, 0.795, 0.946), vec3(0.750, 0.795, 0.946) };
+const float ROLLS = 2.6;
+const ivec2 GRAIN = ivec2(0, 480);
 const vec3 PALE = vec3(0.875, 0.905, 0.985);
 const vec3 MOON = vec3(0.985, 0.992, 1.0);
-const vec3 DEEP = vec3(0.110, 0.130, 0.330);
 void vertex() {
 	if (COLOR.r > 0.5 && (tall > 1.0 || rise > 0.0)) { VERTEX.y -= 26.0 * max(0.0, tall - 1.0) + rise + 8.0; }
 	// (a hair to the side: where a pixel's middle falls on the border of two dots all the rows are to take the same one, or a dot there is in none of them; the box goes along by the
@@ -62,20 +64,26 @@ bool on(ivec2 at, vec2 u, int x, int s, int k, vec3 ab) {
 	float y = u.y + float(s);
 	if (y < 1.0 || y >= FIELD.y - 1.0) { return false; }
 	vec2 t = texelFetch(banks, at + ivec2(x, s), 0).rg;
-	float h = t.r * TOP * tall;
+	float h = (t.r + t.g / 256.0) * TOP * tall;
 	if (h < 0.5) { return false; }
 	if (rise > 0.0) { h += rise * smoothstep(1.0, 9.0, h); }
-	h += 1.1 * sin(clock * 0.55 + (u.x + float(x)) * 0.019 + y * 0.07) * min(1.0, h / 7.0);
+	// (two slow rolls along the wind, one long, one short, neither of them straight)
+	float l = u.x + float(x);
+	h += ROLLS * (0.6 * sin(l * 0.038 - clock * 0.52 + 1.6 * sin(y * 0.115 + clock * 0.09)) + 0.4 * sin(l * 0.016 + y * 0.10 - clock * 0.23)) * min(1.0, h / 7.0);
 	// (cut or parted it goes down to the ice step by step, over the width of a hero, one step behind the other: never one steep edge)
-	h *= clamp((mix(ab.x, ab.y, clamp(ab.z + float(s) / (2.0 * HALF), 0.0, 1.0)) - 0.16) / 0.66 + 0.35 * (t.g - 0.5), 0.0, 1.0);
-	// (thinned it goes from its ends inward, a little sooner here than there: never into crumbs)
-	return h - thin * 34.0 * (0.62 + 0.72 * t.g) > HIGH[k] + 1.6 * (t.g - 0.5);
+	float whole = (mix(ab.x, ab.y, clamp(ab.z + float(s) / (2.0 * HALF), 0.0, 1.0)) - 0.16) / 0.66;
+	if (whole < 1.2 || thin > 0.06) {
+		float rough = texelFetch(banks, GRAIN + ivec2(int(l) & 255, int(y) & 63), 0).r;
+		// (thinned it goes from its ends inward, a little sooner here than there: never into crumbs)
+		return h * clamp(whole + 0.35 * (rough - 0.5), 0.0, 1.0) - thin * 34.0 * (0.62 + 0.72 * rough) > HIGH[k];
+	}
+	return h - thin * 34.0 > HIGH[k];
 }
 void fragment() {
-	// (the moon lies broad on the lake's middle, in fourteen steps. Reckoned here, first of all: within the question below, where it is needed, a renderer without a graphics card loses it at a
+	// (the moon lies broad on the lake's middle, in steps so fine that none is seen as a line. Reckoned here, first of all: within the question below, where it is needed, a renderer without a graphics card loses it at a
 	// dot here and there)
 	vec2 c_ = (w - (org + span * vec2(0.46, 0.42))) / vec2(780.0, 340.0);
-	float g = floor(clamp(1.07 - 0.30 * length(c_), 0.78, 1.08) * 14.0) / 14.0;
+	float g = floor(clamp(1.03 - 0.29 * length(c_), 0.75, 1.03) * 60.0) / 60.0;
 	vec2 p = floor(w) + 0.5;
 	vec2 u = p - mid + FIELD * 0.5;
 	if (u.x < 1.0 || u.x >= FIELD.x - 1.0) { discard; }
@@ -85,18 +93,19 @@ void fragment() {
 	// (which floor of this row can stand up into this dot: from so high to so high)
 	int from = int(max(0.0, foot - HALF - row));
 	int to = int(foot + HALF - 1.0 - row);
-	// (WHICH OF THE STEPS MAY BE HERE AT ALL: the highest of the eight lines from each step's first one on is baked, one look for the eight. None, and no shade either: nothing of what
-	// follows is reckoned)
+	// (WHICH OF THE STEPS MAY BE HERE AT ALL: the highest of the eight lines from each step's first one on is baked, one look for the eight. None: nothing of what follows is reckoned)
 	int can = 0;
 	float over = 1.0 / (TOP * tall);
-	for (int k = 0; k < 6 && LAID[k] <= to; k++) {
+	for (int k = 1; k < 6 && LAID[k] <= to; k++) {
 		if (from > LAID[k + 1] || HIGH[k] > 26.0 * tall + rise + 2.0) { continue; }
 		float y = u.y + float(LAID[k]);
 		if (y >= FIELD.y - 1.0) { break; }
-		if (texelFetch(banks, at + ivec2(0, max(LAID[k], int(-u.y) + 1)), 0).b > max(0.49, HIGH[k] - rise - 1.95) * over) { can |= 1 << k; }
+		if (texelFetch(banks, at + ivec2(0, max(LAID[k], int(-u.y) + 1)), 0).b > max(0.49, HIGH[k] - rise - ROLLS) * over) { can |= 1 << k; }
 	}
-	bool under = row >= foot - HALF && row < foot + HALF + 6.0;
-	if (can == 0 && (!under || texelFetch(banks, at + ivec2(-1, max(-7, int(-u.y) + 1)), 0).b < 0.49 * over)) { discard; }
+	// (and what lies thin on the ice, see-through, a few dots high at the most: that is laid once, by the row whose own floor it is)
+	int low = int(rise / 6.4 + 0.5);
+	bool thin_ = low == 0 && from == 0 && to >= 0 && texelFetch(banks, at + ivec2(0, max(0, int(-u.y) + 1)), 0).b > 0.49 * over;
+	if (can == 0 && !thin_) { discard; }
 	// (WHERE IT IS CUT OR PARTED ITS EDGE IS TORN: it wanders from row to row, so that flat tongues of it lie out into the gap, none as long as the next; they go with the bank)
 	float y_ = row - floor(mid.y);
 	float torn = floor(15.0 * sin(y_ * 0.21 + 0.7) + 10.0 * sin(y_ * 0.47 + 2.1) + 5.0 * sin(y_ * 0.93));
@@ -104,38 +113,33 @@ void fragment() {
 	float b = texture(cuts, (vec2(p.x + torn, foot + HALF) - org) / span).r;
 	vec3 ab = vec3(a, b, (p.y - foot + HALF) / (2.0 * HALF));
 	vec4 c = vec4(0.0);
-	if (can != 0) {
-		// (risen, its foot is one dark face, and the light lies on its top as before)
-		int low = int(rise / 6.4 + 0.5);
-		for (int k = 5; k >= 0; k--) {
-			if ((can & (1 << k)) == 0) { continue; }
-			int n = max(0, k - low);
-			vec4 hit = vec4(0.0);
-			int z = LAID[k + 1];
-			if (z >= from && z <= to && on(at, u, 0, z, k, ab)) {
-				if (!on(at, u, -2, z - 1, k, ab)) { hit = vec4((MOON * 0.8 + FLAT[n] * 0.2) * (0.35 + 0.65 * g), min(1.0, LIES[k] + 0.25)); }
-				else if (!on(at, u, -4, z - 3, k, ab)) { hit = vec4((FLAT[n] * 0.55 + PALE * 0.45) * g, LIES[k]); }
-				else { hit = vec4(FLAT[n] * g, LIES[k]); }
-			} else {
-				for (int s = min(z - 1, to); s >= max(LAID[k], from); s--) {
-					if (on(at, u, 0, s, k, ab)) { hit = vec4(FACE[n] * g, LIES[k]); break; }
-				}
-			}
-			c.rgb += (1.0 - c.a) * hit.a * hit.rgb;
-			c.a += (1.0 - c.a) * hit.a;
-			if (c.a > 0.99) { break; }
+	// (risen, its foot is one face, a step darker, and the light lies on its top as before)
+	for (int k = 5; k >= 1; k--) {
+		if ((can & (1 << k)) == 0) { continue; }
+		int n = max(1, k - low);
+		int z = LAID[k + 1];
+		if (z >= from && z <= to && on(at, u, 0, z, k, ab)) {
+			if (!on(at, u, -2, z - 1, k, ab)) { c = vec4((MOON * 0.8 + FLAT[n] * 0.2) * (0.35 + 0.65 * g), 1.0); }
+			else if (!on(at, u, -4, z - 3, k, ab)) { c = vec4((FLAT[n] * 0.55 + PALE * 0.45) * g, 1.0); }
+			else { c = vec4(FLAT[n] * g, 1.0); }
+			break;
 		}
+		// (down at the ice its face is no wall: from the fourth dot on it is the thin veil that lies there)
+		for (int s = min(z - 1, to); s >= max(k == 1 && low == 0 ? 4 : LAID[k], from); s--) {
+			// (and it draws in at its corners, the lower the more: a lump is no box. A gap of two or three dots is no corner)
+			int e = min(z - s, 7);
+			if (on(at, u, 0, s, k, ab) && (e < 2 || (on(at, u, -e, s, k, ab) || on(at, u, -e - 3, s, k, ab)) && (on(at, u, e, s, k, ab) || on(at, u, e + 3, s, k, ab)))) { c = vec4(FACE[n] * g, 1.0); break; }
+		}
+		if (c.a > 0.5) { break; }
 	}
-	if (c.a < 0.02) {
-		// (the deep blue under its front, on the ice)
-		if (!under) { discard; }
-		// (looked for two dots at a time, or a thin shred casts three lines for one shade)
-		int e = int(mod(floor(p.y), 2.0));
-		if (!on(at, u, -1, -2 - e, 0, ab) && !on(at, u, -1, -4 - e, 0, ab) && !on(at, u, -1, -6 - e, 0, ab)) { discard; }
-		c = vec4(DEEP, 0.46);
-	} else {
-		c.rgb /= c.a;
+	if (c.a < 0.5 && thin_) {
+		for (int s = 3; s >= 1; s--) {
+			if (on(at, u, 0, s, 1, ab)) { c = vec4(FLAT[0] * g, s > 1 ? 0.58 : 0.40); break; }
+		}
+		// (a strip beside it: a little more of it along its upper edge)
+		if (c.a < 0.02 && on(at, u, 0, 1, 0, ab)) { c = vec4(FLAT[0] * g, on(at, u, -1, 0, 0, ab) ? 0.40 : 0.62); }
 	}
+	if (c.a < 0.02) { discard; }
 	if (shade.z > 0.0) {
 		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
 		c.rgb *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));

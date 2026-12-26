@@ -1,12 +1,12 @@
 // THE MIST OF THE MIST WOLF'S LAKE baked for Godot (src/art/wolf_mist.ts; read by godot/scripts/snow/wolf_mist.gd): godot/assets/wolf_lake/mist.png, six banks on
-// one sheet, two beside each other: red how high each stands over the floor, green its grain, blue the highest of the eight lines from there on toward us (whoever
-// draws it need not look at the eight where that is too low); and mist.json, how each is cut into rows sixteen dots deep (each a node of its own, so that who
+// one sheet, two beside each other: red and green how high each stands over the floor (green 256 times as fine), blue the highest of the eight lines from there on
+// toward us (whoever draws it need not look at the eight where that is too low), and under them how uneven it is torn; and mist.json, how each is cut into rows sixteen dots deep (each a node of its own, so that who
 // stands in a bank stands between its rows): [its first row, how high it stands there at most, its boxes: [from, to, top, bottom], dots from the bank's middle and
-// from the row's middle line: all that is ever seen of the row, its shade too, as it lies (snow/wolf_mist.gd reckons with it risen)].
+// from the row's middle line: all that is ever seen of the row, as it lies (snow/wolf_mist.gd reckons with it risen)].
 //   node --import tsx tools/wolf_mist_bake.ts      (some seconds)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { BANK, BANKS, paintBanks } from '../src/art/wolf_mist';
+import { BANK, BANKS, GRAIN, paintBanks } from '../src/art/wolf_mist';
 
 const t0 = Date.now(), p = paintBanks(), raw = Buffer.alloc((p.w * 3 + 1) * p.h), head = Buffer.alloc(13);
 for (let y = 0; y < p.h; y++) Buffer.from(p.rgb.buffer, y * p.w * 3, p.w * 3).copy(raw, y * (p.w * 3 + 1) + 1);
@@ -18,11 +18,12 @@ const ROW = 16, BOX = 64;
 // (as snow/wolf_mist.gd lays it: how high its steps lie, from which dot to which; and how a row's edge wanders)
 const HIGH = [1.5, 7.5, 13.5, 20.45, 27.4, 34.3], LAID = [0, 1, 7, 13, 20, 27, 34];
 const wanders = (x: number): number => { const d = x + 0.5 - BANK.w / 2; return Math.floor(4 * Math.sin(d * 0.055) + 2.6 * Math.sin(d * 0.131 + 1.3) + 0.5); };
-/** The highest dot that a line standing `h` high can be seen at, its wave and its grain at their most; -1: it is not seen. */
-const seenTo = (h: number): number => { if (h < 0.49) return -1; let z = -1; for (let k = 0; k < 6; k++) if (h + 1.15 > HIGH[k] - 0.8) z = LAID[k + 1]; return z; };
+/** The highest dot that a line standing `h` high can be seen at, its roll at its most; -1: it is not seen. */
+const ROLLS = 2.6;
+const seenTo = (h: number): number => { if (h < 0.49) return -1; let z = -1; for (let k = 0; k < 6; k++) if (h + (ROLLS + 0.05) * Math.min(1, h / 7) > HIGH[k]) z = LAID[k + 1]; return z; };
 const rows = BANKS.map((_, n) => {
   const X = (n % 2) * BANK.w, Y = (n >> 1) * BANK.h, out: (number | number[][])[][] = [];
-  const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= BANK.w || y >= BANK.h ? 0 : (p.rgb[((Y + y) * p.w + X + x) * 3] / 255) * BANK.top);
+  const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= BANK.w || y >= BANK.h ? 0 : ((p.rgb[((Y + y) * p.w + X + x) * 3] * 256 + p.rgb[((Y + y) * p.w + X + x) * 3 + 1]) / 65280) * BANK.top);
   for (let r = 0; r < BANK.h; r += ROW) {
     // (a row that has no line of its own a dot high is none)
     let m = 0, own = false;
@@ -35,8 +36,8 @@ const rows = BANKS.map((_, n) => {
       for (let c = x; c < x + BOX; c++) {
         const w = wanders(c);
         for (let y = r + w; y < r + ROW + w; y++) { const h = at(c, y), z = seenTo(h); if (z >= 0) { has(c, y - z, y); m = Math.max(m, h); } }
-        // (the shade: from its first line to six dots under its last, wherever mist stands two to seven lines over it, a dot to the left)
-        for (let y = r + w; y < r + ROW + 6 + w; y++) for (let k = 2; k < 8; k++) if (seenTo(at(c - 1, y - k)) >= 0) { has(c, y, y); break; }
+        // (and what of its floor lies up to three dots behind mist of the next row: the thin veil there is laid by this one)
+        for (let y = r + ROW + w - 3; y < r + ROW + w; y++) for (let k = 1; k < 4; k++) if (seenTo(at(c, y + k)) >= 0) { has(c, y, y); break; }
       }
       if (x1 > 0) boxes.push([x0 - BANK.w / 2, x1 - BANK.w / 2, y0 - r - ROW / 2 - 1, y1 - r - ROW / 2]);
     }
@@ -44,5 +45,5 @@ const rows = BANKS.map((_, n) => {
   }
   return out;
 });
-fs.writeFileSync('godot/assets/wolf_lake/mist.json', JSON.stringify({ w: BANK.w, h: BANK.h, top: BANK.top, row: ROW, banks: BANKS.map((q, n) => ({ at: [(n % 2) * BANK.w, (n >> 1) * BANK.h], a: q.a, b: q.b, rows: rows[n] })) }));
+fs.writeFileSync('godot/assets/wolf_lake/mist.json', JSON.stringify({ w: BANK.w, h: BANK.h, top: BANK.top, row: ROW, grain: [0, BANK.h * 3, GRAIN.w, GRAIN.h], banks: BANKS.map((q, n) => ({ at: [(n % 2) * BANK.w, (n >> 1) * BANK.h], a: q.a, b: q.b, rows: rows[n] })) }));
 console.log(`the mist: ${BANKS.length} banks of ${BANK.w} by ${BANK.h}, ${(png.length / 1024).toFixed(0)} KB; ${((Date.now() - t0) / 1000).toFixed(1)} s`);

@@ -126,6 +126,13 @@ func _mist_still() -> void:
 		await M.get_tree().process_frame
 		_nothing_over()
 	await _snap("mist")
+	# (`--n=8`: the same place so many times more, half a second apart: does it creep?)
+	for i in int(M._arg("n")):
+		for j in 15:
+			keep.call()
+			await M.get_tree().process_frame
+			_nothing_over()
+		await _snap("mist_%d" % (i + 1))
 	print("WOLFSEEN mist: he %s, the hero %s, the eye %s" % [boss.position, h.position, h.position + h.look_up])
 
 
@@ -832,7 +839,7 @@ func _mist_share() -> float:
 		for y in range(4, 160, 8):
 			for x in range(4, 512, 8):
 				var hg: Color = _heights.get_pixel(int(c[0]) + x, int(c[1]) + y)
-				var high: float = hg.r * 36.0 * b.tall - b.thin * 34.0 * (0.30 + 1.35 * hg.g)
+				var high: float = hg.r * 36.0 * b.tall - b.thin * 34.0
 				if high < 2.0:
 					continue
 				for up in ([0.0] if high < 8.0 else [0.0, high + b.rise]):
