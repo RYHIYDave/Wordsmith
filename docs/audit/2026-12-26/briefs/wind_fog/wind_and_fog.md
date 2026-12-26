@@ -1,7 +1,7 @@
 # Wind, fog and dark: two finished fights get theirs painted
 
-Branch: `art/wind-and-fog` (new), from `feat/join-26-dec` e8e9063a27 (all finished fights are in it). Read HELPERS.md first (sections 10 "fire, water, fog",
-9 "signs", 7 "his fight").
+Branch: `art/wind-and-fog` (new), from `feat/join-26-dec` e8e9063a27 (all finished fights are in it). Read HELPERS.md first (sections 11 "fire, water, fog",
+8 "the signs of his blows", 7 "a boss's fight").
 
 ## Why
 
@@ -35,7 +35,7 @@ thrown out by the beams, not a ball of cotton. Boss and shade stay visible over 
 **The avalanche:** the front is one breaking wave of snow with a lip and blocks of ice in it, behind it a smooth swept field with a few long furrows; no popcorn.
 
 How others did it well: the mist of the wolf's new ice (`art/wolf-seen` b443c5d99, `godot/scripts/snow/wolf_mist.gd`), the snow of `art/snow-floor`'s place, the light shafts of
-the jungle's hall (in your base), the portal's wheel. What fog may not be: HELPERS.md section 10.
+the jungle's hall (in your base), the portal's wheel. What fog may not be: HELPERS.md section 11.
 
 ## What I want to see
 
