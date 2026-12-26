@@ -80,7 +80,14 @@ static func near(mgr, at: Vector2, r := 0.3, reach := 2.5, going := Vector2.ZERO
 			if good(mgr, p, r) and (seen_from == Vector2.INF or mgr.sees(seen_from, p)):
 				return p
 		d += 0.2
-	return Vector2.INF
+	# (between the circles' points: the middle of every tile about, the nearest)
+	var best := Vector2.INF
+	for ty in range(floori(at.y - reach), floori(at.y + reach) + 1):
+		for tx in range(floori(at.x - reach), floori(at.x + reach) + 1):
+			var p := Vector2(tx + 0.5, ty + 0.5)
+			if p.distance_to(at) <= reach + 0.5 and (best == Vector2.INF or p.distance_to(at) < best.distance_to(at)) and good(mgr, p, r) and (seen_from == Vector2.INF or mgr.sees(seen_from, p)):
+				best = p
+	return best
 
 
 ## One set down at `at`: there, if it is free, else the nearest free place; where there is none, `at` as it was asked.

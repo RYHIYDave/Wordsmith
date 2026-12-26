@@ -68,7 +68,8 @@ func spawned(m) -> void:
 			for o in m.mgr.list:
 				if is_instance_valid(o) and o != m and not o.dead and o.kind == "drowned" and o.world.distance_to(q) < 0.9:
 					taken = true
-			if taken:
+			# (nor a strip of ground with the water all round it: free_place.gd)
+			if taken or not preload("res://scripts/free_place.gd")._wide(m.mgr, q):
 				continue
 			best = q
 			bd = d

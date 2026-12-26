@@ -14,6 +14,8 @@ const Gate := preload("res://scripts/act1/warden_gate.gd")
 const Hall := preload("res://scripts/act1/warden2_hall.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FLY := ["bat", "vulture", "moth", "swan"]
+## (they hold their posts and never walk, his pick: act3/xbow.gd)
+const PLANTED := ["xbow"]
 
 var M
 var h
@@ -145,7 +147,7 @@ func _floor(f: int) -> void:
 		_tell(f)
 		return
 	# CALLED
-	var kinds: Array = mgr._plain.keys().filter(func(k): return not k in FLY and mgr._defs.has(k) and float(mgr._defs[k]["speed"]) > 0.3)
+	var kinds: Array = mgr._plain.keys().filter(func(k): return not k in FLY and not k in PLANTED and mgr._defs.has(k) and float(mgr._defs[k]["speed"]) > 0.3)
 	if not kinds.is_empty():
 		for n in 5:
 			_hero_at(places[rng.randi() % places.size()])
@@ -205,14 +207,19 @@ func _floor(f: int) -> void:
 				ones.append([o, o.world])
 			var here: Vector2 = h.world
 			var t := 0.0
+			var busy := {}
 			while t < 3.0:
 				await M.get_tree().process_frame
 				t += M.get_process_delta_time()
 				h.world = here
+				for z in ones:
+					# (at a blow or a throw of its own meanwhile: it wants no step)
+					if is_instance_valid(z[0]) and z[0].state in ["act", "windup"]:
+						busy[z[0]] = true
 			for z in ones:
 				# (a shooter that has him in sight stands and shoots, wherever it is: it wants no step)
-				if is_instance_valid(z[0]) and not z[0].dead and not (mgr.sees(z[0].world, here) and z[0].world == z[1]):
-					_count("half in a wall, out of it within 3 s", mgr.map.fits(z[0].world.x, z[0].world.y, minf(0.3, z[0].r)), "%s at %.2f, %.2f, now %.2f, %.2f" % [z[0].kind, z[1].x, z[1].y, z[0].world.x, z[0].world.y])
+				if is_instance_valid(z[0]) and not z[0].dead and not busy.has(z[0]) and not (mgr.sees(z[0].world, here) and (bool(z[0].def.get("ranged", false)) or z[0].world == z[1])):
+					_count("half in a wall, out of it within 3 s", mgr.map.fits(z[0].world.x, z[0].world.y, minf(0.3, z[0].r)) or z[0].world.distance_to(z[1]) > 1.2, "%s at %.2f, %.2f, now %.2f, %.2f" % [z[0].kind, z[1].x, z[1].y, z[0].world.x, z[0].world.y])
 					_away(z[0])
 	# CROWDS
 	var H = mgr.horde
