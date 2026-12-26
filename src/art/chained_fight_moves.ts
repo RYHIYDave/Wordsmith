@@ -68,7 +68,7 @@ const HELD: P = { ...G0, px: 24, pz: -18, pitch: 34, bend: 0, twist: -20, faceUp
 
 // --- the moves ---------------------------------------------------------------------------------------------------------------------------------------------
 type K4 = [number, P | null, ('in' | 'out' | 'io' | 'lin')?];
-export interface Extra { after?: string; fps?: number; loop?: boolean; open?: boolean; endFree?: Free; x?: (t: number) => Partial<CoExtra>; out?: boolean; ghosts?: (t: number) => number[]; as?: CaMove['as']; hot?: CaMove['hot']; heap?: CaMove['heap']; shake?: (t: number) => number }
+export interface Extra { after?: string; afterLast?: boolean; fps?: number; loop?: boolean; open?: boolean; endFree?: Free; x?: (t: number) => Partial<CoExtra>; out?: boolean; ghosts?: (t: number) => number[]; as?: CaMove['as']; hot?: CaMove['hot']; heap?: CaMove['heap']; shake?: (t: number) => number }
 const restOf = (free: Free): P => ({ ...CA_REST[free], ...REST_OF[free], ...(free === 2 ? CARRY : {}) });
 const R2 = down(restOf(2));
 export function move(free: Free, list: string, long: number, ks: readonly K4[], e: Extra = {}): CaMove {

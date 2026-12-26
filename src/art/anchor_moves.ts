@@ -60,7 +60,19 @@ const HEAVED = (k: number): P => (k ? { ...G0, px: -2, pz: -10, pitch: 4, bend: 
 // --- round his head ---
 /** Both arms up, his fists going round over him; the anchor is at `a` (radians to his left from before him): he leans away from it, and it pulls his arms out to it. */
 export const WHIRL = (a: number): P => elbows({ ...G0, px: -7 * Math.cos(a), py: -5 * Math.sin(a), pz: -10, pitch: 2 - 9 * Math.cos(a), bend: -8 - 6 * Math.cos(a), side: 11 * Math.sin(a), twist: 12 * Math.sin(a), hunch: 0, faceUp: 14, faceTurn: 10 * Math.sin(a), rhIn: 1, rhx: 14 * Math.cos(a) + 3, rhy: 20 + 13 * Math.sin(a), rhz: 55, lhIn: 1, lhx: 14 * Math.cos(a) + 1, lhy: -16 + 13 * Math.sin(a), lhz: 47, ...feet(26, 10, 0, 14, -20, -10, 22, -16) }, [0.2, 0.9, -0.2], [0.2, -0.9, -0.2]);
-const LET: P = { ...G0, px: 26, pz: -16, pitch: 30, bend: 12, twist: 16, faceUp: 16, lhIn: 1, lhx: 54, lhy: -8, lhz: 26, rhIn: 1, rhx: 58, rhy: 14, rhz: 24, ...feet(50, 4, 0, 4, -34, -4, 58, 0) };
+// ... AND BROUGHT DOWN: the speed of the turn goes up over him with it; it pulls him onto his toes, his back a bow; and he hauls it down with all of him, heels, hips, back, shoulders, arms
+/** Up on his toes under it, bent back as far as he goes. */
+const BOW: P = { ...G0, px: 9, pz: 11, pitch: -16, bend: -42, twist: 0, faceUp: 44, lhIn: 1, lhx: -22, lhy: -14, lhz: 57, rhIn: 1, rhx: -26, rhy: 14, rhz: 57, ...feet(16, 6, 50, 6, -14, -6, 58, -6), lkUp: 0, rkUp: 0 };
+/** His hips go first, forward and down; the back is a bow still, the arms are behind him. */
+const HIPS: P = { ...G0, px: 24, pz: -9, pitch: -30, bend: -38, faceUp: 30, lhIn: 1, lhx: -26, lhy: -14, lhz: 52, rhIn: 1, rhx: -30, rhy: 14, rhz: 51, ...feet(40, 13, 0, 14, -22, -13, 46, -14), lk: 26, rk: -26 };
+/** Then the back; the arms come over last. */
+const OVER: P = { ...G0, px: 22, pz: -20, pitch: 16, bend: 2, faceUp: 14, lhIn: 1, lhx: 8, lhy: -14, lhz: 60, rhIn: 1, rhx: 4, rhy: 14, rhz: 60, ...feet(42, 17, 0, 20, -20, -17, 40, -20), lk: 40, rk: -40 };
+/** Down: his chest on his thighs, his knees wide, both fists before his feet. */
+const SLAMS: P = { ...G0, px: 14, pz: -41, pitch: 64, bend: 48, hunch: 10, faceUp: -6, lhIn: 1, lhx: 44, lhy: -14, lhz: -34, rhIn: 1, rhx: 41, rhy: 14, rhz: -36, ...feet(40, 20, 0, 26, -14, -20, 18, -28), lk: 58, rk: -58, lkUp: 14, rkUp: 14 };
+/** Pulled down onto one knee by it, both arms drawn out to it. */
+const PULLED: P = { ...G0, px: 12, pz: -37, pitch: 34, bend: 30, hunch: 12, faceUp: -4, lhIn: 1, lhx: 52, lhy: -12, lhz: -6, rhIn: 1, rhx: 50, rhy: 12, rhz: -10, ...feet(42, 10, 0, 8, -26, -8, 62, -10), lk: 22, rk: -24, lkUp: 30, rkUp: -40 };
+/** A foot against its shaft, leant back on the chain (0), and all he has (1). */
+const WRENCH = (k: number): P => ({ ...G0, px: -6 - 9 * k, pz: -14 - 9 * k, pitch: -14 - 20 * k, bend: 6 - 18 * k, twist: -5 * k, faceUp: 6 + 22 * k, lhIn: 1, lhx: 56, lhy: -11, lhz: 2 + 6 * k, rhIn: 1, rhx: 58, rhy: 12, rhz: 0 + 6 * k, ...feet(0, 0, 0, 0, -16, -14, 4, -18), lfx: 47, lfy: -3, lfz: 21, lfp: -58, lft: 0, lk: 8, rk: -30, lkUp: 34, rkUp: 10 });
 
 // --- the spin: on his heel, leant back from it on two straight arms ---
 export const TURN: P = { ...G0, px: -20, pz: -15, pitch: -22, bend: -8, twist: 0, faceUp: 20, lhIn: 1, lhx: 60, lhy: -17, lhz: -6, rhIn: 1, rhx: 60, rhy: 17, rhz: -4, ...feet(20, 9, -14, 14, 2, -12, 10, -14), lkUp: 12, rkUp: 8 };
@@ -108,6 +120,9 @@ export const OPENS = 0.59, GIVES = 1.96;
 /** (torn out of the sand: when it is on his shoulder) */
 export const TORN = 2.88;
 
+/** WHEN IT IS BROUGHT DOWN (anchor_fight.gd WHIRL has the same numbers): from the end of his last turn it goes up over him till `hangs`; hangs there till `hauls`; strikes at `hit`. */
+export const SLAM = { hangs: 0.3, hauls: 0.48, hit: 0.7, long: 1.3 };
+
 // --- the moves ---
 type K4 = [number, P | null, ('in' | 'out' | 'io' | 'lin')?];
 const R0 = CARRY;
@@ -133,8 +148,11 @@ export const MOVES: AnMove[] = [
   // LET OUT: off his shoulder, round behind him and up; from then on it flies
   mv('out', 0.75, [[0, null], [0.2, { ...HOME, pz: -20, twist: -34 }, 'out'], [0.45, WHIRL(Math.PI * 1.15), 'in'], [0.75, WHIRL(Math.PI * 1.5), 'lin']], { fps: 20, open: true, x: () => ({ eyes: 1.9, curlL: 1, curlR: 1, roar: 0.6 }), held: (t, s) => (t < 0.24 ? shouldered(s) : null) }),
   mv('whirl', 1, Array.from({ length: 17 }, (_, i) => [i / 16, WHIRL((i / 16) * TAU), 'lin'] as K4), { fps: 16, loop: true, x: () => ({ eyes: 1.9, curlL: 1, curlR: 1, roar: 0.8 }) }),
-  // LET FLY: all of him after it
-  mv('fling', 0.8, [[0, WHIRL(Math.PI * 1.5)], [0.08, { ...WHIRL(Math.PI * 1.75), px: 6, pitch: 8 }, 'lin'], [0.18, LET, 'out'], [0.3, { ...LET, px: 32, pz: -20, pitch: 36 }], [0.55, LET], [0.8, STUCK(0)]], { fps: 20, open: true, x: () => ({ eyes: 2, curlL: 0.9, curlR: 0.9, roar: 1 }) }),
+  // BROUGHT DOWN: up with it, bent back under it; down with all of him; onto one knee (SLAM's times)
+  mv('slam', SLAM.long, [[0, WHIRL(Math.PI)], [0.14, { ...BOW, pz: 2, bend: -26, pitch: -8 }, 'io'], [SLAM.hangs, BOW, 'out'], [SLAM.hauls, { ...BOW, pz: 13, bend: -46 }], [SLAM.hauls + 0.07, HIPS, 'in'], [SLAM.hauls + 0.15, OVER, 'lin'], [SLAM.hit, SLAMS, 'lin'], [SLAM.hit + 0.08, { ...SLAMS, pz: -44, bend: 54 }, 'out'], [SLAM.hit + 0.34, PULLED, 'io'], [SLAM.long, { ...PULLED, pz: -38, bend: 34 }]],
+    { fps: 24, open: true, after: 'an_whirl', x: (t) => ({ eyes: 2.1, curlL: 1, curlR: 1, roar: t < SLAM.hit + 0.1 ? 1 : 0.4 }) }),
+  // TORN OUT AGAIN: a foot against its shaft, two heaves, each with all he has
+  mv('wrench', 1, [[0, { ...PULLED, pz: -38, bend: 34 }], [0.26, WRENCH(0), 'io'], [0.44, WRENCH(0.8), 'in'], [0.56, WRENCH(0.35)], [0.78, WRENCH(1), 'in'], [0.92, { ...WRENCH(1), px: -17 }], [1, STUCK(0.6), 'in']], { fps: 15, open: true, after: 'an_slam', afterLast: true, x: () => ({ eyes: 1.7, curlL: 1, curlR: 1, roar: 0.8 }), shake: (t) => 1.1 * ramp(t, 0.3, 0.44) * (t < 0.92 ? 1 : 0) }),
   // THE SPIN: it comes off his shoulder behind him, and he goes round after it
   mv('turn', 0.5, [[0, null], [0.2, { ...BACK, rhx: -30, lhx: -10 }, 'io'], [0.5, TURN, 'io']], { fps: 20, open: true, x: () => ({ eyes: 2, curlL: 1, curlR: 1, roar: 0.6 }), held: (t, s) => (t < 0.09 ? shouldered(s) : null) }),
   mv('spin', 0.2, [[0, TURN], [0.2, TURN]], { fps: 20, loop: true, x: () => ({ eyes: 2, curlL: 1, curlR: 1, roar: 1 }) }),
@@ -142,7 +160,7 @@ export const MOVES: AnMove[] = [
   mv('smash', 1.2, [[0, null], [0.3, BACK, 'out'], [0.42, BACK], [0.6, HIGH], [0.66, HIGH], [0.78, DOWN, 'in'], [0.95, { ...DOWN, pz: -39 }], [1.2, STUCK(0)]], { fps: 20, open: true, x: () => ({ eyes: 2, curlL: 1, curlR: 1, roar: 0.8 }), held: (t, s) => (t < 0.14 ? shouldered(s) : null) }),
   mv('stuck', 0.6, [[0, STUCK(0)], [0.3, STUCK(0.6)], [0.6, STUCK(0)]], { fps: 10, loop: true, x: () => ({ eyes: 1.6, curlL: 1, curlR: 1, roar: 0.6 }) }),
   // JERKED OUT, and home through the air: his open hand goes up to meet it, and it takes his knees half down
-  mv('back', 1, [[0, STUCK(0.3)], [0.14, STUCK(1), 'in'], [0.34, REACH, 'out'], [0.62, REACH], [0.72, HOME, 'in'], [1, null]], { fps: 20, x: (t) => ({ eyes: 1.7, curlL: 1, curlR: t > 0.2 && t < 0.64 ? 0.1 : 1, roar: 0.6 * (1 - ramp(t, 0.6, 0.9)) }), held: (t, s) => (t > 0.66 ? shouldered(s) : null) }),
+  mv('back', 1, [[0, STUCK(0.3)], [0.14, STUCK(1), 'in'], [0.34, REACH, 'out'], [0.62, REACH], [0.72, HOME, 'in'], [1, null]], { fps: 20, after: 'an_stuck', x: (t) => ({ eyes: 1.7, curlL: 1, curlR: t > 0.2 && t < 0.64 ? 0.1 : 1, roar: 0.6 * (1 - ramp(t, 0.6, 0.9)) }), held: (t, s) => (t > 0.66 ? shouldered(s) : null) }),
   mv('reel', 0.5, [[0, null], [0.1, { ...CARRY, px: -10, pitch: -2, bend: 0, twist: -26, faceUp: 20 }, 'out'], [0.5, null]], { x: () => ({ eyes: 1.2, curlL: 1, curlR: 1, roar: 0.7 }), held: (_t, s) => shouldered(s) }),
   mv('bound', 3, [[0, BOUND(0)], [1.5, BOUND(1)], [3, BOUND(0)]], { fps: 8, loop: true, x: () => ({ eyes: 0.35, curlL: 0.3, curlR: 0.4, roar: 0.1 }), as: every([0, 23, 3]) }),
   mv('rise', 1.9, [[0, BOUND(0)], [0.3, { ...BOUND(1), faceUp: 40, faceTilt: 0, faceTurn: 0, bend: 20 }, 'out'], [0.5, { ...BOUND(1), faceUp: 34, faceTilt: 0, faceTurn: 0, bend: 24 }], [0.95, SITS, 'io'], [1.15, SITS], [1.55, STANDS, 'io'], [1.9, LEAN(0)]], { fps: 14, open: true, x: (t) => ({ eyes: 0.35 + 1.4 * ramp(t, 0.15, 0.4), curlL: 0.3 + 0.7 * ramp(t, 0.6, 0.9), curlR: 0.4 + 0.6 * ramp(t, 0.6, 0.9), roar: 0.7 * ramp(t, 1.0, 1.5) }) }),

@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { colour, put, shot } from '../src/art/anchor_held';
+import { buried, colour, put, shot } from '../src/art/anchor_held';
 import { BIG, MOVES, SPIN, TURNED, anFrame, marksOf, nameOf } from '../src/art/anchor_moves';
 import type { AnMove } from '../src/art/anchor_moves';
 import { paintCo } from '../src/art/chained_anew';
@@ -24,6 +24,8 @@ const AIR: readonly (readonly [number, number])[] = [[-80, 8], [-60, 16], [-40, 
 const FLAT: readonly (readonly [number, number])[] = [[-30, 32], [-15, 32], [0, 32], [15, 32]];
 /** ... and as it is stuck in the sand, its ring toward whoever pulls: so steep, its crown so deep (tiles). */
 const BITES = { el: 34, deep: 0.62, ways: 16 };
+/** ... and buried to the crown, brought down from over his head: steep, one arm under the sand, the other up. */
+const BURIED = { el: 62, deep: 0.62, ways: 16 };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 interface Meta { side: string; list: string; i: number; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[] }
 const big = new Set<string>();
@@ -57,18 +59,20 @@ if (arg('worker')) {
       }
     }
   });
-  const alone = (u: V3, i: number, sunk = -9, flat = false): void => { const s = shot(u, 3, flat), d = new Uint8ClampedArray(s.w * s.h * 4); for (let k = 0; k < s.c.length; k++) if (s.c[k] && s.z[k] > sunk) { const c = colour(s.c[k], s.e[k] ? 1 : s.e[k - 1] || s.e[k - s.w] ? 0.55 : 0); d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; } keep({ w: s.w, h: s.h, d }, s.ax, s.ay, { side: '', list: 'air', i, lights: [] }, air); };
+  const alone = (u: V3, i: number, sunk = -9, flat = false, arms?: V3): void => { const s = shot(u, 3, flat, arms), d = new Uint8ClampedArray(s.w * s.h * 4); for (let k = 0; k < s.c.length; k++) if (s.c[k] && s.z[k] > sunk) { const c = colour(s.c[k], s.e[k] ? 1 : s.e[k - 1] || s.e[k - s.w] ? 0.55 : 0); d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; } keep({ w: s.w, h: s.h, d }, s.ax, s.ay, { side: '', list: 'air', i, lights: [] }, air); };
   let n = 0;
   for (const [el, ways] of AIR) for (let k = 0; k < ways; k++, n++) if (n % HANDS === Number(part)) alone(way((k / ways) * Math.PI * 2, el * D), n);
   for (const [el, ways] of FLAT) for (let k = 0; k < ways; k++, n++) if (n % HANDS === Number(part)) alone(way((k / ways) * Math.PI * 2, el * D), n, -9, true);
   const mid = 1.75 * Math.sin(BITES.el * D) - BITES.deep;
   for (let k = 0; k < BITES.ways; k++, n++) if (n % HANDS === Number(part)) alone(way((k / BITES.ways) * Math.PI * 2, BITES.el * D), n, -mid);
+  const low = 1.75 * Math.sin(BURIED.el * D) - BURIED.deep;
+  for (let k = 0; k < BURIED.ways; k++, n++) if (n % HANDS === Number(part)) { const u = way((k / BURIED.ways) * Math.PI * 2, BURIED.el * D); alone(u, n, -low, false, buried(u)); }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify({ metas, marks, air }));
   process.exit(0);
 }
 const shownAt = (m: AnMove, i: number): number => { let r = i; while (m.as && m.as(r) !== r) r = m.as(r); return r; };
-const t0 = performance.now(), secs = (): number => Math.round((performance.now() - t0) / 1000), tmp = mkdtempSync(path.join(tmpdir(), 'af-'));
-await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => { spawn(process.execPath, [process.argv[1], `worker=${k}|${path.join(tmp, String(k))}`], { stdio: 'inherit' }).on('exit', (e) => (e ? no(new Error(`${k}: ${e}`)) : ok())); })));
+const t0 = performance.now(), secs = (): number => Math.round((performance.now() - t0) / 1000), tmp = arg('from') ?? mkdtempSync(path.join(tmpdir(), 'af-')); // (`from=<dir>`: laid out again from what a stopped run has painted)
+if (!arg('from')) await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => { spawn(process.execPath, [process.argv[1], `worker=${k}|${path.join(tmp, String(k))}`], { stdio: 'inherit' }).on('exit', (e) => (e ? no(new Error(`${k}: ${e}`)) : ok())); })));
 console.log(`painted, ${secs()} s`);
 const got = Array.from({ length: HANDS }, (_, k) => { const n = path.join(tmp, String(k)), b = readFileSync(`${n}.bin`), j = JSON.parse(readFileSync(`${n}.json`, 'utf8')) as { metas: Meta[]; marks: Record<string, number[]>; air: Meta[] }; return { ...j, v: new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }; });
 const count = new Map<number, number>();
@@ -85,10 +89,10 @@ type Part = Meta & { v: Uint32Array };
 function laid(ms: Part[]): { w: number; h: number; pos: number[][]; d: Uint8Array } {
   const area = ms.reduce((q, m) => q + (m.w + 1) * (m.h + 1), 0);
   let best: { w: number; h: number; pos: number[][] } | null = null;
-  for (let w = Math.ceil(Math.sqrt(area) * 0.6); w <= Math.min(3072, Math.sqrt(area) * 1.7 + 400); w += 16) {
+  for (let w = Math.ceil(Math.sqrt(area) * 0.6); w <= Math.min(4096, Math.sqrt(area) * 1.7 + 400); w += 16) {
     let x = 0, y = 0, row = 0;
     const pos = ms.map((m) => { if (x + m.w > w) { x = 0; y += row + 1; row = 0; } const q = [x, y]; x += m.w + 1; row = Math.max(row, m.h); return q; }), h = y + row;
-    if (h <= 3072 && ms.every((m) => m.w <= w) && (!best || w * h < best.w * best.h)) best = { w, h, pos };
+    if (h <= 4096 && ms.every((m) => m.w <= w) && (!best || w * h < best.w * best.h)) best = { w, h, pos };
   }
   if (!best) throw new Error(`no room: ${ms[0].side} ${ms[0].list}`);
   const d = new Uint8Array(best.w * best.h);
@@ -124,6 +128,6 @@ writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { s
 const fly = got.flatMap((g) => g.air.map((m) => ({ ...m, v: g.v }))).sort(tall), sky = laid(fly), of = new Map(fly.map((m, k) => [m.i, [...sky.pos[k], m.w, m.h, -m.ax, -m.ay]]));
 writeFileSync(path.join(dir, 'anchor_air.png'), encodeGrey(sky.w, sky.h, sky.d));
 const marks = got[0].marks;
-writeFileSync('godot/scripts/shore/anchor_marks.gd', `## WRITTEN BY tools/anchor_fight_bake.ts, never by hand. \`AT\`: in each picture of each of his lists (their own pictures a second) his right fist, his left, and the middle of the anchor he\n## holds and the way its shank points, crown to ring: tiles before him, tiles to his left, dots up; twelve numbers a picture, the last six 0 where he does not hold it.\n## \`AIR\`: as it flies: [how steep its shank, degrees; how many ways round], \`FLAT\` the same with its arms level; one after another in \`PICS\` ([x, y, w, h, where its corner is from its middle]); after them \`BITES\`, stuck in the sand.\nextends RefCounted\n\nconst AT := {\n${LISTS.map((l) => `\t"${l}": [${marks[l].join(', ')}]`).join(',\n')},\n}\nconst AIR := ${JSON.stringify(AIR)}\nconst FLAT := ${JSON.stringify(FLAT)}\nconst BITES := ${JSON.stringify(BITES)}\nconst PICS := [${Array.from({ length: of.size }, (_, i) => JSON.stringify(of.get(i))).join(', ')}]\n`);
+writeFileSync('godot/scripts/shore/anchor_marks.gd', `## WRITTEN BY tools/anchor_fight_bake.ts, never by hand. \`AT\`: in each picture of each of his lists (their own pictures a second) his right fist, his left, and the middle of the anchor he\n## holds and the way its shank points, crown to ring: tiles before him, tiles to his left, dots up; twelve numbers a picture, the last six 0 where he does not hold it.\n## \`AIR\`: as it flies: [how steep its shank, degrees; how many ways round], \`FLAT\` the same with its arms level; one after another in \`PICS\` ([x, y, w, h, where its corner is from its middle]); after them \`BITES\`, stuck in the sand, and \`BURIED\`, to the crown.\nextends RefCounted\n\nconst AT := {\n${LISTS.map((l) => `\t"${l}": [${marks[l].join(', ')}]`).join(',\n')},\n}\nconst AIR := ${JSON.stringify(AIR)}\nconst FLAT := ${JSON.stringify(FLAT)}\nconst BITES := ${JSON.stringify(BITES)}\nconst BURIED := ${JSON.stringify(BURIED)}\nconst PICS := [${Array.from({ length: of.size }, (_, i) => JSON.stringify(of.get(i))).join(', ')}]\n`);
 rmSync(tmp, { recursive: true });
 console.log(`${frames.length} pictures and ${of.size} of the anchor by itself, ${cols.length} colours; ${(mem / 1e6).toFixed(1)} MB if all were held, the biggest sheet ${(most / 1e6).toFixed(2)}, the anchor's ${((sky.w * sky.h) / 1e6).toFixed(1)}; ${(disk / 1e6).toFixed(1)} MB on disk; ${secs()} s`);

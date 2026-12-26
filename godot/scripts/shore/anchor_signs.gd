@@ -10,6 +10,8 @@ var _live: Works
 var _down: Works
 var _ring: Works
 var _under: Works
+var _surge: Works
+var _surged := {}
 var _pool := {}
 var _was_ring := {}
 const DRAWS_IN := 0.3
@@ -23,6 +25,8 @@ func _ready() -> void:
 	add_child(_ring)
 	_down = Works.new("res://scripts/signs_anchor.gdshader")
 	add_child(_down)
+	_surge = Works.new("res://scripts/signs_surge.gdshader")
+	add_child(_surge)
 	_live = Works.new("res://scripts/signs_iron.gdshader")
 	add_child(_live)
 
@@ -41,6 +45,7 @@ func _dusk() -> float:
 
 func goes(dt: float) -> void:
 	_shade()
+	_surges()
 	if m.dead:
 		# (nothing will strike any more; what lies keeps its shade)
 		_down.gone()
@@ -74,6 +79,20 @@ func _draw() -> void:
 		var z: float = maxf(0.0, float(q["up"]) * u - 190.0 * u * u)
 		var p := (at((q["at"] as Vector2) + (q["way"] as Vector2) * u) - Vector2(0, z)).snapped(Vector2(2, 2))
 		draw_rect(Rect2(p, Vector2(q["big"], 2.0)), HOPS[q["c"]])
+
+
+## THE LOW WAVE that runs out from where it was buried, over all that is struck: wet sand and foam (signs_surge.gdshader).
+const RUNS_OUT := 0.62
+func surge(at: Vector2) -> void:
+	_surged = {"c": at, "t": clock}
+
+
+func _surges() -> void:
+	var u := (clock - float(_surged.get("t", -9.0))) / RUNS_OUT
+	if u >= 1.0:
+		_surge.gone()
+		return
+	_surge.show_on(round_box(_surged["c"], float(F.WHIRL["hit"]) + 1.0), {"c": _surged["c"], "u": u, "far_": float(F.WHIRL["hit"]) + 0.25, "clock": clock, "dusk": _dusk()})
 
 
 ## ITS SHADE, straight under it.

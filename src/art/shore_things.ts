@@ -65,10 +65,15 @@ export function anchor(at: V, u0: V, size: number, cut = false, broad?: V, stub 
     if (size > 1 && size !== 4 && noise(a * 6 + b * 4, d * 6 + b * 3, 715) > 0.79) { S.m = SHELL; S.v = -0.8; } // (barnacles)
   } }];
   if (size > 1) {
-    // THE STOCK: two oak timbers laid together and hooped, through the shank's head; one half of it broken off short
-    things.push({ f: (x, y, z) => { const [a, b, d0] = to(x, y, z), d = d0 * stub, l = d < 0 ? 1.62 : 0.36 + 0.3 * h2(Math.floor(a * 17), Math.floor(b * 17), 721), r = 0.24 - 0.06 * ab(d); return mx(mx(ab(a - ANCHOR.stock) - r, ab(b) - r, (ab(a - ANCHOR.stock) + ab(b)) * 0.7071 - r * 1.1, ab(d) - l) * 0.85, over(z)); }, m: PLANK, ...id, paint: (x, y, z) => {
-      const [a, b, d0] = to(x, y, z), d = d0 * stub;
-      if (d < 0 && (ab(-d - 0.42) < 0.055 || ab(-d - 1.0) < 0.05 || -d > 1.5)) { S.m = IRON; S.v = 0.6; } else S.v = grain(d, a + b, 3) + (ab(b) < 0.02 ? -1.6 : 0) + (d > 0.22 ? 1.5 : 0);
+    // THE STOCK: one round beam of old wet oak (the browns of the weed's warm row) in two iron bands, through the shank's head; one half of it broken off short. One stuff from every side: four browns a small step apart, by which way
+    // a place of it looks and by nothing else, so that the light glides over it as it turns
+    const HOOPS = [0.46, 1.14], beam = (d: number): number => 0.245 - 0.035 * ab(d) + (HOOPS.some((q) => ab(-d - q) < 0.075) ? 0.03 : 0), SKY = norm([-0.7, 0.3, 0.9]);
+    const end = (a: number, b: number, d: number): number => (d < 0 ? 1.62 : 0.42 + 0.2 * h2(Math.floor(a * 13), Math.floor(b * 13), 721));
+    things.push({ f: (x, y, z) => { const [a, b, d0] = to(x, y, z), d = d0 * stub; return mx(mx(hy(a - ANCHOR.stock, b) - beam(d), ab(d) - end(a, b, d)) * 0.8, over(z)); }, m: PLANK, ...id, paint: (x, y, z) => {
+      const [a, b, d0] = to(x, y, z), d = d0 * stub, g = a - ANCHOR.stock, h = hy(g, b) || 1, cap = ab(d) > end(a, b, d) - 0.03 && h < beam(d) - 0.03;
+      const sun = cap ? 0 : (g / h) * dot(u, SKY) + (b / h) * dot(w, SKY), round_ = sun > 0.66 ? 3 : sun > 0.12 ? 2 : sun > -0.45 ? 1 : 0;
+      const hoop = HOOPS.some((q) => ab(-d - q) < 0.075), line = !hoop && !cap && round_ > 0 && noise(d * 1.6 + 5, Math.atan2(b, g) * 3.2, 722) > 0.66 ? 1 : 0;
+      S.m = hoop ? ROCK : WEED; S.row = 1; S.glow = (hoop ? 3 : 1) + round_ - line;
     } });
   }
   if (size > 3) {
@@ -230,6 +235,72 @@ export const crater = (great: boolean, seed: number): ReturnType<typeof sandPic>
   const v = r < R ? -0.26 * (1 - (r / R) ** 2.4) + 0.13 * (r / R) ** 4 : 0.13 * (1 - (r - R) / (long - R + 0.01)) * (0.5 + noise(x * 5 + seed, y * 5, 822));
   return (r > long - 0.25 && noise(x * 9, y * 9, 823) < 0.45 ? NaN : v) * G;
 }, great ? -0.17 : -9, 4.2, 0.9); };
+/** WHERE IT IS BROUGHT DOWN FROM OVER HIS HEAD, and is buried to the crown: a deep pit, its walls broken off in steps, a rim of plates thrown up round it, and long cracks out through the sand. No two alike. */
+export const pit = (seed: number): ReturnType<typeof sandPic> => {
+  const N = 9, C = Array.from({ length: N }, (_, n) => { const a = ((n + 0.62 * (h2(n, seed, 881) - 0.5)) / N) * 6.2832 + seed * 0.9; return { a, long: 2.35 + 1.5 * h2(n, seed, 882) ** 1.5 }; }).sort((p, q) => p.a - q.a);
+  const turn = (d: number): number => { const v = ((d % 6.2832) + 6.2832) % 6.2832; return v > Math.PI ? v - 6.2832 : v; };
+  const p = sandPic(3.95, (x, y) => {
+    const a = Math.atan2(y, x), r = hy(x, y), R = 1.42 + 0.15 * sin(a * 2 + seed * 2.1) + 0.10 * sin(a * 5 + seed) + 0.05 * sin(a * 9 + seed * 3);
+    // (the cracks: zigzag, narrower outward, a side one off some of them)
+    let crack = 0, plate = 0, near = 9;
+    C.forEach((c, n) => {
+      const zig = 0.13 * (noise(r * 3.1 + n * 7, seed + 2, 883) - 0.5) * 2 + 0.05 * (noise(r * 9 + n * 5, seed + 4, 884) - 0.5) * 2, d = turn(a - c.a) * r - zig, w = 0.135 * mx(0, 1 - (r - R * 0.8) / (c.long - R * 0.8 + 0.01));
+      if (r > R * 0.8 && r < c.long) { if (ab(d) < w) crack = mx(crack, 1 - (ab(d) / w) ** 2); if (n % 3 === seed % 3 && r > c.long * 0.55) { const e = d - (r - c.long * 0.55) * 0.75, v = w * 0.7; if (ab(e) < v) crack = mx(crack, 1 - (ab(e) / v) ** 2); } }
+      const q = turn(a - c.a); if (q >= 0 && q < near) { near = q; plate = n; }
+    });
+    const tilt = h2(plate, seed, 885), edge = 1.85 + 0.75 * h2(plate, seed, 886) + 0.12 * sin(a * 13 + seed), k = r / R;
+    if (r > edge) return crack > 0.12 ? -0.16 * crack : NaN;
+    if (k < 1) {
+      // (broken off in three steps, its floor uneven)
+      const n = 0.10 * (noise(a * 3 + seed * 5, 3, 887) - 0.5), v = k > 0.88 + n ? -0.14 : k > 0.68 + n ? -0.34 : -0.62;
+      return v + 0.07 * (noise(x * 5 + seed, y * 5, 888) - 0.5) + 0.05 * tilt;
+    }
+    // (the rim: each plate heaved up on its inner side, higher or lower than the next)
+    const up = (0.13 + 0.17 * tilt) * mx(0, 1 - (r - R) / (edge - R)) ** 0.8;
+    return up + 0.03 * (noise(x * 6 + seed, y * 6, 889) - 0.5) - 0.3 * crack;
+  }, -0.47, 3.4, 0.9);
+  // (nothing on the shore is as dark as its walls and its cracks)
+  const D = A.rowOf(SAND, 0); for (let i = 0; i < p.c.length; i++) if (p.c[i] >= D && p.c[i] < D + 9) p.c[i] = mx(D, p.c[i] - 2);
+  return p;
+};
+/** A PLATE of wet sand as broad as the hero's chest, thrown up and tumbling: `k` of three, `i` of eight ways it lies. */
+export function slab(at: V, k: number, i: number): Put[] {
+  const a = (i / 8) * 6.2832, G = [0.44, 0.36, 0.28][k], c = frame(at[0], at[1], at[2], 0.7 + k * 2 + a * 0.35, a + k, 0.8 * sin(a + k * 2));
+  return [{ f: (x, y, z) => { const [s, u, h] = c(x, y, z), g = Math.atan2(u, s), r = G * (0.86 + 0.16 * sin(g * 3 + k * 2) + 0.1 * sin(g * 7 + k)); return mx(hy(s, u) - r, ab(h) - 0.085 - 0.03 * noise(s * 7 + k, u * 7, 891)) * 0.7; }, m: SAND, box: round(at, G * 1.5), stand: true, d: at[0] + at[1], paint: (x, y, z) => {
+    const [s, u, h] = c(x, y, z), g = noise(s * 8 + k, u * 8 + h * 5, 892); if (ab(h) < 0.055) { S.m = WET; S.v = 0.2 + (g > 0.55 ? 0.6 : -0.5); } else S.v = 1.0 + (g > 0.62 ? 0.7 : g < 0.36 ? -0.7 : 0); } }];
+}
+/** THE CROWN IT TEARS UP, sixteen pictures of 0.045 s: a few great sheets that stand up out of it all round and lean outward, torn at the top, then through and through; `wet` of the pool's water, else of wet sand.
+ *  `back`: those behind what stands in the middle; else those before it. */
+export const SHEETS = 16;
+export function sheets(i: number, back: boolean, wet: boolean): ReturnType<typeof sandPic> {
+  const ax = 190, ay = 318, W = ax * 2 + 1, H = ay + 92, c = new Uint8Array(W * H), T = (i + 0.7) * 0.045, G = 1080, n = wet ? 7 : 6, row = wet ? A.rowOf(WET, 2) : A.rowOf(SAND, 2), low = wet ? A.rowOf(WET, 0) : A.rowOf(SAND, 0), z = new Float32Array(W * H).fill(-1e9), K = wet ? 0 : 40;
+  const dot_ = (x: number, y: number, far: number, v: number, r = 1): void => { for (let q = -r + 1; q <= r - 1 || q === -r + 1; q++) for (let p = -r + 1; p <= r - 1 || p === -r + 1; p++) { const X = Math.round(ax + x) + p, Y = Math.round(ay + y) + q; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const o = Y * W + X; if (z[o] > far) continue; z[o] = far; c[o] = v < 0 ? low + 6 + v : row + mn(8, v); } };
+  for (let k = 0; k < n; k++) {
+    const mid = ((k + 0.5 * (h2(k, 1 + K, 901) - 0.5)) / n) * 6.2832 + 0.35, wide = (wet ? 0.40 : 0.33) + 0.22 * h2(k, 2 + K, 901), v0 = (wet ? 455 : 425) + 190 * h2(k, 3 + K, 901) - 60 * mx(0, sin(mid)), late = 0.03 * h2(k, 4 + K, 901), t = T - late; if (t <= 0) continue;
+    const h = v0 * t - 0.5 * G * t * t, R = 34 + 78 * Math.sqrt(t), thin = mx(0, (t - 0.24) / 0.46), gone = mx(0, (t - 0.34) / 0.3); if (h < 4) continue;
+    for (let a = -1; a <= 1; a += 0.0065) {
+      const g = mid + a * wide, sn = sin(g), cs = cos(g); if (sn < 0 !== back) continue;
+      // (its upper rim: high in the middle, torn into tongues)
+      const tongue = noise(a * 3.2 + k * 9, 1 + K, 902), nick = noise(a * 11 + k * 5, T * 1.5 + K, 903), top = (1 - 0.62 * a * a) * (0.62 + 0.62 * tongue) * (0.86 + 0.34 * nick), full = h * top; if (full < 3) continue;
+      const step = 0.75 / full;
+      for (let q = gone * 0.85; q <= 1; q += step) {
+        const hole = noise(a * 5 + k * 3, q * 3.2 - t * 4 + K, 904) * 0.62 + noise(a * 13 + k, q * 8 - t * 8, 905) * 0.38; if (hole < thin * (0.35 + 0.5 * q) + 0.02) continue;
+        const out = R + full * (0.10 + 0.30 * q) * q, x = cs * out, y = sn * out * 0.5 - full * q, far = sn * out;
+        const rim = 1 - q < 5.5 / full || hole < thin * (0.35 + 0.5 * q) + 0.05, run = noise(a * 17 + k * 7, q * 1.4 - t * 2.2, 906), lit = -cs * 0.5 + (back ? -0.15 : 0.1);
+        // (water: deep blue with bright runs in it; wet sand: dark, its torn head alone in the light)
+        if (wet) dot_(x, y, far, rim ? 8 : q > 0.72 && run > 0.45 ? 7 : run > 0.63 ? 6 : lit + run * 0.7 > 0.42 ? 5 : lit + run * 0.7 > 0.12 ? 4 : 3);
+        else dot_(x, y, far, rim ? 7 : q > 0.8 && run > 0.5 ? 5 : run > 0.66 ? 2 : lit + run * 0.7 > 0.42 ? -3 : lit + run * 0.7 > 0.12 ? -4 : -5);
+      }
+    }
+  }
+  // (what is flung off their rims, in drops of two sizes)
+  for (let k = 0; k < (wet ? 74 : 60); k++) {
+    const a = h2(k, 11 + K, 907) * 6.2832, sn = sin(a), t = T - 0.05 * h2(k, 12 + K, 907); if (t <= 0 || sn < 0 !== back) continue;
+    const v0 = (wet ? 330 : 260) + 330 * h2(k, 13 + K, 907), up = v0 * t - 0.5 * G * t * t, out = 26 + (90 + 190 * h2(k, 14 + K, 907)) * t; if (up < 0) continue;
+    dot_(cos(a) * out, sn * out * 0.5 - up, sn * out + 2, h2(k, 15, 907) > 0.5 ? (wet ? 7 : 6) : 5, k % 4 === 0 ? 3 : 2);
+  }
+  return { w: W, h: H, ax, ay, c };
+}
 /** A clod where it has fallen: flat, wet, soft-edged. */
 export const splat = (seed: number): ReturnType<typeof sandPic> => sandPic(0.34, (x, y) => { const a = Math.atan2(y, x), r = hy(x, y) / (0.17 + 0.05 * sin(a * 3 + seed) + 0.05 * sin(a * 7 + seed * 2)); return r > 1 ? NaN : 0.07 * (1 - r * r); }, -9, 0, 1.3);
 /** A print in wet sand, `w` of 16 ways it points, `side` -1 the left foot, 1 the right. `kind` 0 a boot: sole and heel; 1 his: long, bare, five claws. The sky stands in it. */

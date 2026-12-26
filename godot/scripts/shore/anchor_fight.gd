@@ -1,7 +1,8 @@
 ## THE CHAINED ONE ON HIS SHORE: THE ANCHOR IS HIS WEAPON, FROM THE FIRST BLOW TO THE LAST (monster.gd, when ship_shore.gd SHORE is where he stands; the prison keeps chained_fight.gd,
 ## whose walk, voice, columns and harm these are). One chain, from his wrists to its ring. He carries it over his shoulder and never drags it.
 ##   THE CHOP    the shank short in both fists, a great pick: one heavy blow before him
-##   ROUND HIS HEAD  let out, two turns and more over his head, faster each; let fly, it comes down where the hero runs to, its arms deep in the sand
+##   ROUND HIS HEAD  let out, two turns over his head, faster each; the speed of the last goes up over him with it, it hangs there on the straight chain, he bent back under it like a bow; and he hauls it
+##               down with all of him: it is buried to the crown where the hero runs to, and he must set a foot against its shaft to tear it out
 ##   THE SPIN    he turns on his heel, it flies at the height of the hero's chest, the chain one straight line; three turns; then he reels, dizzy
 ##   THE SMASH   from behind him over his head and down before him; it bites, and is stuck: then he jerks it out, and it comes home to his hand through the air
 ## Where it is at any moment is told here (`iron`), for what strikes and what is seen of it are one: shore_fight.gd draws it, anchor_signs.gd says where it will be.
@@ -20,7 +21,10 @@ const SHARE := {"chop": 0.34, "whirl": 0.8, "spin": 0.7, "smash": 0.85, "home": 
 ## (seconds, tiles, dots)
 const CHOP := {"hit": 0.7, "long": 1.75, "lock": 0.28, "ahead": 3.7, "r": 1.6, "half": 1.05}
 ## (`from`: it leaves his shoulder; `slow`, `fast`: radians a second as it begins and as he lets it fly; `turns`: how far round from behind him; `r`, `z`: how far out and how high it goes)
-const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.25, "r": 4.2, "z": 208.0, "lean": 44.0, "flies": 0.42, "stuck": 0.75, "hit": 2.15, "least": 3.0, "most": 11.0}
+const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.0, "r": 4.2, "z": 208.0, "lean": 44.0, "flies": 0.7, "stuck": 1.6, "hit": 2.15, "least": 3.0, "most": 11.0}
+## (HOW IT IS BROUGHT DOWN, seconds from the end of his last turn, as his pictures have it (src/art/anchor_moves.ts SLAM): up over him till `hangs`; there till `hauls`; `aims`: so long he still turns with
+## the hero; `reach`: how long the chain is as it stands over him, tiles; `by`: how near he is drawn to it, to set his foot against its shaft)
+const BURIES := {"hangs": 0.3, "hauls": 0.48, "aims": 0.28, "long": 1.3, "reach": 3.05, "by": 2.65}
 const SPIN := {"from": 0.14, "turn": 0.8, "slow": 2.6, "fast": 10.4, "turns": 3.0, "r": 5.0, "z": 66.0, "lean": 58.0, "near": 1.65, "out": 2.35, "pace": 1.5, "runs": 3.2, "dizzy": 1.75}
 const SMASH := {"from": 0.14, "hit": 0.8, "lock": 0.3, "least": 4.2, "most": 8.4, "r": 2.1, "under": 0.8, "stuck": 1.0}
 const HOME := {"long": 1.0, "from": 0.14, "to": 0.66, "half": 0.85}
@@ -33,6 +37,8 @@ var out_at := Vector2.INF
 var out_z := 0.0
 var out_u := Vector3(0, 0, 1)
 var bitten := false
+## (buried to the crown)
+var deep := false
 ## (what he chose last, how many moves in all and how many of them plain ones, and what he has made up his mind to do next)
 var _last := ""
 var _chosen := 0
@@ -229,6 +235,10 @@ func _let_lie(_m, at: Dictionary) -> void:
 	var u: Vector3 = at["u"]
 	out_u = Vector3(u.x, u.y, 0.0).normalized() if Vector2(u.x, u.y).length() > 0.1 else Vector3(1, 0, 0)
 	bitten = true
+	deep = at.get("deep", false)
+	if deep:
+		out_z = at["z"]
+		out_u = u
 
 
 func _step_act(m, dt: float, hero) -> void:
@@ -318,13 +328,15 @@ func _whirl(m, t0: float, t: float, hero) -> void:
 		_clip(m, "out", t)
 	elif t < go:
 		_clip(m, "whirl", fmod(a, TAU) / TAU)
-	elif t < go + 0.8:
-		_clip(m, "fling", t - go)
+	elif t < go + float(BURIES["long"]):
+		_clip(m, "slam", t - go)
+	elif m.world.distance_to(act["at"]) < float(BURIES["by"]) + 0.4:
+		_clip(m, "wrench", minf(t - go - float(BURIES["long"]), 0.99))
 	else:
-		_clip(m, "stuck", fmod(t - go - 0.8, 0.6))
-	if t < go:
+		_clip(m, "stuck", fmod(t - go - float(BURIES["long"]), 0.6))
+	if t < go + float(BURIES["aims"]):
 		_turn(m, hero)
-		# (where he runs to, but never past him to his other side: what is let go is thrown the way he looks, and goes nowhere else after that)
+		# (where he runs to, but never past him to his other side: what is hauled down comes down the way he looks, and nowhere else after that)
 		var is_: Vector2 = hero.world - m.world
 		var way: Vector2 = is_.normalized() if is_.length() > 0.05 else m.face
 		var to: Vector2 = is_ + _hero_v * 0.5
@@ -337,10 +349,23 @@ func _whirl(m, t0: float, t: float, hero) -> void:
 		_passes(m, clampf((t - 0.3) / (go - 0.6), 0.0, 1.0))
 	if t < go and floorf(round_at(t0) / TAU) < floorf(a / TAU):
 		_wind()
-	if _at(t0, t, go):
-		_sound(m, "an_fly")
+	if _at(t0, t, hit - 0.5):
+		_sound(m, "an_over")
+	if _at(t0, t, go + float(BURIES["hauls"])):
+		_sound(m, "cf_grunt", -2.0)
 	if _at(t0, t, hit):
 		_lands(m, hero, "whirl", float(WHIRL["hit"]))
+	# (its weight draws him after it, near enough to set his foot against its shaft)
+	if t > hit and t < hit + 0.3:
+		var d: Vector2 = act["at"] - m.world
+		if d.length() > float(BURIES["by"]) and d.length() < float(BURIES["by"]) + 0.8:
+			var p: Vector2 = m.world + d.normalized() * minf(d.length() - float(BURIES["by"]), (t - maxf(t0, hit)) * 3.0)
+			if m.mgr.clear(p.x, p.y, 0.3):
+				m.world = p
+	for k in 2:
+		if _at(t0, t, go + float(BURIES["long"]) + [0.34, 0.66][k]):
+			_haul(m, k + 1)
+			hero.kick(2.0)
 	if t >= hit + float(WHIRL["stuck"]):
 		_homeward(m, hero)
 
@@ -351,9 +376,18 @@ func _lands(m, hero, id: String, r: float) -> void:
 	if hero.alive and _swiped <= 0.0 and (hero.world.distance_to(at) <= r + 0.1 or id == "smash" and under_chain(m, hero.world, 0.1)):
 		_blow(m, hero, id)
 		_co._knock(at, hero, 1.2)
-	hero.kick(8.0)
-	_sound(m, "an_land")
-	_break(m, at, true)
+	if id == "whirl":
+		# THE HEAVIEST BLOW THERE IS: the picture holds still for a blink, and the ground breaks (shore_fight.gd slams)
+		hero.kick(15.0)
+		m.mgr.fx.hold_for(0.09)
+		_sound(m, "an_land", 2.0)
+		_sound(m, "an_torn", -3.0)
+		if fx != null:
+			fx.slams(at, (at - m.world).normalized())
+	else:
+		hero.kick(8.0)
+		_sound(m, "an_land")
+		_break(m, at, true)
 	_fell(m, at, 2)
 
 
@@ -369,6 +403,7 @@ func _homeward(m, hero) -> void:
 	out_z = at["z"]
 	out_u = at["u"]
 	bitten = at["how"] == "bites"
+	deep = at.get("deep", false)
 	act = null
 	_start(m, "home", hero)
 	m.face = (out_at - m.world).normalized() if out_at.distance_to(m.world) > 0.2 else m.face
@@ -652,6 +687,60 @@ func _stuck(at: Vector2, to: Vector2) -> Dictionary:
 	return {"at": at, "z": (CROWN * sin(e) - float(Its.BITES["deep"])) * UP, "u": Vector3(b.x * cos(e), b.y * cos(e), sin(e)), "how": "bites"}
 
 
+## Buried to the crown where it struck: its shaft stands out of the ground at `at`, its ring toward `to`.
+func _buried(at: Vector2, to: Vector2) -> Dictionary:
+	var b := (to - at).normalized() if to.distance_to(at) > 0.05 else Vector2(1, 0)
+	var e := deg_to_rad(float(Its.BURIED["el"]))
+	var z: float = CROWN * sin(e) - float(Its.BURIED["deep"])
+	return {"at": at + b * z / tan(e), "z": z * UP, "u": Vector3(b.x * cos(e), b.y * cos(e), sin(e)), "how": "bites", "deep": true}
+
+
+## (tiles before him and up: about that its crown comes down)
+const ABOUT := Vector2(0.5, 2.6)
+## THE LAST TURN GOES UP OVER HIM AND COMES DOWN, `s` seconds from its end: in the upright plane before him, round his fists, the chain straight all the way.
+func _slams(m, s: float) -> Dictionary:
+	var me: Vector2 = m.world
+	var f: Vector2 = ((act["at"] as Vector2) - me).normalized()
+	if s >= float(WHIRL["flies"]):
+		return _buried(act["at"], me)
+	var hand := (fist(m, 0) + fist(m, 1)) * 0.5
+	var reach: float = BURIES["reach"]
+	var side := (-f).orthogonal()
+	var end := _buried(act["at"], me)
+	# (round his fists: PI level behind him, PI / 2 straight over him)
+	var over := PI * 0.6
+	var g := 0.0
+	var r := reach
+	var by := Vector2.ZERO
+	var up := 0.0
+	if s < float(BURIES["hangs"]):
+		var k := s / float(BURIES["hangs"])
+		var q := k * (2.0 - k)
+		g = lerpf(PI, over, q)
+		r = lerpf(float(WHIRL["r"]), reach, q)
+		# (it was going round: it goes on a little to the side as it climbs)
+		by = side * 1.7 * k * (1.0 - k) * (1.0 - k) * 2.2
+		up = (high(WHIRL, -f) - hand.z) * (1.0 - q)
+	elif s < float(BURIES["hauls"]):
+		var k := (s - float(BURIES["hangs"])) / (float(BURIES["hauls"]) - float(BURIES["hangs"]))
+		g = over + 0.12 * k * k
+	else:
+		# (hauled down: its crown on one great arc about a place before his breast, faster and faster till it is in the ground; the shank along the chain, till the crown bites; tools/anchor_force.ts has the same)
+		var k := (s - float(BURIES["hauls"])) / (float(WHIRL["flies"]) - float(BURIES["hauls"]))
+		var of: Array = Its.AT["slam"]
+		var n := floori(float(BURIES["hauls"]) * Anew.fps_of(FIGURE, "slam") + 1e-3) * 12
+		var a0 := over + 0.12
+		var c0 := Vector2((float(of[n]) + float(of[n + 3])) * 0.5 + (reach + CROWN) * cos(a0), (float(of[n + 2]) + float(of[n + 5])) * 0.5 / UP + (reach + CROWN) * sin(a0)) - ABOUT
+		var b: Vector2 = (end["at"] as Vector2) - Vector2(end["u"].x, end["u"].y) * CROWN
+		var c1 := Vector2((b - me).dot(f), float(end["z"]) / UP - end["u"].z * CROWN) - ABOUT
+		var w := pow(k, 2.7)
+		var c := ABOUT + Vector2.from_angle(lerpf(c0.angle(), c1.angle(), w)) * lerpf(c0.length(), c1.length(), w)
+		var crown := Vector3(me.x + f.x * c.x, me.y + f.y * c.x, c.y)
+		var u := (Vector3(hand.x, hand.y, hand.z / UP) - crown).normalized().lerp(end["u"], smoothstep(0.62, 1.0, k)).normalized()
+		return {"at": Vector2(crown.x + u.x * CROWN, crown.y + u.y * CROWN), "z": (crown.z + u.z * CROWN) * UP, "u": u, "how": "air", "falls": true}
+	return {"at": Vector2(hand.x, hand.y) + f * r * cos(g) + by, "z": hand.z + r * sin(g) * UP + up, "u": Vector3(-cos(g) * f.x, -cos(g) * f.y, -sin(g)), "how": "air"}
+
+
 ## THE ANCHOR NOW: {at: over which place of the floor its middle is, z: how many dots over it, u: the way its shank points, crown to ring (tiles), how: held, air, bites}.
 func iron(m) -> Dictionary:
 	var q := _iron(m)
@@ -668,7 +757,7 @@ func _iron(m) -> Dictionary:
 	var h := held(m)
 	if act == null:
 		if out_at != Vector2.INF:
-			return _stuck(out_at, m.world)
+			return {"at": out_at, "z": out_z, "u": out_u, "how": "bites", "deep": true} if deep else _stuck(out_at, m.world)
 		return h if not h.is_empty() else _shoulder(m).merged({"how": "held"})
 	var t: float = act["t"]
 	var me: Vector2 = m.world
@@ -689,18 +778,7 @@ func _iron(m) -> Dictionary:
 				var z := lerpf(from["z"], high(WHIRL, out), k)
 				var u := (from["u"] as Vector3).lerp(_taut(m, me + out * r, z), smoothstep(0.0, 0.45, k)).normalized()
 				return {"at": (from["at"] as Vector2).lerp(me + out * r, smoothstep(0.0, 0.5, k)), "z": z, "u": u, "how": "air", "flat": k > 0.3}
-			var end := _stuck(act["at"], me)
-			var u := (t - go) / float(WHIRL["flies"])
-			if u >= 1.0:
-				return end
-			if not act.has("flew"):
-				var a: float = m.face.angle() - round_at(go)
-				act["flew"] = me + Vector2.from_angle(a) * float(WHIRL["r"])
-				act["left"] = Vector3(-cos(a), -sin(a), -0.2).normalized()
-				act["up"] = high(WHIRL, Vector2.from_angle(a))
-			var way: Vector2 = ((act["at"] as Vector2) - (act["flew"] as Vector2)).normalized()
-			var v := Vector3(-way.x, -way.y, lerpf(-0.1, 0.95, u)).normalized()
-			return {"at": (act["flew"] as Vector2).lerp(act["at"], u), "z": lerpf(float(act["up"]), end["z"], u * u) + 26.0 * 4.0 * u * (1.0 - u), "u": (act["left"] as Vector3).lerp(v, smoothstep(0.0, 0.45, u)).lerp(end["u"], smoothstep(0.8, 1.0, u)).normalized(), "how": "air"}
+			return _slams(m, t - go)
 		"smash":
 			if not h.is_empty():
 				return h
@@ -767,10 +845,10 @@ func _over(m, t: float) -> Dictionary:
 func _homes(m, t: float) -> Dictionary:
 	var me: Vector2 = m.world
 	var from: Dictionary = {"at": out_at, "z": out_z, "u": out_u}
-	if bitten:
+	if bitten and not deep:
 		from = _stuck(out_at, me)
 	if t < float(HOME["from"]):
-		return from.merged({"how": "bites"}, true)
+		return from.merged({"how": "bites", "deep": deep}, true)
 	var end := _shoulder(m)
 	var u := clampf((t - float(HOME["from"])) / (float(HOME["to"]) - float(HOME["from"])), 0.0, 1.0)
 	var f := (from["at"] - me).normalized() as Vector2
@@ -799,7 +877,7 @@ func _blow(m, hero, id: String) -> void:
 
 ## What is heard of the anchor, each its own file, as loud as it was made (docs/audit/2026-12-26/sounds: moor_air, moor_anchor; HOW.md says at which second of each what happens).
 const HEARD := {
-	"an_out": "moor_air_out", "an_round": "moor_air_round", "an_fly": "moor_air_fly", "an_spin": "moor_air_spin", "an_over": "moor_air_over", "an_jerk": "moor_air_jerk", "an_caught": "moor_air_caught",
+	"an_out": "moor_air_out", "an_round": "moor_air_round", "an_spin": "moor_air_spin", "an_over": "moor_air_over", "an_jerk": "moor_air_jerk", "an_caught": "moor_air_caught",
 	"an_land": "moor_anchor_land", "an_chop": "moor_chop", "an_dizzy": "moor_reels", "an_torn": "moor_torn_out", "cf_column": "moor_mast_fall", "cf_chip": "moor_anchor_rib",
 	"an_slips": "moor_slips", "an_runs": "moor_runs_out", "an_opens": "moor_muzzle", "an_breath": "moor_last_breath", "an_falls": "moor_body",
 }
@@ -837,7 +915,7 @@ func hold(m) -> void:
 		art.want(str(act["clip"]), here)
 		match str(act["id"]):
 			"whirl":
-				for l in ["whirl", "fling", "stuck", "back"]:
+				for l in ["whirl", "slam", "wrench", "stuck", "back"]:
 					art.want(l, there)
 			"smash":
 				for l in ["stuck", "back"]:
