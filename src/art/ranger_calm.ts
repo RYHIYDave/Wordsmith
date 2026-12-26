@@ -94,15 +94,15 @@ function fill(on: Sheet, pts: readonly (readonly [number, number])[], c: string,
 }
 /**
  * THE LIGHT ON THE POWER DRAW'S ARROW (as long at each of the three steps as art/ranger_moves_anew.ts `blaze` has it): one flame lying along the shaft and out past the head, cyan, pale in it, white at its
- * heart; two tongues of it beside the head from the second step on. It licks from picture to picture; never a line, never a star.
+ * heart; two tongues of it beside the head from the second step on, none of them more than two dots outside today's. It licks from picture to picture; never a line, never a star.
  */
 export function calmBlaze(st: Stage, at: BowAt, n: number): void {
   const s = at.s, long = ARROW_LONG * at.B.tall, a = add(s.handR, mul(at.p3, long)), [x1, y1] = st.at(a), [x0, y0] = st.at(s.handR), L = Math.hypot(x1 - x0, y1 - y0), f = Math.round(at.t * 30), on = st.part(st.near(a) + 1.9), z = on.near;
   // (seen end on it is a round light before the bow)
   const k = Math.min(1, L / long), ux = L > 1 ? (x1 - x0) / L : 1, uy = L > 1 ? (y1 - y0) / L : 0, P = (u: number, v: number): [number, number] => [x1 + ux * u * k - uy * v, y1 + uy * u * k + ux * v], lick = (i: number): number => Math.sin(f * 1.9 + i * 2.1);
-  const back = 5 + 3 * n, past = [3, 7, 12][n], wide = [2.2, 3.0, 3.8][n];
+  const back = 5 + 3 * n, past = [3, 7, 12][n], wide = [2.0, 2.6, 3.1][n];
   const flame = (from: number, to: number, w: number, bend: number, off = 0): [number, number][] => [P(-from, off), P(-from * 0.35, off + w), P(to * 0.3, off * 0.8 + w * 0.8), P(to, off * 1.5 + bend), P(to * 0.3, off * 0.8 - w * 0.8), P(-from * 0.35, off - w)];
-  if (n > 0) for (const g of [1, -1]) fill(on, flame(back * 0.5, past * (0.62 + 0.14 * lick(g)), 1.3, g * 1.2, g * wide * 0.95), CYAN[2], z);
+  if (n > 0) for (const g of [1, -1]) fill(on, flame(back * 0.5, past * (0.62 + 0.14 * lick(g)), 1.1, g * 0.2, g * wide * 0.68), CYAN[2], z);
   fill(on, flame(back, past * (1 + 0.1 * lick(0)), wide, 0.8 * lick(3)), CYAN[2], z);
   fill(on, flame(back * 0.8, past * 0.72, wide * 0.68, 0.5 * lick(3)), CYAN[3], z + 0.01);
   if (n > 0) fill(on, flame(back * 0.5, past * 0.45, wide * 0.4, 0), '#ffffff', z + 0.02);

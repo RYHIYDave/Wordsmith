@@ -91,7 +91,7 @@ const HANGS: Loose = { robe: [0, 0, 0], cape: [0, 0, 0], tip: [0, 0, 0], hair: [
 export interface MageMore { loose: Loose; canvas: { w: number; h: number; ax: number; ay: number } }
 
 /**
- * THE STREAK HER STAFF'S HEAD LEAVES, as long and as wide as today's (art/mage_moves_anew_paint.ts `tornStreak`): one blade of light, white where it leaves the stone, cyan, deep at its end, which runs out in
+ * THE STREAK HER STAFF'S HEAD LEAVES, as long and as wide as today's (art/mage_moves_anew_paint.ts `tornStreak`, whose last shreds end at seven tenths to three quarters of the way): one blade of light, white where it leaves the stone, cyan, deep at its end, which runs out in
  * three points. Every tone one whole piece.
  */
 function streak(st: Stage, around: MuAround, tip3: V3, fire: boolean): void {
@@ -99,7 +99,7 @@ function streak(st: Stage, around: MuAround, tip3: V3, fire: boolean): void {
   if (!tr || tr.length < 2 || len(sub(tr[0][1], tr[tr.length - 1][1])) <= 8) return;
   const fan = st.part(st.near(tip3) - 0.5), tones = fire ? ['#fff0a0', '#ffc24a', '#ff8a2a', '#a8441c'] : ['#f2fffd', SPARK[3], SPARK[2], '#127c98'], n = tr.length - 1, SH = 72, STEPS = 480;
   for (let w = 0; w < SH; w++) {
-    const out = w / (SH - 1), tooth = (out * 3) % 1, long = (0.3 + 0.7 * out ** 0.8) * (0.78 + 0.22 * Math.min(1, tooth * 1.25));
+    const out = w / (SH - 1), tooth = (out * 3) % 1, long = (0.3 + 0.44 * out ** 0.8) * (0.8 + 0.2 * Math.min(1, tooth * 1.25));
     for (let i = 1; i <= STEPS * long; i++) {
       const age = i / STEPS, k = age * n, a = Math.min(n - 1, Math.floor(k)), rel = age / long, inner = 0.55 + 0.42 * age ** 0.7;
       const [x, y] = st.at(lerp3(lerp3(tr[a][0], tr[a + 1][0], k - a), lerp3(tr[a][1], tr[a + 1][1], k - a), (inner + (1 - inner) * out - 0.5) * 2));
@@ -309,8 +309,9 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       return r;
     };
     const late = dirR(loose.robe), fly = blow > 0 || len(late) > 0;
-    const N = 12, cols = Array.from({ length: N }, (_, n) => {
-      const deg = n * 30 + 15, i = Math.round(deg / 7.5) % C, a = deg * D, w = n % 2 ? 1 : -1, R = hemR[i] + 0.8 + w * 0.8 + Math.sin((wind + (n / N) * 2) * TURN) * 0.3;
+    // (in the storm each of the twelve planes is hung from three places more between its two folds: a gust that stands highest there is not cut off; it stays one plane)
+    const MORE = blow > 0.05 ? 4 : 1, N = 12 * MORE, cols = Array.from({ length: N }, (_, n) => {
+      const deg = (n / MORE) * 30 + 15, i = Math.round(deg / 7.5) % C, a = deg * D, fold = Math.floor(n / MORE), w = (fold % 2 ? 1 : -1) * (1 - 2 * (n / MORE - fold)), R = hemR[i] + 0.8 + w * 0.8 + Math.sin((wind + (n / N) * 2) * TURN) * 0.3;
       const back = Math.max(0, -Math.cos(a)), o3 = loose.turn ? about(outs[i], [0, 0, 1], loose.turn) : outs[i], gust = 1 + 0.24 * gustAt(i / 17) + 0.16 * gustAt(i / 7 + 0.3);
       // (the storm: behind her it billows out and up, before her it is pressed back on her legs. Cloth does not grow: what goes out over a wide stride is missing at its hem)
       const blown: V3 = blow > 0 ? add(mul(f, -blow * (2.6 + 12.5 * back) * gust), [0, 0, blow * 7.5 * back ** 1.4 * gust]) : [0, 0, 0], taken = more.loose ? Math.min(8, Math.max(0, hemR[i] - 8.7) * 0.72) : 0, away = add(late, blown);
@@ -320,10 +321,10 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       const line = [top, ...[0.36, 0.7].map((t) => off(sum(lerp3(top, band, t), mul(outs[i], 0.9), fly ? mul(away, t ** 1.6 - t) : [0, 0, 0]), outs[i], 0.7)), ...(more.loose ? [off(band, outs[i], 1.2), add(off(band, outs[i], 1.2), sub(low, band))] : [band, low])];
       return { a, line: line.map((p) => (over ? outR(p) : p)).map((p) => (more.loose ? floor(p, 0.5) : p)) };
     });
-    for (let n = 0; n < N; n++) {
-      const A = cols[n], Z = cols[(n + 1) % N], am = A.a + 15 * D, round = outR(add(hipMid, norm(add(mul(f, Math.cos(am)), mul(l, Math.sin(am)))))), way = norm(sub(round, hipMid)), own3 = norm(cross(sub(A.line[3], Z.line[0]), sub(Z.line[3], A.line[0])), way);
+    for (let n = 0; n < 12; n++) {
+      const A = cols[n * MORE], Z = cols[((n + 1) % 12) * MORE], am = A.a + 15 * D, round = outR(add(hipMid, norm(add(mul(f, Math.cos(am)), mul(l, Math.sin(am)))))), way = norm(sub(round, hipMid)), own3 = norm(cross(sub(A.line[3], Z.line[0]), sub(Z.line[3], A.line[0])), way);
       const nn = norm(add(mul(own3, dot(own3, way) < 0 ? -0.62 : 0.62), mul(way, 0.5))), dk = n % 2 ? 0.08 : -0.12;
-      for (let i = 0; i < 4; i++) for (const t of [[A.line[i], A.line[i + 1], Z.line[i + 1]], [A.line[i], Z.line[i + 1], Z.line[i]]] as const) {
+      for (let i = 0; i < 4; i++) for (let q = 0; q < MORE; q++) for (const t of ((a4, z4) => [[a4[i], a4[i + 1], z4[i + 1]], [a4[i], z4[i + 1], z4[i]]] as const)(cols[n * MORE + q].line, cols[(n * MORE + q + 1) % N].line)) {
         // (each fold takes the light as one plane; but whether its outside or its lining is seen is asked of every piece of it. In the storm it stands out behind her like a sail, and each piece takes the light as it lies)
         // (by the way the sheet is wound its outside is the side a piece's own square points to, also where it stands up behind her)
         let n3 = nn;
@@ -381,7 +382,7 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     };
     const N = 10, OPEN = 36, cols = Array.from({ length: N + 1 }, (_, n) => {
       const deg = OPEN + (n * (360 - 2 * OPEN)) / N, w = n === 0 || n === N ? 0 : n % 2 ? 1 : -1, edge = n === 0 || n === N ? 0.9 : 0, back = Math.max(0, -Math.cos(deg * D));
-      const a = add(at(c0, r0, deg, 0.3 * back), mul(cu, -1.7 * back ** 1.5)), m = clear(at(c1, r1, deg, 0.1 - edge * 0.5), 0.4), point = w > 0 ? 3.7 : 0.3, whip = 0.5 + 0.5 * gustAt(n * 1.1);
+      const a = add(at(c0, r0, deg, 0.3 * back), mul(cu, -1.7 * back ** 1.5)), m = clear(at(c1, r1, deg, 0.1 - edge * 0.5), 0.4), point = w > 0 ? 3.7 + 0.6 * blow : 0.3 + 1.6 * blow, whip = 0.5 + 0.5 * gustAt(n * 1.1);
       // (in the storm its points stream out flat behind her, each its own way)
       const rags: V3 = blow > 0 ? sum(mul(cf, -blow * back * (3.2 + 2.6 * whip + point * 0.5)), mul(cu, blow * back * (point * 0.9 + 1.6 * whip)), mul(late, 0.22)) : mul(late, 0.22);
       const c = clear(sum(at(c2, r2, deg, 0.3 + w * 0.7 - edge), [0, 0, -1.9 * back - point + 0.3 * Math.sin((wind + n / 5) * Math.PI * 2)], rags), 0.7 + 0.4 * w);

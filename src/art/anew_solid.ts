@@ -481,6 +481,12 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     if (sk?.lift) t += sk.lift;
     if (s.steps) t = s.steps[Math.max(0, Math.min(6, t))];
     if (glint[k]) t += s.shine ?? 1;
+    if (b.worn && !s.paint && who[k] >= 0) {
+      const l = b.worn.get(T[who[k]]);
+      if (l) { const u0 = U[who[k]], v0 = V[who[k]]; let near = 1e9; for (const [u, v, w] of l) { const d = (u - u0) ** 2 + (v - v0) ** 2 + (u - u0) * (v - v0); if (d < near) { near = d; wears[k] = w + 1; } } }
+    }
+    // (lit by many moments, a calm stuff takes no rim of shade from what stands before it: on a small part that rim would be all of it, now there and now gone; the line parts the two)
+    const rimmed = !(amid.length && s.whole);
     let under = 0;
     let top = false;
     for (let i = 0; i < 4; i++) {
@@ -489,20 +495,15 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       const dz = zb[j] - zb[k];
       if (piece[j] !== piece[k]) {
         if (s.seam !== undefined && dz > s.seam && stuff[j] < 1000 && !b.stuffs[stuff[j]].glows) line[k] = 1;
-        if (dz > 0.7 && stuff[j] < 1000) under = Math.max(under, dz > 3 ? 2 : 1);
+        if (dz > 0.7 && stuff[j] < 1000 && rimmed) under = Math.max(under, dz > 3 ? 2 : 1);
         if (dz < -1.6 && (i === 0 || i === 2)) top = true;
-      } else if (dz > 3.2) under = Math.max(under, 1);
-    }
-    if (b.worn && !s.paint && who[k] >= 0) {
-      const l = b.worn.get(T[who[k]]);
-      if (l) { const u0 = U[who[k]], v0 = V[who[k]]; let near = 1e9; for (const [u, v, w] of l) { const d = (u - u0) ** 2 + (v - v0) ** 2 + (u - u0) * (v - v0); if (d < near) { near = d; wears[k] = w + 1; } } }
+      } else if (dz > 3.2 && rimmed) under = Math.max(under, 1);
     }
     if (line[k]) t = 0;
-    else if (wears[k]) t = wears[k] - 1;
-    // (lit by many moments, a calm stuff takes no rim of shade from what stands before it: on a small part that rim would be all of it, now there and now gone; the line parts the two)
-    else if (under && !(amid.length && s.whole)) t = Math.min(t - under, lit[k] ? 3 : 1);
+    else if (under) t = Math.min(t - under, lit[k] ? 3 : 1);
     else if (s.edge && top && lit[k] && t >= 3) t++;
     else if (s.hem !== undefined && top) t = Math.max(t, s.hem - (lit[k] ? 0 : 2));
+    if (wears[k] && !line[k]) t = wears[k] - 1;
     t = Math.max(s.least ?? 0, Math.min(6, t));
     const q = who[k], tr = sk ? null : b.tris[T[q]];
     let m = stuff[k];
