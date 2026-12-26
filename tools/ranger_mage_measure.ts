@@ -4,7 +4,7 @@
 //     foot   how far his soles are from where they are today (dots, the lowest row of his boots and their middle)
 //     tone   the mean light (of 255) of his face (of the dots seen in both pictures), each sleeve, his skirt and the rest, lines left out: the largest step from one picture to the next while that part hangs still (he turns by less
 //            than 4 degrees, its joints go less than 1.2 dots against one another), how many such steps are over 6, and how many over 6 fall where it swings
-//     ends   how many dots of the first and the last picture are not the standing picture's (for the moves that begin and end in the stand)
+//     moved  how much light moves from one picture to the next over the whole list (every dot both have, by how much lighter or darker it is, in hundreds): today's -> the new; and the picture in which the new moves most more than today's
 // Nothing of the game imports it.
 // @ts-ignore - node typings are not part of this project
 import { RANGER_ANEW } from '../src/art/ranger_anew';
@@ -53,6 +53,13 @@ function away(m: Uint8Array): Uint8Array {
   for (let n = 1; ring.length && n < 30; n++) { const next: number[] = []; for (const k of ring) { const x = k % W, y = (k - x) / W; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const q = Y * W + X; if (d[q] === 99) { d[q] = n; next.push(q); } } } ring = next; }
   return d;
 }
+/** How light each dot is, on one canvas for both (-1: none). */
+function lights(p: Pic): Float32Array {
+  const o = new Float32Array(W * H).fill(-1), d = p.px.d;
+  for (let y = 0; y < p.px.h; y++) for (let x = 0; x < p.px.w; x++) { const k = y * p.px.w + x, X = x - p.ax + AX, Y = y - p.ay + AY; if (d[k * 4 + 3] === 255 && p.stuff[k] >= 0 && X >= 0 && Y >= 0 && X < W && Y < H) o[Y * W + X] = 0.3 * d[k * 4] + 0.59 * d[k * 4 + 1] + 0.11 * d[k * 4 + 2]; }
+  return o;
+}
+const moved = (a: Float32Array, b: Float32Array): number => { let s = 0; for (let k = 0; k < W * H; k++) if (a[k] >= 0 && b[k] >= 0) s += Math.abs(a[k] - b[k]); return s / 100; };
 const boots = (p: Pic, m: Uint8Array): [number, number] => { let low = 0; for (let k = 0; k < W * H; k++) if (m[k] === 1 && Math.abs((k % W) - AX) < 60) low = Math.max(low, Math.floor(k / W)); let n = 0, sx = 0; for (let y = low - 3; y <= low; y++) for (let x = 0; x < W; x++) if (m[y * W + x] === 1) { n++; sx += x; } return [low, sx / Math.max(1, n)]; };
 const PARTS: Record<string, RegExp> = { sleeveL: /^(arm|fore)L$/, sleeveR: /^(arm|fore)R$/, skirt: who === 'ranger' ? /^leaf/ : /^skirt$/, body: /^(trunk|cap[LR])$/, cloak: /^(cloak|hood|hoodpoint|cape|roll)$/, legs: /^leg[LR]$/, boots: /^(boot|foot|cuff)[LR]$/, hat: /^(hat|brim|cap)$/ };
 /** The dark of a line (a seam in the stuff's own deep tone is one too: `seam`). */
@@ -79,11 +86,13 @@ for (const l of lists) {
   let far = 0, inn = 0, out = 0, outN = 0, foot = 0, shift = 0; const named: string[] = [], tones: Record<string, (number | null)[]> = Object.fromEntries(Object.keys(PARTS).map((n) => [n, []])), look: V3[] = [], bones: Skeleton[] = [], faces: (number | null)[] = [null]; let last: Pic | null = null;
   // (today's first, all of them, then the new ones: each painter keeps the pictures it needs again)
   calm(false);
-  const was = Array.from({ length: l.n }, (_, i) => { const a = l.at(i), ma = mask(a); return { ma, foot: boots(a, ma) }; });
+  const was = Array.from({ length: l.n }, (_, i) => { const a = l.at(i), ma = mask(a); return { ma, foot: boots(a, ma), light: lights(a) }; });
+  const nowLight: Float32Array[] = [];
   // (OLD=1: the tones of today's paint, by the same names)
   calm(!process.env.OLD);
   for (let i = 0; i < l.n; i++) {
     const { ma } = was[i], b = l.at(i), mb = mask(b);
+    nowLight.push(lights(b));
     const da = away(ma), db = away(mb); let f = 0, m1 = 0, m2 = 0;
     for (let k = 0; k < W * H; k++) { if (mb[k] === 1 && da[k] > 0) { f = Math.max(f, da[k]); if (da[k] > 2) m2++; } if (ma[k] === 1 && db[k] > 0) { f = Math.max(f, db[k]); if (db[k] > 2) m1++; } }
     far = Math.max(far, f); inn = Math.max(inn, m1); out = Math.max(out, m2); if (m1 + m2 > 0) { outN++; named.push(`${i}(${f}:${m1}/${m2})`); }
@@ -100,5 +109,6 @@ for (const l of lists) {
   if (process.env.SHOW) for (const [n, t] of Object.entries(tones)) if (new RegExp(process.env.SHOW).test(n)) console.log(`${l.name} ${n}: ${t.map((v, i) => (v === null ? '-' : v.toFixed(0)) + (turns[i] ? 't' : '')).join(' ')}`);
   const byPart = Object.entries(tones).map(([n, t]) => `${n} ${step((i) => (t[i - 1] === null || t[i] === null ? null : Math.abs(t[i - 1]! - t[i]!)), t.length, n)}`).join('  ');
   worst = Math.max(worst, inn + out);
-  console.log(`${who} ${side.padEnd(6)} ${l.name.padEnd(12)} ${String(l.n).padStart(3)} pictures  far ${String(far).padStart(2)}  over two dots: in ${outN} pictures, at most ${inn} missing ${out} too many   foot ${foot} row ${shift.toFixed(1)} across   \n      tone  face ${step((i) => faces[i], faces.length)}  ${byPart}${process.env.ALL ? '  ' + named.join(' ') : ''}`);
+  const m0 = was.map((v, i) => (i ? moved(was[i - 1].light, v.light) : 0)), m1 = nowLight.map((v, i) => (i ? moved(nowLight[i - 1], v) : 0)), up = m1.map((v, i) => v - m0[i]), top = up.indexOf(Math.max(...up)), all = (v: number[]): string => v.reduce((p, q) => p + q, 0).toFixed(0);
+  console.log(`${who} ${side.padEnd(6)} ${l.name.padEnd(12)} ${String(l.n).padStart(3)} pictures  far ${String(far).padStart(2)}  over two dots: in ${outN} pictures, at most ${inn} missing ${out} too many   foot ${foot} row ${shift.toFixed(1)} across   \n      moved ${all(m0)} -> ${all(m1)}, most over today ${up[top].toFixed(0)}@${top}\n      tone  face ${step((i) => faces[i], faces.length)}  ${byPart}${process.env.ALL ? '  ' + named.join(' ') : ''}`);
 }
