@@ -463,7 +463,7 @@ func _fields() -> void:
 
 
 ## [move, whose, how far before it the hero stands for the picture, armed with the other's tool]
-const SIGNED := [["scraper:snipl", "scraper", 2.6, false], ["scraper:snipr", "scraper", 2.6, false], ["scraper:rip", "scraper", 5.0, false], ["scraper:toss", "scraper", 5.0, false], ["scraper:jab", "scraper", 3.2, true], ["scraper:lance", "scraper", 6.0, true],
+const SIGNED := [["scraper:snipl", "scraper", 2.6, false], ["scraper:snipr", "scraper", 2.6, false], ["scraper:rip", "scraper", 5.0, false], ["scraper:toss", "scraper", 5.0, false], ["scraper:toss2", "scraper", 5.0, false], ["scraper:jab", "scraper", 3.2, true], ["scraper:lance", "scraper", 6.0, true],
 	["quill:stab", "quill", 2.4, false], ["quill:pin", "quill", 2.0, false], ["quill:hem", "quill", 3.4, false], ["quill:swing", "quill", 2.4, true], ["quill:whirl", "quill", 2.2, true]]
 
 ## [name, the act that is begun ("": both together), how far off the hero stands, armed with the other's tool, which signs, how far on]
@@ -651,10 +651,13 @@ func _signs() -> void:
 				m.h2._far = 5.0
 			# (all the ground it marks before it strikes: the row of holes has as many marks as holes)
 			var marked: Array = D.signs()
-			if q[0] == "scraper:toss":
+			if str(q[0]).begins_with("scraper:toss"):
 				# (he takes his aim for a while: the hero stands there till he has it)
 				D.thrown = {}
-				while m.h2.act != null and float(m.h2.act["t"]) < m.h2.TOSS_AIMS + 0.04:
+				D.also = {}
+				boss.life = boss.max_life
+				boss.h2.empty_ = 1 if q[0] == "scraper:toss2" else 0
+				while m.h2.act != null and float(m.h2.act["t"]) < (float(m.h2.TOSS_AIMS_BOTH[1]) if q[0] == "scraper:toss2" else m.h2.TOSS_AIMS) + 0.04:
 					h.world = m.world + u * float(q[2])
 					_calm()
 					await M.get_tree().process_frame
@@ -674,7 +677,7 @@ func _signs() -> void:
 			var was_marked: Array = []
 			h.blow_log = []
 			var w := 0.0
-			while w < 4.0 and (m.h2.act != null and m.h2.doing() == q[0] or D.thrown.get("state", "") == "flies"):
+			while w < 4.0 and (m.h2.act != null and m.h2.doing() == q[0] or D.thrown.get("state", "") == "flies" or D.also.get("state", "") == "flies"):
 				h.world = spot
 				h._invuln = 0.0
 				h._knock_t = 0.0
@@ -703,7 +706,8 @@ func _signs() -> void:
 			D.hem = {}
 			D.seam = {}
 			D.thrown = {}
-			boss.h2.bare = false
+			D.also = {}
+			boss.h2.whole()
 			D.at = ""
 			D._over(9.0)
 			if not pose:

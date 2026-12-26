@@ -30,8 +30,9 @@ const TOSS_GO := 0.6
 const TUGS := 1.4
 const TOSS_AIMS := 0.3
 ## (below half of his life, when both pairs go: he aims longer, and they fly faster)
-const TOSS_AIMS_BOTH := 0.45
-const TOSS_FASTER := 1.25
+## (the first pair, the second: he sees the first coming from a stand, the second in the middle of his flight from the first)
+const TOSS_AIMS_BOTH := [0.56, 0.45]
+const TOSS_FASTER := [1.8, 1.25]
 const JAB_HIT := 14.0 / 30.0
 const JAB_BLADE := [Vector2(1.6, -0.05), Vector2(4.4, -0.05)]
 const RIP_PACE := 5.6
@@ -253,7 +254,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"scraper:toss", "scraper:toss2":
 			# (he takes his aim as he draws them back; then it stands)
 			var both: bool = empty_ != 0 or m.life < m.max_life * BOTH
-			if t1 < (TOSS_AIMS_BOTH if both else TOSS_AIMS):
+			if t1 < (float(TOSS_AIMS_BOTH[1 if empty_ != 0 else 0]) if both else TOSS_AIMS):
 				toss_to = duet.toss_way(m)
 				m.face = toss_to["u"]
 				act["hand"] = hand_of(gait()["trueBack"], m.face, m.art)
@@ -265,7 +266,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				empty_ |= 2 if second else 1
 				_second = not second and m.life < m.max_life * BOTH and m.art.has("toss2")
 				hero.kick(2.0)
-				duet.toss(m, toss_to, second, TOSS_FASTER if both else 1.0)
+				duet.toss(m, toss_to, second, float(TOSS_FASTER[1 if second else 0]) if both else 1.0)
 		"scraper:fetch", "scraper:fetch2", "scraper:fetch3":
 			if t1 < TUGS + 0.4 and int(t1 / 0.4) != int(t0 / 0.4):
 				duet._sound("pair_stuck", -4.0)
