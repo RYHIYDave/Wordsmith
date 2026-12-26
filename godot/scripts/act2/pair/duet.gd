@@ -2087,7 +2087,8 @@ func _breaks_out() -> bool:
 		if hero.auto_roll != Vector2.INF:
 			asked = hero.auto_roll - hero.world
 		elif hero.roll != null and not hero.roll.want.is_empty():
-			asked = (hero.roll.want["at"] as Vector2) - hero.world
+			# (roll.gd keeps the way he wants to go)
+			asked = hero.roll.want.get("way", Vector2.ZERO)
 		_him["asked"] = asked
 		hero.auto_roll = Vector2.INF
 		hero.auto_lunge = Vector2.INF
