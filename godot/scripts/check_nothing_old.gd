@@ -2,6 +2,7 @@
 ## (check_run_time.gd) goes from his town by the wheel into a level, through it, fights its boss to his end and goes home. Reads only.
 ##   tools/nothing_old/run.sh <level:card:class> <out dir> [flags]     (it lays tools/nothing_old/gl_seen.c before the engine: that is what sees what is drawn)
 ##   --only=nothingold --portalrun=1 --spec=3:furnace:warrior --shots=<dir>; the card "town": the town alone, walked round; WS_AUTORUN_CAP the most seconds on the way.
+##   `--till=in`: no further than his first step there (marks way_in_secs).
 ##   `--lists=1`: no walk: what is held LISTS_AT seconds after he stands there, and after his boss woke, and no more (the same visit's number each time): to hold one state of the game against another.
 ## Writes <dir>/<level>_<card>_<class>.json: {"phases": {name: {file: {"mb", "from", "till", "held", "drawn"}}}, "marks": {...}}: seconds of the game's clock; `held` how long, `drawn` when first, -1 never.
 extends "res://scripts/check_run_time.gd"
@@ -221,6 +222,10 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 	marks["way_in_secs"] = snappedf((Time.get_ticks_usec() - t0) / 1000000.0, 0.01)
 	marks["laying"] = M.files_of(M.place)
 	print("NOTHINGOLD in %s, %s" % [M.place, M.files_of(M.place)])
+	# (`--till=in`: only the way in, for what is timed; several places after one another in one game)
+	if M._arg("till") == "in":
+		print("NOTHINGOLD WAY %s %s %.2f" % [card, cls, marks["way_in_secs"]])
+		return
 	_to("level")
 	falls = 0
 	last_ev = -99.0
