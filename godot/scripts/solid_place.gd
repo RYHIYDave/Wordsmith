@@ -145,6 +145,9 @@ var _most := 0         # the most blocks of ground held at once
 var heights := false
 ## (how many dots past the screen a block of the ground is kept once it is in)
 var keep_by := 900.0
+## (how high up in the light dust still hangs, how much of it there is to a square of eight tiles)
+var dust_high := 3.9
+var dust_much := 90
 ## (how many of the motes are drips, and what colour the dust is)
 var drips := 0.035
 ## (what is thrown up where something breaks: its dust, and paler its stones)
@@ -1674,10 +1677,10 @@ static func _rand(a: int, b: int) -> float:
 func _motes_of(c: Vector2i) -> Array:
 	if not _motes.has(c):
 		var out: Array = []
-		for i in 90:
+		for i in dust_much:
 			var s := c.x * 7919 + c.y * 104729 + i
 			var p := Vector2(c.x + _rand(s, 1), c.y + _rand(s, 2)) * 8.0
-			var z := 0.2 + 3.9 * _rand(s, 3)
+			var z := 0.2 + dust_high * _rand(s, 3)
 			if at_floor(p + FALL * z).r > 0.5 and (not dust_in.has_area() or (dust_in.has_point(p) and main.map.walkable(floori(p.x), floori(p.y)))):
 				out.append([p, z, _rand(s, 4)])
 		_motes[c] = out

@@ -38,6 +38,7 @@ func run(main, hero, d: String) -> void:
 	M = main
 	dir = d
 	HitBuzz.sink = Callable(get_script(), "_caught")
+	HitBuzz.tails = false
 	await _frames(10)
 	if stage == 1:
 		_again()
@@ -61,7 +62,28 @@ func run(main, hero, d: String) -> void:
 	HitBuzz.hit(25.0, 100.0, true, 3000)
 	HitBuzz.hit(80.0, 100.0, true, 4000)
 	var grows: bool = calls.size() == 4 and calls[0][0] < calls[1][0] and calls[1][0] < calls[2][0] and calls[0][1] < calls[1][1] and calls[1][1] < calls[2][1]
-	_line(grows and calls[2] == calls[3] and calls[3][0] == 60 and is_equal_approx(calls[3][1], 1.0) and calls[0][0] >= 15 and calls[0][1] >= 0.3, "a harder blow, a longer, stronger buzz; a quarter of his life the most (60 ms, 1.0): %s" % str(calls))
+	_line(grows and calls[2] == calls[3] and calls[3][0] == HitBuzz.MS_HI and is_equal_approx(calls[3][1], 1.0) and calls[0][0] >= 15 and calls[0][1] >= 0.3, "a harder blow, a longer, stronger buzz; a quarter of his life the most (110 ms, 1.0): %s" % str(calls))
+	# WHAT LANDS HARD (hero.gd kick): a small shot not, a belly flop, a greater one more; what goes on shaking, once
+	calls = []
+	HitBuzz.reset()
+	HitBuzz.thump(2.0, 0.0, 5000)
+	var small := calls.size()
+	HitBuzz.thump(6.0, 0.0, 6000)
+	HitBuzz.thump(9.0, 0.0, 7000)
+	HitBuzz.thump(9.0, 8.8, 8000)
+	_line(small == 0 and calls.size() == 2 and calls[0][0] >= 60 and calls[1][0] > calls[0][0] and calls[1][1] > calls[0][1], "a kick of 2: none; 6, a belly flop; 9; a shaking that goes on: no more: %s" % str(calls))
+	calls = []
+	HitBuzz.reset()
+	hero.kick(6.0)
+	_line(calls.size() == 1, "the hero's own kick of 6 buzzes: %s" % str(calls))
+	# THE SECOND BUZZ of a hard one, softer, after it
+	calls = []
+	HitBuzz.reset()
+	HitBuzz.tails = true
+	HitBuzz.hit(40.0, 100.0, true, 9000)
+	await M.get_tree().create_timer(0.6, true, false, true).timeout
+	HitBuzz.tails = false
+	_line(calls.size() == 2 and calls[1][1] < calls[0][1], "a hard blow rolls out: %s" % str(calls))
 	# A CROWD
 	calls = []
 	HitBuzz.reset()

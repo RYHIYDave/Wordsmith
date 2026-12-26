@@ -1,10 +1,11 @@
 ## WHAT EACH HERO LIVES BY, ON THE CHOICE OF HEROES (class_cards.gd, cards_anew.gd, six_cards.gd): strength, dexterity, intelligence, or two of them in
 ## equal parts; the colour his name is written in, and who stands in whose column. Those who live by the same stand in one column.
-##   Six columns, a kind to each, its two heroes one over the other; where six are too narrow, three, those of one attribute over those of two.
+##   Six columns, a kind to each, its two heroes one over the other; where six are too narrow, three, and the other three under them.
 ##   Only with the new heroes or the new menus (HEROES6, slate.gd ON): the cards everybody has are as they were.
 extends RefCounted
 
-const ORDER := ["str", "dex", "int", "str dex", "dex int", "str int"]
+## (his order, 26 Dec 2026: “red-orange-green-yellow-blue-purple”)
+const ORDER := ["str", "str dex", "dex", "dex int", "int", "str int"]
 const COLOR := {"str dex": Color("#f08a30"), "dex int": Color("#f2dc4a"), "str int": Color("#b478f8")}
 ## (THE DEMON stands in the strength and intelligence seat, beside the Cleric: his numbers still say strength alone)
 const SEAT := {"demon": "str int"}
@@ -34,8 +35,8 @@ static func columns(K: Dictionary, ids: Array, kinds: Array) -> Array:
 	return out
 
 
-## Where each of them stands: {"at": {id: [column, row]}, "across", "rows"}. `wide`: all six kinds beside one another; else three, those of one
-## attribute over those of two.
+## Where each of them stands: {"at": {id: [column, row]}, "across", "rows"}. `wide`: all six kinds beside one another; else three, and the other
+## three under them.
 static func seats(K: Dictionary, ids: Array, wide: bool) -> Dictionary:
 	var at := {}
 	var across := 0

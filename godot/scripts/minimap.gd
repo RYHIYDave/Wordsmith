@@ -34,6 +34,8 @@ const DiagPage := preload("res://scripts/diag_page.gd")
 static var END_RUN_ASK := true
 ## (the first tap given: the next ends the run)
 var end_armed := false
+## (SAVE AND EXIT pressed, and the save could not be written: the button says so)
+var unsaved := false
 
 ## ICONS FOR WHAT HE FINDS (his pick, 27 Nov 2026, asked how the map should grow, “It's really a relic of insanely early builds of
 ## this game.  It can have way more functionality”: “Icons for what you find”): small pictures in place of the dots, on the small map
@@ -196,6 +198,7 @@ func show_panel(what: String) -> void:
 	if what == open:
 		return
 	end_armed = false
+	unsaved = false
 	open = what
 	_shown_t = 0.0
 	_enter_was = Input.is_key_pressed(KEY_ENTER)
@@ -324,6 +327,11 @@ func _press(what: String) -> void:
 				_aud_keys = false
 			else:
 				AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+		"exit":
+			# (SAVE AND EXIT: main.gd save_and_exit)
+			unsaved = not main.save_and_exit()
+			if not unsaved:
+				open = ""
 		"quit":
 			if _end_asks() and not end_armed:
 				end_armed = true

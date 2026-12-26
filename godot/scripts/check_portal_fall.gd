@@ -45,7 +45,7 @@ func run(main, hero, dir: String) -> void:
 		M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}
 		h.world = Vector2(P.at.x - 0.2, P.at.y + 2.6)
 		h._place()
-		M.town.way_out._armed = true
+		M.town.way_out.ask()
 		while not P.state in ["taking", "gone"]:
 			if P.state == "open" and before > 0.4:
 				_on = "%d_in" % lv

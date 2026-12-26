@@ -21,7 +21,7 @@ for (const m of Object.values(MOVES)) {
     if (n) note('CHAIN IN HER', f);
     if (p.iron[2] < 4) note('IRON UNDER THE FLOOR', f);
     for (const [a, b] of [[s.toeL, s.heelL], [s.toeR, s.heelR]]) if (Math.min(a[2], b[2]) < -0.9) note('A FOOT UNDER THE FLOOR', f);
-    if (f >= 1 && !['run', 'town_walk', 'roll'].includes(m.name)) {
+    if (f >= 1 && !['run', 'town_walk', 'hold_walk', 'roll'].includes(m.name)) {
       const w = poseOf(m, (f - 1) * FR).s;
       for (const [a, b, h, k] of [[s.toeL, w.toeL, s.heelL, w.heelL], [s.toeR, w.toeR, s.heelR, w.heelR]] as const) if (a[2] < 0.35 && b[2] < 0.35 && h[2] < 1.2 && k[2] < 1.2 && len(sub(a, b)) > 1.6 && len(sub(h, k)) > 1.6) note('A FOOT SLIDES', f);
     }

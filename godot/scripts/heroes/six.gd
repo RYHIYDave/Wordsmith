@@ -28,7 +28,7 @@ static func seats() -> Array:
 ## body: whose pictures and clips stand in for his till his own are baked: [group, dungeon key, town key, clips.json name, card's hero]
 const OF := {
 	"necromancer": {
-		"class": {"name": "Necromancer", "blurb": "What she kills gets up and fights for her.", "primary": "int", "two": null, "attrs": {"str": 6, "dex": 8, "int": 14}, "starts": "staff"},
+		"class": {"name": "Necromancer", "blurb": "Raises the dead. They do the work.", "primary": "int", "two": null, "attrs": {"str": 6, "dex": 8, "int": 14}, "starts": "staff"},
 		"body": ["mage", "dungeon", "town", "mage", "mage"], "word": {"word": "frost", "skill": 0},
 		"lines": {"arrival": ["So many dead. How generous.", "Lie still. I will call you.", "Nobody here is wasted."],
 			"quips": ["Up.", "You will do.", "Again.", "Better dead than idle."]},

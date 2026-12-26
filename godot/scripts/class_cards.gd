@@ -44,8 +44,8 @@ const Glow := preload("res://scripts/figure_glow.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 const Words := preload("res://scripts/words.gd")
 
-const TinkCard := preload("res://scripts/heroes/tinkerer_card.gd")
-var _tink = null
+const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+var _tink_t := 0.0
 
 var main  # main.gd
 var sfx  # sfx.gd
@@ -81,9 +81,8 @@ var note := ""
 var gate := Callable()
 ## (a test hero's cards, the level select's: no mode, a test hero is Normal; main.ts `mode: ... !titleUi.practice`)
 var no_mode := false
-## (ONE LIFE, one_life.gd: the line that says so shown; no mode)
+## (ONE LIFE, one_life.gd: no mode; what it is, the wordsmith tells: town_talk.gd)
 var one_life := false
-const OneLife := preload("res://scripts/one_life.gd")
 ## (THE MENUS PAINTED ANEW, slate.gd ON: where things are and how they look: cards_anew.gd)
 const Anew := preload("res://scripts/cards_anew.gd")
 var _nu = null
@@ -101,10 +100,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	D = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	K = D["cards"]
-	# (THE TINKERER A TURRET HERO: her words, and what she does on her card: heroes/tinkerer_card.gd)
-	if TinkCard.TK.TINK_TURRETS:
-		K["classes"]["tinkerer"]["blurb"] = TinkCard.TK.BLURB
-		_tink = TinkCard.new()
+	# (THE TINKERER A TURRET HERO: her words)
+	if TK.TINK_TURRETS:
+		K["classes"]["tinkerer"]["blurb"] = TK.BLURB
 	H = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 	if DemonHero.on():
 		_demon_in()
@@ -207,7 +205,7 @@ func _demon_in() -> void:
 	DemonHero.install()
 	var ids: Array = (K["order"] as Array).duplicate()
 	ids[ids.find("warlock")] = "demon"
-	if saves.has("warlock"):
+	if saves.has("warlock") and not DemonHero.warlock_waits():
 		ids.append("warlock")
 	K["order"] = ids
 	var C: Dictionary = Words.data()["classes"]["demon"]
@@ -648,9 +646,12 @@ func _process(dt: float) -> void:
 			var art: BakedHero = _art[c]
 			if art.count(0, lf[0]) == 0:
 				lf = [0, 0]
-			if c == "tinkerer" and _tink != null:
-				lf = _tink.step(fdt, lf)
-				F["lf"] = lf
+			if c == "tinkerer" and int(lf[0]) == 0 and TK.TINK_TURRETS:
+				# (nothing in her hand: the pictures of her holding a vial up are left out, 27 to 36; the one before and the one after are alike.
+				# 26 Dec 2026, his words: “Remove the turret from the tinkerer’s character screen”)
+				_tink_t += fdt
+				var still := posmod(floori(_tink_t * float(D[c]["card"]["idleFps"])), art.count(0, 0) - 10)
+				lf = [0, still if still < 27 else still + 10]
 			shown = art.frame(0, lf[0], mini(lf[1], art.count(0, lf[0]) - 1))
 		F["shown"] = shown
 		var part: Dictionary = shown["part"]
@@ -805,7 +806,7 @@ func _draw_front() -> void:
 		var ix := tx - floorf((kit.size() * slot + (kit.size() - 1) * 4.0) / 2.0)
 		for sk in kit:
 			_box(ci, ix, icons_y, slot, slot, T["slot"], T["edgeHi"])
-			var pic: Array = H["pics"].get("ability:" + ("contraption" if _tink != null and str(sk["id"]) == "vialtoss" else str(sk["icon"])), [])
+			var pic: Array = H["pics"].get("ability:" + ("contraption" if TK.TINK_TURRETS and str(sk["id"]) == "vialtoss" else str(sk["icon"])), [])
 			var six := pic.is_empty()
 			if six:
 				pic = SixPics.at("ability:" + str(sk["icon"]))
@@ -879,11 +880,6 @@ func _draw_front() -> void:
 			_text(ci, part, floorf(W / 2.0), hy, T["accent"], {"align": "center", "font": "small"})
 			hy += 6.0
 		return
-	# (ONE LIFE, one_life.gd: no mode to choose; what every hero is, in place of what the mode means)
-	if one_life and note == "":
-		for part in PF.wrap(OneLife.CARDS_LINE, W - 16.0, "small"):
-			_text(ci, part, floorf(W / 2.0), hy, T["dim"], {"align": "center", "font": "small"})
-			hy += 6.0
 	for part in ([] if note != "" or no_mode else PF.wrap(str(K["modeLine"][mode]), W - 16.0, "small")):
 		if hy + 6.0 > mr.position.y - 2.0:
 			break
@@ -999,8 +995,6 @@ func _draw_fig(cls: String, part: String, n: Node2D) -> void:
 	else:
 		n.draw_texture_rect_region(tex.atlas, Rect2(-ax * u, -ay * u, w * u, h * u), tex.region, mod)
 	F["tails"].draw_on(n, 0.0, 0.0, true, u, mod)
-	if cls == "tinkerer" and _tink != null and F.has("lf"):
-		_tink.draw(n, F["lf"])
 
 
 ## THE DEMON MAKING READY: his ring lights round his feet as his claws come up, its far side behind him, its near side before him

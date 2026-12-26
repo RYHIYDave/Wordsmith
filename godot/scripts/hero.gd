@@ -2864,6 +2864,8 @@ func chill(secs: float, by: float) -> void:
 
 ## The screen kicked `amount` game pixels (render/fx.ts: fx.shake = max(fx.shake, amount)).
 func kick(amount: float) -> void:
+	# (what lands hard is felt in the hand too: hit_buzz.gd thump)
+	preload("res://scripts/hit_buzz.gd").thump(amount, _kick)
 	_kick = maxf(_kick, amount)
 
 

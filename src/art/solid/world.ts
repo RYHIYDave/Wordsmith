@@ -154,6 +154,8 @@ export type Skin = {
   air?: (x: number, y: number) => boolean;
   /** How finely the air is asked after along the eye's line (0.09 if not told): finer where a shaft lies nearly along it. */
   airStep?: number;
+  /** How high up the air is asked after (4.6 if not told), and its flat steps in place of the common two: [so much of it on the eye's line, so many tones], the thickest first. */
+  airTop?: number; airSteps?: [number, number][];
   /** The shafts in one flat step, not two. */
   airOne?: boolean;
   /** Where its light may fall at all (not on what is outside such a place, nor on the heads of walls cut off for the eye). */
@@ -220,7 +222,11 @@ export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: n
   /** A window's own line on a wall (face, p): its light begins there, nothing behind that wall is asked of; the least of its patch's height is on the floor. */
   from?: ['x' | 'y', number];
   /** AN OPENING IN A WALL (openings.ts `gate`): how far along the light's way it is from a place: the light is followed no further, below 0 it does not fall there. */
-  to?: (x: number, y: number, z: number) => number };
+  to?: (x: number, y: number, z: number) => number;
+  /** The air in its light is one body as wide as the opening, not cut into blades. */
+  whole?: boolean;
+  /** Whether the air at (x, y, z) is in its light, seen before something at (px, py): asked only where the mask says so (all of it is if not told). */
+  air?: (x: number, y: number, z: number, px: number, py: number) => boolean };
 
 export let W = 0, H = 0;
 let CANAL = 0, rowsToo = false;
@@ -343,6 +349,7 @@ const over = (b: { x0: number; y0: number; x1: number; y1: number }, g: number, 
 };
 const MG = 32;
 let mask: Uint8Array, owner: Uint16Array | null = null, mw = 0, mh = 0; // (1 open; 2 the air's shafts: within an opening's own edge, cut into blades)
+let airs = false;
 let way = 1e9; // (how far off the opening is that the last place asked after gets its light by, where one says so)
 /** All stood and all openings known: the lists by tile, and the light's mask (32 to a tile). */
 export function seal(): void {
@@ -367,12 +374,13 @@ export function seal(): void {
     idle = q;
   }
   if (skin.sky) return;
+  airs = openings.some((h) => h.air);
   mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh); owner = openings.some((h) => h.from || h.to) ? new Uint16Array(mw * mh) : null;
   for (const [n, h] of openings.entries()) for (let j = mx(0, Math.floor(h.y0 * MG)); j < mn(mh, h.y1 * MG); j++) for (let i = mx(0, Math.floor(h.x0 * MG)); i < mn(mw, h.x1 * MG); i++)
   {
     const x = (i + 0.5) / MG, y = (j + 0.5) / MG;
     if (!(mask[j * mw + i] & 1) && h.f(x, y)) { mask[j * mw + i] |= 1; if (owner) owner[j * mw + i] = n; }
-    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && blade(x, y, h)) mask[j * mw + i] |= 2;
+    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && (h.whole || blade(x, y, h))) mask[j * mw + i] |= 2;
   }
 }
 /** The shaft in the air is cut into broad blades that run the way it falls on the screen, dark between them: straight edges, whatever stands there. */
@@ -400,9 +408,9 @@ export function withThings<T>(L: Parameters<typeof add>[0][], f: () => T, own = 
   const n = objs.length, put: number[] = [];
   only = new Set();
   for (const q of L) { const o = add(q); only.add(o.id); over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); put.push(c); }); }
-  alone1 = own;
+  alone1 = own; comesGoes = true;
   const r = f();
-  alone1 = false;
+  alone1 = false; comesGoes = false;
   for (const c of put.reverse()) cells[c].pop();
   objs.length = n; only = null;
   return r;
@@ -428,6 +436,9 @@ export const groundAt = (x: number, y: number): number => { const i = Math.floor
 let idle: Uint8Array | null = null;
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing, 4 land
 let lampsAway = false, toLight = false, forLight = false;
+/** Pieces that come and go (`tag` above 1) are not seen, though their shadows and their light stay: what stands behind them is asked for by itself. */
+let comesGoes = false;
+export function lookBehind(sx: number, sy: number): Dot { comesGoes = true; const o = look(sx, sy, false); comesGoes = false; return o; }
 let part1 = 0; // (the ground's own sun asks after: 1 only the land and what is as great as it, 2 only the things that stand on the ground)
 /** Whether a thing stands on the ground, and whether it is as great as a wall. */
 const onGround = (o: Obj): boolean => o.z0 > -0.1 && o.z0 < 1.25, great = (o: Obj): boolean => o.z1 - o.z0 > 2.8 && (o.x1 - o.x0) * (o.y1 - o.y0) > 5;
@@ -527,7 +538,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (comesGoes && o.tag > 1 && !toLight && !forLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > (skin.fine ? 0.7 : 0.25)) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -844,9 +855,10 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     let air = 0;
     const st = skin.airStep ?? 0.09;
     const fx = px + WX * pz, fy = py + WY * pz; // (its place on the mask, and how that goes as the eye's line rises)
-    for (let h = 0.15; h < 4.6 - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) air += within(fx + (K + WX) * h, fy + (K + WY) * h);
+    for (let h = 0.15; h < (skin.airTop ?? 4.6) - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) { const c = within(fx + (K + WX) * h, fy + (K + WY) * h); if (c && airs) { const q = openings[owner![Math.floor((fy + (K + WY) * h) * MG) * mw + Math.floor((fx + (K + WX) * h) * MG)]]; if (q.air && !q.air(px + K * h, py + K * h, pz + h, px, py)) continue; } air += c; }
     const thick = air * st;
-    if (!lit) v += thick > 1.7 && !skin.airOne ? 1.7 : thick > 0.35 ? 1.0 : 0;
+    if (!lit && skin.airSteps) v += skin.airSteps.find((q) => thick > q[0])?.[1] ?? 0;
+    else if (!lit) v += thick > 1.7 && !skin.airOne ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
   const pinker = glow > warm, wk = pinker ? glow : warm, wf = wk / (wk + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold)
     + (unders.length ? 0 : skin.fineRim ? (h2(sx, sy, 33) - 0.5) * (skin.clean ? 0.012 : 0.05) : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07);
