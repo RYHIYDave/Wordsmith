@@ -48,7 +48,7 @@ export function deadRest(kind: DeadKind, look = 0): DeadPose {
   const b = BODY[kind], q = standing(b), hang = -(b.upperArm + b.foreArm);
   if (kind === 'rib') return { w: { at: [-4, -15.5, 52], az: 0, el: 74, roll: -48 }, q: { ...q, px: -1, pz: -5.5, pitch: 10, bend: 8, twist: -16, faceTurn: look, faceUp: 12, rhIn: 2, rhx: -4, rhy: -15.5, rhz: 52, re: 70, lhIn: 2, lhx: 19, lhy: 8, lhz: 40, le: 30, lfx: 10, lfy: 1.5, rfx: -9.5, rfy: -2, lft: 6, rft: -30 } as Posed };
   if (kind === 'lance') return { w: { at: [1.8, -18.4, 41], az: 0, el: 88, roll: 0 }, q: { ...q, pitch: -1, bend: -4, faceTurn: look, faceUp: 13, rhIn: 2, rhx: 2.6, rhy: -18.0, rhz: 41, re: 34, lhIn: 0, lhx: -6, lhy: -4.4, lhz: hang * 0.7, le: 34 } as Posed };
-  if (kind === 'giant') return { w: { at: [0, 0, 0], az: -8, el: -56, roll: 0 }, q: { ...q, px: -1, pz: -3, pitch: 7, bend: 9, twist: 6, faceTurn: look, faceUp: 10, rhIn: 2, rhx: -1, rhy: -36, rhz: 39, re: 14, lhIn: 2, lhx: 9, lhy: 31, lhz: 33, le: 20, lfx: 5, lfy: 2, rfx: -4, rfy: -2, lft: 16, rft: -22 } as Posed };
+  if (kind === 'giant') return { w: { at: [0, 0, 0], az: -8, el: -56, roll: 0 }, q: { ...q, px: -1, pz: -3, pitch: 7, bend: 9, twist: 6, faceTurn: look, faceUp: 10, rhIn: 2, rhx: -1, rhy: -36, rhz: 39, re: 14, lhIn: 2, lhx: -7, lhy: 30, lhz: 41, le: 40, lfx: 5, lfy: 2, rfx: -4, rfy: -2, lft: 16, rft: -22 } as Posed };
   return { w: { at: [16, 16.5, 47.5], az: 2, el: 80, roll: 0 }, q: { ...q, px: -1, pz: -3.5, pitch: 5, bend: 5, twist: 10, faceTurn: look, faceUp: 13, lhIn: 2, lhx: 16, lhy: 16.5, lhz: 47.5, le: 0, rhIn: 2, rhx: -5, rhy: -20.5, rhz: 39, re: 24, lfx: 6, lfy: 4, rfx: -8, rfy: -4.5, lft: 16, rft: -30 } as Posed };
 }
 
@@ -93,6 +93,7 @@ function hands(b: Solid7, eye: V3) {
     wrap: b.stuff({ ramp: CLOAK, gain: 1.2, lift: -0.1, steps: [0, 1, 2, 2, 3, 4, 4], whole: 4, takes: 0.3, glows: true }),
     // (a skull behind bars: a step darker than they are)
     hid: b.stuff({ ramp: OLD, gain: 1.2, lift: -0.02, least: 2, steps: [2, 2, 3, 3, 4, 4, 4], whole: 4, glows: true, takes: 0.1 }),
+    hidB: b.stuff({ ramp: OLD, gain: 1.2, lift: -0.06, least: 1, steps: [1, 1, 1, 2, 2, 2, 3], whole: 6, glows: true, takes: 0.1 }),
     hidF: b.stuff({ ramp: OLD, gain: 1.2, lift: 0.1, least: 3, steps: [3, 3, 3, 4, 4, 5, 5], whole: 4, glows: true, takes: 0.1 }),
     // (horn broken long ago: hers)
     stub: b.stuff({ ramp: BONE, gain: 1.4, lift: -0.08, least: 1, steps: [1, 1, 2, 2, 3, 4, 4], whole: 5, glows: true, takes: 0.2 }),
@@ -392,7 +393,7 @@ function giantSolid(p: DeadPose, eye: V3): { b: Solid7; s: Skeleton; marks: Face
   const at = h.cage('', at3(mid, cf, 1.4), top, cf, cl, 14.6, 10.8, 4, 2.5, { light: 0.44, fire: 1.0, knobs: 0 });
   h.cage('low', low, lowTop, lf, ll, 11.6, 10.4, 2, 1.8, { knobs: 0, open: true, free: 6, bars: [0.3, 1.04] });
   {
-    const back = dot(eye, cf) < 0.1, A = at3(s.pelvis, hu, 1, hf, -5.4), M = at3(mid, cf, -8.2), Z = at3(s.neck, cu, 3, cf, -5.2), P = (k: number): V3 => (k < 0.5 ? lerp3(A, M, k * 2) : lerp3(M, Z, k * 2 - 1)), n = 9;
+    const back = dot(eye, cf) < 0.1, A = at3(s.pelvis, hu, 1, hf, -6.6), M = at3(mid, cf, -9.6), Z = at3(s.neck, cu, 3, cf, -5.2), P = (k: number): V3 => (k < 0.5 ? lerp3(A, M, k * 2) : lerp3(M, Z, k * 2 - 1)), n = 9;
     for (let i = 0; i < n; i++) { const c = at3(P((i + 0.5) / n), cf, back ? 0 : 1.8), d = norm(sub(P((i + 0.9) / n), P((i + 0.1) / n))), hh = 1.85, R = (w: number, o: number, x: number): V3[] => [at3(c, cl, w, d, o), at3(c, cf, 2.6 * x, d, o), at3(c, cl, -w, d, o), at3(c, cf, -4.4 * x, d, o - 0.8)];
       b.loft(`great${i}`, h.great, [R(2.4, -hh, 0.7), R(4.8, 0, 1), R(2.4, hh, 0.7)], { cap: [true, true], dk: (r) => (r ? 0.05 : -0.1) }); }
   }
@@ -411,8 +412,8 @@ function giantSolid(p: DeadPose, eye: V3): { b: Solid7; s: Skeleton; marks: Face
     const [f2, l2] = T(48);
     h.skullAt('A', at3(s.shoulderL, cu, 9.6, cl, 1.0, cf, 1.4), f2, l2, u, 0.86);
     // (the prisoner: belly high, a little to his left, his brow under the upper bar, his chin on the lower one)
-    const a3 = 6 * D, lk0 = norm([Math.cos(a3), Math.sin(a3), 0]), le = norm(cross([0, 0, 1], lk0)), lk = norm(add(lk0, [0, 0, 0.24])), lu = norm(cross(lk, le)), bc = at3(lerp3(low, lowTop, 0.52), lk0, 2.4, ll, 1.8);
-    h.skullAt('B', bc, lk, le, lu, 0.84, 0, { dome: h.hid, face: h.hidF });
+    const a3 = 24 * D, lk0 = norm([Math.cos(a3), Math.sin(a3), 0]), le = norm(cross([0, 0, 1], lk0)), lk = norm(add(lk0, [0, 0, 0.24])), lu = norm(cross(lk, le)), bc = at3(lerp3(low, lowTop, 0.52), lk0, 2.6, lf, 1.6, ll, 1.4);
+    h.skullAt('B', bc, lk, le, lu, 0.84, 0, { dome: dot(lk0, eye) < -0.2 ? h.hidB : h.hid, face: h.hidF });
   }
   h.girdle(at, s.shoulderL, s.shoulderR, cf, cl, cu, 1.7, false);
   // --- HIS LEFT ARM: a man's, too long, two bones and the night between them, and a hand of long fingers ---
