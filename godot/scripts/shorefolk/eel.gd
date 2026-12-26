@@ -91,7 +91,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if los and m._cd <= 0.0 and m.world.distance_to(spot) <= 1.9 and dist <= 3.4 and my_turn(m, 2, 0.4, 0.9):
 		start_act(m, ACTS, 0, hero)
 		return true
-	var to_spot := spot - m.world
+	var to_spot: Vector2 = spot - m.world
 	var way: Vector2 = to_spot.normalized() if los and dist < 7.0 else m.mgr.flow_dir(m.world)
 	if to_spot.length() < 0.4 and los:
 		way = Vector2.ZERO
@@ -121,12 +121,13 @@ func start(m, _a: Dictionary, _hero) -> void:
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	# (still under, it creeps on with him; once the hole has eyes it stays)
 	if t1 * FPS < 9.0 and hero.alive:
+		# (it has four pictures of itself, so it comes at him along one of four ways, and its jaws fall where they are seen to)
 		var to: Vector2 = hero.world + going(hero) * (float(a["hit"]) - t1) * 0.8 - m.world
 		if to.length() > 0.05:
-			m.face = to.normalized()
-		var off := to.length() - JAWS
-		if absf(off) > 0.1:
-			went(m, m.face * clampf(off * 3.0, -1.0, 1.0) * m.speed * m.slow() * dt)
+			m.face = one_of_four(to)
+		var off: Vector2 = to - m.face * JAWS
+		if off.length() > 0.08:
+			went(m, off.limit_length(m.speed * 1.25 * m.slow() * dt))
 	if crossed(t0, t1, 7.0 / FPS):
 		sound(m, "bog_step", 0.6)
 	if crossed(t0, t1, UP_AT / FPS):

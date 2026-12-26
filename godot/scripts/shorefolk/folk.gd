@@ -84,6 +84,11 @@ static func turned(f: Vector2, way: Vector2, by: float) -> Vector2:
 	return f.rotated(clampf(f.angle_to(way), -by, by)) if way.length() > 0.01 else f
 
 
+## (the one of the four ways its pictures look that is nearest `way`)
+static func one_of_four(way: Vector2) -> Vector2:
+	return Vector2(signf(way.x), 0) if absf(way.x) >= absf(way.y) else Vector2(0, signf(way.y))
+
+
 # --- its pictures ---
 
 const Ink := preload("res://scripts/dunefolk/ink.gd")

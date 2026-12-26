@@ -236,6 +236,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	# (a fire gives them its warmth and does not gild them)
 	warm_tint = Color(0.2, 0.05, -0.1, 0.0)
 	super(place, back, floor_layer)
+	# (the shades here are deep: a red circle on the floor, and what is torn into it, lies over them, or nobody sees it in one)
+	if main != null and is_instance_valid(main._perils) and main._perils.get_parent() == place and main._perils.get_index() < _cast.get_index():
+		place.move_child(_cast, main._perils.get_index())
 	var more: Dictionary = head["more"]
 	var table := Image.create(256, 3, false, Image.FORMAT_RGB8)
 	var none := Image.create(256, 1, false, Image.FORMAT_R8)
