@@ -827,6 +827,10 @@ func _through() -> bool:
 	while M.is_home(M.place) and Time.get_ticks_msec() - t0 < 60000:
 		await M.get_tree().process_frame
 	await M._wait(1.0)
+	if M.is_home(M.place):
+		var W = M.town.way_out
+		print("PORTALRUN    not through: the wheel %s, he %.1f from it at %s, pace %s, alive %s; armed %s, going %s, coming %s; the game %s, ahead %s; paused %s, page %s, inventory %s" % [M.town.portal.state, W.far(), h.world, h.scene_pace, h.alive, W._armed, W.going, W._coming,
+			M._going, M.ahead.going if M.ahead != null else "-", M.get_tree().paused, M._mini.open, M._inv.visible])
 	return not M.is_home(M.place)
 
 
@@ -1461,7 +1465,7 @@ func _home() -> void:
 	var L = M.loot
 	for q in [[11, "ward"], [15, "archive"], [16, "garden"], [21, "ledge"], [23, "yard"], [26, "keep"]]:
 		var lv: int = q[0]
-		if M._arg("lv") != "" and int(M._arg("lv")) != lv:
+		if M._arg("lv") != "" and not M._arg("lv").split(",").has(str(lv)):
 			continue
 		M._build("town", "start")
 		var run := {"cls": "warrior", "level": 14, "way": mini(lv, 20), "cleared": lv - 1, "depth": mini(lv - 1, 20), "oneLife": true, "ring": true, "asked": true, "gold": 4321}
@@ -1488,7 +1492,11 @@ func _home() -> void:
 		_line(L.power() == (lv - 1 if lv <= 20 else M.endless_power()) and not L.shops["armourer"].is_empty() and M.music._place == "town", "level %d: what is sold is as strong as %d; heard: %s" % [lv, L.power(), M.music._place])
 		await _shot("h_%d" % lv)
 		if lv in [11, 23, 26]:
-			# (through the wheel, and home again)
+			# (through the wheel, and home again; a page that a word taken up before has opened put by)
+			var C = load("res://scripts/check_one_run.gd").new()
+			C.M = M
+			C.h = h
+			await _rest(C, 1.0)
 			var there: bool = await _through()
 			_line(there and PR.level(M) + maxi(0, int(M.endless) - (1 if M.endless > 0 else 0)) >= mini(lv, 20) and M.place == "floor%d" % PR.card(q[1])["floor"], "level %d: through the wheel to %s; burned into it: %s" % [lv, M.place, M.dungeon_words])
 			if lv == 23:
@@ -1501,13 +1509,16 @@ func _home() -> void:
 			for m in M._monsters.list.duplicate():
 				if is_instance_valid(m) and not m.boss:
 					M._monsters.take_off(m)
-			var C = load("res://scripts/check_one_run.gd").new()
-			C.M = M
-			C.h = h
+				elif is_instance_valid(m):
+					# (whether he can beat him is not what is asked here)
+					m.max_life = 200.0
+					m.life = 200.0
 			var won: bool = await _win(C)
 			_line(won and M.place == "town", "level %d won: home in %s" % [lv, M.place])
 			await _shot("h_%d_home" % lv)
 	# (the last hall, from here and back)
+	var pages: Array = preload("res://scripts/words.gd").data()["lexPages"].map(func(g): return str(g["name"]))
+	_line(not pages.has("DOOR") and preload("res://scripts/door_words.gd").live().is_empty(), "nor does the Lexicon ask for one: %s" % [pages])
 	_line(PR.home_name() == "town" and PR.HOME == 1, "one const: HOME %d" % PR.HOME)
 	for t in [[2, "camp"], [3, "rim"], [0, "rim" if M.endless > 0 else "camp"], [1, "town"]]:
 		PR.home_town = t[0]
@@ -1748,9 +1759,10 @@ func _burn() -> void:
 	_line(L.burn_tut == "" and not L.burn_tut_offered(), "the next hero has had it")
 	# --- SKIP, by a tap; he says nothing new to it
 	M.talk_said.erase("burned")
-	M._speech.heard.clear()
 	await _to_forge()
 	await _use()
+	# (what he said as he was walked up to is over with it)
+	M._speech.heard.clear()
 	await _speech_over()
 	await M._wait(0.5)
 	var then := _burn_line()
