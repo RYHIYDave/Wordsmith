@@ -45,21 +45,22 @@ const CYAN = ramp7('#063048', '#0c5a74', '#1490a8', '#22d0e0', '#7cf4f0', '#d4ff
 const LIPS = ramp7('#260a26', '#401032', '#5e1a44', '#7e2c54', '#9c4668', '#bc7086', '#dca4b0');
 const INK = ramp7(...Array.from({ length: 7 }, () => '#0a0820'));
 
-interface Mats { cloak: number; lining: number; hollow: number; gown: number; bone: number; skin: number; face: number; throat: number; hair: number; wood: number; steel: number; edge: number; flame: number; iris: number; ink: number; lips: number; tint: number; band: number }
+interface Mats { cloak: number; lining: number; hollow: number; gown: number; bone: number; clasp: number; skin: number; face: number; throat: number; hair: number; wood: number; steel: number; edge: number; flame: number; iris: number; ink: number; lips: number; tint: number; band: number }
 function mats(b: Solid7): Mats {
   return {
     cloak: b.stuff({ ramp: BLACK, gain: 1.7, lift: -0.16, steps: [0, 0, 1, 2, 3, 4, 5], whole: 9, takes: 0.5 }),
-    lining: b.stuff({ ramp: LINEN, gain: 1.5, lift: 0.2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8, takes: 0.8 }),
+    lining: b.stuff({ ramp: LINEN, gain: 1.5, lift: 0.2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8, seam: 1.0, takes: 0.8 }),
     hollow: b.stuff({ ramp: LINEN, gain: 1.0, lift: -0.3, steps: [0, 0, 0, 1, 1, 2, 2], whole: 6, takes: 0.2 }),
     gown: b.stuff({ ramp: GOWN, gain: 1.5, lift: -0.02, steps: [1, 2, 2, 3, 3, 4, 4], whole: 7, seam: 1.2, takes: 0.5 }),
     bone: b.stuff({ ramp: BONE, gain: 1.45, lift: -0.03, steps: [1, 1, 2, 3, 4, 5, 6], whole: 3, takes: 0.9, glows: true, paint: (u, _v, t) => (u < 0.2 ? -Math.max(0, t - 2) : 0) }),
     band: b.stuff({ ramp: BONE, gain: 1.4, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 6], whole: 4, takes: 0.3, glows: true }),
+    clasp: b.stuff({ ramp: BONE, gain: 1.45, lift: 0.06, steps: [2, 2, 3, 3, 4, 5, 6], whole: 3, seam: 0.8, takes: 0 }),
     skin: b.stuff({ ramp: SKIN, gain: 1.3, lift: 0.12, steps: [1, 2, 2, 3, 4, 5, 5], least: 1, whole: 3, seam: 0.8, takes: 0.4 }),
     face: b.stuff({ ramp: SKIN, gain: 1.0, lift: 0.32, steps: [3, 3, 3, 3, 4, 5, 5], least: 3, whole: 3, takes: 0.1 }),
     throat: b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.12, steps: [2, 2, 2, 3, 3, 4, 4], least: 2, whole: 4, takes: 0.2 }),
     hair: b.stuff({ ramp: HAIR, gain: 1.6, lift: -0.08, steps: [0, 1, 1, 2, 3, 4, 5], whole: 5, takes: 0.4 }),
     wood: b.stuff({ ramp: WOOD, gain: 1.6, lift: 0.02, steps: [1, 1, 2, 3, 4, 5, 5], whole: 4, bold: 1.2, takes: 0.6 }),
-    steel: b.stuff({ ramp: STEEL, gain: 1.7, lift: 0.08, steps: [1, 1, 2, 3, 4, 5, 6], whole: 5, bold: 1.2, takes: 0.3 }),
+    steel: b.stuff({ ramp: STEEL, gain: 1.5, lift: 0.1, steps: [1, 2, 3, 3, 4, 5, 6], whole: 5, bold: 1.2, takes: 0.3 }),
     edge: b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.8, paint: (_u, _v, t) => (t >= 4 ? 5 : 3) - t }),
     flame: b.stuff({ ramp: CYAN, takes: 0, glows: true, paint: (u, _v, t) => (u < 0.34 ? 5 : u < 0.7 ? 4 : 3) - t }),
     iris: b.stuff({ ramp: CYAN, takes: 0 }),
@@ -102,8 +103,8 @@ function bone(b: Solid7, name: string, m: number, a: V3, c: V3, r0: number, rm: 
  * its tip is, how long it is. The two hands are a little different, so that from every side the points stand apart. */
 const T = 2.1, KN = 78.6;
 const FINGERS: Readonly<Record<'L' | 'R', readonly { az0: number; az1: number; out: number; tip: number; long: number }[]>> = {
-  L: [{ az0: 40, az1: 30, out: 10.8, tip: 9.0, long: 14.6 }, { az0: 90, az1: 91, out: 11.6, tip: 9.4, long: 18 }, { az0: 142, az1: 150, out: 10.8, tip: 8.6, long: 16.4 }],
-  R: [{ az0: 42, az1: 33, out: 10.8, tip: 9.0, long: 15.2 }, { az0: 92, az1: 93, out: 11.6, tip: 9.4, long: 17.4 }, { az0: 144, az1: 152, out: 10.8, tip: 8.6, long: 15.8 }],
+  L: [{ az0: 40, az1: 30, out: 10.6, tip: 9.0, long: 13.2 }, { az0: 90, az1: 91, out: 11.4, tip: 9.4, long: 16.2 }, { az0: 142, az1: 150, out: 10.6, tip: 8.6, long: 14.8 }],
+  R: [{ az0: 42, az1: 33, out: 10.6, tip: 9.0, long: 13.8 }, { az0: 92, az1: 93, out: 11.4, tip: 9.4, long: 15.6 }, { az0: 144, az1: 152, out: 10.6, tip: 8.6, long: 14.2 }],
 };
 function crown(b: Solid7, m: Mats, look: Look, eye: V3): void {
   const X0 = -0.3, R0 = 7.4;
@@ -128,7 +129,7 @@ function crown(b: Solid7, m: Mats, look: Look, eye: V3): void {
     rod(b, `${w}t2`, m.band, [{ p: t2, r: 2.0 }, { p: lerp3(t2, t3, 0.5), r: 1.8 }, { p: t3, r: 1.2 }], eye, 0.3);
   }
   if (look.flame) {
-    b.loft('flame', m.flame, along([{ p: [-0.6, 0, 77.4], x: 1.2, y: 1.2 }, { p: [-0.8, 0.1, 81], x: 2.8, y: 2.8 }, { p: [-0.4, 0.4, 85], x: 2.1, y: 2.1 }, { p: [0.2, -0.2, 92], x: 0.3, y: 0.3 }], FWD, 6, 30), { cap: [true, true] });
+    b.loft('flame', m.flame, along([{ p: [-0.6, 0, 77.4], x: 1.2, y: 1.2 }, { p: [-0.8, 0.1, 81], x: 2.8, y: 2.8 }, { p: [-0.4, 0.4, 84.6], x: 2.1, y: 2.1 }, { p: [0.2, -0.2, 91], x: 0.3, y: 0.3 }], FWD, 6, 30), { cap: [true, true] });
     b.glows.push({ a: [-0.6, 0, 79], b: [-0.3, 0, 87], r: 8, k: 1.0 });
   }
 }
@@ -138,17 +139,15 @@ function crown(b: Solid7, m: Mats, look: Look, eye: V3): void {
  * left) at her shoulders, at her elbows and on the floor; how far from her it stands on the floor; how deep it is sunk behind its neighbours, and from which
  * height down. What lies between a column and the next is a fold's BACK (narrow: the hard light), its flank, or the HOLLOW between two (black).
  */
-interface Col { a: readonly [number, number, number]; r: number; deep?: number; from?: number; next: 'back' | 'flank' | 'hollow'; /** How long it keeps the way it has at her shoulders, going down (1: evenly). */ hold?: number }
+interface Col { a: readonly [number, number, number]; r: number; deep?: number; from?: number; next: 'back' | 'dim' | 'flank' | 'hollow'; /** How much further (or less far) its hem goes than its cloth. */ torn?: number; /** How long it keeps the way it has at her shoulders, going down (1: evenly). */ hold?: number }
 const COLS: readonly Col[] = [
-  { a: [-44, -52, -63], r: 14.6, next: 'back' }, { a: [-50, -58, -68], r: 15.8, next: 'flank' }, { a: [-80, -84, -84], r: 17.2, next: 'back' }, { a: [-89, -92, -92], r: 18, next: 'hollow' },
-  { a: [-102, -104, -102], r: 16.4, deep: 4, from: 32, next: 'hollow' }, { a: [-118, -118, -112], r: 22, next: 'back' }, { a: [-127, -127, -120], r: 23.6, next: 'flank' },
-  { a: [-146, -146, -141], r: 24, deep: 6, from: 42, next: 'hollow' }, { a: [-159, -157, -152], r: 33, next: 'back' }, { a: [-168, -166, -160], r: 37, next: 'flank' }, { a: [-180, -178, -169], r: 39, next: 'hollow' },
-  { a: [-190, -190, -180], r: 36, deep: 9, from: 40, next: 'hollow' }, { a: [-200, -202, -189], r: 44, next: 'back' }, { a: [-210, -212, -199], r: 43, next: 'flank' }, { a: [-226, -226, -219], r: 32, next: 'hollow' },
+  { a: [-44, -52, -63], r: 14.6, next: 'dim' }, { a: [-50, -58, -68], r: 15.8, next: 'flank' }, { a: [-80, -84, -84], r: 17.2, next: 'dim' }, { a: [-89, -92, -92], r: 18, next: 'hollow' },
+  { a: [-102, -104, -102], r: 16.4, deep: 4, from: 32, next: 'hollow' }, { a: [-118, -118, -112], r: 22, next: 'back', torn: 1.5 }, { a: [-127, -127, -120], r: 23.6, next: 'flank', torn: -1 },
+  { a: [-146, -146, -141], r: 24, deep: 6, from: 42, next: 'hollow' }, { a: [-159, -157, -152], r: 33, next: 'back' }, { a: [-168, -166, -160], r: 37, next: 'flank', torn: 3 }, { a: [-180, -178, -169], r: 39, next: 'hollow', torn: -2 },
+  { a: [-190, -190, -180], r: 37, deep: 6, from: 40, next: 'hollow', torn: 1.5 }, { a: [-200, -202, -188], r: 42, next: 'back', torn: 2.5 }, { a: [-210, -212, -198], r: 40, next: 'flank', torn: -2 }, { a: [-226, -226, -219], r: 32, next: 'hollow' },
   { a: [-238, -238, -236], r: 23, deep: 6, from: 36, next: 'hollow' }, { a: [-250, -245, -250], r: 21.5, next: 'back' }, { a: [-260, -253, -259], r: 20.8, next: 'flank' }, { a: [-284, -264, -275], r: 21.5, next: 'flank', hold: 0.35 },
   { a: [-314, -275, -299], r: 25.5, next: 'flank', hold: 0.3 },
 ];
-/** Its two front edges turned back over it, the lining out: the free edge of each. */
-const TURNED: readonly [Col, Col] = [{ a: [-60, -66, -77], r: 17.2, next: 'flank' }, { a: [-296, -264, -286], r: 27.6, next: 'flank', hold: 0.3 }];
 const LEVELS = [51.8, 48.5, 44.5, 38, 26, 14, 5.5, 1.4] as const;
 /** Where a column of it is, at a height, `out` lengths off its cloth. */
 function fallOf(c: Col, z: number, out = 0): V3 {
@@ -161,15 +160,22 @@ function fallOf(c: Col, z: number, out = 0): V3 {
   const az = (z > 39 ? mixn(c.a[1], c.a[0], clamp((z - 39) / 13) ** (c.hold ?? 1)) : mixn(c.a[1], c.a[2], clamp((39 - z) / 39) ** 0.8)) * D, cs = Math.cos(az), sn = Math.sin(az);
   // (over both her arms, as far as they are under it, it stands a little wider)
   const sx = 7.0 + 2.8 * clamp((52 - z) / 26), sy = 9.4 + (sn < 0 ? 3.4 * clamp((52 - z) / 8) : 3.0 * clamp((53 - z) / 4) - 1.4 * clamp((46 - z) / 8)), body = 1 / Math.hypot(cs / sx, sn / sy);
-  const sink = (c.deep ?? 0) * clamp(((c.from ?? 50) - z) / 26) ** 0.8, R = mixn(body, c.r, t) - sink * 0.9 + out;
+  const sink = (c.deep ?? 0) * clamp(((c.from ?? 50) - z) / 26) ** 0.8, R = mixn(body, c.r, t) - sink * 0.9 + out + (z < 3 ? c.torn ?? 0 : 0);
   return [-1 + cs * R, sn * R, z];
 }
 const HEIGHTS = [55.4, 53.9, ...LEVELS] as const;
 function cloak(b: Solid7, m: Mats, eye: V3): void {
-  const LIT = { back: 0.05, flank: -0.15, hollow: -0.2 } as const, IN = { back: -0.08, flank: 0, hollow: 0.04 } as const;
+  const LIT = { back: 0.05, dim: -0.09, flank: -0.17, hollow: -0.2 } as const, IN = { back: -0.08, dim: -0.04, flank: 0, hollow: 0.04 } as const, N = COLS.length;
   b.loft('cloak', m.cloak, HEIGHTS.map((z) => COLS.map((c) => fallOf(c, z))), { open: true, dk: (i, j) => (i < 1 ? 0 : i < 4 && COLS[j].next !== 'back' ? -0.16 : LIT[COLS[j].next]) });
-  b.loft('lining', m.lining, HEIGHTS.map((z) => COLS.map((c) => fallOf(c, z, -0.7))), { open: true, dk: (_i, j) => IN[COLS[j].next] });
-  for (const [free, fold, n] of [[TURNED[0], COLS[0], 'R'], [TURNED[1], COLS[COLS.length - 1], 'L']] as const) b.loft(`turned${n}`, m.lining, HEIGHTS.map((z, i) => [fallOf(free, z, 0.3 + 0.9 * clamp(i / 3)), fallOf(fold, z, 0.1)]), { open: true, dk: () => 0.1 });
+  b.loft('lining', m.lining, HEIGHTS.map((z) => COLS.map((c) => fallOf(c, z, -0.7))), { open: true, dk: (i, j) => (j === N - 2 && i > 4 ? 0.2 : IN[COLS[j].next]) });
+  // its two front edges, turned back over it with the lining out: they lie on its own planes
+  const off = (p: V3, o: number): V3 => at3(p, norm([p[0] + 1, p[1], 0]), o);
+  b.loft('lining', m.lining, HEIGHTS.map((z) => { const [p, q, r] = COLS.slice(0, 3).map((c) => fallOf(c, z)); return [off(lerp3(q, r, 0.5), 0.06), off(q, 0.06), off(p, 0.06), off(p, -0.8)]; }), { open: true, dk: () => 0.1 });
+  // (the left one, thrown back by her arm, stands off it, broad and in the light)
+  b.loft('lining', m.lining, HEIGHTS.map((z) => {
+    const [p, q] = [COLS[N - 1], COLS[N - 2]].map((c) => fallOf(c, z)), c = lerp3(p, q, 0.6), R = (v: V3): number => Math.hypot(v[0] + 1, v[1]);
+    return [off(c, Math.max(0.3, R(p) - R(c) + 1.8 * clamp((46 - z) / 14))), off(p, 0.2), off(p, -0.8)];
+  }), { open: true, dk: (i) => (i > 3 ? 0.42 : 0.16) });
   // THE HOOD, fallen back: a heavy pocket between her shoulder blades, its rim turned over, its hollow black; the arms of the dead come out of it
   const rim = (z: number, bk: number, w: number, k: number): V3[] => Array.from({ length: 9 }, (_, j) => {
     const a = (84 + (j * 192) / 8) * D, c = Math.cos(a), s = Math.sin(a);
@@ -179,7 +185,7 @@ function cloak(b: Solid7, m: Mats, eye: V3): void {
   b.loft('rim', m.cloak, [rim(57.8, 9.3, 8.7, 1.8), rim(58.7, 8.4, 7.8, 1.8), rim(57.6, 7.6, 7.0, 1.8)], { open: true, dk: () => 0.1 });
   b.loft('hollow', m.hollow, [rim(57.8, 7.8, 7.2, 1.8), rim(51, 6.4, 6.4, 1)], { open: true });
   // what holds it: one finger bone put through both its edges, over her breast
-  bone(b, 'toggle', m.bone, [6.2, -6.9, 47.6], [6.0, 7.2, 49.4], 1.7, 1.2, 1.7, eye);
+  bone(b, 'toggle', m.clasp, [6.6, -7.4, 48.0], [6.4, 7.4, 49.6], 2.0, 1.3, 2.0, eye);
 }
 
 function gown(b: Solid7, m: Mats): void {
