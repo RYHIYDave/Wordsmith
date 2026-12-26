@@ -185,8 +185,8 @@ func _swept(m) -> void:
 		for b in Busts.live.list:
 			if int(b["is"]) == Busts.BROKE or out.has(b) or clock - float(b.get("met", -9.0)) < 0.9:
 				continue
-			var n := Geometry2D.get_closest_point_to_segment(b["at"], r, e + (e - m.world).normalized() * 1.1 if wet else e)
-			if n.distance_to(b["at"]) > float(b["r"]) + (0.55 if wet else 0.28):
+			var n := Geometry2D.get_closest_point_to_segment(b["at"], r, e + (e - m.world).normalized() * 1.1 if wet and not b["great"] else e)
+			if n.distance_to(b["at"]) > (float(b["r"]) + (0.55 if wet else 0.28) if not b["great"] else 0.6):
 				continue
 			var u: float = clampf(r.distance_to(n) / maxf(0.01, r.distance_to(e)), 0.0, 1.0)
 			var low: float = lerpf(H[0].z, H[1].z, u) - (2.7 if wet else 0.3)
@@ -619,17 +619,19 @@ func _whole_left() -> int:
 	return n
 
 
-## A place behind `c`, as the hero sees it, that he can stand on; INF, none.
+## A place behind `c`, as the hero sees it, that he can stand on, a great one not at his elbow if it can be (his brush struck it each time he drew it back); INF, none.
 func _behind(m, hero, c: Vector2) -> Vector2:
 	var to: Vector2 = hero.world - c
 	var d := to.length()
 	if d < 2.4 or d > float(ROLL["far"]):
 		return Vector2.INF
-	for turn in [0.0, 24.0, -24.0, 48.0, -48.0]:
-		for far in [1.0, 1.25]:
-			var q: Vector2 = c - (to / d).rotated(deg_to_rad(turn)) * float(ROLL["behind"]) * far
-			if on_ground(m, q.x, q.y) and m.mgr.clear(q.x, q.y, 0.42, false):
-				return q
+	var greats: Array = Busts.live.list.filter(func(b): return b["great"])
+	for off in [2.7, 0.0]:
+		for turn in [0.0, 24.0, -24.0, 48.0, -48.0]:
+			for far in [1.0, 1.25]:
+				var q: Vector2 = c - (to / d).rotated(deg_to_rad(turn)) * float(ROLL["behind"]) * far
+				if on_ground(m, q.x, q.y) and m.mgr.clear(q.x, q.y, 0.42, false) and (off == 0.0 or greats.all(func(b): return (b["at"] as Vector2).distance_to(q) > off)):
+					return q
 	return Vector2.INF
 
 
@@ -665,9 +667,9 @@ func _heads_roll(m, a: Dictionary, dt: float, hero) -> void:
 		_aim_heads(m, R, hero)
 	_pic(m, "sweep", s)
 	m.face = R["f"]
-	# (the sign: a crack over their faces, and another; then the brush, fastest as it meets their necks)
-	if int(act.get("cracked", 0)) < 2 and s > 0.12 + 0.4 * int(act.get("cracked", 0)):
-		act["cracked"] = int(act.get("cracked", 0)) + 1
+	# (the sign: a crack over their faces; then the brush, fastest as it meets their necks)
+	if int(act.get("cracked", 0)) < 1 and s > 0.2:
+		act["cracked"] = 1
 		Busts.live.heard("sign", m.world)
 	if was < float(ROLL["hit"]) - 0.45 and s >= float(ROLL["hit"]) - 0.45:
 		stone(m, "cenb_swing")

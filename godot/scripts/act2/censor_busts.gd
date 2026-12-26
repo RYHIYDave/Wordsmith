@@ -546,9 +546,10 @@ func behead(b: Dictionary) -> int:
 ## THEIR SOUNDS (docs/audit/2026-12-26/sounds/censor_busts/HOW.md, each as loud as it was made): [which, how much more, no two within, no more of them in a second].
 const SOUNDS := {
 	"breaks": ["cenb_break", 0.0, 0.45, 2],
-	"great": ["cenb_great", -2.0, 0.6, 1],
+	"great": ["cenb_great", -2.0, 2.0, 1],
 	"lands": ["cenb_land", 0.0, 0.16, 2],
-	"cracks": ["cenb_break", -6.0, 0.3, 2],
+	"bits": ["cenb_land", -5.0, 0.2, 2, 3.0],
+	"cracks": ["cenb_break", -6.0, 1.2, 1],
 	"crown": ["cenb_spin", 0.0, 14.0, 1],
 	"sign": ["cenb_crack", 0.0, 0.3, 2],
 	"heads": ["cenb_row", 0.0, 0.5, 1],
@@ -558,8 +559,9 @@ const SOUNDS := {
 }
 var _said := {}
 func heard(what: String, _at: Vector2, db := 0.0) -> void:
+	# (its file, how loud, how long after the last one at the least, how many of them within a second, or within so long)
 	var S: Array = SOUNDS[what]
-	var W: Array = _said.get(what, []).filter(func(t): return clock - float(t) < maxf(1.0, S[2]))
+	var W: Array = _said.get(what, []).filter(func(t): return clock - float(t) < maxf(S[4] if S.size() > 4 else 1.0, S[2]))
 	if W.size() >= int(S[3]) or (not W.is_empty() and clock - float(W[-1]) < float(S[2])):
 		return
 	W.append(clock)
@@ -770,7 +772,7 @@ func _step_pieces(dt: float) -> void:
 				v *= 0.55
 				if not p.get("sounded", false):
 					p["sounded"] = true
-					heard("lands", p["at"], -5.0)
+					heard("bits", p["at"])
 			else:
 				p["vz"] = 0.0
 				v *= exp(-dt * 7.5)

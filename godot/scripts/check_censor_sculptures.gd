@@ -524,6 +524,7 @@ func _fight() -> void:
 	M._monsters.used = {}
 	# (his sheets come in as fast as the machine reads them, so the scene before is some frames longer or shorter each time: from here on the dice are the seed's own, and the fight is the same one every time)
 	_dice = 0
+	h.blow_log = []
 	_clock0 = boss.h2.clock
 	for b in (Busts.live.list if Busts.here() else []):
 		_was_is[b["i"]] = int(b["is"])
@@ -555,7 +556,7 @@ func _fight() -> void:
 		if h.life + h.barrier < last_life - 0.02 * h.max_life:
 			worst = maxf(worst, (last_life - h.life - h.barrier) / (h.max_life + h.max_barrier))
 			blows += 1
-			print("CENSFIGHT   %.1f s: the hero struck, %d%% of all he has; %d of %d left, his barrier %d" % [t, roundi(100.0 * (last_life - h.life - h.barrier) / (h.max_life + h.max_barrier)), h.life, h.max_life, h.barrier])
+			print("CENSFIGHT   %.1f s: the hero struck, %d%% of all he has; %d of %d left, his barrier %d; by %s" % [t, roundi(100.0 * (last_life - h.life - h.barrier) / (h.max_life + h.max_barrier)), h.life, h.max_life, h.barrier, ("his" if h.blow_log[-1].get("by") == boss or h.blow_log[-1].get("by") == null else "ANOTHER MONSTER'S") if not h.blow_log.is_empty() else "?"])
 		last_life = h.life + h.barrier
 		if floori(t / 5.0) != said:
 			said = floori(t / 5.0)
