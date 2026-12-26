@@ -2,7 +2,7 @@
 // a painter of their own that paints as the game's small skeletons are painted, without a dark line round anything (necro_court_paint.ts); nothing of the enemy's is changed. They belong to a hero, so they wear one step more.
 // WHO THEY ARE: the court of a cold queen, dead as long as she has reigned. WHERE: under her feet. WHAT OF: thin old bone; torn black cloth lined with wine; dull old silver;
 // and what is left of the dragon whose skull she wears: its ribs, talons, fangs and scales.
-//   blade   a curved sword cut out of a dragon's rib, held low; one shoulder under scales, half a black cape hanging from it; a crack across his skull
+//   blade   a curved sword cut out of a dragon's rib, held low; one shoulder under scales, half a black cape hanging from it
 //   claws   the quick one, low on bent legs, a talon bound to each hand; strips of black cloth from the hips; an iron collar
 //   spear   a long spear with a fang for a point, its foot on the floor; a hood fallen back; one large scale with a silver rim for a shield
 //   guard   a knight of her court: silver on one side of him, bare ribs on the other; a closed helm with two short horns; a glaive of bone stood before him; a wine-red cape
@@ -89,17 +89,8 @@ function longBone(o: Figure, s: number, a: V3, b: V3, r: number, ka = 1.6, kb = 
   o.tube(s, [a, p(0.1), p(0.21), p(0.52), p(0.8), p(0.91), b], [r * ka, r * ka * 0.92, r * 1.04, r * 0.82, r * 1.0, r * kb * 0.94, r * kb]);
 }
 
-/** A line one dot broad on a skin, dot by dot from point to point. */
-function line(o: Court, s: number, pts: readonly V3[], n: V3, m: number, tone: number, shift: readonly [number, number] = [0, 0], through = 1.2): void {
-  const S = SIDES[o.view], had = new Set<string>(), across: V3 = [S.f[0] * 0.866 / o.size, S.l[0] * 0.866 / o.size, 0];
-  for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k <= 12; k++) {
-    const p0 = lerp3(pts[i], pts[i + 1], k / 12), p = add(add(p0, mul(across, shift[0])), [0, 0, -shift[1] / o.size]), x = Math.round((p[0] * S.f[0] + p[1] * S.l[0]) * 1.1547 * o.size - 0.5), y = Math.round(((p[0] * S.f[1] + p[1] * S.l[1]) * 0.57735 - p[2]) * o.size - 0.5);
-    if (had.has(`${x},${y}`)) continue;
-    had.add(`${x},${y}`); o.mark(s, p, m, tone, { n, through });
-  }
-}
-/** WHAT IS SAID OF A SKULL: the crack across it, how its light burns (0 to 2), whose stains. */
-export interface Face { crack?: boolean; glow: number; stained?: number; /** how much larger than a man's (its places are the frame's own) */ k?: number }
+/** WHAT IS SAID OF A SKULL: how its light burns (0 to 2), whose stains. It is calm and round: no crack, no seam, no line is drawn on it. */
+export interface Face { glow: number; stained?: number; /** how much larger than a man's (its places are the frame's own) */ k?: number }
 /** A SKULL'S SHAPE, ring on ring from the crown to the teeth: how high; how far it goes ahead and behind; half its breadth, and how far ahead that is; how square its front is. */
 const SKULL: readonly (readonly [z: number, front: number, back: number, half: number, mid: number, square: number])[] = [
   [11.3, -0.9, -1.1, 0.05, -1.0, 1], [11.18, 1.2, -3.2, 2.1, -1.0, 1], [10.9, 2.9, -4.6, 3.5, -1.1, 1], [10.3, 4.4, -5.7, 4.6, -1.3, 1], [9.35, 5.6, -6.5, 5.5, -1.4, 1], [8.3, 6.3, -6.8, 5.8, -1.4, 0.96], [7.5, 6.9, -6.8, 5.6, -1.1, 0.88],
@@ -138,14 +129,6 @@ function skull(o: Court, S: Fr, J: Fr, H: Face): void {
     return null;
   } });
   o.net(bone, [...SKULL].reverse().map((_, i) => Array.from({ length: N + 1 }, (_2, j) => skin(-180 + (360 * j) / N, SKULL.length - 1 - i))), (i, j) => [-180 + (360 * j) / N, SKULL[SKULL.length - 1 - i][0]], { closed: true });
-  const place = (a: number, z: number): V3 => { let i = 0; while (i < SKULL.length - 2 && SKULL[i + 1][0] > z) i++; const k = clamp((SKULL[i][0] - z) / (SKULL[i][0] - SKULL[i + 1][0])); return lerp3(skin(a, i), skin(a, i + 1), k); };
-  if (H.crack) {
-    // THE CRACK: from over his left eye up and back over the crown, one branch, a splinter gone out of it
-    const at2 = place;
-    const main: V3[] = [[24, 7.0], [32, 7.9], [28, 8.7], [44, 9.3], [47, 9.9], [72, 10.3], [92, 9.7], [112, 9.9]].map(([a, z]) => at2(a, z)), n = norm(add(add(mul(S.x, 0.55), mul(S.y, 0.6)), mul(S.z, 0.6)));
-    line(o, bone, main.slice(0, 5), n, C.Bone, 6, [1, 1]);
-    line(o, bone, main, n, C.Bone, 1);
-  }
   // (the cheekbones: out from beside the nose, back to the ear, the hollow of the cheek under them)
   for (const y of [1, -1]) {
     const c = o.piece(C.Bone, 'skull', { dk: 0.1 });
@@ -764,7 +747,7 @@ function theBlade(o: Court, P: Pose, t: number): void {
   leg(o, F, 'L', 3); leg(o, F, 'R', 11);
   hips(o, Pf);
   cage(o, Ch, Pf, { life: P.glow, broken: [1, -1, 4], t, nape: at(F.skull, [-1.6, 0, 1.4]) });
-  skull(o, F.skull, F.jaw, { crack: true, glow: P.glow });
+  skull(o, F.skull, F.jaw, { glow: P.glow });
   arm(o, F, 'L', 21, undefined, 0.45, 50);
   const fist = add(F.arms.o, mul(F.foreR.z, -1.7));
   arm(o, F, 'R', 27, { p: fist, way: F.arms.z });

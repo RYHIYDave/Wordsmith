@@ -121,6 +121,18 @@ export function paintSoft(o: Figure, v: number, K: Look, how: { rim?: boolean } 
   const nbs = (x: number, y: number): number[] => [x > 0 ? y * w + x - 1 : -1, y > 0 ? (y - 1) * w + x : -1, x < w - 1 ? y * w + x + 1 : -1, y < h - 1 ? (y + 1) * w + x : -1];
   const head = (q: number): boolean => { const e = o.pieces[own[q]].part; return e === 'skull' || e === 'jaw'; };
   const bodily = (q: number): boolean => own[q] >= 0 && !o.pieces[own[q]].air && !o.pieces[own[q]].glow;
+  // (the pits of a skull have a calm edge: a dot of the dark that hangs on them by one side only is bone again; the nose, being small, is left)
+  const pit = (q: number): boolean => q >= 0 && own[q] >= 0 && K.voids.includes(mat[q]) && o.pieces[own[q]].part === 'skull', seenPit = new Uint8Array(w * h);
+  for (let q0 = 0; q0 < w * h; q0++) {
+    if (seenPit[q0] || !pit(q0)) continue;
+    const all = [q0]; seenPit[q0] = 1;
+    for (let i = 0; i < all.length; i++) for (const e of nbs(all[i] % w, (all[i] / w) | 0)) if (pit(e) && !seenPit[e]) { seenPit[e] = 1; all.push(e); }
+    if (all.length < 6) continue;
+    for (const q of all.filter((e) => nbs(e % w, (e / w) | 0).filter(pit).length < 2)) {
+      const by = nbs(q % w, (q / w) | 0).filter((e) => e >= 0 && own[e] === own[q] && !pit(e));
+      if (by.length) { mat[q] = mat[by[0]]; tone[q] = by.reduce((a, e) => a + tone[e], 0) / by.length; fixed[q] = 0; }
+    }
+  }
   // --- WHERE ONE THING ENDS BEFORE ANOTHER, by shade ---
   const t7 = new Int8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

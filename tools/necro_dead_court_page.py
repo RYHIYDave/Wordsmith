@@ -111,7 +111,7 @@ def one(d, out):
     W = [70, 88, 70]
     top = Image.new('RGBA', (sum(W) * Z, H * Z + 34), SLATE + (255,))
     x = 0
-    for w, p, t in zip(W, [dead('dead_skeleton_0', 2), hers(d, 'blade', 2), dead('dead_marksman_0', 2)], ['the game\'s skeleton', 'HERS: the Blade', 'the game\'s archer']):
+    for w, p, t in zip(W, [dead('dead_skeleton_0', 2), hers(d, 'blade', 2), dead('dead_marksman_0', 2)], ['the game\'s skeleton', 'hers', '']):
         put(top, p, (x + w // 2 + 2) * Z, (H - 14) * Z, Z)
         words(top, (x + w // 2) * Z, H * Z + 2, t, 18)
         x += w
