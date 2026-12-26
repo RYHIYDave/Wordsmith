@@ -904,7 +904,7 @@ class Block extends Node2D:
 				shade.at(Iso.to_screen(world.x, world.y).round(), clampf(t / (COMES - STILL), 0.0, 1.0), clampf((t - COMES + STILL) / STILL, 0.0, 1.0))
 				# (it tears loose; the cracks run, quicker and quicker, and end as it strikes: heard of the two that are meant for him)
 				if at_him and t >= COMES - 0.5 and t - dt < COMES - 0.5:
-					ice.lake.sound("wolfn_tears", -2.0, "wolfn_crust", -3.0)
+					ice.lake.sound("wolfn_tears")
 				if t >= COMES:
 					_strikes()
 			"stands":
@@ -925,7 +925,7 @@ class Block extends Node2D:
 		shade.queue_free()
 		var hero = ice.hero
 		if heard:
-			ice.lake.sound("wolfn_strikes", 0.0, "wolfn_burst", -1.0, 0.72)
+			ice.lake.sound("wolfn_strikes")
 		hero.kick(9.0 if hero.world.distance_to(world) < 6.0 else 5.0)
 		var s := Star.new()
 		s.ice = ice
@@ -987,14 +987,14 @@ class Block extends Node2D:
 		if state != "stands":
 			return
 		_breaks(Iso.to_screen(way.x, way.y).normalized(), 1.0)
-		ice.lake.sound("wolfn_smash", 0.0, "wolfn_burst", 0.0, 1.12)
+		ice.lake.sound("wolfn_smash")
 
 	func _falls_in() -> void:
 		_breaks(Vector2.ZERO, 0.35)
 		# (of several that go together one is heard)
 		if ice.quiet_since > 3.0:
 			ice.quiet_since = 0.0
-			ice.lake.sound("wolfn_falls_in", -5.0, "wolfn_slide", -2.0, 0.8)
+			ice.lake.sound("wolfn_falls_in")
 
 	## Broken along its own cracks: the pieces of its picture, flung the way it was struck; or it only falls in on itself.
 	func _breaks(way: Vector2, power: float) -> void:

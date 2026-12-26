@@ -810,7 +810,7 @@ func _slides(m, hero) -> void:
 		skids.pop_back()
 	to("skid", float(SKID["long"]) * (0.62 if bit else 1.0))
 	if not skid.begins_with("slam"):
-		lacks(m, "skid", "sweep", 2.0)
+		hear(m, "skid")
 	if ice != null:
 		ice.kick_up(m.world + _way * 1.1, _way, 16, 1.2, ground.lake.snowy(m.world))
 
@@ -851,8 +851,11 @@ func _skid(m, was: float, hero) -> void:
 		var quick: float = from.distance_to(at_him) * (k - k0) / maxf(0.001, pt - was)
 		if quick > 1.0 and randf() < 0.75:
 			ice.kick_up(m.world + _way * randf_range(0.3, 1.3), _way, 3, 0.35 + quick * 0.10, ground.lake.snowy(m.world))
+	# (he has stopped, and his claws seek a hold, the last one has it: the second half of the same sound; not where he has bitten, there he is up at once)
+	if crossed(was, pt, SKID["slides"]) and lasts > 1.2:
+		hear(m, "scrabble")
 	if slam and crossed(was, pt, SKID["hits"]):
-		lacks(m, "slam", "tumble", -2.0, 0.85)
+		hear(m, "slam")
 		hero.kick(6.0)
 		var at_: Vector2 = m.world + _way * 1.0
 		if ice != null:
@@ -913,8 +916,12 @@ var _paw_was := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 
 func _by_begins(m, hero) -> void:
 	left = 3 if _half(m) else 2
+	_passes = 0
 	_round(m, hero)
 	to("runby")
+
+
+var _passes := 0
 
 
 ## Out onto the curve again, the way he is going.
@@ -949,7 +956,10 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 				_set_in = false
 				_side = turn
 				_count("runby", 0)
-				hear(m, "come", -4.0, 1.5, 0.75)
+				# (heard as he comes for the first time; from then on one sees him)
+				if _passes == 0:
+					hear(m, "come", -4.0, 1.5, 0.75)
+				_passes += 1
 			elif _arc > 5.0:
 				_hunts(m, hero)
 		"in":
