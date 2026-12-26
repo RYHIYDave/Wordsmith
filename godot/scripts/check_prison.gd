@@ -6,12 +6,14 @@ const NewFloor := preload("res://scripts/new_floor.gd")
 const Anew := preload("res://scripts/prison_whole.gd")
 ## (floor 2's, `--floor=2`: the Headsman's yard)
 const VIEWS2 := {"yard_first": Vector2(10.9, 34.9), "yard_fight": Vector2(112.6, 36.2), "yard_edge": Vector2(31.2, 80.8), "yard_headsman": Vector2(120.4, 99.4)}
-const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(90.3, 74.8), "edge": Vector2(125.6, 63.2), "warden": Vector2(68.5, 163.5)}
+const VIEWS := {"first": Vector2(108.2, 54.5), "fight": Vector2(90.3, 74.8), "edge": Vector2(125.6, 63.2), "warden": Vector2(68.5, 163.5),
+	# (the moonlight in his hall, from three places: `--view=hall_mid,hall_back,hall_near`)
+	"hall_mid": Vector2(61.0, 167.0), "hall_back": Vector2(56.5, 162.0), "hall_near": Vector2(66.0, 171.0)}
 ## (who stands where: a kind, tiles from the hero)
 const WHO := {
 	"fight": [["skeleton", -2.3, -1.5], ["skeleton", 0.3, 2.9], ["skeleton", 2.7, 1.9], ["skeleton", 5.0, 0.0], ["archer", -5.6, 0.6], ["archer", 0.6, -6.0], ["brute", -3.4, 3.6], ["skeleton", 6.0, -3.6]],
 	"edge": [["skeleton", -4.5, -3.0], ["skeleton", -6.0, -1.0], ["archer", -7.5, -4.5]],
-	"warden": [["warden", -5.0, 0.6]],
+	"warden": [["warden", -5.0, 0.6]], "hall_mid": [["warden", -3.4, 1.6]], "hall_back": [["warden", 3.6, 2.0]], "hall_near": [["warden", -5.0, -2.0]],
 	"yard_fight": [["skeleton", -2.4, -1.2], ["skeleton", 0.4, 2.7], ["skeleton", 2.6, 1.6], ["skeleton", 4.6, -0.6], ["archer", -5.4, 1.2], ["archer", 1.0, -5.2], ["brute", -3.2, 3.8], ["skeleton", 5.6, -3.4]],
 	"yard_edge": [["skeleton", -4.6, -2.0], ["skeleton", -2.4, -4.6], ["archer", -7.0, -4.0]],
 	"yard_headsman": [["headsman", -3.7, 0.5]],
@@ -32,6 +34,9 @@ func run(M, hero, dir: String) -> void:
 	hero.walked = 500.0
 	M._touch.on = true
 	NewFloor.on = true
+	# (his hall by itself, without his entrance)
+	if M._arg("view").contains("hall_") or M._arg("part") == "moon":
+		preload("res://scripts/boss_cine.gd").BOSS_INTROS = false
 	var on: String = "floor2" if M._arg("floor") == "2" else "floor1"
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else ("floor2v3" if on == "floor2" else "floor1v4")
 	# (`--byday=1`: by the morning, as after the ride up from floor 5)
@@ -57,6 +62,9 @@ func run(M, hero, dir: String) -> void:
 				await _film2()
 			else:
 				await _film()
+			return
+		"moon":
+			await _moon()
 			return
 		"whole":
 			await _whole()
@@ -88,7 +96,7 @@ func run(M, hero, dir: String) -> void:
 		if not only.is_empty() and not only.has(v):
 			continue
 		hero.world = spots[v]
-		hero.face = Vector2(1, 0.0) if v != "warden" and v != "yard_headsman" else Vector2(-1, 0)
+		hero.face = Vector2(1, 0.0) if v != "warden" and not v.begins_with("hall_") and v != "yard_headsman" else Vector2(-1, 0)
 		hero._place()
 		var far := 0
 		for m in M._monsters.list:
@@ -547,6 +555,29 @@ func _film() -> void:
 	await _for(7.0)
 	_mark("end")
 	print("PRISON FILM DONE")
+
+
+## THE MOONLIGHT, ROOM BY ROOM (`--part=moon`, with `--write-movie`): a walk through six rooms of the floor, nobody there but the Warden; 21 seconds.
+func _moon() -> void:
+	for m in _m._monsters.list:
+		if is_instance_valid(m) and not m.boss:
+			m.state = "sleep"
+			m.world = Vector2(6.0, 57.0)
+			m._place()
+	await _for(1.0)
+	for n in _m.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	for w in [[Vector2(110.5, 52.5), Vector2(116.5, 57.5), 3.2], [Vector2(82.5, 47.5), Vector2(90.0, 51.5), 3.0], [Vector2(70.5, 55.0), Vector2(70.5, 46.5), 2.6], [Vector2(65.0, 97.5), Vector2(72.0, 101.0), 3.0], [Vector2(60.5, 140.0), Vector2(66.5, 143.0), 3.0], [Vector2(82.5, 162.0), Vector2(59.5, 165.5), 7.4]]:
+		_h.world = w[0]
+		_h._place()
+		await _for(0.3)
+		_mark("room")
+		var t0 := Engine.get_frames_drawn()
+		await _to(w[1], false, w[2] - 0.6)
+		while Engine.get_frames_drawn() - t0 < int(w[2] * 30.0):
+			await _frame()
+	_mark("end")
+	print("PRISON MOON DONE")
 
 
 ## Floor 2's: the small yard under the moon, the first fight, the wall over the ravine, the second fight, his gate, and he himself (his

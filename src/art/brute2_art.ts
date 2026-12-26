@@ -14,7 +14,7 @@ import type { V3 } from './skeleton';
 import { add, mul } from './skeleton';
 import { BR_CLIPS, CH_CLIPS, GD_CLIPS, GD_DROP, GD_STRENGTH, gdSwing, poseAt } from './brute2_moves';
 import type { BrClip } from './brute2_moves';
-import { MIST, bigBurst, bigShock, burst, chips, crackRay, dust, ghost, line, plume, radial, smear, speedLines, withRoom } from './f9_bosses_paint';
+import { MIST, bigBurst, bigShock, burst, chips, crackRay, dust, ghost, plume, smear, speedLines, withRoom } from './f9_bosses_paint';
 import { FLAME } from './mkit';
 
 /** The bare test's switch: on, his pictures with every effect left out (no arc, smear, after-image, speed lines, flash, dust,
@@ -106,7 +106,9 @@ function paintedIn(which: string, i: number, v: number, chief: Who, room: { left
     }
   }
   // HIS STRIKES: after-images of where he was a third and two thirds of a frame ago, and the smear the club's head swept, under him
-  for (const [a, b] of c.strikes ?? []) {
+  // (THE RED TROLL'S SWING HAS ONE SWIPE AND NOTHING BESIDE IT: `swept`, below)
+  const oneSwipe = chief === 'guard' && which === 'swing';
+  for (const [a, b] of oneSwipe ? [] : c.strikes ?? []) {
     if (t < a - 1e-6 || t > b + 0.034) continue;
     for (const [dt, k] of [[0.033, 0.45], [0.017, 0.7]] as const) {
       const tg = Math.max(a, t - dt);
@@ -127,24 +129,23 @@ function paintedIn(which: string, i: number, v: number, chief: Who, room: { left
     if (t <= b + 1e-6 && t - from > 0.01) smear(out, head, 3, MIST, 1, mid);
   }
   // THE RED TROLL'S BLOWS GLOW (FORCE, the dispatcher's of 19 Dec 2026: “an arc that GLOWS in his club's pink-to-gold for the whole
-  // sweep”, as the old red troll's does): the whole sweep from where it began, his club's colours from pink at its tail to gold at its
-  // head, held a frame after the blow
-  if (chief === 'guard' && BR_FX_OFF.kind !== 'smear') for (const [a, b] of c.strikes ?? []) {
-    if (t < a + 0.01 || t > b + (which === 'swing' ? 0.04 * K : 0.001)) continue;
+  // sweep”, as the old red troll's does): his slam's, the whole sweep from where it began, from pink at its tail to gold at its head;
+  // his swing's, the sheet his club itself tears (`swept`)
+  if (oneSwipe && BR_FX_OFF.kind !== 'smear') swept(out, pr, c, t);
+  if (chief === 'guard' && !oneSwipe && BR_FX_OFF.kind !== 'smear') for (const [a, b] of c.strikes ?? []) {
+    if (t < a + 0.01 || t > b + 0.001) continue;
     const head: (readonly number[])[] = [];
     const mid: (readonly number[])[] = [];
     const to = Math.min(t, b);
     for (let s = 0; s <= 16; s++) {
       const q = poseAt(c, a + ((to - a) * s) / 16);
       const { end, dir } = clubOf(q);
-      head.push(pr(...(add(end, mul(dir, 48 + 34 * (K - 1) + 10 * (K - 1) * (K - 2))) as unknown as [number, number, number])));
-      mid.push(pr(...(add(end, mul(dir, Math.max(2, 18 - 8 * (K - 1)))) as unknown as [number, number, number])));
+      head.push(pr(...(add(end, mul(dir, 48)) as unknown as [number, number, number])));
+      mid.push(pr(...(add(end, mul(dir, 18)) as unknown as [number, number, number])));
     }
-    const fade = t > b ? 0.5 : 1;
     for (let s = 1; s <= 16; s++) {
       const u = s / 16;
       const ramp = u < 0.35 ? [FLAME[0], FLAME[1], FLAME[2]] : u < 0.7 ? [FLAME[1], FLAME[2], FLAME[3]] : [FLAME[2], FLAME[3], FLAME[4]];
-      if (fade < 1 && hashOf(s, 7) > 0.6) continue;
       smear(out, head.slice(s - 1, s + 1), 4, ramp, 1, mid.slice(s - 1, s + 1));
     }
   }
@@ -202,40 +203,23 @@ function paintedIn(which: string, i: number, v: number, chief: Who, room: { left
     }
   }
   // OFF HIS STRIKES: speed lines off the club's head, the way it goes
-  for (const [a, b] of c.strikes ?? []) {
+  for (const [a, b] of oneSwipe ? [] : c.strikes ?? []) {
     if (t < a + 0.03 || t > b + 0.04) continue;
     const p0 = pr(...(clubHead(poseAt(c, t - 0.02)) as unknown as [number, number, number]));
     const p1 = pr(...(clubHead(Q) as unknown as [number, number, number]));
     speedLines(out, p1[0], p1[1], p1[0] - p0[0], p1[1] - p0[1], 7, 9, 500 + Math.round(a * 10), MIST[3]);
   }
-  // WHERE THE RED TROLL'S SWING LANDS (FORCE): a flash and a shock arc about 60 across where his club's head meets what stands before
-  // him, held three frames, drawn over him so that it is seen from every side, from behind too
-  if (chief === 'guard' && which === 'swing' && BR_FX_OFF.kind !== 'burst') {
-    const [, b] = (c.strikes ?? [[0, 0]])[0];
-    const after = t - b;
-    // (held three frames at 1, four at 2, five at 3; the flash and its ring half as big again at 2, twice at 3, sparks and cracks too)
-    const held = 0.1 + 0.034 * (K - 1);
-    if (after > -1e-6 && after < held) {
+  // WHERE THE RED TROLL'S SWING LANDS: a flash no more than twice as broad as his club's head, in two pictures, over him so that it is
+  // seen from behind too. (26 Dec 2026, the owner, playing: “The guardian swing is way too big a glitching out”: till then a fan three
+  // clubs long, cut off at the picture's edge, and a ring of rays as broad as two of him, five pictures long.)
+  if (oneSwipe && BR_FX_OFF.kind !== 'burst') {
+    const b = (c.strikes ?? [[0, 0]])[0][1];
+    const n = Math.round((t - b) * 30);
+    if (n === 0 || n === 1) {
       const h = pr(...(clubHead(poseAt(c, b)) as unknown as [number, number, number]));
-      const k = Math.min(0.95, after / held);
-      // (the attack standard of 19 Dec 2026: wider across than half as much again as he is tall at 1, a fifth wider at each step)
-      const big = 1.62 * 1.24 ** (K - 1);
-      bigBurst(out, h[0], h[1], 0.15 + k * 0.7, 12 * big, 91);
-      if (K >= 2) radial(out, h[0], h[1], 0.15 + k * 0.6, 8 + 6 * K, 20, 34 * big, 95, '#fffaf0');
-      if (K >= 3) {
-        chips(out, pr, ...(clubHead(poseAt(c, b)).slice(0, 2) as [number, number]), after * 3, 99, 22);
-        for (let n = 0; n < 7; n++) crackRay(out, pr, clubHead(poseAt(c, b))[0], clubHead(poseAt(c, b))[1], (n / 7) * Math.PI * 2, 30 + (n % 3) * 12, Math.min(1, after / 0.05), 0.5, 120 + n);
-      }
-      // (the shock arc: a ring flung out from the blow, about 60 across at 1)
-      const R = (14 + 16 * k) * big;
-      for (let i = 0; i < 48; i++) {
-        const a0 = (i / 48) * Math.PI * 2;
-        const a1 = ((i + 1) / 48) * Math.PI * 2;
-        if (k > 0.5 && i % 3 === 0) continue;
-        line(out, [h[0] + Math.cos(a0) * R, h[1] + Math.sin(a0) * R * 0.75], [h[0] + Math.cos(a1) * R, h[1] + Math.sin(a1) * R * 0.75], i % 2 ? FLAME[4] : '#fffaf0', k < 0.5 ? 3 : 2);
-      }
-      radial(out, h[0], h[1], 0.2 + k * 0.6, 10, 10, 40, 93, FLAME[4]);
-      lights.push({ ...xy(h), r: 46, color: '#ffb070', a: 0.5 * (1 - k * 0.7) });
+      const h0 = pr(...(clubHead(poseAt(c, b - 0.012)) as unknown as [number, number, number]));
+      struck(out, h[0], h[1], Math.atan2((h[1] - h0[1]) / 0.8, h[0] - h0[0]), n);
+      lights.push({ ...xy(h), r: 26, color: '#ffb070', a: n ? 0.2 : 0.45 });
     }
   }
   // THE SLAM: its flash, the dust thrown up, the chips of stone flung up and falling back; dust off his feet as he lands
@@ -252,6 +236,71 @@ function paintedIn(which: string, i: number, v: number, chief: Who, room: { left
     if (after < 0.25) lights.push({ ...xy(p), r: 40, color: '#ffb070', a: 0.45 * (1 - after / 0.25) });
   }
   return { px: out, lights };
+}
+/** HOW LONG THE SHEET HANGS behind the red troll's club (seconds); how fast it is eaten up after the blow, and its last picture then. */
+const HANGS = 0.075;
+const GONE = 0.11;
+const LAST = 0.05;
+/** THE RED TROLL'S SWIPE: the one sheet his club tears out of the air, laid from the places the club itself has been: from over his fist to its
+ *  very tip and no further, its front edge the club where it is painted now, its tail where the club was HANGS ago, never before the blow
+ *  began. White gold at the wood, gold, pink, dark at the tail; torn along the way it goes, in streaks, its tail frayed; after the blow
+ *  it runs on with the club and is eaten up from its tail. */
+function swept(out: Px, pr: (f: number, l: number, u: number) => readonly number[], c: BrClip, t: number): void {
+  const [a, b] = (c.strikes ?? [[0, 0]])[0];
+  if (t < a + 0.01 || t > b + LAST) return;
+  const from = Math.max(a, t - HANGS);
+  const eaten = Math.max(0, (t - b) / GONE);
+  const N = 90;
+  const M = 96;
+  // (laid from its tail to the club, the younger over the older)
+  const at = Array.from({ length: N + 1 }, (_, i) => {
+    const { end, dir } = clubOf(poseAt(c, from + ((t - from) * i) / N));
+    return [pr(...(add(end, mul(dir, 12)) as unknown as [number, number, number])), pr(...(add(end, mul(dir, 47)) as unknown as [number, number, number]))] as const;
+  });
+  for (let i = 0; i < N; i++) for (let j = 0; j <= M; j++) {
+    const z = j / M;
+    // (each streak of it, some four dots broad, has a tail of its own; thin toward the fist, whole at the head)
+    const lane = Math.floor(z * 13);
+    const short = 0.34 * hashOf(lane, 3) + 0.5 * (1 - z) ** 1.6 + 0.85 * eaten;
+    const [p0, p1] = [at[i], at[i + 1]];
+    const x0 = p0[0][0] + (p0[1][0] - p0[0][0]) * z;
+    const y0 = p0[0][1] + (p0[1][1] - p0[0][1]) * z;
+    const x1 = p1[0][0] + (p1[1][0] - p1[0][0]) * z;
+    const y1 = p1[0][1] + (p1[1][1] - p1[0][1]) * z;
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+    for (let s = 0; s < steps; s++) {
+      const u = (i + s / steps) / N;
+      if (u < short) continue;
+      // (how young it is there: 0 where its streak ends, 1 at the wood; its outer rim a tone brighter, its inner a tone darker)
+      const y = (u - short) / Math.max(0.05, 1 - short) + 0.16 * (hashOf(lane, 5) - 0.5) + (z > 0.86 ? 0.14 : z < 0.3 ? -0.16 : 0);
+      const col = y > 0.9 ? '#fffaf0' : y > 0.7 ? FLAME[4] : y > 0.48 ? FLAME[3] : y > 0.26 ? FLAME[2] : y > 0.1 ? FLAME[1] : FLAME[0];
+      const X = Math.round(x0 + ((x1 - x0) * s) / steps);
+      const Y = Math.round(y0 + ((y1 - y0) * s) / steps);
+      if (X >= 0 && Y >= 0 && X < out.w && Y < out.h) out.set(X, Y, col);
+    }
+  }
+}
+/** The flash where it meets what stands there, thrown the way the blow goes (`way`): picture 0 a torn splash of it, long before the blow and
+ *  short behind it, no two of its tongues alike; picture 1 only the few sparks that fly on. */
+function struck(out: Px, x: number, y: number, way: number, n: number): void {
+  const put1 = (a: number, r: number, q: number, col: string): void => {
+    const X = Math.round(x + Math.cos(a) * r - Math.sin(a) * q);
+    const Y = Math.round(y + (Math.sin(a) * r + Math.cos(a) * q) * 0.8);
+    if (X >= 0 && Y >= 0 && X < out.w && Y < out.h) out.set(X, Y, col);
+  };
+  const P = 11;
+  for (let i = 0; i < P; i++) {
+    const off = ((i + 0.9 * (hashOf(i, 11) - 0.5)) / P) * Math.PI * 2 - Math.PI;
+    const a = way + off * 0.92;
+    const on = 0.5 + 0.5 * Math.cos(off);
+    const L = (9 + 25 * on ** 1.5) * (0.6 + 0.6 * hashOf(i, 13));
+    if (n === 0) {
+      const w = 3.5 + 3 * hashOf(i, 17);
+      for (let r = 0; r <= L; r += 0.5) for (let q = -w * (1 - r / L); q <= w * (1 - r / L); q += 0.5) put1(a, r, q, r > L * 0.74 ? FLAME[2] : r > L * 0.52 ? FLAME[3] : r > 7 + 3 * on ? FLAME[4] : '#fffaf0');
+    } else if (on > 0.45 && i % 4 !== 1) {
+      for (let r = L * 0.95; r <= L * 1.35 + 3; r += 0.5) for (const q of [0, 1]) put1(a, r, q, r > L * 1.2 ? FLAME[4] : FLAME[3]);
+    }
+  }
 }
 const xy = (p: readonly number[]): { x: number; y: number } => ({ x: p[0], y: p[1] });
 const hashOf = (x: number, y: number): number => {

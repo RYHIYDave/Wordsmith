@@ -137,6 +137,10 @@ var _struck := -9.0
 var _struck_list := "struck_f"
 
 
+var _ward_was := Vector2.ZERO
+var _ward_went := 0.0
+
+
 func own_picture(moving: bool) -> Array:
 	if not own():
 		return super(moving)
@@ -152,6 +156,16 @@ func own_picture(moving: bool) -> Array:
 					near = m
 			if near != null and near.world.distance_to(h.world) < 3.0 and (near.world - h.world).dot(h.face) < 0.0:
 				_struck_list = "struck_b"
+	# (behind her ward and on her way: step by step, once it stands; until 26 December she slid along in the picture she stands in)
+	if warding() and moving and float(channel["t"]) > 0.3 and h.art.lists.has("hold_walk"):
+		var L: Dictionary = h.art.lists["hold_walk"]
+		# (she looks where her ward stands: going back from it, her steps go backward)
+		var went: Vector2 = h.world - _ward_was
+		if went.length() < 1.0:
+			_ward_went += went.length() * (-1.0 if went.dot(h.face) < -0.01 * went.length() else 1.0)
+		_ward_was = h.world
+		_shown = ["hold_walk", posmod(roundi(_ward_went / float(L["stride"]) * int(L["n"])), int(L["n"]))]
+		return [Art.number("hold_walk"), _shown[1]]
 	if warding() and not moving and _clock - _caught < 5.0 / 30.0 and float(channel["t"]) > 0.3:
 		return named("hold", 4.0 / 30.0 + _clock - _caught)
 	# (struck as she stands with nothing in hand: she rocks with it. It holds nothing up: whatever she does next is seen at once)

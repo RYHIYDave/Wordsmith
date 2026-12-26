@@ -113,7 +113,7 @@ if (args[1] === 'hand') {
         const o = LOOK(X, Y, false);
         if (!o.c) continue;
         if (place.heights && x % 4 === 2 && y % 4 === 2) { const st = o.stand, z = st ? A.look(X, Y, true).z : o.z; g[B * B + (y >> 2) * HB + (x >> 2)] = Math.max(1, Math.min(255, Math.round(((z + 1) / 6) * 255))); if (st) A.look(X, Y, false); }
-        if (o.stand) { cut.put(o.id, o.d, X, Y, o.c, o.tag); g[y * B + x] = LOOK(X, Y, true).c; } else g[y * B + x] = o.c;
+        if (o.stand) { cut.put(o.id, o.d, X, Y, o.c, o.tag); if (o.tag > 1) { const q = A.lookBehind(X, Y); if (q.c && q.stand) cut.put(q.id, q.d, X, Y, q.c, q.tag); } g[y * B + x] = LOOK(X, Y, true).c; } else g[y * B + x] = o.c;
         any = true;
       }
       if (any) out.blocks.push({ x: bx * B, y: by * B, c: Buffer.from(g).toString('base64') });

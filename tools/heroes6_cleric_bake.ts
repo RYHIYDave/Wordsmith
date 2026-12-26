@@ -12,8 +12,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { COALS, ELEMENTS, SIDES, WEAPONS, coalColours, paintCleric, recolours } from '../src/art/heroes6/cleric_anew';
 import type { Side } from '../src/art/heroes6/cleric_anew';
-import { FR, MOVES, poseOf } from '../src/art/heroes6/cleric_moves';
-declare const process: { argv: string[] };
+import { FR, MOVES, STRIDE, WARD_STRIDE, poseOf } from '../src/art/heroes6/cleric_moves';
+declare const process: { argv: string[]; env: Record<string, string | undefined> };
 declare const Buffer: any;
 const DIR = 'godot/assets/heroes/';
 /** Which picture is shown for picture `i` (a list stays as long as it is; where the eye does not miss them a picture is shown twice). */
@@ -26,16 +26,17 @@ const breath = (m: string): [string, number][] => all(m, (i) => slow(i <= 30 ? i
 export const LISTS: Record<string, List> = {
   stand: { of: breath('stand'), loop: 0 },
   stand2: { of: all('stand_coals', still), pack: 'habit' }, stand3: { of: all('stand_chain', still), pack: 'habit' },
-  run: { of: all('run'), loop: 0, stride: 1.69 },
+  run: { of: all('run'), loop: 0, stride: STRIDE },
   tap1: { of: all('tap1', late), hit: 8 }, tap2: { of: all('tap2', late), hit: 8 }, tap3: { of: all('tap3', late), hit: 8 },
   hold: { of: all('hold'), hit: 4, pack: 'ward' }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => slow(i <= 10 ? i : 20 - i))], loop: 8, pack: 'ward' }, // (her ward does its harm as the thumb lets go: so what is shown then is the shove itself, not the drawing back before it)
   hold_end: { of: all('hold_end', (i) => (i < 9 ? i : 9 + (spare ? slow : twice)(i - 9))).slice(4), hit: 0, pack: 'ward' },
+  hold_walk: { of: all('hold_walk', spare ? twice : as), loop: 0, stride: WARD_STRIDE, pack: 'ward' }, // (behind her ward, on her way)
   roll: { of: all('roll', as, 13), pack: 'struck' },
   big_in: { of: all('big_in', spare ? twice : as, 24), pack: 'big' }, big_1: { of: all('big_1'), loop: 0, pack: 'big' }, big_2: { of: [...all('big_2in', spare ? twice : as), ...all('big_2')], loop: 12, pack: 'big' }, big_3: { of: [...all('big_3in', spare ? twice : as), ...all('big_3')], loop: 12, pack: 'big' },
   big_go: { of: all('big_go', (i) => (i < 12 ? i : 12)), hit: 9, pack: 'big' }, big_end: { of: all('big_end', twice), pack: 'big' },
   struck_f: { of: all('struck_f', (i) => (i < 6 ? i : twice(i))), pack: 'struck' }, struck_b: { of: all('struck_b', (i) => (i < 6 ? i : twice(i))), pack: 'struck' },
   fall: { of: all('fall', (i) => (i < 14 ? i : i < 30 ? twice(i) : slow(i))), pack: 'fall' },
-  town_stand: { of: breath('town_stand'), loop: 0, town: true, pack: 'town' }, town_walk: { of: all('town_walk', spare ? twice : as), loop: 0, stride: 1.02, town: true, pack: 'town' },
+  town_stand: { of: breath('town_stand'), loop: 0, town: true, pack: 'town' }, town_walk: { of: all('town_walk', spare ? twice : as), loop: 0, stride: STRIDE, town: true, pack: 'town' },
   card: { of: [...breath('stand'), ...all('stand_coals', still), ...breath('stand')], loop: 0, card: true, pack: 'card' },
 };
 /** What is painted: each picture once. */
@@ -95,8 +96,17 @@ if (mode === 'paint') {
     // (each new middle is the colour worst served so far; then they settle)
     const mids: number[][] = pts.length ? [pts[0].v.slice()] : [], near = pts.map((p) => far(p.v, mids[0] ?? p.v));
     while (mids.length < Math.min(room, pts.length)) { let w = 0; pts.forEach((p, i) => { if (near[i] * p.n > near[w] * pts[w].n) w = i; }); if (near[w] === 0) break; mids.push(pts[w].v.slice()); pts.forEach((p, i) => { near[i] = Math.min(near[i], far(p.v, pts[w].v)); }); }
+    // (KEEP=<a folder with an earlier bake>: the pane's colours of that bake as they are, so that a move painted anew changes no dot of the others)
+    if (process.env.KEEP) {
+      const was = (JSON.parse(readFileSync(`${process.env.KEEP}/${GROUP}.json`).toString()).inks as string[]).map((c) => [1, 3, 5, 7].map((i) => (i < c.length ? parseInt(c.slice(i, i + 2), 16) : 255))).filter((v) => v[3] > 0 && !keep.has(argb(v[0], v[1], v[2], v[3])));
+      const use = was.map(() => 0);
+      for (const p of pts) { let k = 0, d = Infinity; was.forEach((m, i) => { if ((m[3] === 255) !== (p.v[3] === 255)) return; const e = far(m, p.v); if (e < d) { d = e; k = i; } }); use[k] += seen.get(p.c) as number; }
+      const stay = was.map((v, i) => ({ v, n: use[i] })).sort((p, q) => q.n - p.n);
+      if (stay.length > room) console.log(`  ${stay.length - room} colours of the earlier pane had to go (seen on ${stay.slice(room).map((q) => q.n).join(', ')} dots)`);
+      mids.splice(0, mids.length, ...stay.slice(0, room).map((q) => q.v));
+    }
     const best = (v: readonly number[]): number => { let k = 0, d = Infinity; mids.forEach((m, i) => { if ((m[3] === 255) !== (v[3] === 255)) return; const e = far(m, v); if (e < d) { d = e; k = i; } }); return k; };
-    for (let turn = 0; turn < 12; turn++) { const sum = mids.map(() => [0, 0, 0, 0, 0]); for (const p of pts) { const k = best(p.v); for (let e = 0; e < 4; e++) sum[k][e] += p.v[e] * p.n; sum[k][4] += p.n; } sum.forEach((q, i) => { if (q[4]) mids[i] = mids[i][3] === 255 ? [q[0] / q[4], q[1] / q[4], q[2] / q[4], 255] : q.slice(0, 4).map((x) => x / q[4]); }); }
+    for (let turn = 0; turn < (process.env.KEEP ? 0 : 12); turn++) { const sum = mids.map(() => [0, 0, 0, 0, 0]); for (const p of pts) { const k = best(p.v); for (let e = 0; e < 4; e++) sum[k][e] += p.v[e] * p.n; sum[k][4] += p.n; } sum.forEach((q, i) => { if (q[4]) mids[i] = mids[i][3] === 255 ? [q[0] / q[4], q[1] / q[4], q[2] / q[4], 255] : q.slice(0, 4).map((x) => x / q[4]); }); }
     let off = 0, all = 0;
     for (const p of pts) { const m = mids[best(p.v)].map(Math.round); to.set(p.c, argb(m[0], m[1], m[2], m[3])); off += Math.max(...[0, 1, 2].map((e) => Math.abs(m[e] - p.v[e]))) * (seen.get(p.c) as number); all += seen.get(p.c) as number; }
     console.log(`  colours: ${keep.size} her own, ${rest.length} of the pane brought to ${mids.length}, off by ${(off / Math.max(1, all)).toFixed(1)} of 255`);
