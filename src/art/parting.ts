@@ -100,7 +100,7 @@ export function partSheets(o: Uint8ClampedArray, w: number, h: number, ids: Int1
   for (let k = 0; k < N; k++) {
     if (!o[k * 4 + 3] || !d[k] || o[k * 4] !== 14 || o[k * 4 + 1] !== 12 || o[k * 4 + 2] !== 36) continue;
     // (its own colour may be the ink's: a face in the dark of a cowl)
-    if (ids[k] >= 0 && ink[k] === d[k]) { const s = sheets[ids[k]].d; for (let i = 0; i < 3; i++) o[k * 4 + i] = s[k * 4 + i]; continue; }
+    if (ids[k] >= 0 && ink[k] === d[k]) { const s = sheets[ids[k]].d; for (let i = 0; i < 3; i++) o[k * 4 + i] = s[k * 4 + i]; deep[k] = lum(colours[d[k]]) < 125 ? 1 : 2; continue; }
     for (let i = 0; i < 3; i++) o[k * 4 + i] = colours[d[k]][i];
     deep[k] = lum(colours[d[k]]) < 125 ? 1 : 2;
   }

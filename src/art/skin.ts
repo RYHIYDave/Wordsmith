@@ -25,7 +25,7 @@
 
 import { Px, rgba } from '../engine/px';
 import { INK, RIM_ALPHA, edge, hash } from './kit';
-import { partSheets } from './parting';
+import { HOLLOWS, partSheets } from './parting';
 import type { Ramp, V } from './kit';
 import { add, cross, dot, lerp3, mul, norm, project, sub } from './skeleton';
 import type { Build, Skeleton, Solid, TurnView, V3 } from './skeleton';
@@ -283,6 +283,7 @@ export function stage(view: PaintView, ax = CANVAS3.ax, ay = CANVAS3.ay, size: {
       // what goes under everything shows only where nothing else is; what goes over everything, over everything
       const ud = under.d;
       const vd = over.d;
+      const laid = PARTED.on ? HOLLOWS.get(o) : undefined;
       for (let i = 0; i < W * H * 4; i += 4) {
         if (o[i + 3] === 0 && ud[i + 3] > 0) {
           o[i] = ud[i];
@@ -291,6 +292,7 @@ export function stage(view: PaintView, ax = CANVAS3.ax, ay = CANVAS3.ay, size: {
           o[i + 3] = 255;
         }
         if (vd[i + 3] > 0) {
+          if (laid) laid[i >> 2] = 0;
           o[i] = vd[i];
           o[i + 1] = vd[i + 1];
           o[i + 2] = vd[i + 2];
