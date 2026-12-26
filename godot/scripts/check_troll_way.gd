@@ -5,6 +5,7 @@
 ##   `--what=traps`   the cage struck in and its chest got; both logs let go with a monster in their lane and the hero in the other's; the net sprung by him and by a monster: what each did
 ##   `--what=shade`   the head of the stair as he goes by his fire
 ##   `--what=cost`    what a frame costs in each room and in the hall: the game's own work (ms), how many things are drawn, how long a frame takes here (no graphics card: only to compare)
+##   `--what=long`    the longest frame of a fight with a place's own crowd (`--who=finback,ford,camp,stair,landing`; `--secs=`; `--drawn=0`: the game's own work alone)
 ##   `--what=life`    the frog as he comes near it, the flock that goes up out of the grass
 ##   `--what=folk`    the four beasts one by one (`--who=turtle,hunter,monkey,finback`): a picture every `--every=` frames (6) for `--secs=` (8) seconds; `--hand=still|round|fight`: what the hero does
 ##   `--barefilm=1`   no buttons, no map, no names and no life bars in the picture
@@ -41,7 +42,9 @@ func run(main, hero, d: String) -> void:
 	M.loot.taught = true
 	M.loot.meld_taught = true
 	M.loot.points = 0
-	print("TROLLWAY he comes in at %s, %d monsters, %s" % [h.world, M._monsters.list.size(), M._monsters.perils.look.anew.held()])
+	print("TROLLWAY he comes in at %s, %d monsters, %s" % [h.world, M._monsters.list.size(), M._monsters.perils.look.anew.held() if M._monsters.perils.look.get("anew") != null and M._monsters.perils.look.anew.has_method("held") else "-"])
+	await M._wait(1.0)
+	print("TROLLWAY memory: pictures %.1f MB, all the video memory %.1f MB, the game's own %.1f MB" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, OS.get_static_memory_usage() / 1048576.0])
 	match M._arg("what") if M._arg("what") != "" else "stills":
 		"stills": await _stills()
 		"walk": await _walk()
@@ -49,6 +52,7 @@ func run(main, hero, d: String) -> void:
 		"traps": await _traps()
 		"shade": await _shade()
 		"cost": await _cost()
+		"long": await _long()
 		"life": await _life()
 		"folk": await _folk()
 
@@ -383,6 +387,37 @@ func _cost() -> void:
 		print("TROLLWAY cost %s: the game's own work %.2f ms, %d draw calls, a whole frame here %.1f ms" % [q[0], own, calls, all])
 
 
+func _long() -> void:
+	for who in (M._arg("who") if M._arg("who") != "" else "finback,ford,camp,stair,landing").split(","):
+		await _meet(who)
+		var secs: float = float(M._arg("secs")) if M._arg("secs") != "" else 20.0
+		RenderingServer.render_loop_enabled = M._arg("drawn") != "0"
+		var all: Array = []
+		var t := 0.0
+		var most := 0
+		var was := Time.get_ticks_usec()
+		while t < secs:
+			_fight(t, "fight")
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			var now := Time.get_ticks_usec()
+			var many := 0
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 12.0:
+					many += 1
+			most = maxi(most, many)
+			all.append([(now - was) / 1000.0, t, many, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+			was = Time.get_ticks_usec()
+		RenderingServer.render_loop_enabled = true
+		_go(Vector2.ZERO)
+		var sum := 0.0
+		for a in all:
+			sum += a[0]
+		all.sort_custom(func(a, b): return a[0] > b[0])
+		print("TROLLWAY memory after %s: pictures %.1f MB" % [who, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+		print("TROLLWAY long %s: %d frames, up to %d round him, mean %.1f ms, one in a hundred over %.1f, the longest %s" % [who, all.size(), most, sum / all.size(), all[all.size() / 100][0], all.slice(0, 5).map(func(a): return "%.0f ms at %.1f s (%d round him, %d calls)" % a)])
+
+
 func _life() -> void:
 	var W = M._monsters.perils.look.anew.way
 	await _stand(W.life._f["at"] + Vector2(-3.2, 0.3), Vector2(1, 0), 0.4)
@@ -404,40 +439,49 @@ const FOLK := {"turtle": [Vector2(48.2, 133.0), Vector2(1, -0.6)], "hunter": [Ve
 	"ford": [Vector2(57.6, 133.6), Vector2(1, 0)], "camp": [Vector2(76.4, 104.6), Vector2(0, -1)], "stair": [Vector2(48.4, 75.6), Vector2(0, -1)], "landing": [Vector2(52.6, 100.2), Vector2(0, -1)]}
 
 
+## He stands in a place, and only its own crowd comes.
+func _meet(who: String) -> void:
+	var q: Array = FOLK[who]
+	h.unhurt = true
+	h.life = h.max_life
+	h.world = q[0]
+	h.face = q[1]
+	h._place()
+	if M._monsters.horde != null:
+		for c in M._monsters.horde.crowds:
+			if c["at"].distance_to(h.world) > 7.0 and c["state"] != "done":
+				c["state"] = "done"
+	await M._wait(0.2)
+
+
+func _fight(t: float, hand: String) -> void:
+	var near = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and (near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world)):
+			near = m
+	if near == null or hand == "still":
+		return
+	var d: Vector2 = near.world - h.world
+	if hand == "round":
+		_go(Vector2(-d.y, d.x) if fposmod(t, 4.0) < 3.0 else Vector2.ZERO)
+	elif d.length() > 1.5 + near.r * 0.6:
+		_go(d)
+	else:
+		_go(Vector2.ZERO)
+		h._turn(d.normalized())
+		_blow()
+
+
 func _folk() -> void:
 	for who in (M._arg("who") if M._arg("who") != "" else "turtle,hunter,monkey,finback").split(","):
-		var q: Array = FOLK[who]
-		h.unhurt = true
-		h.life = h.max_life
-		h.world = q[0]
-		h.face = q[1]
-		h._place()
-		# (only the crowd of this place)
-		if M._monsters.horde != null:
-			for c in M._monsters.horde.crowds:
-				if c["at"].distance_to(h.world) > 7.0 and c["state"] != "done":
-					c["state"] = "done"
-		await M._wait(0.2)
+		await _meet(who)
 		var secs: float = float(M._arg("secs")) if M._arg("secs") != "" else 8.0
 		var every: int = int(M._arg("every")) if M._arg("every") != "" else 6
 		var hand: String = M._arg("hand") if M._arg("hand") != "" else "still"
 		var t := 0.0
 		var n := 0
 		while t < secs:
-			var near = null
-			for m in M._monsters.list:
-				if is_instance_valid(m) and not m.dead and (near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world)):
-					near = m
-			if near != null and hand != "still":
-				var d: Vector2 = near.world - h.world
-				if hand == "round":
-					_go(Vector2(-d.y, d.x) if fposmod(t, 4.0) < 3.0 else Vector2.ZERO)
-				elif d.length() > 1.5 + near.r * 0.6:
-					_go(d)
-				else:
-					_go(Vector2.ZERO)
-					h._turn(d.normalized())
-					_blow()
+			_fight(t, hand)
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			n += 1
