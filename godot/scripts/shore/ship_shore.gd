@@ -220,6 +220,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	night_cast = Vector3(0.235, 0.215, 0.36)
 	day_cast = night_cast
 	cloudy = 9.0
+	# (a fire gives them its warmth and does not gild them)
+	warm_tint = Color(0.2, 0.05, -0.1, 0.0)
 	super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	var table := Image.create(256, 3, false, Image.FORMAT_RGB8)
@@ -320,8 +322,14 @@ func _tell() -> void:
 		m.set_shader_parameter("dusk", dusk)
 
 
+var _heard := false
 func _process(dt: float) -> void:
 	super(dt)
+	if not _heard and main != null and main.map != null and main._monsters != null and main._monsters.sfx != null and _t > 0.2:
+		# (not the prison's stone under the hero, nor its drips: sand, and now and then a wave; both stand in for sounds of its own)
+		_heard = true
+		main.map.set_meta("steps", "step_earth")
+		main._monsters.sfx.ambient([{"name": "eyf_wavelow", "from": 7.0, "to": 13.0, "vol": 0.35}])
 	if storms and _t > _next:
 		_bolt = _t
 		_next = _t + 13.0 + 16.0 * _rand(int(_t), 7)

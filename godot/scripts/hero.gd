@@ -1028,6 +1028,9 @@ func step_sound() -> String:
 		for k in map.walkways.of_tile.get(ty * map.w + tx, []):
 			if map.walkways.on_walk(k, world, 0.0):
 				return "step_wood"
+	# (a place that says it itself: `map.set_meta("steps", ...)`)
+	if map.has_meta("steps"):
+		return str(map.get_meta("steps"))
 	return str(STEP_GROUND.get(map.depth, "step_stone"))
 
 

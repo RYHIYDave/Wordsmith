@@ -718,7 +718,9 @@ func _end(dt: float) -> void:
 				_anchor_z = 40.0
 				h.act = null
 				_goes_in(0, _way_out[1], 7.0)
+				m.mgr.sfx.play("colossus_water_slam", -5.0)
 			if t > 1.95:
+				m.mgr.sfx.play("chained_sweep", -5.0)
 				_next("looks")
 		"looks":
 			# (first at the chain; then round, up, at whoever is there)
@@ -736,6 +738,7 @@ func _end(dt: float) -> void:
 				_pull = 0.0 if _since < 0.3 else 3.6 * exp(-jerk * 5.0) if jerk < 0.3 else 0.25
 				if jerk < dt and _since > 0.3:
 					_jerk = _t
+					m.mgr.sfx.play("chained_taut", -3.0 if _since < 0.7 else -9.0)
 					m.mgr.hero.kick(3.5)
 					place.rings[0] = Vector4(_way_out[1].x, _way_out[1].y, 0.12, 0.8)
 			else:
@@ -750,6 +753,7 @@ func _end(dt: float) -> void:
 				perils.stands.add_child(_sunk)
 			if out > 0.6 and _surge < 0.0:
 				_surge = 0.0
+				m.mgr.sfx.play("endless_splash", -2.0)
 				_goes_in(1, m.world + to_sea * 1.1, 5.0)
 			if out > 4.8:
 				_next("gone")

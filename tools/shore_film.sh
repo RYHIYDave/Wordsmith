@@ -1,6 +1,6 @@
 #!/bin/bash
 # The Chained One on his shore, filmed: one run, the phone's whole picture, bare, with sound (shore/check_shore.gd `--film=1`). Needs the project imported.
-#   tools/shore_film.sh <out.mp4> [game flags, e.g. --cls=ranger --hand=shy --share=0.95 --seed=3]        FROM=<frame> where the film begins (else a little after the hero is in), CRF=24
+#   tools/shore_film.sh <out.mp4> [game flags, e.g. --cls=ranger --hand=shy --share=0.95 --seed=3]        FROM=<frame> where the film begins (else a little after the hero is in), MB=11.6 how big
 # Beside it: <out>_sounds.json, every sound of it. RUN=<dir> keeps the run there; CUT=1 only cuts that run again.
 OUT=$(realpath -m "$1"); shift; cd "$(dirname "$0")/.."; RUN=${RUN:-$(mktemp -d)}; mkdir -p "$(dirname "$OUT")"
 if [ -z "$CUT" ]; then rm -rf "$RUN/f"; mkdir -p "$RUN/f"
@@ -9,14 +9,19 @@ A=$(ls "$RUN/f" | head -1 | tr -dc 0-9 | sed 's/^0*//'); FROM=${FROM:-$((A + 4))
 IN=(-framerate 30 -start_number $FROM -i "$RUN/f/f_%05d.jpg" -ss "$(python3 -c "print($FROM/30)")" -i "$RUN/s.avi" -map 0:v -map 1:a $T -vf "crop=1266:584:0:0")
 # (its loudness: about -17 LUFS, its highest peak under -1 dB)
 G=$(ffmpeg -hide_banner "${IN[@]}" -af ebur128 -f null - 2>&1 | grep "I:" | tail -1 | grep -o "[-0-9.]*" | head -1); D=$(python3 -c "print(round(-17-($G),2))")
-ffmpeg -v error -y "${IN[@]}" -c:v libx264 -preset slow -pix_fmt yuv420p -crf ${CRF:-24} -af "volume=${D}dB,alimiter=limit=0.84:level=false" -c:a aac -b:a 128k -shortest -movflags +faststart "$OUT"
+V=(-c:v libx264 -preset slow -pix_fmt yuv420p); SND=(-af "volume=${D}dB,alimiter=limit=0.84:level=false" -c:a aac -b:a 128k -shortest -movflags +faststart)
+# (as good as so many megabytes let it be, in two passes: MB=11.6)
+SEC=$(python3 -c "import os; n=len(os.listdir('$RUN/f'))-($FROM-$A); print(min(n/30, float('${LONG:-9999}')))"); RATE=$(python3 -c "print(int((${MB:-11.6}*8000-128*$SEC)/$SEC))")
+( cd "$RUN" && ffmpeg -v error -y "${IN[@]}" "${V[@]}" -b:v ${RATE}k -pass 1 -an -f null /dev/null && ffmpeg -v error -y "${IN[@]}" "${V[@]}" -b:v ${RATE}k -pass 2 "${SND[@]}" "$OUT" )
 ffprobe -v error -show_entries format=duration,size -of csv "$OUT"; ffmpeg -hide_banner -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | grep "I:\|Peak:" | tail -2
 python3 - "$RUN/sounds.json" $FROM "${OUT%.mp4}_sounds.json" <<'P'
 import json, sys
 from collections import Counter
-q = json.load(open(sys.argv[1]))['log']; f = int(sys.argv[2]); print(q[0] if q else '-')
-k = 'frame' if q and 'frame' in q[0] else 't'
-q = [{**{a: b for a, b in s.items() if a in ('name', 'file', 'pitch', 'db', 'who')}, 't': round((s[k] - f) / 30, 2)} for s in q if s[k] >= f]
+q = json.load(open(sys.argv[1]))['log']; f = int(sys.argv[2])
+def who(s):
+    by = ' '.join(s.get('by') or [])
+    return 'the hero' if 'hero' in by or 'kit' in by or 'quiver' in by or 'arrow' in by else 'the Chained One' if s.get('act') or 'chained' in by or 'shore' in by or 'boss_cine' in by or 'monster.gd' in by else 'the game'
+q = [{**{a: b for a, b in s.items() if a in ('name', 'file', 'pitch', 'db')}, 'who': who(s), 't': round((s['at'] - f) / 30, 2)} for s in q if s['at'] >= f]
 json.dump(q, open(sys.argv[3], 'w'), indent=0); T = max(1, q[-1]['t']) if q else 1
 his = [s for s in q if not str(s.get('who', '')).startswith('the hero')]
 print(f"{len(q) / T:.1f} sounds a second, not the hero's {len(his) / T:.2f}; most often {Counter(s['name'] for s in q).most_common(6)}; not the hero's {Counter(s['name'] for s in his).most_common(14)}")

@@ -6,7 +6,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
 import type { Layout } from '../src/art/solid/world';
-import { DUSK, bareShore } from '../src/art/ship_shore';
+import { DUSK, SAND, WET, bareShore } from '../src/art/ship_shore';
 import * as E from '../src/art/shore_entrance';
 import * as T from '../src/art/shore_things';
 import { encodePng } from './png.mjs';
@@ -24,6 +24,8 @@ function pic(things: Parameters<typeof A.withThings>[0], up = 0): Pic {
   A.withThings(things, () => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = A.look(x0 + i, y0 + j, false); c[j * w + i] = up || o.z > 0.014 ? o.c : 0; } }, true);
   return { w, h, ax: OX - x0, ay: OY - Math.round(up * A.ZPX) - y0, c };
 }
+/** (wet sand has no hard lights and no black in it: else a clod is a stone) */
+const wetSand = (p: Pic): Pic => { const lit = A.rowOf(SAND, 2), dim = A.rowOf(SAND, 0), wet = A.rowOf(WET, 2); for (let i = 0; i < p.c.length; i++) { const n = p.c[i]; if (n > lit + 6 && n <= lit + 8) p.c[i] = lit + 6; else if (n >= dim && n < dim + 5) p.c[i] = dim + (n < dim + 3 ? 4 : 5); else if (n > wet + 5 && n <= wet + 8) p.c[i] = wet + 5; } return p; };
 const M: T.V = [O[0], O[1], 3];
 /** Every picture: its film, which of it, how it is made. */
 const ALL: [string, () => Pic][] = [];
@@ -40,14 +42,14 @@ if (SET === 'entrance') {
 } else {
 film('anchor', 1, () => pic(T.planted(O, 0, 0)));
 film('leans', LEANS * 8, (i) => pic(T.planted(O, 0.13 * (1 + Math.floor(i / 8)), ((i % 8) / 8) * Math.PI * 2)));
-for (const s of [4, 3, 2, 1]) film(`flail${s}`, AZ * EL.length, (i) => { const a = ((i % AZ) / AZ) * Math.PI * 2, e = (EL[Math.floor(i / AZ)] * Math.PI) / 180; return pic(T.anchor(M, [Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)], s), 3); });
-for (const s of [4, 3, 2, 1]) film(`lies${s}`, AZ, (i) => pic(T.lying(O, (i / AZ) * Math.PI * 2, s)));
+for (const s of [4, 3, 2, 1]) film(`flail${s}`, AZ * EL.length, (i) => { const a = ((i % AZ) / AZ) * Math.PI * 2, e = (EL[Math.floor(i / AZ)] * Math.PI) / 180; return wetSand(pic(T.anchor(M, [Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)], s), 3)); });
+for (const s of [4, 3, 2, 1]) film(`lies${s}`, AZ, (i) => wetSand(pic(T.lying(O, (i / AZ) * Math.PI * 2, s))));
 film('flame', T.FLAMES, (i) => T.flame(i, 0)); film('flameL', 3, (i) => T.flame(i * 3, -1)); film('flameR', 3, (i) => T.flame(i * 3, 1));
 film('splash', T.SPLASHES, T.splash);
 film('flail0', AZ, (i) => { const a = (i / AZ) * Math.PI * 2; return pic(T.anchor(M, [Math.cos(a), Math.sin(a), 0.12], 0), 3); });
 for (const k of [0, 1, 2, 3]) film(`stake${k}`, 3, (i) => pic(T.stake(O, k, i)));
 film('basket', 2, (i) => pic(T.basket(O, i)));
-for (const k of [0, 1, 2, 3, 4, 5, 6]) film(`bit${k}`, 8, (i) => pic(T.bit(M, k, i), 3));
+for (const k of [0, 1, 2, 3, 4, 5, 6]) film(`bit${k}`, 8, (i) => wetSand(pic(T.bit(M, k, i), 3)));
 film('hole', T.HOLES, T.hole); film('crater', 3, (i) => T.crater(true, i)); film('scar', 3, (i) => T.crater(false, i + 5));
 for (const [k, name] of ['lit', 'dark', 'bed', 'pool'].entries()) film(name, 12, (i) => T.dab(k, Math.floor(i / 3), i % 3));
 film('mound', 15, (i) => T.mound(Math.floor(i / 5), i)); film('splat', 4, T.splat);

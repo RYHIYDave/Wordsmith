@@ -452,15 +452,24 @@ var _dark_t := 0.0
 func _hand(hand: String, dt: float) -> void:
 	super(hand, dt)
 	var B = boss.h2
-	if M._arg("film") != "1" or B.form > 1 or _dark_t > 7.0:
+	if M._arg("film") != "1" or B.form > 1:
+		return
+	if B.form == 1 and _dark_t > 7.5:
+		# (seen: and up to him)
+		var to: Vector2 = boss.world - h.world
+		if hand == "knows" and B.dark > 0.0 and (B.act == null or not str(B.act["id"]) in ["sweep", "round", "charge"]):
+			h.auto_attack = to.length() < 2.6
+			_go(to if to.length() > 1.6 else Vector2.ZERO)
 		return
 	# (no blow of the hero's takes him past the dark before it has been seen)
 	if boss.life < boss.max_life * 0.87:
 		h.auto_attack = false
 		h.auto_whirl = false
-	if B.form != 1 or B.dark <= 0.0 or (B.act != null and str(B.act["id"]) == "cage"):
+	if B.form != 1 or (B.act != null and str(B.act["id"]) == "cage"):
 		return
 	_dark_t += dt
+	if B.dark <= 0.0:
+		return
 	h.auto_attack = false
 	h.auto_whirl = false
 	var from: Vector2 = h.world - (B.post as Vector2)
