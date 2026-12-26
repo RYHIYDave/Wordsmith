@@ -25,7 +25,10 @@ Live is reckoned at 1,458; Google's real file of the same commit is 1,492. The e
 | **Google's file** | **1,492 (real)** | **about 1,451 (reckoned)** |
 | **Windows** | **1,548 (its pack)** | **1,508 (its pack)** |
 
-5 more are out since that export (the last line of "What went out"): about 1,446 at Google. The release tree is exported again for the last word.
+## As it stands at e569f6486 (09:15 UTC, exported again: the portal run, the Gunslinger's paint and the new Necromancer in, her old sheets out)
+Reckoned 1,412.5, so Google's file comes to about 1,447 MB (limit 1,500; live 1,492); the Windows pack is 1,504 (live 1,548).
+WITH THE FLESHMANCER, 44 more: about 1,491 at Google, a hair under live and 9 under the limit; Windows about 1,548. So he fits, and nothing has to go for him. The next one after him does not fit without a choice:
+then the first to go is something that a choice gives back (below), for of what nobody can reach nothing of weight is left in (3.7 of the waiting fights, their lists and sounds).
 
 ## What each piece brings (packed)
 Prince 0.0, Queen of glass 0.6, Physician 0.0, Rat King 0.4 (his old entrance's giant went: -1.8), Drowned Eye 5.3, Warped Wordsmith 0.4, Crier 4.8, Chieftain 1.0, signs 0.1,

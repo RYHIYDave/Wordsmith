@@ -218,6 +218,20 @@ static func deal(p: Dictionary, lv: int) -> void:
 	p["deck"] = deck
 
 
+# --- the runedust ---
+
+## The strongholds pay runedust, and stand only on the floors 6 to 10: of the places dealt from level 6 on few have one. So the boss of a level from here on
+## that has none leaves as much as the Fleshmancer (loot.gd on_kill; words.json melds.tune.fleshmancerDust).
+const DUST_FROM := 6
+
+
+static func leaves_dust(main) -> bool:
+	if not PORTAL_RUN or not _his(main) or level(main) < DUST_FROM or main.is_home(main.place):
+		return false
+	var h = main.holds
+	return h == null or not is_instance_valid(h) or "st" in h and (h.st as Array).is_empty()
+
+
 # --- the songs ---
 
 const Music := preload("res://scripts/music.gd")

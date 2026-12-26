@@ -412,11 +412,11 @@ func _play(f: int, life_k: float) -> Dictionary:
 		var chain = _held_chain(target)
 		see = see and _open_to(target) and (target is Spot or chain != null or not M._monsters.shut_in(target))
 		# (one who shoots goes on till nothing stands in his shot's way: a pillar's edge beside him stops it, though he sees past it)
-		if see and h.cls in ["ranger", "spellslinger", "cannoneer", "mage", "warlock"] and not (target is Spot) and dlen > 1.2:
+		if see and h.cls in ["ranger", "spellslinger", "cannoneer", "mage", "warlock"] and not (target is Spot) and dlen > 0.5:
 			var clear := true
-			for q in range(1, int(dlen * 4.0)):
+			for q in range(1, int(dlen * 4.0) + 1):
 				var on_way: Vector2 = h.world + to * (float(q) * 0.25 / dlen)
-				if on_way.distance_to(target.world) > float(target.r) + 0.5 and not h.shot_clear(on_way.x, on_way.y):
+				if on_way.distance_to(target.world) > float(target.r) + 0.3 and not h.shot_clear(on_way.x, on_way.y):
 					clear = false
 					break
 			see = clear
@@ -439,7 +439,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 			# (one who shoots looses at the nearest, kit.gd _aim: in a crowd that one is whom he is at, not the one behind it)
 			if not (target is Spot) and h.kit != null and chain == null:
 				var near = M._monsters.nearest(h.world, dlen)
-				if near != null and near != target and not near.waits and M._monsters.sees(h.world, near.world):
+				if near != null and near != target and not near.waits and skip.get(near.get_instance_id(), -1.0) <= t and M._monsters.sees(h.world, near.world):
 					target = near
 					hit_life = float(near.life)
 					hit_since = 0.0
