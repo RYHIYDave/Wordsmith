@@ -3,6 +3,7 @@
 #   python3 tools/necro_dead_court_page.py sides <dir of hers> <out.png>      THE BLADE from his four sides, four times; below, the other three sides at the game's true size on the two floors
 #   python3 tools/necro_dead_court_page.py abc <dir of hers> <out.png>        THREE GUARDS TO CHOOSE FROM, A, B, C, four times, the game's skeleton beside them for size; below, all at the game's true size on the two floors
 #   python3 tools/necro_dead_court_page.py abc_sides <dir of hers> <out.png>  the three from their four sides; below, their flat shapes among those of the game's own dead
+#   python3 tools/necro_dead_court_page.py abc_large <dir of hers> <out.png>  each of the three alone, eight times, from the front left
 #   python3 tools/necro_dead_court_page.py five <dir of hers> <out.png>       all five beside her from the front left, the front right and behind
 #   python3 tools/necro_dead_court_page.py pairs <dir of hers> <out.png>      each of them beside the one of the game's own he will be held against
 #   python3 tools/necro_dead_court_page.py ground <dir of hers> <out.png>     all at the game's true size on a floor of the game; their black shapes
@@ -130,9 +131,9 @@ def sides(d, out):
 
 def abc(d, out):
     """three to choose from: their letters large, no other word"""
-    Z, H, W = 4, 112, [58, 78, 76, 76]
+    Z, H, W = 4, 112, [58, 78, 78, 78]
     top, x = Image.new('RGBA', (sum(W) * Z, H * Z + 66), SLATE + (255,)), 0
-    for w, p, t, off in zip(W, [dead('dead_skeleton_0', 2)] + [hers(d, k, 2) for k in 'abc'], ['', 'A', 'B', 'C'], (2, 8, 8, 6)):
+    for w, p, t, off in zip(W, [dead('dead_skeleton_0', 2)] + [hers(d, k, 2) for k in 'abc'], ['', 'A', 'B', 'C'], (2, 10, 10, 9)):
         put(top, p, (x + w // 2 + off) * Z, (H - 16) * Z, Z)
         words(top, (x + w // 2 + off) * Z, H * Z + 2, t, 46, (236, 230, 216))
         x += w
@@ -140,8 +141,15 @@ def abc(d, out):
     pile([top] + [on_floor(q, top.width // 2, 128, 2, who) for q in (LIGHT, DARK)], out)
 
 
+def abc_large(d, out):
+    im = row([(hers(d, k, 2), 74, off) for k, off in (('a', 13), ('b', 13), ('c', 12))], 8, 108, 18)
+    for i, k in enumerate('ABC'):
+        words(im, i * 74 * 8 + 60, 24, k, 64, (236, 230, 216))
+    pile([im], out)
+
+
 def abc_sides(d, out):
-    W = {2: (78, 13), 0: (54, 2), 3: (56, 2), 1: (78, -13)}
+    W = {2: (78, 13), 0: (62, -4), 3: (62, 4), 1: (74, -13)}
     rows = []
     for k, high in (('a', 104), ('b', 108), ('c', 112)):
         r = row([(hers(d, k, v), W[v][0], W[v][1]) for v in W], 5, high, 22)
@@ -221,4 +229,4 @@ def eight(d, out):
 
 
 if __name__ == '__main__':
-    {'one': one, 'sides': sides, 'abc': abc, 'abc_sides': abc_sides, 'five': five, 'pairs': pairs, 'ground': ground, 'eight': eight}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    {'one': one, 'sides': sides, 'abc': abc, 'abc_large': abc_large, 'abc_sides': abc_sides, 'five': five, 'pairs': pairs, 'ground': ground, 'eight': eight}[sys.argv[1]](sys.argv[2], sys.argv[3])
