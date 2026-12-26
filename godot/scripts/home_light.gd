@@ -117,6 +117,11 @@ func _tell(s: Sprite2D, open: float, hot: float) -> void:
 	m.set_shader_parameter("frame", posmod(int(_clock * 12.0), int(_shared["round"])))
 
 
+## Its middle, on the screen's own dots (main.gd _into_light).
+func light_at() -> Vector2:
+	return _foot() - Vector2(0, HIGH)
+
+
 func _lay() -> void:
 	state = "coming"
 	_tint = _floor_tint()

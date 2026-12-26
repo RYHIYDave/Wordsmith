@@ -20,6 +20,7 @@ import type { Sprite } from '../src/engine/px';
 import { framesOf } from '../src/art/bestiary';
 import { mobSet } from '../src/art/new_mobs3';
 import { AT_HEAP, BREACH_FM, DEAD_LISTS, HEAP_RAISE, OUT_TIME, SLIDE_CLIP, dustyHem, tideDead } from '../src/art/diggers_breach_figs';
+import { PARTED } from '../src/art/skin';
 import { encodePng } from './png.mjs';
 import { makeHurlGolemArt, HURL, HURL_FROM, HURL_HIT } from '../src/art/action_f4_fx';
 import { RISE, RISE_CANVAS, RISE_FPS, dustedGolem, riseAura, riseFrame } from '../src/art/breach_golem';
@@ -33,6 +34,8 @@ import type { WuSide } from '../src/art/warrior_up';
   return this;
 };
 
+// (no line of ink round it: art/parting.ts)
+PARTED.on = true;
 const asked = process.argv[2] ?? 'all';
 const MON = path.resolve('godot/assets/monsters');
 const BR = path.resolve('godot/assets/breach');

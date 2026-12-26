@@ -36,7 +36,7 @@ if (what === 'her') {
 } else {
   const K = Number(a0), N = Number(a1), S = 88, A = { w: S, h: S, ax: S / 2, ay: S / 2 }, st = roomStage(A), o = st.at([0, 0, 0]), at = (p: V3): number[] => { const [x, y] = st.at(p); return [Math.round(x - o[0]), Math.round(y - o[1])]; };
   const SIDES: MoreSide[] = MORE_SIDES as unknown as MoreSide[], pics: Record<string, unknown> = {}, raw: Uint8Array[] = []; let n = 0;
-  const put = (key: string, made: () => Shop, more: Record<string, unknown> = {}): void => { if (n++ % N !== K) return; const d = paintShop(made(), [0, 0, 0], A, null).px.d; pics[key] = { at: raw.length, ...more }; raw.push(new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + S * S * 4))); };
+  const put = (key: string, made: () => Shop, more: Record<string, unknown> = {}): void => { if (n++ % N !== K) return; const m = made(); m.b.parted = true; const d = paintShop(m, [0, 0, 0], A, null).px.d; pics[key] = { at: raw.length, ...more }; raw.push(new Uint8Array(d.buffer.slice(d.byteOffset, d.byteOffset + S * S * 4))); };
   const feet: Record<string, unknown> = {}, basis: Record<string, unknown> = {};
   SIDES.forEach((side, v) => {
     const yaw = MORE_TURN[side] - 45, F = frame([0, 0, 0], yaw); basis[v] = [F.f, F.l, F.u].map((d) => [...at(mul(d, 100)), Math.round(d[1] * 100)]);

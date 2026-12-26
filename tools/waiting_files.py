@@ -6,13 +6,15 @@ OF THINGS THAT ARE PICKED AND NEVER SHOWN (`NEVER`): the start screens the owner
 import os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
 SHEETS = {
-    "fleshmancer": ["monsters/flesh_fight-*", "monsters/fleshmancer_fight_entrance-*"],
+    "fleshmancer": ["monsters/flesh_fight-*", "monsters/flesh_onearm*-*", "monsters/fleshmancer_fight_entrance-*"],
     "cantor": ["monsters/cantor_fight-*", "monsters/cantor_fight_entrance-*", "monsters/cantor_singer?-*"],
-    "wolf": ["monsters/mistwolf_anew-*"],
+    "wolf": ["monsters/mistwolf_anew-*", "monsters/mistwolf_hunt*-*"],
     "pair": ["monsters/scraper_anew-*", "monsters/quill_anew-*", "monsters/pair_entrance_anew-*"],
     "censor": ["monsters/censor_anew-*", "monsters/censor_anew_entrance-*", "monsters/censor_anew_entrance_props-*"],
     "turnkey": ["monsters/turnkey_anew-*"],
 }
+# (a boss whose finished fight is fought in a later body: the one before it, out for good, once his name is in DONE too)
+BEFORE = {"fleshmancer": ["monsters/flesh_fight-*"], "wolf": ["monsters/mistwolf_anew-*"]}
 NEVER = ["title_anew/2_*", "title_anew/3_*", "title_anew/4_*"]
 # (the Drowned Eye painted again on his OLD fight, `--eyeanew=1` alone: his body there. His new fight asks this folder for giant.json, belly.bin, room.bin, drowned.bin, eye.bin and teeth.bin)
 NEVER += ["eye_giant/%s.bin" % g for g in "end retch gape last heave stand droop rise split haul burst dive snap down".split()]
@@ -40,7 +42,7 @@ def main():
         print("WAITING: no files known here for the shut seat of", shut)
         return 1
     never = [q for q in NEVER if not any(q in HEROES[h] for h in shut)]
-    want = [FROM] + ["assets/%s" % s for s in [q for k in waits for q in SHEETS[k]] + [q for h in shut for q in HEROES[h]] + never] + [TO]
+    want = [FROM] + ["assets/%s" % s for s in [q for k in waits for q in SHEETS[k]] + [q for k in BEFORE if k not in waits for q in BEFORE[k]] + [q for h in shut for q in HEROES[h]] + never] + [TO]
     p = os.path.join(ROOT, "export_presets.cfg")
     was = open(p, encoding="utf-8").read()
 

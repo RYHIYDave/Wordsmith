@@ -45,7 +45,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_shade = in_shade
 	deep_far = [0.5, Vector2(300, 40)]
 	deep_near = [0.24, Vector2(-289, -96)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	_part_w = int(more["part"]["w"])
 	var runs: Array = more["part"]["runs"]
