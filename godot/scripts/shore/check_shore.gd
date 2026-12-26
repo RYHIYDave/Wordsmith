@@ -362,6 +362,11 @@ func _go_at_it() -> void:
 		ears.boss = boss
 	_spend()
 	_strip()
+	# (after all else of a frame has had its turn, before any of it is drawn: a blow's number and his bar are never seen, not for one picture)
+	var last_of_all := Bare.new()
+	last_of_all.of = self
+	last_of_all.process_priority = 100000
+	M.add_child(last_of_all)
 	await _met()
 	var hand: String = M._arg("hand") if M._arg("hand") != "" else "knows"
 	var B = boss.h2
@@ -400,7 +405,7 @@ func _go_at_it() -> void:
 	print("SHOREFILM DONE at %d: %.1f s, %s; his life %d of %d; worst blow %.0f%%; used %s; struck %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else "time", boss.life, boss.max_life, worst * 100.0, JSON.stringify(B.used), JSON.stringify(B.struck) if "struck" in B else ""])
 	var fx = B.fx
 	t = 0.0
-	while boss.dead and t < 24.0 and is_instance_valid(fx) and not (fx._act_of == "gone" and fx._since > 4.6):
+	while boss.dead and t < 24.0 and is_instance_valid(fx) and not (fx._act_of == "gone" and fx._since > 3.3):
 		await _picture()
 		t += M.get_process_delta_time()
 		# (the hero stands and looks, a few steps up the sand from where he goes)
@@ -422,6 +427,12 @@ func _picture() -> void:
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.93)
+
+
+class Bare extends Node:
+	var of
+	func _process(_dt: float) -> void:
+		of._strip()
 
 
 var _layers: Array = []
