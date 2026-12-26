@@ -275,7 +275,10 @@ func _burst(m, struck: bool) -> void:
 	if B != null:
 		var h := {"who": who, "at": m.world + way * 0.2, "z": 1.75 if is_now != "hold" else 0.6, "v": on * 4.0, "vz": 1.5}
 		if struck:
+			h["mute"] = true
 			B._crack(h, on)
+			if boss != null and is_instance_valid(boss) and boss.h2 != null:
+				boss.h2.stone(boss, "cenb_down")
 		else:
 			_drop_head(m, on)
 	# (what is left of it plays on by itself)

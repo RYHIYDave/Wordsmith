@@ -67,6 +67,9 @@ export interface Ext {
   /** The rope of ink that has left the brush: the places it runs through, how thick at each (0: broken there); the drops it breaks into. */
   rope: { p: V3; r: number }[];
   drops: { p: V3; r: number; v: V3 }[];
+  /** THE INK COMBED (his moves with the sculptures, CaMove.combed): it leaves all the length of the hair, broad and wet, strand beside strand, and is torn into threads and drops at its old end.
+   * Each strand: the places it runs through, how thick at each (0: torn there). No rim is drawn round it. */
+  strands?: { p: V3; r: number }[][];
   /** Ink on the floor at (x, y): how wide, how high it still stands. */
   spill: { p: V3; r: number }[];
   /** (his death) how far the strokes have run off the faces; how far the faces' eyes are open; the ink run out of the robe. */
@@ -543,6 +546,15 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     if (j - i > 1) b.loft(`rope${i}`, black, along(x.rope.slice(i, j).map((q) => ({ p: q.p, x: q.r, y: q.r * 0.8 })), [0, 0, 1], 6), { cap: [true, true] });
     i = j + 1;
   }
+  const wet = b.stuff({ ramp: INKY, gain: 0.95, lift: -0.13, bold: 1.2, paint: (u, v, tone) => { const n = Math.floor(u * 23); return v > 0.18 && v < 0.46 && hash(n, 3, 131) > 0.52 ? Math.max(tone, hash(n, 5, 131) > 0.6 ? 6 : 5) - tone : tone > 4 ? 4 - tone : 0; } });
+  x.strands?.forEach((S, k) => {
+    for (let i = 0; i + 1 < S.length;) {
+      let j = i;
+      while (j < S.length && S[j].r > 0.2) j++;
+      if (j - i > 1) b.loft(`strand${k}_${i}`, wet, along(S.slice(i, j).map((q) => ({ p: q.p, x: q.r, y: q.r * 0.72 })), [0, 0, 1], 5), { cap: [true, true] });
+      i = j + 1;
+    }
+  });
   x.drops.forEach((q, i) => {
     const w = norm(q.v, [0, 0, -1]), l = clamp(len(q.v) / 90, 0, 2.2);
     b.loft(`drop${i}`, black, along([{ p: at3(q.p, w, -q.r * (1.4 + 2.2 * l)), x: 0.15, y: 0.15 }, { p: at3(q.p, w, -q.r * 0.4), x: q.r * 0.8, y: q.r * 0.8 }, { p: at3(q.p, w, q.r * 0.5), x: q.r, y: q.r }, { p: at3(q.p, w, q.r * 1.2), x: q.r * 0.4, y: q.r * 0.4 }], sq([1, 0, 0], w), 5), { cap: [true, true] });
@@ -567,7 +579,23 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
 export function paintCa(fr: CaFrame, view: PaintView, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = CA_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number]; b: Solid7; names: readonly string[]; piece: Int32Array } {
   const st = stage(view, C.ax, C.ay, C), b = solidOf(fr, yaw);
   const dr = paint7(b, st, [], C.w, C.h, null);
+  // (his rim: round him; not round ink that is in the air, where it is combed)
+  const { w: W, h: H, d } = dr.px, loose = fr.x.strands ? dr.names.map((n) => /^(strand|drop|spill)/.test(n)) : null;
+  const of = (k: number): number => { const n = dr.piece[k]; return n < 0 ? 0 : n < loose!.length && loose![n] ? 1 : 2; };
+  // (a dark line at a part's rim is of no part: it is that part's that it runs along)
+  const free = (k: number): boolean => {
+    if (of(k) > 0) return of(k) === 1;
+    const x = k % W; let ink = false;
+    for (let dy = -W; dy <= W; dy += W) for (let dx = -1; dx <= 1; dx++) { const j = k + dy + dx; if (j < 0 || j >= W * H || x + dx < 0 || x + dx >= W) continue; const q = of(j); if (q === 2) return false; if (q === 1) ink = true; }
+    return ink;
+  };
+  const was = loose ? Uint8ClampedArray.from(d) : null;
   if (!fr.p.rimless) edge(dr.px, ENEMY_RIM);
+  if (was) for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k++) if (!was[k * 4 + 3] && d[k * 4 + 3]) {
+    let his = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && was[(Y * W + X) * 4 + 3] && !free(Y * W + X)) his = true; }
+    if (!his) d.fill(0, k * 4, k * 4 + 4);
+  }
   return { px: dr.px, ax: C.ax, ay: C.ay, at: (p) => st.at(p) as [number, number], b, names: dr.names, piece: dr.piece };
 }
 export { CENSOR_STAND };

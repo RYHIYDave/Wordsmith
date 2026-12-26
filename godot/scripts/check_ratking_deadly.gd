@@ -222,6 +222,18 @@ func run(main, hero, d: String) -> void:
 						was = str(q[1])
 						g0 = float(q[0])
 					print("RKGREAT %s %s: %d great blows, the longest without one %.1f s, on the average %.1f s; over 6.5: %s" % [cls, hand, _great_log.size(), most, g0 / maxf(1.0, _great_log.size()), ", ".join(long_)])
+					# (the longest from the end of one great move to the beginning of the next)
+					var over := 0.0
+					var idle := 0.0
+					var all_ := 0.0
+					var n_ := 0
+					for q in _acts_log:
+						if not str(q[1]) in ["cens:stroke", "cens:blind", "cens:paint"]:
+							idle = maxf(idle, float(q[0]) - over)
+							all_ += float(q[0]) - over
+							n_ += 1
+							over = float(q[5]) if q.size() > 5 else float(q[0])
+					print("RKIDLE %s %s: from the end of a great move to the beginning of the next %.1f s on the average, %.1f at most" % [cls, hand, all_ / maxf(1.0, n_), idle])
 					_acts_log = []
 				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,

@@ -132,6 +132,8 @@ var _puffs: Array = []
 var _floor: Node2D
 var _scars: Array = []
 var lanes: Array = []
+## Where the heads struck the floor, ink on them: [at, f, r, no, t].
+var blots: Array = []
 var _cast: Array = []
 var _air: Node2D
 
@@ -238,6 +240,7 @@ func again() -> void:
 	lying = []
 	_scars = []
 	lanes = []
+	blots = []
 	_chips = []
 	_puffs = []
 	broken = {}
@@ -251,6 +254,10 @@ func again() -> void:
 	_tiles()
 	tell_light()
 	_floor.queue_redraw()
+
+
+## (whose crowns come off and spin: the king, the queen, the mother)
+const CROWNED := [3, 7, 15]
 
 
 ## Its picture for what it is now.
@@ -440,15 +447,16 @@ func smash(b: Dictionary, way: Vector2, hard := 1.0, by := "stroke", quiet := fa
 	broken[by] = int(broken.get(by, 0)) + 1
 	if int(b["is"]) == WHOLE:
 		throw({"who": b["who"], "at": at + way * 0.12, "z": float(b["z"]), "v": way.rotated(randf_range(-0.2, 0.2)) * randf_range(6.4, 8.8) * hard, "vz": randf_range(3.8, 5.2) * sqrt(hard), "bounces": 1})
-	_lump("breast%d" % (int(b["who"]) % 6), at + way * 0.1, float(b["h"]) + 0.3, way.rotated(randf_range(-0.7, 0.7)) * randf_range(3.2, 4.8) * hard, 2.0)
-	_lump("drum%d" % (int(b["i"]) % 6), at + way * 0.08, float(b["h"]) * 0.5, way.rotated(randf_range(0.5, 1.1) * (1.0 if randf() < 0.5 else -1.0)) * randf_range(2.4, 3.8) * hard, 1.5)
+	# (the head goes far; its breast and the drum of its column go over beside the stump: large pieces one can count)
+	_lump("breast%d" % (int(b["who"]) % 6), at + way * 0.1, float(b["h"]) + 0.2, way.rotated(randf_range(-0.6, 0.6)) * randf_range(2.0, 3.0) * hard, 1.0)
+	_lump("drum%d" % (int(b["i"]) % 6), at + way * 0.08, float(b["h"]) * 0.5, way.rotated(randf_range(0.6, 1.2) * (1.0 if randf() < 0.5 else -1.0)) * randf_range(2.0, 3.0) * hard, 0.8)
 	b["is"] = BROKE
 	b["r"] = R["stump"]
 	b["eyes"] = 0.0
 	b["eyes_to"] = 0.0
 	_pic(b)
-	_splinters(at, float(b["h"]) + 0.2, way, 12)
-	_dust(at, way, 6)
+	_splinters(at, float(b["h"]) + 0.2, way, 5)
+	_dust(at, way, 3)
 	_scar(at + way * 0.35, 0.62, false)
 	tell_light()
 	if not quiet:
@@ -468,27 +476,33 @@ func behead(b: Dictionary) -> int:
 	return int(b["who"])
 
 
+## THEIR SOUNDS (docs/audit/2026-12-26/sounds/censor_busts/HOW.md, each as loud as it was made): [which, how much more, no two within, no more of them in a second].
 const SOUNDS := {
-	"breaks": [["unfinished_breaks", -5.0], ["marble_slam", -8.0]],
-	"great": [["marble_slam", -5.0]],
-	"lands": [["golem_boulder", -13.0]],
-	"cracks": [["unfinished_rock", -9.0]],
-	"heads": [["marble_heave", -7.0]],
-	"falls": [["marble_slam", -9.0]],
+	"breaks": ["cenb_break", 0.0, 0.45, 2],
+	"great": ["cenb_great", -2.0, 0.6, 1],
+	"lands": ["cenb_land", 0.0, 0.16, 2],
+	"cracks": ["cenb_break", -6.0, 0.3, 2],
+	"crown": ["cenb_spin", 0.0, 14.0, 1],
+	"sign": ["cenb_crack", 0.0, 0.3, 2],
+	"heads": ["cenb_row", 0.0, 0.5, 1],
+	"hit": ["cenb_hit", 0.0, 0.07, 5],
+	"rolls": ["cenb_roll", 0.0, 0.1, 2],
+	"falls": ["cenb_land", 1.0, 0.05, 9],
 }
-## (the checks: every sound of theirs as it is asked for; no two of one sort at once)
 var _said := {}
 func heard(what: String, _at: Vector2, db := 0.0) -> void:
-	if clock - float(_said.get(what, -9.0)) < (0.09 if what != "lands" else 0.22):
+	var S: Array = SOUNDS[what]
+	var W: Array = _said.get(what, []).filter(func(t): return clock - float(t) < maxf(1.0, S[2]))
+	if W.size() >= int(S[3]) or (not W.is_empty() and clock - float(W[-1]) < float(S[2])):
 		return
-	_said[what] = clock
+	W.append(clock)
+	_said[what] = W
 	var sfx = P.main.sfx if P.main != null and P.main.get("sfx") != null else null
 	if sfx == null:
 		return
-	for s in SOUNDS[what]:
-		sfx.play(s[0], float(s[1]) + db)
-		if m != null and is_instance_valid(m) and m.h2 != null:
-			m.h2.heard.append([snappedf(m.h2.clock, 0.01), s[0], snappedf(float(s[1]) + db, 0.1), "a bust " + what])
+	sfx.play(S[0], float(S[1]) + db)
+	if m != null and is_instance_valid(m) and m.h2 != null:
+		m.h2.heard.append([snappedf(m.h2.clock, 0.01), S[0], snappedf(float(S[1]) + db, 0.1), "a bust " + what])
 
 
 ## A HEAD THAT FLIES: {who, at, z, v (tiles a second), vz, bounces (how often it comes down before it breaks), ink (it leaves a lane of ink), harm (asked with it where it meets the hero),
@@ -506,14 +520,6 @@ func throw(h: Dictionary) -> Dictionary:
 	h["left"] = int(h.get("bounces", 1))
 	h["rolls"] = false
 	h["gone"] = 0.0
-	if h.get("ink", false):
-		# (its tail is behind it, and behind whatever stands before them both)
-		var n := Node2D.new()
-		n.show_behind_parent = true
-		s.add_child(n)
-		h["tail"] = []
-		h["wet"] = n
-		n.draw.connect(_draw_tail.bind(h, n))
 	flying.append(h)
 	_show_head(h)
 	return h
@@ -528,8 +534,6 @@ func _show_head(h: Dictionary) -> void:
 	s.position = Iso.to_screen(h["at"].x, h["at"].y)
 	s.offset = (-Vector2(p[4], p[5]) - Vector2(0, maxf(0.27, float(h["z"])) * ZPX)).round()
 	s.self_modulate = Color(P._light_at(h["at"]), 0, 0, 1)
-	if h.has("wet"):
-		h["wet"].queue_redraw()
 
 
 func _step_heads(dt: float) -> void:
@@ -543,8 +547,6 @@ func _step_heads(dt: float) -> void:
 
 
 const HEAD_R := 0.28
-## So long the ink hangs in the air behind a head that he swept off, a wet rope of it as behind his brush, thin at its end and falling in drops.
-const TAIL := 0.27
 func _step_head(h: Dictionary, dt: float) -> bool:
 	h["t"] += dt
 	if h.has("wait"):
@@ -580,18 +582,24 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 	h["z"] = float(h["z"]) + float(h["vz"]) * dt
 	if h.get("ink", false):
 		_lane(h)
-		var W: Array = h["tail"]
-		W.append([h["at"], h["z"], h["t"], randf()])
-		while W.size() > 2 and float(h["t"]) - float(W[0][2]) > TAIL:
-			W.pop_front()
 	if float(h["z"]) <= HEAD_R:
 		h["z"] = HEAD_R
 		if float(h["vz"]) < -1.3:
 			# (it comes down: the flag under it breaks, stones jump)
 			h["left"] = int(h["left"]) - 1
-			_scar(to, 0.42, true)
-			_splinters(to, 0.05, v.normalized(), 5)
-			heard("lands", to, clampf(-float(h["vz"]) * 1.5 - 4.0, -8.0, 3.0))
+			var n: int = h.get("times", 0)
+			h["times"] = n + 1
+			if n == 0:
+				_scar(to, 0.42, true)
+			_splinters(to, 0.05, v.normalized(), 3 if n == 0 else 1)
+			if h.get("ink", false):
+				# (HEAVY, AND WET: where it strikes the floor it leaves its mark there, each smaller than the one before)
+				if n < 4:
+					blots.append({"at": to + v.normalized() * 0.1, "f": v.normalized(), "r": [0.46, 0.34, 0.25, 0.18][n], "no": randi() % 997, "t": 0.0})
+				_drops(to, v.normalized(), 7 - n * 2)
+				heard("hit", to, -4.0 * n)
+			else:
+				heard("lands", to, clampf(-float(h["vz"]) * 1.2 - 5.0, -7.0, 0.0))
 			if h.get("landed") is Callable:
 				(h["landed"] as Callable).call(h)
 			if int(h["left"]) < 0 and not h.get("lasts", false):
@@ -601,6 +609,8 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 			h["v"] = v * float(h.get("keeps", 0.86))
 		else:
 			h["vz"] = 0.0
+			if not h["rolls"] and h.get("ink", false) and v.length() > 3.0:
+				heard("rolls", to)
 			h["rolls"] = true
 			h["v"] = v * exp(-dt * float(h.get("drag", 1.5)))
 			if (h["v"] as Vector2).length() < 0.7 and not h.get("lasts", false):
@@ -613,9 +623,13 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 ## A head breaks: in three, and they lie there.
 func _crack(h: Dictionary, on := Vector2.ZERO) -> void:
 	var at: Vector2 = h["at"]
-	heard("cracks", at)
-	_splinters(at, float(h["z"]), on, 7)
-	_dust(at, on, 3)
+	# (what was only thrown off its column comes down; what he swept at the hero bursts)
+	if not h.get("mute", false):
+		heard("cracks" if h.get("ink", false) else "lands", at)
+	if int(h["who"]) in CROWNED and not h.has("q"):
+		heard("crown", at)
+	_splinters(at, float(h["z"]), on, 3)
+	_dust(at, on, 2)
 	var a := randf() * TAU
 	if h.has("q"):
 		_bit(int(h["who"]), int(h["q"]), at, maxf(0.15, float(h["z"]) - 0.1), on * randf_range(1.5, 2.6) + Vector2.from_angle(a) * 0.7, randf_range(0.8, 1.8))
@@ -730,7 +744,13 @@ func _push(who: Vector2, r: float, dt: float) -> void:
 func _splinters(at: Vector2, z: float, way: Vector2, n: int) -> void:
 	for i in n:
 		var f := way.rotated(randf_range(-0.9, 0.9)) * randf_range(1.5, 6.0) + Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1.1)
-		_chips.append({"at": at, "z": z + randf() * 0.4, "v": f, "vz": randf_range(1.2, 4.6), "t": 0.0, "s": randf_range(2.0, 5.5) if i % 3 > 0 else randf_range(5.0, 8.0), "k": randi() % 97, "red": randf() < 0.35, "long": randf_range(0.7, 1.3)})
+		_chips.append({"at": at, "z": z + randf() * 0.4, "v": f, "vz": randf_range(1.2, 4.6), "t": 0.0, "s": randf_range(3.5, 6.0) if i % 2 > 0 else randf_range(6.5, 9.5), "k": randi() % 97, "red": randf() < 0.35, "long": randf_range(0.7, 1.3)})
+
+
+## Ink that a blow on the floor throws forward, low.
+func _drops(at: Vector2, way: Vector2, n: int) -> void:
+	for i in maxi(0, n):
+		_chips.append({"at": at, "z": 0.05, "v": way.rotated(randf_range(-0.8, 0.8)) * randf_range(1.2, 4.2), "vz": randf_range(1.0, 2.8), "t": 0.0, "s": randf_range(2.5, 5.5), "k": randi() % 97, "ink": true, "red": false, "long": 1.0})
 
 
 func _dust(at: Vector2, way: Vector2, n: int) -> void:
@@ -783,6 +803,12 @@ func _draw_air() -> void:
 	for p in _chips:
 		var q := Marks._at(p["at"], float(p["z"]) * ZPX)
 		var s: float = p["s"]
+		if p.has("ink"):
+			# (a drop, drawn out along its way)
+			var g := Marks._at(p["at"] - (p["v"] as Vector2) * 0.03, maxf(0.0, float(p["z"]) - float(p["vz"]) * 0.03) * ZPX)
+			_air.draw_line(g.round(), q.round(), Color("#080b19"), s * 0.55)
+			_air.draw_circle(q.round(), s * 0.5, Color("#080b19"))
+			continue
 		var a: float = float(p["k"]) + float(p["t"]) * (9.0 + float(p["k"]) * 0.1)
 		var C: Array = B if p["red"] else A
 		var e := Vector2(cos(a), sin(a)) * s * float(p["long"]) * 0.6
@@ -790,51 +816,6 @@ func _draw_air() -> void:
 		var k := 1.0 - 0.45 * deep
 		_air.draw_colored_polygon(PackedVector2Array([q - e, q + f * 0.8, q + e * 1.1, q - f]), _by(C[1], k))
 		_air.draw_colored_polygon(PackedVector2Array([q - e, q + f * 0.8, q + e * 0.2]) if f.y < 0.0 else PackedVector2Array([q - e, q - f, q + e * 0.2]), _by(C[0], k))
-
-
-const WET := [Color("#88456b"), Color("#080b19"), Color("#1a2743"), Color("#9cb3dd")]
-func _draw_tail(h: Dictionary, on: Node2D) -> void:
-	var W: Array = h["tail"]
-	var v: Vector2 = h["v"]
-	var o: Vector2 = h["node"].position
-	if W.size() < 3 or v.length() < 2.0:
-		return
-	# (where it was, each piece fallen since, and swung a little; from its end to where the head begins)
-	var pts := PackedVector2Array()
-	var wide := PackedFloat32Array()
-	for i in W.size():
-		var age: float = float(h["t"]) - float(W[i][2])
-		var u := age / TAIL
-		var q := Marks._at(W[i][0], maxf(0.1, float(W[i][1]) - 3.2 * age * age) * ZPX)
-		if q.distance_to(Marks._at(h["at"], float(h["z"]) * ZPX)) < 9.0:
-			break
-		pts.append(q - o + Vector2(0, 3.0 * sin(float(h["turn"]) * 5.0 + u * 7.0) * u))
-		wide.append((1.0 - u) * 11.0 * (0.72 + 0.5 * float(W[i][3])) + 1.0)
-	if pts.size() < 2:
-		return
-	var k := 1.0 - 0.35 * dark
-	for lay in 3:
-		for i in pts.size() - 1:
-			var d := (pts[i + 1] - pts[i])
-			var far := d.length()
-			var n := maxi(1, ceili(far / 3.0))
-			for j in n:
-				var f := (j + 0.5) / n
-				var w := lerpf(wide[i], wide[i + 1], f)
-				var p := pts[i] + d * f
-				# (its first third is drops already)
-				if i + f < pts.size() * 0.34 and (i * 7 + j) % 3 == 0:
-					continue
-				if lay == 0:
-					on.draw_rect(Rect2((p - Vector2.ONE * (w * 0.5 + 1.0)).round(), Vector2.ONE * roundf(w + 2.0)), _by(WET[0], k))
-				elif lay == 1:
-					on.draw_rect(Rect2((p - Vector2.ONE * w * 0.5).round(), Vector2.ONE * roundf(w)), _by(WET[1], k))
-				elif w > 4.0:
-					on.draw_rect(Rect2((p + Vector2(-w * 0.3, -w * 0.36)).round(), Vector2(roundf(w * 0.5), 2.0)), _by(WET[3] if (i + j) % 4 == 0 else WET[2], k))
-	# (and what drips off it)
-	for i in range(0, pts.size() - 1, 2):
-		var u := 1.0 - float(i) / pts.size()
-		on.draw_rect(Rect2((pts[i] + Vector2(3.0 * float(W[i][3]) - 1.5, 5.0 + 13.0 * u * float(W[i][3]))).round(), Vector2(2, 3)), _by(WET[1], k))
 
 
 static func _by(c: Color, k: float) -> Color:
@@ -896,8 +877,8 @@ func _draw_scar(s: Dictionary) -> void:
 			if j % 2 == 0:
 				_floor.draw_line(p0 + Vector2(0, w + 0.5), p1 + Vector2(0, w + 0.5), Color(0.78, 0.83, 0.9, 0.3), 1.0)
 		return
-	# (grit: pale, most of it close by)
-	for j in 26:
+	# (grit: pale, a little of it, close by)
+	for j in 9:
 		var a := TAU * _h(j, k)
 		var d := r * pow(_h(j, k + 1), 0.7) * 1.25
 		var q := (c + Vector2(cos(a), sin(a) * 0.5) * d).round()
@@ -989,7 +970,8 @@ func _process(dt: float) -> void:
 					p["v"] = (p["v"] as Vector2) * 0.0
 	_chips = _chips.filter(func(p): return float(p["t"]) < 0.5 and (float(p["z"]) > 0.0 or float(p["t"]) < 0.42))
 	_puffs = _puffs.filter(func(p): return float(p["t"]) < float(p["for"]))
-	for q in lanes:
+	for q in lanes + blots:
 		q["t"] += dt
 	lanes = lanes.filter(func(q): return float(q["t"]) < 9.0)
+	blots = blots.filter(func(q): return float(q["t"]) < 9.0)
 	_air.queue_redraw()

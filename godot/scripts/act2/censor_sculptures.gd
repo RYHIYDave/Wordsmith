@@ -88,6 +88,16 @@ func begun(m) -> void:
 	super(m)
 
 
+## ONE OF THE SCULPTURES' OWN SOUNDS (docs/audit/2026-12-26/sounds/censor_busts/HOW.md), as loud as it was made, `db` more; never more than two of his begun in a second (say).
+func stone(m, name: String, db := 0.0, light_ := false) -> void:
+	_said = _said.filter(func(t): return clock - t < 1.0)
+	if _said.size() >= (1 if light_ else 2):
+		return
+	_said.append(clock)
+	heard.append([snappedf(clock, 0.01), name, db, "Censor"])
+	m.mgr.sfx.play(name, db)
+
+
 func later(sec: float, what: Callable) -> void:
 	_late.append([clock + sec, what])
 
@@ -284,7 +294,7 @@ func start(m, a: Dictionary, hero) -> void:
 				b["ink_to"] = 0.9
 				b["shake"] = 0.4
 				b["held"] = true
-			say(m, "pitch_pour", 0.5)
+			act["cracked"] = 0
 		"cens:cross":
 			act["lane"] = _lane_through(m, hero, m.world, Vector2.ZERO)
 			act["n"] = 0
@@ -299,7 +309,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"cens:bodies":
 			_giving(m, a, t0, t1, hero)
 		_:
-			if str(a["id"]) in ["cens:hush", "cens:flood"] and crossed(t0, t1, a["hit"]):
+			if str(a["id"]) in ["cens:hush", "cens:flood", "cens:take"] and crossed(t0, t1, a["hit"]):
 				_great()
 			var was: float = light.shafts.reduce(func(x, y): return x + float(y), 0.0)
 			super(m, a, t0, t1, dt, hero)
@@ -318,6 +328,7 @@ func _stroke_long() -> float:
 
 func end(m, a: Dictionary, hero) -> void:
 	super(m, a, hero)
+	_logged()
 	var id := str(a["id"])
 	for b in (Busts.live.list if Busts.here() else []):
 		b.erase("held")
@@ -334,12 +345,22 @@ func end(m, a: Dictionary, hero) -> void:
 		next = I_HEADS
 		rest = 0.1
 		plain = 0
+	elif id == "cens:blind":
+		# (he has been struck long enough: all the ink of the hall to him)
+		rest = 0.15
 	elif next != 0 and id != "cens:stroke":
 		# (between two great ones he is there to be struck)
 		rest = randf_range(0.75, 1.15)
 
 
+## (the checks: when it was over)
+func _logged() -> void:
+	if not log_.is_empty() and log_[-1].size() == 5:
+		log_[-1].append(snappedf(clock, 0.1))
+
+
 func broken(m, a: Dictionary, hero) -> void:
+	_logged()
 	for p in m.mgr.perils.list:
 		if str(p.get("a1", "")) in ["sculp:lane", "sculp:ride"] and p.get("src") == m and float(p["t"]) < 0.0:
 			p["dur"] = -9.0
@@ -559,8 +580,12 @@ func _heads_roll(m, a: Dictionary, dt: float, hero) -> void:
 		return
 	_pic(m, "sweep", s)
 	m.face = R["f"]
-	if was < 0.62 and s >= 0.62:
-		say(m, "censor_brush_up", 0.8, true)
+	# (the sign: a crack over their faces, and another; then the brush, fastest as it meets their necks)
+	if int(act.get("cracked", 0)) < 2 and s > 0.12 + 0.4 * int(act.get("cracked", 0)):
+		act["cracked"] = int(act.get("cracked", 0)) + 1
+		Busts.live.heard("sign", m.world)
+	if was < float(ROLL["hit"]) - 0.45 and s >= float(ROLL["hit"]) - 0.45:
+		stone(m, "cenb_swing")
 	if was < float(ROLL["hit"]) and s >= float(ROLL["hit"]):
 		_let_go_heads(m, a, R, hero)
 	if s >= float(ROLL["sweep"]):
@@ -616,7 +641,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 			var fp := Vector2(lane["fx"], lane["fy"])
 			var h: Dictionary = Busts.live.take_up(b)
 			Busts.live._splinters(b["at"], 0.1, fp, 4)
-			h.merge({"v": fp * float(ROLL["speed"]) * randf_range(0.98, 1.12), "vz": randf_range(2.6, 3.8), "bounces": 9, "springs": 0.4, "keeps": 0.88, "drag": 0.7, "ink": true, "past": [], "by": "head", "wait": 0.03 * i, "harm": _head_meets.bind(m, hero, lane, volley)})
+			h.merge({"v": fp * float(ROLL["speed"]) * randf_range(0.98, 1.12), "vz": randf_range(2.6, 3.8), "bounces": 9, "springs": 0.4, "keeps": 0.88, "drag": 0.7, "ink": true, "past": [], "by": "head", "wait": 0.03 * i, "harm": _head_meets.bind(m, hero, lane, volley), "broke": _lane_over.bind(lane)})
 			Busts.live.throw(h)
 			continue
 		b.erase("held")
@@ -629,12 +654,17 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 		Busts.live._splinters(b["at"], z - 0.3, f, 6)
 		Busts.live._dust(b["at"], f, 2)
 		Busts.live.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.12, "z": z, "v": f * float(ROLL["speed"]) * randf_range(0.96, 1.06), "vz": randf_range(0.6, 1.5), "bounces": 9, "lasts": false, "springs": 0.46, "keeps": 0.9, "drag": 0.34, "ink": true,
-			"past": past, "by": "head", "wait": 0.035 * i, "harm": _head_meets.bind(m, hero, lane, volley)})
+			"past": past, "by": "head", "wait": 0.035 * i, "harm": _head_meets.bind(m, hero, lane, volley), "broke": _lane_over.bind(lane)})
 	act["laid"] = []
+
+
+func _lane_over(_h, lane: Dictionary) -> void:
+	lane["front"] = 1e3
 
 
 ## Whether the head `h` has met the hero.
 func _head_meets(h: Dictionary, m, hero, lane: Dictionary, volley: Dictionary) -> bool:
+	lane["front"] = ((h["at"] as Vector2) - Vector2(lane["x"], lane["y"])).dot(Vector2(lane["fx"], lane["fy"]))
 	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > 0.6 or float(h["z"]) > 1.5 or not open_to(hero):
 		return false
 	if not volley["struck"]:
@@ -767,7 +797,8 @@ func _riding(m, a: Dictionary, dt: float, hero) -> void:
 				act["s"] = 0.0
 				p["over"] = p["t"]
 				hero.kick(3.0)
-				say(m, "censor_ink_great", 0.9)
+				# (the wake comes down behind him)
+				later(0.3, stone.bind(m, "cenb_splash", 2.0))
 		3:
 			# (he stands, the brush still down, while the wake falls behind him)
 			_pic(m, "brace", 1.0 + minf(0.18, s))
@@ -831,7 +862,7 @@ func _giving(m, _a: Dictionary, t0: float, t1: float, hero) -> void:
 		if crossed(t0, t1, at):
 			hero.kick(2.0)
 			_great()
-			say(m, "censor_ink", 0.9)
+			later(0.2, stone.bind(m, "cenb_splash"))
 			var tip: Vector2 = Anew.brush(m)
 			var all: Array = Busts.live.standing(int(W[0]["g"]), Busts.LESS)
 			peril(m, "sculp:flung", m.world, {"dur": 0.5, "done": 1, "sx": tip.x, "sy": tip.y, "to": all.map(func(b): return Vector3(b["at"].x, b["at"].y, b["z"])), "no": randi()})
@@ -865,7 +896,7 @@ func _stands_up(m, b: Dictionary, n: int) -> void:
 	if who < 0:
 		return
 	peril(m, "sculp:puddle", at, {"dur": 2.4, "a": 0.62, "no": randi(), "done": 1})
-	say(m, "pitch_pour", 0.6)
+	stone(m, "cenb_rise")
 	Bodies.raise_one(m, at, who, from, TAU * n / 3.0 + 0.6)
 
 
@@ -878,7 +909,7 @@ func held_at(hero, _body) -> void:
 	_held_was = clock
 	var m = _me2
 	hero.kick(2.0)
-	say(m, "censor_ink", 0.7)
+	stone(m, "cenb_grab")
 	if act == null:
 		next = 0
 		rest = 0.0

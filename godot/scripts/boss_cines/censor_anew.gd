@@ -48,10 +48,12 @@ const ENTRANCE := {
 	"no_ring": true,
 	"zoom": 1.5, "ease": 7.0,
 	"beats": [
-		{"t": TURN + 0.02, "do": "sound", "name": "chained_stone", "db": -13.0},
+		{"t": TURN + 0.02, "do": "sound", "name": "cenb_crack", "db": -1.0},
 		{"t": LIT, "do": "sound", "name": "censor_eyes", "db": -7.0},
-		{"t": RISE + 0.1, "do": "sound", "name": "marble_heave", "db": -15.0},
-		{"t": HIT - 0.2, "do": "sound", "name": "censor_brush", "db": 2.0},
+		{"t": RISE - 0.1, "do": "sound", "name": "cenb_wakes", "db": 0.0},
+		{"t": UP - 0.92, "do": "sound", "name": "cenb_gets_up", "db": 0.0},
+		{"t": HIT - 0.45, "do": "sound", "name": "cenb_swing", "db": 1.0},
+		{"t": HIT, "do": "sound", "name": "cenb_row", "db": 0.0},
 		{"t": HIT, "do": "kick", "n": 6.0},
 		{"t": HIT, "do": "hold", "secs": 0.05},
 	],
@@ -370,9 +372,9 @@ void fragment() {
 				_roll["down"] = true
 				B._scar(from + way * gone, 0.42, true)
 				B._splinters(from + way * gone, 0.05, way, 6)
-				B.heard("lands", from, 4.0)
+				B.heard("lands", from, 3.0)
+				B.heard("rolls", from, 3.0)
 				m.mgr.hero.kick(2.5)
-				m.mgr.sfx.play("golem_boulder", -15.0)
 		var K: Dictionary = B.told["king"]
 		if not _roll.has("node"):
 			var n := Sprite2D.new()

@@ -93,6 +93,8 @@ export interface CaMove {
   throws?: readonly [number, number];
   /** When its point strikes the stone. */
   splash?: number;
+  /** The ink it throws leaves the whole length of the hair, combed (censor_anew.ts Ext.strands). */
+  combed?: true;
   pose: (t: number) => Pose;
 }
 
@@ -291,6 +293,7 @@ const swept = (t0: number): Beat[] => [
 ];
 export const SWEEP_TOP = 0.967;
 const sweep: CaMove = {
+  combed: true,
   long: 2.4, fps: 30, n: 72, throws: [SWEEP_TOP + 0.02, SWEEP_TOP + 0.24],
   pose: beats(2.4, [
     [0.42, WOUND, 'io'],
@@ -301,6 +304,7 @@ const sweep: CaMove = {
 };
 // THE CROSS, OVER THE WHOLE FLOOR: the brush up over his head and driven down into the stone before him; and he goes after it, bent over it, his whole weight on it, the robe flat behind him
 const brace: CaMove = {
+  combed: true,
   long: 1.2, fps: 30, n: 36, splash: 0.7,
   pose: beats(1.2, [
     [0.34, { hx: -9, hz: 13, lean: -20, headUp: -2, rx: 6, ry: -12, rz: 118, az: 0, el: 114, two: -0.6, on: 1, ruff: 1, flare: 0.7, eRx: 0.4, eRy: -1, eRz: 0, eLx: 0.4, eLy: 1, eLz: 0 }, 'io'],
@@ -313,11 +317,13 @@ const brace: CaMove = {
 };
 const RIDE = 0.5;
 const ride: CaMove = {
+  combed: true,
   long: RIDE, fps: 16, n: 8, loop: true, go: 9 * TILE3,
   pose: (t) => { const a = (t / RIDE) * Math.PI * 2; return { ...REST, hx: 22 + 1.5 * Math.sin(a), hy: 1.2 * Math.sin(a * 2), hz: -14 + 1.6 * Math.sin(a * 2), lean: 52 + 1.6 * Math.sin(a * 2 + 1), headUp: 45, twist: 3 * Math.sin(a), rx: 40, ry: -18, rz: 54 + Math.sin(a * 2), az: 5 + 3 * Math.sin(a), el: -35 + 1.5 * Math.sin(a * 2), grip: 0.42, two: -0.6, on: 1, press: 1, flare: 0.6, ruff: 0.25 + 0.06 * Math.sin(a * 2), eRx: 0.4, eRy: -1, eRz: -0.3, eLx: 0.4, eLy: 1, eLz: -0.3 }; },
 };
 // HE GIVES THEM BODIES: the brush whipped out over his left shoulder and over his right, a rope of ink off it each time; and then his hand comes up, and they come up with it
 const fling: CaMove = {
+  combed: true,
   long: 2.1, fps: 30, n: 63, throws: [0.36, 0.5],
   pose: beats(2.1, [
     [0.3, { hx: -8, hz: -10, lean: 6, spin: -34, twist: -48, headTurn: 50, rx: -4, ry: -46, rz: 78, az: -132, el: 8, grip: 0.22, on: 0, lx: 26, ly: 18, lz: 74, ruff: 0.8, flare: 0.4, eLy: 1, eLz: -0.2 }, 'io'],
@@ -339,6 +345,7 @@ const STATUE: Partial<Pose> = { hz: -37, lean: 9, headUp: 3, rx: -10, ry: -21, r
 export const ROW_T = { turn: 0.2, turned: 0.62, lit: 0.72, rise: 1.0, up: 2.05, top: 2.4, long: 4.0 };
 const LOOKS = 46;
 const row: CaMove = {
+  combed: true,
   long: ROW_T.long, fps: 30, n: Math.round(ROW_T.long * 30), throws: [ROW_T.top + 0.02, ROW_T.top + 0.24],
   pose: ((): ((t: number) => Pose) => {
     const f = beats(ROW_T.long, [
@@ -364,7 +371,9 @@ export const CA_MORE = ['sweep', 'brace', 'ride', 'fling', 'row'] as const;
 export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'cross', 'take', 'hush', 'self', 'cover', 'paint', 'flood', 'die'] as const;
 
 // --- WHAT HANGS, AND WHAT IS THROWN ---------------------------------------------------------------------------------------------------------------------------
-interface Bit { p: V3; v: V3; t: number; k: number; drop: boolean; r: number }
+interface Bit { p: V3; v: V3; t: number; k: number; drop: boolean; r: number; s?: number }
+/** The strands of combed ink: where on the hair each leaves it (0: its point), how thick, how long it lasts, seconds. Unequal: two heavy tongues, what runs beside them, and threads. */
+const COMB: readonly (readonly [number, number, number])[] = [[0, 1.5, 0.15], [0.12, 5.4, 0.25], [0.29, 2.3, 0.31], [0.37, 1.1, 0.2], [0.5, 4.4, 0.21], [0.66, 1.4, 0.27], [0.76, 2.4, 0.16]];
 const EXTS = new Map<CaMove, Ext[]>();
 const G = 520;
 /** Turned on the floor by `deg`. */
@@ -372,18 +381,19 @@ const spun = (v: V3, deg: number): V3 => { const c = Math.cos(deg * D), s = Math
 function extOf(m: CaMove): Ext[] {
   const have = EXTS.get(m);
   if (have) return have;
-  const dt = 1 / 240, out: Ext[] = [], lead = m.loop ? m.long * 2 : 0.6;
+  // (combed ink runs on a round curve: his pose is asked for four times as often)
+  const RATE = m.combed ? 480 : 120, dt = 1 / 240, out: Ext[] = [], lead = m.loop ? m.long * 2 : 0.6;
   const memo = new Map<number, { hip: V3; tip: V3; ax: V3; wr: V3; wl: V3; tw: number }>();
   const at0 = (k: number): { hip: V3; tip: V3; ax: V3; wr: V3; wl: V3; tw: number } => {
     let g = memo.get(k);
     if (!g) {
-      const t = k / 120, p = censorOf(m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long))), B = brushAt(p);
+      const t = k / RATE, p = censorOf(m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long))), B = brushAt(p);
       memo.set(k, (g = { hip: p.hip, tip: B.tip, ax: B.axis, wr: add(p.handR, p.hip), wl: add(p.handL, p.hip), tw: p.twist * 0.55 }));
     }
     return g;
   };
   const at = (t: number): ReturnType<typeof at0> => {
-    const a = Math.floor(t * 120), k = t * 120 - a, g = at0(a), h = at0(a + 1);
+    const a = Math.floor(t * RATE), k = t * RATE - a, g = at0(a), h = at0(a + 1);
     // (turned with him: what hangs is left behind by his turning too)
     const sp = m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long)).spin, q = (v: V3): V3 => spun(v, sp);
     return { hip: q(lerp3(g.hip, h.hip, k)), tip: q(lerp3(g.tip, h.tip, k)), ax: q(norm(lerp3(g.ax, h.ax, k))), wr: q(lerp3(g.wr, h.wr, k)), wl: q(lerp3(g.wl, h.wl, k)), tw: mixn(g.tw, h.tw, k) + sp };
@@ -405,7 +415,7 @@ function extOf(m: CaMove): Ext[] {
   const X0 = -lead * (m.go ?? 0), w0 = (v: V3): V3 => add(v, [X0, 0, 0]);
   const knee = mass(w0(foot(g0, 0.8)), 150, 15, 12), hem = mass(w0(foot(g0, 0.62)), 62, 12, 24), slR = mass(w0(g0.wr), 130, 11, 13), slL = mass(w0(g0.wl), 130, 11, 13), hair = mass(w0(g0.tip), 900, 34, HAIR * 0.78);
   let a1 = g0.tw, a2 = g0.tw, v1 = 0, v2 = 0, past = g0.tip, press = 0;
-  const bits: Bit[] = [];
+  const bits: Bit[] = [], teeth: V3[] = COMB.map(() => g0.tip);
   let next = 0, kk = 0;
   const steps = Math.round((lead + m.long) / dt) + 2;
   for (let n = 0; n <= steps && out.length < m.n; n++) {
@@ -417,7 +427,19 @@ function extOf(m: CaMove): Ext[] {
     past = end;
     const pz = m.pose(m.loop ? ((t % m.long) + m.long) % m.long : clamp(t, 0, m.long));
     press += (Math.max(pz.press, clamp((3 - end[2]) / 14) * 0.5) - press) * 0.12;
-    if (m.throws && t >= m.throws[0] && t <= m.throws[1]) {
+    if (m.combed) {
+      // (from each place of the hair, from its point up, a strand of its own; and drops between them)
+      const flows = !!m.throws && t >= m.throws[0] && t <= m.throws[1];
+      if (flows) kk++;
+      for (let j = 0; j < COMB.length; j++) {
+        const f = 1 - COMB[j][0], q = add(sub(g.tip, mul(g.ax, HAIR * (1 - f))), mul(perp, f * f)), go = mul(sub(q, teeth[j]), 1 / dt);
+        teeth[j] = q;
+        if (!flows) continue;
+        const v = mul(go, Math.min(0.42, 330 / Math.max(1, len(go))));
+        bits.push({ p: [q[0], q[1], Math.max(2, q[2])], v: add(v, [0, 0, 24]), t, k: kk, drop: false, r: 1, s: j });
+        if ((kk + j) % 5 === 0) bits.push({ p: q, v: add(mul(v, 0.8 + 0.7 * hash(kk, j, 91)), [(hash(kk, j, 92) - 0.5) * 120, (hash(kk, j, 93) - 0.5) * 120, 80 * hash(kk, j, 94)]), t, k: kk, drop: true, r: 1.2 + 2.6 * hash(kk, j, 90) ** 2 });
+      }
+    } else if (m.throws && t >= m.throws[0] && t <= m.throws[1]) {
       const v = mul(vel, Math.min(0.5, 460 / Math.max(1, len(vel))));
       bits.push({ p: [end[0], end[1], Math.max(3, end[2])], v: add(v, [0, 0, 30]), t, k: kk++, drop: false, r: 6.2 });
       for (let z = 0; z < 2; z++) bits.push({ p: end, v: add(mul(v, 0.55 + 0.7 * hash(kk + 500 * z, 1, 91)), [(hash(kk + 500 * z, 2, 91) - 0.5) * 150, (hash(kk + 500 * z, 3, 91) - 0.5) * 150, 90 * hash(kk + 500 * z, 4, 91)]), t, k: kk, drop: true, r: 1.1 + 2.6 * hash(kk + 500 * z, 5, 91) ** 2 });
@@ -429,7 +451,7 @@ function extOf(m: CaMove): Ext[] {
     if (t < next / m.fps - 1e-9) continue;
     next++;
     const fly = (b: Bit, age: number): V3 => { const s = (1 - Math.exp(-1.6 * age)) / 1.6; return [b.p[0] + b.v[0] * s, b.p[1] + b.v[1] * s, b.p[2] + b.v[2] * s - 0.5 * G * age * age]; };
-    const rope: Ext['rope'] = [], drops: Ext['drops'] = [], spill: Ext['spill'] = [];
+    const rope: Ext['rope'] = [], drops: Ext['drops'] = [], spill: Ext['spill'] = [], strands: { p: V3; r: number }[][] = Array.from({ length: m.combed ? COMB.length : 0 }, () => []);
     for (const b of bits) {
       const age = t - b.t, p = fly(b, age);
       // (far out it is no more than a dot: gone)
@@ -437,6 +459,14 @@ function extOf(m: CaMove): Ext[] {
       if (b.drop) {
         if (p[2] > 1) drops.push({ p, r: b.r, v: [b.v[0], b.v[1], b.v[2] - G * age] });
         else { const f = Math.max(0, (b.v[2] + Math.sqrt(b.v[2] ** 2 + 2 * G * Math.max(0, b.p[2]))) / G), gone = age - f; if (gone < 0.42 && b.r > 1.2) spill.push({ p: fly(b, Math.min(age, f)), r: b.r * 1.7 * (1 - gone / 0.42) + 0.6 }); }
+        continue;
+      }
+      if (b.s !== undefined) {
+        // (each strand its own length; broad where it leaves, one wet band; then gaps between them, then threads, torn; the last of them drops)
+        const j = b.s, life = COMB[j][2] * (0.85 + 0.3 * hash(b.k >> 3, j, 95)), u = age / life;
+        const torn = p[2] < 0.8 || u >= 1 || hash(b.k >> 1, j, 97) < 0.75 * clamp((u - 0.45) / 0.55) ** 1.2;
+        strands[j].push({ p, r: torn ? 0 : 0.45 + COMB[j][1] * (1 - u) ** 0.8 * (0.78 + 0.3 * hash(b.k >> 3, j, 96)) });
+        if (torn && p[2] > 1 && age < life + 0.2 && (b.k + j * 3) % 6 === 0) drops.push({ p, r: 1.3 + 1.9 * hash(b.k, j, 98), v: [b.v[0], b.v[1], b.v[2] - G * age] });
         continue;
       }
       // (the rope: thinnest where it wears through, which it does more and more)
@@ -453,10 +483,12 @@ function extOf(m: CaMove): Ext[] {
     // (told as he himself has it: the solid is turned with him once more)
     const q = pz, un = (v: V3): V3 => spun(v, -q.spin), lagOf = (a: number): number => clamp(a - q.spin, -75, 75);
     for (const z of rope) z.p = un(z.p);
+    for (const S of strands) for (const z of S) z.p = un(z.p);
     for (const z of drops) { z.p = un(z.p); z.v = un(z.v); }
     for (const z of spill) z.p = un(z.p);
     const oh = un(oH);
     const e: Ext = { ...STILL, knee: un(oK), hem: [oh[0], oh[1], clamp(oh[2], -3, 14)], kneeTurn: lagOf(a1), hemTurn: lagOf(a2), slR: un(oR), slL: un(oL), hair: un(perp), splay: clamp(0.75 * press + 0.5 * Math.max(0, len(perp) / HAIR - 0.12)), rope, drops, spill, bare: q.bare, open: q.open, pale: q.pale };
+    if (m.combed) e.strands = strands;
     out.push(e);
   }
   EXTS.set(m, out);

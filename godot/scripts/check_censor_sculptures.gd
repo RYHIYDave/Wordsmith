@@ -497,29 +497,46 @@ func _go(way: Vector2) -> void:
 	super(way)
 
 
-## Whether he is struck at `p` within `soon` seconds; the new moves too: a head's lane till the head is by, the lane he rides till he is by.
-func _hot(p: Vector2, soon: float) -> bool:
-	if super(p, soon):
-		return true
+## HE IS NO MACHINE: of what is told he minds most, not all (from far more of it; with little life left everything).
+func _minds(q: Dictionary) -> bool:
+	if not q.has("mind"):
+		q["mind"] = randf() < (0.8 if M._arg("far") == "1" else 0.55)
+	return q["mind"] or h.life < h.max_life * 0.45
+
+
+## Whether he is struck at `p` within `soon` seconds, as he sees it: a stroke that is told; a head's lane till the head is by, the lane he rides till he is by; `lying`: ink that lies there too.
+func _hot(p: Vector2, soon: float, lying := true) -> bool:
 	for q in M._monsters.perils.list:
 		var a1 := str(q.get("a1", ""))
-		if a1 != "sculp:lane" and a1 != "sculp:ride":
+		if not a1 in ["sculp:lane", "sculp:ride", "cens:stroke"]:
 			continue
 		var o := Vector2(q["x"], q["y"])
 		var f := Vector2(q["fx"], q["fy"])
 		var u := (p - o).dot(f)
-		if u < -0.7 or u > float(q["a"]) + 0.6 or absf((p - o).cross(f)) > (0.72 if a1 == "sculp:lane" else float(q["w"]) + 0.42):
+		var half: float = 0.72 if a1 == "sculp:lane" else float(q["w"]) + 0.38
+		if u < -0.7 or u > float(q["a"]) + 0.5 or absf((p - o).cross(f)) > half:
 			continue
 		var t: float = q["t"]
+		if a1 == "cens:stroke" and t >= 0.0:
+			if lying and t > 0.3 and t < float(q["dur"]) - 0.6 and not q.has("soak"):
+				return true
+			continue
+		if not _minds(q):
+			continue
 		if t < 0.0:
-			if t > -maxf(soon, 0.5):
+			if t > -maxf(soon, 0.1):
 				return true
 		elif a1 == "sculp:lane":
-			if t < u / 9.0 + 0.22:
+			if float(q.get("front", 0.0)) < u + 0.4 and t < 1.6:
 				return true
 		elif not q.has("over") and float(q["front"]) < u + 0.6:
 			return true
 	return false
+
+
+## The same, but for the ink that lies already: he does not stay in it, but goes through it if he must.
+func _struck_soon(p: Vector2, soon: float) -> bool:
+	return _hot(p, soon, false)
 
 
 ## The nearest place out of what strikes, as he sees it; `at`: whom he would rather be near, so far off.
@@ -548,7 +565,7 @@ func _rolls(gap: float) -> bool:
 	var p: Vector2 = h.world
 	for q in M._monsters.perils.list:
 		var a1 := str(q.get("a1", ""))
-		if not a1 in ["sculp:lane", "sculp:ride", "cens:stroke"] or q.has("calm"):
+		if not a1 in ["sculp:lane", "sculp:ride", "cens:stroke"] or q.has("calm") or not _minds(q):
 			continue
 		var o := Vector2(q["x"], q["y"])
 		var f := Vector2(q["fx"], q["fy"])
@@ -622,6 +639,7 @@ func _face_near(p: Vector2) -> Vector2:
 
 
 var _side := 1.0
+var _lunged := 1.5
 var _stood := 0.0
 var _round := 1.0
 var _why := 0
@@ -657,9 +675,10 @@ func _playing(far: bool) -> void:
 		_why = 3
 		return
 	# (the Hush: into the lee of what stands whole)
+	# (up close he does it when one stands near, and the first time; else he strikes on)
 	if (id == "cens:hush" and at > 0.3 and at < 1.1) or waves.has("cens:hush"):
 		var q := _lee_near(p)
-		if q.distance_to(p) < 6.5:
+		if q.distance_to(p) < (6.5 if far or int(M._monsters.used.get("cens_hush", 0)) < 2 else 2.2):
 			if q.distance_to(p) > 0.2:
 				_go(q - p)
 			else:
@@ -684,7 +703,7 @@ func _playing(far: bool) -> void:
 				h.auto_attack = far or p.distance_to(boss.world) < 1.8
 			_why = 5
 			return
-	if _hot(p, 0.75 if posmod(_n / 80, 6) > 0 else 0.35):
+	if _hot(p, 0.75 if posmod(_n / 80, 6) > 0 else 0.35) if far else (_struck_soon(p, 0.5) or (_hot(p, 0.0) and boss.world.distance_to(p) > 1.8)):
 		var way := _out_of_it(p, boss.world, 7.0 if far else 1.4)
 		if way != Vector2.ZERO:
 			_go(way)
@@ -726,28 +745,49 @@ func _playing(far: bool) -> void:
 			h.auto_attack = true
 		if p.distance_to(to) > 0.3:
 			_go(to - p)
-		_why = 10
 		return
+	# (blind he is struck double: twice in a film the hero's whirl)
+	if id == "cens:blind" and d < 1.8:
+		h._turn((boss.world - p).normalized())
+		if _whirled < 2 and at > 0.35 and at < 1.6:
+			if _whirling <= 0.0:
+				_whirling = 1.0
+				_whirled += 1
+			h.auto_whirl = true
+		else:
+			h.auto_attack = true
+		_whirling -= dt
+		return
+	_whirling = 0.0
 	var on: Vector2 = p - boss.world
 	if absf(on.x - on.y) > 0.8:
 		_side = signf(on.x - on.y)
+	h._turn((boss.world - p).normalized())
+	# (in reach he strikes, wherever he stands, but behind him in the picture he goes round)
+	if d < 1.65 and (on.x + on.y > -0.9 or posmod(_n, 50) > 18):
+		h.auto_attack = true
+		return
 	var way := (Vector2(1.0, 0.1) if _side > 0.0 else Vector2(0.1, 1.0)).normalized()
 	var spot: Vector2 = boss.world + way * 1.3
-	if not M._monsters.clear(spot.x, spot.y, 0.3, false):
+	if not M._monsters.clear(spot.x, spot.y, 0.3, false) or _struck_soon(spot, 0.5):
 		way = (Vector2(0.1, 1.0) if _side > 0.0 else Vector2(1.0, 0.1)).normalized()
 		spot = boss.world + way * 1.3
-		if not M._monsters.clear(spot.x, spot.y, 0.3, false):
+		if not M._monsters.clear(spot.x, spot.y, 0.3, false) or _struck_soon(spot, 0.5):
 			spot = boss.world + on.normalized() * 1.3
-	h._turn((boss.world - p).normalized())
-	if p.distance_to(spot) > 0.5 and d < 2.6 and _hot(spot, 0.6):
-		h.auto_attack = d < 1.75
-		_why = 11
+	var to: Vector2 = spot - p
+	if on.length() < 1.2 and on.dot(way) < 0.2:
+		to = to.normalized() + on.normalized() * 0.9
+	# (from a little way off he lunges at him)
+	_lunged -= dt
+	if d > 2.4 and d < 4.4 and _lunged <= 0.0 and h.root_t <= 0.0 and Busts.live.along(p, -on.normalized(), d - 0.8, 0.3).is_empty() and not _struck_soon(boss.world + on.normalized(), 0.4):
+		_lunged = 3.2
+		h.auto_lunge = boss.world + on.normalized() * 0.9
 		return
-	if p.distance_to(spot) > 0.5 and (d > 1.75 or posmod(_n, 60) < 22):
-		var to: Vector2 = spot - p
-		if on.length() < 1.2 and on.dot(way) < 0.2:
-			to = to.normalized() + on.normalized() * 0.9
-		_go(to)
+	# (what comes down on his way is waited out)
+	if _struck_soon(p + to.limit_length(0.9), 0.35) and not _struck_soon(p, 0.35):
+		h.auto_attack = d < 1.75
+		return
+	_go(to)
 	h.auto_attack = d < 1.75
 
 

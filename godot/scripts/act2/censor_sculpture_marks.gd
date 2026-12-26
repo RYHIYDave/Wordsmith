@@ -124,7 +124,14 @@ static func draw(P, p: Dictionary) -> void:
 				if not p.has("told"):
 					p["told"] = maxf(0.1, -t)
 				# (a head's lane stays beads, closer and closer, their rims burning: it is no stroke that comes there)
-				Marks._wells_up(P, p, o, f, p["a"], p["w"], clampf(1.0 + t / float(p["told"]), 0.0, 1.0) * (1.0 if p["a1"] == "sculp:ride" else 0.545))
+				# (and whole at six tenths of its time: the rest of it it stands there and burns)
+				var u := clampf(1.0 + t / float(p["told"]), 0.0, 1.0)
+				var k: float = (u / 0.6 * 0.72 if u < 0.6 else 0.72 + (u - 0.6) * 0.7) if p["a1"] == "sculp:ride" else (u / 0.6 * 0.5 if u < 0.6 else 0.5 + (u - 0.6) * 0.1125)
+				Marks._wells_up(P, p, o, f, p["a"], p["w"], k)
+			elif p["a1"] == "sculp:lane":
+				# (told still, before the head that comes)
+				if float(p.get("front", 0.0)) < float(p["a"]):
+					_beads_left(P, p, o, f, float(p.get("front", 0.0)) + 0.5)
 			elif p["a1"] == "sculp:ride":
 				var k := clampf(float(p["front"]) / float(p["a"]), 0.0, 1.0)
 				# (what he has not ridden yet is told still)
@@ -135,6 +142,8 @@ static func draw(P, p: Dictionary) -> void:
 			if Busts.here():
 				for L in Busts.live.lanes:
 					_lane(P, L)
+				for B in Busts.live.blots:
+					_blot(P, B)
 		"sculp:puddle":
 			var k := New._e(0.0, 0.3, t) * (1.0 - 0.4 * New._e(float(p["dur"]) - SOAKS, float(p["dur"]), t))
 			pool(P, o, float(p["a"]) * k, int(p["no"]) % 211, 1.0 - New._e(float(p["dur"]) - SOAKS, float(p["dur"]), t))
@@ -147,6 +156,22 @@ static func draw(P, p: Dictionary) -> void:
 				for i in 4:
 					var q: Vector2 = o - f * (0.72 - 0.36 * i * k) + side * sd * (0.3 + 0.46 * minf(1.0, i * 0.7)) * k
 					pool(P, q, (0.34 - 0.055 * i) * k * (0.8 + 0.4 * _h(i, int(p["no"]) % 97)), int(p["no"]) % 97 + i * 7 + int(sd * 3.0), a, i == 0)
+
+
+## The beads of a head's lane that it has not come to yet.
+static func _beads_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) -> void:
+	var side := Vector2(f.y, -f.x)
+	for d in Marks._drops(p, 0.545):
+		if float(d[0]) < from:
+			continue
+		var q := New._at(o + f * float(d[0]) + side * float(d[1])).round()
+		var r: float = float(d[2]) * 45.25
+		if float(d[3]) < 0.5:
+			P.draw_set_transform(q + Vector2(-2.4, -1.5) * clampf(r / 13.0, 0.55, 1.25), 0.0, Vector2(1.0, 0.5))
+			P.draw_circle(Vector2.ZERO, r, New.PINK)
+		P.draw_set_transform(q, 0.0, Vector2(1.0, 0.5))
+		P.draw_circle(Vector2.ZERO, r, New.DEEP)
+	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## The part of the lane before him, told as it was at the last (its gleams gone by).
@@ -170,6 +195,26 @@ static func _lane(P, L: Dictionary) -> void:
 	New._straight(P, L["o"], L["f"], L["a"], L["w"], 0.0, 1.0, New.WET + row, Color(1, 1, 1, a))
 	if a >= 1.0:
 		New._straight(P, L["o"], L["f"], L["a"], L["w"], 0.0, 1.0, New.LIGHT + row, Color.WHITE)
+
+
+## WHERE A HEAD STRUCK THE FLOOR: a blot, driven out the way it went, in a few long tongues of unequal length.
+static func _blot(P, B: Dictionary) -> void:
+	var t: float = B["t"]
+	var a := 1.0 - New._e(8.2, 9.0, t)
+	if a <= 0.0:
+		return
+	var k := New._e(0.0, 0.07, t)
+	var no: int = int(B["no"]) % 211
+	var f: Vector2 = B["f"]
+	var r: float = float(B["r"]) * k
+	var g := f.orthogonal()
+	for i in 5:
+		var v := (i - 2) / 2.0
+		var long := r * (1.1 + 1.3 * _h(i, no)) * (1.0 - 0.35 * absf(v))
+		var o: Vector2 = B["at"] + g * v * r * 0.62
+		var way := f.rotated(v * 0.34)
+		New._tri(P, New._at(o + way.orthogonal() * r * 0.24), New._at(o - way.orthogonal() * r * 0.24), New._at(o + way * long), Color(New.DEEP, a))
+	pool(P, B["at"], r, no, a, false)
 
 
 ## A POOL OF INK, `r` tiles, no circle: lobes, a hard light on the rim that is turned to the window, a few drops beside it.
