@@ -290,6 +290,11 @@ func _hits() -> void:
 		var was: float = a.life
 		var said := {"got": ""}
 		var see := func() -> void:
+			# (a thing thrown does its harm where it gets to: her wheel is right if it leaves her hand in the picture of the throw)
+			if name_ == "big_go" and K.get("wheels") is Array:
+				if said["got"] == "" and not K.wheels.is_empty():
+					said["got"] = "%s %d" % ["big_go" if str(K._shown[0]).begins_with("big_go") else str(K._shown[0]), K._shown[1]]
+				return
 			if said["got"] == "" and is_instance_valid(a) and a.life < was - 0.5 and (name_ != "big_go" or was - a.life > 0.0):
 				if name_ == "big_go" and str(K._shown[0]) != "big_go" and str(K._shown[0]) != "big_end":
 					was = a.life
