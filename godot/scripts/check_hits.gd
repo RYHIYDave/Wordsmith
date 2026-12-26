@@ -25,7 +25,7 @@ func run(main, hero, d: String) -> void:
 			for hand in (M._arg("hand") if M._arg("hand") != "" else "still").split(",", false):
 				for k in (int(M._arg("n")) if M._arg("n") != "" else 1):
 					seed(5000 + 100 * n + card.hash() % 97 + 1000 * (k + turn))
-					await _set(cls, n, card)
+					await _ready_him(cls, n, card)
 					match M._arg("what"):
 						"foes":
 							await _foes(cls, n, card)
@@ -37,7 +37,7 @@ func run(main, hero, d: String) -> void:
 
 
 ## The hero of that level on that card's floor, whole.
-func _set(cls: String, n: int, card: String) -> void:
+func _ready_him(cls: String, n: int, card: String) -> void:
 	PRun.as_level = mini(n, 20)
 	PRun.as_card = card
 	kind = str(PRun.card(card)["boss"])

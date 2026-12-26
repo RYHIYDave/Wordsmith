@@ -122,13 +122,13 @@ func _town(n: int) -> void:
 	M._arrived()
 	await _go(0.4)
 	if n == 1:
-		_words()
+		_lay_words()
 		return
 	_points()
 	_wear()
 	M.loot.roll_shops()
 	_buy()
-	_words()
+	_lay_words()
 	_tree()
 	M.loot.derive()
 	h.life = h.max_life
@@ -226,7 +226,7 @@ func _buy() -> void:
 
 
 ## Every word he holds into the first place that takes it, his tap first.
-func _words() -> void:
+func _lay_words() -> void:
 	var L = M.loot
 	L.derive()
 	for w in L.held():

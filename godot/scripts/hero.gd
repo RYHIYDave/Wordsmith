@@ -2973,7 +2973,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	if whose == null and peril_by.get("of") != null and is_instance_valid(peril_by["of"]) and peril_by["of"].has_method("word_share"):
 		_striker = peril_by["of"]
 	_ruled = PortalRun.most > 0.0 and _striker != null and _striker.mgr != null and _striker.mgr.main != null
-	_bites = was_off
+	_biting = was_off
 	if _ruled:
 		hard = 1.0
 		if not bare:
@@ -3013,7 +3013,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 ## since when: {who: [since, sum]}; and the move that laid the mark that strikes him (perils.gd).
 var _ruled := false
 var _striker = null
-var _bites := false
+var _biting := false
 var _ground := {}
 var peril_move := ""
 
@@ -3059,7 +3059,7 @@ func rolled_through(who = null, from := Vector2.INF) -> void:
 ## (THE PORTAL RUN) No more than the cap; what the same one's ground takes of him bite by bite counts together as one blow.
 func _portal_cap(m, dmg: float) -> float:
 	var most: float = floorf(PortalRun.cap(m.mgr.main, m) * (max_barrier + max_life))
-	if not _bites:
+	if not _biting:
 		return minf(dmg, most)
 	var id: int = m.get_instance_id()
 	var g: Array = _ground.get(id, [-99.0, 0.0])
