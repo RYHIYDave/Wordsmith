@@ -175,6 +175,10 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | a white branch with two stubs | an aeroplane | | a floor of one even tone, however right the rest | bare, unfinished |
 | a smooth pale spike as the trail of a striking head | a party hat, a knife in the neck | | a splash with round lobes | a paw print |
 | a round orange knot over pale bones that lie in a cage | a red-haired person locked in | | a log with orange stakes at one end, hanging still | a wooden claw (fine in motion) |
+| see-through dots, flat bars across | a broken screen | | a broken horn straight up on a skull | a cork, a candle |
+| two blades exactly behind a skull | rabbit's ears | | a sword stuck upright in a lawn | a grave cross |
+| a flat grey oval, hard edge, as shade | standing on a plate | | hair from behind in one straight block | a brick |
+| a pale smooth block behind a head | a paper hat, a knife | | ten fallen ones in one pose, one way | stamps |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin
 
