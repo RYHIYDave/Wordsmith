@@ -41,7 +41,11 @@ static func is_door(w) -> bool:
 
 ## The door words that can do anything now: Siege only while the cult's gates are laid (act1/altar_rooms.gd ON, pictures first):
 ## until then it neither drops nor is listed among the words to find, so none is found that does nothing.
+## (And none where the Rim's door is out of his reach: portal_run.gd HOME.)
 static func live() -> Array:
+	var run = load("res://scripts/portal_run.gd")
+	if not run.home_name() in ["", "rim"]:
+		return []
 	var rooms_on: bool = bool(load("res://scripts/act1/altar_rooms.gd").ON)
 	return IDS.filter(func(w): return w != "siege" or rooms_on)
 

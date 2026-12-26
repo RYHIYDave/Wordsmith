@@ -139,7 +139,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	in_shade = Color(0.84, 0.86, 1.06)
 	in_light = Color(1.08, 1.04, 1.08)
 	wind = 1.0
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	at = hero.world + Vector2(3.0, 3.0)
 	if main.map.stone != null:
 		# (his stone is no box: nobody stands where it has gone)

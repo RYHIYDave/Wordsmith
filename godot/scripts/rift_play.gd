@@ -222,7 +222,7 @@ func lay(mdata: Dictionary, seed: int) -> bool:
 		return false
 	place = place_for if place_for != "" else can[_rng.randi_range(0, can.size() - 1)]
 	P = PLACES[place]
-	var got = at_for if at_for != Vector2.INF else _spot(mdata)
+	var got = at_for if at_for != Vector2.INF else await preload("res://scripts/portal_ahead.gd").aside(_spot.bind(mdata))
 	if got == null:
 		return false
 	at = got

@@ -13,7 +13,13 @@ func _dead_set():
 
 ## DESIGNED NEW (six_art.gd NECRO_NEW): how her dead are seen, a script of its own.
 const NewDead := preload("res://scripts/heroes/necromancer_new_dead.gd")
+const Shadows := preload("res://scripts/shadows.gd")
 var _new_dead = null
+
+
+## Those of hers whom the place's light falls on (solid_place.gd).
+func in_light() -> Array:
+	return _new_dead.in_light() if _new_dead != null else []
 
 
 ## Standing, their skulls are turned to her: the list `n` with his head to his left (`_l`) or his right (`_r`), where his pictures have them.
@@ -137,7 +143,7 @@ func stands_now(dt: float) -> void:
 		_new_dead.go(dt)
 	else:
 		_dead_go(dt)
-	var W = Sets.get_set("necromancer_anew_wheel")
+	var W = Sets.get_set("necromancer_anew_wheel" + ("" if _found() == "" else "-" + _found()))
 	for i in kit.wheels.size():
 		var w: Dictionary = kit.wheels[i]
 		if W == null:
@@ -151,6 +157,7 @@ func stands_now(dt: float) -> void:
 	if W != null and kit.wheels.is_empty() and on.begins_with("big_go") and int(kit._shown[1]) in [7, 8, 9, 10]:
 		stand("wheel0", W.pic("wheel_from_%d" % clampi(int(kit.last_big["step"]), 1, 3), 0.0, side_of(kit.h.face)), kit.h.world)
 	_sweep_goes(not kit.attack.is_empty() and int(kit.attack["skill"]) == 0 and float(kit.attack["age"]) > float(kit.attack["wind"]) - 0.075 and float(kit.attack["age"]) < float(kit.attack["wind"]) + 0.1)
+	_swath_drawn()
 
 
 func told(e: Dictionary, fx) -> void:
@@ -238,6 +245,12 @@ var _swept: Array = []
 var _sweep_of := ["", 0.0]
 
 
+## Which of the scythes she finds is in her hands ("" her own), designed new.
+func _found() -> String:
+	var o = kit.h.art.over if Sets.NECRO_NEW and kit.own() else null
+	return o.what if o != null else ""
+
+
 func _sweep_goes(on: bool) -> void:
 	for q in _swept:
 		q["t"] = float(q["t"]) + _dt
@@ -247,6 +260,9 @@ func _sweep_goes(on: bool) -> void:
 		return
 	var n: String = str(kit._shown[0])
 	var path = kit.h.art.lists.get(n, {}).get("sweep")
+	# (the edge of the scythe she carries)
+	if _found() != "":
+		path = kit.h.art.over.lists.get(n, {}).get("sweep", path)
 	if not path is Dictionary:
 		return
 	var from: float = path["from"]
@@ -274,12 +290,12 @@ func _sweep_goes(on: bool) -> void:
 func floor_things() -> void:
 	if kit.own():
 		if Sets.NECRO_NEW:
-			# (each stands on the floor: the dark under his feet)
-			for d in kit.dead:
+			# (each stands on the floor: the same soft dark under his feet as under everybody's, shadows.gd; the long shade is the place's, by its own light)
+			for d in kit.dead if not Shadows.own_shades else []:
 				var up: float = _new_dead.out_of(d) if _new_dead != null else 1.0
-				draw_set_transform(at(_new_dead.seen_at(d) if _new_dead != null else Vector2(d["x"], d["y"])), 0.0, Vector2(1.0, 0.5))
-				draw_circle(Vector2(1.0, 0.0), (30.0 if kit.h.has("ncgiant") and int(d["n"]) >= 2 else 17.0) * up, Color(0.07, 0.05, 0.17, 0.42 * up))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				var r: float = (0.6 if kit.h.has("ncgiant") and int(d["n"]) >= 2 else 0.33) * 67.8
+				var p: Vector2 = at(_new_dead.seen_at(d) if _new_dead != null else Vector2(d["x"], d["y"]))
+				draw_texture_rect_region(Shadows.sheet(), Rect2(p.x - r, p.y - r * 0.5, r * 2.0, r), Shadows.BLOT, Color(1, 1, 1, Shadows.SHADOW * up))
 		_sweep_laid(self, true)
 
 
@@ -289,23 +305,71 @@ static func _on_edge(p: Array, f: float) -> Vector2:
 	return (p[int(u)] as Vector2).lerp(p[int(u) + 1], u - int(u))
 
 
+## IT IS DRAWN IN HER OWN DOTS, however near the camera is, so that its edge is stepped as everything painted is (one little surface of two halves, what lies beyond her and what is before her:
+## 608 by 260 dots, 0.6 MB, there from her first blow on, drawn only while a trail is in the air). As far as the longest of her scythes sweeps.
+const SWATH := Rect2(-152.0, -180.0, 304.0, 260.0)
+var _swath: SubViewport = null
+var _swath_from := Vector2.ZERO
+
+
+class _Strokes extends Node2D:
+	var look
+
+	func _draw() -> void:
+		look._strokes(self)
+
+
+func _swath_drawn() -> void:
+	if _swept.is_empty():
+		return
+	if _swath == null:
+		_swath = SubViewport.new()
+		_swath.size = Vector2i(int(SWATH.size.x) * 2, int(SWATH.size.y))
+		_swath.transparent_bg = true
+		_swath.disable_3d = true
+		var s := _Strokes.new()
+		s.look = self
+		_swath.add_child(s)
+		add_child(_swath)
+	_swath_from = at(kit.h.world, kit.h._lift)
+	_swath.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_swath.get_child(0).queue_redraw()
+
+
 func _sweep_laid(c: CanvasItem, far: bool) -> void:
+	if _swath != null and not _swept.is_empty():
+		c.draw_texture_rect_region(_swath.get_texture(), Rect2(_swath_from + SWATH.position, SWATH.size), Rect2(0.0 if far else SWATH.size.x, 0.0, SWATH.size.x, SWATH.size.y))
+
+
+func _strokes(c: CanvasItem) -> void:
 	for i in range(1, _swept.size()):
 		var p: Dictionary = _swept[i - 1]
 		var q: Dictionary = _swept[i]
-		if bool(q["far"]) != far or q["n"] != p["n"] or int(q["k"]) != int(p["k"]) + 1:
+		if q["n"] != p["n"] or int(q["k"]) != int(p["k"]) + 1:
+			continue
+		var a: Array = []
+		var out := false
+		for w in [p["p"], q["p"]]:
+			var o: Array = []
+			for x in w:
+				var v: Vector2 = (x as Vector2) - _swath_from - SWATH.position
+				out = out or v.x < 0.0 or v.y < 0.0 or v.x > SWATH.size.x or v.y > SWATH.size.y
+				o.append(v if q["far"] else v + Vector2(SWATH.size.x, 0.0))
+			a.append(o)
+		# (she is far from where she struck: nothing of it falls into the other half)
+		if out:
 			continue
 		var age: float = float(q["t"]) / SWEEP_T
+		var col: Color = SWEEP[0 if age < 0.16 else 1 if age < 0.5 else 2 if age < 0.78 else 3]
 		for b in BANDS:
 			# (each band lets go in its own time, those at its two ends first)
 			var torn: float = float((b * 11 + 5) % 16) / 16.0 * 0.4 + 0.45 * absf((b + 0.5) / BANDS - 0.55)
 			if age > 1.0 - torn:
 				continue
-			var col: Color = SWEEP[0 if age < 0.16 else 1 if age < 0.5 else 2 if age < 0.78 else 3]
-			var x0 := _on_edge(p["p"], float(b) / BANDS)
-			var x1 := _on_edge(p["p"], float(b + 1) / BANDS)
-			var y0 := _on_edge(q["p"], float(b) / BANDS)
-			var y1 := _on_edge(q["p"], float(b + 1) / BANDS)
+			var x0 := _on_edge(a[0], float(b) / BANDS)
+			var x1 := _on_edge(a[0], float(b + 1) / BANDS)
+			var y0 := _on_edge(a[1], float(b) / BANDS)
+			var y1 := _on_edge(a[1], float(b + 1) / BANDS)
 			for tri in [[x0, x1, y1], [x0, y1, y0]]:
-				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 0.2:
+				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 0.05:
 					c.draw_primitive(PackedVector2Array(tri), PackedColorArray([col, col, col]), PackedVector2Array())

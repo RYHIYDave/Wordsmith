@@ -5,8 +5,6 @@
 ##     (`trip`: FIRST TRIP, ONE LIFE).
 ##   OVER THE HEADS (speech.gd talk), one at a time: as he comes home, the wordsmith's COMING HOME or BEAT A BIG BOSS; the first time he comes near the
 ##     wheel; before a fifth level; as the wordsmith gives the first word and the first meld; and each of the four as he comes near, once a visit.
-##   ONCE TO EACH HERO (`once`), each said by its `who`: `burns`, the armourer's, as he gives the plain weapon to be shown how a word is burned onto it (loot.gd
-##     burn_tut_offered: home from level 3 or a later one, a word to spare); `camp` and `rim`: the first time in each of these towns.
 ##   A PLACE WITHOUT A LINE YET ("say": "") is as if it were not there: nothing is shown.
 ##   NO LINE TWICE BEFORE ALL OF ITS LIST HAVE BEEN SAID, nor the same twice in a row (`pick`): what has been said is the player's, kept with the stash
 ##     (main.gd talk_said, the save's meta `townTalk`), so that a new hero hears the others. What THIS hero has been told: main.portal["talk"].
@@ -224,9 +222,6 @@ func _process(dt: float) -> void:
 			T.erase("won")
 			_say("wordsmith", pick(main, "wordsmith.beat_big" if PortalRun.is_big(int(w[0])) else "wordsmith.home", {"won": int(w[0]), "card": str(w[1])}))
 			return
-		# THE FIRST TIME IN THE CAMP, ON THE RIM
-		if main.place in ["camp", "rim"] and _once(main.place):
-			return
 	if T.get("met", false):
 		var wheel: float = town.way_out.far() if town.way_out.wheel != null else INF
 		# THE WHEEL, the first time
@@ -259,23 +254,12 @@ func _process(dt: float) -> void:
 		return
 
 
-## (town.gd) The armourer's line as he gives the plain weapon to be shown how a word is burned onto it (loot.gd burn_tut_offered).
-## (his passing word is over with it: what to do next waits for nothing)
+## (town.gd) The armourer gives the plain weapon to be shown how a word is burned onto it (loot.gd burn_tut_offered), in his plain old words (town.gd): his
+## passing word is over with it, and what to do next waits for nothing.
 func first_burn() -> void:
 	_said_now["armourer"] = true
 	if str(main._speech.talk_line.get("who", "")) == "armourer":
 		main._speech.talk_line = {}
-	_once("burns")
-
-
-## What is said once to each hero; false: said already, or nothing is written there yet.
-func _once(what: String) -> bool:
-	var T := told(main)
-	var L: Array = list_of("once." + what)
-	if T.has(what) or L.is_empty() or not _say(str(L[0].get("who", "wordsmith")), pick(main, "once." + what)):
-		return false
-	T[what] = true
-	return true
 
 
 ## Which of his lists he has a passing word of: those with most still unsaid first.

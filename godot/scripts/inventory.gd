@@ -1841,7 +1841,12 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		if _doll_art == null:
 			_doll_art = hero.kit.pictures("doll")
 		art = _doll_art
-	var side := 0 if art.sides() == 2 or hero.cls == "demon" else BakedHero.SIDES.find("toward")
+	# (THE NECROMANCER DESIGNED NEW from in front to her right too: straight at her the haft stands before her, and her blade is not seen; a size smaller, for the horns)
+	var queen: bool = hero.cls == "necromancer" and hero.kit != null and hero.kit.has_method("anew") and hero.kit.anew()
+	# (the scythe just taken in hand: the game stands still while the bag is open)
+	if queen:
+		hero.kit.colours()
+	var side := 0 if art.sides() == 2 or hero.cls == "demon" or queen else BakedHero.SIDES.find("toward")
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
 		return
@@ -1859,6 +1864,8 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
 	if hero.cls == "demon":
 		u = 1.5 * K if Slate.ON else K
+	if queen:
+		u = 2.0 * K if Slate.ON else 1.5 * K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]))
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: the paint his pictures ask for)
@@ -1873,6 +1880,11 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
 	if hero.cls == "demon":
 		at += Vector2(-6.0 * K, -10.0 * K)
+	# (and a little nearer: what stands up on one of her scythes is as high as her horns)
+	if queen:
+		at += Vector2(-11.0 * u, 5.0 * K)
+		# (her hem goes round on the stage under her)
+		box = box.grow_side(SIDE_BOTTOM, 18.0 * K)
 	for over in [false, true]:
 		var t = _doll_tails
 		var tr: Rect2i = t.box[over]

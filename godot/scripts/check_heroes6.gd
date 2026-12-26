@@ -282,14 +282,20 @@ func _hits() -> void:
 		var name_: String = q.get_slice(" ", 0)
 		var far := 1.8 if name_ != "big_go" else (3.0 if q.ends_with("1") else 6.0)
 		var a = null
+		# (whom the tap before struck: the nearest; a stone he has shed lies further off and is nobody's target)
 		for m in M._monsters.list:
-			if is_instance_valid(m) and not m.dead and name_.begins_with("tap") and q != "tap1":
+			if is_instance_valid(m) and not m.dead and name_.begins_with("tap") and q != "tap1" and (a == null or m.world.distance_to(h.world) < a.world.distance_to(h.world)):
 				a = m
 		if a == null:
 			a = _foe(Vector2(far, 0))
 		var was: float = a.life
 		var said := {"got": ""}
 		var see := func() -> void:
+			# (a thing thrown does its harm where it gets to: her wheel is right if it leaves her hand in the picture of the throw)
+			if name_ == "big_go" and K.get("wheels") is Array:
+				if said["got"] == "" and not K.wheels.is_empty():
+					said["got"] = "%s %d" % ["big_go" if str(K._shown[0]).begins_with("big_go") else str(K._shown[0]), K._shown[1]]
+				return
 			if said["got"] == "" and is_instance_valid(a) and a.life < was - 0.5 and (name_ != "big_go" or was - a.life > 0.0):
 				if name_ == "big_go" and str(K._shown[0]) != "big_go" and str(K._shown[0]) != "big_end":
 					was = a.life

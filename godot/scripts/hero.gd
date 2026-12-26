@@ -2390,7 +2390,13 @@ func _process(dt: float) -> void:
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
 			var stp := step_sound()
-			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
+			# (the new Necromancer glides: heroes/necromancer.gd hem_for)
+			var own_: Array = kit.hem_for(stp) if kit != null and kit.has_method("hem_for") else []
+			if own_.is_empty():
+				sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
+			else:
+				sfx.play(own_[0], own_[1])
+				_step_in = own_[2]
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, _list if Moves.ON and _anew() else LAND_LIST):

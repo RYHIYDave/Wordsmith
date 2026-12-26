@@ -168,8 +168,10 @@ func arts() -> Array:
 	var key := "%s|%s|%s|%s" % [h.cls, h.skin, h.arms(), h.in_town]
 	if key == _key:
 		return _arts
+	# (from his town into a level and back he wears the same: both lists are kept)
+	if key.get_slice("|", 0) != _key.get_slice("|", 0) or key.get_slice("|", 1) != _key.get_slice("|", 1) or key.get_slice("|", 2) != _key.get_slice("|", 2):
+		_files = {}
 	_key = key
-	_files = {}
 	_arts = []
 	_over = {}
 	_tail = []

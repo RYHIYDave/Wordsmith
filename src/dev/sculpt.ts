@@ -17,6 +17,7 @@
 
 import { Px, rgba } from '../engine/px';
 import { INK, edge } from '../art/kit';
+import { partForms } from '../art/parting';
 import type { Ramp } from '../art/kit';
 import { stage, toneOf } from '../art/skin';
 import type { PaintView, Sheet, Stage } from '../art/skin';
@@ -124,6 +125,8 @@ export class Sculpt {
    * (for what is drawn beside it: a flame in its hand, its smoke).
    */
   spin = 0;
+  /** NO INK: its forms part by light and shade, each in its own stuff, and no line goes round it (art/parting.ts; the owner's word of 26 December 2026). Off: the ink as it was. */
+  parted = false;
   /** DRAWN SMALLER, its dots as they are (tools/godot_demon_more.ts: the Demon on his card): every length of it times this. */
   static SMALL = 1;
   small = Sculpt.SMALL;
@@ -2218,6 +2221,7 @@ export function draw(sc0: Sculpt, view: PaintView, ax: number, ay: number, size:
       }
     }
   }
+  if (sc0.parted) partInk(o, W, H, sc, stuff, piece, zb, colour);
   const ud = st.under.d;
   const vd = st.over.d;
   const lightNear = overNear ? overNear() : Infinity;
@@ -2237,6 +2241,41 @@ export function draw(sc0: Sculpt, view: PaintView, ax: number, ay: number, size:
   }
   if (rim) edge(out, rim);
   return { px: out, z: zb, stuff, st };
+}
+
+/** The ink just laid (inside, and round it) made light and shade instead: every dot of a stuff's ramp a tone of it; a colour that is in none of its ramps, a ramp of its own. */
+function partInk(o: Uint8ClampedArray, w: number, h: number, sc: Sculpt, stuff: Int32Array, piece: Int32Array, z: Float32Array, colour: Uint32Array): void {
+  const N = w * h, T = 7, own = new Int32Array(N).fill(-1), first = new Uint16Array(N), tone = new Uint8Array(N), d = new Uint16Array(N), colours: number[][] = [[0, 0, 0]], at = new Map<string, number>(), of = new Map<string, readonly [number, number]>();
+  const fade = (v: readonly number[], k: number): number[] => [26, 16, 48].map((q, i) => Math.round(v[i] + (q - v[i]) * k)), bright = (v: readonly number[]): number => 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2];
+  /** Seven tones out of a stuff's five: its own at the top; under them its darkest again, or, where that is light, deeper ones of it. */
+  const seven = (r: readonly (readonly number[])[]): number[][] => { const own5 = r.filter((c, i) => !i || c.join() !== r[i - 1].join()), n = T - own5.length; return [...Array.from({ length: n }, (_, i) => (bright(own5[0]) > 90 ? fade(own5[0], 0.85 - (0.65 * i) / n) : [...own5[0]])), ...own5.map((c) => [...c])]; };
+  const rampAt = (r: readonly number[][]): number => { const key = r.join(';'); let f = at.get(key); if (f === undefined) { f = colours.length; at.set(key, f); colours.push(...r); } return f; };
+  const ramps = sc.mats.map((m) => seven(m.ramp.map((c) => [...rgba(c)].slice(0, 3))));
+  const place = (m: number, c: number): readonly [number, number] => {
+    const key = `${m}:${c}`, had = of.get(key);
+    if (had) return had;
+    const v = [(c >>> 24) & 255, (c >>> 16) & 255, (c >>> 8) & 255], is = (r: number[][]): number => { for (let t = T - 1; t >= 0; t--) if (r[t][0] === v[0] && r[t][1] === v[1] && r[t][2] === v[2]) return t; return -1; };
+    let out: readonly [number, number] | null = null;
+    for (const r of [...(m < ramps.length ? [ramps[m]] : []), ...ramps]) { const t = is(r); if (t >= 0) { out = [rampAt(r), t]; break; } }
+    if (!out) out = [rampAt([fade(v, 0.8), fade(v, 0.6), fade(v, 0.4), fade(v, 0.2), v, v, v]), 4];
+    of.set(key, out);
+    return out;
+  };
+  const hot = (k: number): boolean => stuff[k] < sc.mats.length && sc.mats[stuff[k]].ramp[2] === '#ff4f8a';
+  for (let k = 0; k < N; k++) if (stuff[k] >= 0) { own[k] = stuff[k]; const [f, t] = place(stuff[k], colour[k]); first[k] = f; tone[k] = t; d[k] = f + t; }
+  partForms({ w, h, d, own, near: z, first, tone, tones: T, colours, kept: hot, glows: hot, apart: (e, q) => {
+    const dz = z[e] - z[q];
+    if (stuff[e] !== stuff[q]) return (dz > 0.4 || (dz > -0.4 && stuff[e] > stuff[q])) && !(Math.abs(dz) <= MELD_STEP && stuff[e] < 1000 && stuff[q] < 1000 && (sc.mats[stuff[e]].meld || sc.mats[stuff[q]].meld));
+    return piece[e] !== piece[q] ? dz > PIECE_STEP : dz > SELF_STEP;
+  } });
+  const ink = rgba(INK);
+  for (let k = 0; k < N; k++) {
+    if (!o[k * 4 + 3] || !d[k]) continue;
+    // (only what the ink had laid is laid anew; a dot whose own colour is the ink's stays)
+    if (o[k * 4] !== ink[0] || o[k * 4 + 1] !== ink[1] || o[k * 4 + 2] !== ink[2]) continue;
+    const c = colours[d[k]];
+    o[k * 4] = c[0]; o[k * 4 + 1] = c[1]; o[k * 4 + 2] = c[2];
+  }
 }
 
 const over = (v: V3, k: number): V3 => [v[0] / k, v[1] / k, v[2] / k];

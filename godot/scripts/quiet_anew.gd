@@ -255,7 +255,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	thrown = Color(0.72, 0.72, 0.77)
 	dust = Color(0.97, 0.97, 1.0)
 	_fog = _picture("fog.solid")
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var sh: Dictionary = _open(dir + "shared.solid")[0]
 	_night = _tones.get_image()
 	_day = _colours([sh["day"], sh["day"], []]).get_image()

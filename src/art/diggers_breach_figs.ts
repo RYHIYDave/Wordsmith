@@ -22,6 +22,7 @@
 //         settling (to 1.25); and he straightens.
 // What glows on him is the enemy's (his fire, his eyes); nothing on either is cyan.
 
+import { HOLLOWS } from './parting';
 import type { Sprite } from '../engine/px';
 import { Px } from '../engine/px';
 import { MINI_CANVAS, MINI_FM, MINI_FM_LOOK, MINI_RAISE, MINI_REST } from './cultists';
@@ -59,7 +60,7 @@ function mixTo(c: [number, number, number], to: string, k: number): string {
 export function dusted(p: Px, i: number, shed: number): void {
   const W = p.w;
   const H = p.h;
-  const src = new Uint8ClampedArray(p.d);
+  const src = new Uint8ClampedArray(p.d), deep = HOLLOWS.get(p.d);
   let x0 = W;
   let x1 = -1;
   let y0 = H;
@@ -76,10 +77,10 @@ export function dusted(p: Px, i: number, shed: number): void {
     const lo = Math.min(...c);
     const lum = (c[0] + c[1] + c[2]) / 3;
     // (what glows on it, its eyes and its pink edge, left alone; its dark seams kept; its rag and its iron dusted less)
-    if ((c[0] > 170 && c[0] - c[1] > 70) || lum < 34) continue;
+    if ((c[0] > 170 && c[0] - c[1] > 70) || lum < 34 || deep?.[y * W + x] === 1) continue;
     const sat = hi - lo > 46;
     const up = y > 0 ? (y - 1) * W + x : -1;
-    const above = up >= 0 && src[up * 4 + 3] ? (src[up * 4] + src[up * 4 + 1] + src[up * 4 + 2]) / 3 : -1;
+    const above = up >= 0 && src[up * 4 + 3] ? deep?.[up] ? 18 : (src[up * 4] + src[up * 4 + 1] + src[up * 4 + 2]) / 3 : -1;
     const top = above < 0 || above < lum - 18;
     // (in patches, so it is a skin and not a wash)
     const patch = hash(x >> 2, y >> 2, 1601) < 0.7;

@@ -23,7 +23,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	FALL = Vector2(0.9, -1.5)
 	in_shade = Color(0.86, 0.9, 1.1)
 	in_light = Color(1.26, 1.24, 1.12)
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var r: Array = head["more"]["rect"]
 	dust_in = Rect2(r[0], r[1], r[2], r[3])
 	_beyond = Polygon2D.new()

@@ -108,7 +108,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		beam_rows = _sun_rows(sh[0]["day" if by_day else "night"])
 		beam_stands = beam_rows.size() / 2
 	sways = Vector2i(int(sh[0]["sky_more"]["sways"][0]), int(sh[0]["sky_more"]["sways"][1]))
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	sky_at = Vector2(more["sight"][0], more["sight"][1])
 	sky_slides = Vector2(more["sight"][2], more["sight"][3])
