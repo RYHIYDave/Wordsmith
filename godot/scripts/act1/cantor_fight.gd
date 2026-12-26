@@ -61,6 +61,8 @@ const BROAD := 3.0
 const OWN_FACE := 0.05
 ## THE BEAT OF HIS HAND: when each stroke falls; the one or the other. Never nearer than a man can roll twice.
 const BEATS := [[1.08, 2.64, 4.62], [1.08, 3.06, 4.62]]
+## (so near the middle of his gorge he stays, tiles; and from there his rings run)
+const HOME := 3.2
 const RING := {"speed": 7.0, "dies": 13.0, "from": 0.5}
 ## (when his arm is out at each of them; so long after, the ring runs)
 const POINTS := {CHOIR: [0.32], CHOIR2: [0.32, 0.82], CHOIR4: [0.32, 0.80, 1.80, 2.28]}
@@ -319,7 +321,9 @@ func _homeward(m, dt: float, hero) -> bool:
 	var to: Vector2 = _around(m, fx(m).mid - m.world)
 	# (his last note he sings in the middle of it, and nowhere else)
 	var due: bool = m.life < m.max_life * THIRD and cds.size() > NOTE and cds[NOTE] <= 0.0
-	if to.length() < 2.6 or (m._cd <= 0.0 and not due):
+	# (and before his rings he goes back so far that they run over all the floor)
+	var rings: bool = m._cd <= 0.0 and to.length() > 4.2 and _pick(m, ACTS, m.world.distance_to(hero.world), true) == RINGS
+	if to.length() < (3.3 if due or rings else 2.6) or (m._cd <= 0.0 and not due and not rings):
 		return false
 	for k in cds.size():
 		cds[k] -= dt * m.rage()
@@ -373,7 +377,7 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	if not los and dist > 9.0:
 		return -1
 	var late: bool = m.life < m.max_life * HALF
-	if cds[NOTE] <= 0.0 and can(m, A[NOTE], dist, los) and m.world.distance_to(fx(m).mid) < 2.8:
+	if cds[NOTE] <= 0.0 and can(m, A[NOTE], dist, los) and m.world.distance_to(fx(m).mid) < 3.5:
 		return NOTE
 	var bell: bool = los and dist <= float(A[BELL]["far"])
 	if bell and _greats >= 2:
@@ -394,7 +398,7 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	if got == CHOIR and late:
 		var up := singers.filter(func(o): return is_instance_valid(o) and not o.dead).size()
 		a1["led"] = int(a1.get("led", 0)) + 1
-		return CHOIR if up < 2 else CHOIR2 if int(a1["led"]) < 2 or up < 4 else CHOIR4
+		return CHOIR if up < 2 else CHOIR2 if int(a1["led"]) < 2 or up < 3 else CHOIR4
 	return got
 
 
@@ -559,13 +563,16 @@ func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> 
 	if t1 < ends + 0.001 or t0 < ends:
 		var over: float = act.get("over", 0.0)
 		if t1 > from + 0.55 * T:
-			var want := clampf(-hand * angle_difference((act["f0"] as Vector2).angle(), (hero.world - m.world).angle()), -0.7, 0.7)
+			var want := _flies(m, F, hand, hero)
 			act["over"] = move_toward(over, want, dt * 2.4)
 		var g0: float = round_.call(maxf(t0, from)) + over
 		var g1: float = round_.call(minf(t1, ends)) + float(act.get("over", 0.0))
 		m.face = (act["f0"] as Vector2).rotated(-g1 * hand)
 		var beat := floori(g1 / TAU)
-		if turns == 3 and hero.alive and m.world.distance_to(hero.world) > 1.0:
+		var home: Vector2 = F.mid - m.world
+		if home.length() > (HOME if turns == 3 else 1.2):
+			slide(m, home.normalized() * float(L["goes"]) * 1.2 * m.slow() * dt)
+		elif turns == 3 and hero.alive and m.world.distance_to(hero.world) > 1.0:
 			slide(m, (hero.world - m.world).normalized() * float(L["goes"]) * m.slow() * dt)
 		# (the bell's own way: a little behind where he looks)
 		var b0: float = (act["f0"] as Vector2).angle() - (g0 - float(L["lag"])) * hand
@@ -604,6 +611,22 @@ func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> 
 			hero.kick(6.0)
 			heard(m, "bell_soft")
 			F.bell(m, bell, 0.72)
+
+
+## Which way his bell flies at the end, so much further round than he began: at the hero, unless it would drag him out to the rim.
+func _flies(m, F, hand: int, hero) -> float:
+	var f0: float = (act["f0"] as Vector2).angle()
+	var at := clampf(-hand * angle_difference(f0, (hero.world - m.world).angle()), -0.7, 0.7)
+	var best := at
+	var least := INF
+	for i in 9:
+		var g := -0.7 + 1.4 * i / 8.0
+		var ends: Vector2 = m.world + Vector2.from_angle(f0 - g * hand) * float(TURN["drags"])
+		var cost := absf(g - at) + 1.4 * maxf(0.0, ends.distance_to(F.mid) - HOME)
+		if cost < least:
+			least = cost
+			best = g
+	return best
 
 
 # --- LISTEN! ---
@@ -690,6 +713,9 @@ func _choir(m, F, n: int, dmg: float, t0: float, t1: float, hero) -> void:
 		m._anim_t = maxf(0.0, 0.32 + since)
 	else:
 		m._anim_t = lerpf(0.32, 0.15, clampf((t1 - float(P[k - 1]) - 0.14) / maxf(0.02, float(P[k]) - 0.31 - float(P[k - 1])), 0.0, 1.0))
+	# (fewer left than he has beats for: he is done after the last of them)
+	if W.size() < P.size() and t1 > float(P[W.size() - 1]) + 1.1:
+		act["t"] = maxf(t1, float(ACTS[act["i"]]["long"]))
 	for i in mini(P.size(), W.size()):
 		var s = singers[W[i]]
 		var up: bool = is_instance_valid(s) and not s.dead
