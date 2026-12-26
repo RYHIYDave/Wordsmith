@@ -13,8 +13,10 @@
 // Lengths are the heroes' (art/skeleton.ts): x the way she faces, y to her left, z up; 1 is a picture dot.
 import { Solid7, along, paint7 } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
-import { BONE, CLOAK, CYAN, D, FUR, GOWN, HAIR, HOLLOW, INK, LIPS, SKIN, STEEL, WINE, WOOD, at3, by, calm, clamp, mixn, sq } from './necro_new_kit';
-import { add, buildOf, cross, dot, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
+import { COLS, laid, netAt, waysOn } from './necro_new_cloth';
+import type { Net, RestAt } from './necro_new_cloth';
+import { BONE, CLOAK, CYAN, D, FUR, GOWN, HAIR, HOLLOW, INK, LIPS, SKIN, STEEL, WINE, WOOD, at3, by, calm, clamp, mixn, sm, sq } from './necro_new_kit';
+import { about, add, buildOf, cross, dot, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { stage } from './skin';
 import { WU_RIM, WU_SPIN, turnedStage } from './warrior_up';
@@ -25,28 +27,80 @@ const TALL = buildOf(63, 1.24, { shoulders: 0.9, chest: 0.82, depth: 0.86, waist
 export const NB_BODY: Build = { ...TALL, neck: TALL.neck * 2.5 };
 export const NB_CANVAS = { w: 240, h: 200, ax: 100, ay: 156 };
 
+/** THE SCYTHE: where a place of its haft is (`at`: the share `k` of it from its foot), the way it runs from foot to head (`u`), and the way its blade stands off it (`b`). */
+export interface Scythe { at: V3; k: number; u: V3; b: V3 }
+/** An open hand: where it is, where its fingers point, where its palm looks. */
+export interface Hand { at: V3; dir: V3; palm: V3 }
 /** What she holds, how she stands. */
-export interface Pose { q: Posed; scythe: { x: number; y: number; h: number; az: number } }
+export interface Pose {
+  q: Posed;
+  scythe: Scythe;
+  /** Where on the haft her left and her right hand are (a share from its foot); null: not on it. */
+  L: number | null;
+  R: number | null;
+  /** Her left or right hand when it is not on the haft; a right hand with none of either holds the turned edge of her cloak. */
+  lFree?: Hand | null;
+  rFree?: Hand | null;
+  /** Her cloak: the net it is laid on (art/necro_new_cloth.ts); none: as she stands. `open`: its right half thrown back behind her arm (1), as she stands (0), drawn across her (-1). */
+  net?: Net | null;
+  open?: number;
+  /** The skull knocked askew on her head (degrees; dots up). */
+  skull?: { yaw: number; pitch: number; roll: number; up: number };
+  /** The light in its right and its left socket (1 as ever, 0 out). */
+  fire?: readonly [number, number];
+  /** Her eyes: as ever half shut (0), shut (1). */
+  lids?: number;
+  /** Her fur blown up (dots). */
+  fluff?: number;
+  /** Her shoes seen, when the hem leaves the floor. */
+  shoes?: boolean;
+}
+export const HAFT = 89;
 /** Standing. `look`: how far her head is turned (degrees to her left): toward whoever sees her, as every hero's is a little; from behind she looks back over her shoulder, and then
  * her shoulders go some of the way with it. The scythe stands as far before her as her arm reaches: so its haft is free of her face from every side. */
 export function restPose(look = 0): Pose {
-  const b = NB_BODY, back = (Math.max(0, Math.abs(look) - 40) / 40) * Math.sign(look), far = Math.abs(back), scythe = { x: 21 + 1.6 * far, y: 7 - far, h: 89, az: 13 };
+  const b = NB_BODY, back = (Math.max(0, Math.abs(look) - 40) / 40) * Math.sign(look), far = Math.abs(back), x = 21 + 1.6 * far, y = 7 - far, z = 40.5;
   return {
-    scythe,
-    q: { ...standing(b), yaw: 0, twist: -6 + back * 16, bend: -2, faceTurn: look, faceUp: 2, lhIn: 2, lhx: scythe.x + 0.2, lhy: scythe.y + 0.7, lhz: 40.5, le: 26, rhIn: 0, rhx: 4, rhy: -1, rhz: -22, re: 8 } as Posed,
+    scythe: { at: [x, y, 0], k: 0, u: [0, 0, 1], b: [1, 0, 0] }, L: z / HAFT, R: null,
+    q: { ...standing(b), yaw: 0, twist: -6 + back * 16, bend: -2, faceTurn: look, faceUp: 2, lhIn: 2, lhx: x + 0.2, lhy: y + 0.7, lhz: z, le: 26, rhIn: 0, rhx: 4, rhy: -1, rhz: -22, re: 8 } as Posed,
   };
 }
 
 /** THE SCYTHE'S LINES: its haft from its foot to its head, a little bent as real ones are; its blade's back and its edge. */
-function scytheOf(o: Pose['scythe']): { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3 } {
-  const haft = (k: number): V3 => [o.x - 2.4 * Math.sin(k * Math.PI * 1.1) + 5.5 * k, o.y + 1.5 * k, k * o.h];
-  const top = haft(1), long = 53, ca = Math.cos(o.az * D), sa = Math.sin(o.az * D), P = (x: number, z: number): V3 => [top[0] + ca * x, top[1] + sa * x, top[2] + z];
+export function scytheOf(o: Scythe): { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3; ref: V3 } {
+  const u = norm(o.u), e1 = sq(o.b, u), e2 = cross(u, e1), h0 = (k: number): V3 => add(add(mul(e1, -2.4 * Math.sin(k * Math.PI * 1.1) + 5.5 * k), mul(e2, 1.5 * k)), mul(u, k * HAFT)), O = o.k === 0 ? o.at : sub(o.at, h0(o.k));
+  const haft = (k: number): V3 => add(O, h0(k)), top = haft(1), long = 53, ca = Math.cos(13 * D), sa = Math.sin(13 * D), X = add(mul(e1, ca), mul(e2, sa)), P = (x: number, z: number): V3 => add(top, add(mul(X, x), mul(u, z)));
   const bk = (k: number): [number, number] => [-3.6 + long * k, 1.1 + 7.2 * Math.sin(Math.min(1, k * 1.7) * Math.PI * 0.5) - 30 * (clamp(k - 0.12) / 0.88) ** 2.1];
   const wide = (k: number): number => 13 * (1 - k ** 1.55) * (1 - 0.14 * clamp(1 - k / 0.1)) + 0.2;
   const back = (k: number): V3 => P(...bk(k));
   const edge = (k: number): V3 => { const p = bk(k), q = bk(Math.min(1, k + 0.02)), r = bk(Math.max(0, k - 0.02)), d = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, w = wide(k); return P(p[0] + ((q[1] - r[1]) / d) * w, p[1] - ((q[0] - r[0]) / d) * w); };
-  return { haft, back, edge, flat: [-sa, ca, 0] };
+  return { haft, back, edge, flat: add(mul(e1, -sa), mul(e2, ca)), ref: e1 };
 }
+
+// --- THE CLOAK'S DRAWING: four great folds from the shoulders to the ground and beyond; its right half falls before her arm, its left is thrown back --------
+// (each point of a ring: where round her at the hem, how far out, and what it is: 1 a fold's side, 2 its crest, which takes the hard light, 0 the black
+// between two; -1 the cloak's own edge)
+const HEM: readonly (readonly [number, number, number])[] = [
+  [-58, 1.08, -1], [-72, 1.16, 1], [-84, 1.14, 1], [-95, 0.82, 0], [-100, 0.8, 0], [-110, 1.08, 1], [-122, 1.2, 2], [-122, 1.2, 1], [-144, 0.82, 0], [-150, 0.8, 0], [-163, 1.1, 1], [-180, 1.22, 2], [-180, 1.22, 1],
+  [-203, 0.84, 0], [-209, 0.82, 0], [-222, 1.14, 1], [-238, 1.26, 2], [-238, 1.26, 1], [-260, 0.94, 0], [-266, 0.94, 0], [-280, 1.22, 1], [-292, 1.28, 1], [-318, 1.16, -1],
+];
+const HEMS = HEM.length, uOf = (a0: number): number => (a0 - HEM[0][0]) / (HEM[HEMS - 1][0] - HEM[0][0]);
+/** The middle of her shoulders as she stands: the cloak was drawn from there. */
+const SHOULDERS0: V3 = (() => { const s = solve(NB_BODY, restPose().q); return lerp3(s.shoulderL, s.shoulderR, 0.5); })();
+/** A place of the drawing: how far down it (0 the shoulders, 1 the hem), where round her at the hem (degrees), how far out. */
+function drawn(t: number, a0: number, f0: number, up: number, open: number, top = SHOULDERS0[2]): V3 {
+  const aR0 = by(t, [[0, -24], [0.12, -48], [0.5, -70], [1, -58]]), aL = by(t, [[0, -326], [0.12, -276], [0.5, -270], [1, -318]]);
+  const aR = open > 0 ? mixn(aR0, by(t, [[0, -34], [0.12, -96], [0.5, -112], [1, -104]]), open) : open < 0 ? mixn(aR0, by(t, [[0, -12], [0.12, -8], [0.5, 8], [1, 14]]), -open) : aR0;
+  const a = (aR + uOf(a0) * (aL - aR)) * D, f = 1 + (f0 - 1) * by(t, [[0, 0], [0.12, 0.22], [0.36, 0.55], [1, 1]]);
+  const X = by(t, [[0, 4.4], [0.12, 6.6], [0.36, 8.2], [0.68, 11], [1, 16]]), Y = by(t, [[0, 6.6], [0.12, 9.0], [0.36, 10.2], [0.68, 12.2], [1, 16.2]]);
+  const back = Math.max(0, -Math.cos(a)) ** 1.5, train = 21 * back * clamp((t - 0.38) / 0.62) ** 2;
+  const z = by(t, [[0, top - 3.4], [0.12, top - 7], [0.36, 34], [0.68, 15.6], [0.93, 1.8], [1, 0.4]]);
+  return [-1 + Math.cos(a) * X * f - train, Math.sin(a) * Y * f, z + up];
+}
+/** The net at rest in the drawing (art/necro_new_cloth.ts). */
+export const cloakRest = (open = 0): RestAt => (t, u) => drawn(t, HEM[0][0] + u * (HEM[HEMS - 1][0] - HEM[0][0]), 1, 0, open);
+const RESTS = new Map<number, V3[][]>();
+const restNet = (open: number): V3[][] => { let r = RESTS.get(open); if (!r) { if (RESTS.size > 400) RESTS.clear(); RESTS.set(open, (r = netAt(cloakRest(open)).p)); } return r; };
 
 /** HER, as a solid. */
 export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid7; s: Skeleton } {
@@ -77,36 +131,28 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   const flat = (r: typeof HAIR, tone: number, glows = false): number => b.stuff({ ramp: r, takes: 0, glows, bold: 1.7, paint: (_u, _v, t) => tone - t });
   const ink = flat(INK, 0), browInk = b.stuff({ ramp: INK, takes: 0, bold: 2.6, paint: (_u, _v, t) => -t }), lips = flat(LIPS, 2), lips2 = flat(LIPS, 3), iris = flat(CYAN, 4, true), shade = flat(SKIN, 2);
 
+  // (her own upright: as good as straight up while she stands; where she is thrown or lies, her chest's)
+  const tilt = Math.acos(clamp(cu[2], -1, 1)) / D, up: V3 = tilt < 14 ? [0, 0, 1] : norm(lerp3([0, 0, 1], cu, sm((tilt - 14) / 22))), level = (v: V3): V3 => norm(sub(v, mul(up, dot(v, up))));
   // --- THE GOWN: close to the waist, then straight down, a few long folds; it only touches the ground ----------------------------------------------
   {
     // (one long edge down the front of it: a broad side in the light and a dark one, from the breast to the ground; the rest is under the cloak)
     const A = [-164, -122, -82, -16, 44, 88, 128, 164, 180], G = [0, 0.6, 0.4, 0.8, 0.4, 0.4, 0.6, 0, 0], g0 = lerp3(s.hipL, s.hipR, 0.5);
-    const row = (c: V3, fx: V3, fy: V3, rx: number, ry: number, k: number): V3[] => A.map((a, i) => at3(c, fx, Math.cos(a * D) * rx * (1 + k * G[i]), fy, Math.sin(a * D) * ry * (1 + k * G[i])));
+    const row = (c: V3, fx: V3, fy: V3, rx: number, ry: number, k: number, wide = 0): V3[] => A.map((a, i) => { const q = at3(c, fx, Math.cos(a * D) * rx * (1 + k * G[i]), fy, Math.sin(a * D) * ry * (1 + k * G[i])); if (!wide) return q; const o = sub(q, c), n = norm(o); return add(q, mul(feet, wide * (dot(n, feet) / (dot(feet, feet) || 1)))); });
+    // (under her hips it hangs to her feet, wherever they are, and is as wide as they stand apart)
+    const m = lerp3(s.ankleL, s.ankleR, 0.5), far = len(sub(g0, m)), dn = norm(sub(m, g0), [0, 0, -1]), upright = Math.abs(dn[0]) < 0.012 && Math.abs(dn[1]) < 0.012, F = upright ? hf : sq(hf, dn), Lf = upright ? hl : sq(hl, dn), half = mul(sub(s.ankleL, s.ankleR), 0.5), hw = len(half), feet = hw > 4.4 ? mul(half, (hw - 4.4) / hw) : ([0, 0, 0] as V3);
+    const g = (z: number, x: number, y: number): V3 => (upright ? [m[0] + x, m[1] + y, z] : at3(lerp3(m, g0, clamp((z - 2.4) / Math.max(8, far), -0.1, 1)), F, x, Lf, y, dn, 0)), low = upright ? 0.3 : Math.max(0.3, m[2] - 2.2);
     b.loft('gown', gown, [
       row(at3(s.neck, cu, -2.2, cf, 0.2), cf, cl, 3.4, 4.8, 0), row(at3(s.neck, cu, -4.8, cf, 0.8), cf, cl, 4.8, 6.2, 0), row(at3(s.ribs, cu, 0.2, cf, 0.4), cf, cl, 4.2, 5.0, 0),
       row(at3(s.waist, hu, 0.6), hf, hl, 3.2, 3.8, 0), row(at3(s.pelvis, hu, 0.6), hf, hl, 4.8, 6.0, 0.02),
-      row([g0[0] + 0.2, g0[1], 25], hf, hl, 5.8, 7.0, 0.05), row([g0[0] + 1.0, g0[1] + 0.4, 12], hf, hl, 8.6, 10.6, 0.1), row([g0[0] + 1.5, g0[1] + 1.0, 0.3], hf, hl, 11.2, 14.6, 0.12),
+      row(g(25, 0.2, 0), F, Lf, 5.8, 7.0, 0.05, 0.36), row(g(12, 1.0, 0.4), F, Lf, 8.6, 10.6, 0.1, 0.72), row(g(low, 1.5, 1.0), F, Lf, 11.2, 14.6, 0.12, 1),
     ], { dk: (_i, j) => (j === 2 ? 0.02 : j === 3 ? -0.06 : -0.1) });
+    if (p.shoes) for (const [S, an, to] of [['L', s.ankleL, s.toeL], ['R', s.ankleR, s.toeR]] as const) b.loft(`shoe${S}`, sleeve, along([{ p: at3(an, norm(sub(an, to)), 1.6), x: 1.8, y: 1.6 }, { p: an, x: 2.4, y: 2.0 }, { p: lerp3(an, to, 0.6), x: 1.9, y: 1.6 }, { p: at3(to, norm(sub(to, an)), 2), x: 0.4, y: 0.4 }], up, 6), { cap: [true, true] });
   }
 
-  const shade2 = eye[0] > 0.3 && eye[1] > 0.3;
-  // --- THE CLOAK: four great folds from the shoulders to the ground and beyond; its right half falls before her arm, its left is thrown back --------------
-  // (each point of a ring: where round her at the hem, how far out, and what it is: 1 a fold's side, 2 its crest, which takes the hard light, 0 the black
-  // between two; -1 the cloak's own edge)
-  const HEM: readonly (readonly [number, number, number])[] = [
-    [-58, 1.08, -1], [-72, 1.16, 1], [-84, 1.14, 1], [-95, 0.82, 0], [-100, 0.8, 0], [-110, 1.08, 1], [-122, 1.2, 2], [-122, 1.2, 1], [-144, 0.82, 0], [-150, 0.8, 0], [-163, 1.1, 1], [-180, 1.22, 2], [-180, 1.22, 1],
-    [-203, 0.84, 0], [-209, 0.82, 0], [-222, 1.14, 1], [-238, 1.26, 2], [-238, 1.26, 1], [-260, 0.94, 0], [-266, 0.94, 0], [-280, 1.22, 1], [-292, 1.28, 1], [-318, 1.16, -1],
-  ];
+  const shade2 = dot(eye, hf) > 0.3 && dot(eye, hl) > 0.3, open = p.open ?? 0, NET = p.net ? p.net.p : null, REST = NET ? restNet(open) : null;
   {
-    const T = [0, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.92, 1], n = HEM.length, c0 = lerp3(s.shoulderL, s.shoulderR, 0.5);
-    const aR = (t: number): number => by(t, [[0, -24], [0.12, -48], [0.5, -70], [1, -58]]), aL = (t: number): number => by(t, [[0, -326], [0.12, -276], [0.5, -270], [1, -318]]);
-    const at = (t: number, a0: number, f0: number, up = 0): V3 => {
-      const u = (a0 - HEM[0][0]) / (HEM[n - 1][0] - HEM[0][0]), a = (aR(t) + u * (aL(t) - aR(t))) * D, f = 1 + (f0 - 1) * by(t, [[0, 0], [0.12, 0.22], [0.36, 0.55], [1, 1]]);
-      const X = by(t, [[0, 4.4], [0.12, 6.6], [0.36, 8.2], [0.68, 11], [1, 16]]), Y = by(t, [[0, 6.6], [0.12, 9.0], [0.36, 10.2], [0.68, 12.2], [1, 16.2]]);
-      const back = Math.max(0, -Math.cos(a)) ** 1.5, train = 21 * back * clamp((t - 0.38) / 0.62) ** 2;
-      const z = by(t, [[0, c0[2] - 3.4], [0.12, c0[2] - 7], [0.36, 34], [0.68, 15.6], [0.93, 1.8], [1, 0.4]]);
-      return [-1 + Math.cos(a) * X * f - train, Math.sin(a) * Y * f, z + up];
-    };
+    const T = [0, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.92, 1], n = HEMS, top0 = lerp3(s.shoulderL, s.shoulderR, 0.5)[2];
+    const at = (t: number, a0: number, f0: number, u0 = 0): V3 => (NET ? laid(drawn(t, a0, f0, u0, open), t, uOf(a0), REST as V3[][], NET) : drawn(t, a0, f0, u0, open, top0));
     // (the light on a fold's back is a long leaf: nothing at the shoulder, broad at the knee, narrower at the ground)
     const leaf = (t: number): number => by(t, [[0.12, 0.2], [0.42, 6], [0.68, 11], [0.92, 9], [1, 6]]);
     b.loft('cloak', cloak, T.map((t) => HEM.map(([a, f], j) => at(t, j && HEM[j - 1][2] === 2 ? a - leaf(t) : a, f)).reverse()), { open: true, back: lining, dk: (i, j0) => {
@@ -122,7 +168,8 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
       const LONG = Array.from({ length: N0 }, (_, k) => mixn(1.12, 0.88, k / (N0 - 1))), sum = LONG.reduce((a, c) => a + c, 0) + 1.5, one = all / sum;
       let d = 0;
       for (let k = 0; k <= N0; k++) {
-        const last = k === N0, q = d / all, l = (last ? 1.6 : LONG[k]) * one, w = mixn(5.6, 3.2, q), h = mixn(3.6, 2.2, q), c = P(d), T0 = norm(sub(P(d + l * 0.9), P(d)), [0, 0, -1]), S0 = sq([0, 1, 0], T0), n0 = cross(T0, S0), nn = n0[2] + (n0[0] < 0 ? 0.6 : -0.6) < 0 ? mul(n0, -1) : n0;
+        const last = k === N0, q = d / all, l = (last ? 1.6 : LONG[k]) * one, w = mixn(5.6, 3.2, q), h = mixn(3.6, 2.2, q), c = P(d), T0 = norm(sub(P(d + l * 0.9), P(d)), [0, 0, -1]);
+        const W0 = NET ? waysOn(NET, clamp(mixn(0.1, 1, (d + l * 0.4) / all)), COLS[4]) : null, S0 = sq(W0 ? W0[1] : [0, 1, 0], T0), n0 = cross(T0, S0), nn = (W0 ? -dot(n0, W0[2]) : n0[2] + (n0[0] < 0 ? 0.6 : -0.6)) < 0 ? mul(n0, -1) : n0;
         const R = (a: number, ww: number, hh: number, down = 0): V3[] => [at3(c, T0, (a + down) * l, S0, -ww * w, nn, 0.2), at3(c, T0, a * l, S0, -ww * w * 0.4, nn, hh * h * 0.62 + 0.3), at3(c, T0, a * l, nn, hh * h + 0.4), at3(c, T0, a * l, S0, ww * w * 0.4, nn, hh * h * 0.62 + 0.3), at3(c, T0, (a + down) * l, S0, ww * w, nn, 0.2)];
         if (k) b.loft(`joint${k}`, joint, [R(-0.12, 0.5, 0.5), R(0.22, 0.5, 0.5)], { open: true });
         b.loft(`bone${k}`, spine, last ? [R(0, 0.5, 0.6), R(0.2, 1, 1), R(0.6, 0.6, 0.7), R(1, 0.05, 0.1)] : [R(0.2, 0.62, 0.7), R(0.4, 0.94, 0.95, 0.02), R(0.72, 1, 1.0, 0.08), R(0.78, 0.46, 1.1), R(0.98, 0.16, 1.15)], { open: true, dk: (_i, n) => (n === 0 ? -0.1 : n === 3 ? -0.16 : n === 1 ? 0.06 : -0.02) });
@@ -133,8 +180,8 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     const L = [0.08, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.92, 1], w = (t: number): number => by(t, [[0.08, 8], [0.42, 21], [0.8, 20], [1, 15]]);
     b.loft('lapel', lapel, L.map((t) => [at(t, HEM[0][0] + 1, 1.02), at(t, HEM[0][0] - w(t) * 0.4, 1.36), at(t, HEM[0][0] - w(t), 1.3)]).map((r) => [...r].reverse()), { open: true, back: cloak, dk: (_i, j) => (j ? 0.02 : -0.12) });
     // HER RIGHT HAND holds that edge at her breast: four fingers over it from within
-    {
-      const E = (h: number): { p: V3; n: V3; w: V3 } => { const k = 0.4 + h * 0.032, p = at(k, HEM[0][0] + 1, 1.02), q = at(k, HEM[0][0] - w(k), 1.3), u2 = norm(sub(at(k - 0.02, HEM[0][0], 1.02), at(k + 0.02, HEM[0][0], 1.02))), way = sq(sub(q, p), u2), n = cross(u2, way); return { p, n: dot(n, p) < 0 ? mul(n, -1) : n, w: way }; };
+    if (p.R === null && !p.rFree) {
+      const E = (h: number): { p: V3; n: V3; w: V3 } => { const k = 0.4 + h * 0.032, p = at(k, HEM[0][0] + 1, 1.02), q = at(k, HEM[0][0] - w(k), 1.3), u2 = norm(sub(at(k - 0.02, HEM[0][0], 1.02), at(k + 0.02, HEM[0][0], 1.02))), way = sq(sub(q, p), u2), n = cross(u2, way); return { p, n: dot(n, sub(p, s.pelvis)) < 0 ? mul(n, -1) : n, w: way }; };
       for (let i = 0; i < 4; i++) {
         const { p, n, w: way } = E(i - 1.5), L2 = [4.8, 6.0, 5.8, 4.4][i];
         b.loft(`over${i}`, skin, along([{ p: at3(p, n, -1.4, way, 1.0), x: 0.9, y: 0.9 }, { p: at3(p, n, 0.8, way, -1.4), x: 1.0, y: 1.0 }, { p: at3(p, n, 2.9, way, 0.6), x: 1.0, y: 1.05 }, { p: at3(p, n, 3.4, way, L2 * 0.6), x: 0.95, y: 0.95 }, { p: at3(p, n, 2.8, way, L2), x: 0.6, y: 0.6 }], norm(cross(n, way)), 4, 45), { cap: [true, true], dk: (_q, m) => (m === 0 || m === 3 ? 0.12 : -0.2) });
@@ -145,11 +192,11 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   // --- THE FUR: a mane of broad tufts, two rows of them over a roll, open before her throat ------------------------------------------------------------
   {
     const c = at3(s.neck, cu, -4.8, cf, -0.8), fore = (deg: number): number => Math.max(0, Math.cos(deg * D)) ** 1.6;
-    const P = (deg: number, r: number, z: number): V3 => at3(c, cf, Math.cos(deg * D) * r * (0.84 - 0.1 * fore(deg)), cl, Math.sin(deg * D) * r, [0, 0, 1], z + 1.8 * Math.max(0, -Math.cos(deg * D)) - 5.6 * fore(deg));
+    const P = (deg: number, r: number, z: number): V3 => at3(c, cf, Math.cos(deg * D) * r * (0.84 - 0.1 * fore(deg)), cl, Math.sin(deg * D) * r, up, z + 1.8 * Math.max(0, -Math.cos(deg * D)) - 5.6 * fore(deg));
     const A = Array.from({ length: 23 }, (_, j) => -12 - (j / 22) * 336);
     b.loft('roll', fur, [A.map((a) => P(a, 5.2 - 2.4 * (1 - fore(a)), 1.4 + 3.8 * (1 - fore(a)))), A.map((a) => P(a, 6.6, 3.8 - 0.8 * fore(a))), A.map((a) => P(a, 9.2, 0.8)), A.map((a) => P(a, 10, -3.4))], { open: true, dk: () => -0.1 });
     const tuft = (name: string, deg: number, r: number, z: number, long: number, w: number, thick: number, out: number, dk = 0, m = fur): void => {
-      const o = norm([Math.cos(deg * D) * 0.9 * cf[0] + Math.sin(deg * D) * cl[0], Math.cos(deg * D) * 0.9 * cf[1] + Math.sin(deg * D) * cl[1], 0]), a: V3 = norm(cross([0, 0, 1], o)), d = norm(add(mul(o, out), [0, 0, -1])), nn = cross(a, d), p0 = P(deg, r, z);
+      const o = level(add(mul(cf, Math.cos(deg * D) * 0.9), mul(cl, Math.sin(deg * D)))), a: V3 = norm(cross(up, o)), d = norm(add(mul(o, out + 0.1 * (p.fluff ?? 0)), mul(up, -1))), nn = cross(a, d), p0 = P(deg, r + 0.35 * (p.fluff ?? 0), z);
       const n0 = dot(nn, o) < 0 ? mul(nn, -1) : nn, R = (k: number, ww: number, t: number, sway = 0): V3[] => [at3(p0, d, long * k, a, -ww * w + sway, n0, 0), at3(p0, d, long * k, a, sway * 0.6, n0, t * thick), at3(p0, d, long * k, a, ww * w + sway, n0, 0)];
       b.loft(name, m, [R(-0.1, 0.6, 0.6), R(0.32, 1, 1), R(0.74, 0.62, 0.7, w * 0.16), R(1, 0.06, 0.1, w * 0.36)], { open: true, dk: () => dk });
     };
@@ -157,29 +204,41 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     for (let i = 0; i < 9; i++) tuft(`up${i}`, -28 - i * 38, 7.2, 2.6, 7.6 + ((i + 1) % 2) * 1.6, 4.2, 2.9, 0.9, i % 2 ? 0.03 : -0.07, i > 6 ? fur2 : fur);
   }
 
-  // --- HER LEFT ARM, out from under the fur to the scythe ---------------------------------------------------------------------------------------------
+  // --- HER ARMS, out from under the fur to the scythe, or free; her right one is under the cloak while that hand holds its edge -------------------------------
   const sc = scytheOf(p.scythe);
-  {
-    const sh = s.shoulderL, el = s.elbowL, hd = s.handL, ud = norm(sub(el, sh)), fd = norm(sub(hd, el)), ref: V3 = sq([0, 0, 1], fd);
-b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: lerp3(sh, el, 0.6), x: 2.4, y: 2.4 }, { p: el, x: 2.3, y: 2.3 }, { p: lerp3(el, hd, 0.5), x: 2.0, y: 2.0 }, { p: at3(hd, fd, -2.4), x: 1.8, y: 1.8 }], ref, 6), { cap: [true, true] });
-    // (her fist closed round the haft: the back of the hand outward, the fingers round before it with their ends on the inner side, the thumb over them)
-    const h0 = sc.haft(hd[2] / p.scythe.h), up = norm(sub(sc.haft(hd[2] / p.scythe.h + 0.05), h0)), to = sq(sub(h0, el), up), side = cross(up, to);
-    const Q = (deg: number, r: number, h: number): V3 => at3(h0, to, -Math.cos(deg * D) * r, side, Math.sin(deg * D) * r, up, h);
-    b.loft('hand', skin, along([{ p: at3(hd, fd, -3), x: 1.5, y: 1.3 }, { p: Q(16, 3.4, 0.2), x: 2.7, y: 1.3 }, { p: Q(62, 3.3, 0), x: 3.2, y: 1.1 }, { p: Q(96, 3.0, 0), x: 3.3, y: 0.9 }], up, 6), { cap: [true, true] });
-    for (let i = 0; i < 4; i++) {
-      const h = 2.65 - i * 1.78;
-      b.loft(`finger${i}`, skin, along([84, 128, 172, 214, 252].map((d, k) => ({ p: Q(d, 3.0 - k * 0.12 + (i === 1 || i === 2 ? 0.15 : 0), h - k * 0.1), x: 1.0 - k * 0.06, y: 1.0 })), up, 4, 45), { cap: [true, true], dk: () => [0.1, -0.02, 0.06, -0.06][i] });
+  const arm = (S: 'L' | 'R'): void => {
+    const L1 = S === 'L', on = L1 ? p.L : p.R, free = L1 ? p.lFree : p.rFree;
+    if (on === null && !free) return;
+    const sh = L1 ? s.shoulderL : s.shoulderR, el = L1 ? s.elbowL : s.elbowR, hd = L1 ? s.handL : s.handR, ud = norm(sub(el, sh)), fd = norm(sub(hd, el)), ref: V3 = sq([0, 0, 1], fd), n = L1 ? '' : 'R', turn = L1 ? 1 : -1;
+    b.loft(`sleeve${n}`, sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: lerp3(sh, el, 0.6), x: 2.4, y: 2.4 }, { p: el, x: 2.3, y: 2.3 }, { p: lerp3(el, hd, 0.5), x: 2.0, y: 2.0 }, { p: at3(hd, fd, -2.4), x: 1.8, y: 1.8 }], ref, 6), { cap: [true, true] });
+    if (on !== null) {
+      // (her fist closed round the haft: the back of the hand outward, the fingers round before it with their ends on the inner side, the thumb over them)
+      const h0 = sc.haft(on), upw = norm(sub(sc.haft(on + 0.05), h0)), to = sq(sub(h0, el), upw), side = mul(cross(upw, to), turn);
+      const Q = (deg: number, r: number, h: number): V3 => at3(h0, to, -Math.cos(deg * D) * r, side, Math.sin(deg * D) * r, upw, h);
+      b.loft(`hand${n}`, skin, along([{ p: at3(hd, fd, -3), x: 1.5, y: 1.3 }, { p: Q(16, 3.4, 0.2), x: 2.7, y: 1.3 }, { p: Q(62, 3.3, 0), x: 3.2, y: 1.1 }, { p: Q(96, 3.0, 0), x: 3.3, y: 0.9 }], upw, 6), { cap: [true, true] });
+      for (let i = 0; i < 4; i++) {
+        const h = 2.65 - i * 1.78;
+        b.loft(`finger${n}${i}`, skin, along([84, 128, 172, 214, 252].map((d, k) => ({ p: Q(d, 3.0 - k * 0.12 + (i === 1 || i === 2 ? 0.15 : 0), h - k * 0.1), x: 1.0 - k * 0.06, y: 1.0 })), upw, 4, 45), { cap: [true, true], dk: () => [0.1, -0.02, 0.06, -0.06][i] });
+      }
+      b.loft(`thumb${n}`, skin, along([-6, -48, -88].map((d, k) => ({ p: Q(d, 3.0, 3.0 + k * 0.5), x: 1.1 - k * 0.12, y: 1.1 })), upw, 4, 45), { cap: [true, true], dk: () => 0.04 });
+    } else if (free) {
+      // (an open hand: long fingers together, the thumb off)
+      const d = norm(free.dir, fd), pm = sq(free.palm, d), sd = mul(cross(pm, d), turn), Q = (x: number, y: number, z = 0): V3 => at3(hd, d, x, sd, y, pm, z);
+      b.loft(`hand${n}`, skin, along([{ p: at3(hd, fd, -3), x: 1.4, y: 1.4 }, { p: Q(-0.4, 0), x: 1.2, y: 2.0 }, { p: Q(3.0, 0.1), x: 1.1, y: 2.7 }], pm, 6), { cap: [true, true] });
+      for (let i = 0; i < 4; i++) { const y = 2.0 - i * 1.35, l = [4.6, 5.8, 5.6, 4.4][i]; b.loft(`finger${n}${i}`, skin, along([{ p: Q(2.6, y), x: 0.95, y: 0.85 }, { p: Q(2.6 + l * 0.55, y * 1.12, 0.1), x: 0.9, y: 0.8 }, { p: Q(2.6 + l, y * 1.2, 0.9), x: 0.5, y: 0.5 }], pm, 4, 45), { cap: [true, true], dk: () => [0.06, -0.06, 0.02, -0.08][i] }); }
+      b.loft(`thumb${n}`, skin, along([{ p: Q(0.6, 2.2), x: 1.0, y: 0.95 }, { p: Q(2.4, 3.9, 0.5), x: 0.9, y: 0.85 }, { p: Q(4.2, 4.6, 1.1), x: 0.5, y: 0.5 }], pm, 4, 45), { cap: [true, true], dk: () => 0.04 });
     }
-    b.loft('thumb', skin, along([-6, -48, -88].map((d, k) => ({ p: Q(d, 3.0, 3.0 + k * 0.5), x: 1.1 - k * 0.12, y: 1.1 })), up, 4, 45), { cap: [true, true], dk: () => 0.04 });
-  }
+  };
+  arm('L');
+  arm('R');
 
   // --- THE SCYTHE ------------------------------------------------------------------------------------------------------------------------------------
   {
     const { haft, back, edge: ed } = sc, K = [0.004, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95];
-    b.loft('haft', wood, along(K.map((k) => ({ p: haft(k), x: 1.75, y: 1.75 })), [1, 0, 0], 6, 30), { cap: [true, true] });
+    b.loft('haft', wood, along(K.map((k) => ({ p: haft(k), x: 1.75, y: 1.75 })), sc.ref, 6, 30), { cap: [true, true] });
     // (iron at its foot and where the blade is let into its head)
-    b.loft('shoe', steel, along([{ p: haft(0), x: 1.2, y: 1.2 }, { p: haft(0.02), x: 2.2, y: 2.2 }, { p: haft(0.075), x: 2.2, y: 2.2 }], [1, 0, 0], 6, 30), { cap: [true, true], dk: () => -0.08 });
-    b.loft('collar', steel, along([{ p: haft(0.9), x: 2.3, y: 2.3 }, { p: haft(0.92), x: 2.7, y: 2.7 }, { p: haft(0.955), x: 2.6, y: 2.6 }, { p: haft(0.975), x: 1.4, y: 1.4 }], [1, 0, 0], 6, 30), { cap: [true, true] });
+    b.loft('shoe', steel, along([{ p: haft(0), x: 1.2, y: 1.2 }, { p: haft(0.02), x: 2.2, y: 2.2 }, { p: haft(0.075), x: 2.2, y: 2.2 }], sc.ref, 6, 30), { cap: [true, true], dk: () => -0.08 });
+    b.loft('collar', steel, along([{ p: haft(0.9), x: 2.3, y: 2.3 }, { p: haft(0.92), x: 2.7, y: 2.7 }, { p: haft(0.955), x: 2.6, y: 2.6 }, { p: haft(0.975), x: 1.4, y: 1.4 }], sc.ref, 6, 30), { cap: [true, true] });
     const nB = 14, ks = Array.from({ length: nB + 1 }, (_, i) => i / nB), P = (k: number, f: number, y: number): V3 => at3(lerp3(back(k), ed(k), f), sc.flat, y * (1 - k * 0.7));
     for (const S of [1, -1]) {
       b.loft(`spine${S}`, steel, ks.map((k) => [P(k, 0, 0), P(k, 0.04, S * 1.5), P(k, 0.24, S * 1.3)]), { open: true, dk: () => 0.02 });
@@ -207,6 +266,7 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
     for (const S of [1, -1]) {
       const seen = dot(mul(l, S), eye), far = seen < -0.3, q = (y: number, z: number, o = 0.35): V3 => H((y < 3 ? 6.0 : 6.0 - (y - 3) * 0.95) + o, S * y, z);
       if (seen < -0.62) continue;
+      if ((p.lids ?? 0) > 0.5) { b.loft('eye', ink, [[q(0.9, -0.5), q(0.9, 0.4)], [q(2.6, -1.1), q(2.6, -0.1)], far ? [q(3.6, -0.6), q(3.6, 0.3)] : [q(5.0, -0.2), q(5.0, 0.6)]], { open: true }); b.quad('brow', browInk, q(1.2, 3.4), q(far ? 3.2 : 5.0, far ? 4.3 : 5.0), q(far ? 3.2 : 5.1, far ? 5.3 : 5.9), q(1.2, 4.4)); continue; }
       b.loft('eye', ink, [[q(0.9, -0.1), q(0.9, 1.1)], [q(2.6, -0.8), q(2.6, 2.2)], far ? [q(3.6, 0.2), q(3.6, 2.5)] : [q(4.9, 0.8), q(5.4, 2.8)]], { open: true });
       b.quad('iris', iris, q(far ? 1.6 : 2.0, 0.1, 0.8), q(far ? 2.5 : 4.0, 0.1, 0.8), q(far ? 2.5 : 4.0, 1.05, 0.8), q(far ? 1.6 : 2.0, 1.05, 0.8));
       b.quad('brow', browInk, q(1.2, 3.4), q(far ? 3.2 : 5.0, far ? 4.3 : 5.0), q(far ? 3.2 : 5.1, far ? 5.3 : 5.9), q(1.2, 4.4));
@@ -222,22 +282,23 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
     b.loft('hair', hair, [Hr(-21, 0.6, 4.2, 5.6, -3.6), Hr(-8, 0.4, 5.2, 5.4, -2.6), Hr(-2.6, 0.5, 6.2, 6.2, -1.2), Hr(1.5, 0.9, 7.0, 6.6, -0.6), Hr(5.0, 3.2, 7.0, 6.2), Hr(6.9, 5.6, 6.2, 5.6), Hr(8.8, 3.6, 4.6, 4.0)], { cap: [true, true] });
     const over = at3(s.neck, cu, -4.8, cf, -0.8);
     for (const S of [1, -1]) {
-      const Q = (deg: number, r: number, z: number): V3 => at3(over, cf, Math.cos(deg * D) * r, cl, S * Math.sin(deg * D) * r, [0, 0, 1], z);
+      const Q = (deg: number, r: number, z: number): V3 => at3(over, cf, Math.cos(deg * D) * r, cl, S * Math.sin(deg * D) * r, up, z);
       b.loft(`lock${S}`, hair, along([{ p: H(1.6, S * 6.0, 4.6), x: 1.2, y: 1.4 }, { p: H(0.4, S * 6.6, -2), x: 1.5, y: 2.0 }, { p: H(-0.8, S * 6.0, -9), x: 2.2, y: 3.0 }, { p: Q(42, 7.2, 3.6), x: 2.0, y: 3.0 }, { p: Q(33, 11.8, -1.6), x: 1.4, y: 2.2 }, { p: Q(30, 13.2, -7.4), x: 1.1, y: 1.6 }, { p: Q(26, 13.0, -12), x: 0.4, y: 0.4 }], cf, 6, 30), { cap: [true, true] });
     }
   }
 
   // THE FIRST BONES OF ITS NECK, over her hair into the fur
   for (let k = 0; k < 3; k++) {
-    const c = [H(-7.0, 0, 1.0), H(-7.3, 0, -4.6), H(-7.6, 0, -10.2)][k], T0 = norm([-0.22 * f[0], -0.22 * f[1], -1]), nn = sq(mul(f, -1), T0), w = 3.4 + k * 0.4;
+    const c = [H(-7.0, 0, 1.0), H(-7.3, 0, -4.6), H(-7.6, 0, -10.2)][k], T0 = norm(sub(mul(sub(f, mul(up, dot(f, up))), -0.22), up)), nn = sq(mul(f, -1), T0), w = 3.4 + k * 0.4;
     const R = (a: number, ww: number, hh: number): V3[] => [at3(c, T0, a * 5, l, -ww * w, nn, 0.1), at3(c, T0, a * 5, nn, hh * 2.2 + 0.2), at3(c, T0, a * 5, l, ww * w, nn, 0.1)];
     b.loft(`nape${k}`, spine, [R(0.04, 0.42, 0.45), R(0.36, 1, 0.8), R(0.66, 0.66, 1.05), R(0.98, 0.1, 1.15)], { open: true });
   }
 
   // --- THE DRAGON'S SKULL, her crown: snout, fangs, the dark holes of its eyes; two horns out and back from its brows ---------------------------------
   {
-    const pitch = 12 * D, F = norm(add(mul(f, Math.cos(pitch)), mul(u, Math.sin(pitch)))), U = norm(cross(F, l)), O = at3(hc, f, -0.6, u, 8.4);
-    const P = (x: number, y: number, z: number): V3 => at3(O, F, x, l, y, U, z);
+    // (knocked askew it turns on her head: `skull`)
+    const ask = p.skull, w3 = (v: V3): V3 => (ask ? about(about(about(v, l, -ask.pitch), f, ask.roll), u, ask.yaw) : v), pitch = 12 * D, l3 = w3(l), F = w3(norm(add(mul(f, Math.cos(pitch)), mul(u, Math.sin(pitch))))), U = norm(cross(F, l3)), O = add(at3(hc, u, 5 + (ask?.up ?? 0)), w3(at3([0, 0, 0], f, -0.6, u, 3.4)));
+    const P = (x: number, y: number, z: number): V3 => at3(O, F, x, l3, y, U, z);
     // (from its nape to its beak: half as wide as it is at its lower edge and how high that lies, at the cheek, and along the roof; the ridge down its middle)
     const ST: readonly (readonly number[])[] = [
       [-9.4, 3.4, -1.6, 4.6, 0.6, 2.2, 4.8, 5.2], [-5, 6.0, -2.4, 7.4, 0.6, 3.2, 7.4, 8.0], [-0.6, 6.4, -1.6, 7.8, 0.9, 3.0, 8.4, 8.8], [4.2, 5.0, -0.4, 6.2, 1.4, 2.2, 7.0, 7.4],
@@ -268,8 +329,8 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
       pit(`nostril${S}`, S, [[14.8, 0.5], [15.4, 0.86], [17.2, 0.8], [17.4, 0.42]]);
       // (the cold fire she has put there: it lights the bone round it)
       {
-        const c = on(S, 2.6, 0.42, 1.1), away = norm([0, S * 0.8, 0.55]), n = norm(add(mul(l, away[1]), mul(U, away[2]))), r = (x: number, z: number): V3 => add(c, add(mul(F, x), mul(U, z)));
-        if (dot(n, eye) > 0.05) { b.loft(`flame${S}`, edge, along([{ p: r(1.8, -0.4), x: 0.4, y: 0.4 }, { p: r(0.8, -0.1), x: 1.1, y: 0.95 }, { p: r(-0.6, 0.3), x: 1.15, y: 1.0 }, { p: r(-2.0, 0.9), x: 0.8, y: 0.75 }, { p: r(-3.8, 2.0), x: 0.25, y: 0.25 }], U, 6), { cap: [true, true] }); b.glows.push({ a: c, b: c, r: 6, k: 1 }); }
+        const c = on(S, 2.6, 0.42, 1.1), away = norm([0, S * 0.8, 0.55]), n = norm(add(mul(l3, away[1]), mul(U, away[2]))), lit = p.fire ? p.fire[S > 0 ? 1 : 0] : 1, r = (x: number, z: number): V3 => add(c, add(mul(F, x * Math.min(1, 0.4 + 0.6 * lit)), mul(U, z * lit)));
+        if (lit > 0.12 && dot(n, eye) > 0.05) { b.loft(`flame${S}`, edge, along([{ p: r(1.8, -0.4), x: 0.4 * lit, y: 0.4 * lit }, { p: r(0.8, -0.1), x: 1.1 * lit, y: 0.95 * lit }, { p: r(-0.6, 0.3), x: 1.15 * lit, y: 1.0 * lit }, { p: r(-2.0, 0.9), x: 0.8 * lit, y: 0.75 * lit }, { p: r(-3.8, 2.0), x: 0.25, y: 0.25 }], U, 6), { cap: [true, true] }); b.glows.push({ a: c, b: c, r: 6 * lit, k: Math.min(1.2, lit) }); }
       }
       // the heavy brow over it
       b.loft(`ridge${S}`, bone, [[P(8.4, S * 1.0, 5.9), P(8.4, S * 2.3, 5.2)], [P(4.8, S * 1.5, 8.2), P(4.8, S * 3.7, 6.6)], [P(0.6, S * 1.9, 9.8), P(0.6, S * 5.0, 7.6)], [P(-3.8, S * 2.0, 9.6), P(-3.8, S * 5.4, 7.6)]], { open: true });
