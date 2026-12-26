@@ -47,6 +47,8 @@ func run(main, hero, d: String) -> void:
 			await _nooks()
 		"cost":
 			await _cost()
+		"fall":
+			await _fall()
 		"film":
 			await _film()
 
@@ -139,7 +141,7 @@ const STILLS := [
 	["mist", "mist", false, Vector2(-3.0, -1.6), "stand", [["mist_into", "into", -0.3], ["mist_sign", "bank", 0.6], ["mist_blow", "pounce", 0.13]]],
 	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "ring", 0.45], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
 	["found", "ring", false, Vector2(-3.0, -1.0), "seek", [["found_1", "fall", 0.14], ["found_2", "fall", 0.62], ["found_3", "fall", 1.16]]],
-	["howl", "howl", false, Vector2(-3.0, -2.0), "off", [["howl_1", "cry", 1.25], ["howl_cracks", "cry", 1.72], ["howl_shadow", "cry", 2.62], ["howl_strikes", "cry", 2.98], ["howl_down", "down", 0.25], ["smash_sign", "crouch", 0.25], ["smash_blow", "pounce", 0.20]]],
+	["howl", "howl", false, Vector2(-3.0, -2.0), "off", [["howl_1", "cry", 1.25], ["howl_cracks", "cry", 1.72], ["howl_shadow", "cry", 2.62], ["howl_strikes", "cry", 2.98], ["howl_down", "down", 0.38], ["howl_over", "over", 0.30], ["smash_sign", "crouch", 0.25], ["smash_blow", "pounce", 0.20]]],
 	["leg", "leg", true, Vector2(-3.3, -0.4), "stand", [["leg_sign", "crouch", 0.36], ["leg_has", "haul", 0.34], ["leg_drags", "haul", 0.95]]],
 	["second", "howl", true, Vector2(-3.0, -2.0), "off", [["second_howl", "cry", 1.5], ["second_ice", "cry", 2.9]]],
 	["end", "pounce", false, Vector2(-3.3, -0.5), "kill", [["end_1", "stands", 0.55], ["end_2", "goes", 0.95], ["end_3", "goes", 1.50], ["end_4", "hangs", 0.40]]],
@@ -155,27 +157,9 @@ func _stills() -> void:
 		if M._arg("pose") != "" and not str(q[0]) in str(M._arg("pose")).split(","):
 			continue
 		seed(int(M._arg("luck")) if M._arg("luck") != "" else 7)
-		for c in W.ice.get_children():
-			if c.has_method("add") and c.has_method("begin"):
-				c.queue_free()
-		W.ice._score = null
-		# (the lake as it was: no ice on it, his mist where it lies)
-		for b in W.ice.blocks:
-			if is_instance_valid(b):
-				b.queue_free()
-		W.ice.blocks.clear()
-		W._shut()
-		W._let_go(boss, h)
-		W.ground.let_go()
-		M.lake.cloud(false)
-		boss.life = boss.max_life * (0.45 if q[2] else 1.0)
-		h.life = h.max_life
-		h.unhurt = true
+		_as_it_was(W, q[2])
 		h.world = M._free_near(home + ({"skidround": Vector2(0.6, -0.6), "skid": Vector2(0.4, -1.5), "found": Vector2(-0.9, 1.7), "end": Vector2(0.2, 1.4), "ring": Vector2(0.0, 1.2)}.get(q[0], Vector2(1.2, 1.0))))
 		h._place()
-		W.to("hunt", 99.0)
-		W.now = "hunt"
-		W.skids.clear()
 		if q[0] == "skid":
 			W.skids.push_front("skidL")
 		for i in 24:
@@ -256,6 +240,92 @@ func _cost() -> void:
 				await _snap("cost_" + what.replace(" ", "_"))
 			print("WOLFCOST %s: %.1f ms a picture" % [what, sum / 26.0])
 	boss.visibility_layer = 1
+
+
+## `--what=fall --n=40`: he howls so often, the hero each time somewhere else and out from under what falls: over how many blocks does he come down, does the ice strike, and how long is he behind
+## a piece that is still falling?
+func _fall() -> void:
+	await _on_the_ice(M._arg("cls") if M._arg("cls") != "" else "warrior")
+	var W = boss.h2
+	var over := [0, 0, 0]
+	var behind := []
+	var crouched := [0, 0, 0]
+	var long := []
+	var n: int = int(M._arg("n")) if M._arg("n") != "" else 40
+	for k in n:
+		seed(k * 7 + 1 + int(M._arg("luck")) * 1000)
+		_as_it_was(W, k % 2 == 1)
+		h.world = M._free_near(home + Vector2.from_angle(randf() * TAU) * randf_range(0.5, 5.0))
+		h._place()
+		boss.world = M._free_near(h.world + Vector2.from_angle(randf() * TAU) * 3.0)
+		boss.face = (h.world - boss.world).normalized()
+		W.broke = k % 2
+		W.plan = ["howl"]
+		var was: int = W.tally["over"][0]
+		W._next(boss, h)
+		var u := 0.0
+		var hid := 0.0
+		var cried := 0.0
+		_way = 1.0 if k % 4 < 2 else -1.0
+		while u < 14.0 and not W.ph in ["pounce", "skid", "haul"]:
+			await M.get_tree().process_frame
+			var dt: float = M.get_process_delta_time()
+			u += dt
+			_does("off", W)
+			if W.ph in ["cry", "down"]:
+				cried += dt
+				if _covered(W) >= 3:
+					hid += dt
+			elif W.ph == "crouch" and W.pt < dt * 0.5:
+				var on: int = W._behind_ice(boss.world, h.world - boss.world)
+				crouched[0 if on < 3 else 1 if on < 5 else 2] += 1
+		h.auto_dir = Vector2.ZERO
+		over[mini(2, W.tally["over"][0] - was)] += 1
+		if M._arg("trace") != "":
+			var up: float = Iso.to_screen(W.ground.rock.x, W.ground.rock.y).x
+			print("WOLFWAY %d: %s; the hero %d" % [k, W._hops.map(func(q): return "%d" % roundi(Iso.to_screen(q[0].x, q[0].y).x - up)), roundi(h.position.x - up)])
+		behind.append(snappedf(hid, 0.01))
+		long.append(snappedf(cried, 0.01))
+	print("WOLFFALL %d howls: over no block %d, over one %d, over two %d; behind a piece that falls %.2f s at most, %.3f as a rule; from his cry to the lake %.2f to %.2f s; the ice came down %d times and struck %d" % [n, over[0], over[1], over[2], behind.max(), behind.reduce(func(a, b): return a + b) / n, long.min(), long.max(), W.tally["ice"][0], W.tally["ice"][1]])
+	print("WOLFFALL as he sinks for his leap the ice hides nothing of him %d times, a part %d, more than half %d" % crouched)
+	print("WOLFFALL behind it: %s; how high the pieces' tops are: %s" % [behind, range(M.lake.land["ice"].size()).map(func(q): return W.ice.top_of(q))])
+
+
+## How many of eight places on him lie behind a piece of ice that is still coming down.
+func _covered(W) -> int:
+	var most := 0
+	var f: Vector2 = Iso.to_screen(boss.face.x, boss.face.y).normalized()
+	for b in W.ice.blocks:
+		if not is_instance_valid(b) or b.state != "comes" or b.pic.get_parent() != b or boss.z_index > b.z_index:
+			continue
+		var on := 0
+		for k in [70.0, 42.0, 14.0, -18.0]:
+			for y in [36.0, 58.0]:
+				on += 1 if b.covers(boss.position + f * k - Vector2(0, y + W.lift_alive(boss)) - b.pic.position) else 0
+		most = maxi(most, on)
+	return most
+
+
+## The lake as it was: no ice on it, his mist where it lies, he and the hero whole.
+func _as_it_was(W, second: bool) -> void:
+	for c in W.ice.get_children():
+		if c.has_method("add") and c.has_method("begin"):
+			c.queue_free()
+	W.ice._score = null
+	for b in W.ice.blocks:
+		if is_instance_valid(b):
+			b.queue_free()
+	W.ice.blocks.clear()
+	W._shut()
+	W._let_go(boss, h)
+	W.ground.let_go()
+	M.lake.cloud(false)
+	boss.life = boss.max_life * (0.45 if second else 1.0)
+	h.life = h.max_life
+	h.unhurt = true
+	W.to("hunt", 99.0)
+	W.now = "hunt"
+	W.skids.clear()
 
 
 ## `--what=nooks`: set down on every place of the lake that a leap or a skid may leave him on (a quarter of a tile apart), and told to run: does he come away from each?
@@ -374,6 +444,8 @@ func _still_at(W, what: String) -> float:
 		return (W._arc if what == "slash" else W._in_for if what == "in" else W.pt) if W.ph == "runby" and W._phase == what else -1.0
 	if what == "into":
 		return W._gone if W.ph == "into" else -1.0
+	if what == "over":
+		return W.pt if W.ph == "down" and W._hop == 1 else -1.0
 	return W.pt if W.ph == what else -1.0
 
 

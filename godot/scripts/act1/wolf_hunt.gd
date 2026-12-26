@@ -10,7 +10,7 @@
 ##   THE RING OF EYES (`ring`): a cloud goes before the moon, the banks close round the hero; six pairs of eyes walk round him in them. One pair blinks and breathes; there his back
 ##     goes through the mist like a fin. A blow there, and he crashes out on his side (`fall`), the one time he lies; else he leaps out of that very place.
 ##   THE HOWL (`up`, `cry`, `down`): on the plates before the frozen fall. It goes through the ice; the fall breaks, and comes down on the lake, piece after piece, each with its shadow
-##     before it, and stands there a while (snow/wolf_fall.gd). He comes down over them; what the hero stands behind he smashes.
+##     before it, and stands there a while (snow/wolf_ice.gd). He comes down over them, from block to block; what the hero stands behind he smashes.
 ##   BY THE LEG (`haul`), from half his life: his jaws shut round an ankle; he drags the hero backward in a curve; two blows on the muzzle or a swipe free him.
 ##   HIS END: snow/wolf_end.gd.
 ## Drawn by src/art/mist_wolf_hunt.ts (figure mistwolf_hunt); what each move is there in seconds is said here again.
@@ -94,7 +94,7 @@ var _ang := 0.0
 var _fin := 0.0
 var _late := 0.0
 ## (how often each was done, and how often it struck: the checks')
-var tally := {"pounce": [0, 0], "runby": [0, 0], "mist": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "ice": [0, 0], "after": [0, 0], "blocks": [0, 0], "leg": [0, 0], "freed": [0, 0], "ribs": [0, 0], "lost": [0, 0]}
+var tally := {"pounce": [0, 0], "runby": [0, 0], "mist": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "ice": [0, 0], "over": [0, 0], "after": [0, 0], "blocks": [0, 0], "leg": [0, 0], "freed": [0, 0], "ribs": [0, 0], "lost": [0, 0]}
 ## (seconds: whole, hidden, his back only, lying, skidding, in openings of all kinds: written under the film)
 var secs := {"all": 0.0, "seen": 0.0, "hidden": 0.0, "part": 0.0, "lies": 0.0, "skids": 0.0, "open": 0.0, "most_hidden": 0.0, "barred": 0.0}
 var _hid_for := 0.0
@@ -279,6 +279,7 @@ func died(m) -> void:
 	var up_: float = lift_alive(m)
 	_let_go(m, m.mgr.hero)
 	_shut()
+	m.z_index = 0
 	if ground == null:
 		return
 	ground.let_go()
@@ -428,6 +429,8 @@ func step(m, dt: float, hero) -> void:
 			_down(m, was, hero)
 		"haul":
 			_haul(m, was, dt * k, hero)
+	# (up there, and from block to block, he is over whatever still comes down; set down on the lake he is among what stands on it)
+	m.z_index = 4 if ph == "cry" or ph == "down" and (_hops[_hop + 1][2] != null or pt < 0.30) else 0
 	_counts(m, dt)
 	if ph != "bank" and ph != "ring":
 		# (the mist parts round his legs and closes behind him)
@@ -1431,73 +1434,111 @@ func _look_at_ice(hero) -> void:
 	hero.look_want = Vector2(clampf((ground.mid.x - hero.position.x) * 0.3, -110.0, 110.0), -92.0)
 
 
-## Down to him over the blocks that stand, in leaps from one to the next; the last of them brings him where the one that is nearest to the hero stands between the two of them: he goes
-## through it at him.
+## Down to him over the ice he called, in leaps from block to block, two at most (snow/wolf_ice.gd lets them fall on his way); each leap is chosen as he takes off. The last brings him where the
+## block that is nearest to the hero stands between the two of them: he goes through it at him.
 func _down_begins(m, hero) -> void:
+	_hops = [[ground.rock, 0.0]]
+	_hop = 0
+	_over.clear()
+	_next_hop(m, hero)
+	# (he is not heard: the ice he called is still striking)
+	to("down")
+
+
+var _over: Array = []
+
+
+func _next_hop(m, hero) -> void:
+	var at_: Vector2 = _hops[-1][0]
+	# (what the hero stands behind)
 	var thru = null
 	for b in (ice.blocks if ice != null else []):
-		if is_instance_valid(b) and b.state in ["stands", "comes"] and b.world.distance_to(hero.world) < 3.2 and (thru == null or b.world.distance_to(hero.world) < thru.world.distance_to(hero.world)):
+		if is_instance_valid(b) and b.state in ["stands", "comes"] and not b in _over and b.world.distance_to(hero.world) < 3.2 and (thru == null or b.world.distance_to(hero.world) < thru.world.distance_to(hero.world)):
 			thru = b
+	var best = null
+	for b in (ice.blocks if ice != null and _over.size() < 2 else []):
+		if not is_instance_valid(b) or b == thru or b in _over or not b.stands_in(float(BOUND["down"]) - 0.06):
+			continue
+		var far: float = b.world.distance_to(at_)
+		if far > 5.8 or far < 1.5 or b.world.distance_to(hero.world) < 2.4 or b.world.distance_to(hero.world) > at_.distance_to(hero.world) - (0.0 if b.step else 0.8):
+			continue
+		if best == null or b.step and not best.step or b.step == best.step and far < best.world.distance_to(at_):
+			best = b
+	if best != null:
+		_over.append(best)
+		# (a hand before the middle of it, so that he is seen on it)
+		_hops.append([best.world + Vector2(0.12, 0.12), best.top + 4.0, best])
+		return
+	# (and down onto the lake: behind what the hero stands behind; else as far from him as he leaps. There where the ice hides least of him as he sinks for his leap)
 	var end := Vector2.INF
+	var least := INF
 	if thru != null:
 		var w: Vector2 = (thru.world - hero.world).normalized()
 		for a in [0.0, 0.3, -0.3, 0.6, -0.6]:
 			for r in [2.4, 2.1, 2.8]:
 				var p: Vector2 = thru.world + w.rotated(a) * r
-				if end == Vector2.INF and ok(m, p, 0.55) and p.distance_to(hero.world) < 5.2:
+				var worse: float = _behind_ice(p, hero.world - p) + absf(a) * 1.6 + absf(r - 2.4)
+				if worse < least and ok(m, p, 0.55) and p.distance_to(hero.world) < 5.2:
+					least = worse
 					end = p
-	_hops = [[ground.rock, 0.0]]
-	var at_: Vector2 = ground.rock
-	var goal: Vector2 = end if end != Vector2.INF else hero.world
-	for i in 3:
-		var best = null
-		for b in (ice.blocks if ice != null else []):
-			if not is_instance_valid(b) or b == thru or not b.stands() or b.world.distance_to(at_) > 5.6 or b.world.distance_to(at_) < 1.5:
-				continue
-			if b.world.distance_to(goal) > at_.distance_to(goal) - 0.8 or b.world.distance_to(hero.world) < 2.6:
-				continue
-			if best == null or b.world.distance_to(at_) < best.world.distance_to(at_):
-				best = b
-		if best == null:
-			break
-		at_ = best.world
-		_hops.append([at_, best.top])
-	# (and down onto the lake, as far from him as he leaps)
-	var d: Vector2 = at_ - hero.world
-	for a in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
-		for r in [3.6, 4.2, 3.0]:
-			var p: Vector2 = hero.world + d.normalized().rotated(a) * r
-			if end == Vector2.INF and ok(m, p, 0.6) and p.distance_to(at_) < 6.5:
-				end = p
+	if end == Vector2.INF:
+		var d: Vector2 = at_ - hero.world
+		for a in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
+			for r in [3.6, 4.2, 3.0]:
+				var p: Vector2 = hero.world + d.normalized().rotated(a) * r
+				var worse: float = _behind_ice(p, hero.world - p) + absf(a) * 1.2 + absf(r - 3.6) * 0.5
+				if worse < least and ok(m, p, 0.6) and p.distance_to(at_) < 6.5:
+					least = worse
+					end = p
 	if end == Vector2.INF:
 		end = at_ + (hero.world - at_).normalized() * minf(4.0, at_.distance_to(hero.world) * 0.5)
 		while not ok(m, end, 0.5) and end.distance_to(hero.world) > 1.5:
 			end += (hero.world - end).normalized() * 0.3
-	_hops.append([end, 0.0])
-	_hop = 0
-	# (he is not heard: the ice he called is still striking)
-	to("down")
+	_hops.append([end, 0.0, null])
+
+
+## How many of eight places on him, low on the lake at `p` and turned along `f`, the ice before him hides.
+func _behind_ice(p: Vector2, f: Vector2) -> int:
+	var most := 0
+	var at_ := Iso.to_screen(p.x, p.y)
+	var way := Iso.to_screen(f.x, f.y).normalized()
+	for b in (ice.blocks if ice != null else []):
+		if not is_instance_valid(b) or b.state == "goes" or b.world.x + b.world.y < p.x + p.y:
+			continue
+		var on := 0
+		for k in [72.0, 42.0, 12.0, -20.0]:
+			for y in [26.0, 50.0]:
+				on += 1 if b.covers(at_ + way * k - Vector2(0, y)) else 0
+		most = maxi(most, on)
+	return most
 
 
 func _down(m, was: float, hero) -> void:
 	_bounds(m)
 	_look_at_ice(hero)
+	var b: Array = _hops[_hop + 1]
 	if crossed(was, pt, BOUND["down"]):
-		var b: Array = _hops[_hop + 1]
-		hear(m, "claw", 0.0)
-		if ice != null:
-			ice.kick_up(b[0], m.face, 8, 0.8, false)
+		if b[2] != null:
+			# (it gives under him, and holds)
+			if is_instance_valid(b[2]):
+				b[2].trodden()
+		else:
+			hear(m, "claw", 0.0)
+			if ice != null:
+				ice.kick_up(b[0], m.face, 8, 0.8, false)
 	if pt >= float(BOUND["long"]):
 		_hop += 1
-		if _hop >= _hops.size() - 1:
+		if b[2] == null:
 			_ledge = 0.0
-			m.world = _hops[-1][0]
+			m.world = b[0]
 			m.face = (hero.world - m.world).normalized()
 			# (and at him at once; what he stands behind, he goes through)
 			now = "smash"
 			second = true
 			_crouch_begins(m, hero)
 			return
+		_count("over", 0)
+		_next_hop(m, hero)
 		pt = 0.0
 
 

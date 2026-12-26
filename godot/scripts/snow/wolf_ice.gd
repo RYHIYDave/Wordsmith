@@ -308,12 +308,13 @@ class Swipe extends Node2D:
 
 # --- what flies ---
 
-## `n` chips and as many tongues of powder from `p`, along `way` (world).
-func kick_up(p: Vector2, way: Vector2, n: int, power: float, snow: bool) -> void:
+## `n` chips and as many tongues of powder from `p`, along `way` (world); `high` over the floor there.
+func kick_up(p: Vector2, way: Vector2, n: int, power: float, snow: bool, high := 0.0) -> void:
 	var k := Kick.new()
 	k.ice = self
 	k.begin(way, n, power, snow)
 	k.position = Iso.to_screen(p.x, p.y).round()
+	k.over = high
 	lake.stands.add_child(k)
 
 
@@ -323,6 +324,8 @@ class Kick extends Node2D:
 	var bits: Array = []
 	var tongues: Array = []
 	var snow := true
+	## (so high over the floor on which its place is)
+	var over := 0.0
 	const LONG := 0.55
 
 	func begin(way: Vector2, n: int, power: float, on_snow: bool) -> void:
@@ -346,6 +349,7 @@ class Kick extends Node2D:
 			queue_free()
 
 	func _draw() -> void:
+		draw_set_transform(Vector2(0, -over))
 		var I = ice.get_script()
 		var L = ice.lake
 		var C: Array = [I.tone(L, "snow", 7), I.tone(L, "snow", 6), I.tone(L, "snow", 4)] if snow else [I.tone(L, "fall", 9), I.tone(L, "fall", 7), I.tone(L, "fall", 5)]
@@ -602,7 +606,9 @@ class Cracks extends Node2D:
 					I.line(self, pts[e], pts[e] + Vector2(s * (7 + e % 5), -6 + e % 4), white, 1)
 
 
-## The fall breaks: `many` pieces of it come down on the lake one after another, `each` seconds apart: the first at him, the rest where each stands apart from all and hides nobody.
+## The fall breaks: `many` pieces of it come down on the lake one after another, `each` seconds apart: the first at him, and the fourth; the second and the third on the wolf's own way down
+## to him: over them he comes (act1/wolf_hunt.gd _down); the rest where each stands apart from all and hides nobody. Each breaks out of that side of the fall on which it will lie: none
+## goes across before him who stands there.
 func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 	var all: Array = []
 	for i in lake.land["ice"].size():
@@ -615,14 +621,21 @@ func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 		kinds.append(all[randi() % all.size()])
 	# (as the first of them strikes the lake shakes, and the firs shed their snow)
 	after(1.2, func() -> void: lake.shakes())
+	var steps: Array = [fight.ground.rock]
 	for i in kinds.size():
-		var kind: int = kinds[i]
 		after(each * i, func() -> void:
 			if not is_instance_valid(him) or not is_instance_valid(m) or m.dead:
 				return
 			# (the first at him, and the fourth: who has stepped out from under the one runs on)
 			var at_him: bool = i == 0 or i == 3 and not block_near(him.world, 1.7, null)
-			var p: Vector2 = him.world if at_him else _spot(him)
+			var p: Vector2 = him.world if at_him else _step(him, steps) if i in [1, 2] else Vector2.INF
+			var step: bool = not at_him and p != Vector2.INF
+			if step:
+				steps.append(p)
+			elif not at_him:
+				p = _spot(him)
+			var kind := _nearest_to(p, kinds)
+			kinds.erase(kind)
 			_gone |= 1 << kind
 			_broken.visible = true
 			_broken.material.set_shader_parameter("gone", _gone)
@@ -634,6 +647,7 @@ func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 			b.m = m
 			b.fight = fight
 			b.at_him = at_him
+			b.step = step
 			# (three of the five are heard: one great blow does not fall on the back of the next)
 			b.heard = i in [0, 2, 3]
 			b.world = p
@@ -666,6 +680,84 @@ func _spot(him) -> Vector2:
 		if not shut and v > worth:
 			worth = v
 			best = p
+	return best
+
+
+## A place on the wolf's way down to him: one leap from the last of `steps` (the first is where he stands and howls), nearer to him. The first lies to the side, the side on which the hero is not;
+## the second on the other: so his way goes to and fro, one sees him from the side, and the ice comes down where he is not. INF: there is none.
+func _step(him, steps: Array) -> Vector2:
+	var a: Vector2 = steps[-1]
+	var first := steps.size() == 1
+	var up := Iso.to_screen(steps[0].x, steps[0].y)
+	var me := Iso.to_screen(him.world.x, him.world.y)
+	var other: float = me.x - up.x if first else Iso.to_screen(a.x, a.y).x - up.x
+	var best := Vector2.INF
+	var worth := -INF
+	for i in 160:
+		var p: Vector2 = a + Vector2.from_angle(randf() * TAU) * randf_range(3.0, 5.6)
+		var far: float = p.distance_to(him.world)
+		var nearer: float = a.distance_to(him.world) - far
+		if far < 3.0 or nearer < (0.6 if first else 0.3) or not has_room(p):
+			continue
+		var s := Iso.to_screen(p.x, p.y)
+		var d := s - me
+		if first and (absf(s.x - up.x) < 112.0 or s.y < up.y + 24.0) or d.y > -10.0 and absf(d.x) < 120.0 or d.y > 78.0:
+			continue
+		var v := minf(nearer, 3.6) - 0.5 * absf(p.distance_to(a) - 4.6) - maxf(0.0, 4.0 - far)
+		if (s.x - up.x) * other < 0.0 and absf(s.x - up.x) > 40.0:
+			v += 1.2 if first else 3.0
+		var shut := false
+		for b in blocks:
+			if is_instance_valid(b) and b.state != "goes":
+				var o: Vector2 = Iso.to_screen(b.world.x, b.world.y) - s
+				if absf(o.x) < 104.0 and absf(o.y) < 74.0:
+					shut = true
+		if not shut and v > worth:
+			worth = v
+			best = p
+	return best
+
+
+## How high over its foot the top of a piece is on which he comes down: the middle one of its columns' upper ends, a hand to either side of its own middle.
+func top_of(kind: int) -> float:
+	if not _tops.has(kind):
+		var c: Array = lake.land["ice"][kind]
+		var ends := []
+		for x in range(-26, 27, 2):
+			for y in int(c[3]):
+				if dots().get_pixel(int(c[0]) + int(c[4]) + x, int(c[1]) + y).r > 0.002:
+					ends.append(float(c[5]) - y)
+					break
+		ends.sort()
+		_tops[kind] = ends[ends.size() / 2] - 4.0 if not ends.is_empty() else 60.0
+	return _tops[kind]
+
+
+var _tops := {}
+
+
+## Where a piece hung: the foot of its outline on the fall, on the picture.
+func hung(kind: int) -> Vector2:
+	var lo := -INF
+	var x := 0.0
+	var P: Array = lake.land["chunks"][kind]
+	for q in P:
+		lo = maxf(lo, float(q[1]))
+		x += float(q[0]) / P.size()
+	return lake.mid + Vector2(x, lo)
+
+
+## Which of `kinds` hung nearest over `p`, on the same side of him who stands before the fall.
+func _nearest_to(p: Vector2, kinds: Array) -> int:
+	var best: int = kinds[0]
+	var least := INF
+	var x: float = Iso.to_screen(p.x, p.y).x - lake.mid.x if p != Vector2.INF else 0.0
+	for k in kinds:
+		var off: float = hung(k).x - lake.mid.x
+		var far := absf(off - clampf(x, -180.0, 180.0)) + (150.0 if off * x < 0.0 and absf(off) > 20.0 else 0.0)
+		if far < least:
+			least = far
+			best = k
 	return best
 
 
@@ -702,6 +794,8 @@ class Block extends Node2D:
 	var fight
 	var world := Vector2.ZERO
 	var at_him := false
+	## (on the wolf's way down)
+	var step := false
 	var heard := true
 	var top := 60.0
 	var t := 0.0
@@ -729,16 +823,9 @@ class Block extends Node2D:
 		pic.material = ice.lake.mat
 		# (as it comes off it is behind him who stands before the fall; it goes over his head, and is before him from there on)
 		ice.add_child(pic)
-		top = float(c[5]) - 22.0
+		top = ice.top_of(kind)
 		stays = randf_range(10.5, 14.5)
-		# (where it hung: the foot of its outline on the fall)
-		var P: Array = ice.lake.land["chunks"][kind]
-		var lo := -INF
-		var x := 0.0
-		for q in P:
-			lo = maxf(lo, float(q[1]))
-			x += float(q[0]) / P.size()
-		from = ice.lake.mid + Vector2(x, lo)
+		from = ice.hung(kind)
 		shade = Shade.new()
 		shade.ice = ice
 		ice.add_child(shade)
@@ -747,6 +834,10 @@ class Block extends Node2D:
 
 	func stands() -> bool:
 		return state == "stands"
+
+	## Will it stand in `secs` seconds (or does it already)?
+	func stands_in(secs: float) -> bool:
+		return state == "stands" or state == "comes" and t > COMES - secs
 
 	## Does its picture cover the point `p` of the picture (its own outline, not the box round it)?
 	func covers(p: Vector2) -> bool:
@@ -766,9 +857,10 @@ class Block extends Node2D:
 				for y in [14.0, 30.0, 46.0]:
 					n += 1 if covers(h.position + Vector2(x, -y)) else 0
 			hero_behind = n >= 5
-		# (what he is about to leap through stands whole till he does; the hero is seen through it all the same: snow/wolf_behind.gd)
-		if not is_instance_valid(m) or m.dead or fight.now == "smash" and fight.ph in ["down", "crouch", "pounce"]:
+		# (what he is about to leap through stands whole till he does, unless it hides more than half of him; the hero is seen through it all the same: snow/wolf_behind.gd)
+		if not is_instance_valid(m) or m.dead or fight.now == "smash" and fight.ph == "pounce":
 			return false
+		var most := 5 if fight.now == "smash" and fight.ph == "crouch" else 3
 		if hero_behind:
 			return true
 		if fight.gone() or m.position.y > position.y - 3.0 or m._sprite == null or not m._sprite.visible:
@@ -778,20 +870,20 @@ class Block extends Node2D:
 		for k in [70.0, 42.0, 14.0, -18.0]:
 			for y in [36.0, 58.0]:
 				on += 1 if covers(m.position + f * k - Vector2(0, y + fight.lift_alive(m))) else 0
-		return on >= 3
+		return on >= most
 
 	func _place(u: float) -> void:
 		var to := Iso.to_screen(world.x, world.y)
 		position = to.round()
 		# (it leans out, and comes: over the lake in one arc, faster and faster down)
 		var p := from.lerp(to, u)
-		# (past him who stands before the fall, on the side it hung on, or will lie on: never before him)
+		# (past him who stands before the fall, on the side on which it will lie: to that side it goes while it is still over his head, and it comes in only when it is lower than his feet)
 		var he: Vector2 = Iso.to_screen(fight.ground.rock.x, fight.ground.rock.y)
 		if _by == 0.0:
-			_by = 1.0 if (from.x - he.x) * 0.65 + (to.x - he.x) * 0.35 >= 0.0 else -1.0
+			_by = 1.0 if (to.x - he.x if absf(to.x - he.x) > 40.0 else from.x - he.x) >= 0.0 else -1.0
 		var off := _by * (p.x - he.x)
 		if off < PAST_HIM:
-			p.x = he.x + _by * lerpf(off, PAST_HIM, smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.5, 0.85, u)))
+			p.x = he.x + _by * lerpf(off, PAST_HIM, smoothstep(0.0, 0.40, u) * (1.0 - smoothstep(0.66, 1.0, u)))
 		var high := (240.0 * u + 60.0 * sin(PI * minf(1.0, u * 2.2))) * (1.0 - u * u) if u < 1.0 else 0.0
 		if pic.get_parent() == ice and (u >= 0.6 or p.y > he.y + 4.0):
 			ice.remove_child(pic)
@@ -878,6 +970,12 @@ class Block extends Node2D:
 			shade.queue_free()
 		if is_instance_valid(pic) and pic.get_parent() != self:
 			pic.queue_free()
+
+	## He comes down on it, on his way: it gives, and holds.
+	func trodden() -> void:
+		_shook = 0.18
+		stays = maxf(stays, t + 3.0)
+		ice.kick_up(world + Vector2(0.15, 0.15), m.face, 7, 0.7, false, top)
 
 	## His shoulder against it: it holds, and chips fly.
 	func shaken() -> void:
