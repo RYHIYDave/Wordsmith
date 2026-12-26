@@ -25,6 +25,7 @@ const SWINGS := 5
 const SWINGS_LESS := 3
 const STUNG := 3
 const FIRST_BY := 6.0
+const LATE := 8.0
 ## (on his two hands: when he calls his ring, when he shakes the one hand off, seconds)
 const RING_BY := 4.0
 const SHAKES_BY := 8.0
@@ -106,6 +107,13 @@ func begun(m) -> void:
 	super(m)
 	if K.is_empty():
 		K = OneArm.told()["moments"]
+
+
+## (one who keeps off gets the rib first; through the floor he goes later)
+func _lay(m) -> void:
+	super(m)
+	great["rib"] = 1.4
+	great["body"] = 5.0
 
 
 func _new_fx(m):
@@ -588,8 +596,9 @@ func _stands(m, hero) -> void:
 				_do(m, "throw")
 				return
 			var a := w8.angle_to(to)
-			if _throw_due() and turn != 0 and turns_ < 2 and absf(a) < 1.9:
-				# (he turns to him first; one who is behind him gets the swing)
+			var late: bool = not thrown and in_act > LATE
+			if _throw_due() and turn != 0 and turns_ < (5 if late else 2) and (late or absf(a) < 1.9):
+				# (he turns to him first; one who is behind him gets the swing; but the first of an act comes within twelve seconds, wherever he stands)
 				_turn_by(m, turn)
 				return
 			if bid != "throw" and d < 3.5 and a > ROUND[0] and a < ROUND[1]:
@@ -690,14 +699,16 @@ func _do(m, id: String, more := {}) -> void:
 		_opened = ""
 		var b := _door(m, hero_, true)
 		if b.is_empty():
+			# (no door near: he tears out the next one at once)
 			preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 			great["throw"] = 0.0
+			great["rib"] = minf(great["rib"], 0.6)
 			return
 		great["body"] = 5.0
 		since = 0
 		id = "sink"
 		more = {"b": b}
-	if id in ["reel", "onback", "falls", "throw", "takes"]:
+	if id in ["reel", "onback", "falls", "throw", "takes", "leap"]:
 		_opened = id
 	if id == "puts":
 		_flies(0.0, true)
@@ -1679,7 +1690,7 @@ func _chops(m, id: String, t: float) -> bool:
 	if hero_.world.distance_to(hand) > 1.7 or hero_.world.distance_to(hand) > hero_.world.distance_to(m.world) + 0.3:
 		return false
 	chopped += 1
-	if chopped < CHOPS or _clock - fell_at < STEADY:
+	if chopped < CHOPS or _clock - fell_at < STEADY or _opened == "falls":
 		return false
 	chopped = 0
 	_note("stood hand struck")

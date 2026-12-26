@@ -534,6 +534,7 @@ func _place_off(p: Vector2, from: Vector2) -> Vector2:
 
 ## (nothing written over the picture)
 func _bared() -> void:
+	load("res://scripts/hud.gd").filmed = true
 	load("res://scripts/shadows.gd").NO_RING = true
 	boss.draw.connect(func() -> void: boss._bar = 0.0)
 	for n in M.fx.get_children():
@@ -730,7 +731,7 @@ func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
 			var on: Vector2 = Iso.to_screen(q.x - from.x, q.y - from.y)
 			var way := q.distance_to(p)
 			# (both in the picture: rather to a side of him than straight above or below)
-			var k: float = -1.5 * absf(q.distance_to(from) - 6.8) - 0.5 * way - (3.0 * maxf(0.0, 3.6 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.012 * maxf(0.0, absf(on.y) - 90.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
+			var k: float = -1.5 * absf(q.distance_to(from) - 6.8) - 0.5 * way - ((1.6 if ai.act != null and str(ai.act["id"]) in ["reel", "falls", "onback", "throw", "puts"] else 3.0) * maxf(0.0, 3.6 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.012 * maxf(0.0, absf(on.y) - 90.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
 			if ai.phase < 3:
 				# (the two of them either side of the middle: he is seen on the open floor, not before his giants)
 				k -= 0.7 * ((q + from) * 0.5).distance_to(ai.hall + Vector2(-1.0, -1.0))
@@ -743,7 +744,7 @@ func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
 			if way < 0.8:
 				k -= 1.0
 			# (and not down where the near walls stand before the hall, nor where what lies beyond them fills the picture)
-			k -= 0.55 * maxf(0.0, q.x + q.y - ai.hall.x - ai.hall.y + 1.0) + 14.0 * maxf(0.0, _beyond(q) - 0.17)
+			k -= 0.55 * maxf(0.0, q.x + q.y - ai.hall.x - ai.hall.y + 1.0) + 34.0 * maxf(0.0, _beyond(q) - 0.16)
 			if k > v:
 				v = k
 				best = q

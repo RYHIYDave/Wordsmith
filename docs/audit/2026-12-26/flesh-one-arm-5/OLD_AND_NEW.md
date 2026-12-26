@@ -17,18 +17,22 @@ flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, o
 | **Act two** | | |
 | on his two hands | as it was | as it was: his walk, one hand up and down, the floor that splits, the ring of his dead |
 | the ring, the hand shaken off | after 7 s, after 17 s | after 4 s, after 8 s |
-| one hand gone | goes on the other, slaps with it | it is his CRUTCH; its blow is THE LEAP off it, 3.3 to 7.2 tiles, struck at 1.00 s; he lies behind it till 1.95 s |
-| his own hand under it | crushed, he falls | crushed, and he lies there 1.3 s longer |
+| one hand gone | goes on the other, slaps with it | it is his CRUTCH; its blow is THE LEAP off it, 3.3 to 7.2 tiles, struck at 1.00 s; he lies behind it for half a second and is up |
+| his own hand under it | crushed, he falls | crushed, and he lies there 0.9 s longer |
+| his dead who stand tied round the hero | his hand comes down on them as well | it comes down inside of them |
 | the hand he stands on, struck | he goes down | the same, after four blows, not again for nine seconds |
 | **Act three** | | |
 | the hall | ribs come up round it, cords and bars across it | OPEN: his heart, three heroes high, in the hole it has broken; five vessels as thick as a man, flat to the walls; nothing round it higher than a knee |
 | how the heart comes | hung up among the ribs | he tears it out and gives it to the floor; quiet; one beat deep under; the paving heaves; it breaks through, beats, and the vessels grow out before that light |
 | out of the floor | swims in the cords, spins with fire, 2.3 tiles | swims in the vessels, the lump seen; the same; from one on bare stone he falls short and is stuck, as before |
-| the beat | along the cords | along the vessels, 0.8 of a tile to either side, 17 tiles a second, three of them 2.3 s apart; the hall black on the clench, the paving leaping beside the light |
-| the bite | a cord bites at a place | A VESSEL TEARS LOOSE, whichever can reach the hero: settled at 0.42 s, down at 1.36 s along 7.6 tiles, lies there 4.3 s, and has dragged the heart over: strike it from any side and he doubles over |
+| the beat | along the cords, he gone into the floor meanwhile | along the vessels, 0.8 of a tile to either side, 17 tiles a second, three of them 2.3 s apart; the hall dark on the clench, he, his heart and the hero lit; HE STANDS THERE ALL THE WHILE and his staff comes down for each of the three: who dares goes at him between two of them |
+| the bite | a cord bites at a place | right behind the beat A VESSEL TEARS LOOSE, whichever can reach the hero: settled at 0.42 s, down at 1.36 s along 7.6 tiles, lies there 4.3 s, and has dragged the heart over: strike it from any side and he doubles over; he holds his staff down on his own vessel till it lies |
 | the light | the hall's | every light of the heart falls on the side of hero, boss, risen dead and giants that is turned to it |
 | **His end** | the ribs fall, the heart with them | one beat that does not come; the vessels go grey from the walls in; the heart, its own outline, sinks into itself in four steps till it lies like a glove of itself; his dead draw him down, his staff is left standing |
 | **Everywhere** | | |
 | the signs | a shade on the floor | the paving itself stirs, one flag after the other, from him out; it glows, and burns white at the last; 91 to 98 of every 100 parts of what is struck lie under it |
+| what stands or lies in the way of his great arm | he goes through it | his rib in the floor snaps; one of his risen dead is smashed; one that lies there is thrown out of the way, over and over, and lies where it comes down; a leap comes down beside a fire bowl, not in it |
+| down twice running for the same thing | yes | no: his rib broken again, he goes into the floor and comes out by the hero; he does not drink twice before something else has opened him |
+| how much of him is seen | not counted | on his feet or his hands about eight tenths of the fight, down one tenth, in the floor or the vessels one tenth |
 | who stands behind him | hidden by his arms | his arms and the heart open to dots round the hero |
 | his skin | wax | one skin with the page: him, the giants along the walls, the hand that walks, the cords |

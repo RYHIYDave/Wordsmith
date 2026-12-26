@@ -653,6 +653,13 @@ func _tube(m, dt: float, hero) -> void:
 		if _off_line(hero.world) < LINE + 0.1:
 			var q: Vector2 = _near_line(hero.world)
 			strike(m, hero, "bite", -1.0, (hero.world - q).normalized() * 1.1 if hero.world.distance_to(q) > 0.05 else w8)
+		# (HE STANDS UNDER IT HIMSELF: the hero was beside him as it was aimed, and is not now)
+		if not under and act != null and act["id"] in ["bids", "stuck"] and _off_line(m.world) < LINE + 0.2:
+			_note("struck by his own")
+			bite["hurt"] = true
+			fx.sign_off()
+			_do(m, "doubled")
+			snd("struck")
 	# --- it has dragged the heart over
 	var hold: float = tube.back
 	pull = smooth((t - lands) / 0.3) * (1.0 - smooth((t - hold) / 0.5))
