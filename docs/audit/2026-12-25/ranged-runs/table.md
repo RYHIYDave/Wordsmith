@@ -172,6 +172,9 @@ The floor now looks two dots at a time above the ground instead of one: a quarte
 The very first sign of a game stood still for half a second (the drawing learnt in the middle of the blow). It is learnt now as the level begins; that stop is gone.
 The King's Curtains and Decree together are still the dearest: about twice a plain picture here. To be looked at on a phone before the switch goes on.
 
+The King's crown and charge warn through his floor too since then. The same spans of the same fight, signs off / on, middle picture: crown 22 to 24 / 25 to 27 ms,
+charge and the line his sword leaves 22 to 25 / 30 to 31 ms, Decree and Curtains together 23 / 41 ms.
+
 ### Up close, unchanged (Warrior, two fights each)
 
 Warden 59 s, Unfinished 54, King 59, Stag 60, no falls, worst blow 29%.

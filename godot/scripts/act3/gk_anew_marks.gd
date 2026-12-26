@@ -436,7 +436,7 @@ static func _sparks(P, p: Dictionary) -> void:
 		return
 	var held := _e(-0.42, -0.04, since) if since < 0.0 and stopped else 0.0
 	var fade := 1.0 if since < 0.0 else 1.0 - _e(0.25, 0.95, since)
-	if p.has("lr") and stopped and since < float(KG.CHARGE["pop"][0]):
+	if p.has("lr") and stopped and since < float(KG.CHARGE["pop"][0]) and not KG.Signs.ON:
 		# (how near it they will strike: cut round it)
 		var lr := float(p["lr"])
 		var a: Vector2 = L[0] - way * lr
@@ -570,7 +570,7 @@ static func _weight(P, p: Dictionary) -> void:
 	if s > 1.1:
 		return
 	var fade := 1.0 - _e(0.7, 1.1, s)
-	for i in 11:
+	for i in (0 if KG.Signs.ON else 11):
 		_crack(P, m, i * TAU / 11.0 + 0.4 * _h(i, 1, 52), r * (0.75 + 0.35 * _h(i, 2, 52)) * _e(-0.04, 0.07, s), 0.12 + 0.05 * _h(i, 3, 52), 80 + i, 1.0 - s / 0.4, fade)
 	_slabs(P, m, s, 17, r * 0.98, 88.0, 9, 0.62)
 	if s < 0.5:

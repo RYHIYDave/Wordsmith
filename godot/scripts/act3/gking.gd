@@ -324,8 +324,23 @@ func _signs(m, hero) -> void:
 			_make_way(S, m, t)
 	# THE CROWN'S WEIGHT: its own shade on the flags under it, a ring of long points, wide and faint, then small and black; the flags begin to sink under its weight
 	var crown := mark_of(m, "gking:weight")
-	if not crown.is_empty() and float(crown["t"]) < float(WEIGHT_FX["drop"][1]):
-		_crown_shade(S, crown, m)
+	if not crown.is_empty():
+		var down: float = float(crown["t"]) - float(WEIGHT_FX["drop"][1])
+		if down < 0.0:
+			_crown_shade(S, crown, m)
+		elif down < 0.8:
+			# (it is down: the flags round it jump, and settle)
+			var cc := Vector2(crown["x"], crown["y"])
+			S.stones("crown weighs", {"kind": Signs.DISC, "at": cc, "size": [float(crown.get("wr", WEIGHT["r"]))], "from": cc, "run": [0.0, 4.4]}, 0.74 * (1.0 - down / 0.8), {"sink": -1.0, "hop": 9.0, "tilt": 8.0, "open": 0.05, "beat": 17.0, "warm": 0.0, "dust": 160.0})
+	# THE LINE HIS SWORD CUT: before it bursts its heat runs out from it to both sides, flag by flag: they shiver, and their joints glow
+	var cut := mark_of(m, "gking:sparks")
+	if not cut.is_empty() and float(cut["d"]) > 0.0 and float(cut["c"]) == 0.0:
+		var soon: float = (float(cut["t"]) - float(cut["d"])) / (float(CHARGE["burst"]) + float(CHARGE["pop"][0]))
+		if soon < 1.0:
+			var L := sparks_line(cut)
+			var w := Vector2(cut["fx"], cut["fy"])
+			var lr := float(cut.get("lr", CHARGE["line"]))
+			S.stones("hot line", {"kind": Signs.BOX, "at": L[0], "way": w, "size": [-lr, (L[1] - L[0]).dot(w) + lr, lr, lr], "from": L[0], "run": [-99.0, lr], "aside": 0.0}, minf(1.0, soon * 1.15), {"slab": true, "sink": 0.0, "hop": 4.0, "tilt": 3.5, "open": 0.055, "beat": 23.0, "warm": 1.0, "dust": 130.0})
 	# THE CURTAINS: before the faces comes their wind: along each of the three streams the runner ripples and the dust of the hall runs
 	var faces := mark_of(m, "gking:faces")
 	var hit: float = acts()[3]["hit"]

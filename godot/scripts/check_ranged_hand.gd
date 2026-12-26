@@ -434,7 +434,7 @@ func _red(p: Vector2) -> bool:
 
 ## (the King's crown on its way over the hero: one runs from it, it lags)
 func _crown(p: Vector2) -> bool:
-	return M._monsters.perils.list.any(func(q): return str(q.get("a1", "")) == "gking:weight" and int(q["done"]) == 0 and float(q["t"]) > 0.5 and float(q["t"]) < 3.05 and p.distance_to(Vector2(float(q["x"]), float(q["y"]))) < 2.9)
+	return M._monsters.perils.list.any(func(q): return str(q.get("a1", "")) == "gking:weight" and int(q["done"]) == 0 and float(q["t"]) > 0.5 and float(q["t"]) < 3.05 and p.distance_to(Vector2(float(q["x"]), float(q["y"]))) < 4.0)
 
 
 ## (`--eyes=signs`: one who gets out from under what the room says will be struck, room_signs.gd)
@@ -578,6 +578,34 @@ func _chained_dangers() -> Array:
 	return got
 
 
+## THE CROWN FOLLOWS as fast as one runs, till it stops and falls: one runs where there is room, and keeps the roll for the moment it stops.
+var _crown_way := Vector2.ZERO
+func _from_under(p: Vector2) -> void:
+	var late := false
+	for q in M._monsters.perils.list:
+		if str(q.get("a1", "")) == "gking:weight" and int(q["done"]) == 0 and float(q["t"]) > 2.42:
+			late = true
+	var free := func(w: Vector2) -> float:
+		var d := 0.0
+		for k in range(1, 18):
+			var q := p + w * 0.35 * k
+			if not _clear(q, 0.3 if k > 2 else 0.12) or k > 2 and not _in_hall(q) or E._hot(q, 0.4) and not _crown(q):
+				break
+			d = 0.35 * k
+		return d
+	if _crown_way == Vector2.ZERO or free.call(_crown_way) < (3.6 if late else 1.4):
+		var best := -INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			var c: float = minf(free.call(w), 5.0) + 0.6 * w.dot((p - boss.world).normalized()) + 0.8 * w.dot(_crown_way)
+			if c > best:
+				best = c
+				_crown_way = w
+	_go(_crown_way)
+	if late and h._lunge_cd <= 0.0:
+		h.auto_lunge = p + _crown_way * 2.8
+
+
 ## Out of what is coming: whether he is busy with it.
 func _dodges(dt: float) -> bool:
 	# (`--dodge=0`: one who keeps off and never gets out of the way)
@@ -634,6 +662,9 @@ func _dodges(dt: float) -> bool:
 	if _hot_t < _react:
 		return false
 	_moved()
+	if kind == "gking" and M._arg("eyes") == "signs" and _crown(p):
+		_from_under(p)
+		return true
 	var best := Vector2.ZERO
 	var cost := INF
 	var far := 0.0
@@ -721,7 +752,19 @@ func _shoots() -> void:
 		h.auto_whirl = Engine.get_process_frames() % 20 < 3
 
 
+## (`--cue=1`, for a film: the King charges when nothing else of his is under way in the hall, and not among his own knights)
+var _cued := 0.0
+func _cue(dt: float) -> void:
+	_cued += dt
+	var busy: bool = M._monsters.perils.list.any(func(q): return str(q.get("a1", "")) in ["gking:decree", "gking:faces", "gking:weight", "gking:sparks"])
+	if R.act != null and str(R.acts()[int(R.act.get("i", 0))]["id"]) == "gking:charge":
+		_cued = 0.0
+	R._off = 9.0 if _cued > 7.0 and not busy else 0.0
+
+
 func _far_hand(dt: float) -> void:
+	if kind == "gking" and M._arg("cue") != "":
+		_cue(dt)
 	_band()
 	if h.held > 0.0:
 		_shoots()

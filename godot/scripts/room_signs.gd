@@ -37,6 +37,7 @@ uniform float wave = 0.0;   // (one after another: how many times a second a tre
 uniform float splits = 0.0;
 uniform float warm = 0.0;   // (the enemy's light in the joints)
 uniform vec4 bow = vec4(0.0); // (THE STONES MAKE WAY: half as wide as the way is, how far they have bowed along it, how far they lie flat again behind him, on)
+uniform bool slab = false;  // (four flags go together)
 uniform int hi = 15;        // (no stone of this one stands higher, or lies lower: nothing is looked for there)
 uniform int lo = -9;
 varying vec2 at;
@@ -70,8 +71,8 @@ float high(vec2 w, out float gap, out float slope, out float g) {
 		if (c.z <= 0.0) return 0.0;
 		vec2 a = c.xy + laid_at.xy, b = c.xy + c.zw + laid_at.xy;
 		// (a slab longer than a tile breaks in two where it is moved)
-		if (bow.w > 0.0) {
-			// (they bow by the slab, four flags together, no two rows in line)
+		if (slab) {
+			// (they go by the slab, four flags together, no two rows in line)
 			float row = floor(w.y), in_ = 0.5 * mod(row, 2.0);
 			a = vec2(floor(w.x - in_) + in_, row);
 			b = a + 1.0;
@@ -100,7 +101,8 @@ float high(vec2 w, out float gap, out float slope, out float g) {
 		if (edge < how.w * g * (0.7 + 0.9 * h1(vec2(floor((w.x + w.y) * 5.0), n * 31.0)))) { gap = 1.0; return LO_DOT; }
 		return -how.x * g * (0.5 + n) + how.y * g * pow(max(0.0, sin(clock * beat + n * 40.0)), 3.0);
 	}
-	float u = clamp((distance(mid, run.xy) - run.z) / max(0.05, run.w - run.z), 0.0, 1.0);
+	// (or it spreads from a line to both sides)
+	float u = run.z < -50.0 ? clamp(abs(dot(mid - run.xy, vec2(-o.w, o.z))) / run.w, 0.0, 1.0) : clamp((distance(mid, run.xy) - run.z) / max(0.05, run.w - run.z), 0.0, 1.0);
 	g = clamp(k * 1.75 - u * 0.62 - n * 0.16, 0.0, 1.0) * left;
 	if (g <= 0.0) return 0.0;
 	if (splits > 0.0 && g > 0.34 + 0.4 * h1(vec2(n, 3.0)) * (2.0 - splits)) {
@@ -171,7 +173,7 @@ void fragment() {
 			vec2 wq = world(dot_) * 1.6;
 			float well = h1(floor(wq)) * 0.6 + h1(floor(wq * 2.7) + 9.0) * 0.4;
 			float hot = warm * (1.0 + 0.25 * dusk) * warmest * smoothstep(0.04, 0.6, k) * smoothstep(0.62 - 0.5 * k - 0.14 * dusk, 0.86 - 0.5 * k - 0.14 * dusk, well) * (grass ? 0.6 : 1.0);
-			if (bow.w > 0.0) hot *= smoothstep(0.24, 0.42, h1(floor(wq * 0.8) + 4.0)) * (g < 0.2 ? 0.0 : 1.0);
+			if (slab) hot *= smoothstep(0.24, 0.42, h1(floor(wq * 0.8) + 4.0)) * (g < 0.2 ? 0.0 : 1.0);
 			c = mix(c, lit, hot * (n > 0.7 ? 1.0 : n > 0.3 ? 0.74 : 0.3));
 		} else if (side) {
 			// (its side: as thick as it stands out)
@@ -455,9 +457,10 @@ func _zone(key: String, what: String, shape: Dictionary, k: float, how: Dictiona
 		m.set_shader_parameter("run", Vector4(from.x, from.y, R[0], R[1]))
 		m.set_shader_parameter("how", Vector4(how.get("sink", 3.0), how.get("hop", 4.0), how.get("tilt", 5.0), how.get("open", 0.05)))
 		m.set_shader_parameter("bow", how.get("bow", Vector4.ZERO))
+		m.set_shader_parameter("slab", how.has("bow") or how.has("slab"))
 		# (a stone's far edge is no farther from its middle than so)
 		if paving == "keep":
-			var most: float = float(how.get("tilt", 5.0)) * (1.6 if how.has("bow") else 0.72)
+			var most: float = float(how.get("tilt", 5.0)) * (1.6 if how.has("bow") else 1.2 if how.has("slab") else 0.72)
 			m.set_shader_parameter("hi", mini(15, ceili(maxf(0.0, float(how.get("hop", 4.0))) * 1.3 + maxf(0.0, -float(how.get("sink", 3.0))) * 1.2 + most + (6.0 if how.has("bow") else 0.0)) + 1))
 			m.set_shader_parameter("lo", maxi(-9, -ceili(maxf(0.0, float(how.get("sink", 3.0))) * 1.2 + most) - 1))
 		for q in ["beat", "wave", "splits", "warm", "dusk"]:
@@ -475,7 +478,7 @@ func _round(shape: Dictionary) -> PackedVector2Array:
 	var S: Array = shape["size"]
 	var pts: Array = []
 	# (as far beyond as a stone reaches that goes with the rest: the keep's flags are small)
-	var rim := 0.82 if paving == "keep" and not shape.has("aside") else 1.15
+	var rim := 0.82 if paving == "keep" and not shape.has("aside") else 1.6 if paving == "keep" and float(shape["aside"]) == 0.0 else 1.15
 	match int(shape.get("kind", BOX)):
 		DISC:
 			for i in 16:
