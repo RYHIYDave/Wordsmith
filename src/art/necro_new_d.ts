@@ -46,9 +46,9 @@ export const REST: Bones = { ...standing(ND_BODY), px: 0.4, pitch: -1, bend: -2,
 /** Old clean bone: ivory in the light, violet where it turns away. */
 const BONE = ramp7('#1a1130', '#3a2b52', '#665476', '#9a8682', '#cbb896', '#eee2c4', '#fffaee');
 /** The cloak: black velvet; the light lies on it hard, along the backs of its folds. */
-const VELVET = ramp7('#05030e', '#0e0922', '#22163f', '#3c2b62', '#6f5c9a', '#b8a9dc', '#f3eeff');
+const VELVET = ramp7('#05030e', '#0e0922', '#1f143a', '#38285e', '#66548f', '#b6a7dc', '#f1ebff');
 /** Its lining: cloth of gold that has lain in the grave and gone green. */
-const LINING = ramp7('#0a0c1c', '#142630', '#24443a', '#4e6a30', '#9a9c3a', '#dcd272', '#fbf6c8');
+const LINING = ramp7('#0a0c1c', '#14242e', '#2a402e', '#56682a', '#a29e38', '#e0d674', '#fbf6c8');
 /** Her gown: black satin. */
 const GOWN = ramp7('#04040e', '#0a0a1e', '#141632', '#272c58', '#4e5c90', '#a6b6de', '#ffffff');
 const SKIN = ramp7('#241c48', '#4a3f74', '#857ba8', '#c0b7d0', '#e6dfe6', '#fbf7f3', '#ffffff');
@@ -61,14 +61,14 @@ const CYAN = ramp7('#0a3c60', '#0c6a8e', '#14a2ba', '#28dcf0', '#84f4f2', '#d2ff
 const WOOD = ramp7('#0b0614', '#170d20', '#2a1a30', '#442c3e', '#694650', '#9a7068', '#d2aa94');
 
 /** What of her can be left out or changed for a look (nothing: she as she is). */
-export interface Look { lining?: readonly RGB[]; gown?: readonly RGB[]; velvet?: readonly RGB[]; noScythe?: boolean; noFlame?: boolean; noFace?: boolean }
+export interface Look { lining?: readonly RGB[]; gown?: readonly RGB[]; velvet?: readonly RGB[]; noScythe?: boolean; noFlame?: boolean; noFace?: boolean; moon?: Partial<Rib>; mantle?: Partial<Rib>; deep?: readonly number[]; backs?: readonly number[] }
 
 // --- THE RIBS AND THE CLOAK ------------------------------------------------------------------------------------------------------------------------------------
 /** A RIB, the left one of a pair, along its middle from the spine on: x, y, z, how broad it is there, how proud its ridge is before and behind. `heart`: what it bends
  * round; `lean`: how far its outer edge lies back; `lies`: it lies on her and does not stand. */
 interface Rib { name: string; line: readonly (readonly [number, number, number, number, number, number])[]; heart: V3; lean: number; lies?: boolean }
 /** The first pair: broad as blades, they stand up behind her and close round her head like a moon. */
-const MOON: Rib = { name: 'moon', heart: [-3, 0, 73], lean: 0.2, line: [[-9.8, 2.6, 46.6, 4.6, 2.0, 1.6], [-9.4, 7.0, 51.8, 6.6, 3.0, 1.9], [-8.0, 11.6, 59, 8.8, 3.9, 2.2], [-6.0, 14.5, 67.4, 10.4, 4.5, 2.4], [-3.6, 14.8, 75.8, 10.6, 4.6, 2.4], [-0.6, 12.2, 83.8, 9.4, 4.2, 2.2], [2.8, 7.8, 89.6, 7.2, 3.4, 2.0], [5.4, 3.2, 92, 4.6, 2.4, 1.5]] };
+const MOON: Rib = { name: 'moon', heart: [-3, 0, 72], lean: 0.5, line: [[-10.4, 2.4, 44, 5.4, 2.0, 2.2], [-10.8, 8.4, 49.4, 8.6, 3.4, 3.6], [-9.6, 12.8, 57.4, 10.4, 4.4, 4.6], [-7.2, 14.2, 66.6, 10.6, 4.6, 4.8], [-4.0, 13.0, 76, 9.8, 4.4, 4.6], [-0.2, 9.8, 85, 8.2, 3.8, 4.0], [4.0, 5.6, 91.8, 6.2, 3.0, 3.0], [7.6, 2.4, 95.4, 4.4, 2.2, 2.2]] };
 /** The second lies round her shoulders and holds the cloak. */
 const MANTLE: Rib = { name: 'mantle', heart: [-3, 0, 49], lean: 0, lies: true, line: [[-9.8, 2.4, 53.4, 4.4, 1.6, 1], [-8.4, 6.2, 55, 5.4, 2.2, 1], [-4.8, 9.2, 55.4, 5.8, 2.4, 1], [-0.2, 9.8, 54.2, 5.6, 2.4, 1], [3.6, 7.6, 51.4, 5, 2.2, 1], [5.6, 4.2, 48.2, 3.6, 1.6, 1]] };
 /** A place along a rib: 0 at the spine, 1 its end. */
@@ -77,8 +77,16 @@ function ribAt(r: Rib, S: number, u: number): { p: V3; broad: number; fore: numb
   const c = (a: number): number => 0.5 * (2 * g(i, a) + (g(i + 1, a) - g(i - 1, a)) * k + (2 * g(i - 1, a) - 5 * g(i, a) + 4 * g(i + 1, a) - g(i + 2, a)) * k * k + (3 * g(i, a) - g(i - 1, a) - 3 * g(i + 1, a) + g(i + 2, a)) * k * k * k);
   return { p: [c(0), c(1), c(2)], broad: c(3), fore: c(4), aft: c(5) };
 }
-/** The spine: its line from her nape to the small of her back, and how large its bones are on the way. */
-const SPINE: readonly (readonly [number, number, number])[] = [[-7.4, 61.4, 0.7], [-9.4, 56.8, 0.9], [-10.8, 51.6, 1], [-11.4, 46.2, 1], [-11.2, 40.8, 0.92], [-10.6, 35.6, 0.8], [-10.2, 30.8, 0.62]];
+/** The hood that hangs between the first pair, dark within: how deep it is behind them, from their foot to their ends. */
+const DEEP: readonly number[] = [2, 4, 7, 9.5, 11, 10.5, 8.5, 5.5, 3];
+/** A point of it: `u` along the first pair, `k` from 1 (the left rib) by 0 (its back) to -1 (the right one). */
+const hoodOf = (r: Rib, deep: readonly number[]) => (u: number, k: number, out = 0): V3 => {
+  const { p } = ribAt(r, 1, u), a = (1 - k) * Math.PI * 0.5, q = Math.max(0, Math.min(1, (u - 0.12) / 0.87)) * (deep.length - 1), i = Math.min(deep.length - 2, Math.floor(q));
+  return [p[0] - 0.6 - (Math.max(0.6, mixn(deep[i], deep[i + 1], q - i) + out)) * Math.sin(a), Math.cos(a) * (p[1] + out * 0.6), p[2]];
+};
+/** The bones of the spine on the hood (along the first pair), and those below it, to the small of her back: x, z, how large. */
+const BACKS: readonly number[] = [0.84, 0.735, 0.63, 0.525, 0.42, 0.31, 0.2];
+const SPINE: readonly (readonly [number, number, number])[] = [[-12.2, 45.4, 1.06], [-11.8, 39.6, 0.96], [-11, 34.4, 0.84], [-10.6, 29.8, 0.68]];
 /** ONE ROW of the cloak: `top`, its middle (down her back); `foot`: how far forward and how high its two ends are; `e`: how far each end is from her middle line;
  * `th`: how far round from the middle the ends lie (degrees). */
 interface Row { top: readonly [number, number]; foot: readonly [number, number]; e: number; th: number }
@@ -91,16 +99,17 @@ function rowAt(q: Row, k: number, out = 0): V3 {
 }
 /** The cloak's rows, from under the second pair to the hem; how deep its folds are there. */
 export const CLOTH: readonly { row: Row; deep: number }[] = [
-  { row: R(-9.2, 54, 3.2, 50.2, 9, 118), deep: 0 }, { row: R(-10, 47.6, 0.6, 43, 9.4, 114), deep: 0.7 }, { row: R(-9.2, 39, -1.4, 35, 8, 114), deep: 1.4 }, { row: R(-9.8, 29.6, -1.6, 26.4, 8.2, 114), deep: 2.2 },
-  { row: R(-12.8, 19.8, -0.8, 17.8, 10.4, 112), deep: 3.1 }, { row: R(-18.8, 9.2, 0.2, 8.2, 14.4, 110), deep: 4.2 }, { row: R(-28.8, 0.8, 1, 0.8, 19, 108), deep: 5.0 },
+  { row: R(-9.2, 54, 3.2, 50.2, 9, 118), deep: 0 }, { row: R(-10, 47.6, 0.6, 43, 9.4, 114), deep: 0.7 }, { row: R(-9.4, 39, -1.6, 35, 8.4, 112), deep: 1.3 }, { row: R(-10.4, 29.6, -2, 26.6, 9.6, 110), deep: 2.1 },
+  { row: R(-13.4, 19.6, 0.4, 17.6, 12.4, 113), deep: 3.0 }, { row: R(-18.4, 9.4, 2.8, 8.4, 17.4, 115), deep: 4.0 }, { row: R(-25.4, 0.8, 6, 0.8, 22.8, 118), deep: 5.0 },
 ];
 /** The folds round her, her left edge first: how wide each is, how proud. */
-const FOLDS = [[0.9, 0.8], [1.15, 1.1], [0.95, 0.9], [1.2, 1.15], [1.0, 0.95], [1.15, 1.1], [0.9, 0.8]] as const;
+const FOLDS = [[1, 0.8], [1.15, 1.05], [1.2, 1.15], [1.15, 1.05], [1, 0.8]] as const;
 
-/** A bone of the spine at `p`: a plate with a ridge, its lower end standing out over the next. `t`: the way of the spine there (down her back), `o`: out. */
+/** A bone of the spine at `p`: a proud body with a ridge down it, its lower end broader and standing out over the next. `t`: the way of the spine there (down her
+ * back), `o`: out. */
 function vertebra(b: Solid7, m: number, n: number, p: V3, t: V3, o: V3, big: number, half: number): void {
-  const Y: V3 = [0, 1, 0], sec = (d: number, w: number, h: number, r: number): V3[] => { const c = at3(p, t, d); return [at3(c, Y, w, o, -1.2), at3(c, Y, w * 0.92, o, h * 0.5), at3(c, Y, r * 0.5, o, h), at3(c, Y, -r * 0.5, o, h), at3(c, Y, -w * 0.92, o, h * 0.5), at3(c, Y, -w, o, -1.2)]; };
-  b.loft(`vert${n}`, m, [sec(-half, 2.6 * big, 2.2 * big, 1.4), sec(half * 0.5, 3.5 * big, 3.8 * big, 1.7), sec(half * 0.98, 3.0 * big, 4.5 * big, 1.5)], { cap: [true, true] });
+  const Y: V3 = [0, 1, 0], sec = (d: number, w: number, h: number, r: number): V3[] => { const c = at3(p, t, d); return [at3(c, Y, w, o, -1), at3(c, Y, w * 0.94, o, h * 0.5), at3(c, Y, r, o, h), at3(c, Y, -r, o, h), at3(c, Y, -w * 0.94, o, h * 0.5), at3(c, Y, -w, o, -1)]; };
+  b.loft(`vert${n}`, m, [sec(-half, 2.4 * big, 2.0 * big, 0.8 * big), sec(half * 0.45, 3.5 * big, 4.0 * big, 1.0 * big), sec(half, 3.0 * big, 4.6 * big, 0.9 * big)], { cap: [true, true] });
 }
 
 /** A fist closed round a shaft at `g` along `ax`, the hand come to it from `from`; `r`: the shaft's half. */
@@ -118,13 +127,13 @@ function fist(b: Solid7, name: string, m: number, g: V3, ax: V3, from: V3, r: nu
 function palm(b: Solid7, name: string, m: number, w: V3, d: V3, n: V3, side: number, curl: number, big: number): void {
   const a = norm(cross(n, d)), pal = (h: number, wd: number, th: number): V3[] => [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([u, v]) => at3(w, d, h * big, a, u * wd * big, n, v * th * big));
   b.loft(`${name}palm`, m, [pal(-0.8, 1.2, 0.9), pal(2.2, 2.2, 1.0), pal(4.4, 2.3, 0.8)], { cap: [true, true] });
-  const finger = (nm: string, base: V3, dir: V3, L: number, bend: number): void => {
+  const finger = (nm: string, base: V3, dir: V3, L: number, bend: number, dk = 0): void => {
     const ax = norm(cross(n, dir)), pts: V3[] = [base];
     let p = base, v = dir;
     for (const f of [0.5, 0.5]) { v = turn(v, ax, bend); p = at3(p, v, L * f); pts.push(p); }
-    b.loft(nm, m, along(pts.map((q, i) => ({ p: q, x: 0.95 - i * 0.16, y: 0.95 - i * 0.16 })), n, 4, 45), { cap: [true, true] });
+    b.loft(nm, m, along(pts.map((q, i) => ({ p: q, x: 0.95 - i * 0.16, y: 0.95 - i * 0.16 })), n, 4, 45), { cap: [true, true], dk: () => dk });
   };
-  for (let i = 0; i < 4; i++) { const k = (i - 1.5) / 1.5; finger(`${name}f${i}`, at3(w, d, 4.2 * big, a, k * 1.75 * big), norm(at3(d, a, k * 0.34)), [4.6, 5.4, 5.2, 4.2][i] * big, mixn(4, 40, curl)); }
+  for (let i = 0; i < 4; i++) { const k = (i - 1.5) / 1.5; finger(`${name}f${i}`, at3(w, d, 4.2 * big, a, k * 1.75 * big), norm(at3(d, a, k * 0.34)), [4.6, 5.4, 5.2, 4.2][i] * big, mixn(4, 50, curl), i % 2 ? -0.16 : 0.04); }
   finger(`${name}th`, at3(w, d, 1.4 * big, a, side * 1.9 * big), norm(at3(mul(d, 0.6), a, side * 0.9, n, -0.4)), 4.4 * big, mixn(4, 30, curl));
 }
 
@@ -143,9 +152,9 @@ function scythe(b: Solid7, m: { wood: number; steel: number; dark: number; edge:
     return at3(top, fw, x - Math.sin(g) * w * wd, up, z + Math.cos(g) * w * wd - 5, sd, o * (i === n - 1 ? 0.15 : i === n - 2 ? 0.6 : 1));
   };
   const strip = (a: number, c: number, oa: number, oc: number): V3[][] => B.map((_, i) => [Q(i, a, oa), Q(i, c, oc), Q(i, c, -oc), Q(i, a, -oa)]);
-  b.loft('back', m.steel, strip(0.52, 0.3, 1.1, 1.7), { cap: [true, true], dk: () => 0.05 });
-  b.loft('flank', m.dark, strip(0.3, 0.0, 0.8, 1.35), { cap: [true, true] });
-  b.loft('bevel', m.steel, strip(0.0, -0.36, 1.35, 0.55), { cap: [true, true] });
+  b.loft('blade', m.steel, strip(0.52, 0.3, 1.1, 1.7), { cap: [true, true], dk: () => 0.05 });
+  b.loft('blade', m.dark, strip(0.3, 0.0, 0.8, 1.35), { cap: [true, true] });
+  b.loft('blade', m.steel, strip(0.0, -0.36, 1.35, 0.55), { cap: [true, true] });
   b.loft('edge', m.edge, strip(-0.36, -0.52, 0.55, 0.05), { cap: [true, true] });
   // (what holds it: an iron socket over the haft's end, its tang driven through)
   b.block('socket', m.iron, at3(P(0.965), fw, 0.2), mul(fw, 3.0), mul(sd, 2.6), mul(up, 4.6), 0.02);
@@ -156,16 +165,19 @@ function scythe(b: Solid7, m: { wood: number; steel: number; dark: number; edge:
 export function solidOf(o: Look = {}): { b: Solid7; flame: V3; face: { c: V3; f: V3; l: V3; u: V3; r: V3 } } {
   const b = new Solid7(), s = solve(ND_BODY, REST), B = ND_BODY;
   b.sun = 0.54;
-  const bone = b.stuff({ ramp: BONE, gain: 1.6, lift: 0.0, steps: [2, 2, 2, 3, 4, 5, 5], least: 1, edge: true, seam: 1.2, whole: 6, takes: 0.55 });
-  const velvet = b.stuff({ ramp: o.velvet ?? VELVET, gain: 1.5, lift: -0.15, steps: [0, 0, 1, 3, 4, 5, 5], whole: 6, takes: 0.6 });
-  const lining = b.stuff({ ramp: o.lining ?? LINING, gain: 1.35, lift: 0.02, steps: [2, 2, 2, 3, 4, 4, 5], least: 1, whole: 8, takes: 0.4 });
-  const gown = b.stuff({ ramp: o.gown ?? GOWN, gain: 1.65, lift: -0.1, steps: [0, 0, 1, 2, 3, 5, 6], gloss: 0.96, shine: 2, whole: 6 });
-  const skin = b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.2, steps: [2, 2, 3, 4, 5, 5, 6], least: 2, whole: 3, takes: 0.5 });
+  const bone = b.stuff({ ramp: BONE, gain: 1.6, lift: 0.0, steps: [2, 2, 2, 3, 4, 5, 5], least: 1, edge: true, seam: 1.2, whole: 7, takes: 0.55 });
+  const blades = b.stuff({ ramp: BONE, gain: 1.7, lift: 0.02, steps: [2, 2, 2, 4, 4, 5, 5], least: 1, edge: true, seam: 1.2, whole: 14, takes: 0.55 });
+  const velvet = b.stuff({ ramp: o.velvet ?? VELVET, gain: 1.55, lift: -0.13, steps: [0, 0, 1, 2, 3, 5, 6], whole: 6, takes: 0.6 });
+  const lining = b.stuff({ ramp: o.lining ?? LINING, gain: 1.4, lift: 0.13, steps: [1, 1, 2, 3, 3, 4, 4], least: 1, whole: 8, takes: 0.4 });
+  const gown = b.stuff({ ramp: o.gown ?? GOWN, gain: 1.5, lift: -0.02, steps: [0, 1, 1, 2, 3, 4, 5], whole: 8, takes: 0.55 });
+  const sleeve = b.stuff({ ramp: o.gown ?? GOWN, gain: 1.4, lift: -0.06, steps: [0, 0, 1, 1, 2, 3, 3], whole: 5, takes: 0.6 });
+  const dusk = b.stuff({ ramp: VELVET, gain: 0.6, lift: -0.1, steps: [0, 0, 1, 1, 1, 2, 2], whole: 10, takes: 0.5 });
+  const skin = b.stuff({ ramp: SKIN, gain: 1.3, lift: 0.12, steps: [2, 2, 2, 3, 4, 5, 5], least: 1, whole: 2, takes: 0.4 });
   const throat = b.stuff({ ramp: SKIN, gain: 0.95, lift: 0.13, steps: [2, 2, 2, 3, 4, 4, 5], least: 2, whole: 4, takes: 0.45 });
   const circlet = b.stuff({ ramp: BONE, gain: 0.7, lift: 0.3, steps: [3, 3, 3, 4, 5, 5, 6], takes: 0 });
   const face = b.stuff({ ramp: SKIN, gain: 0.9, lift: 0.27, steps: [3, 3, 3, 3, 4, 5, 5], least: 3, whole: 3, takes: 0.2 });
-  const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: -0.02, steps: [0, 0, 1, 1, 2, 4, 5], whole: 4, takes: 0.3 });
-  const steel = b.stuff({ ramp: STEEL, gain: 1.7, lift: 0.08, steps: [1, 1, 2, 3, 4, 5, 6], whole: 5, takes: 0.4 });
+  const hair = b.stuff({ ramp: HAIR, gain: 1.5, lift: -0.14, steps: [0, 0, 0, 1, 1, 2, 3], whole: 5, takes: 0.4 });
+  const steel = b.stuff({ ramp: STEEL, gain: 1.7, lift: 0.08, steps: [1, 2, 2, 3, 4, 5, 6], whole: 5, takes: 0.4 });
   const dark = b.stuff({ ramp: STEEL, gain: 1.6, lift: -0.12, steps: [1, 1, 1, 2, 3, 4, 5], whole: 6, takes: 0.4 });
   const iron = b.stuff({ ramp: STEEL, gain: 1.4, lift: -0.12, steps: [1, 1, 2, 2, 3, 4, 5], whole: 3, takes: 0.4 });
   const blue = b.stuff({ ramp: CYAN, gain: 0.8, lift: 0.18, steps: [3, 3, 3, 4, 4, 5, 5], takes: 0, bold: 1.3 });
@@ -175,39 +187,47 @@ export function solidOf(o: Look = {}): { b: Solid7; flame: V3; face: { c: V3; f:
   {
     const all = FOLDS.reduce((t, f) => t + f[0], 0), cols: { k: number; h: number }[] = [];
     let u = 0;
-    for (const [w, proud] of FOLDS) { for (const [t, h] of [[0, -1], [0.2, 0.62], [0.5, 1], [0.8, 0.62]] as const) cols.push({ k: 1 - 2 * ((u + t * w) / all), h: h < 0 ? h : h * proud }); u += w; }
+    for (const [w, proud] of FOLDS) { for (const [t, h] of [[0, -1], [0.2, 0.42], [0.42, 1], [0.62, 0.94], [0.84, 0.26]] as const) cols.push({ k: 1 - 2 * ((u + t * w) / all), h: h < 0 ? h : h * proud }); u += w; }
     cols.push({ k: -1, h: -1 });
     cols[0].h = cols[cols.length - 1].h = 0.2;
     const last = CLOTH.length - 1, P = (i: number, k: number, h: number): V3 => { const { row, deep } = CLOTH[i], p = rowAt(row, k, deep * h); return [p[0], p[1], Math.max(0.5, p[2] + (i === last && h < 0 ? 0.8 : 0))]; };
-    b.loft('cloak', velvet, CLOTH.map((_, i) => cols.map((c) => P(i, c.k, c.h))), { open: true, back: lining });
-    for (const S of [1, -1]) b.loft(`turned${S}`, lining, CLOTH.map((_, i): V3[] => { const wide = mixn(0.03, 0.11, i / last); return [P(i, S, 0.2), P(i, S * (1 - wide * 0.6), 0.9), P(i, S * (1 - wide), 1.25)]; }), { open: true, back: lining });
+    b.loft('inner', lining, CLOTH.map((_, i) => cols.map((c) => { const p = P(i, c.k, c.h), q = rowAt(CLOTH[i].row, c.k, CLOTH[i].deep * c.h - 0.7); return [q[0], q[1], p[2]] as V3; })), { open: true, back: lining, dk: (_i, j) => [0.08, -0.04, -0.22, -0.1, 0.1][j % 5] });
+    b.loft('cloak', velvet, CLOTH.map((_, i) => cols.map((c) => P(i, c.k, c.h))), { open: true, back: lining, dk: (_i, j) => [-0.3, -0.1, 0.03, -0.14, -0.34][j % 5] });
+    for (const S of [1, -1]) b.loft(`turned${S}`, lining, CLOTH.map((_, i): V3[] => { const wide = mixn(0.03, 0.17, i / last); return [P(i, S, 0.2), P(i, S * (1 - wide * 0.55), 1.1), P(i, S * (1 - wide), 1.35)]; }), { open: true, back: lining });
   }
   // --- THE RIBS: each a blade of bone with a ridge along both its sides, so that a light half and a dark half always meet on it; a blunt end
-  for (const r of [MOON, MANTLE]) for (const S of [1, -1]) {
+  for (const r of [{ ...MOON, ...o.moon }, { ...MANTLE, ...o.mantle }]) for (const S of [1, -1]) {
     const C = r.line.length + 3, rows: V3[][] = [];
     for (let i = 0; i <= C; i++) {
       const u = i / C, { p, broad, fore, aft } = ribAt(r, S, u), t = norm(sub(ribAt(r, S, u + 0.02).p, ribAt(r, S, u - 0.02).p)), away = norm(at3(norm(sub(p, r.heart)), [-1, 0, 0], r.lean));
       // (`w`: across the blade to its outer edge; `f`: the way its front looks)
       const w = r.lies ? sq([away[0] * 0.75, away[1] * 0.75, -0.75], t) : sq(away, t), f0 = cross(t, w), f = (r.lies ? dot(f0, away) + f0[2] : f0[0]) < 0 ? mul(f0, -1) : f0, h = broad / 2;
-      rows.push([at3(p, w, h), at3(p, w, -h * 0.2, f, fore), at3(p, w, -h), at3(p, w, h * 0.1, f, -aft)]);
+      rows.push([at3(p, w, h), at3(p, w, -h * 0.2, f, fore), at3(p, w, -h), at3(p, w, h * (r.lies ? 0.1 : -0.06), f, -aft)]);
     }
-    b.loft(`${r.name}${S}`, bone, rows, { cap: [true, true] });
+    b.loft(`${r.name}${S}`, blades, rows, { cap: [true, true], dk: (_i, j) => (j === 1 && !r.lies ? 0.13 : 0) });
   }
-  // --- THE SPINE between them, bone after bone, to the small of her back
-  SPINE.forEach(([x, z, big], n) => {
-    const a = SPINE[Math.max(0, n - 1)], c = SPINE[Math.min(SPINE.length - 1, n + 1)], t = norm([c[0] - a[0], 0, c[1] - a[1]]), far = Math.hypot(c[0] - a[0], c[1] - a[1]) / (n === 0 || n === SPINE.length - 1 ? 1 : 2);
-    vertebra(b, bone, n, [x, 0, z], t, [t[2], 0, -t[0]], big, far / 2);
-  });
+  // --- THE HOOD between the first pair: velvet, and darkness within; two more pairs lie on it, and the spine runs down its back to the small of hers
+  {
+    const M = { ...MOON, ...o.moon }, H = o.deep ?? DEEP, n = 12, hood = hoodOf(M, H);
+    const sheet = (out: number): V3[][] => Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 13 }, (_v, j) => hood(0.12 + (0.86 * i) / n, 1 - j / 6, out)));
+    b.loft('hood', velvet, sheet(0), { open: true, back: velvet, dk: (_i, j) => (j === 3 || j === 8 ? -0.1 : -0.24) });
+    b.loft('dark', dusk, sheet(-2.4), { open: true, back: dusk });
+    const back = [...(o.backs ?? BACKS).map((u): readonly [number, number, number] => { const p = hood(u, 0); return [p[0], p[2], mixn(1.0, 0.62, (u - 0.2) / 0.75)]; }), ...SPINE];
+    back.forEach(([x, z, big], i) => {
+      const a = back[Math.max(0, i - 1)], c = back[Math.min(back.length - 1, i + 1)], t = norm([c[0] - a[0], 0, c[1] - a[1]]), far = Math.hypot(c[0] - a[0], c[1] - a[1]) / (i === 0 || i === back.length - 1 ? 1 : 2);
+      vertebra(b, bone, i, [x, 0, z], t, [t[2], 0, -t[0]], big, far * 0.43);
+    });
+  }
 
   // --- HER GOWN: black satin, close to the hip, then straight to the floor; one knee a little forward under it
   const [cf, cl, cu] = s.chest;
   {
     const N = 16, F = [1, 0.3, -0.9, 0.3], row = (x: number, z: number, rx: number, ry: number, f: number, y = 0): V3[] => ring([x, y, z], [rx, 0, 0], [0, ry, 0], N, (_d, j) => 1 + f * F[j % 4]);
     b.loft('gown', gown, [
-      row(-0.4, 54.4, 3.0, 6.8, 0), row(0.5, 52, 4.2, 5.7, 0), row(0.9, 50.4, 4.5, 5.1, 0), row(0.2, 47, 3.3, 4.2, 0), row(0.2, 43, 2.8, 3.5, 0), row(0.3, 37.8, 4.0, 5.2, 0), row(0.9, 30.2, 4.6, 5.5, 0.02), row(1.9, 19.6, 5.0, 5.7, 0.07), row(2.5, 8.8, 6.8, 7.4, 0.13), row(3.2, 0.6, 9.4, 9.8, 0.17),
-    ]);
+      row(-0.4, 54.4, 3.0, 6.8, 0), row(0.5, 52, 4.2, 5.7, 0), row(0.9, 50.4, 4.5, 5.1, 0), row(0.2, 47, 3.3, 4.2, 0), row(0.2, 43, 2.8, 3.5, 0), row(0.3, 37.8, 4.0, 5.2, 0), row(0.9, 30.2, 4.6, 5.5, 0.02), row(1.9, 19.6, 5.0, 5.7, 0.07), row(2.5, 8.8, 6.8, 7.4, 0.12), row(3.2, 0.6, 9.4, 9.8, 0.15),
+    ], { dk: (i, j) => (j === 13 ? (i > 4 && i < 8 ? 0.1 : -0.08) : i > 7 ? -0.24 : j === 14 || j === 12 ? -0.1 : -0.16) });
     // (her shoulders, and the sleeves that begin there)
-    for (const S of [1, -1]) b.loft(`shoulder${S}`, gown, along([{ p: at3(s.neck, cl, S * 3.4, cu, -1.6), x: 1.6, y: 2.0 }, { p: at3(S > 0 ? s.shoulderL : s.shoulderR, cu, -0.9), x: 2.0, y: 2.1 }], cu, 6, 30), { cap: [true, true] });
+    for (const S of [1, -1]) b.loft(`shoulder${S}`, sleeve, along([{ p: at3(s.neck, cl, S * 3.4, cu, -1.6), x: 1.6, y: 2.0 }, { p: at3(S > 0 ? s.shoulderL : s.shoulderR, cu, -0.9), x: 2.0, y: 2.1 }], cu, 6, 30), { cap: [true, true] });
   }
   // --- HER NECK, long, and what the low neckline leaves bare of her collarbones
   b.loft('neck', throat, [ring(at3(s.neck, cu, -4.6, cf, 2.4), mul(cf, 2.6), mul(cl, 3.4), 10), ring(at3(s.neck, cu, -2.6, cf, 1.2), mul(cf, 3.0), mul(cl, 5.4), 10), ring(at3(s.neck, cu, -1.4, cf, 0.4), mul(cf, 2.6), mul(cl, 4.8), 10), ring(at3(s.neck, cu, 0.4, cf, 0.1), mul(cf, 1.9), mul(cl, 2.0), 10), ring(at3(s.skull, s.face[2], 1.0, s.face[0], 0.1), mul(s.face[0], 1.75), mul(s.face[1], 1.7), 10)]);
@@ -215,7 +235,7 @@ export function solidOf(o: Look = {}): { b: Solid7; flame: V3; face: { c: V3; f:
   // --- HER ARMS in close sleeves; long pale hands
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L', a = left ? s.shoulderL : s.shoulderR, e = left ? s.elbowL : s.elbowR, h = left ? s.handL : s.handR, w = at3(h, norm(sub(h, e)), left ? -2.6 : -1.2);
-    b.loft(`arm${S}`, gown, along([{ p: at3(a, cu, -0.6), x: 2.1, y: 2.1 }, { p: lerp3(a, e, 0.5), x: 1.9, y: 1.9 }, { p: e, x: 1.8, y: 1.8 }, { p: lerp3(e, w, 0.4), x: 1.75, y: 1.75 }, { p: w, x: 1.5, y: 1.5 }], cf, 6), { cap: [true, true] });
+    b.loft(`arm${S}`, sleeve, along([{ p: at3(a, cu, -0.6), x: 2.1, y: 2.1 }, { p: lerp3(a, e, 0.5), x: 1.9, y: 1.9 }, { p: e, x: 1.8, y: 1.8 }, { p: lerp3(e, w, 0.4), x: 1.75, y: 1.75 }, { p: w, x: 1.5, y: 1.5 }], cf, 6), { cap: [true, true] });
   }
   // --- THE SCYTHE in her left hand, its foot on the floor, its point the way she looks
   if (!o.noScythe) {
@@ -224,7 +244,7 @@ export function solidOf(o: Look = {}): { b: Solid7; flame: V3; face: { c: V3; f:
   }
   // --- THE FLAME over her right hand
   const pd = norm([1, 0.25, 0.1]);
-  palm(b, 'handR', skin, at3(s.handR, pd, -1.4), pd, norm([0.1, 0, -1]), 1, 0.55, 0.92);
+  palm(b, 'handR', skin, at3(s.handR, pd, -1.4), pd, norm([0.1, 0, -1]), 1, 0.9, 0.8);
   const flame: V3 = at3(s.handR, pd, 2.0, [0, 0, 1], 2.0);
   if (!o.noFlame) b.glows.push({ a: at3(flame, [0, 0, 1], 2), b: at3(flame, [0, 0, 1], 8), r: 6.6, k: 1.2 });
 
@@ -278,8 +298,8 @@ const FACES: Partial<Record<NdSide, { eye: readonly [number, number]; rows: read
     'wwlwmllm',
     'mwlwmlmd',
     '.mlddmd.',
-    '.dmppmd.',
-    '..mrrd..',
+    '.dlppmd.',
+    '..lrmd..',
     '..lwlm..',
     '...tT...',
   ] },
@@ -290,8 +310,8 @@ const FACES: Partial<Record<NdSide, { eye: readonly [number, number]; rows: read
     'lwwllwwm.',
     '.lwwllww.',
     '.mlllmdm.',
-    '.dmllpp..',
-    '..dmlrr..',
+    '.dmllmp..',
+    '..dmlrm..',
     '...mllm..',
     '....tT...',
   ] },
