@@ -12,7 +12,10 @@ if what in ('play', 'try'):
     subprocess.run(['timeout', '7000'] + seen + ['--path', os.environ.get('GAME', f'{ROOT}/godot'), '--fixed-fps', '30', '--', '--only=playfilm', '--portalrun=1', '--splash=0', '--phone=1266x585', '--touch=1',
         '--shop=fake', '--ad=fake', '--truehand=1', '--race=1', f'--shots={D}'] + sys.argv[3:], stdout=open(f'{D}/log.txt', 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
 elif what == 'marks':
+    told = set()
     for l in open(f'{D}/log.txt', errors='replace'):
+        if 'SCRIPT ERROR' in l and l in told: continue
+        told.add(l)
         m = re.match(r'PLAYFILM (\S+) (\d+)$', l)
         if m: print(f'{int(m[2]) / 30:7.1f} {m[1]}')
         elif l.startswith('PLAYFILM') or 'SCRIPT ERROR' in l: print(l.rstrip())

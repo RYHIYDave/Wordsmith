@@ -90,9 +90,8 @@ func _process(dt: float) -> void:
 func _locked(pick: Dictionary) -> void:
 	if main._hud == null or far() > LEAVES:
 		return
-	main._hud.floor_card = {"name": str(pick["name"]), "level": "Level %d" % int(pick["level"]), "t": 0.0, "secs": 2.2, "at": 0.675, "size": 5}
-	if bool(pick["big"]):
-		main._hud.floor_card["aim"] = str(pick["boss"])
+	# (every fifth: whose it is, who looks out of it already)
+	main._hud.floor_card = {"name": str(pick["boss"] if bool(pick["big"]) else pick["name"]), "level": "Level %d" % int(pick["level"]), "t": 0.0, "secs": 2.2, "at": 0.675, "size": 5}
 
 
 func _gone(_pick: Dictionary) -> void:

@@ -63,23 +63,78 @@ func go(main, hero, d: String) -> void:
 	if M._touch != null:
 		M._touch.set_process(false)
 		M._touch.set_physics_process(false)
-	await _film()
+	if M._arg("whole") != "":
+		await _whole()
+	else:
+		await _film()
 	RenderingServer.frame_post_draw.disconnect(_keep)
 	RenderingServer.render_loop_enabled = true
 	print("PLAYFILM DONE")
 	M.get_tree().quit()
 
 
+## A WHOLE LEVEL IN ONE GO (`--whole=pinewood --lv=2 --cls=warrior`, tools/portal_whole.sh): from its first step to its light, by the same hand, the way's
+## wounds and flasks carried into the boss's fight; the hero of that level with his first word and no more. One line, WHOLE.
+func _whole() -> void:
+	seed(int(M._arg("seed")))
+	M._title_down()
+	var n := int(M._arg("lv")) if M._arg("lv") != "" else 2
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	_run(n, {"ring": true, "asked": true, "quest": "", "body": true}, cls)
+	var w: String = M.loot.first_word()
+	h.loadout.put(0, "front", w)
+	M.portal = {"level": n, "card": M._arg("whole"), "deck": ["ward"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
+	M._build("town", "start")
+	M._arrived()
+	M.go_warp("floor%d" % PR.floor_of(M))
+	await _go(0.5)
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h.unhurt = false
+	over.t0 = over.clock
+	over.secs = 900.0
+	_most = INF
+	await _play_whole(cls, n, w)
+
+
+func _play_whole(cls: String, n: int, w: String) -> void:
+	var at := {"boss": -1.0, "life": 0.0, "flasks": 0, "falls_way": 0, "fell": 0, "down": false, "by": []}
+	var watch := func() -> void:
+		if not is_instance_valid(M) or M.is_home(M.place):
+			return
+		var b = _the_boss()
+		if at["boss"] < 0.0 and b != null and not b.waits and b.state != "sleep" and b.world.distance_to(h.world) < 15.0:
+			at["boss"] = over.clock - over.t0
+			at["life"] = snappedf((h.life + h.barrier) / (h.max_life + h.max_barrier), 0.01)
+			at["flasks"] = M.loot.potions
+			at["falls_way"] = at["fell"]
+		if not h.alive and not at["down"]:
+			at["down"] = true
+			at["fell"] += 1
+			at["by"].append(M.OneLife.killed_line(h))
+			if at["fell"] >= 2:
+				enough = true
+		elif h.alive:
+			at["down"] = false
+		if M.home_way != null and M.home_way.state != "":
+			enough = true
+	M.get_tree().process_frame.connect(watch)
+	var got: Dictionary = await race(M, h)
+	M.get_tree().process_frame.disconnect(watch)
+	print("WHOLE " + JSON.stringify({"card": M._arg("whole"), "n": n, "cls": cls, "word": w, "seed": M._arg("seed"), "won": M.home_way != null and M.home_way.state != "", "falls": at["fell"], "falls_way": at["falls_way"], "by": at["by"],
+		"to_boss": roundi(at["boss"]), "life_there": at["life"], "flasks_there": at["flasks"], "secs": roundi(over.clock - over.t0), "low": snappedf(got["low"], 0.01), "drunk": got["flasks"]}))
+
+
 ## What a hero of level `n` has: his level, his points, his gear.
-func _kit(n: int) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"]["warrior"][str(n)]
+func _kit(n: int, cls := "warrior") -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"][cls][str(n)]
 
 
-func _run(n: int, more: Dictionary) -> void:
-	var k := _kit(n)
-	var r := {"cls": "warrior", "mode": "normal", "level": k["level"], "attrs": k["attrs"], "gear": k["gear"], "bag": [], "gold": 60, "xp": 0, "points": 0, "way": n, "cleared": n - 1, "depth": n, "oneLife": true, "caved": true}
+func _run(n: int, more: Dictionary, cls := "warrior") -> void:
+	var k := _kit(n, cls)
+	var r := {"cls": cls, "mode": "normal", "level": k["level"], "attrs": k["attrs"], "gear": k["gear"], "bag": [], "gold": 60, "xp": 0, "points": 0, "way": n, "cleared": n - 1, "depth": n, "oneLife": true, "caved": true}
 	r.merge(more, true)
-	M.set_class("warrior", true)
+	M.set_class(cls, true)
 	preload("res://scripts/save.gd").restore_run(M, r)
 	M.loot.taught = true
 	h.walked = 1000.0
@@ -114,21 +169,7 @@ func _film() -> void:
 	h.unhurt = false
 	await _go(8.0, func() -> bool: return M.town.way_out.settled() and h.visible)
 	await _go(0.5)
-	var smith: Vector2 = M.town.smith_at()
-	for q in [Vector2(12.1, 10.4), Vector2(12.3, 13.4), Vector2(12.2, 15.0), smith + Vector2(1.4, 0.3)]:
-		await _to(q, 0.3, 4.0)
-		print("PLAYFILM    he at %s, bound for %s" % [h.world, q])
-	h._turn((smith - h.world).normalized())
-	await _go(0.5)
-	_mark("talk")
-	print("PLAYFILM    he at %s, asked for %s, paused %s, open \"%s\", pace %s, alive %s" % [h.world, M.town.prompt, M.get_tree().paused, M._mini.open, h.scene_pace, h.alive])
-	M.town._do(M.town.prompt[1])
-	await M.get_tree().process_frame
-	while M.talk_up():
-		var line := str(M.talk.lines[M.talk.at])
-		await _go(1.0 + line.length() * 0.026)
-		M.talk.on()
-		await M.get_tree().process_frame
+	await _hear("talk")
 	_mark("ring")
 	await _go(7.0, func() -> bool: return M._inv.visible)
 	_mark("word")
@@ -145,11 +186,13 @@ func _film() -> void:
 	_mark("to_wheel")
 	await _through_it("level2")
 	await _play_it(20.0, 1e9, "two")
-	# HOME, AND THE WHEEL AGAIN
+	await _take_all()
+	# HOME, what he is told after the first trip, AND THE WHEEL AGAIN
 	_mark("home")
 	await _go(8.0, func() -> bool: return M.town.way_out.settled() and h.visible)
-	await _go(1.0, func() -> bool: return not _free_of_words())
-	await _go(4.2)
+	await _go(0.6)
+	_tidy_up()
+	await _hear("trip")
 	_tidy_up()
 	await _through_it("level3")
 	await _go(3.5)
@@ -157,11 +200,9 @@ func _film() -> void:
 	_draw_on(false)
 	# TWO LEVELS ON: before the fifth
 	var said: Dictionary = M.portal["talk"].duplicate(true)
-	_run(5, {"ring": true, "asked": true, "quest": "", "body": true, "words": _kit(5)["words"]})
-	for q in [[0, "front"], [1, "front"]]:
-		for x in _kit(5)["words"]:
-			if h.loadout.problem(q[0], q[1], x) == "" and h.loadout.put(q[0], q[1], x) == "":
-				break
+	_run(5, {"ring": true, "asked": true, "quest": "", "body": true, "words": {"poison": 1}})
+	h.loadout.put(0, "front", "power")
+	h.loadout.put(1, "front", "fire")
 	said.merge({"met": true, "trip": true, "wheel": true}, true)
 	M.portal = {"level": 5, "card": "lair", "deck": ["garden", "keep", "canyon"], "last": "furnace", "talk": said}
 	M._build("town", "start")
@@ -181,6 +222,51 @@ func _film() -> void:
 	await _play_it(4.0, 400.0, "five")
 	_mark("end")
 	await _go(0.5)
+
+
+## Round the Day Stone, to the wordsmith; what he has to say, tapped through as fast as one reads.
+func _hear(name: String) -> void:
+	var smith: Vector2 = M.town.smith_at()
+	for q in [Vector2(12.1, 10.4), Vector2(12.3, 13.4), Vector2(12.2, 15.0), smith + Vector2(1.4, 0.3)]:
+		await _to(q, 0.3, 4.0)
+	h._turn((smith - h.world).normalized())
+	await _go(0.5)
+	_mark(name)
+	M.town._do(M.town.prompt[1])
+	await M.get_tree().process_frame
+	while M.talk_up():
+		var line := str(M.talk.lines[M.talk.at])
+		await _go(1.0 + line.length() * 0.026)
+		M.talk.on()
+		await M.get_tree().process_frame
+
+
+## His boss down: what lies there, taken; then into the light.
+func _take_all() -> void:
+	await _go(6.0, func() -> bool: return M.home_way.open())
+	var t := 0.0
+	while t < 9.0:
+		var best = null
+		for d in M.loot._drops:
+			var far: float = h.world.distance_to(d["at"])
+			if far < 7.0 and far > 0.5 and (d["at"] as Vector2).distance_to(M.home_way.at) > 1.3 and (best == null or far < h.world.distance_to(best["at"])):
+				best = d
+		if best == null:
+			break
+		await _to(best["at"], 0.45, 1.6)
+		await _go(0.1)
+		_tidy_up()
+		t += 0.8
+	_mark("goes_in")
+	var w = M.home_way
+	var t1 := 0.0
+	while t1 < 8.0 and is_instance_valid(w) and w.state == "open":
+		_go_by([w.at], w.at)
+		await M.get_tree().process_frame
+		t1 += 1.0 / 30.0
+		_tidy_up()
+	h.auto_dir = Vector2.ZERO
+	await _go(8.0, func() -> bool: return M.is_home(M.place))
 
 
 func _tidy_up() -> void:
@@ -227,6 +313,7 @@ func _play_it(first: float, most: float, name: String) -> void:
 		if way and _fell < 0.0:
 			_fell = _seen_level
 			_mark("light_" + name)
+			enough = true
 		if _seen_level > first and _boss_since < 0.0 and drawn:
 			_mark("dark_" + name)
 			_draw_on(false)

@@ -683,7 +683,7 @@ func _draw() -> void:
 	if _pad() or not _touching():
 		_text("X" if _pad() else "Q", px + 2, py + 2, T["dim"], {"font": "small", "shadow": ink})
 	if not _touching():
-		_text(("HERO LV %d" if main != null and main.get("PortalRun") != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), px, py - 7, T["accent"], {"font": "small", "shadow": ink})
+		_text(("HERO LV %d" if preload("res://scripts/portal_run.gd").on() else "LV %d") % (loot.level if loot != null else 1), px, py - 7, T["accent"], {"font": "small", "shadow": ink})
 
 	# (THUMBS CLEAR: the flask stood apart; what follows stands where it did, at the bottom (mirrored with the sides swapped))
 	px = W - 37.0 - ps if sides_swapped else 37.0
@@ -913,7 +913,7 @@ func _draw() -> void:
 	_pic("gold", stat_x, gold_y)
 	_text("%d" % (loot.gold if loot != null else 0), stat_x + _pic_size("gold").x + 2, gold_y, T["gold"], {"font": "small", "shadow": ink})
 	if _touching():
-		_text(("HERO LV %d" if main != null and main.get("PortalRun") != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), stat_x, gold_y + 11, T["text"], {"font": "small", "shadow": ink})
+		_text(("HERO LV %d" if preload("res://scripts/portal_run.gd").on() else "LV %d") % (loot.level if loot != null else 1), stat_x, gold_y + 11, T["text"], {"font": "small", "shadow": ink})
 	var inv_label := "INVENTORY (Y)" if _pad() else ("INVENTORY" if _touching() else "INVENTORY (I)")
 	var iw := _width(inv_label, "normal" if _touching() else "small") + (14.0 if _touching() else 10.0)
 	# (LEVEL UP ON THE GEAR PAGE, inventory.gd LEVELUP_GEAR: while a point waits, a cyan glow breathing round the button, and in its

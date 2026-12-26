@@ -23,6 +23,13 @@ func _trial(cls: String, f: int) -> void:
 ## (from the end of one move of his to the beginning of the next)
 var _hits = {}
 func _watch() -> void:
+	# (WS_RK_NOGATE=1: set down in his hall past his gate, he waits behind it still, and never fights one who keeps away: the gate no longer his)
+	if OS.get_environment("WS_RK_NOGATE") == "1" and M._monsters != null:
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.boss and m.waits and not m.dead:
+				M.PortalRun.gateless = true
+				m.waits = false
+				m.wake_up()
 	if _boss != null and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("hits") != null:
 		_hits = _boss.h2.hits
 	if _boss == null or not is_instance_valid(_boss) or _boss.dead:
