@@ -60,6 +60,9 @@ func _process(dt: float) -> void:
 		ai.soften(m.mgr.sfx, ai.STEAD_END)
 	var hero = ai.hero_ if is_instance_valid(ai.hero_) else null
 	var c: Vector2 = Iso.to_screen(H.at.x, H.at.y)
+	if hero != null and t < 5.0:
+		ai._looks(hero)
+	H.behind = [at] + ([hero.world] if hero != null else [])
 	fx.begin(dt)
 	fx.lights.clear()
 	# --- the light: it stands full, and waits; then there is only his skull's
@@ -72,7 +75,7 @@ func _process(dt: float) -> void:
 	H.lump = Vector2(-1, 0)
 	H.alive = lerpf(17.0, -0.5, clampf((t - 1.15) / 1.9, 0.0, 1.0))
 	H.tone = Color(0.72, 0.62, 0.8).lerp(Color(0.56, 0.5, 0.64), 1.0 - live)
-	H.glow = 0.6 * live
+	H.glow = lerpf(-1.0, 0.6, live)
 	H.open = 1.0
 	# --- the heart
 	H.film = "dies"

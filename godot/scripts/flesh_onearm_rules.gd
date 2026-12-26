@@ -547,7 +547,7 @@ func _stands(m, hero) -> void:
 		if phase == 2:
 			if _leaps(m, hero, turn):
 				return
-		elif bid == "" and _greater(m, hero, to, d, turn):
+		elif bid == "" and not (not thrown and _throw_due() and d < 5.0) and _greater(m, hero, to, d, turn):
 			return
 		elif bid in ["", "swing", "throw"]:
 			var s := seen(hero.world + hv * 0.35)
@@ -1361,6 +1361,21 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		snd("body_drops")
 
 
+## (the longer an act of his lasts, the thinner what he wears: sooner than it was, for he is off and away more)
+func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
+	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - THIN) / 30.0, 1.0, 2.2)
+
+
+const THIN := 30.0
+## (his first act: with his arm spent, and whole)
+const WORN := [0.38, 0.21]
+## (flat behind his own hand after a throw)
+const FLAT := 0.48
+## (as he staggers, on his back, felled on his hands: so that one opening is not half an act)
+const OPEN := {"reel": 0.56, "onback": 0.7, "falls": 0.42}
+## (what comes through on two hands, and in his last act, more than it was)
+const MORE := [1.0, 1.0, 1.25, 1.12]
+
 ## How much of a blow reaches him: caught on his knee a little more, and flat behind his own hand most of it.
 func _through(m, dmg: float, over_time: bool) -> float:
 	var id: String = "" if act == null else act["id"]
@@ -1369,20 +1384,20 @@ func _through(m, dmg: float, over_time: bool) -> float:
 		chopped_at = _clock
 		stung += 1
 		if phase == 2 and one and _chops(m, id, t):
-			return dmg * THROUGH["falls"]
+			return dmg * OPEN["falls"]
+	if OPEN.has(id):
+		return dmg * float(OPEN[id])
 	if phase <= 1:
-		if id in ["onback", "reel"]:
-			return dmg * float(THROUGH[id])
 		if id == "throw" and t > float(K["THROW"]["falls"]) and t < float(K["THROW"]["lies"]) + 0.4:
-			return dmg * THROUGH["onback"]
+			return dmg * FLAT
 		if id == "swing" and t > float(K["SWING"]["caught"]) - 0.1 and t < float(K["SWING"]["up"]) + 0.2 or id == "burst" and t > 0.62 and t < 1.3 or id == "rib" and t > 1.2 and t < 1.7:
 			return dmg * THROUGH["lies"]
 		if not over_time and fat > 0.4:
 			fat = maxf(0.36, fat - 0.02)
-		return dmg * lerpf(0.42, THROUGH["arm"], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
+		return dmg * lerpf(WORN[0], WORN[1], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
 	if phase == 2 and one and id == "leap" and t > float(K["LEAP"]["falls"]) and t < float(K["LEAP"]["lies"]) + 0.35:
 		return dmg * LYING
-	return super(m, dmg, over_time)
+	return super(m, dmg, over_time) * float(MORE[clampi(phase, 0, 3)])
 
 
 ## (flat behind his hand after a leap)

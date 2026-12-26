@@ -42,6 +42,8 @@ func run(main, _hero, d: String) -> void:
 
 func _fight(hands: String) -> Dictionary:
 	_say = []
+	_lost = {}
+	_life_was = 0.0
 	_quiet = [0.0, 0.0, 0.0]
 	_last_answer = -1.0
 	_gaps = {}
@@ -50,12 +52,15 @@ func _fight(hands: String) -> Dictionary:
 	r["longest with nothing"] = _gaps
 	r["far"] = snappedf(_far_t, 0.1)
 	r["moves"] = _counted()
+	r["lost"] = _lost
 	return r
 
 
 # --- what he did -------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 var _say: Array = []
+var _lost := {}
+var _life_was := 0.0
 var _quiet: Array = []
 var _last_answer := -1.0
 var _gaps := {}
@@ -112,6 +117,11 @@ func _frame() -> void:
 		ai.in_act = minf(ai.in_act, 30.0)
 		ai.bodyless = 0.0
 	_swings_told(ai)
+	# (where his life goes: a share of it by what he is at, act by act)
+	if _life_was > boss.life:
+		var key := "%d %s" % [ai.phase, ai.act["id"] if ai.act != null else ("under" if ai.under else "goes about")]
+		_lost[key] = snappedf(float(_lost.get(key, 0.0)) + 100.0 * (_life_was - boss.life) / boss.max_life, 0.1)
+	_life_was = boss.life
 	# (how long nothing of his is under way)
 	var now: float = ai._clock
 	var busy: bool = ai.act != null and str(ai.act["id"]) in ANSWER or not ai.ring.is_empty() or ai.get("tube") != null or not ai.beats.is_empty() or not ai.swim.is_empty() or ai.ribs.any(func(q): return q["state"] in ["fly", "home"])
@@ -333,7 +343,10 @@ func _acts_seen() -> void:
 	M._speech = null
 	if boss.state == "sleep":
 		boss.wake_up()
-	for k in 20:
+	# (into his hall)
+	h.world = M._free_near(boss.world + Vector2(3.0, 2.0))
+	h._place()
+	for k in 30:
 		await _tick()
 	var ai = boss.h2
 	for b in ai.bodies.duplicate():
@@ -364,18 +377,16 @@ func _tick() -> void:
 
 ## (into the act a thing belongs to, with nothing else going on)
 func _to_act(ai, n: int) -> void:
-	for k in 5:
-		if ai.phase >= n:
-			break
-		boss.life = boss.max_life * (0.6 if ai.phase <= 1 else 0.3)
-		if ai.act == null and not ai.under:
+	var t := 0
+	while (ai.act != null or ai.phase < n) and t < 900:
+		boss._cd = 99.0
+		if ai.phase < n and ai.act == null and not ai.under:
 			ai._go_to = Vector2.INF
+			boss.life = boss.max_life * (0.6 if ai.phase <= 1 else 0.3)
 			boss.world = M._free_near(ai.hall + (Vector2(2.6, 2.4) if ai.phase <= 1 else ai._aside(boss) - ai.hall))
 			ai._do(boss, "puts" if ai.phase <= 1 else "gives")
-		var t := 0
-		while (ai.act != null or ai.phase < n) and t < 260:
-			await _tick()
-			t += 1
+		await _tick()
+		t += 1
 	boss._cd = 99.0
 
 

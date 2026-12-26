@@ -79,6 +79,9 @@ uniform vec3 gain_ = vec3(1.0);
 // (the others: how long they last, how dark it is under them)
 uniform float dur = 1.0;
 uniform float dark_ = 0.5;
+// (how fast they stand up, seconds, and how far beyond it the first of it goes)
+uniform float rise = 0.05;
+uniform float beyond = 1.3;
 varying vec2 px;
 varying vec3 tint;
 varying float glow;
@@ -133,8 +136,8 @@ void vertex() {
 			side = 0.72 * shine;
 		}
 	} else {
-		float u = now - 0.05 * own;
-		float k = clamp(u / 0.05, 0.0, 1.0) * (1.0 + 1.3 * max(0.0, 1.0 - u / 0.2)) * smoothstep(0.0, 0.3, dur - now);
+		float u = now - rise * own;
+		float k = clamp(u / rise, 0.0, 1.0) * (1.0 + beyond * max(0.0, 1.0 - u / (4.0 * rise))) * smoothstep(0.0, 0.3, dur - now);
 		on = k > 0.02;
 		up = COLOR.g * 64.0 * k;
 		tilt = (COLOR.ba - 0.5) * 64.0 * k;
@@ -503,9 +506,13 @@ func _loosen(L: Array, how: int, holes: Array = []) -> Node2D:
 				_four(H, S, S, 6, 6, c, two)
 				_four(H, S, [S[3], S[0], S[0], S[3]], 7, 8, c, two)
 				_four(H, S, [S[0], S[1], S[1], S[0]], 9, 10, c, two)
+	var of: Array = []
 	for h in H.values():
 		if h["tex"] != null:
 			RenderingServer.canvas_item_add_triangle_array(n.get_canvas_item(), h["i"], h["p"], h["c"], h["u"], PackedInt32Array(), PackedFloat32Array(), h["tex"].get_rid())
+			of.append(h["tex"])
+	# (the ground they are cut from is let go of where nobody sees it: these hold on to their piece of it)
+	n.set_meta("of", of)
 	return n
 
 
@@ -589,6 +596,8 @@ const GOLD := Color8(255, 196, 104)
 ## on one edge and tremble, and out from under those comes the light: rose, and gold at the last; where a flag lies flat there is none. Toward its edge they feel less and less of it. Then the
 ## arm goes through them: each is flung up as it passes, and lies in its bed again. (LOOSE has how each moves.)
 var _sign: Node2D = null
+## (where a sign's stones lie, if not with the others: under the vessels in his last act)
+var signs_in: Node2D = null
 
 func sign_on(L: Array, strong := 1.0) -> void:
 	sign_off()
@@ -599,6 +608,8 @@ func sign_on(L: Array, strong := 1.0) -> void:
 	if not L.is_empty():
 		_sign = _loosen(L.map(func(q): return [Vector2i(q[0], q[1]), q[5], q[3], q[2], float(q[4]) / 2.0]), 0)
 		_sign.material.set_shader_parameter("strong", strong)
+		if signs_in != null and is_instance_valid(signs_in):
+			_sign.reparent(signs_in, false)
 		_sign_low()
 
 
@@ -867,6 +878,58 @@ func shade(a: Vector2, b: Vector2, wide: float, whole: float, dur: float) -> Dic
 
 func split(_a: Vector2, _way: Vector2, _far: float, _secs: float, _dur: float) -> void:
 	pass
+
+
+## (no ring is burnt into the floor)
+func flame(_at: Vector2, _face: Vector2, _from: float, _to: float, _r: float) -> void:
+	pass
+
+
+## HIS SKULL'S FIRE thrown once round him: ONE LINE OF FIRE, joined at its foot; out of it stand flames of three sizes, no order in them, each bent back from where it goes; behind, it burns down and
+## tears apart. `a0` where it began, `a1` where the skull is.
+func curtain(key: String, at: Vector2, a0: float, a1: float, r: float, high: float) -> void:
+	var on := signf(a1 - a0)
+	var n := clampi(int(absf(a1 - a0) * r * 12.0), 2, 200)
+	for back in [true, false]:
+		solid(key + ("b" if back else "f"), at, -1.6 if back else 1.6, func(ci: RID, off: Vector2) -> void:
+			# (each layer of it whole, one over the other: the rose behind, the light within)
+			for l in [[1.0, 1], [0.74, 2], [0.47, 3], [0.24, 4]]:
+				var P := PackedVector2Array()
+				var C := PackedColorArray()
+				var I := PackedInt32Array()
+				var k: float = l[0]
+				var was := false
+				for i in n + 1:
+					var u := float(i) / n
+					# (counted from where it began: a flame stays the one it is)
+					var s := i / 12.0
+					var an := a0 + on * s / r
+					var p := at + Vector2.from_angle(an) * (r + 0.12 * sin(s * 7.0) + 0.08 * sin(s * 17.0 + 2.0))
+					var here: bool = (p.x + p.y < at.x + at.y) == back
+					# (three sizes of flame, each its own width: small ones everywhere, some middling, few great)
+					var small := maxf(0.0, sin(s * 19.0 + 0.6 * sin(s * 5.0) + t * 5.0))
+					var mid := pow(maxf(0.0, sin(s * 8.3 + 1.7 * sin(s * 2.3) + t * 3.0)), 1.6)
+					var great := pow(maxf(0.0, sin(s * 3.1 + 1.3 * sin(s * 1.7) + 1.0 + t * 1.5)), 3.0)
+					var burn := pow(clampf(u, 0.0, 1.0), 0.6)
+					var H := high * (0.2 + 0.22 * small + 0.55 * mid + 1.1 * great) * (0.12 + 0.9 * burn) * (0.85 + 0.15 * sin(t * 21.0 + s * 9.0))
+					# (it burns down behind, and there are gaps in it)
+					var whole := burn > 0.22 or sin(s * 6.1 + 2.0) > -0.5 + 2.2 * (0.22 - burn) / 0.22
+					H = H * k - (1.0 - k) * 1.5
+					if not here or not whole or H < 1.2:
+						was = false
+						continue
+					var q := (Iso.to_screen(p.x, p.y) + off).round()
+					var way := Vector2.from_angle(an + on * PI / 2.0)
+					var lean := Iso.to_screen(way.x, way.y).normalized() * -(H * (0.1 + 0.4 * burn))
+					P.append(q + Vector2(0.0, 2.0 * k))
+					P.append((q + lean + Vector2(1.5 * sin(t * 13.0 + s * 11.0), -H)).round())
+					C.append_array([Color(FIRE[l[1]]), Color(FIRE[l[1]])])
+					var m := P.size()
+					if was:
+						I.append_array([m - 4, m - 3, m - 1, m - 4, m - 1, m - 2])
+					was = true
+				if not I.is_empty():
+					RenderingServer.canvas_item_add_triangle_array(ci, I, P, C))
 
 
 ## CRACKS that run out: jagged, each of its own length, forked once, thinner outward; a lit lower lip.

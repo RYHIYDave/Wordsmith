@@ -118,6 +118,8 @@ var bed := PackedVector3Array()
 var way_ := Vector3.RIGHT
 var length := 280.0
 var thick := 20.0
+## (as thick as the rest of it is where it has torn away)
+var from_r := 20.0
 var fx
 ## (seconds since it tore; when it falls; how long it takes; when it is hauled back; done)
 var t := 0.0
@@ -181,7 +183,7 @@ func begin(fx_, seed_: float) -> void:
 	var s := -thick * 0.8
 	var q := 0
 	while s < length + 4.0 * thick:
-		_rings.append([s, 0.25 + 0.75 * pow(h1(q, seed_ + 12.0), 1.4) if q > 0 else 0.4])
+		_rings.append([s if q > 0 else 1.0, 0.25 + 0.75 * pow(h1(q, seed_ + 12.0), 1.4) if q > 0 else 1.0])
 		s += thick * (1.9 + 6.4 * pow(h1(q, seed_ + 11.0), 1.3))
 		q += 1
 	var V: Array = []
@@ -234,7 +236,10 @@ func shape(at: float) -> PackedVector3Array:
 	var out := PackedVector3Array([foot])
 	var d := length / N
 	var p := foot
-	var flat := Vector3(way_.x, way_.y, 0.0)
+	# (lying, it comes out of its bed as it always did, and bends round to where it goes: a thing so thick has no corners)
+	var out0 := _own(0.0)
+	var bend := Vector2(out0.x, out0.y).angle_to(Vector2(way_.x, way_.y))
+	var up_z := Vector3(0, 0, 1)
 	for i in N:
 		var u := (i + 0.5) / N
 		var own := _own(u * length)
@@ -247,7 +252,8 @@ func shape(at: float) -> PackedVector3Array:
 		if fall >= 1.0:
 			var on := at - falls - FALL
 			a = deg_to_rad(20.0 * exp(-on * 7.0) * sin(on * 26.0) * sin(PI * u) * u)
-		var way: Vector3 = (flat.rotated(Vector3(0, 0, 1), deg_to_rad(10.0) * sin(TAU * 1.35 * u + _seed) * fall)) * cos(a) + Vector3(0, 0, 1) * sin(a)
+		var flat := Vector3(way_.x, way_.y, 0.0) if fall <= 0.0 else Vector3(out0.x, out0.y, 0.0).normalized().rotated(up_z, bend * lerpf(1.0, smooth(u / 0.3), minf(1.0, fall * 3.0)))
+		var way: Vector3 = (flat.rotated(up_z, deg_to_rad(10.0) * sin(TAU * 1.35 * u + _seed) * fall * smooth((u - 0.2) / 0.3))) * cos(a) + up_z * sin(a)
 		var dir: Vector3 = own.lerp(way, up)
 		if dir.length() < 0.2:
 			dir = way
@@ -256,7 +262,7 @@ func shape(at: float) -> PackedVector3Array:
 		if home > 0.0:
 			dir = dir.normalized().slerp(own, home) + Vector3(0, 0, 0.5 * sin(PI * home) * (1.0 - 1.7 * u))
 		# (it still comes out of the floor the way it lies)
-		dir = _own(0.0).lerp(dir.normalized(), smooth(u / 0.17))
+		dir = out0.lerp(dir.normalized(), smooth(u / 0.17)) if fall <= 0.0 else out0.slerp(dir.normalized(), smooth(u / 0.17)) if out0.dot(dir.normalized()) > -0.95 else dir
 		p += dir.normalized() * d
 		out.append(Vector3(p.x, p.y, maxf(p.z, 0.0)))
 		p.z = maxf(p.z, 0.0)
@@ -292,6 +298,7 @@ func show_(dt: float, heart_at: Vector3) -> void:
 		var u := float(i) / N
 		var s := u * length
 		var r := thick * lerpf(1.16, 0.74, pow(u, 0.8)) * (1.0 + 1.6 * maxf(0.0, u - 0.93)) * (1.0 + 0.05 * sin(i * 0.33) + 0.03 * sin(i * 0.6 + 1.0))
+		r = lerpf(from_r, r, smooth(u / 0.16))
 		# (what it pumps goes through it, a swelling at a time)
 		r *= 1.0 + 0.11 * pow(maxf(0.0, sin(t * 9.0 - u * 9.0)), 3.0) + 0.42 * exp(-pow((i - hot) / 6.0, 2.0))
 		var crease := 0.0

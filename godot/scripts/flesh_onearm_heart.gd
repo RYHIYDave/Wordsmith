@@ -27,7 +27,7 @@ static var T := {}
 var fx
 var at := Vector2.ZERO
 var c := Vector2.ZERO
-## WHAT IT IS TO SHOW: how far the hole is open, 0 to 1; how red it glows; how far the vessels have grown, how far out they are still alive; where the beat is; his lump (which vessel, how far
+## WHAT IT IS TO SHOW: how far the hole is open, 0 to 1; how red it glows (-1: dark); how far the vessels have grown, how far out they are still alive; where the beat is; his lump (which vessel, how far
 ## out); from where on each of the five has torn loose; the heart's picture, how far it is sunk (dots); how struck
 var open := 0.0
 var glow := 0.0
@@ -43,12 +43,16 @@ var sunk := 0.0
 var hurt := 0.0
 var tone := Color(0.72, 0.62, 0.8)
 var lit := Color.WHITE
+## (who is to be seen though he stands behind it: places in the world)
+var behind: Array = []
 ## (which vessel drags it over, how far)
 var drag := -1
 var dragged := 0.0
 ## (each of the five: its places in the world, how far out each is, how thick, whether it lies free)
 var ways: Array = []
 
+## (the stones that stir beside the vessels lie under them)
+var signs: Node2D
 var pit: Node2D
 var ends: Node2D
 var floor_: Sprite2D
@@ -90,7 +94,7 @@ void fragment() {
 	} else {
 		float t = clamp(1.1 - length((p - c - vec2(0.0, 6.0)) / r), 0.0, 1.0);
 		float q = floor(t * 4.0 + 0.5 * mod(p.x + p.y, 2.0) + 1.6 * (h(floor(p / vec2(13.0, 5.0)) + 8.0) - 0.5)) / 4.0;
-		col = max(vec3(20.0, 8.0, 30.0) + q * (vec3(64.0, 12.0, 44.0) + glow * 0.3 * vec3(255.0, 70.0, 90.0)), vec3(6.0));
+		col = max(vec3(20.0, 8.0, 30.0) * (1.0 + 0.6 * min(glow, 0.0)) + q * (vec3(64.0, 12.0, 44.0) * (1.0 + 0.85 * min(glow, 0.0)) + max(glow, 0.0) * 0.3 * vec3(255.0, 70.0, 90.0)), vec3(6.0));
 	}
 	COLOR = vec4(col / 255.0, 1.0);
 }
@@ -126,6 +130,8 @@ uniform vec4 hole = vec4(0.0);
 uniform vec4 hole2 = vec4(0.0);
 uniform vec3 lit = vec3(1.0);
 uniform float hurt = 0.0;
+// (who stands behind it: where his middle is, how far round him it opens to dots; 0: nobody)
+uniform vec3 who[2];
 varying vec2 px;
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 float edge(vec4 e, float x) { float u = (x - e.x) / (e.z * 1.04); return e.y + e.w * 1.02 * sqrt(max(0.0, 1.0 - u * u)) - 4.0; }
@@ -134,6 +140,14 @@ void fragment() {
 	if (i == 0) discard;
 	vec2 p = floor(px);
 	if (p.y >= max(edge(hole, p.x), hole2.z > 0.0 ? edge(hole2, p.x) : -1e9)) discard;
+	for (int j = 0; j < 2; j++) {
+		if (who[j].z < 1.0) continue;
+		// (three of four dots gone in the middle, one of two about it, no line where it ends)
+		vec2 g = floor(p / 5.0);
+		float d = length((p - who[j].xy) * vec2(1.0, 0.72)) / who[j].z + 0.34 * (fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) - 0.5);
+		vec2 q = mod(p, 2.0);
+		if (d < 0.72 && !(q.x < 0.5 && q.y < 0.5) || d < 1.0 && mod(p.x + p.y, 2.0) < 0.5) discard;
+	}
 	COLOR = vec4(mix(min(texelFetch(ink, ivec2(i, 0), 0).rgb * lit, vec3(1.0)), vec3(1.0, 0.9, 0.84), hurt), 1.0);
 }
 """
@@ -192,13 +206,18 @@ func _init(f, hall: Vector2, map) -> void:
 	for k in 5:
 		hot.append(_one("openbeat"))
 	lump_ = _one("openbeat")
-	for n in [pit, ends, shade, floor_] + hot + [lump_]:
+	signs = Node2D.new()
+	fx.signs_in = signs
+	for n in [signs, pit, ends, shade, floor_] + hot + [lump_]:
 		if n is Sprite2D:
 			n.centered = false
 			n.position = c
 			n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		fx.add_child(n)
 		fx.move_child(n, fx.low.get_index())
+	# (what burns in them is its own light: it lies over the lit floor)
+	for n in hot + [lump_]:
+		fx.move_child(n, fx.over_.get_index())
 	stand = Node2D.new()
 	stand.position = Vector2(c.x, (at.x + at.y) * 16.0)
 	heart = _one("openheart")
@@ -461,12 +480,21 @@ func show(dt: float) -> void:
 	_put(heart, J["heart"][int(F[0]) + clampi(pic, 0, int(F[1]) - 1)])
 	heart.position = Vector2(0.0, roundf(sunk))
 	_tell(heart.material, {"hole": Vector4(c1.x, c1.y, RX * maxf(0.4, open), RY * maxf(0.4, open)), "hole2": Vector4(c2.x, c2.y, RX * 0.98, RY * 0.95) if dragged > 0.05 and drag >= 0 else Vector4.ZERO, "lit": Vector3(lit.r, lit.g, lit.b), "hurt": hurt})
+	var W := PackedVector3Array()
+	for w in behind:
+		var p := Iso.to_screen(w.x, w.y) - Vector2(0, 34)
+		if w.x + w.y < at.x + at.y and absf(p.x - c.x) < 130.0 and p.y > c.y - 290.0:
+			W.append(Vector3(p.x, p.y, 50.0))
+	while W.size() < 2:
+		W.append(Vector3.ZERO)
+	heart.material.set_shader_parameter("who", W)
 	_put(shade, J["shades"][1 if film == "dies" and pic > 8 else 0])
 	shade.material.set_shader_parameter("k", 0.9)
 
 
 func over() -> void:
-	for n in [pit, ends, floor_, shade, lump_, stand] + hot + kept.map(func(q): return q["n"]):
+	fx.signs_in = null
+	for n in [signs, pit, ends, floor_, shade, lump_, stand] + hot + kept.map(func(q): return q["n"]):
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	kept = []

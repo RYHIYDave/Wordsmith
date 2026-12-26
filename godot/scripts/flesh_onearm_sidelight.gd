@@ -1,5 +1,5 @@
-## THE HEART'S LIGHT ON WHO STANDS IN THE HALL (flesh_onearm_last.gd, off): it falls on the side of each of them that is turned to it, and on no other: a band along that edge of him, brightest
-## at the edge, three steps deep. Laid over his own picture, dot for dot: nothing of him is changed.
+## THE HEART'S LIGHT ON WHO STANDS IN THE HALL (flesh_onearm_last.gd, off): it falls on the side of each of them that is turned to it, and on no other: brightest where he is turned to it most, in three
+## steps, gone before his middle. Laid over his own picture, dot for dot: nothing of him is changed.
 extends RefCounted
 
 const LIT := """
@@ -25,14 +25,17 @@ void fragment() {
 	vec2 to = at - floor(px);
 	float far = length(to * vec2(1.0, 1.5));
 	vec2 d = to / max(1.0, length(to));
-	// (how deep in from the edge that is turned to it)
-	float n = 12.0;
-	for (int i = 1; i < 11; i++) { if (!his(TEXTURE, q + d * float(i), size)) { n = float(i); break; } }
-	float e = n < 2.5 ? 1.0 : (n < 5.0 ? 0.6 : (n < 8.0 ? 0.32 : (n < 11.0 ? 0.13 : 0.0)));
+	// (how deep in he is from the edge that is turned to it, and from the other: round, as a body is)
+	float n = 26.0, m = 26.0;
+	for (int i = 1; i < 14; i++) { if (!his(TEXTURE, q + d * (float(i) * 2.0 - 1.0), size)) { n = float(i) * 2.0 - 1.0; break; } }
+	for (int i = 1; i < 14; i++) { if (!his(TEXTURE, q - d * (float(i) * 2.0 - 1.0), size)) { m = float(i) * 2.0 - 1.0; break; } }
+	float turn = 1.0 - 2.0 * n / (n + m);
+	float e = turn > 0.62 ? 1.0 : (turn > 0.3 ? 0.62 : (turn > 0.02 ? 0.3 : 0.0));
+	if (e == 0.0) discard;
 	vec4 t = textureLod(TEXTURE, q / size, 0.0);
 	vec3 own = inked ? texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).rgb : t.rgb;
 	float l = dot(own, vec3(0.34, 0.48, 0.18));
-	COLOR = vec4(col * e * k * (0.16 + 0.95 * l) / (1.0 + pow(far / 300.0, 2.0)), 1.0);
+	COLOR = vec4(col * e * k * (0.13 + 0.62 * l) / (1.0 + pow(far / 330.0, 2.0)), 1.0);
 }
 """
 static var _made: Shader = null

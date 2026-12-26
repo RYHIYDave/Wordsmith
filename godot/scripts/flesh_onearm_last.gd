@@ -26,7 +26,7 @@ const FOLLOWS := 3.55
 ## (the beat runs out so many tiles a second; so long from one to the next; how near a vessel it strikes, tiles)
 const RUNS := 17.0
 const APART := 2.3
-const STRIPE := 0.6
+const STRIPE := 0.8
 ## (a vessel torn loose: from where on, tiles from the hole; how long it is; how near its line it strikes; how long it lies)
 const FOOT := [4.6, 6.9, 4.4, 4.6, 6.7]
 const LONG_ := 7.6
@@ -45,6 +45,8 @@ var side_ = null
 var _hall_was = null
 var _cells: Array = []
 var answered := 0.0
+## (the last great thing of his was the beat)
+var beaten := false
 var _go_to := Vector2.INF
 var _rest_t := 0.0
 var _lump_t := 0.0
@@ -155,8 +157,12 @@ func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 		H = Open.new(fx, hall, m.mgr.map)
 		_cells = []
 		great["beat"] = 3.0
-		great["bite"] = 7.0
+		great["bite"] = 6.0
 		answered = 0.0
+	# (it comes out from under his robe, in his hand, and up)
+	if t1 > goes - 0.42 and t1 < goes:
+		var u := smooth((t1 - goes + 0.42) / 0.42)
+		_small_heart(m.world + Vector2(0.18, 0.18), lerpf(22.0, 66.0, u), lerpf(0.22, 0.8, u), 4)
 	# (his pictures: up to where his hands are held out; there he stands till it is up; and down)
 	var held := 3.2 - 0.06
 	m._anim_t = t1 if t1 < held else (held if t1 < goes + FOLLOWS else 3.2 + 0.02 + (t1 - goes - FOLLOWS))
@@ -180,10 +186,7 @@ func _comes(m, dt: float, hero) -> void:
 	if t < INTO:
 		var u := smooth(t / INTO)
 		var p := gave_from.lerp(hall, u)
-		var z := lerpf(62.0, 0.0, u * u) + 52.0 * sin(PI * u)
-		var s: Sprite2D = fx.set_up("given", "idle", int(fposmod(t * 1.4, 1.0) * 16.0), p, z, 0.1)
-		s.self_modulate = Color(1.3, 1.1, 1.05)
-		fx.lamp(Iso.to_screen(p.x, p.y), 150.0, 1.1, Open.ROSE)
+		_small_heart(p, lerpf(66.0, -6.0, u * u) + 52.0 * sin(PI * u), lerpf(0.8, 0.62, u), int(fposmod(t * 1.4, 1.0) * 16.0))
 	if at.call(INTO):
 		snd("heart_down")
 		hero.kick(4.0)
@@ -207,6 +210,10 @@ func _comes(m, dt: float, hero) -> void:
 			var h := 35.0 * maxf(0.0, 1.0 - pow(d / 1.12, 2.0))
 			var k := 9.0 + 9.0 * randf()
 			return [maxf(1.5, h + 7.0 * (randf() - 0.4)), Vector2(-k * cos(a) * minf(1.0, d * 1.5) + 11.0 * (randf() - 0.5), -k * sin(a) * minf(1.0, d * 1.5) + 9.0 * (randf() - 0.5))], 0.5, 0.3)
+		for q in fx.events:
+			if q["k"] == "flags" and q["t"] <= 0.0001 and is_instance_valid(q["n"]):
+				q["n"].material.set_shader_parameter("rise", 0.3)
+				q["n"].material.set_shader_parameter("beyond", 0.12)
 		fx.burst(hall, 178.0, 84.0, 0.9)
 	if t > HEAVES and t < BREAKS + 0.05:
 		var k := clampf((t - HEAVES) / 0.5, 0.0, 1.0)
@@ -264,6 +271,29 @@ func _comes(m, dt: float, hero) -> void:
 	_push(m, hero, 2.35 if t > HEAVES and t < BREAKS else (Open.HOLE + 0.32 if t >= BREAKS else 0.0), dt)
 
 
+## HIS HEART as he has it, in his hand and over it: `k`: how large.
+func _small_heart(p: Vector2, high: float, k: float, i: int) -> void:
+	var s: Sprite2D = fx.set_up("given", "idle", i, p, 0.0, 0.1)
+	var c := Iso.to_screen(p.x, p.y)
+	s.scale = Vector2(k, k)
+	# (its lowest point over the place, so high)
+	s.offset = Vector2(s.offset.x, -float(s.region_rect.size.y) + (c.y - high - s.position.y) / k)
+	s.self_modulate = Color(1.25, 1.08, 1.04)
+	fx.lamp(c, 190.0 * k, 1.2, Open.ROSE)
+
+
+## THE WHOLE OF IT IS SEEN, and the hero with it: the view goes up toward it as he stands before it.
+func _looks(hero) -> void:
+	var v: Transform2D = hero.get_viewport().get_canvas_transform()
+	var half: Vector2 = hero.get_viewport_rect().size / (2.0 * v.get_scale().x)
+	var to := Iso.to_screen(hall.x, hall.y) - Iso.to_screen(hero.world.x, hero.world.y)
+	var y := clampf(to.y - HIGH_ + half.y + 14.0, -half.y * 0.44, 0.0)
+	var x := signf(to.x) * clampf(absf(to.x) + 120.0 - half.x, 0.0, half.x * 0.4)
+	if absf(x) + absf(y) > 1.0:
+		hero.look_want = Vector2(x, y)
+
+
+const HIGH_ := 236.0
 ## Nobody's foot goes into its hole.
 func _fence(m) -> void:
 	var map = m.mgr.map
@@ -306,14 +336,14 @@ func _beside() -> Array:
 				var b: Vector2 = q["p"][i]
 				if a.distance_to(hall) < Open.HOLE - 0.1:
 					continue
-				var box := Rect2(a, Vector2.ZERO).expand(b).grow(1.1)
+				var box := Rect2(a, Vector2.ZERO).expand(b).grow(1.35)
 				for x in range(floori(box.position.x * 2.0), ceili(box.end.x * 2.0) + 1):
 					for y in range(floori(box.position.y * 2.0), ceili(box.end.y * 2.0) + 1):
 						var p := Vector2(x + 0.5, y + 0.5) / 2.0
 						var c := Geometry2D.get_closest_point_to_segment(p, a, b)
 						var d := p.distance_to(c)
 						var cell := Vector2i(x, y)
-						if d > 1.0 or by.has(cell) and float(by[cell][0]) <= d or not _stands_there(p):
+						if d > 1.25 or by.has(cell) and float(by[cell][0]) <= d or not _stands_there(p):
 							continue
 						by[cell] = [d, lerpf(float(q["k"][i - 1]), float(q["k"][i]), a.distance_to(c) / maxf(0.01, a.distance_to(b)))]
 		for cell in by:
@@ -321,7 +351,7 @@ func _beside() -> Array:
 			var luck: float = ArmFx.h1(cell.x * 3.7, cell.y * 9.1)
 			if luck > (0.9 if d < STRIPE else (0.42 if d < STRIPE + 0.2 else 0.12)):
 				continue
-			_cells.append([cell.x, cell.y, clampf(float(by[cell][1]) / 17.0, 0.0, 1.0) * 0.85, clampf(1.05 - 0.55 * d, 0.3, 1.0), BIDS + 0.35 + float(by[cell][1]) / RUNS, Vector2i.ONE])
+			_cells.append([cell.x, cell.y, clampf(float(by[cell][1]) / 17.0, 0.0, 1.0) * 0.85, clampf(1.2 - 0.5 * d, 0.3, 1.0), BIDS + 0.35 + float(by[cell][1]) / RUNS, Vector2i.ONE])
 	return _cells.map(func(q): return q.duplicate())
 
 
@@ -376,10 +406,14 @@ func _below(m, dt: float, hero) -> void:
 		return
 	var big := ""
 	if beats.is_empty() and tube == null and (row >= 1 or answered > ANSWERS - 2.0):
-		if great["bite"] <= 0.0:
-			big = "bite"
-		elif great["beat"] <= 0.0:
+		# (who stands by a vessel gets the beat; who keeps off them, or has had it, that which has torn loose)
+		var by_it: bool = float(H.near(hero.world)["d"]) < 2.4
+		if great["beat"] <= 0.0 and (by_it or great["bite"] > 3.0) and not (great["bite"] <= 0.0 and beaten):
 			big = "beat"
+			beaten = true
+		elif great["bite"] <= 0.0:
+			big = "bite"
+			beaten = false
 	var q: Dictionary
 	if big != "":
 		row = 0
@@ -414,7 +448,7 @@ func _comes_up(m, hero) -> void:
 	fx.press(m.world, 44.0, 1.4, 1.6)
 	if s["what"] != "":
 		fx.sign_off()
-		_do(m, "bids", {"what": s["what"]})
+		_do(m, "bids", {"what": s["what"], "path": s["path"], "k": s["k"]})
 	elif m.world.distance_to(hero.world) <= 2.25:
 		var L: Array = fx.sign_
 		_do(m, "swims")
@@ -438,7 +472,9 @@ func _bite(hero) -> void:
 		var L: float = minf(LONG_, H.long(k) - FOOT[k] - 0.2)
 		var d := to.distance_to(f)
 		var by := hall.distance_to(Geometry2D.get_closest_point_to_segment(hall, f, to))
-		var cost := absf(d - 4.4) + (4.0 if by < Open.HOLE + 0.7 else 0.0) + (5.0 if d > L - 0.2 or d < 1.5 else 0.0) + (9.0 if L < 3.0 else 0.0)
+		# (not the one he stands on himself)
+		var his: bool = act != null and int(act.get("path", -1)) == k and float(act.get("k", 0.0)) > FOOT[k] - 0.8
+		var cost := absf(d - 4.4) + (6.0 if his else 0.0) + (4.0 if by < Open.HOLE + 0.7 else 0.0) + (5.0 if d > L - 0.2 or d < 1.5 else 0.0) + (9.0 if L < 3.0 else 0.0)
 		if cost < v:
 			v = cost
 			w = k
@@ -448,6 +484,7 @@ func _bite(hero) -> void:
 	var foot: Vector2 = H.out_at(w, FOOT[w])
 	var L: float = minf(LONG_, H.long(w) - FOOT[w] - 0.2)
 	tube.length = L * Vessel.U
+	tube.from_r = _thick_at(w, FOOT[w]) / 1.155
 	tube.thick = lerpf(float(H.ways[w]["r"][H.ways[w]["r"].size() / 2]) / 1.155, 19.0, 0.6)
 	tube.foot = Vessel.of_world(foot, hall)
 	for i in 33:
@@ -464,6 +501,14 @@ func _bite(hero) -> void:
 	fx.bits(foot, 14, 80.0, 40.0)
 	fx.burst(foot, 100.0, 44.0, 1.0)
 	_note("tears loose")
+
+
+func _thick_at(w: int, k: float) -> float:
+	var q: Dictionary = H.ways[w]
+	for i in q["k"].size():
+		if float(q["k"][i]) >= k:
+			return float(q["r"][i])
+	return 22.0
 
 
 ## (it does not lie straight: turned till it lies over the hero)
@@ -495,7 +540,7 @@ func _tube(m, dt: float, hero) -> void:
 	var c3 := Vector3(0.0, 0.0, Open.MID + 10.0)
 	if t0 < 0.28:
 		_aim_tube(hero.world + hv * 0.35)
-	tube.heart_k = 1.1 * clampf(shine, 0.4, 1.5)
+	tube.heart_k = 0.62 * clampf(shine, 0.4, 1.5)
 	tube.show_(dt, c3)
 	var t: float = tube.t
 	bite["t"] = t
@@ -629,8 +674,11 @@ func _in_sight(p: Vector2, off: float) -> Vector2:
 			var o: Vector2 = q["p"][i]
 			if float(q["k"][i]) > float(H.gone[w]) or o.distance_to(hall) < Open.HOLE + 1.0 or o.distance_to(p) < off or _hidden(o):
 				continue
-			if o.distance_to(p) < v:
-				v = o.distance_to(p)
+			# (nor behind who stands at `p`)
+			var on := Iso.to_screen(o.x - p.x, o.y - p.y)
+			var k := o.distance_to(p) + (3.0 if absf(on.x) < 62.0 and on.y < 8.0 and on.y > -130.0 else 0.0)
+			if k < v:
+				v = k
 				best = o
 	return best if best != Vector2.INF else p + Vector2(off, 0.0)
 
@@ -640,6 +688,8 @@ func _in_sight(p: Vector2, off: float) -> Vector2:
 func _hall(m, dt: float, hero) -> void:
 	if H == null:
 		return
+	_looks(hero)
+	H.behind = [hero.world] + ([] if under else [m.world])
 	heart_in = maxf(0.0, heart_in - dt)
 	H.hurt = 0.75 if heart_in > 0.0 else 0.0
 	var c: Vector2 = Iso.to_screen(hall.x, hall.y)
@@ -683,10 +733,25 @@ func _hall(m, dt: float, hero) -> void:
 		H.pic = 5 if heart_in > 0.0 else (0 if pull < 0.45 else (1 if pull < 0.8 else (2 if tube.t < tube.falls + Vessel.FALL + 0.34 else (4 if u > 0.1 and u < 0.3 else 3))))
 		H.glow = 0.9
 	fx.dusk = move_toward(fx.dusk, dusk_, dt * 3.0)
+	_darkens(m, hero, 0.6 * float(beats.get("dark", 0.0)) if not beats.is_empty() else 0.0)
 	_lights(m, hero)
 	H.show(dt)
 	# (its beat runs through the seams of the giants along the walls: flesh_workshop.gd)
 	heart_at = Vector3(hall.x, hall.y, 2.0)
+
+
+## THE HALL GOES DARK, walls and all, but for the heart and who is there.
+func _darkens(m, hero, k: float) -> void:
+	fx.dark = k
+	fx.dark_to = k
+	if k > 0.005 or fx.veil != null and fx.veil.visible:
+		var L: Array = [[hall, Open.MID, 330.0, 1.0], [hero.world, 30.0, 170.0, 0.9]] + ([] if under else [[m.world, 40.0, 170.0, 0.9]])
+		# (and what runs in the vessels shines through it)
+		for w in 5:
+			if H.beat > 0.5 and H.beat < H.long(w) + 1.0 and H.beat < float(H.gone[w]):
+				L.append([H.out_at(w, H.beat), 0.0, 190.0, 1.0])
+		fx.shut_out(L)
+		fx.veil.visible = k > 0.005
 
 
 ## THE BEAT: it swells and swells; clenches, and the hall is dark; and the light is on its way.
@@ -752,7 +817,18 @@ func _lights(m, hero) -> void:
 	for o in m.mgr.list:
 		if is_instance_valid(o) and o != m and not o.dead and o.get("_sprite") != null and o.visible and (o.h2 == null or not o.h2.get("what") is String):
 			L.append([o._sprite, false])
-	side_.show(L, c, shine if given > BREAKS else 0.0, Open.ROSE.lerp(Open.GOLD, clampf(shine - 0.9, 0.0, 0.6)))
+	# (and on his giants along the walls)
+	var shop = m.mgr.stands.get_node_or_null("FleshWorkshop")
+	if shop != null and hero != null and is_instance_valid(hero):
+		var v: Transform2D = hero.get_viewport().get_canvas_transform()
+		var see: Rect2 = (v.affine_inverse() * hero.get_viewport_rect()).grow(40.0)
+		for p in shop._put:
+			if p["what"] in shop.GIANTS and is_instance_valid(p["s"]) and see.has_point(p["scr"]):
+				L.append([p["s"], true])
+	side_.show(L, c, 1.4 * shine if given > BREAKS else 0.0, WARM.lerp(Open.GOLD, clampf(shine - 0.9, 0.0, 0.5)))
+
+
+const WARM := Color8(255, 78, 80)
 
 
 func died(m) -> void:
@@ -761,7 +837,8 @@ func died(m) -> void:
 		return
 	_note("dead")
 	act = null
-	if under or _hidden(m.world) or m.world.distance_to(hall) < Open.HOLE + 1.0:
+	var on := Iso.to_screen(m.world.x - hero_.world.x, m.world.y - hero_.world.y)
+	if under or _hidden(m.world) or m.world.distance_to(hall) < Open.HOLE + 1.0 or absf(on.x) < 48.0 and on.y < 6.0 and on.y > -110.0:
 		m.world = _in_sight(hero_.world, 1.6)
 	under = false
 	m.modulate.a = 1.0
