@@ -86,3 +86,35 @@ through. The runner now does that by itself. Why the game stood still was not lo
 | gladiator | 25 (3.5) | 33 (4.0) | 45 (5.5) | 59 (3.7) | x1.31 | 35% / 60% / 35% / 51% | 72% | 1.6 | 0.8 | 0 in 4 |
 | cleric | 24 (3.6) | 32 (4.2) | 49 (5.2) | 34 (6.4) | x1.14 | 36% / 36% / 98% / 66% | 84% | 1.2 | 0.8 | 0 in 4 |
 | spellslinger | 23 (3.7) | 18 (7.2) | 56 (4.6) | 33 (6.6) | x1.00 | 84% / 89% / 86% / 88% | 100% | 1.0 | 0.0 | 0 in 4 |
+
+
+## The Assassin after
+
+The same crowds, the same hand. His moves alone with the middling hand were run twice over (24 crowds), because one run differs from the next by a tenth. Every
+run is a line in `after.jsonl`. The other eight were not run again: nothing of theirs was changed.
+
+| | Floor 2: seconds (felled a second) | Floor 6 | Floor 11 | Floor 16 | Over the middle of the old three | Lowest life, floor by floor | Left at the end | Lives lost a crowd | Flasks a crowd | Falls |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **before.** His moves alone, no words on them; the middling hand | 66 (1.4) | 72 (1.8) | 120 (2.1) | 121 (1.9) | x2.46 | 37% / 38% / 59% / 36% | 94% | 6.6 | 1.6 | 1 in 12 |
+| **after** | 32 (2.7) | 47 (2.9) | 64 (4.0) | 68 (3.3) | x1.36 | 64% / 60% / 81% / 44% | 97% | 2.8 | 0.1 | 0 in 24 |
+| **before.** His moves alone, no words on them; the hand that never dodges | 50 (1.7) | 60 (2.2) | 104 (2.5) | 124 (1.8) | x2.17 | 1% / 35% / 77% / 35% | 92% | 6.5 | 2.0 | 1 in 4 |
+| **after** | 35 (2.4) | 49 (2.8) | 77 (3.3) | 48 (4.5) | x1.38 | 36% / 40% / 36% / 40% | 98% | 4.1 | 0.5 | 0 in 4 |
+| **before.** Fire on the tap, Power on the hold; the middling hand | 17 (5.0) | 26 (5.3) | 36 (7.0) | 33 (6.8) | x0.98 | 92% / 90% / 98% / 84% | 100% | 0.6 | 0.0 | 0 in 12 |
+| **after** | 15 (5.0) | 24 (5.7) | 40 (6.5) | 29 (7.5) | x0.93 | 96% / 95% / 91% / 94% | 100% | 0.4 | 0.0 | 0 in 12 |
+| **before.** Fire on the tap, Power on the hold; the hand that never dodges | 18 (4.9) | 31 (4.3) | 36 (7.1) | 30 (7.4) | x0.94 | 92% / 72% / 95% / 73% | 100% | 0.8 | 0.0 | 0 in 4 |
+| **after** | 18 (4.7) | 27 (5.0) | 42 (6.2) | 31 (7.1) | x0.96 | 91% / 100% / 93% / 83% | 100% | 0.6 | 0.0 | 0 in 4 |
+
+**In a word**
+
+- With his moves alone he went from x2.46 to x1.36 of the middle of the old three, from 6.6 lives lost a crowd to 2.8, from 1 fall in 12 to none in 24. Floors 2
+  and 11 are in the band (x1.19, x1.02); **floors 6 and 16 are not (x1.77, x1.62).** The aim was 1.25, so with his moves alone it is not wholly met.
+- What is left is not the crowd. In the same crowds with the floor's packs put away he is x1.10 (floor 6: 29 s, the Warrior 28; floor 16: 42 s, the Warrior 48).
+  On floor 6 as it lies he gives 77 stabs instead of 47 and four chains more: as far as the counts tell, they go into the few big ones who stand among the
+  rabble, one at a time, where the Warrior's and the Mage's wide blows reach a big one along with the rest.
+- With Fire on the stab he is x0.93 (x0.98 before) and loses 0.4 lives a crowd, the least of the nine.
+- **Tried and not taken:** harder blows (six.gd `even` 1.35 instead of 1.2) on floors 6 and 16: 44 and 67 s against 47 and 68. It would have made him stronger
+  against bosses for next to nothing in the crowd.
+- **Proposed, not built, not measured:** leave him so. He is the one who kills the one who matters, and a word mends the rest. If he is to be nearer the band
+  without a word, the place is the big one in the way: let a mark on one who is neither rabble nor boss count for more in the chain (now 72% of his damage each).
+- His own row for how much a crowd's blow takes from him (the brief's last resort) was not needed: he does not fall, and 97% of his life is there at the end.
+- **JUGGLING in a crowd, unchanged:** of forty round him 3 knives fell 3, 6 fell 5, 9 fell 8 to 10. The marks they leave gather on two or so, so a chain can follow.
