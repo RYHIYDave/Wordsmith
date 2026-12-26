@@ -7016,8 +7016,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
-	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords", "portalwait"]:
-		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait"}.get(_arg("only"), "run")).new().run(self, hero, dir)
+	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords", "portalwait", "portalfall"]:
+		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait", "portalfall": "fall"}.get(_arg("only"), "run")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "runtime":
