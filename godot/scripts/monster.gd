@@ -177,6 +177,9 @@ const BOSS_AI := {
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
 	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
+	# (THE LAST MOORING'S FOUR, behind the shore's switch, off: shorefolk/folk.gd)
+	"shore_eel": preload("res://scripts/shorefolk/eel.gd"), "shore_gull": preload("res://scripts/shorefolk/gull.gd"),
+	"shore_figurehead": preload("res://scripts/shorefolk/figurehead.gd"), "shore_hulkback": preload("res://scripts/shorefolk/hulkback.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")

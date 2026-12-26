@@ -152,7 +152,9 @@ const TRUE_ALREADY := ["centipede",
 	# (the open dunes' six: dunefolk/folk.gd)
 	"dune_jackal", "dune_devil", "dune_grub", "dune_raider", "dune_archer", "dune_giant",
 	# (the slot canyon's four: canyonfolk/)
-	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem"]
+	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem",
+	# (the Last Mooring's: shorefolk/)
+	"shore_eel", "shore_gull", "shore_figurehead", "shore_hulkback"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].
@@ -178,7 +180,7 @@ func side_of(fx: float, fy: float, eight := false) -> Array:
 func _side_of(fx: float, fy: float, eight := false) -> Array:
 	var left := fx - fy < 0.0
 	var side := 1 if fx + fy < -0.2 else 0
-	if sides == 8 and (eight or Facings.FACINGS):
+	if sides == 8 and (eight or Facings.FACINGS or name in TRUE_ALREADY):
 		# (one painted truly from each of the eight, never mirrored: the endless boss, art/act1_figs/wsboss.ts)
 		return [eight_side(fx, fy), false]
 	if sides == 4 and (Facings.FACINGS or name in TRUE_ALREADY):

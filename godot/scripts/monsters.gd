@@ -39,6 +39,7 @@ const Devil2 := preload("res://scripts/act1/devil2.gd")
 const Spawn2 := preload("res://scripts/act1/spawn2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
+const Shorefolk := preload("res://scripts/shorefolk/folk.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -393,6 +394,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
 		if not _figures.has(figure) and Dunefolk.is_one(figure):
 			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
+		if not _figures.has(figure) and Shorefolk.is_one(figure):
+			_figures[figure] = BakedFigure.new(Shorefolk.DIR, figure, Shorefolk.info(), false, true)
 		if not _figures.has(figure):
 			var anew = Things.figure(BakedFigure, drawn, info)
 			_figures[figure] = anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
@@ -1536,6 +1539,8 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster
 	d["packId"] = pack
 	d["state"] = "chase"
 	var figure: String = d["figure"]
+	if not _figures.has(figure) and Shorefolk.is_one(figure):
+		_figures[figure] = BakedFigure.new(Shorefolk.DIR, figure, Shorefolk.info(), false, true)
 	if not _figures.has(figure):
 		# (one called up of a kind the floor laid none of, drawn as the floor would have drawn it: the brute redrawn, act1/brute2.gd)
 		var drawn: String = redrawn(figure)

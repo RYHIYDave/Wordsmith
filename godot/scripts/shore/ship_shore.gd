@@ -25,6 +25,8 @@ uniform vec4 rings[2];
 uniform vec3 surge = vec3(0.0, 0.0, 1.0);
 // (rocks in the surf: where, how broad; the water breaks white about each)
 uniform vec3 rocks[3];
+// (lamps that go about in wrecks that walk: where their light lies, how strong, how broad)
+uniform vec4 lamps[3];
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 tile(vec2 w) { return vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; }
@@ -52,6 +54,7 @@ vec3 tone(int n, vec2 w) {
 		if (d < near) { near = d; on = d < 7.0 ? fires[i].z : 1.0; }
 		warm = max(warm, fires[i].z * (1.0 - (d + 0.7 * (vn(p * 1.9 + fires[i].xy) - 0.5)) / fires[i].w));
 	}
+	for (int i = 0; i < 3; i++) if (lamps[i].z > 0.0) { vec2 q = p - lamps[i].xy; warm = max(warm, lamps[i].z * (0.92 - (length(q) + 0.5 * (vn(p * 2.3 + lamps[i].w) - 0.5)) / lamps[i].w)); }
 	if (c != n && on < 0.5) n = c;
 	vec3 o = mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb, dusk);
 	float k = floor(clamp(warm * 1.5, 0.0, 1.0) * 4.0) / 4.0 * (0.16 + 0.6 * dusk);
@@ -172,6 +175,7 @@ var surge := Vector3(0, 0, 1)
 ## (where something went under: x, y, how long ago, how strong)
 var rings := [Vector4.ZERO, Vector4.ZERO]
 var sea_mat: ShaderMaterial
+var _lamps: Array = []
 var _marks_mat: ShaderMaterial
 var _bare: Texture2D
 var _bare_im: Image
@@ -347,7 +351,17 @@ func thing_cast(water: bool) -> ShaderMaterial:
 	return _cast_of(2, _tones, water)
 
 
+## A lamp's light on the sand for this moment (shorefolk/hulkback.gd asks each picture anew): where, how strong, how broad.
+func lamp(at: Vector2, strong: float, wide: float) -> void:
+	if _lamps.size() < 3:
+		_lamps.append(Vector4(at.x, at.y, strong, wide))
+
+
 func _tell() -> void:
+	var lit := _lamps.duplicate()
+	_lamps.clear()
+	while lit.size() < 3:
+		lit.append(Vector4(0, 0, 0, 1))
 	for m in _mine:
 		m.set_shader_parameter("dusk", dusk)
 		m.set_shader_parameter("flash", flash)
@@ -355,6 +369,7 @@ func _tell() -> void:
 		m.set_shader_parameter("fires", fires)
 		m.set_shader_parameter("rings", rings)
 		m.set_shader_parameter("surge", surge)
+		m.set_shader_parameter("lamps", lit)
 	for m in _casts:
 		m.set_shader_parameter("dusk", dusk)
 
