@@ -24,6 +24,11 @@ func run(main, hero, dir: String) -> void:
 	Ahead.least = float(M._arg("least")) if M._arg("least") != "" else 1.3
 	RenderingServer.frame_post_draw.connect(_look)
 	var L: PackedStringArray = M._arg("levels").split(",", false) if M._arg("levels") != "" else PackedStringArray(["2:furnace", "5:lair"])
+	if M._arg("film") == "1":
+		for q in L:
+			await _film(W, int(q.get_slice(":", 0)), q.get_slice(":", 1))
+		print("PORTALFALL FILMED")
+		return
 	var before := float(M._arg("before")) if M._arg("before") != "" else 0.2
 	for q in L:
 		var lv := int(q.get_slice(":", 0))
@@ -46,6 +51,7 @@ func run(main, hero, dir: String) -> void:
 		_on = "%d_in" % lv
 		while M.ahead.going:
 			await M.get_tree().process_frame
+		_heard("in %d" % lv)
 		await M._wait(float(M._arg("after")) if M._arg("after") != "" else 0.4)
 		_on = ""
 		if M._arg("home") == "1":
@@ -61,9 +67,82 @@ func run(main, hero, dir: String) -> void:
 			await M.get_tree().process_frame
 			while M.ahead.going:
 				await M.get_tree().process_frame
+			_heard("home %d" % lv)
 			await M._wait(float(M._arg("after")) if M._arg("after") != "" else 1.2)
 			_on = ""
 	print("PORTALFALL DONE %d frames, %d wrong; the most of one colour %.0f %%, of white %.0f %%" % [_seen, _bad, _most[0] * 100.0, _most[1] * 100.0])
+
+
+## `--film=1` (tools/portal_fall_film.sh): one going there and back in its own time, as one plays it: to the open wheel, down, a few steps there, into the light, home. Its
+## pictures by the number of the game's own frame, which its sound keeps too.
+func _film(W, lv: int, card: String) -> void:
+	W._stand_in_town(lv, card)
+	await M._wait(1.0)
+	await _fetched()
+	var P = M.town.portal
+	M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}
+	h.world = M._free_near(Vector2(P.at.x + 1.7, P.at.y + 5.2))
+	h._place()
+	await M._wait(8.0)
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	_mark("town %d" % lv)
+	var front := Vector2(P.at.x - 0.2, P.at.y + 2.6)
+	await M._wait(0.4)
+	while not M.ahead.going:
+		h.auto_dir = _stick(front - h.world) if h.world.distance_to(front) > 0.3 and P.state != "taking" else Vector2.ZERO
+		await M.get_tree().process_frame
+	h.auto_dir = Vector2.ZERO
+	_mark("falls %d" % lv)
+	while M.ahead.going:
+		await M.get_tree().process_frame
+	_mark("there %d" % lv)
+	_heard("in %d" % lv)
+	h.unhurt = true
+	await M._wait(0.9)
+	var t := 0.0
+	var way: Vector2 = M.map.start_face if M.map.start_face != Vector2.ZERO else Vector2(1, 0)
+	while t < 1.3:
+		h.auto_dir = _stick(way)
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+	h.auto_dir = Vector2.ZERO
+	await M._wait(0.2)
+	_mark("cut %d" % lv)
+	_on = ""
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m):
+			M._monsters.take_off(m)
+	M._monsters.boss_fell = true
+	await M._wait(2.0)
+	await _fetched()
+	while M.home_way == null or not M.home_way.open():
+		await M.get_tree().process_frame
+	await M._wait(0.8)
+	_mark("light %d" % lv)
+	while not M.ahead.going:
+		h.auto_dir = _stick(M.home_way.at - h.world) if is_instance_valid(M.home_way) and M.home_way.state == "open" else Vector2.ZERO
+		await M.get_tree().process_frame
+	h.auto_dir = Vector2.ZERO
+	_mark("falls home %d" % lv)
+	while M.ahead.going:
+		await M.get_tree().process_frame
+	_mark("home %d" % lv)
+	_heard("home %d" % lv)
+	await M._wait(3.2)
+	_mark("end %d" % lv)
+	_on = ""
+
+
+## (a way over the floor, as a thumb has to go for it)
+func _stick(g: Vector2) -> Vector2:
+	return Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+
+
+func _mark(what: String) -> void:
+	_on = what
+	print("PORTALFALL MARK %s %d" % [what, Engine.get_process_frames()])
 
 
 ## (what the next place needs is in hand)
@@ -73,10 +152,17 @@ func _fetched() -> void:
 		await M.get_tree().process_frame
 
 
+func _heard(what: String) -> void:
+	print("PORTALFALL %s: heard %s" % [what, ", ".join(M.ahead.fall.told.map(func(q): return "%.2f %s" % q))])
+
+
 func _look() -> void:
 	if _on == "":
 		return
 	var i: Image = M.get_viewport().get_texture().get_image()
+	if M._arg("film") == "1":
+		i.save_jpg(_dir + "/fr_%06d.jpg" % Engine.get_process_frames(), 0.95)
+		return
 	i.save_jpg(_dir + "/f_%04d_%s.jpg" % [_n, _on], 0.95)
 	_n += 1
 	if not M.ahead.going or M.ahead.fall._reach < 700.0 or M.ahead.fall._lands >= 0.0:

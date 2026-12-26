@@ -4401,7 +4401,7 @@ func _out_of() -> Vector2:
 func _lay_level() -> void:
 	hero.visible = true
 	hero.scene_pace = 0.0
-	sfx.play("portal")
+	# (what one hears on the way is the fall's own: portal_fall.gd)
 	if endless > 0:
 		await go_endless()
 	else:

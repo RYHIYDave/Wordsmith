@@ -221,9 +221,6 @@ func _work() -> void:
 			return
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		if fall != null and Fall._tex.is_empty() and _store.has("the way through"):
-			fall.warm()
-			return
 	if _asked != "":
 		if ResourceLoader.load_threaded_get_status(_asked) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
@@ -256,8 +253,6 @@ func _plan(n: Dictionary) -> void:
 	var dir: String = main.TOWN_DIR if where == "town" else "res://assets/" + laying
 	_jobs = [_make_map.bind(dir)]
 	var home: bool = main.is_home(where)
-	if Fall._tex.is_empty() and Fall.made():
-		_jobs.push_front(_make_fall)
 	_jobs.append(_make_place.bind(where, laying, dir))
 	if home:
 		_jobs.append(_make_town.bind(where))
@@ -279,10 +274,6 @@ static func listed(where: String, laying: String, cls: String) -> Array:
 			var its := str(p).replace("{laying}", laying)
 			out.append(preload("res://scripts/packed.gd").pic_path(its) if its != str(p) else Ink.path(its))
 	return out
-
-
-static func _make_fall() -> void:
-	_put("the way through", Fall.unpack())
 
 
 static func _make_map(dir: String) -> void:
@@ -391,7 +382,7 @@ var _hid: Array = []
 
 
 static func on(main_) -> bool:
-	return AHEAD and PortalRun.on() and main_.get("ahead") != null
+	return AHEAD and PortalRun.on() and main_.get("ahead") != null and main_.ahead.fall != null
 
 
 func _ready() -> void:
@@ -401,7 +392,7 @@ func _ready() -> void:
 	_layer.layer = 60
 	_layer.visible = false
 	add_child(_layer)
-	if Fall.made():
+	if AHEAD and Fall.made():
 		fall = Fall.new()
 		fall.main = main
 		add_child(fall)
@@ -474,6 +465,7 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 				was_so.append([c, c.process_mode])
 				c.process_mode = Node.PROCESS_MODE_DISABLED
 	_hold(false)
+	fall.near()
 	await _frame("the screen's first step")
 	for L in last:
 		for w in was_so:
@@ -497,6 +489,8 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 	await _run(BACK, func(k: float) -> void:
 		if gate != null and is_instance_valid(gate) and k > 0.3 and gate.process_mode != ran:
 			gate.process_mode = ran
+			if not home:
+				fall.out()
 		# (he walks already: he is his own man at once)
 		if k > 0.5 and h.world.distance_to(stood) > 0.12 and h.modulate.a < 1.0:
 			h.modulate.a = 1.0
