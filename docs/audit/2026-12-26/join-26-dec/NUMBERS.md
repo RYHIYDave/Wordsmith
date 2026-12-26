@@ -11,4 +11,4 @@ One machine without a graphics card and no phone: these numbers compare two buil
 | 12, the Rat King | 107 | 121 | 212 | 233 |
 | 14, the Physician | 103 | 117 | 152 | 126 |
 | 17, the Prince | 173 | 143 | 173 | 145 |
-| 18, the Goblin Queen | 208 | 124 | 134 | 135 |
+| 18, the Queen of Glass | 208 | 124 | 134 | 135 |

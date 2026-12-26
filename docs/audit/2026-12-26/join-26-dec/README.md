@@ -7,7 +7,7 @@ Branch `feat/join-26-dec`, from c2b706119. Everything new is off until the hidde
 | piece | commit |
 |---|---|
 | Rook Prince | 9cf0a15ae |
-| Goblin Queen | 8e0976ebf |
+| Queen of Glass | 8e0976ebf |
 | Physician, nobody stuck | cd35f094d |
 | Rat King | d00ec1d21 |
 | Eye in the swamp | 09a1cd99d |
@@ -29,7 +29,7 @@ out of the packs by `tools/waiting_files.py` (run it again whenever `DONE` in `a
 
 - Floor 6: no more see-through blocks; carts, trestles and blocks stand whole.
 - Floor 13: the grey squares on the ground were the shade of the scarecrows' hems, baked as if they stood on it.
-- The Goblin Queen says no line at all, in either of her fights.
+- The Queen of Glass says no line at all, in either of her fights.
 - The Chieftain's new fight and hall go on only from the boss list; floor 9 keeps today's.
 - The eye's stone: the low kerb stones keep a small solid foot, so nobody is held up by them.
 - The Crier's crack was drawn from the wrong layer (257 errors a fight); it draws nothing there now, the look is the same.
