@@ -29,10 +29,10 @@ const WINDOWS: ['x' | 'y', number, number, number][] = [
   ['y', 45, 69.6, 2.1], ['x', 63, 49.4, 2.0], ['y', 24, 121.3, 1.8], ['y', 24, 124.9, 1.6], ['x', 119, 28, 2.0],
   ['y', 36, 161, 2.6], ['x', 157, 37.6, 1.6],
 ];
-/** The glasses nobody is ever seen in (godot/scripts/gallery_anew.gd EMPTY): smaller than hers. */
 /** The hall's bays that are windows, in the order they go out: each group's bays; true: from near the floor up. Before every second bay one of her glasses stands
  *  (act3/gqueen_fight_marks.gd HALL): over that one the window begins higher. The last stays lit: it throws its light on the middle, where they fight. */
 const HALL_WINDOWS: [number, boolean][][] = [[[7, true]], [[5, true]], [[0, false], [1, true], [2, false], [3, true]]];
+/** The glasses nobody is ever seen in (godot/scripts/gallery_anew.gd EMPTY): smaller than hers. */
 const EMPTY = [0, 3, 6, 8, 11, 15];
 export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number; ty: number; variant: number }[] }): { movers: Mover[]; more: Record<string, unknown> } {
   A.setLight(1.8, 1.6, 9.6, -5.2, 9.0);
