@@ -20,7 +20,7 @@ static var AHEAD := false
 ## A place is being laid under the light, piece by piece.
 static var cut := false
 ## (how long a piece may be, microseconds: the rest of the frame is the light's)
-const PIECE := 6000
+const PIECE := 9000
 ## (and longer the longer it has lasted: where the phone is slow, or a great crowd is let go of, better a frame a little late than a flight without end)
 const LATER := {"from": 1.2, "each": 6000.0, "most": 12000.0}
 static var piece := PIECE
@@ -434,8 +434,8 @@ func _frame(what: String) -> void:
 		told.append([(Time.get_ticks_usec() - t0) / 1000.0, what])
 
 
-## From the light at `from` (the place's own dots) to the place `lay` lays, out of the light at `out` there (asked once he is there).
-func trip(from: Vector2, lay: Callable, out: Callable) -> void:
+## From the light at `from` (the place's own dots) to the place `lay` lays.
+func trip(from: Vector2, lay: Callable) -> void:
 	going = true
 	var home: bool = not main.is_home(main.place)
 	fall.begin(_glass(from) if from.is_finite() else main.get_viewport().get_visible_rect().size * 0.5, home)
@@ -481,6 +481,7 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 				was_so.append([c, c.process_mode])
 				c.process_mode = Node.PROCESS_MODE_DISABLED
 	_hold(false)
+	var stood: Vector2 = main.hero.world
 	await _frame("the screen's first step")
 	for L in last:
 		for w in was_so:
@@ -503,6 +504,9 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 		l.visible = false
 	if not home:
 		h.modulate.a = 0.0
+		# (a thumb held down has walked him in those first steps already)
+		h.world = stood
+		h._place()
 	for q in still:
 		q[0].process_mode = Node.PROCESS_MODE_DISABLED
 	await _run(BACK, func(k: float) -> void:

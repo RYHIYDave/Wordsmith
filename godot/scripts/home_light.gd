@@ -200,7 +200,8 @@ func already(where: Vector2) -> void:
 
 func _draw_light() -> void:
 	var fl := clampf(_take_t / CLOSE, 0.0, 1.0) if _take_t >= 0.0 else 0.0
-	_tell(_n["door"], _open * (1.0 if fl < 1.0 else maxf(0.0, 1.0 - (_take_t - CLOSE) / 0.25)), maxf(_hot, fl))
+	# (white as it has him: not where one flies into it, portal_fall.gd)
+	_tell(_n["door"], _open * (1.0 if fl < 1.0 else maxf(0.0, 1.0 - (_take_t - CLOSE) / 0.25)), maxf(_hot, fl if takes == TAKE else 0.0))
 	var breath := 0.92 + 0.08 * sin(_clock * 2.6)
 	var c := clampf((t - SPLIT) / (BURST - SPLIT), 0.0, 1.0)
 	_n["pool"].modulate.a = _open * breath * (0.8 + 0.5 * maxf(_hot, fl)) if t >= TEARS else 0.5 * c + 0.08 * sin(_clock * 31.0) * c

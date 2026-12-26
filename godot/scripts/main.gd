@@ -4369,7 +4369,7 @@ func _into_light() -> void:
 		hero.unhurt = true
 		await ahead.trip(home_way.light_at() if home_way != null and is_instance_valid(home_way) else preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y), func() -> void:
 			hero.unhurt = unhurt
-			await _lay_home(), _out_of)
+			await _lay_home())
 		return
 	var was := Color(_curtain.color, 0.0)
 	_curtain.color = Color("#dffcff")
@@ -4391,17 +4391,10 @@ func _lay_home() -> void:
 		town.way_out.home()
 
 
-## Out of which light he comes, in the place's own dots: the wheel's, or the one that closes behind him.
-func _out_of() -> Vector2:
-	if town != null and is_instance_valid(town) and town.portal != null:
-		return town.portal.middle()
-	return preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y) - Vector2(0, 74)
-
-
 func _lay_level() -> void:
 	hero.visible = true
 	hero.scene_pace = 0.0
-	# (what one hears on the way is the fall's own: portal_fall.gd)
+	# (what one hears on the way is the flight's own: portal_fall.gd)
 	if endless > 0:
 		await go_endless()
 	else:
@@ -4415,7 +4408,7 @@ func go_portal() -> void:
 		return
 	_going = true
 	if Ahead.on(self):
-		await ahead.trip(town.portal.middle(), _lay_level, _out_of)
+		await ahead.trip(town.portal.middle(), _lay_level)
 		return
 	var was := Color(_curtain.color, 0.0)
 	_curtain.color = Color(Color("#dffcff"), 0.0)

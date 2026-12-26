@@ -170,7 +170,7 @@ func _same(lv: int, card: String, seed: int) -> bool:
 	return ok
 
 
-## `--hands=1`: what he does while the light has him: a thumb put down walks him from the first step there; a tap is no blow; the phone put away and its back
+## `--hands=1`: what he does while the light has him: a thumb put down walks him from the moment he lands there; a tap is no blow; the phone put away and its back
 ## button write no save and open no page; another card dealt while the next level is being fetched: the old one's things let go; the switch's own trip ends whole.
 func _hands() -> void:
 	var bad := 0
@@ -206,6 +206,10 @@ func _hands() -> void:
 	M.saving = saves
 	var from: Vector2 = h.world
 	var blows := 0
+	# (he is his own from the moment he lands, and goes nowhere before he is seen: portal_ahead.gd)
+	while M.ahead.going:
+		await M.get_tree().process_frame
+	bad += _say(h.world.distance_to(from) < 0.01 and h.ride_lift == 0.0 and h.modulate.a == 1.0, "till he lands he stands where he comes down: %.2f tiles from there, %.1f over the floor" % [h.world.distance_to(from), h.ride_lift])
 	t = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t < 1000:
 		await M.get_tree().process_frame
