@@ -102,6 +102,8 @@ export interface Look {
   swell?: number;
   /** How far the light has climbed in each of his nine pipes, from below (0 none, 1 out of the top of it). */
   fill?: readonly number[];
+  /** Where he is seen from (paintAnew sets it): so far round each lit pipe it stays dark, toward the next. */
+  eye?: V3;
   /** Which way his left is for the staff's crook, if it is not his chest's (a staff that stands by itself does not turn with him). */
   crook?: V3;
 }
@@ -413,11 +415,15 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const voice = Math.round(n < 9 ? Math.abs(n - 4) - 1 : Math.abs(n - 12.5) - 0.5);
     const full = L.fill ? (n < 9 ? L.fill[n] : Math.min(L.fill[n - 9], L.fill[n - 8]) * 0.98) : 0;
     const LIGHT = full > 0.01 ? st(L.coded && voice >= 0 ? VOICE_FILL[voice] : FILL, { glows: true, takes: 0, gain: 1.1, lift: 0.22 }) : -1;
+    // (which way round it is turned to the eye, a share of it all round: as its rings are laid below)
+    const X = norm(sub(back, mul(pp.dir, dot(back, pp.dir)))), eye = L.eye ?? back, facing = (Math.atan2(dot(eye, cross(pp.dir, X)), dot(eye, X)) * 180 / Math.PI - 12) / 360;
     const BONE = st(L.coded && voice >= 0 ? VOICE_BONE[voice] : RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
       // (filled so far: wine at its root, pink, gold under its foremost edge, and that edge white-gold; and each pipe told from the next, before and behind: its spine lighter, its flanks darker)
       if (LIGHT >= 0 && u < full) {
-        const up = u / full, at = 1.2 + 3.4 * up * up + 0.9 * full + 0.45 * (tone - 3) + (face < 0.07 ? 0.8 : face > 0.15 ? -0.9 : 0) - (n < 9 ? 0 : 0.8);
+        // (and between one pipe and the next it stays dark, a dot to each side as one sees it, most of all from behind, where the hinder row stands close: else his back is one block of light)
+        if (Math.abs(((v - facing + 1.5) % 1) - 0.5) > (n < 9 ? 0.135 : 0.1)) return [BONE, n < 9 ? 1 : 0];
+        const up = u / full, at = 1.2 + 3.4 * up * up + 0.9 * full + 0.45 * (tone - 3) + (face < 0.07 ? 0.8 : 0) - (n < 9 ? 0 : 0.4);
         return [LIGHT, full < 0.995 && (full - u) * long < 3.5 ? 6 : Math.max(1, Math.min(5, Math.round(at)))];
       }
       if (!L.coded && n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
@@ -676,7 +682,7 @@ export interface AnewPicture { px: Px; lights: Light[]; stage: Stage }
 /** HIM PAINTED: his bones, his look, his side. */
 export function paintAnew(s0: Skeleton, L: Look, st: Stage, rim: string | null = ENEMY_RIM): AnewPicture {
   const s = L.peek ? looksRound(s0, L.peek) : s0;
-  const b = bodyAnew(s, L);
+  const b = bodyAnew(s, L.fill ? { ...L, eye: st.eye } : L);
   const { px } = paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, rim, null, PINK_GLOW);
   const lights: Light[] = [];
   if (!L.gone && L.sing > 0.2) {
