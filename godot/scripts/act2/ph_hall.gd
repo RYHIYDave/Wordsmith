@@ -1257,11 +1257,26 @@ class Lamp extends Node2D:
 
 	## (its chain, link by link, one flat and one on edge; `k`: how large)
 	static func chain(on: CanvasItem, top: Vector2, l: Vector2, k: float) -> void:
-		var n := maxi(1, int(l.distance_to(top) / (7.0 * k)))
-		for i in n + 1:
+		if l.distance_to(top) < 1.0:
+			return
+		var way := (l - top).normalized()
+		var side := way.orthogonal()
+		var n := maxi(1, int(l.distance_to(top) / (9.0 * k)))
+		var link := func(z: Vector2, w: float, h: float, col: Color) -> void:
+			var a := side * w * k
+			var b := way * h * k
+			on.draw_colored_polygon(PackedVector2Array([z - a - b * 0.6, z - a * 0.5 - b, z + a * 0.5 - b, z + a - b * 0.6, z + a + b * 0.6, z + a * 0.5 + b, z - a * 0.5 + b, z - a + b * 0.6]), col)
+		# (the rings that show their face; then those between, on edge, each through two of them)
+		for i in range(0, n + 1, 2):
 			var z := top.lerp(l, float(i) / n)
-			on.draw_rect(Rect2(z - (Vector2(3, 4) if i % 2 else Vector2(4, 3)) * k, (Vector2(6, 8) if i % 2 else Vector2(8, 6)) * k), Color("#0a0818"))
-			on.draw_rect(Rect2(z - (Vector2(1, 3) if i % 2 else Vector2(3, 2)) * k, (Vector2(2, 6) if i % 2 else Vector2(6, 4)) * k), Color("#96929f") if i % 2 else Color("#6c687c"))
+			link.call(z, 4.9, 7.6, Color("#0a0818"))
+			link.call(z, 3.8, 6.4, Color("#6c687c"))
+			link.call(z + side * 0.9 * k, 2.9, 5.6, Color("#4a465c"))
+			link.call(z, 1.6, 4.0, Color("#0a0818"))
+		for i in range(1, n + 1, 2):
+			var z := top.lerp(l, float(i) / n)
+			link.call(z, 2.3, 6.6, Color("#0a0818"))
+			link.call(z, 1.2, 5.6, Color("#96929f"))
 
 	## THE LAMP ITSELF: green enamel, a brass collar and a brass lip, the light orange in it. `P`: from its own places (its mouth's middle at 0, 22; the collar's top at 0, -36)
 	## to those of `on`. In his entrance too (boss_cines/physician.gd): it is the same lamp.
