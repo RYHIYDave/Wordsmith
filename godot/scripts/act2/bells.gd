@@ -18,8 +18,7 @@
 ##   Four seconds after it ends the bells ring out and hang still.
 ##   SEEN: the bells by their states (the look's states `bell<k>`, `muffled`: tools/godot_rec/page.js); the Hush, a grey veil over
 ##   its ground thickening into a wall of mist at its edge, breathing, over what stands and under the dark; arrows at the screen's
-##   edge to the bells still to ring, in the friend's cyan; the clock across the top (hud.gd); its ground and the bells on the maps
-##   (minimap.gd).
+##   edge to the bells still to ring, in the friend's cyan; the clock across the top (hud.gd). (Not on the map: plain_map.gd.)
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
@@ -59,8 +58,7 @@ var _fog_v := -1
 var _arrows: Node2D
 ## THE MUFFLED BELL MADE EASIER TO SEE (render/bell_mark.ts, BELL_MARK, on at his word of 21 Nov 2026: “Make sure it's easier to
 ## see the starting bell.  Have a label above it”): while it is gagged, rings of the friend's cyan going out over the floor round it
-## (with the floor's flats), its name and STRIKE TO BEGIN over it (over everything), its own light; its mark on the maps cyan and
-## blinking, a size bigger.
+## (with the floor's flats), its name and STRIKE TO BEGIN over it (over everything), its own light.
 var _rings: Node2D
 var _tag: Node2D
 ## (ENDLESS ANY LEVEL: a plan made for a floor that has no Bells of its own, act2/bells_any.gd: its pieces, by name; {} on the city's
@@ -589,38 +587,6 @@ func clock(hud, W: float, y: float, ink: Color, edge: Color) -> bool:
 	hud._rect(x, y + 11, bw, 4, Color("#0c3a48"))
 	hud._rect(x, y + 11, roundf(bw * rest / limit), 4, Color("#b8fff8") if rest < 5.0 and floori(_clock * 4.0) % 2 == 0 else Color("#22d0e0"))
 	return true
-
-
-## THE BELLS ON A MAP (ui/hud.ts bellsOnMap): within `R` tiles of him, the veil on every tile of the Hush, its edge pulsing (`veil`:
-## tx, ty, colour, strength); the marks (as minimap.gd's: [tx, ty, colour, small, big, down]): each bell still to ring in the
-## friend's cyan, blinking; before it is begun, the Muffled Bell once seen.
-func on_map(hx: int, hy: int, R: int, veil: Callable, seen: Callable) -> Array:
-	var out: Array = []
-	if phase == "on":
-		var M = main.map
-		var pulse := 0.55 + 0.35 * sin(_clock * 4.0)
-		for ty in range(maxi(1, hy - R), mini(M.h - 2, hy + R) + 1):
-			for tx in range(maxi(1, hx - R), mini(M.w - 2, hx + R) + 1):
-				var i: int = ty * M.w + tx
-				if mask[i] != 1:
-					continue
-				var edge := mask[i - 1] == 0 or mask[i + 1] == 0 or mask[i - M.w] == 0 or mask[i + M.w] == 0
-				veil.call(tx, ty, Color("#e2dfe8") if edge else Color("#9a96aa"), pulse if edge else 0.4)
-		var lit := floori(_clock * 3.0) % 2 == 0
-		for i in rung.size():
-			if not rung[i]:
-				var b: Dictionary = D["plan"]["bells"][i]
-				out.append([floori(b["x"]), floori(b["y"]), Color("#22d0e0") if lit else Color("#b8fff8"), 2, 4, false])
-	elif phase == "asleep":
-		var m: Dictionary = D["plan"]["muffled"]
-		if seen.call(floori(m["x"]), floori(m["y"])):
-			# (BELL_MARK: in the friend's cyan, blinking, a size bigger, as the bells to ring are)
-			var lit := floori(_clock * 3.0) % 2 == 0
-			if MARK["on"]:
-				out.append([floori(m["x"]), floori(m["y"]), MARK_CYAN if lit else MARK_HI, 3, 4, false])
-			else:
-				out.append([floori(m["x"]), floori(m["y"]), Color("#b8b4c6"), 2, 4, false])
-	return out
 
 
 ## THE BELLS STILL TO RING, OFF THE SCREEN (render/bells.ts arrows): an arrow at the screen's edge pointing to each, in the friend's

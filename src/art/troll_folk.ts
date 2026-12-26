@@ -8,6 +8,7 @@
 //   THE BANNERMAN (as much bigger): antlers, and over him on a pole a torn hide with a troll's face in tar on it.
 // How they stand, how long their arms are and how they strike is art/brute2_moves.ts (the owner's picks: the club over his shoulder; his swing): a
 // pose here is a pose there. Lengths are his own, a length a picture dot, all of him made `K` times as big at the end.
+import { BODY_ONLY } from './body_only';
 import { edge } from './kit';
 import { ENEMY_RIM } from './mkit';
 import type { Px } from '../engine/px';
@@ -248,7 +249,7 @@ export function solidTroll(who: Troll, fr: TrollFrame): Solid7 {
   // --- WHAT HIS BLOW TEARS OUT OF THE AIR AND THE FLOOR: the sheet the club itself sweeps; dust and broken stone, gone in frames ------------------------
   const over = tipped(Q, b);
   const F1 = b.tris.length;
-  if (fr.smear && fr.smear.length > 1) {
+  if (fr.smear && fr.smear.length > 1 && !BODY_ONLY.on) {
     const s = fr.smear, n = s.length - 1, P = (q: number, z: number): V3 => { const c = clamp(q, 0, n - 0.001), i = Math.floor(c); return lerp3(lerp3(s[i][0], s[i][1], z), lerp3(s[i + 1][0], s[i + 1][1], z), c - i); };
     // (ONE TORN SHEET of air and grit: three broad pieces of it edge to edge along the club's own path, hard and dark where the wood runs, tattered behind; it goes from its tail)
     const gone = fr.gone ?? 0;
@@ -263,7 +264,7 @@ export function solidTroll(who: Troll, fr: TrollFrame): Solid7 {
     }
     for (let k = 0; k < 7; k++) { const c = add(P(n * (0.1 + 0.6 * hash(k, 1, 73)), 0.1 + hash(k, 2, 73)), [0, 0, 5 * (hash(k, 3, 73) - 0.3)]), z = 0.8 + 0.7 * hash(k, 4, 73); b.block('grit', M.dust, [c[0], c[1], Math.max(0.8, c[2])], [z, 0, 0], [0, z, 0], [0, 0, z]); for (const t of b.tris.slice(-12) as unknown as { uv: number[] }[]) t.uv = [k % 3 + 2, 0, k % 3 + 2, 0, k % 3 + 2, 0]; }
   }
-  if (fr.burst) {
+  if (fr.burst && !BODY_ONLY.on) {
     const { at, k } = fr.burst, go = 1 - (1 - k) ** 2;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * 360 + 14 * hash(i, 1, 81), w: V3 = [Math.cos(a * D), Math.sin(a * D), 0], sd = cross([0, 0, 1], w), r = 7 + (9 + 8 * hash(i, 2, 81)) * go, h = (3 + 5 * hash(i, 3, 81)) * Math.sin(Math.PI * clamp(0.25 + 0.75 * k)), wd = 5 + 3 * hash(i, 4, 81), c = at3([at[0], at[1], 0], w, r);

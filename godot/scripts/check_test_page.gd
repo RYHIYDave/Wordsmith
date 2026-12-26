@@ -524,7 +524,10 @@ func _finger_on() -> void:
 ## laid afresh between, so what was before is kept in `kept`, and check_test_page.gd is begun again by the new scene (main.gd: --only=testpage).
 static var kept := {}
 func _exit_and_back() -> void:
-	kept = {"at": h.world, "place": M.place, "cls": str(h.cls)}
+	# (and what his map knows, plain_map.gd: the boss as if he had been met)
+	var b = M._mini.plain._boss()
+	M._mini.plain.boss_at = b.world if b != null else null
+	kept = {"at": h.world, "place": M.place, "cls": str(h.cls), "seen": M.sight.explored.duplicate(), "skull": M._mini.plain.boss_at}
 	M._mini.show_panel("pause")
 	await _go(0.6)
 	await _look("finger_pause")
@@ -554,6 +557,13 @@ func _came_back() -> void:
 	await _tap(_button("title:resume"))
 	var there: bool = await _go(40.0, func() -> bool: return M._title == null and str(M.place) == str(kept["place"]) and not M._going)
 	_line(there and M.hero.world.distance_to(kept["at"]) < 1.5, "CONTINUE: %s, %.1f tiles from where he left it" % [M.place, M.hero.world.distance_to(kept["at"])])
+	await _go(1.0)
+	var lost := 0
+	for i in (kept["seen"] as PackedByteArray).size():
+		if kept["seen"][i] == 1 and M.sight.explored[i] == 0:
+			lost += 1
+	var on_it: Array = M._mini.plain.marks.map(func(q): return q[0])
+	_line(lost == 0 and (kept["skull"] == null or on_it.has("boss")) and M._mini.plain.small.visible, "his map as he left it: %d of %d seen tiles forgotten, on it %s" % [lost, (kept["seen"] as PackedByteArray).count(1), on_it])
 	await _look("finger_exit_back")
 
 

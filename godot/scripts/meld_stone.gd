@@ -17,9 +17,12 @@ extends RefCounted
 
 const PF := preload("res://scripts/pixel_font.gd")
 const Words := preload("res://scripts/words.gd")
+const Carved := preload("res://scripts/runes_carved.gd")
 const Guide := preload("res://scripts/guide.gd")
 
 const K := 2.0
+## the screen's dots a grain of the new rune is across as it gathers: its picture's own, 96 to 24 grains
+const GRAIN := 4.0
 const PICK := Color("#7af8f0")
 const PICK_LO := Color("#22a8c0")
 const PANEL := Color("#0e0c24")
@@ -55,7 +58,6 @@ var parts: Array = []
 var _mote := 0.0
 var _now := 0.0
 var _sil := {}
-var _img: Image
 ## (where the half was drawn last, game pixels from the panel's origin: for the flight into the bag)
 var _origin := Vector2.ZERO
 
@@ -183,34 +185,19 @@ func _t(s: String, x: float, y: float, c: Color, font := "normal", scale := 1, a
 	PF.draw(inv, s, x, y, c, {"font": font, "scale": scale, "align": align, "shadow": shadow})
 
 
-func _src(w: String) -> Rect2:
-	return inv.loot.pics["word:" + w]["rect"]
-
-
+## A rune's stone, `size` game pixels across, in the picture painted for that size (runes_carved.gd).
 func _stone(w: String, x: float, y: float, size: float, a := 1.0) -> void:
-	inv.draw_texture_rect_region(inv.loot.sheet, Rect2(roundf(x * 2.0) / 2.0, roundf(y * 2.0) / 2.0, size, size), _src(w), Color(1, 1, 1, a))
+	Carved.into(inv, w, Rect2(roundf(x * 2.0) / 2.0, roundf(y * 2.0) / 2.0, size, size), K, Color(1, 1, 1, a))
 
 
-## The sheet's pixels (once), for the melting and the new rune's gathering.
-func _sheet_img() -> Image:
-	if _img == null:
-		_img = inv.loot.sheet.get_image()
-		if _img.is_compressed():
-			_img.decompress()
-		_img.convert(Image.FORMAT_RGBA8)
-	return _img
-
-
-## Each inked pixel of a rune's stone: [x, y, colour], at the stone's own grain (24 x 24).
+## A new rune's grains, 24 by 24 of them, each a piece of its own picture (GRAIN dots across): those that have any of the stone in them.
 func _pixels(w: String) -> Array:
 	var out: Array = []
-	var r := _src(w)
-	var img := _sheet_img()
-	for y in int(r.size.y):
-		for x in int(r.size.x):
-			var c := img.get_pixel(int(r.position.x) + x, int(r.position.y) + y)
-			if c.a > 0.5:
-				out.append([x, y, c])
+	var img: Image = Carved.pic(w, int(24 * GRAIN)).get_image()
+	for y in 24:
+		for x in 24:
+			if img.get_pixel(int((x + 0.5) * GRAIN), int((y + 0.5) * GRAIN)).a > 0.5:
+				out.append([x, y])
 	return out
 
 
@@ -218,13 +205,11 @@ func _pixels(w: String) -> Array:
 func _silhouette(w: String) -> Texture2D:
 	if _sil.has(w):
 		return _sil[w]
-	var r := _src(w)
-	var img := Image.create(int(r.size.x), int(r.size.y), false, Image.FORMAT_RGBA8)
-	var src := _sheet_img()
-	for y in int(r.size.y):
-		for x in int(r.size.x):
-			var c := src.get_pixel(int(r.position.x) + x, int(r.position.y) + y)
-			img.set_pixel(x, y, Color(1, 1, 1, c.a))
+	var src: Image = Carved.pic(w, int(float(G["RS"]) * K)).get_image()
+	var white := Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGBA8)
+	white.fill(Color.WHITE)
+	var img := Image.create(src.get_width(), src.get_height(), false, Image.FORMAT_RGBA8)
+	img.blit_rect_mask(white, src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i.ZERO)
 	_sil[w] = ImageTexture.create_from_image(img)
 	return _sil[w]
 
@@ -398,13 +383,15 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 			var sx := hc.x - RS / 2.0 + shake
 			var sy := hc.y - RS / 2.0 + rise
 			var cut := floorf(melt * 24.0)
-			var src := _src(melting)
+			# (three of its picture's dots to each of the 24 rows it melts by)
+			var pic := Carved.pic(melting, int(RS * K))
+			var d3 := pic.get_width() / 24.0
 			var dst := Rect2(roundf(sx), roundf(sy + cut * k3), RS, (24.0 - cut) * k3)
 			if dst.size.y > 0.0:
-				inv.draw_texture_rect_region(inv.loot.sheet, dst, Rect2(src.position.x, src.position.y + cut, 24.0, 24.0 - cut))
+				inv.draw_texture_rect_region(pic, dst, Rect2(0, cut * d3, 24.0 * d3, (24.0 - cut) * d3))
 				var wash := minf(1.0, c * 0.55 + melt * 0.6)
 				var wc := WASH if wash > 0.75 else PICK
-				inv.draw_texture_rect_region(_silhouette(melting), dst, Rect2(0, cut, 24.0, 24.0 - cut), Color(wc.r, wc.g, wc.b, wash))
+				inv.draw_texture_rect_region(_silhouette(melting), dst, Rect2(0, cut * d3, 24.0 * d3, (24.0 - cut) * d3), Color(wc.r, wc.g, wc.b, wash))
 			if c > 0.2 and melt < 0.6:
 				var ca := c * (1.0 - melt / 0.6)
 				for seg in [[12, 2, 10, 8], [10, 8, 13, 14], [13, 14, 9, 21], [10, 8, 4, 11], [13, 14, 19, 17]]:
@@ -496,6 +483,7 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 			if ft < M_GATHER + 0.16:
 				var pix: Array = anim["pix"]
 				var from: Array = anim["from"]
+				var whole := Carved.pic(res, int(NS * K))
 				for i in pix.size():
 					var fr: Array = from[i]
 					var k := _ease((ft - fr[2]) / M_GATHER)
@@ -503,13 +491,14 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 						continue
 					var x: float = O.x - NS / 2.0 + pix[i][0] * k4 + fr[0] * (1.0 - k)
 					var y: float = O.y - NS / 2.0 + pix[i][1] * k4 + fr[1] * (1.0 - k)
-					var col: Color = PICK if k < 0.85 else pix[i][2]
-					_rect(roundf(x * 2.0) / 2.0, roundf(y * 2.0) / 2.0, k4, k4, Color(col.r, col.g, col.b, minf(1.0, k * 1.6)))
+					if k < 0.85:
+						_rect(roundf(x * 2.0) / 2.0, roundf(y * 2.0) / 2.0, k4, k4, Color(PICK.r, PICK.g, PICK.b, minf(1.0, k * 1.6)))
+					else:
+						inv.draw_texture_rect_region(whole, Rect2(roundf(x * 2.0) / 2.0, roundf(y * 2.0) / 2.0, k4, k4), Rect2(pix[i][0] * GRAIN, pix[i][1] * GRAIN, GRAIN, GRAIN))
 				_glow(O.x, O.y, 26.0, PICK, 0.65)
 			else:
 				var age := t - M_FORM
 				var pulse := 0.5 + 0.5 * sin(_now * 3.0)
-				var size := 60.0 if age < 0.1 else NS
 				_glow(O.x, O.y, 34.0 + 6.0 * pulse, inv.loot.word_color(res), 0.55 + 0.2 * pulse)
 				if age < 0.25:
 					_glow(O.x, O.y, 18.0, Color.WHITE, 0.8 * (1.0 - age / 0.25))
@@ -518,7 +507,9 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 					for s2 in range(14, 36):
 						_rect(roundf(O.x + cos(a) * s2), roundf(O.y + sin(a) * s2 * 0.85), 1.0, 1.0, Color(PICK.r, PICK.g, PICK.b, 0.18 * (1.0 - s2 / 36.0)))
 				var bob := roundf(sin(_now * 2.2) * 2.0) / 2.0
-				_stone(res, O.x - size / 2.0, O.y - size / 2.0 + bob, size)
+				# (it lands: up a little for a moment, never larger than it is painted)
+				var hop := 3.0 if age < 0.1 else 0.0
+				_stone(res, O.x - NS / 2.0, O.y - NS / 2.0 + bob - hop, NS)
 				if randf() < 0.25:
 					_part(O.x + (randf() - 0.5) * 34.0, O.y + 10.0, 0.0, -12.0 - randf() * 10.0, 1.2, PICK, 0.0)
 				hits.append([Rect2(ox + (O.x - OS / 2.0) * K, oy + (O.y - OS / 2.0) * K, OS * K, OS * K), "ms_take", null, null])

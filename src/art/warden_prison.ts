@@ -5,6 +5,7 @@
 // a tower's corner, pale, on a roof beam, CARRIED ON HIS RIGHT SHOULDER or in both hands before him; it never drags on the floor.
 // HIS HEAD: a cell's small window: four bars, black behind them, far back in it a face of bone with two pink eyes. His great horns.
 // HIS HANDS: gauntlets, the thumb toward the stone in both holds. The only gold: the lantern's light and three keys in his own door's lock.
+import { leftOut } from './body_only';
 import type { Px } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { Drawn7, Lay } from './anew_solid';
@@ -138,16 +139,16 @@ export function fxSolid(fx: Fx): Solid7 {
     const h = (n: number): number => hash(i, n, 17) - 0.5, z = norm([h(1), h(2), h(3) + 0.3]), x = sq([h(4), h(5), h(6)], z), y = cross(z, x);
     b.block(`s${i}`, st, p, mul(x, k * (1 + h(7) * 0.5)), mul(y, k * 0.8), mul(z, k * (0.7 + h(8) * 0.3)), h(9) * 0.1);
   });
-  (fx.sparks ?? []).forEach(([p, d], i) => { const n = norm(d), y = mul(sq([0, 0, 1], n), 0.75), t = i % 3 ? 4 : 5; b.quad(`k${i}`, sp, at3(p, y, -1), add(p, d), add(p, d), at3(p, y, 1), 0, -1, [t, 0, t - 1, 0]); });
-  (fx.cracks ?? []).forEach(([c, R], i) => {
+  (fx.sparks?.length && !leftOut() ? fx.sparks : []).forEach(([p, d], i) => { const n = norm(d), y = mul(sq([0, 0, 1], n), 0.75), t = i % 3 ? 4 : 5; b.quad(`k${i}`, sp, at3(p, y, -1), add(p, d), add(p, d), at3(p, y, 1), 0, -1, [t, 0, t - 1, 0]); });
+  (fx.cracks?.length && !leftOut() ? fx.cracks : []).forEach(([c, R], i) => {
     for (let j = 0; j < 9; j++) {
       let a = (j / 9) * 6.283 + hash(i, j, 5) * 0.5, p: V3 = [c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 9, 0.2], w = 2.0;
       const n = 3 + Math.floor(hash(j, i, 6) * 2);
       for (let k = 0; k < n; k++) { a += (hash(j, k, 7) - 0.5) * 1.3; const l = (R / n) * (0.7 + 0.6 * hash(j, k, 8)), q: V3 = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l, 0.2], s: V3 = [-Math.sin(a), Math.cos(a), 0], w1 = w * 0.62; b.quad(`c${i}${j}`, ck, at3(p, s, -w), at3(q, s, -w1), at3(q, s, w1), at3(p, s, w)); p = q; w = w1; }
     }
   });
-  if (fx.furrow) { const F = fx.furrow; for (let i = 0; i + 1 < F.length; i++) { const d = norm(sub(F[i + 1], F[i])), s: V3 = [-d[1], d[0], 0], w = (k: number): number => 3 + 2.4 * hash(k, 1, 9); b.quad('fur', ck, at3(F[i], s, -w(i)), at3(F[i + 1], s, -w(i + 1)), at3(F[i + 1], s, w(i + 7)), at3(F[i], s, w(i + 6))); } }
-  if (fx.sheet) {
+  if (fx.furrow && !leftOut()) { const F = fx.furrow; for (let i = 0; i + 1 < F.length; i++) { const d = norm(sub(F[i + 1], F[i])), s: V3 = [-d[1], d[0], 0], w = (k: number): number => 3 + 2.4 * hash(k, 1, 9); b.quad('fur', ck, at3(F[i], s, -w(i)), at3(F[i + 1], s, -w(i + 1)), at3(F[i + 1], s, w(i + 7)), at3(F[i], s, w(i + 6))); } }
+  if (fx.sheet && !leftOut()) {
     const F = fx.sheet, n = F.length - 1, R = 6;
     for (let i = 0; i < n; i++) for (let r = 0; r < R; r++) {
       const k = i / n, h = hash(i >> 1, (r + (i >> 2)) >> 1, 12);
@@ -158,7 +159,7 @@ export function fxSolid(fx: Fx): Solid7 {
     }
   }
   // (and its far side, as broad as the stone is: from in front of him the sweep is streaks that run down after it, no line)
-  if (fx.sheet) {
+  if (fx.sheet && !leftOut()) {
     const F = fx.sheet, n = F.length - 1, R = 9, at = (e: readonly [V3, V3, V3], q: number): V3 => at3(e[1], e[2], (q - 0.5) * 31);
     for (let r = 0; r < R; r++) { const from = 0.4 + 0.45 * hash(r, 3, 14), out = r === 0 || r === R - 1; for (let i = 0; i < n; i++) { const k = i / n; if (k < from) continue; const hotRim = out && k > 0.78, t = hotRim ? 3 : clamp(Math.round((k - from) * 5 + 1), 0, 5); b.quad(`wall${r}`, hotRim ? pk : du, at(F[i], (r + 0.1) / R), at(F[i + 1], r / R), at(F[i + 1], (r + 1) / R), at(F[i], (r + 0.9) / R), 0, -1, [t, 0, t, 0]); } }
   }
