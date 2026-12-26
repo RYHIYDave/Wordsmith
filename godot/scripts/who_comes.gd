@@ -28,7 +28,7 @@ const HIS_OWN := {
 	"wordsmith": {"warrior": 1.05, "brawler": 0.76, "assassin": 1.04, "gladiator": 0.63, "cleric": 0.94, "ranger": 1.43, "mage": 1.28, "warlock": 0.86, "tinkerer": 0.64, "necromancer": 0.3, "cannoneer": 0.65, "spellslinger": 0.79},
 	"cantor": {"warrior": 1.15},
 	"chieftain_hall": {"warrior": 1.1, "brawler": 0.8, "gladiator": 0.7, "assassin": 1.13, "necromancer": 0.71, "cleric": 0.87, "ranger": 0.42, "mage": 0.81, "warlock": 0.53, "tinkerer": 0.4, "cannoneer": 0.44, "spellslinger": 0.42},
-	"wolf_lake": {"warrior": 0.49, "ranger": 0.39, "mage": 0.6, "warlock": 0.72, "tinkerer": 0.33, "brawler": 0.85, "necromancer": 0.54, "assassin": 0.52, "cleric": 0.84, "cannoneer": 0.66, "gladiator": 0.5, "spellslinger": 0.49},
+	"wolf_lake": {"warrior": 0.49, "ranger": 0.39, "mage": 0.6, "warlock": 0.72, "tinkerer": 0.33, "brawler": 0.85, "necromancer": 0.51, "assassin": 0.52, "cleric": 0.81, "cannoneer": 0.55, "gladiator": 0.55, "spellslinger": 0.58},
 }
 
 
