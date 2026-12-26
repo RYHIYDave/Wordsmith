@@ -23,6 +23,7 @@ const HIS_OWN := {
 	"princess": {"tinkerer": 0.36},
 	"prince": {"ranger": 0.5, "mage": 0.78},
 	"ratking": {"warrior": 1.32, "warlock": 0.94, "brawler": 1.35, "ranger": 1.2, "tinkerer": 1.15, "mage": 1.35},
+	"wordsmith": {"warrior": 1.05, "brawler": 0.76, "assassin": 1.04, "gladiator": 0.63, "cleric": 0.94, "ranger": 1.43, "mage": 1.28, "warlock": 0.86, "tinkerer": 0.64, "necromancer": 0.3, "cannoneer": 0.65, "spellslinger": 0.79},
 }
 
 

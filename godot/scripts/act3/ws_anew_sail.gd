@@ -4,6 +4,7 @@ extends RefCounted
 
 const M := preload("res://scripts/act3/ws_anew_mats.gd")
 const B := preload("res://scripts/act3/ws_anew_base.gd")
+const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 const COLS := {"fire": "great", "foul": "greatfoul"}
 
 
@@ -22,6 +23,8 @@ static func burn(S, name: String, pts: PackedVector2Array, born: PackedFloat32Ar
 			continue
 		next += step * (0.8 + 0.45 * B.hh(k, seed + 3.0))
 		k += 1
+		if not AF.inside(pts[i], 7.6):
+			continue
 		var s := t - born[i]
 		var long := life * (0.82 + 0.4 * B.hh(k, seed + 5.0))
 		if s < 0.0 or s >= long:
@@ -66,7 +69,7 @@ static func smoulder(S, name: String, pts: PackedVector2Array, t: float, high: f
 		n += 1
 		next += 58.0 + 62.0 * B.hh(n, seed)
 		# (it goes out place by place, not all of it thinner)
-		if B.hh(n, seed + 2.0) > k * 1.25:
+		if B.hh(n, seed + 2.0) > k * 1.25 or not AF.inside(pts[i], 7.7):
 			continue
 		var o := pts[i] + Vector2(0.0, (B.hh(n, seed + 4.0) - 0.5) * 12.0)
 		S.part(COLS[name], "low%d" % (int(n + seed) % 3), t + 3.0 * B.hh(n, seed + 6.0), o, o.y + dy, snappedf(clampf(high / 46.0 * (0.62 + 0.6 * B.hh(n, seed + 8.0)), 0.5, 1.1), 0.1), 1.0, true)

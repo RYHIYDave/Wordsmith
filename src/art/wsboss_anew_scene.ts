@@ -17,6 +17,7 @@ import type { Canvas, Work } from './wordsmith_entrance';
 import type { Clip } from './wordsmith_scene';
 import { HOT7, IRON7, at3, build, sq } from './wsboss_anew';
 import { boarHead, boarOf, boned, clamp, frameOf, rider, seatAt } from './wsboss_anew_moves';
+import { WOOL7 } from './wsboss_anew_boar';
 import type { BoarN, Moment7, Pose, WnMove } from './wsboss_anew_moves';
 
 /** How much longer his reach is than the old one's. */
@@ -54,14 +55,15 @@ export function workN(w: Work): WorkN {
     anvil: w.folded ? null : { at: carried(w, B, A0.at), f: q.f, l: q.l, u: q.u },
   };
 }
-/** HIS SHORT TONGS: `near` only the jaw that is before what they hold, else all but it. */
-export function shortTongs(b: Solid7, iron: number, S: NonNullable<WorkN['short']>, eye: V3, near: boolean | null): void {
-  const d = norm(sub(S.j, S.g)), s = norm(cross(d, eye)), n = norm(cross(s, d)), L = len(sub(S.j, S.g)), P = (a: number, x: number, z: number): V3 => add(S.g, add(mul(d, a), add(mul(s, x), mul(n, z))));
-  for (const k of [-1, 1]) {
-    if (near !== true) b.loft(`srein${k}`, iron, along([{ p: P(-S.tail, k * (1.5 + S.tail * 0.12), 0), x: 0.95, y: 0.9 }, { p: P(0, k * 0.8, 0), x: 1.0, y: 0.95 }, { p: P(L - 6.4, -k * 0.4, 0), x: 1.35, y: 1.2 }], n, 5), { cap: [true, true] });
-    if (near === null || near === (k > 0)) b.loft(`sjaw${k}`, iron, along([{ p: P(L - 6.6, -k * 0.4, 0), x: 1.5, y: 1.4 }, { p: P(L - 2.7, -k * (0.8 + 5.2 * S.open), k * 2.5 * (1 - S.open)), x: 1.45, y: 1.3 }, { p: P(L + 1.2, -k * (0.7 + 5.0 * S.open), k * 2.6 * (1 - S.open)), x: 1.35, y: 1.2 }, { p: P(L + 4.0, -k * (0.2 + 3.6 * S.open), k * 1.6 * (1 - S.open)), x: 0.9, y: 0.8 }], n, 6), { cap: [true, true] });
+/** WHAT HE HOLDS THE WORD BY: no tongs: his own light, five threads of it from the fingers of his open hand to the word, thin and bent, hot where they take hold of it. `near`: only those before what
+ * they hold, else all but them. */
+export function shortTongs(b: Solid7, _iron: number, S: NonNullable<WorkN['short']>, eye: V3, near: boolean | null): void {
+  const d = norm(sub(S.j, S.g)), s = norm(cross(d, eye)), n = norm(cross(s, d)), L = len(sub(S.j, S.g)), hot = b.stuff({ ramp: HOT7, gain: 0, lift: 0.12, takes: 0, glows: true });
+  for (let i = 0; i < 5; i++) {
+    if (near !== null && near !== i % 2 > 0) continue;
+    const a = (i / 5) * Math.PI * 2 + 0.4, R = 2.6 + 3.4 * S.open, P = (u: number): V3 => { const r = 1.3 + R * Math.sin(Math.PI * Math.min(1, u * 0.92)) , w = a + u * 1.6; return add(S.g, add(mul(d, 1.5 + (L - 1.5) * u), add(mul(s, Math.cos(w) * r), mul(n, Math.sin(w) * r)))); };
+    b.loft(`thread${i}`, hot, along(Array.from({ length: 7 }, (_, j) => ({ p: P(j / 6), x: 0.42 + 0.35 * (j / 6), y: 0.42 + 0.35 * (j / 6) })), n, 4), { cap: [true, true] });
   }
-  if (near !== true) b.ball('srivet', iron, P(L - 6.4, 0, 0.8), mul(s, 2.0), mul(d, 2.0), mul(n, 1.8), 4, 7, 0.05);
 }
 const ASHWOOD7 = ramp7('#180e2a', '#321c36', '#54303a', '#7c4c42', '#a8744e', '#d0a468', '#f0d49c');
 function props(b: Solid7, W: WorkN, iron: number, hot: number, eye: V3): void {
@@ -97,8 +99,11 @@ export interface Lit { px: Px; glow: Px; near: Px; at: (p: V3) => readonly [numb
 export function paintWorkN(name: string, c: Clip, t: number, can: Canvas, L: V3): Lit {
   const w = c.pose(t), W = workN(w), view = c.view(t), v = view === 0 ? 'front' : (`turn${view}` as never), K = c.K, m = moveOf(name, c), eye = eyeOfView(view), fr0 = frameOf(m, clamp(Math.round(t * 60), 0, m.n - 1)), fr = { ...fr0, t, M: W.M };
   const { b } = build(fr, { more: (s7, _s, hot, iron) => props(s7, W, iron, hot, eye) }), grow = (s7: Solid7): void => { if (K !== 1) { for (const q of s7.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, K)); for (const s of s7.stuffs) if (s.whole) s.whole *= K * K * 0.6; for (const g of s7.glows) { g.a = mul(g.a, K); g.b = mul(g.b, K); g.r *= K; } } };
+  // (THE SAME PALE WOOLLY BOAR AS IN THE FIGHT, seen from before: the day falls on what looks at us too, its front locks lit, not a dark beast)
+  for (const s of b.stuffs) if (s.ramp === WOOL7) s.lift = (s.lift ?? 0) + 0.13;
+  const day = norm(add(mul([-0.6, 0.42, 0.68], 0.62), mul(norm(eye), 0.55)));
   grow(b);
-  const st = stage(v, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), px = dr.px, z = dr.z.map((q) => (q === -Infinity ? NaN : q)) as Float32Array;
+  const st = stage(v, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7, day), px = dr.px, z = dr.z.map((q) => (q === -Infinity ? NaN : q)) as Float32Array;
   const glow = glowFrom(st, px, dr.piece, z, K, can, L, c.reach * 1.15);
   edge(px, ENEMY_RIM);
   const n7 = new Solid(), iron = n7.stuff({ ramp: IRON7, gain: 1.6, lift: -0.02, gloss: 0.93, edge: true });

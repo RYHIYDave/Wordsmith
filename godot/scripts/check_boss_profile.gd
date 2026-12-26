@@ -298,6 +298,9 @@ func run(main, hero, d: String) -> void:
 	var cap := float(OS.get_environment("WS_PROFILE_CAP")) if OS.has_environment("WS_PROFILE_CAP") else 150.0
 	if OS.has_environment("WS_PROFILE_REACT"):
 		REACT = float(OS.get_environment("WS_PROFILE_REACT"))
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was_fear: bool = Fear.BOSS_FEAR
@@ -329,7 +332,7 @@ func run(main, hero, d: String) -> void:
 			res[side][player] = []
 			_res2[side][player] = []
 			for cls in classes:
-				seed(7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
+				seed(int(OS.get_environment("WS_PROFILE_SEED")) * 977 + 7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
 				var rec: Dictionary = await _fight(cls, f, player, cap)
 				res[side][player].append(rec)
 				_res2[side][player].append(rec.get("mate", {}))
@@ -623,6 +626,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				mv = {"am_drop": "rain", "am_arm": "floorArms", "am_grasp": "floorArms"}.get(str(lb["mark"]), mv)
 			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
 			var top: float = took * float(lb.get("roll_k", 1.0))
+			if boss.get("h2") != null and boss.h2.has_method("most_k"):
+				top = minf(top, maxf(took, float(boss.h2.most_k()) * whole))
 			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
 			if OS.has_environment("WS_PROFILE_TRACE"):
 				print("BOSSPROFILE trace %s %.2f landed %s #%d (%.0f%%; x%.2f) his act %s kitmv %s, held %.2f, dist %.2f, dangers %s" % [player, t, mv, idx, took / whole * 100.0,
@@ -1311,6 +1316,13 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var a1: Dictionary = boss.h2.a1
 		var f := Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
 		var TU: Dictionary = WSB.D()["tune"]
+		if WSB.AR.on() and id == "wsboss:meld" and boss.h2.meld_of() == "frostbite":
+			# (anew: the round where the gale will not reach is seen while its words hang: ws_anew_paint.gd _calm)
+			var show := float(WSB.AR.MELD["its"][1]) - 0.3
+			var slam := float(WSB.AR.MELD["slam"])
+			_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(boss.world) > float(WSB.D()["tune2"]["frostbite"]["eye"]) - PAD, "show": show / rate, "len": (slam - show) / rate, "until": t + slam / rate + 0.05,
+				"act": act, "label": "wsboss:frostbite"}, t, dangers, warned)
+			return
 		if WSB.AR.on() and id in ["wsboss:charge", "wsboss:gore", "wsboss:stomp", "wsboss:frost"]:
 			_ws_turning(boss, act, id, t, rate, dangers, warned)
 			return
@@ -2557,7 +2569,7 @@ func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, w
 			d["until"] = t + (hit + 0.05) / rate
 		"wsboss:stomp":
 			var S: Dictionary = WSB.A("STOMP")
-			var R := float(TU["stomp"]["reach"])
+			var R: float = boss.h2.stomp_reach(boss)
 			var band := float(TU["stomp"]["band"])
 			var hit := float(S["hit"])
 			var foot := func() -> Vector2: return o + (face.call() as Vector2) * float(TU["stomp"]["foot"])
@@ -3228,12 +3240,14 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	var g := {}
 	var single := 0.0
 	var single_mv := ""
+	var tops := {}
 	for r in all:
 		for b in r["blows"]:
 			var k := "%s #%d" % [b["mv"], b["idx"]]
 			if not g.has(k):
 				g[k] = []
 			g[k].append(b["share"])
+			tops[k] = maxf(float(tops.get(k, 0.0)), float(b["top"]))
 			if float(b["hard"]) > 1.0 and float(b["top"]) > single:
 				single = float(b["top"])
 				single_mv = k
@@ -3259,6 +3273,9 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	for k in g:
 		ls.append("%s %.0f%% x%d" % [k, _mean(g[k]) * 100.0, g[k].size()])
 	o["  each blow landed, mean, times"] = ", ".join(ls) if not ls.is_empty() else "-"
+	var hi_k: Array = tops.keys()
+	hi_k.sort_custom(func(x, y): return tops[x] > tops[y])
+	print("BOSSPROFILE TOPS " + ", ".join(hi_k.slice(0, 8).map(func(x): return "%s %.1f%%" % [x, 100.0 * float(tops[x])])))
 	# (the good player's alone: which of his moves land on one who dodges, times a minute)
 	var gm := {}
 	var gs := 0.0
@@ -3327,6 +3344,9 @@ func film(main, hero, d: String) -> void:
 	kind = M._arg("boss") if M._arg("boss") != "" else (OS.get_environment("WS_PROFILE_BOSS") if OS.has_environment("WS_PROFILE_BOSS") else "chained")
 	var cls: String = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior").split(" ", false)[0]
 	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was: bool = Fear.BOSS_FEAR

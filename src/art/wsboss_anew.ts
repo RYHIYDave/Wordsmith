@@ -15,32 +15,32 @@
 import { Px, rgba } from '../engine/px';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import type { RGB } from './anew_solid';
-import { DEATH, SHADE, deathGrains, implodeAt, overwhelmAt, wsSmooth as sm } from './endless_boss';
+import { SHADE, wsSmooth as sm } from './endless_boss';
 import { edge, hash } from './kit';
 
 import { stage } from './skin';
 import type { PaintView, Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { Skeleton, V3 } from './skeleton';
-import { APRON, TAU, TONGS, WN_BODY, boarHead, clamp, momentAt, wordIn } from './wsboss_anew_moves';
-import type { WnFrame, Word } from './wsboss_anew_moves';
+import { APRON, END, TAU, TONGS, WN_BODY, boarHead, boarPt, clamp, crushAt, momentAt, overAt, wordIn } from './wsboss_anew_moves';
+import type { BoarN, WnFrame, Word } from './wsboss_anew_moves';
 import { boarSolid } from './wsboss_anew_boar';
-import { great } from './wsboss_look';
+import { SIGNS, SIGN_NAMES } from './wsboss_signs';
 
 const B0 = WN_BODY, D = Math.PI / 180, TAU2 = Math.PI * 2;
 
 // --- seven tones each, darkest first ----------------------------------------------------------------------------------------------------------------------
-const FLESH7 = ramp7('#120a20', '#261430', '#44243c', '#6a3c48', '#966054', '#c08e6c', '#e6c69e');
+export const FLESH7 = ramp7('#120a20', '#261430', '#44243c', '#6a3c48', '#966054', '#c08e6c', '#e6c69e');
 export const IRON7 = ramp7('#030309', '#070813', '#0c0f1f', '#141a30', '#27334f', '#6480a8', '#d4e8fa');
 export const RAG7 = ramp7('#140a24', '#22123a', '#361e54', '#4e3070', '#6a478c', '#8a66aa', '#b294cc');
 export const LEATHER7 = ramp7('#08050d', '#120a13', '#20111b', '#341c23', '#4e2c2b', '#6e4437', '#966a52');
 export const BOOT7 = ramp7('#0e0c18', '#1a1626', '#2c2434', '#443644', '#665056', '#92766e', '#c4a890');
-const CLOTH7 = ramp7('#100c20', '#1c1632', '#2e2648', '#443a60', '#5e527a', '#7e7298', '#aaa0bc');
-const HAIR7 = ramp7('#241c46', '#3c3462', '#625a88', '#9a94b2', '#d0cad4', '#f2ece2', '#ffffff');
-const CHAR7 = ramp7('#120c22', '#221830', '#3a2a3a', '#584244', '#7a6058', '#9c8474', '#c4ae98');
+export const CLOTH7 = ramp7('#100c20', '#1c1632', '#2e2648', '#443a60', '#5e527a', '#7e7298', '#aaa0bc');
+const HAIR7 = ramp7('#2a2444', '#443d60', '#686080', '#918aa4', '#b9b3c2', '#ddd8da', '#f8f4ec');
+export const CHAR7 = ramp7('#120c22', '#221830', '#3a2a3a', '#584244', '#7a6058', '#9c8474', '#c4ae98');
 export const DEAD7 = ramp7('#0a0c1c', '#121830', '#1c2642', '#2c3c5c', '#465c7c', '#7894ae', '#bcd4e2');
 export const SLATE7 = ramp7('#16143a', '#2a2856', '#443f70', '#66608a', '#8e88a8', '#bab6c8', '#e8e6ec');
-const PALE7 = ramp7('#3a3460', '#5a5278', '#847a94', '#b0a6b0', '#d6cec8', '#f0ebe0', '#ffffff');
+export const PALE7 = ramp7('#3a3460', '#5a5278', '#847a94', '#b0a6b0', '#d6cec8', '#f0ebe0', '#ffffff');
 /** What burns in him: his own pink to gold; and each word's own colour. */
 export const HOT7 = ramp7('#4a0c40', '#8a1258', '#cc246e', '#ff4f8a', '#ff8c7a', '#ffc878', '#fff4c0');
 export const WORD7: Record<Word, readonly RGB[]> = {
@@ -55,13 +55,21 @@ export const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 =
 export const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), norm(cross(to, Math.abs(to[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])));
 export const mixr = (a: readonly RGB[], z: readonly RGB[], k: number): readonly RGB[] => (k <= 0 ? a : a.map((c, i) => c.map((v, j) => Math.round(v + (z[i][j] - v) * k)) as unknown as RGB));
 
-// --- THE CRACKS: lines on a skin, by degrees round it (0 before him, + to his left) and how far up it (0 to 1) -------------------------------------------------
+// --- HIS OWN STUFFS -----------------------------------------------------------------------------------------------------------------------------------------
+/** His skin, the life gone grey out of it. */
+const ASH8 = ramp7('#1c1528', '#372d42', '#5c5062', '#887a88', '#b4a6ae', '#d8cccc', '#f4ece6');
+/** His order's coat and cloak: violet. */
+const ROBE7 = ramp7('#110a20', '#201138', '#351d58', '#4e2e7c', '#6c469e', '#9068bc', '#bc9ada');
+const WOOD7 = ramp7('#0c0810', '#1a1118', '#2e1f26', '#483238', '#684a4a', '#8e6c62', '#bc9a86'), PLATE = ramp7('#08080f', '#12131f', '#202334', '#343a50', '#525b78', '#8490ac', '#d4dfee');
+const BREECH7 = ramp7('#0b0913', '#161222', '#242034', '#373148', '#4f485f', '#6e667c', '#9a92a6'), BOOT8 = ramp7('#08060c', '#130e16', '#221922', '#362a32', '#514046', '#7a6666', '#b09c94');
+/** The light of his staff's ring on what is near it. */
+const PINK5 = ramp7('#54163e', '#9c2c50', '#d8606a', '#ffa678', '#ffe2a8');
+
+// --- THE RUNES CUT IN HIS SKIN: lines by degrees round it (0 before him, + to his left) and how far up it (0 to 1) ----------------------------------------------
 type Line = readonly (readonly [number, number])[];
-// (ONE GREAT CRACK, from his left eye down through his cheek and his chest)
-const CHEST: readonly Line[] = [[[34, 1.02], [20, 0.88], [31, 0.74], [12, 0.6], [22, 0.44], [4, 0.28], [10, 0.12]], [[31, 0.74], [48, 0.68]], [[12, 0.6], [-6, 0.53]]];
-const ARM: readonly Line[] = [];
-const VEIN: readonly Line[] = [[[20, 0], [48, 0.22], [14, 0.46], [40, 0.72], [18, 1]], [[48, 0.22], [96, 0.4], [120, 0.7]], [[200, 0.05], [172, 0.35], [206, 0.62], [180, 1]], [[14, 0.46], [-30, 0.6], [-52, 0.9]]];
-const FACE: readonly Line[] = [[[29, 0.56], [36, 0.42], [27, 0.3], [35, 0.14], [30, 0]]];
+const FORE: readonly Line[] = [0, 120, 240].flatMap((o): Line[] => [[[o + 20, 0.42], [o + 20, 0.6]], [[o + 20, 0.52], [o + 58, 0.44]], [[o + 20, 0.68], [o + 52, 0.76], [o + 20, 0.84]], [[o + 20, 0.9], [o + 20, 1]]]);
+const VEIN: readonly Line[] = FORE;
+const FACE: readonly Line[] = [[[46, 0.4], [40, 0.26], [46, 0.14]], [[40, 0.26], [58, 0.3]], [[-46, 0.36], [-46, 0.16]], [[-46, 0.28], [-60, 0.2]]];
 /** Which way a line of the cracks is nearest: how far, and where along all of it. */
 function nearest(L: readonly Line[], deg: number, h: number, ra: number, rh: number): [number, number] {
   let best = 1e9, where = 0, n = 0;
@@ -72,32 +80,34 @@ function nearest(L: readonly Line[], deg: number, h: number, ra: number, rh: num
   }
   return [best, where];
 }
-export interface Told { /** Out: not painted. */ noBoar?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number, iron: number, leather: number) => void; noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean; /** His arms and breast run with fire (0 to 1; the drawn fight). */ veins?: number }
+export interface Told { /** Out: not painted. */ noBoar?: boolean; /** Where he is seen from (a sign reads the right way round from before and from behind). */ eye?: V3; /** Only the boar (its outline's measure). */ noMan?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number, iron: number, leather: number) => void; /** His staff not painted. */ noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean; /** (the drawn fight's) */ veins?: number }
 export interface Built { b: Solid7; hot: number; heart: V3; stone: V3 }
 
-/** THE TONGS: two reins held shut in his fist, the rivet, two bent jaws, and in them a slab of slate broken at one corner, its great rune burning on both faces. */
-export function tongs(b: Solid7, iron: number, slate: number, hot: number, H: { butt: V3; up: V3; head: V3 }, across: V3, open = 0, stone = true): void {
-  const u = H.up, x = sq(across, u), y = cross(u, x), rivet = at3(H.head, u, -13);
-  for (const q of [1, -1]) {
-    const p0 = H.butt, L = TONGS - 13;
-    b.loft(`rein${q}`, iron, along([[0, 2.6], [0.08, 2.1], [0.4, 1.5], [0.8, 1.4], [1, 1.5]].map(([k, o]) => ({ p: at3(at3(p0, u, L * k), x, q * (o + open * 6 * (1 - k))), x: 1.5, y: 1.4 })), x, 6), { cap: [true, true], dk: () => (q > 0 ? 0.04 : -0.05) });
-    // (the jaw: out round the stone, and in over its shoulder)
-    b.loft(`jaw${q}`, iron, along([[0, 1.5, 1.6], [2.0, 4.6, 1.9], [5.0, 8.0, 1.9], [9.0, 8.8, 1.7], [12.0, 7.6, 1.3], [13.4, 6.2, 0.7]].map(([up, o, r]) => ({ p: at3(at3(rivet, u, up), x, q * (o + open * 4)), x: r, y: r * 1.25 })), y, 6), { cap: [true, true] });
+/** HIS STAFF: old black wood, twisted, shod in iron; runes cut down it on every side, burning; at its head an iron ring held in four claws, and in the ring HIS GREAT RUNE: a stave, two arms
+ * thrown up, two let down. `rune` false: the ring empty. */
+export function staff(b: Solid7, wood: number, iron0: number, rim: number, hot: number, H: { butt: V3; up: V3; head: V3 }, across: V3, t = 0, rune = true, eye: V3 | null = null, rk = 1): void {
+  const u = H.up, x = sq(across, u), y = cross(u, x), L = TONGS - 2.7 - 10.6 * rk, P = (h: number, a = 0, c = 0): V3 => at3(at3(H.butt, u, h), x, a, y, c);
+  const n = 13, wob = (k: number): [number, number] => [0.7 * Math.sin(k * 9.4) * (1 - k * 0.5), 0.6 * Math.cos(k * 7.1) * (1 - k * 0.5)];
+  b.loft('staff', wood, Array.from({ length: n + 1 }, (_, i) => { const k = i / n, [p, q] = wob(k), r = 1.7 + 0.45 * k + (i % 4 === 2 ? 0.3 : 0); return ring(P(L * k, p, q), mul(x, r), mul(y, r), 7, (_d, j) => (j % 3 === 0 ? 1.12 : 0.94), i * 26); }), { cap: [true, true] });
+  // (its foot in iron; two bands; a wrapping of leather's own dark where his fist goes is his hand's)
+  b.loft('stafffoot', iron0, along([{ p: P(-1.5), x: 0.6, y: 0.6 }, { p: P(1.2), x: 2.5, y: 2.5 }, { p: P(7), x: 2.75, y: 2.75 }], x, 8), { cap: [true, true] });
+  for (const h of [L * 0.36, L * 0.985]) b.loft(`staffband${h > 40 ? 1 : 0}`, rim, along([{ p: P(h - 1.3), x: 2.9, y: 2.9 }, { p: P(h + 1.3), x: 3.0, y: 3.0 }], x, 8), { cap: [true, true] });
+  // (the runes down it: four a side, each two or three strokes; they burn by turns, the light running up)
+  // (cut on four sides, one under the other: an upright and what leans off it, or a bent stroke; a dot broad, so that each can be told from the next)
+  for (let s = 0; s < 4; s++) { const a = (s * 90 + 45) * D, o = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), w = cross(u, o); for (let i = 0; i < 7; i++) { if ((i + s) % 2) continue; const h = L * (0.13 + 0.125 * i), [p, q] = wob(h / L), c = add(P(h, p, q), mul(o, 2.2 + 0.45 * h / L)), lit = 0.18 * Math.sin(t * TAU / 1.2 - i * 0.9); for (const [x0, z0, x1, z1] of i % 4 < 2 ? SIGNS.water : SIGNS.torch) { const e0 = at3(at3(c, w, -x0 * 1.9), u, z0 * 3.4), e1 = at3(at3(c, w, -x1 * 1.9), u, z1 * 3.4), sd = mul(norm(cross(sub(e1, e0), o)), 0.42); b.quad(`staffrune${i}`, hot, add(e0, sd), add(e1, sd), sub(e1, sd), sub(e0, sd), lit - 0.12); } } }
+  // (the ring, its claws: it stands round its own fire and does not drown in it)
+  const iron = b.stuff({ ...b.stuffs[iron0], takes: 0.8 });
+  const R = 10.6 * rk, c = H.head, C = (d: number, r: number, o = 0): V3 => at3(at3(c, x, Math.cos(d * D) * r), u, Math.sin(d * D) * r, y, o);
+  b.loft('ring', iron, Array.from({ length: 21 }, (_, i) => { const d = -90 + i * 18, o = norm(sub(C(d, 2), C(d, 1))), r = 1.5 + 0.4 * Math.abs(Math.cos((d * 2 + 0) * D)); return ring(C(d, R), mul(o, r), mul(y, r * 1.1), 6, undefined, 30); }), {});
+  for (const d of [38, 142]) b.loft('ringclaw', rim, along([{ p: C(d, R - 0.5), x: 1.9, y: 2.0 }, { p: C(d + (d > 90 ? 4 : -4), R + 3.0), x: 1.1, y: 1.1 }, { p: C(d + (d > 90 ? -10 : 10), R + 6.4), x: 0.25, y: 0.25 }], y, 5), { cap: [true, true] });
+  b.loft('ringneck', iron, along([{ p: P(L - 1), x: 2.7, y: 2.7 }, { p: P(L + 2.4), x: 3.4, y: 2.6 }, { p: C(-90, R - 1), x: 3.0, y: 2.0 }], x, 7), { cap: [true, true] });
+  if (!rune) return;
+  // (it BURNS: pink at its rim, gold in it, white gold in its heart; read the same from both faces)
+  const flick = 0.05 * Math.sin(t * 13) + 0.05 * Math.sin(t * 7.3), fx = eye && dot(eye, y) < 0 ? 1 : -1;
+  for (const [lay, w, deep, ex] of [['rim', 1.75, 0.9, 0.9], ['gold', 1.1, 1.35, 0.2], ['heart', 0.5, 1.75, -0.7]] as const) for (const [x0, z0, x1, z1] of SIGNS.word) {
+    const a = at3(at3(c, x, fx * (x0 * 6.4 - 0.4) * rk), u, z0 * 6.6 * rk), e = at3(at3(c, x, fx * (x1 * 6.4 - 0.4) * rk), u, z1 * 6.6 * rk), d = norm(sub(e, a)), s = norm(cross(d, y));
+    b.block(`rune${lay}`, hot, lerp3(a, e, 0.5), mul(d, len(sub(e, a)) / 2 + ex), mul(s, w), mul(y, deep), flick);
   }
-  b.ball('rivet', iron, at3(rivet, u, 0.4), mul(x, 2.9), mul(y, 2.7), mul(u, 2.7), 4, 8, 0.05);
-  b.ball('buttend', iron, H.butt, mul(x, 3.4), mul(y, 1.6), mul(u, 1.7), 4, 6);
-  if (!stone) return;
-  const c = at3(H.head, u, 1.5), RIM: readonly (readonly [number, number])[] = [[-4.4, -7.6], [3.8, -7.9], [6.6, -3.4], [6.9, 4.4], [3.4, 8.8], [1.2, 6.6], [-2.6, 9.6], [-6.8, 5.2], [-6.5, -3.6]];
-  const f = (d: number, k: number): V3[] => RIM.map(([a, e]) => at3(at3(c, x, a * k), u, e * k, y, d));
-  b.loft('stone', slate, [f(-4.4, 0.8), f(-3.2, 1), f(3.2, 1), f(4.4, 0.8)], { cap: [true, true], dk: (_i, j) => (j % 3 === 0 ? 0.06 : j % 3 === 1 ? -0.05 : 0) });
-  // (the rune: a stave with two arms and a fork; and the crack it burst)
-  const S: readonly (readonly [number, number, number, number, number])[] = [[0, -6.2, 0, 6.6, 1.15], [0, 2.4, -4.6, 6.6, 1.0], [0, 2.4, 4.4, 6.0, 1.0], [0, -2.2, -4.9, 1.4, 1.0], [0, -2.2, 4.9, 1.6, 1.0]];
-  for (const q of [1, -1]) for (const [x0, y0, x1, y1, w] of S) {
-    const a = at3(at3(c, x, x0), u, y0, y, q * 4.8), e = at3(at3(c, x, x1), u, y1, y, q * 4.8), s = mul(norm(cross(sub(e, a), y)), w);
-    b.quad('rune', hot, add(a, s), add(e, s), sub(e, s), sub(a, s));
-  }
-  // (and on its two narrow sides, over the jaws, the rune's fork)
-  for (const q of [1, -1]) for (const [y0, z0, y1, z1] of [[0, 0.4, 0, 6.2], [0, 1.6, -2.4, 5.2], [0, 1.6, 2.4, 5.2]] as const) { const a = at3(at3(c, x, q * 7.3), u, z0, y, y0), e = at3(at3(c, x, q * (q > 0 ? 7.0 : 6.9)), u, z1, y, y1), s = mul(norm(cross(sub(e, a), x)), 0.9); b.quad('rune', hot, add(a, s), add(e, s), sub(e, s), sub(a, s)); }
 }
 /** A fist closed round a bar: the bar's way `up`, his forearm's way `fore`. */
 function grip(b: Solid7, name: string, m: number, at: V3, up: V3, fore: V3, side: number, k: number): void {
@@ -124,184 +134,151 @@ function claw(b: Solid7, name: string, m: number, w: V3, d: V3, n0: V3, side: nu
 /** Him, and his boar under him, as one solid. */
 export function build(fr: WnFrame, told: Told = {}): Built {
   const { m, t, M, hung } = fr, { s, held } = M, b = new Solid7(), k = wordIn(m, t), word: Word | null = m.word && k > 0.3 ? m.word : null;
-  const dying = m.name === 'death', over = dying ? overwhelmAt(t) : 0, tick = Math.floor(t * 30);
-  // (his power: a slow breathing in the saddle; on foot he burns; at each great blow it flares)
+  const dying = m.name === 'death', over = dying ? overAt(t) : 0, tick = Math.floor(t * 30);
+  // (his power: a slow breathing; on foot he burns; at each great blow it flares)
   const flare = Math.max(0, ...(m.strike ?? []).map(([, h]) => (t > h - 0.3 && t < h + 0.45 ? Math.min(1, (t - h + 0.3) / 0.25, (h + 0.45 - t) / 0.4) : 0)));
   const spent = m.name === 'spent' ? sm(t / 0.35) * (1 - sm((t - 2.5) / 0.4)) : 0;
-  const burn = clamp((m.foot || (m.name === 'fall' && t > 2.4) ? 0.62 : 0.4) + 0.14 * Math.sin((t / 2.4) * TAU) + 0.5 * flare + 0.5 * k + over - 0.62 * spent, 0, 1.6);
-  const main = word ? WORD7[word] : FIRE1;
-  b.fire = main;
+  const burn = clamp((m.foot || (m.name === 'fall' && t > 2.4) ? 0.6 : 0.42) + 0.14 * Math.sin((t / 2.4) * TAU) + 0.5 * flare + 0.45 * k + over - 0.62 * spent, 0, 1.6);
+  const own = HOT7, main = word ? WORD7[word] : own;
   const dye = (r: readonly RGB[]): readonly RGB[] => (over > 0 ? mixr(r, HOT7, Math.round(Math.min(0.6, over * 0.65) * 5) / 5) : r);
-  const hot = b.stuff({ ramp: main, gain: 0, lift: word ? 0.36 : 0.34 + 0.12 * Math.min(1, burn), takes: 0, glows: true, bold: 1.6 }), pink = b.stuff({ ramp: FIRE1, gain: 0, lift: 0.0, takes: 0, glows: true });
-  // ---- THE CRACKED SKIN ----
-  const skinOf = (L: readonly Line[], ra: number, rh: number, thin: number, seed: number, flip = false) => (u: number, v: number, tone: number): number | readonly [number, number] => {
-    const h = flip ? 1 - u : u, deg = v * 360, [d0, w] = nearest(L, deg, h, ra, rh), jag = 0.22 * (hash(Math.floor(w * 9), seed, 71) - 0.5), wide = thin * (1.0 + 0.5 * burn + (word === 'power' ? 0.7 * k * (0.7 + 0.3 * Math.sin(t * 26)) : 0) + 1.9 * over), d = d0 + jag;
-    if (d < wide) {
-      const core = d < wide * 0.62;
-      if (word === 'flame') { const run = (((h * 2.4 - t * 3.4 + w * 0.13) % 1) + 1) % 1; return core ? [hot, run < 0.3 ? 6 : run < 0.55 ? 5 : 4] : [hot, run < 0.4 ? 4 : 2]; }
-      if (word === 'lightning') { const on = hash(Math.floor(w * 1.6), tick >> 1, 72 + seed) < 0.28 + 0.4 * k; return on ? [hot, core ? 6 : 5] : [pink, 1]; }
-      if (word === 'frost') return core ? [hot, 6] : [hot, 4];
-      if (word === 'poison') return core ? [hot, 5] : [hot, 3];
-      if (word === 'power') return core ? [hot, 5 + (tick % 4 < 2 ? 1 : 0)] : [hot, 3];
-      const warm = 0.5 + 0.5 * Math.sin(w * 1.3 - t * 2.6);
-      return burn < 0.12 ? [pink, 0] : core ? [hot, Math.round(3.4 + 2.4 * Math.min(1.1, burn) * (0.45 + 0.55 * warm))] : [pink, 2];
-    }
-    // (poison weeps down from every crack)
-    if (word === 'poison' && !flip) { const c = Math.floor(deg / 9), below = nearest(L, c * 9 + 4, Math.min(1, h + 0.05), ra, rh)[0], drip = ((t * 0.9 + hash(c, seed, 73)) % 1) * 0.22; if (hash(c, seed, 74) < 0.62 && (below < 1.6 || (nearest(L, c * 9 + 4, Math.min(1, h + drip), ra, rh)[0] < 0.9 && Math.abs((deg % 9) - 4.5) < 3))) return [hot, 3]; }
-    return d < wide + 0.9 ? -2 : 0;
+  // (what burns: his staff's runes and his great rune in his own pink to gold; the runes in his skin too, till he speaks a word: then in its colour)
+  const hot = b.stuff({ ramp: own, gain: 0, lift: -0.02 + 0.2 * Math.min(1.2, burn), takes: 0, glows: true, bold: 1.0 }), great7 = b.stuff({ ramp: own, gain: 0, lift: 0.12 + 0.16 * Math.min(1.2, burn), takes: 0, glows: true, bold: 1.1 }), cut = b.stuff({ ramp: main, gain: 0, lift: 0.0 + 0.22 * Math.min(1.2, burn) + (word ? 0.06 : 0), takes: 0, glows: true, bold: 1.5 });
+  const runed = (L: readonly Line[], ra: number, rh: number, thin: number, flip = false) => (u: number, v: number, tone: number): number | readonly [number, number] => {
+    const h = flip ? 1 - u : u, deg = v * 360, [d, w] = nearest(L, deg, h, ra, rh), wide = thin * (1 + 0.2 * burn + 0.9 * over);
+    if (d < wide) { const run = 0.5 + 0.5 * Math.sin(w * 1.1 - t * 5.2); return burn < 0.12 ? -1 : [cut, Math.max(2, Math.min(6, Math.round(2.6 + 2.3 * Math.min(1.2, burn) * (0.5 + 0.6 * run))))]; }
+    return d < wide + 0.8 ? -1 : 0;
   };
-  const flesh = { ramp: dye(FLESH7), gain: 1.45, lift: -0.09, edge: true, takes: 1, whole: 5 } as const;
-  const chest = b.stuff({ ...flesh, paint: skinOf(CHEST, (B0.ribDeep + 1) * D * 1.25, 27, 1.15, 1) }), armS = b.stuff({ ...flesh, paint: (u, v, tone) => { if (told.veins) { const d = nearest(VEIN, v * 360, u, 4.6 * D, 15)[0]; if (d < 0.75 * told.veins) return [hot, d < 0.4 ? 5 : 3]; if (d < 1.5 * told.veins) return -1; } return (Math.floor(v * 10 + 0.8 * Math.sin(u * 5)) % 3 === 0 && tone > 1 ? -1 : 0); } }), plain = b.stuff({ ...flesh, whole: 3 });
-  const iron = b.stuff({ ramp: dye(IRON7), gain: 1.5, lift: -0.16, gloss: 0.95, shine: 1, edge: true, takes: 0.85, whole: 4 }), rag = b.stuff({ ramp: dye(RAG7), gain: 1.45, lift: 0.0, edge: true, whole: 4, takes: 0.6 }), ragIn = b.stuff({ ramp: dye(RAG7), gain: 0.9, lift: -0.12, takes: 0.5 });
-  const leather = b.stuff({ ramp: dye(LEATHER7), gain: 1.4, lift: 0.0, whole: 4, edge: true, paint: (u, v, tone) => (u > 0.82 && hash(Math.floor(v * 16), 1, 75) < 0.6 ? -1 : hash(Math.floor(u * 9), Math.floor(v * 7), 76) < 0.12 ? -1 : 0) }), leather2 = b.stuff({ ramp: dye(LEATHER7), gain: 1.3, lift: -0.12, edge: true, whole: 3, takes: 0.65 });
-  const boot = b.stuff({ ramp: dye(BOOT7), gain: 1.5, lift: 0.02, edge: true, gloss: 0.94, whole: 3 }), cloth = b.stuff({ ramp: dye(CLOTH7), gain: 1.4, lift: 0.04, whole: 4, takes: 0.6 }), hair = b.stuff({ ramp: dye(HAIR7), gain: 1.35, lift: 0.2, edge: true, takes: 0.5, whole: 3 }), char = b.stuff({ ramp: dye(CHAR7), gain: 1.1, lift: 0 }), dead = b.stuff({ ramp: dye(DEAD7), gain: 1.5, lift: -0.27, gloss: 0.96, shine: 2, edge: true, takes: 0.6 }), pale = b.stuff({ ramp: dye(PALE7), gain: 1.2, lift: 0.08, takes: 0.4 }), slate = b.stuff({ ramp: main, gain: 0.8, lift: (M.great ? 0.2 : 0.0) + 0.09 * Math.min(1.2, burn), takes: 0, glows: true });
+  const flesh = { ramp: dye(ASH8), gain: 1.45, lift: 0.0, edge: true, takes: 0.7, whole: 4 } as const;
+  const skin = b.stuff({ ...flesh }), foreS = b.stuff({ ...flesh, paint: runed(FORE, 2.6 * D, 16, 0.62) }), robe = b.stuff({ ramp: dye(ROBE7), gain: 1.45, lift: 0.0, edge: true, whole: 4, takes: 0.55 }), rag = b.stuff({ ramp: dye(ROBE7), gain: 1.35, lift: -0.03, edge: true, whole: 4, takes: 0.55, paint: (u, v, tone) => (hash(Math.floor(v * 5), Math.floor(u * 5), 77) < 0.16 && tone > 1 ? -1 : 0) }), ragIn = b.stuff({ ramp: dye(ROBE7), gain: 0.9, lift: -0.2, takes: 0.4 }), trim = b.stuff({ ramp: dye(ROBE7), gain: 1.3, lift: 0.2, takes: 0.5 });
+  const chest = b.stuff({ ramp: dye(ROBE7), gain: 1.45, lift: 0.0, edge: true, whole: 4, takes: 0.55, paint: (u, v, tone) => { const deg = v > 0.5 ? v * 360 - 360 : v * 360, a = Math.abs(deg), open = clamp((u - 0.42) / 0.4) * 34; if (a < open) return a > open - 7 ? [skin, 1] : [skin, Math.max(1, tone - (Math.floor(u * 22) % 3 === 0 && a > 8 ? 1 : 0))]; return a < open + 7 && open > 2 ? 1 : 0; } });
+  const iron = b.stuff({ ramp: PLATE, gain: 1.5, lift: -0.12, gloss: 0.95, shine: 1, edge: true, takes: 0.9, whole: 3 }), rim = b.stuff({ ramp: PLATE, gain: 1.4, lift: 0.08, takes: 0.8 }), wood = b.stuff({ ramp: WOOD7, gain: 1.5, lift: 0.06, edge: true, takes: 0.9 }), leather = b.stuff({ ramp: dye(LEATHER7), gain: 1.4, lift: -0.12, edge: true, whole: 4, takes: 0.5, paint: (u, v, tone) => (hash(Math.floor(u * 9), Math.floor(v * 7), 76) < 0.13 && tone > 0 ? -1 : 0) });
+  const boot = b.stuff({ ramp: dye(BOOT8), gain: 1.4, lift: -0.13, edge: true, gloss: 0.95, whole: 3, takes: 0.5 }), cloth = b.stuff({ ramp: dye(BREECH7), gain: 1.4, lift: 0.0, whole: 4, takes: 0.5 }), hair = b.stuff({ ramp: dye(HAIR7), gain: 1.4, lift: 0.05, edge: true, takes: 0.5, whole: 3, paint: (_u, v, tone) => { const r = hash(Math.floor(v * 31), 3, 74); return tone > 1 && r < 0.26 ? -1 : r > 0.9 && tone > 1 && tone < 5 ? 1 : 0; } }), char = b.stuff({ ramp: dye(ASH8), gain: 0, lift: -0.4, takes: 0 }), pale = b.stuff({ ramp: dye(HAIR7), gain: 1.2, lift: 0.08, takes: 0.4 }), slate = b.stuff({ ramp: dye(SLATE7), gain: 1.4, lift: -0.04, edge: true, takes: 0.6 });
+  const great7s: number[] = []; void great7;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face, [uf, ul, uu] = s.upper;
   // ================= HIS BOAR ==========================================================================================================================
-  // (its scars burn only as a blow is coming: before each of its own, down the whole of a charge, and as he speaks a word)
-  const blow = m.name === 'charge' ? sm((t - 0.1) / 0.3) * (1 - sm((t - 2.3) / 0.3)) : Math.max(k, ...(m.strike ?? []).map(([, h]) => sm((t - h + 0.62) / 0.3) * (1 - sm((t - h - 0.15) / 0.3))), M.boar && ((M.boar.P.limp ?? 0) > 0 || M.eyes) ? 1 : 0);
-  if (M.boar && !told.noBoar && !told.shade) boarSolid(b, M.boar, { iron, leather: leather2, pale, dead, fist: held.both > 0.3 || M.great || M.free > 0.5 || (M.boar.P.free ?? 0) > 0 ? undefined : held.grip }, t, M.boar.P.pulse ?? 0.2, M.eyes, blow);
+  const blow = m.name === 'charge' ? sm((t - 0.1) / 0.3) * (1 - sm((t - 2.3) / 0.3)) : Math.max(0.6 * k, ...(m.strike ?? []).map(([, h]) => sm((t - h + 0.62) / 0.3) * (1 - sm((t - h - 0.15) / 0.3))), M.boar && (M.boar.P.limp ?? 0) > 0 ? 0.3 : 0);
+  if (M.boar && !told.noBoar && !told.shade) {
+    // (which way what hangs on it trails: by where it was a tenth of a second ago)
+    let drift: V3 = [0, 0, 0];
+    if (!m.moment) { const e = 0.1, was = momentAt(m, m.loop || t >= e ? t - e : 0).boar, B = M.boar, run = m.carry ? m.carry(t) - m.carry(Math.max(0, t - e)) : 0; if (was) { const p1 = boarPt(B, [0, 0, 10]), p0 = boarPt(was, [0, 0, 10]), q = sub(p0, p1); drift = [q[0] - run, q[1], q[2]]; const L = len(drift); if (L > 13) drift = mul(drift, 13 / L); drift = [drift[0], drift[1], Math.max(0, drift[2]) + 0.22 * Math.hypot(drift[0], drift[1])]; } }
+    boarSolid(b, M.boar, { iron, leather, pale, dead: iron, drift, fist: M.great || M.free > 0.5 || (M.boar.P.free ?? 0) > 0 ? undefined : undefined }, t, M.boar.P.pulse ?? 0.2, M.eyes, blow);
+  }
 
-  // ================= HIS LEGS: heavy breeches, iron-shod boots to the knee ===================================================================================
+  if (told.noMan) return { b, hot, heart: s.neck, stone: held.head };
+  // ================= HIS LEGS: dark breeches, black riding boots ===============================================================================================
   for (const q of ['L', 'R'] as const) {
     const hip = q === 'L' ? s.hipL : s.hipR, kn = q === 'L' ? s.kneeL : s.kneeR, an = q === 'L' ? s.ankleL : s.ankleR, he = q === 'L' ? s.heelL : s.heelR, to = q === 'L' ? s.toeL : s.toeR, ah = norm(sub(to, he)), r1 = sq(ah, norm(sub(kn, hip))), r2 = sq(ah, norm(sub(an, kn)));
-    b.loft(`thigh${q}`, cloth, along([{ p: hip, x: 4.7, y: 4.3 }, { p: lerp3(hip, kn, 0.4), x: 4.6, y: 4.2 }, { p: lerp3(hip, kn, 0.85), x: 3.5, y: 3.3 }, { p: kn, x: 3.3, y: 3.1 }], r1, 7, 25), { cap: [true, true], dk: (_i, j) => (j % 3 === 1 ? -0.07 : 0.02) });
-    b.loft(`boot${q}`, boot, along([{ p: lerp3(kn, an, 0.02), x: 3.9, y: 3.7 }, { p: lerp3(kn, an, 0.14), x: 4.2, y: 3.9 }, { p: lerp3(kn, an, 0.42), x: 3.8, y: 3.5, o: -0.5 }, { p: lerp3(kn, an, 0.85), x: 2.7, y: 2.6 }, { p: an, x: 2.7, y: 2.6 }], r2, 7, 25), { cap: [true, true] });
-    b.loft(`knee${q}`, iron, [ring(at3(kn, r2, 2.2), mul(cross(r2, [0, 0, 1]), 2.6), [0, 0, 3.0], 6), ring(at3(kn, r2, 4.3), mul(cross(r2, [0, 0, 1]), 1.3), [0, 0, 1.5], 6)], { cap: [true, true] });
-    b.loft(`foot${q}`, boot, along([{ p: at3(he, [0, 0, 1], 1.1), x: 2.1, y: 2.2 }, { p: at3(lerp3(he, to, 0.45), [0, 0, 1], 1.3), x: 2.3, y: 2.7 }, { p: at3(to, [0, 0, 1], 0.5), x: 1.6, y: 2.7 }], [0, 0, 1], 7, 25), { cap: [true, true] });
-    b.loft(`cap${q}`, iron, along([{ p: at3(lerp3(he, to, 0.74), [0, 0, 1], 0.9), x: 2.15, y: 3.0 }, { p: at3(to, ah, 1.4, [0, 0, 1], 0.2), x: 1.1, y: 2.0 }], [0, 0, 1], 7, 25), { cap: [true, true] });
+    b.loft(`thigh${q}`, cloth, along([{ p: hip, x: 4.2, y: 3.8 }, { p: lerp3(hip, kn, 0.4), x: 3.9, y: 3.5 }, { p: lerp3(hip, kn, 0.85), x: 3.1, y: 2.9 }, { p: kn, x: 3.0, y: 2.8 }], r1, 7, 25), { cap: [true, true], dk: (_i, j) => (j % 3 === 1 ? -0.07 : 0.02) });
+    b.loft(`boot${q}`, boot, along([{ p: lerp3(kn, an, 0.10), x: 3.5, y: 3.3 }, { p: lerp3(kn, an, 0.4), x: 3.4, y: 3.1, o: -0.4 }, { p: lerp3(kn, an, 0.8), x: 2.4, y: 2.3 }, { p: an, x: 2.5, y: 2.4 }], r2, 7, 25), { cap: [true, true] });
+    b.loft(`cuff${q}`, boot, along([{ p: lerp3(kn, an, 0.03), x: 4.1, y: 3.9 }, { p: lerp3(kn, an, 0.17), x: 3.9, y: 3.7 }], r2, 7, 25), { cap: [true, true], dk: () => 0.1 });
+    b.loft(`foot${q}`, boot, along([{ p: at3(he, [0, 0, 1], 1.2), x: 2.1, y: 2.1 }, { p: at3(lerp3(he, to, 0.45), [0, 0, 1], 1.4), x: 2.2, y: 2.5 }, { p: at3(lerp3(he, to, 0.85), [0, 0, 1], 0.8), x: 1.7, y: 2.6 }, { p: at3(to, ah, 1.0, [0, 0, 1], 0.4), x: 0.9, y: 1.5 }], [0, 0, 1], 7, 25), { cap: [true, true] });
+    b.block(`strap${q}`, leather, at3(lerp3(he, to, 0.42), [0, 0, 1], 3.0), mul(ah, 0.9), mul(cross([0, 0, 1], ah), 2.7), [0, 0, 1.0]);
   }
-  // ================= HIS TRUNK: a smith's: the shoulders and the back, the belly fallen in ======================================================================
+  // ================= HIS TRUNK: his order's long coat, open on a hollow breast ===================================================================================
   const T = (c: V3, f: V3, l: V3, rx: number, ry: number, back = 1): V3[] => ring(c, mul(f, rx), mul(l, ry), 14, (d) => { const c0 = Math.cos(d * D); return c0 < -0.2 ? 1 + (back - 1) * Math.min(1, -c0 * 1.3) : 1; });
   const mid = (a: V3, c: V3): V3 => norm(add(a, c)), rd = B0.ribDeep, rh = B0.ribHalf, top = s.neck;
   b.loft('chest', chest, [
-    T(at3(s.pelvis, hu, 2), hf, hl, B0.waistDeep + 1.0, B0.waistHalf + 1.0), T(s.waist, mid(cf, hf), mid(cl, hl), B0.waistDeep + 0.3, B0.waistHalf + 0.6), T(at3(s.ribs, cu, -0.5), cf, cl, rd + 0.6, rh + 0.8, 1.06),
-    T(at3(lerp3(s.ribs, top, 0.45), cf, 0.4), mid(cf, uf), mid(cl, ul), rd + 1.9, rh + 2.4, 1.14), T(at3(lerp3(s.ribs, top, 0.78), uf, 0.2), uf, ul, rd + 1.5, B0.shoulderHalf - 1.4, 1.2), T(at3(top, uu, -0.8), uf, ul, rd * 0.72, B0.shoulderHalf * 0.62, 1.3), T(at3(top, uu, 1.8, uf, 0.4), uf, ul, 3.4, 3.8),
+    T(at3(s.pelvis, hu, 2), hf, hl, B0.waistDeep + 1.9, B0.waistHalf + 1.9), T(s.waist, mid(cf, hf), mid(cl, hl), B0.waistDeep + 1.0, B0.waistHalf + 1.2), T(at3(s.ribs, cu, -0.5), cf, cl, rd + 1.0, rh + 1.0, 1.08),
+    T(at3(lerp3(s.ribs, top, 0.45), cf, 0.3), mid(cf, uf), mid(cl, ul), rd + 1.8, rh + 2.0, 1.2), T(at3(lerp3(s.ribs, top, 0.8), uf, 0.2), uf, ul, rd + 1.3, B0.shoulderHalf - 0.6, 1.3), T(at3(top, uu, -0.6), uf, ul, rd * 0.8, B0.shoulderHalf * 0.66, 1.3), T(at3(top, uu, 1.6, uf, 0.4), uf, ul, 2.9, 3.2),
   ], { cap: [true, true], dk: (i, j) => (i === 3 && (j === 0 || j === 13) ? -0.06 : i > 2 && j % 4 === 2 ? -0.05 : 0.01) });
-  b.loft('neck', chest, along([{ p: at3(top, uu, -1), x: 3.7, y: 3.7 }, { p: at3(s.head, fu, -B0.headR[2] * 0.7, ff, -0.6), x: 3.1, y: 3.1 }], uf, 14, 0));
-  // (a broad belt of old leather, and the apron hung from it: scorched, split up the middle, its hem burnt away)
-  b.loft('belt', leather2, [ring(at3(s.pelvis, hu, 5.6), mul(hf, B0.waistDeep + 1.6), mul(hl, B0.waistHalf + 1.7), 12, undefined, 15), ring(at3(s.pelvis, hu, 1.4), mul(hf, B0.pelvisDeep + 2.2), mul(hl, B0.pelvisHalf + 1.7), 12, undefined, 15)], {});
-  b.loft('seat', cloth, [ring(at3(s.pelvis, hu, 2.2), mul(hf, B0.pelvisDeep + 1.4), mul(hl, B0.pelvisHalf + 1.0), 10), ring(at3(s.pelvis, hu, -2.6), mul(hf, B0.pelvisDeep + 1.0), mul(hl, B0.pelvisHalf + 1.0), 10)], { cap: [true, true] });
-  for (const [n, from, to] of [['aprR', 0, 3], ['aprL', 3, APRON - 1]] as const) {
-    const rows = hung.apron[0].map((_, r) => Array.from({ length: (to - from) * 2 + 1 }, (_z, j) => { const a = from + j / 2, i = Math.min(APRON - 2, Math.floor(a)), p = lerp3(hung.apron[i][r], hung.apron[i + 1][r], a - i), out = norm(sub([p[0], p[1], 0], [s.pelvis[0], s.pelvis[1], 0])); return at3(p, out, (j % 2 ? 0.9 : -0.1) + (r ? 0.4 : 0.8)); }));
-    b.loft(n, leather, rows, { open: true, back: leather2, dk: (_i, j) => (j % 2 ? -0.1 : 0.05) });
+  b.loft('neck', skin, along([{ p: at3(top, uu, -1), x: 2.7, y: 2.6 }, { p: at3(s.head, fu, -B0.headR[2] * 0.7, ff, -0.6), x: 2.4, y: 2.3 }], uf, 9, 0));
+  b.loft('belt', leather, [ring(at3(s.pelvis, hu, 5.2), mul(hf, B0.waistDeep + 2.5), mul(hl, B0.waistHalf + 2.5), 12, undefined, 15), ring(at3(s.pelvis, hu, 1.8), mul(hf, B0.pelvisDeep + 2.3), mul(hl, B0.pelvisHalf + 1.7), 12, undefined, 15)], {});
+  { const c = at3(s.pelvis, hu, 3.5, hf, B0.waistDeep + 2.8); b.loft('buckle', rim, [ring(c, mul(hl, 2.0), mul(hu, 1.9), 7, undefined, 12), ring(at3(c, hf, 0.9), mul(hl, 1.5), mul(hu, 1.4), 7, undefined, 12)], { cap: [false, true] }); }
+  b.loft('seat', robe, [ring(at3(s.pelvis, hu, 2.4), mul(hf, B0.pelvisDeep + 1.8), mul(hl, B0.pelvisHalf + 1.2), 10), ring(at3(s.pelvis, hu, -3.0), mul(hf, B0.pelvisDeep + 1.6), mul(hl, B0.pelvisHalf + 1.4), 10)], { cap: [true, true] });
+  // (the coat's skirts: two torn halves, open up the middle)
+  for (const [n, from, to] of [['skR', 0, 2.8], ['skL', 3.2, APRON - 1]] as const) {
+    const cols = 7, rows = hung.apron[0].map((_, r) => Array.from({ length: cols }, (_z, j) => { const a = from + ((to - from) * j) / (cols - 1), i = Math.min(APRON - 2, Math.floor(a)), p = lerp3(hung.apron[i][r], hung.apron[i + 1][r], a - i), out = norm(sub([p[0], p[1], 0], [s.pelvis[0], s.pelvis[1], 0])), last = r === hung.apron[0].length - 1; return add(at3(p, out, (j % 2 ? 1.0 : -0.1) + (r ? 0.4 : 0.8)), last ? [0, 0, -5 * (hash(j, from > 0 ? 1 : 0, 78) - 0.55)] : [0, 0, 0]); }));
+    b.loft(n, robe, rows, { open: true, back: ragIn, dk: (_i, j) => (j % 2 ? -0.1 : 0.05) });
   }
-  // ================= HIS CLOAK: a yoke over the back of his shoulders, and nine torn strips ====================================================================
+  // ================= HIS ORDER'S CLOAK, GONE TO RAGS: a mantle over the shoulders, a torn collar, nine strips ====================================================
   {
-    const N = 11, yk = (h: number, o: number, sp: number): V3[] => Array.from({ length: N }, (_, j) => { const a = (sp - (j / (N - 1)) * sp * 2) * D; return at3(at3(top, uf, -Math.cos(a) * (rd * (o > 0.9 ? 1.18 : 0.8) + o) - 0.4, ul, Math.sin(a) * (B0.shoulderHalf + o - (o < 0.5 ? 5 : 0))), uu, h); });
-    b.loft('yoke', rag, [yk(3.2, 0.2, 78), yk(1.6, 1.4, 88), yk(-3.4, 2.5, 90), yk(-7.2, 2.2, 84)], { open: true, back: ragIn, dk: (_i, j) => (j % 3 === 1 ? -0.1 : 0.03) });
+    const N = 15, mt = (h: number, ox: number, oy: number, sp: number, jag = 0): V3[] => Array.from({ length: N }, (_, j) => { const a = (sp - (j / (N - 1)) * sp * 2) * D, c = Math.cos(a); return add(at3(at3(top, uf, -c * (rd * (c > 0 ? 1.25 : 1.0) + ox) - 0.4, ul, Math.sin(a) * (B0.shoulderHalf + oy)), uu, h), mul(uu, jag ? jag * (hash(j, 4, 79) - 0.6) : 0)); });
+    b.loft('mantle', rag, [mt(4.6, 0.2, -4.9, 118, 2.4), mt(1.4, 0.0, -5.0, 122), mt(0.4, 1.4, 0.2, 132), mt(-3.0, 2.4, 2.9, 138), mt(-8.4, 2.8, 3.8, 136, 5)], { open: true, back: ragIn, dk: (i, j) => (j % 3 === 1 ? -0.1 : 0.03) + (i === 0 ? 0.05 : 0) });
+    b.loft('brooch', rim, along([{ p: at3(at3(top, uf, rd + 1.4, uu, -2.4), ul, 6.4), x: 1.7, y: 1.7 }, { p: at3(at3(top, uf, rd + 2.6, uu, -2.6), ul, 6.4), x: 1.1, y: 1.1 }], uu, 7), { cap: [true, true] });
     hung.rags.forEach((c, i) => {
-      const n = c.length - 1, rows = c.map((p, r) => { const u = r / n, tn = norm(sub(c[Math.min(n, r + 1)], c[Math.max(0, r - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.5)), tn), ac = cross(tn, o), w = 3.5 * (u < 0.55 ? 1 : 1 - 0.75 * ((u - 0.55) / 0.45) ** 1.3) * (0.85 + 0.3 * hash(i, r, 77)), tear = r === n ? 2.4 * (hash(i, 3, 78) - 0.3) : 0; return [at3(at3(p, tn, tear), ac, -w, o, -0.3), at3(p, o, 1.0), at3(at3(p, tn, -tear * 0.6), ac, w, o, -0.3)]; });
+      const n = c.length - 1, rows = c.map((p, r) => { const u = r / n, tn = norm(sub(c[Math.min(n, r + 1)], c[Math.max(0, r - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.5)), tn), ac = cross(tn, o), w = 3.0 * (u < 0.55 ? 1 : 1 - 0.7 * ((u - 0.55) / 0.45) ** 1.3) * (0.85 + 0.35 * hash(i, r, 77)), tear = r === n ? 3.4 * (hash(i, 3, 78) - 0.3) : 0; return [at3(at3(p, tn, tear), ac, -w, o, -0.3), at3(p, o, 1.0), at3(at3(p, tn, -tear * 0.6), ac, w, o, -0.3)]; });
       b.loft(`rag${i}`, rag, rows, { open: true, back: ragIn, dk: (_i, j) => (i % 2 ? -0.09 : 0.03) + (j ? -0.1 : 0.04) });
     });
   }
-  // ================= HIS ARMS =================================================================================================================================
+  // ================= HIS ARMS: wide torn sleeves, out of them forearms like roots, cut with runes ================================================================
   for (const left of [true, false]) {
-    const q = left ? 'L' : 'R', a = left ? s.shoulderL : s.shoulderR, e = left ? s.elbowL : s.elbowR, h = left ? s.handL : s.handR, ua = norm(sub(e, a)), fa = norm(sub(h, e)), ref = sq(cu, ua), sd = left ? 1 : -1;
-    b.loft(`arm${q}`, armS, along([{ p: at3(a, ua, -3.6), x: 3.2, y: 3.2 }, { p: at3(a, ua, -0.4), x: 6.4, y: 6.0 }, { p: lerp3(a, e, 0.3), x: 6.0, y: 5.5 }, { p: lerp3(a, e, 0.68), x: 4.8, y: 4.4 }, { p: lerp3(a, e, 0.97), x: 3.5, y: 3.5 }], ref, 8, 20), { cap: [true, true], dk: (i) => (i === 2 ? -0.05 : 0.02) });
-    const r2 = sq(cu, fa);
+    const q = left ? 'L' : 'R', a = left ? s.shoulderL : s.shoulderR, e = left ? s.elbowL : s.elbowR, h = left ? s.handL : s.handR, ua = norm(sub(e, a)), fa0 = norm(sub(h, e)), ref = sq(cu, ua);
+    b.loft(`arm${q}`, robe, along([{ p: at3(a, ua, -2.6), x: 2.2, y: 2.2 }, { p: at3(a, ua, -0.4), x: 4.0, y: 3.8 }, { p: lerp3(a, e, 0.4), x: 3.8, y: 3.5 }, { p: lerp3(a, e, 0.98), x: 3.5, y: 3.3 }], ref, 8, 20), { cap: [true, true], dk: (i, j) => (j % 3 === 1 ? -0.07 : 0.02) + (i === 2 ? -0.03 : 0) });
+    const wrist = !left && M.free < 0.5 ? held.grip : left && held.both > 0.6 && !M.leftUp ? held.left : h, fa = norm(sub(wrist, e), fa0), L = len(sub(wrist, e)), r2 = sq(cu, fa), kh = 1.32;
+    b.loft(`fore${q}`, foreS, along([{ p: at3(e, fa, 0.5), x: 2.7, y: 2.6 }, { p: at3(e, fa, L * 0.34), x: 2.7, y: 2.5 }, { p: at3(e, fa, L * 0.68), x: 2.1, y: 2.0 }, { p: at3(e, fa, L - 3.2), x: 1.85, y: 2.0 }], r2, 9, 20), { cap: [true, true] });
+    // (the sleeve: hangs open below the arm by its own weight, its hem in tatters)
+    const droop = Math.max(0, 1 - Math.abs(fa[2])), sl = (k0: number, r0: number, dn: number, jag: number): V3[] => { const c = add(at3(e, fa, L * k0), [0, 0, -dn * droop]); return ring(c, mul(r2, r0 + dn * 0.55 * droop), mul(cross(fa, r2), r0), 11, undefined, 20).map((p, j) => at3(p, fa, jag * (hash(j, left ? 5 : 6, 80) - 0.5))); };
+    b.loft(`sleeve${q}`, robe, [sl(-0.1, 3.4, 0, 0), sl(0.14, 4.0, 0.6, 0), sl(0.36, 4.7, 1.9, 0.6), sl(0.55, 5.3, 3.2, 4.2)], { back: ragIn, dk: (_i, j) => (j % 3 === 1 ? -0.1 : 0.03) });
     if (left) {
-      b.loft('foreL', armS, along([{ p: at3(e, fa, -1.2), x: 3.5, y: 3.5 }, { p: lerp3(e, h, 0.3), x: 5.0, y: 4.5 }, { p: lerp3(e, h, 0.62), x: 3.8, y: 3.4 }, { p: at3(h, fa, -1.4), x: 2.4, y: 2.6 }], r2, 8, 20), { cap: [true, true] });
-      b.loft('wristL', leather2, along([{ p: at3(h, fa, -3.4), x: 3.0, y: 3.1 }, { p: at3(h, fa, -1.8), x: 2.8, y: 2.9 }], r2, 8, 20), { cap: [true, true] });
-      if (M.leftUp) grip(b, 'handL', plain, h, M.leftUp, fa, 1, 1.12);
-      else if (held.both > 0.6) grip(b, 'handL', plain, held.left, held.up, fa, 1, 1.12);
-      else claw(b, 'handL', plain, at3(h, fa, -0.8), fa, norm(add(mul(cu, -0.75), mul(cf, 0.35))), 1, 1.18, 0.5 + 0.18 * Math.sin(t * 5));
-    } else {
-      // (from the elbow down: black iron, in plates run together; the flesh burning where it stops)
-      b.loft('seam', hot, along([{ p: at3(e, ua, -1.7), x: 3.7, y: 3.7 }, { p: at3(e, ua, -0.7), x: 3.8, y: 3.8 }], ref, 8, 20), {});
-      b.ball('elbowR', iron, e, mul(ua, 5.8), mul(ref, 5.8), mul(cross(ua, ref), 5.5), 4, 7, 0.04);
-      const wrist = M.free > 0.5 ? h : held.grip, wa = norm(sub(wrist, e)), r3 = sq(cu, wa), W = at3(wrist, wa, -3.4);
-      b.loft('foreR', iron, along([{ p: at3(e, wa, 1), x: 5.8, y: 5.6 }, { p: lerp3(e, W, 0.36), x: 7.6, y: 7.0 }, { p: lerp3(e, W, 0.44), x: 6.4, y: 5.9 }, { p: lerp3(e, W, 0.8), x: 6.4, y: 5.9 }, { p: W, x: 4.6, y: 4.6 }], r3, 8, 22), { cap: [true, true], dk: (i) => (i === 1 ? -0.1 : 0.02) });
-      if (M.free > 0.5) claw(b, 'handR', iron, at3(h, wa, -0.8), wa, [0, 0, -1], -1, 1.8, 0.25); else grip(b, 'handR', iron, held.grip, held.up, wa, -1, 1.75);
-      // (the anvil's horn: out over his knuckles)
-      const o = M.free > 0.5 ? wa : sq(wa, held.up), hu2 = M.free > 0.5 ? sq([0, 0, 1], wa) : held.up, w3 = cross(hu2, o), root = M.free > 0.5 ? at3(h, wa, 2.4, hu2, 2.0) : at3(at3(held.grip, o, 2.6), w3, 2.6);
-      b.loft('horn', iron, along([{ p: at3(root, o, -2.2), x: 2.9, y: 2.6 }, { p: at3(root, o, 1.2), x: 2.7, y: 2.4 }, { p: at3(root, o, 5.2, hu2, 0.6), x: 1.7, y: 1.6 }, { p: at3(root, o, 9.4, hu2, 2.2), x: 0.35, y: 0.35 }], hu2, 7, 10), { cap: [true, true] });
-    }
-    // (what was a knight's: a small bright shoulder plate, two lames, wired on over the rags)
-    if (left) {
-      const o = norm(add(mul(ul, 0.8), mul(uu, 0.75))), fr1 = sq(uf, o), sd1 = cross(o, fr1), c0 = at3(a, o, 2.6, uu, 0.8);
-      b.loft('plate', dead, [ring(at3(c0, o, 0.2), mul(fr1, 6.0), mul(sd1, 5.4), 9), ring(at3(c0, o, 2.4), mul(fr1, 4.9), mul(sd1, 4.4), 9), ring(at3(c0, o, 3.9), mul(fr1, 2.2), mul(sd1, 2.0), 9)], { cap: [false, true], dk: (_i, j) => (j % 3 === 0 ? 0.05 : -0.02) });
-      b.loft('plate2', dead, along([{ p: at3(a, ua, 2.6, ul, 1.0), x: 5.9, y: 5.4 }, { p: at3(a, ua, 5.6, ul, 1.2), x: 6.2, y: 5.7 }], ref, 8, 20), { dk: () => -0.06 });
-    }
-    void sd;
+      if (M.leftUp) grip(b, 'handL', skin, h, M.leftUp, fa, 1, kh);
+      else if (held.both > 0.6) grip(b, 'handL', skin, held.left, held.up, fa, 1, kh);
+      else claw(b, 'handL', skin, at3(h, fa, -0.8), fa, norm(add(mul(cu, -0.75), mul(cf, 0.35))), 1, 1.32, 0.42 + 0.14 * Math.sin(t * 5));
+    } else if (M.free > 0.5) claw(b, 'handR', skin, at3(h, fa, -0.8), fa, [0, 0, -1], -1, 1.32, 0.25); else grip(b, 'handR', skin, held.grip, held.up, fa, -1, kh);
   }
   // ================= HIS HEAD ==================================================================================================================================
   const [hx, hy, hz] = B0.headR, c = s.head;
-  const P = (deg: number, z: number, o = 0): V3 => at3(at3(c, fu, z * hz), ff, Math.cos(deg * D) * (hx * 1.02 + o), fl, Math.sin(deg * D) * (hy * 1.08 + o));
+  const P = (deg: number, z: number, o = 0): V3 => at3(at3(c, fu, z * hz), ff, Math.cos(deg * D) * (hx * 1.02 + o), fl, Math.sin(deg * D) * (hy * 1.06 + o));
   {
-    const eyeOn = burn > 0.12 || !m.foot ? 1 : 0, look = m.name === 'spent' ? 1 - spent : 1;
-    const face = b.stuff({ ramp: dye(FLESH7), gain: 1.2, lift: 0.0, least: 1, takes: 1, paint: (u, v, tone) => {
+    const look = m.name === 'spent' ? 1 - spent : 1;
+    const face = b.stuff({ ramp: dye(ASH8), gain: 1.35, lift: 0.06, least: 1, takes: 0.7, paint: (u, v, tone) => {
       const deg = v > 0.5 ? v * 360 - 360 : v * 360, a = Math.abs(deg), h = 1 - u;
-      if (a > 7 && a < 60 && h > 0.4 && h < 0.68) return [char, 0];
+      if (a > 9 && a < 56 && h > 0.42 && h < 0.66) return [char, 0];
       const [d] = nearest(FACE, deg, h, hx * D, hz * 2);
-      return d < 0.5 ? [hot, 3 + Math.round(Math.min(1.5, burn))] : a > 30 && a < 70 && h < 0.42 && h > 0.2 ? -1 : 0;
+      if (d < 0.55 && burn > 0.12) return [cut, 3 + Math.round(Math.min(1.6, burn))];
+      return a > 26 && a < 66 && h < 0.42 && h > 0.12 ? -1 : a > 56 && a < 80 && h > 0.4 && h < 0.5 ? 1 : 0;
     } });
-    const FR: readonly (readonly [number, number, number])[] = [[1.0, 0.5, 0.55], [0.78, 0.86, 0.88], [0.42, 1.02, 1.02], [0.24, 1.04, 1.06], [0.0, 1.02, 0.98], [-0.35, 0.98, 1.0], [-0.72, 0.82, 0.98], [-1.02, 0.5, 0.74]];
+    // (a long hollow head: the brow broad, the cheekbones out, the cheeks fallen in, the jaw narrow)
+    const FR: readonly (readonly [number, number, number])[] = [[1.0, 0.5, 0.55], [0.78, 0.86, 0.88], [0.42, 1.0, 1.0], [0.24, 1.0, 1.04], [0.0, 1.04, 0.98], [-0.35, 0.82, 0.96], [-0.72, 0.68, 0.94], [-1.1, 0.42, 0.74]];
     b.loft('face', face, FR.map(([z, wy, dx]) => ring(at3(c, fu, z * hz), mul(ff, dx * hx), mul(fl, wy * hy * 1.06), 16)), { cap: [true, true] });
-    // (a long broken nose; heavy white brows drawn down)
-    for (const q of [1, -1]) b.tri('nose', plain, at3(c, ff, hx * 0.98, fu, hz * 0.24), at3(at3(c, ff, hx * 0.96, fu, -hz * 0.36), fl, q * hy * 0.24), at3(c, ff, hx * 1.42, fu, -hz * 0.26), q > 0 ? 0.1 : -0.1);
-    // (his eyes: two of gold, deep under ONE dark line of brow)
-    const gold = b.stuff({ ramp: FIRE1, gain: 0, lift: 0.4, takes: 0, glows: true, bold: 2.2 }), browS = b.stuff({ ramp: dye(CHAR7), gain: 0.6, lift: -0.34, takes: 0.4, bold: 1.3 });
-    if (eyeOn && look > 0.3) for (const q of [1, -1]) { const p = P(q * 30, 0.08, 0.5), n = norm(sub(p, at3(c, fu, 0.08 * hz))), a = norm(cross(fu, n)); b.block('eyes', gold, p, mul(a, 1.25), mul(fu, 0.95), mul(n, 0.5), 0); }
-    // (the crack, out over his cheek and through his beard, down to his chest)
-    if (over < 0.9 && burn > 0.1) { const cr = [P(30, 0.0, 0.8), P(40, -0.28, 1.2), P(33, -0.55, 2.3), P(44, -0.85, 3.0), P(36, -1.2, 3.2), at3(top, uf, rd * 0.95, ul, 5.2, uu, -1.5)]; for (let i = 0; i + 1 < cr.length; i++) { const d = norm(sub(cr[i + 1], cr[i])), s0 = mul(norm(cross(d, ff)), 0.95 - 0.06 * i); b.quad('cheekcrack', hot, add(cr[i], s0), add(cr[i + 1], s0), sub(cr[i + 1], s0), sub(cr[i], s0), 0.05); } }
-    b.loft('brow', browS, along([-66, -40, -14, 0, 14, 40, 66].map((d) => ({ p: P(d, 0.36 + 0.13 * Math.min(1, Math.abs(d) / 40), 0.9), x: 1.0 + 0.3 * Math.cos(d * D), y: 1.0 })), fu, 6), { cap: [true, true] });
-    // --- his hair: thin over the crown, long and lank down his back
-    const HR = (z: number, from: number, kk: number, bk: number): V3[] => Array.from({ length: 11 }, (_, j) => { const a = (from + ((360 - 2 * from) * j) / 10) * D; return at3(at3(c, fu, z * hz), ff, Math.cos(a) * hx * kk - bk, fl, Math.sin(a) * hy * kk * 1.06); });
-    b.loft('hair', hair, [HR(1.2, 0, 0.55, 0.4), HR(0.95, 38, 1.16, 0.4), HR(0.46, 84, 1.42, 0.7), HR(0.0, 88, 1.62, 1.1), HR(-0.7, 96, 1.78, 1.8)], { open: true, back: hair, dk: (_i, j) => (j % 3 === 1 ? -0.14 : 0.02) });
-    hung.locks.forEach((l, i) => { const n = l.length - 1, rows = l.map((p, r) => { const u = r / n, tn = norm(sub(l[Math.min(n, r + 1)], l[Math.max(0, r - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.4)), tn), ac = cross(tn, o), w = 1.9 * (1 - 0.8 * u ** 1.6); return [at3(p, ac, -w), at3(p, o, 0.8), at3(p, ac, w)]; }); b.loft(`lock${i}`, hair, rows, { open: true, back: hair, dk: (_r, j) => (i % 2 ? -0.13 : 0.03) + (j ? -0.05 : 0.02) }); });
-    // --- his beard: thick on his jaw, and the length of it THROWN TO ONE SIDE BY THE HEAT, away from the stone
-    const BR = (z: number, wy: number, o: number): V3[] => Array.from({ length: 9 }, (_, j) => { const a = (-84 + j * 21) * D, r = 1 - 0.12 * (j % 2); return at3(at3(c, fu, z * hz), ff, Math.cos(a) * (hx * 0.94 + o) * r + 0.2, fl, Math.sin(a) * hy * wy); });
-    b.loft('beard', hair, [BR(-0.3, 1.1, 0.2), BR(-0.62, 1.26, 1.6), BR(-1.05, 1.2, 2.6), BR(-1.6, 0.9, 2.4), BR(-2.1, 0.45, 1.4)], { open: true, back: hair, cap: [false, true], dk: (_i, j) => (j % 2 ? -0.1 : 0.04) });
-    const gt0 = (M.great ?? held).head, aw = sub(c, gt0), away = sq(add(norm([aw[0], aw[1], 0]), mul(fl, 0.9)), [0, 0, 1]), loopT = m.loop ? (t / m.long) * TAU2 * 5 : t * 8;
+    for (const q of [1, -1]) b.tri('nose', skin, at3(c, ff, hx * 0.98, fu, hz * 0.26), at3(at3(c, ff, hx * 0.94, fu, -hz * 0.4), fl, q * hy * 0.24), at3(c, ff, hx * 1.42, fu, -hz * 0.3), q > 0 ? 0.12 : -0.1);
+    // (his eyes: sunk deep, burning pink)
+    const eyeS = b.stuff({ ramp: HOT7, gain: 0, lift: 0.1 + 0.16 * Math.min(1.2, burn), takes: 0, glows: true, bold: 2.4 });
+    if (look > 0.3) for (const q of [1, -1]) { const p = P(q * 31, 0.07, 0.5), n = norm(sub(p, at3(c, fu, 0.07 * hz))), a = norm(cross(fu, n)); b.block('eyes', eyeS, p, mul(a, told.shade ? 1.5 : 1.3), mul(fu, told.shade ? 1.0 : 0.95), mul(n, 0.5), 0); if (burn > 0.75) b.tri('eyes', eyeS, at3(p, fu, 0.9), at3(p, fu, -0.6), at3(at3(p, a, q * 4.2 * Math.min(1.3, burn)), fu, 2.4), -0.25); }
+    // (heavy white brows drawn down over them)
+    for (const q of [1, -1]) b.loft(`brow${q}`, hair, along([{ p: P(q * 7, 0.2, 1.1), x: 0.9, y: 1.0 }, { p: P(q * 30, 0.31, 1.3), x: 1.05, y: 1.1 }, { p: P(q * 58, 0.4, 0.9), x: 0.4, y: 0.4 }], fu, 5), { cap: [true, true], dk: () => -0.02 });
+    // --- his hair: white, thin over the crown, long and lank down his back and before his shoulders
+    const HR = (z: number, from: number, kk: number, bk: number): V3[] => Array.from({ length: 13 }, (_, j) => { const a = (from + ((360 - 2 * from) * j) / 12) * D; return at3(at3(c, fu, z * hz), ff, Math.cos(a) * hx * kk - bk, fl, Math.sin(a) * hy * kk * 1.06); });
+    b.loft('hair', hair, [HR(1.16, 0, 0.45, 0.2), HR(0.98, 22, 0.98, 0.2), HR(0.5, 66, 1.3, 0.6), HR(0.0, 76, 1.46, 1.1), HR(-0.7, 88, 1.56, 1.9), HR(-1.4, 98, 1.6, 3.0), HR(-2.1, 108, 1.55, 4.6), HR(-2.9, 122, 1.3, 5.4)], { open: true, cap: [true, false], dk: (_i, j) => (j % 3 === 1 ? -0.17 : j % 3 === 2 ? -0.05 : 0.02) + (_i < 2 ? 0 : -0.03) });
+    hung.locks.forEach((l, i) => { const n = l.length - 1, rows = l.map((p, r) => { const u = r / n, tn = norm(sub(l[Math.min(n, r + 1)], l[Math.max(0, r - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.4)), tn), ac = cross(tn, o), w = 2.0 * (1 - 0.75 * u ** 1.8); return [at3(p, ac, -w), at3(p, o, 0.9), at3(p, ac, w)]; }); b.loft(`lock${i}`, hair, rows, { open: true, dk: (_r, j) => (i % 2 ? -0.12 : 0.03) + (j ? -0.06 : 0.02) }); });
+    // --- the iron band of his order on his brow, its stone cracked through and burning
+    b.loft('band', iron, [[0.64, 1.27], [0.38, 1.33]].map(([z, kk]) => Array.from({ length: 11 }, (_, j) => { const a = (-105 + j * 21) * D; return at3(at3(c, fu, (z + (j === 0 ? 0.0 : 0)) * hz), ff, Math.cos(a) * hx * kk * 1.04 + (Math.cos(a) < 0 ? 0.8 * Math.cos(a) : 0), fl, Math.sin(a) * hy * kk * (Math.cos(a) < 0.5 ? 1.22 : 1.1)); })), { open: true, dk: (_i, j) => (j % 4 === 2 ? 0.06 : 0) });
+    { const p = P(0, 0.54, 2.2); b.block('gem', slate, p, mul(fl, 1.7), mul(fu, 1.9), mul(ff, 0.8)); for (const [y0, z0, y1, z1] of [[-0.9, 1.9, 0.5, 0.2], [0.5, 0.2, -0.3, -1.9]] as const) { const a0 = at3(at3(p, fl, y0), fu, z0, ff, 1.0), a1 = at3(at3(p, fl, y1), fu, z1, ff, 1.0), sd = mul(norm(cross(sub(a1, a0), ff)), 0.6); b.quad('gemcrack', hot, add(a0, sd), add(a1, sd), sub(a1, sd), sub(a0, sd), 0.15); } }
+    // --- HIS BEARD, TO HIS BELT: off the jaw in long lank locks, drawn together to a point
+    const ch = hung.plait, on = (u: number): V3 => { const x = clamp(u) * (ch.length - 1), i = Math.min(ch.length - 2, Math.floor(x)); return lerp3(ch[i], ch[i + 1], x - i); };
+    const BR = (z: number, wy: number, o: number): V3[] => Array.from({ length: 11 }, (_, j) => { const a = (-86 + j * 17.2) * D, r = 1 - 0.1 * (j % 2); return at3(at3(c, fu, z * hz), ff, Math.cos(a) * (hx * 0.92 + o) * r + 0.2, fl, Math.sin(a) * hy * wy); });
+    b.loft('beard', hair, [BR(-0.3, 1.0, 0.1), BR(-0.62, 1.02, 1.3), BR(-1.05, 0.98, 1.8), BR(-1.6, 0.8, 1.6)], { open: true, dk: (_i, j) => (j % 2 ? -0.1 : 0.03) });
     for (let i = 0; i < 9; i++) {
-      const g = i / 8, an = (-58 + 116 * g) * D, r0 = at3(at3(c, fu, -(0.62 + 0.42 * Math.cos(an)) * hz), ff, Math.cos(an) * hx * 1.02, fl, Math.sin(an) * hy * 0.94), L = 13 + 9 * hash(i, 5, 79) + 6 * Math.sin(Math.PI * g), sw = Math.sin(loopT + i * 0.9), n = 6;
-      const pt = Array.from({ length: n + 1 }, (_, j) => { const u = j / n; return at3(add(r0, mul(away, L * (0.72 * u ** 1.25) + 0.9 * sw * u * u * 2)), [0, 0, 1], -L * (0.74 * u - 0.34 * u * u) + 1.2 * u * u * Math.sin(loopT * 1 + i * 1.7), ff, 2.6 * Math.sin(Math.PI * u) * Math.cos(an)); });
-      b.loft(`strand${i}`, hair, along(pt.map((p, j) => ({ p, x: 1.75 * (1 - (j / n) ** 2.2) + 0.12, y: 1.35 * (1 - (j / n) ** 2.2) + 0.1 })), ff, 5), { cap: [true, true], dk: () => (i % 3 === 1 ? -0.16 : i % 3 === 2 ? 0.05 : -0.04) });
+      const g = (i - 4) / 4, front = i % 2 === 0, L = (front ? 1.0 : 0.82) - 0.26 * Math.abs(g) + 0.07 * hash(i, 5, 79), n = 6, r0 = at3(at3(c, fu, -(0.8 + 0.25 * (1 - Math.abs(g))) * hz), ff, Math.cos(g * 1.15) * hx * 0.98, fl, Math.sin(g * 1.15) * hy * 0.95);
+      const pt = Array.from({ length: n + 1 }, (_, j) => { const u = j / n, v = Math.min(1, u * L), wd = (3.9 * (1 - v) ** 0.8 + 0.5) * g, q = add(on(v), add(mul(fl, wd + 0.45 * Math.sin(v * 9 + i * 2)), mul(uf, (front ? 1.0 : 0) + 0.6 * Math.sin(Math.PI * v)))); return lerp3(r0, q, sm(u * 2.2)); });
+      b.loft(`strand${i}`, hair, along(pt.map((p, j) => ({ p, x: 1.55 * (1 - (j / n) ** 2.6) + 0.18, y: 1.35 * (1 - (j / n) ** 2.6) + 0.16 })), uf, 5, i * 20), { cap: [true, true], dk: () => (i % 3 === 1 ? -0.14 : i % 3 === 2 ? 0.04 : -0.03) });
     }
-    for (const q of [1, -1]) b.loft(`lip${q}`, hair, along([{ p: P(q * 4, -0.32, 1.2), x: 0.9, y: 0.9 }, { p: P(q * 30, -0.46, 1.6), x: 1.0, y: 0.9 }, { p: at3(P(q * 48, -0.85, 1.8), away, 2.5), x: 0.3, y: 0.3 }], fu, 5), { cap: [true, true], dk: () => 0.06 });
+    for (const q of [1, -1]) b.loft(`lip${q}`, hair, along([{ p: P(q * 5, -0.42, 1.2), x: 0.85, y: 0.9 }, { p: P(q * 28, -0.58, 1.6), x: 0.95, y: 0.9 }, { p: at3(P(q * 38, -1.2, 1.7), [0, 0, 1], -2.2), x: 0.3, y: 0.3 }], fu, 5), { cap: [true, true], dk: () => 0.06 });
   }
-  // ================= WHAT HE TOOK ================================================================================================================================
+  // ================= AT HIS BELT: a rune stone of his order, cracked, on a thong ===================================================================================
   if (!told.shade) {
-    // (a hunter's quiver, empty, across his back; a mage's crystal, dead, on a chain)
-    const q0 = at3(at3(s.ribs, uf, -(rd * 1.25 + 4.6)), ul, 1.5, uu, -7), way = norm(add(mul(uu, 0.9), mul(ul, -0.44))), x = sq(ul, way);
-    b.loft('quiver', leather2, along([{ p: at3(q0, way, -6), x: 2.5, y: 2.1 }, { p: at3(q0, way, 11), x: 3.1, y: 2.3 }], x, 7), { cap: [true, false] });
-    b.loft('quivermouth', dead, along([{ p: at3(q0, way, 9.6), x: 3.6, y: 3.0 }, { p: at3(q0, way, 12.0), x: 3.6, y: 3.0 }], x, 7), {}); b.loft('quiverin', char, along([{ p: at3(q0, way, 8), x: 3.0, y: 2.5 }, { p: at3(q0, way, 11.3), x: 3.0, y: 2.5 }], x, 7), { cap: [true, true], dk: () => -0.4 });
-    const st = hung.stone, dn = norm(sub(st[3], st[2]), [0, 0, -1]), sx = sq(cl, dn);
-    b.loft('stonechain', dead, along(st.map((p) => ({ p, x: 0.55, y: 0.55 })), cl, 4), {});
-    b.loft('crystal', dead, along([{ p: at3(st[3], dn, -0.8), x: 0.5, y: 0.5 }, { p: at3(st[3], dn, 1.2), x: 1.9, y: 1.6 }, { p: at3(st[3], dn, 3.2), x: 1.6, y: 1.4 }, { p: at3(st[3], dn, 5.2), x: 0.2, y: 0.2 }], sx, 5), { cap: [true, true] });
+    const st = hung.stone, dn = norm(sub(st[3], st[2]), [0, 0, -1]), sx = sq(cl, dn), n0 = cross(dn, sx), c0 = at3(st[3], dn, 1.6);
+    b.loft('thong', leather, along(st.map((p) => ({ p, x: 0.6, y: 0.6 })), cl, 4), {});
+    b.loft('runestone', slate, [-1.1, 1.1].map((o) => [[-1.9, -2.4], [1.6, -2.6], [2.5, -0.4], [2.0, 2.4], [-0.6, 3.0], [-2.4, 1.2]].map(([x, z]) => at3(at3(c0, sx, x), dn, z, n0, o))), { cap: [true, true] });
+    for (const o of [1.25, -1.25]) for (const [x0, z0, x1, z1] of SIGNS.water.map(([p, q, r, w]) => [p * 1.5, -q * 1.9, r * 1.5, -w * 1.9] as const)) { const a0 = at3(at3(c0, sx, x0), dn, z0, n0, o), a1 = at3(at3(c0, sx, x1), dn, z1, n0, o), sd = mul(norm(cross(sub(a1, a0), n0)), 0.5); b.quad('runestonecut', hot, add(a0, sd), add(a1, sd), sub(a1, sd), sub(a0, sd), -0.1); }
   }
-  // ================= THE TONGS, THE STONE; ITS LIGHT ON HIM =========================================================================================================
-  const face0 = M.yaw * D, across: V3 = [Math.sin(face0 + 0.5) * -1, Math.cos(face0 + 0.5), 0];
-  if (!told.noTongs) { const gt = M.great ?? held; tongs(b, iron, slate, hot, gt, across); if (!told.shade) b.bulb = { at: at3(gt.head, gt.up, 1.5, [cf[0], cf[1], 0], m.foot ? 15 : 11), r: 31 + 6 * Math.min(1.2, burn), k: 1.28 + 0.2 * Math.min(1.2, burn), ramp: word ? [1, 2, 3, 4, 5].map((i) => main[i]) : LAMP5, skip: /^(rein|jaw|rivet|stone|rune|buttend)/ }; }
+  // ================= HIS STAFF; ITS LIGHT ON HIM ===================================================================================================================
+  const face0 = M.yaw * D, across: V3 = [Math.sin(face0 + 0.15), -Math.cos(face0 + 0.15), 0];
+  if (!told.noTongs) { const gt = M.great ?? held; staff(b, wood, iron, rim, hot, gt, across, t, true, told.eye, told.shade ? 0.72 : 1); { const n7 = b.partNames(), F = (at: number): number => b.stuff({ ramp: HOT7, gain: 0, lift: at + 0.06 * Math.min(1.2, burn) - 0.3 * spent, takes: 0, glows: true, bold: 1.4 }), by: Record<string, number> = { runerim: F(0.1), runegold: F(0.33), runeheart: F(0.5) }; for (const q of b.tris) { const v = by[n7[q.g]]; if (v !== undefined) { q.m = v; great7s.push(v); } } } if (!told.shade) b.bulb = { at: gt.head, r: 27 + 7 * Math.min(1.4, burn), k: 0.56 + 0.18 * Math.min(1.4, burn), ramp: PINK5, skip: /^(staff|ring|rune|stafff)/ }; }
   const heart = lerp3(s.ribs, s.neck, 0.35);
-  if (k > 0.3) b.glows.push({ a: at3(heart, cf, 9), b: at3(s.neck, uf, 7), r: 6 + 4 * k, k: 0.55 });
-  // ================= WHAT HIS WORD DOES ROUND HIM ==================================================================================================================
-  if (word && !told.shade) wordRound(b, s, word, k, t, hot);
   if (M.boar && !told.noBoar && !told.shade) beastAir(b, fr, hot);
-  told.more?.(b, s, hot, iron, leather2);
+  told.more?.(b, s, hot, iron, leather);
   // ================= HIS DEATH: crushed in to his heart ==============================================================================================================
   if (dying) {
-    const g = implodeAt(t);
-    if (g < 1) for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => lerp3(heart, p, Math.max(0.02, g)));
+    const g = crushAt(t), n = b.partNames(), mine = (q: { g: number }): boolean => !/^(staff|ring|rune(rim|gold|heart))/.test(n[q.g]);
+    if (g <= 0.02) { const keep = b.tris.filter((q) => !mine(q)); b.tris.length = 0; b.tris.push(...keep); b.bulb = null; } else if (g < 1) for (const q of b.tris) if (mine(q)) (q as { p: unknown }).p = q.p.map((p) => { const d = sub(p, heart), a = 5 * (1 - g), c = Math.cos(a), s0 = Math.sin(a); return add(heart, mul([d[0] * c - d[1] * s0, d[0] * s0 + d[1] * c, d[2]] as V3, Math.max(0.02, g))); });
+    // (the staff stands, its fire gone down; then it topples, and rings once on the stone)
+    const out7 = 0.55 * sm((t - END.burst) / 1.2) + 0.45 * sm((t - END.staff[1] - 0.25) / 0.45), f0 = clamp((t - END.staff[0]) / (END.staff[1] - END.staff[0])), fall = f0 >= 1 ? 1 - 0.035 * Math.max(0, Math.sin((t - END.staff[1]) * 16)) * Math.exp(-(t - END.staff[1]) * 9) : f0 ** 2.6;
+    if (out7 > 0) for (const q of new Set([hot, ...great7s])) { b.stuffs[q].lift = (b.stuffs[q].lift ?? 0) * (1 - out7) - 0.34 * out7; }
+    // (across the picture and a little toward who looks, whichever side he is seen from: a staff fallen straight away from the eye still seems to stand)
+    if (fall > 0) { const O = held.butt, a = fall * 87.5 * D, e0 = told.eye ?? [1, 0, 0], eh = norm([e0[0], e0[1], 0] as V3), dx: V3 = norm([eh[1] * -0.92 + eh[0] * 0.3, eh[0] * 0.92 + eh[1] * 0.3, 0] as V3), ax = cross([0, 0, 1], dx); for (const q of b.tris) if (!mine(q)) { const r = (v: V3): V3 => { const u = v[2], w = dot(v, dx), k = dot(v, ax); return add(add(mul(dx, w * Math.cos(a) + u * Math.sin(a)), mul(ax, k)), [0, 0, u * Math.cos(a) - w * Math.sin(a)]); }; (q as { p: unknown }).p = q.p.map((p) => { const v = add(O, r(sub(p, O))); return [v[0], v[1], v[2] + 2.2 * fall] as V3; }); (q as { n: V3 }).n = r(q.n); } }
   }
+  void tick;
   return { b, hot, heart, stone: held.head };
-}
-/** The word's own doing about him: the smoke of cold, tongues of fire, bolts, drops; and for Power the heat that stands off him in splinters. */
-function wordRound(b: Solid7, s: Skeleton, w: Word, k: number, t: number, hot: number): void {
-  const heart = lerp3(s.ribs, s.neck, 0.6), [cf, cl, cu] = s.chest;
-  if (w === 'frost') {
-    const smoke = b.stuff({ ramp: ramp7('#5a6ea8', '#7c92c4', '#a2b8dc', '#c6d8ec', '#e2ecf6', '#f6fafe', '#ffffff'), gain: 1.1, lift: 0.16, takes: 0, glows: true });
-    for (let i = 0; i < 9; i++) { const u = (t * 0.95 + i / 9) % 1, a = (i * 137) * D, r = 7 + 6 * u, p = at3(at3(at3(heart, cf, Math.cos(a) * r), cl, Math.sin(a) * r * 1.1), [0, 0, 1], -4 + 24 * u), z = (1.2 + 3.4 * Math.sin(Math.PI * Math.min(1, u * 1.15))) * k; if (u < 0.92 && z > 0.5) b.ball('smoke', smoke, p, [z * 1.25, z * 0.3, 0], [-z * 0.3, z, 0], [0, 0, z * 0.8], 6, 10); }
-  } else if (w === 'flame') {
-    for (let i = 0; i < 11; i++) { const u = (t * 1.7 + hash(i, 1, 81)) % 1, a = (i * 137) * D, p0 = at3(at3(at3(heart, cf, Math.cos(a) * 9), cl, Math.sin(a) * 12), cu, 2 + 6 * hash(i, 2, 81)), h = (5 + 9 * hash(i, 3, 81)) * k * Math.sin(Math.PI * u), sw = 2.4 * Math.sin(t * 11 + i), x: V3 = [Math.cos(i), Math.sin(i), 0], p = add(p0, [0, 0, 10 * u]); if (h < 2) continue; b.tri(`tongue${i}`, hot, at3(p, x, 1.7), at3(p, x, -1.6), add(at3(p, x, sw), [0, 0, h]), 0.1 + 0.12 * (i % 3)); b.tri(`tongue${i}`, hot, at3(p, x, 0.9), at3(p, x, -0.9), add(at3(p, x, sw * 0.5), [0, 0, h * 0.55]), 0.4); }
-  } else if (w === 'lightning') {
-    const fr = Math.floor(t * 15);
-    for (let i = 0; i < 5; i++) { if (hash(i, fr, 82) > 0.72 * k) continue; let a = hash(i, fr, 83) * TAU, p = at3(at3(at3(heart, cf, Math.cos(a) * 9), cl, Math.sin(a) * 12), cu, 16 * (hash(i, fr, 84) - 0.6)); for (let j = 0; j < 4; j++) { a += (hash(j, fr + i, 85) - 0.5) * 2; const e = add(p, [Math.cos(a) * 5, Math.sin(a) * 5, 9 * (hash(j, fr * 3 + i, 86) - 0.4)]), n: V3 = [0, 0, 0.75 - 0.1 * j]; b.quad(`jump${i}`, hot, add(p, n), add(e, n), sub(e, n), sub(p, n), 0.4); p = e; } }
-  } else if (w === 'poison') {
-    for (let i = 0; i < 10; i++) { const u = (t * 1.25 + hash(i, 1, 87)) % 1, a = (i * 97 - 90) * D, p = at3(at3(at3(heart, cf, 6 + 4 * Math.cos(a)), cl, Math.sin(a) * 9), [0, 0, 1], -4 - 34 * u * u), z = 1.15 * k; if (z > 0.5) b.loft(`drop${i}`, hot, along([{ p: add(p, [0, 0, 3.2]), x: 0.2, y: 0.2 }, { p, x: z, y: z }, { p: add(p, [0, 0, -1.4]), x: 0.5, y: 0.5 }], [1, 0, 0], 5), { dk: () => -0.1 }); }
-  } else {
-    for (let i = 0; i < 10; i++) { const u = (t * 1.5 + hash(i, 4, 88)) % 1, a = (i * 137) * D, d: V3 = norm(add(add(mul(cf, Math.cos(a)), mul(cl, Math.sin(a))), [0, 0, 0.7])), p = at3(heart, d, 9 + 14 * u), z = 1.5 * (1 - u) * k; if (z > 0.35) b.block(`chip${i}`, hot, p, mul(d, z * 1.6), mul(sq([0, 0, 1], d), z * 0.6), mul(cross(d, sq([0, 0, 1], d)), z * 0.6)); }
-  }
 }
 
 /** THE BOAR'S BREATH, in torn heaps out of its snout at each snort; and the SPARKS its iron hooves strike as they come down. */
@@ -311,12 +288,13 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
   if ((B.P.limp ?? 0) > 0) return;
   const H = boarHead(B);
   let puff = -1;
-  for (const s0 of SNORTS[m.name] ?? []) for (const q of [1, -1]) for (let i = 0; i < 3; i++) {
-    const u = (t - s0 - i * 0.05) / (0.62 + 0.12 * i);
+  // (torn streaks blown down and out of each nostril: they start close, spread, thin out, break, and are gone in under half a second)
+  for (const s0 of SNORTS[m.name] ?? []) for (const q of [1, -1]) for (let i = 0; i < 5; i++) {
+    const u = (t - s0 - hash(i, q + 2, 95) * 0.07) / (0.3 + 0.1 * hash(i, q + 3, 96));
     if (u <= 0 || u >= 1) continue;
-    if (puff < 0) puff = b.stuff({ ramp: ramp7('#4a4a78', '#666a94', '#888cae', '#aaaec6', '#c8cad8', '#d8d8e2', '#ece8ea'), gain: 0.9, lift: 0.1, takes: 0.3, glows: true, soft: 0.7 });
-    const d = 6 + 30 * (1 - (1 - u) ** 2), p = add(H.at(23.4, q * (1.6 + u * 2.4), -6.8), add(mul(H.f, d), [0, 0, -5 * u + 9 * u * u + i * 1.2])), z = (1.8 + 4.8 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.1))) * (1 - 0.75 * u ** 3) * (1 - i * 0.18), a = i * 2 + q + u;
-    b.ball('puff', puff, p, [z * 1.35 * Math.cos(a), z * 1.35 * Math.sin(a), z * 0.2], [-z * Math.sin(a), z * Math.cos(a), 0], [0, 0, z * 0.75], 6, 10);
+    if (puff < 0) puff = b.stuff({ ramp: ramp7('#a4a6bc', '#b2b4c8', '#c2c4d4', '#d2d4de', '#e0e0e6', '#ecebee', '#f8f6f4'), gain: 0.4, lift: 0.3, takes: 0, glows: true });
+    const k = 1 - (1 - u) ** 2.2, fan = (i - 2) / 2, way = norm(add(H.f, add(mul(H.l, q * (0.3 + 0.12 * i)), [0, 0, 0.2 * fan - 0.12]))), root = H.at(23.4, q * 1.6, -6.8), far = (15 + 20 * hash(i, q + 4, 97)) * k, long = (5 + 15 * Math.sin(Math.PI * Math.min(1, u * 1.1))) * (0.7 + 0.5 * hash(i, 5, 98)), y = cross(way, sq([0, 0, 1], way)), x = cross(way, y), bits = u > 0.45 ? 4 : 3;
+    for (let j = 0; j < bits; j++) { const v = (j + 0.5) / bits, w = (0.62 - 0.16 * j) * (1 - 0.6 * u), L = long / bits * (0.62 - 0.3 * u), at0 = far - long * v, bow = 1.8 * Math.sin(at0 * 0.2 + i * 1.7) * u; if (at0 < 0 || w < 0.1) continue; b.block('puff', puff, add(root, add(mul(way, at0), add(mul(y, bow), [0, 0, 2.4 * u * u]))), mul(way, L), mul(x, w), mul(y, w), 0.15); }
   }
   if (m.name !== 'charge' && m.name !== 'wheel' && m.name !== 'stomp' && m.name !== 'gore') return;
   for (let i = 0; i < 4; i++) for (let back = 0; back < 4; back++) {
@@ -327,13 +305,12 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
     for (let j = 0; j < 5; j++) { const v = 0.6 + hash(i, j, 91), a = Math.PI + (hash(j, i, 92) - 0.5) * 2.4, u = back + 0.6, p: V3 = [e[0] + Math.cos(a) * v * 5 * u, e[1] + Math.sin(a) * v * 5 * u, Math.max(1, 2 + v * 5 * u - 1.3 * u * u)], d: V3 = norm([Math.cos(a), Math.sin(a), 0.9 - 0.5 * u]), z = 1.1 - 0.2 * back; b.block(`spark${i}${j}`, hot, p, mul(d, 2.6 * z), mul(sq([0, 0, 1], d), 0.75 * z), mul(cross(d, sq([0, 0, 1], d)), 0.75 * z), 0.3); }
   }
 }
-const HOT_RIM = '#ffd8e6';
-/** So much greater than he: as tall as it was over the smaller man. */
-export const SHADE_SIZE = 2.9;
-export const SHADE7 = ramp7('#2a0618', '#4c0b2c', '#74163f', '#a41f5a', '#d2306e', '#f45690', '#ff9cc0');
-/** HIS SHADE'S PLATES, dark plum to a dusty rose (its light is a small thing in its breast, not all of it), its hair paler; what is seen of its inside through the holes. */
-export const SMOKE7 = ramp7('#120a1c', '#1f1129', '#341a3a', '#4e2850', '#6e3c66', '#9a5c84', '#d49ab4'), WISP7 = ramp7('#2c2038', '#46324e', '#6a4e6c', '#94748c', '#bc9cae', '#dcc4cc', '#f6e8ea');
-const HOLLOW7 = ramp7('#0c0614', '#140a1e', '#200f2a', '#341636', '#542248', '#86385c', '#c05c7c'), RIBS7 = ramp7('#4a1236', '#8a2450', '#c8456c', '#ee7088', '#ffa090', '#ffd0a4', '#fff2d8');
+const HOT_RIM = '#ffd2e4';
+/** So much greater than he: three men high. */
+export const SHADE_SIZE = 2.35;
+/** HIS SHADE'S LIGHT: its body dark wine, thin as smoke; its edges, hands, beard and hair bright. */
+export const WINE = ramp7('#22051c', '#320823', '#460c2c', '#5e1236', '#7c1a44', '#a02858', '#cc4274'), GLARE = ramp7('#6e1440', '#9a2054', '#cc386e', '#f45c90', '#ff8cb0', '#ffbcd0', '#fff0ec');
+export const SMOKE7 = WINE, WISP7 = GLARE;
 export interface Painted { px: Px; ax: number; ay: number }
 const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: number; ax: number; ay: number } => {
   const st = stage(view, 0, 0, { w: 8, h: 8 });
@@ -346,16 +323,17 @@ const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: numbe
 const RIM = '#883d5f';
 /** Him (and his boar), as the phone shows them: a canvas no greater than what is in it. */
 export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: string | null = RIM): Painted {
-  const { m, t, M } = fr, gone = m.name === 'death' && implodeAt(t) <= 0.02, bl = gone ? null : build(fr, told);
+  const { m, t, M } = fr, bl = build(fr, { ...told, eye: stage(view, 0, 0, { w: 8, h: 8 }).eye });
   const boar = !m.foot && M.boar;
-  const grains: [V3, string, number][] = m.name === 'death' && !told.shade ? deathGrains(t, bl?.heart ?? HEART()) : [];
+  const grains: [V3, string, number][] = [];
   const pts = [...(bl ? bl.b.tris.flatMap((q) => q.p as readonly V3[]) : []), ...grains.map((g) => g[0])], can = fit(pts, view), { w: W, h: H, ax, ay } = can, st = stage(view, ax, ay, can);
   let out: Px, z: Float32Array | null = null;
   if (bl) {
     const dr = paint7(bl.b, st, [], W, H, null, null, HOT7);
     out = dr.px; z = dr.z;
+    if (!(m.name === 'death' && crushAt(t) < 0.98)) faced(out, dr, M.s, st, m.name === 'spent' ? 0.35 : 1);
     if (rim) { edge(out, rim); airy(out, dr); }
-    if (boar && ((boar.P.ash ?? 0) > 0 || (boar.P.limp ?? 0) > 0)) ashen(out, dr, boar.P.crumble ?? 0, ay, st);
+    if (boar && ((boar.P.ash ?? 0) > 0 || (boar.P.limp ?? 0) > 0)) ashen(out, dr, boar, t, st, M.held.head, M.held.butt);
   } else out = new Px(W, H);
   const F = new Map<string, readonly number[]>();
   for (const [p, c, size] of grains) {
@@ -363,6 +341,46 @@ export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: stri
     for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const x = X + i, y = Y + j, k = y * W + x; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || (z && z[k] > d + 2)) continue; out.d[k * 4] = col[0]; out.d[k * 4 + 1] = col[1]; out.d[k * 4 + 2] = col[2]; out.d[k * 4 + 3] = 255; }
   }
   return { px: out, ax, ay };
+}
+/** HIS FACE, painted on his head by where on it each dot is (as November's was: endless_boss.ts head), and turned a little up to the eye so that it is seen: hair parted back from the brow; the iron band
+ * across it, its stone burning; under it two eyes set clear, burning; ashen cheekbones, the hollows under them, a long nose; a hard mouth in the beard. */
+function faced(out: Px, d: { piece: Int32Array; names: readonly string[] }, s: Skeleton, st: Stage, burn: number): void {
+  const e = st.eye, u0 = s.face[2], turn = (() => { const q = norm([e[0] - u0[0] * dot(e, u0), e[1] - u0[1] * dot(e, u0), e[2] - u0[2] * dot(e, u0)] as V3), a = Math.atan2(dot(q, s.face[1]), dot(q, s.face[0])); return Math.sign(a) * Math.min(16 * D, Math.abs(a) * 0.4); })(), f0 = norm(add(mul(s.face[0], Math.cos(turn)), mul(s.face[1], Math.sin(turn)))), l0 = norm(add(mul(s.face[1], Math.cos(turn)), mul(s.face[0], -Math.sin(turn)))), [hx, hy, hz] = WN_BODY.headR, c = s.head;
+  if (dot(f0, e) < 0.02) return;
+  // (up toward the eye by a sixth of a right angle)
+  const A = 17 * D, up1 = norm(sub(e, mul(l0, dot(e, l0)))), side = dot(cross(f0, up1), l0) > 0 ? 1 : -1, lean = Math.min(A, Math.acos(clamp(dot(f0, up1), -1, 1)) * 0.6) * side, ff = norm(add(mul(f0, Math.cos(lean)), mul(cross(l0, f0), Math.sin(lean)))), fu = norm(cross(ff, l0)), up = dot(fu, u0) < 0 ? mul(fu, -1) : fu, W = out.w, H = out.h;
+  const head = d.names.map((n) => /^(face|nose|eyes|brow|band|gem|lip|hair|beard|lock|strand)/.test(n)), Z = new Map<number, [number, number, number, number]>(), [cx, cy] = st.at(c), R = [hx * 1.12, hy * 1.16, hz * 1.04];
+  const ax = [mul(ff, R[0]), mul(l0, R[1]), mul(up, R[2])], O = [ax[0], ax[1], ax[2]].map((v) => { const q = st.at(add(c, v)); return [q[0] - cx, q[1] - cy, dot(v, e)] as const; });
+  for (let i = 0; i <= 64; i++) for (let j = 0; j < 96; j++) {
+    const z = -1 + i / 32, r = Math.sqrt(Math.max(0, 1 - z * z)), a = -Math.PI / 2 + (Math.PI * j) / 95, x = Math.cos(a) * r, y = Math.sin(a) * r, n = add(add(mul(ff, x / R[0]), mul(l0, y / R[1])), mul(up, z / R[2]));
+    if (dot(n, e) <= 0) continue;
+    const X = Math.round(cx + x * O[0][0] + y * O[1][0] + z * O[2][0]), Y = Math.round(cy + x * O[0][1] + y * O[1][1] + z * O[2][1]), near = x * O[0][2] + y * O[1][2] + z * O[2][2];
+    if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) continue;
+    const k = Y * W + X, was = Z.get(k); if (!was || near > was[0]) Z.set(k, [near, x, y, z]);
+  }
+  const set = (k: number, q: RGB): void => { out.d[k * 4] = q[0]; out.d[k * 4 + 1] = q[1]; out.d[k * 4 + 2] = q[2]; out.d[k * 4 + 3] = 255; };
+  for (const [k, [, x, y, z]] of Z) {
+    if (d.piece[k] < 0 || !head[d.piece[k]]) continue;
+    const a = Math.abs(y), left = st.at(add(c, mul(l0, y)))[0] < cx ? 1 : 0, lit = left ? 1 : 0;
+    if (x < 0.12 || z > 0.66 || a > 0.84 || z < -0.74) continue;
+    if (z > 0.36) { set(k, a < 0.15 ? HOT7[burn > 0.5 ? 5 : 3] : IRON7[z > 0.55 ? 5 : lit ? 3 : 2]); continue; }
+    if (z > 0.0) {
+      set(k, a <= 0.13 ? ASH8[z > 0.22 ? 1 : lit ? 5 : 4] : a < 0.66 ? ASH8[0] : ASH8[2]); continue;
+    }
+    if (a < 0.13 && z > -0.34) { set(k, ASH8[lit ? 5 : 4]); continue; }
+    if (z > -0.42) { set(k, a > 0.72 ? ASH8[1] : z > -0.2 ? ASH8[lit ? 4 : 3] : ASH8[a > 0.4 ? 1 : lit ? 3 : 2]); continue; }
+    if (z > -0.6 && a < 0.3 && z < -0.48) { set(k, ASH8[0]); continue; }
+    set(k, HAIR7[lit ? 5 : 3]);
+  }
+  // (his eyes last, dot by dot: two points of white-gold, pink round them; the farther one narrower)
+  const E = [1, -1].map((q) => { const n = [0.9, q * 0.37, 0.14] as const, v = add(add(mul(ax[0], n[0]), mul(ax[1], n[1])), mul(ax[2], n[2])), w = st.at(add(c, v)); return { x: Math.round(w[0]), y: Math.round(w[1]), see: dot(norm(add(add(mul(ff, n[0] / R[0]), mul(l0, n[1] / R[1])), mul(up, n[2] / R[2]))), e) }; });
+  for (const [i, q] of E.entries()) {
+    if (q.see < 0.12) continue;
+    const other = E[1 - i], o = Math.sign(q.x - other.x) || 1, wide = q.see > 0.45 && Math.abs(q.x - other.x) > 3;
+    const dab = (X: number, Y: number, c7: RGB): void => { const k = Y * W + X; if (out.d[k * 4 + 3] && d.piece[k] >= 0 && head[d.piece[k]]) set(k, c7); };
+    if (wide) dab(q.x + o, q.y, burn > 0.5 ? HOT7[6] : HOT7[2]);
+    dab(q.x, q.y, burn > 0.5 ? HOT7[6] : HOT7[3]); dab(q.x, q.y + 1, HOT7[burn > 0.5 ? 3 : 1]); if (wide) { dab(q.x + o, q.y + 1, HOT7[burn > 0.5 ? 3 : 1]); dab(q.x + 2 * o, q.y, HOT7[burn > 0.5 ? 3 : 1]); dab(q.x + 3 * o, q.y - 1, HOT7[burn > 0.5 ? 2 : 0]); }
+  }
 }
 /** WHAT IS ONLY AIR about him (breath, smoke, sparks, drops) has no edge of the enemy's round it; breath and smoke are seen through. */
 function airy(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: Int32Array }): void {
@@ -372,7 +390,7 @@ function airy(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: 
   for (let k = W * 2 + 2; k < W * (out.h - 2) - 2; k++) {
     if (!out.d[k * 4 + 3]) continue;
     const q = at(k);
-    if (q === 2) out.d[k * 4 + 3] = 168;
+    if (q === 2) out.d[k * 4 + 3] = 190;
     if (q >= 0) continue;
     let air = false, body = false;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const w = at(k + j * W + i); if (w > 0) air = true; else if (w === 0) body = true; }
@@ -381,66 +399,43 @@ function airy(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: 
 }
 let HEART0: V3 | null = null;
 const HEART = (): V3 => (HEART0 ??= [-4, 0, 48]);
-/** THE DEAD BOAR: no pink edge on it any more; and as his ring meets its ash it goes in flakes, from its back down. */
-function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: Int32Array }, cr: number, ay: number, st: Stage): void {
-  void st;
-  const W = out.w, H = out.h, is = d.names.map((n) => n.startsWith('boar')), mine = (k: number): number => (d.stuff[k] < 0 || d.piece[k] < 0 ? 0 : is[d.piece[k]] ? 1 : 2);
+/** THE DEAD BOAR: no pink edge on it any more. First the fire of its signs runs out of it over the floor to him, up his staff and into the ring; then it goes grey from the legs up, and falls in on
+ * itself as ash. */
+const FIRE_RUNS = [1.0, 2.05] as const;
+const ASHES = [[44, 40, 52], [68, 63, 74], [94, 88, 97], [122, 116, 122], [150, 144, 147], [178, 172, 172], [206, 200, 197]] as const;
+/** (for the words' own pictures, tools/wsboss_look_bake.ts: only the boar's ash, `part` 1 all but its tusks, 2 its tusks alone) */
+export const ASH = { part: 0 };
+function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: Int32Array; tone: ArrayLike<number> }, B: BoarN, t: number, st: Stage, head: V3, butt: V3): void {
+  const W = out.w, H = out.h, cr = B.P.crumble ?? 0, ash = B.P.ash ?? 0, is = d.names.map((n) => n.startsWith('boar')), burns = d.names.map((n) => /sign|vein|eye|flare/.test(n)), mine = (k: number): number => (d.stuff[k] < 0 || d.piece[k] < 0 ? 0 : is[d.piece[k]] ? 1 : 2);
+  // (from its hooves to its back, on the picture; and its floor)
+  const [ax, ay] = st.at(boarPt(B, [0, 0, 6])), [bx, by] = st.at(boarPt(B, [0, 0, 36])), L2 = Math.max(260, (bx - ax) ** 2 + (by - ay) ** 2);
+  let low = 0;
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const k = y * W + x;
     if (!out.d[k * 4 + 3]) continue;
     const q = mine(k);
     if (q === 2) continue;
-    if (q === 0) { let b = 0, o = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const w = mine(k + j * W + i); if (w === 1) b++; else if (w === 2) o++; } if (!b || o) continue; if (d.stuff[k] < 0 && (out.d[k * 4] > 90 || cr > 0)) out.d[k * 4 + 3] = 0; continue; }
-    if (cr > 0 && 0.55 * hash(x >> 2, y >> 1, 9011) + 0.45 * clamp(1 - (ay - y) / 110) < cr * 1.3 - 0.05) out.d[k * 4 + 3] = 0;
+    if (q === 0) { let b = 0, o = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const w = mine(k + j * W + i); if (w === 1) b++; else if (w === 2) o++; } if (!b || o) continue; if (d.stuff[k] < 0 && (out.d[k * 4] > 90 || cr > 0 || ash > 0)) out.d[k * 4 + 3] = 0; continue; }
+    low = Math.max(low, y);
+    const up = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2), grey = ash * 1.45 - 0.16 - up - 0.16 * (hash(x >> 1, y >> 1, 9012) - 0.5);
+    if (grey <= 0) continue;
+    if (grey < 0.05 && ash < 0.98) { const c = HOT7[hash(x, y >> 1, 9013) < 0.4 ? 4 : 2]; out.d[k * 4] = c[0]; out.d[k * 4 + 1] = c[1]; out.d[k * 4 + 2] = c[2]; continue; }
+    const l = (out.d[k * 4] * 0.35 + out.d[k * 4 + 1] * 0.45 + out.d[k * 4 + 2] * 0.2) / 255, c = burns[d.piece[k]] ? ASHES[0] : ASHES[Math.max(0, Math.min(6, Math.round(0.7 + l * 6.2 - (hash(x >> 1, y >> 1, 9014) < 0.14 ? 1 : 0))))];
+    out.d[k * 4] = c[0]; out.d[k * 4 + 1] = c[1]; out.d[k * 4 + 2] = c[2];
   }
-}
-/** HIS SHADE: he, three men high, MADE OF THE SAME FLAT PIECES WITH EDGES AS HE IS, AND SEEN THROUGH BECAUSE PIECES OF IT ARE MISSING: holes in its rags, plates that no longer meet, a cage
- * of ribs with the light in it, and from the thighs down fewer and fewer of it. In its right fist THE ANVIL'S HAMMER (his word Power's own). `grow` how far it is risen. Its anchor is his floor point. */
-export function paintShadeN(fr: WnFrame, t: number, view: PaintView, grow = 1, lean = 0): Painted {
-  const s = fr.M.s, H = fr.M.held, { b } = build(fr, { shade: true, noBoar: true, noTongs: true }), O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
-  const off: V3 = [Math.cos(a) * far + lean, Math.sin(a) * far, SHADE.up * grow], nm = (): string[] => b.partNames(), [cf, cl, cu] = s.chest;
-  for (const q of b.stuffs) {
-    if (q.glows) { q.ramp = RIBS7; q.lift = 0.1; continue; }
-    const pale = q.ramp === HAIR7;
-    q.ramp = pale ? WISP7 : SMOKE7; q.paint = undefined; q.gloss = undefined; q.least = undefined; q.edge = true; q.gain = 1.5; q.lift = pale ? 0.02 : -0.05; q.takes = 0.9; q.whole = 8;
+  if (ASH.part) { for (let k = 0; k < W * H; k++) if (mine(k) !== 1 || /tusk/.test(d.names[d.piece[k]]) !== (ASH.part === 2)) out.d[k * 4 + 3] = 0; return; }
+  // (THE WIND TAKES IT, over the rim, the curve of its tusks last: a picture of its own by then, ws_anew_paint.gd "scorch"; here it is no more)
+  if (cr > 0) for (let k = 0; k < W * H; k++) if (mine(k) === 1) out.d[k * 4 + 3] = 0;
+  // --- the fire: three torn threads from the sign on its plate, along the floor, up him to the ring
+  const u = (t - FIRE_RUNS[0]) / (FIRE_RUNS[1] - FIRE_RUNS[0]);
+  if (u <= 0 || u >= 1) return;
+  // (down off its shoulder, in a long bend over the floor to the staff's foot, and up it to the ring)
+  const S0 = st.at(boarPt(B, [9, 0, 34])), S3 = st.at([butt[0], butt[1], 0]), S4 = st.at(head), S1: [number, number] = [S0[0] + (S3[0] - S0[0]) * 0.25, Math.max(S0[1], S3[1]) + 7], S2: [number, number] = [S0[0] + (S3[0] - S0[0]) * 0.75, Math.max(S0[1], S3[1]) + 5];
+  const at = (v: number): [number, number] => { if (v > 0.68) { const e = clamp((v - 0.68) / 0.32); return [S3[0] + (S4[0] - S3[0]) * e, S3[1] + (S4[1] - S3[1]) * e]; } const e = v / 0.68, a = (1 - e) ** 3, b = 3 * e * (1 - e) ** 2, c = 3 * e * e * (1 - e), f = e ** 3; return [a * S0[0] + b * S1[0] + c * S2[0] + f * S3[0], a * S0[1] + b * S1[1] + c * S2[1] + f * S3[1]]; };
+  const put = (x: number, y: number, c: number, a = 255): void => { x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return; const k = (y * W + x) * 4; out.d[k] = HOT7[c][0]; out.d[k + 1] = HOT7[c][1]; out.d[k + 2] = HOT7[c][2]; out.d[k + 3] = a; };
+  for (let n = 0; n < 3; n++) {
+    const h0 = u * 1.5 - n * 0.09, t0 = h0 - 0.55;
+    for (let i = 0; i <= 260; i++) { const v = i / 260; if (v > h0 || v < t0) continue; const e = (v - t0) / 0.55, [x, y] = at(v), w = (Math.sin(v * 21 + n * 2.1 + t * 9) * 5 + (n - 1) * 5) * Math.sin(Math.PI * Math.min(1, v / 0.68)), r = e * 1.7; if (e < 0.45 && hash(i >> 3, n + Math.floor(t * 15), 9016) < 0.5 - e) continue; for (let o = -2; o <= 2; o++) { const q = Math.abs(o); if (q > r + 0.4) continue; put(x + w * 0.35, y + w * 0.5 + o, q < 0.6 ? (e > 0.5 ? 6 : 4) : q < 1.6 ? (e > 0.6 ? 5 : 3) : 2); } if (hash(i, n, 9017) < 0.05) put(x + w * 0.35 + 3 * (hash(i, 1, 9018) - 0.5), y + w * 0.5 - 3 - 6 * hash(i, 2, 9018), 4); }
   }
-  const inside = b.stuff({ ramp: HOLLOW7, gain: 1.1, lift: -0.16, takes: 1.3, whole: 8 });
-  // --- the pieces that are gone (a quad's two halves share one way of facing)
-  const names = nm(), nth = new Map<number, number>(), keep: typeof b.tris = [];
-  let last: V3 | null = null, lost = false;
-  for (const q of b.tris) {
-    const n = names[q.g];
-    if (q.n !== last) {
-      last = q.n;
-      const i = nth.get(q.g) ?? 0; nth.set(q.g, i + 1);
-      const z = (q.p[0][2] + q.p[1][2] + q.p[2][2]) / 3, r = hash(i, q.g, 4711), chest = n === 'chest';
-      const gone = /^(horn|seam|cheekcrack|quiver|belt)/.test(n) ? 1 : /^(face|brow|eyes|nose|beard|lip|hand)/.test(n) ? 0 : n === 'hair' ? (z > s.head[2] + 2 ? 0 : 0.4) : /^(strand|lock)/.test(n) ? 0.1 : chest ? 0.56 : /^rag/.test(n) ? 0.34 : /^yoke/.test(n) ? 0.18 : /^(arm|fore|elbow|plate|wrist)/.test(n) ? 0.2 : 0.3;
-      lost = r < Math.max(gone, gone < 1 && z < 34 ? 1 - ((z + 4) / 38) ** 1.4 : 0);
-    }
-    if (lost) continue;
-    if (!b.stuffs[q.m].glows && !/^(hair|beard|strand|lock|lip)/.test(n)) q.back = inside;
-    keep.push(q);
-  }
-  // (each plate drawn in a little from its neighbours: its two halves together, about the middle of all four corners)
-  for (let i = 0; i < keep.length; i++) {
-    const q = keep[i], e = keep[i + 1], n = names[q.g];
-    if (/^(face|brow|eyes|nose|hand|hair|beard|lip|strand)/.test(n)) continue;
-    const pair = e && e.n === q.n && e.g === q.g, pts = pair ? [q.p[0], q.p[1], q.p[2], e.p[2]] : q.p, c = mul(pts.reduce((x, p) => add(x, p), [0, 0, 0] as V3), 1 / pts.length), g = (p: V3): V3 => lerp3(c, p, 0.9);
-    (q as { p: unknown }).p = q.p.map(g); if (pair) { (e as { p: unknown }).p = e.p.map(g); i++; }
-  }
-  b.tris.length = 0; b.tris.push(...keep);
-  // --- the cage of its ribs, and its back's bones, light in them
-  const glow = b.stuff({ ramp: RIBS7, gain: 0.5, lift: 0.06, takes: 0, glows: true, bold: 1.2 }), rd = B0.ribDeep, rh = B0.ribHalf;
-  for (let i = 0; i < 5; i++) { const u = i / 4, c = lerp3(at3(s.ribs, cu, -5), at3(s.neck, cu, -4), u), w = 0.72 + 0.2 * Math.sin(Math.PI * (0.25 + 0.6 * u)); for (const q of [1, -1]) b.loft(`rib${i}${q}`, glow, along([12, 48, 88, 128, 168].map((d, j) => ({ p: at3(at3(at3(c, cf, Math.cos(d * D) * (rd + 1) * w), cl, q * Math.sin(d * D) * (rh + 1) * w), cu, -2.4 * Math.cos(d * D)), x: 0.72 - 0.09 * j, y: 0.95 - 0.1 * j })), cu, 4), { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.18 : 0.08) }); }
-  for (let i = 0; i < 6; i++) b.block(`spine${i}`, glow, at3(lerp3(s.waist, s.neck, i / 6), cf, -rd * 0.62), mul(cf, 1.3), mul(cl, 1.5), mul(cu, 1.35), -0.2);
-  for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => add(add(mul(sub(p, O), k), O), off));
-  b.glows.length = 0;
-  // --- the hammer: as great and as heavy as when it falls (wsboss_look.ts `great`), its haft through the fist
-  { const P = (p: V3): V3 => add(add(mul(sub(p, O), k), O), off), up = H.up, from = b.stuffs.length, haft = 96, kk = 1.25; great(b, at3(P(H.grip), up, (haft - 46) * kk), up, sq([Math.cos(fr.M.yaw * D), Math.sin(fr.M.yaw * D), -0.2], up), 0.35, kk, haft); for (const q of b.stuffs.slice(from)) if (!q.glows) { q.lift = (q.lift ?? 0) - 0.2; q.shine = 0; q.takes = 0.5; } else if (q.gain) q.lift = -0.24; }
-  b.bulb = { at: add(add(mul(sub(lerp3(s.ribs, s.neck, 0.35), O), k), O), off), r: 17 * k, k: 1.25, ramp: [0, 1, 2, 3, 4].map((i) => RIBS7[i]), skip: /^(rib|spine|chest)/ };
-  const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = dr.px;
-  // (how it comes apart and gathers is its shader's: godot/scripts/act3/ws_anew_shade.gd)
-  void t;
-  return { px: out, ax: can.ax, ay: can.ay };
 }
 void len;
