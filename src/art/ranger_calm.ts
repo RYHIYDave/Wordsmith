@@ -1,8 +1,8 @@
 // THE RANGER IN THE PAINT OF THE OTHER TEN, behind a switch that is OFF (`RANGER_CALM`; it needs `RANGER_ANEW` on as well). HE is not touched: the same scout in the same things (art/ranger_anew.ts), on
 // his own bones, in his own pose, of his own size. Only the brush is another: large flat pieces under the one hard light, each stuff in three to five clear tones, a dark line only where one form lies over
 // another. It takes what paintRangerAnew takes and gives what that gives.
-//   WHAT IS LARGE NOW: his tunic ends in seven leaves, each folded once down its middle; its body, its short caps and his lime sleeves are three things apart; his cloak falls in eight long planes, each of one
-//   tone from the shoulder to the hem; a boot is a shaft, a cuff and a foot; his bow one clean limb up and one down. His face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
+//   WHAT IS LARGE NOW: his tunic ends in seven leaves, each folded once down its middle; its body, its short caps and his lime sleeves are three things apart; his cloak falls in six long planes, each of one
+//   tone from the shoulder to the hem, light at its one side and dark at its other; a boot is a shaft, a cuff and a foot; his bow one clean limb up and one down. His face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
 //   LEFT OUT, as at his size they were only dots: the lacing of the tunic, the straps of his bracers, the thread over the cloak's hem, the cords round the bow's limbs, the seam of the boots, the pouch at his belt.
 //   NOT YET HERE (he only stands): the arrow's ghost, the snare, the horn, the squirrel, his six other bows. They are in art/ranger_anew.ts and come with his moves.
 import type { Light } from '../engine/px';
@@ -51,13 +51,13 @@ const floor = (p: V3, z = 0): V3 => (p[2] < z ? [p[0], p[1], z] : p);
 const bez = (a: V3, c: V3, b: V3, k: number): V3 => add(add(mul(a, (1 - k) * (1 - k)), mul(c, 2 * k * (1 - k))), mul(b, k * k));
 
 /**
- * HIS FACE, by how far round he is turned from who looks on (degrees). 1 to 6: his skin's tones; K: the dark of an eye and of his mouth; w: the light in it; B b h: his brows and his moustache, brown, in
- * three tones. The cap's shade lies over his brow in one band; the moustache is the thing to know him by, so it is as dark as his hair and nothing else in his face is.
+ * HIS FACE, by how far round he is turned from who looks on (degrees). 1 to 6: his skin's tones (2: the cap's shade over his brow); K: the dark of an eye; w: the light in it; B b h: his hair, his brows and
+ * his moustache, brown, in three tones. A dot is laid only where his face is seen (`Solid7.dot`): what stands before it hides it, and his outline stays the solid's.
  */
 const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
-  '-45': { x: -6, y: -3, rows: ['...22222', '45bbb5bb', '455wK5K3', '45555643', '44545664', '44hhhhb.', '4hhhhhb.', '4h4554b.', '..4544..'] },
-  '0': { x: -5, y: -3, rows: ['222222222', '5bbb5bbb3', '4wK555Kw3', '.55565443', '.55466443', '.4hhhhhb3', '.hhhhhhhb', '.h45554b.', '..45554..', '...444...'] },
-  '45': { x: -3, y: -3, rows: ['.222....', '.bb5bbb.', '.5K5Kw54', '.5655554', '.6655554', '.hhhhh54', '.hhhhhh4', '..4554h3', '..45543.', '...443..'] },
+  '-45': { x: -7, y: -3, rows: ['BBb.22222', 'Bb5bbb5bb', 'Bb55wK5K3', 'Bb5555643', '.b4545664', '.44hhhhb.', '.4hhhhhb.', '..h4554b.', '...4544..'] },
+  '0': { x: -5, y: -5, rows: ['bb', 'bb', '222222222', '5bbb5bbb3', '4wK555Kw3', '.55565443', '.55466443', '.4hhhhhb3', '.hhhhhhhb', '.h45554b.', '..45554..', '...444...'] },
+  '45': { x: -3, y: -3, rows: ['.222....', '.bb5bbb.', '.5K5Kw54bBBB', '.5655554b43B', '.6655554b54B', '.hhhhh54b43.', '.hhhhhh43...', '..4554h3', '..45543.', '...443..'] },
   '90': { x: -2, y: -2, rows: ['..2....', '..5bb..', '..5Kw54', '.655554', '.645554', '..hhh54', '..hhhh4', '..55h54', '..5554.'] },
   '-90': { x: -3, y: -2, rows: ['..22...', '4bbb...', '4wK4...', '44445..', '44443..', '4hhhb..', '4hhhh..', '34h44..', '.3444..'] },
 };
@@ -229,7 +229,7 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     const COLS = [92, 122, 150, 178, 206, 238, 268], FOLD = [0.2, 1.1, -0.9, 1.1, -0.9, 1.1, 0.2], DEEP = [0, 0.1, -0.16, 0.1, -0.16, 0];
     const G = ROWS.map((r, ri) => COLS.map((deg, ci) => {
       const fold = FOLD[ci] * r.k, sway = ri === 3 ? Math.sin((wind + ci / COLS.length) * Math.PI * 2) * 0.4 : 0;
-      return sum(r.c, mul(r.on ? cf : f, Math.cos(deg * D) * (r.u + fold)), mul(r.on ? cl : l, Math.sin(deg * D) * (r.v + fold * 0.6 + sway)));
+      return sum(r.c, mul(r.on ? cf : f, Math.cos(deg * D) * (r.u + fold)), mul(r.on ? cl : l, Math.sin(deg * D) * (r.v + fold * 0.6 + sway)), ri === 3 ? [0, 0, FOLD[ci] > 0.5 ? -1.5 : 0.3] : [0, 0, 0]);
     }));
     for (let c = 0; c + 1 < COLS.length; c++) {
       // (each fold one plane, of one tone, from under the hood to the hem)
@@ -267,7 +267,7 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       [0.75, [[0.8, 0], [0.74, 0.36], [0.5, 0.74], [0.1, 0.9], [-0.5, 0.75], [-0.9, 0]]],
       [0.2, [[0.98, 0], [0.94, 0.4], [0.72, 0.82], [0.1, 0.96], [-0.5, 0.8], [-0.95, 0]]],
       [-0.2, [[0.96, 0], [0.92, 0.4], [0.72, 0.84], [0.1, 0.94], [-0.5, 0.75], [-0.92, 0]]],
-      [-0.7, [[0.92, 0], [0.84, 0.4], [0.6, 0.74], [0.0, 0.8], [-0.4, 0.55], [-0.75, 0]]],
+      [-0.7, [[0.92, 0], [0.84, 0.4], [0.58, 0.68], [0.0, 0.7], [-0.4, 0.5], [-0.75, 0]]],
       [-1.2, [[0.8, 0], [0.64, 0.28], [0.36, 0.42], [-0.05, 0.44], [-0.3, 0.3], [-0.45, 0]]],
     ];
     b.loft('face', skin, RINGS.map(([u, r]) => [...r.map(([f, l]) => H(f, l, u)), ...r.slice(1, 5).reverse().map(([f, l]) => H(f, -l, u))]), { cap: [true, true] });

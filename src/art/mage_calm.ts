@@ -2,7 +2,7 @@
 // her own bones, in her own pose, of her own size. Only the brush is another: large flat pieces under the one hard light (art/anew_solid.ts), each stuff in three to five clear tones, a dark line only where
 // one form lies over another. It takes what paintMageAnew takes and gives what that gives.
 //   WHAT IS LARGE NOW: her hat is three bands of light from its brim to its bent tip; her skirt twelve planes, each of one tone from the belt to the band of light at its hem; her cape a roll round her neck and
-//   ten planes that end in five points; her hair a few heavy locks; a braid two turns; her staff one lit side and one dark. Her face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
+//   ten planes that end in five points; her hair six heavy locks; a braid two turns; her staff one lit side and one dark. Her face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
 //   LEFT OUT, as at her size they were only dots: the dents and the patch of her hat, the lacing of her sleeves, the straps of her plates, the pouch, the belt's tongue, the cape's clasp, the cord on her staff.
 //   NOT YET HERE (she only stands): the streak, the sparks, the light in her hand, the book, the ring on the floor, her six other staffs. They are in art/mage_anew.ts and come with her moves.
 import type { Light } from '../engine/px';
@@ -58,7 +58,7 @@ const floor = (p: V3, z = 0): V3 => (p[2] < z ? [p[0], p[1], z] : p);
 const bez = (a: V3, c: V3, b: V3, k: number): V3 => add(add(mul(a, (1 - k) * (1 - k)), mul(c, 2 * k * (1 - k))), mul(b, k * k));
 const nearestOn = (p: V3, a: V3, b: V3): V3 => { const ab = sub(b, a); return add(a, mul(ab, clamp(dot(sub(p, a), ab) / (dot(ab, ab) || 1)))); };
 
-/** HER FACE, by how far round she is turned from who looks on (degrees). 1 to 6: her skin's tones; K: the dark of an eye; w: the light in it; B b: her brows, of her hair; m: her mouth. */
+/** HER FACE, by how far round she is turned from who looks on (degrees). 1 to 6: her skin's tones; K: the dark of an eye; w: the light in it; h b B: her hair swept over her brow, and her brows; m: her mouth. */
 const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
   '-45': { x: -4, y: -5, rows: ['hhhhhbb', 'hhhb33b', 'hb44443', '5BBB5BB', '55wK5K.', '555564.', '555463.', '455mm..', '44554..', '.3443..'] },
   '0': { x: -3, y: -5, rows: ['hhhhhbb', 'hhhb33b', 'hb44443', 'BB554BB', 'wK554Kw', '5556443', '.55634.', '.4mmm3.', '..543..'] },
@@ -94,10 +94,10 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   const boot = b.stuff({ ramp: BOOT, gain: 1.35, lift: 0.04, steps: [2, 2, 2, 3, 3, 5, 5], whole: 7, seam: 0.7, takes: 0 });
   const glove = b.stuff({ ramp: GLOVE, gain: 1.3, lift: 0.04, steps: [2, 2, 2, 3, 3, 5, 5], whole: 4, seam: 0.5, takes: 0 });
   const hose = b.stuff({ ramp: HOSE, gain: 1.2, lift: 0.0, steps: [2, 2, 2, 3, 3, 4, 4], whole: 6, takes: 0 });
-  const belt = b.stuff({ ramp: BELT, gain: 1.3, lift: 0.04, steps: [2, 2, 2, 3, 4, 5, 5], whole: 4, seam: 0.5, takes: 0 });
+  const belt = b.stuff({ ramp: BELT, gain: 1.3, lift: 0.0, steps: [2, 2, 2, 3, 3, 4, 4], whole: 4, seam: 0.5, takes: 0 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.4, lift: 0.04, steps: [2, 2, 3, 3, 4, 4, 5], least: 2, whole: 4, seam: 0.5, takes: 0 });
   const wood = b.stuff({ ramp: WOOD, gain: 1.6, lift: 0.04, steps: [3, 3, 3, 3, 5, 5, 5], least: 2, whole: 6, bold: 1.6, takes: 0 });
-  const gem = b.stuff({ ramp: GEM, gain: 1.5, lift: -0.08, steps: [1, 1, 3, 3, 3, 5, 5], least: 2, whole: 5, bold: 1.5, takes: 0, glows: true });
+  const facet = [1, 1, 1, 1, 1, 1], gem: number = b.stuff({ ramp: GEM, least: 2, whole: 5, bold: 1.5, takes: 0, glows: true, paint: (_u, v, t) => (t < 1 ? 0 : [gem, facet[Math.min(5, Math.floor(v * 6))]]) });
   const glow = b.stuff({ ramp: GLOW, gain: 0.8, lift: 0.14, steps: [2, 2, 3, 3, 4, 5, 6], whole: 3, bold: 1.7, takes: 0, glows: true });
   const white = b.stuff({ ramp: ramp7(...Array.from({ length: 7 }, () => '#ffffff')), takes: 0, glows: true, bold: 1.8 });
   const ink = b.stuff({ ramp: INK7, takes: 0 }), rose = b.stuff({ ramp: HAIR, takes: 0 }), lips = b.stuff({ ramp: ramp7(...Array.from({ length: 7 }, () => '#a23454')), takes: 0 }), mark = b.stuff({ ramp: SKIN, takes: 0 }), pale = b.stuff({ ramp: ramp7('#5a4a66', '#8a7a8c', '#b8aab0', '#dccfc8', '#f2e8dc', '#fff8ea', '#ffffff'), takes: 0 });
@@ -263,7 +263,11 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       const A = [84, 134, 180, 226][i], Z = [134, 180, 226, 276][i], hs = (u: number, o: number, point: number): V3[] => [0, 0.5, 1].map((t) => { const a = (A + (Z - A) * t) * D, r = 1 + o + (t === 0.5 ? 0.07 : 0); return H(Math.cos(a) * r - 0.03, Math.sin(a) * r, u - (t === 0.5 ? point : Math.abs(A + (Z - A) * t - 180) < 1 ? point * 0.7 : 0)); });
       b.loft(`lock${i}`, hair, [hs(1.12, -0.06, 0), hs(0.75, 0.06, 0), hs(0.2, 0.12, 0), hs(-0.35, 0.12, 0.05), hs(-0.72, 0.0, 0.42)], { open: true });
     }
-    for (const k of [1, -1]) b.loft(k > 0 ? 'lock0' : 'lock3', hair, along([{ p: H(0.02, k * 0.92, 0.7), x: 0.8, y: 0.6 }, { p: H(0.04, k * 1.02, 0.1), x: 0.95, y: 0.65 }, { p: H(0.02, k * 0.98, -0.45), x: 0.85, y: 0.6 }, { p: H(0.14, k * 0.86, -0.95), x: 0.3, y: 0.25 }], ff, 4), { cap: [true, true] });
+    // (the lock on her far side lies further forward, so that her face stands between hair and hair from every side)
+    for (const k of [1, -1]) {
+      const near = dot(eye, fl) * k, f = near > 0.3 ? 0.02 : near < -0.3 ? 0.36 : 0.26, l = near > 0.3 ? 1 : near < -0.3 ? 1.2 : 1.1;
+      b.loft(near < -0.3 ? 'face' : k > 0 ? 'lock0' : 'lock3', hair, along([{ p: H(f, k * 0.92 * l, 0.7), x: 0.8, y: 0.6 }, { p: H(f + 0.02, k * 1.02 * l, 0.1), x: 0.95, y: 0.65 }, { p: H(f, k * 0.98 * l, -0.45), x: 0.85, y: 0.6 }, { p: H(f + 0.12, k * 0.86 * l, -0.95), x: 0.3, y: 0.25 }], ff, 4), { cap: [true, true] });
+    }
     const face = H(0.88, 0, -0.1), turn = Math.round(Math.atan2(dot(eye, fl), dot(eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
     if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [rose, 1] : ch === 'b' ? [rose, 2] : ch === 'h' ? [rose, 3] : ch === 'm' ? [lips, 3] : [mark, Number(ch)];
@@ -311,9 +315,12 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   b.loft('horns', steel, along([{ p: add(bar, mul(p3, -1.5)), x: 1.4, y: 1.4 }, { p: add(bar, mul(p3, 1.2)), x: 1.6, y: 1.6 }], side3, 6), { cap: [true, true] });
   {
     const S3 = 2 / Math.sqrt(3), half = (2.7 + 0.4 * Math.min(2, burn - 1)) / S3, long = (14.5 + 1.2 * Math.min(2, burn - 1)) / S3;
-    b.loft('gem', gem, along([{ p: add(gem3, mul(p3, -long * 0.36)), x: 0.3, y: 0.3 }, { p: add(gem3, mul(p3, -long * 0.14)), x: half, y: half }, { p: add(gem3, mul(p3, long * 0.16)), x: half * 1.05, y: half * 1.05 }, { p: add(gem3, mul(p3, long * 0.42)), x: half * 0.5, y: half * 0.5 }, { p: add(gem3, mul(p3, long * 0.74)), x: 0.42, y: 0.42 }], side3, 6, 30), { cap: [true, true], dk: (_, j) => (j % 2 ? 0.16 : -0.16) });
+    const sunward = norm(sum(mul(toRight, -0.6), mul(toEye, 0.42), [0, 0, 0.68])), cut = along([{ p: add(gem3, mul(p3, -long * 0.36)), x: 0.3, y: 0.3 }, { p: add(gem3, mul(p3, -long * 0.14)), x: half, y: half }, { p: add(gem3, mul(p3, long * 0.16)), x: half * 1.05, y: half * 1.05 }, { p: add(gem3, mul(p3, long * 0.42)), x: half * 0.5, y: half * 0.5 }, { p: add(gem3, mul(p3, long * 0.74)), x: 0.42, y: 0.42 }], side3, 6, 30);
+    const sides = facet.map((_, j) => { const k = (j + 1) % 6, n0 = norm(cross(sub(cut[2][k], cut[1][j]), sub(cut[2][j], cut[1][k]))), n = dot(n0, sub(mid(cut[1][j], cut[1][k]), add(gem3, mul(p3, -long * 0.14)))) < 0 ? mul(n0, -1) : n0; return { j, seen: dot(n, eye) > 0.12, sun: dot(n, sunward) }; });
+    sides.filter((c) => c.seen).sort((a, c) => c.sun - a.sun).forEach((c, n) => { facet[c.j] = [5, 3, 1][Math.min(2, n)]; });
+    b.loft('gem', gem, cut, { cap: [true, true] });
     // (its glint: one white edge, where two of its sides meet toward the light)
-    const sunward = norm(sum(mul(toRight, -0.6), mul(toEye, 0.42), [0, 0, 0.68])), g = squareTo(sunward, p3), w = mul(norm(cross(p3, g)), 0.95), G = (h: number, r: number): V3 => sum(gem3, mul(p3, h * long), mul(g, r));
+    const g = squareTo(sunward, p3), w = mul(norm(cross(p3, g)), 0.95), G = (h: number, r: number): V3 => sum(gem3, mul(p3, h * long), mul(g, r));
     b.quad('gem', white, add(G(-0.06, half * 1.02), w), sub(G(-0.06, half * 1.02), w), sub(G(0.3, half * 0.86), w), add(G(0.3, half * 0.86), w), 0, white);
   }
 
