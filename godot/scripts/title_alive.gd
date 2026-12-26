@@ -10,6 +10,7 @@ extends Node
 
 const DIR := "res://assets/title_anew/"
 const Light := preload("res://scripts/title_light.gd")
+const Leafs := preload("res://scripts/title_leaf.gd")
 const SIZE := Vector2i(768, 512)
 ## (where the scene's own numbers begin in the picture: the phone's part at 67, 132, and all of it twenty dots further right)
 const ZERO := Vector2(87, 132)
@@ -18,7 +19,7 @@ const EYE := Vector2(403.5, 300.0)
 const FAR := 600.0
 ## His hand's four fingers, where their tips press; the middle of the wheel's hole; its rim's middle and how large that is.
 const TIPS := [Vector2(522, 80), Vector2(521, 90), Vector2(519, 101), Vector2(514, 112)]
-const HUB := Vector2(505, 194)
+const HUB := Leafs.HUB
 const RING := Vector2(172, 173)
 const RIM := Vector2(517, 194)
 
@@ -26,7 +27,7 @@ const RIM := Vector2(517, 194)
 const LOCK := 0.75
 const LOOK_UP := 0.44
 const BURST := 0.87
-const FULL := 1.24
+const FULL := Light.FULL
 const SOUND := {"go": 0.0, "roll": 0.12, "open": 0.52, "clack": 0.60, "lock": 0.735}
 
 const INK := "shader_type canvas_item;
@@ -37,6 +38,9 @@ uniform float flare = 0.0;
 uniform float bare = 1.0;
 // (left out here: something else shows this part just now)
 uniform vec4 cut = vec4(0.0);
+// (the wheel's stones before the light: 0 as they are, 1 dark, their edge bright on the side it comes from)
+uniform float dark = 0.0;
+uniform vec2 hub;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
@@ -50,8 +54,17 @@ void fragment() {
 		}
 		c.a = 1.0;
 	}
-	// (a game begun: the light behind him grows, what lies furthest goes first; at last all of it is light)
-	c.rgb = mix(c.rgb, vec3(0.996, 0.988, 0.890), floor(clamp(flare * bare + max(0.0, flare - 1.0), 0.0, 1.0) * 9.0 + 0.01) / 9.0);
+	// (a game begun: the light behind him grows, what lies furthest goes first)
+	c.rgb = mix(c.rgb, vec3(0.996, 0.988, 0.890), floor(clamp(flare * bare, 0.0, 1.0) * 9.0 + 0.01) / 9.0);
+	if (dark > 0.0 && c.a > 0.5) {
+		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+		vec3 d = l > 0.72 ? vec3(0.408, 0.224, 0.173) : l > 0.50 ? vec3(0.314, 0.165, 0.153) : l > 0.28 ? vec3(0.224, 0.110, 0.129) : vec3(0.129, 0.059, 0.090);
+		// (their inner sides, that stand to it, are lit; not the rope)
+		if (l > 0.70 && c.r - c.b > 0.16 && length(hub - at) < 116.0 && (at.x > 403.0 || abs(at.y - 193.0) > 15.0)) { d = vec3(0.925, 0.714, 0.290); }
+		ivec2 to = ivec2(round(normalize(hub - floor(at) - 0.5) * 1.6));
+		if (texelFetch(TEXTURE, clamp(ivec2(UV / TEXTURE_PIXEL_SIZE) + to, ivec2(0), textureSize(TEXTURE, 0) - 1), 0).r == 0.0) { d = vec3(0.996, 0.941, 0.722); }
+		c.rgb = mix(c.rgb, d, dark);
+	}
 	COLOR = c;
 }"
 const PLATE := "shader_type canvas_item;
@@ -89,6 +102,7 @@ uniform vec2 zero;
 uniform float foot = 214.0;
 uniform float swing[9];
 uniform float burn[9];
+uniform float dark = 0.0;
 varying vec2 at;
 varying flat int who;
 void vertex() { at = VERTEX; who = int(COLOR.r * 255.0 + 0.5); }
@@ -103,6 +117,7 @@ void fragment() {
 	int d = int(t.g) % 16;
 	vec4 c = own == who ? texelFetch(ink, ivec2(int(t.r), 0), 0) : vec4(0.0);
 	float b = floor(burn[who - 1] * 5.0 + 0.5) / 5.0;
+	c.rgb *= mix(vec3(1.0), vec3(0.42, 0.30, 0.30), dark);
 	if (c.a > 0.95 && b > 0.0) {
 		if (d == 0) { c.rgb = mix(c.rgb, vec3(0.93, 1.0, 1.0), b * 0.9); }
 		else if (float(d) <= b * 3.0) { c.rgb = mix(c.rgb, c.rgb * 0.5 + vec3(0.16, 0.72, 0.80), 0.62); }
@@ -121,6 +136,7 @@ uniform sampler2D scarf : filter_nearest;
 uniform vec4 box[4];
 uniform float blade = 0.0;
 uniform float flare = 0.0;
+uniform float dark = 0.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 vec4 one(sampler2D s, int row, ivec2 p) {
@@ -141,7 +157,7 @@ void fragment() {
 	q = one(scarf, 3, p);
 	if (q.a > 0.99) { c = q; } else if (q.a > 0.5) { line = true; }
 	if (c.a < 0.5 && line) { c = mix(vec4(0.098, 0.533, 0.580, 0.73), vec4(0.99, 0.98, 0.80, 1.0), flare); }
-	else { c.rgb *= 1.0 - 0.35 * flare; }
+	else { c.rgb *= (1.0 - 0.35 * flare) * mix(vec3(1.0), vec3(0.52, 0.36, 0.38), dark); }
 	COLOR = c;
 }"
 
@@ -152,6 +168,7 @@ render_mode unshaded;
 uniform float since = -1.0;
 uniform float strong = 1.0;
 uniform float turned = 0.0;
+uniform float dark = 0.0;
 uniform vec2 hub;
 uniform vec2 ring;
 varying vec2 at;
@@ -195,7 +212,7 @@ void fragment() {
 		on = max(on, min(edge, 1.0) * 0.46 + n - 0.54 - 0.40 * smoothstep(0.18, 0.70, t) - 0.26 * smoothstep(0.0, 1.0, t * 2.4 - u / front));
 	}
 	if (on <= 0.0) { discard; }
-	COLOR = vec4(on > 0.20 ? vec3(0.918, 0.898, 0.812) : on > 0.09 ? vec3(0.714, 0.690, 0.737) : vec3(0.482, 0.471, 0.604), 1.0);
+	COLOR = vec4(on > 0.20 ? mix(vec3(0.918, 0.898, 0.812), vec3(0.976, 0.851, 0.463), dark) : on > 0.09 ? mix(vec3(0.714, 0.690, 0.737), vec3(0.816, 0.541, 0.204), dark) : mix(vec3(0.482, 0.471, 0.604), vec3(0.455, 0.267, 0.157), dark), 1.0);
 }"
 
 
@@ -365,9 +382,6 @@ func _ready() -> void:
 	# THE HALL
 	var p := _put("plate", PLATE, func(ci: Node2D) -> void: ci.draw_texture(_plate, Vector2.ZERO))
 	p.material.set_shader_parameter("light", _light_tex)
-	_film("turn")
-	for k in ["turn", "eyes", "hand"]:
-		_n[k].visible = false
 	_film("sign")
 	_film("fire1")
 	_film("fire2")
@@ -376,6 +390,13 @@ func _ready() -> void:
 	_put("tally", "", func(ci: Node2D) -> void:
 		if _tally_tex != null:
 			ci.draw_texture(_tally_tex, _tally_at))
+	# (a game begun: the light lies over the hall and the place behind; the stones, the name and the Warrior stand before it)
+	_light = Light.new()
+	_light.behind(_room, func(ci: Node2D) -> void: ci.draw_texture(_plate, Vector2.ZERO))
+	_film("turn")
+	_n["turn"].material.set_shader_parameter("hub", HUB)
+	for k in ["turn", "eyes", "hand"]:
+		_n[k].visible = false
 	_put("dust", DUST, func(ci: Node2D) -> void: ci.draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE)), Color.WHITE))
 	_n["dust"].visible = false
 	_n["dust"].material.set_shader_parameter("hub", RIM)
@@ -385,6 +406,7 @@ func _ready() -> void:
 	# THE WARRIOR
 	_put("man", MAN, func(ci: Node2D) -> void: ci.draw_rect(_man_box, Color.WHITE))
 	_own("front")
+	_light.before()
 	_chalk()
 	_set_man()
 	_first_air()
@@ -459,40 +481,7 @@ func _film(what: String) -> void:
 	c.material.set_shader_parameter("bare", {"far": 1.0, "he": 0.45, "eyes": 0.45, "trunk": 0.6, "hand": 0.6, "near": 0.7}.get(what, 0.0))
 
 
-## Flat pieces (leaves, sparks, grit), every one of four corners and one colour, drawn all in one go.
-class Flat:
-	static var ORDER := PackedInt32Array()
-	var p := PackedVector2Array()
-	var c := PackedColorArray()
-
-	func four(a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
-		p.append(a)
-		p.append(b)
-		p.append(d)
-		p.append(e)
-		c.append(col)
-		c.append(col)
-		c.append(col)
-		c.append(col)
-
-	func line(a: Vector2, b: Vector2, wide: float, col: Color) -> void:
-		var d := (b - a).orthogonal().normalized() * (wide * 0.5)
-		four(a - d, a + d, b + d, b - d, col)
-
-	func clear() -> void:
-		p.clear()
-		c.clear()
-
-	func draw(ci: Node2D) -> void:
-		if p.is_empty():
-			return
-		var n := p.size() / 4
-		for k in range(ORDER.size() / 6, n):
-			ORDER.append_array(PackedInt32Array([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3]))
-		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), ORDER.slice(0, n * 6), p, c)
-
-
-var _flat := {"back": Flat.new(), "mid": Flat.new(), "front": Flat.new()}
+var _flat := {"back": Leafs.Flat.new(), "mid": Leafs.Flat.new(), "front": Leafs.Flat.new()}
 
 
 func _own(what: String) -> void:
@@ -510,6 +499,8 @@ func _inks(of: Array) -> ImageTexture:
 
 ## Put to what the screen sees of the picture (title_anew.gd place).
 func place(part: Rect2, tall_: bool) -> void:
+	if _done.has("then"):
+		return
 	var a := Vector2i(part.position.floor()).clamp(Vector2i.ZERO, SIZE - Vector2i.ONE)
 	var b := Vector2i(part.end.ceil()).clamp(a + Vector2i.ONE, SIZE)
 	base = a
@@ -552,7 +543,7 @@ func _chalk() -> void:
 
 func set_strokes(n: int) -> void:
 	n = clampi(n, 0, room_for)
-	if n != strokes:
+	if n != strokes and not _done.has("then"):
 		strokes = n
 		if not _n.is_empty():
 			_chalk()
@@ -569,6 +560,8 @@ func at(t: float) -> void:
 
 
 func _step(dt: float) -> void:
+	if _done.has("then"):
+		return
 	_gust_t -= dt
 	if _gust_t <= 0.0:
 		_gust = not _gust
@@ -775,7 +768,7 @@ func _place_lights(t: float) -> void:
 	var b: Array = F["fire2"].more["high"]
 	var fire := (float(a[F["fire1"].now]) - float(a[0])) / maxf(1.0, float(a[0])) * 0.16 + (float(b[F["fire2"].now]) - float(b[0])) / maxf(1.0, float(b[0])) * 0.05
 	var flare := smoothstep(0.30, 0.90, _go) if _go >= 0.0 else 0.0
-	var all := smoothstep(0.74, BURST, _go) if _go >= 0.0 else 0.0
+	var dark := floorf(smoothstep(BURST - 0.05, BURST + 0.07, _go) * 5.0 + 0.5) / 5.0 if _go >= 0.0 else 0.0
 	var wave := func(per: float, ph: float) -> float: return sin(TAU * (t / per + ph)) - sin(TAU * ph)
 	# (the shafts: one grows as another goes, as if something moved up in the crowns)
 	var s: Array[Vector3] = [
@@ -786,7 +779,11 @@ func _place_lights(t: float) -> void:
 	for k in ["far", "he", "eyes"]:
 		_n[k].material.set_shader_parameter("shaft", s)
 	for k in ["far", "he", "eyes", "trunk", "hand", "near"]:
-		_n[k].material.set_shader_parameter("flare", flare + all)
+		_n[k].material.set_shader_parameter("flare", flare * 0.62)
+	for k in ["turn", "dust", "name", "man"]:
+		_n[k].material.set_shader_parameter("dark", dark)
+	for k in ["mid", "front"]:
+		_n[k].modulate = Color.WHITE.lerp(Color(0.36, 0.22, 0.24), dark)
 	var place_: float = 0.09 * wave.call(8.3, 0.55) + 0.07 * wave.call(6.7, 0.0)
 	var p: ShaderMaterial = _n["plate"].material
 	p.set_shader_parameter("fire", fire)
@@ -996,9 +993,9 @@ func _fall(q: Leaf, dt: float) -> void:
 # --- drawn out of flat pieces --------------------------------------------------------------------------------------------------
 
 func _draw_air() -> void:
-	var B: Flat = _flat["back"]
-	var M: Flat = _flat["mid"]
-	var N: Flat = _flat["front"]
+	var B: Leafs.Flat = _flat["back"]
+	var M: Leafs.Flat = _flat["mid"]
+	var N: Leafs.Flat = _flat["front"]
 	B.clear()
 	M.clear()
 	N.clear()
@@ -1014,92 +1011,9 @@ func _draw_air() -> void:
 	for q in leaves:
 		if q.l < 0.8:
 			continue
-		_leaf(B if q.state == 3 else (M if q.way < 0 and q.p.z < 0.0 else N), q)
+		Leafs.one(B if q.state == 3 else (M if q.way < 0 and q.p.z < 0.0 else N), q.at, q.l, q.an, q.ro, q.ti, _pals[q.pal])
 	for k in _flat:
 		_n[k].queue_redraw()
-
-
-## (how broad a large leaf is along its rib, of its greatest: its edge notched)
-const LARGE := [[-1.0, 0.0], [-0.86, 0.34], [-0.66, 0.66], [-0.60, 0.58], [-0.40, 0.90], [-0.33, 0.80], [-0.10, 1.0], [-0.03, 0.88], [0.18, 0.96], [0.25, 0.82], [0.44, 0.76], [0.50, 0.62], [0.68, 0.48], [0.73, 0.36], [0.88, 0.17], [1.0, 0.0]]
-const BEND := 0.34
-
-
-## One leaf: two halves folded along its rib, each a flat piece in the ink its tilt gives it (the light comes from behind, out of the wheel, and
-## shines through), the edge that stands to the light paler, the rib and the stem dark; a large one has its veins.
-func _leaf(A: Flat, q: Leaf) -> void:
-	var ca := cos(q.an)
-	var sa := sin(q.an)
-	var ct := cos(q.ti)
-	var st := sin(q.ti)
-	# (it lies in the air more than it stands on its edge: past its edge it goes quickly)
-	var ro := q.ro - 0.42 * sin(2.0 * q.ro)
-	var cr := cos(ro)
-	var sr := sin(ro)
-	var l := q.l
-	var at_ := q.at
-	var u := Vector2(ca, sa) * (ct * l)
-	var w := l * (0.41 if l < 9.0 else 0.45)
-	var v := Vector2(-sa * cr - ca * st * sr, ca * cr - sa * st * sr) * w
-	var n := Vector2(sa * sr - ca * st * cr, -ca * sr - sa * st * cr) * w
-	var nz := ct * cr
-	var P: Array = _pals[q.pal]
-	# (folded a little; each half turns its own way to the light)
-	const CF := 0.88
-	const SF := 0.47
-	var to := (HUB - at_).normalized()
-	var deep := clampf(HUB.distance_to(at_) / 260.0, 0.0, 1.0)
-	# (its two ends and its middle, on the bent rib)
-	var foot := at_ - u + n * (BEND * 0.65)
-	var mid := at_ - n * (BEND * 0.35)
-	var tip := at_ + u + n * (BEND * 0.65)
-	# (the half that lies further off first)
-	var h := -1.0 if ct * sr > 0.0 else 1.0
-	for i in 2:
-		var e := v * (CF * h) + n * SF
-		# (its own upright: how far it stands across the light)
-		var up2 := (n * CF - v * (SF * h)) / w
-		var lit := absf(nz * CF - ct * sr * SF * h) * lerpf(0.95, 0.55, deep) + absf(up2.dot(to)) * lerpf(0.25, 0.75, deep)
-		var tone := 3 if lit > 0.93 and deep < 0.8 else (2 if lit > 0.52 else (0 if lit < 0.24 else 1))
-		if l > 9.0:
-			_half(A, q, u, n, e, P, tone)
-		else:
-			var e1 := at_ - u * 0.45 - n * (BEND * 0.15) + e * 0.80
-			var e2 := mid + e
-			var e3 := at_ + u * 0.50 - n * (BEND * 0.10) + e * 0.66
-			A.four(foot, e1, e2, mid, P[tone])
-			A.four(mid, e2, e3, tip, P[tone])
-			# (the paler edge, on the side that looks up)
-			if l > 3.6 and e.y < 0.0 and (tone == 1 or tone == 2):
-				var k := mid + e * 0.52
-				A.four(foot, e1, e2, k, P[tone + 1])
-				A.four(k, e2, e3, tip, P[tone + 1])
-		h = -h
-	if l > 3.4:
-		var rib: Color = P[0] if l > 9.0 else P[1]
-		A.line(foot, mid, 0.9 if l < 14.0 else 1.6, rib)
-		A.line(mid, at_ + u * 0.92 + n * (BEND * 0.50), 0.9 if l < 20.0 else 1.2, rib)
-	A.line(at_ - u * 1.36 + n * 0.32, foot, 0.9 if l < 14.0 else 1.6, P[0])
-
-
-## Half of a large one, notched, with its veins.
-func _half(A: Flat, q: Leaf, u: Vector2, n: Vector2, e: Vector2, P: Array, tone: int) -> void:
-	var paler := e.y < 0.0 and (tone == 1 or tone == 2)
-	var r0 := Vector2.ZERO
-	var e0 := Vector2.ZERO
-	for k in LARGE.size():
-		var s := float(LARGE[k][0])
-		var r := q.at + u * s + n * (BEND * (s * s - 0.35))
-		var o := r + e * float(LARGE[k][1])
-		if k > 0:
-			A.four(r0, e0, o, r, P[tone])
-			if paler:
-				A.four(r0.lerp(e0, 0.52), e0, o, r.lerp(o, 0.52), P[tone + 1])
-		r0 = r
-		e0 = o
-	for k in [2, 4, 6, 8, 10, 12]:
-		var s := float(LARGE[k][0])
-		var r := q.at + u * (s - 0.16) + n * (BEND * (s * s - 0.35))
-		A.line(r, r + u * 0.20 + e * (float(LARGE[k][1]) * 0.84), 1.0 if q.l < 22.0 else 1.3, P[maxi(0, tone - 1)])
 
 
 # --- SPARKS AND GRIT -----------------------------------------------------------------------------------------------------------
@@ -1133,7 +1047,7 @@ func _bits_on(dt: float) -> void:
 		b[0] += u * dt
 
 
-func _bit(A: Flat, b: Array) -> void:
+func _bit(A: Leafs.Flat, b: Array) -> void:
 	var p: Vector2 = (b[0] as Vector2).floor()
 	var k := float(b[3]) / float(b[2])
 	var s := float(b[6])
@@ -1154,7 +1068,6 @@ func begin(then: Callable) -> bool:
 		return false
 	_go = 0.0
 	_then = then
-	_light = Light.new()
 	get_tree().root.add_child(_light)
 	return true
 
@@ -1211,12 +1124,11 @@ func _begun(dt: float) -> void:
 			_shake.pop_front()
 			if _shake.is_empty():
 				_room.position = -Vector2(base)
-	if _go >= BURST and not _done.has("then"):
-		_light.grow((_go - BURST) / (FULL - BURST), _on_screen(HUB), _dot())
 	if _once("then", FULL):
-		_light.full(_on_screen(HUB), _dot())
-		_light.wait_for_game()
+		_light.take(vp, get_parent(), base)
 		_then.call()
+	elif not _done.has("then"):
+		_light.burn(_go)
 
 
 ## Grit out of the joints; and as the stone falls, out of the dark above what sat on the chains and the hoop.
@@ -1228,16 +1140,6 @@ func _grit(n: int, above: bool) -> void:
 	if above:
 		for i in 26:
 			_bits.append([ZERO + Vector2(_r.randf_range(-10, 600), _r.randf_range(-20, 30)), Vector2(_r.randf_range(-6, 6), _r.randf_range(0, 50)), _r.randf_range(0.5, 0.95), 0.0, 1, 0.0, 1.0 if i % 3 > 0 else 2.0])
-
-
-## (where a dot of the picture is on the screen, how large it is there: title_anew.gd, whose child this is, stands where the picture does)
-func _on_screen(p: Vector2) -> Vector2:
-	var n: Node2D = get_parent()
-	return n.get_global_transform_with_canvas() * p
-
-
-func _dot() -> float:
-	return (get_parent() as Node2D).scale.x
 
 
 func _exit_tree() -> void:
