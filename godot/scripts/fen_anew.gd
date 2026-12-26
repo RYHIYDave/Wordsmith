@@ -145,9 +145,6 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		# (his stone is no box: nobody stands where it has gone)
 		var S := Vector2(float(main.map.stone["cx"]), float(main.map.stone["cy"]))
 		Stone.lay(S)
-		# (two places of its near side are barred in the floor's plan, and nothing stands there: behind the obelisk's foot, and in the corner by the last of the four posts)
-		for q in [Vector2i(3, 3), Vector2i(5, 1)]:
-			main.map.walk[(int(S.y) + q.y) * main.map.w + int(S.x) + q.x] = 1
 		var old = main.map.fence
 		main.map.fence = func(x: float, y: float, r: float) -> bool: return (old == null or old.call(x, y, r)) and Stone.stands(Fight.world_to_stone(S, x, y), r)
 		for m in _seas:
