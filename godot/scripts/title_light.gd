@@ -55,7 +55,7 @@ void fragment() {
 	COLOR = c;
 }"
 ## (how long the light takes to open on the game)
-const OPENS := 0.36
+const OPENS := 0.34
 
 var _r: ColorRect
 var _m: ShaderMaterial
@@ -127,8 +127,9 @@ func _process(dt: float) -> void:
 	var mid := _r.size / 2.0
 	_m.set_shader_parameter("size", _r.size)
 	_m.set_shader_parameter("mid2", mid)
-	_m.set_shader_parameter("open", lerpf(-130.0, _reach(mid) * 1.02, k * k))
-	_m.set_shader_parameter("gone", minf(1.0, k * 1.15))
+	# (it breaks up at once: in its first picture the game is seen between the beams)
+	_m.set_shader_parameter("open", lerpf(-10.0, _reach(mid) * 1.02, pow(k, 1.6)))
+	_m.set_shader_parameter("gone", lerpf(0.47, 1.0, pow(k, 1.5)))
 	if k >= 1.0:
 		_r.visible = false
 		# (the last sounds of the wheel are heard to their end)
