@@ -82,6 +82,8 @@ static func retreat_share(u: float, r: float = 0.25) -> float:
 ## (keep: `hid` 1 while it waits under the lip, 2 as it climbs up; `wait` before it climbs; `ix`, `iy` the way in from the
 ## drop; `grab` 1 while it holds the hero, the way it drags him (`gx`, `gy`) and where it grabbed him (`ox`, `oy`))
 func spawned(m) -> void:
+	# (no two of a pack at one pace: six of a hundred about the kind's own)
+	m.speed *= lerpf(0.94, 1.06, _own(m, 0.31))
 	a1 = {"hid": 0, "wait": 0.0, "ix": 0.0, "iy": 0.0, "grab": 0, "gx": 0.0, "gy": 0.0, "ox": 0.0, "oy": 0.0, "stay": 0}
 	var lip := _lip_for(m)
 	if lip.is_empty():
@@ -285,13 +287,18 @@ func top(m) -> float:
 	return Look.top(m)
 
 
-## Its pictures by its rules, but its running, turned by the way it has gone, and its standing, begun by each at a moment of its own.
+## (a share, 0 to 1, that is its own: far from its neighbours' in the pack)
+static func _own(m, salt := 0.0) -> float:
+	return fposmod(m.own_seed * 7.31 + m.id * 0.618 + salt, 1.0)
+
+
+## Its pictures by its rules, but its running, turned by the way it has gone; its running and its standing begun by each at a picture of its own.
 func _show(m) -> void:
 	super._show(m)
 	if m._list == "walk":
-		m._anim_t = gt * float(GAIT["pace"]) / Look.ROUND * Look.STEPS / Look.FPS
+		m._anim_t = (gt * float(GAIT["pace"]) / Look.ROUND + _own(m)) * Look.STEPS / Look.FPS
 	elif m._list == "idle":
-		m._anim_t = gt + fposmod(m.own_seed * 7.31 + m.id * 0.618, 1.0) * 64.0 / Look.FPS
+		m._anim_t = gt + _own(m) * 64.0 / Look.FPS
 
 
 ## (one waiting under the lip is not seen) Struck from behind it falls on its face, stunned it hangs there thrown back; dead, on its left side or its right, a soft shade under it.

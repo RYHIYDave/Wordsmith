@@ -67,6 +67,9 @@ const GAIT := {"jungle_finback": 3.6, "crawler": 3.3, "rubbling": 3.4, "leech": 
 	"inkling": 3.2, "swan": 3.3, "dancer": 3.4, "rat": 4.0, "skeleton": 3.6, "wolf": 3.8}
 ## (how many may stand right at him; the rings further out, tiles from him)
 const FRONT := 8
+## (THE LARGE ONES, the giant centipedes: at most so many of them within so many tiles of him; the others keep outside (centipede.gd) and come as those fall. While so many of them are there in all, another of the
+## crowd comes in the next one's place, as strong as it: as many foes as ever)
+const LARGE := {"crawler": {"most": 5, "within": 3.0, "about": 8, "else": "jungle_finback"}}
 const RINGS := [2.6, 3.8, 5.0, 6.2]
 ## (floors whose packs are many and far off the way, or fell too many: this share of the plain ones is taken off, and comes as rabble)
 const TURNED := {3: 0.9, 4: 0.9, 7: 0.6, 9: 0.85, 10: 0.7, 11: 0.6, 18: 0.6, 19: 0.9, 20: 0.9}
@@ -822,7 +825,7 @@ func _fill_seats(hero) -> void:
 		var best = null
 		var bd := 40.0
 		for m in waiting:
-			if not m.seat.is_empty() and int(m.seat["ring"]) <= ring:
+			if not m.seat.is_empty() and int(m.seat["ring"]) <= ring or LARGE.has(m.kind) and not lets_near(m):
 				continue
 			var d: float = m.world.distance_squared_to(s["at"])
 			if d < bd:
@@ -840,6 +843,34 @@ func _fill_seats(hero) -> void:
 
 
 # --- what one of them asks ---
+
+## (LARGE) Who of them may be near him: the nearest, and who was let in stays so till it is a good way further off than another; asked once a frame.
+var _let_in := {}
+var _let_at := -1
+func lets_near(m) -> bool:
+	if _let_at != _frame:
+		_let_at = _frame
+		var by := {}
+		for o in _who:
+			if is_instance_valid(o) and not o.dead and LARGE.has(o.kind) and o.runs <= 0.0:
+				if not by.has(o.kind):
+					by[o.kind] = []
+				by[o.kind].append([o.world.distance_to(mgr.hero.world) - (1.0 if _let_in.has(o.id) else 0.0), o.id])
+		_let_in.clear()
+		for k in by:
+			by[k].sort()
+			for q in (by[k] as Array).slice(0, int(LARGE[k]["most"])):
+				_let_in[q[1]] = true
+	return _let_in.has(m.id)
+
+
+## (LARGE) The kind that comes now, where `kind` was to come.
+func _instead(kind: String) -> String:
+	if not LARGE.has(kind) or not mgr._defs.has(LARGE[kind]["else"]):
+		return kind
+	var there: int = mgr.list.filter(func(o): return is_instance_valid(o) and o.rabble and not o.dead and o.kind == kind).size()
+	return LARGE[kind]["else"] if there >= int(LARGE[kind]["about"]) else kind
+
 
 ## Whether a sleeper out of sight is let be this frame.
 func lets_lie(m) -> bool:
@@ -1316,7 +1347,7 @@ func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
 					break
 	var m = null
 	if not s.is_empty():
-		m = one(str(c["also"]) if c.has("also") and int(float(b["a"]) / 2.39996 + 0.5) % 3 == 1 else str(c["kind"]), s["from"], c, s)
+		m = one(_instead(str(c["also"]) if c.has("also") and int(float(b["a"]) / 2.39996 + 0.5) % 3 == 1 else str(c["kind"])), s["from"], c, s)
 		_breaks(s)
 	else:
 		var side: int = b["side"]
