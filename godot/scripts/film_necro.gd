@@ -58,7 +58,7 @@ func _raise(n: int, giant := 0) -> void:
 
 func run(main, hero, d: String) -> void:
 	# (on the choice of heroes, in town, in the bag; before a boss)
-	if main._arg("part") in ["places", "boss", "sums"]:
+	if main._arg("part") in ["places", "boss", "sums", "wayhome"]:
 		await load("res://scripts/check_necro_new.gd").new().run(main, hero, d)
 		return
 	await start(main, hero, d)

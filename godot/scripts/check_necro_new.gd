@@ -6,6 +6,7 @@ extends RefCounted
 
 const Cards := preload("res://scripts/class_cards.gd")
 const Arms := preload("res://scripts/heroes/six_arms.gd")
+const Iso := preload("res://scripts/iso.gd")
 const Six := preload("res://scripts/heroes/six.gd")
 const BASE := {"field": "Field Scythe", "bone": "Bone Scythe", "grave": "Grave Scythe"}
 
@@ -46,6 +47,9 @@ func run(main, hero, d: String) -> void:
 	await _go(1.0)
 	if M._arg("part") == "sums":
 		_sums(M._arg("sums"))
+		return
+	if M._arg("part") == "wayhome":
+		await _way_home()
 		return
 	if M._arg("part") == "boss":
 		for f in M._arg("floors").split(",", false):
@@ -222,3 +226,49 @@ func _sums(from: String) -> void:
 		var plain := (Time.get_ticks_usec() - t2) / 1000.0
 		_line(wrong == 0, "%s: %d sheets laid together, %d not as the bake has them; %.1f ms to open, %.1f ms a sheet, the longest %.1f (her own plain sheet: %.1f ms)" % [q[1], n, wrong, open, all / maxi(1, n), most, plain / maxi(1, n)])
 	print("NECRONEW DONE")
+
+
+## `--part=wayhome --portal=1 --townanew=1`: thrown home out of the wheel in the castle hall: way_<picture>.png, every one (`--every=2`: every second); the hall without her: hall.png; with the
+## scythe `--arms=` in her hands.
+func _way_home() -> void:
+	M.loot.taught = true
+	M.loot.quest_given = true
+	M.loot.ring_lit = true
+	await M.go_to("town", "gate")
+	var P = M.town.portal
+	P.nearer = false
+	# (nothing over the picture)
+	var bare := func() -> void:
+		for n in M.get_children():
+			if n is CanvasLayer:
+				n.visible = false
+		if M.town._names != null:
+			M.town._names.visible = false
+		if M.quest610 != null and M.quest610._marks != null:
+			M.quest610._marks.modulate.a = 0.0
+		if M._touch != null:
+			M._touch.modulate.a = 0.0
+	if M._arg("arms") != "":
+		carry(M, h, M._arg("arms"))
+	h.world = Vector2(P.at.x + P.LANDS.x, P.at.y + P.LANDS.y)
+	h._place()
+	await _go(1.5)
+	if M.talk != null and is_instance_valid(M.talk):
+		M.talk.close()
+	var to := func(w: Vector2) -> Vector2: return (P.get_viewport_transform() * P.get_global_transform() * Iso.to_screen(w.x, w.y)).snapped(Vector2(0.1, 0.1))
+	print("WAY the wheel's foot on the screen %s, a tile on %s, where she stands %s" % [to.call(Vector2(P.at.x, P.at.y)), to.call(Vector2(P.at.x, P.at.y + 1.0)), to.call(h.world)])
+	h.visible = false
+	bare.call()
+	await _go(0.1)
+	await _snap("hall")
+	h.visible = true
+	var each := maxi(1, int(M._arg("every")))
+	P.rest()
+	P.come_out()
+	for k in 75:
+		bare.call()
+		await RenderingServer.frame_post_draw
+		if k % each == 0:
+			M.get_viewport().get_texture().get_image().save_png("%s/way_%03d.png" % [dir, k])
+			print("WAY %d at %.3f s: %s" % [k, P._thrown, "herself, %s" % [h.kit._shown] if h.visible else "thrown, at %s, %.1f high" % [(P._flyer_at - Vector2(P.at.x, P.at.y)).snapped(Vector2(0.01, 0.01)), P._flyer_z]])
+		await M.get_tree().process_frame
