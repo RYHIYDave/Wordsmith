@@ -51,9 +51,9 @@ export type Who = {
   name: string;
   /** A woman's bones; how old (0 to 1); how heavy the jaw; how full the lips; how strong the brow; how long the nose. */
   her: number; age: number; jaw: number; lips: number; brow: number; nose: number;
-  hair: 'none' | 'crop' | 'curls' | 'knot' | 'long' | 'tower' | 'swept' | 'mane' | 'plaits';
+  hair: 'none' | 'crop' | 'curls' | 'knot' | 'long' | 'wreath' | 'swept' | 'mane' | 'plaits';
   beard: 'none' | 'short' | 'long' | 'lip' | 'great';
-  on: 'none' | 'laurel' | 'crown' | 'veil' | 'walls' | 'helm' | 'cowl' | 'band' | 'veilcrown';
+  on: 'none' | 'laurel' | 'crown' | 'veil' | 'walls' | 'helm' | 'cowl' | 'band';
   chest: 'toga' | 'bare' | 'mail' | 'herm' | 'gown';
   /** What time has done: the nose, an ear, the chin gone; a whole piece of the head sheared off by a plane (nx, ny, nz, how far out); cracks: each a plane it runs along, and which part of it. */
   lost?: { nose?: number; ear?: number; chin?: number; shear?: [number, number, number, number]; tip?: number };
@@ -71,14 +71,14 @@ export const WHO: Who[] = [
   /* 6 */ { name: 'the old man', her: 0, age: 1, jaw: 1, lips: 0.6, brow: 1.25, nose: 1, hair: 'none', beard: 'none', on: 'none', chest: 'toga', lost: { nose: 1 }, cracks: [[0.7, 0.1, 0.7, 0.5, 0.55, 1.1], [0.2, 0.1, 0.97, 0.18, 0.0, 0.4]], hold: [0, 4, 0] },
   /* 7 */ { name: 'the queen', her: 1, age: 0.3, jaw: 0.9, lips: 1, brow: 0.7, nose: 1, hair: 'plaits', beard: 'none', on: 'walls', chest: 'gown', hold: [0, -3, 0] },
   /* 8 */ { name: 'the soldier', her: 0, age: 0.2, jaw: 1.12, lips: 0.85, brow: 1.1, nose: 1, hair: 'crop', beard: 'none', on: 'helm', chest: 'mail', cracks: [[0.5, 0.1, 0.85, 0.72, 0.55, 1.2]], hold: [0, 0, 0] },
-  /* 9 */ { name: 'the matron', her: 1, age: 0.6, jaw: 0.98, lips: 0.85, brow: 0.8, nose: 1.02, hair: 'tower', beard: 'none', on: 'none', chest: 'gown', lost: { tip: 1 }, hold: [0, 2, 0] },
+  /* 9 */ { name: 'the matron', her: 1, age: 0.6, jaw: 0.98, lips: 0.85, brow: 0.8, nose: 1.02, hair: 'wreath', beard: 'none', on: 'none', chest: 'gown', lost: { tip: 1 }, hold: [0, 2, 0] },
   /* 10 */ { name: 'the monk', her: 0, age: 0.7, jaw: 0.96, lips: 0.75, brow: 1.1, nose: 1.05, hair: 'crop', beard: 'short', on: 'cowl', chest: 'herm', hold: [0, 12, 0] },
   /* 11 */ { name: 'the singer', her: 0, age: 0.3, jaw: 0.95, lips: 1, brow: 0.9, nose: 1, hair: 'long', beard: 'lip', on: 'band', chest: 'bare', lost: { chin: 1 }, hold: [0, -8, 6] },
   /* 12 */ { name: 'the half', her: 1, age: 0, jaw: 0.9, lips: 1.1, brow: 0.6, nose: 0.95, hair: 'knot', beard: 'none', on: 'none', chest: 'herm', lost: { shear: [-0.74, 0.1, 0.66, 0.5] }, hold: [0, 4, 0] },
   /* 13 */ { name: 'the northman', her: 0, age: 0.4, jaw: 1.05, lips: 0.85, brow: 1.2, nose: 1, hair: 'swept', beard: 'lip', on: 'none', chest: 'bare', lost: { ear: -1 }, cracks: [[0.8, 0.2, -0.55, -0.02, 0.35, 0.9]], hold: [0, 0, -5] },
   // THE FOUR GREAT ONES, on square blocks
   /* 14 */ { name: 'the father', her: 0, age: 0.6, jaw: 1.1, lips: 0.9, brow: 1.35, nose: 1.05, hair: 'mane', beard: 'great', on: 'none', chest: 'toga', cracks: [[0.7, 0.2, 0.68, 0.5, 0.5, 1.2]], hold: [0, 4, 0] },
-  /* 15 */ { name: 'the mother', her: 1, age: 0.25, jaw: 0.92, lips: 1.05, brow: 0.6, nose: 0.98, hair: 'knot', beard: 'none', on: 'veilcrown', chest: 'gown', cracks: [[0.75, 0.25, 0.6, 0.34, 0.1, 0.6]], hold: [0, 6, 0] },
+  /* 15 */ { name: 'the mother', her: 1, age: 0.25, jaw: 0.92, lips: 1.05, brow: 0.6, nose: 0.98, hair: 'plaits', beard: 'none', on: 'crown', chest: 'gown', cracks: [[0.75, 0.25, 0.6, 0.34, 0.1, 0.6]], hold: [0, 6, 0] },
   /* 16 */ { name: 'the shield', her: 1, age: 0, jaw: 0.95, lips: 1, brow: 0.8, nose: 1.05, hair: 'long', beard: 'none', on: 'helm', chest: 'mail', lost: { tip: 1 }, hold: [0, 0, 0] },
   /* 17 */ { name: 'the first', her: 0, age: 0.8, jaw: 1.1, lips: 0.8, brow: 1.2, nose: 1.1, hair: 'crop', beard: 'none', on: 'laurel', chest: 'toga', lost: { ear: 1, chin: 0.6 }, cracks: [[0.4, 0.1, 0.9, 0.55, 0.4, 1.1], [0.9, 0.1, -0.4, 0.05, 0.1, 0.8]], hold: [0, 2, 0] },
 ];
@@ -201,11 +201,21 @@ function hairOf(w: Who, seed: number): F3 | null {
       const out = 0.315 + 0.085 * st(0.45, -0.05, z), body = mx(hy(a / 1.0, (y + 0.2) / 1.05) - out, -(z + 0.22 + 0.03 * Math.sin(g * 9)), z - 0.6, y + 0.02 - 0.05 * st(0.3, -0.1, z), -(hy(a, y + 0.14) - 0.235)) + s;
       return un(d, body, 0.05);
     };
-    case 'tower': {
-      // a high front of drilled curls, row over row; behind it a coil of plaits
-      const L = lumps(66, (i) => { const r = Math.floor(i / 11), c = i % 11, a = (c - 5 + (r & 1) * 0.5) * 17, e = 26 + r * 13, [x, y, z] = onSkull(a, e, 1.14 + 0.085 * r); return [x, y * 0.96 + 0.02, z + 0.03 * r, 0.068 + 0.012 * h2(i, seed, 2)]; });
-      const m = mass(L, 0.02, 0.026);
-      return (x, y, z) => { const u = y + 0.5, v = z - 0.72, r = hy(hy(x, v) - 0.13, u) - 0.07, an = Math.atan2(v, x); return mn(mn(m(x, y, z), cover(x, y, z, 0.02) + 0.01 * Math.sin(ab(x) * 40 + y * 30)), r + 0.012 * Math.sin(an * 14 + r * 60)); };
+    case 'wreath': {
+      // drawn back plain from a parting; and ONE THICK PLAIT laid round the head from nape to brow and back: strands that lie over each other like an ear of corn. (It was a tower of round curls
+      // in rows: over a still face with shut eyes that is the statue of a faith, and none of those stands in this game)
+      const L: number[][] = [], C = [0, -0.055, 0.8], N = 21, T = 0.34, on = (a: number, off: number, out: number): [number, number, number] => {
+        const A = (a * Math.PI) / 180, x = Math.sin(A) * (0.335 + out), y = Math.cos(A) * (0.425 + out);
+        return [C[0] + x, C[1] + y * Math.cos(T) - off * Math.sin(T), C[2] + y * Math.sin(T) * 0.62 + off * Math.cos(T)];
+      };
+      for (let i = 0; i < N; i++) for (const sd of [-1, 1]) { const a = (i + (sd > 0 ? 0.5 : 0)) * (360 / N); L.push([...on(a, sd * 0.012, 0.028), ...on(a + 15, sd * 0.082, -0.004), 0.062, 0.04]); }
+      return (x, y, z) => {
+        const a = ab(x), line = z - (0.86 - a * 0.95 + mx(0, a - 0.2) * 0.2 - 0.62 * st(0.12, -0.22, y));
+        let d = mx(egg(a, y + 0.075, z - 0.602, 0.36, 0.45, 0.405), -line * 0.75) + 0.011 * Math.sin((z * 1.1 + y * 0.8 - a * 0.5) * 42);
+        d = cut(d, mx(a - 0.008, 0.5 - z, -y - 0.1), 0.02);
+        for (const q of L) d = mn(d, limb(x, y, z, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]));
+        return d;
+      };
     }
     case 'swept': {
       // thick stiff locks thrown back off the brow
@@ -274,8 +284,7 @@ function gearOf(w: Who, seed: number): F3 | null {
       const wall = mx(ab(r - 1) * 0.4 - 0.03, 0.8 - t, t - 1.0 - (ab((an * 42 + 40) % 1 - 0.5) < 0.24 ? 0.03 : 0)), tower = mx(hy(f, (r - 1.03) * 0.4) - 0.07, 0.8 - t, t - 1.1 + (ab(ab(f) - 0.03) < 0.014 && t > 1.06 ? 0.05 : 0));
       return cut(mn(wall, tower), mx(ab(x) - 0.03, ab(z - 0.86) - 0.05, 0.3 - y), 0.01);
     };
-    case 'veil': case 'veilcrown': {
-      const crown = w.on === 'veilcrown';
+    case 'veil': {
       return (x, y, z) => {
         // one cloth over the hair, down behind the ears on the shoulders; three great folds a side
         const a = ab(x), low = st(0.62, -0.1, z), g = Math.atan2(a, y + 0.12), fold = (0.018 + 0.024 * low) * Math.sin(g * 11 + 1.2 * Math.sin(z * 5 + (x > 0 ? 0.8 : 0))) + 0.01 * low * Math.sin(g * 23);
@@ -288,7 +297,6 @@ function gearOf(w: Who, seed: number): F3 | null {
         d = mx(d, y > edge ? (z > 0.02 ? 0.03 - arch : 0.05 - mx(0, a - 0.24) * 0.6) : -9, -0.42 - z);
         // (its turned edge)
         d = mn(d, mx(ab(arch - 0.045) - 0.022, ab(o + 0.005) - 0.034, edge - 0.03 - y, 0.0 - z));
-        if (crown) { const r = hy(a / 0.42, (y + 0.085) / 0.52), an = Math.atan2(x, y + 0.085), n = 9, q = (an / 6.2832) * n, f = ab(q - Math.round(q)); d = mn(d, mx(ab(r - 1) * 0.42 - 0.026, 0.81 - z, z - 0.9 - 0.13 * mx(0, 1 - f * 2.6)), mx(ab(r - 1.02) * 0.42 - 0.035, ab(z - 0.825) - 0.022)); }
         return d * 0.75;
       };
     }
@@ -373,7 +381,7 @@ export function sculpt(i: number, chest: boolean, gone = false, piece = -1): Bus
   const ct = Math.cos(ht), sT = Math.sin(ht), cb = Math.cos(hb), sb = Math.sin(hb), cL = Math.cos(hl), sl = Math.sin(hl);
   // (the head turned, bowed and tilted on its neck: about a place in the throat)
   const own = (x: number, y: number, z: number): [number, number, number] => { let u = x, v = y + 0.09, k = z - 0.02; [u, v] = [u * ct + v * sT, -u * sT + v * ct]; [v, k] = [v * cb - k * sb, v * sb + k * cb]; [u, k] = [u * cL - k * sl, u * sl + k * cL]; return [u, v - 0.09, k + 0.02]; };
-  const shear = lost.shear, veiled = w.on === 'veil' || w.on === 'veilcrown' || w.on === 'cowl';
+  const shear = lost.shear, veiled = w.on === 'veil' || w.on === 'cowl';
   const crackAt = (x: number, y: number, z: number): number => {
     let q = 9;
     for (const [nx, ny, nz, off, z0, z1] of w.cracks ?? []) { if (z < z0 || z > z1) continue; const s = nx * x + ny * y + nz * z - off + 0.05 * (noise(x * 7 + z * 5, y * 7, i + 31) - 0.5) + 0.03 * (noise(z * 19 + x * 11, y * 13, i + 37) - 0.5); q = mn(q, ab(s)); }

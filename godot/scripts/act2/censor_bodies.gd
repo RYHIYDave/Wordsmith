@@ -35,9 +35,13 @@ void fragment() {
 	if (n == 0) discard;
 	int t = (n - 1) % 9;
 	vec3 c = mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb * 1.12 + vec3(0.004, 0.008, 0.02), dark);
+	vec2 e = TEXTURE_PIXEL_SIZE;
+	// (the enemy's edge, one dot of it, as he has it himself)
+	// (a drip or a finger one dot thin stays black, else it is a pink scribble)
+	bool l = texture(TEXTURE, UV + e * vec2(-1.0, 0.0)).r < 0.002, r1 = texture(TEXTURE, UV + e * vec2(1.0, 0.0)).r < 0.002, u = texture(TEXTURE, UV + e * vec2(0.0, -1.0)).r < 0.002, d = texture(TEXTURE, UV + e * vec2(0.0, 1.0)).r < 0.002;
+	if ((l || r1 || u || d) && !(l && r1) && !(u && d)) c = mix(c, vec3(0.78, 0.24, 0.46), 0.8);
 	if (dark > 0.0) {
-		// (black on wet slate: a cold broken edge from above, as he has it himself)
-		vec2 e = TEXTURE_PIXEL_SIZE;
+		// (black on wet slate: a cold broken edge from above, as he has it too)
 		bool air = texture(TEXTURE, UV + e * vec2(-1.0, -1.0)).r < 0.002 || texture(TEXTURE, UV + e * vec2(0.0, -1.0)).r < 0.002;
 		if (air && fract(sin(dot(floor(at / vec2(5.0, 7.0)), vec2(12.9898, 78.233))) * 43758.5453) > 0.4) c = mix(c, vec3(0.56, 0.68, 0.84), 0.72 * dark);
 	}

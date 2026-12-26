@@ -41,7 +41,7 @@ const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "told": 0
 ## he had more than a second for it from eight tiles off, and they met the middling hand twice in 34).
 static func flies(d: float) -> float:
 	return clampf((d - 1.7) / 0.47, float(ROLL["speed"]), 18.0)
-const RIDE := {"goes": 16.0, "warn": 0.8, "hit": 0.7, "fast": 24.0, "half": 0.76, "rim": 10.4, "first": 1.2, "again": 1.75, "lies": 7.0, "stays": 0.34}
+const RIDE := {"goes": 16.0, "warn": 0.8, "hit": 0.7, "fast": 24.0, "half": 0.76, "rim": 10.4, "first": 1.2, "again": 1.75, "lies": 5.5, "stays": 0.34}
 const HOLD_AGAIN := 6.0
 
 ## (measured: check_ratking_deadly.gd --boss=censor --censorbusts=1; his life so many times his kind's, his blows so much of theirs)
@@ -850,6 +850,13 @@ func _head_meets(h: Dictionary, m, hero, lane: Dictionary, volley: Dictionary) -
 
 # --- THE CROSS OF THE WHOLE FLOOR ---
 
+## HE NEVER RIDES STRAIGHT UP OR DOWN THE PICTURE: so what the two lanes make is a slanted cross, struck through as his page has it, and never one that stands upright (a sign of a faith); nor does
+## a lane stand there like a black pillar. (Less than this far, on the floor, from the way straight up the picture.)
+const UPRIGHT := 24.0
+static func upright(f: Vector2) -> bool:
+	return absf(wrapf(f.angle() - PI / 4.0, -PI / 2.0, PI / 2.0)) < deg_to_rad(UPRIGHT)
+
+
 ## A lane from wall to wall through where the hero is going to be, that no great one stands in: {o, f, a}. `from`: where he comes from; `not_along`: the way of the one before it.
 func _lane_through(m, hero, from: Vector2, not_along: Vector2) -> Dictionary:
 	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
@@ -862,6 +869,8 @@ func _lane_through(m, hero, from: Vector2, not_along: Vector2) -> Dictionary:
 	var scarce: bool = Busts.here() and _whole_left() <= (LEAVES + 2 if phase == 1 else LEAVES2 + 2)
 	for i in 24:
 		var f := Vector2.from_angle(PI * i / 12.0)
+		if upright(f):
+			continue
 		if not_along != Vector2.ZERO:
 			var turn := absf(wrapf(f.angle_to(not_along), -PI / 2.0, PI / 2.0))
 			if turn < deg_to_rad(52.0):
@@ -917,6 +926,8 @@ func _riding(m, a: Dictionary, dt: float, hero) -> void:
 					at = hero.world
 				var turn := clampf((L["f"] as Vector2).angle_to(at - m.world), -0.3, 0.3)
 				var f: Vector2 = (L["f"] as Vector2).rotated(turn)
+				if upright(f):
+					f = L["f"]
 				var long := 0.0
 				while long < float(L["a"]) + 1.0 and is_open(m, m.world + f * (long + 0.5)):
 					long += 0.2

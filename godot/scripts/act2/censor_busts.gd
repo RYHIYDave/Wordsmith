@@ -38,6 +38,8 @@ const BROKE := 0
 ## How far off its middle a column holds a body (tiles), its stump, a great one's block.
 const R := {"post": 0.25, "stump": 0.2, "great": 0.56}
 const GRAVITY := 11.5
+## How long the ink lies that a rolled head leaves (seconds; the last of them it soaks in): it lay for nine, and with his own strokes the hall was full of black lines.
+const INK_LIES := 6.2
 
 const SHOWN := """
 shader_type canvas_item;
@@ -1043,6 +1045,6 @@ func _process(dt: float) -> void:
 	_puffs = _puffs.filter(func(p): return float(p["t"]) < float(p["for"]))
 	for q in lanes + blots:
 		q["t"] += dt
-	lanes = lanes.filter(func(q): return float(q["t"]) < 9.0)
-	blots = blots.filter(func(q): return float(q["t"]) < 9.0)
+	lanes = lanes.filter(func(q): return float(q["t"]) < INK_LIES)
+	blots = blots.filter(func(q): return float(q["t"]) < INK_LIES)
 	_air.queue_redraw()

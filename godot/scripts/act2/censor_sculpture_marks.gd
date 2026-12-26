@@ -57,7 +57,7 @@ static func _slows(P) -> void:
 	for L in Busts.live.lanes:
 		var d: Vector2 = h - L["o"]
 		var u: float = d.dot(L["f"])
-		if u > 0.0 and u < float(L["a"]) and absf(d.cross(L["f"])) < float(L["w"]) + 0.06 and float(L["t"]) < 8.4:
+		if u > 0.0 and u < float(L["a"]) and absf(d.cross(L["f"])) < float(L["w"]) + 0.06 and float(L["t"]) < Busts.INK_LIES - 0.6:
 			P.hero.chill_k = maxf(P.hero.chill_k if P.hero.chill_t > 0.0 else 0.0, Marks.SLOW)
 			P.hero.chill_t = maxf(P.hero.chill_t, 0.2)
 			Boots.wet(P.hero, P._clock)
@@ -193,7 +193,7 @@ static func _told_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) ->
 ## A rolled head's lane of ink: one narrow stroke, dry at its end; it soaks in at the end.
 static func _lane(P, L: Dictionary) -> void:
 	var t: float = L["t"]
-	var a := 1.0 - New._e(8.2, 9.0, t)
+	var a := 1.0 - New._e(Busts.INK_LIES - 0.8, Busts.INK_LIES, t)
 	if float(L["a"]) < 0.15 or a <= 0.0:
 		return
 	var row: int = int(L["no"]) % 4
@@ -205,7 +205,7 @@ static func _lane(P, L: Dictionary) -> void:
 ## WHERE A HEAD STRUCK THE FLOOR: a blot, driven out the way it went, in a few long tongues of unequal length.
 static func _blot(P, B: Dictionary) -> void:
 	var t: float = B["t"]
-	var a := 1.0 - New._e(8.2, 9.0, t)
+	var a := 1.0 - New._e(Busts.INK_LIES - 0.8, Busts.INK_LIES, t)
 	if a <= 0.0:
 		return
 	var k := New._e(0.0, 0.07, t)
