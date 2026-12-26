@@ -59,11 +59,10 @@ void fragment() {
 		COLOR = vec4(0.13, 0.04, 0.16, deep * 0.4);
 	} else if (on < 0.4) { discard; }
 	else if (mode == 0) {
-		// (it trembles: its torn edge is never quite where it was; smooth within, lighter where a little heap has gathered)
+		// (it trembles: its torn edge is never quite where it was; within it one smooth tone, and specks of light that come and go)
 		float s = floor(t * 15.0), e = within(w) + 0.40 * (n2(p / vec2(15.0, 7.0) + s * 0.31) - 0.5) + 0.16 * (n2(p / vec2(4.0, 2.0) + s) - 0.5);
 		if (e < 0.0) { discard; }
-		float heap = n2(p / vec2(21.0, 9.0) + 40.0);
-		COLOR = heap > 0.70 && e > 0.25 ? vec4(sand[4], 0.45 * k) : vec4(sand[1], (e < 0.10 ? 0.34 : 0.50) * k);
+		COLOR = h1(floor(p / vec2(2.0, 1.0)) + s * 7.0) > 0.988 ? vec4(sand[5], 0.8 * k) : vec4(sand[1], (e < 0.12 ? 0.26 : 0.40) * k);
 	} else if (mode == 1) {
 		// (as the bell comes nearer its shade is smaller, darker, and shut; its lip, and where the staff runs up to him)
 		float r = length(d) / a.x, lip = mix(1.12, 0.78, k) + 0.03 * sin(atan(d.y, d.x) * 5.0 + floor(t * 15.0)) + 0.05 * (n2(p / vec2(7.0, 4.0) + floor(t * 15.0)) - 0.5);
@@ -180,11 +179,18 @@ static func _load() -> void:
 		_shader.code = GROUND
 
 
+## BEFORE HE IS MET: his gorge read, the singers' stones in it (cantor_anew.gd `hold`, his entrance's `work_at`).
+func stands_ready(who) -> void:
+	if m == null:
+		m = who
+		lay()
+
+
 ## As his fight begins, or his entrance: the ground he sings on, its middle, where its rock is.
 func begin(who, by) -> void:
 	if m != null and is_instance_valid(m) and not m.dead and rules != null:
 		return
-	if m != null and (not is_instance_valid(m) or m.dead):
+	if m != null and (not is_instance_valid(m) or m.dead or m != who):
 		# (what was left of the one before is swept up)
 		_sweep()
 	m = who
@@ -270,6 +276,7 @@ func bare_rock(p: Vector2) -> bool:
 
 
 ## HOW FAR THE SAND GOES from `c`, each way round (tiles, 128 of them): there a wave heaps up and sinks.
+## (`c` in the rock itself, a wave that comes out of it: from where the sand begins)
 func ends_from(c: Vector2) -> PackedFloat32Array:
 	var key := Vector2i((c * 4.0).round())
 	if _ends_of.has(key):
@@ -278,9 +285,12 @@ func ends_from(c: Vector2) -> PackedFloat32Array:
 	for i in 128:
 		var f := Vector2.from_angle((i + 0.5) / 128.0 * TAU - PI)
 		var r := 0.6
+		while r < 3.0 and not bare_rock(c) and not bare_rock(c + f * r):
+			r += 0.25
 		while r < 14.0 and bare_rock(c + f * r):
 			r += 0.25
-		out.append(maxf(0.8, r - 0.12))
+		# (on the side toward us the light ends half a tile before the floor does: over the rim there is nothing to stand on)
+		out.append(maxf(0.8, r - 0.12 - 0.5 * maxf(0.0, (f.x + f.y) * 0.7071)))
 	if _ends_of.size() > 40:
 		_ends_of.clear()
 	_ends_of[key] = out
@@ -426,7 +436,7 @@ static func _h(a: float, b := 0.0) -> float:
 
 ## THE BELL ON THE SAND: it bursts up in a crown round it, one low ring runs out two tiles, a hole under it.
 func bell(who, at: Vector2, k: float) -> void:
-	things.append({"kind": "crown", "at": at, "t": 0.0, "dur": 0.6, "k": k, "by": Iso.to_screen(who.world.x, who.world.y).y})
+	things.append({"kind": "crown", "at": at, "t": 0.0, "dur": 0.62, "k": 1.2 * k, "by": Iso.to_screen(who.world.x, who.world.y).y})
 	things.append({"kind": "hole", "at": at, "t": 0.0, "dur": 1.5, "r": 1.0 * k})
 	_run({"kind": "low", "at": at, "r": 0.55, "speed": 5.2, "dies": 2.6 * k, "how": {"high": 9.0 * k, "steep": 0.12, "back": 0.5, "lip": 0.06, "torn": 0.18, "lines": 60.0}})
 	_clods(at, int(9 * k), 2.2)
@@ -458,16 +468,16 @@ func _clods(at: Vector2, n: int, far: float) -> void:
 ## THE WHIRLING BELL at `a` (the way it is from him), `turn` the way round it goes: it ploughs the sand up behind it, and leaves a furrow.
 func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) -> void:
 	if _plough == null:
-		_plough = Wave.new(P.stands, self, c, {"high": 58.0, "steep": 0.30, "back": 0.65, "lip": 0.75, "spray": 14.0, "torn": 0.35, "lobes": 22.0, "lines": 110.0, "tail": 1.9, "turn": float(turn), "near": 0.62, "speed": 8.0}, ends_from(c))
+		_plough = Wave.new(P.stands, self, c, {"high": 74.0, "steep": 0.30, "back": 0.7, "lip": 0.75, "spray": 16.0, "torn": 0.24, "lobes": 26.0, "lines": 110.0, "tail": 1.9, "turn": float(turn), "near": 0.62, "speed": 8.0, "lit": 0.9}, ends_from(c))
 		_cut = []
 	_plough.tell({"lead": a, "k": k, "tail": 1.0 + 0.9 * k})
 	_plough.step(r + 0.35, t, c)
 	var at := c + Vector2.from_angle(a) * r
-	if _cut.is_empty() or (at - _cut[-1][0]).length() > 0.22:
-		_cut.append([at, clock, 0.75 + 0.5 * _h(_cut.size(), 9.0)])
-		if _cut.size() % 3 == 0:
+	if _cut.is_empty() or (at - _cut[-1][0]).length() > 0.15:
+		_cut.append([at, clock, 0.95, randf() * 99.0])
+		if _cut.size() % 4 == 0:
 			throw_(at, Vector2.from_angle(a) * 1.0 + Vector2.from_angle(a + turn * PI / 2.0) * 0.5, 0.62)
-		if _cut.size() % 5 == 0:
+		if _cut.size() % 7 == 0:
 			_clods(at, 1, 2.6)
 	_jolt(at, 0.9, 70.0)
 	var _w = who
@@ -476,7 +486,7 @@ func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) 
 ## The bell as it drags him: the furrow goes on under it.
 func dragged(at: Vector2, way: Vector2, _u: float) -> void:
 	if _cut.is_empty() or (at - _cut[-1][0]).length() > 0.2:
-		_cut.append([at, clock, 0.9])
+		_cut.append([at, clock, 0.95, randf() * 99.0])
 		throw_(at, way.rotated(0.9 if _cut.size() % 2 else -0.9), 0.6)
 
 
@@ -490,7 +500,7 @@ func plough_ends() -> void:
 func shout(who, from: Vector2, f: Vector2, dmg: float, n: int, i: int, strong: bool) -> void:
 	var V: Dictionary = rules.VOICE
 	_run({"kind": "front", "at": from, "r": 0.75, "speed": float(V["speed"]), "dies": float(V["far"]), "f": f, "dmg": dmg, "n": n, "i": i, "strong": strong, "wall": wall_from(from + f * 0.5, f, float(V["far"])) + 0.5,
-		"how": {"high": 66.0, "steep": 0.34, "back": 1.0, "lip": 0.5, "spray": 14.0, "torn": 0.26, "lobes": 16.0, "lines": 150.0, "way": f, "half_": float(V["half"]) + 0.06, "broad": float(rules.BROAD) + 0.25, "near": 0.66, "speed": float(V["speed"])}})
+		"how": {"high": 66.0, "steep": 0.34, "back": 1.0, "lip": 0.5, "spray": 14.0, "torn": 0.26, "lobes": 16.0, "lines": 150.0, "lit": 1.0, "way": f, "half_": float(V["half"]) + 0.06, "broad": float(rules.BROAD) + 0.25, "near": 0.8, "speed": float(V["speed"])}})
 	throw_(from + f * 1.0, f, 0.7)
 	var _w = who
 
@@ -498,7 +508,8 @@ func shout(who, from: Vector2, f: Vector2, dmg: float, n: int, i: int, strong: b
 ## A RIDGE that runs out over the whole of his ground, from `at`.
 func ring(who, at: Vector2, dmg: float, n: int, name_: String) -> void:
 	var R: Dictionary = rules.RING
-	_run({"kind": "ring", "at": at, "r": float(R["from"]), "speed": float(R["speed"]), "dies": float(R["dies"]), "dmg": dmg, "n": n, "name": name_,
+	# (`dmg` 0: his entrance's, that harms nobody)
+	_run({"kind": "ring", "at": at, "r": float(R["from"]), "speed": float(R["speed"]), "dies": float(R["dies"]), "struck": 1 if dmg <= 0.0 else 0, "dmg": dmg, "n": n, "name": name_,
 		"how": {"high": 17.0, "steep": 0.15, "back": 0.85, "lip": 0.14, "spray": 5.0, "torn": 0.2, "lobes": 18.0, "lines": 120.0, "speed": float(R["speed"])}})
 	var _w = who
 
@@ -546,6 +557,14 @@ func breaks_out(who, at: Vector2, dmg: float, n: int) -> void:
 		throw_(at + Vector2.from_angle(TAU * i / 7.0) * 1.6, Vector2.from_angle(TAU * i / 7.0), 0.9)
 	_lights.append([at, 420.0, 1.0, 0.0, 0.7])
 	var _w = who
+
+
+## (all of them at once, in his entrance: the sand jumps round him, and one low ring)
+func swells(at: Vector2) -> void:
+	for i in 9:
+		throw_(at + Vector2.from_angle(TAU * i / 9.0) * 1.3, Vector2.from_angle(TAU * i / 9.0), 0.8)
+	_run({"kind": "low", "at": at, "r": 1.0, "speed": 6.0, "dies": 4.2, "how": {"high": 13.0, "steep": 0.14, "back": 0.7, "lip": 0.1, "torn": 0.18, "lines": 90.0}})
+	_lights.append([at, 300.0, 0.9, 0.0, 0.7])
 
 
 func coughs(at: Vector2, way := Vector2(1, 0)) -> void:
@@ -773,7 +792,8 @@ func _front(q: Dictionary, h: Vector2, was: float, r: float) -> void:
 			var o := at + f * (wall + 0.6)
 			# (it stands heaped against the rock a moment, and comes)
 			_run({"kind": "back", "at": o, "r": 0.4, "speed": 0.0, "dies": wall + 2.4, "f": -f, "dmg": q["dmg"], "n": int(q["n"]) + 1, "waits": 0.16, "goes": back, "far": wall + 0.6,
-				"how": {"high": 78.0, "steep": 0.36, "back": 1.3, "lip": 0.6, "spray": 18.0, "torn": 0.22, "lobes": 14.0, "lines": 130.0, "way": -f, "half_": 0.62, "broad": 1.9, "near": 0.66}})
+				"how": {"high": 100.0, "steep": 0.38, "back": 1.5, "lip": 0.75, "spray": 24.0, "torn": 0.2, "lobes": 14.0, "lines": 130.0, "lit": 1.0, "way": -f, "half_": 0.85, "broad": 2.7, "near": 0.8}})
+			things.append({"kind": "crown", "at": at + f * (wall - 0.5), "t": 0.0, "dur": 0.62, "k": 1.25, "by": INF})
 	q["done"] = r >= float(q["dies"]) + 0.6
 
 
@@ -796,7 +816,7 @@ func _back(q: Dictionary, dt: float, h: Vector2) -> void:
 	w.step(q["r"], q["t"])
 	_jolt(at, q["r"], 130.0, float(q["r"]) - 0.4)
 	var d := h - at
-	if absf(angle_difference(d.angle(), f.angle())) <= 0.62 and absf(d.cross(f)) <= 1.95 and absf(d.length() - float(q["r"])) < 0.35:
+	if absf(angle_difference(d.angle(), f.angle())) <= 0.8 and absf(d.cross(f)) <= 2.55 and absf(d.length() - float(q["r"])) < 0.35:
 		_strike(q, "listen", float(q["dmg"]) * float(rules.VOICE["back_dmg"]), at, 2, 0.9)
 	if is_instance_valid(m) and not m.dead and not q.get("spent", false) and m.world.distance_to(at) <= float(q["r"]) + 0.35:
 		q["spent"] = true
@@ -834,11 +854,11 @@ func _one(q: Dictionary, _dt: float) -> void:
 	var at: Vector2 = q["at"]
 	match str(q["kind"]):
 		"crown":
-			var i := mini(17, int(t * 30.0))
+			var i := mini(17, int(18.0 * pow(t / float(q["dur"]), 0.72)))
 			var y: float = Iso.to_screen(at.x, at.y).y
 			# (what is behind the bell behind him too, whose picture the bell is in; what is before it before him)
-			_show.append(["crownB", i, at, 0.0, false, q["k"], 1.0, minf(0.0, float(q["by"]) - y) - 2.0])
-			_show.append(["crownF", i, at, 0.0, false, q["k"], 1.0, maxf(0.0, float(q["by"]) - y) + 2.0])
+			_show.append(["crownB", i, at, 0.0, false, q["k"], 1.0, (minf(0.0, float(q["by"]) - y) if q["by"] < INF else 0.0) - 2.0])
+			_show.append(["crownF", i, at, 0.0, false, q["k"], 1.0, (maxf(0.0, float(q["by"]) - y) if q["by"] < INF else 0.0) + 2.0])
 		"hole":
 			_ask("hole%d" % (int(at.x * 7.0) % 3), 2, at, float(q["r"]) + 0.2, {"a": Vector4(float(q["r"]) * (0.7 + 0.3 * minf(1.0, t * 8.0)), 0, 0, 0), "k": clampf((float(q["dur"]) - t) * 1.6, 0.0, 1.0)})
 		"fan":
@@ -869,11 +889,11 @@ func _one(q: Dictionary, _dt: float) -> void:
 
 ## THE STREAMS THAT CREEP TO HIM: long and low, each by itself, bending; they thin out behind and pour into the bank.
 func _flow(dt: float) -> void:
-	var want := int(30.0 * _creep)
+	var want := int(92.0 * _creep)
 	while _streams.size() < want:
-		_streams.append([randf() * TAU, 4.0 + 5.5 * sqrt(randf()), 2.4 + 1.6 * randf(), randf() * TAU, 0.0])
+		_streams.append([randf() * TAU, 2.2 + 6.5 * sqrt(randf()), 2.4 + 2.6 * randf(), randf() * TAU, 0.0])
 	for s in _streams:
-		s[1] -= float(s[2]) * (0.7 + 0.8 * _creep) * dt
+		s[1] -= float(s[2]) * (0.6 + 0.9 * _creep) * dt
 		s[4] = minf(1.0, float(s[4]) + dt * 4.0)
 		if float(s[1]) < 1.9:
 			if _streams.size() <= want:
@@ -937,47 +957,64 @@ class Under extends Node2D:
 			draw_rect(Rect2(at.x - 3, at.y - 1, 9, 3), Color(0.16, 0.06, 0.20, 0.45))
 			draw_texture_rect_region(f._tex, Rect2(at.x - float(r[4]), at.y - float(r[5]) - roundf(q["up"]) - 2, r[2], r[3]), Rect2(r[0], r[1], r[2], r[3]))
 
-	## (dark and as if wet in it, its far edge in the shade, its near one lit; it falls in from its older end)
+	## (dark and as if wet in it, a broken lit rim on the side away from the light, torn all along, crumbs of it to both sides; it falls in from its older end)
 	func _furrow(c: Array, S: Array) -> void:
+		var H := func(i: int, j: float) -> float: return f._h(float(c[i][3]), j) - 0.5
 		for i in range(1, c.size()):
 			var a: Array = c[i - 1]
 			var b: Array = c[i]
-			var age: float = f.clock - float(b[1])
-			var k := clampf((1.05 - age) / 0.45, 0.0, 1.0)
+			var k := clampf((1.0 - (f.clock - float(b[1]))) / 0.5, 0.0, 1.0)
 			if k <= 0.0 or not f.bare_rock(b[0]) or not f.bare_rock(a[0]):
 				continue
 			var p := Iso.to_screen(a[0].x, a[0].y)
 			var q := Iso.to_screen(b[0].x, b[0].y)
-			var way: Vector2 = (b[0] - a[0]).normalized()
-			var n0 := Iso.to_screen(-way.y, way.x)
-			for e in [[0.40, 0.27, 4], [0.27, -0.22, 1], [0.12, -0.16, 0], [-0.22, -0.36, 5]]:
-				# (which rim is lit: the one that looks to the upper left)
-				var w0: float = float(a[2]) * k
-				var w1: float = float(b[2]) * k
-				var lit := n0.x + n0.y * 2.0 < 0.0
-				var e0: float = e[0] if lit else -float(e[0])
-				var e1: float = e[1] if lit else -float(e[1])
-				draw_colored_polygon(PackedVector2Array([p + n0 * e0 * w0, q + n0 * e0 * w1, q + n0 * e1 * w1, p + n0 * e1 * w0]), S[int(e[2])])
+			var n0 := _across(c, i - 1)
+			var n1 := _across(c, i)
+			var lit := 1.0 if n1.x + n1.y * 2.0 < 0.0 else -1.0
+			var w0: float = float(a[2]) * k * lit
+			var w1: float = float(b[2]) * k * lit
+			# (from, to, how much each edge of it wanders, its tone)
+			for e in [[0.26, -0.24, 0.16, 2], [0.13, -0.19, 0.14, 1], [-0.21, -0.33, 0.20, 5]]:
+				var j: float = float(e[3])
+				var wide0: float = H.call(i - 1, 9.0) + 0.35 if e[3] == 5 else 1.0
+				var wide1: float = H.call(i, 9.0) + 0.35 if e[3] == 5 else 1.0
+				if wide0 <= 0.0 and wide1 <= 0.0:
+					continue
+				var in0: float = float(e[0]) + float(e[2]) * H.call(i - 1, j)
+				var in1: float = float(e[0]) + float(e[2]) * H.call(i, j)
+				var out0: float = lerpf(in0, float(e[1]) + float(e[2]) * H.call(i - 1, j + 0.5), clampf(wide0 * 1.4, 0.0, 1.0))
+				var out1: float = lerpf(in1, float(e[1]) + float(e[2]) * H.call(i, j + 0.5), clampf(wide1 * 1.4, 0.0, 1.0))
+				_quad([p + n0 * in0 * w0, q + n1 * in1 * w1, q + n1 * out1 * w1, p + n0 * out0 * w0], S[int(e[3])])
+			if k > 0.4:
+				var g: Vector2 = q + n1 * H.call(i, 21.0) * 1.7 * float(b[2])
+				draw_rect(Rect2(g.round(), Vector2(3, 2) if H.call(i, 22.0) > 0.2 else Vector2(2, 1)), S[5 if H.call(i, 23.0) > 0.0 else 1])
 
+	func _quad(P4: Array, col: Color) -> void:
+		draw_primitive(PackedVector2Array(P4), PackedColorArray([col, col, col, col]), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]))
+
+	func _across(c: Array, i: int) -> Vector2:
+		var d: Vector2 = c[mini(i + 1, c.size() - 1)][0] - c[maxi(i - 1, 0)][0]
+		d = d.normalized()
+		return Iso.to_screen(-d.y, d.x)
+
+	## (a thread of sand that runs to him, its head foremost, thin as a stroke of the pen)
 	func _stream(s: Array, S: Array) -> void:
 		var o: Vector2 = f._creep_at
-		var long := 1.7
+		var long: float = 0.9 + float(s[2]) * 0.42
 		var last := Vector2.INF
 		var w_last := 0.0
-		for j in 9:
-			var r: float = float(s[1]) + long * j / 8.0
-			var a: float = float(s[0]) + 0.10 * sin(r * 1.7 + float(s[3])) + 0.16 * (r - 2.0) / 6.0
-			var g := o + Vector2.from_angle(a) * r
-			var w: float = 3.4 * pow(sin(PI * (j + 0.6) / 9.6), 0.7) * float(s[4]) * f._creep
-			if r < 1.7 or not f.bare_rock(g):
+		for j in 7:
+			var u := j / 6.0
+			var r: float = float(s[1]) + long * u
+			var g := o + Vector2.from_angle(float(s[0]) + 0.05 * r + 0.02 * sin(r * 2.0 + float(s[3]))) * r
+			var w: float = 1.5 * (1.0 - u) * minf(1.0, 0.45 + u * 5.0) * float(s[4])
+			if r < 1.9 or not f.bare_rock(g):
 				last = Vector2.INF
 				continue
 			var p := Iso.to_screen(g.x, g.y)
-			if last != Vector2.INF and w > 0.3:
+			if last != Vector2.INF:
 				var n := (p - last).orthogonal().normalized()
-				var d := Vector2(1.5, 2.0)
-				draw_colored_polygon(PackedVector2Array([last + n * w_last + d, p + n * w + d, p - n * w + d, last - n * w_last + d]), Color(S[1], 0.6))
-				draw_colored_polygon(PackedVector2Array([last + n * w_last, p + n * w, p - n * w, last - n * w_last]), S[5] if j < 5 else S[4])
+				_quad([last + n * (w_last + 0.3), p + n * (w + 0.3), p - n * (w + 0.3), last - n * (w_last + 0.3)], S[6] if j < 3 and float(s[3]) > 4.4 else S[5] if j < 5 else S[4])
 			last = p
 			w_last = w
 
@@ -1012,7 +1049,7 @@ class Eye extends Node:
 		if cam == null:
 			return
 		var to := 0.0
-		if m != null and is_instance_valid(m) and not m.dead and m.get("cine") == null and hero.alive and hero.world.distance_to(m.world) < 12.0:
+		if m != null and is_instance_valid(m) and not m.dead and f.rules != null and m.get("cine") == null and hero.alive and hero.world.distance_to(m.world) < 12.0:
 			var H: float = f.get_viewport().get_visible_rect().size.y / cam.zoom.y
 			var c: float = cam.global_position.y + cam.offset.y
 			var high: float = 192.0 + (m.h2.lift(m) if m.h2 != null else 0.0) + (62.0 if m.h2 != null and m.h2.act != null and str(m.h2.acts()[m.h2.act["i"]]["id"]) == "cantor:note" else 0.0)
@@ -1135,8 +1172,8 @@ class Sweep extends Node2D:
 		if m == null or not is_instance_valid(m) or m.h2 == null or m.h2.act == null or m.dead or str(m.h2.acts()[m.h2.act["i"]]["id"]) != "cantor:bell":
 			return
 		# (as far as his picture is: never before the bell)
-		var T: float = floorf(float(m.h2.act["t"]) * 30.0 + 0.01) / 30.0
-		if T < 0.58 or T > 0.94:
+		var T: float = floorf(float(m.h2.act["t"]) * 30.0 + 0.01) / 30.0 + 0.015
+		if T < 0.58 or T > 0.87:
 			return
 		var hand: int = m.h2.act["hand"]
 		var here := Iso.to_screen(m.world.x, m.world.y)
@@ -1144,23 +1181,31 @@ class Sweep extends Node2D:
 			var q: Array = PATH[i]
 			var w := A1.beside(m.world, m.face, hand, q[1 + o], q[2 + o])
 			return Iso.to_screen(w.x, w.y) - here - Vector2(0, float(q[3 + o]))
+		# (one sheet of dust: as broad as the staff is long where the bell is now, narrower and narrower behind, to a point; its inner edge torn, slits in it)
 		for i in PATH.size() - 1:
-			var age: float = T - PATH[i + 1][0]
-			if age < 0.0 or age > 0.14:
+			if T < PATH[i + 1][0] or T - PATH[i][0] > 0.12:
 				continue
-			var a0: Vector2 = pt.call(i, 0)
-			var a1: Vector2 = pt.call(i + 1, 0)
-			var b0: Vector2 = pt.call(i, 3)
-			var b1: Vector2 = pt.call(i + 1, 3)
-			var u := 1.0 - age / 0.14
-			for s in 9:
-				# (bands of it, the outermost the lightest; torn away from within as it gets old)
-				var e0 := 1.16 - s * 0.085
-				var e1 := e0 - 0.088
-				if float(s) / 9.0 > u * 0.95 + 0.12 * _hh(s, i) or _hh(s * 3.0 + 1.0, floorf(i / 2.0)) > 0.35 + 0.75 * u:
+			for q in 3:
+				var u0 := clampf(1.0 - (T - lerpf(PATH[i][0], PATH[i + 1][0], q / 3.0)) / 0.12, 0.0, 1.0)
+				var u1 := clampf(1.0 - (T - lerpf(PATH[i][0], PATH[i + 1][0], (q + 1) / 3.0)) / 0.12, 0.0, 1.0)
+				if u1 <= 0.0:
 					continue
-				var col: Color = SAND[clampi(6 - s / 2, 3, 6)]
-				draw_colored_polygon(PackedVector2Array([b0.lerp(a0, e0), b1.lerp(a1, e0), b1.lerp(a1, e1), b0.lerp(a0, e1)]), Color(col, 0.35 + 0.5 * u))
+				var a0: Vector2 = pt.call(i, 0).lerp(pt.call(i + 1, 0), q / 3.0)
+				var a1: Vector2 = pt.call(i, 0).lerp(pt.call(i + 1, 0), (q + 1) / 3.0)
+				var b0: Vector2 = pt.call(i, 3).lerp(pt.call(i + 1, 3), q / 3.0)
+				var b1: Vector2 = pt.call(i, 3).lerp(pt.call(i + 1, 3), (q + 1) / 3.0)
+				var j := i * 3 + q
+				var out0 := 1.0 + 0.16 * minf(1.0, u0 * 2.0) - 0.07 * _hh(j, 1.0)
+				var out1 := 1.0 + 0.16 * minf(1.0, u1 * 2.0) - 0.07 * _hh(j + 1, 1.0)
+				var in0 := minf(out0, lerpf(out0, 0.42, pow(u0, 0.8)) + 0.34 * _hh(j, 2.0) * u0)
+				var in1 := minf(out1, lerpf(out1, 0.42, pow(u1, 0.8)) + 0.34 * _hh(j + 1, 2.0) * u1)
+				for s in 8:
+					if s > 1 and _hh(s, floorf(j / 5.0)) > 0.42 + 0.7 * u1:
+						continue
+					var c0 := Color(SAND[6 if s < 1 else 5 if s < 3 else 4 if s < 6 else 3], 0.92 if s < 6 else 0.7)
+					var e0 := s / 8.0
+					var e1 := (s + 1) / 8.0
+					draw_primitive(PackedVector2Array([b0.lerp(a0, lerpf(out0, in0, e0)), b1.lerp(a1, lerpf(out1, in1, e0)), b1.lerp(a1, lerpf(out1, in1, e1)), b0.lerp(a0, lerpf(out0, in0, e1))]), PackedColorArray([c0, c0, c0, c0]), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]))
 
 	static func _hh(a: float, b: float) -> float:
 		return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5453, 1.0)

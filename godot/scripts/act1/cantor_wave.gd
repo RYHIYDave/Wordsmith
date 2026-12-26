@@ -34,6 +34,7 @@ uniform float tail = 0.0;     // (a plough's: it stands only behind what runs ro
 uniform float lead = 0.0;
 uniform float turn = 1.0;
 uniform float rag = 0.0;      // how far it is torn into streaks, 0 to 1
+uniform float lit = 0.5;      // so many tones lighter its back
 uniform vec4 lee[4];          // behind a stone: which way, how far, half how broad (tiles), on
 uniform sampler2D round_ : filter_linear, repeat_enable;  // round it: how far to the end of the sand (16 tiles), how high its crest, how far its edge runs ahead, how far its lip
 uniform vec3 sand[7] : source_color;
@@ -61,7 +62,7 @@ vec4 where(vec2 g, bool all_) {
 	h *= mix(1.0, near, smoothstep(-0.1, 0.8, (d.x + d.y) * 0.7071 / r));
 	if (half_ < 3.2) { float u = off(a, atan(way.y, way.x)) / half_; h *= sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
 	if (broad < 50.0) { float u = abs(dot(d, vec2(-way.y, way.x))) / broad; h *= sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
-	if (tail > 0.0) { float b = mod((lead - a) * turn, 6.28318); h *= b > tail ? 0.0 : smoothstep(0.0, 0.14, b) * pow(1.0 - b / tail, 0.7); h *= smoothstep(b / tail - 0.45, b / tail - 0.05, nr(a, lines * 0.7, seed + 41.0)); }
+	if (tail > 0.0) { float b = mod((lead - a) * turn, 6.28318); h *= b > tail ? 0.0 : smoothstep(0.0, 0.14, b) * pow(1.0 - b / tail, 0.7); h *= smoothstep(b / tail - 0.72, b / tail - 0.32, nr(a, lines * 0.7, seed + 41.0)); }
 	if (rag > 0.0) { h *= smoothstep(rag - 0.25, rag + 0.05, nr(a, lines * 0.6, seed + 43.0)); }
 	for (int i = 0; i < 4; i++) { if (lee[i].w > 0.5) { float o = off(a, lee[i].x); if (o < 1.2) { float al = r * cos(o) - lee[i].y; h *= al > -0.35 && al < 2.7 ? smoothstep(0.0, 0.35, r * sin(o) - lee[i].z * (1.0 - 0.18 * max(0.0, al))) : 1.0; } } }
 	return vec4(a, s, h, lip * (0.45 + 1.1 * q.a));
@@ -80,7 +81,7 @@ void fragment() {
 	if (shade) {
 		// (down and to the right of it, on the bare sand)
 		float sh = 0.0;
-		for (int i = 1; i <= 5; i++) { float l = float(i) * high * k * 0.2; sh = max(sh, step(l * 0.55, side(where(p - vec2(l, l * 0.35), true), 0.0))); }
+		for (int i = 1; i <= 5; i++) { float l = float(i) * high * k * 0.2; sh = max(sh, step(l * 0.55 + 0.7, side(where(p - vec2(l, l * 0.35), true), 0.0))); }
 		if (sh < 0.5 || side(where(p, true), 0.0) > 1.0) { discard; }
 		COLOR = vec4(sand[1], 0.5);
 	} else {
@@ -112,13 +113,15 @@ void fragment() {
 			// (which way its face looks, over the picture)
 			vec2 o = normalize(vec2((d.x - d.y) * 2.0, d.x + d.y));
 			float sun = dot(o, normalize(vec2(-0.86, -0.5)));
-			// (the lines of its run: broken, no two alike)
-			float line = nr(w.x, lines, seed + 23.0), brk = n1(up * 3.0 + 9.0 * h1(vec2(floor(w.x * lines / 6.28318), 3.0)) - t * 3.0, seed + 29.0);
+			// (the lines of its run: tapered, broken, no two alike)
+			float line = nr(w.x, lines, seed + 23.0), brk = n1(up * 2.4 + 9.0 * h1(vec2(floor(w.x * lines / 6.28318), 3.0)) - t * 3.0, seed + 29.0);
 			if (s < steep * 1.02) {
-				// ITS FACE: hollow. Light at the lip, darkest just under it, a little light again at its foot where it rolls; sand pours off the lip before it
-				q = 1.6 + 1.5 * sun - 1.6 * smoothstep(0.35, 0.8, up) + 0.8 * smoothstep(0.35, 0.0, up);
-				q += line > 0.6 && brk > 0.3 ? 1.0 : 0.0;
-				q += high > 40.0 && nr(w.x, lines * 1.7, seed + 37.0) > 0.76 && fract(up * 2.2 + t * 3.1 + h1(vec2(floor(w.x * lines * 0.27), 7.0))) > 0.45 ? 1.4 : 0.0;
+				// ITS FACE: hollow. Light at the lip, darkest just under it, a little light again at its foot where it rolls
+				q = 1.7 + 1.5 * sun - 1.5 * smoothstep(0.35, 0.8, up) + 0.8 * smoothstep(0.35, 0.0, up) + 0.5 * (nr(w.x, lines * 0.33, seed + 37.0) - 0.5);
+				// (sand pours off the lip before it: streaks that fall, each pointed at its lower end)
+				float cell = floor(w.x * lines * 1.2 / 6.28318), across = abs(fract(w.x * lines * 1.2 / 6.28318) - 0.5) * 2.0;
+				float lo = 1.0 - 1.6 * fract(h1(vec2(cell, seed + 3.0)) + t * 1.2), hi = lo + 0.25 + 0.4 * h1(vec2(cell, seed + 4.0));
+				if (up > lo && up < hi && across < smoothstep(lo, lo + 0.25, up) * smoothstep(hi, hi - 0.12, up) && h1(vec2(cell, seed + 5.0)) > 0.35) { q += 1.5; }
 				float edge = 0.86 - 0.22 * nr(w.x, lines * 0.7, seed + 31.0);
 				if (up > edge) { q = 5.1 + 0.9 * sun + (up > 0.95 ? 0.9 : 0.0); }
 				q = max(q, 0.0);
@@ -126,7 +129,7 @@ void fragment() {
 				// ITS BACK: it falls away behind, in long streaks
 				float l = side(where(g - vec2(2.0, 0.0), true), hit), r = side(where(g + vec2(2.0, 0.0), true), hit), u = side(where(g - vec2(0.0, 2.0), true), hit), dn = side(where(g + vec2(0.0, 2.0), true), hit);
 				vec3 nn = normalize(vec3(clamp(l - r, -9.0, 9.0) / 4.0, clamp(u - dn, -14.0, 14.0) / 8.0, 0.75));
-				q = 2.2 + 3.0 * dot(nn, normalize(vec3(-0.62, -0.34, 0.62))) + 0.7 * up + (line > 0.64 && brk > 0.4 ? 0.8 : 0.0) - (line < 0.26 && brk > 0.3 ? 0.8 : 0.0);
+				q = 2.2 + lit + 3.0 * dot(nn, normalize(vec3(-0.62, -0.34, 0.62))) + 0.7 * up + (line > mix(1.0, 0.58, smoothstep(0.25, 0.6, brk)) ? 0.9 : 0.0) - (line < mix(0.0, 0.32, smoothstep(0.25, 0.6, brk)) ? 0.8 : 0.0);
 				if (up > 0.93) { q = 6.0; }
 			}
 			COLOR = vec4(sand[int(clamp(floor(q), 0.0, 6.0))], 1.0);

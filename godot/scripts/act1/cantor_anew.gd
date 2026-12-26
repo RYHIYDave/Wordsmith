@@ -146,6 +146,9 @@ static func top(_sprite: CanvasItem, _name := "") -> float:
 static func hold(m) -> void:
 	if m.art.name != FIGHTER:
 		return
+	# (his singers' stones stand in his gorge before he is met)
+	if fights() and not m.dead and m.mgr.perils != null and m.mgr.perils.get_node_or_null("CantorSand") == null:
+		load("res://scripts/act1/cantor_fight_fx.gd").of(m).stands_ready(m)
 	# (his fight's pictures a move and a side at a time: what he may show next)
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]

@@ -415,8 +415,11 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const LIGHT = full > 0.01 ? st(L.coded && voice >= 0 ? VOICE_FILL[voice] : FILL, { glows: true, takes: 0, gain: 1.1, lift: 0.22 }) : -1;
     const BONE = st(L.coded && voice >= 0 ? VOICE_BONE[voice] : RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
-      // (filled so far: its foremost edge white-gold, the light under it steady)
-      if (LIGHT >= 0 && u < full) return [LIGHT, full < 0.995 && (full - u) * long < 3.5 ? 6 : Math.max(2, Math.min(5, tone + 1 - (n < 9 ? 0 : 1)))];
+      // (filled so far: wine at its root, pink, gold under its foremost edge, and that edge white-gold; and each pipe told from the next, before and behind: its spine lighter, its flanks darker)
+      if (LIGHT >= 0 && u < full) {
+        const up = u / full, at = 1.2 + 3.4 * up * up + 0.9 * full + 0.45 * (tone - 3) + (face < 0.07 ? 0.8 : face > 0.15 ? -0.9 : 0) - (n < 9 ? 0 : 0.8);
+        return [LIGHT, full < 0.995 && (full - u) * long < 3.5 ? 6 : Math.max(1, Math.min(5, Math.round(at)))];
+      }
       if (!L.coded && n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
       if (face < 0.14) {
         if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : [HOLLOW, 1];

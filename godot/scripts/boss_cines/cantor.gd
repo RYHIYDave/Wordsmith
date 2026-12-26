@@ -28,6 +28,10 @@ static func figure() -> String:
 ## ITS SWITCH, on: `--cantorintro=0` for a run without (main.gd).
 static var CANTOR_INTRO := true
 
+## (HIS NEW FIGHT, off: another entrance in the stead of this one, act1/cantor_comes.gd: boss_cine.gd file_of)
+static func instead() -> String:
+	return "res://scripts/act1/cantor_comes.gd" if CANTOR_INTRO and Anew.fights() else ""
+
 const LINE := "Your echo is mine now."
 const VOICE := "res://assets/voices/real/cantor_m1_1.ogg"
 

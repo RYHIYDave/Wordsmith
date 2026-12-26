@@ -12,8 +12,16 @@ const Bare := preload("res://scripts/bare_film.gd")
 const Rules := preload("res://scripts/act1/cantor_fight.gd")
 const Fx := preload("res://scripts/act1/cantor_fight_fx.gd")
 
-## name: [act, where the hero stands from him (screen, x right, y down; tiles), the share of his life, seconds, (the hero goes there now)]
+## name: [act, where the hero stands from him (screen, x right, y down; tiles), how far off, the share of his life, seconds, (from when to when he walks, and which way: screen)]
 const POSES := {
+	"1bell": [0, Vector2(-1, 0.25), 4.3, 1.0, [0.56, 0.68, 0.72, 0.76, 0.8, 0.92, 0.96, 1.0, 1.04, 1.3, 1.4, 1.5], [0.38, 0.86, Vector2(-0.6, -1)]],
+	"2whirl": [1, Vector2(-1, 0.3), 3.4, 1.0, [0.4, 0.5, 0.56, 1.2, 1.35, 1.5, 1.6, 2.2, 2.3, 2.4, 2.6], [0.1, 0.55, Vector2(-1, 0.2)]],
+	"3listen": [2, Vector2(-1, 0.1), 5.0, 1.0, [0.6, 0.8, 0.9, 1.3, 1.45, 1.55, 1.7, 1.9, 2.1, 2.3], [0.76, 1.4, Vector2(0, 1)]],
+	"3face": [2, Vector2(-1, -0.35), 4.6, 1.0, [3.1, 3.3, 3.5, 3.6, 3.7, 3.8, 3.9, 4.0, 4.1, 4.3, 4.6]],
+	"4rings": [3, Vector2(-1, 0.4), 3.6, 1.0, [0.9, 1.0, 1.04, 1.4, 1.5, 1.6, 1.7, 2.0, 2.4, 2.9, 3.2]],
+	"5choir": [4, Vector2(-1, 0.6), 3.0, 1.0, [0.5, 0.7, 0.85, 1.2, 1.35, 1.5, 1.6, 1.8, 2.0, 2.2]],
+	"5choir4": [10, Vector2(0.4, 1), 1.8, 0.49, [1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0, 3.3, 3.6]],
+	"6note": [5, Vector2(-1, 0.45), 1.6, 0.3, [1.2, 1.6, 2.0, 2.2, 2.6, 2.7, 2.8, 2.9, 3.0, 3.3, 3.6, 4.0]],
 	"bell": [0, Vector2(-1, 0.25), 4.2, 1.0, [0.2, 0.4, 0.55, 0.66, 0.72, 0.78, 0.82, 0.86, 0.92, 1.0, 1.14, 1.2, 1.5, 2.0]],
 	"bellnear": [0, Vector2(1, 0.4), 1.5, 1.0, [0.4, 0.62, 0.8, 0.93]],
 	"bellup": [0, Vector2(0.3, -1), 4.0, 1.0, [0.4, 0.62, 0.8, 0.88, 0.93, 1.3]],
@@ -282,6 +290,16 @@ func _poses() -> void:
 	var area = M.map.area("boss")
 	if area != null:
 		home = M._free_near(Vector2(float(area["blob"]["x"]), float(area["blob"]["y"])))
+	RenderingServer.render_loop_enabled = false
+	if Bare.ON:
+		Bare.plain(h, ["power"], ["fleet", "quickdraw", "hail"], ["power"])
+		Bare.wordless(M)
+		# (his name's card is gone from the picture first)
+		var w0 := 0.0
+		while w0 < 4.0:
+			_quiet()
+			await M.get_tree().process_frame
+			w0 += M.get_process_delta_time()
 	var only: PackedStringArray = str(M._arg("at")).split(",") if M._arg("at") != "" else PackedStringArray()
 	for name in POSES:
 		if not only.is_empty() and not only.has(name):
@@ -291,10 +309,12 @@ func _poses() -> void:
 		h.unhurt = true
 		boss.world = home
 		var way: Vector2 = Iso.to_world(q[1]).normalized()
-		h.world = M._free_near(home + way * float(q[2]))
+		h.world = home + way * float(q[2])
+		if not boss.mgr.clear(h.world.x, h.world.y, 0.3):
+			h.world = M._free_near(h.world)
 		h._place()
 		var w := 0.0
-		if name == "face":
+		if name.ends_with("face"):
 			var F = Fx.of(boss)
 			for i in 40:
 				var f := Vector2.from_angle(TAU * 0.5 + 0.02 * i * (1 if i % 2 else -1))
@@ -315,13 +335,16 @@ func _poses() -> void:
 		var t := 0.0
 		for i in q[4].size():
 			while t < float(q[4][i]):
+				# (only what is pictured is drawn: there is no card in the machine that makes these. The game goes on at --fixed-fps)
+				RenderingServer.render_loop_enabled = t > float(q[4][i]) - 0.11
 				if boss.h2.act == null:
 					_quiet()
 				# (who stands before the wall gets out of the way, and sees it)
-				if name == "face" and t > 0.75 and t < 1.5:
-					h.auto_dir = Vector2(0.2, 1.0)
-				elif name == "face":
-					h.auto_dir = Vector2.ZERO
+				var W: Array = q[5] if q.size() > 5 else ([0.75, 1.5, Vector2(0.2, 1.0)] if name.ends_with("face") else [])
+				if not W.is_empty():
+					if M._touch != null:
+						M._touch.on = false
+					h.auto_dir = (W[2] as Vector2).normalized() if t > float(W[0]) and t < float(W[1]) else Vector2.ZERO
 				h.life = h.max_life
 				await M.get_tree().process_frame
 				t += M.get_process_delta_time()
@@ -333,6 +356,7 @@ func _poses() -> void:
 				await M._snap("%s/%s_%02d_room.png" % [dir, name, i])
 				for it in [boss, h]:
 					RenderingServer.canvas_item_set_visible(it.get_canvas_item(), true)
+		RenderingServer.render_loop_enabled = false
 		while boss.h2.act != null or boss.h2._next >= 0:
 			h.life = h.max_life
 			await M.get_tree().process_frame
@@ -340,6 +364,7 @@ func _poses() -> void:
 				break
 		print("CANTORFIGHT %s done; %d draws a frame, sheets held %.1f MB" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), _held() / 1e6])
 		print("CANTORFIGHT %s heard: %s; its bus last %s" % [name, " ".join(boss.mgr.sfx.heard.slice(-10).map(func(q): return q[0])), boss.mgr.sfx.last_player.bus if boss.mgr.sfx.last_player != null else ""])
+	RenderingServer.render_loop_enabled = true
 	if only.is_empty() or only.has("die"):
 		boss.world = home
 		boss.hurt(1e9)

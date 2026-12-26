@@ -52,11 +52,11 @@ const ACTS := [
 const BLOW := {"shows": 0.06, "aim": 0.42, "goes": 0.5, "hit": 0.8, "lands": 1.14, "bell": 3.5, "aside": 0.46, "most": 2.6, "back": -1.7, "r": 1.35, "lead": 0.34}
 ## (its way: how far out the bell goes; what of the ground is under staff and bell; how fast he turns at first and at last, radians a second; the wind-up; how far it drags him)
 const TURN := {"wind": 0.62, "r": 2.92, "in": 1.4, "out": 3.65, "from": 6.63, "to": 14.3, "goes": 1.7, "drags": 2.3, "drag_for": 0.4, "lands": 0.44, "lag": 0.16}
-const VOICE := {"aim": 0.72, "beat": 0.5, "speed": 7.0, "half": 0.6, "far": 9.5, "back_speed": 9.0, "back_dmg": 0.6, "mouth": 0.55}
+const VOICE := {"aim": 0.72, "beat": 0.5, "speed": 7.0, "half": 0.72, "far": 9.5, "back_speed": 9.0, "back_dmg": 0.6, "mouth": 0.55}
 const NEAR := 4.6
 const BEHIND := 2.2
 ## (from four tiles on the fronts grow no broader; so far to either side of their middle)
-const BROAD := 2.6
+const BROAD := 3.0
 ## (what it costs him, of all his life: his own voice in his face)
 const OWN_FACE := 0.05
 ## THE BEAT OF HIS HAND: when each stroke falls; the one or the other. Never nearer than a man can roll twice.
@@ -264,6 +264,11 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	_solid(m, hero, F)
 	if singers.is_empty():
 		singers = F.choir_rises(m, hero, m.max_life * VOICE_LIFE)
+	# (whoever is not on his stone as the fight begins, his entrance not played: up it now)
+	if _clock > 0.3:
+		for o in singers:
+			if is_instance_valid(o) and not o.dead and o.h2.hid:
+				o.h2.climbs(0.72)
 	if m.life < m.max_life * HALF and not F.sunk:
 		F.sun_goes()
 	for i in singers.size():
@@ -761,6 +766,11 @@ func flash_k(_m) -> float:
 class Singer extends "res://scripts/act1/act1.gd":
 	## (so high is his stone, dots)
 	const STONE := 34.0
+	## (not on his stone yet, unseen; how long he has been climbing it, below 0: he is up; and how long that takes)
+	var hid := true
+	var rises := -1.0
+	var up_in := 0.72
+	var home := Vector2.INF
 	## (how long since he was pointed at; how long till he sings; he sings so long)
 	var since := -1.0
 	var fills := 0.62
@@ -778,9 +788,23 @@ class Singer extends "res://scripts/act1/act1.gd":
 		since = 0.0
 		fills = secs
 
+	## Up his stone from behind it.
+	func climbs(secs: float) -> void:
+		hid = false
+		rises = 0.0
+		up_in = secs
+
 	func step(m, dt: float, hero) -> void:
 		_struck = m.struck_t
 		clock += dt
+		if home == Vector2.INF:
+			home = m.world
+		if rises >= 0.0:
+			rises += dt
+			if rises >= up_in:
+				rises = -1.0
+		# (the way up the picture is (-1, -1) on the ground)
+		m.world = home + Vector2(-0.5, -0.5) * (1.0 - _u())
 		if since >= 0.0:
 			since += dt
 			if since > fills + HOLDS:
@@ -796,7 +820,15 @@ class Singer extends "res://scripts/act1/act1.gd":
 			m._set_list("idle")
 			m._anim_t = clock
 
+	## (how far up he is)
+	func _u() -> float:
+		return 0.0 if hid else 1.0 if rises < 0.0 else smoothstep(0.0, 1.0, minf(1.0, rises / up_in * 1.15))
+
 	func shown(m) -> Dictionary:
+		if hid and not m.dead:
+			return {"hide": true}
+		if rises >= 0.0 and not m.dead:
+			return {"list": "climb", "i": mini(floori(rises / up_in * m.art.count(0, "climb")), m.art.count(0, "climb") - 1)}
 		if since < 0.0 or m.dead:
 			return {}
 		return {"list": "sing", "i": clampi(floori(since / fills * 7.0), 0, 6) if since < fills else 7 + int((since - fills) * 14.0) % 7}
@@ -807,4 +839,4 @@ class Singer extends "res://scripts/act1/act1.gd":
 
 	## (struck down he lies over his stone)
 	func lift(_m) -> float:
-		return STONE / 2.0
+		return STONE / 2.0 * _u()
