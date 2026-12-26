@@ -27,6 +27,9 @@ const NEXT := 0.32
 const SEEN_FOR := 0.5
 const WAITS_FOR := 1.5
 const OVER_HIM := 4.5
+## (and one who is seen up there all through a fight a little further off does not sit it out: so long in the picture, he no further than this)
+const BORED := 4.0
+const BORED_AT := 10.5
 const NOT_ON_HIM := 3.2
 ## (where it likes to be, tiles from him; how long it runs at the most)
 const KEEPS := [4.2, 5.9]
@@ -255,7 +258,7 @@ func _up_there(m, dt: float, dist: float, hero) -> void:
 		if float(a1["in_view"]) == 0.0 and float(a1["jeer"]) < 0.0:
 			a1["next"] = randf_range(0.0, 0.15)
 		a1["in_view"] = float(a1["in_view"]) + dt
-	if not hero.alive or dist > COMES:
+	if not hero.alive or dist > (BORED_AT if float(a1["in_view"]) > BORED else COMES):
 		return
 	a1["near"] = float(a1["near"]) + dt
 	if float(a1["in_view"]) < SEEN_FOR and dist > OVER_HIM and float(a1["near"]) < WAITS_FOR:
