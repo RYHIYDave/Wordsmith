@@ -8,7 +8,33 @@ var _rolled_at := -1.0
 var _t0 := 0.0
 
 
+## (his talents on, whatever they hang from)
+func _packs(c: String, f: int, sd: int, name: String) -> void:
+	if M._arg("talents") != "":
+		h.talents = Array(M._arg("talents").split(","))
+		h.talents_changed()
+		M._kit_look()
+	await super(c, f, sd, name)
+
+
+## `--stills=1`: no film: the whole screen, just before the roll and at some moments in it and after it: <dir>/<name>_<n>.png, `--name=`
+const STILLS := [0, 3, 6, 10, 16, 24]
+var _since := -1
+func _still() -> void:
+	if M._arg("stills") == "" or _since < 0:
+		return
+	if _since in STILLS:
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [dir, M._arg("name") if M._arg("name") != "" else M._arg("who"), STILLS.find(_since)])
+		RenderingServer.render_loop_enabled = false
+	_since += 1
+
+
 func _plainly(H, _f: int) -> void:
+	# (nothing is drawn but the pictures kept: --fixed-fps)
+	if M._arg("stills") != "":
+		RenderingServer.render_loop_enabled = false
 	zoom = float(M._arg("zoom")) if M._arg("zoom") != "" else 1.25
 	h.look_zoom = zoom
 	crowd["state"] = "wait"
@@ -39,10 +65,14 @@ func _plainly(H, _f: int) -> void:
 			var way := _which_way()
 			h.auto_dir = Vector2.ZERO
 			h.auto_attack = false
+			_since = 0
+			await _still()
 			h.auto_roll = h.world + way * 3.0
 			await M.get_tree().process_frame
 			await M.get_tree().process_frame
+			_since += 1
 			_told("roll: %s, the way %s" % [h.roll.last_kind, str(way.snapped(Vector2(0.01, 0.01)))])
+		await _still()
 		await M.get_tree().process_frame
 	h.auto_attack = false
 	h.auto_dir = Vector2.ZERO
@@ -50,7 +80,7 @@ func _plainly(H, _f: int) -> void:
 
 ## His own hand: the nearest, walked up to and struck; a shooter keeps off.
 func _fights(_seen: bool) -> void:
-	var near: Array = _near(9.0)
+	var near: Array = _round_him(9.0)
 	if near.is_empty() or h.roll != null and h.roll.busy():
 		h.auto_attack = false
 		h.auto_dir = Vector2.ZERO
@@ -66,7 +96,7 @@ func _fights(_seen: bool) -> void:
 		h._turn(to.normalized())
 
 
-func _near(far: float) -> Array:
+func _round_him(far: float) -> Array:
 	var out: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.state != "rise" and m.state != "sleep" and m.world.distance_to(h.world) < far)
 	out.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
 	return out
@@ -87,7 +117,7 @@ func _which_way() -> Vector2:
 		if run < far * 0.8:
 			continue
 		var n := 0.0
-		for m in _near(9.0):
+		for m in _round_him(9.0):
 			if go == "land":
 				n += 1.0 if m.world.distance_to(end) < 1.6 + m.r else 0.0
 			elif Geometry2D.get_closest_point_to_segment(m.world, h.world, end).distance_to(m.world) < 1.0 + m.r:

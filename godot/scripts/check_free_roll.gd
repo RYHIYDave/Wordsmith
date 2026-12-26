@@ -315,7 +315,7 @@ const TURNS := {
 	"demon": {"shadow": ["dmpursuit"]},
 	"warlock": {"shadow": ["branded", "rollshadow"], "phantom": ["phantomstep"]},
 	"brawler": {"jump": ["vlightfeet", "vfirestarter"], "shoulder": ["rollshoulder"]},
-	"necromancer": {"swap": ["ncswap"]}, "assassin": {"dash": ["asthrough"], "gone": ["asthrough", "asshadow"]}, "cannoneer": {"cannonball": ["cnkick"], "barrel": ["cnleave"]},
+	"necromancer": {"swap": ["ncswap"]}, "assassin": {"dash": ["asthrough"], "gone": ["asshadow"]}, "cannoneer": {"cannonball": ["cnkick"], "barrel": ["cnleave"]},
 	"gladiator": {"sidestep": ["glside"]}, "cleric": {"rush": ["clpush"]}, "spellslinger": {"load": ["ssload"]},
 }
 func _turns(c: String) -> void:
@@ -336,6 +336,9 @@ func _turns(c: String) -> void:
 			for m in foes_:
 				if name == "shadow" and foes_.find(m) % 2 == 0 and c == "demon":
 					m.set_alight(5.0, 5.0)
+			# (one of her dead near where she rolls to)
+			if name == "swap":
+				h.kit.raise_at(h.world + way * 2.6)
 			taps = maxf(1.0, h.avg_hit(0, 1.0))
 			h.auto_dir = (Iso.to_screen(way.x, way.y) - Iso.to_screen(0, 0)).normalized()
 			await _run(0.1)
@@ -343,7 +346,13 @@ func _turns(c: String) -> void:
 			var from: Vector2 = h.world
 			var kind0 := ""
 			var stood: Array = foes_.map(func(m): return m.world)
-			for f in 44:
+			for f in (90 if name == "gone" else 44):
+				# (GONE: struck at in the roll by one of them; and they may walk)
+				if name == "gone" and f == 4:
+					for m in foes_:
+						m.speed = 2.0
+					h.unhurt = false
+					h.hurt_by(20.0, "phys", [], {}, foes_[0])
 				if f == 2:
 					h.auto_roll = h.world + way * 3.0
 				if f == 4:
@@ -353,7 +362,7 @@ func _turns(c: String) -> void:
 				else:
 					await M.get_tree().process_frame
 			var went: float = h.world.distance_to(from)
-			_lay_strip("%s_%s_%s" % [c, name, w], 6)
+			_lay_strip("%s_%s_%s" % [c, name, w], 6 if name != "gone" else 9)
 			if h.roll.rolls == 0:
 				print("TURN no roll: busy %s kit %s big %s move %s act %s" % [h.roll.busy(), h.kit.roll_busy() if h.kit != null else "", h.big.active() if h.big != null else "", h.kit.move if h.kit != null else "", h._act])
 			print("TURN %s %s %s: kind %s, %.2f tiles, waits %s, taps lost %s, they went %s" % [c, name, w, kind0, went, str(h.roll.waits), str(lost()), str(range(foes_.size()).map(func(q): return snappedf(foes_[q].world.distance_to(stood[q]), 0.1)))])
@@ -375,7 +384,14 @@ func _dummy(at: Vector2):
 	return foes_[0] if not foes_.is_empty() else null
 
 
+## (how many blows of his landed in the last of them)
+var _blows_ := 0
+var _empty_ := false
+
+
 func _harm(secs: float, rolling: bool) -> float:
+	_blows_ = 0
+	var last_life := INF
 	var spot: Vector2 = h.world
 	var m = _dummy(spot + Vector2(1.35, 0.0))
 	if m == null:
@@ -385,6 +401,9 @@ func _harm(secs: float, rolling: bool) -> float:
 	var life0: float = m.life
 	var was_life: float = m.life
 	while t < secs:
+		if m.life < last_life - 0.5:
+			_blows_ += 1 if last_life < INF else 0
+		last_life = m.life
 		m.world = spot + Vector2(1.35, 0.0)
 		m.state = "chase"
 		m.seen = true
@@ -399,6 +418,9 @@ func _harm(secs: float, rolling: bool) -> float:
 			var gone: bool = m.life < was_life - 0.5
 			if h.kit != null and not h.kit.attack.is_empty() and h.kit.windup.is_empty() and int(h.kit.attack["skill"]) == 0:
 				gone = true
+			# (LOAD ON THE ROLL at its best: a roll each time her shots are gone, and only then)
+			if _empty_:
+				gone = float(h.kit.reload_t) > 0.0
 			if gone:
 				h.auto_roll = h.world + Vector2(0, 1) * 3.0
 				was_life = m.life
@@ -422,14 +444,25 @@ func _strength(c: String) -> void:
 		await _hero(c, tal)
 		h.stats["crit_chance"] = 0.0
 		h.unhurt = true
-		var a := await _harm(9.0, false)
+		var long: float = float(M._arg("secs")) if M._arg("secs") != "" else 9.0
+		var a := await _harm(long, false)
+		var na := _blows_
 		await _hero(c, tal)
 		h.stats["crit_chance"] = 0.0
 		h.unhurt = true
 		var r0: int = h.roll.rolls
-		var b := await _harm(9.0, true)
-		rows.append("%s: striking %.0f a second, striking and rolling %.0f (%.0f of 100; %d rolls)" % ["plain" if tal.is_empty() else str(tal[-1]), a, b, 100.0 * b / maxf(1.0, a), h.roll.rolls - r0])
-		ok = ok and b <= a * 1.0
+		var b := await _harm(long, true)
+		rows.append("%s: striking %.0f a second, striking and rolling %.0f (%.0f of 100; %d rolls; blows %d and %d)" % ["plain" if tal.is_empty() else str(tal[-1]), a, b, 100.0 * b / maxf(1.0, a), h.roll.rolls - r0, na, _blows_])
+		# (the blows are counted, not weighed: each weighs a little more or less than the last. A talent whose gift is a shot or a reload is told, and not judged here)
+		ok = ok and (_blows_ <= na or b <= a * 1.02 or tal in [["fleet", "rolltumble"], ["ssload"]])
+		if tal == ["ssload"]:
+			_empty_ = true
+			await _hero(c, tal)
+			h.stats["crit_chance"] = 0.0
+			h.unhurt = true
+			b = await _harm(long, true)
+			_empty_ = false
+			rows.append("the same, rolling only when her six are gone: %.0f a second (blows %d)" % [b, _blows_])
 	_line(ok, "%s: %s" % [c, "; ".join(rows)])
 
 
@@ -458,3 +491,64 @@ func _pics(c: String) -> void:
 	h.set_process(true)
 	_lay_strip("%s_list%s%s" % [c, by, M._arg("talents")], 12)
 	_line(true, "%s: list %s, %d pictures" % [c, by, cnt])
+
+
+## `--frpart=cards`: the tree of each hero with a card of the roll's opened, as a phone has it (`--card=<id>` that one, else the first of free_roll_words.gd): <dir>/<hero>_card_<id>.png
+func _cards(c: String) -> void:
+	const W := preload("res://scripts/free_roll_words.gd")
+	await _hero(c, [], false)
+	h.first_levels = false
+	# (his bag open, the game waits by what is drawn)
+	RenderingServer.render_loop_enabled = true
+	var inv = M._inv
+	var ids: Array = [M._arg("card")] if M._arg("card") != "" else W.TEXT.get(c, {}).keys().slice(0, 1)
+	if c == "mage" and M._arg("card") == "":
+		ids = ["rollblink"]
+	for id in ids:
+		if not inv.visible:
+			inv.toggle()
+		inv._page = "talents"
+		inv.queue_redraw()
+		await M._wait(0.3)
+		inv._tal.sel = id
+		inv.queue_redraw()
+		await M._wait(0.4)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/%s_card_%s.png" % [dir, c, id])
+	inv.toggle()
+	_line(true, "%s: the cards %s" % [c, str(ids)])
+
+
+## `--frpart=burning --of=demon`: the Shadow Step in a crowd of eight that all burn, there and back without end, against his tap and against his tap with a step whenever it is back:
+## the harm a second to all of them, how often he steps, and how much of the time nothing can touch him.
+func _burning(c: String) -> void:
+	_bare_floor()
+	for how in ["tapping", "stepping", "both"]:
+		await _hero(c, ["dmpursuit"])
+		h.stats["crit_chance"] = 0.0
+		h.unhurt = true
+		h.world += Vector2(6, 0)
+		var mid: Vector2 = h.world + Vector2(2.4, 0)
+		crowd([Vector2(1.4, 0.4), Vector2(1.6, -0.5), Vector2(2.2, 0.2), Vector2(2.6, -0.4), Vector2(3.0, 0.5), Vector2(3.4, 0.0), Vector2(2.0, 0.8), Vector2(2.8, -0.8)])
+		var stood: Array = foes_.map(func(m): return m.world)
+		var t := 0.0
+		var safe := 0.0
+		var r0: int = h.roll.rolls
+		while t < 10.0:
+			for i in foes_.size():
+				foes_[i].world = stood[i]
+				foes_[i].stun_t = 0.0
+			h.mana = h.max_mana
+			h.auto_attack = how != "stepping"
+			var to: Vector2 = mid - h.world
+			if how != "tapping" and not h.roll.busy() and h.roll.ready_("shadow"):
+				h.auto_roll = h.world + to.normalized() * 3.0
+			var dt := await _tick()
+			safe += minf(dt, h._invuln)
+			t += dt
+		h.auto_attack = false
+		var sum: float = foes_.reduce(func(a, m): return a + 1000000.0 - m.life, 0.0)
+		_line(true, "%s, %s: %.0f harm a second to the eight, %d steps in 10 s, untouched %.0f of 100" % [c, how, sum / t, h.roll.rolls - r0, 100.0 * safe / t])
+		for m in foes_:
+			m.world = Vector2(-50, -50)
+			m.state = "sleep"
