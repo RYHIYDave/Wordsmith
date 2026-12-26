@@ -32,21 +32,23 @@ static var TEST_PAGE := true
 
 const ROWS := [
 	["all", "Everything new", "One press turns on all of it, another turns it all off.", [], ["test_page.gd", "TEST_PAGE"]],
-	["run", "The new way to play", "One floor is one run, one life, a floor of the day, rifts.", ["run=1"], ["one_run.gd", "RUN"]],
+	["run", "The new way to play", "The portal to random levels, one life, the level of the day.", ["run=1", "portalrun=1"], ["one_run.gd", "RUN"]],
 	# (it comes on with the row over it, test_page_panel.gd; off beside it, the runs have today's few monsters: `flags`)
 	["crowds", "Crowds", "Very many small enemies. The phone decides how many.", ["hordes=1"], ["horde.gd", "HORDES"]],
 	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1", "heroedge=1", "crowdblows=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
 	# (THE HEROES' ROWS, docs/audit/2026-12-24/briefs/join-heroes.md: the six of today with all that is new on them; each row alone, any two, or all)
 	["paint", "New paint and new blows", "The six heroes you know, painted anew, with new blows.",
-		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "demonhero=1", "heroglowbehind=1",
+		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "animalsanew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "tinkdragons=1", "demonhero=1", "heroglowbehind=1",
 		"swipetrue=1", "cardstrue=1", "talentstrue=1", "heroedge=1", "crowdblows=1"], ["warrior_anew.gd", "ON"]],
-	["heroes6", "The new heroes", "Six of them, all open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
+	["heroes6", "The new heroes", "Five of them, all open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "necronew=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
 	["melds", "New attacks and melds", "Fire, ice, lightning, poison and the melds look new.", ["swipetrue=1", "fireanew=1"], ["attack_kit.gd", "ON"]],
 	["floors", "The new floors", "All twenty floors and the last hall painted anew.", ["placesanew=all"], ["places_anew.gd", "ON"]],
 	["town", "The new town", "The first town and its people painted anew.", ["townanew=1"], ["town_anew.gd", "TOWN_ANEW"]],
 	["items", "The new item pictures", "Everything in the bag and on the floor drawn anew.", ["itemsanew=1"], ["items_anew.gd", "ON"]],
+	["title", "The new title screen", "The wheel, the hall behind it, and the way into the game.", ["titleanew=1"], ["title_anew.gd", "PIC"]],
 	["menus", "The new menus", "Every page and button in its new look.", ["menusanew=1"], ["slate.gd", "ON"], ["items"]],
-	["fights", "The new boss fights", "The finished ones. Every other boss is as today.", ["newfights=done"], ["anew.gd", "NEW_FIGHTS"]],
+	# (with them the signs that warn of their blows in place of red shapes, up close and from far, and how they answer one who keeps away: room_signs.gd, boss_signs.gd, from_far.gd)
+	["fights", "The new boss fights", "The finished ones. Every other boss is as today.", ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"], ["anew.gd", "NEW_FIGHTS"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
 		["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]

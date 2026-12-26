@@ -30,7 +30,7 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	if in_town:
-		if not awake and main.way_depth >= 2:
+		if not awake and (main.way_depth >= 2 or main.PortalRun.on()):
 			awake = true
 			look.wake_waypoint()
 	elif not awake and hero.world.distance_to(at) < WAKE:
@@ -52,6 +52,9 @@ func prompt() -> Array:
 		return ["", ""]
 	if not in_town:
 		return ["E: Waypoint: to town", "way"]
+	# (THE PORTAL RUN: the portal's place taker in a town that has no wheel: portal_town.gd)
+	if main.PortalRun.on():
+		return ["E: Portal", "way"]
 	# (ONE RUN: the deepest floor, by its name)
 	if main.OneRun.on():
 		return ["E: Waypoint: to %s" % main.OneRun.way_name(main), "way"]

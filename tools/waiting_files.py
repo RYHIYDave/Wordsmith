@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""THE FIGHTS THAT ARE NOT FINISHED, OUT OF THE APP: tools/waiting_files.py [--check]. A boss whose new fight is not in godot/scripts/anew.gd DONE (nor in its BY_THE_LIST) is the
+game's of today on every page, and nobody can meet his new body: its sheets need not be in the app. This writes them into the three export filters, between two marks, out of the list as
+it stands. RUN IT WHENEVER A NAME COMES INTO DONE (--check: only says whether the filters agree with the list; 1 if not). The sheets alone: every .json, list of colours and sound stays.
+OF THINGS THAT ARE PICKED AND NEVER SHOWN (`NEVER`): the start screens the owner did not pick, and what his fights in their last form no longer ask for."""
+import os, re, sys
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
+SHEETS = {
+    "fleshmancer": ["monsters/flesh_fight-*", "monsters/fleshmancer_fight_entrance-*"],
+    "cantor": ["monsters/cantor_fight-*", "monsters/cantor_fight_entrance-*", "monsters/cantor_singer?-*"],
+    "wolf": ["monsters/mistwolf_anew-*"],
+    "pair": ["monsters/scraper_anew-*", "monsters/quill_anew-*", "monsters/pair_entrance_anew-*"],
+    "censor": ["monsters/censor_anew-*", "monsters/censor_anew_entrance-*", "monsters/censor_anew_entrance_props-*"],
+    "turnkey": ["monsters/turnkey_anew-*"],
+}
+NEVER = ["title_anew/2_*", "title_anew/3_*", "title_anew/4_*"]
+# (the Drowned Eye painted again on his OLD fight, `--eyeanew=1` alone: his body there. His new fight asks this folder for giant.json, belly.bin, room.bin, drowned.bin, eye.bin and teeth.bin)
+NEVER += ["eye_giant/%s.bin" % g for g in "end retch gape last heave stand droop rise split haul burst dive snap down".split()]
+# (the Necromancer as she was before she was designed new, six_art.gd NECRO_NEW: the row of the new heroes turns the new one on with them)
+NEVER += ["heroes/necromancer_anew*.png"]
+FROM, TO = "assets/waiting_from", "assets/waiting_to"
+
+
+def main():
+    t = open(os.path.join(ROOT, "scripts", "anew.gd"), encoding="utf-8").read()
+    done = set(re.findall(r'"(\w+)"', re.search(r"^const DONE := \[(.*?)\]", t, re.S | re.M)[1])) | set(re.findall(r'"(\w+)": \[\[', re.search(r"^const BY_THE_LIST := \{(.*?)\}\n", t, re.S | re.M)[1]))
+    fights = set(re.findall(r'^\t"(\w+)": \{"on"', t, re.M))
+    lost = sorted(fights - done - set(SHEETS))
+    if lost:
+        print("WAITING: no sheets known here for", lost)
+        return 1
+    waits = [k for k in SHEETS if k not in done]
+    want = [FROM] + ["assets/%s" % s for s in [q for k in waits for q in SHEETS[k]] + NEVER] + [TO]
+    p = os.path.join(ROOT, "export_presets.cfg")
+    was = open(p, encoding="utf-8").read()
+
+    def one(m):
+        have = m[1].split(",")
+        if FROM in have:
+            have = have[:have.index(FROM)] + have[have.index(TO) + 1:]
+        # (before the held monsters' names, which tools/held_files.py keeps at the end)
+        i = have.index("assets/held_from") if "assets/held_from" in have else len(have)
+        return 'exclude_filter="%s"' % ",".join(have[:i] + want + have[i:])
+    now = re.sub(r'exclude_filter="([^"]*)"', one, was)
+    if "--check" in sys.argv:
+        print("WAITING: %s, the filters %s" % (", ".join(waits) or "nobody", "agree" if now == was else "DO NOT AGREE: run tools/waiting_files.py"))
+        return int(now != was)
+    open(p, "w", encoding="utf-8").write(now)
+    print("WAITING: %s; %d names out of the app" % (", ".join(waits) or "nobody", len(want) - 2))
+    return 0
+
+
+sys.exit(main())

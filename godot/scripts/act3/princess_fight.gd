@@ -29,6 +29,7 @@ const ARROW := {"off": 0.97, "quiet": 1.2, "wind": 0.8, "speed": 15.0, "back": 1
 const CARRY := {"up": 1.0, "swing": 2.1, "swings": 3, "half": 3.6, "low": 3.0, "high": 30.0, "body": 0.85, "good": 3.0, "open": 2.5, "down": 0.8}
 const HUSH := {"out": 0.5, "sink": 1.3, "gone": 1.5, "fix": 0.7, "r": 1.9, "open": 1.8}
 const GREAT := 14.0
+const FromFar := preload("res://scripts/from_far.gd")
 const FAR_OFF := {"d": 5.6, "secs": 3.0}
 
 const ACTS2 := [
@@ -61,6 +62,8 @@ const I_UNRIDE := 11
 var me = null
 var flock: Array = []
 var fx = null
+## (what of her blows is seen from far off, before they fall: act3/princess_signs.gd)
+var signs = null
 ## (how far round the ring is; the hero's way, a second's mean of it, tiles a second)
 var angle := 0.0
 var hero_v := Vector2.ZERO
@@ -78,6 +81,8 @@ var _life := -1.0
 var _far_t := 0.0
 var _great := -99.0
 var _clock := 0.0
+var _speared := 0.0
+var _kept := 4.0
 var _carry := {}
 var _arrow := {}
 var _pull_next := -1
@@ -147,6 +152,7 @@ func _call(m) -> void:
 		fx.flock = flock
 		m.mgr.perils.get_parent().add_child(fx)
 		m.mgr.perils.get_parent().move_child(fx, m.mgr.perils.get_index() + 1)
+		signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/act3/princess_signs.gd", m, self)
 	var D: Dictionary = {"kind": "pswan", "name": "Wild Swan", "life": 1000, "dmgMin": 1, "dmgMax": 1, "speed": 4.0, "radius": 0.42, "range": 1.0, "windup": 0.5, "cooldown": 1.0,
 		"xp": 0, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "small"}
 	m.mgr._defs["pswan"] = D
@@ -155,7 +161,7 @@ func _call(m) -> void:
 		var a := i * TAU / N
 		var d := {"kind": "pswan", "name": "Wild Swan", "figure": PA.SWAN, "r": 0.42, "life": 100000.0, "maxLife": 100000.0, "dmgMin": 1.0, "dmgMax": 1.0, "speed": 4.0,
 			"boss": false, "words": [], "half": [], "carries": []}
-		var s = m.mgr.call_up_as(d, m.world + Vector2.from_angle(a) * R, m.pack_id, Vector2.from_angle(a + PI / 2.0))
+		var s = m.mgr.call_up_as(d, m.world + Vector2.from_angle(a) * R, m.pack_id, Vector2.from_angle(a + PI / 2.0), true)
 		if s == null:
 			return
 		s.max_life = 100000.0
@@ -250,6 +256,8 @@ func beat(m, dt: float) -> void:
 		return
 	m.mgr.sfx.mix = {} if m.waits and m.cine == null else SOFT
 	_far_t = _far_t + dt if h.world.distance_to(m.world) > float(FAR_OFF["d"]) else 0.0
+	# (how far off he has kept these last seconds)
+	_kept += (h.world.distance_to(m.world) - _kept) * minf(1.0, dt * 0.25)
 	match plan:
 		"burst":
 			if plan_t > float(BURST["out"]) + float(BURST["alone"]):
@@ -376,6 +384,9 @@ func _forced_idx(m) -> int:
 		return _next
 	if plan != "ring":
 		return -1
+	# (from_far.gd, off: one who has stood off from the first has the ghost horse at him within nine seconds: the ride she would have made at two thirds of her life, only sooner)
+	if FromFar.one(m.mgr.hero) and int(made.get("ride", 0)) == 0 and int(made.get("burst", 0)) == 0 and _clock > 5.0 and _far_t > 2.0 and m._cd <= 0.0:
+		return I_RIDE
 	# (never two rides on each other's heels, however hard he strikes: fourteen seconds on her own feet between them, and the second not before they have carried her)
 	if _clock - _rode < GREAT or (int(made.get("ride", 0)) == 1 and int(made.get("carry", 0)) == 0):
 		return -1
@@ -389,6 +400,9 @@ func _ready_act(m, dist: float, hero) -> int:
 		return -1
 	if dist >= 16.0 or not m.sees_hero(hero):
 		return -1
+	# (from_far.gd, off: what she does for herself, the hush, the carry, the fall out of it, asks nothing of one who keeps away: before the next of them a spear)
+	if FromFar.one(m.mgr.hero) and _clock - _speared > 6.0 and _kept > 4.2 and cds[I_SPEAR] <= 0.0 and can(m, ACTS2[I_SPEAR], dist, true):
+		return I_SPEAR
 	# (her first great move is the burst: it shows him what the ring is, and that she is alone without it)
 	for i in ([I_CARRY, I_HUSH, I_ARROW, I_BURST, I_LASH, I_SPEAR] if int(made.get("burst", 0)) > 0 else [I_CARRY, I_HUSH, I_BURST, I_LASH, I_SPEAR]):
 		if cds[i] <= 0.0 and dist <= float(ACTS2[i]["far"]) and can(m, ACTS2[i], dist, true):
@@ -427,6 +441,7 @@ func start(m, a: Dictionary, hero) -> void:
 	_next = -1
 	match short:
 		"spear":
+			_speared = _clock
 			cry(m, "pswan_hiss", 0.5)
 		"burst":
 			_plan("burst")

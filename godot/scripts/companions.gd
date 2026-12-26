@@ -22,6 +22,31 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const DIR := "res://assets/companions"
 const GROUPS := ["hunt", "wild"]
 
+## THE SIX PAINTED ANEW beside the Ranger's new paint (src/art/companions_anew.ts, tools/godot_companions_anew.ts), OFF: with it on each is drawn from
+## `<kind>_anew`, four true sides and none mirrored, in the same lists at the same moments (companions.json, read for both), over a shade of its own
+## shape, and its picture stands on the button it is picked with. No rule asks for it. `--animalsanew=1` on for a run (main.gd); on the test page with
+## the heroes' new paint.
+static var COMPANIONS_ANEW := false
+static var _anew := {}
+static var _icons: Texture2D = null
+
+
+## What goes with the new pictures: {shade: {kind: {long, wide, dark, bite}}, icon, icons}.
+static func anew() -> Dictionary:
+	if _anew.is_empty():
+		_anew = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/companions_anew.json"))
+	return _anew
+
+
+## A kind's icon: [the sheet, its place on it]; empty with the switch off.
+static func icon(kind: String) -> Array:
+	if not COMPANIONS_ANEW or not anew()["icons"].has(kind):
+		return []
+	if _icons == null:
+		_icons = load(DIR + "/companions_anew_icons.png")
+	var s := float(anew()["icon"])
+	return [_icons, Rect2(s * (anew()["icons"] as Array).find(kind), 0, s, s)]
+
 var main
 var hero
 var D := {}
@@ -37,15 +62,40 @@ func _ready() -> void:
 
 
 func _art(kind: String):
-	if not _figures.has(kind):
-		_figures[kind] = BakedFigure.new(DIR, kind, D["lists"])
-	return _figures[kind]
+	var name := kind + "_anew" if COMPANIONS_ANEW else kind
+	if not _figures.has(name):
+		_figures[name] = BakedFigure.new(DIR, name, {name: D["lists"][kind]})
+	return _figures[name]
 
 
 func _says(e: Dictionary) -> void:
 	told.append(e)
 	if told.size() > 64:
 		told.pop_front()
+
+
+# --- their own sounds, with the new pictures (docs/audit/2026-12-26/sounds/ranger_animals/HOW.md); with the switch off all sounds as it did ---
+
+## A bite's own sound begins so long before the bite lands: its snap lies there.
+const SNAP := 0.1
+## At most two bites are heard at once, of all of them, the second softer. (A bite's sound is about so long.)
+const AT_ONCE := 0.3
+var _snaps: Array = []
+
+
+## One is taken: its call.
+func _call(kind: String) -> void:
+	if COMPANIONS_ANEW:
+		hero.sfx.play("pet_%s_call" % kind)
+	else:
+		hero.sfx.play("trapSet", linear_to_db(0.4))
+
+
+func _snap(kind: String) -> void:
+	_snaps = _snaps.filter(func(at): return _clock - at < AT_ONCE)
+	if _snaps.size() < 2:
+		hero.sfx.play("pet_%s_bite" % kind, 0.0 if _snaps.is_empty() else -4.0)
+		_snaps.append(_clock)
 
 
 # --- the picks ---
@@ -109,7 +159,7 @@ func pick(kind: String) -> String:
 		if p["group"] == g and p["seat"] < 2 and p["sprite"] != null and is_instance_valid(p["sprite"]):
 			p["sprite"].queue_free()
 	pets = pets.filter(func(p): return p["group"] != g or p["seat"] >= 2)
-	hero.sfx.play("trapSet", linear_to_db(0.4))
+	_call(kind)
 	return ""
 
 
@@ -120,7 +170,7 @@ func pick_collar(kind: String) -> String:
 	if not collar_choices().has(kind):
 		return "Not that one"
 	hero.picks["pet:collar"] = kind
-	hero.sfx.play("trapSet", linear_to_db(0.4))
+	_call(kind)
 	return ""
 
 
@@ -236,6 +286,9 @@ func _step(p: Dictionary, dt: float) -> void:
 		p["f"] = hero.face
 		return
 	if p["act"] == "bite":
+		if COMPANIONS_ANEW and not p["heard"] and float(p["act_t"]) >= float(C["bite"]["hit"]) - SNAP:
+			p["heard"] = true
+			_snap(p["kind"])
 		if not p["did"] and float(p["act_t"]) >= float(C["bite"]["hit"]):
 			p["did"] = true
 			var m = p["target"]
@@ -264,6 +317,9 @@ func _step(p: Dictionary, dt: float) -> void:
 		p["act"] = "bite"
 		p["act_t"] = 0.0
 		p["did"] = false
+		p["heard"] = false
+		p["gives"] = Vector2.ZERO
+		p["climbs"] = 0.0
 		p["target"] = best
 		return
 	var goal: Vector2
@@ -314,7 +370,8 @@ func _bite(p: Dictionary, m) -> void:
 	dmg = hero.side(m, maxf(1.0, roundf(dmg)))
 	var mat: Vector2 = m.world
 	hero._tell({"t": "petBite", "kind": p["kind"], "id": m.id, "x": mat.x, "y": mat.y, "dx": p["f"].x, "dy": p["f"].y})
-	hero.sfx.play("hit", linear_to_db(0.45))
+	if not COMPANIONS_ANEW:
+		hero.sfx.play("hit", linear_to_db(0.45))
 	m.damage(dmg, "phys", crit, false, [], false, false, 0)
 	_says({"what": "bite", "kind": p["kind"]})
 	match p["kind"]:
@@ -372,6 +429,8 @@ func _show(p: Dictionary) -> void:
 	if fr.is_empty() or fr.get("tex") == null:
 		return
 	var at: Vector2 = p["at"]
+	if COMPANIONS_ANEW and list == "attack":
+		at += Iso.to_world(_gives(p, art, f))
 	var come := clampf(float(p["act_t"]) / 0.3, 0.0, 1.0) if p["act"] == "arrive" else 1.0
 	Ink.wear(s, fr["tex"])
 	s.offset = fr["offset"]
@@ -379,14 +438,91 @@ func _show(p: Dictionary) -> void:
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Iso.to_screen(at.x, at.y) + Vector2(0.0, 0.015 * 16.0)
 	s.offset.y -= 0.015 * 16.0 / float(fr["scale"])
+	var was: Color = s.modulate
 	s.modulate = Color(1, 1, 1, come)
 	s.come = come
+	if COMPANIONS_ANEW:
+		# (its colour in the place's light is the place's to give, solid_place.gd _light_one; on raised ground it stands on it, as he does)
+		s.modulate = Color(was.r, was.g, was.b, come)
+		s.world = at
+		if hero.map != null:
+			s.lift = hero.map.lift_at(at.x, at.y)
+			s.offset.y -= s.lift / float(fr["scale"])
+		s.shade = anew()["shade"][p["kind"]]
+		s.f = f
+		s.ahead = float((s.shade["bite"] as Array)[mini(i, (s.shade["bite"] as Array).size() - 1)]) if list == "attack" else 0.0
+		s.front = _front(p, at) if list == "attack" else 0.0
+		if list == "attack":
+			s.offset.y -= _climbs(p) / float(fr["scale"])
+		s.position.y += s.front
+		s.offset.y -= s.front / float(fr["scale"])
+
+
+## ITS BLOW FALLS WHERE THE FOE IS (the snake, and the two that fly: companions_anew.json `wound`, how far from its own spot its blow lands): they bite from
+## nearer or from farther than they reach, so as it draws back its picture gives way by as much as that (GIVES screen dots at the most), stays on its foe while
+## its fangs are in it (HOLDS seconds in: a foe runs on, bitten), and is home again as it is over. Only what is seen: where it stands, whom it bites and when
+## are untouched.
+const GIVES := 56.0
+const HOLDS := 0.53
+func _gives(p: Dictionary, art, f: Vector2) -> Vector2:
+	var W = anew()["wound"].get(p["kind"])
+	if W == null:
+		return Vector2.ZERO
+	var t := float(p["act_t"])
+	var m = p["target"]
+	if t < HOLDS and m != null and is_instance_valid(m):
+		var w: Array = W[int(art.side_of(f.x, f.y)[0])]
+		p["gives"] = (Iso.to_screen(m.world.x, m.world.y) - Iso.to_screen(p["at"].x, p["at"].y) - Vector2(w[0], w[1])).limit_length(GIVES)
+	return p.get("gives", Vector2.ZERO) * _drawn_to(t)
+
+
+## (how far it is on its way there and home again, `t` into its bite)
+static func _drawn_to(t: float) -> float:
+	return smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.6, 0.8, t))
+
+
+## THE BAT BITES BESIDE THE HEAD of its foe: so much higher its picture is than its drop alone would have it (screen dots; monster.gd _head is in the game's
+## own, two of these; its mouth is BAT_LOW over the floor as it bites).
+const BAT_LOW := 8.0
+func _climbs(p: Dictionary) -> float:
+	var m = p["target"]
+	if p["kind"] != "bat" or m == null or not is_instance_valid(m):
+		return 0.0
+	if float(p["act_t"]) < HOLDS and not m.dead:
+		p["climbs"] = clampf(m._head() * 2.0 - 12.0 - BAT_LOW, 0.0, 46.0)
+	return float(p.get("climbs", 0.0)) * _drawn_to(float(p["act_t"]))
+
+
+## BITING IT IS SEEN, whichever side of its foe it stands on: its picture stays where it is, but it is laid over the foe (what is lower on the screen is
+## laid over what is higher). How much lower it counts for that (screen dots); never so low that it is laid over him.
+func _front(p: Dictionary, at: Vector2) -> float:
+	var m = p["target"]
+	if m == null or not is_instance_valid(m):
+		return 0.0
+	var here := Iso.to_screen(at.x, at.y)
+	var most := 40.0
+	var his: Vector2 = Iso.to_screen(hero.world.x, hero.world.y)
+	# (it reaches far before it, and little behind it; of the snake only its thin tail, and its fangs must be seen)
+	var ahead: float = (his.x - here.x) * (1.0 if p["f"].x - p["f"].y >= 0.0 else -1.0)
+	if his.y > here.y and ahead > (8.0 if p["kind"] == "snake" else -22.0) and ahead < 56.0:
+		most = minf(most, maxf(0.0, his.y - here.y - 1.0))
+	return clampf(Iso.to_screen(m.world.x, m.world.y).y - here.y + 2.0, 0.0, most)
 
 
 ## A companion's picture, a soft shadow under it (render.ts ellipse, COMP_SHADOW), drawn behind it.
 class _PetSprite extends Sprite2D:
 	var shadow := 0.2
 	var come := 1.0
+	## (painted anew: its shade as long and as broad as it is, turned as it is turned, going before it as it bites)
+	var shade := {}
+	var f := Vector2(1, 0)
+	var ahead := 0.0
+	## (how much lower on the screen it counts than it is, biting: _front)
+	var front := 0.0
+	## (as the new floors ask of whoever stands on them: its picture, where it is)
+	var _sprite: Sprite2D = self
+	var world := Vector2.ZERO
+	var lift := 0.0
 	var _under: _Shadow
 
 	func _ready() -> void:
@@ -405,9 +541,26 @@ class _Shadow extends Node2D:
 
 	func _draw() -> void:
 		var sc: Vector2 = pet.scale
+		if not pet.shade.is_empty():
+			_long(sc)
+			return
 		var y0: float = -0.015 * 16.0 / sc.y
 		var pts := PackedVector2Array()
 		for k in 16:
 			var a := TAU * k / 16.0
 			pts.append(Vector2(cos(a) * pet.shadow * 45.2 / sc.x, y0 + sin(a) * pet.shadow * 22.6 / sc.y))
 		draw_colored_polygon(pts, Color(0, 0, 0, 0.26 * pet.come))
+
+
+	## (two of them, one in the other: soft at its edge)
+	func _long(sc: Vector2) -> void:
+		var S: Dictionary = pet.shade
+		var f: Vector2 = pet.f.normalized() if pet.f.length() > 0.01 else Vector2(1, 0)
+		var side := Vector2(-f.y, f.x)
+		for k in [1.22, 0.9]:
+			var pts := PackedVector2Array()
+			for n in 20:
+				var a := TAU * n / 20.0
+				var v: Vector2 = f * (cos(a) * float(S["long"]) * k + pet.ahead) + side * sin(a) * float(S["wide"]) * k
+				pts.append((Iso.to_screen(v.x, v.y) - Iso.to_screen(0.0, 0.0) + Vector2(0, -0.015 * 16.0 - pet.lift - pet.front)) / sc)
+			draw_colored_polygon(pts, Color(0.03, 0.02, 0.1, float(S["dark"]) * (0.45 if k > 1.0 else 0.75) * pet.come))

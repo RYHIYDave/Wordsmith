@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { deflateSync, gunzipSync } from 'node:zlib';
 import type { Deep } from '../src/art/solid/deep';
-import type { Layout, RGB } from '../src/art/solid/world';
+import type { Dot, Layout, RGB } from '../src/art/solid/world';
 import { MIST, layTomb } from '../src/art/king_tomb';
 import type { Laid, Thing } from '../src/art/king_tomb';
 import { TOMB_DEEP } from '../src/art/king_tomb_deep';
@@ -58,10 +58,14 @@ import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
 import { TOWN_DEEP } from '../src/art/town_deep';
 import { layCamp } from '../src/art/camp_anew';
 import { layRim } from '../src/art/rim_anew';
+import * as CITY9 from '../src/art/troll_city';
+import { cityJungle, cityLayout } from './troll_city_files';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
   deep2?: Deep; mist2?: number;
+  /** What a dot of it is, where that is not only what is built there (world.ts `look`): a place with a painted wall round it. */
+  dot?: (x: number, y: number, ground: boolean) => Dot;
   /** The widest the sheet of what stands may be (4096 if not told). */
   widest?: number;
   sky?: Sky;
@@ -113,7 +117,7 @@ import { NIGHT, rowOf } from '../src/art/solid/world';
 export const PLACES: Record<string, Place> = {
   fen: {
     out: 'godot/assets/fen_anew', layings: ['floor10v3', 'floor10v3_n1', 'floor10v3_n3', 'floor10v3_n4'], mist: FN.SEA,
-    lay: (name) => FN.layFen({ name, layout: read(`godot/assets/${name}/layout.json`) as Layout, walks: read(`godot/assets/${name}/walkways.json`), holds: read(`godot/assets/${name}/holds.json`), gate: read('godot/assets/f10gate/gate.json') }),
+    lay: (name) => FN.layFen({ name, layout: read(`godot/assets/${name}/layout.json`) as Layout, walks: read(`godot/assets/${name}/walkways.json`), holds: read(`godot/assets/${name}/holds.json`), gate: read('godot/assets/f10gate/gate.json'), worn: read('godot/assets/eye_feast/feast.json').worn }),
     sea: { pictures: [['bed', FD.DW, FD.DH, FD.dot], ['net', 512, 512, FD.net]], rows: FN.palettes, more: () => ({ z: FN.WET, water: rowOf(FN.SUNK), sunk: rowOf(FN.SUNK), mirror: rowOf(FN.MIRROR), sea: rowOf(FN.SEA), bed: rowOf(FN.BED) }) },
   },
   tomb: {
@@ -300,4 +304,11 @@ PLACES.quarry = {
       ['scaff', QD.SCAFF.w, QD.SCAFF.h, QD.scaff]],
     tones: QD.tones, more: { moon: [0, -4000], skies: 0, sways: PINES, him: [QD.HIM.x0, QD.HIM.y0], scaff: [QD.SCAFF.x, QD.SCAFF.y] },
   },
+};
+// (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle: its map and its jungle by tools/troll_city_files.ts; godot/scripts/jungle/troll_city.gd)
+PLACES.trollcity = {
+  out: 'godot/assets/troll_city', layings: ['trollcity'], mist: 0, widest: 2048,
+  lay: () => CITY9.layCity(cityLayout(), cityJungle()), dot: CITY9.dot,
+  // (no sky is ever seen, and no cloud)
+  sky: { pictures: [['far', 8, 8, () => 1], ['clouds', 8, 8, () => 0], ['smoke', 320, 320, CITY9.smoke]], tones: () => ({ night: [[0, 0, 0], [10, 20, 40]], day: [[0, 0, 0], [10, 20, 40]] }), more: { moon: [0, -4000], skies: 0 } },
 };

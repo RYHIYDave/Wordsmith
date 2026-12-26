@@ -2,6 +2,7 @@
 extends "res://scripts/act3/ws_anew_base.gd"
 
 const B := preload("res://scripts/act3/ws_anew_base.gd")
+const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 const Mats := preload("res://scripts/act3/ws_anew_mats.gd")
 
 # --- WHAT STANDS AMONG THE FIGURES, AND WHAT LIES UNDER THEM: sprites kept by the mark and used again ---------------------------------------------------------
@@ -61,13 +62,13 @@ class Set:
 					p["sails"][i].visible = false
 
 	## Picture `i` of `name`, its anchor at `o` (canvas), in the depth of `dy` (a canvas y); `up` how much of it is out of the floor (0 to 1), from its foot; `k` its size.
-	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0) -> void:
+	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0, tint := Color.WHITE) -> Sprite2D:
 		if a <= 0.0 or up <= 0.02:
-			return
+			return null
 		var q: Array = B.pic(name, i)
 		var s := _next(layer)
 		s.texture = B.tex()
-		s.material = null
+		s.material = B.mat("ink")
 		s.region_enabled = true
 		var foot := float(q[5])
 		var shown: float = float(q[3]) if up >= 1.0 else minf(float(q[3]), foot * up + (float(q[3]) - foot) * up)
@@ -76,6 +77,84 @@ class Set:
 		s.scale = Vector2(k, k)
 		var rise := 0.0 if up >= 1.0 else float(q[3]) - shown
 		s.offset = Vector2(-float(q[4]), ((roundf(o.y) - dy) / k if layer == 0 else 0.0) - foot + rise)
+		s.modulate = Color(tint, a)
+		return s
+
+	## One of Blight's dead trees, `up` how much of it is out of the floor; `name` "tree" as it stands, "gone" withered.
+	func tree(name: String, i: int, o: Vector2, up: float, k := 1.0, tint := Color.WHITE) -> void:
+		if up <= 0.02:
+			return
+		var t := B.wood()
+		var q: Array = B._woods[name][i]
+		var s := _next(0)
+		s.texture = t
+		s.material = B.mat("wood")
+		s.region_enabled = true
+		var foot := float(q[5])
+		var shown: float = float(q[3]) if up >= 1.0 else foot * up
+		s.region_rect = Rect2(q[0], q[1], q[2], shown)
+		s.position = o.round()
+		s.scale = Vector2(k, k)
+		s.offset = Vector2(-float(q[4]), -foot + (0.0 if up >= 1.0 else foot - shown))
+		s.modulate = tint
+
+	## A puff of cloud in two colours (`of`: "fumes", "fire", "own"), that opens round the hero where it stands before the hero.
+	func cloud(of: String, name: String, i: int, o: Vector2, dy: float, a := 1.0, k := 1.0, light := 1.0) -> void:
+		var s := thing(name, i, o, dy, a, 1.0, k)
+		if s == null:
+			return
+		s.material = B.mat("cloud_" + of)
+		var before := 0.0
+		if P.hero != null and is_instance_valid(P.hero):
+			var h: Vector2 = B.at(P.hero.world)
+			s.material.set_shader_parameter("hero", h + Vector2(0, -24))
+			before = 1.0 if dy > h.y else 0.0
+		s.modulate = Color(before, light, 1.0, a)
+
+	## One of those clouds of a few great lobes: round `o` on the floor, `r` wide; `kind` 0 gas, 1 fire, 2 smoke, `u` how far it is through.
+	func lobes(kind: int, o: Vector2, r: float, seed: float, g: float, u := 0.0, a := 1.0) -> void:
+		# (before the hero or behind: two materials, for only what is before him thins where he stands)
+		var before: bool = P.hero != null and is_instance_valid(P.hero) and o.y + r * 0.16 > (B.at(P.hero.world) as Vector2).y
+		var name := "lobe_%d%s" % [kind, "_f" if before else ""]
+		# (the gas stands as high as November's, twice the hero; its fire a little higher)
+		var tall := 1.38 if kind == 0 else 1.14 if kind == 1 else 1.0
+		var s := patch(name, o + Vector2(0, (-1.2 if kind == 2 else -1.02 if kind == 3 else -0.41 * tall) * r), Vector2(1.6, 2.0) * r if kind == 2 else Vector2(r, r * tall) * 1.7, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
+		if s != null and before:
+			var h: Vector2 = B.at(P.hero.world)
+			# (one material to a kind: the hole is where the hero is, and only in what stands before the hero)
+			s.material.set_shader_parameter("hero", h + Vector2(0, -26))
+
+	## HEAVY GAS lying round `o`, `r` wide: `kind` 0 to 4, five clouds, none like another; `g` how far it has spread; `warm` 0 to 1 how the side towards `way` (canvas) glows of a cloud that has just gone up there.
+	func gas(kind: int, o: Vector2, r: float, g: float, warm := 0.0, way := Vector2.RIGHT, a := 1.0) -> void:
+		var before: bool = P.hero != null and is_instance_valid(P.hero) and o.y + r * 0.16 > (B.at(P.hero.world) as Vector2).y
+		var turn := floorf(fposmod(way.angle() / TAU, 1.0) * 8.0 + 0.5)
+		var s := patch("gas" + ("_f" if before else ""), o + Vector2(0, -0.62 * r), Vector2(1.75, 1.75) * r, Color((kind + 0.5) / 8.0, g, (fposmod(turn, 8.0) + 0.02 + 0.93 * clampf(warm, 0.0, 1.0)) / 8.0, a), 0, o.y + r * 0.16)
+		if s != null and before:
+			s.material.set_shader_parameter("hero", (B.at(P.hero.world) as Vector2) + Vector2(0, -26))
+
+	## A beam from `a` to `b` (canvas), "fire" or "frost".
+	func beam(kind: String, a: Vector2, b: Vector2, on: float) -> void:
+		var m := (a + b) * 0.5
+		var s := patch("beam_" + kind, m, (b - a).abs() * 0.5 + Vector2(72, 72), Color.WHITE, 0, maxf(m.y, minf(a.y, b.y) + 20.0))
+		if s != null:
+			s.material.set_shader_parameter("p0", a)
+			s.material.set_shader_parameter("p1", b)
+			s.material.set_shader_parameter("on", on)
+
+	## A streak of snow, `long` by `wide`, along `way` (canvas).
+	func streak(o: Vector2, way: Vector2, long: float, wide: float, a := 1.0) -> void:
+		# (never over the rim)
+		if not AF.inside(o + way * long * 0.42, 8.0) or not AF.inside(o - way * long * 0.42, 8.0):
+			return
+		B.tex()
+		var s := _next(0)
+		s.texture = B._white
+		s.material = B.mat("streak")
+		s.region_enabled = false
+		s.rotation = way.angle()
+		s.scale = Vector2(long, wide) / 64.0
+		s.position = o
+		s.offset = Vector2(-32.0, -32.0)
 		s.modulate = Color(1, 1, 1, a)
 
 	## A painted part of one of the heroes' materials by its name (ws_anew_mats.gd), `t` seconds into it (a loop, or played once), its foot at `o`.
@@ -108,7 +187,8 @@ class Set:
 		B.tex()
 		var s := _next(layer)
 		s.texture = B._white
-		s.material = B.mat(kind)
+		# (what lies on the last hall's floor ends at its curb)
+		s.material = B.mat(kind + "_floor" if layer == 1 and kind in ["light", "soak", "smoke"] and AF.own() else kind)
 		s.region_enabled = false
 		s.scale = r / 32.0
 		if layer == 0:
@@ -125,6 +205,22 @@ class Set:
 		patch("light", o, Vector2(r, r * 0.5), Color(c, k))
 		if P.look != null and k > 0.05:
 			P.look.spot(o / 2.0, r * 0.42, minf(0.9, 0.7 * k))
+
+	## The whole hall darker by `k`, all that stands in it too.
+	func shade_all(o: Vector2, k: float, col := Color(0.012, 0.006, 0.03), layer := 2) -> void:
+		B.tex()
+		var s := _next(layer)
+		s.texture = B._white
+		s.material = null
+		s.region_enabled = false
+		s.scale = Vector2(60, 40)
+		s.position = o
+		s.offset = Vector2(-32.0, -32.0)
+		s.modulate = Color(col, k)
+
+	## A soft round of shade on the floor under what hangs or falls over it.
+	func dim(o: Vector2, r: float, k: float) -> void:
+		patch("shade", o, Vector2(r, r * 0.5), Color(1, 1, 1, B.c01(k)))
 
 	func soak(o: Vector2, r: float, col: Color, k: float) -> void:
 		patch("soak", o, Vector2(r, r * 0.5), Color(col, B.c01(k)))
@@ -265,33 +361,192 @@ class Geo:
 				if ((e0 + e1) * 0.5 - m - slid).normalized().dot(Vector2(-0.62, -0.78)) > 0.35:
 					line(e0, e1, 2.0, 1.0, Color(stone.lightened(0.38), a * k))
 
-	## A bolt from `a` to `b`, forking: another every other picture (`tick`).
+	## A bolt from `a` to `b`: a hard thin core, white, one dot or two wide; its colour a dot or two round it; broken at sharp angles; side branches that thin out to nothing, and some of theirs. Another every
+	## other picture (`tick`). `w`: how strong (3 a crawler, 15 the greatest): never how thick a pipe.
 	func bolt(a: Vector2, b: Vector2, w: float, tick: int, forks := 4, k := 1.0, cols := B.BOLT, jag := 0.17) -> void:
 		var L := a.distance_to(b)
 		if L < 2.0 or k <= 0.0:
 			return
-		var n := clampi(int(L / 14.0), 4, 48)
-		var side := (b - a).orthogonal().normalized()
-		var pts := PackedVector2Array()
-		for i in n + 1:
-			var u := float(i) / n
-			var e := sin(PI * u) if n > 4 else 1.0
-			pts.append(a.lerp(b, u) + side * ((B.hh(tick + i * 0.37, 3.0) - 0.5) * 1.3 + (B.hh(tick + floorf(i / 3.0), 9.0) - 0.5) * 1.6) * L * jag * minf(1.0, e * 1.6) * 0.5)
-		var ways := [[pts, 1.0]]
-		for f in forks:
-			var i: float = 1 + int(B.hh(tick + f, 21.0) * (n - 2))
-			var g: float = (b - a).angle() + (0.5 + 0.5 * B.hh(tick + f, 22.0)) * (1.0 if f % 2 == 0 else -1.0)
-			var q := PackedVector2Array([pts[i]])
-			var ln: float = minf(L, 340.0) * (0.05 + 0.07 * B.hh(tick + f, 23.0))
-			for j in 3:
-				q.append(q[-1] + Vector2.from_angle(g + (B.hh(tick + f * 5 + j, 24.0) - 0.5) * 1.3) * ln)
-			ways.append([q, 0.42])
-		for pass_ in [[w + 6.0, Color(cols[0], 0.75 * k)], [w + 3.0, Color(cols[1], 0.9 * k)], [w, Color(cols[3], k)], [w * 0.45, Color(cols[4], k)]]:
+		var strong := clampf(w / 12.0, 0.15, 1.0)
+		# (a great one has a trunk: thick from the sky down, its forks as thin as ever)
+		var ways := [[_broken(a, b, tick, L * jag * 0.75), 1.0 + 1.5 * smoothstep(8.0, 15.0, w), 0.8]]
+		var main: PackedVector2Array = ways[0][0]
+		var many := forks + (3 if L > 300.0 else 1)
+		for f in many:
+			var i := 1 + int(B.hh(tick + f, 21.0) * (main.size() - 2))
+			var g: float = (b - a).angle() + (0.35 + 0.6 * B.hh(tick + f, 22.0)) * (1.0 if f % 2 == 0 else -1.0)
+			var ln: float = minf(L, 420.0) * (0.12 + 0.24 * B.hh(tick + f, 23.0))
+			var q := _broken(main[i], main[i] + Vector2.from_angle(g) * ln, tick * 3 + f, ln * 0.2)
+			ways.append([q, 0.7, 0.0])
+			if f % 2 == 0 and q.size() > 3:
+				var j := q.size() / 2
+				ways.append([_broken(q[j], q[j] + Vector2.from_angle(g + (0.7 if f % 4 == 0 else -0.7)) * ln * 0.45, tick * 5 + f, ln * 0.1), 0.45, 0.0])
+		for pass_ in [[3.4 + 3.2 * strong, Color(cols[1], 0.42 * k)], [1.4 + 2.0 * strong, Color(cols[3], 0.95 * k)], [0.6 + 1.5 * strong, Color(1.0, 1.0, 0.97, k)]]:
 			for q in ways:
 				var P: PackedVector2Array = q[0]
-				for i in P.size() - 1:
-					var f0: float = float(q[1]) * (1.0 - (0.7 if float(q[1]) < 1.0 else 0.12) * i / P.size())
-					line(P[i], P[i + 1], maxf(1.0, float(pass_[0]) * f0), maxf(1.0, float(pass_[0]) * f0), pass_[1])
+				var n := P.size() - 1
+				for i in n:
+					var w0: float = float(pass_[0]) * float(q[1]) * lerpf(1.0, float(q[2]), float(i) / n)
+					var w1: float = float(pass_[0]) * float(q[1]) * lerpf(1.0, float(q[2]), float(i + 1) / n)
+					line(P[i], P[i + 1], maxf(0.7, w0), maxf(0.4, w1), pass_[1])
+
+	## THE GREAT BOLT out of the sky onto `to` (November's skyBolt): one channel, jagged at every scale, forking as it comes down and its forks again; white-hot, its yellow round it, his pink round that. It
+	## strikes, flickers out, strikes again: `u` seconds since its stroke. `from`: where it comes out of.
+	const FLICKER := [1.0, 1.0, 0.85, 0.0, 1.0, 0.9, 0.5, 0.0, 0.45, 0.25, 0.1]
+	func sky(from: Vector2, to: Vector2, u: float, seed: int, w := 1.0) -> void:
+		var i0 := floori(u * 30.0)
+		if u < 0.0 or i0 >= FLICKER.size() or FLICKER[i0] <= 0.0:
+			return
+		var k: float = FLICKER[i0]
+		if i0 >= 4:
+			seed += 1
+		var L := from.distance_to(to)
+		# (its channel: eleven sharp kinks, no two alike)
+		var main := PackedVector2Array([from])
+		var over := (to - from).orthogonal().normalized()
+		var off := 0.0
+		# (a longer one has more of them, not longer pieces)
+		var pieces := clampi(int(L / 27.0), 12, 28)
+		var wide := minf(L, 330.0)
+		for i in range(1, pieces):
+			var v := (i + (B.hh(seed + i, 81.0) - 0.5) * 0.95) / pieces
+			# (it wanders, now a long way, now hardly: a kink, not a saw)
+			var step := (0.012 + 0.050 * pow(B.hh(seed + i, 82.0), 1.6)) * (1.0 if B.hh(seed + i, 83.0) > 0.5 + 9.0 * off else -1.0)
+			off = clampf(off + step, -0.055, 0.055)
+			var q := from.lerp(to, v) + over * wide * off * minf(1.0, (1.0 - v) * 4.0)
+			# (and a small tooth on the longer pieces)
+			if main[-1].distance_to(q) > 24.0:
+				main.append(main[-1].lerp(q, 0.35 + 0.3 * B.hh(seed + i, 84.0)) + over * (B.hh(seed + i, 85.0) - 0.5) * 9.0)
+			main.append(q)
+		main.append(to)
+		var ways := [[main, 2.1, 0.8]]
+		var many := 6 + int(5.0 * B.hh(seed, 71.0))
+		for f in many:
+			var i := 1 + int((0.04 + 0.86 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
+			var way := (main[mini(i + 2, main.size() - 1)] - main[i]).angle()
+			var g := way + (0.45 + 0.6 * B.hh(seed + f, 73.0)) * (1.0 if f % 2 else -1.0)
+			var ln := 60.0 + 130.0 * B.hh(seed + f, 74.0)
+			var q := _broken(main[i], main[i] + Vector2.from_angle(g) * ln, seed * 3 + f, ln * 0.2)
+			ways.append([q, 0.5, 0.15])
+			for z in 2:
+				if B.hh(seed + f, 75.0 + z) < 0.72 and q.size() > 4:
+					var j := int(q.size() * (0.3 + 0.35 * z))
+					var l2 := ln * (0.25 + 0.3 * B.hh(seed + f, 77.0 + z))
+					ways.append([_broken(q[j], q[j] + Vector2.from_angle(g + (0.7 if (f + z) % 2 else -0.7)) * l2, seed * 5 + f + z, l2 * 0.2), 0.3, 0.1])
+		_glare(ways, w, k)
+
+	## (its pink, its yellow, its white)
+	func _glare(ways: Array, w: float, k: float) -> void:
+		for pass_ in [[8.0, Color(1.0, 0.33, 0.58, k)], [5.6, Color(1.0, 0.90, 0.36, 0.95 * k)], [3.6, Color(1.0, 1.0, 0.97, k)]]:
+			for q in ways:
+				var P_: PackedVector2Array = q[0]
+				var n := P_.size() - 1
+				for i in n:
+					# (each piece runs a little into the next: no gap at a corner)
+					var on := (P_[i + 1] - P_[i]).normalized() * float(pass_[0]) * w * float(q[1]) * 0.3
+					line(P_[i] - on, P_[i + 1] + on, maxf(0.8, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i) / n)), maxf(0.6, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i + 1) / n)), pass_[1])
+
+	## THE STORM'S SEVEN, no two alike, `kind` 0 to 6: straight down with all its branches; leaning in from far to one side; split in two half way down; crawling along the iron rail of the ring before it leaps;
+	## a broom of thin ones; two twisted round each other; the last and greatest, a trunk with a crown of roots over the floor. `edge` (angle -> canvas) where the rail runs.
+	func strike(kind: int, from: Vector2, to: Vector2, u: float, seed: int, edge: Callable) -> void:
+		var i0 := floori(u * 30.0)
+		if u < 0.0 or i0 >= FLICKER.size() or FLICKER[i0] <= 0.0:
+			return
+		var k: float = FLICKER[i0]
+		if i0 >= 4:
+			seed += 1
+		var hand := 1.0 if B.hh(seed, 5.0) > 0.5 else -1.0
+		var ways: Array = []
+		var w := 1.0
+		match kind:
+			0:
+				_branch(ways, from, to, seed, 1.9, 7, 1.0)
+			1:
+				_branch(ways, from + Vector2((250.0 if from.x < 0.0 else -250.0), -6.0), to, seed, 1.9, 5, 1.0)
+			2:
+				var mid := from.lerp(to, 0.44) + Vector2(-26.0 * hand, 0)
+				_branch(ways, from, mid, seed, 2.2, 3, 0.8)
+				_branch(ways, mid, to, seed + 3, 1.7, 3, 0.7)
+				_branch(ways, mid, to + Vector2(132.0 * hand, -34.0), seed + 7, 1.2, 3, 0.7)
+			3:
+				# (onto the rail, along it, and off it at him)
+				var g1: float = (to / Vector2(45.25, 22.63) - Vector2(0, 384.0 / 22.63)).angle()
+				var g0 := g1 + 1.35 * hand
+				# (it comes down on that side of it which is nearer the wall)
+				if sin(g0) > sin(g1 - 1.35 * hand):
+					hand = -hand
+					g0 = g1 + 1.35 * hand
+				var a: Vector2 = edge.call(g0)
+				_branch(ways, Vector2(clampf(a.x, -330.0, 330.0), from.y), a, seed, 1.7, 3, 0.8)
+				var rail := PackedVector2Array([a])
+				var n := 16
+				var far := minf(n, 6.0 + 14.0 * u * 30.0 / 3.0)
+				for z in range(1, int(far) + 1):
+					rail.append((edge.call(lerpf(g0, g1, float(z) / n)) as Vector2) + Vector2((B.hh(seed + z, 6.0) - 0.5) * 9.0, -9.0 * B.hh(seed + z, 7.0)))
+					if z % 3 == 0:
+						ways.append([_broken(rail[-1], rail[-1] + Vector2((B.hh(seed + z, 8.0) - 0.5) * 60.0, -22.0 - 34.0 * B.hh(seed + z, 9.0)), seed + z, 9.0), 0.5, 0.1])
+				ways.append([rail, 1.7, 1.0])
+				if far >= n:
+					_branch(ways, rail[-1], to, seed + 9, 1.9, 3, 0.5)
+			4:
+				for z in 5:
+					var e := Vector2((z - 2.0) * 30.0 + 16.0 * (B.hh(seed + z, 10.0) - 0.5), (B.hh(seed + z, 11.0) - 0.5) * 40.0)
+					_branch(ways, from + Vector2((z - 2.0) * 52.0, 4.0 * z), to + e * (0.0 if z == 2 else 1.0), seed + z * 5, 1.5 if z == 2 else 0.8, 2, 0.5)
+			5:
+				var A := PackedVector2Array()
+				var C := PackedVector2Array()
+				var over := (to - from).orthogonal().normalized()
+				for z in 21:
+					var v := z / 20.0
+					var bow := 24.0 * sin(v * PI * 3.0 + seed) * sin(PI * minf(1.0, v * 1.02))
+					var rag := Vector2(B.hh(seed + z, 12.0) - 0.5, B.hh(seed + z, 13.0) - 0.5) * (14.0 if z % 20 else 0.0)
+					A.append(from.lerp(to, v) + over * bow + rag)
+					C.append(from.lerp(to, v) - over * bow - rag)
+				ways.append([A, 1.6, 0.8])
+				ways.append([C, 1.2, 0.8])
+				for z in 4:
+					ways.append([_broken(A[3 + z * 4], A[3 + z * 4] + Vector2.from_angle(0.5 + z * 1.9) * 70.0, seed + z, 14.0), 0.5, 0.1])
+			_:
+				w = 1.55
+				_branch(ways, from, to, seed, 2.6, 9, 1.25)
+				_branch(ways, from + Vector2(60.0 * hand, 10.0), from.lerp(to, 0.55), seed + 31, 1.3, 2, 0.6)
+				for z in 9:
+					var g := TAU * (z + 0.6 * B.hh(seed + z, 14.0)) / 9.0
+					var e := Vector2(cos(g), sin(g) * 0.5) * (70.0 + 90.0 * B.hh(seed + z, 15.0))
+					ways.append([_broken(to, to + e, seed + z * 3, 12.0), 0.7, 0.1])
+		# (where it goes into the stones it runs out in short roots)
+		for z in 7 if kind != 6 and (kind != 3 or u > 0.07) else 0:
+			var g := TAU * (z + 0.7 * B.hh(seed + z, 16.0)) / 7.0
+			ways.append([_broken(to, to + Vector2(cos(g), sin(g) * 0.5) * (22.0 + 34.0 * B.hh(seed + z, 17.0)), seed + z * 3, 6.0), 0.62, 0.1])
+		_glare(ways, w, k)
+
+	## One arm of a bolt and what branches off it: `thick`, `many` branches, `long` how long they are.
+	func _branch(ways: Array, a: Vector2, b: Vector2, seed: int, thick: float, many: int, long: float) -> void:
+		var L := a.distance_to(b)
+		var main := _broken(a, b, seed * 7 + 1, L * 0.12)
+		ways.append([main, thick, 0.55])
+		for f in many:
+			var i := 1 + int((0.06 + 0.8 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
+			var g := (b - a).angle() + (0.45 + 0.6 * B.hh(seed + f, 73.0)) * (1.0 if f % 2 else -1.0)
+			var ln := (50.0 + 120.0 * B.hh(seed + f, 74.0)) * long
+			var q := _broken(main[i], main[i] + Vector2.from_angle(g) * ln, seed * 3 + f, ln * 0.2)
+			ways.append([q, 0.26 * thick, 0.12])
+			if q.size() > 5:
+				ways.append([_broken(q[q.size() / 2], q[q.size() / 2] + Vector2.from_angle(g - 0.8) * ln * 0.45, seed * 5 + f, ln * 0.1), 0.15 * thick, 0.1])
+
+	## A line broken in two, and each half again, till its pieces are short: sharp angles, no waves.
+	func _broken(a: Vector2, b: Vector2, seed: int, off: float) -> PackedVector2Array:
+		var P := PackedVector2Array([a, b])
+		for d in 6:
+			var q := PackedVector2Array([P[0]])
+			for i in P.size() - 1:
+				var e: Vector2 = P[i + 1] - P[i]
+				if e.length() > 9.0:
+					q.append(P[i] + e * (0.34 + 0.32 * B.hh(seed + i * 1.7, d + 31.0)) + e.orthogonal().normalized() * (B.hh(seed + i * 2.3, d + 41.0) - 0.5) * 2.0 * off)
+				q.append(P[i + 1])
+			P = q
+			off *= 0.52
+		return P
 
 	## Sparks thrown out of `o`, `u` through their life (0 to 1).
 	func sparks(o: Vector2, u: float, n: int, r: float, cols: Array, seed: float, up := 0.8, way := INF, spread := PI) -> void:

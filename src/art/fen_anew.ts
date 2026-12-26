@@ -122,6 +122,35 @@ const SW = 17, SD = 11;
 const toStone = (x: number, y: number): [number, number] => { const dx = x - stoneAt!.cx, dy = y - stoneAt!.cy; return [SW / 2 + (dx - dy) * R2, SD / 2 + (dx + dy) * R2]; };
 export const fromStone = (u: number, v: number): [number, number] => { const a = u - SW / 2, b = v - SD / 2; return [stoneAt!.cx + (a + b) * R2, stoneAt!.cy + (b - a) * R2]; };
 
+/** HOW HIS STONE HAS WORN: it is no box. So much of a tile is gone off its far, its near, its left
+ *  and its right edge, every half tile along it (below 0: there it is whole still, its old edge); what is gone is gone by whole setts, along their joints. The numbers are the fight's
+ *  own, for it goes by the same where one can stand: godot/assets/eye_feast/feast.json `worn`, act1/eye_feast.gd. */
+export type Worn = { far: number[]; near: number[]; left: number[]; right: number[]; kept: number[][]; fallen: number[][] };
+let wornBy: Worn | null = null, setts = new Map<number, boolean>();
+const SETT = 0.62;
+const along = (a: number[], s: number): number => { const q = mx(0, mn(a.length - 1.001, s * 2)), i = Math.floor(q); return a[i] + (a[i + 1] - a[i]) * (q - i); };
+const wornAt = (u: number, v: number): number => (wornBy ? mx(along(wornBy.far, u) - v, v - SD + along(wornBy.near, u), along(wornBy.left, v) - u, u - SW + along(wornBy.right, v)) : -9);
+/** Whether a sett of it is there still. */
+function there(i: number, j: number): boolean {
+  const c = i * 4096 + j;
+  let q = setts.get(c);
+  if (q === undefined) { const [u, v] = toStone((i + 0.5) * SETT, (j + 0.5) * SETT); setts.set(c, (q = wornAt(u, v) < 0 || (!!wornBy && wornBy.kept.some(([a, b, r]) => hy(u - a, v - b) < r)))); }
+  return q;
+}
+/** Of a sett that broke off beside one that is there a stub is left, lower and aslant (one in some): its number, or 0. */
+const stubAt = (i: number, j: number): number => (!there(i, j) && (there(i - 1, j) || there(i + 1, j) || there(i, j - 1) || there(i, j + 1)) && h2(i + j * 1013, 33) < 0.42 ? i + j * 1013 : 0);
+/** How far it is to what is left of its paving (below 0: in it); the stub here; how far it is to the next one; where in its sett. */
+function toSetts(x: number, y: number): [number, number, number, number, number] {
+  const i = Math.floor(x / SETT), j = Math.floor(y / SETT), fx = x - i * SETT, fy = y - j * SETT, on = there(i, j);
+  let d = 0.6, next = 0.6;
+  for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (a || b) {
+    const e = hy(a < 0 ? fx : a > 0 ? SETT - fx : 0, b < 0 ? fy : b > 0 ? SETT - fy : 0);
+    if (there(i + a, j + b) !== on) d = mn(d, e);
+    if (e < next && stubAt(i + a, j + b)) next = e;
+  }
+  return [on ? -d : d, on ? 0 : stubAt(i, j), next, fx, fy];
+}
+
 /** Squares of the distance to the nearest marked dot (along a row, then down the columns). */
 function far(m: Uint8Array): Float32Array {
   const n = mx(gw, gh), INF = 1e9, o = new Float32Array(gw * gh), f = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
@@ -142,11 +171,11 @@ function far(m: Uint8Array): Float32Array {
   for (let x = 0; x < gw; x++) pass(gh, (q) => o[q * gw + x], (q, d) => { o[q * gw + x] = d; });
   return o;
 }
-export type Fen = { name: string; layout: Layout; walks: any; holds: any; gate: { len: number; half: number; stoneOut: number }; bare?: boolean };
+export type Fen = { name: string; layout: Layout; walks: any; holds: any; gate: { len: number; half: number; stoneOut: number }; bare?: boolean; worn?: Worn };
 function lay(q: Fen): void {
   const L = q.layout, W = L.w + 12, H = L.h + 12;
   gw = W * G; gh = H * G;
-  areas = q.walks.areas; stoneAt = (L as any).stone ?? null; way = (L as any).waypoint ?? null;
+  areas = q.walks.areas; stoneAt = (L as any).stone ?? null; wornBy = stoneAt ? q.worn ?? null : null; setts = new Map(); way = (L as any).waypoint ?? null;
   const boards = new Set<number>(q.walks.boards), on = new Uint8Array(gw * gh), off = new Uint8Array(gw * gh);
   const inHall = (i: number, j: number): boolean => L.rooms.some((r) => /hold|hall/.test(r.kind) && i >= r.x - 2 && j >= r.y - 2 && i < r.x + r.w + 2 && j < r.y + r.h + 8);
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
@@ -483,10 +512,27 @@ function hisStone(): void {
   const f: F3 = (x, y, z) => {
     if (z > 0.35) return z - 0.02;
     const [u, v] = toStone(x, y), side = mx(-u, u - SW, -v, v - SD), jet = mx(ab(u - SW / 2) - 1.1, SD - 0.5 - v, v - SD - 3.6), over = 0.1 * h2(Math.floor(u / 0.9), Math.floor(z / 0.3), 4) + 0.1 * h2(Math.floor(v / 0.9), Math.floor(z / 0.3), 5);
-    let d = 9;
+    let d = 9, low = false;
     if (side < 1.2) { d = mx(side - over, z); if (d < 0.3 && side < 0) { const [id, e] = slabs(x, y); const Q = 0.62, fx = (x / Q - Math.floor(x / Q)) * Q, fy = (y / Q - Math.floor(y / Q)) * Q, lost = h2(id, 10) > 0.93 ? 0.2 + 0.12 * h2(id, 11) - fx - fy + 0.05 * noise(x * 9, y * 9, 75) : -1; d = mx(d, z - sunkBy(id) + (h2(id, 9) < 0.1 ? (fx - 0.3) * 0.09 : 0), mn(mx(0.018 - e, lost), z + 0.075 + 0.05 * h2(id, 12)), -crackAt(x, y)); } }
+    if (wornBy && side < 1.2) {
+      // (broken along its joints: the courses under it stick out or stand back; of a sett that went a stub is left, lower and aslant; some lie in the water before it)
+      const [far, stub, next, fx, fy] = toSetts(x, y), i = Math.floor(x / SETT), j = Math.floor(y / SETT), c = Math.floor(z / 0.21 + 40);
+      d = mx(d, far - 0.10 * h2(c, i * 7 + j * 3, 31) * (z < -0.13 ? 1 : 0.15) + 0.035 * noise(x * 8, y * 8, 32));
+      const was = d;
+      d = mn(d, mx(next + 0.01, z + 0.03));
+      if (stub) d = mn(d, mx(side - 0.05, z + 0.13 + 0.17 * h2(stub, 34) + (fx - 0.31) * (h2(stub, 35) - 0.5) * 0.42 + (fy - 0.31) * (h2(stub, 36) - 0.5) * 0.42, 0.02 + 0.10 * h2(stub, 37) - fx, fx - SETT + 0.02, 0.02 + 0.10 * h2(stub, 38) - fy, fy - SETT + 0.02));
+      // (setts that fell lie in the water in its gaps, aslant, half drowned)
+      wornBy.fallen.forEach(([a, b, turn, tip, way_, top], n) => {
+        const du = u - a, dv = v - b, off = hy(du, dv) - 0.55;
+        if (far < 0.02) return;
+        if (off > 0.05) { d = mn(d, off); return; }
+        const c1 = Math.cos(turn), s1 = Math.sin(turn), c2 = Math.cos(way_), s2 = Math.sin(way_), k = (du * c2 + dv * s2) * tip, w = z - top - k, p = du * c1 + dv * s1, r = dv * c1 - du * s1;
+        d = mn(d, mx(ab(p) - 0.30, ab(r) - 0.27 - 0.05 * h2(n, 41), ab(w) * 0.9 - 0.075, ab(p) + ab(r) - 0.50));
+      });
+      low = d < was;
+    }
     if (jet < 1) { const k = Math.floor(v / 0.62), q = ((v / 0.62) % 1) * 0.62; d = mn(d, mx(jet - 0.08 * h2(k, 6), z + 0.03 * h2(k, 7), mn(0.018 - mn(q, 0.62 - q), z + 0.08))); }
-    return d * 0.85;
+    return d * (low ? 0.6 : 0.85);
   };
   put(f, STONE, [cx - 10.4, cy - 10.4, FOOT, cx + 10.4, cy + 10.4, 0.06], false);
   // (what stands on it for good, at its near corner: the way on, a stone arch gone blind, drowned to its shoulders in weed)
@@ -533,6 +579,13 @@ function stoneSkin(px: number, py: number, pz: number, _u: number, nx: number, n
     return;
   }
   if (S.m === STONE) {
+    if (wornBy && nz > 0.5 && pz < -0.08 && ab(px - stoneAt!.cx) < 11 && ab(py - stoneAt!.cy) < 11 && !there(Math.floor(px / SETT), Math.floor(py / SETT))) {
+      // (a stub, a sett that fell: worn stone like the rest, wet, moss on every other one)
+      const id = Math.floor(px / SETT) + Math.floor(py / SETT) * 1013;
+      S.v = -2.6 + (h2(id, 21) - 0.5) * 0.9 - (pz < WET + 0.10 ? 1.1 : 0); S.gloss = 0.5;
+      if (h2(id, 28) > 0.5 && noise(px * 2.1, py * 2.1, 29) > 0.42) { S.m = MOSS; S.v = -1.6; }
+      return;
+    }
     if (nz > 0.75 && stoneAt && ab(px - stoneAt.cx) < 14 && ab(py - stoneAt.cy) < 14 && pz > -0.2) {
       const [id, e, u, v] = slabs(px, py), r = h2(id, 21);
       S.v = pz < -0.05 && (e < 0.03 || pz < -0.07) ? -6 : (r > 0.87 ? 0.8 : r < 0.13 ? -0.8 : (r - 0.5) * 0.5) - 3.5 + (e < 0.05 ? 0.5 : 0); // (the joints: dark, quiet)

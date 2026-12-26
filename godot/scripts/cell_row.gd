@@ -1491,6 +1491,25 @@ func lay_floor(main, cr: Dictionary) -> void:
 		M._monsters.quest_item.connect(_taken)
 	inside = true
 	_set_inside(false)
+	# (THE PORTAL RUN: no Turnkey on the floor: portal_run.gd)
+	if M.PortalRun.active(M):
+		_no_turnkey()
+
+
+## His gate up from the start, and the vault, whose key he had, standing open.
+func _no_turnkey() -> void:
+	_gate_bars(int((gate["rise"] as Array).back()))
+	for x in range(gate_x, gate_x + 3):
+		_carve(Vector2i(x, gate_wall_y), true)
+	if vault.is_empty() or M._doors == null:
+		return
+	vault["want"] = 1
+	vault["open"] = 1.0
+	vault["told"] = true
+	for t in vault["way"]:
+		map.shut[int(t)] = 0
+		map.walk[int(t)] = 1
+	M._doors._show(map.doors.find(vault))
 
 
 func _room_rect(id: int) -> Rect2i:

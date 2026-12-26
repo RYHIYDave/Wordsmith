@@ -16,9 +16,23 @@
 ##   THE TITLE THEME (engine/audio.ts titleMusic), on while the start screen is up: from its start once, then round between its
 ## two loop points for ever (music.json `title`: the file cut at the loop's end, Godot looping it back to the loop's start), at the
 ## game's gain for it; the start screen gone, let go of over 0.6 s.
+##   A PLACE WITHOUT A SONG YET LENDS ONE (LENT, LEND): only where music.json has no place of its name, so that the loan ends by itself the day its own song is
+## in the table. The walk and the fight both, with that song's own loop points and gains. On with the portal run alone (portal_run.gd begin; `--musiclent=0`
+## or 1 for a run): there any place may be a hero's third level. Off, such a place is silent, as it was.
 extends Node
 
 const DIR := "res://assets/music/"
+## Whose songs, the first of them that neither the level before played nor the next one brings (portal_run.gd `song`); by the briefs these places' own songs
+## are to be made from. The third of each only where the first two stand on both sides of it.
+const LENT := {
+	"f16": ["f9", "f7", "f8"],
+	"f17": ["f15", "f14", "f11"],
+	"f18": ["f14", "f15", "f11"],
+	"f19": ["f2", "f12", "f13"],
+	"f20": ["f1", "f10", "f15"],
+	"rim": ["town"],
+}
+static var LEND := false
 ## (game/level_music.ts FIGHT_MUSIC.calm, and defs.ts GUIDE.near: the fight's reach)
 const CALM := 4.0
 const NEAR := 10.0
@@ -138,6 +152,17 @@ func title_music(on: bool) -> void:
 ## Is the title theme playing (for the checks)?
 func title_playing() -> bool:
 	return _title != null and _title.playing
+
+
+## The song of `place`: its own, or the first lent to it that is not one of `not_these`; "" none.
+func song_of(place: String, not_these := []) -> String:
+	if _table.has(place):
+		return place
+	if not LEND or not LENT.has(place):
+		return ""
+	var may: Array = LENT[place].filter(func(s): return _table.has(s))
+	var free: Array = may.filter(func(s): return not not_these.has(s))
+	return "" if may.is_empty() else str((may if free.is_empty() else free)[0])
 
 
 ## Each frame: `place` a key of the table ("town", "f1" ... "f10": the Wilds' too, floors 6 to 10; "" none), `fight` whether

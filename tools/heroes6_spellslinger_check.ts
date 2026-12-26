@@ -3,7 +3,7 @@
 //   node --import tsx tools/heroes6_spellslinger_check.ts [list ..]
 import { SS_B, measureSl } from '../src/art/heroes6/spellslinger';
 import type { V3 } from '../src/art/skeleton';
-import { LISTS, QUICK } from './heroes6_spellslinger_bake';
+import { LISTS, QUICK } from '../src/art/heroes6/spellslinger_lists';
 import { RUN_CARRY } from '../src/dev/brawler_moves';
 declare const process: { argv: string[] };
 const only = process.argv.slice(2), len = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

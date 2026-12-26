@@ -6,12 +6,81 @@ extends "res://scripts/heroes/six_look.gd"
 
 
 func _dead_set():
+	if Sets.NECRO_NEW:
+		return Sets.get_set("necromancer_anew_rib")
 	return Sets.get_set("necromancer_anew_small" if kit.h.has("ncmore") else "necromancer_anew_dead")
+
+
+## DESIGNED NEW (six_art.gd NECRO_NEW): how her dead are seen, a script of its own.
+const NewDead := preload("res://scripts/heroes/necromancer_new_dead.gd")
+var _new_dead = null
+
+
+## Standing, their skulls are turned to her: the list `n` with his head to his left (`_l`) or his right (`_r`), where his pictures have them.
+func _turned(S, n: String, way: Vector2, p: Vector2) -> String:
+	if not S.lists.has(n + "_l"):
+		return n
+	var a := rad_to_deg(way.angle_to(kit.h.world - p))
+	return n if absf(a) < 24.0 else n + ("_l" if a < 0.0 else "_r")
+
+
+## DESIGNED NEW, WHAT IS HEARD WITH HER PICTURES: her backbone when it lashes (she is struck; her third blow), her fall; the whole wheel as it smacks into her hand; of her dead each with a blow of
+## his own, at most three in a second, the nearest to her first. The number: how long into the sound its blow is.
+const BLOWS := {"rib": ["nc_rib", 0.22], "wall": ["nc_claw", 0.2], "lance": ["nc_spear", 0.13], "giant": ["nc_giant_blow", 0.1]}
+var _on_was := ["", 0]
+var _rang: Array = []
+func _aloud() -> void:
+	var on := str(kit._shown[0])
+	var i := int(kit._shown[1])
+	if on.begins_with("struck") and (_on_was[0] != on or i < int(_on_was[1])):
+		kit.snd("nc_spine", "", 0.0)
+	elif on == "tap3" and i >= 8 and (_on_was[0] != on or int(_on_was[1]) < 8):
+		kit.snd("nc_spine", "", 0.0)
+	elif on == "fall" and _on_was[0] != on:
+		kit.snd("nc_falls", "", 0.0)
+	_on_was = [on, i]
+	for w in kit.wheels:
+		if w["back"] and int(w["step"]) >= 3 and not w.has("rang") and Vector2(w["x"], w["y"]).distance_to(kit.h.world) < float(kit.N["speed"]) * 0.17 + 0.4:
+			w["rang"] = true
+			kit.snd("nc_wheel_back", "", 0.0)
+
+
+## (at most three of theirs in a second)
+func _may_ring() -> bool:
+	_rang = _rang.filter(func(t): return kit._clock - float(t) < 1.0)
+	if _rang.size() >= 3:
+		return false
+	_rang.append(kit._clock)
+	return true
+
+
+## One of them comes out of the ground; the giant's great hand comes down on the floor.
+func rises(kind: String, _at: Vector2) -> void:
+	if kind == "giant":
+		kit.snd("nc_giant_up", "", 0.0)
+	elif _may_ring():
+		kit.snd("nc_dead_rise", "", linear_to_db(0.4), "own")
+
+
+func steps(s: Dictionary, half: int) -> void:
+	if int(s.get("half", half)) != half and _may_ring():
+		kit.snd("nc_giant_step", "", 0.0)
+	s["half"] = half
+
+
+## (`who`: [how far from her, his kind] of each that strikes now; `lands`: in how many seconds)
+func _blows_aloud(who: Array, lands: float) -> void:
+	who.sort_custom(func(a, b): return a[0] < b[0])
+	for q in who:
+		if not _may_ring():
+			return
+		var b: Array = BLOWS[q[1]]
+		kit._after(maxf(0.0, lands - float(b[1])) + 0.03 * (_rang.size() - 1), func() -> void: kit.snd(b[0], "", 0.0))
 
 
 ## As her blow is wound up, so are theirs: each goes for whom it will strike.
 var _wound := false
-func stands_now(dt: float) -> void:
+func _dead_go(dt: float) -> void:
 	var D = _dead_set()
 	var G = Sets.get_set("necromancer_anew_giant")
 	var wind: bool = not kit.windup.is_empty() and int(kit.windup["skill"]) == 0
@@ -58,6 +127,16 @@ func stands_now(dt: float) -> void:
 		if f.is_empty():
 			f = S.pic(pre + ("run" if float(d["still"]) < 0.08 else "stand"), _t + float(d["id"]) * 0.21, side)
 		stand("dead%d" % d["id"], f, p)
+
+
+func stands_now(dt: float) -> void:
+	if Sets.NECRO_NEW:
+		_aloud()
+		if _new_dead == null:
+			_new_dead = NewDead.new(self)
+		_new_dead.go(dt)
+	else:
+		_dead_go(dt)
 	var W = Sets.get_set("necromancer_anew_wheel")
 	for i in kit.wheels.size():
 		var w: Dictionary = kit.wheels[i]
@@ -67,12 +146,23 @@ func stands_now(dt: float) -> void:
 		var u: Vector2 = w["dir"] if not w["back"] else kit.h.world - Vector2(w["x"], w["y"])
 		var n2 := "wheel_from_%d" % s if float(w["t"]) < 0.1 else "wheel_%d" % s
 		stand("wheel%d" % i, W.pic(n2, w["t"], side_of(u)), Vector2(w["x"], w["y"]))
+	# (the scythe has left her hand and its wheel is not on its way yet, a picture or two: it is seen there all the same; what is shown is told here one picture late, so from the 7th)
+	var on := str(kit._shown[0])
+	if W != null and kit.wheels.is_empty() and on.begins_with("big_go") and int(kit._shown[1]) in [7, 8, 9, 10]:
+		stand("wheel0", W.pic("wheel_from_%d" % clampi(int(kit.last_big["step"]), 1, 3), 0.0, side_of(kit.h.face)), kit.h.world)
 	_sweep_goes(not kit.attack.is_empty() and int(kit.attack["skill"]) == 0 and float(kit.attack["age"]) > float(kit.attack["wind"]) - 0.075 and float(kit.attack["age"]) < float(kit.attack["wind"]) + 0.1)
 
 
 func told(e: Dictionary, fx) -> void:
 	if kit.own() and _dead_set() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
+		if Sets.NECRO_NEW and str(e["t"]) in ["ncGone", "ncClimb", "ncBurst"]:
+			var whole: bool = e["t"] != "ncClimb" or not kit.dead.any(func(d): return Vector2(d["x"], d["y"]).distance_to(p) < 0.01)
+			if whole and _new_dead != null:
+				_new_dead.comes_apart(p, "burst" if e["t"] == "ncBurst" else "crumble")
+			if e["t"] == "ncClimb":
+				play(Sets.get_set("necromancer_anew_wheel"), ["bone_long", "bone_rib", "bone_splinter"].pick_random(), kit.h.world, 0, {"up": 60.0})
+			return
 		match str(e["t"]):
 			"ncGone", "ncClimb":
 				play(_dead_set(), "dead_crumble", p, 0, {"stands": true})
@@ -183,6 +273,13 @@ func _sweep_goes(on: bool) -> void:
 
 func floor_things() -> void:
 	if kit.own():
+		if Sets.NECRO_NEW:
+			# (each stands on the floor: the dark under his feet)
+			for d in kit.dead:
+				var up: float = _new_dead.out_of(d) if _new_dead != null else 1.0
+				draw_set_transform(at(_new_dead.seen_at(d) if _new_dead != null else Vector2(d["x"], d["y"])), 0.0, Vector2(1.0, 0.5))
+				draw_circle(Vector2(1.0, 0.0), (30.0 if kit.h.has("ncgiant") and int(d["n"]) >= 2 else 17.0) * up, Color(0.07, 0.05, 0.17, 0.42 * up))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		_sweep_laid(self, true)
 
 

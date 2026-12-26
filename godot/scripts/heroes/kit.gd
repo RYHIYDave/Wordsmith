@@ -685,6 +685,14 @@ func _step_shots(dt: float) -> void:
 			var n := Vector2(float(p["x"]) + v.x / sp * stp, float(p["y"]) + v.y / sp * stp)
 			# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, over open water and the drop as over floor: hero.gd shot_clear)
 			if not h.shot_clear(n.x, n.y):
+				# (THE HORDE: one of its small ones pressed to a wall's foot, where a shot has no room to fly: it is struck all the same)
+				var small = _at_the_wall(p, n)
+				if small != null:
+					(p["hit"] as Array).append(small)
+					_shot_hit(p, small)
+					if not bool(p["pierce"]):
+						dead = true
+						break
 				# (THE BELLS: a shot stopped by a bell's own tile rings it: hero.gd bells_at_wall)
 				h.bells_at_wall(n, float(p["r"]))
 				# (a barrel or urn whose own tile stops it breaks: props.gd shot_stopped)
@@ -748,6 +756,17 @@ func _step_shots(dt: float) -> void:
 			shots.remove_at(i)
 
 
+## The one of a crowd's small ones (rabble.gd) beside `at`, where shot `p` finds no more room, and in its sight; null none.
+func _at_the_wall(p: Dictionary, at: Vector2):
+	if h.monsters == null or h.monsters.get("horde") == null:
+		return null
+	var from := Vector2(p["x"], p["y"])
+	for m in h.monsters.list:
+		if is_instance_valid(m) and m.get("rabble") and not m.dead and m.state != "rise" and not m.passed and not (p["hit"] as Array).has(m) and m.world.distance_to(at) <= float(p["r"]) + m.r + 0.3 and h.monsters.sees(from, m.world):
+			return m
+	return null
+
+
 func _shot_hit(p: Dictionary, m) -> void:
 	var i: int = p["skill"]
 	var r: Dictionary = h.loadout.r(i)
@@ -791,7 +810,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 		h._landed_on(i)
 		if (p["words"] as Array).has("heavy"):
 			h._tell({"t": "heavy", "x": at.x, "y": at.y, "r": 1.1, "big": false})
-	h.sfx.play("power" if (p["words"] as Array).has("power") else "hit", linear_to_db(0.6))
+	h.sfx.play("power" if (p["words"] as Array).has("power") and not preload("res://scripts/bare_film.gd").ON else "hit", linear_to_db(0.6))
 	if float(r["splash"]) > 0.0:
 		var rad: float = float(r["splash"]) * float(r["size"])
 		h._tell(h._vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": "blast" if float(r["splash_dmg"]) >= 1.0 else "shock", "words": p["words"]}))

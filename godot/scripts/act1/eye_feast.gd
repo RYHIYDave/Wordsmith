@@ -6,7 +6,8 @@
 ##     THE BITE: his light goes in under the stone, the paving hops; he comes up through it, and that piece is gone. Then the water he throws runs out over
 ##     what is left. HE SPITS what he does not like: a wagon, a ram, a mast; it lies where it fell. THE EYE on its tongue looks, strikes, and sticks.
 ##     THE JAWS JAM: a wreck lies where he bites: five seconds, his mouth open, the eye bare.
-##   HE DRINKS THE SWAMP, once; it comes back as a wave; on a wreck one is over it.
+##   (He no longer drinks the swamp dry. What is left of it below, `_drink`, is never
+##   begun. In its place, as his second half begins, comes HIS PINK LASER: it follows the hero for a few seconds; who keeps running is safe.)
 ##   ACT TWO, till 30: besides, his arm sweeps on after it has fallen; and BOTH ARMS RAKE all that lies on the stone into his open mouth: a wreck jams it.
 ##     (Where the cult's obelisks stand they burn now, and he is warded but in his own mouth; an arm of his that falls across one breaks it.)
 ##   ACT THREE: all of the stone but an island goes down; he closes over it. HIS STOMACH (eye_belly.gd): what one stands on is what he ate. There the eye bursts.
@@ -15,12 +16,13 @@ extends RefCounted
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const Belly := preload("res://scripts/act1/eye_belly.gd")
+const Stone := preload("res://scripts/act1/eye_stone.gd")
 const D := "res://assets/eye_feast/"
 
 static var EYE_FIGHT := false
 
-## (his shares of life: he drinks at the first, closes over the hero at the second)
-const DRINKS := 0.62
+## (his shares of life: his second half begins at the first, he closes over the hero at the second)
+const HALF := 0.62
 const CLOSES := 0.3
 const MOST_BITES := 3
 const HERO_R := 0.3
@@ -30,17 +32,26 @@ const BITE := {"set": 0.7, "pull": 4.4, "warn": 0.9, "hit": 0.2, "gone": 0.24, "
 const JAM := {"come": 0.25, "stay": 5.0, "cracks": 0.95, "long": 0.35}
 const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "skid": 0.5, "r": 1.75, "end": 0.5}
 const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.38, "strike": 0.13, "r": 1.35, "stuck": 1.7, "back": 0.4}
-const RAKE := {"rise": 0.5, "reach": 0.75, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
-const DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "gap": 0.9, "first": 5.85, "second": 6.25, "long": 9.3, "pull": 1.5}
+## HIS PINK LASER. He comes up and looks as
+## before his eye strikes; `load`: his light turns pink and is drawn into his eye, a thin line shows where it will begin (it holds still for the last `set`); `burn`: it follows the hero over the
+## stone, slower than he runs (from `slow` to `fast` tiles a second; he 4.6), and burns who is within `r`; then the eye falls on the stone, spent, and lies there: one strikes it.
+const LASER := {"rise": 0.5, "split": 0.45, "climb": 0.45, "load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "tick": 0.36, "fall": 0.44, "lies": 1.5, "back": 0.4}
+## (he comes up to it behind one end of the stone, by its far corner: tiles, the left end)
+const RAKES_AT := Vector2(-5.8, 0.5)
+const RAKE := {"rise": 0.5, "reach": 0.75, "next": 0.13, "holds": 0.2, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
+static var DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "gap": 0.9, "first": 5.85, "second": 6.25, "long": 9.3, "pull": 1.5}
 const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black": 0.35}
 const DIVE := 0.42
+## Before he comes up out of the water it swells over him for so long. It is taken from his rest: the fight keeps its measure (`start`: his move's clock begins before 0).
+const HILL := 0.36
+const SWELLS := ["spit", "eye", "laser", "rake", "drink"]
 const SWIM := 15.0
 ## How hard each strikes, times his own blow; and what is left of it for one it has struck a moment ago (eye_feast_boss.gd).
-const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5}
+const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5, "laser": 0.5, "gulp": 0.9}
 const LEAST_LIFE := {"front": -3.27, "side": 3.05, "sv": 5.4}
 ## What he does, one after another, in each act; at its end from `again` on. (A move that cannot be made now is passed over.)
 const DECK := {1: ["arm", "arm", "spit", "arm", "bite", "arm", "eye", "arm", "spit", "arm", "bite", "arm", "eye", "arm"],
-	2: ["arm", "rake", "arm", "spit", "arm", "bite", "eye", "arm", "arm", "rake", "arm", "spit", "eye", "arm"]}
+	2: ["laser", "arm", "rake", "arm", "spit", "arm", "bite", "eye", "arm", "laser", "arm", "rake", "arm", "spit", "eye", "arm"]}
 const REST := {1: [0.35, 0.6], 2: [0.2, 0.42]}
 const GREAT := 14.0
 
@@ -146,11 +157,17 @@ func holds(p: Vector2, r: float) -> bool:
 
 
 func holds_stone(p: Vector2, r: float) -> bool:
+	if not Stone.stands(p, r):
+		return false
+	if mv.get("k", "") == "jam":
+		var j := bite_at(mv["site"])
+		if out_of(j, p.x, p.y) * minf(float(j["ru"]), float(j["rv"])) < r * 0.5:
+			return false
 	for i in bites:
 		var b := bite_at(i)
-		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5:
+		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5 + (0.22 if r > 0.0 and Stone.there != null else 0.0):
 			return false
-	if not isle.is_empty() and float(isle["k"]) >= 1.0 and -out_of(isle, p.x, p.y) * minf(float(isle["ru"]), float(isle["rv"])) < r * 0.5:
+	if not isle.is_empty() and (float(isle["k"]) >= 1.0 or mv.get("k", "") == "close" and float(mv.get("t", 0.0)) > 0.4 and r > 0.0) and -out_of(isle, p.x, p.y) * minf(float(isle["ru"]), float(isle["rv"])) < r * 0.5:
 		return false
 	return true
 
@@ -194,6 +211,9 @@ func body_struck() -> Dictionary:
 		"eye":
 			if t >= float(mv["hit"]) and t < float(mv["hit"]) + float(EYE["stuck"]):
 				return {"at": mv["spot"], "r": 1.6}
+		"laser":
+			if t >= float(mv["ends"]) + float(LASER["fall"]) and t < float(mv["home"]):
+				return {"at": mv["lies"], "r": 1.6}
 		"spit", "rise":
 			pass
 		"jam":
@@ -201,16 +221,20 @@ func body_struck() -> Dictionary:
 				return {"at": jam_eye(), "r": 1.9}
 		"rake":
 			if mv.get("jam", false) and t >= float(mv["shuts"]) and t < float(mv["shuts"]) + float(JAM["stay"]):
-				return {"at": Vector2(1.5 if side < 0 else 15.5, 5.6), "r": 1.9}
+				return {"at": Vector2(2.3 if side < 0 else 14.7, 4.9), "r": 1.9}
 			if t >= float(mv["shuts"]) + float(RAKE["shut"]) and t < float(mv["shuts"]) + float(RAKE["shut"]) + float(RAKE["rest"]):
-				return {"at": Vector2(0.4 if side < 0 else 16.6, 5.4), "r": 2.2}
+				return {"at": Vector2(0.2 if side < 0 else 16.8, 4.0), "r": 2.4}
 	return {}
 
 
 ## (jammed, the eye hangs out of his mouth to the side one can stand on)
 func jam_eye() -> Vector2:
 	var b := bite_at(mv["site"])
-	return Vector2(float(b["u"]), float(b["v"])).lerp(Vector2(8.5, 6.4), 0.44)
+	var at := Vector2(float(b["u"]), float(b["v"]))
+	if int(mv["site"]) >= 3:
+		return at.lerp(Vector2(8.5, 6.2), 1.12)
+	# (straight before him one would see the eye and no tongue: it lies a little to the side)
+	return at.lerp(Vector2(8.5, 6.4), 0.68) if absf(at.x - 8.5) > 1.5 else at.lerp(Vector2(11.4, 6.6), 0.92)
 
 
 ## Whether what is struck now is past his ward (his own mouth held open).
@@ -277,8 +301,17 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 		_swim(dt)
 		rest -= dt
 		lit = move_toward(lit, 1.0, dt * 2.2)
-		if rest <= 0.0:
-			_choose(p, ev)
+		if next_ == "" and rest <= HILL:
+			next_ = _picks(p)
+			if next_ == "arm":
+				# (his eye stops and looks; the water boils where the arm will come)
+				to = light
+				stirs = _arm_place(p)
+				ev.append({"t": "armStirs", "u": stirs.x, "v": stirs.y, "way": (p - stirs).angle()})
+		if next_ != "" and (rest <= 0.0 or next_ in SWELLS):
+			var k_ := next_
+			next_ = ""
+			start(k_, p, ev)
 	else:
 		mv["t"] = float(mv["t"]) + dt
 		call("_" + str(mv["k"]), dt, p, dodging, ev)
@@ -286,6 +319,9 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 
 
 func _swim(dt: float) -> void:
+	# (an arm of his is on its way, elsewhere: his eye stays where it is, and looks on)
+	if stirs != Vector2.INF:
+		return
 	# (round the stone, never under it but to bite)
 	var round_at := _round(light)
 	var want := _round(to)
@@ -314,9 +350,16 @@ func _great(k: String) -> bool:
 	return time - float(last_great.get(k, -99.0)) >= GREAT
 
 
+var next_ := ""
+## What he does next, begun at once.
 func _choose(p: Vector2, ev: Array) -> void:
+	start(_picks(p), p, ev)
+
+
+func _picks(p: Vector2) -> String:
 	var k := ""
-	if not plan.is_empty():
+	var told := not plan.is_empty()
+	if told:
 		k = plan.pop_front()
 	else:
 		var deck: Array = DECK[ph]
@@ -329,7 +372,7 @@ func _choose(p: Vector2, ev: Array) -> void:
 	if k == "" or (k == "bite" and _site(p) < 0):
 		k = "arm"
 	# (he bites where one stands: while one stands at none of the places left, an arm first, four at most)
-	if k == "bite" and plan.is_empty() and waits < 4 and not under(_site(p), p):
+	if k == "bite" and not told and waits < 4 and not under(_site(p), p):
 		waits += 1
 		at_deck -= 1
 		k = "arm"
@@ -337,7 +380,7 @@ func _choose(p: Vector2, ev: Array) -> void:
 		waits = 0
 	if k != "arm":
 		last_great[k] = time
-	start(k, p, ev)
+	return k
 
 
 ## Whether one stands on that place.
@@ -371,20 +414,32 @@ func _site(p: Vector2) -> int:
 
 
 func start(k: String, p: Vector2, ev: Array) -> void:
-	mv = {"k": k, "t": 0.0}
+	mv = {"k": k, "t": -HILL if k in SWELLS else 0.0}
 	match k:
 		"arm":
-			# (out of the water on the side his light is; across the hero, and on)
-			var R := _from_round(_round(light))
-			mv["root"] = _root(R)
+			# (out of the water anywhere but by his eye; across the hero, and on)
+			mv["root"] = stirs if stirs != Vector2.INF else _arm_place(p)
+			arm_was = mv["root"]
+			stirs = Vector2.INF
 			mv["s"] = 1.0 if randf() < 0.5 else -1.0
-			mv["way"] = ((p - (mv["root"] as Vector2))).angle()
 			mv["end"] = float(ARM["hit"]) + float(ARM["lie"]) + (float(ARM["sweep"]) if ph > 1 and randf() < 0.55 else 0.0)
 			mv["sweeps"] = float(mv["end"]) > float(ARM["hit"]) + float(ARM["lie"]) + 0.1
+			for i in 10:
+				mv["way"] = (p - (mv["root"] as Vector2)).angle()
+				_past_post(9.0)
 			ev.append({"t": "armUp2"})
 		"bite":
 			mv["site"] = _site(p)
 			ev.append({"t": "biteWarn"})
+		"laser":
+			mv["u"] = clampf(p.x, 5.4, 11.6)
+			ev.append({"t": "rises2"})
+			mv["fires"] = float(LASER["rise"]) + float(LASER["split"]) + float(LASER["climb"]) + float(LASER["load"])
+			mv["ends"] = float(mv["fires"]) + float(LASER["burn"])
+			mv["home"] = float(mv["ends"]) + float(LASER["fall"]) + float(LASER["lies"])
+			mv["spot"] = p
+			mv["v"] = Vector2.ZERO
+			mv["lies"] = goes_in(Vector2(float(mv["u"]) + (2.9 if float(mv["u"]) < 8.5 else -2.9), 3.7))
 		"spit", "eye":
 			mv["u"] = clampf(p.x, 4.2, 12.8)
 			mv["up"] = 0.0
@@ -397,13 +452,42 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 				mv["what"] = next
 		"rake":
 			side = -1 if light.x < 8.5 else 1
-			mv["shuts"] = float(RAKE["rise"]) + float(RAKE["reach"]) + float(RAKE["sweep"]) + float(RAKE["lag"])
+			mv["shuts"] = float(RAKE["rise"]) + float(RAKE["reach"]) + float(RAKE["holds"]) + float(RAKE["sweep"]) + float(RAKE["lag"])
 			ev.append({"t": "rises2"})
 		"drink":
 			ev.append({"t": "drinks"})
 
 
-## Where an arm comes up: 2 tiles off the stone, on the side of `R`; not out of the corner of the picture's foot.
+## WHERE HIS ARM COMES UP: anywhere in the water round the stone, another place each time, and never where his eye is. From where it reaches whom he wants, and so that it does not lie over his eye.
+static var ways: Array = []          # (told by a check: shares of the way round)
+var stirs := Vector2.INF
+var arm_was := Vector2.INF
+func _arm_place(p: Vector2) -> Vector2:
+	if not ways.is_empty():
+		return _root(_from_round(float(ways.pop_front())))
+	var best := Vector2.INF
+	var most := -INF
+	for i in 60:
+		var r := _root(_from_round(randf_range(0.43, 1.07)))
+		var d := r.distance_to(p)
+		# (how far from his eye it LOOKS: what lies further back is seen nearer together)
+		var good := 10.0 * minf(((r - light) * Vector2(1.0, 0.6)).length() - 7.4, 0.0) + minf(11.8 - d, 0.0) + minf(d - 5.0, 0.0)
+		for a: float in ([0.0] if ph < 2 else [-0.62, -0.3, 0.0, 0.3, 0.62]):
+			var e := r + (p - r).normalized().rotated(a) * float(ARM["long"])
+			# (as the picture shows it: what lies high on the stone is seen further back)
+			var see := light + Vector2(0.0, 1.8)
+			good += (3.0 if a == 0.0 else 1.0) * minf(Geometry2D.get_closest_point_to_segment(see, r, e).distance_to(see) - 4.0, 0.0)
+		if arm_was != Vector2.INF:
+			good += 0.5 * minf(r.distance_to(arm_was) - 4.0, 0.0)
+		if good >= 0.0:
+			return r
+		if good > most:
+			most = good
+			best = r
+	return best
+
+
+## (2 tiles off the stone, on the side of `R`; not out of the corner of the picture's foot)
 static func _root(R: Vector2) -> Vector2:
 	var q := R
 	q.x = clampf(q.x, -2.1, 19.1)
@@ -424,6 +508,11 @@ func _done(after := -1.0) -> void:
 
 func _hurt(ev: Array, by: String, push := Vector2.ZERO, secs := 0.0) -> void:
 	ev.append({"t": "hurt", "by": by, "mult": HURTS[by], "du": push.x, "dv": push.y, "secs": secs})
+
+
+## How far on it is that the stone goes down round the island, 0 to 1: a sett here and there while it shakes, then faster and faster.
+static func goes_down(t: float) -> float:
+	return pow(clampf((t - 0.45) / (float(CLOSE["shake"]) + float(CLOSE["fall"]) - 0.45), 0.0, 1.0), 1.7)
 
 
 ## The hero thrown through the air to the nearest whole stone.
@@ -449,7 +538,6 @@ func _carry(dt: float) -> void:
 
 func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
-	light = light.lerp((mv["root"] as Vector2), minf(1.0, dt * 8.0))
 	if t < ARM["up"]:
 		# (it follows him while it rears, ahead of the way he runs; then its line holds)
 		var ahead := p + hero_v.limit_length(5.0) * 0.26
@@ -457,6 +545,7 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		# (so that its bend goes over him, not the line of it)
 		var want := way_.angle() - atan2(bend(mv, clampf(way_.length() / float(ARM["long"]), 0.0, 1.0)), maxf(1.0, way_.length()))
 		mv["way"] = lerp_angle(float(mv["way"]), want, minf(1.0, dt * 12.0))
+		_past_post(5.0 * dt)
 	if t >= ARM["hit"] and not mv.get("landed", false):
 		mv["landed"] = true
 		ev.append({"t": "armHit", "u": p.x})
@@ -470,9 +559,10 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 			var a := Vector2.from_angle(float(mv["way"])).orthogonal()
 			mv["turn"] = -signf(a.dot(p - (mv["root"] as Vector2)) + 0.001)
 			mv["swept_hit"] = false
+			mv["stop"] = _till_post(float(mv["turn"]))
 			ev.append({"t": "armSweeps"})
 		var k := clampf((t - float(ARM["hit"]) - 0.55) / float(ARM["sweep"]), 0.0, 1.0)
-		mv["swept"] = float(mv["turn"]) * float(ARM["turn"]) * smoothstep(0.0, 1.0, k)
+		mv["swept"] = float(mv["turn"]) * minf(float(ARM["turn"]) * smoothstep(0.0, 1.0, k), float(mv["stop"]))
 		if k < 1.0 and k > 0.06 and not mv["swept_hit"] and not dodging and _under(p):
 			mv["swept_hit"] = true
 			_hurt(ev, "sweep", Vector2.from_angle(float(mv["way"])).orthogonal() * -float(mv["turn"]) * 1.8, 0.3)
@@ -480,6 +570,40 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 			_breaks(ev)
 	if t >= float(mv["end"]) + float(ARM["pull"]):
 		_done()
+
+
+## AN OBELISK STANDS BEFORE EACH END OF THE STONE: an arm from there comes up beside it, so that it falls past it and never through it, nor drags through it.
+## One that burns he may fall across: it breaks.
+var burns := [false, false, false]
+func _past_post(most: float) -> void:
+	var r: Vector2 = mv["root"]
+	var i := 0 if r.x < 8.5 else 1
+	var post: Vector2 = F.EYE3["pillars"][i]
+	var way := Vector2.from_angle(float(mv["way"]))
+	var d := (post.x - r.x) / way.x if absf(way.x) > 0.15 else -1.0
+	if burns[i] or d <= 0.0 or d > 6.0:
+		return
+	var y := r.y + way.y * d - way.orthogonal().y * bend(mv, d / float(ARM["long"]))
+	if not mv.has("by"):
+		mv["by"] = 1.0 if y >= post.y else -1.0
+	var need: float = (2.8 if mv["sweeps"] else 1.9) - float(mv["by"]) * (y - post.y)
+	if need > 0.0:
+		mv["root"] = Vector2(r.x, clampf(r.y + float(mv["by"]) * minf(need, most), -2.2, 12.2))
+
+
+## (and dragged across the stone it stops at one that stands in its way)
+func _till_post(turn: float) -> float:
+	var most: float = ARM["turn"]
+	for i in 3:
+		var to_: Vector2 = F.EYE3["pillars"][i] - (mv["root"] as Vector2)
+		var d := to_.length()
+		var k := d / float(ARM["long"])
+		if burns[i] or k > 1.03:
+			continue
+		var off := wrapf(to_.angle() - float(mv["way"]) - atan2(bend(mv, minf(k, 1.0)), d), -PI, PI) * turn
+		if off > 0.0:
+			most = minf(most, maxf(0.0, off - asin(minf(1.0, (0.85 + lerpf(1.25, 0.25, minf(k, 1.0))) / d))))
+	return most
 
 
 func _under(p: Vector2, wide := -1.0) -> bool:
@@ -535,10 +659,13 @@ func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		var w: Dictionary = wrecks[mv["jam"]]
 		wrecks.remove_at(mv["jam"])
 		var s: int = mv["site"]
-		mv = {"k": "jam", "t": t - T, "site": s, "w": w["k"]}
-		ev.append({"t": "jams"})
+		mv = {"k": "jam", "t": t - T, "site": s, "w": w["k"], "was": w["at"], "id": w["id"], "burst": mv.get("burst", false)}
+		ev.append({"t": "jams", "u": c.x, "v": c.y})
 		if not dodging and out_of(b, p.x, p.y) < -0.35:
-			_hurt(ev, "beam", (p - c).normalized() * 1.5, 0.25)
+			_hurt(ev, "beam")
+		# (his jaws stand where the floor was: nobody stands in them)
+		if not holds(p, HERO_R):
+			_throw(p, ev, 0.36, 46.0)
 		return
 	if t >= T + float(BITE["hit"]) and not mv.get("hit", false):
 		mv["hit"] = true
@@ -591,6 +718,9 @@ func _jam(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var b := bite_at(mv["site"])
 	light = light.lerp(Vector2(float(b["u"]), float(b["v"])), minf(1.0, dt * 5.0))
 	var over: float = float(JAM["come"]) + float(JAM["stay"])
+	if t >= 0.133 and not mv.get("clamps", false):
+		mv["clamps"] = true
+		ev.append({"t": "clamps"})
 	if t > over - float(JAM["cracks"]) and not mv.get("cracks", false):
 		mv["cracks"] = true
 		ev.append({"t": "cracks"})
@@ -620,6 +750,9 @@ func _spit(dt: float, p: Vector2, _dodging: bool, ev: Array) -> void:
 	if t > float(SPIT["rise"]) and not mv.get("chews", false):
 		mv["chews"] = true
 		ev.append({"t": "chews"})
+	if t >= out - 0.26 and not mv.get("throws", false):
+		mv["throws"] = true
+		ev.append({"t": "throws"})
 	if t >= out and not mv.get("flew", false):
 		mv["flew"] = true
 		spat += 1
@@ -656,7 +789,7 @@ func _eye(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		mv["spot"] = (mv["spot"] as Vector2).lerp(p + hero_v.limit_length(5.0) * 0.3, minf(1.0, dt * 9.0))
 	elif not mv.has("held"):
 		mv["held"] = true
-		mv["spot"] = Vector2(clampf(mv["spot"].x, 0.3, 16.7), clampf(mv["spot"].y, 0.4, 10.6))
+		mv["spot"] = goes_in(mv["spot"])
 	if t > hit - float(EYE["strike"]) - float(EYE["aim"]) and not mv.get("aims", false):
 		mv["aims"] = true
 		ev.append({"t": "eyeAims"})
@@ -669,11 +802,63 @@ func _eye(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		_done(0.4)
 
 
+## Where his eye goes into the stone when it strikes at `p`: the nearest place that holds all of it: stone all round, no wreck, clear of the edges, of the holes and of the obelisk at the near
+## edge (which would stand before it). Never so far off that who stands at `p` is not struck.
+func goes_in(p: Vector2) -> Vector2:
+	var best := p
+	for room in [1.0, 0.7, 0.4]:
+		var least := 1.3
+		for i in 21:
+			for j in 21:
+				var c := Vector2(clampf(p.x, 1.5, 15.5), clampf(p.y, 1.2, 9.6)) + Vector2(i - 10, j - 10) * 0.13
+				var d := c.distance_to(p) + (0.45 if c.y > 4.6 and absf(c.x - 8.5) < 1.15 else 0.0)
+				if d < least and c.x > 1.4 and c.x < 15.6 and c.y > 1.1 and c.y < 9.7 and Stone.past(c) < -room and holds(c, 2.0 * room - 0.44):
+					least = d
+					best = c
+		if best != p:
+			return best
+	return whole(Vector2(clampf(p.x, 0.6, 16.4), clampf(p.y, 0.6, 10.4)), 0.5)
+
+
+# --- his pink laser ---
+
+func _laser(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
+	_front(dt)
+	var t: float = mv["t"]
+	var fires: float = mv["fires"]
+	if t < fires - float(LASER["set"]):
+		mv["spot"] = (mv["spot"] as Vector2).lerp(p, minf(1.0, dt * 8.0))
+	if t >= fires - float(LASER["load"]) and not mv.get("loads", false):
+		mv["loads"] = true
+		ev.append({"t": "laserLoads"})
+	if t >= fires and not mv.get("burns", false):
+		mv["burns"] = true
+		ev.append({"t": "laserBurns", "u": mv["spot"].x, "v": mv["spot"].y})
+	if t >= fires and t < float(mv["ends"]):
+		# (after him: it swings round behind who turns, never as quick as he; who stands still has it over him)
+		var way: Vector2 = p - (mv["spot"] as Vector2)
+		var quick := lerpf(float(LASER["slow"]), float(LASER["fast"]), smoothstep(0.0, float(LASER["burn"]) * 0.7, t - fires))
+		mv["v"] = (mv["v"] as Vector2).lerp(way.normalized() * quick * minf(1.0, way.length() / 0.4), minf(1.0, dt * 5.5))
+		mv["spot"] = ((mv["spot"] as Vector2) + (mv["v"] as Vector2) * dt).clamp(Vector2(-0.4, -0.4), Vector2(17.4, 11.2))
+		mv["sears"] = float(mv.get("sears", 0.0)) - dt
+		if not dodging and p.distance_to(mv["spot"]) < float(LASER["r"]) + HERO_R and float(mv["sears"]) <= 0.0:
+			mv["sears"] = LASER["tick"]
+			_hurt(ev, "laser")
+	if t >= float(mv["ends"]) and not mv.get("out", false):
+		mv["out"] = true
+		ev.append({"t": "laserEnds"})
+	if t >= float(mv["ends"]) + float(LASER["fall"]) and not mv.get("fell", false):
+		mv["fell"] = true
+		ev.append({"t": "eyeFalls", "u": mv["lies"].x, "v": mv["lies"].y})
+	if t >= float(mv["home"]) + float(LASER["back"]) + DIVE:
+		_done(0.4)
+
+
 # --- both arms rake ---
 
 ## Where the front of an arm is along the stone (0 the far one, 1 the near one); INF: not sweeping.
 func rake_front(which: int) -> float:
-	var s: float = float(mv["t"]) - float(RAKE["rise"]) - float(RAKE["reach"]) - which * float(RAKE["lag"])
+	var s: float = float(mv["t"]) - float(RAKE["rise"]) - float(RAKE["reach"]) - float(RAKE["holds"]) - which * float(RAKE["lag"])
 	if s < 0.0 or s > float(RAKE["sweep"]):
 		return INF
 	var k := s / float(RAKE["sweep"])
@@ -684,8 +869,13 @@ func rake_front(which: int) -> float:
 
 func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
-	light = light.lerp(Vector2(-3.0 if side < 0 else 20.0, 5.4), minf(1.0, dt * 7.0))
-	if t > float(RAKE["rise"]) + float(RAKE["reach"]) and not mv.get("goes", false):
+	light = light.lerp(Vector2(RAKES_AT.x if side < 0 else 17.0 - RAKES_AT.x, RAKES_AT.y - 1.0), minf(1.0, dt * 7.0))
+	# (they come down along the far edge and the near one, the near one a moment later; and drag)
+	for i in 2:
+		if t >= float(RAKE["rise"]) + float(RAKE["reach"]) + i * float(RAKE["next"]) and int(mv.get("slams", 0)) == i:
+			mv["slams"] = i + 1
+			ev.append({"t": "rakeSlams", "i": i})
+	if t > float(RAKE["rise"]) + float(RAKE["reach"]) + float(RAKE["holds"]) and not mv.get("goes", false):
 		mv["goes"] = true
 		ev.append({"t": "rakes"})
 	var s := -1.0 if side < 0 else 1.0
@@ -704,7 +894,7 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		for w in wrecks:
 			if w["t"] > SPIT["fly"] and mine.call(w["at"].y) and minf(was, u) - 1.0 < w["at"].x and w["at"].x < maxf(was, u) + 1.0:
 				# (what lies there goes along)
-				w["at"] = Vector2(u + s * 1.0, lerpf(w["at"].y, 5.4, minf(1.0, dt * 2.0)))
+				w["at"] = Vector2(u + s * 1.0, lerpf(w["at"].y, 4.0, minf(1.0, dt * 2.0)))
 				w["dragged"] = true
 	if t >= float(mv["shuts"]) and not mv.has("done"):
 		mv["done"] = true
@@ -720,9 +910,9 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		if mv.get("jam", false):
 			ev.append({"t": "jams"})
 		else:
-			ev.append({"t": "bites", "u": 0.0 if side < 0 else 17.0, "v": 5.4})
+			ev.append({"t": "bites", "u": -1.6 if side < 0 else 18.6, "v": 3.2})
 			var into := p.x if side < 0 else 17.0 - p.x
-			if into < float(RAKE["deep"]) and absf(p.y - 5.4) < 3.6 and not dodging:
+			if into < float(RAKE["deep"]) and absf(p.y - 4.0) < 3.6 and not dodging:
 				_hurt(ev, "jaws", Vector2(-s * 3.0, 0.0), 0.3)
 	var over: float = float(mv["shuts"]) + (float(JAM["stay"]) if mv.get("jam", false) else 0.0)
 	if mv.get("jam", false) and t > over - float(JAM["cracks"]) and not mv.get("cracks", false):
@@ -734,13 +924,46 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 
 # --- he drinks the swamp; it comes back ---
 
+## HIS SECOND HALF: what he is at he goes on with.
+func second_half(ev: Array) -> void:
+	ph = 2
+	ph_t = 0.0
+	at_deck = 0
+	next_ = "" if next_ != "arm" else next_
+	ev.append({"t": "phase", "ph": 2})
+
+
 func turn_over(what: String, p: Vector2, ev: Array) -> void:
 	# (what he was doing he leaves as it stands, but never a bite half done)
 	mv = {}
+	next_ = ""
 	start(what, p, ev)
 	if what == "close":
 		ev.append({"t": "breaksUp"})
-		isle = {"u": clampf(p.x, 3.7, 13.3), "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 0.0}
+		# (in the middle: there his jaws come up clear of the obelisks at its two ends)
+		isle = {"u": 8.5, "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 0.0}
+
+
+## Which of his three gulps it is (0 to 2; 3: all of it is drunk) and how far on in it, 0 to 1.
+const GULPS := 3
+static func gulp_at(t: float) -> Vector2:
+	var a: float = DRINK["split"]
+	var x := (t - a) / (float(DRINK["sink"]) - a) * GULPS
+	if x <= 0.0:
+		return Vector2.ZERO
+	return Vector2(GULPS, 0.0) if x >= GULPS else Vector2(floorf(x), x - floorf(x))
+
+
+## How hard he draws now, 0 to 1: in with his breath, then his jaws go to and he swallows.
+static func draws(t: float) -> float:
+	var g := gulp_at(t)
+	return smoothstep(0.0, 0.16, g.y) * (1.0 - smoothstep(0.60, 0.70, g.y))
+
+
+## How much of the water is gone, 0 to 1: a step with every gulp.
+static func gone_down(t: float) -> float:
+	var g := gulp_at(t)
+	return minf(1.0, (g.x + smoothstep(0.12, 0.66, g.y)) / GULPS)
 
 
 ## (it comes twice: the first lower, the second DRINK gap later, as high as a house)
@@ -751,10 +974,17 @@ func wave_v(n := 0) -> float:
 func _drink(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
 	light = light.lerp(Vector2(8.5, -4.6), minf(1.0, dt * 5.0))
-	if t > DRINK["split"] and t < DRINK["lie"]:
-		# (all of it runs to him, and pulls)
-		var k := smoothstep(float(DRINK["split"]), float(DRINK["sink"]), t) * (1.0 - smoothstep(float(DRINK["lie"]) - 0.6, float(DRINK["lie"]), t))
-		ev.append({"t": "pull", "du": (8.5 - p.x) * 0.05 * k * dt * DRINK["pull"], "dv": -float(DRINK["pull"]) * k * dt})
+	# THREE GULPS: with each all of it runs to him and drags the hero along: he must run against it; who is drawn to the edge is bitten and spat back
+	var g := gulp_at(t)
+	var k := draws(t)
+	if k > 0.0:
+		ev.append({"t": "pull", "du": (8.5 - p.x) * 0.16 * k * dt, "dv": -float(DRINK["pull"]) * k * dt})
+		if p.y < 0.62 and k > 0.5 and int(mv.get("bit", 0)) != int(g.x) + 1 and not dodging:
+			mv["bit"] = int(g.x) + 1
+			_hurt(ev, "gulp", Vector2(0.0, 3.4), 0.34)
+	if int(mv.get("gulps", 0)) < int(g.x) + 1 and g.y > 0.0:
+		mv["gulps"] = int(g.x) + 1
+		ev.append({"t": "gulps", "n": int(g.x)})
 	for q in [["first", "told", "waveComes"], ["second", "told2", "waveComes2"]]:
 		if t > float(DRINK[q[0]]) and not mv.get(q[1], false):
 			mv[q[1]] = true
@@ -798,6 +1028,10 @@ func _close(dt: float, p: Vector2, _dodging: bool, ev: Array) -> void:
 					wrecks.erase(w)
 					fed.append(w["k"])
 		isle["k"] = minf(1.0, (t - float(CLOSE["shake"])) / float(CLOSE["fall"]))
+	# (as his stone is painted, each sett goes in its own time: who stands on one that goes is thrown to what stays)
+	if Stone.there != null and t > 0.4 and not mv.has("thrown") and _fly.is_empty() and not Stone.sett(p) and p.x > 0.0 and p.x < 17.0 and p.y > 0.0 and p.y < 11.0:
+		mv["thrown"] = true
+		_throw(p, ev)
 		if float(isle["k"]) >= 1.0 and not mv.has("thrown"):
 			mv["thrown"] = true
 			if not holds(p, HERO_R):

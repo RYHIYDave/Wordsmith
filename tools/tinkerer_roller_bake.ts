@@ -25,7 +25,7 @@ const turned = (s: Shop, t: Told, yaw: number): [Shop, Told] => {
 const put = (key: string, made: () => [Shop, Told], tell = false): void => { if (n++ % N !== K) return; const [s, t] = made(); if (tell) told[key] = { mouth: at(t.mouth), horns: t.horns?.map((h) => at(h)) }; writeFileSync(`${dir}/${key.replaceAll(':', '~')}.png`, pngRGBA(paintShop(s, [0, 0, 0], ROOM).px)); };
 for (const side of EIGHT) {
   const yaw = MORE_TURN[side] - 45;
-  for (const l of Object.keys(LISTS) as (keyof typeof LISTS)[]) for (const [j, lean] of (l === 'roll' ? LEANS : [0]).entries()) for (let i = 0; i < LISTS[l]; i++) put(`${side}:${l}${l === 'roll' ? j : ''}:${i}`, () => { const [s, t] = roller(rollerAt(l, i, lean)); return turned(s, t, yaw); });
+  for (const l of Object.keys(LISTS) as (keyof typeof LISTS)[]) for (const [j, lean] of (l === 'roll' ? LEANS : [0]).entries()) for (let i = 0; i < LISTS[l]; i++) put(`${side}:${l}${l === 'roll' ? j : ''}:${i}`, () => { const [s, t] = roller(rollerAt(l, i, lean, side)); return turned(s, t, yaw); });
   for (const k of KINDS) for (const l of Object.keys(T_LISTS) as (keyof typeof T_LISTS)[]) { if (l === 'tumble' && side !== 'side') continue; for (let i = 0; i < T_LISTS[l]; i++) put(`${k}:${side}:${l}:${i}`, () => ({ bombs, bolts, flames })[k](turretAt(k, l, i, yaw)), l === 'stand' || (l === 'shot' && i < 3)); }
 }
 writeFileSync(`${dir}/told_${K}.json`, JSON.stringify(told));

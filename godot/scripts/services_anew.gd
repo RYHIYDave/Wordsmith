@@ -765,4 +765,4 @@ func lexicon(_blink: bool) -> void:
 	if I.lx_sel != "" and I._lx_found(I.lx_sel):
 		_word_page(I.lx_sel, Rect2(x0, y, x1 - x0, sy - 28.0 - y))
 	elif found == 0:
-		lines("No word found yet. The first lies in a satchel, half way through the first floor.", y + 8.0, S.DIM)
+		lines(preload("res://scripts/pages_anew.gd")._no_word(), y + 8.0, S.DIM)

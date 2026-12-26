@@ -17,6 +17,22 @@ static var stage := 0
 static var was := [0, []]
 
 
+## Down from town; with the portal on (it comes with THE NEW WAY TO PLAY) the wordsmith heard first, then through the wheel.
+func _down(f: int) -> bool:
+	if not M.PortalRun.on():
+		return await super(f)
+	return await (await _heard())._through() and M.place == "floor%d" % f
+
+
+## The first talk, which opens by itself and holds the game, tapped through. The portal's own check, its hand.
+func _heard():
+	var C = preload("res://scripts/check_portal_run.gd").new()
+	C.M = M
+	C.h = h
+	await C._hear_first()
+	return C
+
+
 func _line(ok: bool, what: String) -> bool:
 	n += 1
 	if not ok:
@@ -52,7 +68,7 @@ func _title():
 
 func _flags_on() -> Array:
 	return [M.OneRun.on(), M.DemonHero.on(), preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS, preload("res://scripts/cards_true.gd").CARDS_TRUE,
-		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, preload("res://scripts/companions.gd").COMPANIONS_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
 		preload("res://scripts/warrior_moves.gd").ON, preload("res://scripts/painted_moves.gd").ON, M.BakedHero.BRAWLER_ANEW, preload("res://scripts/heroes/tinkerer_anew.gd").ON, preload("res://scripts/swipe_true.gd").ON,
 		preload("res://scripts/attack_kit.gd").ON, preload("res://scripts/aimed.gd").SWIPE_HOLD_ALL, preload("res://scripts/hero_edge.gd").ON, preload("res://scripts/sfx.gd").CROWD_BLOWS, preload("res://scripts/heroes/six.gd").HEROES6,
 		preload("res://scripts/places_anew.gd").ON.size() == 21, preload("res://scripts/town_anew.gd").TOWN_ANEW, preload("res://scripts/things_anew.gd").THINGS_ANEW, preload("res://scripts/anew.gd").NEW_FIGHTS, preload("res://scripts/city_small.gd").CITY_SMALL_ANEW, preload("res://scripts/items_anew.gd").ON, preload("res://scripts/slate.gd").ON]
@@ -208,7 +224,7 @@ func _s_test() -> void:
 			M._mini._press("onelife")
 			await _go(0.4)
 		var f: int = M.way_down()
-		_line(await _down(f), "down to floor %d" % f)
+		_line(await _down(f), "down to floor %d%s" % [f, ": Level %d, through the wheel" % M.PortalRun.level(M) if M.PortalRun.on() else ""])
 		await _fight(3.0)
 		_line(await _falls() and await _asked(), "he falls, the question")
 		await _go(1.2)
@@ -227,6 +243,8 @@ func _s_test() -> void:
 		await _go(1.0)
 		M.save_now()
 		_line(str(_run_kept().get("cls")) == "demon", "the Demon begun, saved in the test saves")
+		if M.PortalRun.on():
+			await _heard()
 		was = [n, bad]
 		M.new_hero = {"cls": "demon", "practice": true}
 		M._begin_again()
