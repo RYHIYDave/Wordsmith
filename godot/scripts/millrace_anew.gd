@@ -193,8 +193,16 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 ## THE CLOUDS: few and large, their rims torn. (The yard's own, that this place borrowed, are laid on a grid: their rims ran straight for half a screen.) As much of the
 ## ground lies under them as did.
 func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
-	super(place, back, sh)
-	var was := _spread(_clouds)
+	await super(place, back, sh)
+	var made: Array = await Ahead.aside(_torn.bind(_clouds, cloudy))
+	_clouds = made[0]
+	cloudy = made[1]
+	_clouds_tex = ImageTexture.create_from_image(_clouds)
+
+
+## (of no thread's own: [the clouds, from how bright a dot of them on it is one], as much of them as of the yard's `of` from `from` on)
+static func _torn(of: Image, from: float) -> Array:
+	var was := _spread(of)
 	var n := FastNoiseLite.new()
 	n.seed = 13
 	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -209,18 +217,17 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	i.convert(Image.FORMAT_L8)
 	var now := _spread(i)
 	var share := 0.0
-	for k in range(int(cloudy * 255.0) + 1, 256):
+	for k in range(int(from * 255.0) + 1, 256):
 		share += was[k]
 	var sum := 0.0
-	cloudy = 1.0
+	var thick := 1.0
 	for k in range(255, 0, -1):
 		sum += now[k]
 		if sum >= share:
-			cloudy = float(k) / 255.0
+			thick = float(k) / 255.0
 			break
-	print_verbose("floor 13's clouds: %.2f of the ground under them, from %.3f on" % [sum, cloudy])
-	_clouds = i
-	_clouds_tex = ImageTexture.create_from_image(i)
+	print_verbose("floor 13's clouds: %.2f of the ground under them, from %.3f on" % [sum, thick])
+	return [i, thick]
 
 
 ## (which share of a picture's dots has each brightness)

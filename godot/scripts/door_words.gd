@@ -39,12 +39,21 @@ static func is_door(w) -> bool:
 	return w != null and IDS.has(str(w))
 
 
+## Whether he can come to the Rim's door (portal_run.gd HOME: his home is one town for good, the first).
+static func reach() -> bool:
+	return load("res://scripts/portal_run.gd").home_name() in ["", "rim"]
+
+
+## Why nothing else takes one. (Out of reach, no text speaks of the Rim: a hero may still hold one.)
+static func only() -> String:
+	return "Only for the Rim's door" if reach() else "No use for now"
+
+
 ## The door words that can do anything now: Siege only while the cult's gates are laid (act1/altar_rooms.gd ON, pictures first):
 ## until then it neither drops nor is listed among the words to find, so none is found that does nothing.
-## (And none where the Rim's door is out of his reach: portal_run.gd HOME.)
+## (And none where the Rim's door is out of his reach.)
 static func live() -> Array:
-	var run = load("res://scripts/portal_run.gd")
-	if not run.home_name() in ["", "rim"]:
+	if not reach():
 		return []
 	var rooms_on: bool = bool(load("res://scripts/act1/altar_rooms.gd").ON)
 	return IDS.filter(func(w): return w != "siege" or rooms_on)

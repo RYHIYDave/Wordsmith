@@ -129,7 +129,12 @@ func _same(lv: int, card: String, seed: int) -> bool:
 		M.NewFloor.last = {}
 		M.visit_next = seed
 		if way == "one go":
-			M.go_warp("floor%d" % M.way_down())
+			if card == "last":
+				M.in_endless = true
+				M._build("final", "start")
+				M._arrived()
+			else:
+				M.go_warp("floor%d" % M.way_down())
 			# (what is put off to the frame's end done, nobody a step further, nothing drawn yet)
 			M._place.visible = false
 			M.get_tree().paused = true
@@ -165,7 +170,7 @@ func _same(lv: int, card: String, seed: int) -> bool:
 	return ok
 
 
-## `--hands=1`: what he does while the light has him: a thumb put down walks him from the first step there; a tap is no blow; the phone put away and its back
+## `--hands=1`: what he does while the light has him: a thumb put down walks him from the moment he lands there; a tap is no blow; the phone put away and its back
 ## button write no save and open no page; another card dealt while the next level is being fetched: the old one's things let go; the switch's own trip ends whole.
 func _hands() -> void:
 	var bad := 0
@@ -201,6 +206,10 @@ func _hands() -> void:
 	M.saving = saves
 	var from: Vector2 = h.world
 	var blows := 0
+	# (he is his own from the moment he lands, and goes nowhere before he is seen: portal_ahead.gd)
+	while M.ahead.going:
+		await M.get_tree().process_frame
+	bad += _say(h.world.distance_to(from) < 0.01 and h.ride_lift == 0.0 and h.modulate.a == 1.0, "till he lands he stands where he comes down: %.2f tiles from there, %.1f over the floor" % [h.world.distance_to(from), h.ride_lift])
 	t = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t < 1000:
 		await M.get_tree().process_frame
@@ -233,6 +242,10 @@ func _stand_in_town(lv: int, card: String) -> void:
 	M.set_class(M._arg("cls") if M._arg("cls") != "" else "warrior", true)
 	preload("res://scripts/save.gd").restore_run(M, {"cls": h.cls, "level": 12, "way": mini(lv, 20), "cleared": lv - 1, "depth": mini(lv, 20), "oneLife": true, "ring": true, "asked": true})
 	M.portal = {"level": lv, "card": card, "deck": ["ward", "gate", "yard", "ledge"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true, "big": lv}}
+	# (past the twentieth: 25:last the last hall)
+	M.endless = maxi(0, lv - 20)
+	if lv > 20:
+		M.endless_floor = PR.card(card)["floor"]
 	M.loot.taught = true
 	M.loot.burn_tut = "done"
 	h.walked = 1000.0
@@ -269,7 +282,7 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	_drawn()
 	var t0 := Time.get_ticks_usec()
 	if lists:
-		print("LISTING floor%d" % M.way_down())
+		print("LISTING %s" % ("final" if card == "last" else "floor%d" % M.way_down()))
 	while M.is_home(M.place) and Time.get_ticks_msec() - t < 90000:
 		await M.get_tree().process_frame
 	while M.ahead != null and M.ahead.going:

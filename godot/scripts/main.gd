@@ -632,6 +632,13 @@ func next_endless() -> void:
 func go_endless() -> void:
 	in_endless = true
 	if at_last_hall():
+		# (NO WAITING: laid under the light, as any level)
+		if Ahead.cut:
+			dungeon_words = []
+			door_rolls = {}
+			await _build("final", "start")
+			_arrived()
+			return
 		go_final()
 		return
 	_burn_plan()
@@ -4426,7 +4433,7 @@ func go_home() -> void:
 		delve_note(was)
 		loot.cleared += 1
 		# (THE PORTAL RUN: the last hall won, the tablet that opened it is used up: its four guards have it again)
-		if at_last_hall():
+		if at_last_hall() and shards.seen():
 			quarters = 0
 		endless = was + 1
 		endless_floor = endless_floor_for(endless, n)
@@ -4479,7 +4486,7 @@ func _into_light() -> void:
 		hero.unhurt = true
 		await ahead.trip(home_way.light_at() if home_way != null and is_instance_valid(home_way) else preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y), func() -> void:
 			hero.unhurt = unhurt
-			await _lay_home(), _out_of)
+			await _lay_home())
 		return
 	var was := Color(_curtain.color, 0.0)
 	_curtain.color = Color("#dffcff")
@@ -4501,17 +4508,10 @@ func _lay_home() -> void:
 		town.way_out.home()
 
 
-## Out of which light he comes, in the place's own dots: the wheel's, or the one that closes behind him.
-func _out_of() -> Vector2:
-	if town != null and is_instance_valid(town) and town.portal != null:
-		return town.portal.middle()
-	return preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y) - Vector2(0, 74)
-
-
 func _lay_level() -> void:
 	hero.visible = true
 	hero.scene_pace = 0.0
-	sfx.play("portal")
+	# (what one hears on the way is the flight's own: portal_fall.gd)
 	if endless > 0:
 		await go_endless()
 	else:
@@ -4524,9 +4524,8 @@ func go_portal() -> void:
 	if _going:
 		return
 	_going = true
-	# (the last hall is come to by its own way, go_final)
-	if Ahead.on(self) and not (endless > 0 and (at_last_hall() or PortalRun.last_hall(self))):
-		await ahead.trip(town.portal.middle(), _lay_level, _out_of)
+	if Ahead.on(self):
+		await ahead.trip(town.portal.middle(), _lay_level)
 		return
 	var was := Color(_curtain.color, 0.0)
 	_curtain.color = Color(Color("#dffcff"), 0.0)
@@ -7185,8 +7184,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
-	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords", "portalwait"]:
-		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait"}.get(_arg("only"), "run")).new().run(self, hero, dir)
+	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords", "portalwait", "portalfall"]:
+		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait", "portalfall": "fall"}.get(_arg("only"), "run")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "runtime":

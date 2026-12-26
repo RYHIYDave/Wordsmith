@@ -17,10 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.environ.get("GAME", os.path.join(HERE, "..", "godot"))
 OUT = os.path.join(HERE, "..", "godot", "assets", "portal", "ahead.json")
 CARDS = {"prison": 2, "yard": 2, "furnace": 3, "ossuary": 4, "quarry": 6, "ledge": 7, "canyon": 8, "pinewood": 9, "gate": 11, "sewers": 12, "millrace": 13, "ward": 14,
-         "garden": 16, "masque": 17, "gallery": 18, "keep": 19, "lair": 5, "fen": 10, "archive": 15, "tower": 20, "tusk": 9}
-# (a level on another's number, its list by the name of its files: the trolls' jungle, met with --chiefjungle=1)
-OWN = ["trollcity"]
-level = lambda k: k.startswith("floor") or k in OWN
+         "garden": 16, "masque": 17, "gallery": 18, "keep": 19, "lair": 5, "fen": 10, "archive": 15, "tower": 20, "tusk": 9, "mooring": 3, "last": 25}
+# (a level on another's number, its list by the name of its files: the trolls' jungle, met with --chiefjungle=1; the Last Mooring, --chainedshore=1 --lastmooring=1)
+OWN = ["trollcity", "mooring"]
 CLASSES = ["warrior", "ranger", "mage", "warlock", "brawler", "tinkerer", "demon", "assassin", "cannoneer", "cleric", "gladiator", "necromancer", "spellslinger"]
 RUNS = 2
 SEEN = os.path.join(HERE, "portal_ahead_seen.json")
@@ -49,6 +48,11 @@ def run(what):
     if len(out) != 2:
         print("NOT LISTED", what, p.stdout[-600:], file=sys.stderr)
     return cls, out
+
+
+def level(place):
+    """A level's place, no town of his: the last hall (level 25) is one too."""
+    return place.startswith("floor") or place == "final" or place in OWN
 
 
 def megabytes(p):
@@ -101,7 +105,6 @@ def main():
     at = int(next((a[5:] for a in sys.argv if a.startswith("--at=")), 4))
     only = next((a[7:].split(",") for a in sys.argv if a.startswith("--only=")), None)
     todo = [(c, CARDS[c], "warrior", n, flags) for c in CARDS for n in range(RUNS) if not only or c in only]
-    # (his towns further on: the camp from level 10 on; the Rim past 20 is the game's own to open)
     todo += [("keep", 7, c, 0, flags) for c in CLASSES if not only]
     with ThreadPoolExecutor(at) as pool:
         got = list(pool.map(run, todo))
@@ -122,6 +125,9 @@ def main():
     if not only:
         seen["lists"] = {}
     for k, L in sorted(lists.items()):
+        # (a few levels only: the towns and the heroes' own keep what all the runs together have said)
+        if only and not level(k):
+            continue
         # (a floor's: what both runs took in; who comes there by the visit's dice alone is not on it)
         seen["lists"][k] = [p for p, n in L.items() if not level(k) or len(n) >= RUNS]
     write(seen)

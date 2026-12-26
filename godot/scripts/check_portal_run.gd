@@ -467,6 +467,11 @@ func _quiet() -> void:
 			if eye != null and eye.h2 != null and eye.h2.has_method("to_the_end"):
 				eye.h2.to_the_end(eye)
 				down = await C._beat_boss()
+			# (the Princess dances out of this hand's reach for longer than it tries: once more, and what she was at)
+			if not down and C._boss() != null:
+				var b = C._boss()
+				print("PORTALRUN    %s not down yet: %s, life %d of %d, waits %s" % [b.kind, b.state, b.life, b.max_life, b.waits])
+				down = await C._beat_boss()
 			await M._wait(0.4)
 			for o in _of_quests():
 				odd[o] = true
@@ -1463,7 +1468,12 @@ func _app8() -> void:
 ## any more; the flag for the other two.
 func _home() -> void:
 	var L = M.loot
-	for q in [[11, "ward"], [15, "archive"], [16, "garden"], [21, "ledge"], [23, "yard"], [26, "keep"]]:
+	# (all that is said to him from here on)
+	var said := {}
+	M.get_tree().process_frame.connect(func() -> void:
+		for t in L.msgs:
+			said[str(t["text"])] = true)
+	for q in [[10, "lair"], [11, "ward"], [15, "archive"], [16, "garden"], [21, "ledge"], [23, "yard"], [26, "keep"]]:
 		var lv: int = q[0]
 		if M._arg("lv") != "" and not M._arg("lv").split(",").has(str(lv)):
 			continue
@@ -1491,7 +1501,7 @@ func _home() -> void:
 		_line(names.has("PORTAL: LEVEL %d" % lv) and ["wordsmith", "armourer", "mystic", "stranger"].all(func(w): return M._speech._where(M.town, w) != null) and names.any(func(t): return str(t).contains("STASH")), "level %d: over the wheel and over them: %s" % [lv, names])
 		_line(L.power() == (lv - 1 if lv <= 20 else M.endless_power()) and not L.shops["armourer"].is_empty() and M.music._place == "town", "level %d: what is sold is as strong as %d; heard: %s" % [lv, L.power(), M.music._place])
 		await _shot("h_%d" % lv)
-		if lv in [11, 23, 26]:
+		if lv in [10, 11, 23, 26]:
 			# (through the wheel, and home again; a page that a word taken up before has opened put by)
 			var C = load("res://scripts/check_one_run.gd").new()
 			C.M = M
@@ -1515,7 +1525,19 @@ func _home() -> void:
 					m.life = 200.0
 			var won: bool = await _win(C)
 			_line(won and M.place == "town", "level %d won: home in %s" % [lv, M.place])
+			if lv == 10:
+				_line(int(Save.meta_of(M)["quarters"]) == 1 and M.shards._things.is_empty() and M.shards._sheet == null, "the great boss's piece is his (%d), and nothing of it is seen" % int(M.quarters))
 			await _shot("h_%d_home" % lv)
+	# (a hero who holds one of the four from before)
+	var W := preload("res://scripts/words.gd")
+	L.words["chains"] = 1
+	var texts: Array = said.keys() + [L.burn_problem("chains", "weapon"), W.socket_problem([null], "chains"), str(M._inv._hud["words"]["chains"]), JSON.stringify(W.word("chains")),
+		JSON.stringify(W.data()["page"]), JSON.stringify(W.data()["words"]), M.welcome_line()]
+	var re := RegEx.create_from_string("(?i)\\b(rim|rim's|camp|tablet|shard \\d)\\b")
+	var bad: Array = texts.filter(func(t): return re.search(str(t)) != null).map(func(t): return re.search(str(t)).get_string() + " in: " + str(t).left(120))
+	_line(bad.is_empty() and L.burn_problem("chains", "weapon") == "No use for now", "no text speaks of the camp, the Rim or the pieces: %d said to him, the words' pages; a door word he holds: %s, %s %s" % [said.size(), L.burn_problem("chains", "weapon"), W.word("chains")["frontText"], bad])
+	print("PORTALRUN    said: %s" % [said.keys()])
+	L.words.erase("chains")
 	# (the last hall, from here and back)
 	var pages: Array = preload("res://scripts/words.gd").data()["lexPages"].map(func(g): return str(g["name"]))
 	_line(not pages.has("DOOR") and preload("res://scripts/door_words.gd").live().is_empty(), "nor does the Lexicon ask for one: %s" % [pages])
