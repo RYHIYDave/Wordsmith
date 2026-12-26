@@ -581,6 +581,8 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				var boom := float(s.get("done", 99.0))
 				if t > from and t < boom:
 					AF.round_(Vector2(s["x"], s["y"]), float(s.get("r", 1.5)), minf(0.6, 0.15 + 0.5 * (t - from)) if t < boom - 0.6 else 0.6 + 0.4 * (1.0 - (boom - t) / 0.6), "poison" if t < boom - 0.45 else "fire")
+					if Wind.WIND_ANEW and Wind.VAPOUR:
+						AF.still.append(Vector3(float(s["x"]) - 12.0, float(s["y"]) - 12.0, float(s.get("r", 1.5)) + 1.6))
 				_old(g, K.shards(s, "c", K.at(Vector2(s["x"], s["y"])), 34.0, float(s["k"]) + 3.0), K.ROT, 1.0, c01((t - float(s["t"]) + 0.5) / 0.5), end)
 
 
@@ -1224,6 +1226,8 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				wood.set_shader_parameter("hero", K.at(S.P.hero.world))
 			wood.set_shader_parameter("him", K.at(p["src"].world) if p.get("src") != null and is_instance_valid(p["src"]) else Vector2(-9999, -9999))
 		"fumes":
+			var flat: bool = Wind.WIND_ANEW and Wind.VAPOUR
+			var sheet := []
 			for s in spots:
 				var q := K.at(Vector2(s["x"], s["y"]))
 				var r := float(s.get("r", 1.5)) * WM.fumes_spread_at(s, t) * 45.0
@@ -1232,8 +1236,9 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				var whole := float(s.get("r", 1.5)) * 45.0 * 1.12
 				# (THE CLOUD, low and broad; it goes up WHOLE as one rolling fireball; black smoke rolls up off it and thins over scorched stones)
 				if boom < 0.0 and r > 2.0:
-					S.soak(q, r, ROTTEN, 0.6)
-					S.dim(q, r * 1.1, 0.2)
+					if not flat:
+						S.soak(q, r, ROTTEN, 0.6)
+						S.dim(q, r * 1.1, 0.2)
 					# (the side of it toward a cloud that has just gone up glows of that)
 					var warm := 0.0
 					var way := Vector2.RIGHT
@@ -1245,15 +1250,22 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 							if k2 > warm:
 								warm = k2
 								way = d
-					S.light(q, r * 1.25, "poison", 0.5 * g_)
-					S.gas(int(s["k"]) % 5, q, whole, g_, warm, way)
-				elif boom >= 0.0:
+					S.light(q, r * 1.25, "poison", (0.12 if flat else 0.5) * g_)
+					if flat:
+						sheet.append([q, whole, g_, t - float(s["t"]), c01((boom + WINDS) / WINDS), warm, true])
+					else:
+						S.gas(int(s["k"]) % 5, q, whole, g_, warm, way)
+				elif flat:
+					sheet.append([q, whole, 0.0 if boom < 0.0 else 1.0, maxf(0.0, minf(t, float(s.get("done", 99.0))) - float(s["t"])), 0.0 if boom < 0.0 else 1.0, 0.0, false])
+				if boom >= 0.0:
 					S.soak(q, whole * 1.05, Color("#1a1214"), 1.0 * c01((2.4 - boom) / 1.0))
 					if boom < 0.55:
 						S.light(q, 330.0, "fire", 1.2 * c01(1.0 - boom / 0.6))
 						S.lobes(1, q, whole, float(s["k"]), 1.0, c01(boom / 0.5), c01((0.55 - boom) / 0.1))
 					if boom > 0.26 and boom < 2.0:
 						S.lobes(2, q + Vector2(0, -8), whole, float(s["k"]) + 3.0, 1.0, c01((boom - 0.26) / 1.74), c01((boom - 0.26) / 0.18))
+			if flat:
+				Air.vapour(S, sheet, S.P._clock)
 			# (the spark that goes from one to the next)
 			if t > 0.2:
 				var next = null
@@ -1412,6 +1424,8 @@ static func _sky_y(P) -> float:
 
 ## When Blight's trees begin to die (seconds from the slam): they have stood two seconds.
 const WOOD_DIES := 3.7
+## How long before it goes up a cloud of the vapour winds itself up.
+const WINDS := 0.75
 const WOOD_GREY := [Color("#383742"), Color("#504f58"), Color("#88878a")]
 
 

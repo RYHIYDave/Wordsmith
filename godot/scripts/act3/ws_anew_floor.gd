@@ -43,8 +43,13 @@ static func _anew(f: int) -> void:
 	snow = []
 	stars = []
 	rings_of = 0.0
+	still = []
 	for k in lists:
 		lists[k] = []
+
+
+## Where no thread of poison comes up out of the joints, in tiles from the floor's middle and how wide: under the fumes painted as a vapour (wind_anew.gd VAPOUR); else none.
+static var still := []
 
 
 ## What the word does to the stones it wakes: they stand up out of their beds and tremble; sag under the hammer's shade; redden from their middles; embers in their joints; rime creeping over them; light jumping
@@ -428,6 +433,8 @@ static func stir(c: CanvasItem, t: float) -> void:
 					c.draw_polyline(L, Color(0.95, 0.93, 1.0).lerp(Color(1.0, 0.93, 0.62), burn) if _h(n, tick + 2.0) < 0.7 else hot, 1.5 + 2.0 * k)
 			7:
 				# (thin threads of it come up out of the joints, leaning, and tear)
+				if still.any(func(s): return m.distance_to(Vector2(s.x, s.y)) < s.z):
+					continue
 				for i in 1 + int(k > 0.35):
 					if _h(n, 13.0 + i) > (0.35 + 0.6 * k if k > 0.5 else 0.22):
 						continue

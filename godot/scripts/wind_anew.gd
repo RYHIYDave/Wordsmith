@@ -4,3 +4,5 @@
 extends RefCounted
 
 static var WIND_ANEW := true
+## HIS FUMES AS A VAPOUR: one flat marbled sheet of it on the stones, all in swirls, no sprouts in it (`--vapour=1`). Off: the old swirling layer.
+static var VAPOUR := false

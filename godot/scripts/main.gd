@@ -1763,6 +1763,8 @@ func _ready() -> void:
 	# (WIND, FOG AND DARK PAINTED, in the Carrion Queen's fight anew and the end boss's: `--windanew=0` for a run as they were: wind_anew.gd)
 	if _arg("windanew") != "":
 		load("res://scripts/wind_anew.gd").WIND_ANEW = _arg("windanew") == "1"
+	if _arg("vapour") != "":
+		load("res://scripts/wind_anew.gd").VAPOUR = _arg("vapour") == "1"
 	# (THE FLESHMANCER'S ENTRANCE, ON: `--fleshintro=0` for a run without: boss_cines/fleshmancer.gd)
 	if _arg("fleshintro") != "":
 		load("res://scripts/boss_cines/fleshmancer.gd").FLESH_INTRO = _arg("fleshintro") == "1"

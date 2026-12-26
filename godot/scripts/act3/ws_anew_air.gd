@@ -3,6 +3,7 @@
 ##   THE GALE (`gale`)       driven snow in long flat ribbons with torn ends, outward along the floor, the stones seen between; heaped at the curb; round the calm a low bank (`bank`).
 ##   THE STEAM (`steam`)     few large billows thrown out along his two beams, each with a lit top, a middle and a shade; warm where the fire goes through, blue on the frost's side.
 ##   THE AVALANCHE (`wave`)  one breaking wave with a lip, blocks of ice in it; behind it a smooth swept field with a few long furrows (`field`).
+##   THE VAPOUR (`vapour`)   his fumes, only with `--vapour=1` (wind_anew.gd VAPOUR, off): one flat marbled sheet on the stones, a slow curl to a cloud, open slits between the bands.
 ## What has height is asked for dot by dot, from the highest that could cover a place down to the floor: so a bank has a top and a face, and stands right before what is behind it.
 extends RefCounted
 
@@ -26,6 +27,43 @@ float mass(vec2 p, float s, float age, bool front) {
 }
 """
 const CODE := {
+	# (THE VAPOUR: one flat sheet on the stones over all his clouds, all in bands; each cloud a slow curl in it, every other the other way, that draws them out of its neighbours. `spots`: where, how
+	# wide, how old; `now`: how far spread, how far wound up, how a neighbour's fire lights it, and whether it is there still: one that has gone up leaves its turn in the bands)
+	"vapour": "uniform vec4 spots[8]; uniform vec4 now[8]; uniform int many = 0;" + B.NOISE + SNOWS + """
+const vec3 V0 = vec3(0.965, 0.935, 0.640), V1 = vec3(0.835, 0.765, 0.330), V2 = vec3(0.640, 0.590, 0.225), V3 = vec3(0.425, 0.390, 0.135);
+const vec3 F0 = vec3(1.0, 0.975, 0.790), F1 = vec3(1.0, 0.800, 0.260), F2 = vec3(0.960, 0.565, 0.110), F3 = vec3(0.690, 0.310, 0.060);
+void fragment() {
+	if (length(tiles(dots())) > RIM_) discard;
+	vec2 f = dots() / vec2(45.25, 22.63), q = f;
+	// (is it near any of them at all)
+	float near = 9.0; for (int i = 0; i < many; i++) if (now[i].w > 0.5) near = min(near, length(f - spots[i].xy) / (spots[i].z * max(now[i].x, 0.05)));
+	if (near > 1.54) discard;
+	for (int i = 0; i < many; i++) { vec2 d = q - spots[i].xy; float r = spots[i].z * 0.80, k = exp(-dot(d, d) / (r * r)); if (k < 0.004) continue;
+		float a = (i % 2 == 0 ? 1.0 : -1.0) * (0.8 + 0.62 * spots[i].w + 4.0 * now[i].y * now[i].y) * k, s = sin(a), c = cos(a); q = spots[i].xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c); }
+	q += vec2(0.0, 0.22 * sin(q.x * 0.8 + 1.0));
+	// (its rim: every band runs out as far as it likes)
+	// (most of them as far as it hurts; now and then a thin one far out over the dry stones, creeping)
+	float tongue = n(vec2(q.y * 5.2 + 5.0, q.x * 0.30 - TIME * 0.25)), reach = 0.56 + 0.34 * n(vec2(q.y * 2.6 + 9.0, q.x * 0.22)) + 0.62 * smoothstep(0.52, 0.86, tongue), in_ = -1.0, wound = 0.0, warm = 0.0;
+	for (int i = 0; i < many; i++) { if (now[i].w < 0.5) continue; float l = length(f - spots[i].xy) / spots[i].z, e = (reach + (1.0 - now[i].x) * 2.6 * (n(vec2(q.y * 13.0 + 2.0, q.x * 1.6)) - 0.60)) * now[i].x * (1.0 - 0.34 * now[i].y * now[i].y) - l; if (e > in_) in_ = e; if (e > 0.0) { warm = max(warm, now[i].z); if (now[i].y > 0.0 && l < now[i].y * 1.5 + 0.4 * (n(vec2(q.x, q.y * 3.0)) - 0.5)) wound = 1.0; } }
+	if (in_ < 0.0) discard;
+	// (never a broad one: what the lot leaves wide is divided by how far across them one has gone)
+	float b = q.y * 3.7 + 40.0 + 5.2 * (0.66 * n(vec2(q.x * 0.34 + 3.0, q.y * 1.1 + 1.0)) + 0.34 * n(vec2(q.x * 0.7 - 7.0, q.y * 2.6 + 3.0))), five = mod(b, 5.0);
+	// (five bands over and over: a slit, the dark one, the yellow with a thin pale one down it, a slit, the olive; and how wide the slit is changes along it)
+	float open_ = 0.55 + 0.75 * n(vec2(q.x * 0.9 + 20.0, floor(b / 5.0) * 3.0 + 0.5));
+	int c = five < open_ ? -1 : five < 1.75 ? 3 : five < 2.45 ? 1 : five < 2.80 ? 0 : five < 3.35 ? 1 : five < 3.35 + 0.6 * open_ ? -1 : 2;
+	// (through a slit one sees the stones and their lit joints, a breath darker)
+	if (c < 0 && in_ < 0.07) discard;
+	vec3 col = c == 0 ? V0 : c == 1 ? V1 : c == 2 ? V2 : V3, hot = c == 0 ? F0 : c == 1 ? F1 : c == 2 ? F2 : F3;
+	col = wound > 0.5 ? hot : mix(col, hot, floor(warm * 4.0 + 0.3) / 4.0 * 0.8);
+	COLOR = c < 0 ? vec4(0.13, 0.12, 0.05, 0.42) : vec4(col, c == 3 ? 0.93 : 0.98); }""",
+	# (a thread of it: red its lot, green how much of it stands, blue the clock)
+	"thread": B.NOISE + SNOWS + """
+void fragment() { vec2 d = dots() - at; vec2 uv = UV + d * vec2(dFdx(UV.x) / dFdx(at.x), dFdy(UV.y) / dFdy(at.y)); float u = 1.0 - uv.y, s7 = COLOR.r * 40.0, t = COLOR.b * 64.0, g = COLOR.g; float x = (uv.x - 0.5) * 32.0;
+	if (u > g || u < 0.0) discard; float e = u / max(g, 0.01);
+	// (two strands that wind about one another, thin, wider apart the higher, torn to rags from half way up)
+	float sway = 5.0 * sin(u * 5.0 - t * 2.2 + s7) * u, apart = (1.0 + 4.5 * u) * sin(u * 9.0 - t * 3.0 + s7 * 2.0); float a = abs(x - sway - apart), b = abs(x - sway + apart), half_ = mix(2.2, 1.1, e);
+	if (min(a, b) > half_) discard; if (e > 0.42 && n(vec2(u * 9.0 - t * 2.0, s7 + (a < b ? 0.0 : 4.0))) < (e - 0.42) * 1.5) discard;
+	COLOR = vec4(a < b ? vec3(0.985, 0.965, 0.740) : vec3(0.880, 0.815, 0.420), mix(0.95, 0.70, step(0.5, e))); }""",
 	"gale": """uniform vec2 him = vec2(0.0); uniform float eye = 1.8;""" + B.NOISE + SNOWS + """
 // (a number by lot that costs less than `h`: it is asked for some twenty times a dot)
 float dice(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -335,3 +373,45 @@ static func _tell(m: ShaderMaterial, f: Vector2, side: Vector2, ends: Vector4, h
 	m.set_shader_parameter("side", side)
 	m.set_shader_parameter("ends", ends)
 	m.set_shader_parameter("him", him)
+
+
+## THE FUMES AS A VAPOUR (`VAPOUR` in wind_anew.gd): `all`, his clouds: [middle on the canvas, how wide there, spread 0 to 1, seconds old, how far wound up, a neighbour's fire, there still].
+static func vapour(S, all: Array, ck: float) -> void:
+	var box := Rect2()
+	var spots := PackedVector4Array()
+	var now := PackedVector4Array()
+	for c in all.slice(0, 8):
+		var o: Vector2 = c[0]
+		var r: float = c[1]
+		spots.append(Vector4(o.x / 45.25, o.y / 22.63, r / 45.25, c[3]))
+		now.append(Vector4(c[2], c[4], c[5], 1.0 if c[6] else 0.0))
+		if c[6]:
+			var b := Rect2(o - Vector2(1.55, 0.775) * r, Vector2(3.1, 1.55) * r)
+			box = b if box.size == Vector2.ZERO else box.merge(b)
+	if box.size == Vector2.ZERO:
+		return
+	var many := spots.size()
+	while spots.size() < 8:
+		spots.append(Vector4(0, 0, 1, 0))
+		now.append(Vector4.ZERO)
+	var s = S.patch("air-vapour", box.get_center(), box.size * 0.5, Color.WHITE)
+	if s != null:
+		s.material.set_shader_parameter("spots", spots)
+		s.material.set_shader_parameter("now", now)
+		s.material.set_shader_parameter("many", many)
+	var hero := Vector2(-9999, -9999)
+	if S.P.hero != null:
+		hero = B.at(S.P.hero.world)
+	# (what stands up out of the splits: a thread to a cloud, five at the most, none before the hero)
+	var stand := 0
+	for k in many:
+		var c: Array = all[k]
+		if not c[6]:
+			continue
+		var a := TAU * B.hh(k * 5.0, 3.0)
+		var out := 0.15 + 0.40 * B.hh(k * 5.0, 4.0)
+		var foot: Vector2 = c[0] + Vector2(cos(a), sin(a) * 0.5) * float(c[1]) * out
+		var up := clampf((float(c[2]) - out) / 0.3, 0.0, 1.0) * (1.0 - clampf(float(c[4]) * 1.6, 0.0, 1.0)) * (0.88 + 0.12 * sin(ck * 1.3 + k))
+		if up > 0.05 and stand < 5 and not (foot.y > hero.y - 4.0 and foot.y < hero.y + 64.0 and absf(foot.x - hero.x) < 34.0):
+			stand += 1
+			S.patch("air-thread", foot + Vector2(0, -25), Vector2(16, 25), Color(B.hh(k * 5.0, 6.0), up, fposmod(ck, 60.0) / 64.0, 1.0), 0, foot.y)
