@@ -33,6 +33,11 @@ func _pack(spots: Array, pace: float, lives: float) -> void:
 		m.life = m.max_life
 
 
+## (film_ranger_mage.gd: the same film with another)
+func _hero() -> String:
+	return "spellslinger"
+
+
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
 	if M._arg("laid") != "":
@@ -56,7 +61,7 @@ func run(main, hero, d: String) -> void:
 	var room := _place()
 	await M._wait(1.0)
 	M.get_tree().process_frame.connect(_still)
-	await ready("spellslinger", [])
+	await ready(_hero(), [])
 	M._kit_look()
 	for i in 3:
 		for s_ in ["front", "behind"]:
