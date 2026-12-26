@@ -40,14 +40,15 @@ const THROW_FAR := 5.6
 ## (a leap: how far before him its hand may come down, how far to a side)
 const LEAPS := [3.3, 7.2, 1.0]
 ## (WHAT THE GAME ANSWERS WITH when the great arm finds the hero: held so many seconds, the screen kicked, he thrown so many tiles: docs/art/ATTACK_STANDARD.md 4.5; the harm is the old arm's)
-const FORCE := {"swing": {"hold": 0.1, "kick": 6.0, "throw": 1.4}, "throw": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "leap": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "burst": {"hold": 0.1, "kick": 6.0, "throw": 1.3}}
+const FORCE := {"swing": {"hold": 0.1, "kick": 6.0, "throw": 1.4}, "throw": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "leap": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "burst": {"hold": 0.1, "kick": 6.0, "throw": 1.3},
+	"slam": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "flame": {"hold": 0.08, "kick": 5.0, "throw": 1.2}, "ribs": {"hold": 0.12, "kick": 8.0, "throw": 1.5}}
 ## (and when any of his other blows does: held so many seconds)
 const HOLDS := {"slap": 0.1, "clench": 0.1, "crack": 0.05, "rib": 0.06, "hand": 0.04, "ring": 0.04}
 ## (whose harm each is: flesh_fight_rules.gd DMG)
-const AS := {"swing": "arm", "throw": "arm", "leap": "slap", "burst": "burst"}
+const AS := {"swing": "arm", "throw": "arm", "leap": "slap", "burst": "burst", "slam": "slap", "flame": "clench", "ribs": "clench"}
 ## HE MAY KILL: the harm of his great blows alone, so much of his roll each (the swing, the claw and all the rest as they were: flesh_fight_rules.gd DMG); and no blow of his, whatever it is, takes more of
 ## the hero than MOST, life and barrier together (hero.gd asks `most_k`; anew.gd's own table does not hold him).
-const FELLS := {"throw": 1.6, "leap": 1.6, "clench": 1.6}
+const FELLS := {"throw": 1.6, "leap": 1.6, "clench": 1.6, "slam": 1.6, "flame": 1.3, "ribs": 1.6}
 const MOST := 0.29
 func most_k() -> float:
 	return MOST
@@ -87,7 +88,7 @@ const OWN := {"step": "plant", "turns": "turn", "arm_goes": "loose", "body_drops
 const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.6], "arm_goes": ["haymaker", -5.0, 0.55], "body_drops": ["slam", -15.0, 0.7]}
 ## (what is still to be made: till its file is there, this one; and what is not even here is silent till then)
 const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "topples": "arm_goes", "cut_off": "cut", "arm_lands": "topples", "grabs": "drag", "draws": "breath", "flame_up": "fire", "blows_back": "crush",
-	"seam": "shakes", "robe": "body_drops"}
+	"seam": "shakes", "robe": "body_drops", "flame": "fire", "knocks": "rib_down", "skulls_up": "rib_off", "skull_flies": "dead_blow", "skull_bursts": "body", "drives": "rib_down", "ribs_break": "ribs", "ribs_shut": "slap", "slams": "slap"}
 
 
 ## (HIS SMALL SOUNDS GIVE WAY: the fingers dragged, a turn, the hand planted, his feet, how staff and knee catch him are not heard where so many of his have been in the last ten seconds; or he would be heard
@@ -1016,7 +1017,7 @@ func _leap_by(m, aim: Vector2) -> Array:
 ## THE GREAT ARM'S OWN WAY through a blow, on the floor: [when, his shoulder, its finger tips], a picture at a time, from where it breaks loose to where it lies.
 func _struck_by(id: String) -> Array:
 	var M := OneArm.move(id)
-	var on: float = {"throw": K["THROW"]["hit"], "leap": K["LEAP"]["hit"], "burst": K["BURST"]["falls"]}.get(id, 0.0)
+	var on: float = {"throw": K["THROW"]["hit"], "leap": K["LEAP"]["hit"], "burst": K["BURST"]["falls"], "slam": K["SLAM"]["hit"]}.get(id, 0.0)
 	var from: float = K["SWING"]["goes"] if id == "swing" else on - 0.001
 	var till: float = K["SWING"]["down"] if id == "swing" else on + 0.001
 	var by: Vector2 = act.get("by", Vector2.ZERO) if act != null else Vector2.ZERO
@@ -1185,7 +1186,7 @@ static var took: Array = []
 
 
 ## WHERE HE OR HIS HAND GOES UP OVER THE PICTURE'S EDGE, the picture goes up with them, and comes down with the blow: how high each of these goes over his place on the floor, dots.
-const TOPS := {"leap": 400.0, "throw": 240.0, "burst": 215.0}
+const TOPS := {"leap": 400.0, "throw": 240.0, "burst": 215.0, "slam": 250.0}
 func _keeps_in(m, hero) -> void:
 	if act == null or phase >= 3 or hero == null or not hero.alive or not TOPS.has(act["id"]):
 		return
@@ -1743,7 +1744,7 @@ func _finds(m, hero, id: String, way_: Vector2) -> void:
 	_finding = id
 	# (the blow is heard first, and he 60 ms after it: docs/audit/2026-12-25/sounds/flesh_arm/HOW.md)
 	var sfx = m.mgr.sfx
-	var late: bool = id in ["swing", "throw", "leap"]
+	var late: bool = id in ["swing", "throw", "leap", "slam"]
 	var mix_: Dictionary = sfx.mix
 	var till: float = sfx.mix_till
 	var cried: Dictionary = sfx._cried.duplicate()
@@ -2129,7 +2130,7 @@ func _ghosts(m, M: Dictionary, deep: float) -> void:
 			m.mgr.stands.add_child(s)
 			_was.append(s)
 	var t := at_
-	var on: bool = act != null and (gait == "swing" and t > 0.75 and t < 1.03 or gait == "throw" and t > 1.05 and t < 1.18 or gait == "leap" and t > 0.8 and t < 1.03 or gait == "burst" and t > 0.5 and t < 0.63 or gait == "rib" and t > 0.96 and t < 1.1)
+	var on: bool = act != null and (gait == "swing" and t > 0.75 and t < 1.03 or gait == "throw" and t > 1.05 and t < 1.18 or gait == "leap" and t > 0.8 and t < 1.03 or gait == "burst" and t > 0.5 and t < 0.63 or gait == "rib" and t > 0.96 and t < 1.1 or gait == "slam" and t > 1.0 and t < 1.15)
 	for k in 2:
 		var s: Sprite2D = _was[k]
 		s.visible = on and arm.visible
@@ -2154,7 +2155,7 @@ func _ghosts(m, M: Dictionary, deep: float) -> void:
 func _shade_ahead(m, S: Dictionary, n: int) -> void:
 	var id: String = "" if act == null else act["id"]
 	var k: float = fx.sign_hot
-	var hit: float = {"swing": K["SWING"]["hit"], "throw": K["THROW"]["hit"], "leap": K["LEAP"]["hit"], "burst": K["BURST"]["falls"]}.get(id, 0.0)
+	var hit: float = {"swing": K["SWING"]["hit"], "throw": K["THROW"]["hit"], "leap": K["LEAP"]["hit"], "burst": K["BURST"]["falls"], "slam": K["SLAM"]["hit"]}.get(id, 0.0)
 	if k <= 0.0 or act == null or float(act["t"]) >= hit or id == "burst" and float(act["t"]) < 0.2:
 		fx.ahead.visible = false
 		fx.shade_on_flags(null, [], Vector2.ZERO, 0.0, Vector4.ZERO, 0.0)
@@ -2171,7 +2172,9 @@ func _shade_ahead(m, S: Dictionary, n: int) -> void:
 		ran = maxf(6.0, fx.sign_run / 0.85 * THROW_FAR * Iso.to_screen(w8.x, w8.y).length())
 	var r: Array = M["root"][j]
 	# (a leap: where he will have gone by then)
-	var on_: Vector2 = org if id != "leap" else act["org"] + act["by"]
+	if id == "slam" and not act.has("by"):
+		return
+	var on_: Vector2 = org if not id in ["leap", "slam"] else act["org"] + act["by"]
 	var at := on_ + w8 * float(r[0]) + left(w8) * float(r[1])
 	var from_ := Iso.to_screen(on_.x, on_.y)
 	var out := (Iso.to_screen(w8.x, w8.y)).normalized()

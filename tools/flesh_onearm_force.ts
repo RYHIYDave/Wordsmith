@@ -1,7 +1,7 @@
-// THE FORCE OF THE ONE ARM'S THREE BLOWS (docs/art/ATTACK_STANDARD.md), from the sculpt's own points, facing you, turned right (his side `front`), thirty a second:
+// THE FORCE OF THE ONE ARM'S FOUR BLOWS (docs/art/ATTACK_STANDARD.md), from the sculpt's own points, facing you, turned right (his side `front`), thirty a second:
 //   npx tsx tools/flesh_onearm_force.ts <out dir>     then: node tools/force_card.mjs --body <out dir>/*.json
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { LEAP, ONE_MOVES, SWING, THROW, momentOf } from '../src/art/fleshmancer_onearm_moves';
+import { LEAP, ONE_MOVES, SLAM, SWING, THROW, momentOf } from '../src/art/fleshmancer_onearm_moves';
 import { moment } from '../src/art/fleshmancer_onearm';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { BIG } from '../src/art/fleshmancer_fight_moves';
@@ -10,7 +10,7 @@ import { add, lerp3, mul } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 const out = process.argv[2] ?? 'docs/art/attacks/fleshmancer/one_arm', st = stage(EIGHT_VIEW.front, 0, 0), xy = (p: V3): number[] => st.at(p).slice(0, 2).map((v) => +v.toFixed(2));
 const rest = moment(momentOf(ONE_MOVES.idle, 0, 'front'), 'front').fr.s, H = rest.head[2] + 8;
-for (const [name, list, hit, ends, say] of [['swing', 'swing', SWING.hit, 'through', "the Fleshmancer's one arm: THE SWING, level, all the way round him"], ['throw', 'throw', THROW.hit, 'buried', "the Fleshmancer's one arm: THE THROW, over the top, and he after it"], ['leap', 'leap', LEAP.hit, 'buried', "the Fleshmancer's one arm: THE LEAP, off the great hand he stands on, over, and he flat down after it"]] as const) {
+for (const [name, list, hit, ends, say] of [['swing', 'swing', SWING.hit, 'through', "the Fleshmancer's one arm: THE SWING, level, all the way round him"], ['throw', 'throw', THROW.hit, 'buried', "the Fleshmancer's one arm: THE THROW, over the top, and he after it"], ['leap', 'leap', LEAP.hit, 'buried', "the Fleshmancer's one arm: THE LEAP, off the great hand he stands on, over, and he flat down after it"], ['slam', 'slam', SLAM.hit, 'buried', "the Fleshmancer's one arm: THE SLAM, up on his legs, the open hand straight down, and he after it"]] as const) {
   // (the thirtieths of a second counted so that the blow falls on one)
   const m = ONE_MOVES[list], at = Math.round(hit * 30), from = hit - at / 30, n = Math.floor((m.long - from) * 30), fr = Array.from({ length: n + 1 }, (_, i) => { const t = Math.max(0, from + i / 30), g = moment(momentOf(m, t, 'front'), 'front'), q = momentOf(m, t, 'front'); return { g, q }; });
   // (the weapon: the knuckles of the great hand; his chest: half way from his ribs to the root of his neck)

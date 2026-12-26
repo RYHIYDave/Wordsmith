@@ -49,4 +49,6 @@ export const LISTED: Readonly<Record<string, Listed>> = {
   // --- ACT THREE, seen from in front: his second arm cut off (with it still on him, and without: from CUT.off on it is a thing of its own, tools/flesh_onearm_props.ts); and his end
   cut: then(mine(even(M.cut0, 20, CUT.off)), mine(even(M.cut1, 20, M.cut1.long)), { fps: 20, only: 'toward', arm: BOTH, times: Array.from({ length: Math.round(CUT.long * 20) }, (_, i) => i / 20), long: CUT.long, hand: (t) => (t < CUT.off ? [0, 0, 0, 0] : mine(M.cut1).hand!(t - CUT.off)) }),
   ends: { ...mine(M.ends), only: 'toward', frame: (i, side) => pictureOf(M.ends, i, side) },
+  // --- and what he does in it out of the staff, and with the one hand
+  ...Object.fromEntries(['flame', 'fireL', 'fireR', 'flameout', 'knock', 'lever', 'slam'].map((l) => [l, mine(M[l])])),
 };

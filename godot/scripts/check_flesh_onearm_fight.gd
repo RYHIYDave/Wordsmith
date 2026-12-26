@@ -43,8 +43,13 @@ func run(main, _hero, d: String) -> void:
 		return
 	if M._arg("what") == "plan":
 		# (the hall from above: `.` open, `#` shut, `m` the middle; and what stands in it that burns)
-		for k in 3:
+		h.world = M._free_near(boss.world + Vector2(3.0, 2.0))
+		h._place()
+		if boss.state == "sleep":
+			boss.wake_up()
+		for k in 12:
 			await M.get_tree().process_frame
+			boss.waits = false
 		for r in M.map.rooms:
 			if r["kind"] == "boss":
 				for y in range(int(r["y"]) - 1, int(r["y"]) + int(r["h"]) + 1):
@@ -53,9 +58,16 @@ func run(main, _hero, d: String) -> void:
 						row += "m" if Vector2i(x, y) == Vector2i(boss.h2.hall.floor()) else ("." if M.map.walkable(x, y) else "#")
 					print("PLAN %3d %s" % [y, row])
 				print("PLAN hall %s, from %d,%d" % [boss.h2.hall, r["x"], r["y"]])
-		for q in M.map.get("lights") if M.map.get("lights") != null else []:
-			if boss.h2.hall.distance_to(Vector2(q["x"], q["y"]) if q is Dictionary else Vector2.ZERO) < 16.0:
-				print("PLAN light %s" % [q])
+		# (where the hall's own fires are: the middle of each of their glows, from the middle of the hall, dots; and his workshop's candles)
+		var c: Vector2 = Iso.to_screen(boss.h2.hall.x, boss.h2.hall.y)
+		for q in M.look._anim:
+			var g = q["node"]
+			if g != null and is_instance_valid(g) and g is Sprite2D and (g.global_position + g.offset * g.scale - c).length() < 900.0:
+				print("PLAN burns %s at %s offset %s size %s scale %s frames %s" % [g.name, (g.global_position - c).round(), g.offset, g.region_rect.size, g.scale, (q["frames"] as Array).slice(0, 4)])
+		var shop = M._monsters.stands.get_node_or_null("FleshWorkshop")
+		for q in shop._put if shop != null else []:
+			if q["what"] in ["candles", "table"]:
+				print("PLAN %s %s" % [q["what"], ((q["scr"] as Vector2) - c).round()])
 		return
 	if M._arg("what") == "allsigns":
 		M.get_tree().process_frame.connect(func() -> void:
@@ -1001,6 +1013,37 @@ func _one(ai, what: String) -> void:
 			boss.life = boss.max_life * 0.32
 			ai._do(boss, "cut")
 			await _shoot(name, 5.0, every)
+		"flame", "skulls", "ribs", "slam":
+			# (`flame:1/4.5/0.4`: he looks that way of the eight, the hero so far before him, so far to his right; `ribs:1/5/0/flame`: that spell right after it; `/run`: he runs from it)
+			await _to_act(ai, 3)
+			while ai.act != null:
+				await _tick()
+			var q: PackedStringArray = (a1 if a1 != "" else "0/4.5/0.4").split("/")
+			var f := Vector2.from_angle(float(q[0]) * PI / 4.0)
+			boss.world = M._free_near(ai.hall - f * 2.0)
+			ai.gait = ""
+			ai.play(boss, "idle", 0.0, f)
+			near.call(f * float(q[1]) + f.orthogonal() * float(q[2]))
+			ai.bid = "wait"
+			for k in 14:
+				await _tick()
+			ai._do(boss, name)
+			var then: String = q[3] if q.size() > 3 else ""
+			await _shoot(what.replace(":", "_").replace("/", "_"), {"flame": 4.0, "skulls": 4.0, "ribs": 4.6 if then != "flame" else 7.5, "slam": 3.4}[name], every, func(_t: float) -> void:
+				if then == "flame" and ai.act == null and not ai._jaws.is_empty() and ai.mgr_said != "flame":
+					ai.mgr_said = "flame"
+					ai._do(boss, "flame", {"along": true})
+				h.auto_dir = Vector2.ZERO
+				if then == "run":
+					# (out of whatever stirs, as one would)
+					var best := _way_out(h.world, 14) if _hot(h.world, 0.5) else Vector2.ZERO
+					if best != Vector2.ZERO:
+						_go(best)
+				else:
+					h._turn((boss.world - h.world).normalized()))
+			ai.bid = ""
+			while ai.act != null:
+				await _tick()
 		"end":
 			await _to_act(ai, 3)
 			while ai.act != null:

@@ -1,6 +1,6 @@
 // WHAT HIS FIGHT WITH ONE GREAT ARM HAS ABOUT IT, IN THE ONE SKIN (godot/scripts/flesh_onearm_fx.gd, off): the hand that walks, the very hand that was on his arm; it struck down; the hand that
 // reaches out of a body as it swells; the rib as large as it is in his fist: flying, standing, broken.
-//   npx tsx tools/flesh_onearm_props.ts [sheet [fallen|three]]     -> godot/assets/fx/oneprops.png (one byte a dot), oneprops_ink.png, oneprops.json {films: {name: [first picture, how many]}, pics: [[x, y, w, h, from its
+//   npx tsx tools/flesh_onearm_props.ts [sheet [fallen|three|staff]]     -> godot/assets/fx/oneprops.png (one byte a dot), oneprops_ink.png, oneprops.json {films: {name: [first picture, how many]}, pics: [[x, y, w, h, from its
 //     point, from its point], ...]}: a film of the same name as one of the fight's own (fleshfight.json) stands in its place. `sheet`: a picture of them to look at, there, and nothing else
 import { writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
@@ -15,7 +15,7 @@ import type { Places, Pose } from '../src/art/dead_bones';
 import { along, at as on, paint, turned } from '../src/art/dead_solid';
 import type { Fr } from '../src/art/dead_solid';
 import type { Solid7 } from '../src/art/anew_solid';
-import { FA_BODY, Flames, fireOn } from '../src/art/fleshmancer_anew';
+import { FA_BODY, Flames, fireOn, skullSolid } from '../src/art/fleshmancer_anew';
 import { boned } from '../src/art/fleshmancer_anew_moves';
 import type { Pose as FaPose } from '../src/art/fleshmancer_anew_moves';
 import { RIBBED } from '../src/art/fleshmancer_hand';
@@ -216,6 +216,66 @@ films.handends = [0, 1, 2, 3, 4, 5].map((k) => laid('front', (b, m) => {
 const fire = (heat: number, n: number, k: number, lean: number): Pic => { const W = 150, H = 170, px = { w: W, h: H, d: new Uint8ClampedArray(W * H * 4) } as unknown as Px, fl = new Flames(W, H); fireOn(fl, 75, 146, 17 + 12 * heat, 15 + 3.4 * heat, 8, (k / n) * Math.PI * 2, 0.94 + 0.035 * heat, lean, Math.abs(lean) * 0.25, 2); fl.lay(px); return { px, ax: 75, ay: 140 }; };
 for (const [i, lean] of [-22, 0, 22].entries()) films[`flame${i}`] = Array.from({ length: 8 }, (_, k) => fire(3.4, 8, k, lean));
 films.flamebig = Array.from({ length: 8 }, (_, k) => fire(5.6, 8, k, 0));
+// --- WHAT THE STREAM LEAVES BURNING ON THE FLOOR: `burn0` high, `burn1` broad, `burn2` as it dies down; the foot of each its own place
+for (const [i, [tall, wide, n]] of ([[34, 17, 4], [24, 25, 6], [11, 14, 4]] as const).entries()) films[`burn${i}`] = Array.from({ length: 8 }, (_, k) => { const W = 90, H = 100, px = { w: W, h: H, d: new Uint8ClampedArray(W * H * 4) } as unknown as Px, fl = new Flames(W, H); fireOn(fl, 45, 82, tall, wide, n, (k / 8) * Math.PI * 2 + i * 2.1, i === 2 ? 0.86 : 0.98, 0, 0, 4 + i); fl.lay(px); return { px, ax: 45, ay: 80 }; });
+//     and the ground itself on fire, a tile of it: a dozen tongues, none as tall as the next, embers between them: `patch0` high, `patch1` half gone, `patch2` the last of it; three of each
+for (const [lo, tall] of [34, 21, 11].entries()) for (let v = 0; v < 3; v++) films[`patch${lo}${v}`] = Array.from({ length: 8 }, (_, k) => {
+  const W = 170, H = 130, px = { w: W, h: H, d: new Uint8ClampedArray(W * H * 4) } as unknown as Px, fl = new Flames(W, H), ph = (k / 8) * Math.PI * 2, N = [10, 8, 4][lo], lead = [1, 5, 3][v];
+  for (let j = 0; j < N; j++) { const g = j * 2.4 + v * 1.7, r = Math.sqrt((j + 0.4) / N), x = 85 + Math.cos(g) * r * [38, 33, 30][lo], y = 96 + Math.sin(g) * r * [17, 15, 13][lo], q = hash(j, v, 3), big = j === lead ? 1.75 : j === (lead + 3) % 7 ? 1.25 : 0.4 + 0.55 * q, T = tall * big * (0.86 + 0.24 * Math.sin(ph * (1 + (j % 2)) + j * 1.7)), sw = Math.sin(ph + j * 2.1) * T * 0.2, w = [13, 10, 6.5][lo] * (0.75 + 0.55 * big);
+    fl.tongue([0, 1, 2, 3, 4, 5].map((i) => { const u = i / 5; return [x + sw * u * u + Math.sin(u * 5 + ph + j) * 2.4 * u, y - T * u] as [number, number]; }), w, [1.04, 0.95, 0.84][lo] - 0.1 * r, 500 + j + v * 20 + ((k * 3 + j) % 8) * 31, 0.26); }
+  fl.lay(px); return { px, ax: 85, ay: 96 };
+});
+// (a candle's flame as the skull draws breath: long, thin, toward it; its foot the wick)
+for (const [i, S] of [-1, 1].entries()) films[`wick${i}`] = [0, 1, 2, 3].map((k) => { const W = 60, H = 50, px = { w: W, h: H, d: new Uint8ClampedArray(W * H * 4) } as unknown as Px, fl = new Flames(W, H), L = [17, 21, 15, 19][k]; fl.tongue([0, 1, 2, 3, 4].map((j) => { const u = j / 4; return [30 + S * L * u ** 1.15, 40 - 7.5 * Math.sin(u * 2.1) - 1.4 * Math.sin(u * 7 + k * 1.6) * u] as [number, number]; }), 5.6, 1.05, 300 + k, 0.2); fl.lay(px); return { px, ax: 30, ay: 40 }; });
+// --- THE SKULLS OF HIS DEAD, OUT OF THE PAVING, BURNING: as large as his own twice over. `hangs`: over the hole they came out of, their fire upward; `flies`: sixteen ways, jaws snapping, their fire torn off
+//     behind them in tongues and rags; `bursts`: on the stones, in fire and pieces. The place of each is the middle of the skull (of the burst: the floor)
+const SKC = { w: 320, h: 320, ax: 160, ay: 160 }, V0 = stage(EIGHT_VIEW.front, 0, 0), seenAt = (p: V3): [number, number] => { const q = V0.at(mul(p, BIG)); return [q[0], q[1]]; };
+const skullPx = (f: V3, jaw: number, heat: number): Px => { const g = norm(f), l = norm(cross([0, 0, 1], g)), u = cross(g, l); return paintProp(SKC, EIGHT_VIEW.front, (b, m) => { skullSolid(b, 'skull', { bone: m.bone, black: m.black, fire: m.fire }, [0, 0, 0], g, l, u, jaw, heat, 1.95); }, true, BIG).px; };
+const overlay = (a: Px, b: Px): Px => { for (let k = 0; k < a.w * a.h; k++) if (b.d[k * 4 + 3]) a.d.set(b.d.subarray(k * 4, k * 4 + 4), k * 4); return a; };
+const blank = (w: number, h: number): Px => ({ w, h, d: new Uint8ClampedArray(w * h * 4) }) as unknown as Px;
+for (let a = 0; a < 16; a++) {
+  const g = (a / 16) * Math.PI * 2, f: V3 = [Math.cos(g), Math.sin(g), 0];
+  films[`hangs${a}`] = [0, 1, 2, 3].map((k) => { const p = blank(SKC.w, SKC.h), fl = new Flames(SKC.w, SKC.h); fireOn(fl, SKC.ax, SKC.ay + 6, 76, 54, 8, (k / 4) * Math.PI * 2, 1.02, 0, 0, 3); fl.lay(p); return { px: overlay(p, skullPx([f[0], f[1], -0.12], [0.15, 0.3, 0.5, 0.3][k], 1.6)), ax: SKC.ax, ay: SKC.ay }; });
+  const [bx, by] = seenAt(mul(f, -1)), L = Math.hypot(bx, by), d: [number, number] = [bx / L, by / L], n: [number, number] = [-d[1], d[0]];
+  films[`flies${a}`] = [0, 1, 2, 3, 4, 5].map((k) => {
+    const p = blank(SKC.w, SKC.h), fl = new Flames(SKC.w, SKC.h), ph = (k / 6) * Math.PI * 2;
+    // (five tongues off the back of it, none of a length, each swaying by itself; and three rags that have torn off and are left behind)
+    for (let j = 0; j < 5; j++) { const o = (j - 2) * 9.5, len = [54, 74, 92, 70, 50][j] * (0.84 + 0.2 * Math.sin(ph + j * 2.3)), pts: [number, number][] = []; for (let i = 0; i <= 6; i++) { const u = i / 6, w = o * (1 - 0.45 * u) + Math.sin(u * 4.4 - ph + j * 1.7) * 6.5 * u; pts.push([SKC.ax + d[0] * (4 + len * u) + n[0] * w, SKC.ay + d[1] * (4 + len * u) + n[1] * w - 12 * u * u]); } fl.tongue(pts, 24 - Math.abs(j - 2) * 3, 1.04, 40 + j + ((k * 7) % 6) * 13, 0.16); }
+    for (let j = 0; j < 3; j++) { const u0 = ((k / 6 + j * 0.37) % 1), far = 70 + 40 * u0, o = [-11, 9, 1][j] * (1 + u0 * 0.6), l2 = 19 * (1 - 0.55 * u0), pts: [number, number][] = [0, 1, 2, 3].map((i) => [SKC.ax + d[0] * (far + (l2 * i) / 3) + n[0] * (o + i), SKC.ay + d[1] * (far + (l2 * i) / 3) + n[1] * (o + i) - 10 * u0]); if (u0 < 0.86) fl.tongue(pts, 10 * (1 - 0.65 * u0), 0.94 - 0.3 * u0, 90 + j * 5 + k, 0.3); }
+    fl.lay(p);
+    return { px: overlay(p, skullPx([f[0], f[1], -0.22], [0.95, 1.3, 0.8, 0.1, 0.05, 0.5][k], 1.8)), ax: SKC.ax, ay: SKC.ay };
+  });
+}
+films.bursts = [0, 1, 2, 3, 4, 5].map((k) => {
+  const p = blank(SKC.w, SKC.h), fl = new Flames(SKC.w, SKC.h), u = (k + 1) / 6, R = 58 * (1 - (1 - u) ** 2.2);
+  for (let j = 0; j < 13; j++) { const g = (j / 13) * Math.PI * 2 + 0.7 * hash(j, 2, 2), r = R * (0.6 + 0.6 * hash(j, 5, 1)), r0 = r * (0.1 + 0.75 * u), up = (26 + 22 * hash(j, 1, 3)) * Math.sin(Math.min(1, u * 1.1) * Math.PI) * (0.4 + 0.6 * Math.abs(Math.cos(g * 1.5))), pts: [number, number][] = []; for (let i = 0; i <= 5; i++) { const q = i / 5, x = r0 + (r - r0) * q; pts.push([SKC.ax + Math.cos(g) * x, SKC.ay + Math.sin(g) * x * 0.5 - up * q ** 1.4]); } if (u < 0.99 && hash(j, 9, 9) > u * 0.75 - 0.25) fl.tongue(pts, (15 - 10 * u) * (0.7 + 0.6 * hash(j, 3, 3)), 1.08 - 0.5 * u, 200 + j + k * 17, 0.2); }
+  fl.lay(p);
+  const bits = paintProp(SKC, EIGHT_VIEW.front, (b, m) => { for (let j = 0; j < 7; j++) { const g = j * 0.9 + 0.4, r = 34 * u * (0.6 + 0.7 * hash(j, 6, 6)), z = 26 * Math.sin(Math.min(1, u * 1.05) * Math.PI) * (0.5 + hash(j, 7, 7)), c: V3 = [Math.cos(g) * r, Math.sin(g) * r, 3 + z], w = norm([Math.cos(g + u * 5 + j), Math.sin(g + u * 4), 0.6 * Math.cos(u * 6 + j)]); boneOf(b, `bit${j}`, m.bone, at(c, w, -3.4 - 2 * hash(j, 1, 1)), at(c, w, 3.4 + 2 * hash(j, 2, 1)), 2.6, 0.5); } }, true, BIG).px;
+  return { px: k > 4 ? bits : overlay(p, bits), ax: SKC.ax, ay: SKC.ay };
+});
+// --- THE GREAT RIBS THAT BREAK OUT OF THE PAVING, LEAN OVER AND CLAP SHUT: eight ways one may close (`jaw0` along +x, then an eighth on each time); the place of each is its foot. `jawsh`: its shade, a
+//     picture of its own that lies on the floor. 0, 1 coming up; 2 up; 3, 4 leant back; 5 closing; 6 shut; 7 it stands; 8 it cracks; 9 broken; 10 its stump sinks
+const RIB_: readonly (readonly [number, number])[] = [[0, -5], [-9, 20], [-12.5, 46], [-5, 70], [14, 88], [36, 95]], JAW: readonly (readonly [number, number])[] = [[0.3, -4], [0.64, -10], [1, -14], [1, -25], [1, -27], [1, -5], [1, 15], [1, 12], [1, 10], [0.46, 9], [0.24, 6]];
+const JC = { w: 420, h: 420, ax: 210, ay: 270 };
+const ribAt = (b: Solid7, m: PropStuffs, dir: number, k: number): void => {
+  const [much, lean] = JAW[k], g = (dir / 8) * Math.PI * 2, n: V3 = [Math.cos(g), Math.sin(g), 0], ref: V3 = [-n[1], n[0], 0], th = (lean * Math.PI) / 180, P = (x: number, z: number): V3 => { const X = x * Math.cos(th) + z * Math.sin(th), Z = z * Math.cos(th) - x * Math.sin(th); return [n[0] * X, n[1] * X, Z]; };
+  const curve = (u: number): [number, number] => { const q = u * (RIB_.length - 1), i = Math.min(RIB_.length - 2, Math.floor(q)), v = q - i, a = RIB_[Math.max(0, i - 1)], c = RIB_[i], d = RIB_[i + 1], e = RIB_[Math.min(RIB_.length - 1, i + 2)]; return [0, 1].map((j) => 0.5 * (2 * c[j] + (d[j] - a[j]) * v + (2 * a[j] - 5 * c[j] + 4 * d[j] - e[j]) * v * v + (3 * c[j] - a[j] - 3 * d[j] + e[j]) * v ** 3)) as [number, number]; };
+  const part = (u0: number, u1: number, N = 9): V3[] => { const s = curve(u0); return Array.from({ length: N }, (_, i) => { const [x, z] = curve(u0 + ((u1 - u0) * i) / (N - 1)); return P(x - (k < 2 ? s[0] : 0), z - (k < 2 ? s[1] + 5 : 0)); }); };
+  if (k < 2) greatRib(b, 'r', m.bone, part(1 - much, 1), 6.4 * (0.5 + 0.5 * much), ref, 16, 0.1);
+  else if (k < 9) { greatRib(b, 'r', m.bone, part(0, 1), 6.8, ref, 20, 0.09); if (k === 8) for (let j = 0; j < 4; j++) { const [x, z] = curve(0.46 + 0.02 * j), c = P(x, z), t: V3 = [-n[1], n[0], 0]; b.quad(`crack${j}`, m.black, at(c, t, -6.4, [0, 0, 1], j), at(c, t, -6.2, [0, 0, 1], j + 1.4), at(c, t, 6.2, [0, 0, 1], 2 - j), at(c, t, 6.4, [0, 0, 1], 0.6 - j)); } }
+  else { const [x, z] = curve(much), c = P(x, z); greatRib(b, 'r', m.bone, part(0, much), 6.6, ref, 12, 0.72); for (let j = 0; j < 4; j++) boneOf(b, `s${j}`, m.bone, at(c, [0, 0, 1], -3), at(c, [0, 0, 1], 9 + 7 * hash(j, dir, 2), n, 7 * (hash(j, 1, dir) - 0.4), [-n[1], n[0], 0], 7 * (hash(j, 2, dir) - 0.5)), 2.9, 0.25);
+    if (k === 9) { const t: V3 = [-n[1], n[0], 0], q = at([0, 0, 5], n, 28, t, 9 * (dir % 2 ? 1 : -1)); greatRib(b, 'q', m.bone, [at(q, n, -20, t, 7), at(q, n, -4, t, 1, [0, 0, 1], 3), at(q, n, 14, t, 2, [0, 0, 1], 2), at(q, n, 32, t, 11, [0, 0, 1], -2)], 5.6, [0, 0, 1], 12, 0.12); } }
+};
+for (let dir = 0; dir < 8; dir++) {
+  films[`jaw${dir}`] = JAW.map((_, k) => ({ px: paintProp(JC, EIGHT_VIEW.front, (b, m) => { ribAt(b, m, dir, k); }, true, BIG).px, ax: JC.ax, ay: JC.ay }));
+  films[`jawsh${dir}`] = JAW.map((_, k) => { let b0: Solid7 | null = null; paintProp(JC, EIGHT_VIEW.front, (b, m) => { b0 = b; ribAt(b, m, dir, k); }, false, BIG); const sh = shade(b0!, stage(EIGHT_VIEW.front, JC.ax, JC.ay, JC).at as never, JC, BIG), p = blank(JC.w, JC.h); for (let q = 0; q < JC.w * JC.h; q++) if (sh[q * 4 + 3]) p.d.set([18, 10, 40, 120], q * 4); return { px: p, ax: JC.ax, ay: JC.ay }; });
+}
+
+if (process.argv[3] === 'staff') {
+  const cell = (L: Pic[], cols: number, W: number, H: number, ax: number, ay: number): { w: number; h: number; d: Buffer } => { const rows = Math.ceil(L.length / cols), d = Buffer.alloc(W * cols * H * rows * 4); for (let i = 0; i < W * cols * H * rows; i++) d.set([74, 62, 118, 255], i * 4); L.forEach((p, i) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = p.ax - ax + x, Y = p.ay - ay + y, s = (Y * p.px.w + X) * 4; if (X >= 0 && Y >= 0 && X < p.px.w && Y < p.px.h && p.px.d[s + 3]) { const a = p.px.d[s + 3] / 255, e = ((Math.floor(i / cols) * H + y) * W * cols + (i % cols) * W + x) * 4; for (let c = 0; c < 3; c++) d[e + c] = d[e + c] * (1 - a) + p.px.d[s + c] * a; } } }); return { w: W * cols, h: H * rows, d }; };
+  const A = cell([...[0, 2, 4, 6, 8, 10, 12, 14].map((a) => films[`flies${a}`][1]), ...[0, 2, 4, 6, 8, 10, 12, 14].map((a) => films[`flies${a}`][3]), ...films.flies6, ...[2, 6].map((a) => films[`hangs${a}`][1]), ...films.bursts, films.burn0[2], films.burn1[2], ...[0, 1, 2].map((v) => films[`patch0${v}`][1]), ...[0, 1, 2].map((v) => films[`patch1${v}`][1]), films.patch20[1], films.wick0[1]], 8, 210, 170, 105, 90); writeFileSync(`${process.argv[2]}_a.png`, encodePng(A.w, A.h, A.d));
+  const B = cell([...films.jaw0, ...films.jaw2, ...[1, 3, 4, 5, 6, 7].flatMap((d) => [films[`jaw${d}`][3], films[`jaw${d}`][6]])], 11, 170, 190, 85, 150); writeFileSync(`${process.argv[2]}_b.png`, encodePng(B.w, B.h, B.d)); process.exit(0);
+}
 
 if (process.argv[3] === 'three') {
   const L: Pic[] = [...films.offarm, ...films.robeheap, ...films.handends, ...films.flame0.slice(0, 2), ...films.flame1.slice(0, 3), ...films.flame2.slice(0, 2), ...films.flamebig.slice(0, 3)], cols = 6, W = 380, H = 230, rows = Math.ceil(L.length / cols), d = Buffer.alloc(W * cols * H * rows * 4);

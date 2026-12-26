@@ -13,7 +13,7 @@ import type { Solid7 } from '../src/art/anew_solid';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
 import { BIG } from '../src/art/fleshmancer_fight_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { BURST, CALL, CUT, DROPS, ENDS, FALLS1, HALTS, HOPS, LEAP, ONBACK, PUTS, REEL, RIB, SETS_OFF, SINK, SWING, TAKES, THROW, TILE, TURNS, TURNS1, WALKS } from '../src/art/fleshmancer_onearm_moves';
+import { BURST, CALL, CUT, DROPS, ENDS, FALLS1, FIRES, FLAME, HALTS, HOPS, KNOCK, LEAP, LEVER, ONBACK, OUT, PUTS, REEL, RIB, SETS_OFF, SINK, SLAM, SWING, TAKES, THROW, TILE, TURNS, TURNS1, WALKS } from '../src/art/fleshmancer_onearm_moves';
 import { LISTED } from '../src/art/fleshmancer_onearm_lists';
 import { stage } from '../src/art/skin';
 import type { V3 } from '../src/art/skeleton';
@@ -131,7 +131,7 @@ writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', fig
 inks.forEach((q, i) => { const ink = new Uint8Array(256 * 4); q.INK.forEach((c, k) => { ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], (k + 1) * 4); }); writeFileSync(path.join(dir, `${NAME}_${i ? 'arm' : 'ink'}.png`), encodePng(256, 1, Buffer.from(ink))); });
 writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: LISTS.map((l) => { const f = LISTED[l.replace('+', '')].fps; return { name: l, fps: f > 1 ? f : l.startsWith('idle') ? 10 : 1 }; }) } }));
 writeFileSync(path.join(dir, `${NAME}_moves.json`), JSON.stringify({
-  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW, RIB, CALL, TAKES, REEL, SINK, BURST, ONBACK, PUTS, HOPS, TURNS1, LEAP, FALLS1, DROPS, CUT, ENDS }, shade: SHADE,
+  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW, RIB, CALL, TAKES, REEL, SINK, BURST, ONBACK, PUTS, HOPS, TURNS1, LEAP, FALLS1, DROPS, CUT, ENDS, FLAME, FIRES, OUT, KNOCK, LEVER, SLAM }, shade: SHADE,
   moves: Object.fromEntries(lists.map((l) => { const m = LISTED[l]; return [l, { long: r3(m.long), loop: m.loop, on: r3(m.on / TILE), times: m.times.map(r3), root: [...m.times, m.long].map((t) => { const [x, y, a] = m.root(t); return [r3(x / TILE), r3(y / TILE), a]; }),
     // (the great hand's knuckles over the floor, how high; and how much it stands)
     ...(m.hand ? { hand: m.times.map(m.hand) } : {}),
