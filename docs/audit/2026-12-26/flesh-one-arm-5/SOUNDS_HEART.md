@@ -52,4 +52,12 @@ in the last column (the game's own older sounds, slowed; "silent" where none of 
 | rib_bursts | his rib comes down and the flags round it burst (1.2 tiles round; it only stuck in the floor before) | as it lands | 0.7 | -10 dB | flesh3_rib_lands |
 | topples | out of the floor: the arm stands like a tower, then falls | 0.42 of the burst, down at 0.60 | 0.25 | short rush; -14 dB | flesh4_loose_1 |
 
+## Since the list was sent (three more; each is asked for already and silent till its file is there)
+
+| name | moment | at | long | how heavy | now |
+|---|---|---|---|---|---|
+| stroke | he brings his staff down on his own vessel to bid the heart: once before each of the three beats, and once for the vessel that tears loose | 0.35 before each `beat` | 0.3 | bone on wet skin, short, a dull ring in the skull; -13 dB. Three takes | silent |
+| thrown_off | his arm sweeps one of his own dead off the floor: up and over | as the arm meets it | 0.45 | cloth and loose bones flung, a rush after it; -15 dB. Two takes | silent |
+| thrown_lands | it comes down again two tiles on | 0.48 later | 0.3 | a bag of bones dropped; -18 dB. Two takes | silent |
+
 Nothing of the hall's own over -20 dB while the heart comes: the 0.6 s of quiet before `deep` make it.

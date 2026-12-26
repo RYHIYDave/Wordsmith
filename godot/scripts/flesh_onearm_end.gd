@@ -31,6 +31,7 @@ func begin(rules, who) -> void:
 	m = who
 	at = m.world
 	E = Open.J["end"]
+	ai.beats = {}
 	him = Sprite2D.new()
 	him.centered = false
 	him.region_enabled = true
@@ -67,6 +68,12 @@ func _process(dt: float) -> void:
 	fx.lights.clear()
 	# --- the light: it stands full, and waits; then there is only his skull's
 	var live: float = 1.0 - ai.smooth((t - 1.0) / 0.5)
+	if fx.veil != null and fx.veil.visible:
+		# (he died as it beat: the dark of that beat goes out within the first second, or the hall would never come back out of it)
+		fx.dark_to = 0.0
+		fx.dark = move_toward(fx.dark, 0.0, dt * 1.6)
+		fx.shut_out([[ai.hall, Open.MID, 330.0, 1.0], [at, 40.0, 170.0, 0.9]] + ([[hero.world, 30.0, 170.0, 0.9]] if hero != null else []))
+		fx.veil.visible = fx.dark > 0.005
 	fx.dusk = move_toward(fx.dusk, lerpf(0.45, 0.94, ai.smooth((t - 0.9) / 0.6)) - 0.66 * ai.smooth((t - 5.6) / 1.4), dt * 2.0)
 	fx.lamp(c, 420.0, 0.95 * live, Open.ROSE)
 	fx.lamp(c, 240.0, 0.4 * (1.0 - live), Color8(170, 150, 200))

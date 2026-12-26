@@ -445,7 +445,8 @@ func _way_there(m, hero, to: Vector2) -> Vector2:
 		return round_
 	round_for = 0.0
 	var on := Vector2.from_angle(roundf(to.angle() / (PI / 4.0)) * PI / 4.0)
-	if m.sees_hero(hero) and open.call(on):
+	# (he sees over a spool or a table's edge, but does not walk over it: only where the whole of the way is bare)
+	if m.sees_hero(hero) and open.call(on) and _goes_there(m, hero.world):
 		return on
 	var flow: Vector2 = m.mgr.flow_dir(m.world)
 	if flow == Vector2.ZERO:
@@ -464,6 +465,17 @@ func _way_there(m, hero, to: Vector2) -> Vector2:
 	return best
 
 
+func _goes_there(m, p: Vector2) -> bool:
+	var o: Vector2 = p - m.world
+	var a := o.normalized()
+	var far := 0.5
+	while far < o.length() - 1.0:
+		if not m.mgr.clear(m.world.x + a.x * far, m.world.y + a.y * far, 0.4):
+			return false
+		far += 0.5
+	return true
+
+
 ## What he sees of a place from where he stands: how far before him, how far to his left.
 func seen(p: Vector2) -> Vector2:
 	return Vector2((p - org).dot(w8), (p - org).dot(left(w8)))
@@ -473,11 +485,23 @@ func seen(p: Vector2) -> Vector2:
 func _far_off(m, hero) -> String:
 	if phase > 1 or far_for < 0.8 or not hero.alive:
 		return ""
-	if great["rib"] <= 0.0 and not _rib_out():
+	if great["rib"] <= 0.0 and not _rib_out() and _flies_there(m, hero.world):
 		return "rib"
-	if great["body"] <= 0.0 and not _door(m, hero, true).is_empty():
+	if (great["body"] <= 0.0 or _clock - _acted > 4.5) and not _door(m, hero, true).is_empty():
 		return "sink"
 	return ""
+
+
+## (nothing stands between him and there that a rib would stop at: else he goes on toward the hero, and does not throw it at the same spool again and again)
+func _flies_there(m, p: Vector2) -> bool:
+	var o: Vector2 = p - m.world
+	var a := o.normalized()
+	var far := 1.0
+	while far < o.length() - 0.8:
+		if not m.mgr.clear(m.world.x + a.x * far, m.world.y + a.y * far, 0.2):
+			return false
+		far += 0.25
+	return true
 
 
 ## (one of his ribs is out there: a broken one is no more to him)
@@ -485,10 +509,17 @@ func _rib_out() -> bool:
 	return ribs.any(func(r): return r["state"] != "broken")
 
 
-## One of his dead that would do as a door: `near`: as near the hero as may be; else a few tiles off him.
+## One of his dead that would do as a door: `near`: as near the hero as may be; else a few tiles off him. (Four and a half seconds after one who keeps off, and nothing done: whichever there is.)
+var _acted := 0.0
 func _door(m, hero, near: bool) -> Dictionary:
 	var pick := {}
 	var v := -INF
+	if far_for > 4.0 and _clock - _acted > 4.5:
+		for b in bodies:
+			if b["up"] < 0.0 and b["at"].distance_to(m.world) > 2.5 and -b["at"].distance_to(hero.world) > v:
+				v = -b["at"].distance_to(hero.world)
+				pick = b
+		return pick
 	for b in bodies:
 		var d: float = b["at"].distance_to(hero.world)
 		if b["up"] >= 0.0 or d < (0.0 if near else 2.2) or d > (5.4 if near else 7.6) or b["at"].distance_to(m.world) < 2.5:
@@ -610,7 +641,7 @@ func _stands(m, hero) -> void:
 				_turn_by(m, 1 if ceilf((a - ROUND[1]) / (PI / 4.0)) <= ceilf((TAU + ROUND[0] - a) / (PI / 4.0)) else -1)
 				return
 	# (his rib is about to have grown again: he does not set off after one who keeps away, but turns to him and stands)
-	if goes and phase <= 1 and bid == "" and sees and d > FAR and d < 9.0 and great["rib"] < 1.0 and not _rib_out():
+	if goes and phase <= 1 and bid == "" and sees and d > FAR and d < 9.0 and great["rib"] < 1.0 and not _rib_out() and _flies_there(m, hero.world):
 		goes = false
 	if goes:
 		var w := _way_there(m, hero, to)
@@ -652,7 +683,7 @@ func _greater(m, hero, to: Vector2, d: float, turn: int) -> bool:
 	# (it goes where he looks, or a little to a side of that)
 	if turn != 0 and (far != "rib" or absf(w8.angle_to(to)) > 0.66):
 		return false
-	if great["rib"] <= 0.0 and not _rib_out() and (far == "rib" or row >= 2 and d > 1.6 and (thrown or in_act < 3.5)):
+	if great["rib"] <= 0.0 and not _rib_out() and (far == "rib" or row >= 2 and d > 1.6 and (thrown or in_act < 3.5) and _flies_there(m, hero.world)):
 		row = 0
 		since += 1
 		great["rib"] = GREAT if far == "" else RIB_FAR
@@ -1039,6 +1070,8 @@ func step(m, dt: float, hero) -> void:
 		if not _off.is_empty():
 			_flies(dt)
 	super(m, dt, hero)
+	if act != null or under:
+		_acted = _clock
 	_keeps_in(m, hero)
 	if TIMED:
 		took.append([phase, Time.get_ticks_usec() - t0, "%s %.2f" % [act["id"], act["t"]] if act != null else gait])
@@ -1394,6 +1427,7 @@ func _throws_off(m, b: Dictionary, by: Vector2) -> void:
 			bodies.erase(b)
 			_off.append({"b": b, "from": b["at"], "to": p, "t": 0.0, "way": 1.0 if randf() < 0.5 else -1.0})
 			_note("body thrown off")
+			snd("thrown_off")
 			return
 
 
@@ -1411,6 +1445,7 @@ func _flies(dt: float, now := false) -> void:
 		_off = _off.filter(func(o): return not is_same(o, q))
 		if there:
 			bodies.append(b)
+			snd("thrown_lands")
 			fx.burst(b["at"], 46.0, 19.0, 0.5, -0.4)
 		else:
 			fx.marks.append({"k": "smash", "a": b["at"], "t": 0.0, "dur": 9.0})

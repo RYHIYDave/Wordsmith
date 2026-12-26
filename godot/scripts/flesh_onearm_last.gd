@@ -154,6 +154,9 @@ func _run(m, dt: float, hero) -> void:
 		A["t"] = maxf(t0, BIDS + 0.35 + APART * int(beats["n"]) + float(beats["t"]))
 	var t1: float = A["t"]
 	m._anim_t = _bids_at(A, t1)
+	for k in (3 if A["what"] == "beat" else 1):
+		if t0 < BIDS + k * APART and t1 >= BIDS + k * APART:
+			snd("stroke")
 	if t0 < BIDS and t1 >= BIDS:
 		hero.kick(3.0)
 		if A["what"] == "beat":

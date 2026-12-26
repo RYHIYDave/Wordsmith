@@ -9,10 +9,11 @@ flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, o
 | how he goes | glides at 2.5 tiles a second, turns as he likes | the hand is planted and he is hauled after it, 3.5 tiles to a round of 1.4 s (2.5 a second; the hero runs 4.6); sets off, halts and turns an eighth at a time round the hand that stands; the arm cannot be stopped half way |
 | his everyday blow | the arm brought down before him, struck at 0.85 s | THE SWING, level, all round him from behind his left; struck at 0.85 s; staff and knee catch him; up at 1.56 s |
 | the great one | none | THE THROW, over the top, struck at 1.15 s; he lies flat behind his hand till 3.2 s; the first within twelve seconds, then after five swings, sooner if the hero stands three to five tiles off or has struck him three times |
-| the rib off his back | flies 17 tiles a second past the hero and sticks in the floor; every 14 s | the same rib, torn out by the great hand; it comes down where the hero will be and the flags burst 1.2 tiles round; from one far off every 6 s; called home as before |
+| the rib off his back | flies 17 tiles a second past the hero and sticks in the floor; every 14 s | the same rib, torn out by the great hand; it comes down where the hero will be and the flags burst 1.2 tiles round; from one far off every 6 s, the next at once if he breaks it twice running, and only where nothing stands between them (else he goes on toward him, round it); called home as before |
 | the flesh of his dead | drinks it through three cords | the same, the hand lying there and the cords running up it |
 | his dead as doors | sinks, comes out of one, and falls on his face | the same; out comes the arm first, like a tower, and falls where the hero will be |
 | hero at the door first | out on his back | the same |
+| four and a half seconds after one who keeps off, and nothing done | - | through whichever of his dead is nearest to the hero |
 | too long at one place | after two attacks he comes out elsewhere | the same, or he hauls himself off six tiles toward the middle |
 | **Act two** | | |
 | on his two hands | as it was | as it was: his walk, one hand up and down, the floor that splits, the ring of his dead |
