@@ -118,3 +118,13 @@ run is a line in `after.jsonl`. The other eight were not run again: nothing of t
   without a word, the place is the big one in the way: let a mark on one who is neither rabble nor boss count for more in the chain (now 72% of his damage each).
 - His own row for how much a crowd's blow takes from him (the brief's last resort) was not needed: he does not fall, and 97% of his life is there at the end.
 - **JUGGLING in a crowd, unchanged:** of forty round him 3 knives fell 3, 6 fell 5, 9 fell 8 to 10. The marks they leave gather on two or so, so a chain can follow.
+
+## Since then: marks enough for all of them
+
+Where he has marks enough for everybody within his reach, the chain now goes through the light ones first and ends at the big one (before, it ended at whoever
+stood at the edge). It is a rule for the end of a crowd and changes the table by nothing one can measure: floors 6 and 16 again, moves alone, three crowds each: 48,
+47, 51 s and 51, 74, 76 s (47 and 68 s on the average before). One fall in those six (floor 16, third crowd): with them it is 1 fall in 30 crowds, not none in 24.
+
+PARTING CUT in the chain: the ring opens round the last of the eight, and he ends at the crowd's edge. In 14 chains through thirty it reached 1.5 others on the
+average, and in 4 of them nobody. In a throng it is worth less than its card sounds. Not changed. If it should be worth its place: round every one he went through (within one
+tile of any of them stood 4.2 on the average).
