@@ -36,7 +36,7 @@ const G: [number[], [number, number, number, number, number][]][] = [
 ];
 G.forEach(([m, L], i) => L.forEach(([dx, dy, who, turn, h]) => { const [x, y] = at(m, dx, dy); PLACES.push({ g: i + 1, who, x, y, turn, h }); }));
 // groups 5 to 8: THE GREAT ONES, at the hall's edge, on square blocks
-([[21.95, 30.9, 14, -84], [33.3, 20.45, 15, -8], [44.05, 32.1, 16, 6], [32.7, 42.5, 17, -92]] as const).forEach(([x, y, who, turn], i) => PLACES.push({ g: 5 + i, who, x, y, turn, h: 0.62, great: true }));
+([[21.95, 30.9, 14, -84], [37.5, 20.6, 15, -8], [44.05, 32.1, 16, 6], [32.7, 42.5, 17, -92]] as const).forEach(([x, y, who, turn], i) => PLACES.push({ g: 5 + i, who, x, y, turn, h: 0.62, great: true }));
 
 // --- WHAT IS PAINTED ---------------------------------------------------------------------------------------------------------------------------------------------------------
 type Pic = { key: string; w: number; h: number; ax: number; ay: number; n: string; run?: string; eye?: string };

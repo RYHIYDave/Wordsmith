@@ -275,7 +275,92 @@ const die: CaMove = {
     [2.5, { crack: 1, pale: 1, hz: 9, lean: -24 }, 'lin'],
   ], {}, { bare: 1, open: 1, pale: 1, crack: 1, dropped: 1, ruff: 1, flare: 0.5, hz: 9, lean: -24, headUp: 30, rx: 6, ry: -44, rz: 78, lx: 16, ly: 42, lz: 80, eLy: 1, eLz: -0.4, eRy: -1, eRz: -0.4 }),
 };
-export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die, cross: cross_, take, self: self_, cover, paint, flood };
+// --- WITH THE SCULPTURES (godot/scripts/act2/censor_busts.gd, off; baked by themselves: tools/censor_anew_more_bake.ts) ---------------------------------------------------------
+// HEADS ROLL: sunk and wound right round behind a row of columns, the brush far back and low; then one flat sweep out of hips, back and arms, over them all, and it is so heavy that it
+// drags him on once round before he has it again
+const WOUND: Partial<Pose> = { hx: -12, hy: -4, hz: -15, lean: 22, spin: -46, twist: -56, headTurn: 70, headUp: 8, rx: -10, ry: -34, rz: 58, az: -146, el: -27, grip: 0.22, two: -0.6, on: 1, ruff: 1, flare: 0.4, eRx: -0.3, eRy: -0.8, eRz: 0.3, eLx: 0.3, eLy: 0.2, eLz: -1 };
+const swept = (t0: number): Beat[] => [
+  [t0, { hx: -19, hz: -23, spin: -66, twist: -68, headTurn: 86, lean: 27, breath: 1 }, 'io'],
+  [t0 + 0.033, { hx: -6, hz: -16, spin: -34, twist: -30, headTurn: 44, rx: 22, ry: -40, rz: 62, az: -84, el: -16, eRx: -0.6, eRz: -0.6, flare: 1 }, 'in'],
+  [t0 + 0.067, { hx: 14, hy: -1, hz: -10, spin: 6, twist: 10, headTurn: -4, rx: 40, ry: -14, rz: 68, az: 2, el: -4, lean: 22, flare: 1.8 }, 'lin'],
+  [t0 + 0.1, { hx: 19, hy: 2, hz: -8, spin: 30, twist: 30, headTurn: -28, rx: 36, ry: 4, rz: 71, az: 28, el: 0, flare: 2.2 }, 'lin'],
+  [t0 + 0.167, { hx: 20, hy: 6, hz: -3, spin: 84, twist: 48, headTurn: -56, rx: 26, ry: 24, rz: 78, az: 66, el: 8, lean: 10 }, 'lin'],
+  // (it has him now: round after it, his heels dragging)
+  [t0 + 0.43, { hx: 9, hy: 5, hz: 5, spin: 232, twist: 40, headTurn: -24, az: 98, el: 17, flare: 2.1, lean: -3, breath: 0 }, 'out'],
+  [t0 + 0.78, { hx: 2, hy: 0, hz: -6, spin: 344, twist: 10, headTurn: 4, headUp: 4, lean: 12, rx: 24, ry: -20, rz: 68, az: 22, el: -18, flare: 1.1, ruff: 0.7 }, 'io'],
+];
+export const SWEEP_TOP = 0.967;
+const sweep: CaMove = {
+  long: 2.4, fps: 30, n: 72, throws: [SWEEP_TOP + 0.02, SWEEP_TOP + 0.24],
+  pose: beats(2.4, [
+    [0.42, WOUND, 'io'],
+    [0.82, { hx: -16, hz: -20, spin: -60, twist: -64, lean: 26, headTurn: 82, breath: 0 }, 'io'],
+    ...swept(SWEEP_TOP),
+    [2.08, { hx: 4, hz: -3, spin: 360, twist: 0, headTurn: 0, headUp: 2, lean: 6, rx: 20, ry: -28, rz: 64, az: -18, el: -52, on: 0, ruff: 0.45, flare: 0.3 }, 'io'],
+  ], {}, { spin: 360 }),
+};
+// THE CROSS, OVER THE WHOLE FLOOR: the brush up over his head and driven down into the stone before him; and he goes after it, bent over it, his whole weight on it, the robe flat behind him
+const brace: CaMove = {
+  long: 1.2, fps: 30, n: 36, splash: 0.7,
+  pose: beats(1.2, [
+    [0.34, { hx: -9, hz: 13, lean: -20, headUp: -2, rx: 6, ry: -12, rz: 118, az: 0, el: 114, two: -0.6, on: 1, ruff: 1, flare: 0.7, eRx: 0.4, eRy: -1, eRz: 0, eLx: 0.4, eLy: 1, eLz: 0 }, 'io'],
+    [0.6, { hx: -12, hz: 17, lean: -27, el: 124, breath: 1 }, 'io'],
+    [0.66, { hx: 6, hz: 4, lean: 16, rx: 38, ry: -14, rz: 100, az: 4, el: 40 }, 'in'],
+    [0.7, { hx: 20, hz: -12, lean: 46, headUp: 40, rx: 40, ry: -18, rz: 56, az: 6, el: -40, press: 1, flare: 1.8, ruff: 0.8, eRz: -0.3, eLz: -0.3 }, 'lin'],
+    // (and stays in the stone: he rides on it from here, `ride`)
+    [0.86, { hx: 21, hz: -14, lean: 50, headUp: 43, rz: 54, az: 5, el: -38, flare: 1.4 }, 'out'],
+  ], {}, { hx: 21, hz: -14, lean: 50, headUp: 43, rx: 40, ry: -18, rz: 54, az: 5, el: -36, press: 1, flare: 1.2, ruff: 0.5, two: -0.6, on: 1, eRx: 0.4, eRy: -1, eRz: -0.3, eLx: 0.4, eLy: 1, eLz: -0.3 }),
+};
+const RIDE = 0.5;
+const ride: CaMove = {
+  long: RIDE, fps: 16, n: 8, loop: true, go: 9 * TILE3,
+  pose: (t) => { const a = (t / RIDE) * Math.PI * 2; return { ...REST, hx: 22 + 1.5 * Math.sin(a), hy: 1.2 * Math.sin(a * 2), hz: -14 + 1.6 * Math.sin(a * 2), lean: 52 + 1.6 * Math.sin(a * 2 + 1), headUp: 45, twist: 3 * Math.sin(a), rx: 40, ry: -18, rz: 54 + Math.sin(a * 2), az: 5 + 3 * Math.sin(a), el: -35 + 1.5 * Math.sin(a * 2), grip: 0.42, two: -0.6, on: 1, press: 1, flare: 0.6, ruff: 0.25 + 0.06 * Math.sin(a * 2), eRx: 0.4, eRy: -1, eRz: -0.3, eLx: 0.4, eLy: 1, eLz: -0.3 }; },
+};
+// HE GIVES THEM BODIES: the brush whipped out over his left shoulder and over his right, a rope of ink off it each time; and then his hand comes up, and they come up with it
+const fling: CaMove = {
+  long: 2.1, fps: 30, n: 63, throws: [0.36, 0.5],
+  pose: beats(2.1, [
+    [0.3, { hx: -8, hz: -10, lean: 6, spin: -34, twist: -48, headTurn: 50, rx: -4, ry: -46, rz: 78, az: -132, el: 8, grip: 0.22, on: 0, lx: 26, ly: 18, lz: 74, ruff: 0.8, flare: 0.4, eLy: 1, eLz: -0.2 }, 'io'],
+    [0.38, { hx: 8, hz: -2, lean: 4, spin: 26, twist: 40, headTurn: -30, rx: 32, ry: 14, rz: 96, az: 74, el: 34, flare: 1.3, lx: -18, ly: 34, lz: 70 }, 'in'],
+    [0.56, { spin: 36, twist: 50, az: 104, el: 46 }, 'out'],
+    [0.74, { hx: -4, hz: -8, spin: 40, twist: 56, headTurn: -46, rx: 14, ry: 26, rz: 84, az: 128, el: 14 }, 'io'],
+    [0.82, { hx: 8, hz: -1, lean: 2, spin: -24, twist: -30, headTurn: 24, rx: 26, ry: -40, rz: 96, az: -72, el: 32, flare: 1.4, lx: 22, ly: 26, lz: 76 }, 'in'],
+    [1.0, { spin: -32, twist: -38, az: -98, el: 42 }, 'out'],
+    // (up with them)
+    [1.2, { hx: 0, hz: -12, lean: 16, spin: 0, twist: 0, headTurn: 0, headUp: -6, rx: 10, ry: -40, rz: 62, az: -70, el: -40, lx: 30, ly: 20, lz: 48, ruff: 0.4, flare: 0.3 }, 'io'],
+    [1.62, { hz: 9, lean: -11, headUp: 10, lx: 24, ly: 34, lz: 108, eLx: 0, eLy: 1, eLz: 0.3, ruff: 1, flare: 0.8, breath: 1 }, 'io'],
+    [1.85, { hz: 9, lean: -12 }, 'lin'],
+  ]),
+};
+// HIS ENTRANCE (godot/scripts/boss_cines/censor_busts.gd): one more head in a row of heads: sunk down in his robe till the mask is as high as theirs, the fan shut behind it like a hand of
+// cards, the slits dark (`fall`: no light in them). The mask turns, alone. He straightens up out of the row; and one stroke, all the way round
+const STATUE: Partial<Pose> = { hz: -37, lean: 9, headUp: 3, rx: -10, ry: -21, rz: 60, az: -172, el: -14, grip: 0.3, lx: 6, ly: 19, lz: 58, ruff: 0, flare: 0, fall: 1, eRx: -0.6, eRy: -0.5, eRz: -1, eLx: -0.3, eLy: 0.4, eLz: -1 };
+/** (seconds into it: the mask begins to turn; has turned; he begins to rise; stands; the stroke's top) */
+export const ROW_T = { turn: 0.2, turned: 0.62, lit: 0.72, rise: 1.0, up: 2.05, top: 2.4, long: 4.0 };
+const LOOKS = 46;
+const row: CaMove = {
+  long: ROW_T.long, fps: 30, n: Math.round(ROW_T.long * 30), throws: [ROW_T.top + 0.02, ROW_T.top + 0.24],
+  pose: ((): ((t: number) => Pose) => {
+    const f = beats(ROW_T.long, [
+      [0.001, STATUE, 'lin'],
+      [ROW_T.turn, {}, 'lin'],
+      [ROW_T.turned, { headTurn: LOOKS }, 'io'],
+      [ROW_T.lit - 0.02, { fall: 1 }, 'lin'],
+      [ROW_T.lit, { fall: 0 }, 'lin'],
+      [ROW_T.rise, {}, 'lin'],
+      // (slowly: first the back, then the whole length of him, the fan opening; the brush comes up out of the dark behind the columns and goes back)
+      [ROW_T.rise + 0.55, { hz: -12, lean: 2, headTurn: 30, ruff: 0.5, headUp: 2 }, 'io'],
+      [ROW_T.up, { ...WOUND, hz: 2, lean: 4, spin: -40, headTurn: 62, headUp: 6, el: -20, flare: 0.3 }, 'io'],
+      [ROW_T.top - 0.12, { hx: -16, hz: -14, spin: -58, twist: -62, lean: 20, headTurn: 80 }, 'io'],
+      ...swept(ROW_T.top),
+      [ROW_T.top + 1.1, { hx: 4, hz: -3, spin: 360, twist: 0, headTurn: 0, headUp: 2, lean: 6, rx: 20, ry: -28, rz: 64, az: -18, el: -52, on: 0, ruff: 0.45, flare: 0.3 }, 'io'],
+    ], {}, { spin: 360 });
+    return (t) => { const p = f(Math.max(0.0011, t)); return p; };
+  })(),
+};
+export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die, cross: cross_, take, self: self_, cover, paint, flood, sweep, brace, ride, fling, row };
+/** (what came with the busts: baked beside the others, which stay byte for byte: tools/censor_anew_more_bake.ts; `row`, seen from one side only) */
+export const CA_MORE = ['sweep', 'brace', 'ride', 'fling', 'row'] as const;
 export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'cross', 'take', 'hush', 'self', 'cover', 'paint', 'flood', 'die'] as const;
 
 // --- WHAT HANGS, AND WHAT IS THROWN ---------------------------------------------------------------------------------------------------------------------------
