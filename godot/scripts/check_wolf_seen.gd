@@ -45,6 +45,8 @@ func run(main, hero, d: String) -> void:
 			await _light()
 		"nooks":
 			await _nooks()
+		"cost":
+			await _cost()
 		"film":
 			await _film()
 
@@ -224,6 +226,31 @@ func _stills() -> void:
 
 var _where_at := {}
 var _ph_was := ""
+
+
+## `--what=cost`: how long one picture of the lake takes to draw here, with all of it, without the mist, without the wolf: only what one is to the other counts (this machine has no
+## graphics card).
+func _cost() -> void:
+	await _on_the_ice("warrior")
+	var W = boss.h2
+	var v: RID = M.get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(v, true)
+	RenderingServer.render_loop_enabled = true
+	h.world = M._free_near(home + Vector2(1.6, 0.6))
+	h._place()
+	for what in ["all of it", "no mist", "no wolf", "all of it", "no mist", "no wolf"]:
+		for b in W.ground.banks:
+			for r in b.rows:
+				r[0].visible = what != "no mist"
+		var sum := 0.0
+		for i in 40:
+			_held(Vector2(-1.35, 0.25), Vector2(1, -1), "stalkR", i % 16)
+			boss.visible = what != "no wolf"
+			await M.get_tree().process_frame
+			if i >= 10:
+				sum += RenderingServer.viewport_get_measured_render_time_gpu(v) + RenderingServer.viewport_get_measured_render_time_cpu(v)
+		print("WOLFCOST %s: %.1f ms a picture" % [what, sum / 30.0])
+	boss.visible = true
 
 
 ## `--what=nooks`: set down on every place of the lake that a leap or a skid may leave him on (a quarter of a tile apart), and told to run: does he come away from each?
@@ -527,6 +554,8 @@ var _film_from := 0
 ## (how long the hero was within 4.5 tiles of him, within 6, further; how far he shoots)
 var _offs := [0.0, 0.0, 0.0]
 var _reach := 9.0
+## (how long he and the hero are in the picture, he whole, of all the time he is to be seen; how long he is not: now, at most)
+var _edge := [0.0, 0.0, 0.0, 0.0]
 ## (how long he goes round him at a stretch: now, at most)
 var _rounds := 0.0
 var _most_round := 0.0
@@ -582,6 +611,7 @@ func _one(secs: float, says: bool) -> Dictionary:
 	_long = {}
 	_had = boss.life
 	_offs = [0.0, 0.0, 0.0]
+	_edge = [0.0, 0.0, 0.0, 0.0]
 	_rounds = 0.0
 	_most_round = 0.0
 	_shares.clear()
@@ -629,6 +659,17 @@ func _one(secs: float, says: bool) -> Dictionary:
 			_shares.append(_mist_share())
 			if _shares[-1] >= _shares.max():
 				_most_at = "%s %.1f" % [doing, W.pt]
+		# (he, whole, and the hero in the picture: a box as long and as high as he is)
+		if not W.gone():
+			var X: Transform2D = boss.get_global_transform_with_canvas()
+			var z: float = X.get_scale().x
+			var see := Rect2(Vector2.ZERO, boss.get_viewport_rect().size)
+			var box := Rect2(X.origin + Vector2(-92.0, -112.0 - boss._lift) * z, Vector2(184.0, 118.0) * z)
+			var in_: bool = box.intersection(see).get_area() > 0.88 * box.get_area() and see.has_point(h.get_global_transform_with_canvas().origin)
+			_edge[0] += M.get_process_delta_time() if in_ else 0.0
+			_edge[1] += M.get_process_delta_time()
+			_edge[2] = 0.0 if in_ else _edge[2] + M.get_process_delta_time()
+			_edge[3] = maxf(_edge[3], _edge[2])
 		# (goes round him too long without a strike: where they are)
 		_rounds = _rounds + M.get_process_delta_time() if W.ph == "hunt" else 0.0
 		_most_round = maxf(_most_round, _rounds)
@@ -1006,7 +1047,7 @@ func _numbers() -> void:
 					all[k] = [a[0] + q["tally"][k][0], a[1] + q["tally"][k][1]]
 				for k in q["secs"]:
 					S[k] = maxf(S.get(k, 0.0), q["secs"][k]) if k in ["most_hidden", "barred"] else float(S.get(k, 0.0)) + q["secs"][k]
-				print("WOLFNUM   %s %s %d: %.1f s, %s, his life %d%%, his lowest %d%%, its %d%%, hardest %d%%, flasks %d; %s; its life lost in %s; seconds in %s" % [cls, hand, i, q["t"], "won" if q["won"] else ("FELL" if q["fell"] else "time"), roundi(q["left"]), roundi(q["least"]), roundi(q["boss"]), roundi(q["most"]), q["flasks"], "goes round him %.1f s at most; reach %.1f, near him %d%%, 4.5 to 6 tiles off %d%%, further %d%%" % [_most_round, _reach, roundi(100.0 * _offs[0] / q["t"]), roundi(100.0 * _offs[1] / q["t"]), roundi(100.0 * _offs[2] / q["t"])], _by.keys().map(func(k): return "%s %d%%" % [k, roundi(100.0 * _by[k] / boss.max_life)]), _long.keys().map(func(k): return "%s %.1f" % [k, _long[k]])])
+				print("WOLFNUM   %s %s %d: %.1f s, %s, his life %d%%, his lowest %d%%, its %d%%, hardest %d%%, flasks %d; %s; its life lost in %s; seconds in %s" % [cls, hand, i, q["t"], "won" if q["won"] else ("FELL" if q["fell"] else "time"), roundi(q["left"]), roundi(q["least"]), roundi(q["boss"]), roundi(q["most"]), q["flasks"], "goes round him %.1f s at most; both in the picture %d%%, not at most %.1f s; reach %.1f, near him %d%%, 4.5 to 6 tiles off %d%%, further %d%%" % [_most_round, roundi(100.0 * _edge[0] / maxf(0.1, _edge[1])), _edge[3], _reach, roundi(100.0 * _offs[0] / q["t"]), roundi(100.0 * _offs[1] / q["t"]), roundi(100.0 * _offs[2] / q["t"])], _by.keys().map(func(k): return "%s %d%%" % [k, roundi(100.0 * _by[k] / boss.max_life)]), _long.keys().map(func(k): return "%s %.1f" % [k, _long[k]])])
 				h.alive = true
 			ts.sort()
 			print("WOLFNUM %s %s: %d won, %d fell, %d not done; the middle one %.0f s (%.0f to %.0f); left %d%%; hardest %d%%; flasks %.1f; used and hit %s" % [cls, hand, ts.size(), fell, late, ts[ts.size() / 2] if not ts.is_empty() else -1.0, ts[0] if not ts.is_empty() else -1.0, ts[-1] if not ts.is_empty() else -1.0, roundi(left / maxi(1, ts.size())), roundi(most), fl / float(n), all])

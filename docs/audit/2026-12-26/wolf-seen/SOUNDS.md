@@ -8,7 +8,7 @@ Level as his other pieces: each carries its own, 0 dB on the scale of `docs/audi
 | `wolfn_skid` | THE SKID: his four paws are down and he cannot stop. Begins with the landing, in every skid but one against ice; seven or eight times a fight. One sound for the whole of it | four sets of claws dragged over ice: loud and rough at once, lower and slower as he does (0 to 0.62 s); then five or six quick uneven scratches as his hind feet seek hold, the last one holds | 1.05 s | `wolfn_sweep`, 2 dB louder |
 | `wolfn_slam` | he slides into a block of ice or a stone with his shoulder, 0.24 s after the landing (in place of `wolfn_skid`) | a heavy soft body against ice, the ice answers with one dull knock; no voice | 0.45 s | `wolfn_tumble`, lower |
 | `wolfn_tears` | THE HOWL: a piece of the fall comes loose, 0.5 s before it strikes; heard of the two that are meant for the hero, the first and the fourth, 1.26 s apart | a creak that tears, quicker and quicker, its END on the blow | 0.50 s | `wolfn_crust`, 3 dB softer |
-| `wolfn_strikes` | that piece strikes the lake and stays standing in it | ice as large as a cart on ice a yard thick: deep, short, most of it under 250 Hz, a few splinters after it | 0.8 s | `wolfn_burst`, a third lower |
+| `wolfn_strikes` | that piece strikes the lake and stays standing in it; of the five, 0.42 s apart, the first, the third and the fourth are heard | ice as large as a cart on ice a yard thick: deep, short, most of it under 250 Hz, a few splinters after it | 0.8 s | `wolfn_burst`, a third lower |
 | `wolfn_smash` | he leaps THROUGH a standing block, at the hero behind it; once a howl | the same ice bursting from the side: brighter, wider, the pieces skitter away over the lake | 1.0 s | `wolfn_burst` |
 | `wolfn_falls_in` | a block has stood its time (11 to 14 s) and sinks in on itself; of several that go together one is heard | soft: wet snow and small ice settling | 0.8 s | `wolfn_slide`, lower |
 
@@ -27,4 +27,4 @@ Level as his other pieces: each carries its own, 0 dB on the scale of `docs/audi
 | `step_snow`, `step_ice` | the hero's steps, as before |
 | out: `wolfn_squall` 1 and 2, `wolfn_hush`, `wolfn_wave_ice`, `wolfn_under` | the driven snow, the wave and the wolf under the ice are gone, and these with them (they still lie in `docs/audit/2026-12-25/sounds/wolf_ice/`) |
 
-His voice is what it was: `wolfn_come` before a leap, `wolfn_snap` as his jaws shut, `wolfn_near`, `wolfn_slip`, `wolfn_eye`, `wolfn_breath`, `wolfn_wall`, `wolfn_tumble`, `wolfn_grip`, `wolfn_drag`, `wolfn_hurt`, and at his end `wolfn_death`, `wolfn_wind`, `wolfn_shred`.
+His voice is what it was: `wolfn_come` before a leap and as he cuts in, `wolfn_leap` as he goes up on the plates, `wolfn_snap` as his jaws shut, `wolfn_near`, `wolfn_slip`, `wolfn_eye`, `wolfn_breath`, `wolfn_wall`, `wolfn_tumble`, `wolfn_grip`, `wolfn_drag`, `wolfn_hurt`, and at his end `wolfn_death`, `wolfn_wind`, `wolfn_shred`.

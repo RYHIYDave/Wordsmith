@@ -150,6 +150,11 @@ func reachable(_m) -> bool:
 	return not gone() and not (ph == "into" and _gone > 0.8)
 
 
+## (his shadow goes with him: shadows.gd)
+func shadowless(_m) -> bool:
+	return gone() or ph == "into" and _gone > 0.5
+
+
 func unaimed(_m) -> bool:
 	return gone() or ph == "ring"
 
@@ -925,7 +930,8 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 			_arc += PACE["run"] * dt / maxf(2.0, far)
 			if _in_the_ribs(m, hero):
 				return
-			if _arc > float(BY["arc"]) * (0.60 + _late) and far > 3.2 and _clear_to(m, hero.world):
+			# (from half his life on, three times by, he comes round the sooner: his great moves are not to wait for it)
+			if _arc > float(BY["arc"]) * ((0.42 if _half(m) else 0.60) + _late) and far > 3.2 and _clear_to(m, hero.world):
 				_phase = "in"
 				_in_for = 0.0
 				_set_in = false
@@ -984,7 +990,7 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 				else:
 					_round(m, hero)
 					# (each from another side)
-					_late = [0.0, 0.5, 0.25][left % 3]
+					_late = [0.0, 0.5, 0.25][left % 3] * (0.55 if _half(m) else 1.0)
 
 
 ## WHO STEPS INSIDE HIS CURVE, or is out of his paw's way and strikes back at once, has him in the ribs: his feet go from under him, and he slides. (Not from far off; not as his paw
@@ -1292,6 +1298,11 @@ func _found(m, hero) -> void:
 				at_him = p
 				_way = out_.rotated(a)
 	to("fall", FALL["long"])
+	# (he crashes out of it: it is torn open all along him where he will lie, and before him toward us, and closes again when he is long up)
+	ground.lane(from, at_him, 0.9, 1.2)
+	for s in [0.0, 1.0]:
+		var c: Vector2 = at_him + Vector2(s, s)
+		ground.lane(c - m.face * 2.5, c + m.face * 2.8, 0.95, 1.5)
 	hear(m, "tumble")
 	hero.kick(6.0)
 	if ice != null:
