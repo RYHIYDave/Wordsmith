@@ -2425,6 +2425,9 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 			_build(open_at()[0], open_at()[1])
 		else:
 			_build(first, "start")
+		# (THE PORTAL RUN: where a hero begins, portal_town.gd)
+		if town != null and is_instance_valid(town) and town.way_out != null:
+			town.way_out._place()
 		_warp_in()
 		settle_class_words()
 		if saving:

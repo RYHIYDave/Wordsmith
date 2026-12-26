@@ -264,7 +264,7 @@ func _film() -> void:
 	M._build("town", "start")
 	M._arrived()
 	h.walked = 1000.0
-	h.world = M._free_near(Vector2(M.town.portal.at.x - 1.2, M.town.portal.at.y + 5.4))
+	h.world = M._free_near(Vector2(M.town.portal.at.x + 0.6, M.town.portal.at.y + 5.6))
 	h._place()
 	M.loot.msgs.clear()
 	M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}

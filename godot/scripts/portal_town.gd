@@ -130,7 +130,12 @@ func _read() -> bool:
 
 
 func _place() -> void:
+	if _placed or wheel == null:
+		return
 	_placed = true
+	# (out of the black, nothing on the screen from the first)
+	if bare() and main._hud != null:
+		main._hud.stage = 0.0
 	if not newcomer() or town.talker.told(main).get("met", false) or main._going:
 		return
 	hero.world = main._free_near(Vector2(wheel.at.x, wheel.at.y) + FIRST)
