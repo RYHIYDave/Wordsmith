@@ -9,7 +9,7 @@ curse:warlock:branded,rollshadow,phantomstep:thick jump:brawler:vlightfeet,vfire
 cannonball:cannoneer:cnkick:land barrel:cannoneer:cnleave:thin sidestep:gladiator:glside:thin rush:cleric:clpush:thick load:spellslinger:ssload:thin"
 for q in $ALL; do n=${q%%:*}; [ $# -gt 0 ] && [[ " $* " != *" $n "* ]] && continue; echo "$q"; done | xargs -P ${JOBS:-4} -I{} bash -c '
 IFS=: read -r n who tal go <<< "{}"
-timeout 300 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 -- --only=freerollfilm --who=$who --cls=$who --talents=$tal --turn=$n --go=$go --name=$n --stills=1 --secs=3 --floors=$FLOOR --size=$SIZE --most=$SIZE $NEW --shots="$OUT" --phone=1266x585 --touch=1 > "$OUT/$n.log" 2>&1
+timeout 300 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 -- --only=freerollfilm --who=$who --cls=$who --talents=$tal --turn=$n --go=$go --name=$n --stills=1 --plain=1 --secs=${SECS:-3} --floors=$FLOOR --size=$SIZE --most=$SIZE $NEW --shots="$OUT" --phone=1266x585 --touch=1 > "$OUT/$n.log" 2>&1
 grep -hE "^FILM .*(roll:|ends)|SCRIPT ERROR|Parse Error|CROWD WRONG" "$OUT/$n.log" | sort | uniq -c | cut -c1-200 | sed "s/^/$n /"'
 python3 - "$OUT" <<'P'
 import glob,os,sys

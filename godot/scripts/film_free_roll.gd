@@ -5,6 +5,8 @@ extends "res://scripts/film_six_crowd.gd"
 
 const E := Vector2(0.7071, -0.7071)
 var _rolled_at := -1.0
+var _tries := 5
+var _was_gone := false
 var _t0 := 0.0
 
 
@@ -14,6 +16,10 @@ func _packs(c: String, f: int, sd: int, name: String) -> void:
 		h.talents = Array(M._arg("talents").split(","))
 		h.talents_changed()
 		M._kit_look()
+	h.set_meta("no_bar", "but his own" if c == "spellslinger" else "")
+	preload("res://scripts/heroes/tinkerer_look.gd").bare = true
+	# (nothing need be drawn before the picture opens: --fixed-fps)
+	RenderingServer.render_loop_enabled = false
 	await super(c, f, sd, name)
 
 
@@ -54,12 +60,27 @@ func _plainly(H, _f: int) -> void:
 	if h.roll != null:
 		h.roll.waits = {}
 	_black.visible = false
+	if M._arg("stills") == "":
+		RenderingServer.render_loop_enabled = true
 	f0 = Engine.get_process_frames()
 	print("FILM FROM %d" % f0)
 	_told("fights")
 	var plans: Array = [before] if M._arg("turn") != "plain" else [before, before + 0.2, before + 2.0]
+	# (`--from=2.3`: the picture opens so late: his moment came late in this crowd)
+	var from_: float = float(M._arg("from")) if M._arg("from") != "" else 0.0
+	if from_ > 0.0 and M._arg("stills") == "":
+		RenderingServer.render_loop_enabled = false
 	while _sec() < secs:
+		if from_ > 0.0 and _sec() >= from_:
+			from_ = 0.0
+			RenderingServer.render_loop_enabled = true
+			print("FILM FROM %d" % Engine.get_process_frames())
 		_fights(true)
+		# (GONE: he rolls as somebody's blow is just about to find him)
+		if not plans.is_empty() and _sec() >= float(plans[0]) and _sec() < float(plans[0]) + 3.0 and _not_yet():
+			await _still()
+			await M.get_tree().process_frame
+			continue
 		if not plans.is_empty() and _sec() >= float(plans[0]) and not h.roll.busy() or (plans.size() == 2 and M._arg("turn") == "plain" and h.roll.busy() and float(h.roll.mv["t"]) > 0.2):
 			plans.pop_front()
 			var way := _which_way()
@@ -72,10 +93,37 @@ func _plainly(H, _f: int) -> void:
 			await M.get_tree().process_frame
 			_since += 1
 			_told("roll: %s, the way %s" % [h.roll.last_kind, str(way.snapped(Vector2(0.01, 0.01)))])
+		# (that blow missed him: he fights on, and rolls again as the next one comes)
+		if M._arg("turn") == "gone" and plans.is_empty() and not h.roll.busy() and not _was_gone and _tries > 0:
+			_tries -= 1
+			plans = [_sec() + 0.1]
+			_since = -1
+		if h.unseen != null and h.unseen.on() and not _was_gone:
+			_was_gone = true
+			_told("gone for %.1f s" % h.unseen.t)
 		await _still()
 		await M.get_tree().process_frame
 	h.auto_attack = false
 	h.auto_dir = Vector2.ZERO
+
+
+## His moment is not come: gone and the sidestep wait for a blow, the roll that loads for her last shot, the swap for one of her dead to stand off a little.
+func _not_yet() -> bool:
+	match M._arg("turn"):
+		"gone", "sidestep":
+			return not _struck_soon()
+		"load":
+			return h.kit.loaded > 1 or h.kit.reload_t > 0.0
+		"swap":
+			return not h.kit.dead.any(func(d): return d["st"] == "follow" and Vector2(d["x"], d["y"]).distance_to(h.world) > 2.4 and Vector2(d["x"], d["y"]).distance_to(h.world) < 4.2)
+		"thrust":
+			return _round_him(1.7).size() > 0 or _round_him(4.2).is_empty()
+	return false
+
+
+## Whether a blow is about to find him: one within its reach of him, a tenth of a second from striking.
+func _struck_soon() -> bool:
+	return _round_him(2.2).any(func(m): return m.state == "windup" and float(m._t) < 0.16 and float(m._t) > 0.02)
 
 
 ## His own hand: the nearest, walked up to and struck; a shooter keeps off.
@@ -109,21 +157,36 @@ func _which_way() -> Vector2:
 		return Iso.screen_dir_to_world(Vector2.from_angle(deg_to_rad(float(go)))).normalized()
 	var best := E
 	var bk := -INF
-	var far: float = float(h.roll.BIG.get(h.roll.turned(), {}).get("far", 2.4))
+	var B: Dictionary = h.roll.BIG.get(h.roll.turned(), {})
+	var far: float = float(B.get("far", 2.4))
+	# (CHANGE PLACES: to one of her dead who stands off a way)
+	if go == "dead":
+		for d in h.kit.dead:
+			var to: Vector2 = Vector2(d["x"], d["y"]) - h.world
+			var k: float = -absf(to.length() - 3.4)
+			if d["st"] == "follow" and k > bk:
+				bk = k
+				best = to.normalized()
+		return best
 	for i in 24:
 		var w := Vector2.from_angle(TAU * i / 24.0)
-		var end: Vector2 = h.roll._lands(h.world, w, far)
+		var end: Vector2 = h.roll._lands(h.world, w, far) if B.get("free", false) else h.roll._end_of(h.world, w, far)
 		var run: float = end.distance_to(h.world)
 		if run < far * 0.8:
 			continue
 		var n := 0.0
+		var first := 99.0
 		for m in _round_him(9.0):
 			if go == "land":
-				n += 1.0 if m.world.distance_to(end) < 1.6 + m.r else 0.0
+				n += 2.0 if m.world.distance_to(end) < 1.6 + m.r else 0.0
 			elif Geometry2D.get_closest_point_to_segment(m.world, h.world, end).distance_to(m.world) < 1.0 + m.r:
 				n += 1.0
+				first = minf(first, m.world.distance_to(h.world))
 		var across: float = absf((Iso.to_screen(w.x, w.y) - Iso.to_screen(0, 0)).normalized().x)
-		var k: float = (-n if go == "thin" else n) + across * 1.5
+		# (`lunge`: the first of them in his way is three tiles off, so that one sees him come)
+		var k: float = (-n if go == "thin" else n) + across * (1.5 if go != "thick" else 4.0)
+		if go == "lunge":
+			k = -absf(first - 3.2) * 3.0 + across
 		if k > bk:
 			bk = k
 			best = w

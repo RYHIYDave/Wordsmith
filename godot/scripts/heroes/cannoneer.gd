@@ -272,7 +272,7 @@ func roll_goes(mv: Dictionary, _dt: float) -> void:
 		return
 	mv["struck"] = true
 	var at: Vector2 = h.world
-	snd("cn_belly", "slam", linear_to_db(1.0))
+	snd("cn_belly", "cn_lands", 0.0, "slam", -2.0)
 	h.kick(6.0)
 	if h.monsters != null and h.monsters.fx != null:
 		h.monsters.fx.hold(0.07)

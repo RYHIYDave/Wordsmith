@@ -1246,6 +1246,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	if m.glances(world):
 		m.glance()
 		return
+	# (HE COULD NOT BE SEEN: whom he strikes knows him again, nobody else: unseen.gd)
+	if unseen != null:
+		unseen.struck(m)
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var base := base_for(el)
@@ -4516,6 +4519,9 @@ func _draw() -> void:
 		return
 	# (a film without writing: check_eye_feast.gd `--bare=1`)
 	if has_meta("no_bar"):
+		# (or without the bar only: what his kit wears over him, the Gunslinger's six, stays)
+		if str(get_meta("no_bar")) == "but his own" and kit != null and kit.has_method("draw_over"):
+			kit.draw_over(self, -104.0 - _lift, 1.0)
 		return
 	var w := 44.0
 	var top := -104.0 - _lift
