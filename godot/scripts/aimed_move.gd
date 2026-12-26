@@ -17,6 +17,7 @@ const DEF := {
 	"name": "", "verb": "", "icon": "",
 	"text": "", "hit": 1.0,  # its card, and its hardest hit as a share of his tap (what the bag says a hit of it does: aimed.gd install)
 	"kind": "charge",  # or "channel"
+	"least": 0.0,  # (a channel: let go sooner than this, it still goes on till then: the Bull Rush, never spent for nothing)
 	"steps": Aimed.STEPS, "longest": Aimed.LONGEST,
 	"mark": "line",  # the ONE thing on the floor: "line" (from his feet as far as it reaches), "ring" (where it comes down), "" none
 	"reach": 6.0,  # tiles
@@ -260,7 +261,7 @@ func step(dt: float, hooked: bool, way: Vector2) -> bool:
 				if hold.src == "onehand" and steps >= int(D["onehand"]):
 					hold.let_go()
 			holding(dt)
-			if not hold.held or t >= float(D["longest"]):
+			if (not hold.held and t >= float(D["least"])) or t >= float(D["longest"]):
 				if str(D["kind"]) == "channel":
 					_close()
 				elif not plants():
