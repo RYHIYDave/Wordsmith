@@ -110,7 +110,7 @@ export function pieces(lights: readonly Light[], st: Stage): Piece[] {
       for (let i = 0; i <= many; i++) { const q = (i / many) * (l.at.length - 1), a = Math.min(l.at.length - 2, Math.floor(q)), p = lerp3(l.at[a], l.at[a + 1], q - a); ps.push(on(p)); zs.push(st.near(p) - (l.behind ?? 0)); }
       // (one edge of it clean, the other in rags, longer the older they are; further back it tears once, and what is left behind the tear is one long rag or nothing: never a row of beads)
       const hot = l.hot ?? 0.5, run = Math.round(l.run ?? 0), w = (k: number) => (u: number): number => l.w * k * Math.max(0, 1 - 0.8 * u ** 0.8), P = Math.max(9, Math.round(many * 0.46)), rip = (i: number): boolean => (i + run + seed * 5) % P < 2 && i / many > 0.5;
-      const last = Array.from({ length: many }, (_, i) => i).filter(rip).pop() ?? -1, torn = (i: number): boolean => rip(i) || (last >= 0 && i > last && (many - last) / many < 0.2);
+      const last = Array.from({ length: many }, (_, i) => i).filter(rip).pop() ?? -1, torn = (i: number): boolean => rip(i) || (last >= 0 && i > last && (many - last) / many < 0.34);
       const rag = (k: number) => (i: number): number => { const u = i / many; return Math.min(1, u * 5) * (0.5 + (0.5 + 2.4 * u) * k * hash(i + run, seed, 17)) + (1 - Math.min(1, u * 5)); };
       band(ps, zs, (u) => Math.max(1.5, w(1)(u)), 2, 0, 1, torn, rag(1.25));
       band(ps, zs, (u) => Math.max(1.3, w(0.66)(u)), 3, 0, 0.72, torn, rag(0.9));
@@ -201,27 +201,30 @@ export function strike(deg: number, i: number): FxPicture {
 }
 /** A FLASH at a wand's end, told from the wand's light: three pictures; `v`: two that differ, turn about. */
 export const flash = (deg: number, i: number, v: number): FxPicture => pictured(flashed(deg, i, 3 + v * 4 + (Math.round(deg / 15) % 3) * 2, 1.12, 1));
-/** WHAT IS LEFT OF ONE, hanging in the air where it was: five pictures, one rag that tears in two and three, rises a little and goes out. */
+/** WHAT IS LEFT OF ONE, hanging in the air where it was: five pictures, one rag that curls, rises a little and goes out while it is still a rag, never a crumb. */
 export function spent(deg: number, i: number): FxPicture {
-  const ps: Piece[] = [], turn = Math.round(deg / 15) % 2 ? 1 : -1;
-  if (i === 0) ps.push(...flame(...from(deg, 0.5, 0), deg, 15, 5.4, 0.6, 0.35));
-  else for (let n = 0; n < (i < 3 ? 2 : 1); n++) {
-    const [x, y] = from(deg, 1 + n * 7.5 + i * 0.6, turn * (n ? -1 : 1) * 0.8 * i);
-    ps.push(tongue(x, y - 0.9 * i, deg + turn * (n ? -9 : 7) * i, (n ? 6.6 : 7.6) - i, 4.4 - 0.55 * i, i < 2 ? 2 : i < 4 ? 2 : 1, 0.4));
-    if (i < 4) ps.push(tongue(x, y - 0.9 * i, deg + turn * (n ? -9 : 7) * i, (n ? 4.4 : 5.2) - i * 0.7, 2.6 - 0.35 * i, i < 2 ? 4 : 3, 0.4));
+  const ps: Piece[] = [], turn = Math.round(deg / 15) % 2 ? 1 : -1, [x, y] = from(deg, 0.5 + i * 1.2, turn * 0.5 * i), way = deg + turn * 8 * i, up = -1.1 * i;
+  if (i === 0) ps.push(...flame(x, y, deg, 15, 5.4, 0.6, 0.35));
+  else {
+    // (it bends in the middle: the one half on along its way, the other turned up out of it)
+    const L = 13.5 - 1.5 * i, W = 4.8 - 0.45 * i, c = Math.cos(way * D), q = -Math.sin(way * D), [bx, by] = [x + c * L * 0.42, y + up + q * L * 0.42];
+    ps.push(tongue(x, y + up, way, L * 0.7, W, i < 4 ? 2 : 1, 0.45), tongue(bx, by, way + turn * 24, L * 0.62, W * 0.9, i < 4 ? 2 : 1, 0.3));
+    if (i < 4) ps.push(tongue(x + c, y + up + q, way, L * 0.56, W * 0.6, i < 2 ? 4 : 3, 0.45), tongue(bx, by, way + turn * 24, L * 0.4, W * 0.5, 3, 0.3));
   }
   return pictured(ps);
 }
 /** A LENGTH OF A LINE too quick to be seen as one, `long` dots, laid one after another from the wand to whom it strikes: `v` 0 whole (its sheath torn above and below, its heart unbroken),
- * 1 torn (the heart gone, the sheath in pieces), 2 a last shred. */
+ * 1 burnt out (the heart gone, the sheath still one with the next, thinner), 2 a last thread of it. They touch: a line that goes out thins, it does not fall into stitches. */
 export function dash(deg: number, v: number, long: number): FxPicture {
   const ps: Piece[] = [], strip = (u0: number, u1: number, a: number, b: number, t: number): void => { ps.push({ at: [from(deg, u0, a), from(deg, u1, a), from(deg, u1, b), from(deg, u0, b)], t }); }, turn = Math.round(deg / 7.5) % 2 ? 1 : -1;
   if (v === 0) {
     strip(-0.6, long + 0.6, -1.7, 1.7, 3);
     ps.push({ at: [from(deg, long * 0.1, turn * 1.4), from(deg, long * 0.36, turn * 3.1), from(deg, long * 0.82, turn * 1.4)], t: 2 }, { at: [from(deg, long * 0.46, -turn * 1.4), from(deg, long * 0.7, -turn * 2.8), from(deg, long * 1.05, -turn * 1.4)], t: 2 });
     strip(-0.6, long + 0.6, -0.95, 0.95, 5);
-  } else if (v === 1) ps.push(tongue(...from(deg, long * 0.06, turn * 0.5), deg, long * 0.62, 3.2, 2, 0.4), tongue(...from(deg, long * 0.1, turn * 0.5), deg, long * 0.46, 1.9, 3, 0.4), tongue(...from(deg, long * 0.68, -turn * 0.7), deg, long * 0.34, 2.4, 2, 0.4));
-  else ps.push(tongue(...from(deg, long * 0.3, turn), deg, long * 0.4, 2.2, 1, 0.4));
+  } else if (v === 1) {
+    strip(-0.8, long + 0.8, -1.15, 1.15, 2);
+    ps.push({ at: [from(deg, long * 0.2, turn * 0.8), from(deg, long * 0.5, turn * 2.3), from(deg, long * 0.95, turn * 0.8)], t: 2 }, tongue(...from(deg, long * 0.08, 0), deg, long * 0.74, 1.9, 3, 0.4));
+  } else strip(-0.8, long + 0.8, -0.8, 0.8, 1);
   return pictured(ps);
 }
 /** THE RING that runs out over the floor as he is loaded, nine pictures, `reach` dots at its widest: a low wall of fire standing on the floor, torn into lengths no two alike, its upper edge in teeth

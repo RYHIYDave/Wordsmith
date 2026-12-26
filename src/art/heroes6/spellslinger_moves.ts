@@ -947,7 +947,7 @@ export function reload2At(t: number): Moment {
     glow: (at) => reloadGlow(at, t, reload2At, 0),
   };
 }
-/** The reload's lights, whole: a torn arc behind each spinning muzzle; the six spent charges, a chip of light each, that fall and die on the floor; the snap. */
+/** The reload's lights, whole: a torn arc behind each spinning muzzle; the six spent charges, a small flame each, that fall and die on the floor; the snap. */
 function reloadGlow(at: Held, t: number, self: (t: number) => Moment, drift: number): Light[] {
   const out: Light[] = [], from = RL2.spin0 + 0.08, flung = RL2.jolt + FR;
   if (t >= from && t < RL2.spin1) { const was = Array.from({ length: 9 }, (_, j) => at.tips(self(Math.max(from, t - j * FR * 0.2)))); for (const q of [0, 1] as const) out.push({ k: 'trail', at: was.map((w) => w[q]), w: 4.6, hot: 0.6, seed: q + Math.round(t / FR) }); }
@@ -957,7 +957,7 @@ function reloadGlow(at: Held, t: number, self: (t: number) => Moment, drift: num
       const dt = t - flung - i * 0.025, p0: V3 = add(side > 0 ? sk.handL : sk.handR, [0.6 * rnd(i, side), side * (0.8 + 0.5 * i), 2.5]), v: V3 = [4 + 6 * rnd(i, side + 5), side * (16 + 6 * Math.abs(rnd(i, side + 9))), 8];
       if (dt < 0) continue;
       const land = (v[2] + Math.sqrt(v[2] * v[2] + 2 * g * (p0[2] - 0.4))) / g, td = Math.min(dt, land), die = (dt - land) / 0.25, p: V3 = [p0[0] + v[0] * td - drift * dt, p0[1] + v[1] * td, Math.max(0.5, p0[2] + v[2] * td - 0.5 * g * td * td)];
-      if (die < 1) out.push({ k: 'chip', at: p, dir: die < 0 ? [v[0], v[1], v[2] - g * td] : [v[0], v[1], 0], long: die < 0 ? 5.2 : 4.2 - 1.6 * die, wide: 2.8, t: die < 0 ? 5 : die < 0.4 ? 4 : 3 });
+      if (die < 0.7) out.push({ k: 'chip', at: p, dir: die < 0 ? [v[0], v[1], v[2] - g * td] : [v[0], v[1], 0], long: die < 0 ? 8.4 : 7.4 - 2 * die, wide: die < 0 ? 4 : 3.6, t: die < 0 ? 5 : die < 0.4 ? 4 : 3 });
     }
   }
   if (t >= RL2.snap - 1e-6 && t < RL2.snap + 3 * FR) { const k = (t - RL2.snap) / (3 * FR); for (const q of [at.tipL, at.tipR]) out.push({ k: 'bloom', at: q, r: 7 - 3.6 * k }); }

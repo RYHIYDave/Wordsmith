@@ -135,14 +135,19 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
   const flying = (rs: readonly (readonly [number, number])[], from: number, to: number, nm: string): void => {
     const V = [0, 0.1, 0.24, 0.4, 0.56, 0.72, 0.86, 0.925], at = (p: number, v: number): V3 => { const i = Math.max(from, Math.min(to - 1, Math.floor(p))); return lerp3(runAt(i, v), runAt(i + 1, v), p - i); };
     const row = (v: number, out = 0): V3[] => {
-      const line = rs.map(([p]) => at(p, v)), e = 0.06, n1 = line.length - 1;
+      let line = rs.map(([p]) => at(p, v));
+      const e = 0.06, n1 = line.length - 1;
+      // (each of his ten boards ended at a height of its own: one cloth has one hem, so towards it the runs are drawn together into one sweep)
+      for (let q = 0; q < 2; q++) line = line.map((c, j) => (j === 0 || j === n1 ? c : lerp3(c, lerp3(line[j - 1], line[j + 1], 0.5), 0.75 * clamp(v * 1.4 - 0.2))));
+      // (and where it is narrow its folds are shallow)
+      const deep = clamp(len(sub(line[n1], line[0])) / (2.6 * n1));
       // (each board was broad: its outer half stands past its own run, more the further down)
       const past = (j: number, k: number): V3 => at3(line[j], norm(sub(line[j], line[k]), boards[Math.round(rs[j][0]) < 5 ? 0 : 9].tg), WIDE * clamp(0.25 + v * 1.6));
       if (rs[0][0] <= from + 0.01) line[0] = past(0, 1);
       if (rs[n1][0] >= to - 0.01) line[n1] = past(n1, n1 - 1);
       return line.map((q, j) => {
         const along = norm(sub(at(rs[j][0], Math.min(1, v + e)), at(rs[j][0], Math.max(0, v - e))), DOWN), side = sub(line[Math.min(line.length - 1, j + 1)], line[Math.max(0, j - 1)]), n = norm(cross(along, side), boards[Math.max(0, Math.min(9, Math.round(rs[j][0])))].dir);
-        return floor(at3(q, n, 0.5 + rs[j][1] * clamp(v * 1.3) + out), 0.5);
+        return floor(at3(q, n, 0.5 + rs[j][1] * deep * clamp(v * 1.3) + out), 0.5);
       });
     };
     b.loft(`coat${nm}`, coat, V.map((v) => row(v)), { open: true, back: lining, dk: (_, j) => (rs[j][1] > rs[j + 1][1] ? -0.06 : 0.05) });
