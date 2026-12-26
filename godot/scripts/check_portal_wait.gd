@@ -43,7 +43,7 @@ func run(main, hero, _dir: String) -> void:
 		_look(_dir)
 	var stay := float(M._arg("stay")) if M._arg("stay") != "" else 12.0
 	# (`--same=1`: the same visit's number laid in one go and in pieces under the light, all of it fetched ahead: the same floor?)
-	if M._arg("same") == "1":
+	if M._arg("same") != "":
 		var bad := 0
 		for i in L.size():
 			bad += 0 if await _same(int(L[i].get_slice(":", 0)), L[i].get_slice(":", 1), 1000 + i * 77) else 1
@@ -107,7 +107,9 @@ func _all_of() -> Dictionary:
 		out["crowds"] = M._monsters.horde.crowds.map(func(c): return str([c["at"], c["most"], c["size"], c["shape"]]))
 	out["chained"] = M.chained_rares.map(func(c): return str(c.get("at")))
 	out["rift"] = str([M.rift.at, M.rift.place]) if M.rift != null else ""
-	out["figures"] = str(M._monsters._figures.keys())
+	var figs: Array = M._monsters._figures.keys()
+	figs.sort()
+	out["figures"] = str(figs)
 	out["place"] = str(M._place.get_children().map(func(c): return c.get_class() + (c.get_script().resource_path if c.get_script() != null else "")))
 	out["stands"] = M._place.get_children().map(func(c): return c.get_children().filter(func(q): return not q.is_queued_for_deletion()).size())
 	out["under"] = M._place.get_children().filter(func(c): return c.get_child_count() < 12).map(func(c): return c.get_children().filter(func(q): return not q.is_queued_for_deletion()).map(func(q): return q.get_class() + (q.get_script().resource_path.get_file() if q.get_script() != null else "")))
@@ -116,14 +118,23 @@ func _all_of() -> Dictionary:
 
 func _same(lv: int, card: String, seed: int) -> bool:
 	var got: Array = []
-	for way in ["one go", "in pieces"]:
+	# (`--same=2`: only in one go, and what is laid said in a number a part: to be held against another state of the game)
+	for way in ["one go", "in pieces"] if M._arg("same") != "2" else ["one go"]:
 		_stand_in_town(lv, card)
-		M.ahead.forget()
+		if M.get("ahead") != null:
+			M.ahead.forget()
 		M.NewFloor.last = {}
 		M.visit_next = seed
 		if way == "one go":
 			M.go_warp("floor%d" % M.way_down())
+			# (what is put off to the frame's end done, nobody a step further, nothing drawn yet)
+			M._place.visible = false
+			M.get_tree().paused = true
+			await M.get_tree().process_frame
+			await M.get_tree().process_frame
 			got.append(_all_of())
+			M._place.visible = true
+			M.get_tree().paused = false
 			continue
 		var t := Time.get_ticks_msec()
 		while (M.ahead.plan.is_empty() or M.ahead._task >= 0 or M.ahead._asked != "" or not M.ahead._jobs.is_empty()) and Time.get_ticks_msec() - t < 60000:
@@ -134,6 +145,9 @@ func _same(lv: int, card: String, seed: int) -> bool:
 		got.append(_all_of())
 		while M.ahead.going:
 			await M.get_tree().process_frame
+	if got.size() < 2:
+		print("PORTALPRINT level %d %s: %s" % [lv, card, JSON.stringify(got[0].keys().reduce(func(a, k): a[k] = hash(str(got[0][k])); return a, {}))])
+		return true
 	var ok := true
 	for k in got[0]:
 		var a := str(got[0][k])

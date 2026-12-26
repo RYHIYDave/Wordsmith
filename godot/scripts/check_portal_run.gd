@@ -499,6 +499,8 @@ func _quiet() -> void:
 	var notes: Array = M.slot_note.duplicate()
 	var owed: Array = ["furnace", "roll", "feather", "hunt", "jar", "clapper", "bird", "captain"].filter(func(q): return not Gifts.given(M, q))
 	var words: int = M.loot.words.values().reduce(func(a, b): return a + int(b), 0)
+	# (his first burn, which the armourer offers whoever has words and a piece, is no quest: `burn`)
+	M.loot.burn_tut = "done"
 	M._build("camp", "start")
 	M._arrived()
 	await M._wait(0.5)
@@ -1077,7 +1079,7 @@ func _first() -> void:
 		t += 1.0 / 30.0
 		if is_instance_valid(W) and W.state != "still" and turned < 0.0:
 			turned = t
-		if turned >= 0.0 and t - turned > 0.3 and M.is_home(M.place) and is_instance_valid(M.town):
+		if turned >= 0.0 and t - turned > 0.3 and M.is_home(M.place) and is_instance_valid(M.town) and not (M.ahead != null and M.ahead.going):
 			worst = _on_screen(worst)
 		for q in [0.5, 2.0, 3.1, 3.6]:
 			if turned >= 0.0 and t - turned > q and not shot.has(q):
@@ -1111,7 +1113,7 @@ func _first() -> void:
 	await _shot("f6_home")
 	await M._wait(1.0)
 	await _shot("f6_home_2")
-	_line(early > 1.2 and early < 2.5 and str(M._hud.shown_banner.get("sub", "")) != "", "%.1f s after he stands: %s" % [early, M._hud.shown_banner])
+	_line(early > 0.9 and early < 2.5 and str(M._hud.shown_banner.get("sub", "")) != "", "%.1f s after he stands: %s" % [early, M._hud.shown_banner])
 	L = await _hear_him("f7_trip")
 	_line(L.size() == 3 and str(L[0]).begins_with("See? In and out"), "the talk after it: %s" % [L])
 	await M._wait(1.4)

@@ -43,6 +43,10 @@ static func breath(what := "") -> void:
 	_since = Time.get_ticks_usec()
 
 
+## (the work aside just now; the game closed in the midst of it waits for its end)
+static var _beside := -1
+
+
 ## `work` done on another thread, the light turning; what it gives. Only what touches nothing that is seen or heard.
 static func aside(work: Callable) -> Variant:
 	if not cut:
@@ -52,10 +56,12 @@ static func aside(work: Callable) -> Variant:
 	var t0 := Time.get_ticks_usec()
 	var out := [null]
 	var id := WorkerThreadPool.add_task(func() -> void: out[0] = work.call(), true)
+	_beside = id
 	while not WorkerThreadPool.is_task_completed(id):
 		await Engine.get_main_loop().process_frame
 		_since = Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(id)
+	_beside = -1
 	if watch:
 		waits.append([str(work.get_method()), (Time.get_ticks_usec() - t0) / 1000.0])
 	return out[0]
@@ -163,9 +169,11 @@ func _next() -> Dictionary:
 	if main.hero == null or main.map == null or main._title != null or main._cards != null or not main.hero.alive or not PortalRun._his(main):
 		return {}
 	if main.is_home(main.place):
-		if main.town == null or PortalRun.last_hall(main) and int(main.endless) > 0:
+		if main.town == null or PortalRun.last_hall(main):
 			return {}
 		var to: String = "floor%d" % (main.endless_floor if int(main.endless) > 0 else main.way_down())
+		if not FileAccess.file_exists("res://assets/%s/layout.json" % to):
+			return {}
 		return {"key": "%s %s %d" % [to, str(PortalRun.of(main)["card"]), PortalRun.level(main) + maxi(0, int(main.endless))], "place": to}
 	if main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won:
 		# (the last floor there is won: the Rim opens to him as he goes home, main.gd go_home)
@@ -402,11 +410,21 @@ func _ready() -> void:
 	_layer.add_child(_rect)
 
 
+func _exit_tree() -> void:
+	for id in [_beside, _task]:
+		if id >= 0:
+			WorkerThreadPool.wait_for_task_completion(id)
+	_beside = -1
+	_task = -1
+	cut = false
+
+
 func _process(dt: float) -> void:
 	_fetch(dt)
 	if _lit < 0.0:
 		return
-	var s := Time.get_ticks_msec() / 1000.0 - _lit
+	_lit += dt
+	var s := _lit
 	_mat.set_shader_parameter("t", s)
 	_mat.set_shader_parameter("hot", clampf(1.0 - (s - FILLS) / THINS, 0.0, 1.0))
 
@@ -454,7 +472,7 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 		preload("res://scripts/home_light.gd")._made()
 		_mat.set_shader_parameter("inks", preload("res://scripts/home_light.gd")._tex["inks"])
 	_layer.visible = true
-	_lit = Time.get_ticks_msec() / 1000.0
+	_lit = 0.0
 	var far := _set_mid(from)
 	await _run(FILLS, func(k: float) -> void: _mat.set_shader_parameter("reach", far * k * k))
 	_hold(true)
@@ -508,16 +526,13 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 	going = false
 
 
-## `secs` of the clock on the wall, a frame of it never longer than a twentieth: what was late is not leapt over.
+## `secs` of the game's clock, a frame of it never longer than a twentieth: what was late is not leapt over.
 func _run(secs: float, tell: Callable) -> void:
 	var s := 0.0
-	var was := Time.get_ticks_usec()
 	while s < secs:
 		tell.call(s / secs)
 		await get_tree().process_frame
-		var now := Time.get_ticks_usec()
-		s += minf((now - was) / 1000000.0, 0.05)
-		was = now
+		s += clampf(get_process_delta_time(), 0.001, 0.05)
 	tell.call(1.0)
 
 

@@ -4227,7 +4227,7 @@ func after_this(what: Callable) -> void:
 
 ## By the waypoint (waypoint.gd): no curtain, its column of light hides him; the place laid out, he comes out of its light.
 func go_warp(where: String) -> void:
-	if _going:
+	if _going and not Ahead.cut:
 		return
 	await _build(where, "way")
 	# (ONE FLOOR IS ONE RUN: no dais at the floor's start: the light he came by closes behind him: home_way.gd arrive)
@@ -4374,8 +4374,8 @@ func _into_light() -> void:
 
 
 func _lay_home() -> void:
-	_going = false
 	await go_warp(home_place())
+	_going = false
 	hero.visible = true
 	if town != null and town.way_out != null:
 		town.way_out.home()
@@ -4389,7 +4389,6 @@ func _out_of() -> Vector2:
 
 
 func _lay_level() -> void:
-	_going = false
 	hero.visible = true
 	hero.scene_pace = 0.0
 	sfx.play("portal")
@@ -4397,6 +4396,7 @@ func _lay_level() -> void:
 		await go_endless()
 	else:
 		await go_warp("floor%d" % way_down())
+	_going = false
 
 
 ## (THE PORTAL RUN: portal_town.gd) The wheel's light has him: the screen fills with it, and out of it he comes into the level.
@@ -4404,7 +4404,8 @@ func go_portal() -> void:
 	if _going:
 		return
 	_going = true
-	if Ahead.on(self) and not (endless > 0 and at_last_hall()):
+	# (the last hall is come to by its own way, go_final)
+	if Ahead.on(self) and not (endless > 0 and (at_last_hall() or PortalRun.last_hall(self))):
 		await ahead.trip(town.portal.middle(), _lay_level, _out_of)
 		return
 	var was := Color(_curtain.color, 0.0)
@@ -4433,6 +4434,8 @@ func go_portal() -> void:
 
 ## (THE PORTAL RUN) Whether he is on his way through the portal, there or back, or is being spoken to: no page opens by itself then.
 func portal_busy() -> bool:
+	if ahead != null and ahead.going:
+		return true
 	if home_way != null and is_instance_valid(home_way) and home_way.state == "taking":
 		return true
 	if town == null or not is_instance_valid(town) or town.way_out == null:
@@ -8307,6 +8310,9 @@ func _click(at: Vector2) -> void:
 
 
 func _wait(s: float) -> void:
+	# (a check that has sent him through the portal looks at nothing before he is there: portal_ahead.gd)
+	while ahead != null and ahead.going:
+		await get_tree().process_frame
 	await get_tree().create_timer(s).timeout
 
 
