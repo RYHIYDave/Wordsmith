@@ -375,6 +375,12 @@ func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) 
 		sounds.pop_front()
 
 
+## (roll.gd, free_roll.gd) His own roll's sound, where there is one: as_roll, cn_roll, gl_roll, cl_roll, ss_roll.
+func rolls_with() -> String:
+	var own_: String = "%s_roll" % SOUND_OF[h.cls]
+	return own_ if not h.sfx._takes_of(own_).is_empty() else ""
+
+
 ## (MOMENTS THAT MAKE NO SOUND TODAY, each with a name that waits for one: what the kit tells of itself, `t` and, for the ward, `what`)
 const SILENT := {"ncRise": "nc_dead_up", "ncCharge": "nc_dead_sent", "ncGone": "nc_dead_gone", "ncClimb": "nc_dead_climb", "ncStrike": "nc_dead_strike", "ncSwap": "nc_swap",
 	"glStylish": "gl_stylish", "clWard hit": "cl_ward_caught", "clWard broken": "cl_ward_broken", "ssHit": "ss_hit"}
