@@ -1273,6 +1273,8 @@ func _ring(m, was: float, dt: float, hero) -> void:
 		e.flare = clampf((pt - float(RING["leaps"]) + 0.45) / 0.4, 0.0, 1.0)
 		# (while his back is seen his head is down)
 		e.mum = pt > float(RING["tells"]) + 0.5 and pt < float(RING["sinks"]) + 0.1
+		# (it goes through the mist before his muzzle: two white jets on the dark ice)
+		ground.snort = e.blown()
 	_fin = smoothstep(float(RING["fin"]), float(RING["fin"]) + 0.22, pt) * (1.0 - smoothstep(float(RING["sinks"]) - 0.2, float(RING["sinks"]), pt))
 	if pt > float(RING["tells"]) - 0.4 and (ground.cut_now(here, float(RING["near"])) or _struck_now()):
 		_found(m, hero)

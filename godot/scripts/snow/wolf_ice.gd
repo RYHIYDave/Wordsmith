@@ -532,59 +532,12 @@ func rags_at(at_: Vector2) -> Rags:
 	return b
 
 
-## HIS BREATH AS HE HOWLS stands in the cold over him: puff after puff out of his jaws, small and quick there, opening as they rise, torn at their edge, and gone. `at_`: between his jaws, on
-## the screen; `s`: which way they point.
+## HIS BREATH AS HE HOWLS: one torn plume (snow/wolf_breath.gd). `at_`: between his jaws, on the screen; `s`: which way they point.
 func breath(at_: Vector2, s: float) -> void:
-	var b := Plume.new()
-	for i in 34:
-		b.all.append([0.055 * i, Vector2(s * randf_range(4.0, 40.0), -randf_range(92.0, 150.0) * (1.0 - 0.35 * i / 34.0)), randf_range(4.5, 9.0), randf() * 100.0, randf_range(0.85, 1.35)])
-	b.position = at_.round()
+	var b = preload("res://scripts/snow/wolf_breath.gd").new()
 	b.z_index = 1
 	lake.stands.add_child(b)
-
-
-class Plume extends Node2D:
-	var t := 0.0
-	var all: Array = []
-
-	func _process(dt: float) -> void:
-		t += dt
-		queue_redraw()
-		if t > float(all[-1][0]) + float(all[-1][4]):
-			queue_free()
-
-	func _draw() -> void:
-		# (the oldest, uppermost, first)
-		for q in all:
-			var a: float = t - float(q[0])
-			var u := a / float(q[4])
-			if u <= 0.0 or u >= 1.0:
-				continue
-			var slow := (1.0 - exp(-1.7 * a)) / 1.7
-			var p := (q[1] as Vector2) * slow + Vector2(7.0 * sin(float(q[3]) + a * 2.2) * u, 0)
-			var r := float(q[2]) * (0.7 + 2.0 * minf(u, 0.65)) * (1.0 - 0.85 * smoothstep(0.62, 1.0, u))
-			_puff(p.round(), r, float(q[3]))
-
-	func _puff(p: Vector2, r: float, own: float) -> void:
-		var pts := PackedVector2Array()
-		var lit := PackedVector2Array()
-		for i in 9:
-			var w := i * TAU / 9.0
-			var k := 0.68 + 0.5 * fposmod(sin(own * 12.9 + i * 78.2) * 43758.5, 1.0)
-			pts.append((p + Vector2(cos(w) * r * 1.25, sin(w) * r) * k).round())
-			lit.append((p + Vector2(cos(w) * r * 0.86, sin(w) * r * 0.62) * k + Vector2(-0.22, -0.26) * r).round())
-		_poly(pts, Color("#9aa9d8"))
-		_poly(lit, Color("#e4ebfb"))
-
-	func _poly(pts: PackedVector2Array, c: Color) -> void:
-		var q := PackedVector2Array()
-		for p in pts:
-			if q.is_empty() or q[-1] != p:
-				q.append(p)
-		if q.size() > 2 and q[0] == q[-1]:
-			q.remove_at(q.size() - 1)
-		if q.size() > 2 and not Geometry2D.triangulate_polygon(q).is_empty():
-			draw_colored_polygon(q, c)
+	b.howls(at_, s)
 
 
 # --- the fall ---

@@ -31,6 +31,7 @@ uniform vec2 span;
 uniform float have = 1.0;
 uniform float high = 1.0;
 uniform float clock = 0.0;
+uniform vec4 snort = vec4(0.0);
 varying vec2 w;
 const vec2 SIZE = vec2(320.0, 96.0);
 const float FOOT = 60.0;
@@ -54,8 +55,11 @@ void fragment() {
 	if (q.x < 1 || q.y < 1 || q.x >= int(SIZE.x) - 1 || q.y >= int(SIZE.y) - 1) discard;
 	vec2 t = texelFetch(tongues, ivec2(cell) + q, 0).rg;
 	if (t.r <= 0.0) discard;
-	// (cut or parted, on the ice where it stands)
-	float whole = clamp((texture(cuts, (vec2(p.x, at.y + line) - org) / span).r - 0.16) / 0.66, 0.0, 1.0);
+	// (cut or parted, on the ice where it stands: every thread of it at its own length, so that its side is torn and never straight)
+	float torn = (t.g - 0.5) * 52.0;
+	float whole = clamp((texture(cuts, (vec2(p.x + torn, at.y + line) - org) / span).r - 0.16) / 0.66, 0.0, 1.0);
+	// (and what his breath blows apart, right where one sees it)
+	if (snort.w > 0.0) whole *= 1.0 - snort.w * (1.0 - smoothstep(0.62, 1.12, length((p - snort.xy) / vec2(snort.z, snort.z * 0.52)) + (t.g - 0.5) * 0.5));
 	float d = t.r - (1.0 - have * whole);
 	if (d <= 0.0) discard;
 	int k = d > 0.5 ? 2 : d > 0.24 ? 1 : 0;
@@ -173,6 +177,8 @@ class Bank extends RefCounted:
 			q[0].material.set_shader_parameter("have", much)
 			q[0].material.set_shader_parameter("high", tall + rise / 26.0)
 			q[0].material.set_shader_parameter("clock", clock + float(q[3]) * 9.0)
+			if of.snort.w > 0.0 or of._snorted:
+				q[0].material.set_shader_parameter("snort", of.snort)
 
 	## Does it lie over `p` (world), its field drawn in by `less` dots?
 	func over(p: Vector2, less := 0.0) -> bool:
@@ -260,7 +266,13 @@ func _process(dt: float) -> void:
 	for b in banks:
 		b.step(dt)
 		b.lay(t)
+	_snorted = snort.w > 0.0
 	_paint.queue_redraw()
+
+
+## WHAT HIS BREATH BLOWS APART in the ring of eyes: where on the screen, how broad (half of it, dots), how much, 0 to 1 (act1/wolf_hunt.gd).
+var snort := Vector4.ZERO
+var _snorted := false
 
 
 ## THE BANK HE IS IN holds together about him, till he bursts out of it: what the hero cuts into it is small, and closed again before one has seen it. (His eyes are low in it, and never over
@@ -286,6 +298,7 @@ func lane(a: Vector2, b: Vector2, r: float, stay := OPEN, whose = null) -> void:
 ## Before the wolf says what it does this frame (act1/wolf_hunt.gd).
 func fresh() -> void:
 	parted.clear()
+	snort = Vector4.ZERO
 
 
 ## The bank nearest to `p`, of those that lie whole and are not called.
