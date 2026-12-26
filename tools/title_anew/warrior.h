@@ -1,7 +1,9 @@
 // THE WARRIOR, LARGE (his approved picture: godot/assets/heroes/warrior-anew*): beaked helm with its low crest and point, round shoulder plates, red coat in
 // pointed strips, wine-red scarf, mail sleeves, brown cuffs, a pouch, his great sword with its cyan blade. He faces +z; his left is +x.
 #pragma once
+#include "scene.h"
 #include "kit.h"
+#include "life.h"
 
 struct Skel { V hip{0, .93f, 0}, waist{0, 1.08f, 0}, chest{0, 1.32f, 0}, neck{0, 1.49f, 0}, head{0, 1.665f, .015f}; V shL{.215f, 1.435f, 0}, elL, haL, shR{-.215f, 1.435f, 0}, elR, haR; V hiL{.10f, .90f, 0}, knL, anL, toL, hiR{-.10f, .90f, 0}, knR, anR, toR; };
 
@@ -52,36 +54,44 @@ inline void warSword(Put &P, V hilt, V tip, V face, F glow = 0) {
   R("strap", {0, .1f, 0}, {.05f, .13f, .05f}, [](V p) { return cyl(p, {0, 0, 0}, .018f + .003f * std::sin(p.y * 130), .015f, .205f); }, [](V p, Surf &s) { if (fr(p.y * 24 + p.x * 9) < .35f) s.v -= 1.6f; });
   R("plate", {0, 0, 0}, {.06f, .06f, .06f}, [](V p) { return ell(p, {0, -.006f, 0}, {.032f, .028f, .024f}); });
 }
-/** From behind, before the light, a fist on his hip; scarf and strips are drawn to where it comes from. */
+/** From behind, before the light, a fist on his hip; scarf and strips are drawn to where it comes from.
+ *  He is alive (life.h): `load` his weight goes over onto his right foot, hips first, then breast and head, the left knee gives; `bre` his breath; `up` he looks up.
+ *  Its parts, for pictures of their own: "legs", "skirt", "upper", "scarf". */
 inline void warriorBefore(Scene &S, T t) {
+  const Life &A = LIFE; const F Lo = A.load; const V hp{-.056f * Lo, -.004f * std::sin(Lo * PI), 0}, cs{-.030f * Lo, .013f * A.bre, -.016f * A.up}, nc{-.022f * Lo, .013f * A.bre, -.026f * A.up};
   Put P(S, t); Skel k; k.knL = {.165f, .51f, .10f}; k.anL = {.205f, .10f, .09f}; k.toL = {.27f, 0, .30f}; k.knR = {-.155f, .50f, .0f}; k.anR = {-.185f, .10f, -.11f}; k.toR = {-.30f, 0, .05f};
-  k.haL = {.215f, 1.045f, -.045f}; k.elL = bend(k.shL, k.haL, .31f, .29f, {1, .10f, -.30f}); k.haR = {-.375f, .90f, .07f}; k.elR = bend(k.shR, k.haR, .31f, .29f, {-.75f, 0, -.7f});
-  warLeg(P, k.hiL, k.knL, k.anL, k.toL, {.25f, 0, 1}); warLeg(P, k.hiR, k.knR, k.anR, k.toR, {-.4f, 0, 1});
+  k.hiL += hp + V{0, -.016f * Lo, 0}; k.hiR += hp + V{0, .010f * Lo, 0}; k.knL += hp * .42f + V{.016f * Lo, -.008f * Lo, .050f * Lo}; k.knR += hp * .50f; k.shL += cs + V{0, .012f * Lo, 0}; k.shR += cs + V{0, -.013f * Lo, 0}; k.head += V{-.013f * Lo, .012f * A.bre - .010f * A.up, -.040f * A.up};
+  k.haL = V{.215f, 1.045f, -.045f} + hp + V{0, -.012f * Lo, 0}; k.elL = bend(k.shL, k.haL, .31f, .29f, {1, .10f - .16f * Lo, -.30f + .22f * Lo}); k.haR = V{-.375f, .90f, .07f} + cs * .9f + V{-.010f * Lo, -.012f * Lo, .030f * std::sin(Lo * PI)}; k.elR = bend(k.shR, k.haR, .31f, .29f, {-.75f, 0, -.7f});
+  PARTS(S, "legs"); warLeg(P, k.hiL, k.knL, k.anL, k.toL, {.25f, 0, 1}); warLeg(P, k.hiR, k.knR, k.anR, k.toR, {-.4f, 0, 1});
   // THE COAT: one piece over chest and back, its folds drawn in to the belt
-  P("red", {0, 1.27f, 0}, {.32f, .32f, .26f}, [](V p) { F y = p.y, u = cl((y - 1.03f) / .42f), a = std::atan2(p.x, -p.z); F w = mix(.172f, .232f, ss(0, .75f, u)) - .05f * ss(.82f, 1.05f, u), d = mix(.128f, .150f, ss(0, .7f, u)) - .03f * ss(.8f, 1.05f, u); F fo = (1 - u) * .011f * std::sin(a * 9 + 1.3f) + .007f * std::sin(a * 5 + y * 6); F r = std::pow(std::pow(ab(p.x) / w, 2.4f) + std::pow(ab(p.z) / d, 2.4f), 1 / 2.4f); return mx((r - 1) * d * .85f - fo, 1.02f - y, y - 1.50f); },
-    [](V p, Surf &s) { if (ab(p.x + .004f) < .006f) s.v -= 1.3f; else if (p.x > 0 && p.x < .012f) s.v += .5f; if (ab(p.y - 1.40f + .5f * p.x * p.x) < .005f) s.v -= 1.1f; });
+  PARTS(S, "upper"); auto coat = [=](V p) { F u = ss(1.04f, 1.42f, p.y); return p - V{mix(hp.x, cs.x, u), mix(hp.y, cs.y, u), cs.z * u}; };
+  P("red", {0, 1.27f, 0}, {.36f, .34f, .28f}, [=](V p) { p = coat(p); F y = p.y, u = cl((y - 1.03f) / .42f), a = std::atan2(p.x, -p.z); F w = mix(.172f, .232f, ss(0, .75f, u)) - .05f * ss(.82f, 1.05f, u), d = mix(.128f, .150f, ss(0, .7f, u)) - .03f * ss(.8f, 1.05f, u); F fo = (1 - u) * .011f * std::sin(a * 9 + 1.3f) + .007f * std::sin(a * 5 + y * 6); F r = std::pow(std::pow(ab(p.x) / w, 2.4f) + std::pow(ab(p.z) / d, 2.4f), 1 / 2.4f); return mx((r - 1) * d * .85f - fo, 1.02f - y, y - 1.50f); },
+    [=](V p, Surf &s) { p = coat(p); if (ab(p.x + .004f) < .006f) s.v -= 1.3f; else if (p.x > 0 && p.x < .012f) s.v += .5f; if (ab(p.y - 1.40f + .5f * p.x * p.x) < .005f) s.v -= 1.1f; });
   // (the belt, its pouch, the strap of his sword over the back)
-  P("belt", {0, 1.05f, 0}, {.26f, .06f, .22f}, [](V p) { F r = std::hypot(p.x / 1.32f, p.z) - .137f; return mx(ab(r) - .010f, ab(p.y - 1.045f + .03f * p.x) - .022f); }, [](V p, Surf &s) { if (ab(p.y - 1.045f + .03f * p.x) > .015f) s.v -= .8f; });
-  P("strap", {.12f, 1.0f, -.15f}, {.09f, .1f, .08f}, [](V p) { F d = rbox(p, {.115f, .985f, -.155f}, {.052f, .056f, .034f}, .016f); return mn(d, rbox(p, {.115f, 1.012f, -.163f}, {.057f, .030f, .034f}, .012f)); }, [](V p, Surf &s) { if (ab(p.x - .115f) < .008f && p.y < 1.0f && p.y > .97f) { s.m = -2; s.v = 1.5f; } });
-  P("strap", {0, 1.27f, -.1f}, {.3f, .3f, .12f}, [](V p) { F e = (p.x + .17f) * .55f + (p.y - 1.42f) * .835f * 1.0f; F d = p.x * .30f; (void)d; F r = std::pow(std::pow(ab(p.x) / .240f, 2.4f) + std::pow(ab(p.z) / .163f, 2.4f), 1 / 2.4f); return mx((r - 1) * .13f, ab(e) - .020f, p.z, p.y - 1.5f); }, [](V p, Surf &s) { F e = (p.x + .17f) * .55f + (p.y - 1.42f) * .835f; if (ab(ab(e) - .014f) < .004f) s.v -= 1.3f; });
-  // THE STRIPS: seven pointed ones, one over the next, blown toward the light
-  for (int i = 0; i < 8; i++) { F a = (i * 45 + 12) * D2R, sx = std::sin(a), sz = -std::cos(a); F bk = mx(0, -sz); V o{sx, 0, sz}, ac{-sz * -1, 0, -sx}; ac = nrm(cross({0, 1, 0}, o)); F fl = .11f + .05f * h1(i, 31); V b{sx * .180f, 1.035f, sz * .140f}, d{-.075f - .05f * h1(i, 32), 0, .05f + .05f * bk}; F ln = .40f + .05f * h1(i, 33) + .02f * bk;
-    Strip st = strip({b, b + o * (fl * .55f) + V{0, -ln * .33f, 0} + d * .25f, b + o * (fl * .95f) + V{0, -ln * .68f, 0} + d * .75f, b + o * (fl * 1.05f) + V{0, -ln, 0} + d * 1.7f}, {ac, ac, nrm(ac + V{0, .18f, 0})}, [i](F t) { F w = .070f + .038f * t; return t > .80f ? w * (1 - (t - .80f) / .20f * .93f) : w; }, .007f, [i](F u, F t) { return .016f * std::sin(u * 3.4f + i * 1.7f + t * 1.5f) * (.3f + t); });
-    cloth(P, "red", st, [i](V, Surf &) {}); }
+  Put Hp(S, t * at(hp)), Cs(S, t * at(cs)), Nk(S, t * at(nc));
+  Hp("belt", {0, 1.05f, 0}, {.26f, .06f, .22f}, [](V p) { F r = std::hypot(p.x / 1.32f, p.z) - .137f; return mx(ab(r) - .010f, ab(p.y - 1.045f + .03f * p.x) - .022f); }, [](V p, Surf &s) { if (ab(p.y - 1.045f + .03f * p.x) > .015f) s.v -= .8f; });
+  Hp("strap", {.12f, 1.0f, -.15f}, {.09f, .1f, .08f}, [](V p) { F d = rbox(p, {.115f, .985f, -.155f}, {.052f, .056f, .034f}, .016f); return mn(d, rbox(p, {.115f, 1.012f, -.163f}, {.057f, .030f, .034f}, .012f)); }, [](V p, Surf &s) { if (ab(p.x - .115f) < .008f && p.y < 1.0f && p.y > .97f) { s.m = -2; s.v = 1.5f; } });
+  Cs("strap", {0, 1.27f, -.1f}, {.3f, .3f, .12f}, [](V p) { F e = (p.x + .17f) * .55f + (p.y - 1.42f) * .835f * 1.0f; F d = p.x * .30f; (void)d; F r = std::pow(std::pow(ab(p.x) / .240f, 2.4f) + std::pow(ab(p.z) / .163f, 2.4f), 1 / 2.4f); return mx((r - 1) * .13f, ab(e) - .020f, p.z, p.y - 1.5f); }, [](V p, Surf &s) { F e = (p.x + .17f) * .55f + (p.y - 1.42f) * .835f; if (ab(ab(e) - .014f) < .004f) s.v -= 1.3f; });
+  // THE STRIPS: seven pointed ones, one over the next, blown toward the light; the wind runs through them from one side to the other
+  PARTS(S, "skirt");
+  for (int i = 0; i < 8; i++) { F a = (i * 45 + 12) * D2R, sx = std::sin(a), sz = -std::cos(a); F bk = mx(0, -sz); V o{sx, 0, sz}, ac{-sz * -1, 0, -sx}; ac = nrm(cross({0, 1, 0}, o)); F fl = .11f + .05f * h1(i, 31); const F f0 = h1(i, 34) * .16f - i * .11f, g1 = .62f * osc(A.skirt, 2, f0) + .36f * osc(A.skirt, 3, f0 + .4f) + .20f * osc(A.skirt, 5, h1(i, 35)), g2 = .7f * osc(A.skirt, 2, f0 + .22f) + .3f * osc(A.skirt, 5, h1(i, 36)); V b{sx * .180f, 1.035f, sz * .140f}, d{-.075f - .05f * h1(i, 32) - .046f * g1, .012f * g2, .05f + .05f * bk + .030f * g2}; fl *= 1 + .20f * g2; F ln = .40f + .05f * h1(i, 33) + .02f * bk;
+    Strip st = strip({b, b + o * (fl * .55f) + V{0, -ln * .33f, 0} + d * .25f, b + o * (fl * .95f) + V{0, -ln * .68f, 0} + d * .75f, b + o * (fl * 1.05f) + V{0, -ln, 0} + d * 1.7f}, {ac, ac, nrm(ac + V{0, .18f, 0})}, [i](F t) { F w = .070f + .038f * t; return t > .80f ? w * (1 - (t - .80f) / .20f * .93f) : w; }, .007f, [i](F u, F t) { return .016f * std::sin(u * 3.4f + i * 1.7f + t * 1.5f - TAU * 2 * LIFE.skirt) * (.3f + t); });
+    cloth(Hp, "red", st, [i](V, Surf &) {}); }
   // (his mail under it)
-  P("mail", {0, .92f, 0}, {.22f, .14f, .18f}, [](V p) { return ell(p, {0, .93f, 0}, {.175f, .12f, .135f}); });
-  warArm(P, k.shL, k.elL, k.haL, {.3f, .5f, -1}); warArm(P, k.shR, k.elR, k.haR, {-1, 0, -.3f});
+  PARTS(S, "legs"); Hp("mail", {0, .92f, 0}, {.22f, .14f, .18f}, [](V p) { return ell(p, {0, .93f, 0}, {.175f, .12f, .135f}); });
+  PARTS(S, "upper"); warArm(P, k.shL, k.elL, k.haL, {.3f, .5f, -1}); warArm(P, k.shR, k.elR, k.haR, {-1, 0, -.3f});
   Hand h; h.c[0] = .3f; h.c[1] = .36f; h.c[2] = .42f; h.c[3] = .5f; h.thumb = .5f; hand(P, "strap", k.haR, {-.02f, -1, .12f}, {-1, 0, -.2f}, -1, h, 1.12f);
   Hand g; g.c[0] = .80f; g.c[1] = .84f; g.c[2] = .88f; g.c[3] = .92f; g.thumb = .6f; hand(P, "strap", k.haL, {-.75f, -.35f, .55f}, {.35f, .55f, -.75f}, 1, g, 1.12f);
   warShoulder(P, k.shL + V{.035f, .012f, 0}, {1, .22f, -.12f}, {-.25f, 1, 0}); warShoulder(P, k.shR + V{-.02f, .0f, 0}, {-1, .1f, -.1f}, {.1f, 1, 0});
-  T hd = turn(-14, -34, 6); warHelm(P, k.head, hd);
+  T hd = turn(-14 - 27 * A.up, -34 + 4 * A.up, 6 - 2.5f * Lo); warHelm(P, k.head, hd);
   // THE SCARF: round his neck in three thick turns, its two ends out toward the light
-  P("scarf", {0, 1.50f, 0}, {.26f, .14f, .24f}, [](V p) { F d = 1e9f; for (int i = 0; i < 3; i++) { F y = 1.462f + .034f * i, r = .142f - .012f * i, a = std::atan2(p.x, p.z); F yy = y + .014f * std::sin(a + i * 2.1f) + .008f * std::sin(a * 3 + i); F q = std::hypot(std::hypot(p.x, p.z * 1.05f) - r, (p.y - yy) * 1.0f) - .030f - .005f * std::sin(a * 6 + i * 2); d = i ? smin(d, q, .008f) : q; } return d * .8f; }, [](V p, Surf &s) { F a = std::atan2(p.x, p.z); if (fr(a * 2.1f + p.y * 22) < .16f) s.v -= 1.2f; });
+  Nk("scarf", {0, 1.50f, 0}, {.26f, .14f, .24f}, [](V p) { F d = 1e9f; for (int i = 0; i < 3; i++) { F y = 1.462f + .034f * i, r = .142f - .012f * i, a = std::atan2(p.x, p.z); F yy = y + .014f * std::sin(a + i * 2.1f) + .008f * std::sin(a * 3 + i); F q = std::hypot(std::hypot(p.x, p.z * 1.05f) - r, (p.y - yy) * 1.0f) - .030f - .005f * std::sin(a * 6 + i * 2); d = i ? smin(d, q, .008f) : q; } return d * .8f; }, [](V p, Surf &s) { F a = std::atan2(p.x, p.z); if (fr(a * 2.1f + p.y * 22) < .16f) s.v -= 1.2f; });
   // (two ends, thin cloth: broad, in deep folds, the light comes through; frayed)
-  auto tail = [&](vector<V> way, F w0, F w1, int sd) { Strip st = strip(way, {{0, 1, .15f}, {.1f, 1, -.45f}, {.1f, .8f, .7f}, {-.2f, 1, -.3f}, {.1f, .9f, .5f}}, [=](F t) { F q = mix(w0, w1, std::pow(t, .8f)); return q * (t > .90f ? 1 - .55f * (t - .90f) / .10f : 1); }, .006f, [sd](F u, F t) { return .034f * std::sin(u * 3.4f + t * 13 + sd) * (.25f + t) + .016f * std::sin(u * 7 - t * 17); }, 30);
-    cloth(P, "scarf", st, [st, sd](V p, Surf &s) { F u, t; stripD(st, p, &u, &t); F k = std::sin(u * 3.4f + t * 13 + sd); s.v += 2.7f + (k > .55f ? 1.2f : k < -.5f ? -1.3f : 0) + 1.0f * t; if (ab(u) > .84f) s.v += .9f; s.edge = 0; }); };
+  PARTS(S, "scarf");
+  auto tail = [&](vector<V> way, F w0, F w1, int sd) { const F q0 = sd * .13f, gust = 1 + .22f * osc(A.scarf, 1, .1f); for (size_t j = 1; j < way.size(); j++) { F s = j / F(way.size() - 1), a = .122f * std::pow(s, 1.05f) * gust; way[j] += V{-.34f * a * osc(A.scarf, 2, .3f - 1.0f * s + q0), a * (.74f * osc(A.scarf, 2, -.95f * s + q0) + .40f * osc(A.scarf, 3, .3f - 1.55f * s + q0) + .12f * osc(A.scarf, 5, -2.2f * s)), a * (.60f * osc(A.scarf, 2, .25f - .95f * s + q0) + .36f * osc(A.scarf, 3, .1f - 1.6f * s))}; } Strip st = strip(way, {{0, 1, .15f}, {.1f, 1, -.45f}, {.1f, .8f, .7f}, {-.2f, 1, -.3f}, {.1f, .9f, .5f}}, [=](F t) { F q = mix(w0, w1, std::pow(t, .8f)); return q * (t > .90f ? 1 - .55f * (t - .90f) / .10f : 1); }, .006f, [sd](F u, F t) { const F w = TAU * LIFE.scarf; return .034f * std::sin(u * 3.4f + t * 13 + sd - 3 * w) * (.25f + t) + .016f * std::sin(u * 7 - t * 17 + 4 * w); }, 30);
+    cloth(Nk, "scarf", st, [st, sd](V p, Surf &s) { F u, t; stripD(st, p, &u, &t); F k = std::sin(u * 3.4f + t * 13 + sd - 3 * TAU * LIFE.scarf); s.v += 2.7f + (k > .55f ? 1.2f : k < -.5f ? -1.3f : 0) + 1.0f * t; if (ab(u) > .84f) s.v += .9f; s.edge = 0; }); };
   tail({{-.05f, 1.51f, -.13f}, {-.27f, 1.50f, -.10f}, {-.52f, 1.66f, .02f}, {-.80f, 1.56f, .16f}, {-1.08f, 1.76f, .32f}, {-1.36f, 1.70f, .44f}, {-1.60f, 1.86f, .54f}}, .050f, .135f, 1);
   tail({{-.04f, 1.47f, -.14f}, {-.22f, 1.42f, -.13f}, {-.44f, 1.47f, -.02f}, {-.68f, 1.33f, .10f}, {-.96f, 1.43f, .22f}}, .045f, .100f, 4);
   // HIS SWORD on his back
-  warSword(P, {-.335f, 1.735f, -.20f}, {.36f, .56f, -.215f}, {0, .05f, -1});
+  PARTS(S, "upper"); warSword(P, V{-.335f, 1.735f, -.20f} + cs + V{.004f * Lo, 0, 0}, V{.36f, .56f, -.215f} + mix(cs, hp, .55f) + V{-.010f * Lo, 0, .008f * A.up}, {0, .05f, -1});
 }

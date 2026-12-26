@@ -53,12 +53,12 @@ inline void letter(Scene &S, const Letter &L, T t, F rune = 1, F heat = 0, F dee
  *  each letter on chains of its own. `h` how high a letter is; the name's middle (`left`: its left end) at 0 of t, its foot at y 0; `up` how far the chains go;
  *  from, to: which of the nine; `heat`: how hot each still is (picture 3 has its last two so); `fat`: every stroke that much wider on both sides; `hooks`: where
  *  the chains end, one after another, if not far above. Given back: where the O's middle is, and how wide it all is. */
-struct LogoSay { int from = 0, to = 9; F deep = .10f, wide = .026f, fat = 0, up = 4, link = 1; bool left = false; vector<F> heat; vector<P2> hooks; };
+struct LogoSay { int from = 0, to = 9; F deep = .10f, wide = .026f, fat = 0, up = 4, link = 1; bool left = false; vector<F> heat; vector<P2> hooks; int each = 0; }; // (each: every letter, its chains too, is somebody of its own: from this number on)
 struct Logo { V o; F w = 0; };
 inline Logo logo(Scene &S, T t0, F h, const LogoSay &q = {}) {
   const F k = h / 75, u = h * .504f, gap = 3.6f * k, wide = .82f; Logo r; F widths[9]; F sum = -gap; int i = -1; for (auto &L : letters()) { i++; widths[i] = L.c == 'O' ? 94 * k : L.c == 'I' ? L.w * h : L.w * h * wide; if (i >= q.from && i < q.to) sum += widths[i] + gap; }
   Put P(S, t0); F x = q.left ? 0 : -sum / 2; i = -1; size_t hk = 0; auto end = [&](V d) { return hk < q.hooks.size() ? V{q.hooks[hk].x * h, q.hooks[hk++].y * h, d.z} : d; };
-  for (auto &L : letters()) { i++; if (i < q.from || i >= q.to) continue;
+  for (auto &L : letters()) { i++; if (i < q.from || i >= q.to) continue; if (q.each) S.who = q.each + i;
     const bool O = L.c == 'O'; const F hh = O ? 100 * k : h, y0 = O ? -14 * k : (h1(i, 5) - .5f) * 5 * k, tilt = i == 5 ? -4.f : (h1(i, 6) - .5f) * 1.6f, sx = widths[i] / (L.w * hh), hot = i < (int)q.heat.size() ? q.heat[i] : 0.f;
     T t = at({x + widths[i] / 2, y0 + hh / 2, 0}) * turn(0, 0, tilt);
     // (narrowed: the letter's own x is drawn together; its thickness stays)

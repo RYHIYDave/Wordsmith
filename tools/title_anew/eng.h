@@ -330,3 +330,5 @@ inline void keep(const string &file, const Render &r, const vector<RGB> &c) {
   for (int i = 0; i < r.W * r.H; i++) { float p = r.D[i].z; fwrite(&p, 4, 1, f); }
   fclose(f);
 }
+/** How much of each dot's light is of which kind (fire, cyan, the place's), and how much of each it would take were there more: three numbers a dot, 0 to 255. */
+inline void keepLight(const string &file, const Render &r) { FILE *f = fopen((file + ".lit").c_str(), "wb"); for (int i = 0; i < r.W * r.H; i++) { const Dot &d = r.D[i]; uint8_t q[3] = {0, 0, 0}; if (d.part >= 0 && d.glow < 0) { q[0] = (uint8_t)cl(d.w[1] * 255 + .5f, 0, 255); q[1] = (uint8_t)cl(d.w[2] * 255 + .5f, 0, 255); q[2] = (uint8_t)cl(d.w[3] * 255 + .5f, 0, 255); } fwrite(q, 1, 3, f); } fclose(f); }
