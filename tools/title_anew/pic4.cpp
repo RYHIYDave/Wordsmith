@@ -1,7 +1,7 @@
 // THE WHOLE MOUNTAIN, its near part: the castle's broken wall by night, a fire on it, four round the fire; to the right the wall ends, and those who sat here
 // before have their markers on what is left of it. What lies beyond is pic4a.cpp, the sky over4.py. The dots of the phone: x = 316.5 + 54 X, at z 0.
 #include "scene.h"
-#include "four.h"
+#include "necromancer.h"
 #include "letters.h"
 #include "loot.h"
 F CX(F px, F z = 0) { return (px - 316.5f) * (9 - z) / 486; } F CY(F py, F z = 0) { return 1.5f + (141 - py) * (9 - z) / 486; }
@@ -11,7 +11,7 @@ F courseEnd(int k) { F L = .62f + .22f * h1(k, 21), off = h1(k, 22) * L, lim = 1
 F joint(F x, F y, int s, int &id, F co = CO, F len = .62f) { int k = (int)std::floor(y / co); F L = len + .22f * h1(k, 21 + s), off = h1(k, 22 + s) * L; int i = (int)std::floor((x + off) / L); id = i * 131 + k * 977 + s; F u = fr((x + off) / L) * L, v = fr(y / co) * co; return mn(mn(u, L - u), mn(v, co - v)); }
 void stoneFace(Surf &s, V p, int id, F e, F k = 1) { s.v += (h1(id, 31) - .5f) * 1.5f * k; if (e < .020f) s.v -= 1.6f; else if (e < .055f) s.v += .5f; F n = n3(p * 6.5f, 32); if (n > .74f) s.v -= 1.0f; else if (n < .24f) s.v += .6f; if (h1(id, 33) > .74f && ab(p.x * .8f + p.y * .5f + p.z * .3f + .05f * std::sin(p.y * 24 + id) - std::floor(p.x * .8f + p.y * .5f + p.z * .3f) - .5f) < .010f) s.v -= 2; }
 int main(int c, char **v) {
-  Args A = args(c, v); Scene S; inks(S); lights(S); fourInks(S); lootInks(S); letterInks(S); S.W = FULLW; S.H = FULLH; bool tall = A.what == "tall";
+  Args A = args(c, v); Scene S; inks(S); lights(S); fourInks(S); necromancerInks(S); lootInks(S); letterInks(S); S.W = FULLW; S.H = FULLH; bool tall = A.what == "tall";
   S.cam.o = {0, 1.5f, 9}; S.cam.f = 486; S.cam.cx = PX + 316.5f; S.cam.cy = PY + 141; S.dotAt = 1 / 54.f; S.aoR = .45f; S.amb0 = .20f; S.amb = {.06f, .26f, .10f}; S.gain = 2.6f; Put P(S);
   { Stuff &q = S.M[S.m("stone")]; q.facet = .11f; q.jit = .35f; q.step = 1.1f; q.tint = .75f; } S.stuff("moss", ramp({"#0c1a2c", "#12283a", "#1a3a44", "#24504e", "#346a58", "#4e8866", "#78aa7c", "#aecca0", "#e4f0cc"})); int mo = S.m("moss");
   // --- THE WALL: its walk, its face, its broken end ---
@@ -21,17 +21,17 @@ int main(int c, char **v) {
   P("stone", {-3.0f, .55f, -1.05f}, {2.8f, .8f, .35f}, [](V p) { F L = .58f; int i = (int)std::floor(p.x / L); F hh = p.x < -3.62f && p.x > -4.95f ? 1.02f : .34f + .34f * std::floor(h1(i, 51) * 2.2f); if (p.x > -1.25f) hh = .34f; int id; F j = joint(p.x, p.y, 3, id, .34f, .58f); F d = mx(mx(p.y - hh, -.05f - p.y), mx(ab(p.z + 1.06f) - .19f, mx(p.x + .72f, -5.6f - p.x))) + .018f * n3(p * 4.6f, 4); return d + mx(.016f - j, 0) * 1.2f; }, [](V p, Surf &s) { int id; F e = joint(p.x, p.y, 3, id, .34f, .58f); stoneFace(s, p, id, e); }, .55f);
   // --- THE STUMP at the left: as high as the picture and higher; an iron ring, a beam out of it, a brace under that ---
   F X0 = CX(8); P("stone", {X0 - 1.7f, 2.6f, -.05f}, {1.9f, 4.4f, 1.35f}, [=](V p) { int id; F side = p.x > X0 - .05f ? 1 : 0; F j = side ? joint(p.z, p.y, 11, id) : joint(p.x, p.y, 9, id); F top = 6.7f + .36f * std::floor(3 * n1(p.x * 1.7f, 9)); F bite = .10f * h1((int)std::floor(p.y / CO), 61); F d = mx(mx(p.x - X0 + bite, p.y - top), mx(ab(p.z + .05f) - 1.12f, mx(-1.4f - p.y, X0 - 3.4f - p.x))) + .022f * n3(p * 4.2f, 6); return d + mx(.018f - j, 0) * 1.2f; }, [=](V p, Surf &s) { int id; F e = s.n.x > .6f ? joint(p.z, p.y, 11, id) : joint(p.x, p.y, 9, id); stoneFace(s, p, id, e); s.take = .42f; if (e < .05f && n2(p.x * 1.1f + p.z, p.y * .7f, 44) > .70f) { s.m = mo; s.v += e < .02f ? 1.2f : 0; } }, .6f);
-  F by = tall ? CY(-50) : CY(9), bx = tall ? CX(296) : CX(284); timber(P, "wood", {X0 - .5f, by, .10f}, {bx, by + .05f, .10f}, {0, 0, 1}, .085f, .085f, 3, .2f); timber(P, "wood", {X0 - .1f, by - .62f, .10f}, {X0 + .72f, by - .03f, .10f}, {0, 0, 1}, .055f, .055f, 5, -.2f);
+  F by = tall ? CY(-18) : CY(7), bx = tall ? CX(404) : CX(345); timber(P, "wood", {X0 - .5f, by, .10f}, {bx, by + .05f, .10f}, {0, 0, 1}, .085f, .085f, 3, .2f); timber(P, "wood", {X0 - .1f, by - .62f, .10f}, {X0 + .72f, by - .03f, .10f}, {0, 0, 1}, .055f, .055f, 5, -.2f);
   for (F f : {.16f, .93f}) { F x = mix(X0, bx, f); rope(P, "rope", {{x - .10f, by - .03f, .20f}, {x - .02f, by + .115f, .21f}, {x + .04f, by + .02f, .215f}, {x + .01f, by - .10f, .20f}}, .022f, 10); }
   // --- THE NAME on its chains ---
-  { S.who = 3; NameSay q; q.gap = .075f; q.wide = .030f; F h = 29.5f / 54; V o = tall ? V{CX(98), CY(16), .10f} : V{CX(42), CY(63), .10f}; if (tall) signTwo(S, at(o), h * 1.22f, by - o.y - h * 1.22f * 1.22f, q); else signboard(S, at(o), h, by - o.y - h * 1.22f, q); S.who = 0; }
+  { S.who = 3; LogoSay q; q.fat = .020f; q.wide = .034f; const F h = (tall ? 45.f : 41.f) / 54, foot = tall ? CY(46) : CY(66); q.up = by - .05f - foot; logo(S, at({tall ? CX(232) : CX(187), foot, .10f}), h, q); S.who = 0; }
   // --- THE FIRE: stones round it, logs, flames ---
   V fi{CX(234, .15f), 0, .15f}; for (int i = 0; i < 11; i++) { F a = i / 11.f * TAU, r = .36f; V b = fi + V{std::sin(a) * r, .03f, std::cos(a) * r * .72f}; F k = .075f + .035f * h1(i, 71); P("stone", b, {.15f, .13f, .13f}, [=](V p) { V q = ry(p - b, a + h1(i, 72)); return cbox(q, {0, 0, 0}, {k * 1.25f, k * .85f, k}, .025f); }, [](V, Surf &s) { s.v -= .3f; }); }
   for (int i = 0; i < 5; i++) { F a = i * 1.257f + .4f; V b = fi + V{std::sin(a) * .27f, .045f, std::cos(a) * .19f}, e = fi + V{-std::sin(a) * .05f, .17f + .03f * i, -std::cos(a) * .04f}; P.limb("wood", {b, e}, {.045f, .038f}, .01f, [=](V p, Surf &s) { F t; along(p, b, e, t); if (t > .45f) { s.m = S.m("ember"); s.glow = 2.0f + 4 * t * n3(p * 17, 5); } else if (fr(p.x * 11 + p.y * 9) < .3f) s.v -= 1.2f; }); }
   { Put Fl(S, at(fi + V{-.01f, .10f, .03f})); flame(Fl, "ember", .25f, .86f, 5); Put F2(S, at(fi + V{.13f, .08f, .10f})); flame(F2, "ember", .10f, .30f, 131); Put F3(S, at(fi + V{-.17f, .08f, .10f})); flame(F3, "ember", .09f, .24f, 117); }
   S.L.push_back({fi + V{0, .52f, .30f}, 5.2f, 1.45f, 1, true}); S.L.push_back({fi + V{0, .85f, .75f}, 1.3f, 1.8f, 1, false});
   // --- THE FOUR ---
-  V b0, b1, fl; S.who = 1; cannoneerSleeps(S, at({CX(tall ? 142 : 116, -.12f), 0, -.12f})); S.who = 2; gladiatorSharpens(S, at({CX(182, .52f), 0, .52f}) * turn(0, 62, 0)); S.who = 4; brawlerTells(S, at({CX(288, -.18f), 0, -.18f}) * turn(0, -18, 0)); S.who = 5; necromancerLooks(S, at({CX(354, .10f), 0, .10f}) * turn(0, 132, 0), b0, b1, fl, false); S.who = 0;
+  V b0, b1, fl; S.who = 1; cannoneerSleeps(S, at({CX(tall ? 142 : 116, -.12f), 0, -.12f})); S.who = 2; gladiatorSharpens(S, at({CX(182, .52f), 0, .52f}) * turn(0, 62, 0)); S.who = 4; brawlerTells(S, at({CX(288, -.18f), 0, -.18f}) * turn(0, -18, 0)); S.who = 5; necromancerLooks(S, at({CX(354, .10f), 0, .10f}) * turn(0, 132, 0), b0, b1, fl); S.who = 0;
   { Put Fl(S, at(fl)); S.who = 6; flame(Fl, "blade", .075f, .30f, 9, 1.05f); S.who = 0; S.L.push_back({fl + V{0, .16f, .14f}, 2.0f, .40f, 2, false}); }
   fprintf(stderr, "scythe %.1f %.1f  %.1f %.1f\n", 316.5f + b0.x * 486 / (9 - b0.z), 141 + (1.5f - b0.y) * 486 / (9 - b0.z), 316.5f + b1.x * 486 / (9 - b1.z), 141 + (1.5f - b1.y) * 486 / (9 - b1.z));
   // (the Gladiator's shield against his stone)
@@ -41,8 +41,8 @@ int main(int c, char **v) {
       M("iron", {0, m.h * .5f, 0}, {.06f, m.h * .6f, .03f}, [=](V p) { return mx((ab(p.x) + ab(p.z) * 2.5f - .034f) * .37f, mx(p.y - m.h * .80f, -.05f - p.y)); }, [](V p, Surf &s) { if (ab(p.x) < .007f) s.v -= 1.2f; if (n3(p * 26, 4) > .66f) s.v -= 1; }); M("iron", {0, m.h * .82f, 0}, {.14f, .04f, .04f}, [=](V p) { return cbox(p, {0, m.h * .82f, 0}, {.105f, .016f, .018f}, .006f); }); M.limb("strap", {{0, m.h * .83f, 0}, {0, m.h, 0}}, {.017f, .017f});
       Put Q(S, at(b) * turn(0, 12 - 20 * (i - 1), m.lean)); if (m.kind == 0) helm(Q, at({0, m.h - .10f, .0f}) * turn(8, 0, -14), .92f, true); else if (m.kind == 1) { Q("iron", {0, m.h + .02f, 0}, {.2f, .16f, .2f}, [=](V p) { V q = rz(p - V{0, m.h, 0}, .16f); F e = ell(q, {0, 0, 0}, {.118f, .112f, .118f}); F d = mx(ab(e) - .008f, -q.y); return mn(d, mx(ab(std::hypot(q.x, q.z) - .135f) - .024f, ab(q.y - .004f) - .008f)); }, [](V p, Surf &s) { if (n3(p * 22, 3) > .70f) s.v -= 1.2f; }); } else skull(Q, at({0, m.h + .07f, .02f}) * turn(6, 10, -8), 1.05f); } }
   for (int i = 0; i < 6; i++) { V b[6] = {{CX(388, .9f), .07f, .80f}, {CX(425, .95f), -CO + .07f, .85f}, {CX(76, .95f), .07f, .92f}, {CX(488, .6f), -CO * 4 + .08f, .6f}, {CX(330, .95f), .055f, .95f}, {CX(455, .8f), -CO * 2 + .07f, .8f}}; F k = .07f + .06f * h1(i, 81); P("stone", b[i], {.22f, .2f, .2f}, [=](V p) { V q = rz(ry(p - b[i], i * 1.3f), .2f * (i & 1 ? 1 : -1)); return cbox(q, {0, 0, 0}, {k * 1.4f, k * .8f, k}, .02f) + .01f * n3(p * 9, 3); }); }
-  // --- THE MOON, from the right and behind; the runes' own light under the name ---
+  // --- THE MOON, from the right and behind; the name's own light ---
   S.L.push_back({{.78f, .52f, -.36f}, 2.6f, 1, 4, true, true}); S.L.push_back({{.6f, .5f, .7f}, .34f, 1, 4, false, true});
-  { F nx = tall ? CX(170) : CX(150), ny = tall ? CY(22) : CY(48); Lamp a{{nx + 1.6f, ny - .8f, 1.8f}, 3.5f, 1.8f, 4, false}; a.gate = [=](V p) { return p.y > ny - .75f && p.x < nx + 2.6f ? 1.f : 0.f; }; S.L.push_back(a); Lamp b{{nx - .2f, ny - 1.4f, 1.0f}, 4.6f, 1.35f, 1, false}; b.gate = a.gate; S.L.push_back(b); }
+  { const F low = tall ? CY(62) : CY(82), right = tall ? CX(398) : CX(340); logoLight(S, [=](V p) { return p.y > low && p.x < right && p.x > X0 + .1f && p.z > -.2f ? 1.f : 0.f; }); }
   tellStuffs(S); Render r(S, A.ns, A.x0, A.y0, A.w, A.h); r.run(); keep(A.out, r, r.paint());
 }

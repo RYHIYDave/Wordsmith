@@ -71,6 +71,29 @@ if NEAR != '-':
     # --- THE BRAWLER's face: brows up, eyes wide, his mouth wide open in the white of the beard ---
     F = {**dict(zip('abcdefg', map(rgb, ['ffe6bc', 'f7c48c', 'e0935f', 'c67048', 'a85440', '843a3a', '582238']))), **dict(zip('12345', map(rgb, ['5c5874', '8a8498', 'aeacb0', 'd8d5cc', 'fafaf4']))), **dict(zip('rstu', map(rgb, ['7e1c2e', 'c6332a', 'e6563a', 'f8784e']))), 'k': rgb('1e1024'), 'w': rgb('fffaf0'), 'm': rgb('9c2434')}
     put(278, 143, ['.....2344432...', '...23444344322.', '..2344444333221', '..2344433322211', '.uuuttttsssssrr', '.uuutttttssssrr', '.uutttttsssssrr', '..4434bc4344efg', '..bcbbbcbbcdefg', '..wkcbbcwkwdefg', '.awwcbccwwcdeef', 'aabbcbccdccdff.', 'aaabccdccdddff.', '.bc343333cddeg.', '..3kkkkkk3dee..', '..bkkmmkkcdef..', '..bdkkkk3cdeg..', '...c3443cdef...', '....3443def....', '....2333e......', '.....223.......'], F, 4, 8.8)
+    # --- THE NECROMANCER's MANTLE: great raven feathers, violet over blue; each a rib, one vane in the dark, a pale tip, its own dark line ---
+    ARM = WHO == 7; WHO[ARM] = 5; ARM[:P.at(0, 158)[1]] = False  # (the arm with the flame: from the elbow down before the feathers, above it under them)
+    def plume(p0, p1, p2, w, side, lit, dark, tip):
+        """One feather from its root by way of p1 to its tip, w dots to each side; side 1: its right vane is the dark one."""
+        t = np.linspace(0, 1, 90); bx, by = ((1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c for a, b, c in zip(p0, p1, p2)); dx, dy = np.gradient(bx), np.gradient(by); ln = np.hypot(dx, dy) + 1e-9
+        for Y in range(int(by.min() - 3), int(by.max() + 4)):
+            for X in range(int(bx.min() - w - 3), int(bx.max() + w + 4)):
+                k = int(((bx - X - .5) ** 2 + (by - Y - .5) ** 2).argmin()); u = ((X + .5 - bx[k]) * dy[k] - (Y + .5 - by[k]) * dx[k]) / ln[k]; q = t[k]; W = w * (.52 + .56 * np.sin(np.pi * min(1, q * .92 + .08))) * min(1, max(.02, (1 - q) / .36)) ** .74
+                if abs(u) > W + .95 or np.hypot(X + .5 - bx[k], Y + .5 - by[k]) > abs(u) + .9: continue
+                a_, b_ = P.at(X, Y)
+                if ARM[b_, a_]: continue
+                if abs(u) > W: c = '0c0a20'
+                elif q > .85 and W < w * .72: c = tip[0 if u * side < .3 else 1]
+                elif abs(u) < .55 and q < .80: c = lit[2]
+                elif u * side > 0: c = dark[1] if (q * 9 + abs(u) * .30) % 1 < .30 and abs(u) > 1.5 else dark[0]
+                else: c = lit[2] if (q * 7 + abs(u) * .34) % 1 < .16 and abs(u) > W * .5 else lit[1] if abs(u) > W - 1.6 else lit[0]
+                P.dot(X, Y, c); WHO[b_, a_] = 5; Z[b_, a_] = 8.75
+    VI = (('6150ac', '7a68c4', '3a2a7c'), ('1f1f52', '2a2868'), ('b4b0e6', '7c74c2')); VW = (('6a50a4', '8a68b4', '3c2872'), ('241d50', '302660'), ('c4b0dc', '8a78b8')); BL = (('385094', '4868b4', '24346e'), ('182048', '20295a'), ('94b0e0', '5c7cc0')); BD = (('2c3f7c', '385094', '1c2858'), ('141a3c', '1b2250'), ('7c9ad0', '4c68a8')); CO = (('2a2c68', '3a3a80', '1a1c48'), ('12132e', '191a3e'), ('6a68b0', '40408a'))
+    for q in (((342, 156), (333, 171), (328, 189), 4.8, 1, *BD), ((362, 157), (367, 171), (371, 190), 4.6, -1, *BD), ((346, 158), (339, 180), (336, 203), 5.2, -1, *BL), ((358, 158), (360, 182), (361, 205), 5.0, -1, *BD), ((352, 158), (350, 186), (347, 212), 5.6, 1, *BL), ((347, 155), (343, 170), (341, 187), 4.8, 1, *BD), ((360, 156), (363, 168), (364, 183), 4.6, -1, *BL), ((354, 156), (354, 172), (354, 190), 5.0, -1, *BL),
+              ((345, 139), (334, 148), (331, 167), 5.0, 1, *VW), ((360, 139), (368, 146), (371, 160), 4.8, -1, *VI), ((348, 138), (341, 154), (340, 174), 5.6, 1, *VW), ((357, 138), (361, 153), (361, 172), 5.4, -1, *VI), ((352, 138), (351, 156), (350, 179), 5.8, 1, *VI),
+              ((347, 135), (339, 139), (336, 149), 3.6, 1, *CO), ((358, 135), (365, 139), (368, 148), 3.6, -1, *CO), ((350, 135), (345, 142), (344, 153), 3.8, 1, *CO), ((355, 135), (358, 143), (358, 153), 3.8, -1, *CO)): plume(*q)
+    # (her head from behind: black hair, close and round, down into the mantle)
+    put(345, 117, ['....kkkkkk....', '..kkjjjjkkkk..', '.kkjhhhjjkkkk.', '.kjhhHhhjkkkk.', 'kkjhHhjjkkkjkk', 'kkjhhjkkkkkjhk', 'kkjjjkkkkkjhhk', 'kkkkkkkkkkjhkk', 'kkkkkkkkkkjjkk', 'kkkkkkkkkkkkkk', '.kkkkkkkkkkkkk', '.kkjkkkkkkkkk.', '.kkjjkkkkjkkk.', '..kkjkkkkjkk..', '..kkjkkkjjkk..', '...kkkkkjkk...', '...kkkkkkkk...', '....kkkkkk....'], {'k': C('0e0b22'), 'j': C('1c1a3c'), 'h': C('34345e'), 'H': C('5c5c8a')}, 5, 8.7)
     # --- THE NECROMANCER's wheel of bone, half a one, seen from behind and a little from the side: warm toward the fire, white toward the moon ---
     WX, WY = 351, 124
     def bone(x, y, c): P.dot(x, y, c); X, Y = P.at(x, y); WHO[Y, X] = 5; Z[Y, X] = 8.6
@@ -89,6 +112,9 @@ if NEAR != '-':
     for j, row in enumerate(('.c.', 'cwc', 'cwc', '.c.')):
         for i, ch in enumerate(row):
             if ch != '.': bone(WX - 1 + i, WY - 25 + j, '5ce8ee' if ch == 'c' else 'ffffff')
+    # --- the raven's skull at the scythe's head, its beak along the root of the blade ---
+    RV = dict(zip('abcde', map(rgb, ['fffae8', 'f4e8c4', 'e0c898', 'a8866a', '5e423e']))); RV['k'] = rgb('140c22')
+    put(358, 83, ['....bbbbb.............', '..bbaaaabbcc..........', '.bbaaaabbbbccc........', '.baaaabkkkbbbbbccc....', 'bbaaabbkkkkbaabbbbccd.', 'bbbaabbkkkbbbbbbccccdd', 'cbbbbbbbkbbccddddd..de', 'ccbbbbbbccccd.........', '.ccbbbcccdd...........', '..dcccddd.............', '....eedd..............'], RV, 5, 8.55)
     # --- the washing: three odd socks on strings from the scythe, by the warmth (well apart, no two alike, or they read as a flag) ---
     K = dict(zip('aAsScCgGvVph', map(rgb, ['e0a83c', 'a06a28', '7a4a2c', '54301f', 'f0e6d0', 'b8a8a0', '4ea276', '27604e', '9a80cc', '5c4a94', 'e8c890', '141a44']))); K['k'] = rgb('c8bcc0')
     put(369, 95, ['.k.....', '.k.....', 'aaaA...', 'sssS...', 'aaaA...', 'sssS...', 'aaaA...', 'sssSA..', '.aaaaA.', '.aaaaaA', '..AAAA.'], K, 0, 8.7)
@@ -96,6 +122,7 @@ if NEAR != '-':
     put(389, 104, ['.k.....', '.k.....', 'vvvV...', 'vvvV...', 'vppV...', 'vppV...', 'vvvV...', 'vvvvV..', '.vvvvV.', '.vvhhvV', '..VVVV.'], K, 0, 8.7)
     for x_, y_, c in ((360, 121, '948688'), (361, 122, 'd6ccc0'), (361, 123, 'f2ecdc'), (360, 123, 'b4a8a0'), (361, 124, 'f2ecdc'), (362, 125, 'f2ecdc'), (361, 125, 'd6ccc0'), (361, 126, 'd6ccc0'), (360, 126, '948688'), (361, 127, 'b4a8a0'), (360, 128, 'b4a8a0'), (360, 129, '948688'), (359, 124, '6a5a66'), (359, 127, '6a5a66')): P.dot(x_, y_, c)
     for w_ in (1, 2, 4, 5): P.rim(w_, '28dcf0', .46)
+    P.rim(3, '0b0a1e', .8)  # (the name's own dark line)
     # --- sparks: off the whetstone, off the fire ---
     for x_, y_, c in ((214, 181, 'fffbe0'), (216, 184, 'ffe88c'), (213, 185, 'ffc84c'), (218, 187, 'fb7a1c'), (215, 189, 'fb7a1c'), (219, 183, 'ffe88c'), (221, 189, 'd84416'), (212, 188, 'ffa22c')): P.dot(x_, y_, c)
     for i in range(34):
