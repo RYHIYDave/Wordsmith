@@ -34,7 +34,7 @@ def pairs(P, x, y, w, h, items):
 def piece(n, box, k): im = Image.open(GAME + NAMES[n][0] + '.png').convert('RGB').crop((PX + box[0], PY + box[1], PX + box[2], PY + box[3])); return im.resize((im.width * k, im.height * k), 0)
 FIG = {
     1: [('THE WARRIOR', ref('ap_warrior.png', None), cut(1, [1], 3)), ('THE CHIEFTAIN', ref('chief_s.png', (205, 487, 395, 705), 2), cut(1, [2], 2))],
-    2: [('THE MAGE', ref('ap_mage.png', None), cut(2, [1], 3)), ('THE STOKER', ref('stk_front.png', None), cut(2, [2], 1))],
+    2: [('THE MAGE', ref('ap_mage.png', None), cut(2, [1], 3, (286, 108, 452, 230))), ('THE STOKER', ref('stk_front.png', None), cut(2, [2], 1))],
     3: [('THE WORDSMITH', ref('ws_hall.png', (270, 240, 540, 680)), cut(3, [1], 4)), ('THE SWAMP EYE', ref('eye_s.jpg', (150, 940, 740, 1340)), cut(3, [2], 3, (120, 38, 222, 150)))],
     4: [('CANNONEER', ref('ap_cannoneer.png', None), cut(4, [1], 3)), ('GLADIATOR', ref('ap_gladiator.png', None), cut(4, [2], 3)), ('BRAWLER', ref('ap_brawler.png', None), cut(4, [4], 3)), ('NECROMANCER', ref('ap_necromancer.png', None), cut(4, [5, 6], 3)), ('THE MOTH', ref('moth_s.png', (190, 468, 295, 572), 2), piece(4, (438, 26, 482, 66), 5))]}
 for n, (f, title) in NAMES.items():
