@@ -1,5 +1,5 @@
 // THE DEMON STANDS WHOLE AND STEADY (26 Dec 2026): what a player sees of him all day. Two things were wrong and are kept right here:
-//   1. a twitch once a round: the first picture of the round had his elbows nine units further out than its neighbours (dev/shadow_moves.ts shadowPose);
+//   1. a twitch once a round: the first picture of the round had his elbows nine units further out than its neighbours (dev/shadow_moves.ts shadowPose); and the same in the one picture with which a move begins or ends in his stance;
 //   2. frayed talon tips and teeth: the step against shimmer took what went over a dot in a picture or two for shimmer (tools/demon_anew_bake.ts calm). It may change how light a dot is, never what it is of:
 //      so the pictures in the game (godot/assets/heroes/demon-anew-stand-*.png) are, dot for dot, of the stuffs they were painted of.
 
@@ -19,7 +19,8 @@ import { solve } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 import { WOLF_B } from '../src/dev/demon_new';
 import { RIG_CANVAS } from '../src/dev/sculpt_demon_rig';
-import { drawShadowAt, shadowMoves, shadowPose } from '../src/dev/shadow_moves';
+import { drawShadowAt, holding, shadowMoves, shadowPose, shadowReadyMove, shadowRoar, shadowShakeMove } from '../src/dev/shadow_moves';
+import { DEMON_MOVES_ANEW } from '../src/art/demon_moves_anew';
 
 const test = nodeTest as (name: string, run: () => void) => void;
 const assert = nodeAssert as { ok(v: unknown, m?: string): void; deepEqual(a: unknown, b: unknown, m?: string): void };
@@ -39,6 +40,22 @@ test('his rounds come round with no twitch: no joint in the first picture or the
       const others = Math.max(...off.slice(1, n - 1));
       assert.ok(Math.max(off[0], off[n - 1]) <= others + give, `${name}: ${off[0].toFixed(2)} and ${off[n - 1].toFixed(2)}, the others up to ${others.toFixed(2)}`);
     }
+  } finally { DEMON_ANEW.on = was; }
+});
+
+test('a move that begins or ends in his stance does so as he stands: his elbows where his standing has them, in the very first picture and the very last', () => {
+  const was = DEMON_ANEW.on;
+  DEMON_ANEW.on = true;
+  try {
+    const moves = [...shadowMoves(), shadowRoar(), shadowShakeMove(), shadowReadyMove(), ...Object.values(DEMON_MOVES_ANEW)], [stand] = moves, stood = solve(WOLF_B, shadowPose(stand, 0));
+    let ends = 0;
+    for (const m of moves) for (const t of m.loops ? [] : [0, m.long]) if (holding(m, t) > 0.5) {
+      const s = solve(WOLF_B, shadowPose(m, t));
+      const out = Math.max(...(['elbowL', 'elbowR'] as const).map((j) => Math.hypot(...[0, 1, 2].map((i) => s[j][i] - stood[j][i]))));
+      ends++;
+      assert.ok(out < 2.5, `${m.name}, ${t ? 'its end' : 'its beginning'}: his elbow is ${out.toFixed(1)} from where it is as he stands`);
+    }
+    assert.ok(ends > 60, `${ends} beginnings and ends looked at`);
   } finally { DEMON_ANEW.on = was; }
 });
 
