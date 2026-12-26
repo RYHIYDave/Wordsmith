@@ -1317,6 +1317,10 @@ func _process(dt: float) -> void:
 		for p in main._companions.pets:
 			if p["sprite"] != null and is_instance_valid(p["sprite"]) and p["sprite"].get_parent() != null:
 				_light_one(p["sprite"], dt, seen)
+	# (who stands by the hero and is in no list of the floor's own: the new Necromancer's dead, heroes/necromancer_new_dead.gd)
+	if hero.kit != null and hero.kit.has_method("in_light"):
+		for q in hero.kit.in_light():
+			_light_one(q, dt, seen)
 	for k in _shades.keys():
 		if not seen.has(k):
 			for s in _shades[k]:

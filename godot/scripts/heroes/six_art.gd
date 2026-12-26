@@ -212,12 +212,27 @@ var _overs := {}
 func hold_weapon(what: String) -> void:
 	var name := "%s-%s" % [_group_of, what]
 	if what != "" and not _overs.has(what):
-		_overs[what] = new(_dir, name, _place_of) if preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_dir, name]) else null
+		if not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [_dir, name]):
+			_overs[what] = null
+		elif _dir == NECRO_DIR:
+			# (the new Necromancer's: only what each changes in her pictures)
+			_overs[what] = load("res://scripts/heroes/necro_new_arms.gd").new(self, _dir, name)
+		else:
+			_overs[what] = new(_dir, name, _place_of)
 	var to = _overs.get(what)
 	if to != over:
+		if over != null and over.has_method("rest"):
+			over.rest()
 		over = to
 		if over != null:
 			over._key_now = "-"
+
+
+## (and those of the scythe in her hands: necro_new_arms.gd)
+func trim() -> void:
+	super()
+	if over != null and over.has_method("rest"):
+		over.trim()
 
 
 ## WITH ANOTHER WEAPON IN HAND whose file has every list of his, his plain one's sheets are not shown: `down` lets go of them, or takes them in again (the Cleric's
@@ -262,6 +277,10 @@ func nearest_to(n: String) -> String:
 ## Where the weapon's point (or muzzle) is in picture `i` of list `n` from side `side`: game pixels from his foot; Vector2.INF where the bake says
 ## nothing.
 func tip(n: String, side: int, i: int, which := "tip") -> Vector2:
+	if which == "tip" and over != null and over.has_method("point"):
+		var on = over.point(n, side, i)
+		if on != null:
+			return on
 	var t = lists.get(n, {}).get(which)
 	if not t is Array or side >= t.size() or not t[side] is Array or (t[side] as Array).is_empty():
 		return Vector2.INF
