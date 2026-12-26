@@ -14,6 +14,9 @@ const PATH := "res://assets/menus/tree_shapes.json"
 ## the ground the shapes are laid on, in dots
 const ART := Vector2(588, 462)
 const POUR := 0.5
+## A BRANCH'S TITLE stands beyond the talent one reaches last on it, over it, under it or beside it, always this far from its plate, centred on it, in one size of letters on all
+## twelve (which talent and which side: tools/tree_shapes/shapes.py; that it lies on nothing there: lay.py).
+const TITLE := 14.0
 
 static var ON := true
 static var _D := {}
