@@ -68,9 +68,15 @@ static func work_at(m) -> Dictionary:
 	return {"at": at if m.mgr.clear(at.x, at.y, 0.4) else fx.mid, "face": DOWN}
 
 
-## The hero comes on into the ring of stones, so far as four and a half tiles from him.
+## The hero comes on into the ring of stones, so far as four and a half tiles from him. Not right before him, as one sees it: there he hides his robe and his feet. He steps aside, to the side he is on.
 static func hero_to(c) -> Vector2:
 	var d: Vector2 = c.hero.world - c.m.world
+	var off := angle_difference(DOWN.angle(), d.angle())
+	if absf(off) < 0.85 and d.length() < 4.8:
+		for side in ([1.0, -1.0] if off >= 0.0 else [-1.0, 1.0]):
+			var to: Vector2 = c.m.world + DOWN.rotated(0.95 * side) * clampf(d.length(), 3.2, 4.2)
+			if c.m.mgr.clear(to.x, to.y, 0.4):
+				return to
 	return c.hero.world if d.length() < 4.8 else c.m.world + d.normalized() * 4.6
 
 

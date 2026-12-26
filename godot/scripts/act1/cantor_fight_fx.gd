@@ -19,7 +19,8 @@ const PATH := [[0.56,-2.79,-1.08,55,-1.29,-0.21,71],[0.5767,-2.79,-1.07,72,-1.22
 ## (his light, in what glows of the sand at the last)
 const PINK := Color8(255, 96, 140)
 const GOLD := Color8(255, 214, 120)
-const DARK := 0.55
+## (from half his life the sun goes: off the rocks so much; the floor he stands on keeps its light to the rim, or one loses the hero there)
+const DARK := 0.36
 
 ## ON THE GROUND: 0 the sand shaken loose where it will be struck, 1 the bell's shade, 2 the hole it made, 8 the rock round his ground a tone deeper while he fights.
 const GROUND := """
@@ -87,6 +88,7 @@ render_mode blend_mul;
 uniform float k = 0.0;
 uniform vec3 him;     // where he stands, and how far his light goes (dots)
 uniform vec2 hero;
+uniform vec3 ground;  // his floor: its middle, and how far its light goes
 uniform vec4 lit[6];  // what burns: where, how far, how much
 varying vec2 px;
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -100,7 +102,7 @@ float lamp(vec2 p, vec2 at, float r) {
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 p = floor(px / 2.0) * 2.0 + 1.0;
-	vec3 l = vec3(0.47, 0.40, 0.57) + lamp(p, him.xy, him.z) * vec3(0.62, 0.50, 0.40) + lamp(p, hero, 92.0) * vec3(0.30, 0.46, 0.46);
+	vec3 l = vec3(0.47, 0.40, 0.57) + lamp(p, him.xy, him.z) * vec3(0.62, 0.50, 0.40) + lamp(p, hero, 92.0) * vec3(0.30, 0.46, 0.46) + min(1.0, 2.0 * lamp(p, ground.xy, ground.z)) * vec3(0.40, 0.42, 0.32);
 	for (int i = 0; i < 6; i++) { if (lit[i].w > 0.0) { l += lamp(p, lit[i].xy, lit[i].z) * lit[i].w * vec3(0.55, 0.40, 0.33); } }
 	COLOR = vec4(mix(vec3(1.0), min(l, vec3(1.0)), k), 1.0);
 }
@@ -1101,6 +1103,8 @@ func _lay() -> void:
 			_glow_to = lerpf(_glow_to, alight, 0.12)
 			M.set_shader_parameter("him", Vector3(s.x, s.y, (0.0 if m.dead else 235.0) * _glow_to + 1.0))
 		M.set_shader_parameter("hero", Iso.to_screen(P.hero.world.x, P.hero.world.y))
+		var middle := Iso.to_screen(mid.x, mid.y)
+		M.set_shader_parameter("ground", Vector3(middle.x, middle.y, 520.0))
 		var lit := PackedVector4Array()
 		if rules != null:
 			for i in rules.singers.size():
