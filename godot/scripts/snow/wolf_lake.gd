@@ -115,17 +115,23 @@ func spot(_at: Vector2, _r: float, _a: float) -> void:
 	pass
 
 
-## THE LAKE'S OWN SOUNDS (docs/audit/2026-12-25/wolf-ice/SOUNDS.md): each has its moment here; one whose file is not made yet is silent, and noted in `wished`.
+## THE LAKE'S OWN SOUNDS: each has its moment here; one whose file is not made yet is noted in `wished`, and what the lake has that is nearest to it is heard in its place
+## (docs/audit/2026-12-26/wolf-seen/SOUNDS.md).
 static var wished: Array = []
 
 
-func sound(what: String, db := 0.0) -> void:
+func sound(what: String, db := 0.0, instead := "", instead_db := 0.0, pitch := 1.0) -> void:
 	if hero == null or not is_instance_valid(hero) or hero.sfx == null:
 		return
 	if ResourceLoader.exists("res://assets/sound/%s_1.mp3" % what):
 		hero.sfx.play(what, db)
-	else:
-		wished.append(what)
+		return
+	wished.append(what)
+	if instead != "":
+		hero.sfx.play(instead, instead_db)
+		var p = hero.sfx.last_player
+		if p != null and p.playing and pitch != 1.0:
+			p.pitch_scale = pitch
 
 
 ## What his foot falls on: snow, or ice; till there are steps of both, the nearest the game has.

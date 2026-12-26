@@ -120,9 +120,9 @@ func hear(m, name: String, db := 0.0, long := 0.0, left_ := 0.0) -> void:
 
 
 ## What the lake has no sound for yet: when it would be heard (docs/audit/2026-12-26/wolf-seen/SOUNDS.md).
-func lacks(m, name: String, db := 0.0) -> void:
+func lacks(_m, name: String, instead := "", instead_db := 0.0, pitch := 1.0) -> void:
 	if ground != null:
-		ground.lake.sound("wolfn_" + name, db)
+		ground.lake.sound("wolfn_" + name, 0.0, "" if instead == "" else "wolfn_" + instead, instead_db, pitch)
 
 
 var _cried := -99.0
@@ -238,6 +238,7 @@ var held := {}
 
 
 var _fast := false
+var _strides := 0
 
 
 func _pace_picture() -> Dictionary:
@@ -302,6 +303,11 @@ func _fog(m):
 		ground = Ground.of(m)
 		if ground != null:
 			ice = ground.lake.ice
+			# (whom he covers is seen through him)
+			var b = load("res://scripts/snow/wolf_behind.gd").new()
+			b.hero = m.mgr.hero
+			b.m = m
+			ground.lake.stands.add_child(b)
 	return ground
 
 
@@ -417,7 +423,10 @@ func _steps(m, dt: float, quick: float) -> void:
 	if _foot >= 1.0:
 		_foot -= 1.0
 		var on_snow: bool = ground.lake.snowy(m.world)
-		hear(m, "print" if on_snow else "claw", -11.0 + 7.0 * quick)
+		_strides += 1
+		# (seldom: his run is seen; heard as he cuts in, every stride, and now and then on his round)
+		if ph == "runby" and _phase == "in" or ph in ["runby", "into", "run"] and _strides % 4 == 0:
+			hear(m, "print" if on_snow else "claw", -11.0 + 7.0 * quick)
 		if ice != null:
 			ice.kick_up(m.world - m.face * 0.9, -m.face, 4, 0.5 + 0.4 * quick, on_snow)
 
@@ -702,7 +711,7 @@ func _slides(m, hero) -> void:
 	if skids.size() > 6:
 		skids.pop_back()
 	to("skid", float(SKID["long"]) * (0.62 if bit else 1.0))
-	lacks(m, "skid", 0.0)
+	lacks(m, "skid", "sweep", 2.0)
 	if ice != null:
 		ice.kick_up(m.world + _way * 1.1, _way, 16, 1.2, ground.lake.snowy(m.world))
 
@@ -730,7 +739,7 @@ func _skid(m, was: float, hero) -> void:
 		if quick > 1.0 and randf() < 0.75:
 			ice.kick_up(m.world + _way * randf_range(0.3, 1.3), _way, 3, 0.35 + quick * 0.10, ground.lake.snowy(m.world))
 	if slam and crossed(was, pt, SKID["hits"]):
-		lacks(m, "slam", 0.0)
+		lacks(m, "slam", "tumble", -2.0, 0.85)
 		hero.kick(6.0)
 		var at_: Vector2 = m.world + _way * 1.0
 		if ice != null:
@@ -739,7 +748,7 @@ func _skid(m, was: float, hero) -> void:
 			if b != null:
 				b.shaken()
 	if crossed(was, pt, SKID["slides"]) and not slam:
-		lacks(m, "scrabble", -2.0)
+		lacks(m, "scrabble", "claw", -3.0)
 	if pt >= lasts:
 		m.face = faced_after(m, skid, _way)
 		_hunts(m, hero, randf_range(0.4, 0.8))
@@ -823,10 +832,10 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 				_hunts(m, hero)
 		"slash":
 			var was := _arc
+			var before: Vector2 = m.world
 			_arc += dt
 			_go(m, PACE["run"], dt, RUN["tiles"])
-			if ice != null and crossed(was, _arc, 0.17):
-				ice.claw(m.world + m.face * 1.7 + _left_of(m.face) * _side * 0.95, m.face, _side)
+			_swipes(m, was, before)
 			if crossed(was, _arc, BY["hits"]):
 				hear(m, "claw", 2.0)
 				var paw: Vector2 = m.world + m.face * 1.25 + _left_of(m.face) * _side * 0.85
@@ -842,6 +851,37 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 					_round(m, hero)
 					# (each from another side)
 					_late = [0.0, 0.5, 0.25][left % 3]
+
+
+## What his paw leaves in the air and on the ice hangs on the paw: along the way it takes in his pictures (mistwolf_hunt_paws.json swipeL, swipeR, 120 to a second).
+const SWIPE := {"from": 0.150, "to": 0.236, "down": 0.236, "up": 0.292}
+
+
+func _swipes(m, was: float, before: Vector2) -> void:
+	if ice == null:
+		return
+	for j in 6:
+		var s0 := lerpf(was, _arc, j / 6.0)
+		var s := lerpf(was, _arc, (j + 1) / 6.0)
+		if s >= float(SWIPE["from"]) and s <= float(SWIPE["to"]):
+			var q := _paw_in(s)
+			var p: Vector2 = before.lerp(m.world, (j + 1) / 6.0) + m.face * q.x + _left_of(m.face) * q.y
+			var e := _paw_in(SWIPE["down"])
+			var foot: Vector2 = m.world + m.face * (PACE["run"] * (float(SWIPE["down"]) - s) + e.x) + _left_of(m.face) * e.y
+			ice.swipe(Iso.to_screen(p.x, p.y), q.z, s0 < float(SWIPE["from"]), Iso.to_screen(foot.x, foot.y))
+	if crossed(was, _arc, SWIPE["down"]):
+		var a := _paw_in(SWIPE["down"])
+		var b := _paw_in(SWIPE["up"])
+		ice.claw(m.world + m.face * a.x + _left_of(m.face) * a.y, m.world + m.face * (b.x + 0.5) + _left_of(m.face) * b.y)
+
+
+## Where his slashing paw is, `s` seconds into it: tiles forward, tiles to his left, dots up.
+func _paw_in(s: float) -> Vector3:
+	var all: Array = _paws["swipeL" if _side > 0.0 else "swipeR"]
+	var u := clampf(s * 120.0, 0.0, all.size() - 1.001)
+	var a: Array = all[floori(u)]
+	var b: Array = all[floori(u) + 1]
+	return Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), u - floorf(u))
 
 
 ## Nothing stands between him and `p`.
@@ -964,7 +1004,7 @@ func _ring_begins(m, hero) -> bool:
 	_fin = 0.0
 	eyes.clear()
 	to("ring")
-	hear(m, "wall")
+	hear(m, "wall", 0.0, 2.3, 2.3 - 1.36 + float(RING["shut"]))
 	ground.lake.cloud(true)
 	# (the five close round him: one behind him up the picture, two at his sides, two low ones before him toward us)
 	var slots := [[Vector2(0, -150), 1.0], [Vector2(-168, -26), 0.96], [Vector2(168, -20), 0.96], [Vector2(-104, 108), 0.62], [Vector2(112, 112), 0.62]]
@@ -1303,9 +1343,15 @@ var _drag := Vector2.ZERO
 func _grab(m, hero) -> bool:
 	if hero.untouched() or hero._act == "lunge" or hero.has("resolute"):
 		return false
+	# (toward the leg he has; back from it, so that it is in his jaws)
+	if hero.world.distance_to(m.world) > 0.4:
+		m.face = m.face.lerp((hero.world - m.world).normalized(), 0.6).normalized()
 	_drag = -m.face
 	if not ok(m, m.world + _drag * 1.5, 0.6):
 		return false
+	var back: Vector2 = hero.world - m.face * float(_paws["jaws"][0][0])
+	if ok(m, back, 0.45) and back.distance_to(m.world) < 2.2:
+		m.world = m.world.lerp(back, 0.6)
 	turn = 1.0 if randf() < 0.5 else -1.0
 	gone_by = 0.0
 	blows = 0
@@ -1343,13 +1389,19 @@ func _haul(m, _was: float, dt: float, hero) -> void:
 	gone_by += m.world.distance_to(before)
 	gt += dt
 	_score(m, "haul", posmod(floori(gt * 20.0), 16), m.face)
-	# (he behind it, on his back, feet first)
+	# (his ankle where the jaws are shut, whichever way he is seen; the rest of him trails behind it)
 	hero.held = maxf(hero.held, 0.12)
-	var p: Vector2 = m.world + m.face * float(LEG["off"])
+	var J: Array = _paws["jaws"][posmod(floori(gt * 20.0), 16)]
+	var p: Vector2 = m.world + m.face * float(J[0]) + _left_of(m.face) * float(J[1])
 	if m.mgr.clear(p.x, p.y, 0.25, false):
-		hero.world = p
+		hero.world = hero.world.move_toward(p, dt * 16.0)
 	hero.position = Iso.to_screen(hero.world.x, hero.world.y)
-	hero.dragged = {"way": m.face, "t": pt, "off": 0.0}
+	hero.dragged = {"way": m.face, "t": pt, "off": 0.0, "up": float(J[2]) - 20.0}
+	# (something stands between them that he cannot be pulled through: the leg slips out)
+	if hero.world.distance_to(p) > 1.1 and pt > 0.3:
+		_let_go(m, hero)
+		_hunts(m, hero, 0.4)
+		return
 	if ice != null and randf() < 0.5:
 		ice.kick_up(hero.world, m.face, 2, 0.5, ground.lake.snowy(hero.world))
 	if _struck_now():

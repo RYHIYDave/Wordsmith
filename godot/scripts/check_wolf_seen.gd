@@ -35,6 +35,8 @@ func run(main, hero, d: String) -> void:
 			await _comes()
 		"stills":
 			await _stills()
+		"legs":
+			await _legs()
 		"film":
 			await _film()
 
@@ -107,7 +109,7 @@ const STILLS := [
 	["pounce", "pounce", false, Vector2(-3.3, -0.5), "stand", [["pounce_sign", "crouch", 0.36], ["pounce_blow", "pounce", 0.27]]],
 	["skid", "pounce", false, Vector2(-3.4, 0.6), "aside", [["skid_1", "skid", 0.06], ["skid_2", "skid", 0.40], ["skid_3", "skid", 0.74], ["skid_4", "skid", 1.22]]],
 	["skidround", "pounce", false, Vector2(1.0, 3.3), "aside", [["round_1", "skid", 0.10], ["round_2", "skid", 0.42], ["round_3", "skid", 0.80], ["round_4", "skid", 1.25]]],
-	["runby", "runby", false, Vector2(-3.4, -0.8), "stand", [["runby_round", "round", 0.9], ["runby_sign", "in", 0.16], ["runby_blow", "slash", 0.21]]],
+	["runby", "runby", false, Vector2(-3.4, -0.8), "stand", [["runby_round", "round", 0.9], ["runby_sign", "in", 0.16], ["runby_blow", "slash", 0.235], ["runby_after", "slash", 0.30]]],
 	["mist", "mist", false, Vector2(-3.0, -1.6), "stand", [["mist_into", "into", -0.3], ["mist_sign", "bank", 0.6], ["mist_blow", "pounce", 0.13]]],
 	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "ring", 0.45], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
 	["found", "ring", false, Vector2(-3.0, -1.0), "seek", [["found_1", "fall", 0.14], ["found_2", "fall", 0.62], ["found_3", "fall", 1.16]]],
@@ -192,6 +194,44 @@ func _stills() -> void:
 
 
 var _where_at := {}
+
+
+## `--what=legs`: he has the hero by the leg, seen from each of the eight sides, a moment after the bite and as he drags.
+func _legs() -> void:
+	RenderingServer.render_loop_enabled = false
+	await _on_the_ice(M._arg("cls") if M._arg("cls") != "" else "warrior")
+	var W = boss.h2
+	for k in 8:
+		var f := Vector2.from_angle(k * TAU / 8.0)
+		W._let_go(boss, h)
+		W.ground.let_go()
+		h.unhurt = true
+		boss.life = boss.max_life * 0.45
+		h.world = M._free_near(home + Vector2(-0.3, -0.6) + f * 0.8)
+		h._place()
+		for i in 20:
+			W.to("hunt", 99.0)
+			boss.world = h.world - f * 2.4
+			boss.face = f
+			await M.get_tree().process_frame
+		W.now = "leg"
+		W.turn = 1.0
+		boss.world = h.world - f * 2.3
+		boss.face = f
+		var had: bool = W._grab(boss, h)
+		var u := 0.0
+		for T in [0.13, 0.9]:
+			while W.ph == "haul" and W.pt < T:
+				RenderingServer.render_loop_enabled = W.pt > T - 0.12
+				await M.get_tree().process_frame
+				_nothing_over()
+				u += M.get_process_delta_time()
+			await _snap("leg_%d_%s" % [k, "has" if T < 0.5 else "drags"])
+			var J: Array = W._paws["jaws"][posmod(floori(W.gt * 20.0), 16)]
+			var at_: Vector2 = boss.world + boss.face * float(J[0]) + W._left_of(boss.face) * float(J[1])
+			print("WOLFSEEN leg %d %s: %s, ph %s %.2f, the leg %.2f tiles from his jaws, side %s" % [k, T, had, W.ph, W.pt, h.world.distance_to(at_), boss.art.EIGHT_ORDER[boss.art.eight_side(boss.face.x, boss.face.y)]])
+		RenderingServer.render_loop_enabled = false
+	W._let_go(boss, h)
 
 
 ## How far into `what` he is; less than nothing: not in it.

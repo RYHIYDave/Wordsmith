@@ -18,6 +18,19 @@ const arg = (k: string): string | undefined => process.argv.find((a) => a.starts
 const SIZE = { w: 680, h: 440, ax: 340, ay: 310 } as const;
 const seen = (list: string, side: string): boolean => (list === 'walk' ? ['front', 'frontL', 'toward'].includes(side) : seenFrom(list, side));
 const frameOf = (l: HuntList, i: number, side: string): ReturnType<typeof huntAt> => huntAt(l, i / WA_MOVES[l].fps, side), pictureOf = (_l: HuntList, i: number): number => i;
+// --- where his paws are, as he scores the ice with them (seen from his left and from his right they may differ: his fall); and the way his forepaw takes through the air as he slashes by,
+// 120 to a second (`swipeL`, `swipeR`): what it leaves behind is drawn along it (snow/wolf_ice.gd Swipe). `only=paws`: this alone.
+function writePaws(): void {
+  const scored = ['pounce', 'skidL', 'skidR', 'round', 'slamL', 'slamR', 'fall', 'haul', 'runL', 'runR', 'run', 'bound'] as const, r3 = (v: number): number => Math.round(v * 1000) / 1000;
+  const at = (p: ReturnType<typeof huntAt>, qs: readonly (typeof p.pawFL)[]): number[] => { const J = jointsOf(p); return qs.flatMap((q) => { const v = J.paw(q); return [r3(v[0] / TILE), r3(v[1] / TILE), Math.round(v[2] * K)]; }); };
+  const out: Record<string, number[][]> = {};
+  for (const l of scored) out[l] = Array.from({ length: WA_MOVES[l].n }, (_, i) => { const p = frameOf(l, i, 'front'); return at(p, [p.pawFL, p.pawFR, p.pawHL, p.pawHR]); });
+  for (const l of ['slashL', 'slashR'] as const) out[l.replace('slash', 'swipe')] = Array.from({ length: 56 }, (_, i) => { const p = huntAt(l, i / 120, 'front'); return at(p, [l === 'slashL' ? p.pawFL : p.pawFR]); });
+  // (and where his jaws are shut, a little behind his fangs, as he drags one by the leg)
+  out.jaws = Array.from({ length: WA_MOVES.haul.n }, (_, i) => { const J = jointsOf(frameOf('haul', i, 'front')), a = J.H([27, 0, -3.5]), b = J.J([25, 0, 1]); return [r3((a[0] + b[0]) / 2 / K / TILE), r3((a[1] + b[1]) / 2 / K / TILE), Math.round((a[2] + b[2]) / 2)]; });
+  writeFileSync(path.join('godot/assets/monsters', 'mistwolf_hunt_paws.json'), JSON.stringify(out));
+}
+if (arg('only') === 'paws') { writePaws(); process.exit(0); }
 const lists = (arg('lists')?.split(',') ?? [...WA_LISTS]) as (typeof WA_LISTS)[number][];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
@@ -130,8 +143,6 @@ INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >>
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // --- its lists' names and paces
 writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: WA_LISTS.map((l) => ({ name: l, fps: WA_MOVES[l].fps })) } }));
-// --- where his paws are, as he scores the ice with them (seen from his left and from his right they may differ: his fall)
-const scored = ['pounce', 'skidL', 'skidR', 'round', 'slamL', 'slamR', 'fall', 'haul', 'runL', 'runR', 'run', 'bound'] as const, r3 = (v: number): number => Math.round(v * 1000) / 1000;
-writeFileSync(path.join(dir, `${NAME}_paws.json`), JSON.stringify(Object.fromEntries(scored.map((l) => [l, Array.from({ length: WA_MOVES[l].n }, (_, i) => { const p = frameOf(l, i, 'front'), J = jointsOf(p); return [p.pawFL, p.pawFR, p.pawHL, p.pawHR].flatMap((q) => { const v = J.paw(q); return [r3(v[0] / TILE), r3(v[1] / TILE), Math.round(v[2] * K)]; }); })]))));
+writePaws();
 rmSync(tmp, { recursive: true });
 console.log(`${frames.length} pictures, ${sheets.length} sheets, ${cols.length} colours; ${(mem / 1e6).toFixed(1)} MB in memory if all were held (a side: ${(mem / 8e6).toFixed(1)}), ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((performance.now() - t0) / 1000)} s`);

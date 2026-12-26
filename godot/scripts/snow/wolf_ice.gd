@@ -189,62 +189,93 @@ class Score extends Node2D:
 							I.line(self, a + Vector2(2, 3), b + Vector2(-3, 3), pale, 1)
 
 
-## Four claws of one paw through it, as he slashes by; and the way they took through the air.
-func claw(p: Vector2, f: Vector2, side: float) -> void:
-	var c := Claws.new()
-	c.ice = self
-	c.way = Iso.to_screen(f.x, f.y).normalized()
-	c.over = Iso.to_screen(f.rotated(-PI / 2.0 * side).x, f.rotated(-PI / 2.0 * side).y).normalized()
-	c.position = Iso.to_screen(p.x, p.y).round()
-	lake.stands.add_child(c)
+## Four claws of one paw through it as his slash ends: from `a` to `b` (world).
+func claw(a: Vector2, b: Vector2) -> void:
 	var s := Score.new()
 	s.ice = self
 	add_child(s)
-	var l := f.rotated(-PI / 2.0)
+	var off := (b - a).normalized().orthogonal() * 0.17
 	for k in 4:
 		var i := s.begin()
-		for j in 5:
-			s.add(i, Iso.to_screen(p.x, p.y).round() + Iso.to_screen((f * (j - 1.0) * 0.26 + l * (k - 1.5) * 0.17).x, (f * (j - 1.0) * 0.26 + l * (k - 1.5) * 0.17).y).round(), lake.snowy(p))
+		for j in 6:
+			var p := a.lerp(b, j / 5.0 * (1.0 - 0.12 * absf(k - 1.5))) + off * (k - 1.5)
+			s.add(i, Iso.to_screen(p.x, p.y).round(), lake.snowy(p))
 
 
-## THE WAY A PAW TOOK THROUGH THE AIR: four claws, down from behind his head and across: each a thin bent blade of light, dark along its under edge, that is drawn out and is gone in a fifth
-## of a second.
-class Claws extends Node2D:
+var _swipe = null
+
+
+## His paw, slashing, is over `p` (the floor, screen), `high` dots up; `begins`: a new swipe, that will end at `foot` (the floor, screen).
+func swipe(p: Vector2, high: float, begins: bool, foot: Vector2) -> void:
+	if begins or _swipe == null or not is_instance_valid(_swipe):
+		_swipe = Swipe.new()
+		_swipe.ice = self
+		# (it stands among the rest where his paw comes down: before him, or behind him, as that is)
+		_swipe.position = foot.round()
+		lake.stands.add_child(_swipe)
+	_swipe.add(p - Vector2(0, high) - _swipe.position)
+
+
+## THE WAY HIS PAW TOOK THROUGH THE AIR as he slashes by: one sheet of his own mist that hangs on the paw, as broad as it is, and is torn behind it into tongues, one to a claw, none as
+## long as the next; the edge that goes first is white, under it the night. It is where the paw was, and no sooner; a sixth of a second after it, it is gone, from its tail on.
+class Swipe extends Node2D:
 	var ice
-	var way := Vector2(1, 0)
-	var over := Vector2(0, 1)
+	var pts: Array = []
 	var t := 0.0
-	const LONG := 0.24
+	const LIVES := 0.17
+	const ENDS := [0.84, 1.0, 0.68, 0.48]
+	const INKS := [Color("#ffffff"), Color("#cfd9f6"), Color("#a7b4e4"), Color("#7c88c8")]
+	const BROAD := 8.5
 
-	func _init() -> void:
-		z_index = 2
+	func add(p: Vector2) -> void:
+		pts.append([p, t])
+		queue_redraw()
 
 	func _process(dt: float) -> void:
 		t += dt
+		while not pts.is_empty() and t - float(pts[0][1]) > LIVES:
+			pts.pop_front()
 		queue_redraw()
-		if t > LONG:
+		if pts.is_empty() and t > 0.05:
 			queue_free()
 
-	func _at(k: int, u: float) -> Vector2:
-		# (from high behind to low before, and a little inward; the claws spread as they come down)
-		var a := lerpf(-1.25, 0.62, u)
-		var d := (k - 1.5)
-		return way * (58.0 * sin(a) + 8.0 * d) + over * (d * (5.0 + 6.0 * u) - 16.0 * (1.0 - u)) - Vector2(0, 4.0 + 92.0 * pow(1.0 - u, 1.35))
+	static func _torn(i: int, k: int) -> float:
+		return fposmod(sin(i * 12.9898 + k * 78.233) * 43758.5453, 1.0)
 
 	func _draw() -> void:
-		var I = ice.get_script()
-		var head := clampf(t / 0.085, 0.0, 1.0)
-		var tail := clampf((t - 0.05) / (LONG - 0.05), 0.0, 1.0)
-		for k in 4:
-			var n := 12
-			for i in n:
-				var u0 := lerpf(tail, head, i / float(n))
-				var u1 := lerpf(tail, head, (i + 1) / float(n))
-				var w := 1 + int(2.6 * sin(PI * (i + 0.5) / n))
-				var a := _at(k, u0)
-				var b := _at(k, u1)
-				I.line(self, a + Vector2(0, w), b + Vector2(0, w), Color("#2a2140"), 2)
-				I.line(self, a, b, Color("#ffd9e6") if w < 2 else Color.WHITE, w)
+		var n := pts.size()
+		if n < 3:
+			return
+		var side: Array = []
+		for i in n:
+			var d: Vector2 = (pts[mini(n - 1, i + 3)][0] as Vector2) - (pts[maxi(0, i - 3)][0] as Vector2)
+			side.append(d.normalized().orthogonal() if d.length() > 0.1 else Vector2(0, 1))
+		for pass_ in 2:
+			for k in 4:
+				var was := []
+				for i in n:
+					var u := i / float(n - 1)
+					# (its tail: so far back does this tongue reach, and there it is a point)
+					var back := 1.0 - u
+					if back > float(ENDS[k]):
+						was = []
+						continue
+					var point := clampf((float(ENDS[k]) - back) / 0.34, 0.0, 1.0)
+					var w := BROAD * (0.55 + 0.45 * pow(u, 0.7))
+					var fray := (_torn(i / 2, k) - 0.5) * 5.0 * (1.0 - u)
+					# (whole at the paw; behind it the tongues part, more and more)
+					var c: Vector2 = (pts[i][0] as Vector2) + (side[i] as Vector2) * (w * (k - 1.5) * (0.8 + 0.5 * back) + fray)
+					var h: float = w * 0.5 * point * lerpf(0.62, 1.12, smoothstep(0.45, 0.85, u)) * (1.0 - 0.4 * smoothstep(0.9, 1.0, u))
+					var now := [c - (side[i] as Vector2) * h, c + (side[i] as Vector2) * h]
+					if not was.is_empty():
+						if pass_ == 0:
+							_quad([was[0], now[0], now[1], was[1]].map(func(v): return v + Vector2(1, 2)), Color("#2b2d5e"))
+						else:
+							_quad([was[0], now[0], now[1], was[1]], INKS[k])
+					was = now
+
+	func _quad(q: Array, c: Color) -> void:
+		draw_primitive(PackedVector2Array(q.map(func(v): return (v as Vector2).round())), PackedColorArray([c, c, c, c]), PackedVector2Array())
 
 
 # --- what flies ---
@@ -500,6 +531,8 @@ func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 	# (from his second howl on what is gone is gone: the same ice again, if there is no more)
 	while kinds.size() < mini(many, 4):
 		kinds.append(all[randi() % all.size()])
+	# (as the first of them strikes the lake shakes, and the firs shed their snow)
+	after(1.2, func() -> void: lake.shakes())
 	for i in kinds.size():
 		var kind: int = kinds[i]
 		after(each * i, func() -> void:
@@ -614,7 +647,6 @@ class Block extends Node2D:
 		ice.add_child(shade)
 		z_index = 3
 		_place(0.0)
-		ice.lake.sound("wolfn_tears", -2.0)
 
 	func stands() -> bool:
 		return state == "stands"
@@ -639,6 +671,9 @@ class Block extends Node2D:
 				var u := clampf(t / COMES, 0.0, 1.0)
 				_place(u)
 				shade.at(Iso.to_screen(world.x, world.y).round(), clampf(t / (COMES - STILL), 0.0, 1.0), clampf((t - COMES + STILL) / STILL, 0.0, 1.0))
+				# (it tears loose; the cracks run, quicker and quicker, and end as it strikes)
+				if t >= COMES - 0.5 and t - dt < COMES - 0.5:
+					ice.lake.sound("wolfn_tears", -2.0, "wolfn_crust", -3.0)
 				if t >= COMES:
 					_strikes()
 			"stands":
@@ -656,7 +691,7 @@ class Block extends Node2D:
 		z_index = 0
 		shade.queue_free()
 		var hero = ice.hero
-		ice.lake.sound("wolfn_strikes", 0.0)
+		ice.lake.sound("wolfn_strikes", 0.0, "wolfn_burst", -1.0, 0.72)
 		hero.kick(9.0 if hero.world.distance_to(world) < 6.0 else 5.0)
 		var s := Star.new()
 		s.ice = ice
@@ -710,11 +745,11 @@ class Block extends Node2D:
 		if state != "stands":
 			return
 		_breaks(Iso.to_screen(way.x, way.y).normalized(), 1.0)
-		ice.lake.sound("wolfn_smash", 0.0)
+		ice.lake.sound("wolfn_smash", 0.0, "wolfn_burst", 0.0, 1.12)
 
 	func _falls_in() -> void:
 		_breaks(Vector2.ZERO, 0.35)
-		ice.lake.sound("wolfn_falls_in", -5.0)
+		ice.lake.sound("wolfn_falls_in", -5.0, "wolfn_slide", -2.0, 0.8)
 
 	## Broken along its own cracks: the pieces of its picture, flung the way it was struck; or it only falls in on itself.
 	func _breaks(way: Vector2, power: float) -> void:
@@ -738,9 +773,31 @@ class Shade extends Node2D:
 	var still := 0.0
 	var _pts: Array = []
 
+	## (the lake gives under what comes: cracks that open in it from the middle outward, each its own way: [its points, how far along each lies])
+	var _arms: Array = []
+
 	func _init() -> void:
 		for i in 26:
 			_pts.append(1.0 + (0.16 if i % 2 else -0.10) * randf_range(0.4, 1.5))
+		# (they do not all meet in one middle, and they fork: ice, not a star)
+		for i in 3:
+			var p := Vector2(randf_range(-46, -30), randf_range(-12, 12)).rotated(0.0) if i < 2 else Vector2(randf_range(-10, 14), -24)
+			var way := randf_range(-0.35, 0.35) if i < 2 else randf_range(1.0, 2.1)
+			var arm := [p.round()]
+			for j in randi_range(6, 8):
+				way = lerpf(way, 0.0 if i < 2 else PI / 2.0, 0.25) + randf_range(-0.75, 0.75)
+				p += Vector2(cos(way), sin(way) * 0.5) * randf_range(9.0, 14.0)
+				arm.append(p.round())
+				if j > 0 and randf() < 0.45:
+					var q := p
+					var w := way + (1.0 if randf() < 0.5 else -1.0) * randf_range(0.7, 1.2)
+					var fork := [p.round()]
+					for e in randi_range(2, 3):
+						w += randf_range(-0.4, 0.4)
+						q += Vector2(cos(w), sin(w) * 0.5) * randf_range(7.0, 11.0)
+						fork.append(q.round())
+					_arms.append([fork, false])
+			_arms.append([arm, true])
 
 	func at(p: Vector2, k_: float, still_: float) -> void:
 		position = p
@@ -759,6 +816,22 @@ class Shade extends Node2D:
 				pts[i] = pts[i].round()
 			if not Geometry2D.triangulate_polygon(pts).is_empty():
 				draw_colored_polygon(pts, Color(0.05, 0.07, 0.20, float(q[1]) * (0.55 + 0.45 * k)))
+		# (deep in the cracks it burns: pink, and gold at the very last)
+		if k > 0.25:
+			var I = ice.get_script()
+			var far := clampf((k - 0.25) / 0.75, 0.0, 1.0)
+			var hot := Color("#ff4f8a") if still < 0.6 else Color("#ffd060")
+			for q in _arms:
+				var arm: Array = q[0]
+				var n: float = far * (arm.size() - 1)
+				for j in range(1, arm.size()):
+					if j - 1 >= n:
+						break
+					var a: Vector2 = arm[j - 1]
+					var b: Vector2 = a.lerp(arm[j], clampf(n - (j - 1), 0.0, 1.0))
+					I.line(self, a, b, Color("#0c0a26"), 3 if q[1] and j < 4 else 2)
+					if still > 0.05 and (j + int(arm[0].x)) % 3 > 0 and q[1]:
+						I.line(self, a.lerp(b, 0.2), a.lerp(b, 0.8), hot, 1)
 		# (splinters fall into it, thicker and thicker: from what comes)
 		if k > 0.3:
 			var I = ice.get_script()

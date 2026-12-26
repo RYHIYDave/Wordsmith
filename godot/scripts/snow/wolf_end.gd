@@ -69,6 +69,8 @@ func _process(dt: float) -> void:
 			var i := floori(since * float(GOES["fps"]))
 			W.held = {"list": "goes", "i": mini(i, GOES["two"])}
 			_blows(dt, clampf(since / 1.55, 0.0, 1.0))
+			if since >= 0.9 and since - dt < 0.9:
+				ground.lake.sound("wolfn_shred", 0.0)
 			if i >= int(GOES["two"]):
 				_to("hangs")
 		"hangs":
@@ -152,7 +154,6 @@ func _wind() -> void:
 	way = Vector2(way.x, way.y * 0.5).normalized()
 	var L = ground.lake
 	L.sound("wolfn_wind", -3.0)
-	L.sound("wolfn_shred", 0.0)
 	if L.ice != null:
 		L.ice.wind = 6.0
 		L.ice.wind_way = way
