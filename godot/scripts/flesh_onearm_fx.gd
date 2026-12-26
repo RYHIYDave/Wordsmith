@@ -681,12 +681,19 @@ func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tin
 	return s
 
 
-## A ROPE OF HIS RING, torn, coming down and lying on the floor: under whoever stands or lies there.
+## A ROPE OF HIS RING, torn, coming down and lying on the floor: under whoever stands or lies there. Once it lies it is painted no more: it is as it is.
 var _under := 0.0
+var _rope_as := {}
 func rope(key, a: Vector3, b: Vector3, bow: float, there: float) -> void:
-	_under = -1.6 if a.z < 6.0 else 0.0
-	cord(key, a, b, -1.0, 3.0, -1.0, bow)
-	_under = 0.0
+	var how := [a, b, bow]
+	var n = _all.get(key)
+	if _rope_as.get(key) == how and n != null and is_instance_valid(n):
+		_seen[key] = true
+	else:
+		_under = -1.6 if a.z < 6.0 else 0.0
+		cord(key, a, b, -1.0, 3.0, -1.0, bow)
+		_under = 0.0
+		_rope_as[key] = how
 	_all[key].modulate.a = there
 
 

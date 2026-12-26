@@ -1513,7 +1513,8 @@ var fallen: Array = []
 
 func _ring(m, dt: float, hero) -> void:
 	_they_lie(dt)
-	if ring.is_empty() or ring["open"] < 0.0:
+	var stood: bool = ring.is_empty() or ring["open"] < 0.0
+	if stood:
 		super(m, dt, hero)
 	else:
 		ring["t"] += dt
@@ -1523,6 +1524,9 @@ func _ring(m, dt: float, hero) -> void:
 	if not ring.is_empty() and ring["open"] >= 0.0 and not ring.has("down"):
 		ring["down"] = true
 		_they_fall()
+		# (cut open: they are seen going over in this very picture, for the blow that cut it holds it)
+		if not stood:
+			_they_lie(0.0)
 
 
 ## THE RING IS OPEN: who stood in it is thrown out of it, one farther, one less, some to a side; he comes down in one of six ways, turned from the middle as he stood; his rope comes down with him, and
@@ -1547,7 +1551,7 @@ func _they_fall() -> void:
 		var out := Vector2.from_angle(a)
 		# (one flung far, his neighbour hardly at all; closed up round the hero they are all thrown the farther)
 		var far: float = THROWN[(i + span * 3) % 10] + 0.5 * (float(h.call(i, 4.0)) - 0.5) + clampf(1.6 - r, 0.0, 0.7)
-		var q: Vector2 = p + out * far + out.orthogonal() * (1.1 * (float(h.call(i, 5.0)) - 0.5))
+		var q: Vector2 = p + out * far + out.orthogonal() * (1.3 * (float(h.call(i, 5.0)) - 0.5))
 		if not _stands_there(q):
 			q = p
 		fallen.append({"i": i, "way": way, "side": posmod(roundi((a + PI) / (PI / 4.0)) + [-1, 0, 1][int(2.99 * h.call(i, 6.0))], 8), "from": p, "to": q, "t": -0.13 * h.call(i, 7.0), "long": 0.27 + 0.13 * h.call(i, 8.0),
@@ -1578,7 +1582,8 @@ func _they_lie(dt: float) -> void:
 	if not left:
 		fallen = []
 		return
-	# (each one's rope, torn from the next one's hand: from the height of their hands down on the floor, under those who lie across it)
+	# (each one's rope, torn out of the next one's hand: from the height of their hands down on the floor, turned away in or out of the ring, shorter or longer, so that it is no ring any more; under
+	# those who lie across theirs it runs through from one side to the other)
 	for n in fallen.size():
 		var b: Dictionary = fallen[n]
 		if not b.has("at") or float(b["t"]) > float(b["stays"]) + GO:
@@ -1588,11 +1593,13 @@ func _they_lie(dt: float) -> void:
 			continue
 		var d: Vector2 = to_ - b["at"]
 		var u := clampf(float(b["t"]) / 0.3, 0.0, 1.0)
-		var z := lerpf(24.0, 1.5, u * u)
 		var way := d.normalized()
-		var a: Vector2 = b["at"] + (way * lerpf(0.45, -0.62, u) if b["across"] else way * lerpf(0.45, 0.35, u))
-		var e: Vector2 = b["at"] + way * minf(d.length() * 0.7, 2.3 if b["across"] else 1.9) + way.orthogonal() * (0.5 * u * (fx.h1(b["i"], 21.0) - 0.5))
-		fx.rope("tie%d" % b["i"], Vector3(a.x, a.y, z), Vector3(e.x, e.y, z), (fx.h1(b["i"], 22.0) - 0.5) * 16.0 * u + 4.0 * (1.0 - u), _pales(b))
+		var own: float = fx.h1(b["i"] + b["way"] * 3.1, 21.0)
+		var lies: Vector2 = way.rotated((0.45 + 0.75 * own) * (1.0 if (int(b["i"]) + int(b["side"])) % 2 == 0 else -1.0))
+		var a: Vector2 = b["at"] + (way * 0.45).lerp(lies * (-0.85 if b["across"] else 0.4), u)
+		var e: Vector2 = b["at"] + (way * maxf(0.5, d.length() - 0.45)).lerp(lies * (1.25 if b["across"] else 1.15 + 0.75 * fposmod(own * 7.0, 1.0)), u)
+		var z := lerpf(24.0, 1.5, u * u)
+		fx.rope("tie%d" % b["i"], Vector3(a.x, a.y, z), Vector3(e.x, e.y, z), (own - 0.5) * 16.0 * u + 4.0 * (1.0 - u), _pales(b))
 
 
 func _pales(b: Dictionary) -> float:
