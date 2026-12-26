@@ -607,7 +607,14 @@ func ends() -> void:
 
 ## WHAT IS LEFT OF HIM, `at`: the splinters of his pipes and scraps of his robe come down all round and stay; the bell lies at `bell`, tolls once more after `tolls` seconds, and
 ## one low ring of sand runs out from it and lies down.
+## (while his pipes burst, one after another, the sand jumps up at his feet; as he breaks it is thrown out all round him)
 func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void:
+	for i in 10:
+		var way := Vector2.from_angle(TAU * (i * 0.382 + 0.1))
+		throw_(at + way * 0.55, way, 0.5 + 0.3 * i / 9.0, 0.3 + (breaks - 0.42) * i / 9.0)
+	for i in 9:
+		var way := Vector2.from_angle(TAU * (i + 0.5 * _h(i, 61.0)) / 9.0)
+		throw_(at + way * 0.45, way, 0.95 + 0.3 * _h(i, 62.0), breaks + 0.05 * _h(i, 63.0))
 	var n := 0
 	for i in 44:
 		var to := at + Vector2.from_angle(TAU * _h(i, 21.0)) * (0.5 + 2.5 * sqrt(_h(i, 22.0)))

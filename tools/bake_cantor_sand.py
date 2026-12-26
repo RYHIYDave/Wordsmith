@@ -2,9 +2,8 @@
 #   python3 tools/bake_cantor_sand.py        writes godot/assets/act1/cantor_sand.png, .json
 #   crownB, crownF  the crown under his bell, what is behind it and what is before it (18 pictures, 30 a second); fan0a.. thrown one way (0 across the picture to the right, 1 half away, 2 away,
 #   3 half toward us, 4 toward us; the game turns the first two and the fourth over for the left), two of each; perch the stones his singers stand on; bit clods and splinters of rock that fly;
-#   splinter, rag what is left of him
+#   splinter, rag what is left of him: lengths of his pipes, broken off, and scraps of his robe
 import json, sys
-import numpy as np
 from multiprocessing import Pool
 from PIL import Image
 sys.path.insert(0, 'tools')
@@ -22,8 +21,7 @@ def one(q):
         P = C.fan((i + 1) / 30.0, WAYS[int(kind[3])], seed=4 + 9 * j + int(kind[3])); return (kind, i, *cut(P.rgba(), P.ax, P.ay))
     if kind == 'perch': return (kind, i, *cut(*C.rock(11 + i * 7)))
     if kind == 'bit': return (kind, i, *cut(*C.chunk(5 + i, [3.0, 4.2, 5.6][i % 3])))
-    import cantor_plumes as plumes
-    im = plumes.splinter(i) if kind == 'splinter' else plumes.rag(i); return (kind, i, *cut(np.asarray(im.convert('RGBA')).copy(), plumes.X, plumes.Y))
+    return (kind, i, *cut(*(C.pipe(i) if kind == 'splinter' else C.scrap(i))))
 JOBS = [(k, i, 0) for k in ('crownB', 'crownF') for i in range(18)] + [(f'fan{d}{"ab"[v]}', i, v) for d in range(5) for v in range(2) for i in range(15)] + [('perch', i, 0) for i in range(4)] + [('bit', i, 0) for i in range(6)] + [('splinter', i, 0) for i in range(6)] + [('rag', i, 0) for i in range(5)]
 if __name__ == '__main__':
     with Pool(4) as p: got = p.map(one, JOBS, chunksize=4)

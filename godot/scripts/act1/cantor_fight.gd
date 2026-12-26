@@ -801,7 +801,7 @@ func died(m) -> void:
 	if "scene_wind" in m.mgr.hero:
 		m.mgr.hero.scene_wind = 0.0
 	F.ends()
-	peril(m, "cantor:end", m.world, {"dur": 3.2})
+	peril(m, "cantor:end", m.world, {"dur": 3.2, "a": 1})
 	# (his last note tears him apart: seen from near, whole, and two seconds after it)
 	preload("res://scripts/end_look.gd").on(m, m.mgr.hero, 1.6, 5.4, 72.0)
 	if own("end"):

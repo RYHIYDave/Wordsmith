@@ -172,3 +172,49 @@ def chunk(seed,R,W=30,H=30):
             if all((pts[(k+1)%7][0]-pts[k][0])*(Y-pts[k][1])-(pts[(k+1)%7][1]-pts[k][1])*(X-pts[k][0])>=-0.5 for k in range(7)):
                 l=-(X*0.7+Y*0.9)/R+0.35*(q.rand()-0.5); o[y,x]=(*(SAND[5] if l>0.45 else SAND[3] if l>-0.2 else SAND[1]),255)
     return o,W//2,H//2
+
+# ---- WHAT IS LEFT OF HIM, lying on the sand: lengths of his bone pipes, broken off, and scraps of his robe, in the colours he wore (src/art/cantor_anew.ts RAMPS) ----
+BONE=[(42,32,68),(77,62,96),(127,108,120),(176,154,138),(216,198,162),(242,230,196),(255,251,234)]
+ROBE=[(19,10,46),(33,17,63),(55,29,97),(83,47,134),(122,74,168),(168,120,196),(220,186,220)]
+LINING=[(20,4,30),(38,8,46),(68,12,62),(106,20,74),(146,34,90),(184,68,112),(224,136,152)]
+UNDER=(66,38,60,150)
+def lying(P,pal):
+    """Its picture, and its own shade close under it, down and to the right."""
+    P.tidy(4); on=P.tone>=0; o=np.zeros((P.h,P.w,4),np.uint8); sh=np.zeros_like(on)
+    for dx,dy in ((1,1),(2,1),(2,2),(3,2)): sh[dy:,dx:]|=on[:P.h-dy,:P.w-dx]
+    o[sh&~on]=UNDER
+    for i,c in enumerate(pal): o[P.tone==i]=(*c,255)
+    return o,P.ax,P.ay
+def pipe(i,W=84,H=60):
+    """A length of one of his pipes: round, its mouth cut into it near the foot; the one end its open bore, the other broken off in teeth, a crack running down from there."""
+    g,l,r,mouth=((-0.5,33,4.6,1),(0.45,22,4.0,0),(2.75,38,4.2,1),(-0.95,17,4.8,0),(3.5,27,3.7,1),(1.15,15,4.3,0))[i]; q=rng(40+i); P=Pic(W,H,W//2,H//2+4); d=np.array([np.cos(g),np.sin(g)]); e=np.array([-np.sin(g),np.cos(g)])
+    def put(s0,x,z,tone):   # (so far along it, so far across it, so high)
+        X=(s0-l/2)*d[0]+x*e[0]; Y=(s0-l/2)*d[1]+x*e[1]; P.put((X).ravel(),(Y*0.5-z*0.88).ravel(),(Y*0.5+z*0.9).ravel(),np.clip(np.floor(tone),0,6).astype(int).ravel())
+    a,s0=np.meshgrid(np.linspace(0,2*np.pi,160),np.linspace(0,1,260)); k=5; tooth=q.rand(16)*0.75+0.25; b=a/(2*np.pi)*k; ti=np.floor(b).astype(int)%16
+    end=l-(9.0*tooth[ti])*np.abs((b%1)-0.5)*2; S=s0*l; n0=np.cos(a); n1=np.sin(a); lit=n0*(e[0]*-0.62+e[1]*-0.34)+n1*0.72
+    tone=3.35+2.6*lit+0.5*(noise1(S/7.0+i*3,50+i)-0.5)
+    crack=np.abs(a-(1.25+0.35*(noise1(S/5.0,60+i)-0.5)))<0.16; tone=np.where(crack&(S>l*0.45),tone-2.2,tone)
+    if mouth:
+        lip=(np.abs(a-1.7)<0.62); tone=np.where(lip&(S>6.5)&(S<10.5),0.0,tone); tone=np.where(lip&(S>=10.5)&(S<12),6.0,tone)
+    on=S<end; put(np.where(on,S,0),r*n0,np.where(on,r+r*n1,-99),np.where(on,tone,0))
+    # (its bore at the foot, and what one sees into it where it is broken)
+    ro,a2=np.meshgrid(np.linspace(0,1,40),np.linspace(0,2*np.pi,120))
+    for at,out in ((0.0,-1),(l-8.0,1)):
+        if d[1]*out<-0.05: continue
+        put(np.full_like(ro,at)+out*0.4,ro*r*np.cos(a2),r+ro*r*np.sin(a2),np.where(ro>0.7,5.6 if out<0 else 1.6,0.6))
+    return lying(P,BONE)
+def scrap(i,W=96,H=64):
+    """A torn piece of his robe as it fell: flat, long, in a few sharp folds along it, one end ragged; where it is turned over one sees the lining."""
+    g,l,wide,tails=((0.25,1.45,0.46,3),(-0.55,1.05,0.40,2),(2.6,1.30,0.42,3),(1.0,0.80,0.36,2),(-0.15,1.70,0.50,4))[i]; P=Pic(W,H,W//2,H//2); q=rng(90+i)
+    u,v=np.meshgrid(np.linspace(0,1,420),np.linspace(-1,1,300)); half=wide*(0.72+0.42*noise1(u*2.3,91+i))*(1-0.25*u)
+    # (torn from its end in, along the weave, into tails, each as long as it likes)
+    c=(v+1)/2*tails; ti=np.clip(np.floor(c).astype(int),0,tails-1); f=np.abs(c-ti-0.5)*2; far=0.62+0.38*q.rand(8)[ti]; open_=np.clip((u-0.42)/0.58,0,1)
+    on=(u<far-0.10*noise1(c*4.0,95+i))&(f<1.02-0.55*open_-0.18*open_*noise1(u*19+ti*7,96+i))&(np.abs(v)<1-0.12*noise1(u*13,97+i)); on&=u>0.05*noise1(v*5+9,98+i)
+    bend=0.30*(noise1(u*1.6+i,92+i)-0.5)*l; X=(u-0.5)*l; Y=v*half+bend; x=X*np.cos(g)-Y*np.sin(g); y=X*np.sin(g)+Y*np.cos(g)
+    # (its folds: sharp ridges along it, that lie down toward the tails)
+    ph=v*1.55+0.75*noise1(u*2.2,93+i)+i*0.37; z=4.6*(1-np.abs((ph%1)*2-1))**1.25*(1-0.45*u)*np.clip((1-np.abs(v))*4,0,1)
+    zv=np.gradient(z,axis=0)/np.maximum(1e-6,np.gradient(v,axis=0)*half*T); zu=np.gradient(z,axis=1)/np.maximum(1e-6,np.gradient(u,axis=1)*l*T)
+    nx=-(zu*np.cos(g)-zv*np.sin(g)); ny=-(zu*np.sin(g)+zv*np.cos(g)); m=np.sqrt(nx*nx+ny*ny+1); lit=(nx*-0.62+ny*-0.34+0.72)/m
+    tone=np.clip(np.floor(1.0+4.4*lit+0.6*(noise1(c*9+u*2,99+i)>0.68)),1,5); tone=np.where((np.abs(v)>0.93)|(f>0.93-0.55*open_),np.maximum(1,tone-1),tone)
+    turned=(u<0.24+0.10*noise1(v*3+5,94+i))&(v>-0.35); tone=np.where(turned,7+np.clip(np.floor(1.5+3.9*lit),1,5),tone)
+    P.put((x*T)[on],(y*T*0.5-z*0.85)[on],(y*T*0.5+z*0.9)[on],tone.astype(int)[on]); return lying(P,ROBE+LINING)
