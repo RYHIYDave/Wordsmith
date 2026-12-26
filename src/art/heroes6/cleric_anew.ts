@@ -122,6 +122,9 @@ export interface Pose {
   fling: number;
   /** The veil's lower edge left behind. */
   veil: V3;
+  /** SHE STRIDES (her run, her walk in town; no other move has it): where she is in her two steps, 0 to 1, and her bones now and one, two, three, four pictures
+   * ago. Then the habit is open in front from the belt down and the legs come through it (`robe`). */
+  robe?: { at: number; was: readonly Skeleton[] };
 }
 export interface Weapon { roof: readonly RGB[]; body: readonly RGB[]; kind: 'ball' | 'star' | 'flanges' | 'ribs' }
 export const PLAIN: Weapon = { roof: IRON, body: IRON, kind: 'ball' };
@@ -202,6 +205,54 @@ export function paintCleric(p: Pose, side: Side, o: Options = {}, lit?: Pose | n
 export { steady };
 
 /**
+ * THE HABIT ON THE WAY: one heavy sheet from the belt, open in front. Rows from the belt to the hem, each from her left front edge round behind her to the right
+ * one. Where a leg goes forward its edge is pushed aside and lies on the outside of the thigh, and falls to again half a beat after the leg is gone; behind, the
+ * wool hangs over the leg that pushes off, and streams a little.
+ */
+function robe(p: Pose, waist: { c: V3; u: V3; v: V3 }): V3[][] {
+  const B = CLERIC, R = p.robe as NonNullable<Pose['robe']>, s = p.s, [hf, , hu] = s.hips, hip = mid(s.hipL, s.hipR), lK = B.legR[1];
+  const X = norm([hf[0], hf[1] * 0.5, 0]), Y: V3 = [-X[1], X[0], 0], FAR = B.thigh + B.shank * 0.72, HALF = 7, ph = R.at * Math.PI * 2;
+  // (a leg at a height: how far before her, how far to her left; from her own hips then, so that what lags is the cloth and not she)
+  const leg = (q: Skeleton, S: 'L' | 'R', a: number): [number, number] => {
+    const m = mid(q.hipL, q.hipR), P = [q[`hip${S}`], q[`knee${S}`], q[`ankle${S}`]].map((v) => sub(v, m));
+    for (let i = 1; i < 3; i++) if (-P[i][2] >= a || i === 2) { const u = clamp((a + P[i - 1][2]) / Math.min(-1e-6, P[i - 1][2] - P[i][2]) * -1); const v = lerp3(P[i - 1], P[i], u); return [dot(v, X), dot(v, Y)]; }
+    return [0, 0];
+  };
+  const soft = (v: number): number => { const u = clamp(v); return u * u * (3 - 2 * u); };
+  const caps: [V3, V3, number][] = (['L', 'R'] as const).flatMap((S) => [[s[`hip${S}`], s[`knee${S}`], lK + 1.9], [s[`knee${S}`], s[`ankle${S}`], lK + 1.9], [s[`heel${S}`], s[`ankle${S}`], 3]] as [V3, V3, number][]);
+  const row = (k: number): V3[] => {
+    const a = FAR * k, late = [0, 1, 2, 3, 4].map((n) => ({ L: leg(R.was[n], 'L', a), R: leg(R.was[n], 'R', a) }));
+    const opened = (S: 'L' | 'R'): number => Math.max(...late.map((q, n) => soft((q[S][0] - 1.5) / 7) * (1 - 0.2 * n)));
+    const oL = opened('L'), oR = opened('R'), edge = (o: number): number => 7 + 3 * k + 66 * o * Math.min(1, k / 0.36);
+    const rx = B.pelvisDeep + 1.8 + 3.4 * k, ry = B.pelvisHalf + 1.6 + 3.0 * k, trail = (4.2 + 1.3 * Math.cos(2 * ph - 2.6)) * k ** 1.5;
+    return Array.from({ length: 2 * HALF + 1 }, (_, j) => {
+      const left = j <= HALF, u = left ? j / HALF : (2 * HALF - j) / HALF, e = edge(left ? oL : oR), g = (left ? 1 : -1) * (e + (180 - e) * u) * D, ox = Math.cos(g), oy = Math.sin(g);
+      // (two broad folds to each side)
+      const fold = 1 + (0.03 + 0.09 * k) * Math.cos(u * Math.PI * 4 + (left ? 0 : 0.6) + 0.5 * Math.sin(ph + (left ? 0 : Math.PI)));
+      let far = Math.hypot(rx * ox, ry * oy) * fold;
+      if (ox < 0.35) late.slice(0, 3).forEach((q, n) => { for (const S of ['L', 'R'] as const) far = Math.max(far, (q[S][0] * ox + q[S][1] * oy + lK + 2.2) * fold - n * 1.1); });
+      let q = add(add(hip, [0, 0, -a]), add(mul(X, ox * far - trail * (0.4 + 0.6 * u)), mul(Y, oy * far)));
+      // (never through a leg: pushed out of it, to its own side)
+      for (let t = 0; t < 2; t++) for (const [A, Z, r] of caps) {
+        const d = sub(Z, A), w = clamp(dot(sub(q, A), d) / dot(d, d)), c = lerp3(A, Z, w), off = sub(q, c), l = len(off);
+        if (l < r) q = add(c, mul(norm(add(mul(norm(off, Y), 1), mul(Y, left ? 0.9 : -0.9))), r));
+      }
+      return floor(q, 0.8);
+    });
+  };
+  const top = Array.from({ length: 2 * HALF + 1 }, (_, j) => { const left = j <= HALF, u = left ? j / HALF : (2 * HALF - j) / HALF, g = (left ? 1 : -1) * (3 + 177 * u) * D; return add(add(waist.c, mul(hu, 0.6)), add(mul(waist.u, Math.cos(g)), mul(waist.v, Math.sin(g)))); });
+  const rows = [top, ...[0.18, 0.36, 0.54, 0.7, 0.85, 1].map(row)], CUT = [0, 0.2, 0.42, 0.64, 0.83, 1], out = CUT.map(() => [] as V3[]);
+  // (the wool is only so long: where a stride stretches it, its hem comes up)
+  for (let j = 0; j <= 2 * HALF; j++) {
+    const col = rows.map((l) => l[j]), cum = [0];
+    for (let i = 1; i < col.length; i++) cum.push(cum[i - 1] + len(sub(col[i], col[i - 1])));
+    const most = Math.min(cum[6], FAR + 1.5) * (j === 0 || j === 2 * HALF ? 0.92 : 1);
+    CUT.forEach((f, n) => { const w = f * most; let i = 1; while (i < 6 && cum[i] < w) i++; out[n].push(lerp3(col[i - 1], col[i], clamp((w - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])))); });
+  }
+  return out;
+}
+
+/**
  * HER HEAD IS ONE OF EIGHT: her face is a handful of dots, and the least turn or half a dot's shift made another face of them. So as long as she is upright her
  * head is the head she stands with, seen from one of the eight sides, dot for dot, lying the same way on the dots, whatever the rest of her does (`STAND`: her
  * face and her head's place in the first picture of the stand, cleric_moves.ts). Thrown back or bowed low it goes by steps of 20 degrees; upside down, as it is.
@@ -228,6 +279,9 @@ function build(p: Pose, st: Stage, o: Options): Solid7 {
   const linen = b.stuff({ ramp: LINEN, gain: 1.2, lift: 0.03, ...cloth, seam: 0.6, takes: 0.75 });
   const band = b.stuff({ ramp: LINEN, gain: 1.0, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0.4 });
   const gown = b.stuff({ ramp: HABIT, gain: 1.2, lift: -0.17, ...cloth, steps: [1, 1, 2, 2, 3, 3, 4], takes: 0.8 });
+  const lining = b.stuff({ ramp: HABIT, gain: 0.7, lift: -0.3, steps: [0, 0, 1, 1, 1, 2, 2], takes: 0.5 });
+  const hose = b.stuff({ ramp: VEIL, gain: 1.1, lift: 0.04, ...cloth, steps: [1, 1, 2, 2, 3, 3, 4], takes: 0.5 });
+  const greave = b.stuff({ ramp: STEEL, gain: 1.3, lift: 0.14, steps: [2, 2, 3, 3, 4, 4, 5], seam: 0.5, whole: 3, spark: 10, takes: 0.4 });
   const collar = b.stuff({ ramp: LINEN, gain: 1.1, lift: 0.04, steps: [2, 2, 3, 3, 4, 5, 6], whole: 4, seam: 0.7, takes: 0.4 });
   const shade = b.stuff({ ramp: LINEN, gain: 0.5, lift: -0.25, steps: [1, 1, 1, 1, 1, 2, 2], takes: 0.2 });
   const veil = b.stuff({ ramp: VEIL, gain: 1.35, lift: -0.08, ...cloth, steps: [1, 1, 2, 2, 3, 4, 4], takes: 0.7 });
@@ -308,7 +362,8 @@ const open = clamp((len(sub(s.ankleL, s.ankleR)) - 11) / 16), wide = clamp((len(
     [0, 0.24, 0.6, 1].forEach((f, n) => { const w0 = f * part * most; let i = 1; while (i < 6 && cum[i] < w0) i++; cutAt[n].push(lerp3(col[i - 1], col[i], clamp((w0 - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1])))); });
   }
   const skirt = cutAt;
-  b.loft('skirt', gown, skirt, { back: veil, dk: (_, j) => (FOLD[j] > FOLD[(j + 1) % 12] ? -0.045 : 0.035) });
+  if (p.robe) b.loft('skirt', gown, robe(p, waist), { open: true, back: lining });
+  else b.loft('skirt', gown, skirt, { back: veil, dk: (_, j) => (FOLD[j] > FOLD[(j + 1) % 12] ? -0.045 : 0.035) });
 
   // (what of her legs is under the wool is not laid at all: nothing of them can come through it)
   const hem = skirt[3].map((q) => { const v = sub(q, hipMid); return { g: Math.atan2(dot(v, Y), dot(v, X)), r: Math.hypot(dot(v, X), dot(v, Y)), a: dot(v, A) }; });
@@ -323,11 +378,18 @@ const open = clamp((len(sub(s.ankleL, s.ankleR)) - 11) / 16), wide = clamp((len(
     const knee = left ? s.kneeL : s.kneeR, ankle = left ? s.ankleL : s.ankleR, heel = left ? s.heelL : s.heelR, toe = left ? s.toeL : s.toeR;
     const foot = norm(sub(toe, heel)), sd = norm(sub(ankle, knee));
     const sf = sq(foot, sd), ss = norm(cross(sd, sf));
-    let t0 = 0.94;
-    while (t0 > 0.04 && !under(lerp3(knee, ankle, t0))) t0 -= 0.06;
+    let t0 = p.robe ? 0.04 : 0.94;
+    while (!p.robe && t0 > 0.04 && !under(lerp3(knee, ankle, t0))) t0 -= 0.06;
     const wide = (t: number): number => (t < 0.32 ? lK + 0.8 : lK + 0.8 + (lA + 1.1 - lK - 0.8) * Math.min(1, (t - 0.32) / 0.48));
     const shaft = (t: number, r: number): V3[] => ring(lerp3(knee, ankle, t), mul(sf, r), mul(ss, r * 0.94), 6);
     b.loft(`boot${S}`, leather, [shaft(t0, wide(t0)), shaft((t0 + 1.02) / 2, wide((t0 + 1.02) / 2)), shaft(1.02, lA + 1.3)], { cap: [true, true] });
+    if (p.robe) {
+      // (on the way the whole leg is there: dark wool to the knee, and over the boot a steel greave with its knee piece)
+      const hip = left ? s.hipL : s.hipR, th = norm(sub(knee, hip)), tf = sq(sf, th), ts = norm(cross(th, tf)), lH = B.legR[0], thigh = (t: number, r: number): V3[] => ring(lerp3(hip, knee, t), mul(tf, r), mul(ts, r * 0.94), 6);
+      b.loft(`thigh${S}`, hose, [thigh(0.05, lH * 0.92), thigh(0.5, (lH + lK) / 2 + 0.3), thigh(1.02, lK + 0.5)], { cap: [true, true] });
+      b.loft(`greave${S}`, greave, [shaft(0.1, lK + 1.4), shaft(0.34, lK + 1.7), shaft(0.68, lA + 2.0), shaft(0.72, lA + 1.1)], { cap: [true, true], dk: (i) => (i === 0 ? 0.04 : 0) });
+      b.loft(`knee${S}`, greave, [shaft(-0.16, lK + 0.4), shaft(-0.07, lK + 1.9), shaft(0.08, lK + 1.9), shaft(0.14, lK + 0.8)], { cap: [true, true], dk: () => 0.08 });
+    }
     const fu0 = norm(sub([0, 0, 1], mul(foot, foot[2])), [0, 0, 1]), fs = norm(cross(fu0, foot)), L = len(sub(toe, heel));
     const sole = add(heel, mul(fu0, -Math.min(1, Math.max(0, heel[2]))));
     const row = (x: number, r: number, hi: number): V3[] => [[-1, 0], [-0.85, 0.7], [0, 1], [0.85, 0.7], [1, 0]].map(([l, z]) => floor(at3(at3(sole, foot, x), fs, l * r, fu0, z * hi), 0.02));
