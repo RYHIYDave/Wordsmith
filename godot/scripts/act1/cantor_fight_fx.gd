@@ -20,6 +20,8 @@ const PATH := [[0.56,-2.79,-1.08,55,-1.29,-0.21,71],[0.5767,-2.79,-1.07,72,-1.22
 ## (his light, in what glows of the sand at the last)
 const PINK := Color8(255, 96, 140)
 const GOLD := Color8(255, 214, 120)
+## (so far out a ring planes the wind's ripples: his entrance's, a singer's, his own: further out it is too low for it, tiles)
+const PLANES := [2.6, 5.0, 7.2]
 ## (while his last note climbs the sun goes: off the rocks so much; the floor he stands on keeps its light to the rim, or one loses the hero there)
 const DARK := 0.36
 ## (the great lengths of his pipes that are left of him: which way each lies in its picture, how long it is, dots: tools/cantor_thrown.py)
@@ -40,6 +42,9 @@ uniform float k = 1.0;
 uniform float hot = 0.5;     // how much of the warning is over
 uniform float t = 0.0;
 uniform vec3 sand[7] : source_color;
+uniform sampler2D dark : filter_nearest, repeat_disable;   // the shade of the wall (cantor_floor.gd)
+uniform vec2 dark_at;
+uniform bool has_dark = false;
 varying vec2 px;
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
@@ -69,7 +74,9 @@ void fragment() {
 		float s = floor(t * 15.0), e = within(w) + 0.40 * (n2(p / vec2(15.0, 7.0) + s * 0.31) - 0.5) + 0.16 * (n2(p / vec2(4.0, 2.0) + s) - 0.5);
 		if (e < 0.0) { discard; }
 		// (two tones darker than the floor, and deeper and deeper till the blow falls: nobody may have to look for it)
-		COLOR = h1(floor(p / vec2(2.0, 1.0)) + s * 7.0) > 0.988 ? vec4(sand[5], 0.8 * k) : vec4(mix(sand[1], sand[0], 0.15 + 0.35 * hot), (e < 0.12 ? 0.6 : 1.0) * mix(0.50, 0.72, hot) * k);
+		// (in the shade of the wall deeper still, or it is lost there)
+		bool shade = has_dark && texelFetch(dark, ivec2(clamp((w - dark_at) * 4.0 + 48.0, vec2(0.0), vec2(95.0))), 0).r > 0.5;
+		COLOR = h1(floor(p / vec2(2.0, 1.0)) + s * 7.0) > 0.988 ? vec4(sand[5], 0.8 * k) : vec4(shade ? vec3(0.150, 0.066, 0.170) : mix(sand[1], sand[0], 0.15 + 0.35 * hot), (e < 0.12 ? 0.6 : 1.0) * mix(0.50, 0.72, hot) * k);
 	} else if (mode == 1) {
 		// (as the bell comes nearer its shade is smaller, darker, and shut; its lip, and where the staff runs up to him)
 		float r = length(d) / a.x, lip = mix(1.12, 0.78, k) + 0.03 * sin(atan(d.y, d.x) * 5.0 + floor(t * 15.0)) + 0.05 * (n2(p / vec2(7.0, 4.0) + floor(t * 15.0)) - 0.5);
@@ -140,6 +147,8 @@ var _eye: Node = null
 ## (his own floor; and how many waves have run over it)
 var _floor = null
 var _count := 0
+## (his singers who fell: {who, at, over: which way he lies, since, bits: the halves of his pipe, buried})
+var fallen: Array = []
 var _quads := {}
 var _asked := {}
 var _ground: ImageTexture = null
@@ -161,6 +170,8 @@ var _cuts: Array = []
 var _plough = null
 ## (where he stood and which way the bell was, the picture before; how many pictures it ploughs)
 var _ploughs: Array = [Vector2.ZERO, 0.0, 0]
+## (so many points of the furrow are of the turning itself)
+var _turned := 9999
 var _bank = null
 ## (the streams of sand that creep to him: [which way, how far out it began, how fast, its bend])
 var _streams: Array = []
@@ -477,6 +488,8 @@ func bell(who, at: Vector2, k: float) -> void:
 	_run({"kind": "low", "at": at, "r": 0.55, "speed": 5.2, "dies": 2.6 * k, "how": {"high": 9.0 * k, "steep": 0.12, "back": 0.5, "lip": 0.06, "torn": 0.18, "lines": 60.0}})
 	_clods(at, int(9 * k), 2.2)
 	_lights.append([at, 120.0, 0.8, 0.0, 0.4])
+	if _floor != null:
+		_floor.dent(at, k)
 
 
 ## And when it has leapt it lands once more, on its own sand.
@@ -508,8 +521,8 @@ func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) 
 		_cut = []
 	_plough.tell({"lead": a, "k": k, "tail": 1.0 + 0.9 * k})
 	_plough.step(r + 0.35, t, c)
-	if _floor != null:
-		_floor.ran(-1, c, r + 0.5, 99.0)
+	if _floor != null and _cut.is_empty():
+		_floor.turned(c, r + 0.5)
 	var at := c + Vector2.from_angle(a) * r
 	if _cut.is_empty():
 		_ploughs = [c, a, 0]
@@ -522,6 +535,7 @@ func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) 
 			var g: Vector2 = (_ploughs[0] as Vector2).lerp(c, float(i) / n) + Vector2.from_angle(float(_ploughs[1]) + far * i / n) * r
 			_cut.append([g, clock, 0.95, luck + 7.3 * i])
 		_ploughs = [c, a, int(_ploughs[2]) + 1]
+		_turned = 9999
 		if int(_ploughs[2]) % 4 == 0:
 			throw_(at, Vector2.from_angle(a) * 1.0 + Vector2.from_angle(a + turn * PI / 2.0) * 0.5, 0.62)
 		if int(_ploughs[2]) % 7 == 0:
@@ -532,6 +546,7 @@ func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) 
 
 ## The bell as it drags him: the furrow goes on under it.
 func dragged(at: Vector2, way: Vector2, _u: float) -> void:
+	_turned = mini(_turned, _cut.size())
 	if _cut.is_empty() or (at - _cut[-1][0]).length() > 0.2:
 		_cut.append([at, clock, 0.95, randf() * 99.0])
 		throw_(at, way.rotated(0.9 if _cut.size() % 2 else -0.9), 0.6)
@@ -557,7 +572,7 @@ func shout(who, from: Vector2, f: Vector2, dmg: float, n: int, i: int, strong: b
 func ring(who, at: Vector2, dmg: float, n: int, name_: String) -> void:
 	var R: Dictionary = rules.RING
 	# (`dmg` 0: his entrance's, that harms nobody)
-	_run({"kind": "ring", "at": at, "r": float(R["from"]), "speed": float(R["speed"]), "dies": float(R["dies"]), "struck": 1 if dmg <= 0.0 else 0, "dmg": dmg, "n": n, "name": name_,
+	_run({"kind": "ring", "at": at, "r": float(R["from"]), "speed": float(R["speed"]), "dies": float(R["dies"]), "struck": 1 if dmg <= 0.0 else 0, "dmg": dmg, "n": n, "name": name_, "planes": PLANES[0 if dmg <= 0.0 else 1 if name_ == "choir" else 2],
 		"how": {"high": 17.0, "steep": 0.15, "back": 0.85, "lip": 0.14, "spray": 5.0, "torn": 0.2, "lobes": 18.0, "lines": 120.0, "speed": float(R["speed"]), "lee": _lee_of(at)}})
 	var _w = who
 
@@ -648,7 +663,7 @@ func ends() -> void:
 
 
 ## WHAT IS LEFT OF HIM, `at`: the splinters of his pipes and scraps of his robe come down all round and stay; the bell lies at `bell`, tolls once more after `tolls` seconds, and
-## one low ring of sand runs out from it and lies down.
+## the sand by it jumps.
 ## (while his pipes burst, one after another, the sand jumps up at his feet; as he breaks it is thrown out all round him)
 func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void:
 	for i in 10:
@@ -657,7 +672,7 @@ func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void
 	for i in 9:
 		var way := Vector2.from_angle(TAU * (i + 0.5 * _h(i, 61.0)) / 9.0)
 		throw_(at + way * 0.45, way, 0.95 + 0.3 * _h(i, 62.0), breaks + 0.05 * _h(i, 63.0))
-	# (six great lengths of his pipes, each fallen away from him the way it lies in its picture; many small ones, all of a size, were letters strewn about; and four pieces of his robe)
+	# (six great lengths of his pipes, each fallen away from him the way it lies in its picture; many small ones, all of a size, were letters strewn about; and three heavy pieces of his robe)
 	for i in LENGTHS.size():
 		var way := (Vector2(1, -1) * cos(LENGTHS[i][0]) + Vector2(1, 1) * sin(LENGTHS[i][0])).normalized()
 		var far: float = 0.4 + LENGTHS[i][1] / 90.0 + LENGTHS[i][2]
@@ -670,11 +685,50 @@ func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void
 			far -= 0.2
 			to = by + way * far
 		things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "length", "i": i, "up": 50.0 + 60.0 * _h(i, 23.0), "secs": 0.55 + 0.35 * _h(i, 24.0), "flip": false})
-	for i in 4:
-		var to := at + Vector2.from_angle(TAU * (i + 0.6 * _h(i, 21.0)) / 4.0) * (0.55 + 1.1 * _h(i, 26.0))
-		if bare_rock(to) and to.distance_to(bell_at) > 0.5:
-			things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "rag", "i": i, "up": 40.0 + 70.0 * _h(i, 27.0), "secs": 0.5 + 0.5 * _h(i, 28.0), "flip": _h(i, 25.0) > 0.5})
+	# (each where it has most room: away from the bell and from the one before it)
+	var laid: Array = [bell_at]
+	for i in 3:
+		var best := -1.0
+		var to := at
+		for k in 24:
+			var w := at + Vector2.from_angle(TAU * (k % 12) / 12.0) * (0.85 if k < 12 else 1.35)
+			var free := INF
+			for q in laid:
+				free = minf(free, Iso.to_screen(w.x - q.x, w.y - q.y).length() / 45.0 * (1.0 if q == bell_at else 1.25))
+			free = minf(free, 2.4) + 0.02 * _h(k + 7 * i, 21.0)
+			if bare_rock(w) and free > best:
+				best = free
+				to = w
+		laid.append(to)
+		things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "cloth", "i": i, "flies": true, "up": [58.0, 74.0, 46.0][i], "secs": [0.78, 0.92, 0.66][i], "flip": false})
 	things.append({"kind": "last", "at": bell_at, "t": -tolls, "dur": 0.1})
+
+
+## A SINGER COMES DOWN on the sand at `at`, his head `over` there (1: to the right in the picture), and his pipe breaks in two beside him.
+func falls(who, at: Vector2, over: float) -> void:
+	var right := Vector2(1, -1).normalized() * over
+	var near_ := Vector2(1, 1).normalized()
+	var bits: Array = []
+	for i in 2:
+		var to: Vector2 = at + right * [0.30, -0.85][i] + near_ * [0.52, 0.40][i]
+		bits.append({"kind": "left", "at": who.world, "to": to, "t": -0.32, "dur": 1e9, "pic": "half", "i": i, "up": [30.0, 46.0][i], "secs": [0.36, 0.48][i], "flip": over < 0.0})
+	things.append_array(bits)
+	things.append({"kind": "thump", "at": at, "t": -0.56, "dur": 0.1})
+	fallen.append({"who": who, "at": at, "over": over, "since": clock, "bits": bits, "buried": false})
+
+
+## THE NEXT WAVE THAT GOES OVER HIM buries him: a long low heap of it lies there then, out of it the end of his pipe.
+func _buries(o: Vector2, was: float, r: float, way := 0.0, half := 4.0) -> void:
+	for q in fallen:
+		var d: Vector2 = q["at"] - o
+		var l := d.length()
+		if q["buried"] or clock - float(q["since"]) < 0.7 or l <= was or l > r or half < 3.2 and absf(angle_difference(d.angle(), way)) > half or not comes_to(o, q["at"]):
+			continue
+		q["buried"] = true
+		for b in q["bits"]:
+			b["dur"] = 0.0
+		if is_instance_valid(q["who"]) and q["who"].h2 is Object and "buried" in q["who"].h2:
+			q["who"].h2.buried = true
 
 
 ## HIS FOUR SINGERS on their stones, the deepest at the left end as one sees it.
@@ -757,13 +811,19 @@ func _step(dt: float) -> bool:
 		elif q["kind"] == "answer":
 			_answered(q)
 		elif q["kind"] == "last":
-			_run({"kind": "low", "at": q["at"], "r": 0.5, "speed": 2.6, "dies": 3.4, "how": {"high": 8.0, "steep": 0.14, "back": 0.6, "lip": 0.05, "torn": 0.16, "lines": 70.0}})
+			# (it tolls once more where it lies: the sand by it jumps, and all that is loose; no ring, that lay round what is left of him like a rope)
+			throw_(q["at"] + Vector2(0.35, -0.35), Vector2(1, -1), 0.45)
+			throw_(q["at"] + Vector2(-0.35, 0.35), Vector2(-1, 1), 0.45)
+			_jolt(q["at"], 4.5, 95.0)
 	things = things.filter(func(q): return q["t"] < q["dur"])
 	for i in places.size():
 		_show.append(["perch", i, places[i], 0.0, false, 1.0, 1.0, -3.0])
 	if _floor != null and _floor.ready_:
-		for q in _floor.ribs:
-			_show.append(["rib", q[1], q[0], 0.0, q[2], 1.0, 1.0, 0.0])
+		for q in _floor.pipes:
+			_show.append(["old", q[1], q[0], 0.0, false, 1.0, 1.0, 0.0])
+	for q in fallen:
+		if q["buried"]:
+			_show.append(["grave", 1 if _floor != null and _floor.in_shade(q["at"]) else 0, q["at"], 0.0, float(q["over"]) < 0.0, 1.0, 1.0, 0.0])
 	for q in _loose:
 		if q["up"] > 0.0 or q["v"] > 0.0:
 			q["v"] -= 520.0 * dt
@@ -773,6 +833,8 @@ func _step(dt: float) -> bool:
 	_cuts = _cuts.filter(func(q): return not (q as Array).is_empty() and clock - float(q[-1][1]) < 1.4)
 	if _plough == null and not _cut.is_empty() and clock - float(_cut[-1][1]) > 0.15:
 		_cuts.append(_cut)
+		if _floor != null:
+			_floor.furrow(_cut.slice(0, _turned))
 		_cut = []
 	_lights = _lights.filter(func(l): l[3] += dt; return l[3] < l[4])
 	if _floor != null:
@@ -815,8 +877,11 @@ func _wave(q: Dictionary, dt: float) -> void:
 	var at: Vector2 = q["at"]
 	var dies: float = q["dies"]
 	if _floor != null and q["kind"] != "back":
-		var front: bool = q["kind"] == "front"
-		_floor.ran(q["id"], at, r, float(q["speed"]), (q["f"] as Vector2).angle() if front else 0.0, float(rules.VOICE["half"]) + 0.12 if front else 4.0, str(q["kind"]) in ["ring", "wall"])
+		var kind: String = q["kind"]
+		if kind == "front":
+			_floor.ran(q["id"], at, r, (q["f"] as Vector2).angle(), float(rules.VOICE["half"]) + 0.12)
+		else:
+			_floor.ran(q["id"], at, r, 0.0, 4.0, kind != "low", float(q.get("planes", 99.0)), kind == "wall")
 	match str(q["kind"]):
 		"low":
 			# (out, slower and slower, and it lies down)
@@ -829,6 +894,7 @@ func _wave(q: Dictionary, dt: float) -> void:
 		"ring":
 			w.tell({"k": clampf(minf(1.0, 0.35 + float(q["t"]) * 5.0), 0.0, 1.0)})
 			w.step(r, q["t"])
+			_buries(at, was, r)
 			_jolt(at, r, 105.0, was)
 			var d := h.distance_to(at)
 			if d >= was - 0.18 and d <= r + 0.22 and not sheltered(at, h) and comes_to(at, h):
@@ -842,6 +908,7 @@ func _wave(q: Dictionary, dt: float) -> void:
 			var t: float = q["t"]
 			w.tell({"high": lerpf(56.0, 96.0, clampf(t / 0.10, 0.0, 1.0)), "steep": lerpf(0.5, 0.42, clampf(t / 0.1, 0.0, 1.0)), "back": lerpf(0.42, 2.3, clampf(t / 0.28, 0.0, 1.0)), "lip": lerpf(0.02, 0.85, clampf(t / 0.12, 0.0, 1.0)), "spray": 24.0, "k": clampf((dies - r) / 3.0, 0.0, 1.0)})
 			w.step(r, q["t"])
+			_buries(at, was, r)
 			_jolt(at, r, 190.0, was)
 			_lights.append([at, 90.0 + r * 40.0, 0.6 * clampf((dies - r) / 3.0, 0.0, 1.0), 0.0, 0.001])
 			var d := h.distance_to(at)
@@ -860,6 +927,7 @@ func _front(q: Dictionary, h: Vector2, was: float, r: float) -> void:
 	w.tell({"k": clampf(minf(1.0, 0.45 + float(q["t"]) * 4.0) * clampf((float(q["dies"]) + 0.6 - r) / 1.4, 0.0, 1.0), 0.0, 1.0)})
 	w.step(r, q["t"])
 	_jolt(at, r, 120.0, was)
+	_buries(at, was, r, f.angle(), float(V["half"]) + 0.1)
 	var d := h - at
 	var l := d.length()
 	if absf(angle_difference(d.angle(), f.angle())) <= float(V["half"]) + 0.25 / maxf(0.5, l) and (l >= was - 0.3 or was < 1.0) and l <= r + 0.3 and comes_to(at, h):
@@ -895,7 +963,7 @@ func _back(q: Dictionary, dt: float, h: Vector2) -> void:
 		w.tell({"k": clampf((float(q["dies"]) - float(q["r"])) / 1.0, 0.0, 1.0)})
 	w.step(q["r"], q["t"])
 	if _floor != null:
-		_floor.ran(q["id"], at, q["r"], float(q["goes"]), f.angle(), 0.8)
+		_floor.ran(q["id"], at, q["r"], f.angle(), 0.8)
 	_jolt(at, q["r"], 130.0, float(q["r"]) - 0.4)
 	var d := h - at
 	if absf(angle_difference(d.angle(), f.angle())) <= 0.8 and absf(d.cross(f)) <= 2.55 and absf(d.length() - float(q["r"])) < 0.35:
@@ -927,6 +995,8 @@ func _answered(q: Dictionary) -> void:
 	if over or not is_instance_valid(m) or m.dead or i >= rules.singers.size() or not is_instance_valid(rules.singers[i]) or rules.singers[i].dead:
 		return
 	rules.heard(m, "voice", rules.NOTES[i])
+	if waves.filter(func(w): return w["kind"] == "ring" and float(w["r"]) < 6.0).size() < 2:
+		rules.heard(m, "ridge", 1.0, 0.0, -6.0)
 	P.hero.kick(3.0)
 	ring(m, q["at"], q["dmg"], q["n"], "choir")
 
@@ -960,7 +1030,16 @@ func _one(q: Dictionary, _dt: float) -> void:
 		"left":
 			if t >= 0.0:
 				var u: float = minf(1.0, t / float(q["secs"]))
+				if q.has("flies") and u < 0.93:
+					# (heavy cloth: it swings over once on its way, and is down)
+					_show.append(["flies", int(q["i"]) * 2 + (1 if u > 0.5 else 0), at.lerp(q["to"], u), 4.0 * u * (1.0 - u) * float(q["up"]) + 60.0 * (1.0 - u) * (1.0 - u), false, 1.0, 1.0, 0.0])
+					return
 				_show.append([q["pic"], q["i"], at.lerp(q["to"], u), 4.0 * u * (1.0 - u) * float(q["up"]) + 60.0 * (1.0 - u) * (1.0 - u), (int(t * 12.0) % 2 == 0) != q["flip"] if u < 1.0 else q["flip"], 1.0, 1.0, 0.0])
+		"thump":
+			if t >= 0.0 and not q.has("done"):
+				q["done"] = true
+				throw_(at + Vector2(0.3, -0.3), Vector2(1, -1), 0.5)
+				throw_(at + Vector2(-0.3, 0.3), Vector2(-1, 1), 0.5)
 		"answer":
 			var k := t / float(q["dur"])
 			marked["choir%d" % int(q["i"])] = ["round", at, 1.6]
@@ -1003,6 +1082,10 @@ func _ask(key: String, mode: int, at: Vector2, r: float, u: Dictionary) -> void:
 		add_child(n)
 		move_child(n, 0 if _floor == null else 1)
 	n.size = Rect2(Iso.to_screen(at.x, at.y) - Vector2(r * 45.3, r * 22.7), Vector2(r * 90.6, r * 45.4))
+	if mode == 0 and _floor != null and _floor.shade_map != null:
+		n.material.set_shader_parameter("dark", _floor.shade_map)
+		n.material.set_shader_parameter("dark_at", mid)
+		n.material.set_shader_parameter("has_dark", true)
 	n.material.set_shader_parameter("c", u.get("c", at))
 	n.material.set_shader_parameter("t", fposmod(clock, 60.0))
 	for q in u:
@@ -1030,6 +1113,27 @@ class Under extends Node2D:
 		var S: Array = f.SAND
 		for c in f._cuts + [f._cut]:
 			_furrow(c, S)
+		# (the singers' stones throw one: the light falls in from the upper left; in the shade of the wall hardly any)
+		for i in f.places.size():
+			var c := Iso.to_screen(f.places[i].x, f.places[i].y)
+			var all := PackedVector2Array()
+			for q in 18:
+				var w := Vector2(cos(TAU * q / 18.0) * 40.0, sin(TAU * q / 18.0) * 19.0)
+				all.append(c + w)
+				all.append(c + w * 0.92 + Vector2(37, 13))
+			var dark: bool = f._floor != null and f._floor.in_shade(f.places[i] + Vector2(0.75, -0.35))
+			draw_colored_polygon(Geometry2D.convex_hull(all).slice(1), Color(0.16, 0.06, 0.20, 0.20 if dark else 0.36))
+		# (the shade under each who fell, a little toward the right as every shade here)
+		for q in f.fallen:
+			var k := clampf((f.clock - float(q["since"])) / 0.5, 0.0, 1.0)
+			if not q["buried"] and is_instance_valid(q["who"]) and k > 0.0:
+				var c := Iso.to_screen(q["at"].x, q["at"].y) + Vector2(5, 3)
+				var a: float = 0.46 * k * q["who"].modulate.a
+				for w in [[41.0, 11.0], [33.0, 8.0]]:
+					var ring_ := PackedVector2Array()
+					for i in 20:
+						ring_.append(c + Vector2(cos(TAU * i / 20.0) * w[0] * (0.94 + 0.12 * f._h(i, 91.0)), sin(TAU * i / 20.0) * w[1]) * (0.6 + 0.4 * k))
+					draw_colored_polygon(ring_, Color(0.16, 0.06, 0.20, a * 0.6))
 		for s in f._streams:
 			_stream(s, S)
 		for q in f._loose:

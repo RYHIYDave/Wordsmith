@@ -189,8 +189,8 @@ def lying(P,pal):
 LENGTHS=(-0.42,0.62,2.62,-2.45,1.95,-1.2)
 def pipe(i,W=108,H=80):
     """A length of one of his pipes: round, its mouth cut into it near the foot; the one end its open bore, the other broken off in teeth, a crack running down from there. (0 to 5 splinters that fly, 6 to 11
-    the great lengths that are left of him)"""
-    g,l,r,mouth=((-0.5,33,4.6,1),(0.45,22,4.0,0),(2.75,38,4.2,1),(-0.95,17,4.8,0),(3.5,27,3.7,1),(1.15,15,4.3,0),(LENGTHS[0],76,5.4,1),(LENGTHS[1],58,5.0,1),(LENGTHS[2],66,5.2,1),(LENGTHS[3],46,4.8,0),(LENGTHS[4],38,5.0,0),(LENGTHS[5],54,4.6,1))[i]; q=rng(40+i); P=Pic(W,H,W//2,H//2+4); d=np.array([np.cos(g),np.sin(g)]); e=np.array([-np.sin(g),np.cos(g)])
+    the great lengths that are left of him; 12, 13 the two halves of a singer's, two tones darker: it is dead)"""
+    g,l,r,mouth=((-0.5,33,4.6,1),(0.45,22,4.0,0),(2.75,38,4.2,1),(-0.95,17,4.8,0),(3.5,27,3.7,1),(1.15,15,4.3,0),(LENGTHS[0],76,5.4,1),(LENGTHS[1],58,5.0,1),(LENGTHS[2],66,5.2,1),(LENGTHS[3],46,4.8,0),(LENGTHS[4],38,5.0,0),(LENGTHS[5],54,4.6,1),(0.30,42,3.2,1),(2.62,31,3.2,0))[i]; q=rng(40+i); P=Pic(W,H,W//2,H//2+4); d=np.array([np.cos(g),np.sin(g)]); e=np.array([-np.sin(g),np.cos(g)])
     def put(s0,x,z,tone):   # (so far along it, so far across it, so high)
         X=(s0-l/2)*d[0]+x*e[0]; Y=(s0-l/2)*d[1]+x*e[1]; P.put((X).ravel(),(Y*0.5-z*0.88).ravel(),(Y*0.5+z*0.9).ravel(),np.clip(np.floor(tone),0,6).astype(int).ravel())
     a,s0=np.meshgrid(np.linspace(0,2*np.pi,160),np.linspace(0,1,260)); k=5; tooth=q.rand(16)*0.75+0.25; b=a/(2*np.pi)*k; ti=np.floor(b).astype(int)%16
@@ -205,42 +205,102 @@ def pipe(i,W=108,H=80):
     for at,out in ((0.0,-1),(l-8.0,1)):
         if d[1]*out<-0.05: continue
         put(np.full_like(ro,at)+out*0.4,ro*r*np.cos(a2),r+ro*r*np.sin(a2),np.where(ro>0.7,5.6 if out<0 else 1.6,0.6))
-    return lying(P,BONE)
-def scrap(i,W=96,H=64):
-    """A torn piece of his robe as it fell: flat, long, in a few sharp folds along it, one end ragged; where it is turned over one sees the lining."""
-    g,l,wide,tails=((0.25,1.45,0.46,3),(-0.55,1.05,0.40,2),(2.6,1.30,0.42,3),(1.0,0.80,0.36,2),(-0.15,1.70,0.50,4))[i]; P=Pic(W,H,W//2,H//2); q=rng(90+i)
-    u,v=np.meshgrid(np.linspace(0,1,420),np.linspace(-1,1,300)); half=wide*(0.72+0.42*noise1(u*2.3,91+i))*(1-0.25*u)
-    # (torn from its end in, along the weave, into tails, each as long as it likes)
-    c=(v+1)/2*tails; ti=np.clip(np.floor(c).astype(int),0,tails-1); f=np.abs(c-ti-0.5)*2; far=0.62+0.38*q.rand(8)[ti]; open_=np.clip((u-0.42)/0.58,0,1)
-    on=(u<far-0.10*noise1(c*4.0,95+i))&(f<1.02-0.55*open_-0.18*open_*noise1(u*19+ti*7,96+i))&(np.abs(v)<1-0.12*noise1(u*13,97+i)); on&=u>0.05*noise1(v*5+9,98+i)
-    bend=0.30*(noise1(u*1.6+i,92+i)-0.5)*l; X=(u-0.5)*l; Y=v*half+bend; x=X*np.cos(g)-Y*np.sin(g); y=X*np.sin(g)+Y*np.cos(g)
-    # (its folds: sharp ridges along it, that lie down toward the tails)
-    ph=v*1.55+0.75*noise1(u*2.2,93+i)+i*0.37; z=4.6*(1-np.abs((ph%1)*2-1))**1.25*(1-0.45*u)*np.clip((1-np.abs(v))*4,0,1)
-    zv=np.gradient(z,axis=0)/np.maximum(1e-6,np.gradient(v,axis=0)*half*T); zu=np.gradient(z,axis=1)/np.maximum(1e-6,np.gradient(u,axis=1)*l*T)
-    nx=-(zu*np.cos(g)-zv*np.sin(g)); ny=-(zu*np.sin(g)+zv*np.cos(g)); m=np.sqrt(nx*nx+ny*ny+1); lit=(nx*-0.62+ny*-0.34+0.72)/m
-    tone=np.clip(np.floor(1.0+4.4*lit+0.6*(noise1(c*9+u*2,99+i)>0.68)),1,5); tone=np.where((np.abs(v)>0.93)|(f>0.93-0.55*open_),np.maximum(1,tone-1),tone)
-    turned=(u<0.24+0.10*noise1(v*3+5,94+i))&(v>-0.35); tone=np.where(turned,7+np.clip(np.floor(1.5+3.9*lit),1,5),tone)
-    P.put((x*T)[on],(y*T*0.5-z*0.85)[on],(y*T*0.5+z*0.9)[on],tone.astype(int)[on]); return lying(P,ROBE+LINING)
+    return lying(P,BONE if i<12 else OLD)
+# (three pieces of it, and no more: the skirt, fallen open; a broad strip off his back; the cape of his shoulders, sunk in a heap. Each: how long, over how wide an angle to either side, which way
+#  it lies, how many folds, how high it is heaped where it was gathered, how far its folds wander, how flat its hem)
+CLOTHS=((62,0.98,1.02,6,15,0.10,1.0),(84,0.33,2.86,3,8,0.16,1.0),(40,2.45,1.30,9,19,0.05,0.86))
+def cloth(i,air=0,W=200,H=150):
+    """A piece of his robe, heavy, crumpled, in crisp folds that run from where it was gathered to its hem; a corner of the first is turned over: one sees the lining. `air`: 1, 2 as it flies."""
+    R,half,g,K,heap,wander,flat=CLOTHS[i]; P=Pic(W,H,W//2,H//2+8); sq=0.52*flat
+    if air: half=min(half*(0.70,0.90)[air-1],1.5); g+=((-0.55,0.45),(0.5,-0.4),(-0.3,0.4))[i][air-1]; sq=(0.86,0.70)[air-1]; R*=(0.92,0.96)[air-1]
+    nu,nv=420,1400; u,v=np.meshgrid(np.linspace(0.0,1,nu),np.linspace(-1,1,nv)); full=half>2.0
+    # (the folds: none as wide as the next; they wander on their way, and each breaks once across)
+    e=np.cumsum(0.6+0.8*rng(320+i).rand(K+1)); e=np.concatenate([[0],e])/e[-1]; c=(v+1)/2; way=c+wander*np.sin(u*4.6+i*2.1+air*1.3+c*2.0)*np.sin(np.pi*c)+0.5*wander*np.sin(u*9.0+c*5+i)*np.sin(np.pi*c); way=np.clip(way,0,0.99999)
+    k=np.clip(np.searchsorted(e,way.ravel(),side='right').reshape(c.shape)-1,0,K); f=(way-e[k])/(e[k+1]-e[k]); R1=lambda s: rng(330+i*9+s).rand(K+1)[k]
+    peak=0.34+0.32*R1(0); tent=np.where(f<peak,f/peak,(1-f)/(1-peak)); hi=0.7+0.6*R1(1); broad=(e[k+1]-e[k])*half*2*R
+    br=0.45+0.30*R1(2); cross=np.clip(1-np.abs(u-br-0.10*(f-0.5))/0.13,0,1)*(0.35+0.65*R1(3))
+    far=R*(0.93+0.07*tent+0.05*(noise1(c*2.2+i,304+i)-0.5)-0.10*(rng(305+i).rand(K+1)[k]>0.82))
+    Z=heap*(1-u)**1.35+np.minimum(9.5,0.34*broad)*np.minimum(1,u*2.6)*tent*hi*(1-0.30*u)+4.2*cross*(0.35+0.65*tent)
+    a=g+v*half; rho=u*far; X=np.cos(a)*rho; Y=np.sin(a)*rho
+    if not full: X-=np.cos(g)*R*0.5; Y-=np.sin(g)*R*0.5
+    if i==1:
+        # (the strip: as broad at the one end as at the other, laid in a bow, a big soft fold thrown across its middle)
+        s0=(u-0.5)*R*(1.0-0.06*np.abs(v))+3.5*(noise1(c*4.0+3,309)-0.5)*np.where(u<0.5,-1,1); wide=(17.0+4.0*np.sin(u*3.0+0.5))*(0.80 if air==1 else 1.0); lat=v*wide+(8.0+5*air)*np.sin(u*3.3+0.5+air); X=np.cos(g)*s0-np.sin(g)*lat; Y=np.sin(g)*s0+np.cos(g)*lat
+        Z=3.0+6.5*tent*hi*(0.45+0.55*np.sin(np.pi*np.clip(u*1.1,0,1)))+8.5*np.clip(1-np.abs(u-0.46-0.16*v)/0.20,0,1)+3.0*cross
+    def light(X,Y,Z):
+        Xu,Yu,Zu=(np.gradient(w,axis=1) for w in (X,Y,Z)); Xv,Yv,Zv=(np.gradient(w,axis=0) for w in (X,Y,Z)); nx,ny,nz=Yu*Zv-Zu*Yv,Zu*Xv-Xu*Zv,Xu*Yv-Yu*Xv; s=np.sign(nz)+(nz==0); m=np.sqrt(nx*nx+ny*ny+nz*nz)+1e-9; return (nx*-0.62+ny*-0.20+nz*0.76)*s/m
+    lit=light(X,Y,Z); q=np.quantile(lit[(u>0.05)],[0.10,0.30,0.58,0.86])
+    # (few tones, hard edges: the side of a fold toward the light, its back, the crease between two)
+    tone=1+(lit>q[0]).astype(int)+(lit>q[1])+(lit>q[2])+(lit>q[3]); tone=np.where((tent<0.13)&(u>0.20)&(lit<q[2]),1,tone); tone=np.where((tent<0.07)&(u>0.30),0,tone); tone=np.where((u>0.965)&(tent>0.15),np.minimum(5,tone+1),tone)
+    P.put(X.ravel(),(Y*sq-Z*0.88).ravel(),(Y*sq+Z*0.35).ravel(),tone.ravel())
+    if i==0:
+        # (the corner turned over: a flap that lies back on the cloth; its fold a bright edge, its own shade beside it)
+        s,w=np.meshgrid(np.linspace(0,1,260),np.linspace(0,1,260)); w=w*(1-s); at=lambda b,r: np.array([np.cos(g+half*b)*R*r-np.cos(g)*R*0.5,np.sin(g+half*b)*R*r-np.sin(g)*R*0.5]); B=at(0.44,0.97); D=at(0.99,0.60); C0=at(0.97,0.98); m=(B+D)/2; T=m+(m-C0)*1.15
+        X=B[0]*(1-s-w)+D[0]*s+T[0]*w; Y=B[1]*(1-s-w)+D[1]*s+T[1]*w; fold=np.clip(w/np.maximum(1e-6,1-s),0,1); z=10.0+3.5*np.sin(np.pi*np.minimum(1,fold*1.15))
+        rib=((s*2.6+w*1.1)%1); tt=np.where(rib<0.45,4,np.where(rib<0.80,3,2)); tt=np.where((w<0.055),6,tt); tt=np.where((1-s-w<0.05)|((w>0.05)&(s<0.03)),2,tt)
+        P.put((X+2).ravel(),(Y*sq-z*0.88+4).ravel(),np.full(X.size,800.0),np.zeros(X.size,int)); P.put(X.ravel(),(Y*sq-z*0.88).ravel(),np.full(X.size,900.0),(tt+7).ravel())
+    P.tidy(6); P.tidy(6)
+    if air:
+        o=np.zeros((P.h,P.w,4),np.uint8)
+        for n,col in enumerate(ROBE+LINING): o[P.tone==n]=(*col,255)
+        return o,P.ax,P.ay
+    return lying(P,ROBE+LINING)
 
-# ---- AT THE RIM OF HIS YARD: the ribs of something very large, half buried where the sand ends, in the shade of the rock ----
-RIB=[(46,30,66),(72,50,88),(100,75,108),(130,103,126),(160,133,144),(190,163,160),(216,191,172)]
-HEAP=[(50,32,62),(82,52,82),(94,60,88)]
-RIBS=(((-45.0,0.86,1),(-15.0,1.04,1),(16.0,1.0,0.52),(45.0,0.80,1)),((-26.0,0.80,0.6),(0.0,0.92,1),(27.0,0.70,1)))   # (each: where along the row, dots; how large; how much of it is left)
-def ribs(i,W=170,H=156):
-    """One side of the cage, in a row along the foot of the rock (up and to the right in the picture; the game turns it over for the other wall), each rib curved back over the rock."""
-    half,high=42.0,78.0; q=rng(130+i*5); P=Pic(W,H,W//2,H-42); phi=-np.pi/4; d=np.array([np.cos(phi),np.sin(phi)]); e=np.array([-np.sin(phi),np.cos(phi)])
-    for j,(s0,big,left) in enumerate(RIBS[i]):
-        far=(1.50-0.08*q.rand())*left; u,a=np.meshgrid(np.linspace(-0.12,1,460),np.linspace(0,2*np.pi,90)); th=u*far; L=half*big; Z=high*big; r=5.2*(1-0.80*np.clip(th/1.5,0,1)**1.7)+0.35
-        # (up, out, and over; the whole row leans a little the way it fell)
-        Y0=L*(np.cos(th)-1+0.34*np.sin(2*th)); z0=Z*np.sin(th); X0=s0*np.sqrt(2)+0.12*z0+(q.rand()-0.5)*10*np.clip(u,0,1)
-        tY=np.gradient(Y0,axis=1); tz=np.gradient(z0,axis=1); m=np.sqrt(tY**2+tz**2)+1e-6; nY,nz=-tz/m,tY/m   # across it, in its own plane
-        cx,cn=np.cos(a),np.sin(a); X=X0+cx*r*1.1; Y=Y0+cn*r*0.85*nY; z=z0+cn*r*0.85*nz
-        wx=X*d[0]+Y*e[0]; wy=X*d[1]+Y*e[1]; n0=cx*d[0]+cn*nY*e[0]; n1=cx*d[1]+cn*nY*e[1]; n2=cn*nz
-        tone=2.6+2.8*(-0.66*n0-0.30*n1+0.62*n2)+0.6*np.clip(u,0,1)-2.0*np.clip(0.20-u,0,1)*3-0.9*(noise1(np.broadcast_to(a*1.3+j*7,u.shape)+u*0.8,150+j)>0.80)*(n0>-0.2)
-        on=(z>0)&(u<1-(0.09*noise1(a*2.2,160+j) if left<1 else 0)); P.put(wx[on],(wy*0.5-z*0.88)[on],(wy*0.5+z*0.9)[on],np.clip(np.floor(tone),0,6).astype(int)[on])
-        # (the sand heaped at its foot)
-        ro,a2=np.meshgrid(np.linspace(0,1,40),np.linspace(0,2*np.pi,200)); w=(11+3*q.rand())*(1+0.16*np.cos(a2*3+j)); hz=4.5*(1-ro**2); X=X0[0,0]+ro*w*1.4*np.cos(a2); Y=2+ro*w*0.8*np.sin(a2)
-        P.put((X*d[0]+Y*e[0]).ravel(),((X*d[1]+Y*e[1])*0.5-hz*0.88).ravel(),((X*d[1]+Y*e[1])*0.5+hz*0.9-3.0).ravel(),(8+((np.cos(a2)*-0.7+np.sin(a2)*-0.3>0.1)&(ro>0.3))*1).astype(int).ravel())
+# ---- AT THE RIM OF HIS YARD: old pipes of his, long dead, half buried where the sand ends, each leaning its own way: bone gone grey, in the shade of the rock ----
+OLD=[(34,24,54),(60,45,78),(94,75,102),(132,110,122),(172,147,142),(206,182,162),(234,216,188)]
+HEAP=[(66,42,72),(97,65,95),(118,82,107),(137,98,116)]
+# (each: how far it leans, radians; which way: 0 to the right in the picture, a quarter toward us; how long above the sand; how thick (half); broken off)
+OLDS=((0.30,2.75,112,8.8,0),(0.46,0.30,78,7.6,0),(0.16,-0.4,44,9.4,1),(0.70,2.55,64,6.8,0))
+def old(i,W=190,H=190):
+    lean,phi,L,r,broken=OLDS[i]; q=rng(210+i*7); P=Pic(W,H,W//2,H-44); d=np.array([np.sin(lean)*np.cos(phi),np.sin(lean)*np.sin(phi),np.cos(lean)])
+    e=np.cross(d,[0,0,1.0]); e/=np.linalg.norm(e); g=np.cross(e,d)                      # (two ways across it: e lies level)
+    def heap(X,Y):   # (how high the sand lies there: blown up against its foot, higher on the left)
+        ro=np.sqrt(((X+2)/(r*3.0))**2+((Y-1)/(r*2.1))**2); return (6.0+r*0.5)*np.clip(1-ro**1.6,0,1)*(1-0.03*np.clip(X,-9,9))
+    def put(s,x,y,tone,on=None,near=0.0):
+        X,Y,Z=(s*d[k]+x*e[k]+y*g[k] for k in range(3)); ok=(Z>heap(X,Y)*0.92)&(on if on is not None else True); P.put(X[ok],(Y*0.5-Z*0.88)[ok],(Y*0.5+Z*0.02+near)[ok],np.clip(np.floor(tone),0,6).astype(int)[ok] if np.ndim(tone) else np.full(ok.sum(),int(tone)))
+    a,s=np.meshgrid(np.linspace(0,2*np.pi,260),np.linspace(-16,L,int(L*3.2)+40)); ca,sa=np.cos(a),np.sin(a); n=[ca*e[k]+sa*g[k] for k in range(3)]
+    lit=-0.86*n[0]+0.16*n[1]+0.34*n[2]; toward=n[1]*0.88+n[2]*0.5   # (over 0: one sees it)
+    tone=3.75+2.35*lit+0.7*(noise1(s/9.0+i*3,211+i)-0.5)+0.5*(noise2(s/16.0,(a+1)*1.6,212+i)-0.5)-1.0*np.clip(1-(s-4)/14.0,0,1)
+    # (cracks run down it from the top; the wind has eaten flakes out of it)
+    for c0 in (q.rand(3)*2*np.pi): tone=np.where((np.abs((a-c0-0.5*(noise1(s/11.0+c0*5,213+i)-0.5)+np.pi)%(2*np.pi)-np.pi)<0.10)&(s>L*(0.45+0.3*q.rand())),tone-1.8,tone)
+    flake=noise2(s/7.0+i*5,a*2.4+3,214+i)>0.80; tone=np.where(flake,tone-0.9,tone)
+    # (its mouth, a hand over the sand, turned toward us: dark, a lit lip over it, two ears beside it)
+    mid=np.arctan2(g[1]*0.88+g[2]*0.5,e[1]*0.88+e[2]*0.5)+(-0.35,0.25,0.1,0.2)[i]; w=np.abs((a-mid+np.pi)%(2*np.pi)-np.pi); m0=(21,17,17,16)[i]; m1=m0+(7,6,6,5)[i]
+    # (over it the pipe is cut flat, to a point)
+    cut=(w<0.62*np.clip(1-(s-m1)/17.0,0,1)**0.6)&(s>=m1)&(s<m1+17); tone=np.where(cut,np.maximum(tone,4.6)+(s<m1+1.8)*1.2,tone); tone=np.where((w<0.62)&(s>m0)&(s<m1),0,tone); tone=np.where((w<0.62)&(s<=m0)&(s>m0-1.4),5.2,tone)
+    # (two bands round it, where a cord held it to the next)
+    for b0 in ((0.60,) if not broken else ()): tone=np.where((s>L*b0)&(s<L*b0+3.4),np.maximum(0,tone-1.9),tone); tone=np.where((s>=L*b0+3.4)&(s<L*b0+4.4),tone+0.9,tone)
+    k=6; tooth=0.25+0.75*q.rand(16); b=((a/(2*np.pi))*k)%k; ti=np.floor(b).astype(int); end=L-((20.0*tooth[ti]*np.abs((b%1)-0.5)*2+5*noise1(a*3,215+i)) if broken else 9.0*np.clip(noise1(a*1.4+i,216+i)-0.62,0,1)*2.6)
+    on=s<end; put(s,ca*r,sa*r,tone,on); put(s,ca*r*0.76,sa*r*0.76,np.where(toward<0,0.6+(s>end-5)*0.9,0),on&(toward<0)&(s>L-34),-0.6)
+    if not broken:
+        ro,a2=np.meshgrid(np.linspace(0,1,60),np.linspace(0,2*np.pi,260)); lip=L-9.0*np.clip(noise1(a2*1.4+i,216+i)-0.62,0,1)*2.6; put(lip-0.4,np.cos(a2)*ro*r,np.sin(a2)*ro*r,np.where(ro>0.72,5.2+(np.cos(a2)*e[0]+np.sin(a2)*g[0]<0)*0.9,np.where(np.cos(a2)*e[1]+np.sin(a2)*g[1]<-0.2,1.2,0.0)),None,0.5)
+    else:
+        # (what broke off it lies beside it, sunk in)
+        a3,s3=np.meshgrid(np.linspace(0,2*np.pi,200),np.linspace(0,40,150)); f=np.array([np.cos(0.42),np.sin(0.42)]); c=np.array([-np.sin(0.42),np.cos(0.42)]); rr=r*0.92; X=20+s3*f[0]+np.cos(a3)*rr*c[0]; Y=14+s3*f[1]+np.cos(a3)*rr*c[1]; Z=np.sin(a3)*rr+rr*0.25-s3*0.06; tt=2.85+2.6*(-0.66*np.cos(a3)*c[0]-0.30*np.cos(a3)*c[1]+0.62*np.sin(a3))+0.6*(noise1(s3/7.0,219)-0.5)
+        ok=(Z>0)&(s3<40-7*np.abs(((a3/(2*np.pi)*5)%1)-0.5)*2)&(s3>5*np.abs(((a3/(2*np.pi)*4)%1)-0.5)*2); P.put(X[ok],(Y*0.5-Z*0.88)[ok],(Y*0.5+Z*0.02)[ok],np.clip(np.floor(tt),0,6).astype(int)[ok])
+        for x0,y0,ww in ((38,22,30),):
+            ro,a2=np.meshgrid(np.linspace(0,1,50),np.linspace(0,2*np.pi,260)); hz=3.4*(1-ro**2); X=x0+ro*ww*np.cos(a2)*(1+0.12*np.cos(a2*3)); Y=y0+8+ro*9*np.sin(a2); P.put(X.ravel(),(Y*0.5-hz*0.88).ravel(),(Y*0.5+hz*0.02).ravel(),(8+((np.cos(a2)*-0.7+np.sin(a2)*-0.4>0.05)&(ro>0.35))*1+(ro>0.97)*0).astype(int).ravel())
+    # (that sand: its side toward the light a tone lighter, the other a tone darker, no edge where it runs out)
+    ro,a2=np.meshgrid(np.linspace(0,1,90),np.linspace(0,2*np.pi,420)); X=ro*r*3.0*np.cos(a2)-2; Y=ro*r*2.1*np.sin(a2)+1; hz=heap(X,Y); side=np.cos(a2)*-0.80+np.sin(a2)*-0.40+0.5*(noise1(a2*2.0+i,217+i)-0.5)
+    keep=ro<0.80+0.20*noise1(a2*2.6+i*3,218+i); P.put(X[keep],(Y*0.5-hz*0.88)[keep],(Y*0.5+hz*0.02-0.2)[keep],np.where(side>0.34,np.where((ro<0.66)&(ro>0.2),10,9),np.where((side<-0.15)&(ro>0.52+0.25*noise1(a2*3.1,219+i)),7,8)).astype(int)[keep])
     P.tidy(4); o=np.zeros((P.h,P.w,4),np.uint8)
-    for k,c in enumerate(RIB+HEAP): o[P.tone==k]=(*c,255)
+    for k,c in enumerate(OLD+HEAP): o[P.tone==k]=(*c,255)
     return o,P.ax,P.ay
+
+# ---- WHERE A WAVE WENT OVER A SINGER WHO LAY THERE: a long low heap of it, smooth; out of it stands the end of his pipe ----
+def grave(i,W=120,H=70):
+    """0 in the light, 1 in the shade of the canyon's wall (the tones of act1/cantor_floor.gd)."""
+    P=Pic(W,H,W//2,H-26); x,y=np.meshgrid(np.linspace(-1,1,420),np.linspace(-1,1,300)); half,deep=41.0,12.5
+    # (it runs out in low tongues to both sides, higher where his shoulders are)
+    w=0.80+0.30*(noise1((np.arctan2(y,x)+4)*1.7,410)-0.5)+0.16*(noise1((np.arctan2(y,x)+4)*4.3,412)-0.5); body=np.clip(1-(np.abs(x+0.02)/(w+0.12))**1.7-(np.abs(y+0.10*np.sin(x*3.0))/w)**2.0,0,1); z=9.0*body**0.80*(1+0.30*np.sin(x*4.4+0.5))*(1-0.25*np.clip(x,0,1)); X=x*half; Y=y*deep*2
+    zx=np.gradient(z,axis=1)/np.gradient(X,axis=1); zy=np.gradient(z,axis=0)/np.gradient(Y,axis=0); m=np.sqrt(zx*zx+zy*zy+1); lit=(zx*0.72+zy*0.30+0.62)/m
+    on=z>0.35; tone=np.where(lit>0.80,3,np.where(lit>0.56,2,np.where(lit>0.34,1,0))); tone=np.where((z<1.6)&(lit>0.5),2,tone); P.put(X[on],(Y*0.5-z*0.88)[on],(Y*0.5+z*0.02)[on],tone[on])
+    # (the pipe's end, aslant, its bore open; the sand lies against it)
+    d=np.array([0.62,-0.10,0.78]); d/=np.linalg.norm(d); e=np.cross(d,[0,0,1.0]); e/=np.linalg.norm(e); g=np.cross(e,d); a,s=np.meshgrid(np.linspace(0,2*np.pi,140),np.linspace(-4,23,160)); n=[np.cos(a)*e[k]+np.sin(a)*g[k] for k in range(3)]; rr=3.4; o=np.array([13.0,2.0,4.5])
+    pt=[o[k]+s*d[k]+rr*n[k] for k in range(3)]; tt=np.clip(np.floor(3.9+2.2*(-0.86*n[0]+0.16*n[1]+0.34*n[2])-1.2*np.clip(1-(s-2)/7.0,0,1)),0,6); end=23-3.5*np.clip(noise1(a*1.5,411)-0.5,0,1)*2; k=(s<end)&(pt[2]>3.4)
+    P.put(pt[0][k],(pt[1]*0.5-pt[2]*0.88)[k],(pt[1]*0.5+pt[2]*0.02+1.5)[k],(tt+4)[k].astype(int))
+    ro,a2=np.meshgrid(np.linspace(0,1,40),np.linspace(0,2*np.pi,160)); c=[o[j]+22.4*d[j]+ro*rr*(np.cos(a2)*e[j]+np.sin(a2)*g[j]) for j in range(3)]; P.put(c[0].ravel(),(c[1]*0.5-c[2]*0.88).ravel(),(c[1]*0.5+c[2]*0.02+2.5).ravel(),np.where(ro>0.66,4+6,4+0).ravel().astype(int))
+    P.tidy(5); LAND=([(136,90,96),(160,110,101),(182,129,107),(206,154,119)],[(84,55,85),(100,68,97),(114,79,105),(132,95,115)])[i]; o2=np.zeros((P.h,P.w,4),np.uint8); on=P.tone>=0
+    sh=np.zeros_like(on); sh[2:,3:]=on[:-2,:-3]; o2[sh&~on]=(60,30,62,96)
+    for k2,c2 in enumerate(LAND+OLD): o2[P.tone==k2]=(*c2,255)
+    return o2,P.ax,P.ay

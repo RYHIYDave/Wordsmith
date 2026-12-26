@@ -81,11 +81,11 @@ const HARDY := 1.5
 ## (his sounds, each by a name of its own: what is borrowed till they are made)
 const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_soft": ["bell_muffled", -8.0, 0.6], "whirl": ["gust", -7.0, 0.8], "breath": ["gust", -4.0, 0.7], "shout": ["crier_shout", -4.0, 0.66],
 	"wall": ["ledge_crumble", 0.0, 0.75], "face": ["slam", -1.0, 0.75], "voice": ["choir_copy", -3.0, 1.0], "voice_gone": ["choir_silent", -4.0, 1.0], "ram": ["slam", -8.0, 0.7],
-	"fills": ["eyrie_wind", -4.0, 1.1], "note": ["explode", 0.0, 0.55], "shout_back": ["gust", -9.0, 0.6], "end": ["boss_roar", 0.0, 1.0],
+	"ridge": ["step_gravel", -9.0, 0.6], "fills": ["eyrie_wind", -4.0, 1.1], "note": ["explode", 0.0, 0.55], "shout_back": ["gust", -9.0, 0.6], "end": ["boss_roar", 0.0, 1.0],
 	"chord_1": ["choir_copy", -7.0, 0.6], "chord_2": ["choir_copy", -7.0, 0.75], "chord_3": ["choir_copy", -7.0, 0.9], "chord_4": ["choir_copy", -7.0, 1.12]}
 ## (his own, made for him: each heard at 0 dB in the borrowed one's stead as soon as its file lies in assets/sound: <name>_1.mp3)
 const OWN := {"bell_lands": "cantor_bell", "bell_soft": "cantor_echo", "shout": "cantor_shout", "shout_back": "cantor_shout_back", "face": "cantor_fall", "breath": "cantor_breath", "end": "cantor_end", "voice": "cantor_singer",
-	"whirl": "cantor_whirl", "ram": "cantor_ram", "fills": "cantor_fills", "wall": "cantor_wall", "voice_gone": "cantor_voice_gone", "note": "cantor_bursts",
+	"ridge": "cantor_ridge", "whirl": "cantor_whirl", "ram": "cantor_ram", "fills": "cantor_fills", "wall": "cantor_wall", "voice_gone": "cantor_voice_gone", "note": "cantor_bursts",
 	"chord_1": "cantor_chord_1", "chord_2": "cantor_chord_2", "chord_3": "cantor_chord_3", "chord_4": "cantor_chord_4"}
 ## WHILE HE IS FOUGHT the hero lies lower and duller, and so does what is borrowed still: by the table of his approved track (sfx.gd `mix`), ["", dB more, false, nothing above so many Hz (0: all)] (sfx.gd `under`)
 const UNDER := {"whirl": ["", -4.0, false, 3000], "hit": ["", -3.0, false, 4500], "swing": ["", -3.0, false, 4500], "crit": ["", -3.0, false, 5000], "step_stone": ["", -4.0, false, 0], "ledge_crumble": ["", -4.0, false, 2200], "choir_rise": ["", -1.0, false, 2600], "choir_silent": ["", -1.0, false, 2600],
@@ -704,6 +704,7 @@ func _rings(m, F, n: int, dmg: float, t0: float, t1: float, hero) -> void:
 			hero.kick(5.0)
 			heard(m, "bell_lands", [1.0, 1.08, 0.94][k])
 			F.ring(m, post, dmg, n * 4 + k, "rings")
+			heard(m, "ridge", 1.0, 0.0, -4.0)
 
 
 # --- THE CHOIR ---
@@ -932,7 +933,7 @@ class Singer extends "res://scripts/act1/act1.gd":
 		return 0.0 if hid else 1.0 if rises < 0.0 else smoothstep(0.0, 1.0, minf(1.0, rises / up_in * 1.15))
 
 	func shown(m) -> Dictionary:
-		if hid and not m.dead:
+		if hid and not m.dead or buried:
 			return {"hide": true}
 		if rises >= 0.0 and not m.dead:
 			return {"list": "climb", "i": mini(floori(rises / up_in * m.art.count(0, "climb")), m.art.count(0, "climb") - 1)}
@@ -940,22 +941,38 @@ class Singer extends "res://scripts/act1/act1.gd":
 			return {}
 		return {"list": "sing", "i": clampi(floori(since / fills * 7.0), 0, 6) if since < fills else 7 + int((since - fills) * 14.0) % 7}
 
-	## (the blow turns him side on: he falls across the picture. Fallen toward or away from it he looked to be standing still)
+	## STRUCK DOWN he goes over the edge of his stone, toward the middle of the place, side on (fallen toward or away from us he looked to be standing still), and comes down on the sand clear of it;
+	## his pipe breaks beside him. The next wave that goes over him buries him (act1/cantor_fight_fx.gd `falls`, `_buries`).
+	var fell := 0.0
+	var lies := Vector2.INF
+	var buried := false
 	func died(m) -> void:
 		m.unseen = false
-		m.face = Vector2(1, -1).normalized() * (1.0 if m.face.x - m.face.y >= 0.0 else -1.0)
+		var he = m.get_meta("choir") if m.has_meta("choir") else null
+		if home == Vector2.INF:
+			home = m.world
+		var F = Sand.of(he) if he != null and is_instance_valid(he) else null
+		var to: Vector2 = (F.mid if F != null else m.mgr.hero.world) - home
+		to = to.normalized() if to.length() > 0.1 else Vector2(1, 1).normalized()
+		var far := 1.62
+		while far > 0.95 and not m.mgr.map.fits((home + to * far).x, (home + to * far).y, 0.2, true):
+			far -= 0.1
+		# (he goes over backward: his head comes to lie further that way than his feet)
+		var over := 1.0 if to.x - to.y >= 0.0 else -1.0
+		m.face = Vector2(-1, 1).normalized() * over
+		lies = home + to * far - Vector2(1, -1).normalized() * over * 0.55
+		if F != null:
+			F.falls(m, home + to * far, over)
 
 	func lift(_m) -> float:
 		return STONE / 2.0 * _u() * (1.0 - fell * fell)
 
-	## Struck down he goes over the edge of his stone and lies beside it (monster.gd asks one who is dead each step; false: his body fades as any does).
-	var fell := 0.0
+	## (monster.gd asks one who is dead each step; false: his body fades as any does. Two tones darker than one who lives)
 	func lying(m, dt: float) -> bool:
-		if fell < 1.0 and home != Vector2.INF:
-			var to: Vector2 = home + m.face * 1.9
-			if fell == 0.0 and not m.mgr.map.fits(to.x, to.y, 0.05, true):
-				m.face = -m.face
-			fell = minf(1.0, fell + dt / 0.45)
-			m.world = home + m.face * 0.95 * smoothstep(0.0, 1.0, fell)
+		if fell < 1.0 and lies != Vector2.INF:
+			fell = minf(1.0, fell + dt / 0.62)
+			m.world = home.lerp(lies, smoothstep(0.0, 1.0, fell))
 			m._place()
+		var k := clampf(m._dead_for / 0.9, 0.0, 1.0)
+		m.modulate = Color(lerpf(1.0, 0.60, k), lerpf(1.0, 0.57, k), lerpf(1.0, 0.70, k), m.modulate.a)
 		return false

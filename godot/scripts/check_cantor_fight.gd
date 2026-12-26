@@ -2,6 +2,8 @@
 ##   `--what=poses [--at=bell,rings] [--lay=floor8v3_n2]`  each of his moves begun, pictured at the seconds POSES says, the hero before him
 ##   `--what=film [--only_acts=rings,bell] [--secs=75] [--start=0.6] [--react=0.35] [--first=2]`  (with --write-movie <file>.avi for its sound) one played fight: every picture as the
 ##                   phone shows it in <shots>/frames/, named by its frame; sounds.json; lines CANTORFILM for the cut
+##   `--what=floor`  his floor without him and without anybody, before the fight; and as it lies when he has made each of his moves
+##   `--what=fall`   a singer struck down: how he falls and lies, and the ring that goes over him
 ##   `--what=signs [--tries=30]`  the ground each move marks against the ground it strikes: the hero set down at random, held there, the move played (--headless is quicker)
 ##   `--what=ground` his ground as a map, four dots a tile, round its middle (tools/bake_cantor_sand.py fits the figures to it)
 ##   `--what=walls`  in this laying: from how much of his ground a hero has a wall of the canyon near enough behind him that the shout comes back in his face
@@ -65,6 +67,12 @@ func run(main, hero, d: String, _w := "") -> void:
 		return
 	if M._arg("what") == "signs":
 		await _signs()
+		return
+	if M._arg("what") == "floor":
+		await _floor()
+		return
+	if M._arg("what") == "fall":
+		await _fall()
 		return
 	if M._arg("what") == "walls":
 		_walls()
@@ -383,6 +391,114 @@ func _poses() -> void:
 			await M._snap("%s/die_%d.png" % [dir, roundi(T * 10)])
 	print("CANTORFIGHT the hero lies low still: %s" % [not boss.mgr.sfx.mix.is_empty() if is_instance_valid(boss) else "he is gone"])
 	print("CANTORFIGHT POSES done")
+
+
+## TWO OF HIS SINGERS STRUCK DOWN, one after another, then his rings over them.
+func _fall() -> void:
+	var home: Vector2 = hold
+	var area = M.map.area("boss")
+	if area != null:
+		home = M._free_near(Vector2(float(area["blob"]["x"]), float(area["blob"]["y"])))
+	h.unhurt = true
+	h.world = M._free_near(home + Iso.to_world(Vector2(-0.3, 1)).normalized() * 3.0)
+	h._place()
+	if Bare.ON:
+		Bare.wordless(M)
+	RenderingServer.render_loop_enabled = false
+	var t := 0.0
+	while t < 4.0:
+		_quiet()
+		boss.world = home
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	t = 0.0
+	var down := 0
+	var n := 0
+	var began := false
+	for T in [0.1, 0.25, 0.4, 0.55, 0.7, 0.9, 1.3, 2.2, 3.4, 3.6, 3.8, 4.0, 4.3, 5.0]:
+		while t < T:
+			if down == 0 or down == 1 and t > 0.15:
+				boss.h2.singers[[2, 0][down]].hurt(1e9)
+				down += 1
+			if t > 2.0 and not began:
+				began = true
+				boss.h2.start_act(boss, boss.h2.ACTS, 3, h)
+			RenderingServer.render_loop_enabled = t > T - 0.11
+			h.life = h.max_life
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await M._snap("%s/fall_%02d.png" % [dir, n])
+		if n == 8:
+			for q in Fx.of(boss).fallen:
+				var W: Vector2 = q["at"]
+				print("CANTORFIGHT lies at %s, from the middle %s, shade %s; round it %s" % [W, W - Fx.of(boss).mid, Fx.of(boss)._floor.in_shade(W), range(9).map(func(i): return Fx.of(boss)._floor.in_shade(W + Vector2(i % 3 - 1, i / 3 - 1) * 0.35))])
+		n += 1
+	RenderingServer.render_loop_enabled = true
+	print("CANTORFIGHT fall done")
+
+
+## HIS FLOOR BY ITSELF: before anything, and as his moves leave it.
+func _floor() -> void:
+	var home: Vector2 = hold
+	var area = M.map.area("boss")
+	if area != null:
+		home = M._free_near(Vector2(float(area["blob"]["x"]), float(area["blob"]["y"])))
+	h.unhurt = true
+	var shot := func(name: String) -> void:
+		h.world = home
+		h._place()
+		var them := [boss, h]
+		them.append_array(boss.h2.singers)
+		var w := 0.0
+		# (and the shades of them)
+		if M.prison_anew != null and "_cast" in M.prison_anew:
+			them.append(M.prison_anew._cast)
+		for c in M._place.get_children():
+			if c.get_script() == M.Shadows:
+				them.append(c)
+		while w < 1.4:
+			_quiet()
+			boss.world = home
+			RenderingServer.render_loop_enabled = w > 1.2
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
+		for it in them:
+			if is_instance_valid(it):
+				RenderingServer.canvas_item_set_visible(it.get_canvas_item(), false)
+		await M._snap("%s/%s.png" % [dir, name])
+		for it in them:
+			if is_instance_valid(it):
+				RenderingServer.canvas_item_set_visible(it.get_canvas_item(), true)
+		RenderingServer.render_loop_enabled = false
+	RenderingServer.render_loop_enabled = false
+	if Bare.ON:
+		Bare.wordless(M)
+	# (his name's card is gone from the picture first)
+	var w0 := 0.0
+	while w0 < 4.0:
+		_quiet()
+		await M.get_tree().process_frame
+		w0 += M.get_process_delta_time()
+	await shot.call("floor_0_empty")
+	# (each with the hero elsewhere: which, where he stands from him, how far)
+	for q in [[0, Vector2(-1, 0.2), 3.6], [1, Vector2(1, 0.3), 3.4], [2, Vector2(-1, -0.2), 5.0], [0, Vector2(0.6, 1), 3.4], [3, Vector2(1, 0.2), 4.0], [4, Vector2(-0.2, 1), 3.0], [0, Vector2(1, -0.4), 3.6], [1, Vector2(-1, 0.4), 3.4], [2, Vector2(1, 0.3), 4.0]]:
+		boss.world = home
+		h.world = M._free_near(home + Iso.to_world(q[1]).normalized() * float(q[2]))
+		h._place()
+		await M.get_tree().process_frame
+		boss.h2.start_act(boss, boss.h2.ACTS, int(q[0]), h)
+		while boss.h2.act != null or boss.h2._next >= 0:
+			h.life = h.max_life
+			await M.get_tree().process_frame
+	await shot.call("floor_1_after")
+	boss.world = home
+	boss.life = boss.max_life * 0.3
+	boss.h2.start_act(boss, boss.h2.ACTS, 5, h)
+	while boss.h2.act != null or boss.h2._next >= 0:
+		h.life = h.max_life
+		await M.get_tree().process_frame
+	await shot.call("floor_2_last_note")
+	print("CANTORFIGHT floor done")
 
 
 func _held() -> int:

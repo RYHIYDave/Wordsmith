@@ -302,15 +302,17 @@ export function singerPic(voice: number, list: string, i: number, side: WuSide):
   for (const q of [1, -1]) b.block(`eye${q}`, DARK, Hd(3.9, q * 1.6, 1.1), [0.7, 0, 0], [0, 0.9, 0], [0, 0, 0.6]);
   b.block('mouth', on > 0.3 ? FIRE : DARK, Hd(4.0, 0, -3), [0.8, 0, 0], [0, 1.3, 0], [0, 0, 0.7 + 1.3 * Math.min(1, on)]);
   const px0 = hx + 8.6, tilt = 14 * fall, pp = (z: number): V3 => T1([px0 + tilt + z * (0.02 + 0.12 * fall), 0, z]);
-  b.loft('pipe', BONE, along([[0.6, 2.0], [8, 2.5], [tall * 0.5, 2.7], [tall * 0.8, 3.0], [tall, 3.5]].map(([z, r]) => ({ p: pp(z), x: r, y: r })), [0, 1, 0], 9), { cap: [true, false] });
-  b.loft('pipein', on > 0.3 ? FIRE : DARK, along([{ p: pp(tall - 3), x: 2.4, y: 2.4 }, { p: pp(tall + 0.1), x: 2.7, y: 2.7 }], [0, 1, 0], 9), { cap: [true, false] });
-  for (const z of [16, 34]) b.loft(`band${z}`, IRON, along([{ p: pp(z), x: 3, y: 3 }, { p: pp(z + 1.6), x: 3, y: 3 }], [0, 1, 0], 9));
+  // (half way down it is out of his hands: it breaks beside him, act1/cantor_fight_fx.gd `falls`)
+  const holds = !(list === 'die' && u > 0.3);
+  if (holds) b.loft('pipe', BONE, along([[0.6, 2.0], [8, 2.5], [tall * 0.5, 2.7], [tall * 0.8, 3.0], [tall, 3.5]].map(([z, r]) => ({ p: pp(z), x: r, y: r })), [0, 1, 0], 9), { cap: [true, false] });
+  if (holds) b.loft('pipein', on > 0.3 ? FIRE : DARK, along([{ p: pp(tall - 3), x: 2.4, y: 2.4 }, { p: pp(tall + 0.1), x: 2.7, y: 2.7 }], [0, 1, 0], 9), { cap: [true, false] });
+  if (holds) for (const z of [16, 34]) b.loft(`band${z}`, IRON, along([{ p: pp(z), x: 3, y: 3 }, { p: pp(z + 1.6), x: 3, y: 3 }], [0, 1, 0], 9));
   for (const q of [1, -1]) {
     const sh = T1([lean, q * 8.4, 48]), hand: V3 = lerp3(T1([px0 - 0.4, q * 2, q > 0 ? 45 : 37]), T1([lean + 6, q * 15, 34]), fall), el = T1([lean + 5, q * 12, 37]);
     b.loft(`arm${q}`, ROBE, along([{ p: sh, x: 3.4, y: 3.4 }, { p: el, x: 3.8, y: 3.8 }, { p: lerp3(el, hand, 0.72), x: 4.4, y: 3.6 }], [0, 0, 1], 8), { back: LIN, cap: [true, false] });
     b.loft(`fore${q}`, SKIN, along([{ p: lerp3(el, hand, 0.5), x: 1.2, y: 1.2 }, { p: hand, x: 1.3, y: 1.3 }], [0, 0, 1], 6), { cap: [true, true] });
     if (fall < 0.2) for (let k = 0; k < 3; k++) b.loft(`f${q}${k}`, SKIN, along([-60, 0, 60, 120].map((a) => ({ p: add(add(hand, [0.6, -q * 2, 1.4 - k * 1.4]), [Math.cos((a * Math.PI) / 180) * 3.3, q * Math.sin((a * Math.PI) / 180) * 3.3, 0]), x: 0.7, y: 0.7 })), [0, 0, 1], 4), { cap: [true, true] });
   }
-  if (on > 0.3) b.glows.push({ a: pp(tall), b: pp(tall + 4), r: 7, k: 0.8 * Math.min(1, on) }, { a: Hd(6, 0, -3), b: Hd(8, 0, -3), r: 5, k: 0.6 });
+  if (on > 0.3 && holds) b.glows.push({ a: pp(tall), b: pp(tall + 4), r: 7, k: 0.8 * Math.min(1, on) }, { a: Hd(6, 0, -3), b: Hd(8, 0, -3), r: 5, k: 0.6 });
   return { px: paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, ENEMY_RIM, null, PINK_GLOW).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay };
 }

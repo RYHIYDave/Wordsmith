@@ -492,7 +492,8 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float, plain := false) -> v
 		for i in 13:
 			var a := TAU * i / 13.0
 			L.put("breath%d" % (i % 3), int(g / 0.03), at + _dir(a) * (0.15 + 5.0 * g), 20.0 + 80.0 * _h(i, 51.0), 1.0, i % 2 == 0, 1)
-	for i in 26:
+	# (made plain: no small ribbons; three heavy pieces of it, cantor_fight_fx.gd `remains`)
+	for i in 0 if plain else 26:
 		var a := TAU * (i + _h(i, 52.0)) / 26.0
 		var long := 0.9 + 0.7 * _h(i, 53.0)
 		if g > long:
@@ -501,7 +502,7 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float, plain := false) -> v
 		var u := g / long
 		L.put("ribbon%d" % (i % 4), int(g * (13.0 + 7.0 * _h(i, 54.0))) + i, at + _dir(a) * (0.2 + (1.2 + 2.6 * _h(i, 55.0)) * out),
 			(18.0 + 82.0 * _h(i, 56.0)) * (1.0 - u * u) + 74.0 * out * (1.0 - u), clampf((1.0 - u) * 4.0, 0.0, 1.0), i % 2 == 0, 1 if u < 0.5 else 0)
-	for i in 14:
+	for i in 0 if plain else 14:
 		L.puff(i, at + _dir(TAU * i / 14.0) * 0.3, _dir(TAU * i / 14.0) * (4.0 + 3.0 * _h(i, 57.0)), g, 0.8, 16.0, -1)
 	for q in 3:
 		_toll(L, at if q < 2 else at + f * 1.0 + side * -1.35, T - [1.65, 1.95, 2.35][q], [2.6, 1.9, 1.2][q], 60 + q, [1.0, 0.7, 0.5][q])
