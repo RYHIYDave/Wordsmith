@@ -13,5 +13,5 @@ if [ "$2" = shoot ]; then
   wait; grep -h "CQMOVE queen:eclipse\|WSFRAME\|SCRIPT ERROR\|SHADER ERROR" "$RUN"/*.log; exit; fi
 L=($4); N=0; rm -f "$RUN"/cut_*.mp4 "$RUN/list"
 for q in $3; do f=$(printf "$RUN/cut_%02d.mp4" $N); long=${L[$N]}; N=$((N+1)); echo "file '$f'" >> "$RUN/list"
-  ffmpeg -v error -y -ss "${q#*:}" -i "$RUN/${q%%:*}.avi" -t "$long" -af "afade=t=in:d=0.08,afade=t=out:st=$(echo "$long - 0.12" | bc):d=0.12" -vf "setsar=1" -r 30 -c:v libx264 -preset slow -crf 20 -maxrate 4200k -bufsize 8000k -pix_fmt yuv420p -c:a aac -ar 44100 -ac 2 -b:a 160k "$f"; done
+  ffmpeg -v error -y -ss "${q#*:}" -i "$RUN/${q%%:*}.avi" -t "$long" -af "afade=t=in:d=0.08,afade=t=out:st=$(echo "$long - 0.12" | bc):d=0.12" -vf "setsar=1" -r 30 -c:v libx264 -preset slow -crf 21 -maxrate 3300k -bufsize 6600k -pix_fmt yuv420p -c:a aac -ar 44100 -ac 2 -b:a 160k "$f"; done
 ffmpeg -v error -y -f concat -safe 0 -i "$RUN/list" -c:v copy -af "loudnorm=I=-17:TP=-1.5:LRA=11" -c:a aac -ar 44100 -b:a 160k "$5"; ls -la "$5"

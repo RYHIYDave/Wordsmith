@@ -215,8 +215,8 @@ float high(vec2 g) {
 	if (near < 1.0) return 0.0;
 	float half_ = sqrt(max(0.0, 64.0 - v * v)), z = 5.0 * smoothstep(0.0, 0.4, u - tail);
 	z += 9.0 * smoothstep(ends.z - 0.70, ends.z - 0.20, v);
-	z += 12.0 * smoothstep(1.5, 0.1, u + half_) * step(ends.y, -7.0) * smoothstep(0.2, 2.2, ends.x - u);
-	return z * smoothstep(0.3, 1.8, ends.x - u) + 7.0 * (1.0 - smoothstep(1.05, 1.55, near)) + 7.0 * smoothstep(half_ - 1.3, half_ - 0.2, u) * smoothstep(0.4, 2.0, ends.x - u);
+	z += 12.0 * smoothstep(1.5, 4.0, half_) * smoothstep(1.5, 0.1, u + half_) * step(ends.y, -7.0) * smoothstep(0.2, 2.2, ends.x - u);
+	return z * smoothstep(0.3, 1.8, ends.x - u) + 7.0 * (1.0 - smoothstep(1.05, 1.55, near)) + 7.0 * smoothstep(half_ - 1.3, half_ - 0.2, u) * smoothstep(0.4, 2.0, ends.x - u) * smoothstep(1.5, 4.0, half_);
 }
 vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 	vec2 p = dots();
@@ -276,7 +276,7 @@ vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 			if (h1 > 0.25 && edge_ < 1.0) c = edge_ > 0.86 ? vec3(0.17, 0.26, 0.50) : q.x + q.y * 0.6 > 0.35 ? vec3(0.86, 0.94, 1.0) : q.y > q.x * 0.5 - 0.1 ? vec3(0.60, 0.76, 0.96) : vec3(0.34, 0.50, 0.80);
 		} else {
 			float r = x + 0.10 * sin(v * 5.0 + TIME * 3.0);
-			c = r < 1.15 ? W0 : r < 1.55 ? W1 : r < 1.95 ? W2 : r < 2.4 ? W1 : W0;
+			c = C < 58.0 * ends.w || r < 1.15 ? W0 : r < 1.55 ? W1 : r < 1.95 ? W2 : r < 2.4 ? W1 : W0;
 		}
 		return vec4(c, 1.0);
 	}

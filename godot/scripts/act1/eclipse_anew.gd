@@ -321,9 +321,11 @@ class Night extends RefCounted:
 			her = clampf(_p["src"].position.x - mid.x, -half.x * 0.62, half.x * 0.62)
 		var y := slid.y - half.y + R + 15.0
 		var best := INF
+		_sun = Vector2(slid.x + half.x * 0.42, y)
 		for i in range(-60, 61):
 			var x := her + i * 8.0
-			if absf(x) > half.x - 150.0:
+			# (never behind what is written on the glass up there: her name and life in the middle, his own at the left, the map at the right)
+			if x < 236.0 - half.x or x > half.x - 192.0 or absf(x) < 206.0:
 				continue
 			var over := 0.0
 			for q in range(-4, 5):
@@ -335,7 +337,8 @@ class Night extends RefCounted:
 				_sun = Vector2(slid.x + x, y)
 
 	func step(perils, slid: Vector2, mid: Vector2, dt: float) -> void:
-		var p = _rules.eclipse_now(perils) if perils != null else null
+		# (hers of today, on this ledge, keeps its own dark: queen_marks.gd)
+		var p = _rules.eclipse_now(perils) if perils != null and _rules.Anew2.QUEEN_ANEW else null
 		if p == null and not on:
 			return
 		var E: Dictionary = _rules.ECLIPSE
