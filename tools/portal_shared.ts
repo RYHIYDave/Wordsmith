@@ -43,9 +43,10 @@ export const PLACES: { floor: number; mid: number; hard: number; rich: number; u
   { floor: 8, mid: 110, hard: 1, rich: 1, up: 1, light: tones([240, 144, 84]) },
   { floor: 14, mid: 100, hard: 1.25, rich: 1.12, up: 1.08, light: tones([216, 192, 214]) },
   { floor: 10, mid: 80, hard: 1.3, rich: 1.2, up: 1.12, light: [[18, 20, 40], [32, 38, 46], [52, 62, 50], [82, 92, 52], [122, 122, 56], [166, 150, 62], [210, 184, 80], [242, 218, 124], [255, 246, 196]] },
-  // (two new ones; their stones and signs come when the towns are baked again: 21 THE BROKEN TUSK, the jungle; 22 THE FROZEN FALL, the lake)
+  // (21 THE BROKEN TUSK, the jungle; 22 THE FROZEN FALL, the lake; 23 THE LAST MOORING, the ships' graveyard: the storm's slate and sea green, and at its brightest the one lamp in the wreck)
   { floor: 21, mid: 100, hard: 1.12, rich: 1.08, up: 1.02, light: tones([186, 206, 84]) },
   { floor: 22, mid: 120, hard: 1.15, rich: 1.12, up: 1.02, light: tones([150, 200, 206]) },
+  { floor: 23, mid: 64, hard: 1.32, rich: 1.2, up: 1.2, light: [[14, 18, 44], [22, 34, 66], [34, 56, 88], [54, 88, 110], [90, 126, 130], [140, 162, 144], [198, 196, 148], [238, 220, 162], [255, 246, 212]] },
 ];
 /** Dark gold: the light of floor 15 when his strokes have run off it. */
 const DUSK: RGB[] = [[14, 8, 14], [28, 16, 20], [48, 28, 22], [76, 46, 24], [108, 70, 28], [142, 96, 36], [176, 124, 48], [208, 156, 70], [240, 200, 116]];

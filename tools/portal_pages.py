@@ -41,7 +41,7 @@ def chooses():
     for i, (q, (t, s)) in enumerate(zip(c, M)): x = 24 + (i % 4) * (w * 2 + 16); y = 112 + h + (i // 4) * (h * 2 + 38); p.paste(big(q, 2), (x, y)); word(p, x, y + h * 2 + 6, '%.1f s   %s' % (t, s))
     save(p, 'it_chooses.jpg')
 NAMES = {1: 'the prison', 2: "the headsman's yard", 3: "the Stoker's fire", 4: 'the bone chapel', 5: 'THE FLESHMANCER', 6: 'the quarry', 7: "the Queen's eyrie", 8: 'the canyon', 9: 'the Hollow Wood', 10: 'THE SWAMP EYE',
-         11: 'the gate ward', 12: 'the undercity', 13: 'the millrace', 14: 'the house of quiet', 15: 'THE CENSOR', 16: 'the swan gardens', 17: 'the masque', 18: 'the glass gallery', 19: 'the keep', 20: 'THE MOTH', 21: 'The Broken Tusk', 22: 'The Frozen Fall', 25: 'THE WARPED WORDSMITH'}
+         11: 'the gate ward', 12: 'the undercity', 13: 'the millrace', 14: 'the house of quiet', 15: 'THE CENSOR', 16: 'the swan gardens', 17: 'the masque', 18: 'the glass gallery', 19: 'the keep', 20: 'THE MOTH', 21: 'The Broken Tusk', 22: 'The Frozen Fall', 23: 'The Last Mooring', 25: 'THE WARPED WORDSMITH'}
 def every(L, title, name, k=2, cols=4):
     c = [big(pic('all_%d' % f).crop((500, 14, 800, 330)), k) for f in L]; w, h = c[0].size; rows = (len(L) + cols - 1) // cols
     p = page(w * cols + 24 * (cols + 1), (h + 44) * rows + 80, title)
@@ -57,7 +57,7 @@ MOMENTS = {5: [(115, 'something stirs'), (125, 'far too large a hand'), (145, 'i
            25: [(25, 'the wrong way round'), (45, 'stone after stone turns pink'), (75, 'the sword jumps off its nail'), (100, 'a burning finger'), (140, 'writes'), (190, 'his rune')]}
 def small():
     # (all of them as large as on the phone: is it one glance? and below, twice)
-    have = [f for f in range(1, 23) if os.path.exists(f'{S}/all_%d.png' % f) or f in MOMENTS]
+    have = [f for f in range(1, 24) if os.path.exists(f'{S}/all_%d.png' % f) or f in MOMENTS]
     def one(f): return pic('all_%d' % f) if f not in MOMENTS else pic('great%d_%03d' % (f, {5: 145, 10: 170, 15: 135, 20: 155}[f]))
     c = [one(f).crop((602, 60, 780, 262)) for f in have]; w, h = c[0].size; n = 11; W2 = (w * n + 8 * (n - 1) - 24 * 3) // 4
     d = [big(one(f).crop((566, 36, 566 + W2 // 2, 300)), 2) for f in have]; H2 = d[0].height; rows = -(-len(d) // 4)

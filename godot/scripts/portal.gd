@@ -983,7 +983,7 @@ func _throw_shadow() -> void:
 const STONE := [Color("#5e6096"), Color("#8288b6"), Color("#aeb4d0")]
 const SPARK := [Color("#fffbe0"), Color("#ffc062"), Color("#e07030")]
 ## WHAT THE WIND OF A PLACE BRINGS OVER THE FLOOR: `c` its colours, `g` how fast it falls (below 0: it rises), `n` how much of it (1: 120 a second), `s` how large where it has no shape of
-## its own (SHAPES), `long` how long a stroke it is drawn as (seconds of its way), `fast` how fast it comes, `lives` how long it stays.
+## its own (SHAPES), `long` how long a stroke it is drawn as (seconds of its way), `fast` how fast it comes, `lives` how long it stays; `with`: what else comes with it, `one` in so many.
 const WIND := {
 	"needles": {"c": [Color("#62b088"), Color("#9cd0a0"), Color("#dcecd0"), Color("#a8dcf0")], "g": 26.0},
 	"drops": {"c": [Color("#c8a848"), Color("#f0d878"), Color("#6a7a40"), Color("#fff0b8")], "g": -6.0},
@@ -1008,12 +1008,14 @@ const WIND := {
 	"mist": {"c": [Color("#a8d4b0"), Color("#d8f0cc"), Color("#5c9890"), Color("#e8c060")], "g": 14.0, "n": 1.6},
 	"leaves": {"c": [Color("#e88a34"), Color("#8cb83c"), Color("#c8d85c"), Color("#c0502c")], "g": 18.0, "n": 1.0},
 	"squall": {"c": [Color("#ffffff"), Color("#cfe0f0"), Color("#a4c4dc"), Color("#e8f4f8")], "g": 26.0, "n": 1.7, "long": 0.055, "fast": 1.5},
+	"spray": {"c": [Color("#f4fbf8"), Color("#c0dedc"), Color("#84b0b8"), Color("#fff0c8")], "g": 84.0, "n": 1.8, "long": 0.035, "fast": 1.45, "lives": 0.75, "with": "gull", "one": 0.07},
+	"gull": {"c": [Color("#f6f4ee"), Color("#e2e4e8"), Color("#c4cad6"), Color("#ffffff")], "g": 8.0, "lives": 1.2},
 	"embers": {"c": [Color("#fff0b0"), Color("#ff8c7a"), Color("#ff4f8a"), Color("#cc246e")], "g": -20.0, "n": 0.9, "long": 0.04, "fast": 0.7},
 	"blots": {"c": [Color("#101828"), Color("#1b2940"), Color("#05060e"), Color("#40587a")], "s": Vector2(3, 3), "g": 70.0, "n": 0.4, "fast": 0.6},
 	"scales": {"c": [Color("#c4c2c8"), Color("#a6a5b2"), Color("#dcd8d0"), Color("#8e8d9c")], "g": 2.0, "n": 0.24, "lives": 1.5},
 }
 ## Which of them each floor has.
-const WINDS := {1: "dust", 2: "feathers", 3: "sparks", 4: "flames", 5: "threads", 6: "grit", 7: "snow", 8: "sand", 9: "mist", 10: "drops", 11: "rain", 12: "water", 13: "inks", 14: "gauze", 15: "pages", 16: "petals", 17: "scraps", 18: "glass", 19: "gold", 20: "scales", 21: "leaves", 22: "squall"}
+const WINDS := {1: "dust", 2: "feathers", 3: "sparks", 4: "flames", 5: "threads", 6: "grit", 7: "snow", 8: "sand", 9: "mist", 10: "drops", 11: "rain", 12: "water", 13: "inks", 14: "gauze", 15: "pages", 16: "petals", 17: "scraps", 18: "glass", 19: "gold", 20: "scales", 21: "leaves", 22: "squall", 23: "spray"}
 
 
 func _r(a: float, b: float) -> float:
@@ -1169,15 +1171,17 @@ func _drifts(dt: float) -> void:
 var _due := 0.0
 ## The place's own wind, out of the light and over the floor.
 func _wind(dt: float, k: float) -> void:
-	var W: Dictionary = WIND[gives if gives != "" else "needles"]
-	_due += dt * 120.0 * k * float(W.get("n", 1.0))
+	var brings: String = gives if gives != "" else "needles"
+	_due += dt * 120.0 * k * float(WIND[brings].get("n", 1.0))
 	while _due > 1.0:
 		_due -= 1.0
+		var sort: String = WIND[brings]["with"] if WIND[brings].has("with") and randf() < float(WIND[brings]["one"]) else brings
+		var W: Dictionary = WIND[sort]
 		var a := _r(-PI, PI)
 		var r := sqrt(randf()) * 1.35
 		var fast := _r(90, 210) * float(W.get("fast", 1.0))
 		var v := Vector2(-2.0, 1.0).normalized() * fast + Vector2(_r(-40, 40), _r(-12, 26))
-		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9) * float(W.get("lives", 1.0)), W["c"][randi() % 4], W.get("s", Vector2(2, 2)), gives)
+		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9) * float(W.get("lives", 1.0)), W["c"][randi() % 4], W.get("s", Vector2(2, 2)), sort)
 
 
 ## At rest it breathes: now and then a rag of its light comes off the rim and goes out over the floor.
@@ -1228,9 +1232,10 @@ func _draw_live() -> void:
 		var c: Color = b["c"]
 		var z: Vector2 = b["s"]
 		var sort: String = b["sort"]
-		if SHAPES.has(sort):
-			# (it turns over as it goes; the last of it is only a speck)
-			var L: Array = NEAR[sort] if NEAR.has(sort) and float(b["k"]) > 0.62 else SHAPES[sort]
+		if SHAPES.has(sort) or sort == "gull":
+			# (it turns over as it goes; the last of it is only a speck; a gull's feather is a feather)
+			var like := "feathers" if sort == "gull" else sort
+			var L: Array = NEAR[like] if NEAR.has(like) and float(b["k"]) > 0.62 else SHAPES[like]
 			var turn := int(_clock * float({"drops": 6.0, "scales": 14.0}.get(sort, 9.0)) + b["k"] * 8.0) % L.size()
 			if u > 0.86:
 				_live.draw_rect(Rect2(q, Vector2(2, 1)), c)
