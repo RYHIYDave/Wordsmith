@@ -13,12 +13,15 @@ flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, o
 | the flesh of his dead | drinks it through three cords | the same, the hand lying there and the cords running up it |
 | his dead as doors | sinks, comes out of one, and falls on his face | the same; out comes the arm first, like a tower, and falls where the hero will be |
 | hero at the door first | out on his back | the same |
-| four and a half seconds after one who keeps off, and nothing done | - | through whichever of his dead is nearest to the hero |
+| four and a half seconds, and nothing done, wherever the hero stands | - | his rib, or through whichever of his dead is nearest to the hero; on his one hand he turns to him and leaps as far as it goes |
+| what stands in his way as he goes | he slides along it | the same; and where it holds him he takes another way at the end of that step |
 | too long at one place | after two attacks he comes out elsewhere | the same, or he hauls himself off six tiles toward the middle |
 | **Act two** | | |
 | on his two hands | as it was | as it was: his walk, one hand up and down, the floor that splits, the ring of his dead |
 | the ring, the hand shaken off | after 7 s, after 17 s | after 4 s, after 8 s |
 | one hand gone | goes on the other, slaps with it | it is his CRUTCH; its blow is THE LEAP off it, 3.3 to 7.2 tiles, struck at 1.00 s; he lies behind it for half a second and is up |
+| the ring, once he is on the one hand | - | after two leaps the third brings it: his dead rise round the hero out of the floor he has just struck; he leaps no more till it is cut (then he falls) or shut |
+| his own hand that walks | - | has 4.5 s with the hero before he leaps to where it is |
 | his own hand under it | crushed, he falls | crushed, and he lies there 0.9 s longer |
 | his dead who stand tied round the hero | his hand comes down on them as well | it comes down inside of them |
 | the hand he stands on, struck | he goes down | the same, after four blows, not again for nine seconds |

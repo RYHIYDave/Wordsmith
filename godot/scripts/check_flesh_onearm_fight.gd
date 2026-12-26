@@ -680,10 +680,15 @@ func _film_hand(p: Vector2, ai, far: bool) -> void:
 	if ai.heart != null and is_instance_valid(ai.heart) and at == ai.heart.world:
 		at = ai.hall
 		g[1] = 2.5
+	# (him he strikes from two tiles off, to a side of him, or he is not seen, least of all in his last act, where he is no bigger than the hero and bows to him; each blow takes the hero a step on, then
+	# he steps back)
+	var himself: bool = at == boss.world
+	if himself:
+		g[1] = 2.1 if ai.phase >= 3 else 1.95
 	if _hold_spot == Vector2.INF or now - _spot_t > 0.5 or _hold_spot.distance_to(at) > float(g[1]) + 0.35:
 		_hold_spot = _by_him(p, ai, at, float(g[1]) - 0.1)
 		_spot_t = now
-	if p.distance_to(_hold_spot) > (0.7 if p.distance_to(at) < float(g[1]) + 0.1 else 0.3):
+	if p.distance_to(_hold_spot) > (0.45 if himself else (0.7 if p.distance_to(at) < float(g[1]) + 0.1 else 0.3)):
 		_go(_round_him(p, _hold_spot, ai) - p, false)
 		return
 	h._turn((at - p).normalized())
@@ -706,7 +711,8 @@ func _by_him(p: Vector2, ai, at: Vector2, r: float) -> Vector2:
 		var on: Vector2 = Iso.to_screen(q.x - b.x, q.y - b.y)
 		var arm_: float = 9.0 if hand == Vector2.INF else q.distance_to(Geometry2D.get_closest_point_to_segment(q, b + (hand - b) * 0.25, hand))
 		var c: float = q.distance_to(p) * 0.8 + 0.25 * q.distance_to(ai.hall + Vector2(-1.5, -1.5))
-		c += 7.0 if on.y > 4.0 and absf(on.x) < 50.0 else (5.0 if on.y < -6.0 and absf(on.x) < 40.0 else 0.0)
+		var side_: float = (26.0 if ai.phase >= 3 else 16.0) if at == b else 0.0
+		c += 7.0 if on.y > 4.0 and absf(on.x) < 50.0 + side_ else (5.0 if on.y < -6.0 and absf(on.x) < 40.0 + side_ else 0.0)
 		c += 5.0 if arm_ < 0.95 and at == b else 0.0
 		c += 8.0 if _hot(q, 0.5) else 0.0
 		if ai.phase >= 3 and ai._hidden(q):

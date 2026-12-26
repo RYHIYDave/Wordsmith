@@ -29,6 +29,9 @@ const LATE := 8.0
 ## (on his two hands: when he calls his ring, when he shakes the one hand off, seconds)
 const RING_BY := 4.0
 const SHAKES_BY := 8.0
+## (on the one hand: so many leaps, then with the next one his dead rise in their ring where it comes down; so long his other hand walks before he leaps to where it is, seconds)
+const LEAPS_TO_RING := 2
+const HAND_HAS := 4.5
 ## (the swing goes from behind him, round by his left, to before his right: who stands between these it finds, radians)
 const ROUND := [-2.9, 0.7]
 ## (how far the shade of a throw runs out from him, tiles)
@@ -753,12 +756,18 @@ func _hungry(m) -> Dictionary:
 
 
 var _short := -9.0
+## (his leaps since his dead rose, or since he fell; since when his other hand walks)
+var leapt := 0
+var _walks_since := -99.0
 ## ITS BLOW IS A LEAP: true if he has begun it. The hand comes down where the hero will be.
 func _leaps(m, hero, turn: int) -> bool:
 	if turn != 0 or bid not in ["", "throw", "leap"]:
 		return false
 	var s := seen(hero.world + hv * 0.55)
 	# (one who has kept off for a while: as far as it goes, and he is five to seven tiles nearer)
+	# (while his dead close their ring he does not come down on them: he turns to the hero, and lets them)
+	if bid == "" and not ring.is_empty() and ring["open"] < 0.0:
+		return false
 	var long_ := far_for > 2.5 or _idles()
 	if s.x < 0.4 or s.x > LEAPS[1] + (20.0 if _idles() else (5.0 if long_ else 0.4)) or absf(s.y) > (maxf(2.6, 0.5 * s.x) if long_ else 2.6):
 		return false
@@ -767,8 +776,11 @@ func _leaps(m, hero, turn: int) -> bool:
 	if bid == "" and not _idles() and float(_leap_by(m, aim)[1]) > 1.4:
 		_short = _clock
 		return false
+	var walks: bool = hand_ != null and is_instance_valid(hand_)
+	if bid == "" and walks and _clock - _walks_since < HAND_HAS and hand_.world.distance_to(on_floor(aim.x, aim.y)) < 2.2:
+		return false
 	far_for = 0.0
-	_do(m, "leap", {"aim": aim})
+	_do(m, "leap", {"aim": aim, "rises": bid == "" and leapt >= LEAPS_TO_RING and not walks and ring.is_empty() and great.get("ring", 0.0) <= 0.0})
 	return true
 
 
@@ -829,6 +841,7 @@ func _do(m, id: String, more := {}) -> void:
 	fx.sign_off()
 	if id == "falls":
 		fell_at = _clock
+	leapt = leapt + 1 if id == "leap" else 0
 	play(m, list, 0.0, m.face if id in ["burst", "onback"] else w8)
 	if id == "burst":
 		_topples_at(m, hero_)
@@ -1104,6 +1117,7 @@ func _run(m, dt: float, hero) -> void:
 ## (what is not told here: on his two hands, and his changes, as it was)
 func _other(m, dt: float, hero) -> void:
 	var was := phase
+	var walked: bool = hand_ != null
 	var A: Dictionary = act
 	var t0: float = A["t"]
 	if A["id"] == "slap" and A.has("aim"):
@@ -1112,7 +1126,10 @@ func _other(m, dt: float, hero) -> void:
 	super._run(m, dt, hero)
 	if A["id"] == "slap":
 		_slaps(m, A, t0, hero)
+	if A["id"] == "shakes" and not walked and hand_ != null:
+		_walks_since = _clock
 	if was < 2 and phase == 2:
+		leapt = 0
 		# (the ring soon, and the hand soon: within his first twelve seconds on it he has leapt)
 		great["ring"] = RING_BY
 		great["shakes"] = SHAKES_BY
@@ -1411,10 +1428,42 @@ func _leaps_(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 			_finds(m, hero, "leap", hero.world - p if hero.world.distance_to(p) > 0.1 else w8)
 		if hand_ != null and is_instance_valid(hand_) and hand_.world.distance_to(p) < 1.45:
 			_crush(m)
+	if A.get("rises", false) and at.call(hit + 0.3):
+		# (out of the floor he has just struck)
+		great["ring"] = GREAT + 5.0
+		leapt = 0
+		snd("ring")
+		_call_ring(m, hero)
 	if at.call(K["LEAP"]["falls"]):
 		fx.burst(m.world, 78.0, 32.0, 0.7, -1.2)
 		hero.kick(3.4)
 	_rakes(m, t1 > float(K["LEAP"]["lies"]) + 0.08 and t1 < 2.5)
+
+
+## HIS DEAD RISE ROUND THE HERO; and, he on his one hand, where nothing of him lies in their way.
+func _call_ring(m, hero) -> void:
+	super(m, hero)
+	if not one or ring.is_empty():
+		return
+	var k := hand_at()
+	var c: Vector2 = ring["c"]
+	var best := c
+	var v := -INF
+	for far in [0.0, 0.6, 1.2]:
+		for i in (1 if far == 0.0 else 8):
+			ring["c"] = c + Vector2.from_angle(i * PI / 4.0) * float(far)
+			var d := 1.3
+			for j in LINKS:
+				var q := _link(j)
+				d = minf(d, q.distance_to(Geometry2D.get_closest_point_to_segment(q, m.world, Vector2(k.x, k.y))))
+			d -= 0.2 * float(far) + (2.0 if hero.world.distance_to(ring["c"]) > 3.6 else 0.0)
+			if d > v:
+				v = d
+				best = ring["c"]
+	ring["c"] = best
+	for s in cords:
+		if is_instance_valid(s) and s.h2.i >= 0:
+			s.world = _tie(s.h2.i)
 
 
 const UP_FROM_IT := 2.0
