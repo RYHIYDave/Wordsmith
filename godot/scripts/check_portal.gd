@@ -85,7 +85,7 @@ func run(M, hero, dir: String) -> void:
 	if part == "all":
 		# (every place there is, and the great ones: all_<floor>.png)
 		# (`--floors=6,11`: only these)
-		for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else range(1, 23)):
+		for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else range(1, 24)):
 			await _open_now(P, {"level": f, "floor": f, "name": "", "big": f % 5 == 0, "boss": ""})
 			await _shot("all_%d" % f)
 	if part == "home":
@@ -127,6 +127,9 @@ func run(M, hero, dir: String) -> void:
 		var after_none: Dictionary = _m.loot.wheel_met.duplicate()
 		Save.restore_run(_m, both)
 		print("PORTAL SAVED %s: nobody met writes %s, two met write %s, read again %s and %s" % ["ok" if not none.has("wheelMet") and after_none.is_empty() and _m.loot.wheel_met == {10: true, 25: true} else "WRONG", none.get("wheelMet", "nothing"), both.get("wheelMet"), after_none, _m.loot.wheel_met])
+		# (and to which stone each floor comes, the ones past the last too: every fifth a black one, no other)
+		var wrong: Array = range(1, 101).filter(func(f): return (int(P._order[P.stone_of(f)]) % 5 == 0) != (f % 5 == 0))
+		print("PORTAL ROUND %s: %d stones; 24 to 40 lead to %s" % ["ok" if wrong.is_empty() else "WRONG at %s" % [wrong], P.STONES, range(24, 41).map(func(f): return P.place_of(f))])
 	if part == "cost":
 		# (no picture: what its own work costs a frame, milliseconds of the script alone: at rest, with each who looks out, thrown home)
 		var many := func(n: int) -> float:

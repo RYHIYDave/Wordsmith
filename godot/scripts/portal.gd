@@ -444,11 +444,14 @@ func stone_of(floor_no: int) -> int:
 	return maxi(0, _order.find(place_of(floor_no)))
 
 
-## Which place that floor is: its own, or, past the last there is, round again from the first.
+## Which place that floor is: its own, or, past the last there is, round again from the first: every fifth round the black stones, the others round the others, however many there are of each.
 func place_of(floor_no: int) -> int:
 	if _order.has(floor_no) or _shared["places"].any(func(q): return int(q) == floor_no):
 		return floor_no
-	return (floor_no - 1) % int(_order.max()) + 1
+	var great := floor_no % 5 == 0
+	var round_it: Array = _order.filter(func(q): return (int(q) % 5 == 0) == great)
+	round_it.sort()
+	return int(round_it[((floor_no / 5 if great else floor_no - floor_no / 5) - 1) % round_it.size()])
 
 
 ## The stone under the blade at `pos`.
