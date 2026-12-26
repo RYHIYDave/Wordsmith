@@ -670,6 +670,8 @@ func _one(secs: float, says: bool) -> Dictionary:
 			_edge[1] += M.get_process_delta_time()
 			_edge[2] = 0.0 if in_ else _edge[2] + M.get_process_delta_time()
 			_edge[3] = maxf(_edge[3], _edge[2])
+			if M._arg("trace") == "4" and Engine.get_process_frames() % 20 == 0:
+				print("WOLFEDGE he at %s, size %.2f, the hero at %s, the picture %s: %s" % [X.origin.round(), z, h.get_global_transform_with_canvas().origin.round(), see.size, in_])
 		# (goes round him too long without a strike: where they are)
 		_rounds = _rounds + M.get_process_delta_time() if W.ph == "hunt" else 0.0
 		_most_round = maxf(_most_round, _rounds)
@@ -712,6 +714,7 @@ func _one(secs: float, says: bool) -> Dictionary:
 		print("WOLFPLAY its end at [%.2f]" % ((Engine.get_process_frames() - _film_from) / 30.0))
 		print("WOLFPLAY %.1f s: %s; its life %d%%; the hero's %d%%; the hardest blow %d%%; flasks %d; used and hit %s" % [t, "DEAD" if won else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), roundi(100.0 * _most), _flasks, W.tally])
 		print("WOLFSECS of %.1f s: whole %d%%, hidden %d%% (%.1f s at most at a stretch), only his back %d%%, lying %d%%, skidding %d%%, open %d%%" % [S["all"], roundi(100.0 * S["seen"] / S["all"]), roundi(100.0 * S["hidden"] / S["all"]), S["most_hidden"], roundi(100.0 * S["part"] / S["all"]), roundi(100.0 * S["lies"] / S["all"]), roundi(100.0 * S["skids"] / S["all"]), roundi(100.0 * S["open"] / S["all"])])
+		print("WOLFSECS both of them in the picture, he whole, %d%% of the time he is to be seen; not, %.1f s at most at a stretch" % [roundi(100.0 * _edge[0] / maxf(0.1, _edge[1])), _edge[3]])
 		if not _shares.is_empty():
 			print("WOLFMIST lies over %d%% of the picture as a rule, %d%% at most (%s)" % [roundi(100.0 * _shares.reduce(func(a, b): return a + b) / _shares.size()), roundi(100.0 * _shares.max()), _most_at])
 		var u := 0.0
