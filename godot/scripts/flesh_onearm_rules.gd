@@ -656,7 +656,7 @@ func _greater(m, hero, to: Vector2, d: float, turn: int) -> bool:
 var _food := {}
 var _food_t := 0.0
 func _hungry(m) -> Dictionary:
-	if phase > 1 or bid != "" or row < 1 or great["takes"] > 0.0 or _rib_out() or not thrown or not (fat < 0.75 or raised_by(m) < 2):
+	if phase > 1 or bid != "" or row < 1 or great["takes"] > 0.0 or _opened == "takes" or _rib_out() or not thrown or not (fat < 0.75 or raised_by(m) < 2):
 		_food = {}
 		return {}
 	if _food.is_empty() or not bodies.has(_food) or _food["up"] >= 0.0:
@@ -685,6 +685,22 @@ func _leaps(m, hero, turn: int) -> bool:
 # --- HIS MOVES BEGUN -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 func _do(m, id: String, more := {}) -> void:
+	if id == "reel" and _again:
+		_again = false
+		_opened = ""
+		var b := _door(m, hero_, true)
+		if b.is_empty():
+			preload("res://scripts/boss_voices.gd").cry(m, "hurt")
+			great["throw"] = 0.0
+			return
+		great["body"] = 5.0
+		since = 0
+		id = "sink"
+		more = {"b": b}
+	if id in ["reel", "onback", "falls", "throw", "takes"]:
+		_opened = id
+	if id == "puts":
+		_flies(0.0, true)
 	if not id in MINE or id == "falls" and not one:
 		gait = ""
 		fx.sign_off()
@@ -828,6 +844,15 @@ func _ring_of(c: Vector2, r: float, when: float) -> Array:
 	return out
 
 
+const SHIFTS := [[1.0, 0.0], [1.0, 0.5], [1.0, -0.5], [0.8, 0.0], [1.0, 1.0], [1.0, -1.0], [0.8, 0.6], [0.8, -0.6], [0.6, 0.0], [1.0, 1.6], [1.0, -1.6], [0.6, 0.8], [0.6, -0.8], [0.4, 0.0], [0.2, 0.0], [0.0, 0.0]]
+func _bare_way(m, a: Vector2, b: Vector2) -> bool:
+	for k in 7:
+		var p := a.lerp(b, k / 6.0)
+		if not m.mgr.clear(p.x, p.y, 0.4):
+			return false
+	return m.mgr.clear(b.x, b.y, 0.75)
+
+
 ## A LEAP is aimed as it begins: how far the whole of it must be moved so that the hand comes down where he wants it.
 func _aims(m) -> void:
 	var M := OneArm.move("leap")
@@ -836,10 +861,13 @@ func _aims(m) -> void:
 	var aim: Vector2 = act.get("aim", Vector2(5.0, -0.5))
 	var by := w8 * (aim.x - float(h[0])) + left(w8) * (aim.y - float(h[1]))
 	var r: Array = M["root"].back()
-	for k in [1.0, 0.8, 0.6, 0.4, 0.2, 0.0]:
-		var to: Vector2 = on_floor(float(r[0]), float(r[1])) + by * k
-		if m.mgr.clear(to.x, to.y, 0.5):
-			act["by"] = by * k
+	# (on bare stone, hand and arm and he: where a fire bowl stands, or a wall, a little to a side of it, or short of it)
+	for q in SHIFTS:
+		var go: Vector2 = by * float(q[0]) + left(w8) * float(q[1])
+		var to: Vector2 = on_floor(float(r[0]), float(r[1])) + go
+		var hand := on_floor(float(h[0]), float(h[1])) + go
+		if m.mgr.clear(to.x, to.y, 0.5) and (q == SHIFTS.back() or _bare_way(m, to, hand)):
+			act["by"] = go
 			break
 	act["by"] = act.get("by", Vector2.ZERO)
 	act["org"] = org
@@ -949,7 +977,8 @@ func _run(m, dt: float, hero) -> void:
 		return
 	var A: Dictionary = act
 	var t0: float = A["t"]
-	A["t"] = t0 + dt * float(m.rage())
+	# (behind a leap he does not lie long: up again in half the time)
+	A["t"] = t0 + dt * float(m.rage()) * (UP_FROM_IT if A["id"] == "leap" and not A.has("under") and t0 > float(K["LEAP"]["falls"]) + 0.1 and t0 < float(K["LEAP"]["lies"]) else 1.0)
 	if A["id"] == "call" and t0 < float(K["CALL"]["grabs"]) and not A.get("caught", false):
 		# (he waits for it: the arm held out, sinking and hitched up again)
 		A["t"] = minf(A["t"], float(K["CALL"]["grabs"]) - 0.02)
@@ -996,6 +1025,8 @@ func step(m, dt: float, hero) -> void:
 	var t0 := Time.get_ticks_usec() if TIMED else 0
 	if fx != null:
 		_warns(dt * float(m.rage()))
+		if not _off.is_empty():
+			_flies(dt)
 	super(m, dt, hero)
 	_keeps_in(m, hero)
 	if TIMED:
@@ -1033,6 +1064,11 @@ func _slaps(m, A: Dictionary, t0: float, hero) -> void:
 		var p := _hand_at(m, A["s"], false)
 		if not A.get("far", false):
 			p += (hero.world + hv * 0.45 - p).limit_length(1.0)
+		if not ring.is_empty() and ring["open"] < 0.0 and float(ring["r"]) > 1.8:
+			# (never down on his own dead who stand tied round the hero: inside of them)
+			for i in LINKS:
+				var o := _link(i)
+				p += (ring["c"] - o).normalized() * maxf(0.0, 1.75 - p.distance_to(o))
 		A["face"] = m.face
 		A["aim"] = p
 		A["p"] = p
@@ -1223,6 +1259,7 @@ func _bursts(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		hero.kick(6.0)
 		fx.crater(P[3], 50.0, 1.4)
 		_thuds(m, P[3], 1.15)
+		_meets(m, P, true)
 		if not A.get("hit", false) and _under(hero.world, P, true) < 0.12:
 			A["hit"] = true
 			_finds(m, hero, "burst", hero.world - P[3] if hero.world.distance_to(P[3]) > 0.1 else w8)
@@ -1269,6 +1306,7 @@ func _leaps_(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		fx.bits(p, 20, 100.0, 52.0, _behind(m, p))
 		var o := Iso.to_screen(w8.x, w8.y)
 		fx.fly(p, 8, 96.0, 42.0, _behind(m, p), atan2(o.y * 2.0, o.x), 1.9)
+		_meets(m, P, true)
 		if _under(hero.world, P, true) < 0.12:
 			A["hit"] = true
 			_finds(m, hero, "leap", hero.world - p if hero.world.distance_to(p) > 0.1 else w8)
@@ -1280,8 +1318,9 @@ func _leaps_(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 	_rakes(m, t1 > float(K["LEAP"]["lies"]) + 0.08 and t1 < 2.5)
 
 
+const UP_FROM_IT := 2.0
 ## (HIS OWN OTHER HAND LIES UNDER IT: he goes down with the blow as ever, and lies there longer for it)
-const UNDER_IT := 1.3
+const UNDER_IT := 0.9
 func _crush(m) -> void:
 	if act == null or act["id"] != "leap":
 		super(m)
@@ -1305,6 +1344,85 @@ func _falls_(m, _A: Dictionary, _t0: float, _t1: float, hero, at: Callable) -> v
 		fx.burst(m.world, 100.0, 42.0, 0.9, -0.8)
 	if at.call(2.08):
 		_hand_lands(m, 0.8)
+
+
+# --- WHAT STANDS OR LIES IN ITS WAY ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+## HIS GREAT ARM DOES NOT GO THROUGH THINGS AS IF THEY WERE NOT THERE: his rib, standing in the floor, snaps; one of his risen dead is smashed; one that lies there is thrown out of its way, over
+## and over, and lies where it comes down, a door and a meal to him as before. `q`: the arm as it is there (_struck_by); `by`: which way it goes (none: outward from the hand).
+var _off: Array = []
+func _meets(m, q: Array, thr: bool, by := Vector2.ZERO) -> void:
+	for r in ribs:
+		if r["state"] == "stands" and _under(r["at"], q, thr) < 0.12:
+			Things.away(r["s"])
+			r["s"] = null
+			r["state"] = "broken"
+			r["t"] = 0.0
+			fx.bits(r["at"], 12, 74.0, 44.0, -0.2)
+			snd("rib_off")
+			_note("rib broken by himself")
+	for o in m.mgr.list.duplicate():
+		if is_instance_valid(o) and o != m and not o.dead and o.kind == "skeleton" and o.pack_id == m.pack_id and o.state != "rise" and _under(o.world, q, thr) < 0.12:
+			fx.bits(o.world, 10, 64.0, 48.0, -0.2)
+			o.xp = 0.0
+			o.life = 0.0
+			o._die()
+			_note("his own dead smashed")
+	for b in bodies.duplicate():
+		if b["up"] < 0.0 and _under(b["at"], q, thr) < 0.05:
+			_throws_off(m, b, by if by != Vector2.ZERO else b["at"] - q[3])
+
+
+func _throws_off(m, b: Dictionary, by: Vector2) -> void:
+	var v := by.normalized() if by.length() > 0.05 else w8
+	for far in [2.2, 1.7, 1.2]:
+		for turn in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
+			var p: Vector2 = b["at"] + v.rotated(turn) * far
+			if not _open(p, 0.9) or p.distance_to(m.world) < 1.5 or bodies.any(func(o): return not is_same(o, b) and o["at"].distance_to(p) < 1.6) or _off.any(func(o): return o["to"].distance_to(p) < 1.6):
+				continue
+			bodies.erase(b)
+			_off.append({"b": b, "from": b["at"], "to": p, "t": 0.0, "way": 1.0 if randf() < 0.5 else -1.0})
+			_note("body thrown off")
+			return
+
+
+const OFF_FOR := 0.48
+func _flies(dt: float, now := false) -> void:
+	for q in _off.duplicate():
+		var b: Dictionary = q["b"]
+		q["t"] = OFF_FOR if now else q["t"] + dt
+		b["at"] = (q["from"] as Vector2).lerp(q["to"], clampf(q["t"] / OFF_FOR, 0.0, 1.0))
+		var there: bool = is_instance_valid(b["s"]) and not b["s"].dead
+		if there:
+			b["s"].world = b["at"]
+		if q["t"] < OFF_FOR and there:
+			continue
+		_off = _off.filter(func(o): return not is_same(o, q))
+		if there:
+			bodies.append(b)
+			fx.burst(b["at"], 46.0, 19.0, 0.5, -0.4)
+		else:
+			fx.marks.append({"k": "smash", "a": b["at"], "t": 0.0, "dur": 9.0})
+
+
+func _off_seen() -> void:
+	for q in _off:
+		var u := clampf(q["t"] / OFF_FOR, 0.0, 1.0)
+		var s: Sprite2D = fx.put("off" + str(q["from"]), "lie%d" % q["b"]["i"], 0, q["b"]["at"], 200.0 * u * (1.0 - u), 0.3)
+		# (over and over, by quarters: its dots stay dots)
+		var a: float = PI / 2.0 * floorf(u * 3.99) * float(q["way"])
+		var c: Vector2 = s.offset + s.region_rect.size / 2.0
+		s.rotation = a
+		s.position += (c - c.rotated(a)).round()
+
+
+## (NOT TWICE RUNNING ON THE FLOOR FOR THE SAME THING: his rib broken a second time, he does not reel: he is gone into the floor before the pieces lie, and out by the hero)
+var _opened := ""
+var _again := false
+func thing_fell(h, s) -> void:
+	_again = h.what == "rib" and _opened == "reel"
+	super(h, s)
+	_again = false
 
 
 ## (every blow of his that lands is held a moment, by its weight)
@@ -1425,10 +1543,11 @@ func _winds(m, hit: float, goes: float, t1: float, at: Callable) -> void:
 func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 	_winds(m, K["SWING"]["hit"], K["SWING"]["goes"], t1, at)
 	# (it strikes where it is, from the picture before to this one)
-	if not A.get("hit", false) and t1 >= float(K["SWING"]["goes"]) and t0 <= float(K["SWING"]["down"]):
+	if t1 >= float(K["SWING"]["goes"]) and t0 <= float(K["SWING"]["down"]):
 		for i in range(1, _path.size()):
 			if float(_path[i][0]) <= t0 or float(_path[i - 1][0]) > t1:
 				continue
+			_meets(m, _path[i], false, (_path[i][3] - _path[i - 1][3]).normalized() + 0.5 * (_path[i][3] - _path[i][1]).normalized())
 			for k in [0.0, 0.25, 0.5, 0.75, 1.0]:
 				var q: Array = [0.0, _path[i - 1][1].lerp(_path[i][1], k), _round(_path[i - 1][1], _path[i - 1][2], _path[i][2], k), _round(_path[i - 1][1], _path[i - 1][3], _path[i][3], k)]
 				if not A.get("hit", false) and _under(hero.world, q, false) < 0.12:
@@ -1489,6 +1608,7 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		# (away from him, he comes down behind it)
 		var o := Iso.to_screen(w8.x, w8.y)
 		fx.fly(p, 9, 100.0, 44.0, _behind(m, p), atan2(o.y * 2.0, o.x), 1.9)
+		_meets(m, P, true)
 		if _under(hero.world, P, true) < 0.12:
 			A["hit"] = true
 			_finds(m, hero, "throw", hero.world - p if hero.world.distance_to(p) > 0.1 else w8)
@@ -1512,8 +1632,8 @@ const THIN := 17.0
 const WORN := [0.36, 0.2]
 ## (flat behind his own hand after a throw)
 const FLAT := 0.48
-## (as he staggers, on his back, felled on his hands: so that one opening is not half an act)
-const OPEN := {"reel": 0.82, "onback": 0.76, "falls": 0.46}
+## (as he staggers, on his back, felled on his hands, struck through his heart: so that one opening is not half an act; he lies there no longer than he must, so more of a blow comes through)
+const OPEN := {"reel": 0.82, "onback": 0.76, "falls": 0.46, "doubled": 0.68}
 ## (what comes through on two hands, and in his last act, more than it was)
 const MORE := [1.0, 1.0, 1.16, 1.0]
 
@@ -1542,11 +1662,11 @@ func _through(m, dmg: float, over_time: bool) -> float:
 
 
 ## (short of the hero and stuck in the stone: that is the moment of one who keeps off the vessels)
-const STUCK := 1.3
+const STUCK := 1.85
 
 
 ## (flat behind his hand after a leap)
-const LYING := 0.46
+const LYING := 0.62
 ## THE HAND HE STANDS ON, struck at again and again: it goes out from under him; not again for a while.
 const CHOPS := 4
 const STEADY := 9.0
@@ -1599,6 +1719,7 @@ func shown_now(m) -> Array:
 
 func _draw_things(m, hero) -> void:
 	super(m, hero)
+	_off_seen()
 	var L := shown_now(m)
 	var list: String = L[0]
 	var M := OneArm.move(list)

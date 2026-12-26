@@ -42,6 +42,22 @@ func run(main, _hero, d: String) -> void:
 				boss.waits = false)
 		await _acts_seen()
 		return
+	if M._arg("what") == "plan":
+		# (the hall from above: `.` open, `#` shut, `m` the middle; and what stands in it that burns)
+		for k in 3:
+			await M.get_tree().process_frame
+		for r in M.map.rooms:
+			if r["kind"] == "boss":
+				for y in range(int(r["y"]) - 1, int(r["y"]) + int(r["h"]) + 1):
+					var row := ""
+					for x in range(int(r["x"]) - 1, int(r["x"]) + int(r["w"]) + 1):
+						row += "m" if Vector2i(x, y) == Vector2i(boss.h2.hall.floor()) else ("." if M.map.walkable(x, y) else "#")
+					print("PLAN %3d %s" % [y, row])
+				print("PLAN hall %s, from %d,%d" % [boss.h2.hall, r["x"], r["y"]])
+		for q in M.map.get("lights") if M.map.get("lights") != null else []:
+			if boss.h2.hall.distance_to(Vector2(q["x"], q["y"]) if q is Dictionary else Vector2.ZERO) < 16.0:
+				print("PLAN light %s" % [q])
+		return
 	if M._arg("what") == "allsigns":
 		M.get_tree().process_frame.connect(func() -> void:
 			if is_instance_valid(boss):
@@ -70,6 +86,8 @@ func _fight(hands: String) -> Dictionary:
 	_vain = 0.0
 	_in_vain = 0.0
 	_last_spot = Vector2.INF
+	_is = {}
+	_open_row = []
 	if _film():
 		M.get_tree().process_frame.connect(_walks_off)
 	var r: Dictionary = await super(hands)
@@ -80,6 +98,7 @@ func _fight(hands: String) -> Dictionary:
 	r["longest after him in vain"] = snappedf(_in_vain, 0.1)
 	r["moves"] = _counted()
 	r["lost"] = _lost
+	r["seen"] = _seen_told()
 	var T: Array = load("res://scripts/flesh_onearm_rules.gd").took
 	if M._arg("tell") != "":
 		var W := T.duplicate()
@@ -118,6 +137,61 @@ var _vain := 0.0
 var _in_vain := 0.0
 ## (what of his is an answer to a hero wherever he stands)
 const ANSWER := ["swing", "throw", "rib", "call", "burst", "crack", "leap", "slap", "calls", "swims", "stuck", "one beat", "tears loose", "bids", "takes", "shakes", "puts", "gives", "sink"]
+
+
+## HOW MUCH OF HIM IS SEEN (helpers' page 47.3: whole and on his feet or his hands at least 80 of 100 of the time; helpless on the floor at most 8 to 10; all his openings together at most 25 to 30; never the
+## same one twice running): what he is at in each picture of the fight, as seconds of it: "up", "down" (he lies there and can do nothing), "away" (in the floor, or in the vessels).
+var _is := {}
+var _open_row: Array = []
+var _open_was := ""
+func _how_he_is(ai) -> Array:
+	var K: Dictionary = ai.K
+	var id: String = "" if ai.act == null else str(ai.act["id"])
+	var t: float = 0.0 if ai.act == null else float(ai.act["t"])
+	var one: bool = ai.on_one()
+	var down := false
+	var open := ""
+	match id:
+		"throw":
+			down = t > float(K["THROW"]["falls"]) and t < float(K["THROW"]["lies"])
+			open = "throw" if down else ""
+		"leap":
+			down = t > float(K["LEAP"]["falls"]) and t < float(K["LEAP"]["lies"]) + float(ai.act.get("under", 0.0))
+			open = "leap" if down else ""
+		"reel":
+			down = t > float(K["REEL"]["down"]) and t < float(K["REEL"]["up"])
+			open = "reel"
+		"onback":
+			down = t > float(K["ONBACK"]["falls"]) and t < float(K["ONBACK"]["over"])
+			open = "onback"
+		"falls":
+			down = t > float(K["FALLS1"]["down"]) and t < float(K["FALLS1"]["up"]) if one else t > 0.5 and t < 2.0
+			open = "falls"
+		"stuck", "doubled":
+			down = true
+			open = id
+		"takes":
+			open = "takes" if not ai.cords.is_empty() else ""
+	if open == "" and ai.get("tube") != null and ai.tube.t > ai.tube.falls + 0.24 and ai.tube.t < ai.tube.back and not ai.bite.get("hurt", false):
+		open = "vessel"
+	var away: bool = ai.under or id == "sink" and t > float(K["SINK"]["through"]) or id == "burst" and t < float(K["BURST"]["out"])
+	return ["away" if away else ("down" if down else "up"), open]
+
+
+func _seen_told() -> Dictionary:
+	var out := {}
+	for k in [1, 2, 3, 0]:
+		var q := {}
+		var all := 0.0
+		for w in ["up", "down", "away", "open"]:
+			var v: float = (_is.get("%d %s" % [k, w], 0.0) if k > 0 else [1, 2, 3].reduce(func(a, b): return a + float(_is.get("%d %s" % [b, w], 0.0)), 0.0))
+			q[w] = v
+			all += v if w != "open" else 0.0
+		for w in q:
+			q[w] = roundi(100.0 * q[w] / maxf(0.1, all))
+		out["act %d" % k if k > 0 else "all"] = "up %d, down %d, away %d; open %d" % [q["up"], q["down"], q["away"], q["open"]]
+	out["openings"] = " ".join(_open_row)
+	return out
 
 
 ## [how often, how often it found him] of each of his moves.
@@ -214,6 +288,15 @@ func _frame() -> void:
 		ai.in_act = minf(ai.in_act, 30.0)
 		ai.bodyless = 0.0
 	_swings_told(ai)
+	if _woke > 0 and not boss.dead:
+		var is_ := _how_he_is(ai)
+		var dt: float = M.get_process_delta_time()
+		_is["%d %s" % [ai.phase, is_[0]]] = float(_is.get("%d %s" % [ai.phase, is_[0]], 0.0)) + dt
+		if is_[1] != "":
+			_is["%d open" % ai.phase] = float(_is.get("%d open" % ai.phase, 0.0)) + dt
+		if is_[1] != "" and is_[1] != _open_was:
+			_open_row.append(is_[1])
+		_open_was = is_[1]
 	# (where his life goes: a share of it by what he is at, act by act)
 	if _life_was > boss.life:
 		var key := "%d %s" % [ai.phase, ai.act["id"] if ai.act != null else ("under" if ai.under else "goes about")]
@@ -252,6 +335,11 @@ func _signs_now() -> Dictionary:
 				for b in q[5].y:
 					_cells[Vector2i(q[0] + a, q[1] + b)] = float(q[4])
 	return _cells
+
+
+## (one who keeps off begins in the middle of the hall, or he is in its corner as soon as he is come at)
+func _begins_at() -> Vector2:
+	return Vector2(2.0, -6.0) if M._arg("hands") == "filmfar" else super()
 
 
 func _half_asleep() -> bool:

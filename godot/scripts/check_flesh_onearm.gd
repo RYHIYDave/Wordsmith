@@ -13,7 +13,7 @@ var ai = null
 
 
 func run(main, _hero, d: String) -> void:
-	if main._arg("what") in ["fight", "deadly", "acts", "allsigns"]:
+	if main._arg("what") in ["fight", "deadly", "acts", "allsigns", "plan"]:
 		var whole = load("res://scripts/check_flesh_onearm_fight.gd").new()
 		await whole.run(main, _hero, d)
 		return

@@ -70,7 +70,13 @@ for (let i = 0; i < 3; i++) films[`swell${i}`] = Array.from({ length: 12 }, (_, 
 // --- the rib, as large as in his fist (art/fleshmancer_onearm.ts `bone`): flying, thirty-two ways round; standing; broken
 films.spear = Array.from({ length: 32 }, (_, k) => { const a = (k / 32) * Math.PI * 2, u: V3 = [Math.cos(a), Math.sin(a), 0], P = (x: number, z: number): V3 => [u[0] * x, u[1] * x, z]; return prop('front', (b, m) => { greatRib(b, 'r', m.bone, [P(-44, 22), P(-23, 36), P(10, 39), P(50, 25)], 4.6, [0, 0, 1]); }); });
 films.planted = [prop('front', (b, m) => { greatRib(b, 'r', m.bone, [[-46, -20, 52], [-42, -18, 66], [-22, -9, 56], [-4, -2, 26], [4, 2, -8]], 4.8, [0, 1, 0], 14, 0.4); })];
-films.broken = [prop('front', (b, m) => { greatRib(b, 'r', m.bone, [[-8, -4, 22], [-4, -2, 10], [4, 2, -8]], 4.8, [0, 1, 0], 6, 0.8); greatRib(b, 'q', m.bone, [[-2, 30, 4], [-22, 24, 8], [-44, 10, 3]], 4.4, [0, 0, 1], 8, 0.5); })];
+// (snapped: its foot stands on, slanting, its end in splinters; what was above it lies on the stones before it, well clear of it: laid behind, the two of them were a T)
+films.broken = [prop('front', (b, m) => {
+  greatRib(b, 'r', m.bone, [[-26, -13, 32], [-15, -8, 21], [-4, -2, 7], [4, 2, -8]], 4.8, [0, 1, 0], 6, 0.8);
+  boneOf(b, 's0', m.bone, [-22, -11, 27], [-37, -18, 49], 3.4, 0.3); boneOf(b, 's1', m.bone, [-22, -8, 28], [-31, -11, 41], 2.6, 0.3); boneOf(b, 's4', m.bone, [-24, -15, 28], [-32, -21, 37], 2.4, 0.3);
+  greatRib(b, 'q', m.bone, [[44, 50, 4], [56, 30, 10], [56, 6, 11], [46, -14, 4]], 4.4, [0, 0, 1], 8, 0.5);
+  boneOf(b, 's2', m.bone, [47, -8, 5], [37, -31, 3], 3, 0.3); boneOf(b, 's3', m.bone, [48, -9, 6], [45, -25, 6], 2.2, 0.3);
+})];
 void lerp3;
 
 if (process.argv[2]) {

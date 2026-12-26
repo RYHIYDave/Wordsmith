@@ -118,16 +118,42 @@ func _stands(m, hero) -> void:
 		play(m, "walk1", 0.13, w8)
 
 
-## (his skull's fire up, and what he bids comes: not another beat before the first)
+## HE STANDS THERE AND BIDS IT: his staff goes up and comes down on the vessel, and the heart beats; three times; and only then he is gone into it. When a vessel is to tear loose he holds his staff down on it
+## till that one lies. (He is to be seen: it was his heart's fight alone, he gone all the while.)
+const HOLDS_IT := 2.2
+const BOWED := 1.34
+func _bids_at(A: Dictionary, t: float) -> float:
+	var goes: float = (float(A["long"]) - (1.8 - BOWED))
+	if t >= goes:
+		return BOWED + t - goes
+	if A["what"] == "beat" and t > BIDS:
+		# (since his last stroke; and on to the next)
+		var since_ := fposmod(t - BIDS, APART)
+		var on := APART - since_
+		if since_ < BOWED - BIDS:
+			return BIDS + since_
+		if t < BIDS + 2.0 * APART and on < 0.72:
+			# (he hauls it up out of the floor again, the way it came down; and holds it up there a moment)
+			return lerpf(0.66, 0.94, clampf((on - 0.38) / 0.34, 0.0, 1.0)) if on > 0.14 else BIDS - on
+	return t if t < BOWED else BOWED - 0.05 + 0.05 * sin(t * 7.0)
+
+
+## (behind a leap of the vessels he hangs in the stone no longer than it takes to strike him twice or three times)
+const TEARS_FREE := 1.45
+## (and struck through his heart he is himself again a little sooner)
+const STRAIGHTENS := 1.2
 func _run(m, dt: float, hero) -> void:
 	if act == null or act["id"] != "bids":
-		super(m, dt, hero)
+		super(m, dt * (1.0 if act == null else {"stuck": TEARS_FREE, "doubled": STRAIGHTENS}.get(act["id"], 1.0)), hero)
 		return
 	var A: Dictionary = act
 	var t0: float = A["t"]
 	A["t"] = t0 + dt * float(m.rage())
+	if A["what"] == "beat" and not beats.is_empty():
+		# (his staff and the heart keep one time)
+		A["t"] = maxf(t0, BIDS + 0.35 + APART * int(beats["n"]) + float(beats["t"]))
 	var t1: float = A["t"]
-	m._anim_t = t1
+	m._anim_t = _bids_at(A, t1)
 	if t0 < BIDS and t1 >= BIDS:
 		hero.kick(3.0)
 		if A["what"] == "beat":
@@ -144,7 +170,10 @@ func _do(m, id: String, more := {}) -> void:
 		# (his pictures go on after the heart has left him: he waits for it, his hands up, and goes after it)
 		act["long"] = HEART_GOES + FOLLOWS + 0.76
 	elif id == "bids" and act.get("what", "") == "beat":
+		act["long"] = BIDS + 2.0 * APART + 1.0
 		_warn(_beside(), 0.12, BIDS + 0.35, 1.15, 1.2)
+	elif id == "bids":
+		act["long"] = BIDS + HOLDS_IT + 0.45
 
 
 func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
@@ -403,8 +432,9 @@ func _beat_lamps(at: float, k: float) -> void:
 			fx.lamp(s, 250.0, 0.9 * k, Open.ROSE)
 
 
+## (he is not long out of sight)
 func _goes_under(m, wait: float) -> void:
-	super(m, wait)
+	super(m, minf(wait, 0.18))
 	gait = ""
 
 
@@ -465,7 +495,7 @@ func _below(m, dt: float, hero) -> void:
 	else:
 		q = H.near(hero.world)
 		# (the hero on bare stone: he lies in wait at the nearest vessel, and only after a while tries it all the same)
-		if float(q["d"]) > 2.0 and float(q["d"]) < INF and lurk < 1.5:
+		if float(q["d"]) > 2.0 and float(q["d"]) < INF and lurk < 0.35:
 			lurk += dt
 			H.lump = Vector2(q["path"], float(q["k"]) + 0.25 * sin(_clock * 6.0))
 			return
@@ -878,7 +908,7 @@ func _beats(m, dt: float, hero) -> void:
 			q[4] = float(q[4]) - by
 		fx.sign_on(fx.sign_, 1.15)
 		_warned["t"] = 0.0
-	if t >= APART - 0.3:
+	if t >= (APART - 0.3 if int(beats["n"]) < 2 else 1.4):
 		beats["n"] += 1
 		beats["t"] = -0.3
 		if int(beats["n"]) >= 3:
