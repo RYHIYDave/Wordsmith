@@ -8,7 +8,8 @@ import type { Move } from './lobster_moves';
 import { KN, KV, at3, clamp, mixn, ownOf, ownWay, shake, sm, worldOf } from './pair_kit';
 
 const TAU = Math.PI * 2;
-const PERIOD = 3;
+/** How long a round of her standing is (seconds). */
+const STAND = 5;
 /** Her head as she stands: where the back of her skull is, over the floor; which way her beak looks. */
 const HEAD0: V3 = [24, 0, CR_Z + 57], LOOK0: V3 = [1, 0, -0.32];
 const base = (): CrPose => ({
@@ -37,13 +38,14 @@ const beat = (P: CrPose, a: number, far: number, mid: number, fwd: number, open 
 };
 
 // ================================================================ SHE STANDS, SHE WALKS ================================================================
-/** Still, tall; now and then she lays her head over and looks down at him out of one eye. */
+/** Still, tall; she lays her head over and looks down at him out of one eye; then, slowly, a stretch: both wings half open, held, and shut again. */
 export function crStand(t: number): CrPose {
-  const u = ((t / PERIOD) % 1 + 1) % 1, a = TAU * u, s = Math.sin(a), P = base(), k = KN(u, [[0, 0], [0.12, 1, 'out'], [0.44, 1], [0.56, 0, 'out'], [1, 0]]);
-  P.z = CR_Z + 0.9 * s;
+  const u = ((t % STAND) + STAND) % STAND, a = (TAU * 2 * u) / STAND, s = Math.sin(a), P = base(), k = KN(u, [[0, 0], [0.36, 1, 'out'], [1.4, 1], [1.8, 0, 'out'], [STAND, 0]]), w = KN(u, [[0, 0], [2.0, 0], [2.7, 1], [3.6, 1], [4.4, 0], [STAND, 0]]);
+  P.z = CR_Z + 0.9 * s + 1.5 * w; P.pitch = -5 * w; P.x = -2 * w;
   // (her head stands where it is while she breathes; then it is somewhere else, at once)
-  headAt(P, [HEAD0[0] - 3 * k, 4 * k, HEAD0[2] - 2 * k], [1, -0.55 * k, -0.32 - 0.14 * k]);
-  P.tilt = 24 * k; P.tail = 3 * Math.sin(a + 1); P.crown = 0.15 + 0.2 * k;
+  headAt(P, [HEAD0[0] - 3 * k - 5 * w, 4 * k, HEAD0[2] - 2 * k + 4 * w], [1, -0.55 * k, -0.32 - 0.14 * k + 0.12 * w]);
+  P.tilt = 24 * k; P.tail = 3 * Math.sin(a + 1) + 8 * w; P.crown = 0.15 + 0.2 * k + 0.3 * w;
+  P.open = 0.62 * w; P.lift = 30 * w + 3 * s * w; P.bend = -10 * w; P.twist = 22 * w; P.sweep = -6 * w; P.flex = 4 * Math.sin(a + 1) * w;
   return P;
 }
 /** Seconds a round of her two steps, and tiles a second. */
@@ -89,7 +91,9 @@ function stabs(t: number): CrPose {
     const u = -k, tip: V3 = [mixn(86, STAB_AT.x, u), 0, mixn(70, last ? -STAB_AT.deep : -3, u)];
     spear(P, tip, 0.5 * (1 - u) + 0.05);
   } else if (k < 0 && t > S.hit[i] && !last) { const u = clamp((t - S.hit[i]) / (S.out[i] - S.hit[i])); spear(P, [STAB_AT.x - 12 * u, 0, -3 + 26 * u], 0.05 + 0.25 * u); }
-  P.open = KN(t, [[0, 0], [S.back[0], 0.12], [S.back[1], 0.16], [S.back[2], 0.62, 'out'], [S.hit[2], 0.5]]); P.lift = last ? 34 * Math.max(0, k) + 8 : 6; P.bend = 10; P.twist = 10; P.sweep = -14; P.flex = last ? -14 * down : 0;
+// (both wings: wide open and high over her before each, their gold to him; beaten down with the blow; the last time up again at once, for she is stuck)
+  const hi = Math.max(0, k), lo = Math.max(0, -k), end = clamp((t - S.hit[2]) / (S.long - S.hit[2]));
+  P.open = KN(t, [[0, 0], [0.3, 1, 'out'], [S.long, 0.94]]); P.lift = mixn(4 + 50 * hi - 20 * lo, 50, end); P.bend = mixn(6 + 16 * hi - 14 * lo, 4, end); P.twist = 8 + 34 * hi; P.sweep = -10 * hi - 16 * lo * (1 - end); P.flex = -16 * lo * (1 - end);
   P.tail = 14 * up - 10 * down; P.crown = 0.4 + 0.6 * clamp(Math.abs(k)); P.eye = 1 + 0.4 * up; P.glint = last ? KN(t, [[S.back[2] - 0.16, 0], [S.back[2], 1], [S.hit[2], 1], [S.hit[2] + 0.1, 0]]) : 0;
   return P;
 }
@@ -239,23 +243,30 @@ function cwild(t: number): CrPose {
   headAt(P, [HEAD0[0] - 20 * k + tr, 0, HEAD0[2] + 8 * k], [1, 0, mixn(-0.32, 1.5, k)]); P.gape = 1.3 * j * k; P.open = k; P.lift = 34 * k + 6 * Math.sin(t * 13) * k; P.bend = 12 * k; P.twist = 58 * k; P.sweep = 4; P.flex = 8 * Math.sin(t * 13 + 1) * k; P.crown = k; P.eye = 1 + 0.7 * k; P.tail = 14 * k;
   return P;
 }
-/** HER END: her wings fly open, her neck sways like a reed; her legs go; she lies along the ground, one wing spread over it. */
+/** HER END: her wings fly open, her neck sways like a reed, her legs go; she comes down on her right side and lies there: her neck in a soft curve over the stones, her beak on them, her left wing half
+ * open, flat over the floor before her, the other under her, her legs together behind her. */
 export const CDIE = { long: 3.4, down: 1.5 } as const;
 function cdie(t: number): CrPose {
-  const P = base(), a = KN(t, [[0, 0], [0.3, 1, 'out'], [0.7, 0.8], [1.2, 0]]), f = sm((t - 0.55) / 0.95), lie = sm((t - 1.1) / 0.6), last = sm((t - 1.7) / 1.0);
-  P.pitch = -22 * a + 10 * f; P.roll = 58 * f; P.z = mixn(CR_Z, 15, f * f) + 4 * Math.sin(Math.PI * clamp((t - 1.5) / 0.22)); P.x = -8 * a - 6 * f; P.y = -10 * f;
-  P.feet = [foot(0, 10 * a - 22 * f, 14 * f, 26 * f), foot(1, -34 * f, 2 * f, 10 * f)];
-  const H = KV(t, [[0, HEAD0], [0.3, [2, 0, HEAD0[2] + 4], 'out'], [0.62, [20, 24, HEAD0[2] - 10]], [0.95, [40, -26, 92]], [CDIE.down, [58, -34, 12], 'in'], [1.7, [59, -34, 7]], [CDIE.long, [60, -34, 6]]]);
-  P.head = ownOf(P, H); P.beak = ownWay(P, norm(KV(t, [[0, LOOK0], [0.3, [1, 0, 1], 'out'], [0.62, [1, 0.5, 0.1]], [0.95, [1, -0.4, -0.3]], [CDIE.down, [1, -0.36, -0.08], 'in']])));
-  P.out = norm([1, -0.3 * f, mixn(0.35, 0.1, f)]); P.in = ownWay(P, norm(KV(t, [[0, [0.12, 0, 1]], [0.9, [0.4, -0.3, 0.8]], [CDIE.down, [1, -0.3, -0.25]]])));
-  P.open = KN(t, [[0, 0], [0.26, 1, 'out'], [1.2, 0.9], [CDIE.long, 0.62]]); P.lift = KN(t, [[0, 0], [0.26, 52, 'out'], [0.8, 20], [CDIE.down, 34], [1.7, 26], [CDIE.long, 18]]); P.bend = KN(t, [[0, 0], [0.26, 20], [0.8, -10], [CDIE.down, 10], [CDIE.long, -6]]); P.twist = 30 * a; P.flex = 10 * a * Math.sin(t * 12); P.sweep = -6 * lie;
-  P.gape = 0.6 * a; P.crown = a * (1 - lie); P.eye = 1.4 * (1 - last); P.alive = false; P.tail = 10 * a;
+  const C = CDIE, P = base(), a = KN(t, [[0, 0], [0.3, 1, 'out'], [0.7, 0.8], [1.2, 0]]), f = sm((t - 0.55) / (C.down - 0.55)), lie = sm((t - 1.25) / 0.95), last = sm((t - 1.7) / 1.0);
+  P.pitch = -22 * a - 4 * f; P.roll = 84 * f; P.z = mixn(CR_Z, 13, f * f) + 4 * Math.sin(Math.PI * clamp((t - C.down) / 0.22)); P.x = -8 * a - 12 * f; P.y = -6 * f;
+  // (her feet: on the floor till she goes over; then they slide out behind her, one on the other)
+  const g = sm((t - 0.7) / 0.85), FL: [V3, V3] = [[P.x - 62, P.y + 22, 4], [P.x - 59, P.y + 15, 3]];
+  P.feet = [0, 1].map((k): V3 => { const h = foot(k as 0 | 1, (k ? -10 : 10) * a); return [mixn(h[0], FL[k][0], g), mixn(h[1], FL[k][1], g), mixn(h[2], FL[k][2], g) + 12 * Math.sin(Math.PI * g) * (1 - k)]; }) as [V3, V3];
+  if (g > 0.45) { P.loose = true; P.feet = P.feet.map((q) => ownOf(P, q)) as [V3, V3]; }
+  const H = KV(t, [[0, HEAD0], [0.3, [2, 0, HEAD0[2] + 4], 'out'], [0.62, [20, 20, HEAD0[2] - 10]], [0.95, [40, -14, 92]], [C.down, [50, -8, 14], 'in'], [1.7, [52, 0, 7]], [2.3, [51, 8, 6.5]], [C.long, [51, 8, 6.5]]]);
+  P.head = ownOf(P, H); P.beak = ownWay(P, norm(KV(t, [[0, LOOK0], [0.3, [1, 0, 1], 'out'], [0.62, [1, 0.5, 0.1]], [0.95, [1, -0.2, -0.3]], [C.down, [1, 0.3, -0.1], 'in'], [2.3, [0.68, 0.74, -0.1]]])));
+  P.out = ownWay(P, norm(KV(t, [[0, [1, 0, 0.35]], [0.95, [1, -0.2, 0.3]], [C.down, [0.9, -0.42, 0.12]], [2.3, [0.92, -0.38, 0.05]]]))); P.in = ownWay(P, norm(KV(t, [[0, [0.12, 0, 1]], [0.9, [0.4, 0.1, 0.8]], [C.down, [0.9, 0.3, -0.2]], [2.3, [0.5, 0.86, -0.08]]])));
+  P.tilt = 78 * f; P.gape = 0.6 * a; P.crown = a * (1 - lie); P.eye = 1.4 * (1 - last); P.alive = false; P.tail = 10 * a;
+  // (both fly open and go limp; the upper one falls over her breast to the floor and lies there; the lower one shuts as she comes down on it)
+  P.open = KN(t, [[0, 0], [0.26, 1, 'out'], [1.2, 0.95], [2.2, 0.86]]); P.lift = KN(t, [[0, 0], [0.26, 52, 'out'], [0.8, 24], [C.down, -34], [2.0, -106], [C.long, -107]]); P.bend = KN(t, [[0, 0], [0.26, 20], [0.8, -10], [C.down, 14], [2.0, 15], [C.long, 15]]);
+  P.twist = 30 * a; P.sweep = 24 * lie; P.flex = 10 * a * Math.sin(t * 20) + 12 * Math.sin(Math.PI * clamp((t - 1.3) / 0.7));
+  P.other = { open: KN(t, [[0, 0], [0.26, 1, 'out'], [0.8, 0.9], [C.down - 0.1, 0]]), lift: KN(t, [[0, 0], [0.26, 52, 'out'], [0.8, 20], [C.down, 0]]), bend: P.bend * (1 - f), sweep: 0, twist: 30 * a, flex: 0 };
   return P;
 }
 
 const n30 = (long: number): number => Math.round(long * 30);
 export const CR: Record<string, Move<CrPose>> = {
-  idle: { n: 30, fps: 10, loop: true, pose: crStand, fine: [[0, 9]] },
+  idle: { n: STAND * 10, fps: 10, loop: true, pose: crStand, fine: [[0, 9]] },
   walk: { n: 20, fps: 20 / CWALK.period, loop: true, pose: crWalk, fine: [[0, 9]] },
   stabs: { n: n30(STABS.long), fps: 30, pose: stabs, fine: [[0.4, 0.66], [0.86, 1.1], [1.44, 1.7]] },
   stuck: { n: 28, fps: 28 / STUCK.period, loop: true, pose: stuck },

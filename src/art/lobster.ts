@@ -84,6 +84,7 @@ export function tailOf(P: Pick<LbPose, 'tail' | 'wag'>): { pts: V3[]; dirs: V3[]
 /** HIM as a solid. `near`: only of the crusher what is before that which it holds, seen from there (`near`: how near a point is), nothing else: it is drawn over the hero in it. */
 export function lobsterSolid(P: LbPose, near?: (p: V3) => number): Solid7 {
   const b = new Solid7();
+  b.parted = true;
   b.fire = PINKED;
   const W = (p: V3): V3 => worldOf(P, p), O = W([0, 0, 0]), T = (v: V3): V3 => sub(W(v), O);
   const Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1];

@@ -45,6 +45,8 @@ export interface CrPose extends Place {
   eye: number;
   glint: number;
   alive: boolean;
+  /** Her right wing, where it is held otherwise than her left (as she lies dead). */
+  other?: { open: number; lift: number; bend: number; sweep: number; twist: number; flex: number };
   /** (her entrance alone, art/pair_entrance.ts) HER LEFT WING HELD ACROSS HER BREAST LIKE A SHEET ON A LINE: how much (0 to 1); where its arm points: 0 across to her right, 90 up, 180 out to her
    * left; how far its hand is folded back behind it (1) or swung out (0); the wind in its hem (a round); where the end at her shoulder hangs, over the floor; how broad it is drawn out (times
    * her arm), how long it hangs. */
@@ -85,6 +87,7 @@ export function pointOf(P: CrPose): V3 { const h = headOf(P); return worldOf(P, 
 
 export function craneSolid(P: CrPose): Solid7 {
   const b = new Solid7();
+  b.parted = true;
   b.fire = PINKED;
   const W = (p: V3): V3 => worldOf(P, p), O = W([0, 0, 0]), T = (v: V3): V3 => sub(W(v), O);
   // --- her stuffs ---
@@ -127,29 +130,30 @@ export function craneSolid(P: CrPose): Solid7 {
   for (const [x, L, w, degs] of [[6, 21, 13, [118, -118, 150, -150, 180]], [16, 20, 12, [30, -30, 90, -90, 128, -128, 165, -165]], [23, 16, 10, [0, 52, -52, 104, -104, 150, -150]]] as const) for (const d of degs) slate(x, d, L, w);
   // her tail: short, white; the black plumes that hang over it are the innermost of her folded wings
   // (drawn in behind her wing as it hangs across her: nothing of her shows under it but her legs)
-  if (!tucked) for (const k of [-2, 2, -1, 1, 0]) feather('tail', at3(mul(bx, -25), by, k * 1.6, bz, 1.5), norm(turn(at3(mul(bx, -1), by, k * 0.14, bz, -0.2), [0, 1, 0], P.tail)), bz, 24 - Math.abs(k) * 2, 7, plumeM[count % 3], under);
+  if (!tucked) for (const k of [-2, 2, -1, 1, 0]) feather('tail', at3(mul(bx, -25), by, k * 1.6, bz, 1.5), norm(turn(at3(mul(bx, -1), by, k * 0.14, bz, -0.2), [0, 1, 0], P.tail)), bz, 24 - Math.abs(k) * 2, 7, plumeM[count % 3], P.other && P.roll > 40 ? white : under);
 
   // --- HER WINGS ---------------------------------------------------------------------------------------------------------------------------------------------
-  const sp0 = clamp(P.open), shutM = b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.02, least: 1, whole: 5 }), ck0 = P.cape ? clamp(P.cape.k) : 0;
+  const shutM = b.stuff({ ramp: WHITE, gain: 1.35, lift: 0.02, least: 1, whole: 5 }), ck0 = P.cape ? clamp(P.cape.k) : 0;
   for (const side of [1, -1]) {
-    const ck = side > 0 ? ck0 : 0, sp = Math.max(sp0, ck), op = clamp(sp * 1.35), lined = sp > 0.3 && !(ck > 0.5 && P.cape!.at < 40), backS = lined ? under : shutM, backF = lined ? underF : shutM;
+    const G = side < 0 && P.other ? P.other : P;
+    const ck = side > 0 ? ck0 : 0, sp = Math.max(clamp(G.open), ck), op = clamp(sp * 1.35), lined = sp > 0.3 && !(ck > 0.5 && P.cape!.at < 40) && !(P.other && P.roll > 40), backS = lined ? under : shutM, backF = lined ? underF : shutM;
     if (tucked && side < 0) continue;
     const sh = lerp3(at3(at3(mul(bx, SHOULDER[0]), by, side * mixn(9.4, SHOULDER[1], sp)), bz, SHOULDER[2] - 2 * (1 - sp)), ck ? ownOf(P, P.cape!.from) : [0, 0, 0], ck), wide = ck ? mixn(1, P.cape!.wide, ck) : 1, drop = ck ? (P.cape!.long - WING.sec) * ck : 0;
     const dirAt = (up: number, fwd: number): V3 => norm([Math.sin(fwd * D), side * Math.cos(up * D) * Math.cos(fwd * D), Math.sin(up * D)]);
     const foldIn = norm([-0.94, side * 0.07, -0.2]), foldOut = norm([-0.9, side * -0.14, -0.34]);
-    let inD = norm(lerp3(foldIn, dirAt(P.lift, 14 + P.sweep), op)), outD = norm(lerp3(foldOut, dirAt(P.lift + P.bend, -10 + P.sweep * 1.5), op));
+    let inD = norm(lerp3(foldIn, dirAt(G.lift, 14 + G.sweep), op)), outD = norm(lerp3(foldOut, dirAt(G.lift + G.bend, -10 + G.sweep * 1.5), op));
     // (across her: the way its arm goes, the way its feathers hang, the side it shows)
     const ca = (P.cape?.at ?? 0) * D, chand = (P.cape?.hand ?? 0) * ck, cin = ownWay(P, norm([0.5 * Math.sin(ca), -Math.cos(ca), 0.87 * Math.sin(ca)])), chang = sq(ownWay(P, [-0.4 * (ca / Math.PI), -0.9 * Math.sin(ca), -1]), cin), cup = norm(cross(cin, chang)), cout = norm(at3(mul(cin, Math.cos(chand * 165 * D)), chang, Math.sin(chand * 165 * D)));
     if (ck) { inD = norm(lerp3(inD, cin, ck)); outD = norm(lerp3(outD, cout, ck)); }
     const wrist = at3(sh, inD, mixn(17, WING.arm, sp) * wide), tip = at3(wrist, outD, mixn(9, WING.hand, sp));
     // (the upper side of the wing; `back`: from its fore edge to its hind one)
     const plane = (d: V3): { up: V3; back: V3 } => {
-      const b0 = sq([-1, 0, 0], d), u0 = norm(cross(d, b0)), u1 = dot(u0, [0, 0, 1]) + 0.35 * dot(u0, [0, side, 0]) * (Math.abs(d[2]) > 0.9 ? 1 : 0) < 0 ? mul(u0, -1) : u0, tw = turn(b0, d, -side * P.twist * op);
-      return { up: norm(lerp3([0, side, 0.28], turn(u1, d, -side * P.twist * op), op)), back: norm(lerp3([-0.86, 0, -0.5], tw, op)) };
+      const b0 = sq([-1, 0, 0], d), u0 = norm(cross(d, b0)), u1 = dot(u0, [0, 0, 1]) + 0.35 * dot(u0, [0, side, 0]) * (Math.abs(d[2]) > 0.9 ? 1 : 0) < 0 ? mul(u0, -1) : u0, tw = turn(b0, d, -side * G.twist * op);
+      return { up: norm(lerp3([0, side, 0.28], turn(u1, d, -side * G.twist * op), op)), back: norm(lerp3([-0.86, 0, -0.5], tw, op)) };
     };
     const own = (q: { up: V3; back: V3 }): { up: V3; back: V3 } => (ck ? { up: norm(lerp3(q.up, cup, ck)), back: norm(lerp3(q.back, chang, ck)) } : q), pI = own(plane(inD)), pO = own(plane(outD));
     const waves = (i: number): V3 => (ck ? mul(cup, ck * 5 * Math.sin((P.cape?.wave ?? 0) * Math.PI * 2 + i * 0.85)) : [0, 0, 0]);
-    const lagO = mul(pO.up, Math.sin(P.flex * D) * WING.prim * 0.62 * sp), lagI = mul(pI.up, Math.sin(P.flex * D) * WING.sec * 0.3 * sp);
+    const lagO = mul(pO.up, Math.sin(G.flex * D) * WING.prim * 0.62 * sp), lagI = mul(pI.up, Math.sin(G.flex * D) * WING.sec * 0.3 * sp);
     // the black plumes nearest her body: folded they hang over her tail
     for (let i = 2; i >= 0; i--) {
       const k = i / 2, r = lerp3(sh, wrist, 0.1 + 0.16 * k), open = norm(at3(pI.back, inD, 0.02 + 0.1 * k)), shut = norm([-0.86, side * (0.0 + 0.07 * k), -0.38 - 0.12 * k]);
@@ -212,7 +216,7 @@ export function craneSolid(P: CrPose): Solid7 {
     b.loft('cap', red, [R(12.6, 3.2, 5, -2.8), R(7, 4.5, 6.6, -3.6), R(1, 5.6, 6.9, -2.6), R(-4.6, 4.4, 5, -1.6)].map((r) => [r[9], r[10], r[11], r[0], r[1], r[2]]), { open: true });
     for (const s of [1, -1]) {
       b.ball(`socket${s}`, black, H(6.2, s * 4.2, 1.3), T(mul(h.f, 5.4)), T(mul(h.l, 2.3)), T(mul(h.u, 4.4)), 4, 9, -0.2);
-      b.ball(`eye${s}`, eyeM, H(6.6, s * 5.9, 1.4), T(mul(h.f, 3.5)), T(mul(h.l, 1.9)), T(mul(h.u, 3)), 4, 8, P.eye > 1.2 ? 0.1 : 0);
+      b.ball(`eye${s}`, P.alive || P.eye > 0.1 ? eyeM : black, H(6.6, s * 5.9, 1.4), T(mul(h.f, 3.5)), T(mul(h.l, 1.9)), T(mul(h.u, 3)), 4, 8, P.eye > 1.2 ? 0.1 : 0);
       if (P.eye > 0.25) { const q = H(6.6, s * 7.4, 1.5); b.glows.push({ a: q, b: q, r: 5.5, k: 0.7 * Math.min(1.5, P.eye) }); }
     }
     const lift = P.gape * 11 * D, uU = norm(at3(h.f, h.u, Math.sin(lift) * 0.5)), uL = norm(at3(h.f, h.u, -Math.sin(lift) * 1.6)), L = TO_TIP - 13;

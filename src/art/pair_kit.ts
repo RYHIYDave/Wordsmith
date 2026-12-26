@@ -27,9 +27,10 @@ export const turn = (v: V3, k: V3, deg: number): V3 => {
 
 // --- WHAT THEY ARE MADE OF: darkest first --------------------------------------------------------------------------------------------------------------
 /** His shell: blue black, and the hard light on it. */
-export const SHELL = ramp7('#070716', '#0d1029', '#161d40', '#22325e', '#3a5482', '#7c9cbc', '#eaf4f0');
+// (its darkest a deep blue, never near black: no plate has a black line round it)
+export const SHELL = ramp7('#161c42', '#1a244c', '#202d5a', '#293b6b', '#3c5686', '#7c9cbc', '#eaf4f0');
 /** The skin of his joints, under his tail, the roots of his limbs: rust. */
-export const RUST = ramp7('#1c091a', '#36101f', '#5a1822', '#862822', '#ae4428', '#d67a42', '#ffd29a');
+export const RUST = ramp7('#401628', '#4c1a28', '#662027', '#8a2a24', '#ae4428', '#d67a42', '#ffd29a');
 /** His underside: pale, its shade violet and rose. */
 export const PALE = ramp7('#3e2c4e', '#694a66', '#9c7074', '#c99c86', '#e8c8a0', '#f8e8c8', '#fffbee');
 /** Teeth, thorns, knobs, the worn edge of a plate. */
@@ -42,13 +43,13 @@ export const WHITE = ramp7('#3a3a6c', '#5e6294', '#8f96bc', '#bcc2d6', '#e0e2e4'
 /** The same with the low sun come through them, seen from under. */
 export const GOLD = ramp7('#6a3444', '#985038', '#c47c34', '#e8ac44', '#f8d070', '#fdeaa8', '#fffbe0');
 /** Her neck, her wings' ends, the plumes over her tail: black, blue where the light is. */
-export const BLACK = ramp7('#07060f', '#0e0e1e', '#181a32', '#262c4a', '#3d4a6c', '#7088a6', '#d6e4ea');
+export const BLACK = ramp7('#14162e', '#191c38', '#212644', '#2d3554', '#435272', '#7088a6', '#d6e4ea');
 /** Her crown. */
-export const CROWN = ramp7('#2c0818', '#560e20', '#8a1224', '#b61a28', '#d92e2e', '#ee5a3c', '#ffb48a');
+export const CROWN = ramp7('#4c0e22', '#681022', '#8a1224', '#b61a28', '#d92e2e', '#ee5a3c', '#ffb48a');
 /** Her beak: horn, olive at its root. */
-export const BEAK = ramp7('#1e1c28', '#3a3634', '#625a42', '#94865a', '#c4b47c', '#ecdfae', '#fffbe4');
+export const BEAK = ramp7('#4a4338', '#5a513c', '#6f6446', '#94865a', '#c4b47c', '#ecdfae', '#fffbe4');
 /** Her legs: slate. */
-export const LEG = ramp7('#0a0a18', '#151628', '#23263e', '#363c58', '#525c78', '#8696a8', '#dce8ea');
+export const LEG = ramp7('#1e233c', '#262c48', '#313a58', '#424c6c', '#5a6684', '#8696a8', '#dce8ea');
 
 /** The enemy's own light, in an eye. */
 export const BURN = ramp7('#5a0c4a', '#8a1058', '#c8206c', '#ff4f8a', '#ff8a8c', '#ffc890', '#fff6d0');

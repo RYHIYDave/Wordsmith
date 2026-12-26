@@ -410,8 +410,8 @@ function die(t: number): LbPose {
   const U = die(0.62), B = onBack(0), e = sm(u);
   P.roll = 180 * e; P.pitch = mixn(U.pitch, 0, e); P.x = mixn(U.x, 10, e); P.z = mixn(U.z, BACK_Z, u * u) + (t > E.over ? 5 * Math.sin(Math.PI * clamp((t - E.over) / 0.2)) : 0);
   P.loose = true; const a = t * 13;
-  P.feet = LB_FEET.map((_, i): V3 => { const r = i >> 1, s = i % 2 ? -1 : 1, b = a * (0.5 + 0.5 * slow) + i * 2.1, q: V3 = [[34, 13, -8, -29][r] + 15 * Math.sin(b) * slow, s * (28 + 9 * Math.cos(b * 0.5 + i) * slow), -45 - 6 * Math.cos(b) * slow]; return [mixn(q[0], [18, 6, -4, -14][r], last), mixn(q[1], s * 12, last), mixn(q[2], -31 + 2 * (i % 3), last)]; });
-  P.tail = mixP(U.tail, [4, 10, 18, 26, 32, 36], e).map((d, i) => d + 5 * i * Math.sin(a * 0.8 - i * 0.35) * slow * e + 8 * last); P.fan = mixn(0.9, 0.2, last);
+  P.feet = LB_FEET.map((_, i): V3 => { const r = i >> 1, s = i % 2 ? -1 : 1, b = a * (0.5 + 0.5 * slow) + i * 2.1, q: V3 = [[34, 13, -8, -29][r] + 15 * Math.sin(b) * slow, s * (28 + 9 * Math.cos(b * 0.5 + i) * slow), -45 - 6 * Math.cos(b) * slow]; return [mixn(q[0], [25, 9, -7, -22][r], last), mixn(q[1], s * (i % 2 ? 7 : 4), last), mixn(q[2], -19 - (i % 3), last)]; });
+  P.tail = mixP(U.tail, [4, 10, 18, 26, 32, 36], e).map((d, i) => mixn(d + 5 * i * Math.sin(a * 0.8 - i * 0.35) * slow * e, [-2, 0, 3, 5, 5, 3][i], last)); P.fan = mixn(0.9, 0.2, last);
   P.arms = [mixArm(U.arms[0], { ...B.arms[0], open: 0.5 }, e), mixArm(U.arms[1], { ...B.arms[1], open: 0.45 }, e)]; P.arms[0].open = mixn(P.arms[0].open, 0.7, last); P.arms[1].open = mixn(P.arms[1].open, 0.6, last);
   P.ants = B.ants.map((l) => l.map(([r, q], i): [number, number] => [r + 4 * Math.sin(a * 0.6 + i) * slow, q + 5 * Math.sin(a * 0.7 + i) * slow + [0, 4, 8, 8][i] * last])) as LbPose['ants'];
   P.eyes = 1.5 * (1 - sm((t - 1.4) / 0.9)); P.alive = false; P.chew = t * 2 * slow;
