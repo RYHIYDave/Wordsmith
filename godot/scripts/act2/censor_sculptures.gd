@@ -280,7 +280,7 @@ func _choose(m, hero) -> void:
 			# (what has waited longest; the heads against one who keeps off)
 			var k: float = -cds[i] + randf() * 2.5
 			if i == I_HEADS and (hero.world.distance_to(m.world) > 5.0 or _off > 0.5):
-				k += 7.0
+				k += 14.0 if _keeps_off else 7.0
 			if i == I_TAKE:
 				k -= 6.0
 			# (the bodies while there are heads for them)
@@ -296,7 +296,7 @@ func _choose(m, hero) -> void:
 	else:
 		plain = 0
 		var r := randf()
-		_between = 0 if r < 0.6 else (1 if r < 0.96 else 2)
+		_between = 0 if r < (0.85 if _keeps_off else 0.6) else (1 if r < 0.96 else 2)
 		# (after a long one the next follows at once)
 		if next in [I_CROSS, I_LIGHT]:
 			_between = 0
@@ -401,6 +401,9 @@ func end(m, a: Dictionary, hero) -> void:
 		b.erase("held")
 	if id == "cens:cross" and clock - _elbow < AT_HIS_ELBOW + 8.0:
 		cds[I_CROSS] += 5.0
+	if id == "cens:heads" and _keeps_off:
+		# (his answer to one who keeps off: to him about every second great move of his is this one)
+		cds[I_HEADS] = minf(cds[I_HEADS], 2.0)
 	if id == "cens:bodies":
 		_raised = true
 		# (they come while he is gone)
@@ -612,7 +615,11 @@ func _roll_from(m, hero) -> Dictionary:
 			continue
 		var W: Array = Busts.live.standing(g, Busts.WHOLE)
 		# (some he leaves, for his second act)
-		if W.size() < 2 or left - mini(W.size(), int(ROLL["most"])) < keep:
+		var n := mini(W.size(), int(ROLL["most"]))
+		if _keeps_off:
+			# (against one who keeps off he takes two of a group rather than none: it is his answer to that)
+			n = mini(n, left - keep)
+		if n < 2 or left - n < keep:
 			continue
 		var c := Vector2.ZERO
 		for b in W:
@@ -622,11 +629,11 @@ func _roll_from(m, hero) -> Dictionary:
 		if at == Vector2.INF:
 			continue
 		# (nearer to him first; more heads; the hero not too near them and not too far)
-		var k: float = minf(4.0, W.size()) * 1.3 - at.distance_to(m.world) * go - absf(hero.world.distance_to(c) - way_off) * dear + randf() * 0.6
+		var k: float = n * 1.3 - at.distance_to(m.world) * go - absf(hero.world.distance_to(c) - way_off) * dear + randf() * 0.6
 		if k > most:
 			most = k
 			W.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(hero.world) < (y["at"] as Vector2).distance_squared_to(hero.world))
-			best = {"who": W.slice(0, int(ROLL["most"])), "at": at, "g": g}
+			best = {"who": W.slice(0, n), "at": at, "g": g}
 	for q in Busts.live.heaps():
 		var at := _behind(m, hero, q[0])
 		if at == Vector2.INF:
