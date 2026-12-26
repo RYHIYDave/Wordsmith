@@ -76,6 +76,8 @@ var land = null
 var fence = null
 ## (THE SHAFT'S RIM: a step one of its round things refused, taken round it: rim.gd round_step; hero.gd _slide)
 var rounder := Callable()
+## Set by it while it leads him out of a crook: every step of his is asked of it till he is out (act2/censor_busts.gd rounds).
+var rounder_held := false
 ## THE CANYON WALLS ROUND (his words, 18 Dec 2026, from play: “The collision on canyon walls is bad”): on the floors whose rock is
 ## painted round and ragged over the tiles (art/terrain.ts: floors 6 to 10, ROUND_ROCK_FLOORS), what holds a body off is
 ## the rock's own shape as the painter rounds it, not the square of tiles the body spans: a body is a disc; a tile of rock (or of the

@@ -34,12 +34,12 @@ const I_BODIES := 10
 ## Which great moves each act has (the one that has waited longest comes first, `_choose`).
 const GREATER := [[9, 1, 3, 2], [10, 9, 1, 5, 3, 2], [8, 9, 10, 1, 5, 3]]
 const LONGER := 7.0
-const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "fan": 19.0, "speed": 9.8, "far": 14.0, "most": 4}
+const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "fan": 19.0, "speed": 9.8, "far": 14.0, "most": 4, "brush": 3.3, "round": 100.0}
 const RIDE := {"goes": 16.0, "warn": 0.82, "hit": 0.7, "fast": 17.5, "half": 0.74, "rim": 10.4, "again": 1.3, "lies": 7.0, "stays": 0.34}
 const HOLD_AGAIN := 6.0
 
 ## (measured: check_ratking_deadly.gd --boss=censor --censorbusts=1; his life so many times his kind's, his blows so much of theirs)
-static var MINE := {"life": 2.45, "harm": 1.35}
+static var MINE := {"life": 2.6, "harm": 1.35}
 ## So many whole heads he leaves on the floor's columns till his second act, and in it so many till the bodies have stood up once.
 const LEAVES := 7
 const LEAVES2 := 4
@@ -56,6 +56,7 @@ var _lane2 := {}
 ## (the checks: each act as it began, and each great blow as it falls: [seconds, which])
 var log_: Array = []
 var blows_: Array = []
+var stuck_ := 0
 ## (how many of his plain strokes he has begun, and of all; which great move was the last)
 var _plains := 0
 var _all := 0
@@ -64,6 +65,8 @@ var _last_great := 0
 var _elbow := -99.0
 var _raised := false
 var _coming := 0.0
+## How long he stands before one who fights him up close, after a great move (0: he has not to).
+var _breath := 0.0
 ## (the checks: HEADS ROLL from behind this group alone)
 var only_group := -1
 
@@ -119,10 +122,10 @@ func step(m, dt: float, hero) -> void:
 	if act == null and not hid and hero.alive:
 		var off: float = m.world.distance_to(hero.world)
 		_pace = PACE * (1.0 + 1.9 * clampf((off - 3.2) / 1.6, 0.0, 1.0))
-		# (to one who fights him up close he comes first, and only then draws breath: so there is a moment after each great move in which he can be struck)
-		if off > 3.0 and _coming < 1.5 and clock - _elbow < AT_HIS_ELBOW:
+		# (to one who fights him up close he comes first; and there he stands before him and draws breath, `_breath`: so there is a moment after each great move in which he is struck)
+		if _breath > 0.0 and off > 2.7 and _coming < 1.9 and clock - _elbow < AT_HIS_ELBOW:
 			_coming += dt
-			rest = maxf(rest, 0.55 + dt)
+			rest = maxf(rest, _breath + dt)
 	else:
 		_coming = 0.0
 	if m.world.distance_to(hero.world) < 2.4:
@@ -301,6 +304,16 @@ func start(m, a: Dictionary, hero) -> void:
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
+	# (NONE OF HIS MOVES LASTS FOR EVER: the longest takes ten seconds; whatever holds him up, after fifteen it is over, and he is on the floor)
+	act["all"] = float(act.get("all", 0.0)) + dt
+	if float(act["all"]) > 15.0:
+		stuck_ += 1
+		act["t"] = a["long"]
+		high = 0.0
+		if hid:
+			_there(m)
+		m.world = _free_by(m, m.world if m.world.x > 24.0 else Vector2(25.4, m.world.y))
+		return
 	match str(a["id"]):
 		"cens:heads":
 			_heads_roll(m, a, dt * float(act.get("rate", 1.0)), hero)
@@ -311,6 +324,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		_:
 			if str(a["id"]) in ["cens:hush", "cens:flood", "cens:take"] and crossed(t0, t1, a["hit"]):
 				_great()
+			if str(a["id"]) == "cens:light" and int(act["ph"]) == 2 and not act.has("down"):
+				# (down again where nothing stands)
+				act["down"] = _free_by(m, Vector2(25.4, clampf(m.world.y, 26.0, 37.0)))
 			var was: float = light.shafts.reduce(func(x, y): return x + float(y), 0.0)
 			super(m, a, t0, t1, dt, hero)
 			if str(a["id"]) == "cens:light" and light.shafts.reduce(func(x, y): return x + float(y), 0.0) < was:
@@ -351,6 +367,19 @@ func end(m, a: Dictionary, hero) -> void:
 	elif next != 0 and id != "cens:stroke":
 		# (between two great ones he is there to be struck)
 		rest = randf_range(0.75, 1.15)
+	_breath = randf_range(0.95, 1.25) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood"] or (id == "cens:light" and next != I_HEADS) else 0.0
+	if _breath > 0.0 and clock - _elbow < AT_HIS_ELBOW:
+		rest = _breath
+
+
+## HE DRAWS BREATH: before one who fights him up close he does not go round him, he stands, his mask to him, the brush down.
+func _glide(m, dt: float, to: Vector2, dist: float, hero) -> void:
+	if _breath > 0.0 and dist < 2.9 and clock - _elbow < AT_HIS_ELBOW:
+		m.face = m.face.rotated(clampf(m.face.angle_to(to), -7.0 * dt, 7.0 * dt)).normalized()
+		gt += dt
+		mode = "stand"
+		return
+	super(m, dt, to, dist, hero)
 
 
 ## (the checks: when it was over)
@@ -387,23 +416,28 @@ func died(m) -> void:
 var _goal := Vector2.INF
 var _nearest := INF
 var _no_nearer := 0.0
+var _straight := false
 func _dash(m, to: Vector2, fast: float, dt: float) -> bool:
 	if not Busts.here() or high > 2.0:
 		return super(m, to, fast, dt)
 	if _goal == Vector2.INF or _goal.distance_to(to) > 0.6:
 		_nearest = INF
 		_no_nearer = 0.0
+		_straight = false
 	_goal = to
 	var off: float = m.world.distance_to(to)
 	_no_nearer = 0.0 if off < _nearest - 0.02 else _no_nearer + dt
 	_nearest = minf(_nearest, off)
+	# (come no nearer for that long, he goes straight on, and does not begin to go round again: he hung before a place that a bust stood in for a minute)
+	if _no_nearer > 0.6:
+		_straight = true
 	# (to the foot of the rows of faces: in the open as far as the wall's foot, and there up over whatever stands at it)
 	var by := to
 	if act != null and int(act["i"]) == I_LIGHT and to.x < 22.0:
 		if m.world.x < 23.8:
 			return super(m, to, fast, dt)
 		by = Vector2(23.5, to.y)
-	var via: Vector2 = Busts.live.way_round(m.world, by, 0.46) if _no_nearer < 0.6 else to
+	var via: Vector2 = Busts.live.way_round(m.world, by, 0.46) if not _straight else to
 	if via != to:
 		super(m, via, fast, dt)
 		return false
@@ -527,11 +561,21 @@ func _roll_from(m, hero) -> Dictionary:
 		var at := _behind(m, hero, q[0])
 		if at == Vector2.INF:
 			continue
-		var k: float = minf(4.0, q[1].size()) * 1.3 - at.distance_to(m.world) * go - absf(hero.world.distance_to(q[0]) - way_off) * dear + randf() * 0.6 - 1.6
+		var k: float = minf(4.0, q[1].size()) * 1.3 - at.distance_to(m.world) * go - absf(hero.world.distance_to(q[0]) - way_off) * dear + randf() * 0.6 - 7.0
 		if k > most:
 			most = k
 			best = {"who": [], "bits": q[1], "at": at, "g": -1}
 	return best
+
+
+## The place nearest to `at` where he can stand.
+func _free_by(m, at: Vector2) -> Vector2:
+	for r in 9:
+		for i in 12:
+			var q: Vector2 = at + Vector2.from_angle(TAU * i / 12.0) * 0.4 * r
+			if on_ground(m, q.x, q.y) and m.mgr.clear(q.x, q.y, 0.5, false):
+				return q
+	return at
 
 
 ## How many whole ones the four groups on the floor still have.
@@ -621,7 +665,7 @@ func _aim_heads(m, R: Dictionary, hero) -> void:
 			if int(q[1]["g"]) != int(R["g"]) and float(q[0]) > 0.9:
 				long = minf(long, float(q[0]) - 0.1)
 				break
-		R["lanes"].append(peril(m, "sculp:lane", o, {"t": -float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.2, "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
+		R["lanes"].append(peril(m, "sculp:lane", o, {"t": -float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.3, "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
 
 
 func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
@@ -630,6 +674,14 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 	if hero.fx != null:
 		hero.fx.hold_for(0.06)
 	var volley := {"struck": false}
+	# (HIS BRUSH GOES ROUND before him in this: who has come too near is struck by the brush itself, and thrown; behind him he is safe)
+	var to: Vector2 = hero.world - m.world
+	if to.length() < float(ROLL["brush"]) and absf(rad_to_deg((R["f"] as Vector2).angle_to(to))) < float(ROLL["round"]) and open_to(hero) and not R["lanes"].is_empty():
+		volley["struck"] = true
+		m.mgr.perils._hurt(R["lanes"][0], float(R["lanes"][0]["dmg"]) * 0.9, m.world)
+		hits["cens:heads"] = int(hits.get("cens:heads", 0)) + 1
+		hero.kick(6.0)
+		knock(hero, m.world, 1.8)
 	var past: Array = Busts.live.list.filter(func(b): return b["g"] == R["g"]).map(func(b): return b["i"])
 	for i in R["who"].size():
 		var b: Dictionary = R["who"][i]
@@ -665,7 +717,7 @@ func _lane_over(_h, lane: Dictionary) -> void:
 ## Whether the head `h` has met the hero.
 func _head_meets(h: Dictionary, m, hero, lane: Dictionary, volley: Dictionary) -> bool:
 	lane["front"] = ((h["at"] as Vector2) - Vector2(lane["x"], lane["y"])).dot(Vector2(lane["fx"], lane["fy"]))
-	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > 0.6 or float(h["z"]) > 1.5 or not open_to(hero):
+	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > 0.5 or float(h["z"]) > 1.5 or not open_to(hero):
 		return false
 	if not volley["struck"]:
 		volley["struck"] = true
@@ -715,7 +767,7 @@ func _lane_through(m, hero, from: Vector2, not_along: Vector2) -> Dictionary:
 			n += 1
 		if shut:
 			continue
-		var k: float = s0.distance_to(from) * (0.55 if not_along == Vector2.ZERO else 0.95) - long * 0.2 + (n * 2.5 if scarce else maxf(0.0, n - 2) * 1.6 - minf(2.0, n) * 0.5) + randf() * 1.2 + maxf(0.0, 4.0 + u0) * 1.5
+		var k: float = s0.distance_to(from) * (0.55 if not_along == Vector2.ZERO else 0.95) - long * 0.62 + (n * 2.5 if scarce else maxf(0.0, n - 2) * 1.6 - minf(2.0, n) * 0.5) + randf() * 1.2 + maxf(0.0, 4.0 + u0) * 1.5
 		if k < cost:
 			cost = k
 			best = {"o": s0, "f": f, "a": long}
@@ -827,7 +879,7 @@ func _bodies(m) -> Array:
 
 
 ## Which busts give their heads: three, out of the two groups that are nearest the hero (not at his feet).
-func _to_raise(_m, hero) -> Array:
+func _to_raise(m, hero) -> Array:
 	if not Busts.here():
 		return []
 	var G: Array = []
@@ -845,6 +897,19 @@ func _to_raise(_m, hero) -> Array:
 		W.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(hero.world) < (y["at"] as Vector2).distance_squared_to(hero.world))
 		for b in W.slice(0, 2 if i == 0 else 3 - out.size()):
 			out.append([i, b])
+	# (too few of them whole: the ink gathers up what lies broken, and holds it together)
+	if out.size() < 3:
+		var F: Array = Busts.live.fallen().filter(func(q): return (q["at"] as Vector2).distance_to(hero.world) > 2.0 and (q["at"] as Vector2).distance_to(hero.world) < 9.5 and m.mgr.clear(q["at"].x, q["at"].y, 0.34, false))
+		F.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(hero.world) < (y["at"] as Vector2).distance_squared_to(hero.world))
+		var had: Array = out.map(func(q): return int(q[1]["who"]))
+		for q in F:
+			if out.size() >= 3:
+				break
+			# (no two with one face, and not out of one heap)
+			if had.has(int(q["who"])) or out.any(func(o): return (o[1]["at"] as Vector2).distance_to(q["at"]) < 1.1):
+				continue
+			had.append(int(q["who"]))
+			out.append([0 if out.size() < 2 else 1, {"g": -1, "who": q["who"], "at": q["at"], "z": 0.1, "h": 0.0, "k": 0.0, "is": Busts.WHOLE, "lies": true}])
 	return out.slice(0, 3)
 
 
@@ -864,7 +929,7 @@ func _giving(m, _a: Dictionary, t0: float, t1: float, hero) -> void:
 			_great()
 			later(0.2, stone.bind(m, "cenb_splash"))
 			var tip: Vector2 = Anew.brush(m)
-			var all: Array = Busts.live.standing(int(W[0]["g"]), Busts.LESS)
+			var all: Array = (Busts.live.standing(int(W[0]["g"]), Busts.LESS) if int(W[0]["g"]) >= 0 else []) + W.filter(func(b): return b.has("lies"))
 			peril(m, "sculp:flung", m.world, {"dur": 0.5, "done": 1, "sx": tip.x, "sy": tip.y, "to": all.map(func(b): return Vector3(b["at"].x, b["at"].y, b["z"])), "no": randi()})
 			for b in all:
 				b["ink_in"] = 0.7
@@ -892,7 +957,12 @@ func _stands_up(m, b: Dictionary, n: int) -> void:
 	if at == Vector2.INF:
 		at = b["at"] + f * 0.8
 	var from := Vector3(b["at"].x, b["at"].y, float(b["h"]) + 0.86 * float(b["k"]))
-	var who: int = Busts.live.behead(b)
+	var who: int = int(b["who"])
+	if b.has("lies"):
+		at = b["at"]
+		Busts.live.gather(who, at)
+	else:
+		who = Busts.live.behead(b)
 	if who < 0:
 		return
 	peril(m, "sculp:puddle", at, {"dur": 2.4, "a": 0.62, "no": randi(), "done": 1})

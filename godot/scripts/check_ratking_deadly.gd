@@ -23,12 +23,16 @@ func _trial(cls: String, f: int) -> void:
 var _hits = {}
 var _acts_log: Array = []
 var _great_log: Array = []
+var _stuck := 0
 func _watch() -> void:
 	if _boss != null and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("hits") != null:
 		_hits = _boss.h2.hits
 		if _boss.h2.get("log_") != null:
 			_acts_log = _boss.h2.log_
 			_great_log = _boss.h2.blows_
+			if int(_boss.h2.stuck_) > _stuck:
+				_stuck = _boss.h2.stuck_
+				print("RKSTUCK he hung in a move: %s at %s" % [_acts_log[-1], _boss.world])
 	if _boss == null or not is_instance_valid(_boss) or _boss.dead:
 		_last = null
 		_since = -1.0
@@ -50,6 +54,7 @@ func _watch() -> void:
 
 # --- THE CENSOR PAINTED ANEW (act2/censor_fight.gd): what the middling hand sees of his marks, and what he has worked out ---
 
+const CensBusts := preload("res://scripts/act2/censor_busts.gd")
 const CensLight := preload("res://scripts/act2/censor_light.gd")
 const CensMarks := preload("res://scripts/act2/censor_fight_marks.gd")
 
@@ -66,6 +71,10 @@ func _sculp_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array)
 	var u := maxf(0.0, (h.world - o).dot(f))
 	match str(p["a1"]):
 		"sculp:lane":
+			var A = boss.h2.act
+			if A != null and A.has("roll") and A["roll"].has("lanes") and not A["roll"]["lanes"].is_empty() and is_same(A["roll"]["lanes"][0], p):
+				# (and his brush, round before him, for who stands near)
+				_born(boss, {"shape": "sector", "at": boss.world, "face": A["roll"]["f"], "hand": 1, "r": 3.3 + PAD, "b0": -1.75, "b1": 1.75, "len": warn, "until": t + warn + 0.1, "label": "sweep"}, t, dangers, warned)
 			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.3, "f1": float(p["a"]) + 0.4, "l0": -0.62 - PAD, "l1": 0.62 + PAD, "len": warn + u / 9.6, "until": t + warn + 1.5, "label": "head"}, t, dangers, warned)
 		"sculp:ride":
 			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.6 - PAD, "f1": float(p["a"]) + 0.5, "l0": -float(p["w"]) - 0.25 - PAD, "l1": float(p["w"]) + 0.25 + PAD, "len": warn + u / 17.0, "until": t + warn + float(p["a"]) / 17.0 + 0.2, "label": "ride"}, t, dangers, warned)
@@ -119,6 +128,18 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 
 
 func _target(boss) -> Dictionary:
+	var T := _whom(boss)
+	# (his hall is full of busts: the hand goes round what stands in its way, as anybody does; it hung before a group for a minute and a half)
+	if _cens(boss) and boss.h2.get("log_") != null and CensBusts.here() and T.get("real", true):
+		var at: Vector2 = T["at"]
+		if h.world.distance_to(at) > 1.9:
+			var via: Vector2 = CensBusts.live.way_round(h.world, at, 0.36)
+			if via != at:
+				return {"at": via, "r": -4.0, "real": false}
+	return T
+
+
+func _whom(boss) -> Dictionary:
 	# (gone, nobody knows where he is: the one who never dodges strikes about him all the same)
 	if _cens(boss) and _good_now:
 		var b = _body_near(boss, 2.7 if not _far_now else 6.0)
@@ -137,7 +158,7 @@ func _target(boss) -> Dictionary:
 				return {"at": g, "r": 0.5, "real": true}
 	if _far_now and _cens(boss):
 		return {"at": boss.world, "r": 1.5, "real": true}
-	return super(boss)
+	return super._target(boss)
 
 
 ## (THE ONE WHO KEEPS HIS DISTANCE, `--hands=far`: he shoots from six tiles, and gives way whenever he is nearer; dodges as the middling hand does)
@@ -211,6 +232,7 @@ func run(main, hero, d: String) -> void:
 					made[str(b)] = int(made.get(str(b), 0)) + 1
 				if not _acts_log.is_empty():
 					print("RKLOG %s %s %s" % [cls, hand, JSON.stringify(_acts_log)])
+					print("RKBLOWS %s %s %s" % [cls, hand, JSON.stringify(_great_log)])
 					var g0 := 0.0
 					var most := 0.0
 					var long_: Array = []

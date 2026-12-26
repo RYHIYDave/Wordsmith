@@ -3684,8 +3684,8 @@ func _slide(step: Vector2) -> void:
 	if map.round_rock:
 		_round_rock(step, was)
 	# (THE SHAFT'S RIM: a step one of its round things refused, the pit's brink, a standing stone, a fire, is taken round it: game/rim.ts)
-	if world == was and map.rounder.is_valid():
-		var to = map.rounder.call(world, RADIUS, step)
+	if (world == was or map.rounder_held) and map.rounder.is_valid():
+		var to = map.rounder.call(was, RADIUS, step)
 		if to != null and map.fits(to.x, to.y, RADIUS):
 			world = to
 

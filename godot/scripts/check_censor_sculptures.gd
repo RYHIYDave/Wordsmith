@@ -346,7 +346,31 @@ func _no_way() -> void:
 				if (maxf(absf(d.x), absf(d.y)) if b["great"] else d.length()) < need:
 					in_it += 1
 					break
+	# (AND NOBODY HANGS THERE: sent straight at each for a second and a half, he is past it)
+	var held := 0
+	var sent := 0
+	for b in Busts.live.list:
+		for k in 4:
+			var f := Vector2.from_angle(TAU * k / 4.0 + 0.4)
+			var from: Vector2 = b["at"] - f * 1.2
+			var beyond: Vector2 = b["at"] + f * 1.3
+			if not M._monsters.clear(from.x, from.y, 0.3, false) or not M._monsters.clear(beyond.x, beyond.y, 0.3, false):
+				continue
+			h.world = from
+			h._place()
+			sent += 1
+			var trace := []
+			for i in 45:
+				h.auto_dir = Iso.to_screen(f.x, f.y).normalized()
+				await M.get_tree().process_frame
+				_calm()
+				if i % 3 == 0:
+					trace.append(h.world.snapped(Vector2(0.01, 0.01)))
+			if (h.world - (b["at"] as Vector2)).dot(f) < 0.3:
+				held += 1
+				print("CENSCULP held before %s (great %s, r %.2f, at %s) going %.1f, he is at %s: %s" % [b["i"], b["great"], b["r"], b["at"], rad_to_deg(f.angle()), h.world, trace])
 	h.auto_dir = Vector2.ZERO
+	_say(held <= sent * 0.03, "sent straight at them %d times, he hung before one %d times" % [sent, held])
 	_say(in_it == 0, "the hero sent at %d busts from %d sides: in one %d times" % [Busts.live.list.size(), tried, in_it])
 	print("CENSCULP way done: %d wrong" % _wrong)
 
@@ -416,11 +440,23 @@ func _fight() -> void:
 	if M._arg("frames") != "":
 		for i in 60:
 			h.talents.append("(film %d)" % i)
-	if M._arg("word") != "":
-		print("CENSFIGHT his word set: '%s'" % h.loadout.put(int(M._arg("wordin")) if M._arg("wordin") != "" else 1, "front", M._arg("word")))
+	# (`--words=power,power,swift`: a word in the front of each of his three moves, as the measured hands have; "-": none)
+	if M._arg("words") != "":
+		var W: PackedStringArray = M._arg("words").split(",")
+		for i in W.size():
+			if W[i] != "-":
+				print("CENSFIGHT his word set: %d '%s'" % [i, h.loadout.put(i, "front", W[i])])
 	if bare:
 		# (no blow of his in gold: what his rare ones do more is given to all of them, so that he strikes as hard as ever)
 		h.stats["dmg_pct"] = (100.0 + h.stats["dmg_pct"]) * (1.0 + h.stats["crit_chance"] / 100.0 * h.stats["crit_mult"] / 100.0) - 100.0
+	# (`--strength=power`: he strikes as hard as with that word in his moves, as the measured hands have one there; its look, gold round every blow, is left out)
+	if M._arg("strength") != "":
+		var d0: float = h.loadout.r(0)["dmg_mult"]
+		h.loadout.put(0, "front", M._arg("strength"))
+		var k: float = float(h.loadout.r(0)["dmg_mult"]) / maxf(0.01, d0)
+		h.loadout.take(0, "front", 0)
+		h.stats["dmg_pct"] = (100.0 + h.stats["dmg_pct"]) * k - 100.0
+		print("CENSFIGHT he strikes %.2f as hard, as with the word %s; in his hand: %s" % [k, M._arg("strength"), h.loadout.fronts(0)])
 	print("CENSFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
 	while w < 24.0 and (boss.waits or boss.cine != null):
@@ -440,15 +476,24 @@ func _fight() -> void:
 	var t := 0.0
 	var flasks := 0
 	var said := 0
-	var last_life: float = h.life
+	# (with his barrier, that takes a blow first)
+	var last_life: float = h.life + h.barrier
 	var worst := 0.0
+	var blows := 0
+	var away := 0.0
+	var opened := 0.0
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await _frame()
 		t += M.get_process_delta_time()
-		if h.life < last_life - 1.0:
-			worst = maxf(worst, (last_life - h.life) / h.max_life)
-			print("CENSFIGHT   %.1f s: the hero struck, %d of %d left" % [t, h.life, h.max_life])
-		last_life = h.life
+		if boss.h2.hid:
+			away += M.get_process_delta_time()
+		elif boss.h2.act != null and str(boss.h2.acts()[boss.h2.act["i"]]["id"]) == "cens:blind":
+			opened += M.get_process_delta_time()
+		if h.life + h.barrier < last_life - 0.02 * h.max_life:
+			worst = maxf(worst, (last_life - h.life - h.barrier) / (h.max_life + h.max_barrier))
+			blows += 1
+			print("CENSFIGHT   %.1f s: the hero struck, %d%% of all he has; %d of %d left, his barrier %d" % [t, roundi(100.0 * (last_life - h.life - h.barrier) / (h.max_life + h.max_barrier)), h.life, h.max_life, h.barrier])
+		last_life = h.life + h.barrier
 		if floori(t / 5.0) != said:
 			said = floori(t / 5.0)
 			print("CENSFIGHT   %d s: his life %d%%, the hero's %d%%, %.1f tiles apart, he %s; %d whole" % [roundi(t), roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life), h.world.distance_to(boss.world), boss._list, Busts.live.standing(-1, Busts.WHOLE).size()])
@@ -469,8 +514,9 @@ func _fight() -> void:
 	h.auto_whirl = false
 	print("CENSFIGHT BOTH IN THE PICTURE: %.1f s of %.1f not (hero or he cut or out)" % [_unseen, t])
 	print("CENSFIGHT REACHED %s" % JSON.stringify(boss.h2.hits))
+	print("CENSFIGHT HE IS SEEN, whole and on his feet, %.0f of 100 of it; gone %.1f s, blind %.1f s" % [100.0 * (t - away) / t, away, opened])
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
-	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; the worst blow %d%%; flasks %d; he %.1f tiles off the middle" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), roundi(100.0 * worst), flasks, boss.world.distance_to(MID)])
+	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID)])
 	var u := 0.0
 	var fell: Vector2 = boss.world
 	while u < (8.0 if bare else 4.0):
@@ -500,12 +546,18 @@ func _go(way: Vector2) -> void:
 ## HE IS NO MACHINE: of what is told he minds most, not all (from far more of it; with little life left everything).
 func _minds(q: Dictionary) -> bool:
 	if not q.has("mind"):
-		q["mind"] = randf() < (0.8 if M._arg("far") == "1" else 0.55)
+		q["mind"] = randf() < (0.6 if M._arg("far") == "1" else 0.5)
 	return q["mind"] or h.life < h.max_life * 0.45
 
 
 ## Whether he is struck at `p` within `soon` seconds, as he sees it: a stroke that is told; a head's lane till the head is by, the lane he rides till he is by; `lying`: ink that lies there too.
 func _hot(p: Vector2, soon: float, lying := true) -> bool:
+	# (his brush, all the way round before him, as the heads go)
+	var A = boss.h2.act
+	if A != null and boss.state == "act" and A.has("roll") and int(A["ph"]) == 1 and A["roll"].has("f") and float(A["s"]) < 1.06 and float(A["s"]) > 1.0 - maxf(soon, 0.1) and _minds(A):
+		var on: Vector2 = p - boss.world
+		if on.length() < 3.5 and absf((A["roll"]["f"] as Vector2).angle_to(on)) < 1.8:
+			return true
 	for q in M._monsters.perils.list:
 		var a1 := str(q.get("a1", ""))
 		if not a1 in ["sculp:lane", "sculp:ride", "cens:stroke"]:
@@ -749,7 +801,7 @@ func _playing(far: bool) -> void:
 	# (blind he is struck double: twice in a film the hero's whirl)
 	if id == "cens:blind" and d < 1.8:
 		h._turn((boss.world - p).normalized())
-		if _whirled < 2 and at > 0.35 and at < 1.6:
+		if M._arg("whirl") == "1" and _whirled < 2 and at > 0.35 and at < 1.6:
 			if _whirling <= 0.0:
 				_whirling = 1.0
 				_whirled += 1
@@ -759,6 +811,13 @@ func _playing(far: bool) -> void:
 		_whirling -= dt
 		return
 	_whirling = 0.0
+	# (HE KEEPS THE MIDDLE: far out at the wall he does not run after him, but lets him come)
+	if d > 2.6 and boss.world.distance_to(MID) > 6.2 and id in ["cens:heads", "cens:cross", ""] and p.distance_to(MID) < 9.5:
+		var to: Vector2 = MID + (boss.world - MID).normalized() * 1.6
+		h._turn((boss.world - p).normalized())
+		if p.distance_to(to) > 0.5:
+			_go(to - p)
+		return
 	var on: Vector2 = p - boss.world
 	if absf(on.x - on.y) > 0.8:
 		_side = signf(on.x - on.y)
@@ -797,7 +856,9 @@ func _keeps_off(p: Vector2, d: float) -> void:
 		var w: Vector2 = boss.world - from
 		return M._monsters.sees(from, boss.world) and Busts.live.along(from, w.normalized(), w.length() - 0.7, 0.12).is_empty()
 	var ok: bool = clear.call(p)
-	if d < 4.8 or d > 9.0 or not ok or p.distance_to(MID) > 8.2 or _last_way != Vector2.ZERO:
+	if _last_way != Vector2.ZERO and ok and d > 5.6 and d < 9.0 and p.distance_to(MID) < 7.4:
+		_last_way = Vector2.ZERO
+	if d < 3.7 or d > 9.6 or not ok or p.distance_to(MID) > 8.8 or _last_way != Vector2.ZERO:
 		var best := Vector2.INF
 		var cost := INF
 		for i in 24:
@@ -816,15 +877,15 @@ func _keeps_off(p: Vector2, d: float) -> void:
 			_last_way = best
 			_go(best - p)
 			# (a stop now and then to shoot, if he is not at his heels)
-			if ok and posmod(_n, 44) > 24 and d > 3.6:
+			if ok and posmod(_n, 44) > 14 and d > 2.8:
 				h.auto_dir = Vector2.ZERO
 				_shoot()
 			return
 	_last_way = Vector2.ZERO
 	# (and he does not stand there: a few steps to the side between the shots)
 	_stood += M.get_process_delta_time()
-	if _stood > 1.7:
-		if _stood > 2.3:
+	if _stood > 2.6:
+		if _stood > 3.0:
 			_stood = 0.0
 			_round = -_round if randf() < 0.4 else _round
 		var w: Vector2 = (p - boss.world).normalized().orthogonal() * _round

@@ -134,6 +134,9 @@ var _scars: Array = []
 var lanes: Array = []
 ## Where the heads struck the floor, ink on them: [at, f, r, no, t].
 var blots: Array = []
+var _rounder_was := Callable()
+## The hand he goes round a crook of them by, while map.rounder_held.
+var _hand := 1.0
 var _cast: Array = []
 var _air: Node2D
 
@@ -157,6 +160,9 @@ func _exit_tree() -> void:
 		Light.GROUPS = Light.PAINTED
 	if map != null and map.fence == Callable(self, "may"):
 		map.fence = _fence_was
+	if map != null and map.rounder == Callable(self, "rounds"):
+		map.rounder = _rounder_was
+		map.rounder_held = false
 
 
 static func _json(path: String) -> Dictionary:
@@ -195,6 +201,8 @@ func _make() -> void:
 		n += 1
 	_fence_was = map.fence
 	map.fence = Callable(self, "may")
+	_rounder_was = map.rounder
+	map.rounder = Callable(self, "rounds")
 	# (his floor laid anew: he comes in anew, boss_cine.gd again, and strikes the row then)
 	row_struck = false
 	again()
@@ -316,6 +324,39 @@ func may(x: float, y: float, r: float) -> bool:
 	return true
 
 
+## WHO WALKS STRAIGHT AT ONE IS NOT HELD: a step it refuses is taken along its side, on the side he is on already (hero.gd _slide; map.rounder). Null: nothing of ours stands there.
+func rounds(w: Vector2, r: float, step: Vector2):
+	var len := step.length()
+	var best = null
+	var near := INF
+	for b in list:
+		var d: float = (b["at"] as Vector2).distance_to(w + step)
+		if d - float(b["r"]) < near and d < float(b["r"]) * 1.42 + r + 0.05:
+			near = d - float(b["r"])
+			best = b
+	if best == null or len < 1e-6:
+		map.rounder_held = false
+		return _rounder_was.call(w, r, step) if _rounder_was.is_valid() else null
+	var off: Vector2 = w - best["at"]
+	var t := off.orthogonal().normalized()
+	if map.rounder_held and step.dot(off) >= 0.0 and map.fits(w.x + step.x, w.y + step.y, r):
+		map.rounder_held = false
+		return w + step
+	# (in the crook between two of them he turns about, and keeps to that hand till he is out of it)
+	var hand := _hand if map.rounder_held else (1.0 if t.dot(step) >= 0.0 else -1.0)
+	for tried in [[hand, 0.0], [hand, 0.35], [-hand, 0.0], [-hand, 0.35], [-hand, 0.7], [hand, 0.7], [-hand, 1.1], [hand, 1.1]]:
+		var way: Vector2 = t * tried[0]
+		way = way.rotated(tried[1] if way.rotated(0.1).dot(off) > way.dot(off) else -tried[1])
+		var to: Vector2 = w + way * len * 0.85
+		if map.fits(to.x, to.y, r):
+			if tried[0] != hand:
+				_hand = tried[0]
+				map.rounder_held = true
+			return to
+	map.rounder_held = false
+	return null
+
+
 ## The way round them, for one who goes from `at` toward `to` with a body `r` round: `to`, or a place beside whatever stands between.
 func way_round(at: Vector2, to: Vector2, r: float) -> Vector2:
 	var d := to - at
@@ -360,6 +401,23 @@ func middle(g: int) -> Vector2:
 	for b in all:
 		n += b["at"]
 	return n / maxf(1.0, all.size())
+
+
+## THE HEADS THAT LIE BROKEN: the largest piece of each, whose it was, and where: [{piece, who, at}].
+func fallen() -> Array:
+	var out: Array = []
+	for p in lying:
+		if p.has("turns") and not p.has("fixed") and str(p["turns"]).ends_with("_0_") and not p.get("on", false):
+			out.append({"piece": p, "who": int(str(p["turns"]).trim_prefix("bit").get_slice("_", 0)), "at": p["at"]})
+	return out
+
+
+## They are gathered up: the pieces of `who` that lie round `at`.
+func gather(who: int, at: Vector2) -> void:
+	for p in lying.duplicate():
+		if p.has("turns") and str(p["turns"]).begins_with("bit%d_" % who) and (p["at"] as Vector2).distance_to(at) < 1.6:
+			p["node"].queue_free()
+			lying.erase(p)
 
 
 ## HEAPS OF BROKEN MARBLE that lie together, for his brush to sweep up: [where, the pieces of heads in it], three or more of them within a tile and a half.
