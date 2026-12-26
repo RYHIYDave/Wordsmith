@@ -28,6 +28,8 @@ export interface Breath {
   threads?: number; ragged?: number;
   /** how deep the slits between them are (1: as the plume's) */
   slits?: number;
+  /** how far its scraps stay drawn out along the way they came from his nose (0: along the way each goes just now), and how long they are then (dots, for a second of age) */
+  drawn?: number; long?: number;
 }
 /** Picture by picture, how thick it is at each dot (0 to 1). */
 function thick(b: Breath): Float64Array[] {
@@ -68,7 +70,7 @@ function thick(b: Breath): Float64Array[] {
       const a = t - from[i]; if (a < 0 || a > b.gone) continue;
       const left = step(0, 0.13, own[i] - 0.26 * step(0, b.tears, a) - 0.66 * clamp((a - b.tears) / (b.gone - b.tears)) ** 1.1); if (left <= 0) continue;
       // (each is drawn out the way it goes: threads, no grains)
-      const sp = Math.hypot(vx[i], vy[i]) || 1, ux = vx[i] / sp, uy = vy[i] / sp, long = 1.1 + 4.6 * a, thin = 0.7 + (0.24 + (b.soft ?? 0)) * a, m = left * (1 - (b.pales ?? 0) * step(0.12, 0.8, a / b.gone)) * (0.35 + 0.85 * a) / (long * thin), R = Math.ceil(long * 1.9);
+      const sp = Math.hypot(vx[i], vy[i]) || 1, fx = px[i] - b.x, fy = py[i] - b.y, fl = Math.hypot(fx, fy) || 1, dr = b.drawn ?? 0, wx = vx[i] / sp * (1 - dr) + fx / fl * dr, wy = vy[i] / sp * (1 - dr) + fy / fl * dr, wl = Math.hypot(wx, wy) || 1, ux = wx / wl, uy = wy / wl, long = 1.1 + (b.long ?? 4.6) * a, thin = 0.7 + (0.24 + (b.soft ?? 0)) * a, m = left * (1 - (b.pales ?? 0) * step(0.12, 0.8, a / b.gone)) * (0.35 + 0.85 * a) / (long * thin), R = Math.ceil(long * 1.9);
       for (let y = Math.max(1, Math.floor(py[i]) - R); y <= Math.min(b.h - 2, Math.floor(py[i]) + R); y++) for (let x = Math.max(1, Math.floor(px[i]) - R); x <= Math.min(b.w - 2, Math.floor(px[i]) + R); x++) {
         const X = x + 0.5 - px[i], Y = y + 0.5 - py[i], q = ((X * ux + Y * uy) / long) ** 2 + ((-X * uy + Y * ux) / thin) ** 2; if (q < 3.6) d[y * b.w + x] += m * Math.exp(-1.6 * q);
       }
@@ -92,10 +94,10 @@ export function paintBreath(all: Breath[]): Uint8Array[] {
 }
 /** As he howls, his jaws up and to the right (`s` 1) or to the left (-1); the wind goes to the right. */
 export const plume = (s: number): Breath[] => [{ w: 392, h: 268, x: s > 0 ? 30 : 84, y: 256, n: 54, fps: 15, seed: s > 0 ? 20 : 26, out: s > 0 ? [165, -290] : [-90, -304], slow: 1.55, wind: [112, -8], blows: 2.1, thin: 2.4, wide: 64, eddy: 16, broad: 32, tears: 0.5, gone: 2.2, many: 50000, gain: s > 0 ? 24 : 12, soft: 0.25 }];
-/** Out of his nostrils, both; `k`: how far to our left the hero is from him: before him or behind him (0), half (1), quite (2); the other way they are turned over. Each goes out to its side and down, never up
- *  over his eyes; the further he looks to a side the more they both go there. */
+/** Out of his nostrils, both; `k`: how far to our left the hero is from him: before him or behind him (0), half (1), quite (2); the other way they are turned over. Each is thin at the nostril and
+ *  wide and torn into threads at its end, as the plume is; each goes out to its side and down, never up over his eyes; the further he looks to a side the more both turn there. */
 export const JETS = 3;
 export const jets = (k: number): Breath[] => [-1, 1].map((s, i) => {
-  const a = (90 + [[53, -55], [80, -20], [84, 30]][k][i]) * Math.PI / 180, x = Math.cos(a), y = Math.sin(a), v = [[1, 1], [1.08, 0.86], [1.08, 0.86]][k][i] * 300;
-  return { w: 212, h: 140, x: 106 + s * [4, 3, 2][k], y: 44 + s * [0, 1, 2][k], n: 20, fps: 20, seed: [[112, 122], [103, 107], [109, 104]][k][i], out: [x * v, y * v], slow: 3.6, wind: [16, -14], blows: 0.42, thin: 1.2, wide: 34, eddy: 58, broad: 13, tears: 0.14, gone: 0.86, many: 30000, gain: 2.1, pales: 0.88, soft: 6, threads: 0.8, ragged: 0.9, slits: 0.8 };
+  const a = (90 + [[53, -55], [72, -36], [84, 12]][k][i]) * Math.PI / 180, x = Math.cos(a), y = Math.sin(a), v = [[1, 1], [1.08, 0.86], [1.08, 0.86]][k][i] * 300;
+  return { w: 212, h: 140, x: 106 + s * [4, 3, 2][k], y: 44 + s * [0, 1, 2][k], n: 20, fps: 20, seed: [[107, 143], [102, 124], [146, 126]][k][i], out: [x * v, y * v], slow: 3.6, wind: [16, -14], blows: 0.42, thin: 1.2, wide: 80, eddy: 60, broad: 10, tears: 0.14, gone: 0.86, many: 30000, gain: 2.4, pales: 0.88, soft: 2, threads: 1.8, ragged: 0.5, slits: 1.5, drawn: 0.8, long: 10 };
 });

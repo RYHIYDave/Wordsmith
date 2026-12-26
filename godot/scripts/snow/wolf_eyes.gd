@@ -25,6 +25,7 @@ var t := 0.0
 ## (where the hero is from him, on the screen)
 var toward := Vector2(0, 1)
 var _told := -1.0
+var _blew := -1
 var _way := Vector2(0, 1)
 ## (the breath he is blowing, or the one before it, while there is any of it)
 var breath = null
@@ -58,9 +59,10 @@ func _process(dt: float) -> void:
 		_told = t
 	if breath != null and not is_instance_valid(breath):
 		breath = null
-	if _told >= 0.0 and want > 0.0 and not mum:
-		var a := fmod(t - _told, EVERY)
-		if a < dt * 1.01 and a >= 0.0:
+	# (one breath at a time: counted, so that none is blown twice)
+	if _told >= 0.0 and int((t - _told) / EVERY) > _blew:
+		_blew = int((t - _told) / EVERY)
+		if want > 0.0 and not mum:
 			breath = Breath.new()
 			breath.z_index = 1
 			add_child(breath)
