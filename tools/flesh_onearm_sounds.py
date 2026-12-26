@@ -5,8 +5,12 @@ from collections import Counter
 src, film, out = sys.argv[1:4]; L = json.load(open(src))['log']
 # (what was heard before the fight began is counted from the game's own start: those are left out)
 cut = max([i for i in range(1, len(L)) if L[i]['at'] < L[i - 1]['at']] or [0]); L = L[cut:]
+# (his dead, smashed or tied or swelling, the cords and the hand that walks by itself: his helpers; what the hero's own blows and arrows sound like in his fight: the hero's)
+DEAD = ('flesh3_body', 'flesh3_ring', 'flesh3_slips', 'flesh3_cut', 'flesh3_swell_body', 'flesh3_x_die', 'step_earth')
 def who(q):
     by = [b.split(':')[0] for b in q['by']]
+    if q['name'].startswith(DEAD): return 'helpers'
+    if q['name'].startswith('flesh3_x_') or by[0] == 'kit.gd': return 'hero' if any(b in ('kit.gd', 'hero.gd') for b in by) else 'hall'
     if q['name'].startswith(('flesh3_', 'flesh4_', 'fleshmancer')) or by[0].startswith('flesh') or by[0] == 'boss_voices.gd': return 'boss'
     if by[0] in ('hero.gd', 'roll.gd', 'aimed.gd') or 'hero.gd' in by[:2]: return 'hero'
     if by[0] in ('monster.gd', 'monsters.gd') and any(b.startswith('flesh') for b in by): return 'boss'

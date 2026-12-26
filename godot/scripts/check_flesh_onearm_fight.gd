@@ -177,12 +177,13 @@ func _walks_off() -> void:
 			for y in range(-8, 9):
 				var q: Vector2 = boss.world + Vector2(x, y) * 0.5
 				var on: Vector2 = Iso.to_screen(q.x - boss.world.x, q.y - boss.world.y)
-				if not M._monsters.clear(q.x, q.y, 0.45) or absf(on.x) < 92.0 or absf(on.x) > 190.0 or on.y < -14.0 or on.y > 84.0 or boss.h2._hidden(q):
+				if not M._monsters.clear(q.x, q.y, 0.45) or absf(on.x) < 100.0 or absf(on.x) > 200.0 or on.y < -14.0 or on.y > 84.0 or boss.h2._hidden(q) or q.distance_to(boss.h2.hall) < 3.5:
 					continue
 				var k: float = q.distance_to(p) + 0.2 * maxf(0.0, q.x + q.y - boss.h2.hall.x - boss.h2.hall.y)
 				if k < v:
 					v = k
 					_last_spot = q
+		print("ONEARM END: he fell at %s, the hero stands %s from him and goes to %s" % [(boss.world - boss.h2.hall).snapped(Vector2(0.1, 0.1)), (p - boss.world).snapped(Vector2(0.1, 0.1)), (_last_spot - boss.world).snapped(Vector2(0.1, 0.1))])
 	if p.distance_to(_last_spot) > 0.4:
 		_go(_round_him(p, _last_spot, boss.h2) - p, false)
 	else:
@@ -192,10 +193,13 @@ func _walks_off() -> void:
 
 func _frame() -> void:
 	_walks_off()
-	# (a film begins with the hero six tiles off, not when he has walked right up to him)
-	if _film() and _woke == 0 and is_instance_valid(boss):
-		boss.waits = false
+	# (a film begins with the hero six tiles off, not when he has walked right up to him: his gate tells the boss to wait every picture anew)
+	var early: bool = _film() and _woke == 0
+	if early:
+		h.auto_dir = Vector2.ZERO
 	await super()
+	if early and is_instance_valid(boss):
+		boss.waits = false
 	if not is_instance_valid(boss) or boss.h2 == null:
 		return
 	var ai = boss.h2
@@ -366,7 +370,18 @@ func _play(hands: String) -> void:
 	h.auto_attack = true
 
 
-func _way_out(p: Vector2, steps: int) -> Vector2:
+## (and round it, so many tiles off, to all sides)
+func _hot_about(p: Vector2, soon: float, wide: float) -> bool:
+	if _hot(p, soon):
+		return true
+	if wide > 0.0:
+		for i in 8:
+			if _hot(p + Vector2.from_angle(i * TAU / 8.0) * wide, soon):
+				return true
+	return false
+
+
+func _way_out(p: Vector2, steps: int, wide := 0.0) -> Vector2:
 	var best := Vector2.ZERO
 	var best_d := INF
 	for i in 16:
@@ -375,7 +390,7 @@ func _way_out(p: Vector2, steps: int) -> Vector2:
 			var q := p + w * 0.3 * k
 			if not M._monsters.clear(q.x, q.y, 0.3) or 0.3 * k >= best_d:
 				break
-			if not _hot(q, 0.5):
+			if not _hot_about(q, 0.5, wide):
 				best_d = 0.3 * k
 				best = w
 				break
@@ -454,9 +469,10 @@ func _clock() -> float:
 
 func _film_hand(p: Vector2, ai, far: bool) -> void:
 	var now := _clock()
-	# --- out of what will be struck; in time, and if it is late with a roll
-	if _hot(p, 0.4):
-		var best := _way_out(p, 14)
+	# --- out of what will be struck; in time, and if it is late with a roll (a great blow that comes down: well out of it, so that nobody takes it for a hit that did nothing)
+	var wide: float = 0.75 if ai.act != null and str(ai.act["id"]) in ["throw", "leap", "burst", "slap"] else 0.0
+	if _hot_about(p, 0.4, wide):
+		var best := _way_out(p, 14, wide)
 		if best != Vector2.ZERO:
 			if _hot(p, 0.2) and now - _rolled > 3.0 or now - _rolled > 9.0 and _hot(p, 0.3):
 				_rolled = now
@@ -638,12 +654,29 @@ func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
 					k -= 1.5 * maxf(0.0, 4.4 - q.distance_to(boss.world))
 			if way < 0.8:
 				k -= 1.0
-			# (and not down where the near walls stand before the hall)
-			k -= 0.55 * maxf(0.0, q.x + q.y - ai.hall.x - ai.hall.y + 1.0)
+			# (and not down where the near walls stand before the hall, nor where what lies beyond them fills the picture)
+			k -= 0.55 * maxf(0.0, q.x + q.y - ai.hall.x - ai.hall.y + 1.0) + 14.0 * maxf(0.0, _beyond(q) - 0.17)
 			if k > v:
 				v = k
 				best = q
 	return best
+
+
+## How much of the picture lies beyond his hall when the hero stands at `q`: its near walls and what is past them, and the dark past the ends of the far ones.
+var _hall_box := Rect2()
+func _beyond(q: Vector2) -> float:
+	if _hall_box.size.x <= 0.0:
+		for r in M.map.rooms:
+			if r["kind"] == "boss":
+				_hall_box = Rect2(float(r["x"]), float(r["y"]), float(r["w"]), float(r["h"]))
+	var out := 0
+	for i in 12:
+		for j in 6:
+			var on := Vector2(-580.0 + i * 105.0, -270.0 + j * 97.0)
+			var w: Vector2 = q + Vector2(on.x / 64.0 + on.y / 32.0, on.y / 32.0 - on.x / 64.0)
+			if w.x > _hall_box.end.x or w.y > _hall_box.end.y or w.x < _hall_box.position.x - 4.0 or w.y < _hall_box.position.y - 4.0:
+				out += 1
+	return out / 72.0
 
 
 # --- PICTURES OF HIS ACTS ----------------------------------------------------------------------------------------------------------------------------------------------------------------

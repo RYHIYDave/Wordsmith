@@ -341,14 +341,15 @@ func _behind(m, p: Vector2) -> float:
 	return minf(0.0, m.world.x + m.world.y - p.x - p.y) - 0.6
 
 
-func _hand_lands(m, k: float) -> void:
+func _hand_lands(m, k: float, heard := true) -> void:
 	var h := hand_at()
 	var p := Vector2(h.x, h.y)
 	fx.press(p, 50.0, 0.9)
 	fx.burst(p, 92.0, 40.0, k, _behind(m, p), _ahead(), 1.15)
 	fx.bits(p, 8, 44.0, 20.0, _behind(m, p))
 	hero_.kick(1.6)
-	snd("step")
+	if heard:
+		snd("step")
 
 
 func _feet_land(m) -> void:
@@ -370,6 +371,7 @@ func _rakes(_m, on: bool, heard := true) -> void:
 	if _raked.is_empty():
 		_raked = [fx.rake_begins(), c, 0.0]
 		if heard:
+			_dragged = _clock
 			snd("drag")
 		return
 	var way_: Vector2 = c - _raked[1]
@@ -508,10 +510,12 @@ func _throws_now(d: float) -> bool:
 ## HE TURNS an eighth, round the hand that stands. (Who stands by that hand is never before him, however often he turns: after three of them he strikes at him as he is, or goes off.)
 var turns_ := 0
 var _turned := -9.0
+var _dragged := -9.0
 func _turn_by(m, by: int) -> void:
 	turns_ += 1
 	play(m, ("turn%sR" if by > 0 else "turn%sL") % ("1" if phase == 2 else ""), 0.0, w8.rotated(by * PI / 4.0))
-	if _clock - _turned > 0.9:
+	# (heard now and then, not each time, and not right on top of the fingers dragged home)
+	if _clock - _turned > 2.2 and _clock - _dragged > 0.8:
 		_turned = _clock
 		snd("turns")
 
@@ -1012,7 +1016,7 @@ func _keeps_in(m, hero) -> void:
 	if float(act["t"]) > float(K[id.to_upper()]["falls" if id == "burst" else "hit"]) - 0.04:
 		return
 	var half: float = hero.get_viewport_rect().size.y / (2.0 * hero.get_viewport().get_canvas_transform().get_scale().y)
-	var y := clampf(Iso.to_screen(m.world.x - hero.world.x, m.world.y - hero.world.y).y - float(TOPS[id]) + half + 16.0, -half * 0.4, 0.0)
+	var y := clampf(Iso.to_screen(m.world.x - hero.world.x, m.world.y - hero.world.y).y - float(TOPS[id]) + half + 16.0, -half * 0.52, 0.0)
 	if y < -2.0:
 		hero.look_want = Vector2(0.0, y)
 		hero.look_pace = 6.0
@@ -1069,8 +1073,6 @@ func _snaps(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 			ahead = w8
 		A["aim"] = w8.rotated(clampf(w8.angle_to(ahead), -0.62, 0.62))
 		A["far"] = clampf(ahead.length() + 0.3, 4.2, 10.5)
-	if at.call(0.2):
-		snd("arm_up")
 	if at.call(K["RIB"]["off"]):
 		snd("rib_off")
 		var a: Vector2 = A["aim"]
@@ -1089,7 +1091,7 @@ func _snaps(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 		hero.kick(2.0)
 		ribs.append({"state": "fly", "t": 0.0, "from": m.world + (A["aim"] as Vector2) * 1.5, "f": A["aim"], "far": float(A["far"]) - 1.5, "x": 0.0, "hit": false, "s": null})
 	if at.call(K["RIB"]["down"]):
-		_hand_lands(m, 1.2)
+		_hand_lands(m, 1.2, false)
 
 
 func _calls_home(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> void:
@@ -1167,7 +1169,7 @@ func _takes_(m, A: Dictionary, _t0: float, t1: float, _hero, at: Callable) -> vo
 
 func _reels(m, _A: Dictionary, _t0: float, _t1: float, _hero, at: Callable) -> void:
 	if at.call(0.34):
-		_hand_lands(m, 0.5)
+		_hand_lands(m, 0.5, false)
 	if at.call(K["REEL"]["down"]):
 		snd("body_drops")
 
@@ -1663,7 +1665,7 @@ func _draw_things(m, hero) -> void:
 		arm.material.set_shader_parameter("hit", mat.get_shader_parameter("hit"))
 
 
-## WHO STANDS BEHIND HIM IS SEEN: there he opens to dots (flesh_onearm.gd opens), his body and his arms as they are one picture on his two hands; his one great arm for itself.
+## WHO STANDS BEHIND HIM IS SEEN: there he opens to dots (flesh_onearm.gd opens), his body and his great arm each for itself.
 var _seen_k := [0.0, 0.0]
 func _opens(m, hero, alone: bool) -> void:
 	OneArm.opens(m._sprite.material)
@@ -1674,11 +1676,15 @@ func _opens(m, hero, alone: bool) -> void:
 		at = Iso.to_screen(hero.world.x, hero.world.y) - Vector2(0.0, 30.0)
 		if o.y < -1.0:
 			want[0] = 1.0 if (absf(o.x) < 40.0 and o.y > -64.0 if alone else absf(o.x) < 128.0 and o.y > -118.0) else 0.0
-		if arm != null and is_instance_valid(arm) and arm.visible and gait != "" and m._list == gait and OneArm.move(gait).has("hand") and arm.position.y > (hero.world.x + hero.world.y) * 16.0:
-			var h := hand_at()
-			var a := Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, 58.0)
-			var b := Iso.to_screen(h.x, h.y) - Vector2(0.0, h.z * 39.19)
-			want[1] = 1.0 if at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) < 46.0 else 0.0
+		if arm != null and is_instance_valid(arm) and arm.visible and arm.position.y > (hero.world.x + hero.world.y) * 16.0:
+			if gait != "" and m._list == gait and OneArm.move(gait).has("hand"):
+				var h := hand_at()
+				var a := Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, 58.0)
+				var b := Iso.to_screen(h.x, h.y) - Vector2(0.0, h.z * 39.19)
+				want[1] = 1.0 if at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) < 46.0 else 0.0
+			else:
+				# (on his two hands: where they are is not told; they are wherever he is wide)
+				want[1] = 1.0 if absf(o.x) < 128.0 and o.y > -118.0 else 0.0
 	var dt: float = m.get_process_delta_time()
 	for i in 2:
 		_seen_k[i] = move_toward(_seen_k[i], want[i], dt * 5.0)

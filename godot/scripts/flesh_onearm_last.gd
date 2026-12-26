@@ -443,9 +443,13 @@ func _below(m, dt: float, hero) -> void:
 		return
 	if m._cd > 0.0 or not beats.is_empty() and (int(beats["n"]) < 1 or float(beats["t"]) < 0.9) or tube != null and tube.t < tube.falls + 0.7:
 		return
+	# (the torn vessel comes right behind the beat: he waits till the last light of it has run out)
+	if beaten and not beats.is_empty() and great["bite"] <= 0.0:
+		return
 	var big := ""
-	if beats.is_empty() and tube == null and (row >= 1 or answered > ANSWERS - 2.0):
-		# (one after the other, the beat first; the one that is ready where the other is not for a while; who stands by a vessel gets the beat)
+	if beats.is_empty() and tube == null and (row >= 1 or beaten and great["bite"] <= 0.0 or answered > ANSWERS - 2.0):
+		# (one after the other, the beat first and the torn vessel right behind it, so that no fight ends without both; the one that is ready where the other is not for a while; who stands by a
+		#  vessel gets the beat)
 		var by_it: bool = float(H.near(hero.world)["d"]) < 2.4
 		if great["beat"] <= 0.0 and (not beaten or by_it and great["bite"] > 0.0 or great["bite"] > 4.0):
 			big = "beat"
