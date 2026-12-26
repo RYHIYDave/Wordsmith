@@ -1,12 +1,14 @@
 /* WHICH PICTURES ARE EVER DRAWN, seen from outside the game (godot/scripts/check_nothing_old.gd; tools/nothing_old/run.sh). Laid before the engine with
  * LD_PRELOAD, it stands between it and the graphics library: at every draw call the pictures bound for it are marked in a file both can read
  * (GL_SEEN=<file>): N bytes "drawn", then N numbers of four bytes, how large each picture is on the card. GL_SEEN_DRAW=0: the calls are marked and let go
- * of, nothing is painted (a walk goes several times as fast). The game knows nothing of it, and nothing of it is in the game.
+ * of, nothing is painted (a walk goes several times as fast). GL_FILES=<file>: the name of every file the game opens to read is added to it, a line each
+ * (its pictures by the names their imports have). The game knows nothing of it, and nothing of it is in the game.
  *   cc -O2 -shared -fPIC -o gl_seen.so gl_seen.c -ldl */
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -110,6 +112,37 @@ static void *mine(const char *n, void *real) {
 	IS(glActiveTexture) IS(glBindTexture) IS(glDeleteTextures) IS(glTexImage2D) IS(glTexSubImage2D) IS(glCompressedTexImage2D) IS(glGetTexImage)
 	IS(glDrawArrays) IS(glDrawElements) IS(glDrawArraysInstanced) IS(glDrawElementsInstanced)
 	return real;
+}
+
+static int files = -1;
+static void opened(const char *p, const char *how) {
+	static __thread int in = 0;
+	if (files == -1) {
+		const char *f = getenv("GL_FILES");
+		files = f ? open(f, O_WRONLY | O_CREAT | O_APPEND, 0644) : -2;
+	}
+	if (files < 0 || in || !p || !how || how[0] != 'r')
+		return;
+	in = 1;
+	char line[1200];
+	int n = snprintf(line, sizeof line, "%s\n", p);
+	if (n > 0 && n < (int)sizeof line && write(files, line, n) < 0) files = -2;
+	in = 0;
+}
+typedef FILE *(*fopen_t)(const char *, const char *);
+FILE *fopen(const char *p, const char *how) {
+	static fopen_t f;
+	if (!f) f = (fopen_t)real_dlsym(RTLD_NEXT, "fopen");
+	FILE *r = f(p, how);
+	if (r) opened(p, how);
+	return r;
+}
+FILE *fopen64(const char *p, const char *how) {
+	static fopen_t f;
+	if (!f) f = (fopen_t)real_dlsym(RTLD_NEXT, "fopen64");
+	FILE *r = f(p, how);
+	if (r) opened(p, how);
+	return r;
 }
 
 typedef void *(*proc_t)(const char *);

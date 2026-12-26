@@ -12,10 +12,11 @@ cc -O2 -shared -fPIC -o "$OUT/gl_seen.so" "$HERE/gl_seen.c" -ldl 2>/dev/null || 
 [ $# = 0 ] && set -- $(python3 "$HERE/rows.py" "$GAME")
 one() {
 	s=$1; shift; n=${s//:/_}; d=$(mktemp -d); c=${CHECK:---only=nothingold --portalrun=1 --spec=@s}
-	GL_SEEN=$d/seen GL_SEEN_DRAW=${PAINT:-0} LD_PRELOAD= XDG_DATA_HOME=$d/data timeout ${LONG:-2400} xvfb-run -a -s "-screen 0 1280x720x24" \
+	GL_FILES=$d/files GL_SEEN=$d/seen GL_SEEN_DRAW=${PAINT:-0} LD_PRELOAD= XDG_DATA_HOME=$d/data timeout ${LONG:-2400} xvfb-run -a -s "-screen 0 1280x720x24" \
 		env LD_PRELOAD="$OUT/gl_seen.so" godot --path "$GAME" --rendering-driver opengl3 --audio-driver Dummy ${FPS---fixed-fps 30} ${VERBOSE:+--verbose} -- --shots="$OUT" --phone=1266x585 --touch=1 \
 		${c//@s/$s} "$@" >"$OUT/$n.log" 2>&1
 	echo "$n $? $(grep -c 'NOTHINGOLD DONE\|PORTALWAIT DONE' "$OUT/$n.log")"
+	sort -u "$d/files" 2>/dev/null | grep -aoE "(assets|imported)/.*" >"$OUT/$n.files"
 	rm -rf "$d"
 }
 export -f one; export OUT GAME CHECK LONG PAINT VERBOSE FPS

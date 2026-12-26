@@ -4,6 +4,8 @@
   report.py asked <dir>                  the same, one line a file, as a table: place, file, MB, seconds held
   report.py table <walks before> <walks after> <waits before> <waits after>    a line a place: the pictures held as he comes there and at the most, the seconds from the wheel to
                                          his first step (run.sh with CHECK="--only=portalwait ..."), before and after
+  report.py files <dir>                  every file of assets/ any of the runs opened (their .files), by family: how many files, MB on the disk, in which runs; what is only looked for
+                                         (an .import read and no picture) is left out
   report.py same <dir a> <dir b>         what two states of the game hold at the same moments of the same places (`--lists=1`): every difference, a line"""
 import glob, json, os, re, sys
 from collections import defaultdict
@@ -52,8 +54,33 @@ def table(a, b, wa, wb):
         print("| %s %s | %s | %s | %d | %d | %s | %s |" % (lv, card, *held, most(A[n]), most(B[n]), *secs))
 
 
+def files(d):
+    G = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "godot")
+    of = {}
+    for at, _, F in os.walk(G + "/assets"):
+        for f in F:
+            if f.endswith(".import"):
+                m = re.search(r'^path="res://\.godot/imported/([^"]+)"', open(at + "/" + f, errors="replace").read(), re.M)
+                if m:
+                    of[m[1]] = os.path.relpath(at + "/" + f[:-7], G + "/assets")
+    fam_, on = defaultdict(set), defaultdict(set)
+    for f in glob.glob(d + "/*.files"):
+        for line in open(f, errors="replace"):
+            p = line.strip()
+            p = of.get(p[9:]) if p.startswith("imported/") else p[7:]
+            if p and not p.endswith(".import"):
+                k = re.sub(r"\d+", "#", p)
+                fam_[k].add(p)
+                on[k].add(os.path.basename(f)[:-6])
+    for k in sorted(fam_):
+        mb = sum(os.path.getsize(G + "/assets/" + p) for p in fam_[k] if os.path.exists(G + "/assets/" + p)) / 1048576
+        print("%s\t%d\t%.2f\t%s" % (k, len(fam_[k]), mb, " ".join(sorted(x.rsplit("_", 1)[0] for x in on[k])) if len(on[k]) < 9 else "%d runs" % len(on[k])))
+
+
 def main():
     what = sys.argv[1]
+    if what == "files":
+        return files(sys.argv[2])
     if what == "table":
         return table(*sys.argv[2:6])
     if what == "same":
