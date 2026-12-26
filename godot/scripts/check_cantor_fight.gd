@@ -3,6 +3,7 @@
 ##   `--what=film [--only_acts=sand,toll] [--secs=75] [--start=0.6] [--react=0.35] [--first=2]`  (with --write-movie <file>.avi for its sound) one played fight: every picture as the
 ##                   phone shows it in <shots>/frames/, named by its frame; sounds.json; lines CANTORFILM for the cut
 ##   `--what=signs [--tries=30]`  the ground each move marks against the ground it strikes: the hero set down at random, held there, the move played (--headless is quicker)
+##   `--what=figures` each of his three drawings as it lies in the sand, whole: with him in the middle of it, and `_room` without him and the hero
 ##   `--what=ground` his ground as a map, four dots a tile, round its middle (tools/bake_cantor_sand.py fits the figures to it)
 ##   `--what=walls`  in this laying: from how much of his ground a hero has a wall of the canyon near enough behind him that the shout comes back in his face
 extends "res://scripts/check_boss_shapes.gd"
@@ -55,6 +56,9 @@ func run(main, hero, d: String, _w := "") -> void:
 		return
 	if M._arg("what") == "walls":
 		_walls()
+		return
+	if M._arg("what") == "figures":
+		await _figures()
 		return
 	if M._arg("what") == "ground":
 		var F = Fx.of(boss)
@@ -366,6 +370,36 @@ func _covers(name: String, i: int) -> void:
 	F.mute = false
 	var f := FileAccess.open("%s/%s_%02d_in.json" % [dir, name, i], FileAccess.WRITE)
 	f.store_string(JSON.stringify(pts))
+
+
+func _figures() -> void:
+	var F = Fx.of(boss)
+	h.unhurt = true
+	for k in 3:
+		boss.h2.act = null
+		F._heart = F.mid
+		F._wide = F.fits
+		F.song(k, 0.0, 1.2)
+		var w := 0.0
+		while w < 3.4:
+			boss.world = F.mid
+			boss.face = Vector2(1, 1).normalized()
+			boss._cd = 99.0
+			boss.state = "chase"
+			h.world = F.mid + Vector2(2.4, 2.4)
+			h._place()
+			h.life = h.max_life
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
+			if w > 1.0 and w < 1.1 and k == 0:
+				await M._snap("%s/figure_%d_runs.png" % [dir, k])
+		await M._snap("%s/figure_%d.png" % [dir, k])
+		for it in [boss, h]:
+			RenderingServer.canvas_item_set_visible(it.get_canvas_item(), false)
+		await M._snap("%s/figure_%d_room.png" % [dir, k])
+		for it in [boss, h]:
+			RenderingServer.canvas_item_set_visible(it.get_canvas_item(), true)
+	print("CANTORFIGURES done")
 
 
 func _held() -> int:

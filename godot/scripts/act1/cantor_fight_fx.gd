@@ -116,7 +116,7 @@ float within(vec2 w) {
 	if (shape == 2) { return min(min((a.x - off(g, atan(way.y, way.x))) * r + 0.2, a.w - abs(dot(d, vec2(-way.y, way.x)))), min(r - a.z, a.y - r)); }
 	if (shape == 3) {
 		float h = drawn(d), hx = drawn(d + vec2(0.12, 0.0)) - h, hy = drawn(d + vec2(0.0, 0.12)) - h;
-		return min((0.2 - h) / max(0.25, length(vec2(hx, hy)) / 0.12), 10.6 - r);
+		return min((0.2 - h) / max(0.25, length(vec2(hx, hy)) / 0.12), 9.2 - r);
 	}
 	float e = min(r - max(0.9, a.z), a.y - r);
 	for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { e = min(e, (off(g, gaps[q]) - gap) * r); } }
@@ -138,7 +138,7 @@ float leaps_at(vec2 p) {
 	vec2 w = tile(p), d = w - c;
 	if (floor_at(w) < 0.3) { return 0.0; }
 	float e = within(w), torn = 0.55 * (n2(p / vec2(11.0, 6.0)) - 0.5) + 0.25 * (n2(p / vec2(4.0, 3.0) + 9.0) - 0.5);
-	float wider = shape == 1 || shape == 2 ? 0.2 : 0.0, j = smoothstep(-0.16 - wider, 0.34 - wider, e + torn);
+	float wider = shape == 1 || shape == 2 ? 0.2 : (shape == 0 ? 0.12 : 0.0), j = smoothstep(-0.16 - wider, 0.34 - wider, e + torn * (shape == 0 ? 1.7 : 1.0));
 	float s = dot(d, way);
 	if (shape == 0) {
 		// (rings of it come in from outside, as a drum's skin hums under a bell, and are thickest under it)
@@ -151,9 +151,22 @@ float leaps_at(vec2 p) {
 	if (shape == 1 || shape == 2) { return j * smoothstep(0.0, 1.1, a.y * smoothstep(0.0, 0.28, heat) + 1.0 - s + 0.8 * torn); }
 	return j * (0.7 + 0.3 * n2(w * 1.3 + t * 0.6));
 }
+// THE SKIN OF IT BOILS: little rings run out of a hundred places, as on a drum strewn with sand, and run into one another
+float boils(vec2 p) {
+	float sum = 0.0;
+	vec2 g = p / vec2(30.0, 15.0), at = floor(g);
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 cell = at + vec2(float(x), float(y));
+		float r1 = h1(cell + 3.1), r2 = h1(cell + 8.7), r3 = h1(cell + 15.3), u = fract(t * (0.9 + 0.7 * r3) + r1);
+		vec2 d = (g - cell - vec2(0.2 + 0.6 * r1, 0.2 + 0.6 * r2)) * vec2(30.0, 30.0);
+		float r = length(d) + 2.0 * (n2(p / vec2(5.0, 3.0)) - 0.5);
+		sum += sin(r * 0.95 - t * (11.0 + 5.0 * r2)) * smoothstep(24.0, 9.0, r) * (1.0 - u) * smoothstep(0.0, 0.12, u);
+	}
+	return clamp(0.5 + 0.62 * sum, 0.0, 1.0);
+}
 float skin(vec2 p, float j) {
 	if (j <= 0.0) { return 0.0; }
-	float low = (shape == 0 ? 7.5 : 5.5) * (0.3 + 0.7 * full()) * j * jumps(p);
+	float low = (shape == 0 ? 6.5 : 5.2) * (0.35 + 0.65 * full()) * j * boils(p);
 	vec2 d = tile(p) - c;
 	float s = dot(d, way), q = dot(d, vec2(-way.y, way.x));
 	if (shape == 2) { return 0.4 * low + 5.0 * j * clamp(1.0 - abs(fract(s * 1.15 - t * 2.4 + 0.10 * q * q + 0.35 * n2(p / vec2(19.0, 10.0))) - 0.5) / 0.2, 0.0, 1.0) * step(0.22, n2(p / vec2(15.0, 7.0) + 50.0)); }
@@ -193,7 +206,7 @@ void fragment() {
 		if (j0 > 0.02) {
 			// the bare rock, where the sand has left it: torn, more and more of it
 			float bare = smoothstep(0.62 - 0.34 * full(), 0.8 - 0.3 * full(), 0.55 * n2(p / vec2(13.0, 7.0)) + 0.45 * n2(p / vec2(5.0, 3.0) + 30.0)) * min(1.0, j0 * 1.4);
-			seen = vec4(0.24, 0.10, 0.17, 0.62 * bare * smoothstep(0.0, 0.35, heat));
+			seen = vec4(0.24, 0.10, 0.17, 0.46 * bare * smoothstep(0.0, 0.35, heat));
 			if (shape == 0) {
 				// (the bell's own shade, its lip and its crown)
 				vec2 d = wp - c;
@@ -206,29 +219,33 @@ void fragment() {
 			float path = paths(wp) * smoothstep(0.05, 0.5, heat);
 			if (path > 0.05) { seen = vec4(sand[5], 0.42 * path * (0.8 + 0.2 * n2(p / vec2(30.0, 14.0)))); }
 		}
-		// the skin of it, hopping in torn heaps
-		float h = skin(p, j0), l = skin(p - vec2(2.0, 0.0), j0), u = skin(p - vec2(0.0, 2.0), j0), v = clamp(h / 1.6, 0.0, 1.0);
-		if (v > 0.12) {
-			int q = int(clamp(floor(4.3 + (h - l) * 0.75 + (h - u) * 0.9 + 0.5 * (h1(p) - 0.5)), 1.0, 6.0));
-			vec3 lit = mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.84, 0.45), last);
-			vec3 g = q > 4 ? mix(sand[q], lit, warm * (0.55 + 0.25 * last)) : sand[q];
-			seen = vec4(mix(seen.rgb, g, v), max(seen.a, 0.3 + 0.65 * v));
+		// the skin of it, boiling: light on the side of each ripple that is turned to the sun, dark behind it
+		float h = skin(p, j0), l = skin(p - vec2(2.0, 0.0), j0), u = skin(p - vec2(0.0, 2.0), j0), v = smoothstep(0.02, 0.5, j0 - 0.3 * h1(floor(p / 2.0)) * (1.0 - j0)) * (0.45 + 0.55 * clamp(h / 1.4, 0.0, 1.0));
+		if (v > 0.1) {
+			int q = int(clamp(floor(3.7 + (h - l) * 0.85 + (h - u) * 1.05 + 0.5 * (h1(p) - 0.5)), mix(4.0, 1.0, smoothstep(0.3, 0.75, j0)), 6.0));
+			vec3 lit = mix(vec3(1.0, 0.45, 0.62), vec3(1.0, 0.84, 0.45), last);
+			// (only the crests take a little of his light)
+			vec3 g = q > 5 ? mix(sand[q], lit, warm * (0.55 + 0.3 * last)) : sand[q];
+			seen = vec4(mix(seen.rgb, g, v), max(seen.a, 0.25 + 0.65 * v));
 		}
-		// and the grains over it, each up and down by itself: the nearer before the farther
-		for (int k_ = 0; k_ < 9; k_++) {
+		// and the grains over it: one dot or two, up in a short arc and back, each by itself, its own shade under it on the sand; the nearer before the farther
+		for (int k_ = 0; k_ < 10; k_++) {
 			vec2 at_ = vec2(p.x, p.y + float(k_) * 3.0) - slip;
-			vec2 cell = floor(at_ / vec2(5.0, 3.0));
-			float r1 = h1(cell), r2 = h1(cell + 17.3), r3 = h1(cell + 41.9), jj = k_ < 4 ? mix(j0, j1, float(k_) / 4.0) : mix(j1, j2, float(k_ - 4) / 4.0);
-			if (r1 > jj * (0.10 + (shape == 0 ? 0.88 : 0.62) * full())) { continue; }
-			float ph = fract(t * (1.7 + 1.5 * r2) + r3), up = (5.0 + (shape == 0 ? 34.0 : 21.0) * grow * r2 * jj) * 4.0 * ph * (1.0 - ph);
-			vec2 g = (cell + vec2(0.3 + 0.4 * r3, 0.5)) * vec2(5.0, 3.0) + slip - vec2(0.0, up);
-			vec2 off_ = abs(p - g);
-			float big = r3 > (shape == 0 ? 0.45 : 0.72) ? (shape == 0 ? 2.05 : 1.6) : 1.05;
-			if (off_.x <= big && off_.y <= big + abs(1.0 - 2.0 * ph) * 0.9) {
-				// (pink as it rises, gold at the last)
-				float hot = warm * smoothstep(0.1, 0.55, up / 20.0 + 0.35 * r2);
+			vec2 cell = floor(at_ / vec2(4.0, 3.0));
+			float r1 = h1(cell), r2 = h1(cell + 17.3), r3 = h1(cell + 41.9), jj = k_ < 4 ? mix(j0, j1, float(k_) / 4.0) : mix(j1, j2, float(k_ - 4) / 5.0);
+			if (r1 > jj * (0.18 + (shape == 0 ? 0.9 : 0.85) * full())) { continue; }
+			float ph = fract(t * (1.5 + 1.3 * r2) + r3), arc = 4.0 * ph * (1.0 - ph), up = (6.0 + (shape == 0 ? 32.0 : 27.0) * grow * r2 * jj) * arc;
+			vec2 foot = (cell + vec2(0.25 + 0.5 * r3, 0.5)) * vec2(4.0, 3.0) + slip;
+			foot.x += (h1(cell + 5.5) - 0.5) * 3.0 * (ph - 0.5);
+			// (its shade)
+			if (k_ == 0 && up > 3.0 && abs(p.x - foot.x - 1.5) <= 1.0 && abs(p.y - foot.y - 0.5) <= 0.6) { seen = vec4(seen.rgb * 0.62, max(seen.a, 0.55)); }
+			vec2 off_ = abs(p - foot + vec2(0.0, up));
+			float big = r3 > 0.55 ? 1.05 : 0.55;
+			if (off_.x <= big && off_.y <= big + abs(1.0 - 2.0 * ph) * 0.7) {
+				// (sand; and at the top of its arc it catches pink, gold at the last)
+				float hot = warm * smoothstep(0.3, 0.65, arc) * smoothstep(2.5, 6.0, up);
 				vec3 lit = mix(vec3(1.0, 0.36, 0.60), vec3(1.0, 0.86, 0.42), last);
-				seen = vec4(mix(sand[r2 > 0.5 ? 6 : 5], lit, hot * (r1 * 9.0 - floor(r1 * 9.0) < 0.75 ? 1.0 : 0.2)), 1.0);
+				seen = vec4(mix(sand[r2 > 0.45 ? 6 : 5], lit, hot), 1.0);
 			}
 		}
 		if (seen.a < 0.03) { discard; }
@@ -299,6 +316,8 @@ var deeper := 0.0
 var _heart := Vector2.ZERO
 var wide := 1.0
 var _wide := 1.0
+## (how large his gorge's round floor is, to the one the drawings are made for)
+var fits := 1.0
 var clock := 0.0
 var things: Array = []
 var plate := -1
@@ -381,6 +400,7 @@ func begin(who, by) -> void:
 			im.set_pixel(x, y, Color.WHITE if P.map.fits(o.x + (x + 0.5) / 4.0, o.y + (y + 0.5) / 4.0, 0.02, true) else Color.BLACK)
 	_ground = ImageTexture.create_from_image(im)
 	_n = n * 4
+	fits = _floor_round() / float(_data.get("floor", 7.1))
 	_open.resize(_n * _n)
 	for i in _n * _n:
 		_open[i] = 1 if im.get_pixel(i % _n, i / _n).r > 0.5 else 0
@@ -397,6 +417,18 @@ func begin(who, by) -> void:
 	add_child(_grains)
 
 
+## How far round its middle his floor is open to all sides, or nearly: nine places of ten.
+func _floor_round() -> float:
+	for q in range(36, 16, -1):
+		var on := 0
+		for i in 48:
+			var p := mid + Vector2.from_angle(TAU * i / 48.0) * q * 0.25
+			on += 1 if P.map.fits(p.x, p.y, 0.02, true) else 0
+		if on >= 42:
+			return q * 0.25
+	return 5.0
+
+
 ## (out of its own map of the ground: asked hundreds of times a frame)
 func bare_rock(p: Vector2) -> bool:
 	var x := int((p.x - _box.x) * 4.0)
@@ -408,7 +440,7 @@ func bare_rock(p: Vector2) -> bool:
 
 ## (`k`: which of the three, and turned how many quarters: k + 3 * quarters)
 ## (as far round its middle as the sand answers him, tiles; the shader's `within` has it too)
-const SINGS := 10.6
+const SINGS := 9.2
 
 func lies(p: Vector2, k: int, c := heart, w := wide) -> float:
 	# (no farther than his pattern is drawn: the ground beyond is not his)
@@ -428,14 +460,15 @@ func on_bare(p: Vector2, margin := 0.2) -> bool:
 	return plate >= 0 and lies(p, plate) < 0.2 + margin
 
 
-## The pattern for one who is going to `h`: not `last` again; the one in which he is farthest from a ridge. Where he stands he may not stay.
-func pattern_for(h: Vector2, last: int, w := 1.0) -> int:
-	_wide = w
+## The drawing for one who is going to `h`: not `last` again; of the two others the one in which he is farther from a ridge. Where he stands he may not stay.
+## (each lies with its middle in the middle of his gorge and is as large as its round floor, neither moved nor turned: a closed drawing, no pieces of one cut off by a wall)
+func pattern_for(h: Vector2, last: int, _w := 1.0) -> int:
+	_wide = fits
+	_heart = mid
 	var best := -1
 	var far := -1.0
-	_heart = mid + (h - mid).limit_length(maxf(0.0, h.distance_to(mid) - 3.0))
-	for k in 12:
-		if last >= 0 and k % 3 == last % 3:
+	for k in 3:
+		if k == last % 3 and last >= 0:
 			continue
 		var d := randf() * 0.12
 		for r in [0.0, 0.25, 0.5, 0.75, 1.0, 1.3, 1.6, 2.0]:
