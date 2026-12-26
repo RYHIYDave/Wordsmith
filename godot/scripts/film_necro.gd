@@ -2,6 +2,8 @@
 ## `--part=moves`: every one of her lists as the game plays it, one after another (with `--every=2 --near=1` a picture of each second one, close to her).
 ## `--part=page`: she stands with her dead round her, every way she can face: pictures, for the page. `--part=crowd`: the same in the thick of a crowd. `--floor=`, `--laying=`, `--spot=x,y`,
 ## `--spots=<n>`: places to choose from; `--kinds=a,b`: who comes. FILM <second> <what> is told on the log.
+## `--part=film`: ALL SHE DOES, one run (tools/necro_new_b_film.sh with MOVIE=1): she comes alone; three foes, three blows, three get up as hers; they strike as she strikes; struck, she points, and they
+## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs.
 extends "res://scripts/film_nun.gd"
 
 
@@ -24,6 +26,17 @@ func _still() -> void:
 		h._cam.zoom = Vector2.ONE * (float(M._arg("zoom")) if M._arg("zoom") != "" else 1.0)
 	if _alone:
 		_gone_all()
+	if _film_on:
+		_lean += (_lean_to - _lean) * 0.055
+		_zoom += (_zoom_to - _zoom) * 0.07
+		h.lean = _lean
+		h._cam.zoom = Vector2.ONE * _zoom
+		if _aim != Vector2.INF:
+			h.touch_aim = {0: _aim, 1: _aim}
+		# (the picture bare: no life over anybody)
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m._bar = 0.0
 	for i in _set.size():
 		if i < h.kit.dead.size():
 			var q: Array = _set[i]
@@ -108,6 +121,8 @@ func run(main, hero, d: String) -> void:
 			await _page(true)
 		"moves":
 			await _moves()
+		"film":
+			await _film()
 	M.get_tree().process_frame.disconnect(_still)
 
 
@@ -268,3 +283,169 @@ func _moves() -> void:
 var _falls_now := false
 ## (nobody but whom the film has called: the floor's own stay away)
 var _called_only := false
+
+
+# --- THE FILM ---------------------------------------------------------------------------------------------------------------------------------------------------------
+var _film_on := false
+var _lean := Vector2.ZERO
+var _lean_to := Vector2.ZERO
+var _zoom := 1.0
+var _zoom_to := 1.0
+var _aim := Vector2.INF
+
+
+## One who comes at her with a will of his own: `kind`, where (tiles from her place in the picture: along it, down it), so many of her blows before he falls.
+func _one_comes(kind: String, at: Vector2, blows: float, pace := 0.0):
+	var p: Vector2 = M._free_near(_mid_at + Vector2(at.x + at.y, at.y - at.x) * 0.7071)
+	var m = M._monsters.call_up(kind, p, 900 + _n, (h.world - p).normalized())
+	_n += 1
+	if m == null:
+		return null
+	m.seen = true
+	m.state = "chase"
+	m.max_life = blows * h.avg_hit(0, 0.9)
+	m.life = m.max_life
+	if pace > 0.0:
+		m.speed = pace
+	foes_.append(m)
+	return m
+
+
+## (tiles in the picture's own ways: right, down)
+static func _way(right: float, down: float) -> Vector2:
+	return Vector2(right + down, down - right) * 0.7071
+
+
+var _mid_at := Vector2.ZERO
+func _left() -> Array:
+	return foes_.filter(func(m): return is_instance_valid(m) and not m.dead)
+
+
+func _film() -> void:
+	_called_only = true
+	_film_on = true
+	who = "film"
+	h.kit.dead.clear()
+	h.kit._next = 2
+	h.unhurt = true
+	_mid_at = h.world
+	var f0 := Engine.get_process_frames()
+	var tell := func(w: String) -> void: print("FILM %.2f %s %s hers %d foes %d" % [(Engine.get_process_frames() - f0) / 30.0, w, h.kit._shown, h.kit.dead.size(), _left().size()])
+	# (she comes in alone, gliding, near)
+	h.world = _mid_at + _way(-6.4, -0.9)
+	h._place()
+	_zoom = 2.0
+	_zoom_to = 2.0
+	_lean = Vector2(60.0, -36.0)
+	_lean_to = Vector2(60.0, -36.0)
+	h._turn(_way(1.0, 0.14).normalized())
+	tell.call("comes in")
+	await _play(1.5, func(_t: float) -> void: h.auto_dir = _way(1.0, 0.16).normalized())
+	_zoom_to = 1.0
+	_lean_to = Vector2(120.0, 20.0)
+	# (three, one after another, one blow each)
+	var A = _one_comes("gardener", Vector2(5.4, 2.0), 0.3)
+	var B = _one_comes("groom", Vector2(7.2, 3.4), 0.3)
+	var C = _one_comes("pguard", Vector2(8.4, 1.4), 0.3)
+	tell.call("they come")
+	await _play(3.6, func(_t: float) -> void:
+		var m = _nearest()
+		if m == null:
+			h.auto_dir = Vector2.ZERO
+			return
+		_aim = m.world
+		var d: float = m.world.distance_to(h.world)
+		h.auto_dir = (m.world - h.world).normalized() if d > 2.5 else Vector2.ZERO
+		h.auto_attack = d < 2.35)
+	h.auto_attack = false
+	tell.call("three are hers")
+	# (they climb out while she glides on round the place, and run after her)
+	_aim = Vector2.INF
+	_lean_to = Vector2(20.0, 20.0)
+	await _play(0.95, func(_t: float) -> void: h.auto_dir = _way(-0.75, 0.55).normalized())
+	# (from two sides, several at once)
+	for q in [["groom", 5.6, 3.6], ["gardener", 6.6, 2.4], ["pguard", 7.4, 4.0], ["groom", -5.6, 3.4], ["gardener", -6.4, 4.6], ["pguard", 1.0, 6.2]]:
+		_one_comes(q[0], Vector2(q[1], q[2]) + Vector2(-1.5, 0.0), 2.6 if q[0] != "pguard" else 4.0)
+	tell.call("they strike as she strikes")
+	await _play(4.4, func(t: float) -> void:
+		var m = _nearest()
+		if m == null:
+			h.auto_dir = Vector2.ZERO
+			return
+		_aim = m.world
+		var d: float = m.world.distance_to(h.world)
+		# (she is never still: on to the next, or round him)
+		h.auto_dir = (m.world - h.world).normalized() if d > 2.3 else (m.world - h.world).normalized().orthogonal() * (0.0 if t < 0.2 else 0.7)
+		h.auto_attack = d < 2.6)
+	h.auto_attack = false
+	h.auto_dir = Vector2.ZERO
+	tell.call("struck")
+	# (one gets through to her; her skull is knocked askew; she sets it straight)
+	var by = _nearest()
+	h.unhurt = false
+	h._invuln = 0.0
+	h.hurt_by(h.max_life * 0.2, "phys", [], {"knock": 1.0}, by)
+	h.unhurt = true
+	for q in [["pguard", 6.4, -0.6], ["groom", 6.9, 0.6], ["gardener", 7.4, -0.2], ["groom", 7.8, 1.2], ["pguard", 8.2, 0.4]]:
+		_one_comes(q[0], _from_her(Vector2(q[1], q[2])), 1.1, 1.7)
+	await _play(0.45)
+	tell.call("points")
+	_lean_to = Vector2(170.0, 0.0)
+	await _play(0.2, func(_t: float) -> void:
+		var c := _heap()
+		if c != Vector2.INF:
+			_aim = c
+			h._turn((c - h.world).normalized())
+		h.auto_whirl = true)
+	h.auto_whirl = false
+	await _play(1.7)
+	tell.call("others get up")
+	_aim = Vector2.INF
+	_lean_to = Vector2(40.0, 0.0)
+	h.auto_roll = h.world + _way(-3.0, -0.3)
+	await _play(0.55)
+	await _play(0.7, func(_t: float) -> void: h.auto_dir = _way(-1.0, 0.25).normalized())
+	h.auto_dir = Vector2.ZERO
+	# (the harvest: a whole front of them)
+	var east := _way(1.0, 0.0)
+	h._turn(east)
+	for i in 11:
+		_one_comes(["pguard", "groom", "gardener"][i % 3], _from_her(Vector2(8.6 + 1.05 * (i % 4) + 0.2 * (i % 3), -2.3 + 0.46 * i)), 3.2, 1.55)
+	_clear_waits()
+	_lean_to = Vector2(215.0, 6.0)
+	tell.call("lifts the wheel")
+	h.aim_hold.start(east, "test")
+	await _play(2.62, func(_t: float) -> void:
+		if h.big.held():
+			h.aim_hold.aim(east * 7.0, -1.0, 7.0))
+	tell.call("lets it go, step %d" % h.big.steps)
+	# (from here on whoever falls goes into the one)
+	h.talents.append("ncgiant")
+	h.aim_hold.let_go()
+	await _play(2.7)
+	tell.call("it is back")
+	_lean_to = Vector2(110.0, 8.0)
+	await _play(0.5, func(_t: float) -> void: h.auto_dir = _way(1.0, 0.3).normalized())
+	h.auto_dir = Vector2.ZERO
+	h._turn(_way(0.25, 1.0).normalized())
+	await _play(2.2)
+	tell.call("end")
+	h.aim_hold.clear()
+	h.talents.erase("ncgiant")
+	_film_on = false
+
+
+func _from_her(v: Vector2) -> Vector2:
+	var q: Vector2 = h.world - _mid_at
+	return Vector2(q.x - q.y, q.x + q.y) * 0.7071 + v
+
+
+## The middle of those who come together.
+func _heap() -> Vector2:
+	var c := Vector2.ZERO
+	var n := 0
+	for m in _left():
+		if m.world.distance_to(h.world) > 3.4:
+			c += m.world
+			n += 1
+	return c / n if n > 0 else Vector2.INF
