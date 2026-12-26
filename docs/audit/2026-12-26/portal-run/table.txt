@@ -7,9 +7,9 @@ The rule: the middling hand falls at most once in twelve, the careless at most t
 place                        | ON THE WAY  middling; careless; top blow   | AT ITS BOSS  middling; careless; top blow; a fight's seconds, middling, by level (one not ended reckoned on) | A LEVEL, minutes, middling
 yard     Headsman, 2         | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 14% a spike trap | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 23% reach; 64/56/55          | 4.4 (3.4 to 5.1)
 furnace  Stoker, 3           | 0 of 12 (0/0/0); 0 of 9 (0/0/0); 16% leader chieftain | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 22% ; 66/54/58               | 3.9 (3.5 to 4.6)
-ossuary  Amalgamation, 4     | 0 of 5 (0/0/0); 0 of 9 (0/0/0); 17% a spike trap | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 25% devour; 50/48/48         | 4.1 (3.6 to 4.8)
-quarry   Unfinished, 6       | 0 of 3 (0); 0 of 9 (0/0/0); 22% leader qgolem | 0 of 9 (0/0/0); 2 of 9 (2/0/0); 17% shove; 61/60/64          | 4.4 (3.6 to 5.2)
-ledge    Carrion Queen, 7    | 0 of 3 (0); 0 of 9 (0/0/0); 16% champion brute | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 20% drop; 63/54/52           | 5.4 (4.4 to 6.3)
+ossuary  Amalgamation, 4     | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 17% a spike trap | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 25% devour; 50/48/48         | 4.2 (3.6 to 4.8)
+quarry   Unfinished, 6       | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 22% leader qgolem | 0 of 9 (0/0/0); 2 of 9 (2/0/0); 17% shove; 61/60/64          | 4.5 (3.6 to 5.2)
+ledge    Carrion Queen, 7    | 0 of 3 (0/0/0); 0 of 9 (0/0/0); 16% champion brute | 0 of 9 (0/0/0); 0 of 9 (0/0/0); 20% drop; 63/54/52           | 5.4 (4.4 to 6.3)
 canyon   Cantor, 8           | 0 of 3 (0); 0 of 9 (0/0/0); 18% champion brute | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 18% rockfall; 52/50/44       | 4.6 (3.5 to 5.5)
 pinewood Hollow Stag, 9      | 0 of 3 (0); 0 of 9 (0/0/0); 14% a spike trap | 1 of 12 (1/0/0); 2 of 12 (2/0/0); 14% charge; 63/52/50       | 3.8 (3.4 to 4.2)
 gate     Crier, 11           | 0 of 3 (0); 0 of 9 (0/0/0); 19% champion watch | 0 of 9 (0/0/0); 1 of 9 (1/0/0); 14% proclaim; 51/51/52       | 3.5 (2.5 to 4.8)
@@ -31,6 +31,60 @@ ledge    Carrion Queen, 7    0 of 3 (0); 0 of 3 (0); 22% home; 51               
 pinewood Hollow Stag, 9      0 of 6 (0); 1 of 6 (1); 17% charge; 30                       | -
 garden   Princess, 16        0 of 6 (0); 1 of 6 (1); 18% lash; 24                         | -
 keep     King, 19            0 of 3 (0); 0 of 3 (0); 20% charge; 44                       | -
+
+
+=== AT THEIR OWN LEVELS: the big bosses, and the Crier (26 December, the new fights, no blow over 30%: portal_run.gd MOST; the Censor's blows x0.7: ALWAYS) ===
+The middling hand; fights in which it fell, by hero; the hardest blow; a fight's seconds (those it won).
+level place                 Warrior   Mage      Ranger    top blow          seconds, won
+5   Fleshmancer            0 of 4    1 of 4    1 of 4    18% shards        12 to 37; not ended in 150 s: ranger 1
+10  Drowned Eye            0 of 2    0 of 2    0 of 2    21% gaze          92 to 133; not ended in 150 s: ranger 2
+11  Crier                  0 of 4    0 of 4    0 of 4    30% proclaim      15 to 41
+15  Censor                 1 of 4    0 of 4    1 of 4    30% strike        13 to 34
+20  Moth                   0 of 2    0 of 2    0 of 2    23%               47 to 60
+25  Warped Wordsmith       0 of 2    0 of 2    0 of 2    30% avalanche     33 to 55
+The Fleshmancer was fought with his gate off (WS_RK_NOGATE=1): set down in his hall, he waits behind it and never meets a hero who keeps away. One Ranger's fight
+was not ended: the hand stood in his fire for the rest of it. The Drowned Eye this check's Ranger did not end in 150 s: it does not wait for his arm on the
+stone. In the Eye's own check (--only=eyefeast --what=deadly) the Ranger won both his fights, in 79 and 80 s, without a fall.
+The Warped Wordsmith was met by the hero of level 20: the table of heroes ends there.
+
+
+=== WHOLE LEVELS IN ONE GO, AT LEVELS 2, 3 AND 4 (tools/portal_whole.sh: from the first step to the boss's fall, the film's hand, a hero with his first word and three flasks) ===
+Everything of the test page on. The way and the boss measured apart (above) each let him begin whole; here he comes to the boss with what the way has left him.
+
+--- before, at level 2 (no BEGINNER, no SOFT; the Stag's way x0.65) ---
+place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
+furnace        3            0     0   -                                                     0.91           2.7  3.0 to 4.1
+garden         3            1     1   the Lightning Swift Princess 1, a Poison P            1.00           3.0  3.5 to 5.0
+keep           3            0     0   -                                                     0.94           3.0  3.9 to 4.9
+pinewood       3            1     0   a Firepot Thrower 1                                   0.95           2.7  3.7 to 4.8
+sewers         3            2     1   the Flame Power Rat King 1, a Poison Silen            1.00           2.7  3.5 to 6.4
+yard           2            0     0   -                                                     0.92           3.0  3.1 to 3.4
+all           17            4     2
+
+--- now, at level 2 (every blow x0.8 at level 2, 0.87 at 3, 0.94 at 4; the Firepot Throwers' x0.5 on top: portal_run.gd BEGINNER, SOFT) ---
+place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
+canyon         3            0     0   -                                                     1.00           3.0  4.7 to 7.4
+furnace        3            0     0   -                                                     0.99           3.0  2.9 to 4.0
+gallery        3            0     0   -                                                     1.00           3.0  2.5 to 7.4
+garden         6            0     0   -                                                     0.99           3.0  3.7 to 6.1
+gate           3            1     0   a Silent Scribe 1                                     0.95           1.7  2.0 to 4.8
+keep           6            0     0   -                                                     1.00           3.0  3.1 to 6.8
+ledge          3            0     0   -                                                     1.00           3.0  5.0 to 7.3
+ossuary        3            0     0   -                                                     1.00           3.0  4.8 to 5.7
+pinewood      12            1     0   a Power Chanter 1                                     1.00           3.0  2.5 to 4.9
+quarry         3            0     0   -                                                     0.94           3.0  2.9 to 5.5
+sewers         6            1     0   the Lightning Swift Rat King 1                        0.90           2.5  3.1 to 6.2
+ward           3            0     0   -                                                     1.00           3.0  3.3 to 6.6
+yard           5            0     0   -                                                     0.95           2.6  3.3 to 5.9
+all           59            3     0
+
+--- now, at level 3 ---
+place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
+all            0            0     0
+
+--- now, at level 4 ---
+place      plays  with a fall  lost   by                                         life at the boss  flasks there  minutes
+all            0            0     0
 
 === EACH ONE ===
 boss canyon as 2 mage careless falls 1 top 18% (rockfall) 35 s won life 2033.0 left 0% 
@@ -423,10 +477,14 @@ way ossuary as 2 warrior middling falls 0 top 13% (leader golem) 196 s to him lo
 way ossuary as 3 mage careless falls 0 top 12% (leader chieftain) 184 s to him low 100% 
 way ossuary as 3 ranger careless falls 0 top 9% (golem) 190 s to him low 93% 
 way ossuary as 3 warrior careless falls 0 top 12% (a spike trap) 181 s to him low 88% 
+way ossuary as 3 mage middling falls 0 top 11% (leader chieftain) 188 s to him low 100% 
+way ossuary as 3 ranger middling falls 0 top 14% (a spike trap) 189 s to him low 83% 
+way ossuary as 3 warrior middling falls 0 top 12% (a spike trap) 216 s to him low 100% 
 way ossuary as 4 mage careless falls 0 top 6% (cultist) 181 s to him low 100% 
 way ossuary as 4 ranger careless falls 0 top 17% (a spike trap) 207 s to him low 66% 
 way ossuary as 4 warrior careless falls 0 top 12% (a spike trap) 205 s to him low 89% 
 way ossuary as 4 mage middling falls 0 top 8% (a spike trap) 178 s to him low 100% 
+way ossuary as 4 ranger middling falls 0 top 14% (a spike trap) 221 s to him low 76% 
 way ossuary as 4 warrior middling falls 0 top 8% (leader champion) 226 s to him low 94% 
 way pinewood as 2 mage careless falls 0 top 6% (firepot) 135 s to him low 80% 
 way pinewood as 2 ranger careless falls 0 top 7% (firepot) 160 s to him low 64% 
@@ -449,9 +507,15 @@ way quarry as 2 warrior middling falls 0 top 22% (leader qgolem) 242 s to him lo
 way quarry as 3 mage careless falls 0 top 12% (qgolem) 167 s to him low 100% 
 way quarry as 3 ranger careless falls 0 top 20% (leader qgolem) 229 s to him low 31% 
 way quarry as 3 warrior careless falls 0 top 19% (leader qgolem) 207 s to him low 23% 
+way quarry as 3 mage middling falls 0 top 18% (leader qgolem) 168 s to him low 100% 
+way quarry as 3 ranger middling falls 0 top 19% (leader qgolem) 223 s to him low 44% 
+way quarry as 3 warrior middling falls 0 top 16% (leader qgolem) 228 s to him low 33% 
 way quarry as 4 mage careless falls 0 top 16% (leader qgolem) 182 s to him low 30% 
 way quarry as 4 ranger careless falls 0 top 18% (leader qgolem) 233 s to him low 26% 
 way quarry as 4 warrior careless falls 0 top 18% (leader qgolem) 237 s to him low 25% 
+way quarry as 4 mage middling falls 0 top 13% (leader qgolem) 174 s to him low 35% 
+way quarry as 4 ranger middling falls 0 top 17% (leader qgolem) 247 s to him low 35% 
+way quarry as 4 warrior middling falls 0 top 16% (leader qgolem) 235 s to him low 29% 
 way sewers as 2 mage careless falls 0 top 5% (scribe) 165 s to him low 100% 
 way sewers as 2 ranger careless falls 0 top 15% (leader dredger) 214 s to him low 86% 
 way sewers as 2 warrior careless falls 0 top 10% (dredger) 243 s to him low 85% 
