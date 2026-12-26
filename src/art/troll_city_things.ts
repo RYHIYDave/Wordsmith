@@ -13,18 +13,18 @@ export const F = Math.SQRT1_2;
 export const GRASS = 0, EARTH = 1, PAVE = 2, STONE = 3, MOSS = 4, TUSK = 5, HEART = 6, BARK = 7, LEAF = 8, BAMBOO = 9, PALM = 10, BONE = 11, HIDE = 12, FIRE = 13, STRAW = 14, FLAME = 15, CRIMSON = 16, EMBER = 17;
 
 /** Two shapes grown into one another over `k`. */
-const melt = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a - b)) / k; return mn(a, b) - h * h * k * 0.25; };
-const cutOut = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a + b)) / k; return mx(a, -b) + h * h * k * 0.25; };
+export const melt = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a - b)) / k; return mn(a, b) - h * h * k * 0.25; };
+export const cutOut = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a + b)) / k; return mx(a, -b) + h * h * k * 0.25; };
 /** A block with its edges worn round. */
-const block = (x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, w: number): number => {
+export const block = (x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, w: number): number => {
   const a = mx(0, ab(x - cx) - rx + w), b = mx(0, ab(y - cy) - ry + w), c = mx(0, ab(z - cz) - rz + w);
   return hy(a, b, c) - w + mn(0, mx(ab(x - cx) - rx + w, ab(y - cy) - ry + w, ab(z - cz) - rz + w));
 };
-const egg = (x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): number => (hy((x - cx) / rx, (y - cy) / ry, (z - cz) / rz) - 1) * mn(rx, ry, rz);
+export const egg = (x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): number => (hy((x - cx) / rx, (y - cy) / ry, (z - cz) / rz) - 1) * mn(rx, ry, rz);
 /** A shape told in its own way, u along it, w across it, turned by `t`. */
 export const turned = (X: number, Y: number, t: number) => (f: F3): F3 => { const c = Math.cos(t), s = Math.sin(t); return (x, y, z) => f((x - X) * c + (y - Y) * s, -(x - X) * s + (y - Y) * c, z); };
 export const round = (X: number, Y: number, r: number, h: number, z0 = 0): number[] => [X - r, Y - r, z0, X + r, Y + r, h];
-const at2 = (u: number, w: number): number => Math.atan2(w, u);
+export const at2 = (u: number, w: number): number => Math.atan2(w, u);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- the stone heads
 /** How a head is told: `u` across it to the right of the picture, `f` out of its face, `z` up. `broken`: which of its tusks is; `crack`: down the other cheek. */
@@ -154,8 +154,8 @@ export function head(X: number, Y: number, yaw: number, k: number, sink: number,
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- columns, blocks, the gateway
-const worn = (x: number, y: number, z: number, s: number): number => (noise((x - y) * 1.7, z * 2.1 + (x + y) * 0.8, s) - 0.5) * 1.3 + (noise((x - y) * 6, z * 6 + (x + y) * 3, s + 1) > 0.7 ? -0.55 : 0);
-const mossy = (x: number, y: number, z: number, h: number, s: number): number => (noise(x * 2.2 + 3, y * 2.2 + z * 1.5, s) + (z > h - 0.12 ? 0.32 : 0) + mx(0, 0.4 - z) * 0.5 > 0.74 ? MOSS : STONE);
+export const worn = (x: number, y: number, z: number, s: number): number => (noise((x - y) * 1.7, z * 2.1 + (x + y) * 0.8, s) - 0.5) * 1.3 + (noise((x - y) * 6, z * 6 + (x + y) * 3, s + 1) > 0.7 ? -0.55 : 0);
+export const mossy = (x: number, y: number, z: number, h: number, s: number): number => (noise(x * 2.2 + 3, y * 2.2 + z * 1.5, s) + (z > h - 0.12 ? 0.32 : 0) + mx(0, 0.4 - z) * 0.5 > 0.74 ? MOSS : STONE);
 /** A COLUMN: drums of rock laid on one another, none quite over the last, broken off slantwise at `h`. */
 export function column(X: number, Y: number, r: number, h: number, s: number, stand: boolean): Put {
   const dr = 0.62, off = (i: number, q: number): number => (h2(i, s, q) - 0.5) * 0.13 * (i ? 1 : 0), tilt = (h2(s, 9) - 0.5) * 0.9;

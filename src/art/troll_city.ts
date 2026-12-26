@@ -12,8 +12,12 @@ import { OX, OY, PH, PW, SHRUBS, STREET, open } from './troll_city_jungle';
 import { h2 } from './solid/shapes';
 import { GH, GW, GX, GY, paintGround } from './troll_city_ground';
 import type { Ground } from './troll_city_ground';
+import type { Floor } from './troll_way_ground';
 import * as T from './troll_city_things';
 import type { Put } from './troll_city_things';
+// (THE WAY TO IT, in the same map: past his street this file asks troll_way.ts)
+import * as W from './troll_way';
+import { LOW, MH, START, MW, allOpen, isWay, levelOf } from './troll_way_plan';
 
 const { S } = A, { BAMBOO, BARK, BONE, CRIMSON, EARTH, EMBER, FIRE, FLAME, GRASS, HEART, HIDE, LEAF, MOSS, PALM, PAVE, STONE, STRAW, TUSK, ab, fr, hy, mn, mx } = T;
 const R9 = (q: string): RGB[] => q.split(' ').map((h) => [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16)) as RGB);
@@ -47,10 +51,10 @@ export const leafColours = (): RGB[] => ownColours().slice(STRAW * 9, STRAW * 9 
 /** The hall's name as the corner of the screen has it. */
 export const NAME = 'The Broken Tusk';
 /** The middle of the clearing, where his fire burns (tiles of its map); how wide the map is. */
-export const MID = 46, WIDE = 88;
+export const MID = 46, WIDE = MW;
 /** A place told in the picture's dots from the middle, as tiles. */
 export const at = (sx: number, sy: number): [number, number] => [MID + (sx / 32 + sy / 16) / 2, MID + (sy / 16 - sx / 32) / 2];
-const FIRST = { x: MID + 0.4, y: MID + 17.5 };
+
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- what stands where
 type Hard = [number, number, number];
@@ -93,22 +97,23 @@ function standing(): Stood {
 }
 
 /** Its map: what is open, what one can walk on. */
-export function cityMap(): { w: number; h: number; tiles: number[]; walk: number[]; start: typeof FIRST; lies: number[] } {
-  const w = WIDE, tiles: number[] = [], walk: number[] = [], H = standing();
+export function cityMap(): { w: number; h: number; tiles: number[]; walk: number[]; start: { x: number; y: number }; lies: number[] } {
+  const w = MW, tiles: number[] = [], walk: number[] = [], H = standing();
   const own = new Set(H.camps.map((c) => Math.floor(c.at[1]) * w + Math.floor(c.at[0])));
   own.add(Math.floor(H.fire[1]) * w + Math.floor(H.fire[0]));
-  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
-    const x = i + 0.5, y = j + 0.5, o = open(x - MID, y - MID), X = (x - y) * 32, Y = (x + y - 2 * MID) * 16, free = o > 0.35;
+  for (let j = 0; j < MH; j++) for (let i = 0; i < w; i++) {
+    const x = i + 0.5, y = j + 0.5, o = allOpen(x, y), X = (x - y) * 32, Y = (x + y - 2 * MID) * 16, free = o > 0.35;
     tiles.push(free ? 1 : ab(X) < OX + 40 && Y > -OY - 40 && Y < PH - OY + 40 ? 2 : 0);
-    walk.push(free && !own.has(j * w + i) && !H.hard.some(([a, b, r]) => hy(mx(0, ab(a - x) - 0.5), mx(0, ab(b - y) - 0.5)) < r * 0.72) ? 1 : 0);
+    walk.push((isWay(x, y) ? W.wayWalk(x, y) : free) && !own.has(j * w + i) && !H.hard.some(([a, b, r]) => hy(mx(0, ab(a - x) - 0.5), mx(0, ab(b - y) - 0.5)) < r * 0.72) ? 1 : 0);
   }
-  return { w, h: w, tiles, walk, start: FIRST, lies: LIES };
+  return { w, h: MH, tiles, walk, start: START, lies: LIES };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- the ground
 /** (painted once, troll_city_ground.ts) */
 let painted: Ground | null = null;
 function floorSkin(px: number, py: number): void {
+  if (W.realWay(px, py)) { W.wayFloor(px, py, levelOf(px, py)); return; }
   const x = px - MID, y = py - MID, i = Math.floor((x - y) * 32) + GX, j = Math.floor((x + y) * 16) + GY;
   S.m = GRASS; S.v = -2.4;
   if (!painted || i < 0 || j < 0 || i >= GW || j >= GH) return;
@@ -116,7 +121,7 @@ function floorSkin(px: number, py: number): void {
 }
 /** The way of the light over the floor for each unit it falls: high noon; to the right, and a little away from the eye. */
 export const SUN: [number, number] = [0.16, -0.5];
-const SKIN: Skin = { water: PAVE, mist: HEART, floor: floorSkin, stone: () => {}, worked: [EARTH, EARTH], other: () => {}, ripple: () => 0, sky: () => 4, crisp: true, fine: true };
+const SKIN: Skin = { water: PAVE, mist: HEART, floor: floorSkin, stone: () => {}, worked: [EARTH, EARTH], other: () => {}, ripple: () => 0, sky: () => 4, crisp: true, fine: true, terrain: levelOf, nothing: LOW - 1, whole: true, spot: W.waySpot, way: (x, y) => W.wayLight(x, y) ?? SUN };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- the jungle laid round it
 /** The jungle's picture in the place's own colours: a dot's number, how near it is (troll_city_jungle.ts), and its own list of colours. */
@@ -170,14 +175,16 @@ let boxes: number[][] = [];
 const built = (sx: number, sy: number): boolean => boxes.some((b) => sx > b[0] && sx < b[2] && sy > b[1] && sy < b[3]);
 
 /** The city laid. */
-export function layCity(layout: Layout, J: Jungle): Laid {
+export function layCity(layout: Layout, J: Jungle, way: Floor | null = null): Laid {
   jungle = J;
+  if (way) W.giveFloor(way);
   painted ??= paintGround(SHRUBS, [104, -146]);
-  A.setLight(SUN[0], SUN[1], 6.2, -0.6, 5.8);
-  A.colours([...RAMPS, ...J.rows].map((tones, m): Stuff => ({ tones, steady: m === FIRE || m >= OWN_ROWS })), RAMPS[FIRE], (c) => c);
+  A.setLight(SUN[0], SUN[1], 6.2, LOW - 0.6, 5.8);
+  A.colours([...RAMPS, ...J.rows, W.WATER_TONES].map((tones, m): Stuff => ({ tones, steady: m === FIRE || (m >= OWN_ROWS && m < W.WATER) })), RAMPS[FIRE], (c) => c);
   A.begin({ ...layout, cut: layout.tiles.map(() => 0), height: null as any, stair: null as any }, SKIN, 0, undefined, () => [0, true]);
   const Q = standing();
   Q.still.forEach((p) => A.add(p));
+  W.wayStands().still.forEach((p) => A.add(p));
   boxes = Q.still.map(({ box: b }) => [(b[0] - b[4]) * 32, (b[0] + b[1] - 2 * MID) * 16 - b[5] * A.ZPX, (b[3] - b[1]) * 32, (b[3] + b[4] - 2 * MID) * 16]);
   A.lamp(MID, MID, 0.24, 1.4, 1);
   A.seal();

@@ -9,6 +9,9 @@ import type { Layout } from '../src/art/solid/world';
 import * as C from '../src/art/troll_city';
 import type { Jungle } from '../src/art/troll_city';
 import * as J from '../src/art/troll_city_jungle';
+import { GH, GW, paintWay } from '../src/art/troll_way_ground';
+import type { Floor } from '../src/art/troll_way_ground';
+import { LOW } from '../src/art/troll_way_plan';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
 export function cityJungle(): Jungle {
@@ -27,10 +30,25 @@ export function cityJungle(): Jungle {
   fs.renameSync(`${at}.${process.pid}`, at);
   return q;
 }
+/** The floor of the way to it, painted once and kept by what it was painted from. */
+export function cityWay(): Floor {
+  const sum = createHash('sha1');
+  for (const f of ['troll_way_ground.ts', 'troll_way_plan.ts', 'troll_city_ground.ts']) sum.update(fs.readFileSync(`src/art/${f}`));
+  const at = `${process.env.WS_JUNGLE ?? TMP}/troll_way_${sum.digest('hex').slice(0, 12)}.floor`, n = GW * GH;
+  if (!fs.existsSync(at)) {
+    const f = paintWay();
+    fs.mkdirSync(TMP, { recursive: true });
+    fs.writeFileSync(`${at}.${process.pid}`, deflateSync(Buffer.concat([Buffer.from(f.m.buffer), Buffer.from(f.wet.buffer), Buffer.from(f.v.buffer)]), { level: 1 }));
+    fs.renameSync(`${at}.${process.pid}`, at);
+  }
+  const b = inflateSync(fs.readFileSync(at));
+  return { m: new Uint8Array(b.subarray(0, n)), wet: new Uint8Array(b.subarray(n, 2 * n)), v: new Float32Array(new Uint8Array(b.subarray(2 * n, 6 * n)).buffer) };
+}
+void LOW;
 export function cityLayout(): Layout {
   const m = C.cityMap(), none = m.tiles.map(() => 0);
   const r = Math.floor(C.MID - 10);
-  return { depth: 9, seed: 1, w: m.w, h: m.h, title: { name: C.NAME, level: 'The Jungle' }, ways: null, body: null, tiles: m.tiles, variant: none, cut: none, height: null, walk: m.walk, low: none, stair: null, step: null, open: none, start: { ...m.start, fx: 0, fy: -1 }, boss: { x: m.lies[0], y: m.lies[1] },
+  return { depth: 9, seed: 1, w: m.w, h: m.h, title: { name: C.NAME, level: 'The Jungle' }, ways: null, body: null, tiles: m.tiles, variant: none, cut: none, height: null, walk: m.walk, low: none, stair: null, step: null, open: none, start: m.start, boss: { x: m.lies[0], y: m.lies[1] },
     rooms: [{ id: 0, x: r, y: r, w: 20, h: 20, kind: 'boss', path: 0 }], props: [], levers: [], packs: [], furnace: null, arena: null, channels: null, temple: null, heaps: null, doors: [], stairs: [], waypoint: null, hazards: [] } as unknown as Layout;
 }
 if (process.argv[1]?.includes('troll_city_files')) {

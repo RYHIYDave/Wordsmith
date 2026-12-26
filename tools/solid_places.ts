@@ -59,7 +59,7 @@ import { TOWN_DEEP } from '../src/art/town_deep';
 import { layCamp } from '../src/art/camp_anew';
 import { layRim } from '../src/art/rim_anew';
 import * as CITY9 from '../src/art/troll_city';
-import { cityJungle, cityLayout } from './troll_city_files';
+import { cityJungle, cityLayout, cityWay } from './troll_city_files';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -308,7 +308,7 @@ PLACES.quarry = {
 // (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle: its map and its jungle by tools/troll_city_files.ts; godot/scripts/jungle/troll_city.gd)
 PLACES.trollcity = {
   out: 'godot/assets/troll_city', layings: ['trollcity'], mist: 0, widest: 2048,
-  lay: () => CITY9.layCity(cityLayout(), cityJungle()), dot: CITY9.dot,
+  lay: () => CITY9.layCity(cityLayout(), cityJungle(), cityWay()), dot: CITY9.dot,
   // (no sky is ever seen, and no cloud)
   sky: { pictures: [['far', 8, 8, () => 1], ['clouds', 8, 8, () => 0], ['smoke', 320, 320, CITY9.smoke]], tones: () => ({ night: [[0, 0, 0], [10, 20, 40]], day: [[0, 0, 0], [10, 20, 40]] }), more: { moon: [0, -4000], skies: 0 } },
 };

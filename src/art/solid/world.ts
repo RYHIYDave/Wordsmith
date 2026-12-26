@@ -190,6 +190,9 @@ export type Skin = {
   landAt?: (i: number, j: number) => boolean;
   /** A PLACE WITHOUT WALLS (the fen): how high its ground is anywhere, in place of the map's tiles: ragged, sloping, going down under the water. */
   terrain?: (x: number, y: number) => number;
+  /** (`terrain`) what lies lower than this is nothing at all (-4 if not told); `whole`: it goes down to where its ground lies and is lit there as anywhere, no mist takes its foot; and how a place of the
+   *  game really lies, where its ground is built higher or lower than the game has it (the light under what moves: `floorAt`). */
+  nothing?: number; whole?: boolean; spot?: (x: number, y: number) => [number, number, number];
   /** WATER ONE SEES INTO: how high it stands, and the number of a dot of it: what lies under it there (its stuff, its tone, how deep; null: nothing
    *  near), what stands mirrored in it (a tone, -1 nothing), whether a shadow lies on it. 0: the open water, which Godot paints itself. */
   sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
@@ -358,7 +361,7 @@ export function seal(): void {
   if (skin.terrain) {
     // (a wide place, most of it nothing: how many tiles off the nearest is that holds anything, so that a line goes over it in few steps)
     const q = new Uint8Array(W * H).fill(200);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let any = cells[j * W + i] !== NONE; for (let b = 0; b <= 1 && !any; b++) for (let a = 0; a <= 1; a++) if (skin.terrain(i + a, j + b) > -4) any = true; if (any) q[j * W + i] = 0; }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let any = cells[j * W + i] !== NONE; for (let b = 0; b <= 1 && !any; b++) for (let a = 0; a <= 1; a++) if (skin.terrain(i + a, j + b) > (skin.nothing ?? -4)) any = true; if (any) q[j * W + i] = 0; }
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (const [a, b] of [[-1, 0], [-1, -1], [0, -1], [1, -1]]) if (i + a >= 0 && i + a < W && j + b >= 0) q[j * W + i] = mn(q[j * W + i], q[(j + b) * W + i + a] + 1);
     for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) for (const [a, b] of [[1, 0], [1, 1], [0, 1], [-1, 1]]) if (i + a >= 0 && i + a < W && j + b < H) q[j * W + i] = mn(q[j * W + i], q[(j + b) * W + i + a] + 1);
     idle = q;
@@ -698,7 +701,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
-  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (skin.terrain ? pz > skin.sea!.z : pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
+  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (skin.terrain ? pz > (skin.sea?.z ?? -99) : pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
   S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.wet = 0; S.through = 0; S.row = 0;
   const canal = CANAL > 0 && what === 1 && pz < -0.02 && pz > -CANAL - 0.05 && kindAt(Math.floor(px + nx * 0.1), Math.floor(py + ny * 0.1)) === 4;
   if (canal && up) return water(px, py, canalEdge(px, py), sx, sy, ground, pz, mirrored);
@@ -835,7 +838,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (skin.takes) return pack(S.m, ROW[S.m][1] === ROW[S.m][0] ? 0 : skin.takes(px, py, pz, nx, ny, nz, S.m), mx(0, v), 0, 0); // (no mixed tones: broad flat pieces)
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
-  if (pz < -0.12 && !well && !canal && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
+  if (pz < -0.12 && !skin.whole && !well && !canal && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
     const k = pz / FOOT;
     if (skin.footFire) {
       if (k > 0.99) return 0;
@@ -945,6 +948,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1 || (kind[j * W + i] !== 1 && kind[j * W + i] !== 4)) return [0, 0, 0];
   const canal = kind[j * W + i] === 4;
   if (skin.aim) turnLight(x, y);
+  if (skin.spot) { const [a, b, c] = skin.spot(x, y); if (skin.way) turnWay(a, b); return [sees(a, b, c + 0.08, 0, 0, 1) ? 1 : 0, 0, 0]; }
   if (skin.terrain) return [sees(x, y, 0.08, 0, 0, 1) ? 1 : 0, 0, 0];
   let warm = 0;
   for (const l of lcells[j * W + i]) { const q = Math.hypot(l.x - x, l.y - y, 1); if (q < l.r && !l.cold) warm += ((l.k * 1.6) / (1 + (q * q) / (l.fall === undefined ? 1.4 : l.fall + 0.3))) * mn(1, (l.r - q) / 0.9); }
