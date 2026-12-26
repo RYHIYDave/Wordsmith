@@ -39,7 +39,7 @@ func _up(ended: Dictionary, gone := 0) -> Node:
 		run["cls"] = c
 		run["cleared"] = ended[c]
 		run["way"] = int(ended[c]) + 1
-		run["level"] = 1 + int(ended[c])
+		run["level"] = maxi(M.loot.level, 1 + int(ended[c])) if c == ended.keys()[0] else 1 + int(ended[c])
 		if M._restored.is_empty():
 			M._restored = run
 		else:
@@ -242,7 +242,10 @@ func _check() -> void:
 # --- the film ------------------------------------------------------------------------------------------------------------------
 
 func _film() -> void:
-	M.loot.level = 21
+	# (a Warrior as he is after seventeen levels, main.gd trial_run: his level, his gear and words, his points spent; and some gold)
+	Save.restore_run(M, M.trial_run("warrior", 18))
+	M.loot.derive()
+	M.loot.gold = 1240
 	M.last_floor = 18
 	# (no lesson over the town: a test hero has none, guide.gd)
 	M.trial = 18
