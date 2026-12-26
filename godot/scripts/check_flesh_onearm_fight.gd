@@ -1096,6 +1096,39 @@ func _one(ai, what: String) -> void:
 			boss.life = 1.0
 			boss._die()
 			await _shoot(name, 9.0, every)
+		"last":
+			# (his great hand, the last of him, again and again: last:<which way from him the hero stands, 0 to 7>/<how far, tiles>[/<where he is killed, from the middle of the hall, x>/<y>])
+			var A := a1.split_floats("/")
+			await _to_act(ai, 3)
+			while ai.act != null:
+				await _tick()
+			boss.world = M._free_near(ai.hall + (Vector2(A[2], A[3]) if A.size() > 3 else Vector2.ZERO))
+			ai.gait = ""
+			ai.play(boss, "idle", 0.0, Vector2(1, 0))
+			near.call(Vector2.from_angle(A[0] * PI / 4.0) * A[1])
+			for k in 12:
+				await _tick()
+			boss.dead = true
+			var e = load("res://scripts/flesh_onearm_end.gd").new()
+			e.begin(ai, boss)
+			boss.mgr.perils.add_child(e)
+			e.t = 0.95
+			var was := [""]
+			for k in 33:
+				await _tick()
+			await _shoot(what.replace(":", "_").replace("/", "-"), 5.3, every, func(sec: float) -> void:
+				if was[0] != e.hand.what:
+					was[0] = e.hand.what
+					print("LAST %s: %5.2f s (%3d) %s, looks %d, %.2f from him" % [what, e.t, roundi(sec * 30.0), was[0], e.hand.side, e.hand.p.distance_to(h.world)]))
+			print("ONEARM LAST ", what, " landed ", (e.hand._b - e.hand._a).length(), " way ", e.hand._way.map(func(q): return (q - h.world).snapped(Vector2(0.01, 0.01))), " out at %.2f, the staff %s, near %s, the hand to him %.2f" % [e.hand.out_at, e.hand.staff, e.hand._near, e.hand.p.distance_to(h.world)])
+			for q in [e.him, e.arm, e]:
+				q.queue_free()
+			await _tick()
+			boss.dead = false
+			boss._dead_for = 0.0
+			ai.fallen = []
+			ai._no_waves()
+			boss.modulate.a = 1.0
 
 
 # --- HIS SIGNS, EVERY ONE -----------------------------------------------------------------------------------------------------------------------------------------------------------------------

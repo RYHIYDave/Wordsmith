@@ -301,6 +301,7 @@ func begin(dt: float) -> void:
 	super(dt)
 	lamps.clear()
 	under.clear()
+	cast.clear()
 	_n = 0
 
 
@@ -717,6 +718,7 @@ func _exit_tree() -> void:
 static func drop() -> void:
 	_own = null
 	_own_tex = null
+	load("res://scripts/flesh_last_hand.gd").drop()
 	load("res://scripts/flesh_heart_fx.gd").drop()
 
 
@@ -1003,9 +1005,13 @@ var _lines: Array = []
 var _sparks: Array = []
 ## (the shades of what flies, on the floor under it, for this picture: [where, how large in tiles, how dark 0 to 1])
 var under: Array = []
+## (and any other shade on the floor for this picture: [its corners on the screen, its colour])
+var cast: Array = []
 
 func _draw() -> void:
 	super()
+	for q in cast:
+		draw_colored_polygon(q[0], q[1])
 	for q in under:
 		for ring in [[1.0, 0.2], [0.72, 0.24]]:
 			var P := PackedVector2Array()

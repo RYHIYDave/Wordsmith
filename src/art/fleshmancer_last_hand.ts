@@ -76,7 +76,7 @@ function about(H: Hold, deg: number): Hold {
 export function rears(u: number, sh = -1, to = 0, yaw = 0): Hold {
   const s = sh < 0 ? 0 : 1, tr = (i: number): number => s * (Math.sin(sh * 2.4 + i * 2.1) + 0.6 * Math.sin(sh * 5.3 + i)), on = Math.max(0, to), high = 74 + 21 * on + 6 * Math.max(0, -to);
   const lean = told([[0, -7], [0.16, -17], [0.42, 48], [0.72, 104 + 4 * on], [1, high]], u) + 1.1 * tr(7), g = (lean * Math.PI) / 180, side = 0.022 * tr(3), H = palm([told([[0, -12], [0.16, -15], [0.45, -9], [1, -4]], u), 0, told([[0, 28], [0.16, 20], [0.45, 14], [0.75, 9], [1, 8.5]], u)], [Math.cos(g), side, Math.sin(g)], [-Math.sin(g), 0, Math.cos(g)], BIG_HAND + 4.5 * smooth((u - 0.1) * 1.3));
-  const off = smooth((u - 0.14) / 0.3), shut = told([[0, 0.5], [0.3, 0.62], [0.72, -0.14], [1, 0.1 - 0.06 * on]], u), sp = told([[0, 1], [0.35, 1.1], [0.72, 1.95], [1, 1.8]], u), each = [0.05, -0.03, 0.03, 0.11], hook = 26 * smooth((u - 0.66) / 0.34) * (1 - 0.45 * on);
+  const off = smooth((u - 0.14) / 0.3), shut = told([[0, 0.5], [0.3, 0.62], [0.72, -0.14], [1, 0.1 - 0.17 * on]], u), sp = told([[0, 1], [0.35, 1.1], [0.72, 1.95], [1, 1.8]], u), each = [0.05, -0.03, 0.03, 0.11], hook = 26 * smooth((u - 0.66) / 0.34) * (1 - 0.68 * on);
   const F = FEET.map((T, i) => { const A = inAir(H, i, i < 4 ? shut + each[i] * smooth((u - 0.6) / 0.4) + 0.04 * tr(i) : mixn(0.4, 0.04, smooth((u - 0.2) / 0.5)) + 0.03 * tr(4), sp, hook * [0.85, 0.7, 1, 1.25, 0.6][i]); return off >= 1 ? A : off <= 0 ? onTip(H, i, [T[0] - 5 * smooth(u / 0.16), T[1] * 0.95, 0]) : between(onTip(H, i, [T[0] - 5, T[1] * 0.95, 0]), A, off); });
   // (its stump goes down behind it, and is what it leans on)
   const lies = smooth((u - 0.2) / 0.45), N = neck(H, 1.1), D: V3[] = [H.w, [H.w[0] - 8, 0.5, 8.6], [H.w[0] - 15, 1, 8], [H.w[0] - 21, 1.5, 7.4]];
@@ -170,6 +170,8 @@ function fallen(R0: readonly Rod[], T: readonly number[]): Rod[][] {
       }
       for (let i = 0; i < n; i++) for (const j of [2 * i, 2 * i + 1]) { const r = R0[i].r * 1.05; if (p[j][2] < r) { p[j] = [p[j][0], p[j][1], r]; if (v[j][2] < 0) v[j] = [v[j][0] * 0.86, v[j][1] * 0.86, -v[j][2] * 0.12]; } }
     }
+    // (none is flung out of the heap: what would lie far off is drawn in)
+    for (let i = 0; i < n; i++) { const x = 0.5 * (p[2 * i][0] + p[2 * i + 1][0]) - C0[0], y = 0.5 * (p[2 * i][1] + p[2 * i + 1][1]) - C0[1], d = Math.hypot(x, y), k = Math.max(0, d - 25) * 14 * dt; if (k > 0) for (const j of [2 * i, 2 * i + 1]) p[j] = [p[j][0] - (k * x) / d, p[j][1] - (k * y) / d, p[j][2]]; }
   }
   out.push(shot()); return out;
 }
@@ -183,22 +185,27 @@ function rest(b: Solid7, nm: string, { Q, hinge }: Fin, k: number, sk: number, t
   const f = (d: number): number => Math.max(-0.1, to - d); S.push(row(f(0.55), 1.0), row(f(0.42), 1.17), row(f(0.3), 1.04), row(f(0.17), 1.22, 0.1), row(f(0.05), 1.06, 0.5));
   b.loft(nm, sk, S, { cap: [true, false], dk: (i) => (i === S.length - 3 ? -0.12 : 0) }); b.loft(`${nm}c`, cutOf(b), [S[S.length - 1], row(f(0.02), 0.7, 0.2), row(f(0.12), 0.45)], {});
 }
-/** A LUMP of it: heavy and soft, skin over its round back; one side of it, the way `f` on the floor, cut straight through: a pale rim, a tone of rose within. `R` its half length, `T` how it is tipped (its own up). */
-function lump(b: Solid7, nm: string, c: V3, R: number, high: number, f: V3, T: V3, sk: number, seed: number, sewn: boolean): void {
-  const F = fleshOf(b), nv = 14, up = T, x = norm(sub(f, mul(up, dot(f, up)))), y = cross(up, x), cut = 0.3, P = (g: number, h: number): V3 => { const w = Math.sqrt(Math.max(0, 1 - h * h)) * (1 + 0.16 * (hash(Math.round(g * 9), seed, 21) - 0.5)) * (h < 0.05 ? 0.94 : 1), q = Math.min(cut, Math.cos(g) * w); return at(c, x, q * R, y, Math.sin(g) * w * R * 1.12, up, h * high); };
-  const H0 = [0, 0.3, 0.6, 0.84, 0.98], rows = H0.map((h) => Array.from({ length: nv }, (_, j) => P((j / nv) * Math.PI * 2, h)));
-  for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < nv; j++) { const k = (j + 1) % nv, g0 = Math.cos((j / nv) * Math.PI * 2), g1 = Math.cos((k / nv) * Math.PI * 2); if (g0 > cut + 0.05 && g1 > cut + 0.05 && i < 3) continue; b.quad(nm, sk, rows[i][j], rows[i + 1][j], rows[i + 1][k], rows[i][k], 0.03 * (hash(i, j, seed) - 0.5)); }
-  { const t = at(c, up, high * 1.02, x, -0.1 * R), r = rows[rows.length - 1]; for (let j = 0; j < nv; j++) b.tri(nm, sk, t, r[(j + 1) % nv], r[j]); }
+/** A PIECE of it: heavy and soft, skin over its humped back, torn all round its foot; one side of it, the way `f` on the floor, cut straight through: a pale rim, a tone of rose within. `R` its half length, `T` how it
+ *  is tipped (its own up); `two`: how large a second hump it has beside the first, and to which side. */
+function lump(b: Solid7, nm: string, c: V3, R: number, high: number, f: V3, T: V3, sk: number, seed: number, sewn: boolean, two: number): void {
+  const F = fleshOf(b), nv = 16, up = T, x = norm(sub(f, mul(up, dot(f, up)))), y = cross(up, x), cut = 0.34, own = (k: number, j: number): number => hash(k, j, seed) - 0.5;
+  // (how far it goes to the side at `v` of its length, how high it is there: two humps, a fold between them)
+  const hump = (v: number): number => { const s = Math.sign(two || 1), k = Math.abs(two), a = Math.sqrt(Math.max(0, 1 - ((v + 0.3 * s * k) / (1 - 0.18 * k)) ** 2)), e = k * Math.sqrt(Math.max(0, 1 - ((v - 0.62 * s) / 0.42) ** 2)); return Math.max(a * (1 - 0.1 * k), e * 0.72, 0); };
+  const G = Array.from({ length: nv }, (_, j) => (j / nv) * Math.PI * 2), foot = G.map((g, j) => 1.06 + (j % 2 ? 0.2 : -0.07) + 0.16 * own(j, 21)), H0 = [0, 0.22, 0.55, 0.82, 0.97];
+  const P = (g: number, j: number, h: number, k: number): V3 => { const w = Math.sqrt(Math.max(0, 1 - h * h)) * (k === 0 ? foot[j] : 1), v = Math.sin(g) * w, q = Math.min(cut, Math.cos(g) * w); return at(c, x, q * R, y, v * R * 1.18, up, k === 0 ? 0.2 : h * high * (0.35 + 0.65 * hump(Math.max(-0.96, Math.min(0.96, v))))); };
+  const rows = H0.map((h, k) => G.map((g, j) => P(g, j, h, k)));
+  for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < nv; j++) { const k = (j + 1) % nv; if (Math.cos(G[j]) > cut + 0.05 && Math.cos(G[k]) > cut + 0.05 && i < 3) continue; b.quad(nm, sk, rows[i][j], rows[i + 1][j], rows[i + 1][k], rows[i][k], (i === 0 ? -0.05 : 0.02) + 0.05 * own(i, j)); }
+  { const t = at(c, up, high * (0.35 + 0.65 * hump(0)) * 1.0, x, -0.1 * R), r = rows[rows.length - 1]; for (let j = 0; j < nv; j++) b.tri(nm, sk, t, r[(j + 1) % nv], r[j]); }
   // (the cut: its outline, and a smaller one within)
-  const E = (k: number, off: number): V3[] => { const w = Math.sqrt(1 - cut * cut) * 1.12, pts: V3[] = []; for (let i = 0; i <= 8; i++) { const v = -1 + (2 * i) / 8, z = Math.sqrt(Math.max(0, 1 - v * v)) * 0.94; pts.push(at(c, x, cut * R + off, y, v * w * R * k, up, (0.05 + z * 0.9 * k) * high)); } return pts; }, O = E(1, 0.15), I = E(0.76, 0.35), m0 = at(c, x, cut * R + 0.3, up, 0.02 * high), K = cutOf(b);
-  for (let i = 0; i < 8; i++) { b.quad(`${nm}r`, F.skin[2], O[i], I[i], I[i + 1], O[i + 1], 0.04); b.tri(`${nm}c`, K, m0, I[i + 1], I[i], -0.03); }
+  const E = (k: number, off: number): V3[] => { const w = Math.sqrt(1 - cut * cut) * 1.18, pts: V3[] = []; for (let i = 0; i <= 10; i++) { const v = -1 + i / 5, z = Math.sqrt(Math.max(0, 1 - v * v)) * (0.35 + 0.65 * hump(v * 0.94)) * (1 + 0.1 * own(i, 31)); pts.push(at(c, x, cut * R + off, y, v * w * R * k, up, (0.03 + z * 0.93 * k) * high)); } return pts; }, O = E(1, 0.15), I = E(0.8, 0.35), m0 = at(c, x, cut * R + 0.3, up, 0.02 * high), K = cutOf(b);
+  for (let i = 0; i < 10; i++) { b.quad(`${nm}r`, F.skin[2], O[i], I[i], I[i + 1], O[i + 1], 0.04); b.tri(`${nm}c`, K, m0, I[i + 1], I[i], -0.03); }
   // (the seam it was sewn on by, over its back beside the cut)
-  if (sewn) for (let k = 0; k < 3; k++) { const v = (k - 1) * 0.5 + 0.12 * (hash(k, 4, seed) - 0.5), h = Math.sqrt(1 - v * v - 0.02), p = at(c, x, -0.06 * R, y, v * R * 1.05, up, h * high * 0.98); stitch(b, F.thread, p, norm(at(x, y, 0.4 * (hash(k, 2, seed) - 0.5))), norm(at(up, y, v)), 2.3, 0.6); }
+  if (sewn) for (let k = 0; k < 3; k++) { const v = (k - 1) * 0.42 + 0.1 * own(k, 4), h = Math.sqrt(1 - v * v - 0.02), p = at(c, x, -0.06 * R, y, v * R * 1.1, up, h * high * (0.35 + 0.65 * hump(v)) * 0.99); stitch(b, F.thread, p, norm(at(x, y, 0.4 * own(k, 2))), norm(at(up, y, v)), 2.3, 0.6); }
 }
-/** Its few large pieces: where each sits on the hand, where it comes to lie, when it goes (seconds after the fire is out), how large, how high, how its cut side is turned from who looks on, whose skin, whether sewn. */
-const PIECES: readonly { p: V3; to: V3; t: number; R: number; high: number; g: number; sk: number; sewn: boolean }[] = [
-  { p: [0.95, 0.28, 0.05], to: [27, -18, 0], t: 0.13, R: 8.5, high: 10, g: 0.45, sk: 0, sewn: false }, { p: [0.95, -0.28, 0.05], to: [24, 18, 0], t: 0.16, R: 9.5, high: 11, g: -0.5, sk: 1, sewn: false },
-  { p: [0.5, 0.3, 0.08], to: [-3, -25, 0], t: 0.21, R: 10.5, high: 12.5, g: 0.3, sk: 0, sewn: true }, { p: [0.42, -0.2, 0.05], to: [-8, 23, 0], t: 0.24, R: 10, high: 12, g: -0.35, sk: 2, sewn: false }, { p: [-0.25, 0, 0], to: [-29, -5, 0], t: 0.27, R: 8.5, high: 10, g: 0.65, sk: 1, sewn: false },
+/** Its few large pieces: where each sits on the hand, where it comes to lie, when it goes (seconds after the fire is out), how large, how high, how its cut side is turned from who looks on, whose skin, whether sewn, its second hump. */
+const PIECES: readonly { p: V3; to: V3; t: number; R: number; high: number; g: number; sk: number; sewn: boolean; two: number }[] = [
+  { p: [0.95, 0.28, 0.05], to: [27, -18, 0], t: 0.13, R: 8.5, high: 9.5, g: 0.5, sk: 0, sewn: false, two: 0 }, { p: [0.95, -0.28, 0.05], to: [24, 18, 0], t: 0.16, R: 10, high: 11, g: -1.35, sk: 1, sewn: false, two: -0.8 },
+  { p: [0.5, 0.3, 0.08], to: [-3, -26, 0], t: 0.21, R: 11.5, high: 13, g: 0.35, sk: 0, sewn: true, two: 0.95 }, { p: [0.42, -0.2, 0.05], to: [-8, 24, 0], t: 0.24, R: 11, high: 12, g: 2.2, sk: 2, sewn: true, two: 0.7 }, { p: [-0.25, 0, 0], to: [-29, -5, 0], t: 0.27, R: 8.5, high: 9.5, g: 1.1, sk: 1, sewn: false, two: -0.6 },
 ];
 /** THE FLESH SLIDES OFF IT, `t` seconds after the fire is out; under it its bones; `left`: how much of what has fallen is still there (it withers). */
 export const SLIDES = 0.46;
@@ -210,7 +217,7 @@ export function slides(b: Solid7, m: PropStuffs, H: Hold, t: number, seen: V3, R
     const u = clamp((t - q.t) / 0.2), p0 = H.P(q.p[0], q.p[1], q.p[2]), slip = clamp((t - q.t + 0.07) / 0.07), big = mixn(0.62, 1, left) * (0.85 + 0.15 * u), away = norm([q.to[0] - p0[0], q.to[1] - p0[1], 0], [1, 0, 0]);
     // (against the hand it stands on its edge; it tips over as it falls, and lies, flatter)
     const c: V3 = [mixn(p0[0], q.to[0], u ** 0.8), mixn(p0[1], q.to[1], u ** 0.8), Math.max(0, mixn(p0[2] - 3 * slip * (1 - u), 0, u * u))], stand = (1 - smooth(u * 1.15)) * 1.1, T = norm(at(mul(UP, Math.cos(stand)), away, Math.sin(stand))), ca = Math.cos(q.g), sa = Math.sin(q.g), f: V3 = [seen[0] * ca - seen[1] * sa, seen[0] * sa + seen[1] * ca, 0];
-    lump(b, `lump${i}`, c, q.R * big * (1 + 0.08 * u), q.high * mixn(0.5, 1, left) * (1 - 0.2 * u), f, T, F.skin[left < 0.6 ? 3 : q.sk], i * 7 + 1, q.sewn);
+    lump(b, `lump${i}`, c, q.R * big * (1 + 0.08 * u), q.high * mixn(0.5, 1, left) * (1 - 0.2 * u), f, T, F.skin[left < 0.6 ? 3 : q.sk], i * 7 + 1, q.sewn, q.two);
   });
   // (its palm is whole till the pieces go)
   if (t < 0.13) back(b, 'handback', F.skin[0], H.P);

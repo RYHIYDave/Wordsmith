@@ -73,7 +73,10 @@ func walk_list() -> String:
 
 func next_lists() -> Array:
 	if phase >= 3:
-		return ["idle", "off", "walk", "halt", "swing", "flame", "flameout", "knock", "lever", "slam"] + (["ends"] if m_ != null and is_instance_valid(m_) and m_.life < m_.max_life * 0.12 else [])
+		var dies: bool = m_ != null and is_instance_valid(m_) and m_.life < m_.max_life * 0.12
+		if dies:
+			preload("res://scripts/flesh_last_hand.gd").fetch()
+		return ["idle", "off", "walk", "halt", "swing", "flame", "flameout", "knock", "lever", "slam"] + (["ends", "staffL", "staffB"] if dies else [])
 	return super() + (["cut"] if phase == 2 and m_ != null and is_instance_valid(m_) and m_.life < m_.max_life * 0.42 else [])
 
 

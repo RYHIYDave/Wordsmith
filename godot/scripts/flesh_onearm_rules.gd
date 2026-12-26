@@ -84,11 +84,12 @@ var _path: Array = []
 
 
 ## HIS SOUNDS: flesh4_<name>_<take>.mp3, his own on one arm (docs/audit/2026-12-25/sounds/flesh_arm/HOW.md); what has none yet is borrowed, softly.
-const OWN := {"step": "plant", "turns": "turn", "arm_goes": "loose", "body_drops": "back"}
+const OWN := {"step": "plant", "turns": "turn", "arm_goes": "loose", "body_drops": "back", "hand_comes": "plant"}
 const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.6], "arm_goes": ["haymaker", -5.0, 0.55], "body_drops": ["slam", -15.0, 0.7]}
 ## (what is still to be made: till its file is there, this one; and what is not even here is silent till then)
 const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "topples": "arm_goes", "cut_off": "cut", "arm_lands": "topples", "grabs": "drag", "draws": "breath", "flame_up": "fire", "blows_back": "crush",
-	"seam": "shakes", "robe": "body_drops", "flame": "fire", "knocks": "rib_down", "skulls_up": "rib_off", "skull_flies": "dead_blow", "skull_bursts": "body", "drives": "rib_down", "ribs_break": "ribs", "ribs_shut": "slap", "slams": "slap"}
+	"seam": "shakes", "robe": "body_drops", "flame": "fire", "knocks": "rib_down", "skulls_up": "rib_off", "skull_flies": "dead_blow", "skull_bursts": "body", "drives": "rib_down", "ribs_break": "ribs", "ribs_shut": "slap", "slams": "slap",
+	"nails": "grabs", "rears": "leap_off", "slides": "slips", "bones_fall": "thrown_lands", "staff_falls": "knocks"}
 
 
 ## (HIS SMALL SOUNDS GIVE WAY: the fingers dragged, a turn, the hand planted, his feet, how staff and knee catch him are not heard where so many of his have been in the last ten seconds; or he would be heard
