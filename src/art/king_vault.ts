@@ -14,11 +14,13 @@ export type Hole = { u: number; z: number; ru: number; rz: number; s: number };
 /** A barred window: half its width, its foot, its springing, how high its head rises over that, how many bars up and across. */
 export type Window = { u: number; r: number; z0: number; z1: number; rise: number; bars: number; across: number };
 /** `p`: the wall's face toward the room (x = p); from u0 to u1 along it; `from`: how high the wall is it stands on; `top(u)`: how high it still stands itself. */
-export type Vault = { p: number; u0: number; u1: number; from: number; top: (u: number) => number; holes: Hole[]; windows: Window[]; room: number; stuffs: { stone: number; iron: number; root: number; sky: number }; course: (u: number, z: number, left: boolean) => number };
+export type Vault = { p: number; u0: number; u1: number; from: number; top: (u: number) => number; holes: Hole[]; windows: Window[]; room: number; /** (a way through the wall under it, from and to: so high it stays free) */ over?: [number, number, number]; stuffs: { stone: number; iron: number; root: number; sky: number }; course: (u: number, z: number, left: boolean) => number };
 
 const THICK = 0.34, ROUND = 9, SHARP = 3.2;
 /** How far it has bent in over the room at a height: upright on the wall's head, then round. */
 const bend = (z: number, from: number): number => (z < from ? 0 : ROUND - Math.sqrt(mx(0.5, ROUND * ROUND - (z - from) * (z - from))));
+/** Where the vault is at a height. */
+export const vaultAt = (p: number, from: number, z: number): number => p - 0.5 + bend(z, from);
 /** What the eye needs free behind the wall (tiles) for something so high on it to hide no floor. */
 export const needs = (z: number, from: number): number => 0.5 + A.K * z - bend(z, from);
 /** THE GREAT RIB'S OWN LINE: a pointed arch from the wall's head up; below 0 under it. */
@@ -38,7 +40,8 @@ const windowAt = (w: Window, u: number, z: number): number => mx(w.z0 - z, z > w
 
 /** Stands it there with its light; gives where that comes in, for godot: x, along the wall, height, half its width, half its height, the wall's face. */
 export function vault(V: Vault): number[][] {
-  const { p, from } = V, X = (z: number): number => p - 0.5 + bend(z, from), low = from - 0.9;
+  const { p, from } = V, X = (z: number): number => p - 0.5 + bend(z, from), low0 = from - 0.9;
+  const lowAt = (u: number): number => (V.over && u > V.over[0] && u < V.over[1] ? V.over[2] : low0);
   const M = V.stuffs, st = V.room >= 0;
   type Put = Omit<Parameters<typeof A.add>[0], 'stand' | 'tag' | 'd'>;
   const put = (o: Put, u: number, dd = 0): void => { A.add(st ? { ...o, stand: true, tag: V.room * 2 + 2, d: p + u + dd - 0.4 } : o); };
@@ -68,15 +71,16 @@ export function vault(V: Vault): number[][] {
     return d;
   };
   const wall: F3 = (x, y, z) => {
-    let e = mx(ab(x - X(z)) - THICK, low - z);
+    let e = mx(ab(x - X(z)) - THICK, low0 - z);
     if (e > 0.6) return e * 0.7;
+    if (V.over) e = mx(e, mn(V.over[2] - z, y - V.over[0], V.over[1] - y));
     e = mx(e, blocks(y, z));
     for (const w of V.windows) e = mx(e, -windowAt(w, y, z));
     return e * 0.7;
   };
   along(V.u0, V.u1, (a, b) => {
     let t = from; for (let q = a - 0.5; q <= b + 0.5; q += 0.25) t = mx(t, V.top(q) + 0.5);
-    return { f: wall, m: M.stone, v: (_x, y, z) => V.course(y, z, true), box: [p - 1, a, low, X(t) + 0.45, b, t] };
+    return { f: wall, m: M.stone, v: (_x, y, z) => V.course(y, z, true), box: [p - 1, a, low0, X(t) + 0.45, b, t] };
   });
   for (const w of V.windows) {
     // its frame, its sill, its bars
@@ -88,7 +92,7 @@ export function vault(V: Vault): number[][] {
   for (const h of V.holes) {
     // THE GREAT RIB still stands over it, though the web between is gone
     const t = h.z + h.rz + 0.5;
-    along(h.u - h.ru - 0.5, h.u + h.ru + 0.5, (a, b) => ({ f: (x, y, z) => mx(ab(archAt(h, y, z)) - 0.2, ab(x - X(z) - 0.2) - 0.44, low + 0.7 - z) * 0.6, m: M.stone, v: (_x, y, z) => (ab((((y + z * 0.7) / 0.62 + 40) % 1) - 0.5) > 0.44 ? -1.1 : 0), box: [p - 1, a, low + 0.7, X(t) + 1, b, t] }), 0.03);
+    along(h.u - h.ru - 0.5, h.u + h.ru + 0.5, (a, b) => ({ f: (x, y, z) => mx(ab(archAt(h, y, z)) - 0.2, ab(x - X(z) - 0.2) - 0.44, mx(low0 + 0.7, lowAt(y)) - z) * 0.6, m: M.stone, v: (_x, y, z) => (ab((((y + z * 0.7) / 0.62 + 40) % 1) - 0.5) > 0.44 ? -1.1 : 0), box: [p - 1, a, low0 + 0.7, X(t) + 1, b, t] }), 0.03);
     // THE NIGHT BEHIND IT: a cloud with the moon in it, torn at its rim, darker outward until it is the night itself
     const cloud = (u: number, z: number): number => archAt(h, u, z) + (st ? -0.1 : -0.9 + (noise(u * 0.7 + z * 0.4, z * 1.5, 73) - 0.5) * 1.5), c = h.z + h.rz + (st ? 0 : 1.8), o = st ? 0 : 1.8;
     along(h.u - h.ru - o, h.u + h.ru + o, (a, b) => ({
@@ -98,7 +102,7 @@ export function vault(V: Vault): number[][] {
   }
   for (const w of V.windows) along(w.u - w.r - 0.1, w.u + w.r + 0.1, (a, b) => ({ f: (x, y, z) => mx(ab(x - X(z) + THICK + 0.1) - 0.02, windowAt(w, y, z)) * 0.7, m: M.sky, clear: true, box: [p - 1.2, a, w.z0, X(w.z1 + w.rise), b, w.z1 + w.rise], paint: (_x, y, z) => { const n = noise(y * 0.6 + z * 0.3, z * 1.2, 71); A.S.glow = n > 0.66 ? 5 : n > 0.45 ? 6 : 7; } }), -0.02);
   // THE LIGHT: along its way back from a spot, where it comes through
-  const cross = (x: number, y: number, z: number): [number, number, number] => { let s = 0; for (let i = 0; i < 9; i++) s += (x - A.AX * s - X(z + s)) / (A.AX + 0.75); return [y - A.AY * s, z + s, s]; };
+  const cross = (x: number, y: number, z: number): [number, number, number] => { let s = 0; for (let i = 0; i < 9; i++) { const h = mx(0, z + s - from); s += (x - A.AX * s - X(z + s)) / (A.AX + h / Math.sqrt(mx(4, ROUND * ROUND - h * h))); } return [y - A.AY * s, z + s, s]; };
   // (from the floor: how far up along it depends on x alone)
   const ups = new Map<number, number>(), floor = (x: number, y: number): [number, number] => { let s = ups.get(x); if (s === undefined) ups.set(x, (s = cross(x, 0, 0)[2])); return [y - A.AY * s, s]; };
   const tops = new Map<number, number>(), topOf = (u: number): number => { const k = Math.round(u * 16); let t = tops.get(k); if (t === undefined) tops.set(k, (t = V.top(k / 16))); return t; };
@@ -110,6 +114,8 @@ export function vault(V: Vault): number[][] {
     x0: p - 1 + A.AX * (from - 0.5), x1: X(zt + 1) + 1 + A.AX * (zt + 1), y0: V.u0 - 1 + A.AY * (zt + 1), y1: V.u1 + 1 + A.AY * (from - 0.5),
     f: (x, y) => { const [u, z] = floor(x, y); return z > from - 0.5 && ((z < topOf(u) + 1.2 && u > V.u0 - 0.8 && u < V.u1 + 0.8) || V.holes.some((h) => archAt(h, u, z) < 0.8)); },
     hull: (x, y) => { const [u, z] = floor(x, y); return z > from && seen(u, z); }, whole: true,
+    // (inside the vault only; and nothing of it over a floor that lies behind it)
+    air: (x, y, z, px) => px > p - 1.05 && x > X(z) + 0.2,
     to: (x, y, z) => { const [u, h, s] = cross(x, y, z); return s < THICK + 0.25 ? 40 : inn(u, h) ? s * Math.hypot(A.AX, A.AY, 1) + 1.5 : -1; },
   });
   return [...V.holes.map((h) => [X(h.z), h.u, h.z, h.ru, h.rz, p]), ...V.windows.map((w) => { const z = (w.z0 + w.z1 + w.rise * 0.7) / 2; return [X(z), w.u, z, w.r, z - w.z0, p]; })];
@@ -139,7 +145,7 @@ export function rootIn(x: number, y: number, z: number, r: number, s: number, ba
       if (d < 3 && h2(i, sd, 4) < 0.6) go(x, y, z, r * 0.62, (h2(i, sd, 5) < 0.5 ? -1 : 1) * (0.7 + h2(i, sd, 6)), sd * 7 + i + 1, d + 1);
     }
   };
-  L.push({ a: [x - 0.9, y + 0.5, z + 0.1], b: [x, y, z], ra: r * 0.9, rb: r });
+  L.push({ a: [x - 0.35, y - 0.9, z - 0.1], b: [x, y, z], ra: r * 0.9, rb: r });
   go(x, y, z, r, 0.2, s, 0);
   const lo = [0, 1, 2].map((i) => mn(...L.map((l) => mn(l.a[i], l.b[i]))) - 0.25), hi = [0, 1, 2].map((i) => mx(...L.map((l) => mx(l.a[i], l.b[i]))) + 0.25);
   A.add({ f: (a, b, c) => limbs(L, a, b, c), m: bark, box: [...lo, ...hi], ...more, d: x + y - 0.5 });

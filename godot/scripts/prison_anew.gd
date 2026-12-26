@@ -5,6 +5,9 @@ extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/prison_anew/"
 
+## THE VAULT'S PIECES OVER A WALL WITH ANOTHER ROOM CLOSE BEHIND IT (src/art/king_vault.ts `room`): there only while he is in the room they light, so that
+## they never hide the one behind. By the room's number: its pieces, and how much of them is there.
+var _vaults := {}
 var _swing := Vector2.ZERO
 var _chain: Node2D
 var _chain_shade: Node2D
@@ -14,6 +17,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
 	deep_far = [0.5, Vector2(342, 61)]
 	deep_near = [0.26, Vector2(-188, 123)]
+	dust_high = 7.5
+	dust_much = 150
 	await super(place, back, floor_layer)
 	var s: Dictionary = head["more"]["swing"]
 	_swing = Vector2(s["x"], s["y"])
@@ -27,8 +32,45 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_cast.add_child(_chain_shade)
 
 
+## (what stands comes and goes by its own modulate)
+func _materials() -> void:
+	super()
+	_stand_mat = _mat(STANDS.replace("varying flat int live;", "varying flat int live;\nvarying flat float there;").replace("live = COLOR.r", "there = COLOR.a; live = COLOR.r").replace(".rgb, a);", ".rgb, a * there);"))
+
+
+func _piece(p: Array, on: Node2D) -> Sprite2D:
+	var s: Sprite2D = super(p, on)
+	if on == stands and p.size() > 7 and int(p[7]) > 1:
+		var r := (int(p[7]) >> 1) - 1
+		if not _vaults.has(r):
+			_vaults[r] = {"there": 0.0, "of": []}
+		_vaults[r]["of"].append(s)
+		s.modulate.a = 0.0
+		s.visible = false
+	return s
+
+
+func _vaults_go(dt: float) -> void:
+	for r in main.map.rooms:
+		var v = _vaults.get(int(r["id"]))
+		if v == null:
+			continue
+		var x: float = hero.world.x - float(r["x"])
+		var y: float = hero.world.y - float(r["y"])
+		var here := x > -0.3 and y > -0.3 and x < float(r["w"]) + 0.6 and y < float(r["h"]) + 0.6
+		var k: float = move_toward(v["there"], 1.0 if here else 0.0, dt / 0.35)
+		if k == v["there"]:
+			continue
+		v["there"] = k
+		for s in v["of"]:
+			s.visible = k > 0.0 and not rests
+			s.modulate.a = k
+
+
 func _process(dt: float) -> void:
 	super(dt)
+	if not _vaults.is_empty() and hero != null and is_instance_valid(hero) and main != null and main.map != null:
+		_vaults_go(dt)
 	if _chain == null or hero == null or not is_instance_valid(hero):
 		return
 	var near: bool = hero.world.distance_squared_to(_swing) < 700.0

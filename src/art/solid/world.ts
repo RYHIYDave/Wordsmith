@@ -224,7 +224,9 @@ export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: n
   /** AN OPENING IN A WALL (openings.ts `gate`): how far along the light's way it is from a place: the light is followed no further, below 0 it does not fall there. */
   to?: (x: number, y: number, z: number) => number;
   /** The air in its light is one body as wide as the opening, not cut into blades. */
-  whole?: boolean };
+  whole?: boolean;
+  /** Whether the air at (x, y, z) is in its light, seen before something at (px, py): asked only where the mask says so (all of it is if not told). */
+  air?: (x: number, y: number, z: number, px: number, py: number) => boolean };
 
 export let W = 0, H = 0;
 let CANAL = 0, rowsToo = false;
@@ -347,6 +349,7 @@ const over = (b: { x0: number; y0: number; x1: number; y1: number }, g: number, 
 };
 const MG = 32;
 let mask: Uint8Array, owner: Uint16Array | null = null, mw = 0, mh = 0; // (1 open; 2 the air's shafts: within an opening's own edge, cut into blades)
+let airs = false;
 let way = 1e9; // (how far off the opening is that the last place asked after gets its light by, where one says so)
 /** All stood and all openings known: the lists by tile, and the light's mask (32 to a tile). */
 export function seal(): void {
@@ -371,6 +374,7 @@ export function seal(): void {
     idle = q;
   }
   if (skin.sky) return;
+  airs = openings.some((h) => h.air);
   mw = W * MG; mh = H * MG; mask = new Uint8Array(mw * mh); owner = openings.some((h) => h.from || h.to) ? new Uint16Array(mw * mh) : null;
   for (const [n, h] of openings.entries()) for (let j = mx(0, Math.floor(h.y0 * MG)); j < mn(mh, h.y1 * MG); j++) for (let i = mx(0, Math.floor(h.x0 * MG)); i < mn(mw, h.x1 * MG); i++)
   {
@@ -848,7 +852,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     let air = 0;
     const st = skin.airStep ?? 0.09;
     const fx = px + WX * pz, fy = py + WY * pz; // (its place on the mask, and how that goes as the eye's line rises)
-    for (let h = 0.15; h < (skin.airTop ?? 4.6) - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) air += within(fx + (K + WX) * h, fy + (K + WY) * h);
+    for (let h = 0.15; h < (skin.airTop ?? 4.6) - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) { const c = within(fx + (K + WX) * h, fy + (K + WY) * h); if (c && airs) { const q = openings[owner![Math.floor((fy + (K + WY) * h) * MG) * mw + Math.floor((fx + (K + WX) * h) * MG)]]; if (q.air && !q.air(px + K * h, py + K * h, pz + h, px, py)) continue; } air += c; }
     const thick = air * st;
     if (!lit && skin.airSteps) v += skin.airSteps.find((q) => thick > q[0])?.[1] ?? 0;
     else if (!lit) v += thick > 1.7 && !skin.airOne ? 1.7 : thick > 0.35 ? 1.0 : 0;
