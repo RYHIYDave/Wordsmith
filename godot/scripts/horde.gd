@@ -161,6 +161,13 @@ func told() -> Dictionary:
 	return out
 
 
+const Shore := preload("res://scripts/shore/ship_shore.gd")
+var ashore := false
+## The ways out of the place it is in.
+func _here() -> Array:
+	return ["wreck"] if ashore else PLACE[depth]
+
+
 # --- laid with the floor ---
 
 static func lay(main_, monsters, map_, seed: int) -> void:
@@ -170,6 +177,7 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h.map = map_
 	monsters.horde = h
 	h._heads.resize(map_.w * map_.h)
+	preload("res://scripts/crowd_bars.gd").over(monsters)
 	h.depth = int(map_.depth)
 	var as_n: int = main_.PortalRun.other_level(main_, h.depth)
 	h.grade = as_n if as_n > 0 else h.depth
@@ -177,6 +185,11 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h.own = WayFolk.crowds(main_)
 	if not h.own.is_empty():
 		kind = str(h.own["crowds"][0]["kind"])
+	# (THE WAY TO THE LAST MOORING, off: ship's rats, out from behind the wrecks; its own packs all stay, and five crowds, not floor 3's
+	# three: shore/ship_shore.gd WAY)
+	h.ashore = Shore.files() == "mooring" and Shore.on() and main_.prison_anew is Object and main_.prison_anew.get_script() == Shore
+	if h.ashore:
+		kind = "rat"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("horde %d %d" % [seed, h.depth])
 	h.dice.seed = hash("horde comes %d %d" % [seed, h.depth])
@@ -223,7 +236,7 @@ func _flood(from: Vector2) -> PackedInt32Array:
 
 ## (TURNED) Some of a floor's plain packs taken off whole: what they gave comes with the rabble. The experience taken.
 func _turn_packs(rng: RandomNumberGenerator) -> float:
-	var share := float(TURNED.get(depth, 0.0)) if own.is_empty() else 0.0
+	var share := float(TURNED.get(depth, 0.0)) if own.is_empty() and not ashore else 0.0
 	if share <= 0.0:
 		return 0.0
 	var packs := {}
@@ -309,7 +322,7 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 			if grade <= int(r["to"]):
 				row = r
 				break
-	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)))
+	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)) if not ashore else 5)
 	print_verbose("HORDE floor %d: %d steps to its boss" % [depth, way.size()])
 	var a := 16
 	var b := way.size() - 28
@@ -337,6 +350,9 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 				for c in crowds:
 					if p.distance_to(c["at"]) < 13.0:
 						open -= 200.0
+				# (where the wreckers' row turns its heads there is quiet)
+				if ashore and p.distance_to(Shore.QUIET) < 11.0:
+					open -= 200.0
 				if open > best:
 					best = open
 					spot = p
@@ -359,7 +375,7 @@ func _gated(i: int) -> bool:
 
 ## The shapes the place gives a crowd at `p`: a ring only where they can come out all round, sleepers where there is what to lie in.
 func _shapes(p: Vector2) -> Array:
-	var how: String = PLACE[depth][0]
+	var how: String = _here()[0]
 	var out: Array = ["stream", "waves", "caller"]
 	if depth == 1:
 		return ["stream"]
@@ -396,7 +412,7 @@ func _open(p: Vector2) -> float:
 			if map.walkable(int(p.x) + x, int(p.y) + y):
 				c += 1.0
 	# (what stands tall below a place on the screen stands before it: it wants open ground there)
-	if PLACE[depth][0] in ["wood", "corn"]:
+	if _here()[0] in ["wood", "corn"]:
 		for k in range(1, 8):
 			for x in [-1, 0, 1]:
 				if not map.walkable(int(p.x) + k + x, int(p.y) + k - x):
@@ -642,6 +658,8 @@ func leave(m) -> void:
 		var t := AtlasTexture.new()
 		t.atlas = f["tex"].atlas
 		t.region = Rect2(f["tex"].region.position + r.position, r.size)
+		if f["tex"].has_meta(&"ink_list"):
+			t.set_meta(&"ink_list", f["tex"].get_meta(&"ink_list"))
 		Looks.ink(m, b)
 		Ink.wear(b, t)
 		b.flip_h = f["flip"]
@@ -892,6 +910,8 @@ func _art(d: Dictionary):
 		if drawn != figure and not mgr._info.has(drawn):
 			mgr._info[drawn] = mgr.Crawler.lists_of(mgr._info[figure]) if drawn == mgr.Crawler.DRAWN else mgr.redrawn_lists(drawn)
 		mgr._figures[figure] = mgr.BakedFigure.new(mgr._figures_dir, drawn, mgr._info, false, true)
+		if not own.is_empty() and drawn == mgr.Crawler.DRAWN:
+			mgr.Junglefolk.in_jungle(mgr._figures[figure])
 	return mgr._figures[figure]
 
 
@@ -927,6 +947,9 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	Looks.one_look(m, _art(d), int(c.get("i", 0)))
 	if not own.is_empty() and WayFolk.SMALL.has(kind):
 		m.look = WayFolk.SMALL[kind]
+	# (the ship's rats: brown ones, that they are seen on the sand)
+	if ashore and not m.city.is_empty():
+		m.city["c"] = 1
 	# (an endless level's strength is in its numbers already, monster.gd setup: the same share of it)
 	var k: float = float(mgr.strength.get("life", 1.0)) if not mgr.strength.is_empty() else 1.0
 	var kd: float = float(mgr.strength.get("dmg", 1.0)) if not mgr.strength.is_empty() else 1.0
@@ -1029,7 +1052,7 @@ func _lay_down(c: Dictionary, hero) -> void:
 	c["lie"] = true
 	if int(c["fell"]) > 0:
 		return
-	var how: String = PLACE[depth][0]
+	var how: String = _here()[0]
 	var want := int((mini(int(c["most"]), Pace.most) if Pace.ON else int(c["most"])) * 0.45)
 	var got: Array = []
 	for k in want * 4:
@@ -1067,7 +1090,7 @@ func _voice() -> String:
 
 ## Out of what one of crowd `c` comes.
 func _how(c: Dictionary) -> String:
-	return str(c["how"]) if c.has("how") else PLACE[depth][0]
+	return str(c["how"]) if c.has("how") else str(_here()[0])
 
 
 ## ONE CRY FOR A CROWD, two at its beginning: never one for each of them.
@@ -1158,7 +1181,7 @@ func _spot_in(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dicti
 			var e := _edge(at, a, lo, hi, false)
 			if not e.is_empty():
 				return {"how": how, "from": e[1], "out": e[1]}
-		"wood", "corn", "hedge":
+		"wood", "corn", "hedge", "wreck":
 			var e := _edge(at, a, lo, hi, false)
 			if not e.is_empty():
 				return {"how": how, "from": e[0], "out": e[1]}
@@ -1243,7 +1266,7 @@ func _edge(at: Vector2, a: float, lo: float, hi: float, gap: bool) -> Array:
 ## One born where its crowd's shape has it.
 func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
 	var shape := str(c["shape"])
-	var how := _how(c)
+	var how: String = _here()[0]
 	var tall: bool = how in ["wood", "corn"]
 	if b.get("shoots", false):
 		var at = mouth(c, int(b["side"]), hero)
@@ -1412,6 +1435,8 @@ func _breaks(s: Dictionary) -> void:
 		"scree":
 			fx.smoke(p.x, p.y, 0.4, 4)
 			fx.spray(p.x, p.y, 7, STONE, 2.2, 70.0, 3.0)
+		"wreck":
+			fx.spray(p.x, p.y, 6, WET_SAND, 1.7, 55.0, 2.0)
 		"lip":
 			fx.smoke(q.x, q.y, 0.4, 2)
 			fx.spray(q.x, q.y, 4, STONE, 1.4, 40.0, 0.0)
@@ -1433,11 +1458,12 @@ func _breaks(s: Dictionary) -> void:
 			fx.ring(p.x, p.y, 0.7, 0.8, DARK, true)
 			fx.smoke(p.x, p.y, 0.4, 3)
 	if _cry_t <= 0.2:
-		var snd: String = {"scree": "break_pottery", "mirror": "break_glass", "corn": "break_wood"}.get(str(s["how"]), "")
+		var snd: String = {"wreck": "break_wood", "scree": "break_pottery", "mirror": "break_glass", "corn": "break_wood"}.get(str(s["how"]), "")
 		if snd != "" and dice.randf() < 0.3:
 			mgr.sfx.play(snd, -13.0)
 
 
+const WET_SAND := [Color("#4b4166"), Color("#5f5575"), Color("#8fa2b8")]
 const EARTH := [Color("#4a3a30"), Color("#6a5440"), Color("#2c2420")]
 const STONE := [Color("#8a8078"), Color("#5e564e"), Color("#b0a698")]
 const FOAM := [Color("#dff4f0"), Color("#8fc4c8"), Color("#4f8a94")]

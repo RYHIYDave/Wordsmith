@@ -1,6 +1,6 @@
 ## WHO WAITS ON THE WAY TO THE TROLL CHIEFTAIN (jungle/troll_city.gd `folk`, asked by main.gd as the floor is laid; the crowds by horde.gd `own`), as strong as the level it is laid as.
 ##   THE FORD: the old turtle, a stone among the stones; past the water centipedes come out from under the trees.   THE HIGH GRASS: finbacks, a sea of sails.
-##   THE CAMP: the brute behind the first log, two hunters, centipedes through the second log's lane.   THE STAIR: the thieves on heads and walls; a crowd on each landing, the great one on the last;
+##   THE CAMP: the brute behind the first log, two hunters, centipedes through the second log's lane.   THE STAIR: the thieves on heads and walls, till he is near and they leap down (monkey.gd); a crowd on each landing, the great one on the last;
 ##   a hunter on each side of the flight that goes up to his fire.
 extends RefCounted
 

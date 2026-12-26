@@ -1158,6 +1158,8 @@ static func files_of(where: String) -> String:
 
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
+	if where == "floor3" and ChainedShore.on():
+		return ChainedShore.files()
 	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
 	if where == "floor9" and TrollCity.ON and not PortalRun.another("tusk"):
 		return TrollCity.FILES
@@ -1557,6 +1559,8 @@ func _ready() -> void:
 	AimedAll.ON = AimedAll.SWIPE_HOLD_ALL if _arg("aimed") == "" else _arg("aimed") == "1"
 	if AimedAll.SWIPE_HOLD_ALL:
 		AimedAll.install()
+	# (THE ROLL IS FREE, and what a talent turns it into: with SWIPE_HOLD_ALL; `--freeroll=0` off for a run, `=1` on: roll.gd FREE, free_roll.gd)
+	preload("res://scripts/roll.gd").FREE = AimedAll.SWIPE_HOLD_ALL if _arg("freeroll") == "" else _arg("freeroll") == "1"
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -1698,6 +1702,9 @@ func _ready() -> void:
 	if _arg("buyclear") != "":
 		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
+	# (LITTLE RED BARS over whoever is hurt, on: monster.gd RED_BARS; `--redbars=0` as before)
+	if _arg("redbars") != "":
+		preload("res://scripts/monster.gd").RED_BARS = _arg("redbars") == "1"
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
 	# (THE CHAINED ONE PAINTED ANEW, off: `--chainedanew=1`: chained_anew.gd CHAINED_ANEW)
@@ -1708,6 +1715,16 @@ func _ready() -> void:
 		preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = _arg("chainedfight") == "1"
 		if _arg("chainedfight") == "1":
 			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
+	# (HIS SHORE, a graveyard of ships, off: `--chainedshore=1`, which puts his new fight on too: shore/ship_shore.gd)
+	if _arg("chainedshore") != "":
+		ChainedShore.SHORE = _arg("chainedshore") == "1"
+		# (and the whole way to him before it: `--lastmooring=1`; its rats and its drowned men in the paint made for them)
+		ChainedShore.WAY = ChainedShore.SHORE and _arg("lastmooring") == "1"
+		if _arg("chainedshore") == "1":
+			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
+			preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = true
+			preload("res://scripts/city_small.gd").CITY_SMALL_ANEW = true
+			preload("res://scripts/act1/mountain_two.gd").MOUNTAIN_TWO_ANEW = true
 	# (THE UNFINISHED'S OPENING MENDED, on since 21 Dec 2026 at his yes to its film: `--unfintro=0` sets it off for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
@@ -1774,6 +1791,9 @@ func _ready() -> void:
 	# (THE PRINCE'S ENTRANCE, ON: `--princeintro=0` for a run without: boss_cines/prince.gd)
 	if _arg("princeintro") != "":
 		load("res://scripts/boss_cines/prince.gd").PRINCE_INTRO = _arg("princeintro") == "1"
+	# (THE MIST WOLF'S FROZEN LAKE, off: `--wolfice=1`, with `--place=wolf_lake`: snow/wolf_lake.gd)
+	if _arg("wolfice") != "":
+		WolfLake.WOLF_ICE = _arg("wolfice") == "1"
 	# (THE CARRION QUEEN'S ENTRANCE, ON: `--queenintro=0` for a run without: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
@@ -1839,6 +1859,9 @@ func _ready() -> void:
 	# (HIS NEW FIGHT, off: `--fleshfight=1`, with him painted anew: flesh_fight.gd FLESH_FIGHT)
 	if _arg("fleshfight") != "":
 		preload("res://scripts/flesh_fight.gd").FLESH_FIGHT = _arg("fleshfight") == "1"
+	# (HE WITH ONE GREAT ARM, off: `--onearm=1`, with his new fight on: flesh_onearm.gd ONE_ARM)
+	if _arg("onearm") != "":
+		preload("res://scripts/flesh_onearm.gd").ONE_ARM = _arg("onearm") == "1"
 	# (THE OSSUARY AMALGAMATION'S ENTRANCE, off: `--amalgamintro=1`: boss_cines/amalgam.gd)
 	if _arg("amalgamintro") != "":
 		load("res://scripts/boss_cines/amalgam.gd").AMALGAM_INTRO = _arg("amalgamintro") == "1"
@@ -1891,6 +1914,9 @@ func _ready() -> void:
 	# (THE MENUS PAINTED ANEW, off till they are all there: slate.gd)
 	if _arg("menusanew") != "":
 		preload("res://scripts/slate.gd").ON = _arg("menusanew") == "1"
+	# (THE TALENT TREES SHAPED LIKE THEIR HEROES, on with the new menus: tree_shapes.gd; `--treeshapes=0`: the painted things)
+	if _arg("treeshapes") != "":
+		preload("res://scripts/tree_shapes.gd").ON = _arg("treeshapes") == "1"
 	# (THE START SCREEN PAINTED ANEW, four stills to choose from, title_anew.gd: off; `--titleanew=1` to `4`)
 	if _arg("titleanew") != "":
 		preload("res://scripts/title_anew.gd").PIC = clampi(int(_arg("titleanew")), 0, 4)
@@ -2914,6 +2940,7 @@ const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
 const CampAnew := preload("res://scripts/camp_anew.gd")
 const RimAnew := preload("res://scripts/rim_anew.gd")
+const ChainedShore := preload("res://scripts/shore/ship_shore.gd")
 const TrollCity := preload("res://scripts/jungle/troll_city.gd")
 var prison_anew = null
 
@@ -2932,7 +2959,14 @@ func _leave_nothing() -> void:
 
 ## Lay a place out, and set him down in it: `arrive` says where (the town's start, the foot of floor 1's gate, the top of
 ## the town's stairs).
+## THE MIST WOLF'S FROZEN LAKE (snow/wolf_lake.gd WOLF_ICE, off; `--wolfice=1 --place=wolf_lake` for a run), while he is on it; null anywhere else.
+const WolfLake := preload("res://scripts/snow/wolf_lake.gd")
+var lake = null
+
+
 func _build(where: String, arrive: String) -> void:
+	lake = null
+	load("res://scripts/act1/mistwolf_anew.gd").on_ice = WolfLake.WOLF_ICE and where == "wolf_lake"
 	# (THE BOSS FOUGHT AGAIN: a boss's fight is of the floor it was begun on; a new place, none begun)
 	retry = {}
 	fall_retry = false
@@ -2963,6 +2997,7 @@ func _build(where: String, arrive: String) -> void:
 	# (A FLOOR LAID NEW ON EACH VISIT: which of the floor's layings this visit is, by the visit's own number, before anything of it is
 	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
 	_visit_early = -1
+	ChainedShore.called(PortalRun.active(self), PortalRun.laying(self))
 	NewFloor.pick = {}
 	if NewFloor.on and where.begins_with("floor"):
 		_visit_early = _visit_seed_for(where)
@@ -3043,7 +3078,9 @@ func _build(where: String, arrive: String) -> void:
 	var back := Node2D.new()
 	_place.add_child(back)
 	var floor_layer: Node2D
-	if looked:
+	if WolfLake.WOLF_ICE and where == "wolf_lake":
+		lake = WolfLake.new()
+	if looked or lake != null:
 		floor_layer = Node2D.new()
 	else:
 		var fl := FloorLayer.new()
@@ -3071,7 +3108,7 @@ func _build(where: String, arrive: String) -> void:
 	perils.stands = stands
 	stands.map = map
 	stands.art = ground
-	stands.build_walls = not looked
+	stands.build_walls = not looked and lake == null
 	# (every wall stands and fades round him on floors 1 to 5; the town's hall leaves its near walls out)
 	stands.fade = not is_home(where)
 	_place.add_child(stands)
@@ -3130,6 +3167,8 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = CampAnew.new()
 		if RimAnew.here(where, look.place):
 			prison_anew = RimAnew.new()
+		if ChainedShore.here(where, look.place):
+			prison_anew = ChainedShore.new()
 		if TrollCity.here(where, look.place):
 			prison_anew = TrollCity.new()
 		if prison_anew != null:
@@ -3155,6 +3194,13 @@ func _build(where: String, arrive: String) -> void:
 		# (FLOOR 10'S WAY IN TO ITS BOSS: the causeway under all that stands, the gate among it, the mist over: act1/f10_gate.gd)
 		f10gate = F10Gate.dress(self, look, look_flats, stands)
 
+	if lake != null:
+		lake.flats = flats
+		lake.stands = stands
+		lake.hero = hero
+		lake.main = self
+		lake.lay(floor_layer, map)
+		_place.add_child(lake)
 	await Ahead.breath("the look's own")
 	hero.map = map
 	# (what of the look stands behind raised ground, cut off by it: look.gd clip_behind)
@@ -3295,6 +3341,9 @@ func _build(where: String, arrive: String) -> void:
 		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
 		if where.begins_with("floor") and PortalRun.active(self):
 			PortalRun.one_boss(self, mdata, map)
+		# (THE MIST WOLF IS MET ON HIS LAKE, WHERE HE HAS IT, AND NOWHERE ELSE: none in the pinewood's glade then: snow/wolf_lake.gd)
+		if where == "floor9" and WolfLake.WOLF_ICE:
+			mdata["monsters"] = (mdata["monsters"] as Array).filter(func(d): return str(d["kind"]) != "mistwolf")
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
@@ -3823,6 +3872,8 @@ func _build(where: String, arrive: String) -> void:
 			_veil.material.set_shader_parameter("deep", day["vignette"])
 			_veil.material.set_shader_parameter("veil_rgb", Color8(day["tint"][0], day["tint"][1], day["tint"][2]))
 		_veil.material.set_shader_parameter("veil_a", float(day.get("dark", 0.0)))
+		if lake != null:
+			_veil.material.set_shader_parameter("deep", 0.22)
 	if is_home(where):
 		_veil.material.set_shader_parameter("veil_a", 0.0)
 	await Ahead.breath("the town")
@@ -4226,6 +4277,9 @@ func _music_place() -> String:
 	# boss's arena, the title theme: music.gd `final`)
 	if place == "final":
 		return "final"
+	# (the wolf's frozen lake is of floor 9, and has its music: snow/wolf_lake.gd)
+	if lake != null:
+		return "f9"
 	return "town" if place == "town" else "vellum" if place == "camp" else "rim" if place == "rim" else "f%d" % depth_of(place)
 
 
@@ -5863,9 +5917,9 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 const ANEW_CHECKS := {"nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
 	"ratkingdeadly": "check_ratking_deadly", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
-	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
+	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "wolfseen": "check_wolf_seen", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
 	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "golemright": "check_golem_right", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
-	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who", "trollway": "check_troll_way"}
+	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who", "trollway": "check_troll_way", "redbars": "check_red_bars"}
 
 
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has
@@ -6302,6 +6356,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_aimed.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE ROLL IS FREE, and what a talent turns it into: --only=freeroll, check_free_roll.gd)
+	if _arg("only") == "freerollfilm":
+		await load("res://scripts/film_free_roll.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "freeroll":
+		await preload("res://scripts/check_free_roll.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "bigframe":
 		await preload("res://scripts/check_big.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6644,6 +6707,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "chainedshore":
+		await preload("res://scripts/shore/check_shore.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (the four that live on that shore: shorefolk/)
+	if _arg("only") == "shorefolk":
+		await preload("res://scripts/shorefolk/check_shorefolk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chainedanew":
 		await preload("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6965,6 +7037,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_flesh_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "onearm":
+		await load("res://scripts/check_flesh_onearm.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "leftright":
 		await load("res://scripts/check_left_right.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -7089,6 +7165,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "saveover":
 		await load("res://scripts/check_save_over.gd").new().run(self, hero, dir)
 	# (THE TEST PAGE: --only=testpage --testpage=1 --step=<name>, tools/test_page_check.py: check_test_page.gd)
+	# (THE STAIR OF THE TROLLS' JUNGLE played to its end, for its monkeys: check_tusk_stair.gd, tools/tusk_stair.sh)
+	if _arg("only") == "tuskstair":
+		await load("res://scripts/check_tusk_stair.gd").new().go(self, hero, dir)
+		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
 		return
@@ -7124,6 +7204,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "runtime":
 		await load("res://scripts/check_run_time.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "shorewalk":
+		await load("res://scripts/shorefolk/check_shore_walk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "onerunfilm":
@@ -7814,6 +7898,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "menusoff":
 		await load("res://scripts/check_menus_off.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TALENT TREES SHAPED LIKE THEIR HEROES: --only=treeshapes --menusanew=1: check_tree_shapes.gd)
+	if _arg("only") == "treeshapes":
+		await load("res://scripts/check_tree_shapes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)

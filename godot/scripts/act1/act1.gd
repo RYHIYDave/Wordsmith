@@ -478,6 +478,15 @@ static func open_to(hero) -> bool:
 	return hero.alive and hero._invuln <= 0.0 and hero._act != "lunge"
 
 
+## The same, asked last of all, where a blow has found him: only his roll saved him, and he has rolled through it (hero.gd rolled_through).
+static func finds(hero) -> bool:
+	if open_to(hero):
+		return true
+	if hero.alive:
+		hero.rolled_through("act")
+	return false
+
+
 ## knockHero: a blow from `from` knocks the hero back `share` of a heavy blow's step (walls stop him).
 static func knock(hero, from: Vector2, share: float) -> void:
 	var way: Vector2 = hero.world - from

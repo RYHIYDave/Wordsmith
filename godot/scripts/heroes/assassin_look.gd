@@ -58,6 +58,14 @@ static func lies(d: Vector2) -> int:
 	return posmod(roundi((Iso.to_screen(d.x, d.y) - Iso.to_screen(0, 0)).angle() / PI * 12.0), 12)
 
 
+## HE IS GONE (unseen.gd): his shade stands a moment where they saw him last.
+func _gone_from() -> void:
+	var art = kit.h.art
+	var n: String = str(kit._shown[0])
+	if art.lists.has(n):
+		_shades.append({"f": art.frame(kit.h._side, preload("res://scripts/heroes/six_art.gd").number(n), int(kit._shown[1])), "at": kit.h.world, "t": -0.22, "k": "shadeGone"})
+
+
 func _step(e: Dictionary) -> void:
 	_slits.append({"at": Vector2(e["x"], e["y"]), "w": lies(Vector2(e["dx"], e["dy"])), "t": 0.0, "z": breast(e["m"])})
 	var art = kit.h.art
@@ -226,6 +234,9 @@ func told(e: Dictionary, fx) -> void:
 	if mine():
 		if str(e["t"]) == "asStep":
 			_step(e)
+			return
+		if str(e["t"]) == "asGone":
+			_gone_from()
 			return
 		# (one star of slashes at a time: two at once hid him and everybody round him)
 		if str(e["t"]) == "asPaid" and _paid.is_empty():

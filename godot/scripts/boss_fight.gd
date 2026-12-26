@@ -63,7 +63,8 @@ func begin() -> void:
 func where_to_stand() -> Vector2:
 	var b = targets[0]
 	var map = main.map
-	if main.place == "final":
+	if main.place == "final" or main.lake != null:
+		# (on the Mist Wolf's lake: where one comes down onto the ice)
 		return hero.world
 	if Door.by_himself(kind):
 		# (in the Chieftain's jungle: on the street that leads to him, the way behind him)

@@ -136,8 +136,11 @@ static func heroes() -> Array:
 	return Six.seats() + out if Six.on() else out
 
 
-## Where his fight is: his floor, or the bottom of the shaft.
+## Where his fight is: his floor, or the bottom of the shaft, or a hall that is a place of its own.
 static func place_of(kind: String) -> String:
+	# (the Mist Wolf with his new fight: on his frozen lake: snow/wolf_lake.gd)
+	if kind == "mistwolf" and preload("res://scripts/snow/wolf_lake.gd").WOLF_ICE:
+		return "wolf_lake"
 	var b := entry(kind)
 	return "final" if b.is_empty() or int(b[1]) == 0 else "floor%d" % int(b[1])
 

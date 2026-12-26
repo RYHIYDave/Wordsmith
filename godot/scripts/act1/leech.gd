@@ -139,7 +139,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if not crossed(t0, t1, a["hit"]):
 		return
 	var near := rel(m, hero)
-	if near.x > 0.15 and near.x <= float(LATCH["reach"]) and absf(near.y) <= float(LATCH["half"]) and open_to(hero):
+	if near.x > 0.15 and near.x <= float(LATCH["reach"]) and absf(near.y) <= float(LATCH["half"]) and finds(hero):
 		# CLAMPED ON
 		a1 = {"on": 1, "held": 0.0, "sip": 0.0, "hx": hero.world.x, "hy": hero.world.y}
 		var at: Vector2 = hero.world - m.face * AT

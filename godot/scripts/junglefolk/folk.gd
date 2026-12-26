@@ -1,7 +1,7 @@
 ## THE BROKEN TUSK'S FOUR (behind the trolls' jungle's switch, OFF: `--chiefjungle=1`): who they are, and what they share. Sculpted by src/art/troll_way_beasts.ts, moved by
 ## src/art/troll_way_clips.ts, baked by tools/troll_way_beasts_bake.ts into assets/junglefolk/ (numbers, one byte a dot; one list of colours for all of them, so a crowd is one draw).
 ##   finback.gd (THE FINBACK, small): one of a crowd (rabble.gd): in the high grass one sees its sail alone.
-##   monkey.gd (THE THIEF, small): on a stone head, out of reach of its own fear; throws; a blow brings it down.
+##   monkey.gd (THE THIEF, small): on a stone head it laughs and points; he is near, and it leaps down, throws from the ground, scampers; one hop, and it is out of breath.
 ##   hunter.gd (THE TROLL HUNTER, medium): the long stab, the net.
 ##   turtle.gd (THE OLD TURTLE, large): a stone in the river, till it stands up; the beak, the spin.
 ## What they throw, and what flies about: jungle_marks.gd. Where they stand on the way and which crowds come: way_folk.gd.
@@ -36,6 +36,15 @@ static func def_of(kind: String) -> Dictionary:
 	return D
 
 
+## How high its head is over its foot, game pixels, for the bar over it (monster.gd _head): the thief's as it sits, the hunter's upright (his spear goes on past it), the crown of the tree the old
+## turtle carries. The finback's goes with its sail: finback.gd.
+const TOPS := {"jungle_monkey": 27.0, "jungle_hunter": 47.0, "jungle_turtle": 80.0}
+
+
+func top(m) -> float:
+	return TOPS.get(m.kind, 30.0)
+
+
 ## Its pictures.
 static func figure(kind: String):
 	var F = load("res://scripts/baked_figure.gd").new(DIR, kind, info(), false, true)
@@ -44,6 +53,17 @@ static func figure(kind: String):
 
 
 # --- their colours ---
+
+## THE JUNGLE'S CENTIPEDES ARE BLACK AND ORANGE (the owner, 26 Dec 2026: “The centipedes need a color change”; his pick of three): a black-green shell, orange legs, an orange-red head: the violet one's pictures,
+## read through a second list of colours (centipede_inks.json; ink.gd other). In every other level it stays violet. `fig`: its figure, just made, none of its pictures asked for yet (horde.gd _art).
+static func in_jungle(fig) -> void:
+	fig.inks = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/centipede_inks.json"))["colours"]
+	fig.inks_name = "jungle"
+	# (one made with its sheets in hand already: monsters.gd call_up)
+	for i in fig.sheets.size():
+		if fig.sheets[i] != null:
+			fig.sheets[i] = fig._own(fig.sheets[i])
+
 
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 ## (what takes the dead in the end: moss and leaf, not sand)
@@ -177,7 +197,7 @@ func stones(m, at: Vector2, n: int, high := 40.0) -> void:
 
 
 func hit_hero(m, hero, mult: float, way: Vector2, far: float, shake: float) -> bool:
-	if not open_to(hero):
+	if not finds(hero):
 		return false
 	blow(m, hero, mult)
 	if way != Vector2.ZERO and far > 0.0:

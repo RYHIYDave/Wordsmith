@@ -80,6 +80,8 @@ export interface Extra {
   staff?: { foot: V3; way: V3; roll?: number } | null;
   /** (planted, but his right hand is closed round it all the same: his last act's end, art/fleshmancer_end.ts) */
   gripR?: boolean;
+  /** How far the skull looks up from where it looks as it sits on the staff, towards the staff's end, degrees (71: straight out over it: art/fleshmancer_onearm_moves.ts FLAME). */
+  nod?: number;
 }
 /** The robe as it hangs this moment (moves.ts): the middle of each of its rings below the hips, how each is turned, how far each flares. */
 export interface Hang { c: V3[]; turn: number[]; flare: number[]; flap: number[] }
@@ -90,8 +92,8 @@ export interface FaFrame {
   /** The moment, for what flickers (seconds), and which way the skull is going (its own lengths a second). */
   t: number;
   skullV: V3;
-  /** The floor open under him: the pit (its radius), and the hands of his dead on him. */
-  pit?: { r: number; seed: number; lit: number } | null;
+  /** The floor open under him: the pit (its radius; `at`: not where he stands but there), and the hands of his dead on him. */
+  pit?: { r: number; seed: number; lit: number; at?: readonly [number, number] } | null;
   dead?: readonly DeadArm[];
   /** How much of him is lit out (his death's end): 0 to 1. */
   out?: number;
@@ -321,9 +323,9 @@ export function fireOn(fl: Flames, x: number, y: number, tall: number, wide: num
 }
 
 /** Broken floor and the dark in it: the pit's own picture, under everything of him. Its hole, for what is seen through it. */
-function pitUnder(st: Stage, W: number, H: number, pit: { r: number; seed: number; lit: number }): Uint8Array {
+function pitUnder(st: Stage, W: number, H: number, pit: { r: number; seed: number; lit: number; at?: readonly [number, number] }): Uint8Array {
   const hole = new Uint8Array(W * H);
-  const [cx, cy] = st.at([0, 0, 0]);
+  const [cx, cy] = st.at([pit.at?.[0] ?? 0, pit.at?.[1] ?? 0, 0]);
   const R = pit.r;
   if (R < 1) return hole;
   const o = st.under.d;
@@ -355,13 +357,13 @@ function pitUnder(st: Stage, W: number, H: number, pit: { r: number; seed: numbe
 }
 
 /** The slabs of the floor broken up round a pit, tilted, as solids. */
-function slabs(b: Solid7, m: number, r: number, seed: number): void {
+function slabs(b: Solid7, m: number, r: number, seed: number, at: readonly [number, number] = [0, 0]): void {
   if (r < 3) return;
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + hash(i, seed, 4) * 0.5, big = 2.2 + 3.0 * hash(i, seed, 5), R = r * (1.02 + 0.22 * hash(i, seed, 6));
     const o: V3 = [Math.cos(a), Math.sin(a), 0], s: V3 = [-Math.sin(a), Math.cos(a), 0], k = 0.35 + 0.65 * hash(i, seed, 7);
     const up = norm([-o[0] * k, -o[1] * k, 1.0]), out = sq(o, up);
-    b.block(`slab${i}`, m, [o[0] * R, o[1] * R, 0.6 + big * 0.22], mul(out, big), mul(s, big * (0.7 + 0.5 * hash(i, seed, 9))), mul(up, 0.9));
+    b.block(`slab${i}`, m, [at[0] + o[0] * R, at[1] + o[1] * R, 0.6 + big * 0.22], mul(out, big), mul(s, big * (0.7 + 0.5 * hash(i, seed, 9))), mul(up, 0.9));
   }
 }
 
@@ -371,6 +373,12 @@ export interface FaMore {
   canvas?: { w: number; h: number; ax: number; ay: number }; k?: number; noLeft?: boolean; gone?: readonly number[]; noStaff?: boolean;
   /** Himself again: darker and wider, a chin and a sewn mouth in the hood, the skull's fire at his edges only. */
   again?: boolean;
+  /** (asked for by the stills only: art/fleshmancer_onearm.ts) His hood quite black, as on his drawn page: nothing in it but two embers, and they always burn. */
+  embers?: boolean;
+  /** (asked for by tools/flesh_onearm_bake.ts) Whose each dot of the picture is: the parts' names, and for each dot which of them (under 0: nobody's). */
+  tell?: (names: readonly string[], piece: Int32Array, stuff: Int32Array) => void;
+  /** (his fight with one great arm: one of them drawn out of his back, and growing again) How much there is of each rib over his hood, 0 to 1. */
+  ribs?: readonly number[];
   add?: (b: Solid7, m: Record<'wool' | 'hide' | 'hood' | 'lining' | 'bone' | 'hand' | 'trim' | 'black' | 'fire' | 'old' | 'stone', number>, s: Skeleton) => void;
 }
 /** HIM, one moment, from one side. */
@@ -505,8 +513,8 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     b.loft('brim', trim, [O(7.0, 6.9, 11.0, 8.8, -0.4, 3.0, 0.5), O(8.0, 6.5, 10.4, 8.5, -0.4, 3.0, 0.5), O(7.5, 5.6, 9.2, 7.7, -0.4, 3.0, 0.48)], { dk: (_i, j) => (j > 4 && j < 11 ? -0.12 : 0) });
     // the dark in it
     const back = O(4.6, 5.6, 9.0, 7.4, -0.8, 2.4, 0.45);
-    b.loft('dark', black, [O(7.2, 5.6, 9.2, 7.7, -0.4, 2.8, 0.48), G ? O(1.6, 5.4, 8.8, 7.4, -0.8, 1.6, 0.45) : back], { cap: [false, true] });
-    if (G) {
+    b.loft('dark', black, [O(7.2, 5.6, 9.2, 7.7, -0.4, 2.8, 0.48), o.embers ? O(6.5, 5.6, 9.2, 7.7, -0.4, 2.7, 0.48) : G ? O(1.6, 5.4, 8.8, 7.4, -0.8, 1.6, 0.45) : back], { cap: [false, true] });
+    if (G && !o.embers) {
       // WHAT IS IN IT: shadow above; below it a gaunt chin and a thin mouth sewn shut with black thread, lit by the skull on his staff
       // (painted by where on it a dot is, not by the light: dark under the cheekbones, one even pale down to the chin, its far side in shadow; the mouth a
       // hair of black, straight, four stitches of thread across it)
@@ -523,9 +531,9 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
         const e = at3(c, ff, 3.9, fl, S * 2.5 + 0.25, fu, S > 0 ? 2.7 : 1.9), g = (S > 0 ? 0.95 : 0.7) * (0.8 + 0.3 * seen_), hot = seen_ > 0.8 && S > 0 ? 3 : 2;
         b.quad(`eye${S}`, fire, at3(e, fl, -g), at3(e, fu, -g * 0.7), at3(e, fl, g), at3(e, fu, g * 0.7), 0, -1, [hot, 0, hot, 0]);
       }
-    } else if (x.eyes * lamp > 0.1) for (const S of [1, -1]) {
+    } else if (o.embers || x.eyes * lamp > 0.1) for (const S of [1, -1]) {
       const e = at3(c, ff, 7.6, fl, S * 2.7, fu, 0.6);
-      const g = 0.85 + 0.28 * Math.min(2, x.eyes), hot = x.eyes > 1.2 ? 5 : 4;
+      const g = o.embers ? 1.36 : 0.85 + 0.28 * Math.min(2, x.eyes), hot = o.embers || x.eyes > 1.2 ? 5 : 4;
       b.quad(`eye${S}`, fire, at3(e, fl, -g * 1.25, fu, -S * 0.25), at3(e, fu, -g * 0.8), at3(e, fl, g * 1.25, fu, S * 0.25), at3(e, fu, g * 0.8), 0, -1, [hot, 0, hot, 0]);
     }
   }
@@ -540,7 +548,8 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     const RIBS = [[0.0, 17.5, 19.0, 5.5], [3.5, 14.0, 26.0, 7.5], [7.0, 8.6, 31.0, 5.0]] as const;
     RIBS.forEach(([z, wide, tall, tipF], i) => {
       for (const S of [1, -1]) {
-        if (o.gone?.includes(i * 2 + (S > 0 ? 0 : 1))) continue;
+        const much = o.ribs?.[i * 2 + (S > 0 ? 0 : 1)] ?? 1;
+        if (o.gone?.includes(i * 2 + (S > 0 ? 0 : 1)) || much < 0.12) continue;
         const p0 = at3(base, cu, z - 3, cl, S * 1.2);
         const p1 = at3(base, cu, z + 3.0, cl, S * wide * 0.72, cf, -2.0);
         const p2 = at3(base, cu, z + (tall - z) * 0.45, cl, S * wide, cf, 0.6);
@@ -552,7 +561,8 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
           const A = Q[Math.max(0, a - 1)], B = Q[a], C = Q[a + 1], E = Q[Math.min(4, a + 2)];
           pts.push([0, 1, 2].map((d) => 0.5 * (2 * B[d] + (C[d] - A[d]) * v + (2 * A[d] - 5 * B[d] + 4 * C[d] - E[d]) * v * v + (3 * B[d] - A[d] - 3 * C[d] + E[d]) * v ** 3)) as unknown as V3);
         }
-        b.loft(`rib${i}${S}`, bone, along(pts.map((p, k) => ({ p, x: k === 9 ? 0.4 : 1.3 - 0.06 * k, y: k === 9 ? 0.4 : 1.1 - 0.05 * k })), cf, 5), { cap: [true, true] });
+        const kept = much < 1 ? pts.slice(0, Math.max(3, Math.round(10 * much))) : pts, last = kept.length - 1;
+        b.loft(`rib${i}${S}`, bone, along(kept.map((p, k) => ({ p, x: k === last ? 0.4 : 1.3 - 0.06 * k, y: k === last ? 0.4 : 1.1 - 0.05 * k })), cf, 5), { cap: [true, true] });
       }
     });
   }
@@ -573,7 +583,7 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     boneOf(b, 'spur', bone, on(46), at3(on(51), sf.left, -5.0, sf.fwd, -2), 0.85, 1.2);
   }
   // (the skull looks where he looks, a little down over the staff's head)
-  const su = norm(at3(sf.way, sf.fwd, -0.34)), sfw = sq(sf.fwd, su), sl = cross(su, sfw);
+  const nod = x.nod ? 0.3278 + (x.nod * Math.PI) / 180 : 0, su = nod ? norm(at3(mul(sf.way, Math.cos(nod)), sf.fwd, -Math.sin(nod))) : norm(at3(sf.way, sf.fwd, -0.34)), sfw = sq(nod ? add(mul(sf.fwd, Math.cos(nod)), mul(sf.way, Math.sin(nod))) : sf.fwd, su), sl = cross(su, sfw);
   const sk = skullSolid(b, 'skull', { bone, black, fire }, sf.skull, sfw, sl, su, x.jaw, heat, 1.16);
   if (heat > 0.05) {
     b.glows.push({ a: at3(sf.skull, su, 2), b: at3(sf.skull, su, 13), r: 17 + 9 * Math.min(2, heat), k: (0.62 + 0.42 * Math.min(2, heat)) * (G ? 0.5 : 1) });
@@ -633,15 +643,16 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
   // --- HIS DEAD ------------------------------------------------------------------------------------------------------------------------------
   for (const [i, d] of (fr.dead ?? []).entries()) deadArm(b, `dead${i}`, old, d);
   o.add?.(b, { wool, hide, hood, lining, bone, hand, trim, black, fire, old, stone }, s);
-  if (fr.pit) slabs(b, stone, fr.pit.r, fr.pit.seed);
-  if (fr.pit && fr.pit.r > 2) b.glows.push({ a: [0, 0, -4], b: [0, 0, 1], r: fr.pit.r * 1.1, k: 0.95 * fr.pit.lit });
+  const [pitX, pitY] = fr.pit?.at ?? [0, 0];
+  if (fr.pit) slabs(b, stone, fr.pit.r, fr.pit.seed, [pitX, pitY]);
+  if (fr.pit && fr.pit.r > 2) b.glows.push({ a: [pitX, pitY, -4], b: [pitX, pitY, 1], r: fr.pit.r * 1.1, k: 0.95 * fr.pit.lit });
 
   // --- SEEN ------------------------------------------------------------------------------------------------------------------------------------
   const hole = fr.pit ? pitUnder(st, W, H, fr.pit) : null;
   const dr = paint7(b, st, [], W, H, null);
   const out = dr.px;
   // (under the floor nothing of him is seen but through the hole in it)
-  const [, y00] = st.at([0, 0, 0]);
+  const [, y00] = st.at([pitX, pitY, 0]);
   const bk = st.back;
   for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
     const k = y * W + xx;
@@ -715,7 +726,7 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     for (const [k, c] of rim) { out.d[k * 4] = c[0]; out.d[k * 4 + 1] = c[1]; out.d[k * 4 + 2] = c[2]; }
   }
   edge(out, ENEMY_RIM);
-  void rgba;
+  void rgba; o.tell?.(names, dr.piece, dr.stuff);
   return { px: out, ax, ay, marks: { skull: P(sf.skull), mouth: P(sk.mouth), hand: P(heart ?? s.handL) }, heat, palm: heart ? palmOn : 0 };
 }
 

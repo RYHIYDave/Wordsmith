@@ -27,7 +27,7 @@ import { encodePng } from './png.mjs';
 };
 const DIR = 'godot/assets/monsters';
 /** (`--anew`: the same scene, the same times, with him as he is painted again: src/art/cantor_anew_scene.ts; its times are not written again) */
-/** (`--fight`: and with the great bell of his new fight on his staff: cantor_fight_entrance) */
+/** (`--fight`: and with the great bell of his new fight on his staff: cantor_fight_entrance. Not in the game any more: his new fight has an entrance of its own, godot/scripts/act1/cantor_comes.gd) */
 FIGHT.on = process.argv.includes('--fight');
 const ANEW = process.argv.includes('--anew') || FIGHT.on;
 const NAME = FIGHT.on ? 'cantor_fight_entrance' : ANEW ? 'cantor_entrance_anew' : 'cantor_entrance';

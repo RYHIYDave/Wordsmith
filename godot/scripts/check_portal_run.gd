@@ -427,7 +427,7 @@ func _quiet() -> void:
 	var C = load("res://scripts/check_one_run.gd").new()
 	C.M = M
 	C.h = h
-	var all: Array = Array(M._arg("deck").split(",")) if M._arg("deck") != "" else PR.CARDS.keys() + ["lair", "fen", "archive", "tower"]
+	var all: Array = Array(M._arg("deck").split(",")) if M._arg("deck") != "" else PR.in_deck() + ["lair", "fen", "archive", "tower"]
 	_put({"cls": "ranger", "level": 6, "way": 1, "cleared": 0, "depth": 1, "oneLife": true, "ring": true, "asked": true, "oneFloorQuests": true})
 	M.loot.taught = true
 	h.walked = 1000.0
@@ -1130,7 +1130,7 @@ func _rings() -> void:
 	_put({"cls": "warrior", "level": 6, "way": 1, "cleared": 0, "depth": 1, "oneLife": true, "ring": true, "asked": true})
 	M.loot.taught = true
 	h.walked = 1000.0
-	for card in (Array(M._arg("deck").split(",")) if M._arg("deck") != "" else PR.CARDS.keys().filter(func(c): return c != "hold") + ["lair", "fen", "archive", "tower"]):
+	for card in (Array(M._arg("deck").split(",")) if M._arg("deck") != "" else PR.in_deck().filter(func(c): return c != "hold") + ["lair", "fen", "archive", "tower"]):
 		M.portal = {"level": 7, "card": card, "deck": ["ward", "gate"], "last": card, "talk": {"met": true, "trip": true, "wheel": true}}
 		M.way_depth = 7
 		M.loot.cleared = 6
@@ -1878,7 +1878,7 @@ func _lying_dust() -> Array:
 
 func _dust() -> void:
 	var one := int(M.Words.data()["melds"]["tune"]["fleshmancerDust"])
-	var all: Array = PR.CARDS.keys().map(func(c): return [c, 7]) + [["lair", 5], ["fen", 10], ["archive", 15], ["tower", 20], ["yard", 2], ["furnace", 4], ["keep", 5], ["gate", 6], ["quarry", 3], ["last", 25]]
+	var all: Array = PR.in_deck().map(func(c): return [c, 7]) + [["lair", 5], ["fen", 10], ["archive", 15], ["tower", 20], ["yard", 2], ["furnace", 4], ["keep", 5], ["gate", 6], ["quarry", 3], ["last", 25]]
 	var with_hold: Array = []
 	for q in all:
 		var lv: int = q[1]

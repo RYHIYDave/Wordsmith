@@ -219,7 +219,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	match str(b["k"]):
 		"fan":
 			var r := rel(m, hero)
-			if r.length() <= float(b["reach"]) and absf(atan2(r.y, r.x)) <= float(b["half"]) and open_to(hero):
+			if r.length() <= float(b["reach"]) and absf(atan2(r.y, r.x)) <= float(b["half"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"ring":
 			var at := ring_at(m, b)
@@ -228,7 +228,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				load("res://scripts/dancers_marks.gd").burst(m.mgr.perils, at, b["r"])
 			else:
 				m._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["r"], "el": "phys", "style": "nova" if str(b["sfx"]) == "curse" else "slam"})
-			if hero.world.distance_to(at) <= float(b["r"]) and open_to(hero):
+			if hero.world.distance_to(at) <= float(b["r"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"shot":
 			var dmg: float = m._roll()

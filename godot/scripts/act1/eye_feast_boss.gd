@@ -206,6 +206,9 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 			m.life = maxf(1.0, m.life - (float(a1["life0"]) - m.life) * (B.RAW - 1.0))
 	a1["life0"] = m.life
 	var ev: Array = f.step(dt, p, hero._invuln > 0.0)
+	if f.rolled:
+		f.rolled = false
+		hero.rolled_through(m)
 	if hero.alive and f.mode == "fight" and f.mv.get("k", "") not in ["drink", "close", "bite"]:
 		if f.ph == 1 and m.life <= m.max_life * Feast.HALF + 1.0 and f.ph_t > 4.0:
 			f.second_half(ev)

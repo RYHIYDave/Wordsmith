@@ -177,6 +177,8 @@ func layout() -> Dictionary:
 				sub += ", SIDE BOSS"
 			if Door.by_himself(b[0]):
 				sub = "IN HIS JUNGLE"
+			if Door.place_of(b[0]) == "wolf_lake":
+				sub = "ON HIS LAKE"
 			buttons.append({"kind": b[0], "name": b[2], "sub": sub, "r": Rect2(bx + i * (bw + gap), y, bw, bh), "finale": false, "tuned": Door.waiting_tuned(b[0])})
 		y += bh + row_gap
 	heads.append(["THE FINALE", y])

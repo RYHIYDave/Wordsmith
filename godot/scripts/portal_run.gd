@@ -54,6 +54,8 @@ const CARDS := {
 	"masque": {"floor": 17, "laying": "", "boss": "prince", "name": "", "late": true},
 	"gallery": {"floor": 18, "laying": "", "boss": "gqueen", "name": ""},
 	"keep": {"floor": 19, "laying": "", "boss": "gking", "name": ""},
+	# (a graveyard of ships at low tide, the Chained One in the last of it: shore/ship_shore.gd; `off`: not dealt while its own switch is off, `--chainedshore=1`)
+	"mooring": {"floor": 3, "laying": "mooring", "boss": "chained", "name": "The Last Mooring", "late": true, "off": true},
 }
 ## EVERY FIFTH LEVEL, in turn. (LAST_HALL: the last hall is no floor of the twenty: assets/final, main.gd go_final)
 const LAST_HALL := 25
@@ -120,11 +122,16 @@ static func on() -> bool:
 
 ## The cards that are dealt.
 static func cards() -> Array:
-	return CARDS.keys().filter(func(c): return not shut.has(c))
+	return CARDS.keys().filter(_is_open)
+
+
+## (one whose place has a switch of its own is dealt only with it)
+static func _is_open(c: String) -> bool:
+	return not shut.has(c) and (not CARDS[c].get("off", false) or load("res://scripts/shore/ship_shore.gd").SHORE)
 
 
 static func _is_card(c: String) -> bool:
-	return (CARDS.has(c) and not shut.has(c)) or BIG.has(c)
+	return (CARDS.has(c) and _is_open(c)) or BIG.has(c)
 
 
 ## Two cards may lie on one floor, each with its own files (9: the Pinewood, the trolls' jungle): whether the level he goes to, or is on, is
@@ -166,6 +173,11 @@ static func mute(main) -> bool:
 ## The same in town too: nobody asks, nobody takes, no log.
 static func quiet(main) -> bool:
 	return not QUESTS and (on() or active(main))
+
+
+## The cards that are dealt today.
+static func in_deck() -> Array:
+	return cards()
 
 
 static func card(id: String) -> Dictionary:
@@ -382,7 +394,7 @@ static func name_in(s: Dictionary) -> String:
 		else:
 			for D in [CARDS, BIG]:
 				for id in D:
-					if int(D[id]["floor"]) == f:
+					if int(D[id]["floor"]) == f and not D[id].get("off", false):
 						place = name_of(id)
 	elif s.get("atBottom", false) == true:
 		place = name_of("last")
@@ -575,7 +587,7 @@ static func strength(main, f: int, n: int) -> Dictionary:
 const EASE_TO := 4
 const EASED := 8
 const EASE := {
-	"headsman": [1.0, 1.0, 0.85, 0.9],
+	"headsman": [1.0, 1.0, 0.85, 0.9], "chained": [1.0, 1.0, 0.6, 1.0],
 	"stoker": [1.0, 1.0, 0.65, 0.5], "unfinished": [1.0, 1.0, 0.65, 0.3], "queen": [1.0, 1.0, 0.6, 0.34], "cantor": [1.0, 1.0, 1.0, 0.35], "stag": [1.0, 1.0, 0.52, 0.31],
 	"warchief": [1.0, 1.0, 0.42, 0.4], "crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
 	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.68, 0.235], "gking": [1.0, 0.55, 0.3, 0.38],
@@ -849,4 +861,5 @@ static func _whole(p: Dictionary) -> bool:
 	if not num.call(p.get("level")) or not (p.get("deck") is Array):
 		return false
 	var c := str(p.get("card", ""))
-	return _is_card(c) and BIG.has(c) == is_big(int(p["level"])) and (p["deck"] as Array).all(func(v): return CARDS.has(str(v)) and not shut.has(str(v)))
+	var dealt := cards()
+	return _is_card(c) and BIG.has(c) == is_big(int(p["level"])) and (p["deck"] as Array).all(func(v): return dealt.has(str(v)))

@@ -68,6 +68,7 @@ extends RefCounted
 const FILE := "res://assets/words/words.json"
 const Melds52 := preload("res://scripts/melds52.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
+const FreeWords := preload("res://scripts/free_roll_words.gd")
 
 ## HOW HARD ATTRIBUTES AND WORDS ADD UP (his words, 22 Nov 2026, after the damage check showed a min/max hero's quick attack at
 ## millions a second, a word in front and one behind three times the damage early on: “I like the additive bonus to words, but
@@ -862,6 +863,9 @@ static func data() -> Dictionary:
 		preload("res://scripts/class_words.gd").add_to(_data)
 		# (THE CLASS MELDS, class_melds.gd: Smoking's and Charging's melds, with their switch on)
 		preload("res://scripts/class_melds.gd").add_to(_data)
+		# (THE ROLL IS FREE: the words behind that spoke of his dodge)
+		if FreeWords.on():
+			FreeWords.lay_words(_data["words"])
 	return _data
 
 
@@ -1875,7 +1879,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(behind, "surging"):
 		var SU: Dictionary = LW["surge"]
 		r["dodge_surge"] = minf(float(SU["dodgeMost"]), float(SU["dodge"]) + 0.001 * grows_by.call(behind, "surging"))
-		lines.append("of the Surge: your dodge releases a surge for %s of this attack's hit." % _pct(r["dodge_surge"] * 100.0))
+		lines.append(("of the Surge: your %s releases a surge for %%s of this attack's hit." % ("swipe and hold" if FreeWords.on() else "dodge")) % _pct(r["dodge_surge"] * 100.0))
 	if has.call(behind, "plundering"):
 		var PL: Dictionary = LW["plunder"]
 		if PLUNDER_PULL:

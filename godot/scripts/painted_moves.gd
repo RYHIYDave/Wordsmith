@@ -155,7 +155,9 @@ func _file(n: String):
 		var there := preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, n])
 		var has := false
 		if there:
-			for q in JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, n]))["keys"]:
+			# (a unique weapon's file says only whose moves it wears, `of`: that file has the places)
+			var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, n]))
+			for q in (JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, d["of"]])) if d.has("of") else d)["keys"]:
 				has = has or q["place"] == place
 		_files[k] = Art.new(DIR, n, place, str(h.cls)) if has else null
 	return _files[k]

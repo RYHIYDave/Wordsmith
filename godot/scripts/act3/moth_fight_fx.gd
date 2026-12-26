@@ -411,7 +411,7 @@ func _process(dt: float) -> void:
 	var hero = m.mgr.hero
 	if _burn <= 0.0 and hero != null and hero.alive and not m.dead:
 		for f in fires:
-			if f[1] > 0.3 and f[1] < FIRE_LONG - 0.8 and hero.world.distance_to(f[0]) < 0.75 and of.open_to(hero):
+			if f[1] > 0.3 and f[1] < FIRE_LONG - 0.8 and hero.world.distance_to(f[0]) < 0.75 and of.finds(hero):
 				_burn = 0.5
 				of.blow(m, hero, of.HITS["fire"], false)
 				break

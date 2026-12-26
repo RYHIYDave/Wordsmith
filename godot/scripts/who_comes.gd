@@ -16,6 +16,11 @@ const WHO := {
 	"necromancer": 0.75, "assassin": 0.92, "cannoneer": 0.73, "gladiator": 0.81, "cleric": 0.81, "spellslinger": 0.88,
 }
 
+## (where the common row does not fit one fight, its own number for that hero; `wolf_lake`: the Mist Wolf on his frozen lake: act1/wolf_hunt.gd life_row)
+## (THE CHAINED ONE ON HIS SHORE, off, shore/ship_shore.gd: his great moves come up close there too, so it is another length than in the prison; laid on by its own name)
+const ON_SHORE := {"warrior": 1.01, "mage": 1.1, "warlock": 0.75, "ranger": 0.47, "tinkerer": 0.58, "brawler": 0.94}
+const SHORE_LIFE := 1.9
+
 ## (where the common row does not fit one fight, its own number for that hero)
 const HIS_OWN := {
 	"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05},
@@ -26,8 +31,9 @@ const HIS_OWN := {
 	"prince": {"ranger": 0.5, "mage": 0.78},
 	"ratking": {"warrior": 1.32, "warlock": 0.94, "brawler": 1.35, "ranger": 1.2, "tinkerer": 1.15, "mage": 1.35},
 	"wordsmith": {"warrior": 1.05, "brawler": 0.76, "assassin": 1.04, "gladiator": 0.63, "cleric": 0.94, "ranger": 1.43, "mage": 1.28, "warlock": 0.86, "tinkerer": 0.64, "necromancer": 0.3, "cannoneer": 0.65, "spellslinger": 0.79},
-	"cantor": {"warrior": 1.15},
+	"cantor": {"warrior": 1.15, "ranger": 0.72, "tinkerer": 0.52, "warlock": 1.25, "spellslinger": 0.8, "brawler": 0.82},
 	"chieftain_hall": {"warrior": 1.1, "brawler": 0.8, "gladiator": 0.7, "assassin": 1.13, "necromancer": 0.71, "cleric": 0.87, "ranger": 0.42, "mage": 0.81, "warlock": 0.53, "tinkerer": 0.4, "cannoneer": 0.44, "spellslinger": 0.42},
+	"wolf_lake": {"warrior": 0.49, "ranger": 0.39, "mage": 0.6, "warlock": 0.72, "tinkerer": 0.37, "brawler": 0.85, "necromancer": 0.51, "assassin": 0.52, "cleric": 0.81, "cannoneer": 0.55, "gladiator": 0.55, "spellslinger": 0.62},
 }
 
 
@@ -38,10 +44,10 @@ const HIS_OWN := {
 static var LIFE_FOR_LENGTH := true
 const FIGHT := {
 	"warden": [0.95, 1.0], "headsman": [1.05, 1.0], "turnkey": [11.0, 1.0], "chained": [0.68, 1.0], "stoker": [1.7, 1.0], "amalgam": [1.7, 1.0],
-	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.54, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
+	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.5, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
 	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [0.46, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
 	"prince": [0.68, 0.8], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0], "ratking": [1.55, 0.9],
-	"chieftain_hall": [0.82, 1.0],
+	"chieftain_hall": [0.82, 1.0], "wolf_lake": [4.4, 1.0],
 }
 static var _tried = null
 
@@ -51,16 +57,26 @@ static func fight_k(name: String) -> Array:
 		_tried = {}
 		for q in OS.get_environment("WS_LIFE").split(",", false):
 			_tried[q.get_slice(":", 0)] = [float(q.get_slice(":", 1)), float(q.get_slice(":", 2)) if q.get_slice_count(":") > 2 else 1.0]
+	if name == "chained_shore" and not _tried.has(name):
+		return [SHORE_LIFE if LIFE_FOR_LENGTH else 1.0, 1.0]
 	return _tried.get(name, FIGHT.get(name, [1.0, 1.0]) if LIFE_FOR_LENGTH else [1.0, 1.0])
 
 
 static func of(hero, name := "") -> float:
+	if name == "chained_shore":
+		return FromFar.life(name, str(hero.cls), float(ON_SHORE.get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 	return FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
 static func lay_on(m, name: String) -> void:
-	var F := fight_k(name)
-	var k := of(m.mgr.hero if m.mgr != null else null, name) * float(F[0])
+	# (one fight of his in one place, another in another: each its own row)
+	var row: String = m.h2.life_row() if m.h2 != null and m.h2.has_method("life_row") else name
+	if name == "chieftain" and preload("res://scripts/jungle/troll_city.gd").ON:
+		row = "chieftain_hall"
+	if name == "chained" and load("res://scripts/shore/ship_shore.gd").on():
+		row = "chained_shore"
+	var F := fight_k(row)
+	var k := of(m.mgr.hero if m.mgr != null else null, row) * float(F[0])
 	if k != 1.0:
 		m.max_life = maxf(1.0, roundf(m.max_life * k))
 		m.life = m.max_life

@@ -102,7 +102,7 @@ static func _strip(P, p: Dictionary) -> void:
 		return
 	var since := (t - float(p["c"])) * rate
 	var when := SR.burst_reaches(clampf(r.x, SR.STRIP_FROM, SR.STRIP_FROM + SR.STRIP_TILES))
-	if since >= when and since <= when + SR.STRIP_BURST_FOR and A1.open_to(hero):
+	if since >= when and since <= when + SR.STRIP_BURST_FOR and A1.finds(hero):
 		p["hit"] = 1
 		P._hurt(p, p["dmg"], hero.world)
 		A1.knock(hero, hero.world - f, 0.5)
@@ -116,7 +116,7 @@ static func _line_step(P, p: Dictionary) -> void:
 	if since < 0.0 or since > QL.LINE_BURST_FOR:
 		return
 	var hero = P.hero
-	if not A1.open_to(hero) or not QL.on_line(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["c"]), hero.world):
+	if not QL.on_line(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["c"]), hero.world) or not A1.finds(hero):
 		return
 	p["done"] = 1
 	P._hurt(p, p["dmg"], hero.world)

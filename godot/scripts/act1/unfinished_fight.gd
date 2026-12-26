@@ -635,6 +635,8 @@ func _strike(m, hero, id: String, mult: float, from: Vector2, far := 0.7, once :
 
 func strike_from(m, hero, id: String, mult: float, from: Vector2, far := 0.7) -> bool:
 	if not hero.alive or hero._invuln > 0.0 or hero._act == "lunge":
+		if hero.alive:
+			hero.rolled_through(m)
 		return false
 	m.fear_move = id
 	m.harm_hero(hero, m._roll() * mult * HARM)

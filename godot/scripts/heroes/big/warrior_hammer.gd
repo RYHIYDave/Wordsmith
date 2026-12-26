@@ -11,6 +11,7 @@ const MOVE := {
 	"kind": "channel", "longest": 5.0, "mark": "line", "reach": 3.5, "turn": 1.7, "still": 0.35, "braced": true, "mana": 14.0, "cast": "leap",
 	"pics": {"big_in": {"list": 124}, "big_on": {"list": 39, "from": 3, "to": 10}, "big_end": {"list": 45}},
 	"sound_in": ["lunge_charge", -6.0],
+	"leaves": ["him", 1.0],
 }
 ## (his painted moves: painted_moves.gd, warrior/BAKED.md)
 const PAINTED := {"pics": {}}

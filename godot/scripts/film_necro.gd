@@ -2,9 +2,10 @@
 ## `--part=moves`: every one of her lists as the game plays it, one after another (with `--every=2 --near=1` a picture of each second one, close to her). `--arm=field|bone|grave`: with that scythe.
 ## `--part=page`: she stands with her dead round her, every way she can face: pictures, for the page. `--part=crowd`: the same in the thick of a crowd. `--floor=`, `--laying=`, `--spot=x,y`,
 ## `--spots=<n>`: places to choose from; `--kinds=a,b`: who comes. FILM <second> <what> is told on the log.
+## `--apart=1`, with any part: how often two of her dead begin the same thing in one picture (never).
 ## `--part=family`: she and the five heroes made before her, each alone on an empty stage as the game draws him, a dot a point (tools/necro_new_b_lineup.py sets them side by side, enlarged).
 ## `--part=film`: ALL SHE DOES, one run (tools/necro_new_b_film.sh with MOVIE=1): she comes alone; three foes, three blows, three get up as hers; they strike as she strikes; struck, she points, and they
-## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs.
+## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs. `--part=horde`: all of her dead against a real horde (film_necro_court.gd).
 extends "res://scripts/film_nun.gd"
 
 
@@ -37,7 +38,7 @@ func _still() -> void:
 			var q: Array = _set[i]
 			var d: Dictionary = h.kit.dead[i]
 			var p: Vector2 = h.world + Vector2(float(q[1]) + float(q[2]), float(q[2]) - float(q[1])) * 0.7071
-			d.merge({"x": p.x, "y": p.y, "was": p, "way": Vector2.from_angle(deg_to_rad(float(q[3]))), "stands_so": Vector2.from_angle(deg_to_rad(float(q[3]))), "slot": ["rib", "wall", "lance"].find(q[0]), "still": 9.0, "n": int(q[4]), "t": 1e6, "age": 9.0}, true)
+			d.merge({"x": p.x, "y": p.y, "was": p, "way": Vector2.from_angle(deg_to_rad(float(q[3]))), "stands_so": Vector2.from_angle(deg_to_rad(float(q[3]))), "slot": ["blade", "claws", "spear", "guard"].find(q[0]), "still": 9.0, "n": int(q[4]), "t": 1e6, "age": 9.0}, true)
 
 
 func _snap(name: String) -> void:
@@ -58,8 +59,12 @@ func _raise(n: int, giant := 0) -> void:
 
 func run(main, hero, d: String) -> void:
 	# (on the choice of heroes, in town, in the bag; before a boss)
-	if main._arg("part") in ["places", "boss", "sums"]:
+	if main._arg("part") in ["places", "boss", "sums", "wayhome"]:
 		await load("res://scripts/check_necro_new.gd").new().run(main, hero, d)
+		return
+	# (all of her dead against a real horde)
+	if main._arg("part") == "horde" and not get_script().resource_path.ends_with("film_necro_court.gd"):
+		await load("res://scripts/film_necro_court.gd").new().run(main, hero, d)
 		return
 	await start(main, hero, d)
 	if M._arg("side") != "":
@@ -115,6 +120,8 @@ func run(main, hero, d: String) -> void:
 		h.props.set_process(false)
 	h.props = null
 	_black.visible = false
+	if M._arg("apart") == "1":
+		M.get_tree().process_frame.connect(_apart)
 	match M._arg("part"):
 		"page":
 			await _page(false)
@@ -122,11 +129,58 @@ func run(main, hero, d: String) -> void:
 			await _page(true)
 		"moves":
 			await _moves()
-		"film":
+		"film", "horde":
 			await _film()
 		"family":
 			await _family()
+	for w in _apart_n:
+		print("APART %s: begun %d times, %d times two or more in the same picture" % [w, _apart_n[w][0], _apart_n[w][1]])
 	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--apart=1`, with any part: counted from outside, picture by picture, whether two of her dead ever begin the same thing in one picture: a step, a blow, going down on their haunches, the leap,
+## climbing out of the ground, falling to pieces, bursting. Told at the end (APART).
+var _apart_was := {}
+var _apart_n := {}
+var _apart_plays := {}
+func _apart() -> void:
+	var D = h.kit.look._new_dead if h.kit.look != null else null
+	if D == null:
+		return
+	var now := {}
+	var began := {}
+	for id in D.by:
+		var s: Dictionary = D.by[id]
+		if not s.has("seen") or s.has("told"):
+			continue
+		var n: String = s["seen"][0]
+		var i: int = s["seen"][1]
+		var goes: bool = n.ends_with("walk") or n.ends_with("run")
+		var half: int = i * 2 / int(D.Sets.get_set("necromancer_anew_" + str(s["kind"])).lists[n]["n"]) if goes else -1
+		var was: Array = _apart_was.get(s["body"], ["", 0, -1])
+		now[s["body"]] = [n, i, half]
+		var w := ""
+		if goes:
+			w = "step" if half != int(was[2]) else ""
+		elif n.contains("strike"):
+			w = "blow" if n != was[0] or i < int(was[1]) else ""
+		elif n != was[0]:
+			for q in ["stoop", "leap", "rise"]:
+				w = q if n.ends_with(q) else w
+		if w != "":
+			began[w] = int(began.get(w, 0)) + 1
+	_apart_was = now
+	var plays := {}
+	for q in h.kit.look.plays:
+		plays[q["id"]] = true
+		if not _apart_plays.has(q["id"]):
+			var w: String = "fall" if str(q["n"]).contains("_crumble") else "burst" if str(q["n"]).ends_with("_burst") else ""
+			if w != "":
+				began[w] = int(began.get(w, 0)) + 1
+	_apart_plays = plays
+	for w in began:
+		var c: Array = _apart_n.get(w, [0, 0])
+		_apart_n[w] = [c[0] + began[w], c[1] + (1 if began[w] > 1 else 0)]
 
 
 ## Where a crowd stands round her: [along the picture, down it], tiles.
@@ -142,7 +196,7 @@ func _page(crowd: bool) -> void:
 	if not h.has("ncgiant"):
 		h.talents.append("ncgiant")
 	# (degrees on the floor: 0 is down to the right in the picture, 45 straight down, 90 down to the left)
-	_set = [["rib", -1.75, 0.35, 5, 1], ["wall", 1.9, 0.65, 0, 1], ["lance", -1.05, -0.85, 45, 1], ["rib", 3.0, -0.75, 45, 5]] if crowd else [["rib", -2.35, 0.4, 45, 1], ["wall", 2.0, 0.85, 0, 1], ["lance", -1.2, -0.95, 45, 1], ["rib", 4.05, -0.95, 45, 5]]
+	_set = [["blade", -1.75, 0.35, 5, 1], ["guard", 1.9, 0.65, 0, 1], ["spear", -1.05, -0.85, 45, 1], ["claws", -3.1, -0.5, 20, 1], ["blade", 3.2, -0.75, 45, 5]] if crowd else [["blade", -2.35, 0.4, 45, 1], ["guard", 2.0, 0.85, 0, 1], ["spear", -1.2, -0.95, 45, 1], ["claws", -3.7, -0.6, 45, 1], ["blade", 4.05, -0.95, 45, 5]]
 	for q in _set:
 		h.kit.dead.append({"id": h.kit.dead.size() + 1, "x": h.world.x, "y": h.world.y, "t": 1e6, "st": "follow", "slot": 0, "age": 9.0, "n": 1})
 	for k in 8:
@@ -234,6 +288,25 @@ func _moves() -> void:
 		h.aim_hold.let_go()
 		await _play(2.4)
 		_gone_all()
+	# (only when asked for: the giant drawn up her blade; once she lets go too early, and the last of him climbs out again)
+	if only.has("giantbig"):
+		h.first_levels = false
+		h.talents.append_array(["ncgiant", "nclonger"])
+		for k in 2:
+			h._turn(side)
+			h.kit.dead.clear()
+			for i in 5:
+				h.kit.raise_at(h.world + _way(-2.0, 0.2))
+			await _play(1.9)
+			tell.call("the giant goes up her blade" if k == 0 else "she lets go too early")
+			_clear_waits()
+			h.aim_hold.start(side, "test")
+			await _play(2.7 if k == 0 else 0.98, func(_t: float) -> void:
+				if h.big.held():
+					h.aim_hold.aim(side * 6.0, -1.0, 6.0))
+			h.aim_hold.let_go()
+			await _play(2.4)
+		h.talents.erase("ncgiant")
 	if on.call("struck"):
 		for d in [1.0, -1.0]:
 			h._turn(side)
@@ -252,6 +325,9 @@ func _moves() -> void:
 		# (her dead, made of whom she cuts down: they come up, run to her, strike as she strikes; sent, they leap and burst; one whose time is over falls in a heap)
 		h.kit.dead.clear()
 		h.talents.erase("ncgiant")
+		# (they stay long enough to be sent: three seconds more, a talent of hers)
+		if not h.has("nclonger"):
+			h.talents.append("nclonger")
 		if giant:
 			h.talents.append("ncgiant")
 		h._turn(side)
@@ -686,7 +762,7 @@ func _sounds(from: float) -> void:
 	var by := {}
 	for q in h.sfx.told:
 		var n := str(q[1])
-		var of_dead: bool = n.begins_with("nc_dead") or n in ["nc_rib", "nc_claw", "nc_spear"] or n.begins_with("nc_giant")
+		var of_dead: bool = n.begins_with("nc_dead") or n in ["nc_sword", "nc_helm", "nc_heap", "nc_claw", "nc_spear"] or n.begins_with("nc_giant")
 		all.append(JSON.stringify({"t": snappedf(float(q[0]) - from, 0.01), "name": n, "file": q[2], "pitch": q[4], "db": q[3], "who": "her dead" if of_dead else ("she" if n.begins_with("nc_") else "the game")}, "", false))
 		by[q[2]] = int(by.get(q[2], 0)) + 1
 	var f := FileAccess.open(dir + "/sounds.json", FileAccess.WRITE)

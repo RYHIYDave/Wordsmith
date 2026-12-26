@@ -1593,7 +1593,7 @@ func make_pool_unique(slot := "", weapon := ""):
 	var arms := ["greatsword", "battleaxe", "warhammer"]
 	for id in _uniques["defs"]:
 		var d: Dictionary = _uniques["defs"][id]
-		if d["from"] != "pool" or (d["cls"] != null and d["cls"] != cls and _uniques["rules"]["ownOnly"]):
+		if d["from"] != "pool" or (not preload("res://scripts/free_roll_words.gd").his(id, d["cls"], cls) and _uniques["rules"]["ownOnly"]):
 			continue
 		if d.get("set") == "defence" and not DEFENCE_UNIQUES:
 			continue

@@ -58,6 +58,8 @@ import { MIST as TOWN_MIST, layTown } from '../src/art/town_anew';
 import { TOWN_DEEP } from '../src/art/town_deep';
 import { layCamp } from '../src/art/camp_anew';
 import { layRim } from '../src/art/rim_anew';
+import * as SHORE from '../src/art/ship_shore';
+import { layMooring } from '../src/art/shore_way';
 import * as CITY9 from '../src/art/troll_city';
 import { cityJungle, cityLayout, citySeen, cityWay } from './troll_city_files';
 
@@ -307,6 +309,12 @@ PLACES.quarry = {
     tones: QD.tones, more: { moon: [0, -4000], skies: 0, sways: PINES, him: [QD.HIM.x0, QD.HIM.y0], scaff: [QD.SCAFF.x, QD.SCAFF.y] },
   },
 };
+// (the Chained One's shore, a graveyard of ships at low tide: godot/scripts/shore/ship_shore.gd; its map: tools/shore_map.ts. The sea is godot's own to paint)
+PLACES.shore = {
+  out: 'godot/assets/shore_anew', layings: ['shore', 'mooring'], mist: SHORE.ROCK, widest: 2048,
+  // (`mooring`: the whole way to him with his hall at its end)
+  lay: (name) => name === 'mooring' ? layMooring(read('godot/assets/mooring/layout.json') as Layout) : SHORE.layShore(name, read('godot/assets/shore/layout.json') as Layout),
+  sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [30, 34, 58]], day: [[0, 0, 0], [30, 34, 58]] }), more: { moon: [0, -4000], skies: 0 } },
 // (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle: its map and its jungle by tools/troll_city_files.ts; godot/scripts/jungle/troll_city.gd)
 PLACES.trollcity = {
   out: 'godot/assets/troll_city', layings: ['trollcity'], mist: 0, widest: 2048,

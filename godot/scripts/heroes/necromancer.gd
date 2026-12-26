@@ -297,7 +297,8 @@ func roll_begins(mv: Dictionary) -> void:
 	if mv["kind"] != "ncswap":
 		return
 	var best = null
-	var bd := 4.0
+	# (the free roll waits for nothing: only one of them near where she rolls to, or she would fly about)
+	var bd := 4.0 if not h.Roll.FREE else 2.0
 	for d in dead:
 		var p := Vector2(d["x"], d["y"])
 		if d["st"] == "follow" and h._clear(p.x, p.y) and p.distance_to(mv["to"]) < bd:
@@ -329,8 +330,8 @@ func anew() -> bool:
 func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) -> void:
 	if anew():
 		var whole: bool = int(last_big.get("step", 1)) >= 3
-		# (each of her dead is heard as himself, and coming out of the ground whenever he does: necromancer_look.gd `rises`)
-		if own_ == "nc_dead_strike" or (own_ == "nc_dead_rise" and also != "own") or (own_ == "nc_scythe_back" and whole):
+		# (each of her dead is heard as himself; climbing out and falling to pieces only when he is seen to: necromancer_look.gd `rises`, necromancer_new_dead.gd `_go_down`)
+		if own_ == "nc_dead_strike" or (own_ in ["nc_dead_rise", "nc_dead_up", "nc_dead_gone"] and also != "own") or (own_ == "nc_scythe_back" and whole):
 			return
 		if also == "own":
 			also = ""

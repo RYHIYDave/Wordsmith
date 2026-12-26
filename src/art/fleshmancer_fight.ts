@@ -17,6 +17,9 @@ import { BONE, DEAD, FIRE7, ROBE, RUBBLE, TRIM, WARM, at3, boneOf, clamp, mixn, 
 
 /** The borrowed flesh: wax by candlelight, its dark a cold violet. */
 export const WAX = ramp7('#2c1a44', '#553058', '#87506e', '#b87a84', '#dba292', '#f1ccae', '#fdead0');
+/** ANOTHER SKIN for whatever is painted here on this one solid, if somebody asks for it (art/fleshmancer_flesh.ts `asFlesh`); nobody does in the game. */
+export interface Skinner { limb: (name: string, Q: readonly V3[], r: readonly number[], ref: V3, seed: number, n: number) => V3[]; hand?: (name: string, h: HandWay) => V3[] }
+export const skinned = new WeakMap<Solid7, Skinner>();
 export const waxStuff = (b: Solid7, warm = 0): number => b.stuff({ ramp: WAX, gain: 1.3, lift: 0.02 + warm, edge: true, whole: 5 });
 
 /** A line through points, smooth, `n` places. */
@@ -66,6 +69,7 @@ export function stitch(b: Solid7, m: number, p: V3, x: V3, n: V3, long: number, 
 }
 /** AN IRON CUFF left on a wrist: a band in two halves with their rivets, two links of its chain hanging. */
 export function cuffOf(b: Solid7, P: readonly V3[], i0: number, r: number, ref: V3): void {
+  if (skinned.has(b)) return;
   const { iron } = sewn(b), p = P[i0], t = norm(sub(P[Math.min(P.length - 1, i0 + 1)], P[Math.max(0, i0 - 1)])), x = sq(ref, t), y = cross(t, x);
   b.loft('cuff', iron, along([{ p: at3(p, t, -3), x: r * 0.98, y: r * 0.98 }, { p: at3(p, t, -2.8), x: r * 1.12, y: r * 1.12 }, { p: at3(p, t, 2.8), x: r * 1.12, y: r * 1.12 }, { p: at3(p, t, 3), x: r * 0.98, y: r * 0.98 }], ref, 12), { dk: (_i, j) => (j % 6 === 0 ? -0.2 : j % 2 ? 0.03 : -0.03) });
   for (const g of [20, 160, 200, 340]) { const o = at3(mul(x, Math.cos((g * Math.PI) / 180)), y, Math.sin((g * Math.PI) / 180)); b.block('cuffr', iron, at3(p, o, r * 1.16), mul(t, 1.1), mul(cross(t, o), 1.1), mul(o, 0.9), 0.1); }
@@ -76,6 +80,7 @@ export function cuffOf(b: Solid7, P: readonly V3[], i0: number, r: number, ref: 
 /** A LIMB OF BORROWED FLESH along `Q`, `r` thick at even places of it: a dark core, and on it the muscles of other men, strap by strap, flat, each with
  * its edges, in patches of their skins; where two skins meet, a seam and black thread over it; toward its end the tendons. Thin: sinew, twisted. */
 export function limb(b: Solid7, name: string, m: number, Q: readonly V3[], r: readonly number[], ref: V3, seed = 1, n = 12, _bel = 0.17): V3[] {
+  const own = skinned.get(b); if (own) return own.limb(name, Q, r, ref, seed, n);
   const P = through(Q, n), S = sewn(b), F = 24, D2 = Math.PI / 180;
   const at = (u: number): V3 => { const k = clamp(u) * n, i = Math.min(n - 1, Math.floor(k)); return lerp3(P[i], P[i + 1], k - i); };
   const way = (u: number): V3 => norm(sub(at(Math.min(1, u + 0.03)), at(Math.max(0, u - 0.03))));
@@ -127,6 +132,7 @@ export function limb(b: Solid7, name: string, m: number, Q: readonly V3[], r: re
 }
 /** A strip of his dead's robes wound round a limb. */
 export function wrap(b: Solid7, name: string, m: number, P: readonly V3[], i0: number, r: number, ref: V3, wide = 1.8): void {
+  if (skinned.has(b)) return;
   const p = P[i0], t = norm(sub(P[Math.min(P.length - 1, i0 + 1)], P[Math.max(0, i0 - 1)]));
   b.loft(name, m, along([{ p: at3(p, t, -wide), x: r, y: r }, { p, x: r * 1.05, y: r * 1.05 }, { p: at3(p, t, wide), x: r, y: r }], ref, 10), {});
 }
@@ -136,6 +142,7 @@ export interface HandWay { w: V3; d: V3; n: V3; big: number; curl: number | read
  * nails broad, cracked and dark: `w` its wrist, `d` its way, `n` the way its back looks. */
 export function greatHand(b: Solid7, name: string, m: { wax: number; bone: number }, h: HandWay): V3[] {
   void m;
+  const own = skinned.get(b); if (own?.hand) return own.hand(name, h);
   const S = sewn(b), sk = h.side > 0 ? [S.skin[2], S.skin[3], S.skin[0]] : [S.skin[0], S.skin[2], S.skin[1]];
   const { w, big: B } = h, d = norm(h.d), n = sq(h.n, d), a = norm(cross(n, d)), tips: V3[] = [];
   const cu = (i: number): number => (typeof h.curl === 'number' ? h.curl : h.curl[i]);
@@ -180,6 +187,7 @@ export function greatHand(b: Solid7, name: string, m: { wax: number; bone: numbe
 /** A great bow of bone along `Q`: a rib, flat, thick at its root, its tip a point. */
 export function greatRib(b: Solid7, name: string, m: number, Q: readonly V3[], r: number, ref: V3, n = 14, tip = 0.12): V3[] {
   const P = through(Q, n);
+  if (skinned.has(b) && name.startsWith('hoop')) return P;
   b.loft(name, m, along(P.map((p, i) => { const k = i / n, w = r * (k < 0.12 ? 1.25 - k * 2 : 1) * mixn(1, tip, clamp((k - 0.35) / 0.65) ** 1.5); return { p, x: w, y: w * 0.72 }; }), ref, 7, 10), { cap: [true, true], dk: (i) => (i % 4 === 0 ? -0.04 : 0.01) });
   return P;
 }

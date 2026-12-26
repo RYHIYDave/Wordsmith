@@ -10,9 +10,9 @@ from PIL import Image
 from heroes6_cannoneer_fx import burst, muzzle, PAL
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = f'{ROOT}/godot/assets/heroes'; T = f'{sys.argv[1]}/bake'; os.makedirs(T, exist_ok=True)
 NAMED = {'stand_hitch': 'stand2', 'stand_wipe': 'stand3'}
-BY_SIDE = ('big', 'habits', 'fall')   # (a sheet to each side: only the side that is seen need be held)
+BY_SIDE = ('big', 'habits', 'fall', 'belly')   # (a sheet to each side: only the side that is seen need be held)
 SIDES = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side']
-PACKS = {'fight': ['stand', 'run', 'tap1', 'tap2', 'tap3', 'hold', 'roll', 'struck_f', 'struck_b'], 'town': ['town_stand', 'town_walk'], 'big': ['big_in', 'big_1', 'big_2', 'big_3', 'big_go', 'big_end'], 'walk': ['big_walk', 'big_walk_2', 'big_walk_3', 'big_lift_0', 'big_lift_12', 'big_take', 'big_take_3', 'big_set_0', 'big_set_12', 'big_set_3_0', 'big_set_3_12', 'big_plant_0', 'big_plant_12'], 'habits': ['stand_hitch', 'stand_wipe'], 'fall': ['fall'], 'card': ['ready']}
+PACKS = {'fight': ['stand', 'run', 'tap1', 'tap2', 'tap3', 'hold', 'roll', 'struck_f', 'struck_b'], 'town': ['town_stand', 'town_walk'], 'belly': ['cannonball'], 'big': ['big_in', 'big_1', 'big_2', 'big_3', 'big_go', 'big_end'], 'walk': ['big_walk', 'big_walk_2', 'big_walk_3', 'big_lift_0', 'big_lift_12', 'big_take', 'big_take_3', 'big_set_0', 'big_set_12', 'big_set_3_0', 'big_set_3_12', 'big_plant_0', 'big_plant_12'], 'habits': ['stand_hitch', 'stand_wipe'], 'fall': ['fall'], 'card': ['ready']}
 subprocess.run(['npx', 'esbuild', 'tools/heroes6_cannoneer_bake.ts', '--bundle', '--platform=node', '--format=esm', f'--outfile={T}/paint.mjs', '--log-level=error'], cwd=ROOT, check=True)
 jobs = [['things']] + [[l, s] for p, ls in PACKS.items() for l in ls for s in (SIDES if p != 'card' else ['front'])]
 # (painted once for one state of the painter: run again to pack anew, and only what is missing is painted)

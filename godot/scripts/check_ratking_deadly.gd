@@ -46,7 +46,7 @@ func _watch() -> void:
 	elif a == null and _since >= 0.0:
 		_since += M.get_process_delta_time()
 	if a != null:
-		var again: bool = _boss.h2.get("_again") == true
+		var again: bool = _boss.h2 != null and _boss.h2.get("_again") == true
 		_last_id = _id_of(_boss, a).trim_prefix(kind + ":") + (" (second of a pair)" if again else "")
 	_last = a
 
@@ -144,7 +144,7 @@ func run(main, hero, d: String) -> void:
 	if M._arg("censharm") != "":
 		load("res://scripts/act2/censor_fight.gd").HARM = float(M._arg("censharm"))
 	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
-	var floor_n: int = {"fleshmancer": 5, "eye": 10, "wsboss": 20, "warchief": 9, "headsman": 2, "unfinished": 6, "mistwolf": 9, "stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "scraper": 13, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
+	var floor_n: int = {"warden": 1, "fleshmancer": 5, "eye": 10, "wsboss": 20, "warchief": 9, "headsman": 2, "unfinished": 6, "mistwolf": 9, "stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "scraper": 13, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
 	var fights := int(OS.get_environment("WS_RK_FIGHTS")) if OS.has_environment("WS_RK_FIGHTS") else 2
 	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
@@ -156,12 +156,13 @@ func run(main, hero, d: String) -> void:
 				REACT = 0.6
 				_good_now = hand != "never"
 				_far_now = hand == "far"
+				only_rolls = hand == "roller"
 				# ("far": the middling hand of one who keeps six tiles off and shoots)
 				KEEP = 6.0 if hand == "far" else 0.0
 				var Tally = load("res://scripts/act1/cantor_fight.gd")
 				Tally.tally = {}
 				_opens = []
-				var r: Dictionary = await _fight(cls, floor_n, "careless" if hand == "never" else "good", 260.0 if kind == "censor" else 150.0)
+				var r: Dictionary = await _fight(cls, floor_n, "careless" if hand == "never" else "good", float(OS.get_environment("WS_PROFILE_CAP")) if OS.has_environment("WS_PROFILE_CAP") else (260.0 if kind == "censor" else 150.0))
 				var least := {}
 				for w in r["warned"]:
 					least[str(w[0])] = snappedf(minf(float(least.get(str(w[0]), 9.0)), float(w[1])), 0.01)

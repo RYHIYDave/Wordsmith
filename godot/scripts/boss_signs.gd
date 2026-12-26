@@ -101,6 +101,15 @@ func lies_at(x: int, y: int) -> bool:
 
 ## The floor about him, a tile a dot, for the shaders (signs_slabs.gdshaderinc): taken as a sign begins, for a column may have fallen since the last.
 func floor_map(to: ShaderMaterial) -> void:
+	# (a place that knows its floor finer than by the tile gives it itself: a waterline, a ship's side: shore/ship_shore.gd sign_floor)
+	var hall = m.mgr.main.get("prison_anew") if m.mgr.main != null else null
+	if hall is Object and is_instance_valid(hall) and hall.has_method("sign_floor"):
+		var q: Array = hall.sign_floor()
+		to.set_shader_parameter("open_floor", q[0])
+		to.set_shader_parameter("first", q[1])
+		to.set_shader_parameter("fine", q[2])
+		to.set_shader_parameter("laying", laying_of(m.mgr.map, m.mgr.main))
+		return
 	var o := Vector2i((m.world as Vector2).floor()) - Vector2i(32, 32)
 	var im := Image.create(64, 64, false, Image.FORMAT_L8)
 	for y in 64:

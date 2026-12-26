@@ -79,7 +79,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var f := Vector2(p["fx"], p["fy"])
 			var d: Vector2 = hero.world - Vector2(p["x"], p["y"])
 			var t: float = p["t"]
-			if t > 0.25 and t < SETTLES and hero.alive and t >= float(p["a"]) and d.dot(f) > -0.2 and d.dot(f) < RAKE_LONG and absf(d.x * f.y - d.y * f.x) < float(BITE["half"]) and A1.open_to(hero):
+			if t > 0.25 and t < SETTLES and hero.alive and t >= float(p["a"]) and d.dot(f) > -0.2 and d.dot(f) < RAKE_LONG and absf(d.x * f.y - d.y * f.x) < float(BITE["half"]) and A1.finds(hero):
 				p["a"] = t + float(BITE["every"])
 				P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]), "", true)
 		"gqueen:f_line":
@@ -120,7 +120,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 		"gqueen:f_splinters":
 			if not p["done"] and float(p["t"]) >= float(RING["flies"]):
 				p["done"] = 1
-				if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) < 0.8 and A1.open_to(hero):
+				if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) < 0.8 and A1.finds(hero):
 					P._hurt(p, p["dmg"], p["from"])
 				shards(P, Vector2(p["x"], p["y"]), 5, 0.8)
 		"gqueen:f_end":
@@ -480,7 +480,7 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 			pic = _over(p, 3 + mini(3, floori(u / float(PAWN["fall"]) * 4.0)))
 			if u >= float(PAWN["fall"]):
 				var on := _mid(s + f + Vector2i(-f.y, f.x) * int(p["side"]))
-				if hero.alive and absf(hero.world.x - on.x) <= float(PAWN["half"]) and absf(hero.world.y - on.y) <= float(PAWN["half"]) and A1.open_to(hero):
+				if hero.alive and absf(hero.world.x - on.x) <= float(PAWN["half"]) and absf(hero.world.y - on.y) <= float(PAWN["half"]) and A1.finds(hero):
 					_tell("strikes")
 					P._hurt(p, p["dmg"], on)
 				hero.kick(2.5)
@@ -576,7 +576,7 @@ static func _second(P, p: Dictionary) -> bool:
 	if not p["done"] and t >= float(SECOND["hit"]):
 		p["done"] = 1
 		var d: Vector2 = hero.world - at
-		if hero.alive and d.length() < float(SECOND["reach"]) and absf(f.angle_to(d)) < 0.65 and A1.open_to(hero):
+		if hero.alive and d.length() < float(SECOND["reach"]) and absf(f.angle_to(d)) < 0.65 and A1.finds(hero):
 			P._hurt(p, p["dmg"], at)
 		_fx().hear(P.sfx, "gqueen_furrow", 0.7)
 	return true
@@ -907,7 +907,7 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 		src.h2.burnt(src, hero)
 		p["left"] = 0.0
 		on = false
-	if on and hero.alive and t - float(p["last"]) >= float(SUN["every"]) and A1.open_to(hero):
+	if on and hero.alive and t - float(p["last"]) >= float(SUN["every"]) and A1.finds(hero):
 		for i in mini(int(p["lit"]), legs):
 			var a: Vector2 = p["way"][i]
 			var b: Vector2 = p["way"][i + 1]

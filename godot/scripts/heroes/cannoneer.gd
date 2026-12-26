@@ -248,15 +248,39 @@ func roll_kind() -> String:
 
 
 func roll_begins(mv: Dictionary) -> void:
-	if h.has("cnleave"):
+	var free: bool = Aimed.FreeWords.on()
+	if h.has("cnleave") and (not free or charges[1] > 0):
+		# (THE ROLL IS FREE: it is one of his three)
+		if free:
+			charges[1] -= 1
+			if cd[1] <= 0.0:
+				cd[1] = float(h.loadout.r(1)["cooldown"])
+				full[1] = maxf(0.01, cd[1])
 		lay(mv["from"], float(h.loadout.r(1)["count_dmg"]))
-	if mv["kind"] != "cnkick":
+	if mv["kind"] != "cnkick" or free:
 		return
 	mv["to"] = h.roll._end_of(mv["from"], mv["dir"], float(N["kick"]))
 	mv["safe"] = float(mv["dur"])
 	snd("cn_kick", "explode", linear_to_db(0.6))
 	_say({"t": "cnBoom", "x": mv["from"].x, "y": mv["from"].y, "r": float(N["kickR"])})
 	h._blast(0, mv["from"], float(N["kickR"]), float(N["kickDmg"]) / float(_def(0)["dmg"]), "land", false, -4.0)
+
+
+## THE CANNONBALL (free_roll.gd BIG cnkick, his list `cannonball`): two running steps, a leap, and down flat on his belly. Everyone near him is struck, and staggers.
+func roll_goes(mv: Dictionary, _dt: float) -> void:
+	if mv["kind"] != "cnkick" or not Aimed.FreeWords.on() or float(mv["t"]) < float(mv["dur"]) or mv["struck"]:
+		return
+	mv["struck"] = true
+	var at: Vector2 = h.world
+	snd("cn_belly", "cn_lands", 0.0, "slam", -2.0)
+	h.kick(6.0)
+	if h.monsters != null and h.monsters.fx != null:
+		h.monsters.fx.hold(0.07)
+	_say({"t": "cnBelly", "x": at.x, "y": at.y, "r": float(N["kickR"])})
+	h._blast(0, at, float(N["kickR"]), float(N["kickDmg"]) / float(_def(0)["dmg"]), "land", false, -4.0)
+	for m in foes():
+		if not m.dead and m.world.distance_to(at) <= float(N["kickR"]) + m.r:
+			m.stagger_from(at)
 
 
 func _gone() -> void:

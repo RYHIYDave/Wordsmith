@@ -574,7 +574,7 @@ func _landed(m, hero) -> void:
 	sound(m, "slam", 0.55)
 	if hero != null:
 		hero.kick(3.0)
-		if hero.world.distance_to(at) <= LAND_R and open_to(hero):
+		if hero.world.distance_to(at) <= LAND_R and finds(hero):
 			blow(m, hero, LAND_DMG)
 
 
@@ -585,7 +585,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				sound(m, "swing", 0.35)
 			if crossed(t0, t1, a["hit"]):
 				var p: Vector2 = m.world + m.face * LUNGE_AT
-				if hero.world.distance_to(p) <= LUNGE_R and open_to(hero):
+				if hero.world.distance_to(p) <= LUNGE_R and finds(hero):
 					blow(m, hero, a["dmg"])
 				hero.kick(1.0)
 

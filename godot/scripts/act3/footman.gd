@@ -69,7 +69,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var tab: Array = m.mgr.perils._fx["tables"].get("ft_tray", [])
 			var p := tray_at(m, t1 - float(THROW["hit"]), tab)
 			var p0 := tray_at(m, maxf(0.0, t0 - float(THROW["hit"])), tab)
-			if MK.seg_dist(hero.world, p0, p) <= float(TRAY["hit"]) and open_to(hero):
+			if MK.seg_dist(hero.world, p0, p) <= float(TRAY["hit"]) and finds(hero):
 				a1["tray_hit"] = 1
 				blow(m, hero, float(a["dmg"]))
 		return
@@ -77,5 +77,5 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		sound(m, "swing", 0.5)
 	if crossed(t0, t1, SWING["hit"]):
 		sound(m, "fire", 0.6)
-		if in_fire(m, hero) and open_to(hero):
+		if in_fire(m, hero) and finds(hero):
 			blow(m, hero, float(a["dmg"]))

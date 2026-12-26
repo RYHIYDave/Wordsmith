@@ -2,7 +2,7 @@
 ## tear loose back to him (heroes/assassin.gd _go, _knives_go).
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "JUGGLING", "verb": "THROW THE KNIVES", "icon": "juggle", "mark": "line", "walk": 0.4, "go": 0.25, "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0]}
+const MOVE := {"name": "JUGGLING", "verb": "THROW THE KNIVES", "icon": "juggle", "mark": "line", "walk": 0.4, "go": 0.25, "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0], "leaves": ["spot", 0.6]}
 
 
 func shaped() -> void:

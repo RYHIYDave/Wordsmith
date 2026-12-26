@@ -39,6 +39,19 @@ func _come_in(dt: float) -> void:
 		_cd = randf_range(2.6, 5.2)
 
 
+## (over its sail, up in the air with it: as high as the picture it is in, and gently from one to the next)
+var _sail_top := 40.0
+var _sail_at := -1
+
+func _head() -> float:
+	var f := Engine.get_process_frames()
+	if f != _sail_at and _lit_f.has("offset"):
+		var now: float = -float(_lit_f["offset"].y) / 2.0
+		_sail_top = now if f > _sail_at + 8 else lerpf(_sail_top, now, 0.45)
+		_sail_at = f
+	return _sail_top
+
+
 func _grass():
 	var W = Folk.the_way(mgr)
 	return W.grass if W != null else null

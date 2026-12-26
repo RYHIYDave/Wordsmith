@@ -462,7 +462,8 @@ static func _wrong(L: Lay, at: Vector2, f: Vector2, tau: float, cracks: bool) ->
 
 # --- HIS DEATH ---
 const BURST := [0, 8, 1, 7, 2, 6, 3, 5, 4]
-static func _end(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
+## (`plain`: in his fight made plain, act1/cantor_fight.gd: no puffs; the sand he stands on is thrown up by cantor_fight_fx.gd, as all sand there)
+static func _end(L: Lay, at: Vector2, f: Vector2, T: float, plain := false) -> void:
 	var side := Vector2(-f.y, f.x)
 	# (all he held is let go: the ground round him blown clean, harder and harder)
 	if T > 0.25 and T < 2.2:
@@ -470,27 +471,30 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 			var when := 0.25 + 1.12 * _h(i, 41.0)
 			var a := TAU * _h(i, 42.0)
 			var k := (when - 0.2) / 1.17
-			L.puff(i, at + _dir(a) * (0.5 + 0.8 * _h(i, 43.0)), _dir(a) * (2.0 + 4.5 * k), T - when, 0.55, 8.0, -1)
+			if not plain:
+				L.puff(i, at + _dir(a) * (0.5 + 0.8 * _h(i, 43.0)), _dir(a) * (2.0 + 4.5 * k), T - when, 0.55, 8.0, -1)
 			if i % 5 == 0:
 				L.thrown("stone%d" % (i % 3) if k > 0.5 else "pebble%d" % (i % 3), at + _dir(a) * 0.7, _dir(a) * (1.5 + 3.5 * k), 90.0 + 190.0 * k * _h(i, 44.0), T - when, 17.0)
 	for i in 9:
 		var t: float = T - (0.36 + 0.085 * BURST.find(i))
 		var root := at - f * 0.75 + side * (4 - i) * -0.2
 		var high := 146.0 - 13.0 * absf(i - 4)
-		if t >= 0.0 and t < 0.2:
+		if t >= 0.0 and t < 0.2 and not plain:
 			for q in 3:
 				L.put("breath%d" % q, int(t / 0.034), root + _dir(q * 2.1 + i) * 0.7 * t, high - 14.0 * q + 60.0 * t, 1.0, q == 1, 1)
-		for q in 5:
+		# (made plain: splinters of his own bone, cantor_fight_fx.gd `bursts`)
+		for q in 0 if plain else 5:
 			L.thrown("shard%d" % (q % 3), root, (side * (i - 4) * 0.5 + _dir(TAU * _h(q, i))) * (0.8 + 1.6 * _h(q, i + 20.0)), 70.0 + 150.0 * _h(q, i + 21.0), t, 14.0 + 6.0 * _h(q, i), 1.1, high - 18.0 * q * 0.8)
 	# GONE: his robe in ribbons on his own voice, up and out; then only his echoes, fainter
 	var g := T - 1.35
 	if g < 0.0:
 		return
-	if g < 0.16:
+	if g < 0.16 and not plain:
 		for i in 13:
 			var a := TAU * i / 13.0
 			L.put("breath%d" % (i % 3), int(g / 0.03), at + _dir(a) * (0.15 + 5.0 * g), 20.0 + 80.0 * _h(i, 51.0), 1.0, i % 2 == 0, 1)
-	for i in 26:
+	# (made plain: no small ribbons; three heavy pieces of it, cantor_fight_fx.gd `remains`)
+	for i in 0 if plain else 26:
 		var a := TAU * (i + _h(i, 52.0)) / 26.0
 		var long := 0.9 + 0.7 * _h(i, 53.0)
 		if g > long:
@@ -499,7 +503,7 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float) -> void:
 		var u := g / long
 		L.put("ribbon%d" % (i % 4), int(g * (13.0 + 7.0 * _h(i, 54.0))) + i, at + _dir(a) * (0.2 + (1.2 + 2.6 * _h(i, 55.0)) * out),
 			(18.0 + 82.0 * _h(i, 56.0)) * (1.0 - u * u) + 74.0 * out * (1.0 - u), clampf((1.0 - u) * 4.0, 0.0, 1.0), i % 2 == 0, 1 if u < 0.5 else 0)
-	for i in 14:
+	for i in 0 if plain else 14:
 		L.puff(i, at + _dir(TAU * i / 14.0) * 0.3, _dir(TAU * i / 14.0) * (4.0 + 3.0 * _h(i, 57.0)), g, 0.8, 16.0, -1)
 	for q in 3:
 		_toll(L, at if q < 2 else at + f * 1.0 + side * -1.35, T - [1.65, 1.95, 2.35][q], [2.6, 1.9, 1.2][q], 60 + q, [1.0, 0.7, 0.5][q])
@@ -570,7 +574,7 @@ static func _all(P, c: CanvasItem, over: bool, p: Dictionary) -> void:
 			elif int(p["a"]) == 1:
 				_shout(L, p, s, T, true)
 		"cantor:end":
-			_end(L, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), float(p["t"]))
+			_end(L, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), float(p["t"]), int(p["a"]) == 1)
 
 
 static func floor_of(P, p: Dictionary) -> void:

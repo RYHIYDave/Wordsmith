@@ -16,9 +16,8 @@ static var HEROES6 := false
 static var OPEN := false
 
 const IDS := ["necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
-## (whose seat is SHUT: he is on no card and in no list till his right figure is in (26 Dec 2026: the Necromancer, whose dead are painted anew); a save of his is kept in the file
-## and is his again when the seat opens; `--sixshut=0`: nobody's)
-static var SHUT := ["necromancer"]
+## (whose seat is SHUT: he is on no card and in no list till his right figure is in; a save of his is kept in the file and is his again when the seat opens; `--sixshut=0`: nobody's)
+static var SHUT := []
 
 
 ## Those of them who can be picked.

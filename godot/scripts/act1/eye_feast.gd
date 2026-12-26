@@ -260,6 +260,13 @@ func _tip() -> Vector2:
 
 # --- a step ---
 
+## (ROLL THROUGH A HIT, roll.gd FREE: a blow of this fight found him and only his dodge saved him; whoever steps it tells the hero, rolled_through)
+var rolled := false
+func _spared(dodging: bool) -> bool:
+	rolled = rolled or dodging
+	return dodging
+
+
 func step(dt: float, p: Vector2, dodging: bool) -> Array:
 	var ev: Array = []
 	time += dt
@@ -282,7 +289,7 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 		w["t"] = was + dt
 		if was < SPIT["fly"] and w["t"] >= SPIT["fly"]:
 			ev.append({"t": "wreck", "u": w["at"].x, "v": w["at"].y, "k": w["k"]})
-			w["hit"] = not dodging and _off_wreck(w, p) < HERO_R + 1.0
+			w["hit"] = _off_wreck(w, p) < HERO_R + 1.0 and not _spared(dodging)
 			if w["hit"]:
 				_hurt(ev, "wreck", (p - (w["at"] as Vector2)).normalized() * 1.6, 0.25)
 		elif was >= SPIT["fly"] and w["t"] < SPIT["fly"] + SPIT["skid"] and not w.get("dragged", false):
@@ -290,7 +297,7 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 			var on: Vector2 = (w["at"] as Vector2) + Vector2(w["skids"], 2.6) * dt * (1.0 - (float(w["t"]) - float(SPIT["fly"])) / float(SPIT["skid"]))
 			if on.y < 9.8 and on.x > 1.4 and on.x < 15.6 and holds_stone(on, 0.7):
 				w["at"] = on
-			if not w["hit"] and not dodging and _off_wreck(w, p) < HERO_R + 0.7:
+			if not w["hit"] and _off_wreck(w, p) < HERO_R + 0.7 and not _spared(dodging):
 				w["hit"] = true
 				_hurt(ev, "wreck", Vector2(float(w["skids"]) * 0.4, 1.6), 0.25)
 			if not holds(p, HERO_R) and _fly.is_empty():
@@ -549,7 +556,7 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	if t >= ARM["hit"] and not mv.get("landed", false):
 		mv["landed"] = true
 		ev.append({"t": "armHit", "u": p.x})
-		if not dodging and _under(p):
+		if _under(p) and not _spared(dodging):
 			var a := Vector2.from_angle(float(mv["way"])).orthogonal()
 			_hurt(ev, "arm", a * signf(a.dot(p - (mv["root"] as Vector2))) * 1.0, 0.2)
 		_breaks(ev)
@@ -563,7 +570,7 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 			ev.append({"t": "armSweeps"})
 		var k := clampf((t - float(ARM["hit"]) - 0.55) / float(ARM["sweep"]), 0.0, 1.0)
 		mv["swept"] = float(mv["turn"]) * minf(float(ARM["turn"]) * smoothstep(0.0, 1.0, k), float(mv["stop"]))
-		if k < 1.0 and k > 0.06 and not mv["swept_hit"] and not dodging and _under(p):
+		if k < 1.0 and k > 0.06 and not mv["swept_hit"] and _under(p) and not _spared(dodging):
 			mv["swept_hit"] = true
 			_hurt(ev, "sweep", Vector2.from_angle(float(mv["way"])).orthogonal() * -float(mv["turn"]) * 1.8, 0.3)
 		if k < 1.0:
@@ -661,7 +668,7 @@ func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		var s: int = mv["site"]
 		mv = {"k": "jam", "t": t - T, "site": s, "w": w["k"], "was": w["at"], "id": w["id"], "burst": mv.get("burst", false)}
 		ev.append({"t": "jams", "u": c.x, "v": c.y})
-		if not dodging and out_of(b, p.x, p.y) < -0.35:
+		if out_of(b, p.x, p.y) < -0.35 and not _spared(dodging):
 			_hurt(ev, "beam")
 		# (his jaws stand where the floor was: nobody stands in them)
 		if not holds(p, HERO_R):
@@ -673,7 +680,7 @@ func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		ev.append({"t": "bites", "u": c.x, "v": c.y})
 		# (his jaws are wider than the hole they leave)
 		if out_of(b, p.x, p.y) < 0.16:
-			if not dodging:
+			if not _spared(dodging):
 				_hurt(ev, "bite")
 	if t >= T + float(BITE["gone"]) and not mv.get("gone", false):
 		mv["gone"] = true
@@ -708,7 +715,7 @@ func _surge(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		var d: float = p.distance_to(s["at"])
 		if not s["hit"] and r <= BITE["run"] and d < r and d > r - 1.5:
 			s["hit"] = true
-			if not dodging:
+			if not _spared(dodging):
 				_hurt(ev, "surge", (p - (s["at"] as Vector2)).normalized() * 1.3, 0.3)
 	surges = surges.filter(func(s): return float(s["t"]) < 1.3)
 
@@ -727,7 +734,7 @@ func _jam(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	if t >= over and not mv.get("shut", false):
 		mv["shut"] = true
 		ev.append({"t": "bites", "u": float(b["u"]), "v": float(b["v"])})
-		if out_of(b, p.x, p.y) < 0.0 and not dodging:
+		if out_of(b, p.x, p.y) < 0.0 and not _spared(dodging):
 			_hurt(ev, "jaws")
 		_take(mv["site"], p, ev)
 		fed.append(mv["w"])
@@ -796,7 +803,7 @@ func _eye(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	if t >= hit and not mv.get("landed", false):
 		mv["landed"] = true
 		ev.append({"t": "eyeStrikes", "u": mv["spot"].x, "v": mv["spot"].y})
-		if not dodging and p.distance_to(mv["spot"]) < float(EYE["r"]) + HERO_R:
+		if p.distance_to(mv["spot"]) < float(EYE["r"]) + HERO_R and not _spared(dodging):
 			_hurt(ev, "eye", (p - (mv["spot"] as Vector2)).normalized() * 1.4, 0.25)
 	if t >= hit + float(EYE["stuck"]) + float(EYE["back"]) + DIVE:
 		_done(0.4)
@@ -841,7 +848,7 @@ func _laser(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		mv["v"] = (mv["v"] as Vector2).lerp(way.normalized() * quick * minf(1.0, way.length() / 0.4), minf(1.0, dt * 5.5))
 		mv["spot"] = ((mv["spot"] as Vector2) + (mv["v"] as Vector2) * dt).clamp(Vector2(-0.4, -0.4), Vector2(17.4, 11.2))
 		mv["sears"] = float(mv.get("sears", 0.0)) - dt
-		if not dodging and p.distance_to(mv["spot"]) < float(LASER["r"]) + HERO_R and float(mv["sears"]) <= 0.0:
+		if p.distance_to(mv["spot"]) < float(LASER["r"]) + HERO_R and float(mv["sears"]) <= 0.0 and not _spared(dodging):
 			mv["sears"] = LASER["tick"]
 			_hurt(ev, "laser")
 	if t >= float(mv["ends"]) and not mv.get("out", false):
@@ -887,7 +894,7 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		mv["was%d" % i] = u
 		var mine := func(v: float) -> bool: return v < 6.3 if i == 0 else v > 4.9
 		if mine.call(p.y) and minf(was, u) - 0.75 < p.x and p.x < maxf(was, u) + 0.75:
-			if not dodging:
+			if not _spared(dodging):
 				if time - float(mv.get("raked%d" % i, -9.0)) > 2.0:
 					mv["raked%d" % i] = time
 					_hurt(ev, "rake", Vector2(s * float(RAKE["drag"]), 0.0), 0.62)
@@ -912,7 +919,7 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		else:
 			ev.append({"t": "bites", "u": -1.6 if side < 0 else 18.6, "v": 3.2})
 			var into := p.x if side < 0 else 17.0 - p.x
-			if into < float(RAKE["deep"]) and absf(p.y - 4.0) < 3.6 and not dodging:
+			if into < float(RAKE["deep"]) and absf(p.y - 4.0) < 3.6 and not _spared(dodging):
 				_hurt(ev, "jaws", Vector2(-s * 3.0, 0.0), 0.3)
 	var over: float = float(mv["shuts"]) + (float(JAM["stay"]) if mv.get("jam", false) else 0.0)
 	if mv.get("jam", false) and t > over - float(JAM["cracks"]) and not mv.get("cracks", false):
@@ -979,7 +986,7 @@ func _drink(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var k := draws(t)
 	if k > 0.0:
 		ev.append({"t": "pull", "du": (8.5 - p.x) * 0.16 * k * dt, "dv": -float(DRINK["pull"]) * k * dt})
-		if p.y < 0.62 and k > 0.5 and int(mv.get("bit", 0)) != int(g.x) + 1 and not dodging:
+		if p.y < 0.62 and k > 0.5 and int(mv.get("bit", 0)) != int(g.x) + 1 and not _spared(dodging):
 			mv["bit"] = int(g.x) + 1
 			_hurt(ev, "gulp", Vector2(0.0, 3.4), 0.34)
 	if int(mv.get("gulps", 0)) < int(g.x) + 1 and g.y > 0.0:
@@ -1002,7 +1009,7 @@ func _drink(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 			over = over or _off_wreck(w, p) < 0.5
 		if over or wave_v(n) > p.y + (2.4 if n == 0 else 3.6):
 			mv[hit] = true
-		elif not dodging:
+		elif not _spared(dodging):
 			mv[hit] = true
 			_hurt(ev, "wavelow" if n == 0 else "wave", Vector2(0.0, 1.6 if n == 0 else 3.0), 0.3 if n == 0 else 0.4)
 	if t >= DRINK["long"]:
