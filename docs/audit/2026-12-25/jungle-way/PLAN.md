@@ -48,3 +48,11 @@ So the release grows by 2.4 MB before the four beasts. Floor 9 as it is today (t
 ## Where the brief and the game differ
 - The game's table counts the centipede (`crawler`) as medium, not small, as it does the brute; the bannerman has no size of his own there. I take the brute for the troll, and give the centipede the small
   size on this level only.
+
+## Where it stands (26 December)
+
+- The level plays from portal to portal behind `--chiefjungle=1`, off; on the test page it is the row "The trolls' jungle", which brings the portal and the crowds with it.
+- The place: `src/art/troll_way*.ts`, laid with the hall by `tools/troll_city_files.ts`, baked by `tools/godot_solid.ts trollcity`; what no picture can ever show is left out (`citySeen`). Its rooms are of the kind `crowd`: no rift opens there.
+- Who lives there: `src/art/troll_way_beasts.ts` and `troll_way_clips.ts`, baked by `tools/troll_way_beasts_bake.ts`; how they fight: `godot/scripts/junglefolk/`; who stands where and which crowd comes where: `way_folk.gd`.
+- To look at it: `--only=trollway --chiefjungle=1 --what=` stills, walk, folk, page, long, gate (`godot/scripts/check_troll_way.gd`); a whole level by itself: `MORE=--chiefjungle=1 tools/portal_whole.sh <dir> <level> tusk`.
+- The Chieftain, twelve fights a hand, Warrior, Ranger and Mage (fell in): level 6: 0 middling, 0 who never dodges; 8: 0 and 1; 9: 2 and 3, with his blows at 0.85 there 2 and 2 of twenty four; 10: 0 and 2; 12: 0 and 0; 18: 0 and 0. No blow over 29.1 of 100. That one number is `OWN_NUMBER` in `portal_run.gd`.
