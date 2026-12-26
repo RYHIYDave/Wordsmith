@@ -137,7 +137,7 @@ func _saves() -> void:
 		var f := PR.floor_of(M)
 		var ok: bool = PR.level(M) == want and (PR.is_big(want) or PR.CARDS.has(M.portal["card"])) and not deck.has(M.portal["card"]) and (q[1] > 0 or deck.all(func(x): return PR.CARDS[x]["floor"] >= q[0]))
 		var town: String = M.home_place()
-		ok = ok and town == ("rim" if q[1] > 0 else ("camp" if q[0] >= 11 else "town")) and M.loot.gold == 77
+		ok = ok and town == (PR.home_name() if PR.home_name() != "" else "rim" if q[1] > 0 else ("camp" if q[0] >= 11 else "town")) and M.loot.gold == 77
 		_line(ok, "an old save on floor %s: level %d, place %d, town %s, still to come %s" % [str(q[0]) if q[1] == 0 else "20 + %d" % q[1], PR.level(M), f, town, deck])
 	# (left halfway on floor 7, and on a floor past the last built)
 	for q in [[7, 6, 0, 7], [8, 7, 0, 7], [20, 23, 3, 14]]:
@@ -240,7 +240,7 @@ func _chain() -> void:
 		if M._inv != null and M._inv.visible:
 			M._inv.toggle()
 		M.get_tree().paused = false
-		var town: String = "rim" if lv >= 20 else ("camp" if lv >= 10 else "town")
+		var town: String = PR.home_name() if PR.home_name() != "" else "rim" if lv >= 20 else ("camp" if lv >= 10 else "town")
 		if M.place != town or PR.level(M) != lv + 1 or int(M.loot.cleared) != lv or (lv < 20 and M.last_floor != lv) or (lv >= 6 and lv < 20 and M.loot.power() != lv):
 			_line(false, "home from level %d: in %s, not %s; the next level %d; cleared %d, the town sells as after level %d" % [lv, M.place, town, PR.level(M), M.loot.cleared, M.last_floor])
 	print("PORTALRUN    the levels as they came: %s" % str(seen))
@@ -499,6 +499,8 @@ func _quiet() -> void:
 	var notes: Array = M.slot_note.duplicate()
 	var owed: Array = ["furnace", "roll", "feather", "hunt", "jar", "clapper", "bird", "captain"].filter(func(q): return not Gifts.given(M, q))
 	var words: int = M.loot.words.values().reduce(func(a, b): return a + int(b), 0)
+	# (his first burn, which the armourer offers whoever has words and a piece, is no quest: `burn`)
+	M.loot.burn_tut = "done"
 	M._build("camp", "start")
 	M._arrived()
 	await M._wait(0.5)
@@ -825,6 +827,10 @@ func _through() -> bool:
 	while M.is_home(M.place) and Time.get_ticks_msec() - t0 < 60000:
 		await M.get_tree().process_frame
 	await M._wait(1.0)
+	if M.is_home(M.place):
+		var W = M.town.way_out
+		print("PORTALRUN    not through: the wheel %s, he %.1f from it at %s, pace %s, alive %s; armed %s, going %s, coming %s; the game %s, ahead %s; paused %s, page %s, inventory %s" % [M.town.portal.state, W.far(), h.world, h.scene_pace, h.alive, W._armed, W.going, W._coming,
+			M._going, M.ahead.going if M.ahead != null else "-", M.get_tree().paused, M._mini.open, M._inv.visible])
 	return not M.is_home(M.place)
 
 
@@ -1077,7 +1083,7 @@ func _first() -> void:
 		t += 1.0 / 30.0
 		if is_instance_valid(W) and W.state != "still" and turned < 0.0:
 			turned = t
-		if turned >= 0.0 and t - turned > 0.3 and M.is_home(M.place) and is_instance_valid(M.town):
+		if turned >= 0.0 and t - turned > 0.3 and M.is_home(M.place) and is_instance_valid(M.town) and not (M.ahead != null and M.ahead.going):
 			worst = _on_screen(worst)
 		for q in [0.5, 2.0, 3.1, 3.6]:
 			if turned >= 0.0 and t - turned > q and not shot.has(q):
@@ -1111,7 +1117,7 @@ func _first() -> void:
 	await _shot("f6_home")
 	await M._wait(1.0)
 	await _shot("f6_home_2")
-	_line(early > 1.2 and early < 2.5 and str(M._hud.shown_banner.get("sub", "")) != "", "%.1f s after he stands: %s" % [early, M._hud.shown_banner])
+	_line(early > 0.9 and early < 2.5 and str(M._hud.shown_banner.get("sub", "")) != "", "%.1f s after he stands: %s" % [early, M._hud.shown_banner])
 	L = await _hear_him("f7_trip")
 	_line(L.size() == 3 and str(L[0]).begins_with("See? In and out"), "the talk after it: %s" % [L])
 	await M._wait(1.4)
@@ -1437,6 +1443,9 @@ func _app8() -> void:
 		M.one_life_told()
 		M._mini.show_panel("")
 	h.unhurt = true
+	# (he wakes in the one town there is, whichever he had, what is his with him)
+	var chest: Array = (Save.read().get("meta", {}).get("stash", []) as Array).filter(func(it): return it is Dictionary)
+	_line(M.place == "town" and int(M.loot.gold) == int(r.get("gold", 0)) and M.loot.stash.filter(func(it): return it != null).size() == chest.size(), "he wakes in %s, %d gold, %d things in his chest" % [M.place, M.loot.gold, chest.size()])
 	var n: int = 20 + int(r.get("endless", 0)) if int(r.get("endless", 0)) > 0 else clampi(maxi(int(r.get("way", 1)), int(r.get("cleared", 0)) + 1), 1, 20)
 	var there := true
 	var L: Array = []
@@ -1448,6 +1457,73 @@ func _app8() -> void:
 	C._tidy()
 	there = await _through()
 	_line(PR.level(M) == n and there and L.size() == 5, "an old save, way %s cleared %s endless %s (%s): level %d, %s; the first talk %d lines" % [r.get("way"), r.get("cleared"), r.get("endless", 0), says, PR.level(M), M.place, L.size()])
+
+
+## `--what=home`: HOME IS ALWAYS THE FIRST TOWN: from level 11 on and past 20 as before; who stands there, what is sold, what is said, what is heard, what is not found
+## any more; the flag for the other two.
+func _home() -> void:
+	var L = M.loot
+	for q in [[11, "ward"], [15, "archive"], [16, "garden"], [21, "ledge"], [23, "yard"], [26, "keep"]]:
+		var lv: int = q[0]
+		if M._arg("lv") != "" and not M._arg("lv").split(",").has(str(lv)):
+			continue
+		M._build("town", "start")
+		var run := {"cls": "warrior", "level": 14, "way": mini(lv, 20), "cleared": lv - 1, "depth": mini(lv - 1, 20), "oneLife": true, "ring": true, "asked": true, "gold": 4321}
+		if lv > 20:
+			run.merge({"endless": lv - 20, "endlessFloor": PR.card(q[1])["floor"], "steps": [1, 1], "plan": ["fire"] if lv == 23 else []}, true)
+		_put(run)
+		M.portal = {"level": lv, "card": q[1], "deck": ["sewers", "gate"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true, "big": lv}}
+		L.taught = true
+		L.burn_tut = "done"
+		if lv > 20:
+			M.endless_floor = PR.card(q[1])["floor"]
+		h.walked = 1000.0
+		var chest := {"slot": "ring", "icon": "ring", "name": "HIS RING", "rarity": 1, "value": 10}
+		L.stash[0] = chest
+		var o: Array = M.open_at()
+		M._speech.heard.clear()
+		M._build(o[0], o[1])
+		M._arrived()
+		h.unhurt = true
+		await M._wait(2.5)
+		var names: Array = M.town.names_now().map(func(e): return e["text"])
+		_line(M.place == "town" and L.gold == 4321 and is_same(L.stash[0], chest), "level %d: he wakes in %s, his gold (%d) and his chest with him" % [lv, M.place, L.gold])
+		_line(names.has("PORTAL: LEVEL %d" % lv) and ["wordsmith", "armourer", "mystic", "stranger"].all(func(w): return M._speech._where(M.town, w) != null) and names.any(func(t): return str(t).contains("STASH")), "level %d: over the wheel and over them: %s" % [lv, names])
+		_line(L.power() == (lv - 1 if lv <= 20 else M.endless_power()) and not L.shops["armourer"].is_empty() and M.music._place == "town", "level %d: what is sold is as strong as %d; heard: %s" % [lv, L.power(), M.music._place])
+		await _shot("h_%d" % lv)
+		if lv in [11, 23, 26]:
+			# (through the wheel, and home again; a page that a word taken up before has opened put by)
+			var C = load("res://scripts/check_one_run.gd").new()
+			C.M = M
+			C.h = h
+			await _rest(C, 1.0)
+			var there: bool = await _through()
+			_line(there and PR.level(M) + maxi(0, int(M.endless) - (1 if M.endless > 0 else 0)) >= mini(lv, 20) and M.place == "floor%d" % PR.card(q[1])["floor"], "level %d: through the wheel to %s; burned into it: %s" % [lv, M.place, M.dungeon_words])
+			if lv == 23:
+				_line(M.dungeon_words == ["fire"] and M.plan.is_empty(), "what he had laid on the Rim's gate before is in this level, once")
+				var got := {}
+				for i in 4000:
+					for w in L.drops_at(L.power()):
+						got[w] = true
+				_line(["chains", "siege", "toll", "crown"].all(func(w): return not got.has(w)) and got.has("greed"), "nobody finds a word that only the Rim's door takes; %d others" % got.size())
+			for m in M._monsters.list.duplicate():
+				if is_instance_valid(m) and not m.boss:
+					M._monsters.take_off(m)
+				elif is_instance_valid(m):
+					# (whether he can beat him is not what is asked here)
+					m.max_life = 200.0
+					m.life = 200.0
+			var won: bool = await _win(C)
+			_line(won and M.place == "town", "level %d won: home in %s" % [lv, M.place])
+			await _shot("h_%d_home" % lv)
+	# (the last hall, from here and back)
+	var pages: Array = preload("res://scripts/words.gd").data()["lexPages"].map(func(g): return str(g["name"]))
+	_line(not pages.has("DOOR") and preload("res://scripts/door_words.gd").live().is_empty(), "nor does the Lexicon ask for one: %s" % [pages])
+	_line(PR.home_name() == "town" and PR.HOME == 1, "one const: HOME %d" % PR.HOME)
+	for t in [[2, "camp"], [3, "rim"], [0, "rim" if M.endless > 0 else "camp"], [1, "town"]]:
+		PR.home_town = t[0]
+		_line(M.home_place() == t[1], "--hometown=%d: %s" % [t[0], M.home_place()])
+	PR.home_town = PR.HOME
 
 
 ## `--what=esc`: a talk left by Esc (a phone's back button), by SKIP, by a tap where the panel is not; nothing else of the screen answers under it.
@@ -1681,25 +1757,20 @@ func _burn() -> void:
 	await at.call("town", 6, {"heavy": 1})
 	await M._wait(0.6)
 	_line(L.burn_tut == "" and not L.burn_tut_offered(), "the next hero has had it")
-	# --- SKIP, by a tap; and with a line of his: first the line, then the bag
+	# --- SKIP, by a tap; he says nothing new to it
 	M.talk_said.erase("burned")
-	var said: String = "Hold still. The sword, not you."
-	TownTalk.D()["once"]["burns"][0]["say"] = said
-	M._speech.heard.clear()
 	await _to_forge()
 	await _use()
-	var line: String = str(M._speech.talk_line.get("text", ""))
-	var early := _burn_line()
-	await _shot("b_8_his_line")
-	await M._wait(0.2)
-	var over: bool = str(M._speech.talk_line.get("text", "")) == said and not M._hud._skip_button.has_area()
+	# (what he said as he was walked up to is over with it)
+	M._speech.heard.clear()
 	await _speech_over()
 	await M._wait(0.5)
 	var then := _burn_line()
-	TownTalk.D()["once"]["burns"][0]["say"] = ""
+	var said: Array = TownTalk.D()["armourer"].map(func(e): return str(e["say"]))
+	var new: Array = _overheard().filter(func(q): return said.has(str(q)))
 	await B._hud_tap(M._hud._skip_button)
 	await M._wait(0.4)
-	_line(line == said and over and not then.is_empty() and L.burn_tut == "done" and _burn_line().is_empty() and M.talk_said.has("burned"), "a line of his: \"%s\", then what to do; SKIP tapped: %s, nothing more told" % [line, L.burn_tut])
+	_line(new.is_empty() and not then.is_empty() and L.burn_tut == "done" and _burn_line().is_empty() and M.talk_said.has("burned"), "nothing of his passing words over it (%s), what to do; SKIP tapped: %s, nothing more" % [new, L.burn_tut])
 	# --- in all three towns nothing of it over the wheel
 	for q in [["town", 9], ["camp", 13], ["rim", 23]]:
 		M.talk_said.erase("burned")

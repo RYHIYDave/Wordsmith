@@ -5,6 +5,7 @@
 // one smooth line through them, or by the key's own `e`. Then her cloak is let swing from it (art/necro_new_cloth.ts), a quarter of a picture at a time.
 import { HAFT, HEM_U, NB_BODY, bodyOf, cloakRest, restPose, scytheOf } from './necro_new_b';
 import type { Hand, Pose } from './necro_new_b';
+import type { Arm } from './necro_new_arms';
 import { HUB, PIECES, between, flung, locked, ringOf } from './necro_new_wheel';
 import type { BoneAt } from './necro_new_wheel';
 import { COLS, MID, NC, NR, ROWS, lengthsOf, netAt, swing } from './necro_new_cloth';
@@ -182,6 +183,14 @@ export const hangerOf = (name: string, f: number): Hanger => { const m = LISTS_[
 export const netOf = (name: string, i: number): Net => framesOf(name, LISTS_[name]).nets[i];
 /** Her scythe between two pictures (for what its edge sweeps). */
 export const scytheAt = (name: string, f: number): Pose['scythe'] => poseOf(numsAt(LISTS_[name].K, f, LISTS_[name].base)).scythe;
+
+/** Her pose in a picture with a scythe she has found in her hands: the ends of its cloth lag behind the way its neck has gone. */
+export function armed(l: MoveList, i: number, look: number, arm: Arm): Pose {
+  const p = l.pose(i, look);
+  if (!arm) return p;
+  const at = (j: number): V3 => scytheOf(l.pose(j >= 0 ? j : l.loop !== undefined ? ((j % l.n) + l.n) % l.n : 0, look).scythe).haft(0.84), q = [0, 1, 2, 3].map((j) => at(i - j));
+  return { ...p, arm, drag: add(add(mul(sub(q[0], q[1]), 0.5), mul(sub(q[1], q[2]), 0.3)), mul(sub(q[2], q[3]), 0.2)) };
+}
 
 // --- THE FIRST SWATH: knee-high from her right to her left, her whole body turning over the hips ------------------------------------------------------------
 const TAP1: Key[] = [

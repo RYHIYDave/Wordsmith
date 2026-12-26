@@ -296,7 +296,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	thrown = Color(0.72, 0.68, 0.78)
 	deep_far = [0.5, Vector2(140, 60)]
 	deep_near = [0.26, Vector2(-260, 120)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	_water()
 	if _turn_img == null:
 		_turned()
@@ -304,6 +304,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_tell(m)
 	var more: Dictionary = head["more"]
 	_sheets = int(more["sheets"])
+	await Ahead.breath("its water")
 	# (his theatre's benches and cabinets stand on these: physician_theatre.ts)
 	for q in more.get("shut", []):
 		main.map.walk[int(q[1]) * main.map.w + int(q[0])] = 0

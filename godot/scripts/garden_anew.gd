@@ -136,14 +136,17 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	deep_near = [0.62, Vector2.ZERO]
 	drips = 0.0
 	thrown = Color(0.42, 0.44, 0.34)
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
+	if _cloth_tex == null:
+		_cloth_tex = ImageTexture.create_from_image(await Ahead.aside(_cloth))
 	# (mist between the city's two depths, over them, and on the waters)
 	for i in 2:
 		var p := _sheet_of(Rect2(-900, -520, 1800, 1040), 0.62 if i == 0 else 0.5, 0.46 if i == 0 else 0.53)
 		place.add_child(p)
 		place.move_child(p, _deep[0].get_index() + 1 if i == 0 else _deep[1].get_index() + 1)
 		_mists.append(p)
+		await Ahead.breath("mist")
 	for r in [more["pond"], more["lake"]]:
 		var a := Iso.to_screen(float(r[0]), float(r[3]))
 		var b := Iso.to_screen(float(r[2]), float(r[1]))
@@ -153,11 +156,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		p.material.set_shader_parameter("only", Vector4(r[0], r[1], r[2], r[3]))
 		_flat.add_child(p)
 		_mists.append(p)
+		await Ahead.breath("mist on its waters")
 	_way = Node2D.new()
 	_way.position = Iso.to_screen(float(main.map.waypoint["x"]), float(main.map.waypoint["y"])) if main.map.get("waypoint") is Dictionary else Vector2.INF
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
-	_lay_flock(more)
+	await _lay_flock(more)
 
 
 ## What the look tells its floor's own script (act3/garden.gd): each patch of nettles that stirs, her vine in the yew.
@@ -384,13 +388,17 @@ func _glitter() -> void:
 	_tones.update(_tone_img)
 
 
+static func _cloth() -> Image:
+	var n := FastNoiseLite.new()
+	n.seed = 16
+	n.frequency = 0.012
+	n.fractal_octaves = 3
+	return n.get_seamless_image(512, 512)
+
+
 func _sheet_of(r: Rect2, strong: float, thick: float) -> Polygon2D:
 	if _cloth_tex == null:
-		var n := FastNoiseLite.new()
-		n.seed = 16
-		n.frequency = 0.012
-		n.fractal_octaves = 3
-		_cloth_tex = ImageTexture.create_from_image(n.get_seamless_image(512, 512))
+		_cloth_tex = ImageTexture.create_from_image(_cloth())
 	var p := Polygon2D.new()
 	p.polygon = PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)])
 	p.material = _mat(MIST)
@@ -418,7 +426,7 @@ func _ink(sort: int) -> ShaderMaterial:
 func _lay_flock(more: Dictionary) -> void:
 	if not preload("res://scripts/ink.gd").words_here(MONSTERS + SWAN + ".json"):
 		return
-	_art = BakedFigure.new(MONSTERS.trim_suffix("/"), SWAN, JSON.parse_string(FileAccess.get_file_as_string(MONSTERS + SWAN + "_lists.json")))
+	_art = await Ahead.aside(func(): return BakedFigure.new(MONSTERS.trim_suffix("/"), SWAN, JSON.parse_string(FileAccess.get_file_as_string(MONSTERS + SWAN + "_lists.json"))))
 	_ink_tex = load(MONSTERS + SWAN + "_ink.png")
 	for i in 11:
 		var b := {"i": i, "from": Vector2.ZERO, "a": Vector2.ZERO, "b": Vector2.ZERO, "to": Vector2.ZERO, "wait": 0.0, "high": 0.0, "at": Vector2.ZERO, "face": Vector2(0.4, 1.0), "nodes": []}

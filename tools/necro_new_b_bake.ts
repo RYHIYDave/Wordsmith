@@ -1,5 +1,6 @@
 // THE NEW NECROMANCER AND HER DEAD BAKED FOR THE GAME, one byte a dot, laid out as godot/scripts/heroes/six_art.gd and six_set.gd read them.
-//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, wheel, rib, wall, lance, giant (tools/necro_new_b_bake.sh: all of it)
+//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, wheel, rib, wall, lance, giant (tools/necro_new_b_bake.sh: all of it);
+//   wheel-field, wheel-bone, wheel-grave: the wheel on a scythe she has found (those scythes in her hands: tools/necro_new_b_arms_bake.ts)
 //   node --import tsx tools/necro_new_b_bake.ts join <set> <dir>
 // A set goes into godot/assets/necro_new/<file>.json and its sheets <file>-<pack>-<side>.png: every list in a pack, taken in as it is shown and let go.
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync, existsSync } from 'node:fs';
@@ -8,19 +9,21 @@ import { Px } from '../src/engine/px';
 import { NB_ROOM, bodyOf, lookOf, paintB, paintFlying, scytheOf } from '../src/art/necro_new_b';
 import type { Pose } from '../src/art/necro_new_b';
 import { QUEEN, WHEEL, scytheAt } from '../src/art/necro_new_moves';
-import type { MoveList } from '../src/art/necro_new_moves';
+import type { Flying, MoveList } from '../src/art/necro_new_moves';
+import type { Arm } from '../src/art/necro_new_arms';
 import { DEAD_ROOM, paintDead } from '../src/art/necro_new_dead';
 import type { DeadKind } from '../src/art/necro_new_dead';
 import { deadLists } from '../src/art/necro_new_dead_moves';
 import type { Drawn7 } from '../src/art/anew_solid';
-import { solve } from '../src/art/skeleton';
+import { solve, sub } from '../src/art/skeleton';
+import type { V3 } from '../src/art/skeleton';
 import { stage } from '../src/art/skin';
 import { WU_SPIN, turnedStage } from '../src/art/warrior_up';
 import type { WuSide } from '../src/art/warrior_up';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown { return this; };
 const DIR = 'godot/assets/necro_new/', SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
-const FILE: Record<string, string> = { queen: 'necromancer_anew', wheel: 'necromancer_anew_wheel', rib: 'necromancer_anew_rib', wall: 'necromancer_anew_wall', lance: 'necromancer_anew_lance', giant: 'necromancer_anew_giant' };
+const FILE: Record<string, string> = { queen: 'necromancer_anew', wheel: 'necromancer_anew_wheel', 'wheel-field': 'necromancer_anew_wheel-spine', 'wheel-bone': 'necromancer_anew_wheel-moon', 'wheel-grave': 'necromancer_anew_wheel-thorn', rib: 'necromancer_anew_rib', wall: 'necromancer_anew_wall', lance: 'necromancer_anew_lance', giant: 'necromancer_anew_giant' };
 /** Where a side is seen from (degrees to her left of the way she faces). */
 const SEEN: Record<WuSide, number> = { front: -45, side: -90, back: -135, away: 180, toward: 0, frontL: 45, sideL: 90, backL: 135 };
 interface Made { d: Drawn7; ax: number; ay: number; pose?: Pose; st: ReturnType<typeof stage> }
@@ -30,7 +33,10 @@ const stageOf = (side: WuSide, C: { w: number; h: number; ax: number; ay: number
 function listsOf(set: string): Record<string, Bake> {
   if (set === 'queen') return Object.fromEntries(Object.entries(QUEEN).map(([k, l]: [string, MoveList]) => [k, { ...l, make: (i, side) => { const look = lookOf(SEEN[side]), pose = l.pose(i, look); return { d: paintB(side, { canvas: NB_ROOM, pose, still: l.still === undefined ? undefined : l.pose(l.still, look) }), ax: NB_ROOM.ax, ay: NB_ROOM.ay, pose, st: stageOf(side, NB_ROOM) }; } }]));
   // (what flies turns round and round: one side of it does for all)
-  if (set === 'wheel') return Object.fromEntries(Object.entries(WHEEL).map(([k, l]) => [k, { n: l.n, ...(l.loop !== undefined ? { loop: l.loop } : {}), pack: l.pack, make: (i: number, side: WuSide) => ({ d: paintFlying(side, l.sc(i), l.bones(i)), ax: NB_ROOM.ax, ay: NB_ROOM.ay, st: stageOf(side, NB_ROOM) }) }]));
+  if (set.startsWith('wheel')) {
+    const arm = (set.split('-')[1] ?? '') as Arm, drag = (l: Flying, i: number): V3 | undefined => { const at = (j: number): V3 | null => { const q = l.sc(j); return q ? scytheOf(q).haft(0.84) : null; }, [a, b] = i || l.loop !== undefined ? [at(i ? i - 1 : l.n - 1), at(i)] : [at(0), at(1)]; return a && b ? sub(b, a) : undefined; };
+    return Object.fromEntries(Object.entries(WHEEL).filter(([k]) => !arm || k.startsWith('wheel')).map(([k, l]) => [k, { n: l.n, ...(l.loop !== undefined ? { loop: l.loop } : {}), pack: l.pack, make: (i: number, side: WuSide) => ({ d: paintFlying(side, l.sc(i), l.bones(i), NB_ROOM, arm, arm ? drag(l, i) : undefined), ax: NB_ROOM.ax, ay: NB_ROOM.ay, st: stageOf(side, NB_ROOM) }) }]));
+  }
   return Object.fromEntries(Object.entries(deadLists(set as DeadKind)).map(([k, l]) => [k, { n: l.n, pack: l.pack, ...(l.loop !== undefined ? { loop: l.loop } : {}), ...(l.hit !== undefined ? { hit: l.hit } : {}), ...(l.shown ? { shown: l.shown } : {}), make: (i: number, side: WuSide) => ({ d: paintDead(set as DeadKind, side, { pose: l.pose(i), still: l.still, canvas: DEAD_ROOM }), ax: DEAD_ROOM.ax, ay: DEAD_ROOM.ay, st: stageOf(side, DEAD_ROOM) }) }]));
 }
 interface Pic { k: string; w: number; h: number; ax: number; ay: number; tip: [number, number] | null; root: [number, number] | null; d: string }

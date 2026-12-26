@@ -25,6 +25,7 @@
 
 import { Px, rgba } from '../engine/px';
 import { INK, RIM_ALPHA, edge, hash } from './kit';
+import { HOLLOWS, partSheets } from './parting';
 import type { Ramp, V } from './kit';
 import { add, cross, dot, lerp3, mul, norm, project, sub } from './skeleton';
 import type { Build, Skeleton, Solid, TurnView, V3 } from './skeleton';
@@ -144,6 +145,10 @@ export interface Stage {
   /** A step across the picture, down it and toward the eye, each as a step of the figure's own space. */
   back: M3;
 }
+
+/** NO INK (the owner, 26 December 2026): while `on`, the parts of a figure on a stage part by light and shade, each in its own colours, and no line goes round it (parting.ts). Only the
+ *  bakes of floor 2's wall climber and of the breach's three turn it on: everything else of this old kit stays as it was. */
+export const PARTED = { on: false };
 
 // Layers for the frame being painted: a pool for each size of canvas, used again for the next frame.
 const pools = new Map<string, Sheet[]>();
@@ -274,9 +279,11 @@ export function stage(view: PaintView, ax = CANVAS3.ax, ay = CANVAS3.ay, size: {
           }
         }
       }
+      if (PARTED.on) partSheets(o, W, H, idbuf, zbuf, parts);
       // what goes under everything shows only where nothing else is; what goes over everything, over everything
       const ud = under.d;
       const vd = over.d;
+      const laid = PARTED.on ? HOLLOWS.get(o) : undefined;
       for (let i = 0; i < W * H * 4; i += 4) {
         if (o[i + 3] === 0 && ud[i + 3] > 0) {
           o[i] = ud[i];
@@ -285,6 +292,7 @@ export function stage(view: PaintView, ax = CANVAS3.ax, ay = CANVAS3.ay, size: {
           o[i + 3] = 255;
         }
         if (vd[i + 3] > 0) {
+          if (laid) laid[i >> 2] = 0;
           o[i] = vd[i];
           o[i + 1] = vd[i + 1];
           o[i + 2] = vd[i + 2];

@@ -200,14 +200,26 @@ var bt_told := false
 const BT_SAY := "The armourer: \"Take this plain weapon too. A word can be burned onto gear: let me show you.\""
 
 
+## (it is laid whole: under the portal's light it is laid in pieces, portal_ahead.gd)
+const Ahead := preload("res://scripts/portal_ahead.gd")
+var laid := false
+
+
 func _ready() -> void:
+	await _lay_all()
+	laid = true
+
+
+func _lay_all() -> void:
 	if main != null and main.prison_anew != null and main.prison_anew.has_method("show_ring"):
 		anew = main.prison_anew
 	# (THE CITY TOWN CLEARED, main.gd CITY_TOWN_CLEAR: the camp's cleared layout, assets/campclear, while it is on)
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
+	await Ahead.breath("the town's list")
 	# (THE PORTAL, portal.gd, off: where it stands there is no gate any more)
-	_lay_portal()
+	await _lay_portal()
 	_lay_way_out()
+	await Ahead.breath("the way out")
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
 	if LEXICON_IN_STASH:
 		# (THE PRISON TOWN: the tile it stood on, in the very middle of the hall, is floor to walk again: nothing is drawn there, and
@@ -242,7 +254,8 @@ func _ready() -> void:
 			if _pics.has(k):
 				var a: Array = lp[k]
 				_pics[k] = {"rect": Rect2(a[0], a[1], a[2], a[3]), "anchor": Vector2(a[4], a[5]), "tex": ls}
-	_folk_data = JSON.parse_string(FileAccess.get_file_as_string(FOLK_DIR + "/townsfolk.json"))
+	await Ahead.breath("the town's pictures")
+	_folk_data = await Ahead.aside(func(): return JSON.parse_string(FileAccess.get_file_as_string(FOLK_DIR + "/townsfolk.json")))
 	# (the four painted anew have pictures of their own: town_folk.gd)
 	if anew == null or not TownFolk.made(anew.home):
 		for s in _folk_data["sheets"]:
@@ -252,7 +265,7 @@ func _ready() -> void:
 	_ring = data["ring"] if data.get("ring") != null else {"power": {"done": 0.0, "flare": 0.0}, "stones": []}
 	if camp or rim:
 		if anew != null:
-			_folk_anew()
+			await _folk_anew()
 		_sounds()
 		_lay_gate()
 		if camp:
@@ -266,7 +279,7 @@ func _ready() -> void:
 		if camp and main != null and main.city_more_on():
 			_city_more()
 		return
-	_folk_anew()
+	await _folk_anew()
 	for p in data["props"]:
 		var kind: String = p["kind"]
 		var at := Vector2(p["x"], p["y"])
@@ -325,7 +338,7 @@ func _lay_portal() -> void:
 		anew._show(k, 99)
 	portal = Portal.new()
 	add_child(portal)
-	portal.lay(self, name)
+	await portal.lay(self, name)
 	anew.portal = portal
 
 
@@ -367,7 +380,7 @@ func _one_of_the_folk(kind: String, at: Vector2) -> void:
 func _folk_anew() -> void:
 	if anew == null or not TownFolk.made(anew.home):
 		return
-	folk = TownFolk.new(anew.home)
+	folk = await Ahead.ready("folk " + anew.home, func(): return TownFolk.new(anew.home))
 	folk.place = anew
 	folk.town = self
 	folk.main = main
@@ -377,6 +390,7 @@ func _folk_anew() -> void:
 	for p in data["props"]:
 		if FOLK.has(str(p["kind"])):
 			_one_of_the_folk(p["kind"], Vector2(p["x"], p["y"]))
+			await Ahead.breath("one of its people")
 
 
 ## THE CITY TOWN'S MOMENTS, the gatehouse's (city_gate.gd, its switch CITY_MOMENTS_GATE): the camp's gate as the story has it
