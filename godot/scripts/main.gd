@@ -1946,9 +1946,9 @@ func _ready() -> void:
 	# (THE THINGS IN THE BAG PAINTED ANEW, items_anew.gd: off; it belongs to the test page's "Everything new")
 	if _arg("itemsanew") != "":
 		preload("res://scripts/items_anew.gd").ON = _arg("itemsanew") == "1"
-	# (THE SAME THINGS A STEP PLAINER, THE RUNES REAL STONES, in two choices, items_plain.gd: off till his yes)
-	if _arg("itemsplain") != "":
-		preload("res://scripts/items_plain.gd").CHOICE = _arg("itemsplain") if _arg("itemsplain") in ["a", "b"] else ""
+	# (THE RUNES AS WELL PAINTED AS THE ITEMS, their signs carved and lit, runes_carved.gd: off till his yes)
+	if _arg("runescarved") != "":
+		preload("res://scripts/runes_carved.gd").ON = _arg("runescarved") == "1"
 	# (HE IS SEEN IN A CROWD, hero_edge.gd; A CROWD'S BLOWS TOLD APART, sfx.gd CROWD_BLOWS: off, on with the heroes' rows of the test page)
 	if _arg("heroedge") != "":
 		preload("res://scripts/hero_edge.gd").ON = _arg("heroedge") == "1"
@@ -7911,9 +7911,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_tree_shapes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE PAGE OF THE PLAINER THINGS AND THE CUT RUNES, now and new: --only=itemsplain: check_items_plain.gd)
-	if _arg("only") == "itemsplain":
-		await load("res://scripts/check_items_plain.gd").new().run(self, hero, dir)
+	# (THE CARVED RUNES, the gear screen now and new: --only=runescarved: check_runes_carved.gd)
+	if _arg("only") == "runescarved":
+		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)

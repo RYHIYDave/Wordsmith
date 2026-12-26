@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djgg4ge8jvgid"
-path="res://.godot/imported/items_plain_18.png-a36106bb0ea3c0d396aa7635763f504f.ctex"
+uid="uid://buqo3lfc87xkf"
+path="res://.godot/imported/runes_carved_48.png-a62ae3f1dddc5623dee0936aa13a4b0b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/loot/items_plain_18.png"
-dest_files=["res://.godot/imported/items_plain_18.png-a36106bb0ea3c0d396aa7635763f504f.ctex"]
+source_file="res://assets/words/runes_carved_48.png"
+dest_files=["res://.godot/imported/runes_carved_48.png-a62ae3f1dddc5623dee0936aa13a4b0b.ctex"]
 
 [params]
 
