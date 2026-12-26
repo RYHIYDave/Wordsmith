@@ -28,6 +28,13 @@ func run(main, _hero, d: String) -> void:
 	boss.half = []
 	boss.carries = []
 	boss.title = "Fleshmancer"
+	if M._arg("clean") == "1":
+		_bared()
+	if M._arg("musiconly") != "":
+		# (the same run with the music alone: every other sound shut)
+		for i in AudioServer.bus_count:
+			if not AudioServer.get_bus_name(i) in ["Master", "Music"]:
+				AudioServer.set_bus_mute(i, true)
 	if M._arg("what") == "acts":
 		M.get_tree().process_frame.connect(func() -> void:
 			if is_instance_valid(boss):
@@ -233,6 +240,9 @@ func _play(hands: String) -> void:
 	var p: Vector2 = h.world
 	var ai = boss.h2
 	_n += 1
+	if hands.begins_with("film"):
+		_film_hand(p, ai, hands == "filmfar")
+		return
 	# (a middling hand: it sees what comes as often late as not)
 	if not hands in ["none", "farstill"] and _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
 		var best := _way_out(p, 14)
@@ -315,6 +325,194 @@ func _place_off(p: Vector2, from: Vector2) -> Vector2:
 			if not open:
 				continue
 			var k := -1.4 * absf(q.distance_to(from) - 7.0) - 0.4 * way - (3.0 * maxf(0.0, 3.4 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.7 * maxf(0.0, q.distance_to(hall) - 6.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
+			if k > v:
+				v = k
+				best = q
+	return best
+
+
+# --- THE HANDS OF A FILM: a good player, seen: he stands beside him, never before him nor behind; steps or rolls out of the stones that stir; goes in when it pays; and draws him to the middle ---
+
+## (nothing written over the picture)
+func _bared() -> void:
+	load("res://scripts/shadows.gd").NO_RING = true
+	boss.draw.connect(func() -> void: boss._bar = 0.0)
+	for n in M.fx.get_children():
+		if n is CanvasItem and "pass_id" in n:
+			n.draw.connect(func() -> void: M.fx.floaters.clear())
+
+
+var _rolled := -9.0
+var _hold_spot := Vector2.INF
+var _spot_t := -9.0
+var _side_of := 1.0
+var _swam := 0
+var _was_under := false
+
+
+func _clock() -> float:
+	return boss.h2._clock
+
+
+func _film_hand(p: Vector2, ai, far: bool) -> void:
+	var now := _clock()
+	# --- out of what will be struck; in time, and if it is late with a roll
+	if _hot(p, 0.4):
+		var best := _way_out(p, 14)
+		if best != Vector2.ZERO:
+			if _hot(p, 0.2) and now - _rolled > 3.0 or now - _rolled > 9.0 and _hot(p, 0.3):
+				_rolled = now
+				h.auto_roll = p + best * 3.0
+			_go(best, false)
+			_hold_spot = Vector2.INF
+			return
+	if h.roll != null and h.roll.active():
+		return
+	if ai.act != null and ai.act["id"] in ["puts", "gives"] or ai.phase >= 3 and ai.given < Last.THERE:
+		# (nothing reaches him now: he stands off, and looks)
+		_film_stand(p, _off_place(p, ai, 4.6, 6.4), ai.hall if ai.phase >= 3 else boss.world, 0.0)
+		return
+	if far:
+		_film_far(p, ai)
+		return
+	var g := _goal()
+	if ai.phase >= 3:
+		if ai.under and not _was_under:
+			_swam += 1
+			_hold_spot = Vector2.INF
+		_was_under = ai.under
+	if g[0] == Vector2.INF:
+		_film_stand(p, _off_place(p, ai, 3.4, 5.6), ai.hall, 0.6)
+		return
+	# --- beside what pays, and at it
+	var at: Vector2 = g[0]
+	if _hold_spot == Vector2.INF or now - _spot_t > 0.5 or _hold_spot.distance_to(at) > float(g[1]) + 0.35:
+		_hold_spot = _by_him(p, ai, at, float(g[1]) - 0.1)
+		_spot_t = now
+	if p.distance_to(_hold_spot) > (0.7 if p.distance_to(at) < float(g[1]) + 0.1 else 0.3):
+		_go(_round_him(p, _hold_spot, ai) - p, false)
+		return
+	h._turn((at - p).normalized())
+	h.auto_attack = true
+
+
+## A place at `at` to strike from: near, to the side of him as he is seen, off his arm, off what stirs, toward the middle.
+func _by_him(p: Vector2, ai, at: Vector2, r: float) -> Vector2:
+	var best := p
+	var v := INF
+	var b: Vector2 = boss.world
+	var hand := Vector2.INF
+	if ai.gait != "" and boss._list == ai.gait and OneArm.move(ai.gait).has("hand"):
+		var k: Vector3 = ai.hand_at()
+		hand = Vector2(k.x, k.y)
+	for k in 24:
+		var q: Vector2 = at + Vector2.from_angle(k * TAU / 24.0) * r
+		if not M._monsters.clear(q.x, q.y, 0.4):
+			continue
+		var on: Vector2 = Iso.to_screen(q.x - b.x, q.y - b.y)
+		var arm_: float = 9.0 if hand == Vector2.INF else q.distance_to(Geometry2D.get_closest_point_to_segment(q, b + (hand - b) * 0.25, hand))
+		var c: float = q.distance_to(p) * 0.8 + 0.25 * q.distance_to(ai.hall + Vector2(-1.5, -1.5))
+		c += 7.0 if on.y > 4.0 and absf(on.x) < 50.0 else (5.0 if on.y < -6.0 and absf(on.x) < 40.0 else 0.0)
+		c += 5.0 if arm_ < 0.95 and at == b else 0.0
+		c += 8.0 if _hot(q, 0.5) else 0.0
+		if ai.phase >= 3 and ai._hidden(q):
+			c += 6.0
+		if c < v:
+			v = c
+			best = q
+	return best
+
+
+## The way there, round him and not through him.
+func _round_him(p: Vector2, to: Vector2, ai) -> Vector2:
+	var c: Vector2 = boss.world
+	var r := 1.0
+	if ai.under or ai.phase >= 3 and p.distance_to(ai.hall) < 4.5:
+		c = ai.hall
+		r = 2.4
+	var near := Geometry2D.get_closest_point_to_segment(c, p, to)
+	if near.distance_to(c) > r or p.distance_to(to) < 0.8:
+		return to
+	var side := signf((to - p).cross(c - p))
+	return c + (near - c).normalized() * (r + 0.5) if near.distance_to(c) > 0.2 else c + (to - p).normalized().rotated(-side * PI / 2.0) * (r + 0.5)
+
+
+## Where he stands off: between so near and so far of him (or of the heart), seen, on open floor, off the vessels, never far down in the picture where the near walls are.
+func _off_place(p: Vector2, ai, near: float, far: float) -> Vector2:
+	var now := _clock()
+	if _hold_spot != Vector2.INF and now - _spot_t < 2.2 and not _hot(_hold_spot, 0.6):
+		return _hold_spot
+	var c: Vector2 = ai.hall if ai.phase >= 3 else boss.world
+	var best := p
+	var v := -INF
+	for x in range(-9, 5):
+		for y in range(-11, 7):
+			var q: Vector2 = ai.hall + Vector2(x, y)
+			var d := q.distance_to(c)
+			if d < near or d > far or not M._monsters.clear(q.x, q.y, 0.5) or _hot(q, 0.6):
+				continue
+			var on: Vector2 = Iso.to_screen(q.x - c.x, q.y - c.y)
+			var k: float = -0.45 * q.distance_to(p) - (4.0 if on.y < -10.0 and absf(on.x) < 120.0 else 0.0) - (2.0 if absf(on.x) < 70.0 else 0.0) - 0.3 * maxf(0.0, q.distance_to(ai.hall) - 5.0)
+			if ai.phase >= 3:
+				var e: float = ai.H.near(q)["d"] if ai.H != null and ai.given > Last.FIRST else 3.0
+				# (every other time he stands where he may be reached)
+				k += 1.1 * minf(e, 3.0) if _swam % 2 == 1 else -1.4 * absf(e - 1.7)
+			# (he does not stand like a post)
+			if now - _spot_t > 2.2 and q.distance_to(p) < 1.0:
+				k -= 1.2
+			if k > v:
+				v = k
+				best = q
+	_hold_spot = best
+	_spot_t = now
+	return best
+
+
+func _film_stand(p: Vector2, to: Vector2, look: Vector2, slack: float) -> void:
+	if p.distance_to(to) > 0.35 + slack:
+		_go(_round_him(p, to, boss.h2) - p, false)
+	else:
+		h._turn((look - p).normalized())
+
+
+## FROM FAR: six to eight tiles off, all the time; he shoots when the way is clear, and moves before he is reached.
+func _film_far(p: Vector2, ai) -> void:
+	var now := _clock()
+	var g := _goal()
+	var from: Vector2 = boss.world if not ai.under else ai.hall
+	var at: Vector2 = g[0] if g[0] != Vector2.INF else from
+	var d := p.distance_to(from)
+	if _hold_spot != Vector2.INF and (p.distance_to(_hold_spot) < 0.4 or _hot(_hold_spot, 0.5) or now - _spot_t > 2.5):
+		_hold_spot = Vector2.INF
+	if _hold_spot == Vector2.INF and (d < 5.4 or d > 8.4 or not M._monsters.sees(p, at) or now - _spot_t > 4.5):
+		_hold_spot = _far_place(p, from, ai)
+		_spot_t = now
+		if _hold_spot.distance_to(p) < 0.5:
+			_hold_spot = Vector2.INF
+	if _hold_spot != Vector2.INF:
+		_go(_hold_spot - p, false)
+		return
+	h._turn((at - p).normalized())
+	h.auto_attack = not ai.under or ai.heart != null
+
+
+func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
+	var best := p
+	var v := -INF
+	for x in range(-10, 5):
+		for y in range(-12, 7):
+			var q: Vector2 = ai.hall + Vector2(x, y)
+			if not M._monsters.clear(q.x, q.y, 0.5) or _hot(q, 0.6):
+				continue
+			var by := from.distance_to(Geometry2D.get_closest_point_to_segment(from, p, q))
+			var on: Vector2 = Iso.to_screen(q.x - from.x, q.y - from.y)
+			var way := q.distance_to(p)
+			# (both in the picture: rather to a side of him than straight above or below)
+			var k: float = -1.5 * absf(q.distance_to(from) - 6.8) - 0.35 * way - (3.0 * maxf(0.0, 3.6 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.012 * maxf(0.0, absf(on.y) - 90.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
+			if ai.phase >= 3 and ai.H != null and ai.given > Last.FIRST:
+				k += 0.6 * minf(float(ai.H.near(q)["d"]), 2.6) - (5.0 if ai._hidden(q) else 0.0)
+			if way < 0.8:
+				k -= 1.0
 			if k > v:
 				v = k
 				best = q
