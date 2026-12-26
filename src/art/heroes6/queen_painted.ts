@@ -19,7 +19,7 @@ import type { QueenAround } from './necromancer_queen';
 import { litOf, plume, toned } from './raven_queen';
 
 // --- HER STUFFS, seven tones each: the dark goes to indigo and violet, the light is clear
-const VELVET = ramp7('#080716', '#0e0d22', '#1a1a39', '#292b52', '#3d4672', '#5c709c', '#93aace');
+const VELVET = ramp7('#080716', '#0d0c20', '#1c1c3d', '#2b2e56', '#3f4975', '#5c709c', '#93aace');
 const SLEEVE = ramp7('#080716', '#100f26', '#1d1d3e', '#2d3058', '#434e7a', '#6479a4', '#9cb2d4');
 const FEATHER = ramp7('#091220', '#0f2430', '#17383f', '#21504d', '#346d61', '#5a9280', '#9cc8ae');
 const CLOTH = ramp7('#091420', '#0f2630', '#183c42', '#235450', '#377066', '#629684', '#a4ccb4');
@@ -136,11 +136,11 @@ function stamp(b: Solid7, m: Stuffs, st: Stage, name: string, c: V3, rows: reado
 // it, and along that edge alone the friend's light
 function scythe(b: Solid7, m: Stuffs, h: { butt: V3; top: V3; way: V3; blade: V3; haR: V3 }, grow: number, st: Stage, side: WuSide): void {
   const { butt, top, way } = h, flat = dot(norm(cross(way, h.blade)), st.eye), turn = Math.abs(flat) < 0.2 ? 15 * (flat < 0 ? -1 : 1) : 0, blade = add(mul(h.blade, cos(turn)), mul(cross(way, h.blade), sin(turn))), n = norm(cross(way, blade)), g = queenGrowth(grow), on = (t: number): V3 => add(butt, mul(way, HAFT_Q * t)), tube = (name: string, stuff: number, a: number, z: number, r: number, dk = 0): void => b.loft(name, stuff, along([a, (a + z) / 2, z].map((t) => ({ p: on(t), x: r, y: r })), blade, 8, 22.5), { cap: [true, true], dk: () => dk });
-  tube('haft', m.wood, 0.05, 0.985, 1.62);
-  b.loft('butt', m.steel, along([{ p: on(0), x: 0.7, y: 0.7 }, { p: on(0.025), x: 2.1, y: 2.1 }, { p: on(0.075), x: 2.0, y: 2.0 }], blade, 7), { cap: [true, true] });
+  tube('haft', m.wood, 0.05, 0.985, 1.7);
+  b.loft('butt', m.steel, along([{ p: on(0), x: 0.7, y: 0.7 }, { p: on(0.025), x: 2.15, y: 2.15 }, { p: on(0.075), x: 2.05, y: 2.05 }], blade, 7), { cap: [true, true] });
   // (two bindings of leather, and the green cloth she holds it by)
-  tube('bind0', m.leather, 0.2, 0.238, 2.0); tube('bind1', m.leather, 0.9, 0.935, 2.0);
-  const k0 = dot(sub(h.haR, butt), way) / HAFT_Q; tube('wrap0', m.cloth, k0 - 0.075, k0 - 0.03, 2.2); tube('wrap1', m.cloth, k0 + 0.03, k0 + 0.075, 2.2);
+  tube('bind0', m.leather, 0.2, 0.238, 2.05); tube('bind1', m.leather, 0.9, 0.935, 2.05);
+  const k0 = dot(sub(h.haR, butt), way) / HAFT_Q; tube('wrap0', m.cloth, k0 - 0.075, k0 - 0.03, 2.25); tube('wrap1', m.cloth, k0 + 0.03, k0 + 0.075, 2.25);
   const a0 = -16, r0 = g.long / (g.round * D), place = (t: number): { c: V3; o: V3; w: number } => { const a = a0 + g.round * t, x = r0 * (sin(a) - sin(a0)), y = r0 * (cos(a) - cos(a0)); return { c: sum(top, mul(blade, x), mul(way, y - 1.5)), o: add(mul(blade, sin(a)), mul(way, cos(a))), w: g.wide * 1.06 * (t < 0.12 ? 0.7 + 2.5 * t : Math.pow(1 - (t - 0.12) / 0.88, 0.7) + 0.02) }; };
   const N = 12, P = Array.from({ length: N + 1 }, (_, i) => place(i / N)), th = 1.25, from = b.tris.length;
   type Q = (typeof P)[number];
@@ -186,7 +186,7 @@ function crown(b: Solid7, m: Stuffs, face: Frame, head: V3, side: WuSide, t: num
 const FLAME = [['..a..', '..a..', '.ab..', '.bba.', 'abcb.', 'abccb', '.bcb.', '..b..'], ['...a.', '..a..', '..ba.', '.abb.', '.bcba', 'bccba', '.bcb.', '..b..'], ['.a...', '..a..', '..ab.', '.bba.', 'abcb.', 'bccba', '.bcb.', '..b..']] as const;
 
 /** HOW SHE STANDS: as she stood, only that the haft, a notch thicker now, is held three fingers further out, so that her face is not behind it. */
-export const PREST: Pose = { ...QREST, gx: QREST.gx + 4.4, gy: QREST.gy - 0.6, lx: QREST.lx + 0.6, ly: QREST.ly + 1.6 };
+export const PREST: Pose = { ...QREST, gx: QREST.gx + 4.7, gy: QREST.gy - 0.6, lx: QREST.lx + 0.6, ly: QREST.ly + 1.6 };
 /** HER, at a pose, laid as pieces. */
 export function layQueenPainted(p: Pose, side: WuSide, a: QueenAround, st: Stage): { b: Solid7; bones: ReturnType<typeof queenBones>; top: V3 } {
   const b = new Solid7(), lit = litOf(st), m = stuffs(b, st), h = queenBones(p), t = a.t ?? 0, { hips, chest, face, pelvis, waist, ribs, neck, head } = h, [cf, cl, cu] = chest;

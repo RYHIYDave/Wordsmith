@@ -1533,6 +1533,9 @@ func _ready() -> void:
 	# (THE NECROMANCER PAINTED LIKE THE REST, off: `--raven=1` for a run: heroes/six_art.gd RAVEN)
 	if _arg("raven") != "":
 		preload("res://scripts/heroes/six_art.gd").RAVEN = _arg("raven") == "1"
+	# (HER AS SHE IS, IN NEW PAINT, one still so far, off: `--queenpainted=1` for a run: heroes/six_art.gd PAINTED)
+	if _arg("queenpainted") != "":
+		preload("res://scripts/heroes/six_art.gd").PAINTED = _arg("queenpainted") == "1"
 	if _arg("sixshut") == "0":
 		SixHeroes.SHUT = []
 	SixHeroes.install()

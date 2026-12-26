@@ -1,6 +1,6 @@
 // THE NECROMANCER, NUMBER TWO, PAINTED LIKE THE REST (src/art/heroes6/queen_painted.ts): her STILL.
 //   npx tsx tools/heroes6_queen_painted.ts pictures <dir>    what she was (old_) and what she is (new_), each from eight sides, one dot a dot (tools/heroes6_queen_painted_page.py lays them out)
-//   npx tsx tools/heroes6_queen_painted.ts bake              the one list she has so far, `stand`, for the running game: godot/assets/heroes/necromancer_painted(.json, -go-<side>.png), one byte a dot
+//   npx tsx tools/heroes6_queen_painted.ts bake              the one list she has so far, `stand`, for the running game: godot/assets/heroes/necromancer_painted_anew(.json, -go-<side>.png), one byte a dot
 //                                                            (six_art.gd PAINTED, `--queenpainted=1`)
 // @ts-ignore - node typings are not part of this project
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ if (mode === 'pictures') {
   mkdirSync(dir, { recursive: true });
   for (const s of SIDES) for (const [n, p] of [['old', paintQueen(QREST, s, { t: 0.1, dead: 0 })], ['new', paintQueenPainted(PREST, s, { t: 0.1, dead: 0 })]] as const) writeFileSync(`${dir}/${n}_${s}.png`, encodePng(C.w, C.h, Buffer.from(p.px.d.buffer)));
 } else if (mode === 'bake') {
-  const DIR = 'godot/assets/heroes/', NAME = 'necromancer_painted', at = new Map<number, number>([[-1, 0]]), inks = new Array<string>(256).fill('#00000000'), parts: object[] = [], packs: object[] = [];
+  const DIR = 'godot/assets/heroes/', NAME = 'necromancer_painted_anew', at = new Map<number, number>([[-1, 0]]), inks = new Array<string>(256).fill('#00000000'), parts: object[] = [], packs: object[] = [];
   SIDES.forEach((side, s) => {
     const { px } = paintQueenPainted(PREST, side, { t: 0.1, dead: 0 });
     let x0 = px.w, y0 = px.h, x1 = -1, y1 = -1;

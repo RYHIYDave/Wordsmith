@@ -25,6 +25,9 @@ static var _here := {}
 ## THE NECROMANCER PAINTED LIKE THE REST, OFF (`--raven=1` for a run, main.gd): she, her court of five, her champion and her wheel are taken from the files called
 ## necromancer_raven* (tools/heroes6_raven_bake.ts) where they are there. Pictures only: no rule, reach, time or number of hers is touched.
 static var RAVEN := false
+## THE NECROMANCER AS SHE IS, IN NEW PAINT, OFF (`--queenpainted=1` for a run, main.gd): the same woman on the same bones, painted like the rest (src/art/heroes6/queen_painted.ts). So far she has
+## ONE STILL (`stand`, eight sides: tools/heroes6_queen_painted.ts bake), and every move of hers is played by it: for looking at how she stands on a floor, not for playing.
+static var PAINTED := false
 
 ## name -> {"n", "fps", "hit", "loop", "tip"}; only what is there
 var lists := {}
@@ -45,6 +48,8 @@ static func is_here(c: String) -> bool:
 
 ## Whose files are read for hero `c`.
 static func drawn(c: String) -> String:
+	if PAINTED and c == "necromancer" and is_here("necromancer_painted"):
+		return "necromancer_painted"
 	return "necromancer_raven" if RAVEN and c == "necromancer" and is_here("necromancer_raven") else c
 
 

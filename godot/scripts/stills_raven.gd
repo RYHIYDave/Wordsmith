@@ -1,6 +1,6 @@
 ## THE NECROMANCER PAINTED LIKE THE REST, STILLS OUT OF THE RUNNING GAME (`--only=ravenstills --cls=necromancer --raven=1 --shots=<dir>`, with the stage's own flags as film_hero.gd has them;
 ## tools/raven_stills.sh makes them all): at the phone's size, as near as the game stands, nothing written over it. `--part=moves`: she runs with three of hers, reaps, sends them off, rolls,
-## lifts the Harvest and throws it; `--part=walk`: she walks with all five; `--part=crowd`: her five and her champion round her among twenty of the others. Every picture that is wanted is <dir>/<what>_<list>_<picture>.png.
+## lifts the Harvest and throws it; `--part=walk`: she walks with all five; `--part=crowd`: her five and her champion round her among twenty of the others; `--part=stand`: she stands, from eight sides. Every picture that is wanted is <dir>/<what>_<list>_<picture>.png.
 extends "res://scripts/film_hero.gd"
 
 ## (what is wanted now: "<list>": [pictures]; and what the pictures are called)
@@ -141,6 +141,15 @@ func _part_moves() -> void:
 	_want = {"big_go": [4, 6, 7, 8, 9, 10, 11, 13, 15], "big_go2": [4, 6, 7, 8, 9, 10, 11, 13, 15], "big_wait": [0, 4, 8, 12], "big_end": [1, 3, 7]}
 	await _play(1.6)
 	_want = {}
+
+
+## She stands, alone, and turns through her eight sides (`--queenpainted=1`: the still in new paint).
+func _part_stand() -> void:
+	await _play(1.0)
+	for i in 8:
+		h._turn(way.rotated(i * PI / 4))
+		await _play(0.2)
+		await _row("9_stand%d" % i, 1, 1)
 
 
 ## She walks, all five of hers after her: toward us to the left, then to the right.
