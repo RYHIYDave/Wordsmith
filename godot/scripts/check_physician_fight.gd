@@ -79,6 +79,8 @@ func run(main, hero, d: String) -> void:
 			await _beds_left()
 		"rises":
 			await _rises()
+		"solids":
+			await _solids()
 		"page":
 			await _page()
 		_:
@@ -1010,6 +1012,14 @@ func _fight() -> void:
 		slow = maxf(slow, (Time.get_ticks_usec() - a0) / 1000.0)
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		# (whoever got out of his bed as the Physician's: how far he has come from it, 4 s after)
+		for o in M._monsters.list:
+			if is_instance_valid(o) and o.kind == "patient" and o.h2 != null and o.h2.a1.has("tx") and not o.has_meta("told"):
+				o.set_meta("up", float(o.get_meta("up", 0.0)) + dt)
+				if float(o.get_meta("up")) >= 4.0 or o.dead:
+					o.set_meta("told", true)
+					print("PHFIGHT PATIENT %.1f s after he woke%s: %.2f tiles from his bed, the hero %.1f from it" % [o.get_meta("up"), ", struck down" if o.dead else "",
+						o.world.distance_to(Vector2(o.h2.a1["lx"], o.h2.a1["ly"])), h.world.distance_to(Vector2(o.h2.a1["lx"], o.h2.a1["ly"]))])
 		_roll_in -= dt
 		if M._hud != null and (M._hud._talent_button.size.x > 0.0 or M._hud._level_button.size.x > 0.0):
 			_buttons += 1
@@ -1225,3 +1235,87 @@ func _rises() -> void:
 				M._monsters.list.erase(m)
 				m.queue_free()
 		await M._wait(2.0)
+
+
+## `--what=solids`: OTHER PLACES WHERE ONE CALLED UP BESIDE A THING MAY STAND IN IT: the ward beds of floor 14 (his old fight's rounds, the floor's own patients and THE CROWDS put
+## theirs there), the Glass Queen's pier glasses on floor 18 (her reflections step out before them). How many are free, how many not; only looked at.
+func _solids() -> void:
+	var MM = M._monsters
+	var lie := 0
+	var up := 0
+	var both := 0
+	var worst: Array[String] = []
+	for b in MM.beds:
+		var p := Vector2(b["x"], b["y"])
+		var u := p + Vector2(b["fx"], b["fy"]) * 0.36
+		var a: bool = MM.map.fits(p.x, p.y, 0.25)
+		var c: bool = MM.map.fits(u.x, u.y, 0.3)
+		lie += 1 if a else 0
+		up += 1 if c else 0
+		if not c:
+			both += 1
+			if worst.size() < 6:
+				worst.append("%.1f, %.1f" % [p.x, p.y])
+	print("PHSOLID floor 14: %d ward beds; where one lies a body fits at %d, where he stands once risen at %d; not at %d (%s)" % [MM.beds.size(), lie, up, both, "; ".join(worst)])
+	# (those the floor lays in its beds itself)
+	var laid: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor14/monsters.json"))
+	var own := 0
+	var well := 0
+	for q in laid["monsters"]:
+		if q.get("a1") is Dictionary and int(q["a1"].get("bed", 0)) == 1:
+			own += 1
+			well += 1 if MM.map.fits(float(q["a1"]["lx"]) + float(q["a1"]["bfx"]) * 0.36, float(q["a1"]["ly"]) + float(q["a1"]["bfy"]) * 0.36, 0.3) else 0
+	print("PHSOLID floor 14: %d patients laid in its beds by the floor itself, free where they stand once risen: %d" % [own, well])
+	# (THE CROWDS, `--hordes=1`: one of them out of every ward bed: has it come away 5 s after?)
+	if MM.horde != null and not MM.horde.crowds.is_empty():
+		h.unhurt = true
+		var c: Dictionary = MM.horde.crowds[0]
+		var came := 0
+		var asked := 0
+		var stay: Array[String] = []
+		for b in MM.beds:
+			var p := Vector2(b["x"], b["y"])
+			h.world = M._free_near(p + Vector2(b["fx"], b["fy"]) * 5.0)
+			h._place()
+			MM._make_flow()
+			await M.get_tree().process_frame
+			# (would the game send one out of a bed here?)
+			if not MM.horde._spot("beds", h.world, (p - h.world).angle(), 3.6, 11.0).is_empty():
+				asked += 1
+			var o = MM.horde.one(c["kind"], p, c, {"how": "beds", "from": p, "out": p, "face": Vector2(b["fx"], b["fy"])})
+			if o == null:
+				continue
+			var t := 0.0
+			var far := 0.0
+			while t < 5.0 and is_instance_valid(o) and not o.dead:
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				far = maxf(far, o.world.distance_to(p))
+			if far > 1.5:
+				came += 1
+			elif stay.size() < 8:
+				stay.append("%.1f, %.1f (%.2f)" % [p.x, p.y, far])
+			if is_instance_valid(o):
+				MM.list.erase(o)
+				o.queue_free()
+		print("PHSOLID floor 14, the crowds: out of %d of %d ward beds one had come away after 5 s; the game would send one out of a bed at %d of these places; not: %s" % [came, MM.beds.size(), asked, "; ".join(stay)])
+		return
+	for f in [5, 9, 11, 18]:
+		await M.go_to("floor%d" % f, "down")
+		await M._wait(1.0)
+		MM = M._monsters
+		var n := 0
+		var bad: Array[String] = []
+		for m in MM.list:
+			if is_instance_valid(m):
+				n += 1
+				if not MM.map.fits(m.world.x, m.world.y, minf(0.25, m.r)):
+					bad.append("%s %.1f, %.1f" % [m.kind, m.world.x, m.world.y])
+		print("PHSOLID floor %d: %d laid, in a solid: %d %s" % [f, n, bad.size(), "; ".join(bad.slice(0, 8))])
+		if f == 18:
+			const GQ := preload("res://scripts/act3/gqueen.gd")
+			var F: Dictionary = GQ.hall_frame(M)
+			for i in GQ.HALL_MIRRORS.size():
+				var g: Array = GQ.pier_glass(F, i)
+				var p: Vector2 = g[0] + g[1] * 0.85
+				print("PHSOLID pier glass %d: before it %.2f, %.2f a body %s" % [i, p.x, p.y, "fits" if MM.map.fits(p.x, p.y, 0.3) else "DOES NOT FIT"])
