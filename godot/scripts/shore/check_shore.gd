@@ -323,3 +323,30 @@ func _mobs() -> void:
 		_eye(Vector2(41.4, 40.4), 1.0, 60.0)
 		await M.get_tree().process_frame
 	await _snap("mobs_all")
+
+
+## (his entrance met on his shore: the hero comes in by the gap in the east, on his own feet, toward the ring; a picture every `--each=0.5` seconds)
+func _met() -> void:
+	guide._fire_out()
+	await M._wait(6.0)
+	h.world = Vector2(55.0, 34.5)
+	h._place()
+	_taught()
+	await M._wait(0.6)
+	var tries := 0
+	while not await guide._walk(Vector2(45.0, 37.6), 12.0, func() -> bool: return int(M.map.doors[0]["want"]) == 0) and tries < 4:
+		tries += 1
+	guide._stick(Vector2.ZERO)
+	var each := float(M._arg("each")) if M._arg("each") != "" else 0.0
+	var w := 0.0
+	var i := 0
+	while (boss.waits or boss.state == "sleep") and w < 20.0:
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+		if M._arg("frames") != "":
+			M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+			_shot += 1
+		if each > 0.0 and w > i * each:
+			i += 1
+			await _snap("met_%02d" % i)
+	print("SHORE MET: his entrance over, %.1f s; %.1f tiles between them; he stands at %s, the post at %s; his picture %s" % [w, h.world.distance_to(boss.world), boss.world, boss.h2.post, boss.art.name])

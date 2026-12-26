@@ -39,6 +39,12 @@ func begin(who, brain) -> void:
 	_shine_of()
 
 
+## (his entrance has him still, but out of it already: his iron is his own again)
+var early := false
+func _hidden() -> bool:
+	return not early and super()
+
+
 func _clear() -> void:
 	super()
 	for s in _shades.values():
