@@ -219,7 +219,7 @@ export function robe(p: Pose, waist: { c: V3; u: V3; v: V3 }): V3[][] {
     return [0, 0];
   };
   const soft = (v: number): number => { const u = clamp(v); return u * u * (3 - 2 * u); };
-  const caps: [V3, V3, number][] = (['L', 'R'] as const).flatMap((S) => [[s[`hip${S}`], s[`knee${S}`], lK + 3], [s[`knee${S}`], s[`ankle${S}`], lK + 3], [s[`heel${S}`], s[`ankle${S}`], 3.6]] as [V3, V3, number][]);
+  const caps: [V3, V3, number][] = (['L', 'R'] as const).flatMap((S) => [[s[`hip${S}`], s[`knee${S}`], lK + 3.6], [s[`knee${S}`], s[`ankle${S}`], lK + 3.6], [s[`heel${S}`], s[`ankle${S}`], 5]] as [V3, V3, number][]);
   const row = (k: number): V3[] => {
     const a = FAR * k, late = [0, 1, 2, 3, 4].map((n) => ({ L: leg(R.was[n], 'L', a), R: leg(R.was[n], 'R', a) }));
     const opened = (S: 'L' | 'R'): number => Math.max(...late.map((q, n) => soft((q[S][0] - 6.5) / 6) * (1 - 0.3 * n)));

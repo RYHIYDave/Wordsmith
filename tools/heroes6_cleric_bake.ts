@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { COALS, ELEMENTS, SIDES, WEAPONS, coalColours, paintCleric, recolours } from '../src/art/heroes6/cleric_anew';
 import type { Side } from '../src/art/heroes6/cleric_anew';
-import { FR, MOVES, STRIDE, poseOf } from '../src/art/heroes6/cleric_moves';
+import { FR, MOVES, STRIDE, WARD_STRIDE, poseOf } from '../src/art/heroes6/cleric_moves';
 declare const process: { argv: string[]; env: Record<string, string | undefined> };
 declare const Buffer: any;
 const DIR = 'godot/assets/heroes/';
@@ -30,6 +30,7 @@ export const LISTS: Record<string, List> = {
   tap1: { of: all('tap1', late), hit: 8 }, tap2: { of: all('tap2', late), hit: 8 }, tap3: { of: all('tap3', late), hit: 8 },
   hold: { of: all('hold'), hit: 4, pack: 'ward' }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => slow(i <= 10 ? i : 20 - i))], loop: 8, pack: 'ward' }, // (her ward does its harm as the thumb lets go: so what is shown then is the shove itself, not the drawing back before it)
   hold_end: { of: all('hold_end', (i) => (i < 9 ? i : 9 + (spare ? slow : twice)(i - 9))).slice(4), hit: 0, pack: 'ward' },
+  hold_walk: { of: all('hold_walk', spare ? twice : as), loop: 0, stride: WARD_STRIDE, pack: 'ward' }, // (behind her ward, on her way)
   roll: { of: all('roll', as, 13), pack: 'struck' },
   big_in: { of: all('big_in', spare ? twice : as, 24), pack: 'big' }, big_1: { of: all('big_1'), loop: 0, pack: 'big' }, big_2: { of: [...all('big_2in', spare ? twice : as), ...all('big_2')], loop: 12, pack: 'big' }, big_3: { of: [...all('big_3in', spare ? twice : as), ...all('big_3')], loop: 12, pack: 'big' },
   big_go: { of: all('big_go', (i) => (i < 12 ? i : 12)), hit: 9, pack: 'big' }, big_end: { of: all('big_end', twice), pack: 'big' },

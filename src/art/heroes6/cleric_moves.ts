@@ -190,10 +190,10 @@ const town = fn('town_stand', 'at ease: her feet closer, the chain wound short, 
 export const STRIDE = 2.453, UNITS = 39.19;
 /** The chain on the way: two turns of it are round the haft, so many dots are out. */
 export const SHORT = 12;
-const STANCE = 0.38;
-interface Gait { reach: number; kick: number; lean: number; bend: number; sink: number; bob: number; hips: number; toes: number }
+const STANDS = 0.38;
+interface Gait { reach: number; kick: number; lean: number; bend: number; sink: number; bob: number; hips: number; toes: number; /** Another stride than her run's (in tiles), and how much of it a foot stands. */ tiles?: number; stance?: number }
 function going(g: Gait, ph: number): P {
-  const goes = STRIDE * UNITS, rolls = (p: number): number => (p > 0 ? B.ball * (1 - cosd(p)) + B.ankle * sind(p) : 0), back = g.reach - goes * STANCE + rolls(g.toes);
+  const goes = (g.tiles ?? STRIDE) * UNITS, STANCE = g.stance ?? STANDS, rolls = (p: number): number => (p > 0 ? B.ball * (1 - cosd(p)) + B.ankle * sind(p) : 0), back = g.reach - goes * STANCE + rolls(g.toes);
   const foot = (phase: number): { x: number; z: number; p: number } => {
     const h = ((phase % 1) + 1) % 1;
     // (on the floor: just as fast as the floor; the heel first, then the whole sole, then over the ball of the foot, which stays where it is)
@@ -287,6 +287,13 @@ const ward = keyed('hold', 'the back foot planted, the palm thrown forward: the 
 const wardOn = fn('hold_on', 'leans into it, trembling with what it takes', 20, (f) => {
   const w = wave(f, 20);
   return { p: { ...WARD, px: -3 + 0.4 * (1 - w), pz: -8 - 0.4 * (1 - w), bend: 5 + 0.7 * (1 - w) }, c: hang(-6 * w, -3, LONG, -30), grown: 1, heat: 1.8 };
+}, { loop: true });
+/** BEHIND HER WARD she goes at half her pace: low, short steps, the pane as still as when she stands. */
+export const WARD_STRIDE = 1.4;
+const HELD = solve(B, { ...REST, ...WARD } as Posed).handL;
+const wardWalk = fn('hold_walk', 'behind her ward, low, step by step into them; the ward does not stir', 16, (f) => {
+  const ph = f / 16, sw = Math.cos((ph - 0.03) * Math.PI * 2), w = Math.cos((ph - 0.24) * Math.PI * 2);
+  return { p: { ...going({ reach: 12, kick: 4, lean: 10, bend: 5, sink: 7.4, bob: 0.6, hips: 0, toes: 40, tiles: WARD_STRIDE, stance: 0.54 }, ph), px: -3, yaw: 14 - 4 * sw, twist: 8 + 6 * sw, faceTurn: -10, faceUp: 6, ...rh(5.5 + sw, -5.6, -13, -4), lhIn: 2, lhx: HELD[0], lhy: HELD[1], lhz: HELD[2], le: 0 }, c: hang(-14 + 10 * w, -17, SHORT, -60), long: SHORT, h: LOW, grown: 1, heat: 1.8, gust: 3, stride: ph };
 }, { loop: true });
 const wardEnd = keyed('hold_end', 'she shoves it out from her whole back and it bursts forward with all it took', [
   { f: 0, p: WARD, c: hang(-4, -3, LONG, -30), grown: 1, heat: 1.8 },
@@ -426,4 +433,4 @@ const fall = keyed('fall', 'plants her feet, the shield goes out facet by facet,
   { f: 80, p: { ...END, bend: 7, faceUp: -44, ...rh(5, -3, -11.6), ...lh(14, 4, -8) }, c: hang(0, 0, LONG, -25), facets: 0 },
 ]);
 
-export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));
+export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardWalk, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));
