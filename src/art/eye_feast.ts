@@ -7,6 +7,7 @@ import { add3, axes, h3, spline, vn, type V } from './eye_eats';
 import { ARM_EYES, MORE } from './eye_feast_more';
 import { arm, eye, head, Heap, SIZE, worm, type BogHead, type HeapView, type Stuff } from './eye_bog';
 
+import { HULK } from './eye_hulks';
 export const UNIT = 640 / 17, SEA = -24;
 const cl = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 const sm = (a: number, b: number, v: number): number => { const u = cl((v - a) / (b - a)); return u * u * (3 - 2 * u); };
@@ -143,11 +144,11 @@ const jam = (i: number): Shot => {
   return { H, lamps: [lamp(0, 0, 190, 1.2)], hole: { rx: 142, rz: 128 } };
 };
 /** AT THE STONE'S END, his open mouth to it, for his arms to rake into. Its place: his middle, in the water beyond the end. */
-const N_SIDE = 19;
+const N_SIDE = 19, SIDE_UP = 30;
 const side = (s: 1 | -1) => (i: number): Shot => {
   // 0-5 he comes up and splits, 6-13 he gapes, 14-18 he shuts on what is there
-  const n = 8, k = i - 6, up = i < 6 ? [-430, -300, -190, -140, -120, -124][i] : i < 14 ? -126 + 5 * loopA(k, n) : -126, o = i < 6 ? [6, 8, 22, 44, 60, 58][i] : i < 14 ? 57 + 2 * loopA(k, n, 1) : [62, 34, 9, 6, 7][i - 14], fw = i < 14 ? 0.1 : [-0.02, 0.2, 0.34, 0.3, 0.26][i - 14];
-  return him({ p: [i < 14 ? 0 : s * [-10, 26, 60, 56, 50][i - 14], up, 0], ax: lean(s * fw, 0.03, s * 1.02), open: [o, o], hill: i < 14 ? 0.06 : 0.2, face: 24, base: 0.96, wide: 1, to: [s * 300, 0, 90] }, [lamp(0, 0, 170), lamp(s * 90, 0, 120)]);
+  const n = 8, k = i - 6, up = (i < 6 ? [-430, -300, -190, -140, -120, -124][i] : i < 14 ? -126 + 5 * loopA(k, n) : -126) + SIDE_UP, o = i < 6 ? [6, 8, 22, 44, 60, 58][i] : i < 14 ? 57 + 2 * loopA(k, n, 1) : [62, 34, 9, 6, 7][i - 14], fw = i < 14 ? 0.06 : [-0.02, 0.12, 0.2, 0.18, 0.15][i - 14];
+  return him({ p: [i < 14 ? 0 : s * [-10, -8, 4, 2, 0][i - 14], up, 0], ax: lean(s * fw, 0.03, s * 1.02), open: [o, o], hill: i < 14 ? 0.06 : 0.2, face: 24, base: 0.96, wide: 1, to: [s * 300, 0, 90] }, [lamp(0, 0, 170), lamp(s * 90, 0, 120)]);
 };
 /** HE CLOSES OVER THE LAST ISLAND: its place the island's middle. Two layers: what of him is behind it, what is before it. */
 const swallow = (i: number): Shot => {
@@ -174,9 +175,14 @@ const melt = (i: number): Shot => {
 export const MUD = { deep: -168, w: 1960, h: 1180 };
 const lies = (): Shot => {
   const H = new Heap(), D = MUD.deep;
-  // (the bed: slabs of mud, some tipped; a few drowned beams)
-  for (let i = 0; i < 74; i++) for (let j = 0; j < 78; j++) { const r = (z: number): number => h3(i, j, z), x = -1010 + i * 27.6 + 20 * (r(1) - 0.5), z = -1620 + j * 34 + 22 * (r(2) - 0.5), y = D - 34 + 46 * vn(x * 0.006, z * 0.007, 5) + 14 * vn(x * 0.03, z * 0.03, 6), s = 22 + 15 * r(3); H.slab([[-1, -0.6], [0.2, -1], [1, -0.4], [0.8, 0.7], [-0.2, 1], [-0.9, 0.5]].map(([a, b], e) => [x + a * s * (0.8 + 0.4 * r(e + 5)), y + (r(e + 12) - 0.5) * 9, z + b * s * 1.1 * (0.8 + 0.4 * r(e + 20))] as V), [(r(30) - 0.5) * 0.7, 1, (r(31) - 0.5) * 0.7], r(32) > 0.94 ? 'weed' : 'mud', { high: 2 + 3 * r(33), thick: 9, dk: r(34) > 0.8 ? 1 : r(34) < 0.35 ? -1 : 0 }); }
-  for (let e = 0; e < 26; e++) { const x = (h3(e, 1, 70) - 0.5) * 1800, z = -860 + 1500 * h3(e, 2, 70); if (Math.abs(x) < 380 && Math.abs(z) < 260) continue; const a = h3(e, 3, 70) * 3; H.shaft([0, 1, 2, 3].map((q) => [x + Math.cos(a) * q * 26, D + 12 + q * (e % 3 ? 7 : 24), z + Math.sin(a) * q * 26] as V), [6, 4], 'wood', { seed: e, sides: 4 }); }
+  // (the bed: pale wet silt in broad low banks, all one way, and a few long mirrors of water left standing between them)
+  const bank = (x: number, z: number): number => 26 * vn(x * 0.0024 + 3, z * 0.0062, 5) + 9 * vn(x * 0.008, z * 0.02, 6);
+  for (let i = 0; i < 30; i++) for (let j = 0; j < 44; j++) { const r = (z: number): number => h3(i, j, z), x = -1060 + i * 73 + (j & 1 ? 36 : 0) + 24 * (r(1) - 0.5), z = -1640 + j * 60 + 20 * (r(2) - 0.5), P = [[-1, -0.5], [-0.2, -1], [0.9, -0.7], [1.05, 0.4], [0.3, 1], [-0.8, 0.7]].map(([a, b], e): V => { const X = x + a * 62 * (0.9 + 0.3 * r(e + 5)), Z = z + b * 50 * (0.9 + 0.3 * r(e + 20)); return [X, D - 34 + bank(X, Z), Z]; }); H.slab(P, [0.9 * (bank(x - 30, z) - bank(x + 30, z)) / 30, 1, 0.9 * (bank(x, z - 30) - bank(x, z + 30)) / 30], 'silt', { high: 1.2, thick: 5, dk: 0 }); }
+  for (const [x, z, l, w, a] of [[-640, -900, 250, 40, 0.05], [560, -1010, 300, 46, -0.04], [-150, -760, 170, 30, 0.02], [800, -520, 190, 44, 0.06], [-900, -160, 160, 52, -0.05], [330, 210, 170, 40, 0.03], [-470, 640, 260, 60, -0.03], [900, 560, 200, 52, 0.05], [-80, 330, 150, 34, 0]] as const) {
+    const y = D + 1, g = (u: number, v: number, k = 1): V => [x + Math.cos(a) * u * l * k, y, z + Math.sin(a) * u * l + v * w * k], O = Array.from({ length: 14 }, (_, e): V => { const q = e / 14 * TAU, f = 0.86 + 0.26 * h3(e, Math.round(x), 77); return g(Math.cos(q) * f, Math.sin(q) * f); });
+    for (const [k, m, d] of [[1.09, 'silt', -2], [1, 'pool', -1]] as const) { const id0 = H.tris.length; H.slab(O.map((p): V => [x + (p[0] - x) * k, y + (m === 'pool' ? 1 : 0), z + (p[2] - z) * k]), [0, 1, 0], m, { high: 0, thick: 0, dk: d }); void id0; }
+    for (const [u0, u1, v] of [[-0.5, 0.1, -0.3], [-0.1, 0.55, 0.12], [-0.62, -0.2, 0.36]] as const) H.slab([g(u0, v - 0.04), g(u1, v - 0.05), g(u1, v + 0.04), g(u0, v + 0.05)].map((p): V => [p[0], y + 2, p[2]]), [0, 1, 0], 'pool', { high: 0, thick: 0, dk: 3 });
+  }
   // (the pillars under the stone: drums of the hall's own stone)
   for (const [x, z] of [[-262, 150], [-96, 176], [92, 176], [264, 150], [-292, -90], [292, -90]] as const) for (let c = 0; c < 7; c++) { const n = 8, y0 = D - 20 + c * 24, r = 33 - (c === 6 ? -6 : c * 0.6); for (let e = 0; e < n; e++) { const a0 = (e + 0.13 * c) / n * TAU, a1 = a0 + TAU / n - 0.05, am = (a0 + a1) / 2, p = (a: number, y: number): V => [x + Math.cos(a) * r, y, z + Math.sin(a) * r]; if (Math.sin(am) > -0.5) H.slab([p(a0, y0 + 22), p(am, y0 + 23), p(a1, y0 + 22), p(a1, y0), p(a0, y0 + 1)], [Math.cos(am), 0, Math.sin(am)], h3(e, c, x) > 0.84 ? 'moss' : 'stone', { high: 1.5, thick: 4, dk: h3(e, c, z) > 0.6 ? 0 : -1 }); } }
   // HE: his body goes out behind the stone, round it, under his own neck, and out of the picture
@@ -185,7 +191,13 @@ const lies = (): Shot => {
   worm(H, [[1300, D + 40, -260], [1000, D + 44, -120], [860, D + 44, 180], [700, D + 40, 470], [300, D + 36, 640], [-300, D + 30, 660], [-900, D + 30, 560], [-1300, D + 30, 420]], [62, 70, 74, 74, 72, 66, 60, 50], 47, { size: 34, weed: 0.05 });
   // (eyes, opening along him by the dozen)
   const eyes = (pts: V[], r: number[], n: number, sd: number): void => { const P = spline(pts, 160); for (let e = 0; e < n; e++) { const u = (e + 0.8 * h3(e, 1, sd)) / n, k = Math.min(158, Math.floor(u * 160)), c = P[k], R = lerp(r[0], r[1], u) * 0.97, a = 0.28 + 0.62 * h3(e, 2, sd), w: V = [P[k + 1][0] - c[0], 0, P[k + 1][2] - c[2]], l = Math.hypot(w[0], w[2]) || 1, s = w[0] > 0 ? 1 : -1, ou: V = [-w[2] / l * s, 0, w[0] / l * s], n1: V = at([0, Math.sin(a * 1.57), 0], ou, Math.cos(a * 1.57)), z = 11 + 13 * h3(e, 3, sd) ** 2; smallEye(H, at(c, n1, R + 19), n1, z * 1.25, 0.5 + 0.4 * h3(e, 4, sd), e + sd); } };
-  eyes(coil, [112, 74], 150, 11);
+  eyes(coil, [112, 74], 34, 11);
+  // (and his arms, every one of them bare: flung out over the silt)
+  const lies2 = (P: [number, number, number?][], r0: number, sd: number): void => arm(H, P.map(([x, z, y]): V => [x, D + (y ?? 26), z]), [r0, r0 * 0.94, r0 * 0.8, r0 * 0.62, r0 * 0.4, r0 * 0.16], sd, [0, -1, 0], { weed: 0.1 });
+  lies2([[-180, -560, 60], [-420, -700], [-640, -640], [-800, -760], [-960, -700], [-1010, -600]], 52, 3);
+  lies2([[260, -600, 60], [480, -800], [720, -760], [860, -900], [1000, -860], [980, -760]], 50, 5);
+  lies2([[-120, -480, 50], [-330, -430], [-440, -300], [-360, -190], [-420, -90], [-500, -120]], 40, 7);
+  lies2([[150, -470, 50], [330, -400], [430, -250], [370, -120], [420, -10], [500, -30]], 40, 9);
   // (his head, high over the far side, wide open, drinking)
   head(H, { p: [0, D + 96, -480], ax: lean(0, 0.16), open: [58, 56], face: 26, base: 0.9, wide: 4, to: [0, 0, 200], neck: [[0, D + 60, -500], [90, D + 50, -545], [230, D + 40, -620]], neckR: [90, 104, 112], neckM: 'peat' });
   return { H, lamps: [], sea: null };
@@ -248,6 +260,8 @@ export const GROUPS: Record<string, Group> = {
   splash: { fps: 18, n: 12, shot: (i) => { const H = new Heap(); crown(H, 112, 88, 118, (i + 0.8) / 12, 4, 34); return { H, lamps: [lamp(0, 0, 150, 1.2)] }; } },
   spray: { fps: 15, n: 8, shot: (i) => { const H = new Heap(); crown(H, 38, 28, 60, (i + 0.8) / 9, 9, 13); return { H, lamps: [lamp(0, 0, 70, 1)] }; } },
   bed: { fps: 0, n: 1, shot: lies },
+  // (the fen's water anew, godot/scripts/act1/fen_water.gd)
+  hulk: { fps: 0, n: 8, shot: (i) => HULK.shot(i) },
   ...MORE,
 };
 

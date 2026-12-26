@@ -9,6 +9,8 @@
 ##     beak opens and shuts once. Then a gust, and nobody is there. Nothing else moves big while it lasts (`_great`).
 ##   THE CORN: now and then one long slow wave of light goes through a whole field (`CORN`). THE POLES that stand on open ground are shut tiles.
 ##   THE WATER runs: its nine beats' colours moved on (`_run_water`); the great wheel goes round; clouds' shade runs over the fields.
+##   THE CLOUDS' SHADE (`_lay_sky`, OUT): a field of its own, torn, no rim of it straight; the stones, the stubble and the grass are drawn on in it; and never over
+##     the two bosses' yard, nor within a few steps of it.
 ##   THE HAMMERS, heard like a heart, nearer the further on he is.
 extends "res://scripts/solid_place.gd"
 
@@ -58,6 +60,25 @@ void fragment() {
 	COLOR = vec4(texelFetch(tones, ivec2(linen + max(0, n - 7), 0), 0).rgb, strong);
 }
 """
+
+## WHERE NO CLOUD COMES: the bosses' yard (its middle on the floor's plane, half as far as it reaches), and so many tiles beyond it the shade frays out.
+const YARD := Vector2(88.5, 28.5)
+const YARD_HALF := 9.0
+const FRAYS := 6.0
+const OUT := """
+uniform sampler2D clouds : filter_linear, repeat_enable;
+uniform float cloudy = 0.6;
+uniform vec2 run = vec2(0.0);
+bool under(vec2 w) {
+	vec2 g = floor(w / 2.0) * 2.0;
+	vec2 b = abs(vec2(g.x / 32.0 + g.y / 16.0, g.y / 16.0 - g.x / 32.0) * 0.5 - vec2(88.5, 28.5)) - 9.0;
+	float off = length(max(b, 0.0)) / 6.0;
+	return off > 0.0 && texture(clouds, (g - run) / vec2(2300.0, 1150.0)).r > cloudy + 0.45 * max(0.0, 1.0 - off);
+}
+"""
+## (how much of the light's own drawing is left in the shade, and its colour)
+const SHADE_KEEPS := 0.62
+const SHADE_TINT := Color(0.8, 0.79, 0.98)
 
 var _sheets: Array = []   # {at, along, half, line, key, up, shown, torn}
 var _lines: Array = []    # {at (its beginning), along, long, sheets: [n]}
@@ -119,10 +140,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	cloudy = 0.6
 	run_by = Vector2(30, 13)
 	run = Vector2(-300, 120)
+	clouded = OUT
 	super(place, back, floor_layer)
 	# (ground on every side: the sky is never seen, only its clouds' shade)
 	_deep[0].visible = false
 	var more: Dictionary = head["more"]
+	_shade_shows()
 	_sways = int(more["sways"])
 	_lifts = int(more["lifts"])
 	_flows = more["flows"]
@@ -165,6 +188,74 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		m.set_shader_parameter("fig", outlines)
 		m.set_shader_parameter("linen", int(more["linen"]))
 		_mats2.append(m)
+
+
+## THE CLOUDS: few and large, their rims torn. (The yard's own, that this place borrowed, are laid on a grid: their rims ran straight for half a screen.) As much of the
+## ground lies under them as did.
+func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
+	super(place, back, sh)
+	var was := _spread(_clouds)
+	var n := FastNoiseLite.new()
+	n.seed = 13
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.0042
+	n.fractal_octaves = 4
+	n.fractal_gain = 0.4
+	n.domain_warp_enabled = true
+	n.domain_warp_amplitude = 46.0
+	n.domain_warp_frequency = 0.012
+	# (twice as wide as high on the picture, as what lies on the ground is)
+	var i := n.get_seamless_image(512, 512, false, false, 0.2)
+	i.convert(Image.FORMAT_L8)
+	var now := _spread(i)
+	var share := 0.0
+	for k in range(int(cloudy * 255.0) + 1, 256):
+		share += was[k]
+	var sum := 0.0
+	cloudy = 1.0
+	for k in range(255, 0, -1):
+		sum += now[k]
+		if sum >= share:
+			cloudy = float(k) / 255.0
+			break
+	print_verbose("floor 13's clouds: %.2f of the ground under them, from %.3f on" % [sum, cloudy])
+	_clouds = i
+	_clouds_tex = ImageTexture.create_from_image(i)
+
+
+## (which share of a picture's dots has each brightness)
+static func _spread(i: Image) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(256)
+	# (one byte a dot, R8 or L8)
+	var d := i.get_data()
+	for k in range(0, d.size(), 7):
+		out[d[k]] += 7.0 / d.size()
+	return out
+
+
+## THE STONES SHOW THROUGH: a tone in the light (six to nine of a stuff's nine) keeps two thirds of its step over the shade's lightest in a cloud's shade, cooler;
+## what lay in the shade already, and what gives light, stays. (As baked they were pressed into one tone, and the paving was a plain sheet.)
+func _shade_shows() -> void:
+	var i := _tones.get_image()
+	for m in 28:
+		var base := 1 + m * 9
+		if base + 8 >= 256 or i.get_pixel(base + 7, 0).is_equal_approx(i.get_pixel(base + 7, 1)):
+			continue
+		var five := i.get_pixel(base + 4, 0)
+		for t in range(5, 9):
+			var c := five.lerp(i.get_pixel(base + t, 0), SHADE_KEEPS)
+			i.set_pixel(base + t, 1, Color(c.r * SHADE_TINT.r, c.g * SHADE_TINT.g, c.b * SHADE_TINT.b))
+	_tones.update(i)
+
+
+func under_cloud(at: Vector2) -> bool:
+	var w := Iso.to_world(at)
+	var off := ((w - YARD).abs() - Vector2(YARD_HALF, YARD_HALF)).max(Vector2.ZERO).length() / FRAYS
+	if _clouds == null or off <= 0.0:
+		return false
+	var q := (at - run) / CLOUDS_WIDE * Vector2(_clouds.get_size())
+	return _clouds.get_pixel(posmod(int(q.x), _clouds.get_width()), posmod(int(q.y), _clouds.get_height())).r > cloud_at() + 0.45 * maxf(0.0, 1.0 - off)
 
 
 ## (the low sun lays a figure's breadth straight across the screen)

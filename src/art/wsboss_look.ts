@@ -1,7 +1,7 @@
 // WHAT THE WARPED WORDSMITH'S WORDS MAKE, AS THINGS (drawn 23 Dec 2026, tools/wsboss_look_drawn.ts): Power's hammer, Flame's stones, Frost's ice, Poison's thorns, Blight's trees, the
 // iron in the storm's ball; and the colours of his shade. Solids under one light (art/anew_solid.ts). Baked by tools/wsboss_look_bake.ts; drawn by godot/scripts/act3/ws_anew_paint.gd.
 export { SMOKE7, WISP7 } from './wsboss_anew';
-import { IRON7, LAMP5, WORD7, at3, sq } from './wsboss_anew';
+import { IRON7, LAMP5, WORD7, at3, sq, HOT7 } from './wsboss_anew';
 import type { Word } from './wsboss_anew_moves';
 import { Solid7, along, ramp7 } from './anew_solid';
 import type { RGB } from './anew_solid';
@@ -15,7 +15,7 @@ export const flat = (b: Solid7, r: readonly RGB[], tone: number): number => b.st
 export const lampOf = (w: Word | 'fire'): readonly RGB[] => (w === 'fire' ? LAMP5 : [0, 1, 2, 3, 5].map((i) => WORD7[w][i]));
 export const HEAT7 = ramp7('#0c0610', '#2c0a14', '#6c1414', '#c43410', '#ff7a1c', '#ffc050', '#fff2c0');
 export const ROCK7 = ramp7('#0a0812', '#15111f', '#241e30', '#3a3244', '#564c60', '#7e7286', '#b8acb8');
-export const ICE7 = ramp7('#0c1630', '#182e54', '#2c527c', '#5484a8', '#8cb6ce', '#c6e0ea', '#f8feff');
+export const ICE7 = ramp7('#2e5488', '#4676ac', '#689cca', '#90bee0', '#b6daee', '#daf0f8', '#ffffff');
 export const ROT7 = ramp7('#07070d', '#0f0e18', '#1a1722', '#2a2430', '#413a40', '#665c54', '#a89c80');
 export const SAC7 = ramp7('#16300a', '#2e5a10', '#5a8e18', '#94c626', '#c6e63e', '#e8f88a', '#fcffd8');
 
@@ -89,12 +89,12 @@ export function core(b: Solid7, r: number, turn = 0): void {
 }
 
 /** The ice he breaks up out of the floor: grey blue, blue black in the shade, one pale edge. */
-export const SLAB7 = ramp7('#070a18', '#0d1730', '#18304e', '#2f5878', '#5e8fb0', '#a6cbdc', '#eef8fa');
+export const SLAB7 = ramp7('#3a628e', '#5586b4', '#79a9d0', '#9fc8e4', '#c2e0f0', '#e0f2f9', '#ffffff');
 /** FROST'S SLAB: one great broken PLATE of ice, flat, thick at its edge, a few cracks through it, thrown up on its end at its own slant (`seed`), `h` tall; one or two smaller plates against its foot at quite other
  * slants, and a few blocks. No leaf, no tooth, no row. `s`: the way it leans. */
 export function slab(b: Solid7, h: number, s: number, seed: number): void {
   const S = SLAB7.map((_, i) => flat(b, SLAB7, i));
-  const m = b.stuff({ ramp: SLAB7, gain: 1.6, lift: -0.17, gloss: 0.93, shine: 1, edge: true, takes: 0.7, whole: 5, paint: (u, v) => { const q = Math.abs(((u * 0.7 + v * 2 + seed * 0.37) % 1) - 0.5 + 0.1 * (noise(u * 7, v * 9 + seed, 71) - 0.5)); return q < 0.008 ? [S[5], 5] : 0; } });
+  const m = b.stuff({ ramp: SLAB7, gain: 1.6, lift: -0.02, gloss: 0.93, shine: 1, edge: true, takes: 0.7, whole: 5, paint: (u, v) => { const q = Math.abs(((u * 0.7 + v * 2 + seed * 0.37) % 1) - 0.5 + 0.1 * (noise(u * 7, v * 9 + seed, 71) - 0.5)); return q < 0.008 ? [S[5], 5] : 0; } });
   const plate = (name: string, x: number, y: number, H: number, W: number, d: number, lean: number, turn: number, k: number): void => {
     // (its corners, across and up: broad in the middle, its top broken off in two steps)
     const j = (n: number): number => hash(n, k, 73) - 0.5, C: [number, number][] = [[-0.36 + 0.1 * j(1), -0.06], [0.4 + 0.1 * j(2), -0.06], [0.56 + 0.14 * j(3), 0.4 + 0.2 * j(4)], [0.4 + 0.12 * j(5), 0.78 + 0.1 * j(6)], [0.1 + 0.12 * j(7), 0.74 + 0.14 * j(8)], [-0.06 + 0.14 * j(9), 1.0], [-0.42 + 0.14 * j(10), 0.84 + 0.1 * j(11)], [-0.58 + 0.1 * j(12), 0.36 + 0.2 * j(13)]];
@@ -110,4 +110,25 @@ export function slab(b: Solid7, h: number, s: number, seed: number): void {
   if (h > 60) plate('slabC', h * 0.3, h * 0.2, h * 0.26, h * 0.34, h * 0.07 + 3, 1.05, L[1] - 0.6, seed + 23);
   for (let i = 0; i < 4; i++) { const a = i * 1.7 + seed, q = h * (0.3 + 0.16 * hash(i, seed, 75)), z = h * (0.03 + 0.035 * hash(i, seed, 76)) + 2, t = i * 1.1; b.block(`lump${i}`, m, [Math.cos(a) * q, Math.sin(a) * q * 0.8 + h * 0.1, z * 0.6], [Math.cos(t) * z * 1.5, Math.sin(t) * z * 1.5, z * 0.3], [-Math.sin(t) * z, Math.cos(t) * z, 0], [-z * 0.2, 0, z], 0.1 * (i % 2)); }
   b.bulb = { at: [0, h * 0.35, h * 0.04], r: h * 0.35, k: 0.8, ramp: ['#142a48', '#24506e', '#4a84a4', '#8cbcd0', '#d8eef2'].map((c) => ramp7(c)[0]) };
+}
+
+/** POWER'S HAMMER AS HE PICKED IT (endless_boss.ts paintPowerHammer, its shape and its measure against the hero: the head 1.7 times as broad and 1.5 times as high as he is tall): a great block of the word's red,
+ * a riveted iron band near each end, his pink burning in the cracks down its faces, dark iron striking faces with a hot heart; a short thick haft straight up, and a pommel. Its foot at 0; `heat` how it burns. */
+export const RED7 = ramp7('#2a0710', '#560d1c', '#8c1626', '#bd2430', '#e0403e', '#f8725c', '#ffc09c');
+export const BAND7 = ramp7('#100a14', '#231824', '#3b2a38', '#574250', '#7a626c', '#a68e90', '#dcc8c0');
+export function crusher(b: Solid7, heat: number): void {
+  const HL = 40, HD = 21, HH = 26, C: V3 = [0, 0, HH], S = HOT7.map((_, i) => flat(b, HOT7, i)), along_ = (p: V3): number => p[0] / HL, up_ = (p: V3): number => (p[2] - HH) / HH, deep_ = (p: V3): number => p[1] / HD;
+  // (three short cracks, apart from one another, each with its corners)
+  const line = (a: number, c: number, s: number): number => Math.min(...([[-0.38, 0.30, -0.35], [0.06, -0.28, 0.4], [0.40, 0.34, 0.3]] as const).map(([x, y, tilt], i) => { const u = a - x; if (Math.abs(u) > 0.17) return 9; const z = (((u * 3.4 + s + i * 0.4) % 1) + 1) % 1; return Math.abs(c - y - tilt * u - 0.26 * (Math.abs(z - 0.5) * 2 - 0.5)) * 0.7; }));
+  const red = b.stuff({ ramp: RED7, gain: 1.5, lift: 0.06, edge: true, takes: 0.5, whole: 4, paint: (_u, _v, tone, p) => { const a = along_(p), top = Math.abs(up_(p)) > 0.93, c = top ? deep_(p) : up_(p), q = line(a, c, top ? 4 : deep_(p) > 0 ? 1.3 : 2.6); if (q < 0.035) return [S[heat > 0.6 ? 6 : 5], 5]; if (q < 0.10) return [S[3], 3]; if (q < 0.14) return -2; return noise(p[0] * 0.11 + 7, p[2] * 0.09 + p[1] * 0.13, 193) > 0.7 && tone > 1 ? -1 : 0; } });
+  const iron = b.stuff({ ramp: BAND7, gain: 1.4, lift: -0.16, edge: true, gloss: 0.94, shine: 1, takes: 0.4, paint: (_u, _v, tone, p) => { const c = Math.abs(up_(p)) > 0.96 ? deep_(p) * HD : (p[2] - HH), r = ((c % 13) + 13) % 13, d = Math.hypot(r - 6.5, Math.abs(Math.abs(p[0]) - HL * 0.76)); return d < 2.0 ? 2 : d < 3.1 && tone > 0 ? -2 : 0; } });
+  const face = b.stuff({ ramp: BAND7, gain: 1.2, lift: 0.24, edge: true, takes: 0.5, paint: (_u, _v, _t, p) => { const r = Math.hypot(deep_(p), up_(p)); return r < 0.2 ? [S[6], 6] : r < 0.36 ? [S[4], 4] : r < 0.46 ? -2 : 0; } });
+  const hide = b.stuff({ ramp: ramp7('#1a0a10', '#341420', '#54202a', '#7a3230', '#a05040', '#c87c5c', '#f0b890'), gain: 1.4, lift: 0.04, takes: 0.6, paint: (u) => (Math.floor(u * 9) % 2 ? -1 : 0) });
+  const O = (x: number, d: number, h: number, c: number): V3[] => ([[1, 1 - c], [1 - c, 1], [-1 + c, 1], [-1, 1 - c], [-1, -1 + c], [-1 + c, -1], [1 - c, -1], [1, -1 + c]] as const).map(([p, q]) => [x, C[1] + q * d, C[2] + p * h] as V3);
+  b.loft('chead', red, [O(-HL, HD - 3, HH - 3, 0.14), O(-HL + 3, HD, HH, 0.12), O(HL - 3, HD, HH, 0.12), O(HL, HD - 3, HH - 3, 0.14)], {});
+  for (const q of [-1, 1]) { b.loft(`cband${q}`, iron, [O(q * HL * 0.66, HD + 1.6, HH + 1.4, 0.12), O(q * HL * 0.86, HD + 1.6, HH + 1.4, 0.12)], { cap: [true, true] }); b.loft(`cface${q}`, face, [O(q * HL, HD - 3, HH - 3, 0.14), O(q * (HL + 1.5), HD - 5, HH - 5, 0.16)], { cap: [false, true] }); }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (let i = 0; i < 4; i++) b.ball(`crivet${x}${y}${i}`, iron, [x * HL * 0.76, y * (HD + 1.8), 7 + i * 12.6], [2.7, 0, 0], [0, 2.0, 0], [0, 0, 2.7], 4, 7);
+  b.loft('ccollar', iron, along([{ p: [0, 0, HH * 2 - 1], x: 13, y: 13 }, { p: [0, 0, HH * 2 + 7], x: 11, y: 11 }], [1, 0, 0], 10), { cap: [true, true] });
+  b.loft('chaft', hide, along([{ p: [0, 0, HH * 2 + 4], x: 8.5, y: 8.5 }, { p: [0, 0, HH * 2 + 46], x: 7.5, y: 7.5 }], [1, 0, 0], 10), { cap: [true, true] });
+  b.ball('cpommel', iron, [0, 0, HH * 2 + 51], [11, 0, 0], [0, 11, 0], [0, 0, 9.5], 6, 10);
 }

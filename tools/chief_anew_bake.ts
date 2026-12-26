@@ -19,7 +19,7 @@ const NAMES = ['chief_anew'], LISTS: readonly (readonly string[])[] = [CA_LISTS]
 const move = (_fig: number, l: string): (typeof CA_MOVES)[string] => CA_MOVES[l];
 // (his blows he begins square to one of four ways, act1/f9_boss.gd begin, and does not turn in: seen from four sides only)
 // (what he does turned any way at all is seen from all eight; he sits dazed and tears a tree out square to one of the four; and eats facing us, side 0 painted too, by which a list is known to be there: baked_figure.gd has)
-const SQUARE = ['slam', 'rush', 'dazed', 'uproot'], seen = (_fig: number, l: string, side: number): boolean => (l === 'meal' ? side === 2 || side === 0 : !SQUARE.includes(l) || [0, 1, 3, 5].includes(side));
+const SQUARE = ['slam', 'rush', 'dazed', 'uproot', 'uproot2', 'winded'], seen = (_fig: number, l: string, side: number): boolean => (l === 'meal' || l === 'meal2' ? side === 2 || side === 0 : !SQUARE.includes(l) || [0, 1, 3, 5].includes(side));
 interface Meta { fig: number; side: number; li: number; i: number; w: number; h: number; ax: number; ay: number; at: number; limbs: number[] }
 if (arg('worker')) {
   // --- one list of one side of one figure painted, its pictures cut to size, into one file
@@ -50,7 +50,7 @@ if (arg('worker')) {
 }
 
 const t0 = performance.now(), figs = [0], dir = 'godot/assets/monsters';
-// (a list of a side at a time, kept in node_modules/.cache: `lists=end,lain` paints only those again, the rest as it was last)
+// (a list of a side at a time, kept in node_modules/.cache: `lists=end,lain` paints only those again, the rest as it was last; `paint`: only painted, no sheet written)
 const tmp = 'node_modules/.cache/chief_anew', again = arg('lists')?.split(',');
 mkdirSync(tmp, { recursive: true });
 const file = (f: number, s: number, l: string): string => path.join(tmp, `${f}-${s}-${l}`);
@@ -66,6 +66,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 }));
 // --- their list of colours (one for the three: it is kept as it stands when only some are baked, and only added to)
 console.log(`painted, ${Math.round((performance.now() - t0) / 1000)} s`);
+if (process.argv.includes('paint')) process.exit(0);
 const got = figs.flatMap((f) => ORDER.map((_, s) => {
   const m: Meta[] = [], bs: Buffer[] = []; let at = 0;
   for (const l of LISTS[f]) if (seen(f, l, s)) { const b = readFileSync(`${file(f, s, l)}.bin`); for (const q of JSON.parse(readFileSync(`${file(f, s, l)}.json`, 'utf8')) as Meta[]) m.push({ ...q, li: LISTS[f].indexOf(l), at: q.at + at }); bs.push(b); at += b.length; }
@@ -88,7 +89,7 @@ const fight: number[] = [];
 let limbsAll: number[][] = [];
 for (const f of figs) {
   const NAME = NAMES[f];
-  for (const q of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(q)) rmSync(path.join(dir, q));
+  for (const q of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(q)) rmSync(path.join(dir, q));
   const QUIET = ['idle', 'walk', 'reel'];
   const limbs: number[][] = [], frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, partOf = new Map<string, number>();
   for (const g of got.filter((q) => q.f === f)) {

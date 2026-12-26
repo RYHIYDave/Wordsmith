@@ -1,0 +1,35 @@
+THE GUNSLINGER, EVERY MOVE, counted in the baked files (whole dots, all eight sides, every picture; the longest lists by every second to tenth picture).
+A patch is dots of one colour that touch side by side. "Another tone for one picture": dots in a hundred that change in one picture alone, the one before and the one after it agreeing.
+December's pictures of him in brackets.
+
+list       dots to a patch   neighbours of another colour   another tone for one picture
+stand      7.1  (4.2)        35 %  (51)                      0.10  (0.06)
+glide      7.1  (4.1)        35 %  (51)                      1.63  (1.55)
+run        7.1  (4.1)        35 %  (51)                      2.96  (4.27)
+tap1       7.1  (4.1)        34 %  (51)                      2.50  (2.58)
+tap2       7.1  (4.1)        34 %  (51)                      2.51  (2.80)
+reload     7.0  (4.1)        35 %  (51)                      2.30  (2.41)
+hold_on    7.5  (4.1)        33 %  (50)                      9.35  (10.40)   the Fan: he is shaken by a shot every tenth of a second
+roll       6.2  (4.1)        38 %  (51)                      3.55  (4.88)
+big_in     6.3  (4.0)        37 %  (51)                      4.60  (5.21)
+big_on     5.5  (3.6)        38 %  (53)                      3.04  (4.92)    the Dance
+big_end    6.3  (4.0)        37 %  (52)                      2.19  (2.80)
+struck_f   7.0  (4.2)        35 %  (51)                      1.97  (2.19)
+struck_b   7.0  (4.1)        35 %  (51)                      2.03  (2.38)
+fall       7.2  (4.0)        34 %  (51)                      1.23  (1.82)
+
+The four (stand, run, tap1, hold, roll, big_go):
+Cannoneer  6.4 to 6.8        37 to 38 %                      2.39 to 4.43
+Gladiator  5.0 to 5.3        42 to 45 %                      0.49 to 6.90
+Cleric     5.3 to 6.8        35 to 39 %                      0.00 to 3.93
+Assassin   4.6 to 6.9        24 to 39 %                      0.23 to 3.62
+
+EVERY SINGLE PICTURE held to the aim (five dots and more, at most 45 %): of his 5,864 (the Dance's one set counted from each side) 154 miss it, 2.6 %, none by much: the lowest is 4.1 dots,
+the highest 47 %, both in the roll. By list: Dance 40, its end 23, roll 22, stand2 14, reload_run 13, run 12, big_in 8, glide 7, struck_b 7, reload 5, tap1, tap3 and struck_f 1 each.
+Of the same eight moves of the others: Cannoneer 0.5 %, Assassin 5 %, Cleric 16 %, Gladiator 40 %.
+
+MEMORY       before                       now
+sheets       97                           97
+all held     23.5 MB, the biggest 0.58    22.5 MB, the biggest 0.55
+lights       0.36 MB                      0.45 MB
+on disk      2.85 MB                      2.33 MB

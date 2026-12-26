@@ -10,10 +10,16 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
-	"fight": [["charge", "power", "gore", "frost", "charge!", "stomp", "flame", "lightning!", "poison"], ["blight", "hailstorm!", "avalanche", "frostbite"], 0.94],
+	# (THE FORGE: one word in the saddle, then four melds of four pairs of colours, cut one after another by tools/wsboss_forge_cut.py)
+	"forge": [["charge:in", "flame"], ["scald", "thunder", "fumes", "avalanche"], 0.94],
+	"mends": [["charge:in"], ["thunder", "fumes"], 0.94],
+	"fight": [["charge:in", "power", "gore", "frost", "poison", "stomp", "flame", "lightning", "charge:left", "charge:over"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
+	"rest": [[], ["blight", "wildfire"], 0.53],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
 }
+## (films a check that stands on this one brings with it)
+static var FILMS_MORE := {}
 static var SADDLE: Array = []
 static var MELDS: Array = []
 var _lead := ""
@@ -37,6 +43,24 @@ var _spot := Vector2.ZERO
 var _waited := 0.0
 var _t := 0.0
 var _from := 0
+var _held := Vector2.ZERO
+var _sat := Vector2.ZERO
+var _trod := false
+var _late := 0.0
+## Where the run he is on is staged to (`charge:in` to the middle of the floor, `charge:left` to the rim at the left of the picture, `charge:over` from there right across it).
+var _run := ""
+## (off: his charge and his ice go at the hero, wherever he stands: check_wsboss_far.gd)
+var _staged := true
+const WAYS_IN := {"in": Vector2(11.2, 11.0), "left": Vector2(6.6, 17.4), "over": Vector2(17.6, 6.4)}
+const NEAR := {"in": 1.0, "left": 0.4, "over": 0.4}
+
+
+## (the last of all nodes in a frame: what was put over him in it is off again before it is drawn)
+class Wiper extends Node:
+	var f: Callable
+	func _process(_dt: float) -> void:
+		f.call()
+
 
 
 func _trial(cls: String, f: int) -> void:
@@ -58,6 +82,12 @@ func _trial(cls: String, f: int) -> void:
 				break
 		if not took:
 			break
+	# (`--bare=1`: his weapon plain, no word on it: what burns or rots in him would lie over how he is painted)
+	if M._arg("bare") != "":
+		for i in 2:
+			for side in ["front", "behind"]:
+				while not h.loadout.slots(i, side).filter(func(w): return w != null and str(w) != "").is_empty() and h.loadout.take(i, side, 0) != "":
+					pass
 	h.talents_changed()
 	M.open_endless(20)
 	M.final_open = true
@@ -69,7 +99,7 @@ func _trial(cls: String, f: int) -> void:
 				_b = x
 	if M._touch != null:
 		M._touch.set_process(false)
-	if M._arg("film") == "casts":
+	if M._arg("film") in ["casts", "farcasts"]:
 		return
 	_from = Engine.get_frames_drawn()
 	print("WSFIGHT FROM %d" % _from)
@@ -77,11 +107,30 @@ func _trial(cls: String, f: int) -> void:
 		_log.boss = _b
 	M.loot.msgs.clear()
 	M.get_tree().process_frame.connect(_direct)
+	if M._arg("bare") != "":
+		RenderingServer.frame_pre_draw.connect(_wiped)
+		var w := Wiper.new()
+		w.f = _wiped
+		w.process_priority = 100000
+		M.add_child(w)
 	if M._arg("frames") != "":
 		RenderingServer.frame_post_draw.connect(_keep)
 	while _b.waits or _b.cine != null or _b.state == "sleep":
 		await M.get_tree().process_frame
 	_stood = h.world
+
+
+## (what would lie over him in a film: his life's bar, the numbers, and the colour of a poison or a burn the hero's gear puts on him: none of it kept)
+func _wiped() -> void:
+	M.fx.floaters.clear()
+	if M.fx._text != null:
+		M.fx._text.visible = false
+	if is_instance_valid(_b):
+		if _b._bar > 0.0:
+			_b._bar = 0.0
+			_b.queue_redraw()
+		for k in ["poison_t", "burn_t", "chill_t"]:
+			_b.set(k, 0.0)
 
 
 func _keep() -> void:
@@ -98,6 +147,14 @@ func _here() -> void:
 ## WHAT THE FILM ASKS OF THE HERO'S HANDS, over what the good player chose this frame: his sword alone (his whirl hides who he fights), and, when he is in reach and nothing comes,
 ## round to the side of him that is nearer the one who watches, so that he is seen from before.
 func _hands() -> void:
+	# (`--bare=1`: the screen bare: no buttons, no map, no badges, no names, no life bars, no numbers, no ring of dots: his own short lines alone)
+	if M._arg("bare") != "":
+		for c in M.get_children():
+			if c is CanvasLayer:
+				c.visible = false
+		h.bar_off = true
+		preload("res://scripts/shadows.gd").NO_RING = true
+		_wiped()
 	if M._touch != null:
 		M._touch.on = true
 	M.loot.msgs.clear()
@@ -114,18 +171,61 @@ func _hands() -> void:
 	if int(_b.h2.a1.get("dying", 0)) != 0:
 		h.auto_attack = false
 		var away: Vector2 = h.world - _b.world
-		_walk((Vector2(1.0, -0.2) if away.x >= away.y else Vector2(-0.2, 1.0)).normalized() * 2.7 - away if away.length() < 2.6 else Vector2.ZERO, 0.1)
+		_walk((Vector2(1.0, 0.55) if away.x >= away.y else Vector2(0.55, 1.0)).normalized() * 3.7 - away if away.length() < 3.5 else Vector2.ZERO, 0.1)
 		return
 	if _leads():
 		return
+	# (`--bare=1`: out of the way of a run the film has aimed, across it, and no further)
+	if M._arg("bare") != "" and _b.h2.in_saddle():
+		if _b.h2._id() == "wsboss:charge":
+			var f := Vector2(float(_b.h2.a1.get("fx", 1.0)), float(_b.h2.a1.get("fy", 0.0)))
+			var e: Vector2 = h.world - _b.world
+			if e.dot(f) > -1.0 and absf(e.cross(f)) < 2.3:
+				# (to the side of it nearer the middle of the floor or, near that, nearer the one who watches)
+				var n := f.orthogonal() * (1.0 if Iso.to_screen(f.orthogonal().x, f.orthogonal().y).y > 0.0 else -1.0)
+				h.auto_attack = false
+				_walk(n * (2.6 - e.dot(n)), 0.1)
+			return
+		if _from_ball():
+			return
+		# (all three blows of his hammer are seen: the hero does not stand so near him that the third comes down on its own master)
+		if _b.h2._id() == "wsboss:power" and float(_b.h2.act["t"]) > 0.9:
+			var e: Vector2 = h.world - _b.world
+			if e.length() < 3.0:
+				h.auto_attack = false
+				_walk((e.normalized() if e.length() > 0.1 else Vector2(0.7, 0.7)).rotated(0.35) * 3.6 - e, 0.1)
+				return
+		# (one of his stones is trodden on, and its gas seen)
+		if not _trod:
+			var near = null
+			for p in M._monsters.perils.list:
+				if str(p.get("a1", "")) == "wsboss:trap" and float(p["t"]) > 0.4:
+					if float(p["a"]) != 0.0:
+						_trod = true
+						return
+					var q := Vector2(p["x"], p["y"])
+					if near == null or q.distance_to(h.world) < near.distance_to(h.world):
+						near = q
+			if near != null:
+				h.auto_attack = false
+				_walk(near - h.world, 0.05)
+				return
 	# (his last charge: he waits for it with the middle of the floor behind him)
 	if _lure:
 		if h.auto_attack or h.auto_dir == Vector2.ZERO:
 			_walk(_spot - h.world, 0.3)
 		return
 	# (the melds the film shows whole are not struck out of his hands: he holds his sword while the words hang)
-	if _b.h2._id() == "wsboss:meld" and float(_b.h2.act["t"]) > 0.7 and float(_b.h2.act["t"]) < 2.0:
+	if _b.h2._id() == "wsboss:meld" and float(_b.h2.act["t"]) > 0.45 and float(_b.h2.act["t"]) < 1.7:
 		h.auto_attack = false
+		if M._arg("bare") != "" and _lead != "meld":
+			_b.h2.act["lost"] = -9.0
+	if _storm():
+		return
+	# (on foot the film is played about the middle of the floor: he stands beside what is to be seen, not before it, no further than three tiles off; only the snow's spared strip draws him out)
+	if M._arg("bare") != "" and not _b.h2.in_saddle():
+		if _middle():
+			return
 	if not h.auto_attack:
 		return
 	var off: Vector2 = h.world - _b.world
@@ -134,6 +234,102 @@ func _hands() -> void:
 		var way: Vector2 = off.normalized().slerp(want, 0.45) * maxf(off.length(), 2.0) + _b.world - h.world
 		if WX.on_arena(h.world.x + way.x, h.world.y + way.y, 0.9):
 			_walk(way, 0.0)
+
+
+## THE BALL HUNTS HIM: he runs before it round the floor while it is young, and comes back in when it has zapped its fill.
+func _from_ball() -> bool:
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) != "wsboss:orb" or float(p["t"]) < 0.1 or float(p["t"]) > 3.4:
+			continue
+		var mid := Vector2(12, 12)
+		var on: Vector2 = h.world - mid
+		var from: Vector2 = Vector2(p["x"], p["y"]) - mid
+		# (one way round, the one that leads away from it)
+		if _turn == 0.0:
+			_turn = 1.0 if from.cross(on) >= 0.0 else -1.0
+		var goal: Vector2 = mid + (on.normalized() if on.length() > 0.4 else Vector2(0.7, 0.7)).rotated(0.55 * _turn) * 4.6
+		h.auto_attack = false
+		_walk(goal - h.world, 0.1)
+		return true
+	_turn = 0.0
+	return false
+
+
+var _turn := 0.0
+
+
+## THE STORM: he runs out of a strike as its stones wake, to the nearest place no sign lies over that is not far from the smith, and gets his blows in between; the second one has him.
+func _storm(rings := [1.9, 2.8, 3.8, 5.0], struck := 1) -> bool:
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) != "wsboss:thunder":
+			continue
+		var t := float(p["t"])
+		var near: Array = []
+		for s in p["lay"]["spots"]:
+			if s.has("on") and t < float(s["t"]) + float(s["r"]) + 0.05 and t > float(s["t"]) + 0.22 and int(s["k"]) != struck:
+				near.append(Vector2(s["x"], s["y"]))
+		if near.is_empty() or not near.any(func(q): return h.world.distance_to(q) < 2.1):
+			return false
+		var best: Vector2 = h.world
+		var least := INF
+		for i in 40:
+			var q: Vector2 = _b.world + Vector2.from_angle(TAU * i / 40.0) * float(rings[i % 4])
+			if q.distance_to(Vector2(12, 12)) > 6.9 or near.any(func(z): return z.distance_to(q) < 2.25):
+				continue
+			var c: float = q.distance_to(h.world) + (0.25 * q.distance_to(_b.world) if struck >= 0 else 0.0)
+			# (room for the step a clap pushes him: not out of one and into the next)
+			if struck >= 0:
+				for z in near:
+					c += 2.5 * maxf(0.0, 3.3 - z.distance_to(q))
+			if c < least:
+				least = c
+				best = q
+		h.auto_attack = false
+		_walk(best - h.world, 0.1)
+		return true
+	return false
+
+
+func _middle() -> bool:
+	var mid := Vector2(12, 12)
+	var id: String = _b.h2._id()
+	var t: float = _b.h2.act["t"] if _b.h2.act != null else 0.0
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) == "wsboss:avalanche" and float(p["t"]) < float(p["dur"]) - 2.0:
+			# (straight to the strip that is spared, the nearest place of it, and there he stays)
+			var f := Vector2(p["fx"], p["fy"])
+			var side := Vector2(f.y, -f.x) * float(p["lay"].get("side", 1))
+			var goal := mid + side * 7.1 + f * clampf((h.world - mid).dot(f), -2.0, 2.0)
+			h.auto_attack = false
+			_walk(goal - h.world, 0.15)
+			return true
+		if str(p.get("a1", "")) == "wsboss:frostbite" and float(p["t"]) < 4.9:
+			# (in to him, where the gale does not reach, beside him)
+			var by: Vector2 = Vector2(1.0, -0.35).normalized()
+			_walk(_b.world + by * 1.25 - h.world, 0.15)
+			h.auto_attack = false
+			return true
+	# (while the two words hang, and between his moves: beside him, to the right of the picture, the middle within three tiles)
+	if id == "wsboss:meld" and t < 1.85:
+		var best: Vector2 = h.world
+		var least := INF
+		for i in 24:
+			var q := mid + Vector2.from_angle(TAU * i / 24.0) * (2.6 if i % 2 else 1.6)
+			var d: Vector2 = q - _b.world
+			var on := Iso.to_screen(d.x, d.y)
+			# (three tiles from him, at his side on the picture; the nearest such place)
+			var cost: float = absf(d.length() - 2.9) * 2.0 + absf(on.y - 14.0) * 0.045 + (3.0 if on.x < 0.0 else 0.0) + q.distance_to(h.world) * 0.4
+			if cost < least:
+				least = cost
+				best = q
+		h.auto_attack = false
+		_walk(best - h.world, 0.25)
+		return true
+	# (what comes of a word he walks out of by himself; but not off to the rim)
+	if h.world.distance_to(mid) > 3.4 and h.auto_attack:
+		_walk(mid - h.world, 0.5)
+		return true
+	return false
 
 
 ## HE LEADS IT ONTO HIM: `_lead`, the word whose work is to strike him. True: his way is chosen here.
@@ -201,6 +397,8 @@ func _leads() -> bool:
 var _had := 0
 var _was_id := ""
 var _rest := false
+var _tired := false
+var _end := 0.0
 
 
 func _strike(i: int) -> bool:
@@ -243,14 +441,21 @@ func _walk(way: Vector2, near: float) -> void:
 
 func _direct() -> void:
 	_hands.call_deferred()
+	if M._arg("bare") != "":
+		(func() -> void: _wiped.call_deferred()).call_deferred()
 	var now := Time.get_ticks_usec()
 	if _last > 0:
 		_slow = maxf(_slow, (now - _last) / 1000.0)
 	_last = now
 	_t += M.get_process_delta_time()
+	if is_instance_valid(_b) and _b.dead and _end > 0.0:
+		print("WSFIGHT GONE AT %d, %.2f into his end" % [Engine.get_frames_drawn(), _end])
+		_end = 0.0
 	if not is_instance_valid(_b) or _b.dead:
 		return
 	var held := 0.0
+	if _b.h2.act != null and _b.h2._id() == "wsboss:death":
+		_end = float(_b.h2.act["t"])
 	for a in [_b.art, M._monsters.figure_of(preload("res://scripts/act3/wsboss_anew.gd").SHADE)]:
 		if a != null:
 			for s in a.sheets:
@@ -258,6 +463,8 @@ func _direct() -> void:
 	if M._arg("at") != "" and floori(_t * 2.0) != floori((_t - M.get_process_delta_time()) * 2.0) and _t > 9.0:
 		M.get_viewport().get_texture().get_image().save_jpg("%s/t_%05.1f.jpg" % [dir, _t], 0.9)
 	if _b.cine == null and not _b.waits:
+		if held > _most + 1.0:
+			print("WSHELD %.1f MB at %.1f in %s" % [held, _t, _b._list])
 		_most = maxf(_most, held)
 	else:
 		return
@@ -269,12 +476,71 @@ func _direct() -> void:
 			var id: String = _b.h2._id()
 			_said.append("%.1f %s%s" % [_t, id.trim_prefix("wsboss:"), (" " + _b.h2.meld_of()) if id == "wsboss:meld" else ""])
 			print("WSFIGHT %s, his life %d%%, the hero's %d%%" % [_said[-1], roundi(100.0 * _b.life / _b.max_life), roundi(100.0 * h.life / h.max_life)])
+			# (which picture of the film that is: the game stands still for a blink at a blow, its clock runs behind the film)
+			print("WSFRAME %d %s" % [Engine.get_frames_drawn(), _said[-1]])
+			if id == "wsboss:spent":
+				_tired = true
 			if id == "wsboss:meld":
 				if _strike(_melds):
 					_lead = "meld"
 					_lead_t = 0.0
 					_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 				_melds += 1
+	# (`--bare=1`: STAGED: till the boar's mind is made up it is aimed through the middle of the floor, not at the hero)
+	if M._arg("bare") != "" and (_staged or int(A.get("fallDue", 0)) != 0 or WAYS_IN.has(_run)) and _b.h2._id() == "wsboss:charge" and float(_b.h2.act["t"]) < float(AR.LOCK["charge"]) + 0.03:
+		var end: Vector2 = WAYS_IN.get(_run if int(A.get("fallDue", 0)) == 0 else "", Vector2(10.9, 11.7))
+		var to: Vector2 = (end - _b.world).normalized()
+		_b.face = to
+		A["fx"] = to.x
+		A["fy"] = to.y
+		if WAYS_IN.has(_run) and int(A.get("fallDue", 0)) == 0:
+			var k := clampf(_b.world.distance_to(end) / WX.carry_all(), 0.15, 1.0)
+			A["scale"] = minf(k, clampf(_b.h2._room(_b) / WX.carry_all(), 0.15, 1.0))
+			A["lane"] = WX.carry_all() * float(A["scale"])
+	# (`--bare=1`: his ice goes over the middle of the floor, so that all five lines of it stand)
+	if M._arg("bare") != "" and _staged and _b.h2._id() == "wsboss:frost" and float(_b.h2.act["t"]) < 0.8:
+		var c: Vector2 = Vector2(12.6, 12.6) - _b.world
+		if c.length() > 0.6:
+			_b.face = c.normalized()
+			A["fx"] = _b.face.x
+			A["fy"] = _b.face.y
+	# (`--bare=1`: his boar's last run ends so far on that he, thrown clear of it, lands nearest the middle of the floor: his run is only made shorter, as by a wall; and the hero does not fall in a film)
+	if M._arg("bare") != "":
+		h.life = maxf(h.life, h.max_life * 0.45)
+		if _b.h2._id() == "wsboss:fall" and not A.has("film_near"):
+			A["film_near"] = true
+			var f := Vector2(float(A.get("fx", _b.face.x)), float(A.get("fy", _b.face.y)))
+			var all: float = WX.fall_carry(float(WX.A("FALL")["long"]))
+			var had := float(A.get("scale", 1.0))
+			var best := had
+			var least := INF
+			for i in 40:
+				var k := lerpf(0.15, had, i / 39.0)
+				var q: Vector2 = _b.world + f * all * k
+				var d := WX.fall_landing(q.x, q.y, f.x, f.y).distance_to(Vector2(10.9, 11.7))
+				if d < least:
+					least = d
+					best = k
+			A["scale"] = best
+			print("WSFIGHT he lands %.1f from the middle" % least)
+	# (`--bare=1`: he stands where he stands: the hero beside him does not shove him over the floor)
+	if M._arg("bare") != "" and not _b.h2.in_saddle() and _b.h2._id() != "wsboss:fall":
+		if _held == Vector2.ZERO:
+			_held = _b.world
+			# (the film of the forge is cut from meld to meld: he stands left of the middle, the hero beside him, whatever way he was thrown)
+			if M._arg("film") == "forge":
+				_held = Vector2(10.6, 11.4)
+				h.world = _held + Vector2(3.0, -0.4)
+				h._place()
+		_b.world = _held
+	# (nor in the saddle, while he says a word)
+	if M._arg("bare") != "" and _b.h2.in_saddle() and int(_b.h2.a1.get("fallDue", 0)) == 0:
+		if _b.h2.act == null or _b.h2._id() in ["wsboss:power", "wsboss:flame", "wsboss:frost", "wsboss:lightning", "wsboss:poison"]:
+			if _sat == Vector2.ZERO:
+				_sat = _b.world
+			_b.world = _sat
+		else:
+			_sat = Vector2.ZERO
 	# --- his life, no lower than his order has come
 	var before: float = _b.life
 	var foot: bool = not _b.h2.in_saddle()
@@ -286,17 +552,18 @@ func _direct() -> void:
 			var P := WX.place()
 			var mid: Vector2 = Vector2(float(P["cx"]), float(P["cy"])) - _b.world
 			_lure = true
-			_spot = _b.world + mid.normalized() * clampf(mid.length() * 0.9, 2.6, 3.6)
+			_spot = _b.world + mid.normalized() * clampf(mid.length() * 0.4, 1.5, 2.0)
 		if _lure and int(A.get("fallDue", 0)) == 0:
 			_waited += M.get_process_delta_time()
-			done = h.world.distance_to(_spot) < 0.6 or _waited > 1.3
+			done = M._arg("bare") != "" or h.world.distance_to(_spot) < 0.6 or _waited > 1.3
 		elif act != null:
 			_lure = false
 		if int(A.get("fallDue", 0)) == 0:
 			_b.life = _b.max_life * (0.5 if done else least) if done or _b.life < _b.max_life * least else minf(_b.life, _b.max_life * (least + 0.06))
 	else:
-		var over: bool = _melds >= MELDS.size() and act == null and float(A.get("clock", 0.0)) > float(A.get("meldUntil", 0.0)) + 0.1
-		var least := 0.5 - 0.42 * _melds / maxi(1, MELDS.size())
+		var over: bool = _melds >= MELDS.size() and act == null and float(A.get("clock", 0.0)) > float(A.get("meldUntil", 0.0)) + (2.5 if M._arg("film") == "rest" else 0.1)
+		# (the forge whole each time: he stays over the quarter of his life under which two blows do)
+		var least := 0.5 - (0.2 if M._arg("film") == "forge" else 0.42) * _melds / maxi(1, MELDS.size())
 		_b.life = maxf(1.0 if over and _b.h2._id() != "wsboss:death" else _b.life, _b.max_life * least if not over else 1.0) if not int(A.get("dying", 0)) else _b.life
 		if not over:
 			_b.life = minf(_b.life, _b.max_life * (least + (0.06 if _melds > 0 else 0.0)))
@@ -306,7 +573,7 @@ func _direct() -> void:
 	if A.has("lifeWas"):
 		A["lifeWas"] = float(A["lifeWas"]) + _b.life - before
 	# (winded once: the film has no time for it after every charge)
-	if act != null and _b.h2._id() == "wsboss:winded" and not act.has("until"):
+	if act != null and _b.h2._id() == "wsboss:winded" and not act.has("until") or M._arg("bare") != "":
 		_rest = true
 	if _rest and int(A.get("windNext", 0)) != 0:
 		A["windNext"] = 0
@@ -319,10 +586,22 @@ func _direct() -> void:
 		if foot and act == null and _melds >= MELDS.size():
 			A["wait"] = 1.0
 			return
+		if foot and act == null and M._arg("film") == "forge" and (_melds == 0 and float(A.get("clock", 0.0)) < 5.0 or float(A.get("clock", 0.0)) < float(A.get("meldUntil", 0.0)) + 1.2):
+			A["wait"] = 0.4
+			return
 		if foot and act == null:
+			# (spent once, after the second meld: it is seen; no more of it, a film has no time to wait)
 			A["spentNext"] = 0
-			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + 1.0)
+			# (the sickness has run over the whole floor: the film does not wait for the last of its mist)
+			if M._arg("bare") != "" and _melds > 0 and str(MELDS[_melds - 1]) == "contagion":
+				for p in M._monsters.perils.list:
+					if str(p.get("a1", "")) == "wsboss:contagion" and float(p["t"]) > 4.0:
+						A["meldUntil"] = minf(float(A.get("meldUntil", 0.0)), float(A.get("clock", 0.0)))
+			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + (3.0 if M._arg("film") == "rest" else (0.5 if M._arg("bare") != "" else 1.0)))
 			A["want"] = (WX.D()["meldIds"] as Array).find(str(MELDS[_melds]).trim_suffix("!")) + 1
+		if M._arg("film") == "rest" and foot and act == null and _melds == 1 and float(A.get("clock", 0.0)) < float(A.get("meldUntil", 0.0)) + 1.5:
+			A["wait"] = 0.4
+			return
 		A["wait"] = minf(float(A.get("wait", 0.0)), 0.3)
 		return
 	if int(A.get("runs", 0)) > 0 or int(A.get("fallDue", 0)) != 0:
@@ -335,7 +614,9 @@ func _direct() -> void:
 		return
 	if int(A.get("windNext", 0)) != 0 or _next >= SADDLE.size() or float(A["wait"]) > 0.12:
 		return
-	var id: String = str(SADDLE[_next]).trim_suffix("!")
+	var id: String = str(SADDLE[_next]).trim_suffix("!").get_slice(":", 0)
+	_run = str(SADDLE[_next]).get_slice(":", 1) if ":" in str(SADDLE[_next]) else ""
+	print("WSFIGHT %.1f he stands at %.1f, %.1f before %s" % [_t, _b.world.x, _b.world.y, SADDLE[_next]])
 	var led: bool = str(SADDLE[_next]).ends_with("!")
 	# (the hammer is led by one who stands by him already)
 	if led and id == "power" and h.world.distance_to(_b.world) > 2.4 and _t < 12.0:
@@ -355,7 +636,7 @@ func _direct() -> void:
 		_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 	_was_id = id
 	# (a blow close by waits for him to be there; his other moves do not)
-	if id in ["gore", "stomp"] and h.world.distance_to(_b.world) > 2.6:
+	if _staged and id in ["gore", "stomp"] and h.world.distance_to(_b.world) > 2.6:
 		A["wait"] = 0.1
 		return
 	_next += 1
@@ -400,7 +681,7 @@ func _cast() -> void:
 	if foot and _b.h2.in_saddle():
 		A["foot"] = 1
 	_b.life = _b.max_life * (0.4 if foot else 0.9)
-	if M._arg("kite") != "":
+	if M._arg("kite") != "" and M._arg("film") == "casts":
 		# (one who strikes from afar and never comes near)
 		(func():
 			var off: Vector2 = h.world - _b.world
@@ -492,14 +773,14 @@ func fight(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	kind = "wsboss"
-	if M._arg("film") == "casts":
+	if M._arg("film") in ["casts", "farcasts"]:
 		await casts()
 		return
 	if M._arg("film") == "still":
 		await still()
 		return
 	before_fight = _here
-	var F: Array = FILMS[M._arg("film") if M._arg("film") != "" else "fight"]
+	var F: Array = FILMS_MORE[M._arg("film")] if FILMS_MORE.has(M._arg("film")) else FILMS[M._arg("film") if M._arg("film") != "" else "fight"]
 	SADDLE = F[0]
 	MELDS = F[1]
 	if M._arg("soundlog") != "":

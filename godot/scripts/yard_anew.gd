@@ -257,7 +257,8 @@ func _torn() -> Image:
 			var d := maxf(p.length() * 1.02, absf(p.x * 0.8 + p.y * 0.62) * 1.25) + n.get_noise_2d(x, y) * 0.55
 			var by := minf((p - Vector2(0.83, -0.62)).length(), (p - Vector2(-0.8, 0.7)).length() * 1.2) + n.get_noise_2d(x + 300, y) * 0.16
 			if (d < 0.72 or by < 0.1) and maxf(absf(p.x), absf(p.y)) < 0.98:
-				i.set_pixel(x, y, Color.WHITE)
+				# (one, not white: what cuts the shade is read as the number of a row, solid_place.gd beam_row; white is a row that is not there, and black)
+				i.set_pixel(x, y, Color8(1, 1, 1))
 	return i
 
 

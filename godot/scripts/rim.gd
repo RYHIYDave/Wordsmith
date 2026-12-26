@@ -100,7 +100,7 @@ func _sprite(into: Node2D) -> Sprite2D:
 func _process(dt: float) -> void:
 	if main == null:
 		return
-	if key.is_empty() and main.final_open:
+	if key.is_empty() and main.final_open and not main.PortalRun.on():
 		key = {"age": 1e4, "open": true}
 	if not key.is_empty():
 		key["age"] = float(key["age"]) + dt
@@ -249,7 +249,7 @@ func record_line() -> String:
 		return "RECORD"
 	# (ONE RUN: by the floors' own numbers)
 	if main.OneRun.on():
-		var on := "FLOOR %d" % main.OneRun.number(main, reached)
+		var on := ("LEVEL %d" if main.PortalRun.on() else "FLOOR %d") % main.OneRun.number(main, reached)
 		return "%s, BEST %d" % [on, main.OneRun.number(main, best)] if best > reached else on
 	var here := ("Endless %d" % reached).to_upper()
 	return "%s, BEST %d" % [here, best] if best > reached else here

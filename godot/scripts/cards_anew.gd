@@ -162,6 +162,9 @@ func _tag(c: String) -> Array:
 	if C._locked(c):
 		return []
 	if C._saved(c):
+		# (THE PORTAL RUN: the level he is on; his own is in the line at the foot)
+		if C.main != null and C.main.PortalRun.on():
+			return [str(C.saves[c]).get_slice(", ", 1).to_upper(), S.CYAN]
 		return [str(C.saves[c]).get_slice(",", 0).to_upper(), S.CYAN]
 	var sh = C._shop()
 	if sh != null and bool(sh.get("on")) and (sh.owned as Dictionary).has(C._sold_as(c)):

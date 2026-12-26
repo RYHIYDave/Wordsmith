@@ -819,7 +819,8 @@ class _Fx extends Node2D:
 	func _draw() -> void:
 		var here: Vector2 = m.h.position
 		m._draw_ghosts(self, here)
-		m.draw_mark(self, here)
+		if not preload("res://scripts/bare_film.gd").ON:
+			m.draw_mark(self, here)
 		m.draw_more(self, here)
 		get_child(0).queue_redraw()
 
@@ -828,5 +829,6 @@ class _Mark extends Node2D:
 	var m
 
 	func _draw() -> void:
-		m.draw_mark(self, m.h.position, false)
+		if not preload("res://scripts/bare_film.gd").ON:
+			m.draw_mark(self, m.h.position, false)
 		m.draw_over(self, m.h.position)

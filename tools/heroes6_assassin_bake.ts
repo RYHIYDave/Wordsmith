@@ -11,7 +11,7 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import type { RGB } from '../src/art/anew_solid';
 import { ARMS, AS_CANVAS, AS_SPIN, LONE, PAIR, armOf, armed, paintAssassin, paintDagger, paintPair } from '../src/art/heroes6/assassin';
 import type { AsSide } from '../src/art/heroes6/assassin';
-import { MARK, PAID, paintMarks, paintPaid } from '../src/art/heroes6/assassin_fx';
+import { MARK, PAID, SCAR, SLIT, TALLY, paintMarks, paintPaid, paintScar, paintSlit, paintTally } from '../src/art/heroes6/assassin_fx';
 import { MOVES, frameOf, posed } from '../src/art/heroes6/assassin_moves';
 import type { AsMove } from '../src/art/heroes6/assassin_moves';
 import { heading } from '../src/art/skeleton';
@@ -25,7 +25,7 @@ const DIR = 'godot/assets/heroes/', G = 'assassin_anew';
 const SIDES: AsSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 /** A list by the game's name for it: which move, where a held one goes round (pictures), which hand strikes, whether it lies in packs of its own; `path`: from which
  * picture to which the blade's way is told. */
-interface L { mv: string; loop?: number; left?: boolean; pack?: boolean; hit?: number; stride?: number; path?: readonly [number, number] }
+interface L { mv: string; loop?: number; left?: boolean; pack?: boolean; hit?: number; stride?: number; path?: readonly [number, number]; first?: number }
 const PACE = 4.6;
 const LISTS: Record<string, L> = {
   stand: { mv: 'stand', loop: 0 }, stand2: { mv: 'stand_toss', pack: true }, stand3: { mv: 'stand_look', pack: true },
@@ -36,7 +36,11 @@ const LISTS: Record<string, L> = {
   roll: { mv: 'roll' }, big_in: { mv: 'big_in' }, big_1: { mv: 'big_1', loop: 0 }, big_2: { mv: 'big_2' }, big_3: { mv: 'big_3', loop: 12 },
   big_go: { mv: 'big_go_3' }, big_end: { mv: 'big_end' }, struck_f: { mv: 'struck_f' }, struck_b: { mv: 'struck_b' }, fall: { mv: 'fall', pack: true },
   big_go_1: { mv: 'big_go_1' }, big_go_2: { mv: 'big_go_2' },
+  // (THE LAST ONE goes on: four ways from one to the next, three pictures each; and the blades flicked clean when it is over)
+  step_low: { mv: 'step_low', first: 3 }, step_round: { mv: 'step_round', first: 3 }, step_over: { mv: 'step_over', first: 3 }, step_up: { mv: 'step_up', first: 3 }, flick: { mv: 'flick' },
 };
+/** How many pictures of a list there are. */
+const many = (n: string): number => MOVES[LISTS[n].mv].frames - (LISTS[n].first ?? 0);
 const NAMES = Object.keys(LISTS);
 interface Pic { w: number; h: number; ax: number; ay: number; at: number }
 interface Painted { list: string; pics: Pic[]; ends: Record<'tip' | 'tip2' | 'root' | 'root2', number[][]>; path?: number[][] }
@@ -63,7 +67,7 @@ if (what === 'paint') {
   };
   const all: Painted[] = NAMES.map((name) => {
     const l = LISTS[name], m = MOVES[l.mv], o: Painted = { list: name, pics: [], ends: { tip: [], tip2: [], root: [], root2: [] } }, [T, T2, R, R2] = l.left ? [1, 0, 3, 2] : [0, 1, 2, 3];
-    for (let i = 0; i < m.frames; i++) {
+    for (let i = l.first ?? 0; i < m.frames; i++) {
       const { s, q, around } = frameOf(m, i), c = cut(paintAssassin(s, q, side, around).px, AS_CANVAS.ax, AS_CANVAS.ay), e = ends(m, i);
       o.pics.push({ w: c.w, h: c.h, ax: c.ax, ay: c.ay, at });
       raw.push(c.d);
@@ -140,8 +144,8 @@ if (what === 'paint') {
   const once = (pics: Own[]): { list: Own[]; of: number[] } => { const seen = new Map<string, number>(), list: Own[] = [], of = pics.map((q) => { let i = seen.get(q.own); if (i === undefined) seen.set(q.own, (i = list.push(q) - 1)); return i; }); return { list, of }; };
   const CARD = NAMES.length, mine: Own[] = [], where: [number, number, number][] = [], at: number[] = [], packs: Record<string, unknown>[] = [], lists: Record<string, Record<string, unknown>> = {};
   sides.forEach((s, v) => s.forEach((p, l) => {
-    const li = LISTS[p.list], m = MOVES[li.mv], hit = li.hit ?? m.hit, sec = (n: number): number => Math.round((n / m.fps) * 1e4) / 1e4;
-    const o = (lists[p.list] ??= { at: l, n: m.frames, fps: m.fps, secs: sec(m.frames), hit: hit === undefined ? null : sec(hit), loop: li.loop === undefined ? null : sec(li.loop), ...(li.stride ? { stride: Math.round(li.stride * 1000) / 1000 } : {}), tip: [], tip2: [], root: [], root2: [], ...(li.path ? { path: { from: Math.round((li.path[0] / 30) * 1e5) / 1e5, step: 1 / 240, at: [] } } : {}) });
+    const li = LISTS[p.list], m = MOVES[li.mv], hit = li.hit ?? (m.hit === undefined ? undefined : m.hit - (li.first ?? 0)), sec = (n: number): number => Math.round((n / m.fps) * 1e4) / 1e4;
+    const o = (lists[p.list] ??= { at: l, n: many(p.list), fps: m.fps, secs: sec(many(p.list)), hit: hit === undefined ? null : sec(hit), loop: li.loop === undefined ? null : sec(li.loop), ...(li.stride ? { stride: Math.round(li.stride * 1000) / 1000 } : {}), tip: [], tip2: [], root: [], root2: [], ...(li.path ? { path: { from: Math.round((li.path[0] / 30) * 1e5) / 1e5, step: 1 / 240, at: [] } } : {}) });
     for (const k of ['tip', 'tip2', 'root', 'root2'] as const) (o[k] as unknown[]).push(p.ends[k]);
     if (p.path) (o.path as { at: unknown[] }).at.push(p.path);
     if (!li.pack) { p.pics.forEach((q, i) => { where.push([v, l, i]); mine.push(q); }); return; }
@@ -153,7 +157,7 @@ if (what === 'paint') {
   const held = once(mine), h = lay(held.list, 2048, (n) => `${G}-${n}.png`);
   where.forEach((w, i) => at.push(...w, held.of[i]));
   // --- HIS CARD: three in the air, seen from straight before him, over his stance and his run
-  const lens = SIDES.map(() => [...NAMES.map((n) => MOVES[LISTS[n].mv].frames), 0]), cardLens = SIDES.map(() => NAMES.map((n) => (n === 'stand' || n === 'run' ? MOVES[LISTS[n].mv].frames : 0)).concat(0)), cardAt: number[] = [], one = NAMES.indexOf('big_1'), n1 = MOVES.big_1.frames;
+  const lens = SIDES.map(() => [...NAMES.map((n) => many(n)), 0]), cardLens = SIDES.map(() => NAMES.map((n) => (n === 'stand' || n === 'run' ? MOVES[LISTS[n].mv].frames : 0)).concat(0)), cardAt: number[] = [], one = NAMES.indexOf('big_1'), n1 = MOVES.big_1.frames;
   cardLens[0][CARD] = n1;
   where.forEach(([v, l, i], k) => {
     if (NAMES[l] === 'stand' || NAMES[l] === 'run') cardAt.push(v, l, i, held.of[k]);
@@ -179,6 +183,10 @@ if (what === 'paint') {
   things.dagger = { what: 'in flight: picture i flies i/32 of a round over the floor, from its x toward its y', at: round((w) => paintDagger(w), 0) };
   things.stuck = { what: 'in somebody: the same way, half of the blade gone into him', at: round((w) => paintDagger(w, 0.45), -0.14) };
   things.marks = { what: 'one to eight cuts on somebody; its middle on his breast', at: Array.from({ length: 8 }, (_, i) => put(paintMarks(i + 1), MARK.ax, MARK.ay)) };
+  things.slit = { what: 'one thin cut, a hair at both ends: [way i/12 of a half round from straight across, turning down to the right][picture]; its middle on the middle of the struck', fps: 30, at: Array.from({ length: SLIT.ways }, (_, w) => Array.from({ length: SLIT.frames }, (_2, i) => put(paintSlit(w, i), SLIT.ax, SLIT.ay))) };
+  things.scar = { what: 'what stays of it on whoever stands there struck', at: Array.from({ length: SLIT.ways }, (_, w) => put(paintScar(w), SCAR.ax, SCAR.ay)) };
+  const tally = (lit: boolean): number[][] => Array.from({ length: TALLY.most }, (_, i) => put(paintTally(i + 1, lit), TALLY.w / 2, TALLY.ay));
+  things.tally = { what: 'the count over the head of one of a crowd, one to ten; its foot over the head', at: tally(false), lit: tally(true) };
   const tp = png(T.w, ty + tr, 6, new Uint8Array(T.d.buffer, 0, T.w * (ty + tr) * 4));
   writeFileSync(`${DIR}${G}-things.png`, tp); disk += tp.length;
   const key = { cls: 'assassin', vet: false };

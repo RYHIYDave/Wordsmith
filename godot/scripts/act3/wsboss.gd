@@ -32,6 +32,7 @@ const WSM := preload("res://scripts/act3/ws_marks.gd")
 const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const Scene := preload("res://scripts/act3/ws_anew_scene.gd")
 const Snd := preload("res://scripts/act3/ws_anew_sounds.gd")
+const Forge := preload("res://scripts/act3/ws_anew_forge.gd")
 ## (his own lines, said over him and aloud: no generic call-outs: act1.gd start_act)
 const CALLS := {}
 ## HIS WORDS' LINES, each said as its move begins so it is heard coming (his words, 13 Nov 2026: “The attack lines are too long
@@ -185,9 +186,19 @@ static func orb_swell(u: float, sw := -1.0) -> float:
 	return clampf((u - (float(B["life"]) - s)) / s, 0.0, 1.0)
 
 
+## How far his stomp's rings roll: today's, or (anew) as far as the hero stood when it reared up, and a little more.
+func stomp_reach(m) -> float:
+	return maxf(sz(m, "stomp", "reach", float(TU("stomp")["reach"])), float(a1.get("rr", 0.0)) if AR.on() else 0.0)
+
+
 ## The hammer's shadow: where it will come down.
 func hammer_at(m) -> Vector2:
 	return Vector2(float(a1.get("hx", m.world.x)), float(a1.get("hy", m.world.y)))
+
+
+## (him painted anew, on foot: his line stands over his shade's head and the word in its hand, not behind them: monster.gd say)
+func line_lift(m) -> float:
+	return 150.0 if AR.on() and not in_saddle() else m.SAY_LIFT
 
 
 ## His words' floors still lying (the meteors' burning, the traps).
@@ -259,6 +270,11 @@ func unwritten() -> bool:
 	return AR.on()
 
 
+## (anew) No single blow of his takes more than this of a hero whole, whoever it is and whatever the roll (hero.gd _hurt_by).
+func most_k() -> float:
+	return AR.ONE_BLOW if AR.on() else 99.0
+
+
 func _id() -> String:
 	return str(acts()[act["i"]]["id"]) if act != null else ""
 
@@ -267,6 +283,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["clock"] = float(a1.get("clock", 0.0)) + dt
 	if AR.on():
 		Scene.eye(m, hero, dt)
+		Snd.mixed(m, hero)
 		if AR.tick(self, m, dt, hero):
 			return true
 	if act == null:
@@ -417,11 +434,16 @@ func start(m, a: Dictionary, hero) -> void:
 			var all := carry_all()
 			a1["scale"] = clampf(room / all, 0.15, 1.0)
 			a1["lane"] = all * float(a1["scale"])
+		"winded", "spent":
+			if AR.on():
+				act["until"] = AR.rest(self, id)
 		"power":
 			a1["hx"] = hero.world.x
 			a1["hy"] = hero.world.y
 			if AR.on():
 				_pulled_off(m)
+		"stomp":
+			a1["rr"] = minf(dh - float(TU("stomp")["foot"]) + float(AR.STOMP_FAR["past"]), float(AR.STOMP_FAR["most"]))
 		"lightning", "poison", "flame":
 			a1["cx"] = hero.world.x
 			a1["cy"] = hero.world.y
@@ -447,9 +469,9 @@ func start(m, a: Dictionary, hero) -> void:
 				a1["quick"] = 0
 				if int(a1["high"]) != 0:
 					m._set_list("meldhigh", true)
-			if mi != "":
+			if mi != "" and not AR.on():
 				say_aloud(m, str(D()["lines"]["melds"][mi]), 1.8)
-	if WORD_LINES.has(id):
+	if WORD_LINES.has(id) and not AR.on():
 		say_aloud(m, str(WORD_LINES[id]), 1.6)
 	# (what the move shows while it plays: its warnings, his runes, the hammer, the spores in flight: ws_paint.gd)
 	if id in ["charge", "gore", "stomp", "power", "flame", "frost", "lightning", "poison", "meld"] or (id == "death" and AR.on()):
@@ -461,7 +483,7 @@ func end(m, a: Dictionary, _hero) -> void:
 	var id := str(a["id"]).substr(7)
 	var P: Array = TU("pause")
 	# (BY HIS PROFILE, his switch on: the gaps between his moves his entry's "pause" times today's; else today's)
-	a1["wait"] = randf_range(float(P[0]), float(P[1])) * float(fear_k(m, "pause", 1.0))
+	a1["wait"] = randf_range(float(P[0]), float(P[1])) * float(fear_k(m, "pause", 1.0)) * AR.rest(self, "pause")
 	match id:
 		"fall":
 			# (thrown clear, risen: on foot where he landed; the boar is ash)
@@ -474,7 +496,7 @@ func end(m, a: Dictionary, _hero) -> void:
 			a1["meldUntil"] = 0.0
 			a1["floorUntil"] = 0.0
 		"meld", "spent":
-			a1["wait"] = 0.25
+			a1["wait"] = 0.25 if not AR.afar(self) else 0.1
 		"winded":
 			if AR.on():
 				a1["wait"] = 0.3
@@ -543,6 +565,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var fy := float(a1.get("fy", m.face.y))
 	var roll: float = m._roll() * (AR.HARM if AR.on() else 1.0)
 	var at := func(T0: float) -> bool: return t0 < T0 and t1 >= T0
+	# (HE ANEW: his one blow for one word, the staff's foot on the saddle's iron, and he shouts it)
+	if AR.on() and WORD_LINES.has(str(a["id"]).substr(7)) and at.call(Forge.RAP):
+		sound(m, "wsg_boar", 1.0)
+		hero.kick(2.0)
+		Snd.call_word(m, str(a["id"]).substr(7), "shout")
 	match str(a["id"]):
 		"wsboss:charge":
 			var F: Dictionary = A("FALL")
@@ -594,6 +621,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				hero.kick(6.0)
 				# (his word for it, aloud from the moment it is killed; the slam's line waits until it is done)
 				a1["quietAt"] = float(F["kill"]) + say_aloud(m, str(D()["lines"]["fall"]), 3.0)
+			if AR.on() and at.call(float(F["slam"]) + 0.2):
+				Snd.play(m.mgr.sfx, "wsn_ash")
 			if at.call(float(F["slam"])):
 				sound(m, "slam", 1.0)
 				hero.kick(9.0)
@@ -620,10 +649,32 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "wsboss:slamlanes", m.world, {"fx": fx, "fy": fy, "dur": mk + float(place()["floor"]) * 2.0 / float(TU2("ring")["pace"]), "mk": mk, "lanes": lanes})
 			if AR.on():
 				var pace := (t1 - t0) / maxf(_dt, 0.0001)
-				if Snd.ends(act, "wsn_call_meld", float(AR.MELD["meet"]), t1, pace):
-					sound(m, "wsn_call_meld", 1.0)
-				if Snd.ends(act, "wsn_meet", float(M["slam"]), t1, pace):
-					sound(m, "wsn_meet", 1.0)
+				var mw := meld_of()
+				var W: Array = Forge.words(mw) if mw != "" else ["fire", "frost"]
+				var hurried := _hurried(m)
+				# (he says his word, low, as it springs up; his shade answers with the other as its fist closes on it; on the last blow both shout what they made)
+				if not act.has("called"):
+					act["called"] = true
+					sound(m, "wsg_spring", 1.0)
+					Snd.call_word(m, W[0], "low")
+				if at.call(float(M["its"][0]) + 0.02):
+					sound(m, "wsg_fist", 1.0)
+					Snd.call_word(m, W[1], "shade")
+				if at.call(float(M["its"][0]) + 0.17):
+					Snd.let_go(m.mgr.sfx, "wsw_low", 0.08)
+				for i in 3:
+					if at.call(float(M["hits"][i])):
+						sound(m, "wsg_blow_%d" % (2 if i == 0 and hurried else i + 1), 1.0)
+						hero.kick([2.0, 2.6, 5.0 if Forge.heavy(mw) else 4.0][i])
+						if i == 2 and mw != "":
+							Snd.call_word(m, mw, "both")
+				if at.call(float(M["one"]) + 0.05):
+					sound(m, "wsg_one", 1.0)
+				if at.call(float(M["slam"])):
+					Snd.let_go(m.mgr.sfx, "wsg_one", 0.03)
+				# (low on life he makes do with two: from the first on to the last)
+				if hurried and at.call(float(M["hits"][0]) + 2.0 / 30.0):
+					act["t"] = t1 + float(M["hits"][1]) - float(M["hits"][0])
 			if not at.call(float(M["slam"])):
 				return
 			var mi := meld_of()
@@ -637,9 +688,17 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			a1["floorUntil"] = now + float(D()["melds"][mi]["end"])
 		"wsboss:death":
 			var DE: Dictionary = A("DEATH")
-			if AR.on() and int(a1.get("endHeard", 0)) == 0:
-				a1["endHeard"] = 1
-				Snd.falls_in(m.mgr.sfx, (float(DE["burst"]) - t1) / maxf(0.1, (t1 - t0) / maxf(_dt, 0.0001)))
+			if AR.on():
+				# (the light is drawn into him, its blow as he is crushed; then the ring, the small runes, the staff, and nothing else)
+				if Snd.ends(act, "wsn_falls_in", float(DE["implode"][1]), t1, (t1 - t0) / maxf(_dt, 0.0001)):
+					Snd.play(m.mgr.sfx, "wsn_falls_in")
+				if at.call(float(DE["burst"])):
+					Snd.hush(m.mgr.sfx, float(DE["long"]) - float(DE["burst"]) + 0.2)
+					Snd.play(m.mgr.sfx, "wsn_end_ring")
+				if at.call(float(DE["burst"]) + 0.5):
+					Snd.play(m.mgr.sfx, "wsn_runes_out")
+				if at.call(float(AR.DEATH["staff"])):
+					Snd.play(m.mgr.sfx, "wsn_staff_falls")
 			if at.call(float(DE["struck"])):
 				# (a scream, cut short as he implodes: his pick, “A scream cut short”; his roar where he has no voice)
 				var voiced: bool = float(m.mgr.speak("wsboss", "~death")) > 0.0
@@ -656,6 +715,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "wsboss:deathring", m.world, {"dur": 0.8})
 		"wsboss:gore":
 			var G: Dictionary = A("GORE")
+			if AR.on() and Snd.ends(act, "wsn_boar_gore", float(G["hit"]), t1, (t1 - t0) / maxf(_dt, 0.0001)):
+				Snd.play(m.mgr.sfx, "wsn_boar_gore")
 			if not at.call(float(G["hit"])):
 				return
 			hero.kick(4.0)
@@ -679,11 +740,19 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# (BY HIS PROFILE, his switch on: the rings rolling as far as his entry's "stomp.reach", `rr`, and as wide, "stomp.band",
 			# `rb`; else today's)
 			_sized(m, rq, "stomp", "reach", float(TU("stomp")["reach"]), "rr")
+			if AR.on():
+				rq["rr"] = stomp_reach(m)
 			_sized(m, rq, "stomp", "band", float(TU("stomp")["band"]), "rb")
 			peril(m, "wsboss:rings", foot, rq)
 		"wsboss:power":
 			var PW: Dictionary = A("POWER")
 			var slams: Array = D()["slams"]
+			if AR.on():
+				# (it hangs over the hero, trembling, till it falls)
+				if at.call(float(PW["cast"]) + 0.12):
+					Snd.keep(m.mgr.sfx, "wsn_hammer_hangs")
+				if at.call(float(slams[0]) - 0.16):
+					Snd.let_go(m.mgr.sfx, "wsn_hammer_hangs", 0.05)
 			var lock := false
 			for s in slams:
 				if t1 > float(s) - (float(AR.HAMMER["lock"]) if AR.on() else float(TU("power")["lock"])) and t1 <= float(s) + 0.25:
@@ -823,6 +892,11 @@ static func own(x: float, y: float, fx: float, fy: float, a: float, b: float) ->
 	return art_at(x, y, fx, fy, a, b)
 
 
+## (below a quarter of his life)
+func _hurried(m) -> bool:
+	return m.life < m.max_life * float(AR.MELD["low"])
+
+
 func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 	var roll: float = m._roll() * (AR.HARM if AR.on() else 1.0)
 	var M: Dictionary = D()["melds"][id]
@@ -855,7 +929,9 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 			var TH: Dictionary = A("THUNDER")
 			var t := float(TH["first"])
 			var i := 0
-			for s in TH["strikes"]:
+			if AR.on():
+				lay["spots"] = AR.storm(m)
+			for s in (TH["strikes"] if not AR.on() else []):
 				lay["spots"].append({"x": hero.world.x, "y": hero.world.y, "t": t, "k": i, "r": float(s["warn"])})
 				t += float(s["warn"]) + float(TH["gap"])
 				i += 1
@@ -864,6 +940,11 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 		"contagion":
 			_contagion(lay, m, hero, C, P)
 		"blight":
+			if AR.on():
+				# (its rot is turned a little about him till one of its fingers runs under the hero, however far off he stands: between two of them he was safe where he stood)
+				var f: Vector2 = AR.finger(m.world, Vector2(fx, fy), AR.ahead(self, hero, 0.5))
+				fx = f.x
+				fy = f.y
 			for tr in A("BLIGHT_TREES"):
 				var w := own(m.world.x, m.world.y, fx, fy, float(tr["at"][0]), float(tr["at"][1]))
 				if fits.call(w, 0.4):

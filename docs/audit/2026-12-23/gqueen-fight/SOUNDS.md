@@ -17,6 +17,16 @@ They are made and in the game (19 pieces, `godot/assets/sound/gqueen_*.mp3`), pl
 | `gqueen_swing` | a standing glass, struck, swings round on its foot and throws the light back: a groan of its frame, then a dull blow | 0.6 s | 0 to 3 | `mirror_swing` |
 | `gqueen_end` | the same crack runs through her and her last glass, slowly, stops, and then both fall to pieces | 2.6 s | once | `mirror_crack` |
 
+The sounds of her signs, her windows and her sweep (`docs/audit/2026-12-25/sounds/gqueen2/HOW.md`; `take` in `act3/gqueen_fight.gd`), at the level they carry:
+
+| name | when |
+|---|---|
+| `gqueen_shards_1`, `_2`, `_3` | shards rise: the comb's sign, the lash's, the way from her glass to him |
+| `gqueen_square_1`, `_2` | a piece leans, the square under it breaks; one after the other |
+| `gqueen_dust_1` | the sun's dust gathers, 1.13 s before the light |
+| `gqueen_dark_1` to `_3` | a window goes out, a glass of the ring breaks, her great glass at her end; many at once: two |
+| `gqueen_sweep_1`, `_2` | she sweeps to one who keeps away, and to her place for the sun |
+
 Her voice (six pieces, `docs/audit/2026-12-24/sounds/voices/HOW.md`; the table is `VOICE` in `act3/gqueen_fight.gd`), rare:
 
 | name | when | how often in a fight |

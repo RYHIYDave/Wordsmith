@@ -1,0 +1,96 @@
+{
+ "wordsmith": {
+  "meets": [
+   {"say": "You're here about the hero job? Great, it just opened up. Again.", "first": true},
+   {"say": "You look strong, brave and easy to replace. You're hired!"}
+  ],
+  "portal": [
+   {"say": "I built this portal myself, so you might want to stand back a little.", "first": true},
+   {"say": "Just walk toward the light. I know how that sounds.", "near": true},
+   {"say": "Does the portal hurt? Nobody's ever come back and complained."},
+   {"say": "You go in in one piece, and we'll see how it goes from there."}
+  ],
+  "random": [
+   {"say": "It picks a place at random. I could aim it, but where's the fun in that?", "first": true},
+   {"say": "I used to choose where it goes. Now it chooses, and honestly it's meaner than me."}
+  ],
+  "todo": [
+   {"say": "Hit them until they turn into loot.", "first": true},
+   {"say": "Kill the monsters and take their stuff. We used to call that a crime."},
+   {"say": "Don't bother being polite in there. They'll try to eat you either way."}
+  ],
+  "boss": [
+   {"say": "Beat the boss and the way home opens. If you don't, you live there now. Briefly.", "first": true},
+   {"say": "There's a boss at the end. You can't miss him. He won't miss you either."},
+   {"say": "If the music gets really good, that's the boss. Enjoy it, because you might not hear the end."}
+  ],
+  "trip": [
+   {"say": "See? In and out, hardly any blood. Buy yourself some armor and we'll call that one practice.", "first": true},
+   {"say": "You survived! Now go buy a better hat and do it again."},
+   {"say": "The next one's harder, but you're stronger, so it's exactly as terrifying as before."}
+  ],
+  "life": [
+   {"say": "You only get one life. I probably should have opened with that.", "first": true},
+   {"say": "If you go down, I can stand you back up once. After that, I'm selling your boots.", "first": true},
+   {"say": "You're allowed to die once per trip. Twice is just showing off."}
+  ],
+  "before_big": [
+   {"say": "Every fifth level is a BIG boss. Same idea, more screaming.", "level": 5},
+   {"say": "I was going to wish you luck, but I don't want to waste it."},
+   {"say": "I'm not saying you'll lose, but I did already rent out your room."}
+  ],
+  "word": [
+   {"say": "Flame burns them, Frost freezes them, and you'll never guess what Poison does.", "first": true},
+   {"say": "I make words that hurt people. I get it from my mother."}
+  ],
+  "meld": [
+   {"say": "Meld two words and you get something brand new. I don't always know what, so let's stand over there."},
+   {"say": "Give me two words and I'll smash them into one. It's very delicate work, so cover your ears."},
+   {"say": "I can meld two words into one. Most of the time the building survives."},
+   {"say": "Two bad ideas make one very bad idea. That's melding."}
+  ],
+  "home": [
+   {"say": "Level 7, done! I had money on the swamp.", "won": 7, "not_after": "fen"},
+   {"say": "You're back! With both arms! New record."},
+   {"say": "That took you a while. I was just about to sell your things."},
+   {"say": "I knew you'd make it! Don't look at the gravestone, that's for somebody else with your name."}
+  ],
+  "beat_big": [
+   {"say": "You won? You actually won? Hang on, I owe a lot of people a lot of money."},
+   {"say": "He was undefeated, you know. He never shut up about it.", "not_after": "tower"},
+   {"say": "That was incredible! I watched the whole thing through my fingers."}
+  ],
+  "next": [
+   {"say": "We were all very sad for about ten minutes. Anyway, you're hired!"},
+   {"say": "Welcome! The last hero left you all of this gear. Don't worry about the holes in it.", "if": "stash"},
+   {"say": "You're taller than the last hero. Well, taller than the last hero is now."}
+  ]
+ },
+ "armourer": [
+  {"say": "Barely used! One owner. He doesn't need it anymore."},
+  {"say": "This sword never lost a fight. The man holding it did, but that's not the sword's fault."},
+  {"say": "Buy the helmet. I've seen you fight, and you block with your face."},
+  {"say": "This one's got a hole in the front and a hole in the back, so you get a nice breeze."}
+ ],
+ "mystic": [
+  {"say": "The spirits say you'll meet a tall, dark stranger. He's right over there against the wall, and he cheats."},
+  {"say": "The stars say buy one. No, wait. The stars say buy two."},
+  {"say": "This charm keeps you safe from evil. It doesn't work on monsters, bosses, or anything with teeth."}
+ ],
+ "stranger": [
+  {"say": "You're feeling lucky? Good. I can work with that."},
+  {"say": ""},
+  {"say": ""}
+ ],
+ "once": {
+  "burns": [
+   {"who": "armourer", "say": ""}
+  ],
+  "camp": [
+   {"who": "wordsmith", "say": ""}
+  ],
+  "rim": [
+   {"who": "wordsmith", "say": ""}
+  ]
+ }
+}

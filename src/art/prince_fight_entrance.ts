@@ -30,19 +30,25 @@ export const cloakOffer = (s: number): Cloak => {
     wide: mix(a.wide, 74, back), long: mix(92, 94, back), aside: mix(a.aside, 0.5, smooth(0.5, 1.2, s)), lie: 0,
   };
 };
-/** How hot it burns, 0 to 1. */
-const hotWaltz = (t: number): number => 0.16 + 0.26 * (0.5 + 0.5 * Math.cos((t / S.ROUND) * TAU * 4 - 0.9)), hotOffer = (s: number): number => mix(hotWaltz(0), -0.1, smooth(0.1, 1.0, s)) + 0.35 * smooth(S.LETGO - 0.15, S.LETGO, s) * (1 - smooth(S.LETGO + 0.2, S.LONG, s));
+/** How hot it burns, 0 to 1: he waltzes on fire, hottest as he comes round; as the clock stops him it dies down to its deep red. */
+const hotWaltz = (t: number): number => 0.62 + 0.38 * (0.5 + 0.5 * Math.cos((t / S.ROUND) * TAU * 4 - 0.9)), hotOffer = (s: number): number => mix(hotWaltz(0), 0, smooth(0.15, 1.3, s)) + 0.45 * smooth(S.LETGO - 0.15, S.LETGO, s) * (1 - smooth(S.LETGO + 0.2, S.LETGO + 0.7, s));
 const EM = new Map(EMBER7.map((c, i) => [(c[0] << 16) | (c[1] << 8) | c[2], i]));
-/** THE BURNING CLOAK as his fight has it (godot/scripts/prince_fight_show.gd): from his shoulders outward, black at them, white gold at its hem, by how hot it is. */
-const EMBER = [[11, 5, 15], [30, 7, 24], [66, 10, 32], [118, 15, 32], [172, 26, 30], [216, 50, 30], [244, 92, 38], [255, 143, 56], [255, 194, 102], [255, 227, 163], [255, 247, 219]];
+/** THE CLOAK as his fight has it, sum for sum (godot/scripts/prince_fight_show.gd EMBER and OWN): deep red over coals, wine in its folds; it burns as he dances. */
+const EMBER = ['2a0a1c', '4e0c1e', '7c1220', 'ac1a1e', 'd8321e', 'f45c26', 'ff8436', 'ffac4a', 'ffd27e', 'fff0bf'].map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
+let picture = 0;
 function heated(px: Px, heat: number, yoke: readonly [number, number], k = 1): void {
+  const hot = Math.max(0, heat), bare = (x: number, y: number): boolean => x < 0 || y < 0 || x >= px.w || y >= px.h || !px.d[(y * px.w + x) * 4 + 3], todo: number[] = [];
+  const n1 = (a: number, b: number): number => hash(Math.floor(a), Math.floor(b), 17), soft = (a: number, b: number): number => { const i = Math.floor(a), j = Math.floor(b), u = smooth(0, 1, a - i), v = smooth(0, 1, b - j); return (n1(i, j) * (1 - u) + n1(i + 1, j) * u) * (1 - v) + (n1(i, j + 1) * (1 - u) + n1(i + 1, j + 1) * u) * v; };
+  picture++;
   for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) {
-    const i = (y * px.w + x) * 4, t = px.d[i + 3] ? EM.get((px.d[i] << 16) | (px.d[i + 1] << 8) | px.d[i + 2]) : undefined;
-    if (t === undefined) continue;
-    const far = Math.max(0, Math.min(1.15, (Math.hypot(x - yoke[0], (y - yoke[1]) * 1.06) / k - 14) / 84 + 0.1 * (hash(Math.floor(x / (8 * k)), Math.floor(y / (6 * k)), 5) - 0.5)));
-    const c = EMBER[Math.max(0, Math.min(10, Math.floor(-1.2 + 8.2 * far + (t - 3) * 0.85 + (heat - 0.3) * 2.6 + 0.5)))];
-    px.d[i] = c[0]; px.d[i + 1] = c[1]; px.d[i + 2] = c[2];
+    const i = (y * px.w + x) * 4, tone = px.d[i + 3] ? EM.get((px.d[i] << 16) | (px.d[i + 1] << 8) | px.d[i + 2]) : undefined;
+    if (tone === undefined) continue;
+    const dx = (x - yoke[0]) / k, dy = (y - yoke[1]) / k, r = Math.hypot(dx, dy) / 2, far = Math.max(0, Math.min(1, (Math.hypot(dx, dy * 1.06) - 10) / 96)), ray = Math.atan2(dx, dy + 0.5) + 9;
+    const live = soft(ray * 17, r / 8 + 90 - picture * 0.043) * 0.7 + 0.3 * soft(ray * 41, r / 3 + 90 - picture * 0.07), at = Math.round(2 * k), hem = far > 0.55 && bare(x, y + at), rim = far > 0.16 && (bare(x - at - 1, y) || bare(x + at + 1, y) || bare(x, y - at - 1));
+    const t = Math.min(0.62 + tone * 0.58 + far * 0.35 + hot * (0.1 + 0.34 * tone) + (live > 0.73 - 0.09 * hot ? 0.6 : 0) + (hem ? 1.7 : rim ? 1.5 : 0), hem ? 6.4 : 5.45);
+    todo.push(i, Math.max(0, Math.min(9, Math.floor(t + 0.5))));
   }
+  for (let q = 0; q < todo.length; q += 2) { const c = EMBER[todo[q + 1]]; px.d[todo[q]] = c[0]; px.d[todo[q] + 1] = c[1]; px.d[todo[q] + 2] = c[2]; }
 }
 function solid(f: PaFrame, told: Parameters<typeof build>[1], c: Cloak, k: number): Solid7 {
   const { b } = build(f, told), nm = b.partNames(), s = f.s, o = s.pelvis;

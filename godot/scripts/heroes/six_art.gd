@@ -11,12 +11,13 @@ extends "res://scripts/baked_hero.gd"
 
 const NAMES := ["stand", "stand2", "stand3", "run", "town_stand", "town_walk", "tap1", "tap2", "tap3", "hold", "hold_on", "hold_end", "roll",
 	"big_in", "big_1", "big_2", "big_3", "big_on", "big_go", "big_end", "big_walk", "struck_f", "struck_b", "fall", "card", "reload", "big_wait", "tap1_home", "tap2_home", "run_bare", "stand_bare", "big_go_1", "big_go_2", "glide", "reload_run", "over_leap", "over_cut",
-	"big_walk_2", "big_walk_3", "big_lift_0", "big_lift_12", "big_take", "big_take_3", "big_set_0", "big_set_12", "big_set_3_0", "big_set_3_12", "big_plant_0", "big_plant_12"]
+	"big_walk_2", "big_walk_3", "big_lift_0", "big_lift_12", "big_take", "big_take_3", "big_set_0", "big_set_12", "big_set_3_0", "big_set_3_12", "big_plant_0", "big_plant_12", "step_low", "step_round", "step_over", "step_up", "flick"]
 ## The lists the rest of the game asks for by number (baked_hero.gd IDLE, WALK, ...; a throw's in an entrance 46 and 47): every other from 200 on.
 const PLACES := {"stand": 0, "run": 2, "tap1": 14, "tap2": 19, "hold": 20, "roll": 40, "struck_f": 46, "struck_b": 47}
 const NEAR := {"stand2": "stand", "stand3": "stand", "town_stand": "stand", "town_walk": "run", "tap2": "tap1", "tap3": "tap2", "hold_on": "hold",
 	"hold_end": "hold", "big_1": "big_in", "big_2": "big_1", "big_3": "big_2", "big_on": "big_3", "big_go": "tap3", "big_end": "big_go",
-	"big_walk": "", "big_in": "hold", "roll": "run", "struck_b": "struck_f", "struck_f": "stand", "fall": "", "card": "", "hold": "tap1", "reload": "hold_end"}
+	"big_walk": "", "big_in": "hold", "roll": "run", "struck_b": "struck_f", "struck_f": "stand", "fall": "", "card": "", "hold": "tap1", "reload": "hold_end",
+	"step_low": "tap1", "step_round": "tap2", "step_over": "tap3", "step_up": "tap1", "flick": "stand"}
 const ROOM := 260
 
 ## (where they are read from: a check lays its own elsewhere)

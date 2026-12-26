@@ -497,7 +497,8 @@ class _Fx extends Node2D:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# (ITS WAIT: a thin cyan ring under his feet filling round as the roll comes back, gone once it is ready; nothing on the HUD)
 		var ready: float = r.readiness()
-		if not r.no_rings() and ready < 1.0 and r.mv.is_empty() and h.alive:
+		# (a bare film shows no waits: bare_film.gd)
+		if not r.no_rings() and not preload("res://scripts/bare_film.gd").ON and ready < 1.0 and r.mv.is_empty() and h.alive:
 			draw_set_transform(Vector2(0, -float(h._lift)), 0.0, Vector2(1.0, 0.5))
 			draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 48, Color(0.04, 0.04, 0.1, 0.45), 4.0)
 			draw_arc(Vector2.ZERO, 22.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(CYAN.r, CYAN.g, CYAN.b, 0.8), 2.0)

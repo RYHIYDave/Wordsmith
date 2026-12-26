@@ -106,8 +106,11 @@ func enter(where: String) -> void:
 	if main.look != null:
 		for k in main.look.data.get("variants", {}):
 			var v: Dictionary = main.look.data["variants"][k]
-			if str(v.get("kind", "")) == "jar" and int(v.get("at", {}).get("variant", 0)) != 0:
+			if str(v.get("kind", "")) == "jar" and (int(v.get("at", {}).get("variant", 0)) != 0 or main.PortalRun.mute(main)):
 				main.look.show_variant(k, 1.0)
+	# (THE PORTAL RUN, its quests off: portal_run.gd QUESTS)
+	if main.PortalRun.mute(main):
+		return
 	if depth == 12 and jar != "got" and jar != "given" and main.map.jar != null:
 		_jar = main.map.jar
 		_jar_name = JarSeen.name_jar(main, _jar, _t("jarLabel"))
@@ -155,7 +158,7 @@ func _lay_seals() -> void:
 
 ## What the mystic has for this hero of these: her ask for a bottled voice (floor 11 cleared), or the jar taken from him; "".
 func jar_due() -> String:
-	if not on():
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if jar == "got":
 		return "jarGive"
@@ -170,7 +173,7 @@ func jar_due() -> String:
 
 ## What the armourer has for this hero of these: his ask for a clapper (floor 10 cleared), or the clapper taken from him; "".
 func clapper_due() -> String:
-	if not on():
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if clapper == "got":
 		return "clapperGive"
@@ -414,7 +417,7 @@ func killed(m) -> void:
 
 ## The Bells won on one of floors 11 to 15, the explosion at `at`: the first time, the clapper falls with it (asked for or not).
 func bells_won(at: Vector2) -> void:
-	if not on() or clapper == "got" or clapper == "given":
+	if not on() or clapper == "got" or clapper == "given" or main.PortalRun.quiet(main):
 		return
 	for t in _things:
 		if t["what"] == "clapper":

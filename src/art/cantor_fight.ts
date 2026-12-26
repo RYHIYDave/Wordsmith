@@ -8,7 +8,7 @@
 //   chord   the pipes rise while he fills himself; then all of it at once
 //   empty   he hangs on his staff
 import { CANTOR_BODY, CANTOR_REST, CANTOR_STAND_LONG, CANTOR_WALK, FOOT0, G0, HAND0, LHAND0, curve, holding, offShoulder } from './cantor';
-import { ANEW_CANVAS, LOOK0, PINK_GLOW, RAMPS, anewStage, bellAt, paintAnew } from './cantor_anew';
+import { ANEW_CANVAS, BELL_LONG, LOOK0, PINK_GLOW, RAMPS, anewStage, bellAt, paintAnew } from './cantor_anew';
 import type { Look } from './cantor_anew';
 import { lookOf, momentAnew } from './cantor_anew_moves';
 import { Solid7, along, paint7, ring } from './anew_solid';
@@ -111,13 +111,21 @@ export const CF_LISTS: readonly { name: string; n: number; fps: number; pace: Mo
 ];
 export function paintedAt(pace: Move['pace'], t: number): number { let on = pace[0]; for (const p of pace) if (t >= p[0] - 1e-6) on = p; return on[0] + Math.floor((t - on[0]) * on[1] + 1e-4) / on[1]; }
 
+/** HOW THE BELL COMES DOWN: in the last three pictures before it strikes it swings round on its hook and lands on its mouth, broad gold side to whoever looks on; it stands in the
+ *  hole it has made while he hauls, rocking toward him so that its rim lifts and the clapper swings under it; with him up again it hangs as ever.
+ *  `down`: how far it is round (0 to 1); `tip`: how far it leans toward him (radians); `deep`: how deep its lip is in the ground (dots). */
+export function bellFalls(t: number): { down: number; tip: number; deep: number } {
+  const k = (a: number, b: number): number => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const down = k(0.79, 0.895) * (1 - k(1.56, 1.84)), since = t - T.hit, haul = k(1.02, 1.24) * (1 - 0.6 * k(1.24, 1.4)) + 0.9 * k(1.4, 1.56);
+  return { down, tip: since < 0 ? -0.5 * (1 - down) : 0.12 * Math.exp(-since * 9) * Math.sin(since * 40) + 0.34 * haul, deep: 7 * down * (1 - 0.5 * haul) };
+}
 export interface Moment5 { s: Skeleton; L: Look }
-function solved(m: Move, t: number): { s: Skeleton; v: Record<string, number>; foot: V3; up: V3 } {
+function solved(m: Move, t: number, U2?: number, aside = 0): { s: Skeleton; v: Record<string, number>; foot: V3; up: V3 } {
   const v = m.at(Math.max(0, Math.min(m.long, t))), p: Record<string, unknown> = { ...S0 };
   for (const k of Object.keys(v)) if (!(k in BASE)) p[k] = v[k];
   const q = (k: string): number => v[k] ?? BASE[k], body = { ...R, ...p, rhIn: 0, rhx: HAND0[0], rhy: HAND0[1], rhz: HAND0[2] } as unknown as Posed;
   const s0 = solve(B, body), H = offShoulder(s0, false, [q('H0'), q('H1'), q('H2')]), F: V3 = [q('F0'), q('F1'), 0], on = Math.max(0, Math.min(1, q('on')));
-  const free = norm([q('U0'), q('U1'), q('U2')]), up = norm(lerp3(free, norm(sub(H, F)), on)), g = q('g') * (1 - on) + len(sub(H, F)) * on;
+  const free = norm([q('U0'), q('U1') + aside, U2 ?? q('U2')]), up = norm(lerp3(free, norm(sub(H, F)), on)), g = q('g') * (1 - on) + len(sub(H, F)) * on;
   const s = solve(B, { ...R, ...holding(body as Partial<Bones>, H, up, g, Math.max(0, Math.min(1, q('l'))), Math.max(1.5, g - q('lg'))) } as Posed);
   return { s, v, foot: sub(s.handR, mul(up, g)), up };
 }
@@ -125,18 +133,31 @@ function solved(m: Move, t: number): { s: Skeleton; v: Record<string, number>; f
 export function fightAt(list: string, t: number): Moment5 {
   const o = old[list];
   if (o) { const m = momentAnew(o.of, o.from(t)); return { s: m.s, L: { ...lookOf(o.of, m), bellK: BELL_K, coded: true, ...(o.more?.(t) ?? {}) } }; }
-  const m = NEW[list], a = solved(m, t), b = solved(m, t - 1 / 30), q = (k: string): number => a.v[k] ?? BASE[k], k2 = (x: number): number => Math.max(-0.42, Math.min(0.42, x));
+  const m = NEW[list], fall = list === 'toll' ? bellFalls(t) : null;
+  let a = solved(m, t);
+  // (the staff's end as high as the bell is, that it stands on the ground and hangs on its hook at once)
+  if (fall && fall.down > 0.02) {
+    const K = BELL_K * bellSwell(t), want = BELL_LONG * K - fall.deep + 1.5, u0 = a.v['U2'] ?? 0, high = (s: ReturnType<typeof solved>): number => bellAt({ staff: { foot: s.foot, up: s.up }, swing: 0, fling: 1, bellK: K }, s.s.chest[1]).hang[2];
+    let lo = -0.9, hi = 0.9; for (let i = 0; i < 12; i++) { const c = (lo + hi) / 2; if (high(solved(m, t, c, 0.12 * fall.down)) < want) lo = c; else hi = c; }
+    a = solved(m, t, u0 + (lo - u0) * fall.down, 0.12 * fall.down);
+  }
+  const b = solved(m, t - 1 / 30), q = (k: string): number => a.v[k] ?? BASE[k], k2 = (x: number): number => Math.max(-0.42, Math.min(0.42, x));
   const was = solved(m, t - 0.09).s.chest[2], [cf, cl] = a.s.chest, dot3 = (x: V3, y: V3): number => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], hit = list === 'toll' ? t - T.hit : -1, fwd: V3 = [a.s.hips[0][0], a.s.hips[0][1], 0];
-  const L: Look = { ...LOOK0, t, come: sub(a.s.pelvis, b.s.pelvis), lag: [k2(0.75 * dot3(was, cl)), k2(-0.75 * dot3(was, cf))], jaw: q('jaw'), sing: q('sing'), open: q('open'), shake: q('shake') + (hit > 0 ? 1.4 * Math.exp(-hit * 6) : 0), nod: [q('N0'), q('N1') + (hit > 0 ? 0.2 * ringing(hit, 1) : 0)], swing: q('swing') + (list === 'toll' && t > 1.8 ? ringing(t - 1.8, 0.4, 14) : 0), fling: q('fling'), clap: q('clap') + (hit > 0 ? ringing(hit, 0.8, 26) : 0),
+  const L: Look = { ...LOOK0, t, come: sub(a.s.pelvis, b.s.pelvis), lag: [k2(0.75 * dot3(was, cl)), k2(-0.75 * dot3(was, cf))], jaw: q('jaw'), sing: q('sing'), open: q('open'), shake: q('shake') + (hit > 0 ? 1.4 * Math.exp(-hit * 6) : 0), nod: [q('N0'), q('N1') + (hit > 0 ? 0.2 * ringing(hit, 1) : 0)], swing: q('swing') + (list === 'toll' && t > 1.8 ? ringing(t - 1.8, 0.4, 14) : 0), fling: q('fling'), clap: (q('clap') + (hit > 0 ? ringing(hit, 0.8, 26) : 0)) * (1 - 0.62 * (fall?.down ?? 0)),
     wind: add(mul(fwd, q('W0')), [0, 0, q('W2')]), flutter: t, staff: { foot: a.foot, up: a.up }, leftOn: q('l') > 0.6, bellK: BELL_K * (list === 'toll' ? bellSwell(t) : 1), coded: true, rise: q('rise') };
   return { s: a.s, L };
 }
 export const CF_CANVAS = ANEW_CANVAS;
 export interface Pic { px: Px; ax: number; ay: number }
 export function fightPic(list: string, t: number, side: WuSide): Pic {
-  const m = fightAt(list, t), st = anewStage(side), big = list === 'toll' ? bellSwell(t) - 1 : 0;
-  // (down on the rock the bell is seen broad, its dark mouth toward us, its lip a hand deep in the sand)
-  if (big > 0) m.L = { ...m.L, bellTo: { to: norm([st.eye[0], st.eye[1], st.eye[2] * 0.25]), k: 0.62 * big, deep: 18 * big } };
+  const m = fightAt(list, t), st = anewStage(side);
+  const f = list === 'toll' ? bellFalls(t) : null;
+  if (f && f.down > 0) m.L = { ...m.L, bellTo: { to: norm([-Math.sin(f.tip), 0, -Math.cos(f.tip)]), k: f.down, deep: f.deep } };
+  // (off its hook the great bell rolls round till it lies across the picture, its gold to whoever looks on)
+  if (m.L.loose) {
+    const k0 = Math.max(0, Math.min(1, (t - 1.58) / 0.5)), k = k0 * k0 * (3 - 2 * k0), E = norm([st.eye[0], st.eye[1], 0]), d = m.L.loose.down, s = d[0] * -E[1] + d[1] * E[0] >= 0 ? 1 : -1;
+    m.L = { ...m.L, loose: { ...m.L.loose, at: add(m.L.loose.at, [0, 0, 7.5]), down: norm(lerp3(d, norm([-E[1] * s * 0.95 + E[0] * 0.3, E[0] * s * 0.95 + E[1] * 0.3, -0.2]), k)) } };
+  }
   return { px: paintAnew(m.s, m.L, st).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay }; }
 /** Where his bell's lip, his mouth and his middle pipe's mouth are, in dots of his own frame (x the way he faces, y to his left, z up). */
 export function placesAt(list: string, t: number): { bell: V3; mouth: V3 } { const { s, L } = fightAt(list, t), b = bellAt(L, s.chest[1]); return { bell: add(b.hang, mul(b.down, 7 * BELL_K)), mouth: add(s.head, mul(s.face[0], 6)) }; }

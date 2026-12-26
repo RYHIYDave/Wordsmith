@@ -61,12 +61,16 @@ func draw() -> void:
 	var ink: Color = H.P["ink"]
 	H.arrow_at = {}
 	S.fit_to(H.get_viewport_rect().size.y)
+	# (his life, level and gold in the corner count with them)
+	H.written = [Rect2(H.position, Vector2(left() + 352.0, 92.0))]
 	_dots()
 	var log_end := _corner(pulse)
+	H.corner_end = log_end
 	# ---- the attacks ----
 	H._moth_now()
 	H._slot_full = true
 	var row_top := _attacks(pulse)
+	H.foot_top = row_top
 	_dots()
 	_prompt(row_top, pulse)
 	# ---- the bosses' bars ----
@@ -78,7 +82,9 @@ func draw() -> void:
 	var bells_up: bool = main != null and main.bells != null and main.bells.on() and main.bells.clock(H, W, foot, ink, H.T["ink"])
 	# ---- the lines at the top (their own drawing, hud.gd) ----
 	var card_up: bool = not H.floor_card.is_empty()
-	var held: bool = H.get_tree().paused
+	# (THE PORTAL RUN: nothing at the top lies over the wheel in town: what to do next is a line at the left; what is new waits till the wheel is at rest)
+	var home: bool = main != null and main.PortalRun.on() and main.is_home(main.place) and main.town != null and is_instance_valid(main.town) and main.town.portal != null
+	var held: bool = H.get_tree().paused or home and main.news_waits()
 	var toast_up: bool = loot != null and not loot.toast.is_empty() and not held and not card_up
 	H._skip_button = Rect2()
 	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up and not H.boss_ends() else {}
@@ -86,6 +92,9 @@ func draw() -> void:
 	if card_up and main != null:
 		main.guide.gesture = {}
 		main.guide.point = -1
+	# (THE FIRST BURN's arrow stands under the bag: what is written there begins under it)
+	if home and int(main.guide.point) == 4:
+		log_end += 26.0
 	var notice_y: float = foot + (22.0 if bells_up else 0.0) if W >= 380.0 else H.NARROW_TOP + (22.0 if bells_up else 0.0)
 	H._notice_end = 0.0
 	if toast_up:
@@ -98,7 +107,10 @@ func draw() -> void:
 		H._lesson_step(H.get_process_delta_time())
 		H._notice_end = _lesson(notice_y)
 	elif not b.is_empty() and not boss_up and not bells_up and not (H.TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
-		_banner(b)
+		if home and not b.has("lines"):
+			log_end = _at_left(b, log_end + 14.0)
+		else:
+			_banner(b)
 	_dots()
 	# ---- the quests, then what has just happened ----
 	if main != null and not H.boss_ends() and main.quest_talk_on() and H.card.is_empty() and H.floor_card.is_empty():
@@ -112,7 +124,7 @@ func draw() -> void:
 		_game()
 	if not H.card.is_empty():
 		H._boss_card(W, Ht)
-	elif not H.floor_card.is_empty():
+	elif not H.floor_card.is_empty() and H._card_ci == null:
 		_floor_card()
 
 
@@ -150,7 +162,7 @@ func _corner(pulse: bool) -> float:
 	if main != null and int(main.guide.point) == 3:
 		_asked(fr, pulse, "left")
 	x += S.THUMB + 12.0
-	S.text(ci, Vector2(x, TOP + 16.0), "LV %d" % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
+	S.text(ci, Vector2(x, TOP + 16.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
 	var gp: Array = H._data["pics"]["gold"]
 	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + 46.0, gp[2] * 1.5, gp[3] * 1.5), Rect2(gp[0], gp[1], gp[2], gp[3]))
 	S.text(ci, Vector2(x + gp[2] * 1.5 + 8.0, TOP + 46.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
@@ -266,6 +278,23 @@ func name_lines(s: int, room: float) -> Array:
 	return [two, ns]
 
 
+## From where to where a move's name reaches, from where its block begins (`_attacks` below lays it so); dots.
+const NAMES_APART := 42.0
+func _name_reach(q: Array, beside: bool, gap: float) -> Array:
+	var hw: float = q[2] if beside else 0.0
+	var nl := name_lines(q[0], q[1] + hw + gap - 6.0)
+	var a := INF
+	var b := -INF
+	for k in nl[0].size():
+		var long: float = S.pieces(null, Vector2.ZERO, nl[0][k], nl[1][k])
+		var from: float = hw + (float(q[1]) - long) / 2.0
+		if hw > 0.0 and nl[0].size() == 1 and long > float(q[1]):
+			from = hw + float(q[1]) - long
+		a = minf(a, from)
+		b = maxf(b, from + long)
+	return [a, b]
+
+
 ## The three slabs in one low row over the screen's foot; returns the top of what stands there.
 func _attacks(pulse: bool) -> float:
 	var ci: CanvasItem = H._ci
@@ -304,6 +333,22 @@ func _attacks(pulse: bool) -> float:
 	if wide > x1 - x0:
 		gap = maxf(6.0, gap - (wide - (x1 - x0)) / maxf(1.0, it.size() - 1))
 		wide = total + (says if beside else 0.0) + gap * (it.size() - 1)
+	# (a name wider than its slab: the next block stands so much farther off that two names never read as one)
+	var off: Array = []
+	var more := 0.0
+	for i in it.size():
+		off.append(0.0)
+		if i == 0:
+			continue
+		var a := _name_reach(it[i - 1], beside, gap)
+		var b := _name_reach(it[i], beside, gap)
+		var step: float = it[i - 1][1] + (it[i - 1][2] if beside else 0.0) + gap
+		off[i] = maxf(0.0, NAMES_APART - (step + b[0] - a[1]))
+		more += off[i]
+	var fits := clampf((x1 - x0 - wide) / maxf(1.0, more), 0.0, 1.0)
+	for i in it.size():
+		off[i] = floorf(off[i] * fits)
+		wide += off[i]
 	var x := roundf((x0 + x1 - wide) / 2.0)
 	var y: float = H.size.y - LIFT - SLAB_H
 	var top := y
@@ -317,6 +362,7 @@ func _attacks(pulse: bool) -> float:
 		var s: int = it[i][0]
 		var w: float = it[i][1]
 		var hw: float = it[i][2] if beside else 0.0
+		x += off[i]
 		var r := Rect2(x + hw, y, w, SLAB_H)
 		# (its name over it: as wide as its own share of the row)
 		var share: float = w + hw + gap - 6.0
@@ -581,6 +627,7 @@ func _said(y: float, W: float) -> void:
 			if y > room:
 				return
 			S.text(H._ci, Vector2(left(), y), ln, Color(m["color"], a), S.LINE, "l", true)
+			_wrote(y, S.width(ln))
 			y += 27.0
 
 
@@ -619,9 +666,12 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 	# (a tablet is narrower: under what stands in its corners)
 	var y := maxf(6.0 if H.size.x > 1100.0 else 110.0, top * 2.0) - roundf((1.0 - minf(1.0, age / 0.18)) * 20.0)
 	var x := roundf((H.size.x - w) / 2.0)
+	var by := _off_the_wheel(Rect2(x, y, w, h)).position - Vector2(x, y)
+	x += by.x
+	y += by.y
 	S.cut(ci, Rect2(x, y, w, h), Color(Color.WHITE if age < 0.1 else hue, 0.95 * a), 10.0)
 	S.cut(ci, Rect2(x + 2, y + 2, w - 4, h - 4), Color(S.NIGHT, 0.95 * a), 9.0)
-	var mid := roundf(H.size.x / 2.0)
+	var mid := roundf(H.size.x / 2.0) + by.x
 	S.text(ci, Vector2(mid, y + 14.0), head, Color(S.CYAN, a), S.LINE, "c")
 	var ty := y + 45.0
 	if big != "":
@@ -681,6 +731,52 @@ func _lesson(top: float) -> float:
 	if more != "":
 		lines.append(more)
 	return _notice("HOW TO PLAY", "", lines, S.CYAN, maxf(0.1, H.lesson_t), H.LESSON_FOR - 0.5, top)
+
+
+## (THE PORTAL RUN, in town) What to do now as one line at the left, no box, and under it how, while that is new to him. Returns where it ends (dots).
+func _at_left(b: Dictionary, y: float) -> float:
+	_dots()
+	var ci: CanvasItem = H._ci
+	var key := str(b["text"])
+	if key != H._banner_key:
+		H._banner_key = key
+		H._banner_at = H._t
+	var age: float = H._t - H._banner_at
+	var a := clampf(age / 0.25, 0.0, 1.0)
+	var wide := minf(580.0, H.size.x * 0.5)
+	for l in S.wrap(key, wide):
+		S.text(ci, Vector2(left(), y), l, Color(S.CYAN, a), S.LINE, "l", true)
+		_wrote(y, S.width(l))
+		y += 28.0
+	# (a sentence to a line)
+	for q in str(b.get("sub", "")).replace(". ", ".|").split("|", false):
+		for l in S.wrap(q, wide):
+			S.text(ci, Vector2(left(), y), l, Color(S.TEXT, a), S.LINE, "l", true)
+			_wrote(y, S.width(l))
+			y += 26.0
+	if str(b.get("skip", "")) != "":
+		var sr := Rect2(left(), y + 6.0, 110.0, S.THUMB - 6.0)
+		S.button(ci, sr, "SKIP")
+		_wrote(sr.position.y, sr.size.x, sr.size.y)
+		H._skip_button = _gp(sr)
+		H._skip_what = str(b["skip"])
+		y = sr.end.y
+	return y
+
+
+## (what stands written at the left, the screen's dots: a name in town that it would lie on goes out while it stands: town.gd _covered)
+func _wrote(y: float, w: float, h := 21.0) -> void:
+	H.written.append(Rect2(H.position + Vector2(left(), y), Vector2(w, h)))
+
+
+## Clear of the wheel in town: the box where it is, or at the left, under what stands in the corner.
+func _off_the_wheel(r: Rect2) -> Rect2:
+	var main = H.main
+	if main == null or not main.PortalRun.on() or not main.is_home(main.place) or main.town == null or not is_instance_valid(main.town) or main.town.portal == null:
+		return r
+	var w: Rect2 = main.town.way_out.on_screen()
+	w.position -= H.position
+	return Rect2(Vector2(left(), 258.0), r.size) if r.intersects(w) else r
 
 
 ## What to do now (guide.gd): one line large, or a line for each thing with a box to tick.
@@ -768,11 +864,11 @@ func _floor_card() -> void:
 	var ci: CanvasItem = H._ci
 	var mid := roundf(H.size.x / 2.0)
 	var name := str(fc["name"]).to_upper()
-	var n := S.fit(name, H.size.x - 480.0, [S.BIG, S.HEAD, 4, S.LINE])
-	var y := roundf(H.size.y * 0.2) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
+	var n := S.fit(name, H.size.x - 480.0, [int(fc.get("size", S.BIG)), S.HEAD, 4, S.LINE])
+	var y := roundf(H.size.y * float(fc.get("at", 0.2))) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
 	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
 	y += 7.0 * n + 14.0
-	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD]]:
+	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD], [str(fc.get("aim", "")).to_upper(), S.BAD]]:
 		if q[0] == "":
 			continue
 		var w := S.width(q[0]) + 28.0

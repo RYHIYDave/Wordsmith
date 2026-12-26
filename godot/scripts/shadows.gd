@@ -92,12 +92,13 @@ func _draw() -> void:
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
 			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
-			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") \
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") or (m.kind == "wsboss" and m.h2 != null and int(m.h2.a1.get("dying", 0)) != 0 and preload("res://scripts/act3/wsboss_anew.gd").WSBOSS_ANEW) \
 					or (not asks.is_empty() and m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW)
 			if (m.named() or m.boss) and not bare and not NO_RING:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
-				_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
+				if not preload("res://scripts/bare_film.gd").ON:
+					_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
 			# (`no_shadow`, the same: a scene that lays its own under what it shows)
 			if bare and bool(asks.get("no_shadow", false)):
 				continue
@@ -129,7 +130,11 @@ func hero_up() -> float:
 
 
 ## (`p`: its place on the floor, picture pixels: _floor_at)
+## THE DROWNED EYE'S FIGHT (act1/eye_feast_draw.gd): what stands there throws its own shade, on the stone and in his stomach; no soft oval besides.
+static var own_shades := false
 func _shadow(tex: Texture2D, p: Vector2, r: float, alpha: float) -> void:
+	if own_shades:
+		return
 	var w := r * 22.6 * 1.5 * 2.0
 	var hh := r * 11.3 * 1.5 * 2.0
 	draw_texture_rect_region(tex, Rect2(p.x - w, p.y - hh, w * 2.0, hh * 2.0), BLOT, Color(1, 1, 1, clampf(alpha, 0.0, 1.0)))
