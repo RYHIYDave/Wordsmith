@@ -148,14 +148,14 @@ func _traps_of(n: Node) -> Array:
 
 
 ## The next of them come in at the side, in a loose row, awake.
-func _wave(n: int, far: float) -> void:
+func _wave(n: int, far: float, wide := 1.35, off := 0.0) -> void:
 	for i in n:
 		if _spare.is_empty():
 			return
 		var o = _spare.pop_front()
 		var at := Vector2.INF
 		for k in 14:
-			var p: Vector2 = h.world + _from * (far + (i % 3) * 1.4 + 0.3 * k) + _from.orthogonal() * ((i - (n - 1) / 2.0) * 1.35 + (0.4 if k % 2 == 1 else 0.0))
+			var p: Vector2 = h.world + _from * (far + (i % 3) * 1.4 + 0.3 * k) + _from.orthogonal() * (off + (i - (n - 1) / 2.0) * wide + (0.4 if k % 2 == 1 else 0.0))
 			if _clear(p):
 				at = p
 				break
@@ -263,6 +263,17 @@ func _stills(dir: String) -> void:
 	print("ANIMALS stills %s: %d pictures, %d ms" % [on, got[0], Time.get_ticks_msec() - t0])
 
 
+## The floor painted anew that lights its figures (solid_place.gd), if this is one.
+func _lamp(n: Node):
+	if n.has_method("_light_one"):
+		return n
+	for c in n.get_children():
+		var got = _lamp(c)
+		if got != null:
+			return got
+	return null
+
+
 func _bites() -> void:
 	await _go(_arg("on", "floor1"))
 	var seen := {}
@@ -320,8 +331,8 @@ func _bites() -> void:
 		a.sort()
 		return a[a.size() / 2]
 	# (and on a floor painted anew, --placesanew=all: the light on them and their shades)
-	var look = M.get("look")
-	if look != null and look.has_method("_light_one"):
+	var look = _lamp(M)
+	if look != null:
 		var a: Array = []
 		for k in 60:
 			var t0 := Time.get_ticks_usec()
@@ -335,20 +346,26 @@ func _bites() -> void:
 
 
 func _film() -> void:
-	var parts := [["a", _arg("film_a", "floor6"), "hawk", "fox"], ["b", _arg("film_b", "floor3"), "wolf", "bat"], ["c", _arg("film_c", "floor12"), "snake", "tortoise"]]
-	seed(int(_arg("seed", "1")))
+	var parts := [["a", _arg("film_a", "floor6"), "hawk", "fox"], ["b", _arg("film_b", "floor3"), "wolf", "bat"], ["c", _arg("film_c", "floor11"), "snake", "tortoise"]]
 	var only := _arg("part")
 	for p in parts:
 		if only != "" and p[0] != only:
 			continue
+		seed(int(_arg("seed_" + p[0], _arg("seed", "1"))))
 		await _go(p[1])
 		_with(p[2], p[3])
-		_line(_stage(p[0] != "b", _arg("not_" + p[0])), "a stage on %s" % p[1])
-		_wave(4, 5.6)
-		_wave(4, 10.0)
+		_line(_stage(_arg("side_" + p[0], "right" if p[0] == "a" else "left") == "right", _arg("not_" + p[0])), "a stage on %s" % p[1])
+		if p[0] == "a":
+			_wave(4, 5.6)
+			_wave(4, 10.0)
+		else:
+			# (two alone, far from each other and up the screen: each of his two takes the one on its own side and stands before it. How far off, how far apart, how far up)
+			var lanes: Array = Array(_arg("lanes_" + p[0], "3.6,4.4,-3.8" if p[0] == "b" else "4.6,3.6,-2.6").split(",")).map(func(v): return float(v))
+			_wave(2, lanes[0], lanes[1], lanes[2])
+			_wave(5 if p[0] == "b" else 3, 9.5)
 		await M._wait(0.5)
 		print("ANIMALS CUT %s from %d" % [p[0], Engine.get_process_frames()])
-		await _fight(float(_arg("secs", "9")), func(_t): _tell(), 1.3, 7, p[0] == "c")
+		await _fight(float(_arg("secs", "9")), func(_t): _tell(), 1.3, 7, p[0] == _arg("still"))
 		print("ANIMALS CUT %s to %d" % [p[0], Engine.get_process_frames()])
 
 
