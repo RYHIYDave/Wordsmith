@@ -755,3 +755,27 @@ GOOD SIGNS, as examples of section 44: grass that goes over like a wave; flags t
 - WHAT BREAKS breaks into few, large pieces one can count and name: half a face, a crown, a hand. Crumbs in a heap are sugar.
 - AN ORDER THAT TURNS UP A SECOND FAULT BEHIND THE FIRST: mend it everywhere, as the "nobody stuck" work did (docs/audit/2026-12-26/nobody-stuck/):
   one patient on one bed was the owner's note; the crowds of every floor had it.
+
+## 49. The small hours of 26 December: bones, faces, beaches, maps
+
+- A SKELETON IS NIGHT BETWEEN BONES: ribs, waist, forearm, shin, one looks through all of them. A limb closed from shoulder to finger is a sleeve.
+  His face: a brow ridge down toward the nose, hollow cheeks, a jaw with teeth, the light one or two dots deep in the black of the socket. An egg
+  with two large eyes is a little alien, and sweet.
+- WHERE A THING SITS ON A BODY: nothing with a face, nothing long and nothing that hangs, between the legs. Look at the front view once with that one
+  question alone.
+- A THING HELD IS NAMED FROM THE FRONT TOO: a straight rod with a dark cap is a marker pen, a smooth cone an ice cream. A claw is tied on sideways;
+  a shield is broad, carried before the chest, has a ridge and a chipped rim, and the leg under it stands free.
+- A POINTED COWL ends in a short stiff tip that stands and leans back. A long end that hangs is a nightcap; with a beard, a gnome.
+- RUNES ON CLOTH bend with the cloth, go round its edge and light it a little. Flat ones are stickers.
+- A GESTURE is read without the line. One raised palm is hello, or stop. A shrug is two low palms and shoulders at the ears. The sleeve lies with the
+  arm; a bare wrist out of a black oval is a flower in a pot.
+- A STAIR: one sees that one climbs, step over step, lit edges, worn hollow in the middle. Paved courts with low walls between them are courts.
+- A FOREST'S ROOF, A SEA, A MEADOW from afar: large shapes of three sizes, light on some of them. Never one even carpet.
+- A BEACH: no flat black scrawl where somebody lay (a stick man), no round flat sandbank with a hard rim (a cut potato), no even oval of equal stones (a
+  circle nobody built), no torn pale patches all over (camouflage cloth). Off a wreck fall sand in sheets, water in threads, wood in pieces, never a
+  cloud of small pale squares (a fault in the picture).
+- A HORDE IS SEVERAL AT ONCE FROM SEVERAL SIDES. One foe after another for seventeen seconds is a row of duels, whatever each of them can do.
+- YOUR SOUNDS MAY BE THERE ALREADY: before you take a film look into docs/audit/<day>/sounds/ on the branch claude/happy-shannon-jfjx0w. They are made
+  ahead of you from the names and times in your script; a film without them is taken twice.
+- MEASURES FROM TONIGHT (the main chat's look, the owner has not seen them yet): the map of the Broken Tusk (art/jungle-way 83a73b272), the wordsmith's
+  face (art/talk-faces b1f89f990).
