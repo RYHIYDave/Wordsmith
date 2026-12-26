@@ -9,7 +9,10 @@ const SCREENS := {
 	"Pixel 8": [2400, 1080], "Pixel 8 Pro": [2992, 1344], "Pixel 9 Pro": [2856, 1280], "Galaxy S24": [2340, 1080], "Galaxy S24 Ultra": [3120, 1440], "a 16:9 phone": [1920, 1080], "a small one": [1600, 720], "a long one": [2520, 1080],
 	"iPad": [2160, 1620], "iPad Air": [2360, 1640], "iPad Pro 11": [2420, 1668], "iPad Pro 13": [2752, 2064], "iPad Pro 12.9": [2732, 2048], "iPad mini": [2266, 1488], "Galaxy Tab": [2560, 1600], "a cheap tablet": [1920, 1200], "1024 x 768": [1024, 768], "a folding phone, open": [2208, 1768]}
 ## (where each still's hero stands, the phone's dots: from, to)
-const HERO := [[0, 0], [338, 392], [295, 440], [70, 120], [150, 330]]
+const HERO := [[0, 0], [350, 412], [290, 447], [70, 120], [150, 384]]
+## (the highest row of the name's letters, as a phone and as a tablet has it)
+const HEAD := [0, 33, 22, 45, 22]
+const HEAD_TALL := [0, -66, -67, -43, -6]
 
 
 ## main.gd fit_screen, with android_fit.gd's least breadth.
@@ -51,7 +54,7 @@ func _initialize() -> void:
 				bad.append("name cut by %d" % cut)
 			if x0 > float(HERO[i][0]) or x0 + p.size.x < float(HERO[i][1]):
 				bad.append("hero cut")
-			if y0 > (float(A.TALL_TOP[i]) + 9.0 if L["tall"] else 24.0):
+			if y0 > float((HEAD_TALL if L["tall"] else HEAD)[i]):
 				bad.append("the name's head cut")
 			if y0 + p.size.y < 255.0:
 				bad.append("the foot cut")

@@ -79,20 +79,3 @@ inline Logo logoTwo(Scene &S, T t, F h, LogoSay q = {}) {
   const F in = .25f, dn = 1.56f; q.left = true; LogoSay a = q, b = q; a.to = 4; b.from = 4; for (P2 p : {P2{.60f, .04f}, P2{1.06f, .06f}, P2{1.60f, -.10f}, P2{1.93f, .04f}, P2{2.58f, .05f}, P2{3.02f, .06f}, P2{3.36f, .14f}}) b.hooks.push_back({p.x - in, p.y + dn});
   Logo r = logo(S, t, h, a); logo(S, t * at({in * h, -dn * h, 0}), h, b); r.w = 3.62f * h; return r;
 }
-/** The whole name on a line, `h` high, its left end at 0 of t; where each letter's middle is, is given back. */
-struct NameSay { int from = 0, to = 9; F gap = .115f; F rune = 1; int crooked = 7; F tilt = -5; F drop = -.03f; F deep = .11f; F wide = .034f; };
-inline vector<V> theName(Scene &S, T t, F h, NameSay q = {}) {
-  vector<V> m; F x = 0; int i = -1; for (auto &L : letters()) { i++; if (i < q.from || i >= q.to) continue; T l = at({x * h, 0, 0}, h); if (i == q.crooked) { T c = at({(x + L.w * .5f) * h, (.5f + q.drop) * h, 0}); l = c * turn(0, 0, q.tilt) * at({-L.w * .5f * h, -.5f * h, 0}, h); } letter(S, L, t * l, q.rune, 0, q.deep, q.wide, i); m.push_back(t.out({(x + L.w * .5f) * h, .5f * h, 0})); x += L.w + q.gap; } return m;
-}
-inline F nameWide(F h, F gap = .115f, int from = 0, int to = 9) { F x = 0; int i = -1; for (auto &L : letters()) { i++; if (i >= from && i < to) x += L.w + gap; } return (x - gap) * h; }
-
-/** THE NAME HUNG UP: a bent iron rod, two chains to it from far above, every letter on its hooks. Its left end at 0 of t; `up` how far the chains go. */
-inline F signboard(Scene &S, T t, F h, F up, NameSay q = {}) {
-  theName(S, t, h, q); Put P(S, t); F W = nameWide(h, q.gap, q.from, q.to), y = h * 1.22f; F x = 0; int i = -1; auto sag = [=](F a) { F u = a / W; return y - .035f * h * std::sin(u * 9) - .05f * h * std::sin(u * PI); };
-  vector<V> way; for (int k = 0; k <= 12; k++) { F a = -.10f * h + (W + .2f * h) * k / 12; way.push_back({a, sag(a), 0}); } { vector<F> r(way.size(), .034f * h); P.limb("iron", way, r, .001f); }
-  for (auto &L : letters()) { i++; if (i < q.from || i >= q.to) continue; for (F f : {.22f, .78f}) { if (L.w < .5f && f > .5f) continue; F a = (x + L.w * (L.w < .5f ? .5f : f)) * h, dy = i == q.crooked ? (f < .5f ? .05f : -.03f) * h : 0; F top = h * (L.c == 'O' ? .955f - .25f * ab(f - .5f) : L.c == 'W' && f > .3f && f < .7f ? .7f : 1.0f) + dy; P.limb("iron", {{a, top - .06f * h, .10f * h}, {a, top + .05f * h, .10f * h}, {a, sag(a) - .01f * h, .055f * h}, {a, sag(a) + .055f * h, 0}, {a, sag(a) + .01f * h, -.055f * h}}, {.021f * h, .021f * h, .021f * h, .021f * h, .021f * h}, .001f); } x += L.w + q.gap; }
-  for (F f : {.115f, .905f}) { F a = W * f; chain(P, "iron", {a, sag(a) + .02f * h, 0}, {a + (f - .5f) * .3f * h, y + up, -.02f}, .15f * h, 0, .30f); }
-  return W;
-}
-/** The name in two rows, for a picture not much wider than it is high: the second hung from the first, set in a little. Its upper row's left foot at 0 of t. */
-inline void signTwo(Scene &S, T t, F h, F up, NameSay q = {}) { NameSay a = q, b = q; a.to = 4; b.from = 4; const F dn = h * 1.52f; signboard(S, t, h, up, a); signboard(S, t * at({h * .42f, -dn, 0}), h, dn - h * 1.22f + .06f * h, b); }

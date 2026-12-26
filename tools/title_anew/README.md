@@ -13,13 +13,15 @@ The game shows one with `--titleanew=1` to `4` (`godot/scripts/title_anew.gd`, o
    THE HAND-DRAWN PLACES ARE TOLD IN THE PHONE'S OWN DOTS: move a figure in `pic<n>.cpp` and its face has to move with it.
 3. `sheet.py` lays the pages out that are looked at.
 
-The kit: `kit.h` (inks, kinds of light, limbs, cloth, hands, chains, ropes, boards, fire), `letters.h` (the nine letters, the sign they hang
-from, in one row or two), `warrior.h`, `ranger.h`, `four.h` (Cannoneer, Gladiator, Brawler, Necromancer), `smith.h`, `stoker.h`, `troll.h`,
-`eye.h`, `wheel.h`, `loot.h`.
+The kit: `kit.h` (inks, kinds of light, limbs, cloth, hands, chains, ropes, boards, fire), `letters.h` (the nine letters and THE LOGO,
+`logo()`: the same in all four, each letter on its own chains, in one row or two, with a light of its own), `warrior.h`, `mage.h`, `four.h`
+(Cannoneer, Gladiator, Brawler), `necromancer.h`, `smith.h`, `stoker.h`, `troll.h`, `eye.h`, `wheel.h`, `loot.h`. `signs.py` takes the
+portal's twenty signs into `wheel.h` out of its own code (`src/art/portal_anew.ts`, SIGNS): run it again when they change there.
 
 Where things are: a phone held sideways (1266 x 585) sees 633 x 292 dots of the 768 x 512, from (67, 132) on. The buttons begin at the phone's
-row 254, the line over them at 238: nothing that matters is lower. A squarer screen (330 rows and more) takes the `_tall` form: the name in two
-rows, and in picture 4 the sleeper a little nearer the fire.
+row 254, the line over them at 238: nothing that matters is lower. A squarer screen (330 rows and more) takes the `_tall` form: the name larger,
+in 1, 2 and 3 in two rows; in picture 4 the sleeper a little nearer the fire. Picture 1 lies twenty dots further right than its places say
+(`cam.cx` in `pic1.cpp` and `pic1a.cpp`, `P.ox` in `over1.py`). Where the name moves, `title_anew.gd` (NAME, NAME_TALL, TALL_TOP) has to be told.
 
 The game makes its picture 960 to 1600 wide across phones and 852 to 1210 across tablets (`main.gd` `fit_screen`), not 1266 everywhere:
 

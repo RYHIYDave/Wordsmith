@@ -1,10 +1,10 @@
 ## THE START SCREEN PAINTED ANEW: four stills to choose from, each finished (tools/title_anew/; `--titleanew=1` to `4`, off):
 ##   1 THE WHEEL, 2 RIGHT BEHIND YOU, 3 THE NAME ITSELF, 4 THE WHOLE MOUNTAIN.
-## The game's name is in the picture, so none is written over it (title.gd, pages_anew.gd title_front).
+## The game's name is in the picture, the same iron letters in all four, so none is written over it (title.gd, pages_anew.gd title_front).
 ##   Each is 768 x 512 dots; a phone held sideways (1266 x 585) sees 633 x 292 of them, from PHONE on. It covers the screen: a dot is
 ## so many of the screen's, whole ones; where the next whole number would show too little of the picture (many tablets), a half step,
 ## its dots then kept crisp by a shader of its own. The name is always in view. A screen not much wider than it is high (a tablet) has
-## a form of its own, the name in two rows. Checked over many real screens: check_title_anew.gd.
+## a form of its own, the name larger and (but in 4) in two rows. Checked over many real screens: check_title_anew.gd.
 extends Node2D
 
 ## Which picture: 0 none of them, the ring on the hill as before.
@@ -20,11 +20,11 @@ const TALL_UNDER := 1.75
 ## The least of the picture a whole step may show before a half step is taken.
 const LEAST := Vector2(500, 236)
 ## (the phone's dots: where the name begins and ends, as a phone and as a tablet has it; the middle of a tablet's view)
-const NAME := [[0, 0], [8, 239], [15, 321], [59, 586], [35, 276]]
-const NAME_TALL := [[0, 0], [90, 256], [120, 307], [94, 552], [90, 264]]
-const TALL_MID := [0, 345, 370, 317, 318]
-## (the phone's rows: where the tablet's name begins, its rod and all; the least a view reaches down to)
-const TALL_TOP := [0, -60, -63, -56, -34]
+const NAME := [[0, 0], [9, 279], [11, 354], [59, 586], [40, 330]]
+const NAME_TALL := [[0, 0], [98, 290], [121, 333], [94, 552], [71, 390]]
+const TALL_MID := [0, 345, 367, 317, 318]
+## (the phone's rows: where the tablet's name begins, with a little of its chains, or its beam; the least a view reaches down to)
+const TALL_TOP := [0, -78, -78, -56, -34]
 const FOOT := 284.0
 const ROOM := 5.0
 ## (of the rows a view has more than the phone: how many of them lie above. Where it has less they go above first, so many at most: the foot is the buttons')

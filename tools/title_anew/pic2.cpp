@@ -54,8 +54,8 @@ int main(int c, char **v) {
   { Put Q(S, at(fi + V{0, .02f, .05f})); S.lay = 1; flame(Q, "hot", .17f, .40f, 3); S.lay = 0; }
   // --- THE NAME, hung up in his hall ---
   { const F nz = .55f, k = 800 / (8 - nz); auto X = [&](F px) { return (px - 316.5f) / k; }; auto Y = [&](F py) { return .8f + (185 - py) / k; }; S.who = 3; LogoSay q; q.fat = .020f; q.wide = .034f; q.up = 2.4f;
-    if (tall) logoTwo(S, at({X(122), Y(-2), nz}), 58 / k, q); else logo(S, at({X(183), Y(74), nz}), 49.f / k, q); S.who = 0;
-    const F low = tall ? Y(100) : Y(90), top = tall ? Y(-62) : Y(24); logoLight(S, [=](V p) { return p.z > .42f && p.y > low ? mix(1.f, .34f, ss(top - .02f, top + .30f, p.y)) : 0.f; }); }
+    if (tall) logoTwo(S, at({X(122), Y(0), nz}), 58 / k, q); else logo(S, at({X(183), Y(78), nz}), 49.f / k, q); S.who = 0;
+    const F low = tall ? Y(102) : Y(92), top = tall ? Y(-60) : Y(28); logoLight(S, [=](V p) { return p.z > .42f && p.y > low ? mix(1.f, .34f, ss(top - .02f, top + .30f, p.y)) : 0.f; }); }
   // --- HIS SHOVEL, leaned against a post on the left ---
   { StInk I(S); V foot{-3.18f, .0f, -1.55f}, top{-1.62f, 2.15f, -2.9f}; V way = nrm(top - foot); T q = basis(foot, way, {.35f, .1f, 1}); Put W(S, q); F k = .041f;
     W("iron", {0, .75f, 0}, {.8f, .9f, .4f}, [k](V p) { V o = p / k; F y = o.y, w = 13.5f - .09f * y; F bowl = .012f * o.x * o.x + .02f * (y - 16) * (y - 16) * .4f; F d = mx(mx(ab(o.x) - w, mx(-y, y - 30)), ab(o.z + bowl - 2) - .8f); F wall = mx(mx(ab(ab(o.x) - w) - .8f, mx(4 - y, y - 30)), ab(o.z + bowl - 4.2f) - 2.8f); F back = mx(mx(ab(o.x) - w, ab(y - 29.5f) - .9f), ab(o.z + bowl - 4.2f) - 2.8f); return mn(d, mn(wall, back)) * k * .8f; }, [=](V p, Surf &s) { V o = p / k; stIron(I, p, s, o.y < 9 ? .9f : 0, 31); s.v -= .9f; if (o.y < 2.6f + 1.6f * n2(o.x * .4f, 1, 3)) { s.m = I.hot; s.glow = 3.6f - o.y * .9f; } else if (o.y < 6) s.m = n3(p * 9, 5) > .5f ? I.viol : I.straw; });
@@ -69,7 +69,7 @@ int main(int c, char **v) {
   P("hot", {5.72f, 1.6f, -8.5f}, {.8f, 1.2f, .2f}, [](V p) { return mx(ab(p.z + 8.5f) - .05f, ab(p.x - 5.72f) - .7f, ab(p.y - 1.6f) - 1.f); }, [](V p, Surf &s) { s.glow = 1.7f + 2.2f * cl(1.9f - p.y) * n2(p.x * 7, p.y * 5, 3) - .8f * cl(p.y - 1.9f); });
   P("iron", {5.72f, 1.6f, -8.1f}, {.7f, 1.1f, .1f}, [](V p) { F x = p.x - 5.72f; F d = std::hypot(x - std::round(x / .26f) * .26f, p.z + 8.1f) - .045f; for (F y : {1.2f, 1.85f}) d = mn(d, mx(ab(p.y - y) - .04f, ab(p.z + 8.1f) - .05f)); return mx(d, ab(x) - .64f, ab(p.y - 1.6f) - 1.0f); }, [](V, Surf &s) { s.v -= 3; });
   // --- LIGHT ---
-  const F under = .8f + (185 - (tall ? 100 : 90)) / 107.4f; auto named = [=](V p) { return p.z > .42f && p.y > under; };
+  const F under = .8f + (185 - (tall ? 102 : 92)) / 107.4f; auto named = [=](V p) { return p.z > .42f && p.y > under; };
   { Lamp h{fi + V{.02f, .30f, .10f}, 7.4f, 1.6f, 1, true, false, .15f}; h.gate = [=](V p) { if (named(p)) return .10f; return p.z < -.7f ? mix(1.f, .30f, ss(1.5f, 2.5f, p.y) * ss(1.1f, -.9f, p.x)) : 1.f; }; /* (less of it high up behind the name; no edge to that) */ S.L.push_back(h); }
   { Lamp h{{-.75f, 1.05f, 2.3f}, 5.2f, 1.3f, 1, true}; h.gate = [=](V p) { return named(p) ? .10f : ss(-.55f, -.1f, p.z) * ss(.18f, .5f, p.y); }; S.L.push_back(h); } // (the same fire, as far as it reaches him from the front)
   S.L.push_back({{E.x, .66f, -2.0f}, 3.6f, .9f, 1, true}); // (his coals, from behind)
