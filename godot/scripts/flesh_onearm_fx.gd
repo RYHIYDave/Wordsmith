@@ -24,6 +24,8 @@ var over_: Node2D
 var lamps: Array = []
 ## (how much lighter the whole of the hall is while he is fought)
 var day := 0.42
+## (how far the hall's own light has gone down, 0 to 1: his last act)
+var dusk := 0.0
 var events: Array = []
 ## (the stones a blow will strike: [corner i, j, how far along its way 0 to 1, how much of it it feels 0 to 1, when it is struck, how many flags it is]; how far its shade has raced, how hot they are, 0 to 1; and
 ## how long the blow is under way, seconds)
@@ -72,6 +74,8 @@ uniform float shade_bit = 0.0;
 uniform float shade_k = 0.0;
 uniform vec4 race = vec4(0.0);
 uniform float ran = 9999.0;
+// (those that stand among the figures, not on the lit floor: how much lighter they are)
+uniform vec3 gain_ = vec3(1.0);
 // (the others: how long they last, how dark it is under them)
 uniform float dur = 1.0;
 uniform float dark_ = 0.5;
@@ -179,7 +183,7 @@ void fragment() {
 	} else {
 		int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 		if (n == 0) discard;
-		vec3 c = min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint, vec3(1.0));
+		vec3 c = min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint * gain_, vec3(1.0));
 		vec2 l = floor(px - shade_at);
 		if (shade_k > 0.0 && l.x >= 0.0 && l.y >= 0.0 && l.x < shade_part.z && l.y < shade_part.w && dot(px - race.xy, race.zw) <= ran) {
 			int b = int(texelFetch(shade, ivec2(shade_part.xy + l), 0).r * 255.0 + 0.5);
@@ -212,10 +216,12 @@ const LIGHT := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D floor_seen : hint_screen_texture, filter_nearest, repeat_disable;
-uniform vec4 at[8];
-uniform vec4 col[8];
+uniform vec4 at[14];
+uniform vec4 col[14];
 uniform int n = 0;
 uniform vec3 day = vec3(0.0);
+// (the hall's own light goes down, and it is violet)
+uniform float dusk = 0.0;
 varying vec2 px;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -231,7 +237,7 @@ void fragment() {
 		float d = 0.45 * length((p - at[i].xy) / r) + 0.55 * length((mid - at[i].xy) / r) + own;
 		if (d < 1.04) g += col[i].rgb * at[i].w * clamp(ceil(pow(1.04 - d, 1.35) * 7.0 - 0.3 + grid), 0.0, 7.0) / 7.0;
 	}
-	vec3 c = texture(floor_seen, SCREEN_UV).rgb;
+	vec3 c = texture(floor_seen, SCREEN_UV).rgb * mix(vec3(1.0), vec3(0.5, 0.45, 0.72), dusk);
 	c = c * (1.0 + g) + g * 0.055;
 	COLOR = vec4(mix(c, 0.588 + 0.353 * (1.0 - exp(-(c - 0.588) / 0.431)), step(vec3(0.588), c)), 1.0);
 }
@@ -316,17 +322,21 @@ func _light_up() -> void:
 		glow.visible = false
 	var A: Array = []
 	var C: Array = []
-	for l in lamps.slice(0, 8):
-		A.append(Vector4(l[0].x, l[0].y, l[1], l[2]))
-		C.append(Vector4(l[3].r, l[3].g, l[3].b, 1.0))
+	# (only those that reach into the picture)
+	var see: Rect2 = get_viewport().get_canvas_transform().affine_inverse() * get_viewport_rect()
+	for l in lamps:
+		if A.size() < 14 and see.intersects(Rect2(l[0] - Vector2(l[1], l[1] * 0.5) * 1.04, Vector2(l[1] * 2.0, l[1]) * 1.04)):
+			A.append(Vector4(l[0].x, l[0].y, l[1], l[2]))
+			C.append(Vector4(l[3].r, l[3].g, l[3].b, 1.0))
 	var n := A.size()
-	while A.size() < 8:
+	while A.size() < 14:
 		A.append(Vector4(0, 0, 1, 0))
 		C.append(Vector4.ZERO)
 	light_.material.set_shader_parameter("at", A)
 	light_.material.set_shader_parameter("col", C)
 	light_.material.set_shader_parameter("n", n)
 	light_.material.set_shader_parameter("day", Vector3(1.0, 0.97, 1.0) * day)
+	light_.material.set_shader_parameter("dusk", dusk)
 	light_.queue_redraw()
 
 

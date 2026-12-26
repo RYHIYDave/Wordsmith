@@ -1,17 +1,18 @@
 // THE FLESHMANCER WITH ONE GREAT ARM, BAKED FOR GODOT (src/art/fleshmancer_onearm_moves.ts; godot/scripts/flesh_onearm.gd ONE_ARM, off):
-//   npx tsx tools/flesh_onearm_bake.ts      all of it; `lists=walk,swing` or `sides=front` only for a look (the rest as it stands is lost)
+//   npx tsx tools/flesh_onearm_bake.ts [cache=<dir>]     all of it, some twenty minutes; `cache`: a folder in which what is painted is kept (a gigabyte and a half)
+//   npx tsx tools/flesh_onearm_bake.ts cache=<dir> lists=walk,swing     only these painted anew, the rest from there
 // Makes in godot/assets/monsters: flesh_onearm.json and its sheets, one byte a dot: a move and a side at a time, HE and HIS GREAT ARM apart (`walk`, `walk+`: each its own list of colours,
 // flesh_onearm_ink.png and flesh_onearm_arm.png), so that who stands between them is before the one and behind the other; HIS SHADE on the floor as it truly falls, eight pictures to a byte;
 // flesh_onearm_moves.json: when each picture is, how far his place has gone, where the great hand is, where the fire.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Solid7 } from '../src/art/anew_solid';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
 import { BIG } from '../src/art/fleshmancer_fight_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { BURST, CALL, DROPS, FALLS1, HALTS, HOPS, LEAP, ONBACK, PUTS, REEL, RIB, SETS_OFF, SINK, SWING, TAKES, THROW, TILE, TURNS, WALKS } from '../src/art/fleshmancer_onearm_moves';
+import { BURST, CALL, DROPS, FALLS1, HALTS, HOPS, LEAP, ONBACK, PUTS, REEL, RIB, SETS_OFF, SINK, SWING, TAKES, THROW, TILE, TURNS, TURNS1, WALKS } from '../src/art/fleshmancer_onearm_moves';
 import { LISTED } from '../src/art/fleshmancer_onearm_lists';
 import { stage } from '../src/art/skin';
 import type { V3 } from '../src/art/skeleton';
@@ -21,7 +22,7 @@ import { encodeGrey } from './png_grey';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const, NAME = 'flesh_onearm', C = { w: 1360, h: 860, ax: 680, ay: 520 };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
-const lists = arg('lists')?.split(',') ?? Object.keys(LISTED), sides = arg('sides')?.split(',') ?? [...ORDER];
+const cache = arg('cache'), painted = arg('lists')?.split(',') ?? Object.keys(LISTED), sides = arg('sides')?.split(',') ?? [...ORDER], lists = arg('worker') || !cache ? painted : Object.keys(LISTED);
 interface Meta { list: string; i: number; what: 0 | 1 | 2; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[]; skull?: number[] }
 if (arg('worker')) {
   // --- one side's lists painted, their pictures cut to size, into one file: `what` 0 he, 1 his great arm, 2 his shade (a byte a dot here)
@@ -62,11 +63,18 @@ if (arg('worker')) {
 const t0 = performance.now(), tmp = mkdtempSync(path.join(tmpdir(), 'fo-')), queue = [...sides];
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let s = queue.shift(); s; s = queue.shift()) {
-    const side = s; await new Promise<void>((ok, no) => { const c = spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${side}|${path.join(tmp, side)}`, `lists=${lists.join(',')}`], { stdio: 'inherit' }); c.on('exit', (code) => (code ? no(new Error(`${side}: ${code}`)) : ok())); });
+    const side = s; await new Promise<void>((ok, no) => { const c = spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${side}|${path.join(tmp, side)}`, `lists=${painted.join(',')}`], { stdio: 'inherit' }); c.on('exit', (code) => (code ? no(new Error(`${side}: ${code}`)) : ok())); });
     console.log(`${side} painted, ${Math.round((performance.now() - t0) / 1000)} s`);
   }
 }));
-const got = sides.map((s) => { const b = readFileSync(path.join(tmp, `${s}.bin`)); return { s, m: JSON.parse(readFileSync(path.join(tmp, `${s}.json`), 'utf8')) as Meta[], v: new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }; });
+// (what is kept of the others is put beside what has been painted now, and kept with it)
+if (cache) for (const s of sides) {
+  const f = path.join(cache, s), now = JSON.parse(readFileSync(path.join(tmp, `${s}.json`), 'utf8')) as Meta[], b = readFileSync(path.join(tmp, `${s}.bin`)), had = existsSync(`${f}.json`) ? (JSON.parse(readFileSync(`${f}.json`, 'utf8')) as Meta[]).filter((m) => !painted.includes(m.list) && LISTED[m.list]) : [], o = had.length ? readFileSync(`${f}.bin`) : Buffer.alloc(0);
+  let at = b.length; const more = had.map((m) => { const q = o.subarray(m.at, m.at + m.w * m.h * 4), r = { ...m, at }; at += q.length; return [r, q] as const; });
+  mkdirSync(cache, { recursive: true }); rmSync(`${f}.json`, { force: true }); rmSync(`${f}.bin`, { force: true });
+  writeFileSync(`${f}.bin`, Buffer.concat([b, ...more.map((q) => q[1])])); writeFileSync(`${f}.json`, JSON.stringify([...now, ...more.map((q) => q[0])]));
+}
+const from = cache ?? tmp, got = sides.map((s) => { const b = readFileSync(path.join(from, `${s}.bin`)), m = JSON.parse(readFileSync(path.join(from, `${s}.json`), 'utf8')) as Meta[]; m.sort((p, q) => lists.indexOf(p.list) - lists.indexOf(q.list) || p.i - q.i || p.what - q.what); return { s, m, v: new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }; });
 // --- the two lists of colours: the 255 most seen, what is left goes to the nearest
 const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
 const inks = ([0, 1] as const).map((what) => {
@@ -109,7 +117,7 @@ writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', fig
 inks.forEach((q, i) => { const ink = new Uint8Array(256 * 4); q.INK.forEach((c, k) => { ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], (k + 1) * 4); }); writeFileSync(path.join(dir, `${NAME}_${i ? 'arm' : 'ink'}.png`), encodePng(256, 1, Buffer.from(ink))); });
 writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: LISTS.map((l) => { const f = LISTED[l.replace('+', '')].fps; return { name: l, fps: f > 1 ? f : l.startsWith('idle') ? 10 : 1 }; }) } }));
 writeFileSync(path.join(dir, `${NAME}_moves.json`), JSON.stringify({
-  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW, RIB, CALL, TAKES, REEL, SINK, BURST, ONBACK, PUTS, HOPS, LEAP, FALLS1, DROPS }, shade: SHADE,
+  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW, RIB, CALL, TAKES, REEL, SINK, BURST, ONBACK, PUTS, HOPS, TURNS1, LEAP, FALLS1, DROPS }, shade: SHADE,
   moves: Object.fromEntries(lists.map((l) => { const m = LISTED[l]; return [l, { long: r3(m.long), loop: m.loop, on: r3(m.on / TILE), times: m.times.map(r3), root: [...m.times, m.long].map((t) => { const [x, y, a] = m.root(t); return [r3(x / TILE), r3(y / TILE), a]; }),
     // (the great hand's knuckles over the floor, how high; and how much it stands)
     ...(m.hand ? { hand: m.times.map(m.hand) } : {}),

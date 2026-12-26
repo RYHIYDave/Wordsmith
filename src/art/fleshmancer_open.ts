@@ -148,14 +148,15 @@ export function forkWay(P: readonly V3[], i0: number, S: number, L: number, r: n
 }
 /** THE FLOOR'S LAYER: the vessels as they lie. `beat`: how far out it has run, in tiles from the hole's edge (null: they lie still); `skip`: one is not there; `flat`: how far they are spent;
  * `reach`: how far out they have grown, in tiles. What lies under the paving shows its back only, for the gaps between the heaved slabs. */
-export function openFloor(b: Solid7, m: OpenStuffs, beat: number | null, o: { skip?: number; flat?: number; reach?: number } = {}): void {
-  const fl = o.flat ?? 0;
+/** (`only`: this one alone; `lump`: so far out he swims in it, a bulge that runs along under its skin) */
+export function openFloor(b: Solid7, m: OpenStuffs, beat: number | null, o: { skip?: number; flat?: number; reach?: number; only?: number; lump?: number } = {}): void {
+  const fl = o.flat ?? 0, bulge = (u: number): number => (o.lump === undefined ? 0 : Math.exp(-(((u - o.lump) / 0.62) ** 2)));
   WAYS.forEach((w, k) => {
-    if (k === o.skip) return;
+    if (k === o.skip || (o.only !== undefined && k !== o.only)) return;
     const D = wayOf(w, true), d0 = D.length, P0 = wayOf(w), n0 = P0.length - 1, far = (i: number): number => ((d0 + i) * 3) / T3, n = Math.min(n0, Math.round(((o.reach ?? 99) * T3) / 3) - d0);
-    const heat = (u: number): number => (beat === null ? 0 : Math.exp(-(((u - beat) / (u > beat ? 0.75 : 2.3)) ** 2))), hot = (i: number): number => heat(far(i));
-    const R = (i: number): number => mixn(w.r0, w.r1, (i / n0) ** 0.8) * (1 + 0.1 * Math.sin(i * 0.052 + k * 2) + 0.06 * Math.sin(i * 0.13 + k)) * (1 + 0.08 * fl);
-    if (d0) { const N = Math.min(d0 - 1, Math.round(((o.reach ?? 99) * T3) / 3)); if (N > 3) vessel(b, m, `dp${k}`, { P: D.slice(0, N + 1).map((p) => at3(p, [0, 0, 1], -0.62 * w.r0)), R: () => w.r0 * 0.92, flat: fl, st: w.st, seed: k * 7 + 5, hot: (i) => heat((i * 3) / T3), wet: 1 - 0.8 * fl }); }
+    const heat = (u: number): number => (beat === null ? 0.5 * bulge(u) : Math.exp(-(((u - beat) / (u > beat ? 0.75 : 2.3)) ** 2))), hot = (i: number): number => heat(far(i));
+    const R = (i: number): number => mixn(w.r0, w.r1, (i / n0) ** 0.8) * (1 + 0.1 * Math.sin(i * 0.052 + k * 2) + 0.06 * Math.sin(i * 0.13 + k)) * (1 + 0.08 * fl) * (1 + 0.5 * bulge(far(i)));
+    if (d0) { const N = Math.min(d0 - 1, Math.round(((o.reach ?? 99) * T3) / 3)); if (N > 3) vessel(b, m, `dp${k}`, { P: D.slice(0, N + 1).map((p) => at3(p, [0, 0, 1], -0.62 * w.r0)), R: (i) => w.r0 * 0.92 * (1 + 0.4 * bulge((i * 3) / T3)), flat: fl, st: w.st, seed: k * 7 + 5, hot: (i) => heat((i * 3) / T3), wet: 1 - 0.8 * fl }); }
     if (n < 4) return;
     // (where it comes up out of the floor its first stretch climbs; where it leaves the hole it comes over the edge)
     const P = P0.slice(0, n + 1), Q = P.map((p, i) => at3(p, [0, 0, 1], R(i) * ((d0 ? -1.9 * clamp(1 - i / 16) ** 1.5 : -1.2 * clamp(1 - i / 7)) - 0.16 * fl)));

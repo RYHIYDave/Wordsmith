@@ -9,7 +9,7 @@ static var ONE_ARM := false
 
 const DIR := "res://assets/monsters/"
 ## (over his top as he stands (bars_by_figure.gd FLESH), by how much each of his moves is higher, game pixels)
-const HIGH := {"walk": 6.0, "off": 6.0, "swing": 6.0, "throw": 44.0}
+const HIGH := {"walk": 6.0, "off": 6.0, "swing": 6.0, "throw": 44.0, "rib": 40.0, "takes": 26.0, "burst": 60.0, "onback": 20.0, "puts": 44.0, "idle2": 23.0, "walk2": 23.0, "calls": 32.0, "shakes": 50.0, "slapL": 74.0, "slapR": 74.0, "idle1": 18.0, "walk1": 30.0, "leap": 70.0}
 const KEEP_MS := 1500
 static var _lists = null
 static var _moves = null
@@ -42,10 +42,17 @@ static func arm_ink() -> ShaderMaterial:
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
-	for l in ["idle", "off", "walk", "halt", "swing", "throw"]:
+	var ai = m.h2
+	var next: Array = ai.next_lists() if ai != null and ai.has_method("next_lists") else ["idle", "off", "walk", "halt", "swing", "throw"]
+	for l in next:
 		m.art.want(l, here)
+	if ai != null and "phase" in ai and ai.phase >= 3:
+		return
+	var one: bool = ai == null or not ai.has_method("on_one") or ai.on_one()
+	var second: bool = ai != null and "phase" in ai and ai.phase == 2
 	for turn in [PI / 4.0, -PI / 4.0]:
 		var f: Vector2 = m.face.rotated(turn)
 		var side: int = m.art.side_of(f.x, f.y)[0]
-		m.art.want("idle", side)
-		m.art.want("turnL" if turn < 0.0 else "turnR", side)
+		m.art.want(ai.stand_list() if ai != null and ai.has_method("stand_list") else "idle", side)
+		if one:
+			m.art.want(("turn1%s" if second else "turn%s") % ("L" if turn < 0.0 else "R"), side)
