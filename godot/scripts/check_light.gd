@@ -1,5 +1,6 @@
 ## THE LIGHT OF A LEVEL, LOOKED AT (`--only=lightlook --floor=14 --spots=hall:45,174;ward:44,61 --shots=<dir> --phone=1266x585 --touch=1`): bare pictures from each
-## place, nobody near him, with how many draw calls each took. `--clock=1`: how long a frame takes there too, over three seconds.
+## place, nobody near him, with how many draw calls each took. A third number after a place: so many seconds waited there first (a boss's scene gone by).
+## `--noboss=1`: his hall without him. `--clock=1`: how long a frame takes there too, over three seconds.
 extends "res://scripts/check_all_places.gd"
 
 
@@ -24,6 +25,11 @@ func run(M, hero, dir: String) -> void:
 	await M._wait(1.0)
 	if M.sight != null:
 		M.sight.see_all()
+	if M._arg("noboss") == "1":
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and m.boss:
+				M._monsters.list.erase(m)
+				m.queue_free()
 	for s in str(M._arg("spots")).split(";", false):
 		var name := s.get_slice(":", 0)
 		var p := s.get_slice(":", 1)
@@ -34,7 +40,11 @@ func run(M, hero, dir: String) -> void:
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.boss:
 				m.state = "sleep"
-		await M._wait(1.6)
+		# (nothing is drawn while it only waits; needs --fixed-fps)
+		RenderingServer.render_loop_enabled = false
+		await M._wait(1.2 + float(p.get_slice(",", 2) if p.get_slice_count(",") > 2 else 0.0))
+		RenderingServer.render_loop_enabled = true
+		await M._wait(0.4)
 		_calm()
 		_bare()
 		await _keep("%02d_%s" % [f, name])
