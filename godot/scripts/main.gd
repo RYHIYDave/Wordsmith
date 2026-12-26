@@ -2136,6 +2136,8 @@ func _ready() -> void:
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
 	if fresh.has("daily"):
+		# (floor 9 is the Pinewood on its days, whichever place else lies on it: boss_door.gd OWN_HALL)
+		BossDoor._halls("day")
 		daily = preload("res://scripts/daily/daily_run.gd").begin(self, int(fresh["daily"]))
 	hero.practice = practice
 	# (THE FIRST LEVELS: in play, for a test hero, and in their own check; a check of anything else has every move open)
@@ -7077,6 +7079,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "playjoin":
 		await load("res://scripts/check_play_join.gd").new().go(self, hero, dir)
 		return
+	# (EVERY BOSS OF THE TESTERS' LIST: --only=doorwalk: check_door_walk.gd)
+	if _arg("only") == "doorwalk":
+		await load("res://scripts/check_door_walk.gd").new().run(self, hero, dir)
 	# (EVERY PAGE OF THE GAME, PICTURED: --only=pageswalk: check_pages_walk.gd)
 	if _arg("only") == "pageswalk":
 		await load("res://scripts/check_pages_walk.gd").new().run(self, hero, dir)
