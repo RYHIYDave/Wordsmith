@@ -731,7 +731,7 @@ func _tips(m, a: Dictionary, dt: float, hero) -> void:
 		say(m, "censor_brush", 0.9, true)
 	if was < set_at and s >= set_at:
 		# THE BRUSH IS SET AGAINST ITS TEMPLE
-		Busts.live.tip(b, T["f"], _rolled_over.bind(m, hero, {"dmg": m._roll() * HARM * float(a["dmg"])}))
+		Busts.live.tip(b, T["f"], _rolled_over.bind(m, hero, {"dmg": m._roll() * HARM * float(a["dmg"])}), _runs_to.bind(m, hero))
 		T["p"] = peril(m, "sculp:rolls", b["at"], {"t": set_at - Busts.FLOOR, "dur": 9.0, "a": 12.0, "w": float(Busts.COL["r"]), "fx": T["f"].x, "fy": T["f"].y, "word": "", "no": randi(), "dmg": 0.0, "mv": "cens:rolls"})
 		stone(m, "cenb_hold", -3.0)
 		hero.kick(1.5)
@@ -739,6 +739,8 @@ func _tips(m, a: Dictionary, dt: float, hero) -> void:
 	if s > set_at and s < float(TIP["aims"]) and not T.has("on"):
 		_turns_it(m, hero, T, float(TIP["turns"]) * dt)
 		Busts.live.aim_roll(T["f"])
+		T["p"]["fx"] = T["f"].x
+		T["p"]["fy"] = T["f"].y
 		var far: float = FEET[-1][1]
 		for i in FEET.size() - 1:
 			if s >= float(FEET[i][0]) and s < float(FEET[i + 1][0]):
@@ -763,6 +765,14 @@ func _tips(m, a: Dictionary, dt: float, hero) -> void:
 		act["t"] = a["long"]
 
 
+## (the checks: how long after it strikes the floor a colossal head is `u` tiles from its block, and how far it has come; act2/censor_busts.gd COL)
+static func comes(u: float) -> float:
+	var C: Dictionary = Busts.COL
+	var a: float = C["more"]
+	var v: float = C["from"]
+	return float(C["stays"]) + (sqrt(v * v + 2.0 * a * maxf(0.0, u - 1.2)) - v) / a
+
+
 ## Its way turned after the hero, `most` degrees now; only as far as it can go, and he behind it.
 func _turns_it(m, hero, T: Dictionary, most: float) -> void:
 	var b: Dictionary = T["b"]
@@ -770,6 +780,13 @@ func _turns_it(m, hero, T: Dictionary, most: float) -> void:
 	var f: Vector2 = (T["f"] as Vector2).rotated(clampf((T["f"] as Vector2).angle_to(want), -deg_to_rad(most), deg_to_rad(most)))
 	if float(Busts.live.way_of(b, f)[1]) <= 9.0 and _leans_at(m, b, f) != Vector2.INF:
 		T["f"] = f
+
+
+## Where the hero will be when it is there (censor_busts.gd _step_roll turns it after him while it is slow).
+func _runs_to(c: Dictionary, m, hero):
+	if not is_instance_valid(m) or m.dead or not hero.alive:
+		return null
+	return _will_be(hero, minf(1.0, hero.world.distance_to(c["at"]) / 8.0))
 
 
 ## It has met the hero: once, with all it weighs; he is thrown out of its way.
@@ -916,7 +933,7 @@ func _loose(m, hero) -> void:
 
 # --- SMALL HEADS FLY ---
 
-## From behind what he can do it: {who: their busts, at: where he stands, g}, or {who: [], bits: pieces that lie, at, g: -1}, what he has broken already; {}: none.
+## From behind what he can do it: {who: their busts, at: where he stands, g}; {}: none. (What he had broken already he swept up too, from where it lay: that was a handful of pebbles.)
 func _roll_from(m, hero) -> Dictionary:
 	if not Busts.here():
 		return {}
@@ -952,14 +969,6 @@ func _roll_from(m, hero) -> Dictionary:
 			most = k
 			W.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(hero.world) < (y["at"] as Vector2).distance_squared_to(hero.world))
 			best = {"who": W.slice(0, n), "at": at, "g": g}
-	for q in Busts.live.heaps():
-		var at := _behind(m, hero, q[0])
-		if at == Vector2.INF:
-			continue
-		var k: float = minf(float(ROLL["most"]), q[1].size()) * 1.3 - at.distance_to(m.world) * go - absf(hero.world.distance_to(q[0]) - way_off) * dear + randf() * 0.6 - 7.0
-		if k > most:
-			most = k
-			best = {"who": [], "bits": q[1].slice(0, int(ROLL["most"])), "at": at, "g": -1}
 	return best
 
 
@@ -1072,7 +1081,7 @@ func _aim_heads(m, R: Dictionary, hero) -> void:
 		var own: Vector2 = (at + side * float(ROLL["gap"]) * (i - mid) - b["at"]).normalized()
 		var o: Vector2 = b["at"] + own * 0.4
 		var long := 0.0
-		while long < 13.0 and is_open(m, o + own * long):
+		while long < minf(13.0, float(R["fast"]) * Busts.BOUNCED + 0.6) and is_open(m, o + own * long):
 			long += 0.25
 		# (as far as the first thing that stands in it, not of their own group)
 		for q in Busts.live.along(o, own, long, 0.5):
@@ -1122,7 +1131,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 		Busts.live._splinters(b["at"], z - 0.3, f, 6)
 		Busts.live._dust(b["at"], f, 2)
 		Busts.live.crown_off(who, b["at"], z + 0.3, f.rotated(randf_range(0.7, 1.2) * (1.0 if i % 2 else -1.0)))
-		Busts.live.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.12, "z": z, "v": f * float(R["fast"]) * randf_range(0.96, 1.06), "vz": randf_range(0.6, 1.5), "bounces": 9, "lasts": false, "springs": 0.46, "keeps": 0.9, "drag": 0.34, "ink": true,
+		Busts.live.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.12, "z": z, "v": f * float(R["fast"]) * randf_range(0.96, 1.06), "vz": randf_range(0.6, 1.5), "bounces": 2, "lasts": false, "springs": 0.46, "keeps": 0.9, "drag": 0.34, "ink": true,
 			"past": past, "by": "head", "wait": 0.035 * i, "harm": _head_meets.bind(m, hero, lane, volley), "broke": _lane_over.bind(lane)})
 	act["laid"] = []
 
@@ -1278,7 +1287,7 @@ func _riding(m, a: Dictionary, dt: float, hero) -> void:
 			if was < hit and s >= hit:
 				# (the brush goes into the stone)
 				hero.kick(4.0)
-				say(m, "censor_ink", 0.9)
+				stone(m, "cenb_drive")
 				if Busts.here():
 					Busts.live._splinters(m.world + L["f"] * 0.9, 0.05, L["f"], 7)
 			if s >= float(act["warn"]):
@@ -1287,7 +1296,10 @@ func _riding(m, a: Dictionary, dt: float, hero) -> void:
 				act["on"] = 0.0
 				if held != null:
 					held["glow"] = GLOWS
-				say(m, "censor_line", 1.0)
+				stone(m, "cenb_ride")
+				if m.mgr.sfx.last_player != null:
+					# (as long as he rides)
+					m.mgr.sfx.last_player.pitch_scale = clampf(0.92 / (float(L["a"]) / float(RIDE["fast"]) + 0.12), 0.85, 1.15)
 				hero.kick(5.0)
 				_great()
 		2:
@@ -1307,7 +1319,7 @@ func _riding(m, a: Dictionary, dt: float, hero) -> void:
 				p["over"] = p["t"]
 				hero.kick(3.0)
 				# (the wake comes down behind him)
-				later(0.3, stone.bind(m, "cenb_splash", 2.0))
+				later(0.3, stone.bind(m, "cenb_wake"))
 		3:
 			# (he stands, the brush still down, while the wake falls behind him)
 			_pic(m, "brace", 1.0 + minf(0.18, s))

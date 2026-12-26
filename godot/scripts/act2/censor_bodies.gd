@@ -214,6 +214,8 @@ func step(m, dt: float, hero) -> void:
 		_wet_for += dt
 		if _wet_for > 0.25:
 			_now("dry")
+			if boss.h2.has_method("stone"):
+				boss.h2.later(maxf(0.0, DRIES - 0.86), boss.h2.stone.bind(boss, "cenb_dry"))
 			m.r = 0.0
 			count("dried")
 	else:

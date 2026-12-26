@@ -101,6 +101,13 @@ func _sculp_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array)
 				# (that he saw as the brush went back)
 				dangers[-1]["born"] = t - float(A["s"])
 			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.3, "f1": float(p["a"]) + 0.4, "l0": -0.62 - PAD, "l1": 0.62 + PAD, "len": warn + u / float(p.get("fast", CensSculp.ROLL["speed"])), "until": t + warn + 1.5, "label": "head"}, t, dangers, warned)
+		"sculp:rolls":
+			# (a colossal head: seen as he leans on it; where it leans it will go, all across the hall)
+			_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool:
+				var g := Vector2(p["fx"], p["fy"])
+				var d: Vector2 = q - o
+				return d.dot(g) > float(p.get("front", 0.0)) - 0.5 and d.dot(g) < float(p["a"]) and absf(d.cross(g)) < float(p["w"]) + 0.26 + PAD,
+				"len": warn + CensSculp.comes(u), "until": t + warn + 2.6, "label": "colossal head"}, t, dangers, warned)
 		"sculp:ride":
 			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.6 - PAD, "f1": float(p["a"]) + 0.5, "l0": -float(p["w"]) - 0.25 - PAD, "l1": float(p["w"]) + 0.25 + PAD, "len": warn + u / float(CensSculp.RIDE["fast"]), "until": t + warn + float(p["a"]) / float(CensSculp.RIDE["fast"]) + 0.2, "label": "ride"}, t, dangers, warned)
 

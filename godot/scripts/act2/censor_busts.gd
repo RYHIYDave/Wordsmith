@@ -646,12 +646,12 @@ func behead(b: Dictionary) -> int:
 ## THEIR SOUNDS (docs/audit/2026-12-26/sounds/censor_busts/HOW.md, each as loud as it was made): [which, how much more, no two within, no more of them in a second].
 const SOUNDS := {
 	"breaks": ["cenb_break", 0.0, 0.45, 2],
-	"great": ["cenb_great", -2.0, 2.0, 1],
+	"great": ["cenb_hold", 0.0, 1.0, 1],
 	"lands": ["cenb_land", 0.0, 0.16, 2],
 	"bits": ["cenb_land", -5.0, 0.2, 1, 3.0],
 	"cracks": ["cenb_break", -6.0, 2.5, 1],
 	"crown": ["cenb_spin", 0.0, 14.0, 1],
-	"sign": ["cenb_crack", 0.0, 0.3, 2],
+	"sign": ["cenb_tremble", 0.0, 0.3, 2],
 	"heads": ["cenb_row", 0.0, 0.5, 1],
 	"hit": ["cenb_hit", 0.0, 0.07, 2, 1.5],
 	"rolls": ["cenb_roll", 0.0, 0.1, 1, 1.5],
@@ -722,12 +722,14 @@ func _step_heads(dt: float) -> void:
 
 
 const HEAD_R := 0.28
-## A HEAD HE HAS SWEPT UP: so much larger than on its column (tools/censor_busts_bake.ts ROLL); it falls like what it weighs, comes in THREE LOW BOUNCES, so fast up from each, and rolls; and turns over
-## once in so many tiles, so that its face is seen to come round, twice, before it is at him.
+## A SMALL HEAD HE HAS SWEPT AT THE HERO: so much larger than on its column (tools/censor_busts_bake.ts ROLL); it falls like what it weighs, comes in TWO BOUNCES, so fast up from each, and bursts where it comes
+## down the third time; and turns over once in so many tiles, slowly, so that one sees a face.
 const ROLL := 1.5
 const HEAVY := 40.0
-const UPS := [4.3, 3.3, 2.3]
-const ROUND_IN := 2.8
+const UPS := [6.2, 4.8]
+const ROUND_IN := 4.6
+## (how long all of that takes, seconds: so far it comes)
+const BOUNCED := 0.82
 ## (which of its twelve turns a whole one lies still in, for each of the eight ways it may have rolled: on its side or its back, its face to be seen)
 const RESTS := [10, 10, 10, 3, 2, 2, 2, 9]
 func _step_head(h: Dictionary, dt: float) -> bool:
@@ -825,8 +827,9 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 # --- A COLOSSAL HEAD ROLLS ---
 
 ## HOW IT GOES (tiles, seconds, degrees): `r` round (it strikes who comes so near its middle); it goes round once in `round` tiles; his heaves rock it (`tip`: when, how far); so long after it strikes the floor
-## it lies there, all its weight; then so fast from the first, so much faster each second, and no faster than that; off the wall it comes back so far round, and rocks.
-const COL := {"r": 0.62, "round": 3.9, "stays": 0.1, "from": 2.0, "more": 8.5, "most": 9.4, "back": [120.0, 480.0], "backs": 0.78, "rocks": 0.98}
+## it lies there, all its weight; then so fast from the first, so much faster each second, and no faster than that; off the wall it comes back so far round, and rocks. WHILE IT IS SLOW IT TURNS AFTER THE
+## HERO (`follows`, degrees a second); `set` seconds before it is at him it goes straight on: who runs early is followed, who waits for it and rolls is out of its way.
+const COL := {"r": 0.62, "round": 3.9, "stays": 0.1, "from": 2.0, "more": 8.5, "most": 9.4, "back": [120.0, 480.0], "backs": 0.78, "rocks": 0.98, "follows": 60.0, "set": 0.6}
 ## (seconds into his lean: src/art/censor_anew_moves.ts LEAN_T; how far it has gone over by then)
 const TIPS := [[0.34, 0.0], [0.5, 0.0], [0.62, 4.0], [0.74, 2.0], [0.84, 2.0], [0.98, 7.0], [1.12, 5.6], [1.3, 7.5]]
 const GIVES := 1.3
@@ -853,7 +856,7 @@ func way_of(b: Dictionary, f: Vector2) -> Array:
 
 
 ## HE HAS SET HIS BRUSH AGAINST IT: from now on it rocks as he heaves (`t`: seconds into his lean), till it goes. `harm`: asked with it wherever it is.
-func tip(b: Dictionary, f: Vector2, harm: Callable) -> void:
+func tip(b: Dictionary, f: Vector2, harm: Callable, seek := Callable()) -> void:
 	if rolls != null or not b["great"] or int(b["is"]) != WHOLE or b.has("lies"):
 		return
 	var s := Sprite2D.new()
@@ -866,7 +869,7 @@ func tip(b: Dictionary, f: Vector2, harm: Callable) -> void:
 	b["eyes"] = 0.0
 	b["eyes_to"] = 0.0
 	_pic(b)
-	rolls = {"b": b, "i": int(b["i"]), "f": f, "w": way_of(b, f)[0], "at": b["at"], "z": float(b["h"]), "deg": 0.0, "ph": 0, "t": 0.34, "v": 0.0, "node": s, "harm": harm, "went": 0.0, "beat": 0, "print": 0, "ratio": 360.0 / float(COL["round"]), "struck": false}
+	rolls = {"b": b, "i": int(b["i"]), "f": f, "w": way_of(b, f)[0], "at": b["at"], "z": float(b["h"]), "deg": 0.0, "ph": 0, "t": 0.34, "v": 0.0, "node": s, "harm": harm, "seek": seek, "went": 0.0, "beat": 0, "print": 0, "ratio": 360.0 / float(COL["round"]), "struck": false}
 	tell_light()
 	_show_roll()
 
@@ -968,15 +971,22 @@ func _step_roll(dt: float) -> void:
 					c["from"] = c["at"]
 					c["deg0"] = c["deg"]
 					rolled += 1
-					# (so far round, all in all, that it comes over the wall as it must to lie down well)
-					c["rest"] = told["col"]["of"][str(c["i"])]["rest"][int(c["w"])]
-					var long: float = roll_long(c["at"], f, b)
-					var end: float = float(c["deg0"]) + long * float(c["ratio"])
-					var over := fposmod(end - float(c["rest"][0]) - 200.0 + 180.0, 360.0) - 180.0
-					c["ratio"] = float(c["ratio"]) * clampf((end - over - float(c["deg0"])) / maxf(1.0, end - float(c["deg0"])), 0.9, 1.1)
 					_lands(c["at"] + f * 0.15, f, 1.0)
 		1:
 			# IT ROLLS: it lies there a moment, all its weight; slow; then fast
+			if not c.has("rest"):
+				var to_him = (c["seek"] as Callable).call(c) if (c["seek"] as Callable).is_valid() else null
+				var ahead: float = ((to_him as Vector2) - c["at"]).dot(f) if to_him != null else 0.0
+				if to_him != null and ahead > 0.6 and ahead / maxf(3.0, float(c["v"]) + 1.6) > float(COL["set"]):
+					var turn := f.angle_to((to_him as Vector2) - c["at"])
+					var g := f.rotated(clampf(turn, -deg_to_rad(float(COL["follows"])) * dt, deg_to_rad(float(COL["follows"])) * dt))
+					var w := way_of(b, g)
+					if float(w[1]) <= 8.0:
+						f = g
+						c["f"] = f
+						c["w"] = w[0]
+				else:
+					_sets(c, f, b)
 			var v: float = 0.0 if t < float(COL["stays"]) else minf(float(COL["most"]), float(COL["from"]) + float(COL["more"]) * (t - float(COL["stays"])))
 			# (a head is no ball: over neck and beard it heaves itself, and falls faster off them)
 			v *= 1.0 + 0.2 * sin(deg_to_rad(float(c["deg"]) - 15.0)) * (1.0 - 0.4 * v / float(COL["most"]))
@@ -1005,6 +1015,8 @@ func _step_roll(dt: float) -> void:
 					_flat(q, f)
 			if at_wall or hits_one != null:
 				# THE WALL
+				if not c.has("rest"):
+					_sets(c, f, b)
 				c["ph"] = 2
 				c["t"] = 0.0
 				c["deg1"] = c["deg"]
@@ -1076,6 +1088,15 @@ func _step_roll(dt: float) -> void:
 		c["struck"] = true
 	_push(c["at"], float(COL["r"]) + 0.1, dt * 2.0)
 	_show_roll()
+
+
+## IT GOES STRAIGHT ON from here: and it goes round so far, all in all, that it comes to the wall as it must to lie down well.
+func _sets(c: Dictionary, f: Vector2, b: Dictionary) -> void:
+	c["rest"] = told["col"]["of"][str(c["i"])]["rest"][int(c["w"])]
+	var long: float = roll_long(c["at"], f, b)
+	var end: float = float(c["deg"]) + long * float(c["ratio"])
+	var over := fposmod(end - float(c["rest"][0]) - 200.0 + 180.0, 360.0) - 180.0
+	c["ratio"] = float(c["ratio"]) * clampf((end - over - float(c["deg"])) / maxf(1.0, end - float(c["deg"])), 0.88, 1.12)
 
 
 ## All its weight comes down: the flags break wide, stones jump, the picture with them.

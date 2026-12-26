@@ -48,7 +48,17 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 			if float(p["dur"]) < 0.0 or not _here(p) or not Busts.here() or (t > 0.1 and Busts.live.rolls == null):
 				return false
 			if Busts.live.rolls != null and t >= 0.0:
-				p["front"] = ((Busts.live.rolls["at"] as Vector2) - Vector2(p["x"], p["y"])).dot(Vector2(p["fx"], p["fy"])) if int(Busts.live.rolls["ph"]) <= 1 else 99.0
+				# (where it is, and whither: the line it is on now, told back to where it would have begun)
+				var c: Dictionary = Busts.live.rolls
+				var f: Vector2 = c["f"]
+				if int(c["ph"]) <= 1:
+					p["front"] = maxf(1.0, float(p.get("front", 0.0)) + float(c["v"]) * _dt)
+					p["x"] = c["at"].x - f.x * float(p["front"])
+					p["y"] = c["at"].y - f.y * float(p["front"])
+					p["fx"] = f.x
+					p["fy"] = f.y
+				else:
+					p["front"] = 99.0
 		"sculp:lane":
 			if float(p["dur"]) < 0.0 or (t < 0.0 and (not _here(p) or p["src"].dead)) or (p.has("over") and t > float(p["over"]) + LANE_GOES):
 				return false

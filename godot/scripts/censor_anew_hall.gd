@@ -19,7 +19,7 @@ const Iso := preload("res://scripts/iso.gd")
 const INK := "res://assets/monsters/censor_anew_ink.png"
 const NIGHT := Color(0.5, 0.55, 0.78)
 ## IN THE LIGHT (censor_anew.gd IN_LIGHT): the dark of his hall is WET SLATE: what the day's shade is multiplied by there; and one who stands in it.
-const SLATE := Color(0.97, 1.07, 1.22)
+const SLATE := Color(1.03, 1.18, 1.42)
 const STANDS_IN := Color(0.9, 0.95, 1.12)
 const LIGHTS := "res://assets/monsters/censor_anew_lights.png"
 var m

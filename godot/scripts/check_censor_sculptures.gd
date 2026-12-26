@@ -972,6 +972,13 @@ func _hot(p: Vector2, soon: float, lying := true) -> bool:
 			return true
 	for q in M._monsters.perils.list:
 		var a1 := str(q.get("a1", ""))
+		if a1 == "sculp:rolls":
+			# (a colossal head: out of its way while there is time)
+			var g := Vector2(q["fx"], q["fy"])
+			var d: Vector2 = p - Vector2(q["x"], q["y"])
+			if absf(d.cross(g)) < float(q["w"]) + 0.4 and d.dot(g) > float(q.get("front", 0.0)) - 0.6 and d.dot(g) < float(q["a"]) and _minds(q) and Sculp.comes(d.dot(g)) - float(q["t"]) < maxf(soon, 0.1) + 0.35:
+				return true
+			continue
 		if not a1 in ["sculp:lane", "sculp:ride", "cens:stroke"]:
 			continue
 		var o := Vector2(q["x"], q["y"])
@@ -1031,7 +1038,7 @@ func _rolls(gap: float) -> bool:
 	var p: Vector2 = h.world
 	for q in M._monsters.perils.list:
 		var a1 := str(q.get("a1", ""))
-		if not a1 in ["sculp:lane", "sculp:ride", "cens:stroke"] or q.has("calm") or not _minds(q):
+		if not a1 in ["sculp:lane", "sculp:ride", "cens:stroke", "sculp:rolls"] or q.has("calm") or (a1 != "sculp:rolls" and not _minds(q)):
 			continue
 		var o := Vector2(q["x"], q["y"])
 		var f := Vector2(q["fx"], q["fy"])
@@ -1040,7 +1047,7 @@ func _rolls(gap: float) -> bool:
 		var half: float = 0.6 if a1 == "sculp:lane" else float(q["w"]) + 0.22
 		if u < -0.5 or u > float(q["a"]) + 0.3 or absf(v) > half:
 			continue
-		var left: float = -float(q["t"]) + (u / float(q.get("fast", Sculp.ROLL["speed"])) if a1 == "sculp:lane" else (maxf(0.0, u - float(q.get("front", 0.0))) / float(Sculp.RIDE["fast"]) if a1 == "sculp:ride" else 0.0))
+		var left: float = -float(q["t"]) + (Sculp.comes(u) if a1 == "sculp:rolls" else u / float(q.get("fast", Sculp.ROLL["speed"])) if a1 == "sculp:lane" else (maxf(0.0, u - float(q.get("front", 0.0))) / float(Sculp.RIDE["fast"]) if a1 == "sculp:ride" else 0.0))
 		if left > 0.3 or left < 0.02:
 			continue
 		var best := Vector2.ZERO
