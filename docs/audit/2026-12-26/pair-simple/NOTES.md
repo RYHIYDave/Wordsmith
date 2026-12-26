@@ -9,7 +9,7 @@ They are the game's own since 26 December: `godot/scripts/anew.gd` DONE has "pai
   animal's build or stand `tools/pair_shadows.ts` (their shadows on the washing on the way there).
 - Played by `godot/scripts/act2/pair/`: duet.gd (the whole fight), beast.gd, lobster.gd, crane.gd, yard.gd (washing, baskets, puddles), dents.gd (the paving pressed down where a blow landed), burst.gd (what flies);
   `boss_cines/scraper_anew.gd` (they come in); `millrace_anew.gd _light_one` (their pale short shades).
-- Checked by `check_pair_simple.gd` (`--only=pairsimple --what=moves|stills|signs|anywhere|ends|entrance|halfway`), whole fights by `check_from_far.gd` (`--only=fromfar --boss=scraper --near=1|0 --cls=...`).
+- Checked by `check_pair_simple.gd` (`--only=pairsimple --what=moves|held|stills|signs|anywhere|ends|entrance|halfway`), whole fights by `check_from_far.gd` (`--only=fromfar --boss=scraper --near=1|0 --cls=...`).
 
 ## What nobody else knows
 - WHO WAITS (`_waits`, `_standoff`, `_good_spot`) decides how readable the fight is, more than any move. Three things made it a muddle: a landing place that was forgotten at once, so that she flew twice; her place
@@ -20,10 +20,13 @@ They are the game's own since 26 December: `godot/scripts/anew.gd` DONE has "pai
   views, so the lists `crash`, `back`, `right` and `die` have a pose of their own from half of them; duet.gd `_belly_way` lays his shadow on the same side. The list is still called `back`, the sound `on_back`.
 - A BOSS CARRIES TWO RANDOM WORDS in the portal run. With Volatile the game lays its red disc where it dies (monster.gd, `perils.warn`), as at every boss's death; the films carry no words and do not show it.
 - THE FINGER ROUND THE HERO'S WAIST is a picture of its own for each of the claw's (lists `f_lift`, `f_hold`), slimmer than the claw's own finger and always on our side: as thick as that, it hid him.
+- WHOEVER HANGS IN THE CLAW is drawn before the one who holds him, from every side: his depth is set LAST in duet.gd `step` (`_run` sets every depth back) and by half a tile (his own place comes a picture later).
+  From six of the eight sides it looks right without that. `--what=held` pictures all eight, held and dropping out.
+- WHO FALLS LAST ALWAYS FALLS LYING OR STUCK (`rages_yet`), so an end begins from there: beast.gd `ends_from` (`--what=ends --down=1`).
 - A DENT is the picture of the floor laid again sett by sett (dents.gd); it takes one copy of the screen while it is there, as the trembling stones do (room_signs.gd). Straw and earth do not break: told by their colour.
-- Film takes: a seed repeats itself up to about 50 s; how quick the hand is changes more than the seed. A take without pictures is not the same fight.
+- Film takes: a seed repeats itself for about 20 s; after that every take is another fight, with the same seed too. Send four, take the best. A take without pictures is not the same fight.
 - The checks' hand has the Gunslinger, but not her strength (12 to 21 a second against the Ranger's 108): her fights there say nothing.
 
 ## Tools beside this file (`PAIR_TMP=<dir>`)
-`tools/both.sh` whole fights from both distances and their numbers; `tools/seeds.sh` the films' fights without pictures; `tools/takes.sh <tag> "pair:2:0.6 pair-far:17:0.65"` films, four at a time, eight minutes;
+`tools/both.sh` whole fights from both distances and their numbers; `tools/seeds.sh` the films' fights without pictures; `tools/takes.sh <tag> "pair:23:0.62:whirls=3 pair-far:21:0.65"` films, four at a time, eight minutes;
 `tools/table.py <run.log>` the moves second by second; `tools/every.py`, `tools/two.py` pages of a film.
