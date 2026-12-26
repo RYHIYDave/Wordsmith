@@ -16,7 +16,7 @@ const WHO := {
 	"necromancer": 0.75, "assassin": 0.92, "cannoneer": 0.73, "gladiator": 0.81, "cleric": 0.81, "spellslinger": 0.88,
 }
 
-## (where the common row does not fit one fight, its own number for that hero)
+## (where the common row does not fit one fight, its own number for that hero; `wolf_lake`: the Mist Wolf on his frozen lake: act1/wolf_hunt.gd life_row)
 const HIS_OWN := {
 	"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05},
 	"censor": {"assassin": 0.45, "gladiator": 0.36},
@@ -28,6 +28,7 @@ const HIS_OWN := {
 	"wordsmith": {"warrior": 1.05, "brawler": 0.76, "assassin": 1.04, "gladiator": 0.63, "cleric": 0.94, "ranger": 1.43, "mage": 1.28, "warlock": 0.86, "tinkerer": 0.64, "necromancer": 0.3, "cannoneer": 0.65, "spellslinger": 0.79},
 	"cantor": {"warrior": 1.15, "ranger": 0.72, "tinkerer": 0.52, "warlock": 1.25, "spellslinger": 0.8, "brawler": 0.82},
 	"chieftain_hall": {"warrior": 1.1, "brawler": 0.8, "gladiator": 0.7, "assassin": 1.13, "necromancer": 0.71, "cleric": 0.87, "ranger": 0.42, "mage": 0.81, "warlock": 0.53, "tinkerer": 0.4, "cannoneer": 0.44, "spellslinger": 0.42},
+	"wolf_lake": {"warrior": 0.49, "ranger": 0.39, "mage": 0.6, "warlock": 0.72, "tinkerer": 0.37, "brawler": 0.85, "necromancer": 0.51, "assassin": 0.52, "cleric": 0.81, "cannoneer": 0.55, "gladiator": 0.55, "spellslinger": 0.62},
 }
 
 
@@ -41,7 +42,7 @@ const FIGHT := {
 	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.5, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
 	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [0.46, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
 	"prince": [0.68, 0.8], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0], "ratking": [1.55, 0.9],
-	"chieftain_hall": [0.82, 1.0],
+	"chieftain_hall": [0.82, 1.0], "wolf_lake": [4.4, 1.0],
 }
 static var _tried = null
 
@@ -59,8 +60,12 @@ static func of(hero, name := "") -> float:
 
 
 static func lay_on(m, name: String) -> void:
-	var F := fight_k(name)
-	var k := of(m.mgr.hero if m.mgr != null else null, name) * float(F[0])
+	# (one fight of his in one place, another in another: each its own row)
+	var row: String = m.h2.life_row() if m.h2 != null and m.h2.has_method("life_row") else name
+	if name == "chieftain" and preload("res://scripts/jungle/troll_city.gd").ON:
+		row = "chieftain_hall"
+	var F := fight_k(row)
+	var k := of(m.mgr.hero if m.mgr != null else null, row) * float(F[0])
 	if k != 1.0:
 		m.max_life = maxf(1.0, roundf(m.max_life * k))
 		m.life = m.max_life

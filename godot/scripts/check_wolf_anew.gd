@@ -5,6 +5,9 @@
 ##   `--what=numbers` whole fights reckoned, nothing drawn (`--cls=a,b --hands=mid,never,far --n=12 --seed=`): WOLFNUM lines, one a fight, and one a hero
 ##   `--what=film`   one whole run for a film: he walks in, its arrival, the fight with a middling hand, its end (`--frames= --sounds=<file> --cls=
 ##     --seed= --end=9`; `--music=1`: the same run again, only its music heard)
+##   `--what=page`   the moments of its drawn page (docs/audit/2026-12-23/wolf-fight/) staged one by one, bare: `--pose=walk,lane,wake,snap,tumble,ring,found,howl,
+##     wave,lee,leg,deep,trench,end` (left out: all), and its signs at half their warning (`sign_snap,sign_leap,sign_wave,sign_leg`)
+##   `--what=arrive` its arrival, bare, a picture at each of the seconds SEEN says
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints WOLFFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame WOLFFIGHT WALKS IN says, the sound from --write-movie
 extends RefCounted
@@ -35,7 +38,7 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	_season()
-	M.go_to("floor9", "down")
+	M.go_to(_where(), "down")
 	await M._wait(1.5)
 	h = M.hero
 	for m in M._monsters.list:
@@ -69,8 +72,17 @@ func run(main, hero, d: String) -> void:
 			await _film()
 		"still":
 			await _held_still()
+		"page":
+			await _page()
+		"arrive":
+			await _arrives()
 		_:
 			await _poses()
+
+
+## Its floor: the glade, or its frozen lake.
+func _where() -> String:
+	return "wolf_lake" if load("res://scripts/snow/wolf_lake.gd").WOLF_ICE else "floor9"
 
 
 func _snap(name: String) -> void:
@@ -107,6 +119,14 @@ func _alone() -> void:
 		if p["kind"] == "chest" and Vector2(p["x"], p["y"]).distance_to(boss.world) < 14.0:
 			p["state"] = 1
 			var c := Iso.to_screen(p["x"], p["y"])
+			# (its shadow too, on a floor painted anew)
+			if M.prison_anew != null:
+				for q in M.prison_anew._movers.values():
+					if q["shadow"] != null and is_instance_valid(q["shadow"]) and (q["at"] as Vector2).distance_to(Vector2(p["x"], p["y"])) < 0.9:
+						q["shadow"].visible = false
+						for step in q["steps"]:
+							for node in step:
+								node.modulate.a = 0.0
 			for node in M.look.stands.get_children():
 				if node is Sprite2D and node.texture != null and node.visible:
 					var sz: Vector2 = (node.region_rect.size if node.region_enabled else node.texture.get_size()) * node.scale
@@ -215,7 +235,7 @@ func _as(cls: String) -> void:
 		M.set_class(cls, true)
 		Save.restore_run(M, M.trial_run(cls, 9))
 		M.loot.derive()
-		M.go_to("floor9", "down")
+		M.go_to(_where(), "down")
 		await M._wait(1.0)
 		h = M.hero
 	boss = null
@@ -302,7 +322,7 @@ func _begin(cls: String) -> void:
 		M.set_class(cls, true)
 		Save.restore_run(M, M.trial_run(cls, 9))
 		M.loot.derive()
-		M.go_to("floor9", "down")
+		M.go_to(_where(), "down")
 		await M._wait(1.0)
 		h = M.hero
 		boss = null
@@ -339,6 +359,9 @@ func _begin(cls: String) -> void:
 
 
 var _hand := "mid"
+var _plainly := false
+var _spins := 0
+var _spun := 0.0
 var _most := 0.0
 var _flasks := 0
 var _least := 1.0
@@ -363,6 +386,8 @@ func _one(secs: float, says: bool) -> Dictionary:
 	_near = 1.7 if cls == "brawler" else _near + boss.r
 	var has: float = h.life + h.barrier
 	_most = 0.0
+	_spins = 0
+	_spun = 0.0
 	_flasks = 0
 	_least = 1.0
 	_by = {}
@@ -372,7 +397,9 @@ func _one(secs: float, says: bool) -> Dictionary:
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
 		await _frame()
 		t += M.get_process_delta_time()
-		h.mana = h.max_mana
+		# (`--mana=1`: only what he truly has)
+		if M._arg("mana") != "1":
+			h.mana = h.max_mana
 		var now: float = h.life + h.barrier
 		_most = maxf(_most, (has - now) / (h.max_life + h.max_barrier))
 		has = now
@@ -394,6 +421,10 @@ func _one(secs: float, says: bool) -> Dictionary:
 				if _to_mid and W.now == "leg" and W.tally["leg"][1] == 0:
 					_mind = "late"
 			_mind2 = randf()
+			# (for a film: once he does not find the eye in its second half, so that both its leaps are seen)
+			if _plainly and was == "ring" and W._twice(boss) and W.tally["again"][0] == 0:
+				_mind = "late"
+				_mind2 = 0.3
 			_wrong = randi() % 6
 			if says:
 				print("WOLFPLAY   %.1f s: %s (%s); fog under it %.2f; its life %d, the hero's %d" % [t, was, W.now, W.fog_at(boss.world), boss.life, h.life])
@@ -403,6 +434,16 @@ func _one(secs: float, says: bool) -> Dictionary:
 			_think_never(t, far)
 		else:
 			_think(t, far)
+		# (in a film his everyday swing, and his whirl twice, no more: when he has thrown it out of its ring, or at last)
+		if _plainly and h.auto_whirl:
+			if _spins >= 2 or _spun > 3.8 or W.ph != "tumble" or W.now != "ring" and boss.life > boss.max_life * 0.3:
+				h.auto_whirl = false
+				h.auto_attack = true
+			else:
+				_spun += M.get_process_delta_time()
+		if _plainly and not h.auto_whirl and _spun > 0.0:
+			_spins += 1
+			_spun = 0.0
 		# (she whistles for her Golem, and now and then for its big shot: without a stop, it would cut off every throw of hers)
 		if h.cls == "tinkerer":
 			h.auto_whirl = fmod(t, 5.0) < 0.1 and W.ph != "haul"
@@ -426,7 +467,7 @@ func _held_still() -> void:
 	for cls in str(M._arg("cls")).split(","):
 		await _begin(cls)
 		h.unhurt = true
-		for off in [1.3, 1.9, 2.4, 3.4, 4.6]:
+		for off in ([1.3, 1.9, 2.4, 3.4, 4.6] if M._arg("offs") == "" else Array(str(M._arg("offs")).split(",")).map(func(q): return float(q))):
 			for both in [false, true]:
 				var stand: Vector2 = boss.h2.ground.home
 				boss.life = boss.max_life
@@ -450,6 +491,9 @@ func _numbers() -> void:
 	for cls in str(M._arg("cls")).split(","):
 		for hand in (str(M._arg("hands")).split(",") if M._arg("hands") != "" else ["mid", "never"]):
 			_hand = hand
+			# (`--plain=1`: the hand of the films)
+			_plainly = M._arg("plain") == "1"
+			_to_mid = _plainly and hand != "far"
 			var ts: Array = []
 			var fell := 0
 			var late := 0
@@ -493,7 +537,7 @@ func _think_never(t: float, far: bool) -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_whirl = false
 	h.auto_attack = false
-	if W.ph in ["under", "ring", "away"] or W.ph == "cry" and not far:
+	if W.ph in ["under", "ring", "away", "again"] or W.ph == "cry" and not far:
 		return
 	h._turn(d.normalized())
 	if d.length() > _near and W.ph != "haul":
@@ -503,7 +547,7 @@ func _think_never(t: float, far: bool) -> void:
 
 
 func _keep_off(d: Vector2) -> void:
-	# (six tiles off, whatever comes; round the glade, not into the trees)
+	# (six tiles off, whatever comes; round the glade, not into the trees: as far as his arrows go)
 	if d.length() >= 5.6:
 		return
 	var best := Vector2.ZERO
@@ -571,16 +615,19 @@ func _think(t: float, far: bool) -> void:
 					_go(d)
 		"ring":
 			# (he sees which of them blinks, or takes another for it first)
+			# (and one time in six he does not find it before it springs)
 			if W.pt < 1.9:
 				return
-			var i: int = W.it_is if _mind2 < 0.62 or W.pt > 3.1 else _wrong
+			var i: int = W.it_is if (_mind2 < 0.62 or W.pt > 3.1) and (_mind != "late" or _mind2 > 0.68) else _wrong
 			var e: Vector2 = W.eyes[i]["at"] - h.world
 			h._turn(e.normalized())
 			if e.length() > _near and _hand != "far":
 				_go(e)
 			h.auto_attack = e.length() < _near + 0.6 or _hand == "far"
 		"leap":
-			if _mind == "aside" or _mind == "wait" and _mind2 < 0.5:
+			if _mind == "late" and (not W.second or _mind2 < 0.5):
+				pass
+			elif _mind == "aside" or _mind == "wait" and _mind2 < 0.5:
 				_go(d.orthogonal())
 			else:
 				h._turn(d.normalized())
@@ -601,7 +648,27 @@ func _think(t: float, far: bool) -> void:
 				_go(d.orthogonal())
 			elif d.length() > _near:
 				_go(d)
-			h.auto_attack = _mind != "late" or W.pt > 0.4
+			# (who keeps away and steps aside does only that, and shoots when it has gone by)
+			h.auto_attack = _mind == "wait" or W.pt > 0.4 or _mind == "aside" and _hand != "far"
+		"winded":
+			# (it stands there winded: at it, or shot)
+			h._turn(d.normalized())
+			if d.length() > _near:
+				_go(d)
+			h.auto_attack = d.length() < _near + 0.6
+			h.auto_whirl = h.auto_attack and h.cls == "warrior"
+		"again":
+			# (it is behind him now: one in two sees the eyes in time)
+			if W.pt > 0.3 and _mind2 < 0.5:
+				var e: Vector2 = (W.mid + (boss.world - W.mid).normalized() * W.RING["r"]) - h.world
+				h._turn(e.normalized())
+				h.auto_attack = e.length() < _near + 0.6
+		"through":
+			if _mind == "aside":
+				_go(d.orthogonal())
+			elif _mind == "wait":
+				h._turn(d.normalized())
+				h.auto_attack = true
 		"tumble", "sink":
 			h._turn(d.normalized())
 			if d.length() > _near and _hand != "far":
@@ -617,7 +684,7 @@ func _bare() -> int:
 	var n := 0
 	for y in range(-16, 17):
 		for x in range(-16, 17):
-			if G.at(G.home + Vector2(x, y) * 0.5) < 0.42 and G._whole[clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).y / 4.0), 0, 63) * 64 + clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).x / 4.0), 0, 63)] > 0.6:
+			if G.at(G.home + Vector2(x, y) * 0.5) < 0.42 and G._whole[clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).y / 4.0), 0, G.GRID - 1) * G.GRID + clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).x / 4.0), 0, G.GRID - 1)] > 0.6:
 				n += 1
 	return n
 
@@ -630,7 +697,7 @@ func _cuts() -> void:
 		M.set_class(cls, true)
 		Save.restore_run(M, M.trial_run(cls, 9))
 		M.loot.derive()
-		M.go_to("floor9", "down")
+		M.go_to(_where(), "down")
 		await M._wait(1.2)
 		h = M.hero
 		boss = null
@@ -1053,18 +1120,39 @@ const ITS := ["gust", "smoke_puff", "surge_wave", "atkBite", "slam"]
 
 ## What is heard this frame: {t, name, file, pitch, db, who}.
 func _listen() -> void:
-	_clock += M.get_process_delta_time()
+	# (by the film's own pictures: a blow that holds the game still holds no film)
+	_clock = _shot / 30.0 if M._arg("frames") != "" else _clock + M.get_process_delta_time()
 	var S = M.sfx
 	var n: int = mini(S.heard.size(), S.VOICES)
 	for i in n:
 		var e: Array = S.heard[S.heard.size() - n + i]
 		var p = S._voices[posmod(S._next - n + i, S.VOICES)]
 		var name: String = e[0]
-		_list_of.append({"t": snappedf(_clock, 0.01), "name": name, "file": e[1], "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the wolf" if name.begins_with("wolf_") or name in ITS else "the hero and the game"})
+		_list_of.append({"t": snappedf(_clock, 0.01), "name": name, "file": e[1], "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the wolf" if name.begins_with("wolf_") or name.begins_with("wolfn_") or name in ITS else "the hero and the game"})
 	S.heard.clear()
+	# (and what the lake has no sound for yet: when it would be heard)
+	var L = load("res://scripts/snow/wolf_lake.gd")
+	for q in L.wished:
+		_list_of.append({"t": snappedf(_clock, 0.01), "name": q, "file": "", "pitch": 1.0, "db": 0.0, "who": "the wolf", "missing": true})
+	L.wished.clear()
+
+
+## Last of all in each frame, after whatever the frame has laid over the picture.
+class Bare extends Node:
+	var of
+
+	func _init() -> void:
+		process_priority = 4096
+
+	func _process(_dt: float) -> void:
+		of._nothing_over()
 
 
 func _film() -> void:
+	if M._arg("barefilm") == "1":
+		var b := Bare.new()
+		b.of = self
+		M.add_child(b)
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	await _as(cls)
 	if M._arg("music") == "1":
@@ -1072,7 +1160,15 @@ func _film() -> void:
 		RenderingServer.render_loop_enabled = DisplayServer.get_name() != "headless"
 		for b in ["Effects", "Voices"]:
 			AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
-	elif M._arg("frames") != "":
+	# (`--musicto=<wav>`: the music alone, of the same run: a bus of its own behind the music's, as check_crier_fight.gd has it)
+	var rec: AudioEffectRecord = null
+	if M._arg("musicto") != "":
+		rec = AudioEffectRecord.new()
+		AudioServer.add_bus(1)
+		AudioServer.set_bus_name(1, "MusicTap")
+		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
+		AudioServer.add_bus_effect(1, rec)
+	elif M._arg("music") != "1" and M._arg("frames") != "":
 		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), true)
 	h.unhurt = true
 	_alone()
@@ -1084,6 +1180,8 @@ func _film() -> void:
 	await M._wait(3.2)
 	M.sfx.heard.clear()
 	print("WOLFFILM FROM %d" % Engine.get_process_frames())
+	if rec != null:
+		rec.set_recording_active(true)
 	var w := 0.0
 	while w < 20.0 and (boss.waits or boss.cine != null or (w < 7.0 and boss.world.distance_to(h.world) > 5.0)):
 		h.unhurt = true
@@ -1097,12 +1195,308 @@ func _film() -> void:
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	h.unhurt = false
-	_hand = "mid"
-	_to_mid = true
-	boss.h2.plan = ["snap", "ring", "snap", "leg", "snap", "howl"]
+	_hand = M._arg("hands") if M._arg("hands") != "" else "mid"
+	_to_mid = _hand != "far"
+	_plainly = true
+	boss.h2.plan = ["snap", "ring", "snap", "leg", "snap", "howl", "ring", "snap", "leg", "snap"]
+	# (`--share=0.55`: he has only so much of his life, for a film that is to last a minute; its half is the half of that)
+	if M._arg("share") != "":
+		boss.max_life *= float(M._arg("share"))
+		boss.life = boss.max_life
+	# (no drops over its end: held back for the film)
+	boss.summoned = true
+	boss.carries = []
+	boss.xp = 0.0
 	print("WOLFFILM THE FIGHT FROM %.1f s" % w)
 	await _one(110.0, true)
+	if rec != null:
+		rec.set_recording_active(false)
+		rec.get_recording().save_to_wav(M._arg("musicto"))
+		print("WOLFFILM its music kept, the master's at %.2f dB" % AudioServer.get_bus_volume_db(0))
 	if M._arg("sounds") != "":
 		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
 		f.store_string("[\n" + ",\n".join(_list_of.map(func(q): return JSON.stringify(q))) + "\n]\n")
 		f.close()
+
+
+# --- the drawn page's moments, one by one -------------------------------------------------------------------------------------------------------
+
+## Nothing over the picture: no life, no name, no button, no map, no number, no line.
+func _nothing_over() -> void:
+	load("res://scripts/hud.gd").filmed = true
+	for c in [M._hud, M._mini, M._touch, M._speech]:
+		if c != null and is_instance_valid(c) and "visible" in c:
+			c.visible = false
+	if not h.bar_off:
+		h.bar_off = true
+		h.queue_redraw()
+	if M._monsters.fx != null:
+		M._monsters.fx.floaters.clear()
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m._bar = 0.0
+			if m._over != null and is_instance_valid(m._over):
+				m._over.visible = false
+
+
+## Till `until` says so, `most` seconds at most; each frame `keep`.
+func _till(until: Callable, most := 6.0, keep := Callable()) -> bool:
+	var u := 0.0
+	# (nothing drawn but what is pictured)
+	RenderingServer.render_loop_enabled = false
+	while u < most:
+		if keep.is_valid():
+			keep.call()
+		await M.get_tree().process_frame
+		_nothing_over()
+		u += M.get_process_delta_time()
+		h.life = h.max_life
+		h.mana = h.max_mana
+		if until.call():
+			return true
+	return false
+
+
+func _again(at: Vector2, deep := false) -> void:
+	var W = boss.h2
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	W._let_go(boss, h)
+	W._shut()
+	W.wave = W._wave_over()
+	W.to("prowl", 999.0)
+	W.now = "snap"
+	W.plan = ["snap", "snap", "snap"]
+	boss.life = boss.max_life * (0.45 if deep else 1.0)
+	h.world = W.ground.home + at
+	h._place()
+	boss.world = W.ground.home + Vector2(-3.0, -3.0)
+	await _till(func(): return false, 0.8)
+	W.ground.deep = float(W.HIGH["deep"]) if deep else 1.0
+	W.ground.cuts.clear()
+
+
+## It `off` tiles before him, to his left up the picture (or `w`), its face to him.
+func _before_him(off: float, w := Vector2(-0.7071, 0.7071)) -> void:
+	boss.world = h.world + w * off
+	boss.face = -w
+	h._turn(w)
+
+
+func _page() -> void:
+	print("WOLFPAGE here at %.0f s" % (Time.get_ticks_msec() / 1000.0))
+	await _as("warrior")
+	h.unhurt = true
+	_alone()
+	var s = Arrival.of(boss)
+	if s != null:
+		s._end()
+	boss.waits = false
+	_taught()
+	h.world = M._free_near(boss.world + Vector2(2.0, 2.0))
+	h._place()
+	boss.wake_up()
+	await _till(func(): return false, 0.8)
+	var W = boss.h2
+	var G = W.ground
+	boss.words = []
+	var want: Array = Array(str(M._arg("pose")).split(",")) if M._arg("pose") != "" else ["walk", "lane", "wake", "snap", "tumble", "ring", "found", "howl", "wave", "lee", "leg", "deep", "trench", "sign_snap", "sign_leap", "sign_wave", "sign_leg", "end"]
+	var mid := Vector2(0.9, -0.9)
+	var off: float = W.UNDER["off"]
+	print("WOLFPAGE begins, the glade's middle %s, its stones %s, the hero %s px high" % [G.home, G.stands_at, h._sprite.get_rect().size if h.get("_sprite") != null else "?"])
+	for what in want:
+		seed(5)
+		match what:
+			"walk", "lane":
+				await _again(Vector2(2.2, -0.6))
+				_before_him(4.6, Vector2(-0.94, 0.34))
+				boss.face = Vector2(0.7071, -0.7071)
+				W.turn = 1.0
+				if what == "lane":
+					await _till(func(): return false, 0.4, func():
+						h._turn(Vector2(-0.94, 0.34))
+						h.touch_aim.clear()
+						h.auto_attack = true)
+					h.auto_attack = false
+					G.lane(h.world, h.world + Vector2(-0.94, 0.34) * 3.4, 0.7)
+				await _till(func(): return false, 0.2, func(): boss.face = Vector2(0.7071, -0.7071))
+			"glade":
+				# (the whole glade as the phone shows it: its buttons and all)
+				await _again(Vector2(4.4, 1.2))
+				boss.world = G.home + Vector2(-3.4, -0.6)
+				h._turn(Vector2(-0.94, 0.34))
+				await _till(func(): return false, 1.6, func(): boss.face = Vector2(0.7071, -0.7071))
+			"blown":
+				# (a great blow of his, moment by moment; and the fog going by)
+				await _again(Vector2(2.2, -0.6))
+				_before_him(4.6, Vector2(-0.94, 0.34))
+				G.struck(1, h.world + Vector2(-0.94, 0.34) * 1.2, 1.5)
+				var u := 0.0
+				var i := 0
+				for T in [0.1, 0.2, 0.35, 0.55, 1.5, 3.6, 4.6]:
+					while u < T:
+						await M.get_tree().process_frame
+						_nothing_over()
+						u += M.get_process_delta_time()
+					RenderingServer.render_loop_enabled = true
+					await RenderingServer.frame_post_draw
+					await _snap("blown%d" % i)
+					i += 1
+				continue
+			"wake", "sign_snap", "sign_leg":
+				await _again(mid)
+				W.now = "leg" if what == "sign_leg" else "snap"
+				boss.world = h.world + Vector2(-4.0, 4.6)
+				W.to("under", 1.5)
+				W.hump_t = 0.0
+				W.path = [6.2, PI * 0.75 + 0.35, 6.2, PI * 0.75, off]
+				await _till(func(): return W.pt > (1.12 if what == "wake" else 1.46) or W.ph != "under")
+			"snap", "tumble", "leg":
+				await _again(mid)
+				_before_him(off)
+				W.now = "leg" if what == "leg" else "snap"
+				W.to("snap", 0.75)
+				if what == "snap":
+					await _till(func(): return W.pt > 0.2)
+				elif what == "leg":
+					await _till(func(): return W.ph == "haul" and W.pt > 1.0)
+				else:
+					await _till(func(): return W.pt > 0.12)
+					h.auto_attack = true
+					W._over(boss, h)
+					await _till(func(): return W.ph == "tumble" and W.pt > 0.75)
+			"ring", "found", "sign_leap":
+				await _again(mid)
+				W._ring_begins(boss, h)
+				W.it_is = 2
+				boss.world = W.eyes[2]["at"]
+				if what == "ring":
+					await _till(func(): return W.pt > 2.3 and fmod(W.pt - 0.84, 0.8) < 0.1)
+				elif what == "found":
+					await _till(func(): return W.pt > 2.0)
+					h._turn((boss.world - h.world).normalized())
+					h.auto_attack = true
+					G.lane(h.world, W.eyes[2]["at"], 0.6)
+					await _till(func(): return W.ph == "tumble" and W.pt > 0.55)
+				else:
+					await _till(func(): return W.ph == "leap" or W.pt > 3.97)
+			"through", "sign_through", "again", "back":
+				# (from half its life on: out of the wall, over him, into the wall; and back)
+				await _again(mid, true)
+				W._ring_begins(boss, h)
+				W.it_is = 1
+				boss.world = W.eyes[1]["at"]
+				var when: Array = {"sign_through": ["ring", 3.9], "through": ["through", 0.36], "again": ["again", 0.46], "back": ["leap", 0.30]}[what]
+				await _till(func(): return W.ph == when[0] and W.pt > when[1], 9.0)
+			"winded":
+				await _again(Vector2(2.6, -1.8))
+				_before_him(4.4, Vector2(-0.94, 0.34))
+				boss.face = Vector2(1, 0)
+				W.to("winded")
+				await _till(func(): return W.pt > 0.62)
+			"howl", "wave", "sign_wave", "lee", "wave_in", "wave_out":
+				var at := Vector2(1.6, 0.4)
+				if what == "lee":
+					var least := INF
+					for x in G.stands_at:
+						for way in [Vector2(1, 0), Vector2(0, 1)]:
+							var p: Vector2 = Vector2(x[0], x[1]) - G.home + way * 1.2
+							if p.length() < least:
+								least = p.length()
+								at = p
+				await _again(at)
+				W._to_rock(boss, h)
+				await _till(func(): return W.ph == "cry" and W.pt > (0.95 if what == "howl" else 0.99))
+				if what != "howl":
+					var on_ := func() -> float: return (h.world - (W.wave["from"] as Vector2)).dot(W.wave["way"]) - float(W.wave["s"]) if not W.wave.is_empty() else 99.0
+					await _till(func(): return on_.call() < {"wave": 2.3, "sign_wave": 5.0, "lee": -0.5, "wave_in": 8.2, "wave_out": -8.6}[what])
+			"deep", "trench":
+				await _again(Vector2(2.2, -0.6), true)
+				_before_him(4.3, Vector2(-0.94, 0.34))
+				boss.face = Vector2(0.7071, -0.7071)
+				W.turn = 1.0
+				if what == "deep":
+					await _till(func(): return false, 0.5, func(): boss.face = Vector2(0.7071, -0.7071))
+				else:
+					G.lane(h.world, h.world + Vector2(-4.5, 1.6), 1.0)
+					W.to("under", 1.5)
+					W.hump_t = 0.0
+					W.path = [4.7, PI - 0.9, 4.0, PI, off]
+					await _till(func(): return W.crossing and W.pt > 0.5, 2.5)
+			"end":
+				await _again(Vector2(2.4, 0.6))
+				_before_him(3.4, Vector2(-0.94, 0.34))
+				W.to("rise")
+				await _till(func(): return W.ph == "prowl")
+				W.turn = 1.0
+				boss.life = 1.0
+				W.to("tumble", 1.6)
+				W.life_at = -1.0
+				await _till(func(): return W.pt > 0.5)
+				# (no drops over its end: held back for the pictures)
+				boss.summoned = true
+				boss.carries = []
+				boss.xp = 0.0
+				boss.hurt(1e9)
+				print("WOLFPAGE dead: %s" % boss.dead)
+				var i := 0
+				var u := 0.0
+				for T in [0.9, 1.7, 2.7, 3.6, 4.75, 6.5, 9.0]:
+					RenderingServer.render_loop_enabled = false
+					while u < T:
+						await M.get_tree().process_frame
+						u += M.get_process_delta_time()
+						_nothing_over()
+					RenderingServer.render_loop_enabled = true
+					await RenderingServer.frame_post_draw
+					await _snap("end%d" % i)
+					i += 1
+				continue
+		RenderingServer.render_loop_enabled = true
+		_nothing_over()
+		if what == "glade":
+			load("res://scripts/hud.gd").filmed = false
+			for c in [M._hud, M._mini, M._touch]:
+				if c != null and is_instance_valid(c) and "visible" in c:
+					c.visible = true
+			await M.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		if what != "glade":
+			_nothing_over()
+		await _snap(what)
+		print("WOLFPAGE %s: %s %.2f; it %s, he %s; %d strips" % [what, W.ph, W.pt, (boss.world - G.home).snapped(Vector2(0.1, 0.1)), (h.world - G.home).snapped(Vector2(0.1, 0.1)), G._skirts.size()])
+	print("WOLFPAGE done")
+
+
+const SEEN := [0.5, 1.0, 1.85, 2.0, 2.2, 2.7, 3.5]
+
+
+func _arrives() -> void:
+	await _as("warrior")
+	h.unhurt = true
+	_alone()
+	_taught()
+	h.world = M._free_near(boss.world + Vector2(7.6, 2.4))
+	h._place()
+	await _till(func(): return false, 1.6)
+	var i := 0
+	var w := 0.0
+	while w < 16.0 and i < SEEN.size() and is_instance_valid(boss):
+		var s = Arrival.of(boss)
+		var on_: bool = boss.cine != null and s != null
+		h.unhurt = true
+		if h.scene_on:
+			h.auto_dir = Vector2.ZERO
+		elif boss.cine == null:
+			_go(boss.world - h.world)
+		RenderingServer.render_loop_enabled = on_ and s.t >= float(SEEN[i]) - 0.07
+		await M.get_tree().process_frame
+		_nothing_over()
+		w += M.get_process_delta_time()
+		if on_ and s.t >= float(SEEN[i]):
+			await _snap("arrive%d" % i)
+			print("WOLFPAGE arrive%d: %.2f" % [i, s.t])
+			i += 1
+	RenderingServer.render_loop_enabled = true
+	print("WOLFPAGE done")

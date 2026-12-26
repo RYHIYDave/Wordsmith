@@ -109,9 +109,34 @@ var _blink_in := 5.0
 var _mist: Polygon2D
 var _smoke: Polygon2D
 var _beam := Vector2.INF
+## (its moonbeam: out while the wolf is fought, or its blades of light lay across it: act1/wolf_ground.gd)
+var beam_on := true
+var _beam_k := 1.0
 var _lift_t := 0.0
 ## (the fog the wolf fights with is its own fight's: it puts this one away)
 var mist := true
+
+
+## THE GLADE GROWS DARK, `k` 0 to 1 (the Mist Wolf's ring of eyes: act1/wolf_ground.gd): its hour's colours, in eight steps.
+const HUSHED := Color(0.40, 0.42, 0.56)
+var _hush := 0
+
+
+func hushed(k: float) -> void:
+	var n := roundi(k * 8.0)
+	if n == _hush or _tone_img == null:
+		return
+	_hush = n
+	var by := Color.WHITE.lerp(HUSHED, n / 8.0)
+	for x in 256:
+		var c := _tone_was.get_pixel(x, 3)
+		_tone_img.set_pixel(x, 3, Color(c.r * by.r, c.g * by.g, c.b * by.b))
+	_tones.update(_tone_img)
+
+
+## (the ground's stuffs, as pinewood_anew.ts numbers them: grass, sere, dead, earth, moss, fern, litter; and what the moon makes of them)
+const MOONGREEN := [0, 1, 2, 3, 11, 12, 22]
+const MOON := [Color("#0e1a28"), Color("#1e323e"), Color("#3a545a"), Color("#5c7a7a"), Color("#88a69e"), Color("#cee0d6")]
 
 
 static func here(on: Array, where: String, name: String) -> bool:
@@ -172,6 +197,19 @@ func _materials() -> void:
 	var more: Dictionary = head["more"]
 	_flows = more["flows"]
 	_region = Image.create_from_data(int(more["rw"]), int(more["rh"]), false, Image.FORMAT_RGBA8, Marshalls.base64_to_raw(more["region"]))
+	# (and the wood behind its rock stands in the same night, further back than the glade's own reaches: the eye goes up there as it howls)
+	if load("res://scripts/act1/wolf_fight.gd").in_glade():
+		var mid := Vector2(more["glade"][0], more["glade"][1])
+		for y in _region.get_height():
+			for x in _region.get_width():
+				var d := Vector2(x + 0.5, y + 0.5) - mid
+				var off := d.length()
+				if off > 34.0 or off < 1.0:
+					continue
+				var k := (1.0 - smoothstep(24.0, 33.0, off)) * smoothstep(0.25, 0.6, -(d.x + d.y) / off / sqrt(2.0))
+				var c := _region.get_pixel(x, y)
+				if k > c.b:
+					_region.set_pixel(x, y, Color(c.r, c.g, k, c.a * (1.0 - k)))
 	_region_tex = ImageTexture.create_from_image(_region)
 	head["more"].erase("region")
 	# (five rows: in the sun; under the roof; the live things' own; by night; in the evening)
@@ -182,6 +220,13 @@ func _materials() -> void:
 		var c: Array = more["hours"][row[0]]
 		for x in c.size():
 			_tone_was.set_pixel(x, row[1], Color8(int(c[x][0]), int(c[x][1]), int(c[x][2])))
+	# (the Mist Wolf's fight thought anew, off: its glade by moonlight is GREEN, as its drawn page has it: every lane cut in its fog shows it)
+	if load("res://scripts/act1/wolf_fight.gd").in_glade():
+		for m in MOONGREEN:
+			for i in 9:
+				var x: int = int(_flows[0]) + (int(m) - 13) * 9 + i
+				var u := minf(4.99, pow(_tone_was.get_pixel(x, 0).get_luminance(), 0.9) * 6.3)
+				_tone_was.set_pixel(x, 3, (MOON[floori(u)] as Color).lerp(MOON[mini(5, floori(u) + 1)], u - floorf(u)))
 	_tone_img = _tone_was.duplicate()
 	_tones = ImageTexture.create_from_image(_tone_img)
 	super()
@@ -419,11 +464,12 @@ func _herd() -> void:
 func _draw_air() -> void:
 	super()
 	var at := Iso.to_screen(_beam.x, _beam.y)
-	if at.distance_squared_to(_mid()) > 1440000.0:
+	_beam_k = move_toward(_beam_k, 1.0 if beam_on else 0.0, 0.02)
+	if at.distance_squared_to(_mid()) > 1440000.0 or _beam_k <= 0.0:
 		return
 	# (his one moonbeam: blades of light side by side, out of the sky where the moon is; where it lands, a pale pool)
 	var up := -Vector2((WAYS[1].x - WAYS[1].y) * 32.0, (WAYS[1].x + WAYS[1].y) * 16.0 + ZPX) * 7.0
-	var breath := 0.9 + 0.1 * sin(_t * 0.6)
+	var breath := (0.9 + 0.1 * sin(_t * 0.6)) * _beam_k
 	for y in range(-30, 31, 2):
 		var half := roundf(sqrt(1.0 - pow(y / 31.0, 2.0)) * 31.0 + 2.0 * sin(y * 0.9)) * 2.0
 		_air.draw_rect(Rect2(at + Vector2(-half, y), Vector2(half * 2.0, 2)), Color(0.72, 0.84, 1.0, 0.2 * breath))
@@ -436,7 +482,7 @@ func _draw_air() -> void:
 	for i in 16:
 		var u := fposmod(_t * 0.03 * (0.6 + _rand(i, 1)) + _rand(i, 2), 1.0)
 		var p := at + up * (0.02 + 0.58 * u) + Vector2((_rand(i, 3) - 0.5) * 100.0 + 6.0 * sin(_t + i), 0)
-		_air.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(0.9, 0.96, 1.0, 0.7 * sin(u * PI)))
+		_air.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(0.9, 0.96, 1.0, 0.7 * sin(u * PI) * _beam_k))
 
 
 # --- what the look is told ---

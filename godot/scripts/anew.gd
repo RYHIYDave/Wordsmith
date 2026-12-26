@@ -28,7 +28,7 @@ const ROWS := {
 	"scraper": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["scraper_anew"], "quiet": 3.2, "apart": true},
 	"quill": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["quill_anew"], "quiet": 3.4, "apart": true},
 	"wsboss": {"arg": "wsbossanew", "of": "act3/wsboss_anew", "on": "WSBOSS_ANEW", "scene": "wsboss", "intro": ["WS_INTRO", "wsintro"], "names": ["wsboss_anew", "wsboss_anew_shade"], "quiet": 0.0, "alone": true},
-	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew"], "quiet": 2.8},
+	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew", "mistwolf_hunt"], "quiet": 2.8},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "censor": "censor", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
@@ -85,7 +85,7 @@ static var NEW_FIGHTS := false
 ## THE FINISHED ONES (25 Dec 2026): the only fights the test page turns on, body, moves and entrance (`--newfights=done`, test_page.gd); every other boss is the game's of today,
 ## in the new halls too. A fight that has its yes: ONE WORD MORE HERE. The testers' boss list goes by it too (boss_door.gd).
 const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "eye", "crier", "ratking", "physician", "princess", "prince", "gqueen", "king",
-	"cantor", "fleshmancer", "moth", "wordsmith", "chieftain"]
+	"cantor", "fleshmancer", "wolf", "moth", "wordsmith", "chieftain"]
 ## HIS HALL LIES IN A LEVEL WITH A SWITCH OF ITS OWN (the Broken Tusk, `--chiefjungle=1`): through the testers' boss list he is met in it whether that is on or off (boss_door.gd `lift`):
 ## it goes on for that one fight and off again after it. [its script, its switch] each.
 const BY_THE_LIST := {"chieftain": [["jungle/troll_city", "ON"]]}
@@ -114,7 +114,8 @@ const FIGHTS := {
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
-	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"]], "hall": 9},
+	## (he is met on his frozen lake, a place of its own, and nowhere else: with him in it the pinewood's glade has no wolf: snow/wolf_lake.gd)
+	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["wolfice", "snow/wolf_lake", "WOLF_ICE"]]},
 	"gqueen": {"on": [["gqueenanew", "gqueen_anew", "GQUEEN_ANEW"], ["gqueenfight", "act3/gqueen_fight", "GQUEEN_FIGHT"], ["gqueenintro", "boss_cines/gqueen", "GQUEEN_INTRO"], ["gqueenanewintro", "boss_cines/gqueen_anew", "GQUEEN_ANEW_INTRO"]], "hall": 18},
 	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
 	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"], ["mothlight", "act3/moth_anew_rig", "LIGHT"]], "hall": 20},

@@ -673,9 +673,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			# (THE PRINCESS'S FIGHT ANEW, off: she fights with her swans: act3/princess_fight.gd)
 			h2 = load("res://scripts/act3/princess_fight.gd").new()
 		elif kind == "mistwolf" and WolfFight.WOLF_FIGHT and WolfFight.WolfAnew.WOLF_ANEW:
-			# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd)
-			h2 = WolfFight.new()
-			max_life = maxf(1.0, roundf(max_life * WolfFight.LIFE))
+			# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd; on his frozen lake he hunts: act1/wolf_hunt.gd)
+			h2 = load("res://scripts/act1/wolf_hunt.gd").new() if WolfFight.WolfAnew.on_ice else WolfFight.new()
+			max_life = maxf(1.0, roundf(max_life * h2.LIFE))
 			life = max_life
 		elif kind == "gqueen" and Anew.on("gqueen") and Anew.script_of("gqueen").DRAWN == "gqueen_fight":
 			# (THE QUEEN OF GLASS'S NEW FIGHT, off: act3/gqueen_fight.gd)

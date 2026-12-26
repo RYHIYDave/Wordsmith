@@ -23,17 +23,17 @@ export const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b
 export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
 /** Its size: nose to rump and floor to back a sixth over today's (art/f9_bosses_sculpt.ts WK 1.1; its head is heavier and its mane stands higher than that one's). */
-export const K = 1.18;
-export const WA_CANVAS = { w: 720, h: 500, ax: 360, ay: 330 } as const;
+export const K = 1.42;
+export const WA_CANVAS = { w: 880, h: 620, ax: 440, ay: 410 } as const;
 
 // --- WHAT IT IS MADE OF: seven tones each, darkest first ---------------------------------------------------------------------------------
 /** Its hide: storm blue, wet; indigo in the dark, slate and a little moon in the light. */
-const HIDE = ramp7('#0d0a26', '#191638', '#28284f', '#3d456d', '#586b8c', '#8299ae', '#b4c8d0');
+const HIDE = ramp7('#080618', '#0b0820', '#0d0a26', '#171538', '#20204a', '#333d64', '#6f87a2');
 /** Its mane: locks like split slate, darker, a harder light on them. */
-const SLATE = ramp7('#0a0822', '#141232', '#20204a', '#333a66', '#495b82', '#7b93ac', '#bccfd6');
+const SLATE = ramp7('#080618', '#0d0a26', '#141232', '#20204a', '#3a466c', '#586b8c', '#8ea6ba');
 /** Under its belly, inside its legs. */
-const UNDER = ramp7('#0b0922', '#151232', '#201e44', '#2e3158', '#434d72', '#64768f', '#9db0ba');
-const LIP = ramp7('#070414', '#0c081e', '#130e2a', '#1e1938', '#322e50', '#5c5f82', '#b8c4d2');
+const UNDER = ramp7('#070516', '#0a0720', '#0d0a26', '#141230', '#1d1c42', '#2c325a', '#56698a');
+const LIP = ramp7('#070414', '#0c081e', '#130e2a', '#1e1938', '#2c2848', '#3e3d60', '#6a7090');
 const TOOTH = ramp7('#4a3a58', '#7a6878', '#ab9a98', '#d4c6b0', '#efe4c8', '#fdf7e2', '#ffffff');
 const GUM = ramp7('#1c0620', '#360c30', '#581640', '#80264e', '#a83e5c', '#cc6470', '#f0a094');
 const CLAW = ramp7('#14102c', '#262044', '#42405e', '#6c6c84', '#a09ea8', '#d2ccc6', '#fbf6e8');
@@ -41,8 +41,8 @@ const CLAW = ramp7('#14102c', '#262044', '#42405e', '#6c6c84', '#a09ea8', '#d2cc
 const FOG = ramp7('#38345e', '#514f7c', '#706f98', '#9493b4', '#b8b9cf', '#dadce6', '#f6f7f6');
 /** The dark in the fog. */
 const FOGD = ramp7('#17143a', '#221f4a', '#302e5c', '#434270', '#5a5a86', '#7678a0', '#9a9dbc');
-/** Its eyes: the enemy's pink burning to gold. */
-export const EYE = ramp7('#7a1058', '#c0206a', '#ff2f7c', '#ff4f8a', '#ff8a6a', '#ffd070', '#fff6c8');
+/** Its eyes: embers, the enemy's pink only along their rim, burning to gold. */
+export const EYE = ramp7('#7a1040', '#c0204a', '#f02c4c', '#ff4a48', '#ff8a34', '#ffd060', '#fff6c8');
 const WARM = ramp7('#3c0c40', '#6a1450', '#a4285c', '#d84a68', '#f87a74', '#ffac8c', '#ffe0c8');
 
 /** How it stands a moment: its own lengths, degrees. */
@@ -74,8 +74,18 @@ export interface WaPose {
   /** Seconds after which it comes round again to where it was (its stand, its walk), 0: it does not. */
   loop: number;
   rimless?: boolean;
+  /** Its sides drawn in (less than 0) or blown out: how it fights for breath. */
+  swell?: number;
+  /** Its tongue out over its lip, 0 to 1. */
+  tongue?: number;
   /** Its tail swung out to its right, degrees. */
   tailSide?: number;
+  /** (as it hunts, art/mist_wolf_hunt.ts; left out, all of it is as it was) How much mist lies on the floor at its feet (1). How much of it streams off its back though its
+   *  haunches are hide and hair (0). How far it has gone into the mist head first, 0 to 1: what of it is in there is not there; its tail goes last. */
+  floor?: number; stream?: number; veil?: number;
+  /** (as it lies, left out: 0) Its neck laid over to its left, degrees, its head not with it. Its legs gone limp, 0 to 1: they lie on the floor as they fell, the paws in line with them.
+   *  Its eyes half shut (0.5), shut (1). */
+  neckSide?: number; limp?: number; lid?: number;
 }
 export const WA_STAND: WaPose = {
   t: 0, root: [0, 0, 0], pitch: 0, turn: 0, roll: 0, pawsTurn: 0, bend: 0, arch: 0, stretch: 0, neckUp: 0, headUp: 0, headTurn: 0, headTilt: 0, jaw: 0.12, snarl: 0.55, ears: 0.4,
@@ -102,12 +112,12 @@ export function jointsOf(p: WaPose): Joints {
     const w: V3 = [x * Math.cos(a * 0.5) - l * Math.sin(a), x * Math.sin(a * 0.5) + l * Math.cos(a), e[2] + p.arch * (1 - Math.min(1, s * s))];
     return add(add(rot(w, p.pitch, p.turn, p.roll), MID), p.root);
   };
-  const neck = (q: V3): V3 => add(rot(sub(q, NECK), -p.neckUp, p.headTurn * 0.45, 0), NECK);
+  const neck = (q: V3): V3 => add(rot(sub(q, NECK), -p.neckUp, p.headTurn * 0.45 + (p.neckSide ?? 0), 0), NECK);
   const skull = add(NECK, SKULL);
   // (its head a sixth heavier than it was first laid out, its muzzle shorter)
   const big = (q: V3): V3 => [(q[0] > 13 ? 13 + (q[0] - 13) * 0.84 : q[0]) * 1.17, q[1] * 1.2, q[2] * 1.2];
   // (its head keeps its own way: raised over the ground more than over the neck)
-  const head = (q: V3): V3 => add(rot(sub(q, skull), -p.headUp + p.neckUp * 0.55, p.headTurn * 0.55, p.headTilt), skull);
+  const head = (q: V3): V3 => add(rot(sub(q, skull), -p.headUp + p.neckUp * 0.55, p.headTurn * 0.55 - (p.neckSide ?? 0), p.headTilt), skull);
   const jawAt: V3 = add(skull, [5.8, 0, -6.4]);
   const jaw = (q: V3): V3 => add(rot(sub(q, jawAt), 4 + p.jaw * 42, 0, 0), jawAt);
   const k = (f: (q: V3) => V3) => (q: V3): V3 => mul(f(q), K);
@@ -122,9 +132,15 @@ export function jointsOf(p: WaPose): Joints {
 }
 
 /** A foreleg as far as it reaches: its shoulder, elbow, wrist, and where its paw truly is (`s`: 1 its left, -1 its right). */
+/** (gone limp, as it lies on its side) The way its legs lie from it along the floor, `k` of its own way forward in it: from there its paws go on. */
+function strewn(J: Joints, k: number): V3 {
+  const d = J.dir(J.B, MID, [0, 0, -1]), f = J.dir(J.B, MID, [1, 0, 0]);
+  return norm(add(norm([d[0], d[1], 0], [0, 1, 0]), mul(norm([f[0], f[1], 0], [1, 0, 0]), k)));
+}
 export function foreOf(J: Joints, p: WaPose, s: number): { sh: V3; el: V3; wr: V3; paw: V3; fl: V3; aloft: number } {
   const at = J.paw(s > 0 ? p.pawFL : p.pawFR), foot = mul(at, K), aloft = clamp((at[2] - 2) / 24), fwd = J.dir(J.B, MID, [1, 0, 0]), side = J.dir(J.B, MID, [0, 1, 0]), fl = norm([fwd[0], fwd[1], 0], [1, 0, 0]);
-  const sh = J.B([27, s * 14, 59]), w0 = add(foot, add(mul(fl, -4.6 * K), [0, 0, (9 + 2 * aloft) * K])), r = reach(sh, w0, 27 * K, 28 * K, add(mul(fwd, -1), mul(side, s * 0.12)));
+  const lm = clamp(p.limp ?? 0), stood: V3 = add(foot, add(mul(fl, -4.6 * K), [0, 0, (9 + 2 * aloft) * K]));
+  const sh = J.B([27, s * 14, 59]), w0 = lm ? lerp3(stood, add(foot, add(mul(strewn(J, s > 0 ? -0.35 : 0.1), -10 * K), [0, 0, 3 * K])), lm) : stood, r = reach(sh, w0, 27 * K, 28 * K, add(mul(fwd, -1), mul(side, s * 0.12)));
   return { sh, el: r.mid, wr: r.end, paw: len(sub(r.end, w0)) > 0.3 ? add(foot, sub(r.end, w0)) : foot, fl, aloft };
 }
 /** Its trunk, breast to rump: along, its middle's height, half its width, half its height above and below. */
@@ -136,7 +152,9 @@ const section = (x: number, z: number, w: number, up: number, dn: number, j: num
   const a = ((j + 0.5) / NC) * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
   return [x, c * w * (s > 0.6 ? 0.8 : 1), z + (s > 0 ? s * up : s * dn)];
 };
-const trunkAt = (x: number, j: number, out = 1): V3 => {
+let SWELL = 0;
+const trunkAt = (x: number, j: number, wide = 1): V3 => {
+  const out = wide * (1 + SWELL * Math.exp(-(((x - 8) / 21) ** 2)));
   let i = 0;
   while (i < TRUNK.length - 2 && TRUNK[i + 1][0] > x) i++;
   const a = TRUNK[i], b = TRUNK[i + 1], k = clamp((a[0] - x) / (a[0] - b[0])), m = a.map((v, n) => mixn(v, b[n], k));
@@ -159,6 +177,7 @@ function lock(b: Solid7, name: string, m: number, o: V3, d: V3, n: V3, long: num
 export function solidOf(p: WaPose): WaSolid {
   const a = new Solid7(), f: Puff[] = [];
   a.fire = WARM;
+  SWELL = p.swell ?? 0;
   const J = jointsOf(p), { B, N, H } = J;
   const solid = 1 - clamp(p.ghost);
   const hide = a.stuff({ ramp: HIDE, gain: 1.24, lift: -0.015, edge: true, gloss: 0.955, shine: 1, whole: 5 });
@@ -169,7 +188,7 @@ export function solidOf(p: WaPose): WaSolid {
   const gum = a.stuff({ ramp: GUM, lift: 0.02 });
   const claw = a.stuff({ ramp: CLAW, gain: 1.2, lift: 0.08, edge: true, bold: 1.5, takes: 0 });
   const pit = a.stuff({ ramp: LIP, lift: -0.3, takes: 0.4 });
-  const eye = a.stuff({ ramp: EYE, glows: true, takes: 0, bold: 2.2, paint: (_u, v) => [eye, p.eyes < 0.25 ? 1 : Math.abs(v - 0.5) < 0.24 ? (p.eyes > 0.7 ? 5 : 4) : 3] as const });
+  const eye = a.stuff({ ramp: EYE, glows: true, takes: 0, bold: 2.2, paint: (u, v) => { const r = Math.abs(v - 0.5) * 2 + ((u - 0.5) * 1.95) ** 2; return [r > 1.06 ? pit : eye, r > 1.06 ? 0 : p.eyes < 0.25 ? 1 : r < 0.42 ? (p.eyes > 0.7 ? 5 : 4) : r < 0.76 ? 4 : 3] as const; } });
   const fog = a.stuff({ ramp: FOG, gain: 1.05, lift: 0.03, edge: true, whole: 5, takes: 0.4 });
   const fogd = a.stuff({ ramp: FOGD, gain: 0.95, lift: 0.0, whole: 6, takes: 0.4 });
   const puff = (q: V3, d: V3, w: number, k: number): void => { if (k > 0.02) f.push({ p: q, d, w, k }); };
@@ -179,10 +198,11 @@ export function solidOf(p: WaPose): WaSolid {
   // (how solid it is at `x` of its own length: whole to its ribs, weather behind; the front too as it is gone to mist)
   const g = clamp(p.gather), wh = clamp(p.whole ?? 0) * (1 - clamp(p.ghost)) * (p.gone > 0 ? 0 : 1);
   const coat = (x: number, h: number): boolean => x + (h - 0.5) * 17 > 1 + 46 * p.ghost - 66 * wh;
-  const eaten = (x: number, h: number): boolean => p.gone > 0 && h * 0.45 + 0.55 * clamp((x + 42) / 122) < p.gone * 1.06 - 0.03;
+  const veil = clamp(p.veil ?? 0), into = (x: number, h: number): boolean => veil > 0 && x + (h - 0.5) * 22 > 96 - 158 * veil;
+  const eaten = (x: number, h: number): boolean => into(x, h) || (p.gone > 0 && h * 0.45 + 0.55 * clamp((x + 42) / 122) < p.gone * 1.06 - 0.03);
 
   // THE DARK OF THE FOG, its hindquarters' own shape as far as they have come together
-  if (g > 0.12 && p.gone < 0.75) {
+  if (g > 0.12 && p.gone < 0.75 && !into(-18, 0.5)) {
     const R = TRUNK.slice(4), sh = mixn(0.5, 0.9, sm(g)) * (1 - p.gone * 0.8);
     const back = mul(p.wind, (1 - g) * 0.7);
     a.loft('core', fogd, R.map((r, i) => Array.from({ length: NC }, (_, j) => add(B(section(r[0], r[1], r[2] * sh, r[3] * sh, r[4] * sh, j)), mul(back, (i / 5) ** 2)))), { cap: [true, true] });
@@ -217,7 +237,7 @@ export function solidOf(p: WaPose): WaSolid {
   const tight = sm(clamp(g * 1.12)), w1 = norm(p.wind);
   for (let r = 0; r < 5; r++) for (let j = 0; j < NC; j += 1) {
     const x = 5 - r * 8.6 - (j % 2) * 4.3, s = r * NC + j, h = hash(s, 3, 52), h2 = hash(s, 2, 51);
-    if (coat(x + 5, hash(s, 4, 52) * 0.6) || h > 0.3 + tight * 0.62 || (p.gone > 0 && h2 < p.gone * 1.2)) continue;
+    if (coat(x + 5, hash(s, 4, 52) * 0.6) || h > 0.3 + tight * 0.62 || (p.gone > 0 && h2 < p.gone * 1.2) || into(x, h)) continue;
     const c = trunkAt(Math.max(-38, x), j + 0.5, 1.0), n = J.dir(B, [c[0], 0, 64], sub(c, [c[0], 0, 64])), top = j === 0 || j === 11 || j === 1 || j === 10;
     const o = add(add(B(c), mul(n, (1 - tight) * 5 * h * K)), mul(p.wind, (1 - tight) * h2)), d = norm(add(add(w1, mul(n, 0.1 + 0.07 * wave(0.7, h2))), [0, 0, -0.16 * tight - (j > 2 && j < 9 ? 0.25 : 0)]));
     lock(a, `strand${r}_${j}`, h2 > 0.55 || !top ? fogd : fog, o, d, n, (24 + 15 * h2) * (1 + 0.6 * (1 - tight)) * K, (7 + 3.5 * h) * K, 1.2, (h - 0.5) * 0.12 + (top ? -0.02 : -0.05), 0.5);
@@ -226,8 +246,8 @@ export function solidOf(p: WaPose): WaSolid {
   // ITS LEGS. The fore ones solid: a heavy shoulder, a forearm like a bough, a great paw. The hind ones fog, haunch and hock, as far as it needs them
   const side = J.dir(B, MID, [0, 1, 0]);
   const limb = (name: string, m: number, ps: { p: V3; x: number; y: number; o?: number }[], ref: V3, dk = 0): void => a.loft(name, m, along(ps.map((q) => ({ p: q.p, x: q.x * K, y: q.y * K, o: (q.o ?? 0) * K })), ref, 7, 12), { cap: [true, true], dk: () => dk });
-  const pawOf = (name: string, m: number, wrist: V3, at: V3, fw: V3, big: number, out: number): void => {
-    const lf = norm(cross([0, 0, 1], fw), [0, 1, 0]), up = cross(fw, lf), P = (x: number, y: number, z: number): V3 => add(at, add(mul(fw, x * big * K), add(mul(lf, y * big * K), mul(up, z * big * K))));
+  const pawOf = (name: string, m: number, wrist: V3, at: V3, fw: V3, big: number, out: number, top: V3 = [0, 0, 1]): void => {
+    const lf = norm(cross(top, fw), [0, 1, 0]), up = cross(fw, lf), P = (x: number, y: number, z: number): V3 => add(at, add(mul(fw, x * big * K), add(mul(lf, y * big * K), mul(up, z * big * K))));
     a.loft(`${name}pad`, m, [[P(-4, -3, 0.4), P(-4, 3, 0.4), P(-3.6, 2.4, 4.4), P(-3.6, -2.4, 4.4)], [P(1, -4.6, 0), P(1, 4.6, 0), P(0.4, 3.4, 6), P(0.4, -3.4, 6)], [P(5, -4.8, 0), P(5, 4.8, 0), P(4.4, 3.6, 4), P(4.4, -3.6, 4)]], { cap: [true, true] });
     void wrist;
     for (let i = 0; i < 4; i++) {
@@ -237,7 +257,9 @@ export function solidOf(p: WaPose): WaSolid {
       if (m !== fogd) a.loft(`${name}claw${i}`, claw, along([{ p: c0, x: 1.0 * big * K, y: 0.8 * big * K }, { p: c1, x: 0.85 * big * K, y: 0.62 * big * K }, { p: c2, x: 0.12, y: 0.12 }], up, 4, 45), { cap: [true, true] });
     }
   };
-  const fwd = J.dir(B, MID, [1, 0, 0]);
+  const fwd = J.dir(B, MID, [1, 0, 0]), lm = clamp(p.limp ?? 0);
+  // (limp: its paw lies on its side in the leg's own line, its back to where its head is)
+  const laid = (fw: V3, k: number): { fw: V3; top: V3 } | null => (lm ? { fw: norm(lerp3(fw, add(strewn(J, k), [0, 0, -0.12]), lm)), top: norm(lerp3([0, 0, 1], add(mul(norm([fwd[0], fwd[1], 0], [1, 0, 0]), 0.75), [0, 0, 0.7]), lm)) } : null);
   const leg = (s: number, hind: boolean): void => {
     const nm = `leg${hind ? 'H' : 'F'}${s > 0 ? 'L' : 'R'}`, at0 = hind ? (s > 0 ? p.pawHL : p.pawHR) : s > 0 ? p.pawFL : p.pawFR, at = J.paw(hind ? [at0[0], at0[1] * 1.26, at0[2]] : at0), foot = mul(at, K);
     const rest = hind ? (s > 0 ? WA_STAND.pawHL : WA_STAND.pawHR) : s > 0 ? WA_STAND.pawFL : WA_STAND.pawFR;
@@ -259,21 +281,23 @@ export function solidOf(p: WaPose): WaSolid {
       if (!arm) limb(`${nm}up`, m, [{ p: add(sh, mul(d1, -5 * K)), x: 11, y: 7 }, { p: lerp3(sh, el, 0.45), x: 10.4, y: 7 }, { p: lerp3(sh, el, 1.02), x: 7.6, y: 6.2, o: -0.8 }], fwd);
       limb(`${nm}lo`, m, [{ p: lerp3(el, wr, -0.06), x: 7.2, y: 6 }, { p: lerp3(el, wr, 0.24), x: 7.8, y: 6.2 }, { p: lerp3(el, wr, 0.75), x: 5.4, y: 4.9 }, { p: wr, x: 5.9, y: 5.4 }], fwd);
       limb(`${nm}pa`, m, [{ p: lerp3(el, wr, 0.96), x: 5.9, y: 5.4 }, { p: lerp3(wr, pf, 0.6), x: 5.4, y: 5.8 }], fwd);
-      pawOf(nm, m, wr, pf, down, 1.32, p.claws);
+      const ly = laid(down, s > 0 ? -0.35 : 0.1);
+      pawOf(nm, m, wr, pf, ly?.fw ?? down, 1.32, p.claws, ly?.top);
       // (feathers of wet hair behind the forearm)
       for (let i = 0; i < 3; i++) lock(a, `${nm}hair${i}`, slate, lerp3(el, wr, 0.02 + i * 0.27), norm(add(add(mul(fwd, -0.5), [0, 0, -1]), mul(p.lag, 0.03))), mul(n, 1), (11 - i * 1.5) * K, 6 * K, 0.7, -0.02);
       return;
     }
-    if (g < 0.2 || p.gone > 0.55) return;
+    if (g < 0.2 || p.gone > 0.55 || into(-24, 0.4 + 0.1 * s)) return;
     const hold = clamp((g - 0.2) / 0.5), hip = B([-25, s * 13.5, 62]);
     const fl = norm([fwd[0], fwd[1], 0], [1, 0, 0]);
-    const hk0 = add(foot, add(mul(fl, (-8.5 - 2 * aloft) * K), [0, 0, (19 - 3 * aloft) * K]));
+    const hks: V3 = add(foot, add(mul(fl, (-8.5 - 2 * aloft) * K), [0, 0, (19 - 3 * aloft) * K])), hk0 = lm ? lerp3(hks, add(foot, add(mul(strewn(J, s > 0 ? 0.5 : 0.25), -19 * K), [0, 0, 3 * K])), lm) : hks;
     const r = reach(hip, hk0, 26 * K, 27 * K, add(mul(fwd, 1), mul(side, s * 0.2))), hk = r.end, kn = r.mid, pf = add(foot, sub(r.end, hk0));
     const fur = wh > 0.45, m = fur ? hide : fogd, z = mixn(0.72, 1, hold) * (fur ? 1.08 : 1);
     limb(`${nm}up`, m, [{ p: add(hip, [0, 0, 6 * K]), x: 11 * z, y: 6 * z }, { p: lerp3(hip, kn, 0.4), x: 12 * z, y: 7 * z, o: -1.5 }, { p: lerp3(hip, kn, 1), x: 6.4 * z, y: 5 * z }], fwd);
     limb(`${nm}lo`, m, [{ p: lerp3(kn, hk, -0.05), x: 6 * z, y: 4.8 * z }, { p: lerp3(kn, hk, 0.4), x: 4.8 * z, y: 3.8 * z }, { p: hk, x: 3.8 * z, y: 3.2 * z }], fwd);
     limb(`${nm}pa`, m, [{ p: add(hk, mul(norm(sub(hk, pf)), 2 * K)), x: 4 * z, y: 3.2 * z }, { p: lerp3(hk, pf, 0.75), x: 3.6 * z, y: 3.6 * z }], fwd);
-    if (g > 0.34) pawOf(nm, m, hk, pf, fl, 1.1 * z, fur ? p.claws * 0.5 : 0);
+    const ly = laid(fl, s > 0 ? 0.3 : 0.1);
+    if (g > 0.34) pawOf(nm, m, hk, pf, ly?.fw ?? fl, 1.1 * z, fur ? p.claws * 0.5 : 0, ly?.top);
     // (its haunch and its hock clothed in fog, lock over lock)
     const n = mul(side, s);
     for (let i = 0; i < 9; i++) {
@@ -316,9 +340,9 @@ export function solidOf(p: WaPose): WaSolid {
   if (face || (p.eyes > 0.05 && (p.ghost >= 0.93 || p.gone > 0.5))) headOf();
   function eyeOf(s: number): void {
     // (in its death one goes out, then the other)
-    const lit = p.eyes * (p.gone > 0.985 && s < 0 ? 0 : 1), z = 0.72 + 0.4 * lit, E = (x: number, y: number, z1: number): V3 => H([x, s * y, z1]);
+    const lid = clamp(p.lid ?? 0), lit = p.eyes * (p.gone > 0.985 && s < 0 ? 0 : 1) * (1 - 0.45 * lid), z = 0.72 + 0.4 * lit, E = (x: number, y: number, z1: number): V3 => H([x, s * y, z1]);
     if (lit < 0.05) return;
-    a.quad(`eye${s}`, eye, E(17.6, 6.5, 1.9), E(13, 9, 1.6 - 0.5 * z), E(7, 11.3, 5), E(11.8, 9.4, 4.8 + 1.3 * z));
+    a.quad(`eye${s}`, eye, E(19.4, 5.9, 1.2), E(13.4, 9.1, 0.6 - 0.7 * z), E(5, 12, 5.9 - 1.6 * lid), E(11.6, 9.4, (5.4 + 1.9 * z) * (1 - lid) + (2.6 - 0.7 * z) * lid));
     a.glows.push({ a: E(15, 9.4, 3.4), b: E(10, 11, 4.6), r: (4 + 2.4 * lit) * K, k: 0.62 * lit });
   }
   function headOf(): void {
@@ -345,7 +369,7 @@ export function solidOf(p: WaPose): WaSolid {
       T(J.J, 'lt', 31, 3.1, -5.6, 7.6 * show, 1.4, 0.6); T(J.J, 'lt', 27, 3.9, -5.8, 3 * show, 1.3); T(J.J, 'lt', 23, 4.3, -5.8, 3.3 * show, 1.5); T(J.J, 'lt', 18.6, 4.8, -5.8, 4.2 * show, 1.7);
       // ITS EYE: deep under the brow, a slant of fire in a black pit
       const E = (x: number, y: number, z: number): V3 => H([x, s * y, z]);
-      a.quad(`pit${s}`, pit, E(18.6, 5.1, 3.4), E(17, 6.5, -0.2), E(6, 10.3, 2.6), E(6.4, 9.4, 8.2), -0.4);
+      a.quad(`pit${s}`, pit, E(20.6, 4.7, 2.6), E(18, 6.7, -1.4), E(3.6, 11.2, 2.2), E(4.6, 10, 9.2), -0.4);
       eyeOf(s);
       const br: V3[][] = [[E(18, 3, 5.4), E(18.4, 5.8, 4.4), E(17.4, 5.8, 5.8)], [E(12, 5, 9.6), E(11.6, 9.4, 7.2), E(10.6, 8.6, 9.2)], [E(4, 5, 11), E(4.6, 11.2, 8.8), E(3.6, 9.4, 10.8)]];
       a.loft(`brow${s}`, hide, br.map((e) => (s > 0 ? e : [...e].reverse())), { cap: [true, true], dk: () => 0.03 });
@@ -360,7 +384,18 @@ export function solidOf(p: WaPose): WaSolid {
     const Q = J.J, js = (x: number, w: number, top: number, dn: number): V3[] => [Q([x, w, top]), Q([x, w * 0.9, top - dn * 0.6]), Q([x, w * 0.4, top - dn]), Q([x, -w * 0.4, top - dn]), Q([x, -w * 0.9, top - dn * 0.6]), Q([x, -w, top])];
     a.loft('jaw', hide, [js(3, 7, -4.4, 5.4), js(10, 6.2, -5, 5.2), js(20, 4.9, -5.6, 4), js(29, 3.9, -5.8, 3.2), js(33, 2.6, -5.8, 2.2)], { cap: [true, true] });
     a.loft('jawlip', lip, [-1, 1].map((s) => [[4, 7.1, -4.2], [12, 6.2, -4.9], [21, 5.1, -5.4], [30, 4, -5.6], [33.6, 1.2, -5.6]].map(([x, y, z]) => Q([x, s * y, z]))), { open: true });
-    if (jw > 0.2) { a.loft('tongue', gum, [[6, 0, -4.6], [14, 0, -4], [22, 0, -4.2 + jw], [29, 0, -5.4 + jw * 1.2]].map(([x, , z], i) => [Q([x, 2.8 - i * 0.25, z]), Q([x, 0, z - 0.8]), Q([x, -2.8 + i * 0.25, z])]), { open: true, dk: () => 0.16 }); }
+    if (p.tongue && lm > 0.4) {
+      // (he lies: it has fallen out between his teeth, down to the floor, and lies there before his jaws, its end curled over)
+      const u = p.tongue, lo = J.dir(Q, [0, 0, 0], [0, 1, 0])[2] > 0 ? -1 : 1, o = Q([7, lo * 1.5, -4]), fw = add(J.dir(H, [0, 0, 0], [1, 0, 0]), mul(J.dir(Q, [0, 0, 0], [1, 0, 0]), 1.3)), run = norm([fw[0], fw[1], 0], [1, 0, 0]), cn = J.dir(Q, [0, 0, 0], [0, 0, -1]), chin = norm([cn[0], cn[1], 0], run), wide = norm(cross([0, 0, 1], run));
+      const go = clamp(u / 0.6), row = (d0: number, z1: number, c: number, w: number, q = 0.8): V3[] => { const d = d0 * (0.45 + 0.55 * go), m: V3 = [o[0] + (run[0] * d + chin[0] * c * go) * K, o[1] + (run[1] * d + chin[1] * c * go) * K, mixn(o[2] + fw[2] * 0.5 * d * K, z1, go)]; return [add(m, mul(wide, w * K)), add(m, [0, 0, q * K]), add(m, mul(wide, -w * K))]; };
+      a.loft('tongue', gum, [row(4, o[2], 0, 3), row(13, mixn(o[2], 2.4 * K, 0.6), 0.4, 3.6), row(22, 2.4 * K, 0.8, 4), row(29 + u, 1.5 * K, 1.4, 4.3), row(33 + 3 * u, 1 * K, 3, 4), row(36 + 5 * u, 0.8 * K, 5.6, 3), row(37 + 6 * u, 0.7 * K, 8, 1.2)], { open: true, dk: () => 0.12 });
+    }
+    else if (p.tongue) {
+      // (out over its lower lip, and from there it hangs, whichever way its head is held)
+      const u = p.tongue, row = (c: V3, w: number, up: V3): V3[] => [add(c, mul(side, w * K)), add(c, up), add(c, mul(side, -w * K))], lipAt = Q([29.5, 2.4, -2.2]), out = J.dir(Q, [0, 0, 0], [1, 0, 0]), flat = norm([out[0], out[1], 0], [1, 0, 0]), bow: V3 = mul(flat, 0.9 * K);
+      a.loft('tongue', gum, [row(Q([9, 0, -3.6]), 3.2, [0, 0, 0.8 * K]), row(Q([20, 1.4, -2.6]), 3.4, [0, 0, 0.8 * K]), row(lipAt, 3.3, bow), ...[[2.6, 3.4], [3.4, 8 + 2 * u], [2.6, 12 + 4 * u], [1.4, 14.5 + 5 * u]].map(([f, d], q) => row(add(lipAt, add(mul(flat, f * K), [0, 0, -d * K])), [3.3, 3.2, 2.5, 1][q], bow))], { open: true, dk: () => -0.16 });
+    }
+    else if (jw > 0.2) { a.loft('tongue', gum, [[6, 0, -4.6], [14, 0, -4], [22, 0, -4.2 + jw], [29, 0, -5.4 + jw * 1.2]].map(([x, , z], i) => [Q([x, 2.8 - i * 0.25, z]), Q([x, 0, z - 0.8]), Q([x, -2.8 + i * 0.25, z])]), { open: true, dk: () => 0.16 }); }
     for (let i = 0; i < 3; i++) lock(a, `beard${i}`, slate, Q([8 - i * 4, 0, -10]), norm(add(add(J.dir(Q, [0, 0, 0], [-1, 0, 0]), [0, 0, -0.75]), mul(p.lag, 0.04))), side, (11 + i * 2) * K, 7 * K, 0.8, -0.03);
   }
 
@@ -368,6 +403,7 @@ export function solidOf(p: WaPose): WaSolid {
   const ts = (p.tailSide ?? 0) * D, bk = J.dir(B, MID, [-Math.cos(ts), -Math.sin(ts), 0]), pts: V3[] = [B([-34, 0, 65])];
   for (let i = 0; i < 5; i++) { const an = (-62 + p.tailUp + i * 13 + wave(0.5, -i * 0.14) * 6) * D; pts.push(add(add(pts[i], mul(norm(add(mul(bk, Math.cos(an)), add([0, 0, Math.sin(an)], mul(w1, (0.35 + (1 - g) * 0.9) * (1 - 0.8 * wh))))), 11.5 * K)), mul(p.tailLag, 0.05 * (i + 1)))); }
   if (p.gone < 0.4) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    if (into(-38 - i * 8, 0.5)) continue;
     const h = hash(i, j, 81), dirT = norm(sub(pts[i + 1], pts[i])), up = norm(cross(dirT, side)), ang = (j / 4) * Math.PI * 2 + i, n = add(mul(side, Math.cos(ang)), mul(up, Math.sin(ang)));
     if (g < 0.35 && h > 0.35 + g) continue;
     lock(a, `tail${i}_${j}`, wh > 0.45 ? (h > 0.5 ? slate : hide) : h > 0.45 ? fogd : fog, add(pts[i], mul(n, [2.4, 4, 4, 2.4][i] * K)), norm(add(dirT, mul(n, 0.1))), n, (22 + 8 * h) * K, [6, 8, 8, 6][i] * K, 1.2, (h - 0.5) * 0.12);
@@ -379,6 +415,7 @@ export function solidOf(p: WaPose): WaSolid {
   if (p.ghost > 0.6 && p.gone === 0) for (let i = 0; i < 22; i++) { const h = hash(i, 1, 96), h2 = hash(i, 2, 96), q = p.ghost - 0.6; puff(add(B([mixn(-34, 74, i / 21), (h - 0.5) * 44, 24 + 58 * h2]), [0, 0, wave(0.6, h) * 3 * K]), mul(w1, (15 + 9 * h) * K), (10 + 5 * h2) * K, Math.min(0.62, q * 1.6)); }
   // (over the haunches and down the hind legs: it is thickest where its hide ends)
   for (let i = 0; i < 26; i++) {
+    if (veil > 0 && into(mixn(6, -40, i / 25), 0.5)) continue;
     const h = hash(i, 1, 90), h2 = hash(i, 2, 90), x = mixn(6, -40, i / 25) + front * 34 * h, j = Math.floor(h2 * NC), q = B(trunkAt(clamp(x, -38, 38), j, 0.92 + 0.1 * h));
     puff(add(q, mul(p.wind, (0.2 + 0.9 * loose) * (0.5 + h))), mul(w1, (13 + 7 * h) * (1 + loose) * K), (6.5 + 3 * h2) * K, (0.46 + 0.2 * wave(0.5, h)) * left * (1 - wh));
   }
@@ -394,11 +431,26 @@ export function solidOf(p: WaPose): WaSolid {
     puff(o, mul(norm(add(p.wind, [0, (h - 0.5) * 8, (h3 - 0.5) * 9])), (12 + 12 * h2 + wl * 0.25 * loose) * K), (4.5 + 5 * h3) * (1 + 0.5 * life) * K, 0.85 * fade * left * (1 - 0.75 * wh));
   }
   // (and low on the floor round its feet, for it to be read against)
-  const low = p.rimless && !p.gone ? 0 : 1 - clamp((p.gone - 0.75) / 0.25);
+  const low = (p.rimless && !p.gone ? 0 : 1 - clamp((p.gone - 0.75) / 0.25)) * (p.floor ?? 1);
   if (low > 0) for (let i = 0; i < 34; i++) {
     const h = hash(i, 6, 93), h2 = hash(i, 7, 93), an = (i / 34) * Math.PI * 2 + h, dr = turns(0.5, h2), r = 16 + 38 * h;
     const c: V3 = [(p.root[0] - 6 + Math.cos(an) * r * 1.3 - dr * 26) * K, (p.root[1] + Math.sin(an) * r * 0.9) * K, (1 + 3 * h2) * K];
     puff(c, [-(16 + 12 * h) * K, (h - 0.5) * 12 * K, 0], (7 + 5 * h2) * K, 0.3 * Math.sin(dr * Math.PI) * low);
+  }
+  // (as it runs: off its withers, its back and its brush, drawn out long along the wind, thick where it leaves the hair, thinner the further)
+  const st = clamp(p.stream ?? 0) * (1 - clamp(veil * 1.6));
+  // (a dozen rags, each let go of at a place of its own from the withers to the tail, long and thin, gaps between them; never one sheet: that were a wing)
+  if (st > 0) for (let i = 0; i < 15; i++) {
+    const h = hash(i, 1, 101), h2 = hash(i, 2, 101), h3 = hash(i, 3, 101), life = turns(i % 3 ? 1.0 : 1.6, h), x = mixn(17, -39, (i + 0.4 * h2) / 14.4), j = [0, 11, 1, 10, 0][i % 5];
+    const from = add(B(trunkAt(clamp(x, -38, 38), j, 1.0)), [0, 0, 1.5 * K]), fade = Math.min(1, life / 0.08) * (1 - life) ** 0.7, up = (h2 - 0.25) * 16 * life * K;
+    for (let q = 0; q < 3; q++) puff(add(from, add(mul(p.wind, life * (1.1 + 0.9 * h) + q * 0.30), [0, (h3 - 0.5) * 12 * K * life, up + q * 1.2 * K])), mul(norm(p.wind), (11 + 5 * h - q * 2) * K), (3.5 - 0.8 * q + 1.2 * h3) * K, [0.95, 0.8, 0.6][q] * fade * st);
+  }
+  if (st > 0) for (let i = 1; i < 5; i++) puff(add(pts[i], mul(p.wind, 0.16 * i)), mul(norm(sub(pts[i + 1], pts[i])), (13 + 2 * i) * K), [0, 4, 5, 4.6, 3.6][i] * K, [0, 0.42, 0.55, 0.5, 0.4][i] * st);
+  // (where it goes into the mist: its hair is mist there, all round it, rags of it drawn forward)
+  if (veil > 0 && veil < 1) for (let i = 0; i < 26; i++) {
+    const h = hash(i, 1, 105), h2 = hash(i, 2, 105), X = 96 - 158 * veil, x = X + (h - 0.35) * 26, up = x > 34 ? 18 + 46 * h2 : 8 + 78 * h2;
+    if (x < -52) continue;
+    puff(add(B([clamp(x, -44, 84), (hash(i, 3, 105) - 0.5) * 34, Math.min(up + 14, 92)]), [0, 0, wave(0.8, h) * 2 * K]), [(12 + 8 * h) * K, 0, -2 * K], (7 + 5 * h2) * K, 0.75);
   }
   return { a, f, fogs: new Set([fog, fogd]), joints: J };
 }
