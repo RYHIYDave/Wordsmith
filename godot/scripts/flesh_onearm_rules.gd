@@ -1524,7 +1524,7 @@ func _ring(m, dt: float, hero) -> void:
 	if not ring.is_empty() and ring["open"] >= 0.0 and not ring.has("down"):
 		ring["down"] = true
 		_they_fall()
-		# (cut open: they are seen going over in this very picture, for the blow that cut it holds it)
+		# (cut open: they are seen going over in this very picture, or for one picture there would be nobody there)
 		if not stood:
 			_they_lie(0.0)
 
