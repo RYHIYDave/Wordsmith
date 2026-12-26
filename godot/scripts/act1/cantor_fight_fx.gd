@@ -666,7 +666,10 @@ func ends() -> void:
 ## WHAT IS LEFT OF HIM, `at`: the splinters of his pipes and scraps of his robe come down all round and stay; the bell lies at `bell`, tolls once more after `tolls` seconds, and
 ## the sand by it jumps.
 ## (while his pipes burst, one after another, the sand jumps up at his feet; as he breaks it is thrown out all round him)
-func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void:
+## `inks`: his list of colours then (cantor_fight.gd `inks`): what was ash in him is ash there.
+const ASH := Color(0.78, 0.83, 0.96)
+func remains(at: Vector2, face: Vector2, bell_at: Vector2, breaks: float, tolls: float, inks := 0) -> void:
+	_bursts(at, face, inks)
 	for i in 10:
 		var way := Vector2.from_angle(TAU * (i * 0.382 + 0.1))
 		throw_(at + way * 0.55, way, 0.5 + 0.3 * i / 9.0, 0.3 + (breaks - 0.42) * i / 9.0)
@@ -685,7 +688,7 @@ func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void
 		while not bare_rock(to + way * LENGTHS[i][1] / 100.0) and far > 0.5:
 			far -= 0.2
 			to = by + way * far
-		things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "length", "i": i, "up": 50.0 + 60.0 * _h(i, 23.0), "secs": 0.55 + 0.35 * _h(i, 24.0), "flip": false})
+		things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "length", "i": i, "up": 50.0 + 60.0 * _h(i, 23.0), "secs": 0.55 + 0.35 * _h(i, 24.0), "flip": false, "tint": ASH if _burnt(i % 5 + 4, inks) else Color.WHITE})
 	# (each where it has most room: away from the bell and from the one before it)
 	var laid: Array = [bell_at]
 	for i in 3:
@@ -705,7 +708,22 @@ func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void
 	things.append({"kind": "last", "at": bell_at, "t": -tolls, "dur": 0.1})
 
 
-## A SINGER COMES DOWN on the sand at `at`, his head `over` there (1: to the right in the picture), and his pipe breaks in two beside him.
+## (whether his pipe `i`, 0 to 8, is ash: burnt out by his last note, or its voice gone)
+static func _burnt(i: int, inks: int) -> bool:
+	return inks & 16 != 0 or i != 4 and (inks >> (absi(i - 4) - 1)) & 1 != 0
+
+
+## HIS PIPES BURST one after another, from the outside in (src/art/cantor.ts CANTOR_DIE): splinters of bone out of each, of ash where he was burnt out.
+func _bursts(at: Vector2, face: Vector2, inks: int) -> void:
+	var side := Vector2(-face.y, face.x)
+	for n in 9:
+		var i: int = [0, 8, 1, 7, 2, 6, 3, 5, 4][n]
+		for q in 3:
+			var v: Vector2 = (side * (i - 4) * 0.35 + Vector2.from_angle(TAU * _h(q * 9 + i, 81.0))) * (0.7 + 1.3 * _h(q * 9 + i, 82.0))
+			things.append({"kind": "shard", "at": at - face * 0.5 + side * (i - 4) * 0.1, "t": -(0.36 + 0.085 * n) - 0.03 * q, "dur": 1.2, "v": v, "up": 90.0 + 130.0 * _h(q * 9 + i, 83.0), "from": (146.0 - 13.0 * absi(i - 4)) * (0.95 - 0.3 * q), "i": (q * 9 + i) % 6, "flip": (q + i) % 2 == 0, "tint": ASH if _burnt(i, inks) else Color.WHITE})
+
+
+## A SINGER COMES DOWN on the sand at `at`, his head the way `head`, in his own way (`voice`: which of the four he is), and his pipe breaks in two beside him.
 func falls(who, at: Vector2, head: Vector2, voice: int) -> void:
 	# (his pipe in two beside him, on the side we see; of him who lies over his own the half that is under him is in his picture)
 	var side := head.rotated(PI / 2.0)
@@ -1031,8 +1049,8 @@ func _one(q: Dictionary, _dt: float) -> void:
 				_show.append(["bit", q["i"], at + q["v"] * t, maxf(0.0, up), false, 1.0, 1.0, 0.0])
 		"shard":
 			var up: float = float(q["from"]) + float(q["up"]) * t - 420.0 * t * t
-			if up > -2.0:
-				_show.append(["splinter", q["i"], at + q["v"] * t, maxf(0.0, up), (int(t * 14.0) % 2 == 0) != q["flip"], 0.7, 1.0, 0.0])
+			if t >= 0.0 and up > -2.0:
+				_show.append(["splinter", q["i"], at + q["v"] * t, maxf(0.0, up), (int(t * 14.0) % 2 == 0) != q["flip"], 0.7, 1.0, 0.0, q.get("tint", Color.WHITE)])
 		"dust":
 			var up: float = float(q["from"]) + float(q["up"]) * t - 300.0 * t * t
 			_dots.append([at + q["v"] * t, maxf(0.0, up), SAND[5], 3.0 if t < 0.25 else 2.0])
@@ -1043,7 +1061,7 @@ func _one(q: Dictionary, _dt: float) -> void:
 					# (heavy cloth: it swings over once on its way, and is down)
 					_show.append(["flies", int(q["i"]) * 2 + (1 if u > 0.5 else 0), at.lerp(q["to"], u), 4.0 * u * (1.0 - u) * float(q["up"]) + 60.0 * (1.0 - u) * (1.0 - u), false, 1.0, 1.0, 0.0])
 					return
-				_show.append([q["pic"], q["i"], at.lerp(q["to"], u), 4.0 * u * (1.0 - u) * float(q["up"]) + 60.0 * (1.0 - u) * (1.0 - u), (int(t * 12.0) % 2 == 0) != q["flip"] if u < 1.0 else q["flip"], 1.0, 1.0, 0.0])
+				_show.append([q["pic"], q["i"], at.lerp(q["to"], u), 4.0 * u * (1.0 - u) * float(q["up"]) + 60.0 * (1.0 - u) * (1.0 - u), (int(t * 12.0) % 2 == 0) != q["flip"] if u < 1.0 else q["flip"], 1.0, 1.0, 0.0, q.get("tint", Color.WHITE)])
 		"thump":
 			if t >= 0.0 and not q.has("done"):
 				q["done"] = true
@@ -1330,7 +1348,7 @@ func _exit_tree() -> void:
 	_pool = []
 
 
-## What stands, in the painter's order: [its picture, which, where, up, turned over, how large, how much of it, how much later (dots down the picture) it is drawn than where it stands].
+## What stands, in the painter's order: [its picture, which, where, up, turned over, how large, how much of it, how much later (dots down the picture) it is drawn than where it stands, and its tint].
 func _stand() -> void:
 	if P.stands == null:
 		return
@@ -1357,7 +1375,7 @@ func _stand() -> void:
 		s.scale = Vector2(k, k)
 		s.position = at + Vector2(0, float(q[7]))
 		s.offset = Vector2(-(float(r[2]) - float(r[4])) if q[4] else -float(r[4]), -float(r[5]) - (float(q[3]) + float(q[7])) / k)
-		s.modulate.a = q[6]
+		s.modulate = Color(q[8] if q.size() > 8 else Color.WHITE, q[6])
 
 
 ## The bell's sheet through the air (cantor_anew.gd `shows`, on him): one torn sheet of dust, from its own path, broad where the bell is now.

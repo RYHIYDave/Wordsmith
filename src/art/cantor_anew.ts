@@ -438,7 +438,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const right = norm(cross([0, 0, 1], eye), [1, 0, 0]), Xr = dot(X, right), Yr = dot(cross(pp.dir, X), right), across = (v: number): number => Xr * Math.cos((v * 360 + 12) * D) + Yr * Math.sin((v * 360 + 12) * D);
     const SOOT = L.coded ? st(PALE.soot, { gain: 1, lift: 0, takes: 0.3 }) : -1;
     // (the rank that stands nearer to the eye in bone's own shade where no light comes, the one behind it a tone down: what is seen of it between them is the gap)
-    const nearer = dot(eye, cf) * (n < 9 ? 1 : -1), lit = L.coded ? { gain: 1.0, lift: nearer > 0.25 ? 0.13 : nearer < -0.25 ? -0.04 : 0.08 } : { gain: 1.28, lift: n < 9 ? 0.02 : -0.16 };
+    const nearer = dot(eye, X) * (n < 9 ? -1 : 1), lit = L.coded ? { gain: 1.0, lift: nearer > 0.25 ? 0.13 : nearer < -0.25 ? -0.04 : 0.08 } : { gain: 1.28, lift: n < 9 ? 0.02 : -0.16 };
     const BONE = st(L.coded ? VOICE_BONE[voice < 0 ? 4 : voice] : R7.bone, { ...lit, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
       // (soot: a dark lip round its mouth, lower on one side than on the other)
@@ -457,7 +457,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
         if (d > m0 - 3 && d <= m0) return [BONE, Math.max(1, tone - 1)];
       }
       // (FOUR TONES, and each pipe round by itself, in the light as in the shade: the flank turned from the light a tone down)
-      if (SOOT >= 0) { const s = across(v); return [BONE, tone >= 4 ? (s > 0.5 ? 3 : 4) : tone === 3 ? (s > 0.45 ? 2 : 3) : tone === 2 ? (s > 0.42 ? 1 : s < -0.5 ? 3 : 2) : 1]; }
+      if (SOOT >= 0) { const s = across(v); return [BONE, tone >= 4 ? (s > 0.5 ? 3 : 4) : tone === 3 ? (s > 0.45 ? 2 : 3) : tone === 2 ? (s > 0.42 ? 1 : s < -0.5 ? 3 : 2) : nearer > -0.25 && s < 0.42 && s > -0.8 ? 2 : 1]; }
       return tone;
     } });
     b.stuffs[BONE].paint = wrapTone(b.stuffs[BONE].paint as NonNullable<Stuff['paint']>);

@@ -482,7 +482,8 @@ static func _end(L: Lay, at: Vector2, f: Vector2, T: float, plain := false) -> v
 		if t >= 0.0 and t < 0.2 and not plain:
 			for q in 3:
 				L.put("breath%d" % q, int(t / 0.034), root + _dir(q * 2.1 + i) * 0.7 * t, high - 14.0 * q + 60.0 * t, 1.0, q == 1, 1)
-		for q in 5:
+		# (made plain: splinters of his own bone, cantor_fight_fx.gd `bursts`)
+		for q in 0 if plain else 5:
 			L.thrown("shard%d" % (q % 3), root, (side * (i - 4) * 0.5 + _dir(TAU * _h(q, i))) * (0.8 + 1.6 * _h(q, i + 20.0)), 70.0 + 150.0 * _h(q, i + 21.0), t, 14.0 + 6.0 * _h(q, i), 1.1, high - 18.0 * q * 0.8)
 	# GONE: his robe in ribbons on his own voice, up and out; then only his echoes, fainter
 	var g := T - 1.35

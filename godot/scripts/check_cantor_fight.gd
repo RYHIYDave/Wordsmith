@@ -3,7 +3,7 @@
 ##   `--what=film [--only_acts=rings,bell] [--secs=75] [--start=0.6] [--react=0.35] [--first=2]`  (with --write-movie <file>.avi for its sound) one played fight: every picture as the
 ##                   phone shows it in <shots>/frames/, named by its frame; sounds.json; lines CANTORFILM for the cut
 ##   `--what=floor`  his floor without him and without anybody, before the fight; and as it lies when he has made each of his moves
-##   `--what=fall`   a singer struck down: how he falls and lies, and the ring that goes over him
+##   `--what=fall [--all=1]`   a singer struck down: how he falls and lies, and the ring that goes over him; all four, as at his end
 ##   `--what=signs [--tries=30]`  the ground each move marks against the ground it strikes: the hero set down at random, held there, the move played (--headless is quicker)
 ##   `--what=ground` his ground as a map, four dots a tile, round its middle (tools/bake_cantor_sand.py fits the figures to it)
 ##   `--what=walls`  in this laying: from how much of his ground a hero has a wall of the canyon near enough behind him that the shout comes back in his face
@@ -417,7 +417,12 @@ func _fall() -> void:
 	var began := false
 	for T in [0.1, 0.25, 0.4, 0.55, 0.7, 0.9, 1.3, 2.2, 3.4, 3.6, 3.8, 4.0, 4.3, 5.0]:
 		while t < T:
-			if down == 0 or down == 1 and t > 0.15:
+			# (`--all=1`: the four of them as they go with him at his end)
+			if M._arg("all") == "1":
+				if down == 0:
+					boss.h2.all_down(boss)
+				down = 9
+			elif down == 0 or down == 1 and t > 0.15:
 				boss.h2.singers[[2, 0][down]].hurt(1e9)
 				down += 1
 			if t > 2.0 and not began:

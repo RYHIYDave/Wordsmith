@@ -827,9 +827,13 @@ func died(m) -> void:
 	m.get_tree().create_timer(BREAKS).timeout.connect(func() -> void: if is_instance_valid(m): preload("res://scripts/boss_voices.gd").cry(m, "death"))
 	# (what is left of him: the bell lies where his picture lays it, src/art/cantor_anew_moves.ts BELL_ROLL; it tolls once more)
 	var hand := hand_of(true, m.face, m.art)
-	F.remains(m.world, beside(m.world, m.face, hand, 0.36, 0.97), BREAKS, TOLLS)
+	F.remains(m.world, m.face, beside(m.world, m.face, hand, 0.36, 0.97), BREAKS, TOLLS, inks())
 	m.get_tree().create_timer(TOLLS).timeout.connect(func() -> void: if is_instance_valid(m): heard(m, "bell_lands", 1.0, 0.0, -5.0))
-	# (his singers with him, one after another, not from one end to the other)
+	all_down(m)
+
+
+## His singers with him, one after another, not from one end to the other.
+func all_down(m) -> void:
 	var at := 0.0
 	for i: int in FALL_ORDER:
 		var o = singers[i] if i < singers.size() else null
@@ -1002,15 +1006,47 @@ class Singer extends "res://scripts/act1/act1.gd":
 		if F != null:
 			F.falls(m, home + to * far, head, voice)
 
+	## HIS SOUNDS, made for him (docs/audit/2026-12-26/sounds/cantor_singers): struck, the breath is knocked out of his long pipe, as often as a cultist cries out; and as he comes down on the sand his
+	## pipe breaks beside him. When all of them go with him at his end three are heard, each softer than the one before.
+	const STRUCK := "cantor_singer_struck"
+	const DOWN := "cantor_singer_down"
+	const DOWN_AT := 0.47
+	func hurt_own(m, dmg: float, crit: bool) -> bool:
+		m.mgr.hurt_tick = (m.mgr.hurt_tick + 1) % 6
+		if crit or dmg >= m.max_life * 0.25 or m.mgr.hurt_tick == 0:
+			m.mgr.voice(STRUCK, 0.7, 0.0, m.mgr.ENEMY_KEEP["hurt"])
+		return true
+
+	func own_voice(m, what := "") -> bool:
+		if what != "death":
+			return true
+		# (which of its takes and how high is settled as he dies, heard as he comes down)
+		var take: String = "%s_%d" % [DOWN, [1, 2].pick_random()]
+		var high := randf_range(0.94, 1.06)
+		var he = m.get_meta("choir") if m.has_meta("choir") else null
+		var nth := 0
+		if he != null and is_instance_valid(he) and he.dead and he.h2 != null and "a1" in he.h2:
+			nth = int(he.h2.a1.get("down", 0))
+			he.h2.a1["down"] = nth + 1
+		if nth < 3:
+			m.get_tree().create_timer(DOWN_AT).timeout.connect(func() -> void: if is_instance_valid(m): _heard_down(m.mgr.sfx, take, -3.0 * nth, high))
+		return true
+
+	func _heard_down(sfx, take: String, db: float, high: float) -> void:
+		sfx.play_file(take, db)
+		sfx.last_player.pitch_scale = high
+		if sfx.told != null:
+			sfx.told.append([sfx._clock, DOWN, take + ".mp3", db, snappedf(high, 0.01)])
+
 	func lift(_m) -> float:
 		return STONE / 2.0 * _u() * (1.0 - fell * fell)
 
-	## (monster.gd asks one who is dead each step; false: his body fades as any does. Two tones darker than one who lives)
+	## (monster.gd asks one who is dead each step; false: his body fades as any does. A tone darker than one who lives)
 	func lying(m, dt: float) -> bool:
 		if fell < 1.0 and lies != Vector2.INF:
 			fell = minf(1.0, fell + dt / 0.62)
 			m.world = home.lerp(lies, smoothstep(0.0, 1.0, fell))
 			m._place()
 		var k := clampf(m._dead_for / 0.9, 0.0, 1.0)
-		m.modulate = Color(lerpf(1.0, 0.60, k), lerpf(1.0, 0.57, k), lerpf(1.0, 0.70, k), m.modulate.a)
+		m.modulate = Color(lerpf(1.0, 0.82, k), lerpf(1.0, 0.78, k), lerpf(1.0, 0.87, k), m.modulate.a)
 		return false

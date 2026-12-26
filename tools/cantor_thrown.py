@@ -173,10 +173,10 @@ def chunk(seed,R,W=30,H=30):
                 l=-(X*0.7+Y*0.9)/R+0.35*(q.rand()-0.5); o[y,x]=(*(SAND[5] if l>0.45 else SAND[3] if l>-0.2 else SAND[1]),255)
     return o,W//2,H//2
 
-# ---- WHAT IS LEFT OF HIM, lying on the sand: lengths of his bone pipes, broken off, and scraps of his robe, in the colours he wore (src/art/cantor_anew.ts RAMPS) ----
-BONE=[(42,32,68),(77,62,96),(127,108,120),(176,154,138),(216,198,162),(242,230,196),(255,251,234)]
-ROBE=[(19,10,46),(33,17,63),(55,29,97),(83,47,134),(122,74,168),(168,120,196),(220,186,220)]
-LINING=[(20,4,30),(38,8,46),(68,12,62),(106,20,74),(146,34,90),(184,68,112),(224,136,152)]
+# ---- WHAT IS LEFT OF HIM, lying on the sand: lengths of his bone pipes, broken off, and scraps of his robe, in the colours he wore (src/art/cantor_anew.ts PALE: none near black) ----
+BONE=[(76,58,68),(90,70,76),(110,86,92),(165,142,128),(214,195,160),(236,221,186),(251,243,220)]
+ROBE=[(45,29,84),(52,34,96),(65,42,112),(87,54,144),(122,74,168),(168,120,196),(220,186,220)]
+LINING=[(74,20,70),(82,22,72),(90,24,74),(116,26,80),(146,34,90),(184,68,112),(224,136,152)]
 UNDER=(66,38,60,150)
 def lying(P,pal):
     """Its picture, and its own shade close under it, down and to the right."""
@@ -247,7 +247,7 @@ def cloth(i,air=0,W=200,H=150):
     return lying(P,ROBE+LINING)
 
 # ---- AT THE RIM OF HIS YARD: old pipes of his, long dead, half buried where the sand ends, each leaning its own way: bone gone grey, in the shade of the rock ----
-OLD=[(34,24,54),(60,45,78),(94,75,102),(132,110,122),(172,147,142),(206,182,162),(234,216,188)]
+OLD=[(58,44,70),(70,54,80),(94,75,102),(132,110,122),(172,147,142),(206,182,162),(234,216,188)]
 HEAP=[(66,42,72),(97,65,95),(118,82,107),(137,98,116)]
 # (each: how far it leans, radians; which way: 0 to the right in the picture, a quarter toward us; how long above the sand; how thick (half); broken off)
 OLDS=((0.30,2.75,112,8.8,0),(0.46,0.30,78,7.6,0),(0.16,-0.4,44,9.4,1),(0.70,2.55,64,6.8,0))
