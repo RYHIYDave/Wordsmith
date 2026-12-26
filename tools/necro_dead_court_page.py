@@ -1,6 +1,8 @@
 # HER DEAD COURT BESIDE THE GAME'S OWN SKELETONS: the pages one looks at. The enemy's and herself are read out of the game's own files, hers out of tools/necro_dead_court_look.ts.
 #   python3 tools/necro_dead_court_page.py one <dir of hers> <out.png>        THE BLADE between the game's skeleton and its archer, four times; below, all at the game's true size on a light floor and a dark one
 #   python3 tools/necro_dead_court_page.py sides <dir of hers> <out.png>      THE BLADE from his four sides, four times; below, the other three sides at the game's true size on the two floors
+#   python3 tools/necro_dead_court_page.py abc <dir of hers> <out.png>        THREE GUARDS TO CHOOSE FROM, A, B, C, four times, the game's skeleton beside them for size; below, all at the game's true size on the two floors
+#   python3 tools/necro_dead_court_page.py abc_sides <dir of hers> <out.png>  the three from their four sides; below, their flat shapes among those of the game's own dead
 #   python3 tools/necro_dead_court_page.py five <dir of hers> <out.png>       all five beside her from the front left, the front right and behind
 #   python3 tools/necro_dead_court_page.py pairs <dir of hers> <out.png>      each of them beside the one of the game's own he will be held against
 #   python3 tools/necro_dead_court_page.py ground <dir of hers> <out.png>     all at the game's true size on a floor of the game; their black shapes
@@ -126,6 +128,31 @@ def sides(d, out):
     pile([top] + [on_floor(q, top.width // 2, 120, 2, [(dead('dead_skeleton_0', 0), 0.1, 88, 30), (hers(d, 'blade', 0), 0.33, 90, 40), (hers(d, 'blade', 3), 0.58, 92, 40), (hers(d, 'blade', 1), 0.8, 92, 40)]) for q in (LIGHT, DARK)], out)
 
 
+def abc(d, out):
+    """three to choose from: their letters large, no other word"""
+    Z, H, W = 4, 112, [58, 78, 76, 76]
+    top, x = Image.new('RGBA', (sum(W) * Z, H * Z + 66), SLATE + (255,)), 0
+    for w, p, t, off in zip(W, [dead('dead_skeleton_0', 2)] + [hers(d, k, 2) for k in 'abc'], ['', 'A', 'B', 'C'], (2, 8, 8, 6)):
+        put(top, p, (x + w // 2 + off) * Z, (H - 16) * Z, Z)
+        words(top, (x + w // 2 + off) * Z, H * Z + 2, t, 46, (236, 230, 216))
+        x += w
+    who = [(dead('dead_skeleton_0', 2), 0.075, 104, 30)] + [(hers(d, k, 2), q, 104, 34) for k, q in (('a', 0.25), ('b', 0.43), ('c', 0.61))] + [(hero('necromancer_anew', 'frontL', 'stand'), 0.84, 108, 46)]
+    pile([top] + [on_floor(q, top.width // 2, 128, 2, who) for q in (LIGHT, DARK)], out)
+
+
+def abc_sides(d, out):
+    W = {2: (78, 13), 0: (54, 2), 3: (56, 2), 1: (78, -13)}
+    rows = []
+    for k, high in (('a', 104), ('b', 108), ('c', 112)):
+        r = row([(hers(d, k, v), W[v][0], W[v][1]) for v in W], 5, high, 22)
+        words(r, 40, r.height // 2 - 24, k.upper(), 46, (236, 230, 216))
+        rows.append(r)
+    names, wide = ['dead_skeleton_0', 'dead_archer_0', 'a', 'b', 'c', 'dead_marksman_0', 'dead_champion_0', 'dead_boneward_0'], {'dead_skeleton_0': 56, 'dead_archer_0': 40, 'dead_marksman_0': 52, 'dead_champion_0': 44, 'dead_boneward_0': 68}
+    for v in (2, 0):
+        rows.append(row([(black(dead(n, v) if n.startswith('dead') else hers(d, n, v)), wide.get(n, 66), 2 if n == 'dead_skeleton_0' else 0 if n.startswith('dead') else (12 if v == 2 else 0)) for n in names], 3, 112, 22))
+    pile(rows, out)
+
+
 COURT = [('claws', 'the Claws', 78), ('blade', 'the Blade', 84), (None, 'the Necromancer', 108), ('spear', 'the Spear', 70), ('guard', 'the Guard', 66), ('giant', 'the Giant', 106)]
 
 
@@ -194,4 +221,4 @@ def eight(d, out):
 
 
 if __name__ == '__main__':
-    {'one': one, 'sides': sides, 'five': five, 'pairs': pairs, 'ground': ground, 'eight': eight}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    {'one': one, 'sides': sides, 'abc': abc, 'abc_sides': abc_sides, 'five': five, 'pairs': pairs, 'ground': ground, 'eight': eight}[sys.argv[1]](sys.argv[2], sys.argv[3])
