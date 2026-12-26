@@ -173,6 +173,7 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | boards tied with straps on arms | wood, not flesh | | tall pipes over a narrow robe | a hand out of the ground |
 | a log on two ropes in an A-frame, a cube of bars | a playground | | a body before a stone's side, no shade under it | a man in a drawer |
 | a white branch with two stubs | an aeroplane | | a floor of one even tone, however right the rest | bare, unfinished |
+| a smooth pale spike as the trail of a striking head | a party hat, a knife in the neck | | a splash with round lobes | a paw print |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin
 
