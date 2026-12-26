@@ -43,7 +43,7 @@ export const NA_SPIN: Readonly<Record<string, number>> = { front: 0, toward: -45
  * right hand holds the edge of her cloak aside. */
 export const NA_STAND: Partial<Bones> = {
   py: -1.2, yaw: -4, roll: 2.5, pitch: -1, twist: 5, bend: -4, side: -3, faceTurn: -3, faceUp: 4, faceTilt: 0,
-  lhIn: 2, lhx: 14.5, lhy: 15.7, lhz: 48.5, le: 14, rhIn: 2, rhx: 6.4, rhy: -15.4, rhz: 41, re: 24, lfx: 5, lfz: 0,
+  lhIn: 2, lhx: 13.8, lhy: 16.0, lhz: 48.5, le: 14, rhIn: 2, rhx: 6.4, rhy: -15.4, rhz: 41, re: 24, lfx: 5, lfz: 0,
 };
 export const standNa = (more: Partial<Bones> = {}): Skeleton => solve(NA_BODY, { ...standing(NA_BODY), ...NA_STAND, ...more });
 
@@ -53,7 +53,7 @@ export const INKS: Inks = {
   bone: ['#17112e', '#33294e', '#625674', '#988c9c', '#c8bebc', '#e9e2d6', '#fdfbf4'],
   velvet: ['#05040f', '#0d0926', '#1a1240', '#2c205e', '#4c3d88', '#9486cc', '#e2daf8'],
   lining: ['#200a2e', '#42133e', '#702850', '#a24462', '#cc7480', '#eeaeb0', '#fce4dc'],
-  satin: ['#05040f', '#0a0a1e', '#141634', '#262c56', '#4c5686', '#a2b0d8', '#f2f6ff'],
+  satin: ['#05050f', '#0b0c22', '#171a3c', '#2a315e', '#4e598a', '#a2b0d8', '#f2f6ff'],
   skin: ['#2c2450', '#5a4a7a', '#9482a6', '#c8b8ca', '#e8dce2', '#fbf4f2', '#ffffff'],
   steel: ['#0e1230', '#222a52', '#3e4a78', '#6a7aa6', '#a6b6d6', '#e2ebf8', '#ffffff'],
   hair: ['#04040e', '#060714', '#0a0c20', '#10142f', '#1a2148', '#33417a', '#7488c4'],
@@ -64,7 +64,7 @@ const INK7 = ramp7('#0a0818', '#0a0818', '#0e0a20', '#140e2a', '#1a1234', '#2218
 const LIPS = ramp7('#1c0c30', '#2e1244', '#441a58', '#5c2668', '#783878', '#9a5490', '#c084ac');
 
 /** Where the scythe stands: its foot, its line (bent a little, as a snath is), its head. */
-export const HAFT: readonly V3[] = [[14.4, 17.0, 0], [15.1, 16.8, 14], [15.1, 16.4, 30], [14.5, 15.8, 46], [14.4, 15.6, 61], [15.6, 15.7, 81], [18.4, 15.9, 101], [21.2, 16.2, 114], [22.9, 16.4, 121]];
+export const HAFT: readonly V3[] = [[13.8, 17.0, 0], [14.5, 16.8, 16], [14.2, 16.4, 34], [13.8, 16.0, 48], [14.4, 15.8, 62], [16.8, 15.7, 78], [20.2, 15.7, 92], [23.4, 15.8, 106], [26.2, 15.9, 120]];
 /** How far the blade is turned out from the way she looks (degrees, to her left). */
 export const BLADE_OUT = 16;
 
@@ -148,7 +148,7 @@ export const ARCHES: readonly Arch[] = [
   { foot: [5.4, 3.4], top: [4.6, 10], at: 5.9, out: 6.5, wide: 3.5, thick: 2.6 }, { foot: [2.0, 3.0], top: [-2.2, 20.8], at: 6.2, out: 8.9, wide: 3.9, thick: 2.8 },
   { foot: [-2.0, 1.8], top: [-10, 26.8], at: 6.4, out: 10.6, wide: 4.2, thick: 3.0 }, { foot: [-5.8, -1.0], top: [-15, 17], at: 5.7, out: 8.5, wide: 4.1, thick: 2.8 },
 ];
-export const LOOK: Look = { inks: INKS, arches: ARCHES, belly: { at: 0.53, p: 1.9, q: 0.75 }, nape: [[-11.4, 5], [-8.2, -4]], sweep: 1, verts: 8, knob: 1.7, ridge: [1.7, 2.3, 0.7], flame: 10, lamp: [1.5, 9.6], shine: 5.4, cloak: [2.6, -0.27], folds: [[0.095, 0.085, 0.9, 0], [0.285, 0.098, 1, 0.1], [0.487, 0.1, 1.1, -0.04], [0.687, 0.096, 1, 0.08], [0.885, 0.095, 1.05, -0.08]], satin: [1.9, -0.07, 0.86], bodice: -0.16, boneHaft: false };
+export const LOOK: Look = { inks: INKS, arches: ARCHES, belly: { at: 0.53, p: 1.9, q: 0.75 }, nape: [[-11.4, 5], [-8.2, -4]], sweep: 1, verts: 8, knob: 1.7, ridge: [1.7, 2.3, 0.7], flame: 10, lamp: [1.5, 9.6], shine: 5.4, cloak: [2.6, -0.24], folds: [[0.095, 0.085, 0.9, 0], [0.285, 0.098, 1, 0.1], [0.487, 0.1, 1.1, -0.04], [0.687, 0.096, 1, 0.08], [0.885, 0.095, 1.05, -0.08]], satin: [1.9, 0, 0.86], bodice: -0.1, boneHaft: false };
 
 export function solidNa(s: Skeleton, look: Look, L: V3, rx: V3): Solid7 {
   Object.assign(BELLY, { at: 0.56, p: 2, q: 0.72 }, look.belly);
@@ -167,7 +167,7 @@ export function solidNa(s: Skeleton, look: Look, L: V3, rx: V3): Solid7 {
   const throat = b.stuff({ ramp: R7(I.skin), gain: 1.2, lift: 0.0, least: 1, whole: 3, takes: 0.3 });
   const steel = b.stuff({ ramp: R7(I.steel), gain: 1.6, lift: 0.08, least: 2, whole: 4 }), ridge = b.stuff({ ramp: R7(I.steel), gain: 1.4, lift: 0.22, least: 4, bold: 1.5 });
   const iron = b.stuff({ ramp: R7(I.steel), gain: 1.5, lift: -0.1, whole: 3 });
-  const wood = b.stuff({ ramp: R7(look.boneHaft ? I.bone : I.wood), gain: 1.5, lift: 0.0, whole: 4 });
+  const wood = b.stuff({ ramp: R7(look.boneHaft ? I.bone : I.wood), gain: 1.5, lift: 0.0, whole: 8, steps: [0, 1, 2, 3, 4, 4, 4] });
   const flat = (r: readonly RGB[], tone: number, glows = false, bold = 1.8): number => b.stuff({ ramp: r, takes: 0, glows, bold, paint: (_u, _v, tn) => tone - tn });
   const keen = flat(FIRE, 3, true, 1.6);
   const hair = b.stuff({ ramp: R7(I.hair), gain: 2.4, lift: -0.37, whole: 6, takes: 0.6, glows: true });
