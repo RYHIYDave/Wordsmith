@@ -70,11 +70,16 @@ def cut(a, box): x, y, w, h = box; return a[y:y + h, x:x + w]
 N = 9 * 20; R = shoot('pic1a', 'far', HB, r('air', N), 'only=far'); bx, by, bw, bh = HB; B = cut(O.backdrop(H, W, px, py), HB); F = []
 for q in R: m = q['rgba'][..., 3] > 0; pl = B.copy(); pl[m] = q['rgba'][..., :3][m]; O.haze(pl, m, q['z']); F.append(np.dstack([np.clip(pl + .5, 0, 255).astype(np.uint8), np.where(m & (q['z'] <= 10), 255, 254).astype(np.uint8)]) * cut(hole, HB)[..., None])
 film('far', F, bx, by, 20, m=5)
+def him(q, line=True):
+    """His dots: what of him lies far back is in the haze, and (alpha 254) in the shafts; one dot of shade round him on what lies behind."""
+    s = solid(q); w = s[..., 3] > 0; c = s[..., :3].astype(np.float32); O.haze(c, w, q['z']); s[..., :3] = np.clip(c + .5, 0, 255); s[w & (q['z'] > 10), 3] = 254
+    if line: n = np.roll(w, 1, 0) | np.roll(w, -1, 0) | np.roll(w, 1, 1) | np.roll(w, -1, 1); s[n & ~w] = (*rgb('10241e'), 96)
+    return s
 N = 108; HE = shoot('pic1a', 'he', HB, [f'br={k / N:.6f} air={k / N:.6f}' for k in range(N)], 'only=he'); TR = shoot('pic1a', 'trunk', HB, [''], 'only=trunk')[0]; tr = solid(TR) * cut(hole, HB)[..., None]; film('trunk', [tr], bx, by, 1)
-behind = tr[..., 3] > 0; HEF = calm([solid(q) * (cut(hole, HB) & ~behind)[..., None] for q in HE], 4); film('he', HEF, bx, by, 24)
+behind = tr[..., 3] > 0; HEF = calm([him(q) * (cut(hole, HB) & ~behind)[..., None] for q in HE], 4); film('he', HEF, bx, by, 24)
 EB = (PX + SHIFT + 426, PY + 38, 66, 42); LOOK = dict(mid='gx=-.030 gy=-.012', him='gx=-.060 gy=-.026', half='lid=.5', shut='lid=1.02'); E = []
 for n, w in LOOK.items():
-    e = calm([solid(q) for q in shoot('pic1a', 'eyes.' + n, EB, [f'br={k / N:.6f} air={k / N:.6f} {w}' for k in range(N)], 'only=he')], 4); b_ = HEF[:, EB[1] - by:EB[1] - by + EB[3], EB[0] - bx:EB[0] - bx + EB[2]]; e[(e == b_).all(-1) | (b_[..., 3] == 0)] = 0; E.append(e)
+    e = calm([him(q, False) for q in shoot('pic1a', 'eyes.' + n, EB, [f'br={k / N:.6f} air={k / N:.6f} {w}' for k in range(N)], 'only=he')], 4); b_ = HEF[:, EB[1] - by:EB[1] - by + EB[3], EB[0] - bx:EB[0] - bx + EB[2]]; e[(e == b_).all(-1) | (b_[..., 3] < 250)] = 0; E.append(e)
 film('eyes', np.concatenate(E), EB[0], EB[1], 24, pack=12, states={n: i * N for i, n in enumerate(LOOK)}, round=N)
 def grip(t):
     """One finger after the other let go of the rim, and take hold of it anew a little further: up, over, down hard; a moment's more weight on it, that ebbs."""
@@ -82,10 +87,10 @@ def grip(t):
     for i in range(4):
         u = t - .26 * i; s = lambda a: a * a * (3 - 2 * a) if 0 < a < 1 else float(a >= 1); g = s(u / .24) * (1 - s((u - .30) / .13)); p_ = s((u - .36) / .08) * (1 - s((u - .52) / .55)); out.append(f'g{i}={g:.4f} p{i}={p_:.4f}')
     return ' '.join(out)
-GB = (PX + SHIFT + 505, PY + 66, 52, 62); G = shoot('pic1a', 'hand', GB, [grip(k / 24) for k in range(44)], 'only=trunk'); g0 = cut(tr, (GB[0] - bx, GB[1] - by, GB[2], GB[3])); G = np.array([solid(q) * cut(hole, GB)[..., None] for q in G]); same = (G == g0[None]).all(-1); wipe = (G[..., 3] == 0) & (g0[None][..., 3] > 0); print('   (of the trunk laid bare by a finger:', int(wipe.sum()), 'dots)'); G[same] = 0; film('hand', G, GB[0], GB[1], 24, round_=False, m=2)
+GB = (PX + SHIFT + 505, PY + 66, 52, 62); G = shoot('pic1a', 'hand', GB, [grip(k / 24) for k in range(44)], 'only=trunk'); whole = np.zeros((H, W, 4), np.uint8); whole[by:by + bh, bx:bx + bw] = tr; g0 = cut(whole, GB); G = np.array([solid(q) * cut(hole, GB)[..., None] for q in G]); same = (G == g0[None]).all(-1); wipe = (G[..., 3] == 0) & (g0[None][..., 3] > 0); print('   (of the trunk laid bare by a finger:', int(wipe.sum()), 'dots)'); G[same] = 0; film('hand', G, GB[0], GB[1], 24, round_=False, m=2)
 NB = (bx, PY + 118, bw, by + bh - PY - 118); film('near', [solid(q) * cut(hole, NB)[..., None] for q in shoot('pic1a', 'near', NB, r('air', 180), 'only=near')], NB[0], NB[1], 20, m=3)
-# --- THE WARRIOR, in four pieces: legs, strips, all above the belt, the ends of his scarf. The wheel's light on his edge; a friend's cyan line round each (half see-through: drawn under all of them) ---
-RIM = np.array((*rgb('28dcf0'), 115), np.uint8); MB = (PX + SHIFT + 318, PY + 96, 158, 146); mz = cut(pz, MB); mh = cut(hole, MB); mx_, my_ = cut(px, MB), cut(py, MB)
+# --- THE WARRIOR, in four pieces: legs, strips, all above the belt, the ends of his scarf. The wheel's light on his edge; a friend's cyan line round each (half see-through: drawn under all of them; darker and stronger than the still's own, whose ground is darker right beside him) ---
+RIM = np.array((25, 136, 148, 186), np.uint8); MB = (PX + SHIFT + 318, PY + 96, 158, 146); mz = cut(pz, MB); mh = cut(hole, MB); mx_, my_ = cut(px, MB), cut(py, MB)
 def man(q, edge=True):
     s = solid(q); w = s[..., 3] > 0; im = s[..., :3].astype(np.float32)
     if edge: O.lit(im, w, mh & ~w, mx_, my_)
@@ -97,11 +102,13 @@ def breath(p): p %= 1.; s = lambda t: ease(min(1., max(0., t))); return s(p / .4
 UP = [(0, k) for k in range(B4)] + [(ease((k + 1) / (K + 1)), k) for k in range(K)] + [(1, k) for k in range(B4)] + [(1 - ease((k + 1) / (K + 1)), k) for k in range(K)]; look = [ease((k + 1) / 11) for k in range(11)]; UPL = [(l, b, 0.) for l, b in UP] + [(0, 0, u) for u in look] + [(1, 0, u) for u in look]
 film('upper', [man(q) for q in shoot('pic1', 'upper', MB, [f'load={l:.5f} bre={breath(b / B4):.5f} up={u:.5f}' for l, b, u in UPL], 'only=upper')], MB[0], MB[1], 24, m=2, round_=False, ranges=dict(A=[0, B4], AB=[B4, K], B=[B4 + K, B4], BA=[2 * B4 + K, K], upA=[2 * B4 + 2 * K, 11], upB=[2 * B4 + 2 * K + 11, 11]), hip=[int(round(3.07 * l)) for l, b, u in UPL], neck=[[int(round(1.2 * l)), -int(round(.78 * breath(b / B4) - 1.2 * u))] for l, b, u in UPL])
 film('legs', [man(q) for q in shoot('pic1', 'legs', MB, [f'load={l:.5f}' for l in [0.] + [ease((k + 1) / (K + 1)) for k in range(K)] + [1.]], 'only=legs')], MB[0], MB[1], 24, round_=False)
-film('skirt', [man(q, False) for q in shoot('pic1', 'skirt', MB, r('skirt', 60), 'only=skirt')], MB[0], MB[1], 24); film('scarf', [man(q, False) for q in shoot('pic1', 'scarf', MB, r('scarf', 72), 'only=scarf')], MB[0], MB[1], 24)
+film('skirt', [man(q, False) for q in shoot('pic1', 'skirt', MB, r('skirt', 60), 'only=skirt')], MB[0], MB[1], 24, m=2); UZ = shoot('pic1', 'upper', MB, [f'load={l:.5f} bre={breath(b / B4):.5f} up={u:.5f}' for l, b, u in UPL], 'only=upper')[0]['z']
+def ends(q): q['rgba'][q['z'] > UZ] = 0; q['z'][q['z'] > UZ] = 1e9; return q
+film('scarf', [man(ends(q), False) for q in shoot('pic1', 'scarf', MB, r('scarf', 72), 'only=scarf')], MB[0], MB[1], 24, m=2)  # (what of it goes round behind his neck is not seen)
 # --- THE FIRES, the burning stone (as it differs from the plate), the light of his sword on the flags ---
 def seen(q, box): s = solid(q); s[q['z'] >= cut(pz, box)] = 0; return s
 for n, box in (('fire1', (PX + SHIFT + 222, PY + 84, 70, 112)), ('fire2', (PX + SHIFT + 562, PY + 76, 76, 112))): F = [seen(q, box) for q in shoot('pic1', n, box, r('fire', 48), 'only=' + n)]; film(n, F, box[0], box[1], 24, high=[int((f[..., 3] > 0).sum()) for f in F])
-def other(q, box, form=''): s = solid(q); s[(s == cut(PLATE[form]['im'], box)).all(-1)] = 0; return s
+def other(q, box, form=''): s = solid(q); s[(s == cut(PLATE[form]['im'], box)).all(-1) | (q['who'] == 9)] = 0; return s
 SB = (PX + SHIFT + 270, PY - 4, 66, 72); F = np.array([other(q, SB) for q in shoot('pic1', 'sign', SB, [f'sign={k / 48:.6f}' for k in range(48)], 'only=hall,wheel,sign')]); on = (F[..., 3] > 0).any(0); film('sign', F * on[None, ..., None], SB[0], SB[1], 24)
 XB = (PX + SHIFT + 300, PY + 222, 190, 66); film('glow', [other(shoot('pic1', 'glow', XB, [''], f'without=name,{MAN}', 'glow=1')[0], XB)], XB[0], XB[1], 1)
 # --- A GAME IS BEGUN: the wheel goes on by one stone. It strains, tears loose, runs, falls into its place and gives once more; the place behind it grows bright ---
@@ -119,17 +126,21 @@ for form in ('',):
 # --- THE NAME: every letter with its chains somebody of its own, so that each can swing; how far a dot is from its rune's cut (0 in it, to 6; 7 further) for when that burns up ---
 K2 = np.array([rgb(c) for c in ('06183a', '0a2c56', '0f4a74', '147098', '1c9cb8', '2cc8d8', '6ce8ec', 'b4f8f6', 'f4fffe')]); K2B = np.array([rgb(c) for c in ('0a3a5c', '0b5478', '0f7f9c', '1cacc0', '3cdce8', '5ce8ee', '8af4f4', 'c8fcfa', 'ffffff')])
 for form in ('', 'tall'):
-    q = shoot('pic1', 'name' + form, FULL, [''], 'only=name', 'letters=31', *([form] if form else []))[0]; q['who'] = np.where((q['who'] >= 31) & (q['who'] <= 39), q['who'] - 30, 0); s = solid(q); idn = np.where(s[..., 3] > 0, q['who'], 0); w = idn > 0; z = np.where(w, q['z'], 1e9)
+    q = shoot('pic1', 'name' + form, FULL, [''], 'letters=31', *([form] if form else []))[0]; q['who'] = np.where((q['who'] >= 31) & (q['who'] <= 39), q['who'] - 30, 0); s = solid(q); s[q['who'] == 0] = 0; idn = np.where(s[..., 3] > 0, q['who'], 0); w = idn > 0; z = np.where(w, q['z'], 1e9)
     run = w & ((s[..., None, :3].astype(int) == np.vstack([K2, K2B])[None, None]).all(-1).any(-1)); near = np.full((H, W), 7, np.uint8); f = run.copy(); near[f] = 0
     for d in range(1, 7): g = f.copy(); g[1:] |= f[:-1]; g[:-1] |= f[1:]; g[:, 1:] |= f[:, :-1]; g[:, :-1] |= f[:, 1:]; near[g & ~f] = d; f = g
     n = np.zeros_like(w); nz = np.full((H, W), 1e9, np.float32); ni = np.zeros((H, W), int)
     for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0)): zz = np.roll(z, (a, b), (0, 1)); k = zz < nz; nz = np.where(k, zz, nz); ni = np.where(k, np.roll(idn, (a, b), (0, 1)), ni); n |= np.roll(w, (a, b), (0, 1))
-    m = n & ~w & (PLATE[form]['z'] > nz + .02); s[m] = (*rgb('0b0a1e'), 204); idn = np.where(m, ni, idn); x0, y0, w0, h0 = bbox(idn > 0); s, idn, near = (v[y0:y0 + h0, x0:x0 + w0] for v in (s, idn, near)); I, pal, cols, far = inks(s[None]); b = np.dstack([I[0], (idn * 16 + np.where(idn > 0, near, 0)).astype(np.uint8)]).tobytes(); c = zstandard.ZstdCompressor(level=19, write_content_size=True).compress(b)
+    m = n & ~w & (PLATE[form]['z'] > nz + .02); s[m] = (10, 9, 27, 230); idn = np.where(m, ni, idn); x0, y0, w0, h0 = bbox(idn > 0); s, idn, near = (v[y0:y0 + h0, x0:x0 + w0] for v in (s, idn, near)); I, pal, cols, far = inks(s[None]); b = np.dstack([I[0], (idn * 16 + np.where(idn > 0, near, 0)).astype(np.uint8)]).tobytes(); c = zstandard.ZstdCompressor(level=19, write_content_size=True).compress(b)
     at_ = sum(map(len, DATA)); DATA.append(c); pa = sum(map(len, DATA)); DATA.append(pal.tobytes()); own = [bbox(idn == i) if (idn == i).any() else (0, 0, 0, 0) for i in range(1, 10)]; FILMS['name' + form] = dict(x=int(x0), y=int(y0), w=int(w0), h=int(h0), n=1, fps=1, pack=1, at=[at_], len=[len(c)], pal=pa, own=[[int(v) for v in o] for o in own]); print(f'name{form:6s} {w0} x {h0}, {cols} colours, {len(b) / 1024:.0f} KB plain, {len(c) / 1024:.0f} KB packed')
 # --- THE CHALK, stroke by stroke ---
 Q = O.tally(); col = {c: i for i, c in enumerate(O.CH)}; b = b''.join(struct.pack('<HHBB', x + PX + SHIFT, y + PY, i, col[c]) for i, q in enumerate(Q) for x, y, c in q); TALLY = dict(at=sum(map(len, DATA)), len=len(b), strokes=len(Q), inks=list(O.CH)); DATA.append(b); print(len(Q), 'strokes of chalk')
-# --- HOW MUCH OF EACH PLACE'S LIGHT IS FIRE'S, how much the wheel's: two dots by two one number ---
-lit = np.fromfile(f'{L}/plate_000.lit', np.uint8).reshape(H, W, 3)[..., [0, 2]].astype(np.float32); lit = lit.reshape(H // 2, 2, W // 2, 2, 2).mean((1, 3)); b = np.clip(lit + .5, 0, 255).astype(np.uint8).tobytes(); c = zstandard.ZstdCompressor(level=19, write_content_size=True).compress(b); LIGHT = dict(at=sum(map(len, DATA)), len=len(c), w=W // 2, h=H // 2); DATA.append(c); print(f'the light: {len(c) / 1024:.0f} KB packed')
-ys, xs = np.nonzero(hole); HEAD = json.dumps(dict(films=FILMS, tally=TALLY, light=LIGHT, hole=[int(v) for v in bbox(hole)]), separators=(',', ':')).encode()
+# --- HOW MUCH OF EACH PLACE'S LIGHT IS FIRE'S, how much the name's and the sword's, how much the wheel's: two dots by two three numbers ---
+lit = np.fromfile(f'{L}/plate_000.lit', np.uint8).reshape(H, W, 3).astype(np.float32); lit = lit.reshape(H // 2, 2, W // 2, 2, 3).mean((1, 3)); b = np.clip(lit + .5, 0, 255).astype(np.uint8).tobytes(); c = zstandard.ZstdCompressor(level=19, write_content_size=True).compress(b); LIGHT = dict(at=sum(map(len, DATA)), len=len(c), w=W // 2, h=H // 2); DATA.append(c); print(f'the light: {len(c) / 1024:.0f} KB packed')
+ys, xs = np.nonzero(hole); AIR = [[w_, round(t_, 4), round(float(x_), 2), round(float(y_), 2), round(l_, 3), round(an_, 3), round(fo_, 3), c_] for w_, t_, x_, y_, l_, an_, fo_, c_ in O.air()]
+HEAD = json.dumps(dict(films=FILMS, tally=TALLY, light=LIGHT, hole=[int(v) for v in bbox(hole)], air=AIR, ways=O.WAYS, sizes=[[l0, l1] for n, w, wd, l0, l1 in O.STREAMS], leaves=O.LV), separators=(',', ':')).encode()
 with open(f'{OUT}/live.bin', 'wb') as f: f.write(struct.pack('<4sI', b'LIVE', len(HEAD)) + HEAD + b''.join(DATA))
+# --- THE STILL is their first picture, with the leaves that are in the air just then ---
+import prove
+for form in ('', 'tall'): P = O.Page(f'{L}/plate{form}_000.raw'); P.ox += SHIFT; P.im = prove.compose(tall=form == 'tall').astype(np.float32); O.flying(P); P.out().save(f'{OUT}/1_wheel{"_tall" if form else ""}.png', optimize=True)
 print(f'live.bin {os.path.getsize(OUT + "/live.bin") / 1024:.0f} KB; the plates {sum(os.path.getsize(f"{OUT}/1_plate{t}.png") for t in ("", "_tall")) / 1024:.0f} KB')

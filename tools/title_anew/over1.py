@@ -56,21 +56,20 @@ def leaf(P, x, y, l, an, fold, pal):
 def lying(P):
     """The few that lie on the floor."""
     for x_, y_, l, a_ in FLOOR: leaf(P, x_, y_, l, a_, .8, LV[(x_ // 7) % 5])
-def flying(P):
-    """LEAVES ON THE WIND: out of the wheel, round and over the hall, the nearer the larger."""
-    random.seed(12); keepout = lambda x, y, l: (392 < x < 512 and 14 < y < 118) or (326 < x < 394 and 112 < y < 238) or (-16 < x < 268 and y < 87 + l)
-    def stream(n, pts, wide, l0, l1):
-        """Leaves along a way through the air, spread, small at its beginning, large at its end."""
-        q = np.array(pts, np.float32); s_ = np.linspace(0, 1, len(q)); k = 0; tries = 0
+WAYS = (((352, 44), (318, 82), (262, 104), (196, 122), (120, 152), (40, 196), (-30, 226)), ((372, 34), (330, 14), (276, 4), (190, 12), (90, 2), (-20, -20)), ((440, 128), (472, 156), (520, 190), (580, 214), (660, 226)), ((398, 176), (420, 206), (440, 236), (470, 262), (520, 290)), ((500, 20), (552, 4), (600, -14), (650, -50)))
+STREAMS = ((46, 0, 13, 1.8, 8.5), (20, 1, 11, 1.8, 6.5), (26, 2, 13, 1.8, 9.0), (16, 3, 14, 2.4, 10.0), (18, 4, 14, 1.8, 6.0))
+def air():
+    """LEAVES ON THE WIND: out of the wheel, round and over the hall, the nearer the larger: which way each is on and how far along it, where it is, how large, how turned, how folded, its colours."""
+    random.seed(12); keepout = lambda x, y, l: (392 < x < 512 and 14 < y < 118) or (326 < x < 394 and 112 < y < 238) or (-16 < x < 268 and y < 87 + l); out = []
+    for n, way, wide, l0, l1 in STREAMS:  # (leaves along a way through the air, spread, small at its beginning, large at its end)
+        q = np.array(WAYS[way], np.float32); s_ = np.linspace(0, 1, len(q)); k = 0; tries = 0
         while k < n and tries < n * 12:
             tries += 1; t = random.random(); x_, y_ = np.interp(t, s_, q[:, 0]), np.interp(t, s_, q[:, 1]); x2, y2 = np.interp(min(1, t + .04), s_, q[:, 0]), np.interp(min(1, t + .04), s_, q[:, 1]); w = wide * (.25 + t); x_ += random.gauss(0, w); y_ += random.gauss(0, w * .62); l = (l0 + (l1 - l0) * t) * random.uniform(.55, 1.25)
             if keepout(x_, y_, l): continue
-            leaf(P, x_, y_, l, math.atan2(y2 - y_ if abs(y2 - y_) > .1 else .1, x2 - x_) + random.uniform(-1.1, 1.1), random.uniform(.45, 1.15), LV[random.choice([0, 0, 1, 1, 1, 2, 2, 3, 4])]); k += 1
-    stream(46, ((352, 44), (318, 82), (262, 104), (196, 122), (120, 152), (40, 196), (-30, 226)), 13, 1.8, 8.5)
-    stream(20, ((372, 34), (330, 14), (276, 4), (190, 12), (90, 2), (-20, -20)), 11, 1.8, 6.5)
-    stream(26, ((440, 128), (472, 156), (520, 190), (580, 214), (660, 226)), 13, 1.8, 9.0)
-    stream(16, ((398, 176), (420, 206), (440, 236), (470, 262), (520, 290)), 14, 2.4, 10.0)
-    stream(18, ((500, 20), (552, 4), (600, -14), (650, -50)), 14, 1.8, 6.0)
+            out.append((way, t, x_, y_, l, math.atan2(y2 - y_ if abs(y2 - y_) > .1 else .1, x2 - x_) + random.uniform(-1.1, 1.1), random.uniform(.45, 1.15), random.choice([0, 0, 1, 1, 1, 2, 2, 3, 4]))); k += 1
+    return out
+def flying(P):
+    for way, t, x, y, l, an, fold, c in air(): leaf(P, x, y, l, an, fold, LV[c])
 def lit(im, w, hole, px, py):
     """The wheel's light on his edge: helm, shoulder, arm, where they stand against it."""
     near = np.roll(hole, (1, 0), (0, 1)) | np.roll(hole, (0, -1), (0, 1)); e = w & near & (py < 176) & (py > 108) & (px < 384); im[e] = im[e] * .35 + np.array(rgb('fdf6c8'), np.float32) * .65

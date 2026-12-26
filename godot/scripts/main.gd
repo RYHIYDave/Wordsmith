@@ -214,6 +214,8 @@ var hero_mode := "normal"
 ## `entry`: the run as he came into this floor ({} in town); `deaths`: the heroes lost (meta); `wake_note`: the line he wakes to.
 var entry := {}
 var deaths := 0
+## THE CHALK ON THE START SCREEN'S WALL: the levels brought to their end by the heroes of this save, the lost ones' too (title_anew.gd chalk; meta).
+var chalk := {}
 
 
 ## ENDLESS MODE (game/endless.ts; game.ts endless, endlessFloor, inEndless, nextEndless, power, tough, storyHere): past the last
@@ -1828,6 +1830,8 @@ func _ready() -> void:
 	# (THE START SCREEN PAINTED ANEW, four stills to choose from, title_anew.gd: off; `--titleanew=1` to `4`)
 	if _arg("titleanew") != "":
 		preload("res://scripts/title_anew.gd").PIC = clampi(int(_arg("titleanew")), 0, 4)
+	if _arg("titlealive") != "":
+		preload("res://scripts/title_anew.gd").LIVE = _arg("titlealive") == "1"
 	if _arg("warrioranew") != "":
 		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)

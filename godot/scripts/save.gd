@@ -279,6 +279,11 @@ static func write(main, run = false) -> bool:
 		others.erase(str(file["run"].get("cls", "")))
 	if not others.is_empty():
 		file[HEROES] = others
+	# (THE CHALK ON THE START SCREEN'S WALL, title_anew.gd: written only with its switch on, or once it has been)
+	if preload("res://scripts/title_anew.gd").on() and "chalk" in main:
+		main.chalk = preload("res://scripts/title_anew.gd").chalk(main, file["run"])
+	if "chalk" in main and not main.chalk.is_empty():
+		file["meta"]["chalk"] = main.chalk.duplicate(true)
 	return write_text(JSON.stringify(file))
 
 
@@ -407,6 +412,8 @@ static func restore_meta(main, m: Dictionary) -> void:
 				load("res://scripts/heroes/six_arms.gd").home(loot.stash[i])
 	loot.taught = m.get("taught", false) == true
 	main.deaths = maxi(0, int(_num(m.get("deaths"), 0)))
+	if m.get("chalk") is Dictionary and "chalk" in main:
+		main.chalk = {"gone": maxi(0, int(_num(m["chalk"].get("gone"), 0))), "by": m["chalk"].get("by") if m["chalk"].get("by") is Dictionary else {}}
 	main.best_endless = maxi(0, int(_num(m.get("bestEndless"), 0)))
 	main.best_delve = maxi(1, int(_num(m.get("bestDelve"), 1)))
 	main.delve_best_by = {}

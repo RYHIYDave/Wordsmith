@@ -5,10 +5,14 @@
 ## so many of the screen's, whole ones; where the next whole number would show too little of the picture (many tablets), a half step,
 ## its dots then kept crisp by a shader of its own. The name is always in view. A screen not much wider than it is high (a tablet) has
 ## a form of its own, the name larger and (but in 4) in two rows. Checked over many real screens: check_title_anew.gd.
+##   1 THE WHEEL is alive (title_alive.gd), and a game begun turns it on by a stone; `--titlealive=0` leaves it still.
 extends Node2D
 
+const Live := preload("res://scripts/title_alive.gd")
 ## Which picture: 0 none of them, the ring on the hill as before.
 static var PIC := 0
+## Picture 1 moves (only ever with PIC 1).
+static var LIVE := true
 
 const DIR := "res://assets/title_anew/"
 const FILES := ["", "1_wheel", "2_behind_you", "3_the_name", "4_the_mountain"]
@@ -43,6 +47,7 @@ var n := 1
 var tall := false
 var _tex: Texture2D = null
 var _view := Vector2.ZERO
+var live: Node = null
 
 
 static func on() -> bool:
@@ -51,6 +56,52 @@ static func on() -> bool:
 
 func _init() -> void:
 	n = clampi(PIC, 1, 4)
+	if n == 1 and LIVE:
+		live = Live.new()
+		add_child(live)
+
+
+## THE CHALK ON THE WALL OF PICTURE 1: a stroke for every level this save's heroes have brought to its end, all of them together; the lost
+## ones' stay (main.gd `chalk`: {"gone": how many the lost ones made, "by": {hero: how many the last time}}, kept with the Lexicon and the stash).
+static func strokes(main) -> int:
+	if main == null or not "chalk" in main:
+		return 0
+	var k := chalk(main, main._restored if not main._restored.is_empty() else null)
+	var out := int(k["gone"])
+	for c in k["by"]:
+		out += int(k["by"][c])
+	return out
+
+
+## The count with `run` the run in play now (null: none) and the other heroes' beside it. A hero with fewer than the last time has been begun
+## anew, one no longer there is lost: what they had made stays on the wall.
+static func chalk(main, run) -> Dictionary:
+	var now := {}
+	for c in main.Save.others:
+		now[c] = _ended(main.Save.others[c])
+	if run is Dictionary:
+		now[str(run.get("cls", ""))] = _ended(run)
+	var gone := int(main.chalk.get("gone", 0))
+	var was: Dictionary = main.chalk.get("by", {})
+	for c in was:
+		if int(now.get(c, 0)) < int(was[c]):
+			gone += int(was[c])
+	return {"gone": gone, "by": now}
+
+
+static func _ended(run) -> int:
+	var v = run.get("cleared", 0) if run is Dictionary else 0
+	return maxi(0, int(v)) if v is float or v is int else 0
+
+
+## A GAME IS BEGUN: picture 1 turns its wheel on by a stone, then `then` is called; false where nothing moves (call it yourself).
+func begin(then: Callable) -> bool:
+	return live != null and live.begin(then)
+
+
+func hurry() -> void:
+	if live != null:
+		live.hurry()
 
 
 ## Laid into a view so large: `s` how many of the screen's dots one of its own is, `tall` which form, `part` what of the picture is seen (dots).
@@ -83,7 +134,10 @@ func place(view: Vector2) -> void:
 		return
 	_view = view
 	var L := lay(n, view)
-	if _tex == null or tall != bool(L["tall"]):
+	if live != null:
+		tall = bool(L["tall"])
+		live.place(L["part"], tall)
+	elif _tex == null or tall != bool(L["tall"]):
 		tall = bool(L["tall"])
 		_tex = load(DIR + FILES[n] + ("_tall" if tall else "") + ".png")
 	var s := float(L["s"])
@@ -101,9 +155,10 @@ func place(view: Vector2) -> void:
 	queue_redraw()
 
 
-## (a still: nothing moves in it yet, nothing flashes)
-func at(_t: float) -> void:
-	pass
+## (nothing moves in the other three)
+func at(t: float) -> void:
+	if live != null:
+		live.at(t)
 
 
 func flash(_t: float) -> Array:
@@ -111,5 +166,7 @@ func flash(_t: float) -> Array:
 
 
 func _draw() -> void:
-	if _tex != null:
+	if live != null and live.vp != null:
+		draw_texture(live.vp.get_texture(), Vector2(live.base))
+	elif _tex != null:
 		draw_texture(_tex, Vector2.ZERO)
