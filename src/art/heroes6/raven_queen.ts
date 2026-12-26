@@ -51,6 +51,10 @@ export interface RPose extends Pose {
   rfx: number; rfy: number; rfz: number; rfp: number; rfo: number;
   /** Her wings: how far open (0 folded, 1 spread); how far their feathers are left behind (forward, left, up). */
   wing: number; wx: number; wy: number; wz: number;
+  /** Where an open wing is in its beat: -1 drawn up behind her, 0 out to her sides, 1 down and round before her. */
+  beat: number;
+  /** How far she is carried up while she goes over (`tumble`: crown first, about a line from her left to her right through her middle). `shut`: her velvet drawn up round her knees for it. */
+  air: number;
   /** Her braid's end, left behind. */
   bx: number; by: number;
   /** The light along the scythe's edge (0: bright steel, 1: burning). */
@@ -62,7 +66,7 @@ export const RREST: RPose = {
   ...REST, px: 0, py: 0, pz: -0.8, yaw: 0, twist: 0, pitch: -1, bend: -2, hp: -2,
   gx: 17.0, gy: -7.0, gz: 37, az: 0, el: 90, roll: 90, hr: 35, hl: 21, on: 0, lx: 8.6, ly: 10.6, lz: 34,
   lfx: 3.8, lfy: 4.8, lfz: 0, lfp: 0, lfo: 18, rfx: -4.2, rfy: -4.4, rfz: 0, rfp: 0, rfo: 18,
-  wing: 0, wx: 0, wy: 0, wz: 0, bx: 0, by: 0, edge: 0,
+  wing: 0, wx: 0, wy: 0, wz: 0, beat: 0, air: 0, bx: 0, by: 0, edge: 0,
 };
 export interface RAround {
   /** How many of her dead stand (0 to 5): so many bones of the crown burn. */
@@ -111,7 +115,7 @@ export function ravenBones(p: RPose, side?: WuSide): RBones {
   const pelvis: V3 = [p.px, p.py, HIP + p.pz];
   const hips = framed(p.yaw, p.pitch, p.side), chest = framed(p.yaw + p.twist, p.pitch + p.bend, p.side), belly = framed(p.yaw + p.twist * 0.5, p.pitch + p.bend * 0.5, p.side);
   const waist = add(pelvis, mul(hips[2], 4.7)), ribs = add(waist, mul(belly[2], 5.7)), neck = add(ribs, mul(chest[2], 5.9));
-  const face = framed(p.hy, mix(p.hp + (p.pitch + p.bend) * 0.2, (p.pitch + p.bend) * 0.62, smooth(p.shut)), p.side * 0.3);
+  const face = framed(p.hy, p.hp + (p.pitch + p.bend) * 0.2, p.side * 0.3);
   const head = sum(neck, mul(chest[2], 2.6), mul(face[2], 5.6), mul(face[0], 0.9));
   const sh = (l: number): V3 => at3(neck, chest[1], 7.2 * l, chest[2], -2.0);
   const shL = sh(1), shR = sh(-1);
@@ -133,13 +137,11 @@ export function ravenBones(p: RPose, side?: WuSide): RBones {
     // (the foot: its heel stands at x, y; toes down it stands on its ball, and the ankle comes up)
     const f: V3 = [cos(o) * cos(pitch), sin(o) * cos(pitch), sin(pitch)], s: V3 = [-sin(o), cos(o), 0], u = cross(f, s);
     let an: V3 = sum([x, y, z], mul(f, 1.6), mul(u, ANKLE));
-    // (gathered for the roll: both legs straight out behind her along the line of her body, toes pointed)
-    if (p.shut > 0) an = lerp3(an, at3(hip, hips[2], -(THIGH + SHANK - 0.8), hips[1], -1.6 * l), smooth(p.shut));
     const d = sub(an, hip), n = len(d), r = Math.min(n, THIGH + SHANK - 0.05);
     lame = Math.max(lame, n - r);
     const w = norm(d); an = add(hip, mul(w, r));
     const pole = sq(sum(mul(hips[0], 1), mul(hips[1], 0.18 * l)), w, hips[0]), a = (THIGH * THIGH - SHANK * SHANK + r * r) / (2 * r);
-    const ft: Frame = p.shut > 0.5 ? [norm(add(mul(hips[2], -1), mul(hips[0], 0.2))), hips[1], hips[0]] : [f, s, u];
+    const ft: Frame = [f, s, u];
     return { hip, kn: sum(hip, mul(w, a), mul(pole, Math.sqrt(Math.max(0, THIGH * THIGH - a * a)))), an, ft };
   };
   const L = leg(1, p.lfx, p.lfy, p.lfz, p.lfp, p.lfo), R = leg(-1, p.rfx, p.rfy, p.rfz, p.rfp, p.rfo);
@@ -265,7 +267,7 @@ function dress(b: Solid7, m: RStuffs, h: RBones, p: RPose): void {
   const shut = smooth(p.shut), cols: V3[][] = [], many = FOLDS * 3 + 1;
   for (let j = 0; j < many; j++) {
     const fold = Math.floor(j / 3), [u, f] = U[j % 3], t = Math.min(1, (fold + u) / FOLDS), a0 = 32 + t * 296, s = a0 < 180 ? 1 : -1, off = Math.abs(a0 > 180 ? 360 - a0 : a0), R = rnd(fold, 5), train = off > 152;
-    const long = hemAt(off) + (j % 3 === 1 ? 1.4 : j % 3 === 0 ? -1.6 : 0) + (R - 0.5) * 3.2 + (train ? 5 * (rnd(j, 2) - 0.6) : 0), col: V3[] = [];
+    const long = mix(hemAt(off), 17 + 5 * R, shut) + (j % 3 === 1 ? 1.4 : j % 3 === 0 ? -1.6 : 0) + (R - 0.5) * 3.2 + (train ? 5 * (rnd(j, 2) - 0.6) * (1 - shut) : 0), col: V3[] = [];
     for (const k of LV) {
       const l = long * k, c = down(Math.min(l, BELT + 2)), [rx, ry] = wide(Math.min(l, 38)), edge = open(l, s, c), g = (s > 0 ? mix(edge, 180, clamp(t * 2)) : 360 - mix(edge, 180, clamp((1 - t) * 2))) + turn * k * k, o = add(mul(X, cos(g)), mul(Y, sin(g)));
       let r = 1 / Math.hypot(cos(g) / rx, sin(g) / ry);
@@ -275,7 +277,6 @@ function dress(b: Solid7, m: RStuffs, h: RBones, p: RPose): void {
       r = (r + deep * f) * mix(1, p.flare, clamp(l / BELT) ** 1.5);
       let P = add([c[0], c[1], c[2] + (p.flare - 1) * 7 * k * k], mul(o, r));
       if (P[2] < 0.7 + 0.5 * (f > 0 ? 1 : 0)) { const e = 0.7 - P[2]; P = sum([P[0], P[1], 0.7 + (f > 0 ? 0.9 : 0.1)], mul(back, Math.max(0, e))); }
-      if (shut) P = lerp3(P, sum(waist, mul(hu, -l * 0.98), mul(add(mul(hf, cos(g)), mul(hl, sin(g))), (l < 14 ? mix(4.4, 5.6, l / 14) : mix(5.6, 2.4, clamp((l - 14) / 22))) + 0.7 * f)), shut);
       col.push(P);
     }
     cols.push(col);
@@ -372,15 +373,19 @@ const LAYERS = [
 ] as const;
 /** The light, in her own space, seen from a side (art/anew_solid.ts LIT). */
 export function litOf(st: Stage): V3 { const [x0, y0] = st.at([0, 0, 0]), rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]); return norm(sum(mul(rx, -0.6), mul(tw, 0.42), [0, 0, 0.68])); }
-function mantle(b: Solid7, m: RStuffs, h: RBones, p: RPose, lit: V3): void {
-  const [cf, cl, cu] = h.chest, N = h.neck, shut = smooth(p.shut), dn = norm(lerp3(mul(cu, -1), [0, 0, -1], 0.55 * (1 - shut))), e = smooth(p.wing) * (1 - shut), drift: V3 = [p.wx, p.wy, p.wz], stuffs = [m.violet, m.raven, m.night];
+function mantle(b: Solid7, m: RStuffs, h: RBones, p: RPose, lit: V3, eye: V3): void {
+  const [cf, cl, cu] = h.chest, N = h.neck, dn = norm(lerp3(mul(cu, -1), [0, 0, -1], 0.55)), e = smooth(p.wing), drift: V3 = [p.wx, p.wy, p.wz], stuffs = [m.violet, m.raven, m.night], beat = -36 + p.beat * (p.beat > 0 ? 95 : 48), up = 0.3 + 0.3 * Math.max(0, -p.beat);
+  // (a wing that is wide open is not seen on its edge while she is upright: it is held off the line on which one looks at her; to which side of that line goes by where one stands, so that it
+  // never changes sides in the middle of a move)
+  const X: V3 = norm([cf[0], cf[1], 0], cf), flat = Math.hypot(eye[0], eye[1]), from = Math.atan2(eye[1] * X[0] - eye[0] * X[1], dot(eye, X)) / D, from0 = Math.atan2(eye[1], eye[0]) / D, held = smooth((flat - 0.35) / 0.4) * smooth(p.beat ? p.wing * 1.6 : (p.wing - 0.42) / 0.4), LEAST = 40;
+  const off = (g: number): number => ((((g % 180) + 270) % 180) + 180) % 180 - 90, shown = (s: number): number => { const g = 90 - beat, to = off(126 - s * from0) < 14 ? -1 : 1, x = to * off(g - s * from); return s * (g + (x < LEAST ? held * to * (LEAST - x) * smooth((x + 2 * LEAST) / LEAST) : 0)); };
   for (const s of [1, -1]) {
-    const sh = at3(N, cl, s * 6.4, cu, -1.0), W = norm(sum(mul(cl, s * 0.86), mul(cf, -0.62), mul(cu, 0.3))), Wp = sq(W, dn);
+    const g = shown(s), sh = at3(N, cl, s * 6.4, cu, -1.0), W = norm(sum(mul(cl, 1.06 * sin(g)), mul(cf, 1.06 * cos(g)), mul(cu, up))), Wp = sq(W, dn);
     LAYERS.forEach((L, k) => {
       for (let j = 0; j < L.n; j++) {
         // (row upon row, each feather under the gap between two of the row above)
-        const a = j / (L.n - 1), r = rnd(j + 7 * k, s + 2), phi = mix(L.from, mix(L.to, 172, shut), a), at = ([ex, ey]: readonly [number, number], z: number, g = phi): V3 => { const x = mix(ex, [7.4, 7.2, 4.6][k], shut), y = mix(ey, [8.4, 7.6, 4.8][k], shut); return sum(N, mul(cf, -x * cos(g)), mul(cl, s * y * sin(g)), mul(dn, z)); };
-        const out = norm(sum(mul(cf, -cos(phi) / L.r2[0]), mul(cl, (s * sin(phi)) / L.r2[1]))), lift = mul(out, (L.n - 1 - j) * 0.5), long = (r - 0.5) * 1.8 - L.short * a ** 1.5 * (1 - shut);
+        const a = j / (L.n - 1), r = rnd(j + 7 * k, s + 2), phi = mix(L.from, L.to, a), at = ([x, y]: readonly [number, number], z: number, g = phi): V3 => sum(N, mul(cf, -x * cos(g)), mul(cl, s * y * sin(g)), mul(dn, z));
+        const out = norm(sum(mul(cf, -cos(phi) / L.r2[0]), mul(cl, (s * sin(phi)) / L.r2[1]))), lift = mul(out, (L.n - 1 - j) * 0.5), long = (r - 0.5) * 1.8 - L.short * a ** 1.5;
         const P = add(at(L.r0, L.z0), lift), C = add(at(L.r1, L.z1 + long * 0.4, phi + L.split * (1 - a) * 0.4), lift), T = add(at(L.r2, L.z2 + long, phi + L.split * (1 - a)), lift);
         // (open: along the wing's arm, from down beside her to straight out)
         const psi = mix(6, 104, a), dO = add(mul(dn, cos(psi)), mul(Wp, sin(psi))), rO = sum(sh, mul(W, 13.5 * a), mul(dO, L.far)), nO = norm(mul(cross(Wp, dn), s)), far = (len(sub(C, P)) + len(sub(T, C))) * (1 + 0.16 * (k === 2 ? 1 : 0.3)), dr = [0.1, 0.5, 1][k];
@@ -502,6 +507,22 @@ function head(b: Solid7, m: RStuffs, h: RBones, H: Head, st: Stage): void {
   b.tri('hair', m.hair, at(4.6, 0.9, 5.2), at(4.6, -0.9, 5.2), at(4.7, 0, 3.7));
   // (the white strand: from over her left brow back to the braid)
   for (const [z0, x0, y0, z1, x1, y1] of [[5.1, 4.3, 1.6, 6.9, 1.8, 2.4], [6.9, 1.8, 2.4, 5.6, -1.2, 4.0], [5.6, -1.2, 4.0, 1.2, -2.6, 4.6]] as const) b.quad('strand', m.white, at(x0 + 0.3, y0 - 0.6, z0 + 0.3), at(x1, y1 - 0.5, z1 + 0.6), at(x1, y1 + 0.7, z1 + 0.1), at(x0 + 0.3, y0 + 0.6, z0 + 0.1));
+}
+/** A drawing turned so many degrees to the right: each dot is looked for in the drawing made four times as large by the rule that keeps its edges whole. */
+const TURNED = new Map<string, readonly string[]>();
+function turnedHead(of: WuSide, deg: number): readonly string[] {
+  const key = `${of}${deg}`, had = TURNED.get(key);
+  if (had) return had;
+  const twice = (g: readonly string[]): string[] => { const at = (x: number, y: number): string => g[y]?.[x] ?? '.', o: string[] = []; g.forEach((row, y) => { let a = '', b = ''; for (let x = 0; x < row.length; x++) { const P = row[x], A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), E = at(x, y + 1); a += (C === A && C !== E && A !== B ? A : P) + (A === B && A !== C && B !== E ? B : P); b += (E === C && E !== B && C !== A ? C : P) + (B === E && B !== A && E !== C ? E : P); } o.push(a, b); }); return o; };
+  const big = twice(twice(HEADS[of])), n = 24, out = Array.from({ length: n }, (_, j) => Array.from({ length: n }, (_, i) => { const x = i - 11.5, y = j - 11.5, u = x * cos(deg) + y * sin(deg), v = -x * sin(deg) + y * cos(deg); return big[Math.floor((v + 9) * 4)]?.[Math.floor((u + 8) * 4)] ?? '.'; }).join(''));
+  TURNED.set(key, out);
+  return out;
+}
+/** Her head while she goes over: the one of the eight that whoever looks would see, turned as she is turned (`F`: her face's three ways as they lie now, `c` the middle of her head). */
+function headOver(b: Solid7, m: RStuffs, c: V3, F: Frame, st: Stage): void {
+  const [x, y] = st.at(c), [u, v] = st.at(add(c, mul(F[2], 10))), seen = (((Math.atan2(dot(st.eye, F[1]), dot(st.eye, F[0])) / D) % 360) + 360) % 360, of = (['toward', 'frontL', 'sideL', 'backL', 'away', 'back', 'side', 'front'] as const)[Math.round(seen / 45) % 8];
+  const deg = ((Math.round(Math.atan2(u - x, y - v) / D / 15) * 15) % 360 + 360) % 360, X = Math.round(x), Y = Math.round(y), z = st.near(c);
+  turnedHead(of, deg).forEach((row, j) => { for (let i = 0; i < row.length; i++) { const q = DOTS[row[i]]; if (!q) continue; const r2 = ((i - 11.5) ** 2 + (j - 11.5) ** 2) / 81; b.skins.push({ x: X + i - 12, y: Y + j - 12, z: z + 6.0 * Math.sqrt(Math.max(0, 1 - r2)), n: st.eye, p: c, name: 'head', m: m[q[0]], tone: q[1] }); } });
 }
 /** ONE THICK BRAID, from behind her left ear over the shoulder and down before her to the belt; the white strand goes through it; it swings. */
 function braid(b: Solid7, m: RStuffs, h: RBones, H: Head, p: RPose): void {
@@ -626,21 +647,32 @@ function soul(b: Solid7, m: RStuffs, c: V3, t: number, big: number, lean: V3, si
 
 /** The way to whoever looks at the picture, in her own space. */
 export const seenFrom = (side: WuSide): V3 => { const g = -45 - SPIN[side]; return norm([cos(g), sin(g), 0.6]); };
+/** AS SHE GOES OVER, crown first, about a line from her left to her right through her middle: how a way (`way`) and a place (`lies`) of her own upright space lie now, and back again. She is
+ * carried by `air`; no boot goes into the floor. Not going over: nothing. */
+export function ravenOver(p: RPose, h: RBones): { way: (n: V3) => V3; back: (n: V3) => V3; lies: (v: V3) => V3 } | null {
+  const T = ((p.tumble % 360) + 360) % 360;
+  if (T <= 3 || T >= 357) return null;
+  const A: V3 = norm([h.hips[1][0], h.hips[1][1], 0], [0, 1, 0]), mid = add(h.waist, mul(h.hips[2], 1)), spun = (n: V3, g: number): V3 => sum(mul(n, cos(g)), mul(cross(A, n), sin(g)), mul(A, dot(A, n) * (1 - cos(g))));
+  const soles = [[h.anL, h.ftL], [h.anR, h.ftR]].flatMap(([an, ft]) => [-1.6, 8].map((x) => sum(an as V3, mul((ft as Frame)[0], x), mul((ft as Frame)[2], -ANKLE)))), low = Math.min(...soles.map((v) => mid[2] + spun(sub(v, mid), T)[2]));
+  const up: V3 = [0, 0, Math.max(p.air, 0.2 - low)];
+  return { way: (n) => spun(n, T), back: (n) => spun(n, -T), lies: (v) => sum(mid, spun(sub(v, mid), T), up) };
+}
 /** HER, at a pose, laid as pieces. */
 export function layRaven(p: RPose, side: WuSide, a: RAround = {}, st: Stage = turnedStage(stage('front', 0, 0, { w: 8, h: 8 }), SPIN[side])): { b: Solid7; bones: RBones; tips: V3[] } {
   const b = new Solid7(), m = ravenStuffs(b), h = ravenBones(p, side), t = a.t ?? 0;
   let tips: V3[] = [];
+  // (as she goes over: how a way and a place of her own upright space lie now, and from where in that space she is looked at)
+  const G = ravenOver(p, h), over1 = !!G, way = G?.way ?? ((n: V3): V3 => n), turn = (v: V3): V3 => { const q = G ? G.lies(v) : v; return [q[0], q[1], Math.max(0.3, q[2])]; }, st1: Stage = G ? { ...st, eye: G.back(st.eye) } : st;
   if (a.only !== 'scythe') {
-    const over1 = ((p.tumble % 360) + 360) % 360, turned = over1 > 3 && over1 < 357, H = headOf(h, st, turned || p.shut > 0.7);
-    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!turned) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, litOf(st)); head(b, m, h, H, st); braid(b, m, h, H, p); tips = crown(b, m, H, a.dead ?? 0, st, a.marked);
+    const H = headOf(h, st1, over1);
+    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!over1) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, G ? G.back(litOf(st)) : litOf(st), st1.eye); if (!over1) head(b, m, h, H, st); braid(b, m, h, H, p); tips = crown(b, m, H, a.dead ?? 0, st1, a.marked);
     if (p.on < 0.15 && !p.thrown && !a.bare && p.gone < 0.4) { const fd = norm(sub(h.haL, h.elL)), fwd = norm(add(fd, [0, 0, -fd[2] * 0.7])), up = sq([0, 0, 1], fwd, h.chest[0]); soul(b, m, at3(h.haL, fwd, 2.6, up, 1.6), t, a.flame ?? 1, [p.sx * 0.05, p.sy * 0.05, 0], side); }
   }
   if (a.only !== 'her' && !p.thrown && p.gone < 0.9) layScythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0], see: seenFrom(side) });
-  if (p.tumble) {
-    // (once round the line of her own body, as she shoots along the floor)
-    const A = h.hips[2], T = p.tumble, c = add(h.waist, mul(A, 2)), way = (n: V3): V3 => sum(mul(n, cos(T)), mul(cross(A, n), sin(T)), mul(A, dot(A, n) * (1 - cos(T)))), turn = (v: V3): V3 => { const q = add(c, way(sub(v, c))); return [q[0], q[1], Math.max(0.3, q[2])]; };
-    for (const x of b.tris) { (x as { p: unknown }).p = x.p.map(turn); x.n = way(x.n); }
-    b.dots.forEach((d) => { d.p = turn(d.p); }); tips = tips.map(turn);
+  if (over1) {
+    for (const x of b.tris) { (x as { p: unknown }).p = x.p.map((q) => turn(q)); x.n = way(x.n); }
+    b.dots.forEach((d) => { d.p = turn(d.p); }); b.glows.forEach((g) => { g.a = turn(g.a); g.b = turn(g.b); }); tips = tips.map((q) => turn(q));
+    if (a.only !== 'scythe' && over1) headOver(b, m, turn(h.head), [way(h.face[0]), way(h.face[1]), way(h.face[2])], st);
   }
   return { b, bones: h, tips };
 }

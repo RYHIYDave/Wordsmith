@@ -71,6 +71,9 @@ const throwing = (g: number): RMove => { const s = STEP(g); return { n: 18, hit:
   [11, FLUNG], [13, { ...FLUNG, pz: -8.6, px: 21 }], [18, AWAITS],
 ] }; };
 
+/** The haft level across before her, the blade at her right, its point the way she goes; both hands on it. */
+const BAR: RK = { az: -90, roll: 0 }, HELD: RK = { el: 0, gx: 13, gy: -11.5, gz: 41, hr: 48.5, hl: 25.5, on: 1 };
+
 export const RAVEN_MOVES: Record<string, RMove> = {
   stand: { n: 60, loop: true, hung: true, keys: [[0, {}], [15, { pz: -1.1, lz: 34.4, wing: 0.02 }], [30, { pz: -1.4, lz: 34.8, bx: 0.6, wing: 0.04 }], [45, { pz: -1.1, lz: 34.3, wing: 0.02 }], [60, {}]] },
   // (now and then: she turns the blade a little in her hand and looks up along it)
@@ -122,17 +125,24 @@ export const RAVEN_MOVES: Record<string, RMove> = {
   ] },
   // SHE SENDS OUT HER DEAD: the hand with the soul drawn back to her shoulder, then flung forward, a step behind it, the arm straight, her wings thrown open
   hold: { n: 22, hit: 6, keys: [
-    [0, {}], [3.5, { lx: 3, ly: 8.5, lz: 45, twist: 10, yaw: 4, pitch: -4, bend: -4, hp: -5, px: -3, pz: -1.2, wing: 0.3, ...L(3.8, 4.8, 16, 18) }], [5, { lx: 2, ly: 9, lz: 47, twist: 13, yaw: 5, pitch: -6, bend: -5, hp: -5, px: -4.5, pz: -1.4, wing: 0.45, ...L(5, 4.8, 14, 0, 3) }],
-    [6, { lx: 21, ly: 4, lz: 42.5, twist: -14, yaw: -7, pitch: 6, bend: 1, hp: -3, px: 6, pz: -3, wing: 0.95, ...L(14, 4.6, 10), ...R(-4.2, -4.4, 20, 26) }], [8, { lx: 21.6, ly: 3.4, lz: 43, twist: -16, yaw: -8, pitch: 6, bend: 1, hp: -3, px: 7, pz: -3.4, wing: 1, ...L(14, 4.6, 10), ...R(-4.2, -4.4, 20, 32) }],
-    [14, { lx: 20.5, ly: 4, lz: 42, twist: -11, yaw: -6, pitch: 3, bend: 0, hp: -3, px: 5, pz: -2.6, wing: 0.6, ...L(14, 4.6, 12), ...R(-4.2, -4.4, 20, 22) }], [18, { lx: 14, ly: 8, lz: 37, px: 2, pz: -1.4, wing: 0.2, ...L(8, 4.7, 16, 0, 2) }], [22, {}],
+    [0, {}], [3.5, { lx: 3, ly: 9.5, lz: 38.5, twist: 10, yaw: 4, pitch: -4, bend: -4, hp: -5, px: -3, pz: -1.2, wing: 0.3, ...L(3.8, 4.8, 16, 18) }], [5, { lx: 2, ly: 10, lz: 39.5, twist: 13, yaw: 5, pitch: -6, bend: -5, hp: -5, px: -4.5, pz: -1.4, wing: 0.45, ...L(5, 4.8, 14, 0, 3) }],
+    [6, { lx: 20, ly: 9.5, lz: 41, twist: -14, yaw: -7, pitch: 6, bend: 1, hp: -3, px: 6, pz: -3, wing: 0.95, ...L(14, 4.6, 10), ...R(-4.2, -4.4, 20, 26) }], [8, { lx: 20.6, ly: 9.5, lz: 41.4, twist: -16, yaw: -8, pitch: 6, bend: 1, hp: -3, px: 7, pz: -3.4, wing: 1, ...L(14, 4.6, 10), ...R(-4.2, -4.4, 20, 32) }],
+    [14, { lx: 19.6, ly: 9.5, lz: 40.6, twist: -11, yaw: -6, pitch: 3, bend: 0, hp: -3, px: 5, pz: -2.6, wing: 0.6, ...L(14, 4.6, 12), ...R(-4.2, -4.4, 20, 22) }], [18, { lx: 14, ly: 10, lz: 37, px: 2, pz: -1.4, wing: 0.2, ...L(8, 4.7, 16, 0, 2) }], [22, {}],
   ] },
-  // THE ROLL: she drops forward off her front foot, folds her wings round her, the haft close along her, goes once round the line of her own body as a raven does, and
-  // throws them open to stand
+  // THE ROLL, a raven that turns in the air: off both feet, crown first, round the haft she holds level, whose blade keeps its point the way she goes; her wings fly open and beat once
+  // right round her; the boots come over after her and she stands on both of them, the wings still out
   roll: { n: 14, hung: true, keys: [
-    [0, {}], [1.5, { shut: 0.6, tumble: 0.01, pitch: 34, bend: 6, pz: -6, px: -1, hp: -10, gx: 15, gy: -5.5, gz: 32, el: 60, hr: 27, lx: 12, ly: 5, lz: 28, wing: 0.25, ...L(9, 4.8, 8, 20), ...R(-8, -4.4, 12, 40) }],
-    [3, { shut: 1, tumble: 40, pitch: 62, bend: 6, pz: -10, px: -4, hp: -20, gx: 15, gy: -4.5, gz: 29, el: 30, hr: 36, hl: 25, on: 1, ...L(-22, 2, 0, 30), ...R(-22, -2, 0, 30) }],
-    [8.5, { shut: 1, tumble: 340, pitch: 62, bend: 6, pz: -10, px: -4, hp: -20, gx: 15, gy: -4.5, gz: 29, el: 30, hr: 36, hl: 25, on: 1, ...L(-22, 2, 0, 30), ...R(-22, -2, 0, 30) }],
-    [10.5, { shut: 0.4, tumble: 360, pitch: 26, bend: 2, pz: -7, px: 0, hp: -8, gx: 15.5, gy: -5.5, gz: 32, el: 62, hr: 29, on: 0.3, wing: 0.8, ...L(12, 5, 8), ...R(-7, -5, 14, 40, 0.6) }], [12, { shut: 0, tumble: 360, pitch: 8, bend: 0, pz: -3.5, flare: 1.2, el: 84, wing: 0.7, wx: -4, ...L(9, 5, 14), ...R(-6, -4.6, 18, 20) }], [14, { tumble: 360, wing: 0.15 }],
+    [0, { ...BAR, el: 90 }],
+    [1.2, { ...BAR, el: 26, gx: 16, gz: 37, hr: 40, hl: 26, on: 0.8, tumble: 10, roll: -10, shut: 0.3, pitch: 22, bend: 8, pz: -8, px: 1, hp: -14, wing: 0.6, beat: -0.7, wz: 3, sx: -5, ...L(11, 5, 8), ...R(-9, -4.6, 14, 42) }],
+    [3, { ...BAR, ...HELD, tumble: 84, roll: -84, air: -10, shut: 0.8, pitch: -4, bend: -10, hp: -34, pz: 6, px: 0, wing: 1, beat: -0.1, bx: -4, lfx: -4, lfy: 3.4, lfz: 9, lfp: -66, lfo: 8, rfx: -8, rfy: -3.4, rfz: 11, rfp: -66, rfo: 8 }],
+    [5, { ...BAR, ...HELD, tumble: 176, roll: -176, air: -5, shut: 1, pitch: 6, bend: 22, hp: 8, pz: 8, wing: 1, beat: 0.75, lfx: 12, lfy: 4.6, lfz: 19, lfp: -30, lfo: 12, rfx: 8, rfy: -4.6, rfz: 17, rfp: -34, rfo: 12 }],
+    [7, { ...BAR, ...HELD, tumble: 262, roll: -262, air: -6, shut: 0.8, pitch: 4, bend: 16, hp: 6, pz: 6, wing: 0.8, beat: -0.2, lfx: 20, lfy: 4.8, lfz: 18, lfp: -6, lfo: 12, rfx: 15, rfy: -4.8, rfz: 14, rfp: -12, rfo: 12 }],
+    [8.6, { ...BAR, ...HELD, tumble: 324, roll: -324, air: -4, shut: 0.4, pitch: 8, bend: 12, hp: -4, pz: 0, wing: 1, beat: -0.3, wz: 4, lfx: 13, lfy: 5.4, lfz: 5, lfp: 8, lfo: 14, rfx: 7, rfy: -5.4, rfz: 3, rfp: 0, rfo: 16 }],
+    [10, { ...BAR, ...HELD, el: 14, tumble: 360, roll: -360, shut: 0.55, pitch: 20, bend: 12, hp: -14, pz: -11, px: 1, wing: 1, beat: -0.12, wz: 5, flare: 1.35, sz: 4, ...L(9, 6.4, 16), ...R(-5, -6.2, 26, 18) }],
+    // (the scythe goes up again before her, not past her face)
+    [12, { az: -62, roll: -332, el: 38, gx: 16, gz: 37, hr: 39, hl: 25, on: 0.7, tumble: 360, shut: 0.3, pitch: 8, bend: 2, hp: -6, pz: -4.5, wing: 0.7, beat: -0.05, wz: 2, flare: 1.14, sz: 1, ...L(7, 5.6, 17), ...R(-4.6, -5.4, 22, 8) }],
+    [13, { az: -20, roll: -290, el: 68, gz: 37, hr: 37, hl: 23, on: 0.25, tumble: 360, shut: 0.12, pitch: 3, pz: -2.4, wing: 0.38, beat: -0.02, wz: 1, flare: 1.06, ...L(5.2, 5.2, 18), ...R(-4.4, -4.8, 20, 3) }],
+    [14, { az: 0, roll: -270, el: 90, tumble: 360, wing: 0.1 }],
   ] },
   big_in: { n: 12, keys: [[0, {}], [5, { az: -14, el: 124, roll: 92, gx: 5, gy: -10, gz: 42, hr: 26, hl: 12, on: 0.8, yaw: -13, twist: -10, pz: -0.5, pitch: -3, wing: 0.3, ...L(7, 5.6, 18, 0, 2.4) }], [10, { ...STEP(0), pz: -4 }], [12, STEP(0)]] },
   big_0: lifts(0, 0), big_1: lifts(1, 0.15), big_2: lifts(2, 0.45), big_3: lifts(3, 1),
