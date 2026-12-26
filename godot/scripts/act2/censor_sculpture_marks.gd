@@ -217,7 +217,9 @@ static func _lane(P, L: Dictionary) -> void:
 		var A := _wide(L, s, i)
 		var B := _wide(L, s + BIT, i + 1)
 		if A.x + A.y > 0.012 or B.x + B.y > 0.012:
-			var at := [New._at(o + f * s + g * A.x), New._at(o + f * s - g * A.y), New._at(o + f * (s + BIT) + g * B.x), New._at(o + f * (s + BIT) - g * B.y)]
+			var a0 := o + f * s + g * _sway(L, s)
+			var b0 := o + f * (s + BIT) + g * _sway(L, s + BIT)
+			var at := [New._at(a0 + g * A.x), New._at(a0 - g * A.y), New._at(b0 + g * B.x), New._at(b0 - g * B.y)]
 			L["pts"].append_array(PackedVector2Array([at[0], at[1], at[2], at[1], at[3], at[2]]))
 			# (light on its wet rim, here and there; brighter where most of it lies)
 			if A.x > 0.07 and B.x > 0.07 and _n(s * 2.6, no + 41) > 0.52:
@@ -232,7 +234,7 @@ static func _lane(P, L: Dictionary) -> void:
 		for j in (5 if all > 0.16 else 2) if all > 0.03 else 0:
 			var c: float = -W.y + all * (j + 0.5) / (5.0 if all > 0.16 else 2.0)
 			var half: float = all * (0.15 if all > 0.16 else 0.3)
-			var at: Vector2 = o + f * (s - 0.04) + g * c
+			var at: Vector2 = o + f * (s - 0.04) + g * (c + _sway(L, s))
 			L["pts"].append_array(PackedVector2Array([New._at(at + g * half), New._at(at - g * half), New._at(at + f * (0.08 + 0.62 * pow(_h(j, no + 71), 1.5)) + g * (_h(j, no + 73) - 0.5) * 0.1)]))
 	if (L["pts"] as PackedVector2Array).is_empty():
 		return
@@ -258,13 +260,21 @@ static func _wide(L: Dictionary, s: float, i: int) -> Vector2:
 			var x: float = s - float(L["came"][c][0]) + (0.16 if c == 0 else 0.0)
 			var r: float = L["came"][c][1]
 			if x > 0.0:
-				h += r * 0.46 * New._e(0.0, 0.2, x) * exp(-maxf(0.0, x - 0.2) / (r * 2.3)) * (0.6 + 0.75 * _n(s * 3.3, no + sd * 57 + 7))
+				# (where it only springs again it is a little wider for a while, no second blot: a bar with a dot under it is an exclamation mark)
+				h += r * (0.46 if c == 0 else 0.26) * New._e(0.0, 0.2 if c == 0 else 0.7, x) * exp(-maxf(0.0, x - (0.2 if c == 0 else 0.7)) / (r * 2.3 if c == 0 else 1.1)) * (0.6 + 0.75 * _n(s * 3.3, no + sd * 57 + 7))
 		h += 0.05 * exp(-on / 5.0) * pow(maxf(0.0, cos(TAU * on / TURN)), 3.0) + 0.045 * (_h(i, no + sd * 13 + 5) - 0.5)
-		out[sd] = maxf(0.0, h) * sqrt(clampf(on / 0.22, 0.0, 1.0))
-	# (the ink on it gives out: it tears)
-	var dry := clampf((on - 2.6) / 7.5, 0.0, 0.62)
-	var k := smoothstep(dry - 0.02, dry + 0.13, _n(s * 2.3, no + 99)) if dry > 0.0 else 1.0
-	return Vector2(out[0], out[1]) * k
+		# (the ink on it gives out: thinner and thinner, frayed now to this hand, now to that; only the last thin thread of it breaks)
+		var dry := clampf((on - 1.4) / 7.0, 0.0, 1.0)
+		var tear := smoothstep(0.66 * dry - 0.02, 0.66 * dry + 0.14, _n(s * 2.7, no + 99 + sd * 17)) if dry > 0.0 else 1.0
+		out[sd] = maxf(0.0, h) * sqrt(clampf(on / 0.22, 0.0, 1.0)) * (1.0 - 0.68 * dry) * lerpf(0.1 if dry < 0.6 else 0.0, 1.0, tear)
+	return Vector2(out[0], out[1])
+
+
+## (a marble head is no ball: it goes from side to side as it rolls, so far off the line)
+static func _sway(L: Dictionary, s: float) -> float:
+	var on: float = maxf(0.0, s - float(L["from"]))
+	var no: float = float(int(L["no"]) % 61)
+	return minf(1.0, on / 1.2) * (0.085 * sin(on * 1.9 + no) + 0.05 * sin(on * 4.3 + no * 1.7))
 
 
 static func _n(x: float, j: int) -> float:
