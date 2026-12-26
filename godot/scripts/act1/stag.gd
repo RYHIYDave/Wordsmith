@@ -370,7 +370,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			m.mgr.map.fence = fence_of(cx, cy, k)
 			# (whoever it catches, in its band or outside it: struck, and thrown in)
 			var inh = thrown_in(h.x - cx, h.y - cy, k)
-			if inh != null and out_of(h.x - cx, h.y - cy, 1.0) < 1.25:
+			# (THE HERO HOWEVER FAR OUT HE STANDS, as long as he is in this fight: left outside, neither could ever reach the other again)
+			if inh != null and (out_of(h.x - cx, h.y - cy, 1.0) < 1.25 or h.distance_to(m.world) < IN_FIGHT):
 				if hero.alive:
 					blow(m, hero, a["dmg"])
 				hero.world = put_in(m.mgr.map, hero.world, Vector2(cx, cy) + inh, HERO_R)
@@ -529,6 +530,10 @@ static func thrown_in(x: float, y: float, k: float):
 	var e := edge(a, k)
 	var r := e.length()
 	return e * (maxf(0.0, r - float(CLOSE["throwIn"]) - float(WALL["band"])) / r)
+
+
+## How near the Stag (tiles) a hero is in his fight, when the wood closes.
+const IN_FIGHT := 30.0
 
 
 ## fenceOf: the fence the clearing makes at `k`: inside it, or well out in the wood beyond the arena (nothing there is of his fight).
