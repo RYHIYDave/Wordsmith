@@ -133,7 +133,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if not crossed(t0, t1, T):
 					continue
 				sound(m, "swing", 0.6)
-				if in_x(m.world, m.face, hero.world) and open_to(hero):
+				if in_x(m.world, m.face, hero.world) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 				if T == float(SLASH["hit"]):
 					peril(m, "qguard:x", m.world, {"dur": 0.6, "hit": 0.0})

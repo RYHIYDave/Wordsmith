@@ -640,6 +640,62 @@ class _Boom extends Node2D:
 			look.pic(self, "%s:%d:%d" % [b["kind"], b["v"], int(float(b["t"]) * look.FPS)], Vector2(0, -float(b["up"])))
 
 
+## THE ROCKET JUMP (free_roll.gd): one of them springs up under her feet and snaps its wings open, `secs` long; then it goes off (goes_off, by the roll's own clock).
+class _Under extends Node2D:
+	var look
+	var way := 0
+	var t := 0.0
+	var secs := 0.1
+
+	var edge: Node2D  # (one line of her side's light round it, as round her fan: else it is lost before her legs)
+
+	func _ready() -> void:
+		edge = Node2D.new()
+		edge.show_behind_parent = true
+		edge.material = ShaderMaterial.new()
+		edge.material.shader = load("res://scripts/figure_edge.gdshader")
+		edge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(edge)
+		edge.draw.connect(func() -> void:
+			if look != null:
+				Ink.dress(edge, look._tex[int(what()[0])])
+				look.entry(edge, what(), at(), Color.WHITE, 1.0))
+
+	func _process(dt: float) -> void:
+		t += dt
+		if t > secs:
+			queue_free()
+		queue_redraw()
+		edge.queue_redraw()
+
+	func what() -> Array:
+		return look.D["at"].get("d:snap:%d:%d" % [way, clampi(int(t / secs * 4.0), 0, 3)], [])
+
+	func at() -> Vector2:
+		return Vector2(0, 6.0 - 8.0 * minf(1.0, t / secs))
+
+	func _draw() -> void:
+		if look != null:
+			Ink.among(self, look._tex[0], &"golem")
+			look.entry(self, what(), at())
+
+
+func under_foot(at: Vector2, secs: float) -> void:
+	if not _stage():
+		return
+	var h = mv.h
+	var n := _Under.new()
+	n.look = self
+	n.secs = secs
+	n.way = way16(h.face)
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# (a hair nearer to us than she is, so that it is seen before her boots)
+	n.position = Iso.to_screen(at.x, at.y) + Vector2(0, 2.0)
+	h.get_parent().add_child(n)
+	for x in [-1.0, 1.0]:
+		_puff(n.position + Vector2(x * 20.0, 4.0), Vector2(x * 46.0, -6.0), 0.5)
+
+
 func goes_off(q: Dictionary, at: Vector2, small: bool) -> void:
 	if not _stage():
 		return

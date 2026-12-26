@@ -408,7 +408,9 @@ export function boards(ramp: Ramp, w: V3, s: V3, size: number, seed: number, g: 
   };
 }
 export interface Thing { d: Drawn; C: Canvas; g: Fig }
-const thing = (g: Fig, C: Canvas): Thing => ({ d: draw(g.sc, 'front', C.ax, C.ay, C), C, g });
+/** (the camp has the owner's yes as it stands: its ink stays) */
+const asPicked = (sc: Fig['sc']): Fig['sc'] => { sc.parted = false; return sc; };
+const thing = (g: Fig, C: Canvas): Thing => ({ d: draw(asPicked(g.sc), 'front', C.ax, C.ay, C), C, g });
 
 /** A TRUNK AS THICK AS A HOUSE, `r` its radius, `high` as far as the picture goes, on walls of roots. `cut`: a felling cut let into it, its raw mouth toward `cut` degrees (0 at us, 90 right). */
 export function giant(r: number, high: number, seed: number, cut?: number, moss = 0.42): Thing {

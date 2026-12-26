@@ -127,9 +127,35 @@ func catches(_by: Vector2, _raw: float) -> bool:
 	return h.has("asslip") and randf() < 0.12
 
 
+## (THE ROLL IS FREE, roll.gd FREE: GONE, a hit he rolled through and they cannot see him; VANISH, the same for a kill with The Last One; FIRST CUT, a stab at one who cannot:
+## unseen.gd)
+const Unseen := preload("res://scripts/unseen.gd")
+func rolls_free() -> bool:
+	return Aimed.FreeWords.on()
+
+
+func _vanish_for(secs: float) -> void:
+	if h.unseen == null:
+		h.unseen = Unseen.new(h)
+	h.unseen.vanish(secs)
+	# (its end, the breath cut off, as his shade goes: assassin_look.gd _gone_from)
+	snd_part("as_gone", 0.0, 0.05)
+	_say({"t": "asGone", "x": h.world.x, "y": h.world.y})
+
+
+func rolled_through(_src) -> void:
+	if h.has("asshadow"):
+		_vanish_for(1.5)
+
+
+## Whether `m` cannot see him: he is gone, or it has not noticed him yet.
+func blind(m) -> bool:
+	return m != null and (m.state == "sleep" or h.unseen != null and h.unseen.lost(m))
+
+
 func rolled() -> void:
 	super()
-	if h.has("asshadow"):
+	if h.has("asshadow") and not rolls_free():
 		h._invuln = maxf(h._invuln, 0.5)
 
 
@@ -140,6 +166,9 @@ func on_kill(m) -> void:
 				o.dose(m.poison_dps, 4.0)
 	if m.last_skill == 1 and h.has("asvanish") and _vanish <= 0.0:
 		_vanish = float(N["vanish"])
+		if rolls_free():
+			_vanish_for(2.0)
+			return
 		h._invuln = maxf(h._invuln, 1.0)
 		if h.roll != null:
 			h.roll.cd = 0.0
@@ -190,6 +219,7 @@ func _use_basic(at: Vector2) -> void:
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	var m = h.monsters.strike_target(from, way, float(_def(0)["range"]) * float(h.loadout.r(0)["size"])) if h.monsters != null else null
 	var life0: float = m.life if m != null else 0.0
+	var blind_: bool = rolls_free() and blind(m)
 	if _sharp > 0 and h.has("asbehind"):
 		frac *= 1.4
 		_sharp -= 1 if first and n == 0 else 0
@@ -199,8 +229,8 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 	stabs += 1
 	_say({"t": "asStab", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "hand": b})
 	if m != null and is_instance_valid(m) and (m.dead or m.life < life0):
-		mark(m, 3 if h.has("asfirst") and since_roll <= 1.0 else 1)
-		if h.has("asfirst"):
+		mark(m, 3 if h.has("asfirst") and (blind_ if rolls_free() else since_roll <= 1.0) else 1)
+		if h.has("asfirst") and not rolls_free():
 			since_roll = 99.0
 		if h.has("asvenom") and not m.dead:
 			m.dose(of_attack(0.4) / 4.0, 4.0)
@@ -574,6 +604,16 @@ func roll_kind() -> String:
 	return "asthrough" if h.has("asthrough") else ""
 
 
+## STRAIGHT THROUGH: his run, twice as fast; he comes to a stand low, one leg out, and is up.
+func roll_look(mv: Dictionary, t: float) -> Array:
+	if mv["kind"] != "asthrough":
+		return []
+	if t < float(mv["dur"]):
+		return pic_of("run", (5 + int(t * 30.0 + 0.01) * 2) % 16)
+	var b := clampi(int((t - float(mv["dur"])) * 30.0 + 0.01), 0, 5)
+	return pic_of("big_go", [6, 8, 12][b]) if b < 3 else pic_of("roll", 7 + b)
+
+
 func roll_goes(mv: Dictionary, _dt: float) -> void:
 	if mv["kind"] != "asthrough":
 		return
@@ -602,7 +642,31 @@ func _gone() -> void:
 
 ## His daggers the pair he carries; his mask is the same whatever he has done.
 func colours() -> void:
+	if h.unseen != null and h.unseen.on():
+		h.art.relit("unseen", _unseen_inks())
+		return
 	looks_and_worn(["plain", "black_glass", "bone", "copper"])
+
+
+## ENEMIES CANNOT SEE HIM: his own dark shape, a little to be seen through, the thin cyan edge round him, and the eyes of his mask (the colour nothing else of him has).
+const EYES := "#0a0818"
+const EDGE := "#22d0e06e"
+var _dark_inks := {}
+func _unseen_inks() -> Dictionary:
+	if _dark_inks.is_empty():
+		var c: PackedByteArray = h.art._cols
+		for i in range(1, c.size() / 4):
+			var hex := "#%02x%02x%02x" % [c[i * 4], c[i * 4 + 1], c[i * 4 + 2]]
+			var a: int = c[i * 4 + 3]
+			if a < 255:
+				_dark_inks[i] = "#6cf4f0ff" if hex == EDGE.left(7) else "#%s%02x" % [hex.right(6), a / 2]
+			elif hex == EYES:
+				_dark_inks[i] = "#9ffaf4ff"
+			else:
+				# (three tones of night, so that he keeps his form)
+				var light: float = (c[i * 4] * 0.3 + c[i * 4 + 1] * 0.59 + c[i * 4 + 2] * 0.11) / 255.0
+				_dark_inks[i] = ["#0a1220c8", "#101c2ec8", "#1a2c42cc"][0 if light < 0.12 else (1 if light < 0.45 else 2)]
+	return _dark_inks
 
 
 ## THE LAST ONE: gone in `hold`, behind them in `hold_end`.

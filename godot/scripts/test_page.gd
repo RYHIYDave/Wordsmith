@@ -1,6 +1,6 @@
 ## THE TEST PAGE: the new things switched on and off by a tester himself, on the phone, without a computer.
-##   THE SWITCH: TEST_PAGE, ON since 25 Dec 2026 (`--testpage=0` for a run without it, where the test switches are open: test_switches.gd). Off, none of this is there and
-##     none of its files is ever read.
+##   THE SWITCH: TEST_PAGE, OFF since 26 Dec 2026: what stood in its rows is the game's own way (everything_on.gd), and its heroes have come over (save_over.gd). Off, none of
+##     this is there and none of its files is ever read. `--testpage=1` for a run with it, where the test switches are open (test_switches.gd).
 ##   WHO SEES IT: the practice room is everyone's, so it is no gate. What keeps LEVEL SELECT and BOSSES from ordinary players is the hidden
 ##     page (diag_page.gd: PAUSE, the word Paused tapped five times; or About's VERSION, five times), and that is the gate here too: with
 ##     TEST_PAGE on it has one more button, NEW THINGS, which marks this phone as a tester's (MARK) and takes him to the practice room.
@@ -28,7 +28,7 @@
 extends RefCounted
 
 ## THE SWITCH.
-static var TEST_PAGE := true
+static var TEST_PAGE := false
 
 const ROWS := [
 	["all", "Everything new", "One press turns on all of it, another turns it all off.", [], ["test_page.gd", "TEST_PAGE"]],
@@ -40,7 +40,7 @@ const ROWS := [
 	["paint", "New paint and new blows", "The six heroes you know, painted anew, with new blows.",
 		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "animalsanew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "tinkdragons=1", "demonhero=1", "heroglowbehind=1",
 		"swipetrue=1", "cardstrue=1", "talentstrue=1", "heroedge=1", "crowdblows=1"], ["warrior_anew.gd", "ON"]],
-	["heroes6", "The new heroes", "Five of them, all open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "necronew=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
+	["heroes6", "The new heroes", "Six of them, all open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "necronew=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
 	["melds", "New attacks and melds", "Fire, ice, lightning, poison and the melds look new.", ["swipetrue=1", "fireanew=1"], ["attack_kit.gd", "ON"]],
 	["floors", "The new floors", "All twenty floors and the last hall painted anew.", ["placesanew=all"], ["places_anew.gd", "ON"]],
 	["town", "The new town", "The first town and its people painted anew.", ["townanew=1"], ["town_anew.gd", "TOWN_ANEW"]],
@@ -49,6 +49,10 @@ const ROWS := [
 	["menus", "The new menus", "Every page and button in its new look.", ["menusanew=1"], ["slate.gd", "ON"], ["items"]],
 	# (with them the signs that warn of their blows in place of red shapes, up close and from far, and how they answer one who keeps away: room_signs.gd, boss_signs.gd, from_far.gd)
 	["fights", "The new boss fights", "The finished ones. Every other boss is as today.", ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"], ["anew.gd", "NEW_FIGHTS"]],
+	# (dealt with the other levels of the portal's: portal_run.gd CARDS "tusk"; without the portal it stands in floor 9's place)
+	["jungle", "The trolls' jungle", "A level of its own: river, high grass, a stair, the Chieftain.", ["chiefjungle=1"], ["jungle/troll_city.gd", "ON"], ["run", "crowds"]],
+	# (its card: portal_run.gd CARDS "mooring", a late one; without the portal it stands in floor 3's place)
+	["shore", "The Last Mooring", "A level of its own: a shore of wrecks, the Chained One.", ["chainedshore=1", "lastmooring=1"], ["shore/ship_shore.gd", "SHORE"], ["run", "crowds"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
 		["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]

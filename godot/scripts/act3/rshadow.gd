@@ -167,17 +167,17 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"rshadow:lash":
 			if crossed(t0, t1, LASH["strike"]):
 				sound(m, "swing", 0.6)
-			if crossed(t0, t1, a["hit"]) and d <= float(LASH["reach"]) and ang <= float(LASH["half"]) and open_to(hero):
+			if crossed(t0, t1, a["hit"]) and d <= float(LASH["reach"]) and ang <= float(LASH["half"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"rshadow:thrust":
 			if crossed(t0, t1, THRUST["strike"]):
 				sound(m, "swing", 0.5)
-			if crossed(t0, t1, a["hit"]) and r.x >= -0.3 and r.x <= float(THRUST["reach"]) and absf(r.y) <= float(THRUST["half"]) and open_to(hero):
+			if crossed(t0, t1, a["hit"]) and r.x >= -0.3 and r.x <= float(THRUST["reach"]) and absf(r.y) <= float(THRUST["half"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"rshadow:comb":
 			if crossed(t0, t1, COMB["strike"]):
 				sound(m, "swing", 0.5)
-			if crossed(t0, t1, a["hit"]) and d <= float(COMB["reach"]) and ang <= float(COMB["half"]) and open_to(hero):
+			if crossed(t0, t1, a["hit"]) and d <= float(COMB["reach"]) and ang <= float(COMB["half"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"rshadow:charge":
 			# (braced, then carried along its way at its pace, a wall stopping it; its line of sparks bursting, striking all near it)
@@ -196,7 +196,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				# (within its reach of the line it ran)
 				var s := Vector2(a1["sx"], a1["sy"])
 				var u := clampf((hero.world - s).dot(c), 0.0, float(a1.get("lane", 0.0)))
-				if hero.world.distance_to(s + c * u) <= float(CHARGE["reach"]) and open_to(hero):
+				if hero.world.distance_to(s + c * u) <= float(CHARGE["reach"]) and finds(hero):
 					a1["hit"] = 1
 					blow(m, hero, float(a["dmg"]))
 		"rshadow:weight":
@@ -224,7 +224,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				a1.erase("hx")
 				sound(m, "slam", 0.7)
 				hero.kick(2.0)
-				if a1.has("wx") and hero.world.distance_to(Vector2(a1["wx"], a1["wy"])) <= float(WEIGHT["r"]) and open_to(hero):
+				if a1.has("wx") and hero.world.distance_to(Vector2(a1["wx"], a1["wy"])) <= float(WEIGHT["r"]) and finds(hero):
 					blow(m, hero, float(a["dmg"]))
 		"rshadow:snare":
 			# (as her held hands' warning ends: where he stands is where the vines will burst)
@@ -238,7 +238,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"rshadow:blinkOut":
 			if crossed(t0, t1, BLINK["strikeOut"][0]):
 				sound(m, "shatter", 0.35)
-			if crossed(t0, t1, a["hit"]) and d <= float(BLINK["reach"]) and ang <= float(BLINK["half"]) and open_to(hero):
+			if crossed(t0, t1, a["hit"]) and d <= float(BLINK["reach"]) and ang <= float(BLINK["half"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 
 

@@ -289,7 +289,7 @@ static func dropping(r, m, a: Dictionary, t0: float, t1: float, dt: float, hero)
 		r.sound(m, "cq_greatbeat", 1.0)
 		hero.kick(3.0)
 		# (the beat's air: who stands close is shoved half a tile)
-		if hero.world.distance_to(m.world) < 1.9 and r.open_to(hero):
+		if hero.world.distance_to(m.world) < 1.9 and r.finds(hero):
 			r.knock(hero, m.world, 0.5 / 0.6)
 	if r.crossed(t0, t1, SHADE_AT):
 		var at: Vector2 = m.world

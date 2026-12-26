@@ -10,7 +10,8 @@
 ##   broken    twice it did not get to the start screen: everything off at the third start
 ##   finger    everything on, no hero yet, and NOTHING BUT A FINGER on the glass (tools/test_page_finger.py, with a screen): NEW GAME; every hero's card
 ##             touched: he runs, his line stands whole over the foot; CONFIRM; the first talk touched through to its end (`--hero=`; `--skip=1` by
-##             SKIP); the thumb walks him. His words, 26 Dec 2026: “I can’t advance the dialogue to get into the game”
+##             SKIP); the thumb walks him.
+##             Then on: the light, level 1, home, the second talk
 extends "res://scripts/check_one_run.gd"
 
 const TP := preload("res://scripts/test_page.gd")
@@ -184,9 +185,10 @@ func _many(p) -> void:
 	var many: Array = had.duplicate()
 	while many.size() < 14:
 		many.append(["filler%d" % many.size(), "Filler row %d" % (many.size() + 1), "Only to see how a longer list looks and moves.", [], had[0][4]])
+	var whole := many.size()
 	many.append(["none", "A row of another build", "It must not be seen.", [], ["no_such.gd", "ON"]])
 	TP._rows = many.filter(func(r): return TP._is_here(r))
-	_line(TP.rows().size() == 14, "a row whose switch is not in the build does not appear")
+	_line(TP.rows().size() == whole, "a row whose switch is not in the build does not appear")
 	await _go(0.2)
 	await _shot("page_fourteen_top")
 	var on: Array = p.rows.duplicate()
@@ -406,3 +408,94 @@ func _s_finger() -> void:
 	_finger(o + Vector2(-60, 0), "up")
 	_line(h.world.distance_to(from) > 0.8, "the thumb walks him: %.1f tiles" % h.world.distance_to(from))
 	await _look("finger_walks")
+	await _finger_on()
+
+
+## The thumb held toward `at` till `until` says so, or so many seconds; it is lifted at the end, and before a place is laid.
+func _thumb_to(at: Callable, secs: float, until: Callable) -> bool:
+	var o: Vector2 = M.get_viewport().get_visible_rect().size * Vector2(0.2, 0.6)
+	var t := 0.0
+	var there := false
+	_finger(o, "down")
+	while t < secs and not there:
+		var way: Vector2 = at.call() - h.world
+		_finger(o + Iso.to_screen(way.x, way.y).normalized() * 60.0, "drag")
+		await _frame()
+		t += 1.0 / 30.0
+		there = until.call()
+	_finger(o, "up")
+	await _frame()
+	return there
+
+
+## The talk that is up, touched through: how many touches; all its lines or not.
+func _touched_through() -> Array:
+	var P = M.talk
+	var many: int = P.lines.size()
+	var k := 0
+	await _go(0.5)
+	while M.talk_up() and k < many + 2:
+		await _tap((P._on as Rect2).get_center() + P.position if k % 2 == 0 else M.get_viewport().get_visible_rect().size * Vector2(0.5, 0.35))
+		k += 1
+		await _go(0.3)
+	return [not M.talk_up() and k == many, k, many]
+
+
+## FROM THE FIRST TALK ON: the thumb walks him into the light; level 1: the thumb, a tap that strikes; its boss (a sick one: the game's own fight is checked elsewhere), the thumb into the light;
+## home, the wordsmith touched, his second talk touched through.
+func _finger_on() -> void:
+	var gate = M.town.portal
+	# (the ring's stones stand before him: set down before the wheel)
+	h.world = M._free_near(Vector2(gate.at.x + 1.7, gate.at.y + 5.2))
+	h._place()
+	await _go(6.0)
+	await _thumb_to(func(): return Vector2(gate.at.x - 0.2, gate.at.y + 1.6), 12.0, func(): return not is_instance_valid(gate) or M._going or (M.ahead != null and M.ahead.going))
+	var there: bool = await _go(40.0, func() -> bool: return not M.is_home(M.place) and not M._going and h.scene_pace == 0.0 and not (M.ahead != null and M.ahead.going))
+	if not _line(there, "the thumb into the light: %s, %s" % [M.place, M._hud.floor_card.get("name")]):
+		return
+	await _go(2.0)
+	await _look("finger_level")
+	var from: Vector2 = h.world
+	await _thumb_to(func(): return from + Vector2(3, 3), 1.0, func(): return false)
+	if h.world.distance_to(from) < 0.8:
+		await _thumb_to(func(): return from + Vector2(-3, -3), 1.0, func(): return false)
+	_line(h.world.distance_to(from) > 0.8, "level 1: the thumb walks him, %.1f tiles" % h.world.distance_to(from))
+	var last: float = h._last_swing
+	# (a tap is told from a hold by the clock on the wall: on a busy machine one frame may last as long as a hold)
+	var struck := func() -> bool: return h._last_swing != last or (h.kit != null and (h.kit.swing_t > 0.0 or ("mv" in h.kit and not h.kit.mv.is_empty())))
+	for i in 5:
+		if not struck.call():
+			_finger(M.get_viewport().get_visible_rect().size * Vector2(0.75, 0.5), "down")
+			await _frame()
+			_finger(M.get_viewport().get_visible_rect().size * Vector2(0.75, 0.5), "up")
+			await _go(1.0, struck)
+	_line(struck.call(), "level 1: a tap strikes")
+	var down: bool = await _beat_boss()
+	var open: bool = await _go(14.0, func() -> bool: _tidy(); return M.home_way != null and M.home_way.open())
+	if not _line(down and open, "its boss down, the light home open"):
+		return
+	h.world = M._free_near(M.home_way.at + Vector2(1.6, 1.6))
+	h._place()
+	await _go(1.0, func() -> bool: _tidy(); return false)
+	await _thumb_to(func(): return M.home_way.at if M.home_way != null else h.world, 12.0, func(): return M.is_home(M.place) or M._going or M.home_way == null or M.home_way.state != "open")
+	var home: bool = await _go(40.0, func() -> bool: return M.is_home(M.place) and M.town != null and M.town.way_out != null and M.town.way_out.settled() and h.visible and not M._going)
+	if not _line(home, "the thumb into it: home, next level %s" % preload("res://scripts/portal_run.gd").level(M)):
+		return
+	await _go(2.0)
+	await _look("finger_home")
+	_line(M.town.talker.due() == "trip", "the second talk waits: %s" % M.town.talker.due())
+	var at: Vector2 = M.town.smith_at()
+	h.world = M._free_near(at + Vector2(2.4, 2.0))
+	h._place()
+	await _go(1.0)
+	for i in 4:
+		if not M.talk_up():
+			await _tap(M._touch.to_view(at) * 2.0 - Vector2(0, 40))
+			await _go(4.0, func() -> bool: return M.talk_up())
+	if not _line(M.talk_up(), "the wordsmith touched: he talks"):
+		return
+	await _look("finger_talk2")
+	var q: Array = await _touched_through()
+	_line(q[0], "touched through: %d touches for %d lines" % [q[1], q[2]])
+	await _go(1.0)
+	_line(not M.get_tree().paused, "and the game goes on")

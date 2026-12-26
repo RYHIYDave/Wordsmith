@@ -89,7 +89,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if not crossed(t0, t1, float(a["hit"])):
 			return
 		var r := rel(m, hero)
-		if open_to(hero) and chop_strikes(r.x, r.y):
+		if chop_strikes(r.x, r.y) and finds(hero):
 			blow(m, hero, float(a["dmg"]))
 			knock(hero, m.world, float(CHOP["knock"]))
 		# (the floor split on from the bite, along the way he faces)

@@ -496,7 +496,7 @@ func _fight(hands: String) -> Dictionary:
 		for r in M.map.rooms:
 			if r["kind"] == "boss":
 				# (before his row along the far walls, and the hero drawn that way as he goes: the hall is to be seen)
-				_up = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0) - Vector2(4.0, 4.0)
+				_up = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0) + _begins_at()
 				for k in 5:
 					await M.get_tree().process_frame
 				boss.world = M._free_near(_up)
@@ -604,6 +604,11 @@ func _fight(hands: String) -> Dictionary:
 		_heard_all.write(M._arg("soundlog"))
 		print("FLESHFIGHT SOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])
 	return out
+
+
+## (a film: where he stands as it begins, from the middle of his hall)
+func _begins_at() -> Vector2:
+	return Vector2(-4.0, -4.0)
 
 
 func _deadly() -> void:

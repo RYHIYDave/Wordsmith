@@ -78,7 +78,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				continue
 			var s := crack_spot(m, act["hand"], i)
 			var b := int(act.get("b", 0))
-			if (b & (1 << i)) == 0 and hero.world.distance_to(s) <= float(LASHES["r"]) + HERO_R * 0.5 and open_to(hero):
+			if (b & (1 << i)) == 0 and hero.world.distance_to(s) <= float(LASHES["r"]) + HERO_R * 0.5 and finds(hero):
 				act["b"] = b | (1 << i)
 				blow(m, hero, float(a["dmg"]))
 			peril(m, "carter:crack", s, {"dur": LASHES["mark"]})
@@ -97,7 +97,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			act["b"] = 1
 			blow(m, hero, float(a["dmg"]))
 			# (caught by its end: coiled round)
-			if r.x >= float(WRAP["from"]) and open_to(hero):
+			if r.x >= float(WRAP["from"]) and finds(hero):
 				a1["grab"] = 1
 				a1["ox"] = hero.world.x
 				a1["oy"] = hero.world.y

@@ -7,7 +7,7 @@ import glob, hashlib, json, os, sys
 import numpy as np
 from PIL import Image
 RAW, WHAT = sys.argv[1:3]; OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'godot/assets/heroes')
-INK, RIM = (14, 12, 36, 255), (0x22, 0xd0, 0xe0, 110)
+RIM = (0x22, 0xd0, 0xe0, 110)
 def png(path, a):
     f = np.where(a[..., 3:] > 0, a, 0).reshape(-1, 4).copy(); k = f.view(np.uint32).ravel(); c, inv = np.unique(k, return_inverse=True)
     if len(c) > 256: Image.fromarray(a, 'RGBA').save(path, optimize=True); return len(c)
@@ -58,6 +58,12 @@ def ringed(a, col):
     b = np.zeros((a.shape[0] + 2, a.shape[1] + 2, 4), np.uint8); b[1:-1, 1:-1] = a; on = b[..., 3] > 0; r = np.zeros_like(on)
     for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)): r |= np.roll(np.roll(on, dy, 0), dx, 1)
     b[r & ~on] = col; return b
+def bordered(a):
+    # (no line of ink round it, the owner's word of 26 December: its own stuff goes one dot on, to where the line ended)
+    b = np.zeros((a.shape[0] + 2, a.shape[1] + 2, 4), np.uint8); b[1:-1, 1:-1] = a; on = b[..., 3] > 0; out = b.copy()
+    for dy, dx in ((-1, 0), (0, -1), (0, 1), (1, 0)):
+        q = np.roll(b, (dy, dx), (0, 1)); m = ~on & (q[..., 3] > 0) & (out[..., 3] == 0); out[m] = q[m]
+    return out
 def things():
     its, at, key, marks = [], {}, {}, {}
     def add(name, a, ax, ay):
@@ -72,9 +78,9 @@ def things():
             if not len(ys): continue
             y0, x0 = ys.min(), xs.min(); a = a[y0:ys.max() + 1, x0:xs.max() + 1].copy(); ax, ay = S // 2 - x0, S // 2 - y0
             if n.startswith('shade'): a = np.where(a[..., 3:] > 0, np.array([10, 8, 24, 255], np.uint8), 0).astype(np.uint8)
-            elif n.startswith('bit'): a = ringed(a, INK); ax += 1; ay += 1
-            elif n[:2] in ('d:', 's:'): a = ringed(a, INK); a = ringed(a, RIM); ax += 2; ay += 2
-            else: a = ringed(a, INK); ax += 1; ay += 1
+            elif n.startswith('bit'): a = bordered(a); ax += 1; ay += 1
+            elif n[:2] in ('d:', 's:'): a = bordered(a); a = ringed(a, RIM); ax += 2; ay += 2
+            else: a = bordered(a); ax += 1; ay += 1
             add(n, a, int(ax), int(ay))
             if 'tail' in q: marks[n] = q['tail'] + q['way'] + q['mouth']
     for f in sorted(glob.glob(f'{RAW}/fx*.npz')):

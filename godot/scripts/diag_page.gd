@@ -15,10 +15,14 @@ extends RefCounted
 const PF := preload("res://scripts/pixel_font.gd")
 const About := preload("res://scripts/about_page.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
+const Slate := preload("res://scripts/slate.gd")
 const TestPage := preload("res://scripts/test_page.gd")
 
 ## (ON at his pick, 13 Dec 2026, by pop-up: “Yes, put it in (Recommended)”)
 static var DIAG_PAGE := true
+## THE FEW THINGS OF IT (26 Dec 2026, everything_on.gd): the five taps open a page with FIGHT A BOSS, the frames a second and the memory, and nothing else. `--diagfew=0`: the
+## whole page as it was (its check's).
+static var FEW := true
 const NOT_TOLD := "not told by this phone"
 const MIB := 1048576.0
 
@@ -56,6 +60,8 @@ static func _static_init() -> void:
 	for a in preload("res://scripts/test_switches.gd").args():
 		if a.begins_with("--diag="):
 			DIAG_PAGE = a == "--diag=1"
+		if a.begins_with("--diagfew="):
+			FEW = a == "--diagfew=1"
 
 
 static func on() -> bool:
@@ -240,7 +246,7 @@ static func parts(main) -> Array:
 		spd.append(["IN PLAY, LAST MINUTE", "no play yet"])
 	spd.append(["LONGEST SINCE OPEN", ("%.0f MS" % (longest * 1000.0)) if longest > 0.0 else NOT_TOLD])
 	# (THE CROWDS, on a tester's phone that has met one: how many of them it can have at once: crowd_pace.gd)
-	var crowd: String = preload("res://scripts/crowd_pace.gd").said() if TestPage.gate() else ""
+	var crowd: String = preload("res://scripts/crowd_pace.gd").said() if FEW or TestPage.gate() else ""
 	if crowd != "":
 		spd.append(["CROWD", crowd])
 		# (how many of it really stood: a narrow place holds fewer than may)
@@ -289,6 +295,13 @@ static func finger_for(main) -> float:
 
 
 static func layout(ts) -> Dictionary:
+	if FEW and Slate.ON:
+		# (in the menus' own look: two buttons at the foot, as the About page has its one)
+		var s0: Dictionary = ts._safe()
+		var x0: float = maxf(20.0, float(s0["l"]) + 5.0)
+		var fy: float = ts._H() - float(s0["b"]) - 5.0 - Slate.THUMB / 2.0
+		return {"top": 7.0 + float(s0["t"]), "foot": fy, "bh": Slate.THUMB / 2.0, "c0": x0, "back": Rect2(x0, fy, 80.0, Slate.THUMB / 2.0),
+			"bd": Rect2(ts._W() - maxf(20.0, float(s0["r"]) + 5.0) - 150.0, fy, 150.0, Slate.THUMB / 2.0)}
 	var W: float = ts._W()
 	var Hh: float = ts._H()
 	var S: Dictionary = ts._safe()
@@ -304,6 +317,10 @@ static func layout(ts) -> Dictionary:
 	var fw := PF.width("FRAME CAP") + 24.0
 	var cap := Rect2(floorf((test.end.x + copy.position.x - fw) / 2.0), foot, fw, bh)
 	var top := 6.0 + float(S["t"])
+	if FEW:
+		var fb := PF.width("FIGHT A BOSS") + 24.0
+		return {"top": top, "colw": floorf((Ws - 12.0 - 8.0) / 2.0), "c0": l0, "c1": l0 + floorf((Ws - 12.0 - 8.0) / 2.0) + 8.0, "foot": foot, "back": back, "bh": bh,
+			"bd": Rect2(l0 + Ws - 12.0 - fb, foot, fb, bh)}
 	var cw: float = floorf((Ws - 12.0 - 8.0) / 2.0)
 	var out := {"top": top, "colw": cw, "c0": l0, "c1": l0 + cw + 8.0, "foot": foot, "back": back, "copy": copy, "test": test, "cap": cap, "bh": bh}
 	# (LEVEL SELECT, hidden at launch (title.gd LEVEL_SELECT_HIDDEN): here instead of OPTIONS, a button over COPY, at the right)
@@ -331,15 +348,53 @@ static func _lines_end(L: Dictionary) -> float:
 	return float(L["foot"])
 
 
+## (FEW, in the menus' own look: slate.gd) The frames a second and the memory, large enough to be read on a phone, and the two buttons.
+static func _draw_few(ts, ci: CanvasItem) -> void:
+	ci.draw_set_transform(Vector2.ZERO)
+	var L := layout(ts)
+	ci.draw_rect(Rect2(0, 0, ts._W() * 2.0, ts._H() * 2.0), Slate.DEEP)
+	var x: float = float(L["c0"]) * 2.0
+	var y: float = float(L["top"]) * 2.0
+	Slate.text(ci, Vector2(x, y), "TESTING", Slate.CYAN, Slate.HEAD)
+	y += 64.0
+	var st: Array = speed_stats()
+	var mi: Dictionary = OS.get_memory_info()
+	var mb := func(b: float) -> String: return "%d MB" % roundi(b / MIB)
+	var rows: Array = [["FRAMES A SECOND", "%d" % roundi(Performance.get_monitor(Performance.TIME_FPS))]]
+	if int(st[1][0]) > 0:
+		rows.append(["IN PLAY, LAST MINUTE", "%d A SECOND, LONGEST %d MS" % [roundi(1.0 / maxf(0.0001, float(st[1][1]))), roundi(float(st[1][2]) * 1000.0)]])
+	else:
+		rows.append(["IN PLAY, LAST MINUTE", "NO PLAY YET"])
+	var crowd: String = preload("res://scripts/crowd_pace.gd").said()
+	if crowd != "":
+		rows.append(["CROWD", crowd])
+	rows.append(["MEMORY", "%s, AT MOST %s" % [mb.call(Performance.get_monitor(Performance.MEMORY_STATIC)), mb.call(Performance.get_monitor(Performance.MEMORY_STATIC_MAX))]])
+	rows.append(["PICTURES", "%s, AT MOST %s" % [mb.call(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)), mb.call(tex_peak)]])
+	rows.append(["THE PHONE HAS FREE", mb.call(float(mi.get("available", 0))) if float(mi.get("available", 0)) > 0.0 else "NOT TOLD"])
+	for r in rows:
+		Slate.text(ci, Vector2(x, y), r[0], Slate.DIM)
+		Slate.text(ci, Vector2(x + 330.0, y), r[1], Slate.TEXT)
+		y += 38.0
+	var p: Vector2 = ci.get_local_mouse_position() / 2.0
+	var two := func(r: Rect2) -> Rect2: return Rect2(r.position * 2.0, r.size * 2.0)
+	Slate.button(ci, two.call(L["back"]), "BACK", false, "slate", (L["back"] as Rect2).has_point(p))
+	Slate.button(ci, two.call(L["bd"]), "FIGHT A BOSS", false, "pink", (L["bd"] as Rect2).has_point(p))
+
+
 static func draw(ts, ci: CanvasItem) -> void:
+	if FEW and Slate.ON:
+		_draw_few(ts, ci)
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W: float = ts._W()
 	var Hh: float = ts._H()
 	var L := layout(ts)
 	ts._rect(ci, 0, 0, W, Hh, Color(Color(ts.K["smithNight"]), 0.92))
-	ts._text(ci, "Diagnostics", floorf(W / 2.0), L["top"], ts.T["accent"], {"align": "center"})
+	ts._text(ci, "Testing" if FEW else "Diagnostics", floorf(W / 2.0), L["top"], ts.T["accent"], {"align": "center"})
 	var p: Array = parts(ts.main)
 	var cols := [p[0] + [["", ""]] + p[1], p[2] + [["", ""]] + p[3]]
+	if FEW:
+		cols = [p[2].filter(func(r): return not str(r[0]).begins_with("FLOOR CHANGE")), p[3]]
 	drawn_bottom = 0.0
 	for ci_i in 2:
 		var lw := 0.0
@@ -362,7 +417,7 @@ static func draw(ts, ci: CanvasItem) -> void:
 				ts._text(ci, str(l), x + lw + 6.0, y, ts.T["text"], {"font": "small"})
 				y += 6.0
 		drawn_bottom = maxf(drawn_bottom, y)
-		if ci_i == 1:
+		if ci_i == 1 and not FEW:
 			# THE ONE-BYTE TEST'S LINES, under the second column
 			y += 4.0
 			ts._text(ci, "THE ONE-BYTE TEST", x, y, ts.T["accent"], {"font": "small"})
@@ -377,9 +432,11 @@ static func draw(ts, ci: CanvasItem) -> void:
 	if L.has("ls"):
 		ts._button(ci, L["ls"], "LEVEL SELECT")
 	if L.has("bd"):
-		ts._button(ci, L["bd"], "BOSSES")
+		ts._button(ci, L["bd"], "FIGHT A BOSS" if FEW else "BOSSES")
 	if L.has("nt"):
 		ts._button(ci, L["nt"], "NEW THINGS")
+	if FEW:
+		return
 	ts._button(ci, L["test"], "TESTING..." if busy else "TEST ONE-BYTE PICTURES", {"disabled": busy})
 	ts._button(ci, L["copy"], "COPY")
 	ts._button(ci, L["cap"], "FRAME CAP")
@@ -391,7 +448,7 @@ static func press(ts, p: Vector2) -> void:
 	if (L["back"] as Rect2).has_point(p):
 		ts._click()
 		ts.page = "about"
-	elif (L["test"] as Rect2).has_point(p) and not busy:
+	elif L.has("test") and (L["test"] as Rect2).has_point(p) and not busy:
 		ts._click()
 		one_byte_test(ts)
 	elif L.has("ls") and (L["ls"] as Rect2).has_point(p):
@@ -403,10 +460,10 @@ static func press(ts, p: Vector2) -> void:
 	elif L.has("nt") and (L["nt"] as Rect2).has_point(p):
 		ts._click()
 		new_things(ts)
-	elif (L["cap"] as Rect2).has_point(p):
+	elif L.has("cap") and (L["cap"] as Rect2).has_point(p):
 		ts._click()
 		preload("res://scripts/frame_cap.gd").step(ts.main)
-	elif (L["copy"] as Rect2).has_point(p):
+	elif L.has("copy") and (L["copy"] as Rect2).has_point(p):
 		ts._click()
 		DisplayServer.clipboard_set(text(ts.main))
 		test_lines.append("COPIED TO THE CLIPBOARD.")

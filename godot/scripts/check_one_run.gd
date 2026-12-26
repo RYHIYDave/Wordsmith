@@ -414,11 +414,15 @@ var _pic0 := 0
 
 
 func _frame() -> float:
-	await M.get_tree().process_frame
-	if _cut != "":
-		await RenderingServer.frame_post_draw
-		M.get_viewport().get_texture().get_image().save_jpg("%s/fr_%05d.jpg" % [dir, pics], 0.93)
-		pics += 1
+	# (under way through the portal nobody does anything: portal_ahead.gd)
+	while true:
+		await M.get_tree().process_frame
+		if _cut != "":
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_jpg("%s/fr_%05d.jpg" % [dir, pics], 0.93)
+			pics += 1
+		if M.ahead == null or not M.ahead.going:
+			break
 	return M.get_process_delta_time()
 
 

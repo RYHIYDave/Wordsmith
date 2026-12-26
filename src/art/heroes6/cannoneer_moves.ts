@@ -152,6 +152,47 @@ const ROLL: CnMove = {
 };
 
 // ---------------------------------------------------------------------------------------------
+// THE CANNONBALL (what a talent turns his roll into, 26 Dec 2026): a boy going into a pond, three men heavy. Two running steps, a leap, knees and arms drawn in, the gun held by his
+// right side; at the top of it he opens out, and comes down flat on his belly (picture 23); it throws him up once, a hand high, and he is on his feet.
+/** Him in the air or on the floor, his length `a` degrees over forward, the middle of him `high`: his feet so far behind him (`back`), and drawn in under him (`in`), so far apart. */
+function sprawl(f: number, o: { x: number; high: number; a: number; back: number; under: number; wide: number; legs?: number }, ...more: Pose[]): K {
+  // (his feet from his hips: `back` along him, `under` toward his belly)
+  const u: V2 = [-sin(o.a), -cos(o.a)], w: V2 = [cos(o.a), -sin(o.a)], ax = o.x + u[0] * o.back + w[0] * o.under, az = o.high + u[1] * o.back + w[1] * o.under, d = o.legs ?? 0;
+  return at(f, { px: o.x, py: 0, pz: o.high - 27.2, pitch: o.a, bend: 0, yaw: 0, twist: 0, roll: 0, side: 0, faceTurn: 0, faceUp: 0, shrug: 0,
+    lfx: ax, lfy: o.wide, lfz: az - 2.8 + d, lfp: o.a * 1.1, lft: 12, lk: 12, lkUp: -o.a, rfx: ax, rfy: -o.wide, rfz: az - 2.8 - d, rfp: o.a * 1.1, rft: -14, rk: -12, rkUp: -o.a }, ...more);
+}
+/** The gun by his right side, his right fist on its tiller: so far behind the middle of his chest, out from it and up; and its way. */
+const BESIDE = (x: number, y: number, z: number, az = 0, el = 0, rl = 0): Pose => ({ ...G(x, y, z, az, el, rl), r: 'gun' });
+const CANNONBALL: CnMove = {
+  name: 'cannonball', n: 35, hit: 23, ground: 'up', swings: true, keys: [
+    ah(0),
+    // two running steps, lower and longer the second
+    at(1.6, { ...L(15, 2, 7, -10, 10, 8), ...R(-13, -2, 0, 34, -14, -8), px: 1, pz: -4, yaw: -18, twist: -8, pitch: 14, bend: 10, faceUp: 4, ...BESIDE(-1, -18, -11, 6, 4, 14), ...lh(13, 12, -8) }),
+    at(3.4, { ...L(13, 2, 0, 0, 10, 8), ...R(-16, -2, 9, 56, -10, -6), px: 3, pz: -7, yaw: -10, twist: -10, pitch: 20, bend: 12, faceUp: 8, ...BESIDE(-3, -18, -10, 6, 10, 14), ...lh(-4, 17, -10) }),
+    at(5, { ...L(-14, 2, 6, 60, 8, 6), ...R(12, -2, 0, 0, -10, -8), px: 2, pz: -13, yaw: -8, twist: -4, pitch: 26, bend: 18, faceUp: 14, ...BESIDE(-6, -18, -8, 4, 16, 14), ...lh(-9, 17, -6) }),
+    // off his right foot, the left knee thrown up before him
+    at(6.4, { ...L(17, 2, 24, 14, 8, 6), ...R(-6, -2, 4, 62, -10, -8), px: 5, pz: 5, yaw: -4, twist: -4, pitch: -2, bend: -6, faceUp: 14, lkUp: 40, ...BESIDE(-3, -18, -8, 4, 26, 14), ...lh(11, 16, 16) }),
+    // THE BALL: knees to his chest, his left arm round them, rolled up over his seat
+    at(9, { px: 2, pz: 25, yaw: 0, twist: 0, pitch: -6, bend: 46, hunch: 14, faceUp: -6, shrug: 0.8, lfx: 14, lfy: -1, lfz: 44, lfp: 10, lft: 6, lk: 8, lkUp: 70, rfx: 13, rfy: 1, rfz: 43, rfp: 10, rft: -6, rk: -8, rkUp: 70, ...BESIDE(-8, -17, -9, 4, 24, 14), ...lh(18, 2, -11) }),
+    at(12.4, { px: 2, pz: 31, yaw: 0, twist: 0, pitch: 34, bend: 48, hunch: 14, faceUp: -20, shrug: 0.8, lfx: 9, lfy: -1, lfz: 45, lfp: 50, lft: 6, lk: 8, lkUp: 30, rfx: 8, rfy: 1, rfz: 44, rfp: 50, rft: -6, rk: -8, rkUp: 30, ...BESIDE(-11, -17, -6, 4, 8, 14), ...lh(15, 2, -14) }),
+    // he opens out, all of him at once
+    sprawl(16, { x: -2, high: 50, a: 74, back: 23, under: -1, wide: 7 }, { bend: -8, faceUp: 4 }, BESIDE(-14, -17, 2, 0, 2, 10), lh(4, 25, 7, [0, 0, -1])),
+    sprawl(19, { x: -4, high: 41, a: 86, back: 25, under: -4, wide: 11 }, { bend: -20, faceUp: 0 }, BESIDE(-15, -17, 4, -2, 4, 10), lh(6, 27, 9, [0, 0, -1])),
+    sprawl(22, { x: -5, high: 20, a: 88, back: 25, under: -6, wide: 12 }, { bend: -22, faceUp: 0 }, BESIDE(-15, -17, 5, -2, 5, 10), lh(6, 27, 10, [0, 0, -1])),
+    // FLAT: all of him at once on the stone
+    sprawl(23, { x: -5, high: 10, a: 90, back: 25, under: 1, wide: 12 }, { bend: 2, faceUp: -30, shut: 1 }, BESIDE(-15, -18, -3, -3, 0, 10), lh(5, 27, -5, [0, 0, -1])),
+    sprawl(24.2, { x: -5, high: 9.4, a: 90, back: 25, under: 1, wide: 13 }, { bend: 3, faceUp: -34, shut: 1 }, BESIDE(-15, -18, -4, -3, 0, 10), lh(5, 28, -6, [0, 0, -1])),
+    // thrown up off it, his back bent, all four ends of him left behind
+    sprawl(26, { x: -3, high: 20, a: 88, back: 23, under: 7, wide: 11 }, { bend: 16, faceUp: -16 }, BESIDE(-14, -18, -4, -3, -3, 10), lh(8, 24, -9, [0, 0, -1])),
+    sprawl(27.6, { x: -3, high: 13, a: 78, back: 20, under: 9, wide: 8 }, { bend: 6, faceUp: -4 }, BESIDE(-13, -18, -4, 0, -2, 10), { l: 'floor', lx: 17, ly: 11, lz: 2, lp: [0, 0, -1] }),
+    // up: one hand under him, his knees, his feet
+    at(29.6, { ...L(3, 2, 0, 20, 10, 12), ...R(-9, -2, 0, 40, -20, -14), px: -8, pz: -14, yaw: -14, twist: -8, pitch: 48, bend: 18, faceUp: 6, ...BESIDE(-6, -18, -9, 6, 0, 14), l: 'floor', lx: 17, ly: 10, lz: 4, lp: [0, 0, -1] }),
+    at(32, { ...L(8, 2, 0, 0, 14, 14), ...R(-9, -2, 0, 12, -30, -24), px: -4, pz: -9, yaw: -26, twist: -16, pitch: 16, bend: 12, faceUp: 0, ...BESIDE(0, -17, -13, 8, -6, 16), ...lh(16, 6, -10) }),
+    ah(35),
+  ],
+};
+
+// ---------------------------------------------------------------------------------------------
 // THE BIG ONE. The butt stamped down, a ball in, and all of him on the rammer: once, twice, three times. Then he crouches behind it and holds on.
 const POST: Pose = { ...GF(21.5, -1, 6.2, 0, 86, 0), gs: 1 };
 const OVER_GUN: Pose = { ...POST, l: 'gun', lu: 30, lv: 6.4, ...L(9, 3, 0, 0, 24, 24), ...R(-7, -3, 0, 0, -30, -28), yaw: 0, twist: 0, faceTurn: 0 };
@@ -416,4 +457,4 @@ const SETS = [0, 12].flatMap((f0) => [stop(`big_set_${f0}`, BIG_WALK, f0, down(1
 /** LET GO: he swings round (the game turns him through the sides between), the gun coming down off his shoulder, his back foot up and STAMPED, and he is behind it. */
 const PLANTS = [0, 12].map((f0) => stop(`big_plant_${f0}`, BIG_WALK_3, f0, LAID, [0.12, 0.35, 0.62, 1], { pz: 4.4, pitch: -9, roll: -3 }, 17, 0.8));
 
-export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL, READY, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS].map((m) => [m.name, m]));
+export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, CANNONBALL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL, READY, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS].map((m) => [m.name, m]));

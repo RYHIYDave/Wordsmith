@@ -236,6 +236,53 @@ static func _rows(R: Array, wide: int) -> ImageTexture:
 	return ImageTexture.create_from_image(i)
 
 
+## All that is reckoned and unpacked for the one of town `name`, nothing of it seen yet: its files' heads, its pictures (each by what it is asked for), the wheel's
+## all on one sheet (`sx`, `sy` in its list say where), the places side by side. Of no thread's own (portal_ahead.gd).
+const Ahead := preload("res://scripts/portal_ahead.gd")
+static func unpack(name: String) -> Dictionary:
+	var h := _open(HOME + name + ".solid")
+	var sh := _open(HOME + "shared.solid")
+	var out := {"head": h, "shared": sh}
+	for p in h["pics"]:
+		if str(p["key"]) in ["ground", "mouth"] or str(p["key"]).begins_with("stand"):
+			out[p["key"]] = _image(h, p)
+	for k in ["well", "map", "drift", "hand"]:
+		out[k] = _image(sh, sh["by"][k])
+	# (the places side by side)
+	var W := int(sh["mouth"][0])
+	var H := int(sh["mouth"][1])
+	var keys: Array = sh["places"].map(func(f): return "place%d" % int(f))
+	var all := Image.create(W * keys.size(), H, false, Image.FORMAT_RGBA8)
+	for i in keys.size():
+		all.blit_rect(_image(sh, sh["by"][keys[i]]), Rect2i(0, 0, W, H), Vector2i(i * W, 0))
+	out["places"] = all
+	# (all the wheel's pictures on one sheet)
+	var L: Array = h["pics"].filter(func(p): return str(p["key"]).begins_with("turn") or str(p["key"]).begins_with("tongue") or str(p["key"]).begins_with("swing"))
+	var x := 0
+	var y := 0
+	var high := 0
+	var wide := 0
+	for p in L:
+		if x + int(p["w"]) > 4080:
+			x = 0
+			y += high
+			high = 0
+		p["sx"] = x
+		p["sy"] = y
+		x += int(p["w"])
+		wide = maxi(wide, x)
+		high = maxi(high, int(p["h"]))
+	var one := Image.create(wide, y + high, false, Image.FORMAT_RG8)
+	for p in L:
+		one.blit_rect(_image(h, p), Rect2i(0, 0, int(p["w"]), int(p["h"])), Vector2i(int(p["sx"]), int(p["sy"])))
+	out["wheel"] = one
+	out["parts"] = L
+	return out
+
+
+var _unpacked := {}
+
+
 # --- laid ---
 
 ## In the town `T` (town.gd), over its place `T.anew`.
@@ -245,8 +292,9 @@ func lay(T, name: String) -> void:
 	hero = T.hero
 	main = T.main
 	sfx = T.sfx
-	_head = _open(HOME + name + ".solid")
-	_shared = _open(HOME + "shared.solid")
+	_unpacked = await Ahead.ready("portal " + name, unpack.bind(name))
+	_head = _unpacked["head"]
+	_shared = _unpacked["shared"]
 	at = Vector3(_head["at"][0], _head["at"][1], _head["at"][2])
 	STONES = _head["places"].size()
 	fire.resize(31)
@@ -268,9 +316,13 @@ func lay(T, name: String) -> void:
 			var s := _put(p, _lit_ground, place.stands)
 			s.position = Vector2(0, (float(p["d"]) + 0.01) * Iso.HH)
 			s.offset = Vector2(p["x"], p["y"]) - s.position
+	await Ahead.breath("the wheel's ground")
 	_put_by(place)
 	_lay_mouth()
+	await Ahead.breath("the wheel's light")
 	_lay_wheel()
+	_unpacked = {}
+	await Ahead.breath("the wheel")
 	_live = Node2D.new()
 	_live.z_index = 2
 	_live.draw.connect(_draw_live)
@@ -318,7 +370,7 @@ func _mat(code: String, place, lights: Texture2D) -> ShaderMaterial:
 
 func _put(p: Dictionary, m: Material, on: Node2D) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = ImageTexture.create_from_image(_image(_head, p))
+	s.texture = ImageTexture.create_from_image(_unpacked[p["key"]])
 	s.centered = false
 	s.offset = Vector2(p["x"], p["y"])
 	s.material = m
@@ -331,7 +383,7 @@ func _lay_mouth() -> void:
 	_deep = ShaderMaterial.new()
 	_deep.shader = Shader.new()
 	_deep.shader.code = DEEP
-	_mouth = _slices(ImageTexture.create_from_image(_image(_head, p)), _deep, 0.02)
+	_mouth = _slices(ImageTexture.create_from_image(_unpacked["mouth"]), _deep, 0.02)
 	_show_slices(_mouth, Rect2(0, 0, p["w"], p["h"]), Vector2(p["x"], p["y"]))
 	var W := int(_shared["mouth"][0])
 	var H := int(_shared["mouth"][1])
@@ -340,42 +392,20 @@ func _lay_mouth() -> void:
 	_deep.set_shader_parameter("cols", int(_shared["cols"]))
 	_deep.set_shader_parameter("from", Vector2i(int(p["x"]) - int(mid.x) + W / 2, int(p["y"]) - int(mid.y) + H / 2))
 	for k in ["well", "map", "drift", "hand"]:
-		_wells[k] = ImageTexture.create_from_image(_image(_shared, _shared["by"][k]))
+		_wells[k] = ImageTexture.create_from_image(_unpacked[k])
 	_deep.set_shader_parameter("well", _wells["well"])
 	for k in ["map", "drift", "hand"]:
 		_deep.set_shader_parameter(k, _wells[k])
 	_deep.set_shader_parameter("own", _rows([_shared["drift"]["pal"], _shared["hand"]["pal"]], 256))
 	_deep.set_shader_parameter("inks", _rows(_shared["inks"], 16))
-	# (the places side by side)
-	var keys: Array = _shared["places"].map(func(f): return "place%d" % int(f))
-	var all := Image.create(W * keys.size(), H, false, Image.FORMAT_RGBA8)
-	for i in keys.size():
-		all.blit_rect(_image(_shared, _shared["by"][keys[i]]), Rect2i(0, 0, W, H), Vector2i(i * W, 0))
-	_deep.set_shader_parameter("places", ImageTexture.create_from_image(all))
+	_deep.set_shader_parameter("places", ImageTexture.create_from_image(_unpacked["places"]))
 	_deep.set_shader_parameter("many", _shared["places"].size())
 
 
 func _lay_wheel() -> void:
 	# (all its pictures on one sheet)
-	var L: Array = _head["pics"].filter(func(p): return str(p["key"]).begins_with("turn") or str(p["key"]).begins_with("tongue") or str(p["key"]).begins_with("swing"))
-	var x := 0
-	var y := 0
-	var high := 0
-	var wide := 0
-	for p in L:
-		if x + int(p["w"]) > 4080:
-			x = 0
-			y += high
-			high = 0
-		p["sx"] = x
-		p["sy"] = y
-		x += int(p["w"])
-		wide = maxi(wide, x)
-		high = maxi(high, int(p["h"]))
-	var all := Image.create(wide, y + high, false, Image.FORMAT_RG8)
-	for p in L:
-		all.blit_rect(_image(_head, p), Rect2i(0, 0, int(p["w"]), int(p["h"])), Vector2i(int(p["sx"]), int(p["sy"])))
-	_sheet = ImageTexture.create_from_image(all)
+	var L: Array = _unpacked["parts"]
+	_sheet = ImageTexture.create_from_image(_unpacked["wheel"])
 	var by := func(a, b): return int(str(a["key"]).lstrip("turnogeswi")) < int(str(b["key"]).lstrip("turnogeswi"))
 	_turns = L.filter(func(p): return str(p["key"]).begins_with("turn"))
 	_turns.sort_custom(by)
@@ -972,13 +1002,18 @@ func _hum() -> void:
 ## HE STANDS IN ITS LIGHT, and throws his own picture's shadow behind him, long, away from the wheel, shorter and fainter the further off he is.
 func _throw_shadow() -> void:
 	var w: Vector2 = hero.world
-	var d := Vector2(w.x - at.x, w.y - at.y)
 	var spr: Sprite2D = hero._sprite
+	var on: bool = spr.visible and hero.visible
+	if state == "throwing" and not hero.visible and _lit and _flyer.visible:
+		w = _flyer_at
+		spr = _flyer
+		on = true
+	var d := Vector2(w.x - at.x, w.y - at.y)
 	var k := clampf(1.3 - d.length() / 5.2, 0.0, 1.0) * level
-	_shadow.visible = spr.visible and hero.visible and d.y > 0.5 and k > 0.12 and state != "taking"
+	_shadow.visible = on and d.y > 0.5 and k > 0.12 and state != "taking"
 	if not _shadow.visible:
 		return
-	_shadow.texture = spr.texture
+	preload("res://scripts/ink.gd").wear(_shadow, spr.texture)
 	_shadow.region_enabled = spr.region_enabled
 	_shadow.region_rect = spr.region_rect
 	_shadow.offset = spr.offset
@@ -1322,7 +1357,9 @@ func _shape(L: Array, q: Vector2, inks: Dictionary) -> void:
 
 ## His little shadow under him while he is in the air, the smaller the higher.
 func _flyer_shadow() -> void:
-	if _flyer != null and _flyer.visible:
+	_draw_furrow()
+	# (lit by the wheel in the air, the long shade it throws is enough)
+	if _flyer != null and _flyer.visible and not (_lit and _flyer_z > 1.0):
 		var r := 15.0 * clampf(1.0 - _flyer_z / 170.0, 0.4, 1.0)
 		var f := Iso.to_screen(_flyer_at.x, _flyer_at.y)
 		for y in range(-int(r * 0.42), int(r * 0.42) + 1):
@@ -1443,21 +1480,35 @@ const HOMES := {
 		{"d": 0.2, "l": "stand2", "a": 0.9, "b": 0.99}],
 	"necromancer": [{"d": 0.86, "l": "town_stand", "a": 0.0, "b": 0.3, "p": [0.0, 1.0], "z": [50, 0], "smooth": true}, {"d": 0.7, "l": "stand2", "a": 0.2, "b": 0.7}],
 	"spellslinger": [{"d": 0.52, "l": "roll", "a": 0.1, "b": 0.45, "r": [-30, -330], "c": 18, "p": [0.0, 1.0], "fly": true}, {"d": 0.40, "l": "roll", "a": 0.5, "b": 0.99, "do": "down"}, {"d": 0.9, "l": "reload", "a": 0.05, "b": 0.72, "do": "twirls"}],
+	# (designed new, six_art.gd NECRO_NEW: a list painted for it, thirty pictures a second, with the way she goes in it: src/art/necro_new_moves.ts HOME, HOME_AT. `drags`: from which of them to
+	#  which her scythe's butt is on the flags: _drag; `lit`: the wheel's light lies on her and throws her shade all the way, as it does the moment after)
+	"necromancer_new": [{"lit": true, "d": 8 / 30.0, "l": "home", "a": 0.0, "b": 8 / 58.0, "p": [0.0, 1.0], "z": [30, 0], "up": 6.0}, {"d": 18 / 30.0, "l": "home", "a": 8.01 / 58.0, "b": 26 / 58.0, "slide": true, "do": "scrapes", "drags": [9, 25]},
+		{"d": 5 / 30.0, "l": "home", "a": 26.01 / 58.0, "b": 31 / 58.0}, {"d": 5 / 30.0, "l": "home", "a": 31.01 / 58.0, "b": 36 / 58.0, "do": "plants"}, {"d": 7 / 30.0, "l": "home", "a": 36.01 / 58.0, "b": 43 / 58.0, "do": "rises"},
+		{"d": 15 / 30.0, "l": "home", "a": 43.01 / 58.0, "b": 1.0}],
 }
 const HOME_LISTS := {"stand": 0, "struck_f": 46, "struck_b": 47, "fall": 57, "roll": 45, "light": 45}
 var _home: Array = []
 var _sides := [0, 0]         # (which of his eight sides one sees as he comes from it, and as he looks back at it)
+var _lit := false
 var _flyer: Sprite2D
 var _flyer_at := Vector2.ZERO
 var _flyer_z := 0.0
 
 
+## Whose way home it is: his own; the Necromancer's designed new, where her pictures of it are.
+func _whose() -> String:
+	return "necromancer_new" if hero.cls == "necromancer" and hero.art.named("home") >= 0 else hero.cls
+
+
 func _begin_home() -> void:
 	_stood = Vector2.INF
-	_home = HOMES.get(hero.cls, HOMES["warrior"] if not _own.is_empty() else HOMES["ranger"])
+	_furrow = []
+	_lit = false
+	_home = HOMES.get(_whose(), HOMES["warrior"] if not _own.is_empty() else HOMES["ranger"])
 	if hero.cls == "warrior" and _own.is_empty():
 		# (with another weapon in his hands: his own pictures of that one)
 		_home = HOMES["ranger"].slice(0, 4) + HOMES["warrior"].slice(1)
+	_lit = _home[0].get("lit", false)
 	for i in 2:
 		hero._turn(Vector2(0, 1 - 2 * i))
 		_sides[i] = hero._side
@@ -1468,6 +1519,7 @@ func _begin_home() -> void:
 		_flyer.centered = false
 		town.anew.stands.add_child(_flyer)
 	_flyer.visible = false
+	_flyer.modulate = Color.WHITE
 
 
 ## While it has him, or he is in the air, no stick, key or thumb moves him (hero.gd scene_pace, as the films do it: a thumb that lies on the glass is heard again the moment he is let go).
@@ -1484,10 +1536,10 @@ func _exit_tree() -> void:
 
 ## ON HIS FEET HE IS HIS OWN MAN: from that part of his way home on (`FEET`: which of its parts is the first he does standing) he may be steered. What he does there he does to its end only if he
 ## is let: a step, a blow, and he is himself at once.
-const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "spellslinger": 2}
+const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "necromancer_new": 5, "spellslinger": 2}
 var _stood := Vector2.INF
 func _stands(first: float) -> bool:
-	var n: int = FEET.get(hero.cls, 99) if not (hero.cls == "warrior" and _own.is_empty()) else 4
+	var n: int = FEET.get(_whose(), 99) if not (hero.cls == "warrior" and _own.is_empty()) else 4
 	var t0 := first
 	for i in mini(n, _home.size()):
 		t0 += float(_home[i]["d"])
@@ -1516,6 +1568,8 @@ func _home_step(before: float) -> void:
 				if q.has("do"):
 					_does(q["do"])
 			_fly_as(q, clampf((_thrown - t0) / d, 0.0, 1.0))
+			if q.has("drags"):
+				_drag(q, clampf((_thrown - t0) / d, 0.0, 1.0), _thrown - before)
 			return
 		t0 += d
 	if _thrown >= t0 and not hero.visible:
@@ -1571,13 +1625,20 @@ func _fly_as(q: Dictionary, u: float) -> void:
 	_flyer.rotation = deg_to_rad(roundf(lerpf(R[0], R[1], u) / 15.0) * 15.0)
 	_flyer.scale = Vector2(big, big)
 	_flyer.offset = Vector2(g["offset"]) - c / big
-	# (sorted by where he is over the floor; the height is in his drawing)
-	_flyer.position = foot + Vector2(0, 0.3)
+	# (sorted by where he is over the floor; the height is in his drawing. Hers to the dot where she will stand: only whole dots are drawn, and 0.3 more is now and then the next one)
+	_flyer.position = foot + Vector2(0, 0.0 if _lit else 0.3)
 	var up := (c - Vector2(0, z)).round()
 	_flyer.offset += (up / big).rotated(-_flyer.rotation)
 	# (white as he leaves the light)
 	var glare := clampf(1.0 - _thrown / 0.14, 0.0, 1.0)
 	_flyer.self_modulate = Color.WHITE.lerp(Color(2.6, 3.0, 3.0), glare)
+	if _lit:
+		# (the place's light as it lies on him where he lands, and the wheel's as it lies here, never as hard as the floor has it: it comes from behind; and his stand begins with its first
+		#  picture: the last of these)
+		var l: Color = hero._sprite.modulate - on_him(hero.world) + on_him(_flyer_at) * minf(1.0, 0.7 / level)
+		_flyer.modulate = Color(l.r, l.g, l.b)
+		if hero.kit != null:
+			hero.kit._anim_t = 0.0
 
 
 ## What happens as he does it.
@@ -1633,6 +1694,56 @@ func _does(what: String) -> void:
 			game("gl_salute", -6.0, 1.0)
 		"twirls":
 			game("ss_reload", -6.0, 1.0)
+		"scrapes":
+			# (the butt of her scythe comes down behind her)
+			game("rake", -9.0, 0.8)
+			if hero.has_method("kick"):
+				hero.kick(3.0)
+		"plants":
+			game("step_stone", -4.0, 0.8)
+		"rises":
+			game("nc_hem", -8.0, 1.0)
+
+
+## HER SCYTHE'S BUTT DRAGGED OVER THE FLAGS (`drags`): where it is in each picture is in her list (`tip2`, in halves of a dot from her foot). Iron on stone: sparks thrown back the way it came, the
+## harder the faster she goes; and a furrow, hot where it is new, a pale scratch as it cools, gone dot by dot.
+var _furrow: Array = []
+func _drag(q: Dictionary, u: float, dt: float) -> void:
+	var L := _list_of(_sides[0], q["l"])
+	if L.is_empty():
+		return
+	var n: int = L[0].count(_sides[0], L[1])
+	var i := int(lerpf(q["a"], q["b"], u) * n)
+	var tip: Vector2 = L[0].tip(q["l"], _sides[0], i, "tip2")
+	if i < int(q["drags"][0]) or i > int(q["drags"][1]) or tip == Vector2.INF:
+		return
+	var p := Iso.to_screen(_flyer_at.x, _flyer_at.y) + tip * 2.0
+	var fast := 1.0 - u
+	if _furrow.is_empty():
+		for k in 14:
+			var a := TAU * k / 14.0
+			_bit(p, 1.0, Vector2(cos(a) * _r(40, 90), sin(a) * _r(20, 45)), _r(20, 80), _r(0.3, 0.55), STONE[randi() % 3], Vector2(3, 2) if k % 3 else Vector2(3, 3), "stone")
+	var back := (Iso.to_screen(DOWN.x, DOWN.y) - Iso.to_screen(LANDS.x, LANDS.y)).normalized()
+	for k in int(dt * lerpf(60.0, 420.0, fast) + randf()) + (16 if _furrow.is_empty() else 0):
+		_bit(p + Vector2(_r(-2, 2), _r(-1, 1)), 1.0, back.rotated(_r(-0.5, 0.5)) * _r(30, 230) * (0.4 + 0.6 * fast), _r(20, 170) * (0.5 + 0.5 * fast), _r(0.16, 0.46), SPARK[mini(2, int(randf() * randf() * 4.0))], Vector2(2, 1), "spark")
+	_furrow.append([p if _furrow.is_empty() else _furrow[-1][1], p, _clock])
+
+
+func _draw_furrow() -> void:
+	for s in _furrow:
+		var old: float = _clock - s[2]
+		if old > 2.4:
+			continue
+		var c: Color = SPARK[0] if old < 0.1 else SPARK[1] if old < 0.24 else SPARK[2] if old < 0.42 else Color("#9a4a52") if old < 0.6 else STONE[2] if old < 1.0 else STONE[1]
+		var a: Vector2 = s[0]
+		var b: Vector2 = s[1]
+		for x in range(int(minf(a.x, b.x)), int(maxf(a.x, b.x)) + 1):
+			# (as it goes, one dot after another)
+			if old > 1.0 and fposmod(sin(x * 12.9898) * 43758.5453, 1.0) < (old - 1.0) / 1.4:
+				continue
+			var y := roundf(lerpf(a.y, b.y, clampf((x - a.x) / (b.x - a.x), 0.0, 1.0)) if absf(b.x - a.x) > 0.5 else b.y)
+			_floor.draw_rect(Rect2(x, y, 1, 1), c)
+			_floor.draw_rect(Rect2(x, y + 1.0, 1, 1), Color("#15173c"))
 
 
 var _puffs: Array = []

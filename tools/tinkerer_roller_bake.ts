@@ -22,7 +22,7 @@ const turned = (s: Shop, t: Told, yaw: number): [Shop, Told] => {
   for (const f of s.b.stuffs) if (f.paint) { const g = f.paint; f.paint = (u, v, t2, p) => g(u, v, t2, I(p)); }
   return [s, { mouth: t.mouth && R(t.mouth), way: t.way && R(t.way), eye: t.eye && R(t.eye) }];
 };
-const put = (key: string, made: () => [Shop, Told], tell = false): void => { if (n++ % N !== K) return; const [s, t] = made(); if (tell) told[key] = { mouth: at(t.mouth), horns: t.horns?.map((h) => at(h)) }; writeFileSync(`${dir}/${key.replaceAll(':', '~')}.png`, pngRGBA(paintShop(s, [0, 0, 0], ROOM).px)); };
+const put = (key: string, made: () => [Shop, Told], tell = false): void => { if (n++ % N !== K) return; const [s, t] = made(); if (key.split(':').length === 4) s.b.parted = true; /* (a turret has no dark line: anew_solid.ts `parted`) */ if (tell) told[key] = { mouth: at(t.mouth), horns: t.horns?.map((h) => at(h)) }; writeFileSync(`${dir}/${key.replaceAll(':', '~')}.png`, pngRGBA(paintShop(s, [0, 0, 0], ROOM).px)); };
 for (const side of EIGHT) {
   const yaw = MORE_TURN[side] - 45;
   for (const l of Object.keys(LISTS) as (keyof typeof LISTS)[]) for (const [j, lean] of (l === 'roll' ? LEANS : [0]).entries()) for (let i = 0; i < LISTS[l]; i++) put(`${side}:${l}${l === 'roll' ? j : ''}:${i}`, () => { const [s, t] = roller(rollerAt(l, i, lean, side)); return turned(s, t, yaw); });

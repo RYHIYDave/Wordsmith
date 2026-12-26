@@ -17,6 +17,7 @@ const DEF := {
 	"name": "", "verb": "", "icon": "",
 	"text": "", "hit": 1.0,  # its card, and its hardest hit as a share of his tap (what the bag says a hit of it does: aimed.gd install)
 	"kind": "charge",  # or "channel"
+	"least": 0.0,  # (a channel: let go sooner than this, it still goes on till then: the Bull Rush, never spent for nothing)
 	"steps": Aimed.STEPS, "longest": Aimed.LONGEST,
 	"mark": "line",  # the ONE thing on the floor: "line" (from his feet as far as it reaches), "ring" (where it comes down), "" none
 	"reach": 6.0,  # tiles
@@ -38,6 +39,7 @@ const DEF := {
 	"stride": 2.0,  # big_walk: how many tiles one round of it goes
 	"cast": "melee",  # what his words are told it is (hero.gd _cast)
 	"sound_in": ["", 0.0], "sound_step": ["hit", -12.0], "sound_go": ["", 0.0],
+	"leaves": [],  # (THE ROLL IS FREE) a move with no blow of its own on the floor: where what the words behind it leave is left ("him", "ahead", "spot"), and its share of a tap
 }
 const GHOST_EVERY := 0.035
 const GHOST_LIFE := 0.26
@@ -259,7 +261,7 @@ func step(dt: float, hooked: bool, way: Vector2) -> bool:
 				if hold.src == "onehand" and steps >= int(D["onehand"]):
 					hold.let_go()
 			holding(dt)
-			if not hold.held or t >= float(D["longest"]):
+			if (not hold.held and t >= float(D["least"])) or t >= float(D["longest"]):
 				if str(D["kind"]) == "channel":
 					_close()
 				elif not plants():
@@ -335,10 +337,15 @@ func _wait(secs: float) -> void:
 		h.kit.full[2] = float(D["cooldown"])
 
 
+## (THE ROLL IS FREE: Spark behind, a third sooner, as his old swipe was: mh_surge.gd)
+func _sooner() -> float:
+	return h.last.high.surge.dodge_cd_k() if Aimed.FreeWords.on() else 1.0
+
+
 func _spend() -> void:
 	if float(D["mana_sec"]) <= 0.0:
 		_pay(float(D["mana"]))
-	_wait(float(D["cooldown"]))
+	_wait(float(D["cooldown"]) * _sooner())
 
 
 func _begin(hold) -> void:
@@ -383,6 +390,9 @@ func _used() -> void:
 	h._cast(2, str(D["cast"]), h.world, dir)
 	h._boons(2)
 	h._time_word_sound(2)
+	# (THE ROLL IS FREE: Surging behind, “On swipe and hold, release a Surge”, as his old swipe did where it began)
+	if Aimed.FreeWords.on():
+		h.last.dodge_surge(h.world)
 
 
 func _let_go() -> void:
@@ -404,9 +414,28 @@ func _let_go() -> void:
 
 
 func _to_end() -> void:
+	if Aimed.FreeWords.on():
+		h.last.high.surge.landed(h.world)
+		if not (D["leaves"] as Array).is_empty():
+			h._wake(2, ends_at(), 1.2, by_("leaves") * Aimed.of_tap(h))
 	st = "end" if float(D["still"]) > 0.0 else ""
 	t = 0.0
 	end_t = 0.0
+
+
+## (THE ROLL IS FREE) Where a move ends that has no blow of its own on the floor (D["leaves"]): there what the words behind it leave is left, once.
+func ends_at() -> Vector2:
+	match str(D["leaves"][0]):
+		"spot":
+			return spot()
+		"ahead":
+			return h.world + h.face * 0.8
+	return h.world
+
+
+func by_(what: String) -> float:
+	var v = D[what][1]
+	return float(v[clampi(last_step, 0, v.size() - 1)]) if v is Array else float(v)
 
 
 func _channel(dt: float) -> void:
@@ -420,7 +449,7 @@ func _channel(dt: float) -> void:
 
 func _close() -> void:
 	last_step = steps
-	_wait(float(D["cooldown"]))
+	_wait(float(D["cooldown"]) * _sooner())
 	_to_end()
 	h._tell({"t": "aimed", "what": "over", "key": key, "x": h.world.x, "y": h.world.y})
 	ended(false)

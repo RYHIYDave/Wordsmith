@@ -40,6 +40,8 @@ Oct 8, 2026
 
 > **CHANGED BY THE OWNER, 18 Dec 2026: THE ATTACK STANDARD.** Of a new hero's first move, which had passed every check it was given, his words to the main chat that evening: “Where’s the action?  Where’s the weight and force?  This is the weakest linpest hit I’ve ever seen.”; then: “I need a fix, a way to get my point across when I want something exciting and flashy without having to send these back time after time after time”; and, once a fix had been described to him: “So put that in terms that a Claude agent will understand and do the work correctly so I don't have to have this conversation again.  Then put it in the rules. Fool proof rules.” So Animations has a new rule 9. The step-by-step standard it points to is `docs/art/ATTACK_STANDARD.md`, and the script that measures an attack is `tools/force_card.mjs`. This copy has the rule; his living doc does not yet (this chat has not edited it).
 
+> **CHANGED BY THE OWNER, 26 Dec 2026: TWENTY RULES.** From what he said of the new fights, heroes and monsters in the week before; shown to him on two pages, his answer by 10:45: "Yes, put them in (Recommended)". They stand right after the Pillars.
+
 Wordsmith looks cool and fun: crisp pixel art, a dark world where every place has colours of its own, bold and stylish heroes, monsters true to what they are, and everything moving with weight. You said yes to it on 8 Oct, so every chat that makes art for the game follows it, and it changes only with your yes.
 
 ## Pillars
@@ -55,6 +57,31 @@ Five rules sit above all the others. When two rules clash, these win.
 **Never:** cute or kiddy (big eyes, round toy shapes, candy colours); plastic 3D (a smooth, shiny computer-render look); a copy of anyone else's design; circles and squares slapped together (How art is made and approved, rule 9).
 
 **The two games it sits between:** Dead Cells and Hyper Light Drifter. They are for feel only; nothing is copied from them.
+
+## Twenty rules since 26 December 2026
+
+Made from the owner's own words of the days before; his yes to all of them on 26 Dec 2026, by 10:45: "Yes, put them in (Recommended)". Where an older line of this book says otherwise, these count.
+
+1. **Three words are enough.** Anybody can say in three words what a move is, from one look on a phone: he smashes, she dives, he’s got me. (“Honestly, I have no idea what’s going on that entire fight.”)
+2. **Nothing over the whole screen.** No sheet, no veil and no wall of fog is ever laid over the picture. (“The sheer over the screen is really bad.”)
+3. **The boss is there.** He is in the picture and on his feet for at least four fifths of the fight. An animal falls on its side, never on its back. (“He spends 75% of the fight on his back and the paws upside down look off”)
+4. **Fog and wind have a shape.** Fog, wind, smoke and dust are painted like everything else, with an edge and a direction. No white smears. (“Most of the wind and fog isn't great either”)
+5. **Signs, not red shapes.** In a boss fight something happens in the room where the blow will land. No red shape is drawn on the floor. Ordinary monsters keep theirs. (“Or are you building them so we don't need the hitboxes?”)
+6. **A slam has weight.** He hauls it down with his whole body, it smashes into the ground, and the ground stays broken. (“Put some weight in his swing, and some smash into the ground.”)
+7. **Nothing floats.** Whatever stands on the ground sits in it: a dark line under it, a shadow, cracks where it is heavy. (“the blocks kinda float which is weird”)
+8. **Fog and dark come and go.** They roll in and they are torn away. They are never just on or off. (“there’s really no transition to and from the fog”)
+9. **What is hit, breaks.** A stroke that meets something standing there hits it. It never passes through. (“some of the swipes just flow right over the busts lol they aren’t there”)
+10. **Room to fight.** Nothing stands about where one has to move. (“It looks better but he can’t move it’s way too cluttered and confined”)
+11. **A move that does nothing goes.** However beautiful it is. (“Cause if it doesn't do anything then let's just skip that.”)
+12. **Weapons face forward.** A weapon points where its holder looks, from every side. (“The point of the scythe should be facing the same way she’s facing.  Same for all the heroes.”)
+13. **Nobody drags a weapon.** Not a club, not a hammer, not an axe. (“And let’s just put to bed the dragging club trope so we don’t have to worry about wrists anymore”)
+14. **A weapon stays in the hand.** It is never dropped and there again a moment later. (“He’s good but I don’t like how he drops and picks up his horn”)
+15. **One brush for all heroes.** Big calm shapes in a few clear tones. No stripes, no specks. A new hero stands beside three others before you see them. (“She doesn't really match the art style of the rest of the game.”)
+16. **No black outlines.** Not around a figure and not around its parts. The only edge is a thin line of light. (“Nothing should have those black cartoony outlines.”)
+17. **New means all of it.** If one part of something is painted new, everything that belongs to it is. (“if you’re going to update the visuals of one part of something you’re going to have to update all of it.”)
+18. **What you picked stays.** Nothing you have said yes to is drawn again without your word. (“What is wrong with this picture? Why are we changing this?”)
+19. **No modern things.** No missiles and no light bulbs. If something needs a machine, it is one that a wordsmith’s world could have built. (“And can we fantasy up the rockets?  They're just like straight up missiles”)
+20. **Golems have no face.** Shape and light say who they are. (“They don't need a face at all”)
 
 ## At a glance
 

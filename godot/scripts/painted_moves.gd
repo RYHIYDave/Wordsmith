@@ -155,7 +155,9 @@ func _file(n: String):
 		var there := preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, n])
 		var has := false
 		if there:
-			for q in JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, n]))["keys"]:
+			# (a unique weapon's file says only whose moves it wears, `of`: that file has the places)
+			var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, n]))
+			for q in (JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, d["of"]])) if d.has("of") else d)["keys"]:
 				has = has or q["place"] == place
 		_files[k] = Art.new(DIR, n, place, str(h.cls)) if has else null
 	return _files[k]
@@ -166,8 +168,10 @@ func arts() -> Array:
 	var key := "%s|%s|%s|%s" % [h.cls, h.skin, h.arms(), h.in_town]
 	if key == _key:
 		return _arts
+	# (from his town into a level and back he wears the same: both lists are kept)
+	if key.get_slice("|", 0) != _key.get_slice("|", 0) or key.get_slice("|", 1) != _key.get_slice("|", 1) or key.get_slice("|", 2) != _key.get_slice("|", 2):
+		_files = {}
 	_key = key
-	_files = {}
 	_arts = []
 	_over = {}
 	_tail = []

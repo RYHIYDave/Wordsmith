@@ -1371,7 +1371,7 @@ func drops_at(d: int) -> Array:
 	if _endless_here() and not out.has("greed"):
 		out.append("greed")
 	# (THE DOOR WORDS, door_words.gd: on an endless level, the four sharing one rune's share, one of them at random each time)
-	if _endless_here() and DoorWords.ON:
+	if _endless_here() and DoorWords.ON and not DoorWords.live().is_empty():
 		out.append(DoorWords.live().pick_random())
 	return out if not out.is_empty() else [_words["first"]]
 
@@ -1593,7 +1593,7 @@ func make_pool_unique(slot := "", weapon := ""):
 	var arms := ["greatsword", "battleaxe", "warhammer"]
 	for id in _uniques["defs"]:
 		var d: Dictionary = _uniques["defs"][id]
-		if d["from"] != "pool" or (d["cls"] != null and d["cls"] != cls and _uniques["rules"]["ownOnly"]):
+		if d["from"] != "pool" or (not preload("res://scripts/free_roll_words.gd").his(id, d["cls"], cls) and _uniques["rules"]["ownOnly"]):
 			continue
 		if d.get("set") == "defence" and not DEFENCE_UNIQUES:
 			continue
@@ -2512,7 +2512,7 @@ static func _scaled(o: Dictionary, k: float) -> Dictionary:
 func burn_problem(w: String, where) -> String:
 	# (THE DOOR WORDS, door_words.gd: no piece of gear takes one)
 	if DoorWords.is_door(w):
-		return "Only for the Rim's door"
+		return DoorWords.only()
 	if not ring_lit:
 		return _words["dark"]
 	var it = piece(where)

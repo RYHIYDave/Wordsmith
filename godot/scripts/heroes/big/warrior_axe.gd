@@ -40,6 +40,12 @@ func landed(n: int) -> void:
 		if n == 3 and not m.dead and not m.boss:
 			m.throw_from(at, float(N["throw"]))
 			m.stagger_from(at)
+	# (THE ROLL IS FREE; UNIQUE ITEMS: Widowfall, a Cleave all round him as he lands, as his old chop's was: warrior_arms.gd _land; that whom it strikes bleeds is hero.gd hit_monster's)
+	if Aimed.FreeWords.on() and h.uniques != null and h.uniques.wears("widowfall"):
+		var WF: Dictionary = h.uniques.ut["widow"]
+		h._tell({"t": "unique", "id": "widowfall", "what": "cleave", "x": at.x, "y": at.y, "r": WF["r"]})
+		h.uniques._say({"id": "widowfall", "what": "cleave"})
+		h._blast(2, at, float(WF["r"]), k * float(h.loadout.r(2)["count_dmg"]) * Aimed.of_tap(h) * float(WF["share"]), "whirl", false, -4.0)
 	h.kick(2.0 + 1.5 * n)
 	h.sfx.play("slam", -5.0 + n)
 	var r2: Dictionary = h.loadout.r(2)

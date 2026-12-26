@@ -222,14 +222,23 @@ func _cage_out() -> void:
 	data["items"] = (data["items"] as Array).filter(func(it): return not (str(it.get("what", "")) == "the shaft" or (str(it.get("what", "")) == "soft shadow" and absf(float(it["x"]) - at.x) <= 2.0 and absf(float(it["y"]) - at.y) <= 2.0)))
 
 
+## What the place painted anew tells it: [its data, its small pictures].
+var _anew_said: Array = []
+func ask_anew() -> void:
+	_anew_said = [anew.look_data()]
+	if anew.has_method("small_pics"):
+		_anew_said.append(anew.small_pics())
+
+
 func _ready() -> void:
 	if anew != null:
-		data = anew.look_data()
+		if _anew_said.is_empty():
+			ask_anew()
+		data = _anew_said[0]
 		# (what the floor's traps are drawn with: traps.gd takes its pictures from here)
-		if anew.has_method("small_pics"):
-			var small: Array = anew.small_pics()
-			_sheet = small[0]
-			_pics = small[1]
+		if _anew_said.size() > 1:
+			_sheet = _anew_said[1][0]
+			_pics = _anew_said[1][1]
 		_fogged = true
 		return
 	data = JSON.parse_string(Packed.text(DIR + place + ".json"))

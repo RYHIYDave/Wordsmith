@@ -53,6 +53,10 @@ var fetched := false
 var near := false
 ## (THE CULT ANEW, cult_anew.gd: its pictures drawn in its stead by another figure: none of its own sheets asked for)
 var stand_in := false
+## (one whose new fight shows him by pictures of its own, his body here hidden from first to last: nothing_old.gd: its measures are as ever, its pictures one empty one, none
+## of its sheets asked for; so nothing that lies over a body, a tint of fire or frost, has the old one's shape)
+var clear := false
+static var _empty: Texture2D = null
 
 
 func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, near_him := false) -> void:
@@ -67,6 +71,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	deferred = defer and not lazy
 	stand_in = load("res://scripts/cult_anew.gd").stands_in(figure)
 	near = (near_him or stand_in) and not lazy and not deferred
+	clear = near and preload("res://scripts/nothing_old.gd").bodiless(figure)
 	_list = Ink.list_beside("%s/%s_ink.png" % [dir, figure])
 	for s in data["sheets"]:
 		var path := Ink.path("%s/%s" % [dir, s])
@@ -146,13 +151,16 @@ static func eight_side(fx: float, fy: float) -> int:
 	return EIGHT_ORDER.find(EIGHT_ROUND[k])
 
 
-## Figures of four sides drawn truly whatever FACINGS says: already so behind switches of their own (floor 7's centipede,
-## act1/crawler.gd CENTIPEDE).
-const TRUE_ALREADY := ["centipede",
+## Figures of four sides drawn truly whatever FACINGS says: so painted from their first day.
+const TRUE_ALREADY := [
 	# (the open dunes' six: dunefolk/folk.gd)
 	"dune_jackal", "dune_devil", "dune_grub", "dune_raider", "dune_archer", "dune_giant",
 	# (the slot canyon's four: canyonfolk/)
-	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem"]
+	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem",
+	# (the Broken Tusk's four, and the turtle's back: junglefolk/)
+	"jungle_finback", "jungle_monkey", "jungle_hunter", "jungle_turtle", "jungle_turtle_top", "jungle_centipede",
+	# (the Last Mooring's: shorefolk/)
+	"shore_eel", "shore_gull", "shore_figurehead", "shore_hulkback"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].
@@ -178,7 +186,7 @@ func side_of(fx: float, fy: float, eight := false) -> Array:
 func _side_of(fx: float, fy: float, eight := false) -> Array:
 	var left := fx - fy < 0.0
 	var side := 1 if fx + fy < -0.2 else 0
-	if sides == 8 and (eight or Facings.FACINGS):
+	if sides == 8 and (eight or Facings.FACINGS or name in TRUE_ALREADY):
 		# (one painted truly from each of the eight, never mirrored: the endless boss, art/act1_figs/wsboss.ts)
 		return [eight_side(fx, fy), false]
 	if sides == 4 and (Facings.FACINGS or name in TRUE_ALREADY):
@@ -223,8 +231,14 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 	var p: Dictionary = _parts[int(f[5])]
 	var d := float(p.get("density", 1))
 	var tex := AtlasTexture.new()
-	tex.atlas = _sheet(int(f[0]))
-	tex.region = Rect2(f[1], f[2], f[3], f[4])
+	if clear:
+		if _empty == null:
+			_empty = ImageTexture.create_from_image(Image.create_empty(512, 512, false, Image.FORMAT_LA8))
+		tex.atlas = _empty
+		tex.region = Rect2(0, 0, minf(f[3], 512.0), minf(f[4], 512.0))
+	else:
+		tex.atlas = _sheet(int(f[0]))
+		tex.region = Rect2(f[1], f[2], f[3], f[4])
 	var anchor := Vector2(p["ax"], p["ay"]) * d
 	# (mirrored about its anchor: what was ax from the left edge is ax from the right)
 	var offset := Vector2(anchor.x - float(f[3]), -anchor.y) if left else -anchor
@@ -273,7 +287,7 @@ static func _count_at_once(t0: int) -> void:
 
 ## (a figure fetched when it is wanted) All its sheets asked for off the game's thread now, to be in hand when it is first seen.
 func fetch() -> void:
-	if not (deferred or near) or fetched or stand_in:
+	if not (deferred or near) or fetched or stand_in or clear:
 		return
 	fetched = true
 	for n in _paths.size():
@@ -345,7 +359,7 @@ func collect() -> void:
 
 ## (a figure held only near him) Whether every sheet of it is in hand (those come in taken first).
 func whole() -> bool:
-	if not near or stand_in:
+	if not near or stand_in or clear:
 		return true
 	if not fetched:
 		return false

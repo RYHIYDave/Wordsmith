@@ -185,7 +185,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	thrown = Color(0.80, 0.86, 0.95)
 	deep_far = [0.42, Vector2(140, 60)]
 	deep_near = [0.22, Vector2(-260, 120)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	for q in more["panes"]:
 		var z: float = float(q[3]) + float(q[5]) * 0.5

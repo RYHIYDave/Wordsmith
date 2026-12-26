@@ -202,7 +202,7 @@ func puff(m, at: Vector2, size: float) -> void:
 
 
 func hit_hero(m, hero, a: Dictionary, way: Vector2, far: float, shake: float) -> void:
-	if not open_to(hero):
+	if not finds(hero):
 		return
 	blow(m, hero, float(a["dmg"]))
 	if way != Vector2.ZERO:

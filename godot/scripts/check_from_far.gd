@@ -117,6 +117,9 @@ func _fresh() -> void:
 func _say(cls: String, n: int, r: Dictionary) -> void:
 	if kind == "crier" and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("diary") != null:
 		print("FROMFAR   meanwhile, his diary: %s" % [_boss.h2.diary])
+	if kind == "cantor":
+		var CF = load("res://scripts/act1/cantor_fight.gd")
+		print("FROMFAR   meanwhile, his diary: %s; open %.1f of %.1f s (%d of 100)" % [" ".join(CF.diary.map(func(q): return "%.1f %s" % q)), CF.open_for[0], CF.open_for[1], roundi(100.0 * CF.open_for[0] / maxf(1.0, CF.open_for[1]))])
 	_dists.sort()
 	var worst := 0.0
 	var all: Array = r.get("blows", []) + (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else [])

@@ -1,7 +1,7 @@
 ## A FILM WITH NOTHING ON THE GLASS (`--barefilm=1`; the game itself never sets it): of all that is written and drawn over the play only a boss's own lines stay,
 ## and his name's card in his entrance. Away are his name and life at the top, the globe, the flask, the buttons, the attacks, the map, the place's and the floor's names, the quests, what has just
-## happened, the thumb's marks and the gold ring, the numbers and words that rise off a blow, the bars and badges over heads, the hero's own bar and what he says; and nothing falls
-## to be picked up. A boss of the film carries no words (`wordless`): his name is his plain name.
+## happened, the thumb's marks and the gold ring, the numbers and words that rise off a blow, the names and badges over heads, the hero's own bar and what he says; and nothing falls
+## to be picked up. THE LITTLE RED BARS over whoever is hurt stay (26 Dec 2026: the owner missed them in a film; monster.gd RED_BARS, crowd_bars.gd). A boss of the film carries no words (`wordless`): his name is his plain name.
 extends RefCounted
 
 static var ON := false

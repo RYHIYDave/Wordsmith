@@ -76,13 +76,11 @@ static func _barrage(P, p: Dictionary, src) -> void:
 	for i in n:
 		if aims[i] == null and t >= WB.book_goes(i):
 			aims[i] = r
-	if not A1.open_to(hero):
-		return
 	for i in n:
 		if int(p["done"]) & (1 << i) or t < WB.book_goes(i):
 			continue
 		var b := WB.book_at(i, t, aims, r)
-		if b["flying"] and r.distance_to(Vector2(b["x"], b["y"])) <= float(WB.BARRAGE["r"]):
+		if b["flying"] and r.distance_to(Vector2(b["x"], b["y"])) <= float(WB.BARRAGE["r"]) and A1.finds(hero):
 			p["done"] = int(p["done"]) | (1 << i)
 			P._hurt(p, p["dmg"], hero.world)
 

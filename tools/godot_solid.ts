@@ -109,7 +109,8 @@ if (args[1] === 'hand') {
       const g = new Uint8Array(B * B + (place.heights ? HB * HB : 0));
       let any = false;
       for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
-        const X = bx * B + x, Y = by * B + y, o = LOOK(X, Y, false);
+        const X = bx * B + x, Y = by * B + y; if (place.seen && !place.seen(X, Y)) continue;
+        const o = LOOK(X, Y, false);
         if (!o.c) continue;
         if (place.heights && x % 4 === 2 && y % 4 === 2) { const st = o.stand, z = st ? A.look(X, Y, true).z : o.z; g[B * B + (y >> 2) * HB + (x >> 2)] = Math.max(1, Math.min(255, Math.round(((z + 1) / 6) * 255))); if (st) A.look(X, Y, false); }
         if (o.stand) { cut.put(o.id, o.d, X, Y, o.c, o.tag); g[y * B + x] = LOOK(X, Y, true).c; } else g[y * B + x] = o.c;

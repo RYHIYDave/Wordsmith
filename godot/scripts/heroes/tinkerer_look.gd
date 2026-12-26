@@ -439,7 +439,9 @@ func on_event(e: Dictionary, _fx) -> void:
 			_ahead(zp, 1, func(_k: int) -> Dictionary: return {"all": Paint.zap(zx, zy, up, to)})
 			zaps.append(zp)
 		"blastJump":
-			blasts.append({"x": e["x0"], "y": e["y0"], "t": 0.0})
+			# (the free roll's Rocket Jump: what goes off is one of her clockwork dragons, drawn by its own look: free_roll.gd _goes_up)
+			if not e.get("dragon", false):
+				blasts.append({"x": e["x0"], "y": e["y0"], "t": 0.0})
 			scorches.append({"x": e["x0"], "y": e["y0"], "t": 0.0})
 			trails.append({"x0": e["x0"], "y0": e["y0"], "x1": e["x1"], "y1": e["y1"], "t": 0.0})
 		"blastLand":

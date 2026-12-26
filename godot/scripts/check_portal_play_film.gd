@@ -105,6 +105,7 @@ func _play_whole(cls: String, n: int, w: String) -> void:
 	# (who took how much of him on the way, in whole lives; the hardest blow)
 	var took := {}
 	var top := [0.0, ""]
+	var hits := {}
 	var seen := [0]
 	var watch := func() -> void:
 		if not is_instance_valid(M) or M.is_home(M.place):
@@ -117,6 +118,7 @@ func _play_whole(cls: String, n: int, w: String) -> void:
 			var who: String = str(by.kind) if by != null and is_instance_valid(by) else str(h.struck_by)
 			if at["boss"] < 0.0:
 				took[who] = snappedf(float(took.get(who, 0.0)) + k, 0.01)
+				hits[who] = int(hits.get(who, 0)) + 1
 			if k > float(top[0]):
 				top[0] = snappedf(k, 0.001)
 				top[1] = who
@@ -143,12 +145,14 @@ func _play_whole(cls: String, n: int, w: String) -> void:
 	if at["fell"] < 2 and not (M.home_way != null and M.home_way.state != ""):
 		print("WHOLE STOOD at %s; about him %s" % [h.world, M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 10.0).map(func(m): return "%s %s %s%s" % [m.kind, m.world, m.state, "" if M._monsters.sees(h.world, m.world) else " (not seen)"])])
 	print("WHOLE " + JSON.stringify({"card": M._arg("whole"), "n": n, "cls": cls, "word": w, "seed": M._arg("seed"), "won": M.home_way != null and M.home_way.state != "", "falls": at["fell"], "falls_way": at["falls_way"], "by": at["by"],
-		"to_boss": roundi(at["boss"]), "life_there": at["life"], "flasks_there": at["flasks"], "secs": roundi(over.clock - over.t0), "low": snappedf(got["low"], 0.01), "drunk": got["flasks"], "took": took, "top": top}))
+		"to_boss": roundi(at["boss"]), "life_there": at["life"], "flasks_there": at["flasks"], "secs": roundi(over.clock - over.t0), "low": snappedf(got["low"], 0.01), "drunk": got["flasks"], "took": took, "hits": hits, "used": M._monsters.used, "top": top}))
 
 
 ## What a hero of level `n` has: his level, his points, his gear.
 func _kit(n: int, cls := "warrior") -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"][cls][str(clampi(n, 2, 20))]
+	# (one of the six new ones, who has none of his own there: main.gd trial_run)
+	var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"]
+	return T.get(cls, T.get(M.made_as(cls), T["warrior"]))[str(clampi(n, 2, 20))]
 
 
 func _run(n: int, more: Dictionary, cls := "warrior") -> void:

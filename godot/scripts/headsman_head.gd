@@ -65,6 +65,11 @@ static func _busy(hero) -> int:
 	return int(hero.uses[0]) + int(hero.uses[1]) + int(hero.uses[2]) + (hero.roll.rolls if hero.roll != null else 0)
 
 
+## (no life over it: monster.gd bar_up)
+func no_bar() -> bool:
+	return true
+
+
 func step(m, dt: float, hero) -> void:
 	t += dt
 	age += dt

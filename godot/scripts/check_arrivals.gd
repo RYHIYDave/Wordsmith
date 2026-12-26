@@ -91,7 +91,9 @@ func run(main, hero, dir: String) -> void:
 	M.way_depth = maxi(M.way_depth, 9)
 	await M.go_to("town", "down")
 	await M._wait(0.2)
-	await M.go_to(W[0], "down")
+	# (the Mist Wolf with his new fight arrives on his lake: he has no pictures for it alone, and there his fight moves the eye: snow/wolf_lake.gd)
+	var ice: bool = side == "wolf" and load("res://scripts/snow/wolf_lake.gd").WOLF_ICE
+	await M.go_to("wolf_lake" if ice else W[0], "down")
 	await M._wait(0.4)
 	print("ARRIVALS %s laying %s (asked %s)" % [side, load("res://scripts/new_floor.gd").pick, lay])
 	var b = _of(W[1])
@@ -107,7 +109,7 @@ func run(main, hero, dir: String) -> void:
 	# (a floor cleared: the others gone but his own pack, for the chieftain's film)
 	var two: Array = s.them()
 	for o in M._monsters.list.duplicate():
-		if is_instance_valid(o) and not two.has(o) and o != M._doors._boss() and not (M._arg("pack") == "1" and o.world.distance_to(b.world) < 12.0):
+		if is_instance_valid(o) and not two.has(o) and (M._doors == null or o != M._doors._boss()) and not (M._arg("pack") == "1" and o.world.distance_to(b.world) < 12.0):
 			M._monsters.list.erase(o)
 			o.queue_free()
 	var ways := _ways(b.world, 15.0, side)
@@ -116,7 +118,7 @@ func run(main, hero, dir: String) -> void:
 	h.face = (b.world - h.world).normalized()
 	# (his pack as it stands on his far side: the way in is fought clear)
 	for o in M._monsters.list.duplicate():
-		if is_instance_valid(o) and not two.has(o) and o != M._doors._boss() and (o.world - b.world).dot(h.world - b.world) > 0.0:
+		if is_instance_valid(o) and not two.has(o) and (M._doors == null or o != M._doors._boss()) and (o.world - b.world).dot(h.world - b.world) > 0.0:
 			M._monsters.list.erase(o)
 			o.queue_free()
 	h.lean = Vector2.ZERO
@@ -185,7 +187,7 @@ func run(main, hero, dir: String) -> void:
 	if not film:
 		await _shot("%s/%s_900.png" % [dir, side])
 	_line(not is_instance_valid(s) and two.all(func(o): return not o.waits and o.visible and not o.has_meta("cine_unseen") and o.cine == null and o.state != "sleep"), "he is there himself and awake, the scene gone")
-	_line(mem > 0 and mem < 25 * 1048576, "its pictures while it played: %.1f MB" % (mem / 1048576.0))
+	_line((mem > 0 or ice) and mem < 25 * 1048576, "its pictures while it played: %.1f MB" % (mem / 1048576.0))
 	var stood: Vector2 = b.world
 	var acted := false
 	h.unhurt = true
@@ -195,8 +197,8 @@ func run(main, hero, dir: String) -> void:
 			break
 		acted = acted or b.world.distance_to(stood) > 0.3 or not (str(b._list) in ["idle", "walk"])
 	_line(acted, "he fights (%s, %.1f tiles on)" % [b._list, b.world.distance_to(stood)])
-	_line(not h.scene_on and is_equal_approx(h._cam.zoom.x, 1.0) and h.lean.length() < 0.5, "the hero and the camera free (zoom %.3f, lean %.2f)" % [h._cam.zoom.x, h.lean.length()])
-	var own = M._doors._boss()
+	_line(not h.scene_on and (ice or is_equal_approx(h._cam.zoom.x, 1.0)) and h.lean.length() < 0.5, "the hero and the camera free (zoom %.3f, lean %.2f)" % [h._cam.zoom.x, h.lean.length()])
+	var own = M._doors._boss() if M._doors != null else null
 	if at_work:
 		_line(Cine._on != null and is_instance_valid(Cine._on) and Cine._on.m == own and Cine._on.waiting, "the floor's own boss still waits at his work (%s)" % own.kind)
 	if not film:

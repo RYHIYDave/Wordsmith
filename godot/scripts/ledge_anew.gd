@@ -105,7 +105,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	if Wind.WIND_ANEW:
 		night = Eclipse.Night.new(self)
 		_day = _open(dir + "shared.solid")[0]["night"]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var sh: Array = _open(dir + "shared.solid")
 	if night != null:
 		_night_falls(place, sh)

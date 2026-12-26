@@ -13,6 +13,7 @@ import { BOW_SKIN_OF } from '../src/art/bow_skins';
 import { CYAN } from '../src/art/kit';
 import { ARROW_LONG } from '../src/art/moves3';
 import { RANGER_ANEW } from '../src/art/ranger_anew';
+import { RANGER_CALM } from '../src/art/ranger_calm';
 import { RM_HIT, RM_MOVES, RM_NEXT, RM_VOLLEY_HIT, longOf, paintRm } from '../src/art/ranger_moves_anew';
 import { PLAIN_BOW } from '../src/art/ranger_up';
 import type { BowSkin, RuSide } from '../src/art/ranger_up';
@@ -23,7 +24,7 @@ import { turnedStage } from '../src/art/warrior_up';
 import { paintWithoutCanvas } from '../tests/helpers';
 // @ts-ignore
 import { encodePng } from './png.mjs';
-declare const process: { argv: string[] };
+declare const process: { argv: string[]; env: Record<string, string | undefined> };
 declare const Buffer: any;
 const DIR = 'godot/assets/heroes', NAME = 'ranger_moves', FPS = 30;
 const SIDES: RuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
@@ -55,6 +56,8 @@ function box(d: Uint32Array, w: number, h: number, ax: number, ay: number, grid:
 if (mode === 'paint') {
   paintWithoutCanvas();
   RANGER_ANEW.on = true;
+  // (in the paint of the other ten: src/art/ranger_calm.ts; PAINT=anew: as he was before that)
+  RANGER_CALM.on = process.env.PAINT !== 'anew';
   mkdirSync(a2, { recursive: true });
   const v = Number(a1), side = SIDES[v], W = CANVAS3.w, H = CANVAS3.h;
   let rub = 0;

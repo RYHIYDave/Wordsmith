@@ -32,6 +32,7 @@ static var HORDES := false
 
 const Rabble := preload("res://scripts/rabble.gd")
 const FreePlace := preload("res://scripts/free_place.gd")
+const Ahead := preload("res://scripts/portal_ahead.gd")
 const Looks := preload("res://scripts/crowd_looks.gd")
 const Ink := preload("res://scripts/ink.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -60,12 +61,15 @@ const PLACE := {1: ["ground", "corner"], 2: ["ground", "corner"], 3: ["ground", 
 ## (its shooters, for `archers`: the first of these that lives there)
 const SHOOTERS := ["archer", "firepot", "cultist", "scribe", "xbow"]
 ## (how much room each keeps about it, tiles: a wolf is a long one)
-const ROOM := {"skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
+const ROOM := {"jungle_finback": 1.15, "crawler": 1.5, "skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
 ## (its pace, tiles a second, where its kind's own is too slow or too quick for a crowd)
-const GAIT := {"rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fieldhand": 3.0, "lady": 3.2, "order": 3.2, "hshape": 3.1, "vulture": 3.8,
+const GAIT := {"jungle_finback": 3.6, "crawler": 3.3, "rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fieldhand": 3.0, "lady": 3.2, "order": 3.2, "hshape": 3.1, "vulture": 3.8,
 	"inkling": 3.2, "swan": 3.3, "dancer": 3.4, "rat": 4.0, "skeleton": 3.6, "wolf": 3.8}
 ## (how many may stand right at him; the rings further out, tiles from him)
 const FRONT := 8
+## (THE LARGE ONES, the giant centipedes: at most so many of them within so many tiles of him; the others keep outside (centipede.gd) and come as those fall. While so many of them are there in all, another of the
+## crowd comes in the next one's place, as strong as it: as many foes as ever)
+const LARGE := {"crawler": {"most": 5, "within": 3.0, "about": 8, "else": "jungle_finback"}}
 const RINGS := [2.6, 3.8, 5.0, 6.2]
 ## (floors whose packs are many and far off the way, or fell too many: this share of the plain ones is taken off, and comes as rabble)
 const TURNED := {3: 0.9, 4: 0.9, 7: 0.6, 9: 0.85, 10: 0.7, 11: 0.6, 18: 0.6, 19: 0.9, 20: 0.9}
@@ -96,6 +100,12 @@ const BREATH := 0.5
 ## they keep, how flat; an ink man's stain: `leave`)
 const LEFT := {"parts": 3, "many": 40, "full": 28, "lie": 1.5, "sink": 0.5, "pale": 0.5, "flat": 0.62, "stain": 0.34}
 const GOLD := Color("#ffd27a")
+
+## (A PLACE THAT SAYS IT ITSELF which crowds come, where, and out of what: {crowds: [...]}: junglefolk/way_folk.gd; {}: by the tables above)
+var own := {}
+## (a kind of the crowd with ways of its own; how large one is drawn that is larger elsewhere)
+const OWN_ONE := {"jungle_finback": "res://scripts/junglefolk/finback.gd", "crawler": "res://scripts/junglefolk/centipede.gd"}
+const WayFolk := preload("res://scripts/junglefolk/way_folk.gd")
 
 var main
 var mgr
@@ -154,6 +164,13 @@ func told() -> Dictionary:
 	return out
 
 
+const Shore := preload("res://scripts/shore/ship_shore.gd")
+var ashore := false
+## The ways out of the place it is in.
+func _here() -> Array:
+	return ["wreck"] if ashore else PLACE[depth]
+
+
 # --- laid with the floor ---
 
 static func lay(main_, monsters, map_, seed: int) -> void:
@@ -163,19 +180,29 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h.map = map_
 	monsters.horde = h
 	h._heads.resize(map_.w * map_.h)
+	preload("res://scripts/crowd_bars.gd").over(monsters)
 	h.depth = int(map_.depth)
 	var as_n: int = main_.PortalRun.other_level(main_, h.depth)
 	h.grade = as_n if as_n > 0 else h.depth
 	var kind: String = str(FOLK.get(h.depth, ""))
+	h.own = WayFolk.crowds(main_)
+	if not h.own.is_empty():
+		kind = str(h.own["crowds"][0]["kind"])
+	# (THE WAY TO THE LAST MOORING, off: ship's rats, out from behind the wrecks; its own packs all stay, and five crowds, not floor 3's
+	# three: shore/ship_shore.gd WAY)
+	h.ashore = Shore.files() == "mooring" and Shore.on() and main_.prison_anew is Object and main_.prison_anew.get_script() == Shore
+	if h.ashore:
+		kind = "rat"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("horde %d %d" % [seed, h.depth])
 	h.dice.seed = hash("horde comes %d %d" % [seed, h.depth])
 	if kind != "" and not monsters._defs.has(kind) and DEFS.has(kind):
 		monsters._defs[kind] = DEFS[kind].duplicate()
 	if kind != "" and monsters._defs.has(kind):
-		h._far = h._flood(map_.start)
+		h._far = await Ahead.aside(h._flood.bind(map_.start))
 		var xp: float = h._turn_packs(rng)
-		h._plan(kind, rng)
+		await Ahead.breath("the packs turned")
+		await Ahead.aside(h._plan.bind(kind, rng))
 		h._purses(xp)
 		h._make_seats(kind)
 
@@ -212,7 +239,7 @@ func _flood(from: Vector2) -> PackedInt32Array:
 
 ## (TURNED) Some of a floor's plain packs taken off whole: what they gave comes with the rabble. The experience taken.
 func _turn_packs(rng: RandomNumberGenerator) -> float:
-	var share := float(TURNED.get(depth, 0.0))
+	var share := float(TURNED.get(depth, 0.0)) if own.is_empty() and not ashore else 0.0
 	if share <= 0.0:
 		return 0.0
 	var packs := {}
@@ -244,7 +271,7 @@ func _turn_packs(rng: RandomNumberGenerator) -> float:
 func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 	var boss = null
 	for m in mgr.list:
-		if m.boss:
+		if m.boss or not own.is_empty() and m.kind == "warchief":
 			boss = m
 			break
 	if boss == null:
@@ -286,13 +313,19 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 		way.append(at)
 	way.reverse()
 	road = way
+	if not own.is_empty():
+		for q in own["crowds"]:
+			var c: Dictionary = q.duplicate(true)
+			c.merge({"i": crowds.size(), "state": "wait", "births": [], "t": 0.0, "alive": 0, "fell": 0, "last": q["at"], "ran": false, "mouths": {}, "goes": false}, true)
+			crowds.append(c)
+		return
 	var row: Dictionary = FLOORS.back()
 	if not bool(main.in_endless):
 		for r in FLOORS:
 			if grade <= int(r["to"]):
 				row = r
 				break
-	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)))
+	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)) if not ashore else 5)
 	print_verbose("HORDE floor %d: %d steps to its boss" % [depth, way.size()])
 	var a := 16
 	var b := way.size() - 28
@@ -320,6 +353,9 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 				for c in crowds:
 					if p.distance_to(c["at"]) < 13.0:
 						open -= 200.0
+				# (where the wreckers' row turns its heads there is quiet)
+				if ashore and p.distance_to(Shore.QUIET) < 11.0:
+					open -= 200.0
 				if open > best:
 					best = open
 					spot = p
@@ -342,7 +378,7 @@ func _gated(i: int) -> bool:
 
 ## The shapes the place gives a crowd at `p`: a ring only where they can come out all round, sleepers where there is what to lie in.
 func _shapes(p: Vector2) -> Array:
-	var how: String = PLACE[depth][0]
+	var how: String = _here()[0]
 	var out: Array = ["stream", "waves", "caller"]
 	if depth == 1:
 		return ["stream"]
@@ -379,7 +415,7 @@ func _open(p: Vector2) -> float:
 			if map.walkable(int(p.x) + x, int(p.y) + y):
 				c += 1.0
 	# (what stands tall below a place on the screen stands before it: it wants open ground there)
-	if PLACE[depth][0] in ["wood", "corn"]:
+	if _here()[0] in ["wood", "corn"]:
 		for k in range(1, 8):
 			for x in [-1, 0, 1]:
 				if not map.walkable(int(p.x) + k + x, int(p.y) + k - x):
@@ -502,7 +538,11 @@ func tick(dt: float) -> void:
 		return
 	for c in crowds:
 		if c["state"] == "wait" and not _over:
-			if beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy() and not _named(hero):
+			# (one whose ground this is, `near`: he has set foot on it, and it is its turn, whoever is after him yet: those run)
+			if beat == 1 and c.has("near") and hero.alive and hero.world.distance_to(c["at"]) < float(c["near"]) and (_busy() or clock > _quiet - QUIET + 2.5) and not _named(hero):
+				_gives_way(hero)
+				_begin(c, hero)
+			elif beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy() and not _named(hero):
 				var d: float = hero.world.distance_to(c["at"])
 				if d < 20.0:
 					_figure(c["kind"])
@@ -634,6 +674,33 @@ func leave(m) -> void:
 	seen["bits"] = maxi(int(seen.get("bits", 0)), _bits.size())
 
 
+## ONE THAT LIES WHOLE AS IT FELL (junglefolk/centipede.gd: cut down where it stood, curled up on its side): its last picture `f`, a soft shade under all of it, a tone colder than who stands;
+## `lies` seconds, then it sinks away as the others do.
+func lies_whole(m, f: Dictionary, lies: float) -> void:
+	if not m.seen or main._perils == null or not is_instance_valid(main._perils):
+		return
+	if _under == null or not is_instance_valid(_under):
+		_under = Node2D.new()
+		main._perils.get_parent().add_child(_under)
+		_under.get_parent().move_child(_under, main._perils.get_index())
+	var at: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, m._lift)
+	var under: Sprite2D = m.Look.shade(f, m.look)
+	under.position += at
+	_under.add_child(under)
+	_under.move_child(under, 0)
+	var b := Sprite2D.new()
+	b.centered = false
+	Looks.ink(m, b)
+	Ink.wear(b, f["tex"])
+	b.offset = f["offset"]
+	b.scale = Vector2.ONE * float(f["scale"]) * m.look
+	b.position = at
+	b.self_modulate = m.Look.COLD
+	_under.add_child(b)
+	_bits.append([b, float(LEFT["lie"]) - lies, Vector2.ZERO, 1.0, under])
+	seen["bits"] = maxi(int(seen.get("bits", 0)), _bits.size())
+
+
 func _age(dt: float) -> void:
 	var over: int = _bits.size() - int(LEFT["full"])
 	var gone_now: int = _bits.size() - int(LEFT["many"])
@@ -655,9 +722,13 @@ func _age(dt: float) -> void:
 		elif t > lie:
 			var u := clampf((t - lie) / sink, 0.0, 1.0)
 			b[0].self_modulate.a = float(b[3]) * (1.0 - u)
+			if b.size() > 4 and is_instance_valid(b[4]):
+				b[4].self_modulate.a = b[4].get_meta(&"dark") * (1.0 - u)
 			b[0].position.y += 6.0 * dt / sink
 		if t > lie + sink:
 			b[0].queue_free()
+			if b.size() > 4 and is_instance_valid(b[4]):
+				b[4].queue_free()
 		else:
 			keep.append(b)
 	_bits = keep
@@ -769,7 +840,7 @@ func _fill_seats(hero) -> void:
 		var best = null
 		var bd := 40.0
 		for m in waiting:
-			if not m.seat.is_empty() and int(m.seat["ring"]) <= ring:
+			if not m.seat.is_empty() and int(m.seat["ring"]) <= ring or LARGE.has(m.kind) and not lets_near(m):
 				continue
 			var d: float = m.world.distance_squared_to(s["at"])
 			if d < bd:
@@ -787,6 +858,34 @@ func _fill_seats(hero) -> void:
 
 
 # --- what one of them asks ---
+
+## (LARGE) Who of them may be near him: the nearest, and who was let in stays so till it is a good way further off than another; asked once a frame.
+var _let_in := {}
+var _let_at := -1
+func lets_near(m) -> bool:
+	if _let_at != _frame:
+		_let_at = _frame
+		var by := {}
+		for o in _who:
+			if is_instance_valid(o) and not o.dead and LARGE.has(o.kind) and o.runs <= 0.0:
+				if not by.has(o.kind):
+					by[o.kind] = []
+				by[o.kind].append([o.world.distance_to(mgr.hero.world) - (1.0 if _let_in.has(o.id) else 0.0), o.id])
+		_let_in.clear()
+		for k in by:
+			by[k].sort()
+			for q in (by[k] as Array).slice(0, int(LARGE[k]["most"])):
+				_let_in[q[1]] = true
+	return _let_in.has(m.id)
+
+
+## (LARGE) The kind that comes now, where `kind` was to come.
+func _instead(kind: String) -> String:
+	if not LARGE.has(kind) or not mgr._defs.has(LARGE[kind]["else"]):
+		return kind
+	var there: int = mgr.list.filter(func(o): return is_instance_valid(o) and o.rabble and not o.dead and o.kind == kind).size()
+	return LARGE[kind]["else"] if there >= int(LARGE[kind]["about"]) else kind
+
 
 ## Whether a sleeper out of sight is let be this frame.
 func lets_lie(m) -> bool:
@@ -856,14 +955,20 @@ func pace(c: Dictionary) -> float:
 
 func _figure(kind: String) -> void:
 	var d := _plain(kind)
-	if d.is_empty():
+	# (one who comes in a new body: his old one is not asked for: nothing_old.gd)
+	if d.is_empty() or preload("res://scripts/nothing_old.gd").body(kind):
 		return
 	_art(d).fetch()
 
 
 func _art(d: Dictionary):
 	var figure := str(d["figure"])
+	if not mgr._figures.has(figure) and mgr.Junglefolk.is_one(figure):
+		mgr._figures[figure] = mgr.Junglefolk.figure(figure)
 	if not mgr._figures.has(figure):
+		if figure == "crawler":
+			mgr._figures[figure] = mgr.Crawler.its_figure()
+			return mgr._figures[figure]
 		var drawn: String = mgr.redrawn(figure)
 		if drawn != figure and not mgr._info.has(drawn):
 			mgr._info[drawn] = mgr.redrawn_lists(drawn)
@@ -893,7 +998,7 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 		# (a whole crowd of one figure, so that it is one draw)
 		var form: int = int(c.get("i", 0)) % int(FORMS[kind])
 		d["figure"] = kind if form == 0 else "%s_%d" % [kind, form]
-	var m = Rabble.new()
+	var m = (load(OWN_ONE[kind]) if OWN_ONE.has(kind) else Rabble).new()
 	m.mgr = mgr
 	m.rabble = true
 	var ms: Dictionary = mgr._measure if not mgr._measure.is_empty() else {"life": 1.0, "dmg": 1.0}
@@ -901,6 +1006,9 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	m.h2 = null
 	m._moves = []
 	Looks.one_look(m, _art(d), int(c.get("i", 0)))
+	# (the ship's rats: brown ones, that they are seen on the sand)
+	if ashore and not m.city.is_empty():
+		m.city["c"] = 1
 	# (an endless level's strength is in its numbers already, monster.gd setup: the same share of it)
 	var k: float = float(mgr.strength.get("life", 1.0)) if not mgr.strength.is_empty() else 1.0
 	var kd: float = float(mgr.strength.get("dmg", 1.0)) if not mgr.strength.is_empty() else 1.0
@@ -941,6 +1049,8 @@ func _begin(c: Dictionary, hero) -> void:
 	c["state"] = "on"
 	c["t"] = 0.0
 	c["began"] = clock
+	if not own.is_empty():
+		_make_seats(str(c["kind"]))
 	c["goes"] = true
 	var shape := str(c["shape"])
 	# FIVE SURGES, the fourth the height of it; each a while after the one before, or as soon as he has mown most of that down (`_run`)
@@ -1001,7 +1111,7 @@ func _lay_down(c: Dictionary, hero) -> void:
 	c["lie"] = true
 	if int(c["fell"]) > 0:
 		return
-	var how: String = PLACE[depth][0]
+	var how: String = _here()[0]
 	var want := int((mini(int(c["most"]), Pace.most) if Pace.ON else int(c["most"])) * 0.45)
 	var got: Array = []
 	for k in want * 4:
@@ -1028,12 +1138,25 @@ func wake(c: Dictionary) -> void:
 
 
 func _voice() -> String:
+	if not own.is_empty():
+		for c in crowds:
+			if c["state"] == "on":
+				# (one of a voice of its own is heard by itself: junglefolk/finback.gd)
+				return str(mgr.Monster.VOICE.get(c["kind"], ""))
+		return ""
 	return str(mgr.Monster.VOICE.get(crowds[0]["kind"] if not crowds.is_empty() else "skeleton", "bones"))
+
+
+## Out of what one of crowd `c` comes.
+func _how(c: Dictionary) -> String:
+	return str(c["how"]) if c.has("how") else str(_here()[0])
 
 
 ## ONE CRY FOR A CROWD, two at its beginning: never one for each of them.
 func _heard(c: Dictionary, first: bool) -> void:
 	var v := _voice()
+	if v == "":
+		return
 	if first:
 		mgr.sfx.play("f4_bones" if v == "bones" else v + "_aggro", -3.0)
 		mgr.after(0.4, func() -> void: mgr.sfx.play(v + "_aggro", -5.0))
@@ -1100,6 +1223,13 @@ func _spot(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dictiona
 
 func _spot_in(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dictionary:
 	match how:
+		"grass":
+			# (up out of the high grass: jungle/high_grass.gd)
+			var G = main.prison_anew.way.grass
+			for k in 4:
+				var p := at + Vector2.from_angle(a + k * 0.4) * dice.randf_range(maxf(lo, 4.2), minf(hi, 8.5))
+				if G.stood(p) > 0.4 and mgr.clear(p.x, p.y, 0.3):
+					return {"how": how, "from": p, "out": p}
 		"ground", "ink", "dark":
 			for k in 3:
 				var p := at + Vector2.from_angle(a + k * 0.25) * dice.randf_range(lo, minf(hi, lo + 3.4))
@@ -1110,7 +1240,7 @@ func _spot_in(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dicti
 			var e := _edge(at, a, lo, hi, false)
 			if not e.is_empty():
 				return {"how": how, "from": e[1], "out": e[1]}
-		"wood", "corn", "hedge":
+		"wood", "corn", "hedge", "wreck":
 			var e := _edge(at, a, lo, hi, false)
 			if not e.is_empty():
 				return {"how": how, "from": e[0], "out": e[1]}
@@ -1195,7 +1325,7 @@ func _edge(at: Vector2, a: float, lo: float, hi: float, gap: bool) -> Array:
 ## One born where its crowd's shape has it.
 func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
 	var shape := str(c["shape"])
-	var how: String = PLACE[depth][0]
+	var how: String = _here()[0]
 	var tall: bool = how in ["wood", "corn"]
 	if b.get("shoots", false):
 		var at = mouth(c, int(b["side"]), hero)
@@ -1204,7 +1334,11 @@ func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
 		var sm = mgr.call_up(_shooter(), at, -1, hero.world - at)
 		return sm != null
 	var s := {}
-	if how != "corner":
+	if c.has("gates"):
+		s = _gate(c, b, hero)
+		if s.is_empty():
+			return false
+	elif how != "corner":
 		if shape == "ring" or shape == "sleepers":
 			for k in 7:
 				var a: float = float(b["a"]) + k * 0.7
@@ -1232,7 +1366,7 @@ func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
 					break
 	var m = null
 	if not s.is_empty():
-		m = one(c["kind"], s["from"], c, s)
+		m = one(_instead(str(c["also"]) if c.has("also") and int(float(b["a"]) / 2.39996 + 0.5) % 3 == 1 else str(c["kind"])), s["from"], c, s)
 		_breaks(s)
 	else:
 		var side: int = b["side"]
@@ -1256,6 +1390,22 @@ func _bear(c: Dictionary, b: Dictionary, hero) -> bool:
 		m.holds_off = 5.4
 	m.goes_round = 1.0 if int(b.get("u", 0)) * 7 + int(float(b["a"]) / 2.39996 + 0.5) & 1 == 0 else -1.0
 	return true
+
+
+## (a crowd with ways in of its own, `gates`) One of them, for `side` one of its half; never right beside him.
+func _gate(c: Dictionary, b: Dictionary, hero) -> Dictionary:
+	var G: Array = c["gates"]
+	var n := G.size()
+	var first: int = (int(b["side"]) + (int(b["u"]) if str(c["shape"]) == "waves" else dice.randi())) % n
+	for k in n:
+		var g: Array = G[(first + k) % n]
+		var out: Vector2 = (g[0] as Vector2) + Vector2(dice.randf_range(-0.9, 0.9), dice.randf_range(-0.9, 0.9))
+		if not mgr.clear(out.x, out.y, 0.25):
+			out = g[0]
+		if out.distance_to(hero.world) < 3.0 or not mgr.clear(out.x, out.y, 0.25) or not FreePlace.leads(mgr, out):
+			continue
+		return {"how": "wood", "from": out + (g[1] as Vector2) * 1.5, "out": out}
+	return {}
 
 
 ## The place `more` steps further along the way to the boss than `p` is.
@@ -1344,13 +1494,15 @@ func _breaks(s: Dictionary) -> void:
 		"scree":
 			fx.smoke(p.x, p.y, 0.4, 4)
 			fx.spray(p.x, p.y, 7, STONE, 2.2, 70.0, 3.0)
+		"wreck":
+			fx.spray(p.x, p.y, 6, WET_SAND, 1.7, 55.0, 2.0)
 		"lip":
 			fx.smoke(q.x, q.y, 0.4, 2)
 			fx.spray(q.x, q.y, 4, STONE, 1.4, 40.0, 0.0)
 		"water":
 			fx.ring(q.x, q.y, 0.75, 0.5, FOAM, false)
 			fx.spray(q.x, q.y, 9, FOAM, 1.7, 95.0, 0.0)
-		"wood", "hedge":
+		"wood", "hedge", "grass":
 			fx.spray(p.x, p.y, 5, LEAF, 1.5, 50.0, 14.0)
 		"corn":
 			fx.spray(q.x, q.y, 8, STRAW, 2.0, 75.0, 14.0)
@@ -1365,11 +1517,12 @@ func _breaks(s: Dictionary) -> void:
 			fx.ring(p.x, p.y, 0.7, 0.8, DARK, true)
 			fx.smoke(p.x, p.y, 0.4, 3)
 	if _cry_t <= 0.2:
-		var snd: String = {"scree": "break_pottery", "mirror": "break_glass", "corn": "break_wood"}.get(str(s["how"]), "")
+		var snd: String = {"wreck": "break_wood", "scree": "break_pottery", "mirror": "break_glass", "corn": "break_wood"}.get(str(s["how"]), "")
 		if snd != "" and dice.randf() < 0.3:
 			mgr.sfx.play(snd, -13.0)
 
 
+const WET_SAND := [Color("#4b4166"), Color("#5f5575"), Color("#8fa2b8")]
 const EARTH := [Color("#4a3a30"), Color("#6a5440"), Color("#2c2420")]
 const STONE := [Color("#8a8078"), Color("#5e564e"), Color("#b0a698")]
 const FOAM := [Color("#dff4f0"), Color("#8fc4c8"), Color("#4f8a94")]
@@ -1399,6 +1552,18 @@ func _last_of(c: Dictionary, hero) -> void:
 		for m in stand:
 			if dice.randf() < 0.65 and m.state == "chase":
 				m.runs = 4.0
+
+
+## Whoever is on him leaves him to the next: no more of them come, and those who are there run.
+func _gives_way(hero) -> void:
+	for c in crowds:
+		if c["state"] == "on":
+			c["births"] = []
+			for m in mgr.list:
+				if is_instance_valid(m) and m.rabble and not m.dead and is_same(m.crowd, c):
+					m.wake_up()
+					m.runs = maxf(m.runs, 4.0)
+			_end(c, hero)
 
 
 func _end(c: Dictionary, hero) -> void:
@@ -1526,6 +1691,8 @@ func _cry(_kind: String, c: int) -> void:
 		return
 	_cry_t = 0.34
 	var v := _voice()
+	if v == "":
+		return
 	mgr.sfx.play(v + "_death", -8.0)
 	if c >= 6:
 		mgr.after(0.09, func() -> void: mgr.sfx.play(v + "_death", -11.0))

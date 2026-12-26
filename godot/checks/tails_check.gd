@@ -1,6 +1,6 @@
 ## THE SCARF, THE FEATHER AND THE BRAIDS (scripts/tails.gd), held against the game's own (engine/tails.ts). Run from the repository's
 ## root:
-##   npx tsx tools/godot_tails_check.ts
+##   npx tsx tools/godot_tails_check.ts [barbs|calm]
 ##   godot --headless --path godot -s res://checks/tails_check.gd
 ## The first walks the game's Tails through a few seconds of a figure running, stopping, turning, warping and blown by a blast, and
 ## keeps what it paints at four moments (and where each point of each chain is); this walks Godot's through the same, a line a
@@ -19,6 +19,8 @@ func _init() -> void:
 		return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["tails"]
+	Tails.BARBS = data.get("feather", {}).get("barbs", false)
+	Tails.CALM = data.get("feather", {}).get("calm", false)
 	var lines := 0
 	var same := 0
 	for c in data["cases"]:

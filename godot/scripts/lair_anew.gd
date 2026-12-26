@@ -45,7 +45,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_shade = in_shade
 	deep_far = [0.5, Vector2(300, 40)]
 	deep_near = [0.24, Vector2(-289, -96)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	_part_w = int(more["part"]["w"])
 	var runs: Array = more["part"]["runs"]
@@ -339,9 +339,11 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
 	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
+	# (one whose shade is painted with him, as it truly falls from a body that lies half across the floor: flesh_onearm_rules.gd)
+	var painted: bool = "h2" in m and m.h2 != null and m.h2.has_method("own_shade") and m.h2.own_shade()
 	for i in 2:
 		var s: Sprite2D = _shades[id][i]
-		s.visible = spr.modulate.a > 0.5 and (here.b > 0.5 or at_floor(m.world + Vector2(1.2, 1.2)).b > 0.5 if i == 0 else best > 0.12)
+		s.visible = not painted and spr.modulate.a > 0.5 and (here.b > 0.5 or at_floor(m.world + Vector2(1.2, 1.2)).b > 0.5 if i == 0 else best > 0.12)
 		if not s.visible:
 			# (its last picture let go of: a boss's scene must not lie in memory for a shadow nobody sees)
 			s.texture = null

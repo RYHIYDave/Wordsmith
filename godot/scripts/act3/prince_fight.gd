@@ -570,14 +570,14 @@ func _three(m, t0: float, t1: float, hero) -> void:
 			if hall != null:
 				hall.landed(m, _spot)
 		m.mgr.hero.kick(4.0)
-		if _line(hero, _from, _spot + m.face * float(REACH["past"]), float(REACH["half"])) and open_to(hero):
+		if _line(hero, _from, _spot + m.face * float(REACH["past"]), float(REACH["half"])) and finds(hero):
 			blow(m, hero, float(DMG["lunge"]))
 			knock(hero, _from, 1.0)
 
 
 func _arc(m, hero, r: float, half: float, what: String) -> void:
 	var to: Vector2 = hero.world - m.world
-	if _hits.has(what) or to.length() > r + HERO_R or (to.length() > 0.5 and absf(m.face.angle_to(to)) > half) or not open_to(hero):
+	if _hits.has(what) or to.length() > r + HERO_R or (to.length() > 0.5 and absf(m.face.angle_to(to)) > half) or not finds(hero):
 		return
 	_hits[what] = true
 	blow(m, hero, float(DMG[what]), false)
@@ -909,7 +909,7 @@ func _all(m, t0: float, t1: float, hero) -> void:
 	_stand(m)
 	if crossed(t0, t1, 0.65):
 		hero.kick(7.0)
-		if hero.world.distance_to(_round) < 2.0 and open_to(hero):
+		if hero.world.distance_to(_round) < 2.0 and finds(hero):
 			blow(m, hero, float(DMG["thrust"]), false)
 
 
@@ -972,7 +972,7 @@ func _clock(m, dt: float, hero) -> void:
 				hall.cuts(hero.world)
 				hero.kick(6.0)
 				sound(m, "prince_hand", 0.9)
-				if strokes > 1 and open_to(hero):
+				if strokes > 1 and finds(hero):
 					blow(m, hero, float(DMG["hand"]), false)
 			if clock_t >= float(CLOCK["still"]):
 				clock = 0

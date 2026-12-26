@@ -1,14 +1,17 @@
 // HIS OWN MONSTERS, PAINTED PROPERLY: the tool (docs/audit/2026-12-24/briefs/monsters-as-picked.md). A figure he chose in October keeps its bones, its
 // poses and its outline; only the PAINTING is new. Numbers in, one byte a dot out (which stuff, which of its seven tones), as dead_solid.ts gives them.
 //   - ONE HARD LIGHT from the upper left, and the shadow each part throws on the next, with a sharp edge.
-//   - THE SEAM of October: where one piece ends before another the farther one has one dot of deep indigo, and one dot of it stands round him.
-//     Within one thing (rib before rib) the seam is that stuff's own deepest tone (`soft`): so a cage stays a cage and no scribble.
+//   - NO BLACK OUTLINE, round nothing and round no part of him (26 December). Forms part by LIGHT AND SHADE: where one piece ends before another and
+//     they are nearly as light, the farther one is two tones darker there, in ITS OWN STUFF (parting.ts); where light and shade already part them,
+//     nothing is laid. Round him none: his stuff goes to his border, a tone darker on the side away from the light. What stands in the dot between two
+//     bones close together is the hollow between them, deep in the bone's own tone.
 //   - EVERY STUFF ITS OWN HAND: `Stuff` says how it takes light; `paint` says what was done to it, there, on its own skin (rust, a crack, a fold's
 //     wear), in the piece's own places, so that it turns and moves with the piece and never swims.
 //   - a dot is looked at in 16 places; the piece most of them see owns it, in one tone; a scrap of a single dot goes to the tone round it.
 // Lengths: picture dots. A figure's own: x the way he faces, y to his left, z up; (0, 0, 0) the floor under him.
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
+import { partForms } from './parting';
 import { SIDES } from './dead_solid';
 import type { Picture } from './dead_solid';
 
@@ -141,7 +144,7 @@ const BOUNCE = norm([0.75, 0.35, -0.35]);
 const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 const HALF = norm(add(LIGHT, EYE));
 const ACROSS = 1.1547, NEAR = 0.57735, SS = 4, LS = 3;
-export interface Look { stuffs: readonly Stuff[]; ink: number; rim: number; index: (m: number, tone: number) => number; voids: readonly number[]; ember?: number; unlit?: readonly number[] }
+export interface Look { stuffs: readonly Stuff[]; ink: number; rim: number; index: (m: number, tone: number) => number; /** The list of colours its numbers stand in. */ colours: readonly (readonly number[])[]; voids: readonly number[]; ember?: number; unlit?: readonly number[] }
 
 /** `o` from side `v` (dead_solid.ts SIDES), (0, 0) the floor's point under him. */
 export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean; plain?: boolean } = {}): Picture & { flat: Uint8Array } {
@@ -255,15 +258,12 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
   }
   const d = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) if (own[q] >= 0) d[q] = K.index(mat[q], t7[q]);
-  // --- the seam ---
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const q = y * w + x;
-    let hard = false, soft = false;
-    for (const e of nbs(x, y)) {
-      if (e < 0 || own[e] < 0 || own[e] === own[q] || o.pieces[own[e]].air || (own[q] >= 0 && (o.pieces[own[q]].air || o.pieces[own[q]].glow)) || deep[e] <= deep[q] + 0.9) continue;
-      if (own[q] >= 0 && o.pieces[own[e]].group === o.pieces[own[q]].group) soft = true; else hard = true;
-    }
-    if (own[q] < 0) { if (hard) d[q] = K.ink; } else if (hard) d[q] = K.ink; else if (soft) d[q] = K.index(mat[q], t7[q] > 3 ? 1 : clamp(t7[q] - 2, 0, 1));
+  // --- the seams: where one form ends before another, and his border (parting.ts) ---
+  {
+    const first = new Int16Array(w * h), tn = new Int8Array(w * h), z = deep;
+    for (let q = 0; q < w * h; q++) if (own[q] >= 0) { first[q] = K.index(mat[q], 0); tn[q] = d[q] - first[q]; }
+    const shines = (q: number): boolean => !!o.pieces[own[q]].glow;
+    partForms({ w, h, d, own, near: z, first, tone: tn, colours: K.colours, air: (q) => !!o.pieces[own[q]].air, kept: (q) => shines(q) || (K.unlit ?? []).includes(mat[q]), glows: shines, apart: (e, q) => own[e] !== own[q] && z[e] > z[q] + 0.9 });
   }
   // --- the small marks, on whole dots ---
   const eyes: [number, number, number][] = [];
