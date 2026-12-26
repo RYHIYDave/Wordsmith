@@ -7,7 +7,6 @@ import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
 import { box, capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
-import type { Look } from './high_windows';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
@@ -64,12 +63,10 @@ export function daubed(a: number, b: number, w: number, h: number, seed: number,
 }
 /** The day through a window in a wall x = p (its middle at y, its sill at z): where it falls on the floor; `away`: a window higher than the
  *  picture, so that nothing stands in its way. */
-export function dayFrom(p: number, y: number, z: number, w: number, h: number, seed: number, cover = 1, [ax, ay] = [A.AX, A.AY], seen = true): void {
-  const at = (X: number, Y: number): [number, number] => { const zz = (X - p) / ax; return [Y - ay * zz - y, zz - z]; };
-  const x0 = p + z * ax, x1 = p + (z + h) * ax, ys = [y - w / 2 + ay * z, y + w / 2 + ay * z, y - w / 2 + ay * (z + h), y + w / 2 + ay * (z + h)];
-  // (`seen`: its window stands there: its light begins at the glass, nothing behind that wall is asked of, and the air is lit from there down to its patch)
-  const one = hy(ax, ay, 1), its = seen ? { whole: true, own: true, to: (X: number): number => { const k = (X - p) / ax; return k < -0.02 ? -1 : mx(0.02, k * one - 0.12); }, air: (X: number, _y: number, _z: number, px: number): boolean => px > p - 0.02 && X > p + 0.05 } : {};
-  A.open({ x0, x1, y0: mn(...ys), y1: mx(...ys), f: (X, Y) => { const [a, b] = at(X, Y); return daubed(a, b, w, h, seed, cover); }, hull: (X, Y) => { const [a, b] = at(X, Y), up = b - h + w / 2; return ab(a) < w / 2 && b > 0 && (up > 0 ? hy(a, up) < w / 2 : true); }, ...its });
+export function dayFrom(p: number, y: number, z: number, w: number, h: number, seed: number, cover = 1): void {
+  const at = (X: number, Y: number): [number, number] => { const zz = (X - p) / A.AX; return [Y - A.AY * zz - y, zz - z]; };
+  const x0 = p + z * A.AX, x1 = p + (z + h) * A.AX, ys = [y - w / 2 + A.AY * z, y + w / 2 + A.AY * z, y - w / 2 + A.AY * (z + h), y + w / 2 + A.AY * (z + h)];
+  A.open({ x0, x1, y0: mn(...ys), y1: mx(...ys), f: (X, Y) => { const [a, b] = at(X, Y); return daubed(a, b, w, h, seed, cover); }, hull: (X, Y) => { const [a, b] = at(X, Y); return ab(a) < w / 2 && b > 0 && b < h; } });
 }
 /** SPLASHES of day: where drops were flicked off a pane the light still comes: small, hard, of three sizes. */
 export function window(face: 'x' | 'y', p: number, c: number, z: number, w: number, h: number, seed: number, pane = 8, light = true): void {
@@ -296,7 +293,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   S.v = v;
 }
 export const SKIN: Skin = {
-  water: INK, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, fineRim: true, airStep: 0.03, airTop: 6.6, airSteps: [[0.8, 1.7], [0.3, 0.95]], air: (x, y) => A.isFloor(Math.floor(x), Math.floor(y)), well: (v) => v,
+  water: INK, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, fineRim: true, airStep: 0.045, well: (v) => v,
   other: (m, x, y, z, nz) => {
     if (m === INK) { S.gloss = 0.8; S.v = -0.35; }
     else if (m === MARBLE) { S.gloss = 0.35; S.v += 1.45 - mx(0, nz - 0.35) * 1.3 - (ab(noise(x * 2.3 + z, y * 2.3 + z * 1.7, 31) - 0.5) < 0.02 ? 0.6 : 0); }
@@ -493,20 +490,3 @@ export function ground(L: Layout, keep = 2): Layout {
   const none = new Array(L.tiles.length).fill(0);
   return { ...L, tiles: o, height: L.height ?? none, stair: L.stair ?? none, cut: L.cut ?? none };
 }
-
-/** A WINDOW TWICE AS TALL (high_windows.ts): he daubed it as high as a man on a ladder reaches; over that its glass is clean, and there the day comes in. */
-const DAUBED = 2.55;
-export const tall = (a: number, b: number, w: number, h: number, seed: number): boolean => {
-  if (b < DAUBED) return daubed(a, b, w, 3.9, seed);
-  const r = w / 2, up = b - (h - r), lead = 0.028 * (w / 2.4) + 0.012, g = w * 0.42;
-  if (ab(a) > r || (up > 0 && hy(a, up) > r)) return false;
-  // (two or three hairs of his last stroke stand up over the line)
-  if (b < DAUBED + 0.5 * noise(a * 4, seed, 6) ** 2 && h2(Math.floor(a * 14), seed, 7) < 0.7) return false;
-  return !(ab(a) < lead * 1.3 || ab(ab(a) - r * 0.52) < lead * 0.7 || (up < 0 && ab(b / g - Math.round(b / g)) * g < lead) || ab(up) < lead * 1.4);
-};
-export const TALL = (seed: (c: number) => number): Look => ({
-  wall: WALL, frame: STONE, broad: 0.11,
-  inn: (u, b, q) => { const r = q.w / 2, up = b - (q.h - r); return mx(ab(u) - r, -b, up > 0 ? hy(u, up) - r : -9); },
-  comes: (u, b, q) => tall(u, b, q.w, q.h, seed(q.c)),
-  glass: (u, b, q) => { const s = seed(q.c), on = tall(u, b, q.w, q.h, s); S.glow = on ? 8 : tall(u + 0.05, b + 0.04, q.w, q.h, s) ? 4 : noise(u * 3, b * 3, s) > 0.68 ? 2 : 1; return on ? MARBLE : INK; },
-});

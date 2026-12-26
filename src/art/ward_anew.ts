@@ -227,7 +227,7 @@ function stoneSkin(px: number, py: number, pz: number, _u: number, nx: number, n
   // (a gable: plaster and beams up into its point)
   if (pz > q.e && q.wall !== ASHLAR) { S.m = q.wall; S.v = (face === 'x' ? 1.55 : 0.75) + 0.3; if (r - pz < 0.26 || pz < q.e + 0.1) { S.m = OAK; S.v -= 0.2; } }
 }
-const SKIN: Skin = { water: GLASS, mist: SLATE, floor: floorSkin, stone: stoneSkin, worked: [ASHLAR, SETT], other: (m) => T.shine(m), ripple: () => 0, sky: () => 4, head, crisp: true, fine: true, fineRim: true, clean: true };
+const SKIN: Skin = { water: GLASS, mist: SLATE, floor: floorSkin, stone: stoneSkin, worked: [ASHLAR, SETT], other: (m) => T.shine(m), ripple: () => 0, sky: () => 4, head, crisp: true, fine: true, fineRim: true };
 
 // --- what moves of the houses ---
 export const SHUT = 0, HALF = 1, LIT = 2, FOLK = 3; // (3, 4, 5: somebody stands in it)

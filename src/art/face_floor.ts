@@ -8,7 +8,6 @@ import * as A from './solid/world';
 import type { Layout } from './solid/world';
 import { h2, oct } from './solid/shapes';
 import * as K from './face_hall';
-import * as HIGH from './high_windows';
 import { FLOOR, GILT, HEROES, INK, MARBLE, PAINT, STONE, WALL } from './face_hall';
 import type { Face } from './face_hall';
 
@@ -118,26 +117,21 @@ function holes(h: Hazard): void {
 // --- laid ---
 type Pane = [number, number, number, number, number, number, number];
 const SUN = { w: 9, h: 13.5, seed: 21, cover: 0.7, fine: 24 };
-/** The day's way over the floor for each unit it falls: in the rooms; in his hall. */
-const DAY: [number, number] = [1.9, -0.6], HIS: [number, number] = [1.25, -0.52];
 export function layFaces(L0: Layout): Laid {
-  // (the day comes in low from the side, by the windows one sees and by nothing else; in his hall as it always has: its light is his fight's, act2/censor_light.gd FALL)
-  A.setLight(DAY[0], DAY[1], 8.6, -5.2, 8);
+  A.roof(8.6, undefined, 8);
   A.colours(K.STUFFS, K.STUFFS[GILT].tones, (c) => c, { second: K.STUFFS[GILT].tones });
   const rows = benches(L0), t = L0.tiles.slice();
   for (const r of rows) for (let a = r.a0; a < r.a1; a++) t[r.alongX ? r.p * L0.w + a : a * L0.w + r.p] = 1;
   const L = K.ground({ ...L0, tiles: t }), rooms = L.rooms as Room[], boss = rooms.find((r) => r.kind === 'boss')!, movers: Mover[] = [], panes: Pane[] = [], faces: { f: Face; ran?: () => void }[] = [];
-  const beyond = rooms.find((r) => r.id === 11)!, inn = (r: Room, x: number, y: number, g: number): boolean => x > r.x - g && y > r.y - g && x < r.x + r.w + g && y < r.y + r.h + g;
-  const his = (x: number, y: number): boolean => x < boss.x + boss.w + 0.02 && y < boss.y + boss.h + 0.02 && x > boss.x - 14 && y > boss.y - 14 && !inn(beyond, x, y, 0.5);
-  // (no light on the heads of the walls)
-  A.begin(L, { ...K.SKIN, aim: (x, y) => (his(x, y) ? HIS : null), within: (x, y) => his(x, y) || A.isFloor(Math.floor(x + 0.07), Math.floor(y + 0.07)) }, 1.95);
+  A.begin(L, K.SKIN, 1.95);
   K.fresh();
   for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.isTall(i, j)) A.setWall(i, j, 3.98);
   const roomAt = (x: number, y: number): Room | undefined => rooms.find((r) => x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h), inBoss = (x: number, y: number): boolean => roomAt(x, y) === boss;
   // his hall's far walls give way to the judges
   for (let j = boss.y - 8; j < boss.y + boss.h; j++) for (let i = boss.x - 8; i < boss.x + boss.w; i++) if (i >= 0 && j >= 0 && (i < boss.x || j < boss.y) && !A.isFloor(i, j)) A.setWall(i, j, A.wallHeight(i, j) ? 0.3 : 0);
   const day = (p: number, y: number, z: number, w: number, h: number, s: number, cover = 1, seen = 0): void => { panes.push([p, y, z, w, h, s, seen]); K.dayFrom(p, y, z, w, h, s, cover); };
-  const high: number[][] = []; // (the tall ones: the wall's line, the middle, its number, from where to where that wall runs)
+  /** The day laid so that its middle falls on (x, y). */
+  const dayOn = (x: number, y: number, w: number, h: number, s: number, cover = 0.72, z = 5.6): void => day(x - A.AX * (z + h / 2), y - A.AY * (z + h / 2), z, w, h, s, cover);
   A.faces((face, p, a, b) => {
     const mid = (a + b) / 2, X = face === 'y' ? mid : p, Y = face === 'y' ? p : mid, r = roomAt(X, Y);
     if (r === boss || DOORS.some((d) => face === 'x' && ab(p - d.x) < 1.5 && a >= d.y0 - 0.1 && b <= d.y1 + 0.1)) return;
@@ -147,8 +141,7 @@ export function layFaces(L0: Layout): Laid {
       const c = a + (i + 0.5) * wide, s = Math.round(c * 7 + p * 13);
       if (wide < 2.4 || DOORS.some((d) => face === 'x' && p === d.x + 1 && ab(c - (d.y0 + d.y1) / 2) < 3)) continue;
       const what = last ? (i === 0 ? 'own' : 'niche') : face === 'x' ? (h2(s, 3) < 0.8 ? 'window' : 'niche') : h2(s, 3) < 0.42 ? 'portrait' : 'niche';
-      if (what === 'window' && r && r.w >= 9) high.push([p, c, s, a, b]);
-      else if (what === 'window') { K.window(face, p, c, 0.95, 1.95, 2.72, s, 8, false); day(p, c, 0.95, 1.95, 2.72, s, 1, 1); }
+      if (what === 'window') { K.window(face, p, c, 0.95, 1.95, 2.72, s, 8, false); A.carve((x, y, zz) => { const k = (p - x) / A.AX, u = y - A.AY * k - c, v = zz - k - 0.95; return k < -0.3 ? 9 : mx(ab(u) - 1.0, -v - 0.02, v - 2.74, x - p - 0.3) * 0.5; }, [p - 6, c - 2, 0.9, p + 0.3, c + 4.4, 9], true); day(p, c, 0.95, 1.95, 2.72, s, 1, 1); }
       else if (what === 'own') niche(face, p, c, 0.7, 1.16, 1.98, 1, r?.id ?? -1, faces, true);
       else {
         // (where one great thing hung, two at a man's size, and over them a second, smaller row)
@@ -162,15 +155,6 @@ export function layFaces(L0: Layout): Laid {
       }
     }
   });
-  // THE TALL WINDOWS, side by side in one gable
-  HIGH.fresh();
-  for (let i = 0; i < high.length;) {
-    let e = i; while (e + 1 < high.length && high[e + 1][0] === high[i][0] && high[e + 1][3] === high[i][3] && high[e + 1][1] - high[e][1] < 4.2) e++;
-    const Q = high.slice(i, e + 1), [p, , , a, b] = Q[0], seeds = new Map(Q.map((q) => [q[1], q[2]]));
-    HIGH.gable({ face: 'x', p, u0: mx(a, Q[0][1] - 1.62), u1: mn(b, Q[Q.length - 1][1] + 1.62), from: 3.98, top: () => 6.7, coping: [STONE, 0.12], look: K.TALL((c) => seeds.get(c)!), panes: Q.map((q) => ({ c: q[1], z: 0.95, w: 1.95, h: 5.3 })) });
-    for (const q of Q) panes.push([p, q[1], 0.95, 1.95, 5.3, q[2], 1]);
-    i = e + 1;
-  }
   // THE BENCHES
   for (const r of rows) {
     const id = r.room, tiers = id === 4 ? (r.p > 121 ? 2 : r.p < 121 ? 4 : 3) : h2(r.p, id, 9) < 0.3 ? 3 : 2;
@@ -255,7 +239,25 @@ export function layFaces(L0: Layout): Laid {
 
   K.round(boss.x + 13, boss.y + 12.5, 11.6);
   K.judges(boss.x, boss.y, boss.x + boss.w, boss.y + boss.h);
-  K.dayFrom(boss.x - 5.5, boss.y + 4.4, 7.6, 5.4, 10.5, 27, 0.72, HIS, false); // (upon the judges alone)
+  // THE DAY from windows above the picture. In the first rooms and the hall of rows where the eye falls; elsewhere one or two to a room
+  const h4 = rooms[4];
+  day(h4.x, 128.9, 9.2, 5.2, 7.4, 3, 0.72); day(h4.x, 130.2, 4.2, 4.6, 5.2, 8, 0.72); day(h4.x, 138.6, 6.4, 4.8, 7.4, 14, 0.72);
+  dayOn(111, 180.4, 7.4, 8, 5, 0.56); dayOn(115, 175.6, 5, 5.4, 9, 0.56); dayOn(107, 187, 5, 6, 4, 0.56); dayOn(116.5, 185.5, 4.6, 6, 6, 0.56);
+  if (own) dayOn(own.f.x + 1.6, 49.9, 3.4, 5, 12, 0.6);
+  for (const r of rooms) {
+    if (r === boss || r.id === 4 || r.id === 0) continue;
+    const n = mx(1, Math.round((r.w * r.h) / 88));
+    for (let k = 0; k < n; k++) dayOn(r.x + r.w * (0.32 + 0.5 * ((k * 0.618 + h2(r.id, 2)) % 1)), r.y + r.h * ((k + 0.5) / n), 5 + 1.4 * h2(r.id, k, 4), mn(7.4, r.w * 0.46), r.id * 7 + k * 3, 0.64);
+  }
+  // (and along the passages between them, one each seven tiles or so)
+  const lit: number[][] = [];
+  for (let j = 1; j < L.h - 1; j++) for (let i = 1; i < L.w - 1; i++) {
+    if (!A.isFloor(i, j) || roomAt(i + 0.5, j + 0.5) || !(A.isFloor(i - 1, j) && A.isFloor(i + 1, j) && !A.isFloor(i - 2, j)) && !(A.isFloor(i, j - 1) && A.isFloor(i, j + 1) && !A.isFloor(i, j - 2))) continue;
+    if (lit.some(([a, b]) => hy(a - i, b - j) < 6.5)) continue;
+    lit.push([i, j]);
+    dayOn(i + 0.5, j + 0.5, 3.8, 5, i + j, 0.56);
+  }
+  K.dayFrom(boss.x - 5.5, boss.y + 4.4, 7.6, 5.4, 10.5, 27, 0.72); // (upon the judges alone)
   K.inked();
   A.seal();
   const F = SUN.fine, W = Math.round(SUN.w * F), H = Math.round(SUN.h * F), bits: number[] = [];
@@ -266,7 +268,7 @@ export function layFaces(L0: Layout): Laid {
   layFaces.told = JSON.stringify(['faces', faces.length, 'struck', done, 'clean', clean, 'live', live.size, 'runs', runs.map((r) => `${r.room}:${r.faces.length}`).join(' '), 'panes', panes.length, 'shut tiles', why]);
   return { movers, more: {
     runs, panes: panes.map((q) => q.map((v) => Math.round(v * 1000) / 1000)), own: own ? [own.f.x, own.f.y, own.f.z + 0.95 * own.f.k, own.f.d] : null, wet: [wx, wy, 5.5],
-    high: HIGH.gables, beyond: [beyond.x, beyond.y, beyond.w, beyond.h], hall: [boss.x, boss.y, boss.w, boss.h], rows: { floor: A.rowOf(FLOOR), marble: A.rowOf(MARBLE), stone: A.rowOf(STONE), ink: A.rowOf(INK) }, last: [boss.x + 13, boss.y + 12.5, 11.6],
+    rows: { floor: A.rowOf(FLOOR), marble: A.rowOf(MARBLE), stone: A.rowOf(STONE), ink: A.rowOf(INK) }, last: [boss.x + 13, boss.y + 12.5, 11.6],
     sun: { p: boss.x - 9.5, y: boss.y + 15.6, z: 7.2, w: SUN.w, h: SUN.h, W, H, bits },
     drip: faces.map((q) => [q.f.x, q.f.y, q.f.z + 0.7 * q.f.k].map((v) => Math.round(v * 100) / 100)),
   } };
