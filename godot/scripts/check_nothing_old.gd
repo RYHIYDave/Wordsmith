@@ -125,14 +125,14 @@ func run(main, hero, d: String) -> void:
 	RenderingServer.frame_post_draw.connect(_look)
 	for spec in M._arg("spec").split(",", false):
 		var q: PackedStringArray = spec.split(":")
-		await _one(int(q[0]), q[1], q[2])
+		await _one_place(int(q[0]), q[1], q[2])
 		var f := FileAccess.open("%s/%s.json" % [dir, spec.replace(":", "_")], FileAccess.WRITE)
 		f.store_string(JSON.stringify({"spec": spec, "phases": phases, "marks": marks}, "", true))
 		f.close()
 	print("NOTHINGOLD DONE")
 
 
-func _one(lv: int, card: String, cls: String) -> void:
+func _one_place(lv: int, card: String, cls: String) -> void:
 	seed(4000 + lv)
 	phases = {}
 	marks = {}
