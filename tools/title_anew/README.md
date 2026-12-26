@@ -33,7 +33,7 @@ tells for 25 real screens how large it is there, how large a dot of the still co
 
     tools/title_anew/live.py [samples] ["the pieces to draw again", e.g. "he hand"; "all"]        (python3 with zstandard besides)
     tools/title_anew/prove.py still <a still without flying leaves> [tall]  |  strip <out.png> <x,y,w,h> <times> <columns> <film=first:last:step ...>
-    tools/title_alive_film.sh <out dir>                                                           (its film, out of the running game)
+    [TITLE_MORE="--portalrun=1"] tools/title_alive_film.sh <out dir>                              (its film, out of the running game; with more switches)
 
 `life.h` is what lives in it, told by numbers: the chieftain's breath, the wind, where he looks, his lids, each finger's lift and press, the
 Warrior's weight, breath and look up, strips, scarf, fires, the burning stone. `pic1` and `pic1a` take them as `name=number`, draw one part
@@ -55,9 +55,12 @@ as the still has it.
 In the head of the file besides: the chalk stroke by stroke, how much of each place's light is fire's, the word light's and the wheel's, the
 leaves the still has in the air and their ways. MEMORY: 1.6 MB packed, four or eight pictures unpacked at a time.
 
-In the game: `godot/scripts/title_alive.gd` puts it together in a small view of its own, one dot for one, flies leaves, sparks and grit, and
-`begin()` turns the wheel; `title_light.gd` is the light that goes over into the game and hangs on the window, so that it stands while the
-scene is loaded anew. The chalk is counted by `title_anew.gd` `strokes` and kept in the save's `meta.chalk`, written only with the picture on.
+In the game: `godot/scripts/title_alive.gd` puts it together in a small view of its own, one dot for one, flies leaves, sparks and grit
+(`title_leaf.gd` draws one leaf), and `begin()` turns the wheel. `title_light.gd` is the light that comes out of it, painted in that same view: one layer
+under the stones, the name and the Warrior (BEHIND: the shafts, `WAYS`, each with its own way, breadth, strength and moment, in the six tones of
+`INKS`, torn by dust; the floor under it turns to gold), one over everything (BEFORE: the dust that closes over them at the end), and 46 leaves.
+What stands before it goes dark by `dark` in the shaders of title_alive.gd. As it covers all, the view itself is hung on the window (`take`), so that it
+stands while the scene is loaded anew; there the dust tears open round the middle of the screen. Its times: `BEGINS`, `BREAKS`, `FULL`, `OPENS`. The chalk is counted by `title_anew.gd` `strokes` and kept in the save's `meta.chalk`, written only with the picture on.
 `--titlealive=0` leaves the picture still. The check, in the running game (`--part=chalk`: four walls; `--part=film`: the film's sixteen seconds):
 
     --only=titlealive --menusanew=1 --titleanew=1 --shots=<dir> --phone=1266x585 --touch=1

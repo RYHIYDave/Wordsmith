@@ -95,7 +95,8 @@ float shaft(vec2 q) {
 // how strong the light is there, before the dust tears it
 float strong(vec2 q, float s) {
 	float x = (q.y - log(near)) / (log(far) - log(near));
-	return 1.03 - x * (1.08 - 0.70 * s) + 0.18 * (nz(vec2(q.x * 11.0, (q.y - go) * 1.5), 3.0) - 0.5);
+	// (in the hub too it is not white alone: no more than so much)
+	return min(0.92, 1.03 - x * (1.08 - 0.70 * s) + 0.18 * (nz(vec2(q.x * 11.0, (q.y - go) * 1.5), 3.0) - 0.5));
 }
 // which of its tones; 6: none of it. The dust lies in it in layers, the darker ones nearer to the eye, each torn in its own way
 int tone(vec2 q, float l) {
@@ -277,12 +278,14 @@ func burn(t: float) -> void:
 ## The leaves: thrown out of the hub, larger and faster the nearer they come.
 func _throw() -> void:
 	_air.clear()
+	var seen := Rect2(-_room.position, _room.get_viewport_rect().size)
 	for q in _leaves:
 		var r := exp(float(q[1]) + (_go - 1.93) * float(q[2]))
-		var l := float(q[3]) * r / 260.0
-		if l < 0.8 or r > 900.0:
+		var l := minf(float(q[3]) * r / 260.0, 44.0)
+		var at := HUB + Vector2(cos(q[0]), sin(q[0])) * r
+		if l < 0.8 or not seen.grow(l * 1.5).has_point(at):
 			continue
-		Leafs.one(_air, HUB + Vector2(cos(q[0]), sin(q[0])) * r, minf(l, 44.0), float(q[4]) + float(q[5]) * _go * 0.3, float(q[6]) + float(q[7]) * _go * 0.3, float(q[8]), DARK)
+		Leafs.one(_air, at, l, float(q[4]) + float(q[5]) * _go * 0.3, float(q[6]) + float(q[7]) * _go * 0.3, float(q[8]), DARK)
 	_blown.queue_redraw()
 
 
@@ -317,15 +320,13 @@ func _process(dt: float) -> void:
 		# (a new scene, or a floor being built, takes one long picture or two: it opens after the first short one, at the latest after the tenth)
 		_wait += 1
 		if _wait < 3 or (dt > 0.09 and _wait < 10):
+			_on(minf(dt, 0.05) * 1.35)
 			return
 	_t += minf(dt, 0.05)
 	var k := _t / OPENS
 	if k < 1.0:
-		_go += minf(dt, 0.05) * lerpf(2.0, 6.0, k)
-		var m: ShaderMaterial = _before.material
-		m.set_shader_parameter("go", _go)
-		m.set_shader_parameter("open", k)
-		_throw()
+		_before.material.set_shader_parameter("open", k)
+		_on(minf(dt, 0.05) * lerpf(1.35, 6.0, k))
 		return
 	if _show != null:
 		_show.queue_free()
@@ -334,6 +335,13 @@ func _process(dt: float) -> void:
 	# (the last sounds of the wheel are heard to their end)
 	if _players.values().all(func(p: AudioStreamPlayer) -> bool: return not p.playing):
 		queue_free()
+
+
+## Its dust and its leaves fly on by so much.
+func _on(by: float) -> void:
+	_go += by
+	_before.material.set_shader_parameter("go", _go)
+	_throw()
 
 
 ## A sound of the wheel's, by its file; the rolling ends as the stone falls into its place.
