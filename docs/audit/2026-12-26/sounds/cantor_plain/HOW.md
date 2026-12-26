@@ -12,3 +12,5 @@ in the table OWN of `act1/cantor_fight.gd` already and play by themselves once t
 | cantor_voice_gone | one of the four singers is silenced, two pipes go dark (was choir_silent; the four pitches of NOTES may stay) | 0.85 | 2 |
 
 HELPERS 14: at most 1.2 sounds a second in the mean; where two fall together the deeper one plays.
+
+- `cantor_ridge_1`, `_2` (1.25 s): a ridge of sand runs out over the floor, leaves with a push, thins and lies down. One for each ring of his, at -4 dB beside the bell; not for the singers' rings if three are out at once. Low and soft (centre about 500 Hz).
