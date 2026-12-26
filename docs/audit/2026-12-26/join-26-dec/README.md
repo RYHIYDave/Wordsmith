@@ -149,3 +149,18 @@ Levels 1 to 3 by the Warrior out of the pack: 21 lines, 0 wrong.
 
 After a join now, all of them: `tools/waiting_files.py`, `tools/old_files.py`, `tools/held_files.py` (each with `--check`), `tools/raw_lists.py`, `tools/roll_order.py`.
 THE FIRST CHECK OF ALL: `tools/test_page_finger.py <dir> <hero> [--seen]`: a new game with nothing but a finger, from NEW GAME to the end of the second talk.
+
+## The Fleshmancer at level 5: how hard he is (18:10 to 18:30 UTC; nothing of him was changed)
+
+Four times twelve fights: Warrior, Mage, Ranger, Gladiator, three each, without a screen; hero level 8 (the level select's for floor 5), no talents. A fall ends the fight; the rise is not counted.
+
+| hand | hero | won | length, mean (from, to) | flasks in all | worst blow, of life and shield |
+|---|---|---|---|---|---|
+| middling, sees his signs | the portal's (`--fair=5`: Flame on the first move) | 12 of 12 | 54 s (38, 79) | 1 | 29% |
+| careless, sees nothing coming | the portal's | 12 of 12 | 51 s (33, 60) | 8 | 30% |
+| middling, sees his signs | no word on any move | 12 of 12 | 95 s (80, 107) | 2 | 29% |
+| the old check's hand | the portal's | 12 of 12 | 52 s (38, 62) | | |
+
+- The five fights of the afternoon, four of them lost, had BOTH faults at once: the hand of his old fight, blind to the signs of the new one, AND a hero with no word on any move. With either one put right he is beaten every time.
+- FOR LATER: with one word on the first move he is too easy and too short (about 50 s; a big boss is meant to last 95 to 120 s, and the careless hand to lose 3 to 5 of 12). Without a word his length is right.
+- `tools/new_fights.sh ... deadly fleshmancer` plays him with his own check and the portal's hero now.
