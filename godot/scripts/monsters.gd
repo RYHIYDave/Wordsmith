@@ -10,6 +10,7 @@
 extends Node
 
 ## (THE CELL ROW'S TWO PAINTED ANEW: things_anew.gd THINGS_ANEW, off)
+const FreePlace := preload("res://scripts/free_place.gd")
 const Things := preload("res://scripts/things_anew.gd")
 const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -1259,6 +1260,10 @@ func flow_dir(at: Vector2, field = null) -> Vector2:
 			best = d + STEP_DIAG
 			b = Vector2i(q[2], q[3])
 	if b == Vector2i.ZERO:
+		# (inside a solid no way begins: to the nearest free floor, free_place.gd; over the drop nobody walks)
+		if field == null and map.walk[i] == 0 and map.tile(tx, ty) != map.PIT:
+			var out := FreePlace.near(self, at, 0.3, 3.0)
+			return (out - at).normalized() if out != Vector2.INF else Vector2.ZERO
 		return Vector2.ZERO
 	var to := Vector2(tx + b.x + 0.5, ty + b.y + 0.5) - at
 	return to.normalized() if to.length() > 1e-6 else Vector2.ZERO
@@ -1383,7 +1388,7 @@ static func plain_kinds(mdata: Dictionary) -> Dictionary:
 	return out
 
 
-func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> Monster:
+func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}, as_is := false) -> Monster:
 	if not _plain.has(kind):
 		if not CRIER_CALLS and file_plain is Dictionary and not (file_plain as Dictionary).has(kind):
 			return null
@@ -1398,7 +1403,7 @@ func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> M
 	if kind == "hushed":
 		var form := (_called + 1) % 3
 		d["figure"] = "hushed" if form == 0 else "hushed_%d" % form
-	return call_up_as(d, at, pack, face)
+	return call_up_as(d, at, pack, face, as_is or int(a1.get("bed", 0)) == 1)
 
 
 ## A plain one of `kind` made fresh, as the floor would have laid it with no words and no rank: one laid of the kind (else a plain
@@ -1521,10 +1526,14 @@ static func redrawn_lists(drawn: String) -> Variant:
 	return Anew.lists_of(drawn)
 
 
-func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster:
+## `at`: there, if a body fits there and a way leads from it to the hero, else the nearest place where that is so (free_place.gd); `as_is`: there whatever is there (one that
+## lies in its bed, one whose rules carry it).
+func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2, as_is := false) -> Monster:
 	var kind: String = d["kind"]
 	if not _defs.has(kind):
 		return null
+	if not as_is and kind != "bat":
+		at = FreePlace.set_down(self, at, float(d.get("r", _defs[kind].get("radius", 0.3))))
 	d = d.duplicate(true)
 	_called += 1
 	d["id"] = 100000 + _called
@@ -1581,7 +1590,7 @@ func summon(w: Monster) -> void:
 		tries += 1
 		var p := w.world + Vector2(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))
 		p = Vector2(floorf(p.x) + 0.5, floorf(p.y) + 0.5)
-		if p.distance_to(w.world) < 1.5 or not map.walkable(floori(p.x), floori(p.y)) or not sees(w.world, p):
+		if p.distance_to(w.world) < 1.5 or not map.walkable(floori(p.x), floori(p.y)) or not sees(w.world, p) or not FreePlace.good(self, p):
 			continue
 		var apart := true
 		for s in spots:

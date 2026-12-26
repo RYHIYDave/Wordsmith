@@ -264,6 +264,7 @@ static func _walkable_near(m, at: Vector2) -> Vector2:
 ## are made, its life and its blow as theirs; then no words, worth nothing, awake, turned to the hero, ready in `ready` s).
 static func _call_wolf(m, hero, at: Vector2, ready: float) -> void:
 	var mgr = m.mgr
+	at = preload("res://scripts/free_place.gd").set_down(mgr, at)
 	var defs: Dictionary = mgr._defs
 	if not defs.has("wolf"):
 		return

@@ -9,6 +9,7 @@
 extends RefCounted
 
 const M52 := preload("res://scripts/melds52.gd")
+const FreePlace := preload("res://scripts/free_place.gd")
 
 
 static func _n(id: String, key: String, d: float) -> float:
@@ -578,7 +579,8 @@ static func rise(words: Array, M, o) -> void:
 		o.m52["foe_end"] = M.main._foe.clock + _n("fetch", "foeBrief", 5.0) if M.main.get("_foe") != null else 0.0
 		# (it blinks to his side as it rises)
 		var side: Vector2 = h.world + Vector2(1, 0).rotated(randf() * TAU) * 1.2
-		if M.map.open_at(floori(side.x), floori(side.y)):
+		side = FreePlace.near(M, side, o.r, 1.0, side - h.world, h.world)
+		if side != Vector2.INF:
 			_tell(h, "fetch", o, "blink")
 			o.world = side
 	for id in ["wraithstep", "fetch", "macabre", "haunting"]:
@@ -599,7 +601,7 @@ static func rise(words: Array, M, o) -> void:
 			M._arrows.back()["walls"] = true
 	if words.has("bloodharvest") and h.bleed_t > 0.0:
 		# (the blood he has shed rises with it as a second, small one)
-		var two = M.call_up(o.kind, o.world + Vector2(-0.6, 0.0), o.pack_id, o.face)
+		var two = M.call_up(o.kind, FreePlace.beside(M, o, Vector2(-0.6, 0.0)), o.pack_id, o.face, {}, true)
 		if two != null:
 			two.max_life = o.max_life * _n("bloodharvest", "foeSmall", 0.4)
 			two.life = two.max_life
@@ -607,7 +609,7 @@ static func rise(words: Array, M, o) -> void:
 			two.risen = true
 			_tell(h, "bloodharvest", two, "blood")
 	if words.has("revenants"):
-		var two = M.call_up(o.kind, o.world + Vector2(0.6, 0.0), o.pack_id, o.face)
+		var two = M.call_up(o.kind, FreePlace.beside(M, o, Vector2(0.6, 0.0)), o.pack_id, o.face, {}, true)
 		if two != null:
 			two.max_life = o.max_life * 0.5
 			two.life = two.max_life

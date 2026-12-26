@@ -465,7 +465,11 @@ func wave(n: int, k: int) -> void:
 			if drawn != fig and not monsters._info.has(drawn):
 				monsters._info[drawn] = Monsters.redrawn_lists(drawn)
 			monsters._figures[fig] = BakedFigure.new(monsters._figures_dir, drawn, monsters._info)
-		var r := {"d": d, "fig": monsters._figures[fig], "at": Vector2(d["x"], d["y"]), "t": -float(d.get("after", 0.0)), "rise": float(d.get("rise", 1.0)), "r": float(d.get("rift", 0.45)), "seed": randi() % 1000000, "n": n}
+		# (its rift opens where a body fits and a way leads to the hero: free_place.gd)
+		var to_at: Vector2 = preload("res://scripts/free_place.gd").set_down(monsters, Vector2(d["x"], d["y"]), float(d.get("r", 0.3)))
+		d["x"] = to_at.x
+		d["y"] = to_at.y
+		var r := {"d": d, "fig": monsters._figures[fig], "at": to_at, "t": -float(d.get("after", 0.0)), "rise": float(d.get("rise", 1.0)), "r": float(d.get("rift", 0.45)), "seed": randi() % 1000000, "n": n}
 		if not bool(Q["switches"]["arrivals"]) or r["rise"] <= 0.0:
 			_come(r)
 		else:

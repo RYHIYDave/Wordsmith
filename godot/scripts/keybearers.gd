@@ -326,10 +326,14 @@ class Bearer extends RefCounted:
 	## the step along y.
 	func _slide(m, step: Vector2) -> void:
 		var rr := minf(m.r, 0.42)
+		var was: Vector2 = m.world
 		if m.mgr.clear(m.world.x + step.x, m.world.y, rr):
 			m.world.x += step.x
 		if m.mgr.clear(m.world.x, m.world.y + step.y, rr):
 			m.world.y += step.y
+		if m.world == was:
+			# (he may stand in a solid, every step out of it refused: free_place.gd)
+			m.world = preload("res://scripts/free_place.gd").loose(m, step.length(), rr)
 
 	## keybearers.ts carry: carried `d` tiles the way `way`, a tenth of a tile at a time, so far as the floor lets him: he
 	## stops before the first place that is no floor to walk on.

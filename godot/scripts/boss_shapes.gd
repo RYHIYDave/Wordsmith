@@ -188,7 +188,7 @@ func _cn_rise(m, hero) -> void:
 	cn["next"] = float(CN["first"])
 	m.call_line("Sing for me!", 2.0)
 	var Am = load("res://scripts/amalgam.gd")
-	var spots := _cn_spots(m)
+	var spots: Array = _cn_spots(m).map(func(p): return preload("res://scripts/free_place.gd").set_down(m.mgr, p, 0.35))
 	cn["spots"] = spots
 	var life: float = roundf(m.max_life * float(CN["life"]))
 	for p in spots:

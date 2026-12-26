@@ -11,6 +11,7 @@ const BF := preload("res://scripts/baked_figure.gd")
 const Fight := preload("res://scripts/physician_fight.gd")
 const Boards := preload("res://scripts/act2/ph_boards.gd")
 const Holes := preload("res://scripts/act2/ph_holes.gd")
+const FreePlace := preload("res://scripts/free_place.gd")
 const THINGS := "res://assets/fx/physician_fight_things"
 const BED_TOP := 22.0
 const CitySmall := preload("res://scripts/city_small.gd")
@@ -531,11 +532,7 @@ func _woken() -> void:
 	_throw_sheet(b, f)
 
 
-## THE WAY OUT OF A BED (its iron holds whoever is in it: one set down in it never came off it): over its long side, onto the floor beside it, a place where a body
-## fits and from where there is a way to the hero, so never the gap behind a row. {lies: where he lies, his floor point as he is painted (act2/patient.gd bedPlace: half a
-## tile beside its middle); f: over which side; stands: where he stands}. `going`: which way he means to go: over that side first (over the other he had to come back round
-## the bed); where it is all one, the side towards us, where all of it is seen; else the other; else its foot.
-const LIES := 0.51
+## The way out of bed `b` for who means to go `going` (free_place.gd out_of_bed): over the side towards us first, where all of it is seen. `walks`: his first steps are traced.
 const UP_RATE := 2.3
 ## (those getting up as the Physician's: over the bed's iron, not behind it, till their feet are on the floor)
 var _risen: Array = []
@@ -546,47 +543,8 @@ func way_out(b: Dictionary, going: Vector2, walks := false) -> Dictionary:
 	var side: Vector2 = along.orthogonal()
 	if side.x + side.y < 0.0:
 		side = -side
-	if side.dot(going) < -0.2 * going.length():
-		side = -side
-	var near := {}
-	for s in [side, -side]:
-		var found := false
-		for down in [0.0, 0.3, 0.6, 0.9, -0.3]:
-			for off in [0.87, 1.0, 1.15, 1.3, 1.5]:
-				var p: Vector2 = at + s * off + along * down
-				if found or not _free_floor(p):
-					continue
-				found = true
-				var out := {"lies": at + s * LIES, "f": s, "stands": p}
-				if not walks or _walks_off(p, at):
-					return out
-				if near.is_empty():
-					near = out
-	if not near.is_empty():
-		return near
-	for r in [1.5, 1.8, 2.2, 2.7, 3.3]:
-		for k in 16:
-			var p: Vector2 = at + along.rotated((k / 2 + k % 2) * (1.0 if k % 2 else -1.0) * TAU / 16.0) * r
-			if _free_floor(p):
-				return {"lies": at + side * LIES, "f": side, "stands": p}
-	return {"lies": at + side * LIES, "f": side, "stands": m.world}
-
-
-## His first three seconds on foot from `p` to the hero, as the floor's ways lead: do they take him off from his bed (`at`), and not back over it?
-func _walks_off(p: Vector2, at: Vector2) -> bool:
-	for i in 24:
-		var to_: Vector2 = _hero.world - p
-		if to_.length() < 1.4:
-			return true
-		p = m.mgr.map.slide(p, 0.3, (to_.normalized() if to_.length() < 2.5 else m.mgr.flow_dir(p)) * 0.1)
-		if p.distance_to(at) < 0.75:
-			return false
-	return p.distance_to(at) > 2.2
-
-
-## A body fits here, on a floor that is joined to where the hero is.
-func _free_floor(p: Vector2) -> bool:
-	return m.mgr.clear(p.x, p.y, 0.32) and (m.mgr.flow_dir(p) != Vector2.ZERO or p.distance_to(_hero.world) < 1.5)
+	var out: Dictionary = FreePlace.out_of_bed(m.mgr, at, along, side, going, walks)
+	return out if not out.is_empty() else {"lies": at + side * FreePlace.LIES, "f": side, "stands": m.world}
 
 
 ## His sheet, thrown off: up over the bed's foot, turning, and down on the open boards before it, where it goes out.
