@@ -26,7 +26,7 @@ const SWINGS_LESS := 3
 const STUNG := 3
 const FIRST_BY := 6.0
 const LATE := 8.0
-const SURELY := 9.0
+const SURELY := 8.0
 ## (on his two hands: when he calls his ring, when he shakes the one hand off, seconds)
 const RING_BY := 4.0
 const SHAKES_BY := 8.0
@@ -457,7 +457,7 @@ func _stops(m, hero) -> bool:
 		return not m.mgr.clear(m.world.x + w8.x * (on + 1.9), m.world.y + w8.y * (on + 1.9), 0.5)
 	var to: Vector2 = hero.world - (m.world + w8 * on)
 	var near: float = LEAPS[1] - 1.2 if phase == 2 else NEAR + 0.3
-	return to.length() < near or absf(w8.angle_to(to)) > 0.6 or not m.mgr.clear(m.world.x + w8.x * (on + 1.9), m.world.y + w8.y * (on + 1.9), 0.5) or bid == "" and _far_off(m, hero) != ""
+	return to.length() < near or absf(w8.angle_to(to)) > 0.6 or not m.mgr.clear(m.world.x + w8.x * (on + 1.9), m.world.y + w8.y * (on + 1.9), 0.5) or bid == "" and (_far_off(m, hero) != "" or phase <= 1 and not thrown and in_act > SURELY and _throw_due())
 
 
 ## AFTER EVERY SECOND OR THIRD ATTACK HE IS SOMEWHERE ELSE: down through one of his dead; or he hauls himself off over the floor, back toward the middle of his hall: which way, and how far.
@@ -656,6 +656,9 @@ func _stands(m, hero) -> void:
 	var goes := false
 	if home.is_empty() and food.is_empty() and bid in ["", "swing", "throw", "leap"]:
 		goes = d > LEAPS[1] - 0.8 or not sees if phase == 2 else d > NEAR + (1.3 if bid == "throw" or bid == "" and _throws_now(4.0) else 0.0) or not sees
+	# (his first throw is due: he does not set off again before it)
+	if goes and bid == "" and phase <= 1 and not thrown and in_act > SURELY and _throw_due():
+		goes = false
 	# (the rib comes to his hand from wherever it is; the cords run from it, before him or beside him)
 	if m._cd <= 0.0 and (not home.is_empty() or not food.is_empty()) and (food.is_empty() or absf(w8.angle_to(to)) < 1.2):
 		if food.is_empty():
@@ -674,7 +677,7 @@ func _stands(m, hero) -> void:
 			# (one who has kept off for a while, or nothing has come of it: he goes round no more, but turns to him and leaps as far as it goes)
 			if goes and bid == "" and (_idles() or d < LEAPS[1] + 4.8 and far_for > 2.5 and _clock - _short > 3.0):
 				goes = false
-		elif bid == "" and not (not thrown and _throw_due() and (d < 5.0 or in_act > SURELY)) and _greater(m, hero, to, d, turn):
+		elif bid == "" and not (not thrown and _throw_due() and (d < 5.0 or in_act > SURELY - 1.0)) and _greater(m, hero, to, d, turn):
 			return
 		elif bid in ["", "swing", "throw"]:
 			var s := seen(hero.world + hv * 0.35)
