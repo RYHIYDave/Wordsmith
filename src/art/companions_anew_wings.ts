@@ -27,11 +27,11 @@ const INKS = ramp7('#0c0a24', '#141230', '#1e1a3c', '#2c284e', '#46426a', '#7a78
 interface Hang { P: WingPose; arm: number; hand: number; tip: number; bow: number }
 const LAG = { hawk: [0.045, 0.09], bat: [0.035, 0.07] } as const;
 /** Its body stands up on the air this much as it hovers (degrees). */
-const STAND_UP = { hawk: 8, bat: 10 } as const;
+const STAND_UP = { hawk: 8, bat: 14 } as const;
 /** It leans this much to the side he who looks stands on: the backs of both wings are seen, or their undersides as they rise (degrees). */
 const LEAN = { hawk: 22, bat: 20 } as const;
 
-export function hangOf(k: 'hawk' | 'bat', which: string, t: number, eyeR: number): Hang {
+export function hangOf(k: 'hawk' | 'bat', which: string, t: number, eyeR: number, away: boolean): Hang {
   // (a moment before the blow's first is a moment of its stand)
   const at = (tt: number): WingPose => (which === 'attack' && tt < 0 ? wingPose(k, 'stand', tt) : wingPose(k, which, tt));
   const P0 = at(t), P1 = at(t - LAG[k][0]), P2 = at(t - LAG[k][1]);
@@ -42,10 +42,11 @@ export function hangOf(k: 'hawk' | 'bat', which: string, t: number, eyeR: number
   const up = STAND_UP[k];
   P.pitch = P0.pitch - up * hover;
   // (the head is held up and level whatever the body does)
-  P.hp = (which === 'attack' ? P0.hp : P0.hp - (k === 'hawk' ? 16 : 14)) + up * 0.72 * hover;
+  P.hp = (which === 'attack' ? P0.hp : P0.hp - (k === 'hawk' ? 16 : 26)) + up * 0.72 * hover;
   P.yaw = (which === 'walk' ? 0 : -14 * hover) * eyeR;
   P.roll = P0.roll * eyeR + LEAN[k] * eyeR * (which === 'attack' ? hover : 1);
-  P.hy = P0.hy * eyeR;
+  // (flying away from him who looks, it looks round to him: its hook is seen from behind too)
+  P.hy = (P0.hy * 0.8 - (away ? (which === 'attack' ? 30 * hover : 30) : 0)) * eyeR;
   const lift = (q: WingPose): number => q.lift[0];
   // (its beats are deeper than the old ones: a wing goes from well over its back to under its breast)
   const deep = which === 'attack' ? mix1(0.7, 1.35, hover) : 1.35, mid = 14;
@@ -69,7 +70,7 @@ export function hawkAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
   const F = B([1, 0, 0]), L = B([0, 1, 0]), U = B([0, 0, 1]);
 
   // ---- THE BODY: a deep breast, tapering to the root of the tail; brown over it, cream under it ----
-  const coat = b.stuff({ ramp: BROWN, steps: FIVE, whole: 5, lift: 0.05, edge: true, seam: 1.2, paint: (_u, v, t) => (Math.min(v, 1 - v) * 2 > 0.47 ? [cream, t] : 0) });
+  const coat = b.stuff({ ramp: BROWN, steps: FIVE, whole: 5, lift: 0.05, edge: true, seam: 1.2, paint: (u, v, t) => (Math.min(v, 1 - v) * 2 > (u > 0.6 ? 0.64 : 0.47) ? [cream, t] : 0) });
   const cut = (x: number, z: number, w: number, up: number, dn: number): V3[] => cutRing({ c: W([x, 0, z]), w, up, dn }, L, U, 10);
   b.loft('body', coat, [cut(-7.4, 0.4, 1.3, 0.9, 1.0), cut(-4.6, 0.2, 2.5, 1.8, 2.3), cut(-1.2, 0, 3.5, 2.6, 3.7), cut(2.2, 0.2, 3.7, 2.8, 4.0), cut(4.8, 1.1, 3.3, 2.9, 3.4), cut(6.4, 2.0, 2.9, 2.6, 2.8), cut(7.6, 2.8, 2.2, 2.0, 2.2)], { cap: [true, true] });
 
@@ -137,7 +138,7 @@ export function hawkAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
 
   // ---- THE HEAD: flat crown, a hard brow that juts over the eye, a yellow cere, a great hook ----
   const hc = W([8.0, 0, 3.7]);
-  const hf = B(turn([1, 0, 0], P.hy, P.hp, 0)), hl2 = norm(cross(U, hf), L), hu = cross(hf, hl2);
+  const hf = B(turn([1, 0, 0], P.hy, P.hp, 0)), hl2 = norm(cross(turn([0, 0, 1], P.yaw, P.pitch, P.roll * 0.25), hf), L), hu = cross(hf, hl2);
   const H = (x: number, y: number, z: number): V3 => sum(hc, mul(hf, x), mul(hl2, y), mul(hu, z));
   const skull = b.stuff({ ramp: BROWN, steps: FIVE, whole: 4, lift: 0.05, edge: true, paint: (u, v, t) => { const d = Math.min(v, 1 - v) * 2; return d > (u > 0.55 ? 0.42 : 0.62) ? [cream, t] : [flightT, t]; } });
   const hq = (x: number, z: number, w: number, up: number, dn: number): V3[] => cutRing({ c: H(x, 0, z), w, up, dn, sq: 1.15 }, hl2, hu, 10);
@@ -215,7 +216,7 @@ export function batAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
   }
   // ---- THE HEAD: a round skull, a short fox's snout, dark round eyes with a light in them; the ears as large as the head ----
   const hc = W([5.9, 0, 2.5]);
-  const hf = B(turn([1, 0, 0], P.hy, P.hp, 0)), hl2 = norm(cross(U, hf), L), hu = cross(hf, hl2);
+  const hf = B(turn([1, 0, 0], P.hy, P.hp, 0)), hl2 = norm(cross(turn([0, 0, 1], P.yaw, P.pitch, P.roll * 0.25), hf), L), hu = cross(hf, hl2);
   const H = (x: number, y: number, z: number): V3 => sum(hc, mul(hf, x * 1.14), mul(hl2, y * 1.14), mul(hu, z * 1.14));
   const hq = (x: number, z: number, w: number, up: number, dn: number): V3[] => cutRing({ c: H(x, 0, z), w: w * 1.14, up: up * 1.14, dn: dn * 1.14 }, hl2, hu, 10);
   b.loft('head', fur, [hq(-2.4, 0, 1.8, 1.7, 1.7), hq(-1.0, 0.1, 2.7, 2.5, 2.4), hq(0.8, 0, 2.7, 2.4, 2.3), hq(2.0, -0.5, 1.8, 1.4, 1.5), hq(3.7, -0.9, 1.2, 0.95, 1.0)], { cap: [true, true], dk: () => 0.05 });
@@ -231,7 +232,7 @@ export function batAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
   for (const s of [1, -1]) {
     const way = norm(sum(mul(hu, 1), mul(hl2, s * 0.52), mul(hf, -0.05 - 0.5 * P.ears))), root = H(-0.5, s * 1.6, 1.6), tip = add(root, mul(way, 7.6));
     const side = squareTo(hl2, way), mid = add(root, mul(way, 3.6));
-    const inn = add(root, mul(side, -s * 1.4)), out = sum(root, mul(side, s * 1.7), mul(hu, -0.5)), io = add(mid, mul(side, -s * 1.8)), oo = add(mid, mul(side, s * 2.2)), bk = sum(mid, mul(hf, -1.1));
+    const inn = add(root, mul(side, -s * 1.4)), out = sum(root, mul(side, s * 1.7), mul(hu, -0.5)), io = add(mid, mul(side, -s * 1.8)), oo = add(mid, mul(side, s * 2.2)), bk = sum(mid, mul(hf, -2.6));
     const e = `ear${s}`;
     b.quad(e, earIn, inn, out, oo, io, 0, fur); b.tri(e, earIn, io, oo, tip, 0, fur);
     b.tri(`earb${s}`, fur, inn, io, bk, 0.04, fur); b.tri(`earb${s}`, fur, io, tip, bk, 0.04, fur); b.tri(`earb${s}`, fur, oo, out, bk, 0.02, fur); b.tri(`earb${s}`, fur, tip, oo, bk, 0.02, fur);

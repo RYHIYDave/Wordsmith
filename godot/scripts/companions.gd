@@ -22,6 +22,31 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const DIR := "res://assets/companions"
 const GROUPS := ["hunt", "wild"]
 
+## THE SIX PAINTED ANEW beside the Ranger's new paint (src/art/companions_anew.ts, tools/godot_companions_anew.ts), OFF: with it on each is drawn from
+## `<kind>_anew`, four true sides and none mirrored, in the same lists at the same moments (companions.json, read for both), over a shade of its own
+## shape, and its picture stands on the button it is picked with. No rule asks for it. `--animalsanew=1` on for a run (main.gd); on the test page with
+## the heroes' new paint.
+static var COMPANIONS_ANEW := false
+static var _anew := {}
+static var _icons: Texture2D = null
+
+
+## What goes with the new pictures: {shade: {kind: {long, wide, dark, bite}}, icon, icons}.
+static func anew() -> Dictionary:
+	if _anew.is_empty():
+		_anew = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/companions_anew.json"))
+	return _anew
+
+
+## A kind's icon: [the sheet, its place on it]; empty with the switch off.
+static func icon(kind: String) -> Array:
+	if not COMPANIONS_ANEW or not anew()["icons"].has(kind):
+		return []
+	if _icons == null:
+		_icons = load(DIR + "/companions_anew_icons.png")
+	var s := float(anew()["icon"])
+	return [_icons, Rect2(s * (anew()["icons"] as Array).find(kind), 0, s, s)]
+
 var main
 var hero
 var D := {}
@@ -37,9 +62,10 @@ func _ready() -> void:
 
 
 func _art(kind: String):
-	if not _figures.has(kind):
-		_figures[kind] = BakedFigure.new(DIR, kind, D["lists"])
-	return _figures[kind]
+	var name := kind + "_anew" if COMPANIONS_ANEW else kind
+	if not _figures.has(name):
+		_figures[name] = BakedFigure.new(DIR, name, {name: D["lists"][kind]})
+	return _figures[name]
 
 
 func _says(e: Dictionary) -> void:
@@ -381,12 +407,20 @@ func _show(p: Dictionary) -> void:
 	s.offset.y -= 0.015 * 16.0 / float(fr["scale"])
 	s.modulate = Color(1, 1, 1, come)
 	s.come = come
+	if COMPANIONS_ANEW:
+		s.shade = anew()["shade"][p["kind"]]
+		s.f = f
+		s.ahead = float((s.shade["bite"] as Array)[mini(i, (s.shade["bite"] as Array).size() - 1)]) if list == "attack" else 0.0
 
 
 ## A companion's picture, a soft shadow under it (render.ts ellipse, COMP_SHADOW), drawn behind it.
 class _PetSprite extends Sprite2D:
 	var shadow := 0.2
 	var come := 1.0
+	## (painted anew: its shade as long and as broad as it is, turned as it is turned, going before it as it bites)
+	var shade := {}
+	var f := Vector2(1, 0)
+	var ahead := 0.0
 	var _under: _Shadow
 
 	func _ready() -> void:
@@ -405,9 +439,26 @@ class _Shadow extends Node2D:
 
 	func _draw() -> void:
 		var sc: Vector2 = pet.scale
+		if not pet.shade.is_empty():
+			_long(sc)
+			return
 		var y0: float = -0.015 * 16.0 / sc.y
 		var pts := PackedVector2Array()
 		for k in 16:
 			var a := TAU * k / 16.0
 			pts.append(Vector2(cos(a) * pet.shadow * 45.2 / sc.x, y0 + sin(a) * pet.shadow * 22.6 / sc.y))
 		draw_colored_polygon(pts, Color(0, 0, 0, 0.26 * pet.come))
+
+
+	## (two of them, one in the other: soft at its edge)
+	func _long(sc: Vector2) -> void:
+		var S: Dictionary = pet.shade
+		var f: Vector2 = pet.f.normalized() if pet.f.length() > 0.01 else Vector2(1, 0)
+		var side := Vector2(-f.y, f.x)
+		for k in [1.22, 0.9]:
+			var pts := PackedVector2Array()
+			for n in 20:
+				var a := TAU * n / 20.0
+				var v: Vector2 = f * (cos(a) * float(S["long"]) * k + pet.ahead) + side * sin(a) * float(S["wide"]) * k
+				pts.append((Iso.to_screen(v.x, v.y) - Iso.to_screen(0.0, 0.0) + Vector2(0, -0.015 * 16.0)) / sc)
+			draw_colored_polygon(pts, Color(0.03, 0.02, 0.1, float(S["dark"]) * (0.45 if k > 1.0 else 0.75) * pet.come))

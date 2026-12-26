@@ -51,5 +51,5 @@ export function lock(b: Solid7, name: string, m: number, at: V3, side: V3, w: nu
 export function flap(b: Solid7, name: string, m: number, p: V3, q: V3, r: V3, back = m, dk = 0): void {
   b.tri(name, m, p, q, r, dk, back);
 }
-export { Solid7, add, cross, dot, len, lerp3, mul, norm, ramp7, sub };
+export { Solid7, add, along, cross, dot, len, lerp3, mul, norm, ramp7, sub };
 export type { V3, RGB, Stuff };

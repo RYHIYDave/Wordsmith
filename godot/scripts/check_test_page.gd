@@ -52,7 +52,7 @@ func _title():
 
 func _flags_on() -> Array:
 	return [M.OneRun.on(), M.DemonHero.on(), preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS, preload("res://scripts/cards_true.gd").CARDS_TRUE,
-		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
+		preload("res://scripts/talents_true.gd").TALENTS_TRUE, preload("res://scripts/warrior_anew.gd").ON, M.Hero.RANGER_ANEW, preload("res://scripts/companions.gd").COMPANIONS_ANEW, M.BakedHero.MAGE_ANEW, M.Hero.HERO_GLOW_BEHIND, M.Horde.HORDES,
 		preload("res://scripts/warrior_moves.gd").ON, preload("res://scripts/painted_moves.gd").ON, M.BakedHero.BRAWLER_ANEW, preload("res://scripts/heroes/tinkerer_anew.gd").ON, preload("res://scripts/swipe_true.gd").ON,
 		preload("res://scripts/attack_kit.gd").ON, preload("res://scripts/aimed.gd").SWIPE_HOLD_ALL, preload("res://scripts/hero_edge.gd").ON, preload("res://scripts/sfx.gd").CROWD_BLOWS, preload("res://scripts/heroes/six.gd").HEROES6,
 		preload("res://scripts/places_anew.gd").ON.size() == 21, preload("res://scripts/town_anew.gd").TOWN_ANEW, preload("res://scripts/things_anew.gd").THINGS_ANEW, preload("res://scripts/anew.gd").NEW_FIGHTS, preload("res://scripts/city_small.gd").CITY_SMALL_ANEW, preload("res://scripts/items_anew.gd").ON, preload("res://scripts/slate.gd").ON]

@@ -78,7 +78,7 @@ export function wolfAnew(b: Solid7, P: QuadPose): { tip: V3; paws: V3[]; mid: V3
     for (let j = 0; j < 5; j++) {
       const droop = 48 - P.tail[0] * 0.9 - j * 7, wag = P.tail[1] * (0.4 + 0.22 * j);
       const d = V(turn([-1, 0, 0], -wag, -droop, 0), -16);
-      p = add(p, mul(d, 3.7));
+      p = add(p, mul(d, 3.35));
       pts.push({ p, d });
     }
     const R = [1.5, 2.2, 3.0, 3.3, 2.7, 0.7];
