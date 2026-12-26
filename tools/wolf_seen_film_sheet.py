@@ -1,6 +1,7 @@
 # A WHOLE FILM OF THE MIST WOLF AS ONE SHEET: a picture every two seconds, as small as it is on the phone, under each its second and the three words for what one sees
 # (tools/mist_wolf_seen_film.sh made the film).
 #   python3 tools/wolf_seen_film_sheet.py <frames dir> <the film's log> <out.jpg> <title> [every]
+# Beside it, <out>.md: the same words second by second, each thing he does as it begins.
 import os, re, sys
 from PIL import Image, ImageDraw, ImageFont
 D, LOG, OUT, TITLE = sys.argv[1:5]; EVERY = float(sys.argv[5]) if len(sys.argv) > 5 else 2.0
@@ -34,4 +35,12 @@ for i, t in enumerate(ts):
     x, y = 8 + i % C * (W + 8), 84 + i // C * (H + CAP + 8)
     im.paste(Image.open(os.path.join(D, fs[round(t * 30)])).convert('RGB').crop((0, 0, 1266, 584)).resize((W, H), Image.Resampling.LANCZOS), (x, y))
     d.text((x, y + H + 4), '%d s' % round(t), font=FN(15, False), fill=SOFT); d.text((x + 52, y + H + 4), words(t), font=FN(15), fill=RED)
+at = sorted({0.0, 0.7, 2.7, *(p[0] for p in plays), *(p[0] + 0.75 for p in plays if p[1] == 'cry'), *(p[0] + 1.75 for p in plays if p[1] == 'cry'), *(p[0] + 0.9 for p in plays if p[1] == 'ring'), end + 0.03, end + 1.3, end + 3.0, end + 3.8})
+at = [t for t in at if t < long_ and not (t > end + 0.03 and any(abs(t - p[0]) < 0.01 for p in plays))]
+said = []
+for t in at:
+    w = words(t + 0.03)
+    if w == 'eyes circle me' and any(p[1] == 'fall' and 0 <= t - p[0] for p in plays[-1:]): continue
+    if not said or said[-1][1] != w: said.append((t, w))
+open(OUT.rsplit('.', 1)[0] + '.md', 'w').write(f'# {TITLE}: SECOND BY SECOND\n\nThe fight {S[1]} s: {S[2]}.\n\n| second | what one sees |\n|---|---|\n' + ''.join(f'| {t:.1f} | {w} |\n' for t, w in said))
 im.save(OUT, quality=86); print(OUT, im.size, os.path.getsize(OUT) // 1024, 'KB')

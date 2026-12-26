@@ -29,7 +29,8 @@ void fragment() {
 		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
 		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
 	}
-	COLOR = vec4(c, 1.0);
+	// (a block of ice behind which somebody stands thins: snow/wolf_ice.gd Block)
+	COLOR = vec4(c, COLOR.a);
 }
 """
 

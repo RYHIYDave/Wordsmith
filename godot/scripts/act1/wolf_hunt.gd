@@ -918,7 +918,7 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 			_arc += PACE["run"] * dt / maxf(2.0, far)
 			if _in_the_ribs(m, hero):
 				return
-			if _arc > float(BY["arc"]) * (0.75 + _late) and far > 3.2 and _clear_to(m, hero.world):
+			if _arc > float(BY["arc"]) * (0.60 + _late) and far > 3.2 and _clear_to(m, hero.world):
 				_phase = "in"
 				_in_for = 0.0
 				_set_in = false

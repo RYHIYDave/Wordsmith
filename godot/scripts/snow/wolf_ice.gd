@@ -722,6 +722,21 @@ class Block extends Node2D:
 	func stands() -> bool:
 		return state == "stands"
 
+	## Does somebody stand behind it: the hero's breast, or his own head, breast or haunches?
+	func _hides() -> bool:
+		var B := box()
+		var h = ice.hero
+		if is_instance_valid(h) and h.position.y < position.y - 3.0 and B.has_point(h.position - Vector2(0, 30)):
+			return true
+		# (what he is about to leap through stands whole till he does)
+		if not is_instance_valid(m) or m.dead or fight.gone() or fight.now == "smash" or m.position.y > position.y - 3.0 or m._sprite == null or not m._sprite.visible:
+			return false
+		var f := Iso.to_screen(m.face.x, m.face.y).normalized()
+		for k in [66.0, 24.0, -30.0]:
+			if B.has_point(m.position + f * k - Vector2(0, 44.0 + fight.lift_alive(m))):
+				return true
+		return false
+
 	## (what of the picture it covers, where it stands)
 	func box() -> Rect2:
 		var c: Array = ice.lake.land["ice"][kind]
@@ -753,6 +768,8 @@ class Block extends Node2D:
 				if t >= COMES:
 					_strikes()
 			"stands":
+				# (whoever is behind it, the wolf or the hero, is not to be lost there: it thins)
+				pic.modulate.a = move_toward(pic.modulate.a, 0.34 if _hides() else 1.0, dt * 4.0)
 				_shook = maxf(0.0, _shook - dt)
 				pic.position = Vector2(roundf(2.0 * sin(t * 70.0)) if _shook > 0.0 else 0.0, 0)
 				if t > stays:
