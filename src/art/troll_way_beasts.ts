@@ -137,12 +137,12 @@ const eyes = (L: V[], r: number): Part => ({ n: 'eye', m: EYE, glow: (s, u, h) =
 /** `seat`: how high the stone is that it sits on (0: it is on the ground); `look`: where its face goes. */
 export type MonkeyPose = { hip: V; chest: V; head: V; look: V; hands: [V, V]; feet: [V, V]; tail: V[]; holds: 'skull' | 'coal' | 'fruit' | ''; jaw: number; elbow: [V, V]; seat: number };
 const up1 = (v: V, h: number): V => [v[0], v[1], v[2] + h];
-/** ON ITS HAUNCHES ON SOMETHING HIGH, one long arm hanging, a skull in the other hand on its knee; `turn`: which way it has turned its head (over 0: to its left). */
+/** ON ITS HAUNCHES ON SOMETHING HIGH, one long arm hanging, a skull on the other hand, about to be thrown; `turn`: which way it has turned its head (over 0: to its left). */
 export function monkeySits(turn = 0.5, seat = 0.5): MonkeyPose {
   // (the arm toward us hangs, the other holds: which is which goes with the way it looks)
   const q = turn > 0 ? 1 : -1, o = (v: V): V => up1([v[0], v[1] * q, v[2]], seat), two = (near: V, far: V): [V, V] => (q > 0 ? [near, far] : [far, near]);
   return {
-    hip: o([-0.16, 0, 0.17]), chest: o([0.0, 0.0, 0.5]), head: o([0.13, 0.04, 0.9]), look: [1, turn, 0.16], hands: two(o([0.06, 0.47, -0.36]), o([0.38, -0.3, 0.38])), elbow: two([-0.5, 0.9 * q, 0], [-0.3, -0.9 * q, -0.4]),
+    hip: o([-0.16, 0, 0.17]), chest: o([0.0, 0.0, 0.5]), head: o([0.13, 0.04, 0.9]), look: [1, turn, 0.16], hands: two(o([0.06, 0.47, -0.36]), o([0.36, -0.56, 0.5])), elbow: two([-0.5, 0.9 * q, 0], [0.2, -0.9 * q, -0.9]),
     feet: [o([0.17, 0.2 * q, 0.02]), o([0.15, -0.2 * q, 0.02])].sort((a, b) => b[1] - a[1]) as [V, V],
     tail: [[-0.26, 0, 0.1], [-0.5, 0.02, -0.1], [-0.82, 0.03, -0.08], [-1.06, 0.02, 0.16], [-1.08, 0, 0.48], [-0.9, -0.02, 0.68], [-0.72, -0.02, 0.6], [-0.72, -0.01, 0.42]].map((v) => o(v as V)), holds: 'skull', jaw: 0.75, seat,
   };
@@ -162,11 +162,25 @@ export function monkey(p: MonkeyPose = monkeySits(), stone = true): Part[] {
   p.hands.forEach((f, i) => {
     const q = i ? -1 : 1, a: V = add(p.chest, [0.04, 0.155 * q, 0.05]), k = knee(a, f, 0.47, 0.48, p.elbow[i]), w = mix(k, f, 0.9), holds = !!p.holds && f[2] > p.seat + 0.1;
     out.push(flesh(`arm${i}`, [a, mix(a, k, 0.5), k, mix(k, w, 0.4), w], [0.092, 0.074, 0.056, 0.07, 0.042], FUR, undefined, 0.04));
-    if (holds) out.push(fist(`hand${i}`, f, [1, 0.2, 0], sub(k, f), 0.95, FACE));
+    if (holds && p.holds !== 'skull') out.push(fist(`hand${i}`, f, [1, 0.2, 0], sub(k, f), 0.95, FACE));
+    else if (holds) void 0;
     else { const n = norm(sub(f, k)), x = norm(cross(n, [1, 0.2, 0.1])), y = cross(x, n), R = Array.from({ length: 4 }, (_, j) => { const t = (j - 1.5) * 0.042, e = add(add(f, n, 0.05), x, t); return [e, add(add(e, n, 0.09), x, t * 0.35), add(add(add(e, n, 0.15), x, t * 0.3), y, 0.035)] as V[]; }); out.push({ n: `hand${i}`, m: FACE, v: () => -0.7, ...box([f, add(f, n, 0.2)], 0.12), f: (s, u, h) => { let e = egg(s, u, h, add(f, n, 0.02), [0.06, 0.06, 0.075]); for (const r of R) e = melt(e, run(r, [0.026, 0.023, 0.015], 0.01)(s, u, h), 0.012); return melt(e, capsule(s, u, h, f, add(add(f, x, 0.085), n, 0.07), 0.026, 0.018), 0.01); } }); }
   });
-  { const hold = p.hands[0][2] > p.hands[1][2] ? p.hands[0] : p.hands[1];
-    if (p.holds === 'skull') { const c = add(hold, [0.03, 0.0, 0.17]); out.push({ n: 'skull', m: (s, u, h) => (hy((s - c[0] - 0.15) / 0.06, (ab(u - c[1]) - 0.066) / 0.054, (h - c[2] - 0.0) / 0.06) < 1 || hy((s - c[0] - 0.17) / 0.05, (u - c[1]) / 0.022, (h - c[2] + 0.07) / 0.035) < 1 ? MAW : BONE), v: (s, u, h) => (hy((s - c[0] - 0.15) / 0.06, (ab(u - c[1]) - 0.062) / 0.045, (h - c[2]) / 0.05) < 1 ? -4 : h < c[2] - 0.11 ? -0.4 : 0.5), ...box([c], 0.25), f: (s, u, h) => { let e = melt(egg(s, u, h, c, [0.165, 0.14, 0.14]), egg(s, u, h, add(c, [0.09, 0, -0.1]), [0.09, 0.085, 0.075]), 0.04); for (const q of [-1, 1]) e = cut(e, hy(s - c[0] - 0.16, u - c[1] - 0.062 * q, h - c[2]) - 0.05, 0.01); return e; } }); } }
+  // THE SKULL IT HAS FOUND, on its open hand, its face to us: two holes for eyes, one for the nose, a row of teeth; the palm under it, the fingers up its sides
+  if (p.holds === 'skull') {
+    const hold = p.hands[0][2] > p.hands[1][2] ? p.hands[0] : p.hands[1], c = add(hold, [0, 0, 0.2]), q0 = Math.sign(p.look[1]) || 1, FW = norm([1, 0.9 * q0, 0.3]), SD = norm(cross([0, 0, 1], FW)), UP = cross(FW, SD), G = (a: number, b: number, z: number): V => add(add(add(c, FW, a), SD, b), UP, z), g3 = (s: number, u: number, h: number): V => { const d = sub([s, u, h], c); return [dot(d, FW), dot(d, SD), dot(d, UP)]; };
+    const hole = (y: number, z: number): number => mn(hy((ab(y) - 0.066) / 0.047, (z + 0.005) / 0.05), hy(y / 0.02, (z + 0.075) / 0.03)), row = (y: number, z: number): boolean => ab(z + 0.143) < 0.026 && ab(y) < 0.085;
+    out.push({ n: 'skull', m: (s, u, h) => { const [x, y, z] = g3(s, u, h); return x > 0.03 && (hole(y, z) < 1 || (row(y, z) && fr(y / 0.05 + 0.5) < 0.3)) ? MAW : row(y, z) && x > 0.03 ? TOOTH : BONE; }, v: (s, u, h) => { const [x, y, z] = g3(s, u, h); return x > 0.03 && hole(y, z) < 1 ? -4 : row(y, z) && x > 0.03 ? (fr(y / 0.05 + 0.5) < 0.3 ? -2 : 1.6) : z < -0.09 ? 0.1 : 0.9; }, ...box([c], 0.27), f: (s, u, h) => {
+      const [x, y, z] = g3(s, u, h); let e = melt(egg(x, y, z, [-0.02, 0, 0.03], [0.165, 0.148, 0.14]), egg(x, y, z, [0.055, 0, -0.105], [0.09, 0.098, 0.075]), 0.04);
+      e = melt(e, capsule(x, ab(y), z, [0.1, 0.09, -0.04], [0.02, 0.135, -0.03], 0.03, 0.026), 0.02);
+      return cut(e, mx(hy(ab(y) - 0.066, z + 0.005) - 0.046, 0.07 - x), 0.01);
+    } });
+    out.push({ n: 'hand0', m: FACE, v: () => 0.1, ...box([c, hold], 0.27), f: (s, u, h) => {
+      let e = egg(s, u, h, add(hold, [0, 0, 0.02]), [0.1, 0.1, 0.06]);
+      for (const [a, b, l] of [[0.075, 0.12, 0.0], [-0.02, 0.15, 0.02], [0.075, -0.12, 0.0], [-0.02, -0.15, 0.02]]) e = melt(e, run([add(hold, [0, 0, 0.02]), G(a, b * 0.95, -0.17), G(a - 0.03, b * 1.16, -0.085 + l), G(a - 0.05, b * 1.14, -0.02 + l)], [0.045, 0.032, 0.026, 0.016], 0.015)(s, u, h), 0.02);
+      return e;
+    } });
+  }
   // THE MANE: long straight hair, swept back from brow and cheeks in a few large locks, each to a point, pale at its tip
   const LK: { P: V[]; r: number }[] = [
     { P: [H(-0.07, 0.01, 0.035), H(-0.2, 0.02, 0.045), H(-0.5, 0.06, 0.05)], r: 0.08 }, { P: [H(-0.08, 0.06, 0.05), H(-0.2, 0.145, 0.03), H(-0.42, 0.235, -0.15)], r: 0.066 }, { P: [H(-0.08, -0.06, 0.05), H(-0.2, -0.145, 0.03), H(-0.42, -0.235, -0.15)], r: 0.066 },
