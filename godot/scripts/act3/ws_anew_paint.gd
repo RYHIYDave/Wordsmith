@@ -15,6 +15,7 @@ const AN := preload("res://scripts/act3/wsboss_anew.gd")
 const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 const Sail := preload("res://scripts/act3/ws_anew_sail.gd")
+const Forge := preload("res://scripts/act3/ws_anew_forge.gd")
 const Hall := preload("res://scripts/act3/ws_hall.gd")
 const RIME := Color("#a8d0f4")
 const ROTTEN := Color("#34601c")
@@ -79,10 +80,10 @@ static func hand(m, list: String, t: float) -> Vector2:
 	return K.at(m.world) + AN.spun(Vector3(q[0], q[1], q[2]), m)
 
 
-static func shade_hand(m, t: float, right := false) -> Vector2:
-	var L: Array = AN.bones("shade_hands")
+static func shade_hand(m, t: float, right := false, shoulder := false) -> Vector2:
+	var L: Array = AN.bones("shade_hands_high" if m.h2 != null and int(m.h2.a1.get("high", 0)) != 0 else "shade_hands")
 	var q: Array = L[clampi(roundi(t * 30.0), 0, L.size() - 1)]
-	var i := 3 if right else 0
+	var i := 9 if shoulder else 3 if right else 0
 	var z: float = AN.SHADE_SIZE
 	return K.at(m.world) + AN.spun(Vector3(q[6] + (q[i] - q[6]) * z - 52.0, q[7] + (q[i + 1] - q[7]) * z - 10.0, q[i + 2] * z + 24.0), m)
 
@@ -91,19 +92,6 @@ static func shade_hand(m, t: float, right := false) -> Vector2:
 static func _old(g, L: Array, cols: Array, hot: float, grow: float, a := 1.0, heave := 0.0) -> void:
 	if not AF.own():
 		g.plates(L, cols, hot, grow, a, heave)
-
-
-## Where his shade's word stands: a head's width beside its raised hand, on the side away from its head, never before its face, whichever way it is turned.
-static func its_word(m, t: float) -> Vector2:
-	var h := shade_hand(m, t)
-	var face: Vector2 = K.at(m.world) + AN.spun(Vector3(-52.0, -10.0, 186.0), m)
-	var staff := shade_hand(m, t, true)
-	var d := h.x - face.x
-	var way := signf(d) if absf(d) > 14.0 else (1.0 if staff.x <= face.x else -1.0)
-	var x := h.x + way * 34.0
-	if (x - face.x) * way < 58.0:
-		x = face.x + way * 58.0
-	return Vector2(x, h.y - 14.0)
 
 
 ## THE DEAD BOAR'S ASH: its whole shape in grey, till the wind takes it over the rim in two seconds, the curve of its tusks last; its shade on the floor goes with it.
@@ -323,6 +311,7 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 			if v > 0.0 and v < 1.3:
 				AF.wave(m.world, RING_OUT * v, 1.0)
 		"meld":
+			Forge.floor_(P, null, m, t)
 			# (FROSTBITE: while its words hang one sees already where the gale will not reach: the round about him, its edge gold; all the rest of the floor grows cold. Whoever strikes from afar has the time to run in)
 			if m.h2.meld_of() == "frostbite" and t > float(AR.MELD["its"][1]) - 0.3:
 				_calm(m.world, (t - float(AR.MELD["its"][1]) + 0.3) / (float(AR.MELD["slam"]) + float(WS.A("FROSTBITE")["gale"][0]) - float(AR.MELD["its"][1]) + 0.3))
@@ -747,7 +736,9 @@ static func standing(P, p: Dictionary) -> void:
 		"burst":
 			# (the meld gone off in his own hands)
 			var L: Array = WS.D()["melds"][str(p["meld"])]["words"]
-			var q := o + Vector2(0, -34)
+			# (from where he held it: the splinters of both signs, ws_anew_forge.gd)
+			var q: Vector2 = o + p.get("held", Vector2(0, -34))
+			Forge.apart(S, str(p["meld"]), q, o.y + 50.0, t)
 			S.light(o, 330.0, str(L[0]), 1.1 * c01(1.0 - t / 0.5))
 			S.light(o, 240.0, str(L[1]), 0.9 * c01(1.0 - t / 0.8))
 			for i in 2:
@@ -760,6 +751,7 @@ static func standing(P, p: Dictionary) -> void:
 					Sail.burn(S, kind, p["spill"], p["lit"], t, 0.85, 190.0, Vector2(0.8, 0.2), 5.0)
 			S.smoke(q, Vector2(90 + 120 * t, 54 + 60 * t), (K.LIGHT[str(L[1])] as Color).lerp(Color.WHITE, 0.45), 1.1 * c01(1.0 - t / dur), o.y + 5.0)
 		"eruption", "hailstorm", "thunder", "avalanche", "scald", "blight", "fumes", "wildfire", "frostbite", "contagion":
+			Forge.born(P, S, p, name, t)
 			_meld_stand(P, S, p, name, t, o, w)
 	S.end()
 
@@ -878,16 +870,16 @@ static func _his_rune(P, S, m, id: String, t: float, o: Vector2) -> void:
 	var w0 := float(W["write"][0])
 	var w1 := float(W["write"][1])
 	var go := float(W[GOES[id][1]])
-	if t < w0:
-		return
 	var q := rune_at(m, id)
 	var dy := o.y + 46.0
 	var burn := 12 + floori(P._clock * 12.0) % 4
 	var word: String = WORDS[id]
+	# (struck once out of the saddle's iron it springs up burning to his hand: ws_anew_forge.gd)
+	if t < go and Forge.sprung(P, S, m, id, t, q, dy):
+		return
 	if t < go:
 		S.patch("light", q, Vector2(74, 64), Color(K.LIGHT[word], 0.4 * c01((t - w0) / 0.3)), 2)
-		var i := clampi(floori((t - w0) / (w1 - w0) * 12.0), 0, 11) if t < w1 else burn
-		S.thing("r_" + id, i, q, dy, 1.0, 1.0, 1.0 + (0.12 * sin((t - w1) * 40.0) * c01((t - w1) * 6.0) if t > w1 else 0.0))
+		S.thing("r_" + id, burn, q, dy, 1.0, 1.0, 1.0 + (0.12 * sin((t - w1) * 40.0) * c01((t - w1) * 6.0) if t > w1 else 0.0))
 		return
 	var u := t - go
 	match id:
@@ -986,7 +978,8 @@ static func _moves_stand(P, S, p: Dictionary) -> void:
 			if t > 0.2 and t < 1.4:
 				S.light(o, 170.0, "poison", 0.75 * c01((t - 0.2) / 0.3) * c01((1.4 - t) / 0.4))
 		"meld":
-			_meld_made(P, S, m, t, o)
+			Forge.made(P, S, m, t, o)
+			Forge.floor_(P, S, m, t)
 			var hangs := float(AR.MELD["its"][1]) - 0.3
 			if m.h2.meld_of() == "frostbite" and t > hangs:
 				_wreath(S, o, float(WS.TU2("frostbite")["eye"]), 0.15 + 0.85 * c01((t - hangs) / 0.7), ck)
@@ -1068,84 +1061,6 @@ static func _sign_at(q: Array) -> Vector2:
 	var d := w - Vector2(12, 12)
 	var k := roundf((d.length() - 2.3) / 0.9)
 	return Vector2(12, 12) + d.normalized() * clampf(2.3 + 0.9 * k, 0.85, 7.7)
-
-
-## THE MELD BEING MADE: the word on his tongs, the word in his shade's hand, brought together, and driven down.
-static func _meld_made(P, S, m, t: float, o: Vector2) -> void:
-	var M: Dictionary = AR.MELD
-	var id: String = m.h2.meld_of()
-	if id == "":
-		return
-	var L: Array = WS.D()["melds"][id]["words"]
-	var list := "meldhigh" if int(m.h2.a1.get("high", 0)) != 0 else "hailstorm"
-	var q := _held(m, list, t)
-	var s := its_word(m, t)
-	var dy := o.y + 46.0
-	if t < float(M["melded"]):
-		# (hers comes first: Power is held by the shade, whoever's it is written as: a hammer is for the one who can lift it)
-		var mine := str(L[0])
-		var its := str(L[1])
-		if mine == "power":
-			mine = str(L[1])
-			its = "power"
-		var ka := c01((t - float(M["write"][0])) / 0.4)
-		var kb := c01((t - float(M["its"][0])) / 0.45)
-		var e := smoothstep(float(M["hold"][1]), float(M["meet"]), t)
-		var hang := t > float(M["hold"][0]) and t < float(M["hold"][1])
-		var hurt := c01(1.0 - (t - float(m.h2.act.get("struckAt", -9.0))) / 0.18)
-		var pulse := 1.0 + (0.1 * sin(P._clock * 26.0) if hang else 0.0) + 0.35 * hurt
-		var mid := _meets(m, list, t, q, s)
-		# (they hang, his at his hand and its at its own; then they wheel round one another, closer and faster, and meet)
-		var spin := e * e * 7.5
-		var a := mid + (q - mid).rotated(spin) * (1.0 - e)
-		var b := mid + (s - mid).rotated(spin) * (1.0 - e)
-		word(P, S, mine, a, dy, ka * pulse, hurt, t - float(M["write"][0]), 0.52, "r_")
-		word(P, S, its, b, dy - 1.0, kb, 0.0, t - float(M["its"][0]), 0.5, "q_")
-		S.light(o + Vector2((q - o).x, 0), 230.0, mine, 0.75 * ka + 0.4 * hurt)
-		S.light(o + Vector2((s - o).x * 0.8, 14), 250.0, its, 0.75 * kb)
-		if e > 0.0:
-			# (as they meet it is the brightest thing in the hall)
-			var both: Color = (K.LIGHT[mine] as Color).lerp(K.LIGHT[its], 0.5)
-			S.patch("light", mid, Vector2(210, 170) * e, Color(both, 0.62 * e), 2)
-			S.patch("light", mid, Vector2(58, 50) * e, Color(1.0, 0.95, 0.88, 1.0 * e), 2)
-			S.light(o, 460.0 * e, mine, 0.9 * e)
-	elif t < float(M["slam"]) + 0.12:
-		var c: Color = (K.LIGHT[str(L[0])] as Color).lerp(K.LIGHT[str(L[1])], 0.5)
-		# (the meld's own rune, over him; then driven down into the floor by his staff)
-		var from := _meets(m, list, float(M["meet"]), _held(m, list, float(M["meet"])), its_word(m, float(M["meet"])))
-		var dn := c01((t - float(M["slam"]) + 0.09) / 0.09)
-		var g := from.lerp(o + Vector2((stone(m, list, float(M["slam"])) - o).x * 0.8, 10.0), dn * dn)
-		S.patch("light", g, Vector2(170, 140), Color(c, 0.6), 2)
-		S.thing("m_" + id, floori(P._clock * 14.0) % 3, g, dy + 40.0, c01((float(M["slam"]) + 0.12 - t) / 0.1), 1.0, 1.0 + 0.5 * c01(1.0 - (t - float(M["melded"])) / 0.08))
-		S.light(o, 380.0, str(L[0]), 1.0)
-		S.light(o, 300.0, str(L[1]), 0.9)
-	else:
-		var k := c01(1.0 - (t - float(M["slam"]) - 0.12) / 0.8)
-		S.light(q, 360.0, str(L[0]), 0.9 * k)
-		S.light(q, 260.0, str(L[1]), 0.8 * k)
-
-
-## Where he holds the first word: off his open hand, on the side away from him.
-static func _held(m, list: String, t: float) -> Vector2:
-	var h := hand(m, list, t)
-	return h + Vector2(16.0 if h.x >= K.at(m.world).x else -16.0, -16.0)
-
-
-## Where the two meet: over his head, between him and his shade.
-static func _meets(m, _list: String, _t: float, _q: Vector2, _s: Vector2) -> Vector2:
-	return K.at(m.world) + Vector2(0, -150.0)
-
-
-## A word held up: its bare symbol, written stroke by stroke (`since` it was begun, `long` it takes), then burning. `pre`: his ("r_") or his shade's greater ("q_").
-static func word(P, S, w: String, q: Vector2, dy: float, k: float, hurt: float, since: float, long: float, pre: String) -> void:
-	if since < 0.0:
-		return
-	var id := "flame" if w == "fire" else w
-	var i := clampi(floori(since / long * 12.0), 0, 11) if since < long else 12 + floori(P._clock * 12.0) % 4
-	S.patch("light", q, Vector2(74, 64) * (1.0 if pre == "r_" else 1.5), Color(K.LIGHT[w], 0.4 * c01(since / 0.3)), 2)
-	S.thing(pre + id, i, q, dy, 1.0, 1.0, 0.8 + 0.2 * k)
-	if hurt > 0.0:
-		S.smoke(q, Vector2(40, 34) * k, Color.WHITE, hurt, dy + 1.0)
 
 
 static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2, w: Vector2) -> void:
@@ -1773,6 +1688,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	var name := str(p["a1"]).substr(7)
 	var t: float = p["t"]
 	var o := _o(p)
+	# (what a meld makes runs out of the sign his staff drove into the floor: ws_anew_forge.gd)
+	if WS.D()["melds"].has(name):
+		Forge.born_air(P, g, p, name, t, _tick(P, 16.0))
 	match name:
 		"show":
 			_moves_air(P, g, p)
@@ -1842,8 +1760,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 				g.chips(o, since / 0.45, 12, 40.0, 26.0, float(p["x"]))
 		"burst":
 			var L: Array = WS.D()["melds"][str(p["meld"])]["words"]
-			g.sparks(o + Vector2(0, -34), t / 0.6, 50, 230.0, K.OF[str(L[0])], 2.0, 0.9)
-			g.sparks(o + Vector2(0, -34), t / 0.75, 50, 200.0, K.OF[str(L[1])], 9.0, 0.9)
+			var q: Vector2 = o + p.get("held", Vector2(0, -34))
+			g.sparks(q, t / 0.6, 50, 270.0, K.OF[str(L[0])], 2.0, 0.9)
+			g.sparks(q, t / 0.75, 50, 240.0, K.OF[str(L[1])], 9.0, 0.9)
 		"slamring", "fallring", "deathring":
 			if name == "deathring":
 				g.sparks(o + Vector2(0, -30), t / 0.7, 46, 300.0, K.PINK, 3.0, 0.7)
@@ -2032,6 +1951,8 @@ static func _moves_air(P, g, p: Dictionary) -> void:
 	var t := float(m.h2.act["t"])
 	var o := K.at(m.world)
 	var tk := _tick(P, 16.0)
+	if GOES.has(id):
+		Forge.sprung_air(g, m, id, t)
 	if id == "death" and t > 1.7 and t < 2.72:
 		# (all light of the hall runs to him, over the floor and out of the air)
 		var h := o + Vector2(-4, -42)
@@ -2093,7 +2014,7 @@ static func _moves_air(P, g, p: Dictionary) -> void:
 					g.bolt(q + Vector2(70 - 140 * _h(floorf(tk / 2.0), 4.0), -820), q, 9.0, int(tk / 2.0) * 3, 3, 1.0, K.BOLT, 0.06)
 				g.sparks(q, fposmod(t * 3.0, 1.0), 14, 70.0, K.BOLT, floorf(t * 3.0))
 		"meld":
-			_meld_air(P, g, m, t, o, tk)
+			Forge.made_air(P, g, m, t, o, tk)
 
 
 ## One tile the way he looks (canvas).
@@ -2120,36 +2041,6 @@ static func _swung(g, m, list: String, t: float, from: float, to: float, cols: A
 
 static func tusk(m, t: float) -> Vector2:
 	return K.at(m.world) + _bone(m, AN.bones("tusk_gore"), t)
-
-
-static func _meld_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
-	var M: Dictionary = AR.MELD
-	var id: String = m.h2.meld_of()
-	if id == "":
-		return
-	var L: Array = WS.D()["melds"][id]["words"]
-	var list := "meldhigh" if int(m.h2.a1.get("high", 0)) != 0 else "hailstorm"
-	var q := _held(m, list, t)
-	var s := its_word(m, t)
-	var mine := str(L[1] if str(L[0]) == "power" else L[0])
-	var its := "power" if str(L[0]) == "power" else str(L[1])
-	if t < float(M["meet"]):
-		for z in [[mine, q, float(M["write"][0]), 1.0], [its, s, float(M["its"][0]), 1.45]]:
-			var u: float = t - float(z[2])
-			if u < 0.0:
-				continue
-			g.sparks(z[1], fposmod(t * 2.2 + float(z[3]), 1.0), 12, 46.0 * float(z[3]), K.OF[z[0]], floorf(t * 2.2 + float(z[3])))
-			if z[0] == "lightning":
-				for i in 2:
-					var a := i * PI + tk * 0.9
-					g.bolt(z[1] + Vector2.from_angle(a) * 22.0 * float(z[3]), z[1] + Vector2.from_angle(a + 1.0) * 24.0 * float(z[3]), 2.0, tk * 7 + i, 0, 1.0, K.BOLT, 0.4)
-		# (they pull at one another, harder and harder, while they hang)
-		if t > float(M["hold"][0]) and _h(tk, 6.0) < 0.35 + 0.5 * (t - float(M["hold"][0])):
-			g.bolt(s, q, 1.6, tk * 3, 1, 0.8, K.OF[mine if tk % 2 else its], 0.1)
-	else:
-		g.sparks(stone(m, list, 2.12), (t - float(M["melded"])) / 0.5, 40, 170.0, K.OF[its], 4.0)
-		g.sparks(stone(m, list, float(M["slam"])), (t - float(M["slam"])) / 0.55, 50, 220.0, K.OF[mine], 5.0, 0.7)
-		g.chips(stone(m, list, float(M["slam"])), (t - float(M["slam"])) / 0.7, 34, 190.0, 50.0, 7.0)
 
 
 ## CONTAGION leaps from flag to flag: an arc of real lightning out of a sick one onto the next, all along its front (`tk`: thirtieths of a second).

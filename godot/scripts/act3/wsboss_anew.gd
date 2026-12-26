@@ -293,7 +293,7 @@ static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 		return
 	art.keep_ms = KEEP_MS
 	var meld := list == "hailstorm" or list == "meldhigh"
-	var f: Dictionary = art.frame(m.face.x, m.face.y, "hailstorm" if meld else "foot", i / 2 if meld else (i / 3 if list == "foot" else floori(float(A.get("clock", 0.0)) * 5.0)) % art.count(0, "foot"), true)
+	var f: Dictionary = art.frame(m.face.x, m.face.y, list if meld else "foot", i if meld else (i / 3 if list == "foot" else floori(float(A.get("clock", 0.0)) * 5.0)) % art.count(0, "foot"), true)
 	if list == "death":
 		# (it stoops down over him, and is drawn in at his breast, thinner and smaller, till nothing of it is left)
 		var e := t - float(DIES["shade"][0])
@@ -391,6 +391,7 @@ static func hold(m) -> void:
 			sh.want("foot", v)
 		if int(m.h2.a1.get("highNext", 0)) != 0 or int(m.h2.a1.get("high", 0)) != 0:
 			m.art.want("meldhigh", here)
+			sh.want("meldhigh", here)
 		if m.life < m.max_life * 0.12:
 			m.art.want("death", here)
 		return

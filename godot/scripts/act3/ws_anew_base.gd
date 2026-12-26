@@ -215,6 +215,24 @@ uniform sampler2D ink : filter_nearest, repeat_disable; uniform vec2 hero = vec2
 void fragment() { float g = texture(TEXTURE, UV).r; if (g < 0.002) discard; vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0); float a = c.a * COLOR.a;
 	for (int i = 0; i < 2; i++) { vec2 w = i == 0 ? hero : him; if (base_y < w.y + 2.0) continue; float d = length((at - w + vec2(0.0, 27.0)) / vec2(27.0, 42.0)) + 0.18 * (n(at / vec2(5.0, 4.0)) - 0.5); a *= d < 1.0 ? 0.16 : d < 1.22 ? 0.5 : 1.0; }
 	COLOR = vec4(c.rgb * COLOR.rgb / max(g, 0.003), a); }""",
+	# A SIGN AT THE FORGE (ws_anew_forge.gd): of its splinters only those numbered from COLOR.r to COLOR.g; COLOR.b how white it is
+	"shard": NOISE + """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+void fragment() { float g = texture(TEXTURE, UV).r; if (g < 0.002) discard; vec3 q = COLOR.rgb / max(g, 0.003); vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0);
+	vec2 p = UV / TEXTURE_PIXEL_SIZE, s = vec2(p.x + 0.45 * p.y, p.y - 0.35 * p.x), b = floor(s / 8.0); s += 5.0 * vec2(h(b + 3.0), h(b + 9.0)); b = floor(s / 8.0);
+	float r = 0.001 + 0.998 * h(b + 41.0); if (r < q.x || r >= q.y) discard; vec2 f = fract(s / 8.0); float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+	c.rgb = mix(c.rgb, vec3(1.0, 0.97, 0.88), clamp(q.z + ((q.x > 0.01 || q.y < 0.99) && edge < 0.1 ? 0.22 : 0.0), 0.0, 1.0)); COLOR = vec4(c.rgb, c.a * COLOR.a); }""",
+	# WHAT THE FORGE MADE: the meld's own sign, on one side in his word's colours, on the other in his shade's, along the seam white-hot
+	"forged": NOISE + """
+uniform sampler2D ink : filter_nearest, repeat_disable; uniform vec2 mid = vec2(0.0); uniform float heat = 0.0; uniform vec4 la[5] : source_color; uniform vec4 lb[5] : source_color;
+void fragment() { float g = texture(TEXTURE, UV).r; if (g < 0.002) discard; vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0); vec2 l = floor(at - mid);
+	float m = dot(c.rgb, vec3(0.34, 0.44, 0.22)) + 0.16 * (n(vec2(l.x / 7.0, l.y / 9.0 + TIME * 7.0)) - 0.5); int i = m > 0.80 ? 4 : m > 0.60 ? 3 : m > 0.36 ? 2 : m > 0.18 ? 1 : 0;
+	float d = l.x + 0.42 * l.y + 15.0 * (n(vec2(l.y / 8.0, 3.0 - TIME * 3.0)) - 0.5); vec3 o = d < 0.0 ? la[i].rgb : lb[i].rgb; if (abs(d) < 3.0) o = mix(o, vec3(1.0, 0.96, 0.84), 0.85);
+	COLOR = vec4(mix(o, vec3(1.0, 0.98, 0.92), heat), c.a * COLOR.a); }""",
+	# A RING OF LIGHT running over the stones: torn, its front sharp, thin behind
+	"hoop": "render_mode blend_add;" + NOISE + """
+void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float d = length(q) + 0.05 * (n(at / vec2(7.0, 4.0)) - 0.5); if (d > 0.985) discard; float k = (d - 0.70) / 0.285; if (k < 0.0) discard;
+	k = k * k - 0.35 * h(at / vec2(3.0, 2.0)) * (1.0 - k); float e = floor(k * 4.0 + 0.5) / 4.0; if (e <= 0.0) discard; COLOR = vec4(mix(COLOR.rgb, vec3(1.0), e > 0.9 ? 0.45 : 0.0) * e * COLOR.a, 1.0); }""",
 	# a picture of his things: one byte a dot, its place in their list of colours
 	"ink": "uniform sampler2D ink : filter_nearest, repeat_disable; void fragment() { float g = texture(TEXTURE, UV).r; vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0); COLOR = vec4(c.rgb * COLOR.rgb / max(g, 0.003), c.a * COLOR.a); }",
 }
@@ -235,7 +253,7 @@ static func mat(name: String) -> ShaderMaterial:
 		if base == "tone":
 			var Mats = load("res://scripts/act3/ws_anew_mats.gd")
 			m.set_shader_parameter("row", (Mats.TONES[Mats.OF[name.get_slice("_", 1)][5]] as Array).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0)))
-		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade", "sick", "swept", "flood"]:
+		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade", "sick", "swept", "flood", "hoop"]:
 			m.set_shader_parameter("rim", 8.12)
 		if base == "rimlit":
 			m.set_shader_parameter("side", 1.0 if name.ends_with("_r") else -1.0)
@@ -252,7 +270,7 @@ static func mat(name: String) -> ShaderMaterial:
 				m.set_shader_parameter("hi", Color(q[3]))
 		if base == "wood":
 			m.set_shader_parameter("ink", load("res://assets/act3/ws_wood_ink.png"))
-		if base in ["ink", "ash", "cloud"]:
+		if base in ["ink", "ash", "cloud", "shard", "forged"]:
 			m.set_shader_parameter("ink", load("res://assets/act3/ws_look_ink.png"))
 		match name:
 			"jet_fire", "jet_frost":

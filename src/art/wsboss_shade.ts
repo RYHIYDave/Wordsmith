@@ -5,7 +5,9 @@
 import { Px } from '../engine/px';
 import type { RGB } from './anew_solid';
 import { ramp7 } from './anew_solid';
-import { SHADE_CANVAS, SHADE_INKS, shadeBones, shadeShapes } from './endless_boss';
+import { FOOT_OVER, SHADE_CANVAS, SHADE_INKS, footBones, footStandAt, mixLook, shadeBones, shadeShapes, shadeSolve } from './endless_boss';
+import type { Look } from './endless_boss';
+import { MELD_N, WN_MOVES, momentAt } from './wsboss_anew_moves';
 import { hash } from './kit';
 import { paintBits } from './new_mobs3';
 import type { Bit } from './new_mobs3';
@@ -23,14 +25,63 @@ NAMES.forEach((n, m) => (SHADE_INKS as unknown as Record<string, readonly string
 const h2 = (n: number): string => n.toString(16).padStart(2, '0'), code = (c: string, id: number): string => { const w = WHICH.get(c.toLowerCase()) ?? [0, 2]; return `#${h2(0xc0 | w[0])}${h2(w[1])}${h2(id)}`; };
 const c01 = (v: number): number => Math.max(0, Math.min(1, v));
 
-/** The game's seconds into a meld, on the clock of the old meld's own movement: it calls its word after his, holds it, and its blow falls half a heartbeat after his. */
-const CLOCK: readonly (readonly [number, number])[] = [[0, 0], [0.4, 0.12], [0.95, 0.64], [2.3, 0.7], [2.56, 1.19], [2.667, 1.267], [3.3, 2.3]];
-export const meldClock = (t: number): number => { let i = 0; while (i < CLOCK.length - 2 && t > CLOCK[i + 1][0]) i++; const [a, b] = [CLOCK[i], CLOCK[i + 1]]; return a[1] + (b[1] - a[1]) * c01((t - a[0]) / (b[0] - a[0])); };
-export type ShadeMove = 'foot' | 'meld' | 'end';
-export const shadeAt = (mv: ShadeMove, t: number): Skeleton => (mv === 'foot' ? shadeBones('foot', t) : mv === 'meld' ? shadeBones('meld', meldClock(t)) : shadeBones('end', t, c01(t / 0.8) ** 2 * (3 - 2 * c01(t / 0.8))));
+// === IT IS THE HAMMER ARM OF THE FORGE (wsboss_anew_moves.ts MELD_N) =========================================================================================
+// Its left fist closes on the second word high over them both; three times it brings it down on his, its whole back and both knees in it, leaning on its planted staff; then it rears back while what they made turns over
+// him, and its fist falls once more, with his staff.
+const sm = (v: number): number => { const k = c01(v); return k * k * (3 - 2 * k); };
+/** A point of the picture (his own lengths, from his floor point) in the shade's own bones. */
+const inIts = (p: V3): V3 => [(p[0] + 52) / 2.35, (p[1] + 10) / 2.35, (p[2] - 24) / 2.35];
+/** How far over his open hand the middle of his word is; how far the middle of its own is from its fist, the picture's lengths. */
+export const WORD_UP = 27, FIST_TO = 30;
+/** How far its word still stands off his as each blow lands (the picture's lengths): each drives them further into one another. */
+export const DRIVEN = [30, 17, 0] as const;
+/** Where the middle of his word is at `t`. */
+export const wordAt = (t: number, high: boolean): V3 => { const h = momentAt(WN_MOVES[high ? 'meldhigh' : 'hailstorm'], t).s.handL; return [h[0], h[1], h[2] + WORD_UP]; };
+const S_CLOSE: Look = { ...FOOT_OVER, pitch: 2, bend: 0, hunch: 6, faceUp: 20, twist: 10 };
+const S_UP: Look = { ...FOOT_OVER, pitch: -12, bend: -18, hunch: -2, faceUp: 4, twist: 30, lfp: 14, le: 24 };
+const S_DOWN: Look = { ...FOOT_OVER, pitch: 27, bend: 36, hunch: 16, faceUp: 10, twist: -30, le: 6 };
+const S_REAR: Look = { ...FOOT_OVER, pitch: -10, bend: -12, hunch: 0, faceUp: 6, twist: 6, le: 40 };
+interface ShPose { L: Look; low: number; hand: V3 }
+/** (its fist drawn up behind its head) */
+const UP_AT: V3 = [-3, 9, 91], REAR_AT: V3 = [10, 21, 72];
+function forgeAt(t: number, high: boolean): Partial<ReturnType<typeof footStandAt>> {
+  const N = MELD_N, H = N.hits, rest: ShPose = { L: FOOT_OVER, low: 4, hand: [14, 11, 40] };
+  const mix = (a: ShPose, b: ShPose, k: number): ShPose => ({ L: mixLook(a.L, b.L, k), low: a.low + (b.low - a.low) * k, hand: [a.hand[0] + (b.hand[0] - a.hand[0]) * k, a.hand[1] + (b.hand[1] - a.hand[1]) * k, a.hand[2] + (b.hand[2] - a.hand[2]) * k] });
+  // (the blow lands where his word is: its fist behind and over it)
+  const down = (i: number): ShPose => { const w = wordAt(H[i], high), q = inIts([w[0] - 12, w[1] + 2, w[2] + DRIVEN[i] * 0.86 + FIST_TO * 0.9]); return { L: mixLook(S_DOWN, S_CLOSE, high ? 0.45 : 0), low: high ? 6 : 13 + 2 * i, hand: q }; };
+  const top = (i: number): ShPose => { const k = [1, 0.72, 1.12][i]; return mix(down(Math.max(0, i - 1)), { L: S_UP, low: -3, hand: UP_AT }, k); };
+  const close: ShPose = { L: S_CLOSE, low: 1, hand: [12, 14, 84] }, two = 2 / 30;
+  // (up, and open; there it closes on the word)
+  let p = mix(rest, close, sm((t - 0.12) / 0.36));
+  p = mix(p, top(0), sm((t - 0.58) / (H[0] - two - 0.05 - 0.58)));
+  for (let i = 0; i < 3; i++) {
+    const h = H[i];
+    if (t > h - two) p = mix(top(i), down(i), Math.min(1, ((t - h + two) / two) ** 1.6));
+    // (two pictures it stays in the blow, its weight still coming; then up again)
+    if (t > h) { const on = c01((t - h) / two); p = { ...p, low: p.low + 2.5 * on, L: { ...p.L, bend: p.L.bend + 4 * on } }; if (i < 2) p = mix(p, top(i + 1), sm((t - h - two) / (H[i + 1] - two - 1 / 30 - h - two))); }
+  }
+  const rear: ShPose = { L: S_REAR, low: -1, hand: REAR_AT };
+  if (t > N.one + two) p = mix(p, rear, sm((t - N.one - two) / 0.24));
+  // (its arm goes up with his staff and comes down a picture after it)
+  const w: ShPose = { L: S_UP, low: -3, hand: UP_AT }, fall: ShPose = { L: S_DOWN, low: 15, hand: inIts([64, 4, 52]) }, s = N.slam + 1 / 30;
+  if (t > N.swing[0]) p = mix(p, w, sm((t - N.swing[0]) / (s - two - N.swing[0])));
+  if (t > s - two) p = mix(w, fall, Math.min(1, ((t - s + two) / two) ** 1.6));
+  const back = sm((t - s - 0.22) / 0.62), B0 = footStandAt(t);
+  p = mix(p, rest, back);
+  const b = footBones(p.L, p.low, t, 0) as Record<string, number>, out: Record<string, number | undefined> = { ...b, lhIn: 2, lhx: p.hand[0], lhy: p.hand[1], lhz: p.hand[2], rhIn: 2, rhx: 13, rhy: -25, rhz: 41 };
+  // (a stride wider than it stands; and into its stand and out of it without a step)
+  const wide = sm((t - 0.3) / 0.25) * (1 - back); out.lfx = b.lfx + 9 * wide; out.rfx = b.rfx - 9 * wide; out.lfy = b.lfy + 3 * wide;
+  const k = Math.max(1 - sm(t / 0.14), sm((t - s - 0.5) / 0.4));
+  if (k > 0) { const a = shadeSolve(out as never), z = shadeSolve(B0), l = (u: V3, v: V3): V3 => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k, u[2] + (v[2] - u[2]) * k], hl = l(a.handL, z.handL), hr = l(a.handR, z.handR); for (const f of Object.keys(b)) if (typeof (B0 as Record<string, number>)[f] === 'number' && !/^[lr]h/.test(f)) out[f] = (out[f] as number) + ((B0 as Record<string, number>)[f] - (out[f] as number)) * k; out.lhx = hl[0]; out.lhy = hl[1]; out.lhz = hl[2]; out.rhx = hr[0]; out.rhy = hr[1]; out.rhz = hr[2]; }
+  return out as never;
+}
+/** Whether its left hand is a fist round the word. */
+const fisted = (mv: ShadeMove, t: number): boolean => (mv === 'meld' || mv === 'meldhigh') && t > 0.34 && t < 2.5;
+export type ShadeMove = 'foot' | 'meld' | 'meldhigh' | 'end';
+export const shadeAt = (mv: ShadeMove, t: number): Skeleton => (mv === 'foot' ? shadeBones('foot', t) : mv === 'meld' || mv === 'meldhigh' ? shadeSolve(forgeAt(t, mv === 'meldhigh')) : shadeBones('end', t, c01(t / 0.8) ** 2 * (3 - 2 * c01(t / 0.8))));
 
 export function paintShade2(mv: ShadeMove, t: number, view: PaintView, lines = false): { px: Px; ax: number; ay: number } {
-  const s = shadeAt(mv, t), C = SHADE_CANVAS, st = stage(view, C.ax, C.ay, C), G = shadeShapes(st, s, t);
+  const s = shadeAt(mv, t), C = SHADE_CANVAS, st = stage(view, C.ax, C.ay, C), G = shadeShapes(st, s, t, 1, 0, fisted(mv, t));
   // (each solid painted in a colour that says what it is of, which tone, and which solid)
   const bits: Bit[] = [];
   G.bits.forEach(({ part, piece, shape: sh }, n) => {

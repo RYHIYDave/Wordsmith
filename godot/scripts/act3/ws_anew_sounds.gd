@@ -18,6 +18,9 @@ const S := {
 	"wsn_boar_gore": [["haymaker_1"], 0.8, 1.0, 0.3], "wsn_boar_stomp": [["explode_1"], 0.68, 0.0, 0.3], "wsn_boar_falls": [["golem_boulder_2"], 1.0, 1.0, 0.5],
 	"wsn_boar_slides": [["ledge_crumble_1"], 0.7, -3.0, 0.5], "wsn_turned": [["troll_hurt_2"], 0.62, 0.0, 0.5], "wsn_lands": [["explode_2"], 0.6, 0.0, 0.5],
 	# (the melds: the staff struck down, and what comes of it)
+	# (THE FORGE, till its own are made: his word springs up; his shade's fist closes on the other; three blows, each heavier; the two run together. And one blow for one word, in the saddle)
+	"wsn_word_up": [["rune_2"], 1.1, -8.0, 0.3], "wsn_word_gripped": [["rune_drive_2"], 0.8, -8.0, 0.3], "wsn_forge_1": [["anvil_1"], 0.72, -5.0, 0.1], "wsn_forge_2": [["anvil_2"], 0.66, -4.0, 0.1],
+	"wsn_forge_3": [["golem_hammer_2"], 0.8, -1.0, 0.1], "wsn_fused": [["meld_forking_1"], 0.7, -5.0, 0.5], "wsn_word_struck": [["anvil_1"], 0.85, -6.0, 0.3],
 	"wsn_meet": [["meld_implode_1"], 0.8, -4.0, 0.5], "wsn_meld_down": [["explode_2"], 0.66, 0.0, 0.5], "wsn_break": [["colossus_burst_1"], 0.75, 0.0, 0.5],
 	"wsn_eruption": [["furnace_out_2"], 0.8, -3.0, 0.7], "wsn_hailstorm": [["f12_surge_1"], 0.7, -9.0, 3.0], "wsn_bolt": [["thunder_1", "thunder_2"], 0.85, -1.0, 0.3],
 	"wsn_avalanche": [["golem_boulder_2"], 0.8, 0.0, 3.0], "wsn_sick_floor": [["ledge_crumble_2"], 0.62, -5.0, 0.9], "wsn_steam": [["furnace_out_1"], 0.75, -5.0, 3.0],

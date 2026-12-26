@@ -116,6 +116,11 @@ func run(main, hero, d: String) -> void:
 			if cam != null and M._arg("zoom") != "":
 				cam.zoom *= float(M._arg("zoom"))
 			await _poses(TODAY if M._arg("what") == "today" else ({"stills": STILLS, "beside": BESIDE}.get(M._arg("what"), NEW)))
+		"forge":
+			for c in M.get_children():
+				if c is CanvasLayer:
+					c.visible = false
+			await _forge()
 		"ailing":
 			await _ailing()
 		"sides":
@@ -198,6 +203,36 @@ func _hall() -> void:
 	for i in 3:
 		await M.get_tree().process_frame
 	await _snap("hall")
+
+
+## `--what=forge --meld=scald,thunder --word=flame`: every picture of one meld coming together, or of one word struck out of the saddle's iron, from its beginning to `--till=2.6`: <name>_<picture>.png.
+## `--off=x,y` where the hero stands from him, `--hurried=1` as he does it low on life, `--out=1` held out of reach.
+func _forge() -> void:
+	var till := 2.6 if M._arg("till") == "" else float(M._arg("till"))
+	for word in [false, true]:
+		for w in M._arg("word" if word else "meld").split(",", false):
+			var off := Vector2(3.4, 0.8)
+			if M._arg("off") != "":
+				var f := M._arg("off").split_floats(",") as PackedFloat64Array
+				off = Vector2(f[0], f[1])
+			_stand(not word, off)
+			await _calm(1.4)
+			_stand(not word, off)
+			if M._arg("hurried") != "":
+				boss.life = boss.max_life * 0.2
+			if not word:
+				boss.h2.a1["meld"] = (WS.D()["meldIds"] as Array).find(w)
+				boss.h2.a1["highNext"] = 1 if M._arg("out") != "" else 0
+			boss.h2.start_act(boss, boss.h2.acts(), WS.ix(w if word else "meld"), h)
+			var act = boss.h2.act
+			var n := 0
+			var was := -1.0
+			while is_same(boss.h2.act, act) and float(act["t"]) < till and n < 300:
+				await _snap("%s_%03d" % [w, n])
+				n += 1
+				was = act["t"]
+				await M.get_tree().process_frame
+			print("WSFORGE %s: %d pictures, to %.2f s" % [w, n, was])
 
 
 func _ailing() -> void:

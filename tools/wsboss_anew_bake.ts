@@ -21,7 +21,7 @@ const FPS: Record<string, number> = { walk: 1, attack: 30, reel: 30 };
 const LEN: Record<string, number> = { walk: 1, attack: 2, reel: 13 };
 /** His shade's lists, their pictures a second, and how many. */
 // (how it stands, whatever else he does; and the meld: godot/scripts/act3/ws_anew_shade.gd)
-const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 5, n: 24 }, hailstorm: { fps: 15, n: 50 }, death: { fps: 15, n: 20 } };
+const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 5, n: 24 }, hailstorm: { fps: 30, n: 95 }, death: { fps: 15, n: 20 }, meldhigh: { fps: 30, n: 95 } };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const want = arg('lists')?.split(',') ?? LISTS, sides = [...ORDER], CACHE = '/tmp/wn-cache';
 /** Which picture stands for picture `i` of `list`: [the list it lies in, its place there]. */
@@ -37,8 +37,9 @@ function keep(list: string, i: number): [string, number] {
   if (list === 'power' || list === 'frost') return [list, (m.strike ?? []).some(([a, h]) => t > a - 0.05 && t < h + 0.2) ? i : two];
   if (list === 'flame' || list === 'lightning' || list === 'poison') return [list, two];
   if (list === 'fall') return [list, i <= 30 || (i > 72 && i < 104) ? i : two];
-  if (list === 'meldhigh') return t < 0.6 || t > MELD_N.meet - 0.01 ? keep('hailstorm', i) : [list, two];
-  if (list === 'hailstorm') return [list, t > MELD_N.hold[0] && t < MELD_N.hold[1] - 0.12 ? two : i > 74 ? two : i];
+  // (the forge: every picture of a blow and of what it does to him, and of his own swing; else every second)
+  if (list === 'meldhigh') return t < 0.39 || t > MELD_N.same + 0.01 ? keep('hailstorm', i) : [list, blown(i) ? i : two];
+  if (list === 'hailstorm') return [list, blown(i) || i < 8 || (i >= 55 && i <= 66) ? i : i > 70 ? i - (i % 3) : two];
   if (list === 'death') {
     // (he shakes at fifteen pictures a second; crushed, every one; then his staff alone: its fire going down, standing, falling)
     const n = (u: number): number => Math.round(u * 30), end = n(END.burst + 1.2), a = n(END.staff[0]), z = n(END.staff[1] + 0.32);
@@ -46,6 +47,15 @@ function keep(list: string, i: number): [string, number] {
   }
   return [list, i];
 }
+/** Whether a blow of the forge falls about picture `i`. */
+function blown(i: number): boolean { return MELD_N.hits.some((h) => i >= Math.round(h * 30) - 1 && i <= Math.round(h * 30) + 3); }
+/** The same of his shade's lists: its blows whole; its fist going up, and down again at the end, every second or third. */
+function keepS(list: string, i: number): [string, number] {
+  if (list === 'meldhigh' && (i < 17 || i > 50)) return keepS('hailstorm', i);
+  if (list !== 'hailstorm' && list !== 'meldhigh') return [list, i];
+  return [list, i < 17 ? i - (i % 2) : i <= 48 ? i : i < 60 ? i - (i % 3) : i <= 66 ? i : i - (i % 4)];
+}
+const ownS = (list: string): number[] => [...new Set(Array.from({ length: SH[list].n }, (_, i) => keepS(list, i)).filter(([l]) => l === list).map(([, i]) => i))];
 const own = (list: string): number[] => { const n = LEN[list] ?? WN_MOVES[list].n; return [...new Set(Array.from({ length: n }, (_, i) => keep(list, i)).filter(([l]) => l === list).map(([, i]) => i))]; };
 const RUNES = (_list: string, _i: number): boolean => false;
 interface Meta { fig: string; list: string; i: number; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[] }
@@ -73,8 +83,8 @@ if (arg('worker')) {
       put('him', list, i, p, RUNES(list, i) ? [] : [{ x, y, r: 9, color: k > 0.3 && m.word ? WORDC[m.word] : '#ff5a8e', a: 0.2 }]);
     }
     const s = SH[list];
-    if (s) for (let i = 0; i < s.n; i++) {
-      const t = i / s.fps; put('shade', list, i, paintShade2(list === 'foot' ? 'foot' : list === 'death' ? 'end' : 'meld', t, view), []);
+    if (s) for (const i of ownS(list)) {
+      const t = i / s.fps; put('shade', list, i, paintShade2(list === 'foot' ? 'foot' : list === 'death' ? 'end' : list === 'meldhigh' ? 'meldhigh' : 'meld', t, view), []);
     }
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas));
@@ -84,7 +94,7 @@ if (arg('worker')) {
 const t0 = performance.now(), PAINTED = LISTS.filter((l) => WN_MOVES[l]);
 mkdirSync(CACHE, { recursive: true });
 // (the longest first, on four processes)
-const weigh = (l: string): number => own(l).length * (WN_MOVES[l].foot ? 0.5 : 1) + (SH[l]?.n ?? 0) * 0.8, queue = PAINTED.filter((l) => want.includes(l) || !existsSync(path.join(CACHE, `side-${l}.json`))).sort((a, b) => weigh(b) - weigh(a));
+const weigh = (l: string): number => own(l).length * (WN_MOVES[l].foot ? 0.5 : 1) + (SH[l] ? ownS(l).length : 0) * 0.8, queue = PAINTED.filter((l) => want.includes(l) || !existsSync(path.join(CACHE, `side-${l}.json`))).sort((a, b) => weigh(b) - weigh(a));
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let l = queue.shift(); l; l = queue.shift()) {
     const list = l;
@@ -154,7 +164,7 @@ for (const [fig, NAME, lists] of [['him', 'wsboss_anew', LISTS], ['shade', 'wsbo
     lists.forEach((l, li) => {
       const n = fig === 'shade' ? SH[l].n : (LEN[l] ?? WN_MOVES[l].n), use = new Set<number>();
       for (let i = 0; i < n; i++) {
-        const [L, q] = fig === 'shade' ? [l, i] : keep(l, i), w = where.get(`${fig === 'him' && RUNES(L, q) ? 0 : si}:${L}:${q}`);
+        const [L, q] = fig === 'shade' ? keepS(l, i) : keep(l, i), w = where.get(`${fig === 'him' && RUNES(L, q) ? 0 : si}:${L}:${q}`);
         if (!w) continue;
         at.push(si, li, i, w[0]); use.add(w[1]); lens[si][li] = i + 1;
       }

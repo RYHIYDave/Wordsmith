@@ -32,6 +32,7 @@ const WSM := preload("res://scripts/act3/ws_marks.gd")
 const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const Scene := preload("res://scripts/act3/ws_anew_scene.gd")
 const Snd := preload("res://scripts/act3/ws_anew_sounds.gd")
+const Forge := preload("res://scripts/act3/ws_anew_forge.gd")
 ## (his own lines, said over him and aloud: no generic call-outs: act1.gd start_act)
 const CALLS := {}
 ## HIS WORDS' LINES, each said as its move begins so it is heard coming (his words, 13 Nov 2026: “The attack lines are too long
@@ -468,9 +469,9 @@ func start(m, a: Dictionary, hero) -> void:
 				a1["quick"] = 0
 				if int(a1["high"]) != 0:
 					m._set_list("meldhigh", true)
-			if mi != "":
+			if mi != "" and not AR.on():
 				say_aloud(m, str(D()["lines"]["melds"][mi]), 1.8)
-	if WORD_LINES.has(id):
+	if WORD_LINES.has(id) and not AR.on():
 		say_aloud(m, str(WORD_LINES[id]), 1.6)
 	# (what the move shows while it plays: its warnings, his runes, the hammer, the spores in flight: ws_paint.gd)
 	if id in ["charge", "gore", "stomp", "power", "flame", "frost", "lightning", "poison", "meld"] or (id == "death" and AR.on()):
@@ -564,6 +565,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var fy := float(a1.get("fy", m.face.y))
 	var roll: float = m._roll() * (AR.HARM if AR.on() else 1.0)
 	var at := func(T0: float) -> bool: return t0 < T0 and t1 >= T0
+	# (HE ANEW: his one blow for one word, the staff's foot on the saddle's iron; his line begins with it)
+	if AR.on() and WORD_LINES.has(str(a["id"]).substr(7)) and at.call(Forge.RAP):
+		sound(m, "wsn_word_struck", 1.0)
+		hero.kick(2.0)
+		say_aloud(m, str(WORD_LINES[str(a["id"]).substr(7)]), 1.6)
 	match str(a["id"]):
 		"wsboss:charge":
 			var F: Dictionary = A("FALL")
@@ -643,7 +649,24 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "wsboss:slamlanes", m.world, {"fx": fx, "fy": fy, "dur": mk + float(place()["floor"]) * 2.0 / float(TU2("ring")["pace"]), "mk": mk, "lanes": lanes})
 			if AR.on():
 				var pace := (t1 - t0) / maxf(_dt, 0.0001)
-				if Snd.ends(act, "wsn_call_meld", float(AR.MELD["meet"]), t1, pace):
+				var mw := meld_of()
+				if at.call(float(M["write"][0])):
+					sound(m, "wsn_word_up", 1.0)
+				if at.call(float(M["its"][0]) + 0.17):
+					sound(m, "wsn_word_gripped", 1.0)
+				# (THE FORGE'S BLOWS: heard, felt; his line begins with the first and is over by the time what they made turns over him)
+				for i in 3:
+					if at.call(float(M["hits"][i])):
+						sound(m, "wsn_forge_%d" % (i + 1), 1.0)
+						hero.kick([2.0, 2.6, 5.0 if Forge.heavy(mw) else 4.0][i])
+						if i == 0 and mw != "":
+							say_aloud(m, str(D()["lines"]["melds"][mw]), (float(M["swing"][0]) - float(M["hits"][0]) - (float(M["hits"][1]) - float(M["hits"][0]) if _hurried(m) else 0.0)) / maxf(0.5, pace))
+						if i == 2:
+							sound(m, "wsn_fused", 1.0)
+				# (low on life he makes do with two: from the first on to the last)
+				if _hurried(m) and at.call(float(M["hits"][0]) + 2.0 / 30.0):
+					act["t"] = t1 + float(M["hits"][1]) - float(M["hits"][0])
+				if Snd.ends(act, "wsn_call_meld", float(AR.MELD["one"]), t1, pace):
 					sound(m, "wsn_call_meld", 1.0)
 				if Snd.ends(act, "wsn_meet", float(M["slam"]), t1, pace):
 					sound(m, "wsn_meet", 1.0)
@@ -862,6 +885,11 @@ func shown(m) -> Dictionary:
 
 static func own(x: float, y: float, fx: float, fy: float, a: float, b: float) -> Vector2:
 	return art_at(x, y, fx, fy, a, b)
+
+
+## (below a quarter of his life)
+func _hurried(m) -> bool:
+	return m.life < m.max_life * float(AR.MELD["low"])
 
 
 func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:

@@ -10,14 +10,17 @@ extends RefCounted
 const AN := preload("res://scripts/act3/wsboss_anew.gd")
 
 ## (as long as src/art/wsboss_anew_moves.ts MELD_N)
-const MELD := {"write": [0.1, 0.62], "up": 0.62, "its": [0.4, 0.95], "hold": [0.95, 1.95], "meet": 2.12, "melded": 2.16, "raise": [1.83, 2.12], "slam": 68.0 / 30.0, "long": 3.3}
+## THE FORGE (ws_anew_forge.gd): his word springs up; his shade's fist closes on the other; three blows (`hits`, how hard each: `force`), at the third they are one (`one`); it turns over his staff; the staff swung
+## round (`swing`: drawn back, let go) and slammed down. What can be struck out of his hands can be till the third blow, best between two (`soft`: so long after a blow a hero's own counts for less).
+const MELD := {"write": [0.04, 0.35], "its": [0.25, 0.6], "hold": [0.6, 1.5], "hits": [28.0 / 30.0, 37.0 / 30.0, 45.0 / 30.0], "force": [0.8, 0.95, 1.3], "one": 45.0 / 30.0, "swing": [1.84, 61.0 / 30.0], "slam": 63.0 / 30.0, "long": 94.0 / 30.0,
+	"soft": 0.1, "less": 0.6, "more": 1.2, "low": 0.25}
 ## (his end as long as it is painted, src/art/wsboss_anew_moves.ts END: struck; the runes run up out of him; his shade drawn in; crushed; dark; the burst; the signs out one by one; the staff falls last)
 const DEATH := {"struck": 0.3, "over": [0.3, 2.2], "shade": [1.35, 2.45], "implode": [2.45, 2.72], "dark": [2.6, 3.1], "burst": 3.1, "runes": 150, "staff": 4.85, "long": 5.9}
 const ART := {"MELD": MELD, "DEATH": DEATH}
 const TURNED := {"secs": 2.0, "life": 0.03}
 const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.7, "least": 0.0105, "most": 0.03, "quick": 1.35}
 ## (until when he turns with the hero, seconds into each move; his melds till a third of a second before the slam)
-const LOCK := {"charge": 0.96, "gore": 0.62, "stomp": 0.5, "frost": 0.78, "meld": 1.93}
+const LOCK := {"charge": 0.96, "gore": 0.62, "stomp": 0.5, "frost": 0.78, "meld": 1.77}
 const TURN := 5.2
 ## The hammer: how much quicker it follows for the third blow, and how near him the first two may come (he pulls them off himself).
 const HAMMER := {"lag": 2.1, "third": 5.0, "lock": 0.2, "off": 2.5, "near": 1.9}
@@ -189,7 +192,11 @@ static func tick(w, m, dt: float, hero) -> bool:
 	var t := float(w.act["t"])
 	if int(A.get("high", 0)) != 0 or t < float(MELD["hold"][0]) or t > float(MELD["hold"][1]):
 		return false
-	w.act["lost"] = float(w.act.get("lost", 0.0)) + lost
+	# (between two blows his grip is loosest)
+	var hard := false
+	for h in MELD["hits"]:
+		hard = hard or (t >= float(h) - 0.04 and t < float(h) + float(MELD["soft"]))
+	w.act["lost"] = float(w.act.get("lost", 0.0)) + lost * float(MELD["less"] if hard else MELD["more"])
 	if lost > 0.0:
 		w.act["struckAt"] = t
 	if OS.has_environment("WS_BLOWS") and lost > 0.0:
@@ -203,12 +210,14 @@ static func tick(w, m, dt: float, hero) -> bool:
 ## THE MELD GOES OFF IN HIS OWN HANDS.
 static func broken(w, m, hero) -> void:
 	var A: Dictionary = w.a1
+	# (the half-forged thing flies apart where he held it)
+	var held: Vector2 = load("res://scripts/act3/ws_anew_forge.gd").his(m, float(w.act["t"])) - load("res://scripts/act3/ws_anew_kit.gd").at(m.world) if w.act != null else Vector2(0, -34)
 	A["highNext"] = 1
 	A["quick"] = 1
 	A["spentNext"] = 0
 	A["brokenAt"] = float(A.get("clock", 0.0))
 	A["brokeN"] = int(A.get("brokeN", 0)) + 1
-	w.peril(m, "wsboss:burst", m.world, {"dur": 0.9, "fx": m.face.x, "fy": m.face.y, "meld": w.meld_of()})
+	w.peril(m, "wsboss:burst", m.world, {"dur": 0.9, "fx": m.face.x, "fy": m.face.y, "meld": w.meld_of(), "held": held})
 	_lose(m, float(BROKEN["life"]))
 	w.sound(m, "wsn_break", 1.0)
 	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
