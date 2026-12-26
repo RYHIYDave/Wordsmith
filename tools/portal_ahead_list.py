@@ -106,6 +106,12 @@ def main():
     with ThreadPoolExecutor(at) as pool:
         got = list(pool.map(run, todo))
     lists = {}
+    # (what a town takes in for one hero alone, by whatever name, is his: once it stood on the town's list, and the Brawler's sheet was fetched for all thirteen)
+    whose = {}
+    for cls, trips in got:
+        for place, laying, L in trips:
+            for p in L if not level(place) else []:
+                whose.setdefault((place, p), set()).add(cls)
     for cls, trips in got:
         for place, laying, L in trips:
             place = laying if laying in OWN else place
@@ -113,6 +119,8 @@ def main():
                 own = next((c for c in CLASSES if re.search(r"(^|[/_\-])%s" % c, p.split("res://")[1])), None)
                 if own is None and cls != "warrior" and level(place):
                     continue
+                if own is None and not level(place) and len({q[0] for q in got}) > 1 and whose[(place, p)] == {cls} and cls != "warrior":
+                    own = cls
                 key = place if own is None else own + (" level" if level(place) else " town")
                 p = p.replace(laying, "{laying}") if level(place) else p
                 # (a floor's song is lent by the way: main.gd asks for it itself)

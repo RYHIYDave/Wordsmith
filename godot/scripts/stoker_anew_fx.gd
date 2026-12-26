@@ -524,6 +524,9 @@ static func _jet_round(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone:
 
 ## (perils.gd _draw) The fires, standing on the floor under the figures.
 static func draw_sa(c) -> void:
+	# (nowhere but where one of his is lying: every floor asks)
+	if not c.list.any(func(p): return p["kind"] == "sa"):
+		return
 	_ready_up()
 	var fires: Array = []
 	for p in c.list:

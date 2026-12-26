@@ -8,7 +8,9 @@ extends "res://scripts/check_run_time.gd"
 
 const PR := preload("res://scripts/portal_run.gd")
 const N := 1 << 18
-const EVERY := 12
+const EVERY := 30
+## (only every so many of the game's frames is drawn: a walk goes faster, and a picture is shown for longer than that)
+const DRAWN := 2
 const LISTS_AT := 12.0
 var files: PackedStringArray = []
 var seen_path := OS.get_environment("GL_SEEN")
@@ -21,6 +23,8 @@ var _n := 0
 var _mb := {}
 var _boss_was := false
 var most := 0.0
+## (what looking costs, microseconds of the wall's)
+var cost := 0
 
 
 func _list(at: String) -> void:
@@ -64,11 +68,13 @@ func _of(p: String) -> Dictionary:
 	return P[p]
 
 
-## Once a frame, after it is drawn.
+## Once a frame, before the next is stepped.
 func _look(all := false) -> void:
 	if phase == "":
 		return
+	var t0 := Time.get_ticks_usec()
 	_n += 1
+	RenderingServer.render_loop_enabled = _n % (30 if M._arg("pics") == "1" else DRAWN) == 0
 	var now := _now()
 	if all or _n % EVERY == 0:
 		for p in files:
@@ -100,18 +106,19 @@ func _look(all := false) -> void:
 					_in.erase(p)
 					continue
 				P[p]["drawn"] = snappedf(now, 0.1)
-	for a in M.get_tree().root.find_children("*", "AudioStreamPlayer", true, false) if _n % 3 == 0 else M.sfx.get_children():
+	for a in M.get_tree().root.find_children("*", "AudioStreamPlayer", true, false) if _n % EVERY == 0 else M.sfx.get_children():
 		if a is AudioStreamPlayer and a.playing and a.stream != null and a.stream.resource_path != "":
 			var o := _of(a.stream.resource_path)
 			if float(o["drawn"]) < 0.0:
 				o["drawn"] = snappedf(now, 0.1)
+	cost += Time.get_ticks_usec() - t0
 	if phase == "level" and boss_met and not _boss_was:
 		_boss_was = true
 		marks["boss_wakes"] = now
 
 
 func _mark(k: String) -> void:
-	marks[k] = {"at": snappedf(_now(), 0.1), "wall": Time.get_ticks_msec() / 1000, "pictures": roundi(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0), "most": roundi(most)}
+	marks[k] = {"at": snappedf(_now(), 0.1), "wall": Time.get_ticks_msec() / 1000, "pictures": roundi(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0), "most": roundi(most), "looking": cost / 1000000}
 	print("NOTHINGOLD mark %s %s" % [k, marks[k]])
 
 
@@ -122,7 +129,7 @@ func run(main, hero, d: String) -> void:
 	hurts = true
 	evades = true
 	_list("res://assets")
-	RenderingServer.frame_post_draw.connect(_look)
+	M.get_tree().process_frame.connect(_look)
 	for spec in M._arg("spec").split(",", false):
 		var q: PackedStringArray = spec.split(":")
 		await _one_place(int(q[0]), q[1], q[2])
@@ -170,13 +177,15 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 	if town_only:
 		return
 	_to("way in")
-	if M.ahead != null and PR.on():
+	# (a state of the game from before there was one: none)
+	var ahead = M.get("ahead")
+	if ahead != null and PR.on():
 		M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}
 		M.go_portal()
 	else:
 		M.go_warp("floor%d" % PR.card(card)["floor"])
 	var t := 0.0
-	while (M.is_home(M.place) or M._going or (M.ahead != null and M.ahead.going)) and t < 90.0:
+	while (M.is_home(M.place) or M._going or (ahead != null and ahead.going)) and t < 90.0:
 		await M.get_tree().process_frame
 		t += 1.0 / 30.0
 	print("NOTHINGOLD in %s, %s" % [M.place, M.files_of(M.place)])
@@ -185,11 +194,13 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 	last_ev = -99.0
 	if lists:
 		await M._wait(LISTS_AT)
+		await _picture("%d_%s_way" % [lv, card])
 		_mark("level")
 		_to("boss")
 		h.unhurt = true
 		_to_boss()
 		await M._wait(LISTS_AT)
+		await _picture("%d_%s_boss" % [lv, card])
 		_mark("boss")
 		return
 	if M.place.begins_with("floor"):
@@ -211,6 +222,24 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 	if _boss_down() and M.place.begins_with("floor"):
 		marks["home"] = await _home()
 	_mark("end")
+
+
+## (`--pics=1`, with PAINT=1: what one sees then, his boss's entrance over and he in his fight)
+func _picture(name: String) -> void:
+	if M._arg("pics") != "1":
+		return
+	if name.ends_with("boss"):
+		var t := 0.0
+		while (h.held > 0.0 or h.scene_pace > 0.0 or not boss_met) and t < 40.0:
+			await M.get_tree().process_frame
+			t += 1.0 / 30.0
+			for m in M._monsters.list:
+				if is_instance_valid(m) and m.boss and m.state != "sleep":
+					boss_met = true
+		await M._wait(5.0)
+	RenderingServer.render_loop_enabled = true
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, name], 0.92)
 
 
 func _to_boss() -> void:
@@ -260,3 +289,44 @@ func _round_town() -> void:
 		await M._wait(0.8)
 	h.world = at
 	h._place()
+
+
+## (check_autorun.gd's, the same tiles in the same order; those already come to are passed over before anything is asked of the map: several times as fast)
+func _flood_heights(from: Vector2i) -> Array:
+	var mp = M.map
+	if mp.step.is_empty() or not mp.passable(from.x, from.y):
+		return super(from)
+	var n: int = mp.w * mp.h
+	var w: int = mp.w
+	var dist := PackedInt32Array()
+	dist.resize(n)
+	dist.fill(-1)
+	var came := dist.duplicate()
+	var q := PackedInt32Array([from.y * w + from.x])
+	dist[q[0]] = 0
+	var head := 0
+	while head < q.size():
+		var c: int = q[head]
+		head += 1
+		var cx: int = c % w
+		var cy: int = c / w
+		for k in 8:
+			var ox: int = AROUND_X[k]
+			var oy: int = AROUND_Y[k]
+			var nx: int = cx + ox
+			var ny: int = cy + oy
+			if nx < 0 or ny < 0 or nx >= w or ny >= mp.h:
+				continue
+			var j: int = ny * w + nx
+			if dist[j] >= 0 or not mp.passable(nx, ny) or not mp.may_overlap(cx, cy, nx, ny):
+				continue
+			if ox != 0 and oy != 0 and (not mp.passable(cx + ox, cy) or not mp.passable(cx, cy + oy)):
+				continue
+			dist[j] = dist[c] + 1
+			came[j] = c
+			q.append(j)
+	return [dist, came]
+
+
+const AROUND_X := [1, -1, 0, 0, 1, 1, -1, -1]
+const AROUND_Y := [0, 0, 1, -1, 1, -1, 1, -1]

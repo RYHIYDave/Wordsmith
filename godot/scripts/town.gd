@@ -243,7 +243,8 @@ func _lay_all() -> void:
 	_names.z_index = 60
 	_names.draw.connect(_draw_names)
 	add_child(_names)
-	_sheet = load(DIR + "/pics.png")
+	# (a town painted anew draws all of it itself: nothing_old.gd)
+	_sheet = load(DIR + "/pics.png") if anew == null or not looked else null
 	for p in JSON.parse_string(FileAccess.get_file_as_string(DIR + "/pics.json")):
 		_pics[p["name"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"]), "tex": _sheet}
 	# (the castle hall's own pictures of the ring, where its look has them: in its sheet under the same names)

@@ -3025,7 +3025,7 @@ func _build(where: String, arrive: String) -> void:
 	# (FLOOR 10'S WAY IN TO ITS BOSS, its switch on: the causeway's ground, after the walkways': act1/f10_gate.gd)
 	await Ahead.aside(F10Gate.lay.bind(map))
 	# (the camp has its look and no stone of its own: the town's stands in for the walls it never builds)
-	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR)
+	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR, preload("res://scripts/nothing_old.gd").place(where, look_of(where)))
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
 	await Ahead.breath("its ground's picture")
 	if is_home(where):
