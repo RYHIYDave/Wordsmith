@@ -637,115 +637,282 @@ func _necromancer() -> void:
 
 # =====================================================================================================================
 ## THE TINKERER: two turrets thrown, they unfold and shoot; two fingers in her mouth, and the Roller goes in; the roll; struck; SALVO, the rack climbing out of her pack, a rocket for every mark.
-func _first_tinkerer() -> void:
-	# (from two sides: four along the open floor, two out of their camp)
-	_send([[11.4, 3.0, 0.0], [12.0, -6.0, 0.0], [13.0, -3.0, 0.0], [13.4, -9.0, 0.0], [9.4, -58.0, 0.0], [10.2, -50.0, 0.0]], 3.6, 1e6)
-	_stand([[4.7, 11.0], [4.6, -13.0], [6.0, -9.0], [5.7, 0.0], [5.0, -38.0], [6.0, -30.0]])
-
-
 ## What her Golem does now: {} with none out.
 func _golem() -> Dictionary:
 	var up: Array = h.kit._up()
 	return up[0] if not up.is_empty() else {}
 
 
-## One throw at that place (tiles, degrees), her own next one of the three.
-func _throw_at(far: float, deg: float, secs: float) -> void:
-	var u: int = h.uses[0]
-	var to: Vector2 = h.world + way.rotated(deg_to_rad(deg)) * far
-	await _play(secs, func(_t: float) -> void:
-		h.touch_aim = {0: to, 1: to}
-		h.auto_attack = h.uses[0] == u)
-	h.auto_attack = false
+## THE TINKERER (`--scene=wild`): never two seconds on one spot. She runs a round before their camp and drops a turret as she passes, and another; whistles, and the roller comes past her
+## into the first of them; one with a knife runs at her, she rolls out from under his blow and takes him apart with the wrench, one two three; runs on through her machines with the whole
+## pack after her; plants her feet; the rockets come down in the middle of them; she turns away from the fire, the wrench over her shoulder.
+const DOWN := Vector2(0.7071, 0.7071)
+var _home := Vector2.ZERO
+var _drop_at := Vector2.INF
+var _drop_n := 0
+## (for the log: how long she has stood within half a tile of one spot, the longest; how long a body has lain within a tile and a quarter of her, the longest)
+var _spot := Vector2.INF
+var _spot_t := 0.0
+var _spot_most := 0.0
+var _spot_when := 0.0
+var _near_t := {}
+var _fell := []
+var _near_most := 0.0
 
 
-func _tinkerer() -> void:
+## A place on the floor: so many tiles along the picture, so many down it, from where she stood first.
+func _p(along: float, down: float) -> Vector2:
+	return _home + way * along + DOWN * down
+
+
+## She runs through these places one after another; `each`: every frame of it.
+func _run_by(places: Array, each := Callable()) -> void:
+	for p in places:
+		var t := 0.0
+		while h.world.distance_to(p) > 0.3 and t < 2.5:
+			var d: Vector2 = p - h.world
+			h.auto_dir = Iso.to_screen(d.x, d.y).normalized()
+			if each.is_valid():
+				each.call()
+			await _play(0.001)
+			t += M.get_process_delta_time()
+		if t >= 2.5:
+			print("NOTE she did not get to %s, she is at %s" % [p - _home, h.world - _home])
+	h.auto_dir = Vector2.ZERO
+
+
+## A turret thrown there, whatever else she is doing.
+func _drop(p: Vector2) -> void:
+	_drop_at = p
+	_drop_n = h.uses[0]
+
+
+## Where he is told to wait (INF: he does as he does).
+var _waits_at := Vector2.INF
+
+
+func _of_hers() -> void:
+	var dt: float = M.get_process_delta_time()
+	if _drop_at != Vector2.INF:
+		h.touch_aim = {0: _drop_at, 1: _drop_at}
+		h.auto_attack = h.uses[0] == _drop_n
+		if h.uses[0] != _drop_n:
+			_drop_at = Vector2.INF
+	for g in h.kit._up():
+		g["swing"] = -1.57
+		if _waits_at != Vector2.INF:
+			if g["act"] in ["fold", "home"] or (g["act"] == "stand" and h.kit.roller.at(g).distance_to(_waits_at) > 1.0):
+				g["foe"] = null
+				g["ax"] = _waits_at.x
+				g["ay"] = _waits_at.y
+				h.kit.roller._off(g)
+			g["sent"] = 1.0
+	for c in h.kit.contraptions:
+		c["t"] = minf(float(c["t"]), 8.0)
+	for m in foes_:
+		if not _fell.has(m):
+			_fell.append(m)
+	if h.world.distance_to(_spot) > 0.5:
+		_spot = h.world
+		_spot_t = 0.0
+	_spot_t += dt
+	if _spot_t > _spot_most:
+		_spot_most = _spot_t
+		_spot_when = (Engine.get_process_frames() - f0) / 30.0
+	for m in _fell:
+		if is_instance_valid(m) and m.dead:
+			_near_t[m] = float(_near_t.get(m, 0.0)) + dt if m.world.distance_to(h.world) < 1.25 else 0.0
+			_near_most = maxf(_near_most, float(_near_t[m]))
+
+
+## So many of them run in from `from`, each to a place of his own round `to` ([along, down] from it).
+func _come(from: Array, to: Vector2, places: Array, pace: float) -> Array:
+	var out := []
+	for i in places.size():
+		var had := foes_.size()
+		_call(from[i % from.size()] + DOWN * 0.7 * float(i / from.size()), pace)
+		if foes_.size() > had:
+			var m = foes_[-1]
+			m.max_life = 1e6 * maxf(1.0, h.avg_hit(0, 1.0))
+			m.life = m.max_life
+			_stops[m] = [0.0, pace]
+			_goals[m] = to + way * float(places[i][0]) + DOWN * float(places[i][1])
+			out.append(m)
+	return out
+
+
+func _tinkerer_wild() -> void:
 	preload("res://scripts/heroes/tinkerer_look.gd").bare = true
 	preload("res://scripts/roll.gd").bare = true
-	# (as he comes home he keeps well behind her: she is seen whole)
-	_keeps = func() -> void:
-		for g in h.kit._up():
-			g["swing"] = -1.57
-		# (none of her turrets' time is up before the film's)
-		for c in h.kit.contraptions:
-			c["t"] = minf(float(c["t"]), 8.0)
-	lean_ = Vector2(70.0, 0.0)
+	_home = h.world
+	_keeps = _of_hers
+	zoom = 2.6
+	lean_ = Vector2(20.0, 20.0)
+	_told("stands")
+	await _play(1.4)
+	_told("runs")
+	zoom = 1.9
+	lean_ = Vector2(130.0, 0.0)
+	var first := _come([_p(12.0, -0.5), _p(12.5, 1.5), _p(5.8, -5.0)], _p(7.2, 0.4), [[0.0, 0.0], [0.7, 1.0], [-0.2, -1.3], [1.3, -0.5]], 4.4)
+	await _run_by([_p(2.4, 0.6), _p(3.4, 1.8)])
+	_drop(_p(4.6, 2.8))
+	await _run_by([_p(2.8, 3.2), _p(0.4, 3.5), _p(-1.8, 2.6)])
+	_drop(_p(1.4, 0.0))
+	await _run_by([_p(-3.4, 1.4), _p(-2.8, 0.0), _p(-1.4, -0.4), _p(0.0, 0.3)])
+	_told("whistles")
 	h._turn(way)
-	_told("taps")
-	await _throw_at(3.1, -52.0, 0.7)
-	await _throw_at(3.4, 42.0, 1.4)
-	h._turn(way)
-	await _play(0.9)
-	_told("hold")
-	zoom = 1.8
-	lean_ = Vector2(170.0, 0.0)
-	var to: Vector2 = h.world + way.rotated(deg_to_rad(11.0)) * 4.7
 	var u: int = h.uses[1]
 	var six := {"on": false}
-	await _play(3.1, func(_t: float) -> void:
-		h.touch_aim = {0: to, 1: to}
-		h.auto_whirl = h.uses[1] == u
+	var fists := func() -> void:
 		var g := _golem()
-		# (they stand his blows till the last of the six)
 		if not six["on"] and not g.is_empty() and g["act"] == "punch" and int(g.get("hit_n", 0)) >= 5:
 			six["on"] = true
-			for m in _living():
-				m.life = 1.0)
+			for m in first:
+				if is_instance_valid(m) and not m.dead:
+					m.life = 1.0
+	await _play(0.62, func(_t: float) -> void:
+		h.touch_aim = {0: _p(7.2, 0.4), 1: _p(7.2, 0.4)}
+		h.auto_whirl = h.uses[1] == u)
 	h.auto_whirl = false
-	print("NOTE six %s, %d live, he is at %s" % [six["on"], _living().size(), _golem().get("act", "")])
-	_told("roll")
-	# (from here on he stays by her: what she does herself)
+	_told("he goes past her, she runs on")
+	await _run_by([_p(1.6, 1.4), _p(2.6, 2.6)], fists)
+	# --- one with a knife ---
+	_told("the knife")
+	# (this one is hers: he waits by those he has felled)
 	Roller.kept = true
-	zoom = 2.0
-	lean_ = Vector2(60.0, 0.0)
-	h.auto_roll = h.world - way.rotated(0.15) * 2.4
-	await _play(0.75)
-	h._turn(way)
-	_living_off()
-	await _one_blow("dagger", [8.8, 10.0], 7.0)
-	var one = _nearest()
-	if one != null:
-		one.life = 1.0
-		_goals[one] = one.world
-	_told("the third")
-	_send([[12.0, -14.0, 0.0], [12.4, 12.0, 0.0], [9.6, -56.0, 0.0], [10.4, -50.0, 0.0]], 5.2, 1e6)
-	_stand([[5.6, -2.0], [5.5, 25.0], [5.4, -27.0], [7.6, -14.0]])
-	# (a few steps forward, away from him who stands behind her)
-	h.auto_dir = Vector2.RIGHT
-	await _play(0.36)
+	_waits_at = _p(6.2, 0.2)
+	# (her first two fold up: the three she throws at him are the only ones about him)
+	for c in h.kit.contraptions.duplicate():
+		h.kit._break_contraption(c)
+	var kinds := _kinds
+	_kinds = ["dagger"]
+	var one = _come([_p(9.5, 4.6)], h.world, [[0.0, 0.0]], 7.0)[0]
+	_kinds = kinds
+	_goals.erase(one)
+	_stops[one] = [1.05, 7.0]
+	one.def["ranged"] = false
+	_striker = one
+	var t := 0.0
+	var lifted := -1.0
+	while t < 3.0 and lifted < 0.1:
+		if t < 0.7:
+			h.auto_dir = Vector2.LEFT.rotated(-0.35)
+		else:
+			h.auto_dir = Vector2.ZERO
+			h._turn((one.world - h.world).normalized())
+		fists.call()
+		if str(one.state) == "chase":
+			one._cd = 0.0 if one.world.distance_to(h.world) < 1.5 else 1.0
+		if str(one.state) == "windup" or lifted >= 0.0:
+			lifted = maxf(0.0, lifted) + M.get_process_delta_time()
+		await _play(0.001)
+		t += M.get_process_delta_time()
 	h.auto_dir = Vector2.ZERO
-	await _throw_at(3.0, 2.0, 0.85)
-	_clear_waits()
-	_told("salvo")
-	zoom = 1.6
-	lean_ = Vector2(190.0, -8.0)
+	print("NOTE his blow begun after %.2f s, she rolls" % t)
+	h.auto_roll = h.world + (way * 0.9 + DOWN * -0.7).normalized() * 3.0
+	await _play(0.36, func(_t: float) -> void: fists.call())
+	_striker = null
+	_stops[one] = [99.0, 0.0]
+	_goals[one] = one.world
+	_told("one, two, three")
+	zoom = 2.4
+	lean_ = Vector2(20.0, 0.0)
+	h._turn((one.world - h.world).normalized())
+	var blows := {"n": 0, "seen": null}
+	# (nothing over the three of them: the machines a little quieter, the wrench as near as she is)
+	h.sfx.mix = {"tink_bomb": ["", -9.0], "tink_bomb_go": ["", -12.0], "tink_turret_go": ["", -7.0], "tink_turret_down": ["", -5.0], "tink_turret_up": ["", -9.0], "hit": ["", -7.0], "crit": ["", -7.0],
+		"tink_wrench_a": ["", 6.0], "tink_wrench_b": ["", 6.0], "tink_wrench_c": ["", 6.0]}
+	t = 0.0
+	while blows["n"] < 3 and t < 2.0:
+		h.touch_aim = {0: one.world, 1: one.world}
+		h.auto_attack = true
+		if not h.kit.attack.is_empty() and int(h.kit.attack["skill"]) == 0 and not is_same(blows["seen"], h.kit.attack):
+			blows["seen"] = h.kit.attack
+			blows["n"] += 1
+		await _play(0.001)
+		t += M.get_process_delta_time()
+	h.auto_attack = false
+	print("NOTE %d blows in %.2f s, the last of her taps %d" % [blows["n"], t, h.painted._tap + 1])
+	await _play(0.2, func(_t: float) -> void: h.touch_aim = {0: one.world, 1: one.world})
+	# (and as the third comes down on him he goes up with it)
+	h.kit._after(0.34, func() -> void:
+		if is_instance_valid(one) and not one.dead:
+			one.life = 1.0
+			h.kit._blow_at(one.world, 0, 1.0, false))
+	# --- the whole pack: a third of them before the rest ---
+	_told("the pack")
+	zoom = 1.8
+	lean_ = Vector2(130.0, 0.0)
+	var mid := _p(4.4, 1.4)
+	# (four knots of three, so near one another that each rocket has its own and all of them the middle)
+	var knots := []
+	for k in [[-0.9, 0.0], [0.1, -1.0], [0.1, 1.0], [0.9, 0.0]]:
+		for q in [[0.0, 0.0], [0.45, -0.4], [0.35, 0.45]]:
+			knots.append([k[0] + q[0], k[1] + q[1]])
+	var pack := _come([_p(11.0, 0.0), _p(5.6, -5.0)], _p(6.4, 0.4), knots.slice(3, 6), 6.0)
+	await _run_by([_p(2.2, -0.2), _p(3.4, 0.6)])
+	h.sfx.mix = {}
+	_told("he goes past her again")
+	Roller.kept = false
+	_waits_at = Vector2.INF
 	h._turn(way)
-	_send([[13.6, 14.0, 0.0], [13.2, -10.0, 0.0], [14.4, 4.0, 0.0], [10.8, -44.0, 0.0]], 6.2, 1e6)
-	_stand([[8.4, 14.0], [9.2, -6.0], [7.6, 4.0], [8.4, -23.0]])
-	await _play(0.5)
-	var marked := {"n": 0}
-	# (the nearest not marked yet; one the laser does not get to within half a second is left for the next)
-	var tried := {}
-	await _great(2.7, func() -> Vector2:
-		var on := _living()
-		marked["n"] = h.big.marks.size()
-		if on.is_empty():
-			return h.world + way * 5.0
-		var m: Array = on.filter(func(q): return not h.big.marks.has(q) and h.monsters.sees(h.world, q.world) and q.world.distance_to(h.world) < 9.5 and float(tried.get(q, 0.0)) < 0.5)
-		m.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
-		if m.is_empty() or h.big.marks.size() >= 4:
-			return on[-1].world
-		tried[m[0]] = float(tried.get(m[0], 0.0)) + 1.0 / 30.0
-		return m[0].world)
-	print("NOTE %d marked of %d" % [marked["n"], _living().size()])
+	u = h.uses[1]
+	await _play(0.5, func(_t: float) -> void:
+		h.touch_aim = {0: _p(6.4, 0.4), 1: _p(6.4, 0.4)}
+		h.auto_whirl = h.uses[1] == u)
+	h.auto_whirl = false
+	await _run_by([_p(4.2, 2.2)])
+	_drop(_p(5.4, 3.0))
+	pack += _come([_p(12.5, 0.0), _p(13.0, 2.0), _p(6.6, -5.2)], _p(7.0, 1.0), knots.slice(0, 3) + knots.slice(6), 5.4)
+	await _run_by([_p(3.0, 3.6), _p(1.0, 3.8)])
+	h.auto_roll = _p(-1.8, 3.0)
+	await _play(0.4)
+	# (and all of them after her)
+	Roller.kept = true
+	var own := knots.slice(3, 6) + knots.slice(0, 3) + knots.slice(6)
+	for i in pack.size():
+		if is_instance_valid(pack[i]):
+			_goals[pack[i]] = mid + way * float(own[i][0]) + DOWN * float(own[i][1])
+	# (he out of her picture: over there, by the cart)
+	_waits_at = _p(-2.7, -1.7)
+	await _run_by([_p(-2.8, 1.8), _p(-2.2, 0.2), _p(-0.4, -0.2), _p(1.2, 0.2), _p(2.0, 1.6), _p(1.4, 3.7), _p(-0.8, 3.8), _p(-1.8, 2.6), _p(-0.6, 1.5)])
+	_told("plants her feet")
+	zoom = 1.7
+	lean_ = Vector2(170.0, 0.0)
+	h._turn(way)
+	h.aim_hold.start(way, "test")
+	t = 0.0
+	while t < 2.2 and (h.big.marks.size() < 4 or t < 1.5):
+		# (back from them a few steps as the rack comes out; then she stands)
+		h.auto_dir = Vector2.LEFT if t < 0.7 else Vector2.ZERO
+		var next := [0, 3, 6, 9].map(func(i): return pack[i]).filter(func(m): return is_instance_valid(m) and not m.dead and not h.big.marks.has(m))
+		var to: Vector2 = (next[0].world if not next.is_empty() else mid) - h.world
+		h.aim_hold.aim(to, -1.0, to.length())
+		await _play(0.001)
+		t += M.get_process_delta_time()
+	if h.big.marks.size() < 4:
+		print("NOTE too few marks")
+	print("NOTE %d marks in %.2f s, %d of the pack stand" % [h.big.marks.size(), t, _living().size()])
+	h.auto_dir = Vector2.ZERO
+	h.aim_hold.let_go()
 	_told("let go")
-	# (till the first rocket is there they stand)
-	await _play(2.2, func(t: float) -> void:
-		if t > 0.55:
-			for m in _living():
-				m.life = minf(m.life, 1.0))
-	zoom = 2.0
-	lean_ = Vector2(50.0, 14.0)
-	await _play(1.5)
+	# (till the first is down they stand)
+	await _play(0.56)
+	for m in _living():
+		m.life = 1.0
+	# (out of the middle of them, to all sides, as the Cannoneer's keg throws them, hero.gd burst_from: THE FILM'S OWN; in the game her rockets throw them away from her)
+	h.burst_from = [mid, 2.6, 2.9]
+	await _play(0.42)
+	print("NOTE %d stand as she turns away" % _living().size())
+	_told("turns away")
+	zoom = 1.8
+	lean_ = Vector2(215.0, 0.0)
+	await _run_by([h.world - way * 0.9 + DOWN * 1.3])
+	h._turn(Vector2(1.0, 0.0))
+	await _play(1.15, func(_t: float) -> void: h.fling_pic = [46, 0.0])
+	h.fling_pic = []
+	h.burst_from = []
+	print("NOTE she stood %.2f s on one spot at the longest (to %.2f); a body lay near her %.2f s at the longest; %d of the pack left standing" % [_spot_most, _spot_when, _near_most, _living().size()])
 	_keeps = Callable()
+	_waits_at = Vector2.INF
 	Roller.kept = false
