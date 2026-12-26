@@ -1,10 +1,11 @@
 ## THE MAP, THREE IDEAS (docs/audit/2026-12-26/map-anew): one moment of the live game in the hunters' camp, in the middle of a fight, twice: as it is, and the
-## same frame without the small map, so that a new one can be laid into the corner. `--only=mapanew --shots=<ABS dir> --phone=1266x585 --touch=1 [--at=x,y] [--large=1]`
+## same frame without the small map, so that a new one can be laid into the corner. `WS_CARD=tusk WS_LEVEL=9` before it: the trolls' jungle, not
+## floor 9's other place; `--only=mapanew --shots=<ABS dir> --phone=1266x585 --touch=1 [--at=x,y]`
 extends RefCounted
 
 const Save := preload("res://scripts/save.gd")
 const Minimap := preload("res://scripts/minimap.gd")
-const RING := [Vector2(-3.4, -1.6), Vector2(-2.6, 2.2), Vector2(2.9, 1.6), Vector2(1.8, -3.0), Vector2(-4.6, 0.6), Vector2(4.4, -0.6), Vector2(0.4, 4.2)]
+const RING := [Vector2(-3.6, -1.8), Vector2(-3.0, 2.6), Vector2(4.6, -1.2), Vector2(1.6, -3.6), Vector2(-5.0, 0.4), Vector2(3.0, -3.4), Vector2(-1.4, 4.6)]
 
 
 func run(M, hero, dir: String) -> void:
@@ -52,6 +53,7 @@ func run(M, hero, dir: String) -> void:
 
 
 func _quiet(M) -> void:
+	M.loot.points = 0
 	if M._hud != null:
 		M._hud.card = {}
 		M._hud.floor_card = {}
