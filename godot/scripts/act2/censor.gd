@@ -754,11 +754,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if not crossed(t0, t1, a["hit"]):
 				return
 			p["done"] = 1
-			if open_to(hero):
-				for b in p["bars"]:
-					if under_bar(b, hero.world.x, hero.world.y):
+			for b in p["bars"]:
+				if under_bar(b, hero.world.x, hero.world.y):
+					if finds(hero):
 						blow(m, hero, a["dmg"])
-						break
+					break
 			hero.kick(5.0)
 			sound(m, "slam", 1.0)
 			lay(m, p)

@@ -679,11 +679,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			slide(m, (a1["him"] as Vector2) * float(a1["gap"]) * (smooth((t1 - 0.05) / 0.45) - smooth((t0 - 0.05) / 0.45)))
 			if crossed(t0, t1, float(LS["go"]) - 0.16):
 				heard(m, "gqueen_lash")
-			if int(a1["struck"]) == 0 and t1 > float(LS["go"]) and t0 < float(LS["stop"]) + 0.1 and open_to(hero) and train != null:
+			if int(a1["struck"]) == 0 and t1 > float(LS["go"]) and t0 < float(LS["stop"]) + 0.1 and train != null:
 				var off: Vector2 = hero.world - m.world
 				var at := fposmod(rad_to_deg(m.face.angle_to(off)) - 60.0, 360.0) + 60.0
 				var on: float = float(LS["lag"]) * Train.LINKS * clampf(off.length() / 2.6, 0.0, 1.0)
-				if off.length() <= train.left * Train.LINK + 0.35 and at <= tail_at(t0 - on) + 4.0 and at >= tail_at(t1 - on) - 4.0:
+				if off.length() <= train.left * Train.LINK + 0.35 and at <= tail_at(t0 - on) + 4.0 and at >= tail_at(t1 - on) - 4.0 and finds(hero):
 					a1["struck"] = 1
 					blow(m, hero, float(a["dmg"]))
 					# (the way it sweeps, and out from her)

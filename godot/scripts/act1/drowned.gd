@@ -211,6 +211,6 @@ static func step_slick(P, p: Dictionary) -> void:
 	if reach <= float(SLICK["from"]) or not in_cone(along, aside, reach):
 		return
 	hero.chill(0.12, 1.0 - float(SLICK["slow"]))
-	if t >= float(p["b"]) and free:
+	if t >= float(p["b"]) and free:  # asks only: the slick stings again and again, nothing to roll through
 		p["b"] = t + float(STING["every"])
 		P._hurt(p, float(p["dmg"]) * float(STING["share"]), Vector2.INF, "", true)

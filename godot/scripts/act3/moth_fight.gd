@@ -981,12 +981,13 @@ func _coil(m, dt: float, hero) -> void:
 		sound(m, "tongue", 0.9)
 	var e := smoothstep(0.0, 1.0, (t - 0.70) / 0.32) if t < 1.12 else 1.0 - smoothstep(1.12, 1.42, t)
 	_lay_tongue(a, K["way"], e)
-	if t < 1.04 and open_to(hero) and not _struck_by.has("tongue"):
+	if t < 1.04 and not _struck_by.has("tongue"):
 		var W: Array = K["way"]
 		for i in range(2, int(13.0 * minf(1.0, e * 3.0))):
 			if hero.world.distance_to(W[i]) < 0.42:
-				_struck_by["tongue"] = 1
-				blow(m, hero, HITS["tongue"])
+				if finds(hero):
+					_struck_by["tongue"] = 1
+					blow(m, hero, HITS["tongue"])
 				break
 	if t >= 1.04 and not K.has("shut"):
 		K["shut"] = 1
@@ -1336,7 +1337,7 @@ func _river(m, dt: float, hero) -> void:
 	while not trail.is_empty() and trail[0][1] > RIVER[1] + 0.4:
 		trail.pop_front()
 	_bitten -= dt
-	if _bitten > 0.0 or not open_to(hero):
+	if _bitten > 0.0 or not open_to(hero):  # asks only: her river bites again and again, nothing to roll through
 		return
 	for i in range(0, trail.size(), 2):
 		var q: Array = trail[i]
@@ -1514,10 +1515,10 @@ func _sweep(m, hero) -> void:
 	rig.set_meta("swept", rig.get_meta("posed"))
 	K.erase("low")
 	var now := low_points(m, rig, want[2])
-	if open_to(hero) and not _struck_by.has(want[0]):
+	if not _struck_by.has(want[0]):
 		for k in now:
 			var a: Vector2 = _prev.get(k, now[k])
-			if Geometry2D.get_closest_point_to_segment(hero.world, a, now[k]).distance_to(hero.world) < float(want[1]):
+			if Geometry2D.get_closest_point_to_segment(hero.world, a, now[k]).distance_to(hero.world) < float(want[1]) and finds(hero):
 				_struck_by[want[0]] = 1
 				blow(m, hero, HITS[want[0]])
 				knock(hero, now[k] - vel * 0.1, 1.2)

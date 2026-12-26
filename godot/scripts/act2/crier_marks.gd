@@ -33,7 +33,6 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 	var t: float = p["t"]
 	var n := str(p["a1"])
 	var src = p.get("src")
-	var free: bool = A1.open_to(hero)
 	# (BY HIS PROFILE: his shout and his decree on his move's clock until their blow, `cr_rate`: crier.gd _rated)
 	if p.has("cr_rate") and t < float(p["hit"]):
 		t = minf(float(p["hit"]), t + dt * (float(p["cr_rate"]) - 1.0))
@@ -65,7 +64,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				F["right"] != null and r.y < 0.0 and absf(-r.y - float(F["right"])) <= B,
 			]
 			for k in 4:
-				if not hits[k] or not free or int(p["done"]) & (1 << k):
+				if not hits[k] or int(p["done"]) & (1 << k) or not A1.finds(hero):
 					continue
 				p["done"] = int(p["done"]) | (1 << k)
 				P._hurt(p, p["dmg"], hero.world)
@@ -77,15 +76,13 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var D: Dictionary = CR.DECREE
 			if s >= float(D["lands"]) and s - dt < float(D["lands"]):
 				P.sfx.play("slam", linear_to_db(0.3))
-			if not free:
-				return true
 			var r: Vector2 = A1.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), 1, hero.world)
 			if int(p["done"]) == 0:
 				# (its roll, racing out down the lane: whoever it passes over, struck, once)
 				var d1 = CR.decree_front(s, float(p["d"]))
 				var d0 = CR.decree_front(s - dt, float(p["d"]))
 				var near: float = d0 if d0 != null else float(D["from"])
-				if d1 != null and absf(r.y) <= float(D["half"]) + 0.15 and r.x >= near - 0.35 and r.x <= float(d1) + 0.2:
+				if d1 != null and absf(r.y) <= float(D["half"]) + 0.15 and r.x >= near - 0.35 and r.x <= float(d1) + 0.2 and A1.finds(hero):
 					p["done"] = 1
 					p["b"] = t + float(D["every"])
 					P._hurt(p, p["dmg"], hero.world)
@@ -93,7 +90,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				if s >= float(D["unrolled"]):
 					p["done"] = 1
 			# (THE FLOOR TAKEN AWAY while its letters burn)
-			if t >= float(p["b"]) and CR.decree_burns(s, r.x, r.y, float(p["d"])):
+			if t >= float(p["b"]) and A1.open_to(hero) and CR.decree_burns(s, r.x, r.y, float(p["d"])):  # asks only: the floor burns again and again, nothing to roll through
 				p["b"] = t + float(D["every"])
 				P._hurt(p, float(p["dmg"]) * 0.4, hero.world, "", true)
 		"crier:call9":

@@ -175,7 +175,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	carried(m, tiles(carry_of(CARRY.get(move, []), t1) - carry_of(CARRY.get(move, []), t0), WK))
 	if p.is_empty():
 		return
-	var free := open_to(hero)
 	if crossed(t0, t1, a["hit"]):
 		beat(m, hero, move)
 		if move == "howl" and not own_voice(m):
@@ -197,11 +196,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var at: float = RAKES[i]
 				if i > 0 and crossed(t0, t1, at):
 					beat(m, hero, "claw")
-				if not crossed(t0, t1, at) or not free:
+				if not crossed(t0, t1, at):
 					continue
 				var d := Vector2(f - float(CLAW["f"]), l).length()
 				var ang := atan2(l, f - float(CLAW["f"]))
-				if d >= float(CLAW["r0"]) - rr - 8.0 and d <= float(CLAW["r1"]) + rr and ang >= float(CLAW["a0"]) - 0.2 and ang <= float(CLAW["a1"]) + 0.2:
+				if d >= float(CLAW["r0"]) - rr - 8.0 and d <= float(CLAW["r1"]) + rr and ang >= float(CLAW["a0"]) - 0.2 and ang <= float(CLAW["a1"]) + 0.2 and finds(hero):
 					_strike(m, hero, p, 1 << i, RAKE_DMG[i], CLAW_KNOCK if i == 2 else 0.0, m.world)
 		"lunge":
 			# (through him as mist: struck as it passes)
@@ -211,9 +210,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# (its claws at whoever is in its cloud, again and again)
 			var hurts: Array = CLOUD["hurts"]
 			for i in hurts.size():
-				if not crossed(t0, t1, hurts[i]) or not free:
+				if not crossed(t0, t1, hurts[i]):
 					continue
-				if Vector2(f - float(CLOUD["f"]), l).length() <= float(CLOUD["r"]) * 0.85 + rr:
+				if Vector2(f - float(CLOUD["f"]), l).length() <= float(CLOUD["r"]) * 0.85 + rr and finds(hero):
 					_strike(m, hero, p, 1 << i, 1.0, 0.0, m.world)
 		"howl":
 			for i in HOWL_FOGS.size():

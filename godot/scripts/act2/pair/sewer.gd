@@ -197,7 +197,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, _hero) -> void:
 		"quill:stab":
 			if crossed(t0, t1, 0.6):
 				duet._sound("pair_needle")
-				if open_to(_hero) and _hero.world.distance_to(m.world + m.face * STAB_AT) <= STAB_R + HERO_R * 0.5:
+				if _hero.world.distance_to(m.world + m.face * STAB_AT) <= STAB_R + HERO_R * 0.5 and finds(_hero):
 					blow(m, _hero, float(a["dmg"]) * duet.weight(m))
 				duet.hole(m.world + m.face * STAB_AT)
 		"quill:hem":
@@ -207,7 +207,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, _hero) -> void:
 				if crossed(t0, t1, 0.45 + EACH * i + 0.14):
 					duet.stitch(m.world + m.face * HEM_AHEAD)
 					duet._sound("pair_needle", -5.0)
-					if open_to(_hero) and _hero.world.distance_to(m.world + m.face * HEM_AHEAD) <= 0.42 + HERO_R:
+					if _hero.world.distance_to(m.world + m.face * HEM_AHEAD) <= 0.42 + HERO_R and finds(_hero):
 						blow(m, _hero, float(a["dmg"]) * duet.weight(m))
 			if t1 >= float(a["long"]) - 0.001:
 				duet.hem_done(m)
@@ -232,7 +232,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, _hero) -> void:
 				var d: Vector2 = _hero.world - m.world
 				var ang := atan2(d.dot(Duet.left(m.face)), d.dot(m.face))
 				var now := lerpf(1.35, -1.35, clampf((t1 - 0.5) / 0.2, 0.0, 1.0))
-				if ang >= now - 0.1 and absf(ang) < 1.5 and d.length() < SWING_FAR + HERO_R and open_to(_hero):
+				if ang >= now - 0.1 and absf(ang) < 1.5 and d.length() < SWING_FAR + HERO_R and finds(_hero):
 					act["a"] = 1
 					blow(m, _hero, float(a["dmg"]))
 					knock(_hero, m.world, 0.9)

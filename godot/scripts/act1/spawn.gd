@@ -97,7 +97,6 @@ func end(_m, a: Dictionary, _hero) -> void:
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
-	var free := open_to(hero)
 	if a["id"] == "spawn:lash":
 		if not crossed(t0, t1, a["hit"]):
 			return

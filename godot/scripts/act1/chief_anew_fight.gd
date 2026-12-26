@@ -738,7 +738,7 @@ func _swipe(t0: float, t1: float, hero) -> void:
 		if t0 <= float(SWIPE["to"]):
 			_open_t = TURF["swipe"]
 			_open_way = 1.0 if other else -1.0
-	if bool(s["hit"]) or t1 < float(SWIPE["from"]) or t0 > float(SWIPE["to"]) or not W.open_to(hero):
+	if bool(s["hit"]) or t1 < float(SWIPE["from"]) or t0 > float(SWIPE["to"]):
 		return
 	var r: Vector2 = W.from_figure(m.world, m.face, 1, hero.world)
 	if r.length() > float(SWIPE["r"]) + HERO_R:
@@ -746,7 +746,7 @@ func _swipe(t0: float, t1: float, hero) -> void:
 	var way := 1.0 if other else -1.0
 	var ang := rad_to_deg(atan2(r.y, r.x)) * way
 	var now := lerpf(-78.0, 84.0, clampf((t1 - float(SWIPE["from"])) / (float(SWIPE["to"]) - float(SWIPE["from"])), 0.0, 1.0))
-	if ang >= -84.0 and ang <= now:
+	if ang >= -84.0 and ang <= now and W.finds(hero):
 		s["hit"] = true
 		var side := Vector2(m.face.y, -m.face.x) * way
 		_strike(hero, SWIPE["mult"], SWIPE["knock"], hero.world - side - m.face * 0.5)
@@ -868,7 +868,7 @@ func _runs(dt: float, body: float, hero, K: Dictionary) -> bool:
 				ground.queue_redraw()
 		else:
 			scars[-1]["b"] = m.world
-	if not bool(s["hit"]) and W.open_to(hero) and hero.world.distance_to(m.world) < body + HERO_R:
+	if not bool(s["hit"]) and hero.world.distance_to(m.world) < body + HERO_R and W.finds(hero):
 		s["hit"] = true
 		var off: Vector2 = hero.world - m.world
 		var side := Vector2(-m.face.y, m.face.x)

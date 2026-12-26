@@ -55,7 +55,6 @@ static func _word(P, p: Dictionary, dt: float) -> void:
 	var a: float = p["a"]
 	var at := Vector2(p["x"], p["y"])
 	var f := Vector2(p["fx"], p["fy"])
-	var free: bool = A1.open_to(hero)
 	var d0 := minf(a, (t - dt) * float(W["speed"]))
 	var d1 := minf(a, t * float(W["speed"]))
 	var steps := maxi(1, ceili((d1 - d0) / 0.2))
