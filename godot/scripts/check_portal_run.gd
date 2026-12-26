@@ -1098,6 +1098,8 @@ func _rings() -> void:
 				M._monsters.list.erase(m)
 				m.queue_free()
 		await M._wait(5.0)
+		M._hud.card_only = false
+		await M.get_tree().process_frame
 		await _shot("rings_%s" % card)
 		var place = M.look.anew if M.look != null else null
 		var lit: Array = []
@@ -1106,7 +1108,8 @@ func _rings() -> void:
 				for q in (place.get(k) if place.get(k) is Array else [place.get(k)]):
 					if q is Node2D and is_instance_valid(q) and q.modulate.a > 0.0 and q.is_visible_in_tree():
 						lit.append(k)
-		_line(lit.is_empty(), "%s: painted anew %s; rings still lit: %s" % [card, place != null, lit])
+		_line(lit.is_empty() and M._hud.self_modulate.a > 0.9, "%s: painted anew %s; rings still lit: %s; the screen's things there: %s (%.1f, a scene %s, boss ends %s, drawn %s)" % [card, place != null, lit, M._hud.visible, M._hud.self_modulate.a,
+			preload("res://scripts/boss_cine.gd")._on, M._hud.boss_ends(), M._hud.is_visible_in_tree()])
 		var on = M.map.ways.get("onward") if M.map.get("ways") is Dictionary else null
 		if on is Dictionary:
 			h.world = M._free_near(Vector2(float(on["x"]), float(on["y"])) + Vector2(1.0, 1.0))

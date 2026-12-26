@@ -651,6 +651,7 @@ static func _named(m: Dictionary, ws: Array) -> String:
 
 # --- said on arrival ---
 
+const RINGS_BAKED := ["ledge_anew", "chapel_anew", "house_anew"]
 ## THE RINGS OF BEFORE, the waypoint's light let into a place's ground where he comes in and where the way went on: gone, the portal's light stands there
 ## (home_light.gd). Each place painted anew draws its own.
 static func no_rings(main) -> void:
@@ -663,6 +664,18 @@ static func no_rings(main) -> void:
 	for q in L:
 		if q is Node2D and is_instance_valid(q):
 			q.modulate.a = 0.0
+	# (three have it baked into their ground, in a colour nothing else of theirs has (CYAN: src/art/ledge_kit.ts, bone_chapel.ts, quiet_house_kit.ts): there it
+	# is a groove in the stone, no light)
+	if RINGS_BAKED.any(func(d): return str(place.dir).contains(d)) and place._tones is ImageTexture:
+		var i: Image = place._tones.get_image()
+		if i != null and not i.is_empty():
+			for y in 2:
+				for x in i.get_width():
+					var c := i.get_pixel(x, y)
+					if c.h > 0.46 and c.h < 0.56 and c.s > 0.5 and c.v > 0.35:
+						var g := c.get_luminance() * 0.42
+						i.set_pixel(x, y, Color(g * 0.96, g * 0.93, g * 1.14))
+			place._tones.update(i)
 
 
 ## (main.gd _build, the floor's name card up) The level's number, its name, and its boss's.
