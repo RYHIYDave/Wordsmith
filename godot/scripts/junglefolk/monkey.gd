@@ -23,6 +23,10 @@ const SITS := [1.2, 1.7]
 const LAUGHS := 13.0
 const COMES := 7.0
 const NEXT := 0.32
+## (and only once he can see it up there, or it is right over him: so long it has been seen first, laughing; but never longer than this with him so near)
+const SEEN_FOR := 0.5
+const WAITS_FOR := 1.5
+const OVER_HIM := 4.5
 const NOT_ON_HIM := 3.2
 ## (where it likes to be, tiles from him; how long it runs at the most)
 const KEEPS := [4.2, 5.9]
@@ -51,7 +55,7 @@ func acts() -> Array:
 ## `a`, `b`: from where to where it leaps or runs)
 func spawned(m) -> void:
 	var high := float(m.a1_in.get("high", 0.0)) if m.a1_in is Dictionary else 0.0
-	a1 = {"how": "sits" if high > 0.0 else "squats", "t": 0.0, "high": high, "lift": high, "next": randf_range(0.3, 1.4), "was": 99.0, "what": int(m.own_seed * 97.0) % 3, "down": SITS[0], "from": high, "jeer": -1.0,
+	a1 = {"how": "sits" if high > 0.0 else "squats", "t": 0.0, "high": high, "lift": high, "next": randf_range(0.3, 1.4), "was": 99.0, "what": int(m.own_seed * 97.0) % 3, "down": SITS[0], "from": high, "jeer": -1.0, "in_view": 0.0, "near": 0.0,
 		"a": m.world, "b": m.world, "way": 0.3, "hop": false}
 
 
@@ -225,6 +229,15 @@ func _to_him(m, dt: float, dist: float, hero) -> void:
 
 static var _last := {}
 
+## Whether it sits within the picture, all of it.
+static func _in_view(m) -> bool:
+	if not m.is_inside_tree():
+		return true
+	var on: Vector2 = m._sprite.get_global_transform_with_canvas().origin
+	var all: Rect2 = m.get_viewport_rect()
+	return all.grow(-0.04 * all.size.y).has_point(on - Vector2(0.0, 0.09 * all.size.y)) and all.has_point(on)
+
+
 func _up_there(m, dt: float, dist: float, hero) -> void:
 	a1["lift"] = a1["high"]
 	_to_him(m, dt, dist, hero)
@@ -238,7 +251,14 @@ func _up_there(m, dt: float, dist: float, hero) -> void:
 		if float(a1["next"]) <= 0.0:
 			a1["jeer"] = 0.0
 			voice(m, "jun_mon_laugh", 0.9, 3.0)
+	if _in_view(m):
+		if float(a1["in_view"]) == 0.0 and float(a1["jeer"]) < 0.0:
+			a1["next"] = randf_range(0.0, 0.15)
+		a1["in_view"] = float(a1["in_view"]) + dt
 	if not hero.alive or dist > COMES:
+		return
+	a1["near"] = float(a1["near"]) + dt
+	if float(a1["in_view"]) < SEEN_FOR and dist > OVER_HIM and float(a1["near"]) < WAITS_FOR:
 		return
 	# (one after the other)
 	var now := float(m.mgr.perils._clock)

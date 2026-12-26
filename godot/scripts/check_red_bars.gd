@@ -134,7 +134,10 @@ func _heads() -> void:
 				print("REDBARS no %s" % kind)
 				continue
 			all.append([m, at, [Vector2(1, 0), Vector2(0, -1)][i / 2 % 2]])
+		# (nothing is drawn while they stand in: many times faster without a graphics card; needs --fixed-fps, and must go if the game ever gets GPU particles)
+		RenderingServer.render_loop_enabled = false
 		for i in 60:
+			RenderingServer.render_loop_enabled = i >= 54
 			for q in all:
 				if not is_instance_valid(q[0]):
 					continue

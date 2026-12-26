@@ -75,6 +75,12 @@ func _watched(cls: String, n: int) -> void:
 	var told := {}
 	print("FILM begins %d" % Engine.get_frames_drawn())
 	var watch := func() -> void:
+		if enough:
+			return
+		if not is_instance_valid(L) or M._monsters != L:
+			print("STAIR LEFT %s seed %s: he is at %s, %s, after %.0f s, his life %.2f, alive %s" % [cls, M._arg("seed"), M.place, h.world if is_instance_valid(h) else "-", over.clock - over.t0, h.life / h.max_life, h.alive])
+			enough = true
+			return
 		var dt: float = M.get_process_delta_time()
 		for c in L.horde.crowds:
 			if str(told.get(c["i"], "wait")) != str(c["state"]):
@@ -151,6 +157,7 @@ func _watched(cls: String, n: int) -> void:
 		wrong += int(t["wrong"])
 	print("STAIR %s seed %s level %d: %d of %d monkeys dead, still alive %s; longest out of reach %.1f s; down after %s s; hops %d, the longest %.2f; throws %d; frames where he could not stand %d %s; %.0f s in all, monsters left %d" % [cls, M._arg("seed"), n, T.size() - alive.size(), T.size(), alive, worst, came, hops, hop,
 		int(L.used.get("jungle_throw", 0)), wrong, o["wrong"], over.clock - over.t0, L.list.filter(func(m): return is_instance_valid(m) and not m.dead and IN.has_point(m.world) and m.kind != "warchief").size()])
+	print("STAIR crowd: %d born, %d felled, %d blows that left one of them standing, with a bar" % [int(L.horde.seen["born"]), int(L.horde.seen["felled"]), int(L.horde.seen["held"])])
 	var sum := 0.0
 	for k in o["took"]:
 		o["took"][k] = snappedf(o["took"][k], 0.01)

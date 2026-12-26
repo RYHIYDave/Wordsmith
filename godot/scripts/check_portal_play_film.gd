@@ -150,7 +150,9 @@ func _play_whole(cls: String, n: int, w: String) -> void:
 
 ## What a hero of level `n` has: his level, his points, his gear.
 func _kit(n: int, cls := "warrior") -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"][cls][str(clampi(n, 2, 20))]
+	# (one of the six new ones, who has none of his own there: main.gd trial_run)
+	var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"]
+	return T.get(cls, T.get(M.made_as(cls), T["warrior"]))[str(clampi(n, 2, 20))]
 
 
 func _run(n: int, more: Dictionary, cls := "warrior") -> void:
