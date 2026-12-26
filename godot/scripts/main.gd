@@ -1502,6 +1502,9 @@ func _ready() -> void:
 	# (THE RANGER PAINTED ANEW: `--rangeranew=1` on for a run: hero.gd RANGER_ANEW)
 	# (set either way: its setter tells the feather, tails.gd BARBS, which a new first value of its own would not)
 	Hero.RANGER_ANEW = Hero.RANGER_ANEW if _arg("rangeranew") == "" else _arg("rangeranew") == "1"
+	# (HIS SIX ANIMALS PAINTED ANEW: `--animalsanew=1` on for a run: companions.gd COMPANIONS_ANEW)
+	if _arg("animalsanew") != "":
+		preload("res://scripts/companions.gd").COMPANIONS_ANEW = _arg("animalsanew") == "1"
 	# (THE FEN'S WALKWAYS REMADE, floor 10: `--f10walk=1` on for a run, `=0` off: act1/f10_walkways.gd F10_WALKWAYS)
 	F10Walk.arg = int(_arg("f10walk")) if _arg("f10walk") != "" else -1
 	# (FLOOR 10'S WAY IN TO ITS BOSS: `--f10gate=1` on for a run, `=0` off: act1/f10_gate.gd F10_GATE)
@@ -5805,6 +5808,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE RANGER'S RUN, FILMED: check_ranger_run.gd, --only=rangerrun --cls=ranger [--bow=<unique>] [--shoot=1]; his words of 5 Dec 2026)
 	if _arg("only") == "rangerrun":
 		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HIS SIX ANIMALS PAINTED ANEW, in the game as it runs: check_animals.gd, --only=animals --cls=ranger)
+	if _arg("only") == "animals":
+		await preload("res://scripts/check_animals.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE RANGER PAINTED ANEW, beside today's, on a dark floor and a light one: check_ranger_anew.gd, --only=rangeranew --cls=ranger)

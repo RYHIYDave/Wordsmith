@@ -38,7 +38,7 @@ const ROWS := [
 	["swipehold", "Swipe rolls, hold it for more", "Swipe rolls, swipe and hold is the big move.", ["swipeholdall=1", "heroedge=1", "crowdblows=1"], ["aimed.gd", "SWIPE_HOLD_ALL"]],
 	# (THE HEROES' ROWS, docs/audit/2026-12-24/briefs/join-heroes.md: the six of today with all that is new on them; each row alone, any two, or all)
 	["paint", "New paint and new blows", "The six heroes you know, painted anew, with new blows.",
-		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "tinkdragons=1", "demonhero=1", "heroglowbehind=1",
+		["warrioranew=1", "warriormoves=1", "paintedmoves=1", "rangeranew=1", "animalsanew=1", "mageanew=1", "brawleranew=1", "tinkereranew=1", "tinkturrets=1", "tinkdragons=1", "demonhero=1", "heroglowbehind=1",
 		"swipetrue=1", "cardstrue=1", "talentstrue=1", "heroedge=1", "crowdblows=1"], ["warrior_anew.gd", "ON"]],
 	["heroes6", "The new heroes", "Six of them, all open: pick one under NEW GAME.", ["heroes6=1", "heroes6open=1", "necronew=1", "heroedge=1", "crowdblows=1"], ["heroes/six.gd", "HEROES6"]],
 	["melds", "New attacks and melds", "Fire, ice, lightning, poison and the melds look new.", ["swipetrue=1", "fireanew=1"], ["attack_kit.gd", "ON"]],
