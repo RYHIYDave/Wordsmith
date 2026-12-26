@@ -34,3 +34,12 @@ export const box = (x: number, y: number, w: number, h: number, c = 0.8): string
 export const wave = (x0: number, x1: number, y: number, up: number, times: number, w = 4.2, shift = 0): string => { const n = 28, P = (i: number, k: number): string => { const u = i / n, a = (u * times + shift) * Math.PI * 2, tip = Math.min(1, Math.min(u, 1 - u) * 7 + 0.25); return `${x0 + (x1 - x0) * u} ${y - Math.sin(a) * up + (k * w * tip) / 2}`; }; return `M${[...Array.from({ length: n + 1 }, (_, i) => P(i, -1)), ...Array.from({ length: n + 1 }, (_, i) => P(n - i, 1))].join(' L')} Z`; };
 export const star = (x: number, y: number, r: number, n = 4, inner = 0.34): string => `M${Array.from({ length: n * 2 }, (_, i) => { const a = (i * Math.PI) / n - Math.PI / 2, q = i % 2 ? r * inner : r; return `${x + Math.cos(a) * q} ${y + Math.sin(a) * q}`; }).join(' L')} Z`;
 export const rays = (x: number, y: number, r0: number, r1: number, w: number, w1: number, n: number, a0 = -90): string => Array.from({ length: n }, (_, i) => spoke(a0 + (i * 360) / n, r0, r1, w, w1, [x, y])).join(' ');
+/** A shape turned `deg` round nought. */
+export const turn = (d: string, deg: number): string => { const a = (deg * Math.PI) / 180, [c, s] = [Math.cos(a), Math.sin(a)]; return d.replace(/(-?[\d.]+(?:e-?\d+)?) (-?[\d.]+(?:e-?\d+)?)/g, (_, x, y) => `${(Number(x) * c - Number(y) * s).toFixed(3)} ${(Number(x) * s + Number(y) * c).toFixed(3)}`); };
+/** A cord laid through some places, `w` thick where it begins and `w1` where it ends. */
+export const rope = (p: readonly P2[], w = 4, w1 = w): string => {
+  const g = (i: number): P2 => p[Math.max(0, Math.min(p.length - 1, i))], q: [number, number][] = [], n = 9;
+  for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < n + (i === p.length - 2 ? 1 : 0); k++) { const t = k / n, [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)], f = (j: 0 | 1): number => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); q.push([f(0), f(1)]); }
+  const at1 = (i: number, k: number): string => { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, h = ((w + ((w1 - w) * i) / (q.length - 1)) / 2) * k; return `${(q[i][0] - ((b[1] - a[1]) / l) * h).toFixed(3)} ${(q[i][1] + ((b[0] - a[0]) / l) * h).toFixed(3)}`; };
+  return Array.from({ length: q.length - 1 }, (_, i) => `M${at1(i, 1)} L${at1(i + 1, 1)} L${at1(i + 1, -1)} L${at1(i, -1)} Z`).join(' ');
+};
