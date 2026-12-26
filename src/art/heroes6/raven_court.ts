@@ -52,7 +52,7 @@ export const SELF: Record<Courtier, { wide: number; hip: number; thick: number; 
   // (feet wide, back like a bow, the cleaver ready, the ladle up like a sceptre)
   cook: { wide: 7.0, hip: 4.2, thick: 1.1, pose: { pitch: 12, bend: 14, lfx: 3.4, lfy: 6, rfx: -2.4, rfy: -6, rx: 11, ry: -8, rz: 20.5, raz: 0, rel: 44, lx: 10, ly: 9.8, lz: 20.5, laz: 6, lel: 24 } },
   // (one knee bent, his head cocked; his left hand puts his jaw back)
-  jester: { wide: 5.8, hip: 3.0, thick: 0.92, pose: { pitch: 9, bend: 16, side: -6, hy: -6, lfx: 6, lfy: 3, rfx: -4, rfy: -4.6, lx: 9.0, ly: 4.6, lz: 26.4, laz: -20, lel: 66, rx: 10, ry: -8.4, rz: 19.5, raz: 0, rel: 44, jaw: 1, ajar: 1 } },
+  jester: { wide: 5.8, hip: 3.0, thick: 0.92, pose: { pitch: 9, bend: 16, side: -6, hy: -6, lfx: 6, lfy: 3, rfx: -4, rfy: -4.6, lx: 9.0, ly: 4.6, lz: 26.4, laz: -20, lel: 66, rx: 10, ry: -8.4, rz: 19.5, raz: 0, rel: 44, jaw: 0, ajar: 1 } },
   // (both hands on the spade before him, its blade on the floor)
   digger: { wide: 6.6, hip: 3.6, thick: 1.0, pose: { pitch: 14, bend: 18, lfx: 1.5, lfy: 5, rfx: -3.6, rfy: -4.6, rx: 11.8, ry: -5.6, rz: 18, raz: 0, rel: -86, lx: 11.4, ly: -3.0, lz: 25.4, laz: 0, lel: -86 } },
 };
@@ -61,9 +61,11 @@ export const CCANVAS: Canvas = { w: 170, h: 150, ax: 85, ay: 104 };
 
 // --- WHAT THEY ARE MADE OF besides hers: joints gone brown, earth, a root, black iron, rust, linen that was white, felt
 const JOINT = ramp7('#22141f', '#40282c', '#664434', '#8e6644', '#b28c5c', '#d2b484', '#eedcb0'), EARTH = ramp7('#180e1a', '#2a1a22', '#40292a', '#5a3c32', '#76543e', '#96744e', '#bea070'), ROOT = ramp7('#1a1420', '#2e2628', '#484030', '#665e3c', '#88824e', '#aca86a', '#d2d094');
+/** Hair with old powder in it, slate blue; a hat's dark crown; grass off a grave. */
+const WIG = ramp7('#12142a', '#242a48', '#3a4668', '#546488', '#7488a8', '#9cb0c6', '#cad6e0'), FELT_D = ramp7('#0c0a16', '#181422', '#262032', '#363044', '#4a4458', '#686274', '#9a94a2'), GRASS = ramp7('#141a1a', '#243026', '#38482e', '#526636', '#728644', '#98a85c', '#c4ce88');
 const SLAB = ramp7('#1c1a2c', '#34344a', '#50526a', '#707488', '#9296a2', '#b6b8ba', '#dcdcd4');
 const POT = ramp7('#0c0a18', '#16142a', '#24243e', '#383a56', '#525874', '#7e8a9e', '#c2d2da'), RUST = ramp7('#1a0e1a', '#321c22', '#4e2c28', '#6e402e', '#8a5436', '#a46c46', '#cc9c70'), PLATE = ramp7('#100e20', '#1c1c32', '#2e3248', '#474e62', '#646c7c', '#8a929c', '#c2c8c8'), LINEN = ramp7('#2a2038', '#4a3e54', '#746872', '#a09484', '#c8bca0', '#e6dcc0', '#fcf6e2'), FELT = ramp7('#100c1a', '#1e1828', '#302838', '#463c4c', '#605464', '#827684', '#b0a6ac');
-export interface CStuffs extends RStuffs { joint: number; earth: number; root: number; pot: number; rust: number; linen: number; felt: number; pit: number; soulk: number; slab: number }
+export interface CStuffs extends RStuffs { wig: number; crownfelt: number; grass: number; joint: number; earth: number; root: number; pot: number; rust: number; linen: number; felt: number; pit: number; soulk: number; slab: number }
 export function courtStuffs(b: Solid7): CStuffs {
   const m = ravenStuffs(b), cloth = [1, 1, 2, 3, 4, 5, 5];
   // (their bones a shade darker than her crown: they have lain in the ground)
@@ -74,32 +76,47 @@ export function courtStuffs(b: Solid7): CStuffs {
     joint: b.stuff({ ramp: JOINT, gain: 1.3, lift: 0.0, steps: [1, 1, 2, 3, 4, 4, 5], bold: 1.25, seam: 0.8, takes: 0.25 }), earth: b.stuff({ ramp: EARTH, gain: 1.2, lift: 0, steps: cloth, takes: 0 }), root: b.stuff({ ramp: ROOT, gain: 1.2, lift: 0.06, steps: cloth, takes: 0, bold: 1.5 }),
     pot: b.stuff({ ramp: POT, gain: 1.6, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 6], whole: 3, seam: 0.6, takes: 0.2 }), rust: b.stuff({ ramp: PLATE, gain: 1.5, lift: 0.0, steps: [1, 1, 2, 3, 4, 5, 5], whole: 3, seam: 0.6, takes: 0.25, paint: eaten }), linen: b.stuff({ ramp: LINEN, gain: 1.3, lift: 0.0, steps: cloth, whole: 3, seam: 0.6, takes: 0.4 }),
     slab: b.stuff({ ramp: SLAB, gain: 1.35, lift: 0.02, steps: cloth, whole: 3, takes: 0.3 }),
+    wig: b.stuff({ ramp: WIG, gain: 1.45, lift: 0.03, steps: [1, 1, 2, 3, 4, 5, 5], whole: 3, seam: 0.55, takes: 0.25 }), crownfelt: b.stuff({ ramp: FELT_D, gain: 1.4, lift: 0.02, steps: cloth, whole: 3, seam: 0.6, takes: 0.15 }), grass: b.stuff({ ramp: GRASS, gain: 1.2, lift: 0.08, steps: cloth, takes: 0, bold: 1.5 }),
     felt: b.stuff({ ramp: FELT, gain: 1.4, lift: 0.0, steps: cloth, whole: 3, seam: 0.6, takes: 0.2 }), pit: b.stuff({ ramp: ramp7('#0c0a16', '#0c0a16', '#120e1e', '#120e1e', '#1a1428', '#1a1428', '#1a1428'), takes: 0.9, gain: 1, lift: 0 }),
     soulk: b.stuff({ ramp: ramp7('#0a4a66', '#0f7f9c', '#1ca6c4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff'), takes: 0, glows: true, bold: 1.2, paint: (u, _v, t) => Math.round(u) - t }) };
 }
 
-/** THE SKULL THEY SHARE, DRAWN BY HAND from eight sides in the light from the upper left, and the jaw that hangs from it, apart: A to F bone from the light into the shade, K
- * a hollow, E e the spark in it, T a tooth. Column 6 is its middle, row 5 its eyes. */
+/** THE SKULL THEY SHARE, DRAWN BY HAND from eight sides in the light from the upper left: a round high dome, a brow that throws a shade, wide black sockets with a small ember low in
+ * them, cheekbones, one row of teeth of uneven length, with gaps, in a dark mouth; and the jaw, narrower than the dome, that hangs from it, apart. A to F bone from the light into the shade,
+ * K a hollow, E the ember, T a tooth. Column 6 is its middle, row 7 its eyes. */
 const SKULL: Record<WuSide, readonly string[]> = {
-  front: ['...BBBBBCC...', '..BAAAABBBC..', '.BAAAABBBBBC.', '.AAAABBBBBBC.', '.BABBKKKBKKK.', '.BABBKEKBKEK.', '.CBBBKeKBKeK.', '.CCBBBKBKBKB.', '..CCBBBBKBB..', '...DCKTKTKT..'],
-  back: ['...BBBBCCC...', '..BAAABBBCC..', '.BAAABBBBBCC.', '.AAABBBBBBCD.', '.BBBBBBBCCCD.', '.CBBBBCCKCDK.', '.CCCCCCDKDDK.', '..DCCCDDDDC..', '...DDFFFDD...', '.............'],
-  toward: ['...BBBBBCC...', '..BAAAABBCC..', '.BAAAABBBBCD.', '.AAABBBBBCCD.', '.BKKKBBBKKKD.', '.BKEKBBBKEKD.', '.CKeKBKBKeKD.', '.DCKBBKBBKCD.', '..CBBBBBBCD..', '...KTKTKTK...'],
-  frontL: ['...CBBBBBB...', '..CBBAAAABC..', '.CBBBBAAAABD.', '.BBBBBBAAACD.', '.KKKBKKKBBCD.', '.KEKBKEKBBCD.', '.KeKBKeKBCDD.', '.BKBKBKBCCDD.', '..BBKBBBCDD..', '..TKTKTKCD...'],
-  sideL: ['...CBBBBB....', '..CBBAAAABB..', '.CBBBBAAAABC.', '.BBBBBBAAABD.', '.BKKKBBCBBCD.', '.BKEKBBBCBCD.', '.BKeKBBCCDD..', '.KBKBBCDDKD..', '..BBBBCDDK...', '.TKTKTKCD....'],
-  backL: ['...CCBBBBB...', '..CCBBAAABB..', '.CCBBBBAAABC.', '.DCBBBBBAABD.', '.DCCCBBBBBCD.', '.KDCKCBBBBCD.', '.KDDKCCCCCDD.', '..CDDDDCCCD..', '...DDFFFDD...', '.............'],
-  away: ['...BBBBBCC...', '..BAAABBBCC..', '.BAAABBBBBCD.', '.AAABBBBBBCD.', '.BABBBKBBCCD.', '.CBBBBBKCCDD.', '.CCBBBKCCDDF.', '..CCCCCDDDF..', '...DDFFFDD...', '.............'],
-  side: ['....BBBBCC...', '..BBAAAABBC..', '.BAAAABBBBBC.', '.AAAABBBBBBC.', '.BABBCBBKKKB.', '.BBBCBBBKEKB.', '..CCBCBBKeKB.', '..DKCCCBBKBK.', '...KCCCBBBB..', '....DCKTKTKT.'],
+  front: ['....BBBBBC...', '..BAAAABBBC..', '.BAAAAABBBBC.', '.AAAAABBBBBC.', '.BAAABBBBBBC.', '.BABDDDDBBCD.', '.BABDKKKDBKK.', '.BABKKKKCBKK.', '.BABDKEKCBEK.', '.BBBBDDBKKBC.', '..DDBBBBKBC..', '...DCBTTTKT..', '.....KTKKKT..'],
+  back: ['....BBBBC....', '..BAAABBBCC..', '.BAAABBBBBCC.', '.AAABBBBBBCD.', '.BBBBBBBCCCD.', '.BBBBBBCCCDD.', '.CBBBBCCCDDK.', '.CCBBCCCDDKK.', '.DCCCCDDDDK..', '..DDCDDDDF...', '...DFFFFF....', '.............', '.............'],
+  toward: ['....BBBBC....', '..BAAAABBCC..', '.BAAAABBBBCC.', '.AAAABBBBBCD.', '.BAABBBBBBCD.', '.CDDDBBBDDDD.', '.BKKDBBBDKKD.', '.CKKKDBDKKKD.', '.CKEKCBCKEKD.', '.BBKBBKBBKBD.', '..BBBKKKBBD..', '...TTKTTTK...', '...TKKTKTK...'],
+  frontL: ['...CBBBBB....', '..CBBAAAABC..', '.CBBBAAAAABC.', '.BBBBBAAAABD.', '.BBBBBBAABCD.', '.DCBBDDDDBCD.', '.KKBDKKKDBCD.', '.KKBCKKKKBCD.', '.KEBCKEKDBCD.', '.CBKKBDDBBCD.', '..CBKBBBBDD..', '..TKTTTBCD...', '..TKKKTK.....'],
+  sideL: ['....CBBBB....', '..CBBAAAABB..', '.CBBAAAAAABC.', '.BBBAAAAAABC.', '.BBBBAAAABBD.', '.CDDDBBBBBCD.', '.BKKKDBBBCCD.', '.BKKKDBBCCDD.', '.CKEKCBCCDD..', '.KBBBBBBCDK..', '.KKBCDDDDDK..', '..TTKTKD.....', '..TKKKK......'],
+  backL: ['....CBBBB....', '..CCBBAAAB...', '.CCBBBBAAABB.', '.DCBBBBBAAAB.', '.DCCBBBBBBBC.', '.DDCCBBBBBBC.', '.KDDCCBBBBCC.', '.KKDDCCBBCCD.', '..KDDDDCCCD..', '...FDDDDCD...', '....FFFFFD...', '.............', '.............'],
+  away: ['....BBBBC....', '..BAAABBBCC..', '.BAAABBBBBCD.', '.AAABBBBBCCD.', '.BBBBBBBBCCD.', '.BBBBBBBCCDD.', '.CBBBBBCCCDD.', '.CCBBBCCCDDF.', '..CCCCCCDDF..', '...DDCCDDF...', '....DFFFF....', '.............', '.............'],
+  side: ['....BBBBC....', '..BAAAABBBC..', '.BAAAAAABBBC.', '.BAAAAAABBBB.', '.BBAAAABBBBB.', '.CBBBBBBDDDC.', '.CCBBBBDKKKB.', '.DCCBBBDKKKB.', '..DCCCBCKEKC.', '..KDCBBBBBBK.', '..KDDDDDCBKK.', '.....DKTKTT..', '......KKKKT..'],
 };
 const JAW: Record<WuSide, readonly string[]> = {
-  front: ['.....KTKTKT..', '....CBBBBBC..', '.....DCCCC...'],
-  back: ['.............', '......DCCD...', '.............'],
-  toward: ['...KTKTKTK...', '...CBBBBCD...', '....CCCDD....'],
-  frontL: ['..TKTKTK.....', '..CBBBBBC....', '...CCCCD.....'],
-  sideL: ['..KTKTKC.....', '..CBBBBCD....', '...CCCD......'],
-  backL: ['.............', '...DCCD......', '.............'],
-  away: ['.............', '....DCCCD....', '.............'],
-  side: ['.....CKTKTK..', '....DCBBBBC..', '......DCCC...'],
+  front: ['....DCBBBBC..', '.....DCCCC...'],
+  back: ['.............', '......DDFD...'],
+  toward: ['...DBBBBCD...', '....CCCCD....'],
+  frontL: ['..CBBBBCD....', '...CCCCD.....'],
+  sideL: ['..CBBBBBCD...', '...CCCCD.....'],
+  backL: ['.............', '...DFDD......'],
+  away: ['.............', '....DFFFD....'],
+  side: ['...DCBBBBBC..', '.....DCCCC...'],
 };
+/** HER TOWER OF HAIR, DRAWN BY HAND in the same light: roll upon roll, the strands wound slantwise round each, dark where one lies on the next. 1 to 6 hair from the shade into the light,
+ * K the dark between two. The same from every side: what turns with her is its lean, the bow, the curls. [how high over her skull's middle, its rows] */
+const TOWER: readonly (readonly [number, readonly string[]])[] = [
+  [3.4, ['..445543332..', '.44554443322.', '4455444333221', '4544433322211', '.K33K222K11K.']],
+  [7.4, ['...45443322..', '.45554433332.', '4555443333222', '4444333322211', '.K43K332K21K.']],
+  [11.2, ['...4544332...', '.44554433322.', '.44544333221.', '.K443K322K1..']],
+  [14.6, ['...455433....', '..455443322..', '..4544333221.', '...K33K22K1..']],
+  [17.8, ['....4554.....', '...4554332...', '...4443322...', '....K32K1....']],
+];
+/** EACH HIS OWN: his teeth as they are left; a face broader or narrower by a column of the drawing (which one, from each side); how far his jaw hangs when he does nothing. */
+const MINE: Record<Courtier, { teeth: readonly [string, string]; wide: number; hangs: number }> = { guard: { teeth: ['TTKTTT', 'TKKTKT'], wide: 0, hangs: 0 }, lady: { teeth: ['TTTTKT', 'KTKTKK'], wide: -1, hangs: 0 }, cook: { teeth: ['TKTTTK', 'TKTKTK'], wide: 1, hangs: 0 }, jester: { teeth: ['TTKTTK', 'KTKKTK'], wide: 0, hangs: 2 }, digger: { teeth: ['TKKTTK', 'TKKKKT'], wide: 0, hangs: 0 } };
+const SEAM: Record<WuSide, number> = { front: 4, back: 5, toward: 6, frontL: 8, sideL: 6, backL: 7, away: 6, side: 5 };
+const own = (rows: readonly string[], who: Courtier, side: WuSide): string[] => { const { teeth, wide } = MINE[who], c = SEAM[side]; return rows.map((r, i) => { let n = 0; const q = i > 10 ? [...r].map((k) => (k === 'T' || k === 'K' ? teeth[i - 11][n++ % 6] : k)).join('') : r; return wide > 0 ? q.slice(0, c) + q[c] + q.slice(c) : wide < 0 ? q.slice(0, c) + q.slice(c + 1) : q; }); };
 
 export interface CBones { hips: Frame; chest: Frame; face: Frame; pelvis: V3; waist: V3; ribs: V3; neck: V3; head: V3; shL: V3; shR: V3; elL: V3; elR: V3; haL: V3; haR: V3; hpL: V3; hpR: V3; knL: V3; knR: V3; anL: V3; anR: V3; wayL: V3; wayR: V3; short: number; lame: number }
 const HIPS = 20.2, THIGH = 9.9, SHIN = 9.7, ARM = 9.2, FOREARM = 9.0;
@@ -172,9 +189,12 @@ function bones(B: Body, o: { bootL?: boolean; hide?: RegExp } = {}): void {
   bone(B, 'uaL.bone', h.shL, h.elL, 1.05); bone(B, 'uaR.bone', h.shR, h.elR, 1.05); bone(B, 'faL.bone', h.elL, h.haL, 0.92); bone(B, 'faR.bone', h.elR, h.haR, 0.92);
 }
 /** The skull, one of eight, and the jaw under it. */
-function skull(B: Body, st: Stage): void {
+function skull(B: Body, st: Stage, who: Courtier): void {
   const { h, p } = B, [f, l] = h.face, seen = ((Math.atan2(dot(st.eye, l), dot(st.eye, f)) / D) % 360 + 360) % 360, of = (['toward', 'frontL', 'sideL', 'backL', 'away', 'back', 'side', 'front'] as const)[Math.round(seen / 45) % 8];
-  B.stamps.push({ group: 'head', p: h.head, rows: SKULL[of], mid: 6, row: 5, bulge: 5.4, name: 'head.skull' }, { group: 'head', p: h.head, rows: JAW[of], mid: 6 - Math.round(p.ajar), row: -4 - Math.round(p.jaw), bulge: 4.6, name: 'head.jaw' });
+  const gap = Math.round(p.jaw) + MINE[who].hangs, rows = own(SKULL[of], who, of), jaw = own(JAW[of], who, of), mid = 6, ajar = Math.round(p.ajar);
+  // (between the teeth and a jaw that hangs it is dark)
+  if (gap > 0) B.stamps.push({ group: 'head', p: h.head, rows: Array.from({ length: gap }, () => jaw[0].replace(/[A-F]/g, (_, i: number) => (/[A-F]/.test(jaw[0][i - 1] ?? '.') && /[A-F]/.test(jaw[0][i + 1] ?? '.') ? 'K' : '.'))), mid: mid - ajar, row: -6, bulge: 4.4, name: 'head.mouth' });
+  B.stamps.push({ group: 'head', p: h.head, rows, mid, row: 7, bulge: 5.6, name: 'head.skull' }, { group: 'head', p: h.head, rows: jaw, mid: mid - ajar, row: -6 - gap, bulge: 4.6, name: 'head.jaw' });
 }
 /** Earth that came up with him, and a root grown through him. */
 function ground(B: Body, clods: readonly (readonly [string, V3, number])[], root: readonly V3[], on: string): void {
@@ -194,7 +214,7 @@ const tilted = (F: Frame, fore: number, left: number): Frame => { const a: V3 = 
 // ====================================================================================================================
 // THE GUARD: a dented kettle helmet, half a breastplate, a halberd broken off short
 function guard(B: Body): void {
-  const { b, m, h } = B, [cf, cl, cu] = h.chest, F = tilted(h.face, -10, -5), c = add(h.head, mul(h.face[2], 3.5));
+  const { b, m, h } = B, [cf, cl, cu] = h.chest, F = tilted(h.face, -10, -5), c = add(h.head, mul(h.face[2], 5.6));
   b.loft('head.brim', m.rust, about(c, F, [[1.0, 5.4, 5.4, -0.4], [0.6, 7.6, 8.2, -0.4], [1.6, 7.5, 8.0, -0.4], [2.4, 5.6, 5.6, -0.4]], 12, (i, d) => (i === 1 || i === 2 ? (d > 200 && d < 260 ? 0.86 : 1) : 1)), { dk: (i, j) => (i === 2 ? 0.06 : -0.05) + (j === 7 ? -0.16 : 0) });
   b.loft('head.dome', m.rust, about(c, F, [[2.2, 5.7, 5.7, -0.4], [4.6, 5.2, 5.2, -0.4], [6.4, 3.4, 3.4, -0.6], [7.2, 1.0, 1.0, -0.6]], 10, (i, d) => (i === 1 && d > 60 && d < 130 ? 0.7 : 1)), { cap: [false, true], dk: (_, j) => (j === 3 ? -0.2 : 0) });
   b.loft('head.ridge', m.rust, along([[-5.8, 3.0], [-3.8, 6.6], [-0.6, 8.0], [3.0, 6.4], [5.1, 3.0]].map(([x, z]) => ({ p: sum(c, mul(F[0], x), mul(F[2], z)), x: 0.7, y: 0.8 })), F[1], 4), { cap: [true, true], dk: () => 0.14 });
@@ -232,10 +252,19 @@ function lady(B: Body): void {
   const silk = (d0: number, d1: number, k1: number, stuff: number, s: number): void => { const n = Math.max(2, Math.round((d1 - d0) / 16)); for (let i = 0; i < n; i++) { const a = mix(d0, d1, i / n), c = mix(d0, d1, (i + 1) / n), e0 = k1 - 0.2 * rnd(s, i), e1 = k1 - 0.2 * rnd(s, i + 1), f = i % 2 ? 0.9 : 0.2, f1 = i % 2 ? 0.2 : 0.9; for (const [u, v] of [[0, 0.34], [0.34, 0.68], [0.68, 1]]) b.quad(`hip.silk${s}`, stuff, at(e0 * u, a, 0.7 + f * u), at(e1 * u, c, 0.7 + f1 * u), at(e1 * v, c, 0.7 + f1 * v), at(e0 * v, a, 0.7 + f * v), i % 2 ? -0.06 : 0.06, m.lining); } };
   silk(100, 262, 1.08, m.raven, 1); silk(30, 84, 0.74, m.violet, 2); silk(286, 334, 0.5, m.raven, 3);
   b.loft('hip.sash', m.garnet, about(h.waist, h.hips, [[-1.8, 4.2, 4.7, 0], [-0.4, 4.4, 4.9, 0], [1.6, 3.4, 3.9, 0]], 10), { cap: [true, true] }); rag(B, 'hip.sashend', m.garnet, at3(h.waist, hf, 3.4, hl, -3.2), at3(h.waist, hf, 2.6, hl, -5), 12, hf, 4);
-  // (her hair is still up, a knot with two pins of bone; a ribbon round the neck)
-  const F = h.face, c = h.head; b.loft('head.hair', m.hair, about(c, F, [[1.0, 5.7, 5.9, -0.9], [3.2, 5.6, 5.7, -1.1], [5.4, 4.0, 4.2, -1.4], [6.4, 1.6, 1.8, -1.6]], 10, (i, d) => (d < 74 || d > 286 ? (i < 2 ? 0.5 : 0.94) : 1)), { cap: [false, true], dk: (_, j) => (j % 2 ? -0.04 : 0.05) });
-  b.ball('head.knot', m.hair, sum(c, mul(F[0], -4.0), mul(F[2], 6.4)), mul(F[0], 3.1), mul(F[1], 3.3), mul(F[2], 2.9), 4, 7, 0.03);
-  for (const s of [1, -1]) b.loft('head.pin', m.bone, along([{ p: sum(c, mul(F[0], -4), mul(F[1], -s * 4.2), mul(F[2], 4.6)), x: 0.5, y: 0.5 }, { p: sum(c, mul(F[0], -4), mul(F[1], s * 6), mul(F[2], 10)), x: 0.55, y: 0.55 }, { p: sum(c, mul(F[0], -4), mul(F[1], s * 6.8), mul(F[2], 11)), x: 1.0, y: 1.0 }], F[0], 5), { cap: [true, true] });
+  // WHAT IS LEFT OF A GREAT COURT HAIRDO: a tower of hair once more as high as her skull, roll upon roll, dusty blue with powder, that leans; a garnet bow half undone at its side, one curl by
+  // her jaw. (A ribbon round the neck.)
+  { const F = h.face, c = h.head, up = (z: number): V3 => sum(c, mul(F[2], z), mul(F[1], 0.019 * z * z), mul(F[0], -1.0 - 0.005 * z * z), mul(lag, 0.0006 * z * z));
+    // (what is behind the drawing: a cone of the same hair, so that the bow and the curls lie on something)
+    b.loft('head.tower', m.wig, [[1.6, 4.4], [6, 4.4], [12, 3.4], [17.6, 2.0], [18.2, 1.0]].map(([z, r]) => Array.from({ length: 12 }, (_, j) => sum(up(z), mul(F[0], r * cos(j * 30)), mul(F[1], r * sin(j * 30))))), { cap: [false, true], dk: () => -0.1 });
+    TOWER.forEach(([z, rows], i) => B.stamps.push({ group: 'head', p: up(z), rows, mid: 6, row: 2, bulge: 5.4 - i * 0.5, name: `head.roll${i}` }));
+    // (wisps that have come out of it and hang)
+    for (const [z, d, q] of [[12.4, 262, 5.4], [8.4, 158, 4.6]] as const) { const o = add(mul(F[0], cos(d)), mul(F[1], sin(d))), r = sum(up(z), mul(o, 4.6)); b.loft('head.wisp', m.wig, along([{ p: r, x: 0.9, y: 0.6 }, { p: sum(r, mul(o, 1.9), mul(F[2], -q * 0.3)), x: 0.7, y: 0.5 }, { p: sum(r, mul(o, 1.7), mul(F[2], -q), mul(lag, 0.3)), x: 0.3, y: 0.3 }], F[2], 4), { cap: [true, true], dk: () => 0.02 }); }
+    // (the bow: two loops, one of them fallen open, and its ends)
+    { const k = sum(up(10.8), mul(F[1], 5.6), mul(F[0], 2.6)), X = norm(sum(mul(F[0], 0.86), mul(F[1], -0.3))), loop = (n: string, x: number, z: number, r: number, dk: number): void => b.loft(`head.bow${n}`, m.garnet, along([{ p: k, x: 0.9, y: 0.8 }, { p: sum(k, mul(X, x * 0.6), mul(F[2], z * 0.8), mul(F[1], 0.9)), x: r, y: 1.1 }, { p: sum(k, mul(X, x), mul(F[2], z), mul(F[1], 0.7)), x: r * 0.8, y: 0.8 }], F[1], 6), { cap: [true, true], dk: () => dk }); loop('a', 5.4, 2.6, 2.4, 0.06); loop('b', -5.0, -0.6, 2.2, -0.06); b.ball('head.bowk', m.garnet, add(k, mul(F[1], 0.8)), mul(F[0], 1.5), mul(F[1], 1.3), mul(F[2], 1.6), 3, 6, 0.14); rag(B, 'head.bowc', m.garnet, sum(k, mul(X, 1.6), mul(F[1], 0.8)), sum(k, mul(X, -1.4), mul(F[1], 0.8)), 11, F[1], 5, 0.02); }
+    // (the curl by her jaw)
+    { const k = sum(c, mul(F[0], 3.4), mul(F[1], 5.8), mul(F[2], 3.0)); b.loft('head.curl', m.wig, along(Array.from({ length: 9 }, (_, i) => ({ p: sum(k, mul(F[2], -i * 1.6), mul(F[0], 1.3 * Math.sin(i * 1.75)), mul(F[1], 0.5 * Math.cos(i * 1.75)), mul(lag, 0.004 * i * i)), x: [1.0, 1.4, 1.3, 1.5, 1.3, 1.4, 1.2, 1.0, 0.4][i], y: 1.1 })), F[0], 5), { cap: [true, true], dk: (i) => (i % 2 ? 0.12 : -0.1) }); }
+  }
   b.loft('trunk.ribbon', m.garnet, along([{ p: lerp3(h.neck, h.head, 0.1), x: 2.0, y: 2.0 }, { p: lerp3(h.neck, h.head, 0.34), x: 2.0, y: 2.0 }], cf, 7), { cap: [true, true] });
   // THE FAN: five long finger bones spread from her fist, black lace torn between them
   { const g = h.wayL, n = norm(add(mul(h.chest[0], 1), [0, 0, 0.1])), u = sq(cross(n, g), g), R = (d: number, r: number): V3 => sum(h.haL, mul(g, r * cos(d)), mul(u, r * sin(d))), A = [-62, -31, 0, 31, 62]; A.forEach((d, i) => { b.loft(`faL.fan${i}`, m.rib, along(([[1, 0.6], [6, 0.85], [6.8, 1.05], [11, 0.75], [12, 1.0], [14.4, 0.4]] as const).map(([r, x]) => ({ p: R(d, r), x, y: x })), n, 5), { cap: [true, true] }); if (i < 4) { const e = A[i + 1], t = i === 1 ? 9.4 : 12.8; b.quad('faL.lace', m.raven2, R(d + 2, 3), R(e - 2, 3), R(e - 2, t - i % 2), R(d + 2, t), i % 2 ? 0.12 : 0.02); } }); }
@@ -249,7 +278,7 @@ function lady(B: Body): void {
 // ====================================================================================================================
 // THE COOK: an iron pot on his skull, ladle and cleaver, half an apron
 function cook(B: Body): void {
-  const { b, m, h, p } = B, F = tilted(h.face, -9, 9), c = add(h.head, mul(h.face[2], 2.6)), [cf, cl, cu] = h.chest, [hf, hl] = h.hips;
+  const { b, m, h, p } = B, F = tilted(h.face, -9, 9), c = add(h.head, mul(h.face[2], 5.0)), [cf, cl, cu] = h.chest, [hf, hl] = h.hips;
   b.loft('head.pot', m.pot, about(c, F, [[1.0, 6.2, 6.2, -0.6], [2.2, 5.6, 5.7, -0.6], [5.2, 5.8, 5.9, -0.6], [7.2, 4.8, 4.8, -0.6], [8.0, 2.6, 2.6, -0.6]], 11), { cap: [false, true] });
   b.loft('head.lip', m.pot, about(c, F, [[0.4, 5.9, 5.9, -0.6], [0.6, 6.7, 6.9, -0.6], [1.7, 6.7, 6.9, -0.6], [2.0, 5.8, 5.8, -0.6]], 11), { dk: () => 0.14 });
   for (const s of [1, -1]) b.loft('head.ear', m.pot, along([0, 45, 90, 135, 180].map((d) => ({ p: sum(c, mul(F[1], s * (6.1 + 2.6 * sin(d))), mul(F[2], 4.4 + 1.7 * cos(d)), mul(F[0], -0.6)), x: 0.75, y: 0.75 })), F[0], 5), { cap: [true, true], dk: () => 0.1 });
@@ -270,7 +299,7 @@ function cook(B: Body): void {
 // ====================================================================================================================
 // THE JESTER: one bell on a torn cap, a marotte; he always has to put his jaw back
 function jester(B: Body): void {
-  const { b, m, h, p } = B, F = h.face, c = add(h.head, mul(F[2], 0.9)), [cf, cl, cu] = h.chest, lag: V3 = [p.cx, p.cy, 0];
+  const { b, m, h, p } = B, F = h.face, c = add(h.head, mul(F[2], 2.6)), [cf, cl, cu] = h.chest, lag: V3 = [p.cx, p.cy, 0];
   // (a hood in two colours, open round the face; from it two horns: one whole, drooping under its bell, the other torn off short)
   const R = about(c, F, [[-3.8, 5.0, 5.4, -1.2], [-0.6, 6.0, 6.2, -1.0], [2.6, 6.0, 6.0, -0.6], [5.0, 4.8, 4.8, -0.4], [6.8, 2.0, 2.0, -0.4]], 12, (i, d) => (i < 2 && (d < 62 || d > 298) ? 0.42 : i === 2 && (d < 40 || d > 320) ? 0.9 : 1));
   for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < 12; j++) b.quad(j < 6 ? 'head.hoodL' : 'head.hoodR', j < 6 ? m.garnet : m.raven2, R[i][j], R[i + 1][j], R[i + 1][(j + 1) % 12], R[i][(j + 1) % 12], j % 3 === 2 ? -0.06 : 0.02);
@@ -293,11 +322,12 @@ function jester(B: Body): void {
 // ====================================================================================================================
 // THE GRAVEDIGGER: a hat of which the brim is left, a spade; he digs the others out
 function digger(B: Body): void {
-  const { b, m, h, p } = B, F = tilted(h.face, -12, 7), c = add(h.head, mul(h.face[2], 3.0)), [cf, cl, cu] = h.chest, [hf, hl] = h.hips, lag: V3 = [p.cx, p.cy, 0];
-  // (his bald pate comes out where the hat has no top)
-  b.ball('head.pate', m.bone, sum(h.head, mul(h.face[2], 2.6), mul(h.face[0], -0.8)), mul(h.face[0], 5.2), mul(h.face[1], 5.2), mul(h.face[2], 4.8), 5, 9, 0.04);
-  b.loft('head.brim', m.felt, about(c, F, [[2.4, 5.2, 5.2, -0.4], [2.0, 7.4, 7.6, -0.6], [1.2, 9.2, 10.2, -0.8], [2.0, 9.0, 9.9, -0.8], [3.0, 5.4, 5.4, -0.4]], 14, (i, d) => (i === 2 || i === 3 ? [1, 0.96, 1.02, 0.84, 1.0, 0.95, 1.04, 0.98, 0.76, 0.9, 1.02, 0.94, 1.0, 0.97][Math.round(d / 25.7) % 14] : 1)), { dk: (i, j) => (i > 2 ? 0.06 : -0.06) + (j % 3 === 1 ? -0.05 : 0) });
-  b.loft('head.band', m.garnet, about(c, F, [[2.8, 5.5, 5.5, -0.4], [4.0, 5.1, 5.1, -0.4]], 12, (_, d) => (d > 90 && d < 170 ? 0.9 : 1)), { dk: () => 0.04 });
+  const { b, m, h, p } = B, F = tilted(h.face, -15, 7), c = add(h.head, mul(h.face[2], 4.2)), [cf, cl, cu] = h.chest, [hf, hl] = h.hips, lag: V3 = [p.cx, p.cy, 0];
+  // (the hat: a broad brim, a closed dark crown knocked in on one side, a dull band; grass and the earth it grew in on the brim)
+  b.loft('head.brim', m.felt, about(c, F, [[2.4, 5.2, 5.2, -0.4], [1.9, 7.4, 7.6, -0.6], [0.9, 9.2, 10.2, -0.8], [1.7, 9.0, 9.9, -0.8], [2.8, 5.4, 5.4, -0.4]], 14, (i, d) => (i === 2 || i === 3 ? [1, 0.96, 1.02, 0.84, 1.0, 0.95, 1.04, 0.98, 0.76, 0.9, 1.02, 0.94, 1.0, 0.97][Math.round(d / 25.7) % 14] : 1)), { dk: (i, j) => (i > 2 ? 0.04 : -0.06) + (j % 3 === 1 ? -0.05 : 0) });
+  b.loft('head.dome', m.crownfelt, about(c, F, [[2.4, 5.6, 5.7, -0.4], [6.2, 5.3, 5.4, -0.5], [9.0, 4.7, 4.9, -0.7], [10.0, 3.2, 3.4, -0.8], [8.8, 1.0, 1.2, -0.8]], 11, (i, d) => (i > 0 && i < 4 && d > 20 && d < 96 ? 0.74 : 1)), { cap: [false, true], dk: (i, j) => (i > 2 ? -0.12 : 0) + (j % 4 === 1 ? -0.05 : 0.02) });
+  b.loft('head.band', m.leather, about(c, F, [[2.7, 5.9, 6.0, -0.4], [4.5, 5.75, 5.85, -0.45]], 12), { dk: () => 0.12 });
+  { const g = sum(c, mul(F[1], 5.4), mul(F[0], 3.6), mul(F[2], 1.6)); b.ball('head.clod', m.earth, g, mul(F[0], 2.3), mul(F[1], 2.1), mul(F[2], 1.5), 3, 7, 0.05); for (let i = 0; i < 5; i++) { const a = -50 + i * 26, w = norm(sum(mul(F[2], cos(a)), mul(F[1], sin(a) * 0.9), mul(F[0], 0.25 - 0.12 * i))), r = add(g, mul(w, 1.0)), q = 4.6 + 2.2 * rnd(i, 5); b.loft('head.grass', m.grass, along([{ p: r, x: 0.75, y: 0.6 }, { p: add(r, mul(w, q * 0.6)), x: 0.65, y: 0.5 }, { p: sum(r, mul(w, q), mul(F[1], 0.5 * sin(a)), mul(F[2], -0.6)), x: 0.3, y: 0.3 }], F[0], 4), { cap: [true, true], dk: () => (i % 2 ? 0.12 : -0.04) }); } }
   // (a long coat of raven wool, open before, its tails in shreds)
   const W = (k: number, d: number, o = 0): V3 => sum(h.waist, mul(norm([hf[0], hf[1], 0]), (4.4 + 4.4 * k + o) * cos(d)), mul(norm([hl[0], hl[1], 0]), (5.4 + 4.4 * k + o) * sin(d)), [0, 0, -18.5 * k], mul(lag, k * k)), T = (z: number, d: number, o = 0): V3 => sum(h.ribs, mul(cu, z), mul(cf, 0.2 + (4.7 + o) * cos(d)), mul(cl, (5.9 + o) * sin(d)));
   const A = Array.from({ length: 13 }, (_, j) => 46 + (j * 268) / 12); for (let j = 0; j < 12; j++) { const f = (i: number): number => (i % 2 ? 1.1 : 0), e = (i: number): number => 0.78 + 0.34 * rnd(i, 11) - (i < 2 || i > 10 ? 0.12 : 0), q = j % 2 ? -0.08 : 0.05; b.quad('trunk.coat', m.raven2, T(5.0, A[j], -0.4), T(5.0, A[j + 1], -0.4), T(0, A[j + 1], 0.8), T(0, A[j], 0.8), q, m.lining); b.quad('trunk.coat', m.raven2, T(0, A[j], 0.8), T(0, A[j + 1], 0.8), W(0, A[j + 1], 0.3), W(0, A[j], 0.3), q, m.lining); for (const [u, v] of [[0, 0.4], [0.4, 0.75], [0.75, 1]]) b.quad('hip.tails', m.raven2, W(e(j) * u, A[j], f(j) * u), W(e(j + 1) * u, A[j + 1], f(j + 1) * u), W(e(j + 1) * v, A[j + 1], f(j + 1) * v), W(e(j) * v, A[j], f(j) * v), q, m.lining); }
@@ -313,7 +343,7 @@ function digger(B: Body): void {
 const WHO: Record<Courtier, (B: Body) => void> = { guard, lady, cook, jester, digger };
 /** COME APART: each part of the body goes to its own place on the floor, turned its own way (`heap`), or is flung there (`fling`). */
 /** What one wears on his head goes its own way: it rolls off furthest, and comes back last of all. */
-const HATS = /^head\.(brim|dome|ridge|pot|lip|ear|band|hoodL|hoodR|hornL|hornR|bell|slot|torn|helm|slit|eye|brow|bar|crest)$/;
+const HATS = /^head\.(brim|dome|ridge|pot|lip|ear|band|hoodL|hoodR|hornL|hornR|bell|slot|torn|clod|grass|helm|slit|eye|brow|bar|crest)$/;
 function scattered(b: Solid7, p: CPose, seed: number): (g: string, v: V3) => V3 {
   const names = b.parts(), mid = new Map<string, { c: V3; n: number }>(), group = (g: number): string => (HATS.test(names[g]) ? 'hat' : names[g].split('.')[0]);
   if (p.heap <= 0 && p.fling <= 0) return (_g, v) => v;
@@ -451,12 +481,12 @@ export interface CPainted { px: Px; drawn: Drawn7; bones: CBones; at: (p: V3) =>
 /** ONE OF HER COURT at a pose, painted from one of eight sides. */
 export function paintCourt(who: Courtier, p: CPose, side: WuSide, c: Canvas = CCANVAS, rim: string | null = WU_RIM, seed = 1 + COURT.indexOf(who) * 23): CPainted {
   const st = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), b = new Solid7(), m = courtStuffs(b), h = courtBones(p, SELF[who]), B = new Body(b, m, h, p, SELF[who].thick);
-  bones(B, { bootL: who === 'digger' }); WHO[who](B); skull(B, st);
+  bones(B, { bootL: who === 'digger' }); WHO[who](B); skull(B, st, who);
   laid(B, st, scattered(b, p, seed));
   const drawn = paint7(b, st, [], c.w, c.h, rim);
   return { px: drawn.px, drawn, bones: h, at: (v) => st.at(v) as readonly [number, number] };
 }
-const LETTER = { A: ['bone', 5], B: ['bone', 4], C: ['bone', 3], D: ['bone', 2], F: ['bone', 1], K: ['ink', 0], T: ['bone', 5], E: ['light', 4], e: ['light', 3] } as const;
+const LETTER = { A: ['bone', 5], B: ['bone', 4], C: ['bone', 3], D: ['bone', 2], F: ['bone', 1], K: ['ink', 0], T: ['bone', 5], E: ['light', 4], g: ['light', 0], 1: ['wig', 1], 2: ['wig', 2], 3: ['wig', 3], 4: ['wig', 4], 5: ['wig', 5], 6: ['wig', 6] } as const;
 function laid(B: Body, st: Stage, go: (g: string, v: V3) => V3): void {
   const { b, m } = B;
   for (const s of B.stamps) {

@@ -1,6 +1,6 @@
 // THE NECROMANCER ON HER NEW BODY, CHECKED BY NUMBER: npx tsx tools/heroes6_raven_check.ts [-v]
 //   every picture of every move: a hand further than its arm, a foot further than its leg, a sole under the floor, the scythe under the floor or through her;
-//   her walk: a foot that slides while it stands; THE FORWARD RULE (hands before her chest, the blade within 30 degrees of the way she looks);
+//   her walk: a foot that slides while it stands; THE FORWARD RULE (hands before her chest, the blade within 30 degrees of the way she looks), from each of her eight sides;
 //   each blow: its picture, and where its point lands, beside the old one's (necromancer_queen_moves.ts): times, blows and reach stay to the dot;
 //   standing: how tall she is, the crown above her head, how much of her is garnet, whether a boot is in sight, from each of her eight sides.
 import { SIDES } from '../src/art/heroes6/necromancer';
@@ -9,6 +9,7 @@ import { PACE, RAVEN_MOVES, ravenEdgeAt, ravenPose } from '../src/art/heroes6/ra
 import { QUEEN_MOVES, queenEdge } from '../src/art/heroes6/necromancer_queen_moves';
 import { add, dot, len, mul, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
+import type { WuSide } from '../src/art/warrior_up';
 import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[] };
 paintWithoutCanvas();
@@ -44,15 +45,16 @@ for (const [name, k] of [['run', 1], ['town_walk', 20 / 24]] as const) {
 const deg = (y: number, x: number): number => (Math.atan2(y, x) * 180) / Math.PI;
 let off = 0, seen = 0;
 const say = (w: string, bads: string[]): void => { seen++; if (bads.length) { off++; console.log(`FORWARD ${w}: ${bads.join('; ')}`); } };
-const waits = (n: string, f: number): void => {
-  const p = ravenPose(n, f), h = ravenBones(p), bads: string[] = [], face = ((p.hy % 360) + 360) % 360, F = face > 180 ? face - 360 : face;
+const waits = (n: string, f: number, side: WuSide): void => {
+  const p = ravenPose(n, f), h = ravenBones(p, side), bads: string[] = [], face = ((p.hy % 360) + 360) % 360, F = face > 180 ? face - 360 : face;
   for (const [w, ha, sh, l] of [['right', h.haR, h.shR, -1], ['left', h.haL, h.shL, 1]] as const) { if (ha[0] - h.ribs[0] < 0) bads.push(`${w} hand ${(h.ribs[0] - ha[0]).toFixed(1)} behind her chest`); const o = l * (ha[1] - sh[1]); if (o > 4.4) bads.push(`${w} hand ${o.toFixed(1)} outside its shoulder`); }
   if (!p.thrown) { const e = ravenBladeLine(h.top, h.way, h.blade, p.grow), a = deg(e[8][1] - e[0][1], e[8][0] - e[0][0]); if (Math.abs(a) > 30) bads.push(`the blade points ${a.toFixed(0)} degrees off`); }
   if (Math.abs(F) > 15) bads.push(`she looks ${F.toFixed(0)} degrees off`);
-  say(`${n} ${f}`, bads);
+  if (h.short > 0.5) bads.push(`a hand ${h.short.toFixed(1)} beyond its arm`);
+  say(`${n} ${f} ${side}`, bads);
 };
-for (const n of ['stand', 'run', 'town_stand', 'town_walk', 'habit1', 'habit2', 'big_0', 'big_1', 'big_2', 'big_3', 'big_wait']) for (let f = 0; f < RAVEN_MOVES[n].n; f += 2) waits(n, f);
-for (const n of ['tap1', 'tap2', 'tap3', 'hold', 'roll']) { if (n !== 'tap2' && n !== 'tap3') waits(n, 0); waits(n, RAVEN_MOVES[n].n); }
+for (const side of SIDES) { for (const n of ['stand', 'run', 'town_stand', 'town_walk', 'habit1', 'habit2', 'big_0', 'big_1', 'big_2', 'big_3', 'big_wait']) for (let f = 0; f < RAVEN_MOVES[n].n; f += 2) waits(n, f, side);
+for (const n of ['tap1', 'tap2', 'tap3', 'hold', 'roll']) { if (n !== 'tap2' && n !== 'tap3') waits(n, 0, side); waits(n, RAVEN_MOVES[n].n, side); } }
 // --- the blows: when, and where the point is, hers and the old one's
 let far = 0;
 for (const n of ['tap1', 'tap2', 'tap3']) {
