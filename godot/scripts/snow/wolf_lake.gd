@@ -146,7 +146,7 @@ func pic_at() -> Vector2:
 
 
 ## The mist of this lake and its ice, made as the wolf first asks for them (act1/wolf_ground.gd of).
-func snow_of(m):
+func mist_of(m):
 	if ice == null or not is_instance_valid(ice):
 		ice = load("res://scripts/snow/wolf_ice.gd").new()
 		ice.lay_on(self, m.mgr)

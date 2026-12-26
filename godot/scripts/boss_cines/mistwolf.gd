@@ -295,12 +295,6 @@ void fragment() {
 		var gone: float = 1.0 - e(SINKS + 0.05, SINKS + 0.5, t)
 		if G != null:
 			_in_its_fog(foot, gone)
-			if G.icy:
-				# (on his lake it is a bank of driven snow he comes under; it bursts as he rises, and sinks together at his feet)
-				var lies: float = 0.55 * (0.40 + 0.60 * gone) * (1.0 - e(RISE + 0.04, RISE + 0.38, t)) * minf(1.0, thick)
-				G.bank = {"at": foot, "front": lies, "back": lies * 0.9, "burst": t - RISE}
-				# (once it has sunk he stands on the ice, on his own feet)
-				mt.set_shader_parameter("line", foot.y - 20.0 + 90.0 * e(RISE + 0.10, RISE + 0.32, t))
 		else:
 			fore.visible = true
 			_before(fore, foot, 150.0)
@@ -330,8 +324,6 @@ void fragment() {
 		if due("up", RISE):
 			if not its:
 				sound("surge_wave", 1.0, 0.95)
-			elif G != null and G.icy:
-				G.lake.sound("wolfn_burst")
 			# (painted anew it makes no roar of it: only the mist coming off it)
 			if not WolfAnew.mine(m.art):
 				sound("wolf_aggro", 5.0, 0.6)

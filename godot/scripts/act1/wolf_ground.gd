@@ -18,7 +18,7 @@ const Iso := preload("res://scripts/iso.gd")
 ## The glade's fog, while there is one: hero.gd _break_props and fx.gd event hand it every blow.
 static var live = null
 static var low := false
-## Driven snow, not fog: his lake (snow/wolf_snow.gd).
+## The low mist of his frozen lake (snow/wolf_mist.gd), which draws its cuts its own way.
 var icy := false
 
 ## So much floor under the small picture, world px (the floor's depth is seen at half its length).
@@ -333,9 +333,9 @@ static func of(m):
 		return live
 	if m.mgr == null or m.mgr.hero == null or m.mgr.hero.monsters == null or m.mgr.stands == null:
 		return null
-	# (on his frozen lake it is driven snow: snow/wolf_snow.gd)
+	# (on his frozen lake: snow/wolf_mist.gd)
 	if m.mgr.main != null and m.mgr.main.lake != null:
-		live = m.mgr.main.lake.snow_of(m)
+		live = m.mgr.main.lake.mist_of(m)
 		return live
 	var L = m.mgr.main.look if m.mgr.main != null else null
 	if L == null or L.flat_layer == null:

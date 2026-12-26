@@ -548,22 +548,16 @@ func _think_never(t: float, far: bool) -> void:
 
 func _keep_off(d: Vector2) -> void:
 	# (six tiles off, whatever comes; round the glade, not into the trees: as far as his arrows go)
-	var ice: bool = boss.h2.ground.icy
-	if d.length() >= (minf(5.6, _near) if ice else 5.6):
+	if d.length() >= 5.6:
 		return
 	var best := Vector2.ZERO
 	var worth := -INF
 	for i in 16:
 		var w := Vector2.from_angle(i * TAU / 16.0)
 		var p: Vector2 = h.world + w * 1.2
-		if not M.map.walkable(floori(p.x), floori(p.y)) or p.distance_to(boss.h2.ground.home) > (8.5 if ice else 7.5):
+		if not M.map.walkable(floori(p.x), floori(p.y)) or p.distance_to(boss.h2.ground.home) > 7.5:
 			continue
-		var v := p.distance_to(boss.world) - (0.55 if ice else 0.3) * p.distance_to(boss.h2.ground.home)
-		# (nor behind what stands on the ice, nor by the boat; and not to the bank)
-		if ice:
-			for q in boss.h2.ground.stands_at + [boss.h2.ground.home + Vector2(7.8, -6.3)]:
-				v -= 2.5 * maxf(0.0, 2.4 - p.distance_to(Vector2(q[0], q[1])))
-			v -= 1.6 * maxf(0.0, p.distance_to(boss.h2.ground.home) - 4.2)
+		var v := p.distance_to(boss.world) - 0.3 * p.distance_to(boss.h2.ground.home)
 		if v > worth:
 			worth = v
 			best = w
@@ -591,10 +585,10 @@ func _think(t: float, far: bool) -> void:
 	match W.ph:
 		"prowl", "rise":
 			h._turn(d.normalized())
-			if _hand == "far" and d.length() < (minf(5.6, _near) - 0.5 if W.ground.icy else 5.6) and (fmod(t, 1.6) < 1.0 or W.ground.icy and d.length() < 3.4):
+			if _hand == "far" and d.length() < 5.6 and fmod(t, 1.6) < 1.0:
 				_keep_off(d)
 			else:
-				if d.length() > _near and (_hand != "far" or W.ground.icy):
+				if d.length() > _near and _hand != "far":
 					_go(d)
 				h.auto_attack = d.length() < _near + 0.4 or _hand == "far"
 				h.auto_whirl = h.auto_attack and h.cls == "warrior"
@@ -606,11 +600,7 @@ func _think(t: float, far: bool) -> void:
 				_go(W.ground.home - h.world)
 				return
 			if _hand == "far" and W.hump_t <= 0.0:
-				# (on the lake back to its middle, where he has room to run and all of it is seen)
-				if W.ground.icy and h.world.distance_to(W.ground.home) > 2.6:
-					_go(W.ground.home - h.world)
-				else:
-					_keep_off(d)
+				_keep_off(d)
 				return
 			# (he clears the ground about himself while he waits)
 			if W.hump_t <= 0.0 and W.pt < 0.45 and fmod(t, 3.0) < 1.5 and h.cls != "brawler":
@@ -643,7 +633,7 @@ func _think(t: float, far: bool) -> void:
 				h._turn(d.normalized())
 				h.auto_attack = true
 		"away":
-			if (_to_mid or _hand == "far" and W.ground.icy) and h.world.distance_to(W.ground.home) > 1.6:
+			if _to_mid and h.world.distance_to(W.ground.home) > 1.6:
 				_go(W.ground.home - h.world)
 		"cry":
 			h._turn(d.normalized())
@@ -681,11 +671,7 @@ func _think(t: float, far: bool) -> void:
 				h.auto_attack = true
 		"tumble", "sink":
 			h._turn(d.normalized())
-			# (it lies: first away from it, then shoot)
-			if _hand == "far" and W.ground.icy and d.length() < 4.4 and W.pt < 1.3:
-				_keep_off(d)
-				return
-			if d.length() > _near and (_hand != "far" or W.ground.icy):
+			if d.length() > _near and _hand != "far":
 				_go(d)
 			h.auto_attack = d.length() < _near + 0.6 or _hand == "far"
 			h.auto_whirl = h.auto_attack and W.ph == "tumble" and h.cls == "warrior"
@@ -1341,27 +1327,6 @@ func _page() -> void:
 				boss.world = G.home + Vector2(-3.4, -0.6)
 				h._turn(Vector2(-0.94, 0.34))
 				await _till(func(): return false, 1.6, func(): boss.face = Vector2(0.7071, -0.7071))
-			"hall":
-				# (his lake: the hall whole, he walking, far off)
-				await _again(Vector2(3.9, 3.1))
-				boss.world = G.home + Vector2(-3.6, 0.2)
-				h._turn(Vector2(-0.9, -0.4))
-				await _till(func(): return false, 2.2, func():
-					boss.world = G.home + Vector2(-3.6, 0.2) + Vector2(0.7071, -0.7071) * (W.pt * 1.5 - 1.6)
-					boss.face = Vector2(0.7071, -0.7071))
-			"squall":
-				# (the squall over him, his eyes in it, his prints on their way)
-				await _again(Vector2(2.4, -1.4))
-				boss.world = G.home + Vector2(-4.2, 2.6)
-				boss.face = Vector2(0.7071, -0.7071)
-				W.to("sink")
-				await _till(func(): return W.pt > 0.34 or W.ph != "sink", 2.0)
-				W.now = "snap"
-				var o_: Vector2 = boss.world - h.world
-				W.to("under", 1.7)
-				W.hump_t = 0.0
-				W.path = [o_.length(), o_.angle(), o_.length() - 1.2, o_.angle() + 0.10, 2.2]
-				await _till(func(): return W.pt > 1.46 or W.ph != "under")
 			"blown":
 				# (a great blow of his, moment by moment; and the fog going by)
 				await _again(Vector2(2.2, -0.6))
@@ -1424,13 +1389,6 @@ func _page() -> void:
 				boss.world = W.eyes[1]["at"]
 				var when: Array = {"sign_through": ["ring", 3.9], "through": ["through", 0.36], "again": ["again", 0.46], "back": ["leap", 0.30]}[what]
 				await _till(func(): return W.ph == when[0] and W.pt > when[1], 9.0)
-			"bank", "bank_left":
-				# (the lake's far bank, in a gust, down in his second half: the snow over the ice runs out in streaks)
-				await _again(Vector2(8.6, -8.0) if what == "bank" else Vector2(-8.6, 8.0), true)
-				G._gust_t = -0.1
-				G._gust = 1.0
-				await _till(func(): return false, 0.5)
-				G._gust = 1.0
 			"winded":
 				await _again(Vector2(2.6, -1.8))
 				_before_him(4.4, Vector2(-0.94, 0.34))
@@ -1438,8 +1396,7 @@ func _page() -> void:
 				W.to("winded")
 				await _till(func(): return W.pt > 0.62)
 			"howl", "wave", "sign_wave", "lee", "wave_in", "wave_out":
-				# (on his lake where he looks to the right, as on his page)
-				var at := Vector2(1.6, 0.4) if not G.icy else Vector2(0.4, 3.2)
+				var at := Vector2(1.6, 0.4)
 				if what == "lee":
 					var least := INF
 					for x in G.stands_at:
@@ -1485,7 +1442,7 @@ func _page() -> void:
 				print("WOLFPAGE dead: %s" % boss.dead)
 				var i := 0
 				var u := 0.0
-				for T in [0.45, 0.65, 0.95, 1.9, 4.0, 4.75, 6.2, 7.4, 8.4, 9.2, 9.6] if W.ground.icy else [0.9, 1.7, 2.7, 3.6, 4.75, 6.5, 9.0]:
+				for T in [0.9, 1.7, 2.7, 3.6, 4.75, 6.5, 9.0]:
 					RenderingServer.render_loop_enabled = false
 					while u < T:
 						await M.get_tree().process_frame
