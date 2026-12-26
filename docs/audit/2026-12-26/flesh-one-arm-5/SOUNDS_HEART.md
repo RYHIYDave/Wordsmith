@@ -1,8 +1,8 @@
 # THE HEART'S MOMENTS, THE LEAP AND THE BURSTING RIB: what they need to be heard by
 
-ALL BUT THE LAST THREE ARE THERE since 26 December (28 files, godot/assets/sound/flesh4_*; docs/audit/2026-12-26/sounds/flesh_heart2/HOW.md on the branch they were made on). The names are the ones
-the rules ask for (godot/scripts/flesh_onearm_rules.gd `snd`): a file godot/assets/sound/flesh4_<name>_<take>.mp3 is played as soon as it is there, at 0 dB, its own level in it; what stood in before is in
-the last column, and only the last three are still silent. Seconds are real ones, from the moment named. "Heavy" is meant beside flesh4_boom_1 (-5.8 dB, the heaviest of the fight).
+ALL ARE THERE since 26 December (28 files and then the last 7, godot/assets/sound/flesh4_*; docs/audit/2026-12-26/sounds/flesh_heart2/HOW.md and flesh_heart3/HOW.md on the branch they were made on). The
+names are the ones the rules ask for (godot/scripts/flesh_onearm_rules.gd `snd`): a file godot/assets/sound/flesh4_<name>_<take>.mp3 is played as soon as it is there, at 0 dB, its own level in it; what
+stood in before is in the last column. Seconds are real ones, from the moment named. "Heavy" is meant beside flesh4_boom_1 (-5.8 dB, the heaviest of the fight).
 
 ## The heart comes (the change to his last act; it happens once)
 
@@ -53,7 +53,7 @@ the last column, and only the last three are still silent. Seconds are real ones
 | rib_bursts | his rib comes down and the flags round it burst (1.2 tiles round; it only stuck in the floor before) | as it lands | 0.7 | -10 dB | flesh3_rib_lands |
 | topples | out of the floor: the arm stands like a tower, then falls | 0.42 of the burst, down at 0.60 | 0.25 | short rush; -14 dB | flesh4_loose_1 |
 
-## Since the list was sent (three more; each is asked for already and silent till its file is there)
+## Since the list was sent (three more, in since 26 December, 09:15; where many of his dead fly at once, two are heard as they go and two as they come down: `TWO`)
 
 | name | moment | at | long | how heavy | stood in till then |
 |---|---|---|---|---|---|

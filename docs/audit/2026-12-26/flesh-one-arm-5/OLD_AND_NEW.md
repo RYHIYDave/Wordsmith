@@ -1,7 +1,7 @@
 # THE FLESHMANCER, HIS WHOLE FIGHT ON ONE GREAT ARM: what was, what is
 
 "Was": his fight as it stands with `--fleshfight=1` alone (flesh_fight_rules.gd). "Is": the same with `--onearm=1` (off): flesh_onearm_rules.gd (acts one and two), flesh_onearm_last.gd (act three),
-flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, one life bar, every share of harm (DMG) and every place he goes for are as they were unless a line says otherwise.
+flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, one life bar, every share of harm (DMG) and every place he goes for are as they were unless a line says otherwise (his GREAT blows do: Everywhere, below).
 
 | | was | is |
 |---|---|---|
@@ -21,6 +21,7 @@ flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, o
 | the ring, the hand shaken off | after 7 s, after 17 s | after 4 s, after 8 s |
 | one hand gone | goes on the other, slaps with it | it is his CRUTCH; its blow is THE LEAP off it, 3.3 to 7.2 tiles, struck at 1.00 s; he lies behind it for half a second and is up |
 | the ring, once he is on the one hand | - | after two leaps the third brings it: his dead rise round the hero out of the floor he has just struck; he leaps no more till it is cut (then he falls) or shut |
+| the ring, cut or shut | ten dead thrown on one circle, all in one pose; gone after 1.6 s | each is flung out of it, one two tiles, his neighbour hardly at all, some to a side, not all in the same moment, and lies as none beside him does: on his back, on his face, curled up on his side, sat up and then tipped over, a heap with the skull rolled off, legs one way and body the other; eight turns of each, his shade with him, no line round him; the ropes come down torn and three of the ten lie across theirs; gone after 2.5 to 3 s |
 | his own hand that walks | - | has 4.5 s with the hero before he leaps to where it is |
 | his own hand under it | crushed, he falls | crushed, and he lies there 0.9 s longer |
 | his dead who stand tied round the hero | his hand comes down on them as well | it comes down inside of them |
@@ -34,6 +35,9 @@ flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, o
 | the light | the hall's | every light of the heart falls on the side of hero, boss, risen dead and giants that is turned to it |
 | **His end** | the ribs fall, the heart with them | one beat that does not come; the vessels go grey from the walls in; the heart, its own outline, sinks into itself in four steps till it lies like a glove of itself; his dead draw him down, his staff is left standing |
 | **Everywhere** | | |
+| the harm of his great blows (flesh_onearm_rules.gd FELLS) | - ; as the old arm's, 0.62 of his roll (the ring that shuts 0.72, the beat 0.52, the torn vessel 0.74) | the throw, the leap, the ring that shuts, the beat and the torn vessel: 1.6 of his roll, which is nearly always the most a blow may take |
+| the most one blow may take | nothing held him (anew.gd's table of the most does not name him) | 29 of 100 of life and barrier together, any blow of his (MOST, asked by hero.gd `most_k`) |
+| his own light on the floor | - | 725 dots wide in the pale of it, 365 in the violet (560 and 290 till 26 December, 09:20); the ember in its middle as it was |
 | the signs | a shade on the floor | the paving itself stirs, one flag after the other, from him out; it glows, and burns white at the last; 91 to 98 of every 100 parts of what is struck lie under it |
 | what stands or lies in the way of his great arm | he goes through it | his rib in the floor snaps; one of his risen dead is smashed; one that lies there is thrown out of the way, over and over, and lies where it comes down; a leap comes down beside a fire bowl, not in it |
 | down twice running for the same thing | yes | no: his rib broken again, he goes into the floor and comes out by the hero; he does not drink twice before something else has opened him |
