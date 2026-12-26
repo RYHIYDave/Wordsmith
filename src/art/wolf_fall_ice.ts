@@ -2,7 +2,7 @@
 // a cart, comes down on the lake and stands there. Each is CUT OUT OF THE FALL AS IT IS PAINTED (art/wolf_lake.ts), so that what stands on the lake is what is missing up there; it has a
 // thickness, snow on what was its ledge, a crushed foot. Where it was, the rock is bare: dark, wet, a torn edge of ice round it, stubs of icicles left hanging.
 import { hash } from './snow_kit';
-import { FALL, PIC, clamp, crag, fbm, ink, mix, step, vn } from './wolf_lake';
+import { FALL, PIC, clamp, crag, ink, mix, step, vn } from './wolf_lake';
 import type { Thing } from './wolf_lake_things';
 
 type P2 = readonly [number, number];
@@ -20,7 +20,7 @@ export const CHUNKS: readonly Chunk[] = [
   { howl: 2, at: [[158, 138], [186, 124], [206, 78], [206, 46], [186, 30], [156, 36], [150, 74], [164, 108]], lean: -0.10, thick: 14 },
 ];
 /** Is `x`, `h` in it, its edge broken (`rag` dots of it)? */
-function inside(c: Chunk, x: number, h: number, rag = 3.4): number {
+export function inside(c: Chunk, x: number, h: number, rag = 3.4): number {
   let d = 1e9, on = false; const P = c.at, n = P.length;
   for (let i = 0, j = n - 1; i < n; j = i++) {
     const [ax, ay] = P[i], [bx, by] = P[j]; if (ay > h !== by > h && x < ((bx - ax) * (h - ay)) / (by - ay) + ax) on = !on;
@@ -29,7 +29,7 @@ function inside(c: Chunk, x: number, h: number, rag = 3.4): number {
   return (on ? d : -d) + rag * (crag(x / 9, h / 9, 141) - 0.5) * 2 + 1.4 * (vn(x / 3, h / 3, 142) - 0.5);
 }
 /** The hall's picture row of a height over the fall's foot. */
-const rowOf = (h: number): number => PIC.y - 262 - h;
+export const rowOf = (h: number): number => PIC.y - 262 - h;
 const isIce = (v: number): boolean => v > 0 && (v - 1 >= ink('fall', 0) && v - 1 <= ink('fall', 9));
 const isSnow = (v: number): boolean => v > 0 && (v - 1 >= ink('snow', 0) && v - 1 <= ink('snow', 7));
 
@@ -50,10 +50,13 @@ export function pieces(hall: Uint8Array): Thing[] {
     // (where it has cracked as it struck: three straight breaks, kinked once, a bright lip and a dark one)
     const breaks = [0, 1, 2].map((i) => { const y0 = tall * (0.18 + 0.27 * i + 0.1 * hash(i, n, 171)), k = (hash(i, n, 172) - 0.5) * 1.7, bend = (x1 - x0) * (hash(i, n, 173) - 0.5) * 0.5; return { y0, k, bend, k2: k + 0.9 * (hash(i, n, 174) - 0.5), from: hash(i, n, 175) < 0.5 ? -1e9 : bend * 0.4, to: hash(i, n, 175) < 0.5 ? bend + 9 : 1e9 }; });
     function split(a: number, b: number): number { for (const q of breaks) { if (a < q.from || a > q.to) continue; const y = q.y0 + (a < q.bend ? q.k * a : q.k * q.bend + q.k2 * (a - q.bend)) + 1.6 * (crag(a / 5, q.y0, 176) - 0.5), d = b - y; if (d >= 0 && d < 1.15) return 3.2; if (d < 0 && d > -1.3) return -1.9; } return 0; }
-    // (its thickness, going back from us: its top lit, its side deep, layer on layer)
-    for (let t = c.thick; t >= 1; t--) for (let b = -4; b <= tall + 6; b++) for (let a = x0 - mid - 6; a <= x1 - mid + 6; a++) {
-      if (on(a, b) <= 0) continue; const top = on(a, b + 1.6) <= 0 && on(a - 2, b + 7) <= 0 && on(a + 3, b + 12) <= 0, right = on(a + 1.6, b) <= 0 || on(a, b + 1.6) <= 0; if (!top && !right) continue;
-      const v = top ? (fbm(a / 13, t / 6, 144 + n, 2) > 0.42 ? ink('snow', 5.2 + 0.9 * (t > c.thick * 0.7 ? 1 : 0) + 0.8 * (vn(a / 9, t / 5, 145) - 0.5)) : ink('fall', 7.2 - 1.6 * (t / c.thick) + 1.4 * (vn(a / 5, t / 7, 146) - 0.5))) : ink('fall', 1.5 + 1.9 * (crag(b / 17, t / 11, 147 + n) - 0.35) + (t <= 2 ? 1.9 : 0) + (t >= c.thick - 1 ? 1.2 : 0));
+    // (its thickness, going back from us. How its edge leans says what lies there, not its single dots: where it looks up at all snow has stayed on it, whole; where it falls away it is
+    // clear ice, deep, a few long streaks in it; its near and its far edge catch the light)
+    const plain = (a: number, b: number): number => inside(c, mid + a, h0 + b, 0), up_ = (a: number, b: number): number => { const e = 11, gx = plain(a + e, b) - plain(a - e, b), gy = plain(a, b + e) - plain(a, b - e); return -gy / (Math.hypot(gx, gy) || 1); };
+    for (let t = c.thick; t >= 0.5; t -= 0.5) for (let b = -4; b <= tall + 6; b++) for (let a = x0 - mid - 6; a <= x1 - mid + 6; a++) {
+      if (on(a, b) <= 0 || (on(a + 1.6, b) > 0 && on(a, b + 1.6) > 0)) continue;
+      const u = up_(a, b), k = t / c.thick, snow = u > 0.355 && k > 0.16 * vn((a + b) / 8, 1, 145 + n);
+      const v = snow ? ink('snow', 4.7 + 1.1 * Math.min(1, u) + 0.9 * step(0.55, 0.95, k) + 0.7 * (vn((a - b) / 17, t / 9, 146 + n) - 0.5)) : ink('fall', 1.7 + 1.5 * (vn(b / 34, t / 5.5, 147 + n) - 0.35) + (t <= 1 ? 2.2 : 0) + (t >= c.thick - 1 ? 1.3 : 0));
       put(a + lean(b) + t * 0.9, sink - b - t * 0.46, v);
     }
     for (let b = -4; b <= tall + 6; b++) for (let a = x0 - mid - 6; a <= x1 - mid + 6; a++) if (on(a, b) > 0) put(a + lean(b), sink - b, front(a, b));
@@ -98,4 +101,4 @@ export function broken(hall: Uint8Array): { x: number; y: number; w: number; h: 
   }
   return { x, y, w: W, h, ink: out, of };
 }
-void mix; void step;
+void mix;

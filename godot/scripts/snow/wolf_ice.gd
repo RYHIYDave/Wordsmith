@@ -1,7 +1,8 @@
 ## WHAT HAPPENS TO THE ICE OF THE MIST WOLF'S LAKE (snow/wolf_lake.gd), and what of it flies: act1/wolf_hunt.gd says when.
 ##   HIS CLAWS SCORE IT (`score`): four furrows behind him as he slides, each paw's own: in the snow a blue groove, its lower right lip lit; on bare ice white scratches. The wind fills them.
 ##   WHAT HE THROWS UP (`kick_up`, `burst`): chips of ice and torn tongues of powder, low, along the way he goes, gone in half a second; rags of mist as he bursts out of a bank.
-##   HIS HOWL BREAKS THE FALL (`fall_cracks`, `fall_breaks`): white cracks run up it between the pieces that will come; they tear loose one after another, and the rock behind is bare
+##   A CRACK is a dark slit, broad where the blow fell, a hair at its end, one lip of it lit: painted (src/art/wolf_cracks.ts; cracks.png), and let run along its own length (CRACK).
+##   HIS HOWL BREAKS THE FALL (`fall_cracks`, `fall_breaks`): cracks burst out of it behind his muzzle and run between the pieces that will come; they tear loose one after another, and the rock behind is bare
 ##     (assets/wolf_lake/broken.png). EACH PIECE (`Block`; ice.png) is as large as a cart: its shadow on the lake grows, stands still half a second, and it is there; the ice splits in a
 ##     star; and there it stands for ten to fifteen seconds: nobody walks through it, no shot goes through it. Then it falls in; or he goes through it.
 ##   THE WIND IS SEEN ONLY IN WHAT IT CARRIES: some grains of snow, and here and there a low skirt of drift that runs over the bare ice.
@@ -10,11 +11,39 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/wolf_lake/"
 const WIND := Vector2(0.97, 0.235)
+const CRACK := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+uniform float run = 1.0;
+uniform float shut = 0.0;
+uniform int gone = 0;
+uniform int white = 0;
+uniform vec3 shade = vec3(0.0);
+varying vec2 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec4 q = texture(TEXTURE, UV);
+	int i = int(q.r * 255.0 + 0.5) - 1, by = int(q.b * 255.0 + 0.5), a = by & 15, b = by >> 4;
+	if (i < 0 || q.g > run || q.g > 1.0 - shut) discard;
+	// (what ran beside a piece that has come down went with it)
+	if (a > 0 && ((gone >> (a - 1)) & 1) == 1 || b > 0 && ((gone >> (b - 1)) & 1) == 1) discard;
+	// (where it runs just now the ice is white)
+	vec3 c = texelFetch(tones, ivec2(run < 1.0 && q.g > run - 0.07 ? white : i, 0), 0).rgb;
+	if (shade.z > 0.0) {
+		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
+		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
+	}
+	COLOR = vec4(c, 1.0);
+}"""
 
 var lake
 var mgr
 var hero
 var sheet: Texture2D
+## The cracks (red which ink, green how far along the crack a dot is, blue which pieces of the fall it goes with, two of them), and what lets them run and closes them.
+var cracks: Texture2D
+var crack_run: Shader
+var _last_star := -1
 var blocks: Array = []
 var _open: Array = [null, null, null, null]
 var _score = null
@@ -32,6 +61,9 @@ func lay_on(lake_, mgr_) -> void:
 	mgr = mgr_
 	hero = mgr.hero
 	sheet = load(DIR + "ice.png")
+	cracks = load(DIR + "cracks.png")
+	crack_run = Shader.new()
+	crack_run.code = CRACK
 	lake.flats.add_child(self)
 	# (over the hall, under all that stands: the fall with the pieces gone)
 	_broken = Sprite2D.new()
@@ -44,11 +76,19 @@ func lay_on(lake_, mgr_) -> void:
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest, repeat_disable;
 uniform int gone = 0;
+uniform vec3 shade = vec3(0.0);
+varying vec2 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec4 q = texture(TEXTURE, UV);
 	int of = int(q.g * 255.0 + 0.5);
 	if (of == 0 || ((gone >> (of - 1)) & 1) == 0) { discard; }
-	COLOR = vec4(texelFetch(tones, ivec2(int(q.r * 255.0 + 0.5) - 1, 0), 0).rgb, 1.0);
+	vec3 c = texelFetch(tones, ivec2(int(q.r * 255.0 + 0.5) - 1, 0), 0).rgb;
+	if (shade.z > 0.0) {
+		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
+		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
+	}
+	COLOR = vec4(c, 1.0);
 }"""
 	m.set_shader_parameter("tones", lake.tones)
 	_broken.material = m
@@ -84,6 +124,7 @@ var quiet_since := 9.0
 
 func _process(dt: float) -> void:
 	quiet_since += dt
+	_broken.material.set_shader_parameter("shade", lake.shade)
 	for i in range(_later.size() - 1, -1, -1):
 		_later[i][0] -= dt
 		if float(_later[i][0]) <= 0.0:
@@ -542,68 +583,51 @@ class Plume extends Node2D:
 
 # --- the fall ---
 
-## White cracks run up it from its foot, between the pieces that will come.
+## Cracks burst out of the fall behind his muzzle and run through it, between the pieces that will come.
 func fall_cracks(n: int) -> void:
 	var c := Cracks.new()
 	c.ice = self
-	c.howl = 1 if n == 0 else 2
+	c.n = STARS + (0 if n == 0 else 1)
+	c.position = lake.mid + Vector2(0, -262)
+	c.runs = 0.95
+	c.stays = 8.0
 	_broken.add_sibling(c)
 
 
+## How many ways of a crack in the lake there are on the sheet; those through the fall come after them.
+const STARS := 6
+
+
+## CRACKS: they run from where the blow fell to their ends in `runs` seconds, quick first; they stay; and the wind fills them, from their ends in.
 class Cracks extends Node2D:
 	var ice
-	var howl := 1
+	var n := 0
+	var runs := 0.16
+	var stays := 9.0
 	var t := 0.0
-	var all: Array = []
-	const UP := 0.95
+	var _cut: Array
 
 	func _ready() -> void:
-		var L: Dictionary = ice.lake.land
-		var seen := {}
-		for i in L["chunks"].size():
-			if int(L["ice"][i][6]) != howl:
-				continue
-			var P: Array = L["chunks"][i]
-			for j in P.size():
-				var a := Vector2(P[j][0], P[j][1])
-				var b := Vector2(P[(j + 1) % P.size()][0], P[(j + 1) % P.size()][1])
-				var key := "%d,%d" % [int(minf(a.x, b.x)) * 1000 + int(maxf(a.x, b.x)), int(minf(a.y, b.y)) * 1000 + int(maxf(a.y, b.y))]
-				if seen.has(key):
-					continue
-				seen[key] = true
-				if a.y < b.y:
-					var q := a
-					a = b
-					b = q
-				var k := maxi(2, int(a.distance_to(b) / 9.0))
-				var pts: Array = []
-				for e in k + 1:
-					pts.append(ice.lake.mid + a.lerp(b, e / float(k)) + (Vector2(randf_range(-3.2, 3.2), randf_range(-2.0, 2.0)) if e > 0 and e < k else Vector2.ZERO))
-				all.append(pts)
+		_cut = ice.lake.land["cracks"][n]
+		var m := ShaderMaterial.new()
+		m.shader = ice.crack_run
+		m.set_shader_parameter("tones", ice.lake.tones)
+		m.set_shader_parameter("white", int(ice.lake.land["at"]["snow"]) + 7)
+		m.set_shader_parameter("run", 0.0)
+		material = m
 
 	func _process(dt: float) -> void:
 		t += dt
-		queue_redraw()
-		if t > 4.5:
+		var u := clampf(t / runs, 0.0, 1.0)
+		material.set_shader_parameter("run", 1.0 - pow(1.0 - u, 1.7))
+		material.set_shader_parameter("shut", smoothstep(stays, stays + 5.0, t) * 1.01)
+		material.set_shader_parameter("gone", ice._gone)
+		material.set_shader_parameter("shade", ice.lake.shade)
+		if t > stays + 5.0:
 			queue_free()
 
 	func _draw() -> void:
-		var I = ice.get_script()
-		var foot: float = ice.lake.mid.y - 290.0
-		var high := 350.0 * (1.0 - pow(1.0 - clampf(t / UP, 0.0, 1.0), 1.7))
-		var white: Color = I.tone(ice.lake, "fall", 9)
-		var deep: Color = I.tone(ice.lake, "fall", 0)
-		for pts in all:
-			for e in range(1, pts.size()):
-				var h: float = foot - (pts[e] as Vector2).y
-				if h > high:
-					break
-				var near := high - h < 34.0 and t < UP + 0.2
-				I.line(self, pts[e - 1] + Vector2(1, 1), pts[e] + Vector2(1, 1), deep, 2)
-				I.line(self, pts[e - 1], pts[e], white, 3 if near else 2)
-				if e % 3 == 1:
-					var s := 1.0 if (e * 7) % 2 else -1.0
-					I.line(self, pts[e], pts[e] + Vector2(s * (7 + e % 5), -6 + e % 4), white, 1)
+		draw_texture_rect_region(ice.cracks, Rect2(-_cut[4], -_cut[5], _cut[2], _cut[3]), Rect2(_cut[0], _cut[1], _cut[2], _cut[3]))
 
 
 ## The fall breaks: `many` pieces of it come down on the lake one after another, `each` seconds apart: the first at him, and the fourth; the second and the third on the wolf's own way down
@@ -927,9 +951,12 @@ class Block extends Node2D:
 		if heard:
 			ice.lake.sound("wolfn_strikes")
 		hero.kick(9.0 if hero.world.distance_to(world) < 6.0 else 5.0)
-		var s := Star.new()
+		# (the lake splits under it)
+		var s := Cracks.new()
 		s.ice = ice
-		s.position = position
+		s.n = (ice._last_star + 1 + randi() % (STARS - 1)) % STARS
+		ice._last_star = s.n
+		s.position = position.round()
 		ice.add_child(s)
 		var on: bool = ice.lake.snowy(world)
 		for i in 5:
@@ -1085,62 +1112,6 @@ class Shade extends Node2D:
 				var y := randf_range(-18.0, 18.0) * k
 				var h := randf_range(4.0, 60.0)
 				I.line(self, Vector2(x, y - h), Vector2(x, y - h - randf_range(3.0, 9.0)), I.tone(ice.lake, "fall", 8), 1)
-
-
-## The ice split where it struck: cracks that run out from under it, each its own way and length, kinked, one side of each lit; plates between them that tilt.
-class Star extends Node2D:
-	var ice
-	var t := 0.0
-	var arms: Array = []
-	var _step := 0
-
-	func _ready() -> void:
-		var a := randf() * TAU
-		for i in 7:
-			a += TAU / 7.0 * randf_range(0.65, 1.35)
-			_arm(Vector2(cos(a) * 26.0, sin(a) * 13.0), a, randf_range(34.0, 104.0), 3)
-		queue_redraw()
-
-	func _arm(p: Vector2, a: float, long: float, w: int) -> void:
-		var pts: Array = [p]
-		var L := 0.0
-		while L < long:
-			var s := randf_range(9.0, 19.0)
-			a += randf_range(-0.55, 0.55)
-			p += Vector2(cos(a), sin(a) * 0.5) * s
-			L += s
-			pts.append(p.round())
-			if w > 1 and randf() < 0.28:
-				_arm(p, a + (0.9 if randf() < 0.5 else -0.9), long * 0.34, 1)
-		arms.append([pts, w])
-
-	func _process(dt: float) -> void:
-		t += dt
-		var s := 0 if t < 0.12 else 1 if t < 9.0 else 2 if t < 12.0 else 3
-		if s != _step:
-			_step = s
-			queue_redraw()
-		if t > 14.0:
-			queue_free()
-
-	func _draw() -> void:
-		var I = ice.get_script()
-		var L = ice.lake
-		for q in arms:
-			var pts: Array = q[0]
-			# (runs out from the middle; and the snow fills it from its ends)
-			var n: int = [maxi(2, pts.size() / 2), pts.size(), ceili(pts.size() * 0.66), ceili(pts.size() * 0.36)][_step] if int(q[1]) > 1 or _step < 2 else 0
-			for i in range(1, n):
-				var a: Vector2 = pts[i - 1]
-				var b: Vector2 = pts[i]
-				var on: bool = L.snowy(Iso.to_world(position + b))
-				var w: int = maxi(1, int(q[1]) - (i - 1) * 2 / n - (1 if _step > 1 else 0))
-				if on:
-					I.line(self, a, b, I.tone(L, "snow", 0), w)
-					I.line(self, a + Vector2(1, w), b + Vector2(1, w), I.tone(L, "snow", 7), 1)
-				else:
-					I.line(self, a + Vector2(1, w), b + Vector2(1, w), I.tone(L, "ice", 0), 1)
-					I.line(self, a, b, I.tone(L, "fall", 8), w)
 
 
 ## The pieces of a piece.
