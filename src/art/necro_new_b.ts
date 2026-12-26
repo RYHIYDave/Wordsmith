@@ -1,13 +1,18 @@
 // THE NECROMANCER, DESIGNED NEW, B: SHE WHO WEARS THE DRAGON. Standing still; nothing of her is in the game yet (docs/audit/2026-12-25/necromancer-new/B).
-// WHO SHE IS: a cold, tall queen who raises the dead. Her crown is THE LONG SKULL OF A YOUNG DRAGON: its snout and its great fangs stand out over her brow,
-// two thick horns sweep out and back from it; her own face is free under it, small, pale, proud, between two falls of black hair. Her cloak is heavy, wide,
-// thrown open to her left; a mane of pale fur lies on her shoulders. In her left hand, its foot on the ground, THE SCYTHE, its point the way she looks.
+// WHO SHE IS: a cold, tall queen who raises the dead, and SHE WEARS THE WHOLE DRAGON. Its long skull is her crown: beak, fangs and brow stand out over her
+// own face, which is free under it, small, pale, half-lidded; two thick horns sweep out and back and hook up at their ends. Its neck goes down her nape into a
+// mantle of pale fur, and its backbone runs on from there down the middle of her cloak and out along the train, to the last long bone of its tail. In its
+// sockets burns the friend's cold fire, the same as in her eyes. The cloak is all but black, wine within; her right hand holds the edge she has turned over.
+// In her left hand, its foot on the ground before her, THE SCYTHE, its point the way she looks.
 // Painted as the bosses are: a solid of flat pieces under one light (art/anew_solid.ts), on the heroes' own bones (art/skeleton.ts), so that she can be posed.
-// HOW SHE IS KEPT CALM (the owner, 25 Dec 2026, of a hero all specks and stripes: "His art style is closer to the old than the new"): every stuff is held to a
-// few tones a good step apart (`steps`), no scrap of a tone is smaller than `whole` dots; folds, tufts and planes are few and large.
+// HOW SHE IS KEPT CALM, as the newest heroes beside her are: every stuff is held to a few tones a good step apart (`steps`), no scrap of a tone is smaller
+// than `whole` dots; folds, tufts and planes are few and large; no specks, no stripes, nothing one dot wide.
+// WHAT SHE MUST NOT BECOME, each seen once on the way: horns straight up are a hare's ears; horns that spread from the skull like a V are a crocodile's jaws from
+// behind (they run side by side and hook up); two small holes in a white snout are some animal's eyes (one great socket, a slit of a nostril); white fur off the
+// shoulders over a dark bodice is a barmaid's blouse (it closes in a V at the clasp).
 // Lengths are the heroes' (art/skeleton.ts): x the way she faces, y to her left, z up; 1 is a picture dot.
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
-import type { Drawn7, RGB } from './anew_solid';
+import type { Drawn7 } from './anew_solid';
 import { add, buildOf, cross, dot, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { stage } from './skin';
@@ -38,7 +43,12 @@ export const NB_BODY: Build = { ...TALL, neck: TALL.neck * 2.5 };
 export const NB_CANVAS = { w: 240, h: 200, ax: 100, ay: 156 };
 
 // --- WHAT SHE IS MADE OF: seven tones each, darkest first; violet, blue and wine in the shade ------------------------------------------------------
-export interface Look { cloak: readonly RGB[]; lining: readonly RGB[]; gown: readonly RGB[] }
+/** Heavy silk, all but black; plum where the light takes it, and one hard white sheen on the back of a fold. */
+const CLOAK = ramp7('#070312', '#100820', '#1e102e', '#331f45', '#543a64', '#a28eb4', '#f8f2fa');
+/** Its inside: wine. */
+const WINE = ramp7('#14061a', '#2a0a26', '#4c1434', '#7a2242', '#a83e52', '#d07a74', '#f2c4ac');
+/** Her gown: slate. */
+const GOWN = ramp7('#0a081c', '#17142f', '#29264a', '#434068', '#68668e', '#a2a2c2', '#e8e8f4');
 /** Old dry bone. */
 const BONE = ramp7('#1f1536', '#463048', '#7e6064', '#b49478', '#dcc698', '#f8eecb', '#fffdf2');
 /** What is seen in its holes. */
@@ -55,19 +65,6 @@ const CYAN = ramp7('#0a3a5c', '#0f6484', '#189cb8', '#28d8ea', '#74f2f4', '#c8ff
 const INK = ramp7(...Array.from({ length: 7 }, () => '#0d0820'));
 const LIPS = ramp7('#30102c', '#541a3a', '#7e2c48', '#a84a5c', '#cc7478', '#eaa49c', '#fcd4c4');
 
-export const LOOKS: Record<string, Look> = {
-  raven: { cloak: ramp7('#070312', '#100820', '#1e102e', '#331f45', '#543a64', '#a28eb4', '#f8f2fa'), lining: ramp7('#14061a', '#2a0a26', '#4c1434', '#7a2242', '#a83e52', '#d07a74', '#f2c4ac'), gown: ramp7('#0a081c', '#17142f', '#29264a', '#434068', '#68668e', '#a2a2c2', '#e8e8f4') },
-  indigo: { cloak: ramp7('#060416', '#0d0a28', '#19163e', '#29265a', '#474484', '#9c9ad0', '#f4f4ff'), lining: ramp7('#14061a', '#2a0a26', '#4c1434', '#7a2242', '#a83e52', '#d07a74', '#f2c4ac'), gown: ramp7('#090820', '#141434', '#242650', '#3c4070', '#5e6694', '#9ca4c8', '#e8ecf8') },
-  plumblack: { cloak: ramp7('#08030f', '#13071e', '#230f30', '#3a1b46', '#5c3466', '#a886b0', '#faf2f8'), lining: ramp7('#14061a', '#2a0a26', '#4c1434', '#7a2242', '#a83e52', '#d07a74', '#f2c4ac'), gown: ramp7('#090820', '#141434', '#242650', '#3c4070', '#5e6694', '#9ca4c8', '#e8ecf8') },
-  garnet: { cloak: ramp7('#0d0418', '#1c0722', '#320c2a', '#521430', '#7e2436', '#c05a4c', '#f8c49a'), lining: ramp7('#14122e', '#2c2a4e', '#54527c', '#8688ac', '#b8bcd2', '#e4e8f0', '#ffffff'), gown: ramp7('#080618', '#110f28', '#1d1b3c', '#312f58', '#4e4e7c', '#8c90b4', '#e0e4f0') },
-  absinthe: { cloak: ramp7('#07051a', '#0f0b28', '#1b153c', '#2e2454', '#4c3d74', '#8a7cac', '#e6def0'), lining: ramp7('#0c1420', '#1a2a28', '#34482c', '#5e7034', '#92a046', '#c8ce74', '#f4f2bc'), gown: ramp7('#15122e', '#2b2850', '#4e4c7c', '#7c7ca8', '#b0b2d0', '#e2e4f0', '#ffffff') },
-  petrol: { cloak: ramp7('#050a1c', '#081628', '#0d2638', '#163e4e', '#2a6070', '#6ea4a8', '#dcf2e8'), lining: ramp7('#1c0a20', '#3c142c', '#682a38', '#9c4c48', '#cc7e64', '#ecb490', '#fce6c8'), gown: ramp7('#181430', '#332c50', '#5c5474', '#8c8698', '#bab6bc', '#e6e2dc', '#fffcf4') },
-  plum: { cloak: ramp7('#0a0418', '#160926', '#271039', '#411c50', '#66326c', '#a872a0', '#f2d2e0'), lining: ramp7('#0c1a2e', '#1a3444', '#34585c', '#608478', '#98b498', '#cadcb8', '#f4f8dc'), gown: ramp7('#080618', '#110f28', '#1d1b3c', '#312f58', '#4e4e7c', '#8c90b4', '#e0e4f0') },
-  ash: { cloak: ramp7('#121028', '#28244a', '#4c4672', '#7a7498', '#aca8be', '#dcdae2', '#ffffff'), lining: ramp7('#16081e', '#300e2c', '#541a3c', '#86304c', '#b85660', '#e29a86', '#fce0c4'), gown: ramp7('#080618', '#110f28', '#1d1b3c', '#312f58', '#4e4e7c', '#8c90b4', '#e0e4f0') },
-  saffron: { cloak: ramp7('#06051a', '#0c0b26', '#151538', '#23254e', '#3c426c', '#7884a8', '#dfe8f0'), lining: ramp7('#1c0a20', '#40182a', '#74342a', '#ac5e2a', '#dc9438', '#f8c868', '#fff2b8'), gown: ramp7('#15122e', '#2b2850', '#4e4c7c', '#7c7ca8', '#b0b2d0', '#e2e4f0', '#ffffff') },
-  rose: { cloak: ramp7('#06051a', '#0c0b26', '#151538', '#23254e', '#3c426c', '#7884a8', '#dfe8f0'), lining: ramp7('#200c28', '#42183c', '#743450', '#a65c68', '#d48e88', '#f0c0ac', '#fcecd8'), gown: ramp7('#080618', '#110f28', '#1d1b3c', '#312f58', '#4e4e7c', '#8c90b4', '#e0e4f0') },
-};
-
 /** What she holds, how she stands. */
 export interface Pose { q: Posed; scythe: { x: number; y: number; h: number; az: number } }
 /** Standing. `look`: how far her head is turned toward whoever sees her (degrees to her left), as every hero's is a little. */
@@ -83,7 +80,7 @@ export function restPose(look = 0): Pose {
 function scytheOf(o: Pose['scythe']): { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3 } {
   const haft = (k: number): V3 => [o.x - 2.4 * Math.sin(k * Math.PI * 1.1) + 5.5 * k, o.y + 1.5 * k, k * o.h];
   const top = haft(1), long = 53, ca = Math.cos(o.az * D), sa = Math.sin(o.az * D), P = (x: number, z: number): V3 => [top[0] + ca * x, top[1] + sa * x, top[2] + z];
-  const bk = (k: number): [number, number] => [-3.6 + long * k, 1.4 + 7.2 * Math.sin(Math.min(1, k * 1.7) * Math.PI * 0.5) - 30 * (clamp(k - 0.12) / 0.88) ** 2.1];
+  const bk = (k: number): [number, number] => [-3.6 + long * k, 1.1 + 7.2 * Math.sin(Math.min(1, k * 1.7) * Math.PI * 0.5) - 30 * (clamp(k - 0.12) / 0.88) ** 2.1];
   const wide = (k: number): number => 13 * (1 - k ** 1.55) * (1 - 0.14 * clamp(1 - k / 0.1)) + 0.2;
   const back = (k: number): V3 => P(...bk(k));
   const edge = (k: number): V3 => { const p = bk(k), q = bk(Math.min(1, k + 0.02)), r = bk(Math.max(0, k - 0.02)), d = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, w = wide(k); return P(p[0] + ((q[1] - r[1]) / d) * w, p[1] - ((q[0] - r[0]) / d) * w); };
@@ -91,42 +88,44 @@ function scytheOf(o: Pose['scythe']): { haft: (k: number) => V3; back: (k: numbe
 }
 
 /** HER, as a solid. */
-export function solidOf(p: Pose = restPose(), look: Look = LOOKS.raven, eye: V3 = [1, 0, 0.5]): { b: Solid7; s: Skeleton } {
+export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid7; s: Skeleton } {
   const b = new Solid7(), B = NB_BODY, s = solve(B, p.q);
   b.sun = 0.56;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   // --- the stuffs ---
-  const cloak = b.stuff({ ramp: look.cloak, gain: 1.45, lift: -0.3, steps: [0, 1, 2, 3, 4, 5, 6], whole: 9 });
-  const lining = b.stuff({ ramp: look.lining, gain: 1.35, lift: 0.12, steps: [0, 1, 2, 3, 4, 5, 5], whole: 8 });
-  const lapel = b.stuff({ ramp: look.lining, gain: 1.4, lift: -0.07, steps: [0, 1, 2, 3, 4, 4, 4], whole: 9 });
-  const gown = b.stuff({ ramp: look.gown, gain: 1.35, lift: -0.06, steps: [0, 1, 2, 3, 3, 4, 4], whole: 14 });
-  const sleeve = b.stuff({ ramp: look.gown, gain: 1.2, lift: -0.17, steps: [0, 1, 1, 2, 3, 4, 4], whole: 6 });
+  const cloak = b.stuff({ ramp: CLOAK, gain: 1.45, lift: -0.3, steps: [0, 1, 2, 3, 4, 5, 6], whole: 9 });
+  const lining = b.stuff({ ramp: WINE, gain: 1.35, lift: 0.12, steps: [0, 1, 2, 3, 4, 5, 5], whole: 8 });
+  const lapel = b.stuff({ ramp: WINE, gain: 1.4, lift: -0.07, steps: [0, 1, 2, 3, 4, 4, 4], whole: 9 });
+  const gown = b.stuff({ ramp: GOWN, gain: 1.35, lift: -0.06, steps: [0, 1, 2, 3, 3, 4, 4], whole: 14 });
+  const sleeve = b.stuff({ ramp: GOWN, gain: 1.2, lift: -0.17, steps: [0, 1, 1, 2, 3, 4, 4], whole: 6 });
   const fur = b.stuff({ ramp: FUR, gain: 1.55, lift: -0.16, steps: [1, 1, 2, 3, 4, 5, 5], whole: 7 });
   const fur2 = b.stuff({ ramp: FUR, gain: 1.6, lift: 0.04, steps: [1, 1, 2, 3, 4, 5, 5], whole: 7 });
   const bone = b.stuff({ ramp: BONE, gain: 1.45, lift: -0.1, steps: [1, 1, 2, 3, 4, 5, 6], whole: 5, edge: true });
   const horn = b.stuff({ ramp: BONE, gain: 1.5, lift: -0.15, steps: [1, 1, 2, 3, 4, 5, 6], whole: 6, edge: true });
-  const spine = b.stuff({ ramp: BONE, gain: 1.5, lift: -0.08, steps: [1, 1, 2, 3, 4, 5, 5], whole: 4 });
+  const joint = b.stuff({ ramp: BONE, gain: 1.2, lift: -0.2, least: 1, steps: [1, 1, 1, 2, 2, 2, 2] });
+  const claw = b.stuff({ ramp: BONE, gain: 1.3, lift: 0.02, least: 3, steps: [3, 3, 3, 4, 5, 5, 6], whole: 4 });
+  const spine = b.stuff({ ramp: BONE, gain: 1.5, lift: -0.08, least: 1, steps: [1, 1, 2, 3, 4, 5, 5], whole: 4 });
   const hollow = b.stuff({ ramp: HOLLOW, gain: 0.8, lift: -0.2, takes: 0.4, whole: 4 });
   const skin = b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.06, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 3, takes: 0.6 });
   const face = b.stuff({ ramp: SKIN, gain: 0.95, lift: 0.22, least: 2, whole: 3, takes: 0.35 });
   const throat = b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.02, least: 1, whole: 5 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: -0.16, steps: [0, 0, 2, 2, 4, 4, 5], whole: 6 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 5, 6] });
-  const wood = b.stuff({ ramp: WOOD, gain: 1.35, lift: 0.0, steps: [0, 1, 3, 3, 4, 5, 5], whole: 6 });
+  const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 });
   const edge = b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.7, paint: (_u, _v, t) => 4 - t });
   const flat = (r: typeof HAIR, tone: number, glows = false): number => b.stuff({ ramp: r, takes: 0, glows, bold: 1.7, paint: (_u, _v, t) => tone - t });
   const ink = flat(INK, 0), lips = flat(LIPS, 2), lips2 = flat(LIPS, 3), iris = flat(CYAN, 4, true), shade = flat(SKIN, 2);
 
   // --- THE GOWN: close to the waist, then straight down, a few long folds; it only touches the ground ----------------------------------------------
   {
-    // (two long folds before, one behind each hip; nothing between them)
-    const A = [-164, -120, -92, -56, -24, 6, 34, 66, 100, 136, 164, 180], G = [0, 1, 0.4, 1, -0.9, 0.9, 0.8, -0.7, 0.8, 0.8, 0, 0], g0 = lerp3(s.hipL, s.hipR, 0.5);
+    // (one long edge down the front of it: a broad side in the light and a dark one, from the breast to the ground; the rest is under the cloak)
+    const A = [-164, -122, -82, -16, 44, 88, 128, 164, 180], G = [0, 0.6, 0.4, 0.8, 0.4, 0.4, 0.6, 0, 0], g0 = lerp3(s.hipL, s.hipR, 0.5);
     const row = (c: V3, fx: V3, fy: V3, rx: number, ry: number, k: number): V3[] => A.map((a, i) => at3(c, fx, Math.cos(a * D) * rx * (1 + k * G[i]), fy, Math.sin(a * D) * ry * (1 + k * G[i])));
     b.loft('gown', gown, [
       row(at3(s.neck, cu, -2.2, cf, 0.2), cf, cl, 3.4, 4.8, 0), row(at3(s.neck, cu, -4.8, cf, 0.8), cf, cl, 4.8, 6.2, 0), row(at3(s.ribs, cu, 0.2, cf, 0.4), cf, cl, 4.2, 5.0, 0),
       row(at3(s.waist, hu, 0.6), hf, hl, 3.2, 3.8, 0), row(at3(s.pelvis, hu, 0.6), hf, hl, 4.8, 6.0, 0.02),
-      row([g0[0] + 0.2, g0[1], 25], hf, hl, 5.8, 7.0, 0.05), row([g0[0] + 0.8, g0[1], 12], hf, hl, 7.6, 9.4, 0.1), row([g0[0] + 1.4, g0[1], 2.6], hf, hl, 10.2, 13.4, 0.12), row([g0[0] + 1.6, g0[1], 0.3], hf, hl, 12, 15.6, 0.12),
-    ], { dk: (_i, j) => (j === 2 ? -0.3 : 0) });
+      row([g0[0] + 0.2, g0[1], 25], hf, hl, 5.8, 7.0, 0.05), row([g0[0] + 1.0, g0[1] + 0.4, 12], hf, hl, 8.6, 10.6, 0.1), row([g0[0] + 1.5, g0[1] + 1.0, 0.3], hf, hl, 11.2, 14.6, 0.12),
+    ], { dk: (_i, j) => (j === 2 ? 0.02 : j === 3 ? -0.06 : -0.1) });
   }
 
   // --- THE CLOAK: four great folds from the shoulders to the ground and beyond; its right half falls before her arm, its left is thrown back --------------
@@ -134,11 +133,11 @@ export function solidOf(p: Pose = restPose(), look: Look = LOOKS.raven, eye: V3 
   // between two; -1 the cloak's own edge)
   const HEM: readonly (readonly [number, number, number])[] = [
     [-58, 1.08, -1], [-72, 1.16, 1], [-84, 1.14, 1], [-95, 0.82, 0], [-100, 0.8, 0], [-110, 1.08, 1], [-122, 1.2, 2], [-122, 1.2, 1], [-144, 0.82, 0], [-150, 0.8, 0], [-163, 1.1, 1], [-180, 1.22, 2], [-180, 1.22, 1],
-    [-203, 0.84, 0], [-209, 0.82, 0], [-222, 1.14, 1], [-238, 1.26, 2], [-238, 1.26, 1], [-260, 0.94, 0], [-266, 0.94, 0], [-280, 1.22, 1], [-292, 1.28, 1], [-308, 1.2, -1],
+    [-203, 0.84, 0], [-209, 0.82, 0], [-222, 1.14, 1], [-238, 1.26, 2], [-238, 1.26, 1], [-260, 0.94, 0], [-266, 0.94, 0], [-280, 1.22, 1], [-292, 1.28, 1], [-318, 1.16, -1],
   ];
   {
     const T = [0, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.92, 1], n = HEM.length, c0 = lerp3(s.shoulderL, s.shoulderR, 0.5);
-    const aR = (t: number): number => by(t, [[0, -24], [0.12, -48], [0.5, -70], [1, -58]]), aL = (t: number): number => by(t, [[0, -326], [0.12, -276], [0.5, -268], [1, -308]]);
+    const aR = (t: number): number => by(t, [[0, -24], [0.12, -48], [0.5, -70], [1, -58]]), aL = (t: number): number => by(t, [[0, -326], [0.12, -276], [0.5, -270], [1, -318]]);
     const at = (t: number, a0: number, f0: number, up = 0): V3 => {
       const u = (a0 - HEM[0][0]) / (HEM[n - 1][0] - HEM[0][0]), a = (aR(t) + u * (aL(t) - aR(t))) * D, f = 1 + (f0 - 1) * by(t, [[0, 0], [0.12, 0.22], [0.36, 0.55], [1, 1]]);
       const X = by(t, [[0, 4.4], [0.12, 6.6], [0.36, 8.2], [0.68, 11], [1, 16]]), Y = by(t, [[0, 6.6], [0.12, 9.0], [0.36, 10.2], [0.68, 12.2], [1, 16.2]]);
@@ -150,7 +149,7 @@ export function solidOf(p: Pose = restPose(), look: Look = LOOKS.raven, eye: V3 
     const leaf = (t: number): number => by(t, [[0.12, 0.2], [0.42, 6], [0.68, 11], [0.92, 9], [1, 6]]);
     b.loft('cloak', cloak, T.map((t) => HEM.map(([a, f], j) => at(t, j && HEM[j - 1][2] === 2 ? a - leaf(t) : a, f)).reverse()), { open: true, back: lining, dk: (i, j0) => {
       const j = n - 2 - j0, a = HEM[j][2], c = HEM[j + 1][2];
-      return a === 0 && c === 0 ? -0.3 : a === 2 ? (T[i] < 0.18 ? 0 : j === 7 ? 0.4 : 0.21) : a === 1 && c === 2 ? 0.02 : -0.05;
+      return a === 0 && c === 0 ? -0.3 : a === 2 ? (T[i] < 0.28 ? 0.02 : j === 6 ? (T[i] > 0.9 ? 0.2 : 0.34) : j === 16 ? 0.02 : 0.21) : a === 1 && c === 2 ? 0.02 : -0.05;
     } });
     // THE DRAGON'S BACKBONE, sewn down the middle of it, from under the fur to the end of the train: broad bones, each with its own spur, and the long last one
     {
@@ -162,7 +161,8 @@ export function solidOf(p: Pose = restPose(), look: Look = LOOKS.raven, eye: V3 
       for (let k = 0; k <= N0; k++) {
         const last = k === N0, q = d / all, l = (last ? 1.6 : LONG[k]) * one, w = mixn(5.6, 3.2, q), h = mixn(3.6, 2.2, q), c = P(d), T0 = norm(sub(P(d + l * 0.9), P(d)), [0, 0, -1]), S0 = sq([0, 1, 0], T0), n0 = cross(T0, S0), nn = n0[2] + (n0[0] < 0 ? 0.6 : -0.6) < 0 ? mul(n0, -1) : n0;
         const R = (a: number, ww: number, hh: number, down = 0): V3[] => [at3(c, T0, (a + down) * l, S0, -ww * w, nn, 0.2), at3(c, T0, a * l, S0, -ww * w * 0.4, nn, hh * h * 0.62 + 0.3), at3(c, T0, a * l, nn, hh * h + 0.4), at3(c, T0, a * l, S0, ww * w * 0.4, nn, hh * h * 0.62 + 0.3), at3(c, T0, (a + down) * l, S0, ww * w, nn, 0.2)];
-        b.loft(`bone${k}`, spine, last ? [R(0, 0.5, 0.6), R(0.2, 1, 1), R(0.6, 0.6, 0.7), R(1, 0.05, 0.1)] : [R(0.08, 0.44, 0.4), R(0.32, 0.9, 0.8, 0.02), R(0.68, 1, 0.9, 0.1), R(0.74, 0.42, 1.05), R(1.04, 0.14, 1.15)], { open: true, dk: (_i, n) => (n === 0 ? -0.1 : n === 3 ? -0.16 : n === 1 ? 0.06 : -0.02) });
+        if (k) b.loft(`joint${k}`, joint, [R(-0.12, 0.5, 0.5), R(0.22, 0.5, 0.5)], { open: true });
+        b.loft(`bone${k}`, spine, last ? [R(0, 0.5, 0.6), R(0.2, 1, 1), R(0.6, 0.6, 0.7), R(1, 0.05, 0.1)] : [R(0.2, 0.62, 0.7), R(0.4, 0.94, 0.95, 0.02), R(0.72, 1, 1.0, 0.08), R(0.78, 0.46, 1.1), R(0.98, 0.16, 1.15)], { open: true, dk: (_i, n) => (n === 0 ? -0.1 : n === 3 ? -0.16 : n === 1 ? 0.06 : -0.02) });
         d += l;
       }
     }
@@ -171,10 +171,10 @@ export function solidOf(p: Pose = restPose(), look: Look = LOOKS.raven, eye: V3 
     b.loft('lapel', lapel, L.map((t) => [at(t, HEM[0][0] + 1, 1.02), at(t, HEM[0][0] - w(t) * 0.4, 1.36), at(t, HEM[0][0] - w(t), 1.3)]).map((r) => [...r].reverse()), { open: true, back: cloak, dk: (_i, j) => (j ? 0.02 : -0.12) });
     // HER RIGHT HAND holds that edge at her breast: four fingers over it from within
     {
-      const E = (h: number): { p: V3; n: V3; w: V3 } => { const k = 0.308 + h * 0.023, p = at(k, HEM[0][0] + 1, 1.02), q = at(k, HEM[0][0] - w(k), 1.3), u2 = norm(sub(at(k - 0.02, HEM[0][0], 1.02), at(k + 0.02, HEM[0][0], 1.02))), way = sq(sub(q, p), u2), n = cross(u2, way); return { p, n: dot(n, p) < 0 ? mul(n, -1) : n, w: way }; };
+      const E = (h: number): { p: V3; n: V3; w: V3 } => { const k = 0.318 + h * 0.03, p = at(k, HEM[0][0] + 1, 1.02), q = at(k, HEM[0][0] - w(k), 1.3), u2 = norm(sub(at(k - 0.02, HEM[0][0], 1.02), at(k + 0.02, HEM[0][0], 1.02))), way = sq(sub(q, p), u2), n = cross(u2, way); return { p, n: dot(n, p) < 0 ? mul(n, -1) : n, w: way }; };
       for (let i = 0; i < 4; i++) {
-        const { p, n, w: way } = E(i - 1.5), L2 = [4.6, 5.4, 5.2, 4.2][i];
-        b.loft(`over${i}`, skin, along([{ p: at3(p, n, -1.6, way, 1.2), x: 0.95, y: 0.9 }, { p: at3(p, n, 0.6, way, -1.0), x: 1.0, y: 0.95 }, { p: at3(p, n, 2.6, way, 0.8), x: 1.0, y: 0.95 }, { p: at3(p, n, 3.0, way, L2 * 0.6), x: 0.95, y: 0.9 }, { p: at3(p, n, 2.6, way, L2), x: 0.6, y: 0.6 }], norm(cross(n, way)), 4, 45), { cap: [true, true], dk: () => [0.06, -0.05, 0.04, -0.07][i] });
+        const { p, n, w: way } = E(i - 1.5), L2 = [4.8, 6.0, 5.8, 4.4][i];
+        b.loft(`over${i}`, skin, along([{ p: at3(p, n, -1.4, way, 1.0), x: 0.9, y: 0.9 }, { p: at3(p, n, 0.8, way, -1.4), x: 1.0, y: 1.0 }, { p: at3(p, n, 2.9, way, 0.6), x: 1.0, y: 1.05 }, { p: at3(p, n, 3.4, way, L2 * 0.6), x: 0.95, y: 0.95 }, { p: at3(p, n, 2.8, way, L2), x: 0.6, y: 0.6 }], norm(cross(n, way)), 4, 45), { cap: [true, true], dk: (_q, m) => (m === 0 || m === 3 ? 0.12 : -0.2) });
       }
     }
   }
@@ -212,11 +212,11 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
 
   // --- THE SCYTHE ------------------------------------------------------------------------------------------------------------------------------------
   {
-    const { haft, back, edge: ed } = sc, K = [0.004, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1.02];
+    const { haft, back, edge: ed } = sc, K = [0.004, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95];
     b.loft('haft', wood, along(K.map((k) => ({ p: haft(k), x: 1.75, y: 1.75 })), [1, 0, 0], 6, 30), { cap: [true, true] });
     // (iron at its foot and where the blade is let into its head)
     b.loft('shoe', steel, along([{ p: haft(0), x: 1.2, y: 1.2 }, { p: haft(0.02), x: 2.2, y: 2.2 }, { p: haft(0.075), x: 2.2, y: 2.2 }], [1, 0, 0], 6, 30), { cap: [true, true], dk: () => -0.08 });
-    b.loft('collar', steel, along([{ p: haft(0.9), x: 2.3, y: 2.3 }, { p: haft(0.93), x: 2.8, y: 2.8 }, { p: haft(1.0), x: 2.9, y: 2.9 }, { p: haft(1.035), x: 1.8, y: 1.8 }], [1, 0, 0], 6, 30), { cap: [true, true] });
+    b.loft('collar', steel, along([{ p: haft(0.9), x: 2.3, y: 2.3 }, { p: haft(0.92), x: 2.7, y: 2.7 }, { p: haft(0.955), x: 2.6, y: 2.6 }, { p: haft(0.975), x: 1.4, y: 1.4 }], [1, 0, 0], 6, 30), { cap: [true, true] });
     const nB = 14, ks = Array.from({ length: nB + 1 }, (_, i) => i / nB), P = (k: number, f: number, y: number): V3 => at3(lerp3(back(k), ed(k), f), sc.flat, y * (1 - k * 0.7));
     for (const S of [1, -1]) {
       b.loft(`spine${S}`, steel, ks.map((k) => [P(k, 0, 0), P(k, 0.04, S * 1.5), P(k, 0.24, S * 1.3)]), { open: true, dk: () => 0.02 });
@@ -233,7 +233,7 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
   {
     b.loft('neck', throat, along([{ p: at3(s.neck, cu, -2.6, cf, 0.4), x: 2.5, y: 2.7 }, { p: lerp3(s.neck, s.skull, 0.5), x: 2.0, y: 2.1 }, { p: at3(s.skull, u, 1.4, f, 0.2), x: 2.2, y: 2.2 }], cf, 8, 22.5), {});
     b.loft('breast', skin, [[at3(s.neck, cl, 2.4, cf, 1.8, cu, 1), at3(s.neck, cf, 2.7, cu, 1), at3(s.neck, cl, -2.4, cf, 1.8, cu, 1)], [at3(s.neck, cl, 3.2, cf, 3.4, cu, -2.4), at3(s.neck, cf, 4.5, cu, -2.4), at3(s.neck, cl, -3.2, cf, 3.4, cu, -2.4)], [at3(s.neck, cl, 1.8, cf, 5.2, cu, -5.2), at3(s.neck, cf, 5.8, cu, -6.2), at3(s.neck, cl, -1.8, cf, 5.2, cu, -5.2)]], { open: true });
-    b.loft('clasp', spine, along([-1, -0.6, 0, 0.6, 1].map((k) => ({ p: at3(s.neck, cl, k * 4.4, cf, 9.2 - 1.4 * k * k, cu, -9.0 + 3.0 * k * k), x: Math.abs(k) === 1 ? 0.5 : 1.6 - 0.4 * Math.abs(k), y: Math.abs(k) === 1 ? 0.5 : 1.2 })), cu, 5), { cap: [true, true], dk: () => 0.02 });
+    if (dot(cf, eye) > -0.2) b.loft('clasp', claw, along([-1, -0.62, 0, 0.62, 1].map((k) => ({ p: at3(s.neck, cl, k * (k < 0 ? 3.4 : 4.3), cf, 11.4 - (k < 0 ? 0.6 : 1.6) * k * k, cu, -9.4 + 3.2 * k * k), x: Math.abs(k) === 1 ? 0.5 : 1.9 - 0.5 * Math.abs(k), y: Math.abs(k) === 1 ? 0.5 : 1.3 })), cu, 5), { cap: [true, true], dk: () => 0.1 });
     // (chin, jaw, mouth, cheekbone, eye, brow, hairline: how far forward and how wide its front, its cheek, its ear)
     const Z = [[-8.6, 5.3, 1.1, 4.0, 1.7, 1.5, 2.0], [-6.6, 6.0, 1.8, 3.8, 3.3, 0.2, 4.2], [-3.6, 6.3, 2.3, 3.6, 4.6, -0.6, 5.2], [-0.6, 6.0, 2.7, 3.6, 5.6, -0.8, 5.7], [2.4, 5.9, 3.0, 3.6, 5.4, -0.8, 5.7], [5.6, 5.5, 2.8, 3.2, 4.8, -0.8, 5.4], [7.2, 4.6, 2.2, 2.6, 3.8, -0.8, 4.6]];
     b.loft('face', face, Z.map(([z, xf, wf, xc, wc, xe, we]) => [H(xe, we, z), H(xc, wc, z), H(xf, wf, z), H(xf, -wf, z), H(xc, -wc, z), H(xe, -we, z)]), { open: true, dk: (i, j) => (i < 2 && (j === 1 || j === 3) ? -0.1 : 0) - (i < 1 ? 0.1 : 0) });
@@ -266,7 +266,7 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
 
   // THE FIRST BONES OF ITS NECK, over her hair into the fur
   for (let k = 0; k < 3; k++) {
-    const c = [H(-8.6, 0, 1.0), H(-8.8, 0, -4.6), H(-9.6, 0, -10.2)][k], T0 = norm([-0.22 * f[0], -0.22 * f[1], -1]), nn = sq(mul(f, -1), T0), w = 3.4 + k * 0.4;
+    const c = [H(-7.0, 0, 1.0), H(-7.3, 0, -4.6), H(-7.6, 0, -10.2)][k], T0 = norm([-0.22 * f[0], -0.22 * f[1], -1]), nn = sq(mul(f, -1), T0), w = 3.4 + k * 0.4;
     const R = (a: number, ww: number, hh: number): V3[] => [at3(c, T0, a * 5, l, -ww * w, nn, 0.1), at3(c, T0, a * 5, nn, hh * 2.2 + 0.2), at3(c, T0, a * 5, l, ww * w, nn, 0.1)];
     b.loft(`nape${k}`, spine, [R(0.04, 0.42, 0.45), R(0.36, 1, 0.8), R(0.66, 0.66, 1.05), R(0.98, 0.1, 1.15)], { open: true });
   }
@@ -311,7 +311,7 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
       // the heavy brow over it
       b.loft(`ridge${S}`, bone, [[P(8.4, S * 1.0, 5.9), P(8.4, S * 2.3, 5.2)], [P(4.8, S * 1.5, 8.2), P(4.8, S * 3.7, 6.6)], [P(0.6, S * 1.9, 9.8), P(0.6, S * 5.0, 7.6)], [P(-3.8, S * 2.0, 9.6), P(-3.8, S * 5.4, 7.6)]], { open: true });
       // the horn: out of its sheath, back in one line with the snout, its end turned up
-      const HN: readonly (readonly [number, number, number, number])[] = [[-2.8, 4.0, 6.0, 3.2], [-6.2, 7.8, 7.8, 3.8], [-11, 11.2, 8.2, 3.5], [-16, 13.4, 7.8, 2.9], [-20.6, 14.2, 8.0, 2.2], [-23.8, 13.8, 10.0, 1.4], [-25.2, 12.6, 13.2, 0.3]];
+      const HN: readonly (readonly [number, number, number, number])[] = [[-2.8, 4.0, 6.0, 3.2], [-6.0, 7.8, 7.0, 3.8], [-10.6, 11.0, 5.8, 3.5], [-15.4, 13.2, 4.2, 3.0], [-19.8, 14.0, 4.6, 2.5], [-23.0, 13.6, 8.0, 1.8], [-24.4, 12.6, 13.4, 0.3]];
       b.loft(`horn${S}`, horn, along(HN.map(([x, y, z, r]) => ({ p: P(x, S * y, z), x: r, y: r * 0.94 })), U, 6, 30), { cap: [true, true], dk: (i) => [-0.2, -0.13, -0.05, 0.01, 0.05, 0.08][i] });
       // the spur of its cheek, swept back under the horn
       b.loft(`spur${S}`, bone, along([{ p: P(-1.6, S * 5.8, -0.2), x: 2.2, y: 1.2 }, { p: P(-5.6, S * 6.6, -1.2), x: 2.1, y: 1.3 }, { p: P(-8.8, S * 6.8, -3.0), x: 1.3, y: 1.0 }, { p: P(-10.8, S * 6.6, -5.0), x: 0.3, y: 0.3 }], U, 5), { cap: [true, true] });
@@ -323,13 +323,12 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
     // (a blunt spur on its nose)
     b.loft('spike', bone, along([{ p: P(12.4, 0, 4.4), x: 2.2, y: 1.3 }, { p: P(14.2, 0, 6.8), x: 1.4, y: 1.0 }, { p: P(15.0, 0, 8.6), x: 0.35, y: 0.35 }], F, 5), { cap: [true, true] });
   }
-  void len; void mixn;
   return { b, s };
 }
 
 /** HER, seen from a side. */
-export function paintB(side: WuSide, o: { pose?: Pose; look?: Look; rim?: string | null; canvas?: typeof NB_CANVAS } = {}): Drawn7 {
+export function paintB(side: WuSide, o: { pose?: Pose; rim?: string | null; canvas?: typeof NB_CANVAS } = {}): Drawn7 {
   const C = o.canvas ?? NB_CANVAS, { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, C.ax, C.ay, C), spin);
-  const seen = Math.atan2(st.eye[1], st.eye[0]) / D, turn = Math.abs(seen) < 100 ? seen * 0.3 : Math.abs(seen) < 170 ? Math.sign(seen) * 34 : 0;
-  return paint7(solidOf(o.pose ?? restPose(turn), o.look, st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim);
+  const seen = Math.atan2(st.eye[1], st.eye[0]) / D, turn = Math.abs(seen) < 100 ? seen * 0.3 : Math.abs(seen) < 170 ? Math.sign(seen) * 42 : 0;
+  return paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim);
 }
