@@ -25,7 +25,7 @@ one() {
       yard) $G --only=headsmanfight --what=fights --heroes=$c --players=$P --n=1 $F;;
       pit) $G --only=chainedfight --what=play --cls=$c --hand=$P --secs=150 --bossintros=0 --seed=$((7+TURN)) $F;;
       furnace*) $G --only=stokeranew --what=fight --cls=$c --secs=150 --seed=$((7+TURN)) --hands=$([ $hand = careless ] && echo none) $F;;
-      ossuary) $G --only=amalgamdeadly --boss=amalgam $F;;
+      ossuary*) $G --only=amalgamdeadly --boss=amalgam $F;;
       quarry) $G --only=unfinishedfight --what=fights --heroes=$c --players=$P --n=1 $F;;
       garden) $G --only=princessdeadly --boss=princess --princessintro=0 $F;;
       *) declare -A B=([prison1]=warden [yard1]=headsman [pit1]=chained [ossuary1]=amalgam [quarry1]=unfinished [garden1]=princess [ledge]=queen [canyon]=cantor [pinewood]=stag [gate]=crier

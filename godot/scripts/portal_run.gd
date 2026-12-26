@@ -389,7 +389,7 @@ static func other_level(main, floor_n: int) -> int:
 	if n > DEEPEST or floor_n < 1 or floor_n > DEEPEST:
 		return 0
 	# (its own number: only what is eased there too: EASE)
-	return n if n != floor_n or (floor_n <= EASE_TO and EASE.has(str(here(main)["boss"]))) else 0
+	return n if n != floor_n or (floor_n <= EASE_TO and not _easing(str(here(main)["boss"])).is_empty()) else 0
 
 
 ## (loot.gd power) What is found on the floor he is on, and what the town sells after it, goes by; 0: as without the portal.
@@ -430,11 +430,19 @@ const EASE := {
 	"crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
 	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.75, 0.28], "gking": [1.0, 0.55, 0.3, 0.38],
 }
+## (as he fights today, where his new fight's switch is off and its numbers do not do)
+const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
+
+
+static func _easing(boss: String) -> Array:
+	if EASE_TODAY.has(boss) and not load("res://scripts/anew.gd").new_fight({"kind": boss}):
+		return EASE_TODAY[boss]
+	return EASE.get(boss, [])
 
 
 static func ease_of(c: Dictionary, f: int, n: int) -> Array:
-	var e: Array = EASE.get(str(c["boss"]), [1.0, 1.0, 1.0, 1.0])
-	if n >= f and f > EASE_TO:
+	var e := _easing(str(c["boss"]))
+	if e.is_empty() or n >= f and f > EASE_TO:
 		return [1.0, 1.0, 1.0, 1.0]
 	# (a floor no deeper than that: gone by level EASED)
 	var to := f if f > EASE_TO else EASED
