@@ -33,6 +33,7 @@ uniform vec2 way = vec2(1.0, 0.0);
 uniform vec4 a;              // by shape
 uniform int shape = 0;       // 0 round (a.x how far), 1 a band round him (a.x to a.y), 2 what is before his mouth (a.x half how wide, a.y how far, a.w to either side)
 uniform float k = 1.0;
+uniform float hot = 0.5;     // how much of the warning is over
 uniform float t = 0.0;
 uniform vec3 sand[7] : source_color;
 varying vec2 px;
@@ -63,7 +64,8 @@ void fragment() {
 		// (it trembles: its torn edge is never quite where it was; within it one smooth tone, and specks of light that come and go)
 		float s = floor(t * 15.0), e = within(w) + 0.40 * (n2(p / vec2(15.0, 7.0) + s * 0.31) - 0.5) + 0.16 * (n2(p / vec2(4.0, 2.0) + s) - 0.5);
 		if (e < 0.0) { discard; }
-		COLOR = h1(floor(p / vec2(2.0, 1.0)) + s * 7.0) > 0.988 ? vec4(sand[5], 0.8 * k) : vec4(sand[1], (e < 0.12 ? 0.26 : 0.40) * k);
+		// (two tones darker than the floor, and deeper and deeper till the blow falls: nobody may have to look for it)
+		COLOR = h1(floor(p / vec2(2.0, 1.0)) + s * 7.0) > 0.988 ? vec4(sand[5], 0.8 * k) : vec4(mix(sand[1], sand[0], 0.15 + 0.35 * hot), (e < 0.12 ? 0.6 : 1.0) * mix(0.50, 0.72, hot) * k);
 	} else if (mode == 1) {
 		// (as the bell comes nearer its shade is smaller, darker, and shut; its lip, and where the staff runs up to him)
 		float r = length(d) / a.x, lip = mix(1.12, 0.78, k) + 0.03 * sin(atan(d.y, d.x) * 5.0 + floor(t * 15.0)) + 0.05 * (n2(p / vec2(7.0, 4.0) + floor(t * 15.0)) - 0.5);
@@ -391,9 +393,9 @@ func band(who, r0: float, r1: float, hot: float) -> void:
 	marked["whirl"] = ["band", who.world, r0, r1]
 	if mute:
 		return
-	_ask("band", 0, who.world, r1 + 0.6, {"shape": 1, "a": Vector4(r0, r1, 0, 0), "k": minf(1.0, hot * 1.4)})
+	_ask("band", 0, who.world, r1 + 0.6, {"shape": 1, "a": Vector4(r0, r1, 0, 0), "k": minf(1.0, hot * 1.7), "hot": hot})
 	var c: Vector2 = who.world
-	_dance(120, hot, func(i): return c + Vector2.from_angle(TAU * _h(i, 1.0)) * sqrt(lerpf(r0 * r0, r1 * r1, _h(i, 2.0))))
+	_dance(170, hot, func(i): return c + Vector2.from_angle(TAU * _h(i, 1.0)) * sqrt(lerpf(r0 * r0, r1 * r1, _h(i, 2.0))))
 
 
 ## What is before his mouth, to the wall: it is shaken, and a little of it already creeps to him.
@@ -403,8 +405,8 @@ func breath(at: Vector2, f: Vector2, hot: float) -> void:
 	marked["listen"] = ["cone", at, f, half, far]
 	if mute:
 		return
-	_ask("cone", 0, at, far + 0.8, {"shape": 2, "way": f, "a": Vector4(half, far, 0.7, float(rules.BROAD) + 0.1), "k": minf(1.0, hot * 1.4)})
-	_dance(130, hot, func(i):
+	_ask("cone", 0, at, far + 0.8, {"shape": 2, "way": f, "a": Vector4(half, far, 0.7, float(rules.BROAD) + 0.1), "k": minf(1.0, hot * 1.7), "hot": hot})
+	_dance(180, hot, func(i):
 		var p := at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.9 + (far - 0.9) * sqrt(_h(i, 2.0)))
 		return p if absf((p - at).cross(f)) < float(rules.BROAD) else Vector2.INF)
 
@@ -437,7 +439,7 @@ func _dance(n: int, hot: float, where: Callable) -> void:
 		var col: Color = SAND[6] if i % 3 else SAND[5]
 		if hot > 0.62 and i % 2 == 0:
 			col = PINK.lerp(GOLD, clampf((hot - 0.75) * 5.0, 0.0, 1.0))
-		_dots.append([at, (7.0 + 13.0 * _h(i, 6.0)) * (0.55 + 0.5 * hot) * 4.0 * ph * (1.0 - ph), col, 3.0 if i % 4 == 0 else 2.0])
+		_dots.append([at, (7.0 + 13.0 * _h(i, 6.0)) * (0.55 + 0.5 * hot) * 4.0 * ph * (1.0 - ph), col, 3.0 if i % 4 == 0 or hot > 0.62 and i % 2 == 0 else 2.0])
 
 
 static func _h(a: float, b := 0.0) -> float:

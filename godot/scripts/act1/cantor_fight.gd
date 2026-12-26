@@ -85,7 +85,7 @@ const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_soft": ["bell_mu
 	"chord_1": ["choir_copy", -7.0, 0.6], "chord_2": ["choir_copy", -7.0, 0.75], "chord_3": ["choir_copy", -7.0, 0.9], "chord_4": ["choir_copy", -7.0, 1.12]}
 ## (his own, made for him: each heard at 0 dB in the borrowed one's stead as soon as its file lies in assets/sound: <name>_1.mp3)
 const OWN := {"bell_lands": "cantor_bell", "bell_soft": "cantor_echo", "shout": "cantor_shout", "shout_back": "cantor_shout_back", "face": "cantor_fall", "breath": "cantor_breath", "end": "cantor_end", "voice": "cantor_singer",
-	"whirl": "cantor_whirl", "ram": "cantor_ram", "fills": "cantor_fills", "note": "cantor_bursts",
+	"whirl": "cantor_whirl", "ram": "cantor_ram", "fills": "cantor_fills", "wall": "cantor_rock", "note": "cantor_bursts",
 	"chord_1": "cantor_chord_1", "chord_2": "cantor_chord_2", "chord_3": "cantor_chord_3", "chord_4": "cantor_chord_4"}
 ## WHILE HE IS FOUGHT the hero lies lower and duller, and so does what is borrowed still: by the table of his approved track (sfx.gd `mix`), ["", dB more, false, nothing above so many Hz (0: all)] (sfx.gd `under`)
 const UNDER := {"whirl": ["", -4.0, false, 3000], "hit": ["", -3.0, false, 4500], "swing": ["", -3.0, false, 4500], "crit": ["", -3.0, false, 5000], "step_stone": ["", -4.0, false, 0], "ledge_crumble": ["", -4.0, false, 2200], "choir_rise": ["", -1.0, false, 2600], "choir_silent": ["", -1.0, false, 2600],
