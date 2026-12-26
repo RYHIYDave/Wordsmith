@@ -676,6 +676,7 @@ func _fight() -> void:
 	if not _apart.is_empty():
 		print("CENSFIGHT APART: half the time more than %.1f tiles, a quarter of it less than %.1f, a tenth less than %.1f" % [_apart[_apart.size() / 2], _apart[_apart.size() / 4], _apart[_apart.size() / 10]])
 	print("CENSFIGHT %d of his strokes and rides fell; %d busts left standing in them" % [_fallen, _in_them])
+	print("CENSFIGHT %d lanes of heads told; along %d of them no head came" % [_lanes_told, _lanes_empty])
 	print("CENSFIGHT HE IS SEEN, whole and on his feet, %.0f of 100 of it; gone %.1f s, blind %.1f s" % [100.0 * (t - away) / t, away, opened])
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle, at %s, his last %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID), boss.world.snapped(Vector2(0.1, 0.1)), boss.h2.log_.slice(-3).map(func(q): return "%s %s" % [q[1], q[0]])])
@@ -701,6 +702,8 @@ func _fight() -> void:
 
 ## (NO STROKE OF HIS LIES THROUGH A BUST THAT STANDS: looked at a quarter of a second after each has fallen)
 var _apart: Array = []
+var _lanes_told := 0
+var _lanes_empty := 0
 var _fallen := 0
 var _in_them := 0
 var _walked_in := 0
@@ -715,6 +718,17 @@ func _passes(t: float) -> void:
 			print("CENSFIGHT   %.1f s: picture %d: bust %d of group %d %s, %s, under %s" % [t, Engine.get_process_frames() - _walked_in - 1, b["i"], b["g"], "BROKEN" if int(b["is"]) == Busts.BROKE else "its head gone", whose, str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"])
 			_was_is[b["i"]] = int(b["is"])
 	_was_by = by.duplicate()
+	# (A LANE THAT IS TOLD AND NO HEAD COMES ALONG IT: a sign without a blow)
+	for q in M._monsters.perils.list:
+		if str(q.get("a1", "")) == "sculp:lane" and not q.has("told_") and float(q["t"]) > 0.25 and float(q["dur"]) > 0.0:
+			q["told_"] = true
+			_lanes_told += 1
+			if float(q.get("front", 0.0)) <= 0.0:
+				# (what was told beyond a head that is done goes with it: so none lies here still)
+				_lanes_empty += 1
+				var A = boss.h2.act
+				var i: int = A["roll"]["lanes"].find(q) if A != null and A.has("roll") and A["roll"].has("lanes") else -1
+				print("CENSFIGHT   %.1f s: NO HEAD CAME along the lane from (%.1f, %.1f), %s" % [t, q["x"], q["y"], "?" if i < 0 else ("a piece that lay" if A["roll"].has("bits") else "bust %d, %s" % [A["roll"]["who"][i]["i"], A["roll"]["who"][i]["is"]])])
 	for q in M._monsters.perils.list:
 		var ride: bool = str(q.get("a1", "")) == "sculp:ride"
 		if not (ride or q.get("a1") == "cens:stroke") or q.has("calm") or q.has("looked") or q.get("src") != boss:

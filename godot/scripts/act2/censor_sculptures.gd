@@ -749,7 +749,7 @@ func _aim_heads(m, R: Dictionary, hero) -> void:
 			long += 0.25
 		# (as far as the first thing that stands in it, not of their own group)
 		for q in Busts.live.along(o, own, long, 0.34):
-			if int(q[1]["g"]) != int(R["g"]) and float(q[0]) > 0.9:
+			if int(q[1]["g"]) != int(R["g"]) and (float(q[0]) > 0.9 or R.has("bits")):
 				long = minf(long, float(q[0]) - 0.1)
 				break
 		R["lanes"].append(peril(m, "sculp:lane", o, {"t": float(act["s"]) - float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.3, "fast": R["fast"], "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
@@ -776,6 +776,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 		if R.has("bits"):
 			# (what he has broken already, swept up)
 			if not Busts.live.lying.has(b):
+				_lane_over(null, lane)
 				continue
 			var fp := Vector2(lane["fx"], lane["fy"])
 			var h: Dictionary = Busts.live.take_up(b)
@@ -788,6 +789,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 		var z: float = b["z"]
 		var who: int = Busts.live.behead(b)
 		if who < 0:
+			_lane_over(null, lane)
 			continue
 		var f := Vector2(lane["fx"], lane["fy"])
 		Busts.live._splinters(b["at"], z - 0.3, f, 6)
@@ -797,7 +799,11 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 	act["laid"] = []
 
 
+## Its head is done, wherever that was: what was told beyond soaks in at once (censor_sculpture_marks.gd).
 func _lane_over(_h, lane: Dictionary) -> void:
+	if not lane.has("over"):
+		lane["over"] = maxf(0.0, float(lane["t"]))
+		lane["left"] = maxf(0.0, float(lane.get("front", 0.0)))
 	lane["front"] = 1e3
 
 

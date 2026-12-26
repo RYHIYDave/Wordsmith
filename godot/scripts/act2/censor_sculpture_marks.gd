@@ -16,6 +16,7 @@ const Anew := preload("res://scripts/censor_anew.gd")
 const Boots := preload("res://scripts/act2/censor_boots.gd")
 const WAKE_STANDS := 0.95
 const SOAKS := 0.7
+const LANE_GOES := 0.2
 
 
 static func gone(_P, p: Dictionary) -> void:
@@ -41,7 +42,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 			_slows(P)
 			return true
 		"sculp:lane":
-			if float(p["dur"]) < 0.0 or (t < 0.0 and (not _here(p) or p["src"].dead)):
+			if float(p["dur"]) < 0.0 or (t < 0.0 and (not _here(p) or p["src"].dead)) or (p.has("over") and t > float(p["over"]) + LANE_GOES):
 				return false
 		"sculp:ride":
 			return _ride_step(P, p, t)
@@ -129,8 +130,10 @@ static func draw(P, p: Dictionary) -> void:
 				var k: float = (u / 0.6 * 0.72 if u < 0.6 else 0.72 + (u - 0.6) * 0.7) if p["a1"] == "sculp:ride" else (u / 0.6 * 0.5 if u < 0.6 else 0.5 + (u - 0.6) * 0.1125)
 				Marks._wells_up(P, p, o, f, p["a"], p["w"], k)
 			elif p["a1"] == "sculp:lane":
-				# (told still, before the head that comes)
-				if float(p.get("front", 0.0)) < float(p["a"]):
+				# (told still, before the head that comes; its head done, the rest soaks in)
+				if p.has("over"):
+					_beads_left(P, p, o, f, float(p["left"]) + 0.5, 1.0 - (t - float(p["over"])) / LANE_GOES)
+				elif float(p.get("front", 0.0)) < float(p["a"]):
 					_beads_left(P, p, o, f, float(p.get("front", 0.0)) + 0.5)
 			elif p["a1"] == "sculp:ride":
 				var k := clampf(float(p["front"]) / float(p["a"]), 0.0, 1.0)
@@ -159,13 +162,15 @@ static func draw(P, p: Dictionary) -> void:
 
 
 ## The beads of a head's lane that it has not come to yet.
-static func _beads_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) -> void:
+static func _beads_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float, k := 1.0) -> void:
+	if k <= 0.0:
+		return
 	var side := Vector2(f.y, -f.x)
 	for d in Marks._drops(p, 0.545):
 		if float(d[0]) < from:
 			continue
 		var q := New._at(o + f * float(d[0]) + side * float(d[1])).round()
-		var r: float = float(d[2]) * 45.25
+		var r: float = float(d[2]) * 45.25 * k
 		if float(d[3]) < 0.5:
 			P.draw_set_transform(q + Vector2(-2.4, -1.5) * clampf(r / 13.0, 0.55, 1.25), 0.0, Vector2(1.0, 0.5))
 			P.draw_circle(Vector2.ZERO, r, New.PINK)

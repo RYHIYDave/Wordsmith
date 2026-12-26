@@ -700,6 +700,9 @@ func _crack(h: Dictionary, on := Vector2.ZERO) -> void:
 		heard("crown", at)
 	_splinters(at, float(h["z"]), on, 3)
 	_dust(at, on, 2)
+	# (its lane is over with it, a whole head's and a piece's: what was told beyond it stayed there for seconds)
+	if h.get("broke") is Callable:
+		(h["broke"] as Callable).call(h)
 	var a := randf() * TAU
 	if h.has("q"):
 		_bit(int(h["who"]), int(h["q"]), at, maxf(0.15, float(h["z"]) - 0.1), on * randf_range(1.5, 2.6) + Vector2.from_angle(a) * 0.7, randf_range(0.8, 1.8))
@@ -707,8 +710,6 @@ func _crack(h: Dictionary, on := Vector2.ZERO) -> void:
 	for q in 3:
 		var v: Vector2 = on * randf_range(2.6, 4.2) + Vector2.from_angle(a + q * TAU / 3.0 + randf_range(-0.4, 0.4)) * randf_range(0.7, 1.5)
 		_bit(int(h["who"]), q, at, maxf(0.15, float(h["z"]) - 0.1), v, randf_range(0.8, 2.0))
-	if h.get("broke") is Callable:
-		(h["broke"] as Callable).call(h)
 
 
 func _bit(who: int, q: int, at: Vector2, z: float, v: Vector2, vz: float) -> void:
