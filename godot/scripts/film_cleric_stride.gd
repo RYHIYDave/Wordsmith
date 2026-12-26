@@ -2,7 +2,7 @@
 ## map): she stands, runs four ways, stops, runs the four others, stops. `--floor=floor13`; `--every=<n>`: a picture every n. STRIDE <second> <what> is told on the log.
 extends "res://scripts/film_nun.gd"
 
-const LEG := 0.85
+const LEG := 0.75
 const HER_PACE := 4.6
 ## Which way after which, in eighths of a turn from the floor's x (so all eight, a round, broken in the middle).
 const WAYS := [7, 0, 1, 2, -1, 3, 4, 5, 6, -1]
@@ -67,12 +67,28 @@ func run(main, hero, d: String) -> void:
 	M._kit_look()
 	h.unhurt = true
 	M._touch.set_process(false)
-	h.world = _round_at()
+	h.world = Vector2(float(M._arg("spot").get_slice(",", 0)), float(M._arg("spot").get_slice(",", 1))) if M._arg("spot") != "" else _round_at()
 	h._place()
 	h._turn(Vector2.RIGHT.rotated(7 * PI / 4.0))
 	M.get_tree().process_frame.connect(_still)
 	await M._wait(3.0)
 	_gone_all()
+	if M._arg("probe") != "":
+		# (`--probe=x,y,x,y,...`: from which of these places the round is free, walked in truth)
+		var q: PackedStringArray = M._arg("probe").split(",")
+		for i in range(0, q.size(), 2):
+			h.world = Vector2(float(q[i]), float(q[i + 1]))
+			h._place()
+			var legs: Array = []
+			for w in WAYS:
+				var from: Vector2 = h.world
+				h.auto_dir = Vector2.RIGHT.rotated(w * PI / 4.0) if w >= 0 else Vector2.ZERO
+				if w >= 0:
+					await _play(LEG)
+					legs.append(snappedf(from.distance_to(h.world), 0.1))
+			print("PROBE %s,%s least %.1f %s" % [q[i], q[i + 1], legs.min(), legs])
+		h.auto_dir = Vector2.ZERO
+		return
 	if M._arg("stills") == "1":
 		await _stills()
 		return
@@ -104,7 +120,10 @@ func _stills() -> void:
 	for k in 4:
 		var from: Vector2 = h.world
 		h.auto_dir = Vector2.RIGHT.rotated(k * PI / 2.0 + PI / 4.0)
-		await _play(0.7)
+		await _play(0.6)
+		var was: int = h.kit._shown[1]
+		await _play(0.1)
+		print("  %s of her way she looks: from picture %d to %d" % ["before" if h.auto_dir.dot(h.face) > 0.1 else ("back" if h.auto_dir.dot(h.face) < -0.1 else "beside"), was, h.kit._shown[1]])
 		await _pic("ward_%d" % k)
 		print("WARD %d: %s, %.2f tiles in 0.7 s, warding %s" % [k, h.kit._shown, from.distance_to(h.world), h.kit.warding()])
 	h.auto_whirl = false
@@ -112,9 +131,19 @@ func _stills() -> void:
 	await _play(0.2)
 	print("STANDS %s" % [h.kit._shown])
 	h.kit.hold_auto = false
-	M.go_to("town", "start")
+	# (no first talk: she has been here before)
+	M.way_depth = 3
+	M.loot.taught = true
+	M.loot.quest_given = true
+	h.walked = 5.0
+	await M.go_to("town", "gate")
+	M.loot.prompt_t = 0.0
+	M.guide._speak = {}
+	if M.town != null and M.town.talker != null:
+		M.town.talker.told(M).merge({"met": true, "after": true, "trip": true}, true)
 	await M._wait(2.0)
-	await ready("cleric", [])
+	h.world = Vector2(13.5, 13.5)
+	h._place()
 	for k in 8:
 		var from: Vector2 = h.world
 		h.auto_dir = Vector2.RIGHT.rotated(k * PI / 4.0)
@@ -122,6 +151,15 @@ func _stills() -> void:
 		await _pic("town_%d" % k)
 		print("TOWN %d: %s of %d, %.2f tiles in 0.45 s" % [k, h.kit._shown, int(h.art.lists["run"]["n"]), from.distance_to(h.world)])
 	h.auto_dir = Vector2.ZERO
+	# (the hero page: chosen there, she runs in the pictures she runs in on a floor: six_art.gd _lend_run)
+	var on = preload("res://scripts/heroes/six_art.gd").of("cleric", "card")
+	var fl = preload("res://scripts/heroes/six_art.gd").of("cleric", "dungeon")
+	var same := 0
+	for i in 16:
+		var a: Dictionary = on.frame(0, 2, i)
+		var b: Dictionary = fl.frame(0, 2, i)
+		same += 1 if a["tex"].atlas == b["tex"].atlas and a["tex"].region == b["tex"].region else 0
+	print("HERO PAGE: her run there has %d pictures, %s a second, %d of 16 the floor's own" % [on.lists["run"]["n"], on.lists["run"]["fps"], same])
 	print("STILLS DONE")
 
 
