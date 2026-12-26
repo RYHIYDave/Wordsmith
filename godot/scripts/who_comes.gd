@@ -31,7 +31,7 @@ const FIGHT := {
 	"prince": [0.8, 0.8], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0],
 }
 ## (floor 13's two: whoever is left goes wild; so that it is now he, now she who falls first: he lies in everybody's way, she is up and away half the time)
-const OF_TWO := {"scraper": 1.04, "quill": 0.80}
+const OF_TWO := {"scraper": 1.12, "quill": 0.74}
 static var _tried = null
 
 

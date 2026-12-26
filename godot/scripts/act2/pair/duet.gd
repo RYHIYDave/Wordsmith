@@ -664,9 +664,15 @@ func _waits(m, dt: float) -> void:
 		m.h2.stands(m)
 
 
-## Whether what comes would strike it where it stands, or she stands where all he does goes.
+## Whether what comes would strike it where it stands, or she stands where all he does goes. (Behind him as he flies nothing comes any more.)
 func _in_what_comes(m) -> bool:
+	if _behind_him(m.world):
+		return false
 	return now.any(func(q): return Room.off(q["shape"], m.world) < 0.9) or m == ql and at in HIS and up(sa) and (Room.off(_his_way(), m.world) < 0.0 or at in ["shot", "shot2"] and ph != "" and Room.off(_lane(), m.world) < 1.2)
+
+
+func _behind_him(p: Vector2) -> bool:
+	return at in ["shot", "shot2"] and ph in ["fly", "crash", "back", "right"] and up(sa) and (p - sa.world).dot(_u) < -2.6
 
 
 ## (the moves he does by himself)
@@ -750,6 +756,8 @@ func _good_spot(m, p: Vector2, held := false) -> bool:
 		return false
 	if lead != null and lead != m and up(lead) and not lead.h2.gone and (p.distance_to(lead.world) < (3.2 if held else 4.2) or _covers(m, p, lead.world, 50.0 if held else 90.0)):
 		return false
+	if m == ql and held and _behind_him(p):
+		return true
 	# (nor she between him and the hero, nor beyond the hero, while it is HIS turn: whatever he does goes there)
 	if m == ql and lead == sa and up(sa) and (Room.off(_his_way(), p) < (0.2 if held else 0.7) or p.distance_to(_he_at()) < (3.2 if held else 4.2)):
 		return false
@@ -818,6 +826,9 @@ func _standoff(m, on := false) -> Vector2:
 			var s: float = -0.45 * p.distance_to(m.world) - 0.24 * p.distance_to(mid) - (0.0 if _good_spot(m, p) else 9.0)
 			if beyond:
 				s -= 0.7 * maxf(0.0, (p - _he_at()).dot((hero.world - _he_at()).normalized()) + 1.0)
+				if at in ["shot", "shot2"]:
+					# (as he takes aim he steps aside with the hero: well behind him, not to one side)
+					s -= 1.2 * maxf(0.0, 4.4 - Geometry2D.get_closest_point_to_segment(p, _he_at() - left(_u) * 3.5, _he_at() + left(_u) * 3.5).distance_to(p))
 			# (and not across his lane, before his tail)
 			elif at in ["shot", "shot2"] and m == ql and ph != "" and signf((p - _o).cross(_u)) != signf((m.world - _o).cross(_u)):
 				s -= 5.0
