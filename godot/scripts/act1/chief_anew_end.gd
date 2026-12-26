@@ -310,6 +310,9 @@ func _say(name: String) -> void:
 # --- the pine -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 func _pine(t0: float) -> void:
+	# (his jungle's tree gives slowly: its piece begins before his hand is on it)
+	if _past(float(AT["gives"]) - Fight.BREAKS_IN, t0):
+		_say("chiefj_end_tree")
 	if pine.is_empty():
 		# (his own tree: it groans under him, breaks, and its lower half goes over at his right hand)
 		var at: Vector2 = m.world + turned * 1.26 + Vector2(-turned.y, turned.x) * 1.45
@@ -404,6 +407,8 @@ func _sits() -> void:
 			var n := Fight.thing("skull%d" % i)
 			look.stands.add_child(n)
 			n.visible = false
+			if i == 0:
+				_say("chiefj_skulls")
 			skulls.append({"node": n, "home": at, "at": at + Vector2(randf() - 0.5, randf() - 0.5) * 0.4, "v": home.normalized().rotated(randf_range(-0.9, 0.9)) * randf_range(1.3, 2.6), "up": randf_range(15.0, 34.0), "vz": randf_range(40.0, 90.0), "wait": 0.05 + 0.09 * i, "gone": randf() * 6.0})
 
 
