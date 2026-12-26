@@ -9,8 +9,9 @@ import { NB_ROOM, bodyOf, lookOf, paintB, paintFlying, scytheOf } from '../src/a
 import type { Pose } from '../src/art/necro_new_b';
 import { QUEEN, WHEEL, scytheAt } from '../src/art/necro_new_moves';
 import type { MoveList } from '../src/art/necro_new_moves';
-import { DEAD_CANVAS, paintDead } from '../src/art/necro_new_dead';
+import { DEAD_ROOM, paintDead } from '../src/art/necro_new_dead';
 import type { DeadKind } from '../src/art/necro_new_dead';
+import { deadLists } from '../src/art/necro_new_dead_moves';
 import type { Drawn7 } from '../src/art/anew_solid';
 import { solve } from '../src/art/skeleton';
 import { stage } from '../src/art/skin';
@@ -30,9 +31,7 @@ function listsOf(set: string): Record<string, Bake> {
   if (set === 'queen') return Object.fromEntries(Object.entries(QUEEN).map(([k, l]: [string, MoveList]) => [k, { ...l, make: (i, side) => { const look = lookOf(SEEN[side]), pose = l.pose(i, look); return { d: paintB(side, { canvas: NB_ROOM, pose, still: l.still === undefined ? undefined : l.pose(l.still, look) }), ax: NB_ROOM.ax, ay: NB_ROOM.ay, pose, st: stageOf(side, NB_ROOM) }; } }]));
   // (what flies turns round and round: one side of it does for all)
   if (set === 'wheel') return Object.fromEntries(Object.entries(WHEEL).map(([k, l]) => [k, { n: l.n, ...(l.loop !== undefined ? { loop: l.loop } : {}), pack: l.pack, make: (i: number, side: WuSide) => ({ d: paintFlying(side, l.sc(i), l.bones(i)), ax: NB_ROOM.ax, ay: NB_ROOM.ay, st: stageOf(side, NB_ROOM) }) }]));
-  // (standing, their skulls are turned to her: straight on, to their left, to their right)
-  const kind = set as DeadKind, pre = kind === 'giant' ? 'giant_' : 'dead_', one = (n: number, look = 0): Bake => ({ n, loop: 0, pack: 'all', shown: () => 0, make: (_i, side) => ({ d: paintDead(kind, side, { look }), ax: DEAD_CANVAS.ax, ay: DEAD_CANVAS.ay, st: stageOf(side, DEAD_CANVAS) }) });
-  return { [`${pre}stand`]: one(kind === 'giant' ? 40 : 30), [`${pre}stand_l`]: one(kind === 'giant' ? 40 : 30, 28), [`${pre}stand_r`]: one(kind === 'giant' ? 40 : 30, -28), [`${pre}run`]: one(kind === 'giant' ? 28 : 14) };
+  return Object.fromEntries(Object.entries(deadLists(set as DeadKind)).map(([k, l]) => [k, { n: l.n, pack: l.pack, ...(l.loop !== undefined ? { loop: l.loop } : {}), ...(l.hit !== undefined ? { hit: l.hit } : {}), ...(l.shown ? { shown: l.shown } : {}), make: (i: number, side: WuSide) => ({ d: paintDead(set as DeadKind, side, { pose: l.pose(i), still: l.still, canvas: DEAD_ROOM }), ax: DEAD_ROOM.ax, ay: DEAD_ROOM.ay, st: stageOf(side, DEAD_ROOM) }) }]));
 }
 interface Pic { k: string; w: number; h: number; ax: number; ay: number; tip: [number, number] | null; root: [number, number] | null; d: string }
 interface Painted { colours: number[]; pics: Pic[]; sweep: Record<string, number[][]> }

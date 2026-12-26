@@ -1,4 +1,4 @@
-// THE NEW NECROMANCER'S force cards' points, from the sculpt (docs/art/ATTACK_STANDARD.md 4.3, 4.4), as tools/heroes6_gladiator_force.ts takes the Gladiator's.
+// THE NEW NECROMANCER'S AND HER DEAD'S force cards' points, from the sculpt (docs/art/ATTACK_STANDARD.md 4.3, 4.4), as tools/heroes6_gladiator_force.ts takes the Gladiator's.
 //   node --import tsx tools/necro_new_b_force.ts <folder> ; then node tools/force_card.mjs --body <folder>/<move>/force.json
 import fs from 'node:fs';
 import { NB_BODY, restPose, scytheOf } from '../src/art/necro_new_b';
@@ -31,3 +31,19 @@ for (const [mv, cls, name, tiles, more] of LIST) {
     beats: { start: 0, contact: c, end: L.n - 1 }, endsOn: 'through', weapon, chest, target: mv === 'big_go' ? [weapon[c][0], Math.max(-44, weapon[c][1])] : [r2(tiles * TILE), y], fx: {}, notes: { target: mv === 'big_go' ? 'where the wheel leaves her hands (as the Warrior\'s thrown axe is carded: docs/art/attacks/warrior/throw)' : `a skeleton ${tiles} tiles before her; her Reap reaches 2.4 (heroes/six.gd)` }, ...more }));
 }
 console.log('H', H, 'game px');
+
+// --- HER DEAD: what each strikes with: the point of the rib, of the claw on his fist, of the claw on the spear; the giant's middle claw. Each keeps whom he strikes as far off as his weapon wants (KEEPS).
+import { BODY, deadRest } from '../src/art/necro_new_dead';
+import type { DeadKind } from '../src/art/necro_new_dead';
+import { KEEPS, deadLists } from '../src/art/necro_new_dead_moves';
+import { deadPoint } from '../src/art/necro_new_dead';
+for (const [kind, name] of [['rib', 'the eager one, his rib'], ['wall', 'the stubborn one, his claw'], ['lance', 'the proud one, his spear'], ['giant', 'the giant, his great hand']] as const) {
+  const L = deadLists(kind as DeadKind)[kind === 'giant' ? 'giant_strike' : 'dead_strike'], B = BODY[kind as DeadKind], r = solve(B, deadRest(kind as DeadKind).q), h = r2(at([r.head[0], r.head[1], 0])[1] - at([r.head[0], r.head[1], r.head[2] + B.headR[2]])[1]);
+  const weapon: number[][] = [], chest: number[][] = [];
+  for (let i = 0; i < L.n; i++) { const p = L.pose(i), s = solve(B, p.q); weapon.push(at(deadPoint(kind as DeadKind, p))); chest.push(at(lerp3(s.ribs, s.neck, 0.5))); }
+  const c = L.hit as number, d = `${dir}/dead_${kind}`, y = Math.max(-STRUCK, Math.min(0, weapon[c][1]));
+  fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(`${d}/force.json`, JSON.stringify({ move: `the Necromancer's dead: ${name}`, class: 'QUICK', made: 'new', view: 'facing the right of the screen, due east (his side `side`)', points: 'from the sculpt: tools/necro_new_b_force.ts', H: h, struckH: STRUCK, gameHitFrame: c,
+    beats: { start: 0, contact: c, end: L.n - 1 }, endsOn: 'through', weapon, chest, target: [r2(KEEPS[kind as DeadKind] * TILE), y], fx: {}, notes: { target: `a skeleton ${KEEPS[kind as DeadKind]} tiles before him, where his run at it ends (heroes/necromancer_new_dead.gd KEEPS)` } }));
+  console.log(kind, 'H', h, 'the point at the hit', weapon[c].join(' '), 'tiles', r2(weapon[c][0] / TILE));
+}

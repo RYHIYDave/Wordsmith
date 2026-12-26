@@ -329,8 +329,11 @@ func anew() -> bool:
 func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) -> void:
 	if anew():
 		var whole: bool = int(last_big.get("step", 1)) >= 3
-		if own_ == "nc_dead_strike" or (own_ == "nc_scythe_back" and whole):
+		# (each of her dead is heard as himself, and coming out of the ground whenever he does: necromancer_look.gd `rises`)
+		if own_ == "nc_dead_strike" or (own_ == "nc_dead_rise" and also != "own") or (own_ == "nc_scythe_back" and whole):
 			return
+		if also == "own":
+			also = ""
 		if own_ == "nc_scythe_go" and whole:
 			super("nc_wheel_go", borrowed, 0.0)
 			return

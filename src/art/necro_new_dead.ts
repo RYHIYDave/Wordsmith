@@ -24,6 +24,8 @@ import type { WuSide } from './warrior_up';
 
 export type DeadKind = 'rib' | 'wall' | 'lance' | 'giant';
 export const DEAD_CANVAS = { w: 240, h: 200, ax: 120, ay: 156 };
+/** Room for what flies off them. */
+export const DEAD_ROOM = { w: 340, h: 280, ax: 170, ay: 200 };
 
 /** Their own bones: ivory that has lain in the ground. */
 const OLD = ramp7('#15122a', '#332f4a', '#625c6c', '#968e84', '#cbc4ae', '#ece7d2', '#fdfbf0');
@@ -31,19 +33,48 @@ const OLD = ramp7('#15122a', '#332f4a', '#625c6c', '#968e84', '#cbc4ae', '#ece7d
 const GREAT = ramp7('#1b1838', '#403850', '#74686e', '#a49a90', '#cec4aa', '#ece4ca', '#fdfaee');
 /** The dragon's claws: black horn. */
 const HORN = ramp7('#0a0a20', '#141430', '#24243e', '#403c58', '#6e667a', '#aca2a6', '#f0e8dc');
+/** Broken floor: violet brown, as the shade between any stones. */
+const STONE = ramp7('#120e22', '#241d36', '#3b3350', '#584e66', '#7c7080', '#a89a9c', '#d8ccc0');
 const NIGHT = ramp7(...Array.from({ length: 7 }, () => '#0b0720'));
 
-const BODY: Readonly<Record<DeadKind, Build>> = {
+export const BODY: Readonly<Record<DeadKind, Build>> = {
   rib: long_(buildOf(60, 1.2, { shoulders: 1.16, trunk: 1.5, waist: 0.5, hips: 1, arms: 1.16, legs: 1.02 })),
   wall: long_(buildOf(59, 1.2, { shoulders: 1.2, trunk: 1.42, waist: 0.5, hips: 1.05, arms: 1.16, legs: 1.02 })),
   lance: long_(buildOf(64, 1.12, { shoulders: 1.12, trunk: 1.46, waist: 0.5, hips: 0.95, legs: 1.06, arms: 1.14 })),
   giant: long_(buildOf(78, 1.0, { shoulders: 1.78, trunk: 1.92, waist: 0.9, hips: 1.8, legs: 0.8, arms: 1.24 })),
 };
+/** (his arms longer, for what goes on under the ground) */
+function longer(b: Build, k?: number): Build { return k && k !== 1 ? { ...b, upperArm: b.upperArm * k, foreArm: b.foreArm * k } : b; }
 /** (a neck one sees) */
 function long_(b: Build): Build { return { ...b, neck: b.neck * 1.5 }; }
 
+/** The parts he comes apart into; `held`: what his right hand holds, `heldL`: the shoulder blade; of the giant `A` the skull on his shoulder, `B` the one in his belly, `low` the lower cage. */
+export type Part = 'head' | 'cage' | 'hip' | 'thighL' | 'thighR' | 'shinL' | 'shinR' | 'armL' | 'armR' | 'foreL' | 'foreR' | 'held' | 'heldL' | 'low' | 'A' | 'B';
+/** Where a part is once he is no longer one: its middle lies `d` from where it was, and it is turned `deg` degrees round `a`; `no`: it is not there any more. */
+export interface Loose { d: V3; a: V3; deg: number; no?: boolean }
 /** How he stands and where his weapon is: `at` where it is gripped, `az`, `el` the way it points from there, `roll` round that line. */
-export interface DeadPose { q: Posed; w: { at: V3; az: number; el: number; roll: number } }
+export interface DeadPose {
+  q: Posed; w: { at: V3; az: number; el: number; roll: number; /** the spear: how far from its foot his right hand is (41) */ gz?: number };
+  /** The shield bearer's claw: the way it points from his other fist (up, if not told); the giant's great hand: how far it is closed (0 to 1). */
+  c?: { az: number; el: number }; grip?: number;
+  /** The spear's claw: how far it is turned into the way he strikes (0: as one sees it best, 1: ahead of the shaft). */
+  into?: number;
+  /** The spear in both hands: how far along it from its foot the left one is. */
+  both?: number;
+  /** The way his free hand reaches (ahead, if not told). */
+  reach?: V3;
+  /** The cold fire in him (1 as he stands). His cloth: how far it trails behind him (0 it hangs, 1 it flies). */
+  fire?: number; blow?: number;
+  /** So deep he is in the ground; the ground broken open: how wide (0 to 1), how far its stones are lifted, and how far the clods have flown (0 to 1; none: no clods). */
+  sink?: number; earth?: { open: number; lift: number; fly?: number };
+  loose?: Partial<Record<Part, Loose>>;
+  /** Cold fire that breaks out of his middle (0 to 1: how far; its tongues so long), at this height. */
+  blast?: { k: number; long: number; z: number };
+  /** Great bones of the dragon that fly out of him: the middle of each, the way it points, the way it bows, how long it is; a pointed rib or a long bone; the cold fire behind it, so long. */
+  bones?: readonly { c: V3; u: V3; b: V3; long: number; rib: boolean; tail: number }[];
+  /** His arms so much longer than they are (what nobody sees under the ground). */
+  arms?: number;
+}
 export function deadRest(kind: DeadKind, look = 0): DeadPose {
   const b = BODY[kind], q = standing(b), hang = -(b.upperArm + b.foreArm);
   if (kind === 'rib') return { w: { at: [-4, -15.5, 52], az: 0, el: 74, roll: -48 }, q: { ...q, px: -1, pz: -5.5, pitch: 10, bend: 8, twist: -16, faceTurn: look, faceUp: 12, rhIn: 2, rhx: -4, rhy: -15.5, rhz: 52, re: 70, lhIn: 2, lhx: 19, lhy: 8, lhz: 40, le: 30, lfx: 10, lfy: 1.5, rfx: -9.5, rfy: -2, lft: 6, rft: -30 } as Posed };
@@ -53,19 +84,20 @@ export function deadRest(kind: DeadKind, look = 0): DeadPose {
 }
 
 /** A weapon's own three ways: along it, the way it bows, and across. */
-function frameOf(w: DeadPose['w']): [V3, V3, V3] {
-  const T = heading(w.az, w.el), n0 = heading(w.az, w.el + 90), s0 = cross(n0, T), c = Math.cos(w.roll * D), s = Math.sin(w.roll * D);
-  return [T, add(mul(n0, c), mul(s0, s)), add(mul(s0, c), mul(n0, -s))];
+type Held = DeadPose['w'] & { spin?: (v: V3) => V3 };
+function frameOf(w: Held): [V3, V3, V3] {
+  const T = heading(w.az, w.el), n0 = heading(w.az, w.el + 90), s0 = cross(n0, T), c = Math.cos(w.roll * D), s = Math.sin(w.roll * D), R = w.spin ?? ((v: V3): V3 => v);
+  return [R(T), R(add(mul(n0, c), mul(s0, s))), R(add(mul(s0, c), mul(n0, -s)))];
 }
 const RIB_R = 47, RIB_LONG = 92;
 /** THE RIB: a place along it (0 its root, 1 its point), so far toward its back, so far to its side. */
-function ribAt(w: DeadPose['w']): (k: number, out?: number, y?: number) => V3 {
+function ribAt(w: Held): (k: number, out?: number, y?: number) => V3 {
   const [T, N, S] = frameOf(w);
   return (k, out = 0, y = 0) => { const a = (k - 0.08) * RIB_LONG * D, r = RIB_R + out; return at3(w.at, T, Math.sin(a) * r, N, RIB_R - Math.cos(a) * r, S, y); };
 }
 
 /** (the hand is a little way up its grip) */
-const ribGrip = (w: DeadPose['w']): V3 => sub(w.at, sub(ribAt(w)(0.08), w.at));
+const ribGrip = (w: Held): V3 => sub(w.at, sub(ribAt(w)(0.08), w.at));
 
 type Cage = (k: number, a: number, f: number) => V3;
 /** Where a face has its lights and its teeth: for `faces`. */
@@ -98,6 +130,8 @@ function hands(b: Solid7, eye: V3) {
     // (horn broken long ago: hers)
     stub: b.stuff({ ramp: BONE, gain: 1.4, lift: -0.08, least: 1, steps: [1, 1, 2, 2, 3, 4, 4], whole: 5, glows: true, takes: 0.2 }),
   };
+  // (the floor's own stones, broken: dark, so that they lie in any floor)
+  const stone = b.stuff({ ramp: STONE, gain: 1.4, lift: -0.04, least: 1, steps: [1, 1, 2, 2, 3, 4, 4], whole: 5, edge: true, takes: 0.4 });
   const glow = [1, 3, 5].map((tone) => b.stuff({ ramp: CYAN, takes: 0, glows: true, paint: (_u, _v, t) => tone - t }));
   const toward = (a: V3, c: V3, d: number): V3 => at3(a, norm(sub(c, a)), d);
 
@@ -159,7 +193,7 @@ function hands(b: Solid7, eye: V3) {
     // (the fire: strongest in the middle, gone toward the bars)
     if (o.light !== undefined) {
       const c = at(o.light, 0, 0.12), X = norm(cross([0, 0, 1], eye)), Y = cross(eye, X);
-      [[3.2, 0], [2.1, 1], [1.1, 2]].forEach(([r, i]) => { const R = r * (o.fire ?? 1), p = at3(c, eye, 0.3 * i); b.loft(`${nm}light${i}`, glow[i], [[p, p, p, p, p, p, p, p], Array.from({ length: 8 }, (_, j) => at3(p, X, Math.cos((j / 8) * Math.PI * 2 + 0.4) * R, Y, Math.sin((j / 8) * Math.PI * 2 + 0.4) * R))]); });
+      [[3.2, 0], [2.1, 1], [1.1, 2]].forEach(([r, i]) => { const R = Math.min(r * (o.fire ?? 1), Dp * [0.84, 0.66, 0.46][i]), p = at3(c, eye, 0.3 * i); b.loft(`${nm}light${i}`, glow[i], [[p, p, p, p, p, p, p, p], Array.from({ length: 8 }, (_, j) => at3(p, X, Math.cos((j / 8) * Math.PI * 2 + 0.4) * R, Y, Math.sin((j / 8) * Math.PI * 2 + 0.4) * R))]); });
     }
     const first = 0.12, last = 0.9, drop = 0.2, bars = o.bars ?? Array.from({ length: n }, (_, i) => first + ((last - first) * i) / (n - 1) + 0.07);
     for (const S of [1, -1]) for (let i = 0; i < n; i++) {
@@ -224,22 +258,22 @@ function hands(b: Solid7, eye: V3) {
   const foot = (name: string, he: V3, to: V3, an: V3, g = 1): void => {
     const fw = norm([to[0] - he[0], to[1] - he[1], 0], [1, 0, 0]), sd: V3 = [-fw[1], fw[0], 0], lift = Math.max(0, Math.min(he[2], to[2]) - 1), up: V3 = [0, 0, 1], up1 = Math.max(0, to[2] - he[2]);
     b.ball(`${name}heel`, st.old, [he[0], he[1], he[2] + 0.9 * g], mul(fw, 1.5 * g), mul(sd, 1.3 * g), [0, 0, 1.4 * g], 3, 6);
-    const ray = (i: number): [V3, V3] => [at3([an[0], an[1], Math.min(an[2], 3.2 * g + lift)], fw, 0.6 * g, sd, i * 1.1 * g), at3([to[0], to[1], lift + up1 + 0.7 * g], fw, 2.6 * g, sd, i * 3.3 * g)];
+    const ray = (i: number): [V3, V3] => [at3([an[0], an[1], Math.min(an[2], 3.2 * g + Math.max(lift, he[2] - 1))], fw, 0.6 * g, sd, i * 1.1 * g), at3([to[0], to[1], lift + up1 + 0.7 * g], fw, 2.6 * g, sd, i * 3.3 * g)];
     { const [b1, t1] = ray(1), [b2, t2] = ray(-1), dn: V3 = [0, 0, -0.5]; b.loft(`${name}night`, st.night, [[add(b1, dn), add(b2, dn)], [add(lerp3(b1, t1, 0.8), dn), add(lerp3(b2, t2, 0.8), dn)]], { open: true }); }
     for (const i of [-1, 0, 1]) { const [base, tip] = ray(i); b.loft(`${name}toe${i}`, i ? st.old : st.knob, along([{ p: base, x: 0.95 * g, y: 0.95 * g }, { p: at3(lerp3(base, tip, 0.45), up, 0.5 * g), x: 0.7 * g, y: 0.75 * g }, { p: lerp3(base, tip, 0.72), x: 0.95 * g, y: 0.95 * g }, { p: tip, x: 0.5 * g, y: 0.5 * g }], up, 5), { cap: [true, true], dk: () => (i ? 0 : 0.08) }); }
   };
   /** An open hand of long bones, its fingers spread. */
-  const claw5 = (name: string, hd: V3, from: V3, dir: V3, palm: V3, g = 1): void => {
+  const claw5 = (name: string, hd: V3, from: V3, dir: V3, palm: V3, g = 1, grip = 0): void => {
     const d = norm(dir), sd = norm(cross(palm, d), [0, 1, 0]), pm = cross(d, sd);
     b.ball(`${name}wrist`, st.dim, lerp3(hd, from, 0.12), mul(sd, 1.4 * g), mul(pm, 1.1 * g), mul(d, 1.1 * g), 3, 6);
-    for (const i of [-1, 0, 1, 2]) { const th = i === 2, w = norm(add(d, mul(sd, th ? 1.1 : i * 0.42))), L = [6.4, 7.4, 6.2, 4.6][i + 1] * g, o = at3(hd, sd, (th ? 0.6 : i * 1.0) * g), Q = (k: number, z: number): V3 => at3(o, w, L * k, pm, z * g); b.loft(`${name}f${i}`, i ? st.old : st.knob, along([{ p: Q(-0.12, 0), x: 0.9 * g, y: 0.9 * g }, { p: Q(0.42, 0.7), x: 0.7 * g, y: 0.7 * g }, { p: Q(0.56, 0.7), x: 0.95 * g, y: 0.95 * g }, { p: Q(1, -0.9), x: 0.4 * g, y: 0.4 * g }], pm, 5), { cap: [true, true], dk: () => (i ? 0 : 0.08) }); }
+    for (const i of [-1, 0, 1, 2]) { const th = i === 2, w = norm(add(d, mul(sd, (th ? 1.1 : i * 0.42) * (1 - 0.6 * grip)))), L = [6.4, 7.4, 6.2, 4.6][i + 1] * g, o = at3(hd, sd, (th ? 0.6 : i * 1.0) * g), Q = (k: number, z: number): V3 => at3(o, w, L * k, pm, z * g); b.loft(`${name}f${i}`, i ? st.old : st.knob, along([{ p: Q(-0.12, 0), x: 0.9 * g, y: 0.9 * g }, { p: Q(0.42, 0.7), x: 0.7 * g, y: 0.7 * g }, { p: Q(0.56, 0.7), x: 0.95 * g, y: 0.95 * g }, { p: Q(1 - 0.25 * grip, -0.9 - 4 * grip), x: 0.4 * g, y: 0.4 * g }], pm, 5), { cap: [true, true], dk: () => (i ? 0 : 0.08) }); }
   };
   /** A sheet of her cloak: rows from its upper edge to its torn hem; `flip`: which way its black side looks. */
   const cloth = (name: string, rows: V3[][], fold: readonly number[], flip = false): void => b.loft(name, st.cloak, rows.map((r) => (flip ? [...r].reverse() : r)), { open: true, back: st.lining, dk: (_i, j) => fold[flip ? rows[0].length - 2 - j : j] });
   /** ONE TORN STRIP of it at a hip: from `a0` to `a1` degrees round him (0 before him, 90 at his left), so long at each of its shreds. */
-  const rag = (name: string, c: V3, f: V3, l: V3, rx: number, ry: number, a0: number, a1: number, L: readonly number[], out = 1.25): void => {
+  const rag = (name: string, c: V3, f: V3, l: V3, rx: number, ry: number, a0: number, a1: number, L: readonly number[], out = 1.25, blow = 0): void => {
     const n = L.length, T = [0, 0.22, 0.6, 1];
-    cloth(name, T.map((t) => L.map((q, j) => { const e = mixn(a0, a1, j / (n - 1)) * D, r = mixn(1, out, t) * (1 + (j % 2 ? 0.1 : -0.06) * Math.min(1, t * 3)); return at3(c, f, Math.cos(e) * rx * r, l, Math.sin(e) * ry * r, [0, 0, 1], -q * t); })), L.map((_, j) => (j % 2 ? -0.16 : 0.12)).slice(0, n - 1));
+    cloth(name, T.map((t) => L.map((q, j) => { const e = mixn(a0, a1, j / (n - 1)) * D, r = mixn(1, out, t) * (1 + (j % 2 ? 0.1 : -0.06) * Math.min(1, t * 3)); return at3(c, f, Math.cos(e) * rx * r - blow * q * 0.72 * t ** 1.2, l, Math.sin(e) * ry * r + blow * 1.6 * Math.sin(j * 2.1 + t * 5) * t, [0, 0, 1], -q * t * (1 - 0.4 * blow)); })), L.map((_, j) => (j % 2 ? -0.16 : 0.12)).slice(0, n - 1));
   };
   /** The collarbones and the knobs of the shoulders; from behind the shoulder blades. */
   const girdle = (at: Cage, sL: V3, sR: V3, cf: V3, cl: V3, cu: V3, g: number, blades = true): void => {
@@ -249,7 +283,7 @@ function hands(b: Solid7, eye: V3) {
       if (blades && dot(eye, cf) < 0.25) b.loft(`blade${S}`, st.old, [[at3(at(0.98, S * 118 * D, 1.12), cu, 0.6 * g), at3(at(0.98, S * 158 * D, 1.14), cu, 0.2 * g)], [at(0.72, S * 122 * D, 1.16), at(0.72, S * 156 * D, 1.16)], [at(0.42, S * 140 * D, 1.14), at(0.42, S * 146 * D, 1.14)]], { open: true, back: st.old, dk: (i) => (i ? 0.0 : 0.1) });
     }
   };
-  return { ...st, marks, toward, long, two, bundle, basin, stump, fist, claw5, skullAt: skull, cage, spine, pelvis, foot, cloth, rag, girdle };
+  return { ...st, glow, stone, marks, toward, long, two, bundle, basin, stump, fist, claw5, skullAt: skull, cage, spine, pelvis, foot, cloth, rag, girdle };
 }
 /** WHICH WAY A CLAW BENDS from the line `T` it is tied along: ahead (`fw`) or outward to his right, whichever shows its curve to who looks (`like`: the way it would rather, degrees to his right).
  * Along the line of sight a black claw would be a cap on a rod. */
@@ -269,10 +303,70 @@ function over(q: V3, mid: V3, bones: readonly (readonly [V3, V3, number])[]): V3
   return p;
 }
 
+/** `v` turned `deg` degrees round `k` (one long). */
+export function round_(v: V3, k: V3, deg: number): V3 { const c = Math.cos(deg * D), s = Math.sin(deg * D); return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c))); }
+/** A part of him moved: `P` a place on it, `R` a way. */
+interface Moved { P: (v: V3) => V3; R: (v: V3) => V3; on: boolean; no: boolean }
+const STAYS: Moved = { P: (v) => v, R: (v) => v, on: false, no: false };
+function movedOf(p: DeadPose, part: Part, c: V3): Moved {
+  const L = p.loose?.[part];
+  if (!L) return p.loose ? { ...STAYS, on: true } : STAYS;
+  const a = norm(L.a);
+  return { P: (v) => add(add(c, L.d), round_(sub(v, c), a, L.deg)), R: (v) => round_(v, a, L.deg), on: true, no: !!L.no };
+}
+/** What was drawn since `from`, moved. */
+function moveTris(b: Solid7, from: number, M: Moved): void { const T = b.tris.splice(from) as { p: readonly [V3, V3, V3]; n: V3 }[]; for (const q of T) b.tris.push({ ...(q as object), p: [M.P(q.p[0]), M.P(q.p[1]), M.P(q.p[2])], n: M.R(q.n) } as never); }
+/** He stands so deep in the ground: all of him lower, and what is under the floor is not there. */
+function sunk(b: Solid7, by_: number): void {
+  const T = b.tris.splice(0) as { p: readonly [V3, V3, V3]; uv: readonly [number, number, number, number, number, number] }[];
+  for (const t of T) {
+    const q = t.p.map((v): V3 => [v[0], v[1], v[2] - by_]), uv = [[t.uv[0], t.uv[1]], [t.uv[2], t.uv[3]], [t.uv[4], t.uv[5]]], P: V3[] = [], W: number[][] = [];
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3, u = q[i], v = q[j];
+      if (u[2] >= 0) { P.push(u); W.push(uv[i]); }
+      if ((u[2] >= 0) !== (v[2] >= 0)) { const k = u[2] / (u[2] - v[2]); P.push(lerp3(u, v, k)); W.push([mixn(uv[i][0], uv[j][0], k), mixn(uv[i][1], uv[j][1], k)]); }
+    }
+    for (let i = 1; i + 1 < P.length; i++) b.tris.push({ ...(t as object), p: [P[0], P[i], P[i + 1]], uv: [...W[0], ...W[i], ...W[i + 1]] } as never);
+  }
+}
+/** THE GROUND BROKEN OPEN where one of them comes up: a black hole with a torn rim, six slabs of the floor stood up round it, clods thrown off. `r`: how wide (dots). */
+function ground(b: Solid7, h: ReturnType<typeof hands>, r: number, e: NonNullable<DeadPose['earth']>): void {
+  const N = 14, rag = (j: number): number => 1 + [0.1, -0.12, 0.05, -0.04, 0.14, -0.1, 0.02, 0.12, -0.08, 0.06, -0.14, 0.08, -0.02, 0.1][j % 14], R = r * e.open;
+  if (R > 0.8) b.loft('pit', h.night, [Array.from({ length: N }, (): V3 => [0, 0, 0.06]), Array.from({ length: N }, (_, j): V3 => { const a = (j / N) * Math.PI * 2; return [Math.cos(a) * R * rag(j), Math.sin(a) * R * rag(j), 0.06]; })]);
+  // (slabs, of two sizes, their inner edge up)
+  if (e.lift > 0.02) for (const [i, a, w, l, up] of [[0, 8, 0.62, 0.62, 46], [1, 62, 0.46, 0.5, 34], [2, 118, 0.66, 0.66, 52], [3, 176, 0.5, 0.52, 38], [4, 232, 0.62, 0.6, 48], [5, 300, 0.56, 0.56, 40]] as const) {
+    const o = heading(a, 0), sd: V3 = [-o[1], o[0], 0], el = up * e.lift, u = heading(a + 180, el), n = norm(cross(sd, u)), nn = n[2] < 0 ? mul(n, -1) : n, c = at3([0, 0, 0], o, R * 1.02 + r * l * Math.cos(el * D)), th = 2.6, W = r * w * 0.62, Lg = r * l;
+    const P = (q: number, k: number, z: number): V3 => add(at3(c, u, k * Lg, sd, q * W), mul(nn, z));
+    b.loft(`slab${i}`, h.stone, [[P(-1, 0, 0), P(1, 0, 0), P(1, 0, th), P(-1, 0, th)], [P(-0.9, 0.62, 0), P(1.04, 0.6, 0), P(1.04, 0.6, th), P(-0.9, 0.62, th)], [P(-0.5, 1.06, 0), P(0.62, 0.9, 0), P(0.62, 0.9, th), P(-0.5, 1.06, th)]].map((q) => q.map((v): V3 => [v[0], v[1], Math.max(0.02, v[2] - (1 - Math.min(1, e.lift * 3)) * th)])), { cap: [true, true], dk: (_k, j) => (j === 2 ? 0.12 : -0.08) });
+  }
+  if (e.fly !== undefined) for (const [i, a, v, z, q] of [[0, 24, 1.9, 30, 2.6], [1, 96, 1.6, 38, 2.0], [2, 150, 2.1, 24, 2.8], [3, 214, 1.7, 34, 2.2], [4, 262, 2.0, 27, 2.6], [5, 330, 1.8, 36, 2.0]] as const) {
+    const k = e.fly, o = heading(a, 0), p: V3 = add(mul(o, r * (0.5 + v * k)), [0, 0, 4 * z * k * (1 - k) + 1]), s = q * (1 - 0.5 * k);
+    if (k < 1) b.ball(`clod${i}`, h.stone, p, round_([s, 0, 0], norm([o[1], -o[0], 0.4]), k * 300 + i * 40), round_([0, s * 0.8, 0], norm([o[1], -o[0], 0.4]), k * 300 + i * 40), round_([0, 0, s * 0.75], norm([o[1], -o[0], 0.4]), k * 300 + i * 40), 2, 5);
+  }
+}
+/** COLD FIRE THAT BREAKS OUT, behind his bones: one short ragged flash, smaller than what flies out of it; then a few scraps of it. */
+function blast(b: Solid7, h: ReturnType<typeof hands>, eye: V3, q: NonNullable<DeadPose['blast']>): void {
+  const X = norm(cross([0, 0, 1], eye)), Y = cross(eye, X), c: V3 = [0, 0, q.z], n = 13, out = clamp(q.k / 0.34) ** 0.6, gone = clamp((q.k - 0.42) / 0.4), at = (a: number, r: number, l: number): V3 => at3(c, X, Math.cos(a) * r, Y, Math.sin(a) * r * 0.86, eye, 0.4 * l - 16);
+  if (gone < 0.5) for (const [l, m, k] of [[0, h.glow[1], 1], [1, h.glow[2], 0.62]] as const) {
+    const R = q.long * k * out * (1 - gone), ring = Array.from({ length: n * 2 }, (_, j) => at(((j + 0.3 * Math.sin(j * 5.1)) / (n * 2)) * Math.PI * 2, R * (j % 2 ? 0.62 : [1, 0.76, 0.94, 0.7, 1.05, 0.8, 0.9, 0.72, 1, 0.84, 0.7, 0.98, 0.78][j >> 1]), l));
+    b.loft(`blast${l}`, m, [ring.map(() => at3(c, eye, 0.4 * l - 16)), ring], { back: m });
+  }
+  else if (q.k < 0.95) for (const [i, a, r, s] of [[0, 0.5, 0.8, 5], [1, 1.9, 0.92, 4], [2, 3.1, 0.75, 5.5], [3, 4.3, 0.95, 4], [4, 5.4, 0.85, 5]] as const) { const R = q.long * (0.55 + 0.6 * q.k) * r, w = s * (1.1 - q.k) * 1.8; b.loft(`blast${i}`, h.glow[i % 2], [[at(a, R - w, 0)], [at(a, R + w, 0)]].map((_, j) => (j ? [at(a + 0.12, R + w * 0.2, 0), at(a, R + w, 0)] : [at(a, R - w, 0), at(a - 0.12, R - w * 0.1, 0)])), { open: true, back: h.glow[i % 2] }); }
+}
+/** The dragon's bones that fly out of him, each with its cold fire behind it. */
+function flown(b: Solid7, h: ReturnType<typeof hands>, eye: V3, B: NonNullable<DeadPose['bones']>): void {
+  B.forEach((q, i) => {
+    const u = norm(q.u), bw = sq(q.b, u), L = q.long, P = (k: number, x = 0): V3 => at3(q.c, u, (k - 0.5) * L, bw, x + (q.rib ? 0.24 * L * (1 - (2 * k - 1) ** 2) - 0.12 * L : 0));
+    if (q.rib) b.loft(`flown${i}`, h.great, along([[0, 0.5], [0.05, 0.95], [0.14, 0.8], [0.34, 1.0], [0.58, 0.92], [0.8, 0.6], [0.94, 0.26], [1, 0.04]].map(([k, w]) => ({ p: P(k), x: w * L * 0.1, y: w * L * 0.06 })), bw, 6, 30), { cap: [true, true], dk: () => 0.06 });
+    else h.long(`flown${i}`, h.great, P(0), P(1), L * 0.115, L * 0.105, L * 0.056, bw, 0.04);
+    if (q.tail > 1) { const v = norm(cross(u, eye)), e = P(0.04), t0 = (d: number, w: number, l: number): V3[] => { const p = at3(e, u, -d * q.tail, eye, -2 + l); return [at3(p, v, w), at3(p, v, -w)]; }; for (const [l, m, k] of [[0, h.glow[1], 1], [1, h.glow[2], 0.55]] as const) b.loft(`trail${l}`, m, [t0(-0.1, 0.5 * k, l), t0(0.25 * k, L * 0.1 * k, l), t0(k, 0.1, l)], { open: true, back: m }); }
+  });
+}
+
 /** ONE OF THEM, as a solid. */
 export function deadSolid(kind: DeadKind, p: DeadPose, eye: V3): { b: Solid7; s: Skeleton; marks: FaceMark[] } {
   if (kind === 'giant') return giantSolid(p, eye);
-  const b = new Solid7(), B = BODY[kind], s = solve(B, p.q), h = hands(b, eye), g = B.tall / 60;
+  const b = new Solid7(), B = longer(BODY[kind], p.arms), s = solve(B, p.q), h = hands(b, eye), g = B.tall / 60, whole = !p.loose, blow = p.blow ?? 0, fire = p.fire ?? 1;
   b.sun = 0.56;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
 
@@ -280,45 +374,56 @@ export function deadSolid(kind: DeadKind, p: DeadPose, eye: V3): { b: Solid7; s:
   const far = (q: V3): number => (dot(sub(q, s.pelvis), [eye[0], eye[1], 0]) < -1 ? -0.16 : 0.02);
   // --- LEGS AND HIPS ---
   for (const [S, hp, k, a, he, to] of [['L', s.hipL, s.kneeL, s.ankleL, s.heelL, s.toeL], ['R', s.hipR, s.kneeR, s.ankleR, s.heelR, s.toeR]] as const) {
-    const hip = at3(hp, hl, S === 'L' ? 2.6 : -2.6);
-    h.long(`thigh${S}`, h.old, hip, h.toward(k, hip, 1.0), 2.1, 2.35, 1.0, hf, far(hip));
-    b.ball(`knee${S}`, h.knob, at3(k, norm(sub(k, lerp3(hip, a, 0.5)), hf), 0.9), mul(hf, 1.35), mul(hl, 1.35), [0, 0, 1.35], 3, 6, 0.06);
-    h.two(`shin${S}`, h.toward(k, a, 1.6), at3(a, [0, 0, 1], 0.9), 1.95 * g, 1.0, 0.85, far(hip));
-    h.foot(`foot${S}`, he, to, a);
+    const hip = at3(hp, hl, S === 'L' ? 2.6 : -2.6), T = movedOf(p, `thigh${S}`, lerp3(hip, k, 0.5)), N = movedOf(p, `shin${S}`, lerp3(k, a, 0.5));
+    if (!T.no) {
+      h.long(`thigh${S}`, h.old, T.P(hip), T.P(h.toward(k, hip, 1.0)), 2.1, 2.35, 1.0, T.R(hf), far(hip));
+      b.ball(`knee${S}`, h.knob, T.P(at3(k, norm(sub(k, lerp3(hip, a, 0.5)), hf), 0.9)), mul(hf, 1.35), mul(hl, 1.35), [0, 0, 1.35], 3, 6, 0.06);
+    }
+    if (N.no) continue;
+    h.two(`shin${S}`, N.P(h.toward(k, a, 1.6)), N.P(at3(a, [0, 0, 1], 0.9)), 1.95 * g, 1.0, 0.85, far(hip));
+    h.foot(`foot${S}`, N.P(he), N.P(to), N.P(a));
   }
-  h.pelvis(at3(s.pelvis, hu, -0.4), hf, hl, hu, 0.86 * g);
+  const HP = movedOf(p, 'hip', s.pelvis), CG = movedOf(p, 'cage', at3(s.neck, cu, -8.5 * g)), HD = movedOf(p, 'head', s.head);
+  if (!HP.no) h.pelvis(HP.P(at3(s.pelvis, hu, -0.4)), HP.R(hf), HP.R(hl), HP.R(hu), 0.86 * g);
   // --- THE CAGE, the bare waist, the neck, the skull ---
-  const lo = at3(s.neck, cu, -17.4 * g, cf, 0.8), at = h.cage('', lo, at3(s.neck, cu, 0.4), cf, cl, 9.2 * g, 7.2 * g, 4, 1.85 * g, { light: 0.46, fire: kind === 'lance' ? 1 : 0.8 });
-  h.spine('loin', at3(s.pelvis, hu, 1.8, hf, -1.8), at(0.06, Math.PI, 0.42), hf, hl, 0.86 * g);
-  h.spine('neck', at3(s.neck, cu, 0.6), at3(s.skull, s.face[2], 0.6), cf, cl, 0.72 * g);
-  h.girdle(at, s.shoulderL, s.shoulderR, cf, cl, cu, 0.88 * g, kind === 'rib');
-  h.skullAt('', at3(s.head, s.face[2], 1.6), s.face[0], s.face[1], s.face[2], 0.98 * g);
-  for (const [S, sh, el, hd] of [['L', s.shoulderL, s.elbowL, s.handL], ['R', s.shoulderR, s.elbowR, s.handR]] as const) {
-    h.long(`arm${S}`, h.old, h.toward(sh, el, 1.6), h.toward(el, sh, 0.9), 1.6, 2.0, 0.95, cf, far(sh));
-    h.two(`fore${S}`, h.toward(el, hd, 1.4), h.toward(hd, el, 2.8), 1.8 * g, 0.9, 0.85, far(sh));
+  if (!CG.no) {
+    const lo = at3(s.neck, cu, -17.4 * g, cf, 0.8), at = h.cage('', CG.P(lo), CG.P(at3(s.neck, cu, 0.4)), CG.R(cf), CG.R(cl), 9.2 * g, 7.2 * g, 4, 1.85 * g, fire > 0.02 ? { light: 0.46, fire: (kind === 'lance' ? 1 : 0.8) * fire } : {});
+    if (whole) h.spine('loin', at3(s.pelvis, hu, 1.8, hf, -1.8), at(0.06, Math.PI, 0.42), hf, hl, 0.86 * g);
+    if (whole) h.spine('neck', at3(s.neck, cu, 0.6), at3(s.skull, s.face[2], 0.6), cf, cl, 0.72 * g);
+    h.girdle(at, CG.P(s.shoulderL), CG.P(s.shoulderR), CG.R(cf), CG.R(cl), CG.R(cu), 0.88 * g, kind === 'rib');
   }
+  if (!HD.no) h.skullAt('', HD.P(at3(s.head, s.face[2], 1.6)), HD.R(s.face[0]), HD.R(s.face[1]), HD.R(s.face[2]), 0.98 * g);
+  const arms: Record<'L' | 'R', Moved> = { L: STAYS, R: STAYS };
+  for (const [S, sh, el, hd] of [['L', s.shoulderL, s.elbowL, s.handL], ['R', s.shoulderR, s.elbowR, s.handR]] as const) {
+    const A = movedOf(p, `arm${S}`, lerp3(sh, el, 0.5)), F = (arms[S] = movedOf(p, `fore${S}`, lerp3(el, hd, 0.5)));
+    if (!A.no) h.long(`arm${S}`, h.old, A.P(h.toward(sh, el, 1.6)), A.P(h.toward(el, sh, 0.9)), 1.6, 2.0, 0.95, A.R(cf), far(sh));
+    if (!F.no) h.two(`fore${S}`, F.P(h.toward(el, hd, 1.4)), F.P(h.toward(hd, el, 2.8)), 1.8 * g, 0.9, 0.85, far(sh));
+  }
+  const FL = arms.L, FR = arms.R, HR = movedOf(p, 'held', p.w.at), HL = movedOf(p, 'heldL', p.w.at), hangs = norm([-0.2 - 1.1 * blow, -0.3, -1 + 0.6 * blow]);
 
   if (kind === 'rib') {
     // THE RIB: long, thin, flat, bone grey; its root broken off jagged, a rag wound round it for a grip, three notches in its edge
-    const P = ribAt({ ...p.w, at: ribGrip(p.w) }), cut = (k: number): number => [0.42, 0.58, 0.72].reduce((q, c, i) => Math.max(q, (1 - Math.abs(k - c) / 0.026) * [2.4, 2.8, 2.0][i]), 0), wide = (k: number): number => by(k, [[0, 2.0], [0.12, 2.0], [0.3, 2.7], [0.55, 3.3], [0.8, 2.5], [0.93, 1.3], [1, 0.15]]);
+    const held: Held = { ...p.w, at: HR.P(ribGrip(p.w)), spin: HR.R }, P = ribAt(held), cut = (k: number): number => [0.42, 0.58, 0.72].reduce((q, c, i) => Math.max(q, (1 - Math.abs(k - c) / 0.026) * [2.4, 2.8, 2.0][i]), 0), wide = (k: number): number => by(k, [[0, 2.0], [0.12, 2.0], [0.3, 2.7], [0.55, 3.3], [0.8, 2.5], [0.93, 1.3], [1, 0.15]]);
     const ks = [0.0, 0.1, 0.2, 0.3, 0.39, 0.42, 0.45, 0.5, 0.55, 0.58, 0.61, 0.66, 0.695, 0.72, 0.745, 0.8, 0.87, 0.94, 1];
     const row = (k: number, q = 0): V3[] => { const w = wide(k) + q, e = w - cut(k), t = mixn(1.05, 0.5, k) + q; return [P(k, e, 0), P(k, w * 0.2, t), P(k, -w * 0.75, t), P(k, -w, 0), P(k, -w * 0.75, -t), P(k, w * 0.2, -t)]; };
+    const dir = (k: number): V3 => norm(sub(P(k + 0.03), P(k - 0.03)));
+    if (!HR.no) {
     b.loft('rib', h.great, ks.map((k) => row(k)), { cap: [true, true], dk: (_i, j) => (j === 0 || j === 5 ? 0.14 : -0.04) });
     for (const [i, o, l] of [[0, 1.5, 0.062], [1, -0.2, 0.034], [2, -1.6, 0.074]] as const) b.loft(`root${i}`, h.great, along([{ p: P(0.01, o), x: 1.1, y: 1.0 }, { p: P(-l, o * 1.15), x: 0.25, y: 0.25 }], cl, 5), { cap: [true, true], dk: () => (i === 1 ? -0.16 : 0.06) });
-    const dir = (k: number): V3 => norm(sub(P(k + 0.03), P(k - 0.03)));
     for (const [i, k] of [[0, 0.015], [1, 0.065], [2, 0.115], [3, 0.165], [4, 0.215]] as const) b.loft(`wound${i}`, h.wrap, along([{ p: P(k - 0.02, 0.4), x: 2.5, y: 1.7 }, { p: P(k + 0.024, -0.3), x: 2.7, y: 1.8 }], cl, 7), { cap: [true, true], dk: () => (i % 2 ? -0.14 : 0.08) });
-    { const e = P(0.235, -1.2), d: V3 = [-0.2, -0.3, -1]; b.loft('end', h.cloak, [[e, at3(e, dir(0.2), 3.2)], [at3(e, d, 5), at3(e, d, 5.6, dir(0.2), 3.8)], [at3(e, d, 11, dir(0.2), 0.8), at3(e, d, 9, dir(0.2), 4.4)]], { open: true, back: h.lining }); }
-    h.fist('handR', s.handR, dir(0.08), s.elbowR, 2.2, -1);
-    h.claw5('handL', s.handL, s.elbowL, [1, 0.1, 0.25], [0.2, 0, -1]);
-    h.rag('rag', at3(s.pelvis, hu, 4.2), hf, hl, 5.4, 9.0, 62, 122, [21, 28, 17, 25]);
+    }
+    if (!HR.no) { const e = P(0.235, -1.2), d: V3 = blow || !whole ? hangs : [-0.2, -0.3, -1]; b.loft('end', h.cloak, [[e, at3(e, dir(0.2), 3.2)], [at3(e, d, 5), at3(e, d, 5.6, dir(0.2), 3.8)], [at3(e, d, 11, dir(0.2), 0.8), at3(e, d, 9, dir(0.2), 4.4)]], { open: true, back: h.lining }); }
+    if (!FR.no) h.fist('handR', FR.P(s.handR), whole ? dir(0.08) : FR.R(frameOf(p.w)[0]), FR.P(s.elbowR), 2.2, -1);
+    if (!FL.no) h.claw5('handL', FL.P(s.handL), FL.P(s.elbowL), FL.R(p.q.lhIn === 2 && p.reach ? p.reach : [1, 0.1, 0.25]), FL.R(p.reach ? cross(p.reach, [0, 1, 0]) : [0.2, 0, -1]), 1, p.grip ?? 0);
+    if (whole) h.rag('rag', at3(s.pelvis, hu, 4.2), hf, hl, 5.4, 9.0, 62, 122, [21, 28, 17, 25], 1.25, blow);
   }
   if (kind === 'wall') {
     // THE SHOULDER BLADE, broad and flat, before his chest and belly, a little aslant: a hard ridge across its upper third that runs out over the rim in a knob; its rim thin, light, chipped; one hole
     // through it. His hand holds it by its edge (`w.at`).
     // (it turns a little to whoever looks, round his fist: edge on, a broad bone is a stick)
-    const ea = Math.atan2(eye[1], eye[0]), [U, , Sd] = frameOf({ ...p.w, az: p.w.az + Math.sin(ea) * (Math.cos(ea) > -0.2 ? 17 : -10) }), F0 = norm(cross(Sd, U)), face = dot(F0, heading(p.w.az, 0)) < 0 ? mul(F0, -1) : F0, left = norm(cross(U, face)), sl = -26 * D, cs = Math.cos(sl), sn = Math.sin(sl);
+    const ea = Math.atan2(eye[1], eye[0]), [U0, , Sd] = frameOf({ ...p.w, az: p.w.az + Math.sin(ea) * (Math.cos(ea) > -0.2 ? 17 : -10) }), F0 = norm(cross(Sd, U0)), face0 = dot(F0, heading(p.w.az, 0)) < 0 ? mul(F0, -1) : F0, U = HL.R(U0), face = HL.R(face0), left = norm(cross(U, face)), sl = -26 * D, cs = Math.cos(sl), sn = Math.sin(sl);
     const HOLD: readonly [number, number] = [13.2, -0.8], turn = (y: number, z: number): [number, number] => [y * cs + z * sn, z * cs - y * sn], h0 = turn(HOLD[0], HOLD[1]);
-    const G = (y: number, z: number, x: number): V3 => { const [a, c] = turn(y, z); return at3(p.w.at, left, a - h0[0], U, c - h0[1], face, x + 4.0); };
+    const G = (y: number, z: number, x: number): V3 => { const [a, c] = turn(y, z); return at3(HL.P(p.w.at), left, a - h0[0], U, c - h0[1], face, x + 4.0); };
     // (its outline, from the knob's corner over the top and down his right side; the chips are in it)
     const OUT: readonly (readonly [number, number])[] = [[15.7, 8.3], [10.6, 11.3], [5.0, 12.5], [3.4, 9.2], [0.2, 8.9], [-1.5, 12.6], [-8.6, 12.4], [-14.9, 9.9], [-17.2, 5.0], [-17.4, 0.7], [-12.5, -0.5], [-12.1, -3.3], [-16.6, -4.6], [-15.1, -8.9], [-11.7, -12.8], [-7.5, -15.3], [-5.6, -11.9], [-2.6, -12.2], [-1.5, -15.2], [2.6, -12.9], [6.7, -8.7], [10.3, -4.6], [13.1, -1.2], [14.5, 2.3]];
     const HOLE: readonly [number, number] = [-2.6, -4.8], ho = (j: number): [number, number] => { const d: [number, number] = [OUT[j][0] - HOLE[0], OUT[j][1] - HOLE[1]], q = Math.hypot(...d), r = 3.7 + (j % 3 === 0 ? 0.8 : 0); return [HOLE[0] + (d[0] / q) * r, HOLE[1] + (d[1] / q) * r * 0.86]; };
@@ -326,6 +431,7 @@ export function deadSolid(kind: DeadKind, p: DeadPose, eye: V3): { b: Solid7; s:
     const deep = (y: number, z: number): number => -0.2 * Math.abs(y - HOLE[0]) - (z > 7 ? (z - 7) * 0.3 : 0);
     const loop = (k: number, back = 0): V3[] => OUT.map((o, j) => { const q = ho(j), y = mixn(q[0], o[0], k), z = mixn(q[1], o[1], k); return G(y, z, deep(y, z) - back); });
     const outward = (r: V3[][]): V3[][] => (dot(cross(sub(r[0][2], r[0][1]), sub(r[1][1], r[0][1])), face) > 0 ? r : [...r].reverse());
+    if (!HL.no) {
     b.loft('plate', h.field, outward([loop(0), loop(0.45), loop(0.84)]), { dk: (_i, j) => (OUT[j][1] > 8 ? 0.1 : OUT[j][0] > HOLE[0] ? -0.05 : 0.03) });
     b.loft('rim', h.plate, outward([loop(0.84), loop(1)]), { dk: () => 0.12 });
     b.loft('plateBack', h.great, outward([loop(0, 1.7), loop(0.5, 1.9), loop(1, 1.1)]).reverse(), { dk: () => -0.14 });
@@ -337,70 +443,86 @@ export function deadSolid(kind: DeadKind, p: DeadPose, eye: V3): { b: Solid7; s:
     b.loft('ridge', h.crestS, RG.map(([y, z, x]) => { const q = deep(y, z); return [G(y, z + 1.5, q - 0.2), G(y, z + 0.8, q + x), G(y, z - 0.5, q + x), G(y, z - 1.2, q - 0.2)]; }), { open: true, back: h.crestS, cap: [true, true], dk: (_i, j) => [0.1, 0.16, -0.2][j] });
     b.loft('ridgeFoot', h.night, RG.map(([y, z, x]) => { const q = deep(y, z); return [G(y, z - 1.0, q + 0.8), G(y, z - 2.3 - x * 0.56, q + 0.6)]; }), { open: true, back: h.night });
     b.ball('knuckle', h.crestS, G(14.9, 7.8, 3.2), mul(face, 2.8), mul(left, 2.6), mul(U, 2.5), 4, 8, 0.02);
+    }
     // (his hand round its edge: the fingers before, the palm behind)
-    h.fist('handL', s.handL, norm(sub(G(HOLD[0] + 0.8, HOLD[1] + 3, 0), G(HOLD[0] - 1.0, HOLD[1] - 3, 0))), s.elbowL, 1.7, 1, 1.15);
+    if (!FL.no) h.fist('handL', FL.P(s.handL), whole ? norm(sub(G(HOLD[0] + 0.8, HOLD[1] + 3, 0), G(HOLD[0] - 1.0, HOLD[1] - 3, 0))) : FL.R([0, 0, 1]), FL.P(s.elbowL), 1.7, 1, 1.15);
     // THE CLAW, tied to his other fist with a strip of her cloth
     // (held upright like a short sickle, its hook where one sees it)
-    const hd = s.handR, hk = bendOf(eye, [0, 0, 1], [1, 0, 0], 62), C = (x: number, z: number): V3 => at3(hd, hk, x, [1, 0, 0], 0.6, [0, 0, 1], z);
-    b.loft('claw', h.horn, along([{ p: C(-0.8, -3), x: 1.8, y: 1.6 }, { p: C(-0.8, 2.4), x: 2.9, y: 2.2 }, { p: C(-0.4, 8), x: 3.1, y: 2.2 }, { p: C(1.8, 13.6), x: 2.6, y: 1.8 }, { p: C(6.0, 17.8), x: 1.7, y: 1.2 }, { p: C(11.0, 19.4), x: 0.9, y: 0.7 }, { p: C(14.2, 18.8), x: 0.15, y: 0.15 }], hk, 6, 30), { cap: [true, true] });
-    h.fist('handR', hd, [0.1, 0, 1], s.elbowR, 1.6, -1);
-    b.loft('strip', h.lining, along([{ p: C(-0.7, 2.8), x: 3.5, y: 3.0 }, { p: C(-0.5, 5.4), x: 3.6, y: 3.0 }], hk, 8), { cap: [true, true] });
+    const hd = s.handR, ct = heading(p.c?.az ?? 0, p.c?.el ?? 90), cw = p.c ? heading(p.c.az, p.c.el - 90) : ([1, 0, 0] as V3), hk0 = bendOf(eye, ct, cw, 62), hk = HR.R(p.into ? norm(lerp3(hk0, cw, p.into)) : hk0), C = (x: number, z: number): V3 => at3(HR.P(hd), hk, x, HR.R(cw), 0.6, HR.R(ct), z);
+    if (!HR.no) b.loft('claw', h.horn, along([{ p: C(-0.8, -3), x: 1.8, y: 1.6 }, { p: C(-0.8, 2.4), x: 2.9, y: 2.2 }, { p: C(-0.4, 8), x: 3.1, y: 2.2 }, { p: C(1.8, 13.6), x: 2.6, y: 1.8 }, { p: C(6.0, 17.8), x: 1.7, y: 1.2 }, { p: C(11.0, 19.4), x: 0.9, y: 0.7 }, { p: C(14.2, 18.8), x: 0.15, y: 0.15 }], hk, 6, 30), { cap: [true, true] });
+    if (!FR.no) h.fist('handR', FR.P(hd), p.c ? FR.R(ct) : FR.R([0.1, 0, 1]), FR.P(s.elbowR), 1.6, -1);
+    if (!HR.no) b.loft('strip', h.lining, along([{ p: C(-0.7, 2.8), x: 3.5, y: 3.0 }, { p: C(-0.5, 5.4), x: 3.6, y: 3.0 }], hk, 8), { cap: [true, true] });
     // (her cloth over his head: it stands off the skull, falls on the edge of the shoulders and no further; down his back one long torn strip beside the bare ribs)
-    const f0 = s.face[0], l0 = s.face[1], c0 = at3(s.head, f0, -1.6, s.face[2], 1.6), c1 = lerp3(s.shoulderL, s.shoulderR, 0.5), A0 = [-58, -80, -100, -122, -144, -166, -194, -216, -238, -260, -280, -302];
+    const f0 = HD.R(s.face[0]), l0 = HD.R(s.face[1]), u0: V3 = whole ? [0, 0, 1] : HD.R([0, 0, 1]), c0 = HD.P(at3(s.head, s.face[0], -1.6, s.face[2], 1.6)), c1 = lerp3(s.shoulderL, s.shoulderR, 0.5), A0 = [-58, -80, -100, -122, -144, -166, -194, -216, -238, -260, -280, -302];
     const R = [[0.5, 0.5, 12.4, -7.4], [3.4, 3.6, 11.0, -3.6], [6.6, 6.6, 7.8, -0.8], [8.4, 7.8, 3.4, 0], [8.8, 8.2, -2.0, 0], [8.8, 8.4, -7.4, -0.4]] as const, arms = [[s.shoulderL, s.elbowL, 3.4], [s.shoulderR, s.elbowR, 3.4]] as const;
     const sd = (e: number, cw: number, cd: number, z: number): V3 => over(at3(c1, cf, Math.cos(e) * cd - 1.4, cl, Math.sin(e) * cw, [0, 0, 1], z), c1, arms), low = (a: number): number => -180 + (a + 180) * 0.8;
-    h.cloth('cowl', Array.from({ length: 7 }, (_, i) => A0.map((a, j) => {
+    if (!HD.no) h.cloth('cowl', Array.from({ length: whole ? 7 : 6 }, (_, i) => A0.map((a, j) => {
       const e = a * D, q = 1 + (j % 2 ? 0.07 : -0.07) * (i > 4 ? 1 : 0.2);
-      return i < 6 ? at3(c0, f0, Math.cos(e) * R[i][1] * q + R[i][3], l0, Math.sin(e) * R[i][0] * q, [0, 0, 1], R[i][2]) : sd(low(a) * D, 13.0 * q, 10.4 * q, -0.4 - [2, 4, 1, 4, 2, 5, 3, 5, 1, 4, 2, 1][j]);
+      return i < 6 ? at3(c0, f0, Math.cos(e) * R[i][1] * q + R[i][3], l0, Math.sin(e) * R[i][0] * q, u0, R[i][2]) : sd(low(a) * D, 13.0 * q, 10.4 * q, -0.4 - [2, 4, 1, 4, 2, 5, 3, 5, 1, 4, 2, 1][j]);
     })), [0.04, 0.0, 0.04, -0.04, 0.02, -0.02, -0.12, 0.0, -0.06, 0.02, 0.0], true);
-    { const Q = [-186, -200, -216, -232, -246], L = [10, 19, 12, 17, 8]; h.cloth('tail', [0, 0.35, 0.7, 1].map((t) => Q.map((a, j) => { const q = (1 + (j % 2 ? 0.08 : -0.08)) * mixn(1.0, 1.2, t); return sd(low(a) * D, 11.6 * q, 9.6 * q, -1.6 - L[j] * t); })), [0.1, -0.16, 0.14, -0.14], true); }
+    if (whole) { const Q = [-186, -200, -216, -232, -246], L = [10, 19, 12, 17, 8]; h.cloth('tail', [0, 0.35, 0.7, 1].map((t) => Q.map((a, j) => { const q = (1 + (j % 2 ? 0.08 : -0.08)) * mixn(1.0, 1.2, t), v = sd(low(a) * D, 11.6 * q, 9.6 * q, -1.6 - L[j] * t * (1 - 0.3 * blow)); return blow ? add(v, [-blow * L[j] * 0.8 * t ** 1.2, 0, 0]) : v; })), [0.1, -0.16, 0.14, -0.14], true); }
   }
   if (kind === 'lance') {
     // THE LONG BONE OF THE WING: two lengths with a knuckle between; to its head a claw tied on from the side, so that it bends away from the shaft; a strip of her cloth wound round both
     // (which way it bends: outward or ahead, whichever shows its curve to who looks; along the line of sight it would be a black cap on a white rod)
-    const [T0, N0] = frameOf(p.w), P = (z: number, x = 0): V3 => at3(p.w.at, T0, z - 41, N0, -(2.2 * Math.sin((z / 92) * Math.PI) - 2.1 + x));
-    const bend = bendOf(eye, T0, mul(N0, -1), 62);
+    const [T0, N0] = frameOf({ ...p.w, spin: HR.R }), P = (z: number, x = 0): V3 => at3(HR.P(p.w.at), T0, z - (p.w.gz ?? 41), N0, -(2.2 * Math.sin((z / 92) * Math.PI) - 2.1 + x));
+    const seen = bendOf(eye, T0, mul(N0, -1), 62), bend = p.into ? norm(lerp3(seen, mul(N0, -1), p.into)) : seen;
     const C = (z: number, x: number): V3 => at3(P(z), bend, x);
+    if (!HR.no) {
     b.loft('shaft', h.great, along([[0, 1.2], [1.6, 2.4], [5, 2.0], [16, 1.5], [38, 1.45], [50, 1.6], [54, 2.6], [57, 3.0], [60, 2.5], [64, 1.5], [74, 1.5], [82, 1.9], [85, 1.4]].map(([z, r]) => ({ p: P(z), x: r, y: r })), mul(N0, -1), 6, 30), { cap: [true, true] });
     b.loft('claw', h.horn, along([[77, -3.0, 1.5], [81, -3.4, 2.6], [87, -2.8, 3.4], [93, -0.4, 3.3], [98.5, 4.0, 2.6], [102, 9.2, 1.7], [103, 14.6, 0.8], [102.4, 18.0, 0.15]].map(([z, x, r]) => ({ p: C(z, x), x: r, y: r * 0.74 })), bend, 6, 30), { cap: [true, true] });
     for (const [i, z] of [[0, 78.2], [1, 81.2], [2, 84.2]] as const) b.loft(`wound${i}`, i === 1 ? h.lining : h.wrap, along([{ p: C(z - 1.4, -1.7), x: 4.1 + 0.2 * (i % 2), y: 3.0 }, { p: C(z + 1.5, -1.3), x: 4.3 + 0.2 * (i % 2), y: 3.1 }], bend, 8), { cap: [true, true], dk: () => (i === 1 ? 0.0 : i ? 0.12 : -0.02) });
-    { const e = C(78, -4.6), d = norm(add(mul(bend, -0.55), [0, 0, -1])), q = norm(cross(eye, d)); b.loft('loose', h.cloak, [[at3(e, q, 1.7), at3(e, q, -1.7)], [at3(e, d, 6, q, 2.4), at3(e, d, 5, q, -1.6)], [at3(e, d, 12.5, q, 1.0), at3(e, d, 9.5, q, -2.0)]], { open: true, back: h.lining, dk: (i) => (i ? 0.1 : -0.06) }); }
-    h.fist('handR', s.handR, T0, s.elbowR, 1.6, -1);
-    { const q = s.handL, d = norm(sub(q, s.elbowL)); for (const i of [-1, 0, 1]) b.loft(`palm${i}`, i ? h.old : h.knob, along([{ p: at3(q, d, -2.6, cl, i * 0.6), x: 1.0, y: 1.0 }, { p: at3(q, d, 1.2, cl, i * 1.5), x: 1.1, y: 1.1 }, { p: at3(q, d, 5.4, cl, i * 2.1), x: 0.7, y: 0.7 }], cf, 5), { cap: [true, true] }); }
+    { const e = C(78, -4.6), d = blow || !whole ? hangs : norm(add(mul(bend, -0.55), [0, 0, -1])), q = norm(cross(eye, d)); b.loft('loose', h.cloak, [[at3(e, q, 1.7), at3(e, q, -1.7)], [at3(e, d, 6, q, 2.4), at3(e, d, 5, q, -1.6)], [at3(e, d, 12.5, q, 1.0), at3(e, d, 9.5, q, -2.0)]], { open: true, back: h.lining, dk: (i) => (i ? 0.1 : -0.06) }); }
+    }
+    if (!FR.no) h.fist('handR', FR.P(s.handR), whole ? T0 : FR.R(frameOf(p.w)[0]), FR.P(s.elbowR), 1.6, -1);
+    if (!FL.no && p.both !== undefined && whole) h.fist('handL', s.handL, T0, s.elbowL, 1.6, 1);
+    else if (!FL.no) { const q = FL.P(s.handL), d = norm(sub(q, FL.P(s.elbowL))); for (const i of [-1, 0, 1]) b.loft(`palm${i}`, i ? h.old : h.knob, along([{ p: at3(q, d, -2.6, cl, i * 0.6), x: 1.0, y: 1.0 }, { p: at3(q, d, 1.2, cl, i * 1.5), x: 1.1, y: 1.1 }, { p: at3(q, d, 5.4, cl, i * 2.1), x: 0.7, y: 0.7 }], cf, 5), { cap: [true, true] }); }
     // (her cloth from his left shoulder down that side of his back; the other side of it bare bones)
     const T = [0, 0.14, 0.4, 0.7, 1], A0 = [-168, -180, -192, -206, -220, -234, -248, -262], L = [17, 30, 22, 38, 29, 41, 30, 24], c0 = lerp3(s.shoulderL, s.shoulderR, 0.5);
-    h.cloth('cape', T.map((t, i) => A0.map((a, j) => { const e = a * D, f = 1 + (j % 2 ? 0.16 : -0.1) * clamp(t * 1.6), X = [5.0, 7.6, 9.4, 10.4, 12][i], Y = [7.4, 10.4, 9.6, 9.6, 10.6][i]; return at3(c0, cf, Math.cos(e) * X * f - 0.6, cl, Math.sin(e) * Y * f, [0, 0, 1], i === 0 ? 3.4 : i === 1 ? 1.2 : -L[j] * t); })), [0.08, -0.14, 0.16, -0.2, 0.1, -0.18, 0.14], true);
+    if (whole) h.cloth('cape', T.map((t, i) => A0.map((a, j) => { const e = a * D, f = 1 + (j % 2 ? 0.16 : -0.1) * clamp(t * 1.6), X = [5.0, 7.6, 9.4, 10.4, 12][i], Y = [7.4, 10.4, 9.6, 9.6, 10.6][i], v = at3(c0, cf, Math.cos(e) * X * f - 0.6, cl, Math.sin(e) * Y * f, [0, 0, 1], i === 0 ? 3.4 : i === 1 ? 1.2 : -L[j] * t * (1 - 0.42 * blow)); return blow ? add(v, [-blow * L[j] * 0.72 * t ** 1.15, blow * 2 * Math.sin(j * 1.7 + t * 4) * t, blow * 1.6 * Math.sin(t * 7 + j)]) : v; })), [0.08, -0.14, 0.16, -0.2, 0.1, -0.18, 0.14], true);
   }
+  return ended(b, s, h, p, eye, 13);
+}
+/** What comes after his body: the ground he stands in, the fire that breaks out of him. */
+function ended(b: Solid7, s: Skeleton, h: ReturnType<typeof hands>, p: DeadPose, eye: V3, r: number): { b: Solid7; s: Skeleton; marks: FaceMark[] } {
+  if (p.sink) { sunk(b, p.sink); for (const m of h.marks) { m.mouth = add(m.mouth, [0, 0, -p.sink]); for (const e of m.eyes) e.p = add(e.p, [0, 0, -p.sink]); } }
+  if (p.earth) ground(b, h, r, p.earth);
+  if (p.blast) blast(b, h, eye, p.blast);
+  if (p.bones) flown(b, h, eye, p.bones);
   return { b, s, marks: h.marks };
 }
 
 /** THE GIANT. */
 function giantSolid(p: DeadPose, eye: V3): { b: Solid7; s: Skeleton; marks: FaceMark[] } {
-  const b = new Solid7(), B = BODY.giant, s = solve(B, p.q), h = hands(b, eye);
+  const b = new Solid7(), B = longer(BODY.giant, p.arms), s = solve(B, p.q), h = hands(b, eye), whole = !p.loose, blow = p.blow ?? 0, fire = p.fire ?? 1, grip = p.grip ?? 0;
   b.sun = 0.56;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   // --- LEGS: two men's bones to each, side by side, bound together with strips of her cloth ---
   const far = (q: V3): number => (dot(sub(q, s.pelvis), [eye[0], eye[1], 0]) < -1 ? -0.14 : 0.02);
   for (const [S, sg, hp, k, a, he, to] of [['L', 1, s.hipL, s.kneeL, s.ankleL, s.heelL, s.toeL], ['R', -1, s.hipR, s.kneeR, s.ankleR, s.heelR, s.toeR]] as const) {
-    const hip = at3(hp, hl, sg * 2.6);
-    h.bundle(`thigh${S}`, hip, h.toward(k, hip, 1.0), 2.9, 2.6, 1.35, [0.5], far(hip), hf);
-    h.bundle(`shin${S}`, h.toward(k, a, 1.4), at3(a, [0, 0, 1], 0.8), 2.7, 2.3, 1.25, [0.55], far(hip), hf);
-    h.foot(`foot${S}`, he, to, a, 1.55);
+    const hip = at3(hp, hl, sg * 2.6), T = movedOf(p, `thigh${S}`, lerp3(hip, k, 0.5)), N = movedOf(p, `shin${S}`, lerp3(k, a, 0.5));
+    if (!T.no) h.bundle(`thigh${S}`, T.P(hip), T.P(h.toward(k, hip, 1.0)), 2.9, 2.6, 1.35, [0.5], far(hip), T.R(hf));
+    if (N.no) continue;
+    h.bundle(`shin${S}`, N.P(h.toward(k, a, 1.4)), N.P(at3(a, [0, 0, 1], 0.8)), 2.7, 2.3, 1.25, [0.55], far(hip), N.R(hf));
+    h.foot(`foot${S}`, N.P(he), N.P(to), N.P(a), 1.55);
   }
-  h.basin(at3(s.pelvis, hu, 0.6), hf, hl, hu, 1.42);
+  const HP = movedOf(p, 'hip', s.pelvis), CG = movedOf(p, 'cage', at3(s.neck, cu, -8)), LW = movedOf(p, 'low', at3(s.pelvis, hu, 14)), HD = movedOf(p, 'head', s.head);
+  if (!HP.no) h.basin(HP.P(at3(s.pelvis, hu, 0.6)), HP.R(hf), HP.R(hl), HP.R(hu), 1.42);
   // --- THE DRAGON'S BACKBONE behind everything, and on it two cages, a great one and a lesser one under it, turned a little against it ---
   const top = at3(s.neck, cu, 0.6), mid = at3(s.neck, cu, -17), low = at3(s.pelvis, hu, 5.4, hf, 0.6), lowTop = at3(lerp3(low, mid, 0.96), cf, 0.2), tw = 0, lf = add(mul(cf, Math.cos(tw)), mul(cl, Math.sin(tw))), ll = add(mul(cl, Math.cos(tw)), mul(cf, -Math.sin(tw)));
-  const at = h.cage('', at3(mid, cf, 1.4), top, cf, cl, 14.6, 10.8, 4, 2.5, { light: 0.44, fire: 1.0, knobs: 0 });
-  h.cage('low', low, lowTop, lf, ll, 11.6, 10.4, 2, 1.8, { knobs: 0, open: true, free: 6, bars: [0.3, 1.04] });
-  {
-    const back = dot(eye, cf) < 0.1, A = at3(s.pelvis, hu, 1, hf, -6.6), M = at3(mid, cf, -9.6), Z = at3(s.neck, cu, 3, cf, -5.2), P = (k: number): V3 => (k < 0.5 ? lerp3(A, M, k * 2) : lerp3(M, Z, k * 2 - 1)), n = 9;
+  if (!LW.no) h.cage('low', LW.P(low), LW.P(lowTop), LW.R(lf), LW.R(ll), 11.6, 10.4, 2, 1.8, { knobs: 0, open: true, free: 6, bars: [0.3, 1.04] });
+  if (!CG.no) {
+    const at = h.cage('', CG.P(at3(mid, cf, 1.4)), CG.P(top), CG.R(cf), CG.R(cl), 14.6, 10.8, 4, 2.5, { ...(fire > 0.02 ? { light: 0.44, fire } : {}), knobs: 0 }), from = b.tris.length, back = dot(eye, cf) < 0.1, A = at3(s.pelvis, hu, 1, hf, -6.6), M = at3(mid, cf, -9.6), Z = at3(s.neck, cu, 3, cf, -5.2), P = (k: number): V3 => (k < 0.5 ? lerp3(A, M, k * 2) : lerp3(M, Z, k * 2 - 1)), n = 9;
     for (let i = 0; i < n; i++) { const c = at3(P((i + 0.5) / n), cf, back ? 0 : 1.8), d = norm(sub(P((i + 0.9) / n), P((i + 0.1) / n))), hh = 1.85, R = (w: number, o: number, x: number): V3[] => [at3(c, cl, w, d, o), at3(c, cf, 2.6 * x, d, o), at3(c, cl, -w, d, o), at3(c, cf, -4.4 * x, d, o - 0.8)];
       b.loft(`great${i}`, h.great, [R(2.4, -hh, 0.7), R(4.8, 0, 1), R(2.4, hh, 0.7)], { cap: [true, true], dk: (r) => (r ? 0.05 : -0.1) }); }
+    if (CG.on) moveTris(b, from, CG);
+    h.girdle(at, CG.P(s.shoulderL), CG.P(s.shoulderR), CG.R(cf), CG.R(cl), CG.R(cu), 1.7, false);
   }
   // --- THREE SKULLS AT THREE HEIGHTS: the great one on his neck, cracked, with the stumps of some beast's horns; one on his left shoulder that looks aside; one IN the lower cage, behind its bars ---
   {
-    const [f, l, u] = s.face, T = (deg: number): [V3, V3] => [add(mul(f, Math.cos(deg * D)), mul(l, Math.sin(deg * D))), add(mul(l, Math.cos(deg * D)), mul(f, -Math.sin(deg * D)))], hc = at3(s.skull, u, 11.2, f, 3.2), K = 1.28, H = (x: number, y: number, z: number): V3 => at3(hc, f, x * K, l, y * K, u, z * K);
-    h.spine('neck', at3(s.neck, cu, 0.4), at3(s.skull, u, 2.4, f, 1), cf, cl, 1.15);
+    const [f, l, u] = s.face.map(HD.R) as unknown as Skeleton['face'], hc = HD.P(at3(s.skull, s.face[2], 11.2, s.face[0], 3.2)), K = 1.28, H = (x: number, y: number, z: number): V3 => at3(hc, f, x * K, l, y * K, u, z * K);
+    if (whole) h.spine('neck', at3(s.neck, cu, 0.4), at3(s.skull, u, 2.4, f, 1), cf, cl, 1.15);
+    if (!HD.no) {
     h.skullAt('', hc, f, l, u, K, 1.2);
     h.stump('hornR', [H(0.4, -4.4, 3.4), H(0.6, -7.0, 5.0), H(0.6, -9.0, 7.6), H(0.2, -10.0, 10.6)], [3.0, 2.9, 2.5, 2.1]);
     h.stump('hornL', [H(0.4, 4.4, 3.4), H(0.6, 7.0, 5.0), H(0.6, 8.6, 7.0)], [3.0, 2.9, 2.6]);
@@ -409,52 +531,65 @@ function giantSolid(p: DeadPose, eye: V3): { b: Solid7; s: Skeleton; marks: Face
       const line = (nm: string, C: readonly (readonly [number, number, number])[]): void => b.loft(nm, h.night, C.map(([a, e, w], i) => { const p = on(a, e), j = Math.min(i + 1, C.length - 1), k = Math.max(0, i - 1), d = norm(sub(on(C[j][0], C[j][1]), on(C[k][0], C[k][1])), l), sd = norm(cross(norm(sub(p, hc)), d)); return [at3(p, sd, w), at3(p, sd, -w)]; }), { open: true, back: h.night });
       line('crack', [[-34, 28, 0.6], [-10, 40, 0.7], [-36, 52, 0.8], [-4, 62, 1.1], [-70, 74, 1.2], [-160, 76, 0.7], [-176, 60, 0.3]]); line('crack2', [[-6, 60, 0.8], [30, 58, 0.6], [44, 46, 0.3]]);
     }
-    const [f2, l2] = T(48);
-    h.skullAt('A', at3(s.shoulderL, cu, 9.6, cl, 1.0, cf, 1.4), f2, l2, u, 0.86);
+    }
+    const SA = movedOf(p, 'A', at3(s.shoulderL, cu, 9.6)), SB = movedOf(p, 'B', at3(s.pelvis, hu, 16)), f0 = s.face[0], l0 = s.face[1], c48 = Math.cos(48 * D), s48 = Math.sin(48 * D);
+    if (!SA.no) h.skullAt('A', SA.P(at3(s.shoulderL, cu, 9.6, cl, 1.0, cf, 1.4)), SA.R(add(mul(f0, c48), mul(l0, s48))), SA.R(add(mul(l0, c48), mul(f0, -s48))), SA.R(s.face[2]), 0.86);
     // (the prisoner: belly high, a little to his left, his brow under the upper bar, his chin on the lower one)
     const a3 = 24 * D, lk0 = norm([Math.cos(a3), Math.sin(a3), 0]), le = norm(cross([0, 0, 1], lk0)), lk = norm(add(lk0, [0, 0, 0.24])), lu = norm(cross(lk, le)), bc = at3(lerp3(low, lowTop, 0.52), lk0, 2.6, lf, 1.6, ll, 1.4);
-    h.skullAt('B', bc, lk, le, lu, 0.84, 0, { dome: dot(lk0, eye) < -0.2 ? h.hidB : h.hid, face: h.hidF });
+    if (!SB.no) h.skullAt('B', SB.P(bc), SB.R(lk), SB.R(le), SB.R(lu), 0.84, 0, whole ? { dome: dot(lk0, eye) < -0.2 ? h.hidB : h.hid, face: h.hidF } : {});
   }
-  h.girdle(at, s.shoulderL, s.shoulderR, cf, cl, cu, 1.7, false);
   // --- HIS LEFT ARM: a man's, too long, two bones and the night between them, and a hand of long fingers ---
   {
-    const sh = s.shoulderL, el = s.elbowL, hd = s.handL;
-    h.long('armL', h.old, h.toward(sh, el, 2.4), h.toward(el, sh, 1.2), 2.8, 3.3, 1.55, cf, far(sh));
-    h.two('foreL', h.toward(el, hd, 2.2), h.toward(hd, el, 3.6), 2.7, 1.35, 1.25, far(sh));
-    const d = norm(sub(hd, el)), sd = sq(cf, d), pm = cross(d, sd);
+    const AL = movedOf(p, 'armL', lerp3(s.shoulderL, s.elbowL, 0.5)), FL = movedOf(p, 'foreL', lerp3(s.elbowL, s.handL, 0.5)), sh = AL.P(s.shoulderL), e0 = AL.P(s.elbowL), el = FL.P(s.elbowL), hd = FL.P(s.handL);
+    if (!AL.no) h.long('armL', h.old, h.toward(sh, e0, 2.4), h.toward(e0, sh, 1.2), 2.8, 3.3, 1.55, AL.R(cf), far(s.shoulderL));
+    if (!FL.no) h.two('foreL', h.toward(el, hd, 2.2), h.toward(hd, el, 3.6), 2.7, 1.35, 1.25, far(s.shoulderL));
+    const d = norm(sub(hd, el)), sd = sq(FL.R(cf), d), pm = cross(d, sd);
+    if (!FL.no) {
     b.ball('wrist', h.knob, at3(hd, d, -1.4), mul(sd, 3.2), mul(pm, 2.2), mul(d, 2.2), 3, 7);
     for (const i of [-1, 0, 1]) b.loft(`digit${i}`, i ? h.old : h.knob, along([{ p: at3(hd, d, 0.4, sd, i * 2.4), x: 1.5, y: 1.5 }, { p: at3(hd, d, 4.6, sd, i * 3.7), x: 1.15, y: 1.15 }, { p: at3(hd, d, 6.0, sd, i * 4.0, pm, -0.3), x: 1.6, y: 1.5 }, { p: at3(hd, d, 10.4, sd, i * 4.6, pm, -2.4), x: 0.6, y: 0.6 }], sd, 5), { cap: [true, true], dk: () => (i ? 0 : 0.08) });
     b.loft('digit3', h.old, along([{ p: at3(hd, d, -1.4, sd, 2.6), x: 1.5, y: 1.4 }, { p: at3(hd, d, 1.4, sd, 6.6), x: 1.2, y: 1.2 }, { p: at3(hd, d, 4.6, sd, 8.8, pm, -1), x: 0.6, y: 0.6 }], pm, 5), { cap: [true, true], dk: () => 0.06 });
+    }
   }
   // --- HIS RIGHT ARM: the dead's own, made great: long bones side by side with the night between them, a real elbow, a wrist of small bones, four fingers of two joints each, and on them the
   // dragon's claws ---
   {
-    const sh = s.shoulderR, el = s.elbowR, hd = s.handR, d0 = norm(sub(el, sh)), d = norm(sub(hd, el)), hinge = norm(cross(eye, d), cl), out = norm(sub(d0, d), [0, 0, 1]);
-    h.bundle('armR', h.toward(sh, el, 1.0), h.toward(el, sh, 2.8), 3.5, 2.7, 1.45, [], 0.03, cf);
+    const AR = movedOf(p, 'armR', lerp3(s.shoulderR, s.elbowR, 0.5)), FR = movedOf(p, 'foreR', lerp3(s.elbowR, s.handR, 0.5)), sh = AR.P(s.shoulderR), e0 = AR.P(s.elbowR), el = FR.P(s.elbowR), hd = FR.P(s.handR), d0 = FR.R(norm(sub(s.elbowR, s.shoulderR))), d = norm(sub(hd, el)), hinge = norm(cross(eye, d), FR.R(cl)), out = norm(sub(d0, d), [0, 0, 1]);
+    if (!AR.no) h.bundle('armR', h.toward(sh, e0, 1.0), h.toward(e0, sh, 2.8), 3.5, 2.7, 1.45, [], 0.03, AR.R(cf));
+    if (!FR.no) {
     // (the elbow: a hinge of two knobs and the hook of the forearm's bone behind it)
     for (const i of [1, -1]) b.ball(`elbow${i}`, h.knob, at3(el, hinge, i * 2.7), mul(hinge, 2.6), mul(sq(out, hinge), 3.1), mul(cross(hinge, sq(out, hinge)), 3.1), 4, 7, i > 0 ? 0.08 : 0);
     b.loft('hook', h.old, along([{ p: at3(el, d, 2.6, out, 0.6), x: 2.2, y: 2.4 }, { p: at3(el, d, -2.0, out, 2.4), x: 2.1, y: 2.5 }, { p: at3(el, d, -5.6, out, 3.4), x: 1.3, y: 1.6 }, { p: at3(el, d, -7.4, out, 3.2), x: 0.4, y: 0.5 }], hinge, 6), { cap: [true, true], dk: () => 0.06 });
-    h.bundle('foreR', h.toward(el, hd, 2.8), h.toward(hd, el, 1.8), 4.1, 2.7, 1.45, [0.62], 0.03, cf, true);
+    h.bundle('foreR', h.toward(el, hd, 2.8), h.toward(hd, el, 1.8), 4.1, 2.7, 1.45, [0.62], 0.03, FR.R(cf), true);
     // (the hand: the way it points is the pose's (`w`); its fingers bend toward its palm)
-    const A = heading(p.w.az, p.w.el), pm = heading(p.w.az, p.w.el - 90), sd = norm(cross(pm, A));
+    const A = FR.R(heading(p.w.az, p.w.el)), pm = FR.R(heading(p.w.az, p.w.el - 90)), sd = norm(cross(pm, A));
     b.loft('wristDark', h.joint, along([{ p: at3(hd, A, -1.5), x: 2.0, y: 4.6 }, { p: at3(hd, A, 4.2), x: 1.8, y: 5.4 }], pm, 8), { cap: [true, true] });
     for (const [i, x, y, r] of [[0, 0, -3.6, 2.1], [1, -0.6, 0, 2.2], [2, 0, 3.6, 2.1], [3, 3.6, -5.0, 1.9], [4, 3.2, -1.7, 2.0], [5, 3.2, 1.7, 2.0], [6, 3.6, 5.0, 1.9]] as const) b.ball(`wrist${i}`, i % 2 ? h.old : h.knob, at3(hd, A, x, sd, y, pm, -0.6), mul(A, r), mul(sd, r * 0.92), mul(pm, r), 3, 7, i % 2 ? -0.02 : 0.06);
     for (const [i, y, a, L1, L2, N] of [[0, -5.4, -0.74, 8.6, 6.4, 11.5], [1, -1.9, -0.24, 11, 8.2, 13], [2, 1.9, 0.22, 11, 8.0, 13], [3, 5.4, 0.72, 9, 6.6, 12]] as const) {
-      const w = norm(add(mul(A, Math.cos(a)), mul(sd, Math.sin(a)))), c = at3(hd, A, 5.6, sd, y, pm, -0.4), up1 = norm(add(w, mul(pm, -0.16))), k1 = at3(c, up1, L1), w2 = norm(add(w, mul(pm, 0.34))), k2 = at3(k1, w2, L2), w3 = norm(add(w, mul(pm, 0.62))), w4 = norm(add(w, mul(pm, 1.5)));
+      const af = a * (1 - 0.5 * grip), w = norm(add(mul(A, Math.cos(af)), mul(sd, Math.sin(af)))), c = at3(hd, A, 5.6, sd, y, pm, -0.4), up1 = norm(add(w, mul(pm, -0.16 + 0.4 * grip))), k1 = at3(c, up1, L1), w2 = norm(add(w, mul(pm, 0.34 + 1.0 * grip))), k2 = at3(k1, w2, L2), w3 = norm(add(mul(w, 1 - 0.5 * grip), mul(pm, 0.62 + 1.2 * grip))), w4 = norm(add(mul(w, 1 - 1.2 * grip), mul(pm, 1.5)));
       h.long(`digit${i}`, h.old, c, k1, 2.0, 2.4, 1.2, pm, i % 2 ? 0.03 : 0);
       h.long(`joint${i}`, h.knob, k1, k2, 2.3, 2.2, 1.15, pm, i % 2 ? 0 : 0.04);
       b.loft(`nail${i}`, h.horn, along([{ p: at3(k2, w3, -0.8), x: 2.5, y: 2.1 }, { p: at3(k2, w3, N * 0.34), x: 2.4, y: 1.9 }, { p: at3(at3(k2, w3, N * 0.5), w4, N * 0.2), x: 1.6, y: 1.3 }, { p: at3(at3(k2, w3, N * 0.58), w4, N * 0.52), x: 0.2, y: 0.2 }], pm, 6, 30), { cap: [true, true] });
     }
+    }
   }
   // --- HER CLOTH: one long torn strip at his left hip, one from his left shoulder down his back ---
-  { // (wound once round his hips under the wings of the bone, knotted on his left; its end hangs there)
+  if (whole) { // (wound once round his hips under the wings of the bone, knotted on his left; its end hangs there)
     const c = at3(s.pelvis, hu, -2.2), N = 14, ring = (z: number, r: number): V3[] => Array.from({ length: N }, (_, j) => { const e = (j / N) * Math.PI * 2; return at3(c, hf, Math.cos(e) * 6.8 * r, hl, Math.sin(e) * 12.0 * r, hu, z + 1.6 * Math.sin(e) + (j % 2 ? 0.5 : -0.4)); });
     b.loft('sash', h.cloak, [ring(3.0, 0.97), ring(0.4, 1.06), ring(-2.6, 0.98)], { back: h.lining, dk: (i, j) => (i ? -0.12 : 0.1) + (j % 3 === 0 ? -0.14 : 0.04) });
     b.ball('knot', h.lining, at3(c, hl, 12.6, hf, 1.4, hu, 1.8), mul(hf, 2.2), mul(hl, 1.8), mul(hu, 2.2), 3, 6, 0.06);
   }
-  h.rag('rag', at3(s.pelvis, hu, 0.6), hf, hl, 8.0, 13.6, 62, 118, [20, 27, 17, 24]);
-  void lf;
-  return { b, s, marks: h.marks };
+  if (whole) h.rag('rag', at3(s.pelvis, hu, 0.6), hf, hl, 8.0, 13.6, 62, 118, [20, 27, 17, 24], 1.25, blow);
+  return ended(b, s, h, p, eye, 21);
+}
+
+/** The point of what he strikes with, as he is posed (for the force cards). */
+export function deadPoint(kind: DeadKind, p: DeadPose): V3 {
+  if (kind === 'rib') return ribAt({ ...p.w, at: ribGrip(p.w) })(1);
+  if (kind === 'lance') { const [T, N] = frameOf(p.w), seen = mul(N, -1); return at3(p.w.at, T, 102.4 - (p.w.gz ?? 41), seen, 18); }
+  const s = solve(BODY[kind], p.q);
+  if (kind === 'wall') { const T = heading(p.c?.az ?? 0, p.c?.el ?? 90), f = heading(p.c?.az ?? 0, (p.c?.el ?? 90) - 90); return at3(s.handR, T, 18.8, f, 14.2); }
+  const A = heading(p.w.az, p.w.el), m = heading(p.w.az, p.w.el - 90), g = p.grip ?? 0;
+  return at3(s.handR, A, 35 - 12 * g, m, 9 + 6 * g);
 }
 
 /** THE LAST DOTS OF A FACE, set by hand as it were: in each hole whose bottom one sees, one light of one or two dots, deep under the ridge; in the row of teeth a dark gap at every second dot (at every
@@ -481,7 +616,7 @@ function faces(d: Drawn7, st: Stage, marks: readonly FaceMark[]): Drawn7 {
 }
 
 /** One of them, seen from a side; `look`: his head turned to his left (degrees). */
-export function paintDead(kind: DeadKind, side: WuSide, o: { pose?: DeadPose; look?: number; rim?: string | null; canvas?: typeof DEAD_CANVAS } = {}): Drawn7 {
+export function paintDead(kind: DeadKind, side: WuSide, o: { pose?: DeadPose; still?: DeadPose; look?: number; rim?: string | null; canvas?: typeof DEAD_CANVAS } = {}): Drawn7 {
   const C = o.canvas ?? DEAD_CANVAS, { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, C.ax, C.ay, C), spin), { b, marks } = deadSolid(kind, o.pose ?? deadRest(kind, o.look ?? 0), st.eye);
-  return faces(calm(paint7(b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim), /^(socket|nose|teeth|light|crack)/), st, marks);
+  return faces(calm(paint7(b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim, o.still ? deadSolid(kind, o.still, st.eye).b : undefined), /^(socket|nose|teeth|light|crack|blast|trail)/), st, marks);
 }

@@ -29,7 +29,7 @@ func _still() -> void:
 			var q: Array = _set[i]
 			var d: Dictionary = h.kit.dead[i]
 			var p: Vector2 = h.world + Vector2(float(q[1]) + float(q[2]), float(q[2]) - float(q[1])) * 0.7071
-			d.merge({"x": p.x, "y": p.y, "was": p, "way": Vector2.from_angle(deg_to_rad(float(q[3]))), "slot": ["rib", "wall", "lance"].find(q[0]), "still": 9.0, "n": int(q[4]), "t": 1e6, "age": 9.0}, true)
+			d.merge({"x": p.x, "y": p.y, "was": p, "way": Vector2.from_angle(deg_to_rad(float(q[3]))), "stands_so": Vector2.from_angle(deg_to_rad(float(q[3]))), "slot": ["rib", "wall", "lance"].find(q[0]), "still": 9.0, "n": int(q[4]), "t": 1e6, "age": 9.0}, true)
 
 
 func _snap(name: String) -> void:
@@ -223,6 +223,38 @@ func _moves() -> void:
 			h.unhurt = true
 			await _play(0.7)
 			_gone_all()
+	for giant in [false, true]:
+		if not on.call("giant" if giant else "dead"):
+			continue
+		# (her dead, made of whom she cuts down: they come up, run to her, strike as she strikes; sent, they leap and burst; one whose time is over falls in a heap)
+		h.kit.dead.clear()
+		h.talents.erase("ncgiant")
+		if giant:
+			h.talents.append("ncgiant")
+		h._turn(side)
+		_come([[2.0, 0.0, 1.5], [2.4, 34.0, 1.8], [2.4, -34.0, 1.8]], 0.5, 1.0)
+		await _play(0.5)
+		tell.call("cuts them down")
+		h.kit.blow = -1
+		h.auto_attack = true
+		await _play(0.12)
+		h.auto_attack = false
+		await _play(1.9)
+		_come([[4.0, 0.0, 2.6], [4.4, 24.0, 2.9], [4.4, -24.0, 2.9]], 0.5, 1.0e6)
+		await _play(0.6)
+		tell.call("they strike as she strikes")
+		await _play(2.4, func(t: float) -> void: h.auto_attack = t < 1.4 and fmod(t, 0.2) < 0.1)
+		h.auto_attack = false
+		await _play(0.5)
+		if not giant and not h.kit.dead.is_empty():
+			tell.call("one's time is over")
+			h.kit.dead[0]["t"] = 0.01
+			await _play(0.7)
+		tell.call("points")
+		await _play(1.9, func(t: float) -> void: h.auto_whirl = t < 0.1)
+		h.auto_whirl = false
+		_gone_all()
+		h.talents.erase("ncgiant")
 	if on.call("fall"):
 		tell.call("falls")
 		_falls_now = true
