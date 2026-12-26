@@ -73,13 +73,25 @@ export function tortoiseAnew(b: Solid7, P: TortPose): { tip: V3; paws: V3[]; mid
     const knee = joint(top, ankle, 5.0, 4.6, V([front ? 0.2 : -0.1, s, 0.5]));
     const out: V3 = norm([front ? 0.8 : -0.25, s * 0.9, 0]);
     const nm = `leg${i}`, k = front ? 1.14 : 1;
-    limb(b, nm, hide, [{ p: top, x: 3.0 * k, y: 2.7 * k }, { p: knee, x: 3.0 * k, y: 2.7 * k }, { p: lerp3(knee, ankle, 0.6), x: 2.6 * k, y: 2.5 * k }, { p: ankle, x: 2.7 * k, y: 2.6 * k }, { p: add(foot, [0, 0, 0.1]), x: 2.9 * k, y: 2.8 * k }], out, { n: 8, turn: 22.5 });
+    if (front) limb(b, nm, hide, [{ p: top, x: 3.0 * k, y: 2.7 * k }, { p: knee, x: 3.0 * k, y: 2.7 * k }, { p: lerp3(knee, ankle, 0.6), x: 2.5 * k, y: 2.4 * k }, { p: ankle, x: 2.3 * k, y: 2.2 * k }], out, { n: 8, turn: 22.5 });
+    else {
+      // (the hind ones in one round bend from the shell to the foot, thick above and slender at the ankle: no corner at the knee)
+      const on = (u: number): V3 => sum(mul(top, (1 - u) * (1 - u)), mul(lerp3(lerp3(top, ankle, 0.5), knee, 0.8), 2 * u * (1 - u)), mul(ankle, u * u));
+      limb(b, nm, hide, [0, 0.22, 0.42, 0.62, 0.82, 1].map((u) => ({ p: on(u), x: 3.3 - 1.25 * u, y: 3.1 - 1.15 * u })), out, { n: 8, turn: 22.5 });
+    }
+    // (the foot: a round broad cushion, wider than the leg above it, its sole drawn in)
+    const pad = (r: number, z: number): V3[] => Array.from({ length: 10 }, (_, j) => { const a = ((j + 0.5) / 10) * Math.PI * 2; return add(foot, [Math.cos(a) * r * 1.06, Math.sin(a) * r, z]); });
+    b.loft(nm, hide, [pad(2.1 * k, 3.4), pad(3.1 * k, 2.5), pad(3.55 * k, 1.35), pad(3.2 * k, 0.4), pad(2.3 * k, 0)], { cap: [true, true] });
     if (front) for (const [q, w] of [[0.25, 1.9], [0.72, 1.7]] as const) {
       // (a scale: a plate of horn that stands off the leg, its lower edge a point)
       const c = lerp3(knee, foot, q), sd = norm(cross([0, 0, 1], out)), o = 2.7 * k;
       b.tri(`scale${i}${q}`, rims, sum(c, mul(out, o), mul(sd, w), [0, 0, 1.2]), sum(c, mul(out, o + 0.2), mul(sd, -w), [0, 0, 1.2]), sum(c, mul(out, o + 0.9), [0, 0, -1.6]), 0.02, rims);
     }
-    for (const c of [-1.5, 0, 1.5]) { const sd: V3 = [0, 1, 0], p = sum(foot, mul(sd, c), [front ? 2.5 - Math.abs(c) * 0.25 : 2.2, 0, 0.8]); limb(b, `claw${i}`, pale, [{ p, x: 0.75, y: 0.65 }, { p: add(p, [1.5, 0, -0.5]), x: 0.25, y: 0.25 }], [0, 0, 1], { n: 5 }); }
+    // (its nails: broad and blunt, round the front of the foot and its outer side, so that some of them are seen from behind too)
+    for (const deg of front ? [-34, 2, 38] : [2, 50, 98]) {
+      const a = deg * RAD * s, d: V3 = [Math.cos(a), Math.sin(a), 0], p = sum(foot, mul(d, 3.0 * k), [0, 0, 1.0]);
+      limb(b, `claw${i}`, pale, [{ p, x: 0.95, y: 0.9 }, { p: sum(p, mul(d, 1.5), [0, 0, -0.55]), x: 0.5, y: 0.4 }], [0, 0, 1], { n: 5 });
+    }
     paws.push(foot);
   });
 

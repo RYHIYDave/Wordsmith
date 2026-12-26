@@ -74,6 +74,30 @@ func _says(e: Dictionary) -> void:
 		told.pop_front()
 
 
+# --- their own sounds, with the new pictures (docs/audit/2026-12-26/sounds/ranger_animals/HOW.md); with the switch off all sounds as it did ---
+
+## A bite's own sound begins so long before the bite lands: its snap lies there.
+const SNAP := 0.1
+## At most two bites are heard at once, of all of them, the second softer. (A bite's sound is about so long.)
+const AT_ONCE := 0.3
+var _snaps: Array = []
+
+
+## One is taken: its call.
+func _call(kind: String) -> void:
+	if COMPANIONS_ANEW:
+		hero.sfx.play("pet_%s_call" % kind)
+	else:
+		hero.sfx.play("trapSet", linear_to_db(0.4))
+
+
+func _snap(kind: String) -> void:
+	_snaps = _snaps.filter(func(at): return _clock - at < AT_ONCE)
+	if _snaps.size() < 2:
+		hero.sfx.play("pet_%s_bite" % kind, 0.0 if _snaps.is_empty() else -4.0)
+		_snaps.append(_clock)
+
+
 # --- the picks ---
 
 ## (companions.ts pickedIn) The kind picked for a group: the one picked if it is of that group, else the first of its three.
@@ -135,7 +159,7 @@ func pick(kind: String) -> String:
 		if p["group"] == g and p["seat"] < 2 and p["sprite"] != null and is_instance_valid(p["sprite"]):
 			p["sprite"].queue_free()
 	pets = pets.filter(func(p): return p["group"] != g or p["seat"] >= 2)
-	hero.sfx.play("trapSet", linear_to_db(0.4))
+	_call(kind)
 	return ""
 
 
@@ -146,7 +170,7 @@ func pick_collar(kind: String) -> String:
 	if not collar_choices().has(kind):
 		return "Not that one"
 	hero.picks["pet:collar"] = kind
-	hero.sfx.play("trapSet", linear_to_db(0.4))
+	_call(kind)
 	return ""
 
 
@@ -262,6 +286,9 @@ func _step(p: Dictionary, dt: float) -> void:
 		p["f"] = hero.face
 		return
 	if p["act"] == "bite":
+		if COMPANIONS_ANEW and not p["heard"] and float(p["act_t"]) >= float(C["bite"]["hit"]) - SNAP:
+			p["heard"] = true
+			_snap(p["kind"])
 		if not p["did"] and float(p["act_t"]) >= float(C["bite"]["hit"]):
 			p["did"] = true
 			var m = p["target"]
@@ -290,6 +317,7 @@ func _step(p: Dictionary, dt: float) -> void:
 		p["act"] = "bite"
 		p["act_t"] = 0.0
 		p["did"] = false
+		p["heard"] = false
 		p["target"] = best
 		return
 	var goal: Vector2
@@ -340,7 +368,8 @@ func _bite(p: Dictionary, m) -> void:
 	dmg = hero.side(m, maxf(1.0, roundf(dmg)))
 	var mat: Vector2 = m.world
 	hero._tell({"t": "petBite", "kind": p["kind"], "id": m.id, "x": mat.x, "y": mat.y, "dx": p["f"].x, "dy": p["f"].y})
-	hero.sfx.play("hit", linear_to_db(0.45))
+	if not COMPANIONS_ANEW:
+		hero.sfx.play("hit", linear_to_db(0.45))
 	m.damage(dmg, "phys", crit, false, [], false, false, 0)
 	_says({"what": "bite", "kind": p["kind"]})
 	match p["kind"]:

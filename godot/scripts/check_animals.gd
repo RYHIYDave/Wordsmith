@@ -293,6 +293,8 @@ func _bites() -> void:
 			var hit := -1.0
 			var ends := -1.0
 			var from := ""
+			var snap := -1.0
+			h.sfx.heard.clear()
 			for k in 900:
 				await M.get_tree().process_frame
 				h.life = h.max_life
@@ -301,6 +303,8 @@ func _bites() -> void:
 					if p["kind"] != kind or p["sprite"] == null:
 						continue
 					if p["act"] == "bite":
+						if snap < 0.0 and h.sfx.heard.any(func(q): return q[0] == "pet_%s_bite" % kind):
+							snap = float(p["act_t"])
 						from = str(p["sprite"].texture.atlas.resource_path).get_file() if p["sprite"].texture is AtlasTexture else ""
 						if began < 0.0:
 							began = 0.0
@@ -313,7 +317,9 @@ func _bites() -> void:
 				if hit >= 0.0 and not C.pets.any(func(p): return p["kind"] == kind and p["act"] == "bite"):
 					break
 			seen["%s%s" % [kind, on]] = hit
+			var own: Array = h.sfx.heard.filter(func(q): return str(q[0]).begins_with("pet_")).map(func(q): return q[1])
 			_line(hit >= 0.4 - 1e-4 and hit < 0.4 + 0.05 and from.begins_with(kind + "_anew") == on, "%s, the switch %s: its bite lands %.3f s in, it is over after %.3f s, drawn from %s" % [kind, "on" if on else "off", hit, ends, from])
+			_line((snap >= 0.3 - 1e-4 and snap < 0.35) if on else own.is_empty(), "%s, the switch %s: %s" % [kind, "on" if on else "off", "its own sound begins %.3f s in, %s" % [snap, str(own)] if on else "no sound of its own"])
 	# WHAT TWO OF THEM COST: the same crowd, the same two, the switch off and on by turns
 	_with("hawk", "tortoise")
 	var ms := {false: [], true: []}
@@ -392,6 +398,17 @@ func _page(dir: String) -> void:
 		var row: Array = M._inv._tal_buttons.filter(func(b): return b[1] == "tal_pet")
 		_line(row.size() == 3, "%s: three to pick from (%s)" % [id, row.map(func(b): return b[2])])
 	M._inv._press("close", null)
+	# (each picked as he picks it, in the town: its call, or with the switch off the click there was)
+	await M.go_to("town", "start")
+	await M._wait(1.0)
+	for on in [true, false]:
+		Pets.COMPANIONS_ANEW = on
+		for kind in ["hawk", "snake", "wolf", "bat", "fox", "tortoise"]:
+			h.sfx.heard.clear()
+			var no: String = M._companions.pick(kind)
+			var now: Array = h.sfx.heard.map(func(q): return q[0])
+			_line(no == "" and now.has("pet_%s_call" % kind if on else "trapSet") and (on or not now.any(func(q): return str(q).begins_with("pet_"))), "%s picked in the town, the switch %s: %s%s" % [kind, "on" if on else "off", no, str(now)])
+			await M._wait(0.4)
 
 
 func _same(dir: String) -> void:
