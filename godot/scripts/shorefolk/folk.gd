@@ -11,7 +11,7 @@ const KINDS := {
 	"shore_eel": {"name": "Sand Eel", "life": 14, "dmgMin": 5, "dmgMax": 8, "speed": 3.7, "radius": 0.28, "range": 1.2, "xp": 5, "size": "small", "weight": 4},
 	"shore_gull": {"name": "Wreck Gull", "life": 11, "dmgMin": 5, "dmgMax": 8, "speed": 3.3, "radius": 0.28, "range": 1.0, "xp": 5, "size": "small", "weight": 4},
 	"shore_figurehead": {"name": "Figurehead", "life": 58, "dmgMin": 13, "dmgMax": 18, "speed": 1.05, "radius": 0.5, "range": 1.9, "xp": 18, "size": "medium", "weight": 1},
-	"shore_hulkback": {"name": "Hulkback", "life": 210, "dmgMin": 16, "dmgMax": 22, "speed": 1.0, "radius": 1.05, "range": 3.0, "xp": 60, "size": "large", "weight": 1},
+	"shore_hulkback": {"name": "Hulkback", "life": 250, "dmgMin": 16, "dmgMax": 22, "speed": 1.0, "radius": 1.05, "range": 3.0, "xp": 60, "size": "large", "weight": 1},
 }
 static var _info = null
 
@@ -111,7 +111,26 @@ static func dyed(m) -> Dictionary:
 			M.set_meta("shore", true)
 			M.set_shader_parameter("sand", PackedVector3Array(SANDS.map(func(c): return Vector3(c.r, c.g, c.b))))
 		m._sprite.material = M
+	# THE SAND TAKES THE DEAD, the small ones soon: so nobody takes them for the living
+	if m.dead:
+		var k: float = (m._dead_for - long_of(m, "die") - float(LIES.get(m.kind, 3.0))) / TAKEN
+		if k >= 1.0:
+			m._dead_for = maxf(m._dead_for, m.BODY_LIES)
+			return {"hide": true}
+		if k > 0.0:
+			if not m._sprite.material.has_meta("mine"):
+				m._sprite.material = m._sprite.material.duplicate()
+				m._sprite.material.set_meta("mine", true)
+			var tex = m._sprite.texture
+			if tex is AtlasTexture:
+				m._sprite.material.set_shader_parameter("part", Vector4(tex.region.position.x, tex.region.position.y, tex.region.size.x, tex.region.size.y))
+			m._sprite.material.set_shader_parameter("sunk", k)
 	return {}
+
+
+## (so many seconds each lies as it fell; so many the sand needs)
+const LIES := {"shore_eel": 0.5, "shore_gull": 0.9, "shore_figurehead": 4.0, "shore_hulkback": 14.0}
+const TAKEN := 1.4
 
 
 ## (a list of its own that goes on by a clock of its own: which picture `t` seconds in)

@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { HALL, SHUT, inland } from '../src/art/ship_shore';
 import { ROOMS, SIZE, WAYS, layMooring, stands } from '../src/art/shore_way';
 import type { Layout } from '../src/art/solid/world';
+import { h2 } from '../src/art/solid/shapes';
 const from = JSON.parse(fs.readFileSync('godot/assets/floor3v4/layout.json', 'utf8')), W = 84, H = 84, n = W * H;
 const flat = (v: number): number[] => new Array(n).fill(v), tiles = flat(0), walk = flat(0);
 // (the sand goes as far as a phone ever sees from anywhere in the hall; he walks only in it)
@@ -47,7 +48,35 @@ console.log(`shore: ${W} by ${H}, ${walk.filter(Boolean).length} tiles to walk o
   const V = { ...L, w: W, h: H, tiles, variant: flat(0), cut: flat(0), height: flat(0), walk, low: flat(0), stair: flat(0), step: tiles.map((t) => t * 15), open: tiles, start, rooms, doors: [g] };
   fs.mkdirSync('godot/assets/mooring', { recursive: true });
   fs.writeFileSync('godot/assets/mooring/layout.json', JSON.stringify(V));
-  fs.writeFileSync('godot/assets/mooring/monsters.json', JSON.stringify({ ...M, monsters: [him] }));
+  // WHO LIVES HERE: the four of godot/scripts/shorefolk/folk.gd (their numbers are read out of it), and two the game has: the ship's rat, the drowned man. As strong as this floor's own are.
+  const folk = fs.readFileSync('godot/scripts/shorefolk/folk.gd', 'utf8'), own: Record<string, any> = JSON.parse('{' + [...folk.matchAll(/^\t("shore_\w+": \{.*\}),$/gm)].map((m) => m[1]).join(',') + '}');
+  const base1 = { windup: 0.6, cooldown: 1.5, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 0, minDepth: 99 }, defs: Record<string, any> = { ...M.defs };
+  for (const [k, d] of Object.entries(own)) defs[k] = { kind: k, ...base1, ...d };
+  for (const [k, f] of [['rat', 'floor12'], ['drowned', 'floor10v3']]) defs[k] = JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).defs[k];
+  const plain = M.monsters.find((m: any) => m.kind === 'skeleton' && !m.elite && !m.champion && !m.words.length), life = plain.maxLife / M.defs.skeleton.life, dmg = plain.dmgMin / M.defs.skeleton.dmgMin, xp = plain.xp / M.defs.skeleton.xp;
+  const PACKS: [string, number[][], number[]?][] = [
+    ['rat', [[46.6, 121.4], [47.6, 122.2], [48.8, 121.8], [49.6, 120.6], [46.2, 120.2], [48.2, 122.9]]],
+    ['shore_eel', [[37.4, 120.4], [40.2, 118.6], [36.4, 123.4], [42.6, 119.2], [39.4, 123.6]]],
+    ['shore_gull', [[33.3, 98.4], [33.0, 93.4], [33.0, 88.6], [47.0, 93.4], [46.9, 88.5], [47.0, 98.4]], [130, 120, 128, 58, 50, 62]],
+    ['drowned', [[43.2, 84.4], [38.6, 82.6], [41.6, 80.4], [36.6, 85.2]]],
+    ['drowned', [[58.5, 78.5], [61.5, 83.5], [57.5, 84.5], [64.0, 79.0]]],
+    ['drowned', [[69.0, 79.5], [71.5, 83.0], [67.5, 84.5], [73.0, 78.5]]],
+    ['shore_eel', [[78.2, 63.6], [80.0, 66.4], [79.4, 61.0]]],
+    ['shore_figurehead', [[72.6, 53.0], [76.2, 54.6], [80.0, 53.2]]],
+    ['shore_eel', [[74.5, 43.0], [78.5, 40.5], [81.5, 44.5], [76.5, 47.0], [73.0, 39.5], [80.5, 48.0], [71.5, 45.0], [83.5, 41.5]]],
+    ['shore_gull', [[86.0, 36.5], [87.5, 38.0], [86.5, 43.5], [88.0, 45.5], [81.5, 34.0], [83.0, 33.4], [73.5, 34.5], [75.5, 34.5]], [40, 44, 36, 38, 34, 36, 30, 30]],
+    ['drowned', [[69.5, 38.0], [71.0, 36.5], [69.0, 41.0], [72.5, 38.5], [70.5, 43.0]]],
+    ['shore_hulkback', [[85.6, 51.0]]],
+  ];
+  let id = 1;
+  const all = PACKS.flatMap(([kind, at, up], packId) => at.map(([x, y], i) => {
+    const d = defs[kind], a = h2(id, 3, 77) * 6.28; id++;
+    return { ...plain, id: id - 1, kind, figure: kind, name: d.name, x, y, r: d.radius, fx: kind === 'shore_hulkback' ? 0 : Math.cos(a), fy: kind === 'shore_hulkback' ? 1 : Math.sin(a), life: Math.round(d.life * life), maxLife: Math.round(d.life * life), dmgMin: d.dmgMin * dmg, dmgMax: d.dmgMax * dmg, speed: d.speed, xp: Math.round(d.xp * xp), packId, words: [], half: [], carries: [],
+      seed: h2(id, 5, 77), animT: 3 * h2(id, 6, 77), a1: kind === 'drowned' ? { under: 1 } : kind === 'rat' ? { look: -1, woke: 0 } : up ? { perch: up[i] } : null };
+  }));
+  fs.writeFileSync('godot/assets/mooring/monsters.json', JSON.stringify({ ...M, defs, monsters: [him, ...all] }));
+  // (its recorded look: none, the painter's place stands in for it)
+  fs.writeFileSync('godot/assets/looks/mooring.json', JSON.stringify({ ...JSON.parse(fs.readFileSync('godot/assets/looks/shore.json', 'utf8')), place: 'mooring', w: W, h: H }));
   console.log(`mooring: ${W} by ${H}, ${walk.filter(Boolean).length} tiles to walk on, ${tiles.filter(Boolean).length} painted, ${lost} not to be reached`);
   if (process.argv.includes('--show')) for (let j = 28; j < H - 12; j++) console.log(String(j).padStart(4) + ' ' + Array.from({ length: 66 }, (_, i) => (walk[j * W + i + 26] ? '.' : tiles[j * W + i + 26] ? (inland(i + 26.5, j + 0.5) < 0 ? '~' : ' ') : '-')).join(''));
 }

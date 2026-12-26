@@ -7,8 +7,8 @@ extends "res://scripts/shorefolk/folk.gd"
 const GAIT := {"pace": 1.54, "cycle": 36.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.6, "slack": 0.5, "trueBack": true}
 const ACTS := [
 	{"id": "shore:jab", "clip": "jab", "long": 40.0 / 30.0, "hit": 19.0 / 30.0, "dmg": 0.7, "cooldown": 0.0, "first": 0.0, "after": 0.7, "near": 0.0, "far": 3.3, "forced": true},
-	{"id": "shore:sweep", "clip": "sweep", "long": 64.0 / 30.0, "hit": 27.0 / 30.0, "dmg": 1.0, "cooldown": 5.5, "first": 3.0, "after": 1.0, "near": 0.0, "far": 4.1, "forced": true},
-	{"id": "shore:slam", "clip": "attack", "long": 72.0 / 30.0, "hit": 34.0 / 30.0, "dmg": 1.5, "cooldown": 6.5, "first": 0.6, "after": 1.4, "near": 1.6, "far": 5.4, "forced": true},
+	{"id": "shore:sweep", "clip": "sweep", "long": 64.0 / 30.0, "hit": 27.0 / 30.0, "dmg": 1.0, "cooldown": 5.5, "first": 1.2, "after": 1.0, "near": 0.0, "far": 4.1, "forced": true},
+	{"id": "shore:slam", "clip": "attack", "long": 72.0 / 30.0, "hit": 34.0 / 30.0, "dmg": 1.5, "cooldown": 6.5, "first": 3.4, "after": 1.4, "near": 1.6, "far": 5.4, "forced": true},
 	{"id": "shore:shut", "clip": "shut", "long": 26.0 / 30.0, "hit": 26.0 / 30.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 0.0, "forced": true},
 	{"id": "shore:open", "clip": "open", "long": 34.0 / 30.0, "hit": 34.0 / 30.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 0.0, "forced": true},
 ]
@@ -59,7 +59,7 @@ func reachable(m) -> bool:
 
 
 func flash_k(_m) -> float:
-	return 0.35
+	return 0.1
 
 
 func shown(m) -> Dictionary:
@@ -118,7 +118,16 @@ func guarded(m, dmg: float, slow_: bool) -> float:
 		chips(m, m.world + m.face * 0.3, 6, 40.0)
 		voice(m, "chained_chip", 0.8, 0.08)
 		voice(m, "break_wood", 0.4, 0.2)
-	return 0.0
+	# (told as it is, and none of it is taken from its own life: life_floor)
+	return dmg
+
+
+## (shut in, its life is where it was)
+func life_floor(m) -> float:
+	if str(a1["how"]) != "closed":
+		a1["held"] = m.life
+		return 0.0
+	return float(a1.get("held", m.life))
 
 
 func rings(m, _dmg: float, crit: bool) -> void:
@@ -336,9 +345,7 @@ static func _at(K: Array, f: float) -> float:
 
 func end(m, a: Dictionary, _hero) -> void:
 	if a["clip"] == "shut":
-		a1["how"] = "closed"
-		a1["t"] = 0.0
-		a1["cabin"] = m.max_life * CABIN
+		_shut(m)
 	elif a["clip"] == "open":
 		a1["how"] = "dazed"
 		a1["t"] = 0.0 if bool(a1.get("broken", true)) else DAZED - 0.5
@@ -347,9 +354,14 @@ func end(m, a: Dictionary, _hero) -> void:
 func broken(m, a: Dictionary, _hero) -> void:
 	m.mgr.perils.drop(m, ["warn"])
 	if a["clip"] == "shut":
-		a1["how"] = "closed"
-		a1["t"] = 0.0
-		a1["cabin"] = m.max_life * CABIN
+		_shut(m)
+
+
+func _shut(m) -> void:
+	a1["how"] = "closed"
+	a1["t"] = 0.0
+	a1["cabin"] = m.max_life * CABIN
+	a1["held"] = m.life
 
 
 func died(m) -> void:

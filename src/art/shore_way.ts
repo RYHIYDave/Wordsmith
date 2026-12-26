@@ -55,7 +55,7 @@ function ribs(cx: number, cy: number, long: number, wide: number, high: number):
     }
   }
   // (her keelson, worn down to the sand, the step of a mast in it)
-  A_add((x, y, z) => mn(mx(ab(x - cx + 0.9) - 0.2, ab(y - cy) - long + 0.6, z - 0.1 - 0.05 * sin(y * 0.8), -z - 0.2), mx(ab(x - cx + 0.9) - 0.42, ab(y - cy + 3) - 0.6, z - 0.2, -mx(ab(x - cx + 0.9) - 0.2, ab(y - cy + 3) - 0.3))) * 0.8, TIMBER, [cx - 1.5, cy - long, -0.2, cx - 0.3, cy + long, 0.3], (x, y) => { S.v = grain(y, x, 2) - 0.2; if (noise(x * 4, y * 1.4, 828) > 0.6) S.m = WEED; });
+  A_low((x, y, z) => mn(mx(ab(x - cx + 0.9) - 0.2, ab(y - cy) - long + 0.6, z - 0.1 - 0.05 * sin(y * 0.8), -z - 0.2), mx(ab(x - cx + 0.9) - 0.42, ab(y - cy + 3) - 0.6, z - 0.2, -mx(ab(x - cx + 0.9) - 0.2, ab(y - cy + 3) - 0.3))) * 0.8, TIMBER, [cx - 1.5, cy - long, -0.2, cx - 0.3, cy + long, 0.3], (x, y) => { S.v = grain(y, x, 2) - 0.2; if (noise(x * 4, y * 1.4, 828) > 0.6) S.m = WEED; });
   // HER STEM, at the far end: one great bent timber with the irons of her bowsprit on it, taller than all
   const sy = cy - long - 0.6;
   A_add((x, y, z) => { const t = z / 7, back = 1.9 * t * t - 0.5; return mn(mx(ab(x - cx) - 0.24 + 0.05 * t, ab(y - sy + back) - 0.46 + 0.16 * t, z - 6.7 - (y - sy) * 0.4, -z - 0.3), mx(ab(x - cx) - 0.16, ab(y - sy - 0.75 + back * 0.6) - 0.4, z - 3.1 - 0.6 * (y - sy), -z - 0.3)) * 0.7; }, TIMBER, [cx - 0.5, sy - 2.4, -0.3, cx + 0.5, sy + 1.6, 7.2], (x, y, z) => {
@@ -82,6 +82,8 @@ function flotsam(): void {
   for (const [x0, y0, yaw, L] of FLOTSAM) { const c = frame(x0, y0, 0.02, yaw, 0.12, 0.05), k = h2(Math.floor(x0 * 9), Math.floor(y0 * 9), 861); A_add((x, y, z) => { const [s, u, h] = c(x, y, z); return mx(ab(s) - L + 0.16 * ab(sin(u * 15)), ab(u) - 0.15, ab(h) - 0.05) * 0.8; }, k < 0.5 ? PLANK : TIMBER, [x0 - L - 0.1, y0 - L - 0.1, -0.1, x0 + L + 0.1, y0 + L + 0.1, 0.35], (x, y, z) => { const [s, u] = c(x, y, z); S.v = grain(s, u, Math.floor(k * 7)) + 0.2 + (ab(ab(s) - L + 0.24) < 0.03 && ab(ab(u) - 0.07) < 0.03 ? -2 : 0); }); }
 }
 const A_add = (f: (x: number, y: number, z: number) => number, m: number, box: number[], paint?: (x: number, y: number, z: number, nx: number, ny: number, nz: number) => void): void => { A.add({ f, m, box, stand: true, d: (box[0] + box[1] + box[3] + box[4]) / 2, paint }); };
+/** (what lies so low in the sand that one steps over it: part of the ground, nobody is ever behind it) */
+const A_low: typeof A_add = (f, m, box, paint) => { A.add({ f, m, box, stand: false, paint }); };
 /** A BOAT TURNED OVER, a wreckers' hut: its keel in the air, a hole sawn in its side for a door, a lamp behind it. */
 function hut(cx: number, cy: number, yaw: number, long: number): void {
   const c = frame(cx, cy, 0, yaw), W = long * 0.42, H = long * 0.36, r = long + 0.4;
@@ -98,7 +100,7 @@ function thread(): void {
   let from = 0, n = 0;
   for (let i = 1; i < P.length; i++) if (hy(P[i][0] - P[from][0], P[i][1] - P[from][1]) > 1.02) {
     const [a, b] = P[from], [c, d] = P[i], yaw = Math.atan2(d - b, c - a), x0 = (a + c) / 2, y0 = (b + d) / 2, up = n % 2 === 1, deep = 0.02 + 0.22 * noise(x0 * 0.35, y0 * 0.35, 831), Q = frame(x0, y0, up ? 0.12 - deep : 0.08 - deep * 0.5, yaw);
-    A_add((x, y, z) => { const [s, u, h] = Q(x, y, z), k = up ? h : u, o = up ? u : h; return (hy(hy(mx(ab(s) - 0.36, 0), k) - 0.3, o) - 0.125) * 0.85; }, IRON, [x0 - 0.9, y0 - 0.9, -0.4, x0 + 0.9, y0 + 0.9, 0.62], (x, y, z) => { S.v = 0.5 + (noise(x * 6, y * 6 + z * 4, 832) - 0.5) * 1.6; });
+    A_low((x, y, z) => { const [s, u, h] = Q(x, y, z), k = up ? h : u, o = up ? u : h; return (hy(hy(mx(ab(s) - 0.36, 0), k) - 0.3, o) - 0.125) * 0.85; }, IRON, [x0 - 0.9, y0 - 0.9, -0.4, x0 + 0.9, y0 + 0.9, 0.62], (x, y, z) => { S.v = 0.5 + (noise(x * 6, y * 6 + z * 4, 832) - 0.5) * 1.6; });
     from = i; n++;
   }
 }

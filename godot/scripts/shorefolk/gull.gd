@@ -6,7 +6,7 @@ const GAIT := {"pace": 1.2, "cycle": 1.6, "setOff": 0.0, "halt": 0.0, "stopAt": 
 const ACTS := [{"id": "shore:stoop", "clip": "attack", "long": 44.0 / 30.0, "hit": 24.0 / 30.0, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.4, "near": 0.6, "far": 5.2, "forced": true}]
 ## (how high it circles, game dots over what its pictures hold it up; how far from him; how long between two of its stoops)
 const HIGH := 27.0
-const RING := 2.7
+const RING := 3.3
 const WAITS := [1.6, 3.2]
 const TAKES := 0.9
 ## (the stoop: it hangs till, it is down at; its beak is so far before it, and reaches so wide)

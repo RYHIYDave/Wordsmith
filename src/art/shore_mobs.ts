@@ -77,7 +77,11 @@ export function hulkback(at0: V, yaw: number, rests = false, slams = false, P: H
     if ((h > 0.42 && h < 0.62) || pane(u, h, 0.1) < 0 && s < STERN + 0.1 || side(s, h, 0.09) < 0 && s > STERN + 0.1) { S.m = GILT; S.v = noise(s * 3 + u * 3, h * 5, 904) > 0.55 ? -1.6 : -0.2; }
     if (h < 0.2 && noise(s * 2 + u * 2, h * 2.6, 905) > 0.52) { S.m = WEED; S.v = (noise(s * 9 + u * 9, h * 5, 906) - 0.5) * 2; } else if (h < 0.35 && h2(Math.floor((s + u) * 12), Math.floor(h * 12), 907) > 0.86) { S.m = PALE; S.v = -0.2; }
     // (the sand that lies on her still: it runs off as she is lifted)
-    if (LOAD > 0 && nz > 0.55 && noise(s * 1.7 + 3, u * 1.7, 974) + 0.25 * noise(s * 7, u * 7, 975) < LOAD * 1.3) { S.m = SAND; S.v = 0.5 + (noise(x * 8, y * 8, 976) - 0.5); }
+    if (LOAD > 0 && nz > 0.55) {
+      // (drifts of dry sand, paler than the beach, with an edge that throws a shade; her planks between them: one never takes her deck for the ground seen through her)
+      const n = noise(s * 1.5 + 3, u * 1.5, 974) + 0.25 * noise(s * 7, u * 7, 975) - LOAD * 0.68;
+      if (n < 0) { S.m = SAND; S.v = 2.1 + (noise(x * 8, y * 8, 976) - 0.5) * 0.7 - (n > -0.05 ? 1.1 : 0); } else if (n < 0.05) S.v -= 1.3;
+    }
   } });
   // (rail, quarter frame, window bars, a stump of her mast with a rag of rope, the lantern on her taffrail)
   out.push({ f: (x, y, z) => { const [s, u, h] = sh(x, y, z), e = hull(s, u, h), bars = mx(ab(s - STERN) - 0.05, mn(mx(ab(((u + 0.41 + 8.2) % 0.82) - 0.41) - 0.024, ab(h - 1.1) - 0.36, ab(u) - 1.12), mx(ab(h - 1.1) - 0.022, ab(u) - 1.1))), q = mx(ab(e) - 0.05, mn(mx(ab(s + 1.25) - 0.024, ab(h - 1.15) - 0.34), mx(ab(h - 1.15) - 0.022, ab(s + 1.25) - 0.33))); return mn(mx(ab(e - 0.03) - 0.09, mn(ab(h - top(s)), ab(h - 0.52)) - 0.075, s - 0.6, STERN - 0.05 - s), bars, q, capsule(s, u, h, [-0.75, 0.05, 1.7], [-1.2, 0.2, 3.15], 0.17, 0.14), mx(ab(s - STERN) - 0.1, ab(h - 2.45 + 0.16 * u * u) - 0.1, ab(u) - 1.45)) * 0.75; }, m: TIMBER, ...id, paint: (x, y, z) => { const [s, u, h] = sh(x, y, z); S.v = 0.5 + grain(s + u, h, 2) + (h > 2.75 ? 1.6 : 0); } });

@@ -36,7 +36,7 @@ func spawned(_m) -> void:
 
 ## (struck, a thing as pale as it flashes less)
 func flash_k(_m) -> float:
-	return 0.6
+	return 0.35
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:
