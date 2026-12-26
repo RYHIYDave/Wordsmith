@@ -173,7 +173,7 @@ void fragment() {
 	p /= g;
 	float f = folds(p, s), l = length(p * vec2(1.0, 1.9)) / 1.16, d = 0.92 - l + (f - 0.50) * 0.85;
 	if (d < 0.0 || (0.62 - l) * 0.55 + 0.40 - f > 0.0) discard;
-	vec3 c = f > 0.56 ? vec3(0.515, 0.525, 0.245) : f > 0.42 ? vec3(0.370, 0.385, 0.190) : vec3(0.262, 0.278, 0.160);
+	vec3 c = f > 0.56 ? vec3(0.600, 0.635, 0.325) : f > 0.42 ? vec3(0.470, 0.505, 0.260) : vec3(0.350, 0.385, 0.215);
 	if (gold > 0.05 && l < 1.1 * gold) c = f > 0.52 ? vec3(1.0, 0.840, 0.390) : vec3(0.850, 0.560, 0.180);
 	COLOR = vec4(c, 1.0);
 }""",
@@ -203,13 +203,13 @@ void fragment() {
 	if (d < 0.0) discard;
 	vec2 L = vec2(-0.50, -0.86);
 	int k = swells(p + L * 0.15, wide, s, age) - eaten < 0.0 ? 0 : swells(p + L * 0.58, wide, s, age) - eaten < 0.0 ? 1 : 2;
-	if (p.y + 0.45 * (rags - 0.5) > 0.44) k = max(k, 2);
-	if (p.y + 0.45 * (rags - 0.5) > 0.66) k = 3;
+	if (p.y + 0.45 * (rags - 0.5) > 0.52) k = max(k, 2);
+	if (p.y + 0.45 * (rags - 0.5) > 0.74) k = 3;
 	if (k == 0 && COLOR.a < 0.95) k = 1;
-	vec3 c = k == 0 ? vec3(0.895, 0.890, 0.560) : k == 1 ? vec3(0.695, 0.700, 0.345) : k == 2 ? vec3(0.515, 0.525, 0.245) : vec3(0.370, 0.385, 0.190);
-	if (warm > 0.15 && k == 0) c = vec3(1.0, 0.850, 0.480);
-	if (warm > 0.45 && k == 1) c = vec3(0.900, 0.620, 0.280);
-	if (warm > 0.80 && k == 2) c = vec3(0.600, 0.430, 0.210);
+	vec3 c = k == 0 ? vec3(0.945, 0.950, 0.690) : k == 1 ? vec3(0.800, 0.825, 0.475) : k == 2 ? vec3(0.655, 0.690, 0.355) : vec3(0.450, 0.485, 0.245);
+	if (warm > 0.15 && k == 0) c = vec3(1.0, 0.870, 0.520);
+	if (warm > 0.45 && k == 1) c = vec3(0.960, 0.700, 0.340);
+	if (warm > 0.80 && k == 2) c = vec3(0.760, 0.560, 0.280);
 	// (lit from inside: what was deepest is brightest)
 	if (gold > 0.10 && k == 3) c = gold > 0.45 ? vec3(1.0, 0.950, 0.650) : vec3(0.930, 0.700, 0.260);
 	if (gold > 0.35 && k == 2) c = gold > 0.70 ? vec3(1.0, 0.870, 0.440) : vec3(0.860, 0.610, 0.220);
@@ -399,7 +399,7 @@ static func fumes(S, kind: int, o: Vector2, whole: float, g: float, warm: float,
 		var n := floorf(c) * 4.0 + i + kind * 17.0
 		var at := o + Vector2(B.hh(n, 84.0) - 0.5, (B.hh(n, 85.0) - 0.7) * 0.5) * whole * 1.3
 		var z := (8.0 + 5.0 * B.hh(n, 86.0)) * (1.0 - 0.3 * u)
-		S.patch("air-gas", at + Vector2(10.0 * u, -26.0 - 32.0 * u), Vector2(z * 1.6, z), Color(B.hh(n, 87.0), 0.25 + 0.75 * u, 0.0, 0.9), 0, at.y + 2.0)
+		S.patch("air-gas", at + Vector2(10.0 * u, -26.0 - 32.0 * u), Vector2(z * (2.0 - 0.7 * u), z * (1.0 + 0.7 * u)), Color(B.hh(n, 87.0), 0.55 + 0.45 * u, 0.0, 0.9), 0, at.y + 2.0)
 
 
 ## THE AVALANCHE: its field, and its wave in pieces from side to side, each at its own depth. `up`: how high its head stands (0 to 1); before it comes over the rim it stands there.
