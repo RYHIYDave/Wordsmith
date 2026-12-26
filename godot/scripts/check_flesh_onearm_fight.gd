@@ -316,8 +316,93 @@ func _frame() -> void:
 		_in_vain = maxf(_in_vain, _vain)
 	elif ai.act != null or h.world.distance_to(boss.world) < 3.6:
 		_vain = 0.0
+	if M._arg("anywhere") != "" and _woke > 0:
+		_anywhere(ai)
+	if M._arg("spots") != "" and ai.phase == 1 and not _spotted:
+		_spots(ai)
 	if M._arg("where") != "" and _n % int(M._arg("where")) == 0:
 		print("ONEARM WHERE %.1f act %d, he %s looks %s, %s %.2f, cd %.2f, sees %s, bodies %d, great %s; the hero %s, %.1f tiles, far for %.1f" % [now, ai.phase, (boss.world - ai.hall).snapped(Vector2(0.1, 0.1)), ai.w8.snapped(Vector2(0.1, 0.1)), ai.act["id"] if ai.act != null else ai.gait, ai.at_, boss._cd, boss.sees_hero(h), ai.bodies.size(), ai.great, (h.world - ai.hall).snapped(Vector2(0.1, 0.1)), h.world.distance_to(boss.world), ai.far_for])
+
+
+## WHERE HE COULD BE SHUT IN (`--spots=1`): the hall from above, at each half tile how many of his eight ways are open to him, by his own rule for going: `#` he cannot stand there, `0` none is.
+var _spotted := false
+func _spots(ai) -> void:
+	_spotted = true
+	for phase in [1, 2]:
+		var far: float = 2.6 if phase == 2 else 1.6
+		var none := 0
+		for y in range(-28, 28):
+			var row := ""
+			for x in range(-30, 30):
+				var p: Vector2 = ai.hall + Vector2(x, y) * 0.5
+				if not M._monsters.clear(p.x, p.y, 0.42):
+					row += "#"
+					continue
+				var n := 0
+				for i in 8:
+					var w := Vector2.from_angle(i * PI / 4.0) * far
+					if M._monsters.clear(p.x + w.x, p.y + w.y, 0.41) and M._monsters.clear(p.x + w.x * 0.5, p.y + w.y * 0.5, 0.41):
+						n += 1
+				row += str(n)
+				none += 1 if n == 0 else 0
+			print("SPOTS act %d %5.1f %s" % [phase, y * 0.5, row])
+		print("SPOTS act %d: %d places with no way out" % [phase, none])
+
+
+## DOES HE COME TO GRIPS WITH HIM WHEREVER THE TWO STAND? (`--anywhere=1`, with `--hold=1` or `--hold=2`: he is put down anywhere he may stand, the hero anywhere else, and stays there; as soon as something of
+## his has come, or fifteen seconds without, both are put down anew. What is told: how long it took.)
+var _there := []
+func _anywhere(ai) -> void:
+	h.world = _there[1] if not _there.is_empty() else h.world
+	# (`--one=1`: only once he stands on the one hand)
+	if ai.phase < int(M._arg("hold")) or ai.phase > 2 or ai.under or M._arg("one") != "" and not ai.on_one():
+		return
+	var id: String = "" if ai.act == null else str(ai.act["id"])
+	if not _there.is_empty() and _there[3] < 0.0 and (id in ANSWER or ai.ribs.any(func(q): return q["state"] == "fly")):
+		_there[3] = ai._clock - _there[2]
+		print("ANYWHERE act %d %5.1f s %s: he %s, the hero %s, %.1f tiles, %d dead" % [ai.phase, _there[3], id, (_there[0] - ai.hall).snapped(Vector2(0.01, 0.01)), (_there[1] - ai.hall).snapped(Vector2(0.01, 0.01)), _there[0].distance_to(_there[1]), ai.bodies.size()])
+	_on_the_spot(ai)
+	if ai.act == null and not M._monsters.clear(boss.world.x, boss.world.y, 0.3):
+		print("ANYWHERE act %d HE STANDS IN A WALL at %s, %s; put down at %s" % [ai.phase, (boss.world - ai.hall).snapped(Vector2(0.01, 0.01)), ai.gait, (_there[0] - ai.hall).snapped(Vector2(0.01, 0.01)) if not _there.is_empty() else "-"])
+	if ai.act != null or not _there.is_empty() and _there[3] < 0.0 and ai._clock - _there[2] < 15.0:
+		return
+	if not _there.is_empty() and _there[3] < 0.0:
+		print("ANYWHERE act %d NOTHING in 15 s: he %s, now %s, %s; the hero %s, %.1f tiles, sees %s, %d dead" % [ai.phase, (_there[0] - ai.hall).snapped(Vector2(0.01, 0.01)), (boss.world - ai.hall).snapped(Vector2(0.01, 0.01)), ai.gait, (_there[1] - ai.hall).snapped(Vector2(0.01, 0.01)), _there[0].distance_to(_there[1]), boss.sees_hero(h), ai.bodies.size()])
+	var L := [Vector2.INF, Vector2.INF]
+	for tries in 900:
+		var p: Vector2 = ai.hall + Vector2(randf_range(-13.9, 13.9), randf_range(-13.4, 12.9))
+		if L[0] == Vector2.INF:
+			if M._monsters.clear(p.x, p.y, 0.42):
+				L[0] = p
+		elif M._monsters.clear(p.x, p.y, 0.45) and p.distance_to(L[0]) > (9.5 if M._arg("anywhere") == "far" else 1.5) and p.distance_to(L[0]) < 15.0:
+			L[1] = p
+			break
+	# (`--anywhere=-11.46,5.16,1.97,0.55`: only there)
+	if str(M._arg("anywhere")).contains(","):
+		var q: PackedFloat64Array = str(M._arg("anywhere")).split_floats(",")
+		L = [ai.hall + Vector2(q[0], q[1]), ai.hall + Vector2(q[2], q[3])]
+	if L[1] == Vector2.INF:
+		return
+	boss.world = L[0]
+	h.world = L[1]
+	_there = [L[0], L[1], ai._clock, -1.0]
+	ai._acted = ai._clock
+	ai._rest(boss, 0.0, Vector2.from_angle(randf() * TAU))
+
+
+## (walking, and not getting on for a second: what holds him?)
+var _tread := [Vector2.INF, 0.0]
+func _on_the_spot(ai) -> void:
+	var p: Vector2 = boss.world
+	if ai.act != null or not str(ai.gait).begins_with("walk") or p.distance_to(_tread[0]) > 0.15:
+		_tread = [p, ai._clock]
+		return
+	if ai._clock - _tread[1] < 1.0:
+		return
+	_tread[1] = ai._clock + 60.0
+	var R: Array = load("res://scripts/flesh_onearm.gd").move(ai.gait)["root"]
+	var to: Vector2 = ai.on_floor(float(R[ai.pic][0]), float(R[ai.pic][1]))
+	print("ANYWHERE act %d HE TREADS ON THE SPOT at %s, %s %.2f, looks %s; he would go to %s; free here %s, there %s, on by so much %s; floor from %s, last %s; put down %.1f s ago" % [ai.phase, p - ai.hall, ai.gait, ai.at_, ai.w8, to - ai.hall, M._monsters.clear(p.x, p.y, 0.42), M._monsters.clear(to.x, to.y, 0.42), [0.02, 0.05, 0.1, 0.2, 0.4, 0.8].map(func(k): return M._monsters.clear(p.x + ai.w8.x * k, p.y + ai.w8.y * k, 0.42)), ai.org - ai.hall, R.back(), ai._clock - _there[2]])
 
 
 # --- what a player sees of it ---------------------------------------------------------------------------------------------------------------------------------------------------------
