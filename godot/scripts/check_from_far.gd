@@ -6,6 +6,7 @@
 ##   `--what=film`  one fight from the entrance to two seconds after the end (tools/clean_film.sh <boss>-far)
 ##   `--hold=0.45`  (the Scraper) his life stays at so much of it: what he does only then, often enough to count
 ##   `--pulls=1`    (the Crier) so many of his carpets are pulled from under him; without it every other one, by chance
+##   `--alone=scraper|quill`  (floor 13) the other one falls at once and this one's life stays at half: its wild end, minutes of it
 ##   `--signs=1`    besides: a picture of every move that strikes a place, at half its warning (<shots>/sign_<move>.png, the first of each)
 ## THE HERO WHO KEEPS AWAY (`_away`): six to eight tiles from whoever is nearest; he stands and shoots while there is room, goes when they come, round the hall and not into its corners; what is
 ## marked he leaves as check_boss_profile.gd's good player does (he sees it `--react` seconds after it shows), at a walk or with his roll.
@@ -169,8 +170,19 @@ func _watch() -> void:
 	var dt: float = M.get_process_delta_time()
 	_clock += dt
 	var them := _them()
+	# (a word that fell with the first of two is not pressed on him in the middle of the fight: the page with his gear would stop everything)
+	M.loot.offer = ""
 	if them.is_empty() or h.scene_on:
 		return
+	# (`--alone=scraper|quill`: the other of floor 13's two falls at once, and this one's life stays at half: its wild end, minutes of it)
+	if M._arg("alone") != "" and _clock > 1.5:
+		for m in them:
+			if m.kind == M._arg("alone"):
+				m.life = m.max_life * 0.5
+			elif m.h2 != null and m.h2.life_floor(m) <= 0.0:
+				m.life = 1.0
+				m.hurt(9999.0)
+	_stands_still(them, dt)
 	# (what reached him and slipped off him by his own luck: his dodge, his block)
 	for lb in (h.blow_log if h.blow_log != null else []):
 		var by = lb.get("by")
@@ -225,6 +237,23 @@ func _watch() -> void:
 	if _hero_was != Vector2.INF and h.auto_dir != Vector2.ZERO and h._act != "lunge":
 		_pace.append(h.world.distance_to(_hero_was) / maxf(dt, 0.001))
 	_hero_was = h.world
+
+
+## A fight that stands still: nothing new told for so long: said once, with all that could hold it.
+var _told_n := 0
+var _told_t := 0.0
+func _stands_still(them: Array, dt: float) -> void:
+	var D = them[0].h2.get("duet") if them[0].h2 != null else null
+	if D == null:
+		return
+	if D.told.size() != _told_n:
+		_told_n = D.told.size()
+		_told_t = 0.0
+	var was := _told_t
+	_told_t += dt
+	if was < 14.0 and _told_t >= 14.0:
+		print("FROMFAR STANDS STILL since %.1f s: at '%s' '%s' %.2f (t %.2f, quiet %.2f, alone %s); the hero at %s, alive %s, life %.0f of %.0f, scene %s; %s" % [_clock - 14.0, D.at, D.ph, D.pt, D.t, D.quiet, D.alone, (h.world - _hall()).snapped(Vector2(0.1, 0.1)), h.alive, h.life, h.max_life, h.scene_on,
+			"stopped by a page: %s; " % M.get_tree().paused + "; ".join(them.map(func(m): return "%s at %s state %s life %.0f waits %s frozen %.1f stun %.1f reel %.1f bound %.1f high %.0f gone %s sees %s" % [m.kind, (m.world - _hall()).snapped(Vector2(0.1, 0.1)), m.state, m.life, m.waits, m.frozen_t, m.stun_t, m.stagger_t, m.bind_t, m.h2.high, m.h2.gone, m.mgr.sees(m.world, h.world)]))])
 
 
 func _near_of(them: Array) -> float:

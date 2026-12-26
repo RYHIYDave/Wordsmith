@@ -223,6 +223,16 @@ func jumps(p: Vector2, r: float) -> void:
 				b.hops()
 
 
+## She has come down at `p`, beak first: what stands within `r` flies; nothing else is stirred.
+func breaks(p: Vector2, r: float) -> void:
+	for L in lines:
+		if L["whole"] and Geometry2D.get_closest_point_to_segment(p, L["a"], L["b"]).distance_to(p) < r * 0.5:
+			_tear(L, ((L["a"] as Vector2).lerp(L["b"], 0.5) - p).normalized())
+	for b in baskets:
+		if is_instance_valid(b) and b.whole and b.world.distance_to(p) < r:
+			b.bursts((b.world - p).normalized())
+
+
 func jolt() -> float:
 	return _jolt
 

@@ -45,16 +45,16 @@ const OPEN := {"stuckin": 1.15, "back": 1.3, "stuck": 1.3, "tug": 1.5, "crater":
 const SNAP := {"long": 1.5, "lock": 0.52, "go": 0.7, "hit": 0.8, "lunge": 2.5}
 const SMASH := {"half": 1.45, "long": 2.5, "shows": 0.25, "lock": 0.72, "go": 0.95, "hit": 1.05, "out": 1.98}
 const SMASH3 := {"long": 4.0, "hits": [0.95, 1.65, 2.35], "out": 3.28}
-const WAVE := {"from": 3.3, "far": 7.4, "pace": 13.0, "half": 0.8, "wide": 1.4, "turn": 0.46}
+const WAVE := {"from": 3.3, "far": 7.4, "pace": 13.0, "half": 0.8, "wide": 1.8, "turn": 0.46}
 const SHOT := {"turn": 0.34, "coil": 1.05, "lock": 0.80, "shows": 0.36, "again": 0.42, "pace": 24.0, "half": 1.2, "crash": 0.62, "back": 2.0, "right": 0.66}
 const TAIL := 3.2
 const STABS := {"first": 0.68, "long": 1.84, "from": [0.0, 0.667, 1.167], "go": [0.5, 1.0, 1.63], "hit": [0.567, 1.067, 1.7], "stuck": 1.8, "pop": 0.7}
 const STAB_AT := 122.0 / 39.19
-const DIVE := {"r": 1.8, "led": 0.32, "rise": 0.62, "off": 0.4, "up": 0.42, "sky": 1.6, "still": 0.35, "fall": 0.15, "strike": 1.3, "behind": 2.5}
+const DIVE := {"r": 2.5, "led": 0.05, "rise": 0.62, "off": 0.4, "up": 0.42, "sky": 1.6, "still": 0.35, "fall": 0.15, "strike": 1.3, "behind": 2.5}
 const DIVE_TIP := 25.0
 const WIND := {"beat": 0.95, "hit": 0.62, "beats": 3, "push": 1.2}
 const CREEP := {"from": 6.0, "pace": 4.8, "secs": 1.5, "grab": 0.62, "hit": 0.2, "lift": 0.6, "shown": 1.6, "run": 9.5, "tug": 3.0, "free": 0.7, "hurl": 0.9, "go": 0.4}
-const DROP := {"r": 3.0, "led": 0.26, "fetch": 0.75, "heave": 1.0, "up": 0.7, "sky": 2.2, "still": 0.45, "fall": 0.15, "crater": 2.5}
+const DROP := {"r": 3.3, "led": 0.14, "fetch": 0.75, "heave": 1.0, "up": 0.7, "sky": 2.2, "still": 0.45, "fall": 0.15, "crater": 2.5}
 const SKY := 250.0
 const GRIEF := 2.7
 const LOOK := 1.0
@@ -861,7 +861,8 @@ func _s_snap(dt: float) -> void:
 			# (he comes on, till he has him at the end of his lunge)
 			var to: Vector2 = hero.world - m.world
 			var d := to.length()
-			if d < 6.3 and d > 3.4 and m.sees_hero(hero) and pt > 0.12:
+			# (one who runs from him: only from where it still reaches him)
+			if d < minf(6.3, 8.6 - 0.8 * _him_goes.dot(to / maxf(d, 0.01))) and d > 3.4 and m.sees_hero(hero) and pt > 0.12:
 				_u = axis(to)
 				_ph("do")
 			elif pt > 1.5:
@@ -940,7 +941,7 @@ func _smash_lands(m, u: Vector2, big: bool) -> void:
 	_scar("smash", box(_o, u, 1.9, 4.9, 1.45), 1.5 if big else 0.6, 3.5, 13.0, 10.0, 0.036)
 	Burst.stones(mgr.stands, c, 14, 3.0, 290.0, 1.25)
 	Burst.dust(mgr.stands, c, 2.6, 20)
-	yard.jumps(c, 0.0)
+	yard.jumps(c, 1.7)
 	_uses("smash")
 	_uses("waves")
 	for w in _v_waves(_o, u):
@@ -1330,22 +1331,31 @@ static func crane_shade(p: Vector2, u: Vector2, s: float, flap := 1.0) -> Array:
 		at_.call([[0.6, 0.12], [1.7, 0.09], [1.95, 0.15], [2.15, 0.1], [3.1, 0.0], [2.15, -0.1], [1.95, -0.15], [1.7, -0.09], [0.6, -0.12]]), at_.call([[-1.0, 0.16], [-2.3, 0.13], [-2.3, 0.04], [-1.0, 0.03]]), at_.call([[-1.0, -0.03], [-2.3, -0.04], [-2.3, -0.13], [-1.0, -0.16]])]
 
 
-## HIS from above, her wings over him.
+## HIS from above: head, back, the tail in joints with its fan of five, the two claws open (the crusher on his right), legs and feelers.
+const FROM_ABOVE := {
+	"half": [[1.75, 0.0], [1.3, 0.16], [1.15, 0.36], [0.6, 0.66], [-0.2, 0.74], [-0.95, 0.66], [-1.02, 0.8], [-1.36, 0.6], [-1.42, 0.72], [-1.76, 0.52], [-1.82, 0.63], [-2.14, 0.45], [-2.2, 0.55], [-2.5, 0.38], [-2.62, 0.55],
+		[-2.85, 1.12], [-3.3, 1.32], [-3.52, 1.0], [-3.3, 0.72], [-3.72, 0.86], [-4.02, 0.52], [-3.6, 0.3], [-4.05, 0.3], [-4.2, 0.0]],
+	"crusher": [[0.75, -0.45], [1.1, -1.05], [1.55, -1.5], [2.0, -1.98], [2.7, -2.2], [3.4, -2.1], [4.05, -1.62], [4.2, -1.3], [3.5, -1.5], [3.02, -1.42], [3.35, -1.12], [3.95, -0.92], [3.6, -0.66], [2.95, -0.62], [2.35, -0.78],
+		[1.95, -1.02], [1.6, -0.85], [1.25, -0.42]],
+	"cutter": [[0.75, 0.45], [1.05, 1.05], [1.5, 1.55], [2.05, 1.95], [2.8, 2.1], [3.7, 1.95], [4.65, 1.4], [3.9, 1.55], [3.15, 1.5], [3.6, 1.2], [4.35, 0.92], [3.7, 0.82], [2.95, 0.9], [2.3, 0.95], [1.9, 1.05], [1.55, 0.8], [1.25, 0.42]],
+	"feeler": [[1.45, 0.12], [2.3, 0.36], [3.4, 0.46], [4.7, 0.34], [3.4, 0.36], [2.3, 0.25], [1.5, 0.03]],
+}
+
 static func lobster_shade(p: Vector2, u: Vector2, s: float) -> Array:
 	var l := left(u)
-	var at_ := func(q: Array) -> PackedVector2Array:
+	var at_ := func(q: Array, e := 1.0) -> PackedVector2Array:
 		var P := PackedVector2Array()
 		for v in q:
-			P.append(p + (u * float(v[0]) + l * float(v[1])) * s)
+			P.append(p + (u * float(v[0]) + l * float(v[1]) * e) * s)
 		return P
-	var out: Array = [at_.call([[1.5, 0.0], [1.1, 0.35], [0.5, 0.68], [-0.9, 0.66], [-1.9, 0.5], [-2.8, 0.34], [-2.9, 0.7], [-3.6, 0.62], [-3.8, 0.0], [-3.6, -0.62], [-2.9, -0.7], [-2.8, -0.34], [-1.9, -0.5], [-0.9, -0.66], [0.5, -0.68], [1.1, -0.35]]),
-		at_.call([[0.9, 0.5], [1.7, 1.25], [2.5, 1.5], [3.3, 1.35], [4.3, 0.95], [3.4, 1.0], [3.9, 0.7], [2.9, 0.85], [2.2, 0.85], [1.4, 0.3]]),
-		at_.call([[0.9, -0.5], [1.6, -1.35], [2.3, -1.85], [3.1, -1.75], [3.75, -1.2], [3.0, -1.2], [3.5, -0.75], [2.6, -0.65], [2.0, -0.8], [1.4, -0.3]])]
+	var other: Array = FROM_ABOVE["half"].slice(1, -1).map(func(v): return [v[0], -float(v[1])])
+	other.reverse()
+	var out: Array = [at_.call(FROM_ABOVE["half"] + other), at_.call(FROM_ABOVE["crusher"]), at_.call(FROM_ABOVE["cutter"]), at_.call(FROM_ABOVE["feeler"]), at_.call(FROM_ABOVE["feeler"], -1.0)]
 	for i in 4:
+		var x := 0.45 - 0.42 * i
+		var sp := 0.55 - 0.42 * i
 		for e in [1.0, -1.0]:
-			var x := 0.7 - 0.42 * i
-			var sp := 0.5 - 0.35 * i
-			out.append(at_.call([[x + 0.06, 0.5 * e], [x + sp * 0.5 + 0.06, 1.05 * e], [x + sp, 1.5 * e], [x + sp * 0.5 - 0.06, 1.0 * e], [x - 0.08, 0.5 * e]]))
+			out.append(at_.call([[x + 0.1, 0.5], [x + sp * 0.55 + 0.1, 1.12], [x + sp * 0.95, 1.72], [x + sp * 0.55 - 0.07, 1.02], [x - 0.1, 0.5]], e))
 	return out
 
 
@@ -1428,10 +1438,11 @@ func _dives(dt: float, times: int) -> void:
 				_sound("dive")
 				hero.kick(8.0)
 				_hold(0.07)
-				Burst.stones(mgr.stands, _o, 13, 2.9, 270.0, 1.1)
-				Burst.dust(mgr.stands, _o, 2.6, 22)
+				Burst.stones(mgr.stands, _o, 16, 3.4, 270.0, 1.1)
+				Burst.dust(mgr.stands, _o, 3.0, 24)
 				Burst.feathers(mgr.stands, _o, 60.0, 5)
-				_scar("star", disc(_o, 1.7), 1.1, 2.5, 11.0, 10.0, 0.036)
+				_scar("star", disc(_o, S["r"] - 0.1), 1.1, 2.5, 11.0, 10.0, 0.036)
+				yard.breaks(_o, S["r"] - 0.3)
 				yard.wind((yard.blow if yard.blow != Vector2.ZERO else Vector2(0.7, -0.7)), 0.35)
 				_strikes(m, "dive", disc(_o, S["r"]), "dive", 1.5, _o - _u * 0.2)
 				_ph("struck" if _n >= times else "again")
@@ -2096,10 +2107,10 @@ func _s_drop(dt: float) -> void:
 				_hold(0.1)
 				Burst.stones(mgr.stands, _o, 22, 3.6, 360.0, 1.4)
 				Burst.dust(mgr.stands, _o, 3.6, 30)
-				_scar("crater", disc(_o, 3.05), float(S["crater"]) - 0.3, 4.5, 15.0, 10.0, 0.038)
-				yard.jumps(_o, 2.4)
+				_scar("crater", disc(_o, S["r"]), float(S["crater"]) - 0.3, 4.5, 15.0, 10.0, 0.038)
+				yard.jumps(_o, S["r"] - 0.4)
 				if _strikes(sa, "drop", disc(_o, DROP["r"]), "drop", 0.0, _o):
-					_thrown_out(_o, 3.9)
+					_thrown_out(_o, S["r"] + 0.9)
 				ql.world = _o
 				_ph("crater")
 		"crater":
