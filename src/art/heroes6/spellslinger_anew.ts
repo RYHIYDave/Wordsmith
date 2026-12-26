@@ -31,7 +31,6 @@ const BONE = ramp7('#2c243a', '#554a52', '#8b7d6c', '#b8aa8a', '#dcd0b0', '#f4ec
 const SKIN = ramp7('#33183a', '#5e3048', '#935258', '#c07c70', '#e2a68c', '#f8ccac', '#ffe8d2');
 const HAIR = ramp7('#2a2440', '#565068', '#8a8692', '#b8b5b8', '#dcdad6', '#f2f0ea', '#ffffff');
 const SILVER = ramp7('#16183a', '#2c3458', '#4c5a82', '#7486ac', '#a2b4d0', '#d2e0ee', '#ffffff');
-const STONE = ramp7('#0c1a34', '#12304e', '#1a4a6a', '#26688a', '#4a94ae', '#a4d4dc', '#ffffff');
 const LIGHT = ramp7('#0a3450', '#0f5f7c', '#1c86a4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
 const INK7 = ramp7(...Array.from({ length: 7 }, () => '#0c0a1e'));
 
@@ -71,8 +70,6 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
   const iron = b.stuff({ ramp: SILVER, gain: 1.1, lift: -0.12, steps: [2, 2, 2, 3, 3, 4, 4], takes: 0 });
   const tash = b.stuff({ ramp: HAIR, gain: 1.1, lift: 0.1, steps: [3, 3, 3, 3, 4, 5, 5], least: 3, bold: 1.2, takes: 0 });
   const silver = b.stuff({ ramp: SILVER, gain: 1.4, lift: 0.06, steps: [1, 1, 2, 3, 4, 5, 6], whole: 3, seam: 0.4, takes: 0 });
-  const moon = b.stuff({ ramp: SILVER, gain: 1.0, lift: 0.0, steps: [1, 1, 1, 2, 2, 2, 3], least: 1, takes: 0 });
-  const stone = b.stuff({ ramp: STONE, gain: 1.2, lift: 0.0, steps: [2, 2, 3, 3, 4, 4, 5], bold: 1.6, takes: 0 });
   const thread = b.stuff({ ramp: THREAD, gain: 1.2, lift: 0.04, steps: [1, 2, 2, 3, 4, 4, 5], whole: 4, bold: 1.3, takes: 0 });
   const light = b.stuff({ ramp: LIGHT, gain: 1.3, lift: 0.06, steps: [2, 2, 3, 3, 4, 4, 5], takes: 0, glows: true, bold: 1.3 });
   const hem = b.stuff({ ramp: LIGHT, gain: 0.8, lift: 0.15, steps: [3, 3, 3, 3, 4, 4, 4], whole: 6, takes: 0, glows: true, bold: 1.4 });
@@ -160,11 +157,8 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
     const all = (i: number, out: number): V3[] => FALL.map(([a, o]) => spot(i, a, out + o * clamp((4.5 - ROW[i][0]) / 11)));
     b.loft('poncho', wool, [0, 1, 2, 3, 4].map((i) => all(i, 0)));
     b.loft('trim', thread, [all(4, 0.12), all(5, 0.12)], { back: lining });
-    // (his amulet lies on it, `x` across his breast, `u` up it: a crescent of dark old silver, its horns nearly closed round a dull stone; never pale, or it is a mouth, or an eye)
-    const M = (x: number, u: number): V3 => { let i = 1; while (i < 4 && ROW[i + 1][0] > u) i++; const a = (x / 8) / D, k = (ROW[i][0] - u) / (ROW[i][0] - ROW[i + 1][0]); return lerp3(spot(i, a, 0.75), spot(i + 1, a, 0.75), k); };
-    const horn = (deg: number, r: number): V3 => M(Math.sin(deg * D) * r, -2.0 - Math.cos(deg * D) * r), A = [-150, -100, -50, 0, 50, 100, 150], W = [0.4, 0.8, 1.0, 1.1, 1.0, 0.8, 0.4];
-    for (let i = 0; i < 6; i++) b.quad('moon', moon, horn(A[i], 2.0), horn(A[i + 1], 2.0), horn(A[i + 1], 2.0 - W[i + 1]), horn(A[i], 2.0 - W[i]), i < 3 ? 0.1 : -0.12);
-    b.quad('moon', stone, horn(-135, 1.15), horn(-45, 1.15), horn(45, 1.15), horn(135, 1.15));
+    // (his amulet of December is left off: at this size any small dark thing there, under his face, is a second mouth, a bowl or an eye. It was tried as a crescent and as a plain pin; the cloth alone
+    // is best, and his face the one drawn thing in it)
     // (over each arm it lies double: a fold that runs from the neck over the shoulder, its edge clear of the cloth under it, before him and behind him)
     for (const [S, sg] of [['L', 1], ['R', -1]] as const) {
       const lay = (i: number, out: number): V3[] => { const v = clamp((5.8 - ROW[i][0]) / 13.3), a0 = 72 - 12 * v, a1 = 112 + 16 * v, k0 = [0, 0.12, 0.8, 1, 1, 1][i], r = [0, 0.3, 0.68, 1].map((k, n) => spot(i, sg * (a0 + (a1 - a0) * k), out + [1.5, 0.9, 0.9, 1.5][n] * k0)); return sg > 0 ? r : r.reverse(); };
@@ -244,14 +238,16 @@ function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V
 
 /**
  * HIS FACE, DRAWN: at this size a face is a handful of dots, so each side it is seen from has a drawing of its own (as the Cleric's head is one of eight), by how far round he is turned from who
- * looks on, degrees. 1 to 6: his skin's tones, 6 the old scar down his right cheek and the lit edge of his nose; W w g: his white brows and moustache in three lights; K: his eyes.
+ * looks on, degrees. 1 to 6: his skin's tones, 6 the old scar down his right cheek and the lit edge of his nose; W w g: his white brows and moustache in three lights.
+ * HIS EYES (K, s): the brim's shade lies over brow and eyes in one band (it begins two rows above his brows, for when he lifts his head); each eye is a short dark line with one dot of steel in it,
+ * the heavy white brow right down on it. Never a white dot beside a dark one: that is an eye wide open, an owl's. His mouth is shut.
  */
 const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
-  '-45': { x: -5, y: -3, rows: ['.....22.', '..WW22W.', '33gK34K.', '4564463.', '4565356.', '4553WWw.', '.44W31g.', '..4W443.', '..3w33..', '...w....', '...g....', '...g....'] },
-  '0': { x: -3, y: -3, rows: ['22222222', '.WW22WW.', '3gK43Kg2', '46354333', '.656343.', '.4WWww3.', '.W411gw.', '.W5543g.', '.w4433g.', '.w....g.', '.g....g.'] },
-  '-90': { x: -2, y: -1, rows: ['..WW.', '.3K45', '34356', '44433', '344Ww', '33wW.', '.23w.', '..3w.', '...g.', '...g.'] },
-  '45': { x: -2, y: -3, rows: ['.222...', '.W2WW33', '.K5Kg33', '.464554', '6535554', '4WWW443', 'w41W543', 'g.5W43.', 'g..W3..', '...w...', '...g...'] },
-  '90': { x: -2, y: -1, rows: ['.WW33', '5K344', '64553', '5W354', 'WW543', 'Ww443', '.w332', '.w...', '.g...'] },
+  '-45': { x: -5, y: -5, rows: ['11111111', '11111111', '.....11.', '..www1w.', '23KsK2K.', '4322242.', '4565356.', '4553WWw.', '.44W43g.', '..4W443.', '..3w33..', '...w....', '...g....', '...g....'] },
+  '0': { x: -3, y: -5, rows: ['11111111', '11111111', '11111111', 'wwg11wwg', 'KsK12KsK', '22232222', '.656343.', '.4WWww3.', '.W433gw.', '.W5543g.', '.w4433g.', '.w....g.', '.g....g.'] },
+  '-90': { x: -2, y: -3, rows: ['11111', '11111', '...w.', '.KKs3', '33354', '44433', '344Ww', '33wW.', '.23w.', '..3w.', '...g.', '...g.'] },
+  '45': { x: -2, y: -5, rows: ['1111111', '1111111', '1111...', '.w1wwg1', '.K2KsK2', '.243222', '6535554', '4WWW443', 'w43W543', 'g.5W43.', 'g..W3..', '...w...', '...g...'] },
+  '90': { x: -2, y: -3, rows: ['11111', '11111', '.www1', '3KsK2', '53222', '5W354', 'WW543', 'Ww443', '.w332', '.w...', '.g...'] },
 };
 /** HIS HEAD: a long gaunt face in the shade of the brim, white brows, a long white moustache that hangs past his chin, an old scar; the wide black hat, its right side pinned up. */
 function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs): void {
@@ -283,7 +279,7 @@ function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs): void {
   {
     const at = H(0.88, 0, -0.2), turn = Math.round(Math.atan2(dot(st.eye, fl), dot(st.eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
     map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
-      const [stuff, tone] = ch === 'K' ? [m.ink, 0] : ch === 'W' ? [m.white, 5] : ch === 'w' ? [m.white, 4] : ch === 'g' ? [m.white, 3] : [m.mark, Number(ch)];
+      const [stuff, tone] = ch === 'K' ? [m.ink, 0] : ch === 's' ? [m.silver, 3] : ch === 'W' ? [m.white, 5] : ch === 'w' ? [m.white, 4] : ch === 'g' ? [m.white, 3] : [m.mark, Number(ch)];
       if (ch !== '.') b.dot(at, stuff, tone, 'face', map.x + x, map.y + y, 4);
     }));
   }

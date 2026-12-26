@@ -1,7 +1,7 @@
-# THE GUNSLINGER IN THE PAINT OF THE OTHER FOUR, the pages: he alone, cut out; before and after; in the row; the numbers.
+# THE GUNSLINGER IN THE PAINT OF THE OTHER FOUR, the pages: he alone, cut out; his four sides; before and after; in the row, from three sides; the numbers.
 #   python3 tools/heroes6_spellslinger_anew_page.py <the folder tools/heroes6_spellslinger_anew.ts wrote> <out dir>
 # THE NUMBERS are counted as the brief counted them: whole dots only (his faint edge left out), a patch is dots of one colour that touch side by side. The four are read out of their baked sheets,
-# as the game shows them (standing, picture 0, side 0 and side 1).
+# as the game shows them (standing, picture 0; side 0 is the front, 1 the back, 2 straight ahead). Counted: front and back.
 import json, sys
 import numpy as np
 from PIL import Image
@@ -62,8 +62,9 @@ def page(rows, k, bg, f, gap, foot=3):
     P.convert('RGB').save(f, quality=95, subsampling=0); print(f, P.size)
 
 page([[cut(was[s]), cut(now[s])] for s in ('front', 'back')], 8, (0x2a, 0x28, 0x30), f'{out}/before_and_after.jpg', 12)
-four = [[Image.fromarray(baked(n, s)) for _, n in FOUR] for s in (0, 1)]
-page([[cut(i) for i in four[n]] + [cut(now[s])] for n, s in enumerate(('front', 'back'))], 6, (0x64, 0x5a, 0x60), f'{out}/in_the_row.jpg', 9)
+page([[cut(now[s]) for s in ('front', 'back', 'toward', 'side')]], 7, (0x64, 0x5a, 0x60), f'{out}/four.jpg', 10, 4)
+four = [[Image.fromarray(baked(n, s)) for _, n in FOUR] for s in (0, 1, 2)]
+page([[cut(i) for i in four[n]] + [cut(now[s])] for n, s in enumerate(('front', 'back', 'toward'))], 6, (0x64, 0x5a, 0x60), f'{out}/in_the_row.jpg', 9)
 
 rows = [(n, count(np.array(four[0][i])), count(np.array(four[1][i]))) for i, (n, _) in enumerate(FOUR)]
 rows += [(n, count(np.array(d['front'])), count(np.array(d['back']))) for n, d in (('Gunslinger, as he was', was), ('GUNSLINGER, NOW', now))]
