@@ -1,150 +1,65 @@
-## THE MIST ON THE MIST WOLF'S LAKE (snow/wolf_lake.gd), as his drawn page has it (docs/audit/2026-12-23/wolf-fight/fight_drawn.png, its first picture): FIVE BANKS that lie on
-## the ice, knee-deep, each with a shape and an end (src/art/wolf_mist.ts paints how high each stands; tools/wolf_mist_bake.ts). Nothing of it lies over the whole picture.
-##   ITS COST: a dot of it is asked for only where mist can be (each row's boxes, and how high it stands near there: both baked): what one sees is the same as if all were asked.
-##   IN WHOLE DOTS, laid in his page's own steps, six dots high: along each step's upper left edge the moon, its flat top, its darker face. PALER THAN THE ICE, always: its own shade is as light
-##   as the lightest ice (as dark as its floor it is a ledge of rock); he is black before it. Its foot thins out over the ice in a few see-through strips, broken.
-##   AND IT CREEPS: its rims roll slowly along the wind, also where the bank stays (what does not move is stone).
-##   IT MOVES SLOWLY AND AS ONE MASS (`Bank`): each has its place on the lake and drifts about it, out of the hero's way; it may be called (`call_to`): that is how it says that the wolf
-##   is in it. It parts round legs and round stones (`part`), and a blow cuts a lane into it that closes again (`lane`: every blow of the hero's comes here by way of `live`,
-##   act1/wolf_ground.gd). Round the hero it is always open: it never stands between him and us.
-##   EACH BANK IS CUT INTO ROWS, sixteen dots deep, each a node of its own among what stands: who walks through it is in it, not before it and not behind it.
+## THE MIST ON THE MIST WOLF'S LAKE (snow/wolf_lake.gd): FIVE BANKS of it, low on the ice, each a handful of LONG TORN TONGUES (src/art/wolf_mist.ts paints them; tools/wolf_mist_bake.ts),
+## all drawn out the same way by one slow wind, ice showing between them. Nothing of it lies over the whole picture: about a seventh of it in the quiet moments, a quarter at the most.
+##   PALER THAN ANYTHING BUT THE MOON, in three clear steps, by how thick it is: a veil through which one sees the ice, a paler one, white. Never a step, a dark underside, a line round it: so it
+##   was before, and read as ledges of slate. When a cloud goes before the moon and all the lake goes dark it stays pale: white mist closes round the hero, eyes burning in it.
+##   IT CREEPS: each tongue goes down the wind (`LEAN`), some dots a second; it gathers behind, thins out before, and comes again behind: the bank stays, its mist goes through it.
+##   IT MOVES AS ONE MASS (`Bank`): each has its place on the lake and drifts about it, out of the hero's way; it may be called (`call_to`): that is how it says that the wolf is in it: then it is
+##   thick, its tongues closer and higher. It parts round legs and round stones (`part`), and a blow cuts a lane into it that closes again (`lane`: every blow of the hero's comes here by way of
+##   `live`, act1/wolf_ground.gd); where it is cut it goes from its thin places in. Round the hero it is always open: it never stands between him and us.
+##   EACH TONGUE IS A NODE OF ITS OWN among what stands, on its own line on the ice: who walks through a bank is in it, not before it and not behind it.
 extends "res://scripts/act1/wolf_ground.gd"
 
 const SHEET := "res://assets/wolf_lake/mist.png"
-const HALF := 8.0
 ## Where the five lie, dots from the lake's middle, and which of the six each is.
 const PLACES := [[Vector2(-392, -46), 0], [Vector2(262, -118), 1], [Vector2(436, 34), 4], [Vector2(-300, 128), 2], [Vector2(196, 150), 3]]
 ## How near a bank comes to the hero of itself, tiles.
 const OFF := 4.3
 
+## How far a tongue goes from where it gathers to where it is gone (half of it, dots); how much of the thickest of it there is in a bank that is not called.
+const REACH := 100.0
+const HAVE := 0.93
+
 const CODE_ := """
 shader_type canvas_item;
 render_mode unshaded;
-uniform sampler2D banks : filter_nearest, repeat_disable;
+uniform sampler2D tongues : filter_nearest, repeat_disable;
 uniform sampler2D cuts : filter_linear, repeat_disable;
 uniform vec2 cell;
-uniform vec2 mid;
+uniform vec2 at;
 uniform vec2 org;
 uniform vec2 span;
-uniform float tall = 1.0;
-// (risen together, as a ring round the hero: so much of it stands as one low wall, whose top is as uneven as it lay)
-uniform float rise = 0.0;
-uniform float thin = 0.0;
+uniform float have = 1.0;
+uniform float high = 1.0;
 uniform float clock = 0.0;
-// (the cloud before the moon: from where to where its shade lies over the lake: snow/wolf_lake.gd cloud)
-uniform vec3 shade = vec3(0.0);
 varying vec2 w;
-varying flat float foot;
-const vec2 FIELD = vec2(512.0, 160.0);
-const float TOP = 36.0;
-const float HALF = 8.0;
-// (where one row of it ends and the next begins wanders, so that who stands between the two is met by a torn edge, not by a ruled one)
-const float WANDERS = 7.0;
-const float HAIR = 0.013;
-// (HIS PAGE'S OWN STEPS, tools/mist_wolf_fight_drawn.py bands: how high each lies; its flat top, its face toward us, how whole it is)
-const float HIGH[6] = { 1.5, 7.5, 13.5, 20.45, 27.4, 34.3 };
-const int LAID[7] = { 0, 1, 7, 13, 20, 27, 34 };
-const vec3 FLAT[6] = { vec3(0.800, 0.838, 0.960), vec3(0.752, 0.797, 0.948), vec3(0.835, 0.872, 0.976), vec3(0.912, 0.936, 0.991), vec3(0.930, 0.950, 0.993), vec3(0.940, 0.958, 0.995) };
-const vec3 FACE[6] = { vec3(0.628, 0.674, 0.888), vec3(0.628, 0.674, 0.888), vec3(0.672, 0.718, 0.912), vec3(0.738, 0.784, 0.942), vec3(0.750, 0.795, 0.946), vec3(0.750, 0.795, 0.946) };
-const float ROLLS = 2.6;
-const ivec2 GRAIN = ivec2(0, 480);
-const vec3 PALE = vec3(0.875, 0.905, 0.985);
-const vec3 MOON = vec3(0.985, 0.992, 1.0);
+const vec2 SIZE = vec2(320.0, 96.0);
+const float FOOT = 60.0;
+const float LEAN = 0.1;
+const vec3 TONE[3] = { vec3(0.760, 0.822, 0.975), vec3(0.865, 0.905, 0.990), vec3(0.968, 0.982, 1.0) };
+const float FULL[3] = { 0.40, 0.68, 0.93 };
 void vertex() {
-	if (COLOR.r > 0.5 && (tall > 1.0 || rise > 0.0)) { VERTEX.y -= 26.0 * max(0.0, tall - 1.0) + rise + 8.0; }
-	// (a hair to the side: where a pixel's middle falls on the border of two dots all the rows are to take the same one, or a dot there is in none of them; the box goes along by the
-	// same hair, or a dot on its own border is in no box)
-	VERTEX -= HAIR;
-	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy + HAIR;
-	foot = floor((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).y + 0.5);
-}
-// (IS THE LINE `s` UNDER THE DOT `at` (of the sheet), `x` to the side, HIGH ENOUGH FOR STEP `k`? `u`: the dot in the bank's field; `ab`: how whole it is at this row's upper and lower end,
-// cut or parted, and how far down the row the dot is)
-bool on(ivec2 at, vec2 u, int x, int s, int k, vec3 ab) {
-	float y = u.y + float(s);
-	if (y < 1.0 || y >= FIELD.y - 1.0) { return false; }
-	vec2 t = texelFetch(banks, at + ivec2(x, s), 0).rg;
-	float h = (t.r + t.g / 256.0) * TOP * tall;
-	if (h < 0.5) { return false; }
-	if (rise > 0.0) { h += rise * smoothstep(1.0, 9.0, h); }
-	// (two slow rolls along the wind, one long, one short, neither of them straight)
-	float l = u.x + float(x);
-	h += ROLLS * (0.6 * sin(l * 0.038 - clock * 0.52 + 1.6 * sin(y * 0.115 + clock * 0.09)) + 0.4 * sin(l * 0.016 + y * 0.10 - clock * 0.23)) * min(1.0, h / 7.0);
-	// (cut or parted it goes down to the ice step by step, over the width of a hero, one step behind the other: never one steep edge)
-	float whole = (mix(ab.x, ab.y, clamp(ab.z + float(s) / (2.0 * HALF), 0.0, 1.0)) - 0.16) / 0.66;
-	if (whole < 1.2 || thin > 0.06) {
-		float rough = texelFetch(banks, GRAIN + ivec2(int(l) & 255, int(y) & 63), 0).r;
-		// (thinned it goes from its ends inward, a little sooner here than there: never into crumbs)
-		return h * clamp(whole + 0.35 * (rough - 0.5), 0.0, 1.0) - thin * 34.0 * (0.62 + 0.72 * rough) > HIGH[k];
-	}
-	return h - thin * 34.0 > HIGH[k];
+	VERTEX -= 0.013;
+	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy + 0.013;
 }
 void fragment() {
-	// (the moon lies broad on the lake's middle, in steps so fine that none is seen as a line. Reckoned here, first of all: within the question below, where it is needed, a renderer without a graphics card loses it at a
-	// dot here and there)
-	vec2 c_ = (w - (org + span * vec2(0.46, 0.42))) / vec2(780.0, 340.0);
-	float g = floor(clamp(1.03 - 0.29 * length(c_), 0.75, 1.03) * 60.0) / 60.0;
 	vec2 p = floor(w) + 0.5;
-	vec2 u = p - mid + FIELD * 0.5;
-	if (u.x < 1.0 || u.x >= FIELD.x - 1.0) { discard; }
-	ivec2 at = ivec2(cell + vec2(u.x, u.y + 64.0)) - ivec2(0, 64);
-	float dx = p.x - floor(mid.x);
-	float row = floor(w.y) - floor(4.0 * sin(dx * 0.055) + 2.6 * sin(dx * 0.131 + 1.3) + 0.5);
-	// (which floor of this row can stand up into this dot: from so high to so high)
-	int from = int(max(0.0, foot - HALF - row));
-	int to = int(foot + HALF - 1.0 - row);
-	// (WHICH OF THE STEPS MAY BE HERE AT ALL: the highest of the eight lines from each step's first one on is baked, one look for the eight. None: nothing of what follows is reckoned)
-	int can = 0;
-	float over = 1.0 / (TOP * tall);
-	for (int k = 1; k < 6 && LAID[k] <= to; k++) {
-		if (from > LAID[k + 1] || HIGH[k] > 26.0 * tall + rise + 2.0) { continue; }
-		float y = u.y + float(LAID[k]);
-		if (y >= FIELD.y - 1.0) { break; }
-		if (texelFetch(banks, at + ivec2(0, max(LAID[k], int(-u.y) + 1)), 0).b > max(0.49, HIGH[k] - rise - ROLLS) * over) { can |= 1 << k; }
-	}
-	// (and what lies thin on the ice, see-through, a few dots high at the most: that is laid once, by the row whose own floor it is)
-	int low = int(rise / 6.4 + 0.5);
-	bool thin_ = low == 0 && from == 0 && to >= 0 && texelFetch(banks, at + ivec2(0, max(0, int(-u.y) + 1)), 0).b > 0.49 * over;
-	if (can == 0 && !thin_) { discard; }
-	// (WHERE IT IS CUT OR PARTED ITS EDGE IS TORN: it wanders from row to row, so that flat tongues of it lie out into the gap, none as long as the next; they go with the bank)
-	float y_ = row - floor(mid.y);
-	float torn = floor(15.0 * sin(y_ * 0.21 + 0.7) + 10.0 * sin(y_ * 0.47 + 2.1) + 5.0 * sin(y_ * 0.93));
-	float a = texture(cuts, (vec2(p.x + torn, foot - HALF) - org) / span).r;
-	float b = texture(cuts, (vec2(p.x + torn, foot + HALF) - org) / span).r;
-	vec3 ab = vec3(a, b, (p.y - foot + HALF) / (2.0 * HALF));
-	vec4 c = vec4(0.0);
-	// (risen, its foot is one face, a step darker, and the light lies on its top as before)
-	for (int k = 5; k >= 1; k--) {
-		if ((can & (1 << k)) == 0) { continue; }
-		int n = max(1, k - low);
-		int z = LAID[k + 1];
-		if (z >= from && z <= to && on(at, u, 0, z, k, ab)) {
-			if (!on(at, u, -2, z - 1, k, ab)) { c = vec4((MOON * 0.8 + FLAT[n] * 0.2) * (0.35 + 0.65 * g), 1.0); }
-			else if (!on(at, u, -4, z - 3, k, ab)) { c = vec4((FLAT[n] * 0.55 + PALE * 0.45) * g, 1.0); }
-			else { c = vec4(FLAT[n] * g, 1.0); }
-			break;
-		}
-		// (down at the ice its face is no wall: from the fourth dot on it is the thin veil that lies there)
-		for (int s = min(z - 1, to); s >= max(k == 1 && low == 0 ? 4 : LAID[k], from); s--) {
-			// (and it draws in at its corners, the lower the more: a lump is no box. A gap of two or three dots is no corner)
-			int e = min(z - s, 7);
-			if (on(at, u, 0, s, k, ab) && (e < 2 || (on(at, u, -e, s, k, ab) || on(at, u, -e - 3, s, k, ab)) && (on(at, u, e, s, k, ab) || on(at, u, e + 3, s, k, ab)))) { c = vec4(FACE[n] * g, 1.0); break; }
-		}
-		if (c.a > 0.5) { break; }
-	}
-	if (c.a < 0.5 && thin_) {
-		for (int s = 3; s >= 1; s--) {
-			if (on(at, u, 0, s, 1, ab)) { c = vec4(FLAT[0] * g, s > 1 ? 0.58 : 0.40); break; }
-		}
-		// (a strip beside it: a little more of it along its upper edge)
-		if (c.a < 0.02 && on(at, u, 0, 1, 0, ab)) { c = vec4(FLAT[0] * g, on(at, u, -1, 0, 0, ab) ? 0.40 : 0.62); }
-	}
-	if (c.a < 0.02) { discard; }
-	if (shade.z > 0.0) {
-		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
-		c.rgb *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
-	}
-	COLOR = c;
+	vec2 l = p - at;
+	// (its line on the ice; what stands over that is drawn up as it is called)
+	float line = LEAN * l.x;
+	float up = line - l.y;
+	up = up > 0.0 ? up / high : up;
+	// (its threads slide a little over one another as it goes)
+	float along = l.x + 3.0 * sin(up * 0.31 + clock * 0.9);
+	ivec2 q = ivec2(floor(vec2(along + SIZE.x * 0.5, FOOT + line - up)));
+	if (q.x < 1 || q.y < 1 || q.x >= int(SIZE.x) - 1 || q.y >= int(SIZE.y) - 1) discard;
+	vec2 t = texelFetch(tongues, ivec2(cell) + q, 0).rg;
+	if (t.r <= 0.0) discard;
+	// (cut or parted, on the ice where it stands)
+	float whole = clamp((texture(cuts, (vec2(p.x, at.y + line) - org) / span).r - 0.16) / 0.66, 0.0, 1.0);
+	float d = t.r - (1.0 - have * whole);
+	if (d <= 0.0) discard;
+	int k = d > 0.5 ? 2 : d > 0.24 ? 1 : 0;
+	COLOR = vec4(TONE[k == 2 && t.g < 0.42 ? 1 : k], FULL[k]);
 }
 """
 
@@ -171,26 +86,30 @@ class Bank extends RefCounted:
 	var tall_to := 1.0
 	var rise := 0.0
 	var rise_to := 0.0
-	## (a little always: so that all five together never lie over more than a third of the picture)
-	var thin := 0.045
-	var thin_to := 0.045
+	var thin := 0.0
+	var thin_to := 0.0
 	## (how fast it rises or sinks, and is torn away or gathers, a second)
 	var quick := 0.8
 	var own := 0.0
-	var mat: ShaderMaterial
-	var rows: Array = []
+	## (called, it is thick: its tongues closer, none of them thin)
+	var full := 0.0
+	var full_to := 0.0
+	## Its tongues: [node, across, down, when it begins, how fast]
+	var tongues: Array = []
 
-	func call_to(p, pace_ := 4.0, tall_ := 1.0, quick_ := 1.6, rise_ := 0.0) -> void:
+	func call_to(p, pace_ := 4.0, tall_ := 1.0, quick_ := 1.6, rise_ := 0.0, full_ := 1.0) -> void:
 		to = p
 		pace = pace_
 		tall_to = tall_
 		rise_to = rise_
+		full_to = full_
 		quick = quick_
 
 	func let_go() -> void:
 		to = null
 		tall_to = 1.0
 		rise_to = 0.0
+		full_to = 0.0
 		quick = 0.7
 
 	## THE WIND TAKES IT (his end): torn thinner and thinner, off with it along `way` (world), from `late` on.
@@ -235,19 +154,25 @@ class Bank extends RefCounted:
 		tall = move_toward(tall, tall_to, dt * quick)
 		rise = move_toward(rise, rise_to, dt * quick * 14.0)
 		thin = move_toward(thin, thin_to, dt * quick)
+		full = move_toward(full, full_to, dt * quick * 1.3)
 
-	func lay(clock: float, shade: Vector3) -> void:
-		var s: Vector2 = Iso.to_screen(at.x, at.y).round()
-		var seen: bool = thin < 0.99
-		mat.set_shader_parameter("mid", s)
-		mat.set_shader_parameter("tall", tall)
-		mat.set_shader_parameter("rise", rise)
-		mat.set_shader_parameter("thin", thin)
-		mat.set_shader_parameter("clock", clock + n * 7.0)
-		mat.set_shader_parameter("shade", shade)
-		for q in rows:
-			q[0].visible = seen
-			q[0].position = s + Vector2(0, float(q[1]) + HALF)
+	func lay(clock: float) -> void:
+		var s: Vector2 = Iso.to_screen(at.x, at.y)
+		for q in tongues:
+			var u := fposmod(float(q[3]) + (clock + n * 7.0) * float(q[4]) / (2.0 * of.REACH), 1.0)
+			var much := smoothstep(0.0, 0.22, u) * (1.0 - smoothstep(0.62, 1.0, u))
+			much = lerpf(of.HAVE * much, 0.84 + 0.16 * much, full) * clampf(1.0 - thin * 1.05, 0.0, 1.0)
+			q[0].visible = much > 0.06
+			if not q[0].visible:
+				continue
+			var off := Vector2(float(q[1]) * (1.0 - 0.22 * full) + (u * 2.0 - 1.0) * of.REACH * (1.0 - 0.35 * full), float(q[2]) * (1.0 - 0.18 * full))
+			off.y += 0.1 * off.x
+			var p := (s + off).round()
+			q[0].position = p
+			q[0].material.set_shader_parameter("at", p)
+			q[0].material.set_shader_parameter("have", much)
+			q[0].material.set_shader_parameter("high", tall + rise / 26.0)
+			q[0].material.set_shader_parameter("clock", clock + float(q[3]) * 9.0)
 
 	## Does it lie over `p` (world), its field drawn in by `less` dots?
 	func over(p: Vector2, less := 0.0) -> bool:
@@ -293,31 +218,24 @@ func lay_on(m, on_) -> void:
 		b.at = b.home
 		b.own = i * 3.0
 		var Q: Dictionary = lake.land_mist["banks"][b.kind]
-		b.mat = ShaderMaterial.new()
-		b.mat.shader = _shader_
-		for q in [["banks", sheet], ["cuts", _view.get_texture()], ["cell", Vector2(Q["at"][0], Q["at"][1])], ["org", mid - SPAN / 2.0], ["span", SPAN]]:
-			b.mat.set_shader_parameter(q[0], q[1])
-		var R: Array = Q["rows"]
-		for j in R.size():
-			# (its boxes, no larger than what is ever seen of it; their upper corners told from the lower ones: risen, they go up with it)
-			var pts := PackedVector2Array()
-			var parts := []
-			var ups := PackedColorArray()
-			for q in R[j][2]:
-				var at := pts.size()
-				pts.append_array([Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])])
-				ups.append_array([Color.WHITE, Color.WHITE, Color.BLACK, Color.BLACK])
-				parts.append(PackedInt32Array([at, at + 1, at + 2, at + 3]))
+		var T: Dictionary = lake.land_mist["tongue"]
+		for q in Q["tongues"]:
+			var m_ := ShaderMaterial.new()
+			m_.shader = _shader_
+			var k := int(q[2])
+			for u in [["tongues", sheet], ["cuts", _view.get_texture()], ["cell", Vector2((k % int(T["across"])) * int(T["w"]), (k / int(T["across"])) * int(T["h"]))], ["org", mid - SPAN / 2.0], ["span", SPAN]]:
+				m_.set_shader_parameter(u[0], u[1])
 			var n := Polygon2D.new()
-			n.polygon = pts
-			n.polygons = parts
-			n.vertex_colors = ups
-			n.material = b.mat
+			# (risen it is drawn up: room over it for that)
+			var up := float(T["foot"]) * 1.7
+			var h := Vector2(float(T["w"]) / 2.0, float(T["h"]) - float(T["foot"]))
+			n.polygon = PackedVector2Array([Vector2(-h.x, -up), Vector2(h.x, -up), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
+			n.material = m_
 			mgr.stands.add_child(n)
-			b.rows.append([n, float(R[j][0])])
+			b.tongues.append([n, float(q[0]), float(q[1]), float(q[3]), float(q[4])])
 		banks.append(b)
 	for b in banks:
-		b.lay(0.0, Vector3.ZERO)
+		b.lay(0.0)
 
 
 func _process(dt: float) -> void:
@@ -339,7 +257,7 @@ func _process(dt: float) -> void:
 		part(q[0], q[1], 1.0)
 	for b in banks:
 		b.step(dt)
-		b.lay(t, lake.shade)
+		b.lay(t)
 	_paint.queue_redraw()
 
 

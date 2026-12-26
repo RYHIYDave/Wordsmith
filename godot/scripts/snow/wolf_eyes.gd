@@ -5,7 +5,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 ## (his breath: the blue under it, its body, its lit side; how many billows it is made of; how often he breathes)
-const FOG := [Color("#4d5a9a"), Color("#b9c6ea"), Color("#ffffff")]
+const FOG := [Color("#5866ae"), Color("#9fb0e2"), Color("#ffffff")]
 const BILLOWS := 20
 const EVERY := 1.15
 
@@ -31,6 +31,8 @@ var _cloud: Node2D
 
 
 func _ready() -> void:
+	# (they burn in it: no tongue of it goes over them)
+	z_index = 1
 	_cloud = Node2D.new()
 	_cloud.z_index = 1
 	_cloud.draw.connect(_draw_breath)
@@ -92,7 +94,7 @@ func _draw_breath() -> void:
 			var left_ := float(q[3])
 			var r: float = float(q[4]) * (0.35 + 0.65 * smoothstep(0.95, 0.55, left_)) * smoothstep(0.0, 0.26, left_)
 			var p: Vector2 = mid + Vector2(0, 17) + (q[0] as Vector2)
-			_billow(_cloud, p + [Vector2(0, 2), Vector2.ZERO, Vector2(-0.22, -0.34) * r][pass_], r * [1.14, 1.0, 0.55][pass_], int(q[5]), FOG[pass_])
+			_billow(_cloud, p + [Vector2(1, 4), Vector2.ZERO, Vector2(-0.2, -0.36) * r][pass_], [r * 0.98, r, r * 0.56][pass_], int(q[5]), FOG[pass_])
 
 
 func _draw() -> void:

@@ -233,7 +233,7 @@ func _cost() -> void:
 		for what in ["all of it", "no mist", "no wolf"]:
 			# (by the layer they are drawn on: the game says anew each frame whether they are visible)
 			for b in W.ground.banks:
-				for r in b.rows:
+				for r in b.tongues:
 					r[0].visibility_layer = 0 if what == "no mist" else 1
 			boss.visibility_layer = 0 if what == "no wolf" else 1
 			var sum := 0.0
@@ -831,19 +831,22 @@ func _mist_share() -> float:
 	var see: Vector2 = h.get_viewport_rect().size
 	var k: float = 8.0 * T.get_scale().x
 	var on := {}
+	# (how much of it there is before it is cut or parted round the hero: that comes off)
+	var S: Dictionary = G.lake.land_mist["tongue"]
 	for b in G.banks:
-		if b.thin > 0.6:
-			continue
-		var c: Array = G.lake.land_mist["banks"][b.kind]["at"]
-		var s: Vector2 = Iso.to_screen(b.at.x, b.at.y)
-		for y in range(4, 160, 8):
-			for x in range(4, 512, 8):
-				var hg: Color = _heights.get_pixel(int(c[0]) + x, int(c[1]) + y)
-				var high: float = hg.r * 36.0 * b.tall - b.thin * 34.0
-				if high < 2.0:
-					continue
-				for up in ([0.0] if high < 8.0 else [0.0, high + b.rise]):
-					var p: Vector2 = T * (s + Vector2(x - 256.0, y - 80.0 - up))
+		for i in b.tongues.size():
+			var q: Array = b.tongues[i]
+			if not q[0].visible:
+				continue
+			var have: float = q[0].material.get_shader_parameter("have")
+			var high: float = q[0].material.get_shader_parameter("high")
+			var c: Vector2 = q[0].material.get_shader_parameter("cell")
+			for y in range(4, int(S["h"]), 8):
+				for x in range(4, int(S["w"]), 8):
+					if _heights.get_pixel(int(c.x) + x, int(c.y) + y).r <= 1.0 - have:
+						continue
+					var up: float = (float(S["foot"]) - y) * (high if y < float(S["foot"]) else 1.0)
+					var p: Vector2 = T * (q[0].position + Vector2(x - float(S["w"]) / 2.0, -up))
 					if p.x >= 0.0 and p.y >= 0.0 and p.x < see.x and p.y < see.y:
 						on[Vector2i((p / k).floor())] = true
 	return on.size() * k * k / (see.x * see.y)

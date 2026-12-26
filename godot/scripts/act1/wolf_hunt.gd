@@ -1196,7 +1196,7 @@ func _ring_begins(m, hero) -> bool:
 	hear(m, "wall", 0.0, 2.3, 2.3 - 1.36 + float(RING["shut"]))
 	ground.lake.cloud(true)
 	# (the five close round him: one behind him up the picture, two at his sides, two low ones before him toward us)
-	var slots := [[Vector2(0, -150), 1.0], [Vector2(-168, -26), 0.96], [Vector2(168, -20), 0.96], [Vector2(-104, 108), 0.62], [Vector2(112, 112), 0.62]]
+	var slots := [[Vector2(-6, -98), 1.0], [Vector2(-186, -34), 0.96], [Vector2(190, -26), 0.96], [Vector2(-128, 66), 0.62], [Vector2(134, 74), 0.62]]
 	var free: Array = ground.banks.duplicate()
 	for s in slots:
 		var p: Vector2 = mid + Iso.to_world(s[0])
@@ -1206,7 +1206,7 @@ func _ring_begins(m, hero) -> bool:
 				best = b
 		free.erase(best)
 		# (behind him and at his sides they stand to his chest; before him, toward us, they lie as low as ever)
-		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.5, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0)
+		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.8, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0, 0.5)
 	return true
 
 
