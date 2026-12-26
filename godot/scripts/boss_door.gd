@@ -158,6 +158,9 @@ static func waiting_tuned(kind: String) -> bool:
 
 ## (THE FIGHT) His tuned version for this fight: each kind of it whose switch is off and who has an entry, his switch turned on.
 static func lift(kind: String) -> void:
+	# (and the one whose new hall is no floor yet: it and he, for this fight)
+	preload("res://scripts/anew.gd").by_the_list("", false)
+	preload("res://scripts/anew.gd").by_the_list(kind, true)
 	for k in kinds_of(kind):
 		if Fear.TABLE.has(k) and not Fear.live(k):
 			Fear.set_live(k, true)
@@ -168,6 +171,7 @@ static func lift(kind: String) -> void:
 
 ## Every switch the door turned on, put back off.
 static func put_back() -> void:
+	preload("res://scripts/anew.gd").by_the_list("", false)
 	for k in lifted:
 		Fear.set_live(k, false)
 	lifted = []

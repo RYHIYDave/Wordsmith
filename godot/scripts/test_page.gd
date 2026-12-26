@@ -45,8 +45,10 @@ const ROWS := [
 	["floors", "The new floors", "All twenty floors and the last hall painted anew.", ["placesanew=all"], ["places_anew.gd", "ON"]],
 	["town", "The new town", "The first town and its people painted anew.", ["townanew=1"], ["town_anew.gd", "TOWN_ANEW"]],
 	["items", "The new item pictures", "Everything in the bag and on the floor drawn anew.", ["itemsanew=1"], ["items_anew.gd", "ON"]],
+	["title", "The new title screen", "The wheel, the hall behind it, and the way into the game.", ["titleanew=1"], ["title_anew.gd", "PIC"]],
 	["menus", "The new menus", "Every page and button in its new look.", ["menusanew=1"], ["slate.gd", "ON"], ["items"]],
-	["fights", "The new boss fights", "The finished ones. Every other boss is as today.", ["newfights=done"], ["anew.gd", "NEW_FIGHTS"]],
+	# (with them the signs that warn of their blows in place of red shapes, up close and from far, and how they answer one who keeps away: room_signs.gd, boss_signs.gd, from_far.gd)
+	["fights", "The new boss fights", "The finished ones. Every other boss is as today.", ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"], ["anew.gd", "NEW_FIGHTS"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
 		["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]
