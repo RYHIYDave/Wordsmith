@@ -396,7 +396,7 @@ func _rules() -> void:
 	boss.face = -from
 	var n: int = B.standing(2, Busts.WHOLE).size()
 	var p: Dictionary = boss.h2.bar(boss, boss.world - from * 0.6, -from, 5.0, 0.3, 1.0)
-	var meets: int = p["busts"].size()
+	var meets: int = B.along(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), float(p["a"]), float(p["w"])).filter(func(w): return not w[1]["great"]).size()
 	await _wait_calm(1.0)
 	_say(meets > 0 and B.standing(2, Busts.LESS).size() == n - meets, "his stroke met %d of %d and broke %d" % [meets, n, n - B.standing(2, Busts.LESS).size()])
 	_say(is_equal_approx(float(p["a"]), 5.0) or float(p["a"]) > 4.0, "and ran on as long as it was: %.1f" % p["a"])
@@ -407,6 +407,16 @@ func _rules() -> void:
 	var q: Dictionary = boss.h2.bar(boss, boss.world + f * 0.6, f, 7.0, 0.3, 1.0)
 	await _wait_calm(1.0)
 	_say(great["is"] == Busts.WHOLE and float(q["a"]) < 4.4 and q.has("stop"), "against a great one it ended after %.1f tiles, and that one is whole" % q["a"])
+	# (a stroke from the wall's foot, as he puts out the light: it runs round the great one that stands before the wall, and breaks what stands in the hall)
+	var by_wall: Dictionary = B.list.filter(func(b): return b["g"] == 5)[0]
+	var o1 := Vector2(20.7, by_wall["at"].y - 0.3)
+	var f1: Vector2 = (B.middle(1) - o1).normalized()
+	o1 = B.middle(1) - f1 * 6.8
+	var one: Dictionary = boss.h2.bar(boss, o1, f1, 9.0, 0.3, 1.0, true)
+	var m1: int = B.along(o1, f1, float(one["a"]), float(one["w"])).filter(func(w): return not w[1]["great"]).size()
+	var n1: int = B.standing(1, Busts.LESS).size()
+	await _wait_calm(1.0)
+	_say(m1 > 0 and n1 - B.standing(1, Busts.LESS).size() >= m1 - 1 and B.along(o1, f1, float(one["a"]), float(one["w"])).all(func(w): return w[1]["great"]), "one from the wall's foot met %d and broke %d" % [m1, n1 - B.standing(1, Busts.LESS).size()])
 	# (the lee and the eyes: only whole ones)
 	var L = boss.h2.light
 	for b in B.standing(2, Busts.LESS):
@@ -523,6 +533,7 @@ func _fight() -> void:
 		if M._arg("trail") == "1":
 			# (to find where two runs of one seed part: tools/censor_film.sh)
 			print("TRAIL %d %s %s %s %.3f %.2f %.3f %d %s" % [_dice, h.world, boss.world, boss.h2.acts()[boss.h2.act["i"]]["id"] if boss.h2.act != null else "-", boss.h2.rest, h.life + h.barrier, boss.h2.clock - _clock0, boss.life, h.face])
+		_passes(t)
 		if boss.h2.hid:
 			away += M.get_process_delta_time()
 		elif boss.h2.act != null and str(boss.h2.acts()[boss.h2.act["i"]]["id"]) == "cens:blind":
@@ -562,6 +573,7 @@ func _fight() -> void:
 	h.auto_whirl = false
 	print("CENSFIGHT BOTH IN THE PICTURE: %.1f s of %.1f not (hero or he cut or out)" % [_unseen, t])
 	print("CENSFIGHT REACHED %s; the hero stood about %.1f s" % [JSON.stringify(boss.h2.hits), _stood_still])
+	print("CENSFIGHT %d of his strokes and rides fell; %d busts left standing in them" % [_fallen, _in_them])
 	print("CENSFIGHT HE IS SEEN, whole and on his feet, %.0f of 100 of it; gone %.1f s, blind %.1f s" % [100.0 * (t - away) / t, away, opened])
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle, at %s, his last %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID), boss.world.snapped(Vector2(0.1, 0.1)), boss.h2.log_.slice(-3).map(func(q): return "%s %s" % [q[1], q[0]])])
@@ -583,6 +595,24 @@ func _fight() -> void:
 	if ears != null:
 		ears.write(M._arg("soundlog"))
 		print("CENSFIGHT SOUNDS %d written, %s asked for and not heard" % [ears.log.size(), ears.unheard])
+
+
+## (NO STROKE OF HIS LIES THROUGH A BUST THAT STANDS: looked at a quarter of a second after each has fallen)
+var _fallen := 0
+var _in_them := 0
+func _passes(t: float) -> void:
+	for q in M._monsters.perils.list:
+		var ride: bool = str(q.get("a1", "")) == "sculp:ride"
+		if not (ride or q.get("a1") == "cens:stroke") or q.has("calm") or q.has("looked") or q.get("src") != boss:
+			continue
+		if (float(q["t"]) < 0.25) if not ride else (not q.has("over") or float(q["t"]) < float(q["over"]) + 0.2):
+			continue
+		q["looked"] = true
+		_fallen += 1
+		for w in Busts.live.along(Vector2(q["x"], q["y"]), Vector2(q["fx"], q["fy"]), float(q["a"]), float(q["w"])):
+			if not w[1]["great"]:
+				_in_them += 1
+				print("CENSFIGHT   %.1f s: PASSED OVER bust %d of group %d (%s), %s" % [t, w[1]["i"], w[1]["g"], w[1]["is"], q.get("mv", q["a1"])])
 
 
 ## Round what stands in his way.

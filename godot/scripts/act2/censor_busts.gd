@@ -489,7 +489,7 @@ func along(o: Vector2, f: Vector2, long: float, half: float) -> Array:
 			continue
 		var d: Vector2 = b["at"] - o
 		var u := d.dot(f)
-		if u > -0.2 and u < long + 0.15 and absf(d.cross(f)) < half + (0.42 if b["great"] else 0.16):
+		if u > -0.2 and u < long + 0.15 and absf(d.cross(f)) < half + (0.42 if b["great"] else 0.21):
 			out.append([u, b])
 	out.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
 	return out

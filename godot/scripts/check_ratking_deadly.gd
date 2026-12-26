@@ -27,6 +27,8 @@ var _stuck := 0
 var _stood_at := Vector2.INF
 var _stood_t := 0.0
 var _stood_all := 0.0
+var _strokes := 0
+var _in_them := 0
 func _watch() -> void:
 	if _boss != null and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("hits") != null:
 		_hits = _boss.h2.hits
@@ -36,6 +38,12 @@ func _watch() -> void:
 			if int(_boss.h2.stuck_) > _stuck:
 				_stuck = _boss.h2.stuck_
 				print("RKSTUCK he hung in a move: %s at %s" % [_acts_log[-1], _boss.world])
+			# (no stroke of his lies through a bust that stands)
+			for q in _boss.mgr.perils.list:
+				if q.get("a1") == "cens:stroke" and not q.has("calm") and not q.has("looked") and q.get("src") == _boss and float(q["t"]) > 0.25 and CensBusts.here():
+					q["looked"] = true
+					_strokes += 1
+					_in_them += CensBusts.live.along(Vector2(q["x"], q["y"]), Vector2(q["fx"], q["fy"]), float(q["a"]), float(q["w"])).filter(func(w): return not w[1]["great"]).size()
 			# (and between two moves, far from the hero, he goes; he does not stand about)
 			if _boss.h2.act == null and not _boss.h2.hid and not _boss.dead and _boss.state == "chase" and _boss.world.distance_to(h.world) > 3.4:
 				if _boss.world.distance_to(_stood_at) > 0.35:
@@ -273,8 +281,10 @@ func run(main, hero, d: String) -> void:
 							n_ += 1
 							over = float(q[5]) if q.size() > 5 else float(q[0])
 					print("RKIDLE %s %s: from the end of a great move to the beginning of the next %.1f s on the average, %.1f at most" % [cls, hand, all_ / maxf(1.0, n_), idle])
-					print("RKBODIES %s %s %s; he stood about, far from the hero, %.1f s" % [cls, hand, JSON.stringify(CensBodies.counted), _stood_all])
+					print("RKBODIES %s %s %s; he stood about, far from the hero, %.1f s; %d strokes fell, %d busts left standing in them" % [cls, hand, JSON.stringify(CensBodies.counted), _stood_all, _strokes, _in_them])
 					_stood_all = 0.0
+					_strokes = 0
+					_in_them = 0
 					_acts_log = []
 				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,

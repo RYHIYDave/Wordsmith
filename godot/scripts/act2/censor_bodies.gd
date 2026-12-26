@@ -327,6 +327,10 @@ static func put(s: Sprite2D, list: String, side: int, i: int) -> Vector2:
 	return Vector2(p[6], p[7])
 
 
+## Which side of the head is shown for each of the body's: turned a step toward us, so that there is a face on those shoulders (from the side the veiled one was a white lump of folds).
+const LOOKS := [0, 1, 2, 2, 3, 5, 7, 0]
+
+
 func _draw(m) -> void:
 	if _gone or _body == null:
 		return
@@ -344,7 +348,7 @@ func _draw(m) -> void:
 	if not Busts.here():
 		return
 	var B = Busts.live
-	var p: Array = B.pics["up%d_%d" % [who, side]]
+	var p: Array = B.pics["up%d_%d" % [who, LOOKS[side]]]
 	_head.region_rect = Rect2(p[0], p[1], p[2], p[3])
 	_head.offset = -Vector2(p[4], p[5])
 	var at: Vector2 = m._sprite.position + neck + Vector2(0, 2)

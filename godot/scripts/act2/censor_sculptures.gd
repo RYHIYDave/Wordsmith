@@ -15,7 +15,7 @@ const Busts := preload("res://scripts/act2/censor_busts.gd")
 const Bodies := preload("res://scripts/act2/censor_bodies.gd")
 const SCULPT_ACTS := [
 	{"id": "cens:stroke", "clip": "attack", "long": 1.5, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 4.4},
-	{"id": "cens:cross", "clip": "brace", "long": 60.0, "hit": 0.7, "dmg": 1.3, "cooldown": 13.0, "first": 7.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:cross", "clip": "brace", "long": 60.0, "hit": 0.7, "dmg": 1.15, "cooldown": 13.0, "first": 7.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:take", "clip": "take", "long": 2.15, "hit": 0.58, "dmg": 0.0, "cooldown": 20.0, "first": 12.0, "after": 0.0, "near": 0.0, "far": 8.0},
 	{"id": "cens:hush", "clip": "hush", "long": 2.6, "hit": 1.06, "dmg": 0.0, "cooldown": 14.0, "first": 4.0, "after": 0.0, "near": 0.0, "far": 14.0},
 	{"id": "cens:light", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.9, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
@@ -34,9 +34,9 @@ const I_BODIES := 10
 ## Which great moves each act has (the one that has waited longest comes first, `_choose`).
 const GREATER := [[9, 1, 3, 2], [10, 9, 1, 5, 3, 2], [8, 9, 10, 1, 5, 3]]
 const LONGER := 7.0
-## (`aim`: so long before they fly the heads' lanes are fixed, and told; `gap`: so far apart they go by where the hero is. Fixed as the brush goes back, 1.04 s before, no head and no ride met
+## (`told`: so long before the heads are at the hero their lanes are fixed, and told, from near and from far, but never less than `aim` before they fly; `gap`: so far apart they go by where the hero is. Fixed as the brush goes back, 1.04 s before, no head and no ride met
 ## the measuring hand once in 76: what is aimed at where he stood a second ago is a show and no move)
-const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "aim": 0.4, "gap": 1.85, "speed": 12.0, "far": 14.0, "most": 4, "brush": 3.3, "round": 100.0}
+const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "told": 0.74, "aim": [0.24, 0.42], "gap": 1.85, "speed": 12.0, "far": 14.0, "most": 4, "brush": 3.3, "round": 100.0}
 const RIDE := {"goes": 16.0, "warn": 0.8, "hit": 0.7, "fast": 24.0, "half": 0.76, "rim": 10.4, "first": 1.2, "again": 1.75, "lies": 7.0, "stays": 0.34}
 const HOLD_AGAIN := 6.0
 
@@ -361,6 +361,7 @@ func end(m, a: Dictionary, hero) -> void:
 	super(m, a, hero)
 	_logged()
 	var id := str(a["id"])
+	var at_once := false
 	for b in (Busts.live.list if Busts.here() else []):
 		b.erase("held")
 	if id == "cens:cross" and clock - _elbow < AT_HIS_ELBOW + 8.0:
@@ -371,18 +372,19 @@ func end(m, a: Dictionary, hero) -> void:
 		next = I_OUT
 		cds[I_OUT] = 0.0
 		rest = 0.12
-	elif id == "cens:light" and _may(m, I_HEADS, hero):
-		# (and heads roll as the light goes out)
+	elif (id == "cens:light" or (id == "cens:cross" and (clock - _elbow > AT_HIS_ELBOW or randf() < 0.4))) and _may(m, I_HEADS, hero):
+		# (and heads roll as the light goes out; and now and then right on the cross, always for one who keeps off: he has just thrown himself out of its way)
 		next = I_HEADS
 		rest = 0.1
 		plain = 0
+		at_once = true
 	elif id == "cens:blind":
 		# (he has been struck long enough: all the ink of the hall to him)
 		rest = 0.15
 	elif next != 0 and id != "cens:stroke":
 		# (between two great ones he is there to be struck)
 		rest = randf_range(0.75, 1.15)
-	_breath = randf_range(1.15, 1.45) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood"] or (id == "cens:light" and next != I_HEADS) else 0.0
+	_breath = randf_range(1.15, 1.45) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood", "cens:light"] and not at_once else 0.0
 	if _breath > 0.0 and clock - _elbow < AT_HIS_ELBOW:
 		rest = _breath
 
@@ -482,33 +484,35 @@ func _past(m, way: Vector2) -> Vector2:
 
 func bar(m, o: Vector2, f: Vector2, long: float, warn: float, mult: float, over := false) -> Dictionary:
 	var p := super(m, o, f, long, warn, mult, over)
-	if Busts.here() and not over:
-		_meets(p)
+	if Busts.here():
+		_meets(p, over)
 	return p
 
 
-## What of the busts stands in the stroke `p`: each breaks as the brush comes to it; at a great one it ends.
-func _meets(p: Dictionary) -> void:
+## What of the busts stands in the stroke `p`: each breaks as the brush comes to it; at a great one it ends. `over`: drawn from the wall's foot down (he puts out the light): there it runs round a great one that stands before the wall,
+## and on; and breaks the others like any stroke of his (it ran under them, as when they were a picture on the floor).
+func _meets(p: Dictionary, over := false) -> void:
 	var o := Vector2(p["x"], p["y"])
 	var f := Vector2(p["fx"], p["fy"])
-	var those: Array = []
 	for q in Busts.live.along(o, f, float(p["a"]), float(p["w"])):
-		if q[1]["great"]:
+		if q[1]["great"] and not (over and float(q[0]) < 2.6):
 			p["a"] = maxf(0.8, float(q[0]) - 0.6)
 			p["stop"] = q[1]
 			break
-		those.append(q)
-	p["busts"] = those
 
 
-## A stroke has fallen (censor_fight_marks.gd _stroke_step).
+## A stroke has fallen (censor_fight_marks.gd _stroke_step): what stands in it now is struck.
 func landed(p: Dictionary) -> void:
-	if not Busts.here():
+	if not Busts.here() or p.has("calm"):
 		return
+	var o := Vector2(p["x"], p["y"])
 	var f := Vector2(p["fx"], p["fy"])
 	var by := str(p.get("mv", "cens:stroke"))
-	for q in p.get("busts", []):
-		later(0.13 * float(q[0]) / maxf(1.0, float(p["a"])), _breaks.bind(q[1], f, 1.0, by))
+	for q in Busts.live.along(o, f, float(p["a"]), float(p["w"])):
+		if not q[1]["great"]:
+			later(0.13 * float(q[0]) / maxf(1.0, float(p["a"])), _breaks.bind(q[1], f, 1.0, by))
+		elif not is_same(q[1], p.get("stop")):
+			later(0.05, _stops_at.bind(q[1], f))
 	if p.has("stop"):
 		later(0.13, _stops_at.bind(p["stop"], f))
 
@@ -650,7 +654,7 @@ func _heads_roll(m, a: Dictionary, dt: float, hero) -> void:
 			R["f"] = (hero.world - m.world).normalized()
 		return
 	# (he goes back with his brush, his mask on the hero; half a second before they fly it is fixed where they go)
-	if R["lanes"].is_empty() and s >= float(ROLL["hit"]) - float(ROLL["aim"]):
+	if R["lanes"].is_empty() and s >= float(ROLL["hit"]) - clampf(float(ROLL["told"]) - maxf(0.0, m.world.distance_to(hero.world) - 1.7) / float(ROLL["speed"]), ROLL["aim"][0], ROLL["aim"][1]):
 		R["who"] = R["who"].filter(func(b): return Busts.live.lying.has(b) if R.has("bits") else int(b["is"]) == Busts.WHOLE)
 		if R["who"].is_empty():
 			act["t"] = a["long"]
@@ -673,11 +677,13 @@ func _heads_roll(m, a: Dictionary, dt: float, hero) -> void:
 ## Told now, a little before where he runs: each head's lane, the fan opened from the one that goes at him.
 func _aim_heads(m, R: Dictionary, hero) -> void:
 	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
-	var at: Vector2 = hero.world + v.limit_length(4.6) * 0.55
 	var c := Vector2.ZERO
 	for b in R["who"]:
 		c += b["at"]
 	c /= R["who"].size()
+	# (as far before him as he runs till they are there)
+	var secs: float = float(ROLL["hit"]) - float(act["s"]) + maxf(0.0, c.distance_to(hero.world) - 0.4) / float(ROLL["speed"])
+	var at: Vector2 = hero.world + v.limit_length(4.6) * minf(1.0, secs) * 0.9
 	var f: Vector2 = (at - c).normalized()
 	# (he is drawn from eight sides: turned again only when the hero has run round him meanwhile)
 	if absf((R["f"] as Vector2).angle_to(at - m.world)) > 0.4:
@@ -829,10 +835,10 @@ func _riding(m, a: Dictionary, dt: float, hero) -> void:
 				act["s"] = 0.0
 				m.world = L["o"]
 				# (aimed once more, now that he is there: the lane turned a little to where the hero runs to)
-				var at := _ahead(m)
-				if at == Vector2.INF:
-					at = hero.world
-				var turn := clampf((L["f"] as Vector2).angle_to(at - m.world), -0.3, 0.3)
+				# (as far before him as he runs till the brush is there)
+				var warns: float = float(RIDE["warn"]) / float(RIDE["again" if second else "first"])
+				var at: Vector2 = hero.world + Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0))).limit_length(4.6) * minf(1.2, warns + m.world.distance_to(hero.world) / float(RIDE["fast"])) * 0.9
+				var turn := clampf((L["f"] as Vector2).angle_to(at - m.world), -0.34, 0.34)
 				var f: Vector2 = (L["f"] as Vector2).rotated(turn)
 				var long := 0.0
 				while long < float(L["a"]) + 1.0 and is_open(m, m.world + f * (long + 0.5)):
