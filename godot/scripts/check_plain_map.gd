@@ -2,7 +2,7 @@
 ## before it `WS_CARD=<a card of portal_run.gd> WS_LEVEL=<n>` for the place; `--part=`
 ##   touch  tapped open; under it a thumb walks him, a tap strikes, a swipe rolls, the pause button pauses and lets go; then the tap that shuts it, M, Esc
 ##   rules  nothing on it that has not been discovered: the skull before and after the boss is seen, the box, opened, the ring; his fall; the entrance shuts it
-##   keep   a run saved halfway and taken up again: what was seen, the skull
+##   (a run saved halfway and taken up again: tools/test_page_finger.py, SAVE AND EXIT and CONTINUE)
 ##   look   pictures along the level's way: small, large; `--at=x,y;x,y`: there; `--crowd=1`: with those who live there round him
 ##   cost   what a frame of it takes, and the frame in which something new is seen
 ##   town   the small map in town, its ring
@@ -11,8 +11,8 @@
 extends RefCounted
 
 const Save := preload("res://scripts/save.gd")
-const FloorKeep := preload("res://scripts/floor_keep.gd")
 const PortalRun := preload("res://scripts/portal_run.gd")
+const Talents := preload("res://scripts/talents.gd")
 
 var M
 var h
@@ -33,6 +33,10 @@ func run(main, hero, d: String) -> void:
 	if part == "town":
 		await M.go_to("town", "start")
 		await _go(2.0)
+		await _snap("town_0")
+		h.world = M._free_near(Vector2(P.marks[0][1].x + 4.0, P.marks[0][1].y + 9.0))
+		h._place()
+		await _go(1.5)
 		await _snap("town")
 		_line(P.small.visible and not P.marks.is_empty() and P.marks[0][0] == "home" and P.marks.size() == 1, "in town the small map, on it the portal's ring and nothing else: %s" % [P.marks])
 		await _tap(_corner())
@@ -75,7 +79,9 @@ func _down() -> void:
 	print("PLAINMAP in %s (%s), %d by %d tiles, %d monsters; he comes in at %s" % [M.place, PortalRun.as_card, M.map.w, M.map.h, M._monsters.list.size(), h.world])
 
 
+## (nothing is drawn while it waits: many times faster without a graphics card; it needs --fixed-fps, and must go if the game ever gets GPU particles)
 func _go(secs: float, until := Callable()) -> bool:
+	RenderingServer.render_loop_enabled = M._arg("part") == "film" and M._arg("dry") == ""
 	var t := 0.0
 	while t < secs:
 		await M.get_tree().process_frame
@@ -89,6 +95,9 @@ func _snap(name: String) -> void:
 	if M._hud != null:
 		M._hud.card = {}
 		M._hud.floor_card = {}
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await M.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 
@@ -172,15 +181,22 @@ func _touch() -> void:
 	await _go(0.5)
 	_line(int(h.uses[1]) > held and P.large, "a hold: his second move begun (%d), the map still open" % (int(h.uses[1]) - held))
 	await _go(1.0)
-	# A SWIPE
-	var was: Vector2 = h.world
-	_finger(a, "down", 2)
-	for i in 5:
-		_finger(a + Vector2(26, 6) * (i + 1), "drag", 2)
-		await _go(0.02)
-	_finger(a + Vector2(130, 30), "up", 2)
-	await _go(0.7)
-	_line(h.world.distance_to(was) > 1.0 and P.large, "a swipe: rolled %.1f tiles, the map still open" % h.world.distance_to(was))
+	# A SWIPE (and the same one with the map shut, to hold it against)
+	var went: Array = []
+	for large in [false, true]:
+		P.large = large
+		await _go(1.2)
+		var was: Vector2 = h.world
+		var rolls: int = int(h.uses[2])
+		_finger(a, "down", 2)
+		await _go(0.034)
+		for i in 5:
+			_finger(a + Vector2(-26, 6) * (i + 1), "drag", 2)
+			await _go(0.034)
+		_finger(a + Vector2(-130, 30), "up", 2)
+		await _go(0.8)
+		went.append([h.world.distance_to(was), int(h.uses[2]) - rolls])
+	_line(went[1][0] > 1.0 and P.large, "a swipe: %.1f tiles, the map still open; with it shut %.1f" % [went[1][0], went[0][0]])
 	# the middle of the screen, all over, tapped: nothing shuts it
 	var shut := 0
 	for y in range(40, int(view.y), 130):
@@ -272,6 +288,17 @@ func _clear(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+## The nearest he can stand to `at`.
+func _by(at: Vector2) -> Vector2:
+	var by := Vector2(1e6, 1e6)
+	for j in range(-32, 33):
+		for i in range(-32, 33):
+			var q := at + Vector2(i, j) * 0.1
+			if q.distance_to(at) < by.distance_to(at) and M.map.fits(q.x, q.y, 0.3):
+				by = q
+	return by
+
+
 func _rules() -> void:
 	await _stand(h.world)
 	_line(not _what().has("boss") and P.boss_at == null, "as he comes in: no skull (%s)" % [_what()])
@@ -282,18 +309,23 @@ func _rules() -> void:
 			c = p
 			break
 	if c != null:
-		var at := Vector2(c["tx"] + 0.5, c["ty"] + 0.5)
+		var at := Vector2(c["x"], c["y"])
 		var before: int = _what().count("chest")
 		_line(before < chests.size(), "%d chests on the floor, %d on the map before they are seen" % [chests.size(), before])
 		await _stand(_near(at, 6.0))
 		_line(P.marks.any(func(q): return q[0] == "chest" and q[1].distance_to(at) < 0.1), "a chest come in sight of at %s: its box" % at)
 		await _snap("rules_1_chest")
-		await _stand(_near(at, 1.2))
+		# (as near as one can stand to each; one that he can open, opened)
+		for p in chests:
+			var q := _by(Vector2(p["x"], p["y"]))
+			var off: float = q.distance_to(Vector2(p["x"], p["y"]))
+			print("PLAINMAP the chest at %.1f,%.1f: he can stand %.2f tiles from it, it opens at %.1f" % [p["x"], p["y"], off, preload("res://scripts/props.gd").CHEST_NEAR])
+			if off < 1.4:
+				c = p
+		at = Vector2(c["x"], c["y"])
+		await _stand(_by(at))
 		await _go(1.6)
-		if int(c["state"]) == 0:
-			await _tap(M.hero.get_global_transform_with_canvas().origin + Vector2((at - h.world).x - (at - h.world).y, ((at - h.world).x + (at - h.world).y) * 0.5) * 32.0)
-			await _go(2.0)
-		_line(int(c["state"]) != 0 and not P.marks.any(func(q): return q[0] == "chest" and q[1].distance_to(at) < 0.1), "opened (state %d): the box gone" % int(c["state"]))
+		_line(int(c["state"]) != 0 and not P.marks.any(func(q): return q[0] == "chest" and q[1].distance_to(at) < 0.1), "opened (state %d, from %.1f tiles): the box gone" % [int(c["state"]), h.world.distance_to(at)])
 	var b = _boss()
 	_line(b != null and not _what().has("boss"), "still no skull, the boss not met")
 	if b == null:
@@ -304,8 +336,11 @@ func _rules() -> void:
 	await _go(0.4)
 	_line(_what().has("boss") and P.boss_at.distance_to(b.world) < 2.0, "the boss in sight %.1f tiles off: his skull where he stands" % h.world.distance_to(b.world))
 	await _snap("rules_2_boss")
-	var cine: bool = await _go(8.0, func(): return preload("res://scripts/boss_cine.gd")._on != null or not P.large)
-	_line(not P.large, "his entrance (%s): the large map shut by itself" % cine)
+	await _stand(_near(b.world, 5.0))
+	var Cine := preload("res://scripts/boss_cine.gd")
+	var cine: bool = await _go(8.0, func(): return Cine._on != null)
+	await _go(0.2)
+	_line(cine and not P.large and not P.over.visible, "his entrance (%s): the large map shut by itself" % cine)
 	await _go(14.0, func(): return preload("res://scripts/boss_cine.gd")._on == null and h.scene_pace <= 0.0)
 	await _go(1.0)
 	await _snap("rules_3_fight")
@@ -321,40 +356,16 @@ func _rules() -> void:
 	h.world = far
 	h._place()
 	b = _boss()
-	b.life = 1.0
-	b.hurt(99999.0) if b.has_method("hurt") else M._monsters.hit(b, 99999.0)
+	b.last_skill = 0
+	b.life = 0.0
+	b._die()
 	await _go(1.0)
-	_line(b.dead == not _what().has("boss"), "he falls (%s): the skull gone (%s)" % [b.dead, _what()])
-	var open: bool = await _go(20.0, func(): return M.home_way != null and M.home_way.open())
+	_line(b.dead and not _what().has("boss"), "he falls (%s): the skull gone (%s)" % [b.dead, _what()])
+	h.world = M._free_near(b.world + Vector2(3, 3))
+	var open: bool = await _go(30.0, func(): return M.home_way != null and M.home_way.open())
 	await _go(0.4)
 	_line(open and _what().has("home"), "the light home open (%s): its ring (%s)" % [open, _what()])
 	await _snap("rules_5_home")
-
-
-## A run saved halfway and taken up again: main.gd's own way (floor_keep.gd), the save's text between.
-func _keep() -> void:
-	await _stand(h.world)
-	var b = _boss()
-	b.set_meta("cine_unseen", false)
-	P.boss_at = b.world
-	await _walk_way(0.35)
-	await _go(0.3)
-	var seen: PackedByteArray = M.sight.explored.duplicate()
-	var k: Dictionary = FloorKeep.of(M)
-	_line(not k.is_empty() and k.has("skull"), "saved: %d tiles seen, the skull at %s" % [seen.count(1), k.get("skull")])
-	k = JSON.parse_string(JSON.stringify(k))
-	M._mini.plain._map = null
-	M.sight.explored.fill(0)
-	P.boss_at = null
-	await _go(0.3)
-	FloorKeep.put_back(M, k)
-	await _go(0.5)
-	var lost := 0
-	for i in seen.size():
-		if seen[i] == 1 and M.sight.explored[i] == 0:
-			lost += 1
-	_line(lost == 0 and _what().has("boss") and P.small.visible, "taken up again: %d tiles forgotten, on the map %s" % [lost, _what()])
-	await _snap("keep")
 
 
 ## Along the level's way, room by room, till `share` of its rooms are behind him.
@@ -407,6 +418,8 @@ func _look() -> void:
 	await _snap(tag + "_small")
 	P.large = true
 	await _go(0.3)
+	var C = preload("res://scripts/boss_cine.gd")._on
+	_line(P.over.visible, "large on %s (home %s, alive %s, scene %.1f, a boss's entrance %s, the Unfinished's %s)" % [M.place, M.is_home(M.place), h.alive, h.scene_pace, C, preload("res://scripts/act1/unfinished_cine.gd")._on])
 	await _snap(tag + "_large")
 	print("PLAINMAP LOOK %s at %s: %s" % [tag, h.world, P.marks])
 
@@ -454,3 +467,95 @@ func _cost() -> void:
 	P._look()
 	print("PLAINMAP COST a run taken up again, all of it at once: %.0f ms" % ((Time.get_ticks_usec() - a) / 1000.0))
 	_line(true, "measured")
+
+
+# --- the film ---
+
+const FILM := [Vector2(43, 134.6), Vector2(47.4, 135.4), Vector2(53.6, 135.2), Vector2(59, 134.6), Vector2(64, 134.6), Vector2(68, 135.4), Vector2(73, 134.4), Vector2(78, 132.8), Vector2(83, 134.6), Vector2(86.4, 132.0), Vector2(86.2, 127.6)]
+const FILM_2 := [Vector2(46.6, 70.6), Vector2(46.2, 66.0), Vector2(45.4, 60.5), Vector2(44.6, 54.6), Vector2(44.2, 50.0)]
+var _hold := false
+
+
+## One thumb, as a phone has it: along `way`, till its end, or `until`; the other thumb strikes whoever is near, if `strikes`.
+func _thumb(way: Array, secs: float, until := Callable(), strikes := false) -> void:
+	var view: Vector2 = M.get_viewport().get_visible_rect().size
+	var o := view * Vector2(0.17, 0.62)
+	if not _hold:
+		_finger(o, "down", 1)
+		_hold = true
+	var t := 0.0
+	var next := 0.0
+	while t < secs and not way.is_empty():
+		var to: Vector2 = way[0] - h.world
+		if to.length() < 0.9:
+			way.pop_front()
+			continue
+		_finger(o + Vector2((to.x - to.y) * 2.0, to.x + to.y).normalized() * 60.0, "drag", 1)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if strikes and t > next:
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 2.6:
+					next = t + 0.55
+					_strike(view * Vector2(0.78, 0.56))
+					break
+		if until.is_valid() and until.call():
+			return
+
+
+func _strike(at: Vector2) -> void:
+	_finger(at, "down", 2)
+	await _go(0.07)
+	_finger(at, "up", 2)
+
+
+func _off() -> void:
+	_finger(M.get_viewport().get_visible_rect().size * Vector2(0.17, 0.62), "up", 1)
+	_hold = false
+
+
+func _mark(what: String) -> void:
+	print("PLAINMAP FILM %s with picture %d; he at %s, on the map %s, large %s" % [what, Engine.get_process_frames(), h.world, _what(), P.large])
+
+
+## Two pieces of one run through the trolls' jungle (`WS_CARD=tusk WS_LEVEL=9`): from the ford into the high grass; the last steps to the hall.
+func _film() -> void:
+	# (no talent waiting: its button would lie over the picture)
+	var guard := 0
+	while Talents.spent(h.cls, h.talents) < Talents.points(M.loot.talent_level()) and guard < 60:
+		guard += 1
+		for q in Talents.tree(h.cls)["talents"]:
+			if Talents.ported(h.cls, q["id"]) and not h.talents.has(q["id"]) and Talents.take_problem(h.cls, M.loot.talent_level(), h.talents, q["id"]) == "":
+				h.talents.append(q["id"])
+				break
+	h.talents_changed()
+	await _go(0.6)
+	_mark("begins")
+	await _go(0.5)
+	var way: Array = FILM.duplicate()
+	await _thumb(way, 20.0, func(): return h.world.x > 62.0)
+	_finger(_corner(), "down", 3)
+	await _thumb(way, 0.1)
+	_finger(_corner(), "up", 3)
+	await _thumb(way, 6.0, func(): return h.world.x > 85.0, true)
+	_finger(_corner(), "down", 3)
+	await _thumb(way, 0.1)
+	_finger(_corner(), "up", 3)
+	await _thumb(way, 1.6, Callable(), true)
+	_mark("cut")
+	_off()
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.boss and not m.dead and m.world.distance_to(Vector2(46, 72)) < 16.0:
+			m.queue_free()
+	h.world = Vector2(47.0, 74.0)
+	h.face = Vector2(0, -1)
+	h._place()
+	M.sight._look()
+	await _go(1.5)
+	_mark("goes on")
+	await _go(0.3)
+	await _thumb(FILM_2.duplicate(), 9.0, func(): return P.boss_at != null)
+	await _thumb([h.world + Vector2(-0.4, -3.0)], 1.0)
+	_off()
+	await _go(1.2)
+	_mark("ends")

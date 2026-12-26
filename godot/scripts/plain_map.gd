@@ -373,13 +373,12 @@ func _marks() -> Array:
 	var out: Array = []
 	if main.is_home(main.place):
 		if main.town != null and is_instance_valid(main.town) and main.town.portal != null:
-			out.append(["home", main.town.portal.at])
+			out.append(["home", Vector2(main.town.portal.at.x, main.town.portal.at.y)])
 		return out
 	for p in _map.props:
 		if p["kind"] == "chest" and int(p["state"]) == 0:
-			var at := Vector2(float(p["tx"]) + 0.5, float(p["ty"]) + 0.5)
-			if _seen_at(at):
-				out.append(["chest", at])
+			if _seen_at(Vector2(float(p["tx"]), float(p["ty"]))):
+				out.append(["chest", Vector2(float(p["x"]), float(p["y"]))])
 	var b = _boss()
 	if b == null:
 		boss_at = null
@@ -464,10 +463,15 @@ func frame(dt: float, at: Vector2, room: bool, under: bool) -> void:
 		over.lay(-host.global_position, (view / 2.0).ceil(), (main.hero.get_global_transform_with_canvas().origin / 2.0).round(), main.hero.world)
 
 
-## A boss's entrance, a film that walks him, his fall, town: the large map goes.
+## A boss's entrance, a film that walks him, his fall, town: the large map goes. (A boss at his work, waiting for him, is no entrance yet: boss_cine.gd `waiting`.)
 func _must_close() -> bool:
-	return main.is_home(main.place) or not main.hero.alive or main.hero.scene_pace > 0.0 \
-		or preload("res://scripts/boss_cine.gd")._on != null or preload("res://scripts/act1/unfinished_cine.gd")._on != null
+	if main.is_home(main.place) or not main.hero.alive or main.hero.scene_pace > 0.0:
+		return true
+	var c = preload("res://scripts/boss_cine.gd")._on
+	if c != null and is_instance_valid(c) and not c.waiting:
+		return true
+	c = preload("res://scripts/act1/unfinished_cine.gd")._on
+	return c != null and is_instance_valid(c)
 
 
 # --- kept with a run saved halfway (floor_keep.gd) ---

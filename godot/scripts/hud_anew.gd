@@ -29,6 +29,10 @@ func _init(hud) -> void:
 	H = hud
 
 
+## (what the pause button and the small map take at the right: minimap.gd _map_r)
+const MAP := 304.0
+
+
 ## (how far in from the HUD's own left and right edge, its phone's notch already taken off)
 func left() -> float:
 	return maxf(8.0, SIDE - H.position.x)
@@ -556,8 +560,8 @@ func _bosses(_ink: Color) -> Array:
 	var shown: Array = ([boss, pair] if boss.kind == "scraper" else [pair, boss]) if pair != null and pair.state != "sleep" else [boss]
 	# (between the gold and the small map; two: one under the other, each its name and its bar)
 	var x0 := left() + 330.0
-	var x1 := right() - 240.0
-	if x1 - x0 < 300.0:
+	var x1 := right() - MAP
+	if x1 - x0 < 240.0:
 		x0 = left()
 		x1 = right()
 	for i in shown.size():
@@ -792,7 +796,7 @@ func _banner(b: Dictionary) -> void:
 	var cap: String = b["caption"]
 	var cap_c := S.PINK_HI if cap == "WORDSMITHING" else S.CYAN
 	# (between the corners: what stands at the left, and the map)
-	var room: float = minf(620.0, H.size.x - 2.0 * maxf(330.0, H.size.x - right() + 210.0)) if H.size.x > 1100.0 else H.size.x - 440.0
+	var room: float = minf(620.0, H.size.x - 2.0 * maxf(330.0, H.size.x - right() + MAP)) if H.size.x > 1100.0 else H.size.x - 440.0
 	room = maxf(room, 340.0)
 	var fresh := age < 0.55 and int(floorf(age * 10.0)) % 2 == 0
 	var rows: Array = []  # [height, width, what draws it at (mid, y)]
