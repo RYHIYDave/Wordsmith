@@ -40,6 +40,20 @@ func _who_was(p: Vector2) -> Dictionary:
 	return best
 
 
+## Who of hers is on his way up out of the ground, nearest to `p` and not too far to be dug out, if `d` is the gravedigger; else nobody.
+func _rising(d: Dictionary, p: Vector2, secs: float):
+	if COURT[posmod(int(d["slot"]), COURT.size())] != "digger":
+		return null
+	var best = null
+	var far := 3.2
+	for e in kit.dead:
+		var off := Vector2(e["x"], e["y"]).distance_to(p)
+		if int(e["id"]) != int(d["id"]) and float(e["age"]) < secs and e["st"] == "follow" and off < far:
+			best = e
+			far = off
+	return best
+
+
 ## As her blow is wound up, so are theirs: each goes for whom it will strike.
 var _wound := false
 func stands_now(dt: float) -> void:
@@ -71,7 +85,7 @@ func stands_now(dt: float) -> void:
 		var giant: bool = kit.h.has("ncgiant") and int(d["n"]) >= 2 and G != null
 		if court:
 			D = _dead_set(d)
-			_stood[int(d["id"])] = {"p": p, "slot": d["slot"]}
+			_stood[int(d["id"])] = {"p": p, "slot": d["slot"], "id": int(d["id"]), "on": true}
 		var S = G if giant else D
 		if S == null:
 			continue
@@ -90,9 +104,21 @@ func stands_now(dt: float) -> void:
 			f = S.pic("dead_leap", 0.367 - left, side) if left < 0.367 else S.pic("dead_run", _t, side)
 		if f.is_empty() and age < S.secs(pre + "rise"):
 			f = S.pic(pre + "rise", age, side)
+		# (painted like the rest: her gravedigger digs the others out as they rise)
+		if f.is_empty() and court and not giant and d["st"] == "follow" and float(d["still"]) >= 0.08:
+			var up = _rising(d, p, S.secs("dead_rise"))
+			if up != null:
+				f = S.pic("dead_dig", up["age"], side_of(Vector2(up["x"], up["y"]) - p))
 		if f.is_empty():
 			f = S.pic(pre + ("run" if float(d["still"]) < 0.08 else "stand"), _t + float(d["id"]) * 0.21, side)
 		stand("dead%d" % d["id"], f, p)
+	# (one who had to go because another got up, and nothing told of it: he falls to pieces where he stood)
+	if court and not kit.dead.is_empty():
+		for k in _stood:
+			var q: Dictionary = _stood[k]
+			if q["on"] and not kit.dead.any(func(d): return int(d["id"]) == k):
+				q["on"] = false
+				play(_dead_set(q), "dead_crumble", q["p"], 0, {"stands": true})
 	if _stood.size() > 24:
 		_stood.erase(_stood.keys()[0])
 	var W = _wheel_set()
@@ -114,7 +140,10 @@ func stands_now(dt: float) -> void:
 func told(e: Dictionary, fx) -> void:
 	if kit.own() and _dead_set() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
-		var whose = _dead_set(_who_was(p) if _raven() else {})
+		var was := _who_was(p) if _raven() else {}
+		var whose = _dead_set(was)
+		if e["t"] in ["ncGone", "ncClimb", "ncBurst"] and not was.is_empty():
+			was["on"] = false
 		match str(e["t"]):
 			"ncGone", "ncClimb":
 				play(whose, "dead_crumble", p, 0, {"stands": true})

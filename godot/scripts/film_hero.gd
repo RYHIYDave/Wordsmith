@@ -611,6 +611,115 @@ func _necromancer() -> void:
 	await _play(1.5)
 
 
+## THE NECROMANCER PAINTED LIKE THE REST (`--scene=raven`, with --raven=1 and --hordes=1; tools/hero_film.sh necromancer_raven): she stands alone; her gravedigger gets up and digs the others
+## out; they go round with her; then the field's own people come out of the corn from all sides, forty of them, and she stands in the thick of them with her five: the reaps, hers striking
+## as she strikes, the hold, the roll, and THE HARVEST right through the middle of it. She stands, and looks at her scythe.
+var _folk := {"i": 0, "alive": 0, "fell": 0, "most": 40, "size": 99, "state": "on"}
+
+
+## `n` of the floor's own people, each at a place of his own, `lo` to `hi` tiles off, from `a` to `b` degrees round from the way she faces; how much each can take, in her taps.
+func _field(n: int, lo: float, hi: float, a := 0.0, b := 360.0, life := 0.0) -> void:
+	var H = M._monsters.horde
+	if H == null:
+		print("NOTE no horde here (--hordes=1)")
+		return
+	var got := 0
+	for i in n:
+		var q := deg_to_rad(lerpf(a, b, (i + 0.5) / n))
+		var p: Vector2 = h.world + way.rotated(q) * lerpf(lo, hi, fposmod(i * 0.618, 1.0))
+		# (out of the standing corn, where there is some that way)
+		var s: Dictionary = H._spot("corn", h.world, way.angle() + q, lo, hi)
+		if not s.is_empty():
+			p = s["from"]
+		elif not M._monsters.clear(p.x, p.y, 0.3):
+			continue
+		var m = H.one(H.FOLK[H.depth], p, _folk, s)
+		if m == null:
+			continue
+		m.visible = true
+		m.seen = true
+		if life > 0.0:
+			m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * life)
+			m.life = m.max_life
+		foes_.append(m)
+		got += 1
+	print("NOTE %d of the field's people more, %d in all" % [got, _living().size()])
+
+
+func _necromancer_raven() -> void:
+	if M._monsters.horde != null:
+		M._monsters.horde.crowds = []
+	zoom = 2.6
+	lean_ = Vector2(0.0, 26.0)
+	_told("stands")
+	await _play(0.7)
+	# (place 0 is the gravedigger's: he is the first)
+	h.kit._next = 4
+	_keeps = func() -> void:
+		for d in h.kit.dead:
+			d["t"] = 6.0
+	var up := {"n": 0}
+	_told("her dead rise")
+	await _play(3.0, func(t: float) -> void:
+		if up["n"] < 5 and t > [0.0, 0.95, 1.35, 1.75, 2.15][up["n"]]:
+			h.kit.raise_at(h.world + h.kit.by_her(up["n"], 5))
+			up["n"] += 1)
+	_told("run")
+	zoom = 1.9
+	lean_ = Vector2(0.0, 14.0)
+	var came := {"n": 0}
+	await _play(2.1, func(t: float) -> void:
+		h.auto_dir = Vector2.DOWN.rotated(-TAU * minf(1.0, t / 2.0))
+		if came["n"] == 0 and t > 0.9:
+			came["n"] = 1
+			_field(18, 8.5, 11.0, 0.0, 360.0, 2.2))
+	h.auto_dir = Vector2.ZERO
+	h._turn(way)
+	_told("the field comes")
+	zoom = 1.3
+	lean_ = Vector2(30.0, 4.0)
+	_field(16, 13.0, 16.0, 10.0, 370.0, 1.4)
+	await _play(0.9)
+	_told("reaps")
+	await _play(3.6, func(t: float) -> void:
+		if came["n"] == 1 and t > 1.2:
+			came["n"] = 2
+			_field(14, 13.0, 15.5, 0.0, 360.0, 0.6)
+		if h.kit.attack.is_empty() and h.kit.windup.is_empty():
+			_to_near()
+		h.auto_attack = _nearest() != null and _nearest().world.distance_to(h.world) < 2.6)
+	h.auto_attack = false
+	print("NOTE %d of hers, %d of theirs" % [h.kit.dead.size(), _living().size()])
+	_told("hold")
+	_to_near()
+	var there: Vector2 = h.face
+	await _play(1.35, func(t: float) -> void:
+		h.touch_aim = {0: h.world + there * 3.6, 1: h.world + there * 3.6}
+		h.auto_whirl = t < 0.25)
+	h.auto_whirl = false
+	_told("roll")
+	h.auto_roll = h.world - way.rotated(0.4) * 2.6
+	await _play(0.6)
+	_told("the harvest")
+	zoom = 1.15
+	lean_ = Vector2(120.0, -6.0)
+	h._turn(way)
+	_field(20, 12.5, 16.0, -60.0, 60.0, 0.6)
+	await _great(2.6, func() -> Vector2: return h.world + way * 6.0)
+	_told("let go")
+	await _play(2.2)
+	_told("she stands")
+	zoom = 2.0
+	lean_ = Vector2(30.0, 20.0)
+	await _play(1.8, func(t: float) -> void:
+		if h.kit.attack.is_empty() and h.kit.windup.is_empty():
+			_to_near()
+		h.auto_attack = t < 1.0 and _nearest() != null and _nearest().world.distance_to(h.world) < 2.6)
+	h.auto_attack = false
+	h._turn(US)
+	await _play(1.8)
+
+
 # =====================================================================================================================
 ## THE TINKERER: two turrets thrown, they unfold and shoot; two fingers in her mouth, and the Roller goes in; the roll; struck; SALVO, the rack climbing out of her pack, a rocket for every mark.
 func _first_tinkerer() -> void:

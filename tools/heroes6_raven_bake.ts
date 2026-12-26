@@ -2,8 +2,9 @@
 // laid out as godot/scripts/heroes/six_art.gd reads a new hero, under names of their own beside the ones there are, so that the game shows them only with its switch on
 // (six_art.gd RAVEN, `--raven=1`):
 //   necromancer_raven_anew(.json, -<pack>-<side>.png)   she, her lists by the names and lengths of the ones before them
-//   necromancer_raven_<guard|lady|cook|jester|digger|champion|wheel>
-//   npx tsx tools/heroes6_raven_bake.ts paint <what> <side 0-7> <dir> [lists,by,name]     what: plain | one of the names above
+//   necromancer_raven_anew-<thorn|moon|spine>           she with another scythe in her hand: what her hands hold it in (not the Harvest, her end, her habits)
+//   necromancer_raven_<guard|lady|cook|jester|digger|champion|wheel>, and the five two thirds as large, _small
+//   npx tsx tools/heroes6_raven_bake.ts paint <what> <side 0-7> <dir> [lists,by,name]     what: plain | thorn | moon | spine | one of the names above | <one of the five>_small
 //   npx tsx tools/heroes6_raven_bake.ts join <dir> [what,what]                            lays them together: godot/assets/heroes/necromancer_raven*
 //   npx tsx tools/heroes6_raven_bake.ts all <dir> [what,what]                             all of it, four sides at a time
 // @ts-ignore - node typings are not part of this project
@@ -20,6 +21,7 @@ import { CROWN5, CROWN5_LIT, FLAME5, overOf, ravenOver } from '../src/art/heroes
 import { RAVEN_MOVES as MOVES, STRIDES, paintRavenMove as paintMove, ravenBladeLine, ravenEdgeAt, ravenPose as poseOf } from '../src/art/heroes6/raven_queen_moves';
 import { CCANVAS, CHAMP_CANVAS, CHAMP_MOVES, COURT, COURT_MOVES, champPose, courtPose, paintChampion, paintCourt } from '../src/art/heroes6/raven_court';
 import type { Courtier } from '../src/art/heroes6/raven_court';
+import type { ScytheLook } from '../src/art/heroes6/necromancer';
 import { RCURL, RWHEEL, paintRavenBone, paintRavenWheel } from '../src/art/heroes6/raven_wheel';
 import type { Px } from '../src/engine/px';
 import { paintWithoutCanvas } from '../tests/helpers';
@@ -55,7 +57,9 @@ export const LISTS: List[] = [
   { name: 'struck_f', pack: 'go', at: run('struck_f') }, { name: 'struck_b', pack: 'go', at: run('struck_b') },
   ...(MOVES.fall ? [{ name: 'fall', pack: 'fall', at: every(2, 4, run('fall')) }] : []),
 ];
-const TURNS = 12, WHATS = ['plain', ...COURT, 'champion', 'wheel'];
+/** On her class card: from before only; she stands, and now and then she looks at her scythe. */
+const CARD: List = { name: 'card', pack: 'card', at: [...every(3, 0, run('stand')), ...every(2, 0, run('habit1'))], loop: 0 };
+const TURNS = 12, LOOKS = ['plain', 'thorn', 'moon', 'spine'], WHATS = [...LOOKS, ...COURT, ...COURT.map((w) => `${w}_small`), 'champion', 'wheel'];
 interface One { list: string; i: number; w: number; h: number; ax: number; ay: number; d: string; tip?: number[]; root?: number[] }
 interface Part { lists: { name: string; pack: string; n: number; show: number[]; loop?: number; hit?: number; next?: number; stride?: number }[]; colours: number[]; pics: One[] }
 
@@ -100,27 +104,28 @@ if (mode === 'paint') {
   mkdirSync(dir, { recursive: true });
   const side = SIDES[Number(sideN)], lists: Part['lists'] = [], wanted = only ? only.split(',') : null;
   const info = (l: List): boolean => { if (wanted && !wanted.includes(l.name)) return false; lists.push({ name: l.name, pack: l.pack, n: l.at.length, show: shown(l), loop: l.loop, hit: l.hit, next: l.next, stride: l.stride }); return true; };
-  if (what === 'plain') {
-    for (const l of LISTS) {
-      if (!info(l)) continue;
+  if (LOOKS.includes(what)) {
+    for (const l of Number(sideN) === 0 ? [...LISTS, CARD] : LISTS) {
+      if ((what !== 'plain' && ['big', 'fall', 'look'].includes(l.pack)) || !info(l)) continue;
       const show = shown(l);
       l.at.forEach(([m, f], i) => {
         if (show[i] !== i) return;
-        const c = poseOf(m, f).grow > 0.02 ? { w: 600, h: 440, ax: 300, ay: 320 } : { w: 320, h: 270, ax: 160, ay: 190 }, p = paintMove(m, f / 30, side, { marked: true }, c), q = poseOf(m, f), lies = ravenOver(q, p.bones)?.lies, e = ravenBladeLine(p.bones.top, p.bones.way, p.bones.blade, q.grow).map((v) => (lies ? lies(v) : v));
+        const c = poseOf(m, f).grow > 0.02 ? { w: 600, h: 440, ax: 300, ay: 320 } : { w: 320, h: 270, ax: 160, ay: 190 }, p = paintMove(m, f / 30, side, { marked: true, scythe: what as ScytheLook }, c), q = poseOf(m, f), lies = ravenOver(q, p.bones)?.lies, e = ravenBladeLine(p.bones.top, p.bones.way, p.bones.blade, q.grow, 8, what as ScytheLook).map((v) => (lies ? lies(v) : v));
         const to = (v: readonly [number, number]): number[] => [Math.round((v[0] - c.ax) * 5) / 10, Math.round((v[1] - c.ay) * 5) / 10];
         // (thrown, the point is her open hand)
         const tip = q.thrown ? to(p.at(p.bones.haR)) : to(p.at(e[e.length - 1])), root = q.thrown ? tip : to(p.at(e[0]));
         keep(l.name, i, p.px, c.ax, c.ay, { tip, root });
       });
     }
-  } else if (what === 'champion' || COURT.includes(what as Courtier)) {
-    const big = what === 'champion';
+  } else if (what === 'champion' || COURT.includes(what.replace('_small', '') as Courtier)) {
+    const big = what === 'champion', who = what.replace('_small', '') as Courtier, small = what.endsWith('_small');
     for (const [name, m] of Object.entries(big ? CHAMP_MOVES : COURT_MOVES) as [string, { n: number; loop?: boolean; hit?: number }][]) {
+      if (name === 'dead_dig' && who !== 'digger') continue;
       const all = Array.from({ length: m.n }, (_, i) => [name, i] as [string, number]), slow = name.endsWith('_stand') ? (big ? 4 : 3) : name === 'giant_run' || name.endsWith('_burst') || name.endsWith('_rise') || name.endsWith('_crumble') ? 2 : 1;
       const l: List = { name, pack: 'dead', at: name === 'giant_strike' ? every(2, 10, all) : every(slow, 0, all), loop: m.loop ? 0 : undefined, hit: m.hit };
       if (!info(l)) continue;
       const show = shown(l), C = big ? CHAMP_CANVAS : CCANVAS;
-      l.at.forEach(([, f], i) => { if (show[i] === i) keep(name, i, (big ? paintChampion(champPose(name, f), side) : paintCourt(what as Courtier, courtPose(what as Courtier, name, f), side)).px, C.ax, C.ay); });
+      l.at.forEach(([, f], i) => { if (show[i] === i) keep(name, i, (big ? paintChampion(champPose(name, f), side) : paintCourt(who, courtPose(who, name, f), side, C, undefined, undefined, small)).px, C.ax, C.ay); });
     }
   } else if (what === 'wheel') {
     for (const step of [1, 2, 3]) {
@@ -156,8 +161,10 @@ function calm(ps: { w: number; h: number; ax: number; ay: number; px: Uint8Array
 }
 function join(whats: string, group: string, from: string): string {
   const sides = SIDES.map((_, s) => JSON.parse(gunzipSync(readFileSync(`${from}/${whats}-${s}.gz`)).toString()) as Part);
-  const all: number[] = [], n = new Map<number, number>();
-  for (const s of sides) for (const c of s.colours) if (!n.has(c)) { n.set(c, 0); all.push(c); }
+  // (she and what she holds: one list of colours for all of them, so that what lights her crown lights it whatever is in her hand)
+  const she = LOOKS.includes(whats), all: number[] = [], n = new Map<number, number>();
+  for (const s of she ? LOOKS.filter((l) => l !== whats && SIDES.every((_, k) => readdirSync(from).includes(`${l}-${k}.gz`))).flatMap((l) => SIDES.map((_, k) => JSON.parse(gunzipSync(readFileSync(`${from}/${l}-${k}.gz`)).toString()) as Part)).concat(sides) : sides) for (const c of s.colours) if (!n.has(c)) { n.set(c, 0); all.push(c); }
+  all.sort((a, b) => a - b);
   if (all.length > 255) throw new Error(`${group}: ${all.length} colours`);
   // (each colour's number is about how light it is: what looks at a sheet without the list sees her in greys)
   const light = (c: number): number => 0.3 * (c >> 16) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255), slots: string[] = new Array(256).fill('#00000000');
@@ -183,7 +190,7 @@ function join(whats: string, group: string, from: string): string {
         const [X, Y] = pos[i];
         for (let r = 0; r < p.h; r++) sheet.set(p.px.subarray(r * p.w, (r + 1) * p.w), (Y + r) * wide + X);
         frames.push([X, Y, p.w, p.h, parts.length]);
-        parts.push({ w: p.w / 2, h: p.h / 2, ax: p.ax / 2, ay: p.ay / 2, density: 2, ...(whats !== 'plain' ? {} : { aura: { x: p.ax / 2, y: p.ay / 2 - 15, r: 23, color: '#28dcf0', a: 0.2 } }) });
+        parts.push({ w: p.w / 2, h: p.h / 2, ax: p.ax / 2, ay: p.ay / 2, density: 2, ...(!she ? {} : { aura: { x: p.ax / 2, y: p.ay / 2 - 15, r: 23, color: '#28dcf0', a: 0.2 } }) });
       });
       for (const l of lists) {
         const L = names.indexOf(l.name), T = (tips[l.name] ??= { tip: [], root: [] });
@@ -200,9 +207,9 @@ function join(whats: string, group: string, from: string): string {
   for (const l of sides[0].lists) lists[l.name] = { at: names.indexOf(l.name), n: l.n, fps: 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.loop !== undefined ? { loop: Math.round((l.loop / 30) * 1000) / 1000 } : {}), ...(l.next !== undefined ? { next: Math.round((l.next / 30) * 1000) / 1000 } : {}), ...(l.stride !== undefined ? { stride: Math.round(l.stride * 10000) / 10000 } : {}), ...(tips[l.name].tip[0]?.length ? tips[l.name] : {}) };
   // THE CROWN: for none to five of her dead, the list of colours with so many of its bones alight (the middle one first, then outward); the flames of the others are not seen
   const lit = (k: number): string[] => { const o = [...slots], at5 = ([r, g, b]: readonly [number, number, number]): number | undefined => n.get((r << 16) | (g << 8) | b); for (let i = 0; i < 5; i++) { if (i < k) CROWN5[i].forEach((c, t) => { const v = at5(c); if (v !== undefined) o[v] = hex((CROWN5_LIT[t][0] << 16) | (CROWN5_LIT[t][1] << 8) | CROWN5_LIT[t][2]); }); else FLAME5[i].forEach((c) => { const v = at5(c); if (v !== undefined) o[v] = '#00000000'; }); } for (const [c, v] of n) { const q = overOf([c >> 16, (c >> 8) & 255, c & 255]); if (q) { const w = q.i < k ? q.lit : q.under; o[v] = hex((w[0] << 16) | (w[1] << 8) | w[2]); } } return o; };
-  const halo = whats === 'plain' ? { inks_by_dead: [0, 1, 2, 3, 4, 5].map(lit) } : {};
+  const halo = she ? { inks_by_dead: [0, 1, 2, 3, 4, 5].map(lit) } : {};
   if (whats === 'plain') sweeps(lists as Record<string, object>);
-  const json = JSON.stringify({ group, sheets: [], frames: [], parts, keys: [{ cls: 'necromancer', place: 'dungeon', vet: false, lens, at: [] }], packs, lists, names: Object.fromEntries(names.map((m, i) => [m, i])), inks: whats === 'plain' ? lit(0) : slots, ...halo });
+  const json = JSON.stringify({ group, sheets: [], frames: [], parts, keys: [{ cls: 'necromancer', place: 'dungeon', vet: false, lens, at: [] }], packs, lists, names: Object.fromEntries(names.map((m, i) => [m, i])), inks: she ? lit(0) : slots, ...halo });
   writeFileSync(`${DIR}${group}.json`, json);
   const mb = (v: number): string => (v / 1048576).toFixed(2);
   return `${group}: ${parts.length} pictures, ${packs.length} sheets, ${all.length} colours; ${mb(bytes)} MB of pictures and ${mb(json.length)} MB of numbers on disk; ${mb(dots)} MB if every sheet were in memory, ${mb(fight)} for her fight from all eight sides, the biggest sheet ${mb(most)}`;
@@ -210,7 +217,7 @@ function join(whats: string, group: string, from: string): string {
 if (mode === 'join') {
   paintWithoutCanvas();
   const have = (w: string): boolean => SIDES.every((_, s) => readdirSync(what).includes(`${w}-${s}.gz`));
-  for (const w of sideN ? sideN.split(',') : WHATS) if (have(w)) console.log(join(w, w === 'plain' ? 'necromancer_raven_anew' : `necromancer_raven_${w}`, what));
+  for (const w of sideN ? sideN.split(',') : WHATS) if (have(w)) console.log(join(w, w === 'plain' ? 'necromancer_raven_anew' : LOOKS.includes(w) ? `necromancer_raven_anew-${w}` : `necromancer_raven_${w}`, what));
 }
 if (mode === 'all') {
   const todo = (sideN ? sideN.split(',') : WHATS).flatMap((w) => SIDES.map((_, s) => [w, String(s)])), me = process.argv[1];

@@ -618,11 +618,22 @@ export function layScythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3
   const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = o.as ?? ravenGrowth(grow, o.look);
   const on = (k: number): V3 => { let i = 0; while (i < CROOK.length - 2 && k > CROOK[i + 1][0]) i++; const A = CROOK[i], B = CROOK[i + 1], u = clamp((k - A[0]) / (B[0] - A[0])); return sum(butt, mul(way, HAFT * k), mul(blade, mix(A[1], B[1], u)), mul(n, mix(A[2], B[2], u))); };
   const tube = (name: string, stuff: number, ks: readonly number[], r: number, dk = 0): void => b.loft(name, stuff, along(ks.map((k) => ({ p: on(k), x: r, y: r })), blade, 6), { cap: [true, true], dk: () => dk });
-  tube('haft', m.ash, [0.03, 0.1, 0.2, 0.34, 0.56, 0.66, 0.78, 0.9, 0.99], 1.12);
-  // (a knot in the wood where it bends; an iron shoe; the second grip, a peg with a worn head)
-  b.ball('knot', m.ash, on(0.78), mul(blade, 1.7), mul(n, 1.6), mul(way, 1.9), 3, 6, -0.06);
-  b.loft('shoe', m.steel, along([{ p: add(on(0), mul(way, -2.2)), x: 0.4, y: 0.4 }, { p: on(0.012), x: 1.6, y: 1.6 }, { p: on(0.07), x: 1.5, y: 1.5 }], blade, 6), { cap: [true, true] });
-  { const a = on(0.235), d = norm(add(mul(blade, 1), mul(way, 0.25))); b.loft('peg', m.ash, along([{ p: a, x: 1.0, y: 1.0 }, { p: add(a, mul(d, 4.6)), x: 0.9, y: 0.9 }, { p: add(a, mul(d, 5.4)), x: 1.5, y: 1.5 }, { p: add(a, mul(d, 7.2)), x: 1.3, y: 1.3 }], way, 6), { cap: [true, true], dk: () => 0.05 }); tube('wire0', m.silver, [0.21, 0.26], 1.5); }
+  const look = o.look ?? 'plain', spine = look === 'spine', metal = spine ? m.bone : m.steel;
+  if (spine) {
+    // THE BONE SCYTHE: its haft the backbone of something long, link upon link on a dark cord, each with a spur behind it; its blade one whetted bone
+    tube('cord', m.leather, [0.02, 0.2, 0.34, 0.56, 0.66, 0.78, 0.9, 0.99], 0.8);
+    for (let i = 0; i < 15; i++) {
+      const k = 0.058 + i * 0.0635, c = on(k), r = 1.95 - 0.02 * i, sp = sum(c, mul(blade, -1.2), mul(way, 0.4));
+      b.loft(`link${i % 2}`, m.bone, along([[-0.026, 0.55], [-0.017, 1], [0.012, 0.92], [0.023, 0.5]].map(([q, x]) => ({ p: on(k + q), x: r * x, y: r * x * 0.9 })), blade, 6), { cap: [true, true], dk: () => (i % 2 ? -0.07 : 0.03) });
+      b.loft(`spur${i % 2}`, m.bone, along([{ p: sp, x: 0.95, y: 0.8 }, { p: sum(sp, mul(blade, -2.0), mul(way, -0.5)), x: 0.7, y: 0.6 }, { p: sum(sp, mul(blade, -3.2), mul(way, -1.7)), x: 0.25, y: 0.25 }], way, 4), { cap: [true, true], dk: () => -0.08 });
+    }
+  } else {
+    tube('haft', m.ash, [0.03, 0.1, 0.2, 0.34, 0.56, 0.66, 0.78, 0.9, 0.99], 1.12);
+    // (a knot in the wood where it bends; an iron shoe; the second grip, a peg with a worn head)
+    b.ball('knot', m.ash, on(0.78), mul(blade, 1.7), mul(n, 1.6), mul(way, 1.9), 3, 6, -0.06);
+  }
+  b.loft('shoe', metal, along([{ p: add(on(0), mul(way, -2.2)), x: 0.4, y: 0.4 }, { p: on(0.012), x: 1.6, y: 1.6 }, { p: on(0.07), x: 1.5, y: 1.5 }], blade, 6), { cap: [true, true] });
+  { const a = on(0.235), d = norm(add(mul(blade, 1), mul(way, 0.25))); b.loft('peg', spine ? m.bone : m.ash, along([{ p: a, x: 1.0, y: 1.0 }, { p: add(a, mul(d, 4.6)), x: 0.9, y: 0.9 }, { p: add(a, mul(d, 5.4)), x: 1.5, y: 1.5 }, { p: add(a, mul(d, 7.2)), x: 1.3, y: 1.3 }], way, 6), { cap: [true, true], dk: () => 0.05 }); tube('wire0', m.silver, [0.21, 0.26], 1.5); }
   // (garnet rag bound over the wood above her hand, one end of it loose; wire under the skull)
   tube('rag', m.garnet, [0.575, 0.605, 0.64], 1.75, 0.08); tube('rag2', m.garnet, [0.65, 0.68], 1.6);
   { const a = on(0.6), w = o.rag ?? [0, 0, 0], d1 = norm(sum(mul(blade, -0.7), mul(n, 0.35), [0, 0, -0.7], mul(w, 0.12))), d2 = norm(sum(mul(blade, -0.25), [0, 0, -1], mul(w, 0.2))), q = add(a, mul(d1, 4.2)), z = add(q, mul(d2, 5)), s = norm(cross(d1, [0.3, 0.5, 0.8])); b.quad('ragend', m.garnet, add(a, mul(s, 0.9)), add(q, mul(s, 1.5)), sub(q, mul(s, 1.3)), sub(a, mul(s, 0.9)), 0.06, m.wine); b.quad('ragend', m.garnet, add(q, mul(s, 1.5)), add(z, mul(s, 1.2)), sub(z, mul(s, 0.2)), sub(q, mul(s, 1.3)), -0.04, m.wine); }
@@ -630,13 +641,37 @@ export function layScythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3
   // THE BLADE: a back, a hollow, a bevel; hammered, so that no two hands' breadths of it lie quite alike; three nicks; the ground edge
   const N = o.as ? 32 : grow > 0.05 ? 12 + Math.round(5 * grow) : o.look === 'moon' ? 14 : 10, th = 1.15 + 0.3 * grow, P = Array.from({ length: N + 1 }, (_, i) => { const q = bladePlace(top, way, blade, g, i / N); return o.as ? { ...q, c: add(q.c, mul(n, (5 * i) / N)) } : q; }), hot = edge > 0.5, from = b.tris.length;
   type Q = (typeof P)[number];
-  const cut = (i: number): number => (i === Math.round(N * 0.3) || i === Math.round(N * 0.6) ? Math.min(0.2, 1.7 / P[i].w) : 0), back = (q: Q): V3 => add(q.c, mul(q.o, q.w * 0.5)), rim = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.36), mul(q.n, s * th)), mid = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.02), mul(q.n, s * th * 0.7)), low = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.3 - cut(i)))), lip = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.5 - cut(i)) - 0.5));
+  const cut = (i: number): number => (look !== 'moon' && look !== 'spine' && (i === Math.round(N * 0.3) || i === Math.round(N * 0.6)) ? Math.min(0.2, 1.7 / P[i].w) : 0), back = (q: Q): V3 => add(q.c, mul(q.o, q.w * 0.5)), rim = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.36), mul(q.n, s * th)), mid = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.02), mul(q.n, s * th * 0.7)), low = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.3 - cut(i)))), lip = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.5 - cut(i)) - 0.5));
   for (let i = 0; i < N; i++) {
     const A = P[i], B = P[i + 1], k = (rnd(i, 4) - 0.5) * 0.16;
-    for (const s of [-1, 1]) { b.quad('blade', m.steel, back(A), back(B), rim(B, s), rim(A, s), 0.16); b.quad('blade', m.steel, rim(A, s), rim(B, s), mid(B, s), mid(A, s), -0.12 + k); b.quad('blade', m.steel, mid(A, s), mid(B, s), low(B, i + 1), low(A, i), 0.02 - k); }
-    b.quad('edge', hot ? m.light : m.ground, low(A, i), low(B, i + 1), lip(B, i + 1), lip(A, i));
+    for (const s of [-1, 1]) { b.quad('blade', metal, back(A), back(B), rim(B, s), rim(A, s), 0.16); b.quad('blade', metal, rim(A, s), rim(B, s), mid(B, s), mid(A, s), -0.12 + k); b.quad('blade', metal, mid(A, s), mid(B, s), low(B, i + 1), low(A, i), 0.02 - k); }
+    b.quad('edge', hot ? m.light : spine ? m.white : m.ground, low(A, i), low(B, i + 1), lip(B, i + 1), lip(A, i));
   }
   if (hot) toned(b, from, m.light, 4);
+  if (look !== 'plain') {
+    const q0 = (u: number): Q => bladePlace(top, way, blade, g, u), f0 = b.tris.length;
+    // (holes in the bone, as a shoulder blade has them)
+    if (spine) for (const [u, r] of [[0.2, 1.0], [0.42, 0.8], [0.6, 0.6]] as const) { const q = q0(u); b.block('hole', m.ink, add(q.c, mul(q.o, q.w * 0.08)), mul(q.d, r), mul(q.o, r), mul(q.n, 2.2)); }
+    toned(b, f0, m.ink, 0);
+    // THE GRAVE SCYTHE: a great thin crescent, whole, a line of silver let into it; at its root a grave's bell of old gold, that hangs and swings
+    if (look === 'moon') {
+      for (let i = 1; i < N - 1; i++) for (const s of [-1, 1]) { const A = P[i], B = P[i + 1], at = (q: Q, y: number): V3 => sum(q.c, mul(q.o, q.w * 0.1 + y), mul(q.n, s * (th * 0.8 + 0.12))); b.quad('inlay', m.silver, at(A, -0.55), at(B, -0.55), at(B, 0.55), at(A, 0.55), 0.1); }
+      const w = o.rag ?? [0, 0, 0], a = add(on(0.875), mul(blade, -1.6)), z = sum(a, [0, 0, -4.4], mul(w, 0.16));
+      b.loft('chain', m.silver, along([{ p: a, x: 0.45, y: 0.45 }, { p: z, x: 0.45, y: 0.45 }], blade, 4), { cap: [true, true] });
+      b.loft('bell', m.gold, [[0, 0.6], [-0.9, 1.5], [-2.4, 1.7], [-3.6, 2.5], [-4.0, 2.3]].map(([y, r]) => Array.from({ length: 7 }, (_, j) => sum(z, [r * cos(j * 51.4), r * sin(j * 51.4), y], mul(w, 0.02 * -y)))), { cap: [true, true] });
+      for (const k of [0.3, 0.5]) tube('band', m.steel, [k - 0.012, k + 0.012], 1.6);
+    }
+    // THE RAREST: a briar has grown round it, haft and blade; three thorns of bone as long as fingers stand on the blade's back; one rose at its root
+    if (look === 'thorn') {
+      const green = b.stuff({ ramp: GREEN, gain: 1.3, lift: 0.05, steps: [1, 1, 2, 3, 4, 5, 5], takes: 0.1, bold: 1.5 }), round = (k: number): V3 => { const a = k * 1180; return sum(on(k), mul(blade, 2.0 * cos(a)), mul(n, 2.0 * sin(a))); }, R = 34;
+      b.loft('briar', green, along(Array.from({ length: R + 1 }, (_, i) => ({ p: round(0.12 + (0.86 * i) / R), x: 0.75, y: 0.75 })), way, 4), { cap: [true, true] });
+      for (let i = 0; i < 9; i++) { const k = 0.16 + i * 0.094, p = round(k), d = norm(sub(p, on(k))); b.tri('prick', green, add(p, mul(way, 0.8)), add(p, mul(way, -0.8)), add(p, mul(d, 2.3)), 0.16); }
+      b.loft('briar2', green, along([0, 0.12, 0.26, 0.42, 0.58, 0.72].map((u, i) => { const q = q0(u); return { p: sum(q.c, mul(q.o, q.w * (0.5 + (i % 2 ? 0.02 : 0.16))), mul(q.n, i % 2 ? 1.2 : -1.2)), x: 0.8, y: 0.8 }; }), n, 4), { cap: [true, true] });
+      for (const [u, l] of [[0.14, 12.5], [0.38, 10], [0.62, 7]] as const) { const q = q0(u), c0 = add(q.c, mul(q.o, q.w * 0.4)), dir = norm(add(q.o, mul(q.d, -0.35))); b.loft(`thorn${u}`, m.bone, along([0, 0.35, 0.7, 1].map((k) => ({ p: sum(c0, mul(dir, l * k), mul(q.d, -l * 0.42 * k * k)), x: [2.3, 1.7, 1.0, 0.2][Math.round(k * 3)], y: [1.7, 1.3, 0.8, 0.2][Math.round(k * 3)] })), n, 6), { cap: [true, true] }); }
+      const r = sum(on(0.93), mul(blade, -2.4));
+      b.ball('rose', m.garnet, r, mul(blade, 2.9), mul(n, 2.9), mul(way, 2.6), 4, 7, 0.04); for (const s of [-1, 1]) b.ball(`rosein${s}`, m.garnet, add(r, mul(n, s * 1.9)), mul(blade, 1.5), mul(n, 1.5), mul(way, 1.4), 3, 6, 0.24);
+    }
+  }
   if (grow > 0.05) climbed(b, (t) => { const q = bladePlace(top, way, blade, g, t); return o.as ? { ...q, c: add(q.c, mul(n, 5 * t)) } : q; }, grow, !!o.as, o.see ?? [0.6, -0.6, 0.5]);
   // THE RAVEN'S SKULL under which it sits: a round brain pan on the haft's head, a deep eye, the long beak over the blade's back, hooked at its end
   const bk = norm(add(blade, mul(way, -0.06))), bu = sq(way, bk), c = sum(top, mul(way, 1.0), mul(blade, -0.4)), row = (x: number, y: number, u: number, l: number, w: number): V3[] => [[0, u], [0.8, u * 0.6], [1, 0], [0.75, -l * 0.7], [0, -l], [-0.75, -l * 0.7], [-1, 0], [-0.8, u * 0.6]].map(([a, h1]) => sum(c, mul(bk, x * 1.1), mul(bu, (y + h1) * 1.12), mul(n, a * w * 1.12)));

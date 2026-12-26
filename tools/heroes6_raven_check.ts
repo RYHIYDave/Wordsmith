@@ -22,7 +22,8 @@ for (const [name, m] of Object.entries(RAVEN_MOVES)) {
     // (as she goes over: where a place lies then)
     const p = ravenPose(name, f), h = ravenBones(p), lies = ravenOver(p, h)?.lies ?? ((v: V3): V3 => v);
     all++;
-    if (h.short > 0.5) say('a hand beyond its arm', f, h.short);
+    // (at her end nobody holds it any more)
+    if (h.short > 0.5 && p.gone < 0.5) say('a hand beyond its arm', f, h.short);
     if (h.lame > 0.6) say('a foot beyond its leg', f, h.lame);
     for (const [an, ft] of [[h.anL, h.ftL], [h.anR, h.ftR]] as const) { const toe = lies(add(an, add(mul(ft[0], 5.4), mul(ft[2], -2.7)))), heel = lies(add(an, add(mul(ft[0], -1.6), mul(ft[2], -2.7)))), z = Math.min(toe[2], heel[2]); if (z < -0.8) say('a sole under the floor', f, z); }
     if (p.thrown) continue;

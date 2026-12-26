@@ -156,8 +156,8 @@ export const RAVEN_MOVES: Record<string, RMove> = {
     [6, { px: -7, pz: -5, pitch: -5, bend: -6, hp: 2, gx: 16, lx: 9, ly: 12, lz: 34, wing: 0.6, sx: 2, wz: 3, ...L(1, 5.2, 16), ...R(-12, -5.2, 28, 22) }],
     [15, SEAT], [18, { ...SEAT, pz: -11.2 }], [27, { ...SEAT, pz: -11.8, hp: -6 }], [31, { ...SEAT, hp: -5, gone: 0.06 }], [43, { ...SEAT, hp: 1, gone: 0.52 }],
     // (nobody holds it now: about its foot)
-    [44, { ...SEAT, ...FOOT, hp: 2, el: 90, gone: 0.57 }], [48, { ...SEAT, ...FOOT, hp: 2, el: 84, az: -10, gone: 0.76 }], [52, { ...SEAT, ...FOOT, el: 52, az: -26, gone: 0.92 }], [55, { ...SEAT, ...FOOT, el: 3, az: -34, gone: 1 }],
-    [56.5, { ...SEAT, ...FOOT, el: 9, az: -35, gone: 1 }], [58, { ...SEAT, ...FOOT, el: 3, az: -36, gone: 1 }], [60, { ...SEAT, ...FOOT, el: 3, az: -36, gone: 1 }],
+    [44, { ...SEAT, ...FOOT, hp: 2, el: 90, gone: 0.57 }], [48, { ...SEAT, ...FOOT, hp: 2, el: 84, az: -10, roll: 82, gone: 0.76 }], [52, { ...SEAT, ...FOOT, el: 52, az: -26, roll: 44, gone: 0.92 }], [55, { ...SEAT, ...FOOT, el: 3, az: -34, roll: 2, gone: 1 }],
+    [56.5, { ...SEAT, ...FOOT, el: 9, az: -35, roll: 6, gone: 1 }], [58, { ...SEAT, ...FOOT, el: 3, az: -36, roll: 2, gone: 1 }], [60, { ...SEAT, ...FOOT, el: 3, az: -36, roll: 2, gone: 1 }],
   ] },
   big_in: { n: 12, keys: [[0, {}], [5, { az: -14, el: 124, roll: 92, gx: 5, gy: -10, gz: 42, hr: 26, hl: 12, on: 0.8, yaw: -13, twist: -10, pz: -0.5, pitch: -3, wing: 0.3, ...L(7, 5.6, 18, 0, 2.4) }], [10, { ...STEP(0), pz: -4 }], [12, STEP(0)]] },
   big_0: lifts(0, 0), big_1: lifts(1, 0.15), big_2: lifts(2, 0.45), big_3: lifts(3, 1),
