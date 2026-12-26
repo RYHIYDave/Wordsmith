@@ -58,7 +58,7 @@ const along = (P: V[], p: V): number => { let e = 9, t = 0; const n = P.length -
 /** Own axes of something held or set on: its middle, which way it goes, which way is its broad side. */
 const axes = (o: V, x: V, y0: V): ((s: number, u: number, h: number) => V) => { const a = norm(x), c = norm(cross(a, y0)), b = cross(c, a); return (s, u, h) => { const p = sub([s, u, h], o); return [dot(p, a), dot(p, b), dot(p, c)]; }; };
 /** A PART: one thing with an edge of its own where it lies over another (`beast` draws it). `see`: 0 none of that. */
-export type Part = { n: string; f: F; m: number | F; v?: F; lo: V; hi: V; glow?: number };
+export type Part = { n: string; f: F; m: number | F; v?: F; lo: V; hi: V; glow?: F };
 const box = (P: V[], r: number): { lo: V; hi: V } => ({ lo: [0, 1, 2].map((k) => mn(...P.map((p) => p[k])) - r) as V, hi: [0, 1, 2].map((k) => mx(...P.map((p) => p[k])) + r) as V });
 const flesh = (n: string, P: V[], R: number[], m: number | F, v?: F, k = 0.05): Part => ({ n, f: run(P, R, k), m, v, ...box(P, mx(...R) + 0.05) });
 /** (QUICKER, the same picture: how far a part is from the middle of each small cube round it is worked out once) */
@@ -80,18 +80,34 @@ export function placed(P: Part[], yaw: number): { puts: Parameters<typeof A.add>
   return { puts: P.map((q) => {
     const g = quick(q), X = [q.lo[0], q.hi[0]], Y = [q.lo[1], q.hi[1]], xs: number[] = [], ys: number[] = [], w = (f: F) => (x: number, y: number, z: number): number => { const [s, u] = to(x, y); return f(s, u, z); };
     for (const a of X) for (const b of Y) { xs.push(MIDDLE + a * c - b * n); ys.push(MIDDLE + a * n + b * c); }
-    return { f: (x, y, z) => { const [s, u] = to(x, y); return g(s, u, z) * 0.86; }, m: typeof q.m === 'number' ? q.m : w(q.m), box: [mn(...xs), mn(...ys), mx(-0.4, q.lo[2]), mx(...xs), mx(...ys), q.hi[2]], stand: true, d: 0, paint: (x, y, z) => { const [s, u] = to(x, y); S.v += 0.3 + (q.v ? q.v(s, u, z) : 0); if (q.glow !== undefined) S.glow = q.glow; } };
+    return { f: (x, y, z) => { const [s, u] = to(x, y); return g(s, u, z) * 0.86; }, m: typeof q.m === 'number' ? q.m : w(q.m), box: [mn(...xs), mn(...ys), mx(-0.4, q.lo[2]), mx(...xs), mx(...ys), q.hi[2]], stand: true, d: 0, paint: (x, y, z) => { const [s, u] = to(x, y); S.v += 0.3 + (q.v ? q.v(s, u, z) : 0); if (q.glow) S.glow = q.glow(s, u, z); } };
   }) };
 }
 export type Drawn = { w: number; h: number; ax: number; ay: number; d: Uint8Array };
+/** The shade it throws on level ground, for a page (in the game solid_place.gd throws it): one byte a dot, 1 in the shade. */
+export function shade(P: Part[], yaw: number): { w: number; h: number; ax: number; ay: number; d: Uint8Array } {
+  ready(); const { puts } = placed(P, yaw), top = mx(...puts.map((q) => q.box[5])), r = 3 + top * 1.2, w = Math.ceil(r * 64), h = Math.ceil(r * 40), d = new Uint8Array(w * h), ax = Math.round(w * 0.4), ay = Math.round(h * 0.55);
+  A.withThings(puts, () => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = (i - ax + 0.5) / 32, Y = (j - ay + 0.5) / 16, x = MIDDLE + (X + Y) / 2, y = MIDDLE + (Y - X) / 2; if (!A.sees(x, y, 0.01, 0, 0, 1)) d[j * w + i] = 1; } });
+  return { w, h, ax, ay, d };
+}
 /** IT DRAWN: every dot found, then a dark line where one part lies over another that is further off, then the enemy's edge. `sunk`: what is lower than this is under water or grass. */
 export function beast(P: Part[], yaw: number, rim = true, sunk = 0.012): Drawn {
   ready();
   const { puts } = placed(P, yaw); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const { box: b } of puts) { x0 = mn(x0, (b[0] - b[4]) * 32); x1 = mx(x1, (b[3] - b[1]) * 32); y0 = mn(y0, (b[0] + b[1]) * 16 - b[5] * A.ZPX); y1 = mx(y1, (b[3] + b[4]) * 16 - b[2] * A.ZPX); }
-  x0 = Math.floor(x0) - 3; y0 = Math.floor(y0) - 3; const w = Math.ceil(x1) - x0 + 4, h = Math.ceil(y1) - y0 + 4, C = new Uint8Array(w * h), I = new Int32Array(w * h), Z = new Float32Array(w * h).fill(-9), d = new Uint8Array(w * h * 4);
-  A.withThings(puts, () => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = A.look(x0 + i, y0 + j, false); if (!o.c || o.z < sunk) continue; const k = j * w + i; C[k] = o.c; I[k] = o.id; Z[k] = o.z; } });
+  x0 = Math.floor(x0) - 3; y0 = Math.floor(y0) - 3; const w = Math.ceil(x1) - x0 + 4, h = Math.ceil(y1) - y0 + 4, C = new Uint8Array(w * h), I = new Int32Array(w * h), Z = new Float32Array(w * h).fill(-9), d = new Uint8Array(w * h * 4); let ids: number[] = [];
+  A.withThings(puts, () => { ids = A.objsNow().slice(-puts.length).map((o) => o.id); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = A.look(x0 + i, y0 + j, false); if (!o.c || o.z < sunk) continue; const k = j * w + i; C[k] = o.c; I[k] = o.id; Z[k] = o.z; } });
   const at = (i: number, j: number): number => (i < 0 || j < 0 || i >= w || j >= h ? -1 : j * w + i);
+  // (no stray dots: one that stands alone in its part takes the colour most round it have; twice. Hands, toes, teeth and eyes are left as they are)
+  const fine = new Set(P.flatMap((q, i) => (/foot|hand|net|fang|teeth|tusk|claw|eye|skull|horn/.test(q.n) ? [ids[i]] : [])));
+  for (let t = 0; t < 2; t++) { const was = C.slice(); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
+    const k = j * w + i, c = was[k]; if (!c || fine.has(I[k])) continue;
+    let same = 0; const n = new Map<number, number>();
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = k + b * w + a; if (!a && !b || I[q] !== I[k]) continue; if (was[q] === c) same += a && b ? 0.5 : 1; else if (ab(((was[q] - 1) % 9) - ((c - 1) % 9)) < 3 || t) n.set(was[q], (n.get(was[q]) ?? 0) + (a && b ? 0.7 : 1)); }
+    if (same > 1) continue;
+    let best = c, m = same + 0.9; for (const [q, v] of n) if (v > m) (m = v), (best = q);
+    C[k] = best;
+  } }
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const k = j * w + i; if (!C[k]) continue;
     let c = C[k];
@@ -112,13 +128,13 @@ const foot = (n: string, heel: V, way: number, l: number, w: number, toes: numbe
   return [{ n, m, ...box([heel, at(l, 0, 0)], w * 2), f: (s, u, h) => { let e = melt(capsule(s, u, h, at(0, 0, w * 0.5), at(l * 0.55, 0, w * 0.42), w * 0.5, w * 0.58), 9, 0.01); for (const t of F0) e = melt(e, capsule(s, u, h, t.a, t.b, w * 0.32, w * 0.24), w * 0.2); return mx(e, -h); } },
     { n: n + 'c', m: claw, v: () => 0.6, ...box(F0.map((t) => t.c), w), f: (s, u, h) => { let e = 9; for (const t of F0) e = mn(e, capsule(s, u, h, t.b, t.c, w * 0.17, w * 0.04)); return e; } }];
 };
-/** Eyes: two, apart, each a dot that burns. */
-const eyes = (L: V[], r: number): Part => ({ n: 'eye', m: EYE, glow: 5.4, ...box(L, r + 0.03), f: (s, u, h) => mn(...L.map((c) => hy(s - c[0], u - c[1], h - c[2]) - r)) });
+/** Eyes: two, apart, each burns: pink at its rim, gold within. */
+const eyes = (L: V[], r: number): Part => ({ n: 'eye', m: EYE, glow: (s, u, h) => (mn(...L.map((c) => hy(s - c[0], u - c[1], h - c[2] - r * 0.25))) < r * 0.78 ? 7.4 : 2.2), ...box(L, r + 0.03), f: (s, u, h) => mn(...L.map((c) => hy(s - c[0], u - c[1], h - c[2]) - r)) });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ THE THIEF
 export type MonkeyPose = { hip: V; chest: V; head: V; look: V; hands: [V, V]; feet: [V, V]; tail: V[]; holds: 'skull' | 'coal' | 'fruit' | ''; jaw: number; elbow: [V, V] };
 export const MONKEY_SITS: MonkeyPose = {
-  hip: [-0.14, 0, 0.3], chest: [0.02, 0.02, 0.72], head: [0.27, -0.03, 1.12], look: [1, -0.1, 0.0], hands: [[-0.2, 0.56, 1.42], [0.44, -0.34, 0.07]], elbow: [[-0.5, 1, 0.1], [-0.7, -0.7, 0.2]],
+  hip: [-0.14, 0, 0.3], chest: [0.02, 0.02, 0.72], head: [0.27, -0.03, 1.12], look: [1, 0.16, -0.02], hands: [[0.5, 0.42, 0.66], [0.36, -0.4, 0.07]], elbow: [[-0.3, 1, -0.5], [-0.7, -0.7, 0.2]],
   feet: [[0.14, 0.27, 0.02], [0.1, -0.22, 0.02]], tail: [[-0.24, 0, 0.26], [-0.56, 0.02, 0.1], [-0.84, 0.0, 0.24], [-0.94, -0.03, 0.56], [-0.8, -0.05, 0.88], [-0.56, -0.05, 0.94], [-0.46, -0.04, 0.76], [-0.58, -0.03, 0.66]], holds: 'skull', jaw: 0.2,
 };
 export function monkey(p: MonkeyPose = MONKEY_SITS): Part[] {
@@ -136,7 +152,7 @@ export function monkey(p: MonkeyPose = MONKEY_SITS): Part[] {
     out.push(flesh(`arm${i}`, [a, mix(a, k, 0.55), k, mix(k, w, 0.4), w], [0.105, 0.088, 0.068, 0.082, 0.048], FUR, undefined, 0.04));
     if (i === 0 && p.holds) out.push(fist('hand0', f, [1, 0.2, 0], sub(k, f), 0.95, FACE)); else { const n = norm(sub(f, k)); out.push(...foot(`hand${i}`, [f[0] - 0.05, f[1], mx(0, f[2] - 0.06)], -0.2, 0.2, 0.075, 4, FACE, FACE)); void n; }
   });
-  if (p.holds === 'skull') { const c = add(p.hands[0], [0.0, 0.0, 0.19]); out.push({ n: 'skull', m: (s, u, h) => (hy((s - c[0] - 0.15) / 0.06, (ab(u - c[1]) - 0.062) / 0.045, (h - c[2] - 0.0) / 0.05) < 1 || hy((s - c[0] - 0.17) / 0.05, (u - c[1]) / 0.022, (h - c[2] + 0.07) / 0.035) < 1 ? MAW : BONE), v: (_s, _u, h) => (h < c[2] - 0.11 ? -0.4 : 0.5), ...box([c], 0.25), f: (s, u, h) => { let e = melt(egg(s, u, h, c, [0.165, 0.14, 0.14]), egg(s, u, h, add(c, [0.09, 0, -0.1]), [0.09, 0.085, 0.075]), 0.04); for (const q of [-1, 1]) e = cut(e, hy(s - c[0] - 0.16, u - c[1] - 0.062 * q, h - c[2]) - 0.05, 0.01); return e; } }); }
+  if (p.holds === 'skull') { const c = add(p.hands[0], [0.0, 0.0, 0.19]); out.push({ n: 'skull', m: (s, u, h) => (hy((s - c[0] - 0.15) / 0.06, (ab(u - c[1]) - 0.066) / 0.054, (h - c[2] - 0.0) / 0.06) < 1 || hy((s - c[0] - 0.17) / 0.05, (u - c[1]) / 0.022, (h - c[2] + 0.07) / 0.035) < 1 ? MAW : BONE), v: (s, u, h) => (hy((s - c[0] - 0.15) / 0.06, (ab(u - c[1]) - 0.062) / 0.045, (h - c[2]) / 0.05) < 1 ? -4 : h < c[2] - 0.11 ? -0.4 : 0.5), ...box([c], 0.25), f: (s, u, h) => { let e = melt(egg(s, u, h, c, [0.165, 0.14, 0.14]), egg(s, u, h, add(c, [0.09, 0, -0.1]), [0.09, 0.085, 0.075]), 0.04); for (const q of [-1, 1]) e = cut(e, hy(s - c[0] - 0.16, u - c[1] - 0.062 * q, h - c[2]) - 0.05, 0.01); return e; } }); }
   // THE MANE: a ruff of pale hair that stands out round the face like rays, and falls from there over shoulders and back in heavy locks
   const back = H(-0.16, 0, 0.0), sh = add(p.chest, [-0.06, 0, 0.1]);
   const rays = (s: number, u: number, h: number): number => { const [, y, z] = Q(s, u, h); return ab(fr((Math.atan2(y, z) / 6.2832) * 11 + 0.25) - 0.5) * 2; };
@@ -149,7 +165,7 @@ export function monkey(p: MonkeyPose = MONKEY_SITS): Part[] {
   } });
   // THE HEAD: blue cheeks in ridges, a red one down the nose between them, a low brow like a shelf, deep-set eyes, two fangs over the lip
   const jaw = p.jaw;
-  out.push({ n: 'face', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z > 0.088 - 0.1 * x || x < -0.04 ? FUR : hy((x - 0.262) / 0.05, (ab(y) - 0.03) / 0.018, (z + 0.012) / 0.02) < 1 ? MAW : ab(y) < 0.034 && x > 0.1 ? SAIL : FACE; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z > 0.088 - 0.1 * x ? 0.2 : ab(y) < 0.034 && x > 0.1 ? -0.3 : x > 0.1 && z > -0.045 ? (fr((ab(y) + z * 0.4) * 24) < 0.34 ? -1.3 : 0.7) : -0.2; }, ...box([p.head], 0.5), f: (s, u, h) => {
+  out.push({ n: 'face', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z > 0.088 - 0.1 * x || x < -0.04 ? FUR : hy((x - 0.262) / 0.05, (ab(y) - 0.03) / 0.018, (z + 0.012) / 0.02) < 1 ? MAW : ab(y) < 0.034 && x > 0.1 ? SAIL : FACE; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return hy(x - 0.13, ab(y) - 0.07, z - 0.034) < 0.062 && x > 0.08 ? -3.6 : z > 0.088 - 0.1 * x ? 0.2 : ab(y) < 0.034 && x > 0.1 ? -0.3 : x > 0.1 && z > -0.045 ? (fr((ab(y) + z * 0.4) * 24) < 0.34 ? -1.3 : 0.7) : -0.2; }, ...box([p.head], 0.5), f: (s, u, h) => {
     const [x, y, z] = Q(s, u, h);
     let e = melt(hy(x + 0.03, y, z * 1.02) - 0.145, capsule(x, y, z, [0.1, 0, -0.025], [0.225, 0, -0.03], 0.082, 0.07), 0.05);
     e = melt(e, capsule(x, ab(y), z, [0.115, 0, 0.09], [0.06, 0.12, 0.075], 0.036, 0.034), 0.02);
@@ -158,18 +174,16 @@ export function monkey(p: MonkeyPose = MONKEY_SITS): Part[] {
   out.push({ n: 'jaw', m: (s, u, h) => (Q(s, u, h)[2] > -0.098 && Q(s, u, h)[0] > 0.05 ? MAW : FACE), v: () => -0.6, ...box([p.head], 0.5), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return capsule(x, y, z, [0.03, 0, -0.1], [0.2, 0, -0.108 - 0.12 * jaw], 0.064, 0.05) * K; } });
   out.push({ n: 'fang', m: TOOTH, v: () => 1.4, ...box([p.head], 0.5), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return capsule(x, ab(y), z, [0.236, 0.05, -0.07], [0.25, 0.055, -0.175], 0.024, 0.008) * K; } });
   out.push(eyes([H(0.128, 0.068, 0.034), H(0.128, -0.068, 0.034)], 0.042));
-  // A TROLL'S TOOTH on a rope, as long as its forearm: the thief's treasure
-  const n0 = add(p.chest, [0.15, 0.0, 0.17]), t0 = add(p.chest, [0.3, -0.02, -0.06]), t1 = add(t0, [0.05, -0.02, -0.19]), t2 = add(t0, [0.03, -0.12, -0.36]);
-  out.push({ n: 'cord', m: COAT, v: (s, u) => (fr((s + u) * 14) < 0.35 ? -1 : 0.4), ...box([p.chest], 0.45), f: (s, u, h) => capsule(s, ab(u - p.chest[1]), h, [n0[0] - 0.02, 0.2, n0[2] + 0.0], [t0[0], 0.02, t0[2] + 0.06], 0.026, 0.026) });
-  out.push({ n: 'tooth', m: (s, u, h) => (h > t0[2] - 0.035 ? COAT : TOOTH), v: (s, u, h) => 0.7 + (fr((h - t0[2]) * 11 + u * 3) < 0.16 ? -0.9 : 0), ...box([t0, t2], 0.12), f: run([add(t0, [0, 0, 0.03]), t1, t2], [0.078, 0.066, 0.012], 0.03) });
+  // A TROLL'S TUSK, broken off, strapped to its brow for a horn, a little askew: the thief's pride
+  { const P: V[] = [H(0.07, 0.02, 0.13), H(0.17, 0.035, 0.235), H(0.19, 0.05, 0.36), H(0.12, 0.06, 0.47)], Z = axes(H(-0.02, 0, 0.1), add(mix([0, 0, 0], top, 1), L, -0.5), side); out.push({ n: 'horn', m: (s, u, h) => (along(P, [s, u, h]) < 0.1 ? COAT : TOOTH), v: (s, u, h) => { const t = along(P, [s, u, h]); return 0.5 + (fr(t * 5.5) < 0.2 ? -1.1 : 0); }, ...box(P, 0.12), f: run(P, [0.062 * K, 0.054 * K, 0.036 * K, 0.007], 0.04) }, { n: 'strap', m: COAT, v: () => 0.6, ...box([H(0, 0, 0.1)], 0.32), f: (s, u, h) => { const [x, y, z] = Z(s, u, h); return mx(ab(hy(y, z) - 0.142 * K) - 0.02, ab(x) - 0.03 * K); } }); }
   return out;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ THE FINBACK
 export type FinPose = { hip: V; chest: V; head: V; look: V; tail: V[]; feet: [V, V, V, V]; jaw: number; sail: number };
-export const FIN_STANDS: FinPose = { hip: [-0.4, 0, 0.5], chest: [0.24, 0, 0.46], head: [0.76, -0.04, 0.5], look: [1, -0.18, -0.1], tail: [[-0.5, 0, 0.5], [-0.86, 0.03, 0.44], [-1.2, 0.0, 0.3], [-1.52, -0.1, 0.24], [-1.78, -0.24, 0.36]], feet: [[0.52, 0.42, 0], [0.3, -0.44, 0], [-0.3, 0.46, 0], [-0.52, -0.44, 0]], jaw: 0.5, sail: 1 };
+export const FIN_STANDS: FinPose = { hip: [-0.4, 0, 0.5], chest: [0.24, 0, 0.46], head: [0.76, -0.04, 0.5], look: [1, -0.18, -0.1], tail: [[-0.5, 0, 0.5], [-0.86, 0.03, 0.44], [-1.2, 0.0, 0.3], [-1.52, -0.1, 0.24], [-1.78, -0.24, 0.36]], feet: [[0.54, 0.42, 0], [0.26, -0.44, 0], [-0.26, 0.48, 0], [-0.62, -0.46, 0]], jaw: 0.7, sail: 1 };
 export function finback(p: FinPose = FIN_STANDS): Part[] {
-  const out: Part[] = [], L = norm(p.look), side = norm(cross([0, 0, 1], L)), top = cross(L, side), H = (a: number, b: number, c: number): V => add(add(add(p.head, L, a), side, b), top, c), Q = (s: number, u: number, h: number): V => { const d = sub([s, u, h], p.head); return [dot(d, L), dot(d, side), dot(d, top)]; };
+  const K = 1.24, out: Part[] = [], L = norm(p.look), side = norm(cross([0, 0, 1], L)), top = cross(L, side), H = (a: number, b: number, c: number): V => add(add(add(p.head, L, a * K), side, b * K), top, c * K), Q = (s: number, u: number, h: number): V => { const d = sub([s, u, h], p.head); return [dot(d, L) / K, dot(d, side) / K, dot(d, top) / K]; };
   // (hide: dark over the back, a pale flank below a wavy line, three bars down it)
   const mid: V = mix(p.hip, p.chest, 0.5), hide = (P: V[]) => (s: number, u: number, h: number): number => { let e = 9, z = 0; for (let i = 0; i + 1 < P.length; i++) { const d = sub(P[i + 1], P[i]), k = mn(1, mx(0, dot(sub([s, u, h], P[i]), d) / dot(d, d))), c = add(P[i], d, k), f = len(sub([s, u, h], c)); if (f < e) (e = f), (z = h - c[2]); } return z < -0.045 + 0.02 * sin(s * 13) ? BELLY : SCALE; };
   const bars = (s: number, _u: number, _h: number): number => (fr(s * 2.7 + 0.1) < 0.3 ? -1.2 : 0.2);
@@ -179,7 +193,7 @@ export function finback(p: FinPose = FIN_STANDS): Part[] {
   const nk = add(p.head, L, -0.1);
   out.push(flesh('neck', [p.chest, mix(p.chest, nk, 0.55), nk], [0.165, 0.125, 0.11], hide([p.chest, nk]), bars, 0.07));
   // (legs: long, bent high beside the body, thin shins, three long toes)
-  p.feet.forEach((f, i) => { const q = i & 1 ? -1 : 1, fore = i < 2, a: V = fore ? add(p.chest, [0.02, 0.13 * q, -0.02]) : add(p.hip, [0.0, 0.13 * q, -0.02]), b: V = [f[0] - 0.03, f[1], f[2] + 0.06], la = fore ? 0.3 : 0.4, lb = fore ? 0.36 : 0.44, k = knee(a, b, la, lb, [fore ? -0.55 : 0.75, 0.9 * q, 1.0]); out.push(flesh(`leg${i}`, [a, mix(a, k, 0.55), k, mix(k, b, 0.5), b], fore ? [0.085, 0.078, 0.054, 0.046, 0.034] : [0.12, 0.112, 0.066, 0.056, 0.038], SCALE, (s, u, h) => (fr(len(sub([s, u, h], a)) * 5.5) < 0.28 ? -1.0 : 0.2), 0.04), ...foot(`foot${i}`, [f[0] - 0.05, f[1], f[2]], (fore ? 0.3 : 0.15) * q, 0.24, 0.05, 3, SCALE, TOOTH)); });
+  p.feet.forEach((f, i) => { const q = i & 1 ? -1 : 1, fore = i < 2, a: V = fore ? add(p.chest, [0.02, 0.13 * q, -0.02]) : add(p.hip, [0.0, 0.13 * q, -0.02]), b: V = [f[0] - 0.03, f[1], f[2] + 0.06], la = fore ? 0.3 : 0.4, lb = fore ? 0.36 : 0.44, k = knee(a, b, la, lb, [fore ? -0.55 : 0.75, 0.9 * q, 1.0]); out.push(flesh(`leg${i}`, [a, mix(a, k, 0.55), k, mix(k, b, 0.5), b], fore ? [0.085, 0.078, 0.054, 0.046, 0.034] : [0.15, 0.135, 0.072, 0.06, 0.04], SCALE, (s, u, h) => (fr(len(sub([s, u, h], a)) * 5.5) < 0.28 ? -1.0 : 0.2), 0.04), ...foot(`foot${i}`, [f[0] - 0.05, f[1], f[2]], (fore ? 0.3 : 0.15) * q, 0.24, 0.05, 3, SCALE, TOOTH)); });
   // THE SAIL: one tall fin along its back, torn a little, five spines in it that stand out of its edge
   const b0 = mix(p.hip, p.chest, -0.18), b1 = mix(p.hip, p.chest, 1.12), along1 = sub(b1, b0), l = len(along1), ax = norm(along1), up: V = norm(sub([0, 0, 1], [ax[0] * ax[2], ax[1] * ax[2], ax[2] * ax[2]])), hi = 1.3 * p.sail;
   const O = axes(b0, ax, up);
@@ -196,37 +210,49 @@ export function finback(p: FinPose = FIN_STANDS): Part[] {
   out.push({ n: 'spine', m: BELLY, ...B, v: () => 0.4, f: (s, u, h) => { const [x, y, z] = O(s, u, h); let e = 9; for (const [a, b, c] of R) { const d = norm(sub(c, b)); e = mn(e, capsule(x, y, z, a, b, 0.034, 0.027), capsule(x, y, z, b, add(c, d, 0.07), 0.027, 0.01)); } return e; } });
   // THE HEAD: long and narrow, a ridge over the eye, a jaw that hangs open, teeth
   const jd = 0.34 * p.jaw;
-  out.push({ n: 'skull', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z < -0.035 ? BELLY : hy((x - 0.33) / 0.03, (ab(y) - 0.035) / 0.014, (z - 0.02) / 0.016) < 1 ? MAW : SCALE; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return (ab(y) < 0.028 && z > 0 ? 0.8 : 0) + (z < -0.035 ? 0.4 : 0) + (x > 0.03 && x < 0.1 && z < 0.05 ? -0.8 : 0); }, ...box([p.head, H(0.36, 0, 0)], 0.2), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); let e = melt(egg(x, y, z, [-0.02, 0, 0.01], [0.16, 0.115, 0.1]), capsule(x, y, z, [0.08, 0, 0.0], [0.35, 0, -0.012], 0.082, 0.046), 0.06); e = melt(e, capsule(x, ab(y), z, [-0.06, 0.085, 0.075], [0.12, 0.066, 0.068], 0.028, 0.02), 0.02); return mx(e, -(z + 0.052)); } });
-  out.push({ n: 'jaw', m: (s, u, h) => { const [x, y, z] = Q(s, u, h), w = z + 0.055 + x * jd; return w > -0.018 && ab(y) < 0.05 ? MAW : BELLY; }, ...box([p.head, H(0.36, 0, -0.1)], 0.2), f: (s, u, h) => { const [x, y, z] = Q(s, u, h), w = z + 0.062 + mx(0, x + 0.04) * jd; return mx(melt(capsule(x, y, w, [-0.08, 0, -0.01], [0.32, 0, 0], 0.085, 0.045), 9, 0.01), w - 0.004) * 0.9; } });
-  out.push({ n: 'teeth', m: TOOTH, v: () => 1.3, ...box([p.head, H(0.36, 0, -0.1)], 0.2), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); let e = 9; for (let i = 0; i < 4; i++) { const a = 0.13 + i * 0.062, b = 0.062 - 0.006 * i; e = mn(e, capsule(x, ab(y), z, [a, b, -0.045], [a + 0.006, b, -0.1], 0.016, 0.004)); const w = z + 0.055 + (a + 0.03) * jd; if (i < 3) e = mn(e, capsule(x, ab(y), w, [a + 0.03, b - 0.004, 0], [a + 0.03, b - 0.004, 0.045], 0.014, 0.004)); } return e; } });
-  out.push(eyes([H(0.045, 0.1, 0.045), H(0.045, -0.1, 0.045)], 0.03));
+  out.push({ n: 'skull', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z < -0.035 ? BELLY : hy((x - 0.33) / 0.03, (ab(y) - 0.035) / 0.014, (z - 0.02) / 0.016) < 1 ? MAW : SCALE; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return (ab(y) < 0.028 && z > 0 ? 0.8 : 0) + (z < -0.035 ? 0.4 : 0) + (hy(x - 0.05, ab(y) - 0.1, z - 0.044) < 0.066 ? -3.6 : 0); }, ...box([p.head, H(0.36, 0, 0)], 0.2), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); let e = melt(egg(x, y, z, [-0.02, 0, 0.01], [0.16, 0.115, 0.1]), capsule(x, y, z, [0.08, 0, 0.0], [0.35, 0, -0.012], 0.082, 0.046), 0.06); e = melt(e, capsule(x, ab(y), z, [-0.06, 0.088, 0.082], [0.13, 0.066, 0.074], 0.032, 0.022), 0.02); return mx(cut(e, hy(x - 0.05, ab(y) - 0.104, z - 0.042) - 0.036, 0.01), -(z + 0.052)) * K; } });
+  out.push({ n: 'jaw', m: (s, u, h) => { const [x, y, z] = Q(s, u, h), w = z + 0.055 + x * jd; return w > -0.018 && ab(y) < 0.05 ? MAW : BELLY; }, ...box([p.head, H(0.36, 0, -0.1)], 0.2), f: (s, u, h) => { const [x, y, z] = Q(s, u, h), w = z + 0.062 + mx(0, x + 0.04) * jd; return mx(melt(capsule(x, y, w, [-0.08, 0, -0.01], [0.32, 0, 0], 0.085, 0.045), 9, 0.01), w - 0.004) * 0.9 * K; } });
+  out.push({ n: 'teeth', m: TOOTH, v: () => 1.3, ...box([p.head, H(0.36, 0, -0.1)], 0.2), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); let e = 9; for (let i = 0; i < 4; i++) { const a = 0.13 + i * 0.062, b = 0.062 - 0.006 * i; e = mn(e, capsule(x, ab(y), z, [a, b, -0.045], [a + 0.006, b, -0.115], 0.019, 0.004)); const w = z + 0.055 + (a + 0.03) * jd; if (i < 3) e = mn(e, capsule(x, ab(y), w, [a + 0.03, b - 0.004, 0], [a + 0.03, b - 0.004, 0.045], 0.014, 0.004)); } return e * K; } });
+  out.push(eyes([H(0.05, 0.094, 0.044), H(0.05, -0.094, 0.044)], 0.041));
   return out;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ THE TROLL HUNTER
 export type HunterPose = { hip: V; chest: V; head: V; look: V; hands: [V, V]; feet: [V, V]; elbow: [V, V]; spear: [V, V]; net: 'held' | 'gone'; lean: number };
-export const HUNTER_STANDS: HunterPose = { hip: [-0.14, 0, 1.0], chest: [0.02, 0.0, 1.6], head: [0.44, 0.03, 1.72], look: [1, 0.1, -0.24], hands: [[0.42, 0.36, 1.12], [0.4, -0.42, 1.2]], elbow: [[-0.6, 0.9, -0.3], [-0.7, -0.9, -0.3]], feet: [[0.2, 0.22, 0], [-0.24, -0.24, 0]], spear: [[0.3, -0.45, 0.04], [0.52, -0.4, 2.62]], net: 'held', lean: 0 };
+export const HUNTER_STANDS: HunterPose = { hip: [-0.14, 0, 1.0], chest: [0.0, 0.0, 1.6], head: [0.45, 0.02, 1.87], look: [1, 0.06, -0.14], hands: [[0.04, 0.6, 0.8], [0.16, -0.7, 1.28]], elbow: [[-1, 0.5, -0.1], [-0.8, -0.7, -0.4]], feet: [[0.2, 0.22, 0], [-0.24, -0.24, 0]], spear: [[0.1, -0.74, 0.03], [0.24, -0.66, 2.7]], net: 'held', lean: 0 };
 export function hunter(p: HunterPose = HUNTER_STANDS): Part[] {
-  const out: Part[] = [], L = norm(p.look), side = norm(cross([0, 0, 1], L)), top = cross(L, side), H = (a: number, b: number, c: number): V => add(add(add(p.head, L, a), side, b), top, c), Q = (s: number, u: number, h: number): V => { const d = sub([s, u, h], p.head); return [dot(d, L), dot(d, side), dot(d, top)]; };
+  const K = 1.3, out: Part[] = [], L = norm(p.look), side = norm(cross([0, 0, 1], L)), top = cross(L, side), H = (a: number, b: number, c: number): V => add(add(add(p.head, L, a * K), side, b * K), top, c * K), Q = (s: number, u: number, h: number): V => { const d = sub([s, u, h], p.head); return [dot(d, L) / K, dot(d, side) / K, dot(d, top) / K]; };
   // (legs: long, thin, always a little bent; great bare feet)
-  p.feet.forEach((f, i) => { const q = i ? -1 : 1, a: V = add(p.hip, [0, 0.12 * q, -0.02]), b: V = [f[0] - 0.02, f[1], f[2] + 0.12], k = knee(a, b, 0.52, 0.52, [1, 0.25 * q, 0.1]); out.push(flesh(`leg${i}`, [a, mix(a, k, 0.5), k, mix(k, b, 0.35), b], [0.125, 0.115, 0.08, 0.088, 0.052], SKIN_, (s, u, h) => (hy(s - k[0] - 0.05, u - k[1], h - k[2]) < 0.075 ? 0.9 : 0), 0.05), ...foot(`foot${i}`, [f[0] - 0.09, f[1], f[2]], 0.18 * q, 0.34, 0.115, 3, SKIN_, HORN)); });
+  p.feet.forEach((f, i) => { const q = i ? -1 : 1, a: V = add(p.hip, [0, 0.12 * q, -0.02]), b: V = [f[0] - 0.02, f[1], f[2] + 0.12], k = knee(a, b, 0.52, 0.52, [1, 0.25 * q, 0.1]); out.push(flesh(`leg${i}`, [a, mix(a, k, 0.5), k, mix(k, b, 0.35), b], [0.125, 0.115, 0.08, 0.088, 0.052], SKIN_, undefined, 0.05), ...foot(`foot${i}`, [f[0] - 0.09, f[1], f[2]], 0.18 * q, 0.34, 0.115, 3, SKIN_, HORN));
+    // (breeches of old hide to below the knee, a cord round them, their ends in rags)
+    const e = mix(k, b, 0.3), rag = (s: number, u: number): number => 0.07 * ab(fr(Math.atan2(u - e[1], s - e[0]) * 1.3) - 0.5) * 2;
+    out.push({ n: `breech${i}`, m: (s, u, h) => (ab(h - e[2] - 0.12) < 0.022 ? ROPE : COAT), v: (s, u, h) => (hy(s - k[0] - 0.08, u - k[1], h - k[2]) < 0.09 ? 1.6 : fr(Math.atan2(u - k[1], s - k[0]) * 1.6 + h * 0.8) < 0.24 ? -0.6 : 0.7), ...box([a, k, e], 0.24), f: (s, u, h) => mx(run([a, mix(a, k, 0.5), k, e], [0.16, 0.15, 0.115, 0.122], 0.06)(s, u, h), e[2] + rag(s, u) - h) }); });
   // (the back: one long bow from the hips over the hump to the neck)
-  const hump = add(p.chest, [-0.1, 0, 0.12]), nk = add(p.head, L, -0.17);
+  const hump = add(p.chest, [-0.1, 0, 0.13]), nk = add(p.head, L, -0.2);
   out.push(flesh('trunk', [p.hip, mix(p.hip, p.chest, 0.5), p.chest], [0.17, 0.165, 0.23], SKIN_, undefined, 0.12), flesh('neck', [add(p.chest, [0.06, 0, 0.1]), mix(add(p.chest, [0.06, 0, 0.1]), nk, 0.5), nk], [0.14, 0.105, 0.09], SKIN_, (_s, _u, h) => (fr(h * 9) < 0.2 ? -0.8 : 0), 0.06));
-  // THE COAT: a hide with the hair turned in, wet and dark, thrown over the hump and tied at the throat; it hangs in broad folds, its hem torn; behind, down to the knee
-  const fold = (s: number, u: number): number => sin(Math.atan2(u, s + 0.1) * 7 + 0.6) , hemAt = (s: number, u: number): number => { const a = Math.atan2(u, s + 0.1), front = mx(0, cos(a)); return p.chest[2] - 0.92 + 0.62 * front + 0.1 * ab(fr(a * 1.9 + 0.2) - 0.5) * 2 + 0.07 * sin(a * 9); };
-  const C0 = add(p.chest, [-0.04, 0, 0.0]);
-  out.push({ n: 'coat', m: (s, u, h) => (h < hemAt(s, u) + 0.055 ? HIDE : COAT), ...box([p.chest, add(p.chest, [-0.2, 0, -0.95])], 0.6), v: (s, u, h) => (fold(s, u) > 0.45 ? 0.9 : fold(s, u) < -0.5 ? -1.2 : 0) * mn(1, mx(0, (p.chest[2] + 0.1 - h) * 2.4)) + (h > p.chest[2] + 0.13 ? 0.5 : 0), f: (s, u, h) => {
+  // THE COAT: hides sewn together, hair inward, wet and dark, thrown over the hump and tied at the throat; three patches on it, each with its stitches; a collar of rough hair; it hangs in broad
+  // folds, its hem torn; behind, down to the knee
+  const fold = (s: number, u: number): number => sin(Math.atan2(u, s + 0.1) * 7 + 0.6), hemAt = (s: number, u: number): number => { const a = Math.atan2(u, s + 0.1), front = mx(0, cos(a)); return p.chest[2] - 0.92 + 0.62 * front + 0.1 * ab(fr(a * 1.9 + 0.2) - 0.5) * 2 + 0.07 * sin(a * 9); };
+  const C0 = add(p.chest, [-0.04, 0, 0.0]), bone = (s: number, u: number, h: number): number => { let e = 9; for (let i = 0; i < 5; i++) { const c = add(hump, [0.18 - i * 0.12, 0.01, 0.2 - 0.022 * (i - 1.2) ** 2 * 1.6 - (i > 3 ? 0.07 : 0)]); e = mn(e, egg(s, u, h, c as V, [0.05, 0.055, 0.045])); } return e; };
+  // (which patch a place is of: its edge near 0; a patch: middle, across the back and down it, how large)
+  const PATCH: [number, number, number, number, number][] = [[-0.2, 0.22, -0.02, 0.24, 0.2], [-0.3, -0.16, -0.42, 0.2, 0.24], [-0.02, -0.3, 0.02, 0.2, 0.18]];
+  const patch = (s: number, u: number, h: number): number => { let e = 9; for (const [a, b, c, q, r] of PATCH) { const x = (u - p.chest[1] - b + 0.25 * (s - p.chest[0] - a)) / q, y = (h - p.chest[2] - c) / r; if (s > p.chest[0] + 0.22) continue; e = mn(e, mx(ab(x + 0.18 * y), ab(y - 0.14 * x)) - 1); } return e; };
+  out.push({ n: 'coat', m: (s, u, h) => (h < hemAt(s, u) + 0.055 || patch(s, u, h) < 0 ? HIDE : COAT), ...box([p.chest, add(p.chest, [-0.2, 0, -0.95])], 0.62), v: (s, u, h) => {
+    const q = patch(s, u, h), a = Math.atan2(u - p.chest[1], h - p.chest[2] - 0.4);
+    if (ab(q) < 0.09) return q > 0 && fr((u + h) * 9) < 0.4 ? 2.4 : -1.5; // (its seam: a dark line, stitches across)
+    return (q < 0 ? -0.9 : 0) + (fold(s, u) > 0.45 ? 0.9 : fold(s, u) < -0.5 ? -1.2 : 0) * mn(1, mx(0, (p.chest[2] + 0.1 - h) * 2.4)) + (h > p.chest[2] && fr(a * 2.3 + s * 1.2) < 0.22 ? -1.1 : 0);
+  }, f: (s, u, h) => {
     const z = p.chest[2] + 0.2 - h, d = mx(0, z), c = mix(C0, add(p.hip, [-0.1, 0, 0]), mn(1, d / 0.8)), rs = 0.3 + 0.045 * d + 0.03 * fold(s, u) * mn(1, d * 1.4), ru = 0.36 + 0.02 * d + 0.03 * fold(s, u) * mn(1, d * 1.4);
-    let e = z > 0.16 ? (hy((s - c[0]) / rs, (u - c[1]) / ru) - 1) * mn(rs, ru) : egg(s, u, h, add(C0, [-0.04, 0, 0.03]), [0.33, 0.385, 0.26]);
-    e = melt(e, egg(s, u, h, hump, [0.27, 0.3, 0.2]), 0.12);
+    let e = z > 0.16 ? (hy((s - c[0]) / rs, (u - c[1]) / ru) - 1) * mn(rs, ru) : egg(s, u, h, add(C0, [-0.04, 0, 0.03]), [0.33, 0.385, 0.25]);
+    e = melt(melt(e, egg(s, u, h, hump, [0.28, 0.27, 0.17]), 0.12), bone(s, u, h), 0.05) + 0.012 * sin(Math.atan2(u, h - p.chest[2] - 0.4) * 9 + s * 6);
     // (open down the front)
     const gap = mx(0.13 - s + c[0], ab(u - c[1]) - 0.05 - 0.14 * mn(1, d * 1.2), 0.1 - z);
-    return mx(ab(e + 0.02) - 0.034, hemAt(s, u) - h, -gap) * 0.85;
+    return mx(ab(e + 0.02) - 0.034, hemAt(s, u) - h, -gap) * 0.8;
   } });
+  { const c0 = add(p.chest, [0.12, 0, 0.17]), Z = axes(c0, norm([0.8, 0, 0.55]), [0, 1, 0]); out.push({ n: 'collar', m: HIDE, ...box([c0], 0.42), v: (s, u, h) => { const [, y, z] = Z(s, u, h); return fr(Math.atan2(z, y) * 1.9) < 0.36 ? -1.5 : 0.6; }, f: (s, u, h) => { const [x, y, z] = Z(s, u, h), a = Math.atan2(z, y); return (hy(hy(y, z * 1.05) - 0.225, x * 0.95) - 0.075 - 0.035 * ab(fr(a * 1.9) - 0.5) * 2 + 0.05 * mx(0, x)) * 0.8; } }); }
   out.push({ n: 'knot', m: ROPE, v: () => 0.5, ...box([add(p.chest, [0.28, 0, 0.12])], 0.16), f: (s, u, h) => { const c = add(p.chest, [0.27, 0, 0.1]); return mn(egg(s, u, h, c, [0.055, 0.075, 0.055]), capsule(s, u, h, c, add(c, [0.02, 0.05, -0.2]), 0.022, 0.016), capsule(s, u, h, c, add(c, [0.02, -0.04, -0.16]), 0.022, 0.016)); } });
   // (arms, bare, to the knees)
-  p.hands.forEach((f, i) => { const q = i ? -1 : 1, a: V = add(p.chest, [0.05, 0.29 * q, 0.03]), k = knee(a, f, 0.46, 0.46, p.elbow[i]), w = mix(k, f, 0.9); out.push(flesh(`arm${i}`, [a, mix(a, k, 0.5), k, mix(k, w, 0.35), w], [0.11, 0.09, 0.068, 0.076, 0.046], SKIN_, undefined, 0.04), { n: `cuff${i}`, m: HIDE, v: (s, u, h) => (fr(len(sub([s, u, h], f)) * 13) < 0.3 ? -1.1 : 0.4), ...box([mix(k, f, 0.6), mix(k, f, 0.84)], 0.12), f: run([mix(k, f, 0.58), mix(k, f, 0.84)], [0.088, 0.066]) }); });
+  p.hands.forEach((f, i) => { const q = i ? -1 : 1, a: V = add(p.chest, [0.05, 0.29 * q, 0.03]), k = knee(a, f, 0.53, 0.53, p.elbow[i]), w = mix(k, f, 0.9); out.push(flesh(`arm${i}`, [a, mix(a, k, 0.5), k, mix(k, w, 0.35), w], [0.11, 0.09, 0.068, 0.076, 0.046], SKIN_, undefined, 0.04), { n: `cuff${i}`, m: HIDE, v: (s, u, h) => (fr(len(sub([s, u, h], f)) * 13) < 0.3 ? -1.1 : 0.4), ...box([mix(k, f, 0.6), mix(k, f, 0.84)], 0.12), f: run([mix(k, f, 0.58), mix(k, f, 0.84)], [0.088, 0.066]) }); });
   // THE SPEAR: a sapling scraped white, its iron one long hook with a point beyond it
   const [b0, b1] = p.spear, sd = norm(sub(b1, b0)), fw: V = norm(sub([1, 0, 0], [sd[0] * sd[0], sd[1] * sd[0], sd[2] * sd[0]])), at = (a: number, b: number): V => add(add(b1, sd, a), fw, b);
   out.push(fist('hand1', p.hands[1], sd, [-1, -0.4, 0], 1.35, SKIN_));
@@ -234,26 +260,28 @@ export function hunter(p: HunterPose = HUNTER_STANDS): Part[] {
   out.push({ n: 'iron', m: IRON, v: (s, u, h) => (dot(sub([s, u, h], b1), fw) > 0.13 ? 1.0 : 0), ...box([at(0.5, 0), at(-0.2, 0.3)], 0.12), f: (s, u, h) => mn(run([b1, at(0.2, 0.01), at(0.5, 0.05)], [0.05, 0.044, 0.006], 0.02)(s, u, h), run([at(0.08, 0.02), at(0.16, 0.16), at(0.07, 0.29), at(-0.1, 0.27), at(-0.17, 0.2)], [0.04, 0.042, 0.038, 0.028, 0.006], 0.02)(s, u, h)) });
   // THE NET, gathered over his arm: ropes thick as a thumb, knotted, stones tied into its hem, swinging at his knee
   if (p.net === 'held') {
-    const c = p.hands[0], G = Array.from({ length: 7 }, (_, i) => { const t = i / 6 - 0.5, a = t * 1.9; return { a: add(c, [0.03 + 0.05 * cos(a), 0.05 * sin(a), 0.02]) as V, m: add(c, [0.1 + 0.1 * cos(a), 0.05 + 0.23 * sin(a), -0.34 - 0.03 * (i & 1)]) as V, b: add(c, [0.08 + 0.13 * cos(a), 0.05 + 0.27 * sin(a), -0.62 - 0.08 * h2(i, 4)]) as V }; });
+    // (a throwing net, held by its middle: it hangs as a bell does, dark inside, its ropes crossing over that)
+    const N = 7, c = p.hands[0], G = Array.from({ length: N }, (_, i) => { const a = (i / N) * 6.2832 + 0.3, d: V = [cos(a), sin(a), 0]; return { a: add(add(c, d, 0.035), [0, 0, -0.03]), m: add(add(c, d, 0.135), [0.01, 0, -0.3]), b: add(add(c, d, 0.285 + 0.02 * h2(i, 5)), [0.02, 0, -0.6]) }; }), unused = 0; void unused;
     out.push(fist('hand0', c, [0.2, 1, 0], [-1, 0.2, 0.2], 1.35, SKIN_));
-    const ropes: F = (s, u, h) => { let e = 9; for (let i = 0; i < 7; i++) { const q = G[i]; e = mn(e, capsule(s, u, h, q.a, q.m, 0.022, 0.02), capsule(s, u, h, q.m, q.b, 0.02, 0.018)); if (i < 6) { const r = G[i + 1]; for (const k of [0.45, 0.85]) e = mn(e, capsule(s, u, h, mix(q.a, q.m, k), mix(r.a, r.m, k + 0.14), 0.018, 0.018), capsule(s, u, h, mix(r.a, r.m, k), mix(q.a, q.m, k + 0.14), 0.018, 0.018)); e = mn(e, capsule(s, u, h, mix(q.m, q.b, 0.4), mix(r.m, r.b, 0.7), 0.018, 0.018), capsule(s, u, h, mix(r.m, r.b, 0.4), mix(q.m, q.b, 0.7), 0.018, 0.018)); } } return e; };
-    out.push({ n: 'net', m: ROPE, v: () => 0.7, ...box(G.flatMap((q) => [q.a, q.m, q.b]), 0.08), f: ropes });
+    // (its meshes are drawn on the bell: two ways round, dark between them; a thick rope is its hem)
+    const mesh = (s: number, u: number, h: number): boolean => { const z = (c[2] - h) / 0.6, a = (Math.atan2(u - c[1], s - c[0] - 0.01) / 6.2832) * 7, k = 2.7 * Math.pow(mx(0, z), 0.72), w = 0.13 + 0.1 * mx(0, 0.45 - z); return z > 0.92 || z < 0.12 || ab(fr(a + k) - 0.5) < w || ab(fr(a - k) - 0.5) < w; };
+    out.push({ n: 'net', m: (s, u, h) => (mesh(s, u, h) ? ROPE : COAT), v: (s, u, h) => (mesh(s, u, h) ? 0.9 : -2.4), ...box(G.flatMap((q) => [q.a, q.m, q.b]), 0.12), f: (s, u, h) => { const z = (c[2] - h) / 0.6, r = 0.035 + 0.27 * Math.pow(mn(1, mx(0, z)), 1.25) + 0.012 * sin(Math.atan2(u - c[1], s - c[0]) * 7); return mx(hy(s - c[0] - 0.01, u - c[1]) - r, (z - 1) * 0.6, -z * 0.6) * 0.75; } });
     out.push({ n: 'stones', m: ROCK, v: (s, u) => (fr((s + u) * 9) < 0.2 ? -1 : 0.6), ...box(G.map((q) => q.b), 0.12), f: (s, u, h) => { let e = 9; G.forEach((q, i) => { if (i % 2 === 0) e = mn(e, egg(s, u, h, add(q.b, [0, 0, -0.05]), [0.07, 0.066, 0.08])); }); return e; } });
   }
   // (at his belt behind: a snare of iron jaws)
   { const c = add(p.hip, [-0.33, 0.02, -0.02]), Z = axes(c, [0, 1, 0], [0.1, 0, 1]); out.push({ n: 'snare', m: IRON, v: (s, u, h) => { const [x, y] = Z(s, u, h); return fr(Math.atan2(y, x) * 2.4) < 0.3 ? 1.2 : -0.2; }, ...box([c], 0.3), f: (s, u, h) => { const [x, y, z] = Z(s, u, h), a = Math.atan2(y, x), r = 0.17 - 0.035 * ab(fr(a * 2.4) - 0.5) * 2; return hy(hy(x, y) - r, z) - 0.026; } }); }
   // THE HEAD: long and low, a nose like a root that hangs over the lip, an underjaw with two thin tusks, narrow eyes, ears laid back, long as his hand
-  out.push({ n: 'head', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return ab(z + 0.095 - 0.03 * x) < 0.014 && x > 0.06 ? MAW : SKIN_; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return (ab(y) < 0.03 && x > 0.12 && z > -0.1 ? 1.2 : 0) + (z > 0.06 && x > 0.06 && z < 0.1 ? 0.7 : 0) + (hy((x - 0.1) / 0.07, (ab(y) - 0.075) / 0.05, (z - 0.01) / 0.04) < 1 ? -1.6 : 0) + (ab(y) > 0.06 && z < -0.02 && z > -0.08 && x > 0.05 ? 0.5 : 0); }, ...box([p.head, H(0.4, 0, -0.1)], 0.26), f: (s, u, h) => {
+  out.push({ n: 'head', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return ab(z + 0.098 - 0.03 * x) < 0.014 && x > 0.06 && x < 0.24 ? MAW : hy(x - 0.345, y, (z + 0.06) * 0.6) < 0.066 ? BELLY : SKIN_; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return (ab(y) < 0.03 && x > 0.12 && z > 0.0 ? 1.0 : 0) + (hy(x - 0.345, y, (z + 0.06) * 0.6) < 0.066 ? -1.0 : 0) + (z > 0.06 && x > 0.06 && z < 0.1 ? 0.7 : 0) + (hy((x - 0.12) / 0.09, (ab(y) - 0.075) / 0.06, (z - 0.02) / 0.05) < 1 ? -3.4 : 0) + (ab(y) > 0.06 && z < -0.02 && z > -0.08 && x > 0.05 ? 0.5 : 0); }, ...box([p.head, H(0.4, 0, -0.1)], 0.32), f: (s, u, h) => {
     const [x, y, z] = Q(s, u, h);
-    let e = melt(egg(x, y, z, [-0.04, 0, 0.03], [0.19, 0.13, 0.14]), egg(x, y, z, [0.11, 0, -0.06], [0.14, 0.11, 0.1]), 0.08);
+    let e = melt(egg(x, y, z, [-0.04, 0, 0.03], [0.19, 0.13, 0.14]), egg(x, y, z, [0.07, 0, -0.06], [0.125, 0.115, 0.1]), 0.08);
     e = melt(e, capsule(x, ab(y), z, [0.15, 0.0, 0.075], [0.07, 0.12, 0.07], 0.034, 0.03), 0.03);
-    e = melt(e, run([[0.14, 0, 0.035], [0.27, 0, 0.0], [0.33, 0, -0.085], [0.315, 0, -0.14]], [0.036, 0.046, 0.05, 0.03], 0.03)(x, y, z), 0.025);
-    e = melt(e, capsule(x, y, z, [0.02, 0, -0.135], [0.235, 0, -0.145], 0.085, 0.062), 0.035);
-    return cut(e, hy(x - 0.145, ab(y) - 0.066, z - 0.028) - 0.03, 0.01);
+    e = melt(e, melt(run([[0.13, 0, 0.05], [0.24, 0, 0.055], [0.33, 0, -0.005], [0.345, 0, -0.1]], [0.034, 0.042, 0.054, 0.034], 0.03)(x, y, z), hy(x - 0.29, ab(y) - 0.045, z + 0.045) - 0.034, 0.02), 0.02);
+    e = melt(e, capsule(x, y, z, [0.02, 0, -0.135], [0.165, 0, -0.15], 0.088, 0.072), 0.035);
+    return cut(e, hy(x - 0.145, ab(y) - 0.068, z - 0.026) - 0.042, 0.01) * K;
   } });
-  out.push({ n: 'tusk', m: TOOTH, v: () => 1.2, ...box([p.head, H(0.3, 0, 0)], 0.25), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return run([[0.21, 0.062, -0.12], [0.255, 0.092, -0.05], [0.245, 0.1, 0.03]], [0.024, 0.02, 0.005], 0.01)(x, ab(y), z); } });
-  out.push(eyes([H(0.152, 0.066, 0.026), H(0.152, -0.066, 0.026)], 0.024));
-  for (const q of [-1, 1]) { const a = H(-0.04, 0.11 * q, 0.03), b = H(-0.2, 0.22 * q, 0.06), c = H(-0.42, 0.27 * q, -0.02); out.push({ n: `ear${q}`, m: SKIN_, v: (s, u, h) => (along([a, b, c], [s, u, h]) > 0.3 && along([a, b, c], [s, u, h]) < 0.75 && dot(sub([s, u, h], b), side) * q > 0.0 ? -0.9 : 0.3), ...box([a, b, c], 0.12), f: run([a, b, c], [0.045, 0.058, 0.008], 0.03) }); }
+  out.push({ n: 'tusk', m: TOOTH, v: () => 1.2, ...box([p.head, H(0.3, 0, 0)], 0.25), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return run([[0.17, 0.075, -0.14], [0.215, 0.1, -0.08], [0.215, 0.106, -0.015]], [0.027, 0.023, 0.006], 0.01)(x, ab(y), z) * K; } });
+  out.push(eyes([H(0.148, 0.07, 0.022), H(0.148, -0.07, 0.022)], 0.037));
+  for (const q of [-1, 1]) { const a = H(-0.04, 0.11 * q, 0.03), b = H(-0.2, 0.22 * q, 0.06), c = H(-0.42, 0.27 * q, -0.02); out.push({ n: `ear${q}`, m: SKIN_, v: (s, u, h) => (along([a, b, c], [s, u, h]) > 0.3 && along([a, b, c], [s, u, h]) < 0.75 && dot(sub([s, u, h], b), side) * q > 0.0 ? -0.9 : 0.3), ...box([a, b, c], 0.12), f: run([a, b, c], [0.058, 0.078, 0.01], 0.03) }); }
   // (a few long hairs, tied up behind with a finger bone)
   { const a = H(-0.14, 0, 0.12), b = H(-0.3, 0.0, 0.2), c = H(-0.46, 0.03, 0.02), d = H(-0.5, 0.05, -0.2); out.push(flesh('hair', [a, b, c, d], [0.05, 0.042, 0.048, 0.01], MOSS, (s, u, h) => (fr(along([a, b, c, d], [s, u, h]) * 6 + u * 9) < 0.3 ? -1.2 : 0), 0.03), { n: 'pin', m: BONE, v: () => 0.9, ...box([b], 0.18), f: (s, u, h) => capsule(s, u, h, add(b, side, -0.12), add(b, side, 0.12), 0.02, 0.02) }); }
   return out;
@@ -263,13 +291,13 @@ export function hunter(p: HunterPose = HUNTER_STANDS): Part[] {
 export type TurtlePose = { body: V; neck: V[]; look: V; feet: [V, V, V, V]; jaw: number; tail: V[] };
 export const TURTLE_STANDS: TurtlePose = { body: [0, 0, 0.98], neck: [[1.12, 0.0, 0.92], [1.52, 0.05, 0.98], [1.86, 0.1, 1.18]], look: [1, 0.1, -0.12], feet: [[1.0, 1.02, 0], [0.8, -1.04, 0], [-1.0, 1.0, 0], [-1.12, -0.98, 0]], jaw: 0.35, tail: [[-1.45, 0, 0.72], [-1.82, 0.05, 0.5], [-2.12, 0.16, 0.24]] };
 /** Leaf heaps of the tree on its back: [middle, how large]. */
-const HEAPS: [V, V][] = [[[-0.34, 0.1, 2.72], [0.86, 0.8, 0.42]], [[0.2, -0.44, 2.42], [0.56, 0.54, 0.32]], [[-0.94, 0.46, 2.36], [0.56, 0.52, 0.32]], [[-0.2, 0.62, 2.34], [0.46, 0.42, 0.28]]];
+const HEAPS: [V, V][] = [[[-0.42, 0.06, 3.14], [0.86, 0.8, 0.42]], [[0.16, -0.46, 2.86], [0.54, 0.5, 0.3]], [[-1.0, 0.44, 2.76], [0.56, 0.52, 0.32]], [[-0.3, 0.6, 2.78], [0.46, 0.42, 0.28]]];
 export function turtle(p: TurtlePose = TURTLE_STANDS): Part[] {
   const out: Part[] = [], B = p.body, W = 1.28, LN = 1.62, HT = 0.86, on = (s: number, u: number, h: number): V => [s - B[0], u - B[1], h - B[2]];
   // THE SHELL: a rock. Plates on it like flags of an old road, each worn to a low hill, moss in the joints and over its crown; round its rim a kerb of blocks
   const plate = (s: number, u: number): [number, number, number] => { let b = 9, c = 9, id = 0; for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const x = i * 0.62 + (j ? 0.31 : 0) + 0.08 * (h2(i, j, 5) - 0.5), y = j * 0.74 + 0.08 * (h2(i, j, 6) - 0.5), d = hy(s - x, (u - y) * 0.94); if (d < b) (c = b), (b = d), (id = (i + 3) * 7 + j + 1); else if (d < c) c = d; } return [c - b, id, b]; };
   const dome = (s: number, u: number, h: number): number => { const [a, b, z] = on(s, u, h), r = Math.pow(Math.pow(ab(a) / LN, 2.3) + Math.pow(ab(b) / W, 2.3), 1 / 2.3), q = Math.pow(Math.pow(r, 2.4) + Math.pow(mx(0, z) / HT, 2.4), 1 / 2.4); return (q - 1) * 0.8; };
-  out.push({ n: 'shell', ...box([B], 1.75), m: (s, u, h) => { const [a, b, z] = on(s, u, h), [g, id] = plate(a, b); return noise(a * 1.7 + 3, b * 1.7 + z, 21) * 0.72 + (z > 0.62 ? 0.2 : 0) + (g < 0.07 ? 0.22 : 0) + 0.12 * (h2(id, 3) - 0.5) > 0.68 ? MOSS : ROCK; }, v: (s, u, h) => { const [a, b] = on(s, u, h), [g, id, c] = plate(a, b); return (g < 0.045 ? -2.2 : g < 0.1 ? 0.7 : 0) + (h2(id, 7) - 0.5) * 0.9 + (ab(c - 0.17) < 0.018 && g > 0.14 ? -0.9 : 0); }, f: (s, u, h) => { const [a, b, z] = on(s, u, h), [g] = plate(a, b); return mx(dome(s, u, h) - 0.075 * mn(1, g * 3.4) + 0.04, -z - 0.05) * 0.8; } });
+  out.push({ n: 'shell', ...box([B], 1.75), m: (s, u, h) => { const [a, b, z] = on(s, u, h), [g, id] = plate(a, b); return noise(a * 1.5 + 3, b * 1.5 + z, 21) * 0.72 + 0.3 * mx(0, z - 0.3) + (g < 0.08 ? 0.24 : 0) + 0.16 * (h2(id, 3) - 0.5) > 0.6 ? MOSS : ROCK; }, v: (s, u, h) => { const [a, b] = on(s, u, h), [g, id, c] = plate(a, b); return (g < 0.045 ? -2.2 : g < 0.1 ? 0.7 : 0) + (h2(id, 7) - 0.5) * 0.9 + (ab(c - 0.17) < 0.018 && g > 0.14 ? -0.9 : 0); }, f: (s, u, h) => { const [a, b, z] = on(s, u, h), [g] = plate(a, b); return mx(dome(s, u, h) - 0.075 * mn(1, g * 3.4) + 0.04, -z - 0.05) * 0.8; } });
   out.push({ n: 'kerb', ...box([B], 1.95), m: (s, u, h) => { const [a, b, z] = on(s, u, h), n = Math.floor((Math.atan2(b / W, a / LN) / 6.2832 + 1) * 17); return noise(a * 2 + 9, b * 2 + z * 2, 23) + (z > 0.02 ? 0.12 : -0.1) + 0.2 * (h2(n, 5) - 0.5) > 0.66 ? MOSS : ROCK; }, v: (s, u, h) => { const [a, b, z] = on(s, u, h), q = (Math.atan2(b / W, a / LN) / 6.2832 + 1) * 17; return (fr(q) < 0.07 || fr(q) > 0.95 ? -2.0 : 0.1) + (h2(Math.floor(q), 6) - 0.5) * 0.8 + (z < -0.1 ? -0.5 : 0.3); }, f: (s, u, h) => { const [a, b, z] = on(s, u, h), q = (Math.atan2(b / W, a / LN) / 6.2832 + 1) * 17, g = mn(fr(q), 1 - fr(q)), i = Math.floor(q), r = Math.pow(Math.pow(ab(a) / LN, 2.3) + Math.pow(ab(b) / W, 2.3), 1 / 2.3), o = 0.07 * (h2(i, 8) - 0.5); return mx((r - 1.075 - o * 0.5 + 0.05 * mx(0, 1 - g / 0.09)) * W * 0.85, (0.86 - r) * W, ab(z + 0.02 + 0.09 * (r - 1) * 0 - o * 0.4) - 0.15 + 0.03 * mx(0, 1 - g / 0.09)) * 0.8; } });
   out.push({ n: 'under', m: HORN, v: () => -1.6, ...box([add(B, [0, 0, -0.25])], 1.7), f: (s, u, h) => { const [a, b, z] = on(s, u, h); return (hy(a / 1.46, b / 1.12, (z + 0.12) / 0.32) - 1) * 0.32; } });
   // (what hangs from its rim: weed out of the river)
@@ -292,20 +320,30 @@ export function turtle(p: TurtlePose = TURTLE_STANDS): Part[] {
   } });
   out.push({ n: 'jaw', m: (s, u, h) => { const [x, y, z] = Q(s, u, h), w = z + mx(0, x + 0.1) * 0.5 * jd; return w > -0.135 && ab(y) < 0.2 ? MAW : x > 0.2 && w > -0.26 ? TOOTH : HORN; }, v: () => -0.4, ...box([c, H(0.7, 0, -0.4)], 0.5), f: (s, u, h) => { const [x, y, z] = Q(s, u, h), w = z + mx(0, x + 0.1) * 0.5 * jd; return mx(melt(egg(x, y, w, [0.06, 0, -0.14], [0.36, 0.31, 0.2]), egg(x, y, w, [0.38, 0, -0.14], [0.29, 0.2, 0.15]), 0.08), w + 0.12) * K * 0.92; } });
   out.push({ n: 'beard', m: MOSS, v: (s, u) => (fr((s + u * 1.7) * 7) < 0.26 ? -1.4 : 0.4), ...box([H(0.2, 0, -0.35), H(0.2, 0, -0.8)], 0.42), f: (s, u, h) => { const [x, y, z] = Q(s, u, h), w = z + mx(0, x + 0.1) * 0.5 * jd; let e = 9; for (let i = 0; i < 7; i++) { const a = -0.12 + 0.085 * i, b = (i % 3 - 1) * 0.15; e = mn(e, capsule(x, y, w, [a, b, -0.28], [a - 0.05, b * 1.1, -0.5 - 0.16 * h2(i, 9, 41) - (b ? 0 : 0.08)], 0.07, 0.014)); } return e * K; } });
-  out.push(eyes([H(0.27, 0.262, 0.075), H(0.27, -0.262, 0.075)], 0.052));
+  out.push(eyes([H(0.27, 0.25, 0.075), H(0.27, -0.25, 0.075)], 0.068));
   // WHAT HAS GROWN ON IT: a stump of a troll's column and a step or two; a tree, its roots down over the plates like fingers; a chest between them
-  { const X = add(B, [0.52, 0.42, 0.62]); out.push({ n: 'ruin', ...box([X, add(X, [0, 0, 0.9])], 0.62), m: (s, u, h) => (noise(s * 2.4, u * 2.4 + h * 2, 51) + (h > X[2] + 0.75 ? 0.2 : 0) + (h < X[2] + 0.2 ? 0.14 : 0) > 0.7 ? MOSS : ROCK), v: (_s, _u, h) => (fr((h - X[2]) / 0.34) < 0.12 ? -1.7 : 0.35), f: (s, u, h) => { const a = s - X[0], b = u - X[1], z = h - X[2], n = mx(0, Math.floor(z / 0.34)), o = 0.05 * (h2(n, 3, 52) - 0.5), r = 0.24 - 0.02 * n, oct = mx(ab(a + o), ab(b - o), (ab(a + o) + ab(b - o)) * 0.7071) - r + 0.03 * mx(0, ab(fr(z / 0.34) - 0.5) * 2 - 0.7) / 0.3; return mn(mx(oct, z - 0.98 - 0.5 * (a - b), -z - 0.3), mx(ab(a - 0.34) - 0.18, ab(b + 0.1) - 0.24, z - 0.16, -z - 0.4)) * 0.85; } }); }
-  const T0 = add(B, [-0.36, -0.08, 0.72]), tr: V[] = [T0, add(T0, [0.12, 0.1, 0.42]), add(T0, [-0.06, 0.06, 0.82]), add(T0, [0.02, 0.18, 1.1])], bark: F = (s, u, h) => (fr(Math.atan2(u - T0[1], s - T0[0]) * 1.9 + h * 0.7) < 0.26 ? -1.4 : 0.3);
-  out.push({ n: 'tree', m: (s, u, h) => (noise(s * 3, h * 3 + u, 53) > 0.72 ? MOSS : WOOD), v: bark, ...box([...tr, add(T0, [0, 0, -0.4]), add(T0, [0.7, -0.5, 0.95]), add(T0, [-0.6, 0.6, 0.9])], 0.6), f: (s, u, h) => {
+  { const X = add(B, [-1.0, -0.5, 0.52]); out.push({ n: 'ruin', ...box([X, add(X, [0, 0, 0.9])], 0.62), m: (s, u, h) => (noise(s * 2.4, u * 2.4 + h * 2, 51) + (h > X[2] + 0.75 ? 0.2 : 0) + (h < X[2] + 0.2 ? 0.14 : 0) > 0.7 ? MOSS : ROCK), v: (_s, _u, h) => (fr((h - X[2]) / 0.34) < 0.12 ? -1.7 : 0.35), f: (s, u, h) => { const a = s - X[0], b = u - X[1], z = h - X[2], n = mx(0, Math.floor(z / 0.34)), o = 0.05 * (h2(n, 3, 52) - 0.5), r = 0.24 - 0.02 * n, oct = mx(ab(a + o), ab(b - o), (ab(a + o) + ab(b - o)) * 0.7071) - r + 0.03 * mx(0, ab(fr(z / 0.34) - 0.5) * 2 - 0.7) / 0.3; return mn(mx(oct, z - 0.98 - 0.5 * (a - b), -z - 0.3), mx(ab(a - 0.34) - 0.18, ab(b + 0.1) - 0.24, z - 0.16, -z - 0.4)) * 0.85; } }); }
+  const T0 = add(B, [-0.4, -0.06, 0.72]), tr: V[] = [T0, add(T0, [0.16, 0.1, 0.5]), add(T0, [-0.08, 0.04, 1.02]), add(T0, [0.0, 0.14, 1.42])], bark: F = (s, u, h) => (fr(Math.atan2(u - T0[1], s - T0[0]) * 1.9 + h * 0.7) < 0.26 ? -1.4 : 0.3);
+  out.push({ n: 'tree', m: (s, u, h) => (noise(s * 3, h * 3 + u, 53) > 0.72 ? MOSS : WOOD), v: bark, ...box([...tr, add(T0, [0, 0, -0.4]), add(T0, [0.7, -0.5, 1.4]), add(T0, [-0.6, 0.6, 1.3])], 0.6), f: (s, u, h) => {
     let e = run(tr, [0.17, 0.115, 0.1, 0.07], 0.08)(s, u, h);
-    for (const q of [[0.52, -0.34, 0.98], [-0.52, 0.44, 0.9], [0.14, 0.62, 0.86]]) e = melt(e, capsule(s, u, h, tr[1 + (q[1] > 0 ? 1 : 0)], add(T0, q as V), 0.075, 0.035), 0.05);
+    for (const q of [[0.5, -0.36, 1.36], [-0.52, 0.44, 1.26], [0.12, 0.6, 1.26]]) e = melt(e, capsule(s, u, h, tr[1 + (q[1] > 0 ? 1 : 0)], add(T0, q as V), 0.075, 0.035), 0.05);
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = 0.42 + 0.3 * h2(i, 4, 54), g: V = [T0[0] + cos(a) * r, T0[1] + sin(a) * r, 0], z = B[2] + HT * Math.pow(mx(0, 1 - Math.pow(Math.pow(Math.pow(ab(g[0] - B[0]) / LN, 2.3) + Math.pow(ab(g[1] - B[1]) / W, 2.3), 1 / 2.3), 2.4)), 1 / 2.4); e = melt(e, capsule(s, u, h, add(T0, [0, 0, 0.1]), [g[0], g[1], z + 0.02], 0.09, 0.04), 0.05); }
     return e;
   } });
-  // (its leaves: heaps, each of broad leaves that lie over one another; torn below)
-  const leafy = (s: number, u: number, h: number): [number, number, number] => { let e = 9, t = 0, i0 = 0; HEAPS.forEach(([m, r], i) => { const M = add(B, sub(m, [0, 0, 0.98])), a = (s - M[0]) / r[0], b = (u - M[1]) / r[1], z = (h - M[2]) / r[2], q = hy(a, b, z), n1 = q > 0.3 ? q : 0.3, row = (1 - z / n1) * 3.1, k = Math.floor(row), an = Math.atan2(b, a) * (2.4 + k * 1.3) / 1.4 + k * 0.5 + i, g = fr(an), f = fr(row), lap = 0.1 * (1 - f) * (1 - ab(g - 0.5) * 1.1), d = (q - 1 - lap + 0.05 + (z < -0.3 ? 0.12 * ab(g - 0.5) * 2 : 0)) * mn(r[0], r[1], r[2]); if (d < e) (e = d), (t = (f < 0.22 ? -1.3 : 0.5) + (g < 0.5 ? 0.45 : -0.45) + (ab(g - 0.5) < 0.05 ? 0.7 : 0)), (i0 = i); }); return [e, t, i0]; };
-  out.push({ n: 'leaves', m: LEAF, v: (s, u, h) => leafy(s, u, h)[1], ...box(HEAPS.map(([m]) => add(B, sub(m, [0, 0, 0.98]))), 0.98), f: (s, u, h) => leafy(s, u, h)[0] * 0.75 });
-  { const c0 = add(B, [0.34, -0.42, 0.7]), Z = axes(c0, [0.94, -0.34, -0.12], [0.34, 0.94, 0]); const lid = (x: number, y: number, z: number): number => mx(hy(y / 0.22, (z - 0.22) / 0.17) * 0.17 - 0.17, ab(x) - 0.34, 0.22 - z), z3 = (s: number, u: number, h: number): V => { const [x, y] = Z(s, u, h); return [x, y, h - c0[2]]; }; out.push({ n: 'chest', ...box([c0], 0.6), m: (s, u, h) => { const [x, , z] = z3(s, u, h); return ab(ab(x) - 0.24) < 0.04 || ab(z - 0.22) < 0.022 ? IRON : ab(x) < 0.06 && z > 0.14 && z < 0.32 ? TOOTH : WOOD; }, v: (s, u, h) => { const [x, y, z] = z3(s, u, h); return ab(ab(x) - 0.24) < 0.04 ? 0.6 : 0.9 + (fr((z + ab(y) * 0.5) * 8) < 0.2 ? -1.2 : 0); }, f: (s, u, h) => { const [x, y, z] = z3(s, u, h); return mn(mx(ab(x) - 0.34, ab(y) - 0.22, ab(z - 0.06) - 0.17), lid(x, y, z)) * 0.9; } }); }
+  // (its leaves: heaps, each of single broad leaves that hang over one another, the upper over the lower, each with its rib; the hall's own trees have them so)
+  const LV: { c: V; n: V; d: V; w: V; l: number; t: number }[][] = HEAPS.map(([m0, r], k) => { const M = add(B, sub(m0, [0, 0, 0.98])), N = Math.round(150 * r[0] * r[1] + 26); return Array.from({ length: N }, (_, i) => { const z = 1 - 1.5 * ((i + 0.5) / N), a = i * 2.39996 + k, q = Math.sqrt(mx(0, 1 - z * z)), n: V = [q * cos(a), q * sin(a), z], g = norm([n[0] / r[0], n[1] / r[1], n[2] / r[2]]), t0 = norm(sub([cos(a) * 0.6 + 0.35 * (h2(i, 1, 60 + k) - 0.5), sin(a) * 0.6 + 0.35 * (h2(i, 2, 60 + k) - 0.5), -0.9], [g[0] * 0, 0, 0])), d = norm(sub(t0, [g[0] * dot(t0, g), g[1] * dot(t0, g), g[2] * dot(t0, g)])), up = norm(add(g, d, -0.32)); return { c: add([M[0] + n[0] * r[0] * 0.95, M[1] + n[1] * r[1] * 0.95, M[2] + n[2] * r[2] * 0.95], up, 0.02 * h2(i, 3, 60 + k)), n: up, d: norm(sub(d, [up[0] * dot(d, up), up[1] * dot(d, up), up[2] * dot(d, up)])), w: cross(up, d), l: 0.19 + 0.05 * h2(i, 4, 60 + k), t: (h2(i, 5, 60 + k) - 0.5) * 1.5 }; }); });
+  const leafy = (s: number, u: number, h: number): [number, number] => {
+    let e = 9, t = 0;
+    HEAPS.forEach(([m0, r], k) => {
+      const M = add(B, sub(m0, [0, 0, 0.98])), core = egg(s, u, h, M, [r[0] * 0.9, r[1] * 0.9, r[2] * 0.88]);
+      if (core > 0.42) { if (core - 0.26 < e) (e = core - 0.26), (t = 0); return; }
+      if (core < e) (e = core), (t = -2.6);
+      for (const q of LV[k]) { const a = s - q.c[0], b = u - q.c[1], c = h - q.c[2]; if (a * a + b * b + c * c > 0.12) continue; const x = a * q.d[0] + b * q.d[1] + c * q.d[2], y = a * q.w[0] + b * q.w[1] + c * q.w[2], z = a * q.n[0] + b * q.n[1] + c * q.n[2], g = x / q.l, wide = 0.1 * mx(0.05, 1 - Math.pow(ab(g + 0.12), 2.2)), f = mx(ab(z + 0.35 * y * y / 0.1 + 0.3 * x * x) - 0.016, ab(y) - wide, ab(x) - q.l) * 0.8; if (f < e) (e = f), (t = q.t + (ab(y) < 0.013 ? 1.2 : y > 0 ? 0.35 : -0.45) - (g < -0.45 ? 1.0 : 0)); }
+    });
+    return [e, t];
+  };
+  out.push({ n: 'leaves', m: LEAF, v: (s, u, h) => leafy(s, u, h)[1] + 0.2, ...box(HEAPS.map(([m]) => add(B, sub(m, [0, 0, 0.98]))), 1.12), f: (s, u, h) => leafy(s, u, h)[0] * 0.8 });
+  { const c0 = add(B, [0.5, 0.0, 0.79]), Z = axes(c0, [0.62, -0.78, 0], [0.78, 0.62, 0]); const lid = (x: number, y: number, z: number): number => mx(hy(y / 0.22, (z - 0.22) / 0.17) * 0.17 - 0.17, ab(x) - 0.34, 0.22 - z), z3 = (s: number, u: number, h: number): V => { const [x, y] = Z(s, u, h); return [x, y, h - c0[2]]; }; out.push({ n: 'chest', ...box([c0], 0.6), m: (s, u, h) => { const [x, , z] = z3(s, u, h); return ab(ab(x) - 0.24) < 0.04 || ab(z - 0.22) < 0.022 ? IRON : ab(x) < 0.06 && z > 0.14 && z < 0.32 ? TOOTH : WOOD; }, v: (s, u, h) => { const [x, y, z] = z3(s, u, h); return ab(ab(x) - 0.24) < 0.04 ? 0.6 : 0.9 + (fr((z + ab(y) * 0.5) * 8) < 0.2 ? -1.2 : 0); }, f: (s, u, h) => { const [x, y, z] = z3(s, u, h); return mn(mx(ab(x) - 0.34, ab(y) - 0.22, ab(z - 0.06) - 0.17), lid(x, y, z)) * 0.9; } }); }
   return out;
 }
 export const BEASTS: Record<string, () => Part[]> = { monkey: () => monkey(), finback: () => finback(), hunter: () => hunter(), turtle: () => turtle() };
