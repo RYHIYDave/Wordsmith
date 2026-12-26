@@ -1005,6 +1005,8 @@ func _tinkerer_dragons() -> void:
 	await _run_by([_p(-0.4, -0.6), _p(1.2, -0.9)])
 	_told("the fan goes up, she walks round them")
 	var r := 6.5
+	# (she walks down round them: the picture stays on them, not on her)
+	lean_ = Vector2(130.0, -78.0)
 	await _paints(func(t: float) -> Vector2:
 			var a := deg_to_rad(192.0 + 29.0 * minf(3.3, t + 0.5))
 			return mid + way * cos(a) * r + DOWN * -sin(a) * r,
@@ -1012,11 +1014,11 @@ func _tinkerer_dragons() -> void:
 			var all: Array = pack.filter(func(m): return is_instance_valid(m) and not m.dead)
 			all.sort_custom(func(p, q): return wrapf((p.world - h.world).angle() - (mid - h.world).angle(), -PI, PI) < wrapf((q.world - h.world).angle() - (mid - h.world).angle(), -PI, PI))
 			return all,
-		func(t: float) -> bool: return h.big.locks.size() >= 8 and h.big._last_lock > 0.4 and t > 2.5, 3.6, 1.15)
+		func(t: float) -> bool: return h.big.locks.size() >= 8 and h.big._last_lock > 0.4 and t > 2.8, 3.8, 1.15)
 	_told("let go")
 	await _play(0.64)
 	_told("she walks on, they hunt")
-	lean_ = Vector2(20.0, -70.0)
+	lean_ = Vector2(20.0, -92.0)
 	var round_ := func(deg: float) -> Vector2: return mid + way * cos(deg_to_rad(deg)) * r + DOWN * -sin(deg_to_rad(deg)) * r
 	await _run_by([round_.call(300.0), round_.call(316.0), round_.call(332.0), round_.call(346.0)])
 	_told("%d of the pack left" % _living().size())
@@ -1054,7 +1056,7 @@ func _tinkerer_dragons() -> void:
 	await _play(0.5)
 	_told("he %s" % ("goes down" if not is_instance_valid(K[0]) or K[0].dead else "STANDS, %.1f taps left" % (K[0].life / maxf(1.0, h.avg_hit(0, 1.0)))))
 	h.auto_dir = _to_screen_way(way + DOWN * 0.6)
-	await _play(1.0)
+	await _play(1.35)
 	# --- two on the run ---
 	_keeps = Callable()
 	zoom = 1.7
@@ -1067,7 +1069,7 @@ func _tinkerer_dragons() -> void:
 	_told("let go")
 	await _play(0.27)
 	h.auto_dir = _to_screen_way(way - DOWN * 0.7)
-	await _play(2.0)
+	await _play(2.45)
 	h.auto_dir = Vector2.ZERO
 	print("NOTE %d left standing" % _living().size())
 	Roller.kept = false
@@ -1083,7 +1085,7 @@ func _tinkerer_stills() -> void:
 	Roller.kept = true
 	_home = h.world
 	zoom = 1.7
-	lean_ = Vector2(120.0, 0.0)
+	lean_ = Vector2(120.0, -62.0)
 	_lean = lean_
 	var wide := [[-1.5, 0.2], [-0.6, -1.3], [-0.5, 1.4], [0.4, 0.1], [0.9, -1.9], [1.2, 1.7], [1.7, -0.5], [2.2, 0.9], [2.7, -1.5], [3.1, 0.2]]
 	var by_way := func(all: Array) -> Array:
@@ -1100,28 +1102,37 @@ func _tinkerer_stills() -> void:
 	# (4: in the air)
 	h.aim_hold.start(way, "test")
 	await _again(pack, by_way, 8)
+	print("AIR locks %d of %d standing" % [h.big.locks.size(), by_way.call(pack).size()])
 	h.aim_hold.let_go()
-	for i in 12:
-		await _play(0.1)
+	for i in 20:
+		await _play(0.06)
+		print("AIR %02d %d" % [i, h.big.dragons.size()])
 		await _shoot("4_air_%02d" % i)
 	_living_off()
 	await _play(1.6)
 	# (2: six in a heap)
-	var heap := _of_kinds(PACK, [[0.0, 0.0], [0.45, -0.4], [0.35, 0.5], [-0.45, 0.15], [0.8, 0.1], [-0.1, -0.6], [0.3, 0.9]], _p(3.8, 0.4), 0.0, 50.0)
+	var heap := _of_kinds(PACK, [[0.0, 0.0], [0.45, -0.4], [0.35, 0.5], [-0.45, 0.15], [0.8, 0.1], [-0.1, -0.6]], _p(3.8, 0.4), 0.0, 50.0)
 	await _hold_and_shoot("2_heap", heap, by_way, 6, false)
 	_living_off()
 	await _play(0.6)
 	# (3: a boss with eight)
 	var K := _of_kinds([M._arg("boss") if M._arg("boss") != "" else "warchief"], [[0.0, 0.0]], _p(4.4, 0.0), 0.0, 500.0)
 	await _hold_and_shoot("3_boss", K, by_way, 8, false)
+	# (a big one, three; and how many each of these has room for)
+	_living_off()
+	await _play(0.4)
+	var B := _of_kinds([M._arg("big") if M._arg("big") != "" else "brute"], [[0.0, 0.0]], _p(4.0, 0.2), 0.0, 500.0)
+	print("BIG %s r %.2f room %d" % [B[0].kind, B[0].r, h.big.room_on(B[0])])
+	await _hold_and_shoot("5_big", B, by_way, h.big.room_on(B[0]), false)
 
 
 func _again(whom: Array, order: Callable, n: int) -> void:
 	var t := 0.0
-	while t < 4.0 and h.big.locks.size() < n:
+	while t < 6.0 and h.big.locks.size() < n:
 		var all: Array = order.call(whom)
 		var next := all.filter(func(m): return h.big.on(m) == 0)
-		var g = next[0] if not next.is_empty() else all[0]
+		# (one who can't be reached is left after a third of a second, for the next)
+		var g = next[int(maxf(0.0, h.big._last_lock) / 0.33) % next.size()] if not next.is_empty() else all[0]
 		h.aim_hold.aim(g.world - h.world, -1.0, 9.0)
 		await _play(0.001)
 		t += M.get_process_delta_time()
@@ -1150,6 +1161,7 @@ func _hold_and_shoot(name: String, whom: Array, order: Callable, n: int, walks: 
 			print("SNAP %s %d %.0f %.0f %.3f %d" % [name, i, on.x, on.y, float(q["t"]), h.big.locks.size()])
 			await _shoot("%s_snap_%02d" % [name, i])
 			i += 1
+	print("SHOT %s: %d locks on %d of %d" % [name, h.big.locks.size(), whom.filter(func(m): return h.big.on(m) > 0).size(), whom.size()])
 	await _shoot(name)
 	h.auto_dir = Vector2.ZERO
 	h.big.stop()

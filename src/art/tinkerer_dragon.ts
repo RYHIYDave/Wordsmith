@@ -133,9 +133,13 @@ export function dragon(q: DragonPose, c: V3 = [0, 0, 0]): Shop {
 /** How each burrow stands in the fan over her shoulders: degrees off upright to her left, in the order they wake (from the middle outward, by turns). */
 export const FAN: readonly number[] = [11, -11, 33, -33, 55, -55, 77, -77];
 /** The fan's middle lies so far behind the middle of her back and so high over it that her head stands in the hollow of the wheel; a burrow's foot so far out from there; every other one a little further back. */
-export const HUB: V3 = [-0.5, 0, 14];
+export const HUB: V3 = [-0.5, 0, 22];
 export const FOOT = 15.5;
-export const BACK = [0, -6, -6, 0, 0, -6, -6, 0];
+const BACK = [0, -6, -6, 0, 0, -6, -6, 0];
+/** Side by side (sides_more.ts's order) the fan is set so that her head stays free: seen from the front or the side its lower ends lie back behind her, seen from behind they reach forward. `on`: the whole fan forward. The
+ *  game holds the same table (tinkerer_dragon_look.gd BACKS, ON). */
+const SIDEWAYS = [0, -6, -6, 0, -5, -8, -10, -10], BEHIND = [0, -6, -6, 0, 0, 0, 7, 7];
+export const BACKS = [SIDEWAYS, BEHIND, BACK, SIDEWAYS, SIDEWAYS, BEHIND, BACK, SIDEWAYS], ON = [-1, 3, 0, 0, -2, 3, 0, -2];
 /** ONE BURROW, its foot at `c`: a pot of blue plate with a steel lip and a round copper lid on its hinge; `lid` 0 shut to 1 thrown back; `out` how far its dragon looks out (0 to 1), looking `look` (degrees round, on
  *  the room's own measure), its jaw so far open. `yaw`: the way she faces; `fan`: how far the pot leans over to her left; `tip`: forward. */
 export function burrow(q: { yaw: number; fan: number; tip: number; lid: number; out: number; look: number; jaw: number; eyes: number; /** how long its neck is */ neck?: number }, c: V3 = [0, 0, 0]): Shop {
@@ -170,7 +174,7 @@ export function halfWheel(yaw: number, c: V3 = [0, 0, 0], open = 1): Shop {
   return s;
 }
 /** Where burrow `n`'s foot is, from the fan's middle, by the way she faces. */
-export const footOf = (n: number): V3 => [-3 + BACK[n], Math.sin(FAN[n] * D) * FOOT, Math.cos(FAN[n] * D) * FOOT];
+export const footOf = (n: number, side = 2): V3 => [-3 + ON[side] + BACKS[side][n], Math.sin(FAN[n] * D) * FOOT, Math.cos(FAN[n] * D) * FOOT];
 /** How long its neck is: those that stand further back look out over the others. */
 export const neckOf = (n: number): number => (BACK[n] ? 15.5 : 9);
 

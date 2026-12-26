@@ -43,7 +43,7 @@ if (what === 'her') {
     for (const [j, open] of [0.2, 0.55, 1].entries()) put(`wheel:${v}:${j}`, () => halfWheel(yaw, [0, 0, 0], open));
     if (process.env.BASIS) return;
     for (let b = 0; b < 8; b++) {
-      const p = P(F, ...(footOf(b) as [number, number, number])); feet[`${v}:${b}`] = [...at(p), Math.round(p[1] * 10) / 10];
+      const p = P(F, ...(footOf(b, v) as [number, number, number])); feet[`${v}:${b}`] = [...at(p), Math.round(p[1] * 10) / 10];
       const B = (q: { lid: number; out: number; look?: number; jaw?: number }): (() => Shop) => () => burrow({ yaw, fan: FAN[b], tip: 0, look: yaw, jaw: 0, eyes: 1, neck: neckOf(b), ...q });
       put(`b:${v}:${b}:shut`, B({ lid: 0, out: 0 })); put(`b:${v}:${b}:half`, B({ lid: 0.45, out: 0 })); put(`b:${v}:${b}:rise`, B({ lid: 0.9, out: 0.45, jaw: 0.5 })); put(`b:${v}:${b}:gone`, B({ lid: 1, out: 0 }));
       for (let l = 0; l < 16; l++) for (const j of [0, 1]) put(`b:${v}:${b}:${j ? 'snap' : 'look'}${l}`, B({ lid: 1, out: 1, look: l * 22.5, jaw: j * 0.85 }));

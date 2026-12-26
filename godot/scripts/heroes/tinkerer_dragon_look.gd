@@ -10,13 +10,18 @@ const Ink := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/heroes/"
 const FAN := [11.0, -11.0, 33.0, -33.0, 55.0, -55.0, 77.0, -77.0]
+## How far each burrow stands back, by the side she is seen from, and the whole fan with it (ON), so that her head stays free: src/art/tinkerer_dragon.ts BACKS, ON.
+const SIDEWAYS := [0.0, -6.0, -6.0, 0.0, -5.0, -8.0, -10.0, -10.0]
+const BEHIND := [0.0, -6.0, -6.0, 0.0, 0.0, 0.0, 7.0, 7.0]
 const BACK := [0.0, -6.0, -6.0, 0.0, 0.0, -6.0, -6.0, 0.0]
+const BACKS := [SIDEWAYS, BEHIND, BACK, SIDEWAYS, SIDEWAYS, BEHIND, BACK, SIDEWAYS]
+const ON := [-1.0, 3.0, 0.0, 0.0, -2.0, 3.0, 0.0, -2.0]
 const FOOT := 15.5
 ## A tile's length in the painters' own measure, dots.
 const TILE := 39.19
 ## The places a dragon finds on a body: across it (a share of its width) and up it (of its height); by how many there is room for.
 const SPOTS := {1: [Vector2(0, 0.52)], 2: [Vector2(0.02, 0.7), Vector2(-0.06, 0.34)], 3: [Vector2(0.02, 0.8), Vector2(-0.2, 0.52), Vector2(0.2, 0.3)],
-	8: [Vector2(0.0, 0.79), Vector2(-0.25, 0.65), Vector2(0.25, 0.62), Vector2(0.02, 0.5), Vector2(-0.32, 0.42), Vector2(0.32, 0.38), Vector2(-0.14, 0.2), Vector2(0.15, 0.19)]}
+	8: [Vector2(0.02, 0.77), Vector2(-0.2, 0.67), Vector2(0.19, 0.61), Vector2(-0.02, 0.51), Vector2(-0.2, 0.4), Vector2(0.18, 0.36), Vector2(-0.1, 0.21), Vector2(0.17, 0.16)]}
 const SMOKE_LIFE := 0.88
 const MOST_SMOKE := 340
 const FPS := 30.0
@@ -259,7 +264,7 @@ func _open() -> float:
 func _burrow(n: int, o: float) -> Array:
 	var B: Array = D["basis"][str(side)]
 	var a := deg_to_rad(float(FAN[n]) * o)
-	var x := -3.0 + float(BACK[n]) * minf(1.0, o)
+	var x := -3.0 + float(BACKS[side][n]) * minf(1.0, o)
 	var y := sin(a) * FOOT
 	var z := cos(a) * FOOT
 	var near := n
@@ -271,7 +276,8 @@ func _burrow(n: int, o: float) -> Array:
 
 
 func _hub(o: float) -> Vector2:
-	return mv.h._sprite.position + _pt("hub") + Vector2(0, 15.0 * (1.0 - minf(1.0, o)) + roundf(_kick))
+	var f: Array = D["basis"][str(side)][0]
+	return mv.h._sprite.position + _pt("hub") + Vector2(f[0], f[1]) * float(ON[side]) / 100.0 + Vector2(0, 21.0 * (1.0 - minf(1.0, o)) + roundf(_kick))
 
 
 func _hub_far() -> float:

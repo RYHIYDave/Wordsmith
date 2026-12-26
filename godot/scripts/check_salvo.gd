@@ -107,6 +107,8 @@ func run(main, hero, d: String) -> void:
 	h.might = 4000.0
 	taps = maxf(1.0, h.avg_hit(0, 1.0))
 	h.kit.golems = []
+	# (the floor is another each time: with a shut door near, one of them may stand in the room behind it, where nobody can be hit)
+	M.map.doors.clear()
 	_clear_ground()
 	print("NOTE %s, a tap of hers %.1f" % ["NEW" if new_ else "OLD", taps])
 	var all_fell := 0
@@ -142,11 +144,12 @@ func run(main, hero, d: String) -> void:
 	await _run(0.1)
 	var most := 0.0
 	var marks := 0
-	for i in (10 if M._arg("part") != "rules" else 1):
+	# (ten times over: her critical blows alone make one salvo anything from 370 to 550)
+	for i in 10:
 		var was: float = foes_[0].life
 		_ready_again()
 		marks = await _whole(4.6)
-		most += (was - foes_[0].life) / taps / (10.0 if M._arg("part") != "rules" else 1.0)
+		most += (was - foes_[0].life) / taps / 10.0
 	print("NOTE one boss, %d marks: %.0f%% of her tap" % [marks, most * 100.0])
 	if not new_:
 		print("SALVO DONE (the old one: only measured)")
