@@ -22,7 +22,7 @@ const LIFE := {
 	"stag": {"ranger": 0.42, "mage": 0.8},
 	"king": {"ranger": 1.9, "mage": 2.2},
 	"amalgam": {"ranger": 0.88, "mage": 1.0},
-	"chained": {"ranger": 0.82, "mage": 0.81, "spellslinger": 0.75},
+	"chained": {"ranger": 0.82, "mage": 0.93, "spellslinger": 0.75},
 	"queen": {"ranger": 0.62, "mage": 0.84, "spellslinger": 0.9},
 	"stoker": {"ranger": 0.79, "mage": 1.25, "spellslinger": 1.0},
 	"ratking": {"ranger": 1.27, "mage": 1.4, "spellslinger": 1.42},
