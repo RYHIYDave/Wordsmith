@@ -141,34 +141,42 @@ func _look(dt: float) -> void:
 ## THE FIRES OUT, he and the hero stay as they were lit (ship_shore.gd in_light): the ground alone goes dark. And the sky's cold light runs along his upper left edge: his own picture once more behind him, two
 ## dots that way, all of one pale blue.
 const MOON := "shader_type canvas_item; render_mode unshaded; uniform sampler2D ink : filter_nearest; uniform float a = 0.0; void fragment() { vec4 t = texture(TEXTURE, UV); COLOR = vec4(0.74, 0.84, 1.0, a * t.a * step(0.5, texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).a)); }"
-var _edge: Sprite2D = null
-func _moon() -> void:
-	var on: bool = _dim > 0.02 and not _hidden() and m._sprite != null and is_instance_valid(m._sprite) and m._sprite.visible
-	if _edge == null or not is_instance_valid(_edge):
-		if not on:
-			return
-		_edge = Sprite2D.new()
+## (put right after everybody has moved and has his picture of this frame, or it trails behind him as he leaps)
+class Edge extends Sprite2D:
+	var lit := 0.0
+	func _init() -> void:
+		process_priority = 90000
+		show_behind_parent = true
 		# (the shader whole before it is worn: one written after stays unseen, and the bare places of his list show)
 		var sh := Shader.new()
 		sh.code = MOON
 		var M := ShaderMaterial.new()
 		M.shader = sh
-		_edge.material = M
-		_edge.show_behind_parent = true
+		material = M
+	func _process(_dt: float) -> void:
+		var s: Sprite2D = get_parent()
+		visible = lit > 0.02 and s.material is ShaderMaterial and s.material.get_shader_parameter("ink") != null
+		if not visible:
+			return
+		texture = s.texture
+		centered = s.centered
+		offset = s.offset
+		flip_h = s.flip_h
+		region_enabled = s.region_enabled
+		region_rect = s.region_rect
+		position = Vector2(-2.0, -2.0) / Vector2(maxf(0.01, absf(s.scale.x)), maxf(0.01, absf(s.scale.y)))
+		material.set_shader_parameter("ink", s.material.get_shader_parameter("ink"))
+		material.set_shader_parameter("a", 0.95 * lit)
+var _edge: Edge = null
+func _moon() -> void:
+	var on: bool = _dim > 0.02 and not _hidden() and m._sprite != null and is_instance_valid(m._sprite) and m._sprite.visible
+	if _edge == null or not is_instance_valid(_edge):
+		if not on:
+			return
+		_edge = Edge.new()
 		m._sprite.add_child(_edge)
-	_edge.visible = on
-	if not on:
-		return
-	var s: Sprite2D = m._sprite
-	_edge.texture = s.texture
-	_edge.centered = s.centered
-	_edge.offset = s.offset
-	_edge.flip_h = s.flip_h
-	_edge.region_enabled = s.region_enabled
-	_edge.region_rect = s.region_rect
-	_edge.position = Vector2(-2.0, -2.0) / Vector2(maxf(0.01, absf(s.scale.x)), maxf(0.01, absf(s.scale.y)))
-	_edge.material.set_shader_parameter("ink", s.material.get_shader_parameter("ink") if s.material is ShaderMaterial else null)
-	_edge.material.set_shader_parameter("a", 0.95 * _dim)
+	_edge.lit = _dim if on else 0.0
+
 
 
 # --- what stands ---
