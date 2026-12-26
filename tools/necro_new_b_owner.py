@@ -4,7 +4,7 @@ import sys
 from PIL import Image
 page, crowd, crowd2, out = sys.argv[1:5]
 i = Image.open(page).convert('RGB'); w, h = i.size
-top = i.crop((w // 2 - 240, h // 2 - 158, w // 2 + 240, h // 2 + 112)).resize((2400, 1350), Image.NEAREST)
+top = i.crop((w // 2 - 217, h // 2 - 158, w // 2 + 263, h // 2 + 112)).resize((2400, 1350), Image.NEAREST)
 o = Image.new('RGB', (2400, 1350 + 10 + 584), (0x14, 0x12, 0x1e)); o.paste(top, (0, 0))
 for n, f in enumerate((crowd, crowd2)):
     c = Image.open(f).convert('RGB'); o.paste(c.crop((38, 0, 38 + 1195, 584)), (n * 1205, 1360))

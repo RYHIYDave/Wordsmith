@@ -124,7 +124,7 @@ func _page(crowd: bool) -> void:
 	if not h.has("ncgiant"):
 		h.talents.append("ncgiant")
 	# (degrees on the floor: 0 is down to the right in the picture, 45 straight down, 90 down to the left)
-	_set = [["rib", -1.75, 0.35, 5, 1], ["wall", 1.45, 0.45, 45, 1], ["lance", -1.05, -0.85, 45, 1], ["rib", 2.6, -0.6, 45, 5]] if crowd else [["rib", -2.35, 0.4, 45, 1], ["wall", 1.55, 0.6, 45, 1], ["lance", -1.2, -0.95, 45, 1], ["rib", 3.2, -0.8, 45, 5]]
+	_set = [["rib", -1.75, 0.35, 5, 1], ["wall", 1.9, 0.65, 0, 1], ["lance", -1.05, -0.85, 45, 1], ["rib", 3.0, -0.75, 45, 5]] if crowd else [["rib", -2.35, 0.4, 45, 1], ["wall", 2.0, 0.85, 0, 1], ["lance", -1.2, -0.95, 45, 1], ["rib", 4.05, -0.95, 45, 5]]
 	for q in _set:
 		h.kit.dead.append({"id": h.kit.dead.size() + 1, "x": h.world.x, "y": h.world.y, "t": 1e6, "st": "follow", "slot": 0, "age": 9.0, "n": 1})
 	for k in 8:
