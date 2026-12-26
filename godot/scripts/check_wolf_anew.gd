@@ -386,6 +386,8 @@ func _one(secs: float, says: bool) -> Dictionary:
 	_near = 1.7 if cls == "brawler" else _near + boss.r
 	var has: float = h.life + h.barrier
 	_most = 0.0
+	_spins = 0
+	_spun = 0.0
 	_flasks = 0
 	_least = 1.0
 	_by = {}
@@ -419,6 +421,10 @@ func _one(secs: float, says: bool) -> Dictionary:
 				if _to_mid and W.now == "leg" and W.tally["leg"][1] == 0:
 					_mind = "late"
 			_mind2 = randf()
+			# (for a film: once he does not find the eye in its second half, so that both its leaps are seen)
+			if _plainly and was == "ring" and W._twice(boss) and W.tally["again"][0] == 0:
+				_mind = "late"
+				_mind2 = 0.3
 			_wrong = randi() % 6
 			if says:
 				print("WOLFPLAY   %.1f s: %s (%s); fog under it %.2f; its life %d, the hero's %d" % [t, was, W.now, W.fog_at(boss.world), boss.life, h.life])
@@ -428,14 +434,15 @@ func _one(secs: float, says: bool) -> Dictionary:
 			_think_never(t, far)
 		else:
 			_think(t, far)
-		# (in a film his everyday swing, and his whirl twice, no more)
+		# (in a film his everyday swing, and his whirl twice, no more: when he has thrown it out of its ring, or at last)
 		if _plainly and h.auto_whirl:
-			_spun += M.get_process_delta_time()
-			if _spins >= 2 or _spun > 2.8 or W.ph != "tumble":
+			if _spins >= 2 or _spun > 3.8 or W.ph != "tumble" or W.now != "ring" and boss.life > boss.max_life * 0.3:
 				h.auto_whirl = false
 				h.auto_attack = true
-		elif _plainly:
-			_spins += 1 if _spun > 0.0 else 0
+			else:
+				_spun += M.get_process_delta_time()
+		if _plainly and not h.auto_whirl and _spun > 0.0:
+			_spins += 1
 			_spun = 0.0
 		# (she whistles for her Golem, and now and then for its big shot: without a stop, it would cut off every throw of hers)
 		if h.cls == "tinkerer":
@@ -484,6 +491,9 @@ func _numbers() -> void:
 	for cls in str(M._arg("cls")).split(","):
 		for hand in (str(M._arg("hands")).split(",") if M._arg("hands") != "" else ["mid", "never"]):
 			_hand = hand
+			# (`--plain=1`: the hand of the films)
+			_plainly = M._arg("plain") == "1"
+			_to_mid = _plainly and hand != "far"
 			var ts: Array = []
 			var fell := 0
 			var late := 0
