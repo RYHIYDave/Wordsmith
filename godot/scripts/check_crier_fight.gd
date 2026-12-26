@@ -293,23 +293,25 @@ func _horn_film() -> void:
 	var home: Vector2 = _mid()
 	Bare.hears(M, boss)
 	var first := true
+	var offs: PackedFloat64Array = (M._arg("offs") if M._arg("offs") != "" else "31,-31").split_floats(",")
 	for w in (M._arg("ways") if M._arg("ways") != "" else "45,-45").split(","):
 		var way := Vector2.from_angle(deg_to_rad(float(w)))
-		# (he turns after whoever runs round him: he begins so far short of it that he ends as he is to be seen)
-		var side := -1.0 if float(w) > 0.0 else 1.0
+		# (he takes aim at the hero, who stands before him till then, and turns a little after him as he runs round him: `--offs=` how far short of it he begins, degrees)
 		F.tolls.clear()
 		F.go(boss, "")
 		F.rest = 99.0
 		F.tolls_since = 9
 		boss.world = home
 		boss.life = boss.max_life
-		boss.face = way.rotated(-side * 0.55)
-		h.world = home + boss.face.rotated(side * 0.9) * 2.4
+		var off := deg_to_rad(offs[0 if first else 1])
+		boss.face = way.rotated(off)
+		h.world = home + boss.face * 2.0
 		h.life = h.max_life
 		h._place()
 		h._turn((home - h.world).normalized())
-		for i in 10 if first else 2:
-			boss.face = way.rotated(-side * 0.55)
+		# (his name off the glass first)
+		for i in 150 if first else 2:
+			boss.face = way.rotated(off)
 			await _frame()
 		if first:
 			Bare.mark("begin")
@@ -319,7 +321,7 @@ func _horn_film() -> void:
 		var t := 0.0
 		var past := 0.0
 		var was := ""
-		while t < 12.0 and past < 2.1:
+		while t < 12.0 and past < 2.5:
 			await _frame()
 			var dt: float = M.get_process_delta_time()
 			t += dt
@@ -327,17 +329,17 @@ func _horn_film() -> void:
 				F.since[g] = F.clock
 			if F.move != was:
 				was = F.move
-				print("CRF HORN %.2f %s: %d" % [t, was, Engine.get_frames_drawn()])
+				print("CRF HORN %.2f %s: %d, he faces %.0f" % [t, was, Engine.get_frames_drawn(), rad_to_deg(boss.face.angle())])
 			_go(Vector2.ZERO)
 			h.auto_attack = false
 			if F.move == "shout":
-				_round(-boss.face, 1.35, F.t > 1.0)
+				if F.t > 0.42:
+					_round(-boss.face, 1.35, F.t > 1.0)
+				else:
+					_turns = 0.0
 			elif F.move == "ears":
-				# (a blow or two while it lasts, then he looks on, beside him, never between him and us)
-				var a := Vector2(1, -1).normalized()
-				if (h.world - boss.world).dot(a) < 0.0:
-					a = -a
-				_round((a - boss.face * 0.6).normalized(), 1.6, F.t > 0.5 and F.t < 1.4)
+				# (a blow or two while it lasts, then he looks on, at his left, where the horn is not)
+				_round((boss.face.rotated(-PI / 2.0) - boss.face * 0.8).normalized(), 1.7, F.t > 0.5 and F.t < 1.4)
 				F.rest = 0.1
 			else:
 				past += dt
