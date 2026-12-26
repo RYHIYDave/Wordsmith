@@ -125,16 +125,183 @@ func _ground() -> void:
 		await _shot("ground_%s_%d" % [fl, i])
 
 
+## Every other flat mark that goes through the cut, laid at the foot of a back wall, each on its own floor: [name, floor, how it is laid, when to look].
 func _others() -> void:
-	pass
+	var list := [
+		["red_field", "floor8", func(P, a): P.warn(a.x, a.y, 1.75, 1.0, 0.0, null), 0.7],
+		["quake", "floor6", func(P, a): P.list.append(_a1("qgolem:quake", a, 1.6, 0.0)), 0.5],
+		["burning_floor", "floor7", func(P, a): P.list.append(_a1("firepot:pot", a, 4.0, 0.4)), 1.8],
+		["troll_slam", "floor3", func(P, a): load("res://scripts/small_trolls.gd").slam(P, a), 0.35],
+		["cult_fire", "floor3", func(P, a): P.list.append({"kind": "sigil", "x": a.x, "y": a.y, "t": -0.2, "cast": 1.2, "dmg": 0.0, "src": _stood(a), "done": 0, "by": {}}), 0.12],
+		["cult_dent", "floor3", func(P, a): P.list.append({"kind": "sigil", "x": a.x, "y": a.y, "t": -0.01, "cast": 1.2, "dmg": 0.0, "src": null, "done": 0, "by": {}}), 1.2],
+	]
+	for q in list:
+		await _floor(q[1])
+		if M._arg("lay") != "" and q[0] != M._arg("lay"):
+			continue
+		var a := _foot()
+		await _stand(a + Vector2(1.5, 1.5))
+		M._monsters.perils.clear()
+		q[2].call(M._monsters.perils, a)
+		await M._wait(q[3])
+		await _shot("others_%s" % q[0])
+		print("  %s on %s at %s" % [q[0], q[1], a])
 
 
+func _stood(a: Vector2):
+	var m = Node2D.new()
+	m.set_script(load("res://scripts/check_ground_stub.gd"))
+	M.add_child(m)
+	return m
+
+
+func _a1(name: String, a: Vector2, dur: float, hit: float) -> Dictionary:
+	return {"kind": "a1", "a1": name, "x": a.x, "y": a.y, "fx": 1.0, "fy": 0.0, "t": 0.0, "hit": hit, "dur": dur, "dmg": 0.0, "done": 0, "a": a.x + 3.0, "b": a.y, "c": 12.0, "d": 40.0, "hand": 1, "src": null, "by": {}, "fig": null}
+
+
+## The foot of a back wall near where he comes in: ground, and all of three tiles behind it none.
+func _foot() -> Vector2:
+	var best := Vector2(h.world)
+	var bd := 1e9
+	for y in range(5, M.map.h - 5):
+		for x in range(5, M.map.w - 5):
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d: float = p.distance_to(h.world)
+			if d >= bd or not range(3).all(func(i): return range(3).all(func(j): return M.map.walkable(x + i, y + j))):
+				continue
+			if range(1, 4).all(func(i): return M.map.tile(x - i, y - i) == 2 and M.map.tile(x - i, y) == 2 and M.map.tile(x, y - i) == 2):
+				bd = d
+				best = p
+	return best
+
+
+## THE POOL'S HARM IS AS IT WAS: one who stands in it, hurt by hurt, and when; and nothing left of a mark that is gone.
 func _rules() -> void:
-	pass
+	await _floor("floor8", "floor8v3")
+	await _stand(SPOTS["open"])
+	h.unhurt = false
+	h.max_life = 1e6
+	h.life = 1e6
+	var p := glob(h.world, h.world + Vector2(4, 0))
+	var had: Array = []
+	var last: float = h.life
+	var before: int = M._monsters.perils.stands.get_child_count()
+	var most := 0
+	while M._monsters.perils.list.has(p):
+		h.life = 1e6
+		last = h.life
+		await M.get_tree().process_frame
+		most = maxi(most, M._monsters.perils.stands.get_child_count())
+		if h.life < last - 0.01:
+			had.append("%.2f: %.1f" % [float(p["t"]) - float(p["hit"]), last - h.life])
+	for i in 4:
+		await M.get_tree().process_frame
+	print("  the pool's hurts (seconds since it landed: how much): %s" % ", ".join(had))
+	print("  %s pictures of its own while it lay, %d left" % [most - before, M._monsters.perils.stands.get_child_count() - before])
 
 
+## (as the phone's stick pushes him)
+func _go(d: Vector2) -> void:
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = d != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = d.normalized().x * 40.0
+		t.stick["dy"] = d.normalized().y * 40.0
+	h.auto_dir = d
+
+
+func _nearest():
+	var best = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and not m.dead and m.visible and (best == null or m.world.distance_to(h.world) < best.world.distance_to(h.world)):
+			best = m
+	return best
+
+
+## THE FILMS, true fights: --film=poison (scorpions in the gorge, 10 s and a little), --film=fire (cultists behind a crowd of skeletons). He fights the nearest, and runs from the
+## ground that grows hot or is wet when he looks (`looks`: not always).
 func _film() -> void:
-	pass
+	var fire: bool = M._arg("film") == "fire"
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else (16.0 if fire else 11.0)
+	seed(int(M._arg("dice")) if M._arg("dice") != "" else 11)
+	if fire:
+		await _floor(M._arg("where") if M._arg("where") != "" else "floor3")
+	else:
+		await _floor("floor8", "floor8v3")
+	var defs := "res://assets/%s/monsters.json" % (M._arg("defs") if M._arg("defs") != "" else ("floor3v4" if fire else "floor8v3"))
+	C._d1.merge(JSON.parse_string(preload("res://scripts/packed.gd").text(defs))["defs"])
+	var at: Vector2 = C._wide() if fire else SPOTS["back"] + Vector2(1.8, 1.8)
+	if M._arg("at") != "":
+		at = Vector2(float(M._arg("at").get_slice(",", 0)), float(M._arg("at").get_slice(",", 1)))
+	h.world = at
+	h._place()
+	await M._wait(3.5)
+	C.clear()
+	var folk: Array = []
+	if fire:
+		for i in 9:
+			folk.append(["cultist", 4.2 + 0.35 * (i % 4), i * 0.7 + 0.2])
+		for i in 14:
+			folk.append(["skeleton", 5.4 + 0.5 * (i % 3), i * 0.45])
+	else:
+		for i in 4:
+			folk.append(["scorpion", 3.6 + 0.5 * i, 0.4 + i * 0.75])
+	for q in folk:
+		for k in 24:
+			var p: Vector2 = at + Vector2.from_angle(float(q[2]) + k * 0.26) * float(q[1])
+			if M._monsters.clear(p.x, p.y, 0.35) and M._monsters.list.all(func(o): return o.world.distance_to(p) > 0.7):
+				var m = C.one(q[0], p, (at - p).normalized())
+				m.max_life *= 5.0 if q[0] == "scorpion" else (2.0 if fire else 1.0)
+				m.life = m.max_life
+				if m.h2 != null and m.h2.cds.size() > 1:
+					m.h2.cds[1] = 0.3 + 1.1 * randf()
+				break
+	print("FILM FROM %d: %d of them at %s" % [Engine.get_frames_drawn(), M._monsters.list.size(), at])
+	var t := 0.0
+	var flee := 0.0
+	var way := Vector2.ZERO
+	while t < secs:
+		await M.get_tree().process_frame
+		var dt: float = h.get_process_delta_time()
+		t += dt
+		flee -= dt
+		var near = null
+		for p in M._monsters.perils.list:
+			var r := 0.0
+			if p["kind"] == "sigil" and float(p["t"]) > -0.62 and float(p["t"]) < 0.05 and not p.has("cold"):
+				r = 1.4
+			elif str(p.get("a1", "")) == "scorpion:glob" and float(p["t"]) > 0.25 and float(p["t"]) < float(p["hit"]) + 4.0:
+				r = 1.4
+			if r > 0.0 and h.world.distance_to(Vector2(p["x"], p["y"])) < r + 0.25:
+				near = Vector2(p["x"], p["y"])
+		if near != null and flee <= -0.2:
+			flee = 0.5
+			var best := -1e9
+			for k in 16:
+				var d := Vector2.from_angle(k * TAU / 16.0)
+				var q: Vector2 = h.world + d * 1.9
+				if not M.map.fits(q.x, q.y, 0.3) or not M.map.fits(h.world.x + d.x, h.world.y + d.y, 0.3):
+					continue
+				var good: float = q.distance_to(near) - 0.25 * q.distance_to(at)
+				if good > best:
+					best = good
+					way = d
+		h.auto_attack = false
+		if flee > 0.0:
+			_go(M.Iso.to_screen(way.x, way.y).normalized())
+			continue
+		_go(Vector2.ZERO)
+		var foe = _nearest()
+		if foe != null:
+			var to: Vector2 = foe.world - h.world
+			if to.length() > 1.5:
+				_go(M.Iso.to_screen(to.x, to.y).normalized())
+			else:
+				h._turn(to.normalized())
+				h.auto_attack = true
+	print("FILM TILL %d" % Engine.get_frames_drawn())
 
 
 # --- the crowd's sum ---
