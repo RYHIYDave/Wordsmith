@@ -215,4 +215,4 @@ By eye: whether a dark line really follows the forms.
 | the Amalgam's two small ones in his new fight: mite, beast | 12.2, 12.8 | 59, 58 | none: dark under the skull and between the arms, no line round a form |
 | the Rat King's rats, crown, cloak, knot, jar | 1.4 to 3.4 | 7 to 45 | none |
 | the Eye's drowned (assets/eye_feast) | | | looked at only: painted by the 3D painter, none |
-| what is thrown, in the old effects' sheet (assets/fx/fx-*): the firepot, the partisan, the briars, the bier, the flying swan | 5 to 19 | 80 to 98 | HAVE THEM: the browser game's own paint; which of them the new figures still use is said in step 2 |
+| what is thrown, in the old effects' sheet (assets/fx/fx-*): the firepot, the partisan, the briars, the bier, the flying swan | 5 to 19 | 80 to 98 | HAVE THEM: the browser game's own paint; the new figures have loose things of their own without a line; two old ones they still used, the runaway horse and the Order's knife, are mended |
