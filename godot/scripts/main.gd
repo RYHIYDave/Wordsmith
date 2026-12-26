@@ -1946,9 +1946,9 @@ func _ready() -> void:
 	# (THE THINGS IN THE BAG PAINTED ANEW, items_anew.gd: off; it belongs to the test page's "Everything new")
 	if _arg("itemsanew") != "":
 		preload("res://scripts/items_anew.gd").ON = _arg("itemsanew") == "1"
-	# (THE SAME THINGS A STEP PLAINER, THE RUNES REAL STONES, items_plain.gd: off till his yes)
+	# (THE SAME THINGS A STEP PLAINER, THE RUNES REAL STONES, in two choices, items_plain.gd: off till his yes)
 	if _arg("itemsplain") != "":
-		preload("res://scripts/items_plain.gd").ON = _arg("itemsplain") == "1"
+		preload("res://scripts/items_plain.gd").CHOICE = _arg("itemsplain") if _arg("itemsplain") in ["a", "b"] else ""
 	# (HE IS SEEN IN A CROWD, hero_edge.gd; A CROWD'S BLOWS TOLD APART, sfx.gd CROWD_BLOWS: off, on with the heroes' rows of the test page)
 	if _arg("heroedge") != "":
 		preload("res://scripts/hero_edge.gd").ON = _arg("heroedge") == "1"

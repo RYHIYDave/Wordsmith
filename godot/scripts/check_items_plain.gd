@@ -1,5 +1,5 @@
-## THE PAGE OF THE PLAINER THINGS AND THE CUT RUNES (items_plain.gd): the gear screen as it is and as it would be, the same things in the same places, opened by a
-## finger on the pack: `--only=itemsplain --shots=<dir> --phone=1266x585 --touch=1` -> now.png, new.png. It says what of the screen has no new picture.
+## THE PAGE OF THE PLAINER THINGS AND THE CUT RUNES (items_plain.gd): the gear screen as it is and in both choices, the same things in the same places, opened by a
+## finger on the pack: `--only=itemsplain --shots=<dir> --phone=1266x585 --touch=1` -> now.png, a.png, b.png. It says what of the screen has no new picture.
 extends "res://scripts/check_menus_anew.gd"
 
 const Plain := preload("res://scripts/items_plain.gd")
@@ -32,15 +32,15 @@ func run(main, hero, d: String) -> void:
 	await _wait(1.0)
 	var none: Array = []
 	for c in inv._cells:
-		if c["item"] != null and Plain._place(str(c["item"]["icon"])).is_empty():
+		if c["item"] != null and (Plain._place(str(c["item"]["icon"]), 18).is_empty() or Plain._place(str(c["item"]["icon"]), 27).is_empty()):
 			none.append(c["item"]["icon"])
 	for c in inv._pouch:
-		if Plain._place("word:" + str(c["w"])).is_empty():
+		if (Plain._place("word:" + str(c["w"]), 18).is_empty() or Plain._place("word:" + str(c["w"]), 27).is_empty()):
 			none.append(c["w"])
 	_line(none.is_empty() and L.held().size() == RUNES.size(), "%d things and %d runes on the screen, without a new picture: %s" % [inv._cells.filter(func(c): return c["item"] != null).size(), inv._pouch.size(), none])
-	for on_ in [false, true]:
-		Plain.ON = on_
+	for choice in ["", "a", "b"]:
+		Plain.CHOICE = choice
 		inv._t = 0.0
 		inv.queue_redraw()
-		await _shot("new" if on_ else "now")
+		await _shot(choice if choice != "" else "now")
 	print("ITEMSPLAIN: %d checks, WRONG: %s" % [n, str(bad)])

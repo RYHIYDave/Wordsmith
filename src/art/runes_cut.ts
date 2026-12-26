@@ -1,245 +1,293 @@
-// THE RUNES AS REAL STONES: each a piece of the slate the portal's wheel is cut from, broken in its own way, as thick as one's thumb, lit along its upper edge; the
-// word's sign (today's, cell for cell the same sign, drawn larger) cut into it, and the word's own light standing in the cut and falling on the stone round it.
-// At the dot of the hero on his stand, eighteen across. A melded one is two stones grown together, a notch above and below where they meet, each with its own
-// word's mark at its foot. Switch: --itemsplain=1.
+// THE RUNES AS REAL STONES: each a piece of the slate the portal's wheel is cut from, broken in its own way (a tall one, a wedge, one with a corner gone). A stone is
+// three things, each with a sharp border: its lit upper left edge, one face, one shaded foot. The word's sign (today's sign, drawn larger) is cut into it: a dark lip
+// inside the cut on the side of the light, the word's own light standing in it, one dot of its shine on the stone beside. A melded one is two stones grown together.
+// Drawn for both choices of items_plain.ts: signs of their own for 18 and for 27 dots.
 import { Px } from '../engine/px';
 import { dot } from './items_plain';
 
-/** The sign: `a` its light, `b` the brighter, `c` the brightest; `lo` what stands deepest in the cut. `of`: the two words of a melded one, their colours. */
-export interface Sign { map: string; a: string; b: string; c?: string; of?: [string, string] }
+type P2 = readonly [number, number];
+/** The sign: `a` its light, `b` the brighter, `c` the brightest; `of`: the lights of the two words of a melded one. `stone`: its outline (or its two), in eighteenths. */
+export interface Sign { a: string; b: string; c?: string; of?: [string, string]; stone: readonly (readonly P2[])[]; m18: string; m27: string }
 export const SIGNS: Record<string, Sign> = {
-  power: { a: '#f0444c', b: '#ff9c90', map: `
-....bb....
-...bbbb...
-..aaaaaa..
-.aaa..aaa.
-.aa....aa.
-....bb....
-...bbbb...
-..aaaaaa..
-.aaa..aaa.
-.aa....aa.` },
-  fire: { a: '#ff7a22', b: '#ffc04a', c: '#fff6c4', map: `
-.....a....
-....aa....
-....aaa...
-.a..abaa..
-.aa.abba..
-.aaabbbaa.
-aaabbcbaa.
-aabbccbba.
-.abbccba..
-..abbba...` },
-  frost: { a: '#58b0ff', b: '#a8e0ff', c: '#ffffff', map: `
-....b....
-.a..b..a.
-..a.b.a..
+  // a tall one
+  power: { a: '#f0444c', b: '#ffa498', stone: [[[4, 1], [8, 0], [13, 0], [15.4, 2.4], [15, 7], [15.8, 13], [13.6, 15], [4, 15], [2.2, 12.6], [2.6, 7], [3, 3]]],
+    m18: `
+.....b.....
+....bbb....
+...bbbbb...
+..aaa.aaa..
+.aaa...aaa.
+.aa.....aa.
+.....b.....
+....bbb....
+...bbbbb...
+..aaa.aaa..
+.aaa...aaa.
+.aa.....aa.`, m27: `
+........b........
+.......bbb.......
+......bbbbb......
+.....bbbbbbb.....
+....aaaabaaaa....
+...aaaa...aaaa...
+..aaaa.....aaaa..
+..aaa.......aaa..
+..aa.........aa..
+........b........
+.......bbb.......
+......bbbbb......
+.....bbbbbbb.....
+....aaaabaaaa....
+...aaaa...aaaa...
+..aaaa.....aaaa..
+..aaa.......aaa..
+..aa.........aa..` },
+  // a wedge
+  fire: { a: '#ff7a22', b: '#ffc04a', c: '#fff6c4', stone: [[[6.4, 0], [11.4, 0], [14, 3], [15.2, 7], [18, 11.4], [16.4, 15], [1.6, 15], [0, 12.4], [2, 7], [3.6, 3]]],
+    m18: `
+.....a.....
+.....aa....
+....aaa....
+.a..aaaa...
+.aa.aabaa..
+.aaaabbaaa.
+aaaabbbaaa.
+aaabbcbbaaa
+aabbcccbbaa
+.abbcccbba.
+.aabbcbbaa.
+...aaaaa...`, m27: `
+.........a.......
+........aaa......
+........aaa......
+.......aaaaa.....
+......aaaaaa.....
+..a...aaaaaaa....
+..aa.aaabbaaa....
+.aaa.aabbbbaaa...
+.aaaaaabbbbbaa.a.
+.aaaaabbbbbbaaaa.
+aaaaabbbccbbbaaaa
+aaaabbbccccbbbaaa
+aaabbbcccccbbbaaa
+aaabbcccccccbbaaa
+.aabbcccccccbbaa.
+.aaabbcccccbbaaa.
+..aaabbbbbbbaaa..
+....aaaaaaaaa....` },
+  // its upper left corner gone
+  frost: { a: '#58b0ff', b: '#a8e0ff', c: '#ffffff', stone: [[[6.6, 0], [15.6, 0], [18, 2.4], [17.4, 8], [18, 12.6], [15.4, 15], [2.4, 15], [0, 12.4], [0, 6], [2.6, 5.4], [3.6, 2.6]]],
+    m18: `
+.....b.....
+.a...b...a.
+..a..b..a..
+...a.b.a...
+....bbb....
+bbbbbcbbbbb
+....bbb....
+...a.b.a...
+..a..b..a..
+.a...b...a.
+.....b.....`, m27: `
+.......bbb.......
+.......bbb.......
+..aa...bbb...aa..
+..aaa..bbb..aaa..
+...aaa.bbb.aaa...
+....aaabbbaaa....
+.....aabbbaa.....
+bbbbbbbcccbbbbbbb
+bbbbbbbcccbbbbbbb
+bbbbbbbcccbbbbbbb
+.....aabbbaa.....
+....aaabbbaaa....
+...aaa.bbb.aaa...
+..aaa..bbb..aaa..
+..aa...bbb...aa..
+.......bbb.......
+.......bbb.......` },
+  // a splinter that leans
+  lightning: { a: '#ffe23c', b: '#fff8b0', stone: [[[7, 0], [15, 0], [17.6, 2], [16.4, 6.4], [15.4, 11], [12.4, 15], [3, 15], [0.6, 12.6], [2, 8], [4, 3]]],
+    m18: `
+.....aaaa
+....aaaa.
+...aaaa..
+..aaaa...
+.abbbbbb.
+.bbbbbb..
 ...bbb...
-bbbbcbbbb
-...bbb...
-..a.b.a..
-.a..b..a.
-....b....` },
-  lightning: { a: '#ffe23c', b: '#fff8b0', map: `
-.....aaa
-....aab.
-...aab..
-..aabbb.
-.aabbba.
-....ba..
-...ba...
-..aba...
-..aa....
-.a......` },
-  poison: { a: '#a8d020', b: '#e6fa7a', map: `
-..bbbbaa..
-.bbbaaaaa.
-.baaaaaaa.
-.b..aa..a.
-.b..aa..a.
-.aaaaaaaa.
-..aa..aa..
-...aaaa...
-...a..a...` },
-  swift: { a: '#6cc83c', b: '#d0f880', map: `
-aa..aa....
-.aa..aa...
-..ab..ab..
-...bb..bb.
-...bb..bb.
-..ab..ab..
-.aa..aa...
-aa..aa....` },
-  eruption: { a: '#e8641c', b: '#ffc04a', c: '#fff6c4', of: ['#f0444c', '#ff8a2a'], map: `
-.b..b...b.
-..b.b..b..
-...bc.b...
-....cc....
-...bccb...
-...accba..
-..aabcaa..
-..aaabbaa.
-.aaaaabaa.
-aaaaaaaaaa` },
-  thunder: { a: '#b478ff', b: '#fff27a', c: '#e4ccff', of: ['#f0444c', '#ffe23c'], map: `
-...ccc.a..
-..ccaaaaa.
-.caaaaaaaa
-.aaaaaaaa.
-....bbb...
-...bbb....
+..bbb....
+..bb.....
+.bb......
+.b.......`, m27: `
+........aaaaaa
+.......aaaaaa.
+......aaaaaa..
+.....aaaaaa...
+....aaaaaa....
+...aaaaaa.....
+..aabbbbbbbbb.
+.abbbbbbbbbb..
+.bbbbbbbbbb...
+.....bbbbb....
+....bbbbb.....
+....bbbb......
+...bbbb.......
+..bbbb........
+..bbb.........
+.bbb..........
+.bb...........
+.b............` },
+  // a broad block, bitten on its right
+  poison: { a: '#a8d020', b: '#e6fa7a', stone: [[[1.4, 0.6], [6, 0], [15.6, 0.4], [18, 3], [17.6, 7.4], [15.8, 9], [17.6, 11.6], [15.6, 15], [3, 15], [0, 12.4], [0.4, 3]]],
+    m18: `
 ..bbbbbb..
-....bbb...
-...bbb....
-...bb.....` },
+.bbaaaaaa.
+bbaaaaaaaa
+baaaaaaaaa
+bkkkaakkka
+bkkkaakkka
+baaaaaaaaa
+.aaakkaaa.
+..aaaaaa..
+..akaaka..
+..akaaka..`, m27: `
+....bbbbbbbb....
+..bbbbaaaaaaaa..
+.bbbaaaaaaaaaaa.
+.bbaaaaaaaaaaaa.
+bbaaaaaaaaaaaaaa
+bbaaaaaaaaaaaaaa
+bakkkkkaakkkkkaa
+bakkkkkaakkkkkaa
+bakkkkkaakkkkkaa
+baakkkaaaakkkaaa
+aaaaaaakkaaaaaaa
+.aaaaaakkaaaaaa.
+..aaaaaaaaaaaa..
+...aaaaaaaaaa...
+...aakaaaakaa...
+...aakaaaakaa...
+...aakaaaakaa...` },
+  // one that runs to a point
+  swift: { a: '#6cc83c', b: '#d0f880', stone: [[[1.6, 1.6], [8, 0], [13.4, 1], [16, 4], [18, 7.4], [16, 11.4], [13, 14.4], [7, 15], [0.4, 14], [0, 11], [0.6, 6]]],
+    m18: `
+aa...aa....
+aaa..aaa...
+.aaa..aaa..
+..abb..abb.
+...bbb..bbb
+...bbb..bbb
+..abb..abb.
+.aaa..aaa..
+aaa..aaa...
+aa...aa....`, m27: `
+aaa.....aaa......
+aaaa....aaaa.....
+.aaaa....aaaa....
+..aaaa....aaaa...
+...aaaa....aaaa..
+....abbb....abbb.
+.....bbbb....bbbb
+.....bbbb....bbbb
+....abbb....abbb.
+...aaaa....aaaa..
+..aaaa....aaaa...
+.aaaa....aaaa....
+aaaa....aaaa.....
+aaa.....aaa......` },
+  eruption: { a: '#e8641c', b: '#ffc04a', c: '#fff6c4', of: ['#f0444c', '#ff8a2a'],
+    stone: [[[2, 1.4], [6.6, 1.4], [9, 3], [9, 13], [7.4, 15], [2, 15], [0, 12.4], [0, 4]], [[9, 2], [11, 0], [16, 0], [18, 2.6], [17.6, 8], [18, 11], [16, 13.6], [10.6, 13.6], [9, 12.4]]],
+    m18: `
+.b...b...b.
+..b..b..b..
+...b.b.b...
+....bcb....
+....ccc....
+...acbca...
+..aabcbaa..
+..aaabaaa..
+.aaaabaaaa.
+aaaaaaaaaaa
+aaaaaaaaaaa`, m27: `
+.bb.....b.....bb.
+..bb...bbb...bb..
+...bb..bbb..bb...
+....bb.bbb.bb....
+.....b.bcb.b.....
+.......ccc.......
+......ccccc......
+.....accccca.....
+....aabccbaaa....
+....aaabcbaaa....
+...aaaabcbaaaa...
+...aaaabbbaaaa...
+..aaaaaabbaaaaa..
+.aaaaaaabbaaaaaa.
+aaaaaaaaabaaaaaaa
+aaaaaaaaaaaaaaaaa` },
+  thunder: { a: '#b478ff', b: '#fff27a', c: '#e4ccff', of: ['#f0444c', '#ffe23c'],
+    stone: [[[2.4, 0], [8, 0], [9, 1], [9, 12.4], [7.4, 13.6], [2, 13.6], [0, 11], [0.4, 2.6]], [[9, 2.2], [10.4, 1], [16, 1.2], [18, 4], [18, 11.6], [15.6, 15], [10.6, 15], [9, 13]]],
+    m18: `
+...cccc....
+..cccccccc.
+.ccaaaaaaaa
+ccaaaaaaaaa
+.aaaaaaaaa.
+....bbbb...
+...bbbb....
+..bbbbbbb..
+....bbb....
+...bb......
+...b.......`, m27: `
+.....ccccc.......
+...cccccccccccc..
+..cccaaaaaacccc..
+.cccaaaaaaaaaaaa.
+cccaaaaaaaaaaaaaa
+ccaaaaaaaaaaaaaaa
+.aaaaaaaaaaaaaaa.
+..aaaaaaaaaaaaa..
+.......bbbbbb....
+......bbbbbb.....
+.....bbbbbb......
+....bbbbbbbbb....
+...bbbbbbbbb.....
+.......bbbb......
+......bbbb.......
+.....bbb.........
+.....bb..........
+.....b...........` },
 };
 
-const STONE = ['#c2bcdc', '#9a94bc', '#6e6898', '#524c80', '#38336a', '#231f4e'] as const;
-const SECOND = ['#b8cce4', '#8aa4c8', '#5c76a4', '#425a8a', '#2c3e70', '#1a2654'] as const;
+/** Its lit edge, its face, its foot; the second stone of a melded one is of a bluer slate. */
+const SLATE = ['#d2cdea', '#7d77a6', '#453f78'] as const, BLUE = ['#c2d8f0', '#5f80b0', '#304a80'] as const, DEEP = '#130c2a';
 const mix = (a: string, b: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
-/** A number of its own for every word, the same each time. */
-function dice(s: string): () => number { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 | 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; }; }
+const inside = (p: readonly P2[], x: number, y: number): boolean => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; };
 
-// THE BREAKS: `#` its face, `h` a side broken toward the light, `d` one broken away from it, `/` a crack; `2` the second stone of a melded one. Seventeen by fifteen.
-const BREAKS: string[] = [`
-....########.....
-...h#########....
-..hh##########...
-.hhh###########..
-hhh#############.
-hh##############.
-h###############.
-################.
-################.
-.###############.
-.##############d.
-.#############dd.
-.############ddd.
-..##########ddd..
-....#######dd....`, `
-...######........
-..##########.....
-.#############...
-.##############..
-h###############.
-h###############.
-hh##############.
-h################
-.################
-.################
-################d
-################d
-.##############dd
-..#####/#####ddd.
-...####.#####d...`, `
-.......######....
-..####.########..
-.#####/#########.
-.################
-.################
-#################
-################.
-################.
-################.
-d###############.
-dd##############.
-ddd############..
-.ddd###########..
-..ddd#########...
-.....######......`, `
-....#########....
-..#############..
-.hh#############.
-hhh##############
-hh###############
-h###############.
-h##############..
-.##############..
-.##############..
-.###############.
-.################
-..##############d
-..#############dd
-...###########dd.
-.....####.###d...`, `
-..##########.....
-.#############...
-##############h..
-##############hh.
-##############hh.
-################.
-#################
-.################
-.################
-################.
-################.
-###############d.
-.#############dd.
-..####/######dd..
-...##..####dd....`];
-const GROWN: string[] = [`
-..........2222...
-..####...2222222.
-.######.222222222
-########222222222
-########222222222
-#########22222222
-#########2222222.
-########22222222.
-########22222222.
-.#######222222222
-.########2222222d
-.########222222dd
-########222222dd.
-.######.22222dd..
-...###...222.....`, `
-...#####.........
-..#######.222....
-.########222222..
-#########2222222.
-##########2222222
-##########2222222
-#########22222222
-#########2222222.
-########22222222.
-########222222222
-.########22222222
-.########2222222d
-d########222222d.
-.dd####..22222d..
-..dd##....222....`];
-const N = 18;
-
-export function paintRune(k: string): Px {
-  const s = SIGNS[k], r = dice(k), p = new Px(N, N), all = s.of ? GROWN : BREAKS, own = Object.keys(SIGNS).filter((q) => !SIGNS[q].of === !s.of).indexOf(k);
-  const face = all[(own < 0 ? Math.floor(r() * 99) : own) % all.length].trim().split('\n').filter((_, i) => i !== 7).map((q) => q.slice(0, 4) + q.slice(5, 12) + q.slice(13));
-  // (fifteen by fourteen of them, one dot of air each side in its slot)
-  const F = (x: number, y: number): string => face[y]?.[x - 1] ?? '.';
-  // (which stone a dot of a melded one is of: a broken corner is of the one beside it)
-  const T = (x: number, y: number): number => (F(x, y) === '.' ? 0 : F(x, y) === '2' || (s.of && F(x, y) === 'd' && x > 8) ? 2 : 1);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const t = T(x, y), R = t === 2 ? SECOND : STONE, c = F(x, y);
-    if (t) {
-      const up = !T(x, y - 1), left = !T(x - 1, y), low = !T(x, y + 1), right = !T(x + 1, y);
-      dot(p, x, y, c === '/' ? R[5] : c === 'd' ? R[3] : up ? R[0] : c === 'h' || left ? R[1] : low || right ? R[3] : R[2]);
-      // (where two have grown together the word's light runs in the seam)
-      if (s.of && T(x + 1, y) && T(x + 1, y) !== t) dot(p, x, y, y > 10 ? mix(STONE[4], s.a, 0.7) : STONE[5]);
-      continue;
-    }
-    // (its thickness: the side away from the light, and the broken foot of it, dark below)
-    const under = [1, 2, 3].find((d) => T(x, y - d)), side = T(x - 1, y);
-    if (under) { const u = T(x, y - under) === 2 ? SECOND : STONE; dot(p, x, y, u[under === 3 || (under === 2 && (x * 7 + own * 3) % 5 === 0) ? 5 : 4]); } else if (side) dot(p, x, y, (side === 2 ? SECOND : STONE)[4]);
+export function paintRune(k: string, n: 18 | 27): Px {
+  const s = SIGNS[k], p = new Px(n, n), z = n / 18, foot = n === 18 ? 3 : 4;
+  const T = (x: number, y: number): number => s.stone.findIndex((q) => inside(q, (x + 0.5) / z, (y + 0.5) / z)) + 1;
+  const lit = (x: number, y: number, t: number): boolean => { for (let d = 1; d <= (n === 18 ? 1 : 2); d++) if (T(x, y - d) !== t && (T(x, y - d) === 0 || t === 2)) return true; return T(x - 1, y) === 0; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const t = T(x, y);
+    if (t) { const R = t === 2 ? BLUE : SLATE; dot(p, x, y, t === 1 && T(x + 1, y) === 2 ? DEEP : lit(x, y, t) ? R[0] : R[1]); continue; }
+    for (let d = 1; d <= foot; d++) { const u = T(x, y - d); if (u) { dot(p, x, y, u === 1 && T(x + 1, y - d) === 2 ? DEEP : (u === 2 ? BLUE : SLATE)[2]); break; } }
   }
-  // the cut
-  const rows = s.map.trim().split('\n'), w = Math.max(...rows.map((q) => q.length)), x0 = Math.round((N - w) / 2), y0 = Math.max(1, Math.round((s.of ? 12 : 14.6) / 2 - rows.length / 2));
+  const rows = (n === 18 ? s.m18 : s.m27).split('\n').filter((q) => q.length), w = Math.max(...rows.map((q) => q.length));
+  // (in the middle of its stone, one dot more toward the side the light comes from)
+  const on: number[][] = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (T(x, y)) on.push([x, y]);
+  const x0 = Math.round((Math.min(...on.map((q) => q[0])) + Math.max(...on.map((q) => q[0])) + 1 - w) / 2), y0 = Math.round((Math.min(...on.map((q) => q[1])) + Math.max(...on.map((q) => q[1])) + 1 - rows.length) / 2) + (k === 'fire' ? 1 : 0);
   const cell = (x: number, y: number): string => rows[y - y0]?.[x - x0] ?? '.', cut = (x: number, y: number): boolean => cell(x, y) !== '.';
-  const hex = (x: number, y: number): string => { const o = (y * N + x) * 4; return `#${[0, 1, 2].map((i) => p.d[o + i].toString(16).padStart(2, '0')).join('')}`; };
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (T(x, y) && !cut(x, y)) {
-    // (the lip toward the light throws its shade into the cut; the far one catches the word's light)
-    if (cut(x + 1, y) || cut(x, y + 1)) dot(p, x, y, mix(STONE[5], s.a, 0.12));
-    else if (cut(x - 1, y) || cut(x, y - 1)) dot(p, x, y, mix(hex(x, y), s.a, 0.42));
+  let off = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (cut(x, y)) { if (!T(x, y)) off++; dot(p, x, y, cell(x, y) === 'k' ? DEEP : cell(x, y) === 'c' ? (s.c ?? s.b) : cell(x, y) === 'b' ? s.b : s.a); continue; }
+    if (!T(x, y)) continue;
+    if (cut(x + 1, y) || cut(x, y + 1) || (n === 27 && cut(x + 1, y + 1))) dot(p, x, y, mix(DEEP, s.a, 0.14));
+    else if (cut(x - 1, y) || cut(x, y - 1)) dot(p, x, y, mix((T(x, y) === 2 ? BLUE : SLATE)[1], s.a, 0.5));
   }
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (cut(x, y)) dot(p, x, y, cell(x, y) === 'c' ? (s.c ?? s.b) : cell(x, y) === 'b' ? s.b : s.a);
-  if (s.of) for (let i = 0; i < 3; i++) for (const [q, x] of [[0, 4 + i], [1, 11 + i]]) { dot(p, x, 12, s.of[q]); dot(p, x, 11, STONE[5]); }
+  if (off) console.log(`${k} ${n}: ${off} dots of the sign off the stone`);
+  // (the marks of its two words, one in the foot of each)
+  if (s.of) s.of.forEach((c, i) => { const m = Math.round((i ? 13.4 : 4.4) * z), l = n === 18 ? 1 : 2; for (let x = m - l; x <= m + l; x++) { let y = n - 1; while (y > 0 && !T(x, y)) y--; for (let d = n === 18 ? 2 : 2; d <= (n === 18 ? 2 : 3); d++) dot(p, x, y + d, c); } });
   return p;
 }

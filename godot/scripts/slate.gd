@@ -347,7 +347,7 @@ static func stone(ci: CanvasItem, mid: Vector2, w: String, pics: Dictionary, she
 	if p.is_empty():
 		return
 	# (a real stone, its sign cut into it: items_plain.gd; the rune's card, 144 across, has none yet)
-	if s <= 72.0 and Plain.draw(ci, "word:" + w, mid, mod, 2.0 if s < 42.0 else 3.0):
+	if s <= 72.0 and Plain.draw(ci, "word:" + w, mid, mod, s < 42.0):
 		return
 	var large := s > 72.0
 	var low := s < 42.0
