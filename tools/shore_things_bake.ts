@@ -1,13 +1,11 @@
 // WHAT THE CHAINED ONE'S FIGHT USES ON HIS SHORE, BAKED (src/art/shore_things.ts): godot/assets/shore_anew/things.solid, a sheet of the place's own numbers and what is where on it.
 //   npx esbuild tools/shore_things_bake.ts --bundle --platform=node --format=esm --outfile=<tmp>/st.mjs && node <tmp>/st.mjs            bakes it, on four hands
-//   ... SET=entrance node <tmp>/st.mjs                                                                                                  what stands about him as he is found (src/art/shore_entrance.ts): entrance.solid
 //   ... node <tmp>/st.mjs look <out.png> [names]                                                                                        a sheet to look at, nothing written
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
 import type { Layout } from '../src/art/solid/world';
 import { DUSK, SAND, WET, bareShore } from '../src/art/ship_shore';
-import * as E from '../src/art/shore_entrance';
 import * as T from '../src/art/shore_things';
 import { encodePng } from './png.mjs';
 
@@ -31,15 +29,6 @@ const M: T.V = [O[0], O[1], 3];
 const ALL: [string, () => Pic][] = [];
 const film = (name: string, n: number, f: (i: number) => Pic): void => { for (let i = 0; i < n; i++) ALL.push([name, () => f(i)]); };
 export const LEANS = 5, AZ = 16, EL = [-48, 6, 42, 78];
-const SET = process.env.SET ?? 'things';
-/** (how his arrival is cut: so many pictures as he hauls from HAUL, so many from GO, a second) */
-export const HAULS = { from: 0.9, n: 15, fps: 15 }, GOES = { from: 1.9, n: 17, fps: 24 };
-if (SET === 'entrance') {
-  const Q = (t: T.V): T.V => [O[0] + t[0], O[1] + t[1], 0];
-  for (const [name, f] of [['mastL', (t: number) => pic(E.mast(O, 'L', t))], ['mastR', (t: number) => pic(E.mast(O, 'R', t))], ['hull', (t: number) => pic(E.hull(Q([0, 0, 0]), t))]] as [string, (t: number) => Pic][]) {
-    film(name, HAULS.n + GOES.n, (i) => f(i < HAULS.n ? HAULS.from + i / HAULS.fps : GOES.from + (i - HAULS.n + 0.5) / GOES.fps));
-  }
-} else {
 film('anchor', 1, () => pic(T.planted(O, 0, 0)));
 film('leans', LEANS * 8, (i) => pic(T.planted(O, 0.13 * (1 + Math.floor(i / 8)), ((i % 8) / 8) * Math.PI * 2)));
 for (const s of [4, 3, 2, 1]) film(`flail${s}`, AZ * EL.length, (i) => { const a = ((i % AZ) / AZ) * Math.PI * 2, e = (EL[Math.floor(i / AZ)] * Math.PI) / 180; return wetSand(pic(T.anchor(M, [Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)], s), 3)); });
@@ -54,8 +43,6 @@ film('hole', T.HOLES, T.hole); film('crater', 3, (i) => T.crater(true, i)); film
 for (const [k, name] of ['lit', 'dark', 'bed', 'pool'].entries()) film(name, 12, (i) => T.dab(k, Math.floor(i / 3), i % 3));
 film('mound', 15, (i) => T.mound(Math.floor(i / 5), i)); film('splat', 4, T.splat);
 film('bootL', 16, (i) => T.boot(i, -1)); film('bootR', 16, (i) => T.boot(i, 1)); film('clawL', 16, (i) => T.print(i, -1, 1)); film('clawR', 16, (i) => T.print(i, 1, 1));
-
-}
 
 const n0 = 60, L = { w: n0, h: n0, tiles: new Array(n0 * n0).fill(1), cut: [], height: [], stair: [], walk: [], doors: [], rooms: [], props: [], stairs: [], ways: {} } as unknown as Layout;
 const cut = (p: Pic): Pic & { x: number; y: number } => {
@@ -72,12 +59,12 @@ if (args[0] === 'hand') {
   const k = Number(args[1]);
   bareShore(L);
   const out = wanted.filter((_, n) => n % HANDS === k).map(({ q, i }) => { const p = cut(q[1]()); return { i, w: p.w, h: p.h, x: p.x, y: p.y, c: Buffer.from(p.c).toString('base64') }; });
-  fs.writeFileSync(`${TMP}/${SET}_${k}.json`, JSON.stringify(out));
+  fs.writeFileSync(`${TMP}/things_${k}.json`, JSON.stringify(out));
   process.exit(0);
 }
 await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => { spawn(process.execPath, [process.argv[1], 'hand', String(k), which.join(',')], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`hand ${k}`)) : ok())); })));
 bareShore(L);
-const P = Array.from({ length: HANDS }, (_, k) => JSON.parse(fs.readFileSync(`${TMP}/${SET}_${k}.json`, 'utf8'))).flat().sort((a, b) => a.i - b.i) as { i: number; w: number; h: number; x: number; y: number; c: string }[];
+const P = Array.from({ length: HANDS }, (_, k) => JSON.parse(fs.readFileSync(`${TMP}/things_${k}.json`, 'utf8'))).flat().sort((a, b) => a.i - b.i) as { i: number; w: number; h: number; x: number; y: number; c: string }[];
 const W = args[0] === 'look' ? 1500 : 3072, order = P.map((_, i) => i).sort((a, b) => P[b].h - P[a].h), at: number[][] = [];
 let X = 0, Y = 0, row = 0;
 for (const i of order) { const p = P[i]; if (X + p.w > W) { X = 0; Y += row + 1; row = 0; } at[i] = [X, Y]; X += p.w + 1; row = Math.max(row, p.h); }
@@ -90,18 +77,18 @@ if (args[0] === 'look') {
 } else {
   const films: Record<string, [number, number]> = {};
   ALL.forEach(([n], i) => { if (!films[n]) films[n] = [i, 1]; else films[n][1]++; });
-  fs.writeFileSync(`${TMP}/${SET}.json`, JSON.stringify({ w: W, h: H, c: Buffer.from(sheet).toString('base64'), head: { films, pics: P.map((p, i) => [...at[i], p.w, p.h, p.x, p.y]), ...(SET === 'entrance' ? { hauls: HAULS, goes: GOES, at: E.AT } : {}), leans: LEANS, az: AZ, el: EL, rings: Array.from({ length: 1 + LEANS * 8 }, (_, i) => T.pose(i ? 0.13 * (1 + Math.floor((i - 1) / 8)) : 0, (((i - 1) % 8) / 8) * Math.PI * 2).bow.map((q) => Math.round(q * 1000) / 1000)) } }));
+  fs.writeFileSync(`${TMP}/things.json`, JSON.stringify({ w: W, h: H, c: Buffer.from(sheet).toString('base64'), head: { films, pics: P.map((p, i) => [...at[i], p.w, p.h, p.x, p.y]), leans: LEANS, az: AZ, el: EL, rings: Array.from({ length: 1 + LEANS * 8 }, (_, i) => T.pose(i ? 0.13 * (1 + Math.floor((i - 1) / 8)) : 0, (((i - 1) % 8) / 8) * Math.PI * 2).bow.map((q) => Math.round(q * 1000) / 1000)) } }));
   // (as godot_solid_pack.py packs a place: SOLD, the head, one lossless picture)
   console.log(execFileSync('python3', ['-c', `
 import base64, gzip, io, json, struct
 import numpy as np
 from PIL import Image
-q = json.load(open('${TMP}/${SET}.json'))
+q = json.load(open('${TMP}/things.json'))
 a = np.frombuffer(base64.b64decode(q['c']), dtype=np.uint8).reshape(q['h'], q['w'])
 b = io.BytesIO(); Image.fromarray(np.dstack([a, a, a])).save(b, 'WEBP', lossless=True, quality=100, method=6); b = b.getvalue()
 q['head']['sheet'] = {'at': [0, len(b)]}
 h = json.dumps(q['head'], separators=(',', ':')).encode(); z = gzip.compress(h, 9)
-open('godot/assets/shore_anew/${SET}.solid', 'wb').write(b'SOLD' + struct.pack('<II', len(z), len(h)) + z + b)
+open('godot/assets/shore_anew/things.solid', 'wb').write(b'SOLD' + struct.pack('<II', len(z), len(h)) + z + b)
 print(f"${P.length} pictures, {q['w']} by {q['h']}: {q['w'] * q['h'] / 1e6:.1f} MB in memory, {len(b) / 1e6:.2f} MB on disk")
 `]).toString().trim());
 }

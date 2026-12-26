@@ -1,7 +1,6 @@
 // THE CHAINED ONE OF THE NEW FIGHT IN HIS ENTRANCE, BAKED (src/art/chained_fight_entrance.ts):  node --import tsx tools/chained_fight_entrance_bake.ts [front | frontL] [look <out.png>]
 // Makes godot/assets/monsters/chained_fight_entrance_<front>.json as tools/bake_chained_entrance.ts makes today's (his four lists; `pics`, the pillars and the dust; `shift`), its
 // sheets a byte a dot and its list of colours (`..._ink.png`). boss_cines/chained.gd takes it in place of today's with CHAINED_FIGHT on.
-//   ... shore: he alone for his entrance on his shore (godot/scripts/shore/shore_entrance.gd), without the block at the end of his great chain, which is made fast to the anchor there: chained_fight_entrance_shore
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';
@@ -16,7 +15,7 @@ import { clean } from './chained_anew_clean';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown { return this; };
-const shore = process.argv.includes('shore'), dir = 'godot/assets/monsters', args = shore ? ['front', ...process.argv.slice(2).filter((a) => a !== 'shore')] : process.argv.slice(2), li = args.indexOf('look'), look = li >= 0 ? args[li + 1] : null, views = (['front', 'frontL'] as P.SceneView[]).filter((v) => !args.some((a) => a.startsWith('front')) || args.includes(v));
+const dir = 'godot/assets/monsters', args = process.argv.slice(2), li = args.indexOf('look'), look = li >= 0 ? args[li + 1] : null, views = (['front', 'frontL'] as P.SceneView[]).filter((v) => !args.some((a) => a.startsWith('front')) || args.includes(v));
 interface Cell { d: Uint8ClampedArray; W: number; x0: number; y0: number; w: number; h: number; ax: number; ay: number; lights: unknown[] }
 for (const view of views) {
   const t0 = performance.now(), DUSTS = [false, true].map((near) => Array.from({ length: Math.round((P.DUST_LONG - 0.2) * 12) }, (_, i) => P.paintDust(0.2 + (i + 0.5) / 12, view, near))), E = caEntrance(view), cells: Cell[] = [], seen = new Map<string, number>();
@@ -33,8 +32,7 @@ for (const view of views) {
     cells.push(c); seen.set(key, cells.length - 1);
     return cells.length - 1;
   };
-  const lists = E.lists.map((l) => ({ ...l, at: l.frames.map((f0, i) => {
-    const f = shore ? { ...f0, ball: null, ropes: Object.fromEntries(Object.entries(f0.ropes).filter(([k]) => k !== 'ball')) } : f0;
+  const lists = E.lists.map((l) => ({ ...l, at: l.frames.map((f, i) => {
     // (as he hangs, a picture for every two)
     if (l.name === 'idle' && i % 2) return -1;
     const p = paintCo(F.asFight(f), view); clean(p.px); F.shadeUnder(p.px, f, viewOf(view as never).rows as never, p.ax, p.ay); const ox = p.ax + (l.on ? Math.round(E.dots[0] * BIG) : 0), oy = p.ay + (l.on ? Math.round(E.dots[1] * BIG) : 0), L: unknown[] = [], at = (q: [number, number], r: number, color: string, a: number): void => { L.push({ q, r, color, a }); };
@@ -46,7 +44,7 @@ for (const view of views) {
   }).map((q, i, a) => (q < 0 ? a[i - 1] : q)) }));
   const C = { w: 700, h: 540, ax: view === 'front' ? 220 : 480, ay: 320 }, D = P.DUST_CANVAS, run = (n: number, f: (i: number) => number): number[] => Array.from({ length: n }, (_, i) => f(i));
   const pics: Record<string, { from: number; fps: number; at: number[]; frames: number[] }> = {};
-  if (!look && !shore) {
+  if (!look) {
     for (const side of ['L', 'R'] as const) {
       const at = P.PILLAR_AT[side].map((q) => q * BIG), pic = (px: Px): number => cell(px, C.ax, C.ay);
       pics[`stand${side}`] = { from: 0, fps: 1, at, frames: [pic(F.pillar(side, S.STANDING, view, C))] };
@@ -75,7 +73,7 @@ for (const view of views) {
     writeFileSync(look, encodePng(w, h, o));
     continue;
   }
-  const NAME = `chained_fight_entrance_${shore ? 'shore' : view}`, data = sizes.map(([w, h]) => new Uint8Array(w * h));
+  const NAME = `chained_fight_entrance_${view}`, data = sizes.map(([w, h]) => new Uint8Array(w * h));
   cells.forEach((c, n) => { const [q, X, Y] = pos[n], w = sizes[q][0]; for (let yy = 0; yy < c.h; yy++) for (let xx = 0; xx < c.w; xx++) { const i = ((c.y0 + yy) * c.W + c.x0 + xx) * 4; if (c.d[i + 3]) data[q][(Y + yy) * w + X + xx] = no.get(keyAt(c.d, i)) as number; } });
   for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
   let mem = 0, disk = 0;

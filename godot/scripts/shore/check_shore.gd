@@ -1,6 +1,5 @@
 ## THE CHAINED ONE ON HIS SHORE, PICTURED (`--only=chainedshore --chainedshore=1 --bossintros=0 --shots=<dir> --phone=1266x585 --touch=1`): the running game, bare.
-##   `--what=five`   the five stills: his hall whole with him on his ring; the end of the chain; the dusk and the hero's prints; the anchor swung; his end (`--still=1,4` only those)
-##   `--what=prison` him in the prison as he stands in the first of them, for the same picture beside it (run without `--chainedshore=1`)
+##   `--what=irons`  each move with the anchor, picture by picture (`_irons`)
 ##   anything else is check_chained_fight.gd's (poses, play), on this shore.
 extends "res://scripts/check_chained_fight.gd"
 
@@ -11,42 +10,12 @@ func _shots() -> void:
 		await _ready_him()
 		await _irons()
 		return
-	if M._arg("what") == "anchor":
-		h.unhurt = true
-		await _ready_him()
-		await _anchor_sign()
-		return
 	if M._arg("what") == "mobs":
 		h.unhurt = true
 		await _ready_him()
 		await _mobs()
 		return
-	if not M._arg("what") in ["five", "prison"]:
-		await super()
-		return
-	h.unhurt = true
-	await _ready_him()
-	if M._touch != null:
-		M._touch.set_process(false)
-	_bare()
-	var only: Array = Array(M._arg("still").split(",", false))
-	var B = boss.h2
-	var p0: Vector2 = B.post
-	if M._arg("what") == "prison":
-		await _walks(p0, 1.0, "prison")
-		return
-	if only.is_empty() or only.has("1"):
-		await _walks(p0, 0.7, "1_hall")
-		await _walks(p0, 1.0, "1_near")
-	if only.is_empty() or only.has("2"):
-		await _chain_ends(p0)
-	if only.is_empty() or only.has("3"):
-		await _dusk(p0)
-	if only.is_empty() or only.has("4"):
-		await _swung(p0)
-	if only.is_empty() or only.has("5"):
-		await _ends(p0)
-	print("SHORE stills done")
+	await super()
 
 
 ## (no button, no bar, no word: the picture alone)
@@ -87,183 +56,6 @@ func _at(who: Vector2, him: Vector2) -> void:
 func _eye(on: Vector2, zoom: float, up := 0.0) -> void:
 	h._cam.zoom = Vector2(zoom, zoom)
 	h.lean = Iso.to_screen(on.x, on.y) - Vector2(0, up) - h.position + Vector2(0, 24)
-
-
-## He walks his ring at the end of his chain, the hero stands off and looks.
-func _walks(p0: Vector2, zoom: float, name: String) -> void:
-	var B = boss.h2
-	B.act = null
-	B.form = 0
-	var r: float = B.leash() - 0.05
-	_at(p0 + Vector2(7.4, 1.0), p0 + Vector2.from_angle(-1.75) * r)
-	for i in 3:
-		await _wait_on(1.1, func(t: float) -> void:
-			var a := -1.75 + i * 0.42 + t * 0.42
-			var to: Vector2 = p0 + Vector2.from_angle(a) * r
-			B._walk(boss, M.get_process_delta_time(), to - boss.world, 1.5, to - boss.world)
-			B._tether(boss)
-			_eye(p0 + (Vector2(-0.6, -1.6) if zoom < 1.0 else Vector2(1.2, -1.2)), zoom, 30.0))
-		await _snap("%s_%d" % [name, i])
-		if i == 2:
-			print("SHORE %s: pictures in memory %.1f MB, %d things drawn a frame" % [name, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
-		if M._arg("who") == "1" and i == 1:
-			for q in M.get_tree().root.find_children("*", "Sprite2D", true, false):
-				if q.is_visible_in_tree() and q.texture != null and (q.global_position - boss.global_position).length() < 120.0:
-					print("WHO %s %s region %s at %s tr %s z %d par %s" % [q.get_path(), q.texture.get_size(), q.region_rect, q.global_position - boss.global_position, q.get_global_transform().y, q.z_index, q.get_parent().get_script()])
-	h.lean = Vector2.ZERO
-	h._cam.zoom = Vector2.ONE
-
-
-## THE END OF THE CHAIN: he runs, it holds him, the anchor leans.
-func _chain_ends(p0: Vector2) -> void:
-	var B = boss.h2
-	_free(0)
-	B.form = 0
-	boss.life = boss.max_life
-	B.given = 0
-	B.post = p0
-	for go in 3:
-		B.act = null
-		B.wound = 0.0
-		boss.state = "chase"
-		var way := Vector2(-0.45, 0.82 + 0.04 * go).normalized()
-		_at(B.post + way * 7.3 + Vector2(0, 0.4), B.post - way * 2.6)
-		await _wait_on(0.5)
-		B._start(boss, "charge", h)
-		var t := 0.0
-		var got := false
-		var n := 0
-		while t < 3.6 and (B.act != null):
-			_eye(B.post + way * 2.6, 1.0, 40.0)
-			await M.get_tree().process_frame
-			t += M.get_process_delta_time()
-			if M._arg("trace") == "1" and Engine.get_process_frames() % 5 == 0:
-				print("SHORE go %d t %.2f act %s his %s post %s d %.2f leash %.2f wound %.2f state %s" % [go, t, B.act["id"] if B.act != null else "-", boss.world, B.post, boss.world.distance_to(B.post), B.leash(), B.wound, boss.state])
-			if go == 2:
-				if B.act != null and B.act["id"] == "charge" and boss.world.distance_to(B.post) > B.leash() - 0.35 and boss.world.dot(way) > B.post.dot(way) and n == 0:
-					n = 1
-					await _snap("2_runs")
-				if B.act != null and B.act["id"] == "yank" and float(B.act["t"]) > [0.0, 0.0, 0.05, 0.1, 0.2, 1.0][mini(n, 5)] and n < 6:
-					n += 1
-					await _snap("2_held_%d" % n)
-	h.lean = Vector2.ZERO
-
-
-## DUSK: he goes along the way the hero walked.
-func _dusk(p0: Vector2) -> void:
-	var B = boss.h2
-	B.act = null
-	B.wound = 0.0
-	_free(1)
-	B.form = 1
-	B.post = p0
-	boss.life = boss.max_life * 0.85
-	boss.state = "chase"
-	_at(p0 + Vector2(3.4, 4.6), p0 + Vector2(-0.6, 1.8))
-	B.dark = 20.0
-	for b in B.baskets:
-		b["lit"] = false
-	B.trail.clear()
-	await _wait_on(1.2)
-	B.trail.clear()
-	var way := func(u: float) -> Vector2: return p0 + Vector2(-1.4 + 7.2 * u, 3.7 - 5.4 * u * u + 1.0 * sin(u * 5.0))
-	h.world = way.call(0.0)
-	h._place()
-	var t := 0.0
-	var n := 0
-	while t < 3.6:
-		var u := minf(1.0, t / 2.1)
-		var was: Vector2 = h.world
-		h.world = way.call(u)
-		h._place()
-		if u < 1.0:
-			h._turn((h.world - was).normalized())
-		boss._cd = 9.0
-		_eye(p0 + Vector2(2.0, 0.4), 1.0, 34.0)
-		await M.get_tree().process_frame
-		t += M.get_process_delta_time()
-		if t > [1.5, 2.1, 2.7, 3.2, 9.0][mini(n, 4)]:
-			n += 1
-			await _snap("3_dusk_%d" % n)
-	h.lean = Vector2.ZERO
-	B.dark = 0.0
-	for b in B.baskets:
-		b["lit"] = true
-	await _wait_on(0.8)
-
-
-## THE ANCHOR TORN OUT, and swung.
-func _swung(p0: Vector2) -> void:
-	var B = boss.h2
-	B.act = null
-	B.dark = 0.0
-	_free(1)
-	B.form = 1
-	boss.life = boss.max_life * 0.85
-	B.fell = -1.0
-	boss.state = "chase"
-	_at(p0 + Vector2(6.4, -0.6), p0 + Vector2(1.6, 0.6))
-	await _wait_on(0.4)
-	B._start(boss, "tear", h)
-	var n := 0
-	var t := 0.0
-	while B.act != null and t < 4.0:
-		h.world = p0 + Vector2(6.4, -0.6)
-		h._place()
-		_eye(p0 + Vector2(1.6, 0.0), 1.0, 60.0)
-		await M.get_tree().process_frame
-		t += M.get_process_delta_time()
-		if B.act != null and B.act["id"] == "tear" and float(B.act["t"]) > [0.95, 1.45, 1.62, 1.78, 2.3, 99.0][mini(n, 5)]:
-			n += 1
-			await _snap("4_torn_%d" % n)
-	for move in [["slam", [0.3, 0.55, 0.66, 0.76, 0.84, 0.92, 0.97, 1.02, 1.3]], ["towed", [0.7, 1.0, 1.3, 1.7, 2.1]]]:
-		B.act = null
-		boss.state = "chase"
-		_at(p0 + Vector2(4.6, -1.6), p0 + Vector2(-0.6, 0.6))
-		await _wait_on(0.7)
-		B._start(boss, move[0], h)
-		B.act["s"] = 1.0
-		n = 0
-		var c := 0.0
-		while B.act != null and c < 4.0 and n < (move[1] as Array).size():
-			h.world = p0 + Vector2(4.6, -1.6)
-			h._place()
-			_eye(p0 + Vector2(1.6, -0.8), 1.0, 84.0)
-			await M.get_tree().process_frame
-			c += M.get_process_delta_time()
-			if c >= float(move[1][n]):
-				n += 1
-				await _snap("4_%s_%d" % [move[0], n])
-	h.lean = Vector2.ZERO
-
-
-## HIS END.
-func _ends(p0: Vector2) -> void:
-	var B = boss.h2
-	B.act = null
-	_free(2)
-	B.form = 2
-	if B.fell < 0.0:
-		B.fell = 0.0
-	boss.state = "chase"
-	_at(p0 + Vector2(-2.0, 3.4), p0 + Vector2(-3.6, 1.0))
-	B.fx._stone = Vector3(p0.x - 6.0, p0.y - 0.4, 13.0)
-	await _wait_on(0.8)
-	B.fx.lean_ = M._arg("eye") == ""
-	boss.life = 1.0
-	boss.hurt(9999.0)
-	var t := 0.0
-	var n := 0
-	while t < 12.5:
-		if is_instance_valid(boss) and not B.fx.lean_:
-			_eye(Vector2(maxf(boss.world.x, 27.0), boss.world.y) + Vector2(0.8, 0.0), 1.0, 40.0)
-		for d in M.loot._drops:
-			d["node"].visible = false
-		await M.get_tree().process_frame
-		t += M.get_process_delta_time()
-		if t > 0.5 + n * 0.4:
-			n += 1
-			await _snap("5_end_%02d" % n)
 
 
 ## THE SHORE'S MOBS, PICTURED ON IT (`--what=mobs --mobs=<folder of tools/shore_mobs_look.ts>`): the four new ones as sculpted, standing where they would; with them the two the
@@ -471,87 +263,6 @@ func _strip() -> void:
 	for d in M.loot._drops:
 		if is_instance_valid(d["node"]):
 			d["node"].visible = false
-
-
-## THE SIGN OF THE ANCHOR'S FALL, MEASURED (`--what=anchor`): he throws it from four sides, near and far; at six tenths of the warning and just before the blow the game is held, and the floor taken with the sign
-## and without: how much of what the blow strikes (chained_fight.gd slammed) lies under the sign; how much of the sign lies where nothing strikes. Then where the anchor lies against its shade. Pictures: anchor_<n>_<when>.png
-func _anchor_sign() -> void:
-	var B = boss.h2
-	var p0: Vector2 = B.post
-	if M._touch != null:
-		M._touch.set_process(false)
-	_bare()
-	var n := 0
-	for q in [[Vector2(-1.5, 0.5), Vector2(3.0, 2.5)], [Vector2(3.5, 1.0), Vector2(-3.4, 1.4)], [Vector2(-2.0, -3.4), Vector2(3.6, -2.6)], [Vector2(2.6, 4.6), Vector2(0.4, -2.6)]]:
-		B.act = null
-		boss.state = "chase"
-		B.fell = 0.0
-		_free(2)
-		B.form = 2
-		B.stone = 2
-		boss.life = boss.max_life * 0.3
-		boss.world = p0 + q[0]
-		h.world = p0 + q[1]
-		h._place()
-		boss.face = (h.world - boss.world).normalized()
-		await _hush(0.5)
-		B._start(boss, "slam", h)
-		for when: float in [0.3, 0.6, 0.95]:
-			while float(B.act["t"]) < when * float(B.SLAM["hit"]):
-				await M.get_tree().process_frame
-			await _snap("anchor_%d_%d" % [n, int(when * 100.0)])
-			if when < 0.5:
-				continue
-			M.get_tree().paused = true
-			var pics: Array = []
-			var signs = B.fx.get_parent().find_children("*", "Node2D", true, false).filter(func(x): return x.get_script() != null and "signs" in str(x.get_script().resource_path))
-			# (a third with the floor there all of one colour: what is not of it is hidden by something that stands, and is not counted)
-			var plain := ShaderMaterial.new()
-			var sh := Shader.new()
-			sh.code = "shader_type canvas_item; render_mode unshaded; void fragment() { COLOR = vec4(1.0, 0.0, 1.0, 1.0); }"
-			plain.shader = sh
-			for on in [1, 0, 2]:
-				h.visible = false
-				boss.visible = false
-				for x in signs:
-					x._anchor.visible = on > 0
-					if on == 2:
-						x.set_meta("own", x._anchor.top.material)
-						x._anchor.top.material = plain
-				await RenderingServer.frame_post_draw
-				await RenderingServer.frame_post_draw
-				pics.append(M.get_viewport().get_texture().get_image())
-			h.visible = true
-			boss.visible = true
-			for x in signs:
-				x._anchor.visible = true
-				x._anchor.top.material = x.get_meta("own")
-			var to: Transform2D = B.fx.get_viewport_transform().affine_inverse()
-			var struck := 0
-			var told := 0
-			var beyond := 0
-			for y in range(0, pics[0].get_height(), 2):
-				for x in range(0, pics[0].get_width(), 2):
-					var w := Iso.to_world(to * Vector2(x, y))
-					var now: bool = pics[0].get_pixel(x, y) != pics[1].get_pixel(x, y)
-					var bare: Color = pics[2].get_pixel(x, y)
-					if B.slammed(boss, w, 0.0) and M.map.open_at(floori(w.x), floori(w.y)) and bare.r > 0.9 and bare.g < 0.1 and bare.b > 0.9:
-						struck += 1
-						told += 1 if now else 0
-					elif now:
-						beyond += 1
-			print("ANCHOR %d at %d of 100: %.1f of 100 of what is struck lies under the sign; the sign is %.2f of it larger; %.1f tiles off" % [n, int(when * 100.0), 100.0 * told / maxf(1.0, struck), float(beyond) / maxf(1.0, struck), boss.world.distance_to(B.act["at"])])
-			M.get_tree().paused = false
-		while B.act != null and float(B.act["t"]) < 1.3:
-			if float(B.act["t"]) > 1.1 and B.act.has("lay"):
-				var on2: Vector2 = B.act["at"]
-				var flat := Vector2(B.fx._stone_u.x, B.fx._stone_u.y).normalized()
-				print("ANCHOR %d lies %.2f tiles from its shade's middle, turned %.1f degrees from it" % [n, Vector2(B.fx._stone.x, B.fx._stone.y).distance_to(on2), rad_to_deg(absf(flat.angle_to(boss.world - on2)))])
-				await _snap("anchor_%d_lies" % n)
-				break
-			await M.get_tree().process_frame
-		n += 1
-	print("ANCHOR DONE")
 
 
 ## THE FIGHT WITH THE ANCHOR, PICTURED MOVE BY MOVE (`--what=irons`; `--pose=chop,whirl` only those; `--each=0.1` every so many seconds, else at the moments named): the hero where the move is best seen.

@@ -1,6 +1,6 @@
 ## HIS ENTRANCE ON HIS SHORE (ship_shore.gd, off), for boss_cine.gd: HE LIES BOUND TO THE ANCHOR, on his back in the wet sand, his feet to it, both his wrists held up by the one chain to its
 ## ring; it stands to its arms in the sand. The hero comes in; his head comes up; he sits, he stands; he takes the chain in both fists and leans back with all he weighs: three heaves; and it comes,
-## slowly, sand and water running off it, up over his shoulder. "FREE..." That is his weapon now (anchor_fight.gd, whose pictures and whose clock these are; anchor_fx.gd draws the anchor).
+## slowly, sand and water running off it, up over his shoulder. "FREE..." That is his weapon now (anchor_fight.gd, whose pictures and whose clock these are; shore_fight.gd draws the anchor).
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")

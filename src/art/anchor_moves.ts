@@ -1,6 +1,6 @@
 // THE CHAINED ONE ON HIS SHORE, THE ANCHOR HIS WEAPON FROM THE FIRST BLOW TO THE LAST: how he moves with it, on his own painter's bones (chained_anew.ts) as his fight in the prison is
 // (chained_fight_moves.ts). One chain, from his wrists to its ring, no other. While he holds the anchor it is painted into his picture (`held`, anchor_held.ts); while it flies the game
-// draws it (godot/scripts/shore/anchor_fx.gd) from where a picture says his fists are (`marks`). Baked by tools/anchor_fight_bake.ts.
+// draws it (godot/scripts/shore/shore_fight.gd) from where a picture says his fists are (`marks`). Baked by tools/anchor_fight_bake.ts.
 import { at3, chainOn, clamp, mixRot, turnv } from './chained_anew';
 import type { CoExtra, CoFrame } from './chained_anew';
 import { DRAWN, boned, caFrame, ramp } from './chained_anew_moves';
@@ -52,7 +52,10 @@ const tail = (s: Skeleton, h: Held): [V3[], number][] => {
 };
 const COCK: P = { ...G0, px: -16, pz: -4, pitch: -12, bend: -20, twist: -20, side: -6, faceUp: 10, faceTurn: 8, ...feet(26, 4, -6, 6, -26, -4, 40, -10), ...pick([-4, -6, 50], [0.72, 0.1, 0.42]) };
 const TOP: P = { ...G0, px: 6, pz: 2, pitch: 6, bend: -14, twist: -4, faceUp: 6, ...feet(38, 4, 0, 4, -26, -2, 52, 0), ...pick([20, 0, 56], [0.05, 0.05, -1]) };
-const CHOP: P = { ...G0, px: 30, pz: -34, pitch: 52, bend: 34, twist: 4, faceUp: 14, ...feet(56, 6, 0, 4, -32, -2, 62, 0), ...pick([44, 0, -30], [-0.86, 0, 0.36]) };
+const CHOP: P = { ...G0, px: 6, pz: -34, pitch: 38, bend: 30, twist: 4, faceUp: 14, ...feet(46, 6, 0, 4, -36, -2, 60, 0), ...pick([27, 0, -24], [-0.62, 0, 0.78]) };
+
+/** Heaved out again: level before him (0), upright over him (1), and so back to his shoulder. */
+const HEAVED = (k: number): P => (k ? { ...G0, px: -2, pz: -10, pitch: 4, bend: 2, twist: -6, faceUp: 8, ...feet(34, 6, 0, 4, -26, -2, 40, 0), ...pick([22, -4, 26], [-0.1, 0, -1]) } : { ...G0, px: 2, pz: -22, pitch: 18, bend: 16, twist: 0, faceUp: 10, ...feet(42, 6, 0, 4, -32, -2, 52, 0), ...pick([34, 0, -2], [-1, 0, -0.05]) });
 
 // --- round his head ---
 /** Both arms up, his fists going round over him; the anchor is at `a` (radians to his left from before him): he leans away from it, and it pulls his arms out to it. */
@@ -112,8 +115,8 @@ function legs(): AnMove[] {
 const MOVES0 = mv('idle0', 2, [0, 2].map((t) => [t, breath(t, 2)] as K4), {});
 export const MOVES: AnMove[] = [
   mv('idle', 2, [0, 0.5, 1, 1.5, 2].map((t) => [t, breath(t, 2)] as K4), { fps: 8, loop: true, held: (_t, s) => shouldered(s), x: () => ({ eyes: 1.5, curlL: 1, curlR: 1, roar: 0.15 }) }),
-  mv('chop', 1.4, [[0, null], [0.16, { ...COCK, ...pick([14, -14, 20], OVER_U) }], [0.42, COCK, 'out'], [0.5, COCK], [0.6, TOP, 'in'], [0.68, CHOP, 'lin'], [0.76, { ...CHOP, pz: -38 }], [0.98, CHOP], [1.18, { ...COCK, ...pick([14, -14, 20], OVER_U) }], [1.4, null]], { fps: 20, x: (t) => ({ eyes: 1.6, curlL: 1, curlR: 1, roar: ramp(t, 0.3, 0.6) - ramp(t, 0.8, 1.1) }),
-    held: (t, s) => between(shouldered(s), picked(s), ramp(t, 0, 0.16) - ramp(t, 1.18, 1.38)), chain: (t, s) => { const h = between(shouldered(s), picked(s), ramp(t, 0, 0.16) - ramp(t, 1.18, 1.38)); return t < 0.08 || t > 1.3 ? looped(s, h) : tail(s, h); } }),
+  mv('chop', 1.75, [[0, null], [0.16, { ...COCK, ...pick([14, -14, 20], OVER_U) }], [0.42, COCK, 'out'], [0.5, COCK], [0.6, TOP, 'in'], [0.7, CHOP, 'lin'], [0.78, { ...CHOP, pz: -38 }], [1.0, CHOP], [1.2, HEAVED(0), 'in'], [1.36, HEAVED(1), 'lin'], [1.52, { ...COCK, px: -6, pitch: 0, bend: -4, ...pick([14, -14, 20], OVER_U) }, 'lin'], [1.75, null]], { fps: 20, x: (t) => ({ eyes: 1.6, curlL: 1, curlR: 1, roar: ramp(t, 0.3, 0.6) - ramp(t, 0.8, 1.1) }),
+    held: (t, s) => between(shouldered(s), picked(s), ramp(t, 0, 0.16) - ramp(t, 1.52, 1.73)), chain: (t, s) => { const h = between(shouldered(s), picked(s), ramp(t, 0, 0.16) - ramp(t, 1.52, 1.73)); return t < 0.08 || t > 1.66 ? looped(s, h) : tail(s, h); } }),
   // LET OUT: off his shoulder, round behind him and up; from then on it flies
   mv('out', 0.75, [[0, null], [0.2, { ...HOME, pz: -20, twist: -34 }, 'out'], [0.45, WHIRL(Math.PI * 1.15), 'in'], [0.75, WHIRL(Math.PI * 1.5), 'lin']], { fps: 20, open: true, x: () => ({ eyes: 1.9, curlL: 1, curlR: 1, roar: 0.6 }), held: (t, s) => (t < 0.24 ? shouldered(s) : null) }),
   mv('whirl', 1, Array.from({ length: 17 }, (_, i) => [i / 16, WHIRL((i / 16) * TAU), 'lin'] as K4), { fps: 16, loop: true, x: () => ({ eyes: 1.9, curlL: 1, curlR: 1, roar: 0.8 }) }),

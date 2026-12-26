@@ -4,21 +4,21 @@
 ##   ROUND HIS HEAD  let out, two turns and more over his head, faster each; let fly, it comes down where the hero runs to, its arms deep in the sand
 ##   THE SPIN    he turns on his heel, it flies at the height of the hero's chest, the chain one straight line; three turns; then he reels, dizzy
 ##   THE SMASH   from behind him over his head and down before him; it bites, and is stuck: then he jerks it out, and it comes home to his hand through the air
-## Where it is at any moment is told here (`iron`), for what strikes and what is seen of it are one: anchor_fx.gd draws it, anchor_signs.gd says where it will be.
+## Where it is at any moment is told here (`iron`), for what strikes and what is seen of it are one: shore_fight.gd draws it, anchor_signs.gd says where it will be.
 extends "res://scripts/chained_fight.gd"
 
 const Its := preload("res://scripts/shore/anchor_marks.gd")
 const UP := 39.2
 const FIGURE := "chained_fight3"
 const DEEDS := [
-	{"id": "chop", "clip": "chop", "near": 0.0, "far": 3.7, "first": 0.0}, {"id": "whirl", "clip": "out", "near": 0.0, "far": 17.0, "first": 0.0},
+	{"id": "chop", "clip": "chop", "near": 0.0, "far": 4.4, "first": 0.0}, {"id": "whirl", "clip": "out", "near": 0.0, "far": 17.0, "first": 0.0},
 	{"id": "spin", "clip": "turn", "near": 0.0, "far": 9.5, "first": 2.0}, {"id": "smash", "clip": "smash", "near": 0.0, "far": 7.6, "first": 0.0},
 	{"id": "home", "clip": "back", "near": 0.0, "far": 0.0, "first": 0.0}, {"id": "tear", "clip": "tear", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0},
 ]
 const GREAT_ONES := ["whirl", "smash", "spin"]
 const SHARE := {"chop": 0.34, "whirl": 0.8, "spin": 0.7, "smash": 0.85, "home": 0.3}
 ## (seconds, tiles, dots)
-const CHOP := {"hit": 0.68, "long": 1.4, "lock": 0.26, "ahead": 3.2, "r": 1.45, "half": 1.05}
+const CHOP := {"hit": 0.7, "long": 1.75, "lock": 0.28, "ahead": 3.7, "r": 1.6, "half": 1.05}
 ## (`from`: it leaves his shoulder; `slow`, `fast`: radians a second as it begins and as he lets it fly; `turns`: how far round from behind him; `r`, `z`: how far out and how high it goes)
 const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.25, "r": 4.2, "z": 208.0, "flies": 0.42, "lock": 0.34, "stuck": 0.75, "hit": 2.15, "least": 3.0, "most": 11.0}
 const SPIN := {"from": 0.14, "turn": 0.8, "slow": 2.6, "fast": 10.4, "turns": 3.0, "r": 5.0, "z": 66.0, "near": 1.65, "out": 2.35, "pace": 1.5, "runs": 3.2, "dizzy": 1.75}
@@ -33,8 +33,10 @@ var out_at := Vector2.INF
 var out_z := 0.0
 var out_u := Vector3(0, 0, 1)
 var bitten := false
-var _was := {}
-var _linked := ""
+## (what he chose last, how many moves in all and how many of them plain ones, and what he has made up his mind to do next)
+var _last := ""
+var _chosen := 0
+var _lashes := 0
 var _plan := ""
 
 
@@ -63,7 +65,6 @@ func lay(m) -> void:
 	half = Vector2(minf(box.size.x, 28.0), minf(box.size.y, 28.0)) / 2.0
 	mid = box.get_center()
 	post = mid
-	ashore = true
 	form = 2
 	# (two ribs of a hull stand on his sand, and nothing he was ever tied to)
 	for d in [Vector2(1, -1), Vector2(-1, 1)]:
@@ -77,7 +78,7 @@ func lay(m) -> void:
 			baskets.append({"at": at, "lit": true})
 	if m.art.name != FIGURE:
 		_become(m, "chained3")
-	fx = load("res://scripts/shore/anchor_fx.gd").new()
+	fx = load("res://scripts/shore/shore_fight.gd").new()
 	fx.begin(m, self)
 	signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/shore/anchor_signs.gd", m, self)
 
@@ -163,8 +164,6 @@ func _count(id: String) -> void:
 	_last = id
 	if id == "chop":
 		_lashes += 1
-	else:
-		_great = id
 
 
 ## Never one move twice running; the plain one a third of all at most; else whichever great one he has made least that reaches the hero.
@@ -179,7 +178,7 @@ func _choose(m, hero) -> String:
 		_plan = ""
 		if p != _last and dist <= float(DEEDS[idx(p)]["far"]):
 			return p
-	if _last != "chop" and dist <= 3.4 and (_lashes + 1) * 3 <= _chosen + 1:
+	if _last != "chop" and dist <= 4.0 and (_lashes + 1) * 3 <= _chosen + 1:
 		return "chop"
 	var best := ""
 	for id: String in GREAT_ONES:
@@ -216,7 +215,6 @@ func _break_off(m, hero) -> void:
 	if at["how"] != "held":
 		_let_lie(m, at)
 	super(m, hero)
-	_linked = ""
 
 
 ## It is out of his hands, where it is now.
@@ -242,7 +240,7 @@ func _step_act(m, dt: float, hero) -> void:
 
 
 func _chop(m, t0: float, t: float, hero) -> void:
-	_clip(m, "chop", minf(t, 1.39))
+	_clip(m, "chop", minf(t, 1.74))
 	var hit: float = CHOP["hit"]
 	if t < hit - float(CHOP["lock"]):
 		_turn(m, hero)
@@ -257,7 +255,7 @@ func _chop(m, t0: float, t: float, hero) -> void:
 			_co._knock(m.world, hero, 0.8)
 		hero.kick(5.0)
 		_sound(m, "an_chop")
-		_break(m, act["at"], false)
+		_break(m, act["at"] + m.face * 0.4, false)
 		_fell(m, act["at"], 1)
 	if t >= float(CHOP["long"]):
 		_end(m, 0.12)
@@ -268,6 +266,12 @@ func chopped(m, p: Vector2, pad: float) -> bool:
 		return true
 	var r := CO.from_figure(m.world, m.face, 1, p)
 	return r.x > 0.2 and r.x < float(CHOP["ahead"]) and absf(r.y) < float(CHOP["half"]) + pad
+
+
+func _hit_column(m, c: Dictionary, by: int) -> void:
+	super(m, c, by)
+	if int(c["hp"]) > 0:
+		_sound(m, "cf_chip")
 
 
 ## What stands where it falls.
@@ -763,6 +767,7 @@ const HEARD := {
 	"an_land": [["moor_anchor_land", 0.0]], "an_spin": [["moor_air_spin", 0.0], ["moor_anchor_whirl", -1.0]], "an_dizzy": [["moor_reels", 0.0], ["chained_breath", 0.0]], "an_over": [["moor_air_over", 0.0], ["moor_anchor_whirl", -2.0]],
 	"an_jerk": [["moor_air_jerk", 0.0], ["moor_chain_taut", 0.0]], "an_caught": [["moor_air_caught", 0.0], ["moor_thud", -3.0]], "an_chop": [["moor_chop", 0.0], ["moor_anchor_land", -5.0]],
 	"an_heave": [["moor_heave", 0.0], ["moor_chain_taut", -2.0]], "an_torn": [["moor_torn_out", 0.0], ["moor_anchor_out", 0.0]],
+	"cf_column": [["moor_mast_fall", 0.0]], "cf_chip": [["moor_mast_chip", 0.0]],
 	"an_slips": [["moor_slips", 0.0], ["moor_anchor_land", -7.0]], "an_runs": [["moor_runs_out", 0.0], ["moor_chain_out", -6.0]], "an_opens": [["moor_muzzle", 0.0], ["chained_cage", -4.0]], "an_breath": [["moor_last_breath", 0.0], ["chained_breath", 0.0]], "an_falls": [["moor_body", 0.0], ["moor_thud", 0.0]],
 }
 
@@ -823,7 +828,7 @@ func held_at(m, what: int) -> Array:
 	return [Vector2(p.x, p.y), p.z * 0.5]
 
 
-## HIS END, where he stands (anchor_fx.gd _end plays it).
+## HIS END, where he stands (shore_fight.gd _end plays it).
 func died(m) -> void:
 	if m.mgr.hero != null:
 		m.mgr.hero.held = 0.0
@@ -835,7 +840,7 @@ func died(m) -> void:
 	for c in columns:
 		if int(c["hp"]) > 0:
 			_stand(m.mgr.map, c["at"], false)
-	# (he goes over on his right side, seen best from where his breast is to us: anchor_fx.gd turns him so as the blow fails him)
+	# (he goes over on his right side, seen best from where his breast is to us: shore_fight.gd turns him so as the blow fails him)
 	m._set_list("fall", true)
 	for q in [m.face, Vector2(1, 1), Vector2(1, 0), Vector2(0, 1)]:
 		m.art.want("fall", m.art.side_of(q.x, q.y)[0])

@@ -380,23 +380,6 @@ func things() -> Dictionary:
 	return _things
 
 
-## What stands about him as he is found (shore_entrance.gd): [its head, its sheet]; let go of when it is over.
-var _scene: Array = []
-func scene_things() -> Array:
-	if _scene.is_empty() and FileAccess.file_exists(HERE + "entrance.solid"):
-		var two: Array = _open(HERE + "entrance.solid")
-		_scene = [two[0], ImageTexture.create_from_image(_numbers(HERE + "entrance.solid", two[1], two[0]["sheet"]["at"]))]
-	return _scene
-
-
-func scene_done() -> void:
-	_scene = []
-
-
-func scene_cast(water: bool) -> ShaderMaterial:
-	return _cast_of(2, _tones, water)
-
-
 func things_sheet() -> Texture2D:
 	things()
 	return _things_tex

@@ -25,18 +25,12 @@ const Anew := preload("res://scripts/chained_anew.gd")
 const Marks := preload("res://scripts/chained_fight_marks.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const HERO_R := 0.3
-const SHORE := preload("res://scripts/shore/ship_shore.gd")
 
 ## His life against today's (450 at floor 3, before the floor's own scale), and how hard each of his blows is against his roll (boss_fear.gd's "hit" on top).
 const LIFE := 2.1
 const HIT := {"lash": 0.2, "sweep": 0.3, "charge": 0.7, "round": 0.6, "maul": 0.6, "snap": 0.3, "slam": 0.85, "towed": 0.7}
 ## The great moves: never the same one again within GREAT seconds. `first`: from the fight's (or his form's) beginning.
 const GREAT := 14.0
-## ON HIS SHORE (`ashore`; in the prison all this stays off) his great moves come up close too, and the lash no more than IN_A_ROW times one after
-## another, nor oftener than OF_ALL of all he does: after a great one a lash, then whichever great one he has made least; nothing due, the soonest.
-const SHORE_GREAT := 9.0
-const IN_A_ROW := 2
-const OF_ALL := 0.4
 const ACTS := [
 	{"id": "lash", "clip": "lash", "near": 0.0, "far": 3.9, "first": 0.0}, {"id": "sweep", "clip": "wind", "near": 0.0, "far": 16.0, "first": 1.0},
 	{"id": "charge", "clip": "charge", "near": 0.0, "far": 14.0, "first": 3.0}, {"id": "round", "clip": "gather", "near": 0.0, "far": 6.0, "first": 9.0},
@@ -50,8 +44,6 @@ const OPEN := ["caught", "yank", "bound", "sat"]
 const CAGE_AT := 0.9
 const LOOSE_AT := 0.75
 const DARK_FOR := 20.0
-## (on his shore: the sky opens again by itself)
-const SHORE_DARK := 4.0
 ## (tiles: how far his neck may go from the post, how much further his claws reach; the post's give, and how often)
 const CHAIN := [3.3, 4.2]
 const CLAWS := 2.5
@@ -121,13 +113,6 @@ var _life_was := -1.0
 ## How often each of his moves was made, and how often it struck (the checks).
 var used := {}
 var struck := {}
-## (his choosing on the shore: what he chose last, how many lashes one after another, of how many moves in all, the great one before)
-var ashore := false
-var _last := ""
-var _row := 0
-var _chosen := 0
-var _lashes := 0
-var _great := ""
 var given_way := Vector2.ZERO
 
 
@@ -175,9 +160,7 @@ func lay(m) -> void:
 		var at: Vector2 = mid + d * Vector2(half.x, half.y) / 12.0
 		if map.walkable(int(at.x), int(at.y)):
 			baskets.append({"at": at, "lit": true})
-	# (on his shore what is seen of it is the shore's: shore/shore_fight.gd)
-	ashore = m.mgr.main != null and m.mgr.main.prison_anew is SHORE
-	fx = load("res://scripts/shore/shore_fight.gd" if ashore else "res://scripts/chained_fight_fx.gd").new()
+	fx = load("res://scripts/chained_fight_fx.gd").new()
 	fx.begin(m, self)
 	signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/chained_signs.gd", m, self)
 
@@ -256,7 +239,7 @@ func step(m, dt: float, hero) -> void:
 	_clock += dt
 	if cds.is_empty():
 		for a in ACTS:
-			cds.append(float(a["first"]) if not ashore or a["id"] != "round" else 3.5)
+			cds.append(float(a["first"]))
 		m.max_life *= LIFE
 		m.life *= LIFE
 		_life_was = m.life
@@ -288,13 +271,6 @@ func step(m, dt: float, hero) -> void:
 	var want := _choose(m, hero)
 	if want != "":
 		_start(m, want, hero)
-		if ashore:
-			_count(want)
-			# (in the dark, near enough to smell: he leaps at where the hero stands)
-			if want == "maul":
-				act["leap"] = hero.world
-				trail.clear()
-				_sound(m, "cf_grunt", -4.0)
 		return
 	if dark > 0.0 and form == 1:
 		_nose(m, dt, hero)
@@ -363,16 +339,8 @@ func _choose(m, hero) -> String:
 	if (_away >= AWAY or FromFar.one(m.mgr.hero) and form < 2 and dist > 4.6) and ready.call("sweep"):
 		return "sweep"
 	var smells: bool = dark > 0.0 and form == 1
-	# (on his shore: the fires just out he cannot see where, so once all the way round; then by his nose, a lash and a leap by turns)
-	if smells and ashore and _great != "round" and ready.call("round") and hero.world.distance_to(post) < float(ROUND["r"]) + float(ROUND["claws"]):
-		return "round"
-	if smells and ashore and (_last == "lash" or _enough()):
-		if (_knows > 0.0 or dist < 1.5) and dist < 2.6:
-			return "maul"
 	if smells:
 		return "lash" if (_knows > 0.0 or dist < 1.5) and dist < 2.6 else ""
-	if ashore:
-		return _by_turns(m, hero, dist, ready)
 	if form == 2 and stone > 0:
 		if ready.call("towed") and _clock - fell > 3.5:
 			return "towed"
@@ -388,51 +356,6 @@ func _choose(m, hero) -> String:
 	return ""
 
 
-## Whether another lash now would be one too many.
-func _enough() -> bool:
-	return _row >= IN_A_ROW or _chosen >= 3 and _lashes + 1 > (_chosen + 1) * OF_ALL
-
-
-func _count(id: String) -> void:
-	if not id in ["lash", "sweep", "charge", "round", "maul", "slam", "towed"]:
-		return
-	_chosen += 1
-	_last = id
-	if id == "lash":
-		_row += 1
-		_lashes += 1
-	else:
-		_row = 0
-		_great = id
-
-
-## (on his shore) A great one, a lash, another great one: which.
-func _by_turns(m, hero, dist: float, ready: Callable) -> String:
-	var lash: bool = ready.call("lash") and not _enough()
-	if lash and _last != "lash":
-		return "lash"
-	var best := ""
-	var soon := ""
-	for id in (["slam", "towed", "sweep"] if form == 2 else ["sweep", "charge", "round"]):
-		if id == _great:
-			continue
-		if id in ["slam", "towed"] and (stone <= 0 or dist > 9.0) or id == "towed" and _clock - fell <= 3.5:
-			continue
-		if id == "charge" and (FromFar.one(m.mgr.hero) and dist > 5.4 or dist > 14.0 or between(m.world, hero.world, 0.9) != null):
-			continue
-		if id == "round" and hero.world.distance_to(post) >= float(ROUND["r"]) + float(ROUND["claws"]):
-			continue
-		if cds[index(id)] <= 0.0 and (best == "" or int(used.get(id, 0)) < int(used.get(best, 0))):
-			best = id
-		if cds[index(id)] < 6.0 and (soon == "" or cds[index(id)] < cds[index(soon)]):
-			soon = id
-	if best != "":
-		return best
-	if lash:
-		return "lash"
-	return soon if dist <= 3.9 else ""
-
-
 func _start(m, id: String, hero) -> void:
 	var i := index(id)
 	var a: Dictionary = ACTS[i]
@@ -443,7 +366,7 @@ func _start(m, id: String, hero) -> void:
 	act = {"i": i, "id": id, "t": 0.0, "rate": float(LASH["rate"]) if id == "lash" else 1.0, "hit": false, "s": 1.0 if randf() < 0.5 else -1.0, "a": 0.0, "clip": "", "at": hero.world, "seen": false}
 	used[id] = int(used.get(id, 0)) + 1
 	m.mgr.used[id] = m.mgr.used.get(id, 0) + 1
-	cds[i] = (SHORE_GREAT if ashore else GREAT) if id in ["sweep", "charge", "round", "slam", "towed"] else 0.0
+	cds[i] = GREAT if id in ["sweep", "charge", "round", "slam", "towed"] else 0.0
 	# (from_far.gd, off: while the post holds him nothing else of his comes as far: the chain again, sooner)
 	if FromFar.one(m.mgr.hero) and id == "sweep" and form < 2 and to.length() > 4.6:
 		cds[i] = 4.0
@@ -620,12 +543,9 @@ func _sweep(m, t0: float, t: float, dt: float, hero) -> void:
 		if t < w - 0.12:
 			_turn(m, hero)
 		# (heard before it is seen)
-		if _at(t0, t, w - 0.55) and not ashore:
+		if _at(t0, t, w - 0.55):
 			_sound(m, "cf_sweep")
 		return
-	if ashore and _at(t0, t, w):
-		# (on the sand its height comes 0.58 s into it: there the furrow passes the hero, SWEEP lead)
-		_sound(m, "cf_sweep")
 	if not act["seen"]:
 		act["seen"] = true
 		# (from the far side of him, so that it is seen coming)
@@ -700,8 +620,6 @@ func _charge(m, t0: float, t: float, dt: float, hero) -> void:
 		var c: Variant = between(m.world, m.world + m.face * 2.4, 0.8)
 		if given < GIVES:
 			given += 1
-			if ashore:
-				m.mgr.sfx.play("moor_anchor_give", 0.0)
 			given_way = m.face * GIVE
 			var np := post + given_way
 			if absf(np.x - mid.x) < half.x - 6.0 and absf(np.y - mid.y) < half.y - 6.0:
@@ -794,14 +712,14 @@ func _cage(m, t0: float, t: float, hero) -> void:
 	if _at(t0, t, float(CAGE["dark"])):
 		for b in baskets:
 			b["lit"] = false
-		dark = SHORE_DARK if ashore else DARK_FOR
+		dark = DARK_FOR
 		trail.clear()
 		_sound(m, "cf_fire_out", -2.0)
 	if t >= float(CAGE["long"]):
 		form = 1
 		_away = 0.0
 		cds[index("charge")] = 6.0
-		cds[index("round")] = 0.0 if ashore else 9.0
+		cds[index("round")] = 9.0
 		wound = 0.0
 		_become(m, "chained1")
 		_end(m, 0.3)
@@ -982,8 +900,6 @@ func _nose(m, dt: float, hero) -> void:
 		_start(m, "maul", hero)
 		m.face = (last - m.world).normalized() if far > 0.05 else m.face
 		act["leap"] = last
-		if ashore:
-			_count("maul")
 		_cold = 0.0
 		trail.clear()
 		_sound(m, "cf_grunt", -4.0)
@@ -1107,17 +1023,9 @@ const OWN := {
 }
 
 
-## ON HIS SHORE what is made for it (docs/audit/2026-12-25/chained-shore/SOUNDS.md): the anchor for the post, the masts for the columns, wet sand for stone.
-const ON_SHORE := {
-	"cf_taut": ["moor_chain_taut", -3.0, 1.0], "cf_yank": ["moor_chain_taut", 0.0, 1.0], "cf_tear": ["moor_anchor_out", 0.0, 1.0], "cf_slam": ["moor_anchor_land", 0.0, 1.0], "cf_tow": ["moor_anchor_whirl", 0.0, 1.0],
-	"cf_chip": ["moor_mast_chip", 0.0, 1.0], "cf_column": ["moor_mast_fall", 0.0, 1.0], "cf_fire_out": ["moor_fires_out", 0.0, 1.0],
-	"cf_sweep": ["moor_furrow", 0.0, 1.0], "cf_thud": ["moor_thud", 0.0, 1.0],
-}
-
-
 func _sound(m, name: String, db := 0.0) -> void:
 	if OWN.has(name):
-		var own: Array = ON_SHORE[name] if ashore and ON_SHORE.has(name) else OWN[name]
+		var own: Array = OWN[name]
 		if own[0] == "" and not m.mgr.sfx._takes_of("chained_post").is_empty():
 			return
 		if own[0] != "" and not m.mgr.sfx._takes_of(own[0]).is_empty():
@@ -1232,7 +1140,7 @@ func hold(m) -> void:
 	for l in (["lash", "maul"] if form < 2 else ["lash"]):
 		art.want(l, there)
 	for id in ["sweep", "charge", "slam", "towed"]:
-		if cds.size() > 0 and cds[index(id)] < 1.0 and art.has(ACTS[index(id)]["clip"]) and (id != "sweep" or _away > 0.8 or ashore):
+		if cds.size() > 0 and cds[index(id)] < 1.0 and art.has(ACTS[index(id)]["clip"]) and (id != "sweep" or _away > 0.8):
 			art.want(ACTS[index(id)]["clip"], there)
 	if form == 0 and m.life < m.max_life * (CAGE_AT + 0.1):
 		art.want("cage", there)
