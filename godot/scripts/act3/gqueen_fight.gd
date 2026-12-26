@@ -17,7 +17,7 @@
 ##     missing, it is she. That one broken, she comes out on her face and lies there. Not found, she comes out of it over the floor at him.
 ##   SHE THROWS THE SUN (`place`, `sail`, `burnt`): she glides to the end of the hall he is farther from; three glasses rise far apart; her train goes up like a sail; dust gathers
 ##     along the whole way first, then the light runs it leg by leg, a triangle as large as the hall. A glass he strikes swings round, and she has it herself.
-##   Glasses broken stay broken in her hall (`broken_glass`). Nobody says a word: LINE_AS_SHE_COMES is the one empty place for one.
+##   Glasses broken stay broken in her hall (`broken_glass`). Nobody says a word.
 ## After a great move at least one comb before the next, unless he keeps away; the same great move never twice within 14 seconds.
 ##   ONE WHO KEEPS AWAY (`near`): she does not walk after him; every few seconds she sweeps over the floor to him, her train behind her, and the comb or the lash
 ##     comes straight out of it.
@@ -68,8 +68,6 @@ const PLACE_I := 12
 const GREAT := ["gqueen:line", "gqueen:point", "gqueen:into", "gqueen:place"]
 ## (how fast she sweeps to her place for it, tiles a second)
 const SWEEP := 7.5
-## (THE ONE LINE SHE MAY SAY, as she comes: empty till the owner gives one; doors.gd lines_of)
-const LINE_AS_SHE_COMES := ""
 ## HER SOUNDS: [what is borrowed till hers is made, its loudness]; hers (assets/sound/<name>_1.mp3) is played as it is, 0 dB.
 ## docs/audit/2026-12-23/gqueen-fight/SOUNDS.md says what each is.
 ## (what is not hers in it, in her fight: no roar out of a throat of glass; his own steps and blows a little back)

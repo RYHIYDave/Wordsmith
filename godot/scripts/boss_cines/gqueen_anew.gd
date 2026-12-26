@@ -2,13 +2,12 @@
 ## SHE IS BEHIND YOU, BUT ONLY IN THE GLASS, with her fight's own body, glasses and train in it. Behind GQUEEN_ANEW_INTRO, off: with `--newfights`, or
 ## `--gqueenanewintro=1`. Its art: src/art/gqueen_fight_entrance.ts, baked by tools/bake_gqueen_fight_entrance.ts.
 ##   HE ALONE in her great glass: his own image, on the hall's own floor. SHE COMES UP BEHIND IT out of the dark, and her hand comes down on its shoulder:
-##   one short line. He looks round: nobody. She turns from him to us, goes round him to the inside of the glass, and THROUGH it.
+##   not a word. He looks round: nobody. She turns from him to us, goes round him to the inside of the glass, and THROUGH it.
 ##   The glass goes out with her in slabs. High over him; and HER TRAIN comes last, wells up in the frame and fills it behind her.
 ##   SHE COMES DOWN: her glass and every glass after it down the row, white, then broken. The train pours over the sill and lies down where her fight has it.
 ## THE TRAIN is her fight's cloth (act3/gqueen_train.gd) from its first picture to its last: one in the glass, cut to it; one on the hall's floor, whose
 ## stations her fight's own takes over (`_give_back`). The glasses close again in the fight's first second: they are whole when she fights.
-## SHE SAYS NOTHING FOR NOW: from T.SAY on a second and a half stand still, her hand on his shoulder, for one short line (`LINE`), when the owner has given it; its voice, a take up
-## to T.SAY_LONG seconds long, is laid in at `her_line`.
+## SHE SAYS NOTHING: from T.SAY on a second and a half stand still, her hand on his shoulder.
 extends RefCounted
 
 static var GQUEEN_ANEW_INTRO := false
@@ -24,9 +23,6 @@ const Anew := preload("res://scripts/gqueen_anew.gd")
 const T := preload("res://scripts/gqueen_fight_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "gqueen_fight_entrance"
-const LINE := ""
-## (her voice for it, when there is one: assets/sound/<this>.mp3)
-const VOICE := "gqueen_comes"
 const RUN := 0.095
 ## (her train has filled the frame: `_cloth`)
 const FULL := T.GREAT + 0.42
@@ -40,14 +36,12 @@ const ENTRANCE := {
 	"long": T.LONG,
 	"breath": 1.4,
 	"no_ring": true, "no_shadow": true,
-	"zoom": 1.0, "ease": 7.0, "line_beside": 14.0,
+	"zoom": 1.0, "ease": 7.0,
 	"open": [[T.COMES, T.LONG]],
 	"flips": 2,
-	"line_gap": 150,
 	"beats": [
 		{"t": T.COMES, "do": "own", "fn": "hers", "name": "gqueen_train_1", "db": -8.0},
 		{"t": T.HAND - 0.02, "do": "own", "fn": "hand_down"},
-		{"t": T.SAY, "do": "own", "fn": "her_line", "secs": T.SAY_LONG, "says": true},
 		{"t": T.FROM, "do": "clip", "clip": "scene", "from": 0.004},
 		{"t": T.FACE - 0.14, "do": "own", "fn": "hers", "name": "gqueen_freeze_1", "db": -4.0},
 		{"t": T.BURST, "do": "own", "fn": "hers", "name": "gqueen_shatter_1", "db": 0.0},
@@ -77,14 +71,6 @@ static func _low(c, name: String, db: float, pitch: float) -> void:
 ## Her hand on his shoulder: one dull stroke, far down.
 static func hand_down(c, _b) -> void:
 	_low(c, "explode", -13.0, 0.62)
-
-
-static func her_line(c, b) -> void:
-	if LINE == "":
-		return
-	c.m.call_line(LINE, float(b["secs"]))
-	if ResourceLoader.exists("res://assets/sound/%s.mp3" % VOICE):
-		c.m.mgr.sfx.play_file(VOICE, 0.0)
 
 
 ## A sound of her fight's own (assets/sound/<name>.mp3).
@@ -289,8 +275,6 @@ class Scene extends Node:
 			_barred = true
 			m.mgr.hero.self_modulate.a = 0.0
 		m._sprite.visible = t >= T.GREAT - 0.15 and str(m._list) == "scene"
-		if t >= T.SAY and float(m._said_t) > 0.0:
-			m._said_t = minf(m._said_t, maxf(0.001, T.SAY + T.SAY_LONG - t))
 		if c.waiting and m.world.distance_to(m.mgr.hero.world) > 30.0:
 			return
 		if not c.waiting:
