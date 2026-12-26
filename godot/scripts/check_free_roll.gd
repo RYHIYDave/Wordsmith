@@ -584,7 +584,7 @@ func _itemcards(c: String) -> void:
 	await M._wait(0.4)
 	var pairs: Array = []
 	var over: Array = []
-	for id in W.ITEMS:
+	for id in W.ITEMS.keys() + W.ITEMS_MINE.keys():
 		var it: Dictionary = U._mid(id)
 		W.ON = false
 		var was: Image = await U._card_image(it)
@@ -930,11 +930,23 @@ func _items(c: String) -> void:
 			await _roll_it(EAST)
 			var snares: Array = h.wakes.list.filter(func(z): return z["kind"] == "snare")
 			var left: float = float(h.roll.waits["snare"][0]) if h.roll.waits.has("snare") else -1.0
+			h.wakes.list.clear()
+			h.aim_hold.start(EAST, "test")
+			await _run(1.2)
+			h.aim_hold.let_go()
+			await _run(1.0)
+			h.aim_hold.clear()
+			var by_big: int = h.wakes.list.filter(func(z): return z["kind"] == "snare").size()
+			_clear_waits()
+			h.world = at + Vector2(3, 0)
+			h.roll.waits = {}
+			h.world = at
+			await _roll_it(EAST)
 			crowd([at - h.world + Vector2(2.0, 0.0)])
 			foes_[0].world = at
 			await _run(0.2)
 			var held: float = foes_[0].bind_t
-			_line(snares.size() == 1 and Vector2(snares[0]["x"], snares[0]["y"]).distance_to(at) < 0.05 and left > 1.5 and held > 1.5, "The Hollow Crown: two rolls, %d Snare, where the first began; the next in %.1f s; who walks onto it is held (%.1f s left)" % [snares.size(), left, held])
+			_line(snares.size() == 1 and Vector2(snares[0]["x"], snares[0]["y"]).distance_to(at) < 0.05 and left > 1.5 and held > 1.5 and by_big == 0, "The Hollow Crown: two rolls, %d Snare, where the first began; the next in %.1f s; who walks onto it is held (%.1f s left); his big move leaves %d" % [snares.size(), left, held, by_big])
 			_away()
 			_unwear()
 			# THE GHOSTWRITER
@@ -1013,6 +1025,22 @@ func _items(c: String) -> void:
 			h.talents_changed()
 			await _wear("companyscrip")
 			_line(await _roll_it(EAST) == "roll", "The Company Scrip gives no Rocket Jump by itself")
+			# (her hold: sent, and at once again)
+			M.loot.gold = 5000
+			K = h.kit
+			crowd([Vector2(3.0, 0.0)])
+			var sent: Array = []
+			for i in 3:
+				var g1_: int = M.loot.gold
+				var u0: int = h.uses[1]
+				h.auto_whirl = true
+				await _run(0.5)
+				h.auto_whirl = false
+				await _run(0.4)
+				sent.append([h.uses[1] - u0, g1_ - M.loot.gold, snappedf(K.cd[1], 0.1)])
+			_line(sent.all(func(q): return q[0] >= 1 and q[1] > 0 and q[2] <= 0.0), "The Company Scrip: her hold (%s) three times in a row, [uses, gold, its wait after]: %s" % [Words.skill(h.loadout.id(1))["name"], str(sent)])
+			M.loot.gold = gold0
+			_away()
 			_unwear()
 		"warlock":
 			await _hero(c)
@@ -1027,6 +1055,21 @@ func _items(c: String) -> void:
 			_line(man == "roll" and kinds == ["shadow", "shadow", "shadow", "shadow"] and h.roll.waits.is_empty(), "The Cloven Boots: as a man a %s; as the demon %s, waits %s" % [man, str(kinds), str(h.roll.waits)])
 			h.kit._become("man")
 			_unwear()
+		"demon":
+			await _hero(c)
+			await _wear("clovenboots")
+			h.world += Vector2(8, 0)
+			var kinds: Array = []
+			for i in 4:
+				kinds.append(await _roll_it(EAST * (1.0 if i % 2 == 0 else -1.0)))
+			var drops: bool = false
+			for i in 400:
+				var got = M.loot.make_pool_unique("boots")
+				drops = drops or got != null and got.get("unique") == "clovenboots"
+			_line(kinds == ["shadow", "shadow", "shadow", "shadow"] and h.roll.waits.is_empty() and drops, "The Cloven Boots, the Demon: no stone taken, %s, waits %s; he can find them: %s" % [str(kinds), str(h.roll.waits), str(drops)])
+			_unwear()
+			h.auto_roll = h.world + EAST * 3.0
+			_line(await _roll_it(EAST) == "roll", "taken off, his roll is a roll")
 		"brawler":
 			await _hero(c)
 			await _wear("sprungheels")

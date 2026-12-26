@@ -79,8 +79,9 @@ func no_wait(id: String) -> bool:
 	return false
 
 
+## (the Warlock's hold; the Demon is never anything else)
 func demon_form() -> bool:
-	return h.kit != null and h.kit.get("form") == "demon"
+	return h.cls == "demon" or h.kit != null and h.kit.get("form") == "demon"
 
 
 ## (the last hit of a row is being thrown, or has just been, and nothing after it: brawler.gd r5_done)
@@ -138,7 +139,7 @@ func turns_to() -> String:
 		"tinkerer":
 			return "rocket" if h.has("rollbomb") or wears("towline") else ""
 		"demon":
-			return "shadow" if h.has("dmpursuit") else ""
+			return "shadow" if h.has("dmpursuit") or wears("clovenboots") else ""
 		"warlock":
 			return "shadow" if h.has("rollshadow") or h.has("phantomstep") or (demon_form() and wears("clovenboots")) else ""
 		"brawler":

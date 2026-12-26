@@ -97,7 +97,7 @@ func set_gear(gear: Dictionary, cls: String) -> bool:
 		if it == null or it.get("unique") == null:
 			continue
 		var d: Dictionary = defs.get(str(it["unique"]), {})
-		if d.is_empty() or (d["cls"] != null and d["cls"] != cls) or worn.has(it["unique"]):
+		if d.is_empty() or not FreeWords.his(str(it["unique"]), d["cls"], cls) or worn.has(it["unique"]):
 			continue
 		worn.append(str(it["unique"]))
 	ut = (D.get("tune", {}) as Dictionary).duplicate(true)
