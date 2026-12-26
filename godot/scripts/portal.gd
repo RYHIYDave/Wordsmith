@@ -236,6 +236,53 @@ static func _rows(R: Array, wide: int) -> ImageTexture:
 	return ImageTexture.create_from_image(i)
 
 
+## All that is reckoned and unpacked for the one of town `name`, nothing of it seen yet: its files' heads, its pictures (each by what it is asked for), the wheel's
+## all on one sheet (`sx`, `sy` in its list say where), the places side by side. Of no thread's own (portal_ahead.gd).
+const Ahead := preload("res://scripts/portal_ahead.gd")
+static func unpack(name: String) -> Dictionary:
+	var h := _open(HOME + name + ".solid")
+	var sh := _open(HOME + "shared.solid")
+	var out := {"head": h, "shared": sh}
+	for p in h["pics"]:
+		if str(p["key"]) in ["ground", "mouth"] or str(p["key"]).begins_with("stand"):
+			out[p["key"]] = _image(h, p)
+	for k in ["well", "map", "drift", "hand"]:
+		out[k] = _image(sh, sh["by"][k])
+	# (the places side by side)
+	var W := int(sh["mouth"][0])
+	var H := int(sh["mouth"][1])
+	var keys: Array = sh["places"].map(func(f): return "place%d" % int(f))
+	var all := Image.create(W * keys.size(), H, false, Image.FORMAT_RGBA8)
+	for i in keys.size():
+		all.blit_rect(_image(sh, sh["by"][keys[i]]), Rect2i(0, 0, W, H), Vector2i(i * W, 0))
+	out["places"] = all
+	# (all the wheel's pictures on one sheet)
+	var L: Array = h["pics"].filter(func(p): return str(p["key"]).begins_with("turn") or str(p["key"]).begins_with("tongue") or str(p["key"]).begins_with("swing"))
+	var x := 0
+	var y := 0
+	var high := 0
+	var wide := 0
+	for p in L:
+		if x + int(p["w"]) > 4080:
+			x = 0
+			y += high
+			high = 0
+		p["sx"] = x
+		p["sy"] = y
+		x += int(p["w"])
+		wide = maxi(wide, x)
+		high = maxi(high, int(p["h"]))
+	var one := Image.create(wide, y + high, false, Image.FORMAT_RG8)
+	for p in L:
+		one.blit_rect(_image(h, p), Rect2i(0, 0, int(p["w"]), int(p["h"])), Vector2i(int(p["sx"]), int(p["sy"])))
+	out["wheel"] = one
+	out["parts"] = L
+	return out
+
+
+var _unpacked := {}
+
+
 # --- laid ---
 
 ## In the town `T` (town.gd), over its place `T.anew`.
@@ -245,8 +292,9 @@ func lay(T, name: String) -> void:
 	hero = T.hero
 	main = T.main
 	sfx = T.sfx
-	_head = _open(HOME + name + ".solid")
-	_shared = _open(HOME + "shared.solid")
+	_unpacked = await Ahead.aside(unpack.bind(name))
+	_head = _unpacked["head"]
+	_shared = _unpacked["shared"]
 	at = Vector3(_head["at"][0], _head["at"][1], _head["at"][2])
 	STONES = _head["places"].size()
 	fire.resize(31)
@@ -268,9 +316,13 @@ func lay(T, name: String) -> void:
 			var s := _put(p, _lit_ground, place.stands)
 			s.position = Vector2(0, (float(p["d"]) + 0.01) * Iso.HH)
 			s.offset = Vector2(p["x"], p["y"]) - s.position
+	await Ahead.breath("the wheel's ground")
 	_put_by(place)
 	_lay_mouth()
+	await Ahead.breath("the wheel's light")
 	_lay_wheel()
+	_unpacked = {}
+	await Ahead.breath("the wheel")
 	_live = Node2D.new()
 	_live.z_index = 2
 	_live.draw.connect(_draw_live)
@@ -318,7 +370,7 @@ func _mat(code: String, place, lights: Texture2D) -> ShaderMaterial:
 
 func _put(p: Dictionary, m: Material, on: Node2D) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = ImageTexture.create_from_image(_image(_head, p))
+	s.texture = ImageTexture.create_from_image(_unpacked[p["key"]])
 	s.centered = false
 	s.offset = Vector2(p["x"], p["y"])
 	s.material = m
@@ -331,7 +383,7 @@ func _lay_mouth() -> void:
 	_deep = ShaderMaterial.new()
 	_deep.shader = Shader.new()
 	_deep.shader.code = DEEP
-	_mouth = _slices(ImageTexture.create_from_image(_image(_head, p)), _deep, 0.02)
+	_mouth = _slices(ImageTexture.create_from_image(_unpacked["mouth"]), _deep, 0.02)
 	_show_slices(_mouth, Rect2(0, 0, p["w"], p["h"]), Vector2(p["x"], p["y"]))
 	var W := int(_shared["mouth"][0])
 	var H := int(_shared["mouth"][1])
@@ -340,42 +392,20 @@ func _lay_mouth() -> void:
 	_deep.set_shader_parameter("cols", int(_shared["cols"]))
 	_deep.set_shader_parameter("from", Vector2i(int(p["x"]) - int(mid.x) + W / 2, int(p["y"]) - int(mid.y) + H / 2))
 	for k in ["well", "map", "drift", "hand"]:
-		_wells[k] = ImageTexture.create_from_image(_image(_shared, _shared["by"][k]))
+		_wells[k] = ImageTexture.create_from_image(_unpacked[k])
 	_deep.set_shader_parameter("well", _wells["well"])
 	for k in ["map", "drift", "hand"]:
 		_deep.set_shader_parameter(k, _wells[k])
 	_deep.set_shader_parameter("own", _rows([_shared["drift"]["pal"], _shared["hand"]["pal"]], 256))
 	_deep.set_shader_parameter("inks", _rows(_shared["inks"], 16))
-	# (the places side by side)
-	var keys: Array = _shared["places"].map(func(f): return "place%d" % int(f))
-	var all := Image.create(W * keys.size(), H, false, Image.FORMAT_RGBA8)
-	for i in keys.size():
-		all.blit_rect(_image(_shared, _shared["by"][keys[i]]), Rect2i(0, 0, W, H), Vector2i(i * W, 0))
-	_deep.set_shader_parameter("places", ImageTexture.create_from_image(all))
+	_deep.set_shader_parameter("places", ImageTexture.create_from_image(_unpacked["places"]))
 	_deep.set_shader_parameter("many", _shared["places"].size())
 
 
 func _lay_wheel() -> void:
 	# (all its pictures on one sheet)
-	var L: Array = _head["pics"].filter(func(p): return str(p["key"]).begins_with("turn") or str(p["key"]).begins_with("tongue") or str(p["key"]).begins_with("swing"))
-	var x := 0
-	var y := 0
-	var high := 0
-	var wide := 0
-	for p in L:
-		if x + int(p["w"]) > 4080:
-			x = 0
-			y += high
-			high = 0
-		p["sx"] = x
-		p["sy"] = y
-		x += int(p["w"])
-		wide = maxi(wide, x)
-		high = maxi(high, int(p["h"]))
-	var all := Image.create(wide, y + high, false, Image.FORMAT_RG8)
-	for p in L:
-		all.blit_rect(_image(_head, p), Rect2i(0, 0, int(p["w"]), int(p["h"])), Vector2i(int(p["sx"]), int(p["sy"])))
-	_sheet = ImageTexture.create_from_image(all)
+	var L: Array = _unpacked["parts"]
+	_sheet = ImageTexture.create_from_image(_unpacked["wheel"])
 	var by := func(a, b): return int(str(a["key"]).lstrip("turnogeswi")) < int(str(b["key"]).lstrip("turnogeswi"))
 	_turns = L.filter(func(p): return str(p["key"]).begins_with("turn"))
 	_turns.sort_custom(by)

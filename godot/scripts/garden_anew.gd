@@ -136,7 +136,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	deep_near = [0.62, Vector2.ZERO]
 	drips = 0.0
 	thrown = Color(0.42, 0.44, 0.34)
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	# (mist between the city's two depths, over them, and on the waters)
 	for i in 2:

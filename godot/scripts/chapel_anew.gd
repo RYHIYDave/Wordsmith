@@ -72,7 +72,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_light = in_light
 	night_cast = Vector3(0.2, 0.165, 0.29)
 	day_cast = night_cast
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	if load("res://scripts/amalgam.gd").AMALGAM_GIANT:
 		_his_bones()
 	if main.map.waypoint != null:

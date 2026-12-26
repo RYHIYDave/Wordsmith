@@ -106,7 +106,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = _open(HERE + "shared.solid")
 	var wide := int(sh[0]["panes"]["w"]) / 4
 	_pane_img = Image.create_from_data(wide, int(sh[0]["panes"]["h"]), false, Image.FORMAT_RGBA8, _numbers(HERE + "shared.solid", sh[1], sh[0]["panes"]["at"]).get_data())
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	_rows(sh[0])
 	var more: Dictionary = head["more"]
 	_hall = Rect2(more["hall"][0], more["hall"][1], more["hall"][2] - more["hall"][0], more["hall"][3] - more["hall"][1])

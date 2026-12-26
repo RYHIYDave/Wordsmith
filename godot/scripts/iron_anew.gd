@@ -121,7 +121,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	in_light = Color(1.2, 1.08, 0.94)
 	deep_far = [0.55, Vector2(342, 61)]
 	deep_near = [0.3, Vector2(-188, 123)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var sh: Dictionary = _open(dir + "shared.solid")[0]
 	_rows = sh["rows"]
 	_night = sh["night"].map(func(c): return Color8(int(c[0]), int(c[1]), int(c[2])))

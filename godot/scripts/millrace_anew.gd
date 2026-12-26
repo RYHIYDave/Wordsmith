@@ -119,7 +119,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	cloudy = 0.6
 	run_by = Vector2(30, 13)
 	run = Vector2(-300, 120)
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	# (ground on every side: the sky is never seen, only its clouds' shade)
 	_deep[0].visible = false
 	var more: Dictionary = head["more"]

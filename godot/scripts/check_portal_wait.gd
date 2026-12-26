@@ -5,6 +5,7 @@
 extends RefCounted
 
 const PR := preload("res://scripts/portal_run.gd")
+const Ahead := preload("res://scripts/portal_ahead.gd")
 var M
 var h
 var _at: Array = []
@@ -24,6 +25,7 @@ func run(main, hero, _dir: String) -> void:
 	else:
 		RenderingServer.frame_post_draw.connect(_drawn)
 	var L: PackedStringArray = M._arg("levels").split(",", false) if M._arg("levels") != "" else PackedStringArray(["2:ossuary", "7:keep", "10:fen", "16:garden"])
+	Ahead.watch = true
 	var stay := float(M._arg("stay")) if M._arg("stay") != "" else 12.0
 	for i in L.size():
 		var lv := int(L[i].get_slice(":", 0))
@@ -55,6 +57,14 @@ static func held() -> Dictionary:
 		v["now" if m.get_string(1) == "VmRSS" else "most"] = roundi(float(m.get_string(2)) / 1024.0)
 	v["pictures"] = roundi(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0)
 	return v
+
+
+## The longest pieces of the laying, and what they were: a list to work from.
+func _pieces(what: String) -> void:
+	var L: Array = Ahead.told
+	Ahead.told = []
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	print("PIECES %s: %s" % [what, ", ".join(L.slice(0, 14).map(func(e): return "%s %.1f" % [e[1], e[0]]))])
 
 
 func _secs(s: float) -> void:
@@ -96,10 +106,13 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	while M.is_home(M.place) and Time.get_ticks_msec() - t < 90000:
 		await M.get_tree().process_frame
+	while M.ahead != null and M.ahead.going:
+		await M.get_tree().process_frame
 	var there := (Time.get_ticks_usec() - t0) / 1000000.0
 	await _secs(3.0)
 	_on = false
 	var into := _told(_gaps())
+	_pieces("in " + M.place)
 	await _secs(2.0)
 	var mem_in := held()
 	print("PORTALWAIT IN %s" % JSON.stringify({"level": lv, "card": card, "place": M.place, "secs": snappedf(there, 0.01), "still": into, "town": town, "mem_town": mem_town, "mem_level": mem_in}))
@@ -113,9 +126,14 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	_on = true
 	await M.get_tree().process_frame
 	_drawn()
+	t0 = Time.get_ticks_usec()
 	M._into_light()
+	while M.ahead != null and M.ahead.going:
+		await M.get_tree().process_frame
+	var back := (Time.get_ticks_usec() - t0) / 1000000.0
 	await _secs(3.0)
 	_on = false
 	var home := _told(_gaps())
+	_pieces("home " + M.place)
 	await _secs(1.0)
-	print("PORTALWAIT HOME %s" % JSON.stringify({"level": lv, "card": card, "place": M.place, "still": home, "mem_town": held()}))
+	print("PORTALWAIT HOME %s" % JSON.stringify({"level": lv, "card": card, "place": M.place, "secs": snappedf(back, 0.01), "still": home, "mem_town": held()}))

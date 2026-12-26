@@ -93,7 +93,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	wind = 3.0
 	sky_at = Vector2(560, 316)
 	sky_slides = Vector2(0.03, 0.03)
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var sh: Array = _open(dir + "shared.solid")
 	_own_tones = _colours([sh[0]["sky"]["night"]])
 	var more: Dictionary = head["more"]

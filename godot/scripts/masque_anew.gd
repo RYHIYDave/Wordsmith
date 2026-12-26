@@ -160,7 +160,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	thrown = Color(0.72, 0.66, 0.74)
 	deep_far = [0.42, Vector2(140, 60)]
 	deep_near = [0.22, Vector2(-260, 120)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	_whole = _tones.get_image()
 	_now_img = _whole.duplicate()
 	for n in 256:

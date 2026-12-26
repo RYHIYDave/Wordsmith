@@ -81,7 +81,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	in_light = Color(1.24, 1.1, 0.9)
 	deep_far = [0.5, Vector2(210, 90)]
 	deep_near = [0.26, Vector2(-120, 60)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	for j in more["jars"]:
 		var at := Iso.to_screen(j[0], j[1]) - Vector2(0, float(j[2]) * ZPX)

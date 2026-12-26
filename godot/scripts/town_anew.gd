@@ -86,7 +86,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dust = Color(0.6, 1.0, 1.0)
 	drips = 0.0
 	keep_by = 1400.0
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	# (no long shadows: the ring's light comes from all round him; the game's own small one is under him)
 	_cast.visible = false
 	_lift = head["more"].get("lift", [])
