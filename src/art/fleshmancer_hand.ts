@@ -28,7 +28,7 @@ export interface HandLies {
   skins?: readonly [number, number, number];
 }
 /** A FINGER OF FLESH through its four points: one skin from the knuckle to the tip, fuller at its joints and under its tip, a broad pale nail. `k`: how thick. Gives back its tip. */
-function fleshFinger(b: Solid7, nm: string, Q: readonly V3[], hinge: V3, k: number, sk: number): V3 {
+export function fleshFinger(b: Solid7, nm: string, Q: readonly V3[], hinge: V3, k: number, sk: number): V3 {
   const F = fleshOf(b);
   const st: { p: V3; t: V3; w: number; h: number; o: number }[] = [], dir = [0, 1, 2].map((j) => norm(sub(Q[j + 1], Q[j]))), put = (j: number, u: number, w: number, hh: number, o = 0): void => { const t = u < 0.2 && j ? norm(add(dir[j - 1], dir[j])) : u > 0.92 && j < 2 ? norm(add(dir[j], dir[j + 1])) : dir[j]; st.push({ p: lerp3(Q[j], Q[j + 1], u), t, w: w * k, h: hh * k, o: o * k }); };
   put(0, -0.16, 0.82, 0.82); put(0, 0.06, 1.03, 1.03); put(0, 0.5, 0.97, 0.98); put(0, 0.94, 0.98, 0.99, 0.02); put(1, 0.5, 0.93, 0.94, 0.01); put(1, 0.94, 0.92, 0.93, 0.01); put(2, 0.5, 0.89, 0.9, -0.03); put(2, 0.86, 0.76, 0.78, -0.03); put(2, 1.06, 0.5, 0.52, -0.02); put(2, 1.16, 0.16, 0.18);
@@ -38,7 +38,7 @@ function fleshFinger(b: Solid7, nm: string, Q: readonly V3[], hinge: V3, k: numb
   b.loft(`${nm}n`, F.nail, [[N(-0.95, -0.46, 0.76), N(-1.02, 0, 0.93), N(-0.95, 0.46, 0.76)], [N(-0.45, -0.5, 0.7), N(-0.45, 0, 0.88), N(-0.45, 0.5, 0.7)], [N(0.08, -0.36, 0.5), N(0.14, 0, 0.62), N(0.08, 0.36, 0.5)]], { open: true, back: F.seam }); return at(e, v, k * 0.5);
 }
 /** One finger was another's: where it is sewn on, just past the knuckle. */
-function sewnOn(b: Solid7, name: string, Q: readonly V3[], hinge: V3, k: number): void {
+export function sewnOn(b: Solid7, name: string, Q: readonly V3[], hinge: V3, k: number): void {
   const F = fleshOf(b), v = norm(sub(Q[1], Q[0])), c = at(Q[0], v, k * 0.95), s = norm(sub(hinge, mul(v, dot(hinge, v)))), up = cross(v, s), kk = k * 1.07, on = (g: number, x: number, o = 1): V3 => at(c, v, x, up, Math.cos(g) * kk * o, s, Math.sin(g) * kk * o);
   b.loft(`${name}ls`, F.vein, [-0.22, 0.22].map((x) => Array.from({ length: 12 }, (_q, j) => on((j / 12) * Math.PI * 2, x))));
   // (three stitches, on its back only: more of them, so small, is a blot)
@@ -63,7 +63,7 @@ export function asFlesh(b: Solid7): void {
 /** His ribs round the upper arm. */
 export const RIBBED = [0, 1, 2].map((i) => ({ u: 0.24 + 0.08 * i, g0: 36 + 8 * i, g1: 334 - 6 * i, r: 1.75 - 0.15 * i, lean: 0.03 }));
 /** THE BACK AND THE BALL OF A HAND OF FLESH: broad planes that run out to the knuckles, hollow between them. `P`: how far along, across (1 toward the thumb), up. */
-function back(b: Solid7, all: string, sk: number, P: (u: number, v: number, z: number) => V3): void {
+export function back(b: Solid7, all: string, sk: number, P: (u: number, v: number, z: number) => V3): void {
   const rib = (u: number, wd: number, hi: number, lo: number, k: number): V3[] => [[1.02, -0.45], [1.06, 0.2], [0.8, 0.78], [0.5, 0.98 - k], [0.25, 1.05], [0.0, 1.03 - k], [-0.26, 1.0], [-0.52, 0.86 - k], [-0.8, 0.66], [-1.05, 0.1], [-0.98, -0.5], [-0.4, -1], [0.4, -1]].map(([v, z]) => P(u + 0.05 * v * clamp(u), v * wd, z > 0 ? z * hi : z * lo));
   b.loft(all, sk, [rib(-0.2, 0.24, 0.22, 0.23, 0), rib(0.04, 0.3, 0.27, 0.27, 0), rib(0.32, 0.42, 0.31, 0.3, 0.02), rib(0.64, 0.52, 0.31, 0.28, 0.07), rib(0.9, 0.56, 0.27, 0.22, 0.16), rib(1.05, 0.52, 0.17, 0.15, 0.12)], { cap: [true, true] });
   b.loft(all, sk, [[0.02, 0.2, 0.13], [0.2, 0.36, 0.2], [0.42, 0.45, 0.2], [0.62, 0.44, 0.12]].map(([u, v, r]) => { const c = P(u, v, -0.06), X = sub(P(u, v + r * 0.9, -0.06), c), Y = sub(P(u, v, -0.06 + r), c); return ring(c, X, Y, 8, undefined, 10); }), { cap: [true, true] });
