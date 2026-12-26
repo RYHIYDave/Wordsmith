@@ -2157,8 +2157,6 @@ func _crack(e: Vector2, share: float) -> void:
 			var way := Vector2((1.0 if i % 2 else -1.0) * (5.0 + 8.0 * share * h(i, 94)), -4.0 + 9.0 * h(i, 95))
 			var m0: Vector2 = (L[i] + R[i]) * 0.5
 			_quad(_split, [m0 + Vector2(0, -1.2), m0 + way, m0 + Vector2(0, 1.4)], light)
-	# (and what falls in through it, on the stones at his feet)
-	_quad(_air, [e + Vector2(s * 20.0, -3), e + Vector2(s * 22.0, 3), e + Vector2(s * (18.0 - 26.0 * share), 8), e + Vector2(s * (18.0 - 22.0 * share), 1)], Color(1.0, 0.85, 0.55, 0.3 * share * _shut))
 
 
 ## The Hush goes up out of him: a tall torn column that widens under the sky, its lobes rolling outward (tools/crier_hush.py); it tears off and drifts away.
