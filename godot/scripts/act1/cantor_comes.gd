@@ -28,7 +28,7 @@ const ENTRANCE := {
 	"at_once": true, "no_ring": true, "walk": {"to": "hero_to", "until": BONG + 0.4},
 	"open": [[RISES, OVER]],
 	"long": OVER + 0.08, "breath": 1.2,
-	"cam": "cam", "zoom": 1.5, "ease": 6.0, "line_beside": 11.0, "line_gap": 90.0,
+	"cam": "cam", "zoom": 1.5, "ease": 6.0, "line_beside": 9.0, "line_gap": 90.0,
 	"beats": [
 		{"t": 0.0, "do": "own", "fn": "sets"},
 		{"t": RAMS, "do": "clip", "clip": "gong"},
