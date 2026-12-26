@@ -90,6 +90,11 @@ func _bare() -> void:
 	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
 	h.bar_off = true
+	# (nor the thumb's stick, by which the player here walks: a ring of dots and a small square)
+	if M._touch != null:
+		for n in M._touch.get_children():
+			if n is CanvasItem:
+				n.visible = false
 	M.fx._text.visible = false
 	for n in M._monsters.stands.get_children():
 		if n is Chained.Word:
@@ -657,6 +662,8 @@ func _fight() -> void:
 	_go(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
+	if Fight.in_jungle and boss.h2.fight != null and boss.h2.fight.fire != null:
+		print("CHIEFFIGHT FALLS %.1f from the great head's foot, the hero %.1f; led for %d" % [boss.world.distance_to(boss.h2.fight.fire["at"] + Vector2(-3.0, -2.2)), h.world.distance_to(boss.h2.fight.fire["at"] + Vector2(-3.0, -2.2)), _led])
 	print("CHIEFFIGHT USED %s (begun, struck); %.0f s of it five tiles off and more" % [used, far_t])
 	print("CHIEFFIGHT %d END %.1f s: %s; his life %d%%; the hero's %d%%, flasks %d; the most of his pictures held %.1f MB" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, most])
 	var u := 0.0
@@ -745,12 +752,12 @@ func _play(n: int) -> void:
 		_led += 1
 		if _lead(to):
 			return
-	# (in the trolls' city, for a film: once he has raged he is drawn up the hall, that the great head looks on at his end; and the last blow waits till he is there)
-	if M._arg("plain") != "" and M._arg("keep") == "" and Fight.in_jungle and boss.life < boss.max_life * 0.32 and boss.h2.fight != null and boss.h2.fight.fire != null:
-		var up: Vector2 = boss.h2.fight.fire["at"] + Vector2(-2.9, -1.6)
-		var above: Vector2 = boss.world - boss.h2.fight.fire["at"]
-		if above.x + above.y > -0.8 and _led < 240 and (boss.h2.fight.how_open() == "" or boss.life < boss.max_life * 0.12):
+	# (in the trolls' city, for a film: the last blow waits till he has followed the hero up the hall, that the great head looks on at his end)
+	if M._arg("plain") != "" and M._arg("keep") == "" and Fight.in_jungle and boss.life < boss.max_life * 0.11 and boss.h2.fight != null and boss.h2.fight.fire != null:
+		var foot: Vector2 = boss.h2.fight.fire["at"] + Vector2(-3.0, -2.2)
+		if boss.world.distance_to(foot) > 3.2 and _led < 330:
 			_led += 1
+			var up: Vector2 = foot
 			if p.distance_to(up) > 0.5:
 				_go(up - p)
 			return

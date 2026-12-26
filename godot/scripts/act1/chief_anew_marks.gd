@@ -150,6 +150,9 @@ static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: floa
 static func _slab(c: CanvasItem, p: Dictionary, f: float, l: float, r: float, up: float, way: float, seed_: float, torn := Color(0, 0, 0, 0)) -> void:
 	if up < 0.7:
 		return
+	if _of == "jungle":
+		_clump(c, p, f, l, r, up, way, seed_, torn)
+		return
 	var top := PackedVector2Array()
 	var foot := PackedVector2Array()
 	var n := 5
@@ -183,6 +186,45 @@ static func _slab(c: CanvasItem, p: Dictionary, f: float, l: float, r: float, up
 		var u := 0.25 + 0.4 * h(seed_, r, 21.0)
 		_poly(c, PackedVector2Array([top[0], top[0].lerp(top[1], u), top[0].lerp(mid, 0.3)]), torn)
 		c.draw_line(top[0], top[0].lerp(top[n - 1], 0.7 - u), torn, 2.0)
+
+
+## The same in the city: a clump torn out of its turf, no two alike: ragged all round, its grass whole on top and hanging over its edge, its broken side of earth with a root or two in it.
+static func _clump(c: CanvasItem, p: Dictionary, f: float, l: float, r: float, up: float, way: float, seed_: float, torn: Color) -> void:
+	var top: Array = []
+	var foot: Array = []
+	var n := 9
+	for i in n:
+		var a := way + TAU * (i + 0.6 * (h(i, seed_) - 0.5)) / n
+		var q := r * (0.62 + 0.62 * h(i, seed_, 2.0))
+		var k := 0.35 + 0.65 * (0.5 + 0.5 * cos(a - way))
+		top.append(_pt(p, f + cos(a) * q, l + sin(a) * q, up * k))
+		foot.append(_pt(p, f + cos(a) * q * 0.84, l + sin(a) * q * 0.84))
+	var mid := Vector2.ZERO
+	for v in top:
+		mid += v / n
+	_poly(c, PackedVector2Array(foot.map(func(v): return v + Vector2(2, 2))), Color(DEEP, 0.55))
+	for i in n:
+		var j := (i + 1) % n
+		if (foot[i].y + foot[j].y) * 0.5 > (top[i].y + top[j].y) * 0.5 + 1.0 and (top[i].y + top[j].y) * 0.5 > mid.y - 2.0:
+			var lit: bool = top[i].x + top[j].x < mid.x * 2.0
+			_flat(c, [top[i], top[j], foot[j], foot[i]], SOIL[2] if lit else SOIL[1])
+			c.draw_line(top[i].lerp(foot[i], 0.55), top[j].lerp(foot[j], 0.5), SOIL[1] if lit else SOIL[0], 1.0)
+			if h(i, seed_, 32.0) > 0.6:
+				c.draw_line(top[i].lerp(foot[j], 0.4), foot[j] + Vector2(roundf(5.0 * (h(i, seed_, 33.0) - 0.5)), 3), SOIL[3], 1.0)
+	var bright := 0.88 + 0.24 * h(seed_, r, 34.0)
+	for i in n:
+		var j := (i + 1) % n
+		var col: Color = MEADOW[1] if (top[i].x + top[j].x) * 0.5 + (top[i].y + top[j].y) * 0.5 < mid.x + mid.y else MEADOW[0]
+		_flat(c, [top[i], top[j], mid], Color(col.r * bright, col.g * bright, col.b * bright))
+	# (its grass: blades all over it, and over its edge)
+	for i in int(6.0 + r * 1.6):
+		var a := h(i, seed_, 35.0) * n
+		var e: Vector2 = top[int(a) % n].lerp(top[(int(a) + 1) % n], a - int(a))
+		var at: Vector2 = e.lerp(mid, 0.0 if i % 2 == 0 else h(i, seed_, 36.0)).round()
+		var under := e.y > mid.y and i % 2 == 0
+		c.draw_line(at, at + Vector2(roundf((h(i, seed_, 37.0) - 0.5) * 6.0), 4.0 if under else -4.0 - roundf(3.0 * h(i, seed_, 38.0))), [TURF[2], MEADOW[2], TURF[1]][i % 3], 1.0)
+	if torn.a > 0.02:
+		c.draw_line(top[0], top[0].lerp(top[1], 0.3 + 0.5 * h(seed_, r, 21.0)), torn, 2.0)
 
 
 ## Stones and clods thrown from a place, `t` seconds after: a dozen, each a flat-sided lump with a lit side, down and gone.
@@ -778,28 +820,34 @@ static func _cleft(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float,
 		ia.append(_pt(p, f, m - w * 0.62, -3.0))
 		ib.append(_pt(p, f, m + w * 0.62, -3.0))
 	var hot := clampf(1.25 - t * 1.6, 0.0, 1.0)
-	# (the city's: one gash from end to end, its sides torn, its bottom dark earth)
-	var whole := false
+	# (the city's: one rift from end to end, its two sides torn each in its own way, a lit lip along the upper one, its bottom dark earth; a glint here and there far down in it)
 	if _of == "jungle":
-		var out := PackedVector2Array()
-		var inn := PackedVector2Array()
-		for side in 2:
-			for z in n * 3 + 1:
-				var u := (n * 3 - z if side else z) / 3.0
-				var i := mini(int(u), n - 1)
-				var e := (b if side else a)[i].lerp((b if side else a)[i + 1], u - i)
-				var f := (ib if side else ia)[i].lerp((ib if side else ia)[i + 1], u - i)
-				var j := Vector2(h(z, side, 26.0) - 0.5, h(z, side, 27.0) - 0.5) * minf(5.0, e.distance_to(f) * 1.6)
-				out.append(e + j)
-				inn.append(f + j * 0.8)
-		if not Geometry2D.triangulate_polygon(out).is_empty() and not Geometry2D.triangulate_polygon(inn).is_empty():
-			whole = true
-			_poly(c, out, SOIL[2])
-			c.draw_colored_polygon(inn, SOIL[0].darkened(0.2))
-	for i in n:
-		if not whole:
-			_poly(c, PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), SOIL[2])
-			_poly(c, PackedVector2Array([ia[i], ia[i + 1], ib[i + 1], ib[i]]), DEEP if _of != "jungle" else SOIL[0])
+		var sides: Array = [[], [], [], []]
+		for z in n * 3 + 1:
+			var i := mini(z / 3, n - 1)
+			var u := z / 3.0 - i
+			var room := a[i].distance_to(b[i]) * 0.22
+			for q in 4:
+				var line: PackedVector2Array = [a, ia, ib, b][q]
+				var jag := (h(z, 1.0 if q < 2 else 2.0, 26.0) - 0.5) * minf(9.0, room) * (1.0 if q in [0, 3] else 0.8)
+				sides[q].append((line[i].lerp(line[i + 1], u) + Vector2(jag, (h(z, q, 27.0) - 0.5) * minf(4.0, room))).round())
+		# (it closes from its thin end, and leaves no line behind)
+		var shut := func(z: int) -> bool: return wide * (1.0 - (z / (n * 3.0)) ** 3.0) < 2.2 + 3.0 * h(z, 39.0) and gone > 0.0
+		for z in n * 3:
+			if not shut.call(z):
+				_flat(c, [sides[0][z], sides[0][z + 1], sides[3][z + 1], sides[3][z]], SOIL[2] if h(z, 28.0) > 0.4 else SOIL[1])
+		for z in n * 3:
+			if shut.call(z):
+				continue
+			_flat(c, [sides[1][z], sides[1][z + 1], sides[2][z + 1], sides[2][z]], SOIL[0].darkened(0.25))
+			if h(z, 29.0) > 0.45:
+				c.draw_line(sides[0][z], sides[0][z + 1], SOIL[3], 1.0)
+			if hot > 0.05 and h(z, 30.0) > 0.72:
+				var low: Vector2 = sides[1][z].lerp(sides[2][z], 0.35 + 0.4 * h(z, 31.0))
+				c.draw_line(low, low + (sides[1][z + 1] - sides[1][z]) * 0.8, Color(HOT, hot), maxf(1.0, 3.0 * hot))
+	for i in (n if _of != "jungle" else 0):
+		_poly(c, PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), SOIL[2])
+		_poly(c, PackedVector2Array([ia[i], ia[i + 1], ib[i + 1], ib[i]]), DEEP)
 		if hot > 0.05:
 			var x := (ia[i] + ib[i]) / 2.0
 			var y := (ia[i + 1] + ib[i + 1]) / 2.0
