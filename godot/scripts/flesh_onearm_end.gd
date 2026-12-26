@@ -142,6 +142,8 @@ func _process(dt: float) -> void:
 		while j + 1 < ROBE.size() and r >= float(ROBE[j + 1]):
 			j += 1
 		fx.put("robe", "robeheap", j, at, 0.0, -0.4)
+		# (they lie on the floor: a soft shade under the whole of them)
+		fx.under.append([at + Vector2(0.1, 0.1), 1.2 + 0.25 * ai.smooth(r / 0.3), 0.8 * ai.smooth(r / 0.2)])
 	_hand_goes(hero)
 	# --- the picture goes with him
 	if hero != null and t < 6.2:
@@ -186,12 +188,37 @@ func _bursts(k: int, hero) -> void:
 		var a: float = ai.fx.h1(_n * 3.1 + floorf(at.x * 7.0), 3.0) * 0.7 + _n * 2.4 + 0.5
 		var far := 1.7 + 1.5 * float(ai.fx.h1(_n * 5.7 + floorf(at.y * 5.0), 5.0))
 		var to := p + Vector2.from_angle(a) * far
-		for less in [1.0, 0.75, 0.5, 0.25]:
-			to = p + Vector2.from_angle(a) * far * float(less)
-			if ai._stands_there(to):
+		# (where there is room for him: not on another, nor on the robe or the hand, nor behind the staff, whose skull would sit on his ribs)
+		var found := false
+		for g in 48:
+			var e := p + Vector2.from_angle(a + (g % 8) * PI / 4.0 * (1.0 if g % 16 < 8 else -1.0) + 0.2 * floorf(g / 8.0)) * (far + 0.42 * floorf(g / 8.0))
+			if ai._stands_there(e) and _room(e):
+				to = e
+				found = true
 				break
+		if not found:
+			for less in [1.0, 0.75, 0.5, 0.25]:
+				to = p + Vector2.from_angle(a) * far * float(less)
+				if ai._stands_there(to):
+					break
+		_lie.append(to)
 		ai.fallen.append({"i": 40 + _n * 2, "way": posmod(_n * 5 + k, 6), "side": posmod(int(9.0 * float(ai.fx.h1(_n, 8.0))), 8), "from": p, "to": to, "t": -0.04 * j, "long": 0.42 + 0.08 * j, "high": 34.0 + 8.0 * j, "stays": 60.0, "across": false})
 		_n += 1
+
+
+## (where his dead lie already)
+var _lie: Array = []
+func _room(e: Vector2) -> bool:
+	var h: Array = M["hand"][M["times"].size() / 3]
+	var lies := _on(float(h[0]) - 0.35, float(h[1])) + Vector2(LENGTH, 0.0)
+	if e.distance_to(at) < 1.45 or Geometry2D.get_closest_point_to_segment(e, lies - Vector2(1.5, 0.5), lies + Vector2(0.9, 0.3)).distance_to(e) < 0.9 or _lie.any(func(q: Vector2) -> bool: return q.distance_to(e) < 1.2):
+		return false
+	var s: Array = M["skull"]["0"].back()
+	var foot := _on(float(s[0]), float(s[1]))
+	var o := Iso.to_screen(e.x - foot.x, e.y - foot.y)
+	if absf(o.x) < 62.0 and o.y < 16.0 and o.y > -135.0:
+		return false
+	return not is_instance_valid(ai.hero_) or e.distance_to(ai.hero_.world) > 0.9
 
 
 ## THE GREAT HAND, THE LAST OF HIM: it lies where the arm let it go; drags itself one length, hitch by hitch; and turns over, and is open.
@@ -206,6 +233,9 @@ func _hand_goes(hero) -> void:
 	var n := minf(floorf(u), 3.0)
 	var k := minf(3.0, n + (ai.smooth(fposmod(u, 1.0) * 2.2) if u < 3.0 else 0.0)) / 3.0
 	var on := a + way * LENGTH * k
+	var down: float = ai.smooth((t - from) / 0.25)
+	fx.under.append([on + Vector2(0.25, 0.15), 0.85, 0.75 * down])
+	fx.under.append([on + Vector2(-0.7, -0.2), 0.55, 0.75 * down])
 	if t >= OPENS[0]:
 		var j := 0
 		while j + 1 < OPENS.size() and t >= float(OPENS[j + 1]):

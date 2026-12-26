@@ -45,8 +45,8 @@ if (arg('worker')) {
     const m = LISTED[list]; if (m.only && side !== 'front') continue;
     const view = EIGHT_VIEW[(m.only ?? side) as 'front'], at3 = stage(view, 0, 0).at;
     for (let i = 0; i < m.times.length; i++) {
-      const { fr, o } = m.frame(i, m.only ?? side); let b: Solid7 | null = null, mine: Uint8Array | null = null; const add = o.add;
-      const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; add?.(q, k, s); }, tell: (names, piece, stuff) => {
+      const { fr, o } = m.frame(i, m.only ?? side); let b: Solid7 | null = null, mine: Uint8Array | null = null; const add = o.add; /* (his staff by itself at his end: no dark line down it, art/anew_solid.ts) */ const alone = list === 'ends' && m.times[i] >= ENDS.gone;
+      const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; q.parted = alone; add?.(q, k, s); }, tell: (names, piece, stuff) => {
         mine = new Uint8Array(C.w * C.h); const arm = names.map((n) => !!m.arm?.test(n));
         for (let k = 0; k < mine.length; k++) mine[k] = stuff[k] >= 0 && stuff[k] < 1000 && piece[k] >= 0 ? (arm[piece[k]] ? 2 : 1) : 0;
       } }), d = p.px.d, M = mine as unknown as Uint8Array, W = C.w;

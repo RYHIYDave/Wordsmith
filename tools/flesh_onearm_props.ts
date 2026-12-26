@@ -161,10 +161,10 @@ const WAYS: (() => Places[])[] = [back, face, side].map((f) => (): Places[] => {
 WAYS.push(() => [falls(sat(0), 0.5), sat(0), sat(0.4), sat(0.8), sat(1)], () => { const L = heap(0); return [falls(L, 0.35), falls(L, 0.75), L, heap(0.35), heap(0.7), heap(1)]; }, () => { const L = twist(); return [falls(L, 0.3), falls(L, 0.7), L]; });
 WAYS.forEach((w, i) => { const L = w(); for (let si = 0; si < 8; si++) films[`fallen${i}${si}`] = L.map((F, k) => corpse(F, si, k >= [2, 2, 2, 1, 2, 2][i])); });
 
-/** One that lies or falls: its shade with it, on a canvas of its own. */
+/** One that lies or falls: its shade with it, on a canvas of its own; no dark line round it (art/anew_solid.ts `parted`). */
 const D_ = { w: 620, h: 400, ax: 380, ay: 250 };
 const laid = (side: keyof typeof EIGHT_VIEW, make: (b: Solid7, m: PropStuffs) => void, rim = true): Pic => {
-  let b0: Solid7 | null = null; const p = paintProp(D_, EIGHT_VIEW[side], (b, m) => { b0 = b; asFlesh(b); make(b, m); }, rim, BIG).px, sh = shade(b0!, stage(EIGHT_VIEW[side], D_.ax, D_.ay, D_).at as never, D_, BIG);
+  let b0: Solid7 | null = null; const p = paintProp(D_, EIGHT_VIEW[side], (b, m) => { b0 = b; b.parted = true; asFlesh(b); make(b, m); }, rim, BIG).px, sh = shade(b0!, stage(EIGHT_VIEW[side], D_.ax, D_.ay, D_).at as never, D_, BIG);
   for (let k = 0; k < D_.w * D_.h; k++) if (!p.d[k * 4 + 3] && sh[k * 4 + 3]) p.d.set([18, 10, 40, 120], k * 4);
   return { px: p, ax: D_.ax, ay: D_.ay };
 };
