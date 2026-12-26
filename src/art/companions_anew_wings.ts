@@ -3,9 +3,9 @@
 // brake is art/companions_art_moves.ts (wingPose), as it was. New is how a wing goes: the arm first, the hand after it, the tip last (each read
 // from the same beat a little later), and how they hang in the air: standing by him they stand up on it, breast forward, the wings broad to the
 // front and to the back; going, they lean into the way they go and show the one or the other face of both wings.
-import { FIVE, RAD, add, cross, cutRing, dot, lerp3, limb, mix1, mul, norm, pelt, ramp7, smooth, squareTo, sub, sum } from './companions_anew_kit';
+import { FIVE, RAD, THREE, add, cross, cutRing, dot, lerp3, limb, mix1, mul, norm, pelt, ramp7, smooth, squareTo, sub, sum } from './companions_anew_kit';
 import type { Solid7, V3 } from './companions_anew_kit';
-import { COMP_ATTACK, about, turn, wingPose } from './companions_art_moves';
+import { COMP_ATTACK, FLY_HIGH, about, turn, wingPose } from './companions_art_moves';
 import type { WingPose } from './companions_art_moves';
 
 const BROWN = ramp7('#150e2e', '#28183c', '#46283e', '#6c3f3a', '#955d38', '#bd8646', '#e6bf7c');
@@ -46,6 +46,8 @@ export function hangOf(k: 'hawk' | 'bat', which: string, t: number, eyeR: number
   P.yaw = (which === 'walk' ? 0 : -14 * hover) * eyeR;
   P.roll = P0.roll * eyeR + LEAN[k] * eyeR * (which === 'attack' ? hover : 1);
   // (flying away from him who looks, it looks round to him: its hook is seen from behind too)
+  // (its talons are longer than October's: it strikes a little higher, and brakes clear of the floor)
+  if (k === 'hawk' && which === 'attack' && P0.at[2] < FLY_HIGH.hawk) P.at = [P0.at[0], P0.at[1], FLY_HIGH.hawk - (FLY_HIGH.hawk - P0.at[2]) * 0.76];
   P.hy = (P0.hy * 0.8 - (away ? (which === 'attack' ? 30 * hover : 30) : 0)) * eyeR;
   const lift = (q: WingPose): number => q.lift[0];
   // (its beats are deeper than the old ones: a wing goes from well over its back to under its breast)
@@ -155,8 +157,8 @@ export function hawkAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
 /** THE BAT in a pose. */
 export function batAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
   const { P } = h;
-  const fur = pelt(b, FUR, { edge: true, lift: 0.05 }), gold = pelt(b, GOLD, { edge: true, lift: 0.05 }), bone = pelt(b, BONE, { bold: 1.25, lift: 0.05 }), ink = pelt(b, INKS, { whole: 0 }), maw = pelt(b, MAW, { whole: 0 }), eye = pelt(b, YELLOW, { whole: 0 }), earIn = pelt(b, SKINLIT, { lift: 0.12, least: 3 });
-  const skinT = pelt(b, SKIN, { lift: 0.05 }), skinL = pelt(b, SKINLIT, { lift: 0.05 }), pale = pelt(b, BONE, { whole: 0, bold: 1.6, least: 4 });
+  const fur = pelt(b, FUR, { lift: 0.06, whole: 8 }), gold = pelt(b, GOLD, { lift: 0.06, whole: 8 }), bone = pelt(b, BONE, { bold: 1.25, lift: 0.05, whole: 6, steps: THREE }), ink = pelt(b, INKS, { whole: 0 }), maw = pelt(b, MAW, { whole: 0 }), eye = pelt(b, YELLOW, { whole: 0 }), earIn = pelt(b, SKINLIT, { lift: 0.12, least: 3 });
+  const skinT = pelt(b, SKIN, { lift: 0.05, whole: 9 }), skinL = pelt(b, SKINLIT, { lift: 0.05, whole: 9 }), pale = pelt(b, BONE, { whole: 0, bold: 1.6, least: 4 });
   const B = (v: V3): V3 => turn(v, P.yaw, P.pitch, P.roll);
   const W = (p: V3): V3 => add(P.at, B(p));
   const F = B([1, 0, 0]), L = B([0, 1, 0]), U = B([0, 0, 1]);

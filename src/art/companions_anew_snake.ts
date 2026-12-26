@@ -92,7 +92,7 @@ export function snakeAnew(b: Solid7, C: Coil): { tip: V3; paws: V3[]; mid: V3 } 
   const green = pelt(b, GREEN, { edge: true, lift: 0.05, gloss: 0.97 }), black = pelt(b, BLACK, { lift: 0.04, gloss: 0.96 }), yellow = pelt(b, THROAT, { lift: 0.05 });
   const maw = pelt(b, MAW, { whole: 0, lift: 0.06 }), tooth = pelt(b, TOOTH, { whole: 0, bold: 1.5, least: 3 }), eye = pelt(b, EYE, { whole: 0 }), ink = pelt(b, INKS, { whole: 0 }), venom = pelt(b, VENOM, { whole: 0, bold: 2, least: 3 });
   // ---- THE BODY: one thick rope; seven black rings, each as clean as if laid on; yellow beneath ----
-  const skin = b.stuff({ ramp: GREEN, steps: FIVE, whole: 5, lift: 0.05, edge: true, seam: 1.6, paint: (u, v, t) => {
+  const skin = b.stuff({ ramp: GREEN, steps: FIVE, whole: 8, lift: 0.05, edge: true, seam: 1.6, paint: (u, v, t) => {
     const q = (u - 0.13) * 8.1;
     if (q > 0 && q < 7 && q - Math.floor(q) < 0.31) return [black, Math.min(t, 4)];
     if (u > 0.965) return [black, Math.min(t, 4)];

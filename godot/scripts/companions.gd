@@ -405,9 +405,16 @@ func _show(p: Dictionary) -> void:
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Iso.to_screen(at.x, at.y) + Vector2(0.0, 0.015 * 16.0)
 	s.offset.y -= 0.015 * 16.0 / float(fr["scale"])
+	var was: Color = s.modulate
 	s.modulate = Color(1, 1, 1, come)
 	s.come = come
 	if COMPANIONS_ANEW:
+		# (its colour in the place's light is the place's to give, solid_place.gd _light_one; on raised ground it stands on it, as he does)
+		s.modulate = Color(was.r, was.g, was.b, come)
+		s.world = at
+		if hero.map != null:
+			s.lift = hero.map.lift_at(at.x, at.y)
+			s.offset.y -= s.lift / float(fr["scale"])
 		s.shade = anew()["shade"][p["kind"]]
 		s.f = f
 		s.ahead = float((s.shade["bite"] as Array)[mini(i, (s.shade["bite"] as Array).size() - 1)]) if list == "attack" else 0.0
@@ -421,6 +428,10 @@ class _PetSprite extends Sprite2D:
 	var shade := {}
 	var f := Vector2(1, 0)
 	var ahead := 0.0
+	## (as the new floors ask of whoever stands on them: its picture, where it is)
+	var _sprite: Sprite2D = self
+	var world := Vector2.ZERO
+	var lift := 0.0
 	var _under: _Shadow
 
 	func _ready() -> void:
@@ -460,5 +471,5 @@ class _Shadow extends Node2D:
 			for n in 20:
 				var a := TAU * n / 20.0
 				var v: Vector2 = f * (cos(a) * float(S["long"]) * k + pet.ahead) + side * sin(a) * float(S["wide"]) * k
-				pts.append((Iso.to_screen(v.x, v.y) - Iso.to_screen(0.0, 0.0) + Vector2(0, -0.015 * 16.0)) / sc)
+				pts.append((Iso.to_screen(v.x, v.y) - Iso.to_screen(0.0, 0.0) + Vector2(0, -0.015 * 16.0 - pet.lift)) / sc)
 			draw_colored_polygon(pts, Color(0.03, 0.02, 0.1, float(S["dark"]) * (0.45 if k > 1.0 else 0.75) * pet.come))
