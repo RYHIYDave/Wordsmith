@@ -86,3 +86,27 @@ a new Ranger from the first minute through levels 1 to 3 and the next hero after
 ## Not checked
 
 No phone and no ear. The six waiting fights bring 66 MB back when they are finished.
+
+# THE NEXT UPDATE (begun 26 December, 11:00 UTC; `main` is at b846db545, which is the first tree with the Necromancer's seat shut)
+
+| piece | commit |
+|---|---|
+| ONE TOWN: home is the first town at every level (`HOME := 1` in portal_run.gd) | f8176feec |
+| NO WAITING between town and level, on with the run (`--portalahead=0`: off) | 596eb45b2 to 5fe920e09 |
+| the Necromancer's three scythes (her seat stays shut, her files stay out of the packs) | 3769a4576 |
+| 18 figures, the turrets, the dragons and the desert's nine without black lines | 187ad4fd4 |
+
+Mended here:
+- Level 17 was nearly black from its first step with the new boss fights on: the dark of the Prince's fight waits now till the hero is in his hall.
+- Over a crowd: three names, ten numbers, three MISS at most; RELOADING and TAP HIM over everything (crowd_words.gd; `--crowdwords=0`: as it was).
+- Level 14: the thin pipe that hung in the air is gone.
+- ALSO WITH EVERYTHING OFF: the cracks in the rock where the Carrion Queen lands were not to be seen in the packed app.
+- The jungle's street is laid in pieces like every other place (`await super`).
+
+The figures without black lines have no switch. SEEN WITH EVERYTHING OFF TOO (found by laying floors 1 to 20 with every row off and reading what the game loads): floor 2's wall climber; the three of the
+breach on floor 4 (its dead, its fleshmancer, its golem); two thrown things, the runaway horse in the garden and the Order's knife. All the others are seen only with a row of the page on, or not yet anywhere
+(the desert's nine).
+
+For good, after every join: `python3 tools/waiting_files.py --check` and `python3 tools/raw_lists.py` (a list of 200 KB and more is packed away as the game is built; a script that reads it raw gets
+nothing, in the app alone).
+

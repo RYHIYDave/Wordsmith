@@ -108,7 +108,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_shade = in_shade
 	day_light = in_light
 	run_by = Vector2.ZERO
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	# (the forest on every side: the sky is never seen)
 	_deep[0].visible = false
 	var more: Dictionary = head["more"]

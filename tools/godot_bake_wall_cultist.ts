@@ -22,12 +22,15 @@ import type { EightArt } from '../src/art/sides';
 import type { WuSide } from '../src/art/warrior_up';
 import type { Clip } from '../src/art/actor_types';
 import { CLIMBER, CLIMBER_TIMES, CLIMB_CANVAS, LAND_DUST, MORE_LOOPS, landingDust } from '../src/art/wall_cultist';
+import { PARTED } from '../src/art/skin';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
   return this;
 };
 
+// (no line of ink round it: art/parting.ts)
+PARTED.on = true;
 const asked = process.argv[2] ?? 'all';
 const MON = path.resolve('godot/assets/monsters');
 const OWN = path.resolve('godot/assets/climber');

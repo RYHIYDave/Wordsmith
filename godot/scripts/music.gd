@@ -214,6 +214,12 @@ func _vol() -> float:
 	return float(_fades["vol"])
 
 
+## The song of a place read before it is begun (portal_ahead.gd): from any thread, held till then.
+var _taken_in = null
+func take_in(place: String) -> void:
+	_taken_in = load(DIR + str(_table[place]["walk"]["file"])) if _table.has(place) and ResourceLoader.exists(DIR + str(_table[place]["walk"]["file"])) else null
+
+
 func _start(t: Dictionary, at: float, gain: float) -> _Track:
 	var s: AudioStreamOggVorbis = load(DIR + t["file"])
 	s.loop = true

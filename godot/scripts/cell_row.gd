@@ -1427,7 +1427,8 @@ func lay_floor(main, cr: Dictionary) -> void:
 	o = Vector2i.ZERO
 	on_floor = true
 	R = cr
-	load_art()
+	if data.is_empty():
+		load_art()
 	var rr: Array = cr["rect"]
 	rect = Rect2i(int(rr[0]), int(rr[1]), int(rr[2]) - int(rr[0]) + 1, int(rr[3]) - int(rr[1]) + 1)
 	for part in ["hallA", "guard", "hallB", "turnkey"]:
