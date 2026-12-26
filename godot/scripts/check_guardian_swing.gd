@@ -1,6 +1,7 @@
 ## THE GUARDIAN'S SWING, SEEN (--only=guardianswing; docs/audit/2026-12-26/queue/guardians_swing.md): floor 1's own red troll, as a player meets him, the hero
 ## beside him; one blow after another, every frame of each kept as the phone shows it and told in a line: his list, his picture, his side, its size, what is drawn.
 ##   --sides=0,2,4,6   where the hero stands round him, eighths of a turn     --blow=swing|slam|charge     --walks=1  the hero goes round him as he winds up
+##   --film=1  he swings three times at a hero who walks round him, by the game's own clock
 ##   --wall=1  he stands with his back to a wall     --words=vast   his words     --level=40  as deep as that     --as=brute3 ...  another kind in his place (its own blow)
 extends RefCounted
 
@@ -20,7 +21,7 @@ func _arg(k: String, d := "") -> String:
 
 
 func _keep() -> void:
-	if _on and is_instance_valid(g):
+	if _on and _arg("stills", "1") == "1" and is_instance_valid(g):
 		var im: Image = M.get_viewport().get_texture().get_image()
 		im.save_jpg("%s/%s_%05d.jpg" % [_dir, _tag, Engine.get_frames_drawn()], 0.95)
 
@@ -46,6 +47,10 @@ func run(main, hero, dir: String) -> void:
 	var floor_: String = _arg("on", "floor1")
 	if _arg("level") != "":
 		M.way_depth = int(_arg("level"))
+	# (the floor laid the same each time, so that before and now stand in one place)
+	M.visit_next = 4242
+	preload("res://scripts/new_floor.gd").last = {}
+	seed(4242)
 	await M.go_to(floor_, "down")
 	var t := 0.0
 	while M._going and t < 10.0:
@@ -69,6 +74,7 @@ func run(main, hero, dir: String) -> void:
 		return
 	if _arg("words") != "":
 		g.carries = Array(_arg("words").split(","))
+		g.words = g.carries.duplicate()
 	g.max_life = 1e6
 	g.life = 1e6
 	if _arg("home") != "1":
@@ -81,6 +87,10 @@ func run(main, hero, dir: String) -> void:
 		if g._moves[i]["id"] == want:
 			n = i
 	print("HIS MOVES ", g._moves.map(func(q): return q["id"]), " far ", g._far(), " vast ", g.vast())
+	if _arg("film") == "1":
+		await _film()
+		print("GUARDIANSWING FILMED")
+		return
 	for s in _arg("sides", "0,2,4,6").split(","):
 		await _one(int(s), n)
 	print("GUARDIANSWING DONE")
@@ -94,7 +104,7 @@ func _place_for(wall: bool) -> Vector2:
 		for tx in range(4, M.map.w - 4):
 			if not M.map.fits(tx + 0.5, ty + 0.5, 0.5):
 				continue
-			if wall and M.map.walkable(tx - 1, ty) :
+			if wall and (M.map.walkable(tx - 1, ty) or M.map.walkable(tx - 2, ty) or M.map.walkable(tx - 1, ty - 1) or M.map.walkable(tx - 1, ty + 1)):
 				continue
 			var got := 0
 			for dy in range(-4, 5):
@@ -136,3 +146,52 @@ func _one(s: int, n: int) -> void:
 		g._cd = 9.0
 	_on = false
 	g.world = c
+
+
+# ---------------------------------------------------------------------------------------------------------------- THE FILM (--film=1): he swings three times at a hero who walks round him
+func _go(d: Vector2) -> void:
+	var t = M._touch
+	if t != null and t.on:
+		t.stick["active"] = d != Vector2.ZERO
+		t.stick["ox"] = 88.0
+		t.stick["oy"] = 226.0
+		t.stick["dx"] = d.normalized().x * 40.0
+		t.stick["dy"] = d.normalized().y * 40.0
+	h.auto_dir = d
+
+
+func _film() -> void:
+	seed(77)
+	var c: Vector2 = g.world
+	g.state = "chase"
+	for i in g._move_cd.size():
+		g._move_cd[i] = 99.0
+	h.world = M._free_near(c + Vector2(3.4, 1.2))
+	for i in 60:
+		g._cd = 9.0
+		g.world = c
+		await M.get_tree().process_frame
+	_tag = "film"
+	_on = true
+	var angles := [0.5, 2.3, 4.2, 5.4]
+	var swings := 0
+	var was := ""
+	for i in 420:
+		for q in g._move_cd.size():
+			g._move_cd[q] = 0.0 if q == 0 else 99.0
+		# (a breath between two blows)
+		if was == "recover" and g.state == "chase":
+			g._cd = 0.55
+		if g.state == "windup" and was != "windup":
+			swings += 1
+		was = g.state
+		var to: Vector2 = g.world + Vector2.from_angle(angles[mini(swings, 3)]) * 1.6 - h.world
+		if g.state == "windup" and g._t < 0.4:
+			to = Vector2.ZERO
+		_go(M.Iso.to_screen(to.x, to.y).normalized() if to.length() > 0.3 else Vector2.ZERO)
+		await M.get_tree().process_frame
+		_tell()
+		if swings == 3 and g.state == "chase":
+			break
+	_go(Vector2.ZERO)
+	_on = false
