@@ -102,12 +102,25 @@ function skyIn(x: number, y: number): number {
   const c = noise(x * 0.36 + w * 0.3, y * 0.2 + w * 0.2, 403) * 0.7 + noise(x * 0.9 + w * 0.4, y * 0.5, 404) * 0.3;
   let t = c < 0.4 ? 3.6 : c < 0.56 ? 4.3 : 5;
   // (the break: a long zone of it, in it the light lies in torn flecks that run the way the shore does, close together in its middle)
-  const zone = 1 - ab(x - 37.1 - 0.1 * (y - 40) - w * 0.5) / 1.9;
+  // (along the way to him one such after another, so that every pool has its share)
+  const off = x - 37.1 - 0.1 * (y - 40) - w * 0.5, zone = 1 - ab(y > 58 ? off - Math.round(off / 5.2) * 5.2 : off) / 1.9;
   if (zone > 0) {
     const n = noise(x * 2.3 + w * 0.5, y * 0.55, 405) * 0.6 + noise(x * 6.1 + w, y * 1.5, 406) * 0.4 + zone * 0.34;
     t = n > 0.93 ? 7.7 : n > 0.84 ? 6.8 : n > 0.74 ? 5.8 : t;
   }
   return t;
+}
+/** POOLS the tide has left along the way to him (shore_way.ts lays them: middle, how long, how broad, turned how far); the hall has none but its ring. */
+export const POOLS: [number, number, number, number, number][] = [];
+/** How deep in one of them a place is: over 0 in it, 0 at its edge. */
+function poolAt(x: number, y: number): number {
+  let d = -9;
+  for (const [cx, cy, a, b, yaw] of POOLS) {
+    const X = x - cx, Y = y - cy; if (X * X + Y * Y > (a + b) * (a + b)) continue;
+    const s = X * cos(yaw) + Y * sin(yaw), u = -X * sin(yaw) + Y * cos(yaw), g = Math.atan2(u / b, s / a);
+    d = mx(d, 1 + 0.16 * sin(g * 3 + cx) + 0.1 * sin(g * 5 + cy) + 0.12 * (noise(x * 1.7, y * 1.7, 418) - 0.5) - hy(s / a, u / b));
+  }
+  return d;
 }
 /** How wet a place is: 0 damp sand, 1 a film of water one sees the sky in: long lengths along the shore, tongues up from it; the most of the ring. */
 export function wetAt(x: number, y: number): number {
@@ -117,6 +130,8 @@ export function wetAt(x: number, y: number): number {
     const n = noise(a * 1.9 + 20 + r * 0.25, r * 1.15, 413) * 0.66 + noise(a * 5 + 40, r * 2.6, 414) * 0.34;
     return r > 1.15 && r < RING - 0.3 - 0.25 * noise(a * 3 + 9, 1, 415) && n + 0.09 * (noise((x - y) * 8, (x + y) * 6, 417) - 0.5) > 0.4 ? 1 : r < 0.72 + 0.16 * sin(a * 4) ? 1 : 0;
   }
+  const pool = POOLS.length ? poolAt(x, y) : -9;
+  if (pool > 0) return pool < 0.5 && noise(x * 1.1 + 5, y * 0.55, 419) > 0.74 + pool * 0.3 ? 0 : 1; // (a pool, a bar of sand in it here and there)
   // (outside it: long shallow lengths behind the ripples, their edges eaten out by the sand's own ribs)
   const n = noise(x * 0.8 + 3, y * 0.2 + 1, 411) * 0.6 + noise(x * 2.4, y * 0.6, 412) * 0.3 + noise((x - y) * 9, (x + y) * 6, 416) * 0.1, up = mx(0, 1 - e / 5.2), rib = 0.07 * sin((e + noise(x * 0.8, y * 0.33, 911) * 1.25) * 18.5);
   return n + rib + up * 0.36 + (e < 0.55 ? 0.5 : 0) > 0.79 ? 1 : 0;
@@ -152,6 +167,11 @@ function floorSkin(px: number, py: number): void {
     return;
   }
   if (rim < 0.9 && noise(px * 7, py * 7, 423) > 0.8 + rim * 0.12) { S.v = noise(px * 5.2 + 0.35, py * 5.2 - 0.15, 423) > noise(px * 5.2, py * 5.2, 423) ? 1.2 : -1.1; return; }
+  if (POOLS.length) {
+    const p = poolAt(px, py);
+    if (p > 0 && wet) { const t = skyIn(px, py); S.m = WET; S.lit = p < 0.05 ? 5.4 : t; S.v = (S.lit - 6) * 0.75; S.mirror = 0.8; return; }
+    if (p > -0.12) { S.v = -0.85 + sandAt(px, py) * 0.6 + (p > -0.03 ? -0.4 : 0); return; } // (its rim, dark with wet)
+  }
   const on = lies(px, py);
   if (on) { S.m = on[0]; if (on[2]) { S.lit = on[1]; S.v = (on[1] - 6) * 0.75; S.mirror = 0; } else S.v = on[1]; return; }
   const weeds = weedAt(px, py, e);
@@ -476,9 +496,11 @@ export function bareShore(L: Layout): void { A.setLight(FALL[0], FALL[1], 9.4, -
 
 /** The part of the shore whose sand is told dot by dot (`bare`). */
 const SEEN = { x: 18, y: 12, w: 58, h: 58 };
+/** (what more is laid beside the hall, shore_way.ts: how much of it is asked where sand is seen, how far along the coast it goes, its rocks in the surf) */
+export type More = { seen: typeof SEEN; rows: number; rocks: number[][]; only?: (x: number, y: number) => boolean; bare?: boolean; fires?: number[][] };
 export const PIECES = { wreck, ram, keel, mast, tangle, bones, heap, cask, gun, rock, boot, bottle };
 
-export function layShore(_name: string, L: Layout, more?: () => void): Laid {
+export function layShore(_name: string, L: Layout, more?: () => void, with_?: More): Laid {
   A.setLight(FALL[0], FALL[1], 9.4, -1.2, 9.2);
   paintColours();
   A.begin(L, SKIN);
@@ -494,19 +516,19 @@ export function layShore(_name: string, L: Layout, more?: () => void): Laid {
   more?.();
   A.seal();
   const edge: number[] = [];
-  for (let i = 0; i <= 90 * 8; i++) edge.push(Math.round(shoreAt(i / 8) * 1000) / 1000);
+  for (let i = 0; i <= (with_?.rows ?? 90) * 8; i++) edge.push(Math.round(shoreAt(i / 8) * 1000) / 1000);
   void oct; void box; void chain;
   // (where the ground's own picture shows sand, and no ship's side, rock or sea: what is drawn into the sand lies there and nowhere else. By rows, eight to a tile: so many not, so many, ...)
-  const bare: number[][] = [];
-  if (!more) for (let j = 0; j < SEEN.h * 8; j++) {
+  const bare: number[][] = [], G = with_?.seen ?? SEEN, only = with_?.only;
+  if (!more || with_?.bare) for (let j = 0; j < G.h * 8; j++) {
     const row: number[] = []; let on = false, n = 0;
-    for (let i = 0; i < SEEN.w * 8; i++) {
-      const x = SEEN.x + (i + 0.5) / 8, y = SEEN.y + (j + 0.5) / 8, o = inland(x, y) < 0.06 ? null : A.look(Math.floor((x - y) * 32), Math.floor((x + y) * 16), true), is = !!o && o.c > 0 && (o.z < 0.03 || (o.z < 0.45 && o.c < A.rowOf(TIMBER)));
+    for (let i = 0; i < G.w * 8; i++) {
+      const x = G.x + (i + 0.5) / 8, y = G.y + (j + 0.5) / 8, o = inland(x, y) < 0.06 || (only && !only(x, y)) ? null : A.look(Math.floor((x - y) * 32), Math.floor((x + y) * 16), true), is = !!o && o.c > 0 && (o.z < 0.03 || (o.z < 0.45 && o.c < A.rowOf(TIMBER)));
       if (is !== on) row.push(n), (n = 0), (on = is);
       n++;
     }
     row.push(n); bare.push(row);
   }
-  return { movers: [] as Mover[], more: { edge, bare, seen: SEEN, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID, rocks: ROCKS.map(([x, y, r]) => [x, y, r * 0.9]) } };
+  return { movers: [] as Mover[], more: { edge, bare, seen: G, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID, rocks: [...ROCKS, ...(with_?.rocks ?? [])].map(([x, y, r]) => [x, y, r * 0.9]), ...(with_?.fires ? { fires: with_.fires } : {}) } };
 }
 export type { Put, F3 };

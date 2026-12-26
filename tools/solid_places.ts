@@ -59,6 +59,7 @@ import { TOWN_DEEP } from '../src/art/town_deep';
 import { layCamp } from '../src/art/camp_anew';
 import { layRim } from '../src/art/rim_anew';
 import * as SHORE from '../src/art/ship_shore';
+import { layMooring } from '../src/art/shore_way';
 
 export type Place = { out: string; layings: string[]; lay: (name: string, step?: number) => { movers: (Laid['movers'][number] | LairMover | UnderMover | FaceMover | GALLERY.Mover | MASQUE.Mover)[]; more: Record<string, unknown> }; deep?: Deep; mist: number; /** (every colour as it is where a light of its own shape falls on what is baked in the shade: solid_place.gd `beam`) */ beam?: () => RGB[]; sea?: Sea;
   /** What lies beyond and below the place's other part, where it has one (shared.solid far2, near2). */
@@ -304,7 +305,8 @@ PLACES.quarry = {
 };
 // (the Chained One's shore, a graveyard of ships at low tide: godot/scripts/shore/ship_shore.gd; its map: tools/shore_map.ts. The sea is godot's own to paint)
 PLACES.shore = {
-  out: 'godot/assets/shore_anew', layings: ['shore'], mist: SHORE.ROCK, widest: 2048,
-  lay: (name) => SHORE.layShore(name, read('godot/assets/shore/layout.json') as Layout),
+  out: 'godot/assets/shore_anew', layings: ['shore', 'mooring'], mist: SHORE.ROCK, widest: 2048,
+  // (`mooring`: the whole way to him with his hall at its end)
+  lay: (name) => name === 'mooring' ? layMooring(read('godot/assets/mooring/layout.json') as Layout) : SHORE.layShore(name, read('godot/assets/shore/layout.json') as Layout),
   sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [30, 34, 58]], day: [[0, 0, 0], [30, 34, 58]] }), more: { moon: [0, -4000], skies: 0 } },
 };

@@ -31,7 +31,7 @@ func acts() -> Array:
 
 
 func spawned(_m) -> void:
-	a1 = {"cry": 0.0, "hits": 0, "carry": 0.0, "beam": false}
+	a1 = {"beam": false, "leap": Vector2.ZERO}
 
 
 ## (struck, a thing as pale as it flashes less)
@@ -54,7 +54,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		if behind and dist <= float(ACTS[1]["far"]) and cds[1] <= 0.0:
 			var f: Vector2 = m.face
 			start_act(m, ACTS, 1, hero)
-			m.face = f
+			m.face = one_of_four(f)
 			return true
 		if not behind and dist <= float(ACTS[0]["far"]) and cds[0] <= 0.0 and absf(m.face.angle_to(to)) < 0.8 and my_turn(m, 2, 0.5, 1.0):
 			start_act(m, ACTS, 0, hero)
@@ -113,7 +113,7 @@ func start(m, a: Dictionary, hero) -> void:
 	a1["beam"] = false
 	voice(m, "stag_creak", 0.8, 0.2)
 	if a["clip"] == "attack":
-		a1["carry"] = clampf(hero.world.distance_to(m.world) - JAWS * 0.8, 0.5, FAR)
+		a1["leap"] = m.face * 0.5
 
 
 static func _at(K: Array, f: float) -> float:
@@ -158,13 +158,19 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		# (it lies aimed at him till it leaps)
 		m.face = turned(m.face, hero.world - m.world, _dt * 2.4)
 	if crossed(f0, f1, LEAPS[0]):
+		# (its jaws come down where they are seen to: it has four pictures of itself)
+		var on: Vector2 = hero.world + going(hero) * 0.12
+		m.face = one_of_four(m.face)
+		a1["leap"] = (on - m.face * JAWS - m.world).limit_length(FAR)
+		if (a1["leap"] as Vector2).dot(m.face) < 0.3:
+			a1["leap"] = m.face * 0.3
 		voice(m, "stag_roar", 0.6)
 		for s: float in [1.0, -1.0]:
 			puff(m, m.world + m.face * 0.6 + left_of(m.face) * 0.8 * s, 14.0)
 	var c0 := clampf((f0 - LEAPS[0]) / (LEAPS[1] - LEAPS[0]), 0.0, 1.0)
 	var c1 := clampf((f1 - LEAPS[0]) / (LEAPS[1] - LEAPS[0]), 0.0, 1.0)
 	if c1 > c0:
-		went(m, m.face * (c1 - c0) * float(a1["carry"]))
+		went(m, (a1["leap"] as Vector2) * (c1 - c0))
 	if crossed(t0, t1, float(a["hit"])):
 		var at: Vector2 = m.world + m.face * JAWS
 		voice(m, "slam", 0.8)

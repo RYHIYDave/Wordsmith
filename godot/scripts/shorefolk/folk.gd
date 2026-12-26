@@ -89,6 +89,11 @@ static func one_of_four(way: Vector2) -> Vector2:
 	return Vector2(signf(way.x), 0) if absf(way.x) >= absf(way.y) else Vector2(0, signf(way.y))
 
 
+## (and of eight)
+static func one_of_eight(way: Vector2) -> Vector2:
+	return Vector2.from_angle(roundf(way.angle() / (PI / 4.0)) * PI / 4.0)
+
+
 # --- its pictures ---
 
 const Ink := preload("res://scripts/dunefolk/ink.gd")

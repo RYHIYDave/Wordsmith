@@ -44,6 +44,8 @@ func acts() -> Array:
 func spawned(m) -> void:
 	a1 = {"how": "wreck", "t": 0.0, "shut": 0, "cabin": 0.0, "jolt": 9.0, "swing": m.own_seed * 6.0, "wide": 0.25, "done": false}
 	m.passed = true
+	# (it lies one of the two ways it is painted rising from, and turns once it stands)
+	m.face = Vector2(1, 0) if m.face.x >= m.face.y else Vector2(0, 1)
 
 
 ## (one called up stands at once)
@@ -212,7 +214,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 func _do(m, i: int, hero) -> void:
 	var f: Vector2 = m.face
 	start_act(m, ACTS, i, hero)
-	m.face = f
+	m.face = one_of_eight(f)
 
 
 func _show(m) -> void:

@@ -9,8 +9,9 @@
 extends "res://scripts/solid_place.gd"
 
 static var SHORE := false
+## THE WHOLE WAY TO HIM, five rooms with his hall the last of them (src/art/shore_way.ts), OFF: `--lastmooring=1` lays it in place of the hall alone.
+static var WAY := false
 const HERE := "res://assets/shore_anew/"
-const NAME := "shore"
 
 const COMMON := """
 uniform sampler2D tones : filter_nearest;
@@ -19,7 +20,7 @@ uniform sampler2D edge : filter_nearest;
 uniform float dusk = 0.0;
 uniform float flash = 0.0;
 uniform float clock = 0.0;
-uniform vec4 fires[4];
+uniform vec4 fires[6];
 uniform vec4 rings[2];
 // (one great wave that runs far up the sand about y = surge.x: how far, how broad)
 uniform vec3 surge = vec3(0.0, 0.0, 1.0);
@@ -30,7 +31,7 @@ uniform vec4 lamps[3];
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 tile(vec2 w) { return vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; }
-float shore(float y) { float q = clamp(y, 0.0, 89.0) * 8.0; int i = int(q); return mix(texelFetch(edge, ivec2(i, 0), 0).r, texelFetch(edge, ivec2(i + 1, 0), 0).r, fract(q)); }
+float shore(float y) { float q = clamp(y * 8.0, 0.0, float(textureSize(edge, 0).x - 2)); int i = int(q); return mix(texelFetch(edge, ivec2(i, 0), 0).r, texelFetch(edge, ivec2(i + 1, 0), 0).r, fract(q)); }
 const float WAVE = 8.6;
 // How far up the sand (tiles) the last water is, and which wave it is of: it comes fast, stands, and draws back slowly; nowhere as far as beside it.
 vec2 reach(float y) {
@@ -49,7 +50,7 @@ vec3 tone(int n, vec2 w) {
 	vec2 p = tile(w);
 	int c = int(texelFetch(cold, ivec2(n, 0), 0).r * 255.0 + 0.5);
 	float warm = 0.0, near = 99.0, on = 1.0;
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 6; i++) {
 		float d = distance(p, fires[i].xy);
 		if (d < near) { near = d; on = d < 7.0 ? fires[i].z : 1.0; }
 		warm = max(warm, fires[i].z * (1.0 - (d + 0.7 * (vn(p * 1.9 + fires[i].xy) - 0.5)) / fires[i].w));
@@ -176,6 +177,10 @@ var surge := Vector3(0, 0, 1)
 var rings := [Vector4.ZERO, Vector4.ZERO]
 var sea_mat: ShaderMaterial
 var _lamps: Array = []
+## (all the rocks in the surf; the fires of the way, besides his hall's four; their flames)
+var _rocks: Array = []
+var _far_fires: Array = []
+var _flame_of: Array = []
 var _marks_mat: ShaderMaterial
 var _bare: Texture2D
 var _bare_im: Image
@@ -194,13 +199,18 @@ var _light0 := Color(1.12, 1.09, 1.0)
 var _shade0 := Color(0.86, 0.84, 0.99)
 
 
+## The name its laying's files go by: his hall alone, or the whole way.
+static func files() -> String:
+	return "mooring" if WAY and FileAccess.file_exists(HERE + "mooring.solid") else "shore"
+
+
 ## Whether floor 3 is this shore just now.
 static func on() -> bool:
-	return SHORE and FileAccess.file_exists(HERE + NAME + ".solid")
+	return SHORE and FileAccess.file_exists(HERE + files() + ".solid")
 
 
 static func here(where: String, name: String) -> bool:
-	return on() and where == "floor3" and name == NAME
+	return on() and where == "floor3" and name == files()
 
 
 func _mat(code: String) -> ShaderMaterial:
@@ -280,7 +290,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		m.set_shader_parameter("tones", _tones)
 		m.set_shader_parameter("cold", ImageTexture.create_from_image(none))
 		m.set_shader_parameter("edge", ImageTexture.create_from_image(line))
-		m.set_shader_parameter("rocks", more.get("rocks", [[-99, -99, 0], [-99, -99, 0], [-99, -99, 0]]).map(func(q): return Vector3(q[0], q[1], q[2])))
+	_rocks = more.get("rocks", []).map(func(q): return Vector3(q[0], q[1], q[2]))
+	_far_fires = more.get("fires", []).map(func(q): return Vector2(q[0], q[1]))
 	for m in _casts:
 		m.set_shader_parameter("tones", _tones)
 	_tell()
@@ -365,16 +376,61 @@ func _tell() -> void:
 	_lamps.clear()
 	while lit.size() < 3:
 		lit.append(Vector4(0, 0, 0, 1))
+	# (the nearest six fires, the nearest three rocks: no more are ever seen at once)
+	var me: Vector2 = hero.world if hero != null else Vector2.ZERO
+	var near := fires.duplicate()
+	for i in _far_fires.size():
+		var q: Vector2 = _far_fires[i]
+		near.append(Vector4(q.x, q.y, 1.0, 4.4 + 0.25 * sin(_t * 7.0 + i * 2.0) + 0.15 * sin(_t * 17.0 + i)))
+	if near.size() > 6:
+		near.sort_custom(func(a, b): return Vector2(a.x, a.y).distance_squared_to(me) < Vector2(b.x, b.y).distance_squared_to(me))
+		near.resize(6)
+	while near.size() < 6:
+		near.append(Vector4(-99, -99, 0, 1))
+	var surf := _rocks.duplicate()
+	if surf.size() > 3:
+		surf.sort_custom(func(a, b): return Vector2(a.x, a.y).distance_squared_to(me) < Vector2(b.x, b.y).distance_squared_to(me))
+		surf.resize(3)
+	while surf.size() < 3:
+		surf.append(Vector3(-99, -99, 0))
+	_burn(me)
 	for m in _mine:
 		m.set_shader_parameter("dusk", dusk)
+		m.set_shader_parameter("rocks", surf)
 		m.set_shader_parameter("flash", flash)
 		m.set_shader_parameter("clock", fposmod(_t, 8600.0))
-		m.set_shader_parameter("fires", fires)
+		m.set_shader_parameter("fires", near)
 		m.set_shader_parameter("rings", rings)
 		m.set_shader_parameter("surge", surge)
 		m.set_shader_parameter("lamps", lit)
 	for m in _casts:
 		m.set_shader_parameter("dusk", dusk)
+
+
+## THE FLAMES of the way's fires (his hall's four are his fight's to draw: he puts them out).
+func _burn(me: Vector2) -> void:
+	if _far_fires.is_empty() or stands == null:
+		return
+	var f: Array = things()["films"]["flame"]
+	for i in _far_fires.size():
+		if _flame_of.size() <= i:
+			var s := Sprite2D.new()
+			s.centered = false
+			s.region_enabled = true
+			s.texture = things_sheet()
+			s.material = things_mat()
+			stands.add_child(s)
+			_flame_of.append(s)
+		var s2: Sprite2D = _flame_of[i]
+		var at: Vector2 = _far_fires[i]
+		s2.visible = at.distance_to(me) < 22.0
+		if not s2.visible:
+			continue
+		var q: Array = _things["pics"][int(f[0]) + int(_t * 13.0 + i * 3) % int(f[1])]
+		var o := Iso.to_screen(at.x, at.y).round()
+		s2.region_rect = Rect2(q[0], q[1], q[2], q[3])
+		s2.position = Vector2(o.x, o.y + 1.0)
+		s2.offset = Vector2(float(q[4]), float(q[5]) - 1.0 - 62.0)
 
 
 var _heard := false

@@ -26,7 +26,7 @@ func _shots() -> void:
 	_taught()
 	M.loot.taught = true
 	h.walked = 9999.0
-	if M._arg("what") in ["strip", "stills", "film"]:
+	if M._arg("what") in ["strip", "stills", "line", "film"]:
 		_bare()
 	boss.visible = false
 	boss.h2.fx.visible = false
@@ -34,11 +34,15 @@ func _shots() -> void:
 	S.take_off(boss)
 	_know()
 	h.world = Vector2(40.5, 41.5)
+	if M._arg("spot") != "":
+		var q: PackedStringArray = M._arg("spot").split(",")
+		h.world = Vector2(float(q[0]), float(q[1]))
 	h._place()
 	await M._wait(1.0)
 	match M._arg("what"):
 		"strip": await _strip_of()
 		"stills": await _four_stills()
+		"line": await _line_up()
 		"film": await _film()
 		_: await _rules()
 	print("SHOREFOLK DONE%s" % ("" if _wrong == 0 else ": %d WRONG" % _wrong))
@@ -229,6 +233,39 @@ func _rules() -> void:
 		for m in all:
 			if is_instance_valid(m):
 				S.take_off(m)
+
+
+## (one of each beside another and beside him, still: `--of=rat,drowned,...`; what holds up in paint and what does not)
+func _line_up() -> void:
+	h.unhurt = true
+	var of: Array = Array(M._arg("of").split(",", false)) if M._arg("of") != "" else ["rat", "drowned", "shore_eel", "shore_gull", "shore_figurehead"]
+	h.world = Vector2(41.0, 45.4)
+	h._place()
+	for turn in 2:
+		var all: Array = []
+		for i in of.size():
+			var at := Vector2(43.4, 48.0) + Vector2(1, -1) * (i - of.size() / 2.0) * 1.5
+			var f := Vector2(0.75, 0.65) if turn == 0 else Vector2(-0.65, -0.75)
+			var m = _put(of[i], at, f)
+			if m == null:
+				print("SHOREFOLK WRONG: no %s" % of[i])
+				continue
+			all.append([m, at, f])
+			if of[i] == "shore_eel":
+				m.h2.a1["up"] = 99.0
+		for i in 50:
+			for q in all:
+				if is_instance_valid(q[0]):
+					q[0].world = q[1]
+					q[0].face = q[2]
+					q[0]._cd = 9.0
+					if q[0].kind == "shore_gull":
+						q[0].h2.a1["t"] = 0.0
+			_eye(Vector2(42.6, 47.2), 1.0, 30.0)
+			await M.get_tree().process_frame
+		await _snap("line_%d" % turn)
+		for q in all:
+			S.take_off(q[0])
 
 
 func _four_stills() -> void:
