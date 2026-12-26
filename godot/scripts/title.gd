@@ -148,6 +148,9 @@ func _ready() -> void:
 	add_child(_pic)
 	if Anew.on() and _pic.live != null:
 		_pic.live.set_strokes(Anew.strokes(main))
+	# (in its place from its first picture on)
+	if Anew.on():
+		_pic.place(get_viewport_rect().size)
 	for n in ["_flash", "_front", "_lex"]:
 		var c := Control.new()
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

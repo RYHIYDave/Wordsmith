@@ -96,7 +96,7 @@ float shaft(vec2 q) {
 float strong(vec2 q, float s) {
 	float x = (q.y - log(near)) / (log(far) - log(near));
 	// (in the hub too it is not white alone: no more than so much)
-	return min(0.92, 1.03 - x * (1.08 - 0.70 * s) + 0.18 * (nz(vec2(q.x * 11.0, (q.y - go) * 1.5), 3.0) - 0.5));
+	return min(0.955, 1.03 - x * (1.08 - 0.70 * s) + 0.18 * (nz(vec2(q.x * 11.0, (q.y - go) * 1.5), 3.0) - 0.5));
 }
 // which of its tones; 6: none of it. The dust lies in it in layers, the darker ones nearer to the eye, each torn in its own way
 int tone(vec2 q, float l) {

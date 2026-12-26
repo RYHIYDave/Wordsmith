@@ -56,6 +56,8 @@ static func on() -> bool:
 
 func _init() -> void:
 	n = clampi(PIC, 1, 4)
+	# (not seen before it has been put in its place)
+	visible = false
 	if n == 1 and LIVE:
 		live = Live.new()
 		add_child(live)
@@ -133,6 +135,7 @@ func place(view: Vector2) -> void:
 	if view == _view or view.x < 1.0 or view.y < 1.0:
 		return
 	_view = view
+	visible = true
 	var L := lay(n, view)
 	if live != null:
 		tall = bool(L["tall"])
