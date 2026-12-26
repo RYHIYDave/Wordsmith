@@ -55,6 +55,8 @@ func run(main, hero, d: String) -> void:
 			await _move(10, "bodies")
 		"cross":
 			await _move(1, "cross")
+		"plain":
+			await _move(0, "plain")
 		"hush", "flood":
 			await _move(3 if what == "hush" else 8, what)
 		"way":
@@ -331,6 +333,7 @@ const POSES2 := {
 	"cross": [0.4, 0.9, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.0, 3.4, 3.7, 4.0, 4.4, 5.0],
 	"hush": [1.0, 1.1, 1.16, 1.22, 1.28, 1.34, 1.4, 1.46, 1.52, 1.6, 1.7, 1.85, 2.0, 2.2],
 	"flood": [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 3.0, 4.0, 5.0],
+	"plain": [0.1, 0.25, 0.4, 0.55, 0.7, 0.8, 0.87, 0.95, 1.1, 1.5, 2.2],
 }
 func _move(i: int, name: String) -> void:
 	await _settle()
@@ -781,7 +784,7 @@ func _fight() -> void:
 	_apart.sort()
 	if not _apart.is_empty():
 		print("CENSFIGHT APART: half the time more than %.1f tiles, a quarter of it less than %.1f, a tenth less than %.1f" % [_apart[_apart.size() / 2], _apart[_apart.size() / 4], _apart[_apart.size() / 10]])
-	print("CENSFIGHT %d of his strokes and rides fell; %d busts left standing in them" % [_fallen, _in_them])
+	print("CENSFIGHT %d of his strokes and rides fell; %d busts left standing in them; %d of them ran straight up or down the picture" % [_fallen, _in_them, _pillars])
 	print("CENSFIGHT %d lanes of heads told; along %d of them no head came" % [_lanes_told, _lanes_empty])
 	if not _touched.is_empty():
 		_touched.sort()
@@ -817,6 +820,7 @@ var _bodies_hero := Vector2(99, 99)
 var _lanes_told := 0
 var _lanes_empty := 0
 var _fallen := 0
+var _pillars := 0
 var _in_them := 0
 var _walked_in := 0
 var _was_is := {}
@@ -856,6 +860,9 @@ func _passes(t: float) -> void:
 			continue
 		q["looked"] = true
 		_fallen += 1
+		if Sculp.upright(Vector2(q["fx"], q["fy"]), Sculp.PILLAR - 0.5):
+			_pillars += 1
+			print("CENSFIGHT   %.1f s: STRAIGHT UP OR DOWN THE PICTURE: %s, %.1f tiles long" % [t, q.get("mv", q["a1"]), q["a"]])
 		for w in Busts.live.along(Vector2(q["x"], q["y"]), Vector2(q["fx"], q["fy"]), float(q["a"]), float(q["w"])):
 			if not w[1]["great"]:
 				_in_them += 1

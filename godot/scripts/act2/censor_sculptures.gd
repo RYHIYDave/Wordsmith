@@ -854,8 +854,33 @@ func _head_meets(h: Dictionary, m, hero, lane: Dictionary, volley: Dictionary) -
 ## HE NEVER RIDES STRAIGHT UP OR DOWN THE PICTURE: so what the two lanes make is a slanted cross, struck through as his page has it, and never one that stands upright (a sign of a faith); nor does
 ## a lane stand there like a black pillar. (Less than this far, on the floor, from the way straight up the picture.)
 const UPRIGHT := 24.0
-static func upright(f: Vector2) -> bool:
-	return absf(wrapf(f.angle() - PI / 4.0, -PI / 2.0, PI / 2.0)) < deg_to_rad(UPRIGHT)
+static func upright(f: Vector2, by := UPRIGHT) -> bool:
+	return absf(wrapf(f.angle() - PI / 4.0, -PI / 2.0, PI / 2.0)) < deg_to_rad(by)
+
+
+## NOR DOES A STROKE OF HIS RUN SO, one that he strikes at somebody: seen from above and foreshortened it stood there black and as broad as long, a pillar with a flat top. Before it he moves aside, round the
+## one he strikes at, no further than he must, to a place that is free.
+const PILLAR := 18.0
+func _fair(f: Vector2) -> bool:
+	return not Busts.here() or not upright(f, PILLAR)
+
+
+func _stands(m, at: Vector2, apart := 0.0, unseen := false) -> Vector2:
+	var to: Vector2 = at - m.world
+	var d := to.length()
+	if not Busts.here() or d < 0.8:
+		return m.world
+	for deg in [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0, 20.0, -20.0, 26.0, -26.0, 32.0, -32.0, 38.0, -38.0]:
+		var f: Vector2 = (to / d).rotated(deg_to_rad(deg))
+		if not (_fair(f.rotated(apart)) and _fair(f.rotated(-apart))):
+			continue
+		if deg == 0.0:
+			return m.world
+		var q := at - f * d
+		var way: Vector2 = q - m.world
+		if on_ground(m, q.x, q.y) and m.mgr.clear(q.x, q.y, 0.42, false) and (unseen or Busts.live.along(m.world, way.normalized(), way.length(), 0.4).is_empty()):
+			return q
+	return m.world
 
 
 ## A lane from wall to wall through where the hero is going to be, that no great one stands in: {o, f, a}. `from`: where he comes from; `not_along`: the way of the one before it.

@@ -1228,8 +1228,8 @@ static func _hush_band(P, c: CanvasItem, p: Dictionary, R: float, k: float) -> v
 		var u := float(i) / n
 		var a := BAND_FROM - TAU * 0.965 * u
 		var f := Vector2.from_angle(a)
-		# (fat, then ever thinner, at its end run out to a hair; the hand leans on it twice)
-		var fat := (1.62 - 0.92 * pow(u, 0.85) + 0.12 * sin(u * 17.0)) * minf(1.0, u * 26.0 + 0.35) * minf(1.0, (1.0 - u) * 14.0) * minf(1.0, R * 0.6) * (0.35 + 0.65 * k)
+		# (it begins in a point, no straight cut; fat, then ever thinner, at its end run out to a hair; the hand leans on it twice)
+		var fat := (1.62 - 0.92 * pow(u, 0.85) + 0.12 * sin(u * 17.0)) * sqrt(minf(1.0, u * 19.0)) * minf(1.0, (1.0 - u) * 14.0) * minf(1.0, R * 0.6) * (0.35 + 0.65 * k)
 		var out := R + 0.14 * (_h(i / 3, 5) - 0.5)
 		var inn := maxf(0.0, out - fat)
 		var foot := m + f * out

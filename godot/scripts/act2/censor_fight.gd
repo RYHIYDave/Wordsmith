@@ -405,9 +405,18 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"cens:stroke":
 			var from: float = float(a["hit"]) - float(STROKE["warn"])
 			if crossed(t0, t1, from):
-				# (aimed now, as it is told, and a little before where he runs)
+				# (aimed now, as it is told, and a little before where he runs; from where he will stand as it falls)
 				m.face = _toward(m, hero, 0.3)
-				bar(m, m.world + m.face * float(STROKE["from"]), m.face, maxf(_stroke_long(), minf(10.0, m.world.distance_to(hero.world) + 1.2)), float(STROKE["warn"]), float(a["dmg"]))
+				var off: float = m.world.distance_to(hero.world)
+				var at: Vector2 = m.world + m.face * off
+				var by := _stands(m, at)
+				if by != m.world:
+					act["by"] = by
+					m.face = (at - by).normalized()
+				bar(m, by + m.face * float(STROKE["from"]), m.face, maxf(_stroke_long(), minf(10.0, off + 1.2)), float(STROKE["warn"]), float(a["dmg"]))
+			if act.has("by") and t0 >= from and t0 < float(a["hit"]):
+				# (he swings out to the side as he draws back)
+				m.world = m.world.move_toward(act["by"], ASIDE * m.slow() * dt)
 			if crossed(t0, t1, 0.74):
 				say(m, "censor_brush", 0.9, true)
 			if crossed(t0, t1, a["hit"]):
@@ -447,6 +456,17 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 
 
 ## The way to where the hero will be `lead` seconds on, at his pace.
+## From where he strikes at `at` (`apart`: two strokes, so far to either hand of the way there; `unseen`: nobody sees how he comes there): where he is. (censor_sculptures.gd: not always)
+const ASIDE := 6.0
+func _stands(m, _at: Vector2, _apart := 0.0, _unseen := false) -> Vector2:
+	return m.world
+
+
+## Whether a stroke may run this way (censor_sculptures.gd).
+func _fair(_f: Vector2) -> bool:
+	return true
+
+
 func _toward(m, hero, lead: float) -> Vector2:
 	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
 	var to: Vector2 = hero.world + v * lead - m.world
@@ -978,7 +998,10 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 				# (no two alike: sometimes hardly time to roll)
 				act["warn"] = randf_range(OUT["warn"][0], OUT["warn"][1])
 				var at := _ahead(m)
-				m.face = ((at if at != Vector2.INF and at.distance_to(m.world) > 0.6 else hero.world) - m.world).normalized()
+				if at == Vector2.INF or at.distance_to(m.world) <= 0.6:
+					at = hero.world
+				m.world = _stands(m, at, 0.0 if off >= 4.2 or (act["far"] and off >= 2.4) else deg_to_rad(float(OUT["split"])), true)
+				m.face = (at - m.world).normalized()
 				# (out of the dark the stroke comes split in two, one to either hand of him: a step to the side is not enough)
 				# (against one who keeps off they come from two sides, one after the other: this one, and once it is down, he on the hero's other side, the second)
 				if off >= 4.2 or (act["far"] and off >= 2.4):
@@ -1045,7 +1068,7 @@ func _other_side(m, hero) -> Vector2:
 			var q: Vector2 = hero.world + from.rotated(deg_to_rad(deg)) * far
 			if not on_ground(m, q.x, q.y) or not m.mgr.clear(q.x, q.y, 0.42, false) or not m.sees_hero(hero, q):
 				continue
-			var c := absf(far - float(SIDES["off"])) * 0.4 + absf(absf(deg) - 105.0) / 60.0 - 0.12 * v.dot((q - hero.world).normalized()) + 0.05 * q.distance_to(FLOOD_AT)
+			var c := (0.0 if _fair((hero.world - q).normalized()) else 1.5) + absf(far - float(SIDES["off"])) * 0.4 + absf(absf(deg) - 105.0) / 60.0 - 0.12 * v.dot((q - hero.world).normalized()) + 0.05 * q.distance_to(FLOOD_AT)
 			if c < cost:
 				cost = c
 				best = q
