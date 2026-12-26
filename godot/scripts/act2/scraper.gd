@@ -20,8 +20,7 @@ extends "res://scripts/act1/act1.gd"
 
 const QL := preload("res://scripts/act2/quill.gd")
 const FOE := Color("#ff8a3a")
-## (PAINTED ANEW, off: the Quill writes standing on its back: pair_anew.gd)
-const Pair := preload("res://scripts/pair_anew.gd")
+## (PAINTED ANEW, off: another fight, by rules of its own: pair_anew.gd, act2/pair/)
 
 ## (pair.ts SR_PACE, SR_SNAP, SR_SCOUR, SR_RUSH, RUSH_TILES, SR_STRIP; the marks')
 const GAIT := {"pace": 1.0, "cycle": 1.0 / 12.0, "setOff": 0.0, "halt": 0.0, "stopAt": 3.2, "slack": 0.7, "trueBack": true}
@@ -66,12 +65,7 @@ const I_STRIP := 3
 
 
 func gait() -> Dictionary:
-	return Pair.gait("scraper", GAIT)
-
-
-## (painted anew only the place struck goes light: pair_anew.gd)
-func flash_k(_m) -> float:
-	return 0.0 if Pair.PAIR_ANEW else 1.0
+	return GAIT
 
 
 func acts() -> Array:
@@ -273,11 +267,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				a1["round"] = 0
 				a1["combo"] = COMBO["every"]
 				plan_strip(m, q, line)
-				m.mgr.loot.say(Pair.words("%s and %s make their Palimpsest", "%s and %s lay out their sheet") % [m.title, ("the " + q.title.substr(4)) if q.title.begins_with("The ") else q.title], FOE)
-				# (painted anew it cries out at the first of them only)
-				if not Pair.PAIR_ANEW or not a1.has("cried"):
-					a1["cried"] = 1
-					m.mgr.voice("scraper_roar", 0.0, linear_to_db(0.6))
+				m.mgr.loot.say("%s and %s make their Palimpsest" % [m.title, ("the " + q.title.substr(4)) if q.title.begins_with("The ") else q.title], FOE)
+				m.mgr.voice("scraper_roar", 0.0, linear_to_db(0.6))
 			else:
 				a1["combo"] = 2.0
 		elif float(a1["heal"]) <= 0.0 and m.life < m.max_life * float(OVERWRITE["below"]):
@@ -286,7 +277,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			if not side.is_empty():
 				a1["heal"] = OVERWRITE["every"]
 				send_quill(q, side["at"], side["face"], 2, m)
-				m.mgr.loot.say(Pair.words("%s comes to write over %s's wounds", "%s comes to sew up %s's wounds") % [q.title, ("the " + m.title.substr(4)) if m.title.begins_with("The ") else m.title], FOE)
+				m.mgr.loot.say("%s comes to write over %s's wounds" % [q.title, ("the " + m.title.substr(4)) if m.title.begins_with("The ") else m.title], FOE)
 			else:
 				a1["heal"] = 2.0
 	# HOLDING ITS GROUND: it strikes from where it stands, and goes nowhere
@@ -334,9 +325,6 @@ func start(m, a: Dictionary, hero) -> void:
 	elif a["id"] == "scraper:snap":
 		peril(m, "scraper:aim", m.world, {"dur": SNAP_HIT, "c": I_SNAP})
 	elif a["id"] == "scraper:scour":
-		if Pair.PAIR_ANEW:
-			# (squared to the side it is seen from: its shears come down on the very edges of what they tear, whichever way it faces)
-			m.face = Pair.Facings.axis(m.art, m.face)
 		peril(m, "scraper:aim", m.world, {"dur": SCOUR["slam"], "c": I_SCOUR})
 
 
@@ -445,10 +433,6 @@ func plan_strip(m, q, line: Dictionary) -> void:
 static func write_spot(m, q) -> Dictionary:
 	var a0: float = (q.world - m.world).angle()
 	var ahead_of: float = WRITE_AHEAD
-	if Pair.PAIR_ANEW:
-		# (on its back; and turned toward us, that one sees it sew)
-		ahead_of = Pair.WRITE_AHEAD
-		a0 = PI if q.world.x - q.world.y < m.world.x - m.world.y else -PI / 2.0
 	for da in [0.0, 0.6, -0.6, 1.2, -1.2, PI]:
 		var p: Vector2 = m.world + Vector2(cos(a0 + da), sin(a0 + da)) * ahead_of
 		if not m.mgr.clear(p.x, p.y, 0.35):
