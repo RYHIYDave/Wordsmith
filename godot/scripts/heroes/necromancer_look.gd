@@ -290,9 +290,9 @@ static func _on_edge(p: Array, f: float) -> Vector2:
 	return (p[int(u)] as Vector2).lerp(p[int(u) + 1], u - int(u))
 
 
-## IT IS DRAWN SMALL, A DOT OF IT A DOT OF HER, and laid over the place enlarged, so that its edge is stepped as everything painted is (one little surface of two halves, what lies beyond her
-## and what is before her: 264 by 112 dots, 0.1 MB, drawn only while a trail is in the air).
-const SWATH := Rect2(-66.0, -80.0, 132.0, 112.0)
+## IT IS DRAWN IN HER OWN DOTS, however near the camera is, so that its edge is stepped as everything painted is (one little surface of two halves, what lies beyond her and what is before her:
+## 528 by 224 dots, 0.5 MB, there from her first blow on, drawn only while a trail is in the air).
+const SWATH := Rect2(-132.0, -160.0, 264.0, 224.0)
 var _swath: SubViewport = null
 var _swath_from := Vector2.ZERO
 
@@ -323,7 +323,7 @@ func _swath_drawn() -> void:
 
 func _sweep_laid(c: CanvasItem, far: bool) -> void:
 	if _swath != null and not _swept.is_empty():
-		c.draw_texture_rect_region(_swath.get_texture(), Rect2(_swath_from + SWATH.position * 2.0, SWATH.size * 2.0), Rect2(0.0 if far else SWATH.size.x, 0.0, SWATH.size.x, SWATH.size.y))
+		c.draw_texture_rect_region(_swath.get_texture(), Rect2(_swath_from + SWATH.position, SWATH.size), Rect2(0.0 if far else SWATH.size.x, 0.0, SWATH.size.x, SWATH.size.y))
 
 
 func _strokes(c: CanvasItem) -> void:
@@ -337,7 +337,7 @@ func _strokes(c: CanvasItem) -> void:
 		for w in [p["p"], q["p"]]:
 			var o: Array = []
 			for x in w:
-				var v: Vector2 = ((x as Vector2) - _swath_from) * 0.5 - SWATH.position
+				var v: Vector2 = (x as Vector2) - _swath_from - SWATH.position
 				out = out or v.x < 0.0 or v.y < 0.0 or v.x > SWATH.size.x or v.y > SWATH.size.y
 				o.append(v if q["far"] else v + Vector2(SWATH.size.x, 0.0))
 			a.append(o)
