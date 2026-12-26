@@ -79,6 +79,8 @@ var beam_at := Vector4.ZERO
 var beam_in := 1.0
 ## (its colours, if a place gives them itself: one row for each number of the picture from 1 up; else the one row it was baked with, and the picture knows only 1)
 var beam_rows: Array = []
+## (so many rows further on are its colours for what STANDS in it, where the place has those: the floor's draw all its tones close together, and a cart in them is a ghost)
+var beam_stands := 0
 ## (a flame's four tones, outermost first)
 var burns: Array = LIVE.slice(0, 4)
 var _clouds: Image
@@ -742,7 +744,9 @@ func _mat(code: String) -> ShaderMaterial:
 		code = NUMBERS_OPEN
 	# (a light of a shape of its own is asked after only where the place has one: the others' shaders are as they were, and as their scripts know them)
 	var shaped := clouds and clouded == "" and beam != null
-	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (%s)" % (OPEN_ROW if shaped else "under(at) ? 1 : 0") if clouds else "live > 0 ? 2 : 0") \
+	# (and it stands in that light or out of it by its foot, in one light all over: by each dot of it, the light on the floor behind it would be drawn across it)
+	var open_row := OPEN_ROW.replace("beamed(at) ? 2 + beam_row(at)", "beamed(vec2(at.x, deep)) ? %d" % (3 + beam_stands)) if code == STANDS and beam_stands > 0 else OPEN_ROW
+	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (%s)" % (open_row if shaped else "under(at) ? 1 : 0") if clouds else "live > 0 ? 2 : 0") \
 			.replace("OPEN_ROW", OPEN_ROW if shaped else "under(at) ? 1 : 0").replace("BEAMED", "beamed(at)" if shaped else "false").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
@@ -1480,13 +1484,20 @@ func _hidden(at: Vector2, y: float, half: Vector2) -> bool:
 	return false
 
 
+## (a place of low things in the open, floor 6's hall: what hides nobody is drawn whole; else his window is always there)
+var whole_things := false
+var _his_open := 1.0
+
+
 ## The windows of this frame: his own, the nearest hidden monster's, and those of what lies dropped or stands shut behind a wall.
 func _windows(dt: float) -> void:
 	var at: Array = []
 	var wide: Array = []
 	var hp := Iso.to_screen(hero.world.x, hero.world.y)
 	at.append(Vector4(hp.x, hp.y - 30.0, hero.position.y, 0))
-	wide.append(Vector4(132, 118, 1.0, 0.17))
+	if whole_things:
+		_his_open = move_toward(_his_open, 1.0 if _hidden(hp - Vector2(0, 30), hero.position.y, Vector2(16, 28)) else 0.0, dt / 0.2)
+	wide.append(Vector4(132, 118, _his_open, 0.17))
 	var best := INF
 	var foe = null
 	if monsters != null:

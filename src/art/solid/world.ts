@@ -198,7 +198,7 @@ export type Skin = {
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; clear: boolean; v?: F3; thin?: boolean; slice?: (x: number, y: number) => number; paint?: Paint };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; clear: boolean; hangs?: boolean; v?: F3; thin?: boolean; slice?: (x: number, y: number) => number; paint?: Paint };
 /** How a thing is worked where its stuff alone does not say it: sets S as a skin does. */
 export type Paint = (x: number, y: number, z: number, nx: number, ny: number, nz: number) => void;
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number; light: boolean };
@@ -430,6 +430,8 @@ let part1 = 0; // (the ground's own sun asks after: 1 only the land and what is 
 const onGround = (o: Obj): boolean => o.z0 > -0.1 && o.z0 < 1.25, great = (o: Obj): boolean => o.z1 - o.z0 > 2.8 && (o.x1 - o.x0) * (o.y1 - o.y0) > 5;
 /** Cloth the light comes through: whether the place has any; `past`: a line goes past it; how much of the light is left after it. */
 let thins = false, past = false, left = 1;
+/** (while the shade of touch is asked after, where a thing meets the ground: what `hangs` over it, a coat's flat hem, has none) */
+let touching = false;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
   let d = mx(ab(fx - 0.5), ab(fy - 0.5)) - 0.5;
@@ -522,7 +524,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (past && o.thin) || (forLight && o.clear)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > (skin.fine ? 0.7 : 0.25)) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -745,10 +747,12 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     return pack(S.m, 0, mx(0, on ? 7.4 * (0.62 + 0.38 * left) + S.v + (s > 0 ? 0.5 : 0) : 2.3 + S.v * 0.55), sx, sy);
   }
   // edges and hollows, from the shape itself: an edge catches light, a hollow holds the dark
+  touching = flat;
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
+  touching = false;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
   const r3 = skin.fine ? 0.3 : 0.62;
-  if (flat && skin.openGround) ao = 1; else if (flat && !skin.light) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + r3, ground) / r3) * 1.05));
+  if (flat && skin.openGround) ao = 1; else if (flat && !skin.light) { touching = true; ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + r3, ground) / r3) * 1.05)); touching = false; }
   let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
   if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)
   // what the night itself gives: from above and from the left most
