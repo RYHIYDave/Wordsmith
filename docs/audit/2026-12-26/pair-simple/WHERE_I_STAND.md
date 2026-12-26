@@ -14,6 +14,24 @@ Branch art/pair-simple, code as of 9b1cb9c6a. Switch `--newfights=pair` (or `--p
 - Far: 9.6 snap, 11.6 dive, 16.0 shot, 19.0 on his back, 21.9 wind, 23.8 he has him, 24.8 he swipes, 25.7 her beak is in his claw, 29.7 smash, 32.6 stabs, 35.2 stuck, 38.1 she drops him, 45.9 snap, 47.8 dive, 52.2 shot,
   54.8 on his back, 57.8 stabs, 60.3 stuck, 63.2 smash, 64.5 he falls, 67.3 three dives, 76.1 her beak is stuck, 76.7 she falls. (The last seconds after a hit run slower in the film than on the fight's clock.)
 
+## Wanted since the stills, and NOT yet in these two films (read only after they were made): first of all
+| wanted | how it stands in the code |
+|---|---|
+| at most four baskets, at the rim; in them cloth: two or three large folds, a sleeve over the edge, one blue or red piece; one flies apart whenever he shoots through | six (`yard.gd _set_up`), white lumps in them; they fly apart when hit |
+| her wings in every great move: both open and high before the stabs; folded like a spear in the dive, both snap open as the beak goes in; wild, they hardly close; seen from in front never still with shut wings longer than a second | dive: so. Stabs: nearly shut before the first two (`crane_moves.ts stabs`, open 0.12, 0.16), 0.62 before the third. Waiting: shut, and since she waits calmly she stands so for seconds: a slow half-open stretch is wanted there, not more flying |
+| where a blow landed: the same stones that trembled, pressed down, tilted, cracked, dark only in the gaps, a few large pieces thrown out | still a dark patch with pale squares (`_scar`) |
+| the wind has a shape: two or three curved fronts of dust and straw from her wings to him, the puddles shiver one after another, the washing goes up with it | straws and dust, the washing goes up; no fronts, no puddles |
+| the hero in the claw: the camera 15 of 100 closer, he hangs on the side turned to us, over the finger, his cyan edge whole, his legs kick, at every swipe the claw gives way a little | he lies between the fingers; the camera never goes closer than 1.0 (`_see`) |
+| no white star where the claw shuts: chips of stone and a spark or two | a star of rays (`burst.gd sparks`) |
+| she stands before hedge or paving, not before the cream sheets; the three sheets of the ring gone after his first two shots | she chooses so where she can (`_pale`); the sheets go only when something strikes them, one or two hang to the end |
+| dropped, he lands flat on his belly, legs splayed, bounces once, needs a good second to get up | so (`lobster_moves.ts crater`: flat for 1.5 s, up at 2.5) |
+| no nearly black lines round them or between their parts: counted with outlines.py, at most 8; a darker tone of the part's own instead (`parted`, src/art/parting.ts) | not counted, not done: both animals would be baked again |
+| the dead lie flat, a shade under the whole of them, no leg in the air | the shade is there; he lies on his back with his legs up, she with one wing up |
+| dust, spray, feathers drawn, no round puffs | drawn; to be looked at once more, large |
+| counted over a whole fight: how long each is out of the picture; all openings together 25 to 30 of 100 | not counted |
+
+After that the films are made anew: what follows here is for the new ones.
+
 ## What is next
 1. The three-word pages of both films (a picture every two seconds: `tools/two.py <film> <captions.txt> <out.jpg>`), and the page of each striking move at half its warning
    (`--only=pairsimple --what=halfway`). Whatever cannot be said in three words is mended first.
