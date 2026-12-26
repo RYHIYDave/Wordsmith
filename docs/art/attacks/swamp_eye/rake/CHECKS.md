@@ -38,3 +38,6 @@ hung flat and grey, no tooth on it. Now: the arm knocks it over and rolls it bef
 it up off the edge into his open mouth, and his jaws no longer go to before it is there; it stands across his mouth, broken in the middle, each end on the teeth of one of his halves (`held`, tools/eye6/jam6.py:
 rendered with him, so his teeth lie before it and its shade on him), shakes as he strains, and flies to pieces as his jaws go to through it. His eye's light no longer flashes over all the water as he shuts on it.
 The same for the ram and the mast, behind either end. The arms, their times, reach and harm are as they were, and so is the card.
+
+**The ram and the mast between his jaws** (25 December 2026, 23:50 Eastern; until then only the wagon had been looked at in the game): each filmed alone, raked in from (8, 4): they stand across his mouth from
+his teeth on one side to the other, his tongue before them, and break as his jaws shut. Nothing to mend.
