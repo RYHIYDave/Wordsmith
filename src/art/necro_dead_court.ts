@@ -2,8 +2,8 @@
 // a painter of their own that paints as the game's small skeletons are painted, without a dark line round anything (necro_court_paint.ts); nothing of the enemy's is changed. They belong to a hero, so they wear one step more.
 // WHO THEY ARE: the court of a cold queen, dead as long as she has reigned. WHERE: under her feet. WHAT OF: thin old bone; torn black cloth lined with wine; dull old silver;
 // and what is left of the dragon whose skull she wears: its ribs, talons, fangs and scales.
-//   a b c   THREE GUARDS TO CHOOSE FROM (26 December 2026): each tall and straight as at a queen's door, bare bones, one cloth at the hip, a sword of steel held low.
-//           a: a straight long sword in his right hand; b: an open iron helmet with a nose guard, a broad sword with one edge; c: longer and thinner, an iron circlet, both hands on a long slim sword
+//   a b c   THREE GUARDS TO CHOOSE FROM (26 December 2026): each tall and strong as at a queen's door, a sword of steel held low.
+//           a: bare bones, two torn strips, a straight long sword; b: a barbute, an old breastplate, a broad sword; c: longer, a court coat of her own cloth, both hands on a long slim sword
 //   blade   (the first, not kept) a curved sword cut out of a dragon's rib, held low; one shoulder under scales, half a black cape hanging from it
 //   claws   the quick one, low on bent legs, a talon bound to each hand; strips of black cloth from the hips; an iron collar
 //   spear   a long spear with a fang for a point, its foot on the floor; a hood fallen back; one large scale with a silver rim for a shield
@@ -36,7 +36,7 @@ const f3 = (F: Fr): F3 => [F.x, F.y, F.z];
 
 // --- WHAT THEY ARE MADE OF: seven places from shade to light, the bone in seven tones, all else in four or five: one stuff, one calm piece. NOTHING IS BLACK: the darkest of any is about 40 of 255 and lies
 // in hollows; the colour turns as it darkens (bone: cream, warm grey, violet grey) ---------------------------------------------------------------------
-export const enum C { Bone, Dragon, Cloth, Wine, Silver, Scale, Cord, Iron, Void, Light, Lit, Horn, Wood, Air, Night, Steel, Robe, Mail }
+export const enum C { Bone, Dragon, Cloth, Wine, Silver, Scale, Cord, Iron, Void, Light, Lit, Horn, Wood, Air, Night, Steel, Robe, Plate, Rust }
 const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
 const ramp = (...s: string[]): [number, number, number][] => s.map(rgb);
 const four = (a: string, b: string, c: string, d: string): [number, number, number][] => ramp(a, a, b, b, c, c, d);
@@ -58,7 +58,8 @@ export const COURT_RAMPS = [
   /* night: the cloth again, where no fire of his own shall light it */ ramp('#2e2545', '#2e2545', '#3f345c', '#3f345c', '#574a78', '#7c6f9c', '#7c6f9c'),
   /* steel: cold blue grey, its edge nearly white */ ramp('#34435f', '#46597a', '#5d7596', '#7f9ab6', '#a9c2d6', '#d8eaf4', '#ffffff'),
   /* robe: the violet grey of her own robe */ ramp('#38365e', '#38365e', '#4b4874', '#4b4874', '#68668e', '#8886ac', '#8886ac'),
-  /* mail: rings of dark blue grey */ ramp('#28344e', '#34435f', '#34435f', '#4a5c7c', '#4a5c7c', '#6c82a0', '#94a9c0'),
+  /* plate: old dark steel, three calm tones and one of light */ ramp('#2f3b55', '#2f3b55', '#455673', '#455673', '#627696', '#8c9fbb', '#bccad9'),
+  /* rust   */ four('#53303a', '#7a443c', '#a16044', '#c48657'),
 ];
 /** Every colour of theirs in one list: 0 nothing, 1 not used (there is no seam), 2 the friend's edge of light, then the stuffs, seven by seven. */
 export const COURT_PALETTE: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [43, 35, 73, 255], [34, 208, 224, 165], ...COURT_RAMPS.flatMap((r) => r.map((c) => [c[0], c[1], c[2], 255] as const))];
@@ -82,9 +83,10 @@ export const COURT_LOOK: Look = {
     /* night  */ { base: 0.2, gain: 0.56 },
     /* steel  */ { base: 0.27, gain: 0.36, shine: 0.14, edge: 0.08 },
     /* robe   */ { base: 0.3, gain: 0.46 },
-    /* mail   */ { base: 0.22, gain: 0.56, shine: 0.1 },
+    /* plate  */ { base: 0.2, gain: 0.52, shine: 0.16, edge: 0.12 },
+    /* rust   */ { base: 0.26, gain: 0.5 },
   ],
-  ink: 1, rim: 2, voids: [C.Void], ember: C.Lit, unlit: [C.Void, C.Light, C.Air, C.Night, C.Steel, C.Robe, C.Mail],
+  ink: 1, rim: 2, voids: [C.Void], ember: C.Lit, unlit: [C.Void, C.Light, C.Air, C.Night, C.Steel, C.Robe, C.Plate, C.Rust],
   index: (m, t) => FIRST + m * 7 + t,
 };
 
@@ -105,18 +107,11 @@ function longBone(o: Figure, s: number, a: V3, b: V3, r: number, ka = 1.6, kb = 
 export interface Face { glow: number; /** he holds his head up: between jaw and collarbones one sees the bones of his neck, not the dark of a throat */ up?: boolean; stained?: number; /** how much larger than a man's (its places are the frame's own) */ k?: number }
 /** A SKULL'S SHAPE, ring on ring from the crown to the teeth: how high; how far it goes ahead and behind; half its breadth, and how far ahead that is; how square its front is. */
 const SKULL: readonly (readonly [z: number, front: number, back: number, half: number, mid: number, square: number])[] = [
-  [12.0, -0.6, -0.7, 0.05, -0.65, 1], [11.88, 1.2, -2.5, 1.75, -0.65, 1], [11.5, 2.6, -3.9, 3.2, -0.65, 1], [10.9, 3.8, -5.0, 4.4, -0.7, 1], [10.1, 4.85, -5.9, 5.35, -0.8, 1], [9.1, 5.7, -6.5, 6.0, -0.9, 1], [8.2, 6.3, -6.8, 6.3, -1.0, 0.96], [7.4, 6.85, -6.85, 6.25, -0.9, 0.88],
-  [6.7, 6.85, -6.75, 5.95, -0.5, 0.82], [5.9, 6.3, -6.5, 5.5, 0.3, 0.8], [4.8, 6.35, -6.0, 5.1, 1.0, 0.8], [3.6, 6.7, -4.9, 4.8, 1.8, 0.8], [2.4, 6.6, -3.0, 3.95, 2.7, 0.85], [1.1, 6.5, 0.0, 3.0, 3.3, 0.88], [-0.3, 6.2, 1.6, 2.7, 3.6, 0.9], [-0.9, 5.4, 2.2, 2.2, 3.7, 0.95],
+  [10.75, -0.2, -0.3, 0.05, -0.25, 1], [10.64, 1.3, -1.8, 1.55, -0.25, 1], [10.3, 2.6, -2.9, 2.85, -0.2, 1], [9.75, 3.8, -3.85, 3.85, -0.2, 1], [9.05, 4.85, -4.5, 4.6, -0.2, 1], [8.35, 5.6, -4.95, 5.1, -0.2, 0.95], [7.6, 6.6, -5.15, 5.25, -0.2, 0.84], [7.1, 7.0, -5.2, 5.2, -0.1, 0.8],
+  [6.6, 6.7, -5.2, 4.9, 0.0, 0.82], [5.9, 6.25, -5.2, 4.6, 0.5, 0.8], [4.8, 6.35, -5.0, 4.6, 1.1, 0.8], [3.6, 6.7, -4.3, 4.65, 1.8, 0.8], [2.4, 6.6, -3.0, 3.95, 2.7, 0.85], [1.1, 6.5, 0.0, 3.0, 3.3, 0.88], [-0.3, 6.2, 1.6, 2.7, 3.6, 0.9], [-0.9, 5.4, 2.2, 2.2, 3.7, 0.95],
 ];
-/** A place on the skull's skin: `a` round it (degrees, 0 ahead, his left positive), `z` up, `lift` off it. */
-function onSkull(S: Fr, a: number, z: number, lift = 0): V3 {
-  let i = 0;
-  while (i < SKULL.length - 2 && SKULL[i + 1][0] > z) i++;
-  const k = clamp((SKULL[i][0] - z) / (SKULL[i][0] - SKULL[i + 1][0])), m = SKULL[i].map((q, j) => q + (SKULL[i + 1][j] - q) * k), c = Math.cos(a * D), n = Math.sin(a * D), e = c > 0 ? m[5] : 1;
-  return at(S, [m[4] + Math.sign(c) * Math.abs(c) ** e * (c > 0 ? m[1] - m[4] + lift : m[4] - m[2] + lift), Math.sign(n) * Math.abs(n) ** e * (m[3] + lift), z]);
-}
 /** Dots of a row of teeth: a dark one between two light, every second dot of the picture, whichever way he is turned. */
-function teeth(o: Court, s: number, v: number, at0: (k: number) => V3, n: (k: number) => V3, dark: number, shift = 0): void {
+function teeth(o: Court, s: number, v: number, at0: (k: number) => V3, n: (k: number) => V3, dark: number, shift = 0, on?: number): void {
   const S = SIDES[v];
   let last = -99;
   for (let i = 0; i <= 60; i++) {
@@ -125,7 +120,7 @@ function teeth(o: Court, s: number, v: number, at0: (k: number) => V3, n: (k: nu
     const x = Math.round((p[0] * S.f[0] + p[1] * S.l[0]) * 1.1547 * o.size - 0.5);
     if (x === last || (((x + shift) % 2) + 2) % 2) continue;
     last = x;
-    o.mark(s, p, C.Bone, dark, { n: nn, through: 1.5 });
+    o.mark(s, p, C.Bone, dark, { n: nn, through: 1.5, on });
   }
 }
 function skull(o: Court, S: Fr, J: Fr, H: Face): void {
@@ -140,11 +135,11 @@ function skull(o: Court, S: Fr, J: Fr, H: Face): void {
     const A = Math.abs(a);
     // (the pits: their upper edge falls toward the nose; the nose)
     const up = 7.0, lo = 2.7, mid = (up + lo) / 2;
-    if ((Math.abs(A - 32) / 21) ** 3 + (Math.abs(z - mid) / ((up - lo) / 2)) ** 3 < 1) return { m: C.Void, tone: 0 };
+    if ((Math.abs(A - 32) / 21) ** 3 + (Math.abs(z - mid) / ((up - lo) / 2)) ** 3 < 1) return z > lo + 1.15 ? { m: C.Void, tone: 0 } : { tone: 0 };
     if (z > 1.35 && z < 3.4 && A < 8.6 * (1 - (z - 1.35) / 3) && (A > 1.4 || z > 2.1)) return { m: C.Void, tone: 0 };
-    // (the hollow of the temple; the ridge over the eyes; old stains)
-    if (A > 52 && A < 88 && z > 4.6 && z < 7.6) return { dk: -0.1 };
-    if (z > 6.5 && z < 7.6 && A < 48) return { dk: 0.1 };
+    // (the brow: a level ridge over both pits; the hollow of the temple)
+    if (z > 6.9 && z < 7.9 && A < 54) return { dk: 0.07 };
+    if (A > 55 && A < 94 && z > 4.4 && z < 8.2) return { dk: -0.15 };
     return null;
   } });
   o.net(bone, [...SKULL].reverse().map((_, i) => Array.from({ length: N + 1 }, (_2, j) => skin(-180 + (360 * j) / N, SKULL.length - 1 - i))), (i, j) => [-180 + (360 * j) / N, SKULL[SKULL.length - 1 - i][0]], { closed: true });
@@ -167,7 +162,7 @@ function skull(o: Court, S: Fr, J: Fr, H: Face): void {
   const gap = o.piece(C.Void, 'mouth', {});
   o.lump(gap, P(2.6, 0, -1.9), f3(S), R([2.9, 2.5, 1.9]) as unknown as V3, { nu: 14, nv: 8 });
   const jw = o.piece(C.Bone, 'jaw', { dk: 0.09 });
-  o.tube(jw, [Q(-1.4, 4.2, 1.2), Q(-1.3, 4.1, -1.6), Q(-0.1, 3.7, -3.6), Q(2.3, 2.7, -4.5), Q(4.2, 1.4, -4.9), Q(4.7, 0, -5.0), Q(4.2, -1.4, -4.9), Q(2.3, -2.7, -4.5), Q(-0.1, -3.7, -3.6), Q(-1.3, -4.1, -1.6), Q(-1.4, -4.2, 1.2)], R([0.5, 0.75, 0.95, 1.0, 1.15, 1.25, 1.15, 1.0, 0.95, 0.75, 0.5]));
+  o.tube(jw, [Q(-1.4, 4.4, 1.2), Q(-1.4, 4.45, -1.7), Q(-0.2, 4.1, -3.9), Q(2.3, 3.0, -4.8), Q(4.3, 1.6, -5.2), Q(4.9, 0, -5.3), Q(4.3, -1.6, -5.2), Q(2.3, -3.0, -4.8), Q(-0.2, -4.1, -3.9), Q(-1.4, -4.45, -1.7), Q(-1.4, -4.4, 1.2)], R([0.55, 0.85, 1.1, 1.15, 1.35, 1.45, 1.35, 1.15, 1.1, 0.85, 0.55]));
   // (four teeth of its own, standing up out of it into the dark)
   for (const q of [-1.35, -0.45, 0.45, 1.35]) { const tn = norm(add(J.x, mul(J.y, q * 0.34))), c = Q(5.1 - 0.3 * q * q, q * 1.7, -3.9), t0 = o.piece(C.Bone, 'jaw', { dk: 0.2, bold: 1.7 }); o.tube(t0, [add(c, mul(tn, 0.2)), add(add(c, mul(norm(J.z), 1.5)), mul(tn, 0.35))], R([0.5, 0.4]), { n: 6 }); }
   if (H.up) return;
@@ -445,24 +440,24 @@ function ribSword(o: Figure, h: V3, p: V3, e: V3): void {
 }
 
 /** A SWORD OF STEEL: `h` where the hand holds it, `p` the way to its point, `e` the way its (first) edge looks. Cold blue grey, its edge nearly white; a plain bar of a guard across it, a dark grip, a round pommel. */
-export interface Sword { /** from the guard to the point */ long: number; /** half its breadth at the guard, and where it is broadest */ half: number; broad?: number; /** the grip, from guard to pommel */ grip: number; /** half the bar across */ guard: number; /** one edge only, and a back */ one?: boolean }
+export interface Sword { /** from the guard to the point */ long: number; /** half its breadth at the guard, and where it is broadest */ half: number; broad?: number; /** the grip, from guard to pommel */ grip: number; /** half the bar across */ guard: number; /** a shallow groove down its middle; nicks in its first edge: how far along (0 to 1), how deep */ groove?: boolean; nicks?: readonly (readonly [number, number])[] }
 function steel(o: Figure, h: V3, p: V3, e: V3, B: Sword): void {
   const t = cross(p, e), G = 3.0, L = B.long, at0 = (u: number, w: number, k: number): V3 => add(add(h, mul(p, G + u)), add(mul(e, w), mul(t, k)));
   o.part = 'sword';
   const N = 20, rows: V3[][] = [], us: number[] = [];
-  // (round it: 0 the edge, then the one flat, the back or the other edge, the other flat)
-  const SEC: readonly (readonly [number, number])[] = B.one ? [[1, 0], [0.45, 0.8], [-1, 0.95], [-1, -0.95], [0.45, -0.8]] : [[1, 0], [0.42, 0.9], [-0.42, 0.9], [-1, 0], [-0.42, -0.9], [0.42, -0.9]];
+  // (round it: 0 the edge, then the one flat, the other edge, the other flat)
+  const SEC: readonly (readonly [number, number])[] = [[1, 0], [0.42, 0.9], [-0.42, 0.9], [-1, 0], [-0.42, -0.9], [0.42, -0.9]];
   for (let i = 0; i <= N; i++) {
-    const k = i / N, u = L * k, th = 0.95 * (1 - 0.45 * k);
-    // (two edges: hardly narrower to the last fifth, then a clean point; one edge: broader and broader, then the edge runs round to the back)
-    const w = B.one ? B.half + ((B.broad ?? B.half) - B.half) * step(0.05, 0.74, k) : B.half * (1 - 0.22 * k), cut = k > 0.8 ? (k - 0.8) / 0.2 : 0, a = B.one ? w * (1 - 2 * cut ** 1.7) : w * (1 - cut ** (B.half < 1.7 ? 3.4 : 2.2)), b = B.one ? w : a;
+    // (its edges run straight to the last fifth, then a clean point)
+    const k = i / N, u = L * k, th = 0.95 * (1 - 0.45 * k), w = B.half * (1 - (B.groove ? 0.04 : 0.22) * k), cut = k > 0.8 ? (k - 0.8) / 0.2 : 0, a = w * (1 - cut ** (B.half < 1.7 ? 3.4 : B.groove ? 1.35 : 2.2));
     us.push(u);
-    rows.push([...SEC, SEC[0]].map(([x, z]) => at0(u, x > 0 ? x * a : x * b, z * th * (1 - (B.half < 1.7 ? 0.3 : 0.7) * cut))));
+    rows.push([...SEC, SEC[0]].map(([x, z]) => at0(u, x * a, z * th * (1 - (B.half < 1.7 ? 0.3 : 0.7) * cut))));
   }
   const s = o.piece(C.Steel, 'steel', { bold: 1.3, dk: 0.02, paint: (u, v) => {
-    const q = Math.round(v * SEC.length * 100) / 100;
-    if (B.one) return q < 0.98 || q > 4.02 ? { dk: 0.3 } : q > 2 && q < 3 ? { dk: -0.18 } : { dk: u < 1.2 ? -0.1 : 0 };
-    return q < 0.98 || q > 5.02 ? { dk: 0.3 } : q > 2.02 && q < 3.98 ? { dk: -0.12 } : { dk: u < 1.2 ? -0.1 : 0 };
+    const q = v * 6, edge = q < 1 || q > 5, mid = (q > 1 && q < 2) || (q > 4 && q < 5), off = q < 1 ? q : q > 5 ? 6 - q : 1;
+    for (const [k, d] of B.nicks ?? []) if (edge && off < d * (1 - Math.abs(u - k * L) / 1.7)) return { gone: true };
+    if (mid && B.groove && u > 0.6 && u < L * 0.72 && Math.abs((q < 3 ? q : q - 3) - 1.5) < 0.3) return { dk: -0.26 };
+    return edge ? { dk: 0.3 } : !mid ? { dk: -0.12 } : { dk: u < 1.2 ? -0.1 : 0 };
   } });
   o.net(s, rows, (i, j) => [us[i], j / SEC.length], { flat: true });
   const bar = o.piece(C.Steel, 'guard', { bold: 1.5, dk: -0.06 });
@@ -472,15 +467,6 @@ function steel(o: Figure, h: V3, p: V3, e: V3, B: Sword): void {
   const pm = o.piece(C.Steel, 'pommel', { bold: 1.2, dk: -0.08 });
   o.lump(pm, at0(-B.grip - 0.9, 0, 0), [e, p, t], [1.35, 1.1, 1.25], { nu: 12, nv: 8 });
 }
-/** Where a place of a net laid with (u, v) = (column, row) is: on the very flat it is painted on. */
-const onNet = (rows: readonly (readonly V3[])[], u: number, v: number): V3 => {
-  const i = clamp(Math.floor(v), 0, rows.length - 2), j = clamp(Math.floor(u), 0, rows[0].length - 2), fu = u - j, fv = v - i, a = rows[i][j], b = rows[i][j + 1], c = rows[i + 1][j + 1], d = rows[i + 1][j];
-  return fu >= fv ? add(a, add(mul(sub(b, a), fu), mul(sub(c, b), fv))) : add(a, add(mul(sub(d, a), fv), mul(sub(c, d), fu)));
-};
-/** Where the eye is, in his own ways. */
-const eyeOf = (o: Court): V3 => { const S = SIDES[o.view]; return [S.f[1] * 0.866, S.l[1] * 0.866, 0.5]; };
-/** The dot of the picture a place falls on, counted from the floor's point under him. */
-const dotOf = (o: Court, p: V3): [number, number] => { const S = SIDES[o.view]; return [Math.floor((p[0] * S.f[0] + p[1] * S.l[0]) * 1.1547 * o.size), Math.floor(((p[0] * S.f[1] + p[1] * S.l[1]) * 0.57735 - p[2]) * o.size)]; };
 /** TWO TORN STRIPS of her cloth from a cord that lies on his hip bones, one before and one behind, to below the knee; uneven, one corner of each longer. At his sides one sees hip bone and thigh. */
 function tornStrips(o: Court, Pf: Fr, wind: V3, long: readonly [number, number], wide = 3.1): void {
   const P = (a: number, b: number, c: number): V3 => at(Pf, [a, b, c]), up: V3 = [0, 0, 1];
@@ -499,40 +485,85 @@ function tornStrips(o: Court, Pf: Fr, wind: V3, long: readonly [number, number],
     o.net(s, rows, (i, j) => [j, i]);
   }
 }
-/** THE REST OF A MAIL SHIRT: one garment, hung from both shoulders over the ribs down to the hips, with short sleeves; torn open from the belly round to his left side, so that ribs and backbone show; ragged at its hem.
- * Its rings are laid on whole dots of the picture: every second dot of every second row two tones darker, the rows shifted. */
-function mailShirt(o: Court, F: Places, wide: number): void {
-  const Ch = F.chest, N = 56;
-  // (from the hem up: how high on his chest; how far before and behind him; half its breadth)
-  const RW: readonly (readonly [z: number, front: number, back: number, half: number])[] = [[-14.4, 6.5, 6.6, 8.8], [-10.8, 6.2, 6.4, 8.4], [-7.4, 5.9, 6.2, 8.0], [-4.2, 5.8, 6.2, 8.0], [-1.0, 5.8, 6.3, 8.4], [2.4, 6.0, 6.5, 9.2], [5.8, 6.3, 6.7, 10.2], [8.8, 6.3, 6.8, 11.2], [11.0, 6.2, 6.8, 12.8], [12.9, 6.0, 6.6, wide + 1.7], [14.4, 5.4, 6.1, wide + 0.3], [15.3, 4.4, 5.1, wide * 0.64], [15.8, 3.5, 4.1, 4.9]];
-  const rows = RW.map(([z, fr, bk, hf]) => Array.from({ length: N + 1 }, (_, j) => { const a = (-180 + (360 * j) / N) * D, c = Math.cos(a), hang = clamp((2 - z) / 14); return at(Ch, [(c > 0 ? c * fr : -(Math.abs(c) ** 0.72) * bk) + 0.35 * hang * Math.cos(a * 6), Math.sin(a) * hf + 0.3 * hang * Math.sin(a * 5), z]); }));
-  const zOf = (i: number): number => { const q = clamp(Math.floor(i), 0, RW.length - 2); return RW[q][0] + (RW[q + 1][0] - RW[q][0]) * (i - q); };
-  const gone = (j: number, i: number): boolean => {
-    const a = -180 + (360 * j) / N, z = zOf(i), rough = noise(a * 0.09 + 20, z * 0.55 + 9, 31) - 0.5;
-    if (z < -11.0 + 2.8 * noise(a * 0.045 + 7, 3, 12) - 2.2 * Math.abs(Math.sin(a * 0.09))) return true;
-    // (the tear: from under his breastbone slantwise round to his left side, and there down to the hem)
-    const m = 1.6 - 0.05 * (a - 10), high = a < 14 ? 7.6 * Math.max(0, 1 - ((14 - a) / 34) ** 2) : 7.6 - 0.03 * (a - 14);
-    if (a > -20 && a < 96 && Math.abs(z - m) < high + 2.4 * rough) return true;
-    return z < 0 && Math.abs(a - 82 + rough * 14) < 15 - 0.6 * z;
-  };
-  o.part = 'mail';
-  const s = o.piece(C.Mail, 'mail', { inside: C.Mail, insideDk: -0.3, paint: (j, i) => (gone(j, i) ? { gone: true } : null) });
-  o.net(s, rows, (i, j) => [j, i], { closed: true });
-  const had = new Set<string>(), ring = (piece: number, p: V3, n: V3): void => { const [X, Y] = dotOf(o, p), key = `${X},${Y},${Math.round(dot(p, eyeOf(o)))}`; if ((X & 1) !== 0 || ((Y + ((X >> 1) & 1)) & 1) !== 0 || had.has(key)) return; had.add(key); o.mark(piece, p, C.Mail, -2, { n, through: 1.2, on: C.Mail }); };
-  for (let i = 0; i < (RW.length - 1) * 8; i++) for (let j = 0; j < N * 4; j++) {
-    const u = (j + 0.5) / 4, v = (i + 0.5) / 8, a = (-180 + (360 * u) / N) * D;
-    const n = norm(add(add(mul(Ch.x, Math.cos(a) * 1.3), mul(Ch.y, Math.sin(a))), mul(Ch.z, v > 9 ? 1.2 : 0)));
-    if (!gone(u, v) && dot(n, eyeOf(o)) > 0.05) ring(s, onNet(rows, u, v), n);
+/** THE BARBUTE: one piece of old dark steel, drawn down over the cheeks to the jaw; a low ridge from brow to nape is all that is on it. Its opening is a T: in the dark of it the two lights, and in the slit below them his teeth.
+ * A dent over his left brow, two nicks in the edge. */
+function barbute(o: Court, S: Fr, J: Fr, glow: number): void {
+  const P = (a: number, b: number, c: number): V3 => at(S, [a, b, c]), N = 90;
+  // (what is in it: the dark, the lights, two rows of teeth, the chin under it)
+  o.part = 'skull';
+  const dark = o.piece(C.Void, 'skull', {});
+  o.lump(dark, P(1.0, 0, 1.6), f3(S), [6.0, 5.2, 7.6], { nu: 24, nv: 14 });
+  // (the far one a little nearer to the middle, so that from either side one sees both in the opening)
+  const V = SIDES[o.view], far = (y: number): boolean => y * (S.y[0] * V.f[1] + S.y[1] * V.l[1]) < -0.2;
+  if (glow > 0.05) for (const y of [1, -1]) {
+    const n = norm(add(S.x, mul(S.y, y * 0.45))), p = far(y) ? P(7.0, y * 1.75, 4.7) : P(6.5, y * 2.8, 4.7);
+    o.mark(dark, p, C.Light, glow > 0.5 ? 3 : 1, { n, w: 2, h: 1, eye: 3, through: 2.6, on: C.Void });
+    if (glow > 0.5) o.mark(dark, add(p, mul(S.y, -y * 0.45)), C.Light, 5, { n, through: 2.8, on: C.Void });
   }
-  for (const n of ['L', 'R'] as const) {
-    const A = F[`arm${n}`], y = n === 'L' ? 1 : -1, end = (g: number): number => 6.4 - 1.6 * Math.abs(Math.sin(g * 9 + y)), sl = o.piece(C.Mail, 'mail', { inside: C.Mail, insideDk: -0.3, paint: (u, v) => (u > end(v) + 1.2 ? { gone: true } : null) });
-    const R = (z: number): number => (z < -1 ? 1.6 + (z + 2.6) * 0.75 : z < 1 ? 2.8 : 2.75);
-    o.tube(sl, [-2.6, -1.4, 0, 1, 4, 7.4].map((z) => at(A, [0, 0, z])), [-2.6, -1.4, 0, 1, 4, 7.4].map(R), { n: 14, caps: false });
-    for (let i = 0; i < 60; i++) for (let j = 0; j < 72; j++) { const z = -2 + (i / 60) * 8, a = (j / 72) * TAU, d = add(mul(A.x, Math.cos(a)), mul(A.y, Math.sin(a))); if (dot(d, eyeOf(o)) > 0.05 && z < end(0.5) - 1) ring(sl, add(at(A, [0, 0, z]), mul(d, R(z))), d); }
+  for (const [z, x, tone, shift] of [[0.0, 6.9, 6, 0], [-0.95, 6.9, 5, 0], [-2.9, 6.7, 5, 1]] as const) teeth(o, dark, o.view, (k) => P(x - 0.7 * (2 * k - 1) ** 2, (2 * k - 1) * 2.7, z), () => S.x, tone, shift, C.Void);
+  o.part = 'jaw';
+  const chin = o.piece(C.Bone, 'jaw', { dk: 0.06 });
+  o.tube(chin, [at(J, [1.6, 3.0, -4.9]), at(J, [3.8, 1.7, -5.5]), at(J, [4.6, 0, -5.7]), at(J, [3.8, -1.7, -5.5]), at(J, [1.6, -3.0, -4.9])], [1.1, 1.35, 1.45, 1.35, 1.1]);
+  // (from the jaw up: how high; how far ahead and behind; half its breadth)
+  const RB: readonly (readonly [z: number, front: number, back: number, half: number])[] = [[-6.2, 7.2, -4.6, 5.3], [-4.2, 7.5, -4.7, 5.6], [-2.0, 7.7, -4.9, 5.8], [0.4, 7.8, -5.2, 5.95], [2.8, 7.75, -5.5, 6.05], [5.2, 7.5, -5.7, 6.0], [6.8, 7.2, -5.65, 5.8], [8.0, 6.5, -5.35, 5.35], [8.95, 5.5, -4.8, 4.7], [9.7, 4.3, -4.0, 3.75], [10.2, 3.0, -2.9, 2.65], [10.5, 1.5, -1.7, 1.4], [10.6, 0.0, -0.3, 0.05]];
+  const point = (deg: number, i: number): V3 => {
+    const q = clamp(Math.floor(i), 0, RB.length - 2), t = i - q, m = RB[q].map((v, j) => v + (RB[q + 1][j] - v) * t), a = deg * D, c = Math.cos(a), y = Math.sin(a) * m[3];
+    // (the ridge: a crease along the middle, on the crown upward, before and behind outward; the dent)
+    const crease = 1.1 * Math.max(0, 1 - Math.abs(y) / 2.0), w = step(7.2, 9.8, m[0]), dent = 1.2 * Math.max(0, 1 - Math.hypot((deg - 46) / 20, (m[0] - 8.5) / 1.6)) ** 1.4;
+    return P((c > 0 ? c ** 0.9 * m[1] : Math.abs(c) ** 0.9 * m[2]) * (1 - dent / 8) + Math.sign(c) * crease * (1 - w), y * (1 - dent / 7), m[0] + crease * w - dent * 0.35);
+  };
+  const zOf = (i: number): number => { const q = clamp(Math.floor(i), 0, RB.length - 2); return RB[q][0] + (RB[q + 1][0] - RB[q][0]) * (i - q); };
+  const open = (deg: number, z: number): boolean => {
+    const A = Math.abs(deg);
+    // (its lower edge: a point beside the slit, up over the hinge of the jaw, down a little over the nape)
+    if (z < (A < 30 ? -5.9 : A < 100 ? -5.9 + 5.9 * ((A - 30) / 70) ** 0.8 : -0.6 * ((A - 100) / 80))) return true;
+    // (the T, its ends rounded; a nick in the left cheek's edge, another over the right eye)
+    const nick = Math.max(0, 1 - Math.abs(z + 1.6) / 1.0) * (deg > 0 ? 8 : 0), nick2 = Math.max(0, 1 - Math.abs(deg + 28) / 7) * 1.1;
+    if (z > 2.9 && z < 6.6 + nick2 && A < 58 - 10 * Math.max(0, Math.abs(z - 4.75) - 0.9)) return true;
+    return z <= 3.4 && A < 19 + nick;
+  };
+  // (a round thing of his head: the painter takes nubs off it)
+  o.part = 'skull';
+  const s = o.piece(C.Plate, 'helm', { inside: C.Plate, insideDk: -0.3, bold: 1.1, paint: (deg, i, back) => { const z = zOf(i); return open(deg, z) ? { gone: true } : !back && Math.abs(deg) < 70 && (open(deg - Math.sign(deg) * 6, z) || open(deg, z - 0.9)) ? { dk: 0.15 } : null; } });
+  o.net(s, RB.map((_, i) => Array.from({ length: N + 1 }, (_2, j) => point(-180 + (360 * j) / N, i))), (i, j) => [-180 + (360 * j) / N, i], { closed: true });
+}
+/** THE BREASTPLATE: old dark steel over his ribs, a back plate behind, held by two straps across his shoulders. It ends at the lowest rib: under it the bare backbone and the hip bones. A hole punched through it, its lip bent out: two ribs in it.
+ * Rust in the lower corner. */
+function breastplate(o: Court, Ch: Fr): void {
+  const N = 64, R = 34, K = (a: number, b: number, c: number): V3 => at(Ch, [a, b, c]);
+  const FRONT: readonly (readonly [z: number, deep: number, half: number])[] = [[-0.8, 7.6, 9.2], [0.3, 7.2, 8.8], [1.0, 6.2, 7.8], [3.0, 6.7, 8.8], [6.2, 7.5, 10.4], [9.2, 7.6, 11.6], [11.6, 6.8, 11.8], [13.2, 5.6, 11.3], [14.4, 4.5, 10.2]], BACK: typeof FRONT = [[-0.8, 7.0, 9.2], [0.3, 6.7, 8.8], [1.0, 5.9, 7.9], [3.0, 6.5, 8.9], [6.2, 7.5, 10.5], [9.2, 8.0, 11.7], [11.6, 7.6, 11.9], [13.2, 6.5, 11.3], [14.4, 5.4, 10.2]];
+  const row = (T: typeof FRONT, z: number): [number, number] => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < z) i++; const k = clamp((z - T[i][0]) / (T[i + 1][0] - T[i][0])); return [T[i][1] + (T[i + 1][1] - T[i][1]) * k, T[i][2] + (T[i + 1][2] - T[i][2]) * k]; };
+  const HA = 40, HZ = 8.9, hole = (a: number, z: number): [d: number, g: number] => { const dx = (a - HA) * D * 8.2, dz = z - HZ, g = Math.atan2(dz, dx); return [Math.hypot(dx, dz) - (2.9 + 0.6 * Math.cos(3 * g + 1.1) + 0.35 * Math.cos(5 * g)), g]; };
+  o.part = 'cage';
+  for (const f of [1, -1]) {
+    const T = f > 0 ? FRONT : BACK, z0 = T[0][0], z1 = T[T.length - 1][0], A0 = f > 0 ? -86 : 98, A1 = f > 0 ? 86 : 262;
+    const zOf = (i: number): number => z0 + ((z1 - z0) * i) / R, aOf = (j: number): number => A0 + ((A1 - A0) * j) / N;
+    const rows = Array.from({ length: R + 1 }, (_, i) => Array.from({ length: N + 1 }, (_2, j) => {
+      const z = zOf(i), deg = aOf(j), a = deg * D, c = Math.cos(a), [dp, hf] = row(T, z), y = Math.sin(a) * hf, keel = f > 0 ? 1.5 * Math.max(0, 1 - Math.abs(y) / 6.5) * (z > 0.6 ? 1 : 0.7) : 0, d = hole(deg, z)[0], lip = f > 0 && d > 0 && d < 1.5 ? 1.0 * (1 - d / 1.5) : 0;
+      return K((c > 0 ? Math.abs(c) ** 0.86 : -(Math.abs(c) ** 0.72)) * (dp + lip) + keel, y + Math.sin(a) * lip, z);
+    }));
+    const s = o.piece(C.Plate, `plate${f}`, { inside: C.Plate, insideDk: -0.32, paint: (j, i, back) => {
+      const deg = aOf(j), z = zOf(i), A = f > 0 ? Math.abs(deg) : Math.abs(180 - deg);
+      // (its upper edge: scooped at the throat, highest where the straps are, cut out for the arms; its lower: up a little in the middle)
+      const top = A < 24 ? 12.9 + 1.2 * (A / 24) ** 2 : A < 50 ? 14.1 : 14.1 - 3.0 * ((A - 50) / 36) ** 1.5, low = -0.8;
+      if (z > top || z < low) return { gone: true };
+      if (f > 0) {
+        const [d, g] = hole(deg, z);
+        if (d < 0) return { gone: true };
+        if (!back && d < 1.2) return { dk: 0.2 * Math.cos(g + 0.9) + 0.04 };
+        if (!back && (deg - 50) / 30 + (4.8 - z) / 3.6 + 1.1 * (noise(deg * 0.16, z * 0.9, 17) - 0.5) > 0.95) return { m: C.Rust };
+      }
+      return !back && (z > top - 0.9 || z < 0.5) ? { dk: 0.14 } : z < 1.3 ? { dk: -0.12 } : null;
+    } });
+    o.net(s, rows, (i, j) => [j, i]);
+  }
+  for (const y of [1, -1]) {
+    const st = o.piece(C.Cord, `strap${y}`, { dk: -0.04, bold: 1.3 });
+    o.tube(st, [K(5.6, y * 6.2, 12.4), K(4.8, y * 6.6, 14.2), K(2.4, y * 6.9, 15.4), K(-1.2, y * 7.0, 15.8), K(-4.6, y * 6.8, 15.1), K(-6.2, y * 6.4, 13.8), K(-6.9, y * 6.2, 12.2)], [1.0, 1.15, 1.2, 1.2, 1.2, 1.15, 1.0], { n: 8 });
   }
 }
 /** THE LONG COURT COAT of her own cloth, lined with wine: over both shoulders, no sleeves; open before him from the throat down; close at the waist, wide at the hem, split behind; down to the calves, its hem in long torn points;
- * a high collar that stands behind the skull. */
+ * a low collar close round the neck. */
 function courtCoat(o: Court, F: Places, wide: number, long: number, wind: V3): void {
   const Ch = F.chest, down: V3 = [0, 0, -1];
   // (from the waist up: how high on his chest; how far before and behind; half its breadth; where its front edge is, degrees round from straight ahead)
@@ -551,40 +582,19 @@ function courtCoat(o: Court, F: Places, wide: number, long: number, wind: V3): v
     for (const [z, fr, bk, hf, edge] of UP) { ks.push(0); rows.push(Array.from({ length: U + 1 }, (_, j) => { const u = y > 0 ? j / U : 1 - j / U, a = place(u, edge, z < 4 ? 1 : 0), c = Math.cos(a); return at(Ch, [c > 0 ? c * fr : -(Math.abs(c) ** 0.72) * bk, y * Math.sin(a) * hf, z]); })); }
     // (the points of its hem: three and a half a side, each of its own length; the first begins at the front edge)
     const end = (u: number): number => { const q = u * 3.5 + 0.5, n = Math.floor(q), t = q - n; return 0.6 + (0.26 + 0.14 * hash(n, y + 3)) * Math.min(1, 1.7 * (1 - Math.abs(2 * t - 1))); };
-    const s = o.piece(C.Robe, `coat${y}`, { inside: C.Wine, insideDk: -0.02, paint: (j, i, back) => {
+    const s = o.piece(C.Robe, `coat${y}`, { inside: C.Wine, insideDk: -0.46, paint: (j, i, back) => {
       const u = y > 0 ? j / U : 1 - j / U, q = clamp(Math.floor(i), 0, ks.length - 2), k = ks[q] + (ks[q + 1] - ks[q]) * (i - q);
       if (k > end(u)) return { gone: true };
-      // (its front edge turned back: the wine of the lining, a narrow band all the way down)
-      return !back && u < 0.075 ? { m: C.Wine, dk: -0.2 } : null;
+      // (its front edge turned back: a narrow band of the lining all the way down, below the waist as dark as within, so that nothing red stands beside his legs)
+      return !back && u < 0.06 ? { m: C.Wine, tone: k > 0.02 ? 1 : 2 } : null;
     } });
     o.net(s, rows, (i, j) => [j, i]);
   }
-  // THE COLLAR: stands from the shoulders up behind the skull, open before; wine toward the skull
-  const N = 34, HT = [0, 0.25, 0.5, 0.75, 1], cr: V3[][] = HT.map((h) => Array.from({ length: N + 1 }, (_, j) => { const g = 52 + (256 * j) / N, a = g * D, tall = 9.6 - 2.6 * Math.cos(a) ** 2 * (Math.cos(a) > 0 ? 1 : 0) + 1.2 * Math.abs(Math.sin(a)) ** 3; return at(Ch, [Math.cos(a) * (4.4 + 4.6 * h) - 0.4 - 0.8 * h, Math.sin(a) * (5.4 + 5.0 * h), 14.2 + tall * h]); }));
-  const c = o.piece(C.Robe, 'collar2', { dk: 0.03, inside: C.Wine, insideDk: -0.06, paint: (_, i) => (i > 3.5 ? { dk: 0.12 } : null) });
+  // THE COLLAR: low, close round his neck, open before; no higher than the corner of his jaw
+  const N = 34, HT = [0, 0.34, 0.67, 1], cr: V3[][] = HT.map((h) => Array.from({ length: N + 1 }, (_, j) => { const g = 44 + (272 * j) / N, a = g * D, tall = 2.7 + 0.5 * Math.max(0, -Math.cos(a)); return at(Ch, [Math.cos(a) * (3.9 + 0.7 * h) - 0.5 - 0.5 * h, Math.sin(a) * (4.9 + 0.6 * h), 14.6 + tall * h]); }));
+  const c = o.piece(C.Robe, 'collar2', { dk: 0.05, inside: C.Wine, insideDk: -0.34, paint: (_, i) => (i > 2.5 ? { dk: 0.1 } : null) });
   o.net(c, cr, (i, j) => [j, i]);
 }
-/** THE OLD KNIGHT'S HELMET: plain grey iron, low and round on the skull, a band round the brow and one flat bar down over the nose; open: sockets, cheeks and jaw stand free under it. */
-function nasalHelm(o: Figure, S: Fr): void {
-  const P = (a: number, b: number, c: number): V3 => at(S, [a, b, c]), N = 36;
-  // (a round thing of his head: the painter takes nubs off it)
-  o.part = 'skull';
-  const RINGS: readonly (readonly [z: number, r: number])[] = [[7.5, 1], [9.0, 0.985], [10.4, 0.93], [11.6, 0.83], [12.7, 0.68], [13.5, 0.5], [14.05, 0.3], [14.35, 0.12], [14.45, 0.01]], X = 7.25, Y = 6.65;
-  const s = o.piece(C.Iron, 'helm', { dk: 0.02 });
-  o.net(s, RINGS.map(([z, r]) => Array.from({ length: N + 1 }, (_, j) => { const a = (-180 + (360 * j) / N) * D; return P(-0.05 + Math.cos(a) * X * r - (z - 7.5) * 0.05, Math.sin(a) * Y * r, z); })), (i, j) => [-180 + (360 * j) / N, RINGS[i][0]], { closed: true });
-  o.part = 'helmet';
-  const band = o.piece(C.Iron, 'helmband', { dk: 0.2, bold: 1.2 });
-  o.tube(band, Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * TAU; return P(-0.05 + Math.cos(a) * (X + 0.05), Math.sin(a) * (Y + 0.05), 7.9); }), Array(25).fill(0.8), { n: 7, caps: false });
-  const nose = o.piece(C.Iron, 'nose', { dk: 0.24, bold: 1.5 });
-  o.tube(nose, [P(6.9, 0, 8.4), P(7.5, 0, 6.0), P(7.9, 0, 3.6), P(7.9, 0, 2.2)], [1.05, 0.9, 0.9, 1.1], { n: 8, flat: [S.x, 0.5] });
-}
-/** A NARROW CIRCLET of iron close round the brow, a plain band. */
-function circlet(o: Figure, S: Fr): void {
-  const N = 44, s = o.piece(C.Iron, 'circlet', { dk: -0.04, bold: 1.7 });
-  o.part = 'helmet';
-  o.net(s, [0, 1].map((i) => Array.from({ length: N + 1 }, (_, j) => { const a = -180 + (360 * j) / N; return onSkull(S, a, 8.2 + i * 1.2, 0.4); })), (i, j) => [-180 + (360 * j) / N, i], { closed: true });
-}
-
 /** A STRIP of torn cloth, from `top` down: `w` across, `long`; hangs, blows with the wind, its end torn to a point or two; black without, wine within. */
 function strip(o: Figure, group: string, top: V3, across: V3, out: V3, w: number, long: number, seed: number, wind: V3, on?: (p: V3) => V3, m: number = C.Cloth, inside: number = C.Wine): void {
   const R = 9, U = [-1, -0.5, 0, 0.5, 1], rows: V3[][] = [];
@@ -866,27 +876,27 @@ export const B_KNIGHT: Pose = { ...A_GUARD, handR: [0.8, -14.2, 28.4], sword: no
 export const C_TALL: Pose = { ...TALL, hip: [-1.3, 1.2, 1.4], footR: [4.6, -5.8, LONG.ankle], handR: [12.6, -0.9, 37.0], handL: [9.4, 1.1, 41.0], elbowR: [-1, -0.8, -0.4], elbowL: [-1, 0.8, -0.4], sword: BOTH, edge: norm([0.78, 0, 0.62]) };
 export const STANDS: Record<Kind, Pose> = { blade: BLADE, claws: CLAWS, spear: SPEAR, guard: GUARD, giant: GUARD, a: A_GUARD, b: B_KNIGHT, c: C_TALL };
 
-/** ONE OF THE THREE: the same bones, skull and steel. A bare, two torn strips at his hips; B the rest of a mail shirt and a helmet; C a long court coat, a circlet, longer limbs and both hands on the grip. */
+/** ONE OF THE THREE: the same bones, skull and steel. A bare, two torn strips at his hips; B a barbute, a breastplate and a broad sword; C a long court coat, longer limbs and both hands on the grip. */
 function ofHerGuard(o: Court, P: Pose, t: number, who: 'a' | 'b' | 'c'): void {
-  const tall = who === 'c', arms = tall ? 1.3 : 1.04, wide = tall ? 11.8 : 12.8, F = joints(P, tall ? { waist: 4.0, neck: [0.4, 5.6], wide, arm: arms, leg: 1.44 } : { waist: 3.2, neck: [0.4, 6.0], wide, arm: arms, leg: 1.13 }), Ch = F.chest;
+  const tall = who === 'c', arms = tall ? 1.3 : 1.04, wide = tall ? 11.8 : 12.8, F = joints(P, tall ? { waist: 4.0, neck: [0.4, 5.6], wide, arm: arms, leg: 1.44 } : { waist: who === 'b' ? 5.2 : 3.2, neck: [0.4, who === 'b' ? 7.0 : 6.0], wide, arm: arms, leg: 1.13 }), Ch = F.chest;
   o.straight = true;
   o.thin = tall ? 0.95 : 1.14;
   leg(o, F, 'L', 3); leg(o, F, 'R', 11);
   hips(o, F.pelvis);
   cage(o, Ch, F.pelvis, { life: 0.4 * P.glow, faint: true, wide, ribs: WEDGE, t, nape: at(F.skull, [-1.6, 0, 1.4]) });
   // (his skull a little larger than a man's of his height: big and round, as the game's own small skeletons have it)
-  const k = 1.12, big = (Q: Fr): Fr => ({ o: Q.o, x: mul(Q.x, k), y: mul(Q.y, k), z: mul(Q.z, k) }), S = big(F.skull), J0 = turned(F.skull, [1.6 * k, 0, 2.6 * k], P.jaw, 0, 0), J = big(J0);
-  skull(o, S, J, { glow: P.glow, k, up: true });
+  const k = who === 'b' ? 1.03 : 1.12, big = (Q: Fr): Fr => ({ o: Q.o, x: mul(Q.x, k), y: mul(Q.y, k), z: mul(Q.z, k) }), S = big(F.skull), J0 = turned(F.skull, [1.6 * k, 0, 2.6 * k], P.jaw, 0, 0), J = big(J0);
+  if (who === 'b') barbute(o, S, J, P.glow); else skull(o, S, J, { glow: P.glow, k, up: true });
   const h = add(F.arms.o, mul(F.foreR.z, tall ? -1.5 : -2.0)), w = F.arms.z, e = F.arms.x;
   arm(o, F, 'R', 27, { p: h, way: w }, 0.5, 55, 0.7, arms);
   if (tall) arm(o, F, 'L', 21, { p: add(h, mul(w, -5.0)), way: w }, 0.5, 55, 0.7, arms);
   else arm(o, F, 'L', 21, undefined, 1.35, 50, 0.7, arms);
   // (the ball of each shoulder)
   if (!tall) for (const n of ['L', 'R'] as const) { o.part = `arm${n}`; const b = o.piece(C.Bone, `arm${n}`, { dk: 0.05 }); o.lump(b, F[`arm${n}`].o, f3(Ch), [2.1, 2.1, 1.9], { nu: 14, nv: 8 }); }
-  steel(o, h, w, e, who === 'a' ? { long: 31, half: 2.2, grip: 6.9, guard: 5.0 } : who === 'b' ? { long: 28, half: 2.3, broad: 3.9, grip: 6.9, guard: 4.0, one: true } : { long: 37, half: 1.45, grip: 10.8, guard: 5.0 });
+  steel(o, h, w, e, who === 'a' ? { long: 31, half: 2.2, grip: 6.9, guard: 5.0 } : who === 'b' ? { long: 29, half: 3.0, grip: 6.9, guard: 5.2, groove: true, nicks: [[0.38, 0.95], [0.62, 1.1]] } : { long: 37, half: 1.45, grip: 10.8, guard: 5.0 });
   if (who === 'a') tornStrips(o, F.pelvis, P.wind, [21, 20]);
-  if (who === 'b') { mailShirt(o, F, wide); nasalHelm(o, S); }
-  if (tall) { courtCoat(o, F, wide, 34, P.wind); circlet(o, S); }
+  if (who === 'b') breastplate(o, Ch);
+  if (tall) courtCoat(o, F, wide, 34, P.wind);
 }
 
 function theClaws(o: Court, P: Pose, t: number): void {
