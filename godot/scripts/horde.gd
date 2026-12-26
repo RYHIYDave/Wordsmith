@@ -101,6 +101,8 @@ var main
 var mgr
 var map
 var depth := 1
+## (how strong the floor is, how big its crowds: its own number; a level of the portal's, that level's: portal_run.gd)
+var grade := 1
 var crowds: Array = []
 ## (how many of them stand)
 var n := 0
@@ -162,6 +164,8 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	monsters.horde = h
 	h._heads.resize(map_.w * map_.h)
 	h.depth = int(map_.depth)
+	var as_n: int = main_.PortalRun.other_level(main_, h.depth)
+	h.grade = as_n if as_n > 0 else h.depth
 	var kind: String = str(FOLK.get(h.depth, ""))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("horde %d %d" % [seed, h.depth])
@@ -285,7 +289,7 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 	var row: Dictionary = FLOORS.back()
 	if not bool(main.in_endless):
 		for r in FLOORS:
-			if depth <= int(r["to"]):
+			if grade <= int(r["to"]):
 				row = r
 				break
 	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)))
@@ -412,7 +416,7 @@ func _purses(xp: float) -> void:
 	_crumb = (sum * share + xp) / born
 	main.loot.thin = 1.0 - share
 	var k: float = (share * plain + int(seen["turned"])) / crowds.size()
-	_purse = {"gold": k * 0.25 * 5.5 * maxi(1, depth), "item": k * 0.04, "orb": k * 0.06}
+	_purse = {"gold": k * 0.25 * 5.5 * maxi(1, grade), "item": k * 0.04, "orb": k * 0.06}
 
 
 ## (the checks' and the daily floor's proof: a line to each crowd)

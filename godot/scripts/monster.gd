@@ -594,10 +594,16 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		var k: float = float(S["boss"] if boss else S["life"])
 		max_life = maxf(1.0, roundf(max_life * k))
 		life = maxf(1.0, roundf(life * k))
-		dmg_min *= float(S["dmg"])
-		dmg_max *= float(S["dmg"])
+		var kd: float = float(S.get("boss_dmg", S["dmg"]) if boss else S["dmg"])
+		# (THE PORTAL RUN: a kind too hard on a beginner: portal_run.gd SOFT)
+		kd *= float(S.get("soft", {}).get(kind, 1.0))
+		dmg_min *= kd
+		dmg_max *= kd
 		xp *= float(S["xp"])
 		var want := (3 if champion else (2 if elite else 0)) if (S["life"] != 1.0 or S["dmg"] != 1.0) else 0
+		# (THE PORTAL RUN: as many words as its level gives, laid on with the floor: portal_run.gd suit)
+		if S.has("portal"):
+			want = 0
 		# (FOE_WORDS: the words burned in at the Rim's gate, every monster's at full strength, a minion's too)
 		for w in S.get("laid", []):
 			if not words.has(w):

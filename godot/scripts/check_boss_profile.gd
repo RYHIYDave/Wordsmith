@@ -836,7 +836,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	if paired:
 		mins = maxf(alive_t, 1.0) / 60.0
 	var won: bool = _all_down(boss, mate, paired)
-	var rec := {"cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
+	# (how much of his life is left, his mate's with it)
+	var left := 0.0
+	for x in [boss, mate]:
+		if x != null and is_instance_valid(x) and not x.dead:
+			left += float(x.life) / maxf(1.0, float(x.max_life)) / (2.0 if paired else 1.0)
+	var rec := {"left": left, "cls": cls, "player": player, "won": won, "t": t, "falls": falls, "flasks": flasks, "evades": evades,
 		"begun": begun / mins, "begun_ids": begun_ids, "chained": chained_on, "warned": warned, "dodge_n": warned.size() / mins,
 		"hits": landed_acts.size() / mins, "blows": blows, "groups": groups, "whole": whole, "life": b_life,
 		"basic": "slam" if kind == "eye" else ("wsboss:charge" if kind == "wsboss" else b_basic), "aside": _aside.duplicate(), "aside_n": _aside.size() / mins,

@@ -334,6 +334,7 @@ var harder_off := false
 ## Barrier and life together; a blow that was more today stays as today); THE BREATH (rule 3b), for 2.5 s after a harder blow of
 ## his (the hero's clock: it stands still while the game is paused) that boss's blows are as today (`hard_until` on him).
 const BossFear := preload("res://scripts/boss_fear.gd")
+const PortalRun := preload("res://scripts/portal_run.gd")
 const BOSS_HIT_CAP := 0.6
 const BOSS_HIT_BREATH := 2.5
 ## (a check's: every blow on him kept here as it lands, while it is an Array; null, none kept)
@@ -3103,6 +3104,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
 	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
 		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
+	# (THE PORTAL RUN: no blow of anybody's takes more than so much of him: portal_run.gd MOST)
+	if PortalRun.most > 0.0:
+		dmg = minf(dmg, floorf(PortalRun.most * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that

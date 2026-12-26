@@ -218,7 +218,7 @@ func enter(where: String) -> void:
 	if depth == 9 and story:
 		_pieces_made()
 	# (THE QUESTS, ONE FLOOR EACH: nobody asked him in town: told at the floor's first steps)
-	if QOF.on() and depth == QOF.FEATHER and story and on() and feather == "" and int(main.trial) <= 0:
+	if QOF.on() and depth == QOF.FEATHER and story and on() and feather == "" and int(main.trial) <= 0 and not main.PortalRun.mute(main):
 		feather = "asked"
 		main.loot.say(QOF.t("featherHere"), MSG_QUEST)
 	# (FLOOR 10, THE FEN: the cult's three obelisks, the pillars of the Swamp Colossus's third phase)
@@ -238,7 +238,8 @@ func enter(where: String) -> void:
 ## (THE MUSTER ROLL, MUSTER_QUEST: what he brings first, the feather then the roll, then her ask for the roll, then the feather's:
 ## the roll asked first, the Quarry's stronghold being nearer than the Queen; game.ts handInNear, the web game the other way round)
 func mystic_due() -> String:
-	if not on():
+	# (THE PORTAL RUN, no quests: portal_run.gd QUESTS)
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if feather == "got":
 		return "featherGive"
@@ -265,6 +266,8 @@ func mystic_due() -> String:
 ## "". Never for a test hero or in the practice room.
 func roll_due() -> String:
 	if not MUSTER_QUEST or main == null or int(main.get("trial")) > 0 or main.get("practice") == true:
+		return ""
+	if main.PortalRun.quiet(main):
 		return ""
 	if roll != "given" and roll_pages >= pages_need():
 		return "rollGive"
@@ -387,7 +390,10 @@ func marked() -> Array:
 func givers() -> Array:
 	var loot = main.loot
 	var out: Array = []
-	if loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
+	# (THE PORTAL RUN: the talk that waits for him: town_talk.gd)
+	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
+		out.append("wordsmith")
+	elif loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
 		out.append("wordsmith")
 	# (QUESTS1115: the armourer's clapper, the mystic's jar: act2/quest1115.gd)
 	var q11 = main.quest1115
@@ -409,6 +415,8 @@ func turn_in_for() -> String:
 	var loot = main.loot
 	if loot.quest != "" or loot.meld == "stone":
 		return "wordsmith"
+	if main.PortalRun.quiet(main):
+		return ""
 	if loot.ring_lit and loot.furnace == "out":
 		return "armourer"
 	if on() and (feather == "got" or hunt_whole()):
@@ -454,11 +462,12 @@ func killed(m) -> void:
 
 ## (game.ts queenDown) The Queen fallen: her feather, the first time; and the eyrie's scene, the first time for this hero.
 func _queen_down(m) -> void:
-	if feather != "got" and feather != "given":
+	if feather != "got" and feather != "given" and not main.PortalRun.mute(main):
 		feather = "got"
 		main.fx.float_text(m.world.x, m.world.y, "A FEATHER", PIECE)
 		main.loot.say(str(T["featherGot"]), MSG_QUEST)
-	if city_seen or holds == null or not holds.data.has("eyrie"):
+	# (THE PORTAL RUN: the town under its dome is no story of it)
+	if city_seen or holds == null or not holds.data.has("eyrie") or main.PortalRun.active(main):
 		return
 	var e: Dictionary = holds.data["eyrie"]
 	var side: float = eyrie_side if eyrie_side != 0.0 else float(e["side"])
@@ -494,6 +503,9 @@ func _drop_piece(n: int, at: Vector2) -> void:
 ## THE PINEWOOD come into after the ward-stone: the Mist Wolf carries the first piece, the Troll Chieftain the second, the Stag the
 ## third; where one of the first two is not on the floor, its area's piece lies there, or with its lair's guardian.
 func _pieces_made() -> void:
+	# (THE PORTAL RUN: one level has one boss, and no hunt: portal_run.gd)
+	if main.PortalRun.active(main):
+		return
 	if QOF.on():
 		if not on() or hunt_state == "given" or taken() >= 3 or int(main.trial) > 0 or main.practice:
 			return
@@ -579,7 +591,7 @@ func drop_dust(at: Vector2, n: int, wait := 0.0) -> void:
 
 ## (game.ts rollPageAt, MUSTER) A page of the cult's muster roll, where the stronghold fell, until he has them all.
 func roll_page_at(at: Vector2) -> void:
-	if not bool(Q["switches"]["muster"]):
+	if not bool(Q["switches"]["muster"]) or main.PortalRun.mute(main):
 		return
 	# (ALTAR_FIXES: never on an endless level, as the game's own rollPageAt has it)
 	if ALTAR_FIXES and not main.story_here():
@@ -666,7 +678,7 @@ func _process(dt: float) -> void:
 
 ## Whether the roll's steps are played here: the switch on, the quest line on, a story place, not a test hero or the practice room.
 func roll_on() -> bool:
-	return MUSTER_QUEST and on() and main != null and main.story_here() and int(main.get("trial")) <= 0 and main.get("practice") != true
+	return MUSTER_QUEST and on() and main != null and not main.PortalRun.quiet(main) and main.story_here() and int(main.get("trial")) <= 0 and main.get("practice") != true
 
 
 func altar_fixes() -> bool:

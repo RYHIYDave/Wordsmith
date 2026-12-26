@@ -63,10 +63,12 @@ func draw() -> void:
 	S.fit_to(H.get_viewport_rect().size.y)
 	_dots()
 	var log_end := _corner(pulse)
+	H.corner_end = log_end
 	# ---- the attacks ----
 	H._moth_now()
 	H._slot_full = true
 	var row_top := _attacks(pulse)
+	H.foot_top = row_top
 	_dots()
 	_prompt(row_top, pulse)
 	# ---- the bosses' bars ----
@@ -78,7 +80,9 @@ func draw() -> void:
 	var bells_up: bool = main != null and main.bells != null and main.bells.on() and main.bells.clock(H, W, foot, ink, H.T["ink"])
 	# ---- the lines at the top (their own drawing, hud.gd) ----
 	var card_up: bool = not H.floor_card.is_empty()
-	var held: bool = H.get_tree().paused
+	# (THE PORTAL RUN: nothing at the top lies over the wheel in town: what to do next is a line at the left; what is new waits till the wheel is at rest)
+	var home: bool = main != null and main.PortalRun.on() and main.is_home(main.place) and main.town != null and is_instance_valid(main.town) and main.town.portal != null
+	var held: bool = H.get_tree().paused or home and main.news_waits()
 	var toast_up: bool = loot != null and not loot.toast.is_empty() and not held and not card_up
 	H._skip_button = Rect2()
 	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up and not H.boss_ends() else {}
@@ -98,7 +102,10 @@ func draw() -> void:
 		H._lesson_step(H.get_process_delta_time())
 		H._notice_end = _lesson(notice_y)
 	elif not b.is_empty() and not boss_up and not bells_up and not (H.TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
-		_banner(b)
+		if home and not b.has("lines") and str(b.get("skip", "")) == "":
+			log_end = _at_left(b, log_end + 14.0)
+		else:
+			_banner(b)
 	_dots()
 	# ---- the quests, then what has just happened ----
 	if main != null and not H.boss_ends() and main.quest_talk_on() and H.card.is_empty() and H.floor_card.is_empty():
@@ -112,7 +119,7 @@ func draw() -> void:
 		_game()
 	if not H.card.is_empty():
 		H._boss_card(W, Ht)
-	elif not H.floor_card.is_empty():
+	elif not H.floor_card.is_empty() and H._card_ci == null:
 		_floor_card()
 
 
@@ -150,7 +157,7 @@ func _corner(pulse: bool) -> float:
 	if main != null and int(main.guide.point) == 3:
 		_asked(fr, pulse, "left")
 	x += S.THUMB + 12.0
-	S.text(ci, Vector2(x, TOP + 16.0), "LV %d" % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
+	S.text(ci, Vector2(x, TOP + 16.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
 	var gp: Array = H._data["pics"]["gold"]
 	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + 46.0, gp[2] * 1.5, gp[3] * 1.5), Rect2(gp[0], gp[1], gp[2], gp[3]))
 	S.text(ci, Vector2(x + gp[2] * 1.5 + 8.0, TOP + 46.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
@@ -619,9 +626,12 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 	# (a tablet is narrower: under what stands in its corners)
 	var y := maxf(6.0 if H.size.x > 1100.0 else 110.0, top * 2.0) - roundf((1.0 - minf(1.0, age / 0.18)) * 20.0)
 	var x := roundf((H.size.x - w) / 2.0)
+	var by := _off_the_wheel(Rect2(x, y, w, h)).position - Vector2(x, y)
+	x += by.x
+	y += by.y
 	S.cut(ci, Rect2(x, y, w, h), Color(Color.WHITE if age < 0.1 else hue, 0.95 * a), 10.0)
 	S.cut(ci, Rect2(x + 2, y + 2, w - 4, h - 4), Color(S.NIGHT, 0.95 * a), 9.0)
-	var mid := roundf(H.size.x / 2.0)
+	var mid := roundf(H.size.x / 2.0) + by.x
 	S.text(ci, Vector2(mid, y + 14.0), head, Color(S.CYAN, a), S.LINE, "c")
 	var ty := y + 45.0
 	if big != "":
@@ -681,6 +691,38 @@ func _lesson(top: float) -> float:
 	if more != "":
 		lines.append(more)
 	return _notice("HOW TO PLAY", "", lines, S.CYAN, maxf(0.1, H.lesson_t), H.LESSON_FOR - 0.5, top)
+
+
+## (THE PORTAL RUN, in town) What to do now as one line at the left, no box, and under it how, while that is new to him. Returns where it ends (dots).
+func _at_left(b: Dictionary, y: float) -> float:
+	_dots()
+	var ci: CanvasItem = H._ci
+	var key := str(b["text"])
+	if key != H._banner_key:
+		H._banner_key = key
+		H._banner_at = H._t
+	var age: float = H._t - H._banner_at
+	var a := clampf(age / 0.25, 0.0, 1.0)
+	var wide := minf(580.0, H.size.x * 0.5)
+	for l in S.wrap(key, wide):
+		S.text(ci, Vector2(left(), y), l, Color(S.CYAN, a), S.LINE, "l", true)
+		y += 28.0
+	# (a sentence to a line)
+	for q in str(b.get("sub", "")).replace(". ", ".|").split("|", false):
+		for l in S.wrap(q, wide):
+			S.text(ci, Vector2(left(), y), l, Color(S.TEXT, a), S.LINE, "l", true)
+			y += 26.0
+	return y
+
+
+## Clear of the wheel in town: the box where it is, or at the left, under what stands in the corner.
+func _off_the_wheel(r: Rect2) -> Rect2:
+	var main = H.main
+	if main == null or not main.PortalRun.on() or not main.is_home(main.place) or main.town == null or not is_instance_valid(main.town) or main.town.portal == null:
+		return r
+	var w: Rect2 = main.town.way_out.on_screen()
+	w.position -= H.position
+	return Rect2(Vector2(left(), 258.0), r.size) if r.intersects(w) else r
 
 
 ## What to do now (guide.gd): one line large, or a line for each thing with a box to tick.
@@ -768,11 +810,11 @@ func _floor_card() -> void:
 	var ci: CanvasItem = H._ci
 	var mid := roundf(H.size.x / 2.0)
 	var name := str(fc["name"]).to_upper()
-	var n := S.fit(name, H.size.x - 480.0, [S.BIG, S.HEAD, 4, S.LINE])
-	var y := roundf(H.size.y * 0.2) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
+	var n := S.fit(name, H.size.x - 480.0, [int(fc.get("size", S.BIG)), S.HEAD, 4, S.LINE])
+	var y := roundf(H.size.y * float(fc.get("at", 0.2))) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
 	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
 	y += 7.0 * n + 14.0
-	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD]]:
+	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD], [str(fc.get("aim", "")).to_upper(), S.BAD]]:
 		if q[0] == "":
 			continue
 		var w := S.width(q[0]) + 28.0

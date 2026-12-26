@@ -171,18 +171,100 @@ func _ready() -> void:
 			P[k] = Color(v)
 
 
+## (THE PORTAL RUN, portal_town.gd: the wheel at its work, a hero's first minute) All of this, the map and the names over heads away in 0.2 s and back as
+## fast; only the name of the place stays, on a sheet of its own.
+const STAGE := 0.2
+var stage := 1.0
+## (how far down what stands in the left corner reaches, the screen's dots)
+var corner_end := 172.0
+## (where the moves at the foot begin, the same dots; under 0: not told)
+var foot_top := -1.0
+var _card_ci: Control
+func _stage_step(dt: float) -> void:
+	if main == null or not main.PortalRun.on():
+		return
+	if _card_ci == null:
+		_card_ci = Control.new()
+		_card_ci.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_card_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_card_ci.draw.connect(func() -> void:
+			if not card_only and card.is_empty() and not floor_card.is_empty() and hero != null:
+				_ci = _card_ci
+				if Slate.ON and _anew != null:
+					_anew._floor_card()
+				elif not Slate.ON:
+					_card_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+					_floor_card(floorf(size.x / 2.0), floorf(size.y / 2.0))
+				_ci = self
+			_first_hint())
+		add_child(_card_ci)
+	_card_ci.queue_redraw()
+	stage = move_toward(stage, 0.0 if main.town_bare() else 1.0, minf(dt, 0.1) / STAGE)
+	self_modulate.a = stage
+	_wipe.modulate.a = stage
+	_over.modulate.a = stage
+	if main._mini != null:
+		main._mini.modulate.a = stage if main._mini.open == "" else 1.0
+	if main.town != null and is_instance_valid(main.town):
+		main.town._names.modulate.a = stage
+	if main.quest610 != null and main.quest610.get("_marks") != null:
+		main.quest610._marks.modulate.a = stage
+
+
+## A hero's first steps: the stick under his thumb, large, pushed the way to the wheel, and the lesson's own line under it.
+func _first_hint() -> void:
+	if main == null or main.town == null or not is_instance_valid(main.town) or main.town.way_out == null:
+		return
+	var s: String = main.town.way_out.hint()
+	if s == "":
+		return
+	var c := _card_ci
+	c.draw_set_transform(Vector2.ZERO)
+	var view := get_viewport_rect().size
+	var mid := Vector2(roundf(view.x * (0.83 if main._touch != null and main._touch.swapped() else 0.17)), roundf(view.y * 0.6)) - position
+	if _touching():
+		var W = main.town.way_out.wheel
+		var to: Vector2 = main.town.way_out.on_screen().get_center() + Vector2(0, 90)
+		var way: Vector2 = (to - main.town.get_global_transform_with_canvas() * preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y)).normalized()
+		var k := fmod(_t * 0.7, 1.0)
+		var push := 0.0 if k < 0.2 else (1.0 - pow(1.0 - minf(1.0, (k - 0.2) / 0.3), 2.0))
+		var a := minf(1.0, k / 0.1) if k < 0.85 else (1.0 - k) / 0.15
+		_dots_disc(c, mid, 58.0, Color(P["ink"], 0.55))
+		_dots_disc(c, mid, 58.0, Slate.CYAN, 52.0)
+		_dots_disc(c, mid + way * 34.0 * push, 26.0, Color(P["ink"], 0.6 * a))
+		_dots_disc(c, mid + way * 34.0 * push, 22.0, Color(P["white"], a))
+	Slate.text(c, mid + Vector2(0, 76), s, Slate.TEXT, Slate.LINE, "c", true)
+
+
+## A disc in the game's own dots, four of the screen's; with `hole`, a ring.
+func _dots_disc(c: CanvasItem, mid: Vector2, r: float, col: Color, hole := 0.0) -> void:
+	var m := (mid / 4.0).round() * 4.0
+	var n := ceili(r / 4.0)
+	for y in range(-n, n + 1):
+		var from := 99
+		for x in range(-n, n + 2):
+			var d := Vector2(x * 4.0, y * 4.0).length()
+			var lies: bool = d <= r and d >= hole
+			if lies and from == 99:
+				from = x
+			elif not lies and from != 99:
+				c.draw_rect(Rect2(m + Vector2(from * 4.0, y * 4.0), Vector2((x - from) * 4.0, 4.0)), col)
+				from = 99
+
+
 func _process(dt: float) -> void:
 	_held = null
 	_t += dt
+	_stage_step(dt)
 	# (THE FIRST LEVELS: a move just opened, its moment running: main.ts moveToast, gone after 3.4 s)
 	# (held, as every line at the top, while the floor's name is up: under it, it ran out unseen: the bug hunt's third round)
-	if main != null and not main.move_toast.is_empty() and not get_tree().paused and floor_card.is_empty():
+	if main != null and not main.move_toast.is_empty() and not get_tree().paused and floor_card.is_empty() and not main.news_waits():
 		main.move_toast["t"] = float(main.move_toast["t"]) + dt
 		if float(main.move_toast["t"]) > 3.4:
 			var then: Array = main.move_toast.get("then", [])
 			main.move_toast = {} if then.is_empty() else {"skill": then[0], "t": 0.0, "then": then.slice(1)}
 	# (A NEW WORD SLOT'S MOMENT, words.gd SLOT_MOMENT_LOOK: after a new move's, held as it is; gone after 3.4 s)
-	if Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and floor_card.is_empty():
+	if Words.SLOT_MOMENT_LOOK and _slot_on() and not get_tree().paused and floor_card.is_empty() and not main.news_waits():
 		main.slot_toast["t"] = float(main.slot_toast["t"]) + dt
 		if float(main.slot_toast["t"]) > 3.4:
 			main.slot_toast = {}
@@ -217,6 +299,9 @@ func _pad() -> bool:
 ## (TOUCH, touch.gd) Whether a touch here is a press of the HUD's own things (main.ts isUi, ui.claim): the INVENTORY and TALENTS
 ## buttons, the flask, a move's plate or the Lunge's button out of a fight.
 func claims(p: Vector2) -> bool:
+	# (nothing of it is to be seen: nothing of it is pressed)
+	if stage < 0.5:
+		return false
 	# (in the HUD's own game pixels: it stands within the phone's safe area, main.gd place_safe)
 	p -= position / 2.0
 	if _inv_button.has_point(p) or _talent_button.has_point(p) or _flask.has_point(p) or _level_button.has_point(p) or _use_button.has_point(p):
@@ -251,7 +336,7 @@ func _here(v: Vector2) -> Vector2:
 
 
 func _input(e: InputEvent) -> void:
-	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or stage < 0.5:
 		return
 	# (THE FLASK: a press of it drinks, as Q does: hud.ts `potion (tap or Q)`)
 	if main != null and hero != null and hero.alive and not get_tree().paused and _flask.has_point(_here(e.position)):
@@ -688,7 +773,7 @@ func _draw() -> void:
 	if _pad() or not _touching():
 		_text("X" if _pad() else "Q", px + 2, py + 2, T["dim"], {"font": "small", "shadow": ink})
 	if not _touching():
-		_text("LV %d" % (loot.level if loot != null else 1), px, py - 7, T["accent"], {"font": "small", "shadow": ink})
+		_text(("HERO LV %d" if preload("res://scripts/portal_run.gd").on() else "LV %d") % (loot.level if loot != null else 1), px, py - 7, T["accent"], {"font": "small", "shadow": ink})
 
 	# (THUMBS CLEAR: the flask stood apart; what follows stands where it did, at the bottom (mirrored with the sides swapped))
 	px = W - 37.0 - ps if sides_swapped else 37.0
@@ -918,7 +1003,7 @@ func _draw() -> void:
 	_pic("gold", stat_x, gold_y)
 	_text("%d" % (loot.gold if loot != null else 0), stat_x + _pic_size("gold").x + 2, gold_y, T["gold"], {"font": "small", "shadow": ink})
 	if _touching():
-		_text("LV %d" % (loot.level if loot != null else 1), stat_x, gold_y + 11, T["text"], {"font": "small", "shadow": ink})
+		_text(("HERO LV %d" if preload("res://scripts/portal_run.gd").on() else "LV %d") % (loot.level if loot != null else 1), stat_x, gold_y + 11, T["text"], {"font": "small", "shadow": ink})
 	var inv_label := "INVENTORY (Y)" if _pad() else ("INVENTORY" if _touching() else "INVENTORY (I)")
 	var iw := _width(inv_label, "normal" if _touching() else "small") + (14.0 if _touching() else 10.0)
 	# (LEVEL UP ON THE GEAR PAGE, inventory.gd LEVELUP_GEAR: while a point waits, a cyan glow breathing round the button, and in its
@@ -1055,7 +1140,8 @@ func _draw() -> void:
 		_lesson_step(get_process_delta_time())
 		_notice_end = _lesson_card(notice_y, W)
 	elif not b.is_empty() and not boss_up and not bells_up and not (TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
-		_banner(b, W)
+		if not (main != null and main.PortalRun.on() and main.is_home(main.place) and not b.has("lines") and str(b.get("skip", "")) == ""):
+			_banner(b, W)
 
 	# ---- QUEST TALK: each quest under way, on the left, under the inventory button (main.gd quest_talk_on, guide.gd quest_log) ----
 	var log_end := btn_y + btn_h
@@ -1063,6 +1149,13 @@ func _draw() -> void:
 	for r in [_level_button, _talent_button]:
 		if r.size.x > 0.0 and r.position.x < 10.0:
 			log_end = maxf(log_end, r.end.y)
+	corner_end = log_end * 2.0
+	# (THE PORTAL RUN, in town: what to do now a line at the left, nothing over the wheel: hud_anew.gd _at_left)
+	if main != null and main.PortalRun.on() and main.is_home(main.place) and not b.is_empty() and not b.has("lines") and main._speech != null and main._speech.talk_line.is_empty():
+		for q in [[str(b["text"]), T["accent"] if T.has("accent") else Color("#7af8f0")], [str(b.get("sub", "")), P["white"]]]:
+			if q[0] != "":
+				log_end += 12.0
+				_text(q[0], 4.0, log_end, q[1], {"shadow": ink})
 	if main != null and not boss_ends() and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
 		var qw := minf(130.0, floorf(W * 0.34))
 		# (QUEST_LOG_PLAIN: as wide as its longest line needs, up to the width of what has just happened under it)
@@ -1119,7 +1212,7 @@ func _draw() -> void:
 
 	if not card.is_empty():
 		_boss_card(W, H)
-	elif not floor_card.is_empty():
+	elif not floor_card.is_empty() and _card_ci == null:
 		_floor_card(W, H)
 
 
@@ -2317,8 +2410,9 @@ func _floor_card(W: float, H: float) -> void:
 			hx += (3.0 if ch == " " else PF.width(ch, "small")) + gap
 		below += 12.0
 	# (ENDLESS MODE: the warning under it, in the enemy's pink, in the letters of the screen's lines, to be read at a glance)
-	if floor_card.has("warn"):
-		var warn: String = str(floor_card["warn"]).to_upper()
+	# (THE PORTAL RUN: the boss's name in its place: portal_run.gd arrive)
+	if floor_card.has("warn") or floor_card.has("aim"):
+		var warn: String = str(floor_card.get("warn", floor_card.get("aim", ""))).to_upper()
 		var wy := below
 		_text(warn, cx + 1, wy + 1, Color(Color("#0d0716"), a), {"align": "center"})
 		_text(warn, cx, wy, Color(Color("#ff4f8a"), a), {"align": "center"})
@@ -2403,6 +2497,9 @@ func _place_name() -> String:
 	if main != null and main.get("practice") == true and not filmed:
 		return "Practice room"
 	# (THE PHONE'S WORDS: a floor by its own name, phone_words.gd place_of)
+	# (THE PORTAL RUN: the level, and the place: portal_run.gd name_here)
+	if main != null and main.map != null and not main.is_home(main.place) and main.PortalRun.active(main):
+		return main.PortalRun.name_here(main)
 	if preload("res://scripts/phone_words.gd").on() and main != null and main.map != null and not main.is_home(main.place) and str(main.map.title.get("name", "")) != "":
 		return preload("res://scripts/phone_words.gd").place_of(main.map.title)
 	return _data["places"].get(main.place if main != null else "", main.place_title() if main != null else "")

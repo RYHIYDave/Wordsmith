@@ -531,7 +531,7 @@ func _won(n: int) -> void:
 	for i in items:
 		loot._item(at, (4 if i < 2 else 2) if bool(L2["on"]) else (2 if i == 0 else 1))
 	# (by the level's depth on an endless level, as the altar rooms pay: loot.gd power; the bug hunt's sixth round)
-	var gp: int = int(main.loot.power()) if main.in_endless else int(data["power"])
+	var gp: int = int(main.loot.power()) if main.in_endless or main.PortalRun.other_level(main, int(main.map.depth)) > 0 else int(data["power"])
 	loot._gold(at, randi_range(15, 30) * maxi(1, gp) * k * (int(L2["gold"]) if bool(L2["on"]) else 1))
 	if main.quest610 != null:
 		main.quest610.roll_page_at(at)

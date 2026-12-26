@@ -204,7 +204,7 @@ static func run_of(main) -> Dictionary:
 	if main.OneRun.on() and int(main.endless) > 0:
 		run["steps"] = main.steps.duplicate()
 		# (at the bottom of the shaft, its boss not yet beaten: brought back into its landing: main.gd _ready)
-		if main.place == "final" and main.final_open:
+		if main.place == "final" and (main.final_open or main.at_last_hall()):
 			run["atBottom"] = true
 	if main.risen_on != "":
 		run["risenOn"] = main.risen_on
@@ -213,6 +213,8 @@ static func run_of(main) -> Dictionary:
 	# (THE RIFT: its one line told: written only once it has been: rift_play.gd)
 	if loot.rift_told:
 		run["riftTold"] = true
+	# (THE PORTAL RUN, portal_run.gd: his level, its place and his deck: written only with its switch on)
+	main.PortalRun.save(main, run)
 	return run
 
 
@@ -222,6 +224,9 @@ static func meta_of(main) -> Dictionary:
 	# (THE WORDS THE PAID HEROES UNLOCK, its switch on: the heroes whose word this save has had, class_words.gd)
 	if preload("res://scripts/class_words.gd").on():
 		meta["classWords"] = main.class_words_given.keys()
+	# (THE PORTAL RUN: what of the town's lines he has heard: town_talk.gd; written only once there is some)
+	if not main.talk_said.is_empty():
+		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
 
 
@@ -400,6 +405,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 	var loot = main.loot
 	if m.get("known") is Dictionary:
 		loot.known = m["known"]
+	main.talk_said = m["townTalk"].duplicate(true) if m.get("townTalk") is Dictionary else {}
 	if m.get("lexicon") is Dictionary:
 		loot.lexicon = {}
 		for w in m["lexicon"]:
@@ -640,7 +646,11 @@ static func restore_run(main, s: Dictionary) -> void:
 			var g: Array = h.loadout.slots(clampi(int(p[0]), 0, 2), p[1])
 			if int(p[0]) >= 0 and int(p[0]) <= 2 and int(p[2]) >= 0 and int(p[2]) < g.size() and g[int(p[2])] == null:
 				h.loadout.fresh[str(key)] = true
+	main.PortalRun.restore(main, s)
 	preload("res://scripts/quests_one_floor.gd").restore(main, s)
+	# (THE PORTAL RUN, no quests: what of one is in his hand, paid: portal_gifts.gd)
+	if main.PortalRun.on() and main.PortalRun.quiet(main):
+		preload("res://scripts/portal_gifts.gd").paid(main)
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

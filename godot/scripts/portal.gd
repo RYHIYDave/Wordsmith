@@ -475,7 +475,7 @@ func begin(p: Dictionary) -> void:
 		_to += 1.0
 	_was = _claps(_from)
 	_rolls = false
-	warped = int(p.get("level", 0)) == 25
+	warped = int(p.get("level", 0)) > 0 and int(p.get("level", 0)) % 25 == 0
 	if warped:
 		_to = _from - STONES - 1.0
 	_end_great()
@@ -850,7 +850,14 @@ func _process(dt: float) -> void:
 	_dims(dt)
 	match state:
 		"still":
+			if idles > 0.0 or pos != roundf(pos):
+				# (THE PORTAL RUN, portal_town.gd: it goes slowly round; and on to its next stone once it is to stand)
+				var to := pos + maxf(idles, 1.0) * dt
+				pos = to if idles > 0.0 else minf(to, ceilf(pos))
 			rest()
+			if pos != roundf(pos):
+				_push()
+				_order_now()
 			level = 0.95 + 0.06 * sin(_clock * 1.7)
 			_breath(dt)
 		"turning":
@@ -901,6 +908,8 @@ func _process(dt: float) -> void:
 ## (for a picture: the light stays open; the camera stays where it is)
 var holds := false
 var nearer := true
+## (stones a second it goes round while it is at rest)
+var idles := 0.0
 
 
 # --- what one hears (assets/sound/pt_*, HOW.md of 25 December: docs/audit/2026-12-25/sounds/portal) ---

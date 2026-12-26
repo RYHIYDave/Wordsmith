@@ -15,13 +15,21 @@ var _since := -1.0
 func _trial(cls: String, f: int) -> void:
 	await super._trial(cls, f)
 	h.loadout.front[0] = ["fire"]
-	h.loadout.front[1] = ["power"]
+	# (WS_LEVEL, portal_run.gd: at a level under 6 he has the one word)
+	h.loadout.front[1] = ["power"] if M.PortalRun.as_level <= 0 or M.PortalRun.as_level >= 6 else []
 	M.loot.derive()
 
 
 ## (from the end of one move of his to the beginning of the next)
 var _hits = {}
 func _watch() -> void:
+	# (WS_RK_NOGATE=1: set down in his hall past his gate, he waits behind it still, and never fights one who keeps away: the gate no longer his)
+	if OS.get_environment("WS_RK_NOGATE") == "1" and M._monsters != null:
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.boss and m.waits and not m.dead:
+				M.PortalRun.gateless = true
+				m.waits = false
+				m.wake_up()
 	if _boss != null and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("hits") != null:
 		_hits = _boss.h2.hits
 	if _boss == null or not is_instance_valid(_boss) or _boss.dead:
@@ -136,7 +144,7 @@ func run(main, hero, d: String) -> void:
 	if M._arg("censharm") != "":
 		load("res://scripts/act2/censor_fight.gd").HARM = float(M._arg("censharm"))
 	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
-	var floor_n: int = {"warchief": 9, "unfinished": 6, "mistwolf": 9, "stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "scraper": 13, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
+	var floor_n: int = {"fleshmancer": 5, "eye": 10, "wsboss": 20, "warchief": 9, "headsman": 2, "unfinished": 6, "mistwolf": 9, "stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "scraper": 13, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
 	var fights := int(OS.get_environment("WS_RK_FIGHTS")) if OS.has_environment("WS_RK_FIGHTS") else 2
 	var all := ["warrior", "brawler", "mage", "ranger", "warlock", "tinkerer"]
@@ -172,7 +180,7 @@ func run(main, hero, d: String) -> void:
 				var made := {}
 				for b in r["begun_ids"]:
 					made[str(b)] = int(made.get(str(b), 0)) + 1
-				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
+				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "life": r["life"], "left": snappedf(float(r["left"]), 0.01), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,
 					"mate": (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else []).map(func(b): return [str(b["mv"]), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)])}))
 	print("RKDEADLY done")
