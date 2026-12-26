@@ -17,7 +17,9 @@ static var K: Dictionary = {}
 ## (how near he comes; from where his throw is thrown; how seldom)
 const NEAR := 2.9
 ## (one who keeps far off gets the rib so often, seconds)
-const RIB_FAR := 8.0
+const RIB_FAR := 6.0
+## (its rib comes down where the hero will be, and so far round that the floor bursts, tiles)
+const LANDS := 1.2
 ## (so many swings to a throw; fewer where the hero stands off, or has struck him so many times since; the first of each act comes by then, seconds)
 const SWINGS := 5
 const SWINGS_LESS := 3
@@ -72,13 +74,21 @@ var _path: Array = []
 ## HIS SOUNDS: flesh4_<name>_<take>.mp3, his own on one arm (docs/audit/2026-12-25/sounds/flesh_arm/HOW.md); what has none yet is borrowed, softly.
 const OWN := {"step": "plant", "turns": "turn", "arm_goes": "loose", "body_drops": "back"}
 const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.6], "arm_goes": ["haymaker", -5.0, 0.55], "body_drops": ["slam", -15.0, 0.7]}
+## (what is still to be made, docs/audit/2026-12-26/flesh-one-arm-5/SOUNDS_HEART.md: till its file is there, this one; and what is not even here is silent till then)
+const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "topples": "arm_goes", "tears_out": "heart", "first": "beat", "lash": "bite"}
 
 
 func snd(id: String, take := 0) -> void:
 	var sfx = m_.mgr.sfx
 	var own: String = "flesh4_" + str(OWN.get(id, id))
 	if not sfx._takes_of(own).is_empty():
-		sfx.play(own, 0.0)
+		if take > 0 and ResourceLoader.exists("res://assets/sound/%s_%d.mp3" % [own, take]):
+			sfx.play_file("%s_%d" % [own, take], 0.0)
+		else:
+			sfx.play(own, 0.0)
+		return
+	if ELSE.has(id):
+		snd(ELSE[id], take)
 		return
 	if not SND2.has(id) or not sfx._takes_of("flesh3_" + id).is_empty():
 		if SND2.has(id) or SND.has(id) or not sfx._takes_of("flesh3_" + id).is_empty():
@@ -199,9 +209,16 @@ func _shows(m) -> void:
 			# (a wall holds him: his floor stays with him)
 			org += m.world - to
 	m.face = w8
+	_put_at = m.world
 	if m._list != gait:
 		m._set_list(gait, true)
 	m._anim_t = (pic + 0.5) / float(m.art.fps(gait))
+
+
+## (set down somewhere else by another hand than his rules': there he is, and his floor with him)
+var _put_at := Vector2.INF
+func _moved(m) -> bool:
+	return gait != "" and _put_at != Vector2.INF and m.world.distance_to(_put_at) > 0.6
 
 
 ## Where the great hand is: on the floor, and how high (tiles).
@@ -251,7 +268,7 @@ func _about(m, dt: float, hero) -> void:
 	var d: float = hero.world.distance_to(m.world)
 	var sees: bool = hero.alive and m.sees_hero(hero)
 	far_for = far_for + dt if sees and d > FAR else (0.0 if d < FAR - 0.8 else far_for)
-	if gait == "" or m._list != gait or not gait in ["idle", "walk", "off", "halt", "turnL", "turnR", "idle1", "walk1", "turn1L", "turn1R"] or (phase == 2) != gait.contains("1"):
+	if gait == "" or m._list != gait or _moved(m) or not gait in ["idle", "walk", "off", "halt", "turnL", "turnR", "idle1", "walk1", "turn1L", "turn1R"] or (phase == 2) != gait.contains("1"):
 		_rest(m, 0.0, m.face)
 	var M := OneArm.move(gait)
 	var t0 := at_
@@ -442,11 +459,16 @@ func seen(p: Vector2) -> Vector2:
 func _far_off(m, hero) -> String:
 	if phase > 1 or far_for < 0.8 or not hero.alive:
 		return ""
-	if great["rib"] <= 0.0 and ribs.is_empty():
+	if great["rib"] <= 0.0 and not _rib_out():
 		return "rib"
 	if great["body"] <= 0.0 and not _door(m, hero, true).is_empty():
 		return "sink"
 	return ""
+
+
+## (one of his ribs is out there: a broken one is no more to him)
+func _rib_out() -> bool:
+	return ribs.any(func(r): return r["state"] != "broken")
 
 
 ## One of his dead that would do as a door: `near`: as near the hero as may be; else a few tiles off him.
@@ -455,10 +477,10 @@ func _door(m, hero, near: bool) -> Dictionary:
 	var v := -INF
 	for b in bodies:
 		var d: float = b["at"].distance_to(hero.world)
-		if b["up"] >= 0.0 or d < (0.0 if near else 2.2) or d > (4.2 if near else 7.6) or b["at"].distance_to(m.world) < 2.5:
+		if b["up"] >= 0.0 or d < (0.0 if near else 2.2) or d > (5.4 if near else 7.6) or b["at"].distance_to(m.world) < 2.5:
 			continue
 		# (where the arm he comes out with falls on the hero)
-		var k := -absf(d - (1.8 if near else 2.9)) + randf()
+		var k := -absf(d - (2.4 if near else 2.9)) + randf()
 		if k > v:
 			v = k
 			pick = b
@@ -567,6 +589,9 @@ func _stands(m, hero) -> void:
 				a = fposmod(a, TAU)
 				_turn_by(m, 1 if ceilf((a - ROUND[1]) / (PI / 4.0)) <= ceilf((TAU + ROUND[0] - a) / (PI / 4.0)) else -1)
 				return
+	# (his rib is about to have grown again: he does not set off after one who keeps away, but turns to him and stands)
+	if goes and phase <= 1 and bid == "" and sees and d > FAR and d < 9.0 and great["rib"] < 1.0 and not _rib_out():
+		goes = false
 	if goes:
 		var w := _way_there(m, hero, to)
 		if w == Vector2.ZERO:
@@ -593,7 +618,7 @@ func _greater(m, hero, to: Vector2, d: float, turn: int) -> bool:
 		var b := _door(m, hero, far == "sink")
 		if not b.is_empty():
 			since = 0
-			great["body"] = 7.0
+			great["body"] = 7.0 if far == "" else 5.0
 			_do(m, "sink", {"b": b})
 			return true
 	if far == "" and since >= 3 and thrown and d < 3.6:
@@ -604,9 +629,10 @@ func _greater(m, hero, to: Vector2, d: float, turn: int) -> bool:
 			_note("goes off")
 			_stands(m, hero)
 			return true
-	if turn != 0:
+	# (it goes where he looks, or a little to a side of that)
+	if turn != 0 and (far != "rib" or absf(w8.angle_to(to)) > 0.66):
 		return false
-	if great["rib"] <= 0.0 and ribs.is_empty() and (far == "rib" or row >= 2 and d > 1.6 and (thrown or in_act < 3.5)):
+	if great["rib"] <= 0.0 and not _rib_out() and (far == "rib" or row >= 2 and d > 1.6 and (thrown or in_act < 3.5)):
 		row = 0
 		since += 1
 		great["rib"] = GREAT if far == "" else RIB_FAR
@@ -619,7 +645,7 @@ func _greater(m, hero, to: Vector2, d: float, turn: int) -> bool:
 var _food := {}
 var _food_t := 0.0
 func _hungry(m) -> Dictionary:
-	if phase > 1 or bid != "" or row < 1 or great["takes"] > 0.0 or not ribs.is_empty() or not thrown or not (fat < 0.75 or raised_by(m) < 2):
+	if phase > 1 or bid != "" or row < 1 or great["takes"] > 0.0 or _rib_out() or not thrown or not (fat < 0.75 or raised_by(m) < 2):
 		_food = {}
 		return {}
 	if _food.is_empty() or not bodies.has(_food) or _food["up"] >= 0.0:
@@ -685,6 +711,8 @@ func _do(m, id: String, more := {}) -> void:
 	if id == "falls":
 		fell_at = _clock
 	play(m, list, 0.0, m.face if id in ["burst", "onback"] else w8)
+	if id == "burst":
+		_topples_at(m, hero_)
 	match id:
 		"swing", "throw":
 			_path = _struck_by(id)
@@ -697,6 +725,29 @@ func _do(m, id: String, more := {}) -> void:
 			snd("flags")
 	if id in ["swing", "throw", "leap"]:
 		snd("arm_up")
+
+
+## HE COMES OUT OF THE FLOOR so that the arm, as it topples, falls where the hero will be then: that one of his eight ways, and up to half a tile to a side in the hole.
+func _topples_at(m, hero) -> void:
+	var c: Vector2 = m.world
+	act["c"] = c
+	if hero == null or not hero.alive:
+		return
+	var to: Vector2 = hero.world + hv * (float(K["BURST"]["falls"]) - 0.12)
+	var best := w8
+	var v := INF
+	for i in 8:
+		play(m, "burst", 0.0, Vector2.from_angle(i * PI / 4.0))
+		var u := _under(to, _struck_by("burst")[0], true)
+		if u < v:
+			v = u
+			best = w8
+	play(m, "burst", 0.0, best)
+	var P: Array = _struck_by("burst")[0]
+	var o := (to - Geometry2D.get_closest_point_to_segment(to, P[1], P[2])).limit_length(0.5)
+	if m.mgr.clear(c.x + o.x, c.y + o.y, 0.45):
+		m.world = c + o
+	play(m, "burst", 0.0, best)
 
 
 ## THE SIGN: the stones a blow will strike, from when on, when it strikes, how high they stand for it; `keep`: how long after it is over.
@@ -977,7 +1028,7 @@ func _snaps(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 		if ahead.length() < 0.4:
 			ahead = w8
 		A["aim"] = w8.rotated(clampf(w8.angle_to(ahead), -0.62, 0.62))
-		A["far"] = clampf(to.length() + 1.8, 4.2, 10.5)
+		A["far"] = clampf(ahead.length() + 0.3, 4.2, 10.5)
 	if at.call(0.2):
 		snd("arm_up")
 	if at.call(K["RIB"]["off"]):
@@ -987,7 +1038,12 @@ func _snaps(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 		while far < float(A["far"]) and m.mgr.clear(m.world.x + a.x * (far + 0.4), m.world.y + a.y * (far + 0.4), 0.2):
 			far += 0.25
 		A["far"] = far
-		_warn(_line_of(m.world, a, 1.4, far + 0.5, 0.42, goes, 17.0), 0.5, goes, 1.3, 0.75)
+		var L := _ring_of(m.world + a * far, LANDS, goes + far / 17.0)
+		var on := {}
+		for q in L:
+			q[2] = lerpf(0.72, 0.85, float(q[2]) / 0.85)
+			on[Vector2i(q[0], q[1])] = true
+		_warn(L + _line_of(m.world, a, 1.4, far - 0.6, 0.42, goes, 17.0).filter(func(q): return not on.has(Vector2i(q[0], q[1]))), 0.5, goes, 1.3, 0.75)
 	if at.call(goes):
 		snd("rib_throw")
 		hero.kick(2.0)
@@ -1111,14 +1167,14 @@ func _bursts(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		fx.burst(org, 150.0, 66.0, 1.3, -0.4)
 		fx.bits(org, 20, 100.0, 60.0, -0.3)
 		fx.fly(org, 6, 90.0, 50.0, -0.2)
-	if at.call(K["BURST"]["out"]) and to.length() < 2.0:
+	if at.call(K["BURST"]["out"]) and hero.world.distance_to(A.get("c", m.world)) < 2.0:
 		A["hit"] = true
 		_finds(m, hero, "burst", to.normalized() if to.length() > 0.1 else w8)
 	if at.call(0.2):
 		_path = _struck_by("burst")
 		_warn(_sign_of(_path), 0.2, K["BURST"]["falls"], 1.35, 0.6)
 	if at.call(0.42):
-		snd("arm_goes")
+		snd("topples")
 	if at.call(K["BURST"]["falls"]):
 		var P: Array = _path[0]
 		snd("slap")
@@ -1158,7 +1214,7 @@ func _leaps_(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 	if at.call(K["LEAP"]["off"]):
 		var h := hand_at()
 		var p := Vector2(h.x, h.y)
-		snd("over")
+		snd("leap_off")
 		hero.kick(2.4)
 		fx.press(p, 54.0, 0.8, 1.5)
 		fx.burst(p, 104.0, 46.0, 1.0, -0.6)
@@ -1166,7 +1222,7 @@ func _leaps_(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 	if at.call(hit):
 		var P: Array = _path[0]
 		var p: Vector2 = P[3] + (P[2] - P[3]) * 0.2
-		snd("slap")
+		snd("leap")
 		hero.kick(8.0)
 		fx.crater(p, 60.0, float(K["LEAP"]["lies"]) - hit + 0.8)
 		fx.burst(p, 170.0, 74.0, 1.5, _behind(m, p) - 0.3, _ahead(), 1.5)
@@ -1251,16 +1307,20 @@ func _ribs(m, dt: float, hero) -> void:
 					r["state"] = "stands"
 					r["t"] = 0.0
 					r["at"] = at
-					snd("rib_lands")
-					hero.kick(3.0)
-					fx.press(at, 34.0, 1.0, 1.4)
-					fx.cracks(at, 12.0, 54.0, 5, 2.0)
-					fx.bits(at, 10, 54.0, 30.0)
+					snd("rib_bursts")
+					hero.kick(4.0)
+					if not r["hit"] and hero.world.distance_to(at) < LANDS:
+						r["hit"] = true
+						strike(m, hero, "rib", -1.0, (hero.world - at).normalized() * 0.8 if hero.world.distance_to(at) > 0.1 else a)
+					fx.press(at, 58.0, 1.0, 1.5)
+					fx.cracks(at, 14.0, 74.0, 6, 2.0)
+					fx.burst(at, 104.0, 46.0, 0.9, -0.5)
+					fx.bits(at, 14, 74.0, 36.0)
 					r["s"] = Things.make(self, m, "rib", at, 2.0, 0.45)
 			"stands":
 				fx.put("rib", "planted", 0, r["at"])
 			"broken":
-				fx.put("rib", "broken", 0, r["at"], 0.0, 0.0, Color(1, 1, 1, clampf((8.0 - r["t"]) / 0.6, 0.0, 1.0)))
+				fx.put("rib broken", "broken", 0, r["at"], 0.0, 0.0, Color(1, 1, 1, clampf((8.0 - r["t"]) / 0.6, 0.0, 1.0)))
 				if r["t"] > 8.0:
 					ribs.erase(r)
 
@@ -1294,6 +1354,7 @@ func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void
 				var q: Array = [0.0, _path[i - 1][1].lerp(_path[i][1], k), _round(_path[i - 1][1], _path[i - 1][2], _path[i][2], k), _round(_path[i - 1][1], _path[i - 1][3], _path[i][3], k)]
 				if not A.get("hit", false) and _under(hero.world, q, false) < 0.12:
 					A["hit"] = true
+					A["when"] = float(_path[i][0])
 					# (it takes him along the way it goes)
 					var out: Vector2 = (hero.world - m.world).normalized()
 					_finds(m, hero, "swing", out + out.rotated(PI / 2.0))
@@ -1363,10 +1424,10 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 
 ## (the longer an act of his lasts, the thinner what he wears: sooner than it was, for he is off and away more)
 func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
-	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - THIN) / 30.0, 1.0, 2.2)
+	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - THIN) / 24.0, 1.0, 2.4)
 
 
-const THIN := 30.0
+const THIN := 24.0
 ## (his first act: with his arm spent, and whole)
 const WORN := [0.38, 0.21]
 ## (flat behind his own hand after a throw)
@@ -1425,7 +1486,7 @@ func _chops(m, id: String, t: float) -> bool:
 # --- seen -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 func held_still(m) -> bool:
-	if phase <= 1 and (gait == "" or m._list != gait):
+	if phase <= 1 and (gait == "" or m._list != gait or _moved(m)):
 		play(m, "idle", 0.0, m.face)
 	elif phase <= 1 and gait == "idle":
 		at_ = fposmod(at_ + m.get_process_delta_time(), float(OneArm.move("idle")["long"]))

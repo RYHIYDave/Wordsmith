@@ -93,7 +93,7 @@ func _process(dt: float) -> void:
 		# (each time the air goes out of it a little dust runs from under its hem, and one hears it)
 		if n in [4, 7, 10, 13]:
 			fx.burst(H.at + Vector2(1.2, 1.2), 120.0, 48.0, 0.7, 0.4, PI / 2.0, 1.4)
-			ai.snd("sags")
+			ai.snd("sags", [4, 7, 10, 13].find(n) + 1)
 			if hero != null:
 				hero.kick(1.6)
 	# --- one that was loose goes limp, and is grey
@@ -112,6 +112,8 @@ func _process(dt: float) -> void:
 		var s: Array = E["skull"][i]
 		fx.skull_light(him.position + Vector2(float(s[0]) * 0.5, 6.0), (0.95 + 0.06 * sin(t * 9.0) + 0.05 * sin(t * 23.0)) * fire)
 	if there:
+		if _once("greys", 1.15):
+			ai.snd("greys")
 		if _once("slip1", SLIPS[0]):
 			ai.snd("slips", 1)
 		if _once("slip2", SLIPS[1]):

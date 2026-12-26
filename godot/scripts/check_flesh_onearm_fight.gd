@@ -103,11 +103,11 @@ func _swings_told(ai) -> void:
 		var o: Vector2 = h.world - boss.world
 		var now := [snappedf(o.length(), 0.1), roundi(rad_to_deg(ai.w8.angle_to(o)))]
 		if not is_same(_swing.get("act"), ai.act):
-			_swing = {"act": ai.act, "id": ai.act["id"], "from": now, "late": posmod(_n / 80, 3) == 0}
+			_swing = {"act": ai.act, "id": ai.act["id"], "from": now, "late": _half_asleep()}
 		if ai.act["t"] < 0.86:
 			_swing["at"] = now
 	elif not _swing.is_empty():
-		print("ONEARM BLOW %s: he stood %s, then %s; %s %s" % [_swing["id"], _swing["from"], _swing.get("at"), "HIT" if _swing["act"].get("hit", false) else "missed", "(half asleep)" if _swing["late"] else ""])
+		print("ONEARM BLOW %s: he stood %s, then %s; %s %s" % [_swing["id"], _swing["from"], _swing.get("at"), ("HIT at %.2f" % _swing["act"].get("when", 0.0)) if _swing["act"].get("hit", false) else "missed", "(half asleep)" if _swing["late"] else ""])
 		_swing = {}
 
 
@@ -156,6 +156,10 @@ func _signs_now() -> Dictionary:
 				for b in q[5].y:
 					_cells[Vector2i(q[0] + a, q[1] + b)] = float(q[4])
 	return _cells
+
+
+func _half_asleep() -> bool:
+	return posmod(_n / 80, 3) == 0
 
 
 ## Whether (`p`) will be struck within `soon` seconds by what can be seen of him, no more.
@@ -244,7 +248,7 @@ func _play(hands: String) -> void:
 		_film_hand(p, ai, hands == "filmfar")
 		return
 	# (a middling hand: it sees what comes as often late as not)
-	if not hands in ["none", "farstill"] and _hot(p, 0.42 if posmod(_n / 80, 3) > 0 else 0.12):
+	if not hands in ["none", "farstill"] and _hot(p, 0.12 if _half_asleep() else 0.42):
 		var best := _way_out(p, 14)
 		if best != Vector2.ZERO:
 			_go(best)
@@ -386,6 +390,9 @@ func _film_hand(p: Vector2, ai, far: bool) -> void:
 		return
 	# --- beside what pays, and at it
 	var at: Vector2 = g[0]
+	if ai.heart != null and is_instance_valid(ai.heart) and at == ai.heart.world:
+		at = ai.hall
+		g[1] = 2.5
 	if _hold_spot == Vector2.INF or now - _spot_t > 0.5 or _hold_spot.distance_to(at) > float(g[1]) + 0.35:
 		_hold_spot = _by_him(p, ai, at, float(g[1]) - 0.1)
 		_spot_t = now

@@ -144,7 +144,7 @@ func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 			fx.burst(p, 110.0, 46.0, 1.1, -0.4)
 			fx.cracks(p, 24.0, 70.0, 5, 1.6)
 	if t0 < goes - 0.98 and t1 >= goes - 0.98 or t0 <= 0.0001 and goes < 0.98:
-		snd("heart")
+		snd("tears_out")
 	if t0 < goes + 0.15 and t1 >= goes + 0.15:
 		preload("res://scripts/boss_voices.gd").cry(m, "roar")
 	if t0 < goes and t1 >= goes:
@@ -249,7 +249,8 @@ func _comes(m, dt: float, hero) -> void:
 		fx.lamp(c, 170.0, 1.2, Open.GOLD)
 	# --- and beats: the light of it over the whole hall, and before it they grow out to the walls
 	if at.call(FIRST):
-		snd("beat")
+		snd("first")
+		snd("grows")
 		hero.kick(7.0)
 		var when := func(k: float) -> float: return k / (16.0 / GROWS)
 		H.heaved(when)
@@ -557,7 +558,8 @@ func _tube(m, dt: float, hero) -> void:
 	if t0 < tube.falls and t >= tube.falls:
 		snd("whips")
 	if t0 < lands and t >= lands:
-		snd("bite")
+		snd("lash")
+		snd("leans")
 		hero.kick(9.0)
 		var P: PackedVector2Array = bite["line"]
 		for i in range(8, P.size(), 10):
@@ -575,6 +577,10 @@ func _tube(m, dt: float, hero) -> void:
 		var o: Vector2 = H.out_at(tube_way, 1.0) - hall
 		heart = Things.make(self, m, "heart", hall + o.normalized() * 1.25, 1.0, 0.95)
 		heart_in = 0.0
+	# (it can be struck from any side: what is struck is the side of it that is turned to him)
+	if heart != null and is_instance_valid(heart):
+		var on: Vector2 = hero.world - hall
+		heart.world = hall + (on.normalized() if on.length() > 0.2 else Vector2(0.7, 0.7)) * 1.2
 	if t >= hold and heart != null:
 		Things.away(heart)
 		heart = null
@@ -646,6 +652,7 @@ func heart_struck(dmg: float, over_time: bool) -> void:
 		fx.sign_off()
 		_do(m, "doubled")
 	if not over_time:
+		snd("heart_hit")
 		snd("struck")
 	m._bar = 4.0
 	m.life -= maxf(1.0, roundf(dmg * THROUGH["heart"]))
@@ -722,6 +729,9 @@ func _hall(m, dt: float, hero) -> void:
 		_beats(m, dt, hero)
 		dusk_ = 0.5 + 0.5 * float(beats.get("dark", 0.0))
 	else:
+		if act != null and act["id"] == "bids" and act.get("what", "") == "beat" and float(act["t"]) > BIDS - 0.55 and not act.has("swells"):
+			act["swells"] = true
+			snd("swells")
 		fx.lamp(c, 520.0, 0.7, Open.MILD)
 		fx.lamp(c, 300.0, 0.95 + 0.25 * jump, Open.ROSE)
 	# --- the one that has torn loose
@@ -760,7 +770,8 @@ func _beats(m, dt: float, hero) -> void:
 	var t: float = beats["t"]
 	var c: Vector2 = Iso.to_screen(hall.x, hall.y)
 	if t >= 0.0 and t - dt < 0.0:
-		snd("beat")
+		snd("beat", int(beats["n"]) + 1)
+		snd("beat_runs")
 		_note("one beat")
 		hero.kick(6.0)
 		beats["hit"] = false
@@ -789,6 +800,8 @@ func _beats(m, dt: float, hero) -> void:
 			beats["hit"] = true
 			strike(m, hero, "beat")
 			hero.kick(5.0)
+	if t >= APART - 0.9 and t - dt < APART - 0.9 and int(beats["n"]) < 2:
+		snd("swells")
 	# (the paving beside them stirs again well before the next)
 	if t >= 1.15 and t - dt < 1.15 and int(beats["n"]) < 2:
 		_warn(_beside(), 0.0, APART - 1.15, 1.15, 1.2)

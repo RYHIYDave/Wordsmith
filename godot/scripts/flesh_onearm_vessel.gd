@@ -253,7 +253,7 @@ func shape(at: float) -> PackedVector3Array:
 			var on := at - falls - FALL
 			a = deg_to_rad(20.0 * exp(-on * 7.0) * sin(on * 26.0) * sin(PI * u) * u)
 		var flat := Vector3(way_.x, way_.y, 0.0) if fall <= 0.0 else Vector3(out0.x, out0.y, 0.0).normalized().rotated(up_z, bend * lerpf(1.0, smooth(u / 0.3), minf(1.0, fall * 3.0)))
-		var way: Vector3 = (flat.rotated(up_z, deg_to_rad(10.0) * sin(TAU * 1.35 * u + _seed) * fall * smooth((u - 0.2) / 0.3))) * cos(a) + up_z * sin(a)
+		var way: Vector3 = (flat.rotated(up_z, deg_to_rad(22.0) * sin(TAU * 1.35 * u + _seed) * fall * smooth((u - 0.16) / 0.3))) * cos(a) + up_z * sin(a)
 		var dir: Vector3 = own.lerp(way, up)
 		if dir.length() < 0.2:
 			dir = way
