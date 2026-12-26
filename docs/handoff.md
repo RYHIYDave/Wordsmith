@@ -19,7 +19,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 - **EVERYTHING NEW IS ON FOR EVERYBODY since the second update of 26 December** (his words that morning: “No put it all in i want it today”, and “And don't bloat it with the old stuff from before”): the portal and the random
   levels, one life, crowds, the new fights, twelve heroes, the free roll with swipe and hold, the new paint, floors, town, items, menus, title, talent trees. THE HIDDEN SWITCH IS GONE. The old pictures are out of the packs; they
   still lie in the repository.
-- `main` = 9066c21db2374166e13ecd81f0e3cd0ee835326c: iPhone 1.0 (87), Android 1.0.30, Windows 1.0.121. The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
+- `main` = f58444cd1beabbf14838fa066f0c38bd4ebca7a2 (26 December, 16:37 Eastern, the fourth update of the day: three fixes off his list), on top of `d0597c0a3` (the third, by another chat: his own list of the afternoon) and `9066c21db` (the second, everything new: iPhone 1.0 (87), Android 1.0.30, Windows 1.0.121). Expected numbers, builds running as this is written: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123. The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
   is uploaded to Google by hand.
 - Behind five taps on the word Paused (PAUSE first) stands a page with FIGHT A BOSS, frames a second and memory. Every new row can still be turned off by `--name=0` on a machine, to find a fault by halves.
 - ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
@@ -43,7 +43,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
   hero's own eyes (“just have a fpv shot going through the wormhole”; his yes: “Put it in, but I might change it later to only do the wormhole thing into the level”: that is one word, `HOME_FLIES` in `portal_ahead.gd`). ONE LEVEL, ONE BOSS, no minibosses, no quests; what a quest gave drops from that level's boss the first time. From level 6 on a boss whose level has no
   stronghold leaves 3 runedust. Floors 16 to 20 borrow songs until his own are made (`music.gd` LENT).
 - **ONE LIFE:** a hero who falls is gone, but once a level he stands up again with half his life. No other modes. 10% harder a level past 20.
-- **EVERY HERO BEGINS IN TOWN** with the wordsmith's talk. The town's lines are the owner's own picks (`godot/assets/story/town_talk.json`): full sentences, deadpan. The wordsmith is read, not heard, and his face is never shown.
+- **EVERY HERO BEGINS IN TOWN** with the wordsmith's talk. The town's lines (`godot/assets/story/town_talk.json`) were written anew on 26 December at his word (“There’s no frame of reference for half the stuff he says.  Don’t use it or them, be specific”): full sentences, deadpan, each saying by name what it is about. The portal opens only when it is touched; the shopkeepers speak only once chosen, one small line on their own page; the first word is the wordsmith's reward for level 1 (no fallen wordsmith lies there). The wordsmith is read, not heard, and his face is never shown.
 - **SWIPE is a plain roll, SWIPE AND HOLD the hero's one big move.** The roll is short, has no wait and is never faster than running; a talent turns it into something bigger with a wait of its own (Rocket Jump, Shadow Step, Warp …);
   while that is not back he just rolls. The cards: `docs/audit/2026-12-26/briefs/the_roll.md` on `claude/happy-shannon-jfjx0w`.
 - **TALENT TREES ARE SHAPED LIKE THEIR HERO, vaguely**: the talents and the lines between them make the shape (`godot/scripts/tree_shapes.gd`). START stands beside the talents one can begin with, what can be taken next is in full colour, the rest dim. Every branch's title at its far end, in its own colour. The Warrior has no shield; his three weapons are three buttons that say AXE, SWORD, HAMMER, the chosen one lit.
@@ -70,9 +70,9 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 | 10 | DROWNED EYE, big | his yes, eleven sequences | 09a1cd99d |
 | 11 | Crier | his yes | b8a2bdcca |
 | 12 | Rat King | his yes | 809d3c7d5 |
-| 13 | LOBSTER AND CRANE | the older fight is live; a new one from nothing is half built (he said yes to its text and has not seen it) | art/pair-simple, WHERE_I_STAND.md |
+| 13 | LOBSTER AND CRANE | the older fight is live; a new one from nothing is being finished (he said yes to its text and has not seen it) | art/pair-simple, WHERE_I_STAND.md |
 | 14 | Physician | his yes | cd35f094d |
-| 15 | CENSOR, big | the older fight is live; his four changes are half built, with colossal heads that roll | art/censor-busts, WHERE_I_STAND.md |
+| 15 | CENSOR, big | the older fight is live; his four changes are being finished, with colossal heads that roll | art/censor-busts, WHERE_I_STAND.md |
 | 16 | Princess | his yes | 75f00a0c6 |
 | 17 | Prince | his yes | 9cf0a15ae |
 | 18 | Queen of glass | his yes; she says nothing as she comes | 8e0976ebf |
@@ -98,7 +98,11 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 
 - What he finds as he plays: that comes before everything else.
 - A scene never counts on where the hero stands (“A hero has a 99% to not be standing where you think they're going to be standing.”).
-- Half built: the pair's new fight, the Censor's new fight (both paused on 26 December, each with a page WHERE_I_STAND.md).
+- HIS LIST OF 26 DECEMBER, sent through the queue page while he played. LIVE since the fourth update: the Cleric's walk (art/cleric-run 88d11ccdc), the Guardian's swing no larger than his club (fix/guardian-swing 8fd90cb28), the moonlight
+  of level 1 that comes only through openings one can see (art/warden-moonlight 00ef93387, src/art/king_vault.ts). BEING BUILT, each with his word: THE MAP, plain and useful, and on it only what has been discovered
+  (“Less than all of that.  Much more streamlined and functional”, “no boss until you’ve gotten close”; art/map-anew); THE RUNES, one shape, painted as well as the items, while the items stay as they are
+  (“Keep the items, keep the consistent rune shape, just need the quality of the runes increased”; the page 7e869aa77 has his yes, all 429 are being painted; art/items-runes).
+- Being finished: the pair's new fight, the Censor's new fight (each branch with a page WHERE_I_STAND.md).
 - To be asked: a new place for three things of the third town (the door that burns words into a level past 20, the wall of the big bosses, the stone of records); a fair on the ice as the wolf's level.
 - Small things known: levels 16 to 20 have no music of their own; the Hollow Wood's small wolves read as sheep in a crowd; floor 14's gas trap and light bulb; floor 5's cult banners; monsters' own words and melds in old paint.
 
