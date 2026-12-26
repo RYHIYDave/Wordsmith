@@ -134,6 +134,8 @@ func _ready() -> void:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
+		if c == "warrior" and saves.has(c):
+			_art[c] = _with_his_weapon(_art[c])
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -165,6 +167,29 @@ func _ready() -> void:
 	if sh != null:
 		sh.bought.connect(_on_bought)
 		sh.changed.connect(_on_shop_changed.bind(sh))
+
+
+## THE SAVED WARRIOR ON HIS CARD WITH WHAT HE HOLDS: his axe, his hammer, or the unique weapon he wears, as he stands in town (his great sword plain: the card's own pictures). Their
+## lists are the card's, picture for picture: his stand, his run, what he does standing.
+func _with_his_weapon(plain):
+	if main == null:
+		return plain
+	var Skins := preload("res://scripts/skins.gd")
+	var item = null
+	var arm := ""
+	if main.get("hero") != null and main.hero.cls == "warrior":
+		arm = main.hero.arms()
+		item = main.loot.gear.get("mainhand")
+	else:
+		var run = preload("res://scripts/save.gd").others.get("warrior")
+		if not run is Dictionary:
+			return plain
+		arm = {"battleaxe": "axe", "warhammer": "hammer"}.get(preload("res://scripts/talents.gd").warrior_weapon(run.get("talents", [])), "")
+		item = run["gear"].get("mainhand") if run.get("gear") is Dictionary else null
+	var s: Dictionary = Skins.worn("warrior", item, arm)
+	if s.is_empty() and arm == "":
+		return plain
+	return BakedHero.new("res://assets/heroes", s.get("group", "warrior-" + arm), s.get("town", arm + "Town"))
 
 
 ## THE DEMON (heroes/demon.gd DEMON_HERO): his card where the Warlock's stood. The Warlock keeps his only for a player with a save of
