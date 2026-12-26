@@ -1,6 +1,6 @@
 // THE GIANT CENTIPEDE of the trolls' jungle (small, one of a crowd), sculpted beside the finback in its engine and under its light (troll_way_beasts.ts): short and heavy, eight broad plates, each one clear plane with
-// a light rear edge; one pair of strong hooked legs to a plate, the last pair long, a fork behind it; its front third stands up, so that one looks it in the face: a broad wedge, two sickle fangs that open sideways,
-// two long feelers. Told as they are: s forward, u to its left, h up. What it stands like is its SPINE, from its tail's end to the back of its head, and where its legs are in their wave.
+// a light rear edge; one pair of long thin legs to a plate, one knee arched high, a yellow hook at the end, the last pair a fork behind it; its front half ALWAYS stands up, bent back like a cobra, the pale belly before it
+// and the legs of those plates spread open like ribs: a small smooth shield of a head, two yellow eyes, two sickle fangs that open sideways, two long feelers. Told as they are: s forward, u to its left, h up. What it stands like is its SPINE, from its tail's end to the back of its head, and where its legs are in their wave.
 import { BELLY, EYE, HEAD, LEGS, MAW, SHELL, TOOTH, add, axes, box, cross, dot, egg, flesh, knee, melt, mix, norm, run, sub } from './troll_way_beasts';
 import { capsule } from './solid/shapes';
 import type { Part, V } from './troll_way_beasts';
@@ -18,7 +18,7 @@ export type CentPose = {
 };
 export type CentShape = { plates: number; width: number; leg: number; head: number };
 /** THE ONE TAKEN of three outlines tried (docs/audit/2026-12-26/centipede). */
-export const SHAPE: CentShape = { plates: 8, width: 0.27, leg: 0.58, head: 1.12 };
+export const SHAPE: CentShape = { plates: 8, width: 0.27, leg: 0.88, head: 0.9 };
 /** Along a curve through its points, even steps of its length: where, and which way it goes. */
 function even(P: V[], n: number): { c: V; t: V }[] {
   const Q: V[] = [], M = 14, g = (i: number): V => P[mx(0, mn(P.length - 1, i))];
@@ -38,9 +38,11 @@ function built(p: CentPose, q: CentShape): Part[] {
   const out: Part[] = [], N = q.plates, E = even(p.spine, 2 * N + 1), all = p.spine.reduce((l, v, i) => (i ? l + hy(...sub(v, p.spine[i - 1])) : 0), 0), half = all / N / 2;
   // (its left side carried along the spine, so that where it stands up its belly is before it)
   let left: V = norm(cross([0, 0, 1], [E[0].t[0], E[0].t[1], 0])); const F = E.map(({ c, t }) => { left = norm(sub(left, [t[0] * dot(left, t), t[1] * dot(left, t), t[2] * dot(left, t)])); return { c, t, l: left, n: cross(t, left) }; });
+  // (what stands up is square to where it looks: its ribs open to both sides of its face)
+  { const Y = norm(cross([0, 0, 1], [p.look[0], p.look[1], 0])); for (const g of F) { const k = mx(0, mn(1, (g.c[2] - 0.3) / 0.35)); if (!k) continue; const m = mix(g.l, Y, k), d = dot(m, g.t); g.l = norm(sub(m, [g.t[0] * d, g.t[1] * d, g.t[2] * d])); g.n = cross(g.t, g.l); } }
   const broad = (k: number): number => q.width * (0.74 + 0.26 * sin(PI * mn(1, 0.16 + 0.8 * k)) + 0.06 * sin(k * PI));
   // THE BODY under the plates: a pale belly, a seam to a plate
-  { const P = F.map((e) => add(e.c, e.n, -0.05)), R = F.map((_, i) => broad(i / (F.length - 1)) * (i ? 0.56 : 0.2)), near = (s: number, u: number, h: number): [number, number, number] => { let e = 9, k = 0; F.forEach((g, i) => { const d = hy(s - g.c[0], u - g.c[1], h - g.c[2]); if (d < e) (e = d), (k = i); }); const d = sub([s, u, h], F[k].c); return [k, dot(d, F[k].n), dot(d, F[k].t)]; };
+  { const P = F.map((e) => add(e.c, e.n, -0.05)), R = F.map((_, i) => broad(i / (F.length - 1)) * (i ? (i < F.length - 1 ? 0.56 : 0.34) : 0.2)), near = (s: number, u: number, h: number): [number, number, number] => { let e = 9, k = 0; F.forEach((g, i) => { const d = hy(s - g.c[0], u - g.c[1], h - g.c[2]); if (d < e) (e = d), (k = i); }); const d = sub([s, u, h], F[k].c); return [k, dot(d, F[k].n), dot(d, F[k].t)]; };
     out.push(flesh('belly', P, R, (s, u, h) => (near(s, u, h)[1] > -0.03 ? SHELL : BELLY), (s, u, h) => { const [k, n, t] = near(s, u, h), a = (k + t / half) / 2, seam = ab(a - Math.round(a)); return n > -0.03 ? -4 : seam < 0.13 ? -0.8 : 2.4; }, 0.04)); }
   for (let i = 0; i < N; i++) {
     const e = F[2 * i + 1], k = (i + 0.5) / N, w = broad(k), a = half * 1.16, Q = axes(e.c, e.t, e.n), hi = 0.15 * (w / q.width);
@@ -56,21 +58,22 @@ function built(p: CentPose, q: CentShape): Part[] {
       const b = add(add(add(hip, e.t, -0.34), e.l, 0.2 * o), [0, 0, 0.1]), c = add(add(add(hip, e.t, -0.72), e.l, 0.3 * o), [0, 0, 0.05 + 0.04 * sin(wave)]); c[2] = mx(0.06, c[2]);
       out.push(flesh(`leg${i}${o}`, [hip, b, c], [0.052, 0.042, 0.01], LEGS, (s, u, h) => (hy(...sub([s, u, h], c)) < 0.16 ? -1.6 : 0.5), 0.04)); continue;
     }
-    let foot: V, K: V;
+    let foot: V, K: V; const Z: V = [0, 0, 1], len = q.leg * (up < 0.12 ? 1 : 1 - 0.42 * mx(0, (i - N / 2) / (N / 2)));
     if (up < 0.12) {
       const go = cos(wave) * p.far, lift = mx(0, -sin(wave)) * p.high;
-      foot = add(add(e.c, e.l, (w + q.leg * 0.8) * o), fl, go + 0.08 * (i - 3)); foot[2] = 0.012 + lift;
-      K = knee(hip, foot, q.leg * 0.56, q.leg * 0.66, [0.12 * fl[0], 0.3 * e.l[1] * o, 1]);
+      foot = add(add(e.c, e.l, (w + q.leg * 0.66) * o), fl, go + 0.2 * (i - 2)); foot[2] = 0.012 + lift;
+      K = knee(hip, foot, len * 0.5, len * 0.62, [0.1 * fl[0], 0.25 * e.l[1] * o, 1]);
     } else {
-      const f = p.fold ?? 0, reach = q.leg * 0.84; foot = add(add(add(hip, e.l, reach * (0.86 - 0.6 * f) * o), e.n, -reach * (0.3 + 0.1 * sin(wave))), e.t, reach * (-0.1 + 0.26 * cos(wave)));
-      K = knee(hip, foot, q.leg * 0.52, q.leg * 0.5, add(e.t, e.l, 0.9 * o));
+      // (no ground under it: out to its side like a rib, the knee high, the hook hanging)
+      const f = p.fold ?? 0; foot = add(add(add(hip, e.l, len * (0.88 - 0.6 * f) * o), e.n, len * (0.06 - 0.08 * sin(wave))), Z, len * (0.17 - 0.07 * cos(wave)));
+      K = knee(hip, foot, len * 0.5, len * 0.56, add(Z, e.l, 0.3 * o));
     }
-    const hook = add(foot, norm(sub(foot, K)), 0.001), tip = add(hook, up < 0.12 ? add([0, 0, -0.02], e.l, -0.05 * o) : add([e.l[0] * -0.07 * o, e.l[1] * -0.07 * o, 0], e.n, -0.05));
-    out.push(flesh(`leg${i}${o}`, [hip, mix(hip, K, 0.5), K, mix(K, foot, 0.55), foot], [0.05, 0.05, 0.043, 0.032, 0.02], LEGS, (s, u, h) => { const d = hy(...sub([s, u, h], K)); return d < 0.07 ? 1.7 : 0.1; }, 0.03), { n: `claw${i}${o}`, m: HEAD, v: () => -1.4, ...box([mix(K, foot, 0.72), foot, tip], 0.06), f: run([mix(K, foot, 0.74), foot, tip], [0.03, 0.022, 0.006], 0.02) });
+    const hook = foot, tip = add(add(hook, Z, up < 0.12 ? -0.02 : -0.13), e.l, -0.03 * o);
+    out.push(flesh(`leg${i}${o}`, [hip, K, mix(K, foot, 0.6)], [0.046, 0.038, 0.03], LEGS, (s, u, h) => (hy(...sub([s, u, h], K)) < 0.07 ? 1.4 : -0.5), 0.015), { n: `claw${i}${o}`, m: LEGS, v: () => 2.4, ...box([mix(K, foot, 0.6), foot, tip], 0.07), f: run([mix(K, foot, 0.62), foot, tip], [0.032, 0.026, 0.012], 0.015) });
   }
   // THE HEAD: a broad wedge, flat, widest at its cheeks; under it the two great fangs, hinged at its sides
-  const G = 1.06 * q.head, neck = F[F.length - 1], L = norm(p.look), side = norm(sub(neck.l, [L[0] * dot(neck.l, L), L[1] * dot(neck.l, L), L[2] * dot(neck.l, L)])), top = cross(L, side), o = add(neck.c, L, 0.1), H = (a: number, b: number, c: number): V => add(add(add(o, L, a * G), side, b * G), top, c * G), W = (s: number, u: number, h: number): V => { const d = sub([s, u, h], o); return [dot(d, L) / G, dot(d, side) / G, dot(d, top) / G]; };
-  out.push({ n: 'skull', m: HEAD, ...box([o, H(0.2, 0, 0)], 0.42), v: (s, u, h) => { const [x, y, z] = W(s, u, h); return (x < -0.07 && z > 0 ? 1.7 : 0) + (ab(y) < 0.022 && z > 0 && x < 0.16 ? -1.5 : 0) + (z < -0.035 ? -1.2 : 0.2); }, f: (s, u, h) => { const [x, y, z] = W(s, u, h), b = 0.235 - 0.62 * mx(0, x - 0.02), r = Math.pow(Math.pow(ab(x - 0.05) / 0.235, 2.8) + Math.pow(ab(y) / mx(0.06, b), 2.8) + Math.pow(ab(z - 0.1 * (0.05 - x)) / 0.082, 2.2), 1 / 2.5); return melt((r - 1) * 0.1, egg(x, ab(y), z, [-0.02, 0.15, 0.03], [0.11, 0.08, 0.085]), 0.04) * G * 0.85; } });
+  const G = 1.06 * q.head, neck = F[F.length - 1], L = norm(p.look), side = norm(sub(neck.l, [L[0] * dot(neck.l, L), L[1] * dot(neck.l, L), L[2] * dot(neck.l, L)])), top = cross(L, side), o = add(neck.c, L, 0.13), H = (a: number, b: number, c: number): V => add(add(add(o, L, a * G), side, b * G), top, c * G), W = (s: number, u: number, h: number): V => { const d = sub([s, u, h], o); return [dot(d, L) / G, dot(d, side) / G, dot(d, top) / G]; };
+  out.push({ n: 'skull', m: HEAD, ...box([o, H(0.2, 0, 0)], 0.42), v: (s, u, h) => { const [x, , z] = W(s, u, h); return z < -0.035 ? -1.6 : x < 0.07 ? 1.5 : -0.5; }, f: (s, u, h) => { const [x, y, z] = W(s, u, h), b = 0.235 - 0.62 * mx(0, x - 0.02), r = Math.pow(Math.pow(ab(x - 0.05) / 0.235, 2.8) + Math.pow(ab(y) / mx(0.06, b), 2.8) + Math.pow(ab(z - 0.1 * (0.05 - x)) / 0.082, 2.2), 1 / 2.5); return melt((r - 1) * 0.1, egg(x, ab(y), z, [-0.02, 0.15, 0.03], [0.11, 0.08, 0.085]), 0.04) * G * 0.85; } });
   // (each a sickle: a thick orange root out of the cheek, a pale point; open, they stand wide; shut, their points cross before its mouth)
   for (const y of [1, -1]) {
     const g = -0.34 + 1.0 * p.fangs, B = [[0, 0], [0.11, 0.075], [0.23, 0.095], [0.34, 0.055], [0.41, -0.045]].map(([a, b]) => H(0.06 + a * cos(g) - b * sin(g), (0.185 + a * sin(g) + b * cos(g)) * y, -0.085 - 0.12 * a));
@@ -79,20 +82,18 @@ function built(p: CentPose, q: CentShape): Part[] {
   out.push({ n: 'maw', m: MAW, v: () => 1.0, ...box([H(0.16, 0, -0.08)], 0.2), f: (s, u, h) => { const [x, y, z] = W(s, u, h); return egg(x, y, z, [0.15, 0, -0.08], [0.1, 0.09, 0.04]) * G; } });
   // THE FEELERS: long, from its brow; it runs, and they whip back
   for (const y of [1, -1]) {
-    const b = p.blown, w = p.wide ?? 1, a = H(0.1, 0.05 * y, 0.075), Z: V = [0, 0, 1];
+    const b = p.blown, w = p.wide ?? 1, a = H(0.04, 0.09 * y, 0.07), Z: V = [0, 0, 1];
     const q1 = (f: number, o: number, z: number): V => add(add(add(a, L, f), side, o * w * y), Z, z), m1 = q1(0.02 - 0.1 * b, 0.06, 0.26 - 0.06 * b), m2 = q1(0.08 - 0.46 * b, 0.28, 0.5 - 0.14 * b), m3 = q1(0.2 - 0.86 * b, 0.56, 0.56 - 0.2 * b), e = q1(0.34 - 1.2 * b, 0.8, 0.44 - 0.18 * b);
-    out.push(flesh(`feeler${y}`, [a, m1, m2, m3, e], [0.036, 0.032, 0.028, 0.022, 0.01], HEAD, (s, u, h) => (hy(...sub([s, u, h], a)) < 0.3 ? 1.1 : 1.6), 0.05));
+    out.push(flesh(`feeler${y}`, [a, m1, m2, m3, e], [0.034, 0.03, 0.026, 0.022, 0.01], HEAD, () => 0.4, 0.05));
   }
-  // (narrow, slanted down to the middle, under a brow: pink at their ends, gold within)
-  const lid = (y: number, z: number): number => z - 0.052 - 0.5 * (ab(y) - 0.12);
-  out.push({ n: 'eye', m: EYE, glow: (s, u, h) => (ab(ab(W(s, u, h)[1]) - 0.115) < 0.03 ? 7 : 2.3), ...box([o], 0.36), f: (s, u, h) => { const [x, y, z] = W(s, u, h); return (hy((x - 0.165) / 0.055, (ab(y) - 0.12) / 0.062, lid(y, z) / 0.03) - 1) * 0.03 * G; } });
-  out.push({ n: 'brow', m: HEAD, v: () => 1.3, ...box([o], 0.4), f: (s, u, h) => { const [x, y, z] = W(s, u, h); return capsule(x, ab(y), z, [0.2, 0.045, 0.052], [0.1, 0.2, 0.115], 0.02, 0.03) * G; } });
+  // (two plain eyes, yellow, at the corners of the shield)
+  out.push({ n: 'eye', m: EYE, glow: () => 7.4, ...box([o], 0.36), f: (s, u, h) => { const [x, y, z] = W(s, u, h); return (hy(x - 0.15, ab(y) - 0.135, z - 0.05) - 0.05) * G; } });
   return out;
 }
 
 const P0: Omit<CentPose, 'spine'> = { look: [1, 0, -0.3], fangs: 0.55, at: 0.1, lag: 0.16, far: 0.12, high: 0.1, blown: 0.1 };
-/** IT STANDS, its front third up in an S. */
-export const STANDS: CentPose = { ...P0, look: [1, 0, -0.08], fangs: 0.62, far: 0.05, spine: [[-1.3, 0.24, 0.18], [-1.0, 0.44, 0.2], [-0.62, 0.32, 0.21], [-0.3, 0.02, 0.21], [-0.02, -0.12, 0.27], [0.1, -0.05, 0.62], [0.02, 0.0, 1.0], [0.1, 0, 1.26]] };
+/** IT STANDS, its front half up, bent back like a cobra. */
+export const STANDS: CentPose = { ...P0, look: [1, 0, -0.12], fangs: 0.62, far: 0.05, spine: [[-1.34, 0.3, 0.18], [-1.0, 0.42, 0.2], [-0.62, 0.26, 0.21], [-0.26, 0.0, 0.21], [0.06, -0.08, 0.3], [0.2, -0.03, 0.66], [0.1, 0, 1.08], [-0.02, 0, 1.46], [0.1, 0, 1.76]] };
 /** (the other two outlines tried: longer and thinner, of ten plates; broad and squat, of seven) */
 export const OTHERS: [CentShape, V[]][] = [
   [{ plates: 11, width: 0.2, leg: 0.5, head: 0.95 }, [[-1.5, 0.3, 0.16], [-1.16, 0.5, 0.18], [-0.76, 0.34, 0.18], [-0.44, -0.02, 0.18], [-0.1, -0.1, 0.22], [0.12, 0.0, 0.5], [0.1, 0.03, 0.86], [0.26, 0, 1.04]]],
@@ -100,11 +101,11 @@ export const OTHERS: [CentShape, V[]][] = [
 ];
 /** ITS BITE: it gathers itself; rears to his chest and stands there a moment, fangs wide; throws its whole length at him; is down on him, and they clap shut; draws itself back. */
 export const BITE: CentPose[] = [
-  { ...P0, look: [1, 0, -0.02], fangs: 0.75, at: 0.3, blown: 0.35, spine: [[-1.12, 0.2, 0.18], [-0.78, 0.06, 0.21], [-0.44, -0.1, 0.22], [-0.12, -0.03, 0.27], [0.06, 0.04, 0.5], [0.02, 0.05, 0.84], [0.0, 0.02, 1.1], [0.18, 0, 1.26]] },
-  { ...P0, look: [1, 0, -0.06], fangs: 1, at: 0.42, far: 0.05, blown: 0.62, wide: 1.25, spine: [[-1.0, 0.14, 0.18], [-0.68, 0.03, 0.2], [-0.36, -0.04, 0.22], [-0.1, 0.0, 0.4], [-0.02, 0.02, 0.76], [-0.06, 0.02, 1.12], [-0.04, 0.01, 1.44], [0.16, 0, 1.6]] },
-  { ...P0, look: [1, 0, -0.62], fangs: 1, at: 0.5, far: 0.05, blown: 0.9, spine: [[-0.8, 0.06, 0.2], [-0.46, 0.0, 0.28], [-0.14, 0.0, 0.48], [0.16, 0.0, 0.78], [0.5, 0.0, 1.0], [0.86, 0, 1.0], [1.18, 0, 0.82], [1.4, 0, 0.62]] },
-  { ...P0, look: [1, 0, -0.4], fangs: 0, at: 0.6, far: 0.1, blown: 0.8, spine: [[-0.52, 0.0, 0.3], [-0.2, 0.0, 0.42], [0.14, 0.0, 0.36], [0.48, 0.0, 0.23], [0.82, 0.0, 0.2], [1.14, 0, 0.2], [1.44, 0, 0.22], [1.66, 0, 0.21]] },
-  { ...P0, look: [1, 0, -0.26], fangs: 0.35, at: 0.75, blown: 0.4, spine: [[-0.86, -0.08, 0.18], [-0.52, -0.03, 0.25], [-0.18, 0.06, 0.3], [0.16, 0.06, 0.24], [0.48, 0, 0.23], [0.74, 0, 0.38], [0.86, 0, 0.66], [1.04, 0, 0.8]] },
+  { ...P0, look: [1, 0, -0.06], fangs: 0.75, at: 0.3, blown: 0.35, spine: [[-1.24, 0.2, 0.18], [-0.9, 0.1, 0.21], [-0.54, -0.1, 0.22], [-0.2, -0.05, 0.24], [0.06, 0.0, 0.34], [0.12, 0.03, 0.68], [-0.06, 0.03, 1.02], [-0.16, 0.01, 1.34], [0.02, 0, 1.56]] },
+  { ...P0, look: [1, 0, -0.1], fangs: 1, at: 0.42, far: 0.05, blown: 0.62, wide: 1.25, spine: [[-1.1, 0.14, 0.18], [-0.76, 0.03, 0.2], [-0.42, -0.04, 0.22], [-0.1, 0.0, 0.3], [0.1, 0.02, 0.62], [0.06, 0.02, 1.04], [-0.06, 0.01, 1.46], [-0.08, 0, 1.8], [0.1, 0, 2.02]] },
+  { ...P0, look: [1, 0, -0.62], fangs: 1, at: 0.5, far: 0.05, blown: 0.9, spine: [[-0.96, 0.06, 0.2], [-0.62, 0.0, 0.25], [-0.38, 0.0, 0.33], [-0.14, 0.0, 0.48], [0.08, 0.0, 0.72], [0.42, 0.0, 1.0], [0.82, 0, 1.08], [1.18, 0, 0.92], [1.46, 0, 0.66]] },
+  { ...P0, look: [1, 0, -0.4], fangs: 0, at: 0.6, far: 0.1, blown: 0.8, spine: [[-0.72, 0.0, 0.26], [-0.36, 0.0, 0.4], [-0.06, 0.0, 0.42], [0.2, 0.0, 0.34], [0.46, 0.0, 0.24], [0.78, 0.0, 0.2], [1.14, 0, 0.2], [1.48, 0, 0.22], [1.74, 0, 0.21]] },
+  { ...P0, look: [1, 0, -0.2], fangs: 0.35, at: 0.75, blown: 0.4, spine: [[-1.02, -0.08, 0.18], [-0.66, -0.03, 0.22], [-0.3, 0.06, 0.25], [0.06, 0.06, 0.22], [0.38, 0, 0.26], [0.6, 0, 0.5], [0.6, 0, 0.86], [0.56, 0, 1.12], [0.74, 0, 1.32]] },
 ];
-/** IT RUNS (`at`: where in its one wave, turns): the wave goes through body and legs, head to tail; its feelers whip back. */
-export const runs = (at: number): CentPose => { const w = (x: number): number => 0.17 * sin(2 * PI * (at + x * 0.62)); return { ...P0, look: [1, 0.25 * cos(2 * PI * at), -0.16], fangs: 0.45, at, lag: 0.17, far: 0.19, high: 0.15, blown: 0.72, spine: [[-1.2, w(-1.2) * 1.3, 0.18], [-0.82, w(-0.82), 0.21], [-0.44, w(-0.44), 0.21], [-0.06, w(-0.06), 0.21], [0.3, w(0.3) * 0.8, 0.25], [0.6, w(0.6) * 0.6, 0.42], [0.8, w(0.8) * 0.4, 0.66], [1.0, w(1.0) * 0.3, 0.78]] }; };
+/** IT RUNS (`at`: where in its one wave, turns), its front half up all the while: the wave goes through body and legs, head to tail; its feelers whip back. */
+export const runs = (at: number): CentPose => { const w = (x: number): number => 0.17 * sin(2 * PI * (at + x * 0.62)); return { ...P0, look: [1, 0.2 * cos(2 * PI * at), -0.12], fangs: 0.5, at, lag: 0.17, far: 0.2, high: 0.16, blown: 0.72, spine: [[-1.34, w(-1.34) * 1.3, 0.18], [-0.98, w(-0.98), 0.21], [-0.6, w(-0.6), 0.21], [-0.22, w(-0.22), 0.21], [0.14, w(0.14) * 0.8, 0.29], [0.36, w(0.36) * 0.6, 0.6], [0.34, w(0.5) * 0.45, 1.0], [0.28, w(0.7) * 0.35, 1.34], [0.44, w(0.9) * 0.3, 1.6]] }; };

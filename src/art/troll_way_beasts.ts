@@ -38,10 +38,10 @@ TONES[BONE] = T('2a263e 3e3850 585062 746a72 908680 aca292 c8bea6 e0d8be f6f0da'
 TONES[HIDE] = T('24182a 362434 4c323a 66443e 825842 9e704c ba8c5e d4ac7c ecd0a8');
 TONES[BLUE] = T('12163e 1c2a6c 2a469c 3a68c8 5488e0 7aa8ec a4c6f2 cadef6 eef4fc');
 TONES[RED] = T('34081f 620f2a 961a2e c62a34 e4443c f2705a f89c84 fcc8b4 fee8dc');
-// (THE CENTIPEDE'S, jungle_centipede.ts: black-green shell, orange legs, orange-red head; the deepest of each a deep tone of its own, never near black)
+// (THE CENTIPEDE'S, jungle_centipede.ts: black-green shell, orange legs, deep red-orange head; the deepest of each a deep tone of its own, never near black)
 TONES[SHELL] = T('1d3838 234240 2b4e4a 375d56 476f64 608877 84a78f b2cba9 e6eecb');
 TONES[LEGS] = T('56231a 7a3216 a04614 c65e14 e37a1c f59734 ffb552 ffd084 fff0c4');
-TONES[HEAD] = T('581a1e 74201c 982818 b9341a d5431e e85a2a f57a42 ffa676 ffd6b0');
+TONES[HEAD] = T('4a121a 60141a 7a1816 941c14 ae2412 c63014 dc4420 ee6c3c fba47c');
 const STUFFS: Stuff[] = TONES.map((tones) => ({ tones }));
 const SKIN: Skin = { water: ROCK, mist: ROCK, worked: [99, 99], floor: () => { S.m = MOSS; }, stone: () => {}, other: () => {}, ripple: () => 0, sky: () => 4, fineRim: true, crisp: true, openGround: true, fine: true, litBy: 0.8 };
 let is = false;
