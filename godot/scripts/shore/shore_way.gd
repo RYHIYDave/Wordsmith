@@ -14,8 +14,8 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 ## (the chain's wave: links a second; how long one is in the air; how high, picture dots, by how far along the way he is; how long between two)
 const RUNS := 46.0
-const LIFTS := 0.34
-const HIGH := [5.0, 15.0]
+const LIFTS := 0.42
+const HIGH := [13.0, 34.0]
 const EVERY := [24.0, 11.0]
 ## (the tide: how long it comes, stands, goes; how much slower he is in it, how hard it drags, tiles a second; what it does to him, a share of his life, how often)
 const COMES := 2.2
@@ -188,7 +188,7 @@ func _gate(h) -> void:
 	if shut and not _was_shut:
 		_fought = true
 		for i in 5:
-			_mark("shore:puff", Vector2(52.6, 32.4 + i * 1.0), {"a": 26.0})
+			_mark("shore:puff", Vector2(52.7, 32.6 + i * 1.0), {"a": 26.0})
 		_sound("chained_taut", 1.0)
 		_sound("chained_sweep", 0.8)
 		h.kick(4.0)
@@ -320,7 +320,7 @@ func _hold(dt: float, h) -> void:
 	_lamp = move_toward(_lamp, want, dt * 5.0)
 	if h.world.distance_squared_to(Vector2(64.6, 81.0)) < 600.0:
 		place._show("lamp0", clampi(roundi(3.0 + 3.0 * _lamp), 0, 6))
-		place.lamp(Vector2(64.6, 81.0 + 2.6 * _lamp), 0.95, 4.4)
+		place.lamp(Vector2(64.6, 81.0 + 2.6 * _lamp), 0.7, 4.4)
 
 
 ## The lamp swings out: in a second the casks come from the other side.

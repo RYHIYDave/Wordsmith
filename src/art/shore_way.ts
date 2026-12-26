@@ -6,7 +6,7 @@ import * as A from './solid/world';
 import type { Layout } from './solid/world';
 import { capsule, h2, noise } from './solid/shapes';
 import { FIRES, IRON, PAINT, PIECES, PLANK, POOLS, SHELL, TIMBER, UNDERFOOT, WEED, elsewhere, frame, grain, inland, layShore, taken } from './ship_shore';
-import { HOLD, LAMP_AT, LANES, anchor, hold, house, link, onDeck, pyre, rack, rooms, type Mover } from './shore_rooms';
+import { HOLD, LAMP_AT, LANES, anchor, bollards, hold, house, link, onDeck, pyre, rack, rooms, type Mover } from './shore_rooms';
 import { basket } from './shore_things';
 
 const { S } = A, mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot, sin = Math.sin, cos = Math.cos;
@@ -94,7 +94,7 @@ const GROYNES: number[][][] = [
   [[53, 116.4], [44.6, 115.2], [45.6, 110.6], [48.4, 105.6]], [[54, 134.6], [53.6, 128]], [[29.6, 136.2], [34, 136.4]],
   [[29.4, 75.2], [34.4, 74.8], [38.6, 74.6]], [[41.6, 74.8], [46.4, 76.6], [48, 78.6]], [[48.4, 85.4], [53.4, 86.4]], [[48.6, 78.8], [53.6, 76.4]],
   [[77, 84.6], [81.6, 83], [83, 78], [83.2, 66], [82, 57.6]], [[77, 79.2], [77.8, 73], [77.4, 64], [76.4, 57.6]], [[76.2, 57.8], [65.4, 57.6], [65, 51]], [[82.2, 57.8], [90.6, 57.6], [91, 48]],
-  [[65.4, 38.6], [58.4, 37.2]], [[66, 32.4], [60.4, 32.2], [58.4, 32.4]],
+  [[65.4, 38.6], [58.4, 37.8], [54.2, 37.6]], [[66, 32.4], [60.4, 32.2], [54, 31.6]],
 ];
 function groynes(): void {
   GROYNES.forEach((L, g) => { for (let i = 0; i + 1 < L.length; i++) {
@@ -130,8 +130,8 @@ export function layWay(): void {
   // C: the ship one goes through; what she carried lies beside her
   hold(); cask(57, 88.9, 0.3, 0.36, true, 10); cask(58.3, 88.9, 1.5, 0.36, true, 11); cask(60, 89.4, 0.2, 0.34, false, 12, 0.2); tangle(66.5, 90.2); gun(71.5, 89.2, 3.6);
   // D: the wreckers' fires. Their boats are their houses; between them what they have sorted
-  house(87.6, 36.6, 0.42, 3.1); house(88.8, 44.4, 0.8, 2.7); house(83.4, 31.6, 0.12, 2.6); pyre(PYRE[0], PYRE[1]); rack(86.4, 49.0, 0.5, 1.5, true); rack(72.4, 55.4, 0.1, 1.7, false); rack(70.4, 34.6, 0.75, 1.4, true);
-  anchor(69.6, 52.6, 0.4, 0.8); anchor(71.2, 52.4, 0.4, 0.95); anchor(73, 52.2, 0.4, 1.1); heap(70.2, 55.4, 3.4, 1.4, 0.5, 0.1); 
+  house(87.6, 36.6, 0.42, 3.1); house(88.6, 44.4, 0.3, 2.7); house(83.4, 31.6, 0.12, 2.6); pyre(PYRE[0], PYRE[1]); rack(86.4, 49.0, 0.5, 1.5, true); rack(72.4, 55.4, 0.1, 1.7, false); rack(70.4, 34.6, 0.75, 1.4, true);
+  bollards(); anchor(69.6, 52.6, 0.4, 0.8); anchor(71.2, 52.4, 0.4, 0.95); anchor(73, 52.2, 0.4, 1.1); heap(70.2, 55.4, 3.4, 1.4, 0.5, 0.1); 
   FIRES_D.forEach(([x, y], k) => { for (const o of basket([x, y, 0], k & 1)) A.add(o); A.lamp(x, y, 1.95, 5.6, 1.1, { fall: 2.6, dark: true }); });
   FIRES.forEach(([x, y], k) => { for (const o of basket([x, y, 0], k & 1)) A.add(o); });
   // (racks of spars and planks, sorted by length)
@@ -149,7 +149,7 @@ export const BOAT = [48.2, 118.8, 2.5, 2.9];
 /** Whether a place is under her. */
 export const underBoat = (x: number, y: number): boolean => { const a = x - BOAT[0], b = y - BOAT[1], c = cos(BOAT[2]), d = sin(BOAT[2]); return hy((a * c + b * d) / 2.9, (-a * d + b * c) / 1.15) < 1; };
 /** THE WRECKERS' ROW of figureheads, all looking one way; which of them are alive. */
-export const ROW = { x: 67.4, y0: 40.4, step: 1.55, n: 7, alive: [1, 3, 5] };
+export const ROW = { x: 67.4, y0: 38.4, step: 2.2, n: 6, alive: [1, 3, 4] };
 /** Casks that break: [x, y, lying]. */
 export const CASKS = [[46.5, 131.5, 0], [47.5, 131.5, 1], [35.5, 101.5, 0], [45.5, 89.5, 1], [56.5, 85.5, 0], [73.5, 85.5, 0], [74.5, 84.5, 0], [73.5, 33.5, 0], [74.5, 33.5, 0], [76.5, 33.5, 0], [77.5, 33.5, 0], [73.5, 34.5, 0], [77.5, 34.5, 0], [79.5, 34.5, 1]];
 /** Whether one could go there if nothing stood on it. */

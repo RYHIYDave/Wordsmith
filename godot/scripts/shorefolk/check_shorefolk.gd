@@ -26,7 +26,7 @@ func _shots() -> void:
 	_taught()
 	M.loot.taught = true
 	h.walked = 9999.0
-	if M._arg("what") in ["strip", "keys", "line", "film", "see"]:
+	if M._arg("what") in ["strip", "keys", "line", "film", "see", "moves"]:
 		_bare()
 	boss.visible = false
 	boss.h2.fx.visible = false
@@ -44,6 +44,7 @@ func _shots() -> void:
 		"keys": await _four_stills()
 		"line": await _line_up()
 		"see": await _see()
+		"moves": await _way_moves()
 		"film": await _film()
 		_: await _rules()
 	print("SHOREFOLK DONE%s" % ("" if _wrong == 0 else ": %d WRONG" % _wrong))
@@ -235,6 +236,108 @@ func _rules() -> void:
 		for m in all:
 			if is_instance_valid(m):
 				S.take_off(m)
+
+
+## (a small picture every so many frames while something goes on, one sheet a thing)
+func _reel(name: String, secs: float, each: int, each_frame := Callable()) -> void:
+	_pics.clear()
+	var t := 0.0
+	var n := 0
+	while t < secs:
+		if each_frame.is_valid():
+			each_frame.call(t)
+		RenderingServer.render_loop_enabled = n % each in [each - 2, each - 1, 0]
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		n += 1
+		if n % each == 0:
+			await RenderingServer.frame_post_draw
+			var im: Image = M.get_viewport().get_texture().get_image()
+			if M._arg("near") == "1":
+				im = im.get_region(Rect2i(im.get_width() / 4, im.get_height() / 4 - 20, im.get_width() / 2, im.get_height() / 2))
+			else:
+				im.resize(im.get_width() / 2, im.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+			_pics.append(im)
+	RenderingServer.render_loop_enabled = true
+	var w: int = _pics[0].get_width()
+	var g: int = _pics[0].get_height()
+	var sheet := Image.create(w * 4, g * ceili(_pics.size() / 4.0), false, _pics[0].get_format())
+	for i in _pics.size():
+		sheet.blit_rect(_pics[i], Rect2i(0, 0, w, g), Vector2i(i % 4 * w, i / 4 * g))
+	sheet.save_png("%s/%s.png" % [dir, name])
+
+
+## WHAT MOVES ALONG THE WAY, each set going as he would (`--of=boat,tide,...` only those)
+func _way_moves() -> void:
+	var gated := M._arg("of").contains("gate")
+	for m in S.list.duplicate():
+		if is_instance_valid(m) and not (gated and m.boss):
+			S.take_off(m)
+	h.unhurt = true
+	var W = M.prison_anew.way
+	_is(W != null, "the way is alive")
+	var of: Array = Array(M._arg("of").split(",", false))
+	var at := func(p: Vector2, f := Vector2(0, -1)) -> void:
+		h.world = p
+		h._place()
+		h._turn(f)
+	var go := func(name: String) -> bool: return of.is_empty() or of.has(name)
+	var prop := func(i: int) -> Dictionary: return W._prop(i)
+	if go.call("chain"):
+		at.call(Vector2(41.0, 116.0))
+		await _reel("chain", 2.4, 6)
+		_is(W._met, "the chain has jerked once")
+	if go.call("boat"):
+		at.call(Vector2(46.2, 120.6), Vector2(0.7, -0.6))
+		await M._wait(0.4)
+		await _reel("boat", 3.2, 8, func(t: float) -> void: h.auto_attack = t < 0.8)
+		_is(int(prop.call(10)["state"]) == 1 and int(prop.call(0)["state"]) >= 0, "the boat is over (%s), its chest %s" % [prop.call(10)["state"], prop.call(0)["state"]])
+		at.call(Vector2(47.6, 119.2))
+		await M._wait(0.6)
+		_is(int(prop.call(0)["state"]) == 1, "the chest under it opens")
+	if go.call("tide"):
+		at.call(Vector2(30.6, 92.2), Vector2(-1, 0))
+		await M._wait(0.4)
+		await _reel("tide", 14.0, 26, func(t: float) -> void: guide._stick(Iso.to_screen(-1.0, 0.0).normalized() if t < 2.6 else Iso.to_screen(1.0, 0.0).normalized() if h.world.x < 30.0 else Vector2.ZERO))
+		guide._stick(Vector2.ZERO)
+		_is(int(prop.call(1)["state"]) == 1, "he waded out and opened it; he is back at %s" % h.world)
+	if go.call("roll"):
+		at.call(Vector2(62.4, 82.4), Vector2(1, 0))
+		_put("drowned", Vector2(57.6, 79.5))
+		_put("drowned", Vector2(67.2, 80.0))
+		W._roll["next"] = 0.8
+		await _reel("roll", 5.0, 9)
+		_is(not W._roll["hit"].is_empty(), "casks crossed in %s, struck %d" % [W._roll["lanes"], W._roll["hit"].size()])
+	if go.call("boards"):
+		for m in S.list.duplicate():
+			S.take_off(m)
+		at.call(Vector2(73.6, 80.7), Vector2(0, -1))
+		await M._wait(0.4)
+		await _reel("boards", 2.4, 8, func(t: float) -> void:
+			h._turn(Vector2(0, -1))
+			h.auto_attack = t < 0.8
+			if t > 1.2:
+				guide._stick(Iso.to_screen(0.45, -1.0).normalized()))
+		guide._stick(Vector2.ZERO)
+		_is(int(prop.call(11)["state"]) == 1 and int(prop.call(2)["state"]) == 1, "the boards broken, the captain's chest opened: he stands at %s" % h.world)
+	if go.call("capstan"):
+		at.call(Vector2(71.2, 82.6), Vector2(-0.4, 0.8))
+		await _reel("capstan", 4.0, 10)
+		_is(float(M.map.doors[1]["open"]) > 0.9, "her stern door is up (%.2f)" % float(M.map.doors[1]["open"]))
+	if go.call("row"):
+		for k in [1, 3, 4]:
+			_put("shore_figurehead", Vector2(67.4, 38.4 + k * 2.2), Vector2(1, 0), {"row": k})
+		at.call(Vector2(74.0, 38.0), Vector2(1, 0.2))
+		await _reel("row", 7.0, 13, func(t: float) -> void: guide._stick(Iso.to_screen(0.0, 1.0).normalized() if t < 2.4 else Iso.to_screen(-1.0, 0.1).normalized() if t < 4.4 else Vector2.ZERO))
+		guide._stick(Vector2.ZERO)
+	if go.call("gate"):
+		at.call(Vector2(49.0, 32.6), Vector2(1, 0))
+		# (it shuts by itself as he is inside with him who waits there alive)
+		await _reel("gate", 2.6, 8)
+		for m in S.list.duplicate():
+			if is_instance_valid(m):
+				S.take_off(m)
+		await _reel("gate_slack", 2.0, 8)
 
 
 ## (the place itself, he standing at each of `--at=x,y;x,y`)

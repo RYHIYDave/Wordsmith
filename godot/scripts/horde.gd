@@ -170,7 +170,7 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h.depth = int(map_.depth)
 	var kind: String = str(FOLK.get(h.depth, ""))
 	# (THE WAY TO THE LAST MOORING, off: ship's rats, out from behind the wrecks: shore/ship_shore.gd WAY)
-	h.ashore = Shore.WAY and Shore.on() and main_.prison_anew is Object and main_.prison_anew.get_script() == Shore
+	h.ashore = Shore.files() == "mooring" and Shore.on() and main_.prison_anew is Object and main_.prison_anew.get_script() == Shore
 	if h.ashore:
 		kind = "rat"
 	var rng := RandomNumberGenerator.new()

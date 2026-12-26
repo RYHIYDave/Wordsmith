@@ -30,6 +30,10 @@ uniform vec3 rocks[3];
 uniform vec4 lamps[3];
 // (the sea come back over a sandbank: as far as this, tiles)
 uniform float tide = -99.0;
+// (the sandbank off the ribs, three heaps of it: over 0 on it, falling off from its edge, tiles)
+uniform float banks = 0.0;
+float heap_(vec2 p, vec2 c, vec2 r, float a) { vec2 q = p - c; q = vec2(q.x * cos(a) + q.y * sin(a), -q.x * sin(a) + q.y * cos(a)); return (1.0 - length(q / r)) * min(r.x, r.y); }
+float bank(vec2 p) { return banks < 0.5 ? -99.0 : max(max(heap_(p, vec2(22.2, 91.5), vec2(3.4, 2.4), 0.9), heap_(p, vec2(25.3, 93.6), vec2(2.4, 1.6), 0.5)), heap_(p, vec2(27.2, 92.2), vec2(4.6, 1.5), 0.12)); }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 tile(vec2 w) { return vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; }
@@ -69,6 +73,13 @@ vec3 tone(int n, vec2 w) {
 		if (wet) o += flash * vec3(0.3, 0.32, 0.38);
 		else o += flash * vec3(0.09, 0.09, 0.12);
 		float e = p.x - shore(p.y);
+		if (e < 0.0 && banks > 0.5) {
+			// (the bank's rim: wet, and the last of each small wave upon it)
+			float r = bank(p) + 0.1 * (vn(p * 2.3) - 0.5), lap = 0.16 + 0.13 * sin(clock * 0.8 + p.x * 0.7 + p.y * 0.4);
+			if (r < lap) o = mix(o, vec3(0.42, 0.50, 0.55) * mix(1.0, 0.55, dusk), 0.72);
+			else if (r < lap + 0.05 && vn(p * 5.0) > 0.35) o = vec3(0.86, 0.88, 0.82) * mix(1.0, 0.7, dusk);
+			else if (r < lap + 0.34) o *= 0.84;
+		}
 		if (tide > -90.0 && lies > 0.5 && e < 0.2) {
 			float in_ = tide + 0.5 * vn(vec2(p.y * 1.1, 3.0 + clock * 0.4)) + 0.25 * sin(clock * 2.1 + p.y * 0.8) - p.x;
 			if (in_ > 0.0) {
@@ -173,6 +184,13 @@ void fragment() {
 		else if (R < 0.34 + br && f1 > 0.66) foam = 0.5;
 		else if (R < 0.6 + br && R > 0.5 + br && f2 > 0.45 && f1 > 0.4) foam = 0.45;
 	}
+	if (banks > 0.5 && abs(p.x - 24.0) < 9.0 && abs(p.y - 92.0) < 7.0) {
+		// (about the bank it is shallow, and breaks on it in a torn line)
+		float r = -bank(p), br = 0.1 * sin(clock * 0.9 + p.y), f = vn(vec2(p.x * 3.0 + clock * 0.2, p.y * 3.0));
+		if (r < 1.5) t = mix(t + 2.4, t, smoothstep(0.0, 1.5, r));
+		if (r < 0.16 + br + 0.14 * f && f > 0.3) foam = 1.0;
+		else if (r > 0.5 + br && r < 0.62 + br && f > 0.56) foam = 0.5;
+	}
 	vec3 o = ink(t);
 	if (foam > 0.0) o = mix(o, vec3(0.86, 0.88, 0.82) * mix(1.0, 0.62, dusk), foam);
 	o += flash * vec3(0.12, 0.13, 0.17) * (0.5 + small);
@@ -194,6 +212,7 @@ var _lamps: Array = []
 var _rocks: Array = []
 var _far_fires: Array = []
 var _flame_of: Array = []
+var _pyre := Vector2.INF
 var _marks_mat: ShaderMaterial
 var _bare: Texture2D
 var _bare_im: Image
@@ -214,14 +233,26 @@ var _light0 := Color(1.12, 1.09, 1.0)
 var _shade0 := Color(0.86, 0.84, 0.99)
 
 
+## WHO ASKS FOR IT, where the floors are dealt as cards: the card's own laying ("mooring", "shore"), or "prison" for floor 3 as it always was.
+## "": nobody deals, the switch alone says (`called`).
+static var asked := ""
+
+
+## (as a floor is about to be laid) What the card says, if one is on: `laying` "mooring" lays this shore, any other the prison.
+static func called(dealt: bool, laying: String) -> void:
+	asked = "" if not dealt else (laying if laying in ["mooring", "shore"] else "prison")
+
+
 ## The name its laying's files go by: his hall alone, or the whole way.
 static func files() -> String:
+	if asked in ["mooring", "shore"]:
+		return asked
 	return "mooring" if WAY and FileAccess.file_exists(HERE + "mooring.solid") else "shore"
 
 
 ## Whether floor 3 is this shore just now.
 static func on() -> bool:
-	return SHORE and FileAccess.file_exists(HERE + files() + ".solid")
+	return SHORE and asked != "prison" and FileAccess.file_exists(HERE + files() + ".solid")
 
 
 static func here(where: String, name: String) -> bool:
@@ -307,8 +338,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		m.set_shader_parameter("edge", ImageTexture.create_from_image(line))
 	_rocks = more.get("rocks", []).map(func(q): return Vector3(q[0], q[1], q[2]))
 	_far_fires = more.get("fires", []).map(func(q): return Vector2(q[0], q[1]))
+	if more.has("pyre"):
+		_pyre = Vector2(more["pyre"][0], more["pyre"][1])
 	for m in _casts:
 		m.set_shader_parameter("tones", _tones)
+	for m in _mine:
+		m.set_shader_parameter("banks", 1.0 if laying == "mooring" else 0.0)
 	_tell()
 
 
@@ -397,6 +432,8 @@ func _tell() -> void:
 	for i in _far_fires.size():
 		var q: Vector2 = _far_fires[i]
 		near.append(Vector4(q.x, q.y, 1.0, 4.4 + 0.25 * sin(_t * 7.0 + i * 2.0) + 0.15 * sin(_t * 17.0 + i)))
+	if _pyre != Vector2.INF:
+		near.append(Vector4(_pyre.x, _pyre.y, 1.0, 7.6 + 0.4 * sin(_t * 5.0) + 0.25 * sin(_t * 13.0)))
 	if near.size() > 6:
 		near.sort_custom(func(a, b): return Vector2(a.x, a.y).distance_squared_to(me) < Vector2(b.x, b.y).distance_squared_to(me))
 		near.resize(6)
@@ -428,7 +465,8 @@ func _burn(me: Vector2) -> void:
 	if _far_fires.is_empty() or stands == null:
 		return
 	var f: Array = things()["films"]["flame"]
-	for i in _far_fires.size():
+	# (the signal fire: seven of them, one over another)
+	for i in _far_fires.size() + (7 if _pyre != Vector2.INF else 0):
 		if _flame_of.size() <= i:
 			var s := Sprite2D.new()
 			s.centered = false
@@ -438,7 +476,8 @@ func _burn(me: Vector2) -> void:
 			stands.add_child(s)
 			_flame_of.append(s)
 		var s2: Sprite2D = _flame_of[i]
-		var at: Vector2 = _far_fires[i]
+		var big := i - _far_fires.size()
+		var at: Vector2 = _far_fires[i] if big < 0 else _pyre + Vector2([0.0, 0.5, -0.45, 0.35, -0.3, 0.1, -0.1][big], [0.0, -0.45, 0.5, -0.3, 0.35, -0.1, 0.1][big]) + Vector2(0.4, 0.4)
 		s2.visible = at.distance_to(me) < 22.0
 		if not s2.visible:
 			continue
@@ -446,7 +485,7 @@ func _burn(me: Vector2) -> void:
 		var o := Iso.to_screen(at.x, at.y).round()
 		s2.region_rect = Rect2(q[0], q[1], q[2], q[3])
 		s2.position = Vector2(o.x, o.y + 1.0)
-		s2.offset = Vector2(float(q[4]), float(q[5]) - 1.0 - 62.0)
+		s2.offset = Vector2(float(q[4]), float(q[5]) - 1.0 - (62.0 if big < 0 else [34.0, 38.0, 44.0, 62.0, 66.0, 88.0, 104.0][big]))
 
 
 ## (the whole way: what moves along it)

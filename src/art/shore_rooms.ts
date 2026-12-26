@@ -151,15 +151,25 @@ export function link(x0: number, y0: number, z0: number, yaw: number, up: boolea
   const Q = frame(x0, y0, z0, yaw, 0, pitch);
   add({ f: (x, y, z) => { const [s, u, h] = Q(x, y, z), k = up ? h : u, o = up ? u : h; return (hy(hy(mx(ab(s) - 0.36, 0), k) - 0.3, o) - 0.125) * 0.85; }, m: IRON, box: [x0 - 0.9, y0 - 0.9, mn(-0.4, z0 - 0.7), x0 + 0.9, y0 + 0.9, z0 + 0.8], stand: false, paint: (x, y, z) => { S.v = 0.5 + (noise(x * 6, y * 6 + z * 4, 832) - 0.5) * 1.6; } });
 }
-/** THE SAME CHAIN SHUTS THE WAY IN TO HIM: out of the sand and tight from the ram's bow to the fallen mast (`k` 1), half up, or, when he is gone, lying there slack (`k` 0). */
+/** THE TWO POSTS at the way in to him, as thick as he is: roped, an iron ring round each. */
+const POSTS = [[52.5, 31.9], [52.9, 37.3]];
+export function bollards(): void {
+  for (const [px, py] of POSTS) st((x, y, z) => mx(hy(x - px, y - py) - 0.36 + 0.02 * z - (z > 0.35 && z < 0.8 ? 0.05 : 0) - (ab(z - 1.25) < 0.08 ? 0.06 : 0), z - 1.75 - 0.05 * sin(x * 13) * cos(y * 11), -z - 0.2) * 0.9, TIMBER, [px - 0.5, py - 0.5, -0.2, px + 0.5, py + 0.5, 1.85], (x, y, z) => {
+    const a = Math.atan2(y - py, x - px); S.v = grain(z, a * 1.3, 3) + (z > 1.68 ? 1.3 : 0.1);
+    if (z > 0.35 && z < 0.8) { S.m = ROPE; S.v = ab((((z * 9 + a / 6.283) % 1) + 1) % 1 - 0.5) < 0.17 ? -1 : 0.4; } else if (ab(z - 1.25) < 0.08) { S.m = IRON; S.v = 0.6; } else if (z < 0.3 + 0.2 * noise(a * 2, 3, 899)) { S.m = WEED; S.v = (noise(a * 9, z * 5, 900) - 0.5) * 2; }
+  });
+}
+/** THE SAME CHAIN SHUTS THE WAY IN TO HIM: out of the sand and tight from post to post, twice (`k` 1), half up, or, when he is gone, lying there slack. */
 export function gateChain(k: number, slack = false): Put[] {
   return taken(() => {
-    const a = [52.5, 31.2, 1.9], b = [53.0, 37.2, 0.7], n = 7, L = hy(b[0] - a[0], b[1] - a[1]);
+    const [a, b] = POSTS, L = hy(b[0] - a[0], b[1] - a[1]) - 0.7, ux = (b[0] - a[0]) / (L + 0.7), uy = (b[1] - a[1]) / (L + 0.7), n = 6;
     for (let r = 0; r < (slack ? 1 : 2); r++) for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n, sag = slack ? 9 : 0.25 * sin(t * Math.PI) + (1 - k) * 1.6, z = mx(slack ? 0.06 : -0.35, a[2] + (b[2] - a[2]) * t - sag - r * 0.62), wave = slack ? 0.7 * sin(i * 1.9) : 0, x = a[0] + (b[0] - a[0]) * t + wave + r * 0.05, y = a[1] + (b[1] - a[1]) * t, yaw = Math.atan2(b[1] - a[1], b[0] - a[0] + (slack ? 0.7 * (sin((i + 1) * 1.9) - sin(i * 1.9)) * (n / 1) * 0.3 : 0)), pitch = slack ? 0 : Math.atan2(b[2] - a[2] - 0.25 * Math.PI * cos(t * Math.PI), L);
-      link(x, y, z, yaw, i % 2 === (r ? 0 : 1), pitch);
+      const t = (i + 0.5) / n, arch = sin(t * Math.PI), s0 = 0.35 + L * t, side = slack ? 0.55 * sin(i * 2.1) : 0;
+      const z = slack ? 0.08 : mx(-0.4, (r ? 0.62 : 1.3) - 0.14 * arch - (1 - k) * (r ? 1.1 : 1.0) * (0.35 + 0.65 * arch));
+      const yaw = Math.atan2(uy, ux) + (slack ? 0.5 * cos(i * 2.1) : 0), pitch = slack ? 0 : Math.atan2(-(0.14 + (1 - k) * 0.65) * Math.PI * cos(t * Math.PI), L);
+      link(a[0] + ux * s0 - uy * side, a[1] + uy * s0 + ux * side, z, yaw, (i + r) % 2 === 1, pitch);
     }
-  }).map((q) => ({ ...q, stand: !slack, d: slack ? undefined : 52.8 + 35.4 }));
+  }).map((q) => ({ ...q, stand: !slack, d: slack ? undefined : 52.7 + 34.6 }));
 }
 /** A WRECKERS' HOUSE: a ship's boat turned over, a door sawn in her, light behind it, a stove's pipe through her bottom. */
 export function house(cx: number, cy: number, yaw: number, L: number): void {
@@ -182,7 +192,7 @@ export function pyre(cx: number, cy: number): void {
     const a = i * 0.4833 + 0.3 * h2(i, 1, 891), r = 1.0 + 0.45 * h2(i, 2, 891), h = 1.5 + 1.0 * h2(i, 3, 891), p = [cx + r * cos(a), cy + r * sin(a), 0], q = [cx - 0.16 * cos(a), cy - 0.16 * sin(a), h], w = 0.08 + 0.05 * h2(i, 4, 891);
     add({ f: (x, y, z) => capsule(x, y, z, p, q, w, w * 0.8), m: TIMBER, box: [0, 1].map((k) => mn(p[k], q[k]) - 0.2).concat(-0.1, [0, 1].map((k) => mx(p[k], q[k]) + 0.2), h + 0.2), stand: true, d: cx + cy + 0.3 * (cos(a) + sin(a)), paint: (x, y, z) => { const c = z / h; S.v = grain(z, x + y, i & 7) + (c > 0.35 ? -2.2 : 0.2); if (c > 0.3 && noise(x * 7, z * 6, 892) > 0.62) { S.m = LAMP; S.glow = 3 + 2.4 * noise(x * 11, z * 9, 893); } } });
   }
-  add({ f: (x, y, z) => { const r = hy(x - cx, y - cy) / 1.15; return (z - 0.22 * mx(0, 1 - r * r) * (0.6 + 0.8 * noise(x * 4, y * 4, 894))) * 0.6; }, m: LAMP, box: [cx - 1.2, cy - 1.2, -0.05, cx + 1.2, cy + 1.2, 0.35], stand: false, paint: (x, y) => { const r = hy(x - cx, y - cy), n = noise(x * 6, y * 6, 895); if (n > 0.5 - 0.25 * r) { S.m = TIMBER; S.v = -2.6 + n; } else S.glow = 6 - 3.4 * r; } });
+  add({ f: (x, y, z) => { const r = hy(x - cx, y - cy) / 1.15; return (z - (r < 1 ? 0.22 * (1 - r * r) * (0.6 + 0.8 * noise(x * 4, y * 4, 894)) - 0.004 : -0.06)) * 0.6; }, m: LAMP, box: [cx - 1.2, cy - 1.2, -0.05, cx + 1.2, cy + 1.2, 0.35], stand: false, paint: (x, y) => { const r = hy(x - cx, y - cy), n = noise(x * 6, y * 6, 895); if (n > 0.5 - 0.25 * r) { S.m = TIMBER; S.v = -2.6 + n; } else S.glow = 6 - 3.4 * r; } });
   A.lamp(cx, cy, 1.5, 7.5, 1.3, { fall: 2.2, dark: true });
 }
 /** A RACK to dry on: two crossed pairs of spars, a pole between, what hangs over it: a torn sail, or a net. */
