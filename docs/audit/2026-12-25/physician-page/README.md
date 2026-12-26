@@ -2,7 +2,25 @@
 
 `he_fights_close.mp4` the Warrior beside him, `he_fights_far.mp4` the Ranger who keeps away: whole fights, one run each, from his arrival to his end, nothing on the glass
 (tools/physician_clean_film.sh close|far). Beside each its `*_sounds.json` and `*_fight_music.m4a`. `signs.jpg` his signs, begun, at their last, and that moment without him and the hero.
-`page_and_game.jpg` his drawn page and the game, moment by moment. `three_shapes.jpg` the operation, and the same as flat shapes.
+`mends.jpg` the holes, the bed's track and the entrance's lamp, before and now, four times enlarged. `page_and_game.jpg` his drawn page and the game, moment by moment. `three_shapes.jpg` the operation, and the same as flat shapes.
+
+## The three mends (mends.jpg)
+
+- **The holes his blows leave** (ph_holes.gd). A floor somebody went through: four different breaks for the red arm and four smaller ones for the needle (long and narrow along the boards; stepped across the
+  joints; with a whole board still lying over it; caved in), never one that is already in the picture nor the last one again. Broken ends hang into the hole or lie pushed aside; the highest that stands up is
+  about a tenth of the hero's height, under the knee. In it two joists, laths, dust, a deep violet brown. At most two are open: at the third blow the oldest is knocked shut board by board, 0.13 s each, a little dust at each
+  (for up to three quarters of a second three are seen). The needle's closes by itself after 4 s. As he falls all but the newest close; in both films none is left in the last picture.
+- **The bed's track** (ph_hall.gd `_grooves`). Two scraped furrows in stretches of about two tiles, pale wood with scratches along it, thin scratches before and after each; few slivers, long, middling and
+  short, all leaning the way the bed runs; here and there a board end sprung up. The boards that bend before it are as they were.
+- **The lamp in his entrance** (boss_cines/physician.gd). The fight's own lamp, drawn by the same code at the entrance's size, its light on the floor stepped board by board. The chain has real links now, in the
+  fight too: it is the same lamp.
+
+The films: tools/physician_clean_film.sh close `--placesanew=all --hits=0.66 --first=red`; far `--placesanew=all --seed=7 --hits=0.3`.
+
+| film | length | the fight | size | loudness, peak | his sounds a second |
+|---|---|---|---|---|---|
+| close, Warrior | 86 s | 65.3 s | 10.6 MB | -17.5 LUFS, -3.0 dB | 1.20 |
+| far, Ranger | 82 s | 61.6 s | 10.1 MB | -17.5 LUFS, -2.9 dB | 1.04 |
 
 ## The signs (ph_boards.gd): nothing is drawn on the floor any more, the floor itself moves
 
@@ -14,7 +32,7 @@ is struck; no line round it. Measured: how much of what the rule strikes lies un
 | the rap | the boards bend up from his foot outwards, each tap makes them jump, nails leap, sand runs into the cracks, his green light between them, their edges pink, gold at the last | 99 % | 1.0 s |
 | the red arm | the shade of the arm and its fist lies on the boards and grows darker; they sag up to a hand's breadth, the joints burn red, then gold | 99 % | 0.75 s |
 | on all fours | the green runs ahead of him along the joints to where he will end, faster and faster; each board hops as it comes by; dust and scraps of bandage lift; it goes out behind him | 99 % | 0.62 s, then 0.52 s (was 0.42 and 0.34) |
-| the bed | two grooves ploughed ahead of its wheels, light down in them, slivers torn up along both; its own shade over the first tiles; the boards between them rattle | 93 % | 0.8 s |
+| the bed | two furrows scraped ahead of its wheels, light down in them, a few slivers leaning the way it runs; its own shade over the first tiles; the boards between them rattle | 93 % | 0.8 s |
 | the leeches | drops out of the jar burst on the boards where each will come down, pink in them, gold at the last; its own small shade grows | not measured (a leech lands on a point) | 0.6 to 0.85 s |
 | the operation, tied to the bed | the boards round the bed bend up in the lamp's gold | not measured (he who is struck lies in the bed) | 0.9 s |
 
@@ -47,7 +65,7 @@ By the hand of tools/physician_deadly.sh ("middling", Warrior, Ranger, Mage, two
 middle 50. That hand is quicker than the table's own (64 s for him): by the table he is then at about 68 s. Not measured with the table's own six heroes. The worst blow 29 % of a whole life (tied to the
 bed, not rolled off). Nobody fell. The films' heroes wear no words and no talents, as in all the clean films, and strike far less: for the films he has 66 % (close) and 30 % (far) of that life.
 
-# THE STILLS
+# THE STILLS (taken before the three mends: where a hole or the bed's track is in them, it is the old one)
 
 His page: `docs/audit/2026-12-23/physician-fight/fight_drawn.png` (71106c3e9). `NN_<moment>.jpg`: the page, the game before (c2b706119), the game now, each at the phone's own size.
 `sheet.jpg` all of them; `grey.jpg` small and grey. All out of the running game, staged as the page stands: `--only=physicianfight --newfights=physician
