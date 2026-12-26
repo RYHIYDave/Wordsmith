@@ -15,6 +15,9 @@ import { FRIEND_RIM } from '../hero3_knight';
 import { turnedStage } from '../warrior_up';
 import { RELOAD_CANVAS, SL_TURN, SS_B, SS_TALL, measureSl } from './spellslinger';
 import type { Moment, SlSide } from './spellslinger';
+import { restAt } from './spellslinger_moves';
+import { shine } from './spellslinger_anew_lights';
+import { edge } from '../kit';
 
 // --- HIS COLOURS, seven tones each: his own of December in the light, violet and indigo in the dark
 const COAT = ramp7('#0e0c2a', '#171a42', '#232c5c', '#33427a', '#4a5e98', '#7186ba', '#a9badd');
@@ -34,6 +37,9 @@ const SILVER = ramp7('#16183a', '#2c3458', '#4c5a82', '#7486ac', '#a2b4d0', '#d2
 const LIGHT = ramp7('#0a3450', '#0f5f7c', '#1c86a4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
 const INK7 = ramp7(...Array.from({ length: 7 }, () => '#0c0a1e'));
 
+/** The light in a crystal: his wands' and his hat pin's. */
+const CRYSTAL: Stuff = { ramp: LIGHT, gain: 1.3, lift: 0.06, steps: [2, 2, 3, 3, 4, 4, 5], takes: 0, glows: true, bold: 1.3 };
+
 const D = Math.PI / 180;
 const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 const sq = (v: V3, w: V3, or: V3 = [1, 0, 0]): V3 => norm(sub(v, mul(w, dot(v, w))), or);
@@ -43,12 +49,16 @@ const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => {
 };
 const floor = (p: V3, least = 0.02): V3 => (p[2] < least ? [p[0], p[1], least] : p);
 const DOWN: V3 = [0, 0, -1];
+/** (how his coat hangs as he stands at his ease, the first picture of it: from there its swing is told) */
+const RESTS: V3 = restAt(0).sway;
 
+/** (the number of a dot that is a light of the moment, among the parts) */
+export const LIT_UP = -4;
 export interface SlFrame { px: Px; drawn: Drawn7; ax: number; ay: number; st: Stage; solid: Solid7; tips: [V3, V3] }
 
 /** HIM at a moment, from the side he is turned to (`deg`, to his left: SL_TURN), as flat pieces. */
-export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial<Record<'L' | 'R', boolean>> = {}): { b: Solid7; tips: [V3, V3] } {
-  const { s, aims } = measureSl(m, deg), B = SS_B, b = new Solid7();
+export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial<Record<'L' | 'R', boolean>> = {}): { b: Solid7; tips: [V3, V3]; s: Skeleton } {
+  const { s, aims, coat: laid } = measureSl(m, deg), B = SS_B, b = new Solid7(), spun = m.spun && m.spun.k > 0 ? m.spun : null;
   b.sun = 0.53;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face;
   const cloth: Partial<Stuff> = { steps: [1, 1, 2, 3, 4, 4, 5], whole: 8, seam: 0.8 };
@@ -71,7 +81,7 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
   const tash = b.stuff({ ramp: HAIR, gain: 1.1, lift: 0.1, steps: [3, 3, 3, 3, 4, 5, 5], least: 3, bold: 1.2, takes: 0 });
   const silver = b.stuff({ ramp: SILVER, gain: 1.4, lift: 0.06, steps: [1, 1, 2, 3, 4, 5, 6], whole: 3, seam: 0.4, takes: 0 });
   const thread = b.stuff({ ramp: THREAD, gain: 1.2, lift: 0.04, steps: [1, 2, 2, 3, 4, 4, 5], whole: 4, bold: 1.3, takes: 0 });
-  const light = b.stuff({ ramp: LIGHT, gain: 1.3, lift: 0.06, steps: [2, 2, 3, 3, 4, 4, 5], takes: 0, glows: true, bold: 1.3 });
+  const light = b.stuff(CRYSTAL);
   const hem = b.stuff({ ramp: LIGHT, gain: 0.8, lift: 0.15, steps: [3, 3, 3, 3, 4, 4, 4], whole: 6, takes: 0, glows: true, bold: 1.4 });
   const inner = b.stuff({ ramp: LIGHT, gain: 0.8, lift: -0.1, steps: [1, 1, 1, 2, 2, 2, 2], whole: 3, takes: 0, glows: true, bold: 1.4 });
   const band = b.stuff({ ramp: LIGHT, gain: 0.8, lift: -0.1, steps: [1, 1, 2, 2, 2, 3, 3], whole: 3, takes: 0, glows: true, bold: 1.3 });
@@ -108,23 +118,55 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
   // --- THE COAT: long, open before and split behind, so that it hangs in two tails, the left one thrown out over his forward leg; its hem one clean line of light ------------------
   // (it hangs where December's ten boards hung, spellslinger.ts `tails`: each board's place at his belt and at its foot, and how broad it was there. The cloth runs over them in few
   // large folds: a run of it is a board's number, how far across that board (-1 to 1), and how far the fold stands out there at the hem.)
-  const beltC = add(belly.c, mul(bu, -belly.h[2] * 0.5)), fw0 = norm([hf[0], hf[1], 0], [1, 0, 0]), sd0 = norm([hl[0], hl[1], 0], [0, 1, 0]), LONG = 24 * (SS_TALL / 57);
-  const boards = Array.from({ length: 10 }, (_, i) => {
-    const a = (45 + i * 30) * D, x = Math.cos(a) * (B.pelvisDeep + 1.1), y = Math.sin(a) * (B.pelvisHalf + 1.0), dir = norm(add(mul(fw0, x), mul(sd0, y))), top = add(beltC, add(mul(fw0, x), mul(sd0, y)));
-    const foot = add(top, add(mul(DOWN, LONG), add(mul(dir, 4.6), mul(m.sway, Math.max(0, -Math.cos(a)) + 0.4))));
-    return { top, foot: add(foot, mul(dir, legPush(s, beltC, top, foot, dir))), dir, tg: norm(cross([0, 0, 1], dir)), wide: 2.3 };
-  });
+  // (in the dance, and in the roll, the boards' own runs are December's too, point by point from the belt to the hem: `COAT`)
+  const beltC = add(belly.c, mul(bu, -belly.h[2] * 0.5)), boards = laid.boards.map((o) => ({ ...o, tg: norm(cross([0, 0, 1], o.dir)), wide: 2.3 })), runs = laid.runs, flies = runs.size > 0, on = spun ? clamp(spun.k / 0.35) : 0;
   boards.forEach((o, i) => { for (const n of [boards[i - 1], boards[i + 1]]) if (n) o.wide = Math.max(o.wide, Math.min(4.6, 0.62 * len(sub(n.foot, o.foot)))); });
-  const tail = (runs: readonly (readonly [number, number, number])[], nm: string): void => {
-    const run = (v: number, out = 0): V3[] => runs.map(([i, k, o]) => { const q = boards[i], w = q.wide * k; return at3(lerp3(q.top, q.foot, v), q.tg, w * (v < 0 ? 1 + v : 1), q.dir, 0.5 + o * clamp(v * 1.3) + out); });
-    b.loft(`coat${nm}`, coat, [run(-0.24), run(0), run(0.36), run(0.7), run(0.925)], { open: true, back: lining, dk: (_, j) => (runs[j][2] > runs[j + 1][2] ? -0.06 : 0.05) });
-    const top = run(0.925, 0.12), low = run(1.0, 0.12), n = nm === 'L' ? runs.length - 2 : runs.length;
+  type Run = readonly [number, number, number];
+  const WIDE = 2.1 * (spun && m.wrap === undefined ? on : 0.3);
+  /** (a board's run at `v` of its way from the belt to the hem) */
+  const runAt = (i: number, v: number): V3 => {
+    const l = runs.get(i + 1) as V3[], n = clamp(v) * (l.length - 1), k = Math.min(l.length - 2, Math.floor(n)), p = lerp3(l[k], l[k + 1], n - k);
+    // (as he comes up out of the roll it only falls open: half as far, or its bright hem stands on edge beside his boot like a blade)
+    return spun && m.wrap !== undefined ? lerp3(lerp3(boards[i].top, boards[i].foot, v), p, 0.36) : p;
+  };
+  /** (one sheet of it that flies: its runs told by how far round they lie, in boards, and how far the fold stands out there) */
+  const flying = (rs: readonly (readonly [number, number])[], from: number, to: number, nm: string): void => {
+    const V = [0, 0.1, 0.24, 0.4, 0.56, 0.72, 0.86, 0.925], at = (p: number, v: number): V3 => { const i = Math.max(from, Math.min(to - 1, Math.floor(p))); return lerp3(runAt(i, v), runAt(i + 1, v), p - i); };
+    const row = (v: number, out = 0): V3[] => {
+      const line = rs.map(([p]) => at(p, v)), e = 0.06, n1 = line.length - 1;
+      // (each board was broad: its outer half stands past its own run, more the further down)
+      const past = (j: number, k: number): V3 => at3(line[j], norm(sub(line[j], line[k]), boards[Math.round(rs[j][0]) < 5 ? 0 : 9].tg), WIDE * clamp(0.25 + v * 1.6));
+      if (rs[0][0] <= from + 0.01) line[0] = past(0, 1);
+      if (rs[n1][0] >= to - 0.01) line[n1] = past(n1, n1 - 1);
+      return line.map((q, j) => {
+        const along = norm(sub(at(rs[j][0], Math.min(1, v + e)), at(rs[j][0], Math.max(0, v - e))), DOWN), side = sub(line[Math.min(line.length - 1, j + 1)], line[Math.max(0, j - 1)]), n = norm(cross(along, side), boards[Math.max(0, Math.min(9, Math.round(rs[j][0])))].dir);
+        return floor(at3(q, n, 0.5 + rs[j][1] * clamp(v * 1.3) + out), 0.5);
+      });
+    };
+    b.loft(`coat${nm}`, coat, V.map((v) => row(v)), { open: true, back: lining, dk: (_, j) => (rs[j][1] > rs[j + 1][1] ? -0.06 : 0.05) });
+    b.loft(`hem${nm}`, hem, [row(0.925, 0.12), row(1.0, 0.12)], { open: true, back: inner });
+  };
+  const tail = (rs: readonly Run[], nm: 'L' | 'R'): void => {
+    if (flies) {
+      // (thrown out he has December's two halves, five boards each; as it falls home the split goes back to where it is at rest)
+      const L = nm === 'L', p = rs.map(([i, k, o]) => { const q = i + k * 0.5; return [L ? q + (q + 0.45) * on * 0.248 : q - (9.45 - q) * on * 0.14 + (9.45 - q) * 0.0, o] as const; });
+      const to = p.map(([q, o]) => [L ? Math.min(q, 4.45) : Math.max(q, 3.7 + 0.85 * on), o] as const);
+      if (L) flying(to, 0, spun ? 4 : 9, nm);
+      else if ((spun?.third ?? 0) > 0) { flying([...to.filter(([q]) => q < 6.4), [6.42, 0]], 5, 6, nm); flying([[6.58, 0], ...to.filter(([q]) => q > 6.6)], 7, 9, nm); }
+      else flying(to, spun ? 5 : 0, 9, nm);
+      return;
+    }
+    const run = (v: number, out = 0): V3[] => rs.map(([i, k, o]) => { const q = boards[i], w = q.wide * k; return at3(lerp3(q.top, q.foot, v), q.tg, w * (v < 0 ? 1 + v : 1), q.dir, 0.5 + o * clamp(v * 1.3) + out); });
+    b.loft(`coat${nm}`, coat, [run(-0.24), run(0), run(0.36), run(0.7), run(0.925)], { open: true, back: lining, dk: (_, j) => (rs[j][2] > rs[j + 1][2] ? -0.06 : 0.05) });
+    const top = run(0.925, 0.12), low = run(1.0, 0.12), n = nm === 'L' ? rs.length - 2 : rs.length;
     b.loft(`hem${nm}`, hem, [top.slice(0, n), low.slice(0, n)], { open: true, back: lining });
     // (of its inside one sees the line only on the corner that swings out behind him, and only from behind, dim)
     if (nm === 'L') b.loft(`hem${nm}`, hem, [top.slice(n - 1), low.slice(n - 1)], { open: true, back: dot(st.eye, hf) < 0 ? inner : lining });
   };
   tail([[0, -0.9, 0.3], [0, 0.4, -0.8], [1, 0.2, 1.0], [2, 0, -0.9], [3, -0.2, 0.9], [3, 0.95, 0.2]], 'L');
   tail([[4, -0.5, 0.4], [4, 0.5, -0.9], [5, 0.3, 1.0], [6, 0, -1.1], [7, 0, 1.0], [8, 0.2, -0.9], [9, 0.9, 0.3]], 'R');
+  // (what of the coat is over the belt stays on him as its tails fly)
+  if (flies) b.loft('bodice', coat, [[-0.3, -0.25], [-0.02, 0.3], [0.05, 0.35]].map(([v, o]) => boards.map((q) => at3(lerp3(q.top, q.foot, v), q.dir, o))), { open: true, back: lining });
 
   // --- THE ARMS: the coat's narrow sleeves, a turned-back cuff, a bony wrist -----------------------------------------------------------------------
   const tips: [V3, V3] = [[0, 0, 0], [0, 0, 0]];
@@ -140,7 +182,7 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
     b.loft(`upper${S}`, sleeve, [U(0.48, 2.0), U(0.6, 2.6), U(1.06, 2.4)], { cap: [true, true] });
     b.loft(`fore${S}`, sleeve, [V(-0.1, 2.2), V(0.2, 2.6), V(0.68, 2.1)], { cap: [true, true] });
     b.loft(`cuff${S}`, sleeve, [V(0.6, 2.0), V(0.62, 2.7), V(0.86, 2.6), V(0.9, 1.6)], { cap: [true, true], dk: (i) => (i === 1 ? 0.06 : -0.06) });
-    tips[L ? 0 : 1] = wandHand(b, S, { el, hand, fd, aim: aims[L ? 0 : 1], outS, eye: st.eye, dark: dark[S] ?? false });
+    tips[L ? 0 : 1] = wandHand(b, S, { el, hand, fd, aim: aims[L ? 0 : 1], outS, eye: st.eye, dark: dark[S] ?? false, roll: (L ? m.rollL : m.rollR) ?? 0, dim: m.dim ?? 1 });
   }
 
   // --- THE PONCHO: pale wool, short, over both shoulders and halfway down his arms: broad planes that fall from the shoulder; one deep fold where it goes over his right arm ----------
@@ -149,14 +191,31 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
     // (each fall: how far round him; how far out it stands at the hem; the neck's opening dips before him)
     const FALL: readonly (readonly [number, number])[] = [[0, 0.3], [22, -0.2], [46, -0.8], [76, 0], [104, 0], [132, -0.8], [158, 0.6], [182, -0.7], [204, 0.6], [228, -0.8], [256, 0], [284, 0], [314, -0.8], [338, 0.4]];
     const ROW: readonly (readonly [number, number, number])[] = [[5.8, 4.2, 4.6], [5.1, 5.4, 7.6], [2.6, 6.4, 9.2], [-2.2, 7.9, 9.7], [-6.4, 9.6, 10.4], [-7.5, 10.0, 10.7]];
+    // (WHERE HE LIFTS AN ARM the cloth over it goes up with it and lies along it, as far as nearly to the elbow, and what is before and behind hangs from it; an arm that hangs leaves it as it is)
+    const LIES_ON: readonly (readonly [number, number])[] = [[0, 0], [0.6, 4.1], [3.0, 3.7], [6.4, 3.4], [9.2, 3.2], [10.0, 3.2]];
+    const lifts = (['L', 'R'] as const).map((S) => {
+      const sg = S === 'L' ? 1 : -1, sh = sg > 0 ? s.shoulderL : s.shoulderR, ud = norm(sub(sg > 0 ? s.elbowL : s.elbowR, sh), DOWN), k = clamp((Math.acos(clamp(-dot(ud, cu), -1, 1)) / D - 22) / 42), up = add(mul(cu, 0.8), mul(cl, 0.6 * sg)), n = norm(sub(up, mul(ud, dot(up, ud))), cu);
+      return { sg, sh, ud, n, ac: mul(cross(ud, n), sg), k: k * k * (3 - 2 * k) };
+    });
+    // (its hem swings a beat behind him with the coat; thrown out by the dance it is shorter and wider)
+    const late = mul(sub(m.sway, RESTS), 0.26), whirl = spun?.k ?? 0;
     const spot = (i: number, a: number, o: number): V3 => {
-      const [u, x, y] = ROW[i], c = Math.cos(a * D), q = Math.sin(a * D), off = Math.abs(((a + 540) % 360) - 180);
+      const [u0, x0, y0] = ROW[i], v = clamp((4.5 - u0) / 12), u = i > 2 ? u0 * (1 - 0.3 * whirl) : u0, x = x0 + 1.4 * whirl * v, y = y0 + 1.4 * whirl * v, c = Math.cos(a * D), q = Math.sin(a * D), off = Math.abs(((a + 540) % 360) - 180);
       const dip = i === 0 ? 6.4 * Math.max(0, 1 - off / 44) : i === 1 ? 4.6 * Math.max(0, 1 - off / 40) : 0, r = 1 + o / Math.hypot(c * x, q * y);
-      return at3(at3(c0, cu, u - dip), cf, c * x * r + dip * 0.42, cl, q * y * r);
+      let p = add(at3(at3(c0, cu, u - dip), cf, c * x * r + dip * 0.42, cl, q * y * r), mul(late, v * v));
+      if (i) for (const l of lifts) {
+        const d = ((((l.sg > 0 ? a : -a) % 360) + 360) % 360) - 90, far = Math.abs(d);
+        if (l.k <= 0 || far > 66) continue;
+        const w = l.k * (far < 16 ? 1 : ((66 - far) / 50) ** 1.7), [long, high] = LIES_ON[i];
+        p = lerp3(p, at3(at3(l.sh, l.ud, long), l.n, high + o, l.ac, (-clamp(d, -26, 26) / 14) * 2.2), w);
+      }
+      return p;
     };
     const all = (i: number, out: number): V3[] => FALL.map(([a, o]) => spot(i, a, out + o * clamp((4.5 - ROW[i][0]) / 11)));
     b.loft('poncho', wool, [0, 1, 2, 3, 4].map((i) => all(i, 0)));
     b.loft('trim', thread, [all(4, 0.12), all(5, 0.12)], { back: lining });
+    // (its neck is closed round his throat by the cloth itself: his dark shirt seen through there, right under his moustache, was a mouth wide open)
+    { const rim = all(0, -0.35), mid = mul(rim.reduce((a, p) => add(a, p), [0, 0, 0] as V3), 1 / rim.length); b.loft('poncho', wool, [rim.map((p) => at3(p, cu, -1.1)), rim.map((p) => at3(lerp3(p, mid, 0.72), cu, -2.6))]); }
     // (his amulet of December is left off: at this size any small dark thing there, under his face, is a second mouth, a bowl or an eye. It was tried as a crescent and as a plain pin; the cloth alone
     // is best, and his face the one drawn thing in it)
     // (over each arm it lies double: a fold that runs from the neck over the shoulder, its edge clear of the cloth under it, before him and behind him)
@@ -168,8 +227,24 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
     }
   }
   const white = b.stuff({ ramp: HAIR, takes: 0 }), mark = b.stuff({ ramp: SKIN, takes: 0 });
-  head(b, s, st, { face, hair, tash, felt, crown, brim, silver, light, ink, band, white, mark });
-  return { b, tips };
+  head(b, s, st, { face, hair, tash, felt, crown, brim, silver, light, ink, band, white, mark }, m.hat ?? 0);
+  return { b, tips, s };
+}
+/** Where the lights of his two wands are at a moment (`wandHand`, its own sums). */
+export function tipsOf(m: Moment, deg: number): [V3, V3] {
+  const { s, aims } = measureSl(m, deg);
+  return (['L', 'R'] as const).map((S, i) => {
+    const L = i === 0, el = L ? s.elbowL : s.elbowR, hand = L ? s.handL : s.handR, fd = norm(sub(hand, el), s.chest[0]), { a, dn, g } = gripOf(aims[i], fd, mul(s.chest[1], L ? 1 : -1), (L ? m.rollL : m.rollR) ?? 0);
+    return at3(at3(add(add(hand, mul(fd, 1.3)), mul(g, -3.45)), a, 13.6 + 0.8, dn, -0.3), a, 0);
+  }) as [V3, V3];
+}
+/** How a wand lies in his hand: its own way, down square to it (turned round it by the wrist, `roll` degrees), and the way of its grip. */
+function gripOf(aim: V3, fd: V3, outS: V3, roll: number): { a: V3; dn: V3; g: V3 } {
+  const a = norm(aim);
+  let dn = sub(DOWN, mul(a, dot(DOWN, a)));
+  dn = len(dn) < 0.3 ? mul(sq(outS, fd), -1) : norm(dn);
+  if (roll) dn = norm(add(mul(dn, Math.cos(roll * D)), mul(cross(a, dn), Math.sin(roll * D))));
+  return { a, dn, g: norm(add(dn, mul(a, -0.45))) };
 }
 
 /** THE COAT LIES OVER HIS LEGS (spellslinger.ts `legPush`, its own numbers): how far a run hung from `top` to `foot` is pushed out at its foot so that no leg comes through it. */
@@ -192,11 +267,9 @@ function legPush(s: Skeleton, beltC: V3, top: V3, foot: V3, dir: V3): number {
 type Stuffs = Record<string, number>;
 /** A HAND SHUT ROUND A WAND, held like a pistol (`gunHand`, `wandIn`, their own sizes): the grip goes down through the fist, four fingers told apart round it, the thumb along its top; the
  * wand a long bone, a knuckle over the fist, a narrow shaft, a knuckle at its mouth, and between that one's two halves the light. Gives back where the light is. */
-function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V3; outS: V3; eye: V3; dark: boolean }): V3 {
-  const a = norm(o.aim), along = Math.abs(dot(a, o.eye)) > 0.85, upS = norm(sub([0, 0, 1], mul(o.eye, o.eye[2])));
-  let dn = sub(DOWN, mul(a, dot(DOWN, a)));
-  dn = len(dn) < 0.3 ? mul(sq(o.outS, o.fd), -1) : norm(dn);
-  const g = norm(add(dn, mul(a, -0.45))), sx = norm(cross(g, a)), cc = add(o.hand, mul(o.fd, 1.3)), at = add(cc, mul(g, -3.45)), nm = `wand${S}`, x = norm(cross(dn, a));
+function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V3; outS: V3; eye: V3; dark: boolean; roll: number; dim: number }): V3 {
+  const { a, dn, g } = gripOf(o.aim, o.fd, o.outS, o.roll), along = Math.abs(dot(a, o.eye)) > 0.85, upS = norm(sub([0, 0, 1], mul(o.eye, o.eye[2])));
+  const sx = norm(cross(g, a)), cc = add(o.hand, mul(o.fd, 1.3)), at = add(cc, mul(g, -3.45)), nm = `wand${S}`, x = norm(cross(dn, a));
   // THE FIST. Its front half is the fingers, four of them, every other one in shade; behind them the back of the hand is plain; the first finger lies along under the bone, where the trigger is.
   const h = 2.1, skin = b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.12, steps: [2, 3, 3, 3, 4, 5, 5], least: 2, whole: 2, seam: 0.6, takes: 0.3, paint: (_u, _v, t, p) => {
     const q = sub(p, cc), u = dot(q, g) / h, f = dot(q, a);
@@ -215,7 +288,8 @@ function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V
   // THE WAND: its under side in shade, one clean line of it
   const bone = b.stuff({ ramp: BONE, gain: 1.35, lift: 0.08, steps: [1, 2, 3, 3, 4, 5, 5], least: 1, seam: along ? undefined : 0.4, whole: 2, bold: 1.35, takes: 0.4, paint: (_u, _v, t, p) => { const r = sub(p, A(0)), q = sub(r, mul(a, dot(r, a))); return !along && dot(q, upS) < -0.12 ? (t > 3 ? -2 : -1) : 0; } });
   const grip = b.stuff({ ramp: BONE, gain: 1.35, lift: 0.02, steps: [1, 2, 2, 3, 4, 4, 5], least: 1, seam: 0.4, bold: 1.35, whole: 2, takes: 0 });
-  const light = b.stuff({ ramp: LIGHT, gain: 1.3, lift: 0.06, steps: [2, 2, 3, 3, 4, 4, 5], takes: 0, glows: true, bold: 1.3 });
+  // (as he sits down for good they go out, in hard steps)
+  const light = b.stuff({ ...CRYSTAL, steps: (CRYSTAL.steps as number[]).map((t) => Math.max(1, t - Math.round(2.6 * (1 - o.dim)))) });
   const R = (c: V3, r: number, w = r): V3[] => ring(c, mul(dn, -r), mul(x, w), 6, undefined, 30), G = (u: number, r: number): V3[] => ring(at3(at, g, u), mul(a, r), mul(sx, r), 5);
   const A = (u: number, up = 0): V3 => at3(at, a, u, dn, -0.3 - up);
   b.loft(`${nm}grip`, grip, [G(-0.6, 0.95), G(6.8, 1.05)], { cap: [true, true] });
@@ -243,14 +317,14 @@ function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V
  * the heavy white brow right down on it. Never a white dot beside a dark one: that is an eye wide open, an owl's. His mouth is shut.
  */
 const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
-  '-45': { x: -5, y: -5, rows: ['11111111', '11111111', '.....11.', '..www1w.', '23KsK2K.', '4322242.', '4565356.', '4553WWw.', '.44W43g.', '..4W443.', '..3w33..', '...w....', '...g....', '...g....'] },
-  '0': { x: -3, y: -5, rows: ['11111111', '11111111', '11111111', 'wwg11wwg', 'KsK12KsK', '22232222', '.656343.', '.4WWww3.', '.W433gw.', '.W5543g.', '.w4433g.', '.w....g.', '.g....g.'] },
-  '-90': { x: -2, y: -3, rows: ['11111', '11111', '...w.', '.KKs3', '33354', '44433', '344Ww', '33wW.', '.23w.', '..3w.', '...g.', '...g.'] },
-  '45': { x: -2, y: -5, rows: ['1111111', '1111111', '1111...', '.w1wwg1', '.K2KsK2', '.243222', '6535554', '4WWW443', 'w43W543', 'g.5W43.', 'g..W3..', '...w...', '...g...'] },
-  '90': { x: -2, y: -3, rows: ['11111', '11111', '.www1', '3KsK2', '53222', '5W354', 'WW543', 'Ww443', '.w332', '.w...', '.g...'] },
+  '-45': { x: -5, y: -5, rows: ['00000000', '00000000', '.....11.', '..www1w.', '23KsK2K.', '4322242.', '4565356.', '4553WWw.', '.44W43g.', '..4W443.', '..3w33..', '...w....', '...g....', '...g....'] },
+  '0': { x: -3, y: -5, rows: ['00000000', '00000000', '11111111', 'wwg11wwg', 'KsK12KsK', '22232222', '.656343.', '.4WWww3.', '.W433gw.', '.W5543g.', '.w4433g.', '.w....g.', '.g....g.'] },
+  '-90': { x: -2, y: -3, rows: ['00000', '00000', '...w.', '.KKs3', '33354', '44433', '344Ww', '33wW.', '.23w.', '..3w.', '...g.', '...g.'] },
+  '45': { x: -2, y: -5, rows: ['0000000', '0000000', '1111...', '.w1wwg1', '.K2KsK2', '.243222', '6535554', '4WWW443', 'w43W543', 'g.5W43.', 'g..W3..', '...w...', '...g...'] },
+  '90': { x: -2, y: -3, rows: ['00000', '00000', '.www1', '3KsK2', '53222', '5W354', 'WW543', 'Ww443', '.w332', '.w...', '.g...'] },
 };
 /** HIS HEAD: a long gaunt face in the shade of the brim, white brows, a long white moustache that hangs past his chin, an old scar; the wide black hat, its right side pinned up. */
-function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs): void {
+function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs, tipped: number): void {
   const [ff, fl, fu] = s.face, R = SS_B.headR, cu = s.chest[2], cf = s.chest[0], cl = s.chest[1];
   const H = (x: number, y: number, z: number): V3 => at3(s.head, ff, x * R[0], fl, y * R[1], fu, z * R[2]);
   b.loft('neck', m.face, [ring(at3(s.neck, cu, -0.6), mul(cf, 2.0), mul(cl, 2.2), 7), ring(H(-0.1, 0, -0.5), mul(cf, 2.0), mul(cl, 2.2), 7)], { dk: () => -0.25 });
@@ -278,14 +352,15 @@ function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs): void {
   // (his features: from whichever side he is seen, that side's own drawing, laid on the solid under it; what stands before his face hides it as it hides the face)
   {
     const at = H(0.88, 0, -0.2), turn = Math.round(Math.atan2(dot(st.eye, fl), dot(st.eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
-    map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    // (as long as he holds it up: head over heels in the roll it is only what the solid shows)
+    if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       const [stuff, tone] = ch === 'K' ? [m.ink, 0] : ch === 's' ? [m.silver, 3] : ch === 'W' ? [m.white, 5] : ch === 'w' ? [m.white, 4] : ch === 'g' ? [m.white, 3] : [m.mark, Number(ch)];
       if (ch !== '.') b.dot(at, stuff, tone, 'face', map.x + x, map.y + y, 4);
     }));
   }
 
   // --- THE HAT, by its own numbers (`cowHat`: tipped back twelve degrees, brim, curl, the pinned side, a cattleman's crown)
-  const tl = 12 * D, uf = norm(add(mul(fu, Math.cos(tl)), mul(ff, -Math.sin(tl)))), fw = norm(add(mul(ff, Math.cos(tl)), mul(fu, Math.sin(tl)))), base = H(-0.1, 0, 0.56);
+  const tl = (12 + tipped) * D, uf = norm(add(mul(fu, Math.cos(tl)), mul(ff, -Math.sin(tl)))), fw = norm(add(mul(ff, Math.cos(tl)), mul(fu, Math.sin(tl)))), base = H(-0.1, 0, 0.56 - 0.4 * Math.min(1, tipped / 26));
   const P = (x: number, y: number, z: number): V3 => at3(base, fw, x, fl, y, uf, z);
   // (the brim: flat, rolled up at his left; at his right a flap of it stands pinned against the crown)
   const BR: readonly (readonly [number, number, number])[] = [[7.3, 0, 0.1], [6.5, 3.8, 0.2], [5.3, 7.3, 1.2], [3.2, 10.2, 2.7], [-3.2, 10.2, 2.7], [-5.5, 7.3, 1.2], [-6.7, 3.8, 0.2], [-7.4, 0, 0], [-6.6, -4.2, 0], [-3.8, -7.2, 0], [3.8, -7.2, 0], [6.5, -4.2, 0]];
@@ -311,12 +386,15 @@ function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs): void {
 
 /** HIM, painted: at a moment, from one of his eight sides. */
 export function paintGunslinger(m: Moment, side: SlSide | number, rim: string | null = FRIEND_RIM): SlFrame {
-  const deg = typeof side === 'number' ? side : SL_TURN[side], C = RELOAD_CANVAS;
+  const deg = (typeof side === 'number' ? side : SL_TURN[side]) + (m.turn ?? 0), C = RELOAD_CANVAS;
   const lay = (): Stage => turnedStage(stage('front', C.ax, C.ay, C), deg);
-  let st = lay(), f = buildGunslinger(m, deg, st), drawn = paint7(f.b, st, [], C.w, C.h, rim);
+  let st = lay(), f = buildGunslinger(m, deg, st), drawn = paint7(f.b, st, [], C.w, C.h, null);
   // (the light of the wand on his far side may peep out past him by a dot or two: a stray speck. Then it is not laid.)
   const seen = (S: 'L' | 'R'): number => { const n = drawn.names.indexOf(`wand${S}light`); let c = 0; for (const p of drawn.piece) if (p === n) c++; return c; }, dark = { L: seen('L') < 5, R: seen('R') < 5 };
-  if (dark.L || dark.R) { st = lay(); f = buildGunslinger(m, deg, st, dark); drawn = paint7(f.b, st, [], C.w, C.h, rim); }
+  if (dark.L || dark.R) { st = lay(); f = buildGunslinger(m, deg, st, dark); drawn = paint7(f.b, st, [], C.w, C.h, null); }
   const { b, tips } = f;
+  // (the lights of the moment, hidden by what stands before them; and the friend's edge round it all)
+  if (m.glow) shine(drawn.px, m.glow({ s: f.s, tipL: tips[0], tipR: tips[1], tips: (q) => tipsOf(q, deg), ways: (q) => measureSl(q, deg).aims as [V3, V3] }), st, drawn.z, (k) => { drawn.piece[k] = LIT_UP; });
+  if (rim) edge(drawn.px, rim);
   return { px: drawn.px, drawn, ax: C.ax, ay: C.ay, st, solid: b, tips };
 }
