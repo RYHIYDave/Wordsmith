@@ -1,8 +1,8 @@
 ## THE CHAPEL OF BONES ANEW: floor 4 by its candles (src/art/bone_chapel.ts made it; solid_place.gd draws it: read its head). Behind PRISON_ANEW
 ## (prison_anew.gd ON, off; `--prisonanew=1`): off, nothing here is ever made. What only this place has:
 ##   THE CHANDELIERS: one to a room (`more.hangs`), a film of 32 pictures, a sixth of a turn. IT NEVER HIDES A FIGHT: with a figure, a shot or a
-##     warning on the ground behind it, it goes thin (THIN) in a quarter of a second, its candles less. In the Amalgamation's hall it hangs out of
-##     sight: only its light is seen, and its shadow.
+##     warning on the ground behind it, it goes thin (THIN) in a quarter of a second, its candles less. In the Amalgamation's hall it hangs
+##     before the far left wall, over no floor one fights on.
 ##   THEIR SHADOW TURNS WITH THEM, over the floor, up the walls and over whoever stands there: not baked. Each block of the ground carries how high
 ##     every fourth dot of it is, so that a dot knows its place; from there toward the light, the plane the chandelier hangs in, and its shadow's
 ##     picture there. In it a dot goes two tones down (one in its outer third) its own stuff's row (a dot lit by candles near by, not).
