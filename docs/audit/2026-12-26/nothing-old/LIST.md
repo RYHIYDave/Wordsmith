@@ -49,3 +49,13 @@ body's picture). That is why five of his old sheets count as drawn. It goes with
 
 1,518 taken in, 1,321 of them heard; the 197 others are 3.3 MB on the disk: another take of a cry that was heard, a boss's move not made. A sound is only taken in as it is first
 asked for (sfx.gd `_takes_of`), so nothing old is fetched among them. Nothing to take out.
+
+## Left to take out of the packs (after main 9066c21db; sizes as PNG or plain text, a pack holds less; none of it tried to the end)
+
+- 42 MB, 134 files: today's small monsters under their new paint (monsters/, the bodies that a `dress` or cult_anew.gd `stands_in` covers). Their .json stay: the new ones are measured by them.
+- 30 MB, 34 files: the main sheets of the old floors, looks/ floor1v4, 3v4, 4v4, 5v4, 8v3, 9, 11 to 18, 20, campclear. NOT 2, 6, 7, 10, 19: the new places cut things out of those.
+- 110 MB of plain text, 85 files: the long .json of the old bosses and of today's heroes, and the mirrors' old likenesses. tools/pack_pictures.py `lists` must skip them too, or they come back packed.
+- Stays, still asked for: the skeleton (raised by the lesser fleshmancer), the wolf behind the winter's rift, whoever hold_list.gd holds in his old paint (bat, brute, his guard, devil, leech, inkling, rubbling).
+- Stays: the Cantor's, the Fleshmancer's and the Rat King's .json (measures), the stairs' pictures, the fen's gateway, the Censor and the pair, the Golem, the Warlock and his demon.
+- Stays: sounds (about 3 MB never heard; their names are put together in the code, a missing one is only silent) and shaders (a few KB).
+- How: the names go into tools/old_files.py, the filters are made again from it. Then tools/old_farm.py, all 23 places on it, and --only=doorwalk for every boss.

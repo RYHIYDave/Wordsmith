@@ -2,13 +2,14 @@
 ## the turn radius is kinda hard to control.  Really good in a hallway, not great in a big open room.”). Head down he runs, 6.5 tiles a second, for as long as he is
 ## held (5 s at most); the thumb steers him, but only round a wide circle. Whoever is in the way is struck for 40% of his tap and carried along before him, seven at
 ## most, each struck again for 25% every half second. Lifted, he stops and throws them on: 100%. Into a wall, he stops dead and they are crushed on it: 160%, and stunned.
+## Let go at once, he still runs two tiles (`least`): before, a short swipe and hold was over before he had set off (`off`), its mana and its wait spent for nothing.
 ##   TWIN: whom he strikes is struck twice, each at its share; OF ECHOES the last blow comes again, weaker.
 extends "res://scripts/aimed_move.gd"
 
 const MOVE := {
 	"name": "BULL RUSH", "verb": "CHARGE", "icon": "leap", "hit": 1.0,
 	"text": "Swipe and hold: run head down for up to 5 seconds. Every enemy in your way takes 40% of your TAP's damage and is carried along, up to 7. You turn only in a wide circle. Let go: they are thrown ahead for 100%. Run into a wall: they are crushed for 160% and stunned for 1.2 seconds. Does not carry or stun Bosses.",
-	"kind": "channel", "longest": 5.0, "mark": "line", "reach": 3.5, "turn": 1.7, "still": 0.35, "braced": true, "mana": 14.0, "cast": "leap",
+	"kind": "channel", "least": 0.5, "longest": 5.0, "mark": "line", "reach": 3.5, "turn": 1.7, "still": 0.35, "braced": true, "mana": 14.0, "cast": "leap",
 	"pics": {"big_in": {"list": 124}, "big_on": {"list": 39, "from": 3, "to": 10}, "big_end": {"list": 45}},
 	"sound_in": ["lunge_charge", -6.0],
 	"leaves": ["him", 1.0],
