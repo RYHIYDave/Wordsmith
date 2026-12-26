@@ -12,10 +12,24 @@ extends "res://scripts/roll.gd"
 
 const PLAIN := {"secs": 0.38, "up": 0.16, "safe": 0.24, "share": 0.95}
 const WANT := 0.25
-## (the bigger moves' waits, seconds: his words on the cards)
-const WAITS := {"rollthrust": 4.0, "rolltumble": 4.0, "rollblink": 5.0, "rollbomb": 5.0, "rollshadow": 4.0, "asthrough": 4.0, "cnkick": 5.0, "clpush": 4.0}
+## WHAT A TALENT TURNS IT INTO. `wait`: seconds (his words on the cards); `far`: tiles; `secs`: how long he is on the way; `up`: how long till he may run or strike; `safe`:
+## untouched so long (less than 0: all the way and `more` after); `free`: he needs no straight floor on the way, only a place in his sight to come down.
+const BIG := {
+	"rollthrust": {"wait": 4.0, "far": 3.5, "secs": 0.22, "up": 0.14, "safe": 0.22, "dmg": 1.2, "reach": 0.7},
+	"warp": {"wait": 5.0, "far": 6.0, "secs": 0.14, "up": 0.04, "safe": 0.3, "free": true},
+	"rocket": {"wait": 5.0, "far": 6.0, "secs": 0.6, "up": 0.1, "safe": -1.0, "more": 0.1, "free": true, "dmg": 1.0, "r": 1.6, "throw": 2.0},
+	"shadow": {"wait": 4.0, "far": 6.0, "secs": 0.3, "up": 0.12, "safe": -1.0, "more": 0.06, "free": true, "dmg": 0.6, "reach": 1.0, "sooner": 1.0},
+	"jump": {"wait": 4.0, "far": 5.0, "secs": 0.53, "up": 0.12, "safe": -1.0, "more": 0.04, "free": true, "dmg": 1.0, "r": 1.6},
+	"asthrough": {"wait": 4.0, "far": 5.0, "secs": 0.24, "up": 0.12, "safe": 0.24},
+	"cnkick": {"wait": 5.0, "far": 4.0, "secs": 0.55, "up": 0.4, "safe": -1.0, "more": 0.0, "free": true},
+	"clpush": {"wait": 4.0, "far": 4.0, "secs": 0.3, "up": 0.14, "safe": 0.3},
+}
+## (what comes on top of any roll, with a wait of its own)
+const ALSO := {"trap": 3.0, "rolltumble": 4.0}
+## (the Brawler's Jump in his hop's own pictures: from which, which stands on the floor again)
+const HOP := [9.0, 25.0, 33.0]
 
-## (each bigger move's wait: {id: [left, whole]})
+## (each bigger move's wait: {id: [left, whole, how many are out]})
 var waits := {}
 ## (for the checks: how many hits he has rolled through)
 var through := 0
@@ -23,27 +37,66 @@ var through := 0
 
 # --- the waits ---
 
+## (how many of it he may make before he must wait: Blink, two Warps in a row)
+func most(id: String) -> int:
+	return 2 if id == "warp" and h.has("rollblink") else 1
+
+
 func ready_(id: String) -> bool:
-	return not waits.has(id)
+	return not waits.has(id) or int(waits[id][2]) < most(id)
 
 
-func wait(id: String, secs := -1.0) -> void:
-	var s: float = secs if secs >= 0.0 else float(WAITS.get(id, 0.0))
-	if s > 0.0:
-		waits[id] = [s, s]
+func wait(id: String) -> void:
+	var s: float = float(BIG[id]["wait"]) if BIG.has(id) else float(ALSO.get(id, 0.0))
+	if s <= 0.0:
+		return
+	if waits.has(id):
+		waits[id][2] = int(waits[id][2]) + 1
+	else:
+		waits[id] = [s, s, 1]
 
 
 func sooner(id: String, secs: float) -> void:
-	if waits.has(id):
-		waits[id][0] = float(waits[id][0]) - secs
-		if float(waits[id][0]) <= 0.0:
+	if not waits.has(id):
+		return
+	waits[id][0] = float(waits[id][0]) - secs
+	if float(waits[id][0]) <= 0.0:
+		if int(waits[id][2]) > 1:
+			waits[id][2] = int(waits[id][2]) - 1
+			waits[id][0] = waits[id][1]
+		else:
 			waits.erase(id)
+
+
+## What his talents make of his roll, whether it is back or not; "" nothing.
+func turns_to() -> String:
+	if h.kit != null and h.kit.has_method("roll_kind"):
+		return h.kit.roll_kind()
+	match h.cls:
+		"warrior":
+			return "rollthrust" if h.has("rollthrust") else ""
+		"mage":
+			return "warp" if h.has("flamewarp") or h.has("stormwarp") or h.has("frostwarp") else ""
+		"tinkerer":
+			return "rocket" if h.has("rollbomb") else ""
+		"demon":
+			return "shadow" if h.has("dmpursuit") else ""
+		"warlock":
+			return "shadow" if h.has("rollshadow") or h.has("phantomstep") else ""
+		"brawler":
+			return "jump" if h.has("vlightfeet") else ""
+	return ""
 
 
 ## The bigger move his swipe is now; "" the plain roll.
 func turned() -> String:
-	var k := super()
+	var k := turns_to()
 	return k if ready_(k) else ""
+
+
+## `share` of attack damage, as the cards say it, for a blow of his tap's.
+func pct(share: float) -> float:
+	return share / maxf(0.01, float(Words.skill(h.loadout.id(0)).get("dmg", 1.0)))
 
 
 ## (the HUD: he is never without his roll)
@@ -55,6 +108,8 @@ func readiness() -> float:
 func ring_now() -> Array:
 	var out: Array = []
 	for id in waits:
+		if ready_(id):
+			continue
 		out.append(1.0 - float(waits[id][0]) / maxf(0.01, float(waits[id][1])))
 	return out
 
@@ -75,8 +130,18 @@ func showing() -> bool:
 
 
 func stop() -> void:
+	if busy() and mv["kind"] in IN_HIS_OWN and h.kit != null:
+		if mv["kind"] == "jump":
+			h.kit.mv = {}
+		else:
+			h.kit.move = {}
 	super()
 	waits = {}
+
+
+## (roll.gd _thrust: the blow it strikes)
+func _thrust_dmg() -> float:
+	return pct(float(BIG["rollthrust"]["dmg"]))
 
 
 ## How far a plain roll goes: SHARE of what he would have run in its whole time. (Rooted he does not run at all; his roll takes him out of it, as ever.)
@@ -131,27 +196,54 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	if dir.length() < 0.05:
 		dir = way if way != Vector2.ZERO else h.face
 	dir = dir.normalized()
+	var from: Vector2 = h.world
+	var B: Dictionary = BIG.get(kind, {})
+	var to := from
+	if not B.is_empty():
+		to = _lands(from, dir, float(B["far"])) if B.get("free", false) else _end_of(from, dir, float(B["far"]))
+		# (no room for it: then it is the plain roll, and nothing is spent)
+		if to.distance_to(from) < 0.5:
+			kind = ""
+			B = {}
+	if B.is_empty():
+		to = _far_as(from, dir, plain_far())
 	_break_off()
 	h._turn(dir)
-	var T: Dictionary = TURNED.get(kind, {})
-	var from: Vector2 = h.world
-	wait(kind)
 	rolls += 1
 	last_kind = kind
 	last_from = from
-	var to := _end_of(from, dir, float(T.get("range", plain_far())))
-	last_to = to
-	mv = {"kind": kind, "from": from, "to": to, "t": 0.0, "dur": float(T.get("secs", PLAIN["secs"])), "up": float(PLAIN["up"]), "safe": float(T.get("safe", PLAIN["safe"])),
+	var secs: float = float(B.get("secs", PLAIN["secs"]))
+	var safe: float = float(B.get("safe", PLAIN["safe"]))
+	mv = {"kind": kind, "from": from, "to": to, "t": 0.0, "dur": secs, "up": float(B.get("up", PLAIN["up"])), "safe": safe if safe >= 0.0 else secs + float(B.get("more", 0.0)),
 		"dir": dir, "hit": [], "struck": false, "past": {}, "landed": false}
-	BigTalents.rolled(self, from, dir)
+	wait(kind)
 	_ghost_in = 0.0
 	h._tell({"t": "roll", "x": from.x, "y": from.y, "dx": dir.x, "dy": dir.y, "kind": kind})
-	_sounds_and_leaves(kind, from, to, T)
+	_leaves(kind, from, to, dir)
 	if h.kit != null and h.kit.has_method("roll_begins"):
 		h.kit.roll_begins(mv)
-		last_to = mv["to"]
+	last_to = mv["to"]
 	_safe()
-	_dust(from)
+	if kind == "":
+		_dust(from)
+
+
+## Along the floor as _end_of, to the tenth of a tile.
+func _far_as(from: Vector2, dir: Vector2, far: float) -> Vector2:
+	var end := _end_of(from, dir, far)
+	var go := end.distance_to(from)
+	for q in [0.1, 0.05, 0.02]:
+		if go + q <= far + 0.001 and h._clear(end.x + dir.x * q, end.y + dir.y * q):
+			end += dir * q
+			go += q
+	return end
+
+
+## The furthest place that way he can see and stand on.
+func _lands(from: Vector2, dir: Vector2, far: float) -> Vector2:
+	if h.kit != null:
+		return h.kit._reach_point(from + dir * far, far)
+	return _end_of(from, dir, far)
 
 
 ## A step of it; what is left of `dt` once he is up and it is over.
@@ -159,9 +251,12 @@ func _go(dt: float) -> float:
 	mv["t"] = float(mv["t"]) + dt
 	var whole: float = float(mv["dur"]) + float(mv["up"])
 	if not mv["landed"]:
-		_advance(0.0)
+		_advance_to(dt)
 		if mv.is_empty():
 			return 0.0
+	_safe()
+	if mv["kind"] == "jump" and mv["landed"]:
+		h.kit.mv["f"] = lerpf(HOP[1], HOP[2], clampf((float(mv["t"]) - float(mv["dur"])) / float(mv["up"]), 0.0, 1.0))
 	if float(mv["t"]) < whole:
 		return 0.0
 	var over: float = float(mv["t"]) - whole
@@ -170,6 +265,9 @@ func _go(dt: float) -> float:
 	if h.Painted.ON:
 		h.painted.rolled()
 	if h.kit != null:
+		if done["kind"] == "jump":
+			h.kit.mv = {}
+			h.kit.idle = 0.0
 		h.kit._anim_t = 0.0
 		if h.kit.has_method("roll_ends"):
 			h.kit.rolled()
@@ -178,19 +276,222 @@ func _go(dt: float) -> float:
 	return over
 
 
+func _advance_to(dt: float) -> void:
+	var k := clampf(float(mv["t"]) / float(mv["dur"]), 0.0, 1.0)
+	var kind: String = mv["kind"]
+	var was: Vector2 = h.world
+	# (the plain roll, the lunge, the dash: quick at first, slowing to their end; what flies goes at one pace; the Warp is there already)
+	var e := k if BIG.get(kind, {}).get("free", false) else 1.0 - (1.0 - k) * (1.0 - k)
+	if kind != "warp":
+		h.world = (mv["from"] as Vector2).lerp(mv["to"], e)
+	_ghost_in -= dt
+	if _ghost_in <= 0.0 and not BIG.get(kind, {}).get("free", false):
+		_ghost_in = GHOST_EVERY
+		_keep_ghost()
+	if kind == "rollthrust":
+		_thrust()
+	_on_the_way(was)
+	if h.kit != null and h.kit.has_method("roll_goes"):
+		h.kit.roll_goes(mv, dt)
+	if k >= 1.0 and not mv.is_empty():
+		_land()
+
+
 ## He is on his feet again; what comes with it comes at once.
 func _land() -> void:
 	if mv.is_empty() or mv["landed"]:
 		return
 	mv["landed"] = true
 	BigTalents.came_up(self, mv["from"], h.world)
-	_dust(h.world)
+	_comes_down(mv["kind"])
+	if not mv["kind"] in ["warp", "rocket", "shadow"]:
+		_dust(h.world)
 
 
 ## Up, and free to run and strike.
-func came_out(done: Dictionary) -> void:
-	if str(done["kind"]) == "rolltumble":
-		_tumble_shot()
+func came_out(_done: Dictionary) -> void:
+	if h.has("rolltumble") and h.cls == "ranger" and ready_("rolltumble") and _tumbles():
+		wait("rolltumble")
+
+
+# --- WHAT A TALENT TURNS IT INTO: the old six (the six new heroes' in their own kits: roll_kind, roll_begins, roll_goes, roll_ends) ---
+
+## As it begins: what is heard, what is left where he was, and what he goes in.
+func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
+	var K = h.kit
+	# TRAP ROLL, MINEFIELD: on any roll of his
+	if h.cls == "ranger" and h.has("lightstep") and ready_("trap"):
+		wait("trap")
+		var k: float = 1.2 * float(h.loadout.r(2)["count_dmg"]) * BigTalents.Aimed.of_tap(h)
+		K._lay_trap(2, from, k)
+		if h.has("minefield"):
+			for a in [-0.7, 0.7]:
+				var b: Vector2 = from - dir.rotated(a) * float(load("res://scripts/talents.gd").D["tune"]["minefield"]["spread"])
+				if h._clear(b.x, b.y):
+					K._lay_trap(2, b, k)
+	match kind:
+		"rollthrust":
+			h.sfx.play("dodge", -4.0)
+			h.sfx.play("swing", -6.0)
+		"warp":
+			_warps(from, to)
+		"rocket":
+			_rocket(from, to)
+		"shadow":
+			_shadow(from, to)
+		"jump":
+			h.sfx.play("dodge", -4.0)
+			K.mv = {"id": "dodge", "f": HOP[0], "globe": -1, "hit": []}
+		_:
+			if not BIG.has(kind):
+				var own_: String = K.rolls_with() if K != null and K.has_method("rolls_with") else ""
+				if own_ != "":
+					h.sfx.play(own_, 0.0)
+				else:
+					h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
+
+
+## THE WARP: she is gone, and there; what her talents do of it, at both ends and between (heroes/mage.gd _talent_warp).
+func _warps(from: Vector2, to: Vector2) -> void:
+	h.sfx.play("warp")
+	h.kit._say({"t": "burst", "x": from.x, "y": from.y, "r": 0.8, "el": "frost", "style": "warp"})
+	h.warp_out()
+	h.world = to
+	mv["from"] = to
+	h._place()
+	h.phase_in(0.22)
+	h.kit._say({"t": "burst", "x": to.x, "y": to.y, "r": 0.8, "el": "frost", "style": "warp"})
+	h.kit._talent_warp(from, to)
+
+
+## THE ROCKET JUMP: one of her clockwork dragons goes off under her feet, whoever is round her is struck and thrown, and she flies.
+func _rocket(from: Vector2, to: Vector2) -> void:
+	var B: Dictionary = BIG["rocket"]
+	var K = h.kit
+	K.land_t = -1.0
+	K.move = {"kind": "blast", "from": from, "to": to, "t": 0.0, "dur": float(B["secs"])}
+	K._say({"t": "blastJump", "x0": from.x, "y0": from.y, "x1": to.x, "y1": to.y, "r": float(B["r"]), "dragon": true})
+	K._shake(3.0)
+	K._sfx("slam", 0.9)
+	h._blast(0, from, float(B["r"]), pct(float(B["dmg"])), "bomb", false, linear_to_db(0.8))
+	for m in _foes():
+		if is_instance_valid(m) and not m.dead and not m.boss and m.world.distance_to(from) <= float(B["r"]) + m.r:
+			m.throw_from(from, float(B["throw"]), 0.25)
+
+
+## THE SHADOW STEP: torn into his own shadow, straight through them (the Demon; the Warlock, with his Curse, and with Phantom Step his decoy left behind).
+func _shadow(from: Vector2, to: Vector2) -> void:
+	var K = h.kit
+	h.sfx.play("smokestep")
+	var demon: bool = h.cls == "demon" or K.get("form") == "demon"
+	if h.cls == "demon":
+		K._land_t = -1.0
+	K.move = {"kind": "smoke", "from": from, "to": to, "t": 0.0, "dur": float(BIG["shadow"]["secs"]), "hit": [], "demon": demon}
+	K._say({"t": "smoke", "x0": from.x, "y0": from.y, "x1": to.x, "y1": to.y, "demon": demon})
+	if h.cls == "warlock" and h.has("phantomstep") and h.monsters != null:
+		var P: Dictionary = K._T()["phantom"]
+		var d := {"x": from.x, "y": from.y, "t": float(P["secs"]), "r": float(P["reach"]), "size": h.RADIUS}
+		h.monsters.decoys.append(d)
+		K._say({"t": "phantom", "x": from.x, "y": from.y, "secs": P["secs"]})
+		K._shadow_of(d)
+
+
+## Whoever he passes between `a` and `b`, once each: struck, and lit or cursed; one who was so already brings it back a second sooner.
+func _tears(a: Vector2, b: Vector2) -> void:
+	var B: Dictionary = BIG["shadow"]
+	var K = h.kit
+	for m in _foes():
+		if not _hittable(m) or (mv["hit"] as Array).has(m) or Geometry2D.get_closest_point_to_segment(m.world, a, b).distance_to(m.world) > float(B["reach"]) + m.r:
+			continue
+		(mv["hit"] as Array).append(m)
+		var already: bool = m.burn_t > 0.0 if h.cls == "demon" else m.curse_t > 0.0
+		if already:
+			sooner("shadow", float(B["sooner"]))
+			K._say({"t": "ember", "x": m.world.x, "y": m.world.y})
+		if h.cls == "demon":
+			var was: String = K._by
+			K._by = "step"
+			h.hit_monster(m, 0, pct(float(B["dmg"])), (mv["hit"] as Array).size() > 3)
+			K._by = was
+		else:
+			h.hit_monster(m, 0, pct(float(B["dmg"])), (mv["hit"] as Array).size() > 3)
+			if not m.dead:
+				K._curse_one(m, h.avg_hit(1, 0.6))
+		if (mv["hit"] as Array).size() == 1:
+			h._landed_on(0)
+
+
+## Each frame of one of them (roll.gd _advance: he has gone on; `was`, where from).
+func _on_the_way(was: Vector2) -> void:
+	var k := clampf(float(mv["t"]) / float(mv["dur"]), 0.0, 1.0)
+	match str(mv["kind"]):
+		"rocket", "shadow":
+			if not h.kit.move.is_empty():
+				h.kit.move["t"] = float(mv["t"])
+			if mv["kind"] == "shadow":
+				_tears(was, h.world)
+		"jump":
+			h.kit.mv["f"] = lerpf(HOP[0], HOP[1], k)
+		"":
+			if h.has("rollshoulder") and h.cls == "brawler":
+				_bowls()
+
+
+## THE SHOULDER ROLL: whoever he rolls through is bowled aside; elites and bosses stand.
+func _bowls() -> void:
+	for m in _foes():
+		if not _hittable(m) or m.boss or m.elite or (mv["hit"] as Array).has(m) or m.world.distance_to(h.world) > 0.85 + m.r:
+			continue
+		(mv["hit"] as Array).append(m)
+		var dir: Vector2 = mv["dir"]
+		var side := Vector2(-dir.y, dir.x)
+		if (m.world - h.world).dot(side) < 0.0:
+			side = -side
+		m.throw_from(m.world - side, 1.2)
+		if (mv["hit"] as Array).size() == 1:
+			h.sfx.play("hit", -8.0)
+
+
+## As he comes down out of one of them.
+func _comes_down(kind: String) -> void:
+	var K = h.kit
+	match kind:
+		"rocket":
+			K.move = {}
+			K._anim_t = 0.0
+			K._say({"t": "blastLand", "x": h.world.x, "y": h.world.y})
+			K.land_t = 0.0
+		"shadow":
+			K.move = {}
+			K._anim_t = 0.0
+			if h.cls == "demon":
+				K._land_t = 0.0
+				h.kick(3.0)
+				h.sfx.play("slam", linear_to_db(0.5))
+		"jump":
+			K._shake(2.0)
+			h._blast(0, h.world, float(BIG["jump"]["r"]), pct(float(BIG["jump"]["dmg"])), "land", false, -4.0)
+			if h.has("vfirestarter"):
+				K.r5_primed = true
+
+
+## TUMBLE SHOT: up out of the roll, an arrow of his tap's at the nearest enemy awake within reach and in sight, free. Whether there was one.
+func _tumbles() -> bool:
+	var best = null
+	var bd := 9.0
+	for m in _foes():
+		if not _hittable(m) or not h.monsters.friend_hurts(m):
+			continue
+		var d: float = m.world.distance_to(h.world)
+		if d <= bd and h.monsters.friend_sees(h.world, m):
+			bd = d
+			best = m
+	if best == null or h.kit == null:
+		return false
+	h._turn((best.world - h.world).normalized())
+	h.sfx.play("shot", linear_to_db(0.8))
+	h.kit._deliver(0, h.world, best.world, 1.0, true)
+	return true
 
 
 # --- ROLL THROUGH A HIT ---
@@ -209,14 +510,21 @@ func saves(who) -> bool:
 
 # --- its look ---
 
+## (what goes in pictures of his own, his kit's: heroes/<class>.gd _own_picture, brawler.gd picture)
+const IN_HIS_OWN := ["rocket", "shadow", "jump"]
 func look(side: int) -> Array:
-	if not busy():
+	if not busy() or mv["kind"] in IN_HIS_OWN:
 		return []
 	var kind: String = mv["kind"]
 	var t: float = mv["t"]
 	var whole: float = float(mv["dur"]) + float(mv["up"])
-	if kind in ["rollblink", "rollthrust"] and active():
-		return super(side)
+	if kind == "warp":
+		# (she comes together out of nothing as she did: hero.gd phase_in)
+		return []
+	if kind == "rollthrust":
+		var nt: int = h.art.count(side, 14)
+		if nt > 0:
+			return [14, mini(nt - 1, int(clampf(t / whole, 0.0, 0.9999) * nt)), 1.0, 1.0, 1.0]
 	var k := clampf(t / whole, 0.0, 0.9999)
 	var own := own_list()
 	var p = painted()

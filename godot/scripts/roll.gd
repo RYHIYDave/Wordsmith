@@ -28,7 +28,11 @@ const Iso := preload("res://scripts/iso.gd")
 const Words := preload("res://scripts/words.gd")
 
 ## THE ROLL IS FREE (free_roll.gd, which extends this): on with SWIPE_HOLD_ALL (aimed.gd), `--freeroll=0` off for a run, `=1` on; main.gd. Off, all of this stays as it is.
-static var FREE := false
+static var FREE: bool:
+	get:
+		return BigTalents.FreeWords.ON
+	set(v):
+		BigTalents.FreeWords.ON = v
 
 
 ## The roll a hero carries (hero.gd, made the first time it is wanted).
@@ -381,7 +385,7 @@ func _thrust() -> void:
 	mv["struck"] = true
 	var way: Vector2 = dir
 	h._tell({"t": "swing", "x": h.world.x, "y": h.world.y, "dx": way.x, "dy": way.y, "reach": float(T["reach"]) + 0.6, "el": h.loadout.r(0)["element"], "words": h.loadout.wfronts(0), "n": 0, "echo": false})
-	h.hit_monster(best, 0, float(T["dmg"]), false)
+	h.hit_monster(best, 0, _thrust_dmg(), false)
 	h._landed_on(0)
 	h.sfx.play("hit", -2.0)
 	h._shake = maxf(h._shake, 0.1)
@@ -389,6 +393,10 @@ func _thrust() -> void:
 	mv["to"] = h.world
 	mv["from"] = h.world
 	mv["t"] = maxf(float(mv["t"]), float(mv["dur"]) * 0.85)
+
+
+func _thrust_dmg() -> float:
+	return float(TURNED["rollthrust"]["dmg"])
 
 
 func _curse(m) -> void:

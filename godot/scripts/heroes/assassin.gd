@@ -127,9 +127,33 @@ func catches(_by: Vector2, _raw: float) -> bool:
 	return h.has("asslip") and randf() < 0.12
 
 
+## (THE ROLL IS FREE, roll.gd FREE: GONE, a hit he rolled through and they cannot see him; VANISH, the same for a kill with The Last One; FIRST CUT, a stab at one who cannot:
+## unseen.gd)
+const Unseen := preload("res://scripts/unseen.gd")
+func free() -> bool:
+	return Aimed.FreeWords.on()
+
+
+func _vanish_for(secs: float) -> void:
+	if h.unseen == null:
+		h.unseen = Unseen.new(h)
+	h.unseen.vanish(secs)
+	_say({"t": "asGone", "x": h.world.x, "y": h.world.y})
+
+
+func rolled_through(_src) -> void:
+	if h.has("asshadow"):
+		_vanish_for(1.5)
+
+
+## Whether `m` cannot see him: he is gone, or it has not noticed him yet.
+func blind(m) -> bool:
+	return m != null and (m.state == "sleep" or h.unseen != null and h.unseen.lost(m))
+
+
 func rolled() -> void:
 	super()
-	if h.has("asshadow"):
+	if h.has("asshadow") and not free():
 		h._invuln = maxf(h._invuln, 0.5)
 
 
@@ -140,6 +164,9 @@ func on_kill(m) -> void:
 				o.dose(m.poison_dps, 4.0)
 	if m.last_skill == 1 and h.has("asvanish") and _vanish <= 0.0:
 		_vanish = float(N["vanish"])
+		if free():
+			_vanish_for(2.0)
+			return
 		h._invuln = maxf(h._invuln, 1.0)
 		if h.roll != null:
 			h.roll.cd = 0.0
@@ -190,6 +217,7 @@ func _use_basic(at: Vector2) -> void:
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
 	var m = h.monsters.strike_target(from, way, float(_def(0)["range"]) * float(h.loadout.r(0)["size"])) if h.monsters != null else null
 	var life0: float = m.life if m != null else 0.0
+	var blind_: bool = free() and blind(m)
 	if _sharp > 0 and h.has("asbehind"):
 		frac *= 1.4
 		_sharp -= 1 if first and n == 0 else 0
@@ -199,8 +227,8 @@ func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int
 	stabs += 1
 	_say({"t": "asStab", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "hand": b})
 	if m != null and is_instance_valid(m) and (m.dead or m.life < life0):
-		mark(m, 3 if h.has("asfirst") and since_roll <= 1.0 else 1)
-		if h.has("asfirst"):
+		mark(m, 3 if h.has("asfirst") and (blind_ if free() else since_roll <= 1.0) else 1)
+		if h.has("asfirst") and not free():
 			since_roll = 99.0
 		if h.has("asvenom") and not m.dead:
 			m.dose(of_attack(0.4) / 4.0, 4.0)

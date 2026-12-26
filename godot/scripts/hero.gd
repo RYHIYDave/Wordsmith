@@ -463,6 +463,8 @@ var big = null
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
+## ENEMIES CANNOT SEE HIM (the Assassin's Gone and Vanish: unseen.gd; heroes/assassin.gd makes it); null for anybody else.
+var unseen = null
 var _space := SwipeHold.Press.new()
 ## (TOUCH, touch.gd) Where the touch's aim puts each move: 0 the quick, 1 the slow (floor tiles); empty with a mouse or keys.
 var touch_aim := {}
@@ -747,6 +749,9 @@ func dodge_floor() -> float:
 	var f := 0.0
 	if evasive_t > 0.0 and has("evasive"):
 		f = maxf(f, float(Talents.def("evasive")["floor"]))
+	# (THE ROLL IS FREE, EVASIVE: while he runs)
+	if Roll.FREE and has("evasive") and kit != null and kit.walked_way != Vector2.ZERO and not (roll != null and roll.busy()):
+		f = maxf(f, 0.4)
 	if has("smokescreen") and wakes != null and is_instance_valid(wakes) and wakes.patch_at("smoke", world) != null:
 		f = maxf(f, float(Talents.def("smokescreen")["floor"]))
 	return f
@@ -2048,6 +2053,8 @@ func _process(dt: float) -> void:
 	if bleed_t > 0.0:
 		bleed_t = maxf(0.0, bleed_t - on)
 	_invuln = maxf(0.0, _invuln - dt)
+	if unseen != null:
+		unseen.step(dt)
 	# (Frenzied: the frenzy makes every wait come round faster: game.ts updateHero)
 	_whirl_cd = maxf(0.0, _whirl_cd - dt * cd_pace())
 	_lunge_cd = maxf(0.0, _lunge_cd - dt * cd_pace())
@@ -2972,7 +2979,7 @@ func _has_dodged() -> void:
 ## ROLL THROUGH A HIT (free_roll.gd; nothing with the roll as it was): a blow of `who`'s (a monster, or a word for what a boss lays) has found him, and only his roll kept it
 ## off: a blow dodged, everywhere the game knows one; once for each of them in one roll.
 func rolled_through(who = null, from := Vector2.INF) -> void:
-	if roll == null or not Roll.FREE or not roll.saves(who):
+	if roll == null or not Roll.FREE or (unseen != null and unseen.away) or not roll.saves(who):
 		return
 	var src = who if who is Object and is_instance_valid(who) else null
 	var by: Vector2 = src.world if src != null and src.get("world") is Vector2 else (from if from != Vector2.INF else world + face)

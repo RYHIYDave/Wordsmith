@@ -570,8 +570,14 @@ func roll_goes(mv: Dictionary, _dt: float) -> void:
 		h._turn(_faced)
 
 
+## (THE ROLL IS FREE: SIDESTEP, each hit he has sidestepped wins 9 favour)
+func rolled_through(_src) -> void:
+	if h.has("glside"):
+		win(9.0)
+
+
 func roll_ends(mv: Dictionary) -> void:
-	if mv["kind"] == "glside":
+	if mv["kind"] == "glside" and not Aimed.FreeWords.on():
 		owed = style_n() * 3.0
 
 
