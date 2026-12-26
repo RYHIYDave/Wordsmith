@@ -332,7 +332,16 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 		var pw := floorf((w - 24.0 - 6.0 * (ids.size() - 1)) / ids.size())
 		for i in ids.size():
 			var r := Rect2(x + 12.0 + i * (pw + 6.0), row, pw, S.THUMB)
-			S.button(I, r, names[ids[i]], now == ids[i])
+			# (the Ranger's animals painted anew, companions.gd COMPANIONS_ANEW: its picture on its button, its name beside it)
+			var ic: Array = P._pets().icon(ids[i]) if what == "pet" else []
+			if ic.is_empty():
+				S.button(I, r, names[ids[i]], now == ids[i])
+			else:
+				var d2: float = S.slab(I, r, now == ids[i], "slate", false)
+				I.draw_texture_rect_region(ic[0], Rect2((r.position + Vector2(4, (r.size.y - 54.0) / 2.0 + d2)).round(), Vector2(54, 54)), ic[1], Color.WHITE if now == ids[i] else Color(0.62, 0.62, 0.78))
+				var rest := r.size.x - 66.0
+				var n: int = S.fit(names[ids[i]], rest, [S.LINE, S.LOW])
+				S.text(I, Vector2(r.position.x + 60.0 + rest / 2.0, r.position.y + (r.size.y - 7.0 * n) / 2.0 + d2), names[ids[i]], S.CYAN if now == ids[i] else S.TEXT, n, "c")
 			if what == "pet":
 				out.append([r, "tal_pet", ids[i]])
 			elif now != ids[i]:

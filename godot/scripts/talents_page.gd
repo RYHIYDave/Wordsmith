@@ -750,6 +750,9 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 	# (THE RANGER'S COMPANIONS, taken: a row of its three to pick from; out of town a tap says where)
 	var pet_group: String = _pet_group(d["id"]) if _pets() != null and took else ""
 	var pet_row := bh + 3.0 if pet_group != "" else 0.0
+	# (painted anew, companions.gd COMPANIONS_ANEW: each one's picture stands over its button)
+	var pet_pics := 27.0 if pet_group != "" and preload("res://scripts/companions.gd").COMPANIONS_ANEW else 0.0
+	pet_row += pet_pics
 	var ch := 5.0 + text_h + 3.0 + pet_row + pick_row + bh + 5.0
 	# (over the game's half: the panel is on the right, the card against its edge, level with the stone; laid out in the other
 	# half's own lay, from W: inventory.gd _half)
@@ -778,6 +781,9 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 		var pw := floorf((cr.size.x - 10.0 - 3.0 * (kinds.size() - 1)) / kinds.size())
 		for k in kinds.size():
 			var pr := Rect2(cr.position.x + 5.0 + k * (pw + 3.0), by - bh - 3.0 - pick_row, pw, bh)
+			if pet_pics > 0.0:
+				var ic: Array = C.icon(kinds[k])
+				inv.draw_texture_rect_region(ic[0], _screen(Rect2(pr.position.x + (pw - 27.0) / 2.0, pr.position.y - 27.0, 27.0, 27.0)), ic[1], Color.WHITE if now == kinds[k] else Color(0.62, 0.62, 0.78))
 			_button(pr, str(C.D["info"][kinds[k]]["name"]).to_upper(), now == kinds[k], now == kinds[k])
 			buttons.append([_screen(pr), "tal_pet", kinds[k]])
 	if took:

@@ -60,7 +60,7 @@ export function snakeCoil(which: string, t: number, left: boolean): Coil {
   if (which === 'walk') {
     // (one bend and its like to each turn of its going: the S lies still on its spot of the floor and it runs along it)
     const ph = fr(t / COMP_GAIT.snake.period), wave = groundOf('snake') * COMP_GAIT.snake.period, TURN = 62, long = Math.round((wave / perWave(TURN, 60)) * 10) / 10, s0 = ph * long;
-    const x0 = 12, yH = river(TURN, long)(s0 + 9)[1] * 0.35, H: V3 = [20, yH, 12.6], look = norm([1, -yH * 0.05, -0.1]);
+    const x0 = 11.5, yH = river(TURN, long)(s0 + 9)[1] * 0.35, H: V3 = [18.5, yH, 17], look = norm([1, -yH * 0.05, -0.14]);
     return { spine: lie(H, look, x0, TURN, long, s0, 6), look, gape: 0, tongue: ph < 0.5 ? Math.sin(Math.PI * ph * 2) : 0 };
   }
   const stand = (tt0: number): Coil & { H: V3; hy: number; hp: number } => {

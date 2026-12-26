@@ -140,7 +140,7 @@ export function hawkAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
   const hc = W([8.0, 0, 3.7]);
   const hf = B(turn([1, 0, 0], P.hy, P.hp, 0)), hl2 = norm(cross(turn([0, 0, 1], P.yaw, P.pitch, P.roll * 0.25), hf), L), hu = cross(hf, hl2);
   const H = (x: number, y: number, z: number): V3 => sum(hc, mul(hf, x), mul(hl2, y), mul(hu, z));
-  const skull = b.stuff({ ramp: BROWN, steps: FIVE, whole: 4, lift: 0.05, edge: true, paint: (u, v, t) => { const d = Math.min(v, 1 - v) * 2; return d > (u > 0.55 ? 0.42 : 0.62) ? [cream, t] : [flightT, t]; } });
+  const skull = b.stuff({ ramp: BROWN, steps: FIVE, whole: 4, lift: 0.05, edge: true, paint: (u, v, t) => { const d = Math.min(v, 1 - v) * 2; return d > (u > 0.55 ? 0.46 : 0.76) ? [cream, t] : [flightT, t]; } });
   const hq = (x: number, z: number, w: number, up: number, dn: number): V3[] => cutRing({ c: H(x, 0, z), w, up, dn, sq: 1.15 }, hl2, hu, 10);
   b.loft('head', skull, [hq(-3.8, -0.6, 2.2, 1.7, 2.2), hq(-1.6, 0.1, 3.2, 2.5, 3.0), hq(1.2, 0.2, 3.2, 2.5, 2.9), hq(2.9, -0.2, 2.3, 1.9, 2.0)], { cap: [true, true] });
   for (const s of [1, -1]) b.loft('brow', brown, [cutRing({ c: H(-0.6, s * 2.7, 1.5), w: 0.7, up: 0.7, dn: 0.5 }, hl2, hu, 5), cutRing({ c: H(1.7, s * 2.75, 1.4), w: 1.0, up: 0.8, dn: 0.5 }, hl2, hu, 5), cutRing({ c: H(3.5, s * 1.4, 0.9), w: 0.8, up: 0.7, dn: 0.4 }, hl2, hu, 5)], { cap: [true, true], dk: () => -0.1 });

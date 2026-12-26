@@ -5628,6 +5628,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_ranger_run.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (HIS SIX ANIMALS PAINTED ANEW, in the game as it runs: check_animals.gd, --only=animals --cls=ranger)
+	if _arg("only") == "animals":
+		await preload("res://scripts/check_animals.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE RANGER PAINTED ANEW, beside today's, on a dark floor and a light one: check_ranger_anew.gd, --only=rangeranew --cls=ranger)
 	if _arg("only") == "rangeranew":
 		if _arg("film") == "1":
