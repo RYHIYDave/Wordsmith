@@ -36,9 +36,10 @@ uniform float beat = 9.0;
 uniform float wave = 0.0;   // (one after another: how many times a second a tremor runs along it)
 uniform float splits = 0.0;
 uniform float warm = 0.0;   // (the enemy's light in the joints)
+uniform vec4 bow = vec4(0.0); // (THE STONES MAKE WAY: half as wide as the way is, how far they have bowed along it, how far they lie flat again behind him, on)
+uniform int hi = 15;        // (no stone of this one stands higher, or lies lower: nothing is looked for there)
+uniform int lo = -9;
 varying vec2 at;
-const int HI = 15;
-const int LO = -9;
 void vertex() { at = VERTEX; }
 float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 world(vec2 p) { return vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5; }
@@ -69,13 +70,36 @@ float high(vec2 w, out float gap, out float slope, out float g) {
 		if (c.z <= 0.0) return 0.0;
 		vec2 a = c.xy + laid_at.xy, b = c.xy + c.zw + laid_at.xy;
 		// (a slab longer than a tile breaks in two where it is moved)
-		if (c.z > 1.01) { float half_ = c.z * 0.5; if (w.x < a.x + half_) b.x = a.x + half_; else a.x += half_; }
+		if (bow.w > 0.0) {
+			// (they bow by the slab, four flags together, no two rows in line)
+			float row = floor(w.y), in_ = 0.5 * mod(row, 2.0);
+			a = vec2(floor(w.x - in_) + in_, row);
+			b = a + 1.0;
+		} else if (c.z > 1.01) { float half_ = c.z * 0.5; if (w.x < a.x + half_) b.x = a.x + half_; else a.x += half_; }
 		mid = (a + b) * 0.5; size = b - a; n = h1(floor(a * 4.0 + 0.5));
 		edge = min(min(w.x - a.x, b.x - w.x), min(w.y - a.y, b.y - w.y));
 	}
 	// (near its middle or not: a stone most of which is struck goes with the rest)
 	// (its rim is as broken as the floor is laid: here a stone more, there none)
-	if (off(mid) > (0.36 + 0.5 * n * n) * min(size.x, size.y)) return 0.0;
+	if (off(mid) > (bow.w > 0.0 ? 0.9 + 0.45 * n : (0.36 + 0.5 * n * n) * min(size.x, size.y))) return 0.0;
+	if (bow.w > 0.0) {
+		// (one row after another they step back and bend, those beside the way; those in it lie still with their joints open; and fall flat when he is past)
+		vec2 to = mid - o.xy;
+		float along = dot(to, o.zw) + (n - 0.5) * 0.35, across = dot(to, vec2(-o.w, o.z)), aside = abs(across) - bow.x;
+		float up_ = clamp((bow.y - along) / 1.1, 0.0, 1.0), back = clamp((bow.z - along) / 0.8, 0.0, 1.0);
+		g = along < s.x - 0.35 || along > s.y + 0.35 ? 0.0 : up_ * (1.0 - back) * left;
+		if (g <= 0.0) return 0.0;
+		vec2 way = vec2(-o.w, o.z) * sign(across);
+		if (aside > -0.15) {
+			// (it steps back: its side on the way stands up, its far side goes down; the farther off, the less)
+			float bend = g * (1.0 + 0.35 * sin(up_ * 3.14159)) * mix(1.0, 0.4, clamp(aside / 0.9, 0.0, 1.0));
+			if (edge < 0.05 * bend * bend) { gap = 1.0; g *= 0.12; return LO_DOT; }
+			slope = dot(way, vec2(-0.7, 0.5)) * 0.5 * bend;
+			return bend * (2.0 + 1.5 * n) - dot(w - mid, way) * how.z * 2.0 * bend;
+		}
+		if (edge < how.w * g * (0.7 + 0.9 * h1(vec2(floor((w.x + w.y) * 5.0), n * 31.0)))) { gap = 1.0; return LO_DOT; }
+		return -how.x * g * (0.5 + n) + how.y * g * pow(max(0.0, sin(clock * beat + n * 40.0)), 3.0);
+	}
 	float u = clamp((distance(mid, run.xy) - run.z) / max(0.05, run.w - run.z), 0.0, 1.0);
 	g = clamp(k * 1.75 - u * 0.62 - n * 0.16, 0.0, 1.0) * left;
 	if (g <= 0.0) return 0.0;
@@ -107,8 +131,13 @@ void fragment() {
 	COLOR = vec4(0.0);
 	bool low = false;
 	float warmest = 0.0;
-	int j = HI + 1;
-	for (int i = 0; i < 26 && j > LO; i++) {
+	int j = hi + 1;
+	if (bow.w > 0.0) {
+		// (in the middle of the way nothing stands up)
+		vec2 e0 = world(dot_) - o.xy, e1 = world(dot_ + vec2(0.0, float(hi))) - o.xy, across_ = vec2(-o.w, o.z);
+		if (max(abs(dot(e0, across_)), abs(dot(e1, across_))) < bow.x - 0.9) j = min(j, 5);
+	}
+	for (int i = 0; i < 26 && j > lo; i++) {
 		// (above the floor two dots at a time, and one back where something stands: half the looking, the same picture)
 		int by = j > 2 ? 2 : 1;
 		j -= by;
@@ -118,7 +147,7 @@ void fragment() {
 			float gap2, slope2, g2, h2_ = high(world(q + vec2(0.0, 1.0)), gap2, slope2, g2);
 			if (gap2 < 0.5 && h2_ >= float(j) + 0.5) { j += 1; q.y += 1.0; h = h2_; slope = slope2; g = g2; }
 		}
-		if (gap > 0.5) { if (j <= 0) { low = true; warmest = max(warmest, g); } if (j > LO) continue; }
+		if (gap > 0.5) { if (j <= 0) { low = true; warmest = max(warmest, g); } if (j > lo) continue; }
 		if (gap < 0.5 && h < float(j) - 0.5) continue;
 		if (gap < 0.5 && g <= 0.0 && j == 0 && !low) discard;
 		vec2 up = SCREEN_UV + (q - at) * px;
@@ -142,6 +171,7 @@ void fragment() {
 			vec2 wq = world(dot_) * 1.6;
 			float well = h1(floor(wq)) * 0.6 + h1(floor(wq * 2.7) + 9.0) * 0.4;
 			float hot = warm * (1.0 + 0.25 * dusk) * warmest * smoothstep(0.04, 0.6, k) * smoothstep(0.62 - 0.5 * k - 0.14 * dusk, 0.86 - 0.5 * k - 0.14 * dusk, well) * (grass ? 0.6 : 1.0);
+			if (bow.w > 0.0) hot *= smoothstep(0.24, 0.42, h1(floor(wq * 0.8) + 4.0)) * (g < 0.2 ? 0.0 : 1.0);
 			c = mix(c, lit, hot * (n > 0.7 ? 1.0 : n > 0.3 ? 0.74 : 0.3));
 		} else if (side) {
 			// (its side: as thick as it stands out)
@@ -187,6 +217,35 @@ void fragment() {
 	if (g <= 0.02 || !cloth(texture(seen, SCREEN_UV).rgb) || !cloth(c)) discard;
 	float e = cos(f);
 	c *= 1.0 + g * (e > 0.55 ? 0.7 : e < -0.45 ? -0.5 : 0.0);
+	COLOR = vec4(c, 1.0);
+}
+"""
+## A BANNER ON ITS WALL, hung from its rod: the lower, the farther out it swings; where it hung a moment ago the wall is seen, as it is beside it.
+const BANNER := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D seen : hint_screen_texture, filter_nearest, repeat_disable;
+uniform vec4 hang = vec4(0.0);
+uniform float lean = 0.0;
+uniform float left = 1.0;
+uniform float clock = 0.0;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+bool on(float u, float z) { return abs(u) < 0.34 && z < hang.z && z > hang.w + abs(u) * 0.55 - 0.04; }
+void fragment() {
+	vec2 px = SCREEN_PIXEL_SIZE / max(vec2(0.001), vec2(abs(dFdx(at.x)), abs(dFdy(at.y))));
+	vec2 p = floor(at) + 0.5;
+	float x = hang.x + 0.1, y = x - p.x / 32.0, z = ((x + y) * 16.0 - p.y) / 39.2, u = y - hang.y;
+	float d = clamp((hang.z - z) / (hang.z - hang.w), 0.0, 1.2);
+	float a = lean * left;
+	float off = a * d * (0.55 + 0.45 * d) + 0.05 * abs(a) * d * sin(clock * 21.0 - d * 7.0);
+	float from;
+	if (on(u - off, z)) from = -off;
+	else if (on(u, z)) from = (off > 0.0 ? -1.0 : 1.0) * 0.72;
+	else discard;
+	vec2 q = vec2(-from * 32.0, from * 16.0);
+	vec3 c = texture(seen, SCREEN_UV + (floor(q + 0.5) + p - at) * px).rgb;
+	if (from == -off) c *= 1.0 + 0.5 * a * cos(d * 5.0 - clock * 9.0);
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -314,14 +373,47 @@ func shade_of(key: String, tex: Texture2D, region: Rect2, foot: Vector2, at: Vec
 	_shades[key] = {"numbers": numbers, "tex": tex, "region": region, "foot": foot, "at": at, "way": way, "long": long, "wide": wide, "dark": dark, "col": Color.BLACK, "seen": _tick, "left": 1.0}
 
 
+## THE HALL'S BANNERS (keep_anew.ts dressWalls): the ones on the wall that looks into the throne hall: the wall's line, where along it, their upper edge and their lowest.
+const BANNERS := [[40.0, 21.142857, 2.71, 1.26], [40.0, 28.0, 2.71, 1.26], [40.0, 32.571429, 2.71, 1.26], [40.0, 37.25, 2.1, 0.65]]
+var _swings := {}
+
+## One of them swings after somebody who goes by: which way along its wall (1, -1), how hard.
+func swing(i: int, way: float, hard: float) -> void:
+	_swings[i] = {"t": 0.0, "way": way, "hard": hard}
+
+
+func _swing_on(dt: float) -> void:
+	for i in _swings.keys():
+		var q: Dictionary = _swings[i]
+		q["t"] = float(q["t"]) + dt
+		var t: float = q["t"]
+		if t > 2.6:
+			_swings.erase(i)
+			continue
+		# (thrown out after him, then to and fro, less and less)
+		var a: float = float(q["way"]) * float(q["hard"]) * smoothstep(0.0, 0.16, t) * exp(-t * 1.35) * cos(maxf(0.0, t - 0.16) * 6.2)
+		var B: Array = BANNERS[i]
+		var z = _zone("banner %d" % i, "banner", {"kind": BOX, "at": Vector2(B[0], B[1]), "way": Vector2.RIGHT, "size": [0.0, 0.1, 0.4, 0.4]}, 1.0, {"dust": 0.0})
+		if z == null:
+			continue
+		z["mat"].set_shader_parameter("hang", Vector4(B[0], B[1], B[2], B[3]))
+		z["mat"].set_shader_parameter("lean", a)
+		var P := PackedVector2Array()
+		for c in [[-1.0, 0.1], [1.0, 0.1], [1.0, -1.0], [-1.0, -1.0]]:
+			var u: float = float(B[1]) + float(c[0]) * 0.95
+			var h: float = float(B[2]) + 0.05 if float(c[1]) > 0.0 else float(B[3]) - 0.05
+			P.append(Vector2((float(B[0]) + 0.1 - u) * 32.0, (float(B[0]) + 0.1 + u) * 16.0 - h * 39.2))
+		(z["node"] as Polygon2D).polygon = P
+
+
 # --- how it is kept ---
 
-func _zone(key: String, what: String, shape: Dictionary, k: float, how: Dictionary) -> void:
+func _zone(key: String, what: String, shape: Dictionary, k: float, how: Dictionary):
 	if what == "stones" and _laid == null:
 		_lay()
 		if _laid == null:
 			# (still being laid, off to the side)
-			return
+			return null
 	var z = _zones.get(key)
 	if z == null:
 		var n := Polygon2D.new()
@@ -329,7 +421,7 @@ func _zone(key: String, what: String, shape: Dictionary, k: float, how: Dictiona
 		var mat := ShaderMaterial.new()
 		if not _shaders.has(what):
 			_shaders[what] = Shader.new()
-			_shaders[what].code = (LOOK.replace("LO_DOT", "float(LO)") if what == "stones" else CLOTH)
+			_shaders[what].code = {"stones": LOOK.replace("LO_DOT", "float(lo)"), "cloth": CLOTH, "banner": BANNER}[what]
 		mat.shader = _shaders[what]
 		n.material = mat
 		add_child(n)
@@ -362,10 +454,17 @@ func _zone(key: String, what: String, shape: Dictionary, k: float, how: Dictiona
 		m.set_shader_parameter("kind", int(shape.get("kind", BOX)))
 		m.set_shader_parameter("run", Vector4(from.x, from.y, R[0], R[1]))
 		m.set_shader_parameter("how", Vector4(how.get("sink", 3.0), how.get("hop", 4.0), how.get("tilt", 5.0), how.get("open", 0.05)))
+		m.set_shader_parameter("bow", how.get("bow", Vector4.ZERO))
+		# (a stone's far edge is no farther from its middle than so)
+		if paving == "keep":
+			var most: float = float(how.get("tilt", 5.0)) * (1.6 if how.has("bow") else 0.72)
+			m.set_shader_parameter("hi", mini(15, ceili(maxf(0.0, float(how.get("hop", 4.0))) * 1.3 + maxf(0.0, -float(how.get("sink", 3.0))) * 1.2 + most + (6.0 if how.has("bow") else 0.0)) + 1))
+			m.set_shader_parameter("lo", maxi(-9, -ceili(maxf(0.0, float(how.get("sink", 3.0))) * 1.2 + most) - 1))
 		for q in ["beat", "wave", "splits", "warm", "dusk"]:
 			if how.has(q):
 				m.set_shader_parameter(q, float(how[q]))
 	(z["node"] as Polygon2D).polygon = _round(shape)
+	return z
 
 
 ## The piece of the screen a shape can touch: its corners, and as far up and down as stones go.
@@ -375,6 +474,8 @@ func _round(shape: Dictionary) -> PackedVector2Array:
 	var n := Vector2(-f.y, f.x)
 	var S: Array = shape["size"]
 	var pts: Array = []
+	# (as far beyond as a stone reaches that goes with the rest: the keep's flags are small)
+	var rim := 0.82 if paving == "keep" and not shape.has("aside") else 1.15
 	match int(shape.get("kind", BOX)):
 		DISC:
 			for i in 16:
@@ -384,8 +485,11 @@ func _round(shape: Dictionary) -> PackedVector2Array:
 				pts.append(o + f.rotated(float(S[2]) * 1.25 * (i / 6.0 - 1.0)) * (float(S[1]) + 0.9))
 			pts.append(o - f * 0.9)
 		_:
-			var w: float = maxf(float(S[2]), float(S[3] if S.size() > 3 else S[2])) + 1.15
-			for q in [Vector2(float(S[0]) - 1.15, -w), Vector2(float(S[1]) + 1.15, -w), Vector2(float(S[1]) + 1.15, w), Vector2(float(S[0]) - 1.15, w)]:
+			var w: float = maxf(float(S[2]), float(S[3] if S.size() > 3 else S[2])) + rim + float(shape.get("aside", 0.0))
+			# (only as much of it as moves now)
+			var x0: float = maxf(float(S[0]), float(shape.get("since", -99.0))) - rim
+			var x1: float = maxf(x0 + 0.1, minf(float(S[1]), float(shape.get("till", 99.0))) + rim)
+			for q in [Vector2(x0, -w), Vector2(x1, -w), Vector2(x1, w), Vector2(x0, w)]:
 				pts.append(o + f * q.x + n * q.y)
 	var out := PackedVector2Array()
 	for p in pts:
@@ -400,6 +504,8 @@ func _process(dt: float) -> void:
 	_tick += 1
 	if _learns > 0:
 		_learn()
+	if not _swings.is_empty():
+		_swing_on(dt)
 	for key in _zones.keys():
 		var z: Dictionary = _zones[key]
 		if _tick - int(z["seen"]) > 1:
@@ -461,6 +567,8 @@ func _throws(z: Dictionary, dt: float) -> void:
 	var how: Dictionary = z["how"]
 	var k: float = z["k"]
 	var shape: Dictionary = z["shape"]
+	if z["what"] == "banner":
+		return
 	if z["what"] == "cloth":
 		z["due"] = float(z.get("due", 0.0)) + dt * float(how.get("dust", 60.0)) * (0.35 + k)
 		var f: Vector2 = shape["way"]

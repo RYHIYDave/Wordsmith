@@ -313,6 +313,19 @@ func _signs(m, hero) -> void:
 		return
 	var id: String = str(acts()[int(act["i"])]["id"]) if act != null and act.has("i") else ""
 	var t: float = float(act["t"]) if act != null else 0.0
+	# "MAKE WAY FOR THE KING": the floor does. Along all the way he will come the flags bow to both sides, one row after the other from him to beyond the hero, like courtiers
+	# who step back and bend; between them the way lies open, its joints lit; the banners on the wall swing after it. He comes, and behind him they fall flat again
+	if id == "gking:charge":
+		if t < float(CHARGE["warn"]) and not act.has("from"):
+			act["from"] = m.world
+			act["face"] = m.face
+			act["seen"] = {}
+		if act.has("from") and t < 2.3:
+			_make_way(S, m, t)
+	# THE CROWN'S WEIGHT: its own shade on the flags under it, a ring of long points, wide and faint, then small and black; the flags begin to sink under its weight
+	var crown := mark_of(m, "gking:weight")
+	if not crown.is_empty() and float(crown["t"]) < float(WEIGHT_FX["drop"][1]):
+		_crown_shade(S, crown, m)
 	# THE CURTAINS: before the faces comes their wind: along each of the three streams the runner ripples and the dust of the hall runs
 	var faces := mark_of(m, "gking:faces")
 	var hit: float = acts()[3]["hit"]
@@ -332,6 +345,63 @@ func _signs(m, hero) -> void:
 			var blade := Vector2(march["x"], march["y"]) + Vector2(march["fx"], march["fy"]) * float(Marks.DRIVEN)
 			S.stones("blade", {"kind": Signs.DISC, "at": blade, "size": [1.9 * smoothstep(-0.05, 0.12, since) + 0.3], "from": blade, "run": [0.0, 3.4]}, 1.0 - since / 0.95, {"sink": -2.0, "hop": 13.0, "tilt": 12.0, "open": 0.05, "beat": 17.0, "warm": 0.6, "dust": 240.0})
 		_lanes(S, Vector2(march["x"], march["y"]), Vector2(march["fx"], march["fy"]), int(march["hand"]), march["a"], march["b"], march["t"], m)
+
+
+func _make_way(S, m, t: float) -> void:
+	var warn_: float = CHARGE["warn"]
+	var o: Vector2 = act["from"]
+	var f: Vector2 = act["face"]
+	var half := size_of(m, "charge", "r", float(CHARGE["hit"]))
+	var long := maxf(0.6, float(act["a"])) + half
+	# (whole at six tenths of its warning)
+	var front := lerpf(-0.6, long + 1.6, clampf(t / (warn_ * 0.6), 0.0, 1.0))
+	var run := warn_ + float(CHARGE["run"])
+	var back := -2.0 if t < warn_ else float(act["b"]) - 1.0 + maxf(0.0, t - run) * 14.0
+	S.stones("make way", {"kind": Signs.BOX, "at": o, "way": f, "size": [0.0, long, half, half], "from": o, "run": [0.0, long], "aside": 0.9, "since": back, "till": front}, clampf(t / warn_, 0.0, 1.0),
+		{"sink": 2.0, "hop": 2.0, "tilt": 9.0, "open": 0.08, "beat": 19.0, "warm": 1.25, "dust": 150.0 if back < long else 0.0, "bow": Vector4(half, front, back, 1.0)})
+	# (each banner as the row beneath it bows)
+	for i in Signs.BANNERS.size():
+		var w := Vector2(float(Signs.BANNERS[i][0]) + 4.0, float(Signs.BANNERS[i][1]))
+		if not act["seen"].has(i) and front >= clampf((w - o).dot(f), 0.0, long):
+			act["seen"][i] = true
+			S.swing(i, 1.0 if f.y > -0.1 else -1.0, 0.75 * clampf(1.25 - absf((w - o).cross(f)) / 26.0, 0.4, 1.0))
+
+
+## The crown as it throws its shade: how far it has turned (gk_anew_marks.gd: fifteen degrees a picture, six a second), its band, and of its eight points the four with crosses longer.
+func _crown_shade(S, p: Dictionary, _m) -> void:
+	var t: float = p["t"]
+	var land: float = WEIGHT_FX["drop"][1]
+	var c := Vector2(p["x"], p["y"])
+	var r := float(p.get("wr", WEIGHT["r"]))
+	var k := clampf((t - 0.1) / (land - 0.1), 0.0, 1.0)
+	if k <= 0.0:
+		return
+	S.stones("crown weighs", {"kind": Signs.DISC, "at": c, "size": [r], "from": c, "run": [0.0, r]}, k * 0.62, {"sink": 6.0, "hop": 1.5, "tilt": 5.0, "open": 0.045, "beat": 15.0, "warm": 0.3, "dust": 190.0})
+	var turn := deg_to_rad(15.0) * (1.0 + floorf(t * 6.0))
+	var near := smoothstep(0.0, 1.0, k)
+	var wide := r * lerpf(1.34, 1.0, near)
+	for soft in [true, false]:
+		var pieces: Array = []
+		var R := wide * (lerpf(1.2, 1.06, near) if soft else 1.0)
+		for i in 8:
+			var a := turn + i * TAU / 8.0
+			var tall := (0.62 if i % 2 == 0 else 0.4) * (1.12 if soft else 1.0)
+			var P := func(b: float, q: float) -> Vector2: return c + Vector2.from_angle(a + b) * R * q
+			# (a stretch of its band; the point that stands on it, thrown outward and with the light; and its cross)
+			pieces.append([P.call(-0.40, 0.64), P.call(-0.2, 0.65), P.call(0.0, 0.64), P.call(0.2, 0.65), P.call(0.40, 0.64), P.call(0.40, 0.45), P.call(0.2, 0.46), P.call(0.0, 0.45), P.call(-0.2, 0.46), P.call(-0.40, 0.45)])
+			var tip: Vector2 = P.call(0.0, 0.62 + 0.3 * tall) + THROWN * R * tall * 1.05
+			var foot: Vector2 = P.call(0.0, 0.55)
+			var side := (tip - foot).normalized().orthogonal() * R
+			pieces.append([foot - side * 0.13, foot + side * 0.13, foot.lerp(tip, 0.5) + side * 0.055, tip, foot.lerp(tip, 0.5) - side * 0.055])
+			if i % 2 == 0:
+				var x := foot.lerp(tip, 0.6)
+				var u := (tip - foot).normalized() * R * 0.055
+				pieces.append([x - side * 0.17 - u, x + side * 0.17 - u * 0.6, x + side * 0.15 + u, x - side * 0.16 + u * 0.8])
+		S.shade("crown soft" if soft else "crown", pieces, lerpf(0.34, 0.2, near) if soft else lerpf(0.12, 0.74, near))
+
+
+## (which way his hall's light throws a shade: down from the throne's windows)
+const THROWN := Vector2(-0.31, 0.95)
 
 
 func _streams(S, m, o: Vector2, f: Vector2, at: Vector2, on_: float) -> void:

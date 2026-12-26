@@ -444,6 +444,9 @@ func _signed(p: Vector2) -> bool:
 	var S = M._perils.get_meta("room_signs")
 	for key in S._zones:
 		var z: Dictionary = S._zones[key]
+		# (where he has gone by, the stones lie flat again)
+		if z["how"].has("bow") and (p - (z["shape"]["at"] as Vector2)).dot(z["shape"]["way"]) < (z["how"]["bow"] as Vector4).z:
+			continue
 		# (between his bars there is room for one who stands still)
 		if z["what"] == "stones" and float(z["left"]) > 0.95 and key != "blade" and S.off(z["shape"], p) < (0.12 if str(key).begins_with("warden bar") else 0.45):
 			return true
