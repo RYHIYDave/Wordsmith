@@ -1,4 +1,4 @@
-// THE WHEEL, LARGE: the portal as it has the owner's yes (src/art/portal_anew.ts; its signs are taken from there, stroke for stroke): twenty rune stones in an iron
+// THE WHEEL, LARGE: the portal as approved (src/art/portal_anew.ts; its signs are taken from there, stroke for stroke): twenty rune stones in an iron
 // hoop, one of them oak, joints bound with rope, iron cramps, wedges; it rolls on two wagon wheels between two wagon beams, the children's chalk still on the front
 // one; two posts and a beam over it, all lashed; a bent old sword for its tongue.
 //   Along the wheel: a its angle from the top, as a clock goes; r how far from its middle; t across a stone, w out of its face (toward the eye). 1 is the wheel's own
