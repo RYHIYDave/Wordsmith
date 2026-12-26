@@ -58,6 +58,9 @@ static func of(main) -> Dictionary:
 		k["endless"] = true
 		k["burned"] = main.dungeon_words.duplicate()
 		k["rolls"] = main.door_rolls.duplicate()
+	# (THE PORTAL RUN: the level this floor is: portal_run.gd)
+	if main.PortalRun.counts(main):
+		k["level"] = main.PortalRun.level(main)
 	var foes: Array = []
 	var boss_up := false
 	for q in laid:
@@ -175,6 +178,17 @@ static func begin(main, run: Dictionary) -> Dictionary:
 	var place := str(k.get("place", ""))
 	if not place.begins_with("floor") or not main.has_floor(int(place.trim_prefix("floor"))) or not (k.get("foes") is Array):
 		return {}
+	# (THE PORTAL RUN: a level left halfway opens as that level, or, its switch off, only where the floor is as strong as its number)
+	if k.has("level") or main.PortalRun.counts(main):
+		var f := int(place.trim_prefix("floor"))
+		if main.PortalRun.counts(main):
+			if main.PortalRun.floor_of(main) != f or int(k.get("level", f)) != main.PortalRun.level(main):
+				return {}
+			# (from before the portal, and the one who is this level's boss now had fallen there as one on the way: begun anew, from his town)
+			if not k.has("level") and main.PortalRun.SIDE.has(str(main.PortalRun.here(main)["boss"])) and not (k["foes"] as Array).any(func(q): return str(q[0]).begins_with(str(main.PortalRun.here(main)["boss"]) + "|") and int(q[1]) == 1):
+				return {}
+		elif int(k.get("level", f)) != f:
+			return {}
 	if k.get("endless", false):
 		if int(main.endless) <= 0 or place != "floor%d" % int(main.endless_floor):
 			return {}

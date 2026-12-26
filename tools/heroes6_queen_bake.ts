@@ -216,5 +216,8 @@ if (mode === 'join') {
   for (const [w, g] of [['plain', 'necromancer_anew'], ['thorn', 'necromancer_anew-thorn'], ['moon', 'necromancer_anew-moon'], ['spine', 'necromancer_anew-spine'], ['dead', 'necromancer_anew_dead'], ['small', 'necromancer_anew_small'], ['giant', 'necromancer_anew_giant'], ['wheel', 'necromancer_anew_wheel']]) if (have(w)) console.log(join(w, g, from));
 }
 
+// (one group alone, laid anew over its own files, the others as they are: `... join_one wheel <dir>`)
+if (mode === 'join_one') { paintWithoutCanvas(); console.log(join(what, `necromancer_anew_${what}`, sideN)); }
+
 // (the sweeps alone, laid anew into what is baked: `npx tsx tools/heroes6_queen_bake.ts sweeps`)
 if (mode === 'sweeps') { paintWithoutCanvas(); const f = `${DIR}necromancer_anew.json`, j = JSON.parse(readFileSync(f, 'utf8')); sweeps(j); writeFileSync(f, JSON.stringify(j)); console.log('swept'); }

@@ -61,18 +61,13 @@ const LINES := {
 	"physician": ["Say ah.", "Hold still. This won't hurt.", "Your last words, please."],
 	"palimpsest": ["Shhhhhhhhh...", "Rrrrsssshhhh...", "Sssshhhh."],
 	"censor": ["..."],
-	# (ACT 3, THE HIGH CITY: the Glass Queen asks her looking-glass; the King calls for his music)
-	"gqueen": ["Looking-glass, Looking-glass, on the wall, who in this land is the fairest of all?"],
+	# (ACT 3, THE HIGH CITY: the Glass Queen says nothing as she comes, in no fight of hers; the King calls for his music)
 	"gking": ["Music! Music!"],
 	# (floor 17's Prince, as his fight begins: the owner's pick of 20 Dec 2026, “No mask? Then wear mine. (Recommended)”)
 	"prince": ["No mask? Then wear mine."],
 }
-## What `kind` says as he comes. (The Queen of Glass in her new fight, off: the old tale's line is gone; one new one has its place there, still empty:
-## act3/gqueen_fight.gd LINE_AS_SHE_COMES.)
+## What `kind` says as he comes; nothing: he has no line.
 static func lines_of(kind: String) -> Array:
-	if kind == "gqueen" and preload("res://scripts/gqueen_anew.gd").DRAWN == "gqueen_fight":
-		var one: String = load("res://scripts/act3/gqueen_fight.gd").LINE_AS_SHE_COMES
-		return [] if one == "" else [one]
 	return LINES.get(kind, [])
 
 
@@ -126,6 +121,8 @@ func _process(dt: float) -> void:
 	var boss = _boss()
 	var alive: bool = boss != null and not boss.dead
 	var gate_up := false
+	# (THE PORTAL RUN: a boss whose place is not behind the floor's gate: nothing here is about him: portal_run.gd one_boss)
+	var gateless: bool = main != null and main.PortalRun.active(main) and main.PortalRun.gateless
 	for i in map.doors.size():
 		var d: Dictionary = map.doors[i]
 		var kind: String = d["kind"]
@@ -152,7 +149,7 @@ func _process(dt: float) -> void:
 				d["told"] = true
 				_say("A gate bars the way. Its lever is near.", OMEN)
 		# (the boss's gate: down behind him once he is well inside with the boss alive; up once the boss is dead)
-		if kind == "bossgate":
+		if kind == "bossgate" and not gateless:
 			# (BOSS INTROS, boss_cine.gd `gate_at`: a scene whose own the gate's fall is: it stays up till the scene is so far, or is over
 			# or cut short; the hero, held in it, cannot go back out)
 			if d.has("late"):
@@ -231,7 +228,7 @@ func _process(dt: float) -> void:
 		BossCine.wait(boss, hero, main)
 	if intro_t > 0.0:
 		intro_t = maxf(0.0, intro_t - dt)
-	if boss != null:
+	if boss != null and not gateless:
 		var waited: bool = boss.waits
 		# (floor 10: he waits through his entrance on his stone, and only then: boss_cines/eye.gd)
 		boss.waits = alive and (gate_up or intro_t > 0.0 or (map.stone != null and boss.cine != null))
@@ -462,6 +459,8 @@ const ARENA_NEAR := 12.0
 
 
 func _has_gate() -> bool:
+	if main != null and main.PortalRun.active(main) and main.PortalRun.gateless:
+		return false
 	for d in map.doors:
 		if d["kind"] == "bossgate":
 			return true

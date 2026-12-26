@@ -14,6 +14,8 @@ import type { CaFrame, Hang, Pose } from './chief_anew';
 import { add, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { pineInto } from './chief_anew_things';
+import { inHisFist } from './chief_jungle_meat';
+import { treeInto } from './chief_jungle_tree';
 
 type Ease = 'io' | 'lin' | 'out' | 'in';
 export type Beat = readonly [number, Partial<Pose>, Ease?];
@@ -204,6 +206,16 @@ const unroll: CaMove = {
   pose: beats(0.6, [[0.14, CURLS], [0.34, { lean: 34, hip: [-3, 0, -14], hu: 8, jaw: 0.6, fistL: [34, 40, 40], fistR: [30, -40, 60], dir: norm([-0.7, -0.1, 0.7]) }]], undefined, { ...STAND, ...CURLS }),
   say: (t) => (t < 0.14 ? { ball: { roll: 330 + 200 * t, squash: 3 * t } } : {}),
 };
+/** SPENT (the trolls' city): all he had, and nobody struck: his feet wide, his tree let down beside him, his other arm hanging, his mantle fallen open off his breast; he heaves for breath, mouth
+ *  open, his head going up and down with it; three breaths, and he has himself in hand again. */
+const SPENT = 1.8, SAGS: Partial<Pose> = { lean: -3, twist: 0, roll: 0, hip: [-4, 0, -9], hu: 10, ht: 0, hr: 0, jaw: 0.9, fistL: [8, 66, 46], open: 1, fistR: [6, -64, 42], dir: norm([0.3, -0.8, -0.5]), footL: [14, 27, 5], footR: [4, -28, 5], toeL: 20, toeR: -20, elL: [-0.4, 1, 0], elR: [-0.4, -1, 0] };
+const winded: CaMove = {
+  name: 'winded', long: SPENT, fps: 14, n: 26, carry: none,
+  pose: beats(SPENT, [[0.22, SAGS, 'in'], [SPENT - 0.34, SAGS], [SPENT - 0.18, { ...SAGS, jaw: 0.1, hu: -4, ht: 16, lean: 10 }]], (t, p) => {
+    const k = sm((t - 0.06) / 0.14) * (1 - sm((t - SPENT + 0.26) / 0.14)), a = ((t - 0.22) / 0.59) * Math.PI * 2, up = Math.cos(a);
+    return { ...p, breath: 0.5 + 0.5 * k * up, lean: p.lean - 9 * k * up, hu: p.hu + 14 * k * up, jaw: p.jaw + 0.25 * k * up, hip: [p.hip[0], p.hip[1], p.hip[2] + 2.6 * k * up], fistL: add(p.fistL, [2 * k * up, 1.5 * k * up, 3 * k * up]), fistR: add(p.fistR, [2 * k * up, -1.5 * k * up, 2 * k * up]) };
+  }, STAND, {}),
+};
 /** Into what does not give: flat against it, open, sitting, his head going round; shakes it; and up. */
 export const DAZED = 2.0;
 const SITS: Partial<Pose> = { lean: -8, twist: 8, roll: -8, hip: [-10, 0, -27], hu: 26, ht: -14, hr: -20, hf: 0, jaw: 0.5, fistL: [2, 52, 34], open: 1, fistR: [8, -46, 36], dir: norm([0.5, -0.86, 0.1]), footL: [28, 26, 5], footR: [26, -25, 5], toeL: 30, toeR: -30, elL: [-0.6, 0.8, 0], elR: [-0.6, -0.8, 0] };
@@ -239,6 +251,8 @@ const uproot: CaMove = {
   ], (t, p) => shaken(p, shiver(t, 1.5 * held(t, 0.94, 1.28))), STAND, { ...STAND, turn: 360 }),
   say: (t) => ({ bare: t > UP.plant + 0.04 && t < UP.takes, more: t > UP.out && t < UP.thrown ? (b, M, r) => { const d = norm(r.dir), b0 = at3(r.fistR, d, t < 1.5 ? -30 : -30 + 0 * t); pineInto(b, M, b0, d); } : undefined }),
 };
+/** The same in the trolls' city: a tree of the jungle in his hands (troll_city.ts). */
+const uproot2: CaMove = { ...uproot, name: 'uproot2', say: (t) => ({ ...uproot.say!(t), more: t > UP.out && t < UP.thrown ? (b, M, r) => { const d = norm(r.dir); treeInto(b, M, at3(r.fistR, d, -30), d); } : undefined }) };
 
 // --- THE MEAL: he sits down to it, facing us over his fire, the tree across his knees; a bite is his whole back; struck out of his hand, he looks after it ---------
 export const MEAL = { sits: 0.5, bite: 1.2, flung: 1.5 } as const;
@@ -253,6 +267,8 @@ const meal: CaMove = {
   ], undefined, STAND, {}),
   say: (t) => ({ meat: t > 0.3 && t <= MEAL.sits + MEAL.bite + 0.01 ? 'up' : false }),
 };
+/** The same in the trolls' city: the roast off his own spit in his fist (chief_jungle_meat.ts). */
+const meal2: CaMove = { ...meal, name: 'meal2', say: (t) => ({ ...meal.say!(t), haunch: inHisFist }) };
 /** THE FURY after it: up, a roar with his whole breast; and blind, straight, the tree over his head. */
 export const FURY = { up: 0.55, run: 0.5 } as const;
 const fury: CaMove = {
@@ -361,8 +377,8 @@ const endhill: CaMove = {
 const still = (name: string, m: CaMove): CaMove => ({ name, long: 1 / 30, fps: 30, n: 1, carry: () => 0, pose: () => here(m.pose(END.still)), say: () => m.say!(END.still) });
 const lain = still('lain', end), lainown = still('lainown', endown);
 
-export const CA_MOVES: Readonly<Record<string, CaMove>> = { idle, walk, attack: swipe, reel, slam, rush, swipe2, hill, roll, unroll, dazed, uproot, meal, fury, end, lain, endown, lainown, endhill };
-export const CA_LISTS = ['idle', 'walk', 'attack', 'reel', 'slam', 'rush', 'swipe2', 'hill', 'roll', 'unroll', 'dazed', 'uproot', 'meal', 'fury', 'end', 'lain', 'endown', 'lainown', 'endhill'] as const;
+export const CA_MOVES: Readonly<Record<string, CaMove>> = { idle, walk, attack: swipe, reel, slam, rush, swipe2, hill, roll, unroll, dazed, uproot, meal, fury, end, lain, endown, lainown, endhill, uproot2, winded, meal2 };
+export const CA_LISTS = ['idle', 'walk', 'attack', 'reel', 'slam', 'rush', 'swipe2', 'hill', 'roll', 'unroll', 'dazed', 'uproot', 'meal', 'fury', 'end', 'lain', 'endown', 'lainown', 'endhill', 'uproot2', 'winded', 'meal2'] as const;
 
 /** Frame `i` of a list is shown by the picture of this one. */
 export function shownAs(m: CaMove, i: number): number {

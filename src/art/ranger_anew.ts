@@ -93,7 +93,9 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
 
   const wool = b.stuff({ ramp: WOOL, edge: true, lift: 0.06 });
   const sleeve = b.stuff({ ramp: SLEEVE, lift: 0.09 });
-  const felt = b.stuff({ ramp: FELT, lift: 0.075, edge: true });
+  // (HIS CAP, calm: three tones by its own round form, not by its flat pieces, and no scrap of one by itself; its one fold: `capTone` below)
+  let capTone: ((t: number, p: V3) => number) | null = null;
+  const felt: number = b.stuff({ ramp: FELT, lift: 0.075, whole: 3, takes: 0, paint: (_u, _v, t, p) => (capTone ? [felt, capTone(t, p)] : 0) });
   const lining = b.stuff({ ramp: LINING });
   const cloth = b.stuff({ ramp: CLOAK, edge: true, lift: 0.03 });
   const leather = b.stuff({ ramp: LEATHER, lift: 0.02, gain: 1.1, gloss: 0.985 });
@@ -483,6 +485,23 @@ export function paintRangerAnew(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const capC = add(add(HC, mul(fu, R[2] * (CAP_UP - 0.1 * slump))), mul(wf0, -R[0] * (0.16 + 0.25 * slump)));
   const quillAt = add(capC, add(mul(wf, -R[0] * 0.15), add(mul(wl, -R[1] * 0.5), mul(wu, R[2] * 0.5))));
   {
+    // (how its round form takes the light, from the upper left of the picture: lit, half turned, turned away; under its rim it is dark as it was. One fold runs from the
+    // quill back and down over the crown, a dark line with its lit lip; a small dent where the quill goes in)
+    const [x0, y0] = st.at([0, 0, 0]);
+    const toRight = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), toEye = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]);
+    const LIGHT = norm(sum(mul(toRight, -0.6), mul(toEye, 0.42), [0, 0, 0.68]));
+    const mid = sum(capC, mul(wl, -0.3 * R[1]), mul(wf, -0.15 * R[0]), mul(wu, 0.05 * R[2]));
+    capTone = (t, p) => {
+      const d = sub(p, mid), a = dot(d, wf) / R[0], c = dot(d, wl) / R[1], u = dot(d, wu) / R[2];
+      if (t <= 1 || u < -0.12) return Math.min(t, 3);
+      if (len(sub(p, quillAt)) < 1.5) return 3;
+      const k = dot(norm(sum(mul(wf, a / 2.1), mul(wl, c / 3), mul(wu, u * 2.6 + 0.25))), LIGHT);
+      // (the fold, seen from over him: from the quill back to the rim in one bow; the lip beside it catches the light)
+      const go = -a - 0.05, off = c - (-0.32 + 0.75 * go - 0.18 * go * go);
+      if (go > 0 && Math.abs(off) < 0.17) return 3;
+      if (go > 0 && off < 0 && off > -0.4) return k > 0.5 ? 6 : 5;
+      return k > 0.93 ? 6 : k > 0.66 ? 5 : k > 0.25 ? 4 : 3;
+    };
     const n = 16;
     const wide = 1 - 0.18 * slump;
     /** A ring of the cap: how high, how deep and wide, how far it slumps to his right and behind, how deep its folds. */

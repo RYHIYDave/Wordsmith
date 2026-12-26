@@ -176,9 +176,10 @@ export function wingOf(w: WingPose, s: 1 | -1): WingJoints {
 
 /** THE CAVE BAT at `pose`, turned `yaw` degrees to its left of facing the eye's lower right; on its canvas. Also where a point of it
  *  falls on the picture (`at`, its own lengths about the floor point), and its eyes' middles. */
-export function sculptBat(view: PaintView, pose: Partial<BtPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = BT_CANVAS): Drawn & { at: (p: V3) => [number, number]; eyes: V3[]; head: V3 } {
+export function sculptBat(view: PaintView, pose: Partial<BtPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = BT_CANVAS, parted = false): Drawn & { at: (p: V3) => [number, number]; eyes: V3[]; head: V3 } {
   const Q: BtPose = { ...BT_STAND, ...pose };
   const sc = new Sculpt();
+  sc.parted = parted;
   const { F, L, P } = frameOf(yaw);
   const B = bodyOf(Q);
   const AX = (seg: (q: V3) => V3, rf: number, rl: number, ru: number): readonly [V3, V3, V3] =>

@@ -106,6 +106,7 @@ func _beat_boss() -> bool:
 	h._place()
 	await _go(1.0)
 	var t := 0.0
+	var side := 12.0
 	while t < 40.0 and is_instance_valid(b) and not b.dead:
 		if not b.waits and b.state != "sleep":
 			b.life = minf(b.life, b.max_life * 0.01)
@@ -114,6 +115,11 @@ func _beat_boss() -> bool:
 			b.wake_up()
 		if b.world.distance_to(h.world) > 1.6 + b.r:
 			h.world = M._free_near(b.world + (h.world - b.world).normalized() * (1.2 + b.r))
+		# (nothing has reached him yet: something may stand between them, as the Moth's desk does: from another side)
+		elif t > side:
+			side = t + 5.0
+			h.world = M._free_near(b.world + Vector2.from_angle(t) * (1.2 + b.r))
+			h._place()
 		h._turn((b.world - h.world).normalized())
 		h.auto_attack = true
 		_tidy()
@@ -408,11 +414,15 @@ var _pic0 := 0
 
 
 func _frame() -> float:
-	await M.get_tree().process_frame
-	if _cut != "":
-		await RenderingServer.frame_post_draw
-		M.get_viewport().get_texture().get_image().save_jpg("%s/fr_%05d.jpg" % [dir, pics], 0.93)
-		pics += 1
+	# (under way through the portal nobody does anything: portal_ahead.gd)
+	while true:
+		await M.get_tree().process_frame
+		if _cut != "":
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_jpg("%s/fr_%05d.jpg" % [dir, pics], 0.93)
+			pics += 1
+		if M.ahead == null or not M.ahead.going:
+			break
 	return M.get_process_delta_time()
 
 

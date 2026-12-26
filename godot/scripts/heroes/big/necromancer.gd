@@ -15,3 +15,14 @@ func holding(dt: float) -> void:
 
 func waits() -> bool:
 	return not h.kit.wheels.is_empty()
+
+
+## (designed new she throws each of her three wheels in pictures of its own; as she is today there is one)
+func go_list() -> String:
+	var n: String = ["big_go_1", "big_go_1", "big_go_2", "big_go"][clampi(last_step, 0, 3)]
+	return n if h.art.named(n) >= 0 else "big_go"
+
+
+## (designed new she is black, and stays it while she gathers: the flash at each step is seen, the light is on the wheel)
+func glow() -> float:
+	return super() * (0.4 if h.kit.anew() else 1.0)

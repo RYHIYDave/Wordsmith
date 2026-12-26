@@ -164,6 +164,10 @@ func _start(b) -> void:
 	_b_was = b.world
 	if M._arg("film") != "":
 		_film_begins()
+	elif M._arg("bare") != "":
+		_plain()
+	if M._arg("cost") != "":
+		_cost_begins()
 	print("RANGEDHAND %s begins: %s against %s, his hall %s, he at %s, the hero %.1f off, his life %d" % [how, h.cls, kind, _room, b.world, h.world.distance_to(b.world), b.max_life])
 
 
@@ -173,10 +177,37 @@ var _left := 1.0
 # --- the film of it: `--film=<dir>`: nothing on the glass, every picture kept there, from the moment his fight begins; the hero strikes with his plain weapon; `--react=0.2`: so
 # quick a hand (seconds after a sign shows) ---
 
-func _film_begins() -> void:
+## (`--bare=1`: his weapon as plain without a film, to look for the fight worth filming)
+func _plain() -> void:
 	for k in h.loadout.front.size():
 		h.loadout.front[k] = []
 	M.loot.derive()
+
+
+# --- what a picture costs, `--cost=1`: every one of the first 900 of the fight, RANGEDCOST {...}: its draw calls, what the CPU and the GPU took over it, how many
+# signs lie on the floor (room_signs.gd). The same fight with --roomsigns=1 and without goes the same way, picture by picture ---
+var _cost := []
+
+func _cost_begins() -> void:
+	RenderingServer.viewport_set_measure_render_time(M.get_viewport().get_viewport_rid(), true)
+	RenderingServer.frame_post_draw.connect(_costs)
+
+
+func _costs() -> void:
+	if not on or M == null or not is_inside_tree() or _cost.size() >= 900:
+		return
+	var v: RID = M.get_viewport().get_viewport_rid()
+	var n := 0
+	if M._perils.has_meta("room_signs") and is_instance_valid(M._perils.get_meta("room_signs")):
+		n = M._perils.get_meta("room_signs")._zones.size()
+	_cost.append([int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), snappedf(RenderingServer.viewport_get_measured_render_time_cpu(v), 0.01), snappedf(RenderingServer.viewport_get_measured_render_time_gpu(v), 0.01),
+		snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01), n])
+	if _cost.size() == 900:
+		print("RANGEDCOST " + JSON.stringify(_cost))
+
+
+func _film_begins() -> void:
+	_plain()
 	var last := Last.new()
 	last.do = _strip
 	last.process_priority = 100000
@@ -246,6 +277,11 @@ func _over(why: String) -> void:
 # --- before the hero: his thumbs ---
 
 func _process(dt: float) -> void:
+	# (`--onlysecs=40`: so much of his fight and no more)
+	if on and M._arg("onlysecs") != "" and t > float(M._arg("onlysecs")):
+		_over("time")
+		M.get_tree().quit()
+		return
 	if M == null:
 		return
 	# (gone without having fallen: the check's own time was over)
@@ -357,6 +393,9 @@ func _unstick(dt: float) -> void:
 func _in_hall(q: Vector2) -> bool:
 	if kind == "moth":
 		return q.distance_to(_home) < 7.2
+	# (one who heeds the floor keeps to the Stag's clearing, off its thorns)
+	if kind == "stag" and M._arg("eyes") == "signs" and R != null and R.a1.has("cx"):
+		return R.out_of(q.x - float(R.a1["cx"]), q.y - float(R.a1["cy"]), R.a1["k"]) < 0.86
 	if _room.size.x > 0.0:
 		return _room.grow(0.6).has_point(q)
 	return q.distance_to(_home) < 12.0
@@ -403,6 +442,11 @@ func _red(p: Vector2) -> bool:
 	return g != null and is_instance_valid(g) and g.phase in ["red", "down"] and g.is_red(p)
 
 
+## (the King's crown on its way over the hero: one runs from it, it lags)
+func _crown(p: Vector2) -> bool:
+	return M._monsters.perils.list.any(func(q): return str(q.get("a1", "")) == "gking:weight" and int(q["done"]) == 0 and float(q["t"]) > 0.5 and float(q["t"]) < 3.05 and p.distance_to(Vector2(float(q["x"]), float(q["y"]))) < 4.0)
+
+
 ## (`--eyes=signs`: one who gets out from under what the room says will be struck, room_signs.gd)
 func _signed(p: Vector2) -> bool:
 	if M._arg("eyes") != "signs" or not M._perils.has_meta("room_signs") or not is_instance_valid(M._perils.get_meta("room_signs")):
@@ -410,7 +454,23 @@ func _signed(p: Vector2) -> bool:
 	var S = M._perils.get_meta("room_signs")
 	for key in S._zones:
 		var z: Dictionary = S._zones[key]
-		if z["what"] == "stones" and float(z["left"]) > 0.95 and key != "blade" and S.off(z["shape"], p) < 0.45:
+		# (where he has gone by, the stones lie flat again)
+		if z["how"].has("bow") and (p - (z["shape"]["at"] as Vector2)).dot(z["shape"]["way"]) < (z["how"]["bow"] as Vector4).z:
+			continue
+		# (between his bars there is room for one who stands still)
+		if z["what"] == "stones" and float(z["left"]) > 0.95 and key != "blade" and S.off(z["shape"], p) < (0.12 if str(key).begins_with("warden bar") else 0.45):
+			return true
+	if kind == "gking" and _crown(p):
+		return true
+	# (what flies at him)
+	for a in M._monsters._arrows:
+		var to: Vector2 = p - (a["pos"] as Vector2)
+		var on: float = to.dot(a["dir"])
+		if on > -0.3 and on < minf(float(a["left"]), float(a["speed"]) * 0.8) and absf(to.cross(a["dir"])) < float(a["r"]) + 0.42:
+			return true
+	if kind == "warden" and R.get("chain") != null and is_instance_valid(R.chain) and R.chain.phase == "fly":
+		var to: Vector2 = p - (R.chain.at as Vector2)
+		if to.dot(R.chain.way) > -0.3 and absf(to.cross(R.chain.way)) < 1.0:
 			return true
 	return false
 
@@ -421,7 +481,7 @@ func _hot(p: Vector2) -> bool:
 	if kind == "warden" and _red(p):
 		return true
 	if P != null:
-		return dangers.any(func(x): return t >= float(x["born"]) and P._inside(boss, x, p))
+		return dangers.any(func(x): return t >= float(x["born"]) and not (M._arg("eyes") == "signs" and str(x.get("label", "")) in ["irons", "fling"]) and P._inside(boss, x, p))
 	if kind == "chained":
 		return dangers.any(func(x): return bool(x["fn"].call(p)) if x["shape"] == "fn" else p.distance_to(x["c"]) <= float(x["r"]))
 	if kind == "ratking" and (R.heap == null or not is_instance_valid(R.heap)):
@@ -528,6 +588,34 @@ func _chained_dangers() -> Array:
 	return got
 
 
+## THE CROWN FOLLOWS as fast as one runs, till it stops and falls: one runs where there is room, and keeps the roll for the moment it stops.
+var _crown_way := Vector2.ZERO
+func _from_under(p: Vector2) -> void:
+	var late := false
+	for q in M._monsters.perils.list:
+		if str(q.get("a1", "")) == "gking:weight" and int(q["done"]) == 0 and float(q["t"]) > 2.42:
+			late = true
+	var free := func(w: Vector2) -> float:
+		var d := 0.0
+		for k in range(1, 18):
+			var q := p + w * 0.35 * k
+			if not _clear(q, 0.3 if k > 2 else 0.12) or k > 2 and not _in_hall(q) or E._hot(q, 0.4) and not _crown(q):
+				break
+			d = 0.35 * k
+		return d
+	if _crown_way == Vector2.ZERO or free.call(_crown_way) < (3.6 if late else 1.4):
+		var best := -INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			var c: float = minf(free.call(w), 5.0) + 0.6 * w.dot((p - boss.world).normalized()) + 0.8 * w.dot(_crown_way)
+			if c > best:
+				best = c
+				_crown_way = w
+	_go(_crown_way)
+	if late and h._lunge_cd <= 0.0:
+		h.auto_lunge = p + _crown_way * 2.8
+
+
 ## Out of what is coming: whether he is busy with it.
 func _dodges(dt: float) -> bool:
 	# (`--dodge=0`: one who keeps off and never gets out of the way)
@@ -584,24 +672,33 @@ func _dodges(dt: float) -> bool:
 	if _hot_t < _react:
 		return false
 	_moved()
+	if kind == "gking" and M._arg("eyes") == "signs" and _crown(p):
+		_from_under(p)
+		return true
 	var best := Vector2.ZERO
 	var cost := INF
 	var far := 0.0
 	var from: float = p.distance_to(boss.world)
-	for i in 16:
-		var w := Vector2.from_angle(i * TAU / 16.0)
-		for k in range(1, 18):
-			var q := p + w * 0.35 * k
-			if not _clear(q) or not _in_hall(q):
-				break
-			if not _hot(q):
-				# (rather the way that leads off from him)
-				var c: float = 0.35 * k - 0.35 * clampf(q.distance_to(boss.world) - from, -2.0, 1.5)
-				if c < cost:
-					cost = c
-					best = w
-					far = 0.35 * k
-				break
+	var inside := _in_hall(p)
+	# (hemmed in on all sides: at least out from under the crown)
+	for only in ([false, true] if kind == "gking" and M._arg("eyes") == "signs" and _crown(p) else [false]):
+		if best != Vector2.ZERO:
+			break
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for k in range(1, 18):
+				var q := p + w * 0.35 * k
+				# (one who stands close against a wall is not shut in by it: the first steps may graze it)
+				if not _clear(q, 0.3 if k > 2 else 0.12) or inside and k > 2 and not _in_hall(q):
+					break
+				if not (_crown(q) if only else _hot(q)) and _clear(q) and (_in_hall(q) or not inside):
+					# (rather the way that leads off from him)
+					var c: float = 0.35 * k - 0.35 * clampf(q.distance_to(boss.world) - from, -2.0, 1.5)
+					if c < cost:
+						cost = c
+						best = w
+						far = 0.35 * k
+					break
 	var soon := _soonest(p)
 	if best == Vector2.ZERO:
 		# (nowhere to go: over it, as it comes)
@@ -665,7 +762,19 @@ func _shoots() -> void:
 		h.auto_whirl = Engine.get_process_frames() % 20 < 3
 
 
+## (`--cue=1`, for a film: the King charges when nothing else of his is under way in the hall, and not among his own knights)
+var _cued := 0.0
+func _cue(dt: float) -> void:
+	_cued += dt
+	var busy: bool = M._monsters.perils.list.any(func(q): return str(q.get("a1", "")) in ["gking:decree", "gking:faces", "gking:weight", "gking:sparks"])
+	if R.act != null and str(R.acts()[int(R.act.get("i", 0))]["id"]) == "gking:charge":
+		_cued = 0.0
+	R._off = 9.0 if _cued > 7.0 and not busy else 0.0
+
+
 func _far_hand(dt: float) -> void:
+	if kind == "gking" and M._arg("cue") != "":
+		_cue(dt)
 	_band()
 	if h.held > 0.0:
 		_shoots()
@@ -679,7 +788,7 @@ func _far_hand(dt: float) -> void:
 	var w := _band()
 	var ok := _way_clear(p, b)
 	_goal_t -= dt
-	var bad: bool = d < w.x - 0.3 or d > w.y + 0.4 or not ok or _helpers().any(func(m): return m.world.distance_to(p) < 1.7)
+	var bad: bool = kind == "stag" and not _in_hall(p) or d < w.x - 0.3 or d > w.y + 0.4 or not ok or _helpers().any(func(m): return m.world.distance_to(p) < 1.7)
 	if _goal != Vector2.INF and (p.distance_to(_goal) < 0.35 or absf(_goal.distance_to(b) - (w.x + w.y) / 2.0) > 1.6 and _goal_t < 0.0):
 		_goal = Vector2.INF
 	if bad and (_goal == Vector2.INF or _goal_t < -0.3):

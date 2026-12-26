@@ -19,7 +19,7 @@ for (const l of list) {
   if (a[0] === 'dagger') px = armed(paintDagger(a[1].split(',').map(Number) as unknown as V3, Number(a[2] ?? 0)), Number(a[3] ?? 0));
   else if (a[0] === 'pair') px = armed(paintPair(), Number(a[1]));
   else if (a[0] === 'marks') px = paintMarks(Number(a[1]));
-  else if (a[0] === 'paid') px = paintPaid(Number(a[1]), a[2] === 'front');
+  else if (a[0] === 'paid') px = paintPaid(Number(a[1]));
   else { const f = frameOf(MOVES[a[0]], Number(a[2])); px = armed(paintAssassin(f.s, f.q, a[1] as AsSide, f.around).px, Number(a[4] ?? 0)); }
   writeFileSync(`${dir}/${name}.png`, encodePng(px.w, px.h, Buffer.from(px.d.buffer)));
 }

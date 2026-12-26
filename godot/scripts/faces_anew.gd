@@ -125,7 +125,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_light = in_light
 	deep_far = [0.5, Vector2(210, 80)]
 	deep_near = [0.26, Vector2(-120, 60)]
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	_sun = more["sun"]
 	var data := PackedByteArray()

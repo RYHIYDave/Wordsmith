@@ -8,6 +8,7 @@ import { add, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import { EY_CANVAS, EY_STAND, LEG_AT, armSpine as octoberArm, bodyOf, eyeOf, frameOf, legSpine } from './eyespawn2_sculpt';
 import type { EyPose } from './eyespawn2_sculpt';
+import { partForms } from './parting';
 import { Field, Sculpt, draw, onBall, onCone } from '../dev/sculpt';
 import type { Cone, Ell, Hit } from '../dev/sculpt';
 
@@ -279,17 +280,24 @@ export function paintEyespawn(pose: Partial<EyPose> = {}, yaw = 0, size: { w: nu
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const m = k + j * Wd + i; if (seen[m] && d.stuff[m] === d.stuff[k] && Math.abs(d.z[m] - d.z[k]) < 3) { const e = g[i + 1] * g[j + 1]; a += e * t[m]; w += e; } }
     sm[k] = a / w;
   }
-  const out = new Uint8Array(N), px = d.px.d;
+  const out = new Uint8Array(N), laid = new Uint8Array(N), px = d.px.d;
   for (let k = 0; k < N; k++) {
     if (!px[k * 4 + 3]) continue;
     const isInk = px[k * 4] === 14 && px[k * 4 + 1] === 12 && px[k * 4 + 2] === 36, l = seen[k];
-    if (d.stuff[k] < 0) { out[k] = isInk ? inkOf('ink', 0) : 1; continue; }
-    if (isInk || !l) { out[k] = inkOf('ink', 0); continue; }
+    if (isInk) laid[k] = 1;
+    if (d.stuff[k] < 0) { out[k] = isInk ? 0 : 1; continue; }
+    if (!l) { out[k] = inkOf('ink', 0); continue; }
     // (a sucker's ring stands out light from its cup, in the light and in the shade)
     if (l.flat) { out[k] = inkOf(l.s, l.s === 'cup' ? 0.5 + 0.25 * sm[k] : 2.4 + 0.65 * sm[k]); continue; }
     if (l.own) { out[k] = inkOf(l.s, l.o - (sm[k] < 1.9 && Q.flare < 1.5 ? 1 : 0)); continue; }
     out[k] = inkOf(l.s, Math.max(0, sm[k] + l.o * (0.35 + 0.11 * sm[k])));
     if ((l.s === 'hide' || l.s === 'lid' || l.s === 'skin' || l.s === 'belly' || l.s === 'edge') && shine[k] > 0.986) out[k] = inkOf('wet', l.s === 'hide' ? 5 : 3);
+  }
+  // (its forms part by light and shade, where the sculpt had laid ink: parting.ts)
+  {
+    const own = new Int32Array(N).fill(-1), first = new Int16Array(N), tone = new Int8Array(N);
+    for (let k = 0; k < N; k++) if (d.stuff[k] >= 0 && out[k]) { own[k] = d.stuff[k]; first[k] = 3 + Math.floor((out[k] - 3) / 7) * 7; tone[k] = out[k] - first[k]; }
+    partForms({ w: Wd, h: H, d: out, own, near: d.z, first, tone, colours: PAL, kept: (k) => ['slit', 'iris', 'ring'].includes(seen[k]?.s ?? ''), apart: (e, k) => laid[k] > 0 && d.z[e] - d.z[k] > 0.4 });
   }
   // (the wet of its eye: one clear light, where the evening stands in it)
   if (Q.burst < 0.1 && Q.lid < 0.75) {

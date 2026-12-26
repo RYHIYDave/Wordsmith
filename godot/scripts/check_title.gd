@@ -278,8 +278,13 @@ func live(main, hero, d: String) -> void:
 			_line(ts != null and ts.resume.begins_with("Mage, level 1"), "begun again: CONTINUE offered for the Mage: \"%s\"" % (ts.resume if ts != null else ""))
 			await _press(ts, "resume")
 			await _frames(3)
+			# (THE START SCREEN PAINTED ANEW, picture 1: its wheel turns on by a stone first, title_alive.gd: in under a second and a half)
+			var took := 0.0
+			while M._title != null and took < 1.5:
+				await _frames(1)
+				took += M.get_process_delta_time()
 			await _snap("live_continued")
-			_line(M._title == null and M.hero.cls == "mage" and not M.get_tree().paused, "CONTINUE: the Mage carries on from his town")
+			_line(M._title == null and M.hero.cls == "mage" and not M.get_tree().paused, "CONTINUE: the Mage carries on from his town" + (" (the wheel first, %.2f s)" % took if took > 0.0 else ""))
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(Save.PATH))
 			print("TITLE LIVE: done")
 			M.get_tree().quit()

@@ -298,7 +298,7 @@ func _draw_day(W: float, H: float) -> void:
 	var ph := minf(H - 6.0, 262.0)
 	var p := _frame(W, H, pw, ph)
 	var mid := p.x + floorf(pw / 2.0)
-	_t("TODAY'S FLOOR", p.x + 10, p.y + 8, T["accent"])
+	_t(main.PortalRun.named_level("TODAY'S FLOOR"), p.x + 10, p.y + 8, T["accent"])
 	_t("DAY %d" % n, p.x + pw - 28, p.y + 8, T["accent"], {"align": "right"})
 	_floor_line(p.y + 20, mid, pw - 20.0)
 	_t(str(e["level_name"]), mid, p.y + 41, T["dim"], {"align": "center", "font": "small"})
@@ -325,7 +325,7 @@ func _draw_day(W: float, H: float) -> void:
 	var half := state == "half"
 	var line := "Your time so far: %s. It goes on where you stood." % Daily.told(_time_kept()) if half else "One try. The clock starts with your first step."
 	_t(line, p.x + 12, by + 5, T["text"])
-	_t("Next floor in %s" % Daily.till_next(), p.x + 12, by + 19, T["dim"])
+	_t(main.PortalRun.named_level("Next floor in %s") % Daily.till_next(), p.x + 12, by + 19, T["dim"])
 	_btn(Rect2(p.x + pw - 126, by, 116, 28), "CARRY ON" if half else "GO DOWN", "go", true)
 
 
@@ -439,7 +439,7 @@ func _draw_done(W: float, H: float) -> void:
 	var p := _frame(W, H, pw, ph)
 	var mid := p.x + floorf(pw / 2.0)
 	var r := Daily.result(n)
-	_t("TODAY'S FLOOR", mid, p.y + 9, T["accent"], {"align": "center"})
+	_t(main.PortalRun.named_level("TODAY'S FLOOR"), mid, p.y + 9, T["accent"], {"align": "center"})
 	_t(str(e["name"]).to_upper(), mid, p.y + 21, T["dim"], {"align": "center"})
 	if r.get("home", false):
 		DailyRun.draw_digits(self, Daily.told(float(r["ms"]) / 1000.0), Vector2(mid, p.y + 38), T["text"], 3)
@@ -448,15 +448,15 @@ func _draw_done(W: float, H: float) -> void:
 		var lines: Array = PF.wrap(end_line(r), pw - 24.0)
 		for i in lines.size():
 			_t(lines[i], mid, p.y + 46 + i * 11, T["text"], {"align": "center"})
-	_t("Next floor in %s" % Daily.till_next(), mid, p.y + 88, T["dim"], {"align": "center"})
+	_t(main.PortalRun.named_level("Next floor in %s") % Daily.till_next(), mid, p.y + 88, T["dim"], {"align": "center"})
 	_btn(Rect2(mid - 50, p.y + ph - 32, 100, 24), "CLOSE", "close", true)
 
 
 ## "Fell at the Unfinished, 7:31. A new floor tomorrow."
 func end_line(r: Dictionary) -> String:
 	if r.get("late", false):
-		return "The day had turned. A new floor waits."
-	return "Fell %s, %s. A new floor tomorrow." % [str(r.get("at", "")), Daily.told(float(r.get("ms", 0)) / 1000.0)]
+		return main.PortalRun.named_level("The day had turned. A new floor waits.")
+	return main.PortalRun.named_level("Fell %s, %s. A new floor tomorrow.") % [str(r.get("at", "")), Daily.told(float(r.get("ms", 0)) / 1000.0)]
 
 
 func _draw_end(W: float, H: float) -> void:

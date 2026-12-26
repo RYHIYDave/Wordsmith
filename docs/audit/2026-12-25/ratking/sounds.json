@@ -1,0 +1,2684 @@
+[
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "",
+"name": "step_stone_1",
+"pitch": 0.961,
+"t": 0.13,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "",
+"name": "step_stone_2",
+"pitch": 1.039,
+"t": 0.4,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "",
+"name": "step_stone_1",
+"pitch": 1.006,
+"t": 0.67,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "",
+"name": "step_stone_3",
+"pitch": 1.038,
+"t": 0.77,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_pour_1.mp3",
+"move": "",
+"name": "rkf_pour_1",
+"pitch": 1.0,
+"t": 0.8,
+"who": "his"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "",
+"name": "step_stone_4",
+"pitch": 0.985,
+"t": 1.03,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "",
+"name": "step_stone_2",
+"pitch": 0.997,
+"t": 1.3,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "",
+"name": "step_stone_1",
+"pitch": 1.013,
+"t": 1.57,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "",
+"name": "step_stone_3",
+"pitch": 0.978,
+"t": 1.83,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "",
+"name": "step_stone_4",
+"pitch": 1.021,
+"t": 2.1,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "",
+"name": "step_stone_1",
+"pitch": 0.96,
+"t": 2.37,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "",
+"name": "step_stone_3",
+"pitch": 0.986,
+"t": 2.63,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "",
+"name": "step_stone_4",
+"pitch": 0.99,
+"t": 2.9,
+"who": "other"
+},
+{
+"db": -8.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "",
+"name": "step_stone_3",
+"pitch": 1.004,
+"t": 3.17,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_climb_1.mp3",
+"move": "",
+"name": "rkf_climb_1",
+"pitch": 1.0,
+"t": 3.97,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_knot_1.mp3",
+"move": "",
+"name": "rkf_knot_1",
+"pitch": 1.0,
+"t": 5.63,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_kingup_1.mp3",
+"move": "",
+"name": "rkf_kingup_1",
+"pitch": 1.0,
+"t": 6.13,
+"who": "his"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_scurry_1.mp3",
+"move": "",
+"name": "rkf_scurry_1",
+"pitch": 0.99,
+"t": 9.03,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "",
+"name": "step_stone_2",
+"pitch": 0.985,
+"t": 9.27,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "",
+"name": "step_stone_4",
+"pitch": 1.001,
+"t": 9.53,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "string",
+"name": "swing_2",
+"pitch": 1.012,
+"t": 9.8,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_4.mp3",
+"move": "string",
+"name": "rkf_struck_4",
+"pitch": 1.027,
+"t": 9.8,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 1.015,
+"t": 9.8,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_out_1.mp3",
+"move": "string",
+"name": "rkf_string_out_1",
+"pitch": 1.0,
+"t": 10.07,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 1.025,
+"t": 10.57,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "string",
+"name": "hit_1",
+"pitch": 0.997,
+"t": 10.57,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_2.mp3",
+"move": "string",
+"name": "rkf_string_2",
+"pitch": 1.005,
+"t": 10.8,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_1.mp3",
+"move": "string",
+"name": "dodge_1",
+"pitch": 0.968,
+"t": 11.03,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_1.mp3",
+"move": "string",
+"name": "lunge_1",
+"pitch": 1.018,
+"t": 11.03,
+"who": "other"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_2.mp3",
+"move": "string",
+"name": "slam_2",
+"pitch": 0.98,
+"t": 11.33,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_3.mp3",
+"move": "string",
+"name": "rkf_struck_3",
+"pitch": 1.015,
+"t": 11.33,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "string",
+"name": "hit_1",
+"pitch": 0.989,
+"t": 11.33,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 1.037,
+"t": 11.63,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 1.003,
+"t": 11.63,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "tower",
+"name": "swing_2",
+"pitch": 0.968,
+"t": 12.4,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "tower",
+"name": "hit_2",
+"pitch": 0.991,
+"t": 12.4,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_tower_up_1.mp3",
+"move": "tower",
+"name": "rkf_tower_up_1",
+"pitch": 1.0,
+"t": 12.4,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "tower",
+"name": "swing_1",
+"pitch": 0.99,
+"t": 13.17,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_2.mp3",
+"move": "tower",
+"name": "rkf_struck_2",
+"pitch": 1.017,
+"t": 13.17,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/crit_2.mp3",
+"move": "tower",
+"name": "crit_2",
+"pitch": 1.023,
+"t": 13.17,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "tower",
+"name": "hit_1",
+"pitch": 1.026,
+"t": 13.17,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "tower",
+"name": "step_stone_3",
+"pitch": 0.962,
+"t": 13.43,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "tower",
+"name": "step_stone_4",
+"pitch": 1.032,
+"t": 13.7,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "tower",
+"name": "swing_2",
+"pitch": 0.991,
+"t": 14.1,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "tower",
+"name": "hit_1",
+"pitch": 0.99,
+"t": 14.1,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_tower_falls_1.mp3",
+"move": "tower",
+"name": "rkf_tower_falls_1",
+"pitch": 1.0,
+"t": 14.4,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "tower",
+"name": "step_stone_2",
+"pitch": 1.011,
+"t": 14.5,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "tower",
+"name": "swing_1",
+"pitch": 0.981,
+"t": 14.9,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "tower",
+"name": "hit_1",
+"pitch": 0.968,
+"t": 14.9,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_pull_1.mp3",
+"move": "star",
+"name": "rkf_pull_1",
+"pitch": 1.0,
+"t": 15.3,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "star",
+"name": "swing_1",
+"pitch": 0.995,
+"t": 15.67,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "star",
+"name": "hit_1",
+"pitch": 0.966,
+"t": 15.67,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "star",
+"name": "swing_1",
+"pitch": 1.019,
+"t": 16.43,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_4.mp3",
+"move": "star",
+"name": "rkf_struck_4",
+"pitch": 0.973,
+"t": 16.43,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "star",
+"name": "hit_1",
+"pitch": 0.968,
+"t": 16.43,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "star",
+"name": "step_stone_4",
+"pitch": 1.021,
+"t": 16.7,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "star",
+"name": "swing_2",
+"pitch": 0.966,
+"t": 17.2,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "star",
+"name": "hit_1",
+"pitch": 0.969,
+"t": 17.2,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "star",
+"name": "step_stone_3",
+"pitch": 0.994,
+"t": 17.47,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_2.mp3",
+"move": "star",
+"name": "dodge_2",
+"pitch": 0.979,
+"t": 17.6,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_1.mp3",
+"move": "star",
+"name": "lunge_1",
+"pitch": 1.022,
+"t": 17.6,
+"who": "other"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_1.mp3",
+"move": "star",
+"name": "slam_1",
+"pitch": 0.98,
+"t": 17.93,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "star",
+"name": "step_stone_2",
+"pitch": 0.992,
+"t": 17.97,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "star",
+"name": "step_stone_4",
+"pitch": 1.025,
+"t": 18.23,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_snapback_1.mp3",
+"move": "star",
+"name": "rkf_snapback_1",
+"pitch": 1.0,
+"t": 18.33,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "star",
+"name": "step_stone_2",
+"pitch": 0.981,
+"t": 18.53,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "star",
+"name": "step_stone_4",
+"pitch": 0.993,
+"t": 18.8,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "",
+"name": "swing_2",
+"pitch": 1.03,
+"t": 19.13,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_1.mp3",
+"move": "",
+"name": "rkf_struck_1",
+"pitch": 0.987,
+"t": 19.13,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "",
+"name": "hit_2",
+"pitch": 1.021,
+"t": 19.13,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_rush_1.mp3",
+"move": "away",
+"name": "rkf_rush_1",
+"pitch": 1.0,
+"t": 19.5,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "away",
+"name": "swing_2",
+"pitch": 0.988,
+"t": 19.9,
+"who": "other"
+},
+{
+"db": -1.9,
+"file": "assets/sound/rkf_sluice_1.mp3",
+"move": "",
+"name": "rkf_sluice_1",
+"pitch": 1.0,
+"t": 20.17,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "",
+"name": "step_stone_2",
+"pitch": 1.034,
+"t": 20.27,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "",
+"name": "swing_2",
+"pitch": 0.983,
+"t": 20.63,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_2.mp3",
+"move": "",
+"name": "rkf_struck_2",
+"pitch": 1.006,
+"t": 20.63,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "",
+"name": "hit_2",
+"pitch": 0.988,
+"t": 20.63,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "",
+"name": "step_stone_1",
+"pitch": 1.006,
+"t": 21.03,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "",
+"name": "swing_2",
+"pitch": 1.003,
+"t": 21.4,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "",
+"name": "hit_1",
+"pitch": 0.977,
+"t": 21.4,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_1.mp3",
+"move": "",
+"name": "rkf_struck_1",
+"pitch": 1.015,
+"t": 21.97,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "",
+"name": "swing_2",
+"pitch": 1.033,
+"t": 22.17,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "",
+"name": "hit_2",
+"pitch": 0.984,
+"t": 22.17,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "string",
+"name": "step_stone_2",
+"pitch": 1.001,
+"t": 22.4,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_out_1.mp3",
+"move": "string",
+"name": "rkf_string_out_1",
+"pitch": 1.0,
+"t": 22.5,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "string",
+"name": "step_stone_1",
+"pitch": 1.034,
+"t": 22.67,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "string",
+"name": "step_stone_2",
+"pitch": 0.975,
+"t": 22.93,
+"who": "other"
+},
+{
+"db": -12.1,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 0.988,
+"t": 23.2,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "string",
+"name": "step_stone_1",
+"pitch": 0.979,
+"t": 23.2,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_1.mp3",
+"move": "string",
+"name": "rkf_string_1",
+"pitch": 0.983,
+"t": 23.2,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_1.mp3",
+"move": "string",
+"name": "dodge_1",
+"pitch": 1.004,
+"t": 23.47,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_1.mp3",
+"move": "string",
+"name": "lunge_1",
+"pitch": 0.963,
+"t": 23.47,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_2.mp3",
+"move": "string",
+"name": "rkf_struck_2",
+"pitch": 1.019,
+"t": 23.7,
+"who": "his"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_1.mp3",
+"move": "string",
+"name": "slam_1",
+"pitch": 0.963,
+"t": 23.77,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 0.983,
+"t": 23.77,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "string",
+"name": "swing_2",
+"pitch": 0.973,
+"t": 24.07,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "string",
+"name": "hit_1",
+"pitch": 1.039,
+"t": 24.07,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_scurry_3.mp3",
+"move": "",
+"name": "rkf_scurry_3",
+"pitch": 0.971,
+"t": 24.23,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "",
+"name": "step_stone_4",
+"pitch": 0.986,
+"t": 24.3,
+"who": "other"
+},
+{
+"db": -12.1,
+"file": "assets/sound/swing_2.mp3",
+"move": "",
+"name": "swing_2",
+"pitch": 1.019,
+"t": 24.33,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "",
+"name": "step_stone_2",
+"pitch": 0.977,
+"t": 24.57,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "shake",
+"name": "step_stone_1",
+"pitch": 0.967,
+"t": 24.83,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "shake",
+"name": "step_stone_3",
+"pitch": 1.024,
+"t": 25.1,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_fling_3.mp3",
+"move": "shake",
+"name": "rkf_fling_3",
+"pitch": 1.026,
+"t": 25.27,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "shake",
+"name": "step_stone_2",
+"pitch": 0.971,
+"t": 25.37,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_fling_1.mp3",
+"move": "shake",
+"name": "rkf_fling_1",
+"pitch": 0.985,
+"t": 25.37,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_fling_3.mp3",
+"move": "shake",
+"name": "rkf_fling_3",
+"pitch": 1.004,
+"t": 25.43,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_fling_1.mp3",
+"move": "shake",
+"name": "rkf_fling_1",
+"pitch": 1.006,
+"t": 25.5,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_fling_2.mp3",
+"move": "shake",
+"name": "rkf_fling_2",
+"pitch": 1.027,
+"t": 25.57,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "shake",
+"name": "step_stone_3",
+"pitch": 0.984,
+"t": 25.63,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_fling_3.mp3",
+"move": "shake",
+"name": "rkf_fling_3",
+"pitch": 1.025,
+"t": 25.67,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_3.mp3",
+"move": "shake",
+"name": "rkf_lands_3",
+"pitch": 0.984,
+"t": 25.67,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_1.mp3",
+"move": "shake",
+"name": "rkf_lands_1",
+"pitch": 0.974,
+"t": 25.77,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_2.mp3",
+"move": "shake",
+"name": "rkf_lands_2",
+"pitch": 0.99,
+"t": 25.83,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "shake",
+"name": "step_stone_1",
+"pitch": 0.982,
+"t": 25.9,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_1.mp3",
+"move": "shake",
+"name": "rkf_lands_1",
+"pitch": 0.986,
+"t": 25.9,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_2.mp3",
+"move": "",
+"name": "rkf_lands_2",
+"pitch": 1.008,
+"t": 25.97,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_3.mp3",
+"move": "",
+"name": "rkf_lands_3",
+"pitch": 0.975,
+"t": 26.13,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "",
+"name": "step_stone_3",
+"pitch": 0.969,
+"t": 26.17,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "",
+"name": "step_stone_4",
+"pitch": 1.032,
+"t": 26.43,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "roll",
+"name": "swing_2",
+"pitch": 0.973,
+"t": 26.7,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_1.mp3",
+"move": "roll",
+"name": "rkf_struck_1",
+"pitch": 1.019,
+"t": 26.7,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "roll",
+"name": "hit_1",
+"pitch": 1.021,
+"t": 26.7,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_roll_up_1.mp3",
+"move": "roll",
+"name": "rkf_roll_up_1",
+"pitch": 1.0,
+"t": 26.7,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_1.mp3",
+"move": "roll",
+"name": "dodge_1",
+"pitch": 0.97,
+"t": 26.73,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_1.mp3",
+"move": "roll",
+"name": "lunge_1",
+"pitch": 1.038,
+"t": 26.73,
+"who": "other"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_1.mp3",
+"move": "roll",
+"name": "slam_1",
+"pitch": 0.985,
+"t": 27.13,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "roll",
+"name": "step_stone_1",
+"pitch": 1.036,
+"t": 27.43,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "roll",
+"name": "step_stone_4",
+"pitch": 0.985,
+"t": 27.7,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_roll_1.mp3",
+"move": "roll",
+"name": "rkf_roll_1",
+"pitch": 1.0,
+"t": 27.77,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "roll",
+"name": "step_stone_2",
+"pitch": 0.975,
+"t": 27.97,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "roll",
+"name": "swing_2",
+"pitch": 0.974,
+"t": 28.4,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_roll_wall_1.mp3",
+"move": "roll",
+"name": "rkf_roll_wall_1",
+"pitch": 1.0,
+"t": 28.57,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "roll",
+"name": "step_stone_3",
+"pitch": 1.037,
+"t": 28.73,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "roll",
+"name": "step_stone_2",
+"pitch": 0.972,
+"t": 29.0,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_roll_1.mp3",
+"move": "roll",
+"name": "rkf_roll_1",
+"pitch": 1.0,
+"t": 29.03,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "roll",
+"name": "step_stone_3",
+"pitch": 1.006,
+"t": 29.27,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "roll",
+"name": "swing_2",
+"pitch": 0.988,
+"t": 29.6,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "roll",
+"name": "step_stone_4",
+"pitch": 1.002,
+"t": 30.0,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "roll",
+"name": "step_stone_3",
+"pitch": 1.025,
+"t": 30.27,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_roll_wall_1.mp3",
+"move": "roll",
+"name": "rkf_roll_wall_1",
+"pitch": 1.0,
+"t": 30.4,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "roll",
+"name": "step_stone_1",
+"pitch": 0.995,
+"t": 30.57,
+"who": "other"
+},
+{
+"db": -2.5,
+"file": "assets/sound/rkf_end_run_1.mp3",
+"move": "roll",
+"name": "rkf_end_run_1",
+"pitch": 1.0,
+"t": 30.8,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "roll",
+"name": "step_stone_4",
+"pitch": 0.96,
+"t": 30.83,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "roll",
+"name": "step_stone_1",
+"pitch": 0.979,
+"t": 31.1,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "roll",
+"name": "step_stone_2",
+"pitch": 1.001,
+"t": 31.37,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "roll",
+"name": "swing_2",
+"pitch": 1.037,
+"t": 31.7,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_3.mp3",
+"move": "roll",
+"name": "rkf_struck_3",
+"pitch": 1.025,
+"t": 31.7,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "roll",
+"name": "hit_2",
+"pitch": 0.985,
+"t": 31.7,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "roll",
+"name": "swing_2",
+"pitch": 1.037,
+"t": 32.47,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "roll",
+"name": "hit_2",
+"pitch": 0.999,
+"t": 32.47,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_rush_1.mp3",
+"move": "away",
+"name": "rkf_rush_1",
+"pitch": 1.0,
+"t": 33.1,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "away",
+"name": "swing_1",
+"pitch": 0.983,
+"t": 33.23,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "away",
+"name": "step_stone_4",
+"pitch": 1.039,
+"t": 33.47,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "away",
+"name": "step_stone_1",
+"pitch": 1.0,
+"t": 33.73,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "away",
+"name": "step_stone_4",
+"pitch": 0.984,
+"t": 34.0,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "away",
+"name": "step_stone_3",
+"pitch": 0.963,
+"t": 34.27,
+"who": "other"
+},
+{
+"db": -1.9,
+"file": "assets/sound/rkf_sluice_1.mp3",
+"move": "away",
+"name": "rkf_sluice_1",
+"pitch": 1.0,
+"t": 34.47,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "away",
+"name": "step_stone_2",
+"pitch": 1.027,
+"t": 34.53,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_river_1.mp3",
+"move": "river",
+"name": "rkf_river_1",
+"pitch": 1.0,
+"t": 34.77,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "river",
+"name": "swing_1",
+"pitch": 1.033,
+"t": 34.97,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "river",
+"name": "step_stone_4",
+"pitch": 1.008,
+"t": 35.27,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "river",
+"name": "step_stone_3",
+"pitch": 0.968,
+"t": 35.53,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "river",
+"name": "step_stone_2",
+"pitch": 1.039,
+"t": 35.8,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "river",
+"name": "step_stone_4",
+"pitch": 0.992,
+"t": 36.07,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "river",
+"name": "step_stone_1",
+"pitch": 0.972,
+"t": 36.33,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "river",
+"name": "step_stone_3",
+"pitch": 0.998,
+"t": 36.6,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "river",
+"name": "swing_2",
+"pitch": 0.961,
+"t": 36.97,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "river",
+"name": "swing_2",
+"pitch": 1.02,
+"t": 37.7,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_4.mp3",
+"move": "river",
+"name": "rkf_struck_4",
+"pitch": 1.016,
+"t": 37.7,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "river",
+"name": "hit_1",
+"pitch": 0.981,
+"t": 37.7,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "river",
+"name": "step_stone_1",
+"pitch": 0.978,
+"t": 37.97,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_1.mp3",
+"move": "river",
+"name": "rkf_lands_1",
+"pitch": 1.002,
+"t": 38.17,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "river",
+"name": "step_stone_4",
+"pitch": 1.031,
+"t": 38.23,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_2.mp3",
+"move": "river",
+"name": "rkf_lands_2",
+"pitch": 1.01,
+"t": 38.27,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_3.mp3",
+"move": "river",
+"name": "rkf_lands_3",
+"pitch": 1.018,
+"t": 38.4,
+"who": "his"
+},
+{
+"db": -6.0,
+"file": "assets/sound/hurt_1.mp3",
+"move": "river",
+"name": "hurt_1",
+"pitch": 1.004,
+"t": 38.5,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_lands_1.mp3",
+"move": "river",
+"name": "rkf_lands_1",
+"pitch": 0.986,
+"t": 38.5,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "river",
+"name": "step_stone_3",
+"pitch": 1.01,
+"t": 38.5,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "river",
+"name": "step_stone_4",
+"pitch": 0.968,
+"t": 38.77,
+"who": "other"
+},
+{
+"db": -6.0,
+"file": "assets/sound/hurt_1.mp3",
+"move": "river",
+"name": "hurt_1",
+"pitch": 0.98,
+"t": 39.03,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "river",
+"name": "step_stone_3",
+"pitch": 0.973,
+"t": 39.03,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "river",
+"name": "step_stone_1",
+"pitch": 0.991,
+"t": 39.3,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "river",
+"name": "step_stone_2",
+"pitch": 1.037,
+"t": 39.57,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "river",
+"name": "step_stone_4",
+"pitch": 0.967,
+"t": 39.83,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "",
+"name": "swing_2",
+"pitch": 1.005,
+"t": 40.33,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_3.mp3",
+"move": "",
+"name": "rkf_struck_3",
+"pitch": 1.012,
+"t": 40.33,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "",
+"name": "hit_2",
+"pitch": 1.034,
+"t": 40.33,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 1.029,
+"t": 41.17,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/crit_2.mp3",
+"move": "string",
+"name": "crit_2",
+"pitch": 1.011,
+"t": 41.17,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 1.038,
+"t": 41.17,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_out_1.mp3",
+"move": "string",
+"name": "rkf_string_out_1",
+"pitch": 1.0,
+"t": 41.3,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "string",
+"name": "swing_2",
+"pitch": 1.038,
+"t": 41.93,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_1.mp3",
+"move": "string",
+"name": "rkf_struck_1",
+"pitch": 1.022,
+"t": 41.93,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 0.969,
+"t": 41.93,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_2.mp3",
+"move": "string",
+"name": "rkf_string_2",
+"pitch": 0.997,
+"t": 42.03,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_1.mp3",
+"move": "string",
+"name": "dodge_1",
+"pitch": 0.965,
+"t": 42.23,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_1.mp3",
+"move": "string",
+"name": "lunge_1",
+"pitch": 0.987,
+"t": 42.23,
+"who": "other"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_2.mp3",
+"move": "string",
+"name": "slam_2",
+"pitch": 1.004,
+"t": 42.53,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "string",
+"name": "hit_1",
+"pitch": 0.971,
+"t": 42.53,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 0.981,
+"t": 42.83,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 0.976,
+"t": 42.83,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_rush_1.mp3",
+"move": "dart",
+"name": "rkf_rush_1",
+"pitch": 1.0,
+"t": 43.53,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "dart",
+"name": "swing_2",
+"pitch": 0.968,
+"t": 43.6,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_2.mp3",
+"move": "dart",
+"name": "rkf_struck_2",
+"pitch": 0.976,
+"t": 43.6,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "dart",
+"name": "hit_1",
+"pitch": 1.014,
+"t": 43.6,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "dart",
+"name": "step_stone_1",
+"pitch": 1.031,
+"t": 43.87,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "dart",
+"name": "step_stone_2",
+"pitch": 0.984,
+"t": 44.13,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 1.03,
+"t": 44.53,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "string",
+"name": "hit_1",
+"pitch": 1.015,
+"t": 44.53,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_out_1.mp3",
+"move": "string",
+"name": "rkf_string_out_1",
+"pitch": 1.0,
+"t": 44.73,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "string",
+"name": "step_stone_3",
+"pitch": 1.035,
+"t": 44.87,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "string",
+"name": "swing_2",
+"pitch": 0.99,
+"t": 45.27,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_1.mp3",
+"move": "string",
+"name": "rkf_struck_1",
+"pitch": 0.99,
+"t": 45.27,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 1.03,
+"t": 45.27,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_1.mp3",
+"move": "string",
+"name": "rkf_string_1",
+"pitch": 0.996,
+"t": 45.47,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "string",
+"name": "step_stone_1",
+"pitch": 0.968,
+"t": 45.63,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_1.mp3",
+"move": "string",
+"name": "dodge_1",
+"pitch": 1.002,
+"t": 45.67,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_1.mp3",
+"move": "string",
+"name": "lunge_1",
+"pitch": 0.978,
+"t": 45.67,
+"who": "other"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_1.mp3",
+"move": "string",
+"name": "slam_1",
+"pitch": 0.984,
+"t": 45.97,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 1.027,
+"t": 45.97,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 1.025,
+"t": 46.27,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "string",
+"name": "hit_2",
+"pitch": 0.997,
+"t": 46.27,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "away",
+"name": "swing_1",
+"pitch": 1.029,
+"t": 47.03,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_rush_1.mp3",
+"move": "away",
+"name": "rkf_rush_1",
+"pitch": 1.0,
+"t": 47.03,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "away",
+"name": "step_stone_2",
+"pitch": 0.966,
+"t": 47.27,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "away",
+"name": "step_stone_1",
+"pitch": 1.021,
+"t": 47.53,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "tower",
+"name": "swing_1",
+"pitch": 0.997,
+"t": 47.97,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_2.mp3",
+"move": "tower",
+"name": "rkf_struck_2",
+"pitch": 0.993,
+"t": 47.97,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/crit_1.mp3",
+"move": "tower",
+"name": "crit_1",
+"pitch": 1.022,
+"t": 47.97,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "tower",
+"name": "hit_2",
+"pitch": 1.014,
+"t": 47.97,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_tower_up_1.mp3",
+"move": "tower",
+"name": "rkf_tower_up_1",
+"pitch": 1.0,
+"t": 48.07,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "tower",
+"name": "step_stone_4",
+"pitch": 1.003,
+"t": 48.3,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "tower",
+"name": "swing_2",
+"pitch": 0.974,
+"t": 48.73,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "tower",
+"name": "hit_1",
+"pitch": 0.985,
+"t": 48.73,
+"who": "other"
+},
+{
+"db": -1.9,
+"file": "assets/sound/rkf_sluice_1.mp3",
+"move": "tower",
+"name": "rkf_sluice_1",
+"pitch": 1.0,
+"t": 48.83,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_2.mp3",
+"move": "tower",
+"name": "dodge_2",
+"pitch": 1.002,
+"t": 48.93,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_1.mp3",
+"move": "tower",
+"name": "lunge_1",
+"pitch": 1.019,
+"t": 48.93,
+"who": "other"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_1.mp3",
+"move": "tower",
+"name": "slam_1",
+"pitch": 0.976,
+"t": 49.3,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "tower",
+"name": "step_stone_1",
+"pitch": 0.987,
+"t": 49.33,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "tower",
+"name": "step_stone_4",
+"pitch": 1.039,
+"t": 49.6,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "tower",
+"name": "step_stone_1",
+"pitch": 1.004,
+"t": 49.87,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_tower_falls_1.mp3",
+"move": "tower",
+"name": "rkf_tower_falls_1",
+"pitch": 1.0,
+"t": 50.07,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "tower",
+"name": "step_stone_2",
+"pitch": 0.997,
+"t": 50.17,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "tower",
+"name": "step_stone_4",
+"pitch": 1.029,
+"t": 50.43,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "star",
+"name": "swing_2",
+"pitch": 1.032,
+"t": 50.7,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "star",
+"name": "hit_1",
+"pitch": 1.009,
+"t": 50.7,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_pull_1.mp3",
+"move": "star",
+"name": "rkf_pull_1",
+"pitch": 1.0,
+"t": 50.93,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "star",
+"name": "step_stone_1",
+"pitch": 1.009,
+"t": 51.17,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "star",
+"name": "swing_1",
+"pitch": 0.975,
+"t": 51.43,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "star",
+"name": "hit_1",
+"pitch": 1.024,
+"t": 51.43,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "star",
+"name": "swing_1",
+"pitch": 1.006,
+"t": 52.2,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_3.mp3",
+"move": "star",
+"name": "rkf_struck_3",
+"pitch": 0.992,
+"t": 52.2,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "star",
+"name": "hit_1",
+"pitch": 0.986,
+"t": 52.2,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "star",
+"name": "step_stone_4",
+"pitch": 1.014,
+"t": 52.47,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "star",
+"name": "swing_2",
+"pitch": 1.013,
+"t": 52.97,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_2.mp3",
+"move": "star",
+"name": "hit_2",
+"pitch": 1.035,
+"t": 52.97,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_1.mp3",
+"move": "star",
+"name": "dodge_1",
+"pitch": 0.972,
+"t": 53.23,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_2.mp3",
+"move": "star",
+"name": "lunge_2",
+"pitch": 1.023,
+"t": 53.23,
+"who": "other"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_1.mp3",
+"move": "star",
+"name": "slam_1",
+"pitch": 1.038,
+"t": 53.6,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "star",
+"name": "step_stone_3",
+"pitch": 1.013,
+"t": 53.63,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "star",
+"name": "step_stone_1",
+"pitch": 1.018,
+"t": 53.93,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_snapback_1.mp3",
+"move": "star",
+"name": "rkf_snapback_1",
+"pitch": 1.0,
+"t": 54.03,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "star",
+"name": "step_stone_4",
+"pitch": 0.984,
+"t": 54.23,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "star",
+"name": "step_stone_2",
+"pitch": 1.02,
+"t": 54.5,
+"who": "other"
+},
+{
+"db": -6.9,
+"file": "assets/sound/rkf_end_run_1.mp3",
+"move": "",
+"name": "rkf_end_run_1",
+"pitch": 1.0,
+"t": 54.67,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "",
+"name": "swing_1",
+"pitch": 1.034,
+"t": 54.83,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_1.mp3",
+"move": "",
+"name": "rkf_struck_1",
+"pitch": 0.99,
+"t": 54.83,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/crit_2.mp3",
+"move": "",
+"name": "crit_2",
+"pitch": 1.005,
+"t": 54.83,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "",
+"name": "hit_1",
+"pitch": 0.991,
+"t": 54.83,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_rush_1.mp3",
+"move": "dart",
+"name": "rkf_rush_1",
+"pitch": 1.0,
+"t": 55.17,
+"who": "his"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_2.mp3",
+"move": "dart",
+"name": "swing_2",
+"pitch": 1.018,
+"t": 55.6,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "dart",
+"name": "hit_1",
+"pitch": 1.005,
+"t": 55.6,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "",
+"name": "step_stone_3",
+"pitch": 0.974,
+"t": 55.9,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_rush_1.mp3",
+"move": "away",
+"name": "rkf_rush_1",
+"pitch": 1.0,
+"t": 55.97,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "away",
+"name": "step_stone_1",
+"pitch": 1.004,
+"t": 56.17,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "away",
+"name": "step_stone_3",
+"pitch": 1.021,
+"t": 56.43,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 1.009,
+"t": 56.9,
+"who": "other"
+},
+{
+"db": -0.9,
+"file": "assets/sound/rkf_struck_2.mp3",
+"move": "string",
+"name": "rkf_struck_2",
+"pitch": 1.018,
+"t": 56.9,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "string",
+"name": "hit_1",
+"pitch": 1.016,
+"t": 56.9,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_out_1.mp3",
+"move": "string",
+"name": "rkf_string_out_1",
+"pitch": 1.0,
+"t": 57.07,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "string",
+"name": "step_stone_1",
+"pitch": 0.982,
+"t": 57.2,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/swing_1.mp3",
+"move": "string",
+"name": "swing_1",
+"pitch": 0.97,
+"t": 57.67,
+"who": "other"
+},
+{
+"db": -7.0,
+"file": "assets/sound/hit_1.mp3",
+"move": "string",
+"name": "hit_1",
+"pitch": 1.04,
+"t": 57.67,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_string_2.mp3",
+"move": "string",
+"name": "rkf_string_2",
+"pitch": 1.006,
+"t": 57.8,
+"who": "his"
+},
+{
+"db": -7.0,
+"file": "assets/sound/dodge_1.mp3",
+"move": "string",
+"name": "dodge_1",
+"pitch": 1.012,
+"t": 58.0,
+"who": "other"
+},
+{
+"db": -9.0,
+"file": "assets/sound/lunge_2.mp3",
+"move": "string",
+"name": "lunge_2",
+"pitch": 0.987,
+"t": 58.0,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_end_pull_1.mp3",
+"move": "string",
+"name": "rkf_end_pull_1",
+"pitch": 1.0,
+"t": 58.0,
+"who": "his"
+},
+{
+"db": -10.0,
+"file": "assets/sound/slam_2.mp3",
+"move": "string",
+"name": "slam_2",
+"pitch": 1.004,
+"t": 58.3,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_2.mp3",
+"move": "string",
+"name": "step_stone_2",
+"pitch": 0.973,
+"t": 58.6,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_4.mp3",
+"move": "string",
+"name": "step_stone_4",
+"pitch": 1.01,
+"t": 58.87,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_end_tears_1.mp3",
+"move": "string",
+"name": "rkf_end_tears_1",
+"pitch": 1.0,
+"t": 59.03,
+"who": "his"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_3.mp3",
+"move": "string",
+"name": "step_stone_3",
+"pitch": 1.009,
+"t": 59.13,
+"who": "other"
+},
+{
+"db": -12.0,
+"file": "assets/sound/step_stone_1.mp3",
+"move": "string",
+"name": "step_stone_1",
+"pitch": 0.99,
+"t": 59.4,
+"who": "other"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_end_run_1.mp3",
+"move": "string",
+"name": "rkf_end_run_1",
+"pitch": 1.0,
+"t": 59.53,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_crown_1.mp3",
+"move": "string",
+"name": "rkf_crown_1",
+"pitch": 1.0,
+"t": 59.67,
+"who": "his"
+},
+{
+"db": 0.0,
+"file": "assets/sound/rkf_last_1.mp3",
+"move": "string",
+"name": "rkf_last_1",
+"pitch": 1.0,
+"t": 61.53,
+"who": "his"
+},
+{
+"db": -6.0,
+"file": "assets/sound/rkf_last_1.mp3",
+"move": "string",
+"name": "rkf_last_1",
+"pitch": 1.0,
+"t": 62.2,
+"who": "his"
+}
+]

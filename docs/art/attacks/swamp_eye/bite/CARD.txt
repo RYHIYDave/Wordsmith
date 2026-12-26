@@ -1,0 +1,130 @@
+
+THE FORCE CARD: the swamp eye bites a piece out of the floor
+class NEW (bite); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 302.9; the struck one 62; read in the view: as the game shows it
+the points: from the game: tools/eye6/bite_force.py on a film's tells; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 32 (the frame the strike sets off from); CONTACT is frame 33; the move ends at frame 47
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       3.63           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 32  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  1  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.62           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.62           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       1.85           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          2           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR          0           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.25           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 14  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is -0.92 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes -0.19 toward the target; the wind-up is 32 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 2 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  SETS THE BAR          0           smear or trail along the strike, of its height
+  SETS THE BAR       1.58           burst where it lands, of its height
+  SETS THE BAR        0.1           the hold at the hit, seconds
+  SETS THE BAR         18           the screen's kick
+  SETS THE BAR         46           the struck one thrown, game px
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: the swamp eye bites a piece out of the floor: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+THE FORCE CARD: the swamp eye bites a piece out of the floor
+class NEW (bite); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 302.9; the struck one 62; read in the view: as the game shows it
+the points: from the game: tools/eye6/bite_force.py on a film's tells; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 32 (the frame the strike sets off from); CONTACT is frame 33; the move ends at frame 47
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       3.63           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 32  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  1  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.62           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.62           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       1.85           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          2           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR          0           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.25           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 14  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is -0.92 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes -0.19 toward the target; the wind-up is 32 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 2 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  SETS THE BAR          0           smear or trail along the strike, of its height
+  SETS THE BAR       1.58           burst where it lands, of its height
+  SETS THE BAR        0.1           the hold at the hit, seconds
+  SETS THE BAR         18           the screen's kick
+  SETS THE BAR         46           the struck one thrown, game px
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: the swamp eye bites a piece out of the floor: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+THE FORCE CARD: his jaws break what held them open
+class NEW (bite); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 302.9; the struck one 62; read in the view: as the game shows it
+the points: from the game: tools/eye6/bite_force.py on a film's tells; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 29 (the frame the strike sets off from); CONTACT is frame 31; the move ends at frame 42
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR        2.5           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS               14.5  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.62           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.42           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.22           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          5           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR          0           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.86           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 11  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is -0.82 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes -0.07 toward the target; the wind-up is 29 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 3 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  SETS THE BAR          0           smear or trail along the strike, of its height
+  SETS THE BAR       0.99           burst where it lands, of its height
+  SETS THE BAR        0.1           the hold at the hit, seconds
+  SETS THE BAR         18           the screen's kick
+  SETS THE BAR         46           the struck one thrown, game px
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: his jaws break what held them open: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+THE FORCE CARD: his jaws break what held them open
+class NEW (bite); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 302.9; the struck one 62; read in the view: as the game shows it
+the points: from the game: tools/eye6/bite_force.py on a film's tells; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 28 (the frame the strike sets off from); CONTACT is frame 30; the move ends at frame 41
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       2.48           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 14  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.62           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.42           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.22           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          5           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR          0           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.86           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 11  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is -0.82 of its height behind his chest (away from the target); it is held at TOP 1 frame; in the strike the chest goes -0.07 toward the target; the wind-up is 28 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 2 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  SETS THE BAR          0           smear or trail along the strike, of its height
+  SETS THE BAR       0.99           burst where it lands, of its height
+  SETS THE BAR        0.1           the hold at the hit, seconds
+  SETS THE BAR         18           the screen's kick
+  SETS THE BAR         46           the struck one thrown, game px
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: his jaws break what held them open: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+FORCE CARDS: 4 of 4 pass

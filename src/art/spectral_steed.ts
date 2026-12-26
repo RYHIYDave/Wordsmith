@@ -14,6 +14,7 @@
 // saddle, her gown falling down its left flank. Painted from its own solids, in the same painter as the swans and the
 // wolves; its loose fog laid grain by grain after its edge.
 
+import { HOLLOWS } from './parting';
 import type { Px } from '../engine/px';
 import { INK, RIM_ALPHA, hash } from './kit';
 import type { Ramp } from './kit';
@@ -373,14 +374,16 @@ export function thinSteed(px: Px, st: Stage, P: SteedPose, isSteed: (i: number) 
   const [ir, ig, ib] = [parseInt(INK.slice(1, 3), 16), parseInt(INK.slice(3, 5), 16), parseInt(INK.slice(5, 7), 16)];
   const W = px.w;
   const cut = new Uint8Array(W * px.h);
-  const edgeAt = (i: number): boolean => px.d[i + 3] === RIM_ALPHA || (px.d[i] === ir && px.d[i + 1] === ig && px.d[i + 2] === ib);
+  // (and what is laid where the ink had been: parting.ts)
+  const laid = HOLLOWS.get(px.d);
+  const edgeAt = (i: number): boolean => px.d[i + 3] === RIM_ALPHA || !!laid?.[i >> 2] || (px.d[i] === ir && px.d[i + 1] === ig && px.d[i + 2] === ib);
   for (let y = 0; y < px.h; y++) {
     for (let x = 0; x < W; x++) {
       const k = y * W + x;
       const i = k * 4;
       if (px.d[i + 3] === 0 || isSteed(k) !== true || (edgeAt(i) && P.formed >= 1)) continue;
       const hex = '#' + [px.d[i], px.d[i + 1], px.d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
-      if (keep.has(hex) && P.formed > 0.5) continue;
+      if (keep.has(hex) && !laid?.[k] && P.formed > 0.5) continue;
       // (lower is thinner: its legs mostly mist)
       const low = Math.max(0, Math.min(1.6, (y - by) / (14 * S)));
       const far = Math.min(1, Math.hypot(x - cx, y - cy) / (60 * S));

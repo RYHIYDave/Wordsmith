@@ -1,0 +1,4 @@
+# cut.sh <run> <first picture's number> <count> <out> [crf]
+R=$1; A=$2; N=$3; O=$4; Q=${5:-19}; S=$(python3 -c "print($A/30)"); L=$(python3 -c "print($N/30)"); F=$(python3 -c "print($N/30-.4)")
+ffmpeg -v error -y -i $R/s.avi -vn -ss $S -t $L $R/a.wav; I=$(ffmpeg -hide_banner -i $R/a.wav -af loudnorm=I=-17:TP=-1.5:LRA=14:print_format=json -f null - 2>&1 | tail -12); g(){ echo "$I"|grep $1|grep -o '[-0-9.]*'|tail -1; }
+ffmpeg -v error -y -framerate 30 -start_number $A -i $R/f/%05d.jpg -i $R/a.wav -frames:v $N -af "loudnorm=I=-17:TP=-1.5:LRA=14:measured_I=$(g input_i):measured_TP=$(g input_tp):measured_LRA=$(g input_lra):measured_thresh=$(g input_thresh):linear=true,afade=t=out:st=$F:d=0.4" -c:v libx264 -crf $Q -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart $O; ls -la $O; ffmpeg -hide_banner -i $O -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:" | tail -2

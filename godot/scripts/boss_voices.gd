@@ -22,6 +22,9 @@ static func cry(m, what: String) -> bool:
 	var sfx = m.mgr.sfx
 	var had: Dictionary = m.get_meta("cried", {})
 	var ends: bool = what.begins_with("death")
+	# (the Warped Wordsmith calls a word: no grunt of his over it, act3/ws_anew_sounds.gd)
+	if not ends and sfx._clock < float(m.get_meta("calls_till", -9.0)):
+		return false
 	if what == "laugh" and not m.dead and m._said_t > 0.0 and not had.has("waits"):
 		# (after his line, not over it)
 		had["waits"] = true

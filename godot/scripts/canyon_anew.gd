@@ -62,7 +62,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	run_by = Vector2(9, 2)
 	sky_at = Vector2(500, 120)
 	sky_slides = Vector2(0.05, 0.035)
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
 	_lamp_w = int(more["lamp"]["w"])
 	for q in str(more["lamp"]["z"]).split(",", false):

@@ -133,12 +133,15 @@ func run(main, hero, d: String) -> void:
 	print("BIG DONE %d of %d OK%s" % [n - bad.size(), n, "" if bad.is_empty() else ", wrong: %s" % str(bad)])
 
 
-## `--only=biglook --swipeholdall=1 --lesson=1`: the button and the roll's mark waiting and ready, the lesson, the pause panel, on a phone.
+## `--only=biglook --swipeholdall=1 --lesson=1` [--of=<class>]: the button and the roll's mark waiting and ready, the lesson, the pause panel, on a phone.
 func look(main, hero, d: String) -> void:
 	await start(main, hero, d)
-	await ready("warrior", ["greatsword"])
+	var of_: String = M._arg("of") if M._arg("of") != "" else "warrior"
+	await ready(of_, ["greatsword"] if of_ == "warrior" else [])
 	T.on = true
 	T.set_mode("auto")
+	# (told before on this machine or not)
+	M._hud._lesson_told = false
 	await M._wait(3.0)
 	await _picture("hud_lesson")
 	h.auto_roll = h.world + Vector2(3, 0)

@@ -99,6 +99,9 @@ export class Solid7 {
   readonly glows: Glow[] = [];
   /** THE FLESHMANCER ADDED: the glow is fire, not the friend's cyan: these seven tones by a plane's own, and it lights a plane two tones up near, one further off. */
   fire: readonly RGB[] | null = null;
+  /** NO DARK LINE (the owner, 26 December 2026): where a stuff asks for a seam it is its own deep tone and never near black, and round him goes his own stuff, two tones down, where the
+   *  dark line went. The Tinkerer's small machines ask for it (tools/tinkerer_roller_bake.ts, tinkerer_salvo_bake.ts); the heroes and the bosses keep what the owner said yes to. */
+  parted = false;
   /** THE STOKER ADDED: a lamp of his own: the colour of a dot at `p`, facing `n`, of stuff `m` in tone `t`, as it lights it; null: it does not. */
   lamp: ((p: V3, n: V3, m: number, t: number) => RGB | null) | null = null;
   /** THE CARRION QUEEN ADDED: a second light, from under her: where it comes from (by the picture: right, toward the eye, up), how strong; it throws
@@ -121,6 +124,8 @@ export class Solid7 {
   overOwn = false;
   /** Whether a dot put on a part (an eye, a tooth) keeps its own colour when his tones are held still (`steady`). */
   dotsOwn = false;
+  /** THE GUNSLINGER ADDED: dots of the picture where a part is not laid (a knee that comes through his coat by a few dots): by the dot, the parts' numbers. Null: every part is laid everywhere. */
+  unlaid: Map<number, readonly number[]> | null = null;
   /** The parts' names, by their numbers. */
   parts(): string[] { return [...this.names.keys()]; }
   /** The same, as the Fleshmancer's painter asks for them. */
@@ -254,6 +259,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   };
   scr.forEach((P, n) => fill(P.map((p) => [(p[0] - ox) * S, (p[1] - oy) * S, p[2]] as V3), sw, sh, (i, z, u, v) => {
     if (z <= Z[i]) return;
+    if (b.unlaid?.get((Math.floor(Math.floor(i / sw) / S) + oy) * W + Math.floor((i % sw) / S) + ox)?.includes(b.tris[n].g)) return;
     Z[i] = z; T[i] = n; U[i] = u; V[i] = v;
   }));
   // ---- what the light sees ----
@@ -387,6 +393,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   // ---- its tone: the dark of a fold, the edge of what stands before it, the light on its own edge ----
   const colour = new Uint32Array(N);
   const step = new Uint8Array(N), line = new Uint8Array(N);
+  /** (the darkest tone of a stuff that is not near black) */
+  const deepOf = (m: number): number => { const r = b.stuffs[m].ramp; for (let t = 0; t < 6; t++) if (0.3 * r[t][0] + 0.59 * r[t][1] + 0.11 * r[t][2] >= 38) return t; return 6; };
   const lamped = new Map<number, RGB>();
   // (to the canvas's own edge: a thrown axe or a sweep may be cut by it)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -421,7 +429,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
         if (dz < -1.6 && (i === 0 || i === 2)) top = true;
       } else if (dz > 3.2) under = Math.max(under, 1);
     }
-    if (line[k]) t = 0;
+    if (line[k]) t = b.parted ? Math.min(Math.max(0, t), deepOf(stuff[k])) : 0;
     else if (under) t = Math.min(t - under, lit[k] ? 3 : 1);
     else if (s.edge && top && lit[k] && t >= 3) t++;
     else if (s.hem !== undefined && top) t = Math.max(t, s.hem - (lit[k] ? 0 : 2));
@@ -556,7 +564,12 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const k = y * W + x;
     if (stuff[k] >= 0) set(k, (colour[k] >> 16) & 255, (colour[k] >> 8) & 255, colour[k] & 255);
-    else if (stuff[k - 1] >= 0 || stuff[k - W] >= 0) set(k, DARK[0], DARK[1], DARK[2]);
+    else if (stuff[k - 1] >= 0 || stuff[k - W] >= 0) {
+      const f = b.parted ? [k - 1, k - W].find((j) => who[j] >= 0 && stuff[j] >= 0 && stuff[j] < 1000) : undefined;
+      if (f === undefined) { set(k, DARK[0], DARK[1], DARK[2]); continue; }
+      const c = b.stuffs[who[f]].ramp[Math.min(tone[f], Math.max(deepOf(who[f]), tone[f] - 2))];
+      set(k, c[0], c[1], c[2]);
+    }
   }
   const ud = st.under.d, vd = st.over.d;
   for (let k = 0; k < N; k++) {
