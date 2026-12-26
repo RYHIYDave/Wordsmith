@@ -2,7 +2,7 @@
 ## Fan, the whirl through a pack, the whirl at one big enemy. No name, no bars, no buttons. FILM <second> <what> is told on the log.
 ##   `--all=1`: instead, ALL OF HIM in half a minute: he stands, walks, runs; six shots and the reload; the Fan; the roll; struck; the whirl among three and among eight; his fall.
 ##   `--december=1`: instead, twenty seconds of him as he was drawn in December: he stands one round, glides, runs, fires his six and reloads; two more, and he reloads on the run.
-##   `--fight=1`: instead, HE FIGHTS, in his new paint: about 23 seconds on a floor painted anew, always on the move, six kinds of its monsters; tools/gunslinger_paint_film.sh makes it.
+##   `--fight=1`: instead, HE FIGHTS, in his new paint: about 23 seconds on a floor painted anew, always on the move; four kinds of its monsters in six figures walk in from outside the picture; tools/gunslinger_paint_film.sh makes it.
 ##   `--stills=1`: instead, he alone on that floor with all six, three, none, and tipped open: cyl_<floor>_<what>.png, the whole phone.
 extends "res://scripts/film_twelve.gd"
 
@@ -400,7 +400,7 @@ func _widest(n: int) -> Array:
 	return took
 
 
-## (`--look=1`, `--at=x,y;x,y`: a floor to film on, looked at: its kinds told, and he among eight of them, at each place, the whole phone: look_<floor>_<n>.png)
+## (`--look=1`, `--at=x,y;x,y`: a floor to film on, looked at: its kinds told, the open ground, and he among eight of them, at each place, the whole phone: look_<floor>_<n>.png)
 func _look() -> void:
 	preload("res://scripts/hud.gd").FILM_CLEAR = true
 	print("KINDS %s %s" % [M._arg("floor"), M._monsters._defs.keys()])
@@ -420,6 +420,14 @@ func _look() -> void:
 		_ring([[0, 3.6], [40, 4.4], [85, 3.4], [130, 4.2], [180, 3.8], [225, 4.4], [270, 3.6], [315, 4.6]], 0.01, 50.0)
 		await M._wait(0.8)
 		print("AT %d %s" % [n, h.world])
+		# (the open ground round him as the picture has it: a row a tile down, a letter a tile to the right; he at the middle, the phone's picture 14 to each side and 13 up and down)
+		_mid = h.world
+		for d in range(-15, 16):
+			var row := ""
+			for r in range(-20, 21):
+				var p := _pt(float(r), float(d))
+				row += "@" if r == 0 and d == 0 else ("." if M.map.open_at(floori(p.x), floori(p.y)) else "#")
+			print("GROUND %+03d %s" % [d, row])
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_png("%s/look_%s_%d.png" % [dir, M._arg("floor"), n])
 	M.get_tree().process_frame.disconnect(_still)
@@ -432,9 +440,15 @@ var _mid := Vector2.ZERO
 var _path: Array = []
 var _haste := 1.0
 var _fires := false
-## how near each of them comes, tiles, and how fast: there it stands, so that they never are one heap; how long each of the fallen has lain
+## how near each of them comes, tiles, how fast far off and near, and when it sets out: there it stands, so that they never are one heap; how long each of the fallen has lain
 var _halts := {}
 var _lain := {}
+## who comes, in seconds of the film: [when he is called, when he sets out, kind, right, down, his pace further off than seven tiles, and nearer, how near he comes, how many shots he stands, of which (his tap 0,
+## the Fan 1, the Dance 2)]; each is called OUT OF THE PICTURE, in one of the square's six ways in, and walks into it (IN THE PICTURE on the log: one who would stand up out of nothing);
+## the seconds since the film began; whom the Fan is for
+var _due: Array = []
+var _clock := -1.0
+var _great = null
 const RIGHT := Vector2(0.70711, -0.70711)
 const DOWN := Vector2(0.70711, 0.70711)
 
@@ -445,7 +459,7 @@ func _pt(r: float, d: float) -> Vector2:
 
 
 ## One of them, wherever he is told to stand up: how fast he comes, how near, how many of the Gunslinger's shots he stands (`of`: his tap 0, the Fan 1, the Dance 2).
-func _one_of(k: String, r: float, d: float, pace: float, near_: float, stands_: float, of := 0) -> Object:
+func _one_of(k: String, r: float, d: float, pace: float, near_: float, stands_: float, of := 0, told := true) -> Object:
 	_kinds = [k]
 	var n := foes_.size()
 	# (one of the floor's own kinds whom its file lays only with words on: a plain one of it, by the floor's own measure)
@@ -460,19 +474,31 @@ func _one_of(k: String, r: float, d: float, pace: float, near_: float, stands_: 
 	var m = foes_[-1]
 	m.max_life = maxf(1.0, h.avg_hit(of, 1.0) * stands_)
 	m.life = m.max_life
-	_halts[m] = [near_, pace]
+	_halts[m] = [near_, pace, pace, 0.0]
+	var big := k == "dredger"
+	var at: Vector2 = M.get_viewport().get_canvas_transform() * Iso.to_screen(m.world.x, m.world.y)
+	if told and M.get_viewport().get_visible_rect().intersects(Rect2(at - (Vector2(60, 120) if big else Vector2(30, 72)), Vector2(120, 126) if big else Vector2(60, 78))):
+		print("IN THE PICTURE: %.1f %s at %.1f, %.1f (%d, %d)" % [_clock, k, r, d, at.x, at.y])
 	return m
-
-
-## Several: [kind, right, down, pace, how near].
-func _come_(all: Array, stands_: float, of: int) -> void:
-	for q in all:
-		_one_of(q[0], q[1], q[2], q[3], q[4], stands_ * (1.5 if q[0] == "dredger" and of == 2 else 1.0), of)
 
 
 ## Every picture: each of them where he may go; who has fallen lies a second and is gone.
 func _crowd() -> void:
 	var dt: float = M.get_process_delta_time()
+	if _clock >= 0.0:
+		_clock += dt
+	if _clock >= 0.0 and floori(_clock * 2.0) != floori((_clock - dt) * 2.0):
+		var off_: Vector2 = h.world - _mid
+		var fars: Array = _halts.keys().filter(func(m): return is_instance_valid(m) and not m.dead).map(func(m): return snappedf(m.world.distance_to(h.world), 0.1))
+		fars.sort()
+		print("HE %.1f at %.1f, %.1f; they %s" % [_clock, off_.dot(RIGHT), off_.dot(DOWN), fars])
+	while _clock >= 0.0 and not _due.is_empty() and float(_due[0][0]) <= _clock:
+		var q: Array = _due.pop_front()
+		var m = _one_of(q[2], q[3], q[4], q[6], q[7], q[8], q[9])
+		if m != null:
+			_halts[m] = [q[7], q[5], q[6], q[1]]
+		if q[9] == 1:
+			_great = m
 	# (no name over what lies there for a quest)
 	if M.quest1115 != null and is_instance_valid(M.quest1115._jar_name):
 		M.quest1115._jar_name.visible = false
@@ -485,8 +511,15 @@ func _crowd() -> void:
 			var off: Vector2 = m.world - h.world
 			var far := off.length()
 			var keeps: float = float(_halts[m][0]) + 1.3 * clampf(off.normalized().dot(DOWN), 0.0, 1.0)
-			m.speed = 0.0 if far <= keeps else float(_halts[m][1])
-			if far < keeps - 0.4 and far > 0.05:
+			# (three ways: he comes on, his steps as quick as his way; he stands and looks, his feet still, till it is well further again; he gives way, stepping back)
+			var back: bool = far < keeps - 0.4
+			var stands: bool = not back and (_clock < float(_halts[m][3]) or far <= keeps + (0.6 if m.def["ranged"] else 0.0))
+			m.def["ranged"] = stands
+			m.def["keepMax"] = 99.0
+			m.speed = 0.0 if stands or back else float(_halts[m][1 if far > 7.0 else 2])
+			if m.speed > 0.0 and m.state == "chase":
+				m._anim_t += dt * clampf(m.speed / maxf(0.1, float(m.def["speed"])) - 1.0, 0.0, 1.3)
+			if back and far > 0.05:
 				var to: Vector2 = m.world + off / far * minf(keeps - 0.4 - far, dt * 3.6)
 				if M.map.open_at(floori(to.x), floori(to.y)):
 					m.world = to
@@ -554,6 +587,13 @@ func _fight(tell: Callable) -> void:
 	_mid = h.world
 	leans = Vector2.ZERO
 	M.get_tree().process_frame.connect(_crowd)
+	# (each kind's pictures fetched before, far away from him: in a film nobody is a shade without a body for his first picture)
+	h.world = _pt(9.0, 12.0)
+	for q in [["rat", -12.0], ["dredger", -13.0], ["scribe", -14.0], ["hushed", -10.0], ["hushed", -11.0], ["hushed", -9.5]]:
+		_one_of(q[0], q[1], -14.0 if q[1] < -10.0 else -12.0, 0.0, 99.0, 1.0, 0, false)
+	await M._wait(1.2)
+	_free_all()
+	_halts = {}
 	# HE COMES IN out of the lamplight, near
 	h.world = _pt(-9.0, 0.2)
 	h._place()
@@ -562,24 +602,43 @@ func _fight(tell: Callable) -> void:
 	_haste = 0.3
 	await _runs(0.5, [_pt(-2.0, 1.4)])
 	tell.call("begin: he comes in")
+	_clock = 0.0
 	await _runs(1.4, [_pt(-2.0, 1.4)])
 	h._cam.zoom = Vector2.ONE
 	_haste = 1.0
+	# WHO COMES, and when (nobody stands up out of nothing: those of the first moment stood there when the picture jumps from near to whole; the others walk in from outside it)
+	for q in [["rat", -0.8, -3.2, 2.4, 2.6], ["hushed", 1.0, 2.6, 1.6, 3.4], ["rat", 2.6, 5.0, 2.6, 2.8], ["scribe", 3.8, -1.6, 1.2, 4.4], ["rat", 5.0, 1.0, 2.8, 2.6], ["hushed", 5.6, -4.6, 1.8, 3.2], ["hushed", 6.8, 3.8, 2.0, 3.0], ["rat", 9.5, 7.5, 2.7, 1.7], ["rat", 9.2, 8.8, 2.7, 1.8]]:
+		_one_of(q[0], q[1], q[2], q[3], q[4], 0.8, 0, false)
+	_due = [
+		# (for the Fan)
+		[3.4, 3.4, "dredger", 11.0, -2.2, 2.0, 2.0, 2.6, 3.4, 1],
+		# (round his first Dance)
+		[5.0, 5.0, "hushed", 11.0, 1.5, 1.8, 1.8, 3.2, 1.0, 2], [5.2, 5.2, "dredger", 11.5, -4.5, 1.9, 1.9, 3.6, 1.5, 2], [5.5, 5.5, "rat", 11.5, 8.0, 2.6, 2.6, 2.8, 1.0, 2], [5.6, 5.6, "hushed", -4.0, -11.0, 2.5, 2.2, 3.2, 1.0, 2],
+		[6.2, 6.2, "rat", -8.0, -11.0, 3.4, 3.0, 2.8, 1.0, 2],
+		# (for the taps on the run)
+		[8.4, 8.4, "scribe", 15.0, -5.0, 2.4, 1.7, 4.4, 0.8, 0], [8.5, 8.5, "rat", 14.0, 8.0, 3.4, 2.8, 2.8, 0.8, 0], [9.3, 9.3, "rat", -15.6, 0.3, 3.6, 3.2, 2.8, 0.8, 0], [10.6, 10.6, "hushed", -13.6, 1.5, 3.1, 2.3, 3.2, 0.8, 0],
+		# (round his second)
+		[9.0, 10.8, "dredger", 14.0, -6.0, 2.7, 2.1, 3.6, 1.8, 2], [9.0, 11.6, "hushed", 14.6, -5.0, 3.1, 2.3, 3.4, 1.2, 2], [9.0, 11.4, "rat", 13.6, 8.5, 4.4, 3.2, 2.9, 1.2, 2], [9.0, 11.2, "hushed", 14.4, 7.6, 3.1, 2.3, 3.3, 1.2, 2],
+		[10.6, 10.6, "hushed", -11.5, -14.2, 3.1, 2.3, 3.2, 1.2, 2], [10.6, 10.6, "scribe", 1.0, -14.4, 2.9, 1.9, 4.2, 1.2, 2], [11.0, 11.0, "rat", 3.0, -14.3, 4.4, 3.2, 2.9, 1.2, 2], [11.2, 11.2, "hushed", -13.6, -1.6, 3.1, 2.3, 3.4, 1.2, 2],
+		[12.4, 12.4, "scribe", -1.0, 14.0, 3.2, 2.2, 3.6, 1.2, 2],
+		# (round the whole one, the last of them as it ends)
+		[14.0, 14.8, "dredger", 14.6, -5.0, 2.7, 2.1, 3.8, 1.8, 2], [14.0, 15.2, "hushed", 14.0, -6.0, 3.1, 2.3, 3.3, 1.3, 2], [14.0, 14.7, "scribe", 13.6, 8.2, 3.0, 1.9, 4.2, 1.3, 2], [14.0, 15.6, "rat", 14.0, 7.5, 4.4, 3.2, 3.0, 1.3, 2],
+		[14.0, 14.5, "scribe", 0.5, -14.9, 3.0, 1.9, 4.2, 1.3, 2], [14.0, 14.7, "hushed", 4.4, -14.8, 3.1, 2.3, 3.4, 1.3, 2], [14.0, 15.6, "hushed", 2.4, -15.0, 3.1, 2.3, 3.0, 1.3, 2], [14.0, 14.0, "hushed", -13.0, -14.8, 3.2, 2.3, 3.4, 1.3, 2],
+		[15.4, 15.4, "dredger", -15.4, 0.2, 2.9, 2.2, 3.8, 1.0, 2], [15.7, 15.7, "hushed", -14.4, 1.4, 3.1, 2.3, 3.4, 1.3, 2], [16.4, 16.4, "rat", -13.0, -3.0, 4.4, 3.2, 3.0, 1.3, 2], [16.8, 16.8, "hushed", -1.0, 14.4, 3.2, 2.3, 3.2, 1.3, 2],
+		# (this scribe is the last of all: he turns to us for him)
+		[17.2, 17.2, "scribe", 0.0, 15.2, 3.2, 2.4, 3.8, 0.7, 2], [17.8, 17.8, "rat", 1.0, -15.4, 4.6, 3.4, 3.0, 0.9, 2], [18.4, 18.4, "rat", 3.0, -14.9, 4.6, 3.4, 3.0, 0.9, 2]]
+	_due.sort_custom(func(a, b): return a[0] < b[0])
 	# SIX TAPS, on the move, at what comes from the right; the reload on the run, and its ring among those at his heels
 	tell.call("six taps and the reload")
-	_come_([["rat", -0.8, -3.2, 2.4, 2.6], ["hushed", 1.0, 2.6, 1.6, 3.4], ["rat", 2.6, 5.0, 2.6, 2.8], ["scribe", 3.8, -1.6, 1.2, 4.4], ["rat", 5.0, 1.0, 2.8, 2.6], ["hushed", 5.6, -4.6, 1.8, 3.2], ["hushed", 6.8, 3.8, 2.0, 3.0]], 0.8, 0)
 	# (one shot, a few steps, one shot: he never stands)
 	for q in [[-5.4, -2.4], [-7.0, -1.2], [-6.4, 1.2], [-7.0, 3.0], [-5.0, 4.4], [-3.4, 5.6]]:
 		await _runs(0.33, [_pt(q[0], q[1])])
 		await _runs(0.43, [], true)
-	_come_([["rat", -4.8, 7.6, 4.8, 1.7], ["rat", 0.2, 7.6, 4.8, 1.8]], 0.8, 0)
 	await _runs(1.4, [_pt(-1.0, 4.2), _pt(0.4, 1.0), _pt(-2.4, -1.4), _pt(-5.0, -1.6)])
 	# THE FAN, at the great one
 	tell.call("the Fan")
-	var great = _one_of("dredger", 3.4, -1.4, 3.6, 2.6, 3.4, 1)
 	await _runs(0.3, [_pt(-5.4, -0.4)])
-	await _fan_at(great)
-	_come_([["dredger", 4.6, -4.4, 3.0, 3.6], ["rat", 4.0, 4.2, 3.4, 2.8], ["rat", -5.8, 4.4, 3.4, 2.8], ["hushed", 6.0, 0.4, 2.6, 3.2], ["hushed", -5.6, -4.8, 2.6, 3.2]], 1.0, 2)
+	await _fan_at(_great)
 	await _runs(0.35, [_pt(-2.6, 0.8)])
 	# THE ROLL
 	tell.call("the roll")
@@ -589,23 +648,19 @@ func _fight(tell: Callable) -> void:
 	tell.call("the Dance, one second")
 	await _dances(1.3, [_pt(2.2, 0.4)], 0.4)
 	tell.call("taps on the run")
-	_come_([["scribe", 7.0, -3.0, 1.6, 4.4], ["hushed", 7.6, 1.6, 2.2, 3.4], ["rat", 5.6, 5.4, 3.0, 2.8], ["rat", -5.8, 3.0, 3.2, 2.8]], 0.8, 0)
 	for q in [[0.8, -1.8], [-1.0, -2.6], [-2.8, -1.0], [-3.2, 1.0]]:
 		await _runs(0.3, [_pt(q[0], q[1])])
 		await _runs(0.43, [], true)
 	# THE DANCE, two seconds
 	tell.call("the Dance, two seconds")
-	_come_([["dredger", 3.8, -4.2, 2.2, 3.6], ["rat", 4.8, 3.6, 3.0, 2.9], ["scribe", -1.0, 6.6, 1.8, 3.9], ["hushed", -7.0, 3.0, 2.2, 3.2], ["hushed", -5.6, -4.0, 2.2, 3.2], ["rat", 0.0, -5.8, 3.0, 2.9]], 1.3, 2)
 	await _runs(0.25, [_pt(-2.0, 1.4)])
 	await _dances(2.3, [_pt(-0.4, 2.0), _pt(2.4, 1.0), _pt(3.2, -1.0)], 0.4)
-	_come_([["dredger", 8.4, -2.6, 2.4, 3.8], ["dredger", -5.6, -3.4, 2.4, 3.8], ["scribe", 1.0, 7.2, 1.8, 4.2], ["scribe", -1.4, -6.8, 1.8, 4.2], ["hushed", -5.0, 4.8, 2.4, 3.4], ["hushed", 5.0, -6.0, 2.4, 3.3], ["hushed", 6.6, 4.6, 2.4, 3.4], ["rat", -7.6, 0.8, 3.2, 3.0], ["rat", 8.0, 1.0, 3.2, 3.0]], 1.5, 2)
 	await _runs(0.45, [_pt(1.0, -0.6)])
 	# THE DANCE, whole
 	tell.call("the Dance, whole")
 	await _dances(3.3, [_pt(-2.2, 0.4), _pt(-1.0, 2.6), _pt(2.0, 2.0), _pt(2.6, -0.6), _pt(0.4, -1.0)], 0.65)
 	# AND THE LAST OF THEM
 	tell.call("the last of them")
-	_come_([["hushed", 6.6, 0.2, 2.6, 3.0]], 0.8, 0)
 	await _runs(0.3, [_pt(-0.6, -0.4)])
 	await _runs(0.7, [], true)
 	_haste = 0.3
