@@ -1,6 +1,7 @@
 ## THE LOBSTER AND THE CRANE IN THE RUNNING GAME (`--only=pairsimple --newfights=1 --placesanew=all --shots=<ABS dir> --phone=1266x585 --touch=1`): floor 13, their yard (act2/pair/duet.gd).
 ##   `--what=moves [--pose=snap,shot] [--every=0.1] [--stands=1]`  each scene begun with the hero before it, and pictured every so often: <scene>_<ms>.png; he stands still (`--swipe=1.1`: taken by the
 ##                 claw he swipes so long after; `--finger=1`: with a true swipe on the glass)
+##   `--what=held`  he has you, seen from each of the eight sides, and you drop out: held_<n>_<side>.png, held_<n>_drops.png
 ##   `--what=stills [--washing=0]`  each of the eight moves as two pictures, its sign and its blow: still_<n>_<scene>_a.png, _b.png (`--washing=0`: the washing down, as after the first act)
 ##   `--what=halfway`  each move that strikes a place on the floor, once, at half its warning: half_<n>_<sign>.png
 ##   `--what=beside`  both animals, front, side and behind, beside the hero and the Stoker as he is painted: beside_<n>.png
@@ -42,6 +43,9 @@ func run(main, hero, d: String) -> void:
 		"moves":
 			await _enter()
 			await _moves()
+		"held":
+			await _enter()
+			await _held()
 		"stills":
 			await _enter()
 			await _stills()
@@ -240,6 +244,41 @@ func _moves() -> void:
 			h.unhurt = true
 		print("PAIRSIMPLE move %s: %.2f s, %d pictures; told %s" % [k, t, n, D.told.slice(-4)])
 		D.told = []
+
+
+## He has you, from each of the eight sides he may be seen from: held_<n>_<side>.png, all three as they stand in the game.
+func _held() -> void:
+	D.quiet = 99.0
+	for i in 8:
+		var way := Vector2.from_angle(i * PI / 4.0)
+		await _stage("wind", i > 0)
+		D.quiet = 99.0
+		sa.world = home + Vector2(0.4, 0.4) - way * 1.2
+		ql.world = sa.world + way * 6.2
+		h.world = sa.world + way * 2.6
+		h._place()
+		sa.face = way
+		ql.face = -way
+		D.at = "claw"
+		D._u = way
+		D._him = {"what": "held", "t": 0.0}
+		D._ph("lift")
+		var t := 0.0
+		while t < 0.95:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			h.unhurt = true
+		await _snap("held_%d_%s" % [i, ["front", "toward", "frontL", "sideL", "backL", "away", "back", "side"][i]])
+		# (and as he drops out of it, a tenth of a second after his swipe)
+		h.auto_roll = h.world + Vector2(1.6, -1.2)
+		while str(D._him.get("what", "")) == "held":
+			await M.get_tree().process_frame
+		await _secs(0.1)
+		await _snap("held_%d_drops" % i)
+		h.auto_roll = Vector2.INF
+		D._let_him_go()
+		D._over(99.0)
+	print("PAIRSIMPLE held from eight sides")
 
 
 # --- from anywhere ---------------------------------------------------------------------------------------------------------------------------------------------------

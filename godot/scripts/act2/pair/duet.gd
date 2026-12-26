@@ -196,6 +196,10 @@ func step(dt: float, h) -> void:
 		if at != "" and not ph in ["sky", "fall", "up", "fly", "crash"]:
 			_over(1.0)
 	_run(dt)
+	# (whoever hangs in his claw hangs on OUR side of it, from whichever side one looks: the one who holds is drawn first, by half a tile: the claw moves, and the hero's own place comes a
+	# picture later; and so as long as he falls or flies out of it. After `_run`, which sets every depth back)
+	if not _him.is_empty() and up(sa):
+		sa.h2.later = minf(0.0, (hero.world.x + hero.world.y) - (sa.world.x + sa.world.y) - 0.5)
 	_dulls()
 	_keeps_out(dt)
 	_air_shades()
@@ -2274,7 +2278,6 @@ func _step_him(dt: float) -> void:
 			var to_her: Vector2 = (ql.world - sa.world).normalized() if up(ql) else sa.face
 			hero.face = (to_her * 0.8 + Vector2(0.7071, 0.7071)).normalized()
 			hero.fling_pic = [Baked.WALK, fposmod(float(_him["t"]) * 2.1, 1.0)]
-			sa.h2.later = minf(0.0, (hero.world.x + hero.world.y) - (sa.world.x + sa.world.y) - 0.08)
 			_show_finger(L, gives)
 			return
 		"dropped", "flung":
@@ -2307,7 +2310,7 @@ func _show_finger(l: String, gives: float) -> void:
 		mgr.stands.add_child(_finger)
 	var f: Dictionary = sa.art.frame(sa.face.x, sa.face.y, "f_" + l, int(sa.h2.pic[1]))
 	var here := Iso.to_screen(sa.world.x, sa.world.y)
-	var y := Iso.to_screen(hero.world.x, hero.world.y).y + 1.5
+	var y := Iso.to_screen(hero.world.x, hero.world.y).y + 5.0
 	_finger.visible = true
 	_finger.texture = f["tex"]
 	_finger.scale = Vector2.ONE * float(f["scale"])
