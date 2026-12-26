@@ -246,6 +246,9 @@ func _film() -> void:
 	M.last_floor = 18
 	# (no lesson over the town: a test hero has none, guide.gd)
 	M.trial = 18
+	# (with `--portalrun=1`, where that is built: his next level is the one after those he has ended, and the portal in town says so)
+	if ResourceLoader.exists("res://scripts/portal_run.gd") and load("res://scripts/portal_run.gd").on():
+		load("res://scripts/portal_run.gd").deal(load("res://scripts/portal_run.gd").of(M), M.last_floor)
 	var ts = await _up({"warrior": 17, "ranger": 12, "mage": 9}, 9)
 	var from := Engine.get_frames_drawn()
 	print("TITLEALIVE film: begins at picture %d" % from)
