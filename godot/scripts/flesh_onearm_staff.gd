@@ -137,12 +137,20 @@ func _lets_go(m) -> void:
 
 
 func _run(m, dt: float, hero) -> void:
+	# (what he does next is chosen as a move of his ends, too: in his last act it is his last act that chooses)
+	var was := _third
+	_third = was or phase >= 3
+	_runs(m, dt, hero)
+	_third = was
+
+
+func _runs(m, dt: float, hero) -> void:
 	if act == null or not act["id"] in HIS:
 		# (what he has from his first act he does as he did it, and quicker)
 		var was := phase
 		if was >= 3:
 			phase = 1
-		super(m, dt * (QUICK if was >= 3 else 1.0), hero)
+		super._run(m, dt * (QUICK if was >= 3 else 1.0), hero)
 		if was >= 3 and phase == 1:
 			phase = was
 		return
@@ -206,6 +214,8 @@ var _last := ""
 ## (since when he has been on his way to him, to do what is next)
 var _going := -1.0
 
+## (each of the three once, before any of them comes again)
+var _bag: Array = []
 func _picks(d: float) -> void:
 	# (his claw between two of them, never twice, and only at one who is there)
 	if not _clawed and _chain >= 0 and d < 3.3 and _last != "swing":
@@ -213,10 +223,19 @@ func _picks(d: float) -> void:
 		next_ = ["swing"]
 		return
 	_clawed = false
-	var L: Array = range(CHAINS.size()).filter(func(i: int) -> bool: return i != _chain and CHAINS[i][0] != _last and _fits(CHAINS[i][0], d))
+	if _bag.is_empty():
+		_bag = range(CHAINS.size())
+	var can := func(i: int) -> bool: return CHAINS[i][0] != _last and _fits(CHAINS[i][0], d)
+	var L: Array = _bag.filter(can)
+	# (the first of all is the fire: it has just leapt up on his staff)
+	if _chain < 0 and 0 in L:
+		L = [0]
 	if L.is_empty():
-		L = [1 if _last != "skulls" else 2]
+		L = range(CHAINS.size()).filter(can)
+	if L.is_empty():
+		L = [1]
 	_chain = L[randi() % L.size()]
+	_bag.erase(_chain)
 	next_ = CHAINS[_chain].duplicate()
 
 
@@ -285,8 +304,9 @@ func _stands(m, hero) -> void:
 			return
 		if (wait > 0.5 or _clock - _going < 1.7) and _nearer(m, hero, to):
 			return
-		var L: Array = ["skulls", "ribs", "flame"].filter(func(i: String) -> bool: return i != _last and _fits(i, d))
-		next_ = [L[randi() % L.size()]]
+		_clawed = true
+		_picks(d)
+		_going = _clock
 		id = next_[0]
 		wait = _too_soon(id)
 	elif wait > 0.75 and d > 3.4 and _nearer(m, hero, to):
@@ -480,6 +500,9 @@ func _draws_fire(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> 
 		preload("res://scripts/boss_voices.gd").cry(m, "roar")
 		var q := _skull(m)
 		fx.burst(q[0], 90.0, 36.0, 0.8, -0.3, _ahead(), 1.0)
+	if A.has("held") and at.call(T0 + float(A["held"])):
+		# (longer than the sound of it is: another gust as he draws it on)
+		_less("flame", -5.0)
 	if t1 >= T0 and t1 < float(A["t2"]):
 		var q := _skull(m)
 		var d := _aim_of(A)
@@ -1138,7 +1161,7 @@ func fire_at(p: Vector2, z: float, of: Vector2, dt: float, big := false) -> void
 # --- how much of a blow reaches him -------------------------------------------------------------------------------------------------------------------------------------------------
 
 ## (in his last act; flat behind his own hand after a throw; caught on his knee after a swing; while his arm comes off, nothing)
-const COMES := {"goes": 0.142, "flat": 0.33, "caught": 0.21}
+const COMES := {"goes": 0.125, "flat": 0.29, "caught": 0.185}
 
 func _through(m, dmg: float, over_time: bool) -> float:
 	var id: String = "" if act == null else act["id"]
