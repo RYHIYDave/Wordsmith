@@ -316,13 +316,18 @@ const TURNS := {
 	"warlock": {"shadow": ["branded", "rollshadow"], "phantom": ["phantomstep"]},
 	"brawler": {"jump": ["vlightfeet", "vfirestarter"], "shoulder": ["rollshoulder"]},
 	"necromancer": {"swap": ["ncswap"]}, "assassin": {"dash": ["asthrough"], "gone": ["asshadow"]}, "cannoneer": {"cannonball": ["cnkick"], "barrel": ["cnleave"]},
-	"gladiator": {"sidestep": ["glside"]}, "cleric": {"rush": ["clpush"]}, "spellslinger": {"load": ["ssload"]},
+	"gladiator": {"sidestep": ["glside"], "sidestep_two": ["glside"]}, "cleric": {"rush": ["clpush"]}, "spellslinger": {"load": ["ssload"]},
 }
 func _turns(c: String) -> void:
 	for name in TURNS[c]:
 		if M._arg("turn") != "" and M._arg("turn") != name:
 			continue
 		await _hero(c, TURNS[c][name], false)
+		if name == "sidestep_two":
+			load("res://scripts/heroes/six_arms.gd")._as(M.loot.gear["mainhand"], "Twin Swords")
+			M.loot.derive()
+			h.dress(M.loot.gear["mainhand"])
+			await _run(0.2)
 		h.unhurt = true
 		var spot: Vector2 = h.world
 		for w in (["across", "down"] if M._arg("ways") == "" else M._arg("ways").split(",")):
