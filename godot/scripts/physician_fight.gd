@@ -52,35 +52,56 @@ static func ink(juice: String) -> String:
 	return "res://assets/monsters/%s_ink%s.png" % [DRAWN, "" if juice == "" else "_" + juice]
 
 
-## HIS COLOURS LOOKED UP, AND THE LAMP ON HIM: one warm edge on his hat, his beak and his shoulders, on the side the lamp hangs (`way`, from him to it),
-## `lamp` strong; under `foot` less `high` (screen up from his floor point) none.
+## HIS COLOURS LOOKED UP, AND THE TWO LIGHTS ON HIM: what is in his glass; and the lamp: a warm edge on his hat, his beak and his shoulders, on the side it
+## hangs (`way`, from him to it), `lamp` strong; `foot` his floor point, `high` how tall he is in this move (screen up). No line is drawn round him.
 const LIT := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec2 way = vec2(0.7, -0.7);
 uniform float lamp = 0.0;
 uniform float foot = 0.0;
 uniform float high = 44.0;
-uniform float cold = 0.85;
+// (what is in his glass: where it is, how far it reaches; its colour; how strong)
+uniform vec3 glass = vec3(0.0, 0.0, 1.0);
+uniform vec3 glass_hot = vec3(0.75, 0.9, 0.51);
+uniform float glass_k = 0.0;
 bool none(sampler2D t, vec2 at) { return texelFetch(ink, ivec2(int(texture(t, at).r * 255.0 + 0.5), 0), 0).a < 0.5; }
 void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
-	c.rgb = min(c.rgb * 1.16 + 0.015, vec3(1.0));
-	if (lamp > 0.0 && c.a > 0.5 && world.y < foot - high) {
+	c.rgb = min(c.rgb * 1.2 + 0.012, vec3(1.0));
+	// WHAT IS IN THE GLASS ON HIM: his near side, his beak, the brim: strongest close by, and along every edge that is turned to it; none on what is far or
+	// turned away; in five hard steps
+	if (glass_k > 0.0 && c.a > 0.5) {
+		vec2 g = glass.xy - world;
+		float r = length(g) / glass.z;
+		vec2 d = normalize(g + vec2(0.01)) * TEXTURE_PIXEL_SIZE;
+		float e = none(TEXTURE, UV + d * 1.4) ? 1.0 : (none(TEXTURE, UV + d * 3.2) ? 0.7 : 0.0);
+		float f = clamp(1.1 - r, 0.0, 1.0) * 0.55 + e * clamp(1.5 - r, 0.0, 1.0) * 0.8;
+		// (what is bright by itself, the glass and what is in it, his beak, keeps its own colour)
+		f *= 1.0 - 0.85 * smoothstep(0.62, 0.92, max(c.r, max(c.g, c.b)));
+		f = min(0.9, floor(f * 5.0) / 5.0 * glass_k) * step(0.2, r);
+		c.rgb = c.rgb * (1.0 - 0.6 * f) + f * glass_hot * (0.12 + 0.8 * max(c.r, max(c.g, c.b)));
+	}
+	// THE LAMP OVER HIM falls on what is turned up to it: how much of him stands between a dot and the lamp says how much is left of it, in four hard steps; it makes
+	// his own colours brighter (the lining mint, the coat violet, the beak bone), and only the very edge is the lamp's own gold
+	if (lamp > 0.0 && c.a > 0.5) {
 		vec2 d = way * TEXTURE_PIXEL_SIZE;
-		float k = none(TEXTURE, UV + d * 1.2) ? 0.95 : (none(TEXTURE, UV + d * 2.4) ? 0.85 : (none(TEXTURE, UV + d * 3.6) ? 0.45 : 0.0));
-		c.rgb = mix(c.rgb, k > 0.9 ? vec3(1.0, 0.72, 0.34) : vec3(1.0, 0.86, 0.55), k * lamp);
+		float open = 0.0;
+		for (int i = 0; i < 4; i++) open += none(TEXTURE, UV + d * (1.2 + 4.0 * float(i))) ? 0.25 : 0.0;
+		float high_up = clamp((foot - world.y) / high, 0.0, 1.0);
+		float k = floor(min(1.0, open * 0.75 + high_up * 0.35) * 4.0 + 0.5) / 4.0 * lamp;
+		// (never burnt white: what is brighter than can be shown keeps its own hue)
+		c.rgb *= vec3(1.0) + k * vec3(0.95, 0.8, 0.5);
+		c.rgb /= max(1.0, max(c.r, max(c.g, c.b)));
+		if (none(TEXTURE, UV + d * 1.2) && world.y < foot - high * 0.4) c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.5) * (0.35 + 0.65 * max(c.r, max(c.g, c.b))), 0.55 * lamp);
 	}
-	// (and one cold edge of his own on the other side, wherever he stands: the light of the glass)
-	if (cold > 0.0 && c.a > 0.5) {
-		vec2 e = vec2(-sign(way.x + 0.001) * 0.92, -0.38) * TEXTURE_PIXEL_SIZE;
-		float k = none(TEXTURE, UV + e * 1.2) ? 1.0 : (none(TEXTURE, UV + e * 2.4) ? 0.6 : 0.0);
-		c.rgb = mix(c.rgb, vec3(0.56, 0.78, 0.94), k * cold);
-	}
-	c.rgb *= mix(vec3(1.0), 1.0 / max(tint.rgb, vec3(0.3)), 0.6);
-	c *= tint;
+	// (the hall's light on him counts by half, and never burns him out: he keeps his own colours)
+	vec3 T = min(tint.rgb, vec3(1.45));
+	c.rgb *= mix(vec3(1.0), 1.0 / max(T, vec3(0.3)), 0.6) * T;
+	c.rgb /= max(1.0, max(c.r, max(c.g, c.b)));
+	c.a *= tint.a;
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
