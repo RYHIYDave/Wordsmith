@@ -1,0 +1,23 @@
+## HER HALL, EMPTY, for her drawn fight (tools/gqueen_fight_drawn.py): nobody in it, no buttons. Run as check_gallery.gd's `--part=empty`.
+extends RefCounted
+const AT := [Vector2(143.6, 45.6), Vector2(139.6, 45.6), Vector2(143.6, 41.6), Vector2(147.6, 45.6)]
+func run(M, hero, dir: String) -> void:
+	M._monsters.set_process(false)
+	for m in M._monsters.list:
+		if is_instance_valid(m):
+			m.visible = false
+			m.set_process(false)
+	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	for i in AT.size():
+		# (his shade and his signs follow him only while he is seen)
+		hero.visible = true
+		hero.world = AT[i]
+		hero._place()
+		await M._wait(1.6)
+		hero.visible = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/hall%d.png" % [dir, i])
+		var q: Vector2 = M.get_viewport().get_canvas_transform() * hero.global_position
+		print("EMPTY %d hero at %s" % [i, q])

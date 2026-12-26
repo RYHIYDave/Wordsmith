@@ -171,9 +171,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_way.position = Iso.to_screen(float(main.map.waypoint["x"]) + 0.5, float(main.map.waypoint["y"]) + 0.5) if main.map.get("waypoint") is Dictionary else Vector2.INF
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
-	var two: Array = _open(HERE + "shadows.solid")
+	# (the lobster and the crane, where they are the ones who wait there: tools/pair_shadows.ts)
+	var whose := HERE + ("shadows_simple.solid" if preload("res://scripts/pair_anew.gd").PAIR_ANEW else "shadows.solid")
+	var two: Array = _open(whose)
 	_figs = two[0]["figures"]
-	var outlines := ImageTexture.create_from_image(_numbers(HERE + "shadows.solid", two[1], two[0]["at"]))
+	var outlines := ImageTexture.create_from_image(_numbers(whose, two[1], two[0]["at"]))
 	if _last >= 0:
 		# (the last sheet's shadow over the lane, till it is torn away)
 		var q: Dictionary = _lines[_last]
@@ -268,6 +270,29 @@ func under_cloud(at: Vector2) -> bool:
 ## (the low sun lays a figure's breadth straight across the screen)
 func _breadth_at(_w: Vector2, _f: Vector2) -> Vector2:
 	return Vector2(1.0, 0.0)
+
+
+## THE LOBSTER AND THE CRANE throw a pale shade and a short one, not half as dark as the others' nor two thirds as long, and in their yard the hero does so too: the one dark shade on its floor is the
+## one that says where something comes down out of the sky (act2/pair/duet.gd, which lays a soft oval under each).
+const THEIRS := {"long": 0.62, "dark": 0.44}
+var _long := 1.0
+
+
+func _fall_at(_w: Vector2) -> Vector2:
+	return FALL * _long
+
+
+func _light_one(m, dt: float, seen: Dictionary) -> void:
+	var k := 0.0
+	if m != hero:
+		k = 1.0 if m.get("h2") != null and m.h2.get("duet") != null else 0.0
+	elif preload("res://scripts/pair_anew.gd").PAIR_ANEW:
+		k = 1.0 - smoothstep(0.0, 2.0, ((hero.world - YARD).abs() - Vector2(YARD_HALF, YARD_HALF)).max(Vector2.ZERO).length())
+	_long = lerpf(1.0, float(THEIRS["long"]), k)
+	super._light_one(m, dt, seen)
+	_long = 1.0
+	if k > 0.0 and _shades.has(m.get_instance_id()):
+		(_shades[m.get_instance_id()][1] as Sprite2D).self_modulate.g = lerpf(1.0, float(THEIRS["dark"]), k)
 
 
 ## (the corn's wave is the same dots, a tone or two lighter: in the ground's picture and in what stands)

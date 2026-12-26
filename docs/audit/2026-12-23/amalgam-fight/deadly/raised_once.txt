@@ -1,0 +1,31 @@
+middling: fell in 0 of 12 fights, most in one 0; blows 2, average 17%, biggest 21% (at the top of its roll 24%)
+   brawler 0 won 55 s falls 0 flasks 2
+   brawler 1 won 31 s falls 0 flasks 0
+   mage 0 won 27 s falls 0 flasks 0
+   mage 1 won 25 s falls 0 flasks 0
+   ranger 0 won 40 s falls 0 flasks 0
+   ranger 1 won 29 s falls 0 flasks 0
+   tinkerer 0 won 58 s falls 0 flasks 0
+   tinkerer 1 won 50 s falls 0 flasks 0
+   warlock 0 won 33 s falls 0 flasks 0
+   warlock 1 won 37 s falls 0 flasks 0
+   warrior 0 won 35 s falls 0 flasks 0
+   warrior 1 won 30 s falls 0 flasks 0
+   devour: 2 blows, average 17%, biggest 21%
+never: fell in 0 of 12 fights, most in one 0; blows 20, average 21%, biggest 29% (at the top of its roll 37%)
+   brawler 0 won 40 s falls 0 flasks 1
+   brawler 1 won 29 s falls 0 flasks 0
+   mage 0 won 33 s falls 0 flasks 0
+   mage 1 won 27 s falls 0 flasks 0
+   ranger 0 won 28 s falls 0 flasks 0
+   ranger 1 won 34 s falls 0 flasks 0
+   tinkerer 0 won 44 s falls 0 flasks 0
+   tinkerer 1 won 59 s falls 0 flasks 0
+   warlock 0 won 31 s falls 0 flasks 0
+   warlock 1 won 29 s falls 0 flasks 0
+   warrior 0 won 30 s falls 0 flasks 0
+   warrior 1 won 36 s falls 0 flasks 0
+   devour: 13 blows, average 23%, biggest 29%
+   fan: 7 blows, average 18%, biggest 24%
+least warning: {'devour': 1.18, 'fan': 1.29, 'floorArms': 1.23}
+least time from the end of it to his next move: {'burst': 0.0, 'devour': 0.0, 'fan': 0.0, 'floorArms': 0.0, 'rain': 0.0}

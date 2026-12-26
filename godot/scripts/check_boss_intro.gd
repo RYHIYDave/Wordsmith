@@ -787,7 +787,7 @@ func _pass(kind: String, on: bool, tag0 := "") -> void:
 		_handed_on = int(S.get("handed", 0))
 		_line(not S.is_empty() and int(S["after"]) == 0 and fl == 0, "ON: nothing of his entrance left on the floor: swept %s (%.2f s of %.2f), %d marks of its own handed to the stage %s, %d on the floor as it ended, %d after; on the floor now, the entrance's marks: %d" % [S.get("why", "never"), float(S.get("t", -1.0)), float(S.get("long", -1.0)), int(S.get("handed", 0)), S.get("kinds", []), int(S.get("before", 0)), int(S.get("after", 0)), fl])
 	var none: bool = on and bool(Cine.spec_of(kind).get("no_line", false))
-	_line(int(W["said"]) == (1 if not none and not load("res://scripts/doors.gd").LINES.get(kind, []).is_empty() else 0), "%s: his line said %s (%d), \"%s\"" % [tag, "never, being `no_line`" if none else "once", W["said"], boss._said])
+	_line(int(W["said"]) == (1 if not none and not load("res://scripts/doors.gd").lines_of(kind).is_empty() else 0), "%s: his line said %s (%d), \"%s\"" % [tag, "never, being `no_line`" if none else "once", W["said"], boss._said])
 	# the fight begins
 	var at0: Vector2 = boss.world
 	var A := {"acted": false, "t": -1.0, "free": -1.0, "hit": -1.0, "life": h.life + h.barrier, "apart": h.world.distance_to(boss.world), "hero_at": h.world, "boss_at": boss.world}

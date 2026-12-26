@@ -1,0 +1,20 @@
+tap1: clear
+tap2: clear
+tap3: clear
+hold: clear
+roll: wrench in head 0.8 at 8; right forearm in thigh 1.0 at 4.5
+big_in: clear
+big_1: clear
+big_to2: clear
+big_2: clear
+big_to3: clear
+big_3: clear
+big_walk: clear
+big_walk_2: clear
+big_walk_3: clear
+big_go: right foot slides 0.4 at 7.5
+big_end: clear
+struck_f: clear
+struck_b: clear
+fall: legs crossing 1.1 at 6
+TINKMOVES looked through: 4 to look at

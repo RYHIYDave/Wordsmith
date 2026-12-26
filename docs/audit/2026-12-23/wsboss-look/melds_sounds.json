@@ -1,0 +1,1210 @@
+[
+{
+"t": 0.17,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 0.991,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 0.2,
+"name": "wsn_boar_rush",
+"file": "troll_aggro_4.mp3",
+"pitch": 0.745,
+"db": -4.0,
+"who": "the boar sets off"
+},
+{
+"t": 0.23,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.027,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 0.5,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 0.5,
+"name": "wsn_boar_falls",
+"file": "golem_boulder_2.mp3",
+"pitch": 0.974,
+"db": 1.0,
+"who": "the boar falls"
+},
+{
+"t": 0.5,
+"name": "fall_1",
+"file": "fall_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 0.77,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.975,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 1.03,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.98,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 1.3,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.996,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 1.57,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.009,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 1.83,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.015,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 2.1,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.007,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 2.37,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.038,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 2.63,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.028,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 2.9,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.01,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 3.17,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.995,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 3.3,
+"name": "wsn_lands",
+"file": "explode_2.mp3",
+"pitch": 0.596,
+"db": 0.0,
+"who": "he comes down on his feet, his staff into the ground"
+},
+{
+"t": 3.43,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.982,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 3.7,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.008,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 3.87,
+"name": "rise_2",
+"file": "rise_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 3.97,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.039,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 4.23,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.97,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 4.5,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.993,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 4.77,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.025,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 5.03,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.006,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 5.3,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.031,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 5.57,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 0.991,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 5.9,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 5.9,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.978,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 5.97,
+"name": "eruption_2",
+"file": "eruption_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 5.97,
+"name": "wsn_call_meld",
+"file": "rift_open_1.mp3",
+"pitch": 0.885,
+"db": -5.0,
+"who": "two words are called, his and his shade's"
+},
+{
+"t": 6.67,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 6.67,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.971,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 8.03,
+"name": "wsn_meet",
+"file": "meld_implode_1.mp3",
+"pitch": 0.823,
+"db": -4.0,
+"who": "the two words meet"
+},
+{
+"t": 8.27,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.99,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 8.27,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.997,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 8.27,
+"name": "wsn_meld_down",
+"file": "explode_2.mp3",
+"pitch": 0.656,
+"db": 0.0,
+"who": "the meld is struck into the ground"
+},
+{
+"t": 8.57,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 1.0,
+"db": -4.0,
+"who": "the hero, or the game: dodge"
+},
+{
+"t": 8.57,
+"name": "lunge",
+"file": "lunge_1.mp3",
+"pitch": 0.974,
+"db": -6.0,
+"who": "the hero, or the game: lunge"
+},
+{
+"t": 8.9,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 0.961,
+"db": -4.0,
+"who": "the hero, or the game: slam"
+},
+{
+"t": 8.9,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.001,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 8.93,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.993,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 9.0,
+"name": "wsn_eruption",
+"file": "furnace_out_2.mp3",
+"pitch": 0.81,
+"db": -3.0,
+"who": "Eruption: its own sound"
+},
+{
+"t": 9.3,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.005,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 9.3,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.975,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 9.73,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.002,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 9.97,
+"name": "wsn_eruption",
+"file": "furnace_out_2.mp3",
+"pitch": 0.784,
+"db": -3.0,
+"who": "Eruption: its own sound"
+},
+{
+"t": 10.13,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.025,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 10.43,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.023,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 10.43,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 10.7,
+"name": "wsn_eruption",
+"file": "furnace_out_2.mp3",
+"pitch": 0.773,
+"db": -3.0,
+"who": "Eruption: its own sound"
+},
+{
+"t": 11.2,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.016,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 11.2,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.006,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 11.77,
+"name": "contagion_2",
+"file": "contagion_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 11.77,
+"name": "wsn_call_meld",
+"file": "rift_open_1.mp3",
+"pitch": 0.934,
+"db": -5.0,
+"who": "two words are called, his and his shade's"
+},
+{
+"t": 11.97,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.008,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 11.97,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.032,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 12.73,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.99,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 12.73,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.029,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 13.87,
+"name": "wsn_meet",
+"file": "meld_implode_1.mp3",
+"pitch": 0.773,
+"db": -4.0,
+"who": "the two words meet"
+},
+{
+"t": 14.1,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.006,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 14.1,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.015,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 14.1,
+"name": "wsn_meld_down",
+"file": "explode_2.mp3",
+"pitch": 0.651,
+"db": 0.0,
+"who": "the meld is struck into the ground"
+},
+{
+"t": 14.73,
+"name": "wsn_contagion",
+"file": "ledge_crumble_2.mp3",
+"pitch": 0.617,
+"db": -5.0,
+"who": "Contagion: its own sound"
+},
+{
+"t": 14.87,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.02,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 14.87,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.999,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 15.63,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 15.63,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.992,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 15.8,
+"name": "wsn_contagion",
+"file": "ledge_crumble_2.mp3",
+"pitch": 0.642,
+"db": -5.0,
+"who": "Contagion: its own sound"
+},
+{
+"t": 16.4,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.975,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 16.4,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.987,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 17.17,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.024,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 17.17,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.979,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 17.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.974,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 17.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.024,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 18.7,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.028,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 18.7,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.023,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 19.47,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.99,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 19.47,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.97,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 20.23,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.983,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 20.23,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.027,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 21.0,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 21.0,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.0,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 21.43,
+"name": "scald_2",
+"file": "scald_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 21.43,
+"name": "wsn_call_meld",
+"file": "rift_open_1.mp3",
+"pitch": 0.873,
+"db": -5.0,
+"who": "two words are called, his and his shade's"
+},
+{
+"t": 21.47,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.003,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 21.73,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.039,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 22.0,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 1.017,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 22.47,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.991,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 22.47,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.026,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 23.23,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 0.964,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 23.23,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.981,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 23.23,
+"name": "wsn_break",
+"file": "colossus_burst_1.mp3",
+"pitch": 0.733,
+"db": 0.0,
+"who": "the meld goes off in his own hands"
+},
+{
+"t": 23.53,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.01,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 23.8,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.029,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 24.17,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.964,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 24.17,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 0.984,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 24.17,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.965,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 24.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.964,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 24.93,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.037,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 25.7,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.962,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 25.7,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.999,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 26.13,
+"name": "avalanche_1",
+"file": "avalanche_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 26.13,
+"name": "wsn_call_meld",
+"file": "rift_open_1.mp3",
+"pitch": 0.909,
+"db": -5.0,
+"who": "two words are called, his and his shade's"
+},
+{
+"t": 26.47,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.975,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 26.47,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.99,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 27.67,
+"name": "wsn_meet",
+"file": "meld_implode_1.mp3",
+"pitch": 0.826,
+"db": -4.0,
+"who": "the two words meet"
+},
+{
+"t": 27.87,
+"name": "wsn_meld_down",
+"file": "explode_2.mp3",
+"pitch": 0.655,
+"db": 0.0,
+"who": "the meld is struck into the ground"
+},
+{
+"t": 27.93,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.017,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 27.93,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 0.967,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 28.3,
+"name": "wsn_avalanche",
+"file": "golem_boulder_2.mp3",
+"pitch": 0.776,
+"db": 0.0,
+"who": "Avalanche: its own sound"
+},
+{
+"t": 28.5,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 0.985,
+"db": -4.0,
+"who": "the hero, or the game: dodge"
+},
+{
+"t": 28.5,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.024,
+"db": -6.0,
+"who": "the hero, or the game: lunge"
+},
+{
+"t": 28.93,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.012,
+"db": -4.0,
+"who": "the hero, or the game: slam"
+},
+{
+"t": 28.97,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.989,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 33.33,
+"name": "wildfire_2",
+"file": "wildfire_2.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 33.33,
+"name": "wsn_call_meld",
+"file": "rift_open_1.mp3",
+"pitch": 0.906,
+"db": -5.0,
+"who": "two words are called, his and his shade's"
+},
+{
+"t": 33.37,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 0.962,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 33.63,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.033,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 33.9,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.026,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 34.17,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"pitch": 1.009,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 35.37,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.969,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 35.37,
+"name": "wsn_meet",
+"file": "meld_implode_1.mp3",
+"pitch": 0.772,
+"db": -4.0,
+"who": "the two words meet"
+},
+{
+"t": 35.6,
+"name": "wsn_meld_down",
+"file": "explode_2.mp3",
+"pitch": 0.652,
+"db": 0.0,
+"who": "the meld is struck into the ground"
+},
+{
+"t": 35.7,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.032,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 35.7,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.004,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 35.93,
+"name": "dodge",
+"file": "dodge_2.mp3",
+"pitch": 0.972,
+"db": -4.0,
+"who": "the hero, or the game: dodge"
+},
+{
+"t": 35.93,
+"name": "lunge",
+"file": "lunge_2.mp3",
+"pitch": 1.038,
+"db": -6.0,
+"who": "the hero, or the game: lunge"
+},
+{
+"t": 36.23,
+"name": "wsn_wildfire",
+"file": "furnace_out_2.mp3",
+"pitch": 0.695,
+"db": -7.0,
+"who": "Wildfire: its own sound"
+},
+{
+"t": 36.27,
+"name": "slam",
+"file": "slam_2.mp3",
+"pitch": 1.038,
+"db": -4.0,
+"who": "the hero, or the game: slam"
+},
+{
+"t": 36.5,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"pitch": 1.034,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 36.9,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.025,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 36.9,
+"name": "hit",
+"file": "hit_2.mp3",
+"pitch": 1.005,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 37.67,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.0,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 37.67,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 1.014,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 37.67,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 1.039,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 38.43,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.028,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 38.43,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.993,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 39.2,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.987,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 39.2,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.996,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 39.9,
+"name": "wsn_wildfire_whole",
+"file": "cannon_2.mp3",
+"pitch": 0.69,
+"db": 1.0,
+"who": "Wildfire: the whole web goes up"
+},
+{
+"t": 39.97,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 39.97,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.972,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 40.57,
+"name": "wsn_turned",
+"file": "troll_hurt_2.mp3",
+"pitch": 0.61,
+"db": 0.0,
+"who": "his own word has him: the boar cries"
+},
+{
+"t": 40.7,
+"name": "death_1",
+"file": "death_1.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "he speaks"
+},
+{
+"t": 40.73,
+"name": "swing",
+"file": "swing_2.mp3",
+"pitch": 1.04,
+"db": -6.0,
+"who": "the hero: his sword"
+},
+{
+"t": 40.73,
+"name": "hit",
+"file": "hit_1.mp3",
+"pitch": 0.964,
+"db": -4.0,
+"who": "the hero: his sword"
+},
+{
+"t": 40.97,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"pitch": 0.969,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 41.23,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"pitch": 1.003,
+"db": -8.0,
+"who": "the hero: his steps"
+},
+{
+"t": 41.93,
+"name": "wsn_falls_in",
+"file": "rift_close_1.mp3",
+"pitch": 0.827,
+"db": 0.0,
+"who": "his end: he falls in on himself"
+},
+{
+"t": 42.0,
+"name": "wsn_gone",
+"file": "explode_1.mp3",
+"pitch": 0.519,
+"db": 1.0,
+"who": "his end: the last of him"
+}
+]

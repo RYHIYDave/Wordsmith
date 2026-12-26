@@ -1,0 +1,63 @@
+diff --git a/godot/scripts/act1/chief_anew_fight.gd b/godot/scripts/act1/chief_anew_fight.gd
+index f7876312a..4d92d47be 100644
+--- a/godot/scripts/act1/chief_anew_fight.gd
++++ b/godot/scripts/act1/chief_anew_fight.gd
+@@ -123,6 +123,16 @@ func _init(boss, rules) -> void:
+ 	over.z_index = 49
+ 	look.stands.add_child(over)
+ 	var map = m.mgr.map
++	# (THE PINEWOOD ANEW, pinewood_anew.gd: the place says itself what stands in his camp)
++	if look.get("anew") != null and look.anew.has_method("camp_pieces"):
++		var c: Dictionary = look.anew.camp_pieces()
++		for q in c["pieces"]:
++			var w: Vector2 = q["at"]
++			pieces.append({"node": q["node"], "kind": "wood", "at": w, "tiles": [floori(w.y) * map.w + floori(w.x)], "wide": q["what"] != "palisade", "place": look.anew, "mover": q["mover"]})
++		edge = c["edge"]
++		if not c["fire"].is_empty():
++			fire = c["fire"]
++		return
+ 	for n in look.stands.get_children():
+ 		if not (n is Sprite2D) or n.texture == null or not n.region_enabled:
+ 			continue
+@@ -199,10 +209,11 @@ func _whole_fire() -> void:
+ 		return
+ 	var q: Sprite2D = fire["like"]
+ 	q.visible = on
+-	n.self_modulate.a = 0.0 if on else 1.0
++	n.self_modulate.a = 1.0
+ 	if on:
+-		for k in ["texture", "region_enabled", "region_rect", "centered", "offset", "position", "scale", "texture_filter", "flip_h"]:
++		for k in ["texture", "material", "self_modulate", "region_enabled", "region_rect", "centered", "offset", "position", "scale", "texture_filter", "flip_h"]:
+ 			q.set(k, n.get(k))
++	n.self_modulate.a = 0.0 if on else 1.0
+ 
+ 
+ func _turn_order() -> void:
+@@ -517,10 +528,13 @@ func _down(q: Dictionary) -> void:
+ 	pieces.erase(q)
+ 	for i in q["tiles"]:
+ 		m.mgr.map.walk[i] = 1
+-	if is_instance_valid(q["node"]):
+-		q["node"].visible = false
+-		q["node"].set_meta("down", true)
+-	scars.append({"kind": "planks" if q["wide"] else "sticks", "a": q["at"], "b": q["at"], "w": 1.0})
++	if q.has("place"):
++		q["place"].camp_down(q["mover"])
++	else:
++		if is_instance_valid(q["node"]):
++			q["node"].visible = false
++			q["node"].set_meta("down", true)
++		scars.append({"kind": "planks" if q["wide"] else "sticks", "a": q["at"], "b": q["at"], "w": 1.0})
+ 	burst("planks" if q["wide"] else "sticks", q["at"])
+ 	say(m, "chief_wood_breaks")
+ 	if ground != null:
+@@ -614,6 +628,9 @@ func _uproot(dt: float, hero) -> void:
+ 		s["of"]["gone"] = true
+ 		if is_instance_valid(s["node"]):
+ 			s["node"].visible = false
++			if s["of"].has("mover"):
++				m.mgr.perils.look.anew.camp_down(s["of"]["mover"])
++				s["node"].visible = false
+ 		scars.append({"kind": "hole", "a": s["tree"] - m.face * 0.35, "b": s["tree"], "w": 1.0})
+ 		ground.queue_redraw()
+ 		burst("torn", s["tree"] - m.face * 0.4)

@@ -1,0 +1,16 @@
+You are a helper on Wordsmith, a phone action RPG in Godot 4.7.2 (`godot/`). READ docs/audit/2026-12-23/HELPERS.md FIRST, whole. Then the message of your base commit (dc004fefc, "CANYON: THE FLOOR"), docs/audit/2026-12-23/canyon/floor/floor.png and over.png, and src/art/ and tools/godot_canyon.ts by which the floor is made. START THE IMPORT AT ONCE, in the background.
+
+YOUR JOB: the slot canyon (the desert's second floor: sunbeams in a narrow red gorge, and a hall at its end where the sun goes out, it rains and the flood comes) is built and is beautiful. Today it has ONE way through. The game deals each floor in one of several layings, a different one each visit (layouts.json, godot/scripts/new_floor.gd; the dunes have three: git show origin/art/desert-dunes:docs/... and its last commits). Give the canyon TWO MORE.
+
+1. TWO NEW LAYINGS, canyon_n1 and canyon_n2: other walks, not the same rooms in another order. Each needs one place of its own that a player will remember:
+   - canyon_n1, "the dry falls": the bed goes down in three steps; at each the way narrows and he drops over a lip of stone worn smooth, no way back; below each a round basin with a ring of old green water that holds one beam of light. If the game's ground cannot fall, paint the fall and let the floor stay level, as the game does elsewhere (look how the gorge of floor 8 does it).
+   - canyon_n2, "the arches": the walls meet overhead in three natural arches; under them it is nearly night, and beyond each lies a yard full of sun; the third yard has fallen blocks to fight round. The arch goes clear over the hero as the game's roofs and trees do.
+   Every laying: about as long as the first (its hero took 245 s straight through; five to seven minutes for a player who takes everything), two or three rings to lead a horde round, two side slots with a chest each, 8 to 10 chests in all, 28 to 34 packs in the same mix, the bats between the beams, the pack that puts out the light, the gusts and the trickle towards the hall, and THE SAME HALL at the end, untouched, at land.json "hall" (another helper builds the flood spirit into it).
+2. MENDS, in all three: the small teeth along the lower part of some folds; the one runnel at the hall's mouth that is too fat; the tops of the next row's walls that glow behind the buttons (nothing in the picture's lowest fifth may be brighter than the path); the glare's edge at the start, a clean curve today, broken like light on rough stone.
+3. In the hall the hero comes from the door's fight: give him the breath the game gives before a boss: a pause without monsters, and whatever the other floors do there (flasks, the waypoint home).
+
+FILM: docs/audit/2026-12-23/canyon/layings.mp4, 40 to 60 s with sound at the phone's size (1266 x 584): the two new walks, their two places, a horde in each. The stand-in monsters may stay. And one sheet: each laying whole from above beside a still of its own place (layings.png).
+CHECKS: --canyon=rules on all three; tests/canyon_slot.test.ts; the switch off; memory (15 MB of blocks today, keep it so); disk.
+The report's first line: "CANYON: THREE LAYINGS". With it: the files by path, and what is weak or not checked.
+
+RULES: only your own branch, art/desert-canyon-2. No paid generation of any kind. If something fails twice, stop and say so. Nothing about the owner goes into the repository.

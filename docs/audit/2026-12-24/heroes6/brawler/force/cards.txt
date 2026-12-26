@@ -1,0 +1,201 @@
+
+THE FORCE CARD: the Brawler's new big_end
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 9 (the frame the strike sets off from); CONTACT is frame 11; the move ends at frame 48
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR        1.5           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                4.5  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       2.21           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       1.33           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR        0.9           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.18  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       4.55           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.55           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 37  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.53 of its height behind his chest (away from the target); it is held at TOP 3 frames; in the strike the chest goes 0.58 toward the target; the wind-up is 9 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new big_end: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the Brawler's new cross
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 12 (the frame the strike sets off from); CONTACT is frame 14; the move ends at frame 28
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR        1.5           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                  6  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       1.66           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.95           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.72           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.11  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       0.04           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.22           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 14  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.05 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes 0.68 toward the target; the wind-up is 12 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new cross: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the Brawler's new hook
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 13 (the frame the strike sets off from); CONTACT is frame 15; the move ends at frame 32
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       0.75           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                6.5  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  1  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       1.42           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.83           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.21           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.11  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       2.63           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.61           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 17  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.41 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes 0.19 toward the target; the wind-up is 13 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new hook: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the Brawler's new jab
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 11 (the frame the strike sets off from); CONTACT is frame 12; the move ends at frame 28
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       0.96           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                 11  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  1  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR        1.7           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR        1.7           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.69           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.11  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          1           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       0.03           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.17           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 16  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.28 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes 0.64 toward the target; the wind-up is 11 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new jab: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the Brawler's new push
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 1; TOP is frame 15 (the frame the strike sets off from); CONTACT is frame 17; the move ends at frame 44
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       0.51           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                  7  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  1  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       1.31           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.83           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.27           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.11  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       0.09           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.28           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 27  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.55 of its height behind his chest (away from the target); it is held at TOP 2 frames; in the strike the chest goes -0.18 toward the target; the wind-up is 14 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new push: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the Brawler's new roundkick
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 2; TOP is frame 14 (the frame the strike sets off from); CONTACT is frame 16; the move ends at frame 36
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       0.75           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                  6  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       0.96           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.57           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.49           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.11  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       0.16           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.24           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 20  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.14 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes -0.22 toward the target; the wind-up is 12 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new roundkick: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the Brawler's new spinkick
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 5; TOP is frame 14 (the frame the strike sets off from); CONTACT is frame 16; the move ends at frame 50
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       1.39           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                4.5  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       1.53           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       0.97           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.77           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.11  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR         12           buried: frames the weapon stays where it landed (within a tenth of its height)
+  SETS THE BAR       0.14           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 34  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is -0.06 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.72 toward the target; the wind-up is 9 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new spinkick: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+THE FORCE CARD: the Brawler's new uppercut
+class NEW (thrust); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 27.3; the struck one 35; read in the view: facing the right of the screen, due east (his side `side`)
+the points: from the sculpt: tools/brawler_moves_force.ts; made: redrawn
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 13 (the frame the strike sets off from); CONTACT is frame 15; the move ends at frame 46
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  SETS THE BAR       1.46           the wind-up moves the weapon: its path from READY to TOP, of its height
+  PASS                6.5  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [standard]
+  SETS THE BAR       1.94           THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height
+  SETS THE BAR       1.32           THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  SETS THE BAR       0.71           THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height
+  PASS               0.11  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  SETS THE BAR          0           going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames)
+  SETS THE BAR       3.51           going through: how far the weapon carries on after CONTACT before it first stops, of its height
+  SETS THE BAR       0.38           nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave)
+  PASS                 31  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.61 of its height behind his chest (away from the target); it is held at TOP 6 frames; in the strike the chest goes 0.51 toward the target; the wind-up is 13 frames
+FORCE CARD, THE BODY ALONE: the Brawler's new uppercut: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+FORCE CARDS, THE BODY ALONE: 8 of 8 pass

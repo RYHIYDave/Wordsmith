@@ -1,0 +1,9 @@
+4 hands off 1.4 | trunk -0.5  thighL 0.8  shankL 0.8  upperL -3.9  foreL 1.1  thighR -12.2  shankR -21.4  upperR -7.4  foreR 0.1
+5 hands off 0.0 | trunk 1.1  thighL 1.6  shankL 1.6  upperL -6.4  foreL 0.5  thighR -11.0  shankR -20.2  upperR -6.3  foreR 0.4
+6 hands off 0.0 | trunk -0.2  thighL -1.7  shankL -0.5  upperL -7.3  foreL 0.2  thighR -10.9  shankR -20.5  upperR -7.0  foreR 0.3
+7 hands off 0.0 | trunk -1.7  thighL -2.9  shankL -1.4  upperL -7.3  foreL 0.2  thighR -11.0  shankR -20.1  upperR -5.9  foreR 0.6
+8 hands off 0.1 | trunk -1.2  thighL -3.2  shankL -2.1  upperL -7.3  foreL 0.2  thighR -9.7  shankR -16.8  upperR -5.5  foreR 0.7
+9 hands off 2.2 | trunk -3.8  thighL -4.0  shankL -4.0  upperL -7.4  foreL -0.3  thighR -12.4  shankR -18.0  upperR -8.1  foreR -0.7
+10 hands off 0.3 | trunk -3.5  thighL -3.5  shankL -3.5  upperL -4.7  foreL 0.8  thighR -13.7  shankR -21.5  upperR -5.7  foreR 0.5
+11 hands off 0.0 | trunk -3.5  thighL -3.1  shankL -3.1  upperL -7.0  foreL 0.3  thighR -13.7  shankR -22.3  upperR -6.9  foreR 0.3
+12 hands off 2.0 | trunk -5.0  thighL -4.1  shankL -4.1  upperL -6.8  foreL -0.3  thighR -13.9  shankR -20.7  upperR -18.5  foreR -16.5

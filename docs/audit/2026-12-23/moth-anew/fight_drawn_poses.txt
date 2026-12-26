@@ -1,0 +1,63 @@
+extends RefCounted
+# (dir: the way she faces on the picture: 0 toward the eye, 90 right, 180 away, 270 left; points: forward, up, to her right)
+# legs 0,1,2 left fore/mid/hind; 3,4,5 right. wings 0 fore left, 1 hind left, 2 fore right, 3 hind right
+static func v(a: float, b: float, c: float) -> Vector3:
+	return Vector3(a, b, c)
+
+static func all() -> Dictionary:
+	return {
+	# 1 THE PASS
+	"p1a": {"dir": 0, "z": 200, "pitch": 24, "wing": 34, "reach": 0.7},
+	"p1b": {"dir": 25, "z": 150, "pitch": 4, "wing": 38, "reach": 1.0, "curl": 4, "head": -10, "wind": v(-20, 0, 0)},
+	"p1c": {"dir": 62, "z": 128, "pitch": -2, "wing": -9, "sweep": -8, "twist": 16, "reach": 1.0, "curl": 2, "roll": 7, "look_at": v(260, 30, 40), "wind": v(-30, 0, 0),
+		"legs": {0: v(60, 8, -70), 1: v(-20, 4, -104), 2: v(-120, 6, -80), 3: v(66, 4, 70), 4: v(-14, 4, 100), 5: v(-116, 6, 78)}},
+	"p1d": {"dir": 62, "z": 170, "pitch": 14, "wing": 30, "sweep": -10, "twist": 12, "reach": 0.9, "curl": -10, "roll": -16, "look_at": v(260, 60, 0)},
+	# 2 SIX LEGS
+	"p2a": {"dir": 40, "z": 250, "pitch": 26, "wing": 66, "reach": 0.5, "look_at": v(40, 0, 0), "legs": {0: v(96, 120, -60), 3: v(96, 126, 60), 1: v(30, 104, -84), 4: v(30, 104, 84)}},
+	"p2b": {"dir": 72, "z": 206, "pitch": 34, "wing": 62, "sweep": -14, "head": -12, "leg_k": 1.45, "look_at": v(170, 0, 0), "legs": {3: v(150, 236, 96), 0: v(176, 0, -30), 1: v(60, 20, -150), 4: v(60, 60, 150), 2: v(-70, 40, -90), 5: v(-60, 60, 110)}},
+	"p2c": {"dir": 72, "z": 196, "pitch": 24, "wing": 44, "sweep": -14, "head": -12, "leg_k": 1.45, "look_at": v(170, 0, 0), "legs": {3: v(196, 0, 66), 0: v(150, 230, -60), 1: v(80, 150, -170), 4: v(70, 0, 170), 2: v(-70, 40, -90), 5: v(-60, 60, 110)}},
+	"p2d": {"dir": 72, "z": 214, "x": -50, "pitch": 56, "wing": 70, "sweep": -20, "head": 14, "leg_k": 1.45, "look_at": v(170, 20, 0), "legs": {3: v(160, -22, 60), 0: v(110, 190, -90), 1: v(10, 40, -140), 4: v(-10, 30, 150), 2: v(-90, 20, -90), 5: v(-90, 20, 110)}},
+	# 3 THE CLAP
+	"p3a": {"dir": 0, "z": 112, "pitch": 74, "look_at": v(260, -40, 0), "head": -30, "wings": {0: {"wing": 4, "sweep": 22}, 1: {"wing": 2, "sweep": -22}, 2: {"wing": 4, "sweep": 22}, 3: {"wing": 2, "sweep": -22}},
+		"legs": {0: v(52, 90, -84), 3: v(52, 90, 84), 1: v(42, 40, -104), 4: v(42, 40, 104), 2: v(20, 8, -70), 5: v(20, 8, 70)}},
+	"p3b": {"dir": 0, "z": 112, "pitch": 70, "look_at": v(260, -60, 0), "head": -30, "wings": {0: {"wing": -44, "sweep": 6, "bend": -14}, 1: {"wing": -40, "sweep": -30, "bend": -10}, 2: {"wing": -44, "sweep": 6, "bend": -14}, 3: {"wing": -40, "sweep": -30, "bend": -10}},
+		"legs": {0: v(52, 90, -84), 3: v(52, 90, 84), 1: v(42, 40, -104), 4: v(42, 40, 104), 2: v(20, 8, -70), 5: v(20, 8, 70)}},
+	"p3c": {"dir": 0, "z": 112, "x": 20, "pitch": 60, "look_at": v(200, -80, 0), "head": -30, "wings": {0: {"wing": -78, "sweep": 0, "bend": -10}, 1: {"wing": -76, "sweep": -34, "bend": -8}, 2: {"wing": -78, "sweep": 0, "bend": -10}, 3: {"wing": -76, "sweep": -34, "bend": -8}},
+		"legs": {0: v(60, 80, -70), 3: v(60, 80, 70), 1: v(42, 40, -104), 4: v(42, 40, 104), 2: v(20, 8, -70), 5: v(20, 8, 70)}},
+	# 4 THE FLAME
+	"p4a": {"dir": 250, "z": 190, "pitch": 30, "wing": 58, "warm": 1.2, "flame": v(190, 80, 0), "look_at": v(190, 80, 0), "reach": 0.8, "wind": v(20, 0, 0)},
+	"p4b": {"dir": 235, "z": 170, "pitch": 58, "wing": 62, "warm": 1.6, "flame": v(96, 80, 0), "look_at": v(110, 80, 0), "head": -20,
+		"legs": {0: v(92, 100, -20), 3: v(100, 74, 22), 1: v(80, 40, -40), 4: v(84, 50, 40), 2: v(-20, 2, -80), 5: v(-20, 2, 80)}},
+	"p4c": {"dir": 235, "z": 184, "x": -20, "pitch": 52, "wing": 40, "warm": 1.8, "flame": v(96, 80, 0), "look_at": v(110, 80, 90), "burn": Vector4(0, 0, 0.42, 0.2),
+		"wings": {2: {"wing": -24, "sweep": 40}, 3: {"wing": -10, "sweep": 0}, 0: {"wing": 60, "sweep": -6}, 1: {"wing": 50, "sweep": -30}}, "legs": {0: v(70, 140, -60), 3: v(80, 120, 60)}},
+	"p4d": {"dir": 80, "z": 96, "pitch": 6, "tilt": v(-118, 12, 0), "warm": 1.4, "flame": v(-40, 20, 160), "burn": Vector4(0, 0, 0.62, 0.45), "reach": 0.9, "curl": 40, "look_at": v(100, 200, 0),
+		"wings": {0: {"wing": 34, "sweep": 20}, 1: {"wing": 20, "sweep": -30}, 2: {"wing": 20, "sweep": -10}, 3: {"wing": 40, "sweep": -40}}},
+	# 5 THE TONGUE
+	"p5a": {"down": true, "dir": 65, "z": 104, "pitch": 6, "wing": 6, "sweep": -44, "twist": 26, "look_at": v(300, 0, 0), "head": -4, "tongue_thick": 2.8, "tongue_to": [v(172, 40, 0), v(196, 60, 0), v(176, 82, 0), v(154, 62, 0), v(172, 48, 0), v(184, 62, 0), v(172, 70, 0)]},
+	"p5b": {"down": true, "dir": 65, "x": 24, "z": 92, "pitch": -2, "wing": 10, "sweep": -50, "twist": 26, "look_at": v(300, 0, 0), "tongue_thick": 2.8, "tongue_to": [v(190, 14, 20), v(270, 8, 84), v(350, 8, 78), v(400, 8, 0), v(372, 8, -84), v(300, 8, -84), v(276, 10, -30)]},
+	"p5c": {"down": true, "dir": 65, "x": -20, "z": 150, "pitch": 30, "wing": 22, "sweep": -40, "twist": 26, "look_at": v(210, 50, 0), "tongue_thick": 2.4, "tongue_to": [v(180, 90, 0), v(236, 58, 20), v(256, 56, 0), v(238, 58, -20), v(216, 64, 0), v(236, 70, 20), v(254, 76, 0)]},
+	# 6 THE SHAKE
+	"p6a": {"down": true, "dir": 320, "z": 118, "pitch": 16, "wing": 30, "roll": 13, "sweep": 0, "head": 14, "wings": {0: {"wing": 46, "sweep": 0}, 1: {"wing": 36, "sweep": -30}, 2: {"wing": 6, "sweep": 10}, 3: {"wing": 0, "sweep": -26}}},
+	"p6a2": {"down": true, "dir": 320, "z": 118, "pitch": 16, "wing": 30, "roll": -13, "sweep": 0, "head": 14, "wings": {2: {"wing": 46, "sweep": 0}, 3: {"wing": 36, "sweep": -30}, 0: {"wing": 6, "sweep": 10}, 1: {"wing": 0, "sweep": -26}}},
+	"p6b": {"down": true, "dir": 330, "z": 112, "pitch": 12, "wing": 0, "sweep": -40, "twist": 24},
+	"p6c": {"down": true, "dir": 330, "x": 50, "z": 150, "pitch": 34, "wing": 50, "sweep": 6, "head": 6, "leg_k": 1.35, "legs": {0: v(262, 24, -40), 3: v(210, 190, 90)}, "look_at": v(240, 10, 0)},
+	# 7 SHE DRINKS THE LIGHT
+	"p7a": {"down": true, "dir": 300, "z": 128, "pitch": 20, "wing": 8, "sweep": -44, "twist": 26, "warm": 1.4, "flame": v(210, 78, 0), "look_at": v(210, 90, 0), "curl": 6, "tongue_to": [v(150, 128, 0), v(178, 132, 0), v(200, 112, 0), v(208, 84, 0)], "tongue_thick": 2.4},
+	"p7b": {"down": true, "dir": 285, "z": 138, "pitch": 34, "wing": 40, "sweep": -14, "curl": 26, "warm": 2.2, "flame": v(-60, 40, 0), "head": 16},
+	"p7c": {"down": true, "dir": 330, "z": 130, "pitch": 26, "wing": 52, "sweep": -10, "curl": 30, "warm": 2.2, "flame": v(-30, 34, 0), "look_at": v(220, 0, 30), "legs": {0: v(170, 70, -80)}},
+	# THE COCOON
+	"p0a": {"dir": 110, "z": 210, "pitch": 40, "wing": 64, "curl": 34, "reach": 0.6, "legs": {2: v(-90, 130, -30), 5: v(-90, 130, 30)}},
+	"p0c": {"dir": 0, "z": 170, "pitch": 66, "head": -20, "wing": 30, "black": true, "eyes": 0.0, "reach": 1.0, "wings": {0: {"wing": 10, "sweep": 34}, 1: {"wing": 6, "sweep": -14}, 2: {"wing": 10, "sweep": 34}, 3: {"wing": 6, "sweep": -14}}},
+	# 8 THE SWARM
+	"p8a": {"dir": 250, "z": 220, "pitch": 20, "wing": 36, "black": true, "reach": 0.5, "eyes": 0.5, "roll": 14},
+	"p8b": {"dir": 75, "z": 190, "pitch": 8, "wing": 24, "black": true, "reach": 0.6, "eyes": 0.5, "roll": -20, "look_at": v(260, -40, 0)},
+	"p8c": {"dir": 325, "z": 190, "pitch": 12, "wing": 30, "black": true, "reach": 0.6, "eyes": 0.5, "roll": 20, "look_at": v(260, -60, 0)},
+	# 9 THE EYES
+	"p9a": {"dir": 0, "z": 150, "pitch": 80, "black": true, "eyes": 0.0, "head": -34, "reach": 0.5, "wings": {0: {"wing": -30, "sweep": 20}, 1: {"wing": -26, "sweep": -20}, 2: {"wing": -30, "sweep": 20}, 3: {"wing": -26, "sweep": -20}}},
+	"p9b": {"dir": 0, "z": 156, "pitch": 86, "black": true, "eyes": 1.0, "head": -36, "reach": 0.7, "wings": {0: {"wing": 2, "sweep": 24, "twist": 0}, 1: {"wing": 2, "sweep": -20, "twist": 0}, 2: {"wing": 2, "sweep": 24, "twist": 0}, 3: {"wing": 2, "sweep": -20, "twist": 0}}},
+	# THE END
+	"p10a": {"dir": 235, "z": 190, "pitch": 20, "wing": 66, "black": true, "eyes": 0.6, "warm": 2.2, "flame": v(130, 70, 0), "look_at": v(130, 80, 0), "reach": 0.6},
+	"p10b": {"down": true, "dir": 0, "z": 130, "pitch": 40, "wing": 24, "sweep": 6, "black": true, "warm": 2.4, "flame": v(20, 60, 0), "burn": Vector4(0.62, 0.55, 0.56, 0.5), "head": 6},
+	"p10c": {"down": true, "dir": 0, "z": 116, "pitch": 20, "wing": 16, "black": true, "warm": 1.6, "flame": v(40, 20, 0), "skin_gone": 1.0, "fur_gone": 0.6, "head": -6},
+	"p10d": {"down": true, "dir": 0, "z": 92, "pitch": 7, "wing": -9, "black": true, "warm": 1.0, "skin_gone": 2.0, "fur_gone": 1.0, "body_gone": 1.0, "head": -4},
+	}
