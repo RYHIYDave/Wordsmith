@@ -41,41 +41,46 @@ export function lengthsOf(rest: RestAt): Lengths {
   return { down: P.slice(1).map((r, i) => r.map((p, c) => len(sub(p, P[i][c])))), round: P.map((r) => r.slice(1).map((p, c) => len(sub(p, r[c])))) };
 }
 
-const SUB = 12, G = 520;
-/** One picture on (1/30 s): from the body as it was (`a`) to the body as it is (`b`). */
+const SUB = 12, G = 900;
+/** One picture on (1/30 s): from the body as it was (`a`) to the body as it is (`b`). EACH POINT HANGS FROM THE ONE ABOVE IT, as the drawing has them hang, and is drawn home a little besides: so a
+ * pull at the shoulder runs down the cloak joint after joint. Round her each keeps its place between its neighbours: the bell stays open, it never folds up into one slab. */
 export function swing(n: Net, L: Lengths, a: Hanger, b: Hanger, dt = 1 / 30): Net {
   let P = n.p.map((r) => r.slice()), V = n.v.map((r) => r.slice());
   const h = dt / SUB, Ra = netAt(a.rest).p, Rb = netAt(b.rest).p;
   for (let s = 1; s <= SUB; s++) {
     const k = s / SUB, was = P.map((r) => r.slice()), wind = lerp3(a.wind ?? [0, 0, 0], b.wind ?? [0, 0, 0], k), home = (a.home ?? 1) + ((b.home ?? 1) - (a.home ?? 1)) * k, heavy = (a.heavy ?? 1) + ((b.heavy ?? 1) - (a.heavy ?? 1)) * k;
+    const T = Ra.map((row, r) => row.map((p, c) => lerp3(p, Rb[r][c], k)));
     P = P.map((row, r) => row.map((p, c) => {
-      const T = lerp3(Ra[r][c], Rb[r][c], k);
-      if (r < 2) return T;
-      const t = ROWS[r], v = V[r][c], d = sub(T, p), w = (r === 2 ? 46 : 5 + 26 * (1 - t) ** 1.6) * home, over = clamp((p[2] - T[2]) / 12, 0, 1);
-      let f = add(mul(d, w * w * 0.5), [0, 0, -G * heavy * over]);
-      // (the air: it holds back what moves through it, and takes along what is light; the floor holds the train)
-      const air = 2.6 + 3.2 * (1 - t), rub = p[2] < 1.2 ? 5 : 0;
-      f = add(f, mul(sub(wind, v), air * 0.42));
+      if (r < 2) return T[r][c];
+      const t = ROWS[r], v = V[r][c], hang = add(was[r - 1][c], sub(T[r][c], T[r - 1][c])), to = lerp3(hang, T[r][c], r === 2 ? 0.6 : 0.3), w = (13 + 22 * (1 - t) ** 1.3) * home, over = clamp((p[2] - T[r][c][2]) / 14, 0, 1);
+      let f = add(mul(sub(to, p), w * w), [0, 0, -G * heavy * over]);
+      // (the air holds back what moves through it and takes along what is light; the floor holds the train)
+      const rub = p[2] < 1.2 ? 3 : 0;
+      f = add(f, mul(sub(wind, v), 0.86 * w));
       f = add(f, mul([v[0], v[1], 0], -rub));
-      f = add(f, mul(v, -1.6));
       if (b.pull) f = add(f, b.pull(r, c, p, v));
       const v2 = add(v, mul(f, h)), sp = len(v2);
       return add(p, mul(sp > 1500 ? mul(v2, 1500 / sp) : v2, h));
     }));
+    // (round her: each between its neighbours, as the drawing has them)
+    const near = 1 - Math.exp(-16 * h), Q = P.map((r) => r.slice());
+    for (let r = 2; r < NR; r++) for (let c = 0; c < NC; c++) {
+      let q: V3 = [0, 0, 0], m = 0;
+      for (const d of [c - 1, c + 1]) if (d >= 0 && d < NC) { q = add(q, add(Q[r][d], sub(T[r][c], T[r][d]))); m++; }
+      P[r][c] = lerp3(P[r][c], mul(q, 1 / m), near);
+    }
     // (it keeps its lengths: down it hardly gives, round it opens its folds up to a half more)
-    for (let it = 0; it < 5; it++) {
+    for (let it = 0; it < 4; it++) {
       for (let r = 2; r < NR; r++) for (let c = 0; c < NC; c++) {
-        const d = sub(P[r][c], P[r - 1][c]), l = len(d) || 1, L0 = L.down[r - 1][c], to = Math.max(L0 * 0.82, Math.min(L0 * 1.05, l)), e = (l - to) / l;
+        const d = sub(P[r][c], P[r - 1][c]), l = len(d) || 1, L0 = L.down[r - 1][c], to = Math.max(L0 * 0.9, Math.min(L0 * 1.06, l)), e = (l - to) / l;
         if (Math.abs(e) < 1e-6) continue;
-        if (r === 2) P[r][c] = sub(P[r][c], mul(d, e)); else { P[r][c] = sub(P[r][c], mul(d, e * 0.62)); P[r - 1][c] = add(P[r - 1][c], mul(d, e * 0.38)); }
+        if (r === 2) P[r][c] = sub(P[r][c], mul(d, e)); else { P[r][c] = sub(P[r][c], mul(d, e * 0.7)); P[r - 1][c] = add(P[r - 1][c], mul(d, e * 0.3)); }
       }
       for (let r = 2; r < NR; r++) for (let c = 1; c < NC; c++) {
-        const d = sub(P[r][c], P[r][c - 1]), l = len(d) || 1, L0 = L.round[r][c - 1], to = Math.max(L0 * 0.45, Math.min(L0 * 1.5, l)), e = ((l - to) / l) * 0.5;
+        const d = sub(P[r][c], P[r][c - 1]), l = len(d) || 1, L0 = L.round[r][c - 1], to = Math.max(L0 * 0.5, Math.min(L0 * 1.5, l)), e = ((l - to) / l) * 0.5;
         if (Math.abs(e) < 1e-6) continue;
         P[r][c] = sub(P[r][c], mul(d, e)); P[r][c - 1] = add(P[r][c - 1], mul(d, e));
       }
-      // (no sharp crease down it: a point is drawn a little toward the middle of the two beside it)
-      for (let r = 2; r < NR - 1; r++) for (let c = 0; c < NC; c++) { const m = lerp3(P[r - 1][c], P[r + 1][c], 0.5); P[r][c] = lerp3(P[r][c], m, 0.02); }
       for (let r = 2; r < NR; r++) for (let c = 0; c < NC; c++) {
         let p = P[r][c];
         for (const [q0, q1, rad] of b.round) {

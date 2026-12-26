@@ -1,0 +1,30 @@
+// THE NEW NECROMANCER'S force cards' points, from the sculpt (docs/art/ATTACK_STANDARD.md 4.3, 4.4), as tools/heroes6_gladiator_force.ts takes the Gladiator's.
+//   node --import tsx tools/necro_new_b_force.ts <folder> ; then node tools/force_card.mjs --body <folder>/<move>/force.json
+import fs from 'node:fs';
+import { NB_BODY, restPose, scytheOf } from '../src/art/necro_new_b';
+import { QUEEN } from '../src/art/necro_new_moves';
+import { stage } from '../src/art/skin';
+import { lerp3, solve } from '../src/art/skeleton';
+import type { V3 } from '../src/art/skeleton';
+import { WU_SPIN, turnedStage } from '../src/art/warrior_up';
+const st = turnedStage(stage('front', 0, 0), WU_SPIN.side.spin), r2 = (v: number): number => Math.round(v * 100) / 100, dir = process.argv[2];
+const at = (p: V3): [number, number] => { const [x, y] = st.at(p); return [r2(x / 2), r2(y / 2)]; };
+const s0 = solve(NB_BODY, restPose().q), H = r2(at([s0.head[0], s0.head[1], 0])[1] - at([s0.head[0], s0.head[1], s0.head[2] + NB_BODY.headR[2]])[1]);
+// (a tile to the right of the screen is 45.25 picture dots, 22.6 game px; a skeleton is 35 tall)
+const TILE = 22.63, STRUCK = 35;
+const LIST = [
+  ['tap1', 'QUICK', 'the First Swath', 2.4, {}],
+  ['tap2', 'QUICK', 'the Round', 2.4, {}],
+  ['tap3', 'QUICK', 'the Gathering', 2.0, {}],
+] as const;
+for (const [mv, cls, name, tiles, more] of LIST) {
+  const L = QUEEN[mv];
+  if (!L) continue;
+  const weapon: number[][] = [], chest: number[][] = [];
+  for (let i = 0; i < L.n; i++) { const p = L.pose(i, 0), s = solve(NB_BODY, p.q); weapon.push(at(scytheOf(p.scythe).edge(1))); chest.push(at(lerp3(s.ribs, s.neck, 0.5))); }
+  const c = L.hit as number, y = Math.max(-STRUCK, Math.min(0, weapon[c][1])), d = `${dir}/${mv}`;
+  fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(`${d}/force.json`, JSON.stringify({ move: `the Necromancer: ${name}`, class: cls, made: 'new', view: 'facing the right of the screen, due east (her side `side`)', points: 'from the sculpt: tools/necro_new_b_force.ts', H, struckH: STRUCK, gameHitFrame: c,
+    beats: { start: 0, contact: c, end: L.n - 1 }, endsOn: 'through', weapon, chest, target: [r2(tiles * TILE), y], fx: {}, notes: { target: `a skeleton ${tiles} tiles before her; her Reap reaches 2.4 (heroes/six.gd)` }, ...more }));
+}
+console.log('H', H, 'game px');

@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync, existsSync } from 'node:fs';
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
-import { NB_CANVAS, lookOf, paintB, scytheOf } from '../src/art/necro_new_b';
+import { NB_ROOM, lookOf, paintB, scytheOf } from '../src/art/necro_new_b';
 import type { Pose } from '../src/art/necro_new_b';
 import { QUEEN } from '../src/art/necro_new_moves';
 import type { MoveList } from '../src/art/necro_new_moves';
@@ -26,7 +26,7 @@ interface Bake { n: number; loop?: number; hit?: number; next?: number; pack: st
 const stageOf = (side: WuSide, C: { w: number; h: number; ax: number; ay: number }): Made['st'] => { const { spin, camera } = WU_SPIN[side]; return turnedStage(stage(camera, C.ax, C.ay, C), spin); };
 /** The lists of a set. */
 function listsOf(set: string): Record<string, Bake> {
-  if (set === 'queen') return Object.fromEntries(Object.entries(QUEEN).map(([k, l]: [string, MoveList]) => [k, { ...l, make: (i, side) => { const look = lookOf(SEEN[side]), pose = l.pose(i, look); return { d: paintB(side, { pose, still: l.still === undefined ? undefined : l.pose(l.still, look) }), ax: NB_CANVAS.ax, ay: NB_CANVAS.ay, pose, st: stageOf(side, NB_CANVAS) }; } }]));
+  if (set === 'queen') return Object.fromEntries(Object.entries(QUEEN).map(([k, l]: [string, MoveList]) => [k, { ...l, make: (i, side) => { const look = lookOf(SEEN[side]), pose = l.pose(i, look); return { d: paintB(side, { canvas: NB_ROOM, pose, still: l.still === undefined ? undefined : l.pose(l.still, look) }), ax: NB_ROOM.ax, ay: NB_ROOM.ay, pose, st: stageOf(side, NB_ROOM) }; } }]));
   // (standing, their skulls are turned to her: straight on, to their left, to their right)
   const kind = set as DeadKind, pre = kind === 'giant' ? 'giant_' : 'dead_', one = (n: number, look = 0): Bake => ({ n, loop: 0, pack: 'all', shown: () => 0, make: (_i, side) => ({ d: paintDead(kind, side, { look }), ax: DEAD_CANVAS.ax, ay: DEAD_CANVAS.ay, st: stageOf(side, DEAD_CANVAS) }) });
   return { [`${pre}stand`]: one(kind === 'giant' ? 40 : 30), [`${pre}stand_l`]: one(kind === 'giant' ? 40 : 30, 28), [`${pre}stand_r`]: one(kind === 'giant' ? 40 : 30, -28), [`${pre}run`]: one(kind === 'giant' ? 28 : 14) };

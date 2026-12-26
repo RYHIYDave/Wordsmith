@@ -26,6 +26,8 @@ import type { WuSide } from './warrior_up';
 const TALL = buildOf(63, 1.24, { shoulders: 0.9, chest: 0.82, depth: 0.86, waist: 0.56, hips: 0.82, legs: 1.07, arms: 1.06, trunk: 0.92, limbs: 0.62, pad: 1.4 });
 export const NB_BODY: Build = { ...TALL, neck: TALL.neck * 2.5 };
 export const NB_CANVAS = { w: 240, h: 200, ax: 100, ay: 156 };
+/** The room her moves need. */
+export const NB_ROOM = { w: 336, h: 256, ax: 168, ay: 190 };
 
 /** THE SCYTHE: where a place of its haft is (`at`: the share `k` of it from its foot), the way it runs from foot to head (`u`), and the way its blade stands off it (`b`). */
 export interface Scythe { at: V3; k: number; u: V3; b: V3 }
@@ -84,6 +86,7 @@ const HEM: readonly (readonly [number, number, number])[] = [
   [-58, 1.08, -1], [-72, 1.16, 1], [-84, 1.14, 1], [-95, 0.82, 0], [-100, 0.8, 0], [-110, 1.08, 1], [-122, 1.2, 2], [-122, 1.2, 1], [-144, 0.82, 0], [-150, 0.8, 0], [-163, 1.1, 1], [-180, 1.22, 2], [-180, 1.22, 1],
   [-203, 0.84, 0], [-209, 0.82, 0], [-222, 1.14, 1], [-238, 1.26, 2], [-238, 1.26, 1], [-260, 0.94, 0], [-266, 0.94, 0], [-280, 1.22, 1], [-292, 1.28, 1], [-318, 1.16, -1],
 ];
+export const HEM_U = (a0: number): number => uOf(a0);
 const HEMS = HEM.length, uOf = (a0: number): number => (a0 - HEM[0][0]) / (HEM[HEMS - 1][0] - HEM[0][0]);
 /** The middle of her shoulders as she stands: the cloak was drawn from there. */
 const SHOULDERS0: V3 = (() => { const s = solve(NB_BODY, restPose().q); return lerp3(s.shoulderL, s.shoulderR, 0.5); })();
@@ -108,8 +111,10 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   b.sun = 0.56;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   // --- the stuffs ---
-  const cloak = b.stuff({ ramp: CLOAK, gain: 1.45, lift: -0.3, steps: [0, 1, 2, 3, 4, 5, 6], whole: 9 });
-  const lining = b.stuff({ ramp: WINE, gain: 1.35, lift: 0.12, steps: [0, 1, 2, 3, 4, 5, 5], whole: 8 });
+  // (flying, its broad sides turn to the light: they stay black and plum; only the back of a fold is white. `flown`: how far it is from the way it hangs)
+  const flown = p.net ? clamp((p.net.p.reduce((q, r, i) => (i < 2 ? q : q + r.reduce((w, v, c) => w + len(sub(v, restNet(p.open ?? 0)[i][c])), 0)), 0) / 72 - 4 - 0.6 * len([p.q.px, p.q.py, 0])) / 10) : 0;
+  const cloak = b.stuff({ ramp: CLOAK, gain: 1.45, lift: -0.3 - 0.06 * flown, steps: [0, 1, 2, 3, 4, 5, 6], whole: 9, ...(flown > 0.25 ? { paint: (_u: number, v: number, t: number) => (HEM[HEMS - 2 - Math.min(HEMS - 2, Math.floor(v * (HEMS - 1)))][2] === 2 ? Math.min(0, 5 - t) : Math.min(0, 4 - t)) } : {}) });
+  const lining = b.stuff({ ramp: WINE, gain: 1.35, lift: 0.12, steps: [0, 1, 2, 3, 3, 4, 4], whole: 8 });
   const lapel = b.stuff({ ramp: WINE, gain: 1.4, lift: -0.07, steps: [0, 1, 2, 3, 4, 4, 4], whole: 9 });
   const gown = b.stuff({ ramp: GOWN, gain: 1.35, lift: -0.06, steps: [0, 1, 2, 3, 3, 4, 4], whole: 14 });
   const sleeve = b.stuff({ ramp: GOWN, gain: 1.2, lift: -0.17, steps: [0, 1, 1, 2, 3, 4, 4], whole: 6 });
@@ -139,8 +144,8 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     const A = [-164, -122, -82, -16, 44, 88, 128, 164, 180], G = [0, 0.6, 0.4, 0.8, 0.4, 0.4, 0.6, 0, 0], g0 = lerp3(s.hipL, s.hipR, 0.5);
     const row = (c: V3, fx: V3, fy: V3, rx: number, ry: number, k: number, wide = 0): V3[] => A.map((a, i) => { const q = at3(c, fx, Math.cos(a * D) * rx * (1 + k * G[i]), fy, Math.sin(a * D) * ry * (1 + k * G[i])); if (!wide) return q; const o = sub(q, c), n = norm(o); return add(q, mul(feet, wide * (dot(n, feet) / (dot(feet, feet) || 1)))); });
     // (under her hips it hangs to her feet, wherever they are, and is as wide as they stand apart)
-    const m = lerp3(s.ankleL, s.ankleR, 0.5), far = len(sub(g0, m)), dn = norm(sub(m, g0), [0, 0, -1]), upright = Math.abs(dn[0]) < 0.012 && Math.abs(dn[1]) < 0.012, F = upright ? hf : sq(hf, dn), Lf = upright ? hl : sq(hl, dn), half = mul(sub(s.ankleL, s.ankleR), 0.5), hw = len(half), feet = hw > 4.4 ? mul(half, (hw - 4.4) / hw) : ([0, 0, 0] as V3);
-    const g = (z: number, x: number, y: number): V3 => (upright ? [m[0] + x, m[1] + y, z] : at3(lerp3(m, g0, clamp((z - 2.4) / Math.max(8, far), -0.1, 1)), F, x, Lf, y, dn, 0)), low = upright ? 0.3 : Math.max(0.3, m[2] - 2.2);
+    const m = lerp3(s.ankleL, s.ankleR, 0.5), far = len(sub(g0, m)), dn = norm(sub(m, g0), [0, 0, -1]), upright = dn[2] < -0.72, F = upright ? level(hf) : sq(hf, dn), Lf = upright ? level(hl) : sq(hl, dn), half = mul(sub(s.ankleL, s.ankleR), 0.5), hw = len(half), feet = hw > 4.4 ? mul(half, (hw - 4.4) / hw) : ([0, 0, 0] as V3);
+    const g = (z: number, x: number, y: number): V3 => (upright ? at3([mixn(m[0], g0[0], clamp((z - 2.4) / (g0[2] - m[2]))), mixn(m[1], g0[1], clamp((z - 2.4) / (g0[2] - m[2]))), z], F, x, Lf, y) : at3(lerp3(m, g0, clamp((z - 2.4) / Math.max(8, far), -0.1, 1)), F, x, Lf, y, dn, 0)), low = upright ? 0.3 : Math.max(0.3, m[2] - 2.2);
     b.loft('gown', gown, [
       row(at3(s.neck, cu, -2.2, cf, 0.2), cf, cl, 3.4, 4.8, 0), row(at3(s.neck, cu, -4.8, cf, 0.8), cf, cl, 4.8, 6.2, 0), row(at3(s.ribs, cu, 0.2, cf, 0.4), cf, cl, 4.2, 5.0, 0),
       row(at3(s.waist, hu, 0.6), hf, hl, 3.2, 3.8, 0), row(at3(s.pelvis, hu, 0.6), hf, hl, 4.8, 6.0, 0.02),
