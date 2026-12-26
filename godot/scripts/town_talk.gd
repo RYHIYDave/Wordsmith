@@ -5,8 +5,8 @@
 ##     (`trip`: FIRST TRIP, ONE LIFE).
 ##   OVER THE HEADS (speech.gd talk), one at a time: as he comes home, the wordsmith's COMING HOME or BEAT A BIG BOSS; the first time he comes near the
 ##     wheel; before a fifth level; as the wordsmith gives the first word and the first meld; and each of the four as he comes near, once a visit.
-##   ONCE TO EACH HERO (`once`), each said by its `who`: `burns`, the armourer's, as he comes near with a word to spare: that it can be burned onto a piece of
-##     gear; `camp` and `rim`: the first time in each of these towns.
+##   ONCE TO EACH HERO (`once`), each said by its `who`: `burns`, the armourer's, as he gives the plain weapon to be shown how a word is burned onto it (loot.gd
+##     burn_tut_offered: home from level 3 or a later one, a word to spare); `camp` and `rim`: the first time in each of these towns.
 ##   A PLACE WITHOUT A LINE YET ("say": "") is as if it were not there: nothing is shown.
 ##   NO LINE TWICE BEFORE ALL OF ITS LIST HAVE BEEN SAID, nor the same twice in a row (`pick`): what has been said is the player's, kept with the stash
 ##     (main.gd talk_said, the save's meta `townTalk`), so that a new hero hears the others. What THIS hero has been told: main.portal["talk"].
@@ -240,8 +240,6 @@ func _process(dt: float) -> void:
 			T["big"] = n
 			_say("wordsmith", pick(main, "wordsmith.before_big", {"big": n}))
 			return
-	if main.loot.ring_lit and main.loot.spare() > 0 and _far("armourer") < PASSING and _once("burns"):
-		return
 	# IN PASSING, once a visit each
 	for who in ["wordsmith", "armourer", "mystic", "stranger"]:
 		var near := _far(who) < PASSING
@@ -259,6 +257,15 @@ func _process(dt: float) -> void:
 				T[who] = lv
 			_say(who, pick(main, who))
 		return
+
+
+## (town.gd) The armourer's line as he gives the plain weapon to be shown how a word is burned onto it (loot.gd burn_tut_offered).
+## (his passing word is over with it: what to do next waits for nothing)
+func first_burn() -> void:
+	_said_now["armourer"] = true
+	if str(main._speech.talk_line.get("who", "")) == "armourer":
+		main._speech.talk_line = {}
+	_once("burns")
 
 
 ## What is said once to each hero; false: said already, or nothing is written there yet.

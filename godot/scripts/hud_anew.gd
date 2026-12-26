@@ -90,6 +90,9 @@ func draw() -> void:
 	if card_up and main != null:
 		main.guide.gesture = {}
 		main.guide.point = -1
+	# (THE FIRST BURN's arrow stands under the bag: what is written there begins under it)
+	if home and int(main.guide.point) == 4:
+		log_end += 26.0
 	var notice_y: float = foot + (22.0 if bells_up else 0.0) if W >= 380.0 else H.NARROW_TOP + (22.0 if bells_up else 0.0)
 	H._notice_end = 0.0
 	if toast_up:
@@ -102,7 +105,7 @@ func draw() -> void:
 		H._lesson_step(H.get_process_delta_time())
 		H._notice_end = _lesson(notice_y)
 	elif not b.is_empty() and not boss_up and not bells_up and not (H.TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
-		if home and not b.has("lines") and str(b.get("skip", "")) == "":
+		if home and not b.has("lines"):
 			log_end = _at_left(b, log_end + 14.0)
 		else:
 			_banner(b)
@@ -712,6 +715,12 @@ func _at_left(b: Dictionary, y: float) -> float:
 		for l in S.wrap(q, wide):
 			S.text(ci, Vector2(left(), y), l, Color(S.TEXT, a), S.LINE, "l", true)
 			y += 26.0
+	if str(b.get("skip", "")) != "":
+		var sr := Rect2(left(), y + 6.0, 110.0, S.THUMB - 6.0)
+		S.button(ci, sr, "SKIP")
+		H._skip_button = _gp(sr)
+		H._skip_what = str(b["skip"])
+		y = sr.end.y
 	return y
 
 

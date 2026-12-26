@@ -1140,7 +1140,7 @@ func _draw() -> void:
 		_lesson_step(get_process_delta_time())
 		_notice_end = _lesson_card(notice_y, W)
 	elif not b.is_empty() and not boss_up and not bells_up and not (TALK_CLEAR and main != null and main._speech != null and not main._speech.talk_line.is_empty()):
-		if not (main != null and main.PortalRun.on() and main.is_home(main.place) and not b.has("lines") and str(b.get("skip", "")) == ""):
+		if not (main != null and main.PortalRun.on() and main.is_home(main.place) and not b.has("lines")):
 			_banner(b, W)
 
 	# ---- QUEST TALK: each quest under way, on the left, under the inventory button (main.gd quest_talk_on, guide.gd quest_log) ----
@@ -1156,6 +1156,11 @@ func _draw() -> void:
 			if q[0] != "":
 				log_end += 12.0
 				_text(q[0], 4.0, log_end, q[1], {"shadow": ink})
+		if str(b.get("skip", "")) != "":
+			_skip_button = Rect2(4.0, log_end + 11.0, 44.0, 17.0)
+			_skip_what = str(b["skip"])
+			_button(_skip_button.position.x, _skip_button.position.y, 44.0, 17.0, "SKIP", true, false, _skip_button.has_point(_here(get_viewport().get_mouse_position())))
+			log_end = _skip_button.end.y
 	if main != null and not boss_ends() and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
 		var qw := minf(130.0, floorf(W * 0.34))
 		# (QUEST_LOG_PLAIN: as wide as its longest line needs, up to the width of what has just happened under it)

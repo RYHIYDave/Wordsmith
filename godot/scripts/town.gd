@@ -934,7 +934,10 @@ func _use() -> void:
 			var due: String = loot.armourer_due()
 			var clap: String = main.quest1115.clapper_due() if main.quest1115 != null else ""
 			var song: String = main.quest1620.bird_due() if main.quest1620 != null else ""
-			if due == "reward":
+			if loot.burn_tut_offered():
+				# (THE FIRST BURN, THE PORTAL RUN: he gives the plain weapon, and the lesson begins; used again, his shelves)
+				prompt = ["E: Armourer", "firstburn"]
+			elif due == "reward":
 				prompt = ["E: " + str(loot.quest_text["rewardPrompt"]), "task"]
 			elif clap == "clapperGive":
 				prompt = ["E: " + main.quest1115.prompt_of(clap), "clapper"]
@@ -1042,6 +1045,12 @@ func _do(what: String) -> void:
 			# (THE FIRST BURN: his line on it once his reward's words have had their time: _first_burn)
 			if loot.burn_tut_due() and not bt_told:
 				bt_say_at = _t + float(main._speech.talk_line.get("long", 3.0)) + 0.2 if main._speech != null else _t + 3.0
+		"firstburn":
+			if talker != null:
+				talker.first_burn()
+			sfx.play("rare")
+			loot.burn_tut_give()
+			main.save_now()
 		"meldask":
 			loot.ask_meld()
 		"wordsmith":

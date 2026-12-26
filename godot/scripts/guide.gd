@@ -522,6 +522,9 @@ func _burn_banner() -> Dictionary:
 	var tw = main.get("town")
 	if tw != null and is_instance_valid(tw) and tw.bt_waiting():
 		return {}
+	# (THE PORTAL RUN: not while the wheel has him)
+	if tw != null and is_instance_valid(tw) and tw.way_out != null and tw.way_out.wheel != null and not tw.way_out.may_tell():
+		return {}
 	point = 4
 	var how := "Press Y to open your INVENTORY." if _pad() else ("Tap INVENTORY at the top left." if _touch() else "Press I to open your INVENTORY.")
 	return {"caption": "WORDSMITHING", "text": BURN_TEXT, "sub": how, "skip": "burn"}

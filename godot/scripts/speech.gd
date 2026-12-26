@@ -511,7 +511,7 @@ func _taken(view: Vector2, tl: Vector2, near: float) -> Array:
 	out.append([Rect2(view.x - float(s["r"]) * 2.0 - 262.0, 0, 262.0, 112.0), 4.0])
 	var hud = main._hud
 	var foot: float = hud.position.y + hud.foot_top - 6.0 if hud != null and hud.foot_top > 0.0 else view.y - 112.0
-	out.append([Rect2(view.x * 0.17, foot, view.x * 0.66, view.y - foot), 4.0])
+	out.append([Rect2(view.x * 0.17, foot, view.x * 0.66, view.y - foot), 8.0])
 	if hud != null and hud._use_button.size.x > 0.0:
 		out.append([Rect2(hud.position + hud._use_button.position * 2.0, hud._use_button.size * 2.0).grow(6.0), 6.0])
 	return out
