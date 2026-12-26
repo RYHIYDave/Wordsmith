@@ -16,7 +16,7 @@ const FOOT := 15.5
 const TILE := 39.19
 ## The places a dragon finds on a body: across it (a share of its width) and up it (of its height); by how many there is room for.
 const SPOTS := {1: [Vector2(0, 0.52)], 2: [Vector2(0.02, 0.7), Vector2(-0.06, 0.34)], 3: [Vector2(0.02, 0.8), Vector2(-0.2, 0.52), Vector2(0.2, 0.3)],
-	8: [Vector2(0.0, 0.88), Vector2(-0.27, 0.69), Vector2(0.27, 0.66), Vector2(0.0, 0.47), Vector2(-0.33, 0.42), Vector2(0.33, 0.38), Vector2(-0.15, 0.18), Vector2(0.17, 0.17)]}
+	8: [Vector2(0.0, 0.79), Vector2(-0.25, 0.65), Vector2(0.25, 0.62), Vector2(0.02, 0.5), Vector2(-0.32, 0.42), Vector2(0.32, 0.38), Vector2(-0.14, 0.2), Vector2(0.15, 0.19)]}
 const SMOKE_LIFE := 0.88
 const MOST_SMOKE := 340
 const FPS := 30.0
@@ -437,7 +437,7 @@ func _target(c: Node2D, m, spot: int, age_: float, near: float) -> void:
 	var u := clampf(age_ / 0.15, 0.0, 1.0)
 	var big := 1.0 + 1.7 * (1.0 - u) * (1.0 - u) - 0.1 * sin(clampf((age_ - 0.15) / 0.1, 0.0, 1.0) * PI) - 0.34 * near
 	var turn := roundi((1.0 - u) * 4.0)
-	var hot: bool = (age_ > 0.13 and age_ < 0.22) or (near > 0.0 and fposmod(_t * 15.0, 1.0) < 0.5)
+	var hot: bool = (age_ > 0.13 and age_ < 0.22) or (near > 0.0 and fposmod(_t * 13.0, 1.0) < 0.36)
 	var on := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
 	for i in 4:
 		pic(c, "corner%s:%s:%d" % ["hot" if hot else "", kind, posmod(i * 4 + turn, 16)], mid + ((on[i] as Vector2) * big).rotated(turn * TAU / 16.0))
@@ -613,7 +613,8 @@ func _air(c: Node2D) -> void:
 	for l in 4:
 		for s in smoke:
 			var i := int(float(s[1]) / SMOKE_LIFE * 12.0)
-			if l == 3 and i > 4:
+			# (a crown on every other one: a road of smoke has a few large lights on it, not one a puff)
+			if (l == 3 and i > 1) or (l == 2 and float(s[4]) < 0.5):
 				continue
 			entry(c, SM[s[3]][mini(i, 11)][l], s[0])
 	for b in bits:
@@ -661,7 +662,7 @@ func goes_off(q: Dictionary, at: Vector2, small: bool) -> void:
 		for i in 9:
 			splinters.append({"p": mid + Vector2(randf_range(-8, 8), randf_range(-8, 8)), "v": Vector2.from_angle(TAU * (i + randf()) / 9.0) * randf_range(20.0, 44.0), "t": 0.0, "i": i})
 	# (what is left of it: plates, a wing, a horn, and always the little key)
-	var kinds := ["scale", "scale2", "key", "wing" if v % 2 == 0 else "horn"] if not small else ["scale2"]
+	var kinds := ["scale", "key" if v % 2 == 0 else "scale2", "wing" if v % 3 == 0 else "horn"] if not small else ["scale2"]
 	for i in kinds.size():
 		var a := TAU * (i + randf() * 0.8) / kinds.size() + v
 		bits.append({"kind": kinds[i], "p": q["p"], "up": float(q["up"]) + 4.0, "v": Vector2.from_angle(a) * randf_range(1.3, 3.0), "vu": randf_range(120.0, 230.0), "a": randf() * 12.0, "spin": randf_range(9.0, 22.0) * (1.0 if randf() < 0.5 else -1.0), "lies": 0.0})

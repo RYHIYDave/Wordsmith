@@ -22,25 +22,26 @@ def flames():
                 heat = d * .55 + 1.0 - 1.05 * k; t = np.select([heat > 1.05, heat > .84, heat > .62, heat > .42, heat > .2], [1, 2, 3, 4, 5], 6); t[d <= 0] = 0; keep(f'flame:{kind}:{w}:{f}', FIRE[crumbs(t.astype(np.uint8), 5)], S, S)
 
 # ---- SMOKE WITH A BODY: a puff is three pictures of one torn heap (its shade, its flesh, its lit crown); the game lays all shades of a road first, then all flesh, then all crowns, so that the road is ONE body
-SMOKE = {'shade': hexs('#00000000', '#3b3650'), 'flesh': hexs('#00000000', '#6d6880'), 'crown': hexs('#00000000', '#a9a4b4', '#d6d0d4'), 'warm': hexs('#00000000', '#7c3a34', '#d0622c', '#ffae4c')}
+SMOKE = {'shade': hexs('#00000000', '#5a566c'), 'flesh': hexs('#00000000', '#7f7b90'), 'crown': hexs('#00000000', '#a4a0b0', '#c2bec8'), 'warm': hexs('#00000000', '#a4685c', '#d8804a', '#ffc45c')}
 AGES = 12
-THIN = [255] * 7 + [210, 165, 125, 90, 60]
+THIN = [235] * 4 + [225, 210, 190, 165, 135, 105, 75, 48]
 def thin(a, i): a = a.copy(); a[..., 3] = np.where(a[..., 3] > 0, THIN[i], 0); return a
 def smoke():
+    """Few large lobes, smooth, one soft light on each: no speck in them; the edge curls and, in the last half, wisps come off it."""
+    from scipy import ndimage
     for v in range(7):
-        r = np.random.default_rng(40 + v); lob = [(r.uniform(-.5, .5), r.uniform(-.38, .38), r.uniform(.5, .82)) for _ in range(4)] + [(0, 0, .8)]
+        r = np.random.default_rng(40 + v); n = 3 + v % 2; a0 = r.uniform(0, 6.28); lob = [(math.cos(a0 + q * 6.28 / n) * r.uniform(.4, .62), math.sin(a0 + q * 6.28 / n) * r.uniform(.3, .48), r.uniform(.46, .72)) for q in range(n)] + [(0, 0, .74)]
         for i in range(AGES):
-            t = i / (AGES - 1); R = 6.2 + 9.0 * (1 - (1 - t) ** 1.7); S = int(R * 1.7 + 4); X, Y = np.meshgrid(np.arange(2 * S + 1) - S, np.arange(2 * S + 1) - S)
-            wob = (two(X / 5.5 + 30, Y / 5.5 + 30 + i * .32, 60 + v) - .5) * 6.2 * (.35 + .65 * t) + (two(X / 2.6 + 30, Y / 2.6 + 30 + i * .5, 70 + v) - .5) * 2.4
-            f = np.full(X.shape, -9.0); h = np.zeros(X.shape)
+            t = i / (AGES - 1); R = 6.0 + 9.6 * (1 - (1 - t) ** 1.7); S = int(R * 1.8 + 5); X, Y = np.meshgrid(np.arange(2 * S + 1) - S, np.arange(2 * S + 1) - S)
+            wob = (two(X / 8 + 30, Y / 8 + 30 + i * .22, 60 + v) - .5) * (2.2 + 4.5 * t); f = np.full(X.shape, -9.0); h = np.zeros(X.shape); nx = np.zeros(X.shape); ny = np.zeros(X.shape)
             for lx, ly, lr in lob:
-                turn = t * 1.2 * (1 if v % 2 else -1); cx, cy = (lx * math.cos(turn) - ly * math.sin(turn)) * R, (lx * math.sin(turn) + ly * math.cos(turn)) * R - t * 1.5; d = lr * R - np.hypot(X - cx, (Y - cy) * 1.12) + wob; z = np.sqrt(np.clip(d * (2 * lr * R) - 0, 0, None)); m = z > h; h[m] = z[m]; f = np.maximum(f, d)
-            # (it thins from its edge and tears: holes grow through it in the last half)
-            tear = two(X / 4.2 + 90, Y / 3.4 + 90 - i * .25, 80 + v); on = (f > 0) & (tear > max(0, t - .46) * 1.25)
-            on = crumbs(on.astype(np.uint8), 9 if t < .6 else 14) > 0; gx = np.gradient(h, axis=1); gy = np.gradient(h, axis=0); lit = (-gx * -.62 + 0) * -1; lit = -gx * .6 * -1; lam = (gx * .62 + gy * .78) / np.sqrt(gx ** 2 + gy ** 2 + 1) + .18 * h / max(1, h.max()) + (wob / 14)
-            keep(f'smoke:{v}:{i}:shade', thin(SMOKE['shade'][on.astype(int)], i), S, S); fl = on & (lam > -.34 + .1 * t); keep(f'smoke:{v}:{i}:flesh', thin(SMOKE['flesh'][(crumbs(fl.astype(np.uint8), 5) > 0).astype(int)], i), S, S)
-            cr = on & (lam > .3 + .16 * t); top = cr & (lam > .62 + .14 * t) & (t < .7); c = np.where(top, 2, cr.astype(int)); keep(f'smoke:{v}:{i}:crown', thin(SMOKE['crown'][crumbs(c.astype(np.uint8), 5)], i), S, S)
-            if i < 5: wm = on & (lam < -.1 + .12 * (4 - i)) & (tear > .2 + .1 * i); c = np.where(wm, 1 + (tear > .5 + .05 * i) + (tear > .74 + .06 * i), 0) if i < 3 else wm.astype(int); keep(f'smoke:{v}:{i}:warm', SMOKE['warm'][crumbs(c.astype(np.uint8), 4)], S, S)
+                turn = t * 1.1 * (1 if v % 2 else -1); cx, cy = (lx * math.cos(turn) - ly * math.sin(turn)) * R * (1 + .25 * t), (lx * math.sin(turn) + ly * math.cos(turn)) * R * (1 + .15 * t); q = lr * R; dx, dy = X - cx, (Y - cy) * 1.1; d = q - np.hypot(dx, dy) + wob; z = np.sqrt(np.clip(q * q - dx * dx - dy * dy, 0, None)) + 2 * lr * R * .3; m = (d > 0) & (z > h); h[m] = z[m]; nx[m] = dx[m] / q; ny[m] = dy[m] / q; f = np.maximum(f, d)
+            tear = two(X / 6.5 + 90, Y / 4.6 + 90 - i * .2, 80 + v); on = crumbs(((f > 0) & (tear > max(0, t - .5) * 1.15)).astype(np.uint8), 16) > 0; lam = ndimage.gaussian_filter(-nx * .62 - ny * .78, .8)
+            clean = lambda m, k: ndimage.binary_opening(crumbs(m.astype(np.uint8), k) > 0, np.ones((2, 2))) & on
+            keep(f'smoke:{v}:{i}:shade', thin(SMOKE['shade'][on.astype(int)], i), S, S); fl = clean(on & (lam > -.3 + .12 * t), 10); keep(f'smoke:{v}:{i}:flesh', thin(SMOKE['flesh'][fl.astype(int)], i), S, S)
+            cr = clean(on & (lam > .34 + .2 * t), 9); top = clean(cr & (lam > .64), 6) & (t < .55); keep(f'smoke:{v}:{i}:crown', thin(SMOKE['crown'][np.where(top, 2, cr.astype(int))], i), S, S)
+            # (warm from below where the fire has only just gone: one glow, not sparks)
+            if i < 2: w1 = clean(on & (lam < .1 - .3 * i), 8); w2 = clean(on & (lam < -.2 - .3 * i), 6); w3 = clean(on & (lam < -.45), 5) & (i < 1); w = SMOKE['warm'][np.where(w3, 3, np.where(w2, 2, w1.astype(int)))].copy(); w[..., 3] = np.where(w[..., 3] > 0, (225, 130)[i], 0); keep(f'smoke:{v}:{i}:warm', w, S, S)
 
 # ---- EIGHT BLASTS, EIGHT KINDS: how wide its fire, how high, how it leans, how much soot, how many stones
 KINDS = [dict(F=54, hi=1.0, lean=0, plumes=8, slabs=7), dict(F=48, hi=1.35, lean=.12, plumes=6, slabs=5), dict(F=60, hi=.8, lean=-.1, plumes=9, slabs=8), dict(F=50, hi=1.1, lean=-.3, plumes=7, slabs=6),

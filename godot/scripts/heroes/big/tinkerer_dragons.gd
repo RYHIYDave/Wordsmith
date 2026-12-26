@@ -19,7 +19,7 @@ const MOVE_OWN := {
 const PAINTED_OWN := {}
 const S := {
 	# (locks: how many; how long the laser is on one before he has his first, and between two; between two on one body; how long one it swept over is still remembered)
-	"most": 8, "touch": 0.02, "apart": 0.1, "again": 0.25, "memory": 0.45, "wide": 0.12, "dmg": 0.36, "bites": 1.5,
+	"most": 8, "touch": 0.02, "apart": 0.1, "again": 0.25, "memory": 0.9, "wide": 0.12, "dmg": 0.36, "bites": 1.5,
 	# (let go: her feet down, then so long between two dragons; up out of the burrow, hanging, and the hunt: so long and so much more a tile, at most; its jaws shut on him)
 	"plant": 0.1, "gap": 0.066, "up": 0.17, "hang": 0.13, "fly": 0.34, "fly_tile": 0.05, "fly_most": 0.82, "bite": 0.07,
 	# (the fan: how long it takes to swing up, and to fold away)
@@ -347,9 +347,12 @@ func _goes_up(q: Dictionary) -> void:
 	q["p"] = m[0]
 	q["up"] = m[1]
 	q["axis"] = m[2]
-	var high := 46.0 + 9.0 * (i % 3) if not q["small"] else 34.0
-	q["p1"] = (m[0] as Vector2) + Iso.to_world(Vector2((m[2] as Vector2).x * 40.0, 0.0))
-	q["u1"] = float(m[1]) + high * maxf(0.45, -(m[2] as Vector2).y)
+	# (each hangs at a place of its own, never eight in one column: how high, how far aside on the screen)
+	var hangs := [[34.0, 10.0], [62.0, -16.0], [46.0, 26.0], [78.0, 4.0], [30.0, -30.0], [68.0, 30.0], [52.0, -34.0], [86.0, -8.0]]
+	var hang: Array = hangs[(i / 2) % 8]
+	var high: float = hang[0] if not q["small"] else 34.0
+	q["p1"] = (m[0] as Vector2) + Iso.to_world(Vector2((m[2] as Vector2).x * 34.0 + (float(hang[1]) if not q["small"] else 0.0), 0.0))
+	q["u1"] = float(m[1]) + high * maxf(0.6, -(m[2] as Vector2).y)
 	# (eight ways to hunt: high and straight, wide to either side, low between their legs)
 	var ways := [[0.5, 46.0, 40.0], [-1.9, 10.0, 14.0], [2.1, 24.0, 22.0], [-0.6, 60.0, 52.0], [1.4, -30.0, -8.0], [-2.6, 30.0, 34.0], [2.9, 4.0, 20.0], [-1.2, -34.0, -4.0]]
 	var w: Array = ways[i / 2 % 8 if i % 2 == 0 else (i / 2 + 3) % 8]

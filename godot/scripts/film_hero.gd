@@ -981,6 +981,9 @@ func _paints(walks: Callable, whom: Callable, done: Callable, most := 4.0, swing
 
 func _tinkerer_dragons() -> void:
 	preload("res://scripts/heroes/tinkerer_look.gd").bare = true
+	# (nobody says a word over it)
+	if M._speech != null:
+		M._speech.V = {}
 	preload("res://scripts/roll.gd").bare = true
 	Roller.kept = true
 	_home = h.world
@@ -989,7 +992,9 @@ func _tinkerer_dragons() -> void:
 	zoom = 1.7
 	lean_ = Vector2(170.0, 0.0)
 	_lean = lean_
-	var mid := _p(8.0, 0.6)
+	var mid := _p(7.6, 0.4)
+	h.world = _p(-2.4, 0.6)
+	h._place()
 	var pack := _of_kinds(PACK, [[-2.0, 0.2], [-1.3, -1.7], [-0.9, 1.6], [0.0, 0.0], [0.6, -2.4], [0.9, 2.0], [1.6, -0.9], [1.9, 0.9], [2.9, -2.0], [3.2, 0.3]], mid, 0.9, L)
 	for m in pack:
 		_stops[m] = [3.6, 0.9]
@@ -997,11 +1002,11 @@ func _tinkerer_dragons() -> void:
 		_goals[m] = m.world - way * 0.6
 	_told("she runs at them")
 	h.auto_dir = _to_screen_way(way)
-	await _run_by([_p(1.4, -0.9), _p(2.6, -1.0)])
+	await _run_by([_p(-0.4, -0.6), _p(1.2, -0.9)])
 	_told("the fan goes up, she walks round them")
-	var r := 5.7
+	var r := 6.5
 	await _paints(func(t: float) -> Vector2:
-			var a := deg_to_rad(194.0 + 33.0 * minf(3.1, t + 0.5))
+			var a := deg_to_rad(192.0 + 29.0 * minf(3.3, t + 0.5))
 			return mid + way * cos(a) * r + DOWN * -sin(a) * r,
 		func() -> Array:
 			var all: Array = pack.filter(func(m): return is_instance_valid(m) and not m.dead)
@@ -1013,7 +1018,7 @@ func _tinkerer_dragons() -> void:
 	_told("she walks on, they hunt")
 	lean_ = Vector2(20.0, -70.0)
 	var round_ := func(deg: float) -> Vector2: return mid + way * cos(deg_to_rad(deg)) * r + DOWN * -sin(deg_to_rad(deg)) * r
-	await _run_by([round_.call(308.0), round_.call(326.0), round_.call(342.0)])
+	await _run_by([round_.call(300.0), round_.call(316.0), round_.call(332.0), round_.call(346.0)])
 	_told("%d of the pack left" % _living().size())
 	# --- the Chieftain ---
 	zoom = 1.55
@@ -1044,9 +1049,12 @@ func _tinkerer_dragons() -> void:
 	lean_ = Vector2(150.0, -40.0)
 	await _run_by([h.world - way * 1.0 + DOWN * 0.8, h.world - way * 0.8 + DOWN * 2.2])
 	h.auto_dir = _to_screen_way(way + DOWN * 0.3)
-	await _play(0.9)
-	_told("he %s" % ("goes down" if not is_instance_valid(K[0]) or K[0].dead else "STANDS, %.1f taps left" % (K[0].life / maxf(1.0, h.avg_hit(0, 1.0)))))
+	await _play(0.6)
+	h.auto_dir = _to_screen_way(way * 0.6 - DOWN)
 	await _play(0.5)
+	_told("he %s" % ("goes down" if not is_instance_valid(K[0]) or K[0].dead else "STANDS, %.1f taps left" % (K[0].life / maxf(1.0, h.avg_hit(0, 1.0)))))
+	h.auto_dir = _to_screen_way(way + DOWN * 0.6)
+	await _play(1.0)
 	# --- two on the run ---
 	_keeps = Callable()
 	zoom = 1.7
@@ -1058,8 +1066,8 @@ func _tinkerer_dragons() -> void:
 	await _paints(func(_t: float) -> Vector2: return h.world + way * 2.0 + DOWN * 0.9, func() -> Array: return two, func(_t: float) -> bool: return h.big.locks.size() >= 2 and h.big._last_lock > 0.2)
 	_told("let go")
 	await _play(0.27)
-	h.auto_dir = _to_screen_way(way + DOWN * 0.5)
-	await _play(1.7)
+	h.auto_dir = _to_screen_way(way - DOWN * 0.7)
+	await _play(2.0)
 	h.auto_dir = Vector2.ZERO
 	print("NOTE %d left standing" % _living().size())
 	Roller.kept = false
