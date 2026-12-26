@@ -17,7 +17,7 @@ const OFF := 4.3
 
 ## How far a tongue goes from where it gathers to where it is gone (half of it, dots); how much of the thickest of it there is in a bank that is not called.
 const REACH := 100.0
-const HAVE := 0.93
+const HAVE := 0.88
 
 const CODE_ := """
 shader_type canvas_item;

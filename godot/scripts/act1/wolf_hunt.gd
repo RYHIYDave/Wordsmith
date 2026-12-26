@@ -1206,7 +1206,7 @@ func _ring_begins(m, hero) -> bool:
 				best = b
 		free.erase(best)
 		# (behind him and at his sides they stand to his chest; before him, toward us, they lie as low as ever)
-		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.8, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0, 0.5)
+		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.8, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0, 0.42)
 	return true
 
 
