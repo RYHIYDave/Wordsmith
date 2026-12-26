@@ -463,7 +463,8 @@ func _queen_down(m) -> void:
 		feather = "got"
 		main.fx.float_text(m.world.x, m.world.y, "A FEATHER", PIECE)
 		main.loot.say(str(T["featherGot"]), MSG_QUEST)
-	if city_seen or holds == null or not holds.data.has("eyrie"):
+	# (THE PORTAL RUN: the town under its dome is no story of it)
+	if city_seen or holds == null or not holds.data.has("eyrie") or main.PortalRun.active(main):
 		return
 	var e: Dictionary = holds.data["eyrie"]
 	var side: float = eyrie_side if eyrie_side != 0.0 else float(e["side"])

@@ -2900,6 +2900,7 @@ func _build(where: String, arrive: String) -> void:
 	add_child(_place)
 	move_child(_place, 0)
 	var dir := dir_of(where)
+	PortalRun.most = PortalRun.MOST if PortalRun.active(self) else 0.0
 	# (the floor he is leaving: in town the game's depth is still that floor's, and the wordsmith's shelf is drawn from its words)
 	if map != null and int(map.depth) >= 1:
 		last_floor = int(map.depth)

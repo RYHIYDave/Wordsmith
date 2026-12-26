@@ -70,6 +70,10 @@ const SIDE := ["stoker", "warchief", "mistwolf", "keyblade", "keyflame"]
 
 ## (the level he is on, or was on last: main.gd last_floor)
 static var played := 1
+## NO BLOW OF ANYBODY'S, the big bosses' too, takes more than MOST of a hero whole, his life and his barrier (hero.gd _hurt_by); `most`: that, on a
+## level of the portal's, else 0.
+const MOST := 0.3
+static var most := 0.0
 ## (the checks: the decks dealt by this number; less, by luck)
 static var dice := -1
 static var _rng: RandomNumberGenerator = null
