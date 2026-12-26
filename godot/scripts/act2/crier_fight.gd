@@ -49,7 +49,7 @@ const SOUNDS := {
 	"cf_silence_ends": ["cf_silence_ends", 0.0], "cf_bell_struck": ["cf_bell_struck", 0.0], "cf_bell_tick": ["cf_bell_tick", 0.0], "cf_dent": ["cf_dent", 0.0], "cf_heave": ["cf_heave", 0.0],
 	"cf_bell_down": ["cf_bell_down", 0.0], "cf_bell_inside": ["cf_bell_inside", 0.0], "cf_bell_breaks": ["cf_bell_breaks", 0.0], "cf_rung": ["cf_bell_struck", 0.0], "cf_roll": ["cf_roll", 0.0],
 	"cf_tread": ["cf_tread", 0.0], "cf_slip": ["cf_slip", 0.0], "cf_on_bell": ["cf_on_bell", 0.0], "cf_beat": ["cf_beat", 0.0], "cf_end_pours": ["cf_end_pours", 0.0], "cf_end_bell": ["cf_end_bell", 0.0],
-	"cf_gurgle": ["pitch_pour", -5.0, 0.72], "cf_pour": ["colossus_pour", -6.0, 1.12], "cf_slap": ["cf_beat", -1.0, 0.72], "cf_gush": ["colossus_water_slam", -9.0, 1.5], "cf_toot": ["crier_shout", -5.0, 1.62],
+	"crh_gurgle": ["crh_gurgle", 0.0], "crh_pour": ["crh_pour", 0.0], "crh_pat": ["crh_pat", 0.0], "crh_toot": ["crh_toot", 0.0],
 	"cf_end_voice": ["cf_end_voice", -10.0], "cf_come": ["crier_shout", -6.0, 0.8],
 }
 ## And what else is heard while he fights, a little lower under his: name: [dB, another file for it].
@@ -522,7 +522,17 @@ func _shout(m, dt: float, hero) -> void:
 ## His silence torn by his own great bell. (move `ears`, by its old name)
 func _torn(m, hero) -> void:
 	windows += 1
-	snd(m, "cf_bell_struck")
+	# (the clang gives way a little for the first half second, that the shout is heard drowning beside it)
+	var clang := snd(m, "cf_bell_struck")
+	if clang != null:
+		var up: float = clang.volume_db
+		var his: Array = clang.get_meta("his")
+		clang.volume_db = up - 3.0
+		var back: Tween = clang.create_tween()
+		back.tween_interval(0.5)
+		back.tween_callback(func() -> void:
+			if clang.get_meta("his") == his and clang.playing:
+				clang.create_tween().tween_property(clang, "volume_db", up, 0.12))
 	hero.kick(6.0)
 	fx.torn(m.world - m.face * 0.8)
 	go(m, "ears")
@@ -530,7 +540,7 @@ func _torn(m, hero) -> void:
 
 ## THE RAIN HAS RUN INTO HIS HORN: the shout ends in a gurgle; he glares down its mouth, turns it upside down with all of him, and the water pours out; two blows of his hand on it; round, up, and one short sour
 ## toot: that is the sign that the pause is over. He never lets go of it. (`WET`: as src/art/crier_fight.ts POUR has it.)
-const WET := {"pours": 0.88, "slaps": [1.48, 1.76], "dry": 2.0, "toot": 2.26}
+const WET := {"pours": 0.88, "slaps": [1.48, 1.76], "toot": 2.26}
 ## (which picture of the list at which second of the pause: his raised hand is held a moment before each blow, and the horn while the last gush runs out of it)
 const PAUSE := [[0.0, 0.0], [0.58, 0.66], [1.37, 1.45], [1.43, 1.45], [1.65, 1.67], [1.71, 1.67], [1.86, 1.82], [1.98, 1.82], [2.26, 2.18], [2.5, 2.5]]
 
@@ -543,31 +553,16 @@ static func paused(when: float) -> float:
 
 func _ears(m, _dt: float, _hero) -> void:
 	if t0 <= 0.0:
-		snd(m, "cf_gurgle")
+		snd(m, "crh_gurgle")
 		fx.pours(bent)
 	show("pour", paused(t))
-	if at(float(WET["pours"]) - 0.04):
-		K["water"] = snd(m, "cf_pour")
+	if at(float(WET["pours"]) + 0.04):
+		snd(m, "crh_pour")
 	for w in WET["slaps"]:
 		if at(w):
-			snd(m, "cf_slap")
-	if at(WET["slaps"][1]):
-		snd(m, "cf_gush")
-	if at(WET["dry"]):
-		var on = K.get("water")
-		if on != null and is_instance_valid(on) and on.playing and str(on.get_meta("his", [0, ""])[1]) == "cf_pour":
-			var stop: Tween = on.create_tween()
-			stop.tween_property(on, "volume_db", -40.0, 0.35)
-			stop.tween_callback(on.stop)
+			snd(m, "crh_pat")
 	if at(WET["toot"]):
-		var toot := snd(m, "cf_toot")
-		if toot != null:
-			# (sour: it sinks as it sounds)
-			toot.create_tween().tween_property(toot, "pitch_scale", 1.4, 0.26)
-			var ends: Tween = toot.create_tween()
-			ends.tween_interval(0.16)
-			ends.tween_property(toot, "volume_db", -50.0, 0.12)
-			ends.tween_callback(toot.stop)
+		snd(m, "crh_toot")
 		fx.tooted()
 	if t >= EARS:
 		settle(m, 0.2)
