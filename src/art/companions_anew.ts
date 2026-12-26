@@ -6,7 +6,7 @@ import type { GameView, Stage } from './skin';
 import { stage } from './skin';
 import { turnedStage } from './warrior_up';
 import { Solid7, paint7, steady } from './anew_solid';
-import { Px } from '../engine/px';
+import { Px, rgba } from '../engine/px';
 import type { Drawn7 } from './anew_solid';
 import type { V3 } from './skeleton';
 import { TILE3 } from './new_mobs3';
@@ -101,11 +101,28 @@ export function animalShade(k: Kind, bite: { n: number; fps: number }): { long: 
   const [long, wide, dark] = S[k], rest = animalSolid(k, 'attack', 0, 'front').mid[0];
   return { long, wide, dark, bite: Array.from({ length: bite.n }, (_, i) => Math.round(((animalSolid(k, 'attack', i / bite.fps, 'front').mid[0] - rest) / TILE3) * 1000) / 1000) };
 }
-/** Their icons, square: each itself at the moment it is best known by, in the middle of it, in the same paint and at the same size. */
+/** THEIR ICONS, square: the head of each out of its own sculpt (the bat's whole, for its sails), larger than in the game and looking to the right, in an eight-sided medal with the friend's
+ * cyan round it, as the knots of the talents page have it: so small, a whole animal is a dark spot on a dark button. */
 export const ANEW_ICON = 54;
-const ICON: Record<Kind, readonly [string, number, AnewSide]> = { hawk: ['attack', 0.3, 'front'], snake: ['attack', 0.3667, 'front'], wolf: ['stand', 0.9, 'frontL'], bat: ['attack', 0.3, 'front'], fox: ['stand', 0.6, 'frontL'], tortoise: ['stand', 0, 'front'] };
+/** From which list, when, how much larger, and where its head's end lies from the middle (picture dots). */
+const ICON: Record<Kind, readonly [string, number, AnewSide, number, number, number]> = {
+  hawk: ['attack', 0.15, 'front', 2.2, -3, 17], snake: ['attack', 0.3667, 'front', 1.7, 9, 2], wolf: ['stand', 0, 'front', 1.8, 16, 8], bat: ['stand', 0.05, 'back', 1.2, 10, -3], fox: ['stand', 0.6, 'front', 2.1, 16, 5], tortoise: ['stand', 0.8, 'front', 1.75, 15, 6],
+};
+const MEDAL = { ring: '#22d0e0', dark: '#0a1030', ground: '#1c5068', low: '#143a54' } as const;
 export function animalIcon(k: Kind): Px {
-  const [which, t, side] = ICON[k], p = paint7(animalSolid(k, which, t, side).b, animalStage(side), [], ANEW_CANVAS.w, ANEW_CANVAS.h, ANEW_RIM).px;
-  const b = p.bounds(1) as { x: number; y: number; w: number; h: number };
-  return p.crop(Math.round(b.x + b.w / 2 - ANEW_ICON / 2), Math.round(b.y + b.h / 2 - ANEW_ICON / 2), ANEW_ICON, ANEW_ICON);
+  const [which, t, side, by, dx, dy] = ICON[k], A = animalSolid(k, which, t, side), C = { w: 420, h: 380 }, N = ANEW_ICON;
+  sized(A.b, by);
+  const st = turnedStage(stage('front' as GameView, C.w / 2, 270, C), SPIN[side]), at = st.at([A.tip[0] * by, A.tip[1] * by, A.tip[2] * by]);
+  const p = paint7(A.b, st, [], C.w, C.h, null).px.crop(Math.round(at[0] - dx - N / 2), Math.round(at[1] - dy - N / 2), N, N);
+  // (how far a dot lies inside the eight sides)
+  const inside = (x: number, y: number): number => { const u = Math.abs(x + 0.5 - N / 2), v = Math.abs(y + 0.5 - N / 2), R = N / 2; return Math.min(R - u, R - v, R * 1.42 - u - v); };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 4, d = inside(x, y);
+    const c = d <= 0 ? null : d <= 1 ? MEDAL.dark : d <= 3 ? MEDAL.ring : d <= 4 ? MEDAL.dark : p.d[i + 3] > 100 ? '' : y > N * 0.62 ? MEDAL.low : MEDAL.ground;
+    if (c === null) { p.d[i + 3] = 0; continue; }
+    if (c === '') { p.d[i + 3] = 255; continue; }
+    const q = rgba(c);
+    p.d[i] = q[0]; p.d[i + 1] = q[1]; p.d[i + 2] = q[2]; p.d[i + 3] = 255;
+  }
+  return p;
 }
