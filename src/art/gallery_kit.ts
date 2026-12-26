@@ -61,7 +61,7 @@ export function dayFrom(face: 'x' | 'y', p: number, c: number, z: number, w: num
   const b4 = face === 'y' ? { x0: mn(a[0], b[0]) - r, x1: mx(a[0], b[0]) + r, y0: a[1], y1: b[1] } : { x0: a[0], x1: b[0], y0: mn(a[1], b[1]) - r, y1: mx(a[1], b[1]) + r };
   // (it begins at its own window or glass, and the air is lit from there down to its patch: nothing behind that wall is asked of)
   const one = hy(A.AX, A.AY, 1);
-  A.open({ ...b4, whole: true, f: (X, Y) => { const [u, q] = at(X, Y); return ab(u) < r && q > 0 && q < h && f(u, q); }, hull: (X, Y) => { const [u, q] = at(X, Y); return q > 0 && within(u, q, w, h, head) < 0; },
+  A.open({ ...b4, whole: true, own: true, f: (X, Y) => { const [u, q] = at(X, Y); return ab(u) < r && q > 0 && q < h && f(u, q); }, hull: (X, Y) => { const [u, q] = at(X, Y); return q > 0 && within(u, q, w, h, head) < 0; },
     to: (x, y) => { const k = face === 'y' ? (y - p) / A.AY : (x - p) / A.AX; return k < -0.02 ? -1 : mx(0.02, k * one - 0.12); },
     air: (x, y, _z, px, py) => (face === 'y' ? py > p - 0.02 && y > p + 0.05 : px > p - 0.02 && x > p + 0.05) });
 }
@@ -254,6 +254,8 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
 }
 export const SKIN: Skin = {
   airStep: 0.03, airTop: 7.2, airSteps: [[0.8, 1.7], [0.3, 0.95]],
+  // (the air is lit within the rooms only; no light on the heads of the walls)
+  air: (x, y) => A.isFloor(Math.floor(x), Math.floor(y)), within: (x, y) => A.isFloor(Math.floor(x + 0.07), Math.floor(y + 0.07)),
   water: GLASS, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, crisp: true, kerb: true,
   other: (m, x, y, z, nz) => {
     if (m === SILVER) { S.gloss = 1.1; S.v += 0.5 + 0.6 * (nz > 0.3 ? 1 : 0); }

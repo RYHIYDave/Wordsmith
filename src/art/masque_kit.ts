@@ -114,8 +114,15 @@ export function window({ face, p, c, k, low }: Window, light = true): void {
   // (one sill under the three, a drip stone over them)
   A.add({ ...partOf(face, p, c, low), m: M, v: () => 0.5, box: A.faceBox(face, p, c - 1.14, -0.05, SILL - 0.17, c + 1.14, 0.17, SILL), f: F((u, w, z) => mx(ab(u - c) - 1.12, ab(z - SILL + 0.09) - 0.06, w - 0.15, -w - 0.05)) });
 }
-/** The wall across from a window, where its light climbs: one great pointed shape, paler (`throws`), and nothing of the wall's own there. */
-export const thrown = (face: 'x' | 'y', p: number, c: number): void => { throws.push({ face, p, c }); bay(face, p, c - 1.25, c + 1.25); };
+/** ONE GREAT POINTED WINDOW, its glass drawn on the wall itself (`throws`: stoneSkin), before whose fire they waltz in the corridor behind; it throws its own shape on the floor
+ *  like every other. */
+export const thrown = (face: 'x' | 'y', p: number, c: number): void => {
+  throws.push({ face, p, c }); bay(face, p, c - 1.25, c + 1.25);
+  const way = (X: number, Y: number): [number, number] => { const k = face === 'y' ? (Y - p) / A.AY : (X - p) / A.AX; return [face === 'y' ? X - A.AX * k - c : Y - A.AY * k - c, k]; };
+  const e = (k: number): [number, number] => (face === 'y' ? [c + A.AX * k, p + A.AY * k] : [p + A.AX * k, c + A.AY * k]), a = e(BIG_FOOT), b = e(BIG_FOOT + BIG[1]), r = BIG[0];
+  const q = face === 'y' ? { x0: a[0] - r, x1: b[0] + r, y0: a[1], y1: b[1] } : { x0: a[0], x1: b[0], y0: a[1] - r, y1: b[1] + r };
+  A.open({ ...q, from: [face, p], hull: () => false, f: (X, Y) => { const [u, z] = way(X, Y), v = (z - BIG_FOOT) / 0.75; return onThrow(u, z) < -0.03 && ab(v - Math.round(v)) * 0.75 > 0.035 && ab(ab(u) - 0.4) > 0.035; } });
+};
 export const throwsNow = (): typeof throws => throws;
 /** (half as wide as this, so high, how its two bows run; the foot of it) */
 export const BIG = [1.18, 2.42, 1.3], BIG_FOOT = 0.42;
@@ -185,7 +192,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
     // THE SEVEN: a dado of marble, silk over it, a cornice; where light is thrown on it, its great shape
     for (const t of throws) if (t.face === face && t.p === p && ab(uu - t.c) < 1.3) {
       const d = onThrow(uu - t.c, pz), b = (pz - BIG_FOOT) / 0.75;
-      if (d < 0 && ab(b - Math.round(b)) * 0.75 > 0.022 && ab(ab(uu - t.c) - 0.4) > 0.022) { S.m = CLOTH + k; S.glow = (d > -0.035 ? 4.4 : 5.3) + (pz < 1.0 ? 0.4 : 0) - (ab(pz - 0.5) < 0.03 ? 0.8 : 0) - (k === 6 ? 0.4 : 0); return; }
+      if (d < 0 && ab(b - Math.round(b)) * 0.75 > 0.022 && ab(ab(uu - t.c) - 0.4) > 0.022) { S.m = CLOTH + k; S.glow = (d > -0.035 ? 4.4 : 6.2) + (pz < 1.0 ? 0.4 : 0) - (ab(pz - 0.5) < 0.03 ? 0.8 : 0) - (k === 6 ? 0.4 : 0); return; }
     }
     if (pz < 0.5) { S.m = ROOM + k; S.v = pz > 0.44 ? 0.7 : pz < 0.08 ? -0.5 : ab(((uu * 1.25 + 40) % 1) - 0.5) > 0.47 ? -0.6 : -0.2; return; }
     if (pz > 2.94) { S.m = ROOM + k; S.v = pz > 3.2 ? 0.7 : pz < 3.0 ? -0.8 : 0.1; return; }

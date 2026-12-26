@@ -225,6 +225,8 @@ export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: n
   to?: (x: number, y: number, z: number) => number;
   /** The air in its light is one body as wide as the opening, not cut into blades. */
   whole?: boolean;
+  /** Its air is its own where its bars stand too (else such a place is asked of the first opening of all). */
+  own?: boolean;
   /** Whether the air at (x, y, z) is in its light, seen before something at (px, py): asked only where the mask says so (all of it is if not told). */
   air?: (x: number, y: number, z: number, px: number, py: number) => boolean };
 
@@ -380,7 +382,7 @@ export function seal(): void {
   {
     const x = (i + 0.5) / MG, y = (j + 0.5) / MG;
     if (!(mask[j * mw + i] & 1) && h.f(x, y)) { mask[j * mw + i] |= 1; if (owner) owner[j * mw + i] = n; }
-    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && (h.whole || blade(x, y, h))) mask[j * mw + i] |= 2;
+    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && (h.whole || blade(x, y, h))) { mask[j * mw + i] |= 2; if (h.own && owner && !(mask[j * mw + i] & 1)) owner[j * mw + i] = n; }
   }
 }
 /** The shaft in the air is cut into broad blades that run the way it falls on the screen, dark between them: straight edges, whatever stands there. */

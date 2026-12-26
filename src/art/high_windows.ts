@@ -64,7 +64,7 @@ export function gable(G: Gable): void {
     const n0 = p + Dn * q.z, n1 = p + Dn * z1, a0 = q.c - r + mn(Da * q.z, Da * z1), a1 = q.c + r + mx(Da * q.z, Da * z1);
     const hull = (x: number, y: number): boolean => { const [u, h] = at(x, y); return h > 0 && look.inn(u, h, q) < 0; };
     A.open({
-      ...(X ? { x0: n0, x1: n1, y0: a0, y1: a1 } : { x0: a0, x1: a1, y0: n0, y1: n1 }), whole: true, hull: G.clear ? () => false : hull,
+      ...(X ? { x0: n0, x1: n1, y0: a0, y1: a1 } : { x0: a0, x1: a1, y0: n0, y1: n1 }), whole: true, own: true, hull: G.clear ? () => false : hull,
       f: (x, y) => { const [u, h] = at(x, y); return h > 0 && look.inn(u, h, q) < 0 && look.comes(u, h, q); },
       // (inside the room only, and nothing of it over a floor that lies behind the wall)
       air: (x, y, _z, px, py) => (X ? px : py) > p - 0.02 && (X ? x : y) > p + 0.05,

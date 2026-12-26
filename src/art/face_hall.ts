@@ -68,7 +68,7 @@ export function dayFrom(p: number, y: number, z: number, w: number, h: number, s
   const at = (X: number, Y: number): [number, number] => { const zz = (X - p) / ax; return [Y - ay * zz - y, zz - z]; };
   const x0 = p + z * ax, x1 = p + (z + h) * ax, ys = [y - w / 2 + ay * z, y + w / 2 + ay * z, y - w / 2 + ay * (z + h), y + w / 2 + ay * (z + h)];
   // (`seen`: its window stands there: its light begins at the glass, nothing behind that wall is asked of, and the air is lit from there down to its patch)
-  const one = hy(ax, ay, 1), its = seen ? { whole: true, to: (X: number): number => { const k = (X - p) / ax; return k < -0.02 ? -1 : mx(0.02, k * one - 0.12); }, air: (X: number, _y: number, _z: number, px: number): boolean => px > p - 0.02 && X > p + 0.05 } : {};
+  const one = hy(ax, ay, 1), its = seen ? { whole: true, own: true, to: (X: number): number => { const k = (X - p) / ax; return k < -0.02 ? -1 : mx(0.02, k * one - 0.12); }, air: (X: number, _y: number, _z: number, px: number): boolean => px > p - 0.02 && X > p + 0.05 } : {};
   A.open({ x0, x1, y0: mn(...ys), y1: mx(...ys), f: (X, Y) => { const [a, b] = at(X, Y); return daubed(a, b, w, h, seed, cover); }, hull: (X, Y) => { const [a, b] = at(X, Y), up = b - h + w / 2; return ab(a) < w / 2 && b > 0 && (up > 0 ? hy(a, up) < w / 2 : true); }, ...its });
 }
 /** SPLASHES of day: where drops were flicked off a pane the light still comes: small, hard, of three sizes. */
@@ -296,7 +296,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   S.v = v;
 }
 export const SKIN: Skin = {
-  water: INK, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, fineRim: true, airStep: 0.03, airSteps: [[0.8, 1.7], [0.3, 0.95]], well: (v) => v,
+  water: INK, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, fineRim: true, airStep: 0.03, airTop: 6.6, airSteps: [[0.8, 1.7], [0.3, 0.95]], air: (x, y) => A.isFloor(Math.floor(x), Math.floor(y)), well: (v) => v,
   other: (m, x, y, z, nz) => {
     if (m === INK) { S.gloss = 0.8; S.v = -0.35; }
     else if (m === MARBLE) { S.gloss = 0.35; S.v += 1.45 - mx(0, nz - 0.35) * 1.3 - (ab(noise(x * 2.3 + z, y * 2.3 + z * 1.7, 31) - 0.5) < 0.02 ? 0.6 : 0); }

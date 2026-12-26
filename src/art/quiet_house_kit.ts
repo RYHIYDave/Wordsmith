@@ -192,8 +192,8 @@ export function throws(q: Window, th = 0.036, air = true): void {
   const f = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return ab(u) < q.w / 2 && k > 0 && k < q.h && !bar(u, k, q.w, q.h, th); }, hull = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return air && ab(u) < q.w / 2 && k > 0 && k < q.h; };
   // (it begins at its own window: nothing behind that wall is asked of; the air is lit from the glass down, inside the room)
   const one = hy(ax, ay, 1), to = (a: number): number => { const k = (a - q.p) / ax; return k < -0.02 ? -1 : mx(0.02, k * one - 0.12); }, mine = q.face === 'x' ? regionAt(q.p + 0.5, q.c) : regionAt(q.c, q.p + 0.5), inside = (a: number, pa: number, px: number, py: number): boolean => pa > q.p - 0.02 && a > q.p + 0.05 && regionAt(px, py) === mine;
-  if (q.face === 'x') A.open({ x0: X[0], x1: X[1], y0: Y[0], y1: Y[1], f, hull, whole: true, to: (x) => to(x), air: (x, _y, _z, px, py) => inside(x, px, px, py) });
-  else A.open({ x0: Y[0], x1: Y[1], y0: X[0], y1: X[1], f: (x, y) => f(y, x), hull: (x, y) => hull(y, x), whole: true, to: (_x, y) => to(y), air: (_x, y, _z, px, py) => inside(y, py, px, py) });
+  if (q.face === 'x') A.open({ x0: X[0], x1: X[1], y0: Y[0], y1: Y[1], f, hull, whole: true, own: true, to: (x) => to(x), air: (x, _y, _z, px, py) => inside(x, px, px, py) });
+  else A.open({ x0: Y[0], x1: Y[1], y0: X[0], y1: X[1], f: (x, y) => f(y, x), hull: (x, y) => hull(y, x), whole: true, own: true, to: (_x, y) => to(y), air: (_x, y, _z, px, py) => inside(y, py, px, py) });
 }
 /** A TALL WINDOW: its reveal in the wall, the lit wet panes, its bars; and, outside, the head of the street lamp it has its light from (`lamp`). */
 export function window(q: Window, lamp: boolean): void {
