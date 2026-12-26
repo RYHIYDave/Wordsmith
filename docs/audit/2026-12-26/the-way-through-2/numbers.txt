@@ -19,3 +19,6 @@ What is over 1.2 is the laying of the place, which this machine needs 0.8 to 1.9
 THE LONGEST STILL PICTURE, ms, with a screen: into 2, 7, 10, 16: 72 73 83 108; home 63 71 71 69 (the fall: 79 71 78 99 and 64 75 73 77).
 
 EVERY PICTURE COUNTED while one is inside, into 2, into 5 and home from both: 100, none empty; at most 36 % of one colour and 8 % white.
+
+CHECKS, on the game with the join's 4cf598bb6 merged in: portalrun chain 28, home 39, plays 31, wheel 7, hands 6: 0 wrong; the same floor in pieces or in one go on 2, 18 and 25.
+The costs and times above were measured just before that merge, and so was the film made.
