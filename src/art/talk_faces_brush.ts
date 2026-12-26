@@ -108,10 +108,10 @@ export class Cut {
   }
   /** One dot set down on purpose. */
   dot(x: number, y: number, tone: string, m?: Mask): this { const X = Math.floor(x), Y = Math.floor(y), i = Y * this.w + X; if (X >= 0 && Y >= 0 && X < this.w && Y < this.h && (!m || this.own[i] === m.id)) { this.px[i] = hex(tone); this.fast[i] = 1; } return this; }
-  /** A form's last dots toward one side, where clear ground (or `over`: anything not its own kin) begins: the edge a light from there finds. `deep` dots wide; only from `past` on toward the right. */
-  edge(ms: readonly Mask[], dx: number, dy: number, tone: string, deep = 1, past = 0, open = true): this {
+  /** A form's last dots toward one side, where clear ground (or `over`: anything not its own kin) begins: the edge a light from there finds. `deep` dots wide; only from `past` on toward the right; above the row `steep` only where the form falls away steeply (a light from the side does not find a flat top). */
+  edge(ms: readonly Mask[], dx: number, dy: number, tone: string, deep = 1, past = 0, open = true, steep = 0): this {
     const kin = new Set(ms.map((m) => m.id)), c = hex(tone), hit: number[] = [];
-    for (let y = 0; y < this.h; y++) for (let x = Math.max(0, Math.round(past)); x < this.w; x++) { const i = y * this.w + x; if (!kin.has(this.own[i]) || this.px[i] < 0 || this.fast[i] === 2) continue; for (let k = 1; k <= deep; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || X >= this.w || Y < 0 || Y >= this.h) break; const j = Y * this.w + X; if (open ? this.px[j] < 0 : !kin.has(this.own[j])) { hit.push(i); break; } } }
+    for (let y = 0; y < this.h; y++) for (let x = Math.max(0, Math.round(past)); x < this.w; x++) { const i = y * this.w + x; if (!kin.has(this.own[i]) || this.px[i] < 0 || this.fast[i] === 2) continue; if (y < steep && this.px[i + this.w + dx] >= 0) continue; for (let k = 1; k <= deep; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || X >= this.w || Y < 0 || Y >= this.h) break; const j = Y * this.w + X; if (open ? this.px[j] < 0 : !kin.has(this.own[j])) { hit.push(i); break; } } }
     for (const i of hit) { this.px[i] = c; this.fast[i] = 1; }
     return this;
   }
@@ -135,6 +135,15 @@ export class Cut {
       }
       if (!changed) break;
     }
+    return this;
+  }
+  /** How many forms there are so far. */
+  get forms(): number { return this.n; }
+  /** Cut off left and right of the window (`x0` to `x1`, dots), but for the forms made after `kept`: they may reach out over its edge. */
+  frame(x0: number, x1: number, kept: number): this {
+    const hers = (i: number): boolean => this.px[i] >= 0 && this.own[i] > kept, gone: number[] = [];
+    for (let y = 1; y < this.h - 1; y++) for (let x = 0; x < this.w; x++) { if (x >= x0 && x < x1) continue; const i = y * this.w + x; if (this.px[i] < 0 || hers(i)) continue; if (this.fast[i] === 2 && [i + 1, i - 1, i + this.w, i - this.w].some(hers)) continue; gone.push(i); }
+    for (const i of gone) this.px[i] = -1;
     return this;
   }
   out(): Px { const p = new Px(this.w, this.h); for (let i = 0; i < this.px.length; i++) if (this.px[i] >= 0) { p.d[i * 4] = this.px[i] >> 16; p.d[i * 4 + 1] = (this.px[i] >> 8) & 255; p.d[i * 4 + 2] = this.px[i] & 255; p.d[i * 4 + 3] = 255; } return p; }

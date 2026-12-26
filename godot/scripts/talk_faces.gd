@@ -1,5 +1,5 @@
 ## THE TALKING FACES: who speaks in the town's talk (talk_panel.gd), painted large as a bust that plays his lines (src/art/talk_faces.ts; baked by
-## tools/talk_faces_bake.ts into assets/talk). Off till the owner's yes: `--talkfaces=1` for a run. The panel's window holds him; his hood may stand over its upper edge.
+## tools/talk_faces_bake.ts into assets/talk). Off till the owner's yes: `--talkfaces=1` for a run. The panel's window holds him; his hood may stand over its upper edge, his hands reach a few dots over its sides.
 extends RefCounted
 
 static var TALK_FACES := false
@@ -29,7 +29,7 @@ static func show(p: Control) -> bool:
 			s.texture = load(DIR + q + ".png")
 			B.add_child(s)
 		B.get_node("Him").region_enabled = true
-		B.get_node("Him").position.y = -float(_D["over"])
+		B.get_node("Him").position = Vector2(-float(_D["side"]), -float(_D["over"]))
 		p.add_child(B)
 	p._frame.visible = false
 	B.visible = p._frame.size.x > 0.0

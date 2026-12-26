@@ -16,7 +16,7 @@ PW = min(SW - 36, 1130); PX = (SW - PW) // 2; PY = SH - 214 - 14
 WX, WY, OVER = PX + 14 + 3, PY + 14 + 3, 17
 CUT = (PX - 8, PY - 14, PX - 8 + 970, SH - 6)
 cw, ch = CUT[2] - CUT[0], CUT[3] - CUT[1]
-bw, bh = 168 * 3, (186 + OVER) * 3
+bw, bh = 184 * 3, (186 + OVER) * 3
 gap, row = 34, 56 + ch + 18 + bh + 44
 H = gap + sum(t.height + gap for t in top) + row * 3 + 6
 page = Image.new('RGB', (W, H), GROUND); d = ImageDraw.Draw(page); y = gap
@@ -26,5 +26,5 @@ for i, (n, name) in enumerate(LOOKS):
     im = pic(n)
     d.text((x + 4, yy + 4), name, font=FONT, fill=INK)
     page.paste(im.crop(CUT), (x, yy + 56))
-    page.paste(im.crop((WX - 3, WY - OVER, WX - 3 + 168, WY + 186)).resize((bw, bh), Image.NEAREST), (x + (cw - bw) // 2, yy + 56 + ch + 18))
+    page.paste(im.crop((WX - 11, WY - OVER, WX - 11 + 184, WY + 186)).resize((bw, bh), Image.NEAREST), (x + (cw - bw) // 2, yy + 56 + ch + 18))
 page.save(OUT, optimize=True); print(OUT, page.size)

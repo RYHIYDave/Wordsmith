@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 // @ts-ignore
 import { test } from 'node:test';
-import { FACE_H, FACE_W, LOOKS, OVER, WINDOW, talkFace, talkGround } from '../src/art/talk_faces';
+import { FACE_H, FACE_W, LOOKS, OVER, SIDE, WINDOW, talkFace, talkGround } from '../src/art/talk_faces';
 import { pngRGBA } from '../tools/mage_up_sheet';
 import { talkSheet } from '../tools/talk_faces_bake';
 
@@ -16,7 +16,10 @@ test('he fills his window to its foot and its sides at the foot, and nothing of 
     for (let x = WINDOW.x; x < WINDOW.x + WINDOW.w; x++) assert.ok(has(x, WINDOW.y + WINDOW.h - 1), `a gap at the foot, ${x}`);
     // (17 dots over the window is the panel's own edge; the cowl's point is not cut at the window's right)
     for (let y = 0; y < WINDOW.y - 17; y++) for (let x = 0; x < FACE_W; x++) assert.ok(!has(x, y), `over the panel's edge, ${x},${y}`);
-    for (let y = 0; y < WINDOW.y + 60; y++) assert.ok(!has(WINDOW.x + WINDOW.w, y), `cut off at the right, ${y}`);
+    for (let y = 0; y < WINDOW.y + 60; y++) assert.ok(!has(WINDOW.x + WINDOW.w - 1, y), `cut off at the right, ${y}`);
+    // (over the window's sides reach his hands in the shrug alone, and they are whole)
+    for (let y = 0; y < WINDOW.y + WINDOW.h; y++) for (const x of [WINDOW.x - SIDE - 1, WINDOW.x + WINDOW.w + SIDE]) assert.ok(!has(x, y), `a hand cut off, ${x},${y}`);
+    if (p !== faces[LOOKS.indexOf('shrug')]) for (let y = 0; y < WINDOW.y + WINDOW.h; y++) for (let k = 0; k < SIDE; k++) assert.ok(!has(WINDOW.x - 1 - k, y) && !has(WINDOW.x + WINDOW.w + k, y), `over the window's side, ${k},${y}`);
     for (let y = 0; y < WINDOW.y - OVER; y++) for (let x = 0; x < FACE_W; x++) assert.ok(!has(x, y), `cut off at the top, ${x},${y}`);
   }
   assert.equal(FACE_H * FACE_W * 4, faces[0].d.length);
