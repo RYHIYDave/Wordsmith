@@ -19,7 +19,7 @@ import type { Look, Touch, V3 } from './picked_solid';
 
 const TAU = Math.PI * 2;
 /** One of them while he is built: from which side he will be seen, how much larger he will be made. */
-class Court extends Figure {
+export class Court extends Figure {
   /** How much longer than it is a forearm was drawn, at the worst (an arm never stretches). */
   stretched = 0;
   /** How thick the long bones of arms and legs are, of the measure of the others. */
@@ -31,11 +31,11 @@ class Court extends Figure {
   constructor(readonly view: number, readonly size: number) { super(); this.large = size > 1.6; }
 }
 type F3 = readonly [V3, V3, V3];
-const f3 = (F: Fr): F3 => [F.x, F.y, F.z];
+export const f3 = (F: Fr): F3 => [F.x, F.y, F.z];
 
 // --- WHAT THEY ARE MADE OF: seven places from shade to light, the bone in seven tones, all else in four or five: one stuff, one calm piece. NOTHING IS BLACK: the darkest of any is about 40 of 255 and lies
 // in hollows; the colour turns as it darkens (bone: cream, warm grey, violet grey) ---------------------------------------------------------------------
-export const enum C { Bone, Cord, Wood, Void, Light, Lit, Steel, Plate, Rust, Robe, Wine }
+export const enum C { Bone, Cord, Wood, Void, Light, Lit, Steel, Plate, Rust, Robe, Stone }
 const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
 const ramp = (...s: string[]): [number, number, number][] => s.map(rgb);
 const four = (a: string, b: string, c: string, d: string): [number, number, number][] => ramp(a, a, b, b, c, c, d);
@@ -50,7 +50,7 @@ export const COURT_RAMPS = [
   /* plate: their harness; old dark steel, three calm tones and one of light */ ramp('#2f3b55', '#2f3b55', '#455673', '#455673', '#627696', '#8c9fbb', '#bccad9'),
   /* rust   */ four('#53303a', '#7a443c', '#a16044', '#c48657'),
   /* robe: the violet grey of her own robe */ ramp('#38365e', '#38365e', '#4b4874', '#4b4874', '#68668e', '#8886ac', '#8886ac'),
-  /* wine: the other side of it */ ramp('#4a1c3c', '#4a1c3c', '#74223f', '#a5344a', '#a5344a', '#d4605c', '#d4605c'),
+  /* stone: the floor they break out of */ ramp('#3a374c', '#3a374c', '#565268', '#565268', '#7a7488', '#a19ba6', '#c4bec2'),
 ];
 /** Every colour of theirs in one list: 0 nothing, 1 not used (there is no seam), 2 the friend's edge of light, then the stuffs, seven by seven. */
 export const COURT_PALETTE: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [43, 35, 73, 255], [34, 208, 224, 165], ...COURT_RAMPS.flatMap((r) => r.map((c) => [c[0], c[1], c[2], 255] as const))];
@@ -67,7 +67,7 @@ export const COURT_LOOK: Look = {
     /* plate  */ { base: 0.2, gain: 0.52, shine: 0.16, edge: 0.12 },
     /* rust   */ { base: 0.26, gain: 0.5 },
     /* robe   */ { base: 0.3, gain: 0.46 },
-    /* wine   */ { base: 0.26, gain: 0.56 },
+    /* stone  */ { base: 0.24, gain: 0.56 },
   ],
   ink: 1, rim: 2, colours: COURT_PALETTE, voids: [C.Void], ember: C.Lit, unlit: [C.Void, C.Light, C.Steel, C.Robe, C.Plate, C.Rust],
   index: (m, t) => FIRST + m * 7 + t,
@@ -541,7 +541,7 @@ function breastplate(o: Court, Ch: Fr, how: 'hole' | 'whole' | 'torn' = 'hole'):
     // (the rent: along a slanting line, broadest in its middle, its edges uneven)
     if (how === 'torn') { const q = clamp((a + 40) / 92), mid = 12.4 - 9.2 * q + 0.7 * Math.sin(q * 8), wide = 2.0 * Math.sin(Math.PI * clamp((a + 44) / 100)) ** 0.7 + 0.5 * Math.sin(q * 23), off = Math.max(0, -40 - a, a - 52) * D * 8.2; return [Math.hypot((z - mid) * 0.74, off) - Math.max(0, wide), Math.atan2(z - mid, 0.6)]; }
     const dx = (a - HA) * D * 8.2, dz = z - HZ, g = Math.atan2(dz, dx); return [Math.hypot(dx, dz) - (2.9 + 0.6 * Math.cos(3 * g + 1.1) + 0.35 * Math.cos(5 * g)), g]; };
-  o.part = 'cage';
+  o.part = 'plate';
   for (const f of [1, -1]) {
     const T = f > 0 ? FRONT : BACK, z0 = T[0][0], z1 = T[T.length - 1][0], A0 = f > 0 ? -86 : 98, A1 = f > 0 ? 86 : 262;
     const zOf = (i: number): number => z0 + ((z1 - z0) * i) / R, aOf = (j: number): number => A0 + ((A1 - A0) * j) / N;
@@ -572,7 +572,7 @@ function breastplate(o: Court, Ch: Fr, how: 'hole' | 'whole' | 'torn' = 'hole'):
 /** WHERE HIS JOINTS ARE: the enemy's own bones and sums (dead_bones.ts `solve`: the hips, the chest on them, the skull on that; elbows and knees found from where hand and foot are put), and
  * what of them is his alone: a longer waist, a neck that carries the skull ahead, broader shoulders, longer arms and legs. */
 interface Frame { waist: number; neck: readonly [ahead: number, up: number]; wide: number; arm: number; leg?: number }
-function joints(P: Pose, B: Frame): Places {
+export function joints(P: Pose, B: Frame): Places {
   const all = turned({ ...WORLD, o: [0, 0, -P.sunk] }, [P.fall[2], P.fall[3], 0], P.fall[0], P.fall[1], 0), root: Fr = { ...all, o: at(all, [-P.fall[2], -P.fall[3], 0]) };
   const lk = B.leg ?? 1, pelvis = turned(root, add([0, 0, LONG.ankle + (LONG.hipU - LONG.ankle) * lk], P.hip), ...P.hips), chest = turned(pelvis, [0, 0, 3.6 + B.waist], ...P.chest);
   const skull = turned(chest, [0.8 + B.neck[0], 0, 14.6 + B.neck[1]], ...P.head), out = { skull, jaw: turned(skull, [1.6, 0, 2.6], P.jaw, 0, 0), chest, pelvis } as Places, up = LONG.armUp * B.arm, fo = LONG.armFore * B.arm;
@@ -587,6 +587,16 @@ function joints(P: Pose, B: Frame): Places {
   }
   out.arms = along(at(out.foreR, [0, 0, fo + 1.2]), way(root, P.sword), way(root, P.edge));
   return out;
+}
+
+/** A pose of theirs: the enemy's (dead_bones.ts), and what these alone need. (Its `both` here: his left hand on what he holds too, so far behind the right one, toward the pommel or the butt; 0: it is not.) */
+export interface CourtPose extends Pose {
+  /** His free hands, right and left: how far the fingers are bent into the palm, how far they hang (1) or follow the forearm (0). The Claws: how far they are spread. */
+  curl?: readonly [number, number]; hang?: readonly [number, number]; spread?: number;
+  /** The spear: how far up from its butt his right hand is. */
+  grip?: number;
+  /** The ember in his cage, where it is not a last one: how high it burns. */
+  fire?: number;
 }
 
 // --- HOW EACH IS BUILT, AND HOW HE STANDS -------------------------------------------------------------------------------------------------------------------
@@ -619,13 +629,13 @@ export const STANDS: Record<Kind, Pose> = {
 
 // --- THE FIVE ----------------------------------------------------------------------------------------------------------------------------------------
 /** His legs, hips, cage and head: the same for all of them; `helm`: the barbute, else his bare skull. */
-function bones(o: Court, P: Pose, t: number, B: Build, helm: boolean): Places {
+function bones(o: Court, P: CourtPose, t: number, B: Build, helm: boolean): Places {
   const F = joints(P, B), k = B.k, big = (Q: Fr): Fr => ({ o: Q.o, x: mul(Q.x, k), y: mul(Q.y, k), z: mul(Q.z, k) }), J0 = turned(F.skull, [1.6 * k, 0, 2.6 * k], P.jaw, 0, 0);
   o.straight = true;
   o.thin = B.thin;
   leg(o, F, 'L', 3); leg(o, F, 'R', 11);
   hips(o, F.pelvis);
-  cage(o, F.chest, F.pelvis, { life: 0.4 * P.glow, wide: B.wide, t, nape: at(F.skull, [-1.6, 0, 1.4]) });
+  cage(o, F.chest, F.pelvis, { life: P.fire ?? 0.4 * P.glow, wide: B.wide, t, nape: at(F.skull, [-1.6, 0, 1.4]) });
   if (helm) barbute(o, big(F.skull), big(J0), P.glow); else skull(o, big(F.skull), big(J0), { glow: P.glow, k });
   return F;
 }
@@ -635,18 +645,24 @@ function shoulderBalls(o: Court, F: Places, sides: readonly ('L' | 'R')[]): void
 }
 /** Where his right hand holds what he has: a little up the forearm, so that it never stretches. */
 const held = (F: Places, back = 2.0): Grip => ({ p: add(F.arms.o, mul(F.foreR.z, -back)), way: F.arms.z });
-function theBlade(o: Court, P: Pose, t: number): void {
+/** An arm that holds nothing, `n` its side: as it hangs when he stands, else as the pose says. */
+function freeArm(o: Court, F: Places, n: 'L' | 'R', seed: number, P: CourtPose, B: Build, at0: readonly [curl: number, turn: number, drop: number]): void {
+  const i = n === 'R' ? 0 : 1;
+  arm(o, F, n, seed, undefined, P.curl?.[i] ?? at0[0], at0[1], P.hang?.[i] ?? at0[2], B.arm);
+}
+function theBlade(o: Court, P: CourtPose, t: number): Places {
   const B = BUILD.blade, F = bones(o, P, t, B, true), h = held(F);
   arm(o, F, 'R', 27, h, 0.5, 55, 0.7, B.arm);
-  arm(o, F, 'L', 21, undefined, 1.35, 50, 0.7, B.arm);
+  if (P.both) arm(o, F, 'L', 21, { p: add(h.p, mul(h.way, -P.both)), way: h.way }, 0.5, 55, 0.7, B.arm); else freeArm(o, F, 'L', 21, P, B, [1.35, 50, 0.7]);
   shoulderBalls(o, F, ['L', 'R']);
   steel(o, h.p, h.way, F.arms.x, { long: 29, half: 3.0, grip: 6.9, guard: 5.2, groove: true, nicks: [[0.38, 0.95], [0.62, 1.1]] });
   breastplate(o, F.chest);
+  return F;
 }
-function theClaws(o: Court, P: Pose, t: number): void {
-  const B = BUILD.claws, F = bones(o, P, t, B, false), K = (a: number, b: number, c: number): V3 => [a, b, c];
-  arm(o, F, 'R', 37, undefined, 0.5, -14, 0.8, B.arm, 1.15);
-  arm(o, F, 'L', 31, undefined, 0.5, -14, 0.8, B.arm, 1.15);
+function theClaws(o: Court, P: CourtPose, t: number): Places {
+  const B = BUILD.claws, F = bones(o, P, t, B, false), K = (a: number, b: number, c: number): V3 => [a, b, c], w = P.spread ?? 1.15;
+  arm(o, F, 'R', 37, undefined, P.curl?.[0] ?? 0.5, -14, P.hang?.[0] ?? 0.8, B.arm, w);
+  arm(o, F, 'L', 31, undefined, P.curl?.[1] ?? 0.5, -14, P.hang?.[1] ?? 0.8, B.arm, w);
   shoulderBalls(o, F, ['R']);
   rags(o, F, P.wind, [[38, 2.4, 13, 1], [-78, 1.9, 9.5, 4], [172, 3.0, 15, 3]]);
   steelCollar(o, F.chest);
@@ -654,19 +670,20 @@ function theClaws(o: Court, P: Pose, t: number): void {
   // (what holds it: one strap from under it across his breast to the other side of his ribs and round behind)
   o.part = 'cage';
   strapOver(o, F.chest, 'baldric', [K(1.8, 10.2, 13.6), K(5.0, 6.8, 11.6), K(5.9, 2.0, 8.4), K(5.6, -3.4, 5.4), K(2.6, -7.4, 3.0), K(-2.4, -7.0, 3.8), K(-5.6, -2.4, 7.0), K(-5.8, 3.4, 10.4), K(-3.4, 8.4, 13.2)], 0.8);
+  return F;
 }
-function theSpear(o: Court, P: Pose, t: number): void {
-  const B = BUILD.spear, F = bones(o, P, t, B, true), h = held(F), p = h.way, K = (a: number, b: number, c: number): V3 => [a, b, c];
+function theSpear(o: Court, P: CourtPose, t: number): Places {
+  const B = BUILD.spear, F = bones(o, P, t, B, true), h = held(F), p = h.way, up = P.grip ?? SPEAR.hand, K = (a: number, b: number, c: number): V3 => [a, b, c];
   arm(o, F, 'R', 41, h, 0.5, 55, 0.7, B.arm);
-  arm(o, F, 'L', 47, undefined, 1.35, 50, 0.7, B.arm);
+  if (P.both) arm(o, F, 'L', 47, { p: add(h.p, mul(p, -P.both)), way: p }, 0.5, 55, 0.7, B.arm); else freeArm(o, F, 'L', 47, P, B, [1.35, 50, 0.7]);
   shoulderBalls(o, F, ['L', 'R']);
-  // (as he stands its foot is on the floor; else he holds it where he held it then)
-  longSpear(o, add(h.p, mul(p, -SPEAR.hand)), p, F.arms.x, SPEAR.long, SPEAR.hand);
+  longSpear(o, add(h.p, mul(p, -up)), p, F.arms.x, SPEAR.long, up);
   rags(o, F, P.wind, [[24, 2.7, 15, 2], [166, 2.6, 13, 5]]);
   o.part = 'cage';
   strapOver(o, F.chest, 'baldric', [K(3.0, 6.6, 14.6), K(5.2, 4.4, 11.6), K(5.8, 0.2, 7.8), K(5.0, -4.6, 4.6), K(1.6, -7.8, 2.6), K(-3.0, -6.4, 4.0), K(-5.8, -1.0, 8.0), K(-5.4, 4.4, 12.0), K(-1.2, 7.0, 15.0), K(3.0, 6.6, 14.6)], 0.85);
+  return F;
 }
-function theGuard(o: Court, P: Pose, t: number): void {
+function theGuard(o: Court, P: CourtPose, t: number): Places {
   const B = BUILD.guard, F = bones(o, P, t, B, true), h = held(F);
   arm(o, F, 'R', 51, h, 0.5, 55, 0.7, B.arm);
   axe(o, h.p, h.way, F.arms.x, 17.0, 1.3);
@@ -675,14 +692,14 @@ function theGuard(o: Court, P: Pose, t: number): void {
   rags(o, F, P.wind, [[-20, 2.8, 14, 7], [158, 3.0, 15, 6]]);
   // THE SHIELD, his left hand in its strap
   const n = P.shN, u = P.shU, hl = add(F.foreL.o, mul(F.foreL.z, LONG.armFore * B.arm)), l = norm(cross(u, n)), up = norm(sub(u, mul(n, dot(u, n)))), high = 45;
-  const foot = add(add(hl, mul(up, -0.64 * high)), add(mul(n, 1.6), mul(l, 1.0)));
   arm(o, F, 'L', 57, { p: hl, way: mul(l, -1) }, 0.5, 55, 0.7, B.arm);
-  tallShield(o, { foot, n, up: u, high, half: 10.8 });
+  tallShield(o, { foot: add(add(hl, mul(up, -0.64 * high)), add(mul(n, 1.6), mul(l, 1.0))), n, up: u, high, half: 10.8 });
+  return F;
 }
-function theGiant(o: Court, P: Pose, t: number): void {
+function theGiant(o: Court, P: CourtPose, t: number): Places {
   const B = BUILD.giant, F = bones(o, P, t, B, true), h = held(F, 1.8);
   arm(o, F, 'R', 61, h, 0.5, 55, 0.7, B.arm);
-  arm(o, F, 'L', 67, undefined, 0.7, -30, 0.7, B.arm);
+  if (P.both) arm(o, F, 'L', 67, { p: add(h.p, mul(h.way, -P.both)), way: h.way }, 0.5, 55, 0.7, B.arm); else freeArm(o, F, 'L', 67, P, B, [0.7, -30, 0.7]);
   steel(o, h.p, h.way, F.arms.x, { long: 31, half: 3.3, grip: 7.6, guard: 5.8, groove: true, nicks: [[0.22, 0.5], [0.47, 0.85], [0.56, 0.4]], tip: 0.72 });
   breastplate(o, F.chest, 'torn');
   shoulderPiece(o, F, 'L', 1.12); shoulderPiece(o, F, 'R', 1.12, true);
@@ -690,11 +707,18 @@ function theGiant(o: Court, P: Pose, t: number): void {
   o.part = 'foreR'; limbPlate(o, 'vambrace', F.foreR, 1.4, 7.6, 2.55, 2.0, mul(F.chest.y, -1));
   o.part = 'shinL'; limbPlate(o, 'greave', F.shinL, 1.6, 8.6, 2.6, 1.85, F.footL.x, 112);
   rags(o, F, P.wind, [[56, 2.4, 11, 1], [-48, 2.2, 9, 4], [150, 2.6, 11, 3], [205, 2.4, 9, 8]]);
+  return F;
+}
+/** The point of what he strikes with, his joints being where `F` says: of sword and spear the point, of the axe the middle of its edge, of the Claws the middle finger of the hand that strikes (his right; `strike2`: his left). */
+export function tipOf(kind: Kind, F: Places, P: CourtPose, move = 'strike'): V3 {
+  const h = held(F, kind === 'giant' ? 1.8 : 2.0), on = (u: number, w = 0): V3 => add(add(h.p, mul(h.way, u)), mul(norm(F.arms.x), w));
+  if (kind === 'claws') { const s = move === 'strike2' ? 'L' : 'R', A = F[`fore${s}`], drop = P.hang?.[s === 'R' ? 0 : 1] ?? 0.8, fall = norm(add(mul(A.z, 1 - drop), [0, 0, -1.15 * drop])); return add(add(A.o, mul(A.z, LONG.armFore * BUILD.claws.arm)), mul(fall, 19)); }
+  return kind === 'spear' ? on(SPEAR.long - (P.grip ?? SPEAR.hand)) : kind === 'guard' ? on(17, 9) : on(3 + (kind === 'giant' ? 31 : 29));
 }
 /** The spear: how long, and how far from its butt he holds it as he stands (so that the butt is on the floor). */
 export const SPEAR = { long: 99, hand: 40 } as const;
 
-const grow = (o: Court, k: number): Court => {
+export const grow = (o: Court, k: number): Court => {
   if (k === 1) return o;
   for (const t of o.tris) t.p = t.p.map((p) => mul(p, k)) as [V3, V3, V3];
   for (const m of o.marks) m.p = mul(m.p, k);
@@ -702,11 +726,11 @@ const grow = (o: Court, k: number): Court => {
   for (const e of o.hearths) e.p = mul(e.p, k);
   return o;
 };
-/** One of them, at a pose, for side `v`; `t`: seconds, for what never stands still. */
-export function court(kind: Kind, v: number, P: Pose = STANDS[kind], t = 0): Court {
+/** One of them, at a pose, for side `v`, in his own lengths (not grown yet), and where his joints are; `t`: seconds, for what never stands still. */
+export function build(kind: Kind, v: number, P: CourtPose, t = 0): { o: Court; F: Places } {
   const o = new Court(v, GROW[kind]);
-  ({ blade: theBlade, claws: theClaws, spear: theSpear, guard: theGuard, giant: theGiant })[kind](o, P, t);
-  return grow(o, GROW[kind]);
+  return { o, F: ({ blade: theBlade, claws: theClaws, spear: theSpear, guard: theGuard, giant: theGiant })[kind](o, P, t) };
 }
+export const court = (kind: Kind, v: number, P: CourtPose = STANDS[kind], t = 0): Court => grow(build(kind, v, P, t).o, GROW[kind]);
 /** One of them seen from side `v` (dead_solid.ts SIDES: 0 front right, 1 back right, 2 front left, 3 back left, then the four between). */
-export const paintCourt = (kind: Kind, v: number, P?: Pose, t = 0, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } => paintSoft(court(kind, v, P, t), v, COURT_LOOK, how);
+export const paintCourt = (kind: Kind, v: number, P?: CourtPose, t = 0, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } => paintSoft(court(kind, v, P, t), v, COURT_LOOK, how);
