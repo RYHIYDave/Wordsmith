@@ -22,6 +22,11 @@ const RISE := 1.7
 const UP := 2.12
 
 
+## (on his frozen lake he comes another way: snow/wolf_comes.gd)
+static func instead() -> String:
+	return "res://scripts/snow/wolf_comes.gd" if WOLF_ARRIVES and WolfAnew.on_ice else ""
+
+
 static func mark(c) -> Vector2:
 	return Arrival.walk_to(c)
 

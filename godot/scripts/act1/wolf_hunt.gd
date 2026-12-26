@@ -38,8 +38,8 @@ const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.6
 ## INTO THE MIST: how long he takes to be gone; how fast the bank comes; from how far off he bursts out; how long at most from the last hair to the leap.
 const MIST := {"goes": 0.42, "pace": 5.4, "from": 3.3, "least": 0.75, "most": 1.4}
 ## THE RING: how far off; the banks closed so soon, he gone in them; the eyes from then, each so long after the other; when the true one shows itself, when his back goes through; when he leaps.
-const RING := {"r": 3.05, "shut": 0.75, "eyes": 0.7, "each": 0.09, "tells": 1.55, "fin": 2.0, "sinks": 2.65, "leaps": 3.75, "round": 0.42, "near": 0.85, "tall": 1.55}
-const FALL := {"lies": 0.2, "up": 1.26, "long": 1.8, "thrown": 1.5}
+const RING := {"r": 3.05, "shut": 0.75, "eyes": 0.7, "each": 0.09, "tells": 1.55, "fin": 2.0, "sinks": 2.65, "leaps": 3.75, "round": 0.42, "near": 0.85, "tall": 1.15, "rise": 13.0, "line": 25.0}
+const FALL := {"lies": 0.2, "up": 1.26, "long": 1.8, "thrown": 1.5, "off": 2.3}
 ## THE HOWL: up on the plates; when he cries, how long in all; the ice from then: how many pieces, the first so long after his cry begins, each so long after the other.
 const CRY := {"from": 0.75, "long": 3.1, "breaks": 1.75, "each": 0.42, "many": 5}
 const BOUND := {"long": 0.5, "off": 0.1, "down": 0.42}
@@ -159,9 +159,15 @@ func aloft(_m) -> bool:
 	return ph in ["pounce", "bank", "ring", "up", "cry", "down"]
 
 
+## (in his end: how high he still is: snow/wolf_end.gd)
+var fallen := 0.0
+
+
 func lift(m) -> float:
-	if m.dead:
-		return 0.0
+	return fallen if m.dead else lift_alive(m)
+
+
+func lift_alive(_m) -> float:
 	match ph:
 		"pounce":
 			return float(POUNCE["high"]) * sin(PI * clampf((pt - 0.03) / (float(POUNCE["flies"]) - 0.03), 0.0, 1.0))
@@ -171,7 +177,7 @@ func lift(m) -> float:
 			return _ledge
 		"ring":
 			# (his back through the mist, like a fin: all of him that is below it is not drawn, `cut`)
-			return -26.0 * (1.0 - _fin) if pt >= float(RING["shut"]) else 0.0
+			return lerpf(-56.0, -31.0, _fin) if pt >= float(RING["shut"]) else 0.0
 	return 0.0
 
 
@@ -186,8 +192,10 @@ func to(next: String, secs_ := 0.0) -> void:
 
 
 func shown(m) -> Dictionary:
-	if m.dead:
-		return {"list": "heave", "i": posmod(floori(Time.get_ticks_msec() * 0.012), 12)}
+	return held if m.dead else shown_alive(m)
+
+
+func shown_alive(m) -> Dictionary:
 	if m.frozen_t > 0.0:
 		return {}
 	match ph:
@@ -208,7 +216,7 @@ func shown(m) -> Dictionary:
 		"ring":
 			if pt < float(RING["shut"]):
 				return _run_picture(turn)
-			return {"list": "stalkL" if turn > 0.0 else "stalkR", "i": posmod(floori(gt * 16.0), 16), "cut": -20.0} if _fin > 0.02 else {"hide": true}
+			return {"list": "stalkL" if turn > 0.0 else "stalkR", "i": posmod(floori(gt * 16.0), 16)} if _fin > 0.02 else {"hide": true}
 		"fall":
 			return {"list": "fall", "i": floori(pt * 20.0)}
 		"up", "down":
@@ -246,6 +254,8 @@ func spawned(_m) -> void:
 
 
 func died(m) -> void:
+	var pic := shown_alive(m)
+	var up_: float = lift_alive(m)
 	_let_go(m, m.mgr.hero)
 	_shut()
 	if ground == null:
@@ -256,8 +266,30 @@ func died(m) -> void:
 	e.m = m
 	e.ground = ground
 	e.hero = m.mgr.hero
-	e.from = {"ph": ph, "pt": pt, "lift": 0.0}
+	e.was = {"ph": ph if ph != "ring" and ph != "bank" else "hunt", "pt": pt, "list": pic.get("list", "heave"), "i": pic.get("i", 0), "lift": up_, "way": _way if ph == "skid" else m.face}
+	held = {"list": e.was["list"], "i": e.was["i"]}
+	fallen = up_
 	ground.add_child(e)
+
+
+## How long all is held for his end (anew.gd quiet).
+func quiet() -> float:
+	return 6.2
+
+
+## Which way he looks once a picture that turns him is over: as its last one has him.
+func faced_after(m, list: String, f: Vector2) -> Vector2:
+	if list == "fall":
+		var s: String = m.art.EIGHT_ORDER[m.art.eight_side(f.x, f.y)]
+		return f.rotated(-PI / 4.0 if s in ["frontL", "backL", "sideL", "toward"] else PI / 4.0).normalized()
+	return f.rotated(float({"skidL": -PI / 2.0, "slamL": -PI / 2.0, "skidR": PI / 2.0, "slamR": PI / 2.0, "round": PI}.get(list, 0.0))).normalized()
+
+
+## On along `way`, so far, if nothing bars it.
+func _go_on(m, way: Vector2, far: float) -> void:
+	if ok(m, m.world + way * far, 0.45):
+		m.world += way * far
+		m._place()
 
 
 func broken(_m, _a: Dictionary, _hero) -> void:
@@ -424,6 +456,7 @@ func _own_colours(m) -> void:
 			var way := Iso.to_screen(m.face.x, m.face.y).normalized()
 			m._sprite.material.set_shader_parameter("into", Vector3(way.x, way.y, _gone if ph == "into" else 0.0))
 			m._sprite.material.set_shader_parameter("feet", m.position)
+			m._sprite.material.set_shader_parameter("line", m.position.y - float(RING["line"]) if ph == "ring" and pt >= float(RING["shut"]) else 1e9)
 
 
 ## BOTH ARE IN THE PICTURE, whole, and it is calm: it lies between the two of them, goes back as he goes wide, and does not follow his circles.
@@ -435,7 +468,7 @@ func _look(m, hero) -> void:
 		p = Iso.to_screen(mid.x, mid.y) - Vector2(0, 40) - hero.position
 	var see: Vector2 = hero.get_viewport_rect().size
 	var need := maxf((absf(p.x) + 190.0) * 2.0 / see.x, (absf(p.y) + 130.0) * 2.0 / see.y)
-	hero.look_zoom_want = clampf(1.0 / maxf(0.01, need * 0.86), 0.86, 1.2)
+	hero.look_zoom_want = clampf(1.0 / maxf(0.01, need * 0.88), 0.86, 1.28)
 	hero.look_pace = 1.5
 	hero.look_want = Vector2(clampf(p.x * 0.30, -130.0, 130.0), clampf(p.y * 0.30, -84.0, 46.0) - 26.0)
 
@@ -706,9 +739,7 @@ func _skid(m, was: float, hero) -> void:
 	if crossed(was, pt, SKID["slides"]) and not slam:
 		lacks(m, "scrabble", -2.0)
 	if pt >= lasts:
-		# (which way he looks now: as his last picture has him)
-		var turned := {"skidL": -PI / 2.0, "slamL": -PI / 2.0, "skidR": PI / 2.0, "slamR": PI / 2.0, "round": PI}
-		m.face = _way.rotated(float(turned[skid])).normalized()
+		m.face = faced_after(m, skid, _way)
 		_hunts(m, hero, randf_range(0.5, 1.1))
 
 
@@ -788,8 +819,8 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 			var was := _arc
 			_arc += dt
 			_go(m, PACE["run"], dt, RUN["tiles"])
-			if ice != null and _arc > 0.18 and _arc < 0.30:
-				ice.claw(m.world + m.face * 1.35 + _left_of(m.face) * _side * 0.9, m.face, _side)
+			if ice != null and crossed(was, _arc, 0.17):
+				ice.claw(m.world + m.face * 1.7 + _left_of(m.face) * _side * 0.95, m.face, _side)
 			if crossed(was, _arc, BY["hits"]):
 				hear(m, "claw", 2.0)
 				var paw: Vector2 = m.world + m.face * 1.25 + _left_of(m.face) * _side * 0.85
@@ -844,7 +875,7 @@ func _into(m, dt: float, hero) -> void:
 	_fast = true
 	_steps(m, dt, 0.4)
 	_steer(m, _free_way(m, d.normalized(), 0.9) if d.length() > 1.2 else m.face, 6.0, dt)
-	var in_: bool = bank.over(m.world, 26.0)
+	var in_: bool = bank.over(m.world, 74.0)
 	_go(m, PACE["run"] if not in_ and d.length() > 3.0 else PACE["lope"] * 0.7, dt, RUN["tiles"])
 	if in_ or _gone > 0.0:
 		if _gone == 0.0:
@@ -939,7 +970,8 @@ func _ring_begins(m, hero) -> bool:
 			if best == null or b.at.distance_to(p) < best.at.distance_to(p):
 				best = b
 		free.erase(best)
-		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), lerpf(0.9, float(RING["tall"]), float(s[1])), 1.6)
+		# (behind him and at his sides they stand to his chest; before him, toward us, they lie as low as ever)
+		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.7, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0)
 	return true
 
 
@@ -1030,15 +1062,23 @@ func _found(m, hero) -> void:
 	_shut()
 	ground.let_go()
 	ground.lake.cloud(false)
-	# (thrown inward, past the hero's blow, along the ice)
+	# (thrown inward along the ice, past the hero and beside him, never over him: he is to be seen lying there, and the hero too)
 	var out_: Vector2 = (mid - m.world).normalized()
 	m.face = out_
 	from = m.world
-	_way = out_.rotated(randf_range(-0.5, 0.5))
-	var L := float(FALL["thrown"])
-	while L > 0.3 and (not ok(m, from + _way * L, 0.5) or (from + _way * L).distance_to(hero.world) < 1.5):
-		L -= 0.15
-	at_him = from + _way * L
+	_way = out_
+	at_him = from
+	var worth := -INF
+	for a in [0.0, 0.5, -0.5, 0.9, -0.9, 1.3, -1.3]:
+		for L in [float(FALL["thrown"]), 1.0, 0.6]:
+			var p: Vector2 = from + out_.rotated(a) * L
+			if not ok(m, p, 0.5):
+				continue
+			var v: float = -absf(p.distance_to(hero.world) - float(FALL["off"])) * 2.0 + L * 0.3 - absf(a) * 0.2
+			if v > worth:
+				worth = v
+				at_him = p
+				_way = out_.rotated(a)
 	to("fall", FALL["long"])
 	hear(m, "tumble")
 	hero.kick(6.0)
@@ -1059,8 +1099,7 @@ func _fall(m, was: float, hero) -> void:
 	if pt > float(FALL["lies"]) and pt < 0.8 and ice != null and randf() < 0.4:
 		ice.kick_up(m.world + _way * randf_range(-0.6, 0.9), _way, 2, 0.5, ground.lake.snowy(m.world))
 	if pt >= float(FALL["long"]):
-		var s: String = m.art.EIGHT_ORDER[m.art.eight_side(m.face.x, m.face.y)]
-		m.face = m.face.rotated(-PI / 4.0 if s in ["frontL", "backL", "sideL", "toward"] else PI / 4.0).normalized()
+		m.face = faced_after(m, "fall", m.face)
 		_hunts(m, hero, 0.6)
 
 
@@ -1078,17 +1117,16 @@ func _howl_begins(m, _hero) -> void:
 	to("run")
 
 
-## To the foot of the plates, at full run, in a curve.
+## To the foot of the plates at full run, straight there, and up as soon as one leap brings him: from whichever side he comes.
 func _run_to(m, dt: float, hero) -> void:
-	var foot: Vector2 = ground.rock + Vector2(1, 1) * 1.6
-	var d: Vector2 = foot - m.world
+	var d: Vector2 = ground.rock + Vector2(0.9, 0.9) - m.world
 	_fast = true
 	_steps(m, dt, 0.8)
-	_steer(m, _free_way(m, d.normalized(), 1.2) if d.length() > 1.5 else d.normalized(), 6.0, dt)
+	_steer(m, _free_way(m, d.normalized(), 0.8), 9.0, dt)
 	_go(m, PACE["run"] * 1.15, dt, RUN["tiles"])
 	_look_up(hero, clampf(pt / 0.8, 0.0, 1.0))
-	if d.length() < 1.3 or pt > 3.2:
-		_hops = [[m.world, 0.0], [ground.rock, float(ground.lake.land["block"][2])]]
+	if m.world.distance_to(ground.rock) < 4.0 and m.face.dot((ground.rock - m.world).normalized()) > 0.7 or pt > 1.8:
+		_hops = [[m.world, 0.0], [ground.rock, 0.0]]
 		_hop = 0
 		to("up")
 		hear(m, "leap")
@@ -1116,7 +1154,7 @@ func _up(m, _was: float, hero) -> void:
 	_bounds(m)
 	_look_up(hero, 1.0)
 	if pt >= float(BOUND["long"]):
-		_ledge = float(ground.lake.land["block"][2]) * 0.5
+		_ledge = 0.0
 		m.face = Vector2(1, 0) if hero.world.x - ground.home.x >= hero.world.y - ground.home.y else Vector2(0, 1)
 		to("cry")
 
@@ -1157,16 +1195,30 @@ func _look_at_ice(hero) -> void:
 	hero.look_want = Vector2(clampf((ground.mid.x - hero.position.x) * 0.3, -110.0, 110.0), -92.0)
 
 
-## Down to him over the blocks that stand, in leaps from one to the next.
+## Down to him over the blocks that stand, in leaps from one to the next; the last of them brings him where the one that is nearest to the hero stands between the two of them: he goes
+## through it at him.
 func _down_begins(m, hero) -> void:
-	_hops = [[ground.rock, float(ground.lake.land["block"][2])]]
+	var thru = null
+	for b in (ice.blocks if ice != null else []):
+		if is_instance_valid(b) and b.state in ["stands", "comes"] and b.world.distance_to(hero.world) < 3.2 and (thru == null or b.world.distance_to(hero.world) < thru.world.distance_to(hero.world)):
+			thru = b
+	var end := Vector2.INF
+	if thru != null:
+		var w: Vector2 = (thru.world - hero.world).normalized()
+		for a in [0.0, 0.3, -0.3, 0.6, -0.6]:
+			for r in [2.4, 2.1, 2.8]:
+				var p: Vector2 = thru.world + w.rotated(a) * r
+				if end == Vector2.INF and ok(m, p, 0.55) and p.distance_to(hero.world) < 5.2:
+					end = p
+	_hops = [[ground.rock, 0.0]]
 	var at_: Vector2 = ground.rock
+	var goal: Vector2 = end if end != Vector2.INF else hero.world
 	for i in 3:
 		var best = null
 		for b in (ice.blocks if ice != null else []):
-			if not b.stands() or b.world.distance_to(at_) > 5.2 or b.world.distance_to(at_) < 1.5:
+			if not is_instance_valid(b) or b == thru or not b.stands() or b.world.distance_to(at_) > 5.6 or b.world.distance_to(at_) < 1.5:
 				continue
-			if b.world.distance_to(hero.world) > at_.distance_to(hero.world) - 0.8 or b.world.distance_to(hero.world) < 2.6:
+			if b.world.distance_to(goal) > at_.distance_to(goal) - 0.8 or b.world.distance_to(hero.world) < 2.6:
 				continue
 			if best == null or b.world.distance_to(at_) < best.world.distance_to(at_):
 				best = b
@@ -1176,15 +1228,11 @@ func _down_begins(m, hero) -> void:
 		_hops.append([at_, best.top])
 	# (and down onto the lake, as far from him as he leaps)
 	var d: Vector2 = at_ - hero.world
-	var end := Vector2.INF
 	for a in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
 		for r in [3.6, 4.2, 3.0]:
 			var p: Vector2 = hero.world + d.normalized().rotated(a) * r
-			if ok(m, p, 0.6) and p.distance_to(at_) < 6.5:
+			if end == Vector2.INF and ok(m, p, 0.6) and p.distance_to(at_) < 6.5:
 				end = p
-				break
-		if end != Vector2.INF:
-			break
 	if end == Vector2.INF:
 		end = at_ + (hero.world - at_).normalized() * minf(4.0, at_.distance_to(hero.world) * 0.5)
 		while not ok(m, end, 0.5) and end.distance_to(hero.world) > 1.5:

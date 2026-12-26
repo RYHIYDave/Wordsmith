@@ -21,6 +21,9 @@ var _score = null
 var _broken: Sprite2D
 var _gone := 0
 var _later: Array = []
+## How hard it blows, times what it blows all the fight long; and which way (screen): his end's (snow/wolf_end.gd).
+var wind := 1.0
+var wind_way := WIND
 
 
 func lay_on(lake_, mgr_) -> void:
@@ -109,6 +112,9 @@ func score(k: int, p: Vector2) -> void:
 		add_child(_score)
 		_open = [null, null, null, null]
 	var s := Iso.to_screen(p.x, p.y).round()
+	# (lifted and set down again between two pictures of him: another furrow)
+	if _open[k] != null and not _score.all[_open[k]].is_empty() and (_score.all[_open[k]][-1][0] as Vector2).distance_to(s) > 30.0:
+		_open[k] = null
 	if _open[k] == null:
 		_open[k] = _score.begin()
 	_score.add(_open[k], s, lake.snowy(p))
@@ -185,7 +191,60 @@ class Score extends Node2D:
 
 ## Four claws of one paw through it, as he slashes by; and the way they took through the air.
 func claw(p: Vector2, f: Vector2, side: float) -> void:
-	pass
+	var c := Claws.new()
+	c.ice = self
+	c.way = Iso.to_screen(f.x, f.y).normalized()
+	c.over = Iso.to_screen(f.rotated(-PI / 2.0 * side).x, f.rotated(-PI / 2.0 * side).y).normalized()
+	c.position = Iso.to_screen(p.x, p.y).round()
+	lake.stands.add_child(c)
+	var s := Score.new()
+	s.ice = self
+	add_child(s)
+	var l := f.rotated(-PI / 2.0)
+	for k in 4:
+		var i := s.begin()
+		for j in 5:
+			s.add(i, Iso.to_screen(p.x, p.y).round() + Iso.to_screen((f * (j - 1.0) * 0.26 + l * (k - 1.5) * 0.17).x, (f * (j - 1.0) * 0.26 + l * (k - 1.5) * 0.17).y).round(), lake.snowy(p))
+
+
+## THE WAY A PAW TOOK THROUGH THE AIR: four claws, down from behind his head and across: each a thin bent blade of light, dark along its under edge, that is drawn out and is gone in a fifth
+## of a second.
+class Claws extends Node2D:
+	var ice
+	var way := Vector2(1, 0)
+	var over := Vector2(0, 1)
+	var t := 0.0
+	const LONG := 0.24
+
+	func _init() -> void:
+		z_index = 2
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+		if t > LONG:
+			queue_free()
+
+	func _at(k: int, u: float) -> Vector2:
+		# (from high behind to low before, and a little inward; the claws spread as they come down)
+		var a := lerpf(-1.25, 0.62, u)
+		var d := (k - 1.5)
+		return way * (58.0 * sin(a) + 8.0 * d) + over * (d * (5.0 + 6.0 * u) - 16.0 * (1.0 - u)) - Vector2(0, 4.0 + 92.0 * pow(1.0 - u, 1.35))
+
+	func _draw() -> void:
+		var I = ice.get_script()
+		var head := clampf(t / 0.085, 0.0, 1.0)
+		var tail := clampf((t - 0.05) / (LONG - 0.05), 0.0, 1.0)
+		for k in 4:
+			var n := 12
+			for i in n:
+				var u0 := lerpf(tail, head, i / float(n))
+				var u1 := lerpf(tail, head, (i + 1) / float(n))
+				var w := 1 + int(2.6 * sin(PI * (i + 0.5) / n))
+				var a := _at(k, u0)
+				var b := _at(k, u1)
+				I.line(self, a + Vector2(0, w), b + Vector2(0, w), Color("#2a2140"), 2)
+				I.line(self, a, b, Color("#ffd9e6") if w < 2 else Color.WHITE, w)
 
 
 # --- what flies ---
@@ -286,6 +345,7 @@ class Rags extends Node2D:
 	var t := 0.0
 	var all: Array = []
 	var drag := 2.2
+	var keep := false
 
 	## (from where, how high; its way on the screen a second, up a second; how long, how thick; after so long, for so long)
 	func add(p: Vector2, high: float, v: Vector2, up: float, long: float, thick: float, late: float, lives: float) -> void:
@@ -304,7 +364,7 @@ class Rags extends Node2D:
 			if t > float(q[6]) + float(q[7]):
 				all.remove_at(i)
 		queue_redraw()
-		if all.is_empty():
+		if all.is_empty() and not keep:
 			queue_free()
 
 	func _draw() -> void:
@@ -337,6 +397,16 @@ class Rags extends Node2D:
 
 	func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
 		draw_primitive(PackedVector2Array([a, b, c, d]), PackedColorArray([col, col, col, col]), PackedVector2Array())
+
+
+## An empty heap of them, at `at_` (screen), to be added to.
+func rags_at(at_: Vector2) -> Rags:
+	var b := Rags.new()
+	b.ice = self
+	b.position = at_.round()
+	b.z_index = 1
+	lake.stands.add_child(b)
+	return b
 
 
 ## HIS BREATH AS HE HOWLS stands in the cold over him: a torn plume that rises from his jaws, opens and is gone. `at_`: where he stands on the screen.
@@ -419,7 +489,7 @@ class Cracks extends Node2D:
 					I.line(self, pts[e], pts[e] + Vector2(s * (7 + e % 5), -6 + e % 4), white, 1)
 
 
-## The fall breaks: `many` pieces of it come down on the lake one after another, `each` seconds apart: the first at him, the last near him, the rest where they stand apart.
+## The fall breaks: `many` pieces of it come down on the lake one after another, `each` seconds apart: the first at him, the rest where each stands apart from all and hides nobody.
 func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 	var all: Array = []
 	for i in lake.land["ice"].size():
@@ -435,33 +505,47 @@ func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 		after(each * i, func() -> void:
 			if not is_instance_valid(him) or not is_instance_valid(m) or m.dead:
 				return
+			var at_him: bool = i == 0
+			var p: Vector2 = him.world if at_him else _spot(him)
 			_gone |= 1 << kind
 			_broken.visible = true
 			_broken.material.set_shader_parameter("gone", _gone)
+			if p == Vector2.INF:
+				return
 			var b := Block.new()
 			b.ice = self
 			b.kind = kind
 			b.m = m
 			b.fight = fight
-			b.at_him = i == 0 or i == kinds.size() - 1
-			b.world = him.world if b.at_him else _spot(him)
+			b.at_him = at_him
+			b.world = p
 			lake.stands.add_child(b)
 			blocks.append(b))
 
 
-## Where one more may stand: on the lake, apart from the others and from what stands there, neither on him nor far from him.
+## Where one more may stand: on the lake, clear of the others and of what stands there, as one sees them: a block is a hero and a half wide and high, and what stands behind it is not
+## seen. To the hero's sides, or up the picture from him; never between him and us.
 func _spot(him) -> Vector2:
-	var best: Vector2 = him.world
+	var best := Vector2.INF
 	var worth := -INF
-	for i in 40:
-		var p: Vector2 = him.world + Vector2.from_angle(randf() * TAU) * randf_range(2.4, 5.4)
+	var me := Iso.to_screen(him.world.x, him.world.y)
+	for i in 60:
+		var p: Vector2 = him.world + Vector2.from_angle(randf() * TAU) * randf_range(2.6, 6.4)
 		if not has_room(p):
 			continue
-		var v := -absf(p.distance_to(him.world) - 3.4) * 0.4 - 0.12 * p.distance_to(lake.middle)
+		var s := Iso.to_screen(p.x, p.y)
+		var d := s - me
+		if d.y > -10.0 and absf(d.x) < 120.0 or d.y > 78.0:
+			continue
+		var v := -0.10 * p.distance_to(lake.middle) - 0.25 * absf(d.length() - 175.0) / 60.0
+		var shut := false
 		for b in blocks:
-			if is_instance_valid(b):
-				v -= 3.0 * maxf(0.0, 3.0 - b.world.distance_to(p))
-		if v > worth:
+			if is_instance_valid(b) and b.state != "goes":
+				var o: Vector2 = Iso.to_screen(b.world.x, b.world.y) - s
+				if absf(o.x) < 104.0 and absf(o.y) < 74.0:
+					shut = true
+				v -= maxf(0.0, 230.0 - o.length()) / 90.0
+		if not shut and v > worth:
 			worth = v
 			best = p
 	return best
@@ -806,16 +890,17 @@ class Shards extends Node2D:
 class Grains extends Node2D:
 	var ice
 	var all: Array = []
-	var much := 1.0
+	var gone := Vector2.ZERO
 	var t := 0.0
 
 	func _ready() -> void:
 		z_index = 2
-		for i in 22:
+		for i in 90:
 			all.append([randf(), randf(), randf_range(0.7, 1.4), randi_range(1, 2), randf() * 6.0])
 
 	func _process(dt: float) -> void:
 		t += dt
+		gone += (ice.wind_way as Vector2) * 121.0 * ice.wind * dt
 		if is_instance_valid(ice.hero):
 			position = ice.hero.position.round()
 		queue_redraw()
@@ -824,10 +909,17 @@ class Grains extends Node2D:
 		var I = ice.get_script()
 		var c: Color = I.tone(ice.lake, "snow", 7)
 		var box := Vector2(1500, 760)
-		for q in all:
-			var x := fposmod(float(q[0]) * box.x + t * 118.0 * float(q[2]) - position.x, box.x) - box.x / 2.0
-			var y := fposmod(float(q[1]) * box.y + t * 34.0 * float(q[2]) + 9.0 * sin(t * 1.3 + float(q[4])) - position.y, box.y) - box.y / 2.0
-			draw_rect(Rect2(Vector2(x, y).round(), Vector2(int(q[3]) + 1, int(q[3]))), c)
+		# (a few; in his end's wind many, and drawn out by it)
+		var many := 22 if ice.wind < 1.5 else 90
+		var long: Vector2 = (ice.wind_way as Vector2) * minf(16.0, 2.6 * (ice.wind - 1.0))
+		for i in many:
+			var q: Array = all[i]
+			var x := fposmod(float(q[0]) * box.x + gone.x * float(q[2]) - position.x, box.x) - box.x / 2.0
+			var y := fposmod(float(q[1]) * box.y + gone.y * float(q[2]) + 9.0 * sin(t * 1.3 + float(q[4])) - position.y, box.y) - box.y / 2.0
+			if ice.wind > 1.5:
+				I.line(self, Vector2(x, y), Vector2(x, y) + long * float(q[2]), c, int(q[3]))
+			else:
+				draw_rect(Rect2(Vector2(x, y).round(), Vector2(int(q[3]) + 1, int(q[3]))), c)
 
 
 ## A thin low skirt of drift that runs over the bare ice: dashes of powder close to the floor, all one way, in one torn front; three at most, and gone where the snow begins.
@@ -840,8 +932,8 @@ class Skirt extends Node2D:
 	func _process(dt: float) -> void:
 		t += dt
 		_next -= dt
-		if _next <= 0.0 and all.size() < 3 and is_instance_valid(ice.hero):
-			_next = randf_range(0.9, 2.0)
+		if _next <= 0.0 and all.size() < (3 if ice.wind < 1.5 else 8) and is_instance_valid(ice.hero):
+			_next = randf_range(0.9, 2.0) / ice.wind
 			for i in 14:
 				var p: Vector2 = ice.hero.position + Vector2(randf_range(-560, 340), randf_range(-210, 230))
 				if not ice.lake.snowy(Iso.to_world(p)) and _on(p):
@@ -852,7 +944,7 @@ class Skirt extends Node2D:
 					break
 		for i in range(all.size() - 1, -1, -1):
 			all[i][2] = float(all[i][2]) + dt
-			all[i][0] += WIND * 128.0 * dt
+			all[i][0] += (ice.wind_way as Vector2) * 128.0 * (0.5 + 0.5 * ice.wind) * dt
 			if float(all[i][2]) > float(all[i][3]):
 				all.remove_at(i)
 		queue_redraw()

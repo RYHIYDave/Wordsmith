@@ -83,6 +83,8 @@ uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec3 blow = vec3(0.0);
 uniform vec3 into = vec3(1.0, 0.0, 0.0);
 uniform vec2 feet = vec2(0.0);
+// (his back through the mist, as a fin: what of him is under this line, on the screen, is mist; torn along it)
+uniform float line = 1e9;
 float hash(float x) { return fract(sin(x * 127.1) * 43758.5453); }
 void fragment() {
 	if (cut_off(world)) {
@@ -102,6 +104,12 @@ void fragment() {
 			if (fract(row * 0.5) > 0.4 && u > 17.0) { discard; }
 			c.rgb = u > 15.0 ? vec3(0.965, 0.976, 1.0) : u > 6.0 ? vec3(0.737, 0.792, 0.929) : mix(c.rgb, vec3(0.541, 0.592, 0.824), 0.75);
 		}
+	}
+	if (line < 1e8) {
+		float x = floor(world.x);
+		float u = floor(world.y) - line + 9.0 * (hash(floor(x / 7.0)) - 0.5) + 6.0 * (hash(floor(x / 3.0) + 31.0) - 0.5) + 4.0 * sin(x * 0.07);
+		if (u > 0.0) { discard; }
+		if (u > -4.0) { c.rgb = vec3(0.835, 0.870, 0.975); } else if (u > -11.0) { c.rgb = mix(c.rgb, vec3(0.500, 0.550, 0.800), 0.75); }
 	}
 	if (blow.z > 0.0) {
 		vec2 d = floor(world) - blow.xy;

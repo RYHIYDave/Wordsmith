@@ -40,9 +40,9 @@ func _process(dt: float) -> void:
 	if _told >= 0.0 and want > 0.0:
 		var a := fmod(t - _told, 1.15)
 		if a < dt * 1.01 and a >= 0.0:
-			for i in 9:
+			for i in 14:
 				var side := -1.0 if i % 2 else 1.0
-				_breath.append([Vector2(side * 3.0, 0.0), Vector2(side * randf_range(4.0, 26.0) + _way.x * randf_range(18.0, 60.0), randf_range(-14.0, 20.0) + 14.0 * _way.y), 0.028 * i, randf_range(0.75, 1.1), randf_range(4.0, 8.5), randi() % 1000])
+				_breath.append([Vector2(side * 4.0, -2.0), Vector2(side * randf_range(4.0, 34.0) + _way.x * randf_range(14.0, 46.0), randf_range(-58.0, -16.0)), 0.026 * i, randf_range(0.85, 1.25), randf_range(5.0, 11.0), randi() % 1000])
 	for i in range(_breath.size() - 1, -1, -1):
 		_breath[i][2] = float(_breath[i][2]) - dt if float(_breath[i][2]) > 0.0 and float(_breath[i][2]) < 5.0 else _breath[i][2]
 		if float(_breath[i][2]) <= 0.0:
@@ -105,8 +105,8 @@ func _puff(p: Vector2, r: float, left: float, seed_: int) -> void:
 		pts.append(q)
 		lit.append((q * 0.62 + (p + Vector2(-2, -2)) * 0.38).round())
 	var fade := clampf(left / 0.35, 0.0, 1.0)
-	_poly(pts, Color(FOG[1], 0.85 * fade))
-	_poly(lit, Color(FOG[3], 0.95 * fade))
+	_poly(pts, Color(FOG[1], 0.80 * fade))
+	_poly(lit, Color(FOG[2], 0.90 * fade))
 
 
 func _poly(pts: PackedVector2Array, c: Color) -> void:

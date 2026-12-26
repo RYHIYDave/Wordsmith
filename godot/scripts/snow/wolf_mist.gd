@@ -24,6 +24,8 @@ uniform vec2 mid;
 uniform vec2 org;
 uniform vec2 span;
 uniform float tall = 1.0;
+// (risen together, as a ring round the hero: so much of it stands as one low wall, whose top is as uneven as it lay)
+uniform float rise = 0.0;
 uniform float thin = 0.0;
 uniform float clock = 0.0;
 // (the cloud before the moon: from where to where its shade lies over the lake: snow/wolf_lake.gd cloud)
@@ -36,14 +38,14 @@ const float HALF = 8.0;
 // (HIS PAGE'S OWN STEPS, tools/mist_wolf_fight_drawn.py bands: how high each lies; its flat top, its face toward us, how whole it is)
 const float HIGH[6] = { 1.5, 7.5, 13.5, 20.45, 27.4, 34.3 };
 const int LAID[7] = { 0, 1, 7, 13, 20, 27, 34 };
-const vec3 FLAT[6] = { vec3(0.2738, 0.2761, 0.4745), vec3(0.4078, 0.4196, 0.6157), vec3(0.5765, 0.5976, 0.7580), vec3(0.7514, 0.7733, 0.8737), vec3(0.7514, 0.7733, 0.8737), vec3(0.7514, 0.7733, 0.8737) };
-const vec3 FACE[6] = { vec3(0.2385, 0.2386, 0.4196), vec3(0.3377, 0.3448, 0.5241), vec3(0.4625, 0.4765, 0.6294), vec3(0.5919, 0.6065, 0.7151), vec3(0.5919, 0.6065, 0.7151), vec3(0.5919, 0.6065, 0.7151) };
+const vec3 FLAT[6] = { vec3(0.300, 0.330, 0.580), vec3(0.455, 0.500, 0.760), vec3(0.640, 0.690, 0.900), vec3(0.835, 0.870, 0.975), vec3(0.835, 0.870, 0.975), vec3(0.835, 0.870, 0.975) };
+const vec3 FACE[6] = { vec3(0.215, 0.240, 0.470), vec3(0.345, 0.385, 0.645), vec3(0.500, 0.550, 0.800), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915) };
 const float LIES[6] = { 0.5, 0.67, 0.84, 1.0, 1.0, 1.0 };
-const vec3 PALE = vec3(0.7843, 0.8078, 0.8941);
-const vec3 MOON = vec3(0.9176, 0.9333, 0.9725);
-const vec3 DEEP = vec3(0.1725, 0.1647, 0.3294);
+const vec3 PALE = vec3(0.875, 0.905, 0.985);
+const vec3 MOON = vec3(0.985, 0.992, 1.0);
+const vec3 DEEP = vec3(0.110, 0.130, 0.330);
 void vertex() {
-	if (VERTEX.y < -HALF) { VERTEX.y = -HALF - (-VERTEX.y - HALF) * tall - 2.0; }
+	if (VERTEX.y < -HALF) { VERTEX.y = -HALF - (-VERTEX.y - HALF) * tall - rise - 2.0; }
 	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	foot = floor((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).y + 0.5);
 }
@@ -54,6 +56,7 @@ vec2 high(vec2 q, float a, float b) {
 	vec2 t = texelFetch(banks, ivec2(cell + u), 0).rg;
 	float h = t.r * TOP * tall;
 	if (h < 0.5) { return vec2(0.0, 0.5); }
+	h += rise * smoothstep(1.0, 9.0, h);
 	h += 1.1 * sin(clock * 0.55 + u.x * 0.019 + u.y * 0.07) * min(1.0, h / 7.0);
 	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.30) / 0.42 + 0.7 * (t.g - 0.5), 0.0, 1.0);
 	return vec2(h - thin * 34.0 * (0.30 + 1.35 * t.g), t.g);
@@ -70,20 +73,23 @@ void fragment() {
 	// (the moon lies broad on the lake's middle, in fourteen steps)
 	vec2 c_ = (w - (org + span * vec2(0.46, 0.42))) / vec2(780.0, 340.0);
 	float g = floor(clamp(1.17 - 0.36 * length(c_), 0.80, 1.20) * 14.0) / 14.0;
+	// (risen, its foot is one dark face, and the light lies on its top as before)
+	int low = int(rise / 6.4);
 	vec4 c = vec4(0.0);
 	for (int k = 5; k >= 0; k--) {
-		if (from >= LAID[k + 1] + 1 || to < LAID[k] || HIGH[k] > 26.0 * tall + 2.0) { continue; }
+		int n = max(0, k - low);
+		if (from >= LAID[k + 1] + 1 || to < LAID[k] || HIGH[k] > 26.0 * tall + rise + 2.0) { continue; }
 		vec4 hit = vec4(0.0);
 		int z = LAID[k + 1];
 		vec2 q = vec2(p.x, p.y + float(z));
 		if (z >= from && z <= to && on(q, k, a, b)) {
-			vec3 rim = (MOON * 0.8 + FLAT[k] * 0.2) * (0.35 + 0.65 * g);
+			vec3 rim = (MOON * 0.8 + FLAT[n] * 0.2) * (0.35 + 0.65 * g);
 			if (!on(q - vec2(2.0, 1.0), k, a, b)) { hit = vec4(rim, min(1.0, LIES[k] + 0.25)); }
-			else if (!on(q - vec2(4.0, 3.0), k, a, b)) { hit = vec4((FLAT[k] * 0.55 + PALE * 0.45) * g, LIES[k]); }
-			else { hit = vec4(FLAT[k] * g, LIES[k]); }
+			else if (!on(q - vec2(4.0, 3.0), k, a, b)) { hit = vec4((FLAT[n] * 0.55 + PALE * 0.45) * g, LIES[k]); }
+			else { hit = vec4(FLAT[n] * g, LIES[k]); }
 		} else {
 			for (int s = min(z - 1, to); s >= max(LAID[k], from); s--) {
-				if (on(vec2(p.x, p.y + float(s)), k, a, b)) { hit = vec4(FACE[k] * g, LIES[k]); break; }
+				if (on(vec2(p.x, p.y + float(s)), k, a, b)) { hit = vec4(FACE[n] * g, LIES[k]); break; }
 			}
 		}
 		c.rgb += (1.0 - c.a) * hit.a * hit.rgb;
@@ -129,6 +135,8 @@ class Bank extends RefCounted:
 	var pace := 0.0
 	var tall := 1.0
 	var tall_to := 1.0
+	var rise := 0.0
+	var rise_to := 0.0
 	var thin := 0.0
 	var thin_to := 0.0
 	## (how fast it rises or sinks, and is torn away or gathers, a second)
@@ -137,18 +145,36 @@ class Bank extends RefCounted:
 	var mat: ShaderMaterial
 	var rows: Array = []
 
-	func call_to(p, pace_ := 4.0, tall_ := 1.0, quick_ := 1.6) -> void:
+	func call_to(p, pace_ := 4.0, tall_ := 1.0, quick_ := 1.6, rise_ := 0.0) -> void:
 		to = p
 		pace = pace_
 		tall_to = tall_
+		rise_to = rise_
 		quick = quick_
 
 	func let_go() -> void:
 		to = null
 		tall_to = 1.0
+		rise_to = 0.0
 		quick = 0.7
 
+	## THE WIND TAKES IT (his end): torn thinner and thinner, off with it along `way` (world), from `late` on.
+	var off_with := Vector2.ZERO
+	var late := 0.0
+
+	func blown_off(way: Vector2, late_: float) -> void:
+		off_with = way
+		late = late_
+		to = null
+
 	func step(dt: float) -> void:
+		if off_with != Vector2.ZERO:
+			late -= dt
+			if late <= 0.0:
+				v = v.move_toward(off_with * 4.2, dt * 5.0)
+				thin = move_toward(thin, 1.0, dt * 0.62)
+			at += v * dt
+			return
 		var want := Vector2.ZERO
 		if to != null:
 			var d: Vector2 = (to as Vector2) - at
@@ -172,6 +198,7 @@ class Bank extends RefCounted:
 			v = v.move_toward(want.limit_length(1.7), dt * 1.2)
 		at += v * dt
 		tall = move_toward(tall, tall_to, dt * quick)
+		rise = move_toward(rise, rise_to, dt * quick * 14.0)
 		thin = move_toward(thin, thin_to, dt * quick)
 
 	func lay(clock: float, shade: Vector3) -> void:
@@ -179,6 +206,7 @@ class Bank extends RefCounted:
 		var seen: bool = thin < 0.99
 		mat.set_shader_parameter("mid", s)
 		mat.set_shader_parameter("tall", tall)
+		mat.set_shader_parameter("rise", rise)
 		mat.set_shader_parameter("thin", thin)
 		mat.set_shader_parameter("clock", clock + n * 7.0)
 		mat.set_shader_parameter("shade", shade)

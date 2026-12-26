@@ -67,7 +67,7 @@ static func setup(mn, place: Node) -> void:
 
 
 static func lay(kind: String, boss, mn, place: Node):
-	var s = load("%s/%s.gd" % [Cine.DIR, kind]).Scene.new()
+	var s = Cine.file_of(kind).Scene.new()
 	s.m = boss
 	s.main = mn
 	# (the wolf's frozen lake lays its own ground: snow/wolf_lake.gd)
