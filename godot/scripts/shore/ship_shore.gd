@@ -21,6 +21,10 @@ uniform float flash = 0.0;
 uniform float clock = 0.0;
 uniform vec4 fires[4];
 uniform vec4 rings[2];
+// (one great wave that runs far up the sand about y = surge.x: how far, how broad)
+uniform vec3 surge = vec3(0.0, 0.0, 1.0);
+// (rocks in the surf: where, how broad; the water breaks white about each)
+uniform vec3 rocks[3];
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 tile(vec2 w) { return vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; }
@@ -31,6 +35,7 @@ vec2 reach(float y) {
 	float c = clock / WAVE + 0.16 * vn(vec2(y * 0.16, 3.0)), n = floor(c), u = c - n;
 	float far = 0.35 + 1.0 * vn(vec2(y * 0.42 + n * 7.3, n * 3.1)) + 0.28 * vn(vec2(y * 1.7 + n * 2.0, n));
 	float k = u < 0.24 ? -1.9 + 1.9 * pow(u / 0.24, 1.3) : u < 0.42 ? far * sin((u - 0.24) / 0.18 * 1.5708) : far * (1.0 - 1.15 * smoothstep(0.42, 0.97, u));
+	if (surge.y > 0.01) { float g = (y - surge.x) / surge.z, s = surge.y * exp(-g * g) * (0.86 + 0.28 * vn(vec2(y * 1.3, 11.0))); if (s > k) { k = s; u = 0.3; } }
 	return vec2(k, u);
 }
 """
@@ -56,7 +61,7 @@ vec3 tone(int n, vec2 w) {
 		if (wet) o += flash * vec3(0.3, 0.32, 0.38);
 		else o += flash * vec3(0.09, 0.09, 0.12);
 		float e = p.x - shore(p.y);
-		if (e < 2.0 && lies > 0.5) {
+		if (e < 2.6 && lies > 0.5) {
 			vec2 r = reach(p.y);
 			float in_ = r.x - e;
 			if (in_ > 0.0) {
@@ -137,7 +142,17 @@ void fragment() {
 		float R = length(g), age = rings[i].z, k = (R - age * 1.5) / 0.42, m = fract(k), at_ = atan(g.y, g.x);
 		if (R < age * 1.5 + 0.2 && R > age * 0.55 && k > -4.0) t += (m < 0.2 && vn(vec2(at_ * 3.5 + floor(k) * 5.0, age * 0.6)) > 0.42 ? 3.0 : m > 0.55 && m < 0.8 ? -0.9 : 0.0) * rings[i].w;
 	}
+	// ABOUT THE ROCKS it breaks: a collar of foam that breathes, torn, and a second line of it further out
+	float foam = 0.0;
+	for (int i = 0; i < 3; i++) {
+		vec2 g = p - rocks[i].xy;
+		float R = length(g) - rocks[i].z, a = atan(g.y, g.x), br = 0.10 * sin(clock * 0.9 + float(i) * 2.0), f1 = vn(vec2(a * 4.0 + float(i) * 7.0, R * 7.0 - clock * 0.5)), f2 = vn(vec2(a * 2.2, clock * 0.35 + float(i)));
+		if (R < 0.04 + 0.5 * br + 0.2 * f1) foam = f1 > 0.36 ? 1.0 : 0.6;
+		else if (R < 0.34 + br && f1 > 0.66) foam = 0.5;
+		else if (R < 0.6 + br && R > 0.5 + br && f2 > 0.45 && f1 > 0.4) foam = 0.45;
+	}
 	vec3 o = ink(t);
+	if (foam > 0.0) o = mix(o, vec3(0.86, 0.88, 0.82) * mix(1.0, 0.62, dusk), foam);
 	o += flash * vec3(0.12, 0.13, 0.17) * (0.5 + small);
 	COLOR = vec4(o, 1.0);
 }
@@ -147,6 +162,8 @@ void fragment() {
 var dusk := 0.0
 ## (each fire basket: where, 1 it burns, how far its light goes)
 var fires := [Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1)]
+## (his end: the wave that closes over him: ship_shore's COMMON)
+var surge := Vector3(0, 0, 1)
 ## (where something went under: x, y, how long ago, how strong)
 var rings := [Vector4.ZERO, Vector4.ZERO]
 var sea_mat: ShaderMaterial
@@ -234,6 +251,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		m.set_shader_parameter("tones", _tones)
 		m.set_shader_parameter("cold", ImageTexture.create_from_image(none))
 		m.set_shader_parameter("edge", ImageTexture.create_from_image(line))
+		m.set_shader_parameter("rocks", more.get("rocks", [[-99, -99, 0], [-99, -99, 0], [-99, -99, 0]]).map(func(q): return Vector3(q[0], q[1], q[2])))
 	for m in _casts:
 		m.set_shader_parameter("tones", _tones)
 	_tell()
@@ -280,6 +298,7 @@ func _tell() -> void:
 		m.set_shader_parameter("clock", fposmod(_t, 8600.0))
 		m.set_shader_parameter("fires", fires)
 		m.set_shader_parameter("rings", rings)
+		m.set_shader_parameter("surge", surge)
 	for m in _casts:
 		m.set_shader_parameter("dusk", dusk)
 

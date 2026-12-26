@@ -6,6 +6,7 @@
 //   THE GREAT WRECK lies along the far side on her bilge: her forward half only ribs, the light coming through them; her stern whole, one lamp in it.
 //   THE SEA is godot's own (ship_shore.gd): where the sand ends (`shoreAt`) there is nothing here.
 // Units: a tile is 1, a height of 1 is 39.2 dots. The hall: x 28 to 52, y 28 to 53; the anchor's place its middle.
+import { begin as beginGround, lies, sandAt } from './shore_ground';
 import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
 import { box, capsule, chain, h2, noise, oct } from './solid/shapes';
@@ -56,6 +57,7 @@ export let DUSK: RGB[] = [], COLD: number[] = [];
 /** How many tones the light adds on level ground (world.ts shade: 2 + 2.85 sqrt(LZ)). */
 const ADDS = 2 + 2.85 * Math.sqrt(1 / hy(FALL[0], FALL[1], 1));
 function paintColours(): void {
+  beginGround({ SAND, WET, PLANK, IRON, ROPE, WEED, SHELL, mid: MID as [number, number], ring: RING, inland, wet: wetAt });
   A.colours(STUFFS, FIRE, (c) => c, { below: { ramp: FIRE, mix: [0, 0.5, 0] } });
   const mix = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((q) => Math.round(a[q] * (1 - k) + b[q] * k)) as RGB;
   const at = (t: RGB[], v: number): RGB => { const i = mx(0, mn(7, Math.floor(v))); return mix(t[i], t[i + 1], mx(0, mn(1, v - i))); };
@@ -104,12 +106,12 @@ export function wetAt(x: number, y: number): number {
   if (r < RING) {
     // (his chain has swept it hollow: water stands in long bows, smooth sand between them)
     const n = noise(a * 1.9 + 20 + r * 0.25, r * 1.15, 413) * 0.66 + noise(a * 5 + 40, r * 2.6, 414) * 0.34;
-    return r > 1.15 && r < RING - 0.3 - 0.25 * noise(a * 3 + 9, 1, 415) && n > 0.4 ? 1 : r < 0.72 + 0.16 * sin(a * 4) ? 1 : 0;
+    return r > 1.15 && r < RING - 0.3 - 0.25 * noise(a * 3 + 9, 1, 415) && n + 0.09 * (noise((x - y) * 8, (x + y) * 6, 417) - 0.5) > 0.4 ? 1 : r < 0.72 + 0.16 * sin(a * 4) ? 1 : 0;
   }
-  const n = noise(x * 0.62 + 3, y * 0.2 + 1, 411) * 0.62 + noise(x * 1.5, y * 0.55, 412) * 0.38, up = mx(0, 1 - e / 5.2);
-  return n + up * 0.42 + (e < 0.7 ? 0.5 : 0) > 0.77 ? 1 : 0;
+  // (outside it: long shallow lengths behind the ripples, their edges eaten out by the sand's own ribs)
+  const n = noise(x * 0.8 + 3, y * 0.2 + 1, 411) * 0.6 + noise(x * 2.4, y * 0.6, 412) * 0.3 + noise((x - y) * 9, (x + y) * 6, 416) * 0.1, up = mx(0, 1 - e / 5.2), rib = 0.07 * sin((e + noise(x * 0.8, y * 0.33, 911) * 1.25) * 18.5);
+  return n + rib + up * 0.36 + (e < 0.55 ? 0.5 : 0) > 0.79 ? 1 : 0;
 }
-const RIB = 0.46;
 /** The line of weed the last tide has left: tangled strands, thick here, hardly any there. */
 function weedAt(x: number, y: number, e: number): number {
   const line = 1.75 + 0.7 * sin(y * 0.42 + 1) + 0.5 * noise(y * 0.9, 4, 441), d = ab(e - line), thick = 0.1 + 0.62 * mx(0, noise(y * 0.5, 9, 442) - 0.22);
@@ -124,44 +126,34 @@ function floorSkin(px: number, py: number): void {
     // THE RING: swept hard and smooth, wet, the sky in it; what his chain has drawn into it, long arcs, broken, never whole circles
     const k = Math.floor(r / 0.3), f = r / 0.3 - k, from = h2(k, 1, 421) * 6.28, long = 0.8 + 2.6 * h2(k, 2, 421), u = (((a - from) % 6.283) + 6.283) % 6.283, arc = r > 1.4 && h2(k, 3, 421) < 0.85 && u < long && f < 0.2 * mn(1, u * 2.4, (long - u) * 2.4) ? 1 : 0;
     if (r < 0.72 + 0.16 * sin(a * 4)) { S.m = WET; S.lit = 3; S.v = -2; return; }
-    if (r < 1.3 + 0.22 * sin(a * 3 + 2) + 0.1 * sin(a * 8)) { S.v = -0.5 - 1.3 * cos(a - 2.75); return; } // (about the anchor's foot it is heaped)
+    if (r < 1.3 + 0.22 * sin(a * 3 + 2) + 0.1 * sin(a * 8)) { S.v = -0.55 + sandAt(px, py) * 0.6 - 0.5 * cos(a - 2.75); return; } // (about the anchor's foot it is heaped)
     if (wet) {
       const t = skyIn(px, py) + (arc ? (h2(k, 4, 421) < 0.6 ? -0.7 : 0.8) : 0);
       S.m = WET; S.lit = t; S.v = (t - 6) * 0.75; S.mirror = 0.8;
       return;
     }
-    S.v = -0.98 + (arc ? (f < 0.09 ? 1.5 : -0.9) : 0);
+    S.v = -0.75 + sandAt(px, py) * 0.5 + (arc ? (f < 0.09 ? 1.5 : -0.9) : 0);
     return;
   }
   // (its lip: sand pushed up, higher here than there, open in places, lit on the side toward the light; crumbs of it outside)
   const high = mx(0, noise(a * 2.6 + 9, 3, 422) * 1.5 - 0.22), rim = r - RING - 0.05 * sin(a * 11);
   if (rim < 0.4 * high && high > 0.16) {
     const to = cos(a - Math.atan2(-FALL[1], -FALL[0])), g = rim < 0.2 * high ? -1 : 1;
-    S.v = g * to * 2.3 * mn(1, high) + 0.25;
+    S.v = g * to * 1.35 * mn(1, high) + sandAt(px, py) * 0.8 + (noise(a * 40, r * 9, 424) - 0.5) * 0.9;
     return;
   }
-  if (rim < 1.3 && noise(px * 5.2, py * 5.2, 423) > 0.77 + rim * 0.1) { S.v = noise(px * 5.2 + 0.35, py * 5.2 - 0.15, 423) > noise(px * 5.2, py * 5.2, 423) ? 1.2 : -1.1; return; }
+  if (rim < 0.9 && noise(px * 7, py * 7, 423) > 0.8 + rim * 0.12) { S.v = noise(px * 5.2 + 0.35, py * 5.2 - 0.15, 423) > noise(px * 5.2, py * 5.2, 423) ? 1.2 : -1.1; return; }
+  const on = lies(px, py);
+  if (on) { S.m = on[0]; if (on[2]) { S.lit = on[1]; S.v = (on[1] - 6) * 0.75; S.mirror = 0; } else S.v = on[1]; return; }
   const weeds = weedAt(px, py, e);
   if (weeds > -5) { S.m = WEED; S.v = weeds - 1.4; return; }
   if (wet) {
-    // (outside the ring only the sky lies in it, paler than the sand is)
-    const t = mx(5.2, skyIn(px, py) + 0.7), rimmed = !wetAt(px - 0.05, py) || !wetAt(px, py + 0.05);
-    S.m = WET; S.lit = rimmed ? 4.2 : t; S.v = (t - 6) * 0.75; S.mirror = e < 3 ? 0.75 : 0;
+    // (outside the ring only the sky lies in it, paler than the sand is; the wind has ruffled it)
+    const f = noise(px * 7 + 3, py * 2.2, 438), t = mx(4.7, skyIn(px, py) + 0.35) + (f > 0.7 ? 0.9 : f < 0.26 ? -0.7 : 0), back = !wetAt(px - 0.05, py + 0.02), front = !wetAt(px + 0.05, py - 0.02);
+    S.m = WET; S.lit = back ? 3.4 : front ? 6.4 : t; S.v = (t - 6) * 0.75; S.mirror = e < 3 ? 0.75 : 0;
     return;
   }
-  // damp sand: three flat tones in long fields, the way the tide left them
-  const f = noise(px * 0.55 + 20, py * 0.19, 431) * 0.7 + noise(px * 1.6, py * 0.7, 432) * 0.3;
-  let v = f < 0.38 ? -0.98 : f > 0.62 ? 0.62 : -0.05;
-  // RIBS toward the sea: short crests that wander and fork, in fields that come and go
-  const field = noise(px * 0.3 + 5, py * 0.24, 433) - 0.1 - mx(0, e - 3.5) * 0.09;
-  if (e > 0.35 && field > 0.24) {
-    const w = noise(px * 0.9, py * 0.34, 434) * 1.5 + noise(px * 2.3, py * 1.1, 435) * 0.34, q = (e + w) / RIB, c = q - Math.floor(q), n = Math.floor(q), there = noise(py * 0.85 + n * 13.7, n * 3.1, 436);
-    if (there > 0.4) { if (c < 0.22) v += 0.8; else if (c < 0.32 + 0.2 * there) v -= 0.85; }
-  }
-  // (a few pale grains and pits)
-  const g = h2(Math.floor(px * 16), Math.floor(py * 16), 437);
-  if (g > 0.9975) v += 1.4; else if (g < 0.002) v -= 1.2;
-  S.v = v;
+  S.v = sandAt(px, py);
 }
 
 // --- how things are worked ---
@@ -420,17 +412,24 @@ const gun = (cx: number, cy: number, yaw: number): void => {
   const c = frame(cx, cy, 0.02, yaw, 0, 0.5);
   A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), q = hy(u, h), r = s > 0.62 ? 0.235 : s > 0.5 ? 0.2 : 0.185 + mx(0, 0.4 - s) * 0.06; return mx(q - r - (ab(s - 0.32) < 0.05 ? 0.035 : 0), ab(s) - 0.86, -mx(q - 0.12, 0.3 - s)) * 0.9; }, m: IRON, box: [cx - 1, cy - 1, -0.2, cx + 1, cy + 1, 0.9], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u, h] = c(x, y, z); if (hy(u, h) < 0.125 && s > 0.3) { S.m = SAND; S.v = -1.5; } else S.v = (noise(s * 6, u * 6, 561) - 0.5) * 1.6 + (z < 0.14 ? -0.6 : 0.2); } });
 };
-const rock = (cx: number, cy: number, r: number, high: number, seed: number, stand = false): void => {
+/** A ROCK the sea has worn: round, wet, two or three grown together; barnacles in a broad band over the water's line, weed that hangs below it, its crown bare and shining. */
+export const ROCKS: [number, number, number, number, number][] = [[27.05, 35.2, 0.95, 0.86, 1], [25.85, 36.5, 0.62, 0.5, 2], [25.7, 57.2, 0.78, 0.62, 3]];
+const rock = (cx: number, cy: number, r: number, high: number, seed: number): void => {
+  const L = [0, 1, 2, 3].map((i) => { const a = h2(i, seed, 571) * 6.28, f = i ? 0.42 + 0.22 * h2(i, seed, 572) : 0; return [cos(a) * r * f, sin(a) * r * f, r * (i ? 0.5 + 0.2 * h2(i, seed, 573) : 0.78), high * (i ? 0.45 + 0.35 * h2(i, seed, 574) : 1)]; });
   A.add({ f: (x, y, z) => {
-    let d = -9; const X = x - cx, Y = y - cy;
-    for (let i = 0; i < 7; i++) { const a = i * 0.9 + h2(i, seed, 571), l = r * (0.72 + 0.4 * h2(i, seed, 572)); d = mx(d, X * cos(a) + Y * sin(a) + z * (0.25 + 0.5 * h2(i, seed, 573)) - l); }
-    return mx(d, z - high - (X * (h2(1, seed, 574) - 0.5) + Y * (h2(2, seed, 574) - 0.5)) * 0.7, -z - 0.3) * 0.8;
-  }, m: ROCK, box: [cx - r * 1.3, cy - r * 1.3, -0.3, cx + r * 1.3, cy + r * 1.3, high * 1.5 + 0.2], stand, d: cx + cy });
+    const X = x - cx, Y = y - cy; let d = 9;
+    for (const [a, b, q, h] of L) { const e = (Math.sqrt(((X - a) / q) ** 2 + ((Y - b) / q) ** 2 + (z / h) ** 2) - 1) * mn(q, h), k = mx(0, 0.2 - ab(d - e)); d = mn(d, e) - (k * k) / 0.8; }
+    return (d + 0.05 * (noise(x * 2.7 + seed, y * 2.7 + z * 2, 575) - 0.5) + 0.025 * (noise(x * 7, y * 7 + z * 6, 576) - 0.5)) * 0.7;
+  }, m: ROCK, box: [cx - r * 1.4, cy - r * 1.4, -0.3, cx + r * 1.4, cy + r * 1.4, high * 1.2 + 0.1], d: cx + cy, paint: (x, y, z) => {
+    const line = 0.16 + 0.1 * noise(x * 3, y * 3, 577), sx = (x - y) * 32, sy = (x + y) * 16 - z * 39, b = noise(sx / 2.6, sy / 2.4, 578), hang = noise((x - y) * 7, z * 1.4 + seed, 579), g = noise(x * 5, y * 5 + z * 4, 580);
+    S.v = -0.9 + (g > 0.64 ? 0.55 : g < 0.32 ? -0.65 : 0);
+    if (z < line + 0.2 * hang) { S.m = WEED; S.v = (noise((x - y) * 16, z * 3, 581) - 0.5) * 2.2 - (z < 0.08 ? 1.2 : 0.2); } else if (z < line + high * 0.42 && b > 0.66) { S.m = SHELL; S.v = b > 0.78 ? -0.3 : -2.2; } else if (z > high * 0.62 && noise(sx / 7, sy / 2.2, 583) > 0.72) { S.v = 1.7; S.gloss = 0.6; }
+  } });
 };
 /** Sand heaped against what lies in it. */
 const heap = (cx: number, cy: number, rx: number, ry: number, high: number, yaw = 0): void => {
   const c = frame(cx, cy, 0, yaw);
-  A.add({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hy(s / rx, u / ry) + 0.1 * noise(x * 2, y * 2, 581); return (z - high * mx(0, 1 - r * r) + 0.02 * r) * 0.7; }, m: SAND, box: [cx - mx(rx, ry), cy - mx(rx, ry), -0.02, cx + mx(rx, ry), cy + mx(rx, ry), high], v: (x, y) => (noise(x * 1.5, y * 1.5, 582) - 0.5) * 0.7 });
+  A.add({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hy(s / rx, u / ry) + 0.1 * noise(x * 2, y * 2, 581); return (z - high * mx(0, 1 - r * r) + 0.02 * r) * 0.7; }, m: SAND, box: [cx - mx(rx, ry), cy - mx(rx, ry), -0.02, cx + mx(rx, ry), cy + mx(rx, ry), high], v: (x, y) => sandAt(x, y) * 0.9 - 0.35 });
 };
 
 /** Older dead, further off: a keel and its ribs, half under the sand. */
@@ -451,6 +450,15 @@ function tangle(cx: number, cy: number): void {
   A.add({ f: (x, y, z) => { let d = 9; for (let i = 0; i < 5; i++) { const X = [-1.5, -0.7, 0.35, 0.9, -1.1][i], Y = [0.55, 0.85, 0.75, -0.7, -0.65][i]; d = mn(d, mx(ab(x - cx - X) - 0.085, ab(y - cy - Y) - 0.085, ab(z - 0.1) - 0.085)); } for (let i = 0; i < 3; i++) { const X = x - cx - [1.7, -1.6, 0.6][i], Y = y - cy - [0.75, -0.5, 1.0][i], q = hy(X, Y * 1.1); d = mn(d, hy(q - 0.3 - 0.06 * i, z - 0.05) - 0.05); } return d; }, m: PAINT, ...o, paint: (x, y) => { let c = false; for (let i = 0; i < 3; i++) if (ab(hy(x - cx - [1.7, -1.6, 0.6][i], (y - cy - [0.75, -0.5, 1.0][i]) * 1.1) - 0.3 - 0.06 * i) < 0.08) c = true; if (c) { S.m = ROPE; S.v = 0; } else S.v = 1.4; } });
 }
 
+/** A seaman's BOOT on its side, its top fallen in; and a BOTTLE, green, corked, half in the sand. */
+const boot = (cx: number, cy: number): void => {
+  const c = frame(cx, cy, 0.09, 0.7);
+  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(capsule(s, u, h, [-0.3, 0.02, 0.02], [0.08, 0, 0.02], 0.115, 0.095), capsule(s, u, h, [0.1, 0, 0.0], [0.13, 0.22, -0.02], 0.09, 0.07), mx(hy(s + 0.34, h - 0.02) - 0.13, ab(u - 0.02) - 0.12)) * 0.8; }, m: TIMBER, box: [cx - 0.7, cy - 0.7, -0.05, cx + 0.7, cy + 0.7, 0.4], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u] = c(x, y, z); S.v = s < -0.36 ? -2.6 : ab(s + 0.26) < 0.03 ? 1.2 : u > 0.26 ? 0.8 : noise(s * 9, u * 9, 584) > 0.6 ? 0.5 : -0.4; } });
+};
+const bottle = (cx: number, cy: number, yaw = 0.4): void => {
+  const c = frame(cx, cy, 0.05, yaw, 0, 0.16);
+  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(capsule(s, u, h, [-0.2, 0, 0], [0.04, 0, 0], 0.09, 0.09), capsule(s, u, h, [0.05, 0, 0], [0.27, 0, 0], 0.045, 0.032)) * 0.85; }, m: WEED, box: [cx - 0.5, cy - 0.5, -0.05, cx + 0.5, cy + 0.5, 0.35], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u, h] = c(x, y, z); if (s > 0.23) { S.m = ROPE; S.v = 0.6; return; } S.v = 0.5 + (h > 0.05 && u < 0.03 ? 2.4 : u > 0.05 ? -0.8 : 0); } });
+};
 /** Which tiles of the hall are shut, by what lies on them. */
 export const SHUT: [number, number, number, number][] = [];
 
@@ -466,13 +474,14 @@ export function layShore(_name: string, L: Layout): Laid {
   heap(36.5, 27.9, 6.4, 1.1, 0.42, 0.1); heap(43.9, 27.6, 1.7, 1.0, 0.36); heap(48.4, 28.5, 1.9, 1.2, 0.34, -0.6); heap(29.5, 26.9, 1.6, 0.8, 0.25);
   cask(46.2, 51.6, 0.5, 0.36, true, 1); cask(47.2, 52.1, 1.2, 0.33, false, 2, 0.3); cask(45.4, 29.0, 2.2, 0.36, true, 3); cask(50.7, 36.4, 0.2, 0.34, false, 4, 0.22);
   gun(50.6, 49.3, 2.7); gun(43.9, 52.4, 3.9);
-  rock(27.6, 35.2, 0.9, 0.75, 1); rock(26.5, 36.4, 0.6, 0.5, 2); rock(26.9, 46.6, 0.7, 0.55, 3);
+  for (const q of ROCKS) rock(...q);
+  boot(47.9, 45.9); bottle(33.1, 47.0); bottle(50.3, 34.2, 2.2);
   // (the fire baskets of his fight: where chained_fight.gd stands them)
   for (const [a, b] of FIRES) A.lamp(a, b, 1.95, 5.6, 1.1, { fall: 2.6, dark: true });
   A.seal();
   const edge: number[] = [];
   for (let i = 0; i <= 90 * 8; i++) edge.push(Math.round(shoreAt(i / 8) * 1000) / 1000);
   void oct; void box; void chain;
-  return { movers: [] as Mover[], more: { edge, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID } };
+  return { movers: [] as Mover[], more: { edge, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID, rocks: ROCKS.map(([x, y, r]) => [x, y, r * 0.9]) } };
 }
 export type { Put, F3 };

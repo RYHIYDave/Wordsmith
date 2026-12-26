@@ -116,7 +116,7 @@ func _chain_ends(p0: Vector2) -> void:
 		B.act = null
 		B.wound = 0.0
 		boss.state = "chase"
-		var way := Vector2(0.8, -0.62 + 0.04 * go).normalized()
+		var way := Vector2(1.0, -0.2 + 0.04 * go).normalized()
 		_at(B.post + way * 7.3 + Vector2(0, 0.4), B.post - way * 2.6)
 		await _wait_on(0.5)
 		B._start(boss, "charge", h)
@@ -301,17 +301,18 @@ func _mobs() -> void:
 				M._monsters._plain[q[1]] = one
 				break
 	var old: Array = []
-	for q in [["rat", Vector2(43.9, 42.2)], ["rat", Vector2(45.2, 42.5)], ["rat", Vector2(44.3, 43.6)], ["rat", Vector2(45.9, 41.3)], ["drowned", Vector2(47.0, 39.4)]]:
+	for q in [["rat", Vector2(43.9, 42.2)], ["rat", Vector2(45.2, 42.5)], ["rat", Vector2(44.3, 43.6)], ["rat", Vector2(45.9, 41.3)], ["drowned", Vector2(48.6, 41.0)]]:
 		var a = M._monsters.call_up(q[0], q[1], -7, Vector2(-0.9, 0.3))
 		if a != null:
 			old.append([a, q[1]])
 	print("SHORE old ones %d" % old.size())
-	put.call("hulkback_l", Vector2(38.2, 37.6))
-	put.call("figurehead_l", Vector2(45.6, 36.4))
-	put.call("eel_r", Vector2(37.2, 43.4))
+	put.call("hulkslam_r", Vector2(36.4, 40.0))
+	put.call("lunge_l", Vector2(45.4, 38.4))
+	put.call("eel_l", Vector2(41.8, 36.4))
 	put.call("eel_l", Vector2(42.0, 45.8))
-	put.call("gull_r", Vector2(48.4, 45.2))
-	put.call("gull_l", Vector2(34.4, 40.6))
+	put.call("coins", Vector2(42.2, 47.6))
+	put.call("stoop_r", Vector2(41.0, 47.2))
+	put.call("gull_l", Vector2(44.4, 34.4))
 	h.world = Vector2(41.2, 43.0)
 	h._place()
 	h._turn(Vector2(-0.5, -0.8))
@@ -322,9 +323,3 @@ func _mobs() -> void:
 		_eye(Vector2(41.4, 40.4), 1.0, 60.0)
 		await M.get_tree().process_frame
 	await _snap("mobs_all")
-	for k in 2:
-		put.call("hulkrest_l" if k == 0 else "hulkback_l", Vector2(47.6, 48.2 - 14.0 * k))
-	for i in 10:
-		_eye(Vector2(44.0, 45.0), 1.0, 40.0)
-		await M.get_tree().process_frame
-	await _snap("mobs_rest")

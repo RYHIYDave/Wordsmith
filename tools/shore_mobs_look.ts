@@ -10,7 +10,7 @@ import { encodePng } from './png.mjs';
 const [dir, only = 'hulkback,figurehead,eel,gull'] = process.argv.slice(2), n0 = 60, O: M.V = [24.5, 24.5, 0];
 fs.mkdirSync(dir, { recursive: true });
 M.ready({ w: n0, h: n0, tiles: new Array(n0 * n0).fill(1), cut: [], height: [], stair: [], walk: [], doors: [], rooms: [], props: [], stairs: [], ways: {} } as unknown as Layout);
-const SIDES: Record<string, number> = { l: Math.PI / 2, r: 0, f: Math.PI / 4 }, make: Record<string, (a: number) => ReturnType<typeof M.eel>> = { hulkback: (a) => M.hulkback(O, a), figurehead: (a) => M.figurehead(O, a), eel: (a) => M.eel(O, a), gull: (a) => M.gull(O, a, 1.5), hulkrest: (a) => M.hulkback(O, a, true) };
+const SIDES: Record<string, number> = { l: Math.PI / 2, r: 0, f: Math.PI / 4 }, make: Record<string, (a: number) => ReturnType<typeof M.eel>> = { hulkback: (a) => M.hulkback(O, a), figurehead: (a) => M.figurehead(O, a), eel: (a) => M.eel(O, a), gull: (a) => M.gull(O, a, 1.5), hulkrest: (a) => M.hulkback(O, a, true), hulkslam: (a) => M.hulkback(O, a, false, true), lunge: (a) => M.figurehead(O, a, 1), sweep: (a) => M.figurehead(O, a, 2), stoop: (a) => M.gull(O, a, 1.0, true) };
 const at: Record<string, number[]> = {};
 for (const name of only.split(',')) for (const [k, a] of Object.entries(SIDES)) {
   const T = make[name](a); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;

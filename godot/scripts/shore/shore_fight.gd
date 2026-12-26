@@ -1,7 +1,7 @@
 ## WHAT IS SEEN OF THE CHAINED ONE'S FIGHT ON HIS SHORE BUT HIMSELF (ship_shore.gd SHORE; chained_fight.gd's rules, times and places, not one of them changed, read as
 ## chained_fight_fx.gd reads them, whose chains these are too). What was the prison's is the shore's:
-##   THE POST is a ship's great ANCHOR, its crown in the sand, his chain in the ring at its head: each time it gives it slides half a tile, ploughs a furrow and leans further.
-##     Torn out it is his flail: crown and two flukes full of wet sand and weed; what each mast and rib knocks off it: the sand, a fluke, the arms, till he has the ring.
+##   THE POST is a ship's great ANCHOR as an anchor lies on a beach: heeled over, one arm dug in, the other free in the air, his chain in the ring at its head: each time it
+##     gives it slides half a tile, ploughs a trench and tips further. Torn out it is his flail, broadside to the eye, wet clods and weed on it; what each mast and rib knocks off it: the sand, a fluke, the arms, till he has the ring.
 ##   THE COLUMNS are two stumps of masts and two frames of a hull: whole, sprung, broken off, and pieces of four sizes fly.
 ##   THE FIRES are driftwood in iron baskets on poles. As his roar puts them out the clouds close: dusk, not night (ship_shore.gd `dusk`).
 ##   HIS NOSE: THE HERO'S OWN PRINTS stand in the wet sand, left and right, and he goes along them (chained_fight.gd `trail`: what is seen is what he smells). They shine in the
@@ -16,7 +16,6 @@ const LEAN := 0.13
 const KIND := [0, 3, 1, 2]
 ## (src/art/shore_things.ts ANCHOR: from its middle to the bow of its ring, tiles; how deep its foot stands)
 const TO_RING := 2.3
-const RING_UP := 3.62
 var place
 var _T := {}
 var _tex: Texture2D
@@ -37,6 +36,7 @@ func begin(who, brain) -> void:
 	_cast = place._cast
 	super(who, brain)
 	_marks.material = place.marks_mat()
+	_shine_of()
 
 
 func _clear() -> void:
@@ -154,12 +154,18 @@ func _stands(dt: float) -> void:
 		b["at"] = (b["at"] as Vector2) + (b["v"] as Vector2) * dt * (1.0 if float(b["z"]) > 0.0 else 0.0)
 		b["u"] = float(b["u"]) - 520.0 * dt
 		b["z"] = maxf(0.0, float(b["z"]) + float(b["u"]) * dt)
+		if not b.has("w") and float(b["z"]) <= 0.0 and float(b["t"]) > 0.06:
+			# (wet sand stays where it falls, and is sand again)
+			_splats.append([b["at"], _t, int(b["k"])])
+			b["t"] = 99.0
+	while _splats.size() > 60:
+		_splats.pop_front()
+	_bits = _bits.filter(func(b): return float(b["t"]) < 90.0)
 	for i in _bits.size():
 		var b: Dictionary = _bits[i]
 		# (what the chains and the anchor throw is sand; what a mast throws is wood, told by `w`, its size)
-		var film := "bit%d" % (int(b["w"]) if b.has("w") else 4 + int(b["k"]) % 2)
-		if not b.has("w") and float(b["t"]) > 1.3:
-			film = "bit5"
+		# (it falls apart as it flies: a clod, three, crumbs and drops)
+		var film := "bit%d" % (int(b["w"]) if b.has("w") else mini(6, 4 + int(b["k"]) % 2 + int(float(b["t"]) / 0.2)))
 		_put("bit%d" % i, film, posmod(int(minf(float(b["t"]), 0.7) * 16.0) + i, 8), b["at"], maxf(2.0, b["z"]))
 	# (sand is sand again in a second and a half; wood lies a little longer)
 	_bits = _bits.filter(func(b): return float(b["t"]) < (3.2 if b.has("w") else 1.7))
@@ -220,11 +226,8 @@ func _anchor(_dt: float) -> void:
 ## Where its ring is as it stands, leaning `n` steps the way `k` of eight: [tiles, tiles, dots up].
 var _ring := Vector3.ZERO
 func _ring_of(n: int, k: int) -> Vector3:
-	var a := n * LEAN
-	var w := Vector2.from_angle(k * TAU / 8.0)
-	var u := Vector3(sin(a) * w.x + 0.0495, sin(a) * w.y - 0.0495, cos(a)).normalized()
-	var up := RING_UP + 0.35 * a
-	return Vector3(h.post.x + u.x * up, h.post.y + u.y * up, u.z * up * UP)
+	var q: Array = _T["rings"][0 if n == 0 else 1 + (n - 1) * 8 + k]
+	return Vector3(h.post.x + float(q[0]), h.post.y + float(q[1]), float(q[2]) * UP)
 
 
 # --- the sand ---
@@ -243,23 +246,67 @@ func _draw_marks() -> void:
 	for q in _furrows_old:
 		_plough(q[0], q[1], 1.0)
 	_furrow = _furrow.filter(func(q): return now - float(q["t"]) < FRESH)
+	var way: Array = []
 	for q in _furrow:
-		var d := Iso.to_screen(q["b"].x, q["b"].y) - Iso.to_screen(q["a"].x, q["a"].y)
-		_pic(_marks, "furrow%d" % (int(q["k"]) % 3), posmod(roundi(d.angle() / PI * 16.0), 16), q["b"], clampf((FRESH - (now - float(q["t"]))) / 3.0, 0.0, 1.0))
+		var d: Vector2 = (q["b"] - q["a"]).normalized()
+		var old: float = now - float(q["t"])
+		way.append([_bent(q["b"], d, int(q["k"])), d, 0 if old < FRESH * 0.55 else 1 if old < FRESH * 0.8 else 2, int(q["k"])])
+	_trench(way)
 	if h.fell >= 0.0 and h.post != Vector2.INF:
-		_pic(_marks, "hole", 0, h.post)
+		if _out_since < 0.0:
+			_out_since = _t
+		# (water runs into it)
+		_pic(_marks, "hole", clampi(int((_t - _out_since - 0.5) * 1.6), 0, int(_T["films"]["hole"][1]) - 1), h.post)
+	_splats = _splats.filter(func(q): return _t - float(q[1]) < 5.0)
+	for q in _splats:
+		_pic(_marks, "splat", int(q[2]) % 4, q[0], clampf((5.0 - (_t - float(q[1]))) / 1.5, 0.0, 1.0))
+	_draw_claws()
 	_craters = _craters.filter(func(q): return now - float(q["t"]) < FRESH)
 	for q in _craters:
 		_pic(_marks, "crater" if int(q["k"]) == 0 else "scar", int(q["n"]) % 3, q["at"], clampf((FRESH - (now - float(q["t"]))) / 2.0, 0.0, 1.0))
 	_prints()
 
 
-func _plough(a: Vector2, b: Vector2, alpha: float) -> void:
-	var d := Iso.to_screen(b.x, b.y) - Iso.to_screen(a.x, a.y)
-	var w := posmod(roundi(d.angle() / PI * 16.0), 16)
-	var n := maxi(1, ceili(a.distance_to(b) / 0.2))
-	for i in n:
-		_pic(_marks, "furrow%d" % (i % 3), w, a.lerp(b, (i + 0.5) / n), alpha)
+## (clods that have fallen: where, when, which)
+var _splats: Array = []
+var _out_since := -1.0
+
+
+## A trench ploughed through wet sand along `way` ([where, which way, how far it has silted up (0 to 2), its number]): sand heaped on both its sides, more here, less there; the wall
+## that faces the light, the one that does not, its bed, and water that stands in lengths of it. Each kind of dab goes over the whole way before the next, so it shows no seams.
+func _trench(way: Array) -> void:
+	for q in way:
+		var k: int = q[3]
+		if k % 2 == 0 and int(q[2]) < 2:
+			var side := 1.0 if (k / 2) % 2 else -1.0
+			var r := CoFx._hash(k, 11)
+			_pic(_marks, "mound", (0 if r > 0.72 else 1 if r > 0.35 else 2) * 5 + k % 5, (q[0] as Vector2) + (q[1] as Vector2).orthogonal() * side * (0.36 + 0.16 * CoFx._hash(k, 12)))
+	for film: String in ["lit", "dark", "bed"]:
+		var off := Vector2(3, 2) if film == "lit" else Vector2(-3, -2) if film == "dark" else Vector2.ZERO
+		for q in way:
+			_dab(film, int(q[2]) * 3 + int(q[3]) % 3, q[0], off)
+	for q in way:
+		if CoFx._hash(int(q[3]) / 6, 13) > 0.45 and int(q[2]) < 2:
+			_dab("pool", int(q[2]) * 3 + int(q[3]) % 3, q[0], Vector2.ZERO)
+
+
+func _dab(film: String, i: int, at: Vector2, off: Vector2) -> void:
+	var q: Array = _T["pics"][int(_T["films"][film][0]) + i]
+	_marks.draw_texture_rect_region(_tex, Rect2(Iso.to_screen(at.x, at.y).round() + off + Vector2(q[4], q[5]), Vector2(q[2], q[3])), Rect2(q[0], q[1], q[2], q[3]))
+
+
+## (nothing that heavy goes straight)
+func _bent(at: Vector2, d: Vector2, k: int) -> Vector2:
+	return at + d.orthogonal() * (0.13 * sin(k * 0.43) + 0.07 * sin(k * 1.1 + 2.0))
+
+
+func _plough(a: Vector2, b: Vector2, _alpha: float) -> void:
+	var d := (b - a).normalized()
+	var n := maxi(2, ceili(a.distance_to(b) / 0.17))
+	var way: Array = []
+	for i in n + 1:
+		way.append([_bent(a.lerp(b, float(i) / n), d, i + int(a.x * 7.0)), d, 0, i + int(a.x * 7.0)])
+	_trench(way)
 
 
 func crater(at: Vector2, great: bool) -> void:
@@ -291,10 +338,10 @@ func _prints() -> void:
 		var swift: bool = _hero_at == Vector2.INF or at.distance_to(_hero_at) > 1.4 or hero._act == "lunge" or h._swiped > 0.0
 		if swift:
 			_hero_at = at
-		elif at.distance_to(_hero_at) > 0.42:
+		elif at.distance_to(_hero_at) > 0.56:
 			var d := (at - _hero_at).normalized()
 			_foot = -_foot
-			_steps.append({"at": at - d * 0.1 + d.orthogonal() * 0.115 * _foot, "a": d.angle(), "f": _foot, "t": h._clock})
+			_steps.append({"at": at - d * 0.1 + d.orthogonal() * 0.19 * _foot, "a": d.angle(), "f": _foot, "t": h._clock})
 			_hero_at = at
 	if not _hidden() and _dying < 0.0:
 		var at: Vector2 = m.world
@@ -324,6 +371,10 @@ func _draw_night() -> void:
 ## What gives light: the sparks of the sweep, the torn link on his wrist; the sky in the hero's prints, once it is dusk.
 func _draw_glow() -> void:
 	_bubble()
+	for q in _drops:
+		var o := Iso.to_screen(q[0].x, q[0].y).round() - Vector2(0, roundf(q[1]))
+		_glow.draw_rect(Rect2(o, Vector2(2, 2)), Color(0.86, 0.9, 0.84))
+	_drops.clear()
 	_glints = _glints.filter(func(q): return _t - float(q[1]) < 0.22)
 	for b in h.baskets:
 		if b["lit"]:
@@ -332,12 +383,44 @@ func _draw_glow() -> void:
 			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(46, 46) * f, Vector2(92, 92) * f), false, Color(1.0, 0.5, 0.18, 0.16 + 0.16 * _dim))
 	if _dim > 0.0:
 		for q in _steps:
-			var a := clampf(1.0 - (h._clock - float(q["t"])) / CLEAR, 0.0, 1.0) * _dim
+			# (the water that stands in them holds the last of the light: the newest bright, the older ones silting up from the rim inward, and out)
+			var old: float = (h._clock - float(q["t"])) / CLEAR
+			if old >= 1.0:
+				continue
 			var o := Iso.to_screen(q["at"].x, q["at"].y).round()
-			var d := Iso.to_screen(cos(float(q["a"])), sin(float(q["a"]))).normalized()
-			for k in 3:
-				_glow.draw_rect(Rect2((o + d * (k - 1) * 3.0).round() - Vector2(2, 1), Vector2(4, 2)), Color(0.42, 0.74, 0.8, 0.85 * a))
-			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(15, 8), Vector2(30, 16)), false, Color(0.2, 0.5, 0.6, 0.45 * a))
+			var i := (0 if int(q["f"]) > 0 else 16) + posmod(roundi(float(q["a"]) / TAU * 16.0), 16)
+			var fill := 0 if old < 0.45 else 1 if old < 0.75 else 2
+			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(17, 10), Vector2(34, 20)), false, Color(0.16, 0.5, 0.6, 0.36 * (1.0 - old) * _dim))
+			_glow.draw_texture_rect_region(_shine, Rect2(o + _shine_at[i], _shine_size), Rect2(Vector2(i, fill) * _shine_size, _shine_size), Color(0.62, 1.0, 1.0).lerp(Color(0.24, 0.6, 0.7), old) * Color(1, 1, 1, (1.0 - 0.5 * old) * _dim))
+
+
+## The water in a boot's print by itself, white, in three states as it silts up: one sheet of 32 by 3, taken from the prints' own pictures.
+var _shine: ImageTexture
+var _shine_at: Array = []
+var _shine_size := Vector2(30, 22)
+func _shine_of() -> void:
+	var from := _tex.get_image()
+	var to := Image.create(32 * int(_shine_size.x), 3 * int(_shine_size.y), false, Image.FORMAT_RGBA8)
+	_shine_at.clear()
+	for i in 32:
+		var q: Array = _T["pics"][int(_T["films"]["bootL" if i < 16 else "bootR"][0]) + i % 16]
+		_shine_at.append(Vector2(q[4], q[5]))
+		var wet := func(x: int, y: int) -> bool:
+			if x < 0 or y < 0 or x >= int(q[2]) or y >= int(q[3]):
+				return false
+			var n := roundi(from.get_pixel(int(q[0]) + x, int(q[1]) + y).r * 255.0)
+			return n > 27 and n < 55
+		for y in mini(int(q[3]), int(_shine_size.y)):
+			for x in mini(int(q[2]), int(_shine_size.x)):
+				if not wet.call(x, y):
+					continue
+				var o := Vector2i(i * int(_shine_size.x) + x, y)
+				to.set_pixelv(o, Color.WHITE)
+				if wet.call(x - 1, y) and wet.call(x + 1, y):
+					to.set_pixelv(o + Vector2i(0, int(_shine_size.y)), Color.WHITE)
+					if wet.call(x, y - 1) and wet.call(x, y + 1):
+						to.set_pixelv(o + Vector2i(0, 2 * int(_shine_size.y)), Color.WHITE)
+	_shine = ImageTexture.create_from_image(to)
 
 
 # --- what flies off the sand: wet, heavy, in lumps; no dust ---
@@ -397,9 +480,11 @@ func _wound(a: Vector3, p: Vector2, hot: int) -> void:
 	var from := (Vector2(a.x, a.y) - p).angle() - s * 0.9
 	var pts: Array = [[Vector2(a.x, a.y), a.z]]
 	var n := maxi(3, roundi(turns * 12.0))
+	# (round and round its shank, from under the stock down toward the crown)
 	for i in n + 1:
 		var u := float(i) / n
-		pts.append([p + Vector2.from_angle(from - s * u * turns * TAU) * 0.34, lerpf(96.0, 34.0, u)])
+		var on := Vector3(p.x, p.y, 14.0).lerp(_ring, lerpf(0.62, 0.22, u))
+		pts.append([Vector2(on.x, on.y) + Vector2.from_angle(from - s * u * turns * TAU) * 0.36, on.z])
 	_links("g", pts, true, hot, 0.0)
 	_p.resize(0)
 
@@ -505,8 +590,8 @@ func _laden(neck: Vector3, dt: float) -> void:
 	if low and not _was_low:
 		crater(crown, true)
 		_since_mark = Vector2.INF
-		for i in 22:
-			var a := i / 22.0 * TAU + 0.3 * CoFx._hash(i, 5)
+		for i in 15:
+			var a := i / 15.0 * TAU + 0.3 * CoFx._hash(i, 5)
 			_bits.append({"at": crown + Vector2.from_angle(a) * 0.8, "v": Vector2.from_angle(a) * (1.0 + 2.4 * CoFx._hash(i, 6)), "z": 3.0, "u": 110.0 + 150.0 * CoFx._hash(i, 7), "k": i, "t": 0.0})
 	_was_low = low
 	var az := posmod(roundi(flat.angle() / TAU * 16.0), 16)
@@ -577,8 +662,8 @@ func _end(dt: float) -> void:
 	_since += dt
 	if _way_out.is_empty():
 		# (between the rocks and the fire, where the water is widest)
-		var y: float = 47.0
-		_way_out = [Vector2(_shore_at(y) + 1.15, y), Vector2(_shore_at(y + 0.3) - 2.5, y + 0.3)]
+		var y: float = 50.2
+		_way_out = [Vector2(_shore_at(y) + 2.0, y), Vector2(_shore_at(y + 0.3) - 2.5, y + 0.3)]
 	var to_sea: Vector2 = (_way_out[1] - _way_out[0]).normalized()
 	match _act_of:
 		"turn":
@@ -620,21 +705,29 @@ func _end(dt: float) -> void:
 			if _run >= 1.0:
 				_next("taken")
 		"taken":
-			# (his own pictures: the arm out, every chain at his back; and away with him)
-			var t := 2.75 + _since
+			# (down on his hands, his face to the land, and by jerks away: he claws at the sand; the last of them takes him)
 			m.face = -to_sea
-			m._set_list("die")
-			m._anim_t = t
-			if _since > 0.5:
-				_pull = minf(15.0, _pull + 30.0 * dt)
-				m.world += to_sea * _pull * dt
-			m._anim_t = minf(t, 3.72)
+			m._set_list("slam")
+			var jerk := fmod(_since, 0.52)
+			if _since < DRAGS:
+				_pull = 0.0 if _since < 0.3 else 3.6 * exp(-jerk * 5.0) if jerk < 0.3 else 0.25
+				if jerk < dt and _since > 0.3:
+					_jerk = _t
+					m.mgr.hero.kick(3.5)
+			else:
+				_pull = minf(13.0, _pull + 26.0 * dt)
+			m.world += to_sea * _pull * dt
+			# (between two jerks he reaches again, further up the sand)
+			m._anim_t = lerpf(1.42, 1.04, smoothstep(0.1, 0.36, jerk)) if _since < DRAGS else 1.04
+			_claw(_since < DRAGS + 0.25)
 			var out: float = _shore_at(m.world.y) - m.world.x
 			if out > 0.1 and _sunk == null:
-				_goes_in(1, m.world + to_sea * 1.1, 5.0)
 				_sunk = Sprite2D.new()
 				perils.stands.add_child(_sunk)
-			if out > 5.2:
+			if out > 0.6 and _surge < 0.0:
+				_surge = 0.0
+				_goes_in(1, m.world + to_sea * 1.1, 5.0)
+			if out > 4.8:
 				_next("gone")
 		"gone":
 			m.modulate.a = 0.0
@@ -679,7 +772,13 @@ static func _cut_at_water(from: ShaderMaterial) -> ShaderMaterial:
 	return q
 
 
+## A WAVE closes over the place where he went in: it runs further up the sand than any, and back (ship_shore.gd `surge`).
+var _surge := -1.0
 func _under(dt: float) -> void:
+	if _surge >= 0.0:
+		_surge += dt
+		var up := smoothstep(0.0, 0.45, _surge) * (1.0 - smoothstep(0.9, 3.4, _surge))
+		place.surge = Vector3(m.world.y, 2.1 * up, 3.4)
 	for i in 2:
 		if place.rings[i].w > 0.0:
 			place.rings[i].z += dt
@@ -705,7 +804,7 @@ func _under(dt: float) -> void:
 		_sunk.scale = s.global_transform.get_scale() if s.global_transform.get_scale().x > 0.0 else Vector2.ONE
 		_sunk.modulate = s.modulate
 		_sunk.position = m.position + s.position + Vector2(0, roundf(deep))
-		_sunk.visible = _act_of != "gone"
+		_sunk.visible = _act_of != "gone" and out < 2.0
 		m.modulate.a = 0.0
 		if _wet_mat != null:
 			_wet_mat.set_shader_parameter("under_", m.position.y + 1.0)
@@ -729,7 +828,10 @@ func _end_chain(dt: float) -> void:
 		var az := posmod(roundi((_way_out[0] - into).angle() / TAU * 16.0), 16)
 		_put("stone", "flail%d" % maxi(1, h.stone) if h.stone > 0 else "flail0", az + (48 if h.stone > 0 else 0), into, _anchor_z)
 		_spr["stone"].self_modulate.g = 0.0
-	if _act_of in ["taken", "gone"]:
+	if _act_of == "gone":
+		return
+	if _act_of == "taken":
+		_taut(a, into)
 		return
 	# (it runs: slowly at first, then all of it at once; what lies in coils beside him goes round by round)
 	_run = minf(1.0, _run + dt * (0.09 + 1.15 * _run))
@@ -752,6 +854,69 @@ func _end_chain(dt: float) -> void:
 	pts.append([rim, 5.0])
 	pts.append([into.lerp(rim, 0.25), -6.0])
 	_running(pts)
+
+
+## IT TAKES HIM: from his collar, his wrists and his ankles the chains run together behind him into the great one, and that is tight as a bowstring, down into the water in the middle of
+## the rings. Drops fly off it at each jerk.
+const DRAGS := 1.85
+func _taut(neck: Vector3, into: Vector2) -> void:
+	var sea: Vector2 = (into - (m.world as Vector2)).normalized()
+	var me: Vector2 = m.world
+	var far := me.distance_to(into)
+	if far < 1.5 or _shore_at(me.y) - me.x > 0.8:
+		return
+	var j2 := me + sea * minf(1.9, far * 0.6)
+	var k := clampf(1.9 / maxf(far, 1.9), 0.0, 1.0)
+	var join := Vector3(j2.x, j2.y, lerpf(40.0, 0.0, k * 0.8))
+	var on := func(q: Vector3) -> Array: return [Vector2(q.x, q.y), q.z]
+	var hum := 1.2 * sin(_t * 70.0) * exp(-(_t - _jerk) * 7.0)
+	_links("g", [on.call(join + Vector3(0, 0, hum)), [into, -8.0]], true, 0, 0.0)
+	_links("n", [on.call(neck), on.call(join)], true, 0, 0.0, true)
+	var across := sea.orthogonal()
+	var cuff: Array = h.held_at(m, 1)
+	var fists: Array = h.held_at(m, 2)
+	var from: Array = [Vector3(cuff[0].x, cuff[0].y, maxf(5.0, float(cuff[1]) * 2.0)), Vector3(fists[0].x, fists[0].y, maxf(5.0, float(fists[1]) * 2.0)),
+			Vector3(me.x + sea.x * 0.55 + across.x * 0.42, me.y + sea.y * 0.55 + across.y * 0.42, 8.0), Vector3(me.x + sea.x * 0.75 - across.x * 0.36, me.y + sea.y * 0.75 - across.y * 0.36, 8.0)]
+	for i in 4:
+		_links("t%d" % i, [on.call(from[i]), on.call(join)], false, 0, 0.03 if i < 2 else 0.0)
+	# (drops off it)
+	for i in 9:
+		var t := fmod(_t * 1.7 + CoFx._hash(i, 21), 1.0)
+		var w := Vector2(join.x, join.y).lerp(into, CoFx._hash(i, 22) * 0.9)
+		var z := lerpf(join.z, 0.0, w.distance_to(j2) / maxf(0.1, j2.distance_to(into)))
+		var up := 60.0 + 60.0 * CoFx._hash(i, 23)
+		var high := z + up * t - 220.0 * t * t
+		if high > 0.0 and _t - _jerk < 0.7:
+			_drops.append([w + across * (CoFx._hash(i, 24) - 0.5) * 0.9 * t, high])
+
+
+## (drops in the air this frame, drawn by _draw_glow)
+var _drops: Array = []
+## TEN FURROWS: where each of his fingers has gone through the sand: they stay.
+var _nails: Array = []
+func _claw(digs: bool) -> void:
+	if not digs:
+		return
+	var f: Vector2 = h.snap(m.face)
+	var a := f.orthogonal()
+	for k in 2:
+		var hand: Array = h.held_at(m, 1 + k)
+		var at := Vector2(hand[0].x, hand[0].y) + f * 0.22
+		for i in 5:
+			var p := at + a * ((i - 2) * 0.115) - f * 0.05 * absf(i - 1.7) + a * 0.03 * sin(_t * 9.0 + i * 2.0)
+			var n := k * 5 + i
+			while _nails.size() <= n:
+				_nails.append([])
+			var line: Array = _nails[n]
+			if line.is_empty() or p.distance_to(line[-1]) > 0.075:
+				line.append(p)
+
+
+func _draw_claws() -> void:
+	for film: String in ["lit", "dark"]:
+		for line in _nails:
+			for i in (line as Array).size():
+				_dab(film, 9 + i % 3, line[i], Vector2(1, 1) if film == "lit" else Vector2.ZERO)
 
 
 ## A chain that runs along its way: its links go by.

@@ -36,10 +36,11 @@ film('splash', T.SPLASHES, T.splash);
 film('flail0', AZ, (i) => { const a = (i / AZ) * Math.PI * 2; return pic(T.anchor(M, [Math.cos(a), Math.sin(a), 0.12], 0), 3); });
 for (const k of [0, 1, 2, 3]) film(`stake${k}`, 3, (i) => pic(T.stake(O, k, i)));
 film('basket', 2, (i) => pic(T.basket(O, i)));
-for (const k of [0, 1, 2, 3, 4, 5]) film(`bit${k}`, 8, (i) => pic(T.bit(M, k, i), 3));
-film('hole', 1, T.hole); film('crater', 3, (i) => T.crater(true, i)); film('scar', 3, (i) => T.crater(false, i + 5));
-for (const k of [0, 1, 2]) film(`furrow${k}`, 16, (i) => T.furrow(i, k));
-film('bootL', 16, (i) => T.print(i, -1, 0)); film('bootR', 16, (i) => T.print(i, 1, 0)); film('clawL', 16, (i) => T.print(i, -1, 1)); film('clawR', 16, (i) => T.print(i, 1, 1));
+for (const k of [0, 1, 2, 3, 4, 5, 6]) film(`bit${k}`, 8, (i) => pic(T.bit(M, k, i), 3));
+film('hole', T.HOLES, T.hole); film('crater', 3, (i) => T.crater(true, i)); film('scar', 3, (i) => T.crater(false, i + 5));
+for (const [k, name] of ['lit', 'dark', 'bed', 'pool'].entries()) film(name, 12, (i) => T.dab(k, Math.floor(i / 3), i % 3));
+film('mound', 15, (i) => T.mound(Math.floor(i / 5), i)); film('splat', 4, T.splat);
+film('bootL', 16, (i) => T.boot(i, -1)); film('bootR', 16, (i) => T.boot(i, 1)); film('clawL', 16, (i) => T.print(i, -1, 1)); film('clawR', 16, (i) => T.print(i, 1, 1));
 
 const n0 = 60, L = { w: n0, h: n0, tiles: new Array(n0 * n0).fill(1), cut: [], height: [], stair: [], walk: [], doors: [], rooms: [], props: [], stairs: [], ways: {} } as unknown as Layout;
 const cut = (p: Pic): Pic & { x: number; y: number } => {
@@ -74,7 +75,7 @@ if (args[0] === 'look') {
 } else {
   const films: Record<string, [number, number]> = {};
   ALL.forEach(([n], i) => { if (!films[n]) films[n] = [i, 1]; else films[n][1]++; });
-  fs.writeFileSync(`${TMP}/things.json`, JSON.stringify({ w: W, h: H, c: Buffer.from(sheet).toString('base64'), head: { films, pics: P.map((p, i) => [...at[i], p.w, p.h, p.x, p.y]), leans: LEANS, az: AZ, el: EL } }));
+  fs.writeFileSync(`${TMP}/things.json`, JSON.stringify({ w: W, h: H, c: Buffer.from(sheet).toString('base64'), head: { films, pics: P.map((p, i) => [...at[i], p.w, p.h, p.x, p.y]), leans: LEANS, az: AZ, el: EL, rings: Array.from({ length: 1 + LEANS * 8 }, (_, i) => T.pose(i ? 0.13 * (1 + Math.floor((i - 1) / 8)) : 0, (((i - 1) % 8) / 8) * Math.PI * 2).bow.map((q) => Math.round(q * 1000) / 1000)) } }));
   // (as godot_solid_pack.py packs a place: SOLD, the head, one lossless picture)
   console.log(execFileSync('python3', ['-c', `
 import base64, gzip, io, json, struct
