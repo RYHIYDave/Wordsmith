@@ -77,7 +77,7 @@ func blown() -> Vector4:
 	if breath == null or not is_instance_valid(breath):
 		return Vector4.ZERO
 	var p: Vector2 = position + _nose() + Vector2(toward.x * 24.0 if absf(toward.x) >= 0.62 else 0.0, 15.0)
-	return Vector4(p.x, p.y, 84.0, breath.blows())
+	return Vector4(p.x, p.y, 106.0, breath.blows())
 
 
 ## Where his nose is: before his eyes the way he looks, and lower.

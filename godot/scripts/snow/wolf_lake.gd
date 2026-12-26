@@ -260,6 +260,12 @@ const SHADE_PACE := 4600.0
 const SHADE_GOES := 9800.0
 
 
+## What the cloud makes of a colour that lies at `p` (the screen), as INKS has it: for what is drawn by hand (snow/wolf_ice.gd Score).
+func dark(p: Vector2) -> Color:
+	var s := p.x + 0.42 * p.y + 30.0 * sin(p.y * 0.019) + 19.0 * sin(p.x * 0.031 + 1.0)
+	return Color(0.52, 0.55, 0.72) if shade.z > 0.0 and s >= shade.x and s <= shade.y else Color.WHITE
+
+
 func cloud(on: bool) -> void:
 	if on and not _cloud:
 		shade = Vector3(SHADE_FROM, SHADE_FROM, 1.0)

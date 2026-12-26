@@ -218,6 +218,9 @@ class Score extends Node2D:
 		_since += dt
 		if _since > 0.35:
 			closed = true
+		# (no white lines shine on while the moon is gone)
+		if not all.is_empty() and not all[0].is_empty():
+			modulate = ice.lake.dark(all[0][all[0].size() >> 1][0])
 		# (the wind fills them: thinner, then shorter, then gone)
 		var step := clampi(floori((_since - LASTS * 0.45) / (LASTS * 0.14)), 0, 4)
 		if step != _step:
