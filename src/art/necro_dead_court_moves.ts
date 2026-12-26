@@ -195,10 +195,11 @@ function walk(kind: Kind): Move {
   });
 }
 function run(kind: Kind): Move {
-  const [go, n] = GO[kind].run, R = REST[kind];
+  // (the giant stamps: one foot is always on the ground, and he hardly lifts the other; else, seen from behind, his cloth hides the drawn-up legs and he seems to have none)
+  const [go, n] = GO[kind].run, R = REST[kind], big = kind === 'giant', [ahead, bears, lift, kick] = big ? [0.25, 0.5, 6.5, 42] : [0.17, 0.36, 11, 74];
   return posed(kind, n, { loop: 0, pack: 'go' }, (i) => {
-    const p = i / n, a = p * TAU, L = foot(p, 0.17 * go, 0.36, go, 11, 74), Q = foot(p - 0.5, 0.17 * go, 0.36, go, 11, 74), s = Math.cos(a - 0.25), c = Math.cos(2 * a - 2.6), side = Math.sin(a + 0.4);
-    return { ...R, hip: [3.5, 1.0 * side, R.hip[2] - 3.4 + 1.9 * c], hips: [15, -3 * side, -11 * s], chest: [15 + 2.5 * c, 3 * side, 22 * s], head: [-26 + 3 * Math.cos(2 * a - 3.4), -2 * side, -11 * s], jaw: 24 + 6 * c, footL: [L.x, kind === 'giant' ? 6.4 : 4.6, 2.4 + L.z], footR: [Q.x, kind === 'giant' ? -6.4 : -4.6, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 6, outR: -6, glow: 1.2, wind: [-0.75, 0.05 * side, 0.2 + 0.1 * c], ...carried(kind, R, s, c, true) };
+    const p = i / n, a = p * TAU, L = foot(p, ahead * go, bears, go, lift, kick), Q = foot(p - 0.5, ahead * go, bears, go, lift, kick), s = Math.cos(a - 0.25), c = Math.cos(2 * a - 2.6), side = Math.sin(a + 0.4);
+    return { ...R, hip: [big ? 1.5 : 3.5, (big ? 1.8 : 1.0) * side, R.hip[2] + (big ? -2.6 + 1.2 * c : -3.4 + 1.9 * c)], hips: [15, -3 * side, -11 * s], chest: [15 + 2.5 * c, 3 * side, 22 * s], head: [-26 + 3 * Math.cos(2 * a - 3.4), -2 * side, -11 * s], jaw: 24 + 6 * c, footL: [L.x, kind === 'giant' ? 6.4 : 4.6, 2.4 + L.z], footR: [Q.x, kind === 'giant' ? -6.4 : -4.6, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 6, outR: -6, glow: 1.2, wind: [-0.75, 0.05 * side, 0.2 + 0.1 * c], ...carried(kind, R, s, c, true) };
   });
 }
 

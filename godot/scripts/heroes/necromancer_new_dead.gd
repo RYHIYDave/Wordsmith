@@ -104,20 +104,58 @@ static func _way(right: float, down: float) -> Vector2:
 	return Vector2(right + down, down - right) * 0.7071
 
 
-## His place in her flank, from her. The giant's is on the side of her where he came up (`s`).
-func _flank(d: Dictionary, s := {}) -> Vector2:
+## Which place of her flanks is his: [on her left, the how manieth there]. The giant's is on the side of her where he came up (`s`).
+func _place_of(d: Dictionary, s := {}) -> Array:
 	var most: int = kit.most()
 	var slot := int(d["slot"])
 	var p := _seen(kit.by_her(slot, most))
 	var left := p.x < 0.0
-	var giant: bool = str(s.get("kind", "")) == "giant"
-	if giant:
+	if str(s.get("kind", "")) == "giant":
 		if not s.has("lee"):
 			var x := _seen((s["at"] as Vector2) - kit.h.world).x
 			s["lee"] = signf(x) if absf(x) > 0.3 else signf(p.x)
-		left = float(s["lee"]) < 0.0
-	var o: Array = HIS_FLANK if giant else FLANK[mini(slot if left else most - 1 - slot, FLANK.size() - 1)]
-	return _way(-o[0] if left else o[0], o[1])
+		return [float(s["lee"]) < 0.0, 0]
+	var his := _his_side()
+	if his != 0.0:
+		# (THEY MAKE ROOM FOR THE GIANT: on his side only the first of them stays, close by her; whoever else would stand before his legs goes over to her other side)
+		var at_ := {true: 0, false: 0}
+		for k in _small_slots():
+			var l := _seen(kit.by_her(k, most)).x < 0.0
+			l = not l if l == (his < 0.0) and at_[l] >= 1 else l
+			if k == slot:
+				return [l, at_[l]]
+			at_[l] += 1
+	return [left, slot if left else most - 1 - slot]
+
+
+## His place in her flank, from her.
+func _flank(d: Dictionary, s := {}) -> Vector2:
+	var at_ := _place_of(d, s)
+	var o: Array = HIS_FLANK if str(s.get("kind", "")) == "giant" else FLANK[mini(at_[1], FLANK.size() - 1)]
+	return _way(-o[0] if at_[0] else o[0], o[1])
+
+
+## Which way he looks who stands there: the first of each side and the giant as she does, the next an eighth of the round outward, the third inward: a guard sees to all sides, and no two neighbours stand alike.
+func _looks(d: Dictionary, s: Dictionary) -> Vector2:
+	var f: Vector2 = kit.h.face
+	var out := 1.0 if f.cross(_flank(d, s)) >= 0.0 else -1.0
+	return f.rotated(deg_to_rad([0.0, 45.0, -45.0, 45.0][mini(_place_of(d, s)[1], 3)] * out))
+
+
+## On which side of her the giant has his place: -1 left, 1 right; 0: there is none.
+func _his_side() -> float:
+	for d in kit.dead:
+		var s = by.get(int(d["id"]))
+		if s != null and s["kind"] == "giant" and s.has("lee"):
+			return float(s["lee"])
+	return 0.0
+
+
+## The places of the small ones, in order.
+func _small_slots() -> Array:
+	var all: Array = kit.dead.filter(func(d): return kind_of(d) != "giant").map(func(d): return int(d["slot"]))
+	all.sort()
+	return all
 
 
 ## Where he is seen who counts from `r`: at his place in her flank as soon as he is about her; else where he counts from.
@@ -314,9 +352,10 @@ func go(dt: float) -> void:
 				var lands: float = float(kit.windup.get("t", LANDS))
 				var j := struck.size()
 				var after := j * clampf(lands * 0.2, 0.034, APART_BLOWS)
-				# (who begins it: in so many seconds, from where in the list, how quickly; one from above, the next flat, and each of them the other way the next time)
+				var place := _place_of(d, s)
+				# (who begins it: in so many seconds, from where in the list, how quickly; one from above, his neighbour flat, and each of them the other way the next time)
 				s["next"] = {"in": maxf(0.0, lands - LANDS) + after, "skip": maxf(0.0, LANDS - lands), "pace": minf(LANDS, lands) / maxf(0.06, minf(LANDS, lands) - CATCH_UP * after), "foe": m, "at": m.world,
-					"blow": "strike" if (j + _led) % 2 == 0 else "strike2"}
+					"blow": "strike" if (int(place[1]) + (0 if place[0] else 1) + _led) % 2 == 0 else "strike2"}
 				struck.append([was.distance_to(kit.h.world), kind, s["next"]["blow"]])
 		if going:
 			s["hit"] = -1.0
@@ -384,6 +423,8 @@ func go(dt: float) -> void:
 				s["sent"] = moves and going
 			s["walks"] = walks
 			var went := p - was
+			if went.length() > 0.012:
+				s["posted"] = false
 			s["still"] = 0.0 if went.length() > 0.012 else float(s["still"]) + dt
 			if went.length() > 0.012 and went.length() < 2.0:
 				s["way"] = went
@@ -426,9 +467,12 @@ func go(dt: float) -> void:
 					s["way"] = kit.h.face
 					f = _pic(S, s, pre + "stoop", _stoop - float(s["low"]), look.side_of(s["way"]))
 			if f.is_empty():
-				# (by her he stands as she stands, looking where she looks, his skull turned to her)
-				if float(s["still"]) > 0.2 and not d.has("stands_so") and absf((s["way"] as Vector2).angle_to(kit.h.face)) > 1.0:
-					s["way"] = kit.h.face
+				# (by her he stands and looks out as his place has it, his head turned to her; at every little turn of hers he does not turn)
+				if float(s["still"]) > 0.2 and not d.has("stands_so"):
+					var looks := _looks(d, s)
+					if not s.get("posted", false) or absf((s["way"] as Vector2).angle_to(looks)) > 1.0:
+						s["way"] = looks
+						s["posted"] = true
 				f = _pic(S, s, look._turned(S, pre + "stand", s["way"], p), _t + float(s["body"]) * 0.21, look.side_of(s["way"]))
 		if _stoop < 0.0:
 			s["low"] = -1.0

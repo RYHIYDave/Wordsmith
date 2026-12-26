@@ -65,6 +65,55 @@ func _pour() -> void:
 		for l in Cult.LOOKS:
 			Cult._want["cult_%s%d" % [k, l]] = Cult.KEEP
 	Cult._want["cult_keyblade3"] = Cult.KEEP
+	# (the key to the temple of floor 5, which its bearer lets fall, has nothing to open here)
+	for n in M.get_tree().get_nodes_in_group("temple_keys"):
+		n.queue_free()
+
+
+## On the lawn, where all who will stand about her have floor under their feet (their places: necromancer_new_dead.gd FLANK, HIS_FLANK), and few of the fallen lie among them.
+func _open_place() -> Vector2:
+	var best: Vector2 = _mid_at
+	var least := INF
+	var N = h.kit.look._new_dead
+	var his: float = N._his_side()
+	for i in range(-8, 9):
+		for j in range(-6, 7):
+			var p: Vector2 = _mid_at + _way(i * 0.4, j * 0.4)
+			if not M._monsters.clear(p.x, p.y, 0.6):
+				continue
+			var worth: float = 0.1 * p.distance_to(h.world) + 0.03 * absf(i) + 0.03 * absf(j)
+			for side_ in [-1.0, 1.0]:
+				for k in (1 if side_ == his else 3):
+					var o: Vector2 = p + _way(side_ * N.FLANK[k][0], N.FLANK[k][1])
+					worth += 0.0 if M._monsters.clear(o.x, o.y, 0.35) else 1.2
+			var g: Vector2 = p + _way(his * N.HIS_FLANK[0], N.HIS_FLANK[1])
+			worth += 0.0 if M._monsters.clear(g.x, g.y, 0.8) else 1.5
+			for q in M.map.props:
+				worth += 1.0 if _among(Vector2(float(q["x"]), float(q["y"])) - p) else 0.0
+			for m in foes_:
+				if is_instance_valid(m) and not m.rabble and _among(m.world - p):
+					worth += 0.9 if m.kind == "keyblade" else 0.3
+			if worth < least:
+				least = worth
+				best = p
+	print("FILM an open place (%.2f) at %s" % [least, (best - _mid_at).snapped(Vector2(0.1, 0.1))])
+	return best
+
+
+## (whether `v`, seen from her, lies among those who stand about her)
+func _among(v: Vector2) -> bool:
+	var right := (v.x - v.y) * 0.7071
+	var down := (v.x + v.y) * 0.7071
+	return absf(right) < 3.8 and down > -2.4 and down < 1.6
+
+
+## She goes to that place of the lawn (along the picture, down it, from its middle), and does nothing else on the way.
+func _goes_to(right: float, down: float, secs := 1.4) -> void:
+	var p: Vector2 = _mid_at + _way(right, down)
+	h.auto_attack = false
+	_aim = Vector2.INF
+	await _till(secs, func(_t: float) -> void: _walk(p - h.world), func() -> bool: return h.world.distance_to(p) < 0.25)
+	_walk(Vector2.ZERO)
 
 
 func _film() -> void:
@@ -102,10 +151,14 @@ func _film() -> void:
 	M.add_child(last_)
 	var on := func(k: int) -> bool: return M._arg("of") == "" or str(k) in M._arg("of").split(",")
 
-	h.world = _mid_at + _way(-8.0, 1.4)
+	# (the fallen wordsmith who lies here on this floor is taken away: he is large, red and dead, and would lie in the middle of it all)
+	if M.loot._body != null and M.loot._body["node"] != null:
+		M.loot._body["searched"] = true
+		M.loot._body["node"].hide()
+	h.world = _mid_at + _way(-8.6, 1.6)
 	h._place()
 	_turns = []
-	for q in [["cultist", -2.2, 0.3], ["dagger", 0.2, 1.0], ["priest", 2.4, -0.5], ["dagger", 4.4, 0.7]] if on.call(1) else []:
+	for q in [["cultist", -3.2, 0.7], ["dagger", -1.0, 1.3], ["priest", 0.9, -0.2], ["dagger", 2.6, 0.7]] if on.call(1) else []:
 		_no_flames()
 		var m = _stands(q[0], q[1], q[2], 0.3)
 		if m != null:
@@ -145,7 +198,7 @@ func _film() -> void:
 		# THEY GO WITH HER, and stand about her
 		_tell_of("they go with her")
 		_lean_to = Vector2(0.0, -24.0)
-		await _till(1.5, func(_t: float) -> void: _walk(_mid_at + _way(0.6, 0.6) - h.world), func() -> bool: return h.world.distance_to(_mid_at + _way(0.6, 0.6)) < 0.25)
+		await _till(1.5, func(_t: float) -> void: _walk(_mid_at + _way(-0.4, 0.3) - h.world), func() -> bool: return h.world.distance_to(_mid_at + _way(-0.4, 0.3)) < 0.25)
 		_walk(Vector2.ZERO)
 		h._turn(_way(0.4, 1.0).normalized())
 		await _play(0.9)
@@ -160,21 +213,23 @@ func _film() -> void:
 		_tell_of("the cult comes")
 		H._heard(pack, true)
 		_lean_to = Vector2(0.0, -4.0)
-		_cult_from(182.0, 8, 0.0, 0.11)
+		_cult_from(182.0, 7, 0.0, 0.11)
 		_cult_from(286.0, 6, 0.5, 0.12)
 		_cult_from(62.0, 6, 0.9, 0.12)
-		_cult_from(184.0, 7, 3.4, 0.14)
 		_cult_from(60.0, 6, 4.2, 0.14)
-		_cult_from(288.0, 6, 5.2, 0.14)
-		await _fights(2.2)
-		var key = _great("keyblade", 64.0, 8.4, 9.0)
+		_cult_from(288.0, 6, 4.9, 0.14)
+		_cult_from(184.0, 7, 5.3, 0.14)
+		await _fights(1.9)
+		# (he comes alone, where the first of them have fallen)
+		var key = _great("keyblade", 183.0, 8.6, 11.0)
 		if key != null:
 			_tame(key)
 			print("FILM the Keybearer is %s, %s" % [key.kind, key.art.name])
-		await _fights(7.4, func() -> bool: return _late.is_empty() and _left(_bigs).is_empty() and _left(foes_).size() <= 4)
+		await _fights(6.7, func() -> bool: return _late.is_empty() and _left(_bigs).is_empty() and _left(foes_).size() <= 4)
 
 	if on.call(3):
 		# SHE POINTS: they run, leap and burst in the thick of them
+		await _goes_to(1.3, 0.3)
 		_cult_from(184.0, 13, 0.0, 0.05, 9.0)
 		var there := _round(184.0)
 		await _till(3.0, func(_t: float) -> void: _on_with_it(), func() -> bool: return _near_on(there, 5.8, 2.4) >= 8)
@@ -195,12 +250,13 @@ func _film() -> void:
 		await _play(1.5, func(_t: float) -> void: _aim = h.world + there * 3.8)
 		_tell_of("others get up")
 		_lean_to = Vector2(0.0, -4.0)
-		await _fights(3.4, func() -> bool: return _late.is_empty() and _left(foes_).size() <= 2)
+		await _fights(2.7, func() -> bool: return _late.is_empty() and _left(foes_).size() <= 2)
 
 	if on.call(4):
 		# THE HARVEST: they climb her blade bone by bone; the wheel goes out and comes back, and along its way the dead stand up
 		var way := _round(180.0)
 		await _till(0.8, func(_t: float) -> void: h.auto_attack = false, func() -> bool: return h.kit.attack.is_empty() and h.kit.windup.is_empty())
+		await _goes_to(1.6, 0.2)
 		_walk(Vector2.ZERO)
 		h._turn(way)
 		_aim = Vector2.INF
@@ -220,15 +276,18 @@ func _film() -> void:
 		_tell_of("along its way the dead stand up")
 		_lean_to = Vector2(-10.0, -4.0)
 		_cult_from(62.0, 6, 0.0, 0.1)
-		await _fights(1.6)
+		await _fights(1.0)
 
 	if on.call(5):
-		# THE GIANT: others go into one of hers; he falls to pieces, and out of the same ground climbs the great one
-		_cult_from(184.0, 8, 0.0, 0.1)
-		_cult_from(290.0, 6, 0.4, 0.1)
+		# THE GIANT: the last of a few goes into one of hers; he falls to pieces, and out of the same ground climbs the great one, with room about him
+		_cult_from(184.0, 4, 0.0, 0.1)
+		await _fights(1.9)
 		h.talents.append("ncgiant")
-		await _fights(4.0, func() -> bool: return h.kit.dead.any(func(d): return int(d["n"]) >= 2))
+		await _fights(3.0, func() -> bool: return h.kit.dead.any(func(d): return int(d["n"]) >= 2))
 		_tell_of("others go into one: the giant")
+		# (from here to the end nobody's time runs out: her whole court shall be seen)
+		for d in h.kit.dead:
+			d["t"] = 20.0
 		_walk(Vector2.ZERO)
 		_aim = Vector2.INF
 		var his: Array = h.kit.dead.filter(func(d): return int(d["n"]) >= 2)
@@ -238,27 +297,43 @@ func _film() -> void:
 			_lean_to = Vector2(clampf(at_.x * 0.6, -90.0, 90.0), -34.0)
 			await _till(0.5, func(_t: float) -> void: pass, func() -> bool: return h.kit.attack.is_empty() and h.kit.windup.is_empty())
 			h._turn(_way(signf(at_.x), 0.25).normalized())
-		_cult_from(60.0, 9, 0.0, 0.09, 14.0)
-		_cult_from(184.0, 9, 0.2, 0.09, 14.0)
+		_cult_from(60.0, 9, 0.0, 0.08, 14.0)
+		_cult_from(184.0, 10, 0.1, 0.08, 14.0)
 		await _play(1.3)
 		_tell_of("the last wave")
 		H._heard(pack, false)
 		_lean_to = Vector2(0.0, -10.0)
-		await _till(6.0, func(_t: float) -> void: _on_with_it(), func() -> bool: return _left(foes_).is_empty() and _late.is_empty())
+		await _till(5.0, func(_t: float) -> void: _on_with_it(), func() -> bool: return _left(foes_).is_empty() and _late.is_empty())
 		h.auto_attack = false
 
 	_walk(Vector2.ZERO)
 	_aim = Vector2.INF
-	# QUIET: her whole court about her
+	# QUIET: her whole court about her; then their time is over, one after another, each in another way, and she is alone as she came
 	_tell_of("nobody is left")
+	for d in h.kit.dead:
+		d["t"] = maxf(float(d["t"]), 9.0)
+	# (who has lost his way and stands somewhere outside the picture is none of this any more)
+	for m in _left(foes_):
+		var v: Vector2 = Iso.to_screen(m.world.x - h.world.x, m.world.y - h.world.y)
+		if absf(v.x) > 330.0 or absf(v.y) > 160.0:
+			M._monsters.list.erase(m)
+			foes_.erase(m)
+			m.queue_free()
 	_lean_to = Vector2(0.0, -30.0)
 	await _play(0.25)
-	var there_ := _clear_lawn()
+	var there_ := _open_place()
 	await _till(1.3, func(_t: float) -> void: _walk(there_ - h.world), func() -> bool: return h.world.distance_to(there_) < 0.2)
 	_walk(Vector2.ZERO)
 	h._turn(_way(0.25, 1.0).normalized())
 	_tell_of("her court about her")
-	await _play(2.6)
+	await _play(2.3)
+	_tell_of("their time is over")
+	# (the great one last)
+	var one_by_one: Array = h.kit.dead.filter(func(d): return int(d["n"]) < 2) + h.kit.dead.filter(func(d): return int(d["n"]) >= 2)
+	for i in one_by_one.size():
+		one_by_one[i]["t"] = 0.1 + 0.22 * i
+	await _till(4.0, func(_t: float) -> void: pass, func() -> bool: return h.kit.dead.is_empty() and h.kit.look._new_dead._due.is_empty() and h.kit.look.plays.filter(func(q): return str(q["n"]).contains("_crumble")).is_empty())
+	await _play(0.5)
 	_sounds(c0)
 	print("FILM CROWD born %d felled %d most %d, %d had nowhere to come from" % [H.seen["born"], H.seen["felled"], H.seen["most"], _nowhere])
 	_tell_of("end")
