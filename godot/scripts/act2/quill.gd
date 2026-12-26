@@ -243,7 +243,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			# THE STAB: whoever is in its mark is struck
 			var c: Vector2 = m.world + m.face * STAB_AT
-			if open_to(hero) and hero.world.distance_to(c) <= STAB_R + HERO_R * 0.5:
+			if hero.world.distance_to(c) <= STAB_R + HERO_R * 0.5 and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			peril(m, "quill:stab", m.world, {"dur": STAB_FOR})
 			hero.kick(2.0)

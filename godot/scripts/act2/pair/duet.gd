@@ -368,7 +368,7 @@ func _step_one(T: Dictionary, dt: float) -> void:
 	T["gone"] = float(T["gone"]) + go
 	T["at"] = (T["at"] as Vector2) + (T["u"] as Vector2) * go
 	T["turned"] = float(T["turned"]) + dt * 26.0
-	if not T["struck"] and up(sa) and A1.open_to(hero) and hero.world.distance_to(T["at"]) <= TOSS_WIDE + A1.HERO_R:
+	if not T["struck"] and up(sa) and hero.world.distance_to(T["at"]) <= TOSS_WIDE + A1.HERO_R and A1.finds(hero):
 		T["struck"] = true
 		sa.h2.blow(sa, hero, 0.8 * weight(sa))
 		hero.knock(T["u"], 1.0)
@@ -1117,7 +1117,7 @@ func _run_net(dt: float) -> void:
 		if off <= PATCH_HALF:
 			_through()
 			return
-		if A1.open_to(hero) and not hero.untouched():
+		if A1.finds(hero) and not hero.untouched():
 			_caught(u)
 			return
 		# (over it with a dash: it goes on without him)
@@ -1385,7 +1385,7 @@ func hauling(m, t0: float, t1: float) -> void:
 			sa.h2.begin(sa, "scraper:trip", hero, sa.face)
 			sa.h2.act["rate"] = 0.32
 			_sound("pair_roll")
-	if in_loop(hero.world) and A1.open_to(hero) and not hero.untouched():
+	if in_loop(hero.world) and A1.finds(hero) and not hero.untouched():
 		told.append("dragged in")
 		hem["got"] = true
 		m.fear_move = "haul"
@@ -1679,7 +1679,7 @@ func ripping(m, t1: float, dt: float) -> void:
 	var d: Vector2 = hero.world - m.world
 	var f := d.dot(u)
 	var s := d.dot(left(u))
-	if int(m.h2.act["a"]) == 0 and f > 0.6 and f < 3.9 and absf(s) < 0.62 + A1.HERO_R and A1.open_to(hero):
+	if int(m.h2.act["a"]) == 0 and f > 0.6 and f < 3.9 and absf(s) < 0.62 + A1.HERO_R and A1.finds(hero):
 		m.h2.act["a"] = 1
 		m.h2.blow(m, hero, 0.92 * weight(m))
 		hero.knock(left(u) * (1.0 if s >= 0.0 else -1.0), 1.4)

@@ -416,7 +416,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			var r := rel(m, hero)
 			var d := r.length()
-			if free and d >= float(BITE9["near"]) - HERO_R and d <= float(BITE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(BITE9["arc"]) / 2.0):
+			if d >= float(BITE9["near"]) - HERO_R and d <= float(BITE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= deg_to_rad(float(BITE9["arc"]) / 2.0) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(2.0)
 			sound(m, "hit", 0.6)
@@ -463,7 +463,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, ROLL9["stop"]):
 				# (he bursts open at its end)
 				b = int(act.get("b", 0))
-				if free and (b & 2) == 0 and hero.world.distance_to(m.world) <= float(ROLL9["endR"]) + HERO_R * 0.5:
+				if (b & 2) == 0 and hero.world.distance_to(m.world) <= float(ROLL9["endR"]) + HERO_R * 0.5 and finds(hero):
 					act["b"] = b | 2
 					blow(m, hero, float(a["dmg"]) * 0.6)
 					knock(hero, m.world, 0.8)
@@ -474,7 +474,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				m.mgr.voice("ratking_roar", 0.0, linear_to_db(0.45))
 			if crossed(t0, t1, UNKNOT9["hit"]):
 				# (THEY BURST OUTWARD: whoever is within its ring)
-				if free and hero.world.distance_to(m.world) <= float(UNKNOT9["ring"]) + HERO_R * 0.5:
+				if hero.world.distance_to(m.world) <= float(UNKNOT9["ring"]) + HERO_R * 0.5 and finds(hero):
 					blow(m, hero, float(a["dmg"]) * 2.0)
 				hero.kick(3.0)
 				a1["bx"] = m.world.x

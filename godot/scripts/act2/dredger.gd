@@ -100,7 +100,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if crossed(t0, t1, float(a["hit"])):
 		# THE THRUST: whoever is before them along the pole is struck; one out where the hook is, caught on it
 		var r := rel(m, hero)
-		if r.x >= float(STRIKE["from"]) and r.x <= float(STRIKE["reach"]) and absf(r.y) <= float(STRIKE["half"]) and open_to(hero):
+		if r.x >= float(STRIKE["from"]) and r.x <= float(STRIKE["reach"]) and absf(r.y) <= float(STRIKE["half"]) and finds(hero):
 			var was: float = hero.life
 			blow(m, hero, float(a["dmg"]))
 			if r.x >= float(STRIKE["catchFrom"]) and hero.life < was:

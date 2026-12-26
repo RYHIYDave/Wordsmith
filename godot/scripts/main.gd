@@ -1545,6 +1545,8 @@ func _ready() -> void:
 	AimedAll.ON = AimedAll.SWIPE_HOLD_ALL if _arg("aimed") == "" else _arg("aimed") == "1"
 	if AimedAll.SWIPE_HOLD_ALL:
 		AimedAll.install()
+	# (THE ROLL IS FREE, and what a talent turns it into: with SWIPE_HOLD_ALL; `--freeroll=0` off for a run, `=1` on: roll.gd FREE, free_roll.gd)
+	preload("res://scripts/roll.gd").FREE = AimedAll.SWIPE_HOLD_ALL if _arg("freeroll") == "" else _arg("freeroll") == "1"
 	# (DEFENCE IN EVERY TREE, off till his yes: `--deftal=1` on: talents.gd DEFENCE_TALENTS; the trees read again with it)
 	if _arg("deftal") != "":
 		preload("res://scripts/talents.gd").DEFENCE_TALENTS = _arg("deftal") == "1"
@@ -6170,6 +6172,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE NEW SWIPE+HOLD MOVES: --only=aimed, check_aimed.gd; --only=aimedfilm, its film)
 	if _arg("only") == "aimed":
 		await preload("res://scripts/check_aimed.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE ROLL IS FREE, and what a talent turns it into: --only=freeroll, check_free_roll.gd)
+	if _arg("only") == "freeroll":
+		await preload("res://scripts/check_free_roll.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigframe":

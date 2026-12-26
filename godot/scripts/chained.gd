@@ -454,6 +454,8 @@ func _hook(m, a: Dictionary, t0: float, t1: float, hero) -> void:
 			if p == null:
 				continue
 			var w := beside(m.world, m.face, hand, p[0], p[1])
+			if hero.alive and hero.world.distance_to(w) <= HOOK["r"] and hero._invuln > 0.0:
+				hero.rolled_through(m)
 			if hero.alive and hero.world.distance_to(w) <= HOOK["r"] and hero._invuln <= 0.0 and hero._act != "lunge":
 				act["b"] = 1
 				_blow(m, hero, a["dmg"])

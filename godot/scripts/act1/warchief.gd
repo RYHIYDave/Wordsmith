@@ -362,7 +362,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"warcry":
 			if crossed(t0, t1, a["hit"]):
 				# (the roar: those near him struck and thrown; the rage on him)
-				if free and h.distance_to(m.world) <= tiles(roar_ring(), CK) + HERO_R:
+				if h.distance_to(m.world) <= tiles(roar_ring(), CK) + HERO_R and finds(hero):
 					_strike(m, hero, p, 1, 1.0, KNOCK["roar"], m.world)
 				a1["rage"] = RAGE["lasts"]
 				peril(m, "warchief:rage", m.world, {"dur": 1e9})

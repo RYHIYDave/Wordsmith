@@ -101,7 +101,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			sound(m, "shatter", 0.15)
 		if crossed(t0, t1, a["hit"]):
 			sound(m, "zap", 0.5)
-			if in_flash(m.face, hero.world - m.world) and open_to(hero):
+			if in_flash(m.face, hero.world - m.world) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		return
 	# A GLIDE: back away from him, or round him, facing him

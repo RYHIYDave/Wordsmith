@@ -27,6 +27,15 @@ const Ink := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Words := preload("res://scripts/words.gd")
 
+## THE ROLL IS FREE (free_roll.gd, which extends this): on with SWIPE_HOLD_ALL (aimed.gd), `--freeroll=0` off for a run, `=1` on; main.gd. Off, all of this stays as it is.
+static var FREE := false
+
+
+## The roll a hero carries (hero.gd, made the first time it is wanted).
+static func of(hero):
+	return (load("res://scripts/free_roll.gd") if FREE else load("res://scripts/roll.gd")).new(hero)
+
+
 const ROLL := {"range": 3.0, "secs": 0.3, "safe": 0.22, "cooldown": 1.5}
 const WANT_FOR := 0.15
 const TURNED := {
@@ -79,6 +88,21 @@ func _init(hero) -> void:
 ## Whether he is rolling now.
 func active() -> bool:
 	return not mv.is_empty()
+
+
+## (in it at all: free_roll.gd, the getting up with it)
+func busy() -> bool:
+	return active()
+
+
+## (ROLL THROUGH A HIT, free_roll.gd)
+func saves(_who) -> bool:
+	return false
+
+
+## What is on its way back, 0 to 1 each: a thin ring under his feet.
+func ring_now() -> Array:
+	return [readiness()] if readiness() < 1.0 and not no_rings() else []
 
 
 ## (THE SIX NEW HEROES, in their own pictures: no hoop under them; the roll's button by the big move's shows the same wait: hud.gd _roll_mark)
@@ -214,6 +238,16 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	BigTalents.rolled(self, from, dir)
 	_ghost_in = 0.0
 	h._tell({"t": "roll", "x": from.x, "y": from.y, "dx": dir.x, "dy": dir.y, "kind": kind})
+	_sounds_and_leaves(kind, from, to, T)
+	if h.kit != null and h.kit.has_method("roll_begins"):
+		h.kit.roll_begins(mv)
+		last_to = mv["to"]
+	_safe()
+	_dust(from)
+
+
+## What is heard as it begins, and what it leaves there.
+func _sounds_and_leaves(kind: String, from: Vector2, to: Vector2, T: Dictionary) -> void:
 	match kind:
 		"rollblink":
 			h.sfx.play("warp", -6.0)
@@ -237,11 +271,6 @@ func _begin(at: Vector2, way: Vector2) -> void:
 				h.sfx.play(own_, 0.0)
 			else:
 				h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
-	if h.kit != null and h.kit.has_method("roll_begins"):
-		h.kit.roll_begins(mv)
-		last_to = mv["to"]
-	_safe()
-	_dust(from)
 
 
 ## What a roll breaks off: the attack he is making (as his swipe move breaks it off: hero.gd _begin_lunge, kit.gd _pay_evasive).
@@ -496,12 +525,14 @@ class _Fx extends Node2D:
 			draw_texture(g["tex"], g["off"], Color(CYAN.r, CYAN.g, CYAN.b, a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# (ITS WAIT: a thin cyan ring under his feet filling round as the roll comes back, gone once it is ready; nothing on the HUD)
-		var ready: float = r.readiness()
+		var back: Array = r.ring_now()
 		# (a bare film shows no waits: bare_film.gd)
-		if not r.no_rings() and not preload("res://scripts/bare_film.gd").ON and ready < 1.0 and r.mv.is_empty() and h.alive:
+		if not back.is_empty() and not preload("res://scripts/bare_film.gd").ON and r.mv.is_empty() and h.alive:
 			draw_set_transform(Vector2(0, -float(h._lift)), 0.0, Vector2(1.0, 0.5))
-			draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 48, Color(0.04, 0.04, 0.1, 0.45), 4.0)
-			draw_arc(Vector2.ZERO, 22.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(CYAN.r, CYAN.g, CYAN.b, 0.8), 2.0)
+			for i in back.size():
+				var rad := 22.0 + 6.0 * i
+				draw_arc(Vector2.ZERO, rad, 0.0, TAU, 48, Color(0.04, 0.04, 0.1, 0.45), 4.0)
+				draw_arc(Vector2.ZERO, rad, -PI / 2.0, -PI / 2.0 + TAU * float(back[i]), 48, Color(CYAN.r, CYAN.g, CYAN.b, 0.8), 2.0)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# (the dust: eight motes of the floor's own grey-brown, spreading low round the spot and fading)
 		for p in r.puffs:

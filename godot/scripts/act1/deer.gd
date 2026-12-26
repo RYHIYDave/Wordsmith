@@ -176,7 +176,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if not crossed(t0, t1, a["hit"]):
 			return
 		var r := rel(m, hero)
-		if free and r.x > -0.2 and r.x <= float(GORE["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(GORE["half"]):
+		if r.x > -0.2 and r.x <= float(GORE["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(GORE["half"]) and finds(hero):
 			blow(m, hero, a["dmg"])
 			knock(hero, m.world, GORE["knock"])
 		hero.kick(2.0)
@@ -280,7 +280,7 @@ static func step_hedge(P, p: Dictionary) -> void:
 		if absf(float(v) - along) < absf(near - along):
 			near = v
 	var j_near: int = hedge_at().find(near)
-	if t - hedge_up(j_near) > 0.3 and t >= float(p["b"]) and open_to(hero):
+	if t - hedge_up(j_near) > 0.3 and t >= float(p["b"]) and finds(hero):
 		p["b"] = t + float(STING["every"])
 		P._hurt(p, float(p["dmg"]) * float(STING["share"]), hero.world, "", true)
 

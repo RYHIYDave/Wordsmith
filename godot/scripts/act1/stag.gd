@@ -304,7 +304,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var r := rel(m, hero)
 			var d := r.length()
 			var half := deg_to_rad(float(GORE9["arc"]) / 2.0)
-			if free and d >= float(GORE9["near"]) - HERO_R and d <= float(GORE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= half:
+			if d >= float(GORE9["near"]) - HERO_R and d <= float(GORE9["reach"]) + HERO_R * 0.5 and absf(atan2(r.y, r.x)) <= half and finds(hero):
 				blow(m, hero, a["dmg"])
 				knock(hero, m.world, GORE9["knock"])
 			hero.kick(3.0)
@@ -354,7 +354,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				a1["pine"]["hit"] = a1["pine"]["t"]
 			# THE CRASH: whoever is before his antlers; the wall there splinters; a pine there splinters
 			var r := rel(m, hero)
-			if int(a1.get("ranDown", 0)) == 0 and free and r.x > -0.2 and r.x <= ANTLERS + 0.6 and absf(r.y) <= float(CHARGE9["half"]):
+			if int(a1.get("ranDown", 0)) == 0 and r.x > -0.2 and r.x <= ANTLERS + 0.6 and absf(r.y) <= float(CHARGE9["half"]) and finds(hero):
 				a1["ranDown"] = 1
 				blow(m, hero, a["dmg"])
 				knock(hero, m.world, CHARGE9["knock"])

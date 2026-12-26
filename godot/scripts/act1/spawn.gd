@@ -103,7 +103,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			return
 		# (its arm whipped across before it)
 		var r := rel(m, hero)
-		if free and r.x > -0.2 and hero.world.distance_to(m.world) <= float(LASH["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(LASH["half"]):
+		if r.x > -0.2 and hero.world.distance_to(m.world) <= float(LASH["reach"]) + HERO_R * 0.5 and absf(r.y) <= float(LASH["half"]) and finds(hero):
 			blow(m, hero, a["dmg"])
 			knock(hero, m.world, LASH["knock"])
 		hero.kick(1.0)
@@ -121,7 +121,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if far < 0.0:
 			far = GAZE["reach"]
 		var r := rel(m, hero)
-		if free and r.x >= float(GAZE["near"]) - HERO_R and r.x <= far + HERO_R * 0.5 and absf(r.y) <= float(GAZE["half"]):
+		if r.x >= float(GAZE["near"]) - HERO_R and r.x <= far + HERO_R * 0.5 and absf(r.y) <= float(GAZE["half"]) and finds(hero):
 			act["b"] = 1
 			hero.hurt_by(m._roll() * float(a["dmg"]), "fire", m.words, m.half_of(), m)
 

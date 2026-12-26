@@ -125,6 +125,8 @@ static func _rime_step(P, p: Dictionary, t: float) -> void:
 	if absf(r.y) > RIME.HALF + hr or not hero.alive:
 		return
 	var free: bool = hero._act != "lunge" and hero._invuln <= 0.0
+	if int(p["done"]) == 0 and not free and r.x >= RIME.FROM - hr and r.x > was - hr and r.x <= front + hr:
+		hero.rolled_through("rime")
 	if int(p["done"]) == 0 and free and r.x >= RIME.FROM - hr and r.x > was - hr and r.x <= front + hr:
 		p["done"] = 1
 		P._hurt(p, float(p["dmg"]), Vector2(p["x"], p["y"]))

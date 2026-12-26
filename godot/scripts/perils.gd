@@ -2947,6 +2947,8 @@ func _st_stays(p: Dictionary) -> bool:
 
 ## Whether a blow of his may land on the hero now: not in the air of his lunge, nor while nothing harms him.
 func _st_free() -> bool:
+	if hero._invuln > 0.0:
+		hero.rolled_through("st")
 	return hero._invuln <= 0.0 and hero._act != "lunge"
 
 
@@ -2961,7 +2963,7 @@ func _st_coals(p: Dictionary, t: float, o: Vector2) -> void:
 		if (int(p["landed"]) & (1 << i)) != 0 or t < ST.COALS_HIT + ST.coal_lands(i):
 			continue
 		p["landed"] = int(p["landed"]) | (1 << i)
-		if not struck and _st_free() and hero.world.distance_to(ST.coal_spot(k, o, aim, i)) <= reach:
+		if not struck and hero.world.distance_to(ST.coal_spot(k, o, aim, i)) <= reach and _st_free():
 			struck = true
 			# (his fire is Flame whatever his words: act1_rules/stoker.ts)
 			_hurt(p, float(p["dmg"]) * ST.TUNE["coal"], ST.coal_spot(k, o, aim, i), "fire")
@@ -2990,7 +2992,7 @@ func _st_rake(p: Dictionary, t: float, o: Vector2) -> void:
 	var in_band: bool = d >= ST.RAKE_FIRE["r0"] - edge and d <= ST.RAKE_FIRE["r1"] + edge
 	var in_arc: bool = deg >= ST.RAKE_ARC[0] - 6.0 and deg <= ST.RAKE_ARC[1] + 6.0
 	var way := clampf(deg, ST.RAKE_ARC[0], ST.RAKE_ARC[1])
-	if not p["struck"] and in_band and in_arc and _st_free() and absf(ST.rake_way(since) - way) < 10.0:
+	if not p["struck"] and in_band and in_arc and absf(ST.rake_way(since) - way) < 10.0 and _st_free():
 		p["struck"] = true
 		_hurt(p, float(p["dmg"]) * ST.TUNE["rake"], hero.world, "fire")
 	var tick := floori(since / ST.TUNE["tick"])
