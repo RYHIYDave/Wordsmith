@@ -2,7 +2,7 @@
 import { lightsOut } from './kit';
 import { MM_BODY, MM_MOVES, mageAt } from './mage_moves_anew';
 import type { MageAt, MageMove } from './mage_moves_anew';
-import { MM_CANVAS, paintMageMoves } from './mage_moves_anew_paint';
+import { MM_CANVAS, STILL, paintMageMoves } from './mage_moves_anew_paint';
 import { MAGE_CALM, mageRange, mageSolid, mageTold, paintMageMovesCalm } from './mage_calm';
 import { muAgain, muFirst, muStands } from './mage_up_art';
 import { litAt } from './calm_light';
@@ -46,11 +46,11 @@ const LINKS = new Map<MageMove, readonly { at: number; of: MageMove; when: numbe
   [MM_MOVES.big_in, [{ at: MM_MOVES.big_in.long + 1 / MM_MOVES.big_in.fps, of: MM_MOVES.big_on, when: 0 }]], [MM_MOVES.big_end, [{ at: -1 / MM_MOVES.big_end.fps, of: MM_MOVES.big_on, when: 0 }]],
 ]);
 const RESTS = new WeakMap<MageMove, readonly number[]>();
-/** The moments at which a move has a stand's own pose, her clothes at rest: where it comes to it and where it leaves it. */
+/** The moments at which her body has a stand's own pose, whatever her clothes still do: where it comes to it and where it leaves it. */
 function restsOf(m: MageMove): readonly number[] {
   let v = RESTS.get(m);
   if (!v) {
-    const n = Math.round(m.long * m.fps), all = Array.from({ length: n + 1 }, (_, i) => { const p = mageAt(m, Math.min(m.long, i / m.fps)); return still(p.loose) ? muStands(p) : -1; });
+    const n = Math.round(m.long * m.fps), all = Array.from({ length: n + 1 }, (_, i) => { return muStands(mageAt(m, Math.min(m.long, i / m.fps))); });
     v = all.flatMap((o, i) => (o >= 0 && (i === 0 || i === n || all[i - 1] !== o || all[i + 1] !== o) ? [Math.min(m.long, i / m.fps)] : []));
     RESTS.set(m, v);
   }
@@ -59,10 +59,10 @@ function restsOf(m: MageMove): readonly number[] {
 /** What a move asks for its light (art/calm_light.ts). */
 function askOf(m: MageMove, side: MuSide, staff: StaffSkin | null | undefined): Asked {
   const F = 1 / m.fps, asks = (held?: StaffSkin | null): Asked => {
-    const solid = (u: number): Solid7 => { const p = asked(m, u, held, true); return mageSolid(p.s, p.q, side, MM_BODY, p.around, { loose: p.loose, canvas: MM_CANVAS }); };
-    return { key: `anew ${m.name}|${side}|${nameOf(held)}`, end: m.long, round: m.round ? [0, m.long] : null, F, range: mageRange(side, m.name === 'roll_town' ? 1 : 0), solid,
+    const solid = (u: number, hangs = false): Solid7 => { const p = asked(m, u, held, true); return mageSolid(p.s, p.q, side, MM_BODY, p.around, { loose: hangs ? STILL : p.loose, canvas: MM_CANVAS }); };
+    return { key: `anew ${m.name}|${side}|${nameOf(held)}`, end: m.long, round: m.round ? [0, m.long] : null, F, range: mageRange(side, m.name === 'roll_town' ? 1 : 0), solid: (u) => solid(u),
       told: (u, lit) => { const p = asked(m, u, held, true); return mageTold(p.s, p.q, side, MM_BODY, { ...p.around, ...lit }, { loose: p.loose, canvas: MM_CANVAS }); },
-      anchors: [...restsOf(m).map((at) => ({ at, lit: (): Lit => ({ amid: [solid(at)] }) })), ...(LINKS.get(m) ?? []).map((l) => ({ at: l.at, lit: (): Lit => litAt(askOf(l.of, side, held), l.when) }))] };
+      anchors: [...restsOf(m).map((at) => ({ at, lit: (): Lit => ({ amid: [solid(at, true)] }) })), ...(LINKS.get(m) ?? []).map((l) => ({ at: l.at, lit: (): Lit => litAt(askOf(l.of, side, held), l.when) }))] };
   };
   return staff === undefined ? asks() : { ...asks(staff), plain: asks() };
 }
