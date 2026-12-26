@@ -1,6 +1,7 @@
 // THE CAVE BAT REDRAWN: ITS PICTURES, a frame at a time (its sculpt, art/bat2_sculpt.ts, at its moves' poses, art/bat2_moves.ts), from
 // each of its FOUR SIDES each truly turned (the art rulebook's Monsters 9), with what its moves throw about: AFTER-IMAGES and a SMEAR
 // through its strike's two frames and SPEED LINES off its head (Movement 9); DUST where it falls onto the floor. Its eyes' light.
+import { BODY_ONLY } from './body_only';
 import { Px } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import { toSprite } from './kit';
@@ -36,6 +37,7 @@ export function btPainted(which: string, i: number, v: number): { px: Px; lights
   const pr = (f: number, l: number, u: number): readonly number[] => d.at([f, l, u]);
   const out = new Px(d.px.w, d.px.h);
   const lights: Light[] = [];
+  if (BODY_ONLY.on) return { px: d.px, lights };
   if (Q.eyes > 0.3) for (const e of d.eyes) {
     const p = d.at(e);
     lights.push({ x: p[0], y: p[1], r: 3, color: FLAME[2], a: 0.3 * Q.eyes });

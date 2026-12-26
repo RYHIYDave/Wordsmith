@@ -2,6 +2,7 @@
 // its FOUR SIDES each truly turned (the art rulebook's Monsters 9): its spark's light (bright with its lid open), its eyes'; a smear
 // through its spring (Movement 9); grit kicked up where it lands and as it rises out of its pile; its spark bursting as it dies (Hits 4:
 // what flies off it is its own, chips of stone).
+import { BODY_ONLY } from './body_only';
 import { Px } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import { toSprite } from './kit';
@@ -36,6 +37,7 @@ export function rbPainted(which: string, i: number, v: number): { px: Px; lights
   const pr = (f: number, l: number, u: number): readonly number[] => d.at([f, l, u]);
   const out = new Px(d.px.w, d.px.h);
   const lights: Light[] = [];
+  if (BODY_ONLY.on) return { px: d.px, lights };
   if ((Q.scatter ?? 0) < 0.5) {
     const s = d.at(d.spark);
     if (Q.spark > 0.1) lights.push({ x: s[0], y: s[1], r: 5 + Q.lid * 10 + Q.spark * 3, color: FLAME[2], a: Math.min(0.6, 0.15 + Q.lid * 0.35 + Q.spark * 0.1) });

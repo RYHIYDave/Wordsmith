@@ -4,6 +4,7 @@
 // HIS AXE: one broad heavy blade on one side of the haft, a long edge all but straight, its beard running down along the haft, a thick back.
 // HIS EDGE: a thin line of light on it, in EDGE pieces from the beard up, each painted in a colour of its own (EDGE_COLOURS): the game paints them
 // white or dead by changing his list of colours, never his pictures.
+import { leftOut } from './body_only';
 import type { Px } from '../engine/px';
 import { Solid7, along, ramp7, ring } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
@@ -324,6 +325,7 @@ const h2 = (c: string): RGB => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 
 const SHEET = ['#f6f4fa', '#c8c8de', '#9494ba', '#5e5f92', '#3a3a6c'].map(h2), RIM = ['#ffc8d8', '#ff4f8a', '#c0286c', '#7a1a5c'].map(h2);
 /** The sheet the edge itself has swept, from horn to horn: whole and white at the blade, torn to long rags the further back; behind him where the blade was. */
 function sweepBehind(px: Px, dr: Drawn7, st: Stage, way: (b: number) => Axe, span: number, seed: number, K = HF_K): void {
+  if (leftOut()) return;
   const W = px.w, H = px.h, N = 30, U = 60, at = Array.from({ length: N + 1 }, (_, i) => way((span * i) / N)), P = at.map((a) => Array.from({ length: U + 1 }, (_, j) => mul(onBlade(a, -1 + (2 * j) / U, 1), K)));
   const gone = [0];
   for (let i = 1; i <= N; i++) gone.push(gone[i - 1] + len(sub(P[i][U >> 1], P[i - 1][U >> 1])));

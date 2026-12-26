@@ -11,6 +11,7 @@
 //  - THE ORDERLY: arms like thighs, a small shaven head, a long hide apron, a mallet as big as his chest on his shoulder.
 //  - THE KEEPER OF THE HEADS: plate, slabs of broken marble for shoulders, a white mask struck out with one black stroke; his flail is the marble
 //    head of a statue on a chain. No book, no page.
+import { BODY_ONLY } from './body_only';
 import { D, TAU, clamp01, dot3, hash, jointsOf, len3, lerp, lerp3, mod, seg } from './desert_kit';
 import type { Canvas, Frame, Joints, Seg } from './desert_kit';
 import { add, cross, mul, norm, sub } from './skeleton';
@@ -580,7 +581,7 @@ export function paintTwo(who: Two, yaw: number, Q0: TwoPose, C: Canvas = TWO_CAN
   }
 
   const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lampAt ? { p: g.W(lampAt), k: 0.55, r: 9, soft: true } : null, { rim: Q.dead < 0.5, size: K.size });
-  if (trail.length) sweep(lit, g, trail, seed);
+  if (trail.length && !BODY_ONLY.on) sweep(lit, g, trail, seed);
   // ------------------------------------------------------------------ THE FACE, laid on
   const eyes: [number, number][] = [];
   const fw = H.way([1, 0, 0]);
