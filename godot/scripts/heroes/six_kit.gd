@@ -423,6 +423,18 @@ func rolled() -> void:
 # =====================================================================================================================
 # HIS PICTURES
 
+## Picture `i` of his own list `n`, [list, picture]; [] where he has no such list.
+func pic_of(n: String, i: int) -> Array:
+	if not h.art.lists.has(n):
+		return []
+	return [h.art.named(n), clampi(i, 0, int(h.art.lists[n]["n"]) - 1)]
+
+
+## THE ROLL IS FREE, and a talent has made something else of it: what he goes in, `t` seconds into it (free_roll.gd look); [] his roll's own pictures.
+func roll_look(_mv: Dictionary, _t: float) -> Array:
+	return []
+
+
 func own() -> bool:
 	return h.art != null and h.art.get("lists") != null
 

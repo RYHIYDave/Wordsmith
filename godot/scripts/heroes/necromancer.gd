@@ -297,7 +297,8 @@ func roll_begins(mv: Dictionary) -> void:
 	if mv["kind"] != "ncswap":
 		return
 	var best = null
-	var bd := 4.0
+	# (the free roll waits for nothing: only one of them near where she rolls to, or she would fly about)
+	var bd := 4.0 if not h.Roll.FREE else 2.0
 	for d in dead:
 		var p := Vector2(d["x"], d["y"])
 		if d["st"] == "follow" and h._clear(p.x, p.y) and p.distance_to(mv["to"]) < bd:

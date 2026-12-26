@@ -565,6 +565,17 @@ func roll_begins(mv: Dictionary) -> void:
 	h._turn(_faced)
 
 
+## SIDESTEP: a low hop, both feet off the floor, his eyes, blade and shield on them all the while; and down into his stand.
+func roll_look(mv: Dictionary, t: float) -> Array:
+	if mv["kind"] != "glside":
+		return []
+	if t < 0.034:
+		return pic_of("tap1_home", 5)
+	if t < float(mv["dur"]):
+		return pic_of("run", 6)
+	return pic_of("tap1_home", 1 + int((t - float(mv["dur"])) * 30.0 + 0.01))
+
+
 func roll_goes(mv: Dictionary, _dt: float) -> void:
 	if mv["kind"] == "glside":
 		h._turn(_faced)

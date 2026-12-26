@@ -475,9 +475,9 @@ func _pics(c: String) -> void:
 	# (a name: one of his painted moves, painted_moves.gd)
 	var by: String = M._arg("list")
 	var own = h.painted.with(by) if not by.is_valid_int() else null
-	var L: int = own.named(by) if own != null else int(by)
+	var L: int = own.named(by) if own != null else (int(by) if by.is_valid_int() else h.art.named(by))
 	var side: int = h._side
-	var shown = own if own != null else h._town_moves(side, L)
+	var shown = own if own != null else (h._town_moves(side, L) if by.is_valid_int() else h.art)
 	var cnt: int = shown.count(side, L)
 	h.set_process(false)
 	for i in range(0, cnt, maxi(1, cnt / 24)):

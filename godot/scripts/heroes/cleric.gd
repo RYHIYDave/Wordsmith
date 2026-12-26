@@ -339,6 +339,16 @@ func roll_kind() -> String:
 	return "clpush" if h.has("clpush") else ""
 
 
+## PUSH THROUGH: her ward up and before her, low behind it all the way, as when she lets it go; then she draws herself up.
+func roll_look(mv: Dictionary, t: float) -> Array:
+	if mv["kind"] != "clpush":
+		return []
+	var f := int(t * 30.0 + 0.01)
+	if t < float(mv["dur"]):
+		return pic_of("hold", 4 + f) if f < 2 else pic_of("hold_end", 0)
+	return pic_of("hold_end", [1, 6, 10, 13, 15, 17][clampi(int((t - float(mv["dur"])) * 30.0 + 0.01), 0, 5)])
+
+
 func roll_goes(mv: Dictionary, _dt: float) -> void:
 	if mv["kind"] != "clpush":
 		return

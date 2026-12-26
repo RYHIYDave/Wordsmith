@@ -602,6 +602,16 @@ func roll_kind() -> String:
 	return "asthrough" if h.has("asthrough") else ""
 
 
+## STRAIGHT THROUGH: his run, twice as fast; he comes to a stand low, one leg out, and is up.
+func roll_look(mv: Dictionary, t: float) -> Array:
+	if mv["kind"] != "asthrough":
+		return []
+	if t < float(mv["dur"]):
+		return pic_of("run", (5 + int(t * 30.0 + 0.01) * 2) % 16)
+	var b := clampi(int((t - float(mv["dur"])) * 30.0 + 0.01), 0, 5)
+	return pic_of("big_go", [6, 8, 12][b]) if b < 3 else pic_of("roll", 7 + b)
+
+
 func roll_goes(mv: Dictionary, _dt: float) -> void:
 	if mv["kind"] != "asthrough":
 		return

@@ -20,9 +20,9 @@ const BIG := {
 	"rocket": {"wait": 5.0, "far": 6.0, "secs": 0.67, "fuse": 0.13, "up": 0.1, "safe": -1.0, "more": 0.1, "free": true, "dmg": 1.0, "r": 1.6, "throw": 2.0},
 	"shadow": {"wait": 4.0, "far": 6.0, "secs": 0.3, "up": 0.12, "safe": -1.0, "more": 0.06, "free": true, "dmg": 0.6, "reach": 1.0, "sooner": 1.0},
 	"jump": {"wait": 4.0, "far": 5.0, "secs": 0.53, "up": 0.12, "safe": -1.0, "more": 0.04, "free": true, "dmg": 1.0, "r": 1.6},
-	"asthrough": {"wait": 4.0, "far": 5.0, "secs": 0.24, "up": 0.12, "safe": 0.24},
+	"asthrough": {"wait": 4.0, "far": 5.0, "secs": 0.24, "up": 0.2, "safe": 0.24},
 	"cnkick": {"wait": 5.0, "far": 4.0, "secs": 23.0 / 30.0, "up": 0.4, "safe": -1.0, "more": 0.0, "free": true},
-	"clpush": {"wait": 4.0, "far": 4.0, "secs": 0.3, "up": 0.14, "safe": 0.3},
+	"clpush": {"wait": 4.0, "far": 4.0, "secs": 0.3, "up": 0.2, "safe": 0.3},
 }
 ## (what comes on top of any roll, with a wait of its own)
 const ALSO := {"trap": 3.0, "rolltumble": 4.0}
@@ -32,6 +32,8 @@ const HOP := [9.0, 25.0, 33.0]
 ## the hammer his lunge's of before, list 14: the weapon up as he comes, from which to which; and the blow, one a thirtieth)
 const THRUST := {"": [14, [3, 8], [9, 10, 11, 13, 34, 41]], "axe": [14, [2, 8], [9, 10, 11, 13, 29, 35]], "hammer": [14, [5, 11], [12, 13, 14, 17, 32, 37]]}
 const SKEWER := [2, 4, 15, 18, 21, 25]
+## (how high he hops, picture pixels: the Gladiator's sidestep, both feet off the floor, so that none slides)
+const HOPS := {"glside": 9.0}
 ## (the Cannonball: two running steps so long and so far, and then the leap)
 const RUN_UP := [0.2, 1.0]
 
@@ -138,7 +140,7 @@ func showing() -> bool:
 
 
 func stop() -> void:
-	if busy() and mv["kind"] == "rocket":
+	if busy() and (mv["kind"] == "rocket" or HOPS.has(mv["kind"])):
 		h.fling_lift = 0.0
 	if busy() and mv["kind"] in IN_HIS_OWN and h.kit != null:
 		if mv["kind"] == "jump":
@@ -306,6 +308,8 @@ func _advance_to(dt: float) -> void:
 		e = clampf((float(mv["t"]) - fuse) / (float(mv["dur"]) - fuse), 0.0, 1.0)
 		# (it lifts her on its back; from there her own pictures take her up)
 		h.fling_lift = 15.0 * minf(1.0, float(mv["t"]) / fuse) * (1.0 - clampf((float(mv["t"]) - fuse) / 0.2, 0.0, 1.0)) if _dragons() else 0.0
+	elif HOPS.has(kind):
+		h.fling_lift = float(HOPS[kind]) * sin(PI * k)
 	if kind != "warp":
 		h.world = (mv["from"] as Vector2).lerp(mv["to"], e)
 	_ghost_in -= dt
@@ -329,6 +333,8 @@ func _land() -> void:
 	if mv.is_empty() or mv["landed"]:
 		return
 	mv["landed"] = true
+	if HOPS.has(mv["kind"]):
+		h.fling_lift = 0.0
 	BigTalents.came_up(self, mv["from"], h.world)
 	_comes_down(mv["kind"])
 	if not mv["kind"] in ["warp", "rocket", "shadow"]:
@@ -596,6 +602,11 @@ func look(side: int) -> Array:
 	# (THE CANNONBALL, his own list, a picture for a picture: his kit says what stands in it, kegs and all)
 	if kind == "cnkick" and h.kit.own() and h.art.lists.has("cannonball"):
 		return h.kit.named("cannonball", t) + [1.0, 1.0, 1.0]
+	# (what the new six go in when it is no roll any more: their own pictures, picked by their kits)
+	if kind != "" and h.kit != null and h.kit.has_method("roll_look") and h.kit.own():
+		var q: Array = h.kit.roll_look(mv, t)
+		if not q.is_empty():
+			return q + [1.0, 1.0, 1.0]
 	var own := own_list()
 	var p = painted()
 	if p != null:
