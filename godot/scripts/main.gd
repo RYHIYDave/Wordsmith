@@ -2309,6 +2309,9 @@ func title_up(first: String) -> Node:
 	# (A SAVE EACH, its switch on: every hero with a save of his own, the one in play among them, for the class cards)
 	if Save.each_on(self):
 		for c in Save.others:
+			# (a hero whose seat is shut: kept in the file, on no card)
+			if SixHeroes.not_here(str(c)):
+				continue
 			ts.saves[c] = OneRun.line_of(self, Save.others[c]) if OneRun.on() else Save.line_of(Save.others[c])
 		if not _restored.is_empty():
 			ts.saves[hero.cls] = OneRun.line_of(self, _restored) if OneRun.on() else Save.line_of(_restored)

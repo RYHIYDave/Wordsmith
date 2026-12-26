@@ -15,7 +15,7 @@ const FREE := ["warrior", "ranger", "mage"]
 static func cards_in(C) -> void:
 	Six.install()
 	var ids: Array = (C.K["order"] as Array).duplicate()
-	ids.append_array(Six.IDS.filter(func(c): return not ids.has(c) and (c in Six.seats() or C.saves.has(c))))
+	ids.append_array(Six.IDS.filter(func(c): return not ids.has(c) and c in Six.seats()))
 	# (the Warlock bought once is never lost: his card stays, last)
 	var sh = C._shop()
 	if not ids.has("warlock") and (C.saves.has("warlock") or (sh != null and (sh.owned as Dictionary).has("warlock"))):

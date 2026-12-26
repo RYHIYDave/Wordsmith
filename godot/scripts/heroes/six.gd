@@ -16,8 +16,9 @@ static var HEROES6 := false
 static var OPEN := false
 
 const IDS := ["necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
-## (whose seat is SHUT: he is on no card and in no list till his right figure is in (24 Dec 2026: the Gunslinger, from art/gunslinger-cylinder); `--sixshut=0`: nobody's)
-static var SHUT := []
+## (whose seat is SHUT: he is on no card and in no list till his right figure is in (26 Dec 2026: the Necromancer, whose dead are painted anew); a save of his is kept in the file
+## and is his again when the seat opens; `--sixshut=0`: nobody's)
+static var SHUT := ["necromancer"]
 
 
 ## Those of them who can be picked.
@@ -230,6 +231,6 @@ static func lines_in(V: Dictionary) -> void:
 		V["quips"]["cls"][c] = OF[c]["lines"]["quips"]
 
 
-## A saved run of one of them read with the switch off: there is no such hero (save.gd: kept among the others, not opened).
+## A saved run of one of them read with the switch off, or his seat shut: there is no such hero (save.gd: kept among the others, not opened).
 static func not_here(c: String) -> bool:
-	return OF.has(c) and not HEROES6
+	return OF.has(c) and (not HEROES6 or c in SHUT)
