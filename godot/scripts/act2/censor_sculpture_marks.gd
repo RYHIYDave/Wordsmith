@@ -1,5 +1,6 @@
 ## WHAT THE CENSOR'S FIGHT WITH THE SCULPTURES LAYS ON THE FLOOR (act2/censor_sculptures.gd; `--censorbusts=1`, off): perils.gd's marks named "sculp:" (act1/marks.gd hands them here).
-##   sculp:lane    where a head is going to roll: ink beads out of the stones, narrow, as before every stroke of his. It strikes nobody: the head does (censor_busts.gd throw).
+##   sculp:lane    where a head is going to fly: a thin stroke of ink run out along it, as before every stroke of his. It strikes nobody: the head does (censor_busts.gd throw).
+##   sculp:rolls   where a colossal head is going to roll: nothing is drawn of it here, the head itself tips and throws its shade there (censor_busts.gd _shade_of_roll).
 ##   sculp:ride    the lane he rides from wall to wall: told as his strokes are; then its front is his brush, it strikes whom he rides down, and the ink STANDS UP behind him (`Wake`) for a
 ##                 second, leans over and falls; then it lies as a stroke of his (censor_sculptures.gd lies).
 ##   sculp:floor   the lanes of ink the heads leave where they roll.
@@ -41,6 +42,12 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				return false
 			_slows(P)
 			return true
+		"sculp:rolls":
+			# (what is told of a colossal head: it strikes nobody by itself; censor_busts.gd has the head, and its shade)
+			if float(p["dur"]) < 0.0 or not _here(p) or not Busts.here() or (t > 0.1 and Busts.live.rolls == null):
+				return false
+			if Busts.live.rolls != null and t >= 0.0:
+				p["front"] = ((Busts.live.rolls["at"] as Vector2) - Vector2(p["x"], p["y"])).dot(Vector2(p["fx"], p["fy"])) if int(Busts.live.rolls["ph"]) <= 1 else 99.0
 		"sculp:lane":
 			if float(p["dur"]) < 0.0 or (t < 0.0 and (not _here(p) or p["src"].dead)) or (p.has("over") and t > float(p["over"]) + LANE_GOES):
 				return false
@@ -124,22 +131,21 @@ static func draw(P, p: Dictionary) -> void:
 			if t < 0.0:
 				if not p.has("told"):
 					p["told"] = maxf(0.1, -t)
-				# (a head's lane stays beads, closer and closer, their rims burning: it is no stroke that comes there)
-				# (and whole at six tenths of its time: the rest of it it stands there and burns)
-				var u := clampf(1.0 + t / float(p["told"]), 0.0, 1.0)
-				var k: float = (u / 0.6 * 0.72 if u < 0.6 else 0.72 + (u - 0.6) * 0.7) if p["a1"] == "sculp:ride" else (u / 0.6 * 0.5 if u < 0.6 else 0.5 + (u - 0.6) * 0.1125)
-				Marks._wells_up(P, _thin(p), o, f, p["a"], p["w"], k)
+				# (told as every stroke of his: one flick, and thin ink runs out along the lane; thinner still where a head is going to roll)
+				Marks._flicked(P, p, o, f, p["a"], _told_wide(p), t)
 			elif p["a1"] == "sculp:lane":
-				# (told still, before the head that comes; its head done, the rest soaks in)
+				# (what the head has not come to yet; its head done, the rest soaks in)
 				if p.has("over"):
-					_beads_left(P, p, o, f, float(p["left"]) + 0.5, 1.0 - (t - float(p["over"])) / LANE_GOES)
+					var q := 1.0 - (t - float(p["over"])) / LANE_GOES
+					if q > 0.0:
+						New._straight(P, o, f, p["a"], _told_wide(p) * Marks.FLICK_WIDE * q, clampf((float(p["left"]) + 0.5) / float(p["a"]), 0.0, 1.0), 1.0, New.WET + (int(absf(o.x * 3.0 + o.y * 5.0)) % 4), Color(1, 1, 1, q))
 				elif float(p.get("front", 0.0)) < float(p["a"]):
-					_beads_left(P, p, o, f, float(p.get("front", 0.0)) + 0.5)
+					Marks._flicked(P, p, o, f, p["a"], _told_wide(p), -0.6, float(p.get("front", 0.0)) + 0.5)
 			elif p["a1"] == "sculp:ride":
 				var k := clampf(float(p["front"]) / float(p["a"]), 0.0, 1.0)
 				# (what he has not ridden yet is told still)
 				if k < 0.98:
-					_told_left(P, p, o, f, float(p["front"]))
+					Marks._flicked(P, p, o, f, p["a"], _told_wide(p), -0.05, float(p["front"]))
 				New._stroke(P, p, 0, o, f, p["a"], p["w"], minf(1.0, k) if not p.has("over") else 1.0)
 		"sculp:floor":
 			if Busts.here():
@@ -161,53 +167,9 @@ static func draw(P, p: Dictionary) -> void:
 					pool(P, q, (0.34 - 0.055 * i) * k * (0.8 + 0.4 * _h(i, int(p["no"]) % 97)), int(p["no"]) % 97 + i * 7 + int(sd * 3.0), a, i == 0)
 
 
-## A head's lane is told by a string of beads, thinner than what will roll there: four of them as wide as the heads were one black field before it began.
-static func _thin(p: Dictionary) -> Dictionary:
-	if p["a1"] != "sculp:lane":
-		return p
-	if not p.has("thin"):
-		p["thin"] = {"a": p["a"], "w": 0.2, "no": p["no"], "word": p["word"]}
-	return p["thin"]
-
-
-## The beads of a head's lane that it has not come to yet.
-static func _beads_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float, k := 1.0) -> void:
-	if k <= 0.0:
-		return
-	var side := Vector2(f.y, -f.x)
-	for d in Marks._drops(_thin(p), 0.545):
-		if float(d[0]) < from:
-			continue
-		var q := New._at(o + f * float(d[0]) + side * float(d[1])).round()
-		var r: float = float(d[2]) * 45.25 * k
-		if float(d[3]) < 0.5:
-			P.draw_set_transform(q + Vector2(-2.4, -1.5) * clampf(r / 13.0, 0.55, 1.25), 0.0, Vector2(1.0, 0.5))
-			P.draw_circle(Vector2.ZERO, r, New.PINK)
-		P.draw_set_transform(q, 0.0, Vector2(1.0, 0.5))
-		P.draw_circle(Vector2.ZERO, r, New.DEEP)
-	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## The part of the lane before him, told as it was at the last (its gleams gone by).
-static func _told_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) -> void:
-	var side := Vector2(f.y, -f.x)
-	var T := [PackedVector2Array(), PackedColorArray()]
-	for b in Marks._sheet(p):
-		if float(b[1]) > from:
-			Marks._slab(T, o, f, side, maxf(from, float(b[0])), b[1], b[2], b[3], New.DEEP)
-	# (wet: dull lights along its hairs, long and short, a few of them bright; it was one dead black road)
-	var a1: float = float(p["a"]) + 0.2
-	var wide: float = float(p["w"]) + A1.HERO_R * 0.5
-	var s := int(p["no"]) % 211
-	for i in int(a1 * 3.4):
-		var u := lerpf(-0.3, a1 - 0.7, _h(i, s + 31))
-		var on := 0.16 + 0.8 * pow(_h(i, s + 33), 2.0)
-		if u + on < from:
-			continue
-		var v := (_h(i, s + 32) * 1.8 - 0.9) * wide
-		Marks._slab(T, o, f, side, maxf(from, u), u + on, v, v + 0.03 + 0.02 * _h(i, s + 34), Marks.SKIN if i % 3 > 0 else (Color("#40587a") if i % 9 > 0 else New.LIT))
-	if not T[0].is_empty():
-		RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), T[0], T[1])
+## How broad the ink is reckoned that tells it: a head's lane is narrower than a stroke of his.
+static func _told_wide(p: Dictionary) -> float:
+	return float(p["w"]) * (0.86 if p["a1"] == "sculp:lane" else 1.0)
 
 
 ## WHAT A HEAVY WET HEAD LEAVES WHERE IT ROLLS: it strikes, and strikes, and rolls: a black splash each time, broad where it struck and drawn out the way it went, and from one to the next a thin wet
@@ -301,6 +263,26 @@ static func _n(x: float, j: int) -> float:
 	return lerpf(_h(i, j), _h(i + 1, j), smoothstep(0.0, 1.0, x - i))
 
 
+## THE MARK OF HIS BRUSH, PRINTED: a colossal head wears it at its temple, and lays it on the floor at every turn: the same mark each time, the way it rolls, each time with less ink in it.
+static func _print(P, B: Dictionary, a: float, k: float) -> void:
+	var n: int = mini(3, int(B["nth"]))
+	var f: Vector2 = B["f"]
+	var g := f.orthogonal()
+	var at: Vector2 = B["at"]
+	var no: int = int(B["no"]) % 211
+	pool(P, at, [0.5, 0.44, 0.36, 0.26][n] * k, no, a, n < 2)
+	# (its three runs, no two as long)
+	for i in [3, 3, 2, 1][n]:
+		var v: float = [-0.24, 0.05, 0.27][i]
+		var long: float = [0.95, 1.5, 0.7][i] * (1.0 - 0.16 * n) * k
+		var w: float = [0.075, 0.1, 0.06][i] * (1.0 - 0.15 * n)
+		var o := at + g * v
+		New._tri(P, New._at(o + g * w), New._at(o - g * w), New._at(o - f * long * 0.92 + g * 0.03), Color(New.DEEP, a))
+		P.draw_set_transform(New._at(o - f * long * 0.86).round(), 0.0, Vector2(1.0, 0.5))
+		P.draw_circle(Vector2.ZERO, w * 45.25 * 0.62, Color(New.DEEP, a))
+	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 ## WHERE A HEAD STRUCK THE FLOOR: ink thrown out of the smear, on the way it went, in long tongues of unequal length, drops flown on from their tips. Never across.
 static func _blot(P, B: Dictionary) -> void:
 	var t: float = B["t"]
@@ -308,6 +290,9 @@ static func _blot(P, B: Dictionary) -> void:
 	if a <= 0.0:
 		return
 	var k := New._e(0.0, 0.07, t)
+	if B.has("print"):
+		_print(P, B, a, k)
+		return
 	var no: int = int(B["no"]) % 211
 	var f: Vector2 = B["f"]
 	var r: float = float(B["r"]) * k

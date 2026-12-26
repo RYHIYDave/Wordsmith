@@ -342,6 +342,31 @@ const fling: CaMove = {
     [1.85, { hz: 9, lean: -12 }, 'lin'],
   ]),
 };
+// HE ROLLS A COLOSSAL HEAD: the brush laid against its temple like a pole, and all of him behind it, slanting, his feet far back: he gives with it, and heaves; again; and the third time it goes, and he
+// falls after it, nearly to the floor, and has to catch himself. (`LEAN_T`: it is set; the first heave, the second; it gives; it strikes the floor)
+export const LEAN_T = { set: 0.34, one: 0.62, two: 0.98, gives: 1.3, floor: 1.62, long: 2.3 };
+const LEANS: Partial<Pose> = { hx: 6, hz: -13, lean: 40, headUp: 34, twist: -8, rx: 34, ry: -16, rz: 70, az: 7, el: -4, grip: 0.74, two: -0.72, on: 1, ruff: 0.7, flare: 0.5, eRx: -0.2, eRy: -1, eRz: 0.1, eLx: -0.2, eLy: 1, eLz: 0.1 };
+const lean: CaMove = {
+  long: LEAN_T.long, fps: 30, n: Math.round(LEAN_T.long * 30),
+  pose: beats(LEAN_T.long, [
+    // (up with it, back, and it is set against the stone)
+    [0.2, { hx: -8, hz: 2, lean: 2, twist: -20, headUp: 4, headTurn: 12, rx: 14, ry: -26, rz: 80, az: 10, el: 4, grip: 0.74, two: -0.72, on: 1, ruff: 0.9, flare: 0.3, eRx: -0.4, eRy: -1, eRz: 0, eLx: -0.2, eLy: 1, eLz: 0 }, 'io'],
+    [LEAN_T.set, { ...LEANS, lean: 24, hx: -2, hz: -6, headTurn: 0 }, 'in'],
+    // (he lets himself down behind it, and heaves)
+    [LEAN_T.one - 0.12, { hx: -9, hz: -17, lean: 33, headUp: 24, rx: 30, rz: 72, breath: 1, ruff: 0.4 }, 'io'],
+    [LEAN_T.one, { ...LEANS, hx: 13, hz: -18, lean: 54, headUp: 46, rz: 73, ruff: 1, flare: 1.1, breath: 0 }, 'in'],
+    [LEAN_T.two - 0.14, { hx: -3, hz: -19, lean: 40, headUp: 30, rx: 28, rz: 74, breath: 1, ruff: 0.4, flare: 0.5 }, 'io'],
+    [LEAN_T.two, { ...LEANS, hx: 17, hz: -21, lean: 61, headUp: 52, rz: 76, ruff: 1, flare: 1.4, breath: 0 }, 'in'],
+    // (all he weighs, and he stays in it)
+    [LEAN_T.gives - 0.05, { hx: 20, hz: -23, lean: 64, headUp: 54, rz: 78, twist: -14, flare: 1 }, 'lin'],
+    // (it goes, and he after it)
+    [LEAN_T.gives + 0.1, { hx: 29, hz: -22, lean: 68, headUp: 52, twist: 14, rx: 40, ry: -10, rz: 56, az: 4, el: -10, flare: 1.8, ruff: 0.8 }, 'in'],
+    [LEAN_T.floor - 0.04, { hx: 32, hz: -25, lean: 72, headUp: 56, twist: 18, rz: 47, el: -16, flare: 1.4 }, 'out'],
+    // (the floor shakes: he with it; and up)
+    [LEAN_T.floor + 0.08, { hx: 24, hz: -17, lean: 58, headUp: 48 }, 'out'],
+    [LEAN_T.long - 0.24, { hx: 8, hz: -2, lean: 14, twist: 4, headUp: 8, rx: 26, ry: -26, rz: 66, az: -10, el: -34, grip: 0.42, two: -0.4, on: 0, ruff: 0.5, flare: 0.3 }, 'io'],
+  ]),
+};
 // HIS ENTRANCE (godot/scripts/boss_cines/censor_busts.gd): one more head in a row of heads: sunk down in his robe till the mask is as high as theirs, the fan shut behind it like a hand of
 // cards, the slits dark (`fall`: no light in them). The mask turns, alone. He straightens up out of the row; and one stroke, all the way round
 const STATUE: Partial<Pose> = { hz: -37, lean: 9, headUp: 3, rx: -10, ry: -21, rz: 60, az: -172, el: -14, grip: 0.3, lx: 6, ly: 19, lz: 58, ruff: 0, flare: 0, fall: 1, eRx: -0.6, eRy: -0.5, eRz: -1, eLx: -0.3, eLy: 0.4, eLz: -1 };
@@ -369,9 +394,9 @@ const row: CaMove = {
     return (t) => { const p = f(Math.max(0.0011, t)); return p; };
   })(),
 };
-export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die, cross: cross_, take, self: self_, cover, paint, flood, sweep, brace, ride, fling, row };
+export const CA_MOVES: Record<string, CaMove> = { idle, walk, reel, attack, strike, redact, hush, die, cross: cross_, take, self: self_, cover, paint, flood, sweep, brace, ride, fling, row, lean };
 /** (what came with the busts: baked beside the others, which stay byte for byte: tools/censor_anew_more_bake.ts; `row`, seen from one side only) */
-export const CA_MORE = ['sweep', 'brace', 'ride', 'fling', 'row'] as const;
+export const CA_MORE = ['sweep', 'brace', 'ride', 'fling', 'row', 'lean'] as const;
 export const CA_LISTS = ['idle', 'walk', 'reel', 'attack', 'cross', 'take', 'hush', 'self', 'cover', 'paint', 'flood', 'die'] as const;
 
 // --- WHAT HANGS, AND WHAT IS THROWN ---------------------------------------------------------------------------------------------------------------------------

@@ -512,17 +512,18 @@ func _eye(L, dt: float) -> void:
 	var flood: bool = not m.dead and (not L.flood.is_empty() and float(L.flood["k"]) > 0.5 or (A != null and int(A["i"]) == m.h2.I_FLOOD))
 	var box := Rect2(h.position + Vector2(-26, -66), Vector2(52, 74))
 	if not m.h2.hid:
-		box = box.merge(Rect2(m.position + Vector2(-62, -164.0 - float(m.h2.high) * 2.0), Vector2(124, 176)))
+		box = box.merge(m.h2.eye_box(m) if m.h2.has_method("eye_box") else Rect2(m.position + Vector2(-62, -164.0 - float(m.h2.high) * 2.0), Vector2(124, 176)))
 	var z := 1.0
 	var at := c
+	var room := SEE.merged(m.h2.eye_room(), true) if not m.dead and m.h2.has_method("eye_room") else SEE
 	if flood:
 		z = SEE["flood"]
 		at = Iso.to_screen(33.0, 31.5) + Vector2(0, -34)
 	else:
-		z = clampf(minf((V.x - SEE["left"] - SEE["right"]) / box.size.x, (V.y - SEE["top"] - SEE["low"]) / box.size.y), SEE["least"], 1.0)
+		z = clampf(minf((V.x - room["left"] - room["right"]) / box.size.x, (V.y - room["top"] - room["low"]) / box.size.y), room["least"], 1.0)
 		z = 1.0 if z > 0.97 else z
-	var lo := Vector2(box.end.x - (V.x * 0.5 - SEE["right"]) / z, box.end.y - (V.y * 0.5 - SEE["low"]) / z)
-	var hi := Vector2(box.position.x + (V.x * 0.5 - SEE["left"]) / z, box.position.y + (V.y * 0.5 - SEE["top"]) / z)
+	var lo := Vector2(box.end.x - (V.x * 0.5 - room["right"]) / z, box.end.y - (V.y * 0.5 - room["low"]) / z)
+	var hi := Vector2(box.position.x + (V.x * 0.5 - room["left"]) / z, box.position.y + (V.y * 0.5 - room["top"]) / z)
 	for ax in 2:
 		at[ax] = clampf(at[ax], lo[ax], hi[ax]) if lo[ax] <= hi[ax] else (lo[ax] + hi[ax]) / 2.0
 	# (eased before the hero's own camera eases it once more: never a jerk)

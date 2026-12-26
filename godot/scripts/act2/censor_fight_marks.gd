@@ -328,7 +328,10 @@ static func draw(P, p: Dictionary) -> void:
 		if Anew.IN_LIGHT:
 			if not p.has("told"):
 				p["told"] = maxf(0.1, -t)
-			_wells_up(P, p, o, f, long, half, clampf(1.0 + t / float(p["told"]), 0.0, 1.0))
+			if Busts.here():
+				_flicked(P, p, o, f, long, half, t)
+			else:
+				_wells_up(P, p, o, f, long, half, clampf(1.0 + t / float(p["told"]), 0.0, 1.0))
 		else:
 			var k := clampf(1.0 + t / 0.65, 0.0, 1.0)
 			_beads(P, p, o, f, long, half, k)
@@ -430,6 +433,50 @@ static func _cell(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, u0: float, 
 	var D := New._at(d)
 	P.draw_primitive(PackedVector2Array([A, B, C]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, y1)]), New.ink())
 	P.draw_primitive(PackedVector2Array([A, C, D]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y1), Vector2(u0, y1)]), New.ink())
+
+
+## (a word in his brush burns along the ink that tells its stroke)
+static func _burns_along(_P, _p: Dictionary, _o: Vector2, _f: Vector2, _long: float, _half: float, _s: float) -> void:
+	pass
+
+
+## WHERE HIS BRUSH IS GOING TO FALL, among the sculptures (`--censorbusts=1`): HE FLICKS IT, and a wet stroke runs out along the lane to its end in a quarter of a second: his own ink, thin, black, its edge of
+## light on it, its sides torn; there it lies; and just before the blow it trembles and wells up. No beads, no red. (Rows of black drops with red rims lay there like necklaces.)
+const FLICK := 0.25
+const WELLS := 0.17
+const FLICK_WIDE := 0.44
+static func _flicked(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: float, t: float, from := 0.0) -> void:
+	var told: float = p["told"]
+	var s := told + t
+	# (short warnings: it is out in half their time at the latest)
+	var out: float = minf(FLICK, told * 0.5)
+	var k := clampf(s / out, 0.0, 1.0)
+	k = 1.0 - (1.0 - k) * (1.0 - k)
+	var w := clampf(1.0 + t / WELLS, 0.0, 1.0)
+	var side := Vector2(f.y, -f.x)
+	var no := int(p["no"]) % 211
+	# (it trembles: its breadth and it itself, as if it was plucked; and swells)
+	var shiver := sin(s * 74.0 + no) * w
+	var h := half * (FLICK_WIDE + 0.3 * w * w) * (1.0 + 0.13 * shiver)
+	var at := o + side * 0.03 * sin(s * 91.0) * w
+	var u0 := clampf(from / maxf(0.1, long), 0.0, 1.0)
+	if u0 >= k:
+		return
+	New._straight(P, at, f, long, h, u0, k, New.WET + (int(absf(o.x * 3.0 + o.y * 5.0)) % 4), Color.WHITE)
+	if k >= 1.0:
+		New._straight(P, at, f, long, h, u0, 1.0, New.LIGHT + (int(absf(o.x * 3.0 + o.y * 5.0)) % 4), Color.WHITE)
+		if str(p.get("word", "")) != "" and p.has("lit"):
+			_burns_along(P, p, at, f, long, h, s)
+		return
+	# (what the flick throws before it: a few long drops, low, each its own way out; and a spatter to its sides)
+	for i in 9:
+		var r := _h(i, no + 61)
+		var lead := long * k + 0.25 + 1.3 * r * (1.0 - k)
+		var v := (_h(i, no + 62) - 0.5) * half * 1.5 * (0.4 + k)
+		var a := New._at(at + f * lead + side * v, 6.0 * sin(PI * r)).round()
+		var b := New._at(at + f * (lead - 0.24 - 0.3 * r) + side * v * 0.8, 3.0).round()
+		P.draw_line(b, a, New.DEEP, 2.0 + 3.0 * _h(i, no + 63))
+		P.draw_circle(a, 1.5 + 2.0 * _h(i, no + 63), New.DEEP)
 
 
 ## WHERE IT WILL FALL, IN THE LIGHT, AS HIS PAGE HAS IT: INK BEADS OUT OF THE STONE, single drops of all sizes in the shape of the stroke that comes. They swell and run into each other

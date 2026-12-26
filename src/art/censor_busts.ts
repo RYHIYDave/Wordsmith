@@ -42,6 +42,27 @@ export function quick(f: F3, c: readonly number[], r: number, n = 40): F3 {
   };
 }
 
+/** THE SAME SHAPE KNOWN BEFOREHAND, finely: its distance at the corners of n x n x n cells, between them as the corners say (a colossal head is painted three hundred times: asked anew for each ray, its
+ *  curls took four seconds a picture). `had`: the corners from the last time. */
+export function known(f: F3, c: readonly number[], r: number, n: number, had?: Float32Array): { f: F3; g: Float32Array } {
+  const s = (2 * r) / (n - 1), x0 = c[0] - r, y0 = c[1] - r, z0 = c[2] - r;
+  let g = had;
+  if (!g) {
+    g = new Float32Array(n * n * n);
+    const rough = quick(f, c, r, 40);
+    for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) g[(k * n + j) * n + i] = rough(x0 + i * s, y0 + j * s, z0 + k * s);
+  }
+  const G = g;
+  return { g: G, f: (x, y, z) => {
+    const a = (x - x0) / s, b = (y - y0) / s, d = (z - z0) / s, i = a | 0, j = b | 0, k = d | 0;
+    if (a < 0 || b < 0 || d < 0 || i >= n - 1 || j >= n - 1 || k >= n - 1) return mx(0.03, ab(x - c[0]) - r, ab(y - c[1]) - r, ab(z - c[2]) - r);
+    const u = a - i, v = b - j, w = d - k, o = (k * n + j) * n + i, q = n * n;
+    const p0 = G[o] + (G[o + 1] - G[o]) * u, p1 = G[o + n] + (G[o + n + 1] - G[o + n]) * u, p2 = G[o + q] + (G[o + q + 1] - G[o + q]) * u, p3 = G[o + q + n] + (G[o + q + n + 1] - G[o + q + n]) * u;
+    const l = p0 + (p1 - p0) * v, h = p2 + (p3 - p2) * v;
+    return l + (h - l) * w;
+  } };
+}
+
 /** How much of what is finer than a dot of the game is cut (1: seen from near; a half: at the game's own size, where it would only be noise). */
 let FINE = 1;
 export const finely = (k: number): void => { FINE = k; };
@@ -52,7 +73,7 @@ export type Who = {
   /** A woman's bones; how old (0 to 1); how heavy the jaw; how full the lips; how strong the brow; how long the nose. */
   her: number; age: number; jaw: number; lips: number; brow: number; nose: number;
   hair: 'none' | 'crop' | 'locks' | 'fringe' | 'knot' | 'long' | 'wreath' | 'swept' | 'mane' | 'plaits';
-  beard: 'none' | 'short' | 'long' | 'lip' | 'great';
+  beard: 'none' | 'short' | 'long' | 'lip' | 'great' | 'full';
   on: 'none' | 'laurel' | 'crown' | 'veil' | 'walls' | 'helm' | 'band';
   chest: 'toga' | 'bare' | 'mail' | 'herm' | 'gown';
   /** What time has done: the nose, an ear, the chin gone; a whole piece of the head sheared off by a plane (nx, ny, nz, how far out); cracks: each a plane it runs along, and which part of it. */
@@ -60,6 +81,8 @@ export type Who = {
   cracks?: [number, number, number, number, number, number][];
   /** How it holds its head: turned, bowed, tilted (degrees). */
   hold?: [number, number, number];
+  /** A head that stands by itself: cut flat so far under its chin. */
+  base?: number;
 };
 export const WHO: Who[] = [
   /* 0 */ { name: 'the emperor', her: 0, age: 0.35, jaw: 1.1, lips: 0.9, brow: 1.05, nose: 1, hair: 'crop', beard: 'none', on: 'laurel', chest: 'toga', cracks: [[0.62, 0.2, 0.75, 0.42, 0.18, 0.75]], hold: [0, 0, 0] },
@@ -76,11 +99,11 @@ export const WHO: Who[] = [
   /* 11 */ { name: 'the singer', her: 0, age: 0.3, jaw: 0.95, lips: 1, brow: 0.9, nose: 1, hair: 'long', beard: 'lip', on: 'band', chest: 'bare', lost: { chin: 1 }, hold: [0, -8, 6] },
   /* 12 */ { name: 'the half', her: 1, age: 0, jaw: 0.9, lips: 1.1, brow: 0.6, nose: 0.95, hair: 'knot', beard: 'none', on: 'none', chest: 'herm', lost: { shear: [-0.74, 0.1, 0.66, 0.5] }, hold: [0, 4, 0] },
   /* 13 */ { name: 'the northman', her: 0, age: 0.4, jaw: 1.05, lips: 0.85, brow: 1.2, nose: 1, hair: 'swept', beard: 'lip', on: 'none', chest: 'bare', lost: { ear: -1 }, cracks: [[0.8, 0.2, -0.55, -0.02, 0.35, 0.9]], hold: [0, 0, -5] },
-  // THE FOUR GREAT ONES, on square blocks
-  /* 14 */ { name: 'the father', her: 0, age: 0.6, jaw: 1.1, lips: 0.9, brow: 1.35, nose: 1.05, hair: 'mane', beard: 'great', on: 'none', chest: 'toga', cracks: [[0.7, 0.2, 0.68, 0.5, 0.5, 1.2]], hold: [0, 4, 0] },
-  /* 15 */ { name: 'the mother', her: 1, age: 0.25, jaw: 0.92, lips: 1.05, brow: 0.6, nose: 0.98, hair: 'plaits', beard: 'none', on: 'crown', chest: 'gown', cracks: [[0.75, 0.25, 0.6, 0.34, 0.1, 0.6]], hold: [0, 6, 0] },
-  /* 16 */ { name: 'the shield', her: 1, age: 0, jaw: 0.95, lips: 1, brow: 0.8, nose: 1.05, hair: 'long', beard: 'none', on: 'helm', chest: 'mail', lost: { tip: 1 }, hold: [0, 0, 0] },
-  /* 17 */ { name: 'the first', her: 0, age: 0.8, jaw: 1.1, lips: 0.8, brow: 1.2, nose: 1.1, hair: 'crop', beard: 'none', on: 'laurel', chest: 'toga', lost: { ear: 1, chin: 0.6 }, cracks: [[0.4, 0.1, 0.9, 0.55, 0.4, 1.1], [0.9, 0.1, -0.4, 0.05, 0.1, 0.8]], hold: [0, 2, 0] },
+  // THE FOUR COLOSSAL HEADS: heads alone, as from statues five men high, cut flat under the neck (`base`), on low square blocks; he rolls them (godot/scripts/act2/censor_busts.gd `tip`)
+  /* 14 */ { name: 'the strong man', her: 0, age: 0.7, jaw: 1.2, lips: 0.85, brow: 1.55, nose: 1.1, hair: 'crop', beard: 'full', on: 'none', chest: 'toga', lost: { tip: 1 }, cracks: [[0.7, 0.2, 0.68, 0.5, 0.5, 1.2]], hold: [0, 2, 0], base: -0.3 },
+  /* 15 */ { name: 'the sleeper', her: 0.4, age: 0, jaw: 0.94, lips: 1.35, brow: 0.55, nose: 0.96, hair: 'locks', beard: 'none', on: 'none', chest: 'bare', cracks: [[0.9, 0.2, -0.36, 0.05, 0.1, 0.72]], hold: [0, 5, 0], base: -0.22 },
+  /* 16 */ { name: 'the half-veiled', her: 1, age: 0, jaw: 0.9, lips: 1.15, brow: 0.55, nose: 0.95, hair: 'knot', beard: 'none', on: 'veil', chest: 'gown', lost: { shear: [-0.86, 0.5, 0.1, 0.235] }, hold: [0, 2, 0], base: -0.26 },
+  /* 17 */ { name: 'the first', her: 0, age: 0.8, jaw: 1.12, lips: 0.85, brow: 1.2, nose: 1.1, hair: 'crop', beard: 'none', on: 'laurel', chest: 'toga', lost: { ear: 1 }, cracks: [[0.4, 0.1, 0.9, 0.55, 0.4, 1.1], [0.9, 0.1, -0.4, 0.05, 0.1, 0.8]], hold: [0, 2, 0], base: -0.24 },
 ];
 export const GREAT = [14, 15, 16, 17];
 
@@ -249,6 +272,23 @@ function beardOf(w: Who, seed: number): F3 | null {
   if (w.beard === 'none') return null;
   const lip: F3 = (x, y, z) => { const a = ab(x); return un(limb(a, y, z, 0.02, 0.452, 0.268, 0.115, 0.405, 0.215, 0.03, 0.022), limb(a, y, z, 0.115, 0.405, 0.215, 0.15, 0.37, 0.12, 0.022, 0.01), 0.02) + FINE * 0.006 * Math.sin(a * 70); };
   if (w.beard === 'lip') return (x, y, z) => { const a = ab(x); return un(lip(x, y, z), limb(a, y, z, 0.13, 0.4, 0.2, 0.185, 0.345, 0.06, 0.028, 0.012), 0.02); };
+  if (w.beard === 'full') {
+    // a wrestler's: broad and short from ear to ear, in thick curled tufts, row under row, each a comma that turns out at its end
+    const T: number[][] = [];
+    [[0.215, 11, 0.335, 0.2], [0.09, 12, 0.32, 0.225], [-0.035, 11, 0.285, 0.215], [-0.15, 8, 0.22, 0.17]].forEach(([z, m, deep, wide], row) => {
+      for (let k = 0; k < m; k++) {
+        const u = ((k + 0.5 * (row & 1)) / (m - 1 + 0.5 * (row & 1))) * 2 - 1, a = u * 1.32, x = Math.sin(a) * (wide + 0.075), y = 0.04 + Math.cos(a) * deep, s = u < 0 ? -1 : 1;
+        T.push([x, y, z + 0.055, x * 1.08, y * 1.1 + 0.012, z - 0.03, 0.05, 0.062], [x * 1.08, y * 1.1 + 0.012, z - 0.03, x * 1.08 + s * 0.05, y * 1.12 + 0.02, z - 0.088, 0.055, 0.024]);
+      }
+    });
+    return (x, y, z) => {
+      const a = ab(x), top = 0.3 - 0.13 * st(0.27, 0.15, a);
+      let d = mx(un(egg(a, y - 0.07, z - 0.08, 0.27, 0.285, 0.25), limb(a, y, z, 0.3, 0.02, 0.36, 0.22, 0.16, 0.1, 0.03, 0.08), 0.06), z - top, -(y + 0.03 + mx(0, 0.2 - z) * 0.3));
+      for (const q of T) d = un(d, limb(x, y, z, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]) + FINE * 0.006 * Math.sin((z * 1.1 + x) * 70), 0.008);
+      d = cut(d, egg(a, y - 0.45, z - 0.195, 0.08, 0.13, 0.036), 0.02);
+      return un(d, limb(a, y, z, 0.015, 0.462, 0.272, 0.15, 0.4, 0.215, 0.042, 0.03) + FINE * 0.006 * Math.sin(a * 70), 0.012);
+    };
+  }
   // (over jaw and chin, from ear to ear, the mouth free; in locks)
   const long = w.beard === 'long' ? 0.36 : w.beard === 'great' ? 0.3 : 0.08, fat = w.beard === 'great' ? 0.075 : w.beard === 'long' ? 0.05 : 0.03;
   const L: number[][] = [];
@@ -390,6 +430,8 @@ export type Bust = { w: Who; f: F3; tell: (x: number, y: number, z: number) => v
 const NECK = -0.17;
 /** (the eye is above them: they hold their faces up to it, all of them, by so many degrees) */
 const LOOK_UP = 13;
+/** A break across a colossal head: marble goes in shells, one ledge behind the other, their edges sharp. */
+const ledges = (u: number, v: number, k: number, seed: number): number => { const q = 5.5 * noise(u * 2.6 + k * 2.2 + 3, k * 3.1 - v * 2.4, seed + 41), a = Math.floor(q), e = q - a; return 0.052 * (a + st(0.72, 1, e)) - 0.13 + 0.016 * (noise(u * 17, k * 17 + v * 13, seed + 43) - 0.5); };
 /** WHOSE CROWN COMES OFF BY ITSELF when the head goes (the king's, the queen's of the city walls), and that crown alone. */
 export const CROWNS = [3, 7];
 export const crownOf = (i: number): { f: F3; tell: () => void } => ({ f: gearOf(WHO[i], i * 7 + 1)!, tell: () => { OUT.m = GEAR; OUT.v = 0; OUT.eye = 0; } });
@@ -422,14 +464,16 @@ export function sculpt(i: number, chest: boolean, gone = false, piece = -1, bare
       // (the neck runs down into it)
       d = un(d, c, 0.03);
     } else {
-      // (alone: broken off through the neck, no clean cut)
-      const n = 0.07 * (noise(x * 6 + 1, y * 6, i + 21) - 0.5) + 0.03 * noise(x * 15, y * 15, i + 22);
-      d = mx(d, (NECK - 0.1 * y + n - z) * 0.9);
+      // (alone: broken off through the neck, no clean cut; a colossal one's is as good as flat: it stands on it)
+      if (w.base !== undefined) d = mx(d, w.base + 0.02 * noise(x * 9, y * 9, i + 21) - z);
+      else { const n = 0.07 * (noise(x * 6 + 1, y * 6, i + 21) - 0.5) + 0.03 * noise(x * 15, y * 15, i + 22); d = mx(d, (NECK - 0.1 * y + n - z) * 0.9); }
     }
     // (its head struck off: what is left is broken off slantwise through the neck)
     if (gone) d = mx(d, (z + 0.13 - 0.16 * x + 0.1 * y + 0.08 * (noise(x * 7 + 3, y * 7, i + 23) - 0.5) + 0.04 * (noise(x * 17, y * 17, i + 24) - 0.5)) * 0.85);
     if (piece >= 0) d = mx(d, -inPiece(piece, u, v, k) * 0.85);
-    if (shear && k > 0.1) d = mx(d, (shear[0] * u + shear[1] * v + shear[2] * k - shear[3] + 0.05 * (noise(u * 6, k * 6 + v * 5, i + 41) - 0.5)) * 0.85);
+    if (shear && (k > 0.1 || w.base !== undefined)) d = mx(d, (shear[0] * u + shear[1] * v + shear[2] * k - shear[3] + (w.base === undefined ? 0.05 * (noise(u * 6, k * 6 + v * 5, i + 41) - 0.5) : ledges(u, v, k, i))) * (w.base === undefined ? 0.85 : 0.6));
+    // (and no tatters of her veil beside the break)
+    if (shear && w.base !== undefined) d = mx(d, (-0.97 * u + 0.24 * v - 0.255 + 0.5 * ledges(u, v, k, i)) * 0.8);
     d += chip(x, y, z);
     const c = crackAt(u, v, k);
     if (c < 0.02) d += 0.018 * (1 - c / 0.02);
@@ -443,10 +487,10 @@ export function sculpt(i: number, chest: boolean, gone = false, piece = -1, bare
     // (the gold leaf: most of it has gone where hands and rain came to it; on a helm there was only ever a band of it along the edge)
     if (OUT.m === GEAR) {
       if (w.on === 'helm') { if (ab(k - (0.74 - 0.42 * st(0.2, -0.2, v))) > 0.034) OUT.m = CLOTH; }
-      if (OUT.m === GEAR && noise(u * 6.5 + i, v * 6.5 + k * 5, i + 91) > (w.on === 'laurel' ? 0.86 : 0.56)) OUT.m = CLOTH;
+      if (OUT.m === GEAR && noise(u * 6.5 + i, v * 6.5 + k * 5, i + 91) > (w.on === 'laurel' || w.base !== undefined ? 0.86 : 0.56)) OUT.m = CLOTH;
     }
-    if (!chest && z < NECK - 0.1 * y + 0.075 && z < 0.05) { OUT.m = ROUGH; }
-    if (shear && k > 0.1 && shear[0] * u + shear[1] * v + shear[2] * k - shear[3] > -0.055) OUT.m = ROUGH;
+    if (!chest && (w.base !== undefined ? z < w.base + 0.05 : z < NECK - 0.1 * y + 0.075 && z < 0.05)) { OUT.m = ROUGH; }
+    if (shear && (k > 0.1 || w.base !== undefined) && shear[0] * u + shear[1] * v + shear[2] * k - shear[3] + (w.base === undefined ? 0 : ledges(u, v, k, i)) > (w.base === undefined ? -0.055 : -0.03)) { OUT.m = ROUGH; if (w.base !== undefined) OUT.v = -1.5; }
     if (gone && z > -0.2 && z + 0.13 - 0.16 * x + 0.1 * y > -0.075) { OUT.m = ROUGH; OUT.eye = 255; } // (told by itself: this break is clean, whatever ink has run over the rest)
     if (piece >= 0 && inPiece(piece, u, v, k) < 0.03) { OUT.m = ROUGH; return; }
     if (crackAt(u, v, k) < 0.013) OUT.v = -2.6;
@@ -468,7 +512,7 @@ export function sculpt(i: number, chest: boolean, gone = false, piece = -1, bare
     // (and where water ran down it for a hundred years)
     if (OUT.m !== ROUGH) OUT.v -= 0.5 * mx(0, noise(x * 9 + i, 3 + z * 0.8, i + 61) - 0.62) * 2;
   };
-  return { w, f, tell, low: chest ? FOOT : NECK - 0.08 };
+  return { w, f, tell, low: chest ? FOOT : (w.base ?? NECK - 0.08) };
 }
 
 // --- WHAT IT STANDS ON ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -503,6 +547,19 @@ export function block(b: number, h: number, seed: number): F3 {
   };
 }
 
+/** The low square block of a colossal head, `b` half as broad, `h` high: one slab on a broader one, their edges worn, a corner gone. */
+export function plinth(b: number, h: number, seed: number): F3 {
+  return (x, y, z) => {
+    const q = mx(ab(x), ab(y)), s = mn(ab(x), ab(y)), e = z + h, m = h * 0.52;
+    let d = mx(q - b, z, -e);
+    d = mn(d, mx(q - b - 0.085, e - m), mx(q - b - 0.03, ab(e - m - 0.022) - 0.022));
+    d = mx(d, -e, z);
+    const edge = mx(0, s - b + 0.16);
+    d = mx(d, (x * (seed & 1 ? 1 : -1) + y - 2 * b + 0.13 + 0.1 * (noise(x * 9, z * 9, seed) - 0.5)) * 0.7);
+    return d + (edge > 0 ? 0.09 * mx(0, noise(x * 7 + seed, y * 7 + z * 5, seed + 5) - 0.58) : 0.05 * mx(0, noise(x * 5 + seed, y * 5 + z * 3.3, seed + 3) - 0.8));
+  };
+}
+
 // --- THE PAINTER ---------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The eye's own ways in the hall: to its right, down the picture, toward it. One tile is 45.2548 dots along them. */
 export const PER = 45.2548;
@@ -517,7 +574,7 @@ export const ROW = { marble: 0, gilt: 1, stone: 2, ink: 3 };
 const LUM = [[27, 51, 84, 117, 152, 187, 216, 235, 252], [22, 41, 61, 88, 118, 153, 195, 228, 247], [18, 30, 43, 58, 73, 92, 117, 148, 188], [11, 18, 29, 44, 71, 116, 164, 198, 240]];
 /** (what a tone becomes under ink: black, its light where the light was strongest) */
 export const INKED = [0, 0, 1, 1, 2, 3, 4, 5, 7];
-export type Part = { f: F3; /** its own frame: how it is turned (rows: x, y, z of the solid in the hall), how large, where its 0 is (tiles). */ R: M3; k: number; at: [number, number, number]; r: number; c: [number, number, number]; tell?: (x: number, y: number, z: number) => void; row: number; /** when the ink comes to it: from, to (its own z, high to low), 0 to 1 */ run?: [number, number, number, number]; seed?: number; ghost?: boolean };
+export type Part = { f: F3; /** its own frame: how it is turned (rows: x, y, z of the solid in the hall), how large, where its 0 is (tiles). */ R: M3; k: number; at: [number, number, number]; r: number; c: [number, number, number]; tell?: (x: number, y: number, z: number) => void; row: number; /** when the ink comes to it: from, to (its own z, high to low), 0 to 1 */ run?: [number, number, number, number]; /** (a mark of ink of its own instead: 0 none there) */ daub?: (x: number, y: number, z: number) => number; seed?: number; ghost?: boolean };
 export type Shot = { w: number; h: number; ax: number; ay: number; n: Uint8Array; run: Uint8Array; eye: Uint8Array };
 export const turnZ = (deg: number): M3 => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return [c, s, 0, -s, c, 0, 0, 0, 1]; };
 export const mul3 = (a: M3, b: M3): M3 => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j])) as unknown as M3;
@@ -603,8 +660,8 @@ export function paint(parts: Part[], dens: number, opt: { sub?: number; inked?: 
       v += OUT.v * (sun > 0 ? 1 : 0.6);
       ks[m] = v; ps[m] = who * 8 + OUT.m; zs[m] = best; us[m] = high; ls[m] = sun > 0.02 ? 1 : 0;
       es[m] = OUT.eye;
-      let T = 0;
-      if (p.run) {
+      let T = p.daub ? p.daub(hx, hyy, hz) : 0;
+      if (p.run && !p.daub) {
         // IT RUNS: one splash over the brow, and out of it four or five runs down the face, none as broad or as long as the next; most end on the cheek or the breast, one or two go on
         // down the column to the floor
         const [z0, z1, t0, t1] = p.run, sd = p.seed ?? 0, u = cl((z0 - hz) / (z0 - z1)), an = Math.atan2(hx, hyy) * 2.15 + sd * 0.37 + 0.5 * (noise(hz * 2.1 + sd, Math.atan2(hx, hyy) * 1.4, sd + 81) - 0.5), lane = Math.floor(an), e = ab(an - lane - 0.5) * 2, r = h2(lane, sd, 83);

@@ -10,7 +10,7 @@ import type { V3 } from '../src/art/skeleton';
 
 const QUICK = 11, HIGH = 2.7, PER = 120, out: Record<string, number[][]> = {};
 for (const list of [...CA_LISTS, ...CA_MORE]) {
-  if (['idle', 'walk', 'reel', 'die', 'row', 'ride'].includes(list)) continue;
+  if (['idle', 'walk', 'reel', 'die', 'row', 'ride', 'lean'].includes(list)) continue;
   const m = CA_MOVES[list], at = (t: number): V3[] => {
     const p = frameOf(m, t * m.fps).p, b = brushAt(p), a = ((p.turn ?? 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
     return [b.base, b.tip].map((v) => [(v[0] * c - v[1] * s) / TILE3, (v[0] * s + v[1] * c) / TILE3, v[2] / TILE3] as V3);

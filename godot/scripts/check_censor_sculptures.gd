@@ -57,6 +57,8 @@ func run(main, hero, d: String) -> void:
 			await _move(1, "cross")
 		"plain":
 			await _move(0, "plain")
+		"rolls":
+			await _a_head_rolls()
 		"hush", "flood":
 			await _move(3 if what == "hush" else 8, what)
 		"way":
@@ -369,6 +371,43 @@ func _move(i: int, name: String) -> void:
 	print("CENSCULP %s: reached %s, broken %s, bodies %s" % [name, boss.h2.hits, Busts.broken, Bodies.counted])
 
 
+## A COLOSSAL HEAD ROLLED: `--at` counted from the moment he leans on it; `--which=5` to 8: that one; `--turn=1`: the hero runs; `--runs=0,3,...`.
+func _a_head_rolls() -> void:
+	await _settle()
+	if M._arg("hero_at") != "":
+		h.world = Vector2(float(M._arg("hero_at").get_slice(",", 0)), float(M._arg("hero_at").get_slice(",", 1)))
+		h._place()
+	if M._arg("boss_at") != "":
+		boss.world = Vector2(float(M._arg("boss_at").get_slice(",", 0)), float(M._arg("boss_at").get_slice(",", 1)))
+	await _wait_calm(0.5)
+	boss.h2.only_head = int(M._arg("which")) if M._arg("which") != "" else -1
+	if not boss.h2._may(boss, 11, h):
+		print("CENSCULP WRONG: no head may be rolled now")
+		return
+	boss.h2.start_act(boss, boss.h2.acts(), 11, h)
+	var t := 0.0
+	while boss.h2.act != null and int(boss.h2.act["ph"]) == 0 and t < 4.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	print("CENSCULP rolls: he is at it after %.2f s" % t)
+	var A: Array = [0.1, 0.33, 0.6, 0.86, 1.0, 1.26, 1.4, 1.5, 1.6, 1.68, 1.9, 2.1, 2.3, 2.5, 2.7, 2.9, 3.1, 3.3, 3.5, 3.7, 4.0, 4.4, 4.9]
+	if M._arg("at") != "":
+		A = Array(M._arg("at").split(",")).map(func(q): return float(q))
+	t = 0.0
+	var n := 0
+	while n < A.size():
+		while t < float(A[n]):
+			if boss.h2.act == null and M._arg("then") != "1":
+				_calm()
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		if M._arg("talk") == "1":
+			print("CENSCULP at %.2f zoom %.2f wants %.2f view %s act %s ph %s, he %s, head %s, box %s" % [t, h.look_zoom, h.look_zoom_want, M.get_viewport().get_visible_rect().size, boss.h2.act != null, Busts.live.rolls["ph"] if Busts.live.rolls != null else "-", boss.world, Busts.live.rolls["at"] if Busts.live.rolls != null else "-", boss.h2.eye_box(boss)])
+		await _snap("rolls_%02d" % n)
+		n += 1
+	print("CENSCULP rolls: reached %s, broken %s, rolls %s, lying %s" % [boss.h2.hits, Busts.broken, Busts.live.rolls != null, Busts.live.list.filter(func(b): return b.has("lies")).map(func(b): return [b["key"], b["at"]])])
+
+
 ## The hero comes in by the door, as the game has it; the scene from its first moment.
 func _entrance() -> void:
 	h.unhurt = true
@@ -405,7 +444,7 @@ func _counts() -> void:
 	var U: Dictionary = M._monsters.used
 	var plain := int(U.get("cens_stroke", 0))
 	var great := 0
-	for k in ["cens_heads", "cens_bodies", "cens_cross", "cens_hush", "cens_out", "cens_flood", "cens_light"]:
+	for k in ["cens_heads", "cens_bodies", "cens_cross", "cens_hush", "cens_out", "cens_flood", "cens_light", "cens_rolls"]:
 		great += int(U.get(k, 0))
 	var H = boss.h2 if is_instance_valid(boss) else null
 	var gap := 0.0
