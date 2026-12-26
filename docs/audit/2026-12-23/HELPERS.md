@@ -132,7 +132,7 @@ Start close on what he does, then pull back; the hero small in the same picture.
 - THEMED AFTER ITS BOSS: at one second one says who lives there. ONE great thing a floor. Nobody else's floor has its light. Something slow moves the light: a window's slab, a lantern, a wave of dark; never behind a warning.
 - THE SCALE: a wall's block 9 to 11 dots high and 20 to 32 across, a paving stone half a tile, at most one (docs/audit/2026-12-23/scale/THE_SCALE.md). Only the one great thing is large.
 - ROOM TO FIGHT: full along its walls, free in the middle; a boss's hall at least 16 by 13 tiles with a free circle of 11; what is thrown lies four seconds at most. But no hall is barren: walls, light, floor tell whose it is.
-- THE GROUND is three calm tones in large shapes, a lighter rim where the light falls in, a third of the screen in shade; each ROOM its own ground. No torn pale patches with loose dots, no even carpet, no dark L shapes, no rows.
+- THE GROUND is three calm tones in large shapes, a lighter rim where the light falls in, a third of the screen in shade; each ROOM its own ground. No torn pale patches with loose dots, no even carpet, no dark L shapes, no rows. It takes part: waves wipe the ripples smooth, what fell leaves its dent.
 - The way: drawn as a map first; wide places, few narrow ones; one is led by something one sees (a chain, footprints), not by an arrow; five chests or so off the way; five to eight minutes; one boss, no miniboss, no quest. Harder toward the hall, quiet before it.
 - A stair climbs, step over step. Water is one long low front with the sky in it. A forest, a sea from afar: shapes of three sizes, light on some. Walls have their corners. Nobody and nothing stands in a wall.
 - Everything on it is painted like it: chests, traps, waypoint, doors, torches, signs. With the new place on, traps and waypoint must still be made. Solid tiles: tools/solid_places.ts, solid_place.gd; pictures in the floor's own inks.
@@ -171,6 +171,8 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | a round belly light with a slit | an eye | | fifty of one size in rows | a cabbage patch |
 | an egg head with large eyes | a little alien | | a limb closed all along | a sleeve |
 | boards tied with straps on arms | wood, not flesh | | tall pipes over a narrow robe | a hand out of the ground |
+| a log on two ropes in an A-frame, a cube of bars | a playground | | a body before a stone's side, no shade under it | a man in a drawer |
+| a white branch with two stubs | an aeroplane | | a floor of one even tone, however right the rest | bare, unfinished |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin
 
