@@ -25,6 +25,8 @@ export interface Move {
   hit?: number; next?: number;
   /** Pictures (from, to) a vial is in her left fist; two fingers of it are at her mouth; it is open and points. */
   vial?: [number, number]; whistle?: [number, number]; point?: [number, number];
+  /** Pictures her laser lamp is in her left fist, pointing the way she faces; `lampUp`: how far it still hangs (degrees below level), by the picture. */
+  lamp?: [number, number]; lampUp?: (f: number) => number;
   /** Tools in the air: each a kind, thrown from a place at a picture, and where it is at another. */
   tools?: { kind: number; f0: number; f1: number; a: V3; b: V3; high: number; spin: number }[];
   /** The tool caught, in her left fist from this picture to that. */
@@ -41,7 +43,7 @@ const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side
   'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', ...Object.keys(MORE)] as string[];
 
 /** (an ankle lifted as the heel comes up `deg` over the ball of the foot) */
-const toes = (deg: number): number => B.ball * Math.sin(deg * D) + B.ankle * (Math.cos(deg * D) - 1);
+export const toes = (deg: number): number => B.ball * Math.sin(deg * D) + B.ankle * (Math.cos(deg * D) - 1);
 /** The keys made into one flowing way (no key a stop, no swing past a key), her hands told on her chest's own measure. */
 function flow(keys: { f: number; p: P }[], round = false, steps = true): Key3[] {
   const whole = keys.map(({ p }) => {
@@ -86,27 +88,27 @@ function flow(keys: { f: number; p: P }[], round = false, steps = true): Key3[] 
   }
   return out;
 }
-const at = (f: number, ...p: P[]): { f: number; p: P } => ({ f, p: Object.assign({}, ...p) as P });
-const move = (name: string, keys: { f: number; p: P }[], more: Partial<Move> = {}): Move => ({ name, n: keys[keys.length - 1].f + (more.round ? 0 : 1), ...more, keys: flow(keys, more.round, !/^(roll|fall|big_go|big_walk.*)$/.test(name)) });
+export const at = (f: number, ...p: P[]): { f: number; p: P } => ({ f, p: Object.assign({}, ...p) as P });
+export const move = (name: string, keys: { f: number; p: P }[], more: Partial<Move> = {}): Move => ({ name, n: keys[keys.length - 1].f + (more.round ? 0 : 1), ...more, keys: flow(keys, more.round, !/^(roll|fall|big_go|big_walk.*)$/.test(name)) });
 
 // THE FORWARD RULE (the owner, 24 Dec 2026; docs/audit/2026-12-23/HELPERS.md 27; measured by tools/tinkerer_fore_check.ts): her wrench hand stays before her
 // hip or her chest and her wrench's head points where she faces; it is never flung out behind her or to her side against a throw, as it was.
 const ahead = (az: number): number => { const a = ((az % 360) + 540) % 360 - 180; return Math.abs(a) > 90 ? FORE.az : Math.max(-22, Math.min(22, a)); };
 /** A hand from its own shoulder by the way SHE faces (forward, to her left, up), its elbow's swing. */
-const L = (x: number, y: number, z: number, e = 0): P => ({ lhIn: 1, lhx: x, lhy: y, lhz: z, le: e });
+export const L = (x: number, y: number, z: number, e = 0): P => ({ lhIn: 1, lhx: x, lhy: y, lhz: z, le: e });
 /** Her wrench hand, kept before her: no further back than her hip, no further out than her shoulder; `RF`: as it is told (she is flung). */
 const RF = (x: number, y: number, z: number, e = 0): P => ({ rhIn: 1, rhx: x, rhy: y, rhz: z, re: e });
-const R = (x: number, y: number, z: number, _e = 0): P => RF(Math.max(8, x), Math.max(-1.5, Math.min(1, y)), Math.min(-6, z), 65);
+export const R = (x: number, y: number, z: number, _e = 0): P => RF(Math.max(8, x), Math.max(-1.5, Math.min(1, y)), Math.min(-6, z), 65);
 /** The same on her chest's own measure. */
 const LC = (x: number, y: number, z: number, e = 0): P => ({ lhIn: 0, lhx: x, lhy: y, lhz: z, le: e });
 const RCF = (x: number, y: number, z: number, e = 0): P => ({ rhIn: 0, rhx: x, rhy: y, rhz: z, re: e });
-const RC = (x: number, y: number, z: number, _e = 0): P => RCF(Math.max(7, x), Math.max(-0.5, Math.min(1, y)), Math.min(-8.5, z), 12);
+export const RC = (x: number, y: number, z: number, _e = 0): P => RCF(Math.max(7, x), Math.max(-0.5, Math.min(1, y)), Math.min(-8.5, z), 12);
 /** Her wrench's way from her fist (`WF`: as it is told). */
 const WF = (az: number, el: number): P => ({ az, el, wc: 0, over: 0 });
-const W = (az: number, el: number): P => WF(ahead(az), Math.max(8, Math.min(62, el)));
+export const W = (az: number, el: number): P => WF(ahead(az), Math.max(8, Math.min(62, el)));
 const WC = (az: number, el: number): P => ({ az, el, wc: 1, over: 0 });
-const FL = (x: number, y: number, z = 0, heel = 0, turn = 20, knee = 18): P => ({ lfx: x, lfy: y, lfz: z + (heel > 0 ? toes(heel) : 0), lfp: heel, lft: turn, lk: knee });
-const BR = (x: number, y: number, z = 0, heel = 0, turn = -20, knee = -18): P => ({ rfx: x, rfy: y, rfz: z + (heel > 0 ? toes(heel) : 0), rfp: heel, rft: turn, rk: knee });
+export const FL = (x: number, y: number, z = 0, heel = 0, turn = 20, knee = 18): P => ({ lfx: x, lfy: y, lfz: z + (heel > 0 ? toes(heel) : 0), lfp: heel, lft: turn, lk: knee });
+export const BR = (x: number, y: number, z = 0, heel = 0, turn = -20, knee = -18): P => ({ rfx: x, rfy: y, rfz: z + (heel > 0 ? toes(heel) : 0), rfp: heel, rft: turn, rk: knee });
 
 // ---------------------------------------------------------------------------------------------
 // THE TAP: a vial, three ways. Her wrench stays before her hip, its head forward.
