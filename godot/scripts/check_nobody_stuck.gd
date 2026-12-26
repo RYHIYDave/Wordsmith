@@ -9,6 +9,10 @@ extends RefCounted
 
 const FP := preload("res://scripts/free_place.gd")
 const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
+const WA := preload("res://scripts/act1/warden_anew.gd")
+const Gate := preload("res://scripts/act1/warden_gate.gd")
+const Hall := preload("res://scripts/act1/warden2_hall.gd")
+const Iso := preload("res://scripts/iso.gd")
 const FLY := ["bat", "vulture", "moth", "swan"]
 
 var M
@@ -16,6 +20,7 @@ var h
 var mgr
 var rng := RandomNumberGenerator.new()
 var sum := {}
+var dir := ""
 
 
 func _count(what: String, ok: bool, where := "") -> void:
@@ -27,8 +32,9 @@ func _count(what: String, ok: bool, where := "") -> void:
 		sum[what][2].append(where)
 
 
-func run(main, hero, _dir: String) -> void:
+func run(main, hero, d: String) -> void:
 	M = main
+	dir = d
 	h = hero
 	h.unhurt = true
 	rng.seed = 5
@@ -96,6 +102,10 @@ func _go(ones: Array, secs: float, what: String) -> void:
 
 
 func _floor(f: int) -> void:
+	# (`--look=5,20`: those ward beds, one of the crowd out of each, eight pictures: tools/physician_rises_strip.py reads them)
+	if f == 14 and M._arg("look") != "":
+		await _look()
+		return
 	# (`--beds=1`: floor 14's ward beds alone)
 	if f == 14 and M._arg("beds") == "1":
 		for m in mgr.list.duplicate():
@@ -226,6 +236,8 @@ func _floor(f: int) -> void:
 		await _beds()
 	if f == 18:
 		_mirrors()
+	if f == 1:
+		await _cells()
 	_rifts()
 	_tell(f)
 
@@ -247,6 +259,12 @@ func _shut_in(who: Array, places: Array) -> void:
 					open.append(c + d)
 		var mine: Array = left.filter(func(m): return tiles.has(Vector2i(floori(m.world.x), floori(m.world.y))))
 		left = left.filter(func(m): return not m in mine)
+		# (a room behind a door he opens with a word, shut: they sleep there till he does)
+		if mgr.map.doors.any(func(d): return str(d["kind"]) == "worddoor" and int(d["open"]) == 0 and tiles.keys().any(func(c): return Vector2(c.x + 0.5, c.y + 0.5).distance_to(Vector2(d["middle"]["x"], d["middle"]["y"])) < 1.7)):
+			for m in mine:
+				_count("laid behind a shut word door, asleep on free floor", mgr.map.fits(m.world.x, m.world.y, 0.25) and m.state == "sleep")
+				_away(m)
+			continue
 		# (he goes round it on the open floor outside, to every side of it, three seconds at each place: before its door at one of them)
 		var round: Array = []
 		for c in tiles:
@@ -273,17 +291,71 @@ func _shut_in(who: Array, places: Array) -> void:
 			_away(m)
 
 
+func _look() -> void:
+	var H = mgr.horde
+	var c: Dictionary = H.crowds[0]
+	for q in H.crowds:
+		q["state"] = "over"
+	for z in mgr.list.duplicate():
+		_away(z)
+	if M.sight != null:
+		M.sight.see_all()
+	if M._touch != null:
+		M._touch.set_process(false)
+	for n in M._arg("look").split(",", false):
+		var b: Dictionary = mgr.beds[int(n)]
+		var p := Vector2(float(b["x"]), float(b["y"]))
+		var f := Vector2(float(b["fx"]), float(b["fy"]))
+		_hero_at(M._free_near(p + f * 3.0 + Vector2(absf(f.y), absf(f.x)) * 3.4))
+		await M._wait(1.2)
+		var s: Dictionary = H.out_of_bed(b)
+		if s.is_empty():
+			print("PAGE no way out of bed %s" % n)
+			continue
+		var o = null
+		var t := -0.4
+		var k := 0
+		var at := [-0.1, 0.1, 0.24, 0.4, 0.58, 0.8, 1.04, 1.8]
+		while k < 8:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			h.life = h.max_life
+			if o == null and t >= 0.0:
+				o = H.one(c["kind"], s["from"], c, s)
+				H._breaks(s)
+			while k < 8 and t >= float(at[k]):
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				M.get_viewport().get_texture().get_image().save_png("%s/bed%s_%d.png" % [dir, n, k])
+				var on: Vector2 = M.get_viewport().get_canvas_transform() * Iso.to_screen(s["bed"].x, s["bed"].y)
+				print("PAGE bed%s_%d bed %d %d" % [n, k, on.x, on.y])
+				k += 1
+		_away(o)
+
+
 ## Every ward bed of floor 14: one of the crowd out of it, he before it and he anywhere near.
 func _beds() -> void:
 	var H = mgr.horde
 	if H == null or H.crowds.is_empty():
 		return
 	var c: Dictionary = H.crowds[0]
+	# (it alone: with the rest of its crowd about him its place may be in a ring so far out that it waits beside its bed)
+	for q in H.crowds:
+		q["state"] = "over"
 	for round in 2:
 		for b in mgr.beds:
 			var p := Vector2(float(b["x"]), float(b["y"]))
 			var f := Vector2(float(b["fx"]), float(b["fy"]))
 			_hero_at(M._free_near(p + (f * 5.0 if round == 0 else Vector2.from_angle(rng.randf() * TAU) * 6.0)))
+			if round == 0:
+				# (on the bed's own side of any wall)
+				for k in [5.0, 4.0, 3.0, 2.0]:
+					if FP.reached(mgr, p + f * 0.6) or FP.reached(mgr, p - f * 1.6):
+						break
+					for e in [1.6, -1.6, 2.6, -2.6]:
+						_hero_at(M._free_near(p + f * k + Vector2(absf(f.y), absf(f.x)) * e))
+						if FP.reached(mgr, p + f * 0.6) or FP.reached(mgr, p - f * 1.6):
+							break
 			var where: String = ["he before it", "he anywhere near"][round]
 			var s: Dictionary = H.out_of_bed(b)
 			if s.is_empty():
@@ -291,6 +363,8 @@ func _beds() -> void:
 				_count("ward beds, %s: a way out of them" % where, not FP.reached(mgr, p + f * 0.6), "%.1f, %.1f" % [p.x, p.y])
 				continue
 			_count("ward beds, %s: a way out of them" % where, FP.good(mgr, s["out"], 0.3), "%.1f, %.1f" % [p.x, p.y])
+			for z in mgr.list.duplicate():
+				_away(z)
 			var o = H.one(c["kind"], s["from"], c, s)
 			var far := 0.0
 			var t := 0.0
@@ -323,6 +397,49 @@ func _mirrors() -> void:
 			var g: Array = GQ.pier_glass(F, i)
 			var p: Vector2 = g[0] + g[1] * float(load("res://scripts/act3/reflection.gd").STEP["out"])
 			_count("the Glass Queen's pier glasses", mgr.map.fits(p.x, p.y, 0.3) and FP._wide(mgr, p), "%.1f, %.1f" % [p.x, p.y])
+
+
+## The Warden's cells (act1/warden_anew.gd `_let_out`): the floor before more and more of them blocked, from none to all: how many of his four come, each on free floor.
+func _cells() -> void:
+	var room := {}
+	for q in M.map.rooms:
+		if q.get("kind", "") == "boss":
+			room = q
+	var mid := Vector2(float(room["x"]) + float(room["w"]) / 2.0, float(room["y"]) + float(room["h"]) / 2.0)
+	_hero_at(M._free_near(mid + Vector2(2, 2)))
+	var kinds: Array = mgr._plain.keys()
+	var him = mgr.call_up(kinds[0], M._free_near(mid - Vector2(3, 0)), 900, Vector2(1, 0))
+	him.set_process(false)
+	var g = Gate.new()
+	g.room = Rect2(float(room["x"]), float(room["y"]), float(room["w"]), float(room["h"]))
+	var walk: PackedByteArray = PackedByteArray(mgr.map.walk) if not mgr.map.walk is PackedByteArray else mgr.map.walk.duplicate()
+	var doors: Array = Hall.lay(mgr).get("doors", []).duplicate()
+	var by: Vector2 = (h.world + him.world) / 2.0
+	doors.sort_custom(func(a, b): return Iso.to_world(a.position).distance_to(by) < Iso.to_world(b.position).distance_to(by))
+	for blocked in range(0, doors.size() + 1):
+		# (a block of stone before each of the nearest `blocked`, five tiles deep)
+		for i in walk.size():
+			mgr.map.walk[i] = walk[i]
+		for d in doors.slice(0, blocked):
+			var out: Vector2 = WA.out_of(d)
+			var sill: Vector2 = Iso.to_world(d.position) + out * 0.5
+			for k in range(0, 9):
+				for s in [-0.7, 0.0, 0.7]:
+					var p: Vector2 = sill + out * (0.4 + 0.5 * k) + out.orthogonal() * s
+					mgr.map.walk[floori(p.y) * int(mgr.map.w) + floori(p.x)] = 0
+		mgr._make_flow()
+		var rules = WA.new()
+		rules._let_out(him, h, g)
+		for q in rules.dead:
+			_count("the Warden's prisoners, on free floor before a cell", FP.good(mgr, q.h2.to_at if q.h2.to_at != Vector2.ZERO else q.world, 0.3), "%d of %d cells blocked: %.1f, %.1f" % [blocked, doors.size(), q.world.x, q.world.y])
+		print("NOBODY floor 1, his cells: %d of %d blocked, %d come" % [blocked, doors.size(), rules.dead.size()])
+		for q in rules.dead:
+			_away(q)
+	for i in walk.size():
+		mgr.map.walk[i] = walk[i]
+	mgr._make_flow()
+	_away(him)
+	g.free()
 
 
 ## The strongholds' waves: where each of them comes up out of its rift, he in the middle of the hall.

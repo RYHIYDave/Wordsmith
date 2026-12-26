@@ -33,8 +33,11 @@ var goes_round := 1.0
 var way_in := {}
 var _in_all := 0.0
 const UP_RATE := 2.3
+const Patient := preload("res://scripts/act2/patient.gd")
 const FreePlace2 := preload("res://scripts/free_place.gd")
 var _quick := 1.0
+## (how far its picture is let down, picture pixels: in a bed painted lower: act2/patient.gd LOWER)
+var low := 0.0
 var _tile := -1
 var runs := 0.0
 ## (its picture as last drawn: list, number, side)
@@ -70,7 +73,7 @@ func _put(up: float) -> void:
 
 
 func _set_place() -> void:
-	_put(_lift + 2.0 * pop + _air())
+	_put(_lift + 2.0 * pop - low + _air())
 
 
 ## (a flier's height, picture pixels: lower as it strikes)
@@ -319,6 +322,7 @@ func _come_in(dt: float) -> void:
 	var b: Vector2 = way_in.get("out", world)
 	if how == "beds" and _list == "rise":
 		# (his feet on the floor, then up and off the bed: act2/patient.gd RISE; over its iron, not behind it, till then)
+		low = Patient.lower(mgr) * (1.0 - clampf((k * 2.3 - 0.7) / 0.62, 0.0, 1.0))
 		k = clampf((k * 2.3 - 1.32) / 0.64, 0.0, 1.0)
 		_sprite.z_index = 1 if k < 0.3 else 0
 	world = a.lerp(b, k)
@@ -509,6 +513,8 @@ func _think(hero) -> void:
 			_good = world
 		else:
 			vel = back * 5.0
+			# (and not at the same edge again: a while by the floor's ways, which go by the middles of its tiles)
+			_held_up = 0.7
 	if not mgr.map.height.is_empty():
 		_behind()
 
