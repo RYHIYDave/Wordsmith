@@ -101,8 +101,8 @@ directs and playtests, and Claude writes and tests everything.
   bakers and data tools that make the game's pictures and tables, and the old rules as a reference. Nothing is released from them.
 - To run it: `godot --headless --path godot --import` once, then `timeout 900 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --
   --only=<check> --shots=<absolute folder> --phone=1266x585 --touch=1`. The checks are `godot/scripts/check_*.gd`.
-- NEW LOOKS AND WAYS OF PLAYING COME BEHIND A SWITCH THAT IS OFF. The owner tries them on the game's own test page (PAUSE, five taps on the word Paused, NEW
-  THINGS); they go on for players only on his yes.
+- NEW LOOKS AND WAYS OF PLAYING COME IN ON THE OWNER'S YES, after he has seen their picture or film. Until then they stay on their branch, or in the code behind a switch that
+  is off. What is in is on for everybody (since 26 Dec 2026): no hidden page of switches, and the old thing leaves the build with it.
 - THE RELEASE: one commit on `main` made from the joining's tree, without docs and films; then the iPhone and Android workflows by hand, Windows by itself
   (`docs/handoff.md`, section 2).
 - THE UNIT SUITE IS RUN ONCE, NOT AGAIN. His words, 6 Nov 2026, 18:21: “This always happens and you

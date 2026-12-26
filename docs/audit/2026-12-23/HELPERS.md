@@ -5,7 +5,7 @@ One helper, one job, one branch. This page was made new on 26 December 2026 out 
 numbers in brackets below are its sections). Where two things differ, this is the order:
 
 1. **What the owner has said yes to.** If a rule, a brief or an order would change a picture he has said yes to, leave the picture and say so.
-2. His rulebooks: docs/gameplay/RULEBOOK.md, docs/art/RULEBOOK.md, docs/art/ATTACK_STANDARD.md. You follow them, you never change them.
+2. His rulebooks: docs/gameplay/RULEBOOK.md and docs/art/RULEBOOK.md (as they stand on claude/happy-shannon-jfjx0w: nineteen and twenty new rules since 26 December, right after the Pillars, read them first), docs/art/ATTACK_STANDARD.md. You follow them, you never change them.
 3. Your brief. 4. This page. 5. The long page.
 
 ## 1. The game, and how you work
@@ -18,6 +18,7 @@ numbers in brackets below are its sections). Where two things differ, this is th
 - Push to your own branch only, and often: the machine can be taken away at any time. Code in commits of its own; pictures and films in others (films never go into the
   release). Never commit `package-lock.json`, `node_modules`, a stray `.uid`.
 - ANYTHING NEW IS BEHIND A SWITCH THAT IS OFF (`static var NAME := false`, read as `--name=1` in main.gd beside the others). Off, the game is as before.
+  With the owner's yes it goes in for everybody, without a switch in the menus, and THE OLD THING LEAVES THE BUILD WITH IT: its sheets, sounds, lists (tools/waiting_files.py, the export filters).
 - One version of anything, unless the brief asks for more. The same thing failing twice: push what there is and say so, no third try of the same kind.
 - If the brief is wrong about the code, say so with file and line, and do what it means. A doubt of yours belongs in the report: helpers have been right against briefs.
 - A STEP ENDS WITH A PUSH AND YOUR TURN ENDED. The report is the message of the last commit, ten lines or more, its first line as the brief says: what each picture shows;
@@ -57,6 +58,10 @@ Running it:
 8. "UPDATED" MEANS A NEW DRAWING, never new colours on the old one: put the flat outlines side by side, if they are the same it is a repaint. Size, age and what he once chose about a face stay.
 9. No modern hardware. No books, pages, letters, library. Original designs only.
 
+10. WHAT STANDS ON THE GROUND SITS IN IT: a dark contact line, the same shade every other thing there throws, cracks out from under it if it is heavy. No block floats (“the blocks kinda float which is weird”).
+11. ONE STUFF LOOKS THE SAME FROM EVERY SIDE: its light glides as it turns; it never jumps from white to black.
+12. Things that differ only in how they look need a reason, or it is kept simple.
+
 ## 4. Heroes: one family by the brush [24 to 27, 46]
 
 - Large calm planes, each stuff in three to five clear tones a good step apart, where one form lies over another a darker tone of its own stuff, not a black line. No specks, stripes, thin strokes, filigree. COUNT IT with
@@ -89,6 +94,11 @@ Running it:
 - WHAT FIGHTS FOR A HERO is never painted worse than the enemy's thing of the same kind: lay the two side by side at one scale before you push.
 - WHO STANDS GUARD STANDS TALL: back straight, shoulders broader than hips, feet a hip's width apart, weight on one leg; no crouch, no pressed-together legs (a mannequin), no arm stretched out like a pointer. His weapon is at
   first sight another stuff than he is: steel in a bone hand, never a rib. Nothing looks stuck on him: a garment hangs from both shoulders and is the same garment from behind; a cloth round a skeleton's hips is no closed tube (shorts).
+
+- WHOEVER FALLS LIES FLAT: head, hip, knees and feet on the ground, a soft shade under all of him, never behind or over his own weapon. Several fallen lie in several painted poses.
+- EVERY ENEMY CAN BE REACHED by a hero with a sword: nobody attacks from a wall or a tree without coming down.
+- LITTLE RED LIFE BARS over every enemy from the first hit until he is dead; a film of a level played shows them.
+- A MONSTER MOVES IN REAL PAINTED PICTURES like the others. An old one among new ones is thought up anew; new colours are not enough.
 
 ## 6. A boss's look [9 to 13, 20, 30, 43]
 
@@ -126,6 +136,11 @@ with a clever answer: bait it, use it against him, get behind it). [13]
 - WHAT FLIES MUST LOOK LIKE FLYING: no furrow, no dust, no trail on the ground under it; its shade runs apart from it, smaller and softer the higher it is. (A chain swung round his head was read as sliding on the ground.)
 - He carries ONE chain, ONE weapon: not bound to two posts and an anchor at once. He dies where he is killed.
 
+- A SLAM HAS WEIGHT: it hangs a moment at the top, the whole body hauls it down, it buries itself, the ground really breaks and stays broken (“Put some weight in his swing, and some smash into the ground.”).
+- FOG AND DARK ROLL IN AND ARE TORN AWAY, a second and more each; never just on or off.
+- THE LAST PART OF A BOSS DIES LIKE A LIVING THING: it makes one last try at the hero; it does not stand forgotten and tip over.
+- A build driven to its end may be as wild as that makes it.
+
 ## 8. The signs of his blows [41, 44]
 
 No red fields in the new boss fights (ordinary monsters keep theirs). A SIGN IS SOMETHING THAT HAPPENS IN THE ROOM, NOT A SHAPE DRAWN ON THE FLOOR: boards bend up, ink beads out of the stone, window light swings across, rain stands still, grass goes over.
@@ -148,6 +163,12 @@ Start close on what he does, then pull back; the hero small in the same picture.
 - The way: drawn as a map first; wide places, few narrow ones; one is led by something one sees (a chain, footprints), not by an arrow; five chests or so off the way; five to eight minutes; one boss, no miniboss, no quest. Harder toward the hall, quiet before it.
 - A stair climbs, step over step. Water is one long low front with the sky in it. A forest, a sea from afar: shapes of three sizes, light on some. Walls have their corners. Nobody and nothing stands in a wall.
 - Everything on it is painted like it: chests, traps, waypoint, doors, torches, signs. With the new place on, traps and waypoint must still be made. Solid tiles: tools/solid_places.ts, solid_place.gd; pictures in the floor's own inks.
+
+## 10b. Pages, trees, menus
+
+- A PAGE OF CHOICES (a talent tree above all) says at one glance WHERE ONE BEGINS and WHAT ONE CAN TAKE NEXT: START beside its first talents with a bright double rim, what can be
+  taken in full colour, what cannot yet about 70 of 100 as light; the shape of the whole stays readable from the first moment. Names stand always at the same place, at the far end of their
+  branch, in one size, each branch in its own colour. A tree is only vaguely shaped like its hero, never a drawn picture of a thing; no shield in the Warrior's.
 
 ## 11. Fire, water, fog, dust, cracks [47, 48]
 
@@ -204,6 +225,10 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | skull dome over half the head on a tall body | a balloon | | breath out of round puffs | popcorn, a cartoon's cloud |
 | a fallen body with one leg up, no shade under it | a doll somebody dropped | | body behind the thing that killed it | hung over it, impaled |
 | light as large smooth blobs in four flat tones | a plug-hole in a cartoon | | a round sign that grows with a straight dark cut | a slice of cake |
+| a crowd of grey woolly wolves | a flock of sheep | | a crawling thing, head on a short stump, stub legs | a crawfish |
+| rows of black drops with red rims as a sign | beads, a necklace | | a cut-off hand, stiff, tips over whole and pink | a rubber glove |
+| a wooden bar, cream on one side, black on the other | a cork | | a coloured haze with a small badge about a boss | a fault of the picture |
+| two smooth coloured bands as a trail | a rainbow | | a curved line under a round shape | a smile |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin
 
