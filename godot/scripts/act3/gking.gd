@@ -375,11 +375,18 @@ func _make_way(S, m, t: float) -> void:
 	S.stones("make way", {"kind": Signs.BOX, "at": o, "way": f, "size": [0.0, long, half, half], "from": o, "run": [0.0, long], "aside": 0.9, "since": back, "till": front}, clampf(t / warn_, 0.0, 1.0),
 		{"sink": 2.0, "hop": 2.0, "tilt": 9.0, "open": 0.08, "beat": 19.0, "warm": 1.25, "dust": 150.0 if back < long else 0.0, "bow": Vector4(half, front, back, 1.0)})
 	# (each banner as the row beneath it bows)
-	for i in Signs.BANNERS.size():
-		var w := Vector2(float(Signs.BANNERS[i][0]) + 4.0, float(Signs.BANNERS[i][1]))
+	var hall = m.mgr.main.prison_anew if m.mgr.main != null else null
+	var own: bool = hall != null and hall.has_method("sway") and hall.by_the_sea()
+	var hung: Array = hall.HANGINGS if own else Signs.BANNERS
+	for i in hung.size():
+		var w := Vector2(float(hung[i][0]) + 4.0, float(hung[i][1]))
 		if not act["seen"].has(i) and front >= clampf((w - o).dot(f), 0.0, long):
 			act["seen"][i] = true
-			S.swing(i, 1.0 if f.y > -0.1 else -1.0, 0.75 * clampf(1.25 - absf((w - o).cross(f)) / 26.0, 0.4, 1.0))
+			var hard := 0.75 * clampf(1.25 - absf((w - o).cross(f)) / 26.0, 0.4, 1.0)
+			if own:
+				hall.sway(i, 1.0 if f.y > -0.1 else -1.0, hard)
+			else:
+				S.swing(i, 1.0 if f.y > -0.1 else -1.0, hard)
 
 
 ## The crown as it throws its shade: how far it has turned (gk_anew_marks.gd: fifteen degrees a picture, six a second), its band, and of its eight points the four with crosses longer.
@@ -416,7 +423,7 @@ func _crown_shade(S, p: Dictionary, _m) -> void:
 
 
 ## (which way his hall's light throws a shade: down from the throne's windows)
-const THROWN := Vector2(-0.31, 0.95)
+static var THROWN := Vector2(-0.31, 0.95)
 
 
 func _streams(S, m, o: Vector2, f: Vector2, at: Vector2, on_: float) -> void:

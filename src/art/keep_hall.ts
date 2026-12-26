@@ -15,7 +15,7 @@ const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 export const HALL = { x: 44, y: 20, w: 19, h: 21 };
 /** The wall behind the aisle; how high the two far walls stand; how high the aisles lie; the gallery's boards. */
-const BACK = 40, TOP = 7.7, STEP = 0.36, LOFT = 1.15;
+const BACK = 40, HIGH = 7.7, STEP = 0.36, LOFT = 1.15;
 /** The columns along the aisle; what stands for them along the sea. */
 const ROW = [22.1, 26.0, 29.9, 33.8, 37.7], AISLE = 43.62;
 export const atColumn = (x: number, y: number): boolean => x > 42.9 && ROW.some((c) => ab(y - c) < 0.72);
@@ -97,15 +97,17 @@ export function course(u: number, z: number, left: boolean): number {
   const ch = 0.3, c = Math.floor(z / ch), len = 0.7 + 0.36 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q), fu = (q - b) * len, fv = z - c * ch, s = h2(b, c, 13);
   return (s < 0.07 ? -0.45 : s > 0.93 ? 0.45 : (s - 0.5) * 0.22) + (mn(fu, len - fu, fv, ch - fv) < 0.016 ? -0.85 : ch - fv < 0.045 ? 0.4 : (left ? fu : len - fu) < 0.04 ? 0.25 : 0);
 }
-type Door = { c: number; r: number; top: number };
-function farWall(face: 'x' | 'y', p: number, a: number, b: number, tag: number, wins: Win[], doors: Door[]): void {
+export type Door = { c: number; r: number; top: number };
+/** A far wall that is a thing of its own, a stretch a piece; `how`: its height, how it is faced (else courses over a foot of marble), what else is cut out of it, how thick it is. */
+export function farWall(face: 'x' | 'y', p: number, a: number, b: number, tag: number, wins: Win[], doors: Door[], how: { top?: number; deep?: number; face?: A.Paint; bare?: boolean; cut?: (u: number, z: number) => number } = {}): void {
+  const TOP = how.top ?? HIGH, deep = (how.deep ?? 0.98) / 2 + 0.02;
   const T = A.onFace(face, p), cuts = wins.map(cutOf), of = (u0: number, u1: number): ((u: number, z: number) => number)[] => cuts.filter((_, i) => wins[i].c + wins[i].r > u0 - 1 && wins[i].c - wins[i].r < u1 + 1);
   const door = (u: number, z: number): number => { let e = 9; for (const d of doors) e = mn(e, lancet(u - d.c, z, d.r, -1, d.top)); return e; };
   for (let u0 = a; u0 < b; u0++) {
     const near = of(u0, u0 + 1), u1 = mn(b, u0 + 1), B = (w0: number, z0: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1), D = p + u0 + 0.5;
-    A.add({ f: T((u, w, z) => { let e = mx(ab(w + 0.47) - 0.51, z - TOP, u0 - u, u - u1, -door(u, z)); for (const f of near) e = mx(e, -f(u, z)); return e * 0.9; }), m: ASHLAR, stand: true, tag, d: D - 0.6, box: B(-1, 0, 0.05, TOP),
-      paint: (x, y, z, nx, ny, nz) => { if (nz > 0.7) { const e = face === 'y' ? y - p : x - p; S.v = e > -0.13 || e < -0.82 ? 0.5 : -0.5 + (noise(x * 3, y * 3, 66) - 0.5) * 0.8; return; } S.v = course(face === 'y' ? x : y, z, face === 'y') + (z > 1.2 ? 0.1 : 0); void nx; void ny; } });
-    if (doors.some((d) => u0 + 1 > d.c - d.r - 0.3 && u0 < d.c + d.r + 0.3)) continue;
+    A.add({ f: T((u, w, z) => { let e = mx(ab(w + deep - 0.04) - deep, z - TOP, u0 - u, u - u1, -door(u, z)); for (const f of near) e = mx(e, -f(u, z)); if (how.cut) e = mx(e, -how.cut(u, z)); return e * 0.9; }), m: ASHLAR, stand: true, tag, d: D - 0.6, box: B(-1, 0, 0.05, TOP),
+      paint: (x, y, z, nx, ny, nz) => { if (nz > 0.7) { const e = face === 'y' ? y - p : x - p; S.v = e > -0.13 || e < -0.82 ? 0.5 : -0.5 + (noise(x * 3, y * 3, 66) - 0.5) * 0.8; return; } S.v = course(face === 'y' ? x : y, z, face === 'y') + (z > 1.2 ? 0.1 : 0); if (how.face && (face === 'y' ? ny : nx) > 0.6) how.face(x, y, z, nx, ny, nz); } });
+    if (how.bare || doors.some((d) => u0 + 1 > d.c - d.r - 0.3 && u0 < d.c + d.r + 0.3)) continue;
     // THE FOOT OF THE WALL in white and green marble, framed, with a moulding over it
     A.add({ f: T((u, w, z) => mn(mx(ab(u - u0 - 0.5) - 0.5, w - 0.085, -w - 0.1, z - 1.12), mx(ab(u - u0 - 0.5) - 0.5, w - 0.13, -w - 0.1, z - 0.2), mx(ab(u - u0 - 0.5) - 0.5, w - 0.14 + ab(z - 1.17) * 0.6, -w - 0.1, ab(z - 1.17) - 0.07))), m: LINEN, stand: true, tag, d: D - 0.5, box: B(-0.1, 0, 0.15, 1.26),
       paint: (x, y, z) => { const u = (face === 'y' ? x : y) - u0; S.v = -0.55; if (z > 0.3 && z < 1.02 && u > 0.09 && u < 0.91) { const e = mn(z - 0.3, 1.02 - z, u - 0.09, 0.91 - u); S.m = e < 0.05 ? GOLD : GREEN; S.v = e < 0.05 ? 0.2 : (noise(u * 5 + z * 9, u0 * 3 + z * 4, 67) - 0.5) * 1.1 + 0.5; } } });
@@ -317,5 +319,5 @@ export function layHall(): void {
   A.add({ f: (x, y, z) => mn(chain(x, y, z, [cr.x, cr.y, cr.z + 0.95], [cr.x, cr.y, 8.6], 0.045), Math.hypot(x - cr.x, y - cr.y, z - cr.z - 0.95) - 0.07), m: IRON, stand: true, clear: true, d: dc + 0.06, box: [cr.x - 0.1, cr.y - 0.1, cr.z + 0.85, cr.x + 0.1, cr.y + 0.1, 8.6], paint: () => { S.v = 1; } });
   A.lamp(cr.x, cr.y, cr.z - 0.3, 6.4, 1.05, { dark: true, fall: 4 });
   kingsEnd(); feast(); rail(); gallery();
-  void HONEY; void noise;
+  void HONEY;
 }

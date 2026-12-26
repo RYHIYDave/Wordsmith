@@ -12,7 +12,7 @@ import type { Step } from './keep_things';
 import { knight, POSES } from './keep_vigil';
 import { aisleAt, atColumn, hallFloor, layHall, loftFloor } from './keep_hall';
 import { noWindows, stained } from './keep_glass';
-import { layRooms, openSky, roomFloor, taken, wallFace, wallHead } from './keep_rooms';
+import { GOES, chamberFloor, ivy, layRooms, openSky, roomFloor, taken, wallFace, wallHead } from './keep_rooms';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -121,6 +121,10 @@ function plan(): Layout {
   // (no little stumps of high wall by themselves: what is not five tiles together is as low as the rest)
   const seen = new Uint8Array(n);
   for (let c0 = 0; c0 < n; c0++) if (rise[c0] > 1.5 && !seen[c0]) { const all = [c0]; seen[c0] = 1; for (let k = 0; k < all.length; k++) for (const o of [1, -1, w, -w]) { const c = all[k] + o; if (c >= 0 && c < n && rise[c] > 1.5 && !seen[c]) (seen[c] = 1), all.push(c); } if (all.length < 6) for (const c of all) rise[c] = 1.5; }
+  // (no pits in the thick of the walls: what the open does not reach is wall)
+  const free0 = new Uint8Array(n), go = [0]; free0[0] = 1;
+  for (let k = 0; k < go.length; k++) for (const o of [1, -1, w, -w]) { const c = go[k] + o; if (c < 0 || c >= n || free0[c] || tiles[c] !== 0 || ab((c % w) - (go[k] % w)) > 1) continue; free0[c] = 1; go.push(c); }
+  for (let c = 0; c < n; c++) if (tiles[c] === 0 && !free0[c]) (tiles[c] = 2), (rise[c] = 1.5);
   // (THE LAST TERRACE: no wall between it and the sea)
   for (let j = 0; j < 18; j++) for (let i = 36; i < 53; i++) { const c = at0(i, j); if (isF(i, j)) continue; const on = i >= 42 && i < 52 && j >= 5 && j < 17 && !(i >= 45 && j >= 8); if (on) (tiles[c] = 2), (ledge[c] = 1); else if (i < 52 && j < 17) (tiles[c] = 0), (rise[c] = 0), (merlon[c] = 0); }
   // (THE THRONE HALL's own two far walls stand on these: keep_hall.ts)
@@ -159,8 +163,7 @@ let traps: number[][] = [];
 function floorSkin(px: number, py: number, i: number, j: number): void {
   const z = zoneAt(i, j);
   if (z === ZONE.Chamber) {
-    const c = Math.floor(py / 0.2), fv = py / 0.2 - c, len = 1.7, q = px / len + h2(c, 3, 9), b = Math.floor(q), fu = (q - b) * len;
-    S.m = OAK; S.v = (h2(b, c, 4) - 0.5) * 0.9 - (fv < 0.13 || fu < 0.03 ? 1.0 : fv < 0.3 ? -0.35 : 0) + (noise(px * 1.3, py * 13, 5) - 0.5) * 0.5 + 0.3;
+    chamberFloor(px, py);
   } else flags(px, py, z === ZONE.Bailey || z === ZONE.Gate ? 0.22 : 0.5, z === ZONE.Throne ? 0.7 : 1);
   if (z === ZONE.Throne) hallFloor(px, py);
   else if (z !== ZONE.Chamber) roomFloor(px, py);
@@ -191,9 +194,12 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
   if (what !== 3 && !Number.isNaN(u) && pz < -1.25 - 0.55 * noise(u * 0.7, 3, 28) - (noise(u * 3, 5, 29) > 0.6 ? 0.2 : 0)) {
     // THE ROCK the castle stands on: great broken faces, their upper edges in the light
     const q = pz * 1.15 + 0.55 * noise(u * 0.55, pz * 0.4, 30) + u * 0.22, c = Math.floor(q), len = 1.1 + 1.0 * h2(c, 31), w = u / len + h2(c, 32) + 0.25 * (noise(pz * 2, c, 33) - 0.5), b = Math.floor(w), fv = q - c, fu = w - b, s = h2(b, c, 34);
+    if (pz < -2.75 + 0.5 * noise(u * 1.4, 9, 36) + 0.25 * noise(u * 5, 3, 37)) { S.m = pz < -3 ? GREEN : MOSS; S.v = (fv > 0.86 ? 0.5 : 0) + (s - 0.5) * 0.9 - 0.2; return; }
     S.m = FLAG; S.v = (s < 0.3 ? -0.7 : s > 0.72 ? 0.75 : 0) + (fv > 0.86 ? 0.8 : fv < 0.07 ? -0.8 : 0) + (fu < 0.05 ? -0.8 : fu > 0.93 ? 0.4 : 0) + (ny > 0.5 ? 0 : 0.35);
     return;
   }
+  if (what !== 3 && !Number.isNaN(u) && pz < 1.45) { const out = A.kindAt(Math.floor(px + 0.6 * _nx), Math.floor(py + 0.6 * ny)) === 0; if (out && ivy(u, pz, 1.42, 2.6, ny > 0.5 ? 3 : 7)) return; }
+  if (what === 1 && pz < 0) S.m = ASHLAR;
   if (what !== 3 && !Number.isNaN(u)) {
     // ROUGH ASHLAR: courses ten dots high, each block's lit edge, a few of another tone
     const deep = pz < 0, ch = deep ? 0.34 : 0.27, c = Math.floor(pz / ch), len = (deep ? 0.7 : 0.58) + 0.34 * h2(c, 3, 11), q = u / len + h2(c, 5, 12), b = Math.floor(q), fu = (q - b) * len, fv = pz - c * ch, e = mn(fu, len - fu, fv, ch - fv), s = h2(b, c, 13);
@@ -208,6 +214,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
     return;
   } else v += 0.15;
   S.v = v;
+  if (what === 2 && pz > LEDGE && ab(nz) < 0.5 && openSky(px + 0.1, py + 0.1) && px > 30.5 && ivy(u, 5.2 - pz, 4.85, 4.4, ny > 0.5 ? 11 : 15)) return;
   if (what === 2 && pz > 0 && ab(nz) < 0.5) { const face = ny > 0.5 ? 'y' : 'x'; wallFace(face, Math.round(face === 'y' ? py : px), face === 'y' ? px : py, pz); }
 }
 const SKIN: Skin = {
@@ -332,5 +339,5 @@ export function layKeep(layout: Layout, told: Told, ports: { x: number; y: numbe
   movers.push({ kind: 'bird', i: 0, x: bird.x, y: bird.y, steps: birdSteps(bird.x, bird.y) });
   for (const [x, y] of [[layout.ways.way.x, layout.ways.way.y], [layout.ways.onward.x, layout.ways.onward.y]] as [number, number][]) A.add({ f: (a, b, c) => mn(mx(oct(a - x, b - y, 0.98), c - 0.07), mx(oct(a - x, b - y, 0.84), c - 0.14)), m: ASHLAR, box: [x - 1, y - 1, 0, x + 1, y + 1, 0.15] });
   A.seal();
-  return { movers, more: { kneels: kneels.map((k) => [Math.round(k.x * 100) / 100, Math.round(k.y * 100) / 100, k.hall ? 1 : 0, k.i]), rows: A.rowsNow(), suns: [SUN, HONEY, AMBER, VERT, PALE].map((m) => A.rowOf(m)), sea: A.rowOf(MIST) } };
+  return { movers, more: { kneels: kneels.map((k) => [Math.round(k.x * 100) / 100, Math.round(k.y * 100) / 100, k.hall ? 1 : 0, k.i]), rows: A.rowsNow(), suns: [SUN, HONEY, AMBER, VERT, PALE].map((m) => A.rowOf(m)), sea: A.rowOf(MIST), goes: GOES } };
 }

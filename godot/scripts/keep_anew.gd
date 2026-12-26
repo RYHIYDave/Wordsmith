@@ -126,6 +126,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		deep_near = [0.36, Vector2(-300, 210)]
 		dust = Color(1.0, 0.92, 0.7)
 		thrown = Color(0.62, 0.6, 0.66)
+	# (which way his crown's shade falls: as every other here)
+	load("res://scripts/act3/gking.gd").THROWN = Vector2(0.43, 0.9) if by_the_sea() else Vector2(-0.31, 0.95)
 	await super(place, back, floor_layer)
 	_table = (_tones as ImageTexture).get_image()
 	for i in 256:
@@ -192,6 +194,7 @@ func _process(dt: float) -> void:
 	var away: bool = hero.world.y < 19.2 and hero.world.x < 56.0
 	if by_the_sea():
 		_walls_go(dt)
+		_sway(dt)
 		_glitter()
 	else:
 		hide_marked(away)
@@ -234,10 +237,14 @@ func _king(dt: float) -> void:
 	lamp = move_toward(lamp, low if _risen else 1.0, dt * (1.0 - low) / (SINKS if _risen else COMES))
 
 
-## THE HALL'S TWO FAR WALLS, as high as a hall is, with all that hangs on them: gone while he is in a room behind the one or the other (`3`: the King's wall, over the
-## last room; `4`: the wall behind the aisle, over the treasury), in a third of a second.
-var _far := {3: [], 4: []}
-var _there := {3: 1.0, 4: 1.0}
+## THE FAR WALLS THAT COME AND GO, as high as a room is, with all that hangs on them: each has a mark, and is gone while he stands where it would hide him (the place's own
+## list, keep_rooms.ts GOES: the mark, then from where to where, tiles), in a third of a second.
+var _far := {}
+var _there := {}
+## (the knights' hangings in the hall, one after another along the aisle's wall: where, how high its rod, how low its hem: keep_hall.ts)
+const HANGINGS := [[40.0, 27.65, 4.75, 2.15], [40.0, 29.15, 4.75, 2.15], [40.0, 35.05, 4.75, 2.15], [40.0, 36.6, 4.75, 2.15]]
+var _cloths := {}
+var _sways := {}
 
 func _materials() -> void:
 	super()
@@ -248,21 +255,55 @@ func _materials() -> void:
 
 func _piece(p: Array, on: Node2D) -> Sprite2D:
 	var s: Sprite2D = super(p, on)
-	if by_the_sea() and on == stands and p.size() > 7 and _far.has(int(p[7])):
-		_far[int(p[7])].append(s)
+	if by_the_sea() and on == stands and p.size() > 7 and int(p[7]) > 1:
+		var tag := int(p[7])
+		if not _far.has(tag):
+			_far[tag] = []
+			_there[tag] = 1.0
+		_far[tag].append(s)
+		for i in HANGINGS.size():
+			if tag == 4 and absf(float(p[6]) - float(HANGINGS[i][0]) - float(HANGINGS[i][1]) - 0.15) < 0.004:
+				if not _cloths.has(i):
+					_cloths[i] = []
+				_cloths[i].append(s)
 	return s
 
 
 func _walls_go(dt: float) -> void:
 	var at: Vector2 = hero.world
-	var want := {3: 0.0 if at.y < 19.4 and at.x < 57.0 else 1.0, 4: 0.0 if at.x < 39.0 and at.y > 32.0 and at.y < 45.0 else 1.0}
 	for k in _far:
-		if _there[k] == want[k]:
+		var want := 1.0
+		for q in head["more"]["goes"]:
+			if int(q[0]) == k and at.x > q[1] and at.x < q[3] and at.y > q[2] and at.y < q[4]:
+				want = 0.0
+		if _there[k] == want:
 			continue
-		_there[k] = move_toward(_there[k], want[k], dt * 3.2)
+		_there[k] = move_toward(_there[k], want, dt * 3.2)
 		for s in _far[k]:
 			s.modulate.a = _there[k]
 			s.visible = _there[k] > 0.0
+
+
+## One of the hall's hangings swings after somebody who goes by (act3/gking.gd): which way along its wall (1, -1), how hard.
+func sway(i: int, way: float, hard: float) -> void:
+	_sways[i] = {"t": 0.0, "way": way, "hard": hard}
+
+
+func _sway(dt: float) -> void:
+	for i in _sways.keys():
+		var q: Dictionary = _sways[i]
+		q["t"] = float(q["t"]) + dt
+		var t: float = q["t"]
+		# (thrown out after him, then to and fro, less and less)
+		var a: float = 0.0 if t > 2.6 else -float(q["way"]) * float(q["hard"]) * 0.34 * smoothstep(0.0, 0.16, t) * exp(-t * 1.35) * cos(maxf(0.0, t - 0.16) * 6.2)
+		var H: Array = HANGINGS[i]
+		for s in _cloths.get(i, []):
+			# (each strip of it hangs from its own stretch of the rod)
+			var x: float = s.offset.x + s.region_rect.size.x / 2.0
+			var rod: float = (float(H[0]) + 0.12 + float(H[0]) + 0.12 - x / 32.0) * 16.0 - float(H[2]) * ZPX
+			s.transform = Transform2D(Vector2(1, 0), Vector2(a, 1), Vector2(a * (s.position.y - rod), s.position.y))
+		if t > 2.6:
+			_sways.erase(i)
 
 
 ## THE SUN ON THE WATER: the three tones its strokes are painted in change about, one after another, four times in a second: it glitters, and nothing is drawn for it.

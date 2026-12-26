@@ -2,14 +2,14 @@
 // loggia over the water; the wall walk with the bell; the hall of his fathers; the knights' hall; the armoury and its wooden horse; the feast's kitchen; the King's chamber, her
 // portrait turned to the wall; the treasury; last the terrace from which he threw the goblet. What is set down here stands on the map's walls and terraces, never on a step of floor.
 import * as A from './solid/world';
-import { box, capsule, chain, h2, noise, oct } from './solid/shapes';
+import { capsule, chain, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
-import { lancet, windowIn } from './keep_glass';
+import { cutOf, lancet, windowIn } from './keep_glass';
 import type { Win } from './keep_glass';
-import { chair, column, course, flame, hanging, local, scaled } from './keep_hall';
+import { chair, course, farWall, hanging, local, scaled } from './keep_hall';
 import type { Device } from './keep_hall';
-import { AMBER, ASHLAR, FLAG, GOLD, GREEN, HONEY, IRON, LINEN, MOSS, OAK, PLATE, ROYAL, RUSSET, VERT, swan } from './keep_things';
+import { AMBER, ASHLAR, FLAG, GOLD, GREEN, HONEY, IRON, LINEN, MOSS, OAK, PLATE, ROYAL, RUSSET, swan } from './keep_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -24,12 +24,24 @@ const COURTS: [number, number, number, number][] = [[31, 120, 48, 135], [19, 81,
 export const openSky = (x: number, y: number): boolean => COURTS.some(([a, b, c, d]) => x > a && x < c && y > b && y < d);
 
 const boards = (px: number, py: number, wide: number, long: number, s: number): number => { const c = Math.floor(py / wide), fv = py / wide - c, q = px / long + h2(c, s, 9), b = Math.floor(q), fu = (q - b) * long; return (h2(b, c, s) - 0.5) * 0.8 - (fv < 0.12 || fu < 0.03 ? 1.0 : fv < 0.28 ? -0.35 : 0) + (noise(px * 1.3, py * 11, s) - 0.5) * 0.5; };
+/** THE CHAMBER'S BOARDS, and on them a great carpet, worn before the hearth and the bed. */
+export function chamberFloor(px: number, py: number): void {
+  S.m = OAK; S.v = boards(px, py, 0.2, 1.7, 65) + 0.35;
+  const u = px - 56.4, v = py - 60.4, e = mn(3.3 - ab(u), 2.35 - ab(v)) + (noise(px * 9, py * 9, 66) - 0.5) * 0.05;
+  if (e < 0) { if (e > -0.09 && ab(ab(u) - 3.3) < 0.1) { S.m = LINEN; S.v = ab(((py * 9) % 1) - 0.5) < 0.25 ? 0.3 : -0.8; } return; }
+  const w = noise(px * 0.8, py * 0.8, 67) * 0.7 + noise(px * 3, py * 3, 68) * 0.3;
+  if (w > 0.74) { S.v -= 0.3; return; }
+  const k = (e > 0.62 ? 0 : e > 0.52 ? 1 : e > 0.14 ? 2 : 3), a = ab(((u / 0.9 + 40.5) % 1) - 0.5) * 0.9, b = ab(((v / 0.9 + 40.5) % 1) - 0.5) * 0.9, d = a + b;
+  S.m = k === 1 || k === 3 ? GOLD : k === 2 ? ROYAL : MOSS; S.v = k === 1 || k === 3 ? 0.35 : k === 2 ? (ab(((u + v) * 2.2 + 40) % 1 - 0.5) < 0.16 ? 0.9 : 0) : 0.05;
+  if (k === 0) { if (d < 0.1) (S.m = GOLD), (S.v = 0.6); else if (d < 0.3) (S.m = LINEN), (S.v = -0.5); else if (d < 0.35) (S.m = GOLD), (S.v = 0.1); else if (a > 0.36 && b > 0.36) (S.m = GOLD), (S.v = 0.3); }
+  S.v += (w - 0.5) * 0.6 + (Math.floor(py * 32) & 1 ? 0.12 : -0.12);
+}
 /** The ground of a room, over the common paving (`S` holds that: its joints and stones as they are): false where it stays so. */
 export function roomFloor(px: number, py: number): void {
   const id = roomAt(px, py), v0 = S.v, big = (noise(Math.floor(px * 2) * 0.13, Math.floor(py * 2) * 0.13, 41) - 0.5) * 1.6;
   S.v = v0 + big * 0.7;
   if (id === 10) { S.m = OAK; S.v = boards(py, px, 0.24, 2.1, 42) + 0.35 + big * 0.5; return; }
-  if (id === 12) { const c = 0.25, i = Math.floor(px / c), j = Math.floor(py / c), e = mn(px - i * c, py - j * c, i * c + c - px, j * c + c - py); S.m = RUSSET; S.v = (h2(i, j, 47) - 0.5) * 0.6 + big * 0.4 - 0.1 - (e < 0.014 ? 0.9 : 0) + (e < 0.04 && e > 0.014 ? 0.25 : 0); return; }
+  if (id === 12) { const c = 0.25, i = Math.floor(px / c), j = Math.floor(py / c), e = mn(px - i * c, py - j * c, i * c + c - px, j * c + c - py); const k = (i & 1) + (j & 1); S.m = k === 2 ? GREEN : k === 1 ? ASHLAR : LINEN; S.v = (h2(i, j, 47) - 0.5) * 0.5 + big * 0.5 + (k === 2 ? 0.3 : k === 1 ? 0.1 : -0.75) - (e < 0.014 ? 0.8 : 0); return; }
   if (id === 6) { const h = py + 0.1 * Math.sin(px * 2.6), n = Math.floor(h / 0.5), f = h / 0.5 - n; if (n % 4 === 0) (S.m = GREEN), (S.v = v0 * 0.6 + 0.35 + (f > 0.86 ? 0.5 : 0)); else if (n % 4 === 2) (S.m = ASHLAR), (S.v = v0 + 0.15 + big * 0.5); return; }
   if (id === 11 || id === 13) { const i = Math.floor(px), j = Math.floor(py), e = mn(px - i, py - j, i + 1 - px, j + 1 - py); if (id === 11) { S.m = (i + j) & 1 ? GREEN : FLAG; S.v = v0 * 0.7 + ((i + j) & 1 ? 0.3 : 0.1); } else { S.m = OAK; S.v = ((i + j) & 1 ? boards(px, py, 0.2, 1, 48) : boards(py, px, 0.2, 1, 49)) + 0.3 + big * 0.4 - (e < 0.02 ? 0.6 : 0); } return; }
   if (id === 4) { const a = ab(px - 27), n = Math.floor(py / 2) & 1; if (a > 1.7 && a < 2.05) (S.m = GREEN), (S.v = v0 * 0.6 + 0.25); else if (a < 1.7 && n) (S.m = ASHLAR), (S.v = v0 + 0.1 + big * 0.5); return; }
@@ -54,10 +66,7 @@ function faceOf(face: 'x' | 'y', p: number, u: number, z: number): boolean {
   for (const q of paints) {
     if (q.face !== face || ab(q.p - p) > 0.3 || u < q.a || u > q.b || z < q.z0 || z > q.z1) continue;
     const du = mn(u - q.a, q.b - u), dz = mn(z - q.z0, q.z1 - z);
-    if (q.what === 'panel') {
-      const c = Math.floor(u / 0.52), fu = u - c * 0.52, r = Math.floor((z - q.z0) / 0.62), fz = z - q.z0 - r * 0.62, e = mn(fu, 0.52 - fu, fz, 0.62 - fz);
-      S.m = OAK; S.v = (e < 0.035 ? -0.9 : e < 0.075 ? 0.7 : e < 0.1 ? -0.4 : 0.35 + (ab(fu - 0.26) < 0.05 && e > 0.14 ? 0.5 : ab(fu - 0.2) < 0.02 || ab(fu - 0.32) < 0.02 ? -0.5 : 0)) + (h2(c, r, 51) - 0.5) * 0.3; return true;
-    }
+    if (q.what === 'panel') { panel(u, z, q.z0, 0.52, 0.62); return true; }
     if (q.what === 'timber') {
       const n = Math.round((q.b - q.a) / 1.35), w = (q.b - q.a) / n, c = Math.floor((u - q.a) / w), fu = u - q.a - c * w, t = (z - q.z0) / (q.z1 - q.z0), mid = ab(z - (q.z0 + q.z1) / 2) < 0.075;
       const slant = c & 1 ? ab(fu / w - t) * w * 0.85 < 0.075 : ab(1 - fu / w - t) * w * 0.85 < 0.075;
@@ -103,6 +112,17 @@ export function wallHead(px: number, py: number, solid: (i: number, j: number) =
   S.m = FLAG; S.v = r > 0.44 ? -1.0 : (h2(a, b, 63) - 0.5) * 0.9 - 0.15 + (u + w < -0.3 ? 0.4 : 0);
 }
 
+/** IVY: where it has climbed or hangs on a wall out of doors (`z` from its foot, `low` how far down it hangs from the head at `top`): sets the dot, or not. */
+export function ivy(u: number, z: number, top: number, low: number, s: number): boolean {
+  const n = noise(u * 0.32, s, 81), long = mx(0, n - 0.42) * low * 2.4 + 0.5 * noise(u * 2.3, s, 82) * (n > 0.4 ? 1 : 0), h = top - z;
+  if (h > long || h < 0) return false;
+  const i = Math.floor(u * 8.5), j = Math.floor(z * 8.5 + 0.5 * (i & 1)), fu = u * 8.5 - i - 0.5, fz = z * 8.5 + 0.5 * (i & 1) - j - 0.5, r = h2(i, j, 83);
+  if (r > 0.9 - 0.5 * mx(0, h / long - 0.45)) return false;
+  const e = ab(fu) + ab(fz) * 0.9;
+  S.m = MOSS; S.v = (e > 0.62 ? -1 : r < 0.3 ? 0.9 : r < 0.6 ? 0.35 : -0.15) + (fz > 0.1 && e < 0.5 ? 0.35 : 0); S.gloss = 0;
+  return true;
+}
+
 // --- what more than one room has ---
 /** A window in a wall that is the map's own: cut into it, then set (keep_glass.ts). */
 function win(w: Win, air = true): void {
@@ -113,14 +133,14 @@ function win(w: Win, air = true): void {
 }
 const arms = (face: 'x' | 'y', p: number, c: number, top: number, low: number, half: number, dev: Device, field: [number, number], charge: number, split: 0 | 1 | 2): void => hanging(face, p, c, top, low, half, dev, field, charge, split, 0, p + c + 0.15);
 /** A HEARTH in a wall: two carved posts, a hood that leans back into the wall, a bed of coals and two logs, and the fire. */
-function hearth(face: 'x' | 'y', p: number, c: number, g: number, wide: number, high: number): void {
+function hearth(face: 'x' | 'y', p: number, c: number, g: number, wide: number, high: number, tag = 0): void {
   const T = A.onFace(face, p), B = (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number): number[] => A.faceBox(face, p, u0, w0, z0, u1, w1, z1), D = p + c, r = wide / 2, o = g + 1.12;
   A.carve(T((u, w, z) => mx(ab(u - c) - r + 0.1, -w - 0.62, z - o, g - z)), B(c - r, -0.65, g, c + r, 0.1, o));
-  A.add({ f: T((u, w, z) => mn(mx(ab(ab(u - c) - r) - 0.13, w - 0.26, -w - 0.1, z - o, g - z), mx(ab(ab(u - c) - r) - 0.17, w - 0.31, -w - 0.1, ab(z - o + 0.1) - 0.1), mx(ab(ab(u - c) - r) - 0.17, w - 0.31, -w - 0.1, z - g - 0.14), mx(ab(u - c) - r - 0.2, w - 0.34, -w - 0.1, ab(z - o - 0.09) - 0.09), mx(ab(u - c) - r - 0.1 + mx(0, z - o) * 0.5, w - 0.3 + mx(0, z - o) * 0.42, -w - 0.1, z - o - high, o - z)) * 0.9), m: ASHLAR, stand: true, d: D + 0.2, box: B(c - r - 0.25, -0.1, g, c + r + 0.25, 0.36, o + high),
+  A.add({ f: T((u, w, z) => mn(mx(ab(ab(u - c) - r) - 0.13, w - 0.26, -w - 0.1, z - o, g - z), mx(ab(ab(u - c) - r) - 0.17, w - 0.31, -w - 0.1, ab(z - o + 0.1) - 0.1), mx(ab(ab(u - c) - r) - 0.17, w - 0.31, -w - 0.1, z - g - 0.14), mx(ab(u - c) - r - 0.2, w - 0.34, -w - 0.1, ab(z - o - 0.09) - 0.09), mx(ab(u - c) - r - 0.1 + mx(0, z - o) * 0.5, w - 0.3 + mx(0, z - o) * 0.42, -w - 0.1, z - o - high, o - z)) * 0.9), m: ASHLAR, stand: true, tag, d: D + 0.2, box: B(c - r - 0.25, -0.1, g, c + r + 0.25, 0.36, o + high),
     paint: (x, y, z) => { const u = (face === 'y' ? x : y) - c; S.v = z > o + 0.2 ? course(u + 9, z, face === 'y') : 0.45; if (z > o + 0.25 && swan(u / 0.7, (z - o - 0.28) / 0.7) < 0) { S.m = GOLD; S.v = 0.6; } } });
-  A.add({ f: T((u, w, z) => mn(capsule(u - c, w, z - g, [-r * 0.6, -0.12, 0.13], [r * 0.55, -0.22, 0.16], 0.085, 0.075), capsule(u - c, w, z - g, [-r * 0.45, -0.34, 0.12], [r * 0.62, -0.1, 0.24], 0.075, 0.085)) + 0.012 * noise(u * 22, z * 22, 5)), m: OAK, stand: true, d: D + 0.05, clear: true, lampSafe: true, box: B(c - r, -0.5, g, c + r, 0.1, g + 0.36), paint: () => { S.v = -0.4; } });
+  A.add({ f: T((u, w, z) => mn(capsule(u - c, w, z - g, [-r * 0.6, -0.12, 0.13], [r * 0.55, -0.22, 0.16], 0.085, 0.075), capsule(u - c, w, z - g, [-r * 0.45, -0.34, 0.12], [r * 0.62, -0.1, 0.24], 0.075, 0.085)) + 0.012 * noise(u * 22, z * 22, 5)), m: OAK, stand: true, tag, d: D + 0.05, clear: true, lampSafe: true, box: B(c - r, -0.5, g, c + r, 0.1, g + 0.36), paint: () => { S.v = -0.4; } });
   // (tongues of fire, torn, no two as high; brightest at their foot)
-  A.add({ f: T((u, w, z) => { const v = (u - c) / (r * 0.78), n = Math.floor((v + 1) * 3.5), f = ab((v + 1) * 3.5 - n - 0.5) * 2, top = (0.3 + 0.52 * h2(n, Math.round(c * 7), 71)) * (1 - 0.5 * v * v); return mx(ab(v) - 1, ab(w + 0.2) - 0.05, g + 0.1 - z, z - g - 0.1 - top * mx(0.12, 1 - f * f * 0.9)) * 0.45; }), m: AMBER, stand: true, d: D + 0.1, clear: true, lampSafe: true, box: B(c - r * 0.8, -0.27, g + 0.1, c + r * 0.8, -0.13, g + 0.95), paint: (_x, _y, z) => { const t = (z - g - 0.1) / 0.75; S.m = t < 0.42 ? HONEY : AMBER; S.glow = t < 0.2 ? 8 : t < 0.42 ? 6 : t < 0.7 ? 5 : 3; } });
+  A.add({ f: T((u, w, z) => { const v = (u - c) / (r * 0.78), n = Math.floor((v + 1) * 3.5), f = ab((v + 1) * 3.5 - n - 0.5) * 2, top = (0.3 + 0.52 * h2(n, Math.round(c * 7), 71)) * (1 - 0.5 * v * v); return mx(ab(v) - 1, ab(w + 0.2) - 0.05, g + 0.1 - z, z - g - 0.1 - top * mx(0.12, 1 - f * f * 0.9)) * 0.45; }), m: AMBER, stand: true, tag, d: D + 0.1, clear: true, lampSafe: true, box: B(c - r * 0.8, -0.27, g + 0.1, c + r * 0.8, -0.13, g + 0.95), paint: (_x, _y, z) => { const t = (z - g - 0.1) / 0.75; S.m = t < 0.42 ? HONEY : AMBER; S.glow = t < 0.2 ? 8 : t < 0.42 ? 6 : t < 0.7 ? 5 : 3; } });
   const [X, Y] = face === 'y' ? [c, p + 0.35] : [p + 0.35, c];
   A.lamp(X, Y, g + 0.5, 4.6, 1.25, { dark: true, fall: 1.9 });
 }
@@ -198,6 +218,7 @@ function fathers(): void {
 function armoury(): void {
   win({ face: 'x', p: 22, c: 47.4, r: 0.95, z0: STEP + 1.4, z1: 4.6, lights: 2, pic: 'ship', s: 23 }); win({ face: 'x', p: 22, c: 53.2, r: 0.95, z0: STEP + 1.4, z1: 4.6, lights: 2, pic: 'fish', s: 24 });
   hearth('y', 45, 27.4, 0, 1.6, 1.7);
+  arms('y', 64, 37, 4.3, 1.9, 0.62, 'oak', [LINEN, MOSS], OAK, 1);
   // A HORSE OF WOOD in his master's horse's armour, as large as life
   const h = scaled(local(23.45, 50.3, STEP, 1.25, 23.45 + 50.3), 1.08);
   h((u, w, z) => { let d = mx(Math.hypot((u + 0.05) * 0.5, w * 1.05, (z - 0.98) * 1.05) - 0.31); for (const [a, b] of [[0.42, 0.14], [0.42, -0.14], [-0.5, 0.14], [-0.5, -0.14]]) d = mn(d, capsule(u, w, z, [a, b, 0.85], [a + (a > 0 ? 0.05 : -0.04), b, 0.06], 0.1, 0.055)); return mn(d, capsule(u, w, z, [0.5, 0, 1.12], [0.82, 0, 1.6], 0.19, 0.12), capsule(u, w, z, [0.82, 0, 1.62], [1.12, 0, 1.38], 0.12, 0.075), capsule(u, w, z, [-0.62, 0, 1.1], [-0.84, 0, 0.6], 0.07, 0.03), mx(ab(u) - 0.85, ab(w) - 0.3, z - 0.07, -z)) * 0.8; }, OAK, [-0.95, -0.35, 0, 1.25, 0.35, 1.8], () => { S.v = 0.4; });
@@ -214,10 +235,30 @@ function anteroom(): void {
   arms('x', 42, 44.95, 3.1, 0.7, 0.55, 'ship', [ROYAL, MOSS], GOLD, 0);
 }
 function chamber(): void {
-  paints.push({ face: 'y', p: 55, a: 51, b: 54, z0: 0, z1: 2.0, what: 'panel', s: 1 }, { face: 'y', p: 55, a: 57, b: 60, z0: 0, z1: 1.2, what: 'panel', s: 2 }, { face: 'y', p: 55, a: 60, b: 62, z0: 0, z1: 2.0, what: 'panel', s: 3 }, { face: 'x', p: 51, a: 55, b: 65, z0: 0, z1: 1.2, what: 'panel', s: 4 });
+  // HIS CHAMBER: oak to the shoulder all round, painted plaster over it; its two far walls are things of their own, gone while he is in a room behind them (tag 6)
+  const wall: A.Paint = (x, y, z, nx) => { const face = nx > 0.6 ? 'x' : 'y', u = face === 'x' ? y : x; if (z < 1.5) { panel(u, z, 0, 0.52, 0.72); S.v += face === 'x' ? 0.9 : 0; return; } if (z < 1.62) { S.m = GOLD; S.v = 0.6; return; } leaves(u, z, face === 'x' ? 0.9 : 0); };
+  const w1: Win = { face: 'x', p: 51, c: 58.1, r: 0.92, z0: 1.7, z1: 4.75, lights: 2, pic: 'tree', s: 41 }, w2: Win = { face: 'y', p: 55, c: 52.5, r: 0.8, z0: 2.55, z1: 4.8, lights: 2, pic: 'plain', s: 42 };
+  farWall('x', 51, 55, 65, 6, [w1], [], { top: 5.3, bare: true, face: wall, cut: (u, z) => mx(ab(u - 62.2) - 0.72, z - 1.12) });
+  farWall('y', 55, 51, 62, 6, [w2], [{ c: 55.5, r: 1.5, top: 2.75 }, { c: 59.5, r: 1.18, top: 3.0 }], { top: 5.3, bare: true, face: wall });
+  windowIn(w1, { stand: true, tag: 6, d: w1.c + 51.12 }); windowIn(w2, { stand: true, tag: 6, d: w2.c + 55.12 });
+  hearth('x', 51, 62.2, 0, 1.6, 2.0, 6);
+  hanging('x', 51, 60.15, 4.3, 1.75, 0.6, 'ship', [ROYAL, MOSS], GOLD, 0, 6, 51 + 60.15 + 0.15);
+  for (const [c, r] of [[55.5, 1.5], [59.5, 1.18]]) A.add({ f: (x, y, z) => { const e = lancet(x - c, z, r, -1, r > 1.3 ? 2.75 : 3.0); return mx(ab(e - 0.09) - 0.09, y - 55.12, 54.9 - y); }, m: OAK, stand: true, tag: 6, d: c + 55.1, box: [c - r - 0.2, 54.9, 0, c + r + 0.2, 55.13, 3.4], paint: () => { S.v = 0.9; } });
   // HER PORTRAIT, turned to the wall: one sees only the back of it, its stretcher, the canvas nailed over, the cord it hangs by
-  const c = 52.45, T = A.onFace('y', 55);
-  A.add({ f: T((u, w, z) => { const a = ab(u - c), b = ab(z - 1.24); return mn(mx(a - 0.46, b - 0.6, ab(w - 0.09) - 0.022), mx(ab(mx(a - 0.4, b - 0.54)) - 0.065, ab(w - 0.115) - 0.035), mx(a - 0.4, ab(z - 1.24) - 0.035, ab(w - 0.12) - 0.025), mx(ab(a * 0.55 + z - 2.1) * 0.87 - 0.012, z - 2.1, 1.84 - z, ab(w - 0.07) - 0.012)); }), m: (x, _y, z) => { const a = ab(x - c), b = ab(z - 1.24); return a < 0.335 && b < 0.475 && b > 0.035 ? LINEN : z > 1.86 ? IRON : OAK; }, stand: !A.isTall(52, 54), d: c + 55.15, box: A.faceBox('y', 55, c - 0.5, 0, 0.6, c + 0.5, 0.17, 2.14), paint: () => { S.v = S.m === LINEN ? -0.2 : 0.9; } });
+  const c = 52.5, T = A.onFace('y', 55.04);
+  A.add({ f: T((u, w, z) => { const a = ab(u - c), b = ab(z - 1.24); return mn(mx(a - 0.5, b - 0.66, ab(w - 0.09) - 0.022), mx(ab(mx(a - 0.43, b - 0.59)) - 0.075, ab(w - 0.115) - 0.04), mx(a - 0.43, ab(z - 1.24) - 0.035, ab(w - 0.12) - 0.025), mx(ab(a * 0.55 + z - 2.2) * 0.87 - 0.014, z - 2.2, 1.9 - z, ab(w - 0.07) - 0.014)); }), m: (x, _y, z) => { const a = ab(x - c), b = ab(z - 1.24); return a < 0.355 && b < 0.515 && b > 0.035 ? LINEN : z > 1.94 ? IRON : OAK; }, stand: true, tag: 6, d: c + 55.2, box: A.faceBox('y', 55.04, c - 0.55, 0, 0.5, c + 0.55, 0.17, 2.24), paint: () => { S.v = S.m === LINEN ? 0.7 : 1.2; } });
+}
+/** Oak panels: a frame, a raised field with two flutes. */
+function panel(u: number, z: number, z0: number, wide: number, high: number): void {
+  const c = Math.floor(u / wide), fu = u - c * wide, r = Math.floor((z - z0) / high), fz = z - z0 - r * high, e = mn(fu, wide - fu, fz, high - fz);
+  S.m = OAK; S.v = (e < 0.035 ? -0.9 : e < 0.075 ? 0.7 : e < 0.1 ? -0.4 : 0.35 + (ab(fu - wide / 2) < 0.05 && e > 0.14 ? 0.5 : ab(ab(fu - wide / 2) - 0.07) < 0.02 ? -0.5 : 0)) + (h2(c, r, 51) - 0.5) * 0.3;
+}
+/** Plaster painted with a running branch: leaves of green, small gold fruit, much of it gone. */
+function leaves(u: number, z: number, more: number): void {
+  S.m = LINEN; S.v = more - 0.25 + (noise(u * 0.8, z * 0.9, 55) - 0.5) * 0.8;
+  if (noise(u * 1.3 + 4, z * 1.3, 56) > 0.7) { S.v -= 0.5; return; }
+  const n = Math.floor(z / 0.62), y = z - n * 0.62 - 0.31 - 0.14 * Math.sin(u * 3.4 + n * 2.2), k = Math.floor(u / 0.3), f = (u / 0.3 - k - 0.5) * 0.3, side = k & 1 ? 1 : -1;
+  if (ab(y) < 0.022) { S.m = MOSS; S.v = more + 0.1; } else if (Math.hypot(f * 0.75, y - side * 0.13) < 0.07) { S.m = MOSS; S.v = more + 0.6; } else if (h2(k, n, 57) < 0.4 && Math.hypot(f - 0.03, y + side * 0.1) < 0.038) { S.m = GOLD; S.v = more + 0.6; }
 }
 function knightsHall(): void {
   paints.push({ face: 'y', p: 65, a: 8, b: 20, z0: STEP, z1: 4.5, what: 'timber', s: 1 }, { face: 'x', p: 5, a: 68, b: 78, z0: STEP, z1: 4.5, what: 'timber', s: 2 });
@@ -243,9 +284,12 @@ function treasury(): void {
 function kitchen(): void {
   // THE FEAST'S KITCHEN: the great hearth, a cauldron on its chain; hams, copper pans on the wall; the block, a goose on it; loaves
   hearth('y', 64, 39.2, 0, 2.3, 2.2);
+  const w: Win = { face: 'x', p: 39, c: 58.7, r: 0.8, z0: STEP + 1.5, z1: 4.6, lights: 2, pic: 'plain', s: 43 };
+  farWall('x', 39, 57, 63, 7, [w], [], { top: 5, bare: true, face: (_x, y, z) => { if (z < 1.9 && z > STEP) { const c = 0.21, i = Math.floor(y / c), j = Math.floor(z / c), e = mn(y - i * c, z - j * c, i * c + c - y, j * c + c - z); S.m = (i + j) & 1 ? LINEN : MOSS; S.v = e < 0.015 ? -0.4 : 1.1 + (h2(i, j, 58) - 0.5) * 0.5; } else S.v += 0.9; } });
+  windowIn(w, { stand: true, tag: 7, d: w.c + 39.12 });
   A.add({ f: (x, y, z) => { const u = x - 39.2, w = y - 64.12, R = Math.hypot(u, w), h = z - 0.62; return mn(mx(Math.hypot(R, h * 1.1) - 0.24, h - 0.1), mx(ab(R - 0.23) - 0.03, ab(h - 0.1) - 0.03), chain(x, y, z, [39.2, 64.12, 0.82], [39.2, 64.12, 1.1], 0.03)) * 0.85; }, m: IRON, stand: true, clear: true, lampSafe: true, d: 103.6, box: [38.9, 63.85, 0.35, 39.5, 64.4, 1.12], paint: () => { S.v = 0.4; } });
-  for (let i = 0; i < 6; i++) { const y = 57.6 + i * 0.36, x = 39.13, z = 1.25 + (i & 1) * 0.02; if (i < 2) A.add({ f: (a, b, c) => mn(mx(ab(Math.hypot(b - y, c - z) - 0.05) - 0.1, ab(a - x) - 0.03), capsule(a, b, c, [x, y, z - 0.12], [x, y, z - 0.5], 0.022, 0.02)), m: GOLD, stand: true, d: x + y, box: [x - 0.05, y - 0.17, z - 0.55, x + 0.08, y + 0.17, z + 0.17], paint: () => { S.v = 0.7; } }); }
-  for (const [y, k] of [[60.0, 1], [60.55, 0.85], [61.3, 1.1], [62.2, 0.9]]) A.add({ f: (a, b, c) => { const t = (c - 1.35) / 0.62; return mn(mx(Math.hypot((a - 39.22), b - y) - 0.15 * k * Math.sqrt(mx(0.02, 1 - t * t)) * (t > 0 ? 1 - t * 0.45 : 1), ab(t) - 1), capsule(a, b, c, [39.2, y, 1.9], [39.16, y, 2.25], 0.012, 0.012)) * 0.7; }, m: RUSSET, stand: true, d: 39.2 + y, box: [39, y - 0.2, 0.7, 39.45, y + 0.2, 2.28], paint: (_a, _b, c) => { S.v = 0.7 + (c > 1.75 ? -0.9 : 0); } });
+  for (let i = 0; i < 5; i++) { const y = 60.05 + i * 0.42, x = 39.13, z = 2.85 + (i & 1) * 0.06; A.add({ f: (a, b, c) => mn(mx(ab(Math.hypot(b - y, c - z) - 0.05) - 0.1, ab(a - x) - 0.03), capsule(a, b, c, [x, y, z - 0.12], [x, y, z - 0.5], 0.022, 0.02)), m: GOLD, stand: true, tag: 7, d: x + y + 0.1, box: [x - 0.05, y - 0.17, z - 0.55, x + 0.08, y + 0.17, z + 0.17], paint: () => { S.v = 0.7; } }); }
+  for (const [y, k] of [[60.0, 1], [60.55, 0.85], [61.3, 1.1], [62.2, 0.9]]) A.add({ f: (a, b, c) => { const t = (c - 1.35) / 0.62; return mn(mx(Math.hypot((a - 39.22), b - y) - 0.15 * k * Math.sqrt(mx(0.02, 1 - t * t)) * (t > 0 ? 1 - t * 0.45 : 1), ab(t) - 1), capsule(a, b, c, [39.2, y, 1.9], [39.16, y, 2.25], 0.012, 0.012)) * 0.7; }, m: RUSSET, stand: true, tag: 7, d: 39.3 + y, box: [39, y - 0.2, 0.7, 39.45, y + 0.2, 2.28], paint: (_a, _b, c) => { S.v = 0.7 + (c > 1.75 ? -0.9 : 0); } });
   const Z = STEP + 0.62;
   A.add({ f: (x, y, z) => mn(mx(ab(x - 40.7) - 0.42, ab(y - 60.2) - 1.7, ab(z - Z + 0.05) - 0.06), mx(ab(ab(x - 40.7) - 0.3) - 0.06, ab(ab(y - 60.2) - 1.4) - 0.07, z - Z, STEP - z), mx(ab(x - 40.7) - 0.34, ab(y - 60.2) - 1.45, ab(z - STEP - 0.16) - 0.03)), m: OAK, stand: true, d: 40.7 + 60.2, slice: (_x, y) => Math.floor(y - 58.4), box: [40.25, 58.45, STEP, 41.15, 61.95, Z + 0.02], paint: () => { S.v = 0.7; } });
   const on = (x: number, y: number, t: number): ReturnType<typeof local> => local(x, y, Z, t, x + y + 1.2);
@@ -269,9 +313,10 @@ function lastTerrace(): void {
   chair(48.5, 6.6, STEP, -1.45, ROYAL, false, 1.35, GOLD);
 }
 
+/** THE FAR WALLS THAT COME AND GO: each its mark (solid/world.ts `tag`), and where he stands when it is not there: in a room it would hide. */
+export const GOES: number[][] = [[3, 30, 0, 57, 19.4], [4, 20, 32, 39, 45], [6, 30, 41, 62, 54.6], [6, 30, 41, 50.4, 72], [7, 20, 41, 38.8, 63.6]];
 /** THE ROOMS, all of them; called once the walls stand, before the place is sealed. */
 export function layRooms(all: Room[]): void {
   rooms = all; paints = [];
   court(); gateway(); loggia(); walk(); fathers(); armoury(); anteroom(); chamber(); knightsHall(); treasury(); kitchen(); lists(); lastTerrace();
-  void box; void VERT; void flame; void column;
 }
