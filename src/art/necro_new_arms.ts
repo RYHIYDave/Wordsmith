@@ -4,7 +4,7 @@
 //   her own     broad at the root and falling in one long curve to its point
 //   field       long, narrow, all but straight, three chips out of its edge: a farmer's, worn; iron on pale ash wood; nothing on it glows
 //   bone        a half moon: one great rib of the dragon, broadest in its middle, its point coming back under itself; its knuckle stands out behind the haft
-//   grave       a beak: out, a hard corner, straight down; behind the haft a second short hook, up and back; round the neck a strip of grave cloth, its two ends hanging
+//   grave       a beak: out, a hard corner, straight down; behind the haft a second short hook, back and a little up; round the neck a strip of grave cloth, its two ends hanging
 // What glows is her cold fire along the edge, cyan, as on her own.
 import { along } from './anew_solid';
 import type { Solid7 } from './anew_solid';
@@ -55,6 +55,15 @@ export const BLADES: Record<Exclude<Arm, ''>, Blade> = {
     back: line([[-4.4, 1.6], [13, 8.2], [30, 11.6], [41.5, 4.2], [44.6, -10], [41, -26]], true), edge: line([[-2.6, -8.4], [11, -4.6], [23, -1.8], [30, -5.6], [35.4, -14], [41, -26.3]], true), at: even(15), thick: 1.2,
   },
 };
+/** HOW FAR DOWN ITS HAFT THE HEAD OF ONE SITS (dots) WHERE ITS BLADE POINTS AT WHO LOOKS. Foreshortened so, what stands up on the haft's head stands before her skull: a bone blade between bone horns
+ * is a tusk, a hook a third horn. So much lower they hang under her horns, as her own does; half as much where it points past him to his left, for her skull is close behind it there too. From
+ * everywhere else, and in every blow, they are where they are. */
+const LOWERED: Partial<Record<Arm, number>> = { bone: 10.5, grave: 9.5 };
+export const lowered = (arm: Arm, u: V3, b: V3, eye: V3): number => {
+  const e = norm([eye[0], eye[1], 0]), w = norm([b[0], b[1], 0]), s = (x: number): number => { const t = clamp(x); return t * t * (3 - 2 * t); };
+  const to = e[0] * w[0] + e[1] * w[1], past = e[1] * w[0] - e[0] * w[1];
+  return (LOWERED[arm] ?? 0) * Math.max(s((to - 0.74) / 0.2), past > 0 ? 0.6 * s((to - 0.4) / 0.25) : 0) * s((u[2] - 0.72) / 0.2);
+};
 /** The places of a blade in space. */
 export interface Lines { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3; ref: V3; plane: (x: number, z: number) => V3 }
 
@@ -68,9 +77,9 @@ export function armIn(b: Solid7, sc: Lines, arm: Exclude<Arm, ''>, drag: V3 = [0
       b.loft(`blade${S}`, back, K.map((k) => [P(k, 0, 0), P(k, 0.05, S * thick * 1.7), P(k, 0.36, S * thick * 1.5)]), { open: true, dk: () => 0.1 });
       b.loft(`blade${S}`, broad, K.map((k) => [P(k, 0.36, S * thick * 1.5), P(k, 1, 0)]), { open: true, dk: () => -0.04 });
     }
-    // (the peg a mower holds it by, that she has no use for)
-    const wood = b.stuff({ ramp: ASH, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 4 }), up = norm(sub(sc.haft(0.74), sc.haft(0.7)));
-    b.loft('peg', wood, along([[0, 1.5], [6.5, 1.5], [7.4, 2.0], [9.4, 1.9]].map(([d, r]) => ({ p: at3(sc.haft(0.7), sc.ref, d, up, d * 0.22), x: r, y: r })), up, 6, 30), { cap: [true, true] });
+    // (the peg a mower holds it by, that she has no use for; so high up that from behind it is clear of the snout of her skull, and from the side of her mouth)
+    const wood = b.stuff({ ramp: ASH, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 4 }), up = norm(sub(sc.haft(0.84), sc.haft(0.8)));
+    b.loft('peg', wood, along([[0, 1.5], [6.5, 1.5], [7.4, 2.0], [9.4, 1.9]].map(([d, r]) => ({ p: at3(sc.haft(0.8), sc.ref, d, up, d * 0.22), x: r, y: r })), up, 6, 30), { cap: [true, true] });
   } else if (arm === 'bone') {
     const bone = b.stuff({ ramp: BONE, gain: 1.35, lift: 0.08, steps: [1, 2, 3, 4, 4, 5, 5], whole: 9, edge: true }), dark = b.stuff({ ramp: BONE, gain: 1.15, lift: 0.02, least: 2, steps: [2, 2, 2, 3, 3, 4, 4], whole: 9 }), cord = b.stuff({ ramp: DARK_IRON, gain: 1.3, lift: 0.02, steps, whole: 5 });
     for (const S of [1, -1]) {
@@ -91,8 +100,8 @@ export function armIn(b: Solid7, sc: Lines, arm: Exclude<Arm, ''>, drag: V3 = [0
       b.loft(`blade${S}`, broad, K.map((k) => [P(k, 0.3, S * thick * 1.4), P(k, 0.84, S * thick * 0.7)]), { open: true, dk: () => -0.02 });
       b.loft(`edge${S}`, glow, K.map((k) => [P(k, 0.84, S * thick * 0.6), P(k, 1, 0)]), { open: true });
     }
-    // (the hook behind: back and up, its point upright, as the horns on her head)
-    const Q = sc.plane, HK: readonly (readonly [number, number, number])[] = [[1, 2.2, 3.8], [-6.6, 5.8, 3.6], [-12.6, 10.8, 2.7], [-15.6, 18.4, 0.2]];
+    // (the hook behind: a thorn, back and only a little up: upright it was a third horn on her head)
+    const Q = sc.plane, HK: readonly (readonly [number, number, number])[] = [[1, 2.2, 3.8], [-6, 4.0, 3.6], [-11.4, 5.4, 2.6], [-17, 8.6, 0.2]];
     const way = (i: number): V3 => norm(sub(Q(HK[Math.min(3, i + 1)][0], HK[Math.min(3, i + 1)][1]), Q(HK[Math.max(0, i - 1)][0], HK[Math.max(0, i - 1)][1])));
     b.loft('hook', iron, HK.map(([x, z, w], i) => { const c = Q(x, z), t = way(i), n = cross(sc.flat, t); return [at3(c, n, w), at3(c, sc.flat, Math.min(1.5, w)), at3(c, n, -w), at3(c, sc.flat, -Math.min(1.5, w))]; }), { cap: [true, true], dk: () => 0.1 });
     // (the cloth: twice round the neck, a knot, two ends that hang and lag behind)

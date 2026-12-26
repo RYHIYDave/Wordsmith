@@ -2,6 +2,8 @@
 # at the foot all four, her own first, as large as on the phone, and as black shapes.
 #   node --import tsx tools/necro_new_b_arms.ts <dir> own,field,bone,grave stand:0,tap3:9,big_3:10 front,side     (her pictures, each a file)
 #   python3 tools/necro_new_b_arms_page.py <dir> <out.png>
+# OR FROM ALL EIGHT SIDES, a row for each scythe, four times enlarged (stand:0 painted from all eight):
+#   python3 tools/necro_new_b_arms_page.py <dir> <out.png> eight
 import json, os, sys
 from PIL import Image
 
@@ -31,6 +33,20 @@ def pic(a, c):
 def times(im, k):
     return im.resize((im.width * k, im.height * k), Image.NEAREST)
 
+
+if len(sys.argv) > 3 and sys.argv[3] == 'eight':
+    k, gap = 4, 7
+    im = {(a, s): pic(a, f'stand-0-{s}') for a, _ in ROWS for s in ('toward', 'front', 'side', 'back', 'away', 'backL', 'sideL', 'frontL')}
+    sides = list(dict.fromkeys(s for _, s in im)); b = {q: v.getbbox() for q, v in im.items()}
+    left = {s: min(b[a, s][0] for a, _ in ROWS) for s in sides}; right = {s: max(b[a, s][2] for a, _ in ROWS) for s in sides}
+    top = {a: min(b[a, s][1] for s in sides) for a, _ in ROWS}; foot = max(q[3] for q in b.values())
+    page = Image.new('RGBA', ((sum(right[s] - left[s] + gap for s in sides) + gap) * k, sum((foot - top[a] + gap) * k + 60 for a, _ in ROWS)), GROUND + (255,)); y = 0
+    for a, t in ROWS:
+        page.alpha_composite(word(t, 3), (gap * k, y + 14)); x = gap
+        for s in sides:
+            page.alpha_composite(times(im[a, s].crop((left[s], top[a], right[s], foot)), k), (x * k, y + 60)); x += right[s] - left[s] + gap
+        y += (foot - top[a] + gap) * k + 60
+    page.convert('RGB').save(OUT); print(OUT, page.size); sys.exit()
 
 # (one box a column for all rows, so that she stands at the same place in each)
 box = {}

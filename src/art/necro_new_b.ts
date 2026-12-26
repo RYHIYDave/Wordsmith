@@ -15,7 +15,7 @@ import { Solid7, along, paint7 } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import { COLS, laid, netAt, waysOn } from './necro_new_cloth';
 import type { Net, RestAt } from './necro_new_cloth';
-import { BLADES, armIn, haftOf, ironOf, linkIn } from './necro_new_arms';
+import { BLADES, armIn, haftOf, ironOf, linkIn, lowered } from './necro_new_arms';
 import type { Arm } from './necro_new_arms';
 import { boneStuffs, drawBone } from './necro_new_wheel';
 import type { BoneAt } from './necro_new_wheel';
@@ -85,9 +85,9 @@ export function restPose(look = 0): Pose {
   };
 }
 
-/** THE SCYTHE'S LINES: its haft from its foot to its head, a little bent as real ones are; its blade's back and its edge. */
-export function scytheOf(o: Scythe, arm: Arm = ''): { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3; ref: V3; plane: (x: number, z: number) => V3 } {
-  const u = norm(o.u), e1 = sq(o.b, u), e2 = cross(u, e1), h0 = (k: number): V3 => add(add(mul(e1, -2.4 * Math.sin(k * Math.PI * 1.1) + 5.5 * k), mul(e2, 1.5 * k)), mul(u, k * HAFT)), O = o.k === 0 ? o.at : sub(o.at, h0(o.k));
+/** THE SCYTHE'S LINES: its haft from its foot to its head, a little bent as real ones are; its blade's back and its edge. `eye`: who looks (for one found: how far its head sits down its haft). */
+export function scytheOf(o: Scythe, arm: Arm = '', eye?: V3): { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3; ref: V3; plane: (x: number, z: number) => V3 } {
+  const u = norm(o.u), e1 = sq(o.b, u), e2 = cross(u, e1), short = (arm && eye ? lowered(arm, u, e1, eye) : 0) / HAFT, h0 = (q: number): V3 => { const k = short ? q - short * sm((q - 0.55) / 0.35) : q; return add(add(mul(e1, -2.4 * Math.sin(k * Math.PI * 1.1) + 5.5 * k), mul(e2, 1.5 * k)), mul(u, k * HAFT)); }, O = o.k === 0 ? o.at : sub(o.at, h0(o.k));
   const haft = (k: number): V3 => add(O, h0(k)), top = haft(1), long = 53, ca = Math.cos(13 * D), sa = Math.sin(13 * D), X = add(mul(e1, ca), mul(e2, sa)), P = (x: number, z: number): V3 => add(top, add(mul(X, x), mul(u, z)));
   const bk = (k: number): [number, number] => [-3.6 + long * k, 1.1 + 7.2 * Math.sin(Math.min(1, k * 1.7) * Math.PI * 0.5) - 30 * (clamp(k - 0.12) / 0.88) ** 2.1];
   const wide = (k: number): number => 13 * (1 - k ** 1.55) * (1 - 0.14 * clamp(1 - k / 0.1)) + 0.2;
@@ -261,7 +261,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   }
 
   // --- HER ARMS, out from under the fur to the scythe, or free; her right one is under the cloak while that hand holds its edge -------------------------------
-  const which = p.arm ?? '', sc = scytheOf(p.scythe, which);
+  const which = p.arm ?? '', sc = scytheOf(p.scythe, which, eye);
   const arm = (S: 'L' | 'R'): void => {
     const L1 = S === 'L', on = L1 ? p.L : p.R, free = L1 ? p.lFree : p.rFree;
     if (on === null && !free) return;
