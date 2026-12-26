@@ -1309,7 +1309,11 @@ signal picked(what: String)
 const SPILLS := [["coin", 0.34, Vector2(-1.6, 3.0), 0.52], ["sword", 0.52, Vector2(-1.85, 2.3), 0.66], ["coin", 0.62, Vector2(-2.2, 3.3), 0.5], ["helm", 0.78, Vector2(0.8, 3.3), 0.62], ["chest", 0.96, Vector2(-1.75, 3.95), 0.72], ["coin", 1.05, Vector2(-1.1, 4.4), 0.62], ["coin", 1.14, Vector2(-2.6, 3.7), 0.56]]
 const FALLS := 620.0        # (dots a second each second)
 var _spoils: Array = []
+## (THE PORTAL RUN: nothing comes home with him: portal_town.gd)
+var spills := true
 func _spill(what: String, a: Vector2, b: Vector2, z: float, long: float) -> void:
+	if not spills:
+		return
 	if not _shared.has("loot"):
 		return
 	if not _wells.has("loot"):

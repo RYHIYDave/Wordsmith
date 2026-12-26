@@ -604,3 +604,112 @@ func _way() -> void:
 			await M._wait(0.7)
 			n0 += 1
 			await M._snap("%s/way_%s_%02d.png" % [M._arg("shots"), card, n0])
+
+
+## His stick held toward `g` (tiles; ZERO: let go).
+func _stick(g: Vector2) -> void:
+	var d := Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+	for q in [["move_right", d.x], ["move_left", -d.x], ["move_down", d.y], ["move_up", -d.y]]:
+		if q[1] > 0.01:
+			Input.action_press(q[0], q[1])
+		else:
+			Input.action_release(q[0])
+
+
+## Walks him there as a thumb would, `most` seconds at the most.
+func _walk(to: Vector2, near := 0.25, most := 6.0) -> bool:
+	var t := 0.0
+	while t < most and h.world.distance_to(to) > near:
+		_stick(to - h.world)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		if M._going or (M.town != null and M.town.way_out != null and M.town.way_out.going):
+			break
+	_stick(Vector2.ZERO)
+	return h.world.distance_to(to) <= near
+
+
+func _shot(name: String) -> void:
+	if DisplayServer.get_name() != "headless":
+		await M._snap("%s/%s.png" % [M._arg("shots"), name])
+
+
+## `--what=wheel --lv=7 --card=pinewood`: up to the wheel, off again, up to it once more and through; its boss falls; the light; home.
+func _wheel() -> void:
+	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 2
+	var card: String = M._arg("card") if M._arg("card") != "" else "pinewood"
+	_put({"cls": M._arg("cls") if M._arg("cls") != "" else "warrior", "level": 6, "way": lv, "cleared": lv - 1, "depth": lv, "oneLife": true, "ring": true, "asked": true})
+	M.portal = {"level": lv, "card": card, "deck": ["ward", "gate", "yard"], "last": card}
+	M.loot.taught = true
+	h.walked = 1000.0
+	h.unhurt = true
+	M._build(M.home_place(), "start")
+	M._arrived()
+	await M._wait(0.6)
+	var W = M.town.way_out
+	var P = M.town.portal
+	_line(W != null and P != null and M._way == null, "town %s: the wheel stands (%s), no pad (%s)" % [M.place, P != null, M._way == null])
+	await _shot("w1_town")
+	if P == null:
+		return
+	var front := Vector2(P.at.x - 0.2, P.at.y + 2.6)
+	await _walk(front + Vector2(1.9, 3.0), 0.5, 8.0)
+	var asleep: bool = P.state == "still"
+	await _walk(front, 0.3)
+	await M._wait(0.8)
+	_line(asleep and P.state == "turning", "it wakes as he walks up to it: %s, then %s" % [asleep, P.state])
+	await _shot("w2_turning")
+	await _walk(front + Vector2(1.9, 3.2), 0.4)
+	await M._wait(6.0)
+	_line(P.state == "still" and M.is_home(M.place) and h.visible, "he walks off, it closes: %s" % P.state)
+	await _walk(front, 0.3)
+	while P.state == "turning" or P.state == "still":
+		await M.get_tree().process_frame
+	await M._wait(0.35)
+	await _shot("w3_locked")
+	while P.state == "open":
+		await M.get_tree().process_frame
+	await M._wait(0.2)
+	await _shot("w4_taken")
+	var t0 := Time.get_ticks_msec()
+	while M.is_home(M.place) and Time.get_ticks_msec() - t0 < 60000:
+		await M.get_tree().process_frame
+	await _shot("w5_there")
+	await M._wait(0.3)
+	await _shot("w5_there_b")
+	await M._wait(0.9)
+	await _shot("w6_level")
+	_line(not M.is_home(M.place) and h.visible and h.scene_pace <= 0.0 and h.scene_pace == 0.0, "through it: %s, level %d, he is seen and free" % [M.place, PR.level(M)])
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	var down: bool = await C._beat_boss()
+	var HW = M.home_way
+	while HW.state == "":
+		await M.get_tree().process_frame
+	M.sight.see_all()
+	h.world = M._free_near(HW.at + Vector2(2.6, 2.0))
+	h._place()
+	for q in [["w7_cracks", 1.9], ["w8_tears", 2.45], ["w9_open", 4.0]]:
+		while HW.t < q[1]:
+			await M.get_tree().process_frame
+		await _shot(q[0])
+	C._tidy()
+	_line(down and HW.open(), "its boss down, the light stands open: %s" % HW.state)
+	t0 = Time.get_ticks_msec()
+	while HW != null and is_instance_valid(HW) and HW.state == "open" and Time.get_ticks_msec() - t0 < 30000:
+		_stick(HW.at - h.world)
+		await M.get_tree().process_frame
+	_stick(Vector2.ZERO)
+	await M._wait(0.45)
+	await _shot("wa_taken")
+	while not M.is_home(M.place) and Time.get_ticks_msec() - t0 < 60000:
+		await M.get_tree().process_frame
+	for q in [["wb_out", 0.5], ["wc_out", 0.35], ["wd_out", 0.6], ["we_out", 1.0], ["wf_out", 1.6]]:
+		await M._wait(q[1])
+		await _shot(q[0])
+	var P2 = M.town.portal
+	_line(M.is_home(M.place) and h.visible and h.scene_pace == 0.0 and P2 != null and P2._spoils.is_empty() and M.town.way_out.settled(),
+		"home: %s at %s, seen, free, nothing fell out (%d), next level %d, %s" % [M.place, h.world.snapped(Vector2(0.1, 0.1)), P2._spoils.size() if P2 != null else -1, PR.level(M), M.portal["card"]])
+	await M._wait(3.0)
+	_line(P2.state == "still", "and it does not turn while he stands there: %s" % P2.state)

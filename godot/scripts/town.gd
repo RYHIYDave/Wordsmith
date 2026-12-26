@@ -84,6 +84,8 @@ const CityStair := preload("res://scripts/city_stair.gd")
 const WordsHome := preload("res://scripts/words_home.gd")
 const WAY_NAME := "WAYPOINT"
 const WAY_LIFT := 30.0
+## (how far over the wheel's middle its name is: portal.gd)
+const WHEEL_LIFT := 78.0
 const STAIRS_TOLD := 1.5
 const STAIRS_LINE := "The stairs have caved in. Take the WAYPOINT down."
 const PF := preload("res://scripts/pixel_font.gd")
@@ -205,6 +207,7 @@ func _ready() -> void:
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
 	# (THE PORTAL, portal.gd, off: where it stands there is no gate any more)
 	_lay_portal()
+	_lay_way_out()
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
 	if LEXICON_IN_STASH:
 		# (THE PRISON TOWN: the tile it stood on, in the very middle of the hall, is floor to walk again: nothing is drawn there, and
@@ -326,6 +329,24 @@ func _lay_portal() -> void:
 	anew.portal = portal
 
 
+## (THE PORTAL RUN: the portal is the one way out: portal_town.gd; null with its switch off)
+const PortalRun := preload("res://scripts/portal_run.gd")
+var way_out = null
+func _lay_way_out() -> void:
+	if main == null or not PortalRun.on():
+		return
+	# (the ways of before lead nowhere and say nothing)
+	told_barred = true
+	told_stairs = true
+	_told_onward = true
+	data["stations"] = (data["stations"] as Array).filter(func(s): return str(s["kind"]) != "gate")
+	way_out = preload("res://scripts/portal_town.gd").new()
+	way_out.main = main
+	way_out.town = self
+	way_out.hero = hero
+	add_child(way_out)
+
+
 func _one_of_the_folk(kind: String, at: Vector2) -> void:
 	var n := Sprite2D.new()
 	n.centered = false
@@ -394,7 +415,10 @@ func _city_moments() -> void:
 	city_stair.loot = loot
 	city_stair.stands = stands
 	add_child(city_stair)
-	if WordsHome.due(main):
+	# (THE PORTAL RUN: the stair leads nowhere, and no words fly up it)
+	if way_out != null:
+		city_stair.told = true
+	elif WordsHome.due(main):
 		words_home = WordsHome.new()
 		words_home.main = main
 		words_home.hero = hero
@@ -508,6 +532,8 @@ func _process(dt: float) -> void:
 	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep); not while they are blocked (the stone lies on
 	# it): then, once a visit, as he comes near them, the line that points him to the waypoint
 	var st = data["stair"]
+	if way_out != null:
+		return
 	if stairs_blocked:
 		if not told_stairs and hero.alive and stairs_far() < STAIRS_TOLD:
 			told_stairs = true
@@ -586,7 +612,16 @@ func names_now() -> Array:
 	# (THE TOWN'S STAIRS BLOCKED, its switch on: the prison town's waypoint named too; white while he stands on it awake)
 	var way = main._way if main != null else null
 	# (ONE RUN: every way down says the name of the floor it leads to: the waypoint, the stairs, the gate, the camp's way on, its hill stair)
-	if main != null and main.OneRun.on():
+	if way_out != null:
+		# (THE PORTAL RUN: one way out, its name over the wheel while it is at rest)
+		var to := "PORTAL: LEVEL %d" % int(PortalRun.next(main)["level"])
+		if portal != null and portal.state == "still" and way_out.settled():
+			var p: Vector2 = portal.middle() / 2.0
+			labels.append({"x": p.x, "y": p.y - WHEEL_LIFT, "text": to, "color": Color("#b0f0dc")})
+		elif portal == null and way != null:
+			var p: Vector2 = Iso.to_screen(way.at.x, way.at.y) / 2.0
+			labels.append({"x": p.x, "y": p.y - WAY_LIFT, "text": to, "color": Color.WHITE if way.here() else Color("#b0f0dc")})
+	elif main != null and main.OneRun.on():
 		var to: String = main.OneRun.way_name(main).to_upper()
 		var ways: Array = []
 		if way != null and way.awake:
@@ -994,7 +1029,7 @@ func _do(what: String) -> void:
 			if loot.first_meld_due():
 				fm_say_at = _t + float(GIVEN["settled"])
 				fm_told = false
-			if int(main.way_depth) < 6:
+			if int(main.way_depth) < 6 and way_out == null:
 				main.way_depth = 6
 				barred = true
 				unbar = -1.0
@@ -1291,7 +1326,7 @@ var _told_onward := false
 
 func _camp_onward() -> void:
 	var o = data.get("onward")
-	if o == null or not hero.alive or main._going:
+	if o == null or not hero.alive or main._going or way_out != null:
 		return
 	# (THE CITY TOWN'S OTHER FOUR MOMENTS: asleep until the carts are hauled open: city_more.gd)
 	if city_more != null and not city_more.carts_open():

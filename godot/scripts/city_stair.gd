@@ -199,7 +199,7 @@ func _process(dt: float) -> void:
 		if not told and hero.alive and hero.world.distance_to(at + Vector2(0, 0.4)) < TOLD_NEAR:
 			told = true
 			loot.say(LINE, LINE_COLOR)
-	elif state == "open" and hero.alive and not _going and not main._going and hero.scene_pace <= 0.0:
+	elif state == "open" and hero.alive and not _going and not main._going and hero.scene_pace <= 0.0 and not main.PortalRun.on():
 		# UP THE STAIR: on its first step he goes up the hill, to where floor 16 begins
 		if hero.world.y < UP_Y and hero.world.x > UP_X.x and hero.world.x < UP_X.y:
 			_going = true

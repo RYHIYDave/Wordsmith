@@ -146,6 +146,8 @@ var way_depth := 1
 ## ONE FLOOR IS ONE RUN (one_floor.gd ONE_FLOOR, off): the waypoint home at the floor's end (home_way.gd), null off a floor.
 const OneFloor := preload("res://scripts/one_floor.gd")
 var home_way = null
+## (THE TOWN'S TALK, town_talk.gd: the talk one taps through, null but while one is up)
+var talk = null
 ## (a floor left halfway, as the save has it, while it is being put back: floor_keep.gd; {} none)
 const FloorKeep := preload("res://scripts/floor_keep.gd")
 var kept_floor := {}
@@ -1396,6 +1398,10 @@ func _ready() -> void:
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
 	# (THE PORTAL RUN: `--portalrun=1` turns it on, and RUN with it: portal_run.gd)
 	PortalRun.begin(self)
+	# (its portal is the painted wheel, and that stands only in the towns painted anew: both on with it; `--townanew=0`, `--portal=0` without)
+	if PortalRun.on():
+		TownAnew.TOWN_ANEW = true
+		preload("res://scripts/portal.gd").PORTAL = true
 	# (ONE RUN, ONE LIFE: `--run=1` turns on both: one_run.gd)
 	preload("res://scripts/one_run.gd").begin(self)
 	# (HORDES: the way to the boss is a crowd: RUN turns it on, one_run.gd; `--hordes=1` alone on, `=0` alone off: horde.gd)
@@ -2153,6 +2159,10 @@ func _ready() -> void:
 		# (A TREE THAT HAS CHANGED since he was saved: the points of what is gone back, told once: tree_change.gd)
 		if preload("res://scripts/tree_change.gd").mend_save(self, _restored):
 			mended = true
+	# (THE PORTAL RUN: a new hero begins on level 1: begins_below)
+	if PortalRun.on() and not fresh.is_empty() and tf.is_empty() and door_kind == "" and begins_below():
+		first = open_at()[0]
+		arrive = open_at()[1]
 	_build(first, arrive)
 	if not kept_floor.is_empty():
 		FloorKeep.put_back(self, kept_floor)
@@ -2405,7 +2415,11 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 		set_class(c, true)
 		hero_mode = m
 		_one_life_new()
-		_build(first, "start")
+		# (THE PORTAL RUN: a new hero begins on level 1: begins_below)
+		if PortalRun.on() and begins_below():
+			_build(open_at()[0], open_at()[1])
+		else:
+			_build(first, "start")
 		_warp_in()
 		settle_class_words()
 		if saving:
@@ -3168,6 +3182,7 @@ func _build(where: String, arrive: String) -> void:
 		var as_n: int = PortalRun.other_level(self, map.depth) if where.begins_with("floor") else 0
 		if as_n > 0:
 			monsters.strength = PortalRun.strength(self, map.depth, as_n)
+		PortalRun.always(self, monsters)
 		# (FOE_WORDS: the words burned in at the gate, every monster's, a melded word its two words and itself: foe_melds.ts)
 		if not dungeon_words.is_empty():
 			if monsters.strength.is_empty():
@@ -3456,6 +3471,10 @@ func _build(where: String, arrive: String) -> void:
 			PortalRun.played = PortalRun.level(self)
 		if looked:
 			look.no_waypoint()
+	elif is_home(where) and preload("res://scripts/portal_town.gd").painted(self, where):
+		# (THE PORTAL RUN: the wheel, no pad)
+		if looked:
+			look.no_waypoint()
 	elif looked and look.data.has("waypoint"):
 		_way = Waypoint.new()
 		_way.main = self
@@ -3566,7 +3585,7 @@ func _build(where: String, arrive: String) -> void:
 	# (ONE FLOOR IS ONE RUN, its switch on: the waypoint home at the floor's end: home_way.gd)
 	home_way = null
 	if OneFloor.here(self):
-		home_way = preload("res://scripts/home_way.gd").new()
+		home_way = (preload("res://scripts/home_light.gd") if PortalRun.active(self) and OneFloor.ONE_FLOOR == 2 else preload("res://scripts/home_way.gd")).new()
 		home_way.main = self
 		home_way.map = map
 		home_way.hero = hero
@@ -3751,7 +3770,8 @@ func stairs_blocked_on() -> bool:
 
 ## The town's stairs are blocked: his stairs fallen and floor 2 reached (so the town's waypoint is lit, and is his way down).
 func town_stairs_blocked() -> bool:
-	return stairs_blocked_on() and loot.stairs_caved and way_depth >= 2
+	# (THE PORTAL RUN: they lead nowhere: portal_town.gd)
+	return PortalRun.on() or stairs_blocked_on() and loot.stairs_caved and way_depth >= 2
 
 
 ## A run (as the save holds it) that begins below, at the start of floor 1: its stairs fallen, floor 2 not reached, endless not open.
@@ -3761,6 +3781,9 @@ func below_run(s: Dictionary) -> bool:
 
 ## He begins below: the hero as he stands (the run just read back, or a new hero's).
 func begins_below() -> bool:
+	# (THE PORTAL RUN: a hero who has not yet won level 1 begins on it; he meets the wordsmith right after)
+	if PortalRun.on() and trial <= 0 and daily == null and not practice and endless <= 0 and PortalRun.BEGINS_ON_ONE:
+		return maxi(way_depth, int(loot.cleared) + 1) < 2
 	return below_run({"caved": loot.stairs_caved, "way": way_depth, "endless": endless})
 
 
@@ -4174,7 +4197,7 @@ func floor_won() -> void:
 ## against 6: till the Meldstone is handed in it is not raised past 5 by a hero who has gone on down without that (the way down knows
 ## where he is by what he has beaten: way_down), so that the gate's scene waits for him; from the camp on it no longer matters.
 func floor_reached(n: int) -> void:
-	if way_depth < 6 and n >= 6 and n < 11 and loot.meld != "open":
+	if not PortalRun.on() and way_depth < 6 and n >= 6 and n < 11 and loot.meld != "open":
 		return
 	way_depth = maxi(way_depth, n)
 
@@ -4204,18 +4227,18 @@ func go_home() -> void:
 		_into_light()
 		return
 	floor_won()
-	var line := "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
+	var line: String = "Level %d cleared." % n if PortalRun.counts(self) else "%s cleared." % preload("res://scripts/phone_words.gd").place_of(map.title)
 	var opens := false
 	match n:
 		5:
 			loot.cleared = maxi(int(loot.cleared), 5)
 			if loot.meld == "open" and way_depth < 6:
 				way_depth = 6
-				unbar_due = true
+				unbar_due = not PortalRun.on()
 			loot.morning = true
-		10:
+		10 when not PortalRun.on():
 			line += " The siege is broken."
-		15:
+		15 when not PortalRun.on():
 			line += " The stolen words fly home. High above, the gates of the High City swing shut."
 	loot.say(line, good)
 	if quest1620 != null and quest1620.tower_shut():
@@ -4232,7 +4255,7 @@ func go_home() -> void:
 		return
 	_into_light()
 	# (the camp's moments, as he comes into it: main.gd go_to)
-	if place == "camp":
+	if place == "camp" and not PortalRun.on():
 		preload("res://scripts/city_gate.gd").arrive(self, "way")
 		preload("res://scripts/city_more.gd").arrive(self, "way")
 	if opens:
@@ -4244,10 +4267,47 @@ func _into_light() -> void:
 	var was := Color(_curtain.color, 0.0)
 	_curtain.color = Color("#dffcff")
 	go_warp(home_place())
+	# (THE PORTAL RUN: out of the wheel)
+	if town != null and town.way_out != null:
+		town.way_out.home()
 	var tw := create_tween()
 	tw.tween_interval(0.07)
 	tw.tween_property(_curtain, "color:a", 0.0, 0.45)
 	tw.tween_callback(func() -> void: _curtain.color = was)
+
+
+## (THE PORTAL RUN: portal_town.gd) The wheel's light has him: the screen fills with it, and out of it he comes into the level.
+func go_portal() -> void:
+	if _going:
+		return
+	_going = true
+	var was := Color(_curtain.color, 0.0)
+	_curtain.color = Color(Color("#dffcff"), 0.0)
+	var tw := create_tween()
+	tw.tween_property(_curtain, "color:a", 1.0, 0.16)
+	await tw.finished
+	await get_tree().process_frame
+	_going = false
+	hero.visible = true
+	hero.scene_pace = 0.0
+	if endless > 0 and at_last_hall():
+		_curtain.color = was
+		go_endless()
+		return
+	sfx.play("portal")
+	if endless > 0:
+		go_endless()
+	else:
+		go_warp("floor%d" % way_down())
+	tw = create_tween()
+	tw.tween_interval(0.07)
+	tw.tween_property(_curtain, "color:a", 0.0, 0.45)
+	tw.tween_callback(func() -> void: _curtain.color = was)
+
+
+## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.
+func talk_up() -> bool:
+	return talk != null and is_instance_valid(talk) and talk.visible
 
 
 ## Come into a place by any way: what the last place left on him gone (hero.gd fresh_place); THE WARLOCK come into a town as the

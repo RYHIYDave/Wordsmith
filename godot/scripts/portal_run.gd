@@ -63,6 +63,8 @@ const BIG := {
 	"last": {"floor": LAST_HALL, "laying": "", "boss": "wsboss", "name": ""},
 }
 const LATE_FROM := 6
+## A new hero begins on level 1 and meets the wordsmith right after it (main.gd begins_below); false: in town, as before.
+const BEGINS_ON_ONE := true
 ## (as deep as the game's tables go: past it, RUN's own)
 const DEEPEST := 20
 ## (who was fought beside a floor's boss, on the way to him; floor 2's Turnkey is a champion skeleton by his kind: `row`)
@@ -436,6 +438,18 @@ const EASE := {
 }
 ## (as he fights today, where his new fight's switch is off and its numbers do not do)
 const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
+## (and at every level, his own too: his blows times that)
+const ALWAYS := {"censor": 0.7}
+
+
+## (main.gd, the floor's monsters about to be laid) Its boss's blows eased where they are at every level.
+static func always(main, monsters) -> void:
+	var k: float = ALWAYS.get(str(here(main)["boss"]), 1.0) if active(main) else 1.0
+	if k == 1.0:
+		return
+	if monsters.strength.is_empty():
+		monsters.strength = {"life": 1.0, "boss": 1.0, "dmg": 1.0, "xp": 1.0, "words": []}
+	monsters.strength["boss_dmg"] = float(monsters.strength.get("boss_dmg", monsters.strength["dmg"])) * k
 
 
 static func _easing(boss: String) -> Array:
