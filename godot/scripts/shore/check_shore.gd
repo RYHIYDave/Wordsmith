@@ -349,10 +349,10 @@ func _met() -> void:
 	print("SHORE MET: his entrance over, %.1f s; %.1f tiles between them; he stands at %s, the post at %s; his picture %s" % [w, h.world.distance_to(boss.world), boss.world, boss.h2.post, boss.art.name])
 
 
-## HIS FILM, ONE RUN WHOLE (`--film=1`, tools/shore_film.sh): the hero comes in, his entrance, the fight, his end till the water is still. `--hand=knows` up close or `shy` from far; bare:
+## HIS FILM, ONE RUN WHOLE (`--shorefilm=1`, tools/shore_film.sh): the hero comes in, his entrance, the fight, his end till the water is still. `--hand=knows` up close or `shy` from far; bare:
 ## no name, no bar, no number, no button. `--frames=<dir>` a picture a frame by the engine's own count, `--soundlog=<json>` all that is heard. What he leaves is held back.
 func _go_at_it() -> void:
-	if M._arg("film") != "1":
+	if M._arg("shorefilm") != "1":
 		await super()
 		return
 	h.unhurt = true
@@ -381,6 +381,7 @@ func _go_at_it() -> void:
 	var last: float = h.life + h.barrier
 	var worst := 0.0
 	var said := ""
+	var dark := 0.0
 	print("SHOREFILM fight from %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
 		await _picture()
@@ -396,13 +397,14 @@ func _go_at_it() -> void:
 		if id != said:
 			said = id
 			print("SHOREFILM %.1f s (%d) %s, %.1f off, his life %d%%" % [t, Engine.get_process_frames(), id if id != "" else "-", h.world.distance_to(boss.world), 100.0 * boss.life / boss.max_life])
+		dark += dt if B.dark > 0.0 else 0.0
 		_steer = Vector2.ZERO
 		_hand(hand, dt)
 		guide._stick(_steer)
 	guide._stick(Vector2.ZERO)
 	h.auto_attack = false
 	h.auto_whirl = false
-	print("SHOREFILM DONE at %d: %.1f s, %s; his life %d of %d; worst blow %.0f%%; used %s; struck %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else "time", boss.life, boss.max_life, worst * 100.0, JSON.stringify(B.used), JSON.stringify(B.struck) if "struck" in B else ""])
+	print("SHOREFILM DONE at %d: %.1f s, %s; his life %d of %d; worst blow %.0f%%; %.1f s of dark; used %s; struck %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else "time", boss.life, boss.max_life, worst * 100.0, dark, JSON.stringify(B.used), JSON.stringify(B.struck) if "struck" in B else ""])
 	var fx = B.fx
 	t = 0.0
 	while boss.dead and t < 24.0 and is_instance_valid(fx) and not (fx._act_of == "gone" and fx._since > 3.3):
@@ -421,7 +423,7 @@ func _go_at_it() -> void:
 
 ## (a frame, bare, and its picture kept)
 func _picture() -> void:
-	if M._arg("film") == "1":
+	if M._arg("shorefilm") == "1":
 		_strip()
 	await M.get_tree().process_frame
 	if M._arg("frames") != "":
@@ -456,34 +458,3 @@ func _strip() -> void:
 	for d in M.loot._drops:
 		if is_instance_valid(d["node"]):
 			d["node"].visible = false
-
-
-## (in the film the dark is played as it is meant: the hero strikes nobody, but walks, round and away, and he comes after along the prints)
-var _dark_t := 0.0
-func _hand(hand: String, dt: float) -> void:
-	super(hand, dt)
-	var B = boss.h2
-	if M._arg("film") != "1" or B.form > 1:
-		return
-	if B.form == 1 and _dark_t > 7.5:
-		# (seen: and up to him)
-		var to: Vector2 = boss.world - h.world
-		if hand == "knows" and B.dark > 0.0 and (B.act == null or not str(B.act["id"]) in ["sweep", "round", "charge"]):
-			h.auto_attack = to.length() < 2.6
-			_go(to if to.length() > 1.6 else Vector2.ZERO)
-		return
-	# (no blow of the hero's takes him past the dark before it has been seen)
-	if boss.life < boss.max_life * 0.87:
-		h.auto_attack = false
-		h.auto_whirl = false
-	if B.form != 1 or (B.act != null and str(B.act["id"]) == "cage"):
-		return
-	_dark_t += dt
-	if B.dark <= 0.0:
-		return
-	h.auto_attack = false
-	h.auto_whirl = false
-	var from: Vector2 = h.world - (B.post as Vector2)
-	var round_ := from.orthogonal().normalized() * -1.0
-	var out := from.normalized() * clampf((4.9 - from.length()) * 1.4, -1.0, 1.0)
-	_steer = Iso.to_screen((round_ + out).x, (round_ + out).y).normalized()

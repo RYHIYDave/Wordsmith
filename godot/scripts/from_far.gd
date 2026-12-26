@@ -9,6 +9,12 @@
 extends RefCounted
 
 static var ON := false
+## Who fights from far: for these alone the Chained One, the Queen and the Princess do otherwise; one who fights up close meets them as they were, also while he is still on his way to them.
+const FAR := ["ranger", "mage", "warlock", "spellslinger", "cannoneer"]
+static func one(hero) -> bool:
+	return ON and hero != null and is_instance_valid(hero) and str(hero.cls) in FAR
+
+
 const LIFE := {
 	"warden": {"ranger": 0.69, "mage": 0.63},
 	"headsman": {"ranger": 0.42, "mage": 0.85},
@@ -16,8 +22,8 @@ const LIFE := {
 	"stag": {"ranger": 0.42, "mage": 0.8},
 	"king": {"ranger": 1.9, "mage": 2.2},
 	"amalgam": {"ranger": 0.88, "mage": 1.0},
-	"chained": {"ranger": 0.94, "mage": 1.2},
-	"queen": {"ranger": 0.69, "mage": 0.84, "spellslinger": 0.9},
+	"chained": {"ranger": 0.82, "mage": 0.81, "spellslinger": 0.75},
+	"queen": {"ranger": 0.62, "mage": 0.84, "spellslinger": 0.9},
 	"stoker": {"ranger": 0.79, "mage": 1.25, "spellslinger": 1.0},
 	"ratking": {"ranger": 1.27, "mage": 1.4, "spellslinger": 1.42},
 	"princess": {"ranger": 0.61, "mage": 1.05, "spellslinger": 0.85},

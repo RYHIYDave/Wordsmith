@@ -16,6 +16,15 @@ import type { Laid, Mover } from './king_tomb';
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot, sin = Math.sin, cos = Math.cos;
 type Put = Parameters<typeof A.add>[0];
+/** (a piece of the shore stood again elsewhere: the way through the level, shore_way.ts; the hall itself is never moved) */
+let AWAY: [number, number] = [0, 0];
+const add = (o: Put): void => {
+  const [a, b] = AWAY;
+  if (!a && !b) { A.add(o); return; }
+  const to = <R>(f: (x: number, y: number, z: number, ...n: number[]) => R) => (x: number, y: number, z: number, ...n: number[]): R => f(x - a, y - b, z, ...n), q = o.box;
+  A.add({ ...o, f: to(o.f), m: typeof o.m === 'function' ? to(o.m) : o.m, v: o.v && to(o.v), paint: o.paint && (to(o.paint as never) as never), slice: o.slice && ((x, y) => o.slice!(x - a, y - b)), box: [q[0] + a, q[1] + b, q[2], q[3] + a, q[4] + b, q[5]], d: o.d === undefined ? undefined : o.d + a + b });
+};
+export const elsewhere = (a: number, b: number, f: () => void): void => { AWAY = [a, b]; f(); AWAY = [0, 0]; };
 
 export const HALL = { x0: 28, y0: 28, x1: 52, y1: 53 };
 export const MID: [number, number] = [40, 40.5];
@@ -226,7 +235,7 @@ const pane = (u: number, h: number, g = 0): number => { let d = 9; for (const p 
 function wreck(): void {
   const B = [23, 19.4, -0.7, 44.9, 29.6, 7.4];
   // HER SKIN: planks a hand thick; the ports, the windows
-  A.add({
+  add({
     f: (x, y, z) => {
       const [s, u, h] = toShip(x, y, z), e = skinOf(s, u, h), shell = ab(e + 0.03) - 0.055;
       const cut = mx(shell, s - rake(h), -9.4 - s, h - side(s), -h - 0.05, -port(s, h));
@@ -236,7 +245,7 @@ function wreck(): void {
     }, m: PLANK, box: B, paint: skinPaint,
   });
   // HER RIBS: grown timbers, each its own height, their heads broken; the light comes through between them
-  A.add({
+  add({
     f: (x, y, z) => {
       const [s, u, h] = toShip(x, y, z), n = Math.round(s / FRAME), e = skinOf(s, u, h);
       if (n < -14 || n > 14) return 0.5;
@@ -245,13 +254,13 @@ function wreck(): void {
     }, m: TIMBER, box: B, paint: (x, y, z) => { const [s, u, h] = toShip(x, y, z), n = Math.round(s / FRAME); S.v = (h2(n, u < 0 ? 1 : 0, 483) - 0.5) * 0.7 + grain(h, s - n * FRAME, n & 7) + (h < 0.9 + 0.3 * noise(n, u, 484) ? -0.5 : 0.25); if (h < 0.7 && noise(s * 3, h * 5, 485) > 0.45) S.m = WEED; },
   });
   // HER KEEL, the stem that goes up from it, the keelson with the steps of her masts
-  A.add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); return mn(mx(ab(u) - 0.17, ab(h + 0.02) - 0.24, s - STERN, -8.6 - s), mx(ab(u) - 0.24, ab(h - 0.34) - 0.13, s - 6, -7.6 - s), mx(ab(u) - 0.16, ab(hy(s + 7.4, (h - 3.4) * 0.94) - 3.15) - 0.24, s + 7.4, h - 5.3 + (s + 10) * 0.5)) * 0.8; }, m: TIMBER, box: [22.4, 20.5, -0.7, 44, 28, 5.8], paint: (x, y, z) => { const [s, u, h] = toShip(x, y, z); S.v = grain(s + h, u + h * 0.3, 3) - 0.1; } });
+  add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); return mn(mx(ab(u) - 0.17, ab(h + 0.02) - 0.24, s - STERN, -8.6 - s), mx(ab(u) - 0.24, ab(h - 0.34) - 0.13, s - 6, -7.6 - s), mx(ab(u) - 0.16, ab(hy(s + 7.4, (h - 3.4) * 0.94) - 3.15) - 0.24, s + 7.4, h - 5.3 + (s + 10) * 0.5)) * 0.8; }, m: TIMBER, box: [22.4, 20.5, -0.7, 44, 28, 5.8], paint: (x, y, z) => { const [s, u, h] = toShip(x, y, z); S.v = grain(s + h, u + h * 0.3, 3) - 0.1; } });
   // (two deck beams that still span her, a hanging knee under each; decks aft)
-  A.add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); let d = 9; for (const [p, k, long] of [[-4.6, 2.75, 1], [-1.35, 2.85, 0.62], [0.55, 2.8, 1]]) d = mn(d, mx(ab(s - p) - 0.12, ab(h - k - 0.06 * (1 - (u / 2) ** 2) - (long < 1 ? (u + 2) * -0.12 : 0)) - 0.11, long < 1 ? u - 0.7 : ab(u) - 2.2, skinOf(s, u, h) + 0.1)); return mn(d, mx(ab(h - 2.86) - 0.06, skinOf(s, u, h) + 0.05, 1.2 + 0.5 * h2(Math.floor(u * 4), 7, 486) - s, s - STERN), mx(ab(h - 4.62) - 0.05, skinOf(s, u, h) + 0.05, 4.5 - s, s - STERN)) * 0.8; }, m: TIMBER, box: [28, 21, 1.4, 44.4, 28.6, 6.6], paint: (x, y, z) => { const [s, u] = toShip(x, y, z); S.v = grain(u, s, 2) + (ab(((u * 4 + 40) % 1) - 0.5) > 0.42 ? -0.8 : 0); } });
+  add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); let d = 9; for (const [p, k, long] of [[-4.6, 2.75, 1], [-1.35, 2.85, 0.62], [0.55, 2.8, 1]]) d = mn(d, mx(ab(s - p) - 0.12, ab(h - k - 0.06 * (1 - (u / 2) ** 2) - (long < 1 ? (u + 2) * -0.12 : 0)) - 0.11, long < 1 ? u - 0.7 : ab(u) - 2.2, skinOf(s, u, h) + 0.1)); return mn(d, mx(ab(h - 2.86) - 0.06, skinOf(s, u, h) + 0.05, 1.2 + 0.5 * h2(Math.floor(u * 4), 7, 486) - s, s - STERN), mx(ab(h - 4.62) - 0.05, skinOf(s, u, h) + 0.05, 4.5 - s, s - STERN)) * 0.8; }, m: TIMBER, box: [28, 21, 1.4, 44.4, 28.6, 6.6], paint: (x, y, z) => { const [s, u] = toShip(x, y, z); S.v = grain(u, s, 2) + (ab(((u * 4 + 40) % 1) - 0.5) > 0.42 ? -0.8 : 0); } });
   // WALES and RAIL: three bands along her side, thicker than her planks; the faded red one
-  A.add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z), e = skinOf(s, u, h), far = h2(1, u < 0 ? 1 : 0, 487); return mx(ab(e - 0.03) - 0.075, mn(ab(h - 2.16) - 0.09, ab(h - 3.18) - 0.075, ab(h - side(s) + 0.02) - 0.07), BREAK + far - s + (h > 3 ? 1.1 : 0.2), s - rake(h) - 0.03) * 0.62; }, m: TIMBER, box: [33, 20, 1, 44.6, 29.4, 7.2], paint: (x, y, z) => { const [s, , h] = toShip(x, y, z); if (h > 2.95 && h < 3.4) { S.m = PAINT; S.v = noise(s * 2.2, h * 6, 488) > 0.56 ? -1.6 : 1.2; } else S.v = 0.35 + grain(s, h, 5); } });
+  add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z), e = skinOf(s, u, h), far = h2(1, u < 0 ? 1 : 0, 487); return mx(ab(e - 0.03) - 0.075, mn(ab(h - 2.16) - 0.09, ab(h - 3.18) - 0.075, ab(h - side(s) + 0.02) - 0.07), BREAK + far - s + (h > 3 ? 1.1 : 0.2), s - rake(h) - 0.03) * 0.62; }, m: TIMBER, box: [33, 20, 1, 44.6, 29.4, 7.2], paint: (x, y, z) => { const [s, , h] = toShip(x, y, z); if (h > 2.95 && h < 3.4) { S.m = PAINT; S.v = noise(s * 2.2, h * 6, 488) > 0.56 ? -1.6 : 1.2; } else S.v = 0.35 + grain(s, h, 5); } });
   // (the lids of her ports, open upward, one hanging by a hinge)
-  A.add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z), e = skinOf(s, u, h); let d = 9; PORTS.forEach((p, i) => { const k = i === 1 ? (s - p) * 0.55 : 0; d = mn(d, i === 1 ? mx(ab(s - p) - 0.27, ab(h - 2.2 - k) - 0.24, ab(e - 0.1) - 0.045) : mx(ab(s - p) - 0.28, ab(h - 2.98 - (e - 0.02) * 0.3) - 0.05, ab(e - 0.24) - 0.24)); }); return u < 0 ? 0.5 : d * 0.62; }, m: PAINT, box: [35.5, 25.5, 1.4, 41.5, 30, 5.6], paint: (x, y, z) => { const [s] = toShip(x, y, z); S.v = grain(s * 3, z, 4) + 0.7; } });
+  add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z), e = skinOf(s, u, h); let d = 9; PORTS.forEach((p, i) => { const k = i === 1 ? (s - p) * 0.55 : 0; d = mn(d, i === 1 ? mx(ab(s - p) - 0.27, ab(h - 2.2 - k) - 0.24, ab(e - 0.1) - 0.045) : mx(ab(s - p) - 0.28, ab(h - 2.98 - (e - 0.02) * 0.3) - 0.05, ab(e - 0.24) - 0.24)); }); return u < 0 ? 0.5 : d * 0.62; }, m: PAINT, box: [35.5, 25.5, 1.4, 41.5, 30, 5.6], paint: (x, y, z) => { const [s] = toShip(x, y, z); S.v = grain(s * 3, z, 4) + 0.7; } });
   stern();
   rig();
 }
@@ -282,7 +291,7 @@ const bayPane = (s: number, h: number): number => { let d = 9; for (const k of [
 /** HER STERN: the frames of four windows, one lamp; a gallery's rail under them; a carved crown; the rudder, hanging. */
 function stern(): void {
   const B = [42, 21.5, 0, 45.6, 28.6, 7.4];
-  A.add({ f: (x, y, z) => {
+  add({ f: (x, y, z) => {
     const [s, u, h] = toShip(x, y, z), e = s - rake(h);
     let d = 9;
     for (const p of PANES) d = mn(d, mx(ab(e) - 0.045, mn(mx(ab(u - p) - 0.025, ab(h - PANE_Z) - 0.36), mx(ab(ab(h - PANE_Z) - 0.13) - 0.022, ab(u - p) - 0.24))));
@@ -294,43 +303,43 @@ function stern(): void {
     return d * 0.85;
   }, m: PAINT, box: B, paint: (x, y, z) => { const [s, u, h] = toShip(x, y, z); void s; const w = noise(u * 3.1, h * 3.1, 501); if (w > 0.6) { S.m = TIMBER; S.v = 0.6; } else S.v = 1.7 + (ab(((u * 3.2 + 40) % 1) - 0.5) < 0.12 && h > 4.4 ? -1.3 : 0); } });
   // (what is seen in the windows: one is lit)
-  A.add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); return mx(ab(s - rake(h) + 0.09) - 0.03, pane(u, h, 0.03)) * 0.85; }, m: LAMP, box: B, paint: (x, y, z) => {
+  add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); return mx(ab(s - rake(h) + 0.09) - 0.03, pane(u, h, 0.03)) * 0.85; }, m: LAMP, box: B, paint: (x, y, z) => {
     const [, u, h] = toShip(x, y, z), i = PANES.reduce((b, p, k) => (ab(u - p) < ab(u - PANES[b]) ? k : b), 0);
     if (i === LIT) S.glow = 4.2 + (h - 3.3); else { S.m = ROCK; S.glow = (ab(u - PANES[i]) + h * 2) % 0.5 < 0.1 && i !== 0 ? 4 : 0.6; }
   } });
   // HER QUARTER GALLERY, on the side toward the hall: a little bay of three windows under a lead roof; in the middle one the lamp
-  A.add({ f: (x, y, z) => {
+  add({ f: (x, y, z) => {
     const [s, u, h] = toShip(x, y, z);
     if (u < 0) return 0.6;
     const e = skinOf(s, u, h), w = bayPane(s, h), body = mx(ab(s - BAY) - 1.24, ab(h - 3.78) - 0.62, e - 0.3, -e - 0.05), roof = mx(ab(s - BAY) - 1.36 + (h - 4.4) * 0.6, ab(h - 4.55) - 0.16, e - 0.42 + (h - 4.4) * 0.9, -e - 0.05), sill = mx(ab(s - BAY) - 1.34 + (3.1 - h) * 0.9, ab(h - 3.04) - 0.14, e - 0.4 + (3.1 - h) * 0.8, -e - 0.05);
     const bars = mx(ab(e - 0.28) - 0.03, w, mn(ab(mn(ab(s - BAY + 0.78), ab(s - BAY), ab(s - BAY - 0.78))) - 0.026, ab(h - 3.66) - 0.026, ab(h - 4.0) - 0.022));
     return mn(mx(body, -mx(w, 0.2 - e)), roof, sill, bars) * 0.62;
   }, m: TIMBER, box: [39.4, 26, 3, 44.2, 29.2, 6.4], paint: (x, y, z) => { const [s, , h] = toShip(x, y, z); if (h < 3.2 || (h > 4.38 && h < 4.5) || bayPane(s, h) < 0.07) { S.m = PAINT; S.v = noise(s * 4, h * 5, 503) > 0.62 ? -1.2 : 1.5; } else S.v = 0.2 + (h > 4.4 ? 0.5 - (ab((((s * 2.4) % 1) + 1) % 1 - 0.5) > 0.4 ? 1.3 : 0) : grain(h, s, 2)); } });
-  A.add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); return u < 0 ? 0.6 : mx(ab(skinOf(s, u, h) - 0.22) - 0.03, bayPane(s, h) - 0.03) * 0.62; }, m: LAMP, box: [39.4, 26, 3, 44.2, 29.2, 6.4], paint: (x, y, z) => {
+  add({ f: (x, y, z) => { const [s, u, h] = toShip(x, y, z); return u < 0 ? 0.6 : mx(ab(skinOf(s, u, h) - 0.22) - 0.03, bayPane(s, h) - 0.03) * 0.62; }, m: LAMP, box: [39.4, 26, 3, 44.2, 29.2, 6.4], paint: (x, y, z) => {
     const [s, , h] = toShip(x, y, z), i = s < BAY - 0.39 ? 0 : s < BAY + 0.39 ? 1 : 2;
     if (i === 1) { const q = hy((s - BAY) * 1.1, h - 3.7); S.glow = q < 0.12 ? 8 : q < 0.22 ? 7 : q < 0.34 ? 6 : 5; } else if (i === 0) S.glow = (h - 3.4) * 1.1 + 1.4; else { S.m = ROCK; S.glow = s + h * 0.6 > 11 && s + h * 0.6 < 11.12 ? 5 : 0.8; }
   } });
   // (the rudder on its irons, turned hard over, its foot in the sand; a stove's pipe out of her side: somebody lives here)
   const r = frame(SHIP.x + 9.55, SHIP.y + 0.95, 0, SHIP.yaw + 0.5, SHIP.heel);
-  A.add({ f: (x, y, z) => { const [s, u, h] = r(x, y, z); return mx(ab(s - 0.42 + h * 0.05) - 0.44 + h * 0.05, ab(u) - 0.09, h - 2.75, -h - 0.4) * 0.9; }, m: TIMBER, box: [42.6, 23.4, -0.3, 45.4, 28.2, 3.2], paint: (x, y, z) => { const [s, , h] = r(x, y, z); S.v = grain(h, s * 0.8, 6) + (ab(((s * 3.4 + 40) % 1) - 0.5) > 0.42 ? -0.9 : 0.1); if (ab(ab(h - 1.4) - 0.75) < 0.07) { S.m = IRON; S.v = 0.6; } if (h < 0.85 && noise(s * 4, h * 5, 502) > 0.4) S.m = WEED; } });
-  A.add({ f: (x, y, z) => { const [q, u, h] = toShip(x, y, z); return mn(capsule(q, u, h, [8.35, 1.2, 4.6], [8.4, 1.25, 6.15], 0.1, 0.1), capsule(q, u, h, [8.4, 1.25, 6.15], [8.15, 1.6, 6.3], 0.1, 0.1), mx(hy(q - 8.1, h - 6.3) - 0.17, ab(u - 1.62) - 0.05)); }, m: IRON, box: [41.4, 23, 3.8, 43.4, 27.4, 7.4] });
+  add({ f: (x, y, z) => { const [s, u, h] = r(x, y, z); return mx(ab(s - 0.42 + h * 0.05) - 0.44 + h * 0.05, ab(u) - 0.09, h - 2.75, -h - 0.4) * 0.9; }, m: TIMBER, box: [42.6, 23.4, -0.3, 45.4, 28.2, 3.2], paint: (x, y, z) => { const [s, , h] = r(x, y, z); S.v = grain(h, s * 0.8, 6) + (ab(((s * 3.4 + 40) % 1) - 0.5) > 0.42 ? -0.9 : 0.1); if (ab(ab(h - 1.4) - 0.75) < 0.07) { S.m = IRON; S.v = 0.6; } if (h < 0.85 && noise(s * 4, h * 5, 502) > 0.4) S.m = WEED; } });
+  add({ f: (x, y, z) => { const [q, u, h] = toShip(x, y, z); return mn(capsule(q, u, h, [8.35, 1.2, 4.6], [8.4, 1.25, 6.15], 0.1, 0.1), capsule(q, u, h, [8.4, 1.25, 6.15], [8.15, 1.6, 6.3], 0.1, 0.1), mx(hy(q - 8.1, h - 6.3) - 0.17, ab(u - 1.62) - 0.05)); }, m: IRON, box: [41.4, 23, 3.8, 43.4, 27.4, 7.4] });
   A.lamp(41.3, 28.5, 3.9, 5, 0.95, { fall: 2.4, dark: true });
 }
 /** What is left of her masts: the after one leans, a yard across it, a sail in rags; the others broken off short; ropes. */
 function rig(): void {
   const foot = [40.3, 25.7, 4.2], head = [41.4, 21.9, 9.0], at = (k: number): number[] => foot.map((v, i) => v + (head[i] - v) * k);
-  const timber = (a: number[], b: number[], ra: number, rb: number): void => A.add({ f: (x, y, z) => capsule(x, y, z, a, b, ra, rb), m: TIMBER, box: [0, 1, 2].map((i) => mn(a[i], b[i]) - ra - 0.05).concat([0, 1, 2].map((i) => mx(a[i], b[i]) + ra + 0.05)), paint: (x, y, z) => { S.v = grain(x + z, y * 1.2, 1) + (ab(((z * 1.1 + 40) % 1) - 0.5) < 0.05 ? -1 : 0.2); } }) as unknown as void;
+  const timber = (a: number[], b: number[], ra: number, rb: number): void => add({ f: (x, y, z) => capsule(x, y, z, a, b, ra, rb), m: TIMBER, box: [0, 1, 2].map((i) => mn(a[i], b[i]) - ra - 0.05).concat([0, 1, 2].map((i) => mx(a[i], b[i]) + ra + 0.05)), paint: (x, y, z) => { S.v = grain(x + z, y * 1.2, 1) + (ab(((z * 1.1 + 40) % 1) - 0.5) < 0.05 ? -1 : 0.2); } }) as unknown as void;
   timber(foot, head, 0.17, 0.11);
   const y0 = at(0.62), ya = [y0[0] - 2.5, y0[1] + 0.55, y0[2] - 0.75], yb = [y0[0] + 2.1, y0[1] - 0.35, y0[2] + 0.62];
   timber(ya, yb, 0.085, 0.07);
   // THE SAIL: what the storms have left of it, in five strips of unlike length, blown a little out
-  A.add({ f: (x, y, z) => {
+  add({ f: (x, y, z) => {
     const t = (x - ya[0]) / (yb[0] - ya[0]), top = ya[2] + (yb[2] - ya[2]) * t, down = top - z, n = Math.floor(t * 6.5), long = [1.5, 2.4, 0.9, 2.8, 1.9, 1.1, 0.5][mx(0, mn(6, n))] + 0.35 * noise(t * 23, 1, 511), gap = 0.5 - ab(t * 6.5 - n - 0.5);
     const yy = ya[1] + (yb[1] - ya[1]) * t + 0.3 * sin(mn(1.6, down) * 1.4) + 0.1 * sin(t * 21 + down * 1.6);
     return mx(ab(y - yy) - 0.03, -down, down - long, -t, t - 1, down > 0.3 ? (0.02 + 0.05 * (down - 0.3) * h2(n, 3, 512) * 2 - gap) * 0.6 : -1, -hy((t - 0.55) * 4.6, down - 1.15) + 0.24) * 0.55;
   }, m: SAIL, box: [mn(ya[0], yb[0]), mn(ya[1], yb[1]) - 0.3, ya[2] - 3.2, mx(ya[0], yb[0]), mx(ya[1], yb[1]) + 0.7, yb[2] + 0.1], thin: true, paint: (x, _y, z) => { S.v = (ab(((x * 2.2 + 40) % 1) - 0.5) < 0.07 ? -1 : 0) + (noise(x * 3, z * 3, 513) - 0.5) * 1.2; } });
   // (ropes: from her head to her side; and a washing line from the crown of her stern: long johns, a shirt)
-  const rope = (a: number[], b: number[], sag: number, r = 0.032): void => { A.add({ f: (x, y, z) => { const ux = b[0] - a[0], uy = b[1] - a[1], t = mx(0, mn(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy + 1e-6))); return (hy(x - a[0] - ux * t, y - a[1] - uy * t, z - a[2] - (b[2] - a[2]) * t + sag * 4 * t * (1 - t)) - r) * 0.7; }, m: ROPE, box: [mn(a[0], b[0]) - 0.1, mn(a[1], b[1]) - 0.1, mn(a[2], b[2]) - sag - 0.1, mx(a[0], b[0]) + 0.1, mx(a[1], b[1]) + 0.1, mx(a[2], b[2]) + 0.1] }); };
+  const rope = (a: number[], b: number[], sag: number, r = 0.032): void => { add({ f: (x, y, z) => { const ux = b[0] - a[0], uy = b[1] - a[1], t = mx(0, mn(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy + 1e-6))); return (hy(x - a[0] - ux * t, y - a[1] - uy * t, z - a[2] - (b[2] - a[2]) * t + sag * 4 * t * (1 - t)) - r) * 0.7; }, m: ROPE, box: [mn(a[0], b[0]) - 0.1, mn(a[1], b[1]) - 0.1, mn(a[2], b[2]) - sag - 0.1, mx(a[0], b[0]) + 0.1, mx(a[1], b[1]) + 0.1, mx(a[2], b[2]) + 0.1] }); };
   rope(at(0.95), [36.6, 27.2, 4.3], 0.35); rope(at(0.95), [42.9, 27.1, 5.7], 0.2); rope(ya, [35.9, 27.3, 4.2], 0.5);
   timber([31.8, 25.6, 0.2], [32.6, 24.2, 3.3], 0.2, 0.17); timber([36.7, 25.9, 2.6], [37.3, 24.4, 5.9], 0.21, 0.18);
 }
@@ -343,14 +352,14 @@ function ram(): void {
   const B = (s: number): number => 1.7 * Math.sqrt(mx(0.0009, 1 - ((s + 1) / 4) ** 2)), hull = (s: number, u: number, h: number): number => { const b = B(s) * (0.42 + 0.58 * mn(1, mx(0, h / 2.4)) ** 0.6); return (ab(u) - b) * 0.85; };
   const top = (s: number): number => 2.35 + 0.09 * (s + 2) * (s + 2);
   const bb = [46, 23, -0.4, 53.4, 30, 5];
-  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), e = hull(s, u, h), n = Math.floor(h / 0.27), end = -1.9 + 1.7 * h2(n, u < 0 ? 1 : 0, 521); return mx(ab(e) - 0.06, h - top(s), -h - 0.3, end - s, s - 2.96, -mx(ab(s - 1.1) - 0.22, ab(h - 1.62) - 0.2)) * 0.6; }, m: PLANK, box: bb, paint: (x, y, z) => {
+  add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), e = hull(s, u, h), n = Math.floor(h / 0.27), end = -1.9 + 1.7 * h2(n, u < 0 ? 1 : 0, 521); return mx(ab(e) - 0.06, h - top(s), -h - 0.3, end - s, s - 2.96, -mx(ab(s - 1.1) - 0.22, ab(h - 1.62) - 0.2)) * 0.6; }, m: PLANK, box: bb, paint: (x, y, z) => {
     const [s, u, h] = c(x, y, z), n = Math.floor(h / 0.27), f = h / 0.27 - n, k = Math.floor(s / 1.7 + h2(n, 3, 522));
     S.v = (h2(n, k, 523) - 0.5) * 1.1 + (f < 0.13 ? -1.3 : 0) + grain(s, h, n & 7) - 0.2; void u;
     if (h > 1.98 && h < 2.3) { S.m = PAINT; S.v = noise(s * 3, h * 5, 524) > 0.55 ? -1.2 : 1.3; } else if (h < 1.05) { S.m = noise(s * 3, h * 4, 525) > 0.52 ? WEED : TIMBER; S.v = (noise(s * 8, h * 4, 526) - 0.5) * 1.8 + 0.4; }
   } });
-  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), n = Math.round(s / 0.55), e = hull(s, u, h); return mx(ab(e + 0.15) - 0.08, ab(s - n * 0.55) - 0.075, h - top(s) + 0.05 + (s < -1 ? 1.7 * h2(n, u < 0 ? 1 : 0, 527) : 0.05), -h - 0.3, s - 2.6, -3.3 - s) * 0.6; }, m: TIMBER, box: bb, paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 4); } });
+  add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), n = Math.round(s / 0.55), e = hull(s, u, h); return mx(ab(e + 0.15) - 0.08, ab(s - n * 0.55) - 0.075, h - top(s) + 0.05 + (s < -1 ? 1.7 * h2(n, u < 0 ? 1 : 0, 527) : 0.05), -h - 0.3, s - 2.6, -3.3 - s) * 0.6; }, m: TIMBER, box: bb, paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 4); } });
   // (her stem, and the rail that runs up to it; the stump of the bowsprit)
-  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(mx(ab(u) - 0.13, ab(s - 2.95 - 0.05 * h * h * 0.6) - 0.17, h - 3.0, -h - 0.4), mx(ab(hull(s, u, h) - 0.03) - 0.08, ab(h - top(s)) - 0.075, -1.2 - s, s - 3.05), capsule(s, u, h, [1.4, 0, 2.95], [3.4, 0, 3.72], 0.16, 0.14)) * 0.62; }, m: TIMBER, box: bb, paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 2) + 0.35; } });
+  add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(mx(ab(u) - 0.13, ab(s - 2.95 - 0.05 * h * h * 0.6) - 0.17, h - 3.0, -h - 0.4), mx(ab(hull(s, u, h) - 0.03) - 0.08, ab(h - top(s)) - 0.075, -1.2 - s, s - 3.05), capsule(s, u, h, [1.4, 0, 2.95], [3.4, 0, 3.72], 0.16, 0.14)) * 0.62; }, m: TIMBER, box: bb, paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 2) + 0.35; } });
   // THE RAM, carved out of one oak: breast and neck out of the stem, a long bowed face, one great horn rolled round on the side toward us; of the other a stump
   const BIG = 1.45, q = (x: number, y: number, z: number): [number, number, number] => { const [s, u, h] = c(x, y, z); return [(s - 3.2) / BIG, u / BIG, (h - 3.0) / BIG]; };
   const HB = [43.4, 26, 0.6, 48.8, 32.4, 5.9];
@@ -361,7 +370,7 @@ function ram(): void {
     for (let i = 0; i < 24; i++) { const a = 1.45 + i * 0.26, r = 0.47 - i * 0.0085, e = hy(s - RX - cos(a) * r, u + 0.3 + i * 0.011, h - RZ - sin(a) * r) - (0.17 - i * 0.0058); if (e < d) (d = e), (at = i); }
     return [d, at];
   };
-  A.add({ f: (x, y, z) => {
+  add({ f: (x, y, z) => {
     const [s, u, h] = q(x, y, z);
     const neck = mx(capsule(s, u * 1.15, h, [-0.36, 0, -1.2], [-0.04, 0, -0.05], 0.3, 0.29), -(h + 1.15) * 0.7);
     const skull = capsule(s, u, h, [0.02, 0, 0.18], [0.4, 0, 0.14], 0.27, 0.23), nose = mx(capsule(s, u, h, [0.38, 0, 0.17], [0.93, 0, -0.44], 0.23, 0.165), ab(u) - 0.18), jaw = mx(capsule(s, u, h, [0.34, 0, -0.1], [0.8, 0, -0.56], 0.16, 0.11), ab(u) - 0.14);
@@ -374,7 +383,7 @@ function ram(): void {
     if (hy((s - 0.47) * 0.8, h - 0.13) < 0.055) S.v = -5; else if (hy(s - 0.45, h - 0.22) < 0.1 && h > 0.2) S.v = 1.9; else if (hy(s - 0.48, h - 0.06) < 0.09) S.v = -1;
     if (hy(s - 0.98, h + 0.4) < 0.045) S.v = -4; else if (s > 0.6 && ab(h + 0.5 - (0.94 - s) * 0.95) < 0.022) S.v = -3.2;
   } });
-  A.add({ f: (x, y, z) => { const [s, u, h] = q(x, y, z); return mn(horn(s, u, h)[0], mx(capsule(s, u, h, [0.02, 0.18, 0.38], [-0.1, 0.36, 0.68], 0.15, 0.12), h - 0.62 - (s + 0.1) * 0.8)) * 0.8 * BIG; }, m: SHELL, box: HB, paint: (x, y, z) => {
+  add({ f: (x, y, z) => { const [s, u, h] = q(x, y, z); return mn(horn(s, u, h)[0], mx(capsule(s, u, h, [0.02, 0.18, 0.38], [-0.1, 0.36, 0.68], 0.15, 0.12), h - 0.62 - (s + 0.1) * 0.8)) * 0.8 * BIG; }, m: SHELL, box: HB, paint: (x, y, z) => {
     const [s, u, h] = q(x, y, z), i = horn(s, u, h)[1], a = Math.atan2(h - RZ, s - RX), k = (((a * 3.5) % 1) + 1) % 1;
     S.v = -0.6 - i * 0.05 + (k < 0.16 ? -0.9 : k < 0.3 ? 0.4 : 0);
   } });
@@ -382,7 +391,7 @@ function ram(): void {
 /** A KEEL along the near left side, low: her floor timbers and what is left of her planks. */
 function keel(): void {
   const c = frame(36.6, 53.9, -0.12, -0.05, 0.1);
-  A.add({ f: (x, y, z) => {
+  add({ f: (x, y, z) => {
     const [s, u, h] = c(x, y, z), n = Math.round(s / 0.62), r = h2(n, u < 0 ? 1 : 0, 541), b = 1.35 * Math.sqrt(mx(0.01, 1 - (ab(s) / 7) ** 2.6)), rise = 0.05 + (ab(u) / b) ** 2.4 * 0.9;
     const keel1 = mx(ab(u) - 0.16, ab(h - 0.1) - 0.2, ab(s) - 6.7), ribs = mx(ab(s - n * 0.62) - 0.085, ab(h - rise) - 0.12, ab(u) - b * (0.62 + 0.62 * r), ab(s) - 6.3);
     const m = Math.floor(ab(u) / 0.29), pl = mx(ab(h - rise + 0.14) - 0.045, ab(ab(u) - m * 0.29 - 0.145) - 0.125, ab(s) - 6.2, h2(m + (u < 0 ? 9 : 0), Math.floor((s + m) / 2.2), 542) < 0.52 ? -1 : 0.05, ab(u) - b);
@@ -393,15 +402,15 @@ function keel(): void {
 function mast(): void {
   const a = [53.1, 36.6, 0.2], b = [52.7, 52.4, 0.13];
   const SL = (_x: number, y: number): number => mx(0, mn(17, Math.floor(y - 35.8)));
-  A.add({ f: (x, y, z) => mn(capsule(x, y, z, a, b, 0.29, 0.19), mx(ab(y - 41.6) - 0.62, ab(x - 53) - 0.62, ab(z - 0.36) - 0.055, -mx(ab(y - 41.6) - 0.2, ab(x - 53) - 0.24)), capsule(x, y, z, [51.75, 46.9, 0.34], [54.5, 45.6, 0.2], 0.1, 0.08)), m: TIMBER, box: [51.6, 36.1, -0.1, 54.7, 52.8, 0.6], stand: true, d: 88.6, slice: SL, paint: (x, y, z) => {
+  add({ f: (x, y, z) => mn(capsule(x, y, z, a, b, 0.29, 0.19), mx(ab(y - 41.6) - 0.62, ab(x - 53) - 0.62, ab(z - 0.36) - 0.055, -mx(ab(y - 41.6) - 0.2, ab(x - 53) - 0.24)), capsule(x, y, z, [51.75, 46.9, 0.34], [54.5, 45.6, 0.2], 0.1, 0.08)), m: TIMBER, box: [51.6, 36.1, -0.1, 54.7, 52.8, 0.6], stand: true, d: 88.6, slice: SL, paint: (x, y, z) => {
     S.v = grain(y, x + z, 1) + 0.35;
     for (const k of [38.3, 40.2, 44.1, 49.2]) if (ab(y - k) < 0.1) { S.m = k === 40.2 ? ROPE : IRON; S.v = ab(((y * 14) % 1) - 0.5) < 0.2 && S.m === ROPE ? -0.8 : 0.7; }
   } });
-  A.add({ f: (x, y, z) => { const u = (x - 53.6) / 1.45, v = (y - 46.9) / 1.75, r = hy(u, v) + 0.12 * sin(Math.atan2(v, u) * 5 + 1) + 0.07 * sin(Math.atan2(v, u) * 9); const h = 0.07 + 0.13 * mx(0, sin(x * 3.1 + y * 1.2)) + 0.09 * mx(0, sin(y * 3.7 - x)); return mx(z - h * mx(0.3, 1.1 - r), (r - 1) * 0.9, -z - 0.1) * 0.6; }, m: SAIL, box: [51.9, 44.8, -0.05, 55.4, 49.1, 0.4], stand: true, d: 88.5, slice: SL, v: (x, y) => (sin(x * 3.1 + y * 1.2) > 0.55 ? 0.6 : sin(x * 3.1 + y * 1.2) < -0.5 ? -0.9 : -0.2) });
+  add({ f: (x, y, z) => { const u = (x - 53.6) / 1.45, v = (y - 46.9) / 1.75, r = hy(u, v) + 0.12 * sin(Math.atan2(v, u) * 5 + 1) + 0.07 * sin(Math.atan2(v, u) * 9); const h = 0.07 + 0.13 * mx(0, sin(x * 3.1 + y * 1.2)) + 0.09 * mx(0, sin(y * 3.7 - x)); return mx(z - h * mx(0.3, 1.1 - r), (r - 1) * 0.9, -z - 0.1) * 0.6; }, m: SAIL, box: [51.9, 44.8, -0.05, 55.4, 49.1, 0.4], stand: true, d: 88.5, slice: SL, v: (x, y) => (sin(x * 3.1 + y * 1.2) > 0.55 ? 0.6 : sin(x * 3.1 + y * 1.2) < -0.5 ? -0.9 : -0.2) });
 }
 const cask = (cx: number, cy: number, yaw: number, r: number, lie: boolean, seed: number, sunk = 0.12): void => {
   const c = frame(cx, cy, lie ? r - sunk : -sunk, yaw), L = r * 1.32;
-  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), a = lie ? s : h - L, q = lie ? hy(u, h) : hy(s, u), b = r * (1 - 0.2 * (a / L) ** 2); return mx(q - b, ab(a) - L, -(mx(q - b + 0.05, L - 0.06 - ab(a)))) * 0.85; }, m: PLANK, box: [cx - L - 0.1, cy - L - 0.1, -0.2, cx + L + 0.1, cy + L + 0.1, lie ? r * 2 : L * 2], stand: true, d: cx + cy, paint: (x, y, z) => {
+  add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), a = lie ? s : h - L, q = lie ? hy(u, h) : hy(s, u), b = r * (1 - 0.2 * (a / L) ** 2); return mx(q - b, ab(a) - L, -(mx(q - b + 0.05, L - 0.06 - ab(a)))) * 0.85; }, m: PLANK, box: [cx - L - 0.1, cy - L - 0.1, -0.2, cx + L + 0.1, cy + L + 0.1, lie ? r * 2 : L * 2], stand: true, d: cx + cy, paint: (x, y, z) => {
     const [s, u, h] = c(x, y, z), a = lie ? s : h - L, an = lie ? Math.atan2(h, u) : Math.atan2(u, s), n = Math.floor(an * 2.6 + 20), f = an * 2.6 + 20 - n;
     if (ab(ab(a) - L * 0.62) < 0.045 || ab(ab(a) - L * 0.93) < 0.045) { S.m = IRON; S.v = 0.4; return; }
     S.v = (h2(n, seed, 551) - 0.5) * 1.2 + (f < 0.13 ? -1.1 : 0.1) + (z < 0.2 ? -0.7 : 0);
@@ -410,13 +419,13 @@ const cask = (cx: number, cy: number, yaw: number, r: number, lie: boolean, seed
 /** A gun sunk in the sand to its muzzle: the mouth, its swell, a ring; full of sand and one crab's eyes. */
 const gun = (cx: number, cy: number, yaw: number): void => {
   const c = frame(cx, cy, 0.02, yaw, 0, 0.5);
-  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), q = hy(u, h), r = s > 0.62 ? 0.235 : s > 0.5 ? 0.2 : 0.185 + mx(0, 0.4 - s) * 0.06; return mx(q - r - (ab(s - 0.32) < 0.05 ? 0.035 : 0), ab(s) - 0.86, -mx(q - 0.12, 0.3 - s)) * 0.9; }, m: IRON, box: [cx - 1, cy - 1, -0.2, cx + 1, cy + 1, 0.9], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u, h] = c(x, y, z); if (hy(u, h) < 0.125 && s > 0.3) { S.m = SAND; S.v = -1.5; } else S.v = (noise(s * 6, u * 6, 561) - 0.5) * 1.6 + (z < 0.14 ? -0.6 : 0.2); } });
+  add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), q = hy(u, h), r = s > 0.62 ? 0.235 : s > 0.5 ? 0.2 : 0.185 + mx(0, 0.4 - s) * 0.06; return mx(q - r - (ab(s - 0.32) < 0.05 ? 0.035 : 0), ab(s) - 0.86, -mx(q - 0.12, 0.3 - s)) * 0.9; }, m: IRON, box: [cx - 1, cy - 1, -0.2, cx + 1, cy + 1, 0.9], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u, h] = c(x, y, z); if (hy(u, h) < 0.125 && s > 0.3) { S.m = SAND; S.v = -1.5; } else S.v = (noise(s * 6, u * 6, 561) - 0.5) * 1.6 + (z < 0.14 ? -0.6 : 0.2); } });
 };
 /** A ROCK the sea has worn: round, wet, two or three grown together; barnacles in a broad band over the water's line, weed that hangs below it, its crown bare and shining. */
 export const ROCKS: [number, number, number, number, number][] = [[27.05, 35.2, 0.95, 0.86, 1], [25.85, 36.5, 0.62, 0.5, 2], [25.7, 57.2, 0.78, 0.62, 3]];
 const rock = (cx: number, cy: number, r: number, high: number, seed: number): void => {
   const L = [0, 1, 2, 3].map((i) => { const a = h2(i, seed, 571) * 6.28, f = i ? 0.42 + 0.22 * h2(i, seed, 572) : 0; return [cos(a) * r * f, sin(a) * r * f, r * (i ? 0.5 + 0.2 * h2(i, seed, 573) : 0.78), high * (i ? 0.45 + 0.35 * h2(i, seed, 574) : 1)]; });
-  A.add({ f: (x, y, z) => {
+  add({ f: (x, y, z) => {
     const X = x - cx, Y = y - cy; let d = 9;
     for (const [a, b, q, h] of L) { const e = (Math.sqrt(((X - a) / q) ** 2 + ((Y - b) / q) ** 2 + (z / h) ** 2) - 1) * mn(q, h), k = mx(0, 0.2 - ab(d - e)); d = mn(d, e) - (k * k) / 0.8; }
     return (d + 0.05 * (noise(x * 2.7 + seed, y * 2.7 + z * 2, 575) - 0.5) + 0.025 * (noise(x * 7, y * 7 + z * 6, 576) - 0.5)) * 0.7;
@@ -429,13 +438,13 @@ const rock = (cx: number, cy: number, r: number, high: number, seed: number): vo
 /** Sand heaped against what lies in it. */
 const heap = (cx: number, cy: number, rx: number, ry: number, high: number, yaw = 0): void => {
   const c = frame(cx, cy, 0, yaw);
-  A.add({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hy(s / rx, u / ry) + 0.1 * noise(x * 2, y * 2, 581); return (z - high * mx(0, 1 - r * r) + 0.02 * r) * 0.7; }, m: SAND, box: [cx - mx(rx, ry), cy - mx(rx, ry), -0.02, cx + mx(rx, ry), cy + mx(rx, ry), high], v: (x, y) => sandAt(x, y) * 0.9 - 0.35 });
+  add({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hy(s / rx, u / ry) + 0.1 * noise(x * 2, y * 2, 581); return (z - high * mx(0, 1 - r * r) + 0.02 * r) * 0.7; }, m: SAND, box: [cx - mx(rx, ry), cy - mx(rx, ry), -0.02, cx + mx(rx, ry), cy + mx(rx, ry), high], v: (x, y) => sandAt(x, y) * 0.9 - 0.35 });
 };
 
 /** Older dead, further off: a keel and its ribs, half under the sand. */
 const bones = (cx: number, cy: number, yaw: number, long: number, wide: number, high: number, seed: number, heel = 0.2): void => {
   const c = frame(cx, cy, -0.3, yaw, heel), r = hy(long, wide) + high * 0.4;
-  A.add({ f: (x, y, z) => {
+  add({ f: (x, y, z) => {
     const [s, u, h] = c(x, y, z), n = Math.round(s / 0.8), k = h2(n, u < 0 ? 1 : 0, 611 + seed), B = wide * Math.sqrt(mx(0.01, 1 - (ab(s) / (long * 1.06)) ** 2.4)), t = mx(0, h) / high, b = B * mn(1, (0.12 + t * 1.6) ** 0.55) * (1 - 0.22 * mx(0, t - 0.55));
     return mn(mx(ab(ab(u) - b) - 0.13, ab(s - n * 0.8 - (k - 0.5) * 0.14 * h) - 0.11, h - high * (0.25 + 0.85 * k), -h, ab(s) - long), mx(ab(u) - 0.18, ab(h - 0.05) - 0.22, ab(s) - long)) * 0.62;
   }, m: TIMBER, box: [cx - r, cy - r, -0.3, cx + r, cy + r, high * 1.2 + wide * 0.35], paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 3) + (h2(Math.round(s / 0.8), 2, 612) - 0.5) * 0.7 + 0.7; if (h > 0.55 + 0.5 * h2(Math.round(s / 0.8), 4, 614)) { S.m = PLANK; S.v -= h > high * 0.8 ? 0 : 0.8; } if (h < 0.5 && noise(s * 3, h * 5, 613) > 0.5) { S.m = WEED; S.v -= 0.8; } } });
@@ -444,20 +453,20 @@ const bones = (cx: number, cy: number, yaw: number, long: number, wide: number, 
 function tangle(cx: number, cy: number): void {
   const spars: [number[], number[], number][] = [[[-1.9, 0.5, 0.1], [1.5, -0.5, 0.42], 0.1], [[-1.0, -0.8, 0.08], [1.2, 0.8, 0.62], 0.085], [[0.2, -0.7, 0.1], [-0.8, 0.9, 0.36], 0.07], [[1.0, 0.5, 0.05], [2.3, 0.1, 0.22], 0.09]];
   const o = { box: [cx - 2.3, cy - 1.4, -0.1, cx + 2.6, cy + 1.4, 1], stand: true, d: cx + cy + 0.2 };
-  A.add({ f: (x, y, z) => { let d = 9; for (const [a, b, r] of spars) d = mn(d, capsule(x - cx, y - cy, z, a, b, r, r * 0.8)); return d; }, m: TIMBER, ...o, paint: (x, y, z) => { S.v = grain(x + z, y, 2) + 0.3; } });
+  add({ f: (x, y, z) => { let d = 9; for (const [a, b, r] of spars) d = mn(d, capsule(x - cx, y - cy, z, a, b, r, r * 0.8)); return d; }, m: TIMBER, ...o, paint: (x, y, z) => { S.v = grain(x + z, y, 2) + 0.3; } });
   const over = (x: number, y: number): number => { const r = hy((x + 0.25) / 1.75, (y + 0.1) / 0.95) + 0.22 * sin(Math.atan2(y, x) * 3 + 0.7) + 0.1 * sin(Math.atan2(y, x) * 7); return r > 1 ? 0 : 0.05 + 0.4 * mx(0, 1 - hy(x / 0.9, y / 0.6) ** 2) + 0.05 * mx(0, sin(x * 5 + y * 3)); };
-  A.add({ f: (x, y, z) => { const X = x - cx, Y = y - cy, h = over(X, Y); if (h < 0.02) return 0.3; const g = 0.27, a = ab((((X + Y) / g) % 1 + 1) % 1 - 0.5), b = ab((((X - Y) / g) % 1 + 1) % 1 - 0.5); return mx(ab(z - h) - 0.03, mn(a, b) * g - 0.026) * 0.5; }, m: ROPE, ...o });
-  A.add({ f: (x, y, z) => { let d = 9; for (let i = 0; i < 5; i++) { const X = [-1.5, -0.7, 0.35, 0.9, -1.1][i], Y = [0.55, 0.85, 0.75, -0.7, -0.65][i]; d = mn(d, mx(ab(x - cx - X) - 0.085, ab(y - cy - Y) - 0.085, ab(z - 0.1) - 0.085)); } for (let i = 0; i < 3; i++) { const X = x - cx - [1.7, -1.6, 0.6][i], Y = y - cy - [0.75, -0.5, 1.0][i], q = hy(X, Y * 1.1); d = mn(d, hy(q - 0.3 - 0.06 * i, z - 0.05) - 0.05); } return d; }, m: PAINT, ...o, paint: (x, y) => { let c = false; for (let i = 0; i < 3; i++) if (ab(hy(x - cx - [1.7, -1.6, 0.6][i], (y - cy - [0.75, -0.5, 1.0][i]) * 1.1) - 0.3 - 0.06 * i) < 0.08) c = true; if (c) { S.m = ROPE; S.v = 0; } else S.v = 1.4; } });
+  add({ f: (x, y, z) => { const X = x - cx, Y = y - cy, h = over(X, Y); if (h < 0.02) return 0.3; const g = 0.27, a = ab((((X + Y) / g) % 1 + 1) % 1 - 0.5), b = ab((((X - Y) / g) % 1 + 1) % 1 - 0.5); return mx(ab(z - h) - 0.03, mn(a, b) * g - 0.026) * 0.5; }, m: ROPE, ...o });
+  add({ f: (x, y, z) => { let d = 9; for (let i = 0; i < 5; i++) { const X = [-1.5, -0.7, 0.35, 0.9, -1.1][i], Y = [0.55, 0.85, 0.75, -0.7, -0.65][i]; d = mn(d, mx(ab(x - cx - X) - 0.085, ab(y - cy - Y) - 0.085, ab(z - 0.1) - 0.085)); } for (let i = 0; i < 3; i++) { const X = x - cx - [1.7, -1.6, 0.6][i], Y = y - cy - [0.75, -0.5, 1.0][i], q = hy(X, Y * 1.1); d = mn(d, hy(q - 0.3 - 0.06 * i, z - 0.05) - 0.05); } return d; }, m: PAINT, ...o, paint: (x, y) => { let c = false; for (let i = 0; i < 3; i++) if (ab(hy(x - cx - [1.7, -1.6, 0.6][i], (y - cy - [0.75, -0.5, 1.0][i]) * 1.1) - 0.3 - 0.06 * i) < 0.08) c = true; if (c) { S.m = ROPE; S.v = 0; } else S.v = 1.4; } });
 }
 
 /** A seaman's BOOT on its side, its top fallen in; and a BOTTLE, green, corked, half in the sand. */
 const boot = (cx: number, cy: number): void => {
   const c = frame(cx, cy, 0.09, 0.7);
-  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(capsule(s, u, h, [-0.3, 0.02, 0.02], [0.08, 0, 0.02], 0.115, 0.095), capsule(s, u, h, [0.1, 0, 0.0], [0.13, 0.22, -0.02], 0.09, 0.07), mx(hy(s + 0.34, h - 0.02) - 0.13, ab(u - 0.02) - 0.12)) * 0.8; }, m: TIMBER, box: [cx - 0.7, cy - 0.7, -0.05, cx + 0.7, cy + 0.7, 0.4], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u] = c(x, y, z); S.v = s < -0.36 ? -2.6 : ab(s + 0.26) < 0.03 ? 1.2 : u > 0.26 ? 0.8 : noise(s * 9, u * 9, 584) > 0.6 ? 0.5 : -0.4; } });
+  add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(capsule(s, u, h, [-0.3, 0.02, 0.02], [0.08, 0, 0.02], 0.115, 0.095), capsule(s, u, h, [0.1, 0, 0.0], [0.13, 0.22, -0.02], 0.09, 0.07), mx(hy(s + 0.34, h - 0.02) - 0.13, ab(u - 0.02) - 0.12)) * 0.8; }, m: TIMBER, box: [cx - 0.7, cy - 0.7, -0.05, cx + 0.7, cy + 0.7, 0.4], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u] = c(x, y, z); S.v = s < -0.36 ? -2.6 : ab(s + 0.26) < 0.03 ? 1.2 : u > 0.26 ? 0.8 : noise(s * 9, u * 9, 584) > 0.6 ? 0.5 : -0.4; } });
 };
 const bottle = (cx: number, cy: number, yaw = 0.4): void => {
   const c = frame(cx, cy, 0.05, yaw, 0, 0.16);
-  A.add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(capsule(s, u, h, [-0.2, 0, 0], [0.04, 0, 0], 0.09, 0.09), capsule(s, u, h, [0.05, 0, 0], [0.27, 0, 0], 0.045, 0.032)) * 0.85; }, m: WEED, box: [cx - 0.5, cy - 0.5, -0.05, cx + 0.5, cy + 0.5, 0.35], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u, h] = c(x, y, z); if (s > 0.23) { S.m = ROPE; S.v = 0.6; return; } S.v = 0.5 + (h > 0.05 && u < 0.03 ? 2.4 : u > 0.05 ? -0.8 : 0); } });
+  add({ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mn(capsule(s, u, h, [-0.2, 0, 0], [0.04, 0, 0], 0.09, 0.09), capsule(s, u, h, [0.05, 0, 0], [0.27, 0, 0], 0.045, 0.032)) * 0.85; }, m: WEED, box: [cx - 0.5, cy - 0.5, -0.05, cx + 0.5, cy + 0.5, 0.35], stand: true, d: cx + cy, paint: (x, y, z) => { const [s, u, h] = c(x, y, z); if (s > 0.23) { S.m = ROPE; S.v = 0.6; return; } S.v = 0.5 + (h > 0.05 && u < 0.03 ? 2.4 : u > 0.05 ? -0.8 : 0); } });
 };
 /** Which tiles of the hall are shut, by what lies on them. */
 export const SHUT: [number, number, number, number][] = [];
@@ -465,7 +474,9 @@ export const SHUT: [number, number, number, number][] = [];
 /** The shore's light, colours and skin with nothing stood in it: what a thing of its fight is painted in by itself (shore_things.ts). */
 export function bareShore(L: Layout): void { A.setLight(FALL[0], FALL[1], 9.4, -1.2, 9.2); paintColours(); A.begin(L, SKIN); A.seal(); }
 
-export function layShore(_name: string, L: Layout): Laid {
+export const PIECES = { wreck, ram, keel, mast, tangle, bones, heap, cask, gun, rock, boot, bottle };
+
+export function layShore(_name: string, L: Layout, more?: () => void): Laid {
   A.setLight(FALL[0], FALL[1], 9.4, -1.2, 9.2);
   paintColours();
   A.begin(L, SKIN);
@@ -478,6 +489,7 @@ export function layShore(_name: string, L: Layout): Laid {
   boot(47.9, 45.9); bottle(33.1, 47.0); bottle(50.3, 34.2, 2.2);
   // (the fire baskets of his fight: where chained_fight.gd stands them)
   for (const [a, b] of FIRES) A.lamp(a, b, 1.95, 5.6, 1.1, { fall: 2.6, dark: true });
+  more?.();
   A.seal();
   const edge: number[] = [];
   for (let i = 0; i <= 90 * 8; i++) edge.push(Math.round(shoreAt(i / 8) * 1000) / 1000);

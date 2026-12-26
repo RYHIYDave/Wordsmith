@@ -1,10 +1,10 @@
 #!/bin/bash
-# The Chained One on his shore, filmed: one run, the phone's whole picture, bare, with sound (shore/check_shore.gd `--film=1`). Needs the project imported.
-#   tools/shore_film.sh <out.mp4> [game flags, e.g. --cls=ranger --hand=shy --share=0.95 --seed=3]        FROM=<frame> where the film begins (else a little after the hero is in), MB=11.6 how big
+# The Chained One on his shore, filmed: one run, the phone's whole picture, bare, with sound (shore/check_shore.gd `--shorefilm=1`). Needs the project imported.
+#   tools/shore_film.sh <out.mp4> [game flags: --hand=good --seed=34 up close; --cls=ranger --hand=good --rangedhand=far --fromfar=1 from far]        FROM=<frame> where the film begins (else a little after the hero is in), MB=11.6 how big
 # Beside it: <out>_sounds.json, every sound of it. RUN=<dir> keeps the run there; CUT=1 only cuts that run again.
 OUT=$(realpath -m "$1"); shift; cd "$(dirname "$0")/.."; RUN=${RUN:-$(mktemp -d)}; mkdir -p "$(dirname "$OUT")"
 if [ -z "$CUT" ]; then rm -rf "$RUN/f"; mkdir -p "$RUN/f"
-timeout 3000 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$RUN/s.avi" -- --only=chainedshore --chainedshore=1 --farsigns=1 --bossintros=1 --what=play --film=1 --frames="$RUN/f" --soundlog="$RUN/sounds.json" --shots="$RUN" --phone=1266x585 --touch=1 "$@" > "$RUN/log.txt" 2>&1; fi
+timeout 3000 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie "$RUN/s.avi" -- --only=chainedshore --chainedshore=1 --farsigns=1 --bossintros=1 --what=play --shorefilm=1 --frames="$RUN/f" --soundlog="$RUN/sounds.json" --shots="$RUN" --phone=1266x585 --touch=1 "$@" > "$RUN/log.txt" 2>&1; fi
 A=$(ls "$RUN/f" | head -1 | tr -dc 0-9 | sed 's/^0*//'); FROM=${FROM:-$((A + 4))}; T=${LONG:+-t $LONG}
 IN=(-framerate 30 -start_number $FROM -i "$RUN/f/f_%05d.jpg" -ss "$(python3 -c "print($FROM/30)")" -i "$RUN/s.avi" -map 0:v -map 1:a $T -vf "crop=1266:584:0:0")
 # (its loudness: about -17 LUFS, its highest peak under -1 dB)

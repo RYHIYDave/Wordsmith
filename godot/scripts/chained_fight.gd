@@ -252,7 +252,7 @@ func step(m, dt: float, hero) -> void:
 	if act != null and m.state != "act":
 		_break_off(m, hero)
 	# (the post is torn out AT three quarters of his life, not when he has done with what he is at)
-	if act != null and form == 1 and m.life <= m.max_life * LOOSE_AT and act["id"] != "tear" and not (FromFar.ON and act["id"] == "sweep"):
+	if act != null and form == 1 and m.life <= m.max_life * LOOSE_AT and act["id"] != "tear" and not (FromFar.one(m.mgr.hero) and act["id"] == "sweep"):
 		_break_off(m, hero)
 		_end(m, 0.0)
 	if act != null:
@@ -299,7 +299,7 @@ func _watch(m, dt: float, hero) -> void:
 		trail.pop_front()
 	var out: bool = not inside(at) if form < 2 else at.distance_to(m.world) > 6.2
 	# (from_far.gd, off: a step into his circle and out again does not make him forget who keeps away)
-	_away = _away + dt if out and hero.alive else (maxf(0.0, _away - dt * 0.7) if FromFar.ON and hero.alive and at.distance_to(m.world) > 4.5 else 0.0)
+	_away = _away + dt if out and hero.alive else (maxf(0.0, _away - dt * 0.7) if FromFar.one(m.mgr.hero) and hero.alive and at.distance_to(m.world) > 4.5 else 0.0)
 	_knows = 1.6 if m.life < _life_was - 0.01 else maxf(0.0, _knows - dt)
 	_life_was = m.life
 	if dark > 0.0:
@@ -324,7 +324,7 @@ func _choose(m, hero) -> String:
 	if form == 1 and m.life <= m.max_life * LOOSE_AT:
 		# (from_far.gd, off: his life held at three quarters, one who stands off has the chain once more before the post comes out: else his two changes, one after the other, ask nothing of
 		# them for ten seconds)
-		if FromFar.ON and hero.alive and hero.world.distance_to(m.world) > 4.6 and hero.world.distance_to(m.world) < 16.0 and cds[index("sweep")] <= 0.0:
+		if FromFar.one(m.mgr.hero) and hero.alive and hero.world.distance_to(m.world) > 4.6 and hero.world.distance_to(m.world) < 16.0 and cds[index("sweep")] <= 0.0:
 			return "sweep"
 		return "tear"
 	if form < 2 and absf(wound) > PI * 0.7 and leash() <= 1.25:
@@ -338,7 +338,7 @@ func _choose(m, hero) -> String:
 		var a: Dictionary = ACTS[index(id)]
 		return cds[index(id)] <= 0.0 and dist >= float(a["near"]) and dist <= float(a["far"])
 	# (from_far.gd, off: one who stands off as it begins has the chain at once, not a run his own chain stops short of them)
-	if (_away >= AWAY or FromFar.ON and form < 2 and dist > 4.6) and ready.call("sweep"):
+	if (_away >= AWAY or FromFar.one(m.mgr.hero) and form < 2 and dist > 4.6) and ready.call("sweep"):
 		return "sweep"
 	var smells: bool = dark > 0.0 and form == 1
 	if smells:
@@ -349,7 +349,7 @@ func _choose(m, hero) -> String:
 		if ready.call("slam"):
 			return "slam"
 	if form < 2:
-		if ready.call("charge") and not (FromFar.ON and dist > 5.4) and between(m.world, hero.world, 0.9) == null:
+		if ready.call("charge") and not (FromFar.one(m.mgr.hero) and dist > 5.4) and between(m.world, hero.world, 0.9) == null:
 			return "charge"
 		if ready.call("round") and hero.world.distance_to(post) < float(ROUND["r"]) + float(ROUND["claws"]):
 			return "round"
@@ -370,7 +370,7 @@ func _start(m, id: String, hero) -> void:
 	m.mgr.used[id] = m.mgr.used.get(id, 0) + 1
 	cds[i] = GREAT if id in ["sweep", "charge", "round", "slam", "towed"] else 0.0
 	# (from_far.gd, off: while the post holds him nothing else of his comes as far: the chain again, sooner)
-	if FromFar.ON and id == "sweep" and form < 2 and to.length() > 4.6:
+	if FromFar.one(m.mgr.hero) and id == "sweep" and form < 2 and to.length() > 4.6:
 		cds[i] = 4.0
 	_clip(m, str(a["clip"]), 0.0)
 	match id:
