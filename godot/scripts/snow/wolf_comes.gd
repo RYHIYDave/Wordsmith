@@ -6,6 +6,7 @@ extends RefCounted
 
 const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")
 const Arrival := preload("res://scripts/arrival.gd")
+const Glow := preload("res://scripts/figure_glow.gd")
 const ENTRANCE := {
 	"near": 9.0,
 	"walk": {"to": "mark", "until": 1.5}, "cam": "cam", "looks": "looks", "long": 4.7, "breath": 0.35, "ease": 5.0,
@@ -112,6 +113,13 @@ class Scene:
 		m.world = bank.at
 		m.face = way
 		m._place()
+		# (his shadow on the ice, as he has it from then on)
+		shade = Sprite2D.new()
+		shade.texture = Glow.tex()
+		shade.scale = Vector2(128.0, 46.0) / Glow.tex().get_size()
+		shade.modulate = Color(0.0, 0.0, 0.02, 0.0)
+		main.lake.flats.add_child(shade)
+		_nodes.append(shade)
 		him = sprite(look.stands)
 		him.material = WolfAnew.ink_for(m.art)
 		him.visible = false
@@ -132,6 +140,8 @@ class Scene:
 		him.offset = (got["offset"] as Vector2) + Vector2(0, roundf(sunk))
 		him.flip_h = got["flip"]
 		him.visible = true
+		shade.position = him.position + Vector2(4, -2)
+		shade.modulate.a = 0.62 * e(OPENS + 0.15, STEPS + 0.25, t)
 		him.material.set_shader_parameter("feet", him.position)
 		him.material.set_shader_parameter("line", him.position.y - 25.0 + 90.0 * e(OPENS, OPENS + 0.35, t))
 

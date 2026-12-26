@@ -312,6 +312,7 @@ func _fog(m):
 			var b = load("res://scripts/snow/wolf_behind.gd").new()
 			b.hero = m.mgr.hero
 			b.m = m
+			b.ice = ice
 			ground.lake.stands.add_child(b)
 	return ground
 

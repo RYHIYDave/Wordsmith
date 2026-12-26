@@ -722,6 +722,11 @@ class Block extends Node2D:
 	func stands() -> bool:
 		return state == "stands"
 
+	## (what of the picture it covers, where it stands)
+	func box() -> Rect2:
+		var c: Array = ice.lake.land["ice"][kind]
+		return Rect2(position + Vector2(-float(c[4]) + float(c[2]) * 0.10, -float(c[5]) + 6.0), Vector2(float(c[2]) * 0.80, float(c[5]) - 6.0))
+
 	func _place(u: float) -> void:
 		var to := Iso.to_screen(world.x, world.y)
 		position = to.round()

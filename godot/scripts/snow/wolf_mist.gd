@@ -140,8 +140,9 @@ class Bank extends RefCounted:
 	var tall_to := 1.0
 	var rise := 0.0
 	var rise_to := 0.0
-	var thin := 0.0
-	var thin_to := 0.0
+	## (a little always: so that all five together never lie over more than a third of the picture)
+	var thin := 0.045
+	var thin_to := 0.045
 	## (how fast it rises or sinks, and is torn away or gathers, a second)
 	var quick := 0.8
 	var own := 0.0

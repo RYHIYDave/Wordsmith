@@ -600,7 +600,8 @@ func _mist_share() -> float:
 		var s: Vector2 = Iso.to_screen(b.at.x, b.at.y)
 		for y in range(4, 160, 8):
 			for x in range(4, 512, 8):
-				var high: float = _heights.get_pixel(int(c[0]) + x, int(c[1]) + y).r * 36.0 * b.tall
+				var hg: Color = _heights.get_pixel(int(c[0]) + x, int(c[1]) + y)
+				var high: float = hg.r * 36.0 * b.tall - b.thin * 34.0 * (0.30 + 1.35 * hg.g)
 				if high < 2.0:
 					continue
 				for up in ([0.0] if high < 8.0 else [0.0, high + b.rise]):
