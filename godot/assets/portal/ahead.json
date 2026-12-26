@@ -693,6 +693,12 @@
 "res://assets/sound/gl_salute_1.mp3",
 "res://assets/sound/ss_reload_1.mp3"
 ],
+"trollcity": [
+"res://assets/sound/portal_1.mp3",
+"res://assets/sound/portal_2.mp3",
+"res://scripts/pinewood_anew.gd",
+"res://assets/{laying}/scars.png"
+],
 "warlock level": [
 "res://assets/heroes/warlock_fx.png",
 "res://assets/heroes/warlock-stand-0.png"
