@@ -10,6 +10,7 @@
 extends Node
 
 ## (THE CELL ROW'S TWO PAINTED ANEW: things_anew.gd THINGS_ANEW, off)
+const FreePlace := preload("res://scripts/free_place.gd")
 const Things := preload("res://scripts/things_anew.gd")
 const HeadsmanAnew := preload("res://scripts/headsman_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
@@ -18,6 +19,7 @@ const FoeHigh := preload("res://scripts/foe_meldshigh.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Anew := preload("res://scripts/anew.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
+const Ahead := preload("res://scripts/portal_ahead.gd")
 const ChainAnew := preload("res://scripts/chained_anew.gd")
 const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
@@ -343,19 +345,20 @@ func _hold_queen(m: Monster) -> void:
 		m.art.want(l, here)
 
 
-## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
-func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> void:
-	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(preload("res://scripts/packed.gd").text(path))
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json"))
-	_defs = data["defs"]
-	_info = info
-	beds = data.get("beds", [])
-	censor = data.get("censor", {})
-	bells = data.get("bells", {})
-	_figures_dir = figures_dir
-	boss_recs = []
-	# (FLOOR 6 LONGER: the Foreman himself, laid apart once the rest are: act1/quarry_carvers.gd his_own, lay_foreman)
-	var foremen: Array = []
+## The pictures of a figure, drawn as `drawn`: what of it is read as the floor is laid (its lists; most of its sheets only near him).
+static func _figure_of(figure: String, drawn: String, info: Dictionary, figures_dir: String):
+	if Dunefolk.is_one(figure):
+		return BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
+	# (floor 4's boss as the giant it arrives as, behind its switch: amalgam.gd AMALGAM_GIANT; its old pictures' lists, 32 MB of them, are not read for it)
+	if figure == "amalgam" and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
+		return load("res://scripts/amalgam_ink.gd").new()
+	var anew = Things.figure(BakedFigure, drawn, info)
+	return anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
+
+
+## Everyone the floor's file lays, dressed as this floor has him: [he, the figure he is drawn with]; the figures themselves, in `figures`; the foremen laid apart.
+static func _who_and_what(data: Dictionary, path: String, foremen: Array, info: Dictionary, figures: Dictionary, figures_dir: String) -> Array:
+	var out: Array = []
 	for m0 in data["monsters"]:
 		if QuarryCarvers.his_own(m0, path):
 			foremen.append(m0)
@@ -391,14 +394,40 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
-		if not _figures.has(figure) and Dunefolk.is_one(figure):
-			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
-		if not _figures.has(figure):
-			var anew = Things.figure(BakedFigure, drawn, info)
-			_figures[figure] = anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
-			# (floor 4's boss as the giant it arrives as, behind its switch: amalgam.gd AMALGAM_GIANT)
-			if figure == "amalgam" and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
-				_figures[figure] = load("res://scripts/amalgam_ink.gd").new()
+		if not figures.has(figure):
+			figures[figure] = Ahead.have("figure %s %s" % [figure, drawn], _figure_of.bind(figure, drawn, info, figures_dir))
+			figures[figure].set_meta(&"drawn", drawn)
+		out.append([m, drawn])
+	return out
+
+
+## (NO WAITING: the figures of a floor he has yet to come to, made ahead: portal_ahead.gd. `data`: its file, for this alone)
+static func draw_up(data: Dictionary, path: String, figures_dir: String) -> void:
+	var figures := {}
+	_who_and_what(data, path, [], JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json")), figures, figures_dir)
+	for f in figures:
+		Ahead._put("figure %s %s" % [f, figures[f].get_meta(&"drawn")], figures[f])
+
+
+## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
+func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> void:
+	var data: Dictionary = given if not given.is_empty() else JSON.parse_string(preload("res://scripts/packed.gd").text(path))
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json"))
+	_defs = data["defs"]
+	_info = info
+	beds = data.get("beds", [])
+	censor = data.get("censor", {})
+	bells = data.get("bells", {})
+	_figures_dir = figures_dir
+	boss_recs = []
+	# (FLOOR 6 LONGER: the Foreman himself, laid apart once the rest are: act1/quarry_carvers.gd his_own, lay_foreman)
+	var foremen: Array = []
+	# (first who they are and what they are drawn with, its long lists read; then themselves. NO WAITING, portal_ahead.gd: the first of it aside)
+	var who: Array = await Ahead.aside(_who_and_what.bind(data, path, foremen, _info, _figures, figures_dir))
+	for w in who:
+		var m: Dictionary = w[0]
+		var figure: String = m["figure"]
+		var drawn: String = w[1]
 		# (the first plain one of each kind, wordless, of no pack's rank: what a boss calls up of it is made as it is: call_up)
 		if not _plain.has(m["kind"]) and not m["boss"] and not m["elite"] and not m["champion"] and (m["words"] as Array).is_empty() and m.get("rarity") == null:
 			# (a copy without a royal's crest or a carried rune: one a royal touched made every split, risen and called-up one of its kind
@@ -428,6 +457,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			boss_recs.append({"m": m.duplicate(true), "def": data["defs"][m["kind"]], "figure": figure, "drawn": drawn})
 		stands.add_child(mon)
 		list.append(mon)
+		await Ahead.breath(figure)
 	for m0 in foremen:
 		QuarryCarvers.lay_foreman(self, m0, (data["monsters"] as Array).filter(func(b): return str(b.get("carvers", "")) == "bed"), held)
 	_flow.resize(map.w * map.h)
@@ -1259,6 +1289,10 @@ func flow_dir(at: Vector2, field = null) -> Vector2:
 			best = d + STEP_DIAG
 			b = Vector2i(q[2], q[3])
 	if b == Vector2i.ZERO:
+		# (inside a solid no way begins: to the nearest free floor, free_place.gd; over the drop nobody walks)
+		if field == null and map.walk[i] == 0 and map.tile(tx, ty) != map.PIT:
+			var out := FreePlace.near(self, at, 0.3, 3.0)
+			return (out - at).normalized() if out != Vector2.INF else Vector2.ZERO
 		return Vector2.ZERO
 	var to := Vector2(tx + b.x + 0.5, ty + b.y + 0.5) - at
 	return to.normalized() if to.length() > 1e-6 else Vector2.ZERO
@@ -1383,7 +1417,7 @@ static func plain_kinds(mdata: Dictionary) -> Dictionary:
 	return out
 
 
-func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> Monster:
+func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}, as_is := false) -> Monster:
 	if not _plain.has(kind):
 		if not CRIER_CALLS and file_plain is Dictionary and not (file_plain as Dictionary).has(kind):
 			return null
@@ -1398,7 +1432,7 @@ func call_up(kind: String, at: Vector2, pack: int, face: Vector2, a1 := {}) -> M
 	if kind == "hushed":
 		var form := (_called + 1) % 3
 		d["figure"] = "hushed" if form == 0 else "hushed_%d" % form
-	return call_up_as(d, at, pack, face)
+	return call_up_as(d, at, pack, face, as_is or int(a1.get("bed", 0)) == 1)
 
 
 ## A plain one of `kind` made fresh, as the floor would have laid it with no words and no rank: one laid of the kind (else a plain
@@ -1521,10 +1555,14 @@ static func redrawn_lists(drawn: String) -> Variant:
 	return Anew.lists_of(drawn)
 
 
-func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2) -> Monster:
+## `at`: there, if a body fits there and a way leads from it to the hero, else the nearest place where that is so (free_place.gd); `as_is`: there whatever is there (one that
+## lies in its bed, one whose rules carry it).
+func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2, as_is := false) -> Monster:
 	var kind: String = d["kind"]
 	if not _defs.has(kind):
 		return null
+	if not as_is and kind != "bat":
+		at = FreePlace.set_down(self, at, float(d.get("r", _defs[kind].get("radius", 0.3))))
 	d = d.duplicate(true)
 	_called += 1
 	d["id"] = 100000 + _called
@@ -1581,7 +1619,7 @@ func summon(w: Monster) -> void:
 		tries += 1
 		var p := w.world + Vector2(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))
 		p = Vector2(floorf(p.x) + 0.5, floorf(p.y) + 0.5)
-		if p.distance_to(w.world) < 1.5 or not map.walkable(floori(p.x), floori(p.y)) or not sees(w.world, p):
+		if p.distance_to(w.world) < 1.5 or not map.walkable(floori(p.x), floori(p.y)) or not sees(w.world, p) or not FreePlace.good(self, p):
 			continue
 		var apart := true
 		for s in spots:

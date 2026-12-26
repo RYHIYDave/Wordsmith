@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = f'{ROO
 NAMED = {'stand_hitch': 'stand2', 'stand_wipe': 'stand3'}
 BY_SIDE = ('big', 'habits', 'fall')   # (a sheet to each side: only the side that is seen need be held)
 SIDES = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side']
-PACKS = {'fight': ['stand', 'run', 'tap1', 'tap2', 'tap3', 'hold', 'roll', 'struck_f', 'struck_b'], 'town': ['town_stand', 'town_walk'], 'big': ['big_in', 'big_1', 'big_2', 'big_3', 'big_go', 'big_end'], 'habits': ['stand_hitch', 'stand_wipe'], 'fall': ['fall'], 'card': ['ready']}
+PACKS = {'fight': ['stand', 'run', 'tap1', 'tap2', 'tap3', 'hold', 'roll', 'struck_f', 'struck_b'], 'town': ['town_stand', 'town_walk'], 'big': ['big_in', 'big_1', 'big_2', 'big_3', 'big_go', 'big_end'], 'walk': ['big_walk', 'big_walk_2', 'big_walk_3', 'big_lift_0', 'big_lift_12', 'big_take', 'big_take_3', 'big_set_0', 'big_set_12', 'big_set_3_0', 'big_set_3_12', 'big_plant_0', 'big_plant_12'], 'habits': ['stand_hitch', 'stand_wipe'], 'fall': ['fall'], 'card': ['ready']}
 subprocess.run(['npx', 'esbuild', 'tools/heroes6_cannoneer_bake.ts', '--bundle', '--platform=node', '--format=esm', f'--outfile={T}/paint.mjs', '--log-level=error'], cwd=ROOT, check=True)
 jobs = [['things']] + [[l, s] for p, ls in PACKS.items() for l in ls for s in (SIDES if p != 'card' else ['front'])]
 # (painted once for one state of the painter: run again to pack anew, and only what is missing is painted)
@@ -139,6 +139,7 @@ def told(e, tips=True):
     o['loop'] = 0 if E['loop'] else None
     if 'stands' in E: o['stands'] = [E['stands'][i] for i in range(8)]
     if e in ('run', 'town_walk'): o['stride'] = round(4.6 * o['n'] / o['fps'], 3)
+    if e.startswith('big_walk'): o['stride'] = round(4.6 * 2 / 3 * o['n'] / o['fps'], 4)
     if tips: o['tip'] = [[[m[0] / 2, m[1] / 2] for m in (s or E['sides'][0])['mouth']] for s in E['sides']]; o['way'] = [[m[2:] for m in (s or E['sides'][0])['mouth']] for s in E['sides']]
     return o
 for k in range(4):
@@ -173,5 +174,5 @@ for nm, e in things.items():
     for fi, r in enumerate(e['pics']): same(g, (0, 0, tn[nm], fi), r)
 fs = glob.glob(f'{OUT}/cannoneer_anew*'); disk = sum(os.path.getsize(f) for f in fs); H = {k: P.held / 1e6 for k, P in packs.items()}; top = lambda p: max([v for k, v in H.items() if k.startswith(p + '_') and not k.startswith(('big_flash', 'burst'))] or [0])
 print(f'BAKED: {n} pictures found again, {bad} not as painted; {len(cols)} colours, four looks')
-print('held always (MB): fight %.2f, things %.2f. Packs, taken in when wanted: town %.2f, card %.2f, big %.2f a side at most, habits %.2f, fall %.2f, burst %.2f, big_flash %.2f, burst_big 1 to 3 %.2f %.2f %.2f' % (H['fight'], H['things'], H['town'], H['card'], top('big'), top('habits'), top('fall'), H['burst'], H['big_flash'], H['burst_big_1'], H['burst_big_2'], H['burst_big_3']))
+print('held always (MB): fight %.2f, things %.2f. Packs, taken in when wanted: town %.2f, card %.2f, big %.2f a side at most, habits %.2f, fall %.2f, walk %.2f, burst %.2f, big_flash %.2f, burst_big 1 to 3 %.2f %.2f %.2f' % (H['fight'], H['things'], H['town'], H['card'], top('big'), top('habits'), top('fall'), H['walk'], H['burst'], H['big_flash'], H['burst_big_1'], H['burst_big_2'], H['burst_big_3']))
 print('the most at once in a dungeon, the greatest blast going off as he taps on: %.2f; on disk %.2f MB in %d files' % (H['fight'] + H['things'] + H['burst'] + top('big') + H['big_flash'] + H['burst_big_3'], disk / 1e6, len(fs)))

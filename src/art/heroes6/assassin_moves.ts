@@ -261,6 +261,51 @@ const holdEnd = move('hold_end', 22, [
 ], { hit: 4, home: true, swept: [['r', 4, 5], ['r', 12, 14]], with: (t) => (t < 1.6 * FR ? { gone: 0.75 - t / FR * 0.45 } : {}) });
 
 // ---------------------------------------------------------------------------------------------
+// THE LAST ONE GOES ON: FROM ONE TO THE NEXT, a tenth of a second each. Four ways through somebody, no two alike to the eye: low and across, round, over, and up from under. Each is six
+// pictures of which the game has the last three (he is in the shade before that, his cloak already behind him): out of the shade; THE CUT, the jade open behind him; and past them.
+const THROUGH = 5 * FR, HASTE = 9.5 * TILE;
+const through = (name: string, keys: Key3[], more: Partial<AsMove> = {}): AsMove => move(name, 6, keys, { hit: 4, gone: (t) => HASTE * Math.min(t, THROUGH), drag: 9, with: (t) => (t < 3.5 * FR ? { gone: 0.34 } : {}), ...more });
+/** ONE, LOW AND ACROSS: past them in one long stride, the right blade drawn through and out behind him, the left before his breast. */
+const stepLow = through('step_low', [
+  at(0, { ...L(12, -1.4, 3, 0, 4, 6), ...R(-9, 1.2, 0, 40, -20, -12), px: 2, pz: -11, yaw: 36, twist: 30, pitch: 22, bend: 14, faceTilt: 0, faceUp: 2 }, rf(9, 13, -3, -30, -8, 0), lf(9, -4, -7, -60, -44, 20)),
+  at(3, { ...L(19, -1.4, 3, 0, 4, 6), ...R(-9, 1.2, 0, 46, -14, -8), px: 8, pz: -13, yaw: 30, twist: 26, pitch: 24, bend: 16, faceTilt: 0, faceUp: 2 }, rf(14, 9, -4, -62, -6, 0), lf(9, -4, -7, -60, -44, 20)),
+  at(4, { ...L(27, -1.2, 0, 0, 4, 6), ...R(-14, 1.2, 0, 56, -10, -6), px: 15, pz: -17, yaw: -34, twist: -30, pitch: 26, bend: 14, side: -6, faceTilt: 0, faceUp: 6 }, rf(3, -21, 0, -158, 4, 0), lf(12, -1, -6, -70, -30, 24)),
+  at(5, { ...L(27, -1.2, 0, 0, 4, 6), ...R(-15, 1.2, 0, 60, -10, -6), px: 16.5, pz: -18, yaw: -56, twist: -40, pitch: 24, bend: 12, side: -8, faceTilt: 0, faceUp: 6 }, rf(-10, -19, 3, -184, 12, 0), lf(12, -1, -6, -70, -30, 24)),
+], { swept: [['r', 4, 5]], air: () => [0, 350, 300] });
+/** TWO, ROUND: he goes by them turning, his back to where he goes, and the left blade comes round last. */
+const stepRound = through('step_round', [
+  at(0, { ...L(5, -1.4, 0, 30, 30, 30), ...R(-4, 1.2, 0, 30, 10, 10), px: 0, pz: -8, yaw: 60, twist: 30, pitch: 8, bend: 10, faceTurn: 0, faceTilt: 0 }, rh(9, 5, -6, 60, -30, 0), lh(12, 9, -4, 10, -20, 0)),
+  at(3, { ...L(5, -3.4, 0, 40, 130, 130), ...R(-5, 3.2, 0, 20, 110, 110), px: 2, pz: -9, yaw: 158, twist: 34, pitch: 9, bend: 10, faceTurn: 158, faceTilt: 0 }, rh(3, -14, 1, 80, -14, 0), lh(14, 1, 0, 90, -6, 0)),
+  at(4, { ...L(-9, -4.2, 0, 54, 236, 236), ...R(9, 3.8, 0, 0, 214, 214), px: 2, pz: -13, yaw: 250, twist: 40, pitch: 10, bend: 8, faceTurn: 236, faceTilt: 0 }, rh(-4, -17, 3, 160, -10, 0), lh(12, 14, 2, 334, 2, 0)),
+  at(5, { ...L(-12, -2.6, 0, 58, 326, 326), ...R(15, 2.2, 0, 0, 340, 340), px: 5, pz: -15, yaw: 322, twist: 30, pitch: 14, bend: 10, faceTurn: 340, faceTilt: 0, faceUp: 2 }, rh(-5, -14, -1, 210, -16, 0), lh(1, 20, 3, 436, 6, 0)),
+], { swept: [['l', 4, 5]], air: () => [0, 350, 300] });
+/** THREE, OVER THEM: off the ground with his knees drawn up, both points straight down under him; and down on one knee. */
+const stepOver = through('step_over', [
+  at(0, { ...L(6, -1.2, 10, 40, 4, 10), ...R(-6, 1.0, 6, 60, -6, -6), px: 2, pz: 8, yaw: 0, twist: 0, pitch: 6, bend: -10, faceTilt: 0, faceUp: 0 }, rf(4, -8, 15, 0, 58, 0), lf(4, 8, 15, 0, 58, 0)),
+  at(3, { ...L(11, -2.2, 27, 34, 8, 16), ...R(-7, 2.0, 24, 74, -8, -14), px: 4, pz: 21, yaw: 0, twist: 0, pitch: 22, bend: 10, faceTilt: 0, faceUp: -8 }, rf(8, -7, 13, -20, 62, 0), lf(8, 7, 13, 20, 62, 0)),
+  at(4, { ...L(14, -2.6, 20, 20, 8, 18), ...R(-6, 2.4, 20, 78, -8, -16), px: 6, pz: 15, yaw: 0, twist: 0, pitch: 36, bend: 34, faceTilt: 0, faceUp: -20 }, rf(15, -4, -11, 0, -84, 0), lf(15, 4, -11, 0, -84, 0)),
+  at(5, { ...L(13, -2.4, 0, 0, 8, 12), ...R(-10, 2.0, 0, 62, -10, -12), px: 3, pz: -19, yaw: 0, twist: 0, pitch: 32, bend: 26, faceTilt: 0, faceUp: 4 }, rf(-5, -16, -5, -150, -20, 0), lf(-5, 16, -5, 150, -20, 0)),
+], { drag: 20, air: () => [300, 700, -200] });
+/** FOUR, UP FROM UNDER: out of a crouch and past them, the right blade going up through them and on over his head, all of him drawn out after it. */
+const stepUp = through('step_up', [
+  at(0, { ...L(6, -1.4, 0, 20, 8, 8), ...R(-7, 1.2, 0, 30, -30, -20), px: 0, pz: -18, yaw: -46, twist: -30, pitch: 26, bend: 24, faceTilt: 0 }, rf(-4, -12, -8, -30, -10, 0), lf(12, -1, -1, -70, -10, 24)),
+  at(3, { ...L(10, -1.4, 0, 10, 8, 8), ...R(-9, 1.2, 0, 44, -24, -14), px: 4, pz: -17, yaw: -24, twist: -16, pitch: 22, bend: 20, faceTilt: 0 }, rf(8, -9, -14, 0, -20, 0), lf(12, -1, -1, -70, -10, 24)),
+  at(4, { ...L(15, -1.4, 0, 0, 6, 6), ...R(-9, 1.2, 0, 62, -10, -8), px: 9, pz: -3, yaw: 20, twist: 18, pitch: 2, bend: -8, faceTilt: 0, faceUp: 8 }, rf(16, -1, 10, 4, 44, 0), lf(-6, 11, -10, 60, -60, 0)),
+  at(5, { ...L(15, -1.4, 0, 24, 6, 6), ...R(-8, 1.2, 0, 70, -10, -8), px: 10, pz: 3, yaw: 34, twist: 26, pitch: -8, bend: -20, faceTilt: 0, faceUp: 10 }, rf(5, 1, 21, 12, 84, 0), lf(-13, 9, -6, 110, -40, 0)),
+], { swept: [['r', 4, 5]], air: () => [0, 420, 380] });
+/** AND IT IS OVER: he comes up out of the last one with his back to them, both arms go down and out once, and the blades are clean. */
+const FLICK_AT = 6;
+const flick = move('flick', 20, [
+  at(0, { ...L(27, -1.2, 0, 0, 4, 6), ...R(-15, 1.2, 0, 60, -10, -6), px: 16.5, pz: -18, yaw: -56, twist: -40, pitch: 24, bend: 12, side: -8, faceTilt: 0, faceUp: 6 }, rf(-13, -17, 3, -156, 8, 0), lf(12, -1, -6, -70, -30, 24)),
+  at(3, { ...L(12, -1.4, 0, 0, 4, 5), ...R(-7, 1.1, 0, 20, -30, -20), px: 2, pz: -4, yaw: -16, twist: -8, pitch: 4, bend: 8, faceTilt: 4, faceUp: 0 }, rf(10.5, 5, -3, 60, -36, 10), lf(8, -5, -9.5, -60, -44, 10)),
+  at(4.6, { ...L(8, -1.4, 0, 0, 4, 5), ...R(-4, 1.1, 0, 0, -34, -22), px: 0, pz: -0.4, yaw: -10, twist: -4, pitch: -2, bend: 0, faceTilt: 6, faceUp: 2 }, rf(11.5, 8, -2.6, 62, -18, 10), lf(8, -8, -9, -62, -26, 10)),
+  // (THE FLICK)
+  at(FLICK_AT, { ...L(8, -1.4, 0, 0, 4, 5), ...R(-4, 1.1, 0, 0, -34, -22), px: 0.5, pz: -2.2, yaw: -10, twist: -4, pitch: 2, bend: 6, faceTilt: 8, faceUp: 2 }, rf(5, -16, -12, -70, -34, 0), lf(5, 16, -12, 70, -34, 0)),
+  at(12, { ...L(8, -1.4, 0, 0, 4, 5), ...R(-4, 1.1, 0, 0, -34, -22), px: 0, pz: -1.6, yaw: -10, twist: -4, pitch: 1, bend: 4, faceTilt: 18, faceUp: 2 }, rf(4, -15.4, -13, -70, -38, 0), lf(4, 15.4, -13, 70, -38, 0)),
+  at(17, {}), at(19, {}),
+], { hit: FLICK_AT, home: true, swept: [['r', FLICK_AT, FLICK_AT + 1], ['l', FLICK_AT, FLICK_AT + 1]], after: { move: stepLow, t: THROUGH } });
+
+// ---------------------------------------------------------------------------------------------
 // THE ROLL: a cat's. Hands first, long and flat, over one shoulder and on his feet. Nine pictures of way, three to come up.
 /** HIS ARMS IN THE ROLL, by his chest's own ways, right and left: the hand from its shoulder, the elbow's swing, the blade's way (round to his left, up): back along the forearm. */
 export const FOLD: { r: number[]; l: number[] } = { r: [9.2, -1.4, 0.2, 6, 189, -64], l: [7.1, -1.9, 0.8, -9, 206, -80] };
@@ -530,6 +575,7 @@ const fall: AsMove = move('fall', 27, [
 export const MOVES: Record<string, AsMove> = {
   stand: STAND, stand_tilt: tilt, stand_look: look, stand_toss: toss, run, town_stand: townStand, town_walk: townWalk, tap1, tap2, tap3, hold, hold_end: holdEnd, roll,
   big_in: bigIn, big_1: big1, big_2: big2, big_3: big3, big_go_1: go1, big_go_2: go2, big_go_3: go3, big_end: bigEnd, struck_f: struckF, struck_b: struckB, fall,
+  step_low: stepLow, step_round: stepRound, step_over: stepOver, step_up: stepUp, flick,
 };
 
 void sin1;

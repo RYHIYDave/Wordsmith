@@ -1,4 +1,4 @@
-// THE PHYSICIAN'S NEW FIGHT, BAKED FOR GODOT (src/art/physician_fight.ts):  npx tsx tools/physician_fight_bake.ts
+// THE PHYSICIAN'S NEW FIGHT, BAKED FOR GODOT (src/art/physician_fight.ts):  npx tsx tools/physician_fight_bake.ts [things=1: only what stands in the hall]
 // As tools/physician_anew_bake.ts bakes him: godot/assets/monsters/physician_fight.json and its sheets, one byte a dot; his list of colours four times
 // (the glass pale, red, green, blue); where the glass, the quill and the lens are in each picture (_keys.json); and what stands in the hall
 // (assets/fx/physician_fight_things).
@@ -50,6 +50,23 @@ if (arg('worker')) {
   process.exit(0);
 }
 
+/** What stands in the hall: one sheet in true colours, and where each picture is in it: [x, y, w, h, ax, ay]. (`things=1`: these alone.) */
+function things(): void {
+  const cut: { k: string; w: number; h: number; ax: number; ay: number; d: Buffer }[] = [];
+  for (const n of PF_THINGS) for (const [si, s] of ORDER.entries()) {
+    if (n === 'needle' && s !== 'side' && s !== 'sideL') continue;
+    const p = paintThing(n, EIGHT_VIEW[s]), { w: W, h: H, d } = p.px; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
+    cut.push({ k: `${n}:${si}`, w, h, ax: p.ax - x0, ay: p.ay - y0, d: b });
+  }
+  cut.sort((a, b) => b.h - a.h);
+  { const W = 1024; let x = 0, y = 0, row = 0; const at2: Record<string, number[]> = {}; const pos = cut.map((c) => { if (x + c.w > W) { x = 0; y += row + 1; row = 0; } const q = [x, y]; x += c.w + 1; row = Math.max(row, c.h); return q; }), H = y + row, d = Buffer.alloc(W * H * 4);
+    cut.forEach((c, i) => { const [X, Y] = pos[i]; for (let r = 0; r < c.h; r++) c.d.copy(d, ((Y + r) * W + X) * 4, r * c.w * 4, (r + 1) * c.w * 4); at2[c.k] = [X, Y, c.w, c.h, c.ax, c.ay]; });
+    writeFileSync('godot/assets/fx/physician_fight_things.png', encodePng(W, H, d)); writeFileSync('godot/assets/fx/physician_fight_things.json', JSON.stringify(at2)); console.log(`what stands in the hall: ${cut.length} pictures, ${W} x ${H}, ${((W * H * 4) / 1e6).toFixed(1)} MB held`); }
+}
+if (arg('things')) { things(); process.exit(0); }
+
 const t0 = performance.now();
 const tmp = mkdtempSync(path.join(tmpdir(), 'pa-'));
 const queue = [...sides];
@@ -81,7 +98,7 @@ INK.forEach((c, i) => near.set(c, i + 1));
 for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 const dir = 'godot/assets/monsters', NAME = 'physician_fight';
-for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
+for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
 const QUIET = ['idle', 'walk', 'reel'], CLUB = ['clubidle', 'clubwalk'], RAT = ['ratidle', 'ratrun'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
 const lens = ORDER.map(() => PA_LISTS.map(() => 0));
@@ -123,9 +140,8 @@ for (const g of got) {
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups }));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
-// (NO COLOUR OF HIS STRONGER THAN 0.43, largest less smallest part, but what is in the glass: his brass, the red arm: so he stands beside the other bosses
-// as one hand's work: tools/physician_line_up.py measures it)
-{ const glass = new Set(JUICE.pale.map((c) => c.join())); for (let i = 0; i < ink.length; i += 4) { const c = [ink[i], ink[i + 1], ink[i + 2]], s = (Math.max(...c) - Math.min(...c)) / 255; if (s <= 0.44 || glass.has(c.join())) continue; const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; c.forEach((v, n) => { ink[i + n] = Math.round(l + ((v - l) * 0.43) / s); }); } }
+// (his colours whole, as his page has them: his brass, the red arm, the green lining. Till 25 Dec they were held back to 0.43 of their strength, and the page's
+// red arm was pale brown in the game)
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // (the same list with what is in the glass, and its light on him, red, green or blue)
 const packed = (c: readonly number[]): number => (c[0] | (c[1] << 8) | (c[2] << 16) | (255 << 24)) >>> 0;
@@ -138,18 +154,6 @@ const mine = { sides: 8, lists: PA_LISTS.map((l) => ({ name: l, fps: PA_MOVES[l]
 const keysOf: Record<string, number[][][]> = {};
 for (const g of got) for (const [l, i, ...v] of JSON.parse(readFileSync(path.join(tmp, `${g.s}.keys.json`), 'utf8')) as [string, number, ...number[]][]) ((keysOf[l] ??= [])[ORDER.indexOf(g.s as 'front')] ??= [])[i] = v.map(Math.round);
 writeFileSync(path.join(dir, `${NAME}_keys.json`), JSON.stringify(keysOf));
-// --- what stands in the hall: one sheet in true colours, and where each picture is in it: [x, y, w, h, ax, ay]
-const cut: { k: string; w: number; h: number; ax: number; ay: number; d: Buffer }[] = [];
-for (const n of PF_THINGS) for (const [si, s] of ORDER.entries()) {
-  if (n === 'needle' && s !== 'side' && s !== 'sideL') continue;
-  const p = paintThing(n, EIGHT_VIEW[s]), { w: W, h: H, d } = p.px; let x0 = W, x1 = 0, y0 = H, y1 = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
-  cut.push({ k: `${n}:${si}`, w, h, ax: p.ax - x0, ay: p.ay - y0, d: b });
-}
-cut.sort((a, b) => b.h - a.h);
-{ const W = 1024; let x = 0, y = 0, row = 0; const at2: Record<string, number[]> = {}; const pos = cut.map((c) => { if (x + c.w > W) { x = 0; y += row + 1; row = 0; } const q = [x, y]; x += c.w + 1; row = Math.max(row, c.h); return q; }), H = y + row, d = Buffer.alloc(W * H * 4);
-  cut.forEach((c, i) => { const [X, Y] = pos[i]; for (let r = 0; r < c.h; r++) c.d.copy(d, ((Y + r) * W + X) * 4, r * c.w * 4, (r + 1) * c.w * 4); at2[c.k] = [X, Y, c.w, c.h, c.ax, c.ay]; });
-  writeFileSync('godot/assets/fx/physician_fight_things.png', encodePng(W, H, d)); writeFileSync('godot/assets/fx/physician_fight_things.json', JSON.stringify(at2)); console.log(`what stands in the hall: ${cut.length} pictures, ${W} x ${H}, ${((W * H * 4) / 1e6).toFixed(1)} MB held`); }
+things();
 rmSync(tmp, { recursive: true });
 console.log(`${frames.length} pictures, ${sheets.length} sheets, ${cols.length} colours; ${(mem / 1e6).toFixed(1)} MB if all were held (a side: ${(mem / 8e6).toFixed(1)}), ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((performance.now() - t0) / 1000)} s`);

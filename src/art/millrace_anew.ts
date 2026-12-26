@@ -290,13 +290,14 @@ function cart(X: number, Y: number, along: Dir, big: number, seed: number): void
 /** A coat on a leaning stake to keep the birds off, a rag tied where its mouth would be: its arms hang. */
 function scarecrow(X: number, Y: number, seed: number): void {
   const M = [MADDER, WOAD, WELD, MOSSY][seed & 3], s = seed & 4 ? 1 : -1;
-  put((x, y, z) => {
+  const o = put((x, y, z) => {
     const a = x - X - 0.1 * s * (z - 0.6), b = y - Y + 0.05 * (z - 0.6), g = (a - b) * 0.7071, k = (a + b) * 0.7071, ag = ab(g);
     let e = mx(oct(a, b, 0.045), z - 1.75);
     e = mn(e, mx(ag - 0.19 - mx(0, 1.35 - z) * 0.16, ab(k) - 0.1, z - 1.42 + ag * 0.5, 0.42 + 0.13 * Math.sin(g * 17) - z));
     for (const q of [-1, 1]) e = mn(e, capsule(g, k, z, [q * 0.2, 0, 1.3], [q * (q === s ? 0.52 : 0.4), 0.04, q === s ? 0.98 : 0.7], 0.075, 0.1));
     return mn(e, mx(ab(g) - 0.13 + mx(0, z - 1.72) * 0.6, ab(k) - 0.12, ab(z - 1.64) - 0.18), mx(hy(a - 0.03, b) - 0.05 - 0.12 * ab(fr(Math.atan2(b, a) * 1.6) - 0.5) - mx(0, z - 1.8) * 0.5, ab(z - 1.86) - 0.1 - 0.1 * ab(fr(Math.atan2(b, a) * 1.1) - 0.5))) * 0.8;
   }, (x, y, z) => { const a = x - X - 0.1 * s * (z - 0.6), b = y - Y + 0.05 * (z - 0.6); return z > 1.8 ? CORN : z > 1.44 ? (z < 1.6 && z > 1.5 ? LIME : EARTH) : z < 0.35 || hy(a, b) < 0.05 ? WOOD : M; }, [X - 0.75, Y - 0.75, 0, X + 0.75, Y + 0.75, 2.1], true, X + Y, (_x, _y, z) => (z > 1.44 && z < 1.8 ? 0.9 : 0.3));
+  o.hangs = true;
 }
 /** A pollard willow: a short thick trunk, its head a knuckled fist, and straight thin rods standing up out of it like a brush, some bent by the wind. */
 function willow(X: number, Y: number, seed: number): void {

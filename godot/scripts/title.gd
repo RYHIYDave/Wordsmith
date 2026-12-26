@@ -37,6 +37,8 @@ const PF := preload("res://scripts/pixel_font.gd")
 ## (THE HIDDEN DIAGNOSTICS PAGE, its switch off: five taps on the About page's VERSION row; diag_page.gd)
 const DiagPage := preload("res://scripts/diag_page.gd")
 const Ring := preload("res://scripts/title_ring.gd")
+## (THE PICTURE PAINTED ANEW, four stills to choose from, behind its switch: title_anew.gd)
+const Anew := preload("res://scripts/title_anew.gd")
 const Cards := preload("res://scripts/class_cards.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 ## THE ABOUT PAGE (about_page.gd, behind its switch ABOUT_PAGE: off, OPTIONS as before)
@@ -142,8 +144,13 @@ func _ready() -> void:
 		var v = H["palette"][k]
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
-	_pic = Ring.new()
+	_pic = Anew.new() if Anew.on() else Ring.new()
 	add_child(_pic)
+	if Anew.on() and _pic.live != null:
+		_pic.live.set_strokes(Anew.strokes(main))
+	# (in its place from its first picture on)
+	if Anew.on():
+		_pic.place(get_viewport_rect().size)
 	for n in ["_flash", "_front", "_lex"]:
 		var c := Control.new()
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -272,7 +279,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif (k == KEY_ENTER or k == KEY_KP_ENTER) and page == "menu" and resume != "":
 		_click()
-		resumed.emit()
+		_leave(func() -> void: resumed.emit())
 		get_viewport().set_input_as_handled()
 
 
@@ -296,7 +303,7 @@ func _items() -> Array:
 		out.append(["resume", "CONTINUE", resume, true, true])
 	# (THE DAILY FLOOR, its switch off: daily/daily.gd)
 	if main != null and main.Daily.open_to(main):
-		out.append(["daily", "TODAY'S FLOOR", "", false, false])
+		out.append(["daily", main.PortalRun.named_level("TODAY'S FLOOR"), "", false, false])
 	out.append_array([["new", _new_label(), "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 
@@ -363,8 +370,11 @@ func layout() -> Dictionary:
 func _process(dt: float) -> void:
 	t += dt
 	var L := layout()
-	_pic.position = Vector2(L["ox"], L["oy"]) * 2.0
-	_pic.scale = Vector2(2, 2)
+	if Anew.on():
+		_pic.place(size)
+	else:
+		_pic.position = Vector2(L["ox"], L["oy"]) * 2.0
+		_pic.scale = Vector2(2, 2)
 	_pic.at(t)
 	if music != null:
 		music.title_music(true)
@@ -382,6 +392,11 @@ func _process(dt: float) -> void:
 				cards.note = "Your %s stands in the middle of %s. Press START OVER again to lose this hero and begin again." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
 		else:
 			cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
+	# (a hero picked on the cards goes, class_cards.gd `entering`: the wheel begins to turn as they do)
+	if _leaving < 0.0 and Anew.on() and cards != null and not cards.entering.is_empty() and float(cards.entering["t"]) >= float(cards.entering["long"]) - float(K["enterOut"]):
+		_turn()
+	if _leaving >= 0.0:
+		_leaves(dt)
 	var p = _press
 	_press = null
 	if p != null and cards == null:
@@ -408,11 +423,53 @@ func _process(dt: float) -> void:
 	_lex.queue_redraw()
 
 
+## THE WHEEL TURNS ON BEFORE THE GAME BEGINS (title_alive.gd): the buttons drop out of sight, and `then` is called once its light covers the
+## screen; a second press goes at once. With any other picture `then` is called right away, as ever.
+var _leaving := -1.0
+var _then := Callable()
+var _covered := false
+var _dropped := 0.0
+
+
+func _leave(then: Callable) -> void:
+	if _then.is_valid():
+		_pic.hurry()
+	elif not _turn() or _covered:
+		then.call()
+	else:
+		_then = then
+
+
+## (the wheel begins; false: there is none that turns)
+func _turn() -> bool:
+	if _leaving >= 0.0:
+		return true
+	if not Anew.on() or not _pic.begin(func() -> void:
+			_covered = true
+			if _then.is_valid():
+				_then.call()):
+		return false
+	_leaving = 0.0
+	return true
+
+
+func _leaves(dt: float) -> void:
+	_leaving += dt
+	_front.position.y = size.y * 0.62 * minf(1.0, pow(_leaving / 0.26, 2.0))
+	if cards != null and _then.is_valid():
+		_dropped += dt
+		cards.position.y = size.y * 1.06 * minf(1.0, pow(_dropped / 0.28, 2.0))
+		cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _press != null:
+		_press = null
+		_pic.hurry()
+
+
 func _pressed(id: String) -> void:
 	_click()
 	match id:
 		"resume":
-			resumed.emit()
+			_leave(func() -> void: resumed.emit())
 		"new":
 			open_cards()
 		"daily":
@@ -481,7 +538,7 @@ func open_cards(floor := 0, room := false) -> void:
 	if trial == 0 and not practice and not saves.is_empty():
 		cards.saves = saves
 		cards.over_gate = _over_gate
-		cards.carried.connect(func(c: String) -> void: carried.emit(c))
+		cards.carried.connect(func(c: String) -> void: _leave(func() -> void: carried.emit(c)))
 	if pointer != null:
 		cards.pointer = pointer
 	add_child(cards)
@@ -489,7 +546,7 @@ func open_cards(floor := 0, room := false) -> void:
 	cards.back.connect(_cards_back)
 	cards.picked.connect(func(c: String, m: String) -> void:
 		mode = m
-		picked.emit(c, m))
+		_leave(func() -> void: picked.emit(c, m)))
 
 
 func _cards_back() -> void:
@@ -615,8 +672,9 @@ func _draw_front() -> void:
 		_rect(ci, 4.0 + float(ins["l"]), 4.0 + float(ins["t"]), tw + 12.0, 22.0, Color(K["smithNight"]))
 		_rect(ci, 4.0 + float(ins["l"]), 25.0 + float(ins["t"]), tw + 12.0, 1.0, T["accent"])
 		_text(ci, "TEST", 10.0 + float(ins["l"]), 8.0 + float(ins["t"]), T["accent"], {"scale": 2, "shadow": P["black"]})
-	# the name of the game, over the column's head
-	_text(ci, str(K["title"]), floorf(W / 2.0), L["nameY"], T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
+	# the name of the game, over the column's head (painted anew, it is in the picture)
+	if not Anew.on():
+		_text(ci, str(K["title"]), floorf(W / 2.0), L["nameY"], T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
 	var items := _items()
 	for i in items.size():
 		var m: Array = items[i]

@@ -415,6 +415,8 @@ export function layGarden(layout: Layout, T: { things: Thing16[]; land: { garden
   for (let k = 0; k < 84; k++) {
     // (they lie in drifts, thick by the water and round where she stands; open grass between)
     const c = Math.floor(k / 6), t = h2(c, 1, 71) * 6.28, q = 0.35 + 0.62 * h2(c, 2, 71), x = ARENA[0] + Math.cos(t) * ARENA[2] * q + (h2(k, 3, 71) - 0.5) * 1.7, y = ARENA[1] + Math.sin(t) * ARENA[3] * q + (h2(k, 4, 71) - 0.5) * 1.3;
+    // (two of them made a letter and an arrow out of those beside them)
+    if (k === 35 || k === 52) continue;
     if (walk(x, y)) fallen(x, y, 300 + k, k % 6 ? 0.8 + 0.4 * h2(k, 5, 71) : 1.6);
   }
   // (and one or two all the way up the hill: where the eleven have been)

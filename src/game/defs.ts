@@ -991,7 +991,7 @@ export const MONSTERS: Record<MonsterKind, MonsterDef> = {
   orderly: { kind: 'orderly', name: 'Orderly', life: 46, dmgMin: 12, dmgMax: 18, speed: 0.8, radius: 0.45, range: 1.6, windup: 25 / 30, cooldown: 2.2, xp: 16, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 0, minDepth: 99, weight: 0, size: 'medium' },
   // FLOOR 15, THE GREAT LIBRARY: the inklings, small (the ink lash; they melt and rise: as the fog wolf, slower); the Bookwardens, medium (the tome slam, about two tiles before them).
   inkling: { kind: 'inkling', name: 'Inkling', life: 14, dmgMin: 5, dmgMax: 8, speed: 1.3, radius: 0.28, range: 0.95, windup: 0.6, cooldown: 1.6, xp: 6, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 0, minDepth: 99, weight: 0, size: 'small' },
-  bookwarden: { kind: 'bookwarden', name: 'Bookwarden', life: 48, dmgMin: 12, dmgMax: 18, speed: 0.85, radius: 0.45, range: 2.2, windup: 0.9, cooldown: 2.4, xp: 16, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 0.8, minDepth: 99, weight: 0, size: 'medium' },
+  bookwarden: { kind: 'bookwarden', name: 'Keeper of the Heads', life: 48, dmgMin: 12, dmgMax: 18, speed: 0.85, radius: 0.45, range: 2.2, windup: 0.9, cooldown: 2.4, xp: 16, ranged: false, projSpeed: 0, keepMax: 0, element: 'phys', aoe: 0.8, minDepth: 99, weight: 0, size: 'medium' },
   // THE FIVE BOSSES OF THE HUSH (his doc "Wordsmith Act 2: The Hush"): the Crier (his "smaller, quick moving, no frills fight": his
   // march's pace, CR_PACE 1.7), the Rat King, the Palimpsest, the Physician, and the Censor, the lair boss (a fifth floor's, doubled as
   // the Eye is: Game.spawn, `greater`). As the descent's bosses, a little more.

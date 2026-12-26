@@ -243,6 +243,8 @@ var look_pace := 0.0
 ## (and how far off the picture stands for it, 1 as ever)
 var look_zoom := 1.0
 var look_zoom_want := 1.0
+## (how quickly it comes near and goes back, 0: as ever; said once, it holds till it is back)
+var look_zoom_pace := 0.0
 var world := Vector2.ZERO
 var home := Vector2.ZERO
 ## (render.ts: his picture's side is read from fx, fy as he is drawn, so it follows his facing however it is set: on coming into
@@ -332,6 +334,7 @@ var harder_off := false
 ## Barrier and life together; a blow that was more today stays as today); THE BREATH (rule 3b), for 2.5 s after a harder blow of
 ## his (the hero's clock: it stands still while the game is paused) that boss's blows are as today (`hard_until` on him).
 const BossFear := preload("res://scripts/boss_fear.gd")
+const PortalRun := preload("res://scripts/portal_run.gd")
 const BOSS_HIT_CAP := 0.6
 const BOSS_HIT_BREATH := 2.5
 ## (a check's: every blow on him kept here as it lands, while it is an Array; null, none kept)
@@ -451,6 +454,7 @@ var auto_lunge := Vector2.INF
 ## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const Six := preload("res://scripts/heroes/six.gd")
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 ## (SWIPE AND HOLD, his big move: aimed.gd, aimed_move.gd, heroes/big/<his>.gd: the hold as the hands give it (touch.gd, pad.gd, the Space key below); his move, made
 ## when first wanted)
 const Aimed := preload("res://scripts/aimed.gd")
@@ -473,6 +477,37 @@ var scene_after := 0.0
 var _knock := Vector2.ZERO
 var _knock_t := 0.0
 var _invuln := 0.0
+## THE PICTURE GLIDES AFTER HIM where he is one moment here and the next there (the Assassin): how far it is behind him, screen pixels, and its speed.
+var glide := Vector2.ZERO
+var _glide_v := Vector2.ZERO
+const GLIDE := 0.16
+
+
+## He goes from `a` to `b` in this very moment: the picture stays where it is, and comes after him.
+func glide_from(a: Vector2, b: Vector2) -> void:
+	var by := Iso.to_screen(a.x, a.y) - Iso.to_screen(b.x, b.y)
+	if map != null and not map.height.is_empty():
+		by.y += map.lift_at(b.x, b.y) - map.lift_at(a.x, a.y)
+	glide += by
+	# (this frame's offset has been worked out already)
+	_cam.offset += by
+
+
+func _glide_on(dt: float) -> void:
+	if glide == Vector2.ZERO:
+		return
+	# (a spring that never swings over: it starts softly and it stops softly)
+	var w := 2.0 / GLIDE
+	var x := w * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var tmp := (_glide_v + glide * w) * dt
+	_glide_v = (_glide_v - tmp * w) * e
+	glide = (glide + tmp) * e
+	if glide.length() < 0.5 and _glide_v.length() < 4.0:
+		glide = Vector2.ZERO
+		_glide_v = Vector2.ZERO
+
+
 var _sprite: Sprite2D
 ## WHAT IS DRAWN WITH HIS PICTURE (render.ts, the hero drawn): the pool of light behind him (px.ts drawAura: his frame's `aura`,
 ## added); his scarf, feather or braids (engine/tails.ts: tails.gd), those that hang behind him and those in front.
@@ -522,6 +557,8 @@ var _riding := false
 ## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
 var fling_lift := 0.0
 var fling_pic: Array = []
+## (what is bursting this moment: [its middle, how wide, how far it throws them], tiles; [] nothing: hit_monster)
+var burst_from: Array = []
 ## (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: it has him by the leg: act1/wolf_fight.gd. `way`: from his feet to his head on the floor; `t` since when;
 ## `off`: how far before him, tiles, his feet are; `up`: off the floor. Empty: nobody has.)
 var dragged := {}
@@ -1028,6 +1065,9 @@ func step_sound() -> String:
 		return step_of.call(world)
 	if sfx == null or not sfx.new_on() or map == null or practice:
 		return "step_stone"
+	# (in a beast's belly: act1/eye_feast_boss.gd)
+	if has_meta("treads"):
+		return str(get_meta("treads"))
 	if map.walkways != null:
 		var tx := floori(world.x)
 		var ty := floori(world.y)
@@ -1369,6 +1409,14 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# (nor whoever he stands on: heroes/gladiator.gd, over their heads)
 		if (str(cls) == "ranger" and i == 1) or (i == 2 and kit != null and kit.has_method("treads") and kit.treads()):
 			m.flung_by(goes, 0.25, 5.0)
+		# (THE LAST ONE: he holds him by the shoulder till every cut has opened, and lets him drop: heroes/assassin.gd)
+		if str(cls) == "assassin" and i == 1:
+			m.flung_by(goes, 0.45, 10.0, 0.2)
+		# (WHAT BURSTS THROWS THEM OUT OF ITS OWN MIDDLE, to all sides: heroes/cannoneer.gd, a keg and the Big One; the nearer, the higher)
+		if burst_from.size() == 3:
+			var out: Vector2 = m.world - (burst_from[0] as Vector2)
+			var close := clampf(1.0 - out.length() / float(burst_from[1]), 0.0, 1.0)
+			m.flung_by(out.normalized() if out.length() > 0.15 else Vector2.from_angle(m.id * 2.4), float(burst_from[2]) * (0.75 + 0.5 * close), 46.0 + 52.0 * close)
 		m.flung_by(goes, 1.9 if i == 2 else 0.9, 62.0 if i == 2 else 24.0)
 	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
 	if crit and not quiet and sfx != null:
@@ -1896,7 +1944,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 				smashed(o, way)
 	_landed_on(i)
 	if front.has("power"):
-		sfx.play("power", -6.0)
+		sfx.play("power", -80.0 if preload("res://scripts/bare_film.gd").ON else -6.0)
 	else:
 		sfx.play("hit", -4.0)
 	if front.has("heavy"):
@@ -1924,7 +1972,7 @@ func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves:
 	var front: Array = loadout.wfronts(i)
 	_tell(_vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": style, "words": front, "n": n, "echo": echo}))
 	if front.has("power"):
-		sfx.play("power", -4.0)
+		sfx.play("power", -80.0 if preload("res://scripts/bare_film.gd").ON else -4.0)
 	# (Heavy lands out to the blast's edge; a whirlwind's turns are too many for that, its stuns show it)
 	if front.has("heavy") and style != "whirl":
 		_tell({"t": "heavy", "x": at.x, "y": at.y, "r": rad, "big": true})
@@ -2028,14 +2076,17 @@ func _process(dt: float) -> void:
 	if look_want != Vector2.ZERO or look_up == Vector2.ZERO:
 		look_pace = 0.0 if look_want == Vector2.ZERO else look_pace
 	look_want = Vector2.ZERO
+	_glide_on(dt)
 	if look_zoom != 1.0 or look_zoom_want != 1.0:
-		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * 2.5))
+		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * (look_zoom_pace if look_zoom_pace > 0.0 else 2.5)))
 		if absf(look_zoom - look_zoom_want) < 0.004:
 			look_zoom = look_zoom_want
+			if look_zoom == 1.0:
+				look_zoom_pace = 0.0
 		if not scene_on:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0
-	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + glide.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
 	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
@@ -2334,7 +2385,13 @@ func _process(dt: float) -> void:
 		if _step_in <= 0.0:
 			_step_in = STEP_EVERY
 			var stp := step_sound()
-			sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
+			# (the new Necromancer glides: heroes/necromancer.gd hem_for)
+			var own_: Array = kit.hem_for(stp) if kit != null and kit.has_method("hem_for") else []
+			if own_.is_empty():
+				sfx.play(stp, -8.0 + float(STEP_DB.get(stp, 0.0)) + preload("res://scripts/fight_mix.gd").steps_db(monsters))
+			else:
+				sfx.play(own_[0], own_[1])
+				_step_in = own_[2]
 	elif _act == "":
 		_step_in = 0.0
 		if _landing and int(_t * CLIP_FPS) < art.count(_side, _list if Moves.ON and _anew() else LAND_LIST):
@@ -2838,6 +2895,8 @@ func _miss_over(src, by: Vector2) -> void:
 			foe = f
 			break
 	var cyan := Color("#7af8f0")
+	if foe != null and CrowdWords.on() and not CrowdWords.may_miss(foe, fx.clock):
+		return
 	if foe != null:
 		var sp = foe._sprite
 		var head := 26.0
@@ -3060,6 +3119,9 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
 	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
 		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
+	# (THE PORTAL RUN: no blow of anybody's takes more than so much of him: portal_run.gd MOST)
+	if PortalRun.most > 0.0:
+		dmg = minf(dmg, floorf(PortalRun.most * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that
@@ -4420,13 +4482,16 @@ func _draw() -> void:
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
 	# (put away in every boss's entrance: boss_cine.gd HERO_BAR_OFF)
-	if bar_off:
+	if bar_off or preload("res://scripts/bare_film.gd").ON:
 		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):
 		# (the Warlock's pact: always while it is full, he is the demon, or he changes: render.ts)
 		if kit != null and kit.has_method("draw_over"):
 			kit.draw_over(self, -104.0 - _lift, 0.0)
+		return
+	# (a film without writing: check_eye_feast.gd `--bare=1`)
+	if has_meta("no_bar"):
 		return
 	var w := 44.0
 	var top := -104.0 - _lift

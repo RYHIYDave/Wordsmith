@@ -11,6 +11,10 @@ extends "res://scripts/solid_place.gd"
 const Things := preload("res://scripts/things_anew.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Packed := preload("res://scripts/packed.gd")
+## (HER ECLIPSE, the place in its night's colours: act1/eclipse_anew.gd; `--windanew=0`: none of it is made)
+const Eclipse := preload("res://scripts/act1/eclipse_anew.gd")
+const Wind := preload("res://scripts/wind_anew.gd")
+var night = null
 const HERE := "res://assets/ledge_anew/"
 const LOOKS := "res://assets/looks/"
 ## The three: how far along the way (0 to 1), half her breadth (tiles), how long it takes, how long it stands still over him, the scream's loudness, the wings'.
@@ -38,9 +42,13 @@ render_mode unshaded;
 uniform sampler2D tones : filter_nearest;
 uniform sampler2D tear : filter_nearest;
 uniform float shown = 1.0;
+uniform sampler2D town : filter_nearest, hint_default_transparent;
+uniform float town_k = 0.0;
 void fragment() {
 	int n = int(texture(tear, UV).r * 255.0 + 0.5);
 	vec4 c = texture(TEXTURE, UV);
+	vec4 t = texture(town, UV);
+	c.rgb = mix(c.rgb, t.rgb, t.a * town_k);
 	if (n == 255) c = vec4(0.0); else if (n > 0) c = vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 	COLOR = vec4(c.rgb, c.a * shown);
 }
@@ -69,6 +77,7 @@ var _own_tones: Texture2D
 var _bridge := 0.0
 var _eyrie := Vector2.ZERO
 var _side := 0.0
+var _town_k := 0.0
 
 
 ## Whether this laying of floor 7 is laid so now.
@@ -93,8 +102,13 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	wind = 3.0
 	sky_at = Vector2(560, 316)
 	sky_slides = Vector2(0.03, 0.03)
-	super(place, back, floor_layer)
+	if Wind.WIND_ANEW:
+		night = Eclipse.Night.new(self)
+		_day = _open(dir + "shared.solid")[0]["night"]
+	await super(place, back, floor_layer)
 	var sh: Array = _open(dir + "shared.solid")
+	if night != null:
+		_night_falls(place, sh)
 	_own_tones = _colours([sh[0]["sky"]["night"]])
 	var more: Dictionary = head["more"]
 	_way_pts = more["way"]
@@ -144,6 +158,29 @@ func _materials() -> void:
 	_stand_mat = _mat(STANDS)
 	c = _stand_mat.shader.code
 	_stand_mat.shader.code = c.replace("under(at) ?", "shadowed(at, max(0.0, (deep - at.y) / 39.2)) ?")
+
+
+## (the night's list for each thing that is painted in numbers: the ground, what stands, the far picture)
+func _night_falls(place: Node2D, sh: Array) -> void:
+	for q in [[_ground_mat, "ground"], [_stand_mat, "stands"]]:
+		q[0].shader.code = Eclipse.into(q[0].shader.code, q[1])
+		night.takes(q[0], _day)
+	var far: ShaderMaterial = _deep[0].material
+	far.shader.code = Eclipse.into(far.shader.code, "far")
+	_day_far = sh[0]["sky"]["night"]
+	night.takes_sky(far, _deep[0].texture.get_image(), 18, _day_far)
+	night.shafts = Eclipse.Shafts.new()
+	# (on the ground, behind whoever stands there: never over a figure)
+	place.add_child(night.shafts)
+	place.move_child(night.shafts, _cast.get_index() + 1)
+
+
+var _day: Array = []
+var _day_far: Array = []
+
+
+func more_light(m) -> Color:
+	return night.on_figure(m.world) if night != null else super(m)
 
 
 func has_variant(name: String) -> bool:
@@ -287,6 +324,9 @@ func _prop_shadow(m: Dictionary) -> void:
 	float l = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
 	COLOR.rgb = mix(vec3(0.075, 0.06, 0.16), COLOR.rgb * vec3(1.5, 1.32, 1.16), smoothstep(0.12, 0.52, l));
 	if (rim) COLOR.rgb = vec3(0.09, 0.08, 0.19); else if (top) COLOR.rgb = min(vec3(1.0), COLOR.rgb * 1.35 + 0.05);""")
+		if night != null:
+			_prop_mat.shader.code = Eclipse.into(_prop_mat.shader.code, "stands")
+			night.takes(_prop_mat, _day)
 	for st in m["steps"]:
 		for s in st:
 			s.material = _prop_mat
@@ -321,6 +361,9 @@ func _process(dt: float) -> void:
 		super(dt)
 		return
 	_step_her(dt)
+	if night != null and not rests:
+		var c := _mid()
+		night.step(monsters.perils if monsters != null else null, (sky_at + c * sky_slides).round(), c, dt)
 	for m in _clouded:
 		m.set_shader_parameter("bird", _bird)
 		m.set_shader_parameter("bird_to", _bird_to)
@@ -337,6 +380,10 @@ func _process(dt: float) -> void:
 		var x := fposmod(_t * (7.0 + 4.0 * i) - mid.x * (0.12 + 0.1 * i) + 900.0 * i, wide) - 1024.0 - 700.0
 		_banks[i].position = (mid + Vector2(x, 96.0 + 74.0 * i)).round()
 	_step_views(mid)
+	var told: bool = main.quest610 != null and not main.quest610.scene.is_empty()
+	_town_k = move_toward(_town_k, 1.0 if told else 0.0, dt / 0.6)
+	if _views.back()["node"] != null:
+		_views.back()["node"].material.set_shader_parameter("town_k", _town_k)
 	# (the eyrie's film, once she has fallen, leans to where the town is seen: act1/quest610.gd)
 	if main.quest610 != null and main.quest610.eyrie_side == 0.0:
 		main.quest610.eyrie_side = _side
@@ -362,15 +409,18 @@ func _view_of(v: Dictionary) -> Sprite2D:
 	var i := Image.create(800, 300, false, Image.FORMAT_RGBA8)
 	var from := _whole(str(v["pic"]))
 	i.blit_rect(from, Rect2i(Vector2i(v["from"]), Vector2i(800, 300)), Vector2i.ZERO)
-	if v.has("town"):
-		var t := _whole(str(v["town"]))
-		i.blend_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), _town_at())
 	var s := Sprite2D.new()
 	s.centered = false
 	s.texture = ImageTexture.create_from_image(i)
 	var m := _plain(TORN)
 	s.material = m
 	m.set_shader_parameter("tear", v["tear"])
+	if v.has("town"):
+		# (the town under its dome, pink arches and all, is for the scene after her fall alone: act1/quest610.gd. In her fight it lay under the eyrie as a pink line and red dots)
+		var t := _whole(str(v["town"]))
+		var over := Image.create(800, 300, false, Image.FORMAT_RGBA8)
+		over.blit_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), _town_at())
+		m.set_shader_parameter("town", ImageTexture.create_from_image(over))
 	s.visibility_layer = _under.visibility_layer
 	_deep[0].get_parent().add_child(s)
 	_deep[0].get_parent().move_child(s, _deep[0].get_index() + 1)
@@ -380,8 +430,10 @@ func _view_of(v: Dictionary) -> Sprite2D:
 func _plain(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	m.shader.code = code
+	m.shader.code = Eclipse.into(code, "loose") if night != null else code
 	m.set_shader_parameter("tones", _own_tones)
+	if night != null:
+		night.takes(m, _day_far, true)
 	return m
 
 

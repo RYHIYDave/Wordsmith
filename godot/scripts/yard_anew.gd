@@ -107,7 +107,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	gloom_every = 46.0
 	_his = Yard.room(laying)
 	beam = _torn()
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	# (the ropes' shadows are of the beam's own dark: the cobbles' third tone, in the light and under a cloud)
 	var inks := _tones.get_image()
 	for i in 2:
@@ -164,7 +164,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		row.laying = laying + "_row"
 		row.by_day = false
 		place.add_child(row)
-		row.lay(place, back, floor_layer)
+		await row.lay(place, back, floor_layer)
 		row.rest(true)
 
 
@@ -233,8 +233,8 @@ func _banks() -> Image:
 
 
 func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
-	super(place, back, sh)
-	_clouds = _banks()
+	await super(place, back, sh)
+	_clouds = await Ahead.aside(_banks)
 	_clouds_tex = ImageTexture.create_from_image(_clouds)
 	cloudy = 0.72
 
@@ -257,7 +257,8 @@ func _torn() -> Image:
 			var d := maxf(p.length() * 1.02, absf(p.x * 0.8 + p.y * 0.62) * 1.25) + n.get_noise_2d(x, y) * 0.55
 			var by := minf((p - Vector2(0.83, -0.62)).length(), (p - Vector2(-0.8, 0.7)).length() * 1.2) + n.get_noise_2d(x + 300, y) * 0.16
 			if (d < 0.72 or by < 0.1) and maxf(absf(p.x), absf(p.y)) < 0.98:
-				i.set_pixel(x, y, Color.WHITE)
+				# (one, not white: what cuts the shade is read as the number of a row, solid_place.gd beam_row; white is a row that is not there, and black)
+				i.set_pixel(x, y, Color8(1, 1, 1))
 	return i
 
 

@@ -976,7 +976,7 @@ func _deal() -> void:
 			rp.sfx = M.sfx
 			M._place.add_child(rp)
 			var t0 := Time.get_ticks_usec()
-			var ok: bool = rp.lay(M.floor_mdata, 100 + s)
+			var ok: bool = await rp.lay(M.floor_mdata, 100 + s)
 			worst = maxf(worst, (Time.get_ticks_usec() - t0) / 1000.0)
 			if ok:
 				n += 1

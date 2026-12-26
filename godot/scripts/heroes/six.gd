@@ -16,8 +16,9 @@ static var HEROES6 := false
 static var OPEN := false
 
 const IDS := ["necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
-## (whose seat is SHUT: he is on no card and in no list till his right figure is in (24 Dec 2026: the Gunslinger, from art/gunslinger-cylinder); `--sixshut=0`: nobody's)
-static var SHUT := []
+## (whose seat is SHUT: he is on no card and in no list till his right figure is in (26 Dec 2026: the Necromancer, whose dead are painted anew); a save of his is kept in the file
+## and is his again when the seat opens; `--sixshut=0`: nobody's)
+static var SHUT := ["necromancer"]
 
 
 ## Those of them who can be picked.
@@ -46,9 +47,9 @@ const OF := {
 			"quips": ["Behind you.", "Eight.", "Hold still.", "Too slow."]},
 		"skills": [
 			{"id": "asstab", "name": "Stab", "kind": "melee", "icon": "stab", "dmg": 1, "even": 1.2, "range": 2.5, "verb": "STAB", "windup": 0.1, "follow": 0.24,
-				"desc": "Stab one enemy in front of you for 100% damage. Each hit leaves a mark for 4 seconds, up to 8 marks."},
+				"desc": "Stab one enemy in front of you for 100% damage. Each hit leaves a mark for 4 seconds, up to 8 marks. When an enemy dies, its marks jump to the nearest one."},
 			{"id": "aslast", "name": "The Last One", "kind": "sixfoe", "icon": "lastone", "dmg": 0.6, "even": 1.2, "range": 5, "verb": "FINISH", "windup": 0.1, "follow": 0.3,
-				"desc": "Step behind a marked enemy up to 5 tiles away and use up its marks, for 60% damage each. With no marks, step behind the nearest enemy and stab for 100% damage."},
+				"desc": "Step behind a marked enemy up to 5 tiles away and use up its marks, for 60% damage each. If it dies with marks to spare, step on to the next one. With no marks, step behind the nearest enemy and stab for 100% damage."},
 			{"id": "asjuggle", "name": "Juggling", "kind": "sixbig", "icon": "juggle", "dmg": 1, "even": 1.2, "cooldown": 15, "mana": 14, "range": 8, "radius": 0.3, "verb": "THROW THE KNIVES",
 				"desc": "Hold to charge, 3 steps. Let go: 3, 6 or 9 knives fly 8 tiles in a fan, for 60% damage and a mark each. Then they tear loose and fly back to you, for 60% damage to everything between."}]},
 	"cannoneer": {
@@ -62,7 +63,7 @@ const OF := {
 			{"id": "cnkeg", "name": "Powder Barrel", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
 				"desc": "Set down a barrel of powder, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
 			{"id": "cnbig", "name": "The Big One", "kind": "sixbig", "icon": "cbig", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE THE BIG ONE",
-				"desc": "Hold to charge, 3 steps, and aim a ring up to 9 tiles away. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Barrels in the ring explode too. The shot throws you back."}]},
+				"desc": "Hold to load, 3 steps, and aim a ring up to 9 tiles away. You load while you walk, and stop to fire. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Barrels in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
 		"class": {"name": "Gladiator", "blurb": "Fight in style. The crowd pays you back.", "primary": "str", "two": ["str", "dex"], "attrs": {"str": 11, "dex": 11, "int": 6}, "starts": "greatsword"},
 		"body": ["warrior", "dungeon", "town", "warrior", "warrior"], "word": {"word": "power", "skill": 0},
@@ -230,6 +231,6 @@ static func lines_in(V: Dictionary) -> void:
 		V["quips"]["cls"][c] = OF[c]["lines"]["quips"]
 
 
-## A saved run of one of them read with the switch off: there is no such hero (save.gd: kept among the others, not opened).
+## A saved run of one of them read with the switch off, or his seat shut: there is no such hero (save.gd: kept among the others, not opened).
 static func not_here(c: String) -> bool:
-	return OF.has(c) and not HEROES6
+	return OF.has(c) and (not HEROES6 or c in SHUT)

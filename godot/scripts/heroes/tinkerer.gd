@@ -121,6 +121,7 @@ func _init(hero) -> void:
 
 func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	_deny = maxf(0.0, _deny - dt)
+	_wrench()
 	if land_t >= 0.0:
 		land_t += dt
 	return super(dt, way, hooked)
@@ -144,6 +145,52 @@ func _shake(amount: float) -> void:
 
 func _sfx(name: String, vol: float) -> void:
 	h.sfx.play(name, linear_to_db(vol))
+
+
+## HER OWN SOUNDS (assets/sound/tink_*.mp3), each at the level it was made at and `db` more or less; `was`, at `vol`, only while there is no such file.
+func hers(own_: String, was: String, vol: float, db := 0.0) -> void:
+	if h.sfx._takes_of("tink_" + own_).is_empty():
+		if was != "":
+			_sfx(was, vol)
+		return
+	# (his springing open and his sixth blow stand clear: what else of hers falls in that tenth of a second is quieter)
+	if own_ in ["roller_opens", "roller_sixth"]:
+		_clear_till = h._clock + (0.26 if own_ == "roller_sixth" else 0.24)
+	elif h._clock < _clear_till:
+		db -= 8.0
+	# (at most three of hers at one time: a small one more is not heard)
+	_on_air = _on_air.filter(func(t): return float(t) > h._clock)
+	if _on_air.size() >= MOST and SMALL.has(own_):
+		return
+	_on_air.append(h._clock + float(SMALL.get(own_, 0.4)))
+	h.sfx.play("tink_" + own_, db)
+
+
+var _clear_till := -1.0
+## How many of hers are heard at once, and those that give way (with how long each is really heard, seconds).
+const MOST := 3
+const SMALL := {"bomb": 0.3, "bomb_go": 0.34, "turret_go": 0.36, "turret_up": 0.45, "rocket_go": 0.4, "rocket_in": 0.25}
+var _on_air: Array = []
+
+
+## (a bomb bursts, hers or a turret's: when more than two do within a quarter of a second the later ones are quieter)
+var _bursts_at: Array = []
+func _bomb_heard(was: String, vol: float, db := 0.0) -> void:
+	_bursts_at = _bursts_at.filter(func(t): return h._clock - float(t) < 0.25)
+	hers("bomb", was, vol, db - (6.0 if _bursts_at.size() >= 2 else 0.0))
+	_bursts_at.append(h._clock)
+
+
+## Her wrench, as she taps: one of three, by which of her three taps it is; begun so long before it lands (seconds).
+const WRENCH_LEAD := 0.075
+## (over her machines, whose bombs go off all through a fight: so much louder than it was made, dB)
+const WRENCH_UP := 6.0
+var _wrenched = null
+func _wrench() -> void:
+	if windup.is_empty() or int(windup["skill"]) != 0 or is_same(_wrenched, windup) or float(windup["t"]) > WRENCH_LEAD:
+		return
+	_wrenched = windup
+	hers("wrench_" + ["a", "b", "c"][maxi(0, int(h.painted._tap)) % 3], "", 0.0, WRENCH_UP)
 
 
 func _open(p: Vector2) -> bool:
@@ -245,7 +292,7 @@ func _toss_vial(i: int, from: Vector2, to: Vector2, frac: float, n: int, echo: b
 	vials.append(v)
 	_say(_bombed({"t": "vial", "id": -1, "x0": from.x, "y0": from.y, "x1": x1, "y1": y1, "flight": float(T["flight"]), "n": n, "echo": echo, "big": v.get("big", false)}))
 	if n == 0:
-		_sfx("swing" if TB.on else "vial", 0.3 if echo else 0.5)
+		hers("bomb_go", "swing" if TB.on else "vial", 0.3 if echo else 0.5, -5.0 if echo else 0.0)
 	# (UNIQUE ITEMS: the Foreman's Wrench, whenever she tosses a vial each of her Golems lobs one as well, at the same spot)
 	if n == 0 and not echo and h.uniques != null and h.uniques.wears("foremanswrench"):
 		for g in _up():
@@ -367,7 +414,8 @@ func _vial_bursts(v: Dictionary) -> void:
 	var at := Vector2(v["x1"], v["y1"])
 	_say({"t": "vialBurst", "x": at.x, "y": at.y, "r": rad, "little": little, "big": big, "brew": brew, "bomb": v.get("bomb", false) or TB.on,
 		"k": TK.LITTLE * (0.7 if little else 1.0) * (float(h.uniques.ut["sticky"]["wide"]) if v.get("sticky", false) else 1.0) if TK.TINK_TURRETS else float(TB.BLAST["little"] if little else (TB.BLAST["big"] if big else TB.BLAST["plain"])) if TB.on else 1.0})
-	_sfx("explode" if TB.on else "shatter", (0.15 if little else 0.3) if TB.on else (0.2 if little else 0.35))
+	# (a turret's small ones, three turrets' and one after another all through a fight: under what she and the roller do)
+	_bomb_heard("explode" if TB.on else "shatter", (0.15 if little else 0.3) if TB.on else (0.2 if little else 0.35), -6.0 if little or v.get("bomb", false) else 0.0)
 	if big:
 		_shake(4.0)
 		_sfx("slam", 0.8)
@@ -1694,7 +1742,7 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 	_say({"t": "contraption", "id": c["id"], "x0": from.x, "y0": from.y, "x": p.x, "y": p.y})
 	if TK.TINK_TURRETS:
 		# (thrown; its weight as it comes down; the clank as it is set up)
-		_sfx("swing", 0.45)
+		hers("turret_go", "swing", 0.45)
 		_after(12.0 / 30.0, func() -> void:
 			_thump(1.8, Vector2(p.x, p.y))
 			# (it lands on them: a knock as hard as a bomb of its own)
@@ -1720,12 +1768,16 @@ func _throw_contraption(i: int, from: Vector2, to: Vector2, frac: float, there :
 				_blow_at(q, i, frac, false)
 			# (what the words behind her tap leave)
 			h._wake(i, q, float(_def(i)["radius"]) * float(h.loadout.r(i)["size"]), frac * float(TK.LEAVES))
-			_sfx("anvil", 0.35)
+			hers("turret_down", "anvil", 0.35)
 			if not seat.is_empty():
 				# (bolted on: iron on iron)
 				_sfx("anvil", 0.7)
 				_say({"t": "rigClang", "x": c["x"], "y": c["y"], "k": 1.0, "on": c["id"]}))
-		_after(0.62, func() -> void: _sfx("trapSet", 0.7))
+		# (it unfolds as soon as it stands: its latch as its last leg is out)
+		if h.sfx._takes_of("tink_turret_up").is_empty():
+			_after(0.62, func() -> void: _sfx("trapSet", 0.7))
+		else:
+			_after(0.43, func() -> void: hers("turret_up", "", 0.0))
 		return
 	_sfx("trapSet", 0.6)
 
@@ -1822,7 +1874,7 @@ func _blow_at(at: Vector2, i: int, frac: float, leaves: bool, more := 1.0) -> vo
 		_thump((8.0 if big else 5.0) if k == 0 else 2.0, at)
 		var near := clampf(1.3 - at.distance_to(h.world) / float(TK.FAR), 0.0, 1.0)
 		if near > 0.0:
-			_sfx("explode", 0.95 * near)
+			_bomb_heard("explode", 0.95 * near, 2.0 + linear_to_db(near))
 			if big and k == 0:
 				_sfx("slam", 0.8 * near)
 		h._blast(i, at, rad, frac * float(B["share"]), "bomb", k == 0 and leaves, linear_to_db(0.8 * maxf(0.05, near)), k)
@@ -1972,7 +2024,7 @@ func _lob_vial(c: Dictionary, frac: float, echo := false) -> bool:
 			c["fx"] = (to.x - float(c["x"])) / far
 			c["fy"] = (to.y - float(c["y"])) / far
 	c["shot_age"] = 0.0
-	_sfx("vial", 0.3 if echo else 0.5)
+	hers("bomb_go", "vial", 0.3 if echo else 0.5, -8.0 if echo else -4.0)
 	return true
 
 

@@ -4,6 +4,7 @@
 ##   pack   a pack of eight round the hero, a still, as the phone shows it (`--at=floor4`, `floor6`)
 ##   kin    the two Keybearers, a still: one stands, one fights (`--at=floor5`)
 ##   kinfilm the film of them
+##   burnt  eight of them burn: a picture every so often, from the flame to the last of the ash (ash_remains.gd)
 ##   film   (with --write-movie) each one's moves, then a fight (`--at=`)
 extends RefCounted
 
@@ -104,6 +105,8 @@ func run(main, hero, dir: String) -> void:
 	match _arg("part"):
 		"pack":
 			await _pack(dir)
+		"burnt":
+			await _burnt(dir)
 		"film":
 			await _film()
 		"kin":
@@ -113,6 +116,58 @@ func run(main, hero, dir: String) -> void:
 		_:
 			await _rules()
 	print("CULTANEW: %d checks, %d wrong" % [n, bad])
+
+
+# ------------------------------------------------------------------------------------------------------------------ THE BURNT
+func _burnt(dir: String) -> void:
+	var c := _open(true)
+	_empty()
+	h.world = c
+	h._place()
+	h.face = Vector2(1, 0)
+	await M._wait(0.6)
+	var all := []
+	for i in 8:
+		var kind: String = ["cultist", "dagger", "priest"][i % 3]
+		var at: Vector2 = c + Vector2.from_angle(TAU * i / 8.0) * (2.6 if i % 2 else 3.6)
+		var m = null
+		for k in 60:
+			m = _call(kind, at, (i / 3) % 3, Vector2.from_angle(TAU * i / 8.0 + 2.0))
+			if CultAnew.lot(m, 100, 3) < int(CultAnew.BURNT[kind]):
+				break
+			M._monsters.list.erase(m)
+			m.queue_free()
+		m.speed = 0.0
+		all.append(m)
+	for i in 40:
+		CultAnew.tick(M._monsters.list, h, 0.05)
+		await M.get_tree().process_frame
+	h.auto_dir = Vector2.ZERO
+	for m in all:
+		m.life = 0.5
+		h.hit_monster(m, 0, 1.0, true)
+	var fell := all.filter(func(m): return is_instance_valid(m) and m.dead).size()
+	var t := 0.0
+	var i := 0
+	var whole := 0
+	var ash := 0
+	for when in [0.5, 0.75, 0.85, 0.95, 1.05, 1.2, 1.6, 2.4, 3.6, 5.2, 5.6, 6.4]:
+		while t < when:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		if when == 2.4:
+			for m in all:
+				if is_instance_valid(m):
+					whole += 1 if m._sprite.texture != null and m._sprite.visible else 0
+					ash += m.get_children().filter(func(n): return n.get_script() == preload("res://scripts/ash_remains.gd")).size()
+		await _shot("%s/burnt_%02d.png" % [dir, i])
+		i += 1
+	_line(fell == 8 and ash == 8 and whole == 0, "%d burnt; after 2.4 s %d lie as ash, %d still as a heap" % [fell, ash, whole])
+	var last := 0
+	for m in all:
+		if is_instance_valid(m):
+			last += m.get_children().filter(func(n): return n.get_script() == preload("res://scripts/ash_remains.gd")).size()
+	_line(last == 0, "after 6.4 s nothing of it is left (%d)" % last)
 
 
 # ---------------------------------------------------------------------------------------------------------------- THE PACK

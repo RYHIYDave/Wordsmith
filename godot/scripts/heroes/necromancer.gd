@@ -103,7 +103,7 @@ func _goes_on(dt: float) -> void:
 			if h.has("ncshards"):
 				h._blast(1, at, 1.6, 0.4 / float(_def(1)["dmg"]), "blast", false, -6.0)
 			continue
-		var slot: Vector2 = h.world + Vector2.from_angle(float(d["slot"]) / most() * TAU) * 1.2
+		var slot: Vector2 = h.world + by_her(int(d["slot"]), most())
 		var far := at.distance_to(h.world)
 		if far > 10.0:
 			at = slot
@@ -152,6 +152,13 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 			raise_at(at if h._clear(at.x, at.y) else from)
 
 
+## Where one of them stands by her: round her sides and her back as the picture shows her, never before her (the picture is looked at from the floor's lower corner, 45 degrees), so that she
+## is always free. Nobody straight behind her either (225 degrees): his skull would grow out of her crown.
+static func by_her(slot: int, of: int) -> Vector2:
+	var a := 45.0 + 88.0 + 128.0 * slot / maxf(1.0, of - 1.0)
+	return Vector2.from_angle(deg_to_rad(a if a < 198.0 else a + 56.0)) * (1.5 if slot % 2 == 0 else 1.3)
+
+
 ## (whom this Reap has struck)
 var _reaped: Array = []
 var _reaps := 0
@@ -176,11 +183,15 @@ func catches(_by: Vector2, _raw: float) -> bool:
 
 
 func _dead_strike(frac: float) -> void:
+	# (they stand round her sides and back: first whoever her own scythe reaches, then whoever is near to them)
+	var off: Array = foes().filter(func(m): return m.world.distance_to(h.world) - m.r > float(_def(0)["range"]))
 	for d in dead.duplicate():
 		if d["st"] != "follow":
 			continue
 		var at := Vector2(d["x"], d["y"])
-		var m = near_to(at, float(N["reach"]))
+		var m = near_to(at, float(N["reach"]) + 1.0, off)
+		if m == null:
+			m = near_to(at, float(N["reach"]))
 		if m == null:
 			continue
 		var to: Vector2 = m.world - (m.world - at).normalized() * (float(m.r) + 0.4)
@@ -309,9 +320,83 @@ func _gone() -> void:
 
 # --- her own pictures ---
 
+## Designed new (six_art.gd NECRO_NEW).
+func anew() -> bool:
+	return Art.NECRO_NEW and own()
+
+
+## (designed new: the whole wheel of bone goes out and comes back with sounds of its own, and each kind of her dead strikes with his: necromancer_look.gd)
+func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) -> void:
+	if anew():
+		var whole: bool = int(last_big.get("step", 1)) >= 3
+		# (each of her dead is heard as himself, and coming out of the ground whenever he does: necromancer_look.gd `rises`)
+		if own_ == "nc_dead_strike" or (own_ == "nc_dead_rise" and also != "own") or (own_ == "nc_scythe_back" and whole):
+			return
+		if also == "own":
+			also = ""
+		if own_ == "nc_scythe_go" and whole:
+			super("nc_wheel_go", borrowed, 0.0)
+			return
+	super(own_, borrowed, db, also, also_db)
+
+
+## (designed new) Struck as she stands with nothing in hand, she rocks with it and sets her skull straight; it holds nothing up: whatever she does next is seen at once.
+var _blow_seen = null
+var _struck := -9.0
+var _struck_list := "struck_f"
+func own_picture(moving: bool) -> Array:
+	if not anew():
+		return super(moving)
+	if not is_same(h.last_blow, _blow_seen):
+		_blow_seen = h.last_blow
+		if h.last_blow is Dictionary and float(h.last_blow.get("dmg", 0.0)) >= h.max_life * 0.04 and _clock - _struck > 0.8:
+			_struck = _clock
+			_struck_list = "struck_f"
+			# (from where: the one nearest her; behind her, she is thrown forward)
+			var near = null
+			for m in foes():
+				if near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world):
+					near = m
+			if near != null and near.world.distance_to(h.world) < 3.0 and (near.world - h.world).dot(h.face) < 0.0:
+				_struck_list = "struck_b"
+	if attack.is_empty() and channel.is_empty() and not moving and _tail.is_empty() and _clock - _struck < _secs(_struck_list) and h.art.lists.has(_struck_list):
+		return named(_struck_list, _clock - _struck)
+	return super(moving)
+
+
+## (solid_place.gd) Her dead stand in the place's light, as everybody.
+func in_light() -> Array:
+	return look.in_light() if anew() and look != null else []
+
+
+## (hero.gd) She glides: her hem is heard in place of steps, but where the ground has a sound of its own (bog, boards): [what, how loud, seconds to the next].
+func hem_for(step: String) -> Array:
+	return ["nc_hem", 0.0, 0.42] if anew() and step in ["step_stone", "step_earth", "step_gravel", "step_carpet"] else []
+
+
+## (roll.gd) Her roll has a sound of its own.
+func rolls_with() -> String:
+	return "nc_roll" if anew() else ""
+
+
 const Bodies := ["Field Scythe", "Bone Scythe", "Grave Scythe"]
+## (designed new) Which scythe is seen in her hands: each she finds is painted, by its name; the one she comes with (six_arms.gd `first`; in a save from before, the plain one of the first
+## level) is her own, whatever words are burned into it.
+func scythe() -> String:
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	if not it is Dictionary:
+		return ""
+	var i := Bodies.find(str(it.get("base", "")))
+	if i == 0 and (it.get("first", false) or (int(it.get("rarity", 0)) == 0 and int(it.get("ilvl", 1)) <= 1)):
+		return ""
+	return "" if i < 0 else ["spine", "moon", "thorn"][i]
+
+
 ## The ring behind her head: a bone lit for each of hers that stands. Her scythe the one she carries.
 func colours() -> void:
+	if anew():
+		h.art.hold_weapon(scythe())
+		return
 	h.art.hold_weapon(["", "spine", "moon", "thorn"][weapon_look(Bodies)])
 	if h.art.more.has("inks_by_dead"):
 		var L: Array = h.art.more["inks_by_dead"]

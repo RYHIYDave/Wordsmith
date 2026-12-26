@@ -37,6 +37,7 @@
 extends Node2D
 
 const Ink := preload("res://scripts/ink.gd")
+const FreePlace := preload("res://scripts/free_place.gd")
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const WolfFight := preload("res://scripts/act1/wolf_fight.gd")
@@ -199,6 +200,7 @@ static var BOSS_DEATHS := 3
 ## the rune it carries until it is clear of those set already, a game pixel between, as a stronghold's waves' are (_altar_layout).
 ## ON since his yes to the pictures (docs/audit/2026-12-19/looks/names_room.png), by pop-up, 19 Dec 2026: “Yes, tomorrow
 ## (Recommended)”. `--namesroom=0` for a run as before.
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 static var NAMES_ROOM := true
 
 
@@ -287,6 +289,8 @@ var hex_more := 0.0
 var still_t := 0.0
 var still_k := 0.0
 var bind_t := 0.0
+## (THE ASSASSIN HAS GONE THROUGH IT, heroes/assassin.gd: for so long it stands just as it stood, struck and not knowing it yet; then it falls)
+var cut_still := 0.0
 var bind_again := 0.0
 ## (the Ranger's Snare: not held by one again till this runs out, as Binding's `bind_again`: heroes/ranger.gd)
 var snare_again := 0.0
@@ -591,10 +595,16 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		var k: float = float(S["boss"] if boss else S["life"])
 		max_life = maxf(1.0, roundf(max_life * k))
 		life = maxf(1.0, roundf(life * k))
-		dmg_min *= float(S["dmg"])
-		dmg_max *= float(S["dmg"])
+		var kd: float = float(S.get("boss_dmg", S["dmg"]) if boss else S["dmg"])
+		# (THE PORTAL RUN: a kind too hard on a beginner: portal_run.gd SOFT)
+		kd *= float(S.get("soft", {}).get(kind, 1.0))
+		dmg_min *= kd
+		dmg_max *= kd
 		xp *= float(S["xp"])
 		var want := (3 if champion else (2 if elite else 0)) if (S["life"] != 1.0 or S["dmg"] != 1.0) else 0
+		# (THE PORTAL RUN: as many words as its level gives, laid on with the floor: portal_run.gd suit)
+		if S.has("portal"):
+			want = 0
 		# (FOE_WORDS: the words burned in at the Rim's gate, every monster's at full strength, a minion's too)
 		for w in S.get("laid", []):
 			if not words.has(w):
@@ -639,6 +649,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "crier" and CrierFight.on():
 			# (THE CRIER'S NEW FIGHT, off: act2/crier_fight.gd)
 			h2 = CrierFight.new()
+		elif kind == "ratking" and preload("res://scripts/act2/ratking_fight.gd").on():
+			# (THE RAT KING, A HEAP OF RATS TIED BY THEIR TAILS, off: act2/ratking_fight.gd)
+			h2 = load("res://scripts/act2/ratking_fight.gd").new()
 		elif kind == "physician" and preload("res://scripts/physician_fight.gd").on():
 			# (THE PHYSICIAN'S NEW FIGHT, off: physician_fight.gd)
 			h2 = load("res://scripts/act2/ph_fight.gd").new()
@@ -803,6 +816,9 @@ func step(dt: float, hero) -> void:
 		if _dead_for >= BODY_LIES:
 			queue_free()
 		_show()
+		return
+	if cut_still > 0.0:
+		cut_still = maxf(0.0, cut_still - dt)
 		return
 	# (THE CITY'S WORDS: what the hero's words did to it runs out, on the clock; and STILLING, its time slowed by a hit or in a bubble:
 	# it moves, attacks and is drawn slower, by `dt` from here on; what is done to it, burning, chill, stun and the rest, runs out as
@@ -1649,10 +1665,14 @@ func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> boo
 	# (game.ts: a monster walks with a body no bigger than 0.42 round, so that a big one gets through a doorway)
 	var rr := minf(r, 0.42)
 	var fly := kind == "bat"
+	var was := world
 	if mgr.clear(world.x + step.x, world.y, rr, fly):
 		world.x += step.x
 	if mgr.clear(world.x, world.y + step.y, rr, fly):
 		world.y += step.y
+	if world == was:
+		# (it may stand in a solid, every step out of it refused: free_place.gd)
+		world = FreePlace.loose(self, step.length(), rr, fly)
 	return true
 
 
@@ -2085,10 +2105,10 @@ func _split() -> void:
 		var at := world
 		for tries in 12:
 			var q := world + Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
-			if mgr.clear(q.x, q.y, 0.3):
+			if FreePlace.good(mgr, q, 0.3) and mgr.sees(world, q):
 				at = q
 				break
-		var o = mgr.call_up(kind, at, pack_id, face)
+		var o = mgr.call_up(kind, at, pack_id, face, {}, not FreePlace.fits(mgr, world, 0.2))
 		if o == null:
 			continue
 		o.max_life = maxf(1.0, roundf(max_life * float(S["life"])))
@@ -2625,7 +2645,7 @@ func _rise_again() -> void:
 	M.after(float(R["riseAfter"]) * after_k, func() -> void:
 		if M.hero == null or not is_instance_valid(M.hero) or not M.hero.alive:
 			return
-		var o = M.call_up(k, at, pack, f)
+		var o = M.call_up(k, at, pack, f, {}, not FreePlace.fits(M, at, 0.2))
 		if o == null:
 			return
 		o.max_life = maxf(1.0, roundf(whole * float(R["riseLife"])))
@@ -2737,7 +2757,21 @@ const SAY_BESIDE := 44.0
 ## the screen's top asks), no tail; else under his feet.
 func _say_place() -> Dictionary:
 	var at := _say_near()
+	if kind == "wsboss" and not _in_entrance() and load("res://scripts/act3/ws_anew_rules.gd").on():
+		return _say_kept_in(at)
 	return _say_inside(at) if _say_clear and not _in_opening() and _in_entrance() else at
+
+
+## (THE WARPED WORDSMITH AS PICKED, in the fight, the hero far off: what he says over his head is moved in from the picture's edge the least it can be)
+func _say_kept_in(at: Dictionary) -> Dictionary:
+	var w := PF.width(_said) + 10.0
+	var xf := _to_view()
+	var r: Rect2 = xf * say_grown(Rect2(float(at["x"]) - w / 2.0, float(at["y"]) - 7.0, w, 21.0), at, say_big())
+	var room := _over.get_viewport_rect().grow(-SLIP_EDGE * xf.get_scale().y)
+	if room.encloses(r):
+		return at
+	var by: Vector2 = xf.affine_inverse().basis_xform(_pushed(r, room).position - r.position)
+	return {"x": float(at["x"]) + by.x, "y": float(at["y"]) + by.y, "tail": false}
 
 
 ## (BOSS INTROS, every boss's entrance) HIS LINE NEVER LEAVES THE PICTURE: where the place found for it is off the screen or on a bar (a
@@ -3180,7 +3214,8 @@ var _flung := {}
 var _flung_off := Vector2.ZERO
 
 
-func flung_by(way: Vector2, far: float, high: float) -> void:
+## (`wait`: so long he is still held as he was struck, before he goes: the Assassin's hand on his shoulder)
+func flung_by(way: Vector2, far: float, high: float, wait := 0.0) -> void:
 	if boss or not _flung.is_empty() or _sprite == null or mgr == null or mgr.map == null:
 		return
 	var k := 0.6 if elite else 1.0
@@ -3189,7 +3224,7 @@ func flung_by(way: Vector2, far: float, high: float) -> void:
 		far -= 0.3
 	far = maxf(far, 0.0)
 	var on := Iso.to_screen(way.x, way.y) * far
-	_flung = {"on": on, "high": high * k, "t": 0.0, "dur": 0.3 + high * 0.003, "turn": (1.0 if on.x >= 0.0 else -1.0) * minf(1.5, high * 0.03)}
+	_flung = {"on": on, "high": high * k, "t": -wait, "dur": 0.3 + high * 0.003, "turn": (1.0 if on.x >= 0.0 else -1.0) * minf(1.5, high * 0.03)}
 
 
 func _fly_on(dt: float) -> void:
@@ -3197,8 +3232,15 @@ func _fly_on(dt: float) -> void:
 	if t - dt >= float(_flung["dur"]):
 		return
 	_flung["t"] = t
+	if t < 0.0:
+		_anim_t = 0.0
+		return
 	var k := clampf(t / float(_flung["dur"]), 0.0, 1.0)
 	_flung_off = (_flung["on"] as Vector2) * (1.0 - (1.0 - k) * (1.0 - k)) - Vector2(0.0, float(_flung["high"]) * 4.0 * k * (1.0 - k))
+	# (down: it lies where it has come down, so that who stands before it is drawn before it)
+	if k >= 1.0:
+		world += Iso.to_world(_flung["on"])
+		_flung_off = Vector2.ZERO
 	_place()
 	_sprite.rotation = float(_flung["turn"]) * sin(PI * k)
 
@@ -3425,6 +3467,9 @@ func _show() -> void:
 ## going hot, the Stoker's furnace: each light of its frame (the bake's `lights`) laid on, ADDED, over the place's dark, a soft pool
 ## its reach across in its colour and strength. Not while it is frozen (ice gives off no light), nor dead, nor unseen.
 func _draw_lights() -> void:
+	# (the Crier, his trumpet bent right round: his silence stands on himself, and nothing glows in it)
+	if h2 != null and h2.has_method("unlit") and h2.unlit():
+		return
 	var ls: Array = _lit_f.get("lights", [])
 	var last := _last_light()
 	if ls.is_empty() or last <= 0.0 or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
@@ -3492,7 +3537,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# (a boss's life over him for a while after he is struck; any other's is drawn over the dark as the game draws it: _Over)
 	_bar_drawn = false
-	if _bar <= 0.0 or dead or not boss:
+	if _bar <= 0.0 or dead or not boss or preload("res://scripts/bare_film.gd").ON:
 		return
 	var w := 80.0
 	draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 6), Color(0.04, 0.04, 0.1, 0.85))
@@ -3676,7 +3721,7 @@ func _crest() -> bool:
 ##   THE RUNE OF THE WORD IT CARRIES, over an elite's or a boss's head: each word's stone on a dark square, a line of its
 ##     colour under it, bobbing; what you see is what its death will leave on the floor.
 func _draw_over(c: CanvasItem) -> void:
-	if not _shows_over():
+	if not _shows_over() or preload("res://scripts/bare_film.gd").ON:
 		return
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var lift := _lift / 2.0
@@ -3688,7 +3733,7 @@ func _draw_over(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(-w / 2.0 - 1.0, y - 1.0, w + 2.0, 4.0), INK)
 			c.draw_rect(Rect2(-w / 2.0, y, w, 2.0), BL1)
 			c.draw_rect(Rect2(-w / 2.0, y, maxf(0.0, roundf(w * life / max_life)), 2.0), FR4 if named() else BL4)
-		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self):
+		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) and _writes():
 			var hue := FR4
 			if rarity == "blue":
 				hue = BLUE_NAME
@@ -3704,7 +3749,7 @@ func _draw_over(c: CanvasItem) -> void:
 				_altar_layout()
 			PF.draw(c, title, 0.0, y - 8.0 - name_lift() - (_alift if altar_word != "" else 0.0) - _room_lift(), hue, {"align": "center", "font": "small", "shadow": INK})
 	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: one of a stronghold's waves, its name over it, in its first burned word's colour)
-	if altar_named():
+	if altar_named() and _writes():
 		_altar_layout()
 		PF.draw(c, title, 0.0, y - (8.0 if _bar > 0.0 else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
@@ -3836,8 +3881,18 @@ func _to_view() -> Transform2D:
 	return _over.get_global_transform_with_canvas() * Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)
 
 
-## Whether its name is drawn over it now (_draw_over).
+## Whether its name is drawn over it now (_draw_over); over a crowd only a few are (crowd_words.gd).
 func name_shown() -> bool:
+	return has_name() and (not CrowdWords.on() or CrowdWords.shows(self))
+
+
+## (over a crowd: whether its name, lifted clear of the others, is written: not under what stands on the glass)
+func _writes() -> bool:
+	return not CrowdWords.on() or (CrowdWords.shows(self) and not CrowdWords.hidden(self, name_view_box()))
+
+
+## Whether it has a name to be shown.
+func has_name() -> bool:
 	# (THE DEMON: over a crowd round him only elites' and bosses' names: heroes/demon.gd names_down)
 	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
 			and mgr.hero.kit.names_down():

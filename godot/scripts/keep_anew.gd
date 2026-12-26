@@ -101,7 +101,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dust = Color(1.0, 0.86, 0.56)
 	thrown = Color(0.42, 0.46, 0.74)
 	drips = 0.0
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	_table = (_tones as ImageTexture).get_image()
 	for i in 256:
 		_night.append(_table.get_pixel(i, 0))

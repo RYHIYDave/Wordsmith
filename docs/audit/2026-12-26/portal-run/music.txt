@@ -1,0 +1,93 @@
+deal 1
+  1  prison    The Warden's Tomb            f1
+  2  ossuary   The Ossuary                  f4
+  3  sewers    The King's Cistern           f12
+  4  ward      The Physician's Theatre      f14
+  5  lair      The Fleshmancer's Lair       f5
+  6  millrace  The Pulping Floor            f13
+  7  masque    The Black Room               f15  (lent to f17)
+  8  gallery   The Mirror Hall              f14  (lent to f18)
+  9  ledge     The Queen's Eyrie            f7
+ 10  fen       The Drowned Eye              f10
+ 11  pinewood  The Hollow Wood              f9
+ 12  furnace   The Great Furnace            f3
+ 13  quarry    The Unfinished Cut           f6
+ 14  keep      The Throne Hall              f2  (lent to f19)
+ 15  archive   The Reading Room             f15
+ 16  garden    The Swan Pavilion            f9  (lent to f16)
+ 17  gate      The Crier's Square           f11
+ 18  yard      The Headsman's Yard          f2
+ 19  canyon    The Cantor's Gorge           f8
+ 20  tower     The Tower Top                f1  (lent to f20)
+ 21  furnace   The Great Furnace            f3
+ 22  ledge     The Queen's Eyrie            f7
+ 23  millrace  The Pulping Floor            f13
+ 24  sewers    The King's Cistern           f12
+ 25  last      The Bottom of the Shaft      final
+ 26  quarry    The Unfinished Cut           f6
+ 27  keep      The Throne Hall              f2  (lent to f19)
+ 28  pinewood  The Hollow Wood              f9
+ 29  ward      The Physician's Theatre      f14
+ 30  lair      The Fleshmancer's Lair       f5
+deal 2
+  1  prison    The Warden's Tomb            f1
+  2  furnace   The Great Furnace            f3
+  3  ossuary   The Ossuary                  f4
+  4  yard      The Headsman's Yard          f2
+  5  lair      The Fleshmancer's Lair       f5
+  6  gate      The Crier's Square           f11
+  7  ledge     The Queen's Eyrie            f7
+  8  millrace  The Pulping Floor            f13
+  9  gallery   The Mirror Hall              f14  (lent to f18)
+ 10  fen       The Drowned Eye              f10
+ 11  pinewood  The Hollow Wood              f9
+ 12  ward      The Physician's Theatre      f14
+ 13  canyon    The Cantor's Gorge           f8
+ 14  garden    The Swan Pavilion            f9  (lent to f16)
+ 15  archive   The Reading Room             f15
+ 16  quarry    The Unfinished Cut           f6
+ 17  keep      The Throne Hall              f2  (lent to f19)
+ 18  sewers    The King's Cistern           f12
+ 19  masque    The Black Room               f15  (lent to f17)
+ 20  tower     The Tower Top                f1  (lent to f20)
+ 21  ward      The Physician's Theatre      f14
+ 22  sewers    The King's Cistern           f12
+ 23  furnace   The Great Furnace            f3
+ 24  garden    The Swan Pavilion            f9  (lent to f16)
+ 25  last      The Bottom of the Shaft      final
+ 26  quarry    The Unfinished Cut           f6
+ 27  pinewood  The Hollow Wood              f9
+ 28  keep      The Throne Hall              f12  (lent to f19)
+ 29  yard      The Headsman's Yard          f2
+ 30  lair      The Fleshmancer's Lair       f5
+deal 3
+  1  prison    The Warden's Tomb            f1
+  2  yard      The Headsman's Yard          f2
+  3  keep      The Throne Hall              f12  (lent to f19)
+  4  ward      The Physician's Theatre      f14
+  5  lair      The Fleshmancer's Lair       f5
+  6  canyon    The Cantor's Gorge           f8
+  7  gallery   The Mirror Hall              f14  (lent to f18)
+  8  garden    The Swan Pavilion            f9  (lent to f16)
+  9  masque    The Black Room               f15  (lent to f17)
+ 10  fen       The Drowned Eye              f10
+ 11  gate      The Crier's Square           f11
+ 12  ledge     The Queen's Eyrie            f7
+ 13  millrace  The Pulping Floor            f13
+ 14  pinewood  The Hollow Wood              f9
+ 15  archive   The Reading Room             f15
+ 16  sewers    The King's Cistern           f12
+ 17  furnace   The Great Furnace            f3
+ 18  ossuary   The Ossuary                  f4
+ 19  quarry    The Unfinished Cut           f6
+ 20  tower     The Tower Top                f1  (lent to f20)
+ 21  masque    The Black Room               f15  (lent to f17)
+ 22  prison    The Warden's Tomb            f1
+ 23  millrace  The Pulping Floor            f13
+ 24  yard      The Headsman's Yard          f2
+ 25  last      The Bottom of the Shaft      final
+ 26  ledge     The Queen's Eyrie            f7
+ 27  keep      The Throne Hall              f2  (lent to f19)
+ 28  furnace   The Great Furnace            f3
+ 29  garden    The Swan Pavilion            f9  (lent to f16)
+ 30  lair      The Fleshmancer's Lair       f5

@@ -1,5 +1,5 @@
 #!/bin/bash
-# How deadly floor 13's pair is, six heroes, two hands, two fights each (check_ratking_deadly.gd, tools/ratking_deadly.sh): tools/pair_deadly.sh <dir> [0: as painted today]
+# How deadly floor 13's pair is, six heroes, two hands, two fights each (check_ratking_deadly.gd): tools/pair_deadly.sh <dir> [0: as painted today]
 OUT=$(realpath -m "$1"); ROOT=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$OUT"; cd "$ROOT/godot"; rm -f "$OUT"/deadly_*.log
 for c in "warrior brawler" "mage ranger" "warlock tinkerer"; do
   WS_PROFILE_CLS="$c" timeout 1500 godot --headless --path . --fixed-fps 30 -- --only=ratkingdeadly --boss=scraper --pairanew="${2:-1}" --shots="$OUT" --phone=1266x585 --touch=1 > "$OUT/deadly_${c% *}.log" 2>&1 &
