@@ -6,7 +6,7 @@ import { MM_CANVAS, paintMageMoves } from './mage_moves_anew_paint';
 import { MAGE_CALM, mageRange, mageSolid, mageTold, paintMageMovesCalm } from './mage_calm';
 import { muAgain, muFirst, muStands } from './mage_up_art';
 import { litAt } from './calm_light';
-import type { Lit } from './calm_light';
+import type { Asked } from './calm_light';
 import { steady } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import { Px } from '../engine/px';
@@ -38,15 +38,16 @@ function asked(m: MageMove, t: number, staff: StaffSkin | null | undefined, bare
 }
 
 // ---- IN THE PAINT OF THE OTHER TEN (art/mage_calm.ts, behind its switch), lit as art/calm_light.ts says; where a move has the stand's own pose it has the stand's own picture (art/mage_up_art.ts `muFirst`), laid on this canvas ----
-const LATELY = new Map<string, MmFrame & { orb: number }>();
+const LATELY = new Map<string, MmFrame & { orb: number }>(), nameOf = (staff?: StaffSkin | null): string => (staff === undefined ? 'own' : staff ? staff.id : 'none');
 const still = (l: MageAt['loose']): boolean => [l.robe, l.cape, l.tip, l.hair].every((v) => Math.hypot(...v) < 0.05) && Math.abs(l.turn) < 0.5 && [l.out, l.blow, l.tuck, l.crook / 10, l.cock / 10, l.slide, l.dim, l.orb, l.pull].every((v) => Math.abs(v) < 0.01);
 function calmFrame(m: MageMove, t: number, side: MuSide, staff: StaffSkin | null | undefined, bare: boolean): MmFrame & { orb: number } {
   const now = mageAt(m, t), n = still(now.loose) ? muStands(now) : -1;
   if (n >= 0) return onHere(muAgain(muFirst(n, side, undefined, staff).f), now, side);
-  const F = 1 / m.fps, key = `${m.name}|${side}|${staff === undefined ? 'own' : staff ? staff.id : 'none'}`;
-  const a = { key, end: m.long, round: m.round ? [0, m.long] as const : null, F, range: mageRange(side),
-    solid: (u: number) => { const p = asked(m, u, staff, true); return mageSolid(p.s, p.q, side, MM_BODY, p.around, { loose: p.loose, canvas: MM_CANVAS }); },
-    told: (u: number, lit: Lit) => { const p = asked(m, u, staff, true); return mageTold(p.s, p.q, side, MM_BODY, { ...p.around, ...lit }, { loose: p.loose, canvas: MM_CANVAS }); } };
+  const F = 1 / m.fps, key = `${m.name}|${side}|${nameOf(staff)}`;
+  const asks = (held?: StaffSkin | null): Asked => ({ key: `${m.name}|${side}|${nameOf(held)}`, end: m.long, round: m.round ? [0, m.long] : null, F, range: mageRange(side, m.name === 'roll_town' ? 1 : 0), from: muStands(mageAt(m, 0)) >= 0, to: muStands(mageAt(m, m.long)) >= 0,
+    solid: (u) => { const p = asked(m, u, held, true); return mageSolid(p.s, p.q, side, MM_BODY, p.around, { loose: p.loose, canvas: MM_CANVAS }); },
+    told: (u, lit) => { const p = asked(m, u, held, true); return mageTold(p.s, p.q, side, MM_BODY, { ...p.around, ...lit }, { loose: p.loose, canvas: MM_CANVAS }); } });
+  const a: Asked = staff === undefined ? asks() : { ...asks(staff), plain: asks() };
   const near = [t - F, t, t + F].map((u0) => {
     const u = m.round ? ((u0 % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, u0)), k = `${key}|${u.toFixed(5)}|${bare}`;
     let f = LATELY.get(k);

@@ -110,6 +110,11 @@ export function calmBlaze(st: Stage, at: BowAt, n: number): void {
 
 /** WHAT KEEPS ITS TONE in every move: his parts that are of one stuff, each as light as it is while he stands. */
 const KEEPS: readonly (readonly [string, RegExp])[] = [['sleeveL', /^(arm|fore)L$/], ['sleeveR', /^(arm|fore)R$/], ['skirt', /^leaf/], ['tunic', /^(trunk|cap[LR])$/], ['cloak', /^(cloak|hood|hoodpoint)$/], ['legL', /^legL$/], ['legR', /^legR$/], ['bootL', /^(boot|foot)L$/], ['bootR', /^(boot|foot)R$/], ['braceL', /^braceL$/], ['braceR', /^braceR$/]];
+/** HOW LIGHT THE SKIN IS IN A DRAWN FACE: its commonest tone in each map; and which map is the stand's own from a side. From that side the face keeps that tone, however he turns his head. */
+const SKIN_OF: Record<string, number> = { '-45': 5, '0': 5, '45': 5, '90': 5, '-90': 4 }, HOME: Partial<Record<RuSide, string>> = { front: '-45', toward: '0', frontL: '45', sideL: '90', side: '-90' };
+/** A tone of the skin out of a map, as light as the face is from that side. */
+const skinTone = (ch: string, by: number): number => { const d = Number(ch); return d <= 2 || !by ? d : Math.max(3, Math.min(6, d + by)); };
+
 /** What is asked for instead of a picture: his solid alone, how much light the dots of each of those parts have, or which place of his solid each dot of the picture shows. */
 let asked: 'solid' | 'told' | 'places' | null = null;
 function ask<T>(what: 'solid' | 'told' | 'places', paint: () => unknown): T { asked = what; try { return paint() as T; } finally { asked = null; } }
@@ -119,18 +124,18 @@ export const rangerSolid = (s: Skeleton, q: Posed, side: RuSide, B: Build, aroun
 export const rangerTold = (s: Skeleton, q: Posed, side: RuSide, B: Build, around: RuAround): { solid: Solid7; told: ReadonlyMap<string, Told> } => ask('told', () => paintRangerCalm(s, q, side, B, around, null));
 /** HIM AT A POSE, and which place of his solid each dot shows. */
 export const rangerPlaces = (s: Skeleton, q: Posed, side: RuSide, B: Build, around: RuAround): RuFrame => ask('places', () => paintRangerCalm(s, q, side, B, around));
-/** How light each of those parts is while he stands, seen from that side: the darkest and the lightest of twenty-four moments of the standing loop, and at least three (of 255) to either side of their middle. */
+/** How light each of those parts is while he stands, seen from that side (`stand`: 0 the guard, 1 in town): the darkest and the lightest of twenty-four moments of the standing loop, and at least three (of 255) to either side of their middle. */
 const RANGE = new Map<string, ReadonlyMap<string, readonly [number, number]>>();
-export function rangerRange(side: RuSide): ReadonlyMap<string, readonly [number, number]> {
-  let m = RANGE.get(side);
+export function rangerRange(side: RuSide, stand = 0): ReadonlyMap<string, readonly [number, number]> {
+  let m = RANGE.get(`${side}${stand}`);
   if (!m) {
-    const g = RU_MOVES.rstand, long = g.motion.keys[g.motion.keys.length - 1].at, all = new Map<string, { lo: number; hi: number; dots: number }>();
+    const g = [RU_MOVES.rstand, RU_MOVES.rtown][stand], long = g.motion.keys[g.motion.keys.length - 1].at, all = new Map<string, { lo: number; hi: number; dots: number }>();
     for (let i = 0; i < 24; i++) {
       const t = (long * i) / 24, q = bonesAt(g.motion.keys, g.rest, t), { solid, told } = rangerTold(solve(g.build, q), q, side, g.build, { wind: (t / 1.2) % 1 });
       for (const [k, d] of told) { const v = meanOf(solid, d), a = all.get(k); all.set(k, a ? { lo: Math.min(a.lo, v), hi: Math.max(a.hi, v), dots: a.dots + d.length } : { lo: v, hi: v, dots: d.length }); }
     }
     m = new Map([...all].filter(([, a]) => a.dots >= 24 * 10).map(([k, a]) => [k, [Math.min(a.lo, (a.lo + a.hi) / 2 - 3), Math.max(a.hi, (a.lo + a.hi) / 2 + 3)]]));
-    RANGE.set(side, m);
+    RANGE.set(`${side}${stand}`, m);
   }
   return m;
 }
@@ -349,9 +354,9 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     // (his hair, brown, from under the cap down to his nape: one mass, its foot cut in three)
     const hs = (u: number, o: number, cut = 0): V3[] => [74, 104, 134, 164, 196, 226, 256, 286].map((a, n) => H(Math.cos(a * D) * (1 + o) - 0.04, Math.sin(a * D) * (1 + o), u - cut * [0, 0.14, 0.02, 0.2, 0.2, 0.02, 0.14, 0][n]));
     b.loft('hair', hair, [hs(0.7, 0.02), hs(0.1, 0.14), hs(-0.5, 0.08, 1)], { open: true });
-    const at = H(0.88, 0, -0.1), turn = Math.atan2(dot(eye, fl), dot(eye, ff)) / D, up = ff[2] > Math.sin(28 * D), map = up ? (Math.abs(turn) < 105 ? RAISED.reduce((a, c) => (Math.abs(c.turn - turn) < Math.abs(a.turn - turn) ? c : a)) : undefined) : FACES[String(Math.round(turn / 45) * 45)];
+    const at = H(0.88, 0, -0.1), turn = Math.atan2(dot(eye, fl), dot(eye, ff)) / D, up = ff[2] > Math.sin(28 * D), map = up ? (Math.abs(turn) < 105 ? RAISED.reduce((a, c) => (Math.abs(c.turn - turn) < Math.abs(a.turn - turn) ? c : a)) : undefined) : FACES[String(Math.round(turn / 45) * 45)], light = HOME[side] && map ? SKIN_OF[HOME[side]!] - (up ? 5 : SKIN_OF[String(Math.round(turn / 45) * 45)]) : 0;
     if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
-      const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [brown, 2] : ch === 'b' ? [brown, 3] : ch === 'h' ? [brown, 4] : [mark, Number(ch)];
+      const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [brown, 2] : ch === 'b' ? [brown, 3] : ch === 'h' ? [brown, 4] : [mark, skinTone(ch, light)];
       if (ch !== '.') b.dot(at, stuff, tone, 'face', map.x + x, map.y + y, Infinity);
     }));
   }

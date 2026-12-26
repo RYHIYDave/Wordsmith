@@ -1,6 +1,6 @@
 // PICTURES OF THE RANGER'S AND THE MAGE'S MOVES SIDE BY SIDE, in today's paint or in the paint of the other ten (src/art/ranger_calm.ts, src/art/mage_calm.ts), with his feather and her braids hung as the game hangs them.
 //   node --import tsx tools/ranger_mage_strips.ts <dir> <now|new|bare> <who:name:side:pictures[:bow or staff]> ...
-//     pictures: 0,3,6 of the list `name`, or big_in@3,big_1@8 out of several; each on a canvas of 256 x 224 with the floor point at 128, 152, 1:1   -> <dir>/<who>_<name>_<side>_<now|new|bare>.png   (bare: without feather or braids)
+//     pictures: 0,3,6 of the list `name` (of his or her lists, new moves or art/swap_moves_art.ts), or big_in@3,big_1@8 out of several; each on a canvas of 256 x 224 with the floor point at 128, 152, 1:1   -> <dir>/<who>_<name>_<side>_<now|new|bare>.png   (bare: without feather or braids)
 // Nothing of the game imports it.
 // @ts-ignore - node typings are not part of this project
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -19,6 +19,7 @@ import { MU_MOVES } from '../src/art/mage_up_moves';
 import { MM_MOVES } from '../src/art/mage_moves_anew';
 import { mmFrame } from '../src/art/mage_moves_anew_art';
 import { STAFF_SKIN_OF } from '../src/art/staff_skins';
+import * as SWAP from '../src/art/swap_moves_art';
 import { paintWithoutCanvas } from '../tests/helpers';
 import { pngOf } from './ranger_anew_pics';
 paintWithoutCanvas();
@@ -32,9 +33,9 @@ for (const spec of specs) {
   const [who, name, side, pics, skin] = spec.split(':'), him = who === 'ranger', n0 = pics.split(',').map((v) => (v.includes('@') ? [v.split('@')[0], Number(v.split('@')[1])] : [name, Number(v)]) as [string, number]), out = new Uint8ClampedArray(W * n0.length * H * 4);
   const left = side === 'frontL' || side === 'sideL' || side === 'backL' ? -1 : 1, tails = new Tails(him ? RANGER_TAILS : how === 'now' ? ANEW_TAILS : CALM_TAILS);
   const at = (list: string, i: number): any => {
-    if (him) return list in RM_MOVES ? paintRm(list, i / 30, side as any, skin ? (BOW_SKIN_OF as any)[skin] : undefined) : paintRuMove((RU_MOVES as any)[list], i / (list.includes('run') ? 60 : 30), side as any, undefined, skin ? (BOW_SKIN_OF as any)[skin] : undefined);
+    if (him) return list in RM_MOVES ? paintRm(list, i / 30, side as any, skin ? (BOW_SKIN_OF as any)[skin] : undefined) : paintRuMove((RU_MOVES as any)[list] ?? (SWAP as any)[list], i / (list.includes('run') ? 60 : 30), side as any, undefined, skin ? (BOW_SKIN_OF as any)[skin] : undefined);
     const st = skin === 'bare' ? null : skin ? (STAFF_SKIN_OF as any)[skin] : undefined;
-    return list in MM_MOVES ? mmFrame(MM_MOVES[list], i / MM_MOVES[list].fps, side as any, st, !/^wave/.test(list)) : paintMuMove((MU_MOVES as any)[list], i / (list.includes('run') ? 60 : 30), side as any, undefined, st);
+    return list in MM_MOVES ? mmFrame(MM_MOVES[list], i / MM_MOVES[list].fps, side as any, st, !/^wave/.test(list)) : paintMuMove((MU_MOVES as any)[list] ?? (SWAP as any)[list], i / (list.includes('run') ? 60 : 30), side as any, undefined, st);
   };
   let last = -1, lastList = '';
   n0.forEach(([list, i], col) => {

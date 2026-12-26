@@ -11,6 +11,7 @@ import type { Sprite } from '../src/engine/px';
 import { bakeLists } from '../src/art/heroes3';
 import { heroSides } from '../src/art/sides';
 import { ANEW_TAILS, MAGE_ANEW } from '../src/art/mage_anew';
+import { CALM_TAILS, MAGE_CALM } from '../src/art/mage_calm';
 import { makeMageUpArt } from '../src/art/mage_up_art';
 import { STAFF_SKIN_OF } from '../src/art/staff_skins';
 import { paintWithoutCanvas, paintingOf } from '../tests/helpers';
@@ -20,10 +21,12 @@ import { pngRGBA } from './mage_up_sheet';
 paintWithoutCanvas();
 gameSwitches();
 MAGE_ANEW.on = true;
+// (in the paint of the other ten: src/art/mage_calm.ts; PAINT=anew: as she was before that)
+MAGE_CALM.on = process.env.PAINT !== 'anew';
 const root = new URL('../godot/assets/', import.meta.url).pathname;
 const SIZE = 2048;
 mkdirSync(`${root}heroes_anew`, { recursive: true });
-writeFileSync(`${root}heroes_anew/tails.json`, JSON.stringify(ANEW_TAILS));
+writeFileSync(`${root}heroes_anew/tails.json`, JSON.stringify(MAGE_CALM.on ? CALM_TAILS : ANEW_TAILS));
 for (const group of process.argv.slice(2)) {
   const t0 = performance.now();
   const today = JSON.parse(readFileSync(`${root}heroes/${group}.json`, 'utf8'));

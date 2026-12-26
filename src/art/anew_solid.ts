@@ -499,7 +499,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
     if (line[k]) t = 0;
     else if (wears[k]) t = wears[k] - 1;
-    else if (under) t = Math.min(t - under, lit[k] ? 3 : 1);
+    // (lit by many moments, a calm stuff takes no rim of shade from what stands before it: on a small part that rim would be all of it, now there and now gone; the line parts the two)
+    else if (under && !(amid.length && s.whole)) t = Math.min(t - under, lit[k] ? 3 : 1);
     else if (s.edge && top && lit[k] && t >= 3) t++;
     else if (s.hem !== undefined && top) t = Math.max(t, s.hem - (lit[k] ? 0 : 2));
     t = Math.max(s.least ?? 0, Math.min(6, t));

@@ -26,11 +26,11 @@ import type { Move3 } from './moves3';
 import { CANVAS3 } from './skin';
 import { bonesAt, solve } from './skeleton';
 import type { Posed, Skeleton } from './skeleton';
-import { paintRangerUp } from './ranger_up';
+import { PLAIN_BOW, paintRangerUp } from './ranger_up';
 import { RANGER_ANEW, paintRangerAnew } from './ranger_anew';
 import { RANGER_CALM, paintRangerCalm, rangerPlaces, rangerRange, rangerSolid, rangerTold } from './ranger_calm';
 import { litAt, oneFigure, wornFrom } from './calm_light';
-import type { Lit } from './calm_light';
+import type { Asked, Lit } from './calm_light';
 import { steady } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import type { BowSkin, RuAround, RuFrame, RuSide } from './ranger_up';
@@ -136,7 +136,7 @@ function anewAt(m: Move3, t: number, view: RuSide, rim: string | null | undefine
  * HIM IN THE PAINT OF THE OTHER TEN (art/ranger_calm.ts) at a moment, lit as art/calm_light.ts says: while he stands the first picture of his stand goes with him; where a move has the stand's own pose it has the stand's own picture; else
  * the light of the moments round it.
  */
-const STANDS = [RU_STAND3, RU_TOWN3], FIRST = new Map<string, { f: RuFrame; worn: NonNullable<Lit['worn']> }>();
+const STANDS = [RU_STAND3, RU_TOWN3], TOWN = new Set<Move3>([RU_TOWN_RUN3]), FIRST = new Map<string, { f: RuFrame; worn: NonNullable<Lit['worn']> }>();
 /** The first picture of a stand, and the same as it is worn. */
 function firstOf(m: Move3, view: RuSide, rim: string | null | undefined, bow?: BowSkin): { f: RuFrame; worn: NonNullable<Lit['worn']> } {
   const key = `${STANDS.indexOf(m)}|${view}|${bow?.id ?? ''}|${rim}`;
@@ -157,10 +157,14 @@ function calmAt(m: Move3, t: number, view: RuSide, rim: string | null | undefine
   const like = STANDS.find((o) => oneFigure(now, ruPosed(o, 0), true));
   if (like && like !== m) { const { worn } = firstOf(like, view, rim, bow); return frameAt(m, t, view, rim, bow, { worn }); }
   if (STANDS.includes(m)) { const { worn } = firstOf(m, view, rim, bow); return anewAt(m, t, view, rim, bow, () => ({ worn })); }
-  const around = (u: number): RuAround => ({ prev: ruPosed(m, before(m, u, FRAME)).s, past: ruPosed(m, before(m, u, 3 * FRAME)).s, wind: windOf(m, u), ...(bow ? { bow, t: u } : {}) }), F = m.stride !== undefined ? 1 / GRIP_FPS : FRAME;
-  const a = { key: `${MOVE_NO.get(m)}|${view}|${bow?.id ?? ''}`, end, round: from !== undefined && end > from ? [from, end] as const : null, F, range: rangerRange(view),
-    solid: (u: number) => { const p = ruPosed(m, u); return rangerSolid(p.s, p.q, view, m.build, around(u)); },
-    told: (u: number, lit: Lit) => { const p = ruPosed(m, u); return rangerTold(p.s, p.q, view, m.build, { ...around(u), ...lit }); } };
+  const F = m.stride !== undefined ? 1 / GRIP_FPS : FRAME, asks = (held?: BowSkin): Asked => {
+    const around = (u: number): RuAround => ({ prev: ruPosed(m, before(m, u, FRAME)).s, past: ruPosed(m, before(m, u, 3 * FRAME)).s, wind: windOf(m, u), ...(held ? { bow: held, t: u } : {}) });
+    return { key: `${MOVE_NO.get(m)}|${view}|${held?.id ?? ''}`, end, round: from !== undefined && end > from ? [from, end] : null, F, range: rangerRange(view, TOWN.has(m) || STANDS.findIndex((o) => oneFigure(ruPosed(m, 0), ruPosed(o, 0), true)) === 1 ? 1 : 0),
+      from: STANDS.some((o) => oneFigure(ruPosed(m, 0), ruPosed(o, 0), true)), to: STANDS.some((o) => oneFigure(ruPosed(m, end), ruPosed(o, 0), true)),
+      solid: (u) => { const p = ruPosed(m, u); return rangerSolid(p.s, p.q, view, m.build, around(u)); },
+      told: (u, l) => { const p = ruPosed(m, u); return rangerTold(p.s, p.q, view, m.build, { ...around(u), ...l }); } };
+  };
+  const a: Asked = bow && bow !== PLAIN_BOW ? { ...asks(bow), plain: asks() } : asks();
   return anewAt(m, t, view, rim, bow, (u) => litAt(a, u));
 }
 

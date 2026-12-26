@@ -29,12 +29,16 @@ import { DRAW_WALK_PERIOD, drawWalks } from '../src/art/ranger_power_draw';
 import { WARRIOR_ANEW } from '../src/art/warrior_anew';
 import { MAGE_ANEW } from '../src/art/mage_anew';
 import { RANGER_ANEW } from '../src/art/ranger_anew';
+import { MAGE_CALM } from '../src/art/mage_calm';
+import { RANGER_CALM } from '../src/art/ranger_calm';
 import { encodePng } from './png.mjs';
 
 paintWithoutCanvas();
 gameSwitches();
 const ANEW = process.argv.includes('--anew');
 if (ANEW) WARRIOR_ANEW.on = MAGE_ANEW.on = RANGER_ANEW.on = true;
+// (the Ranger and the Mage in the paint of the other ten: src/art/ranger_calm.ts, mage_calm.ts; PAINT=anew: as they were before that)
+if (ANEW) MAGE_CALM.on = RANGER_CALM.on = process.env.PAINT !== 'anew';
 
 const OUT = path.resolve('godot/assets/heroes');
 const FPS = 30;

@@ -31,7 +31,7 @@ import { paintMageUp } from './mage_up';
 import { MAGE_ANEW, paintMageAnew, stands, steady } from './mage_anew';
 import { MAGE_CALM, magePlaces, mageRange, mageSolid, mageTold, paintMageCalm } from './mage_calm';
 import { litAt, oneFigure, wornFrom } from './calm_light';
-import type { Lit } from './calm_light';
+import type { Asked, Lit } from './calm_light';
 import { steady as held } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import type { MuAround, MuFrame, MuSide, StaffSkin } from './mage_up';
@@ -163,10 +163,15 @@ function calmAt(m: Move3, t: number, view: MuSide, rim: string | null | undefine
   let lit: (u: number) => Lit;
   const stand = STANDS.indexOf(m);
   if (stand >= 0) { const { worn } = muFirst(stand, view, rim, staff); lit = () => ({ worn }); } else {
-    const around = (u: number): MuAround => ({ prev: muPosed(m, before(m, u, FRAME)).s, past: muPosed(m, before(m, u, 3 * FRAME)).s, wind: windOf(m, u), ...(staff !== undefined ? { staff } : {}) });
-    const a = { key: `${m.name}|${view}|${nameOf(staff)}`, end, round: from !== undefined && end > from ? [from, end] as const : null, F: m.stride !== undefined ? 1 / GRIP_FPS : FRAME, range: mageRange(view),
-      solid: (u: number) => { const p = muPosed(m, u); return mageSolid(p.s, p.q, view, m.build, around(u)); },
-      told: (u: number, l: Lit) => { const p = muPosed(m, u); return mageTold(p.s, p.q, view, m.build, { ...around(u), ...l }); } };
+    const asks = (held?: StaffSkin | null): Asked => {
+      const around = (u: number): MuAround => ({ prev: muPosed(m, before(m, u, FRAME)).s, past: muPosed(m, before(m, u, 3 * FRAME)).s, wind: windOf(m, u), ...(held !== undefined ? { staff: held } : {}) });
+      return { key: `${m.name}|${view}|${nameOf(held)}`, end, round: from !== undefined && end > from ? [from, end] : null, F: m.stride !== undefined ? 1 / GRIP_FPS : FRAME,
+        range: mageRange(view, m === MU_MOVES.mtownrun || STANDS.findIndex((o) => oneFigure(muPosed(m, 0), muPosed(o, 0), true)) === 1 ? 1 : 0),
+        from: STANDS.some((o) => oneFigure(muPosed(m, 0), muPosed(o, 0), true)), to: STANDS.some((o) => oneFigure(muPosed(m, end), muPosed(o, 0), true)),
+        solid: (u) => { const p = muPosed(m, u); return mageSolid(p.s, p.q, view, m.build, around(u)); },
+        told: (u, l) => { const p = muPosed(m, u); return mageTold(p.s, p.q, view, m.build, { ...around(u), ...l }); } };
+    };
+    const a: Asked = staff === undefined ? asks() : { ...asks(staff), plain: asks() };
     lit = (u) => litAt(a, u);
   }
   // (a tone that would blink for one picture is held, in every move)

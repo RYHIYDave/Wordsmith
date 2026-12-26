@@ -1,7 +1,8 @@
 // HOW A PICTURE OF THE RANGER OR THE MAGE IN THE PAINT OF THE OTHER TEN IS LIT (art/ranger_calm.ts, art/mage_calm.ts; behind their switches, off), so that in no move a plane, a sleeve or a skirt of theirs blinks:
 //   WHILE ONE STANDS   the first picture of the stand is carried along on the body as it breathes (`Solid7.worn`): every place of it keeps its tone.
 //   WHAT GOES ROUND    (a run, the Barrage) every picture has the mean light of eight moments of the round, and each part (a sleeve, a skirt) one shift for the whole of it, so that it is as light as while one stands.
-//   A MOVE             each picture has the mean light of itself, the two before it and the two after; and each part is raised or lowered so that over those five it is as light as while one stands.
+//   A MOVE             each picture has the mean light of itself, the two before it and the two after; and each part has one shift for the whole of the move, so that over all of it it is as light as while one stands. Where the move
+//                      begins or ends in the stand the shift comes and goes over five pictures.
 //   ITS ENDS           where the pose is the stand's own, the picture is the stand's own, dot for dot; where only what is held differs (the arrow is gone from the string), the body wears that picture.
 import { shiftOf } from './anew_solid';
 import type { Drawn7, Places, Solid7, Told } from './anew_solid';
@@ -20,6 +21,11 @@ export interface Asked {
   solid: (t: number) => Solid7;
   told: (t: number, lit: Lit) => { solid: Solid7; told: ReadonlyMap<string, Told> };
   range: ReadonlyMap<string, readonly [number, number]>;
+  /** Whether it begins, and whether it ends, in a stand's own pose. */
+  from: boolean;
+  to: boolean;
+  /** The same move with one's own bow or staff, where another is held: the shifts are its, so that the body is of one tone whatever is in the hand (and a bow's own layer holds the bow alone). */
+  plain?: Asked;
 }
 /** What was made last, kept: a list is painted in its order. */
 function kept<T>(from: Map<string, T>, key: string, most: number, make: () => T): T {
@@ -27,7 +33,7 @@ function kept<T>(from: Map<string, T>, key: string, most: number, make: () => T)
   if (v === undefined) { v = make(); from.set(key, v); if (from.size > most) from.delete(from.keys().next().value as string); }
   return v;
 }
-const SOLIDS = new Map<string, Solid7>(), TOLD = new Map<string, ReturnType<Asked['told']>>(), ROUNDS = new Map<string, Lit>();
+const SOLIDS = new Map<string, Solid7>(), ROUNDS = new Map<string, Lit>(), WHOLE = new Map<string, Map<string, number>>();
 
 const amidOf = (a: Asked, ts: readonly number[]): Solid7[] => ts.map((t) => kept(SOLIDS, `${a.key}|${t.toFixed(5)}`, 40, () => a.solid(t)));
 const near = (a: Asked, t: number): number[] => [-2, -1, 0, 1, 2].map((i) => t + i * a.F).filter((u) => u > -1e-6 && u < a.end + 1e-6);
@@ -46,11 +52,13 @@ export function litAt(a: Asked, t: number): Lit {
     const [from, to] = a.round;
     return kept(ROUNDS, a.key, 12, () => {
       const eight = Array.from({ length: 8 }, (_, i) => from + ((to - from) * i) / 8), amid = eight.map((u) => a.solid(u));
-      return { amid, shifts: shiftsOf(a, eight.map((u) => a.told(u, { amid }))) };
+      return { amid, shifts: a.plain ? litAt(a.plain, t).shifts : shiftsOf(a, eight.map((u) => a.told(u, { amid }))) };
     });
   }
-  const ts = near(a, t);
-  return { amid: amidOf(a, ts), shifts: shiftsOf(a, ts.map((u) => kept(TOLD, `${a.key}|${u.toFixed(5)}`, 12, () => a.told(u, { amid: amidOf(a, near(a, u)) })))) };
+  // (over the whole of the move: every other picture of it, at most thirty)
+  const o = a.plain ?? a, whole = kept(WHOLE, o.key, 24, () => { const n = Math.min(30, Math.max(3, Math.round(a.end / a.F / 2))); return shiftsOf(o, Array.from({ length: n + 1 }, (_, i) => { const u = Math.min(a.end, Math.round((a.end * i) / n / a.F) * a.F); return o.told(u, { amid: amidOf(o, near(o, u)) }); })); });
+  const ramp = (k: number): number => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v); }, much = Math.min(a.from ? ramp(t / a.F / 5) : 1, a.to ? ramp((a.end - t) / a.F / 5) : 1);
+  return { amid: amidOf(a, near(a, t)), shifts: new Map([...whole].map(([k, v]) => [k, v * much])) };
 }
 
 /** Whether two figures stand alike: every joint within a twentieth of a dot, every way it looks within half a degree; and, unless `bones` alone are asked for, what is drawn with them the same (an arrow on the string). */

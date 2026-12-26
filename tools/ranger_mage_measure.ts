@@ -2,8 +2,8 @@
 //   node --import tsx tools/ranger_mage_measure.ts <ranger|mage> <side 0-7> [list ...]        one line a list; ALL=1 names every picture that is out
 //     far    how far a dot of his body, his bow or her staff lies from today's outline at the most, and how many lie further than two dots (in, out: today's that are missing, new ones that are too many)
 //     foot   how far his soles are from where they are today (dots, the lowest row of his boots and their middle)
-//     tone   the mean light (of 255) of his face (of the dots seen in both pictures), each sleeve, his skirt and the rest, lines left out: the largest step from one picture to the next while he does not turn (more than 8 degrees
-//            from one to the next), how many steps are over 6, and how many of those fall where he turns
+//     tone   the mean light (of 255) of his face (of the dots seen in both pictures), each sleeve, his skirt and the rest, lines left out: the largest step from one picture to the next while that part hangs still (he turns by less
+//            than 4 degrees, its joints go less than 1.2 dots against one another), how many such steps are over 6, and how many over 6 fall where it swings
 //     ends   how many dots of the first and the last picture are not the standing picture's (for the moves that begin and end in the stand)
 // Nothing of the game imports it.
 // @ts-ignore - node typings are not part of this project
@@ -66,15 +66,22 @@ function faceStep(a: Pic, b: Pic): number | null {
   for (const o of [0, -1, 1, -1000, 1000, -1001, -999, 999, 1001]) { let sa = 0, sb = 0, n = 0, off = 0; for (const [k, v] of A) { const w = B.get(k + o); if (w !== undefined) { sa += v; sb += w; off += Math.abs(v - w); n++; } } if (n >= 24 && off / n < least) { least = off / n; best = Math.abs(sa - sb) / n; } }
   return best;
 }
-const TURN = 8;
+/** The joints a part hangs on: it turns (or swings) when these move against one another by more than SWING dots from one picture to the next, or when he turns by more than TURN degrees. */
+const HANGS: Record<string, readonly (keyof Skeleton)[]> = { sleeveL: ['shoulderL', 'elbowL', 'handL'], sleeveR: ['shoulderR', 'elbowR', 'handR'], skirt: ['waist', 'hipL', 'hipR', 'kneeL', 'kneeR'], body: ['neck', 'shoulderL', 'shoulderR', 'pelvis', 'elbowL', 'elbowR'], cloak: ['neck', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'pelvis'], legs: ['hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'], boots: ['kneeL', 'kneeR', 'ankleL', 'ankleR', 'toeL', 'toeR'], hat: ['head', 'neck'], face: ['head', 'neck'] };
+const TURN = 4, SWING = 1.2;
+function swings(name: string, a: Skeleton, b: Skeleton): boolean {
+  const d = HANGS[name].map((j) => { const v = a[j] as V3, w = b[j] as V3; return [w[0] - v[0], w[1] - v[1], w[2] - v[2]] as const; });
+  return d.some((v) => d.some((w) => Math.hypot(v[0] - w[0], v[1] - w[1], v[2] - w[2]) > SWING));
+}
 let worst = 0;
 for (const l of lists) {
   if (only.length && !only.includes(l.name)) continue;
-  let far = 0, inn = 0, out = 0, outN = 0, foot = 0, shift = 0; const named: string[] = [], tones: Record<string, (number | null)[]> = Object.fromEntries(Object.keys(PARTS).map((n) => [n, []])), look: V3[] = [], faces: (number | null)[] = [null]; let last: Pic | null = null;
+  let far = 0, inn = 0, out = 0, outN = 0, foot = 0, shift = 0; const named: string[] = [], tones: Record<string, (number | null)[]> = Object.fromEntries(Object.keys(PARTS).map((n) => [n, []])), look: V3[] = [], bones: Skeleton[] = [], faces: (number | null)[] = [null]; let last: Pic | null = null;
   // (today's first, all of them, then the new ones: each painter keeps the pictures it needs again)
   calm(false);
   const was = Array.from({ length: l.n }, (_, i) => { const a = l.at(i), ma = mask(a); return { ma, foot: boots(a, ma) }; });
-  calm(true);
+  // (OLD=1: the tones of today's paint, by the same names)
+  calm(!process.env.OLD);
   for (let i = 0; i < l.n; i++) {
     const { ma } = was[i], b = l.at(i), mb = mask(b);
     const da = away(ma), db = away(mb); let f = 0, m1 = 0, m2 = 0;
@@ -85,12 +92,13 @@ for (const l of lists) {
     if (last) faces.push(faceStep(last, b));
     last = { ...b, px: { ...b.px, d: b.px.d.slice() } as Pic['px'], piece: b.piece?.slice() };
     look.push(b.s.chest[0]);
+    bones.push(b.s);
   }
   // (he turns: his chest looks another way than in the picture before, by more than TURN degrees)
   const turns = look.map((v, i) => i > 0 && Math.acos(Math.max(-1, Math.min(1, dot(v, look[i - 1])))) * (180 / Math.PI) > TURN);
-  const step = (d: (i: number) => number | null, n: number): string => { let best = 0, at = -1, over = 0, turned = 0; for (let i = 1; i < n; i++) { const v = d(i); if (v === null) continue; if (v > 6) { if (turns[i]) turned++; else over++; } if (!turns[i] && v > best) { best = v; at = i; } } return `${best.toFixed(1)}@${at}${over ? ` (${over} over 6)` : ''}${turned ? ` (${turned} as he turns)` : ''}`; };
+  const step = (d: (i: number) => number | null, n: number, name = 'face'): string => { let best = 0, at = -1, over = 0, turned = 0; for (let i = 1; i < n; i++) { const v = d(i), moved = turns[i] || swings(name, bones[i - 1], bones[i]); if (v === null) continue; if (v > 6) { if (moved) turned++; else over++; } if (!moved && v > best) { best = v; at = i; } } return `${best.toFixed(1)}@${at}${over ? ` (${over} over 6)` : ''}${turned ? ` (${turned} as it swings)` : ''}`; };
   if (process.env.SHOW) for (const [n, t] of Object.entries(tones)) if (new RegExp(process.env.SHOW).test(n)) console.log(`${l.name} ${n}: ${t.map((v, i) => (v === null ? '-' : v.toFixed(0)) + (turns[i] ? 't' : '')).join(' ')}`);
-  const byPart = Object.entries(tones).map(([n, t]) => `${n} ${step((i) => (t[i - 1] === null || t[i] === null ? null : Math.abs(t[i - 1]! - t[i]!)), t.length)}`).join('  ');
+  const byPart = Object.entries(tones).map(([n, t]) => `${n} ${step((i) => (t[i - 1] === null || t[i] === null ? null : Math.abs(t[i - 1]! - t[i]!)), t.length, n)}`).join('  ');
   worst = Math.max(worst, inn + out);
   console.log(`${who} ${side.padEnd(6)} ${l.name.padEnd(12)} ${String(l.n).padStart(3)} pictures  far ${String(far).padStart(2)}  over two dots: in ${outN} pictures, at most ${inn} missing ${out} too many   foot ${foot} row ${shift.toFixed(1)} across   \n      tone  face ${step((i) => faces[i], faces.length)}  ${byPart}${process.env.ALL ? '  ' + named.join(' ') : ''}`);
 }

@@ -142,6 +142,11 @@ function shutBook(p: Sheet, x: number, y: number): void {
 
 /** WHAT KEEPS ITS TONE in every move: her parts that are of one stuff, each as light as it is while she stands. */
 const KEEPS: readonly (readonly [string, RegExp])[] = [['sleeveL', /^(arm|fore)L$/], ['sleeveR', /^(arm|fore)R$/], ['skirt', /^skirt$/], ['bodice', /^trunk$/], ['cape', /^(cape|roll)$/], ['legL', /^legL$/], ['legR', /^legR$/], ['bootL', /^(boot|foot|cuff)L$/], ['bootR', /^(boot|foot|cuff)R$/], ['plateL', /^plateL$/], ['plateR', /^plateR$/]];
+/** HOW LIGHT THE SKIN IS IN A DRAWN FACE: its commonest tone in each map; and which map is the stand's own from a side. From that side the face keeps that tone, however she turns her head. */
+const SKIN_OF: Record<string, number> = { '-45': 5, '0': 5, '45': 5, '90': 5, '-90': 4 }, HOME: Partial<Record<MuSide, string>> = { front: '-45', toward: '0', frontL: '45', sideL: '90', side: '-90' };
+/** A tone of the skin out of a map, as light as the face is from that side. */
+const skinTone = (ch: string, by: number): number => { const d = Number(ch); return d <= 2 || !by ? d : Math.max(3, Math.min(6, d + by)); };
+
 /** What is asked for instead of a picture: her solid alone, how much light the dots of each of those parts have, or which place of her solid each dot of the picture shows. */
 let asked: 'solid' | 'told' | 'places' | null = null;
 function ask<T>(what: 'solid' | 'told' | 'places', paint: () => unknown): T { asked = what; try { return paint() as T; } finally { asked = null; } }
@@ -151,18 +156,18 @@ export const mageSolid = (s: Skeleton, q: Posed, side: MuSide, B: Build, around:
 export const mageTold = (s: Skeleton, q: Posed, side: MuSide, B: Build, around: MuAround, more: Partial<MageMore> = {}): { solid: Solid7; told: ReadonlyMap<string, Told> } => ask('told', () => paintMageCalm(s, q, side, B, around, null, more));
 /** HER AT A POSE, and which place of her solid each dot shows. */
 export const magePlaces = (s: Skeleton, q: Posed, side: MuSide, B: Build, around: MuAround): MuFrame => ask('places', () => paintMageCalm(s, q, side, B, around));
-/** How light each of those parts is while she stands, seen from that side: the darkest and the lightest of twenty-four moments of the standing loop, and at least three (of 255) to either side of their middle. */
+/** How light each of those parts is while she stands, seen from that side (`stand`: 0 the guard, 1 in town): the darkest and the lightest of twenty-four moments of the standing loop, and at least three (of 255) to either side of their middle. */
 const RANGE = new Map<string, ReadonlyMap<string, readonly [number, number]>>();
-export function mageRange(side: MuSide): ReadonlyMap<string, readonly [number, number]> {
-  let m = RANGE.get(side);
+export function mageRange(side: MuSide, stand = 0): ReadonlyMap<string, readonly [number, number]> {
+  let m = RANGE.get(`${side}${stand}`);
   if (!m) {
-    const g = MU_MOVES.mstand, long = g.motion.keys[g.motion.keys.length - 1].at, all = new Map<string, { lo: number; hi: number; dots: number }>();
+    const g = [MU_MOVES.mstand, MU_MOVES.mtown][stand], long = g.motion.keys[g.motion.keys.length - 1].at, all = new Map<string, { lo: number; hi: number; dots: number }>();
     for (let i = 0; i < 24; i++) {
       const t = (long * i) / 24, q = bonesAt(g.motion.keys, g.rest, t), { solid, told } = mageTold(solve(g.build, q), q, side, g.build, { wind: (t / 1.2) % 1 });
       for (const [k, d] of told) { const v = meanOf(solid, d), a = all.get(k); all.set(k, a ? { lo: Math.min(a.lo, v), hi: Math.max(a.hi, v), dots: a.dots + d.length } : { lo: v, hi: v, dots: d.length }); }
     }
     m = new Map([...all].filter(([, a]) => a.dots >= 24 * 10).map(([k, a]) => [k, [Math.min(a.lo, (a.lo + a.hi) / 2 - 3), Math.max(a.hi, (a.lo + a.hi) / 2 + 3)]]));
-    RANGE.set(side, m);
+    RANGE.set(`${side}${stand}`, m);
   }
   return m;
 }
@@ -215,7 +220,7 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   const wood = b.stuff({ ramp: WOOD, gain: 1.6, lift: 0.04, steps: [3, 3, 3, 3, 5, 5, 5], least: 2, whole: 6, bold: 1.6, takes: 0 });
   const facet = [1, 1, 1, 1, 1, 1], gem: number = b.stuff({ ramp: outer(GEM, GEM_OUT), least: 2, whole: 5, bold: 1.5, takes: 0, glows: true, paint: (_u, v, t) => (t < 1 ? 0 : [gem, facet[Math.min(5, Math.floor(v * 6))]]) });
   const glow = b.stuff({ ramp: outer(GLOW, GLOW_OUT), gain: 0.8, lift: 0.14, steps: [2, 2, 3, 3, 4, 5, 6], whole: 3, bold: 1.7, takes: 0, glows: true });
-  const white = b.stuff({ ramp: outer(ramp7(...Array.from({ length: 7 }, () => '#ffffff')), GLOW_OUT.map(() => GLOW_OUT[6])), takes: 0, glows: true, bold: 1.8 });
+  const white = b.stuff({ ramp: outer(ramp7(...Array.from({ length: 7 }, () => '#ffffff')), GLOW_OUT.map(() => GEM_OUT[4])), takes: 0, glows: true, bold: 1.8 });
   const ink = b.stuff({ ramp: INK7, takes: 0 }), rose = b.stuff({ ramp: HAIR, takes: 0 }), lips = b.stuff({ ramp: ramp7(...Array.from({ length: 7 }, () => '#a23454')), takes: 0 }), mark = b.stuff({ ramp: SKIN, takes: 0 }), pale = b.stuff({ ramp: ramp7('#5a4a66', '#8a7a8c', '#b8aab0', '#dccfc8', '#f2e8dc', '#fff8ea', '#ffffff'), takes: 0 });
   let hatTone: ((t: number, p: V3) => number) | null = null, brimTone: ((t: number, p: V3) => number) | null = null;
   const felt: number = b.stuff({ ramp: FELT, whole: 7, seam: 0.8, takes: 0, paint: (_u, _v, t, p) => (hatTone ? [felt, hatTone(t, p)] : 0) });
@@ -319,8 +324,11 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       const A = cols[n], Z = cols[(n + 1) % N], am = A.a + 15 * D, round = outR(add(hipMid, norm(add(mul(f, Math.cos(am)), mul(l, Math.sin(am)))))), way = norm(sub(round, hipMid)), own3 = norm(cross(sub(A.line[3], Z.line[0]), sub(Z.line[3], A.line[0])), way);
       const nn = norm(add(mul(own3, dot(own3, way) < 0 ? -0.62 : 0.62), mul(way, 0.5))), dk = n % 2 ? 0.08 : -0.12;
       for (let i = 0; i < 4; i++) for (const t of [[A.line[i], A.line[i + 1], Z.line[i + 1]], [A.line[i], Z.line[i + 1], Z.line[i]]] as const) {
-        // (each fold takes the light as one plane; but whether its outside or its lining is seen is asked of every piece of it: in the storm it stands out behind her like a sail)
-        const c = norm(cross(sub(t[1], t[0]), sub(t[2], t[0])), nn), out = dot(c, own3) * (dot(own3, way) < 0 ? -1 : 1) < 0 ? mul(c, -1) : c, seen = dot(out, eye), as = dot(nn, eye), n3 = more.loose && Math.abs(seen) > 0.04 && seen * as < 0 ? norm(add(nn, mul(eye, (seen > 0 ? 0.05 : -0.05) - as))) : nn;
+        // (each fold takes the light as one plane; but whether its outside or its lining is seen is asked of every piece of it. In the storm it stands out behind her like a sail, and each piece takes the light as it lies)
+        // (by the way the sheet is wound its outside is the side a piece's own square points to, also where it stands up behind her)
+        let n3 = nn;
+        if (blow > 0.05) n3 = norm(add(mul(nn, 1 - blow), mul(norm(cross(sub(A.line[i + 1], Z.line[i]), sub(Z.line[i + 1], A.line[i])), nn), blow)));
+        else if (more.loose) { const as = dot(nn, eye), seen = dot(norm(cross(sub(t[1], t[0]), sub(t[2], t[0])), nn), eye); if (Math.abs(seen) > 0.04 && seen * as < 0) n3 = norm(add(nn, mul(eye, (seen > 0 ? 0.05 : -0.05) - as))); }
         b.tri('skirt', i === 3 ? glow : robe, t[0], t[1], t[2], i === 3 ? 0 : dk, lining, undefined, n3);
       }
     }
@@ -418,9 +426,9 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       const near = dot(eye, fl) * k, f = near > 0.3 ? 0.02 : near < -0.3 ? 0.36 : 0.26, l = near > 0.3 ? 1 : near < -0.3 ? 1.2 : 1.1;
       b.loft(near < -0.3 ? 'face' : behind ? 'before' : k > 0 ? 'lock0' : 'lock3', hair, along([{ p: H(f, k * 0.92 * l, 0.7), x: 0.8, y: 0.6 }, { p: H(f + 0.02, k * 1.02 * l, 0.1), x: 0.95, y: 0.65 }, { p: H(f, k * 0.98 * l, -0.45), x: 0.85, y: 0.6 }, { p: H(f + 0.12, k * 0.86 * l, -0.95), x: 0.3, y: 0.25 }], ff, 4), { cap: [true, true] });
     }
-    const face = H(0.88, 0, -0.1), turn = Math.round(Math.atan2(dot(eye, fl), dot(eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
+    const face = H(0.88, 0, -0.1), turn = Math.round(Math.atan2(dot(eye, fl), dot(eye, ff)) / D / 45) * 45, map = FACES[String(turn)], light = HOME[side] && map ? SKIN_OF[HOME[side]!] - SKIN_OF[String(turn)] : 0;
     if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
-      const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [rose, 1] : ch === 'b' ? [rose, 2] : ch === 'h' ? [rose, 3] : ch === 'm' ? [lips, 3] : [mark, Number(ch)];
+      const [stuff, tone] = ch === 'K' ? [ink, 0] : ch === 'w' ? [pale, 4] : ch === 'B' ? [rose, 1] : ch === 'b' ? [rose, 2] : ch === 'h' ? [rose, 3] : ch === 'm' ? [lips, 3] : [mark, skinTone(ch, light)];
       if (ch !== '.') b.dot(face, stuff, tone, 'face', map.x + x, map.y + y, Infinity);
     }));
   }
@@ -477,7 +485,7 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   /** The three brightest of a stone's six sides: white, cyan, deep. */
   const cutOf = (rows: readonly (readonly V3[])[], c: V3): void => {
     const sides = facet.map((_, j) => { const k = (j + 1) % 6, n0 = norm(cross(sub(rows[2][k], rows[1][j]), sub(rows[2][j], rows[1][k]))), n = dot(n0, sub(mid(rows[1][j], rows[1][k]), c)) < 0 ? mul(n0, -1) : n0; return { j, seen: dot(n, eye) > 0.12, sun: dot(n, sunward) }; });
-    sides.filter((v) => v.seen).sort((v, w) => w.sun - v.sun).forEach((v, n) => { facet[v.j] = [5, 3, 1][Math.min(2, n)]; });
+    sides.filter((v) => v.seen).sort((v, w) => w.sun - v.sun).forEach((v, n) => { facet[v.j] = (dead > 0.5 ? [3, 2, 1] : dead ? [4, 3, 1] : [5, 3, 1])[Math.min(2, n)]; });
   };
   if (held === PLAIN_STAFF) {
     pole(wood, staffFoot, bar, 0.95, 1.15);

@@ -20,6 +20,7 @@ import { BIG_ROUND, MM_MOVES, MM_ROLL_TOWN, WALK_STRIDE, mageAt } from '../src/a
 import type { MageMove } from '../src/art/mage_moves_anew';
 import { mmFrame } from '../src/art/mage_moves_anew_art';
 import type { MuSide } from '../src/art/mage_up';
+import { MAGE_CALM } from '../src/art/mage_calm';
 import { STAFF_SKIN_OF } from '../src/art/staff_skins';
 import { STAFF_UP } from '../src/art/moves3';
 import { add, mul } from '../src/art/skeleton';
@@ -54,6 +55,8 @@ function png(w: number, h: number, d: Uint8Array, inks: number[][]): Uint8Array 
 
 const [mode, group, a1, a2] = process.argv.slice(2);
 paintWithoutCanvas();
+// (in the paint of the other ten: src/art/mage_calm.ts; PAINT=anew: as she was before that)
+MAGE_CALM.on = process.env.PAINT !== 'anew';
 if (mode === 'paint') {
   const nth = Number(a1), side = SIDES[nth], skin = group === 'mage' ? undefined : group === 'mage-bare' ? null : STAFF_SKIN_OF[group.slice(5) as keyof typeof STAFF_SKIN_OF], colours: string[] = [], at = new Map<string, number>(), pics: Pic[] = [];
   mkdirSync(a2, { recursive: true });

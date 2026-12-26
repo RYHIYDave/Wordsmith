@@ -11,6 +11,7 @@ import { BOW_SKIN_OF } from '../src/art/bow_skins';
 import type { BowId } from '../src/art/heroes';
 import { bakeLists } from '../src/art/heroes3';
 import { RANGER_ANEW } from '../src/art/ranger_anew';
+import { RANGER_CALM } from '../src/art/ranger_calm';
 import { makeRangerUpArt } from '../src/art/ranger_up_art';
 import { heroSides, listLengths } from '../src/render/baked';
 import { paintingOf, paintWithoutCanvas } from '../tests/helpers';
@@ -19,7 +20,7 @@ import { godotLayout } from './godot_layout.mjs';
 // @ts-ignore
 import { encodePng } from './png.mjs';
 
-declare const process: { argv: string[] };
+declare const process: { argv: string[]; env: Record<string, string | undefined> };
 const OUT = 'godot/assets/heroes', SHEET = 2048;
 type Cell = { places: [number, number, number, number][]; w: number; h: number; at: number; part: object; hash: string };
 const [what, group, a, b] = process.argv.slice(2);
@@ -29,6 +30,8 @@ const bowId = group.includes('-') && !CARD ? (group.split('-')[1] as BowId) : nu
 const PLACES = (CARD ? ['card'] : ['town', 'dungeon']) as ('town' | 'dungeon' | 'card')[];
 paintWithoutCanvas();
 RANGER_ANEW.on = true;
+// (in the paint of the other ten: src/art/ranger_calm.ts; PAINT=anew: as he was before that)
+RANGER_CALM.on = process.env.PAINT !== 'anew';
 const share = new Map();
 const arts = PLACES.map((p) => heroSides(makeRangerUpArt(p, share, bowId ? BOW_SKIN_OF[bowId] : undefined)));
 if (what === 'part') {
