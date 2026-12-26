@@ -2915,8 +2915,9 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 		if it.get("price") != null and not FREE_WORDS.price_told(str(it["unique"])):
 			rows.append([str(it["price"]), BAD, false])
 		if it.get("ucls") != null:
-			var who: String = str(it["ucls"]).capitalize()
-			rows.append([("%s only" % who) if it.get("only") == true else ("The %s's" % who), DIM if it["ucls"] == loot.cls else BAD, true])
+			var own_: bool = FREE_WORDS.his(str(it["unique"]), it["ucls"], loot.cls)
+			var who: String = (loot.cls if own_ else str(it["ucls"])).capitalize()
+			rows.append([("%s only" % who) if it.get("only") == true else ("The %s's" % who), DIM if own_ else BAD, true])
 		if it.get("wordIn") == false:
 			rows.append(["Its word is not in the game yet.", BAD, true])
 		rows.append(["Cannot be crafted", DIM, true])

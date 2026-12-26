@@ -79,7 +79,11 @@ def read(name, text):
             strikes = [x for x in under if STRIKES.search(x) and 'finds(' not in x] + ([l] if STRIKES.search(ASK.sub('', l)) else [])
             if not strikes:
                 continue
-            out.append((i, l, mended(l, not guard)))
+            new = mended(l, not guard)
+            # the blow itself, called where it has found him: its first lines turn back if he may not be hurt
+            if new is None and guard and i - a <= 4 and re.search(r'func _?\w*(hit|strike|blow|hurt|harm)', lines[a]):
+                new = ASK.sub(lambda m: f'{m[1]}finds({m[2]})', l)
+            out.append((i, l, new))
     return out
 
 
