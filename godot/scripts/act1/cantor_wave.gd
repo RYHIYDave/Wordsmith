@@ -264,7 +264,8 @@ func step(edge: float, t: float, c := Vector2.INF) -> void:
 		var a0 := from + each * i
 		var box := _box(edge, a0, each, tall)
 		var mid := a0 + each / 2.0
-		var here := minf(edge, _end(mid))
+		# (on the side toward us in the order of their angles, however far the sand goes there: else, where the rim jumps, the lit back of the one stood before the face of the next)
+		var here := edge if cos(mid) + sin(mid) > 0.0 else minf(edge, _end(mid))
 		var foot := Iso.to_screen(at.x + cos(mid) * here, at.y + sin(mid) * here).round()
 		s.position = foot
 		s.box = Rect2(box.position - foot, box.size)

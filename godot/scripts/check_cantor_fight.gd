@@ -38,6 +38,7 @@ const POSES := {
 	"choir2": [9, Vector2(-1, 0.3), 4.0, 0.49, [0.34, 0.8, 1.1, 1.4, 1.8, 2.2, 2.6]],
 	"choir4": [10, Vector2(-1, 0.3), 4.0, 0.49, [0.34, 0.8, 1.1, 1.4, 1.8, 2.2, 2.6, 3.0, 3.4]],
 	"note": [5, Vector2(-1, 0.3), 4.6, 0.3, [0.5, 1.0, 1.44, 1.9, 2.3, 2.45, 2.55, 2.7, 2.9, 3.1, 3.4, 4.0]],
+	"noteoff": [5, Vector2(-1, 0.1), 2.4, 0.3, [2.5, 2.6, 2.7, 2.77, 2.84, 2.9, 2.97, 3.04, 3.1, 3.2, 3.3, 3.5]],
 	"notesafe": [5, Vector2(-1, 0.3), 1.2, 0.3, [1.44, 2.3, 2.5, 2.7]],
 }
 
@@ -336,7 +337,7 @@ func _poses() -> void:
 			boss.world = home
 			await M.get_tree().process_frame
 			w += M.get_process_delta_time()
-		boss.world = home
+		boss.world = home + (Vector2(-2.4, 1.2) if name == "noteoff" else Vector2.ZERO)
 		boss.h2.start_act(boss, boss.h2.ACTS, int(q[0]), h)
 		var t := 0.0
 		for i in q[4].size():
