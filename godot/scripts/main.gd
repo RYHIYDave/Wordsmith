@@ -2944,15 +2944,16 @@ func _build(where: String, arrive: String) -> void:
 		# (THE PORTAL RUN: the level it was, whichever floor it was laid as: what the town sells after it goes by that)
 		if PortalRun.counts(self):
 			last_floor = PortalRun.played
-	map = await Ahead.aside(func(): return FloorMap.new(dir + "/layout.json"))
+	map = await Ahead.ready("map " + dir, func(): return FloorMap.new(dir + "/layout.json"))
 	# (THE PORTAL RUN: a level's own name, where its floor's is another's: portal_run.gd)
 	if where.begins_with("floor"):
-		PortalRun.on_map(self, map)
+		await Ahead.aside(PortalRun.on_map.bind(self, map))
 	# (ROOM TO FIGHT, floors painted anew: what stood in the way of a boss's fight stands by the wall: room_to_fight.gd)
-	preload("res://scripts/room_to_fight.gd").lay(map, where, files_of(where))
+	await Ahead.breath("the map's own")
+	await Ahead.aside(preload("res://scripts/room_to_fight.gd").lay.bind(map, where, files_of(where)))
 	# (THE HEADSMAN'S YARD, ROOM TO FIGHT: floor 2 painted anew, his room laid wider: headsman_yard.gd)
 	if where == "floor2":
-		preload("res://scripts/headsman_yard.gd").lay(map, files_of(where))
+		await Ahead.aside(preload("res://scripts/headsman_yard.gd").lay.bind(map, files_of(where)))
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE CULT'S GATES AT THE MAP'S EDGE: rows past its south edge for the halls beyond them,
 	# before anything sizes itself by the floor: act1/altar_rooms.gd)
 	var gates: int = AltarRooms.gates_for(self, where)
@@ -3059,6 +3060,7 @@ func _build(where: String, arrive: String) -> void:
 		look.flat_layer = look_flats
 		look.stands = stands
 		# (EVERY PLACE PAINTED ANEW, places_anew.gd, off: a floor made solid under one light stands in for its look)
+		await Ahead.aside(PrisonWhole.take_in.bind(where))
 		prison_anew = PrisonWhole.place(where, look.place)
 		if TownAnew.here(where, look.place):
 			prison_anew = TownAnew.new()
@@ -3078,6 +3080,9 @@ func _build(where: String, arrive: String) -> void:
 		if where == "floor1" and cave_in_on() and loot.stairs_caved:
 			look.lights_out = [Vector2(-1758.4, 1234.8) + _gate_shift(), Vector2(-1758.0, 1241.0) + _gate_shift()]
 		await Ahead.breath("the place's script")
+		# (what the look asks of it as it comes in: reckoned aside)
+		if Ahead.cut and prison_anew != null:
+			await Ahead.aside(look.ask_anew)
 		_place.add_child(look)
 		await Ahead.breath("the look")
 		# (THE FEN'S WALKWAYS REMADE: their pictures under all that stands, the look's own things where they now are not drawn)
@@ -3220,7 +3225,7 @@ func _build(where: String, arrive: String) -> void:
 			# (Plundering burned in is carried by none of them: its gold is the level's instead, loot.gd DOOR_GOLD_WORDS)
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		await Ahead.breath("shadows")
-		var mdata: Dictionary = await Ahead.aside(func(): return JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json")))
+		var mdata: Dictionary = await Ahead.ready("who " + dir, func(): return JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json")))
 		if where == "floor2":
 			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
 		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
@@ -3238,7 +3243,7 @@ func _build(where: String, arrive: String) -> void:
 			var roll := {}
 			if visit_roll:
 				roll = {"pool": loot.words_found_at(endless_power() if in_endless else (as_n if as_n > 0 else int(map.depth))), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT, "royals": QuestsOneFloor.on() and not in_endless}
-			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed, roll)
+			visit_lay = await Ahead.aside(ShuffleVisit.lay.bind(mdata, map, visit_seed, roll))
 			visit_mdata = mdata
 		await Ahead.breath("the packs dealt")
 		# (A FLOOR BROUGHT BACK IS THE SAME FLOOR: on a floor's visit with its number, the dice of what is laid after the deal by the
@@ -3282,7 +3287,7 @@ func _build(where: String, arrive: String) -> void:
 		var held: float = 1.0 if in_endless or where == "final" else loot.held_factor(mdata)
 		# (FLOOR 2'S WALL CLIMBERS, behind WALL_CLIMBERS: on its courtyards' outer walls, laid after its packs: climbers.gd)
 		if where == "floor2" and wall_climbers_on():
-			Climbers.lay(mdata, map, "res://assets/looks/%s_tops.json" % files_of(where))
+			await Ahead.aside(Climbers.lay.bind(mdata, map, "res://assets/looks/%s_tops.json" % files_of(where)))
 		if daily != null:
 			daily.dice("the foes")
 			daily.bare(mdata)
@@ -3396,22 +3401,24 @@ func _build(where: String, arrive: String) -> void:
 	await Ahead.breath("doors")
 	cell_row = null
 	if where == "floor2" and files_of(where) != where and CellRow.look_on(self):
-		var lj = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
+		var lj = await Ahead.aside(func(): return JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json")))
 		if lj is Dictionary and lj.has("cellRow"):
 			cell_row = CellRow.new()
 			cell_row.name = "CellRow"
 			_place.add_child(cell_row)
+			await Ahead.aside(cell_row.load_art)
 			cell_row.lay_floor(self, lj["cellRow"])
 			await Ahead.breath("the cell row")
 	# (FLOOR 4 LONGER, THE DIGGERS' BREACH: on floor 4 laid longer with it, the breach laid on the floor, the lesser fleshmancer at his
 	# heap, the tide, the strongbox: diggers_breach.gd lay_floor)
 	breach = null
 	if where == "floor4" and files_of(where) != where and DiggersBreach.look_on(self):
-		var bj = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
+		var bj = await Ahead.aside(func(): return JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json")))
 		if bj is Dictionary and bj.get("breach") is Dictionary:
 			breach = DiggersBreach.new()
 			breach.name = "DiggersBreach"
 			_place.add_child(breach)
+			await Ahead.aside(breach.load_art)
 			breach.lay_floor(self, bj["breach"])
 			await Ahead.breath("the breach")
 	# (floor 5: the temple's door, barred by two chains until both keys are brought: temple.gd)
@@ -3620,7 +3627,7 @@ func _build(where: String, arrive: String) -> void:
 		rp.loot = loot
 		rp.sfx = sfx
 		_place.add_child(rp)
-		if rp.lay(_chained_mdata, visit_seed):
+		if await rp.lay(_chained_mdata, visit_seed):
 			rift = rp
 		else:
 			rp.queue_free()
@@ -3785,6 +3792,13 @@ func _build(where: String, arrive: String) -> void:
 	if one:
 		FloorKeep.floor_laid(self)
 		randomize()
+	# (NO WAITING: the lists of his own pictures there, and its song, read before he is seen or it is heard)
+	if Ahead.cut:
+		_sung = [_music_place(), PortalRun.song(self, _music_place())]
+		await Ahead.aside(func() -> void:
+			if hero.painted != null:
+				hero.painted.arts()
+			music.take_in(_sung[1]))
 
 
 ## Floor 1's stairs up to the town, seen through its gate's arch (render.ts flatWays), drawn with the floor.
@@ -3946,7 +3960,8 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
 		save_now()
 	# (ANDROID'S BACK BUTTON: back_button.gd closes the topmost thing, else pauses; on the start screen's menu, leaves the app)
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	# (nothing while the portal's light has him: portal_ahead.gd)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not (ahead != null and ahead.going):
 		preload("res://scripts/back_button.gd").pressed(self)
 	# (A GAME IN AN APP, 22 Nov 2026: the phone put away in a dungeon, the game waits under the pause panel, so that he comes back to
 	# it as he left it and not into a fight already going on; never in the checks, whose window may lose the focus by itself)
@@ -4339,7 +4354,12 @@ func _into_light() -> void:
 	if Ahead.on(self):
 		_going = true
 		hero.visible = false
-		await ahead.trip(home_way.light_at() if home_way != null and is_instance_valid(home_way) else preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y), _lay_home, _out_of)
+		# (nobody strikes him while it fills the screen; home, he is laid anew)
+		var unhurt: bool = hero.unhurt
+		hero.unhurt = true
+		await ahead.trip(home_way.light_at() if home_way != null and is_instance_valid(home_way) else preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y), func() -> void:
+			hero.unhurt = unhurt
+			await _lay_home(), _out_of)
 		return
 	var was := Color(_curtain.color, 0.0)
 	_curtain.color = Color("#dffcff")

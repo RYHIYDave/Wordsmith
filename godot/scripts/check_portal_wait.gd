@@ -12,6 +12,18 @@ var _at: Array = []
 var _on := false
 
 
+func _look(dir: String) -> void:
+	var n := 0
+	var went := false
+	while true:
+		await RenderingServer.frame_post_draw
+		if M.ahead == null or not M.ahead.going and not went:
+			continue
+		M.get_viewport().get_texture().get_image().save_jpg("%s/light_%03d.jpg" % [dir, n], 0.9)
+		n += 1
+		went = M.ahead.going
+
+
 func _drawn() -> void:
 	if _on:
 		_at.append(Time.get_ticks_usec())
@@ -26,7 +38,17 @@ func run(main, hero, _dir: String) -> void:
 		RenderingServer.frame_post_draw.connect(_drawn)
 	var L: PackedStringArray = M._arg("levels").split(",", false) if M._arg("levels") != "" else PackedStringArray(["2:ossuary", "7:keep", "10:fen", "16:garden"])
 	Ahead.watch = true
+	# (`--look=1`: pictures of the light instead: they cost more than what is measured)
+	if M._arg("look") == "1":
+		_look(_dir)
 	var stay := float(M._arg("stay")) if M._arg("stay") != "" else 12.0
+	# (`--same=1`: the same visit's number laid in one go and in pieces under the light, all of it fetched ahead: the same floor?)
+	if M._arg("same") == "1":
+		var bad := 0
+		for i in L.size():
+			bad += 0 if await _same(int(L[i].get_slice(":", 0)), L[i].get_slice(":", 1), 1000 + i * 77) else 1
+		print("PORTALSAME DONE, %d floors, %d not the same" % [L.size(), bad])
+		return
 	for i in L.size():
 		var lv := int(L[i].get_slice(":", 0))
 		await _trip(lv, L[i].get_slice(":", 1), stay)
@@ -64,7 +86,11 @@ func _pieces(what: String) -> void:
 	var L: Array = Ahead.told
 	Ahead.told = []
 	L.sort_custom(func(a, b): return a[0] > b[0])
-	print("PIECES %s: %s" % [what, ", ".join(L.slice(0, 14).map(func(e): return "%s %.1f" % [e[1], e[0]]))])
+	var W: Array = Ahead.waits
+	Ahead.waits = []
+	W.sort_custom(func(a, b): return a[1] > b[1])
+	print("WAITS %s: %d asides %.0f ms: %s; not ahead: %s" % [what, W.filter(func(e): return e[1] > 0.0).size(), W.reduce(func(a, e): return a + e[1], 0.0), ", ".join(W.slice(0, 12).map(func(e): return "%s %.0f" % e)), ", ".join(W.filter(func(e): return str(e[0]).begins_with("NOT")).map(func(e): return e[0]))])
+	print("PIECES %s: %s" % [what, ", ".join(L.filter(func(e): return e[0] > 9.0).slice(0, 24).map(func(e): return "%s %.1f" % [e[1], e[0]]))])
 
 
 func _secs(s: float) -> void:
@@ -73,7 +99,56 @@ func _secs(s: float) -> void:
 		await M.get_tree().process_frame
 
 
-func _trip(lv: int, card: String, stay: float) -> void:
+## All that is laid on a floor by the visit's number, and by the running dice after it.
+func _all_of() -> Dictionary:
+	var out := {"laying": M.files_of(M.place), "hero": str(h.world), "walk": hash(M.map.walk), "crowds": [], "doors": str(M.map.doors.map(func(d): return [d["kind"], d["open"]])), "props": str(M.map.props)}
+	out["foes"] = M._monsters.list.filter(func(m): return is_instance_valid(m)).map(func(m): return str([m.kind, m.world, m.face, m.words, m.carries, m.rarity, snappedf(m.xp, 0.01), snappedf(m.max_life, 0.01), m.pack_id]))
+	if M._monsters.horde != null:
+		out["crowds"] = M._monsters.horde.crowds.map(func(c): return str([c["at"], c["most"], c["size"], c["shape"]]))
+	out["chained"] = M.chained_rares.map(func(c): return str(c.get("at")))
+	out["rift"] = str([M.rift.at, M.rift.place]) if M.rift != null else ""
+	out["figures"] = str(M._monsters._figures.keys())
+	out["place"] = str(M._place.get_children().map(func(c): return c.get_class() + (c.get_script().resource_path if c.get_script() != null else "")))
+	out["stands"] = M._place.get_children().map(func(c): return c.get_children().filter(func(q): return not q.is_queued_for_deletion()).size())
+	out["under"] = M._place.get_children().filter(func(c): return c.get_child_count() < 12).map(func(c): return c.get_children().filter(func(q): return not q.is_queued_for_deletion()).map(func(q): return q.get_class() + (q.get_script().resource_path.get_file() if q.get_script() != null else "")))
+	return out
+
+
+func _same(lv: int, card: String, seed: int) -> bool:
+	var got: Array = []
+	for way in ["one go", "in pieces"]:
+		_stand_in_town(lv, card)
+		M.ahead.forget()
+		M.NewFloor.last = {}
+		M.visit_next = seed
+		if way == "one go":
+			M.go_warp("floor%d" % M.way_down())
+			got.append(_all_of())
+			continue
+		var t := Time.get_ticks_msec()
+		while (M.ahead.plan.is_empty() or M.ahead._task >= 0 or M.ahead._asked != "" or not M.ahead._jobs.is_empty()) and Time.get_ticks_msec() - t < 60000:
+			await M.get_tree().process_frame
+		M.go_portal()
+		while M.is_home(M.place) or Ahead.cut:
+			await M.get_tree().process_frame
+		got.append(_all_of())
+		while M.ahead.going:
+			await M.get_tree().process_frame
+	var ok := true
+	for k in got[0]:
+		var a := str(got[0][k])
+		var b := str(got[1][k])
+		if a != b:
+			ok = false
+			var i := 0
+			while i < mini(a.length(), b.length()) and a[i] == b[i]:
+				i += 1
+			print("PORTALSAME level %d %s: %s is not the same: ...%s... and ...%s..." % [lv, card, k, a.substr(maxi(0, i - 60), 160), b.substr(maxi(0, i - 60), 160)])
+	print("PORTALSAME level %d %s, %s: %d foes, %d crowds, %s" % [lv, card, got[0]["laying"], got[0]["foes"].size(), got[0]["crowds"].size(), "the same" if ok else "NOT THE SAME"])
+	return ok
+
+
+func _stand_in_town(lv: int, card: String) -> void:
 	M.set_class(M._arg("cls") if M._arg("cls") != "" else "warrior", true)
 	preload("res://scripts/save.gd").restore_run(M, {"cls": h.cls, "level": 12, "way": mini(lv, 20), "cleared": lv - 1, "depth": mini(lv, 20), "oneLife": true, "ring": true, "asked": true})
 	M.portal = {"level": lv, "card": card, "deck": ["ward", "gate", "yard", "ledge"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true, "big": lv}}
@@ -83,6 +158,10 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	M._build(M.home_place(), "start")
 	M._arrived()
 	h.unhurt = true
+
+
+func _trip(lv: int, card: String, stay: float) -> void:
+	_stand_in_town(lv, card)
 	await _secs(1.0)
 	# --- the town, while the next level is fetched
 	_at = []
@@ -91,6 +170,8 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	_on = false
 	var town := _told(_gaps())
 	var mem_town := held()
+	# (`--listing=1`, the switch off: where a trip begins and ends, among what the game says it takes in: tools/portal_ahead_list.py)
+	var lists: bool = M._arg("listing") == "1"
 	# --- in
 	var P = M.town.portal
 	M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}
@@ -104,6 +185,8 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	_on = true
 	_drawn()
 	var t0 := Time.get_ticks_usec()
+	if lists:
+		print("LISTING floor%d" % M.way_down())
 	while M.is_home(M.place) and Time.get_ticks_msec() - t < 90000:
 		await M.get_tree().process_frame
 	while M.ahead != null and M.ahead.going:
@@ -112,7 +195,10 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	await _secs(3.0)
 	_on = false
 	var into := _told(_gaps())
+	print("LATE %s: %s" % [M.place, ", ".join(range(1, _at.size()).filter(func(i): return _at[i] - _at[i - 1] > 40000).map(func(i): return "%.0f ms at %.2f s" % [(_at[i] - _at[i - 1]) / 1000.0, (_at[i] - _at[0]) / 1000000.0]))])
 	_pieces("in " + M.place)
+	if lists:
+		print("LISTED %s %s" % [M.place, M.files_of(M.place)])
 	await _secs(2.0)
 	var mem_in := held()
 	print("PORTALWAIT IN %s" % JSON.stringify({"level": lv, "card": card, "place": M.place, "secs": snappedf(there, 0.01), "still": into, "town": town, "mem_town": mem_town, "mem_level": mem_in}))
@@ -120,19 +206,24 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.take_off(m)
-	M.floor_won()
-	await _secs(stay)
+	# (as his fall is told: the light comes up, and the town is fetched: portal_ahead.gd)
+	M._monsters.boss_fell = true
+	await _secs(maxf(stay, 6.0))
 	_at = []
 	_on = true
 	await M.get_tree().process_frame
 	_drawn()
 	t0 = Time.get_ticks_usec()
+	if lists:
+		print("LISTING %s" % M.home_place())
 	M._into_light()
 	while M.ahead != null and M.ahead.going:
 		await M.get_tree().process_frame
 	var back := (Time.get_ticks_usec() - t0) / 1000000.0
 	await _secs(3.0)
 	_on = false
+	if lists:
+		print("LISTED %s %s" % [M.place, M.files_of(M.place)])
 	var home := _told(_gaps())
 	_pieces("home " + M.place)
 	await _secs(1.0)

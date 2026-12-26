@@ -63,6 +63,12 @@ static func is_on(where: String) -> bool:
 	return (Places.ON.has(Places.number(where)) or _fights.has(where)) and not _kept.has(where)
 
 
+## Its script read, on whichever thread asks (portal_ahead.gd).
+static func take_in(where: String) -> void:
+	if not PLACES.has(where) and Places.SCRIPTS.has(Places.number(where)):
+		load(Places.SCRIPTS[Places.number(where)])
+
+
 ## The solid place that stands in for laying `name` of floor `where`, or null: today's look.
 static func place(where: String, name: String):
 	if not PLACES.has(where):

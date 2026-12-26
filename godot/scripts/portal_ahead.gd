@@ -5,7 +5,10 @@
 ##     this one; what is only reckoning (a file read, a picture unpacked) goes to another thread, `await Ahead.aside(work)`. While `cut` is false both are
 ##     nothing at all: every other way into a place lays it in one go, as ever. The dice are thrown in the same order either way: the same number, the
 ##     same floor (check_portal_wait.gd `same`).
-##   WHAT THE NEXT PLACE NEEDS IS FETCHED WHILE HE IS WHERE HE IS (`_fetch`).
+##   WHAT THE NEXT PLACE NEEDS IS FETCHED WHILE HE IS WHERE HE IS (`_plan`): the level the wheel will choose from two seconds after he stands in town, his town
+##     from the moment a level's boss falls. Its files read, its pictures unpacked and its figures' lists made on another thread, one after another (`_store`: whoever
+##     needs one asks `have`, and makes it itself if it is not there); its pictures, sounds and scripts asked for the same way (`_held`), by the list
+##     assets/portal/ahead.json (tools/portal_ahead_list.py writes it: what the game itself took in on its way there). Another card dealt: let go. There: let go.
 extends Node
 
 const PortalRun := preload("res://scripts/portal_run.gd")
@@ -21,13 +24,16 @@ const PIECE := 6000
 static var _since := 0
 ## (for the check: what took longer than a piece, [milliseconds, what was being done])
 static var watch := false
+static var _last := ""
 static var told: Array = []
+static var waits: Array = []
 
 
 ## Room for a frame, if this one's share is used up. `what`: what has just been done.
 static func breath(what := "") -> void:
 	if not cut:
 		return
+	_last = what
 	var took := Time.get_ticks_usec() - _since
 	if took < PIECE:
 		return
@@ -42,13 +48,16 @@ static func aside(work: Callable) -> Variant:
 	if not cut:
 		return work.call()
 	if watch and Time.get_ticks_usec() - _since > PIECE:
-		told.append([(Time.get_ticks_usec() - _since) / 1000.0, "before a work aside"])
+		told.append([(Time.get_ticks_usec() - _since) / 1000.0, "before %s, after %s" % [work.get_method(), _last]])
+	var t0 := Time.get_ticks_usec()
 	var out := [null]
 	var id := WorkerThreadPool.add_task(func() -> void: out[0] = work.call(), true)
 	while not WorkerThreadPool.is_task_completed(id):
 		await Engine.get_main_loop().process_frame
 		_since = Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(id)
+	if watch:
+		waits.append([str(work.get_method()), (Time.get_ticks_usec() - t0) / 1000.0])
 	return out[0]
 
 
@@ -64,6 +73,18 @@ static func whole(work: Callable) -> Variant:
 static func a_frame() -> void:
 	await Engine.get_main_loop().process_frame
 	_since = Time.get_ticks_usec()
+
+
+## What was made ahead under that name; else `work` done aside.
+static func ready(key: String, work: Callable) -> Variant:
+	if not cut:
+		return have(key, work)
+	_lock.lock()
+	var there := _store.has(key)
+	_lock.unlock()
+	if watch:
+		waits.append([key if there else "NOT " + key, 0.0])
+	return have(key, work) if there else await aside(work)
 
 
 ## Till `done` says so, a frame at a time (a thing of the place that lays itself in pieces of its own: town.gd). In one go it is done already.
@@ -99,6 +120,213 @@ static func let_go(place: Node) -> void:
 	var box := [held]
 	held = []
 	await aside(func() -> void: box.clear())
+
+
+# --- fetched ahead ---
+
+const Ink := preload("res://scripts/ink.gd")
+const LIST := "res://assets/portal/ahead.json"
+## (seconds he has stood in town before anything is fetched)
+const STANDS := 2.0
+static var _store := {}
+static var _lock := Mutex.new()
+## (what this trip was bound for: {key, place, seed}; the work still to do, one after another; the task at it now)
+var plan := {}
+var _jobs: Array = []
+var _task := -1
+var _asked := ""
+var _held: Array = []
+var _stood := 0.0
+var _look_in := 0.0
+## (for the check)
+var fetched := 0.0
+
+
+## What was made ahead under that name, his to keep; else it is made now. From any thread.
+static func have(key: String, make: Callable) -> Variant:
+	_lock.lock()
+	var there := _store.has(key)
+	var v = _store.get(key)
+	_store.erase(key)
+	_lock.unlock()
+	return v if there else make.call()
+
+
+static func _put(key: String, v) -> void:
+	_lock.lock()
+	_store[key] = v
+	_lock.unlock()
+
+
+## Where the trip that comes next goes: the level the portal has dealt, from his town; his town, from a level that is won. {} none yet.
+func _next() -> Dictionary:
+	if main.hero == null or main.map == null or main._title != null or main._cards != null or not main.hero.alive or not PortalRun._his(main):
+		return {}
+	if main.is_home(main.place):
+		if main.town == null or PortalRun.last_hall(main) and int(main.endless) > 0:
+			return {}
+		var to: String = "floor%d" % (main.endless_floor if int(main.endless) > 0 else main.way_down())
+		return {"key": "%s %s %d" % [to, str(PortalRun.of(main)["card"]), PortalRun.level(main) + maxi(0, int(main.endless))], "place": to}
+	if main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won:
+		# (the last floor there is won: the Rim opens to him as he goes home, main.gd go_home)
+		var home: String = "rim" if PortalRun.counts(main) and not main.has_floor(PortalRun.level(main) + 1) else main.home_place()
+		return {"key": "%s from %s" % [home, main.place], "place": home}
+	return {}
+
+
+func _fetch(dt: float) -> void:
+	_stood = _stood + dt if not going and main.map != null else 0.0
+	_look_in -= dt
+	if _look_in <= 0.0 and not going:
+		_look_in = 0.25
+		var n := _next()
+		if not plan.is_empty() and str(n.get("key", "")) != str(plan["key"]):
+			forget()
+			_stood = 0.0
+		if plan.is_empty() and not n.is_empty() and _task < 0 and _asked == "" and (_stood >= STANDS or not main.is_home(main.place)):
+			_plan(n)
+	if _task >= 0 or _asked != "" or not _jobs.is_empty():
+		_work()
+
+
+## One thing at a time: what is being made; what is being taken in.
+func _work() -> void:
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	if _asked != "":
+		if ResourceLoader.load_threaded_get_status(_asked) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		var r = ResourceLoader.load_threaded_get(_asked)
+		_asked = ""
+		if not plan.is_empty():
+			_held.append(r)
+		# (a frame to itself for what it brings to the picture card)
+		return
+	if _jobs.is_empty():
+		return
+	var j = _jobs.pop_front()
+	if j is Callable:
+		_task = WorkerThreadPool.add_task(j)
+	elif j != "" and ResourceLoader.exists(j) and ResourceLoader.load_threaded_request(j) == OK:
+		_asked = j
+	if _jobs.is_empty():
+		fetched = _stood
+
+
+func _plan(n: Dictionary) -> void:
+	plan = n
+	fetched = 0.0
+	var where: String = n["place"]
+	var laying: String = main._files_today(where)
+	if where.begins_with("floor") and main.NewFloor.on:
+		# (the visit's number thrown now: the floor he will come to is the one that is fetched)
+		plan["seed"] = main.visit_next if main.visit_next >= 0 else randi() & 0x7fffffff
+		laying = main.NewFloor.choose(where, laying, plan["seed"], PortalRun.laying(main))
+	var dir: String = main.TOWN_DIR if where == "town" else "res://assets/" + laying
+	_jobs = [_make_map.bind(dir)]
+	var home: bool = main.is_home(where)
+	_jobs.append(_make_place.bind(where, laying, dir))
+	if home:
+		_jobs.append(_make_town.bind(where))
+	else:
+		_jobs.append(_make_folk.bind(dir, main.MONSTER_DIR))
+	for p in listed(where, laying, str(main.hero.cls)):
+		_jobs.append(p)
+
+
+## The pictures, sounds and scripts of a place, by the list; a hero's own there.
+static var _list = null
+static func listed(where: String, laying: String, cls: String) -> Array:
+	if _list == null:
+		_list = JSON.parse_string(FileAccess.get_file_as_string(LIST)) if FileAccess.file_exists(LIST) else {}
+	var out: Array = []
+	for k in [where, cls + (" town" if not where.begins_with("floor") else " level")]:
+		for p in _list.get(k, []):
+			# (a laying's own may be packed, or be another's: packed.gd)
+			var its := str(p).replace("{laying}", laying)
+			out.append(preload("res://scripts/packed.gd").pic_path(its) if its != str(p) else Ink.path(its))
+	return out
+
+
+static func _make_map(dir: String) -> void:
+	_put("map " + dir, preload("res://scripts/floor_map.gd").new(dir + "/layout.json"))
+
+
+## A place painted anew: its files' heads, the pictures all of it is cut from, the ground he comes to.
+static func _make_place(where: String, laying: String, dir: String) -> void:
+	var Solid = load("res://scripts/solid_place.gd")
+	var Whole = load("res://scripts/prison_whole.gd")
+	var from := ""
+	if where in ["town", "camp", "rim"]:
+		from = "res://assets/%s_anew/" % where
+	elif Whole.is_on(where):
+		var S = Whole.PLACES.get(where)
+		if S == null:
+			S = load(Whole.Places.SCRIPTS[Whole.Places.number(where)])
+		from = S.HERE
+	if from == "" or not Solid.made(from, laying):
+		return
+	var sh: Array = Solid._open(from + "shared.solid")
+	for k in ["net", "bed", "clouds", "far", "near"]:
+		if sh[0].get(k) is Dictionary and sh[0][k].has("at"):
+			_put(Solid.name_of(from + "shared.solid", sh[0][k]["at"]), Solid._numbers(from + "shared.solid", sh[1], sh[0][k]["at"]))
+	_put("head " + from + "shared.solid", sh)
+	var path := from + laying + ".solid"
+	var own: Array = Solid._open(path)
+	for k in ["sheet", "floor"]:
+		_put(Solid.name_of(path, own[0][k]["at"]), Solid._numbers(path, own[1], own[0][k]["at"]))
+	# (and all he will see of its ground from where he comes in; a town's from its light)
+	_lock.lock()
+	var map = _store.get("map " + dir)
+	_lock.unlock()
+	if map != null and where.begins_with("floor"):
+		var see := Rect2(Iso.to_screen(map.start.x, map.start.y) - Vector2(700, 380), Vector2(1400, 760)).grow(300.0)
+		for b in own[0]["blocks"]:
+			if Rect2(Vector2(b[0], b[1]), Vector2(Solid.BLOCK, Solid.BLOCK)).intersects(see):
+				_put(Solid.name_of(path, [b[2], b[3]]), Solid._numbers(path, own[1], [b[2], b[3]]))
+	_put("head " + path, own)
+
+
+static func _make_town(where: String) -> void:
+	var name: String = {"town": "hall", "camp": "camp", "rim": "rim"}[where]
+	var P = load("res://scripts/portal.gd")
+	if P.PORTAL and P.made(name):
+		_put("portal " + name, P.unpack(name))
+	_put("grounds res://assets/%s_anew/" % where, load("res://scripts/grounds.gd").read("res://assets/%s_anew/" % where))
+	var F = load("res://scripts/town_folk.gd")
+	if F.made("res://assets/%s_anew/" % where):
+		_put("folk res://assets/%s_anew/" % where, F.new("res://assets/%s_anew/" % where))
+
+
+## Who is on that floor, and the long lists of the figures they are drawn with.
+static func _make_folk(dir: String, figures_dir: String) -> void:
+	var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
+	_put("who " + dir, mdata.duplicate(true))
+	load("res://scripts/monsters.gd").draw_up(mdata, dir + "/monsters.json", figures_dir)
+
+
+## Everything fetched is let go of: another card is dealt, or he is there.
+func forget() -> void:
+	plan = {}
+	_jobs = []
+	_held = []
+	_lock.lock()
+	_store = {}
+	_lock.unlock()
+
+
+## He goes in: what is being made is waited for, the light turning; what has not been begun is made as it is needed. The visit's number is the one it was
+## fetched for.
+func _ready_for() -> void:
+	_jobs = []
+	while _task >= 0 or _asked != "":
+		_work()
+		await get_tree().process_frame
+	if int(plan.get("seed", -1)) >= 0 and main.visit_next < 0:
+		main.visit_next = plan["seed"]
 
 
 # --- the light ---
@@ -174,7 +402,8 @@ func _ready() -> void:
 	_layer.add_child(_rect)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_fetch(dt)
 	if _lit < 0.0:
 		return
 	var s := Time.get_ticks_msec() / 1000.0 - _lit
@@ -199,8 +428,19 @@ func _glass(at: Vector2) -> Vector2:
 	return main.get_viewport().get_canvas_transform() * at
 
 
-func _set_mid(at: Vector2) -> float:
-	var mid := _glass(at)
+func _frame(what: String) -> void:
+	var t0 := Time.get_ticks_usec()
+	await get_tree().process_frame
+	if watch:
+		told.append([(Time.get_ticks_usec() - t0) / 1000.0, what])
+
+
+var _mid := Vector2.ZERO
+## (`from`, `k`: so far from there to here)
+func _set_mid(at: Vector2, from := Vector2.ZERO, k := 1.0) -> float:
+	var mid := _glass(at) if at.is_finite() else _rect.size / 2.0
+	mid = from.lerp(mid, k)
+	_mid = mid
 	_mat.set_shader_parameter("size", _rect.size)
 	_mat.set_shader_parameter("each", _each())
 	_mat.set_shader_parameter("mid", mid)
@@ -220,24 +460,51 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 	_hold(true)
 	# (a frame to be seen whole before any work is begun)
 	await get_tree().process_frame
+	await _ready_for()
 	_since = Time.get_ticks_usec()
 	cut = true
 	await lay.call()
 	await breath("the last of it")
+	# (a boss who is seen waiting at his work from the first step on: what his scene has to look for there, boss_cines/)
+	if main._monsters != null and is_instance_valid(main._monsters) and not main.is_home(main.place):
+		for m in main._monsters.list:
+			if is_instance_valid(m) and m.boss and not m.dead:
+				var BossCine = load("res://scripts/boss_cine.gd")
+				var sc = BossCine.file_of(BossCine.kind_of(m)) if BossCine.BOSS_INTROS else null
+				if sc != null and sc.has_method("reckon_ahead"):
+					await aside(sc.reckon_ahead.bind(m))
 	cut = false
 	# (seen for the first time under the light: what the picture card has never drawn is made ready there)
 	if is_instance_valid(main._place):
 		main._place.visible = true
+	await _frame("first seen")
+	# (it begins to go again one part after another, each a frame to itself, for the first step is everyone's longest: the screen's own things, the place,
+	# he himself, the monsters)
+	var last: Array = [main._place.get_children().filter(func(c): return c != main.hero.get_parent() and c != main._monsters), [main.hero.get_parent()], [main._monsters]]
+	var was_so: Array = []
+	for L in last:
+		for c in L:
+			if c != null and is_instance_valid(c):
+				was_so.append([c, c.process_mode])
+				c.process_mode = Node.PROCESS_MODE_DISABLED
 	_hold(false)
-	for i in 2:
-		await get_tree().process_frame
+	await _frame("the screen's first step")
+	for L in last:
+		for w in was_so:
+			if is_instance_valid(w[0]) and w[0] in L:
+				w[0].process_mode = w[1]
+		await _frame("a first step")
+	# (its middle goes over to the light he comes out of while there is still nothing else to be seen)
+	var was_mid := _mid
 	far = _set_mid(out.call())
 	_mat.set_shader_parameter("reach", far)
 	await _run(BACK, func(k: float) -> void:
-		_set_mid(out.call())
+		_set_mid(out.call(), was_mid, smoothstep(0.0, 0.45, k))
 		_mat.set_shader_parameter("reach", far * (1.0 - k) * (1.0 - k)))
 	_layer.visible = false
 	_lit = -1.0
+	forget()
+	_stood = 0.0
 	going = false
 
 

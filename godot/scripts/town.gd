@@ -380,7 +380,7 @@ func _one_of_the_folk(kind: String, at: Vector2) -> void:
 func _folk_anew() -> void:
 	if anew == null or not TownFolk.made(anew.home):
 		return
-	folk = await Ahead.aside(func(): return TownFolk.new(anew.home))
+	folk = await Ahead.ready("folk " + anew.home, func(): return TownFolk.new(anew.home))
 	folk.place = anew
 	folk.town = self
 	folk.main = main

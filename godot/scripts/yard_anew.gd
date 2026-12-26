@@ -234,7 +234,7 @@ func _banks() -> Image:
 
 func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	await super(place, back, sh)
-	_clouds = _banks()
+	_clouds = await Ahead.aside(_banks)
 	_clouds_tex = ImageTexture.create_from_image(_clouds)
 	cloudy = 0.72
 

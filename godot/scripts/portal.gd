@@ -292,7 +292,7 @@ func lay(T, name: String) -> void:
 	hero = T.hero
 	main = T.main
 	sfx = T.sfx
-	_unpacked = await Ahead.aside(unpack.bind(name))
+	_unpacked = await Ahead.ready("portal " + name, unpack.bind(name))
 	_head = _unpacked["head"]
 	_shared = _unpacked["shared"]
 	at = Vector3(_head["at"][0], _head["at"][1], _head["at"][2])

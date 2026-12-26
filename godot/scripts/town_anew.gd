@@ -90,7 +90,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	# (no long shadows: the ring's light comes from all round him; the game's own small one is under him)
 	_cast.visible = false
 	_lift = head["more"].get("lift", [])
-	grounds = Grounds.laid(self, place, home)
+	grounds = Grounds.laid(self, place, home, await Ahead.ready("grounds " + home, Grounds.read.bind(home)))
+	await Ahead.breath("what lies round it")
 	_live_node = Node2D.new()
 	_live_node.z_index = 2
 	_live_node.draw.connect(_draw_live)

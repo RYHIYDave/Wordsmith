@@ -355,9 +355,8 @@ static func _figure_of(figure: String, drawn: String, info: Dictionary, figures_
 	return anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))
 
 
-## Everyone the floor's file lays, dressed as this floor has him: [he, the figure he is drawn with]; the figures themselves, in `_figures`; the foremen laid apart.
-func _who_and_what(data: Dictionary, path: String, foremen: Array) -> Array:
-	var info: Dictionary = _info
+## Everyone the floor's file lays, dressed as this floor has him: [he, the figure he is drawn with]; the figures themselves, in `figures`; the foremen laid apart.
+static func _who_and_what(data: Dictionary, path: String, foremen: Array, info: Dictionary, figures: Dictionary, figures_dir: String) -> Array:
 	var out: Array = []
 	for m0 in data["monsters"]:
 		if QuarryCarvers.his_own(m0, path):
@@ -394,10 +393,19 @@ func _who_and_what(data: Dictionary, path: String, foremen: Array) -> Array:
 		if drawn != figure and not info.has(drawn) and info.has(figure):
 			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
-		if not _figures.has(figure):
-			_figures[figure] = _figure_of(figure, drawn, info, _figures_dir)
+		if not figures.has(figure):
+			figures[figure] = Ahead.have("figure %s %s" % [figure, drawn], _figure_of.bind(figure, drawn, info, figures_dir))
+			figures[figure].set_meta(&"drawn", drawn)
 		out.append([m, drawn])
 	return out
+
+
+## (NO WAITING: the figures of a floor he has yet to come to, made ahead: portal_ahead.gd. `data`: its file, for this alone)
+static func draw_up(data: Dictionary, path: String, figures_dir: String) -> void:
+	var figures := {}
+	_who_and_what(data, path, [], JSON.parse_string(FileAccess.get_file_as_string(figures_dir + "/lists.json")), figures, figures_dir)
+	for f in figures:
+		Ahead._put("figure %s %s" % [f, figures[f].get_meta(&"drawn")], figures[f])
 
 
 ## `held`: THE FLOOR'S PAY HELD (loot.gd PAY_HELD), its factor on every monster laid from the file but its boss (1.0: as the file has it).
@@ -414,7 +422,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 	# (FLOOR 6 LONGER: the Foreman himself, laid apart once the rest are: act1/quarry_carvers.gd his_own, lay_foreman)
 	var foremen: Array = []
 	# (first who they are and what they are drawn with, its long lists read; then themselves. NO WAITING, portal_ahead.gd: the first of it aside)
-	var who: Array = await Ahead.aside(_who_and_what.bind(data, path, foremen))
+	var who: Array = await Ahead.aside(_who_and_what.bind(data, path, foremen, _info, _figures, figures_dir))
 	for w in who:
 		var m: Dictionary = w[0]
 		var figure: String = m["figure"]
@@ -448,7 +456,7 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			boss_recs.append({"m": m.duplicate(true), "def": data["defs"][m["kind"]], "figure": figure, "drawn": drawn})
 		stands.add_child(mon)
 		list.append(mon)
-		await Ahead.breath("a monster")
+		await Ahead.breath(figure)
 	for m0 in foremen:
 		QuarryCarvers.lay_foreman(self, m0, (data["monsters"] as Array).filter(func(b): return str(b.get("carvers", "")) == "bed"), held)
 	_flow.resize(map.w * map.h)
