@@ -63,9 +63,11 @@ func comes(s: Dictionary) -> void:
 	var room_ := -INF
 	for k in 14:
 		var q: Vector2 = out + Vector2.from_angle(TAU * randf()) * (2.6 * sqrt(randf())) if k > 0 else out
+		if k > 0 and mgr.hero != null and q.distance_to(mgr.hero.world) < 3.4:
+			continue
 		if k > 0 and not (mgr.clear(q.x, q.y, 0.35) and mgr.sees(out, q) and _floor_between(out, q)):
 			continue
-		var near := 2.2
+		var near := 2.2 if mgr.hero == null or q.distance_to(mgr.hero.world) >= 3.4 else -1.0
 		for o in others:
 			near = minf(near, o.distance_to(q))
 		if near > room_ + 0.05:
@@ -137,7 +139,35 @@ func _own(hero, t: float, dist: float, on: Vector2) -> bool:
 		_reel -= t
 		vel = Vector2.ZERO
 		return true
-	return false
+	return _keeps_out(hero, dist, on)
+
+
+## (at most five of them near him, horde.gd LARGE) Not let in, it goes round him outside, its front up, till one of those falls.
+func _keeps_out(hero, dist: float, on: Vector2) -> bool:
+	if not hero.alive or runs > 0.0 or horde.holds or not lead.is_empty() or holds_off > 0.0 or horde.lets_near(self):
+		return false
+	var edge: float = float(horde.LARGE["crawler"]["within"]) + 0.7
+	if dist > edge + 1.3:
+		return false
+	if not seat.is_empty():
+		seat["by"] = null
+		seat = {}
+	var push: Vector2 = horde.push(self)
+	var way := Vector2(-on.y, on.x) * goes_round * 0.45 + on * clampf((dist - edge - 0.4) * 1.4, -1.0, 0.6)
+	if not _floor_between(world, world + way.normalized() * 0.8):
+		goes_round = -goes_round
+		way = -on * 0.7 if dist < edge else Vector2.ZERO
+	vel = way * speed * slow() + push * 3.0
+	if vel.length() > speed * 1.2:
+		vel = vel.normalized() * speed * 1.2
+	if vel.length() > 0.4:
+		face = vel.normalized() if dist > edge else (on if vel.dot(on) > -0.3 else vel.normalized())
+		_set_list("walk")
+	else:
+		vel = Vector2.ZERO
+		face = on
+		_set_list("idle")
+	return true
 
 
 func _comes_down(hero, dist: float, on: Vector2) -> void:

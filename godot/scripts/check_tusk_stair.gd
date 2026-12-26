@@ -113,6 +113,8 @@ func _watched(cls: String, n: int) -> void:
 	var seen := [0]
 	var empty := [0.0]
 	var part_: String = M._arg("part")
+	# (centipedes of the crowd within three tiles of him, frame by frame: how often how many)
+	var close := {}
 	var told := {}
 	print("FILM begins %d" % Engine.get_frames_drawn())
 	var watch := func() -> void:
@@ -139,6 +141,8 @@ func _watched(cls: String, n: int) -> void:
 			o["fell"] += 1
 		elif h.alive:
 			o["down"] = false
+		var c3: int = L.list.filter(func(m): return is_instance_valid(m) and m.rabble and not m.dead and m.kind == "crawler" and m.state != "rise" and m.world.distance_to(h.world) < 3.0).size()
+		close[c3] = int(close.get(c3, 0)) + 1
 		var left := 0
 		for m in L.list:
 			if is_instance_valid(m) and not m.dead and IN.has_point(m.world) and m.kind != "warchief":
@@ -198,6 +202,7 @@ func _watched(cls: String, n: int) -> void:
 		wrong += int(t["wrong"])
 	print("STAIR %s seed %s level %d: %d of %d monkeys dead, still alive %s; longest out of reach %.1f s; down after %s s; hops %d, the longest %.2f; throws %d; frames where he could not stand %d %s; %.0f s in all, monsters left %d" % [cls, M._arg("seed"), n, T.size() - alive.size(), T.size(), alive, worst, came, hops, hop,
 		int(L.used.get("jungle_throw", 0)), wrong, o["wrong"], over.clock - over.t0, L.list.filter(func(m): return is_instance_valid(m) and not m.dead and IN.has_point(m.world) and m.kind != "warchief").size()])
+	print("STAIR centipedes within three tiles, frames: %s" % [close])
 	if L.horde != null:
 		print("STAIR crowd: %d born, %d felled, %d blows that left one of them standing, with a bar" % [int(L.horde.seen["born"]), int(L.horde.seen["felled"]), int(L.horde.seen["held"])])
 	var sum := 0.0

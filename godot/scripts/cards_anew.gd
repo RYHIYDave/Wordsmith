@@ -55,13 +55,10 @@ func lay() -> Dictionary:
 	var th := S.THUMB
 	var foot := H - maxf(10.0, float(ins["b"]) * 2.0) - th
 	var ids: Array = C.K["order"]
-	# (two rows on a phone, three on a tablet)
-	var rows := 2 if W > H * 1.5 else 3
-	if ids.size() <= 6:
-		rows = 2
-	elif ids.size() > 12:
-		rows = 3
-	var across := ceili(ids.size() / float(rows))
+	# (those who live by the same in one column: heroes/mixes.gd; six columns, or three where six would be narrower than the names)
+	var seats: Dictionary = C.Mixes.seats(C.K, ids, ids.size() > 6 and x1 - x0 - 252.0 >= 6 * 116.0)
+	var rows: int = seats["rows"]
+	var across: int = seats["across"]
 	var side := clampf(roundf((x1 - x0) * 0.285), 260.0, 420.0)
 	# (a tile no narrower than the longest name)
 	side = maxf(240.0, minf(side, x1 - x0 - 12.0 - across * 138.0))
@@ -71,7 +68,8 @@ func lay() -> Dictionary:
 	var high := minf(floorf((foot - 10.0 - y0 - (rows - 1) * gap) / rows), 250.0)
 	var cards: Array = []
 	for i in ids.size():
-		cards.append(_gp(Rect2(x0 + (i % across) * pitch, y0 + floorf(float(i) / across) * (high + gap), pitch - 4.0, high)))
+		var q: Vector2i = seats["at"][ids[i]]
+		cards.append(_gp(Rect2(x0 + q.x * pitch, y0 + q.y * (high + gap), pitch - 4.0, high)))
 	var right := Rect2(x0 + across * pitch + 8.0, 0, 0, foot)
 	right.size.x = x1 - right.position.x
 	# the foot: BACK at the left; from the right CONFIRM, START OVER, RESTORE, the MODE; between them what one should know
@@ -141,7 +139,28 @@ func step(L: Dictionary) -> void:
 
 
 func _ground(r: Rect2) -> float:
-	return minf(minf(roundf(r.size.y * 0.77), r.size.y - 118.0), 560.0)
+	# (three lines of words fit between his feet and the foot: `blurb`)
+	return minf(minf(roundf(r.size.y * 0.77), r.size.y - 138.0), 560.0)
+
+
+## The line of the hero `c` under him, whole over the buttons at the foot: {lines, n (their size), step, y (the first one's top), end (the last
+## one's foot)}. Were there ever more of it than fits, it comes up nearer his feet, and only what would lie on him
+## is written smaller. (26 Dec 2026, his words: “Their description is hidden behind the confirm button”: the third line lay under it.)
+const CLEAR := 12.0
+func blurb(L: Dictionary, c: String) -> Dictionary:
+	var r: Rect2 = L["right"]
+	var words := str(C.K["classes"][c]["blurb"])
+	var g := _ground(r)
+	var out := {}
+	for n in [S.LINE, S.LOW]:
+		var step_ := 27.0 if n == S.LINE else 19.0
+		var lines: Array = S.wrap_even(words, r.size.x, n)
+		var high: float = (lines.size() - 1) * step_ + 7.0 * n
+		var y := minf(g + 58.0, r.end.y - CLEAR - high)
+		out = {"lines": lines, "n": n, "step": step_, "y": y, "end": y + high}
+		if y >= g + 24.0:
+			break
+	return out
 
 
 func back_of(ci: CanvasItem, L: Dictionary) -> void:
@@ -165,7 +184,7 @@ func back_of(ci: CanvasItem, L: Dictionary) -> void:
 
 
 func _color(c: String) -> Color:
-	return Color(C.K["attrColor"][C.K["classes"][c]["primary"]]).lerp(Color.WHITE, 0.12)
+	return C.Mixes.color(C.K, c).lerp(Color.WHITE, 0.12)
 
 
 ## What he is to the player, over his head: [the words, their colour], none for one of the free ones.
@@ -195,7 +214,7 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 		var r := Rect2(card.position * 2.0, card.size * 2.0)
 		var w := window(card, c)
 		var name_ := str(C.K["classes"][c]["name"]).to_upper()
-		S.text(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, S.CYAN if C.chosen == c else _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), "c")
+		S.text(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), "c")
 		var tag := _tag(c)
 		if not tag.is_empty():
 			S.cut(ci, Rect2(w.position, Vector2(S.width(tag[0], S.LOW) + 14.0, 24)), S.INK, 4.0)
@@ -214,11 +233,11 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 		var nm := str(cl["name"]).to_upper()
 		var n := S.fit(nm, side.size.x, [S.BIG, S.HEAD, 4, S.LINE])
 		S.text(ci, Vector2(mid, 24), nm, _color(ch), n, "c", true)
-		var y := _ground(side) + 58.0
-		var lines := S.wrap_even(str(cl["blurb"]), side.size.x)
-		for l in lines:
-			S.text(ci, Vector2(mid, y), l, S.TEXT, S.LINE, "c", true)
-			y += 27.0
+		var B := blurb(L, ch)
+		var y: float = B["y"]
+		for l in B["lines"]:
+			S.text(ci, Vector2(mid, y), l, S.TEXT, B["n"], "c", true)
+			y += float(B["step"])
 	_foot(ci, L, ch)
 
 

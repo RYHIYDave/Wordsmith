@@ -17,7 +17,7 @@
 extends "res://scripts/act1/act1.gd"
 
 ## THE GIANT CENTIPEDE (the owner's yes, 26 Dec 2026; src/art/jungle_centipede.ts, its moves src/art/troll_way_clips.ts, baked by tools/troll_way_beasts_bake.ts centipede into assets/junglefolk/),
-## one look on every floor, painted truly from four sides; what it shares with those of a crowd: junglefolk/centipede_look.gd. Its life, its harm, its pace and the round of its blows are what they were:
+## one creature on every floor, blue and yellow here on the mountain, painted truly from four sides; what it shares with those of a crowd: junglefolk/centipede_look.gd. Its life, its harm, its pace and the round of its blows are what they were:
 ##   ITS BITE (`attack`, 1.33 s): up, higher, a moment's stillness (the warning), and at 0.53 s all of it down, its pincers into the ground; there they stick, and it tears them out by 1.0 s: the
 ##     opening. (Its round of 1.9 s as before; the swipe's place, reach and harm; it no longer skitters back.)
 ##   THE HOLD (`leap`): it crouches, springs with its whole length onto the ring, its legs shut round him, and goes backward with him; its feet go as far as the floor does (HAUL).
@@ -82,6 +82,8 @@ static func retreat_share(u: float, r: float = 0.25) -> float:
 ## (keep: `hid` 1 while it waits under the lip, 2 as it climbs up; `wait` before it climbs; `ix`, `iy` the way in from the
 ## drop; `grab` 1 while it holds the hero, the way it drags him (`gx`, `gy`) and where it grabbed him (`ox`, `oy`))
 func spawned(m) -> void:
+	# (no two of a pack at one pace: six of a hundred about the kind's own)
+	m.speed *= lerpf(0.94, 1.06, _own(m, 0.31))
 	a1 = {"hid": 0, "wait": 0.0, "ix": 0.0, "iy": 0.0, "grab": 0, "gx": 0.0, "gy": 0.0, "ox": 0.0, "oy": 0.0, "stay": 0}
 	var lip := _lip_for(m)
 	if lip.is_empty():
@@ -285,13 +287,18 @@ func top(m) -> float:
 	return Look.top(m)
 
 
-## Its pictures by its rules, but its running, turned by the way it has gone, and its standing, begun by each at a moment of its own.
+## (a share, 0 to 1, that is its own: far from its neighbours' in the pack)
+static func _own(m, salt := 0.0) -> float:
+	return fposmod(m.own_seed * 7.31 + m.id * 0.618 + salt, 1.0)
+
+
+## Its pictures by its rules, but its running, turned by the way it has gone; its running and its standing begun by each at a picture of its own.
 func _show(m) -> void:
 	super._show(m)
 	if m._list == "walk":
-		m._anim_t = gt * float(GAIT["pace"]) / Look.ROUND * Look.STEPS / Look.FPS
+		m._anim_t = (gt * float(GAIT["pace"]) / Look.ROUND + _own(m)) * Look.STEPS / Look.FPS
 	elif m._list == "idle":
-		m._anim_t = gt + fposmod(m.own_seed * 7.31 + m.id * 0.618, 1.0) * 64.0 / Look.FPS
+		m._anim_t = gt + _own(m) * 64.0 / Look.FPS
 
 
 ## (one waiting under the lip is not seen) Struck from behind it falls on its face, stunned it hangs there thrown back; dead, on its left side or its right, a soft shade under it.

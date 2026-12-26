@@ -1,6 +1,6 @@
 # Her dead court, ready to join (26 December 2026)
 
-Branch `art/necro-dead-court`, the code at **2f93b531b**, on top of the join `4cf598bb69` (its newest; nothing to merge but this).
+Branch `art/necro-dead-court`, the code at **6a341c97d** (2f93b531b with one mend: necromancer_new_dead.gd), on top of the join `4cf598bb69` (its newest; nothing to merge but this).
 
 **What it is.** Every one of her dead is the old knight with the sword; the giant stays as her talent (`ncgiant`). Claws, spear and guard rest: painted (`src/art/necro_dead_court*.ts`), their 120 sheets out of `assets/necro_new` and out of the bake's list. To take them in again: bake them by name (`tools/necro_new_b_bake.sh <dir> claws spear guard`) and name them in `KINDS`, `necromancer_new_dead.gd`.
 
