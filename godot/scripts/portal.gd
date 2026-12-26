@@ -479,7 +479,6 @@ func begin(p: Dictionary) -> void:
 	if warped:
 		_to = _from - STONES - 1.0
 	_end_great()
-	_drops.clear()
 	_hold(false)
 	_say("pt_go")
 
@@ -1232,7 +1231,6 @@ func _fly(dt: float) -> void:
 
 func _draw_live() -> void:
 	_draw_smoke()
-	_draw_drops()
 	for b in _bits:
 		var u: float = (_clock - float(b["born"])) / float(b["lives"])
 		var q: Vector2 = (b["p"] - Vector2(0, b["z"])).round()
@@ -1419,14 +1417,14 @@ const OUT := Vector2(0.0, 0.3)
 const HOMES := {
 	"warrior": [{"d": 0.12, "l": "struck_b", "a": 0.95, "b": 1.0}, {"d": 0.5, "l": "struck_b", "a": 0.45, "b": 0.7, "wheel": true, "do": "draws"}],
 	"ranger": [{"d": 0.30, "l": "struck_b", "a": 0.4, "b": 0.5, "r": [-60, -250], "p": [0.0, 0.62], "fly": true}, {"d": 0.22, "l": "roll", "a": 0.0, "b": 0.2, "r": [-250, -360], "c": 16, "p": [0.62, 1.0], "fly": true},
-		{"d": 0.42, "l": "roll", "a": 0.0, "b": 0.3, "r": [0, -360], "c": 13, "slide": true, "do": "down"}, {"d": 0.40, "l": "roll", "a": 0.4, "b": 1.0}, {"d": 0.34, "l": "stand", "a": 0.0, "b": 0.1, "do": "arrow"}, {"d": 0.42, "l": "struck_b", "a": 0.1, "b": 1.0}],
+		{"d": 0.42, "l": "roll", "a": 0.0, "b": 0.3, "r": [0, -360], "c": 13, "slide": true, "do": "down"}, {"d": 0.40, "l": "roll", "a": 0.4, "b": 1.0}, {"d": 0.34, "l": "stand", "a": 0.0, "b": 0.1}, {"d": 0.42, "l": "struck_b", "a": 0.1, "b": 1.0}],
 	"mage": [{"d": 0.46, "l": "struck_b", "a": 0.3, "b": 0.6, "r": [-20, -180], "c": 34, "p": [0.0, 1.0], "z": [50, 40], "up": 30.0}, {"d": 0.42, "l": "struck_b", "a": 0.6, "b": 0.6, "r": [-180, -180], "c": 34, "z": [40, 38], "do": "stops"},
 		{"d": 0.34, "l": "struck_f", "a": 0.4, "b": 0.9, "r": [-180, -360], "c": 34, "z": [38, 30]}, {"d": 0.42, "l": "stand", "a": 0.0, "b": 0.1, "z": [30, 0]}, {"d": 0.2, "l": "stand", "a": 0.1, "b": 0.14, "do": "steps"}],
 	"warlock": [{"d": 0.52, "l": "struck_b", "a": 0.3, "b": 0.5, "r": [-30, -350], "p": [0.0, 1.0], "fly": true}, {"d": 0.42, "l": "fall", "a": 0.80, "b": 0.86, "do": "down"}, {"d": 0.26, "l": "fall", "a": 0.4, "b": 0.2}, {"d": 0.34, "l": "light", "a": 0.0, "b": 0.1},
 		{"d": 0.5, "l": "light", "a": 0.1, "b": 0.7, "do": "alight"}],
 	"brawler": [{"d": 0.52, "l": "struck_f", "a": 0.22, "b": 0.42, "r": [-40, -360], "p": [0.0, 1.0], "fly": true}, {"d": 0.36, "l": "fall", "a": 0.86, "b": 0.93, "do": "fist"}, {"d": 0.24, "l": "fall", "a": 0.4, "b": 0.2},
 		{"d": 0.7, "l": "struck_f", "a": 0.2, "b": 0.42, "wheel": true, "do": "shout"}],
-	"tinkerer": [{"d": 0.52, "l": "struck_f", "a": 0.25, "b": 0.5, "r": [30, 385], "p": [0.0, 1.0], "fly": true}, {"d": 0.50, "l": "fall", "a": 0.27, "b": 0.34, "do": "cog"}, {"d": 0.42, "l": "fall", "a": 0.56, "b": 0.62, "do": "bonk"}, {"d": 0.34, "l": "fall", "a": 0.26, "b": 0.0}],
+	"tinkerer": [{"d": 0.52, "l": "struck_f", "a": 0.25, "b": 0.5, "r": [30, 385], "p": [0.0, 1.0], "fly": true}, {"d": 0.50, "l": "fall", "a": 0.27, "b": 0.34, "do": "down"}, {"d": 0.42, "l": "fall", "a": 0.56, "b": 0.62}, {"d": 0.34, "l": "fall", "a": 0.26, "b": 0.0}],
 	"assassin": [{"d": 0.36, "l": "roll", "a": 0.12, "b": 0.5, "r": [-40, -300], "c": 18, "p": [0.0, 0.66], "fly": true}, {"d": 0.62, "gone": true, "l": "stand", "a": 0.0, "b": 0.0, "do": "smoke"}, {"d": 1.05, "l": "stand2", "a": 0.12, "b": 0.72, "do": "there"}],
 	"cannoneer": [{"d": 0.52, "l": "roll", "a": 0.22, "b": 0.5, "r": [-20, -330], "c": 26, "p": [0.0, 1.0], "fly": true}, {"d": 0.36, "l": "fall", "a": 0.20, "b": 0.3, "do": "down"}, {"d": 0.30, "l": "fall", "a": 0.42, "b": 0.36, "do": "goes_off", "p": [1.0, 0.82]},
 		{"d": 0.46, "l": "struck_b", "a": 0.45, "b": 1.0, "p": [0.82, 0.82]}],
@@ -1578,7 +1576,7 @@ func _does(what: String) -> void:
 	var f := Iso.to_screen(_flyer_at.x, _flyer_at.y) if _own.is_empty() else _throw_foot(1.0)
 	var here := Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y)
 	match what:
-		"down", "fist", "cog":
+		"down", "fist":
 			if hero.has_method("kick"):
 				hero.kick(4.0)
 			if _own.is_empty():
@@ -1588,13 +1586,6 @@ func _does(what: String) -> void:
 				_bit(f + Vector2(cos(a) * 9.0, sin(a) * 4.0), 1.0, Vector2(cos(a) * _r(70, 130), sin(a) * _r(34, 62)), _r(16, 74), _r(0.35, 0.65), STONE[randi() % 3], Vector2(3, 3) if i % 3 else Vector2(4, 3), "stone")
 			if what == "fist":
 				game("slam", -9.0, 1.25)
-			if what == "cog":
-				# (one of her own cogs comes down after her, straight on to her head)
-				_drops.append({"what": "cog", "at": here + Vector2(1, 0), "z": 190.0, "to": 34.0, "t": -0.02, "d": 0.5, "then": Vector2(46, 14)})
-		"bonk":
-			game("anvil", -10.0, 1.5)
-		"arrow":
-			_drops.append({"what": "arrow", "at": here + Vector2(15, 7), "z": 210.0, "to": 0.0, "t": 0.0, "d": 0.32, "stays": 1.6})
 		"stops":
 			game("warp", -9.0, 1.3)
 			for i in 22:
@@ -1633,42 +1624,6 @@ func _does(what: String) -> void:
 			game("gl_salute", -6.0, 1.0)
 		"twirls":
 			game("ss_reload", -6.0, 1.0)
-
-
-## What comes down after someone: a cog, an arrow. {what, at (its foot on the floor), z from, to, t, d; then: which way it hops off; stays: how long it sticks}
-var _drops: Array = []
-const COG := [".....oo.....", "..o.oSSo.o..", ".oSoSwSSoSo.", "..oSwSSSSo..", ".oSSS..SSso.", "oSSS....Sssd", "oSSs....sssd", ".oSSs..sssd.", "..oSsssssd..", ".oSdsssddsd.", "..d.dssd.d..", ".....dd....."]
-const COG_INK := {"o": Color("#3c4468"), "s": Color("#8a94b8"), "S": Color("#c0c8dc"), "w": Color("#ffffff"), "d": Color("#2a2c4c")}
-func _draw_drops() -> void:
-	for q in _drops.duplicate():
-		q["t"] += get_process_delta_time()
-		var u: float = clampf(float(q["t"]) / float(q["d"]), 0.0, 1.0)
-		var z := lerpf(q["z"], q["to"], u * u)
-		var p: Vector2 = q["at"]
-		if q["what"] == "arrow":
-			if u >= 1.0 and not q.get("stuck", false):
-				q["stuck"] = true
-				game("arrowLand", -5.0, 1.0)
-			var since: float = float(q["t"]) - float(q["d"])
-			if since > float(q["stays"]):
-				_drops.erase(q)
-				continue
-			# (its point in a joint of the flags; it shivers)
-			var lean := 0.16 + (0.22 * exp(-since * 7.0) * sin(since * 46.0) if since > 0.0 else 0.0)
-			var top := p - Vector2(0, z) + Vector2(sin(lean), -cos(lean)) * 27.0
-			_live.draw_line((p - Vector2(0, z)).round(), top.round(), Color("#2c1c2c"), 3.0)
-			_live.draw_line((p - Vector2(0, z)).round(), top.round(), Color("#d8b078"), 1.0)
-			for i in 4:
-				var f := (p - Vector2(0, z)).lerp(top, 0.74 + i * 0.08).round()
-				_live.draw_rect(Rect2(f - Vector2(3 - (i % 2), 0), Vector2(6 - 2 * (i % 2), 1)), Color("#4cd8c0") if i % 2 else Color("#d8fff4"))
-		else:
-			if u >= 1.0:
-				# (it hops off her head and rolls away)
-				var v: Vector2 = q["then"]
-				_bit(p, float(q["to"]) + 4.0, v, 90.0, 0.9, COG_INK["s"], Vector2(5, 5), "stone")
-				_drops.erase(q)
-				continue
-			_shape(COG, (p - Vector2(0, z)).round(), COG_INK)
 
 
 var _puffs: Array = []
