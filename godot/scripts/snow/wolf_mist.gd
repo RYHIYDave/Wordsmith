@@ -263,6 +263,12 @@ func _process(dt: float) -> void:
 	for q in _stones:
 		if holds == null or not holds.over(q[0], 10.0):
 			part(q[0], q[1], 1.0)
+	# (and round the pieces of the fall: one sees them go into the ice)
+	if lake.ice != null and is_instance_valid(lake.ice):
+		for b in lake.ice.blocks:
+			if is_instance_valid(b) and b.stands():
+				part(b.world, 1.25, 1.0)
+				part(b.world + Vector2(0.6, 0.6), 1.0, 1.0)
 	for b in banks:
 		b.step(dt)
 		b.lay(t)

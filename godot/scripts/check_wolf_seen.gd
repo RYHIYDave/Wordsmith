@@ -354,6 +354,10 @@ func _as_it_was(W, second: bool) -> void:
 		if is_instance_valid(b):
 			b.queue_free()
 	W.ice.blocks.clear()
+	for f in W.ice.feet:
+		if is_instance_valid(f):
+			f.queue_free()
+	W.ice.feet.clear()
 	W._shut()
 	W._let_go(boss, h)
 	W.ground.let_go()

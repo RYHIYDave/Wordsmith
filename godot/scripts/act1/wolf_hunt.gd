@@ -1447,21 +1447,19 @@ func _up(m, _was: float, hero) -> void:
 		to("cry")
 
 
-## THE EYE GOES BACK AND UP: he on the plates, the fall and the moon over him, and the hero, all in one picture.
+## THE EYE GOES BACK AND UP: he on the plates, the fall and the moon over him, and the lake round the hero, all in one picture. And there it stays while the ice comes down: it breaks off up there
+## and strikes down here before an eye that does not move (an eye that goes down with it makes it hang in the air).
 func _look_up(hero, k: float) -> void:
 	var p := Iso.to_screen(ground.rock.x, ground.rock.y)
 	var see: Vector2 = hero.get_viewport_rect().size
-	var box := Rect2(p - Vector2(270, 412), Vector2(540, 454)).merge(Rect2(hero.position - Vector2(60, 80), Vector2(120, 112)))
-	hero.look_zoom_want = lerpf(1.0, clampf(minf(see.x / box.size.x, see.y / box.size.y), 0.66, 1.2), k)
+	var box := Rect2(p - Vector2(270, 412), Vector2(540, 454)).merge(Rect2(hero.position - Vector2(60, 80), Vector2(120, 180)))
+	hero.look_zoom_want = lerpf(1.0, clampf(minf(see.x / box.size.x, see.y / box.size.y), 0.64, 1.2), k)
 	hero.look_pace = 3.0
 	hero.look_want = (box.get_center() - hero.position + Vector2(0, 24)) * k
 
 
 func _cry(m, was: float, hero) -> void:
-	if pt < float(CRY["breaks"]) + 0.5:
-		_look_up(hero, 1.0)
-	else:
-		_look_at_ice(hero)
+	_look_up(hero, 1.0)
 	if crossed(was, pt, CRY["from"]):
 		hear(m, "howl")
 		if ice != null:
@@ -1568,8 +1566,12 @@ func _behind_ice(p: Vector2, f: Vector2) -> float:
 
 func _down(m, was: float, hero) -> void:
 	_bounds(m)
-	_look_at_ice(hero)
 	var b: Array = _hops[_hop + 1]
+	# (the last leap brings him down to the hero: there one looks now)
+	if b[2] == null:
+		_look_at_ice(hero)
+	else:
+		_look_up(hero, 1.0)
 	if crossed(was, pt, BOUND["down"]):
 		if b[2] != null:
 			# (it gives under him, and holds)

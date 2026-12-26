@@ -4,8 +4,10 @@
 ##   WHAT HE THROWS UP (`kick_up`, `burst`): chips of ice and torn tongues of powder, low, along the way he goes, gone in half a second; rags of mist as he bursts out of a bank.
 ##   A CRACK is a dark slit, broad where the blow fell, a hair at its end, one lip of it lit: painted (src/art/wolf_cracks.ts; cracks.png), and let run along its own length (CRACK).
 ##   HIS HOWL BREAKS THE FALL (`fall_cracks`, `fall_breaks`): cracks burst out of it behind his muzzle and run between the pieces that will come; they tear loose one after another, and the rock behind is bare
-##     (assets/wolf_lake/broken.png). EACH PIECE (`Block`; ice.png) is as large as a cart: its shadow on the lake grows, stands still half a second, and it is there; the ice splits in a
-##     star; and there it stands for ten to fifteen seconds: nobody walks through it, no shot goes through it. Then it falls in; or he goes through it.
+##     (assets/wolf_lake/broken.png). EACH PIECE (`Block`; ice.png) is as large as a cart: it breaks off, tips out and drops, faster and faster; its shadow gathers on the lake, stands still half a
+##     second, and it goes INTO the ice, too deep, and comes up again. What it does to the lake (`Foot`; foot.png): dark water wells up round it, the lake's own ice is pushed up in plates, its long
+##     shade falls to the lower right, cracks run out from under it. There it stands for ten to fifteen seconds: nobody walks through it, no shot goes through it. Then it falls in; or he goes
+##     through it; and its hole stays, with its plates and its rim.
 ##   THE WIND IS SEEN ONLY IN WHAT IT CARRIES: some grains of snow, and here and there a low skirt of drift that runs over the bare ice.
 extends Node2D
 
@@ -37,10 +39,73 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }"""
 
+## A PIECE: its own ink; what of it is under the water is not seen, by how far it hangs over the place where it stands (`lift`, dots; below 0 it is in deeper).
+const PIECE := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+uniform vec3 shade = vec3(0.0);
+uniform float lift = 0.0;
+varying vec2 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 q = texture(TEXTURE, UV).rg;
+	int d = int(q.r * 255.0 + 0.5) - 1;
+	if (d < 0 || floor(q.g * 255.0 + 0.5) - 128.0 + lift < 0.0) discard;
+	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
+	if (shade.z > 0.0) {
+		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
+		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
+	}
+	COLOR = vec4(c, COLOR.a);
+}"""
+## WHAT IT HAS DONE TO THE LAKE: each dot of it has its moment.
+const FOOT := """shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+uniform vec3 shade = vec3(0.0);
+uniform float run = 1.0;
+varying vec2 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 q = texture(TEXTURE, UV).rg;
+	int d = int(q.r * 255.0 + 0.5) - 1;
+	if (d < 0 || q.g > run) discard;
+	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
+	if (shade.z > 0.0) {
+		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
+		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
+	}
+	COLOR = vec4(c, 1.0);
+}"""
+## What makes the ice darker there: its long shade, soaked snow (src/art/wolf_ice_foot.ts FAR, NEAR, SOAKED, BOTH). `cast`: is there anything left that throws a shade.
+const DARKER := """shader_type canvas_item;
+render_mode unshaded, blend_mul;
+uniform float run = 1.0;
+uniform bool cast = true;
+void fragment() {
+	vec2 q = texture(TEXTURE, UV).rg;
+	int k = int(q.r * 255.0 + 0.5) - 1;
+	if (k < 0 || q.g > run || (!cast && k < 2)) discard;
+	COLOR = vec4(k == 2 || !cast ? vec3(0.72, 0.76, 0.87) : k == 0 ? vec3(0.60, 0.64, 0.79) : vec3(0.46, 0.50, 0.66), 1.0);
+}"""
+static var _shaders := {}
+
+
+static func shader_of(code: String) -> Shader:
+	if not _shaders.has(code):
+		_shaders[code] = Shader.new()
+		_shaders[code].code = code
+	return _shaders[code]
+
+
 var lake
 var mgr
 var hero
 var sheet: Texture2D
+var feet_pic: Texture2D
+## What the pieces have done to the lake (`Foot`), the oldest first; so many of them stay.
+var feet: Array = []
+const FEET := 11
 ## The cracks (red which ink, green how far along the crack a dot is, blue which pieces of the fall it goes with, two of them), and what lets them run and closes them.
 var cracks: Texture2D
 var crack_run: Shader
@@ -62,6 +127,7 @@ func lay_on(lake_, mgr_) -> void:
 	mgr = mgr_
 	hero = mgr.hero
 	sheet = load(DIR + "ice.png")
+	feet_pic = load(DIR + "foot.png")
 	cracks = load(DIR + "cracks.png")
 	crack_run = Shader.new()
 	crack_run.code = CRACK
@@ -336,10 +402,12 @@ class Swipe extends Node2D:
 
 # --- what flies ---
 
-## `n` chips and as many tongues of powder from `p`, along `way` (world); `high` over the floor there; `big`: so many slabs of ice as long as a hand, turning over as they go.
-func kick_up(p: Vector2, way: Vector2, n: int, power: float, snow: bool, high := 0.0, big := 0) -> void:
+## `n` chips and as many tongues of powder from `p`, along `way` (world); `high` over the floor there; `big`: so many slabs of ice as long as a hand, turning over as they go; `water`: it is the
+## lake's dark water that is thrown up there.
+func kick_up(p: Vector2, way: Vector2, n: int, power: float, snow: bool, high := 0.0, big := 0, water := false) -> void:
 	var k := Kick.new()
 	k.ice = self
+	k.water = water
 	k.begin(way, n, power, snow, big)
 	k.position = Iso.to_screen(p.x, p.y).round()
 	k.over = high
@@ -353,6 +421,7 @@ class Kick extends Node2D:
 	var tongues: Array = []
 	var slabs: Array = []
 	var snow := true
+	var water := false
 	## (so high over the floor on which its place is)
 	var over := 0.0
 	const LONG := 0.55
@@ -391,7 +460,7 @@ class Kick extends Node2D:
 		draw_set_transform(Vector2(0, -over))
 		var I = ice.get_script()
 		var L = ice.lake
-		var C: Array = [I.tone(L, "snow", 7), I.tone(L, "snow", 6), I.tone(L, "snow", 4)] if snow else [I.tone(L, "fall", 9), I.tone(L, "fall", 7), I.tone(L, "fall", 5)]
+		var C: Array = [I.tone(L, "snow", 7), I.tone(L, "snow", 6), I.tone(L, "snow", 4)] if snow else [I.tone(L, "fall", 5), I.tone(L, "fall", 3), I.tone(L, "ice", 1)] if water else [I.tone(L, "fall", 9), I.tone(L, "fall", 7), I.tone(L, "fall", 5)]
 		# (tongues of powder, torn from the ice at their root as they go: pointed, their upper edge lit)
 		for q in tongues:
 			var u := (t - float(q[4])) / 0.34
@@ -659,7 +728,7 @@ func _spot(him) -> Vector2:
 		var d := s - me
 		if d.y > -10.0 and absf(d.x) < 120.0 or d.y > 78.0:
 			continue
-		var v := -0.10 * p.distance_to(lake.middle) - 0.25 * absf(d.length() - 175.0) / 60.0
+		var v := -0.10 * p.distance_to(lake.middle) - 0.25 * absf(d.length() - 175.0) / 60.0 - _on_a_hole(p)
 		var shut := false
 		for b in blocks:
 			if is_instance_valid(b) and b.state != "goes":
@@ -693,7 +762,7 @@ func _step(him, steps: Array) -> Vector2:
 		var d := s - me
 		if first and (absf(s.x - up.x) < 112.0 or s.y < up.y + 24.0) or d.y > -10.0 and absf(d.x) < 120.0 or d.y > 78.0:
 			continue
-		var v := minf(nearer, 3.6) - 0.5 * absf(p.distance_to(a) - 4.6) - maxf(0.0, 4.0 - far)
+		var v := minf(nearer, 3.6) - 0.5 * absf(p.distance_to(a) - 4.6) - maxf(0.0, 4.0 - far) - _on_a_hole(p)
 		if (s.x - up.x) * other < 0.0 and absf(s.x - up.x) > 40.0:
 			v += 1.2 if first else 3.0
 		var shut := false
@@ -706,6 +775,15 @@ func _step(him, steps: Array) -> Vector2:
 			worth = v
 			best = p
 	return best
+
+
+## (what has struck there before: 0 it is whole ice, up to 1.5)
+func _on_a_hole(p: Vector2) -> float:
+	var most := 0.0
+	for f in feet:
+		if is_instance_valid(f):
+			most = maxf(most, 1.5 * clampf((3.2 - f.world.distance_to(p)) / 1.6, 0.0, 1.0))
+	return most
 
 
 ## How high over its foot the top of a piece is on which he comes down: the middle one of its columns' upper ends, a hand to either side of its own middle.
@@ -726,15 +804,10 @@ func top_of(kind: int) -> float:
 var _tops := {}
 
 
-## Where a piece hung: the foot of its outline on the fall, on the picture.
+## Where a piece hung: where on the fall the middle of its foot was, on the picture.
 func hung(kind: int) -> Vector2:
-	var lo := -INF
-	var x := 0.0
-	var P: Array = lake.land["chunks"][kind]
-	for q in P:
-		lo = maxf(lo, float(q[1]))
-		x += float(q[0]) / P.size()
-	return lake.mid + Vector2(x, lo)
+	var c: Array = lake.land["ice"][kind]
+	return lake.mid + Vector2(float(c[9]), float(c[10]))
 
 
 ## Which of `kinds` hung nearest over `p`, on the same side of him who stands before the fall.
@@ -776,7 +849,8 @@ func block_at(p: Vector2, r: float):
 	return null
 
 
-## ONE PIECE OF THE FALL. Torn loose, over the lake in an arc, its shadow before it; there it stands.
+## ONE PIECE OF THE FALL. It breaks off: it tips out and slips, and drops, down and down, faster and faster, its shadow gathering where it will strike. It goes INTO the lake, too deep, comes up
+## again, rocks, and stands (`Foot`: what it does to the ice).
 class Block extends Node2D:
 	var ice
 	var kind := 0
@@ -793,14 +867,23 @@ class Block extends Node2D:
 	var stays := 12.0
 	var pic: Sprite2D
 	var shade: Shade
+	var foot = null
 	var from := Vector2.ZERO
+	var _near: Sprite2D
+	var _lean := 0.0
 	var _tile := -1
 	var _was := [0, 0]
 	var _shook := 0.0
+	var _deep := 0.0
+	var _sank := 9.0
+	var _by := 0.0
+	## (what crumbles off it as it goes: [where on the picture, how old, how large, how fast down, how fast aside])
+	var _crumbs: Array = []
+	var _owed := 0.0
 	const COMES := 1.2
 	const STILL := 0.5
-	const PAST_HIM := 132.0
-	var _by := 0.0
+	## (so long it tears loose; from then on it falls)
+	const TEARS := 0.26
 
 	func _ready() -> void:
 		var c: Array = ice.lake.land["ice"][kind]
@@ -810,17 +893,25 @@ class Block extends Node2D:
 		pic.region_enabled = true
 		pic.region_rect = Rect2(c[0], c[1], c[2], c[3])
 		pic.offset = Vector2(-c[4], -c[5])
-		pic.material = ice.lake.mat
-		# (as it comes off it is behind him who stands before the fall; it goes over his head, and is before him from there on)
+		var ink := ShaderMaterial.new()
+		ink.shader = ice.get_script().shader_of(PIECE)
+		ink.set_shader_parameter("tones", ice.lake.tones)
+		ink.set_shader_parameter("lift", 255.0)
+		pic.material = ink
+		# (as it comes off it is behind him who stands before the fall, till it is lower than his feet)
 		ice.add_child(pic)
 		top = ice.top_of(kind)
 		stays = randf_range(10.5, 14.5)
 		from = ice.hung(kind)
+		_lean = deg_to_rad(float(c[7]))
 		shade = Shade.new()
 		shade.ice = ice
 		ice.add_child(shade)
 		z_index = 3
 		_place(0.0)
+		# (splinters burst out of the crack all round it)
+		for i in 26:
+			_crumbs.append([from + Vector2(randf_range(-0.5, 0.5) * float(c[2]) * 0.6, -randf() * float(c[5]) * 0.9), randf_range(-0.08, 0.0), randi_range(2, 5), randf_range(-60.0, 30.0), randf_range(-70.0, 70.0)])
 
 	func stands() -> bool:
 		return state == "stands"
@@ -829,11 +920,14 @@ class Block extends Node2D:
 	func stands_in(secs: float) -> bool:
 		return state == "stands" or state == "comes" and t > COMES - secs
 
-	## Does its picture cover the point `p` of the picture (its own outline, not the box round it)?
+	## Does its picture cover the point `p` of the picture (its own outline over the water, not the box round it)?
 	func covers(p: Vector2) -> bool:
 		var c: Array = ice.lake.land["ice"][kind]
 		var q := p - position + Vector2(float(c[4]), float(c[5]))
-		return q.x >= 0.0 and q.y >= 0.0 and q.x < float(c[2]) and q.y < float(c[3]) and ice.dots().get_pixel(int(c[0]) + int(q.x), int(c[1]) + int(q.y)).r > 0.002
+		if q.x < 0.0 or q.y < 0.0 or q.x >= float(c[2]) or q.y >= float(c[3]):
+			return false
+		var d: Color = ice.dots().get_pixel(int(c[0]) + int(q.x), int(c[1]) + int(q.y))
+		return d.r > 0.002 and d.g > 0.5
 
 	## (is more than half of the hero behind it)
 	var hero_behind := false
@@ -862,26 +956,38 @@ class Block extends Node2D:
 				on += 1 if covers(m.position + f * k - Vector2(0, y + fight.lift_alive(m))) else 0
 		return on >= most
 
-	func _place(u: float) -> void:
+	## Where it is `s` seconds after it began to tear loose. On the picture it only ever goes down, faster and faster: nothing about it slides or hangs.
+	func _place(s: float) -> void:
 		var to := Iso.to_screen(world.x, world.y)
 		position = to.round()
-		# (it leans out, and comes: over the lake in one arc, faster and faster down)
-		var p := from.lerp(to, u)
-		# (past him who stands before the fall, on the side on which it will lie: to that side it goes while it is still over his head, and it comes in only when it is lower than his feet)
 		var he: Vector2 = Iso.to_screen(fight.ground.rock.x, fight.ground.rock.y)
 		if _by == 0.0:
-			_by = 1.0 if (to.x - he.x if absf(to.x - he.x) > 40.0 else from.x - he.x) >= 0.0 else -1.0
-		var off := _by * (p.x - he.x)
-		if off < PAST_HIM:
-			p.x = he.x + _by * lerpf(off, PAST_HIM, smoothstep(0.0, 0.40, u) * (1.0 - smoothstep(0.66, 1.0, u)))
-		var high := (240.0 * u + 60.0 * sin(PI * minf(1.0, u * 2.2))) * (1.0 - u * u) if u < 1.0 else 0.0
-		if pic.get_parent() == ice and (u >= 0.6 or p.y > he.y + 4.0):
+			_by = 1.0 if (to.x - from.x if absf(to.x - from.x) > 20.0 else from.x - he.x) >= 0.0 else -1.0
+		# (up there it stood upright; there it will lean: that is in its picture)
+		var p := from
+		var turned := -_lean
+		if s < TEARS:
+			var k := pow(s / TEARS, 2.0)
+			p += Vector2(_by * 5.0, 9.0) * k
+			turned += _by * 0.13 * k
+		else:
+			var k := minf(1.0, (s - TEARS) / (COMES - TEARS))
+			var off := from + Vector2(_by * 5.0, 9.0)
+			p = Vector2(lerpf(off.x, to.x, 1.0 - pow(1.0 - k, 1.4)), lerpf(off.y, to.y, 0.14 * k + 0.86 * k * k))
+			turned = lerpf(-_lean + _by * 0.13, 0.0, smoothstep(0.0, 1.0, k)) + _by * 0.17 * sin(PI * k)
+		if pic.get_parent() == ice and p.y > he.y + 4.0:
 			ice.remove_child(pic)
 			add_child(pic)
-		pic.position = (p - Vector2(0, high)).round() if pic.get_parent() == ice else (p - to - Vector2(0, high)).round()
+		pic.position = p.round() if pic.get_parent() == ice else (p - to).round()
+		pic.rotation = turned
+		pic.material.set_shader_parameter("lift", maxf(0.0, to.y - p.y) if s >= COMES - 0.10 else 255.0)
+		_at = p
+
+	var _at := Vector2.ZERO
 
 	func _process(dt: float) -> void:
 		t += dt
+		pic.material.set_shader_parameter("shade", ice.lake.shade)
 		match state:
 			"comes":
 				var hero = ice.hero
@@ -889,9 +995,9 @@ class Block extends Node2D:
 					var p: Vector2 = world.move_toward(hero.world, dt * 7.0)
 					if ice.mgr.clear(p.x, p.y, 0.3, false) and not ice.block_near(p, 1.5, self):
 						world = p
-				var u := clampf(t / COMES, 0.0, 1.0)
-				_place(u)
+				_place(minf(t, COMES))
 				shade.at(Iso.to_screen(world.x, world.y).round(), clampf(t / (COMES - STILL), 0.0, 1.0), clampf((t - COMES + STILL) / STILL, 0.0, 1.0))
+				_crumbles(dt)
 				# (it tears loose; the cracks run, quicker and quicker, and end as it strikes: heard of the two that are meant for him)
 				if at_him and t >= COMES - 0.5 and t - dt < COMES - 0.5:
 					ice.lake.sound("wolfn_tears")
@@ -901,33 +1007,67 @@ class Block extends Node2D:
 				# (whoever is behind it, the wolf or the hero, is not to be lost there: it thins)
 				pic.modulate.a = move_toward(pic.modulate.a, 0.34 if _hides() else 1.0, dt * 4.0)
 				_shook = maxf(0.0, _shook - dt)
-				pic.position = Vector2(roundf(2.0 * sin(t * 70.0)) if _shook > 0.0 else 0.0, 0)
+				# (it is deeper in than it will be, comes up, goes down, less and less: as heavy as it is)
+				_sank += dt
+				var in_ := roundf(_deep * exp(-6.5 * _sank) * cos(13.0 * _sank))
+				pic.position = Vector2(roundf(2.0 * sin(t * 70.0)) if _shook > 0.0 else 0.0, in_)
+				pic.material.set_shader_parameter("lift", -in_)
+				if not _crumbs.is_empty():
+					_crumbles(dt)
 				if t > stays:
 					_falls_in()
 			"goes":
 				if t > 0.9:
 					queue_free()
 
+	## What comes off it hangs behind it and falls slower.
+	func _crumbles(dt: float) -> void:
+		if state == "comes" and t > TEARS:
+			_owed += dt * 46.0
+			while _owed >= 1.0:
+				_owed -= 1.0
+				_crumbs.append([_at + Vector2(randf_range(-34.0, 34.0), -randf_range(30.0, top + 20.0)), 0.0, randi_range(1, 4), 60.0 + 160.0 * t, randf_range(-24.0, 24.0)])
+		for i in range(_crumbs.size() - 1, -1, -1):
+			var q: Array = _crumbs[i]
+			q[1] = float(q[1]) + dt
+			if float(q[1]) > 0.0:
+				q[3] = float(q[3]) + 420.0 * dt
+				q[0] += Vector2(float(q[4]), float(q[3])) * dt
+			if float(q[1]) > 0.42:
+				_crumbs.remove_at(i)
+		queue_redraw()
+
+	func _draw() -> void:
+		var I = ice.get_script()
+		var C := [I.tone(ice.lake, "snow", 7), I.tone(ice.lake, "fall", 8), I.tone(ice.lake, "fall", 5)]
+		for q in _crumbs:
+			if float(q[1]) <= 0.0:
+				continue
+			var r: int = q[2] if float(q[1]) < 0.28 else maxi(1, int(q[2]) - 2)
+			var p := ((q[0] as Vector2) - position).round()
+			draw_rect(Rect2(p, Vector2(r, r + (2 if state == "comes" else 0))), C[int(q[2]) % 3])
+
 	func _strikes() -> void:
 		state = "stands"
 		t = 0.0
 		z_index = 0
 		shade.queue_free()
+		pic.rotation = 0.0
+		pic.position = Vector2.ZERO
+		_deep = 9.0
+		_sank = 0.0
 		var hero = ice.hero
 		if heard:
 			ice.lake.sound("wolfn_strikes")
 		hero.kick(9.0 if hero.world.distance_to(world) < 6.0 else 5.0)
-		# (the lake splits under it)
-		var s := Cracks.new()
-		s.ice = ice
-		s.n = (ice._last_star + 1 + randi() % (STARS - 1)) % STARS
-		ice._last_star = s.n
-		s.position = position.round()
-		ice.add_child(s)
+		# (the lake gives: its hole, its plates, the water, the cracks from under it; the plates before it go over its foot)
+		foot = ice.breaks_in(kind, world, stays)
+		_near = foot.part("near")
+		add_child(_near)
 		var on: bool = ice.lake.snowy(world)
-		for i in 5:
-			var w := Vector2.from_angle(i * TAU / 5.0 + 0.4)
-			ice.kick_up(world + w * 0.7, w, 7, 1.25, on and i % 2 == 0)
+		for i in 7:
+			var w := Vector2.from_angle(i * TAU / 7.0 + 0.4)
+			ice.kick_up(world + w * 0.9, w, 6, 1.35, on and i % 3 == 0, 0.0, 2 if i % 2 == 0 else 0, i % 3 > 0)
 		if is_instance_valid(m) and hero.alive and not hero.untouched() and hero.world.distance_to(world) < 1.05:
 			fight._blow(m, hero, 0.8, "howl")
 			fight._count("ice", 1)
@@ -964,15 +1104,19 @@ class Block extends Node2D:
 		if is_instance_valid(pic) and pic.get_parent() != self:
 			pic.queue_free()
 
-	## He comes down on it, on his way: it gives, and holds.
+	## He comes down on it, on his way: it goes in deeper under him, and holds.
 	func trodden() -> void:
-		_shook = 0.18
+		_shook = 0.10
+		_deep = 6.0
+		_sank = 0.0
 		stays = maxf(stays, t + 3.0)
 		ice.kick_up(world + Vector2(0.15, 0.15), m.face, 7, 0.7, false, top)
 
 	## His shoulder against it: it holds, and chips fly.
 	func shaken() -> void:
 		_shook = 0.35
+		_deep = 4.0
+		_sank = 0.0
 		stays = minf(stays, t + 3.0)
 
 	## He goes through it.
@@ -989,12 +1133,16 @@ class Block extends Node2D:
 			ice.quiet_since = 0.0
 			ice.lake.sound("wolfn_falls_in")
 
-	## Broken along its own cracks: the pieces of its picture, flung the way it was struck; or it only falls in on itself.
+	## Broken along its own cracks: the pieces of its picture, flung the way it was struck; or it only falls in on itself. Its hole stays.
 	func _breaks(way: Vector2, power: float) -> void:
 		state = "goes"
 		t = 0.0
 		_bar(false)
 		pic.visible = false
+		if is_instance_valid(_near):
+			_near.queue_free()
+		if is_instance_valid(foot):
+			foot.is_left()
 		var s := Shards.new()
 		s.ice = ice
 		s.begin(ice.lake.land["ice"][kind], way, power)
@@ -1004,19 +1152,131 @@ class Block extends Node2D:
 			ice.kick_up(world + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)), Iso.to_world(way) if way != Vector2.ZERO else Vector2.from_angle(i * 2.4), 9, 0.7 + 0.7 * power, false)
 
 
-## The shadow of what comes, on the lake: torn at its edge, growing; then it stands still.
+## Where a piece strikes: what it does to the lake there. (Another's old hole under it is no more.)
+func breaks_in(kind: int, p: Vector2, stays: float):
+	for i in range(feet.size() - 1, -1, -1):
+		if not is_instance_valid(feet[i]):
+			feet.remove_at(i)
+		elif feet[i].left and feet[i].world.distance_to(p) < 1.3:
+			feet[i].queue_free()
+			feet.remove_at(i)
+	var f := Foot.new()
+	f.ice = self
+	f.kind = kind
+	f.world = p
+	f.position = Iso.to_screen(p.x, p.y).round()
+	# (the lake splits from under it: another way each time)
+	var s := Cracks.new()
+	s.ice = self
+	s.n = (_last_star + 1 + randi() % (STARS - 1)) % STARS
+	s.runs = 0.2
+	s.stays = maxf(9.0, stays + 3.0)
+	_last_star = s.n
+	f.star = s
+	add_child(f)
+	feet.append(f)
+	# (the oldest of too many freezes over)
+	if feet.size() > FEET:
+		feet[0].closes = maxf(feet[0].closes, 0.0)
+	return f
+
+
+## WHAT A PIECE HAS DONE TO THE LAKE IT STANDS IN (foot.png), flat on the ice: its long shade and the soaked snow; the cracks from under it; the hole, dark water welling up in it and running out,
+## plates of the lake's ice pushed up out of it. When the piece is gone, broken ice lies in the hole; and so it stays.
+class Foot extends Node2D:
+	var ice
+	var kind := 0
+	var world := Vector2.ZERO
+	var star
+	var t := 0.0
+	var left := false
+	## (from 0 on: it freezes over)
+	var closes := -1.0
+	var _parts := {}
+	# (as it strikes there is the hole already, and the water in it)
+	var _far := 0.86
+	const RUNS := 0.6
+	const OVER := 7.0
+
+	func _ready() -> void:
+		for k in ["shade", "", "flat", "gone", "near"]:
+			if k == "":
+				add_child(star)
+				continue
+			_parts[k] = part(k)
+			_parts[k].visible = k in ["shade", "flat"]
+			add_child(_parts[k])
+		_run(1.0 - pow(_far, 1.7))
+
+	## One of its parts, to be laid where its place is.
+	func part(k: String) -> Sprite2D:
+		var I = ice.get_script()
+		var c: Array = ice.lake.land["foot"][kind][k]
+		var n := Sprite2D.new()
+		n.texture = ice.feet_pic
+		n.centered = false
+		n.region_enabled = true
+		n.region_rect = Rect2(c[0], c[1], c[2], c[3])
+		n.offset = Vector2(-c[4], -c[5])
+		var q := ShaderMaterial.new()
+		q.shader = I.shader_of(DARKER if k == "shade" else FOOT)
+		if k != "shade":
+			q.set_shader_parameter("tones", ice.lake.tones)
+		q.set_shader_parameter("run", 0.0)
+		n.material = q
+		_mats.append(q)
+		return n
+
+	var _mats: Array = []
+
+	func _run(u: float) -> void:
+		for q in _mats:
+			q.set_shader_parameter("run", u)
+
+	func _process(dt: float) -> void:
+		t += dt
+		for q in _mats:
+			q.set_shader_parameter("shade", ice.lake.shade)
+		if closes >= 0.0:
+			closes += dt
+			_run(1.0 - closes / OVER)
+			if closes > OVER:
+				ice.feet.erase(self)
+				queue_free()
+		elif _far > 0.0:
+			_far = maxf(0.0, _far - dt / RUNS)
+			_run(1.0 - pow(_far, 1.7))
+
+	## The piece is gone.
+	func is_left() -> void:
+		left = true
+		_parts["gone"].visible = true
+		_parts["near"].visible = true
+		_parts["shade"].material.set_shader_parameter("cast", false)
+
+
+## The shadow of what comes, on the lake: far off it is wide and thin, in torn scraps; they draw together where it will strike, darker and darker; then it stands still.
 class Shade extends Node2D:
 	var ice
 	var k := 0.0
 	var still := 0.0
 	var _pts: Array = []
+	## (its scraps: [which way it lies, how far off, where it ends, how long, its outline])
+	var _scraps: Array = []
 
 	## (the lake gives under what comes: cracks that open in it from the middle outward, each its own way: [its points, how far along each lies])
 	var _arms: Array = []
 
 	func _init() -> void:
+		var way_ := randf() * TAU
 		for i in 26:
-			_pts.append(1.0 + (0.16 if i % 2 else -0.10) * randf_range(0.4, 1.5))
+			_pts.append(1.0 + 0.08 * sin(i * 0.9 + way_) + randf_range(-0.07, 0.07))
+		for i in 11:
+			var a := i * 2.39996
+			var out := []
+			for j in 12:
+				out.append(randf_range(0.65, 1.2))
+			_scraps.append([Vector2(cos(a), sin(a) * 0.5), randf_range(74.0, 128.0), randf_range(4.0, 34.0), randf_range(24.0, 44.0), out])
 		# (they do not all meet in one middle, and they fork: ice, not a star)
 		for i in 3:
 			var p := Vector2(randf_range(-46, -30), randf_range(-12, 12)).rotated(0.0) if i < 2 else Vector2(randf_range(-10, 14), -24)
@@ -1037,6 +1297,10 @@ class Shade extends Node2D:
 					_arms.append([fork, false])
 			_arms.append([arm, true])
 
+	func _torn(pts: PackedVector2Array, c: Color) -> void:
+		if not Geometry2D.triangulate_polygon(pts).is_empty():
+			draw_colored_polygon(pts, c)
+
 	func at(p: Vector2, k_: float, still_: float) -> void:
 		position = p
 		k = k_
@@ -1044,16 +1308,26 @@ class Shade extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		for q in [[1.0, 0.42], [0.72, 0.42]]:
+		var near := smoothstep(0.0, 1.0, k)
+		for q in _scraps:
+			var c := (q[0] as Vector2) * lerpf(q[1], q[2], near)
 			var pts := PackedVector2Array()
-			var r: float = (14.0 + 44.0 * smoothstep(0.0, 1.0, k)) * float(q[0])
-			for i in _pts.size():
-				var a := i * TAU / _pts.size()
-				pts.append(Vector2(cos(a) * r, sin(a) * r * 0.5) * float(_pts[(i * 3) % _pts.size()] if q[0] < 1.0 else _pts[i]))
-			for i in pts.size():
-				pts[i] = pts[i].round()
-			if not Geometry2D.triangulate_polygon(pts).is_empty():
-				draw_colored_polygon(pts, Color(0.05, 0.07, 0.20, float(q[1]) * (0.55 + 0.45 * k)))
+			for e in 12:
+				var a := e * TAU / 12.0
+				# (long and flat, as all that lies on the lake; pointed at both its ends)
+				pts.append((c + Vector2(cos(a) * float(q[3]) * lerpf(0.55, 1.0, near), signf(sin(a)) * pow(absf(sin(a)), 1.5) * float(q[3]) * 0.30) * float(q[4][e])).round())
+			_torn(pts, Color(0.05, 0.07, 0.20, lerpf(0.10, 0.22, near)))
+		# (and its heart, under it)
+		for q in [[1.0, 0.34], [0.70, 0.40]]:
+			var pts := PackedVector2Array()
+			var r: float = 56.0 * smoothstep(0.15, 1.0, k) * float(q[0])
+			if r < 6.0:
+				continue
+			for e in _pts.size():
+				var a := e * TAU / _pts.size()
+				# (flat, and drawn out to both its ends, as whatever lies on this lake)
+				pts.append((Vector2(cos(a) * r * 1.12, signf(sin(a)) * pow(absf(sin(a)), 1.35) * r * 0.46) * float(_pts[(e + 9) % _pts.size()] if q[0] < 1.0 else _pts[e])).round())
+			_torn(pts, Color(0.05, 0.07, 0.20, float(q[1]) * (0.35 + 0.4 * k + 0.55 * still)))
 		# (deep in the cracks it burns: pink, and gold at the very last)
 		if k > 0.25:
 			var I = ice.get_script()
