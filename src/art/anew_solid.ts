@@ -98,7 +98,7 @@ export class Solid7 {
   readonly stuffs: Stuff[] = [];
   readonly glows: Glow[] = [];
   /** NO BLACK SEAM (the owner, 26 December 2026: “Nothing should have those black cartoony outlines.”): where two forms meet and light and shade part them already, nothing is laid; where they are nearly
-   *  as light, the farther one takes the deep tone of its own stuff along the edge, never near black. Off: a line of ink, as the painters had it. (art/ranger_calm.ts, art/mage_calm.ts) */
+   *  as light, the farther one takes the deep tone of its own stuff along the edge, never near black; and so does his border. Off: a line of ink, as the painters had it. (art/ranger_calm.ts, art/mage_calm.ts) */
   deepSeams = false;
   /** THE FLESHMANCER ADDED: the glow is fire, not the friend's cyan: these seven tones by a plane's own, and it lights a plane two tones up near, one further off. */
   fire: readonly RGB[] | null = null;
@@ -227,7 +227,7 @@ const LIT = norm([-0.6, 0.42, 0.68] as V3);
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const DARK = hex('#120f2c');
 /** Of the seams that are no ink (`Solid7.deepSeams`): how dark one may be at the most (of 255), and by how much two forms must differ in lightness to need none. */
-const SEAM_DARK = 38, SEAM_APART = 40, SHADED = 90;
+const SEAM_DARK = 38, SEAM_APART = 40;
 /** The friend's light on a stuff, at each of its tones. */
 const GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2f0', '#e8ffff');
 /** How near to the shadow's edge counts as lit (lengths). */
@@ -627,14 +627,16 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       for (const j of [k - 1, k + 1, k - W, k + W]) if (piece[j] !== piece[k] && stuff[j] >= 0 && stuff[j] < 1000 && zb[j] - zb[k] > (b.stuffs[stuff[k]].seam ?? 0)) apart = Math.min(apart, Math.abs(bright(who[j], seam[j] ? plane[j] : tone[j]) - mine));
       if (apart < SEAM_APART && deep(who[k]) < plane[k]) laid[k] = 1;
     }
-    // (a scrap of a seam is none)
-    const done = new Uint8Array(N);
-    for (const k0 of on) {
-      if (!laid[k0] || done[k0]) continue;
-      const own = [k0];
-      done[k0] = 1;
-      for (let i = 0; i < own.length; i++) for (const d of EIGHT) if (laid[own[i] + d] && !done[own[i] + d]) { done[own[i] + d] = 1; own.push(own[i] + d); }
-      if (own.length < 4) for (const k of own) laid[k] = 0;
+    // (a scrap of a seam is none: one dot, or two of a border no longer than three)
+    for (const [of, least] of [[seam, 4], [laid, 2]] as const) {
+      const done = new Uint8Array(N);
+      for (const k0 of on) {
+        if (!of[k0] || done[k0]) continue;
+        const own = [k0];
+        done[k0] = 1;
+        for (let i = 0; i < own.length; i++) for (const d of EIGHT) if (of[own[i] + d] && !done[own[i] + d]) { done[own[i] + d] = 1; own.push(own[i] + d); }
+        if (own.length < least) for (const k of own) laid[k] = 0;
+      }
     }
     for (const k of on) { tone[k] = laid[k] ? deep(who[k]) : plane[k]; seam[k] = laid[k] ? 2 : 1; }
     // (and no rim of shade falls as far as ink)
@@ -688,10 +690,16 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       if (b.overOwn) piece[k] = -2;
     }
   }
-  // (no black round what lies in shade already: its own deep tone ends it, `deepSeams`)
+  // (NO BLACK ROUND HIM either, `deepSeams`: the deep tone of his own stuff ends him, and the friend's edge lies round that)
   if (b.deepSeams) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const k = y * W + x, j = stuff[k] >= 0 || vd[k * 4 + 3] ? undefined : [k - 1, k - W].find((q) => stuff[q] >= 0 && stuff[q] < 1000 && bright(who[q], tone[q]) < SHADED);
-    if (j !== undefined) { const c = b.stuffs[who[j]].ramp[deep(who[j])]; set(k, c[0], c[1], c[2]); }
+    const k = y * W + x;
+    if (stuff[k] >= 0 || vd[k * 4 + 3]) continue;
+    const j = [k - 1, k - W].find((q) => stuff[q] >= 0);
+    if (j === undefined) continue;
+    if (stuff[j] < 1000) { const c = b.stuffs[who[j]].ramp[deep(who[j])]; set(k, c[0], c[1], c[2]); continue; }
+    // (what is no solid, the string and the arrow on it: its own colour, dark)
+    const c = [(colour[j] >> 16) & 255, (colour[j] >> 8) & 255, colour[j] & 255], f = Math.max(0.24, 42 / Math.max(42, 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]));
+    set(k, Math.round(c[0] * f * 0.8), Math.round(c[1] * f), Math.min(255, Math.round(c[2] * f * 1.25)));
   }
   if (rim) edge(out, rim);
   return { px: out, z: zb, stuff, st, piece, tone, names: b.parts(), ...(b.deepSeams ? { seam } : {}), ...(places ? { places: { ...places, seam } } : {}) };
