@@ -89,6 +89,8 @@ func _aside(m) -> Vector2:
 
 
 func _about(m, dt: float, hero) -> void:
+	if phase == 2:
+		Open.ask()
 	if phase == 2 and _go_to != Vector2.INF:
 		away_for -= dt
 		if on_one():
@@ -178,6 +180,8 @@ func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 		Open.fetch()
 		H = Open.new(fx, hall, m.mgr.map)
 		_cells = []
+		_by = {}
+		_sought = 0
 		great["beat"] = 3.0
 		great["bite"] = 6.0
 		answered = 0.0
@@ -270,6 +274,8 @@ func _comes(m, dt: float, hero) -> void:
 		fx.lamp(c, 330.0, 1.7, Open.ROSE)
 		fx.lamp(c, 170.0, 1.2, Open.GOLD)
 	# --- and beats: the light of it over the whole hall, and before it they grow out to the walls
+	if t > INTO:
+		_seeks()
 	if at.call(FIRST):
 		snd("first")
 		snd("grows")
@@ -348,33 +354,43 @@ func _push(m, hero, r: float, dt: float) -> void:
 
 # --- WHERE THE VESSELS ARE: he swims there, the beat runs there -----------------------------------------------------------------------------------------------------------------------------------------
 
-## The stones beside every vessel, struck as the light passes them.
-func _beside() -> Array:
-	if _cells.is_empty() and H != null:
-		var by := {}
-		for w in 5:
-			var q: Dictionary = H.ways[w]
-			for i in range(1, q["p"].size()):
-				var a: Vector2 = q["p"][i - 1]
-				var b: Vector2 = q["p"][i]
-				if a.distance_to(hall) < Open.HOLE - 0.1:
-					continue
-				var box := Rect2(a, Vector2.ZERO).expand(b).grow(1.35)
-				for x in range(floori(box.position.x * 2.0), ceili(box.end.x * 2.0) + 1):
-					for y in range(floori(box.position.y * 2.0), ceili(box.end.y * 2.0) + 1):
-						var p := Vector2(x + 0.5, y + 0.5) / 2.0
-						var c := Geometry2D.get_closest_point_to_segment(p, a, b)
-						var d := p.distance_to(c)
-						var cell := Vector2i(x, y)
-						if d > 1.25 or by.has(cell) and float(by[cell][0]) <= d or not _stands_there(p):
-							continue
-						by[cell] = [d, lerpf(float(q["k"][i - 1]), float(q["k"][i]), a.distance_to(c) / maxf(0.01, a.distance_to(b)))]
-		for cell in by:
-			var d: float = by[cell][0]
+## The stones beside every vessel, struck as the light passes them. (Found one vessel a picture, while the heart comes: `_seeks`.)
+var _by := {}
+var _sought := 0
+func _seeks() -> void:
+	if H == null or _sought > 5:
+		return
+	if _sought < 5:
+		var q: Dictionary = H.ways[_sought]
+		for i in range(1, q["p"].size()):
+			var a: Vector2 = q["p"][i - 1]
+			var b: Vector2 = q["p"][i]
+			if a.distance_to(hall) < Open.HOLE - 0.1:
+				continue
+			var box := Rect2(a, Vector2.ZERO).expand(b).grow(1.35)
+			for x in range(floori(box.position.x * 2.0), ceili(box.end.x * 2.0) + 1):
+				for y in range(floori(box.position.y * 2.0), ceili(box.end.y * 2.0) + 1):
+					var p := Vector2(x + 0.5, y + 0.5) / 2.0
+					var c := Geometry2D.get_closest_point_to_segment(p, a, b)
+					var d := p.distance_to(c)
+					var cell := Vector2i(x, y)
+					if d > 1.25 or _by.has(cell) and float(_by[cell][0]) <= d or not _stands_there(p):
+						continue
+					_by[cell] = [d, lerpf(float(q["k"][i - 1]), float(q["k"][i]), a.distance_to(c) / maxf(0.01, a.distance_to(b)))]
+	else:
+		for cell in _by:
+			var d: float = _by[cell][0]
 			var luck: float = ArmFx.h1(cell.x * 3.7, cell.y * 9.1)
 			if luck > (0.97 if d < STRIPE + 0.05 else (0.42 if d < STRIPE + 0.2 else 0.12)):
 				continue
-			_cells.append([cell.x, cell.y, clampf(float(by[cell][1]) / 17.0, 0.0, 1.0) * 0.85, clampf(1.2 - 0.5 * d, 0.3, 1.0), BIDS + 0.35 + float(by[cell][1]) / RUNS, Vector2i.ONE])
+			_cells.append([cell.x, cell.y, clampf(float(_by[cell][1]) / 17.0, 0.0, 1.0) * 0.85, clampf(1.2 - 0.5 * d, 0.3, 1.0), BIDS + 0.35 + float(_by[cell][1]) / RUNS, Vector2i.ONE])
+		_by = {}
+	_sought += 1
+
+
+func _beside() -> Array:
+	while H != null and _sought < 6:
+		_seeks()
 	return _cells.map(func(q): return q.duplicate())
 
 
@@ -555,23 +571,34 @@ func _aim_tube(to: Vector2) -> void:
 	bite["to"] = to
 
 
+## (where it will come down is settled so many seconds after it has torn loose)
+const AIMED := 0.42
+## WHERE THE HERO WILL BE in so many seconds: on as he goes; if he is going for him who bids it, no farther than to him.
+func _will_be(m, hero, secs: float) -> Vector2:
+	var on := hv * minf(0.85, secs * 0.8)
+	var to: Vector2 = m.world - hero.world
+	if not under and on.length() > 0.1 and on.angle_to(to) < 0.7 and on.angle_to(to) > -0.7:
+		on = on.limit_length(maxf(0.0, to.length() - 1.2))
+	return hero.world + on
+
+
 func _tube(m, dt: float, hero) -> void:
 	if tube == null:
 		return
 	var t0: float = tube.t
 	var lands: float = tube.falls + Vessel.FALL
 	var c3 := Vector3(0.0, 0.0, Open.MID + 10.0)
-	if t0 < 0.28:
-		_aim_tube(hero.world + hv * 0.35)
+	if t0 < AIMED:
+		_aim_tube(_will_be(m, hero, lands - AIMED))
 	tube.heart_k = 0.62 * clampf(shine, 0.4, 1.5)
 	tube.show_(dt, c3)
 	var t: float = tube.t
 	bite["t"] = t
-	if t0 < 0.28 and t >= 0.28:
-		_warn(_along_line(bite["line"], lands), 0.28, lands, 1.45, 0.7)
+	if t0 < AIMED and t >= AIMED:
+		_warn(_along_line(bite["line"], lands), AIMED, lands, 1.45, 0.7)
 		_warned["t"] = t
-	var run := clampf((t - 0.28) / (0.6 * (lands - 0.28)), 0.0, 1.0)
-	tube.shade_ahead(run, 0.9 * clampf((t - 0.28) / 0.1, 0.0, 1.0) * clampf((lands - t) / 0.05, 0.0, 1.0))
+	var run := clampf((t - AIMED) / (0.6 * (lands - AIMED)), 0.0, 1.0)
+	tube.shade_ahead(run, 0.9 * clampf((t - AIMED) / 0.1, 0.0, 1.0) * clampf((lands - t) / 0.05, 0.0, 1.0))
 	# (what it spurts is a light on the floor under it)
 	if t > 0.35 and t < tube.back:
 		var e: Vector4 = tube._ways[Vessel.N]

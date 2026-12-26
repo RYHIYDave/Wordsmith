@@ -681,9 +681,22 @@ func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tin
 	return s
 
 
+## (what he alone needs is let go when the last of these has left the place)
+static var _alive := 0
+func _enter_tree() -> void:
+	_alive += 1
+
+
+func _exit_tree() -> void:
+	_alive -= 1
+	if _alive <= 0:
+		drop()
+
+
 static func drop() -> void:
 	_own = null
 	_own_tex = null
+	load("res://scripts/flesh_onearm_heart.gd").drop()
 	load("res://scripts/flesh_heart_fx.gd").drop()
 
 

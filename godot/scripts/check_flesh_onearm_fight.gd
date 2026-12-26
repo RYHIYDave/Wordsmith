@@ -62,6 +62,8 @@ func _fight(hands: String) -> Dictionary:
 	_last_answer = -1.0
 	_gaps = {}
 	_ms = {}
+	load("res://scripts/flesh_onearm_rules.gd").TIMED = true
+	load("res://scripts/flesh_onearm_rules.gd").took.clear()
 	_far_t = 0.0
 	_last_spot = Vector2.INF
 	if _film():
@@ -73,6 +75,15 @@ func _fight(hands: String) -> Dictionary:
 	r["far"] = snappedf(_far_t, 0.1)
 	r["moves"] = _counted()
 	r["lost"] = _lost
+	var T: Array = load("res://scripts/flesh_onearm_rules.gd").took
+	if M._arg("tell") != "":
+		var W := T.duplicate()
+		W.sort_custom(func(a, b) -> bool: return a[1] > b[1])
+		print("ONEARM SLOWEST %s" % [W.slice(0, 24).map(func(q): return "act %d %s: %.1f ms" % [q[0], q[2], q[1] / 1000.0])])
+	for k in [1, 2, 3]:
+		var L := T.filter(func(q): return q[0] == k).map(func(q): return q[1] / 1000.0)
+		if not L.is_empty():
+			r["his own ms a picture, act %d" % k] = "%.2f, one of a hundred over %.2f" % [_mean(L), _over(L)]
 	r["ms a picture"] = _ms.keys().map(func(k): return "act %d: %.2f, one of a hundred over %.2f" % [k, _mean(_ms[k]), _over(_ms[k])])
 	return r
 
@@ -117,6 +128,9 @@ func _counted() -> Dictionary:
 		if not out.has(k):
 			out[k] = [0, 0]
 		out[k][1 if hit else 0] += 1
+	# (a leap that finds him is told twice, as a leap and as the slap whose harm it has: what is left are the slaps)
+	if out.has("slap"):
+		out["slap"][1] = ai.log_.filter(func(q): return str(q[1]).begins_with("HIT slap")).size() - ai.log_.filter(func(q): return str(q[1]) == "hit leap").size()
 	return out
 
 
@@ -125,13 +139,19 @@ var _swing := {}
 func _swings_told(ai) -> void:
 	if M._arg("tell") == "":
 		return
-	if ai.act != null and ai.act["id"] in ["swing", "throw", "leap"]:
+	if ai.act != null and ai.act["id"] in ["swing", "throw", "leap", "slap"]:
 		var o: Vector2 = h.world - boss.world
 		var now := [snappedf(o.length(), 0.1), roundi(rad_to_deg(ai.w8.angle_to(o)))]
 		if not is_same(_swing.get("act"), ai.act):
 			_swing = {"act": ai.act, "id": ai.act["id"], "from": now, "late": _half_asleep()}
 		if ai.act["t"] < 0.86:
 			_swing["at"] = now
+			if ai.act.has("aim") and ai.act["aim"] is Vector2 and ai.act["id"] == "slap":
+				# (a slap: how far from where it comes down)
+				_swing["at"] = [snappedf(h.world.distance_to(ai.act["aim"]), 0.1), "from it"]
+				if not _swing.has("then"):
+					_swing["then"] = true
+					_swing["from"] = [snappedf(h.world.distance_to(ai.act["aim"]), 0.1), "from it as it was aimed"]
 	elif not _swing.is_empty():
 		print("ONEARM BLOW %s: he stood %s, then %s; %s %s" % [_swing["id"], _swing["from"], _swing.get("at"), ("HIT at %.2f" % _swing["act"].get("when", 0.0)) if _swing["act"].get("hit", false) else "missed", "(half asleep)" if _swing["late"] else ""])
 		_swing = {}

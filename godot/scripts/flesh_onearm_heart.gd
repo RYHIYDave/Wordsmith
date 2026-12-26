@@ -153,12 +153,26 @@ void fragment() {
 """
 
 
+const PICS := ["openheart", "openfloor", "openbeat", "openshade", "openheart_ink", "openfloor_ink", "openbeat_ink"]
+static var _asked := false
+
+
+## His last act's pictures are asked for as his second begins, and read meanwhile: nothing stands still as the heart comes.
+static func ask() -> void:
+	if J != null or _asked:
+		return
+	_asked = true
+	for n in PICS + ["openend", "openend_ink"]:
+		ResourceLoader.load_threaded_request(DIR + n + ".png")
+
+
 static func fetch() -> void:
 	if J != null:
 		return
 	J = JSON.parse_string(FileAccess.get_file_as_string(DIR + "open.json"))
-	for n in ["openheart", "openfloor", "openbeat", "openshade", "openheart_ink", "openfloor_ink", "openbeat_ink"]:
-		T[n] = load(DIR + n + ".png")
+	for n in PICS + ["openend", "openend_ink"]:
+		T[n] = ResourceLoader.load_threaded_get(DIR + n + ".png") if _asked else load(DIR + n + ".png")
+	_asked = false
 
 
 static func drop() -> void:

@@ -73,7 +73,9 @@ var _path: Array = []
 
 ## HIS SOUNDS: flesh4_<name>_<take>.mp3, his own on one arm (docs/audit/2026-12-25/sounds/flesh_arm/HOW.md); what has none yet is borrowed, softly.
 const OWN := {"step": "plant", "turns": "turn", "arm_goes": "loose", "body_drops": "back"}
-const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.6], "arm_goes": ["haymaker", -5.0, 0.55], "body_drops": ["slam", -15.0, 0.7]}
+const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.6], "arm_goes": ["haymaker", -5.0, 0.55], "body_drops": ["slam", -15.0, 0.7],
+	"deep": ["flesh3_beat", -5.0, 0.6], "heaves": ["flesh3_chest", 0.0, 1.0], "rises": ["flesh3_burst", 0.0, 0.7], "grows": ["flesh3_runs", -4.0, 0.7], "swells": ["flesh3_swell", -8.0, 0.7], "beat_runs": ["flesh4_flags", -5.0, 0.9],
+	"tears": ["flesh_tear", -3.0, 0.6], "whips": ["haymaker", -8.0, 0.5], "hauled": ["flesh3_sink", -8.0, 0.8], "sags": ["flesh3_breath", -3.0, 0.55]}
 ## (what is still to be made, docs/audit/2026-12-26/flesh-one-arm-5/SOUNDS_HEART.md: till its file is there, this one; and what is not even here is silent till then)
 const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "topples": "arm_goes", "tears_out": "heart", "first": "beat", "lash": "bite"}
 
@@ -987,13 +989,37 @@ func _other(m, dt: float, hero) -> void:
 
 
 func step(m, dt: float, hero) -> void:
+	var t0 := Time.get_ticks_usec() if TIMED else 0
 	if fx != null:
 		_warns(dt * float(m.rage()))
 	super(m, dt, hero)
+	_keeps_in(m, hero)
+	if TIMED:
+		took.append([phase, Time.get_ticks_usec() - t0, "%s %.2f" % [act["id"], act["t"]] if act != null else gait])
+
+
+## (for the checks: how long all his rules, his floor, his signs and his light take a picture, millionths of a second)
+static var TIMED := false
+static var took: Array = []
+
+
+## WHERE HE OR HIS HAND GOES UP OVER THE PICTURE'S EDGE, the picture goes up with them, and comes down with the blow: how high each of these goes over his place on the floor, dots.
+const TOPS := {"leap": 400.0, "throw": 240.0, "burst": 215.0}
+func _keeps_in(m, hero) -> void:
+	if act == null or phase >= 3 or hero == null or not hero.alive or not TOPS.has(act["id"]):
+		return
+	var id: String = act["id"]
+	if float(act["t"]) > float(K[id.to_upper()]["falls" if id == "burst" else "hit"]) - 0.04:
+		return
+	var half: float = hero.get_viewport_rect().size.y / (2.0 * hero.get_viewport().get_canvas_transform().get_scale().y)
+	var y := clampf(Iso.to_screen(m.world.x - hero.world.x, m.world.y - hero.world.y).y - float(TOPS[id]) + half + 16.0, -half * 0.4, 0.0)
+	if y < -2.0:
+		hero.look_want = Vector2(0.0, y)
+		hero.look_pace = 6.0
 
 
 ## ONE OF HIS TWO HANDS, UP AND DOWN (his rules: flesh_fight_rules.gd): where it will come down is settled as he rears, and from then on those stones stir: from under his shoulder out to the hand.
-const REARS := 0.16
+const REARS := 0.34
 func _slaps(m, A: Dictionary, t0: float, hero) -> void:
 	var t1: float = A["t"]
 	if act == null or not is_same(act, A):
@@ -1294,7 +1320,28 @@ func _finds(m, hero, id: String, way_: Vector2) -> void:
 	var n := log_.size()
 	last_force = {"blow": id, "from": hero.world, "hold": 0.0, "kick": float(F["kick"]), "throw": 0.0}
 	_finding = id
+	# (the blow is heard first, and he 60 ms after it: docs/audit/2026-12-25/sounds/flesh_arm/HOW.md)
+	var sfx = m.mgr.sfx
+	var late: bool = id in ["swing", "throw", "leap"]
+	var own = sfx.mix.get("hurt")
+	var cried: Dictionary = sfx._cried.duplicate()
+	if late:
+		sfx.mix["hurt"] = null
+		for k in ["grunt", "line"]:
+			sfx._cried[k] = sfx._clock
 	strike(m, hero, AS[id], -1.0, way_.normalized() * float(F["throw"]))
+	if late:
+		if own == null:
+			sfx.mix.erase("hurt")
+		else:
+			sfx.mix["hurt"] = own
+		for k in ["grunt", "line"]:
+			sfx._cried[k] = cried[k]
+		if log_.size() > n and str(log_.back()[1]).begins_with("HIT"):
+			m.get_tree().create_timer(0.06).timeout.connect(func() -> void:
+				if is_instance_valid(hero) and is_instance_valid(sfx) and hero.alive:
+					sfx.play("hurt", -6.0)
+					sfx.voice(hero.cls, "hurt"))
 	_finding = ""
 	hero.kick(float(F["kick"]))
 	if log_.size() > n and str(log_.back()[1]).begins_with("HIT"):
