@@ -1,8 +1,10 @@
 // HIS OWN MONSTERS, PAINTED PROPERLY: the tool (docs/audit/2026-12-24/briefs/monsters-as-picked.md). A figure he chose in October keeps its bones, its
 // poses and its outline; only the PAINTING is new. Numbers in, one byte a dot out (which stuff, which of its seven tones), as dead_solid.ts gives them.
 //   - ONE HARD LIGHT from the upper left, and the shadow each part throws on the next, with a sharp edge.
-//   - THE SEAM of October: where one piece ends before another the farther one has one dot of deep indigo, and one dot of it stands round him.
-//     Within one thing (rib before rib) the seam is that stuff's own deepest tone (`soft`): so a cage stays a cage and no scribble.
+//   - NO BLACK OUTLINE, round nothing and round no part of him (26 December). Forms part by LIGHT AND SHADE: where one piece ends before another and
+//     they are nearly as light, the farther one is two tones darker there, in ITS OWN STUFF (`seams` below); where light and shade already part them,
+//     nothing is laid. Round him none: his stuff goes to his border, a tone darker on the side away from the light. What stands in the dot between two
+//     bones close together is the hollow between them, deep in the bone's own tone.
 //   - EVERY STUFF ITS OWN HAND: `Stuff` says how it takes light; `paint` says what was done to it, there, on its own skin (rust, a crack, a fold's
 //     wear), in the piece's own places, so that it turns and moves with the piece and never swims.
 //   - a dot is looked at in 16 places; the piece most of them see owns it, in one tone; a scrap of a single dot goes to the tone round it.
@@ -141,7 +143,11 @@ const BOUNCE = norm([0.75, 0.35, -0.35]);
 const EYE: V3 = [0, Math.sqrt(3) / 2, 0.5];
 const HALF = norm(add(LIGHT, EYE));
 const ACROSS = 1.1547, NEAR = 0.57735, SS = 4, LS = 3;
-export interface Look { stuffs: readonly Stuff[]; ink: number; rim: number; index: (m: number, tone: number) => number; voids: readonly number[]; ember?: number; unlit?: readonly number[] }
+export interface Look { stuffs: readonly Stuff[]; ink: number; rim: number; index: (m: number, tone: number) => number; /** The list of colours its numbers stand in. */ colours: readonly (readonly number[])[]; voids: readonly number[]; ember?: number; unlit?: readonly number[] }
+
+/** How forms part (his words, 26 December 2026: “Nothing should have those black cartoony outlines.”). `dark`: no seam is darker than this (of 255); `apart`: by how much the one behind
+ *  is darker than the one before it, at their meeting, and `deeper` still where it lies far behind (through his ribs); `round`: how many tones his border falls on the side away from the light. */
+export const SEAMS = { dark: 38, apart: 84, deeper: 80, round: 2 };
 
 /** `o` from side `v` (dead_solid.ts SIDES), (0, 0) the floor's point under him. */
 export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean; plain?: boolean } = {}): Picture & { flat: Uint8Array } {
@@ -255,15 +261,56 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
   }
   const d = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) if (own[q] >= 0) d[q] = K.index(mat[q], t7[q]);
-  // --- the seam ---
+  // --- the seams: where one form ends before another (SEAMS, above) ---
+  const lum = (i: number): number => { const c = K.colours[i]; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
+  /** The darkest tone of a stuff that a seam may have: never near black. */
+  const lows = K.stuffs.map((_, m) => { for (let t = 0; t < 7; t++) if (lum(K.index(m, t)) >= SEAMS.dark) return t; return 6; });
+  const edges: number[] = [], body = d.slice(), fixedStuff = (q: number): boolean => (K.unlit ?? []).includes(mat[q]);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const q = y * w + x;
-    let hard = false, soft = false;
-    for (const e of nbs(x, y)) {
-      if (e < 0 || own[e] < 0 || own[e] === own[q] || o.pieces[own[e]].air || (own[q] >= 0 && (o.pieces[own[q]].air || o.pieces[own[q]].glow)) || deep[e] <= deep[q] + 0.9) continue;
-      if (own[q] >= 0 && o.pieces[own[e]].group === o.pieces[own[q]].group) soft = true; else hard = true;
+    const q = y * w + x, nb = nbs(x, y);
+    if (own[q] < 0) {
+      // (his border, and the hollow between two of his forms)
+      const by = nb.map((e) => (e >= 0 && own[e] >= 0 && !o.pieces[own[e]].air ? e : -1));
+      let from = -1;
+      for (const e of by) if (e >= 0 && (from < 0 || (K.voids.includes(mat[from]) && !K.voids.includes(mat[e])) || (K.voids.includes(mat[from]) === K.voids.includes(mat[e]) && lum(body[e]) > lum(body[from])))) from = e;
+      if (from < 0) continue;
+      const m = mat[from], t = t7[from], far = (i: number, dx: number, dy: number): boolean => { for (let k = 1; k <= 2; k++) { const X = x + dx * k, Y = y + dy * k; if (X >= 0 && Y >= 0 && X < w && Y < h && own[Y * w + X] >= 0) return by[i] < 0 || k === 1; } return false; };
+      // (a fire's border is its own deep pink; what is void or breath goes on as it is)
+      if (fixedStuff(from)) { d[q] = o.pieces[own[from]].glow || lum(body[from]) > 100 ? K.index(m, Math.min(t, Math.max(lows[m], t - 2))) : body[from]; continue; }
+      if ((by[0] >= 0 && far(2, 1, 0)) || (by[2] >= 0 && far(0, -1, 0)) || (by[1] >= 0 && far(3, 0, 1)) || (by[3] >= 0 && far(1, 0, -1))) d[q] = K.index(m, 0);
+      else {
+        // (a thin form, a bone or a finger, keeps its slenderness: its border is a tone deeper all round)
+        const side = by.indexOf(from), dx = [-1, 0, 1, 0][side], dy = [0, -1, 0, 1][side];
+        let wide = 0;
+        for (let k = 1; k <= 5; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || Y < 0 || X >= w || Y >= h || own[Y * w + X] < 0) break; wide++; }
+        const lit = (by[2] >= 0 || by[3] >= 0) && by[0] < 0 && by[1] < 0;
+        d[q] = K.index(m, Math.min(t, Math.max(lows[m], t - (lit ? 0 : SEAMS.round) - (wide <= 4 ? 1 : 0))));
+        edges.push(q);
+      }
+      continue;
     }
-    if (own[q] < 0) { if (hard) d[q] = K.ink; } else if (hard) d[q] = K.ink; else if (soft) d[q] = K.index(mat[q], t7[q] > 3 ? 1 : clamp(t7[q] - 2, 0, 1));
+    if (o.pieces[own[q]].air || fixedStuff(q)) continue;
+    const m = mat[q], t = t7[q], mine = lum(body[q]);
+    let to = t;
+    for (const e of nb) {
+      if (e < 0 || own[e] < 0 || own[e] === own[q] || o.pieces[own[e]].air || o.pieces[own[q]].glow || deep[e] <= deep[q] + 0.9) continue;
+      // (the farther one the lighter, by much: they part already, a tone is enough)
+      const front = lum(body[e]);
+      if (mine - front >= SEAMS.apart * 0.6) { to = Math.min(to, t - 1); continue; }
+      const by = SEAMS.apart + SEAMS.deeper * clamp((deep[e] - deep[q] - 1.5) / 2.5);
+      let k = t;
+      while (k > 0 && front - lum(K.index(m, k)) < by) k--;
+      to = Math.min(to, k);
+    }
+    if (to < t) d[q] = K.index(m, Math.min(t, Math.max(lows[m], to)));
+  }
+  // (no lonely dot along his border: one that is like none beside it goes with the nearest in lightness)
+  for (const q of edges) {
+    const nb = nbs(q % w, (q / w) | 0).filter((e) => e >= 0 && d[e]);
+    if (nb.length < 2 || nb.some((e) => d[e] === d[q])) continue;
+    let to = -1;
+    for (const e of nb) if (lum(d[e]) >= SEAMS.dark && (to < 0 || Math.abs(lum(d[e]) - lum(d[q])) < Math.abs(lum(d[to]) - lum(d[q])))) to = e;
+    if (to >= 0) d[q] = d[to];
   }
   // --- the small marks, on whole dots ---
   const eyes: [number, number, number][] = [];
