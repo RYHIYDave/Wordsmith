@@ -92,6 +92,7 @@ export class Fig {
   /** (nothing of it goes under the floor) */
   floor = true;
   constructor(readonly yaw: number) {
+    this.sc.parted = true;
     const a = yaw * D;
     const F0 = norm([1, -1, 0]);
     const L0 = norm([1, 1, 0]);
