@@ -403,6 +403,8 @@ func _harm(secs: float, rolling: bool) -> float:
 	while t < secs:
 		if m.life < last_life - 0.5:
 			_blows_ += 1 if last_life < INF else 0
+			if M._arg("told") != "":
+				print("BLOW %s %.2f %.1f" % ["rolling" if rolling else "striking", t, last_life - m.life])
 		last_life = m.life
 		m.world = spot + Vector2(1.35, 0.0)
 		m.state = "chase"
@@ -436,19 +438,26 @@ func _harm(secs: float, rolling: bool) -> float:
 	return got
 
 
+## (no critical hits, his weapon always as hard: check_heroes6.gd _even)
+func _no_luck() -> void:
+	h.stats["crit_chance"] = 0.0
+	h.stats["dmg_max"] = h.stats["dmg_min"]
+	h.might = 0.0
+
+
 func _strength(c: String) -> void:
 	_bare_floor()
 	var rows: Array = []
 	var ok := true
 	for tal in ([[]] + ([["fleet", "rolltumble"]] if c == "ranger" else ([["ssload"]] if c == "spellslinger" else ([["glside"]] if c == "gladiator" else [])))):
 		await _hero(c, tal)
-		h.stats["crit_chance"] = 0.0
+		_no_luck()
 		h.unhurt = true
 		var long: float = float(M._arg("secs")) if M._arg("secs") != "" else 9.0
 		var a := await _harm(long, false)
 		var na := _blows_
 		await _hero(c, tal)
-		h.stats["crit_chance"] = 0.0
+		_no_luck()
 		h.unhurt = true
 		var r0: int = h.roll.rolls
 		var b := await _harm(long, true)
@@ -458,7 +467,7 @@ func _strength(c: String) -> void:
 		if tal == ["ssload"]:
 			_empty_ = true
 			await _hero(c, tal)
-			h.stats["crit_chance"] = 0.0
+			_no_luck()
 			h.unhurt = true
 			b = await _harm(long, true)
 			_empty_ = false
