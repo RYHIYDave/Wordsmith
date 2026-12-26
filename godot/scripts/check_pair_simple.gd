@@ -6,6 +6,7 @@
 ##   `--what=signs [--tries=60]`  the hero set down at random round the edge of what trembles, the move played: is he struck where it trembled, and only there (`--pictures=0`: no pictures)
 ##   `--what=fight --hero=warrior|ranger [--from=near|far] [--hand=good|middling|never] [--fights=3] [--secs=200]`  whole fights, both sides' lives the game's own: how long, each move how often begun
 ##                 and how often it struck, the openings, the gaps, the sounds. PAIRSIMPLE lines.
+##   `--what=anywhere [--tries=40] [--pose=shot,shot2]`  every scene begun with all three set down anywhere, the hero running about: does it end, and do both stand where one can stand (no pictures)
 ##   `--what=ends --pose=scraper|quill [--every=0.2] [--wild=14]`  that one dies, the other looks and goes wild by itself for so long, and dies too: end_<ms>.png
 ##   `--what=entrance [--every=0.2] [--from=0 --till=11]`  they come in: a picture every so often: in_<ms>.png; nothing of it left behind it (`--pictures=0`: only that)
 ##   `--what=film --hero=... --from=...`  one fight from the entrance on, nothing on the glass (`--barefilm=1`), for tools/clean_film.sh
@@ -49,6 +50,9 @@ func run(main, hero, d: String) -> void:
 		"ends":
 			await _enter()
 			await _ends()
+		"anywhere":
+			await _enter()
+			await _anywhere()
 		"signs":
 			await _enter()
 			await _signs()
@@ -229,6 +233,62 @@ func _moves() -> void:
 			h.unhurt = true
 		print("PAIRSIMPLE move %s: %.2f s, %d pictures; told %s" % [k, t, n, D.told.slice(-4)])
 		D.told = []
+
+
+# --- from anywhere ---------------------------------------------------------------------------------------------------------------------------------------------------
+
+func _spot(far_: float) -> Vector2:
+	for i in 200:
+		var p: Vector2 = D.mid + Vector2.from_angle(randf() * TAU) * far_ * sqrt(randf())
+		if sa.mgr.clear(p.x, p.y, 0.45):
+			return p
+	return D.mid
+
+
+func _anywhere() -> void:
+	RenderingServer.render_loop_enabled = false
+	var wrong := 0
+	for k in Array(_a("pose", "snap,smash,shot,stabs,dive,wind,drop,shot2,smash3,dive3").split(",")):
+		var longest := 0.0
+		var bad := 0
+		for n in int(_a("tries", "40")):
+			await _stage("snap")
+			sa.world = _spot(6.8)
+			ql.world = _spot(6.8)
+			h.world = _spot(9.6)
+			h._place()
+			D._spots = {}
+			await _secs(0.2)
+			RenderingServer.render_loop_enabled = false
+			D._begin(k)
+			var t := 0.0
+			var way := Vector2.RIGHT
+			while t < 20.0 and D.at != "":
+				if int(t * 1.4) != int((t - M.get_process_delta_time()) * 1.4):
+					way = Vector2.from_angle(randf() * TAU)
+				h.auto_dir = way if randf() < 0.97 else Vector2.ZERO
+				h.unhurt = true
+				h.life = h.max_life
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			longest = maxf(longest, t)
+			var why := ""
+			if t >= 20.0:
+				why = "it did not end: at '%s' '%s'" % [D.at, D.ph]
+			for m in [sa, ql]:
+				if not m.h2.gone and m.h2.high < 1.0 and not D._flits.has(m.kind) and not m.mgr.clear(m.world.x, m.world.y, 0.42):
+					why += "; the %s stands where nobody can, %s from the middle" % [m.kind, (m.world - D.mid).snapped(Vector2(0.1, 0.1))]
+				if m.world.distance_to(D.mid) > 10.5:
+					why += "; the %s is %.1f from the middle" % [m.kind, m.world.distance_to(D.mid)]
+			if why != "":
+				bad += 1
+				wrong += 1
+				print("PAIRSIMPLE ANYWHERE WRONG %s: %s" % [k, why])
+			D._over(99.0)
+		print("PAIRSIMPLE ANYWHERE %s: %d times, wrong %d, the longest %.1f s" % [k, int(_a("tries", "40")), bad, longest])
+	print("PAIRSIMPLE ANYWHERE %s" % ("all end, and both stand" if wrong == 0 else "%d WRONG" % wrong))
+	h.auto_dir = Vector2.ZERO
+	RenderingServer.render_loop_enabled = true
 
 
 # --- one is dead, and then the other ------------------------------------------------------------------------------------------------------------------------------------

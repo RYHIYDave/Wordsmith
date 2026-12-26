@@ -280,7 +280,7 @@ func _cannot() -> void:
 	_over(0.1)
 	_not_yet[k] = clock + 3.0
 	_shown.erase(k)
-	var due: float = float(ALONE["sa" if up(sa) else "ql"][k][0]) if alone else float(SCENES[k]["each"])
+	var due: float = float(ALONE["sa" if up(sa) else "ql"][k][0]) if alone else float(SCENES[k]["each"]) if SCENES.has(k) else 9.0
 	done_at[k + "!" if alone else k] = clock - due
 	if not k in BLOWS:
 		count[k][0] -= 1
@@ -415,6 +415,24 @@ func _before_him(secs: float, dt: float) -> Vector2:
 	return hero.world + _led
 
 
+## (her beak comes down no farther out than this: she is to stand behind it)
+func _in_reach(p: Vector2) -> Vector2:
+	return mid + (p - mid).limit_length(8.8)
+
+
+## The nearest place to `p` where one of them can come down: in the yard, or not far out of it, and clear.
+func _room_for(p: Vector2) -> Vector2:
+	var q: Vector2 = mid + (p - mid).limit_length(8.4)
+	if mgr.clear(q.x, q.y, 0.45):
+		return q
+	for r in [0.25, 0.5, 0.8, 1.1, 1.5, 2.0]:
+		for i in 12:
+			var o := q + Vector2.from_angle(TAU * i / 12.0) * float(r)
+			if o.distance_to(mid) < 8.6 and mgr.clear(o.x, o.y, 0.45):
+				return o
+	return q
+
+
 func fits(p: Vector2, r := 0.45) -> bool:
 	return p.distance_to(mid) < 7.0 and mgr.clear(p.x, p.y, r)
 
@@ -513,11 +531,15 @@ func _slide(m, by: Vector2) -> void:
 	var out: Vector2 = m.world + by - mid
 	if out.length() > YARD and out.length() > was:
 		by -= out.normalized() * (out.length() - maxf(YARD, was))
+	# (set down where nobody can stand, by a crash or a fall: straight back toward the middle, till it can)
+	if not mgr.clear(m.world.x, m.world.y, 0.42):
+		m.world = m.world.move_toward(mid, by.length())
+		return
 	A1.slide(m, by, 0.42)
 
 
 ## On its legs toward `to`, looking at `look`: true once it is there.
-func _goes(m, to: Vector2, pace: float, dt: float, look := Vector2.ZERO) -> bool:
+func _goes(m, to: Vector2, pace: float, dt: float, look := Vector2.ZERO, rate := 9.0) -> bool:
 	var way: Vector2 = to - m.world
 	var d := way.length()
 	if d < 0.12:
@@ -527,7 +549,7 @@ func _goes(m, to: Vector2, pace: float, dt: float, look := Vector2.ZERO) -> bool
 	_slide(m, way / d * by)
 	var on: float = m.world.distance_to(was)
 	var L: Vector2 = look if look != Vector2.ZERO else way
-	_turn(m, L, dt)
+	_turn(m, L, dt, rate)
 	m.h2.treads(m, on if m == sa or m.face.dot(way) >= 0.0 else -on)
 	return m.world.distance_to(to) < 0.12
 
@@ -587,7 +609,7 @@ func _waits(m, dt: float) -> void:
 			way = _round_him(m, to, Vector2.INF, 2.2)
 			if up(ql) and not ql.h2.gone and ql.h2.high < 6.0:
 				way = _round_him(m, way, ql.world, 1.7)
-		_goes(m, way, ((5.4 if ill else 3.6) if m == sa else 2.4) if d > 1.4 else m.h2.pace(), dt, hero.world - m.world if m == sa or d < 1.4 else Vector2.ZERO)
+		_goes(m, way, ((5.4 if ill else 3.6) if m == sa else 2.4) if d > 1.4 else m.h2.pace(), dt, hero.world - m.world if m == sa or d < 1.4 else Vector2.ZERO, 2.6 if m == sa else 9.0)
 		S["still"] = float(S["still"]) + dt if m.world.distance_to(was) < 0.3 * dt else 0.0
 		if float(S["still"]) > 0.3:
 			# (something stands in its way: a step or two to where there is room, and then on)
@@ -595,7 +617,7 @@ func _waits(m, dt: float) -> void:
 			S["t"] = 0.7
 			S["still"] = 0.0
 	else:
-		_turn(m, hero.world - m.world, dt, 5.0)
+		_turn(m, hero.world - m.world, dt, 2.6 if m == sa else 5.0)
 		m.h2.stands(m)
 
 
@@ -674,6 +696,9 @@ func _standoff(m, on := false) -> Vector2:
 	var o = ql if m == sa else sa
 	var best: Vector2 = m.world
 	var most := -INF
+	var away: Vector2 = (m.world - hero.world).normalized()
+	var off: float = m.world.distance_to(hero.world)
+	var begun: Vector2 = (((_spots.get(m.kind, {"p": m.world}) as Dictionary)["p"] as Vector2) - m.world).normalized()
 	for i in 24:
 		for r in ([6.5, 7.2, 8.0] if keeps_off() else [5.3, 6.1, 7.0] if m == sa else [4.4, 5.2, 6.2]):
 			var p: Vector2 = hero.world + Vector2.from_angle(TAU * i / 24.0) * float(r)
@@ -684,6 +709,9 @@ func _standoff(m, on := false) -> Vector2:
 			s -= 0.5 * maxf(0.0, (p.x + p.y - hero.world.x - hero.world.y) - 1.6) - 0.22 * absf((p.x - p.y) - (hero.world.x - hero.world.y))
 			if on and p.distance_to(m.world) < 1.3:
 				s -= 1.6
+			# (one who is upon him: straight off from him, and on the way he has begun: not round and round)
+			if off < 4.6:
+				s += 1.7 * (p - m.world).normalized().dot(away) + 0.9 * (p - m.world).normalized().dot(begun)
 			if up(o):
 				s += 0.35 * minf(6.0, p.distance_to(o.world))
 			if s > most:
@@ -1050,7 +1078,14 @@ func _to_the_edge(o: Vector2, u: Vector2) -> float:
 	var edge := maxf(7.6, hero.world.distance_to(mid) + 2.6)
 	while d < 15.0 and ((o + u * d).distance_to(mid) < edge or (o + u * d - mid).dot(u) < 0.0):
 		d += 0.2
-	return clear_run(o, u, d, 0.2)
+	d = clear_run(o, u, d, 0.2)
+	# (where he comes to rest he can stand)
+	for i in 12:
+		var e := o + u * (d - TAIL)
+		if d < TAIL + 1.0 or mgr.clear(e.x, e.y, 0.42):
+			break
+		d -= 0.2
+	return d
 
 
 func _lane() -> Dictionary:
@@ -1352,7 +1387,7 @@ func _dives(dt: float, times: int) -> void:
 			if pt < long - still:
 				var k := clampf(pt / (long - still), 0.0, 1.0)
 				var r0 := clampf(_to.length(), 2.4, 5.0)
-				var want: Vector2 = _before_him(float(S["led"]) * k, dt) + Vector2.from_angle(_to.angle() + 4.4 * k) * lerpf(_to.length(), r0, minf(1.0, k * 3.0)) * (1.0 - _sm(k * 1.3))
+				var want: Vector2 = _in_reach(_before_him(float(S["led"]) * k, dt)) + Vector2.from_angle(_to.angle() + 4.4 * k) * lerpf(_to.length(), r0, minf(1.0, k * 3.0)) * (1.0 - _sm(k * 1.3))
 				var was := _o
 				_o = want
 				var on := want - was
@@ -1437,7 +1472,16 @@ func _landing(p: Vector2) -> Vector2:
 	for u in [Vector2(1, 0), Vector2(0, 1), Vector2(0.7071, 0.7071), Vector2(0.7071, -0.7071), Vector2(-0.7071, 0.7071), Vector2(0, -1), Vector2(-1, 0), Vector2(-0.7071, -0.7071)]:
 		if fits(p - u * float(DIVE["behind"]), 0.4) and not _hidden(ql, p - u * float(DIVE["behind"])):
 			return u
-	return Vector2(1, 0)
+	# (nowhere so: then only where she can stand, the nearer to the middle the better)
+	var best := axis(p - mid)
+	var least := INF
+	for i in 8:
+		var u := Vector2.from_angle(i * PI / 4.0)
+		var q: Vector2 = p - u * float(DIVE["behind"])
+		if mgr.clear(q.x, q.y, 0.42) and q.distance_to(mid) < least:
+			least = q.distance_to(mid)
+			best = u
+	return best
 
 
 # --- 6. THE WIND, AND 7. HE HAS YOU ---
@@ -1807,7 +1851,7 @@ func _breaks_out() -> bool:
 	return true
 
 
-## Which way he turns with the hero in his claw: to where she has room for her run, she herself rather on that side; seen from the front or the side rather than from behind.
+## Which way he turns with the hero in his claw: to where she has room for her run, she herself rather on that side; best straight across the picture, that neither of them stands before the other.
 func _show_way() -> Vector2:
 	var best := _u
 	var most := -INF
@@ -1815,7 +1859,7 @@ func _show_way() -> Vector2:
 		var u := Vector2.from_angle(i * PI / 4.0)
 		var p: Vector2 = sa.world + u * 7.2
 		var s: float = clear_run(sa.world + u * 2.6, u, 5.4, 0.35) + (1.6 if fits(p, 0.35) else 0.0) - 0.22 * p.distance_to(ql.world)
-		s += 0.6 * absf(u.x - u.y) * 0.7071 - 1.6 * maxf(0.0, -(u.x + u.y) * 0.7071 - 0.1) - 0.25 * absf(_u.angle_to(u))
+		s += 2.6 * absf(u.x - u.y) * 0.7071 - 1.6 * maxf(0.0, -(u.x + u.y) * 0.7071 - 0.1) - 1.2 * maxf(0.0, (u.x + u.y) * 0.7071 - 0.1) - 0.2 * absf(_u.angle_to(u))
 		if _hidden(ql, p):
 			s -= 1.5
 		if s > most:
@@ -2013,7 +2057,7 @@ func _s_drop(dt: float) -> void:
 			var u := pt / long
 			if pt < long - still:
 				var k := clampf(pt / (long - still), 0.0, 1.0)
-				var over := _before_him(float(S["led"]) * k, dt)
+				var over := _room_for(_before_him(float(S["led"]) * k, dt))
 				_o = _o.lerp(over, clampf(dt * lerpf(2.2, 9.0, k), 0.0, 1.0))
 				if k > 0.9:
 					_o = _o.move_toward(over, 6.0 * dt)
@@ -2024,6 +2068,7 @@ func _s_drop(dt: float) -> void:
 			_both_shade(_o + Vector2.from_angle(pt * 40.0) * 0.03, _u, s, 0.6 + 0.35 * g)
 			_sign("drop", disc(_o, DROP["r"]), clampf((u - 0.25) / 0.75, 0.0, 1.0), long + float(S["fall"]) - pt, 0.5)
 			if A1.crossed(pt - dt, pt, long - still):
+				_o = _room_for(_o)
 				_sound("falls")
 			if pt >= long:
 				sa.h2.gone = false

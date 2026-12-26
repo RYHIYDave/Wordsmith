@@ -317,7 +317,7 @@ func _glass(them: Array, dt: float) -> void:
 
 # --- HE KEEPS AWAY ---
 
-## (floor 13's lobster and crane: at the one who lies open, stuck or on his back, wherever he stands: his thumb puts the aim there)
+## (floor 13's lobster and crane: at the one who lies open, stuck or on his back; from far his thumb puts the aim there)
 func _target(boss) -> Dictionary:
 	h.touch_aim.erase(0)
 	# (the glass, with nobody's finger on it, lets go of all he does as soon as an aim is set: it rests meanwhile)
@@ -325,8 +325,9 @@ func _target(boss) -> Dictionary:
 		M._touch.set_process(false)
 	for m in _them():
 		var D = m.h2.get("duet") if m.h2 != null else null
-		if D != null and far and D.open_k(m) > 1.0 and h.world.distance_to(m.world) < 9.5:
-			h.touch_aim[0] = m.world
+		if D != null and D.open_k(m) > 1.0 and h.world.distance_to(m.world) < 9.5:
+			if far:
+				h.touch_aim[0] = m.world
 			return {"at": m.world, "r": float(m.r), "real": true}
 	return super(boss)
 
