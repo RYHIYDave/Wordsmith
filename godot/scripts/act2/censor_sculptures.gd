@@ -686,14 +686,16 @@ func _heads_roll(m, a: Dictionary, dt: float, hero) -> void:
 		if _dash(m, R["at"], ROLL["goes"], dt) or s > 1.7:
 			act["ph"] = 1
 			act["s"] = 0.0
+			R["lanes"] = []
+			R["f"] = (hero.world - m.world).normalized()
 			R["who"] = R["who"].filter(func(b): return int(b["is"]) == Busts.WHOLE)
 			if R.has("bits"):
 				R["who"] = R["bits"].filter(func(p): return Busts.live.lying.has(p))
 			if R["who"].is_empty():
+				# (all of them broken while he was on his way)
 				act["t"] = a["long"]
-				return
-			R["lanes"] = []
-			R["f"] = (hero.world - m.world).normalized()
+		return
+	if R["who"].is_empty():
 		return
 	# (he goes back with his brush, his mask on the hero; half a second before they fly it is fixed where they go)
 	var off: float = m.world.distance_to(hero.world)
