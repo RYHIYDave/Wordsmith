@@ -239,18 +239,36 @@ func _in_lane(b: Dictionary, q: Dictionary) -> bool:
 
 
 ## HOW FAR HIS PICTURE IS FROM A BUST'S AS IT BREAKS, dots: measured on the two pictures as they are drawn, his with his brush and the ink off it; nought where one lies on the other.
+const Anew_ := preload("res://scripts/censor_anew.gd")
 var _touched: Array = []
+var _between_two := 0
 func _gap(b: Dictionary, was: int) -> float:
 	var q: Array = Busts.live.pics[("stand%d" if was == Busts.WHOLE else "less%d") % b["i"]]
 	var img: Image = Busts.live.sheet.get_image().get_region(Rect2i(q[0], q[1], q[2], q[3]))
 	var A := _dots(img, b["node"], -Vector2(q[4], q[5]))
 	var box := Rect2(b["node"].to_global(-Vector2(q[4], q[5])), Vector2(q[2], q[3])).grow(120.0)
-	var best := 999.0
+	var best := 999.0 * 999.0
 	for d in _dots(_shown(boss._sprite), boss._sprite):
 		if box.has_point(d):
 			for e in A:
 				best = minf(best, d.distance_squared_to(e))
-	return sqrt(best) if best < 999.0 * 999.0 and best != 999.0 else 999.0
+	if best <= 16.0:
+		return sqrt(best)
+	# (OR BETWEEN TWO PICTURES: his brush goes two tiles from one to the next in the great sweep. Where it is drawn in the one before, in this and in the next, and the way between: its tuft is 16 dots about that)
+	var t: float = boss._anim_t
+	var at: Array = []
+	for i in [-1.0, 0.0, 1.0]:
+		boss._anim_t = maxf(0.0, t + i / boss.art.fps(boss._list))
+		at.append(boss.get_parent().to_global(boss.position) + Anew_.brush(boss))
+	boss._anim_t = t
+	for i in 2:
+		for k in 13:
+			var d: Vector2 = (at[i] as Vector2).lerp(at[i + 1], k / 12.0)
+			for e in A:
+				if d.distance_to(e) < 16.0:
+					_between_two += 1
+					return 0.0
+	return sqrt(best)
 
 
 ## He is set before a group, his stroke goes through it.
@@ -753,7 +771,7 @@ func _fight() -> void:
 	print("CENSFIGHT %d lanes of heads told; along %d of them no head came" % [_lanes_told, _lanes_empty])
 	if not _touched.is_empty():
 		_touched.sort()
-		print("CENSFIGHT %d busts broken by his brush, its ink or a stroke: in %d of them nothing of his lay on it (at most %.0f dots off)" % [_touched.size(), _touched.filter(func(g): return g > 4.0).size(), _touched[-1]])
+		print("CENSFIGHT %d busts broken by his brush, its ink or a stroke: in %d of them nothing of his lay on it (at most %.0f dots off); %d of them met between two pictures" % [_touched.size(), _touched.filter(func(g): return g > 4.0).size(), _touched[-1], _between_two])
 	print("CENSFIGHT HE IS SEEN, whole and on his feet, %.0f of 100 of it; gone %.1f s, blind %.1f s" % [100.0 * (t - away) / t, away, opened])
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle, at %s, his last %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID), boss.world.snapped(Vector2(0.1, 0.1)), boss.h2.log_.slice(-3).map(func(q): return "%s %s" % [q[1], q[0]])])

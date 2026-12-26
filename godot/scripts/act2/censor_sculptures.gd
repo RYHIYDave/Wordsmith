@@ -214,7 +214,8 @@ func _swept(m) -> void:
 	var out: Array = act.get("those", []).map(func(q): return q[1]) if int(act["i"]) == I_BODIES else (act["roll"].get("who", []) if int(act["i"]) == I_HEADS and act.has("roll") else [])
 	var by := str(SCULPT_ACTS[int(act["i"])]["id"])
 	var those: Array = Busts.live.list.filter(func(b): return int(b["is"]) != Busts.BROKE and not out.has(b) and clock - float(b.get("met", -9.0)) >= 0.9 and m.world.distance_to(b["at"]) < 5.6)
-	# (the hair itself, from its root to its tip)
+	# (the hair itself, from its root to its tip; as he only draws back, no more than what it goes right through)
+	var blow: float = float(SCULPT_ACTS[int(act["i"])]["hit"]) - 0.12
 	var before := Vector2.INF
 	for q in swing()[l]:
 		if float(q[0]) <= was or float(q[0]) > t:
@@ -228,7 +229,8 @@ func _swept(m) -> void:
 				continue
 			for i in 5:
 				var v: Vector3 = H[0].lerp(H[1], i / 4.0)
-				if on_it(b, Vector2(v.x, v.y), v.z, 6.0):
+				var through: bool = Vector2(v.x, v.y).distance_to(b["at"]) < float(b["r"]) + 0.28 and v.z < (float(b["z"]) + 0.5 if int(b["is"]) == Busts.WHOLE else float(b["h"]) + 0.6)
+				if through or (float(q[0]) > blow and on_it(b, Vector2(v.x, v.y), v.z, 6.0)):
 					b["met"] = clock
 					_breaks(b, way.normalized() * 0.8 + (e - m.world).normalized() * 0.6, 1.0, by)
 					break
