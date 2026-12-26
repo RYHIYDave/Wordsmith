@@ -44,6 +44,11 @@ var fan := 0.0
 var _since := 9.0
 var let_out := {}
 var _shot_n := 0
+## How long a dive is heard; till when the dives in the air are heard.
+const DIVE := 0.4
+var _dives: Array = []
+var _bit_at := -9.0
+var _blasts: Array = []
 
 
 func setup() -> void:
@@ -176,18 +181,47 @@ func _lock(m) -> void:
 	h._tell({"t": "aimed", "what": "step", "n": n})
 
 
-## A lock's click, a step higher each; the eighth with a full tone. (Her own, tink_lock_1 to 8 and tink_lock_full, as soon as there are such files; till then the game's click, pitched.)
+## A lock, heard: its own click, a step higher each, as the corners snap shut (a piece's click stands 22 ms in); a cap flips up in the fan and a small jaw snaps 40 ms after it; at the eighth a short full tone. (No such files: the game's click, pitched.)
 func _clicks(n: int) -> void:
-	if h.kit != null and h.kit.has_method("hers") and not h.sfx._takes_of("tink_lock_%d" % n).is_empty():
-		h.kit.hers("lock_%d" % n, "", 0.0)
+	if _has("lock_%d" % n):
+		h._after(0.06, func() -> void: _hers("lock_%d" % n, 0.0, true))
 	else:
 		h.sfx._same_last.erase("click")
 		h.sfx.play("click", 0.0)
 		if h.sfx.last_player != null:
 			h.sfx.last_player.pitch_scale = pow(2.0, float([0, 2, 4, 5, 7, 9, 11, 12][clampi(n - 1, 0, 7)]) / 12.0)
+	h._after(0.1, func() -> void: _hers("drake_wake"))
 	if n == int(S["most"]):
-		_heard("lock_full", "notch", -2.0)
-	_heard("dragon_wakes", "", 0.0)
+		if _has("lock_full"):
+			h._after(0.14, func() -> void: _hers("lock_full", 0.0, true))
+		else:
+			_heard("lock_full", "notch", -2.0)
+
+
+func _has(name: String) -> bool:
+	return h.kit != null and h.kit.has_method("hers") and not h.sfx._takes_of("tink_" + name).is_empty()
+
+
+## One of the salvo's own sounds (docs/audit/2026-12-25/sounds/tinkerer3/HOW.md); `true_`: never a shade higher or lower, as the locks are a scale; `from`: so far into it. They do not count among her three at once
+## (tinkerer.gd hers): eight dragons in half a second are the move.
+func _hers(name: String, db := 0.0, true_ := false, from := 0.0) -> void:
+	if not _has(name):
+		return
+	var was: int = h.sfx.asked
+	var p_was = h.sfx.last_player
+	# (the game drops the same sound within 0.04 s; two dragons a frame apart are two dragons, two in one frame are one)
+	if h.sfx._clock - float(h.sfx._same_last.get("tink_" + name, -1e9)) > 0.02:
+		h.sfx._same_last.erase("tink_" + name)
+	h.sfx.last_player = null
+	h.sfx.play("tink_" + name, db)
+	var p = h.sfx.last_player
+	if p == null:
+		h.sfx.last_player = p_was
+		return
+	if true_:
+		p.pitch_scale = 1.0
+	if from > 0.0 and h.sfx.asked > was:
+		p.seek(from)
 
 
 # ------------------------------------------------------------------------------------------------------------------ let go
@@ -241,7 +275,9 @@ func _salvo_of(to: Array, at: Vector2, k: float) -> void:
 
 ## One dragon more: `wait` seconds till it goes; out of her fan, or small from golem `g`.
 func _calls(q: Dictionary, m, at: Vector2, k: float, wait: float, i: int, knot: Dictionary, g) -> void:
-	dragons.append({"m": m, "lock": q, "to": m.world if m != null else at, "t": -wait, "k": k, "b": int(q["b"]), "spot": int(q["spot"]), "i": i, "id": randi() % 97, "small": g != null, "from": g, "knot": knot, "st": "wait"})
+	dragons.append({"m": m, "lock": q, "to": m.world if m != null else at, "t": -wait, "k": k, "b": int(q["b"]), "spot": int(q["spot"]), "i": i, "id": randi() % 97, "small": g != null, "from": g, "knot": knot, "st": "wait", "no": int(knot.get("n", 0))})
+	if g == null:
+		knot["n"] = int(knot.get("n", 0)) + 1
 
 
 ## Every frame of the game, also while she rolls (tinkerer_dragon_look.gd drives it).
@@ -303,7 +339,6 @@ func _flies(q: Dictionary, dt: float) -> void:
 		if not q.has("fly"):
 			_hunts(q, q["p"])
 			q["fly"] = minf(float(S["fly_most"]), float(S["fly"]) + float(S["fly_tile"]) * (q["p"] as Vector2).distance_to(q["to"])) * (0.92 + 0.16 * fposmod(int(q["id"]) * 0.37, 1.0))
-			_heard("wing", "", 0.0)
 		_hunts(q, q["p"])
 		var end: Array = look.spot_of(q["m"], int(q["spot"]), q["to"])
 		q["end"] = end
@@ -320,11 +355,21 @@ func _flies(q: Dictionary, dt: float) -> void:
 		q["p"] = a * w * w * w + c1 * 3.0 * w * w * e + c2 * 3.0 * w * e * e + b * e * e * e
 		q["up"] = float(q["u1"]) * w * w * w + float(q["h1"]) * 3.0 * w * w * e + float(q["h2"]) * 3.0 * w * e * e + float(end[1]) * e * e * e
 		q["left"] = (1.0 - k) * float(q["fly"])
+		# (the dive ends as it bites; three at once are enough)
+		if not q["small"] and not q.has("dives") and float(q["left"]) <= DIVE:
+			q["dives"] = true
+			_dives = _dives.filter(func(t_): return float(t_) > h._clock)
+			if _dives.size() < 3:
+				_dives.append(h._clock + float(q["left"]))
+				_hers("drake_dive", 0.0, true, DIVE - float(q["left"]))
 		q["st"] = "fly"
 		if k >= 1.0:
 			if not q.has("bit"):
 				q["bit"] = tt
-				_heard("dragon_bites", "", 0.0)
+				# (a tenth of a second apart: the blasts are to be heard)
+				if not q["small"] and h.sfx._clock - _bit_at >= 0.1:
+					_bit_at = h.sfx._clock
+					_hers("drake_bite")
 			q["st"] = "bite"
 			if tt - float(q["bit"]) >= float(S["bite"]):
 				q["st"] = "gone"
@@ -366,7 +411,12 @@ func _goes_up(q: Dictionary) -> void:
 		let_out[int(q["b"])] = true
 		_shot_n += 1
 		h.kick(0.9)
-		_heard("rocket_go", "cannon", -14.0, -3.0)
+		# (from the fourth on each a little softer, the last one full again)
+		if _has("drake_go"):
+			var of := int((q["knot"] as Dictionary).get("n", 1))
+			_hers("drake_go", 0.0 if int(q["no"]) >= of - 1 else maxf(-8.0, -2.0 * maxf(0.0, float(int(q["no"]) - 2))))
+		else:
+			_heard("rocket_go", "cannon", -14.0, -3.0)
 	look.goes(q)
 
 
@@ -397,7 +447,13 @@ func _goes_off(q: Dictionary) -> void:
 			for i in 3:
 				var to := at + Vector2.from_angle(TAU * (i + randf() * 0.5) / 3.0) * 1.3
 				dragons.append({"m": null, "lock": null, "to": to, "t": 0.0, "k": float(q["k"]) * 0.5, "b": -1, "spot": 0, "i": i * 2, "id": randi() % 97, "small": true, "from": {"x": at.x, "y": at.y}, "knot": q["knot"], "st": "wait", "bit_of": true})
-	_heard("rocket_in", "explode", -8.0 if not small else -14.0, 0.0 if not small else -6.0)
+	# (every dragon's blast is heard, from the fourth in a third of a second on each a little softer)
+	if not small and _has("rocket_in"):
+		_blasts = _blasts.filter(func(t_): return h.sfx._clock - float(t_) < 0.34)
+		_hers("rocket_in", maxf(-6.0, -2.0 * maxf(0.0, _blasts.size() - 2.0)))
+		_blasts.append(h.sfx._clock)
+	else:
+		_heard("rocket_in", "explode", -8.0 if not small else -14.0, 0.0 if not small else -6.0)
 	h.kick(1.7 if not small else 0.7)
 
 
