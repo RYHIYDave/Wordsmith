@@ -1893,6 +1893,9 @@ func _ready() -> void:
 	# (THE MENUS PAINTED ANEW, off till they are all there: slate.gd)
 	if _arg("menusanew") != "":
 		preload("res://scripts/slate.gd").ON = _arg("menusanew") == "1"
+	# (THE TALENT TREES SHAPED LIKE THEIR HEROES, on with the new menus: tree_shapes.gd; `--treeshapes=0`: the painted things)
+	if _arg("treeshapes") != "":
+		preload("res://scripts/tree_shapes.gd").ON = _arg("treeshapes") == "1"
 	# (THE START SCREEN PAINTED ANEW, four stills to choose from, title_anew.gd: off; `--titleanew=1` to `4`)
 	if _arg("titleanew") != "":
 		preload("res://scripts/title_anew.gd").PIC = clampi(int(_arg("titleanew")), 0, 4)
@@ -7796,6 +7799,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "menusoff":
 		await load("res://scripts/check_menus_off.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TALENT TREES SHAPED LIKE THEIR HEROES: --only=treeshapes --menusanew=1: check_tree_shapes.gd)
+	if _arg("only") == "treeshapes":
+		await load("res://scripts/check_tree_shapes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)

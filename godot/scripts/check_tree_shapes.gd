@@ -1,0 +1,250 @@
+## THE TALENT TREES SHAPED LIKE THEIR HEROES (tree_shapes.gd; `--only=treeshapes --menusanew=1 --shots=<dir> --phone=1266x585 --touch=1`):
+##   `--part=dump`: every tree as the game has it, for tools/tree_shapes/lay.py: <shots>/trees.json.
+##   `--part=pics` (`--who=warrior,mage`): each hero's TALENTS page with four points spent.
+##   `--part=pour`: one talent taken by a finger, five pictures of the cyan on its way.
+##   `--part=rules`: a line a thing, OK or WRONG: every line of every tree drawn, no finger's place smaller and none nearer than on the painted things, every talent within
+##     reach, the Warrior's ten points with each weapon, a hero saved before and after.
+extends RefCounted
+
+const T := preload("res://scripts/talents.gd")
+const Shapes := preload("res://scripts/tree_shapes.gd")
+const TC := preload("res://scripts/tree_change.gd")
+const TWELVE := ["warrior", "ranger", "mage", "tinkerer", "brawler", "demon", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
+## four points a hero has spent, for his picture
+const TAKEN := {
+	"warrior": ["battleaxe", "rend", "redmist", "bulwark", "headlong"],
+	"necromancer": ["ncswap", "ncmore", "nckeen", "ncgiant"],
+	"spellslinger": ["ssload", "ssjump", "ssaim", "sssixth"],
+}
+
+var M
+var h
+var inv
+var dir := ""
+var n := 0
+var bad := 0
+
+
+func _line(ok: bool, what: String) -> void:
+	n += 1
+	bad += 0 if ok else 1
+	print("TREESHAPES %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
+
+
+func _wait(s: float) -> void:
+	await M.get_tree().create_timer(s, true).timeout
+
+
+func _shot(name: String) -> void:
+	await M.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	inv = M._inv
+	dir = d
+	var part: String = M._arg("part") if M._arg("part") != "" else "rules"
+	h.unhurt = true
+	h.walked = 9999.0
+	M.loot.word_tried = true
+	M.loot.taught = true
+	for k in ["met", "low", "quick", "slow", "evade", "flask"]:
+		M.guide.set(k, true)
+	await _wait(1.0)
+	if part == "dump":
+		_dump()
+		return
+	if part == "pics":
+		for c in (M._arg("who").split(",") if M._arg("who") != "" else PackedStringArray(TWELVE)):
+			await _page(c, TAKEN.get(c, _four(c)), 20)
+			await _shot("tree_" + c)
+	if part == "pour":
+		await _pour()
+	if part == "rules":
+		await _rules()
+	print("TREESHAPES: %d checks, %d wrong" % [n, bad])
+
+
+## Four that can be taken one after the other.
+func _four(c: String) -> Array:
+	var out := T.starting(c)
+	for i in 4:
+		for t in T.tree(c)["talents"]:
+			if T.take_problem(c, 20, out, t["id"]) == "":
+				out.append(t["id"])
+				break
+	return out
+
+
+func _page(c: String, taken: Array, level: int) -> void:
+	if h.cls != c:
+		if inv.visible:
+			inv.toggle()
+		M.set_class(c, true)
+		M._kit_look()
+		await _wait(0.4)
+	M.loot.level = level
+	M.loot.derive()
+	h.life = h.max_life
+	h.talents = T.clean(c, level, taken)
+	if h.talents.size() != taken.size():
+		print("  not all of them can be taken: ", taken, " ", h.talents)
+	h.talents_changed()
+	if not inv.visible:
+		inv.toggle()
+		await _wait(0.3)
+	inv._page = "talents"
+	inv._tal.sel = ""
+	inv._tal.flash = {}
+	inv.queue_redraw()
+	await _wait(0.5)
+
+
+func _pour() -> void:
+	await _page("necromancer", TAKEN["necromancer"], 25)
+	inv._tal_press("tal_take", "ncshards")
+	for i in 5:
+		await _shot("pour_%d" % i)
+		await _wait(0.06)
+
+
+func _dump() -> void:
+	var out := {}
+	for c in TWELVE:
+		var t: Dictionary = T.tree(c)
+		out[c] = {"nodes": t["talents"].map(func(q): return {"id": q["id"], "name": q["name"], "path": q["path"], "big": q["big"], "from": q["from"], "weapon": T.is_weapon(c, q["id"]), "text": q["text"]}),
+			"paths": t["paths"], "root": t["root"]}
+	var f := FileAccess.open(dir + "/trees.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(out))
+	f.close()
+	print("written: ", dir, "/trees.json")
+
+
+## Every talent's place for a finger as the page lays it now {id: dots}, and how near the nearest two are.
+func _fingers(c: String) -> Dictionary:
+	h.cls = c
+	inv._tal._anew()._places = []
+	var lay: Dictionary = inv._tal._anew().lay_out(c)
+	var out := {}
+	for q in lay["nodes"]:
+		if not q.get("weapon", false):
+			out[q["def"]["id"]] = q["r"].size.x * 2.0
+	return out
+
+
+func _reach(c: String, start: Array) -> Array:
+	var got := start.duplicate()
+	for i in 40:
+		var more := false
+		for t in T.tree(c)["talents"]:
+			# (a fork's other side is within reach too, only not beside it)
+			if not got.has(t["id"]) and not T.is_weapon(c, t["id"]) and T._way_open(t, got) and not T._not_his_weapon(c, t, got) and T.ported(c, t["id"]):
+				got.append(t["id"])
+				more = true
+		if not more:
+			break
+	return got
+
+
+func _rules() -> void:
+	await _page("warrior", ["greatsword"], 50)
+	for c in TWELVE:
+		if not Shapes.has(c):
+			_line(false, c + ": no shape")
+			continue
+		var tree: Dictionary = T.tree(c)
+		var want := {}
+		for t in tree["talents"]:
+			for f in t["from"]:
+				want["%s-%s" % ([f, t["id"]] if f < t["id"] else [t["id"], f])] = true
+		var have := {}
+		for w in Shapes.shape(c)["ways"]:
+			have["%s-%s" % ([w[0], w[1]] if w[0] < w[1] else [w[1], w[0]])] = true
+		var miss: Array = want.keys().filter(func(k): return not have.has(k))
+		var over: Array = have.keys().filter(func(k): return not want.has(k) and not k.contains("root"))
+		_line(miss.is_empty() and over.is_empty(), "%s: %d lines, each where one talent opens another %s %s" % [c, have.size(), miss, over])
+		var now := _fingers(c)
+		Shapes.ON = false
+		var was := _fingers(c)
+		Shapes.ON = true
+		var less: Array = now.keys().filter(func(k): return was.has(k) and now[k] < was[k] - 0.6)
+		_line(less.is_empty(), "%s: a finger's place %d dots at least (before %d), no talent's smaller %s" % [c, roundi(now.values().min()), roundi(was.values().min()), less.map(func(k): return "%s %d<%d" % [k, now[k], was[k]])])
+		var starts: Array = [["greatsword"], ["battleaxe"], ["warhammer"]] if c == "warrior" else [[]]
+		var all := {}
+		for s in starts:
+			for id in _reach(c, s):
+				all[id] = true
+		var gone: Array = tree["talents"].filter(func(t): return not all.has(t["id"])).map(func(t): return t["id"])
+		_line(gone.is_empty(), "%s: all %d talents within reach %s" % [c, tree["talents"].size(), gone])
+	h.cls = "warrior"
+	inv._tal._anew()._places = []
+	_ten()
+	await _saves()
+
+
+## THE WARRIOR'S TEN POINTS with each weapon: how many he can choose from at each.
+func _ten() -> void:
+	for turn in 2:
+		for w in ["battleaxe", "greatsword", "warhammer"]:
+			Shapes.ON = turn == 0
+			var open_now := []
+			var least := 99
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 7
+			var least_at := []
+			var mean := []
+			for i in 10:
+				least_at.append(99)
+				mean.append(0.0)
+			for go in 200:
+				var got := [w]
+				for p in 10:
+					var can: Array = T.tree("warrior")["talents"].filter(func(t): return not T.is_weapon("warrior", t["id"]) and T.take_problem("warrior", 50, got, t["id"]) == "")
+					least_at[p] = mini(least_at[p], can.size())
+					mean[p] += can.size() / 200.0
+					if can.is_empty():
+						break
+					got.append(can[rng.randi() % can.size()]["id"])
+			var whole := _reach("warrior", [w]).size() - 1
+			print("  %s, %s: %d talents within reach; to choose from at each of ten points, at least %s, mostly %s" % ["the new tree" if turn == 0 else "today's", w, whole, least_at, mean.map(func(x): return snappedf(x, 0.1))])
+			if turn == 0:
+				_line(whole >= 11 and least_at.min() >= 2, "the Warrior with the %s: a choice at every one of ten points" % w)
+	Shapes.ON = true
+
+
+func _saves() -> void:
+	var L = M.loot
+	L.level = 50
+	h.cls = "warrior"
+	# (saved with the tree of before: no mark in it)
+	for q in [
+			[["greatsword", "sweepingcut", "drilledleap", "footwork", "mastertop"], ["greatsword", "sweepingcut", "drilledleap", "footwork", "mastertop"], "one who had nothing of IRON"],
+			[["greatsword", "sweepingcut", "drilledleap", "thickskin", "shieldwall", "secondwind", "bulwark", "resolute"], ["greatsword", "sweepingcut", "drilledleap", "secondwind", "resolute"], "the greatsword and all of IRON"],
+			[["battleaxe", "rend", "redmist", "headlong", "executioner", "thickskin", "rollthrust"], ["battleaxe", "rend", "redmist", "headlong", "executioner", "rollthrust"], "the axe with Headlong, no Bulwark"],
+			[["warhammer", "heavyhead", "bulldozer", "wideswing", "thickskin", "shieldwall", "secondwind", "bulwark", "unbreakable"], ["warhammer", "heavyhead", "bulldozer", "wideswing", "thickskin", "unbreakable"], "the hammer and all of IRON"]]:
+		var r := {"cls": "warrior", "talents": q[0]}
+		M.slot_note = []
+		M.restore_talents(r)
+		var told: bool = TC.mend_save(M, r)
+		var a: Array = h.talents.duplicate()
+		a.sort()
+		var b: Array = q[1].duplicate()
+		b.sort()
+		var back: int = q[0].size() - q[1].size()
+		_line(a == b and told == (back > 0) and T.points(50) - T.spent("warrior", h.talents) == 10 - (q[1].size() - 1), "%s: %d back, %d to spend; told: %s" % [q[2], back, T.points(50) - T.spent("warrior", h.talents), M.slot_note])
+		# (saved again as he is now, and read back: nothing more happens)
+		var r2 := {"cls": "warrior", "talents": h.talents.duplicate(), "trees": TC.marks("warrior")}
+		M.slot_note = []
+		M.restore_talents(r2)
+		_line(not TC.mend_save(M, r2) and h.talents.size() == r2["talents"].size(), "  saved again and read back: as he was")
+	# (saved with the new tree, read back with the switch off)
+	var r3 := {"cls": "warrior", "talents": ["greatsword", "sweepingcut", "drilledleap", "secondwind", "footwork", "rollthrust"], "trees": ["treeshapes"]}
+	Shapes.ON = false
+	M.slot_note = []
+	M.restore_talents(r3)
+	var said: bool = TC.mend_save(M, r3)
+	_line(said and h.talents == ["greatsword", "sweepingcut", "drilledleap", "footwork"], "the switch turned off again: %s, told: %s" % [h.talents, M.slot_note])
+	Shapes.ON = true

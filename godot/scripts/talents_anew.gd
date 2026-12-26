@@ -3,9 +3,11 @@
 ## tools/menus_anew/trees.ts): the Warrior's three weapons and his shield, the Ranger's great arrow, the Tinkerer's gear; the points are iron eyes
 ## set in them, and the light runs from one to the next as they are taken. The card stands at the foot of the game's half; the view moves up a
 ## little so that the hero stands over it (`lift`).
+## THE TREES SHAPED LIKE THEIR HEROES (tree_shapes.gd, on): nothing is painted under them; the talents and the grooves between them make the shape. `_sh` says so for this tree.
 extends RefCounted
 
 const S := preload("res://scripts/slate.gd")
+const Shapes := preload("res://scripts/tree_shapes.gd")
 const Talents := preload("res://scripts/talents.gd")
 
 ## the ground the things are painted for: the trees' pictures are this large, and the points fall where they were painted for
@@ -22,6 +24,9 @@ var where := Rect2()
 ## how far the game is moved up under the card, so that the hero stands clear of it (dots; it eases)
 var lift := 0.0
 var _places := []
+## (the shape's lines as they lie now, and what they were laid for)
+var _lines := {}
+var _laid := []
 
 
 func _init(page) -> void:
@@ -97,22 +102,27 @@ func lay_out(cls: String) -> Dictionary:
 	var nu = I._nu
 	var top: float = I._page_y + 32.0
 	var room := Vector2(nu.x1 - nu.x0, I._vh() - 10.0 - top)
-	var k := minf(1.0, minf(room.x / ART.x, room.y / ART.y))
-	var size := ART * k
+	var shaped := Shapes.has(cls)
+	var ground: Vector2 = Shapes.ART if shaped else ART
+	var k := minf(1.0, minf(room.x / ground.x, room.y / ground.y))
+	var size := ground * k
 	where = Rect2((Vector2(nu.x0, top) + (room - size) / 2.0).round(), size)
 	var rm: Array = room_of(cls, tree) + ([0] if ROOMS.has(cls) else [])
 	var to := func(x: float, y: float) -> Vector2: return where.position + place(rm, tree["square"], Vector2(x, y)) * k
 	var nodes: Array = []
 	var at := {}
 	var pre := Talents.pre_point(cls)
-	if _places.is_empty() or _places[0] != cls or _places[1].size() != tree["talents"].size():
-		_places = [cls, places(cls, tree)]
+	if _places.is_empty() or _places[0] != cls or _places[2] != shaped or _places[3] != tree["talents"].size():
+		_places = [cls, Shapes.places(cls) if shaped else places(cls, tree), shaped, tree["talents"].size()]
+	if shaped and _laid != [cls, where, k]:
+		_laid = [cls, where, k]
+		_lines = Shapes.lines(cls, where.position, k)
 	for d in tree["talents"]:
 		var c: Vector2 = where.position + _places[1][d["id"]] * k
 		var n := {"def": d, "dot": c, "c": c / 2.0, "r": Rect2()}
 		if pre and Talents.is_weapon(cls, d["id"]):
 			n["weapon"] = true
-			n["dot"] = Vector2(c.x, where.end.y - 30.0 * k)
+			n["dot"] = Vector2(c.x, where.end.y - (30.0 if not shaped else 28.0) * k)
 			n["r"] = Rect2((n["dot"] - Vector2(60, 28) * k) / 2.0, Vector2(120, 56) * k / 2.0)
 			n["c"] = n["dot"] / 2.0
 		nodes.append(n)
@@ -128,9 +138,33 @@ func lay_out(cls: String) -> Dictionary:
 				z = minf(z, maxf(off.x, off.y))
 		n["r"] = Rect2((n["dot"] - Vector2(z, z) / 2.0) / 2.0, Vector2(z, z) / 2.0)
 	var root = to.call(float(tree["root"][0]), float(tree["root"][1])) if tree["root"] != null and not pre else null
+	if shaped:
+		root = where.position + _places[1]["root"] * k if _places[1].has("root") else null
 	P.lay = {"cls": cls, "tree": tree, "nodes": nodes, "at": at, "root": root / 2.0 if root != null else null, "labels": [], "head_y": I._page_y / 2.0, "unit": 1.0, "to": to,
-		"r": Rect2(Vector2(nu.x0, I._page_y) / 2.0, Vector2(nu.x1 - nu.x0, I._page_h) / 2.0), "pre": Rect2(), "k": k}
+		"r": Rect2(Vector2(nu.x0, I._page_y) / 2.0, Vector2(nu.x1 - nu.x0, I._page_h) / 2.0), "pre": Rect2(), "k": k, "shaped": shaped}
 	return P.lay
+
+
+## Which of the shape's lines are poured {number: [share, from its second end]}, and which lie out of the light {number: true} (a weapon's that is not his).
+func _poured(h, taken: Array, held: String) -> Array:
+	var lit := {}
+	var faint := {}
+	var new_one: String = P.flash["id"] if not P.flash.is_empty() else ""
+	var q: float = clampf(P.flash["t"] / Shapes.POUR, 0.0, 1.0) if new_one != "" else 1.0
+	for i in _lines["ways"].size():
+		var a: String = _lines["ways"][i][0]
+		var b: String = _lines["ways"][i][1]
+		var ta: bool = a == "root" or taken.has(a)
+		var tb: bool = b == "root" or taken.has(b)
+		if ta and tb:
+			lit[i] = [q, a == new_one] if new_one == a or new_one == b else [1.0, false]
+		if held != "":
+			for x in [a, b]:
+				if P.lay["at"].has(x):
+					var p: String = P.lay["at"][x]["def"]["path"]
+					if p != held and Talents.D["weapons"]["paths"].has(p):
+						faint[i] = true
+	return [lit, faint]
 
 
 func _line(a: Vector2, b: Vector2, on: bool, open: bool, w := 4.0) -> void:
@@ -176,18 +210,24 @@ func draw(h, level: int, t: float, dt: float) -> void:
 				var same: bool = m["def"]["path"] == n["def"]["path"]
 				if same == over:
 					_line(a, n["dot"], taken.has(n["def"]["id"]) and taken.has(f), Talents.open(h.cls, taken, n["def"]["id"]), 6.0 if over else 4.0)
-	lines.call(false)
-	var pic := _pic(h.cls)
+	var shaped: bool = lay["shaped"]
+	if shaped:
+		var po := _poured(h, taken, held)
+		Shapes.draw(I, _lines, po[0], po[1])
+	else:
+		lines.call(false)
+	var pic := _pic(h.cls) if not shaped else {}
 	if not pic.is_empty():
 		for q in pic["parts"]:
 			var dim: bool = held != "" and Talents.D["weapons"]["paths"].has(q[4]) and q[4] != held
 			var r := Rect2(where.position + Vector2(q[5], q[6]) * k, Vector2(q[2], q[3]) * 2.0 * k)
 			I.draw_texture_rect_region(pic["tex"], r, Rect2(q[0], q[1], q[2], q[3]), Color(0.46, 0.46, 0.62) if dim else Color.WHITE)
-	if lay["root"] != null:
+	if lay["root"] != null and not shaped:
 		for n in lay["nodes"]:
 			if (n["def"]["from"] as Array).is_empty():
 				_line(lay["root"] * 2.0, n["dot"], taken.has(n["def"]["id"]), true, 6.0)
-	lines.call(true)
+	if not shaped:
+		lines.call(true)
 	if lay["root"] != null:
 		S.point(I, lay["root"] * 2.0, 46.0, "open", {"rows": ["..X..", ".XoX.", "XoooX", ".XoX.", "..X.."], "color": S.CYAN})
 	for n in lay["nodes"]:
@@ -204,11 +244,17 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var z := GREAT if d["big"] else SMALL
 		if can:
 			# (one that can be taken now: a ring that breathes round it)
-			var g := z + 10.0 + 4.0 * sin(t * 6.0)
-			S.cut(I, Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(S.CYAN, 0.28 + 0.14 * sin(t * 6.0)), floorf(g / 4.0))
+			# (on the shapes it lies still: nothing there blinks)
+			var wave := sin(t * 6.0) if not shaped else 0.0
+			var g := z + 10.0 + 4.0 * wave
+			S.cut(I, Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(S.CYAN, 0.28 + 0.14 * wave), floorf(g / 4.0))
+		# (what was just taken is lit once the cyan has run to it)
+		if shaped and took and not P.flash.is_empty() and P.flash["id"] == d["id"] and P.flash["t"] < Shapes.POUR:
+			S.point(I, n["dot"], z, "can", P._rune_of(tree, d), P.sel == d["id"])
+			continue
 		S.point(I, n["dot"], z, "took" if took else ("can" if can else ("open" if opened else "shut")), P._rune_of(tree, d), P.sel == d["id"])
 		if not P.flash.is_empty() and P.flash["id"] == d["id"]:
-			var q: float = P.flash["t"] / 0.8
+			var q: float = P.flash["t"] / 0.8 if not shaped else clampf((P.flash["t"] - Shapes.POUR) / (0.8 - Shapes.POUR), 0.0, 1.0)
 			var g := z + 10.0 + 44.0 * q
 			I.draw_rect(Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(1, 1, 1, 1.0 - q), false, 4.0)
 	# the ways' names, where the tree has them and there is no thing that says it
@@ -235,11 +281,18 @@ func draw(h, level: int, t: float, dt: float) -> void:
 				for z in lay["nodes"]:
 					if box.intersects(Rect2(z["dot"] - Vector2(27, 27), Vector2(54, 54))):
 						bad += 100.0
+					if shaped:
+						continue
 					for f in z["def"]["from"]:
 						if at.has(f):
 							for u in 7:
 								if box.has_point((at[f]["dot"] as Vector2).lerp(z["dot"], (u + 1) / 8.0)):
 									bad += 8.0
+				if shaped:
+					for w in _lines["ways"]:
+						for u in w[2]:
+							if box.grow(3.0).has_point(u):
+								bad += 3.0
 				if bad < best:
 					best = bad
 					c = q
