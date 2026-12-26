@@ -45,6 +45,12 @@ const FORCE := {"swing": {"hold": 0.1, "kick": 6.0, "throw": 1.4}, "throw": {"ho
 const HOLDS := {"slap": 0.1, "clench": 0.1, "crack": 0.05, "rib": 0.06, "bite": 0.12, "beat": 0.06, "swims": 0.05, "hand": 0.04, "ring": 0.04}
 ## (whose harm each is: flesh_fight_rules.gd DMG)
 const AS := {"swing": "arm", "throw": "arm", "leap": "slap", "burst": "burst"}
+## HE MAY KILL: the harm of his great blows alone, so much of his roll each (the swing, the claw and all the rest as they were: flesh_fight_rules.gd DMG); and no blow of his, whatever it is, takes more of
+## the hero than MOST, life and barrier together (hero.gd asks `most_k`; anew.gd's own table does not hold him).
+const FELLS := {"throw": 1.6, "leap": 1.6, "clench": 1.6, "beat": 1.6, "bite": 1.6}
+const MOST := 0.29
+func most_k() -> float:
+	return MOST
 ## (his moves that are told a picture at a time here; the others are flesh_fight_rules.gd's)
 const MINE := ["swing", "throw", "rib", "call", "takes", "reel", "sink", "burst", "onback", "leap", "falls"]
 ## (the last of them, for the checks)
@@ -89,11 +95,19 @@ const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "t
 ## more than 1.2 times a second)
 const SMALL := ["drag", "turns", "step", "feet", "catch", "body_drops"]
 const ROOM := 9
+## (many of his dead thrown at once: two of them are heard, and two as they come down)
+const TWO := ["thrown_off", "thrown_lands"]
 var _heard_at: Array = []
+var _two := {}
 func snd(id: String, take := 0) -> void:
 	_heard_at = _heard_at.filter(func(t: float) -> bool: return _clock - t < 10.0)
 	if id in SMALL and _heard_at.size() >= ROOM:
 		return
+	if id in TWO:
+		_two[id] = _two.get(id, []).filter(func(t: float) -> bool: return _clock - t < 0.45)
+		if _two[id].size() >= 2:
+			return
+		_two[id].append(_clock)
 	_heard_at.append(_clock)
 	var sfx = m_.mgr.sfx
 	var own: String = "flesh4_" + str(OWN.get(id, id))
@@ -1486,6 +1500,111 @@ func _call_ring(m, hero) -> void:
 			s.world = _tie(s.h2.i)
 
 
+# --- HIS RING BURSTS, AND HIS DEAD FALL: each his own way, none like his neighbour ------------------------------------------------------------------------------------------------------------
+
+## (the pictures of each way to fall, tools/flesh_onearm_props.ts `fallen`, and when each is shown: so much of the way down, 0 to 1; or, over 1, so many seconds after he has struck the floor, and 1)
+const FALLS := [[0.0, 0.45, 1.0], [0.0, 0.4, 1.0], [0.0, 0.5, 1.0], [0.0, 1.0, 1.5, 1.57, 1.65], [0.0, 0.5, 1.0, 1.1, 1.22, 1.4], [0.0, 0.45, 1.0]]
+## (they lie so long, seconds, and are gone in as much again)
+const LIE := 2.0
+## (how far each is flung out of the ring, tiles, round the ten)
+const THROWN := [1.7, 0.4, 1.1, -0.1, 2.0, 0.7, 1.4, 0.0, 1.0, 0.3]
+const GO := 0.45
+var fallen: Array = []
+
+func _ring(m, dt: float, hero) -> void:
+	_they_lie(dt)
+	if ring.is_empty() or ring["open"] < 0.0:
+		super(m, dt, hero)
+	else:
+		ring["t"] += dt
+		ring["open"] += dt
+		if ring["open"] > 1.6:
+			ring = {}
+	if not ring.is_empty() and ring["open"] >= 0.0 and not ring.has("down"):
+		ring["down"] = true
+		_they_fall()
+
+
+## THE RING IS OPEN: who stood in it is thrown out of it, one farther, one less, some to a side; he comes down in one of six ways, turned from the middle as he stood; his rope comes down with him, and
+## three of the ten lie across theirs. (By a count of its own: the fight's dice are not touched.)
+func _they_fall() -> void:
+	var c: Vector2 = ring["c"]
+	var r: float = ring["r"]
+	var sd: float = floorf(c.x * 7.0) + floorf(c.y * 13.0)
+	var h := func(i: int, k: float) -> float: return fx.h1(sd + i * 3.7, k)
+	fallen = []
+	var way := int(6.0 * float(h.call(0, 1.0)))
+	var span := int(3.0 * float(h.call(0, 2.0)))
+	for i in LINKS:
+		# (no way like the one before; the tenth stands by the first: the row of ways goes on by one or two, and never comes round on itself)
+		way = posmod(way + (1 if h.call(i, 3.0) < 0.6 else 2), 6)
+		if i == LINKS - 1 and fallen.size() > 0 and fallen[0]["i"] == 0 and fallen[0]["way"] == way:
+			way = posmod(way + 1, 6) if posmod(way + 1, 6) != fallen.back()["way"] else posmod(way + 2, 6)
+		var p := _link(i)
+		if not _stands_there(p):
+			continue
+		var a := TAU * i / LINKS
+		var out := Vector2.from_angle(a)
+		# (one flung far, his neighbour hardly at all; closed up round the hero they are all thrown the farther)
+		var far: float = THROWN[(i + span * 3) % 10] + 0.5 * (float(h.call(i, 4.0)) - 0.5) + clampf(1.6 - r, 0.0, 0.7)
+		var q: Vector2 = p + out * far + out.orthogonal() * (1.1 * (float(h.call(i, 5.0)) - 0.5))
+		if not _stands_there(q):
+			q = p
+		fallen.append({"i": i, "way": way, "side": posmod(roundi((a + PI) / (PI / 4.0)) + [-1, 0, 1][int(2.99 * h.call(i, 6.0))], 8), "from": p, "to": q, "t": -0.13 * h.call(i, 7.0), "long": 0.27 + 0.13 * h.call(i, 8.0),
+			"high": 15.0 + 17.0 * h.call(i, 9.0), "stays": LIE + 0.5 * h.call(i, 10.0), "across": (i + span) % 10 in [0, 3, 7]})
+
+
+func _they_lie(dt: float) -> void:
+	if fallen.is_empty():
+		return
+	var left := false
+	for b in fallen:
+		b["t"] += dt
+		var t: float = b["t"]
+		if t > float(b["stays"]) + GO:
+			continue
+		left = true
+		var u := clampf(t / float(b["long"]), 0.0, 1.0)
+		b["at"] = b["from"].lerp(b["to"], 1.0 - (1.0 - u) * (1.0 - u))
+		var after := maxf(0.0, t - float(b["long"]))
+		# (down in a bow, and one short knock on the stones)
+		var up := float(b["high"]) * 4.0 * u * (1.0 - u) + 4.0 * sin(PI * clampf(after / 0.12, 0.0, 1.0))
+		var shows: Array = FALLS[b["way"]]
+		var k := 0
+		for j in shows.size():
+			if (u if u < 1.0 else 1.0 + after) >= float(shows[j]):
+				k = j
+		fx.put("fallen%d" % b["i"], "fallen%d%d" % [b["way"], b["side"]], k, b["at"], up, -0.3 if u >= 1.0 else 0.0, Color(1, 1, 1, _pales(b)))
+	if not left:
+		fallen = []
+		return
+	# (each one's rope, torn from the next one's hand: from the height of their hands down on the floor, under those who lie across it)
+	for n in fallen.size():
+		var b: Dictionary = fallen[n]
+		if not b.has("at") or float(b["t"]) > float(b["stays"]) + GO:
+			continue
+		var to_: Vector2 = _next_to(n)
+		if to_ == Vector2.INF:
+			continue
+		var d: Vector2 = to_ - b["at"]
+		var u := clampf(float(b["t"]) / 0.3, 0.0, 1.0)
+		var z := lerpf(24.0, 1.5, u * u)
+		var way := d.normalized()
+		var a: Vector2 = b["at"] + (way * lerpf(0.45, -0.62, u) if b["across"] else way * lerpf(0.45, 0.35, u))
+		var e: Vector2 = b["at"] + way * minf(d.length() * 0.7, 2.3 if b["across"] else 1.9) + way.orthogonal() * (0.5 * u * (fx.h1(b["i"], 21.0) - 0.5))
+		fx.rope("tie%d" % b["i"], Vector3(a.x, a.y, z), Vector3(e.x, e.y, z), (fx.h1(b["i"], 22.0) - 0.5) * 16.0 * u + 4.0 * (1.0 - u), _pales(b))
+
+
+func _pales(b: Dictionary) -> float:
+	return clampf((float(b["stays"]) + GO - float(b["t"])) / GO, 0.0, 1.0)
+
+
+## (the one who stood next to him, if one did)
+func _next_to(n: int) -> Vector2:
+	var b: Dictionary = fallen[(n + 1) % fallen.size()]
+	return b["at"] if b.has("at") and int(b["i"]) == (int(fallen[n]["i"]) + 1) % LINKS else Vector2.INF
+
+
 ## HE DOES NOT LIE LONG, or half the fight he would be on the floor: how much sooner he is up again behind a leap, felled, thrown on his back. (Only behind his throw he lies his full two seconds: that is the
 ## player's moment.) How he goes down and how he gets up stay as they are painted: what is shorter is the lying there.
 const UP_FROM_IT := {"leap": 2.0, "falls": 1.5, "reel": 1.35, "onback": 1.5}
@@ -1607,7 +1726,7 @@ func thing_fell(h, s) -> void:
 ## (every blow of his that lands is held a moment, by its weight)
 func strike(from_, hero, id: String, share := -1.0, push := Vector2.ZERO) -> void:
 	var n := log_.size()
-	super(from_, hero, id, share, push)
+	super(from_, hero, id, share if share >= 0.0 else float(FELLS.get(id if _finding == "" else _finding, -1.0)), push)
 	if HOLDS.has(id) and _finding == "" and log_.size() > n and m_.mgr.fx != null and m_.mgr.fx.has_method("hold_for"):
 		m_.mgr.fx.hold_for(float(HOLDS[id]))
 

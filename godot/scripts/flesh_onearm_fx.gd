@@ -353,9 +353,9 @@ func lamp(at: Vector2, r: float, k: float, col: Color) -> void:
 
 ## HIS OWN FIRE, from the skull on his staff: ember near it, rose and violet farther out.
 func skull_light(at: Vector2, k: float, r := 1.0) -> void:
-	# (and where he stands the whole floor is lighter, in no colour of its own)
-	lamp(at, 560.0 * r, 0.62, Color8(235, 222, 255))
-	lamp(at, 290.0 * r, 0.8 * k, Color8(186, 88, 156))
+	# (and where he stands the whole floor is lighter, in no colour of its own: wide, and no brighter in its middle for it)
+	lamp(at, 725.0 * r, 0.62, Color8(235, 222, 255))
+	lamp(at, 365.0 * r, 0.8 * k, Color8(186, 88, 156))
 	lamp(at, 185.0 * r, 0.95 * k, Color8(244, 92, 104))
 	lamp(at, 104.0 * r, k, Color8(255, 128, 74))
 
@@ -679,6 +679,19 @@ func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tin
 	s.offset = Vector2(float(q[4]), float(q[5]) + c.y - y - high)
 	s.modulate = tint
 	return s
+
+
+## A ROPE OF HIS RING, torn, coming down and lying on the floor: under whoever stands or lies there.
+var _under := 0.0
+func rope(key, a: Vector3, b: Vector3, bow: float, there: float) -> void:
+	_under = -1.6 if a.z < 6.0 else 0.0
+	cord(key, a, b, -1.0, 3.0, -1.0, bow)
+	_under = 0.0
+	_all[key].modulate.a = there
+
+
+func solid(key, at: Vector2, deeper: float, paint: Callable) -> void:
+	super(key, at, deeper + _under, paint)
 
 
 ## (what he alone needs is let go when the last of these has left the place)

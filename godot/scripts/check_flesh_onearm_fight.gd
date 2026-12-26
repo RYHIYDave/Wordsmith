@@ -1039,7 +1039,11 @@ func _one(ai, what: String) -> void:
 			boss.world = M._free_near(ai.hall)
 			near.call(Vector2(3.0, 1.2))
 			ai._do(boss, {"shakes": "shakes", "slap": "slap", "ring": "calls"}[name], {"s": 1})
-			await _shoot(name, 3.0 if name != "ring" else 7.0, every)
+			# (`ring:3`: it is cut open after so many seconds; `ring`: it shuts)
+			var cut := func(t: float) -> void:
+				if name == "ring" and a1 != "" and t >= float(a1) and not ai.ring.is_empty() and ai.ring["open"] < 0.0:
+					ai._open_ring(-2)
+			await _shoot(name, 3.0 if name != "ring" else (float(a1) + 3.2 if a1 != "" else 10.0), every, cut)
 			while ai.act != null:
 				await _tick()
 		"gives":
