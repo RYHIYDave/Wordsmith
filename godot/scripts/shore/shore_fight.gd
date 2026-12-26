@@ -391,7 +391,7 @@ func _draw_glow() -> void:
 			var i := (0 if int(q["f"]) > 0 else 16) + posmod(roundi(float(q["a"]) / TAU * 16.0), 16)
 			var fill := 0 if old < 0.45 else 1 if old < 0.75 else 2
 			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(17, 10), Vector2(34, 20)), false, Color(0.16, 0.5, 0.6, 0.36 * (1.0 - old) * _dim))
-			_glow.draw_texture_rect_region(_shine, Rect2(o + _shine_at[i], _shine_size), Rect2(Vector2(i, fill) * _shine_size, _shine_size), Color(0.62, 1.0, 1.0).lerp(Color(0.24, 0.6, 0.7), old) * Color(1, 1, 1, (1.0 - 0.5 * old) * _dim))
+			_glow.draw_texture_rect_region(_shine, Rect2(o + _shine_at[i], _shine_size), Rect2(Vector2(i, fill) * _shine_size, _shine_size), Color(0.62, 1.0, 1.0).lerp(Color(0.24, 0.6, 0.7), old) * Color(1, 1, 1, clampf(1.08 - 0.85 * old, 0.0, 1.0) * _dim))
 
 
 ## The water in a boot's print by itself, white, in three states as it silts up: one sheet of 32 by 3, taken from the prints' own pictures.
@@ -714,12 +714,13 @@ func _end(dt: float) -> void:
 				if jerk < dt and _since > 0.3:
 					_jerk = _t
 					m.mgr.hero.kick(3.5)
+					place.rings[0] = Vector4(_way_out[1].x, _way_out[1].y, 0.12, 0.8)
 			else:
 				_pull = minf(13.0, _pull + 26.0 * dt)
 			m.world += to_sea * _pull * dt
 			# (between two jerks he reaches again, further up the sand)
 			m._anim_t = lerpf(1.42, 1.04, smoothstep(0.1, 0.36, jerk)) if _since < DRAGS else 1.04
-			_claw(_since < DRAGS + 0.25)
+			_claw(_since > 0.28)
 			var out: float = _shore_at(m.world.y) - m.world.x
 			if out > 0.1 and _sunk == null:
 				_sunk = Sprite2D.new()
@@ -877,7 +878,7 @@ func _taut(neck: Vector3, into: Vector2) -> void:
 	var fists: Array = h.held_at(m, 2)
 	var from: Array = [Vector3(cuff[0].x, cuff[0].y, maxf(5.0, float(cuff[1]) * 2.0)), Vector3(fists[0].x, fists[0].y, maxf(5.0, float(fists[1]) * 2.0)),
 			Vector3(me.x + sea.x * 0.55 + across.x * 0.42, me.y + sea.y * 0.55 + across.y * 0.42, 8.0), Vector3(me.x + sea.x * 0.75 - across.x * 0.36, me.y + sea.y * 0.75 - across.y * 0.36, 8.0)]
-	for i in 4:
+	for i in (4 if _shore_at(me.y) - me.x < 0.3 else 0):
 		_links("t%d" % i, [on.call(from[i]), on.call(join)], false, 0, 0.03 if i < 2 else 0.0)
 	# (drops off it)
 	for i in 9:
@@ -899,17 +900,25 @@ func _claw(digs: bool) -> void:
 		return
 	var f: Vector2 = h.snap(m.face)
 	var a := f.orthogonal()
+	var me: Vector2 = m.world
 	for k in 2:
-		var hand: Array = h.held_at(m, 1 + k)
-		var at := Vector2(hand[0].x, hand[0].y) + f * 0.22
+		# (each hand's own reach: one is further up than the other; the fingers a little apart, none straight)
 		for i in 5:
-			var p := at + a * ((i - 2) * 0.115) - f * 0.05 * absf(i - 1.7) + a * 0.03 * sin(_t * 9.0 + i * 2.0)
+			var on := me + f * (2.8 - 0.4 * k - 0.07 * absf(i - 1.6)) + a * ((-0.62 if k == 0 else 0.62) + (i - 2) * 0.17)
+			if on.x < _shore_at(on.y) + 0.1:
+				continue
+			on += a * 0.05 * sin(me.x * 4.0 + i * 1.3 + k * 2.0)
 			var n := k * 5 + i
 			while _nails.size() <= n:
 				_nails.append([])
 			var line: Array = _nails[n]
-			if line.is_empty() or p.distance_to(line[-1]) > 0.075:
-				line.append(p)
+			if line.is_empty() or on.distance_to(line[-1]) > 0.06:
+				if not line.is_empty() and on.distance_to(line[-1]) < 1.2:
+					var from: Vector2 = line[-1]
+					var many := ceili(on.distance_to(from) / 0.08)
+					for q in range(1, many):
+						line.append(from.lerp(on, float(q) / many))
+				line.append(on)
 
 
 func _draw_claws() -> void:

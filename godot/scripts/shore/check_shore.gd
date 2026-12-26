@@ -85,10 +85,10 @@ func _walks(p0: Vector2, zoom: float, name: String) -> void:
 	B.act = null
 	B.form = 0
 	var r: float = B.leash() - 0.05
-	_at(p0 + Vector2(7.4, 1.0), p0 + Vector2.from_angle(-1.5) * r)
+	_at(p0 + Vector2(7.4, 1.0), p0 + Vector2.from_angle(-1.75) * r)
 	for i in 3:
 		await _wait_on(1.1, func(t: float) -> void:
-			var a := -1.5 + i * 0.42 + t * 0.42
+			var a := -1.75 + i * 0.42 + t * 0.42
 			var to: Vector2 = p0 + Vector2.from_angle(a) * r
 			B._walk(boss, M.get_process_delta_time(), to - boss.world, 1.5, to - boss.world)
 			B._tether(boss)
@@ -116,7 +116,7 @@ func _chain_ends(p0: Vector2) -> void:
 		B.act = null
 		B.wound = 0.0
 		boss.state = "chase"
-		var way := Vector2(1.0, -0.2 + 0.04 * go).normalized()
+		var way := Vector2(-0.45, 0.82 + 0.04 * go).normalized()
 		_at(B.post + way * 7.3 + Vector2(0, 0.4), B.post - way * 2.6)
 		await _wait_on(0.5)
 		B._start(boss, "charge", h)
@@ -130,10 +130,10 @@ func _chain_ends(p0: Vector2) -> void:
 			if M._arg("trace") == "1" and Engine.get_process_frames() % 5 == 0:
 				print("SHORE go %d t %.2f act %s his %s post %s d %.2f leash %.2f wound %.2f state %s" % [go, t, B.act["id"] if B.act != null else "-", boss.world, B.post, boss.world.distance_to(B.post), B.leash(), B.wound, boss.state])
 			if go == 2:
-				if B.act != null and B.act["id"] == "charge" and t > 0.85 and n == 0:
+				if B.act != null and B.act["id"] == "charge" and boss.world.distance_to(B.post) > B.leash() - 0.35 and boss.world.dot(way) > B.post.dot(way) and n == 0:
 					n = 1
 					await _snap("2_runs")
-				if B.act != null and B.act["id"] == "yank" and float(B.act["t"]) > [0.0, 0.0, 0.1, 0.24, 1.0][mini(n, 4)] and n < 5:
+				if B.act != null and B.act["id"] == "yank" and float(B.act["t"]) > [0.0, 0.0, 0.05, 0.1, 0.2, 1.0][mini(n, 5)] and n < 6:
 					n += 1
 					await _snap("2_held_%d" % n)
 	h.lean = Vector2.ZERO
