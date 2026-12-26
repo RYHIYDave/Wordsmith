@@ -16,7 +16,7 @@ func run(M, hero, dir: String) -> void:
 	# (`--laying=mooring`, 23, on floor 3; `--laying=trollcity`, 21, on floor 9: laid by their own switches)
 	var own: bool = M._arg("laying") in ["mooring", "trollcity"]
 	NewFloor.on = not own
-	preload("res://scripts/boss_cine.gd").BOSS_INTROS = false
+	preload("res://scripts/boss_cine.gd").BOSS_INTROS = M._arg("intro") != ""
 	var f := int(M._arg("floor"))
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else LOOK[f][0]
 	if not own:
@@ -31,6 +31,13 @@ func run(M, hero, dir: String) -> void:
 		if is_instance_valid(m) and not m.boss:
 			M._monsters.list.erase(m)
 			m.queue_free()
+	# (`--intro=x,y`: he walks in there and the boss's entrance plays: a picture every second for thirteen)
+	if M._arg("intro") != "":
+		hero.world = M._free_near(Vector2(float(M._arg("intro").get_slice(",", 0)), float(M._arg("intro").get_slice(",", 1))))
+		hero._place()
+		for i in 13:
+			await M._wait(1.0)
+			await _keep("%s_intro_%02d" % [lay, i])
 	for q in M._arg("at").split(";", false):
 		var at := Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1)))
 		hero.world = M._free_near(at)

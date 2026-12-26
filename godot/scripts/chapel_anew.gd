@@ -209,7 +209,8 @@ func _look_behind(mid: Vector2) -> void:
 	var pts: Array = []
 	for n in stands.get_children():
 		if n is Node2D and n.visible and not n.has_meta("anew") and absf(n.position.x - mid.x) < 800.0 and absf(n.position.y - mid.y) < 500.0:
-			pts.append([n.position - Vector2(0, 30), 14.0])
+			# (the Amalgamation is wider than any door: it goes thin as soon as any of him comes near)
+			pts.append([n.position - Vector2(0, 30), 130.0 if n.get("boss") == true else 14.0])
 	if monsters != null and monsters.perils != null:
 		for p in monsters.perils.list:
 			if p.has("x") and p.has("y"):
