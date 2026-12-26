@@ -274,25 +274,26 @@ SHAPES["ranger"] = {
 }
 
 # ONE STAFF upright, its crystal in the middle; fire licks up out of it, lightning jumps, frost grows straight
-_at = {"root": (294, 448), "kindling": (294, 392), "searing": (294, 320), "aura": (294, 240), "ball": (362, 370),
-    "charged": (216, 404), "forking": (212, 322), "beam": (142, 404), "bigprism": (138, 314), "bittercold": (430, 404), "deepfreeze": (376, 296), "spear": (502, 380),
-    "flamewarp": (262, 170), "fuel": (330, 140), "inferno": (262, 96), "lasting": (340, 34),
-    "stormwarp": (190, 210), "overload": (116, 176), "stormcaller": (60, 96), "rollblink": (108, 243),
-    "frostwarp": (398, 206), "rime": (470, 160), "shatter": (536, 90), "iceshell": (468, 240), "wardingwarp": (536, 262)}
+_at = {"root": (294, 436), "kindling": (294, 352), "searing": (294, 284), "aura": (294, 214), "ball": (362, 344),
+    "charged": (212, 366), "forking": (200, 296), "beam": (142, 390), "bigprism": (128, 296), "bittercold": (430, 366), "deepfreeze": (386, 278), "spear": (500, 338),
+    "flamewarp": (262, 148), "fuel": (332, 120), "inferno": (262, 76), "lasting": (340, 32),
+    "stormwarp": (190, 196), "overload": (118, 160), "stormcaller": (54, 92), "rollblink": (108, 230),
+    "frostwarp": (398, 180), "rime": (470, 134), "shatter": (538, 66), "iceshell": (468, 214), "wardingwarp": (540, 238)}
+_foot = "root! 294,404!"
 SHAPES["mage"] = {
     "at": _at,
-    "strokes": ["root! kindling! searing! aura", "root! 262,434! 250,440! charged! 204,364! 218,356! forking! 224,280! 240,284! aura!", "root! bittercold! 404,350! deepfreeze! aura!", "kindling 330,398 ball", "charged! 186,396! 174,410! beam", "forking! 178,308! 168,324! bigprism", "bittercold! spear",
-        "aura 262,206 flamewarp 296,132 fuel 306,108 inferno 262,52 lasting", "aura! 246,232! 238,206! stormwarp! 156,204! 148,180! overload! 96,136! 86,142! stormcaller! 110,50! 122,66! 180,22! 196,40! 250,20! lasting!", "stormwarp! 150,220! 146,238! rollblink!",
+    "strokes": ["root! 294,404! kindling! searing! aura", _foot + " 268,386! 256,398! charged! 192,336! 210,326! forking! 212,258! 232,262! aura!", _foot + " bittercold! 414,322! deepfreeze! aura!", "kindling 326,362 ball", "charged! 186,366! 176,386! beam", "forking! 172,284! 160,304! bigprism", "bittercold! spear",
+        "aura 262,184 flamewarp 296,108 fuel 310,88 inferno 270,44 300,38 lasting", "aura! 246,214! 238,188! stormwarp! 156,192! 148,164! overload! 92,122! 80,130! stormcaller! 104,48! 120,62! 178,20! 196,38! 256,10! 310,12! lasting!", "stormwarp! 150,204! 146,226! rollblink!",
         "aura! frostwarp! rime! shatter! lasting!", "frostwarp! iceshell! wardingwarp!"],
-    "slim": ["root-charged", "charged-forking", "forking-aura", "root-bittercold", "bittercold-deepfreeze", "deepfreeze-aura", "beam", "bigprism", "ball", "spear"],
-    "thin": ["294,188! 340,222! 340,262! 294,296! 248,262! 248,222! 294,188!", "282,310! 282,452!", "306,310! 306,452!"], "taken": ["kindling", "searing", "aura", "flamewarp"],
+    "slim": ["root-charged", "charged-forking", "forking-aura", "root-bittercold", "bittercold-deepfreeze", "deepfreeze-aura", "beam", "bigprism", "ball", "spear", "lasting-stormcaller", "lasting-shatter"],
+    "thin": ["294,158! 340,190! 340,238! 294,272! 248,238! 248,190! 294,158!", "281,270! 281,456! 294,461! 307,456! 307,270!"], "taken": ["kindling", "searing", "aura", "flamewarp"],
 }
 
 # A GEAR: teeth without, six spokes to its hub
 _g = (294, 231)
 _p = lambda a, r=182: on(_g[0], _g[1], r, a)
 _at = {"bombsaway": _p(180), "clustervials": _p(150), "tar": _p(120), "madmixture": _p(90), "alchemy": _p(60), "thebigone": _p(30), "growthserum": _p(0), "overdrive": _p(-30), "prospector": _p(-60), "markii": _p(-90),
-    "shrapnel": _p(-120), "lightningrod": _p(-150), "fortune": (184, 242), "cointoss": (252, 254), "contraptions": (206, 174), "teslafence": (276, 186), "gunarm": (208, 322), "smokescreen": (404, 231), "bodyguard": (376, 300),
+    "shrapnel": _p(-120), "lightningrod": _p(-150), "fortune": (181, 231), "cointoss": (247, 231), "contraptions": (206, 164), "teslafence": (274, 158), "gunarm": (212, 304), "smokescreen": (404, 231), "bodyguard": (376, 300),
     "rollbomb": (44, 197), "bigcluster": (44, 265)}
 def _rimmed(r0, r1, n=12, off=15, wide=8.5, top=6.0):
     out = []
@@ -301,12 +302,12 @@ def _rimmed(r0, r1, n=12, off=15, wide=8.5, top=6.0):
         out += ["%g,%g!" % on(_g[0], _g[1], r, a + d) for r, d in ((r0, -wide), (r1, -top), (r1, top), (r0, wide))]
     return " ".join(out + out[:1])
 _ring = ["bombsaway", "clustervials", "tar", "madmixture", "alchemy", "thebigone", "growthserum", "overdrive", "prospector", "markii", "shrapnel", "lightningrod", "bombsaway"]
-_hub = (330, 222)
+_hub = (306, 231)
 SHAPES["tinkerer"] = {
     "at": _at,
     "strokes": [a + "! " + " ".join(hard(ring(_g[0], _g[1], 182, 180 - 30 * i - 5, 180 - 30 * i - 25, 4))) + " " + b + "!" for i, (a, b) in enumerate(zip(_ring, _ring[1:]))]
         + ["bombsaway! fortune! cointoss", "clustervials! contraptions! teslafence", "lightningrod! gunarm!", "growthserum! smokescreen", "overdrive! bodyguard", "bombsaway! rollbomb", "bombsaway! bigcluster"],
-    "thin": [_rimmed(188, 214), ring(_hub[0], _hub[1], 24), "208,322! 312,242!", "376,300! 342,244!", "385,73! 338,198!"],
+    "thin": [_rimmed(188, 214), ring(_hub[0], _hub[1], 26), "247,231! 280,231!", "274,158! 294,208!", "212,304! 288,250!", "376,300! 324,250!", "404,231! 332,231!", "385,73! 318,208!"],
     "taken": ["bombsaway", "clustervials", "tar", "contraptions"],
 }
 
