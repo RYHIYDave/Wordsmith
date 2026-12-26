@@ -13,6 +13,8 @@ const KINDS := ["blade"]
 ## land close by hers: the harm is done as hers lands (the rules).
 const APART_BLOWS := 0.05
 const CATCH_UP := 0.6
+## (so many pictures at least between two of them, where one alone would still look like twins: the climb out of the ground is long and the same for all)
+const BETWEEN := {"rise": 5, "stoop": 2, "burst": 2}
 ## (tiles a second he makes up what he is behind; how long he stays in his blow; the picture it lands on, seconds)
 const BACK := 10.0
 const STAYS := {"dead_": 0.6, "giant_": 0.9}
@@ -76,11 +78,11 @@ func _init(look_) -> void:
 	kit = look_.kit
 
 
-## Whether he whose number is `body` may begin `what` in this picture: only if nobody else has in it.
+## Whether he whose number is `body` may begin `what` in this picture: only if nobody else has in it (BETWEEN: nor in the last few).
 func _first(what: String, body: int) -> bool:
 	var now := int(_t * 30.0 + 0.01)
 	var q = _begun.get(what)
-	if q != null and int(q[0]) == now and int(q[1]) != body:
+	if q != null and now - int(q[0]) < int(BETWEEN.get(what, 1)) and int(q[1]) != body:
 		return false
 	_begun[what] = [now, body]
 	return true
@@ -402,8 +404,13 @@ func go(dt: float) -> void:
 				# (a foot comes down at every half round, and with the first picture of it after a blow, too: two of them never in the same picture. Who has to wait stays in the picture he is in)
 				var seen: Array = s.get("seen", ["", 0])
 				var sets_out: bool = not str(seen[0]).ends_with("walk") and not str(seen[0]).ends_with("run")
-				if (sets_out or floorf(on * 2.0) > floorf(g * 2.0)) and not _first("step", s["body"]):
-					on = g if sets_out else ceilf(g * 2.0) / 2.0 - 0.002
+				# (a hair before the edge between two steps counts as over it: what is shown there is the next one's picture)
+				var half := floorf(g * 2.0 + 0.001)
+				var next := floorf(on * 2.0 + 0.001)
+				if next > half:
+					on = maxf(on, next / 2.0 + 0.0001)
+				if (sets_out or next > half) and not _first("step", s["body"]):
+					on = g if sets_out else (half + 1.0) / 2.0 - 0.002
 					if sets_out:
 						f = S.pic(seen[0], (int(seen[1]) + 0.5) / 30.0, side)
 				s["gait"] = on

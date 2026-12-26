@@ -5,7 +5,7 @@
 ## `--apart=1`, with any part: how often two of her dead begin the same thing in one picture (never).
 ## `--part=family`: she and the five heroes made before her, each alone on an empty stage as the game draws him, a dot a point (tools/necro_new_b_lineup.py sets them side by side, enlarged).
 ## `--part=film`: ALL SHE DOES, one run (tools/necro_new_b_film.sh with MOVIE=1): she comes alone; three foes, three blows, three get up as hers; they strike as she strikes; struck, she points, and they
-## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs. `--part=horde`: all of her dead against a real horde (film_necro_court.gd).
+## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs. `--part=horde`: all of her dead against a real horde (film_necro_court.gd). `--part=cult`: near, against the cult (film_necro_knights.gd).
 extends "res://scripts/film_nun.gd"
 
 
@@ -65,6 +65,10 @@ func run(main, hero, d: String) -> void:
 	# (all of her dead against a real horde)
 	if main._arg("part") == "horde" and not get_script().resource_path.ends_with("film_necro_court.gd"):
 		await load("res://scripts/film_necro_court.gd").new().run(main, hero, d)
+		return
+	# (her knights against the cult)
+	if main._arg("part") == "cult" and not get_script().resource_path.ends_with("film_necro_knights.gd"):
+		await load("res://scripts/film_necro_knights.gd").new().run(main, hero, d)
 		return
 	await start(main, hero, d)
 	if M._arg("side") != "":
@@ -129,7 +133,7 @@ func run(main, hero, d: String) -> void:
 			await _page(true)
 		"moves":
 			await _moves()
-		"film", "horde":
+		"film", "horde", "cult":
 			await _film()
 		"family":
 			await _family()
@@ -149,6 +153,7 @@ func _apart() -> void:
 		return
 	var now := {}
 	var began := {}
+	var who_: Array = []
 	for id in D.by:
 		var s: Dictionary = D.by[id]
 		if not s.has("seen") or s.has("told"):
@@ -169,6 +174,10 @@ func _apart() -> void:
 				w = q if n.ends_with(q) else w
 		if w != "":
 			began[w] = int(began.get(w, 0)) + 1
+			who_.append([w, s["body"], was, now[s["body"]], snappedf(float(s.get("gait", 0.0)), 0.001), s.get("going", false), snappedf(float(s["hit"]), 0.01)])
+	for w in began:
+		if began[w] > 1:
+			print("APART together %.2f %s" % [Engine.get_process_frames() / 30.0, who_.filter(func(q): return q[0] == w)])
 	_apart_was = now
 	var plays := {}
 	for q in h.kit.look.plays:
