@@ -601,7 +601,7 @@ const SOFT := {"firepot": 0.5}
 ## (as he fights today, where his new fight's switch is off and its numbers do not do)
 const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
 ## (and at every level, his own too: his blows times that; ALWAYS_TODAY: as he fights where his new fight's switch is off)
-const ALWAYS := {"censor": 1.0}
+const ALWAYS := {"censor": 1.15}
 const ALWAYS_TODAY := {"censor": 0.7}
 ## (and at the level that is his floor's own number, where nothing is reckoned and he was harder than on the levels before it and after it: measured, twelve fights a hand)
 const OWN_NUMBER := {"warchief": 0.85}
