@@ -11,7 +11,7 @@ const D = Math.PI / 180;
 export const hex = (s: string): number => parseInt(s.slice(1), 16);
 
 /** A line through points: smooth, but for corners (their third number 1). `shut`: it comes back to its beginning. */
-export function curve(ps: readonly P2[], shut = true, step = 8): [number, number][] {
+export function curve(ps: readonly P2[], shut = true, step = 14): [number, number][] {
   const n = ps.length, out: [number, number][] = [], at = (i: number): P2 => (shut ? ps[((i % n) + n) % n] : ps[Math.max(0, Math.min(n - 1, i))]);
   const way = (i: number, a: P2, b: P2): [number, number] => {
     const p = at(i);
@@ -32,7 +32,7 @@ export function curve(ps: readonly P2[], shut = true, step = 8): [number, number
 
 /** A lock, a finger, a fold: a middle line with a breadth at each of its points (third number), closed round it; its last end pointed or round. */
 export function lock(ps: readonly (readonly [number, number, number])[]): P2[] {
-  const mid = curve(ps.map(([x, y]) => [x, y] as P2), false, 5), n = mid.length - 1, wide = (i: number): number => { const t = (i / n) * (ps.length - 1), k = Math.min(ps.length - 2, Math.floor(t)), f = t - k, s = f * f * (3 - 2 * f); return ps[k][2] * (1 - s) + ps[k + 1][2] * s; };
+  const mid = curve(ps.map(([x, y]) => [x, y] as P2), false, 9), n = mid.length - 1, wide = (i: number): number => { const t = (i / n) * (ps.length - 1), k = Math.min(ps.length - 2, Math.floor(t)), f = t - k, s = f * f * (3 - 2 * f); return ps[k][2] * (1 - s) + ps[k + 1][2] * s; };
   const L: P2[] = [], R: P2[] = [];
   mid.forEach(([x, y], i) => { const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, w = wide(i) / 2; L.push([x + nx * w, y + ny * w, 1]); R.push([x - nx * w, y - ny * w, 1]); });
   return [...L, ...R.reverse()];
@@ -54,10 +54,11 @@ export class Cut {
   readonly own: Int16Array;
   readonly fast: Uint8Array;
   private n = 0;
-  constructor(readonly w: number, readonly h: number) { this.px = new Int32Array(w * h).fill(-1); this.own = new Int16Array(w * h); this.fast = new Uint8Array(w * h); }
+  /** `w` by `h` dots, `k` dots to one of the painter's measures: shapes are told in measures, ink, edges and single dots in dots. */
+  constructor(readonly w: number, readonly h: number, readonly k = 1) { this.px = new Int32Array(w * h).fill(-1); this.own = new Int16Array(w * h); this.fast = new Uint8Array(w * h); }
   /** Which dots a closed line holds (their middles). */
-  hold(line: readonly P2[], ready = false): Uint8Array {
-    const L = ready ? line : curve(line), on = new Uint8Array(this.w * this.h);
+  hold(line: readonly P2[]): Uint8Array {
+    const L = curve(line).map(([x, y]) => [x * this.k, y * this.k] as const), on = new Uint8Array(this.w * this.h);
     for (let y = 0; y < this.h; y++) {
       const cy = y + 0.5, xs: [number, number][] = [];
       for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length]; if ((a[1] <= cy) !== (b[1] <= cy)) xs.push([a[0] + ((cy - a[1]) / (b[1] - a[1])) * (b[0] - a[0]), b[1] > a[1] ? 1 : -1]); }
@@ -66,11 +67,19 @@ export class Cut {
     }
     return on;
   }
-  /** A form in its first tone. `ink`: the dark line it throws on whatever is under it (`sides`: which way from it: 'all', or away from the light 'low'). */
-  form(line: readonly P2[], tone: string, o: { ink?: string; sides?: 'all' | 'low'; within?: Mask; free?: boolean } = {}): Mask {
+  /** A form in its first tone. `ink`: the dark line it throws on whatever is under it `wide` dots (`sides`: which way from it: 'all', or away from the light 'low'). */
+  form(line: readonly P2[], tone: string, o: { ink?: string; wide?: number; sides?: 'all' | 'low'; within?: Mask; free?: boolean } = {}): Mask {
     const on = this.hold(line), id = ++this.n, c = hex(tone);
     if (o.within) for (let i = 0; i < on.length; i++) if (!o.within.on[i]) on[i] = 0;
-    if (o.ink) { const k = hex(o.ink), w = this.w; for (let y = 0; y < this.h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (on[i] || this.px[i] < 0) continue; const l = x + 1 < w && on[i + 1], r = x > 0 && on[i - 1], u = y + 1 < this.h && on[i + w], d = y > 0 && on[i - w]; if (r || d || (o.sides !== 'low' && (l || u))) { this.px[i] = k; this.fast[i] = 1; } } }
+    if (o.ink) {
+      const c1 = hex(o.ink), w = this.w, n = o.wide ?? 1, low = o.sides === 'low';
+      for (let y = 0; y < this.h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x; if (on[i] || this.px[i] < 0) continue;
+        let by = false;
+        for (let v = low ? 0 : -n; v <= n && !by; v++) for (let u = low ? 0 : -n; u <= n && !by; u++) { if (Math.abs(u) + Math.abs(v) > n) continue; const X = x - u, Y = y - v; by = X >= 0 && Y >= 0 && X < w && Y < this.h && on[Y * w + X] === 1; }
+        if (by) { this.px[i] = c1; this.fast[i] = 2; }
+      }
+    }
     for (let i = 0; i < on.length; i++) if (on[i]) { this.px[i] = c; this.own[i] = id; this.fast[i] = 0; }
     return { id, on };
   }
@@ -80,18 +89,23 @@ export class Cut {
   stroke(m: Mask | null, ps: readonly (readonly [number, number, number])[], tone: string, fast = false): this { const a = this.hold(lock(ps)), c = hex(tone); for (let i = 0; i < a.length; i++) if (a[i] && this.px[i] >= 0 && (!m || this.own[i] === m.id)) { this.px[i] = c; this.fast[i] = fast ? 1 : 0; } return this; }
   /** One dot set down on purpose. */
   dot(x: number, y: number, tone: string, m?: Mask): this { const X = Math.floor(x), Y = Math.floor(y), i = Y * this.w + X; if (X >= 0 && Y >= 0 && X < this.w && Y < this.h && (!m || this.own[i] === m.id)) { this.px[i] = hex(tone); this.fast[i] = 1; } return this; }
-  /** A row of dots from one place to another, set down on purpose. */
-  row(a: P2, b: P2, tone: string, m?: Mask): this { const n = Math.max(1, Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])))); for (let i = 0; i <= n; i++) this.dot(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, tone, m); return this; }
   /** A form's last dots toward one side, where clear ground (or `over`: anything not its own kin) begins: the edge a light from there finds. `deep` dots wide; only from `past` on toward the right. */
   edge(ms: readonly Mask[], dx: number, dy: number, tone: string, deep = 1, past = 0, open = true): this {
     const kin = new Set(ms.map((m) => m.id)), c = hex(tone), hit: number[] = [];
-    for (let y = 0; y < this.h; y++) for (let x = Math.max(0, Math.round(past)); x < this.w; x++) { const i = y * this.w + x; if (!kin.has(this.own[i]) || this.px[i] < 0 || (this.fast[i] && deep > 1)) continue; for (let k = 1; k <= deep; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || X >= this.w || Y < 0 || Y >= this.h) break; const j = Y * this.w + X; if (open ? this.px[j] < 0 : !kin.has(this.own[j])) { hit.push(i); break; } } }
+    for (let y = 0; y < this.h; y++) for (let x = Math.max(0, Math.round(past)); x < this.w; x++) { const i = y * this.w + x; if (!kin.has(this.own[i]) || this.px[i] < 0 || this.fast[i] === 2) continue; for (let k = 1; k <= deep; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || X >= this.w || Y < 0 || Y >= this.h) break; const j = Y * this.w + X; if (open ? this.px[j] < 0 : !kin.has(this.own[j])) { hit.push(i); break; } } }
     for (const i of hit) { this.px[i] = c; this.fast[i] = 1; }
     return this;
   }
   /** Specks go: a patch of one tone of fewer than `least` dots takes the tone most of its neighbours have. */
   calm(least = 4, turns = 3): this {
     const { w, h, px } = this;
+    // (a crumb of a dark line, cut off from the rest of it)
+    for (let i0 = 0, seen = new Uint8Array(w * h); i0 < px.length; i0++) {
+      if (seen[i0] || this.fast[i0] !== 2) continue;
+      const q = [i0]; seen[i0] = 1;
+      for (let k = 0; k < q.length; k++) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = (q[k] % w) + u, y = Math.floor(q[k] / w) + v, j = y * w + x; if (x >= 0 && y >= 0 && x < w && y < h && !seen[j] && this.fast[j] === 2 && px[j] === px[q[k]]) { seen[j] = 1; q.push(j); } }
+      if (q.length < 7) for (const i of q) this.fast[i] = 0;
+    }
     for (let t = 0; t < turns; t++) {
       const seen = new Uint8Array(w * h); let changed = 0;
       for (let i0 = 0; i0 < px.length; i0++) {

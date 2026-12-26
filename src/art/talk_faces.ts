@@ -4,17 +4,18 @@
 // his face does ONE small thing. Those are his LOOKS.
 //   HOW: a head of real places (talk_faces_brush.ts `holder`: turned, bowed, laid over), so that every look is the same man truly turned and one look can go over into
 //   another; on it forms cut out of flat colour, three to five tones a stuff, light from the upper left, the portal's cyan on the side where the wheel stands.
-//   One dot is two of the panel's units, as large as a dot of the town behind it. Baked by tools/talk_faces_bake.ts, looked at with tools/talk_faces_look.ts.
+//   One dot is one of the panel's units, as large as a dot of the town behind it (measured on the phone's own picture). Baked by tools/talk_faces_bake.ts, looked at with tools/talk_faces_look.ts.
 import { Cut, holder, lock } from './talk_faces_brush';
 import type { Held, Mask, P2 } from './talk_faces_brush';
 import type { Px } from '../engine/px';
 import { GLYPH } from './icons';
 import type { WordId } from '../game/types';
 
-export const FACE_W = 104, FACE_H = 130;
-export const WINDOW = { x: 12, y: 30, w: 81, h: 90 };
-/** So many dots of him may stand over the window's upper edge. */
-export const OVER = 10;
+/** So many dots to one of the painter's measures below; the picture's size, the panel's window in it, and how much of him may stand over the window's upper edge: dots. */
+const FINE = 2;
+export const FACE_W = 104 * FINE, FACE_H = 130 * FINE;
+export const WINDOW = { x: 12 * FINE, y: 30 * FINE, w: 81 * FINE, h: 90 * FINE };
+export const OVER = 10 * FINE;
 export const LOOKS = ['straight', 'brow', 'sidelong', 'shrug', 'sizes', 'pleased'] as const;
 export type Look = (typeof LOOKS)[number];
 
@@ -24,6 +25,13 @@ const SKIN = ['#2a1230', '#542440', '#8c4544', '#c07450', '#eaa874', '#ffdca8'];
 const SNOW = ['#1e2a5c', '#44609a', '#7a98c2', '#aac8dc', '#d8eef0', '#ffffff'];
 const BURN = ['#0a4a66', '#1286a4', '#22c0d8', '#7af0f2', '#d8fffa', '#ffffff'];
 const HOLLOW = '#0c0a22';
+
+/** A rune twice as fine, its steps smoothed. */
+function twice(g: readonly string[]): string[][] {
+  const at = (x: number, y: number): string => g[y]?.[x] ?? '.', out: string[][] = Array.from({ length: g.length * 2 }, () => []);
+  g.forEach((row, y) => [...row].forEach((p, x) => { const a = at(x, y - 1), b = at(x + 1, y), c = at(x - 1, y), d = at(x, y + 1); out[y * 2][x * 2] = c === a && c !== d && a !== b ? a : p; out[y * 2][x * 2 + 1] = a === b && a !== c && b !== d ? b : p; out[y * 2 + 1][x * 2] = d === c && d !== b && c !== a ? c : p; out[y * 2 + 1][x * 2 + 1] = b === d && b !== a && d !== c ? d : p; }));
+  return out;
+}
 
 interface Brow { in: [number, number]; mid: [number, number]; out: [number, number]; tuft: [number, number]; w?: number }
 interface Eye { /** How far the lid is down over it, 0 to 1. */ lid?: number; up: number; low: number; gx: number; gy: number; tilt?: number; slit?: number }
@@ -37,7 +45,7 @@ const RUNES: readonly WordId[] = ['leech', 'power', 'fire', 'lightning'];
 const face = (x: number, y: number): number => 17 * Math.sqrt(Math.max(0.04, 1 - (x / 18) ** 2 - ((y - 3) / 36) ** 2));
 
 function paint(m: Man): Px {
-  const c = new Cut(FACE_W, FACE_H), H = holder(m.held), F = (x: number, y: number, z = 0, k?: number): P2 => H(x * 1.16, y * 1.13 + 1, face(x, y) - 17 + z, k);
+  const c = new Cut(FACE_W, FACE_H, FINE), H = holder(m.held), F = (x: number, y: number, z = 0, k?: number): P2 => H(x * 1.16, y * 1.13 + 1, face(x, y) - 17 + z, k);
   const [sl, sr] = m.shoulders ?? [0, 0], bx = m.body ?? 52, B = (x: number, y: number, k?: number): P2 => [bx + x, y + (x < 0 ? sl : sr) * Math.min(1, Math.abs(x) / 24), k];
   /** (his hem goes up only a little with a shoulder) */
   const N = (x: number, y: number, k?: number): P2 => [bx + x, y + (x < 0 ? sl : sr) * 0.2, k];
@@ -49,6 +57,8 @@ function paint(m: Man): Px {
   c.on(mantle, [B(-32, 84), B(-47, 96), B(-55, 114), B(-44, 113), B(-37, 101), B(-24, 92)], TEAL[4]);
   c.on(mantle, [B(10, 78), B(26, 88), B(30, 102), B(22, 134), B(60, 134), B(60, 84)], TEAL[2]);
   c.on(mantle, [B(37, 90), B(41, 104), B(37, 134), B(60, 134), B(60, 90)], TEAL[1]);
+  c.stroke(mantle, [B(-41, 97), B(-36, 104), B(-28, 111)].map((q, i) => [q[0], q[1], [0.3, 2, 0.4][i]] as const), TEAL[2]);
+  c.stroke(mantle, [B(36, 93), B(33, 103), B(27, 112)].map((q, i) => [q[0], q[1], [0.3, 2, 0.4][i]] as const), TEAL[1]);
   // the hood: what hangs from it behind, its wide cloth, a deep fold down either side
   const far0 = Math.max(0, -m.held.yaw - 8) * 0.34, O = (x: number, y: number, k?: number): P2 => H(x - (x < 0 ? far0 * Math.min(1, -x / 20) : 0), y, -12, k);
   const hang = c.form([O(2, -36), O(12, -42.6), O(25, -39), O(35, -26), O(40, -8), O(40.4, 9), O(37, 24), O(32.6, 31, 1), O(29, 20), O(26, -4)], TEAL[1], { ink: BLUE[0] });
@@ -56,6 +66,9 @@ function paint(m: Man): Px {
   const hood = c.form([O(-22, 43), O(-29, 37), O(-33.5, 22), O(-35, 2), O(-31, -18), O(-21, -33), O(-6, -41), O(9, -41), O(22, -33), O(31, -18), O(34, 2), O(33, 22), O(29, 37), O(22, 43)], TEAL[3], { ink: BLUE[0] });
   c.on(hood, [O(-44, 44), O(-40, -4), O(-34, -20), O(-22, -38), O(-6, -48), O(6, -46), O(-1, -39), O(-13, -33), O(-24, -18), O(-29, 0), O(-31, 20), O(-34, 40)], TEAL[4]);
   c.on(hood, [O(13, -50), O(17, -38), O(26, -20), O(29, 4), O(28, 44), O(48, 44), O(48, -44)], TEAL[2]);
+  c.stroke(hood, [O(-24, -26), O(-14, -35), O(-2, -37.4), O(10, -35)].map((q, i) => [q[0], q[1], [0.4, 1.4, 1.8, 0.3][i]] as const), TEAL[2]);
+  c.stroke(hood, [O(-32.4, 1), O(-31.6, 14), O(-29.6, 26), O(-25, 37)].map((q, i) => [q[0], q[1], [0.3, 1.6, 2.4, 1][i]] as const), TEAL[2]);
+  c.stroke(hang, [O(30, -28), O(35.6, -14), O(36.6, 2), O(35, 16)].map((q, i) => [q[0], q[1], [0.3, 1.6, 1.8, 0.4][i]] as const), TEAL[3]);
   // the hollow under it, his face
   const R = (x: number, y: number, k?: number): P2 => H(x, y, 8 - (x / 22) ** 2 * 10, k), RIM: [number, number][] = [[-10, 44], [-19.5, 27], [-23, 7], [-20.5, -10], [-12.5, -23], [-1, -28.5], [11.5, -24.5], [20, -11], [23, 6], [19.5, 27], [10, 44]];
   c.form(RIM.map(([x, y]) => R(x, y)), HOLLOW);
@@ -68,18 +81,26 @@ function paint(m: Man): Px {
   // (his brow in folds where it goes up)
   ([-1, 1] as const).forEach((s, i) => { const k = m.lines?.[i] ?? 0; for (let j = 0; j < k; j++) c.stroke(skin, [[2.4, -11.4], [7, -13], [11.4, -10.6]].map(([x, y]) => { const q = F(s * x, y - j * 2.6, 0.4); return [q[0], q[1], 1] as const; }), s < 0 ? SKIN[2] : SKIN[1], true); });
   c.on(skin, [F(-15, 3), F(-9, 6), F(-4, 7), F(-4.6, 11), F(-9, 13), F(-15, 10)], SKIN[4]);
+  // (between his brows, at his eyes' corners: he is old)
+  const thin = (m0: Mask | null, ps: readonly P2[], w: number, tone: string): void => { c.stroke(m0, ps.map((q, i) => [q[0], q[1], i === 0 || i === ps.length - 1 ? w * 0.5 : w] as const), tone, true); };
   // the hollows his eyes lie in
   for (const s of [-1, 1]) c.on(skin, [F(s * 2, -4), F(s * 7, -7), F(s * 13, -5), F(s * 14.4, 1), F(s * 11, 4.6), F(s * 6, 5), F(s * 2.8, 3)], SKIN[1]);
+  for (const s of [-1, 1]) { thin(skin, [F(s * 1.5, -9.6), F(s * 1.1, -7.4), F(s * 1.9, -5)], 0.9, s < 0 ? SKIN[2] : SKIN[1]); thin(skin, [F(s * 11.6, 5.4), F(s * 13, 6.4), F(s * 14, 8.6)], 0.8, s < 0 ? SKIN[3] : SKIN[2]); }
+  c.on(skin, [F(-12.6, 6.6), F(-9.4, 7.6), F(-6.6, 8.4), F(-9, 9.6), F(-12.4, 9)], SKIN[5]);
   // eyes
   ([-1, 1] as const).forEach((s, i) => {
     const e = m.eye[i], X = (t: number): number => s * 7.4 + t * 4.6, yy = (t: number): number => 0.8 + (e.tilt ?? 0) * t * s;
     const bow = (t: number): number => (1 - t * t) * (e.slit ?? 0), up = (t: number): number => yy(t) - e.up * (1 - Math.abs(t) ** 4) - bow(t), lo = (t: number): number => yy(t) + e.low * (1 - t * t) - bow(t);
     const T = [-1, -0.6, 0, 0.6, 1], line = [...T.map((t) => F(X(t), up(t), 0.4, Math.abs(t) === 1 ? 1 : 0)), ...T.slice(1, -1).reverse().map((t) => F(X(t), lo(t), 0.4))];
-    const aside = Math.abs(e.gx) > 1.5, ball = c.form(line, BURN[aside ? 1 : 2]), g = F(s * 7.4 + e.gx, 0.8 + e.gy, 0.4), at = (a: number, b: number): [number, number] => [Math.floor(g[0]) + a, Math.floor(g[1]) + b];
-    if (e.slit) { c.stroke(ball, T.map((t) => { const q = F(X(t), (up(t) + lo(t)) / 2, 0.4); return [q[0], q[1], Math.abs(t) === 1 ? 1 : 1.6] as const; }), BURN[3], true); c.stroke(ball, [-0.45, 0, 0.45].map((t) => { const q = F(X(t), (up(t) + lo(t)) / 2, 0.4); return [q[0], q[1], 1.6] as const; }), BURN[5], true); } else {
-    c.on(ball, [F(X(-1.3), -5, 0.4), F(X(-0.62), -5, 0.4), F(X(-0.62), 6, 0.4), F(X(-1.3), 6, 0.4)], BURN[1], true);
-    c.on(ball, [F(X(1.3), -5, 0.4), F(X(0.62), -5, 0.4), F(X(0.62), 6, 0.4), F(X(1.3), 6, 0.4)], BURN[1], true);
-    for (let v = -2; v <= 2; v++) for (let u = -3; u <= 2; u++) { const q = Math.hypot(u + 0.5, v * 1.1); if (q < 2.7) c.dot(...at(u, v), BURN[q < 1.6 ? 5 : 3], ball); }
+    const ball = c.form(line, BURN[1]), g = F(s * 7.4 + e.gx, 0.7 + e.gy, 0.4);
+    const disc = (rx: number, ry: number): P2[] => Array.from({ length: 12 }, (_, j) => [g[0] + Math.cos(j * 30 * D) * rx, g[1] + Math.sin(j * 30 * D) * ry]);
+    if (e.slit) {
+      const arc = (to: number, w: number, tone: string): Cut => c.stroke(ball, T.map((t) => { const q = F(X(t * to), (up(t * to) + lo(t * to)) / 2, 0.4); return [q[0], q[1], Math.abs(t) === 1 ? w * 0.5 : w] as const; }), tone, true);
+      arc(1, 2.1, BURN[2]); arc(0.86, 1.5, BURN[3]); arc(0.6, 0.9, BURN[5]);
+    } else {
+      // (dark at its corners, burning in the middle, white-hot where he looks)
+      for (const q of [-1, 1]) c.on(ball, [F(X(q * 1.4), -6, 0.4), F(X(q * 0.74), -5, 0.4), F(X(q * 0.6), 1, 0.4), F(X(q * 0.74), 7, 0.4), F(X(q * 1.4), 7, 0.4)], BURN[0], true);
+      c.on(ball, disc(3.3, 2.6), BURN[2], true); c.on(ball, disc(2.3, 1.9), BURN[3], true); c.on(ball, disc(1.35, 1.25), BURN[5], true);
     }
     // (the lid, as far down as it hangs; its edge a dark line)
     const k = e.lid ?? 0, li = (t: number): number => up(t) * (1 - k) + lo(t) * k - (1 - Math.abs(t)) * 0.3;
@@ -97,51 +118,72 @@ function paint(m: Man): Px {
   // the beard: broad locks from cheek to breast
   // (it hangs from his chin, wherever that is held)
   const off = F(0, 28, 2)[0] - bx;
-  const L = (from: readonly (readonly [number, number, number])[], end: readonly (readonly [number, number, number])[], tone: string, lit?: string, low?: string): Mask => {
+  const L = (from: readonly (readonly [number, number, number])[], end: readonly (readonly [number, number, number])[], tone: string, lit?: string, low?: string, part?: string): Mask => {
     const ps = [...from.map(([x, y, w]) => { const q = F(x, y, 2); return [q[0], q[1], w] as const; }), ...end.map(([x, y, w], i) => [bx + x + off * (0.8 - 0.25 * i), y, w] as const)];
     const f = c.form(lock(ps), tone, { ink: SNOW[1] });
     if (lit) c.stroke(f, ps.map(([x, y, w]) => [x - w * 0.42, y, w * 0.62] as const), lit);
     if (low) c.stroke(f, ps.map(([x, y, w]) => [x + w * 0.46, y, w * 0.6] as const), low);
+    if (part) c.stroke(f, ps.slice(1).map(([x, y, w], i) => [x - w * 0.12 + (i % 2 ? 0.8 : 0), y + 2, Math.min(1.1, w * 0.16) * (i === 0 ? 0.4 : 1)] as const), part);
     return f;
   };
-  const far = L([[13, 4, 3], [14, 14, 8], [13, 26, 11]], [[17, 98, 13], [22, 113, 5], [24, 118, 1]], SNOW[2], undefined, SNOW[1]);
+  const far = L([[13, 4, 3], [14, 14, 8], [13, 26, 11]], [[17, 98, 13], [22, 113, 5], [24, 118, 1]], SNOW[2], undefined, SNOW[1], SNOW[3]);
   if (m.bare) L([[-13, 4, 3], [-14, 14, 8], [-13, 26, 10]], [[-9, 92, 6], [-5, 98, 1]], SNOW[4], undefined, SNOW[3]);
-  else L([[-13, 4, 3], [-14, 14, 8], [-14, 26, 12]], [[-18, 98, 13], [-23, 111, 6], [-26, 117, 1]], SNOW[4], undefined, SNOW[3]);
-  L([[9, 18, 8], [9, 30, 13]], [[10, 106, 14], [14, 130, 8]], SNOW[3], undefined, SNOW[2]);
-  L([[-8, 18, 8], [-8, 30, 13]], [[m.bare ? -3 : -9, 106, 14], [m.bare ? -6 : -14, 130, 8]], SNOW[4], undefined, SNOW[3]);
-  L([[0, 21, 13], [0, 32, 14]], [[-1, 108, 13], [3, 136, 8]], SNOW[4], undefined, SNOW[3]);
+  else L([[-13, 4, 3], [-14, 14, 8], [-14, 26, 12]], [[-18, 98, 13], [-23, 111, 6], [-26, 117, 1]], SNOW[4], undefined, SNOW[3], SNOW[2]);
+  L([[9, 18, 8], [9, 30, 13]], [[10, 106, 14], [14, 130, 8]], SNOW[3], undefined, SNOW[2], SNOW[2]);
+  L([[-8, 18, 8], [-8, 30, 13]], [[m.bare ? -3 : -9, 106, 14], [m.bare ? -6 : -14, 130, 8]], SNOW[4], undefined, SNOW[3], SNOW[2]);
+  L([[0, 21, 13], [0, 32, 14]], [[-1, 108, 13], [3, 136, 8]], SNOW[4], undefined, SNOW[3], SNOW[2]);
   // his mouth: a dark line and the lip under it
   const [ml, mr] = m.mouth ?? [0, 0];
   c.form([F(-3, 21.4, 3), F(0, 20.8, 4), F(3, 21.4, 3), F(1.8, 23.4, 3), F(-1.8, 23.4, 3)], SKIN[2]);
   // the moustache, two great locks
   const [ll, lr] = m.lift ?? [0, 0];
-  const must = (s: number, lift: number): void => { const ps = [F(s * 0.2, 16.2, 6), F(s * 5.2, 16.8 - lift * 0.3, 6), F(s * 10.6, 21 - lift * 0.8, 5), F(s * 13.6, 30 - lift * 1.4, 3), F(s * 12.6, 40 - lift * 1.8, 2)], w = [6.4, 7.4, 8, 5.4, 0.2]; const f = c.form(lock(ps.map((q, i) => [q[0], q[1], w[i]] as const)), s < 0 ? SNOW[5] : SNOW[4], { ink: SNOW[1] }); c.stroke(f, ps.map((q, i) => [q[0] + (s < 0 ? w[i] * 0.3 : w[i] * 0.36), q[1] + w[i] * 0.44, w[i] * 0.5] as const), s < 0 ? SNOW[3] : SNOW[2]); };
+  c.form([F(-8, 15, 3), F(8, 15, 3), F(6.4, 20.6, 4), F(0, 20.8, 5), F(-6.4, 20.6, 4)], SNOW[3]);
+  const must = (s: number, lift: number): void => {
+    // (a loose end off its bow, the lock itself, its shade below, two partings along it)
+    const e = [F(s * 7, 17.4 - lift * 0.4, 5), F(s * 13.4, 21.6 - lift, 4), F(s * 17.6, 29 - lift * 1.7, 2), F(s * 18.4, 34 - lift * 1.9, 1)], ew = [5, 4.6, 2.8, 0.2];
+    const g = c.form(lock(e.map((q, i) => [q[0], q[1], ew[i]] as const)), s < 0 ? SNOW[4] : SNOW[3], { ink: SNOW[1] }); c.stroke(g, e.map((q, i) => [q[0], q[1] + ew[i] * 0.44, ew[i] * 0.5] as const), s < 0 ? SNOW[3] : SNOW[2]);
+    const ps = [F(s * 0.2, 16.2, 6), F(s * 5.2, 16.8 - lift * 0.3, 6), F(s * 10.6, 21 - lift * 0.8, 5), F(s * 13.6, 30 - lift * 1.4, 3), F(s * 12.6, 40 - lift * 1.8, 2)], w = [6.4, 7.4, 8, 5.4, 0.2];
+    const f = c.form(lock(ps.map((q, i) => [q[0], q[1], w[i]] as const)), s < 0 ? SNOW[5] : SNOW[4], { ink: SNOW[1] });
+    c.stroke(f, ps.map((q, i) => [q[0] + (s < 0 ? w[i] * 0.3 : w[i] * 0.36), q[1] + w[i] * 0.42, w[i] * 0.52] as const), s < 0 ? SNOW[3] : SNOW[2]);
+    c.stroke(f, ps.slice(1).map((q, i) => [q[0] - s * w[i + 1] * 0.02, q[1] + w[i + 1] * 0.04, [0.3, 1, 1.1, 0.3][i]] as const), s < 0 ? SNOW[3] : SNOW[3]);
+    c.stroke(f, ps.slice(0, 4).map((q, i) => [q[0] + s * w[i] * 0.2, q[1] - w[i] * 0.18, [0.2, 0.8, 0.9, 0.2][i]] as const), s < 0 ? SNOW[4] : SNOW[5]);
+  };
   must(1, lr); must(-1, ll);
-  const lip = [F(-4.6, 21.4 - ml * 1.4, 4), F(-2, 21 - ml * 0.4, 5), F(2, 21 - mr * 0.4, 5), F(4.6, 21.4 - mr * 1.4, 4)]; for (let i = 0; i < 3; i++) c.row(lip[i], lip[i + 1], SKIN[0]);
+  const lip = [F(-4.6, 21.4 - ml * 1.4, 4), F(-2, 21 - ml * 0.4, 5), F(2, 21 - mr * 0.4, 5), F(4.6, 21.4 - mr * 1.4, 4)]; c.stroke(null, lip.map((q, i) => [q[0], q[1], i % 3 ? 1.1 : 0.6] as const), SKIN[0], true);
   // the nose
   const nose = c.form([F(-1.8, -5, 2), F(1.8, -5, 2), F(2.6, 3, 5), F(4.4, 11, 5), F(4.2, 14.4, 4), F(0, 16.4, 8), F(-4.2, 14.4, 4), F(-4.4, 11, 5), F(-2.6, 3, 5)], SKIN[4], { ink: SKIN[1], sides: 'low' });
   c.on(nose, [F(1, -6, 3), F(1.2, 5, 7), F(2, 11, 9), F(1.6, 18, 8), F(9, 18, 4), F(7, -6, 2)], SKIN[2]);
   c.on(nose, [F(-6, 14, 4), F(0, 14.6, 9), F(6, 14, 4), F(5, 19, 4), F(-5, 19, 4)], SKIN[1]);
-  c.on(nose, [F(-2, 8, 8), F(0.2, 7.4, 9), F(0.8, 11.4, 10), F(-1.8, 11.6, 9)], SKIN[5], true);
+  c.on(nose, [F(-1.6, 9, 8), F(-0.2, 8.6, 9), F(0.4, 11.2, 10), F(-1.4, 11.8, 9)], SKIN[5], true);
+  thin(nose, [F(-0.7, -3.4, 4), F(-0.6, 1, 6), F(-0.4, 5.6, 7.4)], 1, SKIN[5]);
+  thin(nose, [F(-3.4, 14.9, 5), F(-2.4, 15.3, 6.4), F(-1.4, 15.2, 7.4)], 1.2, SKIN[0]); thin(nose, [F(1.6, 15.2, 7.4), F(2.6, 15.3, 6.4), F(3.6, 14.9, 5)], 1.2, SKIN[0]);
   // the brows
-  ([-1, 1] as const).forEach((s, i) => { const b = m.brow[i], w = b.w ?? 5.4, ps = [F(s * b.in[0], b.in[1], 4), F(s * b.mid[0], b.mid[1], 5), F(s * b.out[0], b.out[1], 5), F(s * b.tuft[0], b.tuft[1], 7)], ws = [w * 0.78, w, w * 0.84, 1.2]; const f = c.form(lock(ps.map((q, j) => [q[0], q[1], ws[j]] as const)), s < 0 ? SNOW[5] : SNOW[4], { ink: SKIN[1], sides: 'low' }); c.stroke(f, ps.map((q, j) => [q[0], q[1] + ws[j] * 0.44, ws[j] * 0.5] as const), s < 0 ? SNOW[3] : SNOW[2]); });
-  c.calm(5);
+  ([-1, 1] as const).forEach((s, i) => {
+    const b = m.brow[i], w = b.w ?? 5.4, ps = [F(s * b.in[0], b.in[1], 4), F(s * b.mid[0], b.mid[1], 5), F(s * b.out[0], b.out[1], 5), F(s * b.tuft[0], b.tuft[1], 7)], ws = [w * 0.78, w, w * 0.84, 0.3], [lit, low, hair] = s < 0 ? [SNOW[5], SNOW[3], SNOW[4]] : [SNOW[4], SNOW[2], SNOW[5]];
+    // (a tuft that stands off above, one that hangs below; then the brow itself)
+    c.form(lock([[ps[1][0], ps[1][1] - 0.4, w * 0.8], [(ps[1][0] + ps[2][0]) / 2, (ps[1][1] + ps[2][1]) / 2 - 1.4, w * 0.62], [ps[2][0] + s * 2.2, ps[2][1] - 3, 0.3]]), low, { ink: SKIN[1], sides: 'low' });
+    c.form(lock([[ps[2][0] - s * 2, ps[2][1], w * 0.7], [ps[2][0] + s * 0.6, ps[2][1] + 2.4, w * 0.46], [ps[2][0] + s * 1.4, ps[2][1] + 5.6, 0.3]]), low, { ink: SKIN[1], sides: 'low' });
+    const f = c.form(lock(ps.map((q, j) => [q[0], q[1], ws[j]] as const)), lit, { ink: SKIN[1], sides: 'low' });
+    c.stroke(f, ps.map((q, j) => [q[0], q[1] + ws[j] * 0.42, ws[j] * 0.5] as const), low);
+    c.stroke(f, ps.slice(0, 3).map((q, j) => [q[0] + s * 2.4, q[1] - ws[j] * 0.04, [0.3, 0.9, 0.3][j]] as const), hair === lit ? low : hair);
+  });
+  c.calm(12);
   // his marks: one on his brow, some along the hood's edge
-  const mark = (w: WordId, q: P2, low: string, high: string, on?: Mask): void => { const rows = GLYPH[w], x0 = Math.round(q[0] - rows[0].length / 2), y0 = Math.round(q[1] - rows.length / 2); rows.forEach((r, j) => [...r].forEach((k, i) => { if (k !== '.') c.dot(x0 + i, y0 + j, k === 'o' ? high : low, on); })); };
+  const mark = (w: WordId, q: P2, low: string, high: string, on?: Mask): void => { const rows = twice(GLYPH[w]), x0 = Math.round(q[0] * FINE - rows[0].length / 2), y0 = Math.round(q[1] * FINE - rows.length / 2); rows.forEach((r, j) => r.forEach((k, i) => { if (k !== '.') c.dot(x0 + i, y0 + j, k === 'o' ? high : low, on); })); };
   mark('stilling', F(0, -14.4, 1), BURN[2], BURN[3], skin);
   [[0, 2.1, 1], [1, 3.62, 1], [2, 6.4, 0], [3, 7.95, 0]].forEach(([k, t, b]) => { const i = Math.floor(t), f = t - i, p = mid[i], q = mid[i + 1]; mark(RUNES[k], [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], BURN[b ? 3 : 2], BURN[b ? 5 : 4], band); });
   m.hand?.(c);
   // the portal's light on the side where it stands
-  const lit = [hood, hang, band, mantle], past = m.held.at[0] + 14;
-  c.edge(lit, 1, 0, BURN[0], m.glow ? 6 : 2, past); if (m.glow) c.edge(lit, 1, 0, BURN[1], 3, past);
-  c.edge(lit, 1, 0, BURN[2], 1, past);
-  if (m.glow) c.edge([far], 1, 0, BURN[2], 1, past, false);
+  const lit = [hood, hang, band, mantle], past = (m.held.at[0] + 14) * FINE;
+  c.edge(lit, 1, 0, BURN[0], m.glow ? 11 : 4, past); if (m.glow) c.edge(lit, 1, 0, BURN[1], 6, past);
+  c.edge(lit, 1, 0, BURN[2], 2, past);
+  if (m.glow) c.edge([far], 1, 0, BURN[2], 2, past, false);
   return c.out();
 }
 
 /** What lies behind him: the night, and of his ring two stones, a near one and a far one. As large as the window. */
 export function talkGround(): Px {
-  const w = WINDOW.w, h = WINDOW.h, c = new Cut(w, h);
+  const w = 81, h = 90, c = new Cut(WINDOW.w, WINDOW.h, FINE);
   c.form([[-1, -1, 1], [w + 1, -1, 1], [w + 1, h + 1, 1], [-1, h + 1, 1]], '#0a0a2a');
   const near = c.form([[-6, h + 4, 1], [-5, 30], [-3, 12, 1], [5, 3, 1], [13, 8, 1], [17, 26], [21, h + 4, 1]], '#171a4c');
   c.on(near, [[-8, 40], [-4, 10], [5, 0], [8, 6], [4, 20], [5, h + 6], [-8, h + 6]], '#232a68');
@@ -150,6 +192,7 @@ export function talkGround(): Px {
   return c.out();
 }
 
+const D = Math.PI / 180;
 const EVEN: Brow = { in: [2.2, -4.2], mid: [7.6, -5.8], out: [13.4, -5.6], tuft: [19.4, -2.4] };
 const HIGH: Brow = { in: [2.4, -7.6], mid: [7.6, -13.4], out: [13.6, -11.6], tuft: [19.4, -7] };
 const PRESSED: Brow = { in: [2, -2.6], mid: [7.8, -4.8], out: [13.6, -4.4], tuft: [19, 0.4] };
@@ -157,10 +200,13 @@ const HELPLESS: Brow = { in: [2.4, -10.6], mid: [7.4, -10.4], out: [13, -6.4], t
 
 type Dot = readonly [number, number];
 /** A finger: from its root to its tip, `bow`: how far its middle lies off the straight line (to the left of its way). */
-function finger(c: Cut, a: Dot, b: Dot, wide: number, bow: number, ink = SKIN[1]): Mask {
+function finger(c: Cut, a: Dot, b: Dot, wide: number, bow: number, joints: readonly number[] = [0.36, 0.7]): Mask {
   const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy), m: Dot = [a[0] + dx * 0.52 + (dy / n) * bow, a[1] + dy * 0.52 - (dx / n) * bow];
-  const f = c.form(lock([[a[0], a[1], wide], [m[0], m[1], wide * 1.02], [b[0] - (dx / n) * 1.2, b[1] - (dy / n) * 1.2, wide * 0.84], [b[0], b[1], wide * 0.44]]), SKIN[4], { ink });
+  const f = c.form(lock([[a[0], a[1], wide], [m[0], m[1], wide * 1.02], [b[0] - (dx / n) * 1.2, b[1] - (dy / n) * 1.2, wide * 0.84], [b[0], b[1], wide * 0.44]]), SKIN[4], { ink: SKIN[1] });
+  c.stroke(f, [[m[0], m[1] - wide * 0.2, 0.3], [(m[0] + b[0]) / 2, (m[1] + b[1]) / 2 - wide * 0.24, wide * 0.24], [b[0] - (dx / n) * 1.4, b[1] - (dy / n) * 1.4 - wide * 0.1, 0.3]], SKIN[5]);
   c.stroke(f, [[a[0] + 0.4, a[1] + wide * 0.44, wide * 0.5], [m[0] + 0.4, m[1] + wide * 0.44, wide * 0.5], [b[0] + 0.8, b[1] + wide * 0.36, wide * 0.4]], SKIN[3]);
+  // (a crease at each joint)
+  for (const q of joints) { const x = a[0] + dx * q + (dy / n) * bow * 0.9, y = a[1] + dy * q - (dx / n) * bow * 0.9; c.stroke(f, [[x + (dy / n) * wide * 0.3, y - (dx / n) * wide * 0.3, 0.7], [x - (dy / n) * wide * 0.4, y + (dx / n) * wide * 0.4, 0.7]], SKIN[2], true); }
   return f;
 }
 /** A sleeve's wide mouth and what comes up out of it: its middle at (x, y). */
@@ -193,8 +239,11 @@ function atBeard(c: Cut, x: number, y: number): void {
   finger(c, [x + 4, y - 1], [x + 11, y - 15], 5.2, 1.6);
   const fist = c.form([[x - 7, y - 1], [x - 3, y - 5], [x + 4, y - 5], [x + 8.6, y - 1.6], [x + 9, y + 4], [x + 6, y + 9], [x - 1, y + 9.6], [x - 6, y + 5]], SKIN[4], { ink: SKIN[1] });
   c.on(fist, [[x - 6, y + 5], [x + 2, y + 4], [x + 12, y - 3], [x + 12, y + 12], [x - 8, y + 12]], SKIN[3]);
-  finger(c, [x + 7.6, y + 1.6], [x - 3, y + 2.6], 4.8, 0.4); finger(c, [x + 6.6, y + 6], [x - 2, y + 7], 4.6, 0.4);
+  finger(c, [x + 7.6, y + 1.6], [x - 3, y + 2.6], 4.8, 0.4, []); finger(c, [x + 6.6, y + 6], [x - 2, y + 7], 4.6, 0.4, []);
   finger(c, [x - 5, y - 1], [x - 8, y - 14], 5.6, -1.6);
+  // (the ball of the thumb runs over into the hand)
+  c.stroke(null, [[x - 5.4, y - 2.4, 3.8], [x - 4.8, y + 0.6, 4.4], [x - 3.6, y + 3, 1]], SKIN[4]);
+  c.on(fist, [[x - 1, y - 4.4], [x + 3, y - 4.6], [x + 6.4, y - 2], [x + 4, y - 2.4], [x, y - 3]], SKIN[5]);
 }
 /** One look of his, painted: FACE_W by FACE_H dots, the panel's window at WINDOW in it. */
 export function talkFace(look: Look): Px {
@@ -203,8 +252,8 @@ export function talkFace(look: Look): Px {
     case 'brow': return paint({ held: { yaw: 14, nod: 1, roll: -13, at: [50, 69] }, body: 54, brow: [HIGH, PRESSED], eye: [{ ...e, up: 2.8 }, { ...e, up: 1, low: 1.8 }], lines: [2, 0], mouth: [0, 1.4], lift: [0, 2] });
     case 'sidelong': return paint({ held: { yaw: -24, nod: 1, roll: -11, at: [45, 68] }, body: 48, brow: [{ ...EVEN, in: [2.2, -6.6], mid: [7.6, -8.4] }, { ...HIGH, in: [2.4, -7], mid: [7.6, -10], out: [13.4, -8] }], eye: [{ ...e, up: 2, gx: 2.4 }, { ...e, up: 2.2, gx: 3 }], glow: 1 });
     case 'shrug': return paint({ held: { yaw: 8, nod: 4, roll: 10, at: [60, 71] }, body: 58, shoulders: [-21, -9], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.25 }, { ...e, up: 1.9, lid: 0.25 }], lines: [1, 1], lift: [7, 0], mouth: [-1.4, -1.4], bare: true, hand: (c) => openHand(c, 36, 94) });
-    case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 5, at: [53, 66] }, brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 1.6, lid: 0.5 }, { ...e, up: 2.2, low: 2.8, gy: 1.6, lid: 0.42 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
+    case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 5, at: [53, 66] }, brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 2, lid: 0.55 }, { ...e, up: 2.2, low: 2.8, gy: 2, lid: 0.5 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
     case 'pleased': return paint({ held: { yaw: 7, nod: -9, roll: 6, at: [52, 68] }, brow: [{ ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }, { ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }], eye: [{ ...e, up: 1, low: 1, slit: 2.4 }, { ...e, up: 1, low: 1, slit: 2.4 }], lift: [6, 1], mouth: [2, 0] });
-    default: return paint({ held: { yaw: 0, nod: 0, roll: 0, at: [52, 68] }, brow: [EVEN, EVEN], eye: [{ ...e, up: 2, lid: 0.16 }, { ...e, up: 2, lid: 0.16 }] });
+    default: return paint({ held: { yaw: 0, nod: 0, roll: 0, at: [52, 68] }, brow: [EVEN, EVEN], eye: [{ ...e, up: 2.1, lid: 0.27 }, { ...e, up: 2.1, lid: 0.27 }] });
   }
 }

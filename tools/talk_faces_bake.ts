@@ -17,5 +17,5 @@ export function talkSheet(): Px {
 if (/talk_faces_bake/.test(process.argv[1] ?? '')) {
   mkdirSync(dir, { recursive: true });
   for (const [n, p] of [['wordsmith', talkSheet()], ['ground', talkGround()]] as const) { const b = pngRGBA(p); writeFileSync(`${dir}/${n}.png`, b); console.log(`${dir}/${n}.png ${p.w}x${p.h} ${b.length} bytes`); }
-  writeFileSync(`${dir}/faces.json`, JSON.stringify({ dot: 2, over: OVER, w, h, looks: { wordsmith: LOOKS } }) + '\n');
+  writeFileSync(`${dir}/faces.json`, JSON.stringify({ dot: 1, over: OVER, w, h, looks: { wordsmith: LOOKS } }) + '\n');
 }
