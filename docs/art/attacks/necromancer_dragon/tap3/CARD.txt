@@ -1,0 +1,27 @@
+
+THE FORCE CARD: the Necromancer: the Gathering
+class QUICK; its measure: the Warrior's tap swing; the figure's height 35.87; the struck one 35; read in the view: facing the right of the screen, due east (her side `side`)
+the points: from the sculpt: tools/necro_new_b_force.ts; made: new
+the beats the tool found: the wind-up begins at frame 1; TOP is frame 7 (the frame the strike sets off from); CONTACT is frame 9; the move ends at frame 31
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  PASS               0.67  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS                  3  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  2  <= 2     the strike: frames from TOP to CONTACT [measure]
+  PASS               3.27  >= 2.24  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               2.25  >= 1.69  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.47  >= 0.17  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS               0.34  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                  0  <= 1     going through: frames the weapon is painted held on the target (the game makes the freeze, not the frames) [standard]
+  PASS               4.74  >= 0.74  going through: how far the weapon carries on after CONTACT before it first stops, of its height [standard]
+  PASS                0.2  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 22  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.98 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.44 toward the target; the wind-up is 6 frames
+FORCE CARD, THE BODY ALONE: the Necromancer: the Gathering: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+The body passes its numbers. Now a checker who did not draw it looks at the bare film (ATTACK_STANDARD.md section 5); part 2 comes after.
+
+FORCE CARDS, THE BODY ALONE: 1 of 1 pass

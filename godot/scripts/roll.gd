@@ -232,7 +232,11 @@ func _begin(at: Vector2, way: Vector2) -> void:
 				bombs.append({"world": from, "t": 0.0, "fuse": float(T["fuse"])})
 		_:
 			# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: a body tumbling over the floor)
-			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
+			var own_: String = h.kit.rolls_with() if h.kit != null and h.kit.has_method("rolls_with") else ""
+			if own_ != "":
+				h.sfx.play(own_, 0.0)
+			else:
+				h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
 	if h.kit != null and h.kit.has_method("roll_begins"):
 		h.kit.roll_begins(mv)
 		last_to = mv["to"]

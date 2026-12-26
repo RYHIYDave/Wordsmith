@@ -320,6 +320,55 @@ func _gone() -> void:
 
 # --- her own pictures ---
 
+## Designed new (six_art.gd NECRO_NEW).
+func anew() -> bool:
+	return Art.NECRO_NEW and own()
+
+
+## (designed new: the whole wheel of bone goes out and comes back with sounds of its own, and each kind of her dead strikes with his: necromancer_look.gd)
+func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) -> void:
+	if anew():
+		var whole: bool = int(last_big.get("step", 1)) >= 3
+		# (each of her dead is heard as himself, and coming out of the ground whenever he does: necromancer_look.gd `rises`)
+		if own_ == "nc_dead_strike" or (own_ == "nc_dead_rise" and also != "own") or (own_ == "nc_scythe_back" and whole):
+			return
+		if also == "own":
+			also = ""
+		if own_ == "nc_scythe_go" and whole:
+			super("nc_wheel_go", borrowed, 0.0)
+			return
+	super(own_, borrowed, db, also, also_db)
+
+
+## (designed new) Struck as she stands with nothing in hand, she rocks with it and sets her skull straight; it holds nothing up: whatever she does next is seen at once.
+var _blow_seen = null
+var _struck := -9.0
+var _struck_list := "struck_f"
+func own_picture(moving: bool) -> Array:
+	if not anew():
+		return super(moving)
+	if not is_same(h.last_blow, _blow_seen):
+		_blow_seen = h.last_blow
+		if h.last_blow is Dictionary and float(h.last_blow.get("dmg", 0.0)) >= h.max_life * 0.04 and _clock - _struck > 0.8:
+			_struck = _clock
+			_struck_list = "struck_f"
+			# (from where: the one nearest her; behind her, she is thrown forward)
+			var near = null
+			for m in foes():
+				if near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world):
+					near = m
+			if near != null and near.world.distance_to(h.world) < 3.0 and (near.world - h.world).dot(h.face) < 0.0:
+				_struck_list = "struck_b"
+	if attack.is_empty() and channel.is_empty() and not moving and _tail.is_empty() and _clock - _struck < _secs(_struck_list) and h.art.lists.has(_struck_list):
+		return named(_struck_list, _clock - _struck)
+	return super(moving)
+
+
+## (roll.gd) Her roll has a sound of its own.
+func rolls_with() -> String:
+	return "nc_roll" if anew() else ""
+
+
 const Bodies := ["Field Scythe", "Bone Scythe", "Grave Scythe"]
 ## The ring behind her head: a bone lit for each of hers that stands. Her scythe the one she carries.
 func colours() -> void:
