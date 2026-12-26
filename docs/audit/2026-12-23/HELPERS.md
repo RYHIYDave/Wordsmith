@@ -24,6 +24,10 @@ numbers in brackets below are its sections). Where two things differ, this is th
 - A STEP ENDS WITH A PUSH AND YOUR TURN ENDED. The report is the message of the last commit, ten lines or more, its first line as the brief says: what each picture shows;
   what you decided and why; the checks with their own printed last lines; what is still weak; what you did not check; switches; files to know; memory added; time taken.
 - Test what your change is about, and stop once it is known to work. Never the whole suite. Never switch a test off to get green.
+- WHATEVER HAS A NEW PANEL, BUTTON OR TALK IS TRIED WITH REAL TOUCHES, never only with a mouse: on 26 December no phone got past the first talk in town, and every check of ours had pressed with a mouse.
+  `tools/test_page_finger.py <dir> [hero]`: a new game with nothing but a finger, from NEW GAME to the end of the second talk. It is the first check before every update.
+- NOTHING NEW IS BEHIND A SWITCH FOR THE OWNER ANY MORE: since the evening of 26 December everything finished is on (godot/scripts/everything_on.gd, one list). Your own new thing: `--name=1` while you build it; ready, its flag
+  goes into that list and what it replaces out of the packs. A check of a fight: say with which hero (level, talents, words) and which hand it was made; a hand that does not know a new fight's signs loses it and proves nothing.
 - The repository is PUBLIC: nothing about the owner, money, plans or this way of working goes into it. Quote him only in words that already stand in it.
 
 Running it:
@@ -96,6 +100,7 @@ Running it:
   first sight another stuff than he is: steel in a bone hand, never a rib. Nothing looks stuck on him: a garment hangs from both shoulders and is the same garment from behind; a cloth round a skeleton's hips is no closed tube (shorts).
 
 - WHOEVER FALLS LIES FLAT: head, hip, knees and feet on the ground, a soft shade under all of him, never behind or over his own weapon. Several fallen lie in several painted poses.
+- THE SAME CREATURE ON TWO LEVELS GETS TWO COLOURS, each fitting its place (the centipede: green and orange in the jungle, blue and yellow on the mountain).
 - EVERY ENEMY CAN BE REACHED by a hero with a sword: nobody attacks from a wall or a tree without coming down.
 - LITTLE RED LIFE BARS over every enemy from the first hit until he is dead; a film of a level played shows them.
 - A MONSTER MOVES IN REAL PAINTED PICTURES like the others. An old one among new ones is thought up anew; new colours are not enough.
@@ -140,6 +145,7 @@ with a clever answer: bait it, use it against him, get behind it). [13]
 - FOG AND DARK ROLL IN AND ARE TORN AWAY, a second and more each; never just on or off.
 - THE LAST PART OF A BOSS DIES LIKE A LIVING THING: it makes one last try at the hero; it does not stand forgotten and tip over.
 - A build driven to its end may be as wild as that makes it.
+- NOTHING IN A SCENE OR A FIGHT COUNTS ON WHERE THE HERO STANDS: “A hero has a 99% to not be standing where you think they're going to be standing.” He is everywhere, he runs, he keeps away. What must be seen, the boss does by himself.
 
 ## 8. The signs of his blows [41, 44]
 
@@ -169,6 +175,8 @@ Start close on what he does, then pull back; the hero small in the same picture.
 - A PAGE OF CHOICES (a talent tree above all) says at one glance WHERE ONE BEGINS and WHAT ONE CAN TAKE NEXT: START beside its first talents with a bright double rim, what can be
   taken in full colour, what cannot yet about 70 of 100 as light; the shape of the whole stays readable from the first moment. Names stand always at the same place, at the far end of their
   branch, in one size, each branch in its own colour. A tree is only vaguely shaped like its hero, never a drawn picture of a thing; no shield in the Warrior's.
+- A branch in two halves has its title centred between them. No branch without a title.
+- A BUTTON SAYS WHAT IT IS (AXE, SWORD, HAMMER), and the one that is chosen is lit; never YOURS, SWAP, SELECT.
 
 ## 11. Fire, water, fog, dust, cracks [47, 48]
 
