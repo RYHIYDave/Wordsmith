@@ -15,6 +15,8 @@ import { Solid7, along, paint7 } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import { COLS, laid, netAt, waysOn } from './necro_new_cloth';
 import type { Net, RestAt } from './necro_new_cloth';
+import { boneStuffs, drawBone } from './necro_new_wheel';
+import type { BoneAt } from './necro_new_wheel';
 import { BONE, CLOAK, CYAN, D, FUR, GOWN, HAIR, HOLLOW, INK, LIPS, SKIN, STEEL, WINE, WOOD, at3, by, calm, clamp, mixn, sm, sq } from './necro_new_kit';
 import { about, add, buildOf, cross, dot, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
@@ -25,9 +27,11 @@ import type { WuSide } from './warrior_up';
 /** HER BODY: a head and a half over the others; small in the head, long in the neck and the leg, narrow. */
 const TALL = buildOf(63, 1.24, { shoulders: 0.9, chest: 0.82, depth: 0.86, waist: 0.56, hips: 0.82, legs: 1.07, arms: 1.06, trunk: 0.92, limbs: 0.62, pad: 1.4 });
 export const NB_BODY: Build = { ...TALL, neck: TALL.neck * 2.5 };
+/** Her bones with her arms as long as this pose has them. */
+export const bodyOf = (p: { arms?: number }): Build => (p.arms && p.arms !== 1 ? { ...NB_BODY, upperArm: NB_BODY.upperArm * p.arms, foreArm: NB_BODY.foreArm * p.arms } : NB_BODY);
 export const NB_CANVAS = { w: 240, h: 200, ax: 100, ay: 156 };
 /** The room her moves need. */
-export const NB_ROOM = { w: 336, h: 256, ax: 168, ay: 190 };
+export const NB_ROOM = { w: 336, h: 276, ax: 168, ay: 190 };
 
 /** THE SCYTHE: where a place of its haft is (`at`: the share `k` of it from its foot), the way it runs from foot to head (`u`), and the way its blade stands off it (`b`). */
 export interface Scythe { at: V3; k: number; u: V3; b: V3 }
@@ -56,6 +60,14 @@ export interface Pose {
   fluff?: number;
   /** Her shoes seen, when the hem leaves the floor. */
   shoes?: boolean;
+  /** The scythe has left her hands: it is not drawn. */
+  gone?: boolean;
+  /** The dragon's bones about her blade (art/necro_new_wheel.ts). */
+  bones?: readonly BoneAt[];
+  /** Her arms so much longer than as she stands: a shoulder goes up with an arm that is held up. */
+  arms?: number;
+  /** ONE BLACK BALL, the roll: its middle, how large, and where on it her nape is (degrees, from before her upward). Nothing else of her is seen but the skull, the backbone round it, and the hand on the haft. */
+  ball?: { c: V3; r: number; a: number; skull: number } | null;
 }
 export const HAFT = 89;
 /** Standing. `look`: how far her head is turned (degrees to her left): toward whoever sees her, as every hero's is a little; from behind she looks back over her shoulder, and then
@@ -105,9 +117,38 @@ export const cloakRest = (open = 0): RestAt => (t, u) => drawn(t, HEM[0][0] + u 
 const RESTS = new Map<number, V3[][]>();
 const restNet = (open: number): V3[][] => { let r = RESTS.get(open); if (!r) { if (RESTS.size > 400) RESTS.clear(); RESTS.set(open, (r = netAt(cloakRest(open)).p)); } return r; };
 
+/** The broad side of the blade: steel that never goes white all over, however it is turned. */
+const BROAD = { ramp: STEEL, gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 4, 5] };
+/** The scythe, laid into a solid. */
+export function scytheIn(b: Solid7, sc: ReturnType<typeof scytheOf>, m: { steel: number; broad: number; wood: number; edge: number }): void {
+  const { haft, back, edge: ed } = sc, { steel, broad, wood, edge } = m, K = [0.004, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95];
+  b.loft('haft', wood, along(K.map((k) => ({ p: haft(k), x: 1.75, y: 1.75 })), sc.ref, 6, 30), { cap: [true, true] });
+  // (iron at its foot and where the blade is let into its head)
+  b.loft('shoe', steel, along([{ p: haft(0), x: 1.2, y: 1.2 }, { p: haft(0.02), x: 2.2, y: 2.2 }, { p: haft(0.075), x: 2.2, y: 2.2 }], sc.ref, 6, 30), { cap: [true, true], dk: () => -0.08 });
+  b.loft('collar', steel, along([{ p: haft(0.9), x: 2.3, y: 2.3 }, { p: haft(0.92), x: 2.7, y: 2.7 }, { p: haft(0.955), x: 2.6, y: 2.6 }, { p: haft(0.975), x: 1.4, y: 1.4 }], sc.ref, 6, 30), { cap: [true, true] });
+  const nB = 14, ks = Array.from({ length: nB + 1 }, (_, i) => i / nB), P = (k: number, f: number, y: number): V3 => at3(lerp3(back(k), ed(k), f), sc.flat, y * (1 - k * 0.7));
+  for (const S of [1, -1]) {
+    b.loft(`spine${S}`, steel, ks.map((k) => [P(k, 0, 0), P(k, 0.04, S * 1.5), P(k, 0.24, S * 1.3)]), { open: true, dk: () => 0.02 });
+    b.loft(`blade${S}`, broad, ks.map((k) => [P(k, 0.24, S * 1.0), P(k, 0.66, S * 0.8)]), { open: true, dk: () => -0.1 });
+    b.loft(`bevel${S}`, steel, ks.map((k) => [P(k, 0.66, S * 0.8), P(k, 0.93, S * 0.2)]), { open: true, dk: () => 0.16 });
+    b.loft(`edge${S}`, edge, ks.map((k) => [P(k, 0.9, S * 0.3), P(k, 1.0, 0)]), { open: true });
+  }
+  b.glows.push({ a: ed(0.05), b: ed(0.5), r: 9, k: 0.8 }, { a: ed(0.5), b: ed(1), r: 9, k: 0.8 });
+}
+export const SCYTHE_STUFFS = (b: Solid7): { steel: number; broad: number; wood: number; edge: number } => ({
+  steel: b.stuff({ ramp: STEEL, gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 5, 6] }), broad: b.stuff(BROAD), wood: b.stuff({ ramp: WOOD, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 }),
+  edge: b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.7, paint: (_u, _v, t) => 4 - t }),
+});
+/** ROLLED UP: her head at the ball's rim, before her nape, her brow the way it rolls; her left shoulder at its left end. */
+const ON_BALL = 46;
+function balled(s: Skeleton, o: { c: V3; r: number; a: number; skull: number }): Skeleton {
+  const a = (o.a - ON_BALL) * D, out: V3 = [Math.cos(a), 0, Math.sin(a)], f: V3 = [Math.sin(a), 0, -Math.cos(a)], l: V3 = [0, 1, 0];
+  return { ...s, face: [f, l, out] as Skeleton['face'], head: at3(o.c, out, o.r - 9 - 7 * (1 - o.skull), f, -2), chest: [f, l, out] as Skeleton['chest'], shoulderL: at3(o.c, l, o.r * 0.55), neck: at3(o.c, out, o.r * 0.6) };
+}
+
 /** HER, as a solid. */
 export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid7; s: Skeleton } {
-  const b = new Solid7(), B = NB_BODY, s = solve(B, p.q);
+  const b = new Solid7(), B = bodyOf(p), s0 = solve(B, p.q), ball = p.ball ?? null, s = ball ? balled(s0, ball) : s0;
   b.sun = 0.56;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   // --- the stuffs ---
@@ -131,6 +172,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   const throat = b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.02, least: 1, whole: 5 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: -0.16, steps: [0, 0, 2, 2, 4, 4, 5], whole: 6 });
   const steel = b.stuff({ ramp: STEEL, gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 5, 6] });
+  const broad = b.stuff(BROAD);
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 });
   const edge = b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.7, paint: (_u, _v, t) => 4 - t });
   const flat = (r: typeof HAIR, tone: number, glows = false): number => b.stuff({ ramp: r, takes: 0, glows, bold: 1.7, paint: (_u, _v, t) => tone - t });
@@ -139,7 +181,8 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   // (her own upright: as good as straight up while she stands; where she is thrown or lies, her chest's)
   const tilt = Math.acos(clamp(cu[2], -1, 1)) / D, up: V3 = tilt < 14 ? [0, 0, 1] : norm(lerp3([0, 0, 1], cu, sm((tilt - 14) / 22))), level = (v: V3): V3 => norm(sub(v, mul(up, dot(v, up))));
   // --- THE GOWN: close to the waist, then straight down, a few long folds; it only touches the ground ----------------------------------------------
-  {
+  if (ball) b.ball('gown', cloak, ball.c, [ball.r - 2.2, 0, 0], [0, ball.r - 2.2, 0], [0, 0, ball.r - 2.2], 6, 10, -0.2);
+  else {
     // (one long edge down the front of it: a broad side in the light and a dark one, from the breast to the ground; the rest is under the cloak)
     const A = [-164, -122, -82, -16, 44, 88, 128, 164, 180], G = [0, 0.6, 0.4, 0.8, 0.4, 0.4, 0.6, 0, 0], g0 = lerp3(s.hipL, s.hipR, 0.5);
     const row = (c: V3, fx: V3, fy: V3, rx: number, ry: number, k: number, wide = 0): V3[] => A.map((a, i) => { const q = at3(c, fx, Math.cos(a * D) * rx * (1 + k * G[i]), fy, Math.sin(a * D) * ry * (1 + k * G[i])); if (!wide) return q; const o = sub(q, c), n = norm(o); return add(q, mul(feet, wide * (dot(n, feet) / (dot(feet, feet) || 1)))); });
@@ -183,9 +226,9 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     }
     // (its front edge turned over, a hand broad, so that its inside is seen from the throat to the ground)
     const L = [0.08, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.92, 1], w = (t: number): number => by(t, [[0.08, 8], [0.42, 21], [0.8, 20], [1, 15]]);
-    b.loft('lapel', lapel, L.map((t) => [at(t, HEM[0][0] + 1, 1.02), at(t, HEM[0][0] - w(t) * 0.4, 1.36), at(t, HEM[0][0] - w(t), 1.3)]).map((r) => [...r].reverse()), { open: true, back: cloak, dk: (_i, j) => (j ? 0.02 : -0.12) });
+    if (!ball) b.loft('lapel', lapel, L.map((t) => [at(t, HEM[0][0] + 1, 1.02), at(t, HEM[0][0] - w(t) * 0.4, 1.36), at(t, HEM[0][0] - w(t), 1.3)]).map((r) => [...r].reverse()), { open: true, back: cloak, dk: (_i, j) => (j ? 0.02 : -0.12) });
     // HER RIGHT HAND holds that edge at her breast: four fingers over it from within
-    if (p.R === null && !p.rFree) {
+    if (p.R === null && !p.rFree && !ball) {
       const E = (h: number): { p: V3; n: V3; w: V3 } => { const k = 0.4 + h * 0.032, p = at(k, HEM[0][0] + 1, 1.02), q = at(k, HEM[0][0] - w(k), 1.3), u2 = norm(sub(at(k - 0.02, HEM[0][0], 1.02), at(k + 0.02, HEM[0][0], 1.02))), way = sq(sub(q, p), u2), n = cross(u2, way); return { p, n: dot(n, sub(p, s.pelvis)) < 0 ? mul(n, -1) : n, w: way }; };
       for (let i = 0; i < 4; i++) {
         const { p, n, w: way } = E(i - 1.5), L2 = [4.8, 6.0, 5.8, 4.4][i];
@@ -195,7 +238,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   }
 
   // --- THE FUR: a mane of broad tufts, two rows of them over a roll, open before her throat ------------------------------------------------------------
-  {
+  if (!ball) {
     const c = at3(s.neck, cu, -4.8, cf, -0.8), fore = (deg: number): number => Math.max(0, Math.cos(deg * D)) ** 1.6;
     const P = (deg: number, r: number, z: number): V3 => at3(c, cf, Math.cos(deg * D) * r * (0.84 - 0.1 * fore(deg)), cl, Math.sin(deg * D) * r, up, z + 1.8 * Math.max(0, -Math.cos(deg * D)) - 5.6 * fore(deg));
     const A = Array.from({ length: 23 }, (_, j) => -12 - (j / 22) * 336);
@@ -235,29 +278,16 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     }
   };
   arm('L');
-  arm('R');
+  if (!ball) arm('R');
 
-  // --- THE SCYTHE ------------------------------------------------------------------------------------------------------------------------------------
-  {
-    const { haft, back, edge: ed } = sc, K = [0.004, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95];
-    b.loft('haft', wood, along(K.map((k) => ({ p: haft(k), x: 1.75, y: 1.75 })), sc.ref, 6, 30), { cap: [true, true] });
-    // (iron at its foot and where the blade is let into its head)
-    b.loft('shoe', steel, along([{ p: haft(0), x: 1.2, y: 1.2 }, { p: haft(0.02), x: 2.2, y: 2.2 }, { p: haft(0.075), x: 2.2, y: 2.2 }], sc.ref, 6, 30), { cap: [true, true], dk: () => -0.08 });
-    b.loft('collar', steel, along([{ p: haft(0.9), x: 2.3, y: 2.3 }, { p: haft(0.92), x: 2.7, y: 2.7 }, { p: haft(0.955), x: 2.6, y: 2.6 }, { p: haft(0.975), x: 1.4, y: 1.4 }], sc.ref, 6, 30), { cap: [true, true] });
-    const nB = 14, ks = Array.from({ length: nB + 1 }, (_, i) => i / nB), P = (k: number, f: number, y: number): V3 => at3(lerp3(back(k), ed(k), f), sc.flat, y * (1 - k * 0.7));
-    for (const S of [1, -1]) {
-      b.loft(`spine${S}`, steel, ks.map((k) => [P(k, 0, 0), P(k, 0.04, S * 1.5), P(k, 0.24, S * 1.3)]), { open: true, dk: () => 0.02 });
-      b.loft(`blade${S}`, steel, ks.map((k) => [P(k, 0.24, S * 1.0), P(k, 0.66, S * 0.8)]), { open: true, dk: () => -0.1 });
-      b.loft(`bevel${S}`, steel, ks.map((k) => [P(k, 0.66, S * 0.8), P(k, 0.93, S * 0.2)]), { open: true, dk: () => 0.16 });
-      b.loft(`edge${S}`, edge, ks.map((k) => [P(k, 0.9, S * 0.3), P(k, 1.0, 0)]), { open: true });
-    }
-    b.glows.push({ a: ed(0.05), b: ed(0.5), r: 9, k: 0.8 }, { a: ed(0.5), b: ed(1), r: 9, k: 0.8 });
-  }
+  // --- THE SCYTHE, and her dead on it ------------------------------------------------------------------------------------------------------------------
+  if (!p.gone) scytheIn(b, sc, { steel, broad, wood, edge });
+  if (p.bones?.length) { const st = boneStuffs(b); for (const q of p.bones) drawBone(b, q, st); }
 
   // --- HER HEAD ----------------------------------------------------------------------------------------------------------------------------------------
   const [f, l, u] = s.face, hc = s.head, K = 0.93;
   const H = (x: number, y: number, z: number): V3 => at3(hc, f, x * K, l, y * K, u, z * K);
-  {
+  if (!ball) {
     b.loft('neck', throat, along([{ p: at3(s.neck, cu, -2.6, cf, 0.4), x: 2.5, y: 2.7 }, { p: lerp3(s.neck, s.skull, 0.5), x: 2.0, y: 2.1 }, { p: at3(s.skull, u, 1.4, f, 0.2), x: 2.2, y: 2.2 }], cf, 8, 22.5), {});
     b.loft('breast', skin, [[at3(s.neck, cl, 2.4, cf, 1.8, cu, 1), at3(s.neck, cf, 2.7, cu, 1), at3(s.neck, cl, -2.4, cf, 1.8, cu, 1)], [at3(s.neck, cl, 3.2, cf, 3.4, cu, -2.4), at3(s.neck, cf, 4.5, cu, -2.4), at3(s.neck, cl, -3.2, cf, 3.4, cu, -2.4)], [at3(s.neck, cl, 1.8, cf, 5.2, cu, -5.2), at3(s.neck, cf, 5.8, cu, -6.2), at3(s.neck, cl, -1.8, cf, 5.2, cu, -5.2)]], { open: true });
     if (dot(cf, eye) > -0.2) b.loft('clasp', claw, along([-1, -0.62, 0, 0.62, 1].map((k) => ({ p: at3(s.neck, cl, k * (k < 0 ? 3.4 : 4.3), cf, 11.4 - (k < 0 ? 0.6 : 1.6) * k * k, cu, -9.4 + 3.2 * k * k), x: Math.abs(k) === 1 ? 0.5 : 1.9 - 0.5 * Math.abs(k), y: Math.abs(k) === 1 ? 0.5 : 1.3 })), cu, 5), { cap: [true, true], dk: () => 0.1 });
@@ -282,7 +312,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   }
 
   // THE HAIR: black, smooth, beside her face and down behind her neck into the fur
-  {
+  if (!ball) {
     const Hr = (z: number, fr: number, bk: number, w: number, o2 = 0): V3[] => Array.from({ length: 12 }, (_, j) => { const a = ((j + 0.5) / 12) * Math.PI * 2, cx = Math.cos(a); return H(o2 + (cx > 0 ? cx * fr : cx * bk), Math.sin(a) * w, z); });
     b.loft('hair', hair, [Hr(-21, 0.6, 4.2, 5.6, -3.6), Hr(-8, 0.4, 5.2, 5.4, -2.6), Hr(-2.6, 0.5, 6.2, 6.2, -1.2), Hr(1.5, 0.9, 7.0, 6.6, -0.6), Hr(5.0, 3.2, 7.0, 6.2), Hr(6.9, 5.6, 6.2, 5.6), Hr(8.8, 3.6, 4.6, 4.0)], { cap: [true, true] });
     const over = at3(s.neck, cu, -4.8, cf, -0.8);
@@ -293,14 +323,14 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   }
 
   // THE FIRST BONES OF ITS NECK, over her hair into the fur
-  for (let k = 0; k < 3; k++) {
+  if (!ball) for (let k = 0; k < 3; k++) {
     const c = [H(-7.0, 0, 1.0), H(-7.3, 0, -4.6), H(-7.6, 0, -10.2)][k], T0 = norm(sub(mul(sub(f, mul(up, dot(f, up))), -0.22), up)), nn = sq(mul(f, -1), T0), w = 3.4 + k * 0.4;
     const R = (a: number, ww: number, hh: number): V3[] => [at3(c, T0, a * 5, l, -ww * w, nn, 0.1), at3(c, T0, a * 5, nn, hh * 2.2 + 0.2), at3(c, T0, a * 5, l, ww * w, nn, 0.1)];
     b.loft(`nape${k}`, spine, [R(0.04, 0.42, 0.45), R(0.36, 1, 0.8), R(0.66, 0.66, 1.05), R(0.98, 0.1, 1.15)], { open: true });
   }
 
   // --- THE DRAGON'S SKULL, her crown: snout, fangs, the dark holes of its eyes; two horns out and back from its brows ---------------------------------
-  {
+  if (!ball || ball.skull > 0) {
     // (knocked askew it turns on her head: `skull`)
     const ask = p.skull, w3 = (v: V3): V3 => (ask ? about(about(about(v, l, -ask.pitch), f, ask.roll), u, ask.yaw) : v), pitch = 12 * D, l3 = w3(l), F = w3(norm(add(mul(f, Math.cos(pitch)), mul(u, Math.sin(pitch))))), U = norm(cross(F, l3)), O = add(at3(hc, u, 5 + (ask?.up ?? 0)), w3(at3([0, 0, 0], f, -0.6, u, 3.4)));
     const P = (x: number, y: number, z: number): V3 => at3(O, F, x, l3, y, U, z);
@@ -365,6 +395,15 @@ export function lookOf(seen: number): number {
 export function paintB(side: WuSide, o: { pose?: Pose; still?: Pose; rim?: string | null; canvas?: typeof NB_CANVAS } = {}): Drawn7 {
   const C = o.canvas ?? NB_CANVAS, { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, C.ax, C.ay, C), spin), turn = lookOf(Math.atan2(st.eye[1], st.eye[0]) / D);
   return calm(paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim, o.still ? solidOf(o.still, st.eye).b : null), KEEP);
+}
+
+/** HER SCYTHE WITH NO HAND ON IT, and the bones about it (art/necro_new_moves.ts WHEEL). */
+export function paintFlying(side: WuSide, sc: Scythe | null, bones: readonly BoneAt[], canvas = NB_ROOM): Drawn7 {
+  const { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, canvas.ax, canvas.ay, canvas), spin), b = new Solid7(), m = SCYTHE_STUFFS(b), q = boneStuffs(b);
+  b.sun = 0.56;
+  if (sc) scytheIn(b, scytheOf(sc), m);
+  for (const x of bones) drawBone(b, x, q);
+  return calm(paint7(b, st, [], canvas.w, canvas.h, WU_RIM, null), KEEP);
 }
 
 /** Her eyes, her mouth and what glows keep their single dots. */

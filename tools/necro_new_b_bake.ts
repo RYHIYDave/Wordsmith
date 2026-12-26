@@ -1,24 +1,25 @@
 // THE NEW NECROMANCER AND HER DEAD BAKED FOR THE GAME, one byte a dot, laid out as godot/scripts/heroes/six_art.gd and six_set.gd read them.
-//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, rib, wall, lance, giant (tools/necro_new_b_bake.sh: all of it)
+//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, wheel, rib, wall, lance, giant (tools/necro_new_b_bake.sh: all of it)
 //   node --import tsx tools/necro_new_b_bake.ts join <set> <dir>
 // A set goes into godot/assets/necro_new/<file>.json and its sheets <file>-<pack>-<side>.png: every list in a pack, taken in as it is shown and let go.
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync, existsSync } from 'node:fs';
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
-import { NB_ROOM, lookOf, paintB, scytheOf } from '../src/art/necro_new_b';
+import { NB_ROOM, bodyOf, lookOf, paintB, paintFlying, scytheOf } from '../src/art/necro_new_b';
 import type { Pose } from '../src/art/necro_new_b';
-import { QUEEN } from '../src/art/necro_new_moves';
+import { QUEEN, WHEEL, scytheAt } from '../src/art/necro_new_moves';
 import type { MoveList } from '../src/art/necro_new_moves';
 import { DEAD_CANVAS, paintDead } from '../src/art/necro_new_dead';
 import type { DeadKind } from '../src/art/necro_new_dead';
 import type { Drawn7 } from '../src/art/anew_solid';
+import { solve } from '../src/art/skeleton';
 import { stage } from '../src/art/skin';
 import { WU_SPIN, turnedStage } from '../src/art/warrior_up';
 import type { WuSide } from '../src/art/warrior_up';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown { return this; };
 const DIR = 'godot/assets/necro_new/', SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
-const FILE: Record<string, string> = { queen: 'necromancer_anew', rib: 'necromancer_anew_rib', wall: 'necromancer_anew_wall', lance: 'necromancer_anew_lance', giant: 'necromancer_anew_giant' };
+const FILE: Record<string, string> = { queen: 'necromancer_anew', wheel: 'necromancer_anew_wheel', rib: 'necromancer_anew_rib', wall: 'necromancer_anew_wall', lance: 'necromancer_anew_lance', giant: 'necromancer_anew_giant' };
 /** Where a side is seen from (degrees to her left of the way she faces). */
 const SEEN: Record<WuSide, number> = { front: -45, side: -90, back: -135, away: 180, toward: 0, frontL: 45, sideL: 90, backL: 135 };
 interface Made { d: Drawn7; ax: number; ay: number; pose?: Pose; st: ReturnType<typeof stage> }
@@ -27,6 +28,8 @@ const stageOf = (side: WuSide, C: { w: number; h: number; ax: number; ay: number
 /** The lists of a set. */
 function listsOf(set: string): Record<string, Bake> {
   if (set === 'queen') return Object.fromEntries(Object.entries(QUEEN).map(([k, l]: [string, MoveList]) => [k, { ...l, make: (i, side) => { const look = lookOf(SEEN[side]), pose = l.pose(i, look); return { d: paintB(side, { canvas: NB_ROOM, pose, still: l.still === undefined ? undefined : l.pose(l.still, look) }), ax: NB_ROOM.ax, ay: NB_ROOM.ay, pose, st: stageOf(side, NB_ROOM) }; } }]));
+  // (what flies turns round and round: one side of it does for all)
+  if (set === 'wheel') return Object.fromEntries(Object.entries(WHEEL).map(([k, l]) => [k, { n: l.n, ...(l.loop !== undefined ? { loop: l.loop } : {}), pack: l.pack, make: (i: number, side: WuSide) => ({ d: paintFlying(side, l.sc(i), l.bones(i)), ax: NB_ROOM.ax, ay: NB_ROOM.ay, st: stageOf(side, NB_ROOM) }) }]));
   // (standing, their skulls are turned to her: straight on, to their left, to their right)
   const kind = set as DeadKind, pre = kind === 'giant' ? 'giant_' : 'dead_', one = (n: number, look = 0): Bake => ({ n, loop: 0, pack: 'all', shown: () => 0, make: (_i, side) => ({ d: paintDead(kind, side, { look }), ax: DEAD_CANVAS.ax, ay: DEAD_CANVAS.ay, st: stageOf(side, DEAD_CANVAS) }) });
   return { [`${pre}stand`]: one(kind === 'giant' ? 40 : 30), [`${pre}stand_l`]: one(kind === 'giant' ? 40 : 30, 28), [`${pre}stand_r`]: one(kind === 'giant' ? 40 : 30, -28), [`${pre}run`]: one(kind === 'giant' ? 28 : 14) };
@@ -36,6 +39,7 @@ interface Painted { colours: number[]; pics: Pic[]; sweep: Record<string, number
 const [mode, set, a2, a3, a4] = process.argv.slice(2);
 const L = listsOf(set), names = Object.keys(L), keyOf = (n: string, i: number): string => `${n}:${L[n].shown ? L[n].shown!(i) : i}`;
 const one = (v: number): number => Math.round(v * 10) / 10;
+const SWEEP = { before: 2.25, step: 0.25, rows: 22 };
 if (mode === 'paint') {
   const s = Number(a2), side = SIDES[s], colours: number[] = [], at = new Map<number, number>(), pics: Pic[] = [], sweep: Painted['sweep'] = {}, done = new Set<string>(), only = a4 ? a4.split(',') : null, t0 = Date.now();
   for (const n of names) {
@@ -58,9 +62,14 @@ if (mode === 'paint') {
         if (v === undefined) { at.set(c, (v = colours.length)); colours.push(c); }
         o[y * w + x] = v + 1;
       }
-      const sc = m.pose ? scytheOf(m.pose.scythe) : null, pt = (p: readonly [number, number, number]): [number, number] => { const [x, y] = m.st.at(p); return [one((x - m.ax) / 2), one((y - m.ay) / 2)]; };
-      pics.push({ k, w, h, ax: m.ax - x0, ay: m.ay - y0, tip: sc ? pt(sc.edge(1)) : null, root: sc ? pt(sc.haft(0.95)) : null, d: Buffer.from(o.buffer).toString('base64') });
+      const sc = m.pose && !m.pose.gone ? scytheOf(m.pose.scythe) : null, open = m.pose?.gone ? solve(bodyOf(m.pose), m.pose.q).handL : null, pt = (p: readonly [number, number, number]): [number, number] => { const [x, y] = m.st.at(p); return [one((x - m.ax) / 2), one((y - m.ay) / 2)]; };
+      pics.push({ k, w, h, ax: m.ax - x0, ay: m.ay - y0, tip: sc ? pt(sc.edge(1)) : open ? pt(open) : null, root: sc ? pt(sc.haft(0.95)) : null, d: Buffer.from(o.buffer).toString('base64') });
     }
+  }
+  // (what her edge sweeps in the three blows: every quarter of a picture, from a little before the blow to a little after it, four places of it from its root to its point)
+  if (set === 'queen') for (const n of names) if (/^tap\d$/.test(n) && L[n].hit !== undefined && (!only || only.includes(n))) {
+    const st = stageOf(side, NB_ROOM);
+    sweep[n] = Array.from({ length: SWEEP.rows }, (_, r) => { const e = scytheOf(scytheAt(n, L[n].hit! - SWEEP.before + r * SWEEP.step)).edge; return [0.04, 0.36, 0.68, 1].flatMap((k) => { const [x, y] = st.at(e(k)); return [one((x - NB_ROOM.ax) / 2), one((y - NB_ROOM.ay) / 2)]; }); });
   }
   mkdirSync(a3, { recursive: true });
   writeFileSync(`${a3}/${set}-${s}.json.gz`, gzipSync(JSON.stringify({ colours, pics, sweep } as Painted)));
@@ -110,7 +119,8 @@ if (mode === 'paint') {
   for (const c of keep) inks[num.get(c) as number] = hex(c);
   const lists = Object.fromEntries(names.map((n, at) => {
     const l = L[n], S = SIDES.map((_, s) => (l.card && s ? 0 : s)), of = (f: 'tip' | 'root'): unknown => S.map((s) => Array.from({ length: l.n }, (_, i) => sides[s]?.pics.find((p) => p.k === keyOf(n, i))?.[f] ?? null));
-    return [n, { at, n: l.n, fps: 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.next !== undefined ? { next: l.next } : {}), ...(l.loop !== undefined ? { loop: l.loop / 30 } : {}), ...(set === 'queen' ? { tip: of('tip'), root: of('root') } : {}) }];
+    return [n, { at, n: l.n, fps: 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.next !== undefined ? { next: l.next } : {}), ...(l.loop !== undefined ? { loop: l.loop / 30 } : {}), ...(set === 'queen' ? { tip: of('tip'), root: of('root') } : {}),
+      ...(set === 'queen' && l.hit !== undefined && sides.some((q) => q?.sweep[n]) ? { sweep: { from: l.hit - SWEEP.before, step: SWEEP.step, at: SIDES.map((_, s) => sides[s]?.sweep[n] ?? []) } } : {}) }];
   }));
   writeFileSync(`${DIR}${G}.json`, JSON.stringify({ group: G, sheets: [], frames: [], parts, keys, packs, lists, names: Object.fromEntries(names.map((n, i) => [n, i])), inks }));
   console.log(`${G}: ${count} pictures, ${keep.length} colours (${all.length} painted, ${off} dots moved), ${packs.length} sheets, ${(dots / 1048576).toFixed(2)} MB of dots (the largest ${(most / 1048576).toFixed(2)}), ${(bytes / 1048576).toFixed(2)} MB on disk`);
