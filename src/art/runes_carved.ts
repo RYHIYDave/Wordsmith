@@ -162,7 +162,9 @@ export function paintRune(k: string, side: number): Px {
     if (holes.dot(x, y)) { put(x, y, holes.dot(x - 1, y) && holes.dot(x, y - 1) ? parts[0].q.light[0] : SLATE[0]); if (!holes.dot(x + 1, y) || !holes.dot(x, y + 1)) put(x, y, parts[0].q.light[1]); continue; }
     const d = outer[mid(x, y)], i = H.glow.findIndex((g) => d <= g);
     if (i < 0) continue;
-    const from = parts.reduce((m, q) => { let best = 1e9; const R0 = Math.ceil(H.glow[H.glow.length - 1]) + 1; for (let v = -R0; v <= R0; v++) for (let u = -R0; u <= R0; u++) if (u * u + v * v < best && q.s.dot(x + u, y + v)) best = u * u + v * v; return best < m[0] ? [best, q] : m; }, [1e9, parts[0]] as [number, typeof parts[0]])[1];
+    // (of whose light: the part of the sign that lies nearest)
+    let from = parts[0], near = 1e9; const R0 = Math.ceil(H.glow[H.glow.length - 1]) + 1;
+    for (const q of parts) { let best = 1e9; for (let v = -R0; v <= R0; v++) for (let u = -R0; u <= R0; u++) if (u * u + v * v < best && q.s.dot(x + u, y + v)) best = u * u + v * v; if (best < near) { near = best; from = q; } }
     const lit = i === 0 && (all.dot(x - 1, y) || all.dot(x, y - 1) || all.dot(x - 1, y - 1));
     put(x, y, lit ? mix(mix(got(x, y), '#efeaff', 0.25), from.q.light[3], 0.5) : mix(got(x, y), from.q.light[3], [0.34, 0.15][i] * (from.q.d === marks[0]?.d || from.q.d === marks[1]?.d ? 0.6 : 1)));
   }
