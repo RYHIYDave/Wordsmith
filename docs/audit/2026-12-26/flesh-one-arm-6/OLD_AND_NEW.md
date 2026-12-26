@@ -1,6 +1,6 @@
 # THE FLESHMANCER, HIS WHOLE FIGHT ON ONE GREAT ARM: what was, what is
 
-"Was": his fight as it stands with `--fleshfight=1` alone (flesh_fight_rules.gd). "Is": the same with `--onearm=1` (off): flesh_onearm_rules.gd (acts one and two), flesh_onearm_last.gd (act three),
+"Was": his fight as it stands with `--fleshfight=1` alone (flesh_fight_rules.gd). "Is": the same with `--onearm=1` (off): flesh_onearm_rules.gd (acts one and two), flesh_onearm_staff.gd (act three),
 flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, one life bar, every share of harm (DMG) and every place he goes for are as they were unless a line says otherwise (his GREAT blows do: Everywhere, below).
 
 | | was | is |
@@ -27,21 +27,19 @@ flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, o
 | his dead who stand tied round the hero | his hand comes down on them as well | it comes down inside of them |
 | the hand he stands on, struck | he goes down | the same, after four blows, not again for nine seconds |
 | **Act three** | | |
-| the hall | ribs come up round it, cords and bars across it | OPEN: his heart, three heroes high, in the hole it has broken; five vessels as thick as a man, flat to the walls; nothing round it higher than a knee |
-| how the heart comes | hung up among the ribs | he tears it out and gives it to the floor; quiet; one beat deep under; the paving heaves; it breaks through, beats, and the vessels grow out before that light |
-| out of the floor | swims in the cords, spins with fire, 2.3 tiles | swims in the vessels, the lump seen; the same; from one on bare stone he falls short and is stuck, as before |
-| the beat | along the cords, he gone into the floor meanwhile | along the vessels, 0.8 of a tile to either side, 17 tiles a second, three of them 2.3 s apart; the hall dark on the clench, he, his heart and the hero lit; HE STANDS THERE ALL THE WHILE and his staff comes down for each of the three: who dares goes at him between two of them |
-| the bite | a cord bites at a place | right behind the beat A VESSEL TEARS LOOSE, whichever can reach the hero: settled at 0.42 s, down at 1.36 s along 7.6 tiles, lies there 4.3 s, and has dragged the heart over: strike it from any side and he doubles over; he holds his staff down on his own vessel till it lies |
-| the light | the hall's | every light of the heart falls on the side of hero, boss, risen dead and giants that is turned to it |
-| **His end** | the ribs fall, the heart with them | one beat that does not come; the vessels go grey from the walls in; the heart, its own outline, sinks into itself in four steps till it lies like a glove of itself; his dead draw him down, his staff is left standing |
+| the hall | ribs come up round it, his heart among them, cords and bars across it | as it was in acts one and two: nothing comes up, no heart (out at the owner's word, 26 December) |
+| how it begins | he tears out his heart and hangs it up | THE HERO CUTS HIS SECOND ARM OFF: it comes away at its stitches 0.15 s after the blow and falls beside him; the hand grabs at the stones once; bones and rope, for nine seconds. He pitches over, his own great arm shoots out and catches him at 0.43 s; at 1.6 s he holds up the staff and the fire of its skull leaps to twice its size, and stays so |
+| his moves | swims in the cords, spins with fire, the beat, the bite | those of act one on his one arm (swing, throw, rib), a fifth quicker |
+| what of a blow comes through | 32 of 100 as he goes about, 43 to 56 as he is open | 17 as he goes about, 25 as he is caught on his knee, 38 as he lies behind his throw: the act lasts 30 to 42 s |
+| **His end** | the ribs fall, the heart with them | he lifts the staff for one more spell, its fire leaps up and blows back on him; four seams burst one after the other and out of each his dead are thrown, thirteen in all; his robe goes down over nothing; the great hand, the last of him, drags itself one length, turns over and lies open; the staff stands alone, and its fire goes out |
 | **Everywhere** | | |
-| the harm of his great blows (flesh_onearm_rules.gd FELLS) | - ; as the old arm's, 0.62 of his roll (the ring that shuts 0.72, the beat 0.52, the torn vessel 0.74) | the throw, the leap, the ring that shuts, the beat and the torn vessel: 1.6 of his roll, which is nearly always the most a blow may take |
+| the harm of his great blows (flesh_onearm_rules.gd FELLS) | - ; as the old arm's, 0.62 of his roll (the ring that shuts 0.72) | the throw, the leap and the ring that shuts: 1.6 of his roll, which is nearly always the most a blow may take |
 | the most one blow may take | nothing held him (anew.gd's table of the most does not name him) | 29 of 100 of life and barrier together, any blow of his (MOST, asked by hero.gd `most_k`) |
 | his own light on the floor | - | 725 dots wide in the pale of it, 365 in the violet (560 and 290 till 26 December, 09:20); the ember in its middle as it was |
 | the signs | a shade on the floor | the paving itself stirs, one flag after the other, from him out; it glows, and burns white at the last; 91 to 98 of every 100 parts of what is struck lie under it |
 | what stands or lies in the way of his great arm | he goes through it | his rib in the floor snaps; one of his risen dead is smashed; one that lies there is thrown out of the way, over and over, and lies where it comes down; a leap comes down beside a fire bowl, not in it |
 | down twice running for the same thing | yes | no: his rib broken again, he goes into the floor and comes out by the hero; he does not drink twice before something else has opened him |
-| how long he lies there | as painted | behind his throw as painted, two seconds; felled, thrown on his back, hanging in the stone, struck through his heart: a quarter to a third shorter (how he goes down and gets up is as it was) |
-| how much of him is seen | not counted | on his feet or his hands eight tenths of the fight, down one tenth, in the floor or the vessels less than one tenth |
-| who stands behind him | hidden by his arms | his arms and the heart open to dots round the hero |
+| how long he lies there | as painted | behind his throw as painted, two seconds; felled, thrown on his back: a quarter to a third shorter (how he goes down and gets up is as it was) |
+| how much of him is seen | not counted | on his feet or his hands nine tenths of the fight, down one tenth, in the floor hardly at all |
+| who stands behind him | hidden by his arms | his arms open to dots round the hero |
 | his skin | wax | one skin with the page: him, the giants along the walls, the hand that walks, the cords |

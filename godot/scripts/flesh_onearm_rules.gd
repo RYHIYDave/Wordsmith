@@ -42,12 +42,12 @@ const LEAPS := [3.3, 7.2, 1.0]
 ## (WHAT THE GAME ANSWERS WITH when the great arm finds the hero: held so many seconds, the screen kicked, he thrown so many tiles: docs/art/ATTACK_STANDARD.md 4.5; the harm is the old arm's)
 const FORCE := {"swing": {"hold": 0.1, "kick": 6.0, "throw": 1.4}, "throw": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "leap": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "burst": {"hold": 0.1, "kick": 6.0, "throw": 1.3}}
 ## (and when any of his other blows does: held so many seconds)
-const HOLDS := {"slap": 0.1, "clench": 0.1, "crack": 0.05, "rib": 0.06, "bite": 0.12, "beat": 0.06, "swims": 0.05, "hand": 0.04, "ring": 0.04}
+const HOLDS := {"slap": 0.1, "clench": 0.1, "crack": 0.05, "rib": 0.06, "hand": 0.04, "ring": 0.04}
 ## (whose harm each is: flesh_fight_rules.gd DMG)
 const AS := {"swing": "arm", "throw": "arm", "leap": "slap", "burst": "burst"}
 ## HE MAY KILL: the harm of his great blows alone, so much of his roll each (the swing, the claw and all the rest as they were: flesh_fight_rules.gd DMG); and no blow of his, whatever it is, takes more of
 ## the hero than MOST, life and barrier together (hero.gd asks `most_k`; anew.gd's own table does not hold him).
-const FELLS := {"throw": 1.6, "leap": 1.6, "clench": 1.6, "beat": 1.6, "bite": 1.6}
+const FELLS := {"throw": 1.6, "leap": 1.6, "clench": 1.6}
 const MOST := 0.29
 func most_k() -> float:
 	return MOST
@@ -846,9 +846,6 @@ func _do(m, id: String, more := {}) -> void:
 			fell_at = _clock
 		elif id == "shakes":
 			act["long"] = HAND_GOES + float(K["DROPS"]["long"])
-		elif id == "gives" and one:
-			act["list"] = "gives1"
-			m._set_list("gives1", true)
 		return
 	var list := id
 	if id == "falls":
@@ -1936,8 +1933,8 @@ const THIN := 17.0
 const WORN := [0.36, 0.2]
 ## (flat behind his own hand after a throw)
 const FLAT := 0.48
-## (as he staggers, on his back, felled on his hands, struck through his heart: so that one opening is not half an act; he lies there no longer than he must, so more of a blow comes through)
-const OPEN := {"reel": 0.82, "onback": 0.76, "falls": 0.46, "doubled": 0.68}
+## (as he staggers, on his back, felled on his hands: so that one opening is not half an act; he lies there no longer than he must, so more of a blow comes through)
+const OPEN := {"reel": 0.82, "onback": 0.76, "falls": 0.46}
 ## (what comes through on two hands, and in his last act, more than it was)
 const MORE := [1.0, 1.0, 1.16, 1.0]
 
@@ -1962,11 +1959,7 @@ func _through(m, dmg: float, over_time: bool) -> float:
 		return dmg * lerpf(WORN[0], WORN[1], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
 	if phase == 2 and one and id == "leap" and t > float(K["LEAP"]["falls"]) and t < float(K["LEAP"]["lies"]) + 0.35 + float(act.get("under", 0.0)):
 		return dmg * LYING
-	return super(m, dmg, over_time) * float(MORE[clampi(phase, 0, 3)]) * (STUCK if id == "stuck" else 1.0)
-
-
-## (short of the hero and stuck in the stone: that is the moment of one who keeps off the vessels)
-const STUCK := 1.85
+	return super(m, dmg, over_time) * float(MORE[clampi(phase, 0, 3)])
 
 
 ## (flat behind his hand after a leap)

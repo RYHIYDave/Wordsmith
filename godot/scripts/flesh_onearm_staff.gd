@@ -143,10 +143,10 @@ func _cut_off(m, _A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> v
 			m.mgr.fx.hold_for(0.13)
 		preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	if at.call(0.05):
-		_threads(sh, 62.0, 12)
+		_threads(sh, 62.0, 14)
 	if at.call(C["off"]):
 		off_arm = {"at": org, "t": 0.0, "landed": false, "grabbed": false}
-		_threads(sh, 56.0, 8)
+		_threads(sh, 56.0, 8, false)
 	if at.call(C["caught"]):
 		_hand_lands(m, 1.35, false)
 		var h := hand_at()
@@ -176,10 +176,10 @@ func _cut_off(m, _A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> v
 
 
 ## Thread and scraps of flesh that fly where a seam of his bursts, `high` dots over the floor.
-func _threads(p: Vector2, high: float, n: int) -> void:
+func _threads(p: Vector2, high: float, n: int, lumps := true) -> void:
 	fx.bits(p, n, 40.0, high, 0.4)
-	for i in 3:
-		fx.marks.append({"k": "lumps", "a": p + Vector2.from_angle(i * 2.1) * 0.35, "t": 0.0, "dur": 0.55, "s": randf() * 9.0})
+	if lumps:
+		fx.marks.append({"k": "lumps", "a": p, "t": 0.0, "dur": 0.5, "s": randf() * 9.0})
 
 
 ## It goes over beside him; it lands; the hand grabs; bones and rope.
