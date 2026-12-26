@@ -4309,7 +4309,7 @@ func go_home() -> void:
 		delve_note(was)
 		loot.cleared += 1
 		# (THE PORTAL RUN: the last hall won, the tablet that opened it is used up: its four guards have it again)
-		if at_last_hall():
+		if at_last_hall() and shards.seen():
 			quarters = 0
 		endless = was + 1
 		endless_floor = endless_floor_for(endless, n)

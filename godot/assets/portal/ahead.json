@@ -247,9 +247,7 @@
 "res://assets/monsters/princess_heap-0.png",
 "res://assets/monsters/princess_heap-1.png",
 "res://assets/monsters/princess_heap-2.png",
-"res://assets/monsters/princess_heap-3.png",
 "res://assets/monsters/princess_heap-4.png",
-"res://assets/monsters/princess_heap-5.png",
 "res://assets/monsters/princess_heap_ink.png"
 ],
 "floor17": [
@@ -390,7 +388,6 @@
 "res://scripts/fire_shadow.gdshader",
 "res://assets/fx/fx-kk-0.png",
 "res://assets/fx/fx-gk-0.png",
-"res://assets/monsters/king_entrance_anew-0.png",
 "res://assets/monsters/king_entrance_anew-1.png",
 "res://assets/fx/fx-true_ft-0.png"
 ],

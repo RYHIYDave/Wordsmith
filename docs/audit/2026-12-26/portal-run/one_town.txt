@@ -1,0 +1,25 @@
+HOME IS ALWAYS THE FIRST TOWN: WHAT NOBODY READS ANY MORE, AND HOW IT COMES BACK (26 Dec 2026)
+
+The one const: HOME in godot/scripts/portal_run.gd (1 the first town, 2 the camp in the city, 3 the Rim). For us: --hometown=1|2|3; 0: he moves at 11 and 21.
+
+SEARCHED: every text file of the game and every line of its scripts for the camp, the Rim, the record stone, the trophies and the tablet's pieces.
+
+OUT OF THE TEXTS
+  "The camp" and "The Rim" (the wordsmith's lines there, once each)     town_talk.json, town_talk.gd: deleted, they were only for the coming there
+  "Only for the Rim's door" (on a move, on gear, in a ring, at an altar) "No use for now"
+  "Rim's door only. 100% to 200% more Chained Rares." and three more    "No use for now."
+  "Goes on no gear: only for the Rim's door."                           "Goes on no gear."
+  "Lay it in the Rim's door: it is burned into the next floor. ..."     "It goes on no move and on no gear."
+  the page DOOR in the Lexicon                                          not listed
+  "A Tablet Shard. 1 of 4 (kept with the stash)."; "SHARD 1 / 4"        not said; no piece falls where he sees it
+  "A quarter of an old wordsmith's tablet, ..."                         not said
+The first three rows of the words are read only by a hero who still holds Chains, Siege, Toll or Crown. Nobody finds them now.
+
+ALREADY OUT WITH THE RUN, BEFORE THIS: "delve deeper at the gate in the Shaft's Rim" (endless mode's opening), "The camp is yours now" (the city's gate), the
+quests' lines, "The siege is broken". The pages of the Rim's gate and of its record stone open only there.
+STILL IN: "Across the whole city, high and low, people speak and sing again.", on the ending's card after level 20. It speaks of no town he goes to.
+
+HOW IT COMES BACK
+  The four pieces of the great bosses: the piece goes into the save as the boss falls, unseen (shards.gd boss_down). With a place for the trophies' wall in his
+  town, or the Rim as his home, shards.gd `seen` says true there: they fall again, are said again, and what he won meanwhile hangs on the wall.
+  The door and its four words: door_words.gd `reach` says true where he can come to it.

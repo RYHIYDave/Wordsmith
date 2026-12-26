@@ -1239,7 +1239,7 @@ static func socket_count(level: int) -> Array:
 static func socket_problem(group: Array, w: String, most := 1) -> String:
 	# (THE DOOR WORDS, door_words.gd: no move takes one)
 	if DoorWords.is_door(w):
-		return "Only for the Rim's door"
+		return DoorWords.only()
 	if not group.has(null):
 		return "No free socket"
 	if group.has(w):

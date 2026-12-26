@@ -2493,7 +2493,7 @@ static func _scaled(o: Dictionary, k: float) -> Dictionary:
 func burn_problem(w: String, where) -> String:
 	# (THE DOOR WORDS, door_words.gd: no piece of gear takes one)
 	if DoorWords.is_door(w):
-		return "Only for the Rim's door"
+		return DoorWords.only()
 	if not ring_lit:
 		return _words["dark"]
 	var it = piece(where)
