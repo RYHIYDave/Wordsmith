@@ -460,58 +460,6 @@ static func imbue_as(w: String) -> String:
 	return str(T()["imbueLike"].get(w, w)) if is_new(w) else w
 
 
-## THEIR STONES, painted (the game's rune stone, its face carved with the word's own glyph in its colour, `o` its glow), under the
-## sheet `tex` (two picture pixels to a game pixel; `like`, the place of a stone on it to take the stone from). `put` called with each
-## one's id and its place. Off: `tex` as it was.
-static func stones(tex: Texture2D, like: Rect2, put: Callable) -> Texture2D:
-	if not on() or tex == null:
-		return tex
-	var src: Image = tex.get_image()
-	if src.is_compressed():
-		src.decompress()
-	src.convert(Image.FORMAT_RGBA8)
-	var ids: Array = T()["words"].keys()
-	var img := Image.create(maxi(src.get_width(), 24 * ids.size()), src.get_height() + 1 + 24, false, Image.FORMAT_RGBA8)
-	img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)
-	var y0: int = src.get_height() + 1
-	for k in ids.size():
-		var id: String = ids[k]
-		var x0 := 24 * k
-		img.blit_rect(src, Rect2i(int(like.position.x), int(like.position.y), 24, 24), Vector2i(x0, y0))
-		var face := img.get_pixel(x0 + 2 * 2, y0 + 2 * 2)
-		var cut := img.get_pixel(x0 + 2 * 10, y0 + 2 * 5)
-		# (the face made bare: game pixels 2 to 9 each way)
-		for gy in range(2, 10):
-			for gx in range(2, 10):
-				_px(img, x0, y0, gx, gy, face)
-		var rows: Array = T()["glyph"][id]
-		var ramp: Array = T()["ramp"][id]
-		var on_g := func(gx: int, gy: int) -> bool:
-			var rx := gx - 3
-			var ry := gy - 3
-			return ry >= 0 and ry < rows.size() and rx >= 0 and rx < 7 and str(rows[ry])[rx] != "."
-		# (carved: the stone's dark above and to the left of each mark)
-		for gy in range(2, 10):
-			for gx in range(2, 10):
-				if not on_g.call(gx, gy) and (on_g.call(gx + 1, gy) or on_g.call(gx, gy + 1)):
-					_px(img, x0, y0, gx, gy, cut)
-		for ry in rows.size():
-			for rx in 7:
-				var ch := str(rows[ry])[rx]
-				if ch == "X":
-					_px(img, x0, y0, rx + 3, ry + 3, Color(str(ramp[3])))
-				elif ch == "o":
-					_px(img, x0, y0, rx + 3, ry + 3, Color(str(ramp[4])))
-		put.call(id, Rect2(float(x0), float(y0), 24.0, 24.0))
-	return ImageTexture.create_from_image(img)
-
-
-static func _px(img: Image, x0: int, y0: int, gx: int, gy: int, c: Color) -> void:
-	for dy in 2:
-		for dx in 2:
-			img.set_pixel(x0 + gx * 2 + dx, y0 + gy * 2 + dy, c)
-
-
 # --- the words a level gives, the switch on ---
 
 ## (loot.gd) The words this owner may find here that the level does not give already: [] for anyone else.

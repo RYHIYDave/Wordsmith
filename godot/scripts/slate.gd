@@ -50,7 +50,6 @@ const LOW := 2
 
 static var _L := {}
 static var _tex: Texture2D
-static var _signs := {}
 
 
 static func _up() -> void:
@@ -322,77 +321,11 @@ static func has_pic(key: String) -> bool:
 	return _L["pics"].has(key)
 
 
-# --- the words' stones: today's signs cut in the new stone ---
+# --- the words' stones ---
 
-## What of a word's picture is stone and not sign: every colour that more than half of all the words' pictures share.
-static var _grey := {}
-
-
-static func _greys(img: Image, pics: Dictionary) -> void:
-	var n := 0
-	var seen := {}
-	for k in pics:
-		if not str(k).begins_with("word:") or n >= 60:
-			continue
-		n += 1
-		var p: Array = pics[k]
-		var mine := {}
-		for y in int(p[3]):
-			for x in int(p[2]):
-				mine[img.get_pixel(int(p[0]) + x, int(p[1]) + y).to_rgba32()] = true
-		for c in mine:
-			seen[c] = int(seen.get(c, 0)) + 1
-	for c in seen:
-		if seen[c] > n * 0.3:
-			_grey[c] = true
-
-
-## The word `w`'s stone, `s` across, in the middle at `mid`. `pics`, `sheet`: the HUD's pictures and their sheet (hud.gd, inventory.gd).
-static func stone(ci: CanvasItem, mid: Vector2, w: String, pics: Dictionary, sheet: Texture2D, s := 48.0, mod := Color.WHITE, meld := false) -> void:
-	_up()
-	var p: Array = pics.get("word:" + w, [])
-	if p.is_empty():
-		return
-	# (as well painted as the items, its sign carved into it: runes_carved.gd)
-	if Carved.draw(ci, w, mid, s, mod):
-		return
-	var large := s > 72.0
-	var low := s < 42.0
-	pic(ci, ("meldstone" if meld else "stone") + ("6" if large else ("15" if low else "2")), mid, s / (144.0 if large else (36.0 if low else 48.0)), mod)
-	if not _signs.has(w):
-		var img := sheet.get_image()
-		if img.is_compressed():
-			img.decompress()
-		if _grey.is_empty():
-			_greys(img, pics)
-		var o := Image.create(24, 24, false, Image.FORMAT_RGBA8)
-		for y in mini(24, int(p[3])):
-			for x in mini(24, int(p[2])):
-				var c := img.get_pixel(int(p[0]) + x, int(p[1]) + y)
-				if c.a > 0.5 and not _grey.has(c.to_rgba32()):
-					o.set_pixel(x, y, c)
-		_signs[w] = ImageTexture.create_from_image(o)
-	var t: Texture2D = _signs[w]
-	var r := Rect2((mid - Vector2(s, s) / 2.0).round(), Vector2(s, s))
-	var e := maxf(1.0, roundf(s / 48.0))
-	ci.draw_texture_rect(_edge(w, t), Rect2(r.position - Vector2(e, e), r.size), false, Color(Color("#1e182c"), mod.a))
-	ci.draw_texture_rect(_edge(w, t), Rect2(r.position + Vector2(e, e), r.size), false, Color(Color("#8a7f96"), mod.a))
-	ci.draw_texture_rect(t, r, false, mod)
-
-
-## (the sign in white, for the lip it is cut in with)
-static var _white := {}
-
-
-static func _edge(w: String, t: Texture2D) -> Texture2D:
-	if not _white.has(w):
-		var img := t.get_image()
-		for y in img.get_height():
-			for x in img.get_width():
-				if img.get_pixel(x, y).a > 0.5:
-					img.set_pixel(x, y, Color.WHITE)
-		_white[w] = ImageTexture.create_from_image(img)
-	return _white[w]
+## The word `w`'s stone, `s` across, in the middle at `mid`: runes_carved.gd (36, 48, 60, 144).
+static func stone(ci: CanvasItem, mid: Vector2, w: String, s := 48.0, mod := Color.WHITE) -> void:
+	Carved.draw(ci, w, mid, s, mod)
 
 
 ## THE LIFE'S GLOBE (and the mana's), `f` full, its four flat tones laid in rows once and kept.

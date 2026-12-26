@@ -5,54 +5,13 @@
 // THE SIGNS are outlines (forty-eight to the slab's side), not pictures: the same signs as ever, drawn round where they are round and sharp where they are sharp, and carved
 // anew in every size the game shows (`paintRune(word, side)`): nothing is blown up or squeezed. Switch: --runescarved=1 (godot/scripts/runes_carved.gd).
 import { Px } from '../engine/px';
-
-type P2 = readonly [number, number];
-/** What stands in a cut: the lip's shade (two), then its light, from the edge to the middle. */
-type Light = readonly [string, string, string, string, string, string];
-export interface Part { d: string; light: Light; /** a broad pool of light, not a stroke */ broad?: boolean; /** a thin stroke: a narrower lip, or no light were left in it */ thin?: boolean; /** its brightest step */ top?: number; /** lights drawn into it by hand: [outline, step] */ in?: readonly (readonly [string, number])[] }
-export interface Rune { parts: readonly Part[]; holes?: readonly string[]; of?: readonly [string, string] }
-
-const RED: Light = ['#1a0514', '#470b22', '#a51b36', '#e03c44', '#ff8a80', '#ffe4da'];
-const FLAME: Light = ['#1c0614', '#521016', '#c43c10', '#ff8a2a', '#ffc64e', '#fff6cc'];
-const ICE: Light = ['#06102c', '#12305e', '#2b68ba', '#58a8f0', '#b0e0ff', '#ffffff'];
-const BOLT: Light = ['#1c1208', '#544010', '#c4921a', '#ffdc34', '#fff082', '#fffde0'];
-const LIME: Light = ['#0c1406', '#2a3e0c', '#6a8a14', '#b4cc24', '#def066', '#f8ffc4'];
-const LEAF: Light = ['#07180c', '#16441e', '#3a8a34', '#84c84c', '#d0f080', '#f8ffde'];
-const LAVA: Light = ['#1a0710', '#481410', '#8c350e', '#c25a12', '#ee8430', '#ffc866'];
-const SPARK: Light = ['#1e0a0a', '#6a280e', '#ec8c20', '#ffbe40', '#ffe490', '#fff9dc'];
-const CLOUD: Light = ['#120830', '#2e1a66', '#7444c8', '#bc84ff', '#d8b8ff', '#f6ecff'];
-const PALE: Light = ['#1a1038', '#46367c', '#a48cdc', '#dccefa', '#f6eeff', '#ffffff'];
-
-const mirror = (d: string): string => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${48 - Number(x)} ${y}`);
-const spoke = (deg: number, r0: number, r1: number, w0: number, w1: number, off: P2 = [24, 24]): string => {
-  const a = (deg * Math.PI) / 180, [c, s] = [Math.cos(a), Math.sin(a)], q = (r: number, w: number): string => `${off[0] + c * r - s * w} ${off[1] + s * r + c * w}`;
-  return `M${q(r0, -w0)} L${q(r1 - w1 * 1.1, -w1)} L${q(r1, 0)} L${q(r1 - w1 * 1.1, w1)} L${q(r0, w0)} Z`;
-};
-const EYE = 'M13.4 22.6 C13.2 19.6 15.4 18.2 18 18.8 C20.6 19.4 22 21 21.8 23.6 C21.6 26 19.8 27.4 17.2 27.2 C14.8 27 13.6 25.2 13.4 22.6 Z';
-
-export const RUNES: Record<string, Rune> = {
-  power: { parts: [{ light: RED, d: 'M24 6.6 L39 19.4 L33.8 25.4 L24 17 L14.2 25.4 L9 19.4 Z M24 21.4 L39 34.2 L33.8 40.2 L24 31.8 L14.2 40.2 L9 34.2 Z' }] },
-  fire: { parts: [{ light: FLAME, broad: true, d: 'M24 40 C15 40 9.4 34.6 9.4 27.6 C9.4 23.4 11.6 20.2 13 16 C15 18.4 16.2 20 17.4 21.6 C17.2 16.4 20.2 11.4 26.6 7 C26 11.4 27.4 14 30.2 16.6 C32.4 18.6 33.4 20.4 33.6 23 C34.6 21.8 35.2 20.2 35.4 18 C38 21.2 39 24.6 38.5 28.4 C37.7 35.2 32.4 40 24 40 Z',
-    in: [['M24 40 C17.6 40 13.6 36.2 13.8 31.2 C13.9 28 15.6 26.4 16.4 23.4 C18.2 24.6 19.4 25.8 20.2 27.4 C20.6 22.8 22.6 19.4 26 16.4 C26.6 20.2 28.6 22.2 30.6 24.8 C33.4 28.4 34 31 32.6 34.4 C31.2 38 28.4 40 24 40 Z', 4], ['M24.2 40 C20.4 40 18 37.8 18.3 34.8 C18.6 32.2 20.6 31.2 21.6 28.6 C23.4 29.4 24.6 28.6 25.6 26.4 C27.8 29 29.6 31.6 29.2 35 C28.8 38.4 27 40 24.2 40 Z', 5]] }] },
-  frost: { parts: [{ light: ICE, thin: true, d: [0, 90, 180, 270].map((a) => { const p: P2 = [24 + Math.cos((a * Math.PI) / 180) * 8.4, 24 + Math.sin((a * Math.PI) / 180) * 8.4]; return [spoke(a, 0, 17.4, 3.1, 2.3), spoke(a + 45, 0, 7.6, 1.9, 1.7, p), spoke(a - 45, 0, 7.6, 1.9, 1.7, p), spoke(a + 45, 0, 16, 2.7, 2.2)].join(' '); }).join(' ') }] },
-  lightning: { parts: [{ light: BOLT, d: 'M23 7 L35.4 7 L28.6 18.6 L37.4 18.6 L14.6 41 L20.8 26.8 L11.4 26.8 Z' }] },
-  poison: { holes: [EYE, mirror(EYE), 'M24 26.6 L26.6 31.6 L21.4 31.6 Z', 'M19.4 35 L21 35 L21 41 L19.4 41 Z', 'M27 35 L28.6 35 L28.6 41 L27 41 Z'],
-    parts: [{ light: LIME, broad: true, d: 'M24 7.6 C33 7.6 39 13.6 39 21.8 C39 26.6 37 29.8 33.8 31.4 L33.2 38.2 C33 39.6 32.2 40.2 31 40.2 L17 40.2 C15.8 40.2 15 39.6 14.8 38.2 L14.2 31.4 C11 29.8 9 26.6 9 21.8 C9 13.6 15 7.6 24 7.6 Z' }] },
-  swift: { parts: [{ light: LEAF, d: 'M8.6 10 L16.6 10 L26 24 L16.6 38 L8.6 38 L18 24 Z M22 10 L30 10 L39.4 24 L30 38 L22 38 L31.4 24 Z' }] },
-  eruption: { of: ['#e03c44', '#ff8a2a'], parts: [
-    { light: LAVA, broad: true, top: 4, d: 'M18 18.4 L21 20.8 L24 19.4 L27 20.8 L30 18.4 C31 24.4 34.6 30 39.6 36 L8.4 36 C13.4 30 17 24.4 18 18.4 Z', in: [['M18.6 18.6 L21 20.8 L24 19.4 L27 20.8 L29.4 18.6 L29.6 21.6 L28.4 23 L29.6 27 L32 31 L30.8 33.6 L28.4 30 L27 26.4 L25.8 28.6 L25.8 36 L22.4 36 L22.8 29.6 L21.4 25.8 L19.6 27.6 L18 32.4 L16.4 31.6 L18.4 26 Z', 4], ['M20 20.4 L21 21.4 L24 20.2 L27 21.4 L28 20.4 L27.6 22.4 L25.6 24 L25 28 L24.6 33.6 L23.8 33.6 L23.8 27.6 L22 23.6 Z', 5]] },
-    { light: SPARK, thin: true, d: 'M20.6 17.4 C21.4 13.4 22.4 9.8 24 5.8 C25.6 9.8 26.6 13.4 27.4 17.4 L24 18.6 Z M18.8 17.6 L15.4 20.2 C13.8 16 11.2 12.4 7.8 9.6 C12.6 10.8 16.2 13.4 18.8 17.6 Z M29.2 17.6 L32.6 20.2 C34.2 16 36.8 12.4 40.2 9.6 C35.4 10.8 31.8 13.4 29.2 17.6 Z' }] },
-  thunder: { of: ['#e03c44', '#fff060'], parts: [
-    { light: CLOUD, broad: true, top: 4, d: 'M14 21 C10.4 21 8.2 19 8.4 16.4 C8.6 14 10.6 12.6 13 12.6 C13.4 8.8 16.6 6.2 20.6 6.4 C23.4 6.5 25.6 7.8 26.8 9.8 C28 9 29.4 8.6 31 8.8 C33.8 9.2 35.8 10.8 36 13 C38.4 13.2 40 14.8 39.8 17 C39.6 19.4 37.6 21 34.8 21 Z' },
-    { light: PALE, thin: true, d: 'M23 22.6 L34.2 22.6 L29.6 27.8 L35 27.8 L19.4 40.2 L23 32.4 L16.4 32.4 Z' }] },
-};
+import { mix, rgb } from './runes_lines';
+import type { Light, P2, Part } from './runes_lines';
+import { RUNES } from './runes_signs';
 
 /** The slate: from its deepest edge to its brightest; the second one of a melded slab is bluer. */
 const SLATE = ['#17122f', '#241d47', '#352d60', '#453d76', '#544c88', '#6b639e', '#928bc0', '#c3bde4', '#efeaff'] as const;
 const BLUE = ['#101634', '#19244e', '#25366a', '#31487f', '#3e5892', '#5472ac', '#7e9ccc', '#b4cdee', '#eaf5ff'] as const;
-
-const rgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
-const mix = (a: string, b: string, k: number): string => { const [p, q] = [rgb(a), rgb(b)]; return `#${p.map((v, i) => Math.round(v * (1 - k) + q[i] * k).toString(16).padStart(2, '0')).join('')}`; };
 
 /** An outline's rounds told as short straight pieces. */
 function outline(d: string): P2[][] {
@@ -99,11 +58,17 @@ class Shape {
   }
 }
 
+/** A word's light in its mark. */
+const glow = (h: string): Light => [mix(SLATE[0], h, 0.1), mix(SLATE[0], h, 0.35), mix(SLATE[0], h, 0.8), h, mix(h, '#ffffff', 0.35), mix(h, '#ffffff', 0.7)];
+
 /** What each size is painted with, in its own dots: how broad the lip's two shades, how far the light falls on the stone, the steps of the light in a stroke. */
 const HAND: Record<number, { lip: P2; glow: readonly number[]; step: readonly number[]; bevel: number; foot: number; corner: number; marks: boolean }> = {
+  24: { lip: [0, 0.9], glow: [1], step: [0.5, 1.1, 1.7], bevel: 2, foot: 3, corner: 2, marks: false },
   36: { lip: [0.8, 1.5], glow: [1, 1.9], step: [0.7, 1.5, 2.3], bevel: 3, foot: 4, corner: 3, marks: false },
   48: { lip: [1, 2], glow: [1.1, 2.3], step: [0.8, 1.7, 2.6], bevel: 4, foot: 5, corner: 4, marks: true },
   60: { lip: [1.2, 2.5], glow: [1.2, 2.8], step: [1, 2.1, 3.3], bevel: 5, foot: 6, corner: 5, marks: true },
+  72: { lip: [1.4, 3], glow: [1.4, 3.3], step: [1.1, 2.5, 3.9], bevel: 6, foot: 7, corner: 6, marks: true },
+  96: { lip: [1.8, 3.9], glow: [1.7, 4.2], step: [1.4, 3.2, 5.1], bevel: 8, foot: 10, corner: 8, marks: true },
   144: { lip: [2.6, 5.6], glow: [2.2, 6], step: [2, 4.6, 7.6], bevel: 12, foot: 15, corner: 12, marks: true },
 };
 /** Four ways a face has been lived with: where its tones part, its hairline, its chips; in forty-eighths. */
@@ -152,9 +117,11 @@ export function paintRune(k: string, side: number): Px {
   if (meld) for (let y = a; y <= b; y++) { const x = seam(y); if (on(x, y)) { put(x - 1, y, SLATE[y - a < H.bevel ? 3 : 0]); put(x, y, BLUE[y - a < H.bevel ? 8 : b - y < H.foot ? 4 : 6]); } }
 
   // THE CUT
-  const holes = new Shape(fine, 48, (R.holes ?? []).join(' ') || null), sub = (d: string): Shape => new Shape(fine, 48, d).with((o, x, y) => o && !holes.at(x, y));
-  const marks: Part[] = R.of ? R.of.map((h, i) => ({ d: i ? 'M32 38.4 L40.4 38.4 L40.4 41.4 L32 41.4 Z' : 'M7.6 38.4 L16 38.4 L16 41.4 L7.6 41.4 Z', light: [mix(SLATE[0], h, 0.1), mix(SLATE[0], h, 0.35), mix(SLATE[0], h, 0.8), h, mix(h, '#ffffff', 0.35), mix(h, '#ffffff', 0.7)] as Light })) : [];
-  const parts = [...R.parts, ...marks].map((q) => ({ q, s: sub(q.d) })), all = new Shape(fine, 48, null).with((_, x, y) => parts.some((q) => q.s.at(x, y)));
+  const holes = new Shape(fine, 48, (R.holes ?? []).join(' ') || null), sub = (d: string, out: readonly string[] = []): Shape => { const no = new Shape(fine, 48, out.join(' ') || null); return new Shape(fine, 48, d).with((o, x, y) => o && !holes.at(x, y) && !no.at(x, y)); };
+  // (the marks at its foot: a meld's two words', each in the stone it came from; of a second rank two of its own light, side by side)
+  const bar = (x: number, w: number): string => `M${x} 38.4 L${x + w} 38.4 L${x + w} 41.4 L${x} 41.4 Z`, own = R.parts[0].light, small: [string, Light][] = R.of ? [[bar(7.6, 8.4), glow(R.of[0])], [bar(32, 8.4), glow(R.of[1])]] : R.second ? [bar(15.6, 6.8), bar(25.6, 6.8)].map((d) => [d, [own[0], own[1], own[3], own[4], own[5], own[5]] as Light]) : [];
+  const marks: Part[] = small.map(([d, light]) => ({ d, light }));
+  const parts = [...R.parts, ...marks].map((q) => { const own = sub(q.d, q.out); let f: Float32Array | null = null; return { q, s: own, far: (): Float32Array => (f ??= own.with((o) => !o).deep()) }; }), all = new Shape(fine, 48, null).with((_, x, y) => parts.some((q) => q.s.at(x, y)));
   const back = (w: number) => (o: boolean, x: number, y: number): boolean => o && all.at(Math.round(x - w * FINE * 0.72), Math.round(y - w * FINE * 0.9)) && all.at(Math.round(x - w * FINE * 0.3), Math.round(y - w * FINE)) && all.at(Math.round(x - w * FINE * 0.8), Math.round(y - w * FINE * 0.2));
   const outer = all.with((o) => !o).deep(), mid = (x: number, y: number): number => (y * FINE + 2) * fine + x * FINE + 2;
   // (its light on the stone round it, in clear steps, and the far edge of the cut, which catches it)
@@ -163,13 +130,12 @@ export function paintRune(k: string, side: number): Px {
     const d = outer[mid(x, y)], i = H.glow.findIndex((g) => d <= g);
     if (i < 0) continue;
     // (of whose light: the part of the sign that lies nearest)
-    let from = parts[0], near = 1e9; const R0 = Math.ceil(H.glow[H.glow.length - 1]) + 1;
-    for (const q of parts) { let best = 1e9; for (let v = -R0; v <= R0; v++) for (let u = -R0; u <= R0; u++) if (u * u + v * v < best && q.s.dot(x + u, y + v)) best = u * u + v * v; if (best < near) { near = best; from = q; } }
+    let from = parts[0], near = 1e9; if (parts.length > 1) for (const q of parts) { const f = q.far()[mid(x, y)]; if (f < near - 1e-6) { near = f; from = q; } }
     const lit = i === 0 && (all.dot(x - 1, y) || all.dot(x, y - 1) || all.dot(x - 1, y - 1));
-    put(x, y, lit ? mix(mix(got(x, y), '#efeaff', 0.25), from.q.light[3], 0.5) : mix(got(x, y), from.q.light[3], [0.34, 0.15][i] * (from.q.d === marks[0]?.d || from.q.d === marks[1]?.d ? 0.6 : 1)));
+    put(x, y, lit ? mix(mix(got(x, y), '#efeaff', 0.25), from.q.light[3], 0.5) : mix(got(x, y), from.q.light[3], [side === 24 ? 0.26 : 0.34, 0.15][i] * (from.q.d === marks[0]?.d || from.q.d === marks[1]?.d ? 0.6 : 1)));
   }
   for (const { q, s } of parts) {
-    const thin = q.thin ? 0.72 : 1, first = s.with(back(H.lip[0] * thin)), lit = s.with(back(H.lip[1] * thin)), e = lit.deep(), layers = (q.in ?? []).map(([d, n]) => ({ n, s: new Shape(fine, 48, d) }));
+    const thin = q.thin ? 0.72 : 1, first = s.with(back(H.lip[0] * thin)), lit = s.with(back(H.lip[1] * thin)), e = lit.deep(), layers = (q.in ?? []).map(([d, n]) => ({ n, s: new Shape(fine, 48, d) })), zones = (q.zones ?? []).map(([d, l]) => ({ l, s: new Shape(fine, 48, d) }));
     let most = 0; for (let i = 0; i < e.length; i++) most = Math.max(most, e[i]);
     const st = q.broad ? [H.step[0], H.step[1] * 1.5, H.step[2] * 2.1] : H.step.map((v) => (v * Math.min(most, H.step[2] * 1.25)) / (H.step[2] * 1.12));
     for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
@@ -178,8 +144,12 @@ export function paintRune(k: string, side: number): Px {
       const d = e[mid(x, y)]; let n = d < st[0] ? 2 : d < st[1] ? 3 : d < st[2] ? 4 : 5;
       n = Math.min(n, q.top ?? 5);
       if (layers.length) { n = Math.min(n, 3); for (const l of layers) if (l.s.dot(x, y)) n = Math.max(n, l.n); }
-      put(x, y, q.light[n]);
+      const own = zones.find((v) => v.s.dot(x, y));
+      put(x, y, own ? own.l[Math.max(n, 3)] : q.light[n]);
     }
   }
+  // (in the two smallest a mark has no room for a cut's four steps: its shade, and its light plain)
+  const low = side === 36 ? 28 : 18;
+  if (side <= 36) small.forEach(([d, l]) => { const [x0, x1] = [d.match(/^M([\d.]+)/)!, d.match(/L([\d.]+)/)!].map((q) => Math.round(Number(q[1]) * z)); for (let x = x0; x < x1; x++) { put(x, low, l[0]); put(x, low + 1, R.of ? l[3] : l[4]); put(x, low + 2, l[x < x0 + 1 ? 3 : 4]); } });
   return p;
 }
