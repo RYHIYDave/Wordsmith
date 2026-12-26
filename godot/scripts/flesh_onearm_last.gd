@@ -445,9 +445,9 @@ func _below(m, dt: float, hero) -> void:
 		return
 	var big := ""
 	if beats.is_empty() and tube == null and (row >= 1 or answered > ANSWERS - 2.0):
-		# (who stands by a vessel gets the beat; who keeps off them, or has had it, that which has torn loose)
+		# (one after the other, the beat first; the one that is ready where the other is not for a while; who stands by a vessel gets the beat)
 		var by_it: bool = float(H.near(hero.world)["d"]) < 2.4
-		if great["beat"] <= 0.0 and (by_it or great["bite"] > 3.0) and not (great["bite"] <= 0.0 and beaten):
+		if great["beat"] <= 0.0 and (not beaten or by_it and great["bite"] > 0.0 or great["bite"] > 4.0):
 			big = "beat"
 			beaten = true
 		elif great["bite"] <= 0.0:
@@ -687,6 +687,10 @@ func heart_struck(dmg: float, over_time: bool) -> void:
 	if m == null or m.dead or H == null:
 		return
 	heart_in = 0.1
+	if not over_time:
+		# (where the blade meets it: the side of it that is turned to him, at the height of his chest)
+		var on: Vector2 = Iso.to_screen(hero_.world.x - hall.x, hero_.world.y - hall.y)
+		H.hurt_at = Iso.to_screen(hall.x, hall.y) + Vector2(clampf(on.x, -74.0, 74.0), -74.0 + clampf(on.y, -40.0, 34.0))
 	if not over_time and (act == null or not act["id"] in ["doubled"]) and not bite.get("hurt", false):
 		bite["hurt"] = true
 		_note("heart struck")

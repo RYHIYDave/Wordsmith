@@ -41,6 +41,7 @@ var film := "rest"
 var pic := 0
 var sunk := 0.0
 var hurt := 0.0
+var hurt_at := Vector2.ZERO
 var tone := Color(0.72, 0.62, 0.8)
 var lit := Color.WHITE
 ## (who is to be seen though he stands behind it: places in the world)
@@ -129,7 +130,9 @@ uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec4 hole = vec4(0.0);
 uniform vec4 hole2 = vec4(0.0);
 uniform vec3 lit = vec3(1.0);
+// (struck: how hard it shows, and where: a patch round the blow, and no more of it)
 uniform float hurt = 0.0;
+uniform vec2 hurt_at = vec2(0.0);
 // (who stands behind it: where his middle is, how far round him it opens to dots; 0: nobody)
 uniform vec3 who[2];
 varying vec2 px;
@@ -148,7 +151,9 @@ void fragment() {
 		vec2 q = mod(p, 2.0);
 		if (d < 0.72 && !(q.x < 0.5 && q.y < 0.5) || d < 1.0 && mod(p.x + p.y, 2.0) < 0.5) discard;
 	}
-	COLOR = vec4(mix(min(texelFetch(ink, ivec2(i, 0), 0).rgb * lit, vec3(1.0)), vec3(1.0, 0.9, 0.84), hurt), 1.0);
+	vec2 b = floor(p / 2.0) * 2.0;
+	float h = length((b - hurt_at) * vec2(1.0, 0.85)) / 58.0 + 0.34 * (fract(sin(dot(b, vec2(12.9898, 78.233))) * 43758.5453) - 0.5);
+	COLOR = vec4(mix(min(texelFetch(ink, ivec2(i, 0), 0).rgb * lit, vec3(1.0)), vec3(1.0, 0.9, 0.84), hurt * (h < 0.62 ? 1.0 : (h < 1.0 ? 0.5 : 0.08))), 1.0);
 }
 """
 
@@ -493,7 +498,7 @@ func show(dt: float) -> void:
 	var F: Array = J["films"][film]
 	_put(heart, J["heart"][int(F[0]) + clampi(pic, 0, int(F[1]) - 1)])
 	heart.position = Vector2(0.0, roundf(sunk))
-	_tell(heart.material, {"hole": Vector4(c1.x, c1.y, RX * maxf(0.4, open), RY * maxf(0.4, open)), "hole2": Vector4(c2.x, c2.y, RX * 0.98, RY * 0.95) if dragged > 0.05 and drag >= 0 else Vector4.ZERO, "lit": Vector3(lit.r, lit.g, lit.b), "hurt": hurt})
+	_tell(heart.material, {"hole": Vector4(c1.x, c1.y, RX * maxf(0.4, open), RY * maxf(0.4, open)), "hole2": Vector4(c2.x, c2.y, RX * 0.98, RY * 0.95) if dragged > 0.05 and drag >= 0 else Vector4.ZERO, "lit": Vector3(lit.r, lit.g, lit.b), "hurt": hurt, "hurt_at": hurt_at})
 	var W := PackedVector3Array()
 	for w in behind:
 		var p := Iso.to_screen(w.x, w.y) - Vector2(0, 34)

@@ -48,7 +48,19 @@ func run(main, _hero, d: String) -> void:
 				boss.waits = false)
 		await _all_signs()
 		return
+	# (`--musicto=<wav>`: the music alone, of this very run, from here on: a bus of its own behind the music's, check_crier_fight.gd)
+	var rec: AudioEffectRecord = null
+	if M._arg("musicto") != "":
+		rec = AudioEffectRecord.new()
+		AudioServer.add_bus(1)
+		AudioServer.set_bus_name(1, "MusicTap")
+		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
+		AudioServer.add_bus_effect(1, rec)
+		rec.set_recording_active(true)
+		print("ONEARM MUSIC FROM %d" % Engine.get_process_frames())
 	var r: Dictionary = await _fight(M._arg("hands") if M._arg("hands") != "" else "mid")
+	if rec != null:
+		rec.get_recording().save_to_wav(M._arg("musicto"))
 	r["cls"] = h.cls
 	print("ONEARM FIGHT %s" % [r])
 	print("ONEARM MOVES %s" % [_counted()])
@@ -65,6 +77,8 @@ func _fight(hands: String) -> Dictionary:
 	load("res://scripts/flesh_onearm_rules.gd").TIMED = true
 	load("res://scripts/flesh_onearm_rules.gd").took.clear()
 	_far_t = 0.0
+	_vain = 0.0
+	_in_vain = 0.0
 	_last_spot = Vector2.INF
 	if _film():
 		M.get_tree().process_frame.connect(_walks_off)
@@ -73,6 +87,7 @@ func _fight(hands: String) -> Dictionary:
 		M.get_tree().process_frame.disconnect(_walks_off)
 	r["longest with nothing"] = _gaps
 	r["far"] = snappedf(_far_t, 0.1)
+	r["longest after him in vain"] = snappedf(_in_vain, 0.1)
 	r["moves"] = _counted()
 	r["lost"] = _lost
 	var T: Array = load("res://scripts/flesh_onearm_rules.gd").took
@@ -109,6 +124,8 @@ var _quiet: Array = []
 var _last_answer := -1.0
 var _gaps := {}
 var _far_t := 0.0
+var _vain := 0.0
+var _in_vain := 0.0
 ## (what of his is an answer to a hero wherever he stands)
 const ANSWER := ["swing", "throw", "rib", "call", "burst", "crack", "leap", "slap", "calls", "swims", "stuck", "one beat", "tears loose", "bids", "takes", "shakes", "puts", "gives", "sink"]
 
@@ -213,6 +230,12 @@ func _frame() -> void:
 	_gaps[ai.phase] = maxf(float(_gaps.get(ai.phase, 0.0)), snappedf(now - _last_answer, 0.1))
 	if h.world.distance_to(boss.world) > 5.0:
 		_far_t += M.get_process_delta_time()
+	# (how long he goes after one far off and does nothing else: never four seconds)
+	if ai.phase <= 2 and ai.act == null and h.world.distance_to(boss.world) > 4.4 and (ai.gait.begins_with("walk") or ai.gait in ["off", "halt"] or str(boss._list).begins_with("walk")):
+		_vain += M.get_process_delta_time()
+		_in_vain = maxf(_in_vain, _vain)
+	elif ai.act != null or h.world.distance_to(boss.world) < 3.6:
+		_vain = 0.0
 	if M._arg("where") != "" and _n % int(M._arg("where")) == 0:
 		print("ONEARM WHERE %.1f act %d, he %s looks %s, %s %.2f, cd %.2f, sees %s, bodies %d, great %s; the hero %s, %.1f tiles, far for %.1f" % [now, ai.phase, (boss.world - ai.hall).snapped(Vector2(0.1, 0.1)), ai.w8.snapped(Vector2(0.1, 0.1)), ai.act["id"] if ai.act != null else ai.gait, ai.at_, boss._cd, boss.sees_hero(h), ai.bodies.size(), ai.great, (h.world - ai.hall).snapped(Vector2(0.1, 0.1)), h.world.distance_to(boss.world), ai.far_for])
 

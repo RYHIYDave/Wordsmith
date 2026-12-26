@@ -1502,10 +1502,10 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 
 ## (the longer an act of his lasts, the thinner what he wears: sooner than it was, for he is off and away more)
 func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
-	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - THIN) / 18.0, 1.0, 2.4)
+	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - THIN) / 16.0, 1.0, 2.5)
 
 
-const THIN := 20.0
+const THIN := 17.0
 ## (his first act: with his arm spent, and whole)
 const WORN := [0.36, 0.2]
 ## (flat behind his own hand after a throw)
