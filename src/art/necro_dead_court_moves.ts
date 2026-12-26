@@ -6,7 +6,7 @@
 //   what her great moves do with him: stoop (she lifts her hand), leap and burst (he is sent), climb (the Harvest: bone after bone goes up her blade)
 // A list is a line of KEYS: a few numbers of him at a picture; what a key does not name goes on as it was; between keys every number runs in one smooth line that never runs past them, or by the
 // key's own `e`. Lengths as in necro_dead_court.ts: a figure's own, before it is grown; x the way he faces, y to his left, z up.
-import { C, GROW, STANDS, build, grow } from './necro_dead_court';
+import { BUILD, C, GROW, STANDS, build, grow, joints } from './necro_dead_court';
 import type { Court, CourtPose, Kind } from './necro_dead_court';
 import type { Places } from './dead_bones';
 import { easeOf } from './clip';
@@ -15,8 +15,8 @@ import { add, clamp, cross, dot, hash, len, lerp3, mul, norm, step, sub } from '
 import type { V3 } from './picked_solid';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
-/** A list: how many pictures, from which it goes round again, on which its blow lands, in which pack it is taken in; which picture stands for `i` (what is slow is painted seldom); the solid of a picture from a side. */
-export interface Move { n: number; loop?: number; hit?: number; pack: string; shown?: (i: number) => number; pose?: (i: number) => CourtPose; draw: (i: number, v: number) => Court }
+/** A list: how many pictures, from which it goes round again, on which its blow lands, in which pack it is taken in; which picture stands for `i` (what is slow is painted seldom); `one`: seen from this side alone (dead_solid.ts SIDES); the solid of a picture from a side. */
+export interface Move { n: number; loop?: number; hit?: number; pack: string; one?: number; shown?: (i: number) => number; pose?: (i: number) => CourtPose; draw: (i: number, v: number) => Court }
 
 // --- KEYS ---------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The numbers of a pose: the pose's own, but the weapon by the way it points: [degrees to his left, up (90 straight up, 180 back over his head), its edge turned about it]; the shield the same: [left, up, leant to his left]. */
@@ -135,7 +135,7 @@ function falls(kind: Kind, n: number, body: (i: number) => N, L: Partial<Record<
     put(o, placesOf(kind, F, P), (b) => {
       const f = L[b];
       if (!f || i <= f[0]) return undefined;
-      const [t0, t1, x, y, az, hop, turns] = f, A = at0(t0)[b], G = lying(b, A, az, [x, y, 0]), k = clamp((i - t0) / (t1 - t0)), z = A.o[2] * (1 - k * k) + hop * 4 * k * (1 - k), late = i - t1, bounce = late > 0 && late < 5 ? 1.6 * B * 4 * (late / 5) * (1 - late / 5) : 0;
+      const [t0, t1, x0, y, az, hop0, turns] = f, x = x0 * (o.large ? 0.78 : 1), hop = hop0 * (o.large ? 0.7 : 1), A = at0(t0)[b], G = lying(b, A, az, [x, y, 0]), k = clamp((i - t0) / (t1 - t0)), z = A.o[2] * (1 - k * k) + hop * 4 * k * (1 - k), late = i - t1, bounce = late > 0 && late < 5 ? 1.6 * B * 4 * (late / 5) * (1 - late / 5) : 0;
       const M = mixPl(A, G, step(0, 1, k), [A.o[0] + (x - A.o[0]) * k, A.o[1] + (y - A.o[1]) * k, z]), T = turns ? turnedBy(M, norm([-(y - A.o[1]) - 0.01, x - A.o[0], 0]), 360 * turns * (k < 1 ? k : 0), M.o) : M;
       return { at: { ...T, o: add(T.o, [0, 0, bounce]) }, floor: true, sink };
     });
@@ -165,22 +165,38 @@ function foot(q0: number, ahead: number, bears: number, go: number, high: number
 export const GO: Record<Kind, { walk: readonly [number, number]; run: readonly [number, number] }> = { blade: { walk: [52, 28], run: [90, 14] }, claws: { walk: [52, 26], run: [90, 14] }, spear: { walk: [54, 28], run: [92, 14] }, guard: { walk: [44, 30], run: [74, 14] }, giant: { walk: [36, 40], run: [58, 24] } };
 /** What each does with his arms and with what he holds as he walks and as he runs: `s`: 1 as his left foot is ahead. */
 function carried(kind: Kind, R: N, s: number, c: number, run: boolean): Partial<N> {
-  if (run) return { handR: [5 - 2.5 * s, -14.5, 32 + 1.2 * c], way: [-26, -12 + 3 * c, 0], handL: [1 - 11 * s, 13, 33 + 3 * Math.abs(s)], elbowL: [-1, 0.5, -0.2], curl: [-1, 1.5], hang: [-1, 0.1] };
-  return { handR: plus(R.handR, [-2.6 * s, 0, 0.6 * c]), way: plus(R.way, [2 * s, 4 - 2 * c, 0]), handL: plus(R.handL, [-6.5 * s, 0, 0.8 * Math.abs(s)]) };
+  const swing = { handL: plus(R.handL, [-6.5 * s, 0, 0.8 * Math.abs(s)]) };
+  if (kind === 'claws') return run
+    // (the quick one: bent low, his long hands reaching out ahead of him, one after the other, the fingers hanging open)
+    ? { handR: [18 + 17 * s, -15.5, 38 + 5 * s + 2 * c], handL: [18 - 17 * s, 15.5, 38 - 5 * s + 2 * c], elbowR: [-0.7, -0.8, -0.45 + 0.5 * s], elbowL: [-0.7, 0.8, -0.45 - 0.5 * s], hang: [0.45 - 0.15 * s, 0.45 + 0.15 * s], curl: [0.35, 0.35], spread: 1.4, hips: [18, -2.5 * s, -11 * s], chest: [22 + 2.5 * c, 0, 24 * s], head: [-37 + 3 * c, 0, -13 * s] }
+    : { handR: plus(R.handR, [6 * s, 0, 0.8 * Math.abs(s)]), handL: plus(R.handL, [-6 * s, 0, 0.8 * Math.abs(s)]) };
+  if (kind === 'spear') return run
+    // (levelled at his hip, both hands on it)
+    ? { handR: [-3 - 1.5 * s, -14.5, 33 + 1.2 * c], way: [5, 1 + 2 * c, 0], both: -17, grip: 34, elbowL: [-0.4, 0.8, -0.6], chest: [13 + 2.5 * c, 2 * s, -16 + 9 * s], head: [-24 + 3 * c, 0, 14 - 5 * s] }
+    : { handR: plus(R.handR, [1.6 * s, 0, 3.2 + 0.8 * c]), way: plus(R.way, [0, 2.5 * s, 0]), ...swing };
+  if (kind === 'guard') return run
+    // (his shield goes first)
+    ? { handR: [-3 + 5 * s, -16, 31 + c], way: [-34, -34 + 3 * c, 0], handL: [12, 9, 35 + 1.5 * c], shield: [4, 6, 0], chest: [13 + 2.5 * c, 2 * s, -4 + 9 * s] }
+    : { handR: plus(R.handR, [3.4 * s, 0, 0.6 * c]), handL: plus(R.handL, [-0.8 * s, 0, 3 + 0.8 * c]), shield: plus(R.shield, [1.5 * s, 0, 0]) };
+  if (kind === 'giant') return run
+    ? { handR: [2 + 2.6 * s, -17, 24 + c], way: [-26, -24 + 3 * c, 0], handL: [0 - 8 * s, 15.5, 24 + 1.5 * Math.abs(s)], hang: [-1, 0.4], curl: [-1, 1.0] }
+    : { handR: plus(R.handR, [2.2 * s, 0, 1.4 + 0.5 * c]), way: plus(R.way, [-2 * s, 4 - 2 * c, 0]), handL: plus(R.handL, [-5 * s, 0, 0.8 * Math.abs(s)]) };
+  if (run) return { handR: [5 + 4 * s, -14.5, 32 + 1.2 * c], way: [-26, -12 + 3 * c, 0], handL: [1 - 11 * s, 13, 33 + 3 * Math.abs(s)], elbowL: [-1, 0.5, -0.2], curl: [-1, 1.5], hang: [-1, 0.1] };
+  return { handR: plus(R.handR, [3.4 * s, 0, 0.6 * c]), way: plus(R.way, [-2 * s, 4 - 2 * c, 0]), ...swing };
 }
 function walk(kind: Kind): Move {
   const [go, n] = GO[kind].walk, R = REST[kind];
   return posed(kind, n, { loop: 0, pack: 'go' }, (i) => {
     const p = i / n, a = p * TAU, L = foot(p, 0.32 * go, 0.6, go, 4.6, 40), Q = foot(p - 0.5, 0.32 * go, 0.6, go, 4.6, 40), s = Math.cos(a - 0.35), c = Math.cos(2 * a - 0.9), side = Math.sin(a + 0.5);
     // (his weight comes down on the foot that lands, and he is drawn up over it; the head nods a beat late)
-    return { ...R, hip: [0.8, 1.5 * side, R.hip[2] - 1.5 - 1.1 * c], hips: [4, -3.5 * side, 7 * s], chest: [-1, 4 * side, -13 * s], head: [-11 + 2.2 * Math.cos(2 * a - 2.0), -1.5 * side, 5 * s], jaw: R.jaw + 5 * Math.max(0, Math.cos(2 * a - 1.6)), footL: [L.x, 5.4, 2.4 + L.z], footR: [Q.x, -5.4, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 9, outR: -9, wind: [-0.18, 0, 0.03 * c], ...carried(kind, R, s, c, false) };
+    return { ...R, hip: [0.8, (kind === 'giant' ? 2.4 : 1.5) * side, R.hip[2] - 1.5 - 1.1 * c], hips: [4, -3.5 * side, -7 * s], chest: [-1, 4 * side, 15 * s], head: [-11 + 2.2 * Math.cos(2 * a - 2.0), -1.5 * side, -7 * s], jaw: R.jaw + 5 * Math.max(0, Math.cos(2 * a - 1.6)), footL: [L.x, kind === 'giant' ? 7 : 5.4, 2.4 + L.z], footR: [Q.x, kind === 'giant' ? -7 : -5.4, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 9, outR: -9, wind: [-0.18, 0, 0.03 * c], ...carried(kind, R, s, c, false) };
   });
 }
 function run(kind: Kind): Move {
   const [go, n] = GO[kind].run, R = REST[kind];
   return posed(kind, n, { loop: 0, pack: 'go' }, (i) => {
     const p = i / n, a = p * TAU, L = foot(p, 0.17 * go, 0.36, go, 11, 74), Q = foot(p - 0.5, 0.17 * go, 0.36, go, 11, 74), s = Math.cos(a - 0.25), c = Math.cos(2 * a - 2.6), side = Math.sin(a + 0.4);
-    return { ...R, hip: [3.5, 1.0 * side, R.hip[2] - 3.4 + 1.9 * c], hips: [15, -3 * side, 11 * s], chest: [15 + 2.5 * c, 3 * side, -19 * s], head: [-26 + 3 * Math.cos(2 * a - 3.4), -2 * side, 8 * s], jaw: 24 + 6 * c, footL: [L.x, 4.6, 2.4 + L.z], footR: [Q.x, -4.6, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 6, outR: -6, glow: 1.2, wind: [-0.75, 0.05 * side, 0.2 + 0.1 * c], ...carried(kind, R, s, c, true) };
+    return { ...R, hip: [3.5, 1.0 * side, R.hip[2] - 3.4 + 1.9 * c], hips: [15, -3 * side, -11 * s], chest: [15 + 2.5 * c, 3 * side, 22 * s], head: [-26 + 3 * Math.cos(2 * a - 3.4), -2 * side, -11 * s], jaw: 24 + 6 * c, footL: [L.x, kind === 'giant' ? 6.4 : 4.6, 2.4 + L.z], footR: [Q.x, kind === 'giant' ? -6.4 : -4.6, 2.4 + Q.z], toeL: L.toe, toeR: Q.toe, outL: 6, outR: -6, glow: 1.2, wind: [-0.75, 0.05 * side, 0.2 + 0.1 * c], ...carried(kind, R, s, c, true) };
   });
 }
 
@@ -211,25 +227,147 @@ export const BLADE_ROUND: readonly Key[] = [
   { f: 17, hip: [7, 0, -5], hips: [12, -4, -14], chest: [10, 0, -18], head: [-22, 0, 18], handR: [6, -19, 29], elbowR: [-1, -0.4, 0], way: [-64, -26, 40], handL: [4, 14, 31], elbowL: [-1, 0.5, 0], footR: [20, -6, 2.4], footL: [-2, 6, 6], toeL: 30, wind: [0, 0, 0], glow: 1 },
   { f: 21, hip: [-1, 1.2, 0.4], hips: [2, -8, 8], chest: [-4, 8, -7], head: [-12, 0, 0], jaw: 17, handR: [1.0, -14.2, 28.2], way: [-43, -52, 0], handL: [1.8, 13, 28], footR: [6, -5.6, 2.4], footL: [-2, 6.2, 2.4], toeL: 0, outL: 27, outR: -8, curl: [-1, 1.35], hang: [-1, 0.7] },
 ];
-/** Struck from before: his breast thrown back, his head after it, his arms flung; he catches himself on his hind foot and straightens. */
-const BLADE_STRUCK: readonly Key[] = [
-  { f: 0, hip: [-4, 1, -2.4], hips: [-10, 4, 12], chest: [-20, 8, 20], head: [10, 12, 34], jaw: 42, handR: [5, -20, 38], way: [-24, -8, 0], handL: [9, 17, 42], footR: [6, -5.6, 5], toeR: -16, footL: [-7, 6.2, 2.4], glow: 1.8, curl: [-1, 0.6], hang: [-1, 0.1], wind: [0.8, 0, 0.3] },
-  { f: 1, hip: [-6.5, 1, -3], hips: [-13, 4, 15], chest: [-27, 10, 26], head: [18, 16, 46], handR: [7, -22, 44], way: [-20, 10, 0], handL: [11, 18, 47], footR: [6, -5.6, 7] },
-  { f: 3, hip: [-8.5, 1, -5], hips: [-4, 0, 6], chest: [-10, 0, 8], head: [-4, -8, 12], jaw: 20, handR: [-2, -20, 33], way: [-34, -20, 0], handL: [2, 17, 34], footL: [-13, 6.6, 2.4], footR: [1, -5.8, 2.4], toeR: 0, wind: [-0.2, 0, 0] },
-  { f: 5, hip: [-7, 1, -6.5], hips: [10, -4, -2], chest: [16, -4, -6], head: [-24, -10, -4], jaw: 32, handR: [-3, -16, 24], way: [-42, -32, 0], handL: [1, 14, 24], glow: 1, wind: [0, 0, 0] },
-  { f: 11, hip: [-1.6, 1.2, 0.6], hips: [1, -8, 8], chest: [-5, 8, -7], head: [-11, 0, 0], jaw: 17, handR: [0.8, -14.2, 28.2], way: [-43, -53, 0], handL: [1.8, 13, 27.8], footL: [-4, 6.2, 2.4], footR: [3.4, -5.6, 2.4], curl: [-1, 1.35], hang: [-1, 0.7] },
+/** THE CLAWS. The first: his right hand far back behind him, then down across him with all of him after it, the long fingers open. */
+export const CLAWS_RAKE: readonly Key[] = [
+  { f: 0, hip: [1, 0, -3], hips: [10, 0, -10], chest: [8, 0, -14], head: [-20, 0, 14], handR: [-2, -21, 38], hang: [0.4, 0.4], curl: [0.5, 0.5], handL: [12, 13, 34], footL: [9, 6, 2.4], footR: [-8, -6.2, 2.4], outL: 6, outR: -24, glow: 1.2 },
+  { f: 3, hip: [-3, -0.5, -2.5], hips: [-2, -3, -26], chest: [-12, -4, -34], head: [-4, 0, 46], handR: [-15, -21, 56], elbowR: [-0.2, -1, 0.5], hang: [0, 0.2], curl: [0.2, 0.5], spread: 1.3, handL: [15, 9, 44], footL: [13, 6, 9], toeL: -14, outR: -36 },
+  { f: 6, hip: [-7, -1, -3.2], hips: [-10, -4, -40], chest: [-24, -6, -56], head: [4, 0, 84], jaw: 44, handR: [-34, -14, 36], elbowR: [0.1, -1, 0.5], curl: [0.05, 0.4], spread: 1.7, handL: [17, 6, 50], footL: [17, 6, 15], toeL: -20, glow: 1.6, wind: [0.2, 0, 0] },
+  { f: 7, hip: [0, 0, -4.5], hips: [6, 0, -14], chest: [0, 0, -28], head: [-12, 0, 34], handR: [-26, -20, 64], handL: [6, 16, 48], footL: [27, 6, 5], toeL: -8 },
+  { f: 8, hip: [26, 1, -8.5], hips: [19, 3, 22], chest: [21, 5, 36], head: [-30, 0, -48], jaw: 12, handR: [66, 0, 26], elbowR: [-0.3, -1, -0.2], curl: [0.35, 0.8], spread: 1.5, handL: [-10, 20, 44], elbowL: [0, 0.6, 1], footL: [39, 6, 2.4], toeL: 0, footR: [-5, -6, 4], toeR: 46, wind: [-0.8, 0, 0.3] },
+  { f: 9, hip: [27, 1, -9.5], hips: [22, 3, 28], chest: [27, 7, 46], head: [-34, 0, -60], handR: [48, 16, 18] },
+  { f: 10.5, hip: [27.5, 1, -10], hips: [23, 3, 31], chest: [29, 9, 54], head: [-34, 0, -68], handR: [34, 28, 18], glow: 1.2, curl: [0.7, 0.8] },
+  { f: 13, hip: [22, 1, -9], hips: [21, 2, 28], chest: [27, 8, 50], handR: [28, 28, 20] },
+  { f: 17, hip: [8, 0.4, -5], hips: [12, 4, 8], chest: [12, 0, 12], head: [-24, 0, -10], handR: [14, -8, 27], elbowR: [-1, -0.8, 0.1], hang: [0.5, 0.5], curl: [0.6, 0.6], handL: [4, 18, 32], elbowL: [-1, 0.8, 0.1], footL: [22, 6, 2.4], footR: [-2, -6.2, 6], toeR: 30, wind: [0, 0, 0], glow: 1 },
+  { f: 21, hip: [-1, -1, 0.4], hips: [2, 8, -6], chest: [-1, -8, 6], head: [-16, 3, 4], jaw: 24, handR: [5.8, -19.2, 30.4], hang: [0.8, 0.8], curl: [0.5, 0.5], spread: 1.15, handL: [4.2, 19.2, 29.8], footL: [6, 5.8, 2.4], footR: [-3, -6.2, 2.4], toeR: 0, outR: -27, outL: 9 },
 ];
-/** She lifts her hand: he drops on his haunches like a dog before a throw, the sword drawn back, his head up. */
-const BLADE_STOOP: readonly Key[] = [
-  { f: 0 }, { f: 5, hip: [-3, 0.4, -10], hips: [22, 0, -10], chest: [16, 0, -16], head: [-36, 0, 14], jaw: 28, handR: [-8, -17, 23], way: [-26, -6, 0], handL: [12, 9, 17], elbowL: [-0.8, 0.7, 0.4], footL: [9, 6.4, 2.4], footR: [-10, -6.2, 2.4], toeR: 38, outR: -14, outL: 10, glow: 1.6, curl: [-1, 0.8], hang: [-1, 0.5], e: 'out' }, { f: 7, hip: [-3.6, 0.4, -11] },
+/** The second: both arms flung wide behind him, his breast bared; then both hands at once, together and across. */
+export const CLAWS_BOTH: readonly Key[] = [
+  { f: 0, hip: [1, 0, -4], hips: [14, 0, 0], chest: [14, 0, 0], head: [-26, 0, 0], handR: [12, -12, 32], handL: [12, 12, 32], hang: [0.4, 0.4], curl: [0.5, 0.5], footR: [8, -6, 2.4], footL: [-8, 6, 2.4], outL: 24, outR: -6, glow: 1.2 },
+  { f: 3, hip: [-3, 0, -3], hips: [0, 0, 0], chest: [-12, 0, 0], head: [-4, 0, 0], handR: [-6, -31, 50], handL: [-6, 31, 50], elbowR: [-0.3, -1, 0.3], elbowL: [-0.3, 1, 0.3], hang: [0, 0], curl: [0.1, 0.1], spread: 1.4, footR: [12, -6, 8], toeR: -14 },
+  { f: 6, hip: [-8, 0, -3], hips: [-12, 0, 0], chest: [-32, 0, 0], head: [12, 0, 0], jaw: 48, handR: [-34, -20, 44], handL: [-34, 20, 41], spread: 1.8, footR: [16, -6, 14], toeR: -20, glow: 1.7, wind: [0.2, 0, 0] },
+  { f: 7, hip: [-1, 0, -4.5], hips: [6, 0, 0], chest: [-14, 0, 0], head: [-4, 0, 0], handR: [-25, -26, 64], handL: [-25, 26, 64], footR: [27, -6, 5], toeR: -8 },
+  { f: 8, hip: [26.5, 0, -8.5], hips: [20, 0, 0], chest: [26, 0, 0], head: [-34, 0, 0], jaw: 10, handR: [65, 7, 22], handL: [68, -7, 24], elbowR: [-0.2, -1, 0.1], elbowL: [-0.2, 1, 0.1], curl: [0.35, 0.35], spread: 1.4, footR: [39, -6, 2.4], toeR: 0, footL: [-5, 6, 4], toeL: 46, wind: [-0.8, 0, 0.3] },
+  { f: 9, hip: [27.5, 0, -9.5], hips: [22, 0, 0], chest: [32, 0, 0], head: [-38, 0, 0], handR: [44, 22, 20], handL: [44, -22, 25] },
+  { f: 10.5, hip: [27.5, 0, -10], hips: [23, 0, 0], chest: [35, 0, 0], head: [-40, 0, 0], handR: [30, 27, 24], handL: [30, -27, 29], curl: [0.7, 0.7], glow: 1.2 },
+  { f: 13, hip: [22, 0, -9], hips: [21, 0, 0], chest: [30, 0, 0], handR: [27, 24, 26], handL: [27, -24, 31] },
+  { f: 17, hip: [8, 0, -5], hips: [12, 4, -3], chest: [12, -4, 3], head: [-26, 0, 0], handR: [14, -10, 30], handL: [14, 10, 32], elbowR: [-1, -0.8, 0.1], elbowL: [-1, 0.8, 0.1], hang: [0.5, 0.5], footR: [21, -6, 2.4], footL: [-1, 6, 6], toeL: 30, wind: [0, 0, 0], glow: 1 },
+  { f: 21, hip: [-1, -1, 0.4], hips: [2, 8, -6], chest: [-1, -8, 6], head: [-16, 3, 4], jaw: 24, handR: [5.8, -19.2, 30.4], hang: [0.8, 0.8], curl: [0.5, 0.5], spread: 1.15, handL: [4.2, 19.2, 29.8], footR: [0, -6.2, 2.4], footL: [4, 5.8, 2.4], toeL: 0, outR: -27, outL: 9 },
 ];
-/** Sent, he leaps into the thick of them, the sword over his head, and what burns in him gets out between his ribs. */
-const BLADE_LEAP: readonly Key[] = [
-  { f: 0, hip: [2, 0, -7], hips: [24, 0, -8], chest: [16, 0, -10], head: [-34, 0, 10], handR: [-6, -16, 36], way: [-20, 30, 0], handL: [13, 10, 30], footL: [14, 5.6, 2.4], footR: [-12, -5.6, 2.4], toeR: 50, curl: [-1, 1], hang: [-1, 0.1], glow: 1.6, fire: 0.8 },
-  { f: 3, hip: [3, 0, 2], hips: [6, 0, -16], chest: [0, 0, -24], head: [-16, 0, 26], handR: [-13, -15, 60], elbowR: [-0.1, -1, 0.4], way: [-10, 110, 0], handL: [15, 10, 54], footL: [16, 6, 13], toeL: 10, footR: [-14, -6, 6], glow: 1.8, fire: 1.2, wind: [-0.5, 0, -0.2] },
-  { f: 7, hip: [4, 0, 2], hips: [-6, 0, -20], chest: [-14, 0, -30], head: [-6, 0, 36], handR: [-16, -11, 63], way: [-6, 150, 0], handL: [14, 10, 62], footL: [13, 6, 15], footR: [-9, -6, 13], toeR: 40, fire: 1.7 },
-  { f: 11, hip: [6, 0, -4], hips: [18, 0, -4], chest: [14, 0, -4], head: [-30, 0, 6], handR: [6, -14, 64], way: [-4, 96, 0], handL: [8, 15, 52], footL: [14, 6, 4], footR: [-1, -6, 5], toeR: 20, fire: 2.2, glow: 2 },
+/** THE SPEAR. The first, a thrust: drawn back past his hip in both hands, then all his length behind it, and pulled out again. */
+export const SPEAR_THRUST: readonly Key[] = [
+  { f: 0, hip: [0, 0, -3.5], hips: [6, 0, -22], chest: [6, 0, -22], head: [-14, 0, 38], handR: [5, -15, 34], way: [3, 0, 0], grip: 34, both: -14, elbowR: [-0.8, -0.7, 0.3], elbowL: [-0.2, 0.9, -0.5], footL: [10, 6, 2.4], footR: [-9, -6, 2.4], outL: 4, outR: -40, glow: 1.2 },
+  { f: 3, hip: [-4, -0.6, -4], hips: [0, -2, -34], chest: [-3, -2, -36], head: [-4, 0, 62], handR: [-14, -14, 37], way: [2, 4, 0], footL: [13, 6, 8], toeL: -14 },
+  { f: 6, hip: [-8.5, -1, -5], hips: [-6, -3, -42], chest: [-12, -4, -46], head: [2, 0, 82], jaw: 30, handR: [-24, -11, 40], way: [1, 4, 0], footL: [16, 6, 13], toeL: -20, glow: 1.6, wind: [0.2, 0, 0] },
+  { f: 7, hip: [3, 0, -6], hips: [5, 0, -20], chest: [2, 0, -20], head: [-10, 0, 40], handR: [-6, -12, 40], way: [1, 2, 0], both: -12, footL: [27, 6, 5], toeL: -8 },
+  { f: 8, hip: [25, 1, -9], hips: [16, 2, 14], chest: [18, 4, 26], head: [-26, 0, -34], jaw: 10, handR: [54, -5, 35], elbowR: [-0.3, -1, 0], way: [1, -5, 0], both: 0, handL: [-9, 17, 44], elbowL: [0, 0.5, 1], curl: [-1, 0.6], hang: [-1, 0.1], footL: [38, 6, 2.4], toeL: 0, footR: [-6, -6, 4], toeR: 46, wind: [-0.8, 0, 0.3] },
+  { f: 9, hip: [26.5, 1, -9.6], hips: [17, 2, 18], chest: [20, 4, 32], handR: [58, -4, 34], way: [1, -6, 0] },
+  { f: 11, hip: [26.5, 1, -9.8], chest: [20, 4, 32], handR: [57, -4, 34], glow: 1.2 },
+  { f: 14, hip: [19, 1, -8], hips: [12, 1, 6], chest: [12, 2, 8], head: [-22, 0, -10], handR: [30, -11, 36], way: [2, 2, 0], handL: [6, 15, 36], footL: [30, 6, 2.4], footR: [-3, -6, 5], toeR: 36, wind: [0, 0, 0] },
+  { f: 18, hip: [6, 0.8, -2.5], hips: [5, -3, -2], chest: [2, 4, 0], head: [-14, 0, 2], handR: [9, -17, 40], elbowR: [-0.8, -0.5, -0.8], way: [2, 40, 0], grip: 38, handL: [2, 13.5, 30], elbowL: [-1, 0.45, 0], footL: [12, 5.8, 2.4], footR: [2, -5.4, 4], toeR: 12, glow: 1 },
+  { f: 22, hip: [-0.9, 0.8, 1], hips: [0, -5, -4], chest: [-4, 5, 2], head: [-10, 0, 4], jaw: 12, handR: [3.6, -19, 41.5], way: [-60, 86, 0], grip: 40, handL: [0.6, 13, 29], footL: [0, 5.8, 2.4], footR: [2.2, -5.4, 2.4], toeR: 0, outR: -14, outL: 26, curl: [-1, 1.35], hang: [-1, 0.7] },
 ];
+/** The second, a sweep: the long leaf behind him on his right, low; round it comes, flat, through everybody before him, and drags him after it to his left. */
+export const SPEAR_ROUND: readonly Key[] = [
+  { f: 0, hip: [0, 0, -3], hips: [6, 0, -16], chest: [6, 0, -20], head: [-14, 0, 30], handR: [6, -16, 34], way: [-62, 0, 90], grip: 30, both: 12, elbowL: [0.2, 0.9, -0.4], footL: [9, 6, 2.4], footR: [-8, -6, 2.4], outL: 6, outR: -30, glow: 1.2 },
+  { f: 3, hip: [-4, -1, -3], hips: [0, -3, -34], chest: [-4, -4, -44], head: [-6, 0, 66], handR: [-8, -17, 38], way: [-116, 8, 90], both: 10, footL: [12, 6, 8], toeL: -14 },
+  { f: 6, hip: [-7, -1.6, -3.4], hips: [-4, -5, -46], chest: [-10, -6, -62], head: [0, 0, 92], jaw: 32, handR: [-17, -12, 41], way: [-170, 14, 90], both: 0, handL: [4, 6, 44], footL: [15, 6, 13], toeL: -20, glow: 1.6, wind: [0.1, 0.3, 0] },
+  { f: 7, hip: [3, 0, -5], hips: [6, 0, -18], chest: [4, 0, -24], head: [-12, 0, 40], handR: [2, -22, 40], way: [-112, 6, 90], handL: [2, 16, 46], footL: [24, 6, 5], toeL: -6 },
+  { f: 8, hip: [21, 1.6, -8.5], hips: [15, 4, 20], chest: [15, 6, 28], head: [-26, 0, -40], jaw: 10, handR: [48, -3, 31], elbowR: [-0.3, -1, 0], way: [-6, -5, 90], handL: [-10, 17, 42], elbowL: [0, 0.5, 1], curl: [-1, 0.6], hang: [-1, 0.1], footL: [34, 6, 2.4], toeL: 0, footR: [-8, -6, 4], toeR: 46, wind: [-0.7, -0.8, 0.3] },
+  { f: 9, hip: [22, 2.4, -9], hips: [16, 6, 34], chest: [16, 8, 46], head: [-26, 0, -62], handR: [40, 15, 31], way: [32, -4, 90] },
+  { f: 10.5, hip: [22, 2.8, -9], hips: [16, 7, 42], chest: [15, 10, 56], head: [-24, 0, -78], handR: [26, 26, 33], way: [66, 0, 90], glow: 1.2, wind: [-0.2, -0.6, 0.2] },
+  { f: 13, hip: [19, 2.4, -8], hips: [14, 6, 40], chest: [12, 9, 52], handR: [21, 27, 35], way: [80, 6, 90] },
+  { f: 18, hip: [6, 0.8, -3], hips: [6, -2, 8], chest: [4, 4, 8], head: [-14, 0, -6], handR: [12, -10, 40], elbowR: [-0.8, -0.5, -0.8], way: [20, 46, 40], grip: 38, handL: [2, 13.5, 31], elbowL: [-1, 0.45, 0], footL: [16, 6, 2.4], footR: [0, -5.6, 5], toeR: 24, wind: [0, 0, 0], glow: 1 },
+  { f: 22, hip: [-0.9, 0.8, 1], hips: [0, -5, -4], chest: [-4, 5, 2], head: [-10, 0, 4], jaw: 12, handR: [3.6, -19, 41.5], way: [-60, 86, 0], grip: 40, handL: [0.6, 13, 29], footL: [0, 5.8, 2.4], footR: [2.2, -5.4, 2.4], toeR: 0, outR: -14, outL: 26, curl: [-1, 1.35], hang: [-1, 0.7] },
+];
+/** THE GUARD. The first: the shield before him, the axe far back over his shoulder; the shield is flung aside and the axe comes down through whoever stood before it. */
+export const GUARD_CHOP: readonly Key[] = [
+  { f: 0, hip: [1, 0, -2.5], hips: [8, 0, -10], chest: [6, 0, -14], head: [-16, 0, 16], handR: [-3, -18, 38], way: [-28, 34, 0], grip: 0, handL: [12, 9, 34], shield: [2, 6, 0], elbowL: [-0.6, 0.9, 0], footL: [9, 6.4, 2.4], footR: [-8, -6.4, 2.4], outL: 6, outR: -26, glow: 1.2 },
+  { f: 3, hip: [-3, -0.6, -2.4], hips: [-2, -3, -24], chest: [-10, -2, -30], head: [-4, 0, 42], handR: [-14, -17, 54], elbowR: [-0.2, -1, 0.3], way: [-12, 120, 0], grip: 2, handL: [15, 6, 38], shield: [6, 0, 0], footL: [13, 6.4, 8], toeL: -14, outR: -36 },
+  { f: 6, hip: [-7, -1, -2.8], hips: [-10, -4, -34], chest: [-22, -5, -42], head: [4, 0, 64], jaw: 30, handR: [-23, -11, 53], elbowR: [0.1, -1, 0.5], way: [-4, 232, 0], grip: 6, handL: [16, 6, 42], shield: [8, -4, 0], footL: [17, 6.4, 14], toeL: -20, glow: 1.6, wind: [0.2, 0, 0] },
+  { f: 7, hip: [1, 0, -5], hips: [8, 0, -10], chest: [0, 0, -10], head: [-12, 0, 16], handR: [-12, -14, 67], way: [-9, 149, 0], handL: [10, 17, 38], shield: [44, 0, 6], footL: [27, 6.4, 5], toeL: -8 },
+  { f: 8, hip: [24, 1, -8.6], hips: [19, 2, 18], chest: [21, 4, 28], head: [-30, 0, -36], jaw: 8, handR: [59, -3, 25], elbowR: [-0.3, -1, -0.2], way: [2, -16, 0], handL: [-3, 24, 38], shield: [80, 0, 12], elbowL: [-0.4, 1, 0.4], footL: [37, 6.4, 2.4], toeL: 0, footR: [-7, -6.4, 4], toeR: 46, wind: [-0.8, 0, 0.3] },
+  { f: 9, hip: [25, 1, -9.6], hips: [22, 2, 22], chest: [27, 6, 36], head: [-33, 0, -44], handR: [42, 6, 17], way: [26, -26, 0], handL: [-5, 24, 36] },
+  { f: 10.5, hip: [25.5, 1, -10], hips: [23, 2, 24], chest: [30, 8, 42], head: [-34, 0, -50], handR: [31, 13, 16], way: [58, -26, 0], glow: 1.2 },
+  { f: 13, hip: [22, 1, -9], hips: [21, 2, 21], chest: [27, 7, 38], handR: [26, 14, 18], way: [70, -28, 0] },
+  { f: 17, hip: [8, 0, -5], hips: [12, 4, 6], chest: [10, 0, 8], head: [-22, 0, -8], handR: [12, -8, 26], elbowR: [-1, -0.35, 0], way: [10, -46, 0], grip: 1, handL: [8, 15, 34], shield: [20, 4, 0], elbowL: [-0.8, 0.9, 0], footL: [22, 6.4, 2.4], footR: [-2, -6.6, 6], toeR: 30, wind: [0, 0, 0], glow: 1 },
+  { f: 21, hip: [-0.8, -0.6, 0.5], hips: [2, 5, -4], chest: [-3, -5, 0], head: [-10, 0, 6], jaw: 10, handR: [0.8, -15.2, 27.4], way: [-40, -60, 0], grip: 0, handL: [6.8, 13.6, 30.4], shield: [12, 7, 0], footL: [6, 6.4, 2.4], footR: [-2.4, -6.6, 2.4], toeR: 0, outR: -26, outL: 12 },
+];
+/** The second: he sinks down behind the shield, then drives it, himself behind it, through whoever is there. */
+export const GUARD_RAM: readonly Key[] = [
+  { f: 0, hip: [0, 0, -5], hips: [16, 0, 8], chest: [14, 0, 14], head: [-26, 0, -18], handL: [18, 8, 34], shield: [2, 4, 0], elbowL: [-0.5, 0.9, 0], handR: [-4, -16, 30], way: [-40, -40, 0], footL: [-7, 6.4, 2.4], footR: [8, -6.4, 2.4], glow: 1.2 },
+  { f: 3, hip: [-5, 1, -8], hips: [16, 0, 24], chest: [16, 4, 30], head: [-28, 0, -46], handL: [2, 13, 32], shield: [8, 0, 0], handR: [6, -14, 32], footR: [10, -6.4, 6], toeR: -12 },
+  { f: 6, hip: [-11, 2, -10], hips: [16, 2, 34], chest: [18, 6, 42], head: [-30, 0, -66], jaw: 30, handL: [-10, 16, 32], elbowL: [-1, 0.6, 0.2], shield: [14, -4, 0], handR: [12, -10, 34], way: [-30, -20, 0], footR: [13, -6.4, 11], toeR: -20, glow: 1.6 },
+  { f: 7, hip: [4, 1, -8], hips: [15, 0, 10], chest: [14, 2, 14], head: [-26, 0, -20], handL: [14, 12, 35], shield: [6, 4, 0], footR: [26, -6.4, 5], toeR: -8 },
+  { f: 8, hip: [29, 0, -7], hips: [22, -2, -18], chest: [16, -4, -24], head: [-28, 0, 34], jaw: 8, handL: [58, 3, 38], elbowL: [-0.2, 1, 0], shield: [0, 12, 0], handR: [-6, -18, 38], elbowR: [-0.6, -0.6, 0.8], way: [-100, -30, 0], footR: [42, -6.4, 2.4], toeR: 0, footL: [-2, 6.4, 4], toeL: 46, wind: [-0.9, 0, 0.3] },
+  { f: 9, hip: [31, 0, -7.4], hips: [23, -2, -21], chest: [17, -4, -27], handL: [60, 3, 38] }, { f: 12, hip: [30, 0, -7.6], handL: [59, 3, 37], glow: 1.2 },
+  { f: 17, hip: [12, 0, -5], hips: [12, 3, -6], chest: [8, -2, -6], head: [-20, 0, 8], handL: [17, 12, 32], elbowL: [-0.8, 0.9, 0], shield: [8, 6, 0], handR: [1, -16, 30], elbowR: [-1, -0.35, 0], way: [-46, -50, 0], footR: [24, -6.6, 2.4], footL: [3, 6.4, 6], toeL: 30, wind: [0, 0, 0], glow: 1 },
+  { f: 21, hip: [-0.8, -0.6, 0.5], hips: [2, 5, -4], chest: [-3, -5, 0], head: [-10, 0, 6], jaw: 10, handR: [0.8, -15.2, 27.4], way: [-40, -60, 0], handL: [6.8, 13.6, 30.4], shield: [12, 7, 0], footR: [0, -6.6, 2.4], footL: [4, 6.4, 2.4], toeL: 0, outR: -26, outL: 12 },
+];
+/** THE GIANT. The first: the great blade back over his shoulder till he is bent like a bow; it comes down with all of him and stays in the floor while he sinks on to it; then he heaves it out. */
+export const GIANT_SMASH: readonly Key[] = [
+  { f: 0, hip: [0, 0, -0.5], hips: [4, 0, -10], chest: [2, 0, -12], head: [-10, 0, 14], handR: [-3, -19, 32], way: [-30, 34, 0], handL: [8, 14, 32], hang: [-1, 0.2], curl: [-1, 1], footL: [7, 7.6, 2.4], footR: [-6, -7.4, 2.4], glow: 1.2 },
+  { f: 3, hip: [-3, -0.6, -0.5], hips: [-4, -3, -22], chest: [-12, -2, -28], head: [-2, 0, 40], handR: [-13, -18, 48], elbowR: [-0.2, -1, 0.3], way: [-14, 118, 0], handL: [13, 11, 42], footL: [11, 7.6, 7], toeL: -14, outR: -34 },
+  { f: 6, hip: [-6.5, -1, -0.8], hips: [-12, -4, -32], chest: [-28, -5, -38], head: [8, 0, 60], jaw: 36, handR: [-22, -11, 50], elbowR: [0.1, -1, 0.5], way: [-6, 224, 0], handL: [15, 9, 48], footL: [14, 7.6, 12], toeL: -20, glow: 1.7, wind: [0.2, 0, 0] },
+  { f: 7, hip: [2, 0, -2], hips: [6, 0, -8], chest: [-6, 0, -8], head: [-8, 0, 12], handR: [-6, -14, 59], way: [-4, 150, 0], handL: [4, 18, 44], footL: [22, 7.6, 4], toeL: -8 },
+  { f: 8, hip: [16, 1, -6.5], hips: [22, 2, 12], chest: [28, 4, 20], head: [-36, 0, -26], jaw: 8, handR: [44, -4, 15], elbowR: [-0.3, -1, -0.2], way: [2, -18, 0], handL: [-10, 19, 36], elbowL: [0, 0.6, 1], footL: [27, 7.6, 2.4], toeL: 0, footR: [-9, -7.4, 3.4], toeR: 40, wind: [-0.8, 0, 0.3] },
+  { f: 9.5, hip: [17, 1, -8.4], hips: [25, 2, 13], chest: [35, 4, 22], head: [-42, 0, -28], handR: [45, -4, 14.2], way: [2, -17, 0] },
+  { f: 14, hip: [16.5, 1, -8.6], hips: [25, 2, 12], chest: [34, 4, 21], handR: [44.4, -4, 14.4], glow: 1.2 },
+  { f: 18, hip: [11, 1, -5], hips: [12, 1, 0], chest: [10, 3, 0], head: [-22, 0, 0], handR: [28, -11, 24], elbowR: [-1, -0.6, 0], way: [-4, -30, 0], handL: [2, 16, 28], elbowL: [-1, 0.6, 0], footR: [-6, -7.4, 2.4], toeR: 10, wind: [0, 0, 0] },
+  { f: 23, hip: [3, 1, -1], hips: [4, -4, 5], chest: [0, 5, -3], head: [-10, 0, 1], handR: [6, -16, 24], way: [-26, -40, 0], footL: [10, 7.8, 5], footR: [0, -7.4, 2.4], toeR: 0 },
+  { f: 28, hip: [-1.2, 1, 0.4], hips: [1, -6, 7], chest: [-3, 6, -5], head: [-7, 0, 2], jaw: 12, handR: [1.8, -16.4, 22.6], way: [-39, -45, 0], handL: [1.6, 15.4, 21.4], footL: [0, 7.8, 2.4], footR: [4, -7.4, 2.4], outR: -14, outL: 30, glow: 1, curl: [-1, 0.7], hang: [-1, 0.7] },
+];
+/** The second: from his right, low, he mows round before him from wall to wall, and the blade drags him half about. */
+export const GIANT_MOW: readonly Key[] = [
+  { f: 0, hip: [0, 0, -1], hips: [4, 0, -14], chest: [4, 0, -18], head: [-12, 0, 26], handR: [0, -19, 27], way: [-70, -4, 90], handL: [6, 14, 30], hang: [-1, 0.2], curl: [-1, 1], footL: [7, 7.6, 2.4], footR: [-6, -7.4, 2.4], glow: 1.2 },
+  { f: 3, hip: [-3, -1, -1.4], hips: [0, -3, -32], chest: [-2, -4, -40], head: [-6, 0, 60], handR: [-10, -18, 31], way: [-130, 2, 90], handL: [12, 9, 36], footL: [10, 7.6, 7], toeL: -14 },
+  { f: 6, hip: [-6, -1.6, -2], hips: [-4, -5, -44], chest: [-8, -6, -56], head: [0, 0, 86], jaw: 34, handR: [-17, -12, 34], elbowR: [0, -1, 0.3], way: [-186, 8, 90], handL: [12, 4, 40], footL: [13, 7.6, 11], toeL: -20, glow: 1.7, wind: [0.1, 0.3, 0] },
+  { f: 7, hip: [1.5, 0, -3], hips: [6, 0, -18], chest: [2, 0, -22], head: [-10, 0, 38], handR: [-16, -22, 33.4], way: [-158, 3, 90], handL: [2, 18, 38], footL: [21, 7.6, 4], toeL: -6 },
+  { f: 8, hip: [17, 1.6, -5.5], hips: [14, 4, 18], chest: [15, 6, 26], head: [-24, 0, -36], jaw: 8, handR: [48, -4, 24.4], elbowR: [-0.3, -1, 0], way: [-3, -4.5, 90], handL: [-10, 18, 36], elbowL: [0, 0.6, 1], footL: [27, 7.6, 2.4], toeL: 0, footR: [-8, -7.4, 3.6], toeR: 42, wind: [-0.7, -0.8, 0.3] },
+  { f: 9, hip: [17, 2.4, -6], hips: [15, 6, 32], chest: [16, 8, 44], head: [-24, 0, -60], handR: [36, 12, 23], way: [44, -4, 90] },
+  { f: 10.5, hip: [17, 2.8, -6], hips: [15, 7, 40], chest: [15, 10, 54], head: [-22, 0, -74], handR: [24, 22, 25], way: [84, -2, 90], glow: 1.2, wind: [-0.2, -0.6, 0.2] },
+  { f: 14, hip: [15, 2.4, -5.4], hips: [13, 6, 38], chest: [12, 9, 50], handR: [19, 23, 26], way: [100, 2, 90] },
+  { f: 20, hip: [6, 1, -2], hips: [6, -2, 10], chest: [4, 5, 6], head: [-12, 0, -6], handR: [9, -13, 25], elbowR: [-1, -0.6, 0], way: [10, -34, 30], handL: [2, 16, 25], elbowL: [-1, 0.6, 0], footL: [15, 7.8, 2.4], footR: [-1, -7.4, 5], toeR: 24, wind: [0, 0, 0] },
+  { f: 28, hip: [-1.2, 1, 0.4], hips: [1, -6, 7], chest: [-3, 6, -5], head: [-7, 0, 2], jaw: 12, handR: [1.8, -16.4, 22.6], way: [-39, -45, 0], handL: [1.6, 15.4, 21.4], footL: [0, 7.8, 2.4], footR: [4, -7.4, 2.4], toeR: 0, outR: -14, outL: 30, glow: 1, curl: [-1, 0.7], hang: [-1, 0.7] },
+];
+/** WHAT ALL FIVE DO THE SAME WAY, each with his own arms. Struck from before: his breast thrown back, his head after it, his arms flung; he catches himself on his hind foot and straightens. */
+function struckOf(kind: Kind): Key[] {
+  const R = REST[kind], g = kind === 'giant' ? 0.7 : 1, r = (d: number[]): number[] => plus(R.handR, d), l = (d: number[]): number[] => plus(R.handL, d), w = (d: number[]): number[] => plus(R.way, kind === 'spear' ? [0, d[1] * 0.35, 0] : d), sh = (d: number[]): number[] => plus(R.shield, d);
+  return [
+    { f: 0, hip: plus(R.hip, [-2.7 * g, -0.2, -3.4 * g]), hips: [-10, 4, 12], chest: [-20, 8, 20], head: [10, 12, 34], jaw: 42, handR: r([4, -5, 9]), way: w([18, 45, 0]), handL: l([6, 3, 11]), shield: sh([16, 22, 10]), hang: [0.1, 0.1], curl: [0.6, 0.6], footR: plus(R.footR, [2, 0, 3]), toeR: -16, footL: plus(R.footL, [-3.5, 0, 0]), glow: 1.8, wind: [0.8, 0, 0.3] },
+    { f: 1, hip: plus(R.hip, [-5.2 * g, -0.2, -4 * g]), hips: [-13, 4, 15], chest: [-27, 10, 26], head: [18, 16, 46], handR: r([6, -7, 14]), way: w([22, 62, 0]), handL: l([8, 4, 16]), shield: sh([22, 30, 14]), footR: plus(R.footR, [2, 0, 5]) },
+    { f: 3, hip: plus(R.hip, [-7.2 * g, -0.2, -6 * g]), hips: [-4, 0, 6], chest: [-10, 0, 8], head: [-4, -8, 12], jaw: 20, handR: r([-2, -5, 4]), way: w([8, 34, 0]), handL: l([0, 3, 5]), shield: sh([8, 8, 4]), footL: plus(R.footL, [-9 * g, 0.4, 0]), footR: plus(R.footR, [-3, 0, 0]), toeR: 0, wind: [-0.2, 0, 0] },
+    { f: 5, hip: plus(R.hip, [-5.7 * g, -0.2, -7.4 * g]), hips: [10, -4, -2], chest: [16, -4, -6], head: [-24, -10, -4], jaw: 32, handR: r([-3, -1, -3]), way: w([0, 18, 0]), handL: l([0, 0.6, -3]), shield: sh([0, 0, 0]), glow: 1, wind: [0, 0, 0] },
+    { f: 11, hip: plus(R.hip, [-0.3, 0, -0.4]), hips: R.hips, chest: plus(R.chest, [1, 0, 0]), head: R.head, jaw: R.jaw, handR: r([0, 0, -0.2]), way: w([0, 1, 0]), handL: R.handL, shield: R.shield, footL: plus(R.footL, [-0.8, 0, 0]), footR: plus(R.footR, [-0.6, 0, 0]), hang: [0.75, 0.75], curl: kind === 'claws' ? [0.5, 0.5] : [1.3, 1.3] },
+  ];
+}
+/** She lifts her hand: he drops on his haunches like a dog before a throw, what he holds drawn back, his head up. */
+function stoopOf(kind: Kind): Key[] {
+  const low = kind === 'giant' ? 6.5 : 10, own: Partial<N> = {
+    blade: { handR: [-8, -17, 23], way: [-26, -6, 0], handL: [12, 9, 17], elbowL: [-0.8, 0.7, 0.4], curl: [-1, 0.8], hang: [-1, 0.5] },
+    // (on all fours, his claws on the floor before him)
+    claws: { handR: [13, -14, 17], handL: [15, 13, 17], hang: [0.75, 0.75], curl: [0.25, 0.25], spread: 1.6, hips: [28, 4, -6], chest: [26, -4, 4], head: [-52, 0, 4] },
+    spear: { handR: [-9, -15, 27], way: [3, 8, 0], both: -17, grip: 34, elbowL: [-0.3, 0.9, -0.5] },
+    guard: { handL: [12, 9, 29], shield: [3, 10, 0], elbowL: [-0.5, 0.9, 0], handR: [-9, -17, 26], way: [-34, -30, 0] },
+    giant: { handR: [-6, -18, 21], way: [-30, -12, 0], handL: [10, 13, 15], elbowL: [-0.8, 0.7, 0.4], curl: [-1, 0.8], hang: [-1, 0.5] },
+  }[kind] as Partial<N>, wide = kind === 'giant' ? 8 : 6.4;
+  return [{ f: 0 }, { f: 5, hip: [-3, 0.4, -low], hips: [22, 0, -10], chest: [16, 0, -16], head: [-36, 0, 14], jaw: 28, footL: [9, wide, 2.4], footR: [-10, -wide, 2.4], toeR: 38, outR: -14, outL: 10, glow: 1.6, e: 'out', ...own }, { f: 7, hip: [-3.6, 0.4, -low - 1] }];
+}
+/** Sent, he leaps into the thick of them, his weapon over his head, and what burns in him gets out between his ribs. */
+function leapOf(kind: Kind): Key[] {
+  const arms: Partial<N>[] = {
+    blade: [{ handR: [-6, -16, 36], way: [-20, 30, 0], handL: [13, 10, 30], curl: [-1, 1], hang: [-1, 0.1] }, { handR: [-13, -15, 60], elbowR: [-0.1, -1, 0.4], way: [-10, 110, 0], handL: [15, 10, 54] }, { handR: [-16, -11, 63], way: [-6, 150, 0], handL: [14, 10, 62] }, { handR: [6, -14, 64], way: [-4, 96, 0], handL: [8, 15, 52] }],
+    claws: [{ handR: [-10, -20, 34], handL: [-10, 20, 34], hang: [0.2, 0.2], curl: [0.3, 0.3], spread: 1.5 }, { handR: [-8, -28, 58], handL: [-8, 28, 58], elbowR: [-0.2, -1, 0.4], elbowL: [-0.2, 1, 0.4], hang: [0, 0], curl: [0.1, 0.1] }, { handR: [-10, -22, 68], handL: [-10, 22, 68], spread: 1.9 }, { handR: [14, -16, 66], handL: [14, 16, 66] }],
+    spear: [{ handR: [-6, -15, 36], way: [3, 10, 0], both: -16, grip: 36 }, { handR: [-8, -15, 60], elbowR: [-0.2, -1, 0.3], way: [2, 16, 0], both: 0, handL: [16, 9, 50], curl: [-1, 0.8], hang: [-1, 0.1] }, { handR: [-14, -12, 66], way: [2, -4, 0], handL: [15, 10, 60] }, { handR: [8, -13, 64], way: [2, -34, 0], handL: [6, 16, 50] }],
+    guard: [{ handL: [12, 9, 31], shield: [2, 6, 0], handR: [-8, -17, 32], way: [-26, 10, 0] }, { handL: [15, 7, 42], shield: [2, -6, 0], elbowL: [-0.4, 1, 0], handR: [-13, -16, 58], elbowR: [-0.1, -1, 0.4], way: [-10, 112, 0] }, { handL: [15, 7, 46], shield: [2, -16, 0], handR: [-16, -12, 63], way: [-6, 150, 0] }, { handL: [14, 9, 40], shield: [6, -4, 0], handR: [6, -14, 64], way: [-4, 92, 0] }],
+    giant: [{}, {}, {}, {}],
+  }[kind];
+  return [
+    { f: 0, hip: [2, 0, -7], hips: [24, 0, -8], chest: [16, 0, -10], head: [-34, 0, 10], footL: [14, 5.6, 2.4], footR: [-12, -5.6, 2.4], toeR: 50, glow: 1.6, fire: 0.8, ...arms[0] },
+    { f: 3, hip: [3, 0, 2], hips: [6, 0, -16], chest: [0, 0, -24], head: [-16, 0, 26], footL: [16, 6, 13], toeL: 10, footR: [-14, -6, 6], glow: 1.8, fire: 1.2, wind: [-0.5, 0, -0.2], ...arms[1] },
+    { f: 7, hip: [4, 0, 2], hips: [-6, 0, -20], chest: [-14, 0, -30], head: [-6, 0, 36], footL: [13, 6, 15], footR: [-9, -6, 13], toeR: 40, fire: 1.7, ...arms[2] },
+    { f: 11, hip: [6, 0, -4], hips: [18, 0, -4], chest: [14, 0, -4], head: [-30, 0, 6], footL: [14, 6, 4], footR: [-1, -6, 5], toeR: 20, fire: 2.2, glow: 2, ...arms[3] },
+  ];
+}
 /** How high he is at picture `f` of his leap. */
 const high = (f: number): number => { const k = clamp((f - 1.5) / 9.5); return 4 * 20 * k * (1 - k); };
 const lifted = (n: N, h: number): N => ({ ...n, hip: plus(n.hip, [0, 0, h]), footL: plus(n.footL, [0, 0, h]), footR: plus(n.footR, [0, 0, h]), handL: plus(n.handL, [0, 0, h]), handR: plus(n.handR, [0, 0, h]) });
@@ -257,14 +395,19 @@ const FIND: Partial<Record<Bit, readonly [from: number, home: number, x: number,
   footL: [2, 9, 3, 5, 60, 5, 0], footR: [3, 10, 2, -5, -80, 6, 0], shinL: [4, 12, -3, 5, 150, 9, 0.5], shinR: [5, 13, 4, -4, 20, 9, -0.5], thighL: [6, 15, 5, 3, -60, 10, 0.5], thighR: [7, 16, -4, -3, 100, 10, -0.5], pelvis: [8, 17, 0, 1, 30, 9, 0], cage: [10, 20, -1, -1, 0, 8, 0],
   padL: [15, 23, 4, 6, 60, 14, 0.5], padR: [16, 24, 3, -6, -60, 14, -0.5], collar: [15, 24, 2, 2, 0, 16, 0.5], armL: [12, 21, 2, 6, 80, 11, 0.5], armR: [13, 22, -2, -6, -100, 11, -0.5], foreL: [14, 23, 5, 5, 30, 14, -1], foreR: [15, 24, 4, -6, -30, 14, 1], plate: [16, 25, 1, 0, 180, 6, 0], shield: [17, 28, 5, 4, 90, 12, 0], sword: [18, 28, 3, -5, 120, 20, 1], skull: [22, 32, 6, 1, 40, 17, 1],
 };
-const RISING: readonly Key[] = [
-  { f: 0, hip: [-1, 0.5, -9], hips: [12, 0, 0], chest: [22, 0, 4], head: [10, 0, 0], jaw: 6, handR: [5, -15, 24], handL: [7, 13, 22], footL: [-1, 6, 2.4], footR: [2.4, -5.6, 2.4], glow: 0, curl: [-1, 1], hang: [-1, 0.7] },
-  { f: 17, hip: [-1, 0.5, -8] }, { f: 24, hip: [-1.2, 0.8, -3], hips: [6, -4, 4], chest: [8, 4, -2], handR: [3, -15.5, 27], handL: [4, 14, 26] },
-  { f: 31, hip: [-1.3, 1.2, 0.9], hips: [1, -8, 8], chest: [-5, 8, -7], head: [0, 0, 0], handR: [0.8, -14.6, 28.6], handL: [1.8, 13.4, 28] },
-  { f: 33, hip: [-1.3, 1.2, -1.8], hips: [3, -8, 8], chest: [-1, 8, -7], head: [3, 0, 0], jaw: 30, glow: 0.3 }, { f: 35, hip: [-1.3, 1.2, 0.2], head: [-14, 0, 0], glow: 2 }, { f: 39, hip: [-1.3, 1.2, 1.04], hips: [1, -8, 8], chest: [-6, 8, -7], head: [-11, 0, 0], jaw: 17, handR: [0.8, -14.2, 28.4], handL: [1.8, 13, 27.8], footL: [-3.2, 6.2, 2.4], footR: [4, -5.6, 2.4], glow: 1.1, curl: [-1, 1.35], hang: [-1, 0.7] },
-];
-function rise(kind: Kind, K: readonly Key[] = RISING): Move {
-  const n = 40, big = kind === 'giant';
+/** While they find him he straightens, from half down on his haunches to as he stands. */
+function risingOf(kind: Kind): Key[] {
+  const R = REST[kind], d = kind === 'giant' ? 6.5 : 10, r = (q: number[]): number[] => plus(R.handR, q), l = (q: number[]): number[] => plus(R.handL, q), up = kind === 'spear' ? 0 : 1;
+  return [
+    { f: 0, hip: plus(R.hip, [0.3, -0.7, -d]), hips: [12, 0, 0], chest: [22, 0, 4], head: [10, 0, 0], jaw: 6, handR: r([4 * up, -0.8, -4.4 * up]), handL: l([5, 0, -5.8]), footL: plus(R.footL, [2.2 * Math.sign(-R.footL[0]), 0, 0]), footR: plus(R.footR, [1.6 * Math.sign(-R.footR[0]), 0, 0]), glow: 0, fire: 0, curl: [1, 1], hang: [0.7, 0.7] },
+    { f: 17, hip: plus(R.hip, [0.3, -0.7, -d + 1]) }, { f: 24, hip: plus(R.hip, [0.1, -0.4, -d * 0.4]), hips: [6, -4, 4], chest: [8, 4, -2], handR: r([2.2 * up, -1.3, -1.4 * up]), handL: l([2.2, 1, -1.8]) },
+    { f: 31, hip: plus(R.hip, [0, 0, -0.14]), hips: R.hips, chest: plus(R.chest, [1, 0, 0]), head: [0, 0, 0], handR: r([0, -0.4, 0]), handL: l([0, 0.4, 0.2]), fire: 0.2 },
+    { f: 33, hip: plus(R.hip, [0, 0, -2.8]), hips: plus(R.hips, [2, 0, 0]), chest: plus(R.chest, [5, 0, 0]), head: [3, 0, 0], jaw: 30, glow: 0.3 }, { f: 35, hip: plus(R.hip, [0, 0, -0.8]), head: plus(R.head, [-3, 0, 0]), glow: 2, fire: 0.8 },
+    { f: 39, hip: R.hip, hips: R.hips, chest: R.chest, head: R.head, jaw: R.jaw, handR: R.handR, handL: R.handL, footL: R.footL, footR: R.footR, glow: 1.1, fire: 0.4, curl: kind === 'claws' ? [0.5, 0.5] : [1.35, 1.35], hang: kind === 'claws' ? [0.8, 0.8] : [0.7, 0.7] },
+  ];
+}
+function rise(kind: Kind): Move {
+  const n = 40, big = kind === 'giant', K = risingOf(kind);
   return { n, pack: 'up', draw: (i, v) => {
     const P = poseOf(kind, at(K, i, REST[kind])), { o, F } = build(kind, v, P, i / 30), now = placesOf(kind, F, P);
     put(o, now, (b) => {
@@ -282,13 +425,13 @@ function rise(kind: Kind, K: readonly Key[] = RISING): Move {
   } };
 }
 /** HIS TIME IS OVER, three ways. One: the light goes out of him, his knees give, and he comes down where he stood, in a heap. */
-const SAG: readonly Key[] = [{ f: 0 }, { f: 2, glow: 0, jaw: 34, head: [8, 6, 0] }, { f: 7, hip: [-2, 1, -12], hips: [10, -4, 4], chest: [20, 6, 0], head: [26, 12, 6], handR: [2, -13.5, 20], handL: [3, 12, 19], footL: [-3, 7, 2.4], footR: [4, -7, 2.4], kneeL: [1, 0.7, 0], kneeR: [1, -0.7, 0], e: 'in' }];
+function sagOf(kind: Kind): Key[] { const R = REST[kind], d = kind === 'giant' ? 8.5 : 13; return [{ f: 0 }, { f: 2, glow: 0, fire: 0, jaw: 34, head: [8, 6, 0] }, { f: 7, hip: plus(R.hip, [-0.7, -0.2, -d]), hips: [10, -4, 4], chest: [20, 6, 0], head: [26, 12, 6], handR: plus(R.handR, [1.2, 0.7, -8.4 * d / 13]), handL: plus(R.handL, [1.2, -1, -8.8 * d / 13]), footL: plus(R.footL, [0, 0.8, 0]), footR: plus(R.footR, [0, -1.4, 0]), kneeL: [1, 0.7, 0], kneeR: [1, -0.7, 0], e: 'in' }]; }
 const HEAP: Partial<Record<Bit, Fall>> = { sword: [4, 9, 9, -13, -20, 1, 0], foreL: [5, 11, 6, 13, 60, 3, 0], foreR: [5, 10, 10, -8, -50, 3, 0], armL: [6, 12, -3, 12, 130, 2, 0], armR: [6, 12, -4, -11, -140, 2, 0], skull: [6, 13, 13, 4, 35, 5, 1], cage: [6, 12, 0, 1, 80, 1, 0], plate: [6, 13, 2, -1, 75, 2, 0], pelvis: [6, 11, -5, 0, 10, 0, 0], thighL: [6, 12, 5, 7, 100, 1, 0], thighR: [6, 12, 6, -6, -75, 1, 0], shinL: [6, 12, -8, 7, 160, 1, 0], shinR: [6, 12, -9, -5, -170, 1, 0], footL: [6, 10, -5, 9, 40, 0, 0], footR: [6, 10, 5, -10, -60, 0, 0], padL: [5, 12, 3, 16, 80, 3, 1], padR: [5, 12, 1, -16, -80, 3, -1], collar: [6, 13, 8, 8, 40, 4, 1], shield: [4, 12, 14, 12, 40, 0, 0] };
 /** Two: he goes over backward, stiff as a felled pillar, and breaks on the floor. */
-const FELLED: readonly Key[] = [{ f: 0 }, { f: 2, glow: 0, jaw: 30, head: [-20, 0, 0], handR: [2, -15, 30], handL: [4, 14, 32] }, { f: 9, fall: [-86, 0, -4, 0], head: [-26, 0, 0], handR: [4, -17, 34], handL: [4, 17, 36], way: [-60, 10, 0], e: 'in' }];
+function felledOf(kind: Kind): Key[] { const R = REST[kind]; return [{ f: 0 }, { f: 2, glow: 0, fire: 0, jaw: 30, head: [-20, 0, 0], handR: plus(R.handR, [1.2, -0.8, 1.6]), handL: plus(R.handL, [2.2, 1, 4]) }, { f: 9, fall: [-86, 0, -4, 0], head: [-26, 0, 0], handR: plus(R.handR, [3.2, -2.8, 5.6]), handL: plus(R.handL, [2.2, 4, 8]), ...(kind === 'spear' ? {} : { way: [-60, 10, 0] }), e: 'in' }]; }
 const SPLIT: Partial<Record<Bit, Fall>> = { skull: [9, 16, -74, 6, 150, 6, 1], cage: [9, 12, -46, 1, 170, 2, 0], plate: [9, 13, -43, -3, 190, 5, 0], pelvis: [9, 12, -28, 0, 200, 2, 0], armL: [9, 14, -44, 17, 100, 5, 0], armR: [9, 14, -48, -16, -120, 5, 0], foreL: [9, 15, -36, 24, 40, 7, 1], foreR: [9, 15, -38, -23, -30, 7, -1], sword: [8, 14, -26, -30, -70, 6, 1], thighL: [9, 13, -20, 6, 160, 3, 0], thighR: [9, 13, -19, -7, 200, 3, 0], shinL: [9, 14, -7, 8, 140, 4, 0], shinR: [9, 14, -6, -8, 215, 4, 0], footL: [9, 14, 3, 7, 60, 5, 1], footR: [9, 15, 5, -7, -40, 6, 1], padL: [9, 16, -52, 25, 70, 8, 1], padR: [9, 16, -56, -24, -70, 8, -1], collar: [9, 15, -60, -8, 120, 6, 1], shield: [8, 14, -24, 26, 80, 3, 0] };
 /** Three: his head goes first, tips forward off his neck and rolls away before him; the sword slides out of his hand; what is left of him stands a moment longer, then goes to its knees and falls after it. */
-const HEADLESS: readonly Key[] = [{ f: 0 }, { f: 2, glow: 0, jaw: 24, head: [20, 0, 4] }, { f: 4, head: [58, 6, 6], chest: [-2, 8, -7] }, { f: 9, handR: [2, -14, 27], handL: [5, 13, 29], chest: [2, 4, -4] }, { f: 14, hip: [4, 0, -15], hips: [22, 0, 0], chest: [28, 0, 0], handL: [14, 11, 18], handR: [14, -11, 16], footL: [-6, 6, 2.4], footR: [-8, -6, 2.4], toeL: 50, toeR: 50, e: 'in' }];
+function headlessOf(kind: Kind): Key[] { const R = REST[kind], d = kind === 'giant' ? 10 : 16; return [{ f: 0 }, { f: 2, glow: 0, fire: 0, jaw: 24, head: [20, 0, 4] }, { f: 4, head: [58, 6, 6], chest: plus(R.chest, [4, 0, 0]) }, { f: 9, handR: plus(R.handR, [1.2, 0.2, -1.4]), handL: plus(R.handL, [3.2, 0, 1.2]), chest: [2, 4, -4] }, { f: 14, hip: [4, 0, R.hip[2] - d], hips: [22, 0, 0], chest: [28, 0, 0], handL: [14, 11, 18], handR: [14, -11, 16], footL: [-6, 6, 2.4], footR: [-8, -6, 2.4], toeL: 50, toeR: 50, e: 'in' }]; }
 const AFTER: Partial<Record<Bit, Fall>> = { skull: [3, 11, 25, 5, 20, 2, 1], sword: [6, 11, 12, -15, 10, 0, 0], shield: [6, 13, 16, 14, 20, 0, 0], padL: [8, 14, 8, 16, 60, 2, 0], padR: [9, 15, 6, -17, -60, 2, 0], collar: [12, 17, 20, 9, 30, 3, 0], foreL: [13, 17, 21, 12, 30, 2, 0], foreR: [13, 17, 22, -9, -35, 2, 0], armL: [13, 18, 13, 11, 60, 2, 0], armR: [13, 18, 13, -10, -70, 2, 0], cage: [13, 18, 13, 0, 8, 1, 0], plate: [13, 19, 15, 1, 5, 3, 0], pelvis: [13, 17, 2, 0, 0, 0, 0], thighL: [13, 17, 3, 7, 30, 0, 0], thighR: [13, 17, 1, -7, -25, 0, 0], shinL: [13, 17, -8, 7, 170, 0, 0], shinR: [13, 17, -10, -6, 190, 0, 0], footL: [13, 16, -15, 9, 200, 0, 0], footR: [13, 16, -16, -8, 160, 0, 0] };
 
 /** SENT, HE BURSTS: what is left of her light in him gets out at once and throws him apart, every piece its own way; the helmet highest. */
@@ -306,19 +449,23 @@ function blaze(o: Court, i: number, c: V3, big: number): void {
   }
   if (i < 3) { const h = o.piece(C.Light, 'heart', { glow: true, air: true, noShade: true, paint: () => ({ tone: i === 1 ? 6 : 5 }) }); o.lump(h, c, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [big * 0.13, big * 0.13, big * (i === 1 ? 0.17 : 0.1)], { nu: 9, nv: 6 }); }
 }
-function burst(kind: Kind, K: readonly Key[], last: number, big: number): Move {
-  const stood = { ...at(K, last, REST[kind]), wind: [0, 0, 0] };
-  return falls(kind, 17, (i) => ({ ...stood, glow: i ? 0 : 2, fire: i ? 0 : 2.6 }), FLUNG, 13, (o, i) => blaze(o, i, [stood.hip[0], 0, stood.hip[2] + 40], big));
+function burst(kind: Kind): Move {
+  const giant = kind === 'giant', big = giant ? 40 : 60, stood = { ...at(giant ? stoopOf(kind) : leapOf(kind), giant ? 7 : 11, REST[kind]), wind: [0, 0, 0] }, breast = joints(poseOf(kind, stood), BUILD[kind]).chest, heart = add(breast.o, mul(breast.z, 7));
+  return falls(kind, 17, (i) => ({ ...stood, glow: i ? 0 : 2, fire: i ? 0 : 2.6 }), FLUNG, 13, (o, i) => blaze(o, i, heart, big));
 }
 /** THE HARVEST TAKES HIM: he is drawn up by the breast toward her blade (he looks at her), his feet leave the floor; then bone after bone runs up the same way through the air, from the feet on, the helmet last. When each lets go. */
-const DRAWN: readonly Key[] = [{ f: 0 }, { f: 4, hip: [2, 0.6, 3], hips: [-6, -4, 2], chest: [-22, 4, 0], head: [18, 0, 0], jaw: 40, handR: [-10, -15, 32], handL: [-10, 14, 32], way: [-120, -62, 0], footL: [-4, 6, 4], footR: [0, -6, 4], toeL: 34, toeR: 34, glow: 2, fire: 1.4, wind: [-0.4, 0, -0.2] }, { f: 9, hip: [7, 0.4, 11], hips: [-12, -2, 0], chest: [-28, 2, 0], head: [22, 0, 0], handR: [-8, -13, 42], handL: [-8, 12, 42], footL: [-7, 6, 13], footR: [-4, -6, 11], toeL: 50, toeR: 50, fire: 1.8 }];
+function drawnOf(kind: Kind): Key[] {
+  const R = REST[kind], g = kind === 'giant' ? 0.75 : 1, spear = kind === 'spear';
+  return [{ f: 0 }, { f: 4, hip: plus(R.hip, [3.3, -0.6, 2]), hips: [-6, -4, 2], chest: [-22, 4, 0], head: [18, 0, 0], jaw: 40, handR: plus(R.handR, [-10, -1, 4]), handL: plus(R.handL, [-10, 1, 4]), ...(spear ? {} : { way: [-120, -62, 0] }), footL: [-4, 6, 4], footR: [0, -6, 4], toeL: 34, toeR: 34, glow: 2, fire: 1.4, wind: [-0.4, 0, -0.2] },
+    { f: 9, hip: plus(R.hip, [8.3 * g, -0.8, 10 * g]), hips: [-12, -2, 0], chest: [-28, 2, 0], head: [22, 0, 0], handR: plus(R.handR, [-8, 1, 13 * g]), handL: plus(R.handL, [-9, -1, 13 * g]), footL: [-7, 6, 12], footR: [-4, -6, 10], toeL: 50, toeR: 50, fire: 1.8 }];
+}
 const GOES: Partial<Record<Bit, number>> = { sword: 3, footR: 4, footL: 5, shield: 4, shinR: 5, shinL: 6, foreR: 6, thighR: 7, foreL: 7, thighL: 8, armR: 8, padR: 7, pelvis: 9, armL: 9, padL: 8, plate: 10, collar: 10, cage: 11, skull: 12 };
 /** (how far from him her blade is, and how high; his own lengths, a small one's) */
 const BLADE_AT: V3 = [62, 0, 70];
 function climb(kind: Kind): Move {
-  const small = GROW.blade / GROW[kind];
+  const small = GROW.blade / GROW[kind], K = drawnOf(kind);
   return { n: 18, pack: 'end', draw: (i, v) => {
-    const P = poseOf(kind, at(DRAWN, i, REST[kind])), { o, F } = build(kind, v, P, i / 30), T = mul(BLADE_AT, small);
+    const P = poseOf(kind, at(K, i, REST[kind])), { o, F } = build(kind, v, P, i / 30), T = mul(BLADE_AT, small);
     put(o, placesOf(kind, F, P), (b) => {
       const t0 = GOES[b];
       if (t0 === undefined || i <= t0) return undefined;
@@ -334,14 +481,19 @@ function climb(kind: Kind): Move {
 }
 
 /** How far from him he keeps whom he strikes (tiles, middle to middle): a little within the point of what he has. The game has it from the bake. */
-export const KEEPS: Record<Kind, number> = { blade: 1.75, claws: 1.45, spear: 2.2, guard: 1.5, giant: 2.4 };
+export const KEEPS: Record<Kind, number> = { blade: 1.75, claws: 1.7, spear: 2.55, guard: 1.75, giant: 3.8 };
+/** The two blows of each, and how long they are. */
+export const BLOWS: Record<Kind, readonly [readonly Key[], readonly Key[], number]> = { blade: [BLADE_CUT, BLADE_ROUND, 22], claws: [CLAWS_RAKE, CLAWS_BOTH, 22], spear: [SPEAR_THRUST, SPEAR_ROUND, 23], guard: [GUARD_CHOP, GUARD_RAM, 22], giant: [GIANT_SMASH, GIANT_MOW, 29] };
 
 // --- ALL THE LISTS -----------------------------------------------------------------------------------------------------------------------------------------------
 export function courtLists(kind: Kind): Record<string, Move> {
+  // (there is never more than one giant, he always climbs out toward whoever looks, and he does not turn his head: two ways to fall, one side of his rising, no turned heads of his)
+  const [one, two, n] = BLOWS[kind], giant = kind === 'giant';
   return {
-    stand: stand(kind, 0), stand_l: stand(kind, 28), stand_r: stand(kind, -28), walk: walk(kind), run: run(kind),
-    strike: keyed(kind, BLADE_CUT, 22, { pack: 'strike', hit: 8 }), strike2: keyed(kind, BLADE_ROUND, 22, { pack: 'strike', hit: 8 }), struck: keyed(kind, BLADE_STRUCK, 12, { pack: 'strike' }),
-    stoop: keyed(kind, BLADE_STOOP, 8, { pack: 'go', loop: 7 }), leap: posed(kind, 12, { pack: 'go' }, (i) => lifted(at(BLADE_LEAP, i, REST[kind]), high(i))),
-    rise: rise(kind), crumble: falls(kind, 24, (i) => at(SAG, i, REST[kind]), HEAP, 18), crumble2: falls(kind, 26, (i) => at(FELLED, i, REST[kind]), SPLIT, 20), crumble3: falls(kind, 28, (i) => at(HEADLESS, i, REST[kind]), AFTER, 22), burst: burst(kind, BLADE_LEAP, 11, 60), climb: climb(kind),
+    stand: stand(kind, 0), ...(giant ? {} : { stand_l: stand(kind, 28), stand_r: stand(kind, -28) }), walk: walk(kind), run: run(kind),
+    strike: keyed(kind, one, n, { pack: 'strike', hit: 8 }), strike2: keyed(kind, two, n, { pack: 'strike', hit: 8 }), struck: keyed(kind, struckOf(kind), 12, { pack: 'strike' }),
+    stoop: keyed(kind, stoopOf(kind), 8, { pack: 'go', loop: 7 }), ...(giant ? {} : { leap: posed(kind, 12, { pack: 'go' }, (i) => lifted(at(leapOf(kind), i, REST[kind]), high(i))) }),
+    rise: { ...rise(kind), ...(giant ? { one: 4 } : {}) }, crumble: falls(kind, 24, (i) => at(sagOf(kind), i, REST[kind]), HEAP, 18), crumble2: falls(kind, 26, (i) => at(felledOf(kind), i, REST[kind]), SPLIT, 20),
+    ...(giant ? {} : { crumble3: falls(kind, 28, (i) => at(headlessOf(kind), i, REST[kind]), AFTER, 22) }), burst: burst(kind), climb: climb(kind),
   };
 }

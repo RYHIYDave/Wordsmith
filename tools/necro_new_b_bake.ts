@@ -1,5 +1,5 @@
 // THE NEW NECROMANCER AND HER DEAD BAKED FOR THE GAME, one byte a dot, laid out as godot/scripts/heroes/six_art.gd and six_set.gd read them.
-//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, wheel, rib, wall, lance, giant (tools/necro_new_b_bake.sh: all of it);
+//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, wheel, and her dead court: blade, claws, spear, guard, giant (tools/necro_new_b_bake.sh: all of it);
 //   wheel-field, wheel-bone, wheel-grave: the wheel on a scythe she has found (those scythes in her hands: tools/necro_new_b_arms_bake.ts)
 //   node --import tsx tools/necro_new_b_bake.ts join <set> <dir>
 // A set goes into godot/assets/necro_new/<file>.json and its sheets <file>-<pack>-<side>.png: every list in a pack, taken in as it is shown and let go.
@@ -11,9 +11,11 @@ import type { Pose } from '../src/art/necro_new_b';
 import { QUEEN, WHEEL, scytheAt } from '../src/art/necro_new_moves';
 import type { Flying, MoveList } from '../src/art/necro_new_moves';
 import type { Arm } from '../src/art/necro_new_arms';
-import { DEAD_ROOM, paintDead } from '../src/art/necro_new_dead';
-import type { DeadKind } from '../src/art/necro_new_dead';
-import { deadLists } from '../src/art/necro_new_dead_moves';
+import { COURT_LOOK, COURT_PALETTE } from '../src/art/necro_dead_court';
+import type { Kind } from '../src/art/necro_dead_court';
+import { courtLists } from '../src/art/necro_dead_court_moves';
+import type { Move } from '../src/art/necro_dead_court_moves';
+import { paintSoft } from '../src/art/necro_court_paint';
 import type { Drawn7 } from '../src/art/anew_solid';
 import { solve, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
@@ -23,12 +25,22 @@ import type { WuSide } from '../src/art/warrior_up';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown { return this; };
 const DIR = 'godot/assets/necro_new/', SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
-const FILE: Record<string, string> = { queen: 'necromancer_anew', wheel: 'necromancer_anew_wheel', 'wheel-field': 'necromancer_anew_wheel-spine', 'wheel-bone': 'necromancer_anew_wheel-moon', 'wheel-grave': 'necromancer_anew_wheel-thorn', rib: 'necromancer_anew_rib', wall: 'necromancer_anew_wall', lance: 'necromancer_anew_lance', giant: 'necromancer_anew_giant' };
+const FILE: Record<string, string> = { queen: 'necromancer_anew', wheel: 'necromancer_anew_wheel', 'wheel-field': 'necromancer_anew_wheel-spine', 'wheel-bone': 'necromancer_anew_wheel-moon', 'wheel-grave': 'necromancer_anew_wheel-thorn', ...Object.fromEntries(['blade', 'claws', 'spear', 'guard', 'giant'].map((k) => [k, `necromancer_anew_${k}`])) };
 /** Where a side is seen from (degrees to her left of the way she faces). */
 const SEEN: Record<WuSide, number> = { front: -45, side: -90, back: -135, away: 180, toward: 0, frontL: 45, sideL: 90, backL: 135 };
 interface Made { d: Drawn7; ax: number; ay: number; pose?: Pose; st: ReturnType<typeof stage> }
-interface Bake { n: number; loop?: number; hit?: number; next?: number; pack: string; town?: boolean; card?: boolean; shown?: (i: number) => number; make: (i: number, side: WuSide) => Made }
+interface Bake { n: number; loop?: number; hit?: number; next?: number; pack: string; town?: boolean; card?: boolean; one?: number; shown?: (i: number) => number; make: (i: number, side: WuSide) => Made }
+/** Whether a list is painted from side `s` at all: a card from the first alone; `one`, from that alone. */
+const seenFrom = (l: Bake, s: number): boolean => !(l.card && s) && (l.one === undefined || l.one === s);
 const stageOf = (side: WuSide, C: { w: number; h: number; ax: number; ay: number }): Made['st'] => { const { spin, camera } = WU_SPIN[side]; return turnedStage(stage(camera, C.ax, C.ay, C), spin); };
+/** The sides as her dead count them (art/dead_solid.ts SIDES). */
+const COURT_SIDE: Record<WuSide, number> = { front: 0, back: 1, frontL: 2, backL: 3, toward: 4, sideL: 5, away: 6, side: 7 };
+/** A picture of one of her dead, two dots of nothing round it. */
+function ofCourt(l: Move, i: number, side: WuSide): Made {
+  const v = COURT_SIDE[side], p = paintSoft(l.draw(i, v), v, COURT_LOOK), px = new Px(p.w + 4, p.h + 4);
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const c = p.d[y * p.w + x]; if (c) px.d.set(COURT_PALETTE[c], ((y + 2) * px.w + x + 2) * 4); }
+  return { d: { px } as unknown as Drawn7, ax: 2 - p.x, ay: 2 - p.y, st: stageOf(side, NB_ROOM) };
+}
 /** The lists of a set. */
 function listsOf(set: string): Record<string, Bake> {
   if (set === 'queen') return Object.fromEntries(Object.entries(QUEEN).map(([k, l]: [string, MoveList]) => [k, { ...l, make: (i, side) => { const look = lookOf(SEEN[side]), pose = l.pose(i, look); return { d: paintB(side, { canvas: NB_ROOM, pose, still: l.still === undefined ? undefined : l.pose(l.still, look) }), ax: NB_ROOM.ax, ay: NB_ROOM.ay, pose, st: stageOf(side, NB_ROOM) }; } }]));
@@ -37,7 +49,8 @@ function listsOf(set: string): Record<string, Bake> {
     const arm = (set.split('-')[1] ?? '') as Arm, drag = (l: Flying, i: number): V3 | undefined => { const at = (j: number): V3 | null => { const q = l.sc(j); return q ? scytheOf(q).haft(0.84) : null; }, [a, b] = i || l.loop !== undefined ? [at(i ? i - 1 : l.n - 1), at(i)] : [at(0), at(1)]; return a && b ? sub(b, a) : undefined; };
     return Object.fromEntries(Object.entries(WHEEL).filter(([k]) => !arm || k.startsWith('wheel')).map(([k, l]) => [k, { n: l.n, ...(l.loop !== undefined ? { loop: l.loop } : {}), pack: l.pack, make: (i: number, side: WuSide) => ({ d: paintFlying(side, l.sc(i), l.bones(i), NB_ROOM, arm, arm ? drag(l, i) : undefined), ax: NB_ROOM.ax, ay: NB_ROOM.ay, st: stageOf(side, NB_ROOM) }) }]));
   }
-  return Object.fromEntries(Object.entries(deadLists(set as DeadKind)).map(([k, l]) => [k, { n: l.n, pack: l.pack, ...(l.loop !== undefined ? { loop: l.loop } : {}), ...(l.hit !== undefined ? { hit: l.hit } : {}), ...(l.shown ? { shown: l.shown } : {}), make: (i: number, side: WuSide) => ({ d: paintDead(set as DeadKind, side, { pose: l.pose(i), still: l.still, canvas: DEAD_ROOM }), ax: DEAD_ROOM.ax, ay: DEAD_ROOM.ay, st: stageOf(side, DEAD_ROOM) }) }]));
+  // (her dead court; the giant's lists have his own first word, as the game asks for them: heroes/necromancer_new_dead.gd)
+  return Object.fromEntries(Object.entries(courtLists(set as Kind)).map(([k, l]) => [`${set === 'giant' ? 'giant_' : 'dead_'}${k}`, { n: l.n, pack: l.pack, ...(l.one !== undefined ? { one: SIDES.findIndex((q) => COURT_SIDE[q] === l.one) } : {}), ...(l.loop !== undefined ? { loop: l.loop } : {}), ...(l.hit !== undefined ? { hit: l.hit } : {}), ...(l.shown ? { shown: l.shown } : {}), make: (i: number, side: WuSide) => ofCourt(l, i, side) }]));
 }
 interface Pic { k: string; w: number; h: number; ax: number; ay: number; tip: [number, number] | null; root: [number, number] | null; d: string }
 interface Painted { colours: number[]; pics: Pic[]; sweep: Record<string, number[][]> }
@@ -49,7 +62,7 @@ if (mode === 'paint') {
   const s = Number(a2), side = SIDES[s], colours: number[] = [], at = new Map<number, number>(), pics: Pic[] = [], sweep: Painted['sweep'] = {}, done = new Set<string>(), only = a4 ? a4.split(',') : null, t0 = Date.now();
   for (const n of names) {
     const l = L[n];
-    if ((l.card && s) || (only && !only.includes(n))) continue;
+    if (!seenFrom(l, s) || (only && !only.includes(n))) continue;
     for (let i = 0; i < l.n; i++) {
       const k = keyOf(n, i);
       if (done.has(k)) continue;
@@ -104,7 +117,7 @@ if (mode === 'paint') {
   const partOf = (p: Pic): number => { const k = [p.w, p.h, p.ax, p.ay].join(); let v = partAt.get(k); if (v === undefined) { v = parts.length; partAt.set(k, v); parts.push({ w: p.w / 2, h: p.h / 2, ax: p.ax / 2, ay: p.ay / 2, density: 2 }); } return v; };
   let dots = 0, bytes = 0, most = 0, count = 0;
   for (const pk of [...new Set(names.map((n) => L[n].pack))]) SIDES.forEach((_, s) => {
-    const sd = sides[s], ls = names.filter((n) => L[n].pack === pk && !(L[n].card && s));
+    const sd = sides[s], ls = names.filter((n) => L[n].pack === pk && seenFrom(L[n], s));
     if (!sd || !ls.length) return;
     const ks = [...new Set(ls.flatMap((n) => Array.from({ length: L[n].n }, (_, i) => keyOf(n, i))))], pics = ks.map((k) => { const p = sd.pics.find((q) => q.k === k); if (!p) throw new Error(`${set} ${s}: no picture ${k}`); return p; });
     // (rows, the tallest first)

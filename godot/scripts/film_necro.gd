@@ -4,7 +4,7 @@
 ## `--spots=<n>`: places to choose from; `--kinds=a,b`: who comes. FILM <second> <what> is told on the log.
 ## `--part=family`: she and the five heroes made before her, each alone on an empty stage as the game draws him, a dot a point (tools/necro_new_b_lineup.py sets them side by side, enlarged).
 ## `--part=film`: ALL SHE DOES, one run (tools/necro_new_b_film.sh with MOVIE=1): she comes alone; three foes, three blows, three get up as hers; they strike as she strikes; struck, she points, and they
-## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs.
+## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs. `--part=horde`: all of her dead against a real horde (film_necro_court.gd).
 extends "res://scripts/film_nun.gd"
 
 
@@ -37,7 +37,7 @@ func _still() -> void:
 			var q: Array = _set[i]
 			var d: Dictionary = h.kit.dead[i]
 			var p: Vector2 = h.world + Vector2(float(q[1]) + float(q[2]), float(q[2]) - float(q[1])) * 0.7071
-			d.merge({"x": p.x, "y": p.y, "was": p, "way": Vector2.from_angle(deg_to_rad(float(q[3]))), "stands_so": Vector2.from_angle(deg_to_rad(float(q[3]))), "slot": ["rib", "wall", "lance"].find(q[0]), "still": 9.0, "n": int(q[4]), "t": 1e6, "age": 9.0}, true)
+			d.merge({"x": p.x, "y": p.y, "was": p, "way": Vector2.from_angle(deg_to_rad(float(q[3]))), "stands_so": Vector2.from_angle(deg_to_rad(float(q[3]))), "slot": ["blade", "claws", "spear", "guard"].find(q[0]), "still": 9.0, "n": int(q[4]), "t": 1e6, "age": 9.0}, true)
 
 
 func _snap(name: String) -> void:
@@ -60,6 +60,10 @@ func run(main, hero, d: String) -> void:
 	# (on the choice of heroes, in town, in the bag; before a boss)
 	if main._arg("part") in ["places", "boss", "sums"]:
 		await load("res://scripts/check_necro_new.gd").new().run(main, hero, d)
+		return
+	# (all of her dead against a real horde)
+	if main._arg("part") == "horde" and not get_script().resource_path.ends_with("film_necro_court.gd"):
+		await load("res://scripts/film_necro_court.gd").new().run(main, hero, d)
 		return
 	await start(main, hero, d)
 	if M._arg("side") != "":
@@ -122,7 +126,7 @@ func run(main, hero, d: String) -> void:
 			await _page(true)
 		"moves":
 			await _moves()
-		"film":
+		"film", "horde":
 			await _film()
 		"family":
 			await _family()
@@ -142,7 +146,7 @@ func _page(crowd: bool) -> void:
 	if not h.has("ncgiant"):
 		h.talents.append("ncgiant")
 	# (degrees on the floor: 0 is down to the right in the picture, 45 straight down, 90 down to the left)
-	_set = [["rib", -1.75, 0.35, 5, 1], ["wall", 1.9, 0.65, 0, 1], ["lance", -1.05, -0.85, 45, 1], ["rib", 3.0, -0.75, 45, 5]] if crowd else [["rib", -2.35, 0.4, 45, 1], ["wall", 2.0, 0.85, 0, 1], ["lance", -1.2, -0.95, 45, 1], ["rib", 4.05, -0.95, 45, 5]]
+	_set = [["blade", -1.75, 0.35, 5, 1], ["guard", 1.9, 0.65, 0, 1], ["spear", -1.05, -0.85, 45, 1], ["claws", -3.1, -0.5, 20, 1], ["blade", 3.2, -0.75, 45, 5]] if crowd else [["blade", -2.35, 0.4, 45, 1], ["guard", 2.0, 0.85, 0, 1], ["spear", -1.2, -0.95, 45, 1], ["claws", -3.7, -0.6, 45, 1], ["blade", 4.05, -0.95, 45, 5]]
 	for q in _set:
 		h.kit.dead.append({"id": h.kit.dead.size() + 1, "x": h.world.x, "y": h.world.y, "t": 1e6, "st": "follow", "slot": 0, "age": 9.0, "n": 1})
 	for k in 8:

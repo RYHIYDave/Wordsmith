@@ -7,7 +7,7 @@ extends "res://scripts/heroes/six_look.gd"
 
 func _dead_set():
 	if Sets.NECRO_NEW:
-		return Sets.get_set("necromancer_anew_rib")
+		return Sets.get_set("necromancer_anew_blade")
 	return Sets.get_set("necromancer_anew_small" if kit.h.has("ncmore") else "necromancer_anew_dead")
 
 
@@ -31,8 +31,8 @@ func _turned(S, n: String, way: Vector2, p: Vector2) -> String:
 
 
 ## DESIGNED NEW, WHAT IS HEARD WITH HER PICTURES: her backbone when it lashes (she is struck; her third blow), her fall; the whole wheel as it smacks into her hand; of her dead each with a blow of
-## his own, at most three in a second, the nearest to her first. The number: how long into the sound its blow is.
-const BLOWS := {"rib": ["nc_rib", 0.22], "wall": ["nc_claw", 0.2], "lance": ["nc_spear", 0.13], "giant": ["nc_giant_blow", 0.1]}
+## his own, at most three in a second, the nearest to her first. The numbers: how long into the sound its blow is, how loud.
+const BLOWS := {"blade": ["nc_rib", 0.22, 0.0], "claws": ["nc_claw", 0.2, 0.0], "spear": ["nc_spear", 0.13, 0.0], "guard": ["atkShield", 0.0, -5.0], "giant": ["nc_giant_blow", 0.1, 0.0]}
 var _on_was := ["", 0]
 var _rang: Array = []
 func _aloud() -> void:
@@ -81,7 +81,7 @@ func _blows_aloud(who: Array, lands: float) -> void:
 		if not _may_ring():
 			return
 		var b: Array = BLOWS[q[1]]
-		kit._after(maxf(0.0, lands - float(b[1])) + 0.03 * (_rang.size() - 1), func() -> void: kit.snd(b[0], "", 0.0))
+		kit._after(maxf(0.0, lands - float(b[1])) + 0.03 * (_rang.size() - 1), func() -> void: kit.snd(b[0], "", b[2]))
 
 
 ## As her blow is wound up, so are theirs: each goes for whom it will strike.
@@ -166,7 +166,7 @@ func told(e: Dictionary, fx) -> void:
 		if Sets.NECRO_NEW and str(e["t"]) in ["ncGone", "ncClimb", "ncBurst"]:
 			var whole: bool = e["t"] != "ncClimb" or not kit.dead.any(func(d): return Vector2(d["x"], d["y"]).distance_to(p) < 0.01)
 			if whole and _new_dead != null:
-				_new_dead.comes_apart(p, "burst" if e["t"] == "ncBurst" else "crumble")
+				_new_dead.comes_apart(p, {"ncBurst": "burst", "ncClimb": "climb"}.get(str(e["t"]), "crumble"))
 			if e["t"] == "ncClimb":
 				play(Sets.get_set("necromancer_anew_wheel"), ["bone_long", "bone_rib", "bone_splinter"].pick_random(), kit.h.world, 0, {"up": 60.0})
 			return
@@ -294,7 +294,8 @@ func floor_things() -> void:
 			for d in kit.dead if not Shadows.own_shades else []:
 				var up: float = _new_dead.out_of(d) if _new_dead != null else 1.0
 				var r: float = (0.6 if kit.h.has("ncgiant") and int(d["n"]) >= 2 else 0.33) * 67.8
-				var p: Vector2 = at(_new_dead.seen_at(d) if _new_dead != null else Vector2(d["x"], d["y"]))
+				var on: Vector2 = _new_dead.seen_at(d) if _new_dead != null else Vector2(d["x"], d["y"])
+				var p: Vector2 = at(on, _new_dead.raised(on) if _new_dead != null else 0.0)
 				draw_texture_rect_region(Shadows.sheet(), Rect2(p.x - r, p.y - r * 0.5, r * 2.0, r), Shadows.BLOT, Color(1, 1, 1, Shadows.SHADOW * up))
 		_sweep_laid(self, true)
 

@@ -593,7 +593,7 @@ export function joints(P: Pose, B: Frame): Places {
 export interface CourtPose extends Pose {
   /** His free hands, right and left: how far the fingers are bent into the palm, how far they hang (1) or follow the forearm (0). The Claws: how far they are spread. */
   curl?: readonly [number, number]; hang?: readonly [number, number]; spread?: number;
-  /** The spear: how far up from its butt his right hand is. */
+  /** The spear: how far up from its butt his right hand is. The axe: how far its haft has slid out of his hand. */
   grip?: number;
   /** The ember in his cage, where it is not a last one: how high it burns. */
   fire?: number;
@@ -686,7 +686,7 @@ function theSpear(o: Court, P: CourtPose, t: number): Places {
 function theGuard(o: Court, P: CourtPose, t: number): Places {
   const B = BUILD.guard, F = bones(o, P, t, B, true), h = held(F);
   arm(o, F, 'R', 51, h, 0.5, 55, 0.7, B.arm);
-  axe(o, h.p, h.way, F.arms.x, 17.0, 1.3);
+  axe(o, add(h.p, mul(h.way, P.grip ?? 0)), h.way, F.arms.x, 17.0, 1.3);
   breastplate(o, F.chest, 'whole');
   shoulderPiece(o, F, 'L', 1.06); shoulderPiece(o, F, 'R', 1.06);
   rags(o, F, P.wind, [[-20, 2.8, 14, 7], [158, 3.0, 15, 6]]);
@@ -709,11 +709,11 @@ function theGiant(o: Court, P: CourtPose, t: number): Places {
   rags(o, F, P.wind, [[56, 2.4, 11, 1], [-48, 2.2, 9, 4], [150, 2.6, 11, 3], [205, 2.4, 9, 8]]);
   return F;
 }
-/** The point of what he strikes with, his joints being where `F` says: of sword and spear the point, of the axe the middle of its edge, of the Claws the middle finger of the hand that strikes (his right; `strike2`: his left). */
+/** The point of what he strikes with, his joints being where `F` says: of sword and spear the point, of the axe the middle of its edge (`strike2`: the middle of the shield), of the Claws the middle finger of the hand that strikes (his right; `strike2`: his left). */
 export function tipOf(kind: Kind, F: Places, P: CourtPose, move = 'strike'): V3 {
   const h = held(F, kind === 'giant' ? 1.8 : 2.0), on = (u: number, w = 0): V3 => add(add(h.p, mul(h.way, u)), mul(norm(F.arms.x), w));
   if (kind === 'claws') { const s = move === 'strike2' ? 'L' : 'R', A = F[`fore${s}`], drop = P.hang?.[s === 'R' ? 0 : 1] ?? 0.8, fall = norm(add(mul(A.z, 1 - drop), [0, 0, -1.15 * drop])); return add(add(A.o, mul(A.z, LONG.armFore * BUILD.claws.arm)), mul(fall, 19)); }
-  return kind === 'spear' ? on(SPEAR.long - (P.grip ?? SPEAR.hand)) : kind === 'guard' ? on(17, 9) : on(3 + (kind === 'giant' ? 31 : 29));
+  return kind === 'spear' ? on(SPEAR.long - (P.grip ?? SPEAR.hand)) : kind === 'guard' ? (move === 'strike2' ? add(F.foreL.o, mul(F.foreL.z, LONG.armFore * BUILD.guard.arm + 3)) : on(17 + (P.grip ?? 0), 9)) : on(3 + (kind === 'giant' ? 31 : 29));
 }
 /** The spear: how long, and how far from its butt he holds it as he stands (so that the butt is on the floor). */
 export const SPEAR = { long: 99, hand: 40 } as const;
