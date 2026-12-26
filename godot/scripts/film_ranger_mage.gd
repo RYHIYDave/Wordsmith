@@ -15,7 +15,12 @@ const FOLK := {
 ## (screen dots a tile to the right of the picture and a tile down it)
 const DOTS := Vector2(45.255, 22.627)
 ## What he has in his moves, so far as they hold it: only what makes a blow reach further, nothing that burns, freezes or glows.
-const PLAIN := {"ranger": [["piercing", "swift"], ["vast"], []], "mage": [["vast", "swift"], ["vast"], []]}
+const PLAIN := {"ranger": [["piercing", "swift"], ["vast"], []], "mage": [["vast"], ["vast"], []]}
+## (how near one looks: as they strike, and at a great move)
+const NEAR := 1.55
+const GREAT := 1.4
+## (tiles: he strikes at nobody further off)
+const LETS_COME := 6.0
 var lot := {}
 var zoom := 1.0
 var _late: Array = []
@@ -75,12 +80,12 @@ func _thick() -> Vector2:
 # --- who comes ---
 
 ## From `t` seconds of the film on, one each `gap`: `n` of the small ones and `great` great ones, from `way` on the picture (degrees: 0 the right, 90 below, 180 the left, 270 above),
-## `wide` degrees to either side.
-func _comes(t: float, way: float, wide: float, n: int, gap: float, great := 0) -> void:
+## `wide` degrees to either side; `pace`: how many times their own speed they come at.
+func _comes(t: float, way: float, wide: float, n: int, gap: float, great := 0, pace := 1.1) -> void:
 	for i in n:
-		_late.append({"t": t + i * gap, "way": way + wide * (fposmod(i * 0.618034, 1.0) * 2.0 - 1.0), "great": false})
+		_late.append({"t": t + i * gap, "way": way + wide * (fposmod(i * 0.618034, 1.0) * 2.0 - 1.0), "great": false, "pace": pace})
 	for i in great:
-		_late.append({"t": t + n * gap * (i + 1.0) / (great + 1.0), "way": way + wide * (0.5 if i % 2 == 0 else -0.5), "great": true})
+		_late.append({"t": t + n * gap * (i + 1.0) / (great + 1.0), "way": way + wide * (0.5 if i % 2 == 0 else -0.5), "great": true, "pace": pace})
 	_late.sort_custom(func(a, b): return a["t"] < b["t"])
 
 
@@ -130,7 +135,7 @@ func _pour() -> void:
 		if m == null:
 			print("NOT COME: ", kind)
 			continue
-		m.speed *= 1.1
+		m.speed *= float(q["pace"])
 		# (one blow each, as on a floor he is dressed for; a great one three)
 		m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * (1.9 if q["great"] else 0.5))
 		m.life = m.max_life
@@ -154,7 +159,7 @@ func _pour() -> void:
 
 # --- his hand ---
 
-## On along his way; and where he strikes, at the nearest, one of them for the whole of a blow.
+## On along his way; and where he strikes, at the nearest, one of them for the whole of a blow, and not before it has come well into the picture.
 func _hand(_t := 0.0) -> void:
 	while not _path.is_empty() and h.world.distance_to(_path[0]) < 0.3:
 		_path.pop_front()
@@ -165,7 +170,7 @@ func _hand(_t := 0.0) -> void:
 	if _fires:
 		if not is_instance_valid(_aims) or _aims.dead:
 			_aims = _nearest()
-		if is_instance_valid(_aims) and h.world.distance_to(_aims.world) > 0.1:
+		if is_instance_valid(_aims) and h.world.distance_to(_aims.world) > 0.1 and (h.world.distance_to(_aims.world) < LETS_COME or not h.kit.attack.is_empty()):
 			h.touch_aim = {0: _aims.world, 1: _aims.world}
 			if h.kit.attack.is_empty() and h.kit.windup.is_empty():
 				h._turn((_aims.world - h.world).normalized())
@@ -204,7 +209,10 @@ func _great_move(secs: float, way: Callable, after: float, goes := []) -> void:
 		if t > 0.35:
 			_hand()
 		if h.big.held():
-			h.aim_hold.aim(way.call(t), -1.0, 7.0))
+			h.aim_hold.aim(way.call(t), -1.0, 7.0)
+			# (whoever a great move touches it fells: the small ones at its first touch, a great one after some)
+			for m in _up(8.5):
+				m.life = minf(m.life, m.max_life * (0.05 if m.max_life < h.avg_hit(0, 1.0) else 0.3)))
 	h.aim_hold.let_go()
 	h.auto_dir = Vector2.ZERO
 	print("LET GO at %.1f" % _clock)
@@ -270,6 +278,15 @@ func _look() -> void:
 	M.get_tree().process_frame.disconnect(_still)
 
 
+## (whoever still stands, till nobody does)
+func _the_last(secs: float, to: Vector2) -> void:
+	await _runs(1.0, [to], true)
+	var upto := _clock + secs
+	while not _up().is_empty() and _clock < upto:
+		await _runs(0.3, [to], true)
+	await _play(0.5)
+
+
 func _told(tell: Callable, what_: String) -> void:
 	tell.call("%s (%d stand, %d fell)" % [what_, _up().size(), int(lot["fell"])])
 
@@ -329,16 +346,17 @@ func _fight(tell: Callable) -> void:
 
 ## THE RANGER: arrows on the move, the Volley, the roll, the Power Draw through a file of them; arrows and the Volley to the other side, and the Barrage.
 func _the_ranger(tell: Callable) -> void:
-	_comes(0.0, 4.0, 14.0, 8, 0.16)
-	_comes(2.7, -20.0, 14.0, 12, 0.07)
-	_comes(7.1, 6.0, 5.0, 16, 0.1, 1)
-	_comes(11.6, 180.0, 14.0, 9, 0.13)
-	_comes(13.9, 160.0, 14.0, 12, 0.07)
-	_comes(17.0, 182.0, 18.0, 22, 0.08, 1)
+	_comes(0.0, 4.0, 14.0, 9, 0.15)
+	_comes(1.8, -16.0, 10.0, 6, 0.1)
+	_comes(3.2, -8.0, 12.0, 14, 0.05)
+	_comes(6.3, 5.0, 5.0, 18, 0.07, 1, 1.25)
+	_comes(11.0, 180.0, 14.0, 10, 0.12)
+	_comes(13.5, 170.0, 12.0, 15, 0.05)
+	_comes(16.4, 182.0, 18.0, 24, 0.06, 1, 1.25)
 	_told(tell, "begin: he comes in")
 	_haste = 0.55
 	await _runs(1.1, [_pt(0.0, 0.4)])
-	zoom = 1.35
+	zoom = NEAR
 	_haste = 1.0
 	await _runs(0.4, [_pt(0.0, 0.4)])
 	_told(tell, "arrows on the move")
@@ -349,12 +367,12 @@ func _the_ranger(tell: Callable) -> void:
 	_told(tell, "the roll")
 	await _rolls_to(-5.0, 1.0)
 	_told(tell, "arrows")
-	await _runs(1.5, [_pt(-5.4, -0.6)], true)
+	await _runs(1.4, [_pt(-5.4, -0.6)], true)
 	_told(tell, "the Power Draw")
-	zoom = 1.2
+	zoom = GREAT
 	await _great_move(2.6, _to_thick, 1.0)
 	_told(tell, "arrows at the rest")
-	zoom = 1.35
+	zoom = NEAR
 	await _runs(1.8, [_pt(-2.6, 0.6), _pt(0.0, 0.8)], true)
 	_told(tell, "to the other side")
 	await _runs(2.0, [_pt(1.8, 0.4), _pt(2.8, -0.6)], true)
@@ -362,17 +380,17 @@ func _the_ranger(tell: Callable) -> void:
 	await _holds(0.45)
 	_told(tell, "the roll")
 	await _rolls_to(5.6, 0.6)
-	await _runs(1.2, [_pt(5.8, -0.4)], true)
+	await _runs(1.0, [_pt(5.8, -0.4)], true)
 	# (his other great move, of his tree)
 	h.talents = ["bigbarrage"]
 	h.talents_changed()
 	h.arm()
 	_told(tell, "the Barrage")
-	zoom = 1.2
-	await _great_move(2.5, func(t: float) -> Vector2: return _way(180.0 + 14.0 * sin(t * 2.6)), 0.7)
+	zoom = GREAT
+	await _great_move(2.8, func(t: float) -> Vector2: return _way(180.0 + 14.0 * sin(t * 2.6)), 0.7)
 	_told(tell, "the last of them")
-	zoom = 1.5
-	await _runs(1.8, [_pt(4.0, 0.4)], true)
+	zoom = 1.7
+	await _the_last(4.0, _pt(4.0, 0.4))
 	_told(tell, "quiet")
 	zoom = 2.0
 	h._turn(DOWN)
@@ -381,16 +399,17 @@ func _the_ranger(tell: Callable) -> void:
 
 ## THE MAGE: her three waves, the orb, the roll, the Beam across a curve of them; waves and the orb to the other side, and the Beam again as she walks.
 func _the_mage(tell: Callable) -> void:
-	_comes(0.0, 4.0, 16.0, 9, 0.14)
-	_comes(2.8, -22.0, 16.0, 14, 0.07)
-	_comes(6.9, 4.0, 24.0, 20, 0.07, 1)
-	_comes(11.8, 180.0, 16.0, 10, 0.12)
-	_comes(14.2, 160.0, 14.0, 14, 0.07)
-	_comes(17.4, 182.0, 24.0, 24, 0.07, 1)
+	_comes(0.0, 4.0, 16.0, 10, 0.13)
+	_comes(1.8, -16.0, 10.0, 8, 0.1)
+	_comes(3.2, -6.0, 12.0, 16, 0.05)
+	_comes(6.0, 4.0, 22.0, 22, 0.05, 1, 1.3)
+	_comes(11.0, 180.0, 16.0, 11, 0.12)
+	_comes(13.6, 172.0, 12.0, 16, 0.05)
+	_comes(16.2, 182.0, 22.0, 24, 0.05, 1, 1.3)
 	_told(tell, "begin: she comes in")
 	_haste = 0.55
 	await _runs(1.1, [_pt(0.0, 0.4)])
-	zoom = 1.35
+	zoom = NEAR
 	_haste = 1.0
 	await _runs(0.6, [_pt(0.0, 0.4)])
 	_told(tell, "her waves")
@@ -403,10 +422,10 @@ func _the_mage(tell: Callable) -> void:
 	_told(tell, "waves")
 	await _runs(1.4, [_pt(-5.0, -0.6)], true)
 	_told(tell, "the Beam")
-	zoom = 1.2
-	await _great_move(3.0, func(t: float) -> Vector2: return _way(4.0 + 26.0 * sin(t * 2.1)), 0.7)
+	zoom = GREAT
+	await _great_move(3.2, func(t: float) -> Vector2: return _way(4.0 + 24.0 * sin(t * 2.1)), 0.7)
 	_told(tell, "waves at the rest")
-	zoom = 1.35
+	zoom = NEAR
 	await _runs(1.8, [_pt(-2.4, 0.6), _pt(0.0, 0.8)], true)
 	_told(tell, "to the other side")
 	await _runs(2.0, [_pt(1.8, 0.4), _pt(2.6, -0.4)], true)
@@ -416,11 +435,11 @@ func _the_mage(tell: Callable) -> void:
 	await _rolls_to(5.4, 0.6)
 	await _runs(0.9, [_pt(5.6, -0.4)], true)
 	_told(tell, "the Beam, walking")
-	zoom = 1.2
-	await _great_move(3.0, func(t: float) -> Vector2: return _way(180.0 - 24.0 * sin(t * 2.1)), 0.7, [_pt(4.6, 0.6), _pt(3.6, -0.6)])
+	zoom = GREAT
+	await _great_move(3.2, func(t: float) -> Vector2: return _way(180.0 - 22.0 * sin(t * 2.1)), 0.7, [_pt(4.6, 0.6), _pt(3.6, -0.6)])
 	_told(tell, "the last of them")
-	zoom = 1.5
-	await _runs(1.8, [_pt(3.0, 0.4)], true)
+	zoom = 1.7
+	await _the_last(4.0, _pt(3.0, 0.4))
 	_told(tell, "quiet")
 	zoom = 2.0
 	h._turn(DOWN)
