@@ -733,3 +733,25 @@ Two fights that had passed every check came back within an hour. The pair: "Hone
 15. NO MODERN HARDWARE: no missiles, tubes, bulbs, screws with slots.
 
 GOOD SIGNS, as examples of section 44: grass that goes over like a wave; flags that leap ahead of him, flags that bow aside; gold in wet ink; rain that stands still; a crown's own shade that sinks; boards that bend up; window light that swings across; joints that pop like stitches.
+
+## 48. What came back in the night of 26 December
+
+- THE OWNER'S YES STANDS ABOVE EVERY RULE OF THIS PAGE. If a rule here, or an order of mine, would change a picture he has said yes to, leave the
+  picture as it is and tell me. (The portal's carved signs were made into filled shapes because some could be read as letters; near, they looked
+  like blots of ink. They went back.)
+- MIST, SAND, SMOKE OVER A FLOOR need three steps: the floor, one or two steps paler the mist, black in front of it the figure. Mist as dark as the
+  floor it lies on is a ledge of rock. It never lies still: its rim rolls slowly. Its foot thins out in broken strips, no dark line under it.
+- A CRACK is a dark slit with one lit edge, broad where the blow fell, thinner and thinner as it runs, forking at sharp angles, flat in the floor's
+  perspective, a few splinters at its start. An even light line is bent wire; a line that comes round to itself is a lasso.
+- WHAT IS HEAVY LEAVES ITS TRAIL ON THE FLOOR, not in the air. Ribbons behind a flying marble head make it a shuttlecock. Heavy comes in bounces, each
+  lower, each with its own mark on the ground, and turns over so that one sees every side of it.
+- THROWN INK, WATER, OIL: broad and wet where it leaves, combed, torn into threads and drops at its old end, on a true round curve. A band of one
+  breadth with corners, or with a line round it, is a hose.
+- CLAWS: four broad cuts close together, curved, thick in the middle, and what they cut flies. Thin parallel lines are a comb.
+- WHO LIES THERE lies with his head in sight, breathing. A dark body whose head is hidden is a rug.
+- ONE FIGHT, ONE WAVE: the front of a shout, the ring of a blow, the wave of the last note are the same wave drawn once and well, in pieces and sizes.
+- SMALL PALE THINGS STREWN ABOUT (bones, sticks) are aeroplanes, crosses and letters at the phone's size. Few, large, half buried, at the rim.
+- ONE FLAT COLOUR IS NO GROUND. Three calm tones in large shapes, a lighter rim where the light falls in; and what the boss does leaves its marks in it.
+- WHAT BREAKS breaks into few, large pieces one can count and name: half a face, a crown, a hand. Crumbs in a heap are sugar.
+- AN ORDER THAT TURNS UP A SECOND FAULT BEHIND THE FIRST: mend it everywhere, as the "nobody stuck" work did (docs/audit/2026-12-26/nobody-stuck/):
+  one patient on one bed was the owner's note; the crowds of every floor had it.
