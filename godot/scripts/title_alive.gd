@@ -31,7 +31,7 @@ const FULL := Light.FULL
 const SOUND := {"go": 0.0, "roll": 0.12, "open": 0.52, "clack": 0.60, "lock": 0.735}
 
 const INK := "shader_type canvas_item;
-render_mode unshaded;
+render_mode unshaded;" + Light.SHAPES + "
 uniform sampler2D ink : filter_nearest;
 uniform vec3 shaft[4];
 uniform float flare = 0.0;
@@ -58,17 +58,17 @@ void fragment() {
 	c.rgb = mix(c.rgb, vec3(0.996, 0.988, 0.890), floor(clamp(flare * bare, 0.0, 1.0) * 9.0 + 0.01) / 9.0);
 	if (dark > 0.0 && c.a > 0.5) {
 		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
-		vec3 d = l > 0.72 ? vec3(0.408, 0.224, 0.173) : l > 0.50 ? vec3(0.314, 0.165, 0.153) : l > 0.28 ? vec3(0.224, 0.110, 0.129) : vec3(0.129, 0.059, 0.090);
+		vec3 d = against(l);
 		// (their inner sides, that stand to it, are lit; not the rope)
 		if (l > 0.70 && c.r - c.b > 0.16 && length(hub - at) < 116.0 && (at.x > 403.0 || abs(at.y - 193.0) > 15.0)) { d = vec3(0.925, 0.714, 0.290); }
 		ivec2 to = ivec2(round(normalize(hub - floor(at) - 0.5) * 1.6));
-		if (texelFetch(TEXTURE, clamp(ivec2(UV / TEXTURE_PIXEL_SIZE) + to, ivec2(0), textureSize(TEXTURE, 0) - 1), 0).r == 0.0) { d = vec3(0.996, 0.941, 0.722); }
+		if (texelFetch(TEXTURE, clamp(ivec2(UV / TEXTURE_PIXEL_SIZE) + to, ivec2(0), textureSize(TEXTURE, 0) - 1), 0).r == 0.0) { d = EDGE; }
 		c.rgb = mix(c.rgb, d, dark);
 	}
 	COLOR = c;
 }"
 const PLATE := "shader_type canvas_item;
-render_mode unshaded;
+render_mode unshaded;" + Light.SHAPES + "
 // (how much of each dot's light is the fire's, the word light's, the place's: more or less of it as they burn)
 uniform sampler2D light : filter_linear;
 uniform float fire = 0.0;
@@ -76,6 +76,7 @@ uniform float place = 0.0;
 uniform float burning = 0.0;
 uniform float burn[9];
 uniform vec2 rune[9];
+uniform float dark = 0.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
@@ -92,6 +93,10 @@ void fragment() {
 	c.rgb = mix(c.rgb, vec3(1.0, 0.98, 0.84), clamp((day - 0.3) * 0.26, 0.0, 0.8));
 	// (on the wall behind a rune that burns up: its light, in flat steps)
 	c.rgb += c.rgb * vec3(0.10, 0.75, 0.70) * lit + vec3(0.0, 0.030, 0.040) * lit;
+	if (dark > 0.0 && beam(floor(at) + 0.5)) {
+		float own = dot(texture(TEXTURE, UV).rgb, vec3(0.3, 0.55, 0.15));
+		c.rgb = mix(c.rgb, own > 0.52 ? EDGE : against(own * 1.6), dark);
+	}
 	COLOR = c;
 }"
 const NAME := "shader_type canvas_item;
@@ -780,7 +785,7 @@ func _place_lights(t: float) -> void:
 		_n[k].material.set_shader_parameter("shaft", s)
 	for k in ["far", "he", "eyes", "trunk", "hand", "near"]:
 		_n[k].material.set_shader_parameter("flare", flare * 0.62)
-	for k in ["turn", "dust", "name", "man"]:
+	for k in ["plate", "turn", "dust", "name", "man"]:
 		_n[k].material.set_shader_parameter("dark", dark)
 	for k in ["mid", "front"]:
 		_n[k].modulate = Color.WHITE.lerp(Color(0.36, 0.22, 0.24), dark)
