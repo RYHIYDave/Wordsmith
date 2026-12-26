@@ -3,7 +3,7 @@
 # Her baked pictures have to be there and taken in first: npx tsx tools/heroes6_raven_bake.ts all <dir>; godot --headless --path godot --import
 W=$1; P=$2; OUT=$(realpath -m "$3"); shift 3; HERE=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$OUT"
 case $W in
-  prison) ST="--floor=floor2 --laying=floor2v3 --spot=${SPOT:-23.4,72.5} --kinds=${KINDS:-skeleton,archer}";;
+  prison) ST="--floor=floor2 --laying=floor2v3 --way=128 --spot=${SPOT:-23.4,72.5} --kinds=${KINDS:-skeleton,archer}";;
   corn) ST="--floor=floor13 --spot=${SPOT:-48.5,94.5} --guests=floor2v3 --kinds=${KINDS:-skeleton,archer}";;
   gallery) ST="--floor=floor18 --spot=${SPOT:-136.5,46.5} --guests=floor2v3 --kinds=${KINDS:-skeleton,archer}";;
 esac

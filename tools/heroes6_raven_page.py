@@ -2,7 +2,8 @@
 """THE NECROMANCER PAINTED LIKE THE REST: her stills laid out, everything read back from what is baked for the game (godot/assets/heroes/necromancer_raven*, the others' own files)
 and from pictures out of the running game (tools/raven_stills.sh).
   python3 tools/heroes6_raven_page.py <out dir> sides|row|shapes|face|dead            from the baked files
-  python3 tools/heroes6_raven_page.py <out dir> game <name> <dir of a floor's pictures> <picture:what is said of it>...
+  python3 tools/heroes6_raven_page.py <out dir> game <name> <dir of a floor's pictures> <picture:what is said of it@where its middle is>...
+  python3 tools/heroes6_raven_page.py <out dir> crowd <name> <picture file:what is said of it>...
 The heroes' sheets may be one byte a dot, a place in the list of colours of the same file (`inks`; hers for none to five of her dead `inks_by_dead`)."""
 import json, os, sys
 import numpy as np
@@ -72,7 +73,7 @@ def others():
 
 def sides(out):
     b = raven(); W, HH, K = 100, 118, 5; can = ground(W * 4, HH * 2, MID)
-    for i, (s, dx) in enumerate([('toward', 0), ('frontL', 6), ('sideL', 10), ('backL', 8), ('away', 0), ('back', -8), ('side', -10), ('front', -6)]):
+    for i, (s, dx) in enumerate([('toward', 0), ('frontL', 6), ('sideL', 12), ('backL', 10), ('away', 0), ('back', -10), ('side', -12), ('front', -6)]):
         a, ax, ay = b.frame(s, 'stand', 0, 3); paste(can, a, i % 4 * W + W // 2 + dx - ax, i // 4 * HH + HH - 14 - ay)
     saved(big(can, K), out, 'a_from_eight_sides.png')
 
@@ -103,22 +104,19 @@ def face(out):
 
 NAMES = [('guard', 'The guard'), ('lady', 'The lady-in-waiting'), ('cook', 'The cook'), ('jester', 'The jester'), ('digger', 'The gravedigger'), ('champion', 'Her old champion')]
 def dead(out):
-    W, HH, K = 104, 92, 5; can = ground(W * 3, HH * 2, MID)
+    W, HH, K = 104, 84, 5; can = ground(W * 3, HH * 2, MID)
     for i, (w, _) in enumerate(NAMES):
-        a, ax, ay = raven(w).frame('frontL' if w != 'champion' else 'front', 'giant_stand' if w == 'champion' else 'dead_stand', 0); paste(can, a, i % 3 * W + W // 2 + (-4 if w == 'champion' else 0) - ax, i // 3 * HH + HH - 14 - ay)
+        big_ = w == 'champion'; a, ax, ay = raven(w).frame('front' if big_ else 'frontL', 'giant_stand' if big_ else 'dead_stand', 0); paste(can, a, i % 3 * W + W // 2 + (-8 if big_ else 4) - ax, i // 3 * HH + HH - (18 if big_ else 15) - ay)
     top = big(can, K); d = ImageDraw.Draw(top)
-    for i, (_, n) in enumerate(NAMES): d.text((i % 3 * W * K + W * K // 2, i // 3 * HH * K + HH * K - 24), n, font=font(26), fill=(250, 240, 220), anchor='mm')
-    w2 = 104 * 3 * 5 // 2; can = ground(w2, 92, DARK); x = 40
-    for w, _ in NAMES:
-        for s in ('front', 'back') if w != 'champion' else ('frontL', 'back'):
-            a, ax, ay = raven(w).frame(s, 'giant_stand' if w == 'champion' else 'dead_stand', 0); g = 58 if w != 'champion' else 92; paste(can, a, x + (0 if w != 'champion' else 18) - ax, 80 - ay); x += g
-    can2 = ground(w2, 92, PALE); x = 40
-    a, ax, ay = raven().frame('front', 'stand', 0, 5); paste(can2, a, 60 - ax, 80 - ay); x = 130
-    for w, _ in NAMES:
-        big_ = w == 'champion'; L = [('front', 'giant_run', 8), ('side', 'giant_strike', 8)] if big_ else [('front', 'dead_run', 3), ('side', 'dead_strike', 8)]
-        for s, l, i in L[:2] if big_ else L[(0 if NAMES[0][0] != w and w != 'cook' and w != 'digger' else 1):][:1]:
-            a, ax, ay = raven(w).frame(s, l, i); paste(can2, a, x + (14 if big_ else 0) - ax, 80 - ay); x += 118 if big_ else 84
-    saved(stacked([top, big(can, 2), big(can2, 2)]), out, 'd_her_dead.png')
+    for i, (_, n) in enumerate(NAMES): d.text((i % 3 * W * K + W * K // 2, i // 3 * HH * K + HH * K - 22), n, font=font(28), fill=(250, 240, 220), anchor='mm', stroke_width=3, stroke_fill=(30, 26, 40))
+    w3, rows = W * 3 * K // 3, []
+    for bg, him, L in [(DARK, ('back', 'stand', 0), [('back', None, 0)] * 6), (PALE, ('front', 'tap1', 8), [('front', 'dead_strike', 8)] * 5 + [('frontL', 'giant_strike', 8)]),
+                       (MID, ('toward', 'run', 4), [('toward', 'dead_run', 3), ('toward', 'dead_run', 8), ('toward', 'dead_run', 0), ('toward', 'dead_run', 11), ('toward', 'dead_run', 5), ('toward', 'giant_run', 6)])]:
+        can = ground(w3, 100, bg); a, ax, ay = raven().frame(*him, 5); paste(can, a, 48 - ax, 86 - ay); x = 118
+        for (w, _), (s, l, i) in zip(NAMES, L):
+            big_ = w == 'champion'; a, ax, ay = raven(w).frame(s, l or ('giant_stand' if big_ else 'dead_stand'), i); paste(can, a, x + (34 if big_ else 0) - ax, 86 - ay); x += 61
+        rows.append(big(can, 3))
+    saved(stacked([top] + rows), out, 'd_her_dead.png')
 
 
 def game(out, name, src, *what):
@@ -136,6 +134,15 @@ def game(out, name, src, *what):
     saved(stacked(ims, gap=0), out, name)
 
 
+def crowd(out, name, *what):
+    """Pictures whole, as the phone shows them, and the middle of the first under it, three times enlarged: <file:what is said of it>..."""
+    ims = []
+    for i, w in enumerate(what):
+        f, t = w.split(':', 1); im = Image.open(f).convert('RGB'); whole = im.copy(); d = ImageDraw.Draw(whole); d.text((12, im.height - 14), t, font=font(20), fill=(255, 244, 214), anchor='ls', stroke_width=3, stroke_fill=(16, 12, 24)); ims.append(whole)
+        if i == 0: w3, h3 = im.width // 3, 230; ims.append(im.crop((640 - w3 // 2, 168, 640 - w3 // 2 + w3, 168 + h3)).resize((w3 * 3, h3 * 3), 0))
+    saved(stacked(ims), out, name)
+
+
 if __name__ == '__main__':
     out, what, *more = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    {'sides': sides, 'row': row, 'shapes': lambda o: row(o, True), 'face': face, 'dead': dead, 'game': game}[what](out, *more)
+    {'sides': sides, 'row': row, 'shapes': lambda o: row(o, True), 'face': face, 'dead': dead, 'game': game, 'crowd': crowd}[what](out, *more)

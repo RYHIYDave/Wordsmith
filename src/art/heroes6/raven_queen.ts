@@ -389,12 +389,12 @@ function mantle(b: Solid7, m: RStuffs, h: RBones, p: RPose, lit: V3): void {
  * HER HEAD, DRAWN BY HAND, dot by dot, once for each of her eight sides, in the light that falls from the picture's upper left: black hair drawn back from a point over
  * the brow, one white lock from over her left eye down beside that cheek into the braid; a narrow black mask cut like a wing, the left brow raised over it; the eyes; a
  * sharp nose, dark lips, a small chin. K k h H the hair from its darkest on, W w the white lock, M the mask, E e her eyes, A to D her skin from the light into the
- * shade, F the shade under the jaw, L l her lips. Row 7 is the eyes', column 8 the middle of her head.
+ * shade, F the shade under the jaw, L l her lips. Rows 7 to 9 are the mask, 8 her eyes in it, column 8 the middle of her head.
  */
 const HEADS: Record<WuSide, readonly string[]> = {
   front: [
     '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHHhhkKkkkK..', '.KhHHhhkkkKWkkK.', 'KhHhhkkKKKKKWkK.', 'KhhhkkKBAAKKwKK.',
-    'KhhkkKBAABBBBBK.', 'KhkkMMMMABMMMMMK', 'KhkkMMeEMMMEeMK.', 'KhkkKMMMMAMMMMK.', 'KkkkKBBMMAAMCK..', '.KkkKCBBAAAAAK..',
+    'KhhkkKMBAABBBMMK', 'KhkkKMMMMMMMMMMK', 'KhkkKMEEMMMEEMK.', 'KhkkKMMMMMMMMMK.', 'KkkkKBBBMMBBBK..', '.KkkKCBBAAAAAK..',
     '.KkkkKCBAAADK...', '.KkkkKCBBBCDK...', '..KkkKDCBLLLK...', '..KkkkKDCAlK....', '...KKKKKCBBK....', '.......KKKK.....',
   ],
   back: [
@@ -404,17 +404,17 @@ const HEADS: Record<WuSide, readonly string[]> = {
   ],
   toward: [
     '.....KKKKKK.....', '...KKhhhkkkKK...', '..KhHHhkKwWkkK..', '.KhHhkKKKKWWkkK.', 'KhHhkKBAKKKKWkkK', 'KhhkKBAAKKBKwkkK',
-    'KhkMMBAABBBMMkkK', 'KhkMeEMMMMEeMwkK', 'KhkKMMMMMMMMKWkK', 'KkkKBBMMMBCDKwkK', '.KkKBAAMBCCDKWK.', '.KkKCBAABCDKkwK.',
+    'KhkMBAABBBBMMkkK', 'KhkMMMMMMMMMMwkK', 'KhkMEEMMMMEEMWkK', 'KkkKMMMMMMMMKwkK', '.KkKBBBMMBCCKWK.', '.KkKCBAABCDKkwK.',
     '.KkkKBADBCDKkWK.', '.KkkKCLLLDKKkwK.', '..KkkKCllDK.KWK.', '..KKKKKBCK..KK..', '......KKK.......',
   ],
   frontL: [
     '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHhhhKkkkkK..', '.KhHhhKwWkkkkkK.', '.KhKKKKKKWwkkkkK', '.KKKAABKKKWkkkkK',
-    '.KBBBABBBCKwkkkK', 'KMMMMMABMMMMWkkK', '.KeEMMMMEeMMwkkK', '.KMMMMAMMMMKWkkK', '..KCMAAMMBCKwkkK', '..KAAAAABBCKWkK.',
+    '.KMBABBBBMMwkkkK', 'KMMMMMMMMMMMWkkK', '.MEEMMMEEMMKwkkK', '.KMMMMMMMMCKWkkK', '..KBMMABBBCKwkkK', '..KAAAAABBCKWkK.',
     '...KDAAABCDKwkK.', '...KDBBBCDKkWkK.', '...KLLLBCDKkwK..', '....KlABDKkkWK..', '....KBBCKKKKK...', '.....KKKK.......',
   ],
   sideL: [
     '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHhhhhhkkK..', '.KhkwWhhhhhhkkK.', '.KKKKKwWhhhhhkkK', '.KAABBKkwWhhhkkK',
-    '.KAABBCKkkWwhhkK', 'KMMMMMMKkkwWhhkK', 'KMEeMMMKkkkWhkkK', '.KMMMMMKkkkwhkkK', 'KAAMMBBCKkkWkkkK', 'KAABBBBCKkkwkkK.',
+    '.KAABBMMkkWwhhkK', 'KMMMMMMMkkwWhhkK', 'KMEEMMMKkkkWhkkK', '.KMMMMBCKkkwhkkK', 'KAAMBBBCKkkWkkkK', 'KAABBBBCKkkwkkK.',
     '.KCBBBCDKkkWkkK.', '..KBBBCDKkkwkkK.', '.KLLBCDFKkWkkK..', '.KlBCDFKKkwkkK..', '..KCDFKKkWkKK...', '...KKK.KKKK.....',
   ],
   backL: [
@@ -429,7 +429,7 @@ const HEADS: Record<WuSide, readonly string[]> = {
   ],
   side: [
     '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHHhhkkkkK..', '.KhHHhhkkkkkkkK.', 'KhHhhhkkkkKKKKK.', 'KhhhhkkkkKBBAAK.',
-    'KhhhkkkkKCBBAAK.', 'KhhkkkkkKMMMMMMK', 'KhkkkkkkKMMMeEMK', 'KhkkkkkkKMMMMMK.', 'KkkkkkkKCBBMMAAK', '.KkkkkkKCBBBBAAK',
+    'KhhhkkkkMMBBAAK.', 'KhhkkkkkMMMMMMMK', 'KhkkkkkkKMMMEEMK', 'KhkkkkkKCBMMMMK.', 'KkkkkkkKCBBBMAAK', '.KkkkkkKCBBBBAAK',
     '.KkkkkkKDCBBBCK.', '.KkkkkkKDCBBBK..', '..KkkkkKFDCBLLK.', '..KkkkkKKFDCBlK.', '...KKkkKKKFDCK..', '.....KKKK.KKK...',
   ],
 };

@@ -84,7 +84,7 @@ func _part_moves() -> void:
 	h._turn(way)
 	await _play(0.5)
 	# THE SECOND REAP, into three who stand before her
-	_send([[4.8, -14.0, 1.75], [4.8, 16.0, 1.75], [5.6, 0.0, 1.9]], 6.0, 1e6)
+	_send([[4.8, -20.0, 2.15], [4.8, 20.0, 2.15], [5.6, 0.0, 2.3]], 6.0, 1e6)
 	await _play(1.0)
 	_no_habit()
 	_name = "2_reap"
