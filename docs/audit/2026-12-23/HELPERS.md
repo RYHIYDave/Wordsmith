@@ -68,6 +68,8 @@ Running it:
 - A weapon is held as one really holds it, seen from every side. It hangs or rests low and ready; nobody drags it; it stays in the hand and does not pop from one hand to the other. Natural everyday stand: no crossed arms, no waggling, no high knees.
 - A face is a brow line, two eyes of one dark and one light dot, a nose with its shadow, a mouth, a jaw. Eight times enlarged beside a finished hero's. What must be read is at least eight dots large; a count goes over the head.
 - What swings leaves its own path: the trail is the sheet the blade itself sweeps, made of what the thing is (flame, frost, sparks), never a ready-made crescent, never two smooth coloured bands (a rainbow).
+- THE ROLL (his words, 26 Dec: “Roll is pretty short and I don’t want rolling to be faster than. Running.  Talents can change roll into something else I.e. rocket jump for the tinkerer or shadow step for the warlock but
+  it’s always roll to start with”): a swipe is the same short plain roll for every hero, no wait, never faster than running; a talent turns it into something bigger with a wait of its own, and while that is not back he just rolls.
 - In a hero's film one sees each RULE of the move without words. Every new hero is also tried in a real horde of several kinds. A film shows him moving all the time, foes from several sides, struck foes fly.
 
 ## 5. Monsters
@@ -85,6 +87,8 @@ Running it:
 - BONES: the measure are the game's own small skeletons (godot/assets/dead/dead_skeleton_0 to 2, dead_archer_0): thin bones with knobs, gaps one looks through, a round skull with shaded sockets and a hanging jaw,
   brittle crouching stands, five or six tones, no dark seam. Large calm planes are for cloth and faces, not for bones. (Sent back: a square head with cut-out angry eyes and white squares for teeth = a pumpkin lantern.)
 - WHAT FIGHTS FOR A HERO is never painted worse than the enemy's thing of the same kind: lay the two side by side at one scale before you push.
+- WHO STANDS GUARD STANDS TALL: back straight, shoulders broader than hips, feet a hip's width apart, weight on one leg; no crouch, no pressed-together legs (a mannequin), no arm stretched out like a pointer. His weapon is at
+  first sight another stuff than he is: steel in a bone hand, never a rib. Nothing looks stuck on him: a garment hangs from both shoulders and is the same garment from behind; a cloth round a skeleton's hips is no closed tube (shorts).
 
 ## 6. A boss's look [9 to 13, 20, 30, 43]
 
@@ -188,6 +192,11 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | a flat grey oval, hard edge, as shade | standing on a plate | | hair from behind in one straight block | a brick |
 | a pale smooth block behind a head | a paper hat, a knife | | ten fallen ones in one pose, one way | stamps |
 | round puffs, lit crown, dark foot, in green | shrubs, a salad | | dark flat forms with a bright rim, meant as gas | lily pads |
+| light tiles with marbled bands in them | a rug | | mist with flat steps and a dark underside | slate, a ledge |
+| a cloth closed round a skeleton's hips | swimming trunks | | a crack that runs up from an eye | an angry cartoon eyebrow |
+| scales or plates on one shoulder only | a pack stuck on | | a rib as a sword in a bone hand | one more bone |
+| a great wave with even upright stripes | a pleated curtain | | a bell or a ball hung before a head | a bell with legs |
+| a dashed yellow ring on the floor | a game board (no drawn rings) | | a helmet drawn up to a point | an onion |
 | short fat ribbons of wind | feathers | | a face or an anchor drawn into sand by thin lines | a stamp (let its own shade lie there) |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin

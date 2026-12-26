@@ -15,14 +15,14 @@ Written 26 December 2026 in the small hours by the main chat, in place of the ol
 
 ## 2. What is live
 
-- `main` = the commit that carries this page: the update of 26 December, sent out in the morning at his word (“Send it now”). The one before it:
+- `main` = `b846db545`, the update of 26 December, sent out in the morning at his word (“Send it now”): iPhone 1.0 (85), Android 1.0.29, Windows 1.0.119. The one before it:
   `99c8508ae` (25 December, 17:00 Eastern): iPhone 1.0 (84), Android 1.0.28, Windows 1.0.118. The Android .aab is uploaded to Google by hand.
 - Everything new is in it but OFF. **THE TEST PAGE:** in play PAUSE, five taps on the word Paused within three seconds, NEW THINGS: rows to switch on, START WITH
   THESE, then close the game and open it again. It plays on heroes of its own (`user://test/`); the real ones are safe. It also shows frames a second and memory.
 - One update a day, 17:00 Eastern, after his yes, or when he says so.
 
 ### How a release is made
-1. The joining branch (today `feat/join-26-dec`) brings the finished branches together, all switches off, and reports THE TREE TO RELEASE.
+1. The joining branch (`feat/join-26-dec`, it goes on for the next update) brings the finished branches together, all switches off, and reports THE TREE TO RELEASE.
 2. One commit on top of `main` with that tree, WITHOUT docs and films, with main's `.github/ios_build.txt` one higher (`git commit-tree`).
 3. After his yes: fast-forward `main`, then `ios.yml` with `upload=true` and `android.yml` by dispatch; Windows builds itself on the push.
 4. Read the versions out of the job logs before telling him. A cancelled iPhone run (no Mac free) is run again.
@@ -34,11 +34,15 @@ Written 26 December 2026 in the small hours by the main chat, in place of the ol
   a harder boss. LEVEL N is one trip of five to eight minutes. The sixteen ordinary floors are dealt like cards (no repeat before all are seen); every fifth level a big
   boss: 5 Fleshmancer, 10 Drowned Eye, 15 Censor, 20 Moth, 25 the Warped Wordsmith, then round again. HOME IS ALWAYS THE FIRST TOWN: his decision of
   26 December, “I think we’ll stay in the first town.”: the camp in the city and the Rim are kept for later. (The
-  update of the 26th still moves at levels 11 and 21; the next one does not.) ONE LEVEL, ONE BOSS, no minibosses, no quests; what a quest gave drops from that level's boss the first time. From level 6 on a boss whose level has no
+  update of the 26th still moves at levels 11 and 21; the next one does not: feat/portal-run f8176feec. The Rim's door, three words burned into a level past 20, has no place now: to be asked.) ONE LEVEL, ONE BOSS, no minibosses, no quests; what a quest gave drops from that level's boss the first time. From level 6 on a boss whose level has no
   stronghold leaves 3 runedust, so that there is as much to meld with as before. Floors 16 to 20 and the Rim borrow songs until his own are made (`music.gd` LENT).
 - **ONE LIFE:** a hero who falls is gone, but once a level he stands up again with half his life. No other modes. 10% harder a level past 20.
 - **EVERY HERO BEGINS IN TOWN** with the wordsmith's talk. The town's lines are the owner's own picks (`godot/assets/story/town_talk.json`): full sentences, deadpan.
 - **SWIPE is a plain roll for everybody, SWIPE AND HOLD the hero's one big move.** Twelve heroes; Warrior, Ranger and Mage free, the others bought.
+- **THE ROLL IS SHORT, HAS NO WAIT AND IS NEVER FASTER THAN RUNNING** (26 December). A talent turns it into something bigger with a wait of its own (Rocket Jump, Shadow Step, Warp …); while that is not back he
+  just rolls. The 27 cards, word for word his yes: `docs/audit/2026-12-26/briefs/the_roll.md` on `claude/happy-shannon-jfjx0w`; being built on `feat/free-roll`. (The update of the 26th still has the old roll that waits 1.5 s.)
+- **NO BLACK OUTLINES** round anything, nor round its parts (26 December: “Nothing should have those black cartoony outlines.”). Counted with `docs/audit/2026-12-26/tools/outlines.py`; the old small figures that still have
+  them are being painted over (art/outlines-out).
 - **A new level has six kinds of monsters:** four new, two from the game; three small, two medium, one large; the small ones come as a crowd.
 - **A boss fight takes about a minute** (the four big ones and the last one up to two) and is tried twice, up close and with a ranged hero.
 - **No red fields on the ground in the new boss fights:** the sign is something that happens in the room. (Monsters keep theirs.)
@@ -53,10 +57,10 @@ Written 26 December 2026 in the small hours by the main chat, in place of the ol
 | 2 | Headsman | his yes | 3b8dd81d7, yard 879c1638f | `headsman` |
 | 3 | Stoker (the measure of all) | his yes | e2b84b4be | `stoker` |
 | 4 | Bone monster (Amalgamation) | his yes | 9a0230fbb | `amalgam` |
-| 5 | FLESHMANCER, big | acts one and two his yes; the act of the heart is out, a new last act is being made: one great arm, spells out of his staff | art/flesh-one-arm 726799cc5 | `--fleshfight=1 --onearm=1 --fleshanew=1` |
+| 5 | FLESHMANCER, big | acts one and two his yes; the act of the heart is out, a new last act is being made: one great arm, spells out of his staff; its four spells and his end stand as stills | art/flesh-one-arm 9e57c7833 | `--fleshfight=1 --onearm=1 --fleshanew=1` |
 | 6 | Unfinished | his yes | 48b1472cd | `unfinished` |
 | 7 | Carrion Queen | his yes | 5384ac154 | `queen` |
-| 8 | CANTOR | made anew and plain, his fight stands, his place and end being mended | art/cantor-plain 726bcd650 | `--cantorfight` |
+| 8 | CANTOR | made anew and plain, fight and place stand, four last things on his figure being mended; not seen by him yet | art/cantor-plain d533084b9 | `--cantorfight` |
 | 9 | Hollow Stag | his yes | a7e6416f7 | `stag` |
 | 10 | DROWNED EYE, big | his yes, eleven sequences | 09a1cd99d | `--eyefight=1 --eyeanewintro=1` |
 | 11 | Crier | his yes | b8a2bdcca | `--crierfight` |
@@ -71,8 +75,8 @@ Written 26 December 2026 in the small hours by the main chat, in place of the ol
 | 20 | MOTH, big | his yes | e8b9d7705 | `moth` |
 | 25 | WARPED WORDSMITH | his yes | 2b9fa7840 (forge 3199d3db4) | `--wsbossanew=1 --lastanew=1 --wsintro=1` |
 | card 21 | Troll Chieftain, own jungle | his yes | 80635a194 | `--chiefjungle=1` |
-| card 22 | MIST WOLF, own frozen lake | done over, the fight built, its mist being painted once more | art/wolf-seen db76edbd9 | `--newfights=wolf --wolfice=1` |
-| card 23 | Chained One, own shore | fight his yes; on the shore the anchor becomes his weapon from the first blow to the last, one chain, he dies where he is killed: being made | feeb06c19; art/chained-shore | `--chainedshore=1 --lastmooring=1` |
+| card 22 | MIST WOLF, own frozen lake | done over, the fight built, its mist being painted once more; not seen by him yet | art/wolf-seen db76edbd9 | `--newfights=wolf --wolfice=1` |
+| card 23 | Chained One, own shore | fight his yes; on the shore the anchor becomes his weapon from the first blow to the last, one chain, he dies where he is killed: stands as stills, the fight being built | feeb06c19; art/chained-shore 613008ec4 | `--chainedshore=1 --lastmooring=1` |
 
 The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 9f6a75d21 and 3c93ddc82.
 
@@ -80,24 +84,24 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 
 - NEW HEROES: Cannoneer 5c0771eee, Assassin 24206f4fc, Gladiator 242c8edac, Cleric 24c854832: his yes. GUNSLINGER 0ece93fd2: his yes, all
   his moves. NECROMANCER: his pick is the dragon skull (1e26d590c). HER DEAD he turned down (“How to the skeletons for a hero look so much worse than the skeletons
-  you’ve already painted for the game?”): they are painted anew on the bones of the game's own skeletons (art/necro-dead-court), and HER SEAT IS SHUT till they are in
-  (`heroes/six.gd` SHUT).
+  you’ve already painted for the game?”): the new PAINT has his yes (src/art/necro_court_paint.ts, art/necro-dead-court), the figure not (how he stands, his sword, shoulder and cape): three designs, A, B and C,
+  are being drawn for him to pick from. HER SEAT IS SHUT till they are in (`heroes/six.gd` SHUT). Her three scythes stand: art/necro-new-b 3769a4576.
 - THE RANGER AND THE MAGE did not match the other ten when all twelve were lined up; one picture of each painted calmer 51ebf6dc6: his yes to all twelve side by side; their moves are being painted.
   THE RANGER'S SIX ANIMALS painted new 819a4375f: his yes. THE DEMON'S teeth and claws had been eaten by a step against shimmer: whole again 277b15f91, 784a0c8d9: his yes.
 - OLD SIX in new paint: Warrior d76c4dfd1 and Ranger db3e9f7ff his yes; Mage 537bb492b, Brawler 0c835f057, Demon d1396494e, Tinkerer 58fc404f0 (her salvo of dragons: his yes).
 - ALL TWENTY FLOORS, the three towns, item pictures, menus, 56 kinds of monsters, all 378 melds: painted anew, his yes, in the last great joining.
 - THE PORTAL'S LOOK 44a471bad: final. THE TITLE SCREEN d38e6f199: his yes. THE PORTAL RUN: `feat/portal-run` 4da342265 with a35d163eb, 2d8b1e355, 61bf66c21, e57335372: HIS YES; on the test page (`--portalrun=1`).
-- NEW LEVELS, dealt later as cards 21 to 23: the Broken Tusk (jungle, art/jungle-way 6c28b76cc: the way has his yes; its four beasts are painted once more), the Last Mooring (shore), the ice (planned). Desert, jungle and snow pieces of 22 and 23 December stand on
+- NEW LEVELS, dealt later as cards 21 to 23: the Broken Tusk (jungle, art/jungle-way 251e18d75: the way has his yes; the level plays, with its six kinds of monsters and the Chieftain; he has not seen it played), the Last Mooring (shore), the ice (planned). Desert, jungle and snow pieces of 22 and 23 December stand on
   branches of their own (section 10).
 - WIND, FOG AND DARK painted with real shapes (Carrion Queen's eclipse, the end boss's gale, steam, avalanche): art/wind-and-fog 7331a9f7b: his yes to all four; the fumes stay as they were.
 - THE WORDSMITH'S FACE IS NEVER SHOWN (his word of 26 December, to a painted portrait: “No it doesn’t show his face.”): art/talk-faces is over; the talk box keeps the small hooded figure.
 
 ## 6. What the owner is waiting for
 
-Being made: the Necromancer's dead (one of them stands); the Fleshmancer's new last act; the Chained One with his anchor; the Cantor's place and end; the lobster and the crane;
-the wolf's mist; the Censor with his sculptures; the jungle's four beasts; the Ranger's and the Mage's moves in the calmer paint; the way on from level to level without waiting.
-Still to be asked: the talents' new words; sixteen plus sixteen new rules for the two rulebooks (nothing goes into a rulebook without his yes); a fair on the ice for the wolf's level;
-whether the wordsmith speaks with a voice; new words from level 4 on. After he has played the update of the 26th: whether everything new shall be switched on for everybody and
+Being made: the free roll and what talents turn it into; the Necromancer's dead (three designs to pick from); the Fleshmancer's new last act; the Chained One with his anchor; the Cantor's last touches; the lobster and the crane;
+the wolf's mist; the Censor with his sculptures; the page of the jungle's four beasts; the Ranger's and the Mage's moves in the calmer paint; the small figures without black outlines; the way on from level to level without waiting.
+Settled on the 26th: the wordsmith stays silent, his lines are read; new words from level 6 on, as it is; home is always the first town.
+Still to be asked: sixteen plus sixteen new rules for the two rulebooks (nothing goes into a rulebook without his yes); a fair on the ice for the wolf's level; a new place for the door that burns words into a level past 20. After he has played the update of the 26th: whether everything new shall be switched on for everybody and
 the old art leave the game.
 
 ## 7. Size
