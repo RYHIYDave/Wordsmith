@@ -624,11 +624,13 @@ func _falling(t0: float, t: float) -> void:
 		_u0 = {"how": "falls", "q": {"at": q["at"], "z": q["z"], "u": q["u"], "how": "air"}, "from": t}
 		if (q["at"] as Vector2).distance_to(m.world) > 2.2:
 			_u0["to"] = q["at"]
+	if hit.call(float(FALLS["down"]) + 0.12):
+		h._sound(m, "an_runs")
 	if hit.call(float(FALLS["opens"])):
 		h._sound(m, "an_opens")
 	if hit.call(float(FALLS["breath"])):
 		h._sound(m, "an_breath")
-	if hit.call(float(FALLS["lies"]) - 0.05):
+	if hit.call(float(FALLS["lies"]) - 0.16):
 		h._sound(m, "an_falls")
 		m.mgr.hero.kick(3.0)
 		for i in 10:
@@ -649,7 +651,6 @@ func _falling(t0: float, t: float) -> void:
 			crater(to, true)
 			m.mgr.hero.kick(5.0)
 			h._sound(m, "an_slips")
-			h._sound(m, "an_runs")
 		var az := posmod(roundi(atan2(float(q["u"].y), float(q["u"].x)) / TAU * 16.0), 16)
 		now = {}
 		_put("stone", "lies3", az, to)

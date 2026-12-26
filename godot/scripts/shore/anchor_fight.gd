@@ -288,9 +288,9 @@ func _fell(m, at: Vector2, by: int, wide := 1.7) -> void:
 
 # --- ROUND HIS HEAD ---
 
-const PASS := 0.48
+const PASS := 0.4
 func _passes(m, k: float) -> void:
-	_sound(m, "an_pass")
+	_sound(m, "an_round" if str(act["id"]) == "whirl" else "an_spin")
 	if m.mgr.sfx.last_player != null and is_instance_valid(m.mgr.sfx.last_player):
 		m.mgr.sfx.last_player.pitch_scale = lerpf(0.92, 1.06, k) * randf_range(0.98, 1.02)
 
@@ -389,7 +389,7 @@ func _home(m, t0: float, t: float, hero) -> void:
 	# (a picture longer than it flies: till his own pictures have it)
 	if t > float(HOME["to"]) + 0.06:
 		out_at = Vector2.INF
-	if _at(t0, t, float(HOME["to"]) - 0.16):
+	if _at(t0, t, float(HOME["to"]) - 0.05):
 		_sound(m, "an_caught")
 	if _at(t0, t, float(HOME["to"])):
 		hero.kick(2.0)
@@ -510,7 +510,7 @@ func _smash(m, t0: float, t: float, hero) -> void:
 	if t < hit - float(SMASH["lock"]):
 		_turn(m, hero)
 		act["at"] = m.world + m.face * clampf(hero.world.distance_to(m.world) + _hero_v.dot(m.face) * 0.4, float(SMASH["least"]), float(SMASH["most"]))
-	if _at(t0, t, 0.42):
+	if _at(t0, t, 0.3):
 		_sound(m, "an_over")
 	if _at(t0, t, hit):
 		_lands(m, hero, "smash", float(SMASH["r"]))
@@ -524,19 +524,20 @@ func _torn(m, t0: float, t: float, hero) -> void:
 	_clip(m, "tear", minf(t, 3.59))
 	if out_at != Vector2.INF and t < float(TEARS["up"]):
 		m.face = (out_at - m.world).normalized()
-	for q: float in TEARS["heaves"]:
-		if _at(t0, t, q + 0.1):
-			_sound(m, "an_heave")
+	for k in 3:
+		if _at(t0, t, float(TEARS["heaves"][k]) + 0.04):
+			_haul(m, k)
 			hero.kick(3.0)
+	if _at(t0, t, float(TEARS["up"]) - 0.12):
+		_sound(m, "an_torn")
 	if _at(t0, t, float(TEARS["up"])):
 		# (the hole it leaves: water runs into it)
 		fell = _clock
 		post = out_at
-		_sound(m, "an_torn")
 		hero.kick(5.0)
 	if t > float(TEARS["home"]) + 0.07:
 		out_at = Vector2.INF
-	if _at(t0, t, float(TEARS["home"]) - 0.16):
+	if _at(t0, t, float(TEARS["home"]) - 0.05):
 		_sound(m, "an_caught")
 	if _at(t0, t, float(TEARS["home"])):
 		hero.kick(4.0)
@@ -796,13 +797,11 @@ func _blow(m, hero, id: String) -> void:
 	m.fear_move = ""
 
 
-## Each thing that is heard of it: [file, how loud] and what stands in for one that is not there yet.
+## What is heard of the anchor, each its own file, as loud as it was made (docs/audit/2026-12-26/sounds: moor_air, moor_anchor; HOW.md says at which second of each what happens).
 const HEARD := {
-	"an_out": [["moor_air_out", 0.0], ["moor_chain_taut", -5.0]], "an_pass": [["moor_anchor_pass", 0.0]], "an_fly": [["moor_air_fly", 0.0], ["moor_anchor_whirl", 0.0]],
-	"an_land": [["moor_anchor_land", 0.0]], "an_dizzy": [["moor_reels", 0.0], ["chained_breath", 0.0]], "an_over": [["moor_air_over", 0.0], ["moor_anchor_whirl", -2.0]],
-	"an_jerk": [["moor_air_jerk", 0.0], ["moor_anchor_give", 0.0]], "an_caught": [["moor_anchor_hand", 0.0]], "an_chop": [["moor_chop", 0.0], ["moor_anchor_land", -4.0]],
-	"an_heave": [["moor_heave", 0.0], ["moor_anchor_give", 0.0]], "an_torn": [["moor_torn_out", 0.0], ["moor_anchor_out", 0.0]], "cf_column": [["moor_mast_fall", 0.0]], "cf_chip": [["moor_anchor_rib", 0.0]],
-	"an_slips": [["moor_slips", 0.0], ["moor_anchor_land", -6.0]], "an_runs": [["moor_runs_out", 0.0], ["moor_links", 0.0]], "an_opens": [["moor_muzzle", 0.0]], "an_breath": [["moor_last_breath", 0.0], ["chained_breath", 0.0]], "an_falls": [["moor_body", 0.0], ["moor_thud", 0.0]],
+	"an_out": "moor_air_out", "an_round": "moor_air_round", "an_fly": "moor_air_fly", "an_spin": "moor_air_spin", "an_over": "moor_air_over", "an_jerk": "moor_air_jerk", "an_caught": "moor_air_caught",
+	"an_land": "moor_anchor_land", "an_chop": "moor_chop", "an_dizzy": "moor_reels", "an_torn": "moor_torn_out", "cf_column": "moor_mast_fall", "cf_chip": "moor_anchor_rib",
+	"an_slips": "moor_slips", "an_runs": "moor_runs_out", "an_opens": "moor_muzzle", "an_breath": "moor_last_breath", "an_falls": "moor_body",
 }
 
 
@@ -810,12 +809,14 @@ func _sound(m, name: String, db := 0.0) -> void:
 	if not HEARD.has(name):
 		super(m, name, db)
 		return
-	for q in HEARD[name]:
-		if not m.mgr.sfx._takes_of(q[0]).is_empty():
-			m.mgr.sfx.play(q[0], float(q[1]) + db)
-			if heard != null:
-				heard.append([_clock, name, q[0], float(q[1]) + db, 1.0])
-			return
+	m.mgr.sfx.play(HEARD[name], db)
+	if heard != null:
+		heard.append([_clock, name, HEARD[name], db, 1.0])
+
+
+## His three hauls on the chain, each harder than the last.
+func _haul(m, k: int) -> void:
+	m.mgr.sfx.play_file("moor_heave_%d" % clampi(k + 1, 1, 3))
 
 
 func hold(m) -> void:
