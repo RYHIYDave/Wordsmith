@@ -243,8 +243,8 @@ func _check() -> void:
 func _film() -> void:
 	M.loot.level = 21
 	M.last_floor = 18
-	# (no lesson over the town: he has been shown how to play)
-	M.loot.taught = true
+	# (no lesson over the town: a test hero has none, guide.gd)
+	M.trial = 18
 	var ts = await _up({"warrior": 17, "ranger": 12, "mage": 9}, 9)
 	var from := Engine.get_frames_drawn()
 	print("TITLEALIVE film: begins at picture %d" % from)

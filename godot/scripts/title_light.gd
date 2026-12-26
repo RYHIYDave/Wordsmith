@@ -63,7 +63,6 @@ var _wait := -1
 var _t := 0.0
 var _dot := 2.0
 var _players := {}
-var _last := 0
 
 
 func _init() -> void:
@@ -113,7 +112,6 @@ func _reach(mid: Vector2) -> float:
 ## It covers everything: the game may take over now. It opens as soon as the game runs again.
 func wait_for_game() -> void:
 	_wait = 0
-	_last = Time.get_ticks_msec()
 
 
 func _process(dt: float) -> void:
@@ -121,11 +119,8 @@ func _process(dt: float) -> void:
 		return
 	if _t <= 0.0:
 		# (a new scene, or a floor being built, takes one long picture or two: it opens after the first short one, at the latest after the tenth)
-		var now := Time.get_ticks_msec()
-		var took := now - _last
-		_last = now
 		_wait += 1
-		if _wait < 3 or (took > 90 and _wait < 10):
+		if _wait < 3 or (dt > 0.09 and _wait < 10):
 			return
 	_t += minf(dt, 0.05)
 	var k := _t / OPENS

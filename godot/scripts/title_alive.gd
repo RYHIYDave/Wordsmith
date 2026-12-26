@@ -303,7 +303,6 @@ var _pals: Array = []
 var _r := RandomNumberGenerator.new()
 var _t := -1.0
 var _ph := {}
-var _shaft: Array[Vector3] = []
 ## THE WIND: 0 calm, 1 the height of a gust.
 var wind := 0.0
 var _w := 0.0
@@ -340,8 +339,6 @@ var _go := -1.0
 var _then := Callable()
 var _done := {}
 var _light: CanvasLayer = null
-## (sfx.gd, for the buses' volumes; none in a check without sound)
-var sfx: Node = null
 
 
 func _ready() -> void:
@@ -357,7 +354,6 @@ func _ready() -> void:
 	add_child(vp)
 	_room = Node2D.new()
 	vp.add_child(_room)
-	_shaft = [Vector3(338, 13, 0.14), Vector3(366, 9, 0.20), Vector3(388, 16, 0.10), Vector3(318, 7, 0.0)]
 	# IN THE WHEEL
 	_film("far")
 	_film("he")
@@ -460,7 +456,6 @@ func _film(what: String) -> void:
 	var f: Film = F[what]
 	var c := _put(what, INK, func(ci: Node2D) -> void: ci.draw_texture(f.tex, Vector2(f.x, f.y)))
 	c.material.set_shader_parameter("ink", _inks([what]))
-	c.material.set_shader_parameter("shaft", _shaft)
 	c.material.set_shader_parameter("bare", {"far": 1.0, "he": 0.45, "eyes": 0.45, "trunk": 0.6, "hand": 0.6, "near": 0.7}.get(what, 0.0))
 
 
