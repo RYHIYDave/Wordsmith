@@ -5,7 +5,7 @@ import json, re, subprocess, sys
 run, out, mb = sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 9
 log = open(run + '/log.txt', errors='replace').read()
 first = int(re.search(r'WSFIGHT FROM (\d+)', log).group(1)) / 30.0
-LONG = {'flame': 4.0, 'scald': 5.0, 'thunder': 5.6, 'fumes': 5.8, 'avalanche': 5.6}; BEFORE = 0.3
+LONG = {'flame': 4.0, 'scald': 5.0, 'thunder': 5.7, 'fumes': 5.9, 'avalanche': 5.4}; BEFORE = 0.3
 cuts = [(int(f) / 30.0 - BEFORE - first, LONG[m.split()[-1]] + BEFORE, m, float(t) - BEFORE) for f, t, m in re.findall(r'WSFRAME (\d+) ([\d.]+) ([a-z]+(?: [a-z]+)?)', log) if m.split()[-1] in LONG]
 n = sum(c[1] for c in cuts); k = int(mb * 8000 / n - 130); film = out + '/the_forge.mp4'
 vf = ';'.join(f'[0:v]trim={a + first:.3f}:{a + first + l:.3f},setpts=PTS-STARTPTS[v{i}];[0:a]atrim={a + first:.3f}:{a + first + l:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.05,afade=t=out:st={l - 0.25:.3f}:d=0.25[a{i}]' for i, (a, l, _, _t) in enumerate(cuts))

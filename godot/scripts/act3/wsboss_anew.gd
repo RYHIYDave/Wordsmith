@@ -91,6 +91,7 @@ static func shows(m, list: String, i: int) -> void:
 	_ring_fire(s, list, L)
 	_his_shade(m, s, list, i, L)
 	_line_clear(m, list, i)
+	Shade.Forge.called(m)
 
 
 ## HIS SHADOW, thrown by the light (from the upper left): the very picture shown, laid down on the floor.

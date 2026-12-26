@@ -52,8 +52,8 @@ function forgeAt(t: number, high: boolean): Partial<ReturnType<typeof footStandA
   const top = (i: number): ShPose => { const k = [1, 0.72, 1.12][i]; return mix(down(Math.max(0, i - 1)), { L: S_UP, low: -3, hand: UP_AT }, k); };
   const close: ShPose = { L: S_CLOSE, low: 1, hand: [12, 14, 84] }, two = 2 / 30;
   // (up, and open; there it closes on the word)
-  let p = mix(rest, close, sm((t - 0.12) / 0.36));
-  p = mix(p, top(0), sm((t - 0.58) / (H[0] - two - 0.05 - 0.58)));
+  let p = mix(rest, close, sm((t - 0.18) / 0.38));
+  p = mix(p, top(0), sm((t - 0.68) / (H[0] - two - 0.05 - 0.68)));
   for (let i = 0; i < 3; i++) {
     const h = H[i];
     if (t > h - two) p = mix(top(i), down(i), Math.min(1, ((t - h + two) / two) ** 1.6));
@@ -76,7 +76,7 @@ function forgeAt(t: number, high: boolean): Partial<ReturnType<typeof footStandA
   return out as never;
 }
 /** Whether its left hand is a fist round the word. */
-const fisted = (mv: ShadeMove, t: number): boolean => (mv === 'meld' || mv === 'meldhigh') && t > 0.34 && t < 2.5;
+const fisted = (mv: ShadeMove, t: number): boolean => (mv === 'meld' || mv === 'meldhigh') && t > 0.42 && t < 2.6;
 export type ShadeMove = 'foot' | 'meld' | 'meldhigh' | 'end';
 export const shadeAt = (mv: ShadeMove, t: number): Skeleton => (mv === 'foot' ? shadeBones('foot', t) : mv === 'meld' || mv === 'meldhigh' ? shadeSolve(forgeAt(t, mv === 'meldhigh')) : shadeBones('end', t, c01(t / 0.8) ** 2 * (3 - 2 * c01(t / 0.8))));
 

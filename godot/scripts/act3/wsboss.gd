@@ -565,11 +565,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var fy := float(a1.get("fy", m.face.y))
 	var roll: float = m._roll() * (AR.HARM if AR.on() else 1.0)
 	var at := func(T0: float) -> bool: return t0 < T0 and t1 >= T0
-	# (HE ANEW: his one blow for one word, the staff's foot on the saddle's iron; his line begins with it)
+	# (HE ANEW: his one blow for one word, the staff's foot on the saddle's iron, and he shouts it)
 	if AR.on() and WORD_LINES.has(str(a["id"]).substr(7)) and at.call(Forge.RAP):
-		sound(m, "wsn_word_struck", 1.0)
+		sound(m, "wsg_boar", 1.0)
 		hero.kick(2.0)
-		say_aloud(m, str(WORD_LINES[str(a["id"]).substr(7)]), 1.6)
+		Snd.call_word(m, str(a["id"]).substr(7), "shout")
 	match str(a["id"]):
 		"wsboss:charge":
 			var F: Dictionary = A("FALL")
@@ -650,26 +650,31 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if AR.on():
 				var pace := (t1 - t0) / maxf(_dt, 0.0001)
 				var mw := meld_of()
-				if at.call(float(M["write"][0])):
-					sound(m, "wsn_word_up", 1.0)
-				if at.call(float(M["its"][0]) + 0.17):
-					sound(m, "wsn_word_gripped", 1.0)
-				# (THE FORGE'S BLOWS: heard, felt; his line begins with the first and is over by the time what they made turns over him)
+				var W: Array = Forge.words(mw) if mw != "" else ["fire", "frost"]
+				var hurried := _hurried(m)
+				# (he says his word, low, as it springs up; his shade answers with the other as its fist closes on it; on the last blow both shout what they made)
+				if not act.has("called"):
+					act["called"] = true
+					sound(m, "wsg_spring", 1.0)
+					Snd.call_word(m, W[0], "low")
+				if at.call(float(M["its"][0]) + 0.02):
+					sound(m, "wsg_fist", 1.0)
+					Snd.call_word(m, W[1], "shade")
+				if at.call(float(M["its"][0]) + 0.2):
+					Snd.let_go(m.mgr.sfx, "wsw_low", 0.12)
 				for i in 3:
 					if at.call(float(M["hits"][i])):
-						sound(m, "wsn_forge_%d" % (i + 1), 1.0)
+						sound(m, "wsg_blow_%d" % (2 if i == 0 and hurried else i + 1), 1.0)
 						hero.kick([2.0, 2.6, 5.0 if Forge.heavy(mw) else 4.0][i])
-						if i == 0 and mw != "":
-							say_aloud(m, str(D()["lines"]["melds"][mw]), (float(M["swing"][0]) - float(M["hits"][0]) - (float(M["hits"][1]) - float(M["hits"][0]) if _hurried(m) else 0.0)) / maxf(0.5, pace))
-						if i == 2:
-							sound(m, "wsn_fused", 1.0)
+						if i == 2 and mw != "":
+							Snd.call_word(m, mw, "both")
+				if at.call(float(M["one"]) + 0.05):
+					sound(m, "wsg_one", 1.0)
+				if at.call(float(M["slam"])):
+					Snd.let_go(m.mgr.sfx, "wsg_one", 0.03)
 				# (low on life he makes do with two: from the first on to the last)
-				if _hurried(m) and at.call(float(M["hits"][0]) + 2.0 / 30.0):
+				if hurried and at.call(float(M["hits"][0]) + 2.0 / 30.0):
 					act["t"] = t1 + float(M["hits"][1]) - float(M["hits"][0])
-				if Snd.ends(act, "wsn_call_meld", float(AR.MELD["one"]), t1, pace):
-					sound(m, "wsn_call_meld", 1.0)
-				if Snd.ends(act, "wsn_meet", float(M["slam"]), t1, pace):
-					sound(m, "wsn_meet", 1.0)
 			if not at.call(float(M["slam"])):
 				return
 			var mi := meld_of()

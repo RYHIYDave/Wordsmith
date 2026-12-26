@@ -224,7 +224,7 @@ function footAt(t: number): Pose {
 /** THE MELD, FORGED BEFORE ONE'S EYES (the owner, 25 December, of the end boss: “a little more to show the melds coming together in his attack”; godot/scripts/act3/ws_anew_rules.gd MELD the same numbers): his word
  *  springs up on his open hand; his shade closes its fist on the second; THREE BLOWS, faster each time, the shade's word down on his like a smith's hammer, he braced under it, knees and staff giving; at the third
  *  they are one, and it turns once over his staff's head while he holds it up; he swings the staff round and slams it down. `high`: the same, his word held over his head, out of reach (never twice running). */
-export const MELD_N = { call: [0.04, 0.35] as const, its: [0.25, 0.6] as const, hits: [28 / 30, 37 / 30, 45 / 30] as const, force: [0.8, 0.95, 1.3] as const, one: 45 / 30, swing: [1.84, 61 / 30] as const, slam: 63 / 30, long: 94 / 30, same: 1.8 };
+export const MELD_N = { call: [0.04, 0.35] as const, its: [0.32, 0.7] as const, hits: [31 / 30, 40 / 30, 48 / 30] as const, force: [0.8, 0.95, 1.3] as const, one: 48 / 30, swing: [1.94, 64 / 30] as const, slam: 66 / 30, long: 97 / 30, same: 1.9 };
 const CALLS: Partial<Pose> = { pitch: -2, bend: -4, twist: -18, faceUp: 14, faceTurn: 6, lx: 20, ly: 5, lz: 7, le: 6, lfx: 13, rfx: -11, pz: -2 };
 /** (his open hand out before him for an anvil; his other fist on the planted staff; his feet wide, his knees ready) */
 const ANVIL: Partial<Pose> = { pitch: 3, bend: 4, twist: -22, faceUp: 30, faceTurn: 6, lx: 23, ly: 5, lz: -1, le: 8, rx: 7, ry: -14, rz: 9, re: 12, plant: 1, low: 48, tilt: 4, out: 7, lfx: 18, lfy: 11, rfx: -16, rfy: -12, rfp: 12, pz: -7 };
@@ -353,7 +353,7 @@ export const WN_MOVES: Record<string, WnMove> = {
   power: { name: 'power', fps: 30, n: 103, long: POWER.long, word: 'power', strike: POWER.slams.map(f2) }, flame: { name: 'flame', fps: 30, n: 139, long: FIRE.long, word: 'flame' },
   frost: { name: 'frost', fps: 30, n: 103, long: FROST.long, word: 'frost', strike: [f2(FROST.hit)] }, lightning: { name: 'lightning', fps: 30, n: 133, long: BOLT.long, word: 'lightning' }, poison: { name: 'poison', fps: 30, n: 157, long: SPORE.long, word: 'poison' },
   fall: { name: 'fall', fps: 30, n: n30(FALL.long), long: FALL.long, carry: (t) => fallCarry(t) * WS_TILE, strike: [f2(FALL.slam)] },
-  foot: { name: 'foot', fps: 15, n: 72, long: FOOT_LONG, foot: true, loop: true }, hailstorm: { name: 'hailstorm', fps: 30, n: 95, long: MELD_N.long, foot: true, strike: [f2(MELD_N.slam)] }, meldhigh: { name: 'meldhigh', fps: 30, n: 95, long: MELD_N.long, foot: true, strike: [f2(MELD_N.slam)] },
+  foot: { name: 'foot', fps: 15, n: 72, long: FOOT_LONG, foot: true, loop: true }, hailstorm: { name: 'hailstorm', fps: 30, n: 98, long: MELD_N.long, foot: true, strike: [f2(MELD_N.slam)] }, meldhigh: { name: 'meldhigh', fps: 30, n: 98, long: MELD_N.long, foot: true, strike: [f2(MELD_N.slam)] },
   spent: { name: 'spent', fps: 30, n: 91, long: SPENT.long, foot: true }, death: { name: 'death', fps: 30, n: 178, long: END.long, foot: true },
 };
 /** The seconds after which a word's list is his stand again (its pictures are the stand's own). */

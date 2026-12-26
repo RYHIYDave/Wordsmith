@@ -18,6 +18,7 @@ const TONES := {
 	"volt": ["#ffffff", "#fffcd0", "#fff060", "#c8b8ff", "#8a78f0", "#4c44b0", "#2a2468", "#ffffff"],
 	"venom": ["#f6ffc4", "#d2ee58", "#a2ce2a", "#6ea01c", "#467416", "#284c12", "#14280e", "#e8ff90"],
 	"skin": ["#f6ffc4", "#dcf268", "#b2da34", "#82b420", "#568618", "#345c14", "#1c3810", "#10200c"],
+	"power": ["#fff4ea", "#ffd2bc", "#ff9a7c", "#f2503a", "#d2222e", "#92142a", "#501020", "#ff7a5a"],
 	"steam": ["#ffffff", "#e6f0f4", "#c0d2dc", "#90a6b6", "#64788c", "#3e4e64", "#ff9430", "#ffe0a0"],
 }
 const ROWS := 64.0

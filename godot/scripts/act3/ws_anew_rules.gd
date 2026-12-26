@@ -12,7 +12,7 @@ const AN := preload("res://scripts/act3/wsboss_anew.gd")
 ## (as long as src/art/wsboss_anew_moves.ts MELD_N)
 ## THE FORGE (ws_anew_forge.gd): his word springs up; his shade's fist closes on the other; three blows (`hits`, how hard each: `force`), at the third they are one (`one`); it turns over his staff; the staff swung
 ## round (`swing`: drawn back, let go) and slammed down. What can be struck out of his hands can be till the third blow, best between two (`soft`: so long after a blow a hero's own counts for less).
-const MELD := {"write": [0.04, 0.35], "its": [0.25, 0.6], "hold": [0.6, 1.5], "hits": [28.0 / 30.0, 37.0 / 30.0, 45.0 / 30.0], "force": [0.8, 0.95, 1.3], "one": 45.0 / 30.0, "swing": [1.84, 61.0 / 30.0], "slam": 63.0 / 30.0, "long": 94.0 / 30.0,
+const MELD := {"write": [0.04, 0.35], "its": [0.32, 0.7], "hold": [0.7, 1.6], "hits": [31.0 / 30.0, 40.0 / 30.0, 48.0 / 30.0], "force": [0.8, 0.95, 1.3], "one": 48.0 / 30.0, "swing": [1.94, 64.0 / 30.0], "slam": 66.0 / 30.0, "long": 97.0 / 30.0,
 	"soft": 0.1, "less": 0.6, "more": 1.2, "low": 0.25}
 ## (his end as long as it is painted, src/art/wsboss_anew_moves.ts END: struck; the runes run up out of him; his shade drawn in; crushed; dark; the burst; the signs out one by one; the staff falls last)
 const DEATH := {"struck": 0.3, "over": [0.3, 2.2], "shade": [1.35, 2.45], "implode": [2.45, 2.72], "dark": [2.6, 3.1], "burst": 3.1, "runes": 150, "staff": 4.85, "long": 5.9}
@@ -20,7 +20,7 @@ const ART := {"MELD": MELD, "DEATH": DEATH}
 const TURNED := {"secs": 2.0, "life": 0.03}
 const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.7, "least": 0.0105, "most": 0.03, "quick": 1.35}
 ## (until when he turns with the hero, seconds into each move; his melds till a third of a second before the slam)
-const LOCK := {"charge": 0.96, "gore": 0.62, "stomp": 0.5, "frost": 0.78, "meld": 1.77}
+const LOCK := {"charge": 0.96, "gore": 0.62, "stomp": 0.5, "frost": 0.78, "meld": 1.87}
 const TURN := 5.2
 ## The hammer: how much quicker it follows for the third blow, and how near him the first two may come (he pulls them off himself).
 const HAMMER := {"lag": 2.1, "third": 5.0, "lock": 0.2, "off": 2.5, "near": 1.9}
@@ -219,7 +219,9 @@ static func broken(w, m, hero) -> void:
 	A["brokeN"] = int(A.get("brokeN", 0)) + 1
 	w.peril(m, "wsboss:burst", m.world, {"dur": 0.9, "fx": m.face.x, "fy": m.face.y, "meld": w.meld_of(), "held": held})
 	_lose(m, float(BROKEN["life"]))
-	w.sound(m, "wsn_break", 1.0)
+	# (every sound of the forge and both their voices stop; both words burst)
+	load("res://scripts/act3/ws_anew_sounds.gd").forge_stops(m)
+	w.sound(m, "wsg_broken", 1.0)
 	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	hero.kick(8.0)
 	w.start_act(m, w.acts(), w.ix("spent"), hero)

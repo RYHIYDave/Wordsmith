@@ -48,6 +48,7 @@ void fragment() {
 }
 """
 const PAD := 96.0
+const Forge := preload("res://scripts/act3/ws_anew_forge.gd")
 static var _mats := {}
 
 

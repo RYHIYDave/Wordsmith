@@ -21,7 +21,7 @@ const FPS: Record<string, number> = { walk: 1, attack: 30, reel: 30 };
 const LEN: Record<string, number> = { walk: 1, attack: 2, reel: 13 };
 /** His shade's lists, their pictures a second, and how many. */
 // (how it stands, whatever else he does; and the meld: godot/scripts/act3/ws_anew_shade.gd)
-const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 5, n: 24 }, hailstorm: { fps: 30, n: 95 }, death: { fps: 15, n: 20 }, meldhigh: { fps: 30, n: 95 } };
+const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 5, n: 24 }, hailstorm: { fps: 30, n: 98 }, death: { fps: 15, n: 20 }, meldhigh: { fps: 30, n: 98 } };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const want = arg('lists')?.split(',') ?? LISTS, sides = [...ORDER], CACHE = '/tmp/wn-cache';
 /** Which picture stands for picture `i` of `list`: [the list it lies in, its place there]. */
@@ -39,7 +39,7 @@ function keep(list: string, i: number): [string, number] {
   if (list === 'fall') return [list, i <= 30 || (i > 72 && i < 104) ? i : two];
   // (the forge: every picture of a blow and of what it does to him, and of his own swing; else every second)
   if (list === 'meldhigh') return t < 0.39 || t > MELD_N.same + 0.01 ? keep('hailstorm', i) : [list, blown(i) ? i : two];
-  if (list === 'hailstorm') return [list, blown(i) || i < 8 || (i >= 55 && i <= 66) ? i : i > 70 ? i - (i % 3) : two];
+  if (list === 'hailstorm') return [list, blown(i) || i < 8 || (i >= 58 && i <= 69) ? i : i > 73 ? i - (i % 3) : two];
   if (list === 'death') {
     // (he shakes at fifteen pictures a second; crushed, every one; then his staff alone: its fire going down, standing, falling)
     const n = (u: number): number => Math.round(u * 30), end = n(END.burst + 1.2), a = n(END.staff[0]), z = n(END.staff[1] + 0.32);
@@ -51,9 +51,9 @@ function keep(list: string, i: number): [string, number] {
 function blown(i: number): boolean { return MELD_N.hits.some((h) => i >= Math.round(h * 30) - 1 && i <= Math.round(h * 30) + 3); }
 /** The same of his shade's lists: its blows whole; its fist going up, and down again at the end, every second or third. */
 function keepS(list: string, i: number): [string, number] {
-  if (list === 'meldhigh' && (i < 17 || i > 50)) return keepS('hailstorm', i);
+  if (list === 'meldhigh' && (i < 19 || i > 53)) return keepS('hailstorm', i);
   if (list !== 'hailstorm' && list !== 'meldhigh') return [list, i];
-  return [list, i < 17 ? i - (i % 2) : i <= 48 ? i : i < 60 ? i - (i % 3) : i <= 66 ? i : i - (i % 4)];
+  return [list, i < 19 ? i - (i % 2) : i <= 51 ? i : i < 63 ? i - (i % 3) : i <= 69 ? i : i - (i % 4)];
 }
 const ownS = (list: string): number[] => [...new Set(Array.from({ length: SH[list].n }, (_, i) => keepS(list, i)).filter(([l]) => l === list).map(([, i]) => i))];
 const own = (list: string): number[] => { const n = LEN[list] ?? WN_MOVES[list].n; return [...new Set(Array.from({ length: n }, (_, i) => keep(list, i)).filter(([l]) => l === list).map(([, i]) => i))]; };

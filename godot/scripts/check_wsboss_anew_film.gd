@@ -216,7 +216,7 @@ func _hands() -> void:
 			_walk(_spot - h.world, 0.3)
 		return
 	# (the melds the film shows whole are not struck out of his hands: he holds his sword while the words hang)
-	if _b.h2._id() == "wsboss:meld" and float(_b.h2.act["t"]) > 0.45 and float(_b.h2.act["t"]) < 1.6:
+	if _b.h2._id() == "wsboss:meld" and float(_b.h2.act["t"]) > 0.45 and float(_b.h2.act["t"]) < 1.7:
 		h.auto_attack = false
 		if M._arg("bare") != "" and _lead != "meld":
 			_b.h2.act["lost"] = -9.0
@@ -310,7 +310,7 @@ func _middle() -> bool:
 			h.auto_attack = false
 			return true
 	# (while the two words hang, and between his moves: beside him, to the right of the picture, the middle within three tiles)
-	if id == "wsboss:meld" and t < 1.75:
+	if id == "wsboss:meld" and t < 1.85:
 		var best: Vector2 = h.world
 		var least := INF
 		for i in 24:

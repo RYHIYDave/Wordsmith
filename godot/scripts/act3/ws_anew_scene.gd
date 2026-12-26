@@ -76,15 +76,16 @@ static func lamps(m, at: Vector2) -> Array:
 			# (the two words themselves light him and his shade: his from his open hand, the other from its fist; at each blow both flare; made one, it hangs over them)
 			var F = P.Forge
 			var b: Array = F.blows(t)
-			var flare: float = 0.8 * exp(-float(b[1]) * 9.0) if int(b[0]) > 0 else 0.0
+			# (struck together the two words stand close by them both: each gives less, or he and his shade are bleached)
+			var flare: float = -0.75 * exp(-float(b[1]) * 5.0) if int(b[0]) > 0 else 0.0
 			if t >= float(M["one"]) and t < float(M["slam"]):
 				var q: Vector2 = F.one(m, t) - P.K.at(m.world)
-				return [[q + Vector2(-20, 0), Color(B.LIGHT[mine], 1.9 + flare)], [q + Vector2(20, 0), Color(B.LIGHT[its], 1.9 + flare)]]
+				return [[q + Vector2(-20, 0), Color(B.LIGHT[mine], 1.3 + flare)], [q + Vector2(20, 0), Color(B.LIGHT[its], 1.3 + flare)]]
 			if t >= float(M["slam"]):
 				one[1] = Color(EMBER.lerp(B.LIGHT[mine], out), 1.2 + 0.7 * out)
 				return [one, [at, Color(B.LIGHT[its], 1.9 * out)]]
 			var on := smoothstep(float(M["write"][0]), float(M["write"][0]) + 0.16, t)
-			return [[(at as Vector2).lerp(F.his(m, t) - P.K.at(m.world), on), Color(EMBER.lerp(B.LIGHT[mine], on), 1.5 + flare)], [F.its(m, t) - P.K.at(m.world), Color(B.LIGHT[its], (1.5 + flare) * smoothstep(float(M["its"][0]), float(M["its"][1]) - 0.1, t))]]
+			return [[(at as Vector2).lerp(F.his(m, t) - P.K.at(m.world), on), Color(EMBER.lerp(B.LIGHT[mine], on), 1.3 + flare)], [F.its(m, t) - P.K.at(m.world), Color(B.LIGHT[its], (1.3 + flare) * smoothstep(float(M["its"][0]), float(M["its"][1]) - 0.1, t))]]
 	elif id == "death":
 		one[1] = Color(EMBER.lerp(B.LIGHT["pink"], smoothstep(0.2, 0.9, t)), 1.6)
 	return [one, null]

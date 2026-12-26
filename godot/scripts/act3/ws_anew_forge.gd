@@ -97,6 +97,9 @@ static func one(m, t: float) -> Vector2:
 	var r: Vector2 = P_().stone(m, list, minf(t, float(M["slam"])))
 	var over := (r - c).normalized()
 	var q := r + over * lerpf(60.0, 26.0, smoothstep(float(M["swing"][1]) - 0.03, float(M["slam"]), t))
+	# (and onto the stones where the hero is not under it)
+	if t > float(M["swing"][1]):
+		q = q.lerp(lands(m), smoothstep(float(M["swing"][1]), float(M["slam"]), t))
 	return his(m, float(M["one"])).lerp(q, smoothstep(float(M["one"]) + 0.03, float(M["one"]) + 0.24, t))
 
 
@@ -126,12 +129,12 @@ static func hoop(S, o: Vector2, r: float, w: String, a: float) -> void:
 
 
 ## What they made: its own sign, half in the one colour, half in the other, burning. `kx`, `ky` its size either way; `heat` how white.
-static func _the_one(S, id: String, tick: int, q: Vector2, k: Vector2, heat: float, a := 1.0) -> void:
+static func _the_one(S, id: String, tick: int, q: Vector2, k: Vector2, heat: float, a := 1.0, layer := 2) -> void:
 	var W := words(id)
-	var s = S.thing("m_" + id, tick % 3, q, 0.0, a, 1.0, 1.0, 2)
+	var s = S.thing("m_" + id, tick % 3, q, 0.0, a, 1.0, 1.0, layer)
 	if s == null:
 		return
-	_sized(s, "m_" + id, tick % 3, q, 0.0, k, 2)
+	_sized(s, "m_" + id, tick % 3, q, 0.0, k, layer)
 	var mat: ShaderMaterial = K.B.mat("forged")
 	s.material = mat
 	mat.set_shader_parameter("mid", q)
@@ -158,12 +161,13 @@ static func made(P, S, m, t: float, o: Vector2) -> void:
 	if n > 0 and since < 0.17:
 		var hit: Vector2 = his(m, float(M["hits"][n - 1])) + Vector2(0, -DRIVEN[n - 1] * 0.5)
 		var k := pow(1.0 - since / 0.17, 1.6) * float(M["force"][n - 1])
-		S.patch("light", hit, Vector2(150, 120) * (0.7 + 0.5 * n / 3.0), Color(K.LIGHT[W[0]], 0.26 * k), 2)
-		S.patch("light", hit + Vector2(0, -18), Vector2(120, 110) * (0.7 + 0.5 * n / 3.0), Color(K.LIGHT[W[1]], 0.26 * k), 2)
-		S.patch("light", hit, Vector2(46, 26) * (0.8 + 0.4 * n / 3.0), Color(1.0, 0.97, 0.9, 0.4 * k), 2)
+		S.patch("light", hit, Vector2(84, 66) * (0.8 + 0.4 * n / 3.0), Color(K.LIGHT[W[0]], 0.3 * k), 2)
+		S.patch("light", hit + Vector2(0, -18), Vector2(76, 62) * (0.8 + 0.4 * n / 3.0), Color(K.LIGHT[W[1]], 0.3 * k), 2)
+		S.patch("light", hit, Vector2(46, 26) * (0.8 + 0.4 * n / 3.0), Color(1.0, 0.97, 0.9, 0.3 * k), 2)
 		S.light(o + Vector2(-30, 0), 400.0 * great, W[0], 0.3 * k)
 		S.light(o + Vector2(30, 0), 330.0 * great, W[1], 0.3 * k)
 	if t < float(M["one"]):
+		_bands(S, m, id, t)
 		var a := his(m, t)
 		var u := (t - float(M["write"][0])) / (float(M["write"][1]) - float(M["write"][0]))
 		var hurt := c01(1.0 - (t - float(m.h2.act.get("struckAt", -9.0))) / 0.18)
@@ -193,6 +197,7 @@ static func made(P, S, m, t: float, o: Vector2) -> void:
 			shards(S, pic("q_", W[1]), i, s, dy + 1.0, fk, mixed * 0.25, 1.0, maxf(0.45 * flat, 0.6 * grip))
 			shards(S, pic("r_", W[0]), burn, s + Vector2(-2.0, 7.0), dy + 1.5, fk * 1.3, 0.0, mixed * 0.8, 0.45 * flat)
 		return
+	_bands(S, m, id, t)
 	if t >= float(M["slam"]):
 		return
 	# THEY ARE ONE: white from the blow, it rises, grows, turns once over his staff's head. The hall goes dark about it
@@ -202,9 +207,11 @@ static func made(P, S, m, t: float, o: Vector2) -> void:
 	S.shade_all(o, dark)
 	var breath := 1.0 + 0.05 * sin(P._clock * 23.0)
 	var side := Vector2(46, 0)
-	S.patch("light", q1 - side, Vector2(190, 200) * breath, Color(K.LIGHT[W[0]], 0.62), 2)
-	S.patch("light", q1 + side, Vector2(190, 200) * breath, Color(K.LIGHT[W[1]], 0.62), 2)
-	S.patch("light", q1, Vector2(74, 74) * breath, Color(1.0, 0.95, 0.88, 0.45 + 0.25 * exp(-u1 * 9.0)), 2)
+	# (its light grows as it rises off them: neither he nor his shade is lost in it)
+	var aura := 0.12 + 0.5 * smoothstep(0.08, 0.26, u1)
+	S.patch("light", q1 - side, Vector2(190, 200) * breath * (0.5 + 0.5 * smoothstep(0.0, 0.24, u1)), Color(K.LIGHT[W[0]], aura), 2)
+	S.patch("light", q1 + side, Vector2(190, 200) * breath * (0.5 + 0.5 * smoothstep(0.0, 0.24, u1)), Color(K.LIGHT[W[1]], aura), 2)
+	S.patch("light", q1, Vector2(74, 74) * breath, Color(1.0, 0.95, 0.88, 0.3), 2)
 	S.light(o + Vector2(-40, 0), 300.0, W[0], 0.5)
 	S.light(o + Vector2(40, 0), 260.0, W[1], 0.5)
 	var turn := TAU * smoothstep(0.1, float(M["swing"][0]) - float(M["one"]) + 0.02, u1)
@@ -240,24 +247,6 @@ static func made_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
 	for h in M["hits"]:
 		var e := t - float(h)
 		var at: Vector2 = his(m, float(h)) + Vector2(0, -float(DRIVEN[i]) * 0.5)
-		# (the way it came down: a torn sheet of its own colour, gone a tenth of a second after)
-		if e > -0.07 and e < 0.12 and (i == 0 or t > float(M["hits"][i - 1]) + 0.05):
-			var tips := PackedVector2Array()
-			var roots := PackedVector2Array()
-			var from := its(m, float(h) - 0.0667)
-			var to := its(m, minf(t, float(h)))
-			# (over its shoulder, not straight across; as wide as the word itself, and from where the word is now back up)
-			var by := from.lerp(to, 0.4) + Vector2((to.x - from.x) * 0.45, -(to.y - from.y) * 0.22)
-			if from.distance_to(to) > 20.0:
-				for j in 27:
-					var v := 0.93 - 0.93 * j / 26.0
-					var q := from.lerp(by, v).lerp(by.lerp(to, v), v)
-					var d := (from.lerp(by, minf(1.0, v + 0.05)).lerp(by.lerp(to, minf(1.0, v + 0.05)), minf(1.0, v + 0.05)) - from.lerp(by, v - 0.05).lerp(by.lerp(to, v - 0.05), v - 0.05)).normalized().orthogonal()
-					var wide := lerpf(8.0, 27.0, v)
-					tips.append(q - d * wide)
-					roots.append(q + d * wide)
-			if tips.size() > 2:
-				g.sheet(tips, roots, cb, floorf(t * 30.0), c01((0.12 - e) / 0.08))
 		if e > 0.0 and e < 0.7:
 			var f := float(M["force"][i]) * (1.25 if i == 2 and heavy(id) else 1.0)
 			g.sparks(at, 0.1 + e / 0.55, roundi(26 * f), 270.0 * f, ca, 11.0 + i, 0.75)
@@ -272,21 +261,6 @@ static func made_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
 		for z in 3:
 			var v := fposmod(u * 3.2 + z / 3.0, 1.0)
 			g.sparks(q, clampf(1.0 - v, 0.02, 0.98), 13, 150.0, ca if z % 2 else cb, floorf(u * 3.2 + z / 3.0) * 5.0 + z)
-	if t > float(M["swing"][0]) + 0.05 and t < float(M["slam"]) + 0.14:
-		# (the way he swung it: the one colour within, the other without)
-		var c: Vector2 = K.at(m.world) + Vector2(0, -62.0)
-		for z in [[0.5, 1.02, ca], [1.0, 1.45, cb]]:
-			var tips := PackedVector2Array()
-			var roots := PackedVector2Array()
-			for j in 50:
-				var tt := minf(t, float(M["slam"])) - j * 0.003
-				if tt < float(M["swing"][1]) - 0.03:
-					break
-				var a: Vector2 = P_().stone(m, list_of(m), tt) - c
-				tips.append(c + a * float(z[1]))
-				roots.append(c + a * float(z[0]))
-			if tips.size() > 2:
-				g.sheet(tips, roots, z[2], floorf(t * 30.0), c01((float(M["slam"]) + 0.14 - t) / 0.1))
 
 
 ## THE FLOOR UNDER THE FORGE: the stones jolt at each blow, a short ring runs out over them in each of the two colours.
@@ -312,14 +286,159 @@ static func floor_(P, S, m, t: float) -> void:
 		i += 1
 
 
+# --- THE WAY A WORD WAS SWUNG: a sheet of its own stuff, as the heroes' are (ws_anew_mats.gd, sheet.gdshader): burnt open as it ages, tongues or splinters at its edge, broken pieces flying off its tail ---
+
+const STUFF := {"fire": ["fire", "sail"], "frost": ["ice", "ice"], "lightning": ["lightning", "volt"], "poison": ["venom", "skin"], "power": ["fire", "power"]}
+
+
+## `mid` the middle of its way, the newest first; `wide` half its breadth there; `ages` how old each place is (0 now, 1 gone). `n` which of this meld's sheets it is.
+static func _sheet(S, n: int, w: String, mid: PackedVector2Array, wide: PackedFloat32Array, ages: PackedFloat32Array, seed: float) -> void:
+	var c: Node2D = _leaf(S, n, w)
+	var row := K.Mats.row(STUFF[w][1])
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var ids := PackedInt32Array()
+	var L := 0.0
+	for i in mid.size():
+		var d := (mid[mini(i + 1, mid.size() - 1)] - mid[maxi(i - 1, 0)]).normalized().orthogonal()
+		if i > 0:
+			L += mid[i].distance_to(mid[i - 1])
+		# (its map goes past its edge: there its tongues come out)
+		pts.append(mid[i] - d * wide[i])
+		pts.append(mid[i] + d * wide[i] * 1.8)
+		var inner := clampf(ages[i] * 0.55, 0.0, 0.8)
+		for v in [0.0, 1.4]:
+			cols.append(Color(ages[i], row, 0.0, inner))
+			uvs.append(Vector2(L / 190.0 + seed * 0.37, v))
+		if i > 0:
+			var a := i * 2
+			ids.append_array(PackedInt32Array([a - 2, a - 1, a + 1, a - 2, a + 1, a]))
+	# (broken off its tail, each going on the way it was swung and falling)
+	for i in 22:
+		var k := clampi(int(K.B.hh(i, seed + 1.0) * mid.size()), 1, mid.size() - 1)
+		var age := ages[k]
+		if age < 0.16 or age > 0.98:
+			continue
+		var on := (mid[k - 1] - mid[k]).normalized()
+		var d := on.orthogonal() * (1.0 if K.B.hh(i, seed + 2.0) > 0.35 else -1.0)
+		var q := mid[k] + d * wide[k] * (0.4 + 1.5 * age) * (0.5 + K.B.hh(i, seed + 3.0)) + on * 30.0 * age + Vector2(0, 26.0 * age * age)
+		var way := on.rotated((K.B.hh(i, seed + 4.0) - 0.5) * 2.4 * (0.3 + age))
+		var long := (9.0 + 17.0 * K.B.hh(i, seed + 5.0)) * (1.0 - 0.6 * age)
+		var side := way.orthogonal() * long * (0.2 if w in ["frost", "power"] else 0.12)
+		var z := pts.size()
+		pts.append_array(PackedVector2Array([q + way * long - side, q + way * long + side, q - way * long + side, q - way * long - side]))
+		uvs.append_array(PackedVector2Array([Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)]))
+		var tone := Color((1.5 + floorf(4.0 * age)) / 8.0, row, 1.0, 0.0)
+		for _j in 4:
+			cols.append(tone)
+		ids.append_array(PackedInt32Array([z, z + 1, z + 2, z, z + 2, z + 3]))
+	c.set_meta("tri", [ids, pts, cols, uvs])
+	c.visible = true
+	c.queue_redraw()
+
+
+## (its node, over all, kept by the mark)
+static func _leaf(S, n: int, w: String) -> Node2D:
+	var L: Array = S.p.get_or_add("leaves", [])
+	while L.size() <= n:
+		var c := Node2D.new()
+		c.draw.connect(func() -> void:
+			var q: Array = c.get_meta("tri", [])
+			if not q.is_empty() and not (q[0] as PackedInt32Array).is_empty():
+				RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), q[0], q[1], q[2], q[3]))
+		S.homes[2].add_child(c)
+		L.append(c)
+	L[n].material = K.Mats.mat(STUFF[w][0])
+	return L[n]
+
+
+static func _bands(S, m, id: String, t: float) -> void:
+	for c in S.p.get("leaves", []):
+		if is_instance_valid(c):
+			c.visible = false
+	var M := T()
+	var W := words(id)
+	# (each time its word comes down: over its shoulder, as wide as the word itself)
+	var i := 0
+	for h in M["hits"]:
+		var e := t - float(h)
+		if e > -0.05 and e < 0.15 and (i == 0 or t > float(M["hits"][i - 1]) + 0.05):
+			var from := its(m, float(h) - 0.0667)
+			var to := its(m, minf(t, float(h)))
+			var by := from.lerp(to, 0.4) + Vector2((to.x - from.x) * 0.45, -(to.y - from.y) * 0.22)
+			if from.distance_to(to) > 20.0:
+				var mid := PackedVector2Array()
+				var wide := PackedFloat32Array()
+				var ages := PackedFloat32Array()
+				for j in 29:
+					var v := 0.95 - 0.95 * j / 28.0
+					mid.append(from.lerp(by, v).lerp(by.lerp(to, v), v))
+					wide.append(lerpf(7.0, 22.0, v))
+					ages.append(clampf(0.04 + 0.62 * (1.0 - v) + maxf(0.0, e) / 0.15 * 0.75, 0.0, 1.0))
+				_sheet(S, 0, W[1], mid, wide, ages, 3.0 + i)
+		i += 1
+	# (and what they made as he swings it round: the one stuff within, the other without)
+	var s0 := float(M["swing"][1]) - 0.0334
+	var s1 := float(M["slam"])
+	if t > s0 and t < s1 + 0.22:
+		var c: Vector2 = K.at(m.world) + Vector2(0, -62.0)
+		var A := PackedFloat32Array()
+		var R := PackedFloat32Array()
+		for k in 4:
+			var a: Vector2 = P_().stone(m, list_of(m), s0 + k / 30.0) - c
+			A.append(a.angle() if k == 0 else A[k - 1] + wrapf(a.angle() - A[k - 1], -PI, PI))
+			R.append(a.length())
+		var head := clampf((t - s0) / (s1 - s0), 0.0, 1.0) * 3.0
+		var past := maxf(0.0, t - s1) / 0.22
+		for z in 2:
+			var mid := PackedVector2Array()
+			var wide := PackedFloat32Array()
+			var ages := PackedFloat32Array()
+			for j in 45:
+				var v := head * (1.0 - j / 44.0)
+				var k := mini(floori(v), 2)
+				var f := v - k
+				var ang := cubic_interpolate(A[k], A[k + 1], A[maxi(k - 1, 0)], A[mini(k + 2, 3)], f)
+				var r := cubic_interpolate(R[k], R[k + 1], R[maxi(k - 1, 0)], R[mini(k + 2, 3)], f) * (0.68 if z == 0 else 1.02)
+				mid.append(c + Vector2.from_angle(ang) * r)
+				wide.append(lerpf(9.0, 21.0, v / 3.0))
+				ages.append(clampf(0.03 + 0.2 * (head - v) + past * lerpf(0.7, 2.6, v / 3.0), 0.0, 1.0))
+			_sheet(S, 1 + z, W[z], mid, wide, ages, 7.0 + z)
+
+
 # --- WHAT THE MELD MAKES COMES OUT OF THAT SIGN: from where his staff struck, seen by the meld's own mark (`t` seconds since the slam) ---
+
+## Where on the stones the sign comes down: under his staff's head; but a step short of a hero who stands there, or beside one, so that the hero is seen.
+static func lands(m) -> Vector2:
+	var s: Vector2 = P_().stone(m, list_of(m), float(T()["slam"])) + Vector2(0, -4)
+	var hero = m.mgr.hero if m.mgr != null else null
+	if hero == null or not is_instance_valid(hero):
+		return s
+	var h: Vector2 = K.at(hero.world)
+	var o: Vector2 = K.at(m.world)
+	var free := func(q: Vector2) -> bool: return absf(q.x - h.x) > 86.0 or q.y - h.y > 34.0 or h.y - q.y > 78.0
+	if free.call(s):
+		return s
+	var best := s
+	var least := INF
+	for r in [40.0, 70.0, 100.0, 130.0, 160.0]:
+		for i in 16:
+			var q := s + Vector2.from_angle(TAU * i / 16.0) * Vector2(r, r * 0.6)
+			# (no nearer to him than his own feet's room, and on the round floor)
+			var cost: float = r + (60.0 if Vector2(q.x - o.x, (q.y - o.y) * 2.0).length() < 96.0 else 0.0)
+			if free.call(q) and AF.inside(q, 6.9) and cost < least:
+				least = cost
+				best = q
+	return best
+
 
 ## Where on the floor it struck.
 static func struck_at(p: Dictionary) -> Vector2:
 	if not p.has("forge"):
 		var m = p.get("src")
 		if m != null and is_instance_valid(m) and m.h2 != null:
-			p["forge"] = P_().stone(m, list_of(m), float(T()["slam"])) + Vector2(0, -4)
+			p["forge"] = lands(m)
 		else:
 			p["forge"] = K.at(Vector2(p["x"], p["y"]))
 	return p["forge"]
@@ -353,19 +472,20 @@ static func born(P, S, p: Dictionary, id: String, t: float) -> void:
 	var W := words(id)
 	var g := struck_at(p)
 	var k := c01(1.0 - t / 0.6)
-	S.light(g + Vector2(-34, 0), 400.0, W[0], 0.6 * k)
-	S.light(g + Vector2(34, 0), 330.0, W[1], 0.6 * k)
+	S.light(g + Vector2(-34, 0), 400.0, W[0], 0.4 * k)
+	S.light(g + Vector2(34, 0), 330.0, W[1], 0.4 * k)
+	S.dim(g, 92.0, 0.75 * c01(1.0 - t / 0.3))
 	hoop(S, g, 30.0 + 250.0 * (1.0 - pow(1.0 - c01(t / 0.5), 2.0)), W[0], 1.3 * c01(1.0 - t / 0.5))
 	hoop(S, g, 16.0 + 190.0 * (1.0 - pow(1.0 - c01(t / 0.55), 2.0)), W[1], 1.2 * c01(1.0 - t / 0.55))
-	if t < 0.2:
+	if t < 0.3:
 		# (beaten flat on the stones, white, and burst)
-		var e := t / 0.2
-		S.patch("light", g + Vector2(0, -10), Vector2(150, 70) * (0.8 + 0.6 * e), Color(1.0, 0.95, 0.86, 0.45 * (1.0 - e)), 2)
-		_the_one(S, id, floori(P._clock * 14.0), g + Vector2(0, -10), Vector2(ONE_BIG * (1.25 + 0.5 * e), ONE_BIG * (0.62 - 0.2 * e)), 0.75 * e * e, c01((1.0 - e) * 2.0))
+		var e := t / 0.3
+		_the_one(S, id, floori(P._clock * 14.0), g, Vector2(ONE_BIG * (1.2 + 0.25 * e), ONE_BIG * (0.66 - 0.1 * e)), 0.6 * e * e, c01((1.0 - e) * 2.5), 1)
 	for i in 2:
 		var kind: String = P_().MAT.get(W[i], "fire")
 		if W[i] != "power" and (i == 0 or W[0] != W[1]):
-			S.part(kind, ("blast%d" if kind in ["fire", "foul"] else "burst%d") % i, t * 0.95, g + Vector2(-20 + 40 * i, 8), g.y + 8.0 + i, 1.15)
+			# (it lies there a blink, whole, before it goes up)
+			S.part(kind, ("blast%d" if kind in ["fire", "foul"] else "burst%d") % i, t - 0.12, g + Vector2(-20 + 40 * i, 8), g.y + 8.0 + i, 1.15)
 
 
 static func born_air(P, g, p: Dictionary, id: String, t: float, tk: int) -> void:
@@ -456,3 +576,70 @@ static func sprung_air(g, m, id: String, t: float) -> void:
 	var cols: Array = K.OF[P_().WORDS[id]]
 	g.sparks(iron(m), (t - RAP) / 0.45, 34, 150.0, cols, 6.0, 0.9)
 	g.chips(iron(m), (t - RAP) / 0.55, 12, 90.0, 40.0, 8.0, [cols[1], cols[2], cols[3], cols[3], cols[4]])
+
+
+# --- THE WORDS HE CALLS, over the sign each names: the player's own names for them (assets/words/words.json), each in its colour, what they make in both; as large as his lines were ---
+
+static var _names := {}
+
+
+static func name_of(id: String) -> String:
+	if _names.is_empty():
+		_names = JSON.parse_string(FileAccess.get_file_as_string("res://assets/words/words.json"))["words"]
+	return str(_names["fire" if id == "flame" else id]["name"])
+
+
+## What stands there now: [the name, its colours, its middle and its lower edge (canvas), half how wide its sign is, how strongly].
+static func _calls(m) -> Array:
+	if m.h2 == null or m.h2.act == null or m.dead or m.cine != null:
+		return []
+	var id: String = str(m.h2._id()).substr(7)
+	var t := float(m.h2.act["t"])
+	var seen := func(from: float, to: float) -> float: return c01((t - from) / 0.08) * c01((to - t) / 0.12)
+	var out: Array = []
+	if P_().GOES.has(id):
+		var q: Vector2 = P_().rune_at(m, id)
+		out.append([name_of(id), [K.OF[P_().WORDS[id]][3]], q + Vector2(0, -27), 24.0, seen.call(RAP, RAP + 0.95)])
+	elif id == "meld" and m.h2.meld_of() != "":
+		var M := T()
+		var W := words(m.h2.meld_of())
+		out.append([name_of(W[0]), [K.OF[W[0]][3]], his(m, 0.3) + Vector2(0, -34), 30.0, seen.call(0.03, float(M["its"][1]))])
+		out.append([name_of(W[1]), [K.OF[W[1]][3]], its(m, clampf(t, float(M["its"][0]) + 0.12, float(M["hits"][0]) - 0.1)) + Vector2(0, -38), 36.0, seen.call(float(M["its"][0]) + 0.1, float(M["hits"][0]) + 0.02)])
+		out.append([name_of(m.h2.meld_of()), [K.OF[W[0]][3], K.OF[W[1]][3]], one(m, float(M["one"]) + 0.28) + Vector2(0, -64), 60.0, seen.call(float(M["one"]), float(M["slam"]) + 0.02)])
+	return out.filter(func(c): return float(c[4]) > 0.0)
+
+
+static func called(m) -> void:
+	var c = m.get_node_or_null("called")
+	if c == null:
+		c = Node2D.new()
+		c.name = "called"
+		c.z_index = 52
+		c.draw.connect(func() -> void: _write(c, m))
+		m.add_child(c)
+	c.queue_redraw()
+
+
+static func _write(c: Node2D, m) -> void:
+	for q in _calls(m):
+		var w: float = m.PF.width(q[0]) + 10.0
+		var at: Vector2 = (c.global_transform.affine_inverse() * (q[2] as Vector2)) * 0.5
+		# (its sign goes up to the edge of the picture: then beside it, on the side with the more room)
+		var xf: Transform2D = c.get_global_transform_with_canvas()
+		var top: float = (xf * (at * 2.0 + Vector2(0, -32))).y
+		if top < 5.0:
+			var x: float = (xf * (at * 2.0)).x
+			var side := 1.0 if x < c.get_viewport_rect().size.x * 0.5 else -1.0
+			at += Vector2(side * (float(q[3]) * 0.5 + w * 0.5 + 3.0), float(q[3]) * 0.5 + 9.0)
+		at = at.round()
+		var a: float = q[4]
+		var ink := Color(m.SAY_INK, 0.8 * a)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+		c.draw_rect(Rect2(at.x - floorf(w / 2.0), at.y - 14.0, w, 14.0), ink)
+		var s: String = q[0]
+		var half := s.length() if (q[1] as Array).size() < 2 else ceili(s.length() / 2.0)
+		var left := at.x - floorf(w / 2.0) + 5.0
+		m.PF.draw(c, s.substr(0, half), left, at.y - 11.0, Color(q[1][0], a), {"shadow": Color(m.SAY_INK, a)})
+		if half < s.length():
+			m.PF.draw(c, s.substr(half), left + m.PF.width(s) - m.PF.width(s.substr(half)), at.y - 11.0, Color(q[1][1], a), {"shadow": Color(m.SAY_INK, a)})
+	c.draw_set_transform(Vector2.ZERO)

@@ -18,9 +18,9 @@ const S := {
 	"wsn_boar_gore": [["haymaker_1"], 0.8, 1.0, 0.3], "wsn_boar_stomp": [["explode_1"], 0.68, 0.0, 0.3], "wsn_boar_falls": [["golem_boulder_2"], 1.0, 1.0, 0.5],
 	"wsn_boar_slides": [["ledge_crumble_1"], 0.7, -3.0, 0.5], "wsn_turned": [["troll_hurt_2"], 0.62, 0.0, 0.5], "wsn_lands": [["explode_2"], 0.6, 0.0, 0.5],
 	# (the melds: the staff struck down, and what comes of it)
-	# (THE FORGE, till its own are made: his word springs up; his shade's fist closes on the other; three blows, each heavier; the two run together. And one blow for one word, in the saddle)
-	"wsn_word_up": [["rune_2"], 1.1, -8.0, 0.3], "wsn_word_gripped": [["rune_drive_2"], 0.8, -8.0, 0.3], "wsn_forge_1": [["anvil_1"], 0.72, -5.0, 0.1], "wsn_forge_2": [["anvil_2"], 0.66, -4.0, 0.1],
-	"wsn_forge_3": [["golem_hammer_2"], 0.8, -1.0, 0.1], "wsn_fused": [["meld_forking_1"], 0.7, -5.0, 0.5], "wsn_word_struck": [["anvil_1"], 0.85, -6.0, 0.3],
+	# (THE FORGE, its own: docs/audit/2026-12-25/sounds/wsboss_forge on the sounds' branch. His word springs up; the shade's fist closes; three blows; they are one, and turn; the staff down; struck out of his hands; one blow for one word on the boar)
+	"wsg_spring": [[], 1.0, 0.0, 0.3], "wsg_fist": [[], 1.0, 0.0, 0.3], "wsg_blow_1": [[], 1.0, 0.0, 0.1], "wsg_blow_2": [[], 1.0, 0.0, 0.1], "wsg_blow_3": [[], 1.0, 0.0, 0.1], "wsg_one": [[], 1.0, 0.0, 0.3],
+	"wsg_down": [[], 1.0, 0.0, 0.3], "wsg_broken": [[], 1.0, 0.0, 0.3], "wsg_boar": [[], 1.0, 0.0, 0.3],
 	"wsn_meet": [["meld_implode_1"], 0.8, -4.0, 0.5], "wsn_meld_down": [["explode_2"], 0.66, 0.0, 0.5], "wsn_break": [["colossus_burst_1"], 0.75, 0.0, 0.5],
 	"wsn_eruption": [["furnace_out_2"], 0.8, -3.0, 0.7], "wsn_hailstorm": [["f12_surge_1"], 0.7, -9.0, 3.0], "wsn_bolt": [["thunder_1", "thunder_2"], 0.85, -1.0, 0.3],
 	"wsn_avalanche": [["golem_boulder_2"], 0.8, 0.0, 3.0], "wsn_sick_floor": [["ledge_crumble_2"], 0.62, -5.0, 0.9], "wsn_steam": [["furnace_out_1"], 0.75, -5.0, 3.0],
@@ -36,9 +36,9 @@ const S := {
 ## What the rules ask for (wsboss.gd `sound`): his act and the game's old name for it, and at what time of the act where it asks more than once.
 const OLD := {
 	"charge:boss_roar": "wsn_boar_rush", "charge:slam:0.7": "wsn_boar_gallop", "stomp:slam": "wsn_boar_stomp", "fall:boss_roar": "wsn_boar_rush",
-	"fall:slam": "wsn_boar_falls", "power:boss_roar": "wsn_call_power", "power:slam": "wsn_hammer", "flame:boss_roar": "wsn_call_flame", "flame:fire": "wsn_fire_up",
-	"frost:boss_roar": "wsn_call_frost", "frost:frost": "wsn_ice", "lightning:boss_roar": "wsn_call_lightning", "lightning:zap": "wsn_ball", "poison:boss_roar": "wsn_call_poison",
-	"poison:poison": "wsn_pods", "meld:slam": "wsn_meld_down", 
+	"fall:slam": "wsn_boar_falls", "power:slam": "wsn_hammer", "flame:fire": "wsn_fire_up",
+	"frost:frost": "wsn_ice", "lightning:zap": "wsn_ball", 
+	"poison:poison": "wsn_pods", "meld:slam": "wsg_down", 
 }
 ## HIS END (sounds/wsboss/HOW.md): the drawing down and the last blow are one piece, begun with his death so that its blow falls as the last of him goes; no boar cries, it is long dead.
 ## THE MELD: its call ends where the two words begin to meet, the drawing in where the staff strikes. (How long each piece is, seconds; `BLOW`: where in his end's its blow lies.)
@@ -47,7 +47,7 @@ const LONG := {"wsn_call_meld": 1.44, "wsn_meet": 0.45, "wsn_boar_gore": 0.09, "
 const AFTER := {"hailstorm": 0.6, "blight": 0.5, "fumes": 0.2, "frostbite": 0.2, "wildfire": 0.6}
 
 static var _last := {}
-const TURNS := {"wsn_hammer": 2, "wsn_stone_lands": 3, "wsn_meld_down": 2, "wsn_eruption": 2, "wsn_bolt": 2, "wsn_arc": 3}
+const TURNS := {"wsn_hammer": 2, "wsn_stone_lands": 3, "wsn_meld_down": 2, "wsn_eruption": 2, "wsn_bolt": 2, "wsn_arc": 3, "wsg_spring": 3, "wsg_fist": 3, "wsg_one": 2, "wsg_down": 2, "wsg_boar": 3}
 static var _turn := {}
 ## From the ring of his end on, nothing but his own three.
 const QUIET := {"*": ["wsn_", -80.0]}
@@ -89,8 +89,7 @@ static func let_go(sfx, name: String, secs: float) -> void:
 
 
 ## WHILE HE IS FOUGHT: his own low calls and his shade's a little up; and the Ranger's bow, which was most of what one heard of a fight from far, 5 dB down (by the measure of the film).
-const HIS := {"wsn_call_power": ["", 2.5], "wsn_call_flame": ["", 2.5], "wsn_call_frost": ["", 2.5], "wsn_call_lightning": ["", 2.5], "wsn_call_poison": ["", 2.5], "wsn_call_meld": ["", 3.0], "wsn_shade": ["", 3.0],
-	"wsn_boar_rush": ["", 2.0]}
+const HIS := {"wsn_shade": ["", 3.0], "wsn_boar_rush": ["", 2.0]}
 const BOW := {"bowDraw": ["", -5.0], "shot": ["", -5.0], "arrowHit": ["", -5.0], "hit": ["", -5.0]}
 
 
@@ -106,6 +105,29 @@ static func mixed(m, hero) -> void:
 	m.tree_exiting.connect(func() -> void:
 		if is_instance_valid(sfx) and is_same(sfx.mix, mine):
 			sfx.mix = {})
+
+
+## HE CALLS THE WORDS HE FORGES (the owner, 25 December: no lines before his moves any more): `how` "shout" (on the boar), "low" (he, as his word springs up), "shade" (its answer), "both" (the meld, on the third blow).
+## Words: never higher or lower by chance; while one sounds he utters nothing else (boss_voices.gd).
+static func call_word(m, word: String, how: String) -> void:
+	if m.mgr == null or m.mgr.sfx == null:
+		return
+	var sfx = m.mgr.sfx
+	var pl = take(sfx, "wsw_%s_%s" % ["flame" if word == "fire" else word, how])
+	if pl == null:
+		return
+	pl.pitch_scale = 1.0
+	_hand["wsw_" + how] = [pl, pl.stream]
+	m.set_meta("calls_till", maxf(float(m.get_meta("calls_till", -9.0)), float(sfx._clock) + pl.stream.get_length()))
+
+
+## Struck out of the forge: every sound of it stops, and both voices.
+static func forge_stops(m) -> void:
+	m.set_meta("calls_till", -9.0)
+	if m.mgr != null and m.mgr.sfx != null:
+		for k in _hand.keys():
+			if str(k).begins_with("wsg_") or str(k).begins_with("wsw_"):
+				let_go(m.mgr.sfx, k, 0.06)
 
 
 ## His end, `secs` long from its ring on: all else is silent.
@@ -137,7 +159,7 @@ static func burn(P, p: Dictionary, n: int) -> void:
 
 ## Asked for by the rules: "" where nothing is to be heard (his roar at every move is gone).
 static func of(w, name: String, vol: float) -> String:
-	if name.begins_with("wsn_"):
+	if name.begins_with("wsn_") or name.begins_with("wsg_"):
 		return name
 	var id := str(w._id()).substr(7)
 	var t: float = w.act["t"] if w.act != null else 0.0
@@ -159,7 +181,18 @@ static func play(sfx, name: String, more := 0.0) -> void:
 	# (more than one of it, and they take turns, never the same twice running: 25 December, docs/audit/2026-12-25/sounds/wsboss/HOW.md)
 	if TURNS.has(name) and ResourceLoader.exists(DIR + name + "_1.mp3"):
 		_turn[name] = int(_turn.get(name, -1)) + 1
-		take(sfx, "%s_%d" % [name, int(_turn[name]) % int(TURNS[name]) + 1], more)
+		var pl = take(sfx, "%s_%d" % [name, int(_turn[name]) % int(TURNS[name]) + 1], more)
+		if name.begins_with("wsg_") and pl != null:
+			_hand[name] = [pl, pl.stream]
+			if name == "wsg_one":
+				pl.pitch_scale = 1.0
+		return
+	if name.begins_with("wsg_"):
+		# (the three blows each its own, never higher or lower by chance)
+		var pl = take(sfx, name if ResourceLoader.exists(DIR + name + ".mp3") else name + "_1", more)
+		if pl != null:
+			pl.pitch_scale = 1.0
+			_hand[name] = [pl, pl.stream]
 		return
 	var own: bool = ResourceLoader.exists(DIR + name + "_1.mp3")
 	if not own and (q[0] as Array).is_empty():
