@@ -63,6 +63,8 @@ const OWN_FACE := 0.05
 const BEATS := [[1.08, 2.64, 4.62], [1.08, 3.06, 4.62]]
 ## (so near the middle of his gorge he stays, tiles; and from there his rings run)
 const HOME := 3.2
+## (so long he tries to get back there for his last note)
+const PATIENCE := 2.4
 const RING := {"speed": 7.0, "dies": 13.0, "from": 0.5}
 ## (when his arm is out at each of them; so long after, the ring runs)
 const POINTS := {CHOIR: [0.32], CHOIR2: [0.32, 0.82], CHOIR4: [0.32, 0.80, 1.80, 2.28]}
@@ -318,11 +320,12 @@ func _at_once(m, dist: float, hero) -> bool:
 func _homeward(m, dt: float, hero) -> bool:
 	if act != null or _next >= 0 or not hero.alive or _comes_back or m._cd > 9.0:
 		return false
-	var to: Vector2 = _around(m, fx(m).mid - m.world)
+	var to: Vector2 = _around(m, fx(m).mid - m.world, hero)
 	# (his last note he sings in the middle of it, and nowhere else)
-	var due: bool = m.life < m.max_life * THIRD and cds.size() > NOTE and cds[NOTE] <= 0.0
+	var due: bool = m.life < m.max_life * THIRD and cds.size() > NOTE and cds[NOTE] <= 0.0 and m._cd > -PATIENCE
 	# (and before his rings he goes back so far that they run over all the floor)
-	var rings: bool = m._cd <= 0.0 and to.length() > 4.2 and _pick(m, ACTS, m.world.distance_to(hero.world), true) == RINGS
+	# (but he does not go on trying: held up on his way he sings where he stands)
+	var rings: bool = m._cd <= 0.0 and m._cd > -1.4 and to.length() > 4.2 and _pick(m, ACTS, m.world.distance_to(hero.world), true) == RINGS
 	if to.length() < (3.3 if due or rings else 2.6) or (m._cd <= 0.0 and not due and not rings):
 		return false
 	for k in cds.size():
@@ -334,10 +337,10 @@ func _homeward(m, dt: float, hero) -> bool:
 	return true
 
 
-## The way `to`, turned aside so far that it goes past a stone that stands in it.
-func _around(m, to: Vector2) -> Vector2:
+## The way `to`, turned aside so far that it goes past a stone that stands in it, and past the hero.
+func _around(m, to: Vector2, hero) -> Vector2:
 	var way := to.normalized()
-	for at in fx(m).places:
+	for at in fx(m).places + [hero.world]:
 		var d: Vector2 = at - m.world
 		if d.dot(way) > 0.0 and d.length() < minf(2.4, to.length() + 0.6) and absf(way.cross(d)) < 1.3:
 			var side := 1.0 if way.cross(d) >= 0.0 else -1.0
@@ -377,7 +380,7 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	if not los and dist > 9.0:
 		return -1
 	var late: bool = m.life < m.max_life * HALF
-	if cds[NOTE] <= 0.0 and can(m, A[NOTE], dist, los) and m.world.distance_to(fx(m).mid) < 3.5:
+	if cds[NOTE] <= 0.0 and can(m, A[NOTE], dist, los) and (m.world.distance_to(fx(m).mid) < 3.5 or m._cd < -PATIENCE):
 		return NOTE
 	var bell: bool = los and dist <= float(A[BELL]["far"])
 	if bell and _greats >= 2:
