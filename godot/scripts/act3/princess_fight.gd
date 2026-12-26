@@ -161,7 +161,7 @@ func _call(m) -> void:
 		var a := i * TAU / N
 		var d := {"kind": "pswan", "name": "Wild Swan", "figure": PA.SWAN, "r": 0.42, "life": 100000.0, "maxLife": 100000.0, "dmgMin": 1.0, "dmgMax": 1.0, "speed": 4.0,
 			"boss": false, "words": [], "half": [], "carries": []}
-		var s = m.mgr.call_up_as(d, m.world + Vector2.from_angle(a) * R, m.pack_id, Vector2.from_angle(a + PI / 2.0))
+		var s = m.mgr.call_up_as(d, m.world + Vector2.from_angle(a) * R, m.pack_id, Vector2.from_angle(a + PI / 2.0), true)
 		if s == null:
 			return
 		s.max_life = 100000.0

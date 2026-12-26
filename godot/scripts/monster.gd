@@ -37,6 +37,7 @@
 extends Node2D
 
 const Ink := preload("res://scripts/ink.gd")
+const FreePlace := preload("res://scripts/free_place.gd")
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const WolfFight := preload("res://scripts/act1/wolf_fight.gd")
@@ -1657,10 +1658,14 @@ func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> boo
 	# (game.ts: a monster walks with a body no bigger than 0.42 round, so that a big one gets through a doorway)
 	var rr := minf(r, 0.42)
 	var fly := kind == "bat"
+	var was := world
 	if mgr.clear(world.x + step.x, world.y, rr, fly):
 		world.x += step.x
 	if mgr.clear(world.x, world.y + step.y, rr, fly):
 		world.y += step.y
+	if world == was:
+		# (it may stand in a solid, every step out of it refused: free_place.gd)
+		world = FreePlace.loose(self, step.length(), rr, fly)
 	return true
 
 
@@ -2093,10 +2098,10 @@ func _split() -> void:
 		var at := world
 		for tries in 12:
 			var q := world + Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
-			if mgr.clear(q.x, q.y, 0.3):
+			if FreePlace.good(mgr, q, 0.3) and mgr.sees(world, q):
 				at = q
 				break
-		var o = mgr.call_up(kind, at, pack_id, face)
+		var o = mgr.call_up(kind, at, pack_id, face, {}, not FreePlace.fits(mgr, world, 0.2))
 		if o == null:
 			continue
 		o.max_life = maxf(1.0, roundf(max_life * float(S["life"])))
@@ -2633,7 +2638,7 @@ func _rise_again() -> void:
 	M.after(float(R["riseAfter"]) * after_k, func() -> void:
 		if M.hero == null or not is_instance_valid(M.hero) or not M.hero.alive:
 			return
-		var o = M.call_up(k, at, pack, f)
+		var o = M.call_up(k, at, pack, f, {}, not FreePlace.fits(M, at, 0.2))
 		if o == null:
 			return
 		o.max_life = maxf(1.0, roundf(whole * float(R["riseLife"])))

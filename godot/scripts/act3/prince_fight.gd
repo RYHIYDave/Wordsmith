@@ -806,7 +806,7 @@ func _ring(m, t0: float, t1: float, hero) -> void:
 			if m.get(k) != null:
 				m.set(k, 0.0)
 		for i in 5:
-			var d = m.mgr.call_up("dancer", m.world, m.pack_id, m.face)
+			var d = m.mgr.call_up("dancer", m.world, m.pack_id, m.face, {}, true)
 			if d == null:
 				continue
 			var D := Double.new()

@@ -52,6 +52,22 @@ func call_up(wait: float) -> void:
 	a1["wait"] = wait
 
 
+## THE HOUSE OF QUIET PAINTED ANEW HAS LOWER BEDS (house_anew.gd): there one lies so many picture pixels lower, till its feet are on the floor.
+const LOWER := 9.0
+
+static func lower(mgr) -> float:
+	return LOWER if mgr.main != null and mgr.main.look != null and mgr.main.look.get("anew") != null else 0.0
+
+
+## (monster.gd _place: half the picture pixels it is drawn off the floor)
+func lift(m) -> float:
+	# (`tx`: in a bed of the Physician's own, ph_hall.gd: as high as ever)
+	if int(a1.get("bed", 0)) == 0 or a1.has("tx"):
+		return 0.0
+	var up := 0.0 if act == null else clampf((float(act["t"]) - 0.7) / (float(RISE["feet"]) - 0.7), 0.0, 1.0)
+	return -0.5 * lower(m.mgr) * (1.0 - up)
+
+
 func tick(m, dt: float, dist: float, hero) -> bool:
 	if int(a1.get("bed", 0)) == 2 and (act == null or ACTS[act["i"]]["id"] != "patient:rise"):
 		# (its rising broken off: it is up at once, where its rising would have left it, clear of the bed)

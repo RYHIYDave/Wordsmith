@@ -21,6 +21,7 @@ const Prisoner := preload("res://scripts/act1/warden_prisoner.gd")
 const End := preload("res://scripts/act1/warden_end.gd")
 const Hall := preload("res://scripts/act1/warden2_hall.gd")
 const Iso := preload("res://scripts/iso.gd")
+const FreePlace := preload("res://scripts/free_place.gd")
 
 static var WARDEN_ANEW := false
 
@@ -625,16 +626,21 @@ func _let_out(m, hero, g) -> void:
 	var doors: Array = laid.get("doors", []).duplicate()
 	var mid: Vector2 = (hero.world + m.world) / 2.0
 	doors.sort_custom(func(a, b): return Iso.to_world(a.position).distance_to(mid) < Iso.to_world(b.position).distance_to(mid))
-	doors = doors.slice(0, BEATS["count"])
 	var n := 0
 	for d in doors:
+		if n >= int(BEATS["count"]):
+			break
 		var out := out_of(d)
 		var sill: Vector2 = Iso.to_world(d.position) + out * 0.5
-		var at := sill
+		# (no free floor before this one: the next along the cells)
+		var at := Vector2.INF
 		for k in 12:
-			at = sill + out * (0.4 + 0.25 * k)
-			if m.mgr.clear(at.x, at.y, 0.34):
+			var p: Vector2 = sill + out * (0.4 + 0.25 * k)
+			if FreePlace.good(m.mgr, p, 0.34):
+				at = p
 				break
+		if at == Vector2.INF:
+			continue
 		var tw: Tween = d.create_tween()
 		tw.tween_interval(0.06 * n)
 		tw.tween_method(func(k: float) -> void:
@@ -648,7 +654,7 @@ func _let_out(m, hero, g) -> void:
 	while n < BEATS["count"] and not g.closed():
 		var at := Vector2(g.room.position.x + 3.5 + 5.0 * n, g.room.position.y + 1.2)
 		n += 1
-		if m.mgr.clear(at.x, at.y, 0.3):
+		if FreePlace.good(m.mgr, at, 0.3):
 			_one(m, at, Vector2(0, 1))
 	_tell("prisoners out: %d" % dead.size())
 
