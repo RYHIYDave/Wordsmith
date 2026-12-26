@@ -30,6 +30,7 @@ uniform float speed = 7.0;
 uniform vec2 way = vec2(1.0, 0.0);
 uniform float half_ = 4.0;    // to either side of its way, radians (over 3.2: all round)
 uniform float broad = 99.0;   // and tiles
+uniform float runs = 0.0;     // (1: a piece of the ring, its two ends run low into the sand)
 uniform float tail = 0.0;     // (a plough's: it stands only behind what runs round: so many radians of it, behind `lead`, which goes the way `turn`)
 uniform float lead = 0.0;
 uniform float turn = 1.0;
@@ -60,7 +61,7 @@ vec4 where(vec2 g, bool all_) {
 	// (at the rock it heaps up, and sinks)
 	if (late > 0.0) { h *= (1.0 + 0.4 * sin(min(1.0, late * 5.0) * 3.14159)) * clamp(1.0 - (late - 0.12) / 0.36, 0.0, 1.0); }
 	h *= mix(1.0, near, smoothstep(-0.1, 0.8, (d.x + d.y) * 0.7071 / r));
-	if (half_ < 3.2) { float u = off(a, atan(way.y, way.x)) / half_; h *= sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
+	if (half_ < 3.2) { float u = off(a, atan(way.y, way.x)) / half_; h *= runs > 0.5 ? pow(clamp(1.0 - u * u, 0.0, 1.0), 1.15) : sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
 	if (broad < 50.0) { float u = abs(dot(d, vec2(-way.y, way.x))) / broad; h *= sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
 	if (tail > 0.0) { float b = mod((lead - a) * turn, 6.28318); h *= b > tail ? 0.0 : smoothstep(0.0, 0.14, b) * pow(1.0 - b / tail, 0.7); h *= smoothstep(b / tail - 0.72, b / tail - 0.32, nr(a, lines * 0.7, seed + 41.0)); }
 	// (torn in broad pieces and narrow ones: all of one width they were a comb)
@@ -96,7 +97,8 @@ void fragment() {
 			from = ceil(from);
 			// (every second dot of the ground: the same ones for one row as for the next, else its spray stands in lines)
 			if (pace > 1.0 && mod(floor(p.y) + from, 2.0) > 0.5) { from += 1.0; }
-			for (float z = from; z >= to; z -= pace) {
+			// (low down every dot, else its low ends stand in lines)
+			for (float z = from; z >= to; z -= z > 9.0 ? pace : 1.0) {
 				vec4 w = where(p + vec2(0.0, z), false);
 				if (w.z <= 0.0) { continue; }
 				float h = prof(w, over(w, z));
@@ -111,7 +113,7 @@ void fragment() {
 			COLOR = vec4(sand[h1(cell + 5.0) > 0.5 ? 6 : 5], 1.0);
 		} else {
 			vec2 g = p + vec2(0.0, hit), d = tile(g) - c;
-			if (pace > 1.0) { vec4 w1 = where(g + vec2(0.0, 1.0), true); if (w1.z > 0.0 && prof(w1, over(w1, hit + 1.0)) > hit + 1.4) { hit += 1.0; g.y += 1.0; } }
+			if (pace > 1.0 && hit > 8.0) { vec4 w1 = where(g + vec2(0.0, 1.0), true); if (w1.z > 0.0 && prof(w1, over(w1, hit + 1.0)) > hit + 1.4) { hit += 1.0; g.y += 1.0; } }
 			vec4 w = where(g, true);
 			float s = over(w, hit), up = hit / max(1.0, w.z), q;
 			// (which way its face looks, over the picture)

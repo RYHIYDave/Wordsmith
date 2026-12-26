@@ -324,7 +324,7 @@ func in_band(p: Vector2, who, r0: float, r1: float) -> bool:
 
 func in_cone(p: Vector2, at: Vector2, f: Vector2, half: float, far: float) -> bool:
 	var d := p - at
-	return d.length() < far + 0.6 and absf(angle_difference(d.angle(), f.angle())) < half + 0.3 / maxf(0.5, d.length()) and absf(d.cross(f)) < float(rules.BROAD) + 0.35
+	return d.length() < far + 0.6 and absf(angle_difference(d.angle(), f.angle())) < half + 0.3 / maxf(0.5, d.length())
 
 
 ## Whether one of the singers' stones stands between `o` and `p`, and `p` close behind it.
@@ -355,7 +355,7 @@ func in_mark(p: Vector2, q: Array) -> bool:
 			return r >= float(q[2]) - 0.1 and r <= float(q[3])
 		"cone":
 			var d: Vector2 = p - q[1]
-			return d.length() < float(q[4]) + 0.3 and absf(angle_difference(d.angle(), (q[2] as Vector2).angle())) < float(q[3]) + 0.25 / maxf(0.5, d.length()) and absf(d.cross(q[2])) < float(rules.BROAD) + 0.15
+			return d.length() < float(q[4]) + 0.3 and absf(angle_difference(d.angle(), (q[2] as Vector2).angle())) < float(q[3]) + 0.25 / maxf(0.5, d.length())
 		"note":
 			return p.distance_to(q[1]) >= float(rules.LAST["safe"]) and not sheltered(q[1], p)
 	return false
@@ -405,10 +405,9 @@ func breath(at: Vector2, f: Vector2, hot: float) -> void:
 	marked["listen"] = ["cone", at, f, half, far]
 	if mute:
 		return
-	_ask("cone", 0, at, far + 0.8, {"shape": 2, "way": f, "a": Vector4(half, far, 0.7, float(rules.BROAD) + 0.1), "k": minf(1.0, hot * 1.7), "hot": hot})
+	_ask("cone", 0, at, far + 0.8, {"shape": 2, "way": f, "a": Vector4(half, far, 0.7, 99.0), "k": minf(1.0, hot * 1.7), "hot": hot})
 	_dance(180, hot, func(i):
-		var p := at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.9 + (far - 0.9) * sqrt(_h(i, 2.0)))
-		return p if absf((p - at).cross(f)) < float(rules.BROAD) else Vector2.INF)
+		return at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.9 + (far - 0.9) * sqrt(_h(i, 2.0))))
 
 
 ## Round the foot of what is about to be struck, or to sing.
@@ -510,11 +509,12 @@ func plough_ends() -> void:
 		_plough = null
 
 
-## ONE FRONT OF HIS SHOUT, the `i`th; the last of them, `strong`, comes back off the rock.
+## ONE FRONT OF HIS SHOUT, the `i`th: a piece of the ring, a third of it, as high as a man in its middle, its ends run low into the sand (there it does no harm); each a little wider than
+## the one before. The last of them, `strong`, comes back off the rock.
 func shout(who, from: Vector2, f: Vector2, dmg: float, n: int, i: int, strong: bool) -> void:
 	var V: Dictionary = rules.VOICE
 	_run({"kind": "front", "at": from, "r": 0.75, "speed": float(V["speed"]), "dies": float(V["far"]), "f": f, "dmg": dmg, "n": n, "i": i, "strong": strong, "wall": wall_from(from + f * 0.5, f, float(V["far"])) + 0.5,
-		"how": {"high": 66.0, "steep": 0.34, "back": 1.0, "lip": 0.5, "spray": 14.0, "torn": 0.26, "lobes": 16.0, "lines": 150.0, "lit": 1.0, "way": f, "half_": float(V["half"]) + 0.06, "broad": float(rules.BROAD) + 0.25, "near": 0.8, "speed": float(V["speed"])}})
+		"how": {"high": 54.0, "steep": 0.27, "back": 1.15, "lip": 0.34, "spray": 10.0, "torn": 0.14, "lobes": 18.0, "lines": 120.0, "way": f, "half_": float(V["wide"][i]), "runs": 1.0, "near": 0.85, "speed": float(V["speed"])}})
 	throw_(from + f * 1.0, f, 0.7)
 	var _w = who
 
@@ -803,7 +803,7 @@ func _front(q: Dictionary, h: Vector2, was: float, r: float) -> void:
 	_jolt(at, r, 120.0, was)
 	var d := h - at
 	var l := d.length()
-	if absf(angle_difference(d.angle(), f.angle())) <= float(V["half"]) + 0.25 / maxf(0.5, l) and absf(d.cross(f)) <= float(rules.BROAD) + 0.15 and (l >= was - 0.3 or was < 1.0) and l <= r + 0.3:
+	if absf(angle_difference(d.angle(), f.angle())) <= float(V["half"]) + 0.25 / maxf(0.5, l) and (l >= was - 0.3 or was < 1.0) and l <= r + 0.3:
 		_strike(q, "listen", q["dmg"], at, 1, 1.0)
 	if wall < INF and was < wall and r >= wall:
 		_at_the_rock(at + f * (wall - 0.3), f, int(q["i"]))
@@ -813,7 +813,7 @@ func _front(q: Dictionary, h: Vector2, was: float, r: float) -> void:
 			var o := at + f * (wall + 0.6)
 			# (it stands heaped against the rock a moment, and comes)
 			_run({"kind": "back", "at": o, "r": 0.4, "speed": 0.0, "dies": wall + 2.4, "f": -f, "dmg": q["dmg"], "n": int(q["n"]) + 1, "waits": 0.16, "goes": back, "far": wall + 0.6,
-				"how": {"high": 100.0, "steep": 0.38, "back": 1.5, "lip": 0.75, "spray": 24.0, "torn": 0.2, "lobes": 14.0, "lines": 130.0, "lit": 1.0, "way": -f, "half_": 0.85, "broad": 2.7, "near": 0.8}})
+				"how": {"high": 100.0, "steep": 0.38, "back": 1.5, "lip": 0.75, "spray": 12.0, "torn": 0.16, "lobes": 14.0, "lines": 130.0, "way": -f, "half_": 1.05, "broad": 3.6, "runs": 1.0, "near": 0.85}})
 			things.append({"kind": "crown", "at": at + f * (wall - 0.5), "t": 0.0, "dur": 0.62, "k": 1.25, "by": INF})
 	q["done"] = r >= float(q["dies"]) + 0.6
 

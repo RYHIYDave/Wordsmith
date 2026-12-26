@@ -52,11 +52,10 @@ const ACTS := [
 const BLOW := {"shows": 0.06, "aim": 0.42, "goes": 0.5, "hit": 0.8, "lands": 1.14, "bell": 3.5, "aside": 0.46, "most": 2.6, "back": -1.7, "r": 1.35, "lead": 0.34}
 ## (its way: how far out the bell goes; what of the ground is under staff and bell; how fast he turns at first and at last, radians a second; the wind-up; how far it drags him)
 const TURN := {"wind": 0.62, "r": 2.92, "in": 1.4, "out": 3.65, "from": 6.63, "to": 14.3, "goes": 1.7, "drags": 2.3, "drag_for": 0.4, "lands": 0.44, "lag": 0.16}
-const VOICE := {"aim": 0.72, "beat": 0.5, "speed": 7.0, "half": 0.72, "far": 9.5, "back_speed": 9.0, "back_dmg": 0.6, "mouth": 0.55}
+## (`half`: so far to either side of its middle a front strikes, radians; `wide`: so far each of the three is drawn, its ends low in the sand)
+const VOICE := {"aim": 0.72, "beat": 0.5, "speed": 7.0, "half": 0.74, "wide": [0.98, 1.06, 1.16], "far": 9.5, "back_speed": 9.0, "back_dmg": 0.6, "mouth": 0.55}
 ## (his voice comes back off a wall that stands no further than so many tiles behind the hero as he aims)
 const BEHIND := 2.2
-## (from four tiles on the fronts grow no broader; so far to either side of their middle)
-const BROAD := 3.0
 ## (what it costs him, of all his life: his own voice in his face)
 const OWN_FACE := 0.05
 ## THE BEAT OF HIS HAND: when each stroke falls; the one or the other. Never nearer than a man can roll twice.
