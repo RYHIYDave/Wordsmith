@@ -595,8 +595,8 @@ const EASE_TODAY := {"headsman": [1.0, 1.0]}
 ##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
 ##   THE SAME MOVE'S NEXT BLOW, within AGAIN_FOR seconds of the first (a second cut, a third ring), takes AGAIN of that. GROUND that bites and bites counts as one blow together (`tick`).
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
-const WHOLE := {1: 100, 2: 160, 3: 330, 4: 400, 5: 470, 6: 550, 8: 700, 10: 860, 15: 1300, 20: 1800}
-const CUT := {1: 0.1, 2: 0.2, 3: 0.3, 4: 0.3, 5: 0.3, 6: 0.3, 10: 0.3, 20: 0.3}
+const WHOLE := {1: 90, 2: 210, 3: 300, 4: 390, 5: 470, 6: 550, 8: 700, 10: 860, 15: 1300, 20: 1800}
+const CUT := {1: 0.0, 2: 0.18, 3: 0.22, 4: 0.25, 5: 0.27, 6: 0.28, 10: 0.3, 20: 0.3}
 const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
 ## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
 ## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that, for a fight that lands more or fewer of them than the others do.
@@ -641,9 +641,12 @@ static func level_of(main) -> int:
 	return DEEPEST + int(main.endless) if int(main.endless) > 0 else level(main)
 
 
-## A real hero whole at level `n`.
-static func whole(main, n: int) -> float:
-	return _at(WHOLE, mini(n, DEEPEST)) * (main.endless_tough() if n > DEEPEST else 1.0)
+## The hero a blow is measured by at level `n`: half way between a real one of that level and him who stands there, as he is (`h`). So what he has made of himself counts, but nobody
+## outgrows his level so far that nothing can hurt him, and nobody is so frail that a plain blow is a great one.
+static func whole(main, n: int, h) -> float:
+	var T: float = _at(WHOLE, mini(n, DEEPEST)) * (main.endless_tough() if n > DEEPEST else 1.0)
+	var his: float = float(h.max_life) + float(h.max_barrier) if h != null and is_instance_valid(h) else T
+	return sqrt(T * clampf(his, T * 0.4, T * 2.5))
 
 
 ## Who strikes: "small", "middle", "large"; a boss: "plain" or "great", "big ..." on a fifth level.
@@ -713,7 +716,7 @@ static func arm(main, m) -> void:
 	if avg <= 0.0:
 		return
 	var S: Array = SHARE[who(main, m)]
-	var want: float = (float(S[0]) + float(S[1])) / 2.0 * _rank(m) * whole(main, level_of(main)) / (1.0 - _at(CUT, level_of(main)))
+	var want: float = (float(S[0]) + float(S[1])) / 2.0 * _rank(m) * whole(main, level_of(main), m.mgr.hero) / (1.0 - _at(CUT, level_of(main)))
 	m.dmg_min *= want / avg
 	m.dmg_max *= want / avg
 
@@ -741,7 +744,7 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 				s *= AGAIN
 			else:
 				m.set_meta("struck_him", [move, clock])
-	return s * _rank(m) * whole(main, n) / (1.0 - (_at(CUT, n) if el == "phys" else CUT_ELSE))
+	return s * _rank(m) * whole(main, n, m.mgr.hero) / (1.0 - (_at(CUT, n) if el == "phys" else CUT_ELSE))
 
 
 ## The most one blow of `m`'s may take of him.
