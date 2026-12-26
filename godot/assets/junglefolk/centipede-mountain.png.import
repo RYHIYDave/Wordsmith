@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bd6clsuq1e0ew"
-path="res://.godot/imported/centipede-mountain-c.png-3bf499c64c8b2031dfaac32fee874d97.ctex"
+uid="uid://bboy6fsgqx0kk"
+path="res://.godot/imported/centipede-mountain.png-517a7741c37acf54c2154ab3a3b030cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/junglefolk/centipede-mountain-c.png"
-dest_files=["res://.godot/imported/centipede-mountain-c.png-3bf499c64c8b2031dfaac32fee874d97.ctex"]
+source_file="res://assets/junglefolk/centipede-mountain.png"
+dest_files=["res://.godot/imported/centipede-mountain.png-517a7741c37acf54c2154ab3a3b030cc.ctex"]
 
 [params]
 

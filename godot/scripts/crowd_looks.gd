@@ -61,6 +61,11 @@ static func art_of(m):
 ## Its colours on the sprite `S` that shows it or a piece of it (a figure of today's: nothing).
 static func ink(m, S: Sprite2D) -> void:
 	var art = m.art
+	# (one whose colours are its place's: junglefolk/centipede_look.gd)
+	if art.has_meta("ink_by_place"):
+		if S.material == null or not S.material.has_meta("figure"):
+			S.material = load("res://scripts/junglefolk/centipede_look.gd").colours(m.mgr)
+		return
 	# (a figure that brings its own: junglefolk/folk.gd figure)
 	if art.has_meta("own_ink"):
 		if S.material == null or not S.material.has_meta("figure"):

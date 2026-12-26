@@ -17,7 +17,7 @@
 extends "res://scripts/act1/act1.gd"
 
 ## THE GIANT CENTIPEDE (the owner's yes, 26 Dec 2026; src/art/jungle_centipede.ts, its moves src/art/troll_way_clips.ts, baked by tools/troll_way_beasts_bake.ts centipede into assets/junglefolk/),
-## one look on every floor, painted truly from four sides; what it shares with those of a crowd: junglefolk/centipede_look.gd. Its life, its harm, its pace and the round of its blows are what they were:
+## one creature on every floor, blue and yellow here on the mountain, painted truly from four sides; what it shares with those of a crowd: junglefolk/centipede_look.gd. Its life, its harm, its pace and the round of its blows are what they were:
 ##   ITS BITE (`attack`, 1.33 s): up, higher, a moment's stillness (the warning), and at 0.53 s all of it down, its pincers into the ground; there they stick, and it tears them out by 1.0 s: the
 ##     opening. (Its round of 1.9 s as before; the swipe's place, reach and harm; it no longer skitters back.)
 ##   THE HOLD (`leap`): it crouches, springs with its whole length onto the ring, its legs shut round him, and goes backward with him; its feet go as far as the floor does (HAUL).

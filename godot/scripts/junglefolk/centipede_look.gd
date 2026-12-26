@@ -1,5 +1,5 @@
 ## THE GIANT CENTIPEDE'S PICTURES AND WHAT GOES WITH THEM (src/art/jungle_centipede.ts, its moves src/art/troll_way_clips.ts, baked by tools/troll_way_beasts_bake.ts centipede), for the one in a
-## crowd (centipede.gd) and the floors' own (act1/crawler.gd): one look everywhere.
+## crowd (centipede.gd) and the floors' own (act1/crawler.gd): one creature everywhere, its colours by the place.
 extends RefCounted
 
 const Folk := preload("res://scripts/junglefolk/folk.gd")
@@ -19,7 +19,9 @@ const DARK := 0.46
 
 
 static func figure():
-	return Folk.figure(DRAWN)
+	var F = Folk.figure(DRAWN)
+	F.set_meta("ink_by_place", true)
+	return F
 
 
 static func lists_of() -> Dictionary:
@@ -64,15 +66,12 @@ static func shade(f: Dictionary, look: float) -> Sprite2D:
 	return S
 
 
-## ITS COLOURS OUTSIDE THE JUNGLE: the same pictures read through another list (tools/jungle_centipede_colours.py, centipede-mountain-<a, b, c>.png). "": the jungle's, until one of the three is picked.
-static var MOUNTAIN := ""
-
-
+## ITS COLOURS WHERE IT STANDS (the owner's pick, 26 Dec 2026): in the trolls' jungle black-green, orange and red; on the mountain, and wherever else, BLUE AND YELLOW, the same pictures read through another
+## list (centipede-mountain.png: tools/jungle_centipede_colours.py). Whatever shows a picture of it asks here: monster.gd by act1/crawler.gd, a crowd's and its fallen by crowd_looks.gd, one coming up out of a
+## rift by act1/holds.gd.
 static func colours(mgr) -> ShaderMaterial:
-	if MOUNTAIN == "" or Folk.the_way(mgr) != null:
-		return Folk.ink()
-	Folk.ink()
-	return Folk.Ink.ink(Folk.DIR, "centipede_" + MOUNTAIN, "centipede-mountain-" + MOUNTAIN)
+	var jungle: ShaderMaterial = Folk.ink()
+	return jungle if Folk.the_way(mgr) != null else Folk.Ink.ink(Folk.DIR, "centipede_mountain", "centipede-mountain")
 
 
 ## Its colours on the sprite that shows it.

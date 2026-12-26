@@ -2,11 +2,12 @@
 ##   ITS PICTURES: every one there is drawn from them, from four sides, every list on each of them as long as made.
 ##   A FIGHT: the hero (unhurt) fights three of them where they come up over the lip; every frame of them shown with its picture, none missing; every one of their lists shown; in their bite they stay
 ##     where they stand; their hold's haul carries them back the way they drag him, 1.6 tiles (where the floor lets them); drawn over him while they bite him; at the end they die, lie, and fade.
-##   `--what=colours`: three of them round the hero, in each of the three colourings for the mountain (colours_<a, b, c>.png, ground.json: the floor's own colour), for tools/jungle_centipede_colours.py.
+##   `--what=colours`: three of them round the hero, a fourth coming up out of a stronghold's rift, a fifth dead: all in the mountain's blue and yellow (colours.png).
 ##   `--film=1`: every frame of the fight pictured (`film/NNNN.png`, 30 a second with --fixed-fps 30), for a film.
 extends RefCounted
 
 const Crawler := preload("res://scripts/act1/crawler.gd")
+const Iso := preload("res://scripts/iso.gd")
 
 var M
 var h
@@ -68,9 +69,12 @@ func _colours(dir: String) -> void:
 	h.face = Vector2(0, 1)
 	h._place()
 	for m in L.list.duplicate():
-		if is_instance_valid(m) and not cs.slice(0, 3).has(m):
+		if is_instance_valid(m) and not cs.slice(0, 4).has(m):
 			L.take_off(m)
 	await M._wait(4.5)
+	cs[0].art.fetch()
+	while not cs[0].art.whole():
+		await M.get_tree().process_frame
 	M._hud.visible = false
 	for k in 3:
 		var m = cs[k]
@@ -82,28 +86,23 @@ func _colours(dir: String) -> void:
 		m.struck_t = 99.0
 		m._set_list(by[k][0], true)
 		m._anim_t = by[k][1]
-	for n_ in ["a", "b", "c"]:
-		Crawler.Look.MOUNTAIN = n_
-		for m in cs.slice(0, 3):
-			m._sprite.material = null
-			m._place()
-			m._show()
-		for i in 4:
-			await M.get_tree().process_frame
-		await _shot("%s/colours_%s.png" % [dir, n_])
-	for m in cs.slice(0, 3):
-		m._sprite.visible = false
-	h.visible = false
-	await M.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	var img: Image = M.get_viewport().get_texture().get_image()
-	var all: Array = []
-	for y in range(-60, 61, 6):
-		for x in range(-110, 111, 6):
-			all.append(img.get_pixel(img.get_width() / 2 + x, img.get_height() / 2 + y))
-	all.sort_custom(func(a, b): return a.get_luminance() < b.get_luminance())
-	var g: Color = all[all.size() / 2]
-	FileAccess.open(dir + "/ground.json", FileAccess.WRITE).store_string(JSON.stringify([g.r8, g.g8, g.b8]))
+	# (the dead one; and one as a stronghold's wave brings it up: act1/holds.gd)
+	cs[3].world = h.world + Vector2(-1.6, 2.6)
+	cs[3].h2.a1["hid"] = 0
+	cs[3].face = Vector2(1, 0)
+	cs[3]._die()
+	cs[3]._anim_t = 1.6
+	for m in cs.slice(0, 4):
+		m._place()
+		m._show()
+	var pic = preload("res://scripts/act1/holds.gd")._RiserPic.new()
+	pic.r = {"d": {"id": 1}, "fig": cs[0].art, "at": h.world + Vector2(-2.6, -2.2), "t": 0.7, "rise": 1.0}
+	pic.holds = {"Q": {"arrivals": {"open": 0.25}}, "hero": h, "monsters": L}
+	pic.position = Iso.to_screen(pic.r["at"].x, pic.r["at"].y)
+	L.stands.add_child(pic)
+	for i in 4:
+		await M.get_tree().process_frame
+	await _shot(dir + "/colours.png")
 	print("COLOURS DONE")
 
 
