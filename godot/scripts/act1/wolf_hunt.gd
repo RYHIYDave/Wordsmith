@@ -240,7 +240,6 @@ var held := {}
 
 
 var _fast := false
-var _strides := 0
 ## (how long he has been running to come near enough to leap)
 var _far_for := 0.0
 ## (and how long, to turn his face to us before he leaps)
@@ -429,9 +428,8 @@ func _steps(m, dt: float, quick: float) -> void:
 	if _foot >= 1.0:
 		_foot -= 1.0
 		var on_snow: bool = ground.lake.snowy(m.world)
-		_strides += 1
-		# (seldom: his run is seen; heard as he cuts in, every stride, and now and then on his round)
-		if ph == "runby" and _phase == "in" or ph in ["runby", "into", "run"] and _strides % 4 == 0:
+		# (his run is seen; it is heard only as he cuts in)
+		if ph == "runby" and _phase == "in":
 			hear(m, "print" if on_snow else "claw", -11.0 + 7.0 * quick)
 		if ice != null:
 			ice.kick_up(m.world - m.face * 0.9, -m.face, 4, 0.5 + 0.4 * quick, on_snow)
@@ -710,8 +708,8 @@ func _leaps(m, hero, far := 0.0) -> void:
 		at_him = from + m.face * L
 	bit = false
 	second = false
+	# (heard is what has been coming since he crouched, till his jaws shut: one act, one sound)
 	to("pounce")
-	hear(m, "leap", -5.0)
 	if ice != null:
 		ice.kick_up(from - m.face * 0.8, -m.face, 12, 1.0, ground.lake.snowy(from))
 
@@ -786,7 +784,8 @@ func _slides(m, hero) -> void:
 	if skids.size() > 6:
 		skids.pop_back()
 	to("skid", float(SKID["long"]) * (0.62 if bit else 1.0))
-	lacks(m, "skid", "sweep", 2.0)
+	if not skid.begins_with("slam"):
+		lacks(m, "skid", "sweep", 2.0)
 	if ice != null:
 		ice.kick_up(m.world + _way * 1.1, _way, 16, 1.2, ground.lake.snowy(m.world))
 
@@ -836,8 +835,6 @@ func _skid(m, was: float, hero) -> void:
 			var b = ice.block_at(at_, 1.5)
 			if b != null:
 				b.shaken()
-	if crossed(was, pt, SKID["slides"]) and not slam:
-		lacks(m, "scrabble", "claw", -3.0)
 	if pt >= lasts:
 		m.face = faced_after(m, skid, _way)
 		_hunts(m, hero, randf_range(0.4, 0.8))
