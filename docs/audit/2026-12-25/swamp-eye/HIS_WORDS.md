@@ -99,3 +99,5 @@ In this chat:
 - By 20:17, as that was begun: "It doesn't need to be anything crazy, just have the hero end up back on the platform"
   Read as: no throwing up, no journey through his throat. The eye bursts and stays in his stomach; it goes dark; the hero is back on the platform, no eye and no tongue on it; his open jaws melt into the swamp
   behind, and the platform comes back, as before.
+- By 20:30, to the third film of sequence 11 (12_his_end_3.mp4 at a7dfc492), shown alone, asked "Is his end right now?": his pick "Yes, that's it (Recommended)"
+  Read as: HIS YES TO SEQUENCE 11, his end as filmed. ALL ELEVEN SEQUENCES OF THE SWAMP EYE ARE HIS.
