@@ -2908,6 +2908,21 @@ func burn_tut_starts() -> bool:
 	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
 
 
+## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, has
+## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him ("burned", main.gd
+## talk_said). A mark stands over the armourer till he is used; nothing makes him.
+const BURN_FROM := 3
+func burn_tut_offered() -> bool:
+	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts() or main.talk_said.has("burned"):
+		return false
+	if not ring_lit or first_word_waits():
+		return false
+	for w in words:
+		if int(words[w]) > 0 and not DoorWords.is_door(w) and not (w in ["splitting", "binding"]):
+			return true
+	return false
+
+
 ## (THE FIRST BURN) Is the lesson waiting to be shown?
 func burn_tut_due() -> bool:
 	return BURN_TUT and burn_tut == "due" and main != null and int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
@@ -2917,6 +2932,8 @@ func burn_tut_due() -> bool:
 func burn_tut_end() -> void:
 	if burn_tut == "due":
 		burn_tut = "done"
+		if main != null and main.PortalRun.on():
+			main.talk_said["burned"] = [1]
 
 
 ## (THE FIRST BURN) The plain weapon the armourer gives: a white piece of the hero's own kind (own_kind: the Warrior's made his axe or

@@ -397,7 +397,7 @@ func givers() -> Array:
 		out.append("wordsmith")
 	# (QUESTS1115: the armourer's clapper, the mystic's jar: act2/quest1115.gd)
 	var q11 = main.quest1115
-	if loot.armourer_due() != "" or (q11 != null and q11.clapper_due() != ""):
+	if loot.armourer_due() != "" or loot.burn_tut_offered() or (q11 != null and q11.clapper_due() != ""):
 		out.append("armourer")
 	if mystic_due() != "" or (q11 != null and q11.jar_due() != ""):
 		out.append("mystic")
