@@ -82,6 +82,7 @@ var _far_t := 0.0
 var _great := -99.0
 var _clock := 0.0
 var _speared := 0.0
+var _kept := 4.0
 var _carry := {}
 var _arrow := {}
 var _pull_next := -1
@@ -255,6 +256,8 @@ func beat(m, dt: float) -> void:
 		return
 	m.mgr.sfx.mix = {} if m.waits and m.cine == null else SOFT
 	_far_t = _far_t + dt if h.world.distance_to(m.world) > float(FAR_OFF["d"]) else 0.0
+	# (how far off he has kept these last seconds)
+	_kept += (h.world.distance_to(m.world) - _kept) * minf(1.0, dt * 0.25)
 	match plan:
 		"burst":
 			if plan_t > float(BURST["out"]) + float(BURST["alone"]):
@@ -382,7 +385,7 @@ func _forced_idx(m) -> int:
 	if plan != "ring":
 		return -1
 	# (from_far.gd, off: one who has stood off from the first has the ghost horse at him within nine seconds: the ride she would have made at two thirds of her life, only sooner)
-	if FromFar.ON and int(made.get("ride", 0)) == 0 and int(made.get("burst", 0)) == 0 and _clock > 5.0 and _far_t > 2.0 and m._cd <= 0.0:
+	if FromFar.one(m.mgr.hero) and int(made.get("ride", 0)) == 0 and int(made.get("burst", 0)) == 0 and _clock > 5.0 and _far_t > 2.0 and m._cd <= 0.0:
 		return I_RIDE
 	# (never two rides on each other's heels, however hard he strikes: fourteen seconds on her own feet between them, and the second not before they have carried her)
 	if _clock - _rode < GREAT or (int(made.get("ride", 0)) == 1 and int(made.get("carry", 0)) == 0):
@@ -398,7 +401,7 @@ func _ready_act(m, dist: float, hero) -> int:
 	if dist >= 16.0 or not m.sees_hero(hero):
 		return -1
 	# (from_far.gd, off: what she does for herself, the hush, the carry, the fall out of it, asks nothing of one who keeps away: before the next of them a spear)
-	if FromFar.ON and _clock - _speared > 7.0 and dist > 4.5 and cds[I_SPEAR] <= 0.0 and can(m, ACTS2[I_SPEAR], dist, true):
+	if FromFar.one(m.mgr.hero) and _clock - _speared > 6.0 and _kept > 4.2 and cds[I_SPEAR] <= 0.0 and can(m, ACTS2[I_SPEAR], dist, true):
 		return I_SPEAR
 	# (her first great move is the burst: it shows him what the ring is, and that she is alone without it)
 	for i in ([I_CARRY, I_HUSH, I_ARROW, I_BURST, I_LASH, I_SPEAR] if int(made.get("burst", 0)) > 0 else [I_CARRY, I_HUSH, I_BURST, I_LASH, I_SPEAR]):

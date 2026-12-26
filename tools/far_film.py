@@ -70,7 +70,11 @@ elif sys.argv[1] == 'cut':
         said = subprocess.run(['ffmpeg', '-hide_banner', '-i', f'{tmp}/a.wav', '-af', 'loudnorm=I=-17:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
         L = json.loads(re.search(r'\{[^{}]*"input_i"[^{}]*\}', said).group(0))
         fix = f"loudnorm=I=-17:TP=-1.5:LRA=11:measured_I={L['input_i']}:measured_TP={L['input_tp']}:measured_LRA={L['input_lra']}:measured_thresh={L['input_thresh']}:offset={L['target_offset']}:linear=true,aresample=48000"
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{tmp}/v.txt', '-i', f'{tmp}/a.wav', '-vf', f'fps={FPS},crop=trunc(iw/2)*2:trunc(ih/2)*2', '-af', fix, '-c:v', 'libx264', '-preset', 'slow', '-crf', os.environ.get('CRF', '21'),
-                        '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', out], check=True)
+        # (as large as MB says, 11.4, in two passes: flat colours and hard edges want more dots than a photograph)
+        rate = int((float(os.environ.get('MB', '11.4')) * 8e6 / (n / FPS) - 128e3) * 0.985)
+        pic = ['-vf', f'fps={FPS},crop=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-preset', os.environ.get('PRESET', 'slow'), '-tune', 'animation', '-b:v', str(rate), '-maxrate', str(rate * 3), '-bufsize', str(rate * 6), '-pix_fmt', 'yuv420p', '-passlogfile', f'{tmp}/pass']
+        look = ['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{tmp}/v.txt']
+        subprocess.run(look + pic + ['-pass', '1', '-an', '-f', 'null', '-'], check=True)
+        subprocess.run(look + ['-i', f'{tmp}/a.wav', '-af', fix] + pic + ['-pass', '2', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-shortest', out], check=True)
     e = subprocess.run(['ffmpeg', '-hide_banner', '-i', out, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
     print(f"{out}: {n / FPS:.1f} s, {os.path.getsize(out) / 1e6:.1f} MB, {re.findall(r'I: +(-?[0-9.]+) LUFS', e)[-1]} LUFS, peak {re.findall(r'Peak: +(-?[0-9.]+) dBFS', e)[-1]} dB")

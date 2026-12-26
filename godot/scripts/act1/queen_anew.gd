@@ -77,7 +77,7 @@ static func may(r, _m, a: Dictionary, dist: float) -> bool:
 		"queen:gust":
 			return not due or dist > 3.4
 		"queen:drop":
-			return kept_off or (not due and dist <= 5.5) or (FromFar.ON and bool(r.a1.get("nowhere", false)))
+			return kept_off or (not due and dist <= 5.5) or (FromFar.one(_m.mgr.hero) and bool(r.a1.get("nowhere", false)))
 		"queen:call", "queen:eclipse":
 			return not due
 	return true
@@ -123,7 +123,7 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 	m.state = "chase"
 	# (from_far.gd, off: she never leaves one who keeps off in peace for long, whatever way she is on)
 	a1["quietT"] = float(a1.get("quietT", 0.0)) + dt
-	if FromFar.ON and float(a1["quietT"]) > (1.5 if r.home_for_good() else 4.0) and dist > 3.4 and not going:
+	if FromFar.one(m.mgr.hero) and float(a1["quietT"]) > (1.5 if r.home_for_good() else 4.0) and dist > 3.4 and not going:
 		a1["nowhere"] = true
 		r.cds[2] = minf(float(r.cds[2]), 0.0)
 	if going and a1.has("go"):
@@ -150,7 +150,7 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 				_set_off(r, m, to)
 				return true
 			# (from_far.gd, off: on the narrow path there is no place to stand nearer to him: she drops on him, at once)
-			if FromFar.ON and dist > 3.4:
+			if FromFar.one(m.mgr.hero) and dist > 3.4:
 				a1["nowhere"] = true
 				r.cds[2] = minf(float(r.cds[2]), 0.0)
 	if r._any_ready(m, dist, hero):
