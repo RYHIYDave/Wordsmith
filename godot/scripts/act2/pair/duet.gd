@@ -747,10 +747,11 @@ static func disc(o: Vector2, r: float) -> Dictionary:
 	return {"kind": Room.DISC, "at": o, "size": [r], "from": o, "run": [0.0, r]}
 
 
-## The stones there tremble: `k` how far on the warning is (whole at six tenths of it), `secs` till it strikes. `hard`: how much.
-func _sign(id: String, shape: Dictionary, k: float, secs: float, hard := 1.0) -> void:
+## The stones there tremble: `k` how far on the warning is (whole at six tenths of it), `secs` till it strikes. `hard`: how much. `seen`: it has come to where the hero is (for the hand that measures).
+func _sign(id: String, shape: Dictionary, k: float, secs: float, hard := 1.0, seen := true) -> void:
 	now.append({"id": id, "shape": shape, "k": k, "in": secs})
-	_tells(id, secs)
+	if seen:
+		_tells(id, secs)
 	if room == null:
 		return
 	var g := clampf(k / 0.6, 0.0, 1.0)
@@ -809,10 +810,12 @@ func _step_waves(dt: float) -> void:
 		var was: float = w["gone"]
 		w["gone"] = minf(float(w["far"]), was + float(WAVE["pace"]) * dt)
 		var g: float = w["gone"]
-		var half := lerpf(float(WAVE["half"]), float(WAVE["wide"]), g / float(w["far"]))
-		var front := box(w["o"], w["u"], maxf(0.0, was - 0.5), minf(float(w["far"]), g + 0.25), half)
+		# (as wide at each place as its sign was there)
+		var wide_at := func(x: float) -> float: return lerpf(float(WAVE["half"]), float(WAVE["wide"]), clampf(x / float(w["far"]), 0.0, 1.0))
+		var half: float = wide_at.call(g)
+		var front := box(w["o"], w["u"], maxf(0.0, was - 0.5), minf(float(w["far"]), g + 0.25), wide_at.call(was - 0.5), wide_at.call(g + 0.25))
 		if room != null:
-			room.stones(w["id"], box(w["o"], w["u"], maxf(0.0, g - 1.9), g, half), 1.0, {"sink": -5.0, "hop": 17.0, "tilt": 11.0, "open": 0.034, "beat": 0.0, "wave": 0.0, "splits": 0.0, "warm": 0.0, "dust": 160.0})
+			room.stones(w["id"], box(w["o"], w["u"], maxf(0.0, g - 1.9), g, wide_at.call(g - 1.9), half), 1.0, {"sink": -5.0, "hop": 17.0, "tilt": 11.0, "open": 0.034, "beat": 0.0, "wave": 0.0, "splits": 0.0, "warm": 0.0, "dust": 160.0})
 		var tip: Vector2 = (w["o"] as Vector2) + (w["u"] as Vector2) * g
 		if int(g / 0.8) != int(was / 0.8):
 			Burst.stones(mgr.stands, tip, 5, 2.4, 190.0, 0.9, w["u"])
@@ -915,9 +918,13 @@ func _v_waves(o: Vector2, u: Vector2) -> Array:
 ## (`_o`: where he stood as he had chosen the place; sign and blow are both reckoned from there)
 func _smash_signs(u: Vector2, k: float, secs: float) -> void:
 	_sign("smash", box(_o, u, 0.5, 4.9, SMASH["half"]), k, secs)
+	# (the trembling runs out in two arms from where his claws will come down, whole at six tenths of the warning)
 	var W := _v_waves(_o, u)
-	for i in 2:
-		_sign("wave%d" % i, box(W[i][0], W[i][1], 0.0, W[i][2], WAVE["half"], WAVE["wide"]), k, secs + 0.12, 0.75)
+	var run := _sm((k - 0.08) / 0.5)
+	if run > 0.08:
+		for i in 2:
+			var arm := box(W[i][0], W[i][1], 0.0, float(W[i][2]) * run, WAVE["half"], lerpf(WAVE["half"], WAVE["wide"], run))
+			_sign("wave%d" % i, arm, k, secs + 0.12, 0.75, run >= 1.0 or Room.off(arm, hero.world) < 0.5)
 	# (and the shadow of what is over him falls there)
 	if room != null and k > 0.2:
 		var a: Vector2 = _o + u * 3.3
