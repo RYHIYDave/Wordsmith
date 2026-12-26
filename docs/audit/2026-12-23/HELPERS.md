@@ -174,6 +174,7 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | a log on two ropes in an A-frame, a cube of bars | a playground | | a body before a stone's side, no shade under it | a man in a drawer |
 | a white branch with two stubs | an aeroplane | | a floor of one even tone, however right the rest | bare, unfinished |
 | a smooth pale spike as the trail of a striking head | a party hat, a knife in the neck | | a splash with round lobes | a paw print |
+| a round orange knot over pale bones that lie in a cage | a red-haired person locked in | | a log with orange stakes at one end, hanging still | a wooden claw (fine in motion) |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin
 
@@ -214,4 +215,5 @@ picture, no light or particles without a thought. File names that differ only in
 | the portal's run: levels, decks, strength | portal_run.gd (CARDS), portal_town.gd, town_talk.json |
 | a monster's sounds, his height for bars | monster.gd ATK; the table of tops |
 | the hand a figure strikes with | facings.gd (truly, hand); `--only=leftright --kinds=<your kinds>` |
+| is any baked picture cut off at its canvas's edge (a claw, a horn, a wing that ends in a straight line; the Demon's stand was) | docs/audit/2026-12-26/tools/cut_scan.py <godot/assets> --only=<your figure> --sheet=<out.jpg>: run it after every bake and LOOK at the sheet; wakes that only end there are fine |
 | how deadly, how long | docs/audit/2026-12-23/one-life/ (feat/one-life), check_boss_*_deadly.gd |
