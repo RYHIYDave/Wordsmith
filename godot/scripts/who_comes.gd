@@ -30,6 +30,8 @@ const FIGHT := {
 	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [1.35, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
 	"prince": [0.8, 0.8], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0],
 }
+## (floor 13's two: whoever is left goes wild; he alone is a quarter of a minute, not longer)
+const OF_TWO := {"scraper": 0.92}
 static var _tried = null
 
 
@@ -47,7 +49,7 @@ static func of(hero, name := "") -> float:
 
 static func lay_on(m, name: String) -> void:
 	var F := fight_k(name)
-	var k := of(m.mgr.hero if m.mgr != null else null, name) * float(F[0])
+	var k := of(m.mgr.hero if m.mgr != null else null, name) * float(F[0]) * float(OF_TWO.get(m.kind, 1.0) if name == "pair" else 1.0)
 	if k != 1.0:
 		m.max_life = maxf(1.0, roundf(m.max_life * k))
 		m.life = m.max_life
