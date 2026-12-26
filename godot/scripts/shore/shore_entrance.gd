@@ -60,12 +60,12 @@ static func eye(c, _V: Vector2) -> Dictionary:
 		c.set_meta("eye_from", c.t)
 	var u: float = c.t - float(c.get_meta("eye_from"))
 	var two := (LIES * 0.55 + ANCHOR * 0.45) as Vector2
-	var him: Vector2 = Iso.to_screen(two.x, two.y) - Vector2(0, 70)
+	var him: Vector2 = Iso.to_screen(two.x, two.y) - Vector2(0, 96)
 	if Shore.files() != "mooring":
-		return {"at": him, "zoom": 1.6}
+		return {"at": him, "zoom": 1.45}
 	var gate: Vector2 = c.hero.position.lerp(Iso.to_screen(GATE.x, GATE.y), 0.72) + Vector2(0, -20)
 	var k := smoothstep(0.0, 1.0, clampf((u - BACK) / EASE, 0.0, 1.0))
-	return {"at": gate.lerp(him, k), "zoom": lerpf(1.35, 1.6, k)}
+	return {"at": gate.lerp(him, k), "zoom": lerpf(1.35, 1.45, k)}
 
 
 static func own_figure() -> bool:

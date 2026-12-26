@@ -12,7 +12,7 @@ const UP := 39.2
 const FIGURE := "chained_fight3"
 const DEEDS := [
 	{"id": "chop", "clip": "chop", "near": 0.0, "far": 3.7, "first": 0.0}, {"id": "whirl", "clip": "out", "near": 0.0, "far": 17.0, "first": 0.0},
-	{"id": "spin", "clip": "turn", "near": 0.0, "far": 7.5, "first": 2.0}, {"id": "smash", "clip": "smash", "near": 0.0, "far": 7.6, "first": 0.0},
+	{"id": "spin", "clip": "turn", "near": 0.0, "far": 9.5, "first": 2.0}, {"id": "smash", "clip": "smash", "near": 0.0, "far": 7.6, "first": 0.0},
 	{"id": "home", "clip": "back", "near": 0.0, "far": 0.0, "first": 0.0}, {"id": "tear", "clip": "tear", "forced": true, "near": 0.0, "far": 0.0, "first": 0.0},
 ]
 const GREAT_ONES := ["whirl", "smash", "spin"]
@@ -21,7 +21,7 @@ const SHARE := {"chop": 0.34, "whirl": 0.8, "spin": 0.7, "smash": 0.85, "home": 
 const CHOP := {"hit": 0.68, "long": 1.4, "lock": 0.26, "ahead": 3.2, "r": 1.45, "half": 1.05}
 ## (`from`: it leaves his shoulder; `slow`, `fast`: radians a second as it begins and as he lets it fly; `turns`: how far round from behind him; `r`, `z`: how far out and how high it goes)
 const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.25, "r": 4.2, "z": 208.0, "flies": 0.42, "lock": 0.34, "stuck": 0.75, "hit": 2.15, "least": 3.0, "most": 11.0}
-const SPIN := {"from": 0.14, "turn": 0.8, "slow": 2.6, "fast": 10.4, "turns": 3.0, "r": 5.0, "z": 66.0, "near": 1.65, "out": 2.35, "pace": 1.5, "dizzy": 1.75}
+const SPIN := {"from": 0.14, "turn": 0.8, "slow": 2.6, "fast": 10.4, "turns": 3.0, "r": 5.0, "z": 66.0, "near": 1.65, "out": 2.35, "pace": 1.5, "runs": 3.2, "dizzy": 1.75}
 const SMASH := {"from": 0.14, "hit": 0.8, "lock": 0.3, "least": 4.2, "most": 7.0, "r": 2.1, "under": 0.8, "stuck": 1.0}
 const HOME := {"long": 1.0, "from": 0.14, "to": 0.66, "half": 0.85}
 ## How far its crown is from its middle, and its ring.
@@ -102,8 +102,14 @@ func floor_blow(_m, _at: Vector2, _rad: float) -> void:
 	pass
 
 
-func _tether(_m) -> void:
-	pass
+## (nothing holds him now, but the ring he has walked for years is where he fights: he does not go up among the wrecks after anybody)
+const HIS_RING := 7.4
+func _tether(m) -> void:
+	var d: Vector2 = m.world - mid
+	if d.length() > HIS_RING:
+		var p := mid + d.normalized() * HIS_RING
+		if m.mgr.clear(p.x, p.y, 0.3):
+			m.world = m.world.move_toward(p, 0.16)
 
 
 func more(_m) -> float:
@@ -133,6 +139,7 @@ func step(m, dt: float, hero) -> void:
 		_break_off(m, hero)
 	if act != null:
 		_step_act(m, dt, hero)
+		_tether(m)
 		return
 	m._cd -= dt * m.rage()
 	m.state = "chase"
@@ -146,6 +153,7 @@ func step(m, dt: float, hero) -> void:
 		_count(want)
 		return
 	_go(m, dt, hero)
+	_tether(m)
 
 
 func _count(id: String) -> void:
@@ -308,6 +316,7 @@ func _whirl(m, t0: float, t: float, hero) -> void:
 		# (each time it comes round behind him)
 		if t < go and floorf((round_at(t0) - PI * 0.4) / TAU) < floorf((a - PI * 0.4) / TAU):
 			_sound(m, "an_round")
+			_wind()
 			break
 	if _at(t0, t, go):
 		_sound(m, "an_fly")
@@ -364,6 +373,20 @@ func _home(m, t0: float, t: float, hero) -> void:
 	if _at(t0, t, float(HOME["to"])):
 		_sound(m, "an_caught")
 		hero.kick(2.0)
+	# (it does not come to rest on his shoulder: on the way there it goes on, round his head or back over it)
+	if _bound(m) and t >= 0.6 and t0 < 0.6 and hero.alive:
+		m._cd = 0.0
+		var next := _choose(m, hero)
+		if next in ["whirl", "smash"]:
+			_count(next)
+			_start(m, next, hero)
+			out_at = Vector2.INF
+			act["t"] = {"whirl": 0.46, "smash": 0.26}[next]
+			act["from"] = at
+			act["since"] = act["t"]
+			_clip(m, str(act["clip"]), act["t"])
+			return
+		_plan = next
 	if t >= float(HOME["long"]) - (0.12 if _bound(m) else 0.0):
 		out_at = Vector2.INF
 		_end(m, 0.0 if _bound(m) else 0.22)
@@ -375,6 +398,12 @@ func _bound(m) -> bool:
 
 
 # --- THE SPIN ---
+
+## (its wind lays the fires over as it goes by)
+func _wind() -> void:
+	if fx != null:
+		fx.roared()
+
 
 static func turned(t: float) -> float:
 	# (how far round it has gone since it left his shoulder: slowly at first, all of it from `turn` on)
@@ -414,9 +443,11 @@ func _spun(m, t0: float, t: float, dt: float, hero) -> void:
 		_spin(m, "spin", a)
 		if floorf((turned(t0) - PI) / TAU) < floorf((turned(t) - PI) / TAU):
 			_sound(m, "an_spin")
+			_wind()
 		var to: Vector2 = hero.world - m.world
 		if to.length() > 2.6:
-			_co._carry(m, to.normalized() * float(SPIN["pace"]) * dt)
+			# (after one who keeps off it carries him along, faster)
+			_co._carry(m, to.normalized() * float(SPIN["runs"] if to.length() > 5.5 else SPIN["pace"]) * dt)
 	else:
 		if not act.has("fell"):
 			act["fell"] = true
@@ -496,7 +527,7 @@ func leaning(t: float) -> float:
 	var l := 0.0
 	for q: float in TEARS["heaves"]:
 		if t > q:
-			l += 0.09 * smoothstep(q, q + 0.28, t) + 0.10 * smoothstep(q, q + 0.2, t) * (1.0 - smoothstep(q + 0.24, q + 0.42, t))
+			l += 0.15 * smoothstep(q, q + 0.28, t) + 0.12 * smoothstep(q, q + 0.2, t) * (1.0 - smoothstep(q + 0.24, q + 0.42, t))
 	return l
 
 
@@ -509,15 +540,17 @@ func _rises(m, t: float) -> Dictionary:
 		return {"at": out_at, "z": 0.0, "u": Vector3(b.x * sin(leaning(t)), b.y * sin(leaning(t)), cos(leaning(t))), "how": "stands", "lean": leaning(t), "way": b}
 	var clear: float = TEARS["clear"]
 	var up := smoothstep(float(TEARS["up"]), clear, t)
-	# (the foot of it a tile and more under the sand; it is pulled out along its own shank)
-	var e0 := deg_to_rad(66.0)
+	# (as it stood, leaning to him as far as he had it; from there it comes over, and is pulled out along its own shank)
 	var e1 := deg_to_rad(38.0)
-	var e := lerpf(e0, e1, up)
-	var mid0 := Vector3(out_at.x + b.x * 0.35, out_at.y + b.y * 0.35, (sin(e0) * CROWN - 0.75) * UP)
+	var over := smoothstep(float(TEARS["up"]), float(TEARS["up"]) + 0.42, t)
+	var e := lerpf(deg_to_rad(66.0), e1, up)
+	var w1 := Vector3(b.x * cos(e), b.y * cos(e), sin(e))
+	var u0: Vector3 = fx.stood(leaning(float(TEARS["up"]) - 0.001), b) if fx != null else w1
+	var tip := u0.lerp(w1, over).normalized()
 	var mid1 := Vector3(out_at.x + b.x * 1.5, out_at.y + b.y * 1.5, 104.0)
 	if t < clear:
-		var q := mid0.lerp(mid1, up)
-		return {"at": Vector2(q.x, q.y), "z": q.z, "u": Vector3(b.x * cos(e), b.y * cos(e), sin(e)), "how": "air", "sunk": true}
+		var foot := Vector3(out_at.x, out_at.y, -0.5 * UP).lerp(Vector3(mid1.x - w1.x * CROWN, mid1.y - w1.y * CROWN, mid1.z - w1.z * CROWN * UP), pow(up, 1.4))
+		return {"at": Vector2(foot.x + tip.x * CROWN, foot.y + tip.y * CROWN), "z": foot.z + tip.z * CROWN * UP, "u": tip, "how": "air", "sunk": true}
 	var u := clampf((t - clear) / (float(TEARS["home"]) - clear), 0.0, 1.0)
 	var k := u * u * (3.0 - 2.0 * u)
 	# (its shank in the upright plane between them: its ring toward him, up over him, and forward and down: its crown goes over behind his shoulder)
@@ -583,6 +616,17 @@ func _stuck(at: Vector2, to: Vector2) -> Dictionary:
 
 ## THE ANCHOR NOW: {at: over which place of the floor its middle is, z: how many dots over it, u: the way its shank points, crown to ring (tiles), how: held, air, bites}.
 func iron(m) -> Dictionary:
+	var q := _iron(m)
+	if act != null and act.has("from") and q["how"] == "air":
+		# (one move bound to the last: from where that had it)
+		var a: Dictionary = act["from"]
+		var k := smoothstep(0.0, 0.22, float(act["t"]) - float(act["since"]))
+		if k < 1.0:
+			q = {"at": (a["at"] as Vector2).lerp(q["at"], k), "z": lerpf(a["z"], q["z"], k), "u": (a["u"] as Vector3).lerp(q["u"], k).normalized(), "how": "air", "flat": q.get("flat", false) and k > 0.5}
+	return q
+
+
+func _iron(m) -> Dictionary:
 	var h := held(m)
 	if act == null:
 		if out_at != Vector2.INF:

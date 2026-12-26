@@ -70,6 +70,14 @@ func _pools(dt: float) -> void:
 			var u := (t - from) / (hit - from)
 			next = {"c": c, "f": (c - o).normalized(), "long_": c.distance_to(o), "u": u, "fill": eased(0.0, 0.6, u), "light": eased(0.2, 0.8, u), "o": o,
 				"r_": {"whirl": F.WHIRL["hit"], "smash": F.SMASH["r"], "chop": F.CHOP["r"]}[id], "before": {"whirl": 0.1, "smash": maxf(0.2, c.distance_to(o) - 1.0), "chop": F.CHOP["ahead"]}[id], "under": {"whirl": -1.0, "smash": F.SMASH["under"], "chop": F.CHOP["half"]}[id]}
+		# (stuck, and about to be jerked home: the lane it will come down)
+		var stays: float = {"whirl": hit + float(F.WHIRL["stuck"]), "smash": hit + float(F.SMASH["stuck"]), "chop": 0.0}[id]
+		if stays > 0.0 and t > stays - 0.5:
+			next = _lane(c, clampf((t - stays + 0.5) / 0.5, 0.0, 1.0))
+	elif id == "spin" and act.has("fell") and float(act["t"]) > F.spins_till() + float(F.SPIN["dizzy"]) - 0.5:
+		next = _lane(act["at"], clampf((float(act["t"]) - F.spins_till() - float(F.SPIN["dizzy"]) + 0.5) / 0.5, 0.0, 1.0))
+	elif id == "home" and brain.out_at != Vector2.INF and float(act["t"]) < 0.4:
+		next = _lane(brain.out_at, 1.0)
 	if not next.is_empty():
 		_pool = next
 	elif not _pool.is_empty():
@@ -84,6 +92,14 @@ func _pools(dt: float) -> void:
 	with.erase("o")
 	with.merge({"big": 0.0, "clock": clock, "dusk": _dusk()})
 	_down.show_on(round_box(_pool["c"], 3.0).merge(round_box(_pool["o"], 1.5)), with)
+
+
+func _lane(c: Vector2, u: float) -> Dictionary:
+	var o: Vector2 = m.world
+	var far := c.distance_to(o)
+	if far < 2.4:
+		return {}
+	return {"c": c, "f": (c - o).normalized(), "long_": far, "u": u, "fill": eased(0.0, 1.0, u), "light": 0.75 * eased(0.2, 0.9, u), "o": o, "r_": 0.6, "before": maxf(0.2, far - 0.6), "under": float(F.HOME["half"]) - 0.15}
 
 
 func _rings(dt: float) -> void:

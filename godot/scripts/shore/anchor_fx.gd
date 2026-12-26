@@ -113,6 +113,13 @@ func _anchor(dt: float) -> void:
 
 ## IT IS TORN OUT: at each heave it comes over to him and half of it back, and wet sand goes up round its foot; then the sand rises with it, breaks, and runs off it.
 var _heaved := -1
+## (which way its shank points as it stands in the sand, leaning so far that way)
+func stood(lean: float, way: Vector2) -> Vector3:
+	var n := clampi(roundi(lean / LEAN), 0, int(_T["leans"]))
+	var r: Array = _T["rings"][0 if n == 0 else 1 + (n - 1) * 8 + posmod(roundi(way.angle() / TAU * 8.0), 8)]
+	return Vector3(float(r[0]), float(r[1]), float(r[2])).normalized()
+
+
 func _tears(q: Dictionary) -> void:
 	var t: float = h.act["t"] if h.act != null else 0.0
 	var foot: Vector2 = h.out_at
@@ -151,7 +158,7 @@ func _pours(q: Dictionary, k: float) -> void:
 		return
 	var u: Vector3 = q["u"]
 	var w := Vector2(-u.y, u.x).normalized() if Vector2(u.x, u.y).length() > 0.05 else Vector2(0.7, -0.7)
-	for i in roundi(26 * k):
+	for i in roundi(46 * k):
 		var a := -1.7 + 3.6 * CoFx._hash(i, 51)
 		var b := (CoFx._hash(i, 52) - 0.5) * (2.9 if a < -0.4 else 0.4)
 		var at := Vector2(q["at"].x + u.x * a + w.x * b, q["at"].y + u.y * a + w.y * b)
@@ -159,7 +166,7 @@ func _pours(q: Dictionary, k: float) -> void:
 		var fall := fmod(_t * (1.3 + CoFx._hash(i, 53)) + CoFx._hash(i, 54), 1.0)
 		z -= 210.0 * fall * fall + 30.0 * fall
 		if z > 0.0:
-			_drops.append([at, z, 2.0 + 9.0 * fall])
+			_drops.append([at, z, 3.0 + 13.0 * fall])
 	if int(_t * 30.0) % 2 == 0 and k > 0.4:
 		var i := int(_t * 60.0) % 97
 		_bits.append({"at": Vector2(q["at"].x - u.x * 1.5 + w.x * 2.6 * (CoFx._hash(i, 55) - 0.5), q["at"].y - u.y * 1.5 + w.y * 2.6 * (CoFx._hash(i, 55) - 0.5)), "v": Vector2.ZERO, "z": maxf(3.0, float(q["z"]) - u.z * 60.0), "u": -20.0, "k": i, "t": 0.0})
@@ -215,6 +222,7 @@ func crater(at: Vector2, great: bool) -> void:
 
 
 ## THE CAMERA goes up as far as the anchor's way over his head needs it.
+const REACHES := 185.0
 func _look(dt: float) -> void:
 	_moon()
 	var hero = m.mgr.hero
@@ -233,7 +241,7 @@ func _look(dt: float) -> void:
 		return
 	if his:
 		var half: float = m.get_viewport().get_visible_rect().size.y / 2.0
-		_need = clampf(m.position.y - 300.0 - (hero.position.y - 24.0) + half - 20.0, -MOST, 0.0)
+		_need = clampf(m.position.y - 372.0 - (hero.position.y - 24.0) + half, -REACHES, 0.0)
 	hero.lean = Vector2(0.0, _need * _up * _up * (3.0 - 2.0 * _up))
 
 
@@ -274,7 +282,7 @@ func _falling(t0: float, t: float) -> void:
 	var f := Vector2(0.7071, 0.7071)
 	var side := Vector2(f.y, -f.x)
 	var hit := func(at: float) -> bool: return t0 < at and t >= at
-	var lies: Vector2 = m.world + side * 2.3 + f * 0.6
+	var lies: Vector2 = m.world + side * 3.0 + f * 0.1
 	# (out of the air at once if it was flying as he was killed; else out of his hands as the blow fails)
 	if not _u0.has("q") and (_u0["how"] != "held" or t >= float(FALLS["slips"])):
 		var q: Dictionary = _u0 if _u0["how"] != "held" else h._shoulder(m)
