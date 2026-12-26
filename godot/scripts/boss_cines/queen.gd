@@ -550,7 +550,8 @@ void fragment() {
 			_feather.visible = false
 		var s := -1.0 if view == "front" else 1.0
 		_cracks = put(look.flat_layer, "cracks", 0, at)
-		_cracks.texture = _on_rock(_cracks)
+		# (in their own colours now, no more by the list: worn, not only laid on, or a packed game shows none of it)
+		Ink.wear(_cracks, _on_rock(_cracks))
 		_cracks.offset = Vector2(_cracks.offset)
 		_dust["dustFar"] = put(look.stands, "dustFar", 0, at, -40.0, 2.0)
 		_dust["dustNear"] = put(look.stands, "dustNear", 0, at, 60.0, 2.0)
