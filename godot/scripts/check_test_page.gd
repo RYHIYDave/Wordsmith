@@ -331,6 +331,9 @@ func _look(name: String) -> void:
 
 func _s_finger() -> void:
 	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
+	if not kept.is_empty():
+		await _came_back()
+		return
 	var who: String = M._arg("hero") if M._arg("hero") != "" else "cannoneer"
 	_line(TP.on() and _all(true) and M._restored.is_empty() and _title() != null, "everything on, no hero yet, the start screen up")
 	await _go(1.0)
@@ -449,9 +452,21 @@ func _finger_on() -> void:
 	h.world = M._free_near(Vector2(gate.at.x + 1.7, gate.at.y + 5.2))
 	h._place()
 	await _go(6.0)
-	await _thumb_to(func(): return Vector2(gate.at.x - 0.2, gate.at.y + 1.6), 12.0, func(): return not is_instance_valid(gate) or M._going or (M.ahead != null and M.ahead.going))
+	if M._arg("keepers") == "1":
+		await _keepers()
+		return
+	# (walked right up to, it stays still; touched, it opens)
+	await _look("finger_portal_hint")
+	await _thumb_to(func(): return Vector2(gate.at.x - 0.2, gate.at.y + 2.4), 6.0, func(): return Vector2(gate.at.x - 0.2, gate.at.y + 2.4).distance_to(h.world) < 0.4)
+	await _go(3.0)
+	if not _line(gate.state == "still", "the thumb right up to the portal (%.1f tiles from it): it is %s" % [M.town.way_out.far(), gate.state]):
+		return
+	h.world = M._free_near(Vector2(gate.at.x + 1.7, gate.at.y + 5.2))
+	h._place()
+	await _go(1.0)
+	await _tap(M.town.way_out.on_screen().get_center())
 	var there: bool = await _go(40.0, func() -> bool: return not M.is_home(M.place) and not M._going and h.scene_pace == 0.0 and not (M.ahead != null and M.ahead.going))
-	if not _line(there, "the thumb into the light: %s, %s" % [M.place, M._hud.floor_card.get("name")]):
+	if not _line(there, "the portal touched: %s, %s" % [M.place, M._hud.floor_card.get("name")]):
 		return
 	await _go(2.0)
 	await _look("finger_level")
@@ -470,6 +485,10 @@ func _finger_on() -> void:
 			_finger(M.get_viewport().get_visible_rect().size * Vector2(0.75, 0.5), "up")
 			await _go(1.0, struck)
 	_line(struck.call(), "level 1: a tap strikes")
+	_line(M.loot._body == null, "no fallen wordsmith in level 1")
+	if M._arg("exit") == "1":
+		await _exit_and_back()
+		return
 	var down: bool = await _beat_boss()
 	var open: bool = await _go(14.0, func() -> bool: _tidy(); return M.home_way != null and M.home_way.open())
 	if not _line(down and open, "its boss down, the light home open"):
@@ -499,3 +518,63 @@ func _finger_on() -> void:
 	_line(q[0], "touched through: %d touches for %d lines" % [q[1], q[2]])
 	await _go(1.0)
 	_line(not M.get_tree().paused, "and the game goes on")
+
+
+## SAVE AND EXIT in a level (main.gd save_and_exit): the pause panel's button touched, the start screen, CONTINUE: the same place. The game's scene is
+## laid afresh between, so what was before is kept in `kept`, and check_test_page.gd is begun again by the new scene (main.gd: --only=testpage).
+static var kept := {}
+func _exit_and_back() -> void:
+	kept = {"at": h.world, "place": M.place, "cls": str(h.cls)}
+	M._mini.show_panel("pause")
+	await _go(0.6)
+	await _look("finger_pause")
+	var hit = null
+	for q in M._mini._hits:
+		if q[1] == "exit":
+			hit = q[0]
+	if not _line(hit != null, "the pause panel in a level has SAVE AND EXIT: %s" % [M._mini._hits.map(func(q): return q[1])]):
+		return
+	was = [n, bad]
+	_tap((hit as Rect2).get_center() * 2.0)
+	var loop = Engine.get_main_loop()
+	for i in 900:
+		await loop.process_frame
+		if not is_instance_valid(M) or not M.is_inside_tree():
+			return
+	_line(false, "SAVE AND EXIT touched: nothing happened")
+
+
+func _came_back() -> void:
+	await _go(2.0)
+	var ts = _title()
+	if not _line(ts != null and _button("title:resume") != Vector2.INF, "touched: the start screen, with CONTINUE"):
+		await _look("finger_exit_title")
+		return
+	await _look("finger_exit_title")
+	await _tap(_button("title:resume"))
+	var there: bool = await _go(40.0, func() -> bool: return M._title == null and str(M.place) == str(kept["place"]) and not M._going)
+	_line(there and M.hero.world.distance_to(kept["at"]) < 1.5, "CONTINUE: %s, %.1f tiles from where he left it" % [M.place, M.hero.world.distance_to(kept["at"])])
+	await _look("finger_exit_back")
+
+
+## THE OTHERS IN TOWN (`--keepers=1`): walked past, they say nothing; touched, each says one line, small, on his own page.
+func _keepers() -> void:
+	for who in ["mystic", "armourer", "stranger"]:
+		var st: Dictionary = M.town.data["stations"].filter(func(q): return str(q["kind"]) == who)[0]
+		var at := Vector2(float(st["x"]), float(st["y"]))
+		h.world = M._free_near(at + Vector2(0.6, 1.4))
+		h._place()
+		M._speech.talk_line = {}
+		await _go(4.0)
+		_line(M._speech.talk_line.is_empty() and not M._inv.visible, "%s, %.1f tiles from him: he says nothing (%s)" % [who, h.world.distance_to(at), M._speech.talk_line.get("text", "-")])
+		await _tap(M._touch.to_view(at) * 2.0 - Vector2(0, 30))
+		var there: bool = await _go(5.0, func() -> bool: return M._inv.visible)
+		await _go(0.4)
+		_line(there and TownTalkLines.list_of(who).any(func(e): return e["say"] == M._inv.keeper_line), "%s touched: his page, and on it: %s" % [who, M._inv.keeper_line])
+		await _look("finger_keeper_%s" % who)
+		if M._inv.visible:
+			M._inv.toggle()
+		await _go(0.5)
+
+
+const TownTalkLines := preload("res://scripts/town_talk.gd")

@@ -213,7 +213,7 @@ func _stage_step(dt: float) -> void:
 		main.quest610._marks.modulate.a = stage
 
 
-## A hero's first steps: the stick under his thumb, large, pushed the way to the wheel, and the lesson's own line under it.
+## A hero's first steps: with a finger, a touch shown on the portal's wheel, over and over, and what to do under it; else how to walk.
 func _first_hint() -> void:
 	if main == null or main.town == null or not is_instance_valid(main.town) or main.town.way_out == null:
 		return
@@ -223,18 +223,19 @@ func _first_hint() -> void:
 	var c := _card_ci
 	c.draw_set_transform(Vector2.ZERO)
 	var view := get_viewport_rect().size
-	var mid := Vector2(roundf(view.x * (0.83 if main._touch != null and main._touch.swapped() else 0.17)), roundf(view.y * 0.6)) - position
+	var mid := Vector2(roundf(view.x * 0.17), roundf(view.y * 0.6)) - position
 	if _touching():
-		var W = main.town.way_out.wheel
-		var to: Vector2 = main.town.way_out.on_screen().get_center() + Vector2(0, 90)
-		var way: Vector2 = (to - main.town.get_global_transform_with_canvas() * preload("res://scripts/iso.gd").to_screen(hero.world.x, hero.world.y)).normalized()
+		mid = (main.town.way_out.on_screen().get_center() - position).clamp(Vector2(120, 120), view - Vector2(120, 130))
+		# (the finger comes down on it, a ring goes out from there, and it is lifted)
 		var k := fmod(_t * 0.7, 1.0)
-		var push := 0.0 if k < 0.2 else (1.0 - pow(1.0 - minf(1.0, (k - 0.2) / 0.3), 2.0))
-		var a := minf(1.0, k / 0.1) if k < 0.85 else (1.0 - k) / 0.15
-		_dots_disc(c, mid, 58.0, Color(P["ink"], 0.55))
-		_dots_disc(c, mid, 58.0, Slate.CYAN, 52.0)
-		_dots_disc(c, mid + way * 34.0 * push, 26.0, Color(P["ink"], 0.6 * a))
-		_dots_disc(c, mid + way * 34.0 * push, 22.0, Color(P["white"], a))
+		var down := smoothstep(0.0, 0.25, k)
+		var a := minf(1.0, k / 0.1) if k < 0.7 else maxf(0.0, (0.85 - k) / 0.15)
+		if k > 0.25:
+			var out := (k - 0.25) / 0.6
+			var r := 26.0 + 40.0 * minf(1.0, out)
+			_dots_disc(c, mid, r, Color(Slate.CYAN, clampf(1.0 - out, 0.0, 1.0)), r - 6.0)
+		_dots_disc(c, mid + Vector2(0, 26.0 * (1.0 - down)), 30.0, Color(P["ink"], 0.6 * a))
+		_dots_disc(c, mid + Vector2(0, 26.0 * (1.0 - down)), 26.0 if k < 0.25 else 22.0, Color(P["white"], a))
 	Slate.text(c, mid + Vector2(0, 76), s, Slate.TEXT, Slate.LINE, "c", true)
 
 
