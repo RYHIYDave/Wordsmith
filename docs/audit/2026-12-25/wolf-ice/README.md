@@ -12,7 +12,7 @@ All of it behind switches that are off: `--newfights=wolf --placesanew=9 --wolfi
 Each from his arrival to the end of his end, his whole life, nothing shortened.
 
 Bare: no name, no life, no number, no button. Beside each: `sounds.json`, every sound of it on the film's own clock (none is missing any more); `fight_music.m4a`, its music alone, of the same run, as loud as it is in the film. The Warrior uses his everyday swing, his whirl twice at most.
-One thing is arranged in both: the first ring of the wolf's second half is not found out, so that both his leaps are seen.
+Arranged in both: the order of his first ten moves (one the game may deal too), and that the first ring of his second half is not found out, so that both his leaps are seen; with the Warrior also that the wolf has him by the leg once. All else is as it falls.
 Made by `tools/mist_wolf_lake_film.sh <out dir> warrior mid 6` and `<out dir> ranger far 2`; the same line again gives a like film, not the same one to the second.
 
 ## The stills
