@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { LISTS, moveOf, oneSide, pairPainted, shownFor } from '../src/art/pair_moves';
+import { LISTS, moveOf, oneSide, pairPainted, poseOf, shownFor } from '../src/art/pair_moves';
 import { TUBS } from '../src/art/pair_entrance';
 import type { TubPose } from '../src/art/pair_entrance';
 import type { Who } from '../src/art/pair_moves';
@@ -35,7 +35,7 @@ function paintJob({ who, side, list, out }: Job): string[] {
   let at = 0;
   for (let i = 0; i < m.n; i++) {
     if (shownFor(m, i) !== i) continue;
-    const p = pairPainted(who, list, i, EIGHT_VIEW[side as 'front']), P0 = m.pose(i / m.fps), { w: W, h: H, d } = p.px;
+    const p = pairPainted(who, list, i, EIGHT_VIEW[side as 'front']), P0 = poseOf(who, list, i, EIGHT_VIEW[side as 'front']), { w: W, h: H, d } = p.px;
     let x0 = W, x1 = -1, y0 = H, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (x1 < 0) { x0 = p.ax; x1 = x0; y0 = p.ay; y1 = y0; }
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   const entrance = createHash('sha1').update(src('src/art/pair_entrance.ts')).digest('hex');
   const painter = { lb: createHash('sha1').update(src('src/art/lobster.ts') + src('src/art/pair_kit.ts').split('// --- KEYS')[0] + src('src/art/anew_solid.ts')).digest('hex'), cr: createHash('sha1').update(src('src/art/crane.ts') + src('src/art/pair_kit.ts').split('// --- KEYS')[0] + src('src/art/anew_solid.ts')).digest('hex') };
   const at = (who: Who, side: string, list: string): string => {
-    const m = moveOf(who, list), poses = Array.from({ length: m.n }, (_, i) => (shownFor(m, i) === i ? m.pose(i / m.fps) : 0));
+    const m = moveOf(who, list), poses = Array.from({ length: m.n }, (_, i) => (shownFor(m, i) === i ? poseOf(who, list, i, EIGHT_VIEW[side as 'front']) : 0));
     return path.join(cache, `${who}_${list}_${side}_${createHash('sha1').update(painter[who] + JSON.stringify(poses, (_k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)) + (list.startsWith('f_') ? 'f' : '') + (oneSide(who, list) ? entrance : '')).digest('hex').slice(0, 16)}`);
   };
   // (their entrance's lists are painted from one side, and stand under the first in the figure: baked_figure.gd shows them from whichever it is asked for)

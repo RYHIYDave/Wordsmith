@@ -2,7 +2,7 @@
 import re,sys
 M={'snap','smash','shot','stabs','dive','wind','drop','smash3','shot2','dive3','claw'}
 PLAIN={'snap','stabs'}; GREAT=M-PLAIN-{'wind'}
-OPEN={'on his back':2.0,'her beak is stuck':1.8,'her beak is in his claw':3.0}
+OPEN={'on his side':2.0,'her beak is stuck':1.8,'her beak is in his claw':3.0}
 for f in sys.argv[1:]:
     t=None
     for l in open(f,errors='replace'):

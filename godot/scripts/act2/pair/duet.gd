@@ -2,7 +2,7 @@
 ## HE HOLDS THE GROUND, SHE HOLDS THE SKY, AND ONE THING HAPPENS AT A TIME. This one script runs it all, a scene after a scene; while one of the two strikes, the other steps back, circles, gets ready
 ## (`_waits`). The two things they do together are one thing done by two.
 ##   HIS: snap (the cutter opens as wide as the hero is tall, he lunges, it shuts); smash (up on his tail, down with everything, two waves of broken stones run out in a V, his claws are stuck);
-##     shot (his tail to the hero, drawn together like a spring; backwards right across the yard, through the washing; he crashes and lies on his back).
+##     shot (his tail to the hero, drawn together like a spring; backwards right across the yard, through the washing; he crashes and lies on his side).
 ##   HERS: stabs (tap, tap, TAP, and the third is stuck in the paving); dive (gone upward; her shadow circles, comes over him, stands; she falls beak first); wind (three slow beats push him, toward HIM).
 ##   TOGETHER: wind goes over into his open claw: it has you, it holds you up, she takes aim, she runs; swipe, and you drop out, and her beak is in his claw; drop (she takes him by the back, up they go,
 ##     one great shadow follows you, stands: a lobster falls out of the sky).
@@ -223,7 +223,7 @@ func scar_at(p: Vector2, r: float, secs: float) -> void:
 	_dent("tap", disc(p, r), 2.5, secs)
 
 
-## (for the checks, seconds: each alive, and of that in the picture; one of them open to him; and that for long, on his back, stuck, dizzy)
+## (for the checks, seconds: each alive, and of that in the picture; one of them open to him; and that for long, on his side, stuck, dizzy)
 var spent := {"scraper": 0.0, "quill": 0.0, "scraper seen": 0.0, "quill seen": 0.0, "all": 0.0, "open": 0.0, "helpless": 0.0}
 
 func _counts(dt: float) -> void:
@@ -919,21 +919,55 @@ func _step_ovals() -> void:
 	for m in [sa, ql]:
 		if m == null or not is_instance_valid(m) or m.h2 == null:
 			continue
-		if not _ovals.has(m.kind):
-			var n := Sprite2D.new()
-			n.texture = preload("res://scripts/heroes/mage_look.gd").blot()
-			dents.add_child(n)
-			dents.move_child(n, 0)
-			_ovals[m.kind] = n
-		var s: Sprite2D = _ovals[m.kind]
 		var z: float = m.h2.high
+		if m.h2.gone or m.h2.no_round or z >= 130.0 or not m.visible:
+			continue
 		var L: Array = OVAL[m.kind + (" dead" if m.dead else "")]
-		s.visible = not m.h2.gone and not m.h2.no_round and z < 130.0 and m.visible
 		var small := 1.0 - 0.35 * clampf(z / 130.0, 0.0, 1.0)
-		var u: Vector2 = m.face * float(L[0]) * small / 32.0
-		var l: Vector2 = left(m.face) * float(L[1]) * small / 32.0
-		s.transform = Transform2D(Iso.to_screen(u.x, u.y), Iso.to_screen(l.x, l.y), Iso.to_screen(m.world.x + m.face.x * float(L[2]), m.world.y + m.face.y * float(L[2])))
-		s.modulate = Color(1, 1, 1, 0.46 * (1.0 - clampf(z / 130.0, 0.0, 1.0)) * m.modulate.a)
+		var pale: float = (1.0 - clampf(z / 130.0, 0.0, 1.0)) * m.modulate.a
+		# (the lobster on his flank: it lies on the belly's side of him, darker, for all of him is down; and one more under the claws that have flopped down there)
+		var k: float = _on_his_flank() if m == sa else 0.0
+		var out := _belly_way() if k > 0.0 else Vector2.ZERO
+		_oval(m.kind, m.world + m.face * (float(L[2]) - 0.35 * k) + out * 0.38 * k, m.face * float(L[0]) * small, left(m.face) * float(L[1]) * small, lerpf(0.46, 0.68, k) * pale)
+		if k > 0.0:
+			_oval("claws", m.world + m.face * 2.15 + out * 1.15, m.face * 1.25, left(m.face) * 1.0, 0.5 * k * pale)
+
+
+func _oval(id: String, c: Vector2, along: Vector2, across: Vector2, a: float) -> void:
+	if not _ovals.has(id):
+		var n := Sprite2D.new()
+		n.texture = preload("res://scripts/heroes/mage_look.gd").blot()
+		dents.add_child(n)
+		dents.move_child(n, 0)
+		_ovals[id] = n
+	var s: Sprite2D = _ovals[id]
+	s.visible = true
+	s.transform = Transform2D(Iso.to_screen(along.x, along.y) / 32.0, Iso.to_screen(across.x, across.y) / 32.0, Iso.to_screen(c.x, c.y))
+	s.modulate = Color(1, 1, 1, a)
+
+
+## How far over on his side the lobster is, by the picture he is in: 0 on his feet, 1 flat on his flank.
+func _on_his_flank() -> float:
+	var p: Array = sa.h2.pic
+	if p.is_empty():
+		return 0.0
+	var t: float = float(p[1]) / maxf(1.0, sa.art.fps(p[0]))
+	match str(p[0]):
+		"back":
+			return 1.0
+		"crash":
+			return smoothstep(0.26, 0.46, t)
+		"right":
+			return 1.0 - smoothstep(0.1, 0.36, t)
+		"die":
+			return smoothstep(0.8, 1.05, t)
+	return 0.0
+
+
+## Where his belly looks as he lies: of his two sides the one toward us (src/art/pair_moves.ts fallOf: so he is painted).
+func _belly_way() -> Vector2:
+	var l := left(Vector2.from_angle(snappedf(sa.face.angle(), PI / 4.0)))
+	return left(sa.face) if l.dot(Vector2(1, 1)) > -0.01 else -left(sa.face)
 
 
 const SHADE_S := 0.96
@@ -1407,7 +1441,7 @@ func _shoots(dt: float, times: int) -> void:
 				hero.kick(4.0)
 			if pt >= float(S["crash"]):
 				_raged = true
-				told.append("%.1f on his back" % clock)
+				told.append("%.1f on his side" % clock)
 				_ph("back")
 		"back":
 			m.h2.round_of(m, "back", pt)
@@ -2422,7 +2456,7 @@ func passes(m) -> bool:
 	return at == "claw" and not ph in ["creep", "grab"] or at == "drop" or at in ["shot", "shot2"] and m == sa and ph in ["fly", "crash", "back"]
 
 
-## How open it is now: stuck, on his back, dizzy.
+## How open it is now: stuck, on his side, dizzy.
 func open_k(m) -> float:
 	match ph:
 		"stuckin", "stuckin3":
@@ -2488,7 +2522,7 @@ func fell(m) -> void:
 		w.tween_method(func(k: float) -> void: _dull(m, k), 0.0, 0.5, 1.6)
 
 
-## THE ONE THAT IS LEFT GOES WILD ONCE AT LEAST, however little life it has: it cannot fall before he lies on his back after his two shots, or her beak is stuck after her three dives.
+## THE ONE THAT IS LEFT GOES WILD ONCE AT LEAST, however little life it has: it cannot fall before he lies on his side after his two shots, or her beak is stuck after her three dives.
 var _raged := false
 
 func rages_yet(m) -> bool:

@@ -3,7 +3,7 @@
 import type { V3 } from './skeleton';
 import { CLAW, LB_FEET, LB_Z, TAIL_LEN, TAIL_ROOT, clawOf } from './lobster';
 import type { Arm, LbPose } from './lobster';
-import { D, KA, KN, KV, at3, clamp, mixn, shake, sm, worldOf } from './pair_kit';
+import { D, KA, KN, KV, at3, clamp, mixn, ownOf, shake, sm, worldOf } from './pair_kit';
 
 export interface Move<P> {
   n: number;
@@ -11,8 +11,12 @@ export interface Move<P> {
   /** Where every picture is its own (seconds); elsewhere two go together. */
   fine?: readonly (readonly [number, number])[];
   loop?: boolean;
-  pose: (t: number) => P;
+  /** (`side`: only for what falls: which way it lies; `Fall`) */
+  pose: (t: number, side?: Fall) => P;
 }
+/** WHICH WAY HE FALLS. An animal lies on its side, never on its back (the art rulebook, 26 December, rule 3). 1: on his right, his belly to his left; -1: the other way round. Of the
+ *  two, for each side he is seen from, the one that turns his belly and his eight legs to whoever looks (pair_moves.ts fallOf). */
+export type Fall = 1 | -1;
 const TAU = Math.PI * 2;
 
 /** His tail as he stands: down behind him, its fan flat on the ground. */
@@ -226,43 +230,50 @@ function fly(t: number): LbPose {
   feelers(P, -1, 4 * Math.sin(a), 0.15, t); P.eyes = 1.6; P.stalk = 30;
   return P;
 }
-/** He is stopped, tail first: it folds up under the shove, he is thrown up and over, and lies on his back. */
+/** He is stopped, tail first: it folds up under the shove, he is thrown up and over, and lies on his side. */
 export const CRASH = { long: 0.62, down: 0.46 } as const;
-const BACK_Z = 29;
-function crash(t: number): LbPose {
-  const C = CRASH, P = onBack(0), F = fly(0), u = clamp(t / C.down), e = u * u * (3 - 2 * u);
+/** As he lies: how far over he is rolled (a little past his flank: his belly looks up at us too), his middle over the floor, and a little forward. */
+const LIES = { roll: 106, z: 28.5, x: 10 } as const;
+function crash(t: number, side: Fall = 1): LbPose {
+  const C = CRASH, B = onSide(0, side), P = onSide(0, side), F = fly(0), u = clamp(t / C.down), e = u * u * (3 - 2 * u);
   const crush = Math.sin(Math.PI * clamp(t / 0.22)) * (t < 0.22 ? 1 : 0);
-  P.roll = mixn(0, 180, sm(clamp((t - 0.05) / (C.down - 0.09)))); P.pitch = mixn(-7, 0, e) - 34 * Math.sin(Math.PI * u) - 14 * crush;
-  P.z = mixn(F.z, BACK_Z, e) + 46 * Math.sin(Math.PI * u) - (t > C.down ? 4 * Math.sin(Math.PI * clamp((t - C.down) / 0.16)) : 0); P.x = -16 * crush + 10 * e;
-  const B = onBack(0);
-  P.tail = mixP([-30, -62, -84, -98, -104, -104], B.tail, sm(clamp((t - 0.12) / 0.34))); if (t < 0.07) P.tail = mixP(F.tail, P.tail, t / 0.07);
+  P.roll = mixn(0, B.roll, sm(clamp((t - 0.05) / (C.down - 0.09)))); P.pitch = mixn(-7, 0, e) - 34 * Math.sin(Math.PI * u) - 14 * crush; P.yaw = B.yaw * e;
+  P.z = mixn(F.z, LIES.z, e) + 46 * Math.sin(Math.PI * u) - (t > C.down ? 4 * Math.sin(Math.PI * clamp((t - C.down) / 0.16)) : 0); P.x = -16 * crush + LIES.x * e;
+  P.tail = mixP([-30, -62, -84, -98, -104, -104], B.tail, sm(clamp((t - 0.12) / 0.34))); if (t < 0.07) P.tail = mixP(F.tail, P.tail, t / 0.07); P.wag = B.wag.map((w) => w * e);
   P.arms = [mixArm({ hand: [82, 42, 14], fwd: [1, 0.5, 0.4], up: [0, 0.5, 0.86], open: 0.9 }, B.arms[0], e), mixArm({ hand: [78, -46, 16], fwd: [1, -0.5, 0.4], up: [0, -0.5, 0.86], open: 0.9 }, B.arms[1], e)];
   P.feet = P.feet.map((f, i): V3 => [mixn(F.feet[i][0], f[0], e), mixn(F.feet[i][1], f[1], e), mixn(F.feet[i][2], f[2], e)]);
-  feelers(P, 0.5 * Math.sin(Math.PI * u), 20, 0.3, t); P.eyes = 1.7 - e;
+  P.ants = F.ants.map((l, k) => l.map(([q, h], i): [number, number] => [mixn(q, B.ants[k][i][0], e), mixn(h, B.ants[k][i][1], e) + 12 * Math.sin(Math.PI * u)])) as LbPose['ants']; P.eyes = 1.7 - e;
   return P;
 }
-/** On his back, all eight legs going, his claws flopped out to both sides, his tail clapping. */
+/** On his side: the four legs under him scrape over the stones, the four above row in the air, both claws have flopped down before his belly and snap at nothing, his tail claps along the ground. */
 export const BACK = { period: 0.8 } as const;
-function onBack(t: number): LbPose {
+function onSide(t: number, side: Fall = 1): LbPose {
   const a = (TAU * t) / BACK.period, P = fresh();
-  P.roll = 180 + 5 * Math.sin(a); P.z = BACK_Z + 1.2 * Math.abs(Math.sin(a)); P.yaw = 3 * Math.sin(a * 2 + 1); P.x = 10;
-  P.loose = true;
-  P.feet = LB_FEET.map((_, i): V3 => { const r = i >> 1, s = i % 2 ? -1 : 1, b = a * 2 + i * 2.1; return [[38, 15, -9, -34][r] + 18 * Math.sin(b), s * (32 + 12 * Math.cos(b * 0.5 + i)), -53 - 7 * Math.cos(b)]; });
-  P.tail = [4, 10, 18, 26, 32, 36].map((d, i) => d + (10 + 5 * i) * Math.sin(a * 2 - i * 0.35)); P.fan = 0.7 + 0.4 * Math.sin(a * 2);
-  P.arms = [{ hand: [66, 52, 11], fwd: [1, 0.5, 0.05], up: [0.1, 0.1, -1], open: 0.45 + 0.4 * Math.sin(a * 2), elbow: [-0.2, 0.9, 0.2] }, { hand: [62, -56, 9], fwd: [1, -0.5, 0.05], up: [0.1, -0.1, -1], open: 0.4 - 0.35 * Math.sin(a * 2), elbow: [-0.2, -0.9, 0.2] }];
-  P.ants = [0, 1].map((s) => ANTS0.map((_, i): [number, number] => [[34, 60, 84, 100][i] + 8 * Math.sin(a + s + i), [-6, 8, 14, 10][i] + 6 * Math.sin(a * 2 + i + s)])) as LbPose['ants'];
+  P.roll = side * (LIES.roll + 5 * Math.sin(a)); P.z = LIES.z + 0.8 * Math.abs(Math.sin(a)); P.yaw = 0; P.x = LIES.x; P.loose = true;
+  // (where a thing of his is as he lies: along him, out before his belly, over the floor; and which way it points)
+  const at = (x: number, out: number, up: number): V3 => ownOf(P, [x, side * out, up]), O = at(0, 0, 0), way = (x: number, out: number, up: number): V3 => { const q = at(x, out, up); return [q[0] - O[0], q[1] - O[1], q[2] - O[2]]; };
+  P.feet = LB_FEET.map((_, i): V3 => {
+    const r = i >> 1, under = (i % 2 === 1) === (side > 0), b = a * 2 + i * 2.1;
+    return under ? at([52, 28, 0, -24][r] + 7 * Math.sin(b), 72 + 3 * Math.cos(b), 5 + 6 * Math.max(0, Math.cos(b))) : at([54, 28, -2, -30][r] + 17 * Math.sin(b), 38 + 12 * Math.cos(b), 63 + 12 * Math.sin(b + 0.9));
+  });
+  P.tail = [8, 20, 34, 48, 60, 66].map((d, i) => d + (7 + 4 * i) * Math.sin(a * 2 - i * 0.35)); P.wag = [15, 15, 13, 10, 6, 2].map((w) => -side * w); P.fan = 0.12 + 0.16 * Math.sin(a * 2);
+  // (the claw he lies on: straight out along the ground; the other: over, and down before his belly)
+  const lower = (k: number): Arm => ({ hand: at(108, 26, k ? 18 : 14), fwd: way(1, 0.28, 0), up: way(0, 0, 1), open: 0.42 + 0.3 * Math.sin(a), elbow: way(0, -1, 0.35) });
+  const upper = (k: number): Arm => ({ hand: at(72, 62, k ? 18 : 14), fwd: way(0.62, 0.78, 0), up: way(0, 0, 1), open: 0.45 - 0.4 * Math.sin(a * 2), elbow: way(0.3, 0.3, 1) });
+  P.arms = side > 0 ? [upper(0), lower(1)] : [lower(0), upper(1)];
+  P.ants = [0, 1].map((k) => { const low = (k === 1) === (side > 0); return ANTS0.map((_, i): [number, number] => low ? [[6, 2, -2, -4][i] + 3 * Math.sin(a + i), [-8, -18, -26, -30][i] + 5 * Math.sin(a * 2 + i)] : [[34, 20, 0, -18][i] + 7 * Math.sin(a + i), [-4, -8, -12, -14][i] + 6 * Math.sin(a * 2 + i + 1)]); }) as LbPose['ants'];
   P.eyes = 0.75; P.chew = t * 3; P.stalk = -10;
   return P;
 }
-/** And over again onto his feet. */
+/** And up again onto his feet: his claws push, he tips over. */
 export const RIGHT = { long: 0.66 } as const;
-function right(t: number): LbPose {
-  const u = clamp(t / 0.46), e = sm(u), P = fresh(), B = onBack(0);
-  P.roll = mixn(180, 0, sm(clamp((t - 0.08) / 0.34))); P.z = mixn(BACK_Z, LB_Z, e) + 26 * Math.sin(Math.PI * clamp((t - 0.04) / 0.42)) - 5 * Math.sin(Math.PI * clamp((t - 0.46) / 0.2)); P.x = mixn(10, 0, e);
-  P.tail = mixP(bent(B.tail, 40 * (1 - u)), TAIL0, e); P.loose = u < 0.92;
+function right(t: number, side: Fall = 1): LbPose {
+  const u = clamp(t / 0.46), e = sm(u), P = fresh(), B = onSide(0, side);
+  P.roll = mixn(B.roll, 0, sm(clamp((t - 0.08) / 0.34))); P.z = mixn(LIES.z, LB_Z, e) + 18 * Math.sin(Math.PI * clamp((t - 0.04) / 0.42)) - 5 * Math.sin(Math.PI * clamp((t - 0.46) / 0.2)); P.x = mixn(LIES.x, 0, e);
+  P.tail = mixP(bent(B.tail, 30 * Math.sin(Math.PI * u)), TAIL0, e); P.wag = B.wag.map((w) => w * (1 - e)); P.loose = u < 0.92;
   if (P.loose) P.feet = LB_FEET.map((f, i): V3 => [mixn(B.feet[i][0], f[0], e), mixn(B.feet[i][1], f[1], e), mixn(B.feet[i][2], -LB_Z, e)]);
   P.arms = [mixArm(B.arms[0], S0.arms[0], e), mixArm(B.arms[1], S0.arms[1], e)];
-  feelers(P, 0.6 * (1 - e), 10, 0.2 * (1 - e), t);
+  P.ants = S0.ants.map((l, k) => l.map(([q, h], i): [number, number] => [mixn(B.ants[k][i][0], q, e), mixn(B.ants[k][i][1], h, e)])) as LbPose['ants'];
   return P;
 }
 
@@ -398,30 +409,37 @@ function wild(t: number): LbPose {
   P.tail = TAIL0.map((d, i) => d + (-20 - 3 * i) * k); P.fan = 0.55 + 0.6 * k; feelers(P, 0.8 * k, 14 * k, 0.4 * k, t); P.eyes = 1 + 0.7 * k; P.chew = t * 5;
   return P;
 }
-/** HIS END: up once more, claws wide; over he goes, onto his back; his legs go slower, draw in, and are still. */
+/** HIS END: up once more, claws wide; over he goes, onto his side; his legs go slower, draw in, and are still. */
 export const DIE = { long: 3.4, up: 0.5, over: 1.05 } as const;
-function die(t: number): LbPose {
+function die(t: number, side: Fall = 1): LbPose {
   const E = DIE, P = fresh(), k = KN(t, [[0, 0], [E.up, 1, 'out'], [0.66, 1]]), u = clamp((t - 0.62) / (E.over - 0.62)), last = sm((t - 1.3) / 1.4), slow = Math.exp(-Math.max(0, t - E.over) * 1.5);
   if (u <= 0) {
     risen(P, 0.62 * k, 0, shake(t, 0.2, 0.62, 1, 2)); P.loose = false; P.feet = LB_FEET.map((f, i): V3 => { const r = i >> 1; return [f[0] - [24, 10, 0, 0][r] * k, f[1], [44, 24, 7, 0][r] * k]; });
     P.arms = [mixArm(S0.arms[0], { hand: [78, 52, 20], fwd: [0.9, 0.5, 0.4], up: [-0.3, 0.3, 0.9], open: 1 }, k), mixArm(S0.arms[1], { hand: [76, -54, 20], fwd: [0.9, -0.5, 0.4], up: [-0.3, -0.3, 0.9], open: 0.9 }, k)];
     feelers(P, 0.4 * k, 20 * k, 0.6 * k, t); P.eyes = 1.7; P.alive = false; return P;
   }
-  const U = die(0.62), B = onBack(0), e = sm(u);
-  P.roll = 180 * e; P.pitch = mixn(U.pitch, 0, e); P.x = mixn(U.x, 10, e); P.z = mixn(U.z, BACK_Z, u * u) + (t > E.over ? 5 * Math.sin(Math.PI * clamp((t - E.over) / 0.2)) : 0);
-  P.loose = true; const a = t * 13;
-  P.feet = LB_FEET.map((_, i): V3 => { const r = i >> 1, s = i % 2 ? -1 : 1, b = a * (0.5 + 0.5 * slow) + i * 2.1, q: V3 = [[34, 13, -8, -29][r] + 15 * Math.sin(b) * slow, s * (28 + 9 * Math.cos(b * 0.5 + i) * slow), -45 - 6 * Math.cos(b) * slow]; return [mixn(q[0], [25, 9, -7, -22][r], last), mixn(q[1], s * (i % 2 ? 7 : 4), last), mixn(q[2], -19 - (i % 3), last)]; });
-  P.tail = mixP(U.tail, [4, 10, 18, 26, 32, 36], e).map((d, i) => mixn(d + 5 * i * Math.sin(a * 0.8 - i * 0.35) * slow * e, [-2, 0, 3, 5, 5, 3][i], last)); P.fan = mixn(0.9, 0.2, last);
+  const U = die(0.62), B = onSide(0, side), e = sm(u), a = t * 13;
+  P.roll = side * LIES.roll * e; P.pitch = mixn(U.pitch, 0, e); P.x = mixn(U.x, LIES.x, e); P.z = mixn(U.z, LIES.z, u * u) + (t > E.over ? 5 * Math.sin(Math.PI * clamp((t - E.over) / 0.2)) : 0);
+  P.loose = true;
+  const L = { ...P, roll: side * LIES.roll, pitch: 0, x: LIES.x, z: LIES.z }, at = (x: number, out: number, up: number): V3 => ownOf(L, [x, side * out, up]);
+  P.feet = LB_FEET.map((_, i): V3 => {
+    const r = i >> 1, under = (i % 2 === 1) === (side > 0), b = a * (0.5 + 0.5 * slow) + i * 2.1;
+    // (kicking; and at last: those under him folded on the ground, those above hung down before his belly)
+    const q = under ? at([52, 28, 0, -24][r] + 6 * Math.sin(b) * slow, 72 + 3 * Math.cos(b) * slow, 5 + 5 * Math.max(0, Math.cos(b)) * slow) : at([54, 28, -2, -30][r] + 14 * Math.sin(b) * slow, 40 + 10 * Math.cos(b) * slow, 58 + 10 * Math.sin(b + 0.9) * slow);
+    const z = under ? at([48, 29, 3, -20][r], [71, 73, 72, 70][r], 4.5) : at([40, 20, -4, -26][r], [46, 50, 48, 44][r], [16, 12, 14, 18][r]);
+    return [mixn(q[0], z[0], last), mixn(q[1], z[1], last), mixn(q[2], z[2], last)];
+  });
+  P.tail = mixP(U.tail, [8, 20, 34, 48, 60, 66], e).map((d, i) => mixn(d + 5 * i * Math.sin(a * 0.8 - i * 0.35) * slow * e, [4, 10, 18, 26, 32, 34][i], last)); P.wag = B.wag.map((w) => w * e); P.fan = mixn(0.9, 0.1, e);
   P.arms = [mixArm(U.arms[0], { ...B.arms[0], open: 0.5 }, e), mixArm(U.arms[1], { ...B.arms[1], open: 0.45 }, e)]; P.arms[0].open = mixn(P.arms[0].open, 0.7, last); P.arms[1].open = mixn(P.arms[1].open, 0.6, last);
-  P.ants = B.ants.map((l) => l.map(([r, q], i): [number, number] => [r + 4 * Math.sin(a * 0.6 + i) * slow, q + 5 * Math.sin(a * 0.7 + i) * slow + [0, 4, 8, 8][i] * last])) as LbPose['ants'];
+  P.ants = U.ants.map((l, k2) => l.map(([q, h], i): [number, number] => [mixn(q, B.ants[k2][i][0], e) + 4 * Math.sin(a * 0.6 + i) * slow * e, mixn(h, B.ants[k2][i][1], e) + 5 * Math.sin(a * 0.7 + i) * slow * e])) as LbPose['ants'];
   P.eyes = 1.5 * (1 - sm((t - 1.4) / 0.9)); P.alive = false; P.chew = t * 2 * slow;
   return P;
 }
 
 /** HIS TAIL LIES ON THE GROUND, NEVER IN IT: each ring points no farther down than the ground lets it. (Not where it digs itself in, nor off his feet.) */
-function onGround(f: (t: number) => LbPose): (t: number) => LbPose {
-  return (t) => {
-    const P = f(t);
+function onGround(f: (t: number, side?: Fall) => LbPose): (t: number, side?: Fall) => LbPose {
+  return (t, side) => {
+    const P = f(t, side);
     if (Math.abs(P.roll) > 40) return P;
     let z = worldOf(P, TAIL_ROOT)[2];
     P.tail = P.tail.map((d, i) => {
@@ -434,6 +452,8 @@ function onGround(f: (t: number) => LbPose): (t: number) => LbPose {
 }
 
 const n30 = (long: number): number => Math.round(long * 30);
+/** (the lists in which he falls or lies: `Fall`) */
+export const LB_FALLS: readonly string[] = ['crash', 'back', 'right', 'die'];
 export const LB: Record<string, Move<LbPose>> = {
   idle: { n: 24, fps: 10, loop: true, pose: onGround(lbStand), fine: [[0, 9]] },
   walk: { n: 16, fps: 16 / WALK.period, loop: true, pose: onGround(lbWalk), fine: [[0, 9]] },
@@ -442,7 +462,7 @@ export const LB: Record<string, Move<LbPose>> = {
   coil: { n: n30(COIL.long), fps: 30, pose: coil, fine: [[0.92, 1.1]] },
   fly: { n: 6, fps: 30, loop: true, pose: fly, fine: [[0, 9]] },
   crash: { n: n30(CRASH.long), fps: 30, pose: onGround(crash), fine: [[0, 0.5]] },
-  back: { n: 24, fps: 30, loop: true, pose: onBack },
+  back: { n: 24, fps: 30, loop: true, pose: onSide },
   right: { n: n30(RIGHT.long), fps: 30, pose: onGround(right), fine: [[0, 0.5]] },
   creep: { n: 16, fps: 16 / CREEP.period, loop: true, pose: onGround(creep), fine: [[0, 9]] },
   grab: { n: n30(GRAB.long), fps: 30, pose: onGround(grab), fine: [[0.08, 0.26]] },

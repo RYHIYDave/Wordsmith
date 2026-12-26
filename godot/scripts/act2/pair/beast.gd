@@ -100,7 +100,7 @@ func life_floor(m) -> float:
 	return 1.0 if gone or high > 6.0 or duet != null and duet.rages_yet(m) else 0.0
 
 
-## Its soft side: thrown on its back, stuck fast, dizzy in its crater, every blow counts for more (duet.gd OPEN).
+## Its soft side: thrown on its side, stuck fast, dizzy in its crater, every blow counts for more (duet.gd OPEN).
 func weighs(m, dmg: float, _skill: int, over_time: bool) -> float:
 	if duet == null:
 		return dmg
@@ -159,7 +159,7 @@ func told_now() -> Array:
 	return duet.born_now(kind_) if duet != null else []
 
 
-## (stuck, on his back, dizzy: a hand that shoots stands and shoots now: check_from_far.gd)
+## (stuck, on his side, dizzy: a hand that shoots stands and shoots now: check_from_far.gd)
 func stands_open() -> bool:
 	return duet != null and duet.open_k(duet.sa if kind_ == "scraper" else duet.ql) > 1.0
 
