@@ -8,12 +8,12 @@
 //   lead    his long arm up, and OUT at one of his singers
 //   note    from a crouch he rises to all his height, and past it; then it is out of him; empty: he hangs on his staff
 //   down    his own voice in his face: thrown back, on his knees, up again
-import { CANTOR_BODY, CANTOR_REST, CANTOR_STAND_LONG, FOOT0, G0, HAND0, LHAND0, curve, holding, offShoulder } from './cantor';
+import { CANTOR_BODY, CANTOR_DIE, CANTOR_REST, CANTOR_STAND_LONG, FOOT0, G0, HAND0, LHAND0, curve, holding, offShoulder } from './cantor';
 import { ANEW_CANVAS, BELL_LONG, FILL, LOOK0, PALE, PINK_GLOW, anewStage, bellAt, paintAnew, unlined } from './cantor_anew';
 import { fallenSolid } from './cantor_fallen';
 import type { RAMPS } from './cantor_anew';
 import type { Look } from './cantor_anew';
-import { lookOf, momentAnew } from './cantor_anew_moves';
+import { BELL_ROLL, lookOf, momentAnew } from './cantor_anew_moves';
 import { Solid7, along, paint7, ring } from './anew_solid';
 import { ENEMY_RIM } from './mkit';
 import { MORE_TURN } from './sides_more';
@@ -256,16 +256,22 @@ function solved(m: Move, t: number, U2?: number, aside = 0, side: WuSide = 'fron
   const s = solve(B, { ...R, ...holding(body as Partial<Bones>, H, up, g, Math.max(0, Math.min(1, q('l'))), Math.max(1.5, g - q('lg'))) } as Posed);
   return { s, v, foot: sub(s.handR, mul(up, g)), up };
 }
-/** HIS STAND, STRUCK, HIS END, his staff held as he holds it when he stands: struck, it leans with his hand, its foot where it stood; at his end he snatches it to him as he screams, and all is as it was. */
-const SNATCH = 0.3;
+/** HIS STAND, STRUCK, HIS END, his staff held as he holds it when he stands: struck, it leans with his hand, its foot where it stood; at his end he holds it out from him still as he screams, the bell
+ *  beside him, and as he is gone both fall from there, the bell to where it has always come to lie (act1/cantor_fight.gd died). */
 function reheld(list: string, o: (typeof old)[string], t: number, side: WuSide): Moment5 {
-  const m = momentAnew(o.of, o.from(t)), h = heldAt(side), L: Look = { ...lookOf(o.of, m), bellK: BELL_K, coded: true, ...(o.more?.(t) ?? {}) }, u = Math.min(1, t / SNATCH), k = list === 'die' ? 1 - u * u * (3 - 2 * u) : 1;
-  if (k <= 0) return { s: m.s, L };
-  const free = { ...R, ...m.q, rhIn: 0, rhx: HAND0[0], rhy: HAND0[1], rhz: HAND0[2] } as Posed, s0 = solve(B, free), still = list === 'idle';
-  const H = still ? h.hand : add(m.s.handR, mul(sub(offShoulder(s0, false, h.H), offShoulder(s0, false, HAND0)), k));
-  const F = still ? h.F : add(add(L.staff.foot, mul(sub(h.F, FOOT0), k)), [0, 0, list === 'die' ? 5 * Math.sin(Math.PI * u) : 0]);
-  const up = norm(sub(H, F)), g = len(sub(H, F)), s = solve(B, { ...R, ...holding(free as Partial<Bones>, H, up, g) } as Posed);
-  return { s, L: { ...L, staff: { foot: sub(s.handR, mul(up, g)), up }, crook: norm(lerp3(s.chest[1], h.crook, k)) } };
+  const h = heldAt(side), GONE = CANTOR_DIE.shatter, held = (at: number): { m: ReturnType<typeof momentAnew>; L: Look; s: Skeleton; foot: V3; up: V3 } => {
+    const m = momentAnew(o.of, o.from(at)), L: Look = { ...lookOf(o.of, m), bellK: BELL_K, coded: true, ...(o.more?.(at) ?? {}) };
+    const free = { ...R, ...m.q, rhIn: 0, rhx: HAND0[0], rhy: HAND0[1], rhz: HAND0[2] } as Posed, s0 = solve(B, free);
+    const H = list === 'idle' ? h.hand : add(m.s.handR, list === 'die' ? sub(h.hand, [FOOT0[0], FOOT0[1], G0]) : sub(offShoulder(s0, false, h.H), offShoulder(s0, false, HAND0)));
+    const F = list === 'idle' ? h.F : add(L.staff.foot, sub(h.F, FOOT0)), up = norm(sub(H, F)), g = len(sub(H, F)), s = solve(B, { ...R, ...holding(free as Partial<Bones>, H, up, g) } as Posed);
+    return { m, L, s, foot: sub(s.handR, mul(up, g)), up };
+  };
+  if (list !== 'die' || t < GONE) { const q = held(t); return { s: q.s, L: { ...q.L, staff: { foot: q.foot, up: q.up }, crook: h.crook } }; }
+  const m = momentAnew(o.of, o.from(t)), L: Look = { ...lookOf(o.of, m), bellK: BELL_K, coded: true }, q = held(GONE - 1e-3), d = sub(q.foot, q.L.staff.foot);
+  const now = bellAt({ staff: { foot: q.foot, up: q.up }, swing: 0, fling: 0, bellK: BELL_K }, h.crook).hang, was = bellAt({ staff: q.L.staff, swing: 0, fling: 0 }, q.m.s.chest[1]).hang;
+  // (off its hook from where it hung, as great as it is; and so it comes to its own way down)
+  const drop = -5.5 * (BELL_K - 1) * Math.max(0, 1 - (t - GONE) / 0.12), w = Math.max(0, Math.min(1, (t - GONE - BELL_ROLL.land * 0.5) / (BELL_ROLL.stop - BELL_ROLL.land * 0.5))), left = (1 - w) ** 2;
+  return { s: m.s, L: { ...L, crook: h.crook, staff: { foot: add(L.staff.foot, [d[0], d[1], 0]), up: L.staff.up }, ...(L.loose ? { loose: { ...L.loose, at: add(add(L.loose.at, mul([now[0] - was[0], now[1] - was[1], 0], left)), [0, 0, drop]) } } : {}) } };
 }
 /** WHERE HE STANDS, KNEELS OR HANGS AT HIS PLANTED STAFF the great bell is turned aside of him where it would hide his face: which way it hangs from the staff (degrees to his left from straight ahead), move by
  *  move, by the side he is seen from (his right side to us, or half to us; from the others it is beside him as it is). */
