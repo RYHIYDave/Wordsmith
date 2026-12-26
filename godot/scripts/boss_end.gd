@@ -35,7 +35,7 @@ static func secs(m) -> float:
 			t = maxf(t, m.art.length(k))
 	if _turnkey(m):
 		t = maxf(t, load("res://scripts/turnkey_key.gd").GONE)
-	if m.kind == "fleshmancer" and m.art != null and m.art.name in [m.FleshAnew.DRAWN, m.FleshFight.DRAWN]:
+	if m.kind == "fleshmancer" and m.art != null and m.art.name in [m.FleshAnew.DRAWN, m.FleshFight.DRAWN, m.FleshFight.OneArm.DRAWN]:
 		# (till the pit has closed)
 		t = maxf(t, m.FleshAnew.QUIET)
 	if m.kind == "moth" and Anew.on("moth"):

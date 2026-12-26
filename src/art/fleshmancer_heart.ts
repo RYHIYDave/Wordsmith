@@ -47,7 +47,7 @@ export const heartStuffs = (b: Solid7): HeartStuffs => ({
 
 /** THE HEART at `c`, `R` its measure (it is about 1.9 of it high, with its vessels 2.6). `swell` 0 to 1: full, about to clench; `clench` 0 to 1;
  * `hot` 0 to 1: how far his fire shows in its cracks; `dead`: slack and grey, its fire out. */
-export function heart(b: Solid7, m: HeartStuffs, c: V3, R: number, swell: number, clench: number, hot: number): void {
+export function heart(b: Solid7, m: HeartStuffs, c: V3, R: number, swell: number, clench: number, hot: number, fine = false): void {
   const wide = 1 + 0.11 * swell - 0.25 * clench, tall = 1 + 0.04 * swell - 0.13 * clench, wring = 24 * clench;
   // --- the two chambers: rings along a leaning line from their broad base to the point, low on the right
   const base: V3 = [-0.02, -0.14, 0.4], tip: V3 = [0.3, 0.44, -1.22 * tall], way = norm(sub(tip, base));
@@ -63,10 +63,12 @@ export function heart(b: Solid7, m: HeartStuffs, c: V3, R: number, swell: number
     return add(c, mul(p, R));
   };
   const out = (u: number, g: number): V3 => norm(sub(body(u, g, 0.2), body(u, g, 0)));
-  const U = [-0.1, 0.02, 0.14, 0.27, 0.4, 0.53, 0.66, 0.78, 0.89, 0.97, 1.01], N = 18;
+  const U = [-0.1, 0.02, 0.14, 0.27, 0.4, 0.53, 0.66, 0.78, 0.89, 0.97, 1.01], N = fine ? 30 : 18;
   b.loft('body', m.meat, U.map((u) => Array.from({ length: N }, (_, j) => body(u, (j / N) * 360))), { cap: [true, true], dk: (i, j) => 0.05 * (hash(i, j, 3) - 0.5) + (j % 2 ? -0.02 : 0.02) });
   // (its flesh lies in long flat bands, slantwise from the base to the point: each a plate of its own, thin, an edge of light on it)
   const BANDS = [[8, 0.12, 0.62, 12], [30, 0.16, 0.8, 13], [52, 0.1, 0.7, 13], [74, 0.14, 0.76, 13], [96, 0.1, 0.6, 12], [-58, 0.14, 0.66, 13], [-78, 0.1, 0.72, 13], [-98, 0.12, 0.6, 12]] as const;
+  // (`fine`: at the size of his last act in the open, three heroes high: between the bands their strands, long and narrow, each with its edge of light)
+  if (fine) for (let k = 0; k < 34; k++) { const g0 = -118 + k * 7.1 + 5 * (hash(k, 1, 31) - 0.5), u0 = 0.1 + 0.3 * hash(k, 2, 31), u1 = Math.min(0.93, u0 + 0.22 + 0.36 * hash(k, 3, 31)), w = 2.6 + 2.4 * hash(k, 4, 31); b.loft(`str${k}`, m.meat, Array.from({ length: 8 }, (_, i) => { const v = i / 7, u = mixn(u0, u1, v), g = g0 + 30 * (u - 0.3), q = w * Math.sin(Math.PI * clamp(0.05 + 0.9 * v)) + 0.3; return [body(u, g - q, 0.028), body(u, g - q * 0.3, 0.046), body(u, g + q * 0.6, 0.044), body(u, g + q, 0.028)]; }), { open: true, dk: (_i, j) => [0.02, 0.0, -0.1][j] + 0.05 * (hash(k, 6, 31) - 0.5) }); }
   BANDS.forEach(([g0, u0, u1, w], k) => b.loft(`band${k}`, m.meat, Array.from({ length: 7 }, (_, i) => { const v = i / 6, u = mixn(u0, u1, v), g = g0 + 30 * (u - 0.3), s = w * Math.sin(Math.PI * clamp(0.08 + 0.84 * v)) + 1; return [body(u, g - s, 0.0), body(u, g - s * 0.55, 0.035), body(u, g + s * 0.5, 0.04), body(u, g + s, 0.0)]; }), { open: true, dk: (i, j) => [-0.05, 0.03, -0.05][j] + 0.05 * (hash(i, k, 5) - 0.5) }));
   /** A line laid on it: a vessel, `r` thick (R), through places (u, g). */
   const lay = (nm: string, st: number, Q: readonly (readonly [number, number])[], r0: number, r1: number, up = 0.03, n = 10): V3[] => {
@@ -86,6 +88,7 @@ export function heart(b: Solid7, m: HeartStuffs, c: V3, R: number, swell: number
   lay('vn1', m.vein, [[0.2, -36], [0.34, -56], [0.5, -70], [0.66, -74]], 0.034, 0.013, 0.05);
   lay('vn2', m.vein, [[0.34, -57], [0.5, -50], [0.62, -40]], 0.024, 0.011, 0.045, 6);
   lay('vn3', m.vein, [[0.12, 40], [0.26, 58], [0.44, 66], [0.6, 78]], 0.034, 0.013, 0.05);
+  if (fine) for (const [k, st, Q, r0] of [[0, m.tube, [[0.3, 5], [0.4, 22], [0.44, 40], [0.52, 52]], 0.014], [1, m.tube, [[0.5, 33], [0.6, 30], [0.72, 36]], 0.013], [2, m.tube, [[0.55, 9], [0.66, 2], [0.78, 8]], 0.012], [3, m.vein, [[0.36, -56], [0.44, -84], [0.56, -98]], 0.018], [4, m.vein, [[0.52, -71], [0.62, -58], [0.74, -56]], 0.014], [5, m.vein, [[0.28, 58], [0.4, 82], [0.54, 92]], 0.018], [6, m.tube, [[0.18, -20], [0.26, -40], [0.32, -46], [0.44, -44]], 0.016], [7, m.vein, [[0.5, -49], [0.6, -36], [0.72, -34], [0.8, -26]], 0.013]] as const) lay(`cap${k}`, st, Q, r0, r0 * 0.4, 0.062, 8);
   // --- THE EARS: folded, frilled, darker than the chambers, one either side of its top
   const ear = (nm: string, o: V3, rx: number, ry: number, rz: number, q: number): void => {
     const at = add(c, mul(o, R)), k = 1 + 0.12 * clench - 0.04 * swell, row = (z: number, s: number, dx = 0): V3[] => ring(add(at, mul([dx, 0, z * rz], R)), [rx * s * R * k, 0, 0], [0, ry * s * R * k, 0], 14, (g, j) => 1 + (j % 2 ? 0.07 : -0.09) * (z < 0.5 ? 1 : 0.4) + 0.06 * Math.sin(g * D * 2 + q));

@@ -85,7 +85,7 @@ static var NEW_FIGHTS := false
 ## THE FINISHED ONES (25 Dec 2026): the only fights the test page turns on, body, moves and entrance (`--newfights=done`, test_page.gd); every other boss is the game's of today,
 ## in the new halls too. A fight that has its yes: ONE WORD MORE HERE. The testers' boss list goes by it too (boss_door.gd).
 const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "eye", "crier", "ratking", "physician", "princess", "prince", "gqueen", "king",
-	"cantor", "moth", "wordsmith", "chieftain"]
+	"cantor", "fleshmancer", "moth", "wordsmith", "chieftain"]
 ## HIS HALL LIES IN A LEVEL WITH A SWITCH OF ITS OWN (the Broken Tusk, `--chiefjungle=1`): through the testers' boss list he is met in it whether that is on or off (boss_door.gd `lift`):
 ## it goes on for that one fight and off again after it. [its script, its switch] each.
 const BY_THE_LIST := {"chieftain": [["jungle/troll_city", "ON"]]}
@@ -99,7 +99,7 @@ const FIGHTS := {
 	"chained": {"on": [["chainedanew", "chained_anew", "CHAINED_ANEW"], ["chainedfight", "chained_anew", "CHAINED_FIGHT"]], "hall": 3},
 	"stoker": {"on": [["stokeranew", "stoker_anew", "STOKER_ANEW"], ["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"]]},
 	"amalgam": {"on": [["amalgamgiant", "amalgam", "AMALGAM_GIANT"], ["amalgamintro", "boss_cines/amalgam", "AMALGAM_INTRO"]], "hall": 4},
-	"fleshmancer": {"on": [["fleshanew", "fleshmancer_anew", "FLESH_ANEW"], ["fleshfight", "flesh_fight", "FLESH_FIGHT"], ["fleshintro", "boss_cines/fleshmancer", "FLESH_INTRO"]], "hall": 5},
+	"fleshmancer": {"on": [["fleshanew", "fleshmancer_anew", "FLESH_ANEW"], ["fleshfight", "flesh_fight", "FLESH_FIGHT"], ["onearm", "flesh_onearm", "ONE_ARM"], ["fleshintro", "boss_cines/fleshmancer", "FLESH_INTRO"]], "hall": 5},
 	"unfinished": {"on": [["unfinishedfight", "act1/unfinished_fight", "UNFINISHED_FIGHT"]], "hall": 6},
 	"queen": {"on": [["queenanew", "act1/queen_anew", "QUEEN_ANEW"], ["queenintro", "boss_cines/queen", "QUEEN_INTRO"]]},
 	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},

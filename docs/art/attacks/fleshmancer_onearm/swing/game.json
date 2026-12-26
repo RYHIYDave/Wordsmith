@@ -1,0 +1,9 @@
+{
+ "hold": 0.1,
+ "kick": 6,
+ "thrown": 28,
+ "flash": true,
+ "smearDots": 322,
+ "burstDots": 124,
+ "from": "godot/scripts/check_flesh_onearm.gd _force, its log with the switch on (tools/flesh_onearm_film.sh <dir> force force): 'FORCE swing on the hero: struck at 0.83 s, 26 of his life; held 0.10 s, kicked 6.0, knocked 1.40 tiles (28 game px), went 1.40 tiles; flashes: true; the smear 322 dots, the burst 124 dots from its middle'; the smallest burst of 4 runs is taken (the dust falls by chance); the code: flesh_onearm_rules.gd FORCE, _finds(); the flash: hero.gd hurt_by"
+}

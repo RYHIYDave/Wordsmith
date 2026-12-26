@@ -43,6 +43,9 @@ var t := 0.0
 var beat := -1.0
 var lump := Vector2(-1, 0)
 var lights: Array = []
+## (the tones his cords of flesh are of, and what is dark between their strands)
+var flesh_tones: Array = WAX
+var flesh_under: Array = ["0d0a1c", "0d0a1c", "18122c", "18122c", "221b36", "221b36"]
 
 
 func _init(p) -> void:
@@ -239,7 +242,7 @@ func cord(key, a: Vector3, b: Vector3, run := -1.0, thick := 4.2, cut := -1.0, s
 			mids.append(A.lerp(B, u) + Vector2(0, sag * 4.0 * u * (1.0 - u) + w * w * 22.0) + side * 2.5 * sin(u * 7.0 + sd + t * 2.0) * sin(PI * u))
 			grow.append((1.0 + (1.3 * exp(-pow((u - run) / 0.07, 2.0)) if run >= 0.0 else 0.0) + 1.1 * maxf(0.0, 0.12 - u) / 0.12) * (0.8 + 0.4 * h1(floorf(u * L / 17.0), sd)) * (1.0 if cut < 0.0 else clampf(absf(u - cut) * 7.0 - 0.3, 0.0, 1.0)))
 			wide.append(maxf(1.0, thick * 1.12 * grow[i]))
-		tube(ci, mids, wide, tones(["0d0a1c", "0d0a1c", "18122c", "18122c", "221b36", "221b36"]), off, sd, 0.0, true)
+		tube(ci, mids, wide, tones(flesh_under), off, sd, 0.0, true)
 		for back in [true, false]:
 			for strand in 4:
 				var P := PackedVector2Array()
@@ -253,7 +256,7 @@ func cord(key, a: Vector3, b: Vector3, run := -1.0, thick := 4.2, cut := -1.0, s
 						R.append(maxf(0.8, thick * [0.5, 0.34, 0.44, 0.28][strand] * grow[i]))
 					if (not there or i > n) and P.size() > 0:
 						if P.size() > 1:
-							tube(ci, P, R, tones(WAX), off, sd + strand * 7.0 + i, (-1.1 if back else 0.35) + 0.3 * (strand % 2), false)
+							tube(ci, P, R, tones(flesh_tones), off, sd + strand * 7.0 + i, (-1.1 if back else 0.35) + 0.3 * (strand % 2), false)
 						P = PackedVector2Array()
 						R = PackedFloat32Array()
 	)

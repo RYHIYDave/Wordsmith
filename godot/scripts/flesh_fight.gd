@@ -7,6 +7,8 @@ extends RefCounted
 const Anew := preload("res://scripts/fleshmancer_anew.gd")
 const DRAWN := "flesh_fight"
 static var FLESH_FIGHT := false
+## (HE WITH ONE GREAT ARM IS ANOTHER BODY, off: pictures and rules of its own: flesh_onearm.gd ONE_ARM)
+const OneArm := preload("res://scripts/flesh_onearm.gd")
 
 ## (his top as he stands, game pixels: over it go his bar and his runes; each of his lists that is higher, by how much)
 const TOP := 80.0
@@ -21,6 +23,8 @@ static func on() -> bool:
 
 ## His rules as his fight begins (monster.gd setup); null: today's.
 static func rules() -> Variant:
+	if on() and OneArm.ONE_ARM:
+		return load("res://scripts/flesh_onearm_staff.gd").new()
 	return load("res://scripts/flesh_fight_rules.gd").new() if on() else null
 
 
@@ -32,6 +36,9 @@ static func lists_of() -> Variant:
 
 ## What he may show next, held while he is near: what he does now from the side he is seen from and the two beside it; of his moves, what may come next.
 static func hold(m) -> void:
+	if m.art.name == OneArm.DRAWN:
+		OneArm.hold(m)
+		return
 	m.art.keep_ms = KEEP_MS
 	var ai = m.h2
 	if ai == null or not ai.has_method("next_lists"):

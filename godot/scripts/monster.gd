@@ -3390,7 +3390,7 @@ func _show() -> void:
 	# (one painted truly from all eight sides, never mirrored: the endless boss; the Troll Chieftain redrawn, act1/warchief.gd)
 	# (THE CULT ANEW, behind cult_anew.gd CULT_ANEW: another picture of the same moment, the old figure's never asked for)
 	var anew: bool = CultAnew.CULT_ANEW and CultAnew.on(self)
-	if dead and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
+	if dead and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN, FleshFight.OneArm.DRAWN]:
 		FleshAnew.fallen(self, _dead_for)
 	var f: Dictionary = CultAnew.frame_of(self, "idle" if held else _list) if anew else art.frame(face.x, face.y, list, i, kind == "wsboss" or ((kind == "warchief" or kind == "foreman" or kind == "unfinished" or kind == "warden") and art.sides == 8) or (art.sides == 8 and (art.name in CELL_ROW_FIGURES or art.name in CLIMBER_FIGURES)))
 	if anew and f.is_empty():

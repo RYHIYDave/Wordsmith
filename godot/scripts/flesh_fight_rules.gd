@@ -378,7 +378,7 @@ func _candles(m) -> void:
 ## THE SIX BODIES, as far apart as his hall allows, none where he stands nor against a wall.
 func _lay(m) -> void:
 	phase = 1
-	fx = HeartFx.new(m.mgr.perils)
+	fx = _new_fx(m)
 	hall = m.world
 	for r in m.mgr.map.rooms:
 		if r["kind"] == "boss":
@@ -400,6 +400,10 @@ func _lay(m) -> void:
 		var s = Things.make(self, m, "body", got[i], 2.6, 0.5)
 		if s != null:
 			bodies.append({"s": s, "at": got[i], "i": i % 3, "up": -1.0})
+
+
+func _new_fx(m):
+	return HeartFx.new(m.mgr.perils)
 
 
 func _open(p: Vector2, r: float) -> bool:
