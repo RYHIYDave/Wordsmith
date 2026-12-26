@@ -1,0 +1,33 @@
+COUNTED on the pictures 1:1, as docs/audit/2026-12-25/tools/patches.py counts: dots of one colour together / share in patches of 12 and more / neighbours of another colour.
+Aim: 5 and more; at most 45 %. In brackets: with his feather, with her braids.
+
+RANGER
+  front left   now 2.6 / 22 % / 61 %    new 5.8 / 62 % / 39 %    (5.1 / 54 % / 42 %)
+  front right  now 2.4 / 17 % / 64 %    new 6.0 / 64 % / 40 %    (5.2 / 60 % / 42 %)
+  back left    now 3.1 / 37 % / 53 %    new 7.5 / 73 % / 32 %    (6.3 / 66 % / 35 %)
+  side         now 2.6 / 21 % / 61 %    new 6.8 / 64 % / 35 %    (5.7 / 59 % / 39 %)
+  straight on  now 2.4 / 14 % / 64 %    new 5.9 / 54 % / 42 %    (5.1 / 49 % / 45 %)
+  other side   now 2.9 / 33 % / 56 %    new 7.1 / 66 % / 34 %    (6.2 / 61 % / 36 %)
+  back right   now 3.1 / 33 % / 57 %    new 7.3 / 65 % / 35 %    (5.6 / 56 % / 40 %)
+  from behind  now 3.2 / 42 % / 53 %    new 7.8 / 75 % / 32 %    (6.1 / 66 % / 36 %)
+MAGE
+  front left   now 3.1 / 32 % / 56 %    new 8.4 / 76 % / 33 %    (7.7 / 74 % / 34 %)
+  front right  now 2.8 / 26 % / 60 %    new 7.7 / 65 % / 36 %    (6.8 / 63 % / 39 %)
+  back left    now 3.1 / 30 % / 57 %    new 8.5 / 75 % / 32 %    (8.5 / 75 % / 32 %)
+  side         now 2.6 / 20 % / 62 %    new 8.4 / 71 % / 34 %    (7.9 / 69 % / 35 %)
+  straight on  now 2.8 / 23 % / 60 %    new 6.9 / 63 % / 38 %    (6.5 / 65 % / 40 %)
+  other side   now 3.4 / 36 % / 54 %    new 9.0 / 76 % / 31 %    (8.4 / 75 % / 33 %)
+  back right   now 2.6 / 22 % / 61 %    new 7.4 / 69 % / 37 %    (7.1 / 65 % / 38 %)
+  from behind  now 3.1 / 29 % / 59 %    new 10.6 / 81 % / 31 %   (9.2 / 79 % / 33 %)
+
+The other ten, front left: 4.5 to 6.9 dots together, 48 to 66 % in patches of 12 and more, 36 to 46 % neighbours of another colour.
+  Warrior      6.9 / 58 % / 36 %
+  Cannoneer    6.8 / 66 % / 36 %
+  Cleric       4.6 / 48 % / 44 %
+  Brawler      4.5 / 54 % / 46 %
+  Gladiator    5.4 / 61 % / 43 %
+  Assassin     5.7 / 60 % / 43 %
+  Gunslinger   6.0 / 62 % / 39 %
+  Tinkerer     4.8 / 48 % / 45 %
+  Necromancer  6.1 / 58 % / 41 %
+  Demon        5.8 / 63 % / 39 %
