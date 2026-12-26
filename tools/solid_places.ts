@@ -315,6 +315,7 @@ PLACES.shore = {
   // (`mooring`: the whole way to him with his hall at its end)
   lay: (name) => name === 'mooring' ? layMooring(read('godot/assets/mooring/layout.json') as Layout) : SHORE.layShore(name, read('godot/assets/shore/layout.json') as Layout),
   sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [30, 34, 58]], day: [[0, 0, 0], [30, 34, 58]] }), more: { moon: [0, -4000], skies: 0 } },
+};
 // (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle: its map and its jungle by tools/troll_city_files.ts; godot/scripts/jungle/troll_city.gd)
 PLACES.trollcity = {
   out: 'godot/assets/troll_city', layings: ['trollcity'], mist: 0, widest: 2048,

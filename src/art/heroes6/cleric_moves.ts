@@ -20,11 +20,11 @@ type P = Partial<Bones>;
 type Iron = { az: number; r: number; z: number } | { fwd: number; left: number; long: number; about: number };
 /** `long`: how much chain is out. `h`: which way the haft points (forward, left, up), and `hw` how much it does so (0: toward the ball). `s`, `grown`, `flare`,
  * `facets`: the shield (cleric_anew.ts `Pose.pane`). */
-interface Extra { open?: number; long?: number; h?: V3; hw?: number; heat?: number; loose?: number; s?: number; grown?: number; flare?: number; facets?: number; /** Wind from before her: her veil and her skirt blown back by so many dots. */ gust?: number }
+interface Extra { open?: number; long?: number; h?: V3; hw?: number; heat?: number; loose?: number; s?: number; grown?: number; flare?: number; facets?: number; /** Wind from before her: her veil and her skirt blown back by so many dots. */ gust?: number; /** She strides: where she is in her two steps (0 to 1). Her habit is open in front and the legs come through it (cleric_anew.ts `Pose.robe`). */ stride?: number }
 interface Key extends Extra { f: number; p: P; c: Iron }
 /** A move of hers. `frames`: how many pictures; `loop`: it goes round. `hit`: the picture its blow lands in. */
 export interface Move { name: string; frames: number; loop?: boolean; hit?: number; at(t: number): Raw; how: string; held?: boolean }
-interface Raw { q: Bones; iron: V3; open: number; long: number; h: V3; hw: number; heat: number; loose: number; s: number; grown: number; flare: number; facets: number; gust?: number }
+interface Raw { q: Bones; iron: V3; open: number; long: number; h: V3; hw: number; heat: number; loose: number; s: number; grown: number; flare: number; facets: number; gust?: number; stride?: number }
 
 const L = (x: number, y: number, z = 0, toes = 0, turn = 14, knee = 12): P => ({ lfx: x, lfy: y, lfz: z + onToes(toes), lfp: toes, lft: turn, lk: knee });
 const Rf = (x: number, y: number, z = 0, toes = 0, turn = -30, knee = -24): P => ({ rfx: x, rfy: y, rfz: z + onToes(toes), rfp: toes, rft: turn, rk: knee });
@@ -141,6 +141,7 @@ export function poseOf(m: Move, t: number): Pose {
     s, tip, chain, iron, up, turn: 24, open: now.open, heat: now.heat, pane: { s: clamp(now.s), grown: clamp(now.grown), flare: clamp(now.flare), facets: now.facets },
     lag: [lag[0] - gust * 0.5, lag[1], clamp(lag[2], -2.5, 3.5)], spun: clamp(-turned * 0.5, -30, 30), fling: clamp(Math.abs(turned) * 0.06 + Math.max(0, s2.pelvis[2] - s.pelvis[2]) * 0.3, 0, 3.6),
     veil: len(head) > 8 + gust ? mul(head, (8 + gust) / len(head)) : head,
+    ...(now.stride === undefined ? {} : { robe: { at: now.stride, was: [s, ...[1, 2, 3, 4].map((n) => solve(B, was(n).q as Posed))] } }),
   };
 }
 void bonesAt; void cross; void dot;
@@ -153,7 +154,7 @@ const fn = (name: string, how: string, frames: number, g: (f: number) => { p: P;
   const N = more.loop ? frames : frames - 1;
   const at = (t: number): Raw => {
     const f = t / FR, k = g(more.loop ? f : Math.min(f, N)), w = whole({ f, ...k });
-    return { q: w.q as unknown as Bones, iron: [cosd(w.c[0]) * w.c[1], sind(w.c[0]) * w.c[1], w.c[2]], open: k.open ?? 1, long: k.long ?? LONG, h: k.h ?? CARRY, hw: k.hw ?? ('az' in k.c ? 0 : 1), heat: k.heat ?? 1.4, loose: k.loose ?? 0, s: k.s ?? 1, grown: k.grown ?? 0, flare: k.flare ?? 0, facets: k.facets ?? 4, gust: k.gust ?? 0 };
+    return { q: w.q as unknown as Bones, iron: [cosd(w.c[0]) * w.c[1], sind(w.c[0]) * w.c[1], w.c[2]], open: k.open ?? 1, long: k.long ?? LONG, h: k.h ?? CARRY, hw: k.hw ?? ('az' in k.c ? 0 : 1), heat: k.heat ?? 1.4, loose: k.loose ?? 0, s: k.s ?? 1, grown: k.grown ?? 0, flare: k.flare ?? 0, facets: k.facets ?? 4, gust: k.gust ?? 0, stride: k.stride };
   };
   return { name, how, frames, at, ...more };
 };
@@ -182,26 +183,38 @@ const town = fn('town_stand', 'at ease: her feet closer, the chain wound short, 
 }, { loop: true });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// GOING: a broad woman who leans into it with long steps, knees low; the iron is carried at her side on a short chain and swings once a stride
-const STANCE = 0.4;
-function going(g: { reach: number; push: number; kick: number; lean: number; hunch: number; sink: number; bob: number; hips: number }, ph: number): P {
+// GOING: a warrior nun striding into battle: upright, heavy, certain. Heel down, the weight rolls over it, the other leg pushes off; the habit is open in
+// front and each leg comes through it in turn. Shoulders against hips, the shield close before her side, the haft low at her hip on a short chain, the ball
+// there and back once in two steps beside her knee, clear of the floor. (One gait for the floors and for the town, where the shield is away.)
+/** What the floor goes under her in two steps, in tiles and in her own lengths (39.19 to a tile, seen from the side as the game sees it). */
+export const STRIDE = 2.453, UNITS = 39.19;
+/** The chain on the way: two turns of it are round the haft, so many dots are out. */
+export const SHORT = 9;
+const STANDS = 0.38;
+interface Gait { reach: number; kick: number; lean: number; bend: number; sink: number; bob: number; hips: number; toes: number; /** Another stride than her run's (in tiles), and how much of it a foot stands. */ tiles?: number; stance?: number }
+function going(g: Gait, ph: number): P {
+  const goes = (g.tiles ?? STRIDE) * UNITS, STANCE = g.stance ?? STANDS, rolls = (p: number): number => (p > 0 ? B.ball * (1 - cosd(p)) + B.ankle * sind(p) : 0), back = g.reach - goes * STANCE + rolls(g.toes);
   const foot = (phase: number): { x: number; z: number; p: number } => {
     const h = ((phase % 1) + 1) % 1;
-    if (h < STANCE) { const u = h / STANCE, p = u < 0.25 ? -8 * (1 - u / 0.25) : 38 * ((u - 0.25) / 0.75) ** 2; return { x: g.reach - (g.reach + g.push) * u, z: onToes(p), p }; }
-    const v = (h - STANCE) / (1 - STANCE), go = v * v * (3 - 2 * v), p = v < 0.25 ? 38 + 24 * (v / 0.25) : Math.max(-8, 62 - 70 * ((v - 0.25) / 0.6));
-    return { x: -g.push + (g.reach + g.push) * go, z: g.kick * Math.sin(Math.PI * v ** 0.75) + (1 - v) * onToes(38) * (v < 0.3 ? 1 : 0), p };
+    // (on the floor: just as fast as the floor; the heel first, then the whole sole, then over the ball of the foot, which stays where it is)
+    if (h < STANCE) { const u = h / STANCE, p = u < 0.16 ? -15 * (1 - u / 0.16) : u < 0.5 ? 0 : g.toes * ((u - 0.5) / 0.5) ** 1.5; return { x: g.reach - goes * h + rolls(p), z: onToes(p), p }; }
+    const v = (h - STANCE) / (1 - STANCE), m = -goes * (1 - STANCE) * 0.5, x = (2 * v ** 3 - 3 * v ** 2 + 1) * back + (v ** 3 - 2 * v ** 2 + v) * m + (3 * v ** 2 - 2 * v ** 3) * g.reach + (v ** 3 - v ** 2) * m;
+    const p = v < 0.24 ? g.toes + 16 * Math.sin((v / 0.24) * Math.PI / 2) : g.toes + 16 - (g.toes + 31) * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (v - 0.24) / 0.62)));
+    return { x, z: onToes(g.toes) * (1 - v) ** 2 + g.kick * Math.sin(Math.PI * v ** 0.72) ** 1.15, p };
   };
-  const turn = Math.cos(ph * Math.PI * 2), l = foot(ph), r = foot(ph + 0.5);
-  return { pz: -g.sink - g.bob * Math.cos((2 * ph - STANCE) * Math.PI * 2), yaw: -6 - g.hips * turn, pitch: g.lean, roll: 2.4 * Math.cos((ph - STANCE / 2) * Math.PI * 2), twist: 1.7 * g.hips * turn, bend: g.hunch + 1.2 * Math.cos(ph * Math.PI * 4), side: 0,
-    faceTurn: 0, faceUp: -2, lfx: l.x, lfy: 0.4, lfz: l.z, lfp: l.p, lft: 5, lk: 5, rfx: r.x, rfy: -0.4, rfz: r.z, rfp: r.p, rft: -5, rk: -5 };
+  const turn = Math.cos((ph - 0.02) * Math.PI * 2), l = foot(ph), r = foot(ph + 0.5), down = Math.cos((ph - 0.13) * Math.PI * 4), over = Math.sin((ph + 0.06) * Math.PI * 2);
+  return { px: 1, py: 0.9 * over, pz: -g.sink - g.bob * down, yaw: -3 - g.hips * turn, pitch: g.lean, roll: -1.8 * over, twist: 2.1 * g.hips * turn, bend: g.bend + 0.8 * down, side: 1.6 * over,
+    faceTurn: 0, faceUp: 2, lfx: l.x, lfy: -0.5, lfz: l.z, lfp: l.p, lft: 4, lk: 4, rfx: r.x, rfy: 0.5, rfz: r.z, rfp: r.p, rft: -4, rk: -4 };
 }
-const run = fn('run', 'leans into it; the iron streams at her side on a short chain', 16, (f) => {
-  const ph = f / 16, sw = Math.cos(ph * Math.PI * 2);
-  return { p: { ...going({ reach: 11.5, push: 15, kick: 7.5, lean: 17, hunch: 8, sink: 3, bob: 1.5, hips: 11 }, ph), ...rh(7 + 1.4 * sw, -4.5, -9.5 + 0.6 * sw, 4), ...lh(14 - 1.2 * sw, 2.8, -9 - 0.6 * sw, 20) }, c: hang(-16 - 8 * Math.cos(ph * Math.PI * 2 - 0.9), -6, LONG, -40), h: [0.8, -0.2, 0.58], heat: 1.6 };
+/** The haft on the way: forward and up from her hip, so that the ball hangs beside her knee. */
+const LOW: V3 = norm([0.62, -0.18, 0.76]);
+const run = fn('run', 'strides: heel down, the weight over it, the leg out through the open habit; the ball beside her knee', 16, (f) => {
+  const ph = f / 16, sw = Math.cos((ph - 0.03) * Math.PI * 2), w = Math.cos((ph - 0.24) * Math.PI * 2), b = Math.cos((ph - 0.17) * Math.PI * 4);
+  return { p: { ...going({ reach: 15, kick: 6.5, lean: 4, bend: -2.5, sink: 4, bob: 1.2, hips: 8, toes: 46 }, ph), ...rh(4.6 + 1.6 * sw, -5.6, -15.5 + 0.5 * b, -4), ...lh(7.5 - 1.6 * sw, 3, -9.2 - 0.5 * b, 14) }, c: hang(-22 + 18 * w, -17, SHORT, -60), long: SHORT, h: LOW, heat: 1.6, gust: 8 + 1.6 * Math.cos((ph - 0.2) * Math.PI * 4), stride: ph };
 }, { loop: true });
-const walk = fn('town_walk', 'an even, heavy walk, the iron going like a bell', 24, (f) => {
-  const ph = f / 24, sw = Math.cos(ph * Math.PI * 2);
-  return { p: { ...going({ reach: 7.5, push: 8.5, kick: 3.6, lean: 3, hunch: 2.5, sink: 1.2, bob: 0.8, hips: 6 }, ph), ...rh(7 + 0.8 * sw, -4, -12), ...lc(5 - 3.4 * sw, 2.4, -14.5, 4) }, c: hang(-4 - 9 * Math.cos(ph * Math.PI * 2 - 1), -4, LONG, -40), heat: 0.8, s: 0, open: 0 };
+const walk = fn('town_walk', 'the same step at her ease: no shield, the free arm goes with it', 16, (f) => {
+  const ph = f / 16, sw = Math.cos((ph - 0.03) * Math.PI * 2), w = Math.cos((ph - 0.24) * Math.PI * 2), b = Math.cos((ph - 0.17) * Math.PI * 4);
+  return { p: { ...going({ reach: 15, kick: 5.4, lean: 2, bend: -2.5, sink: 3.8, bob: 1, hips: 7, toes: 44 }, ph), ...rh(4.6 + 1.5 * sw, -5.6, -15.5 + 0.4 * b, -4), ...lh(1.5 - 7 * sw, 3.6, -17.5 + 1.6 * Math.abs(sw), 6) }, c: hang(-22 + 16 * w, -17, SHORT, -60), long: SHORT, h: LOW, heat: 0.8, s: 0, open: 0, gust: 6 + 1.4 * Math.cos((ph - 0.2) * Math.PI * 4), stride: ph };
 }, { loop: true });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -274,6 +287,13 @@ const ward = keyed('hold', 'the back foot planted, the palm thrown forward: the 
 const wardOn = fn('hold_on', 'leans into it, trembling with what it takes', 20, (f) => {
   const w = wave(f, 20);
   return { p: { ...WARD, px: -3 + 0.4 * (1 - w), pz: -8 - 0.4 * (1 - w), bend: 5 + 0.7 * (1 - w) }, c: hang(-6 * w, -3, LONG, -30), grown: 1, heat: 1.8 };
+}, { loop: true });
+/** BEHIND HER WARD she goes at half her pace: low, short steps, the pane as still as when she stands. */
+export const WARD_STRIDE = 1.4;
+const HELD = solve(B, { ...REST, ...WARD } as Posed).handL;
+const wardWalk = fn('hold_walk', 'behind her ward, low, step by step into them; the ward does not stir', 16, (f) => {
+  const ph = f / 16, sw = Math.cos((ph - 0.03) * Math.PI * 2), w = Math.cos((ph - 0.24) * Math.PI * 2);
+  return { p: { ...going({ reach: 12, kick: 4, lean: 10, bend: 5, sink: 7.4, bob: 0.6, hips: 0, toes: 40, tiles: WARD_STRIDE, stance: 0.54 }, ph), px: -3, py: 0, yaw: 14 - 3 * sw, twist: 8 + 3 * sw, faceTurn: -10, faceUp: 6, ...rh(5.5 + sw, -5.6, -14.6, -4), lhIn: 2, lhx: HELD[0], lhy: HELD[1], lhz: HELD[2], le: 0 }, c: hang(-14 + 10 * w, -17, SHORT, -60), long: SHORT, h: LOW, grown: 1, heat: 1.8, gust: 3, stride: ph };
 }, { loop: true });
 const wardEnd = keyed('hold_end', 'she shoves it out from her whole back and it bursts forward with all it took', [
   { f: 0, p: WARD, c: hang(-4, -3, LONG, -30), grown: 1, heat: 1.8 },
@@ -413,4 +433,4 @@ const fall = keyed('fall', 'plants her feet, the shield goes out facet by facet,
   { f: 80, p: { ...END, bend: 7, faceUp: -44, ...rh(5, -3, -11.6), ...lh(14, 4, -8) }, c: hang(0, 0, LONG, -25), facets: 0 },
 ]);
 
-export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));
+export const MOVES: Record<string, Move> = Object.fromEntries([stand, standCoals, standChain, run, town, walk, tap1, tap2, tap3, ward, wardOn, wardWalk, wardEnd, roll, bigIn, big(0), grown(1), big(1), grown(2), big(2), bigGo, bigEnd, struckF, struckB, fall].map((m) => [m.name, m]));

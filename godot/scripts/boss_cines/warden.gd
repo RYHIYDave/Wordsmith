@@ -534,10 +534,18 @@ class Scene extends Node:
 				g.modulate.a = 1.0 - 0.6 * k
 
 	func _draw_shaft() -> void:
-		for y in range(0, 300, 4):
-			var u := y / 300.0
-			var w := lerpf(34.0, 13.0, u)
-			_shaft.draw_rect(Rect2((Vector2(-w + u * 60.0, -y - 4)).snapped(Vector2(2, 2)), Vector2(w * 2.0, 4).snapped(Vector2(2, 2))), Color(0.42, 0.5, 0.75, 0.24 * (1.0 - u) * (0.8 + 0.2 * sin(y * 0.9))))
+		# (it comes in where all his hall's light does: by the great hole in the vault over the far left wall, prison_anew.gd `beams`; a light with sides, in two steps)
+		var from := Vector2(-396, -356)
+		var P = m.mgr.main.get("prison_anew") if m.mgr.main != null else null
+		var most := 0.0
+		for b in (P.head["more"].get("beams", []) if P != null else []):
+			if float(b[3]) > most and Iso.to_world(_shaft.position).distance_to(Vector2(b[0], b[1])) < 24.0:
+				most = float(b[3])
+				from = Iso.to_screen(b[0], b[1]) - Vector2(0, float(b[2]) * 39.2) - _shaft.position
+		for q in [[1.0, 0.1], [0.55, 0.13]]:
+			var a := Vector2(-44, 22) * float(q[0])
+			var c := Vector2(-30, 3) * float(q[0])
+			_shaft.draw_colored_polygon(PackedVector2Array([from + a, from - a, -c, c]), Color(0.42, 0.5, 0.75, q[1]))
 		_shaft.draw_texture_rect(Glow.tex(), Rect2(-60, -32, 120, 64), false, Color(0.5, 0.58, 0.85, 0.6))
 
 	## A STEP OF HIS in the dark, the `n`th of three: the floor jumps, dust, the small keys on his ring.
