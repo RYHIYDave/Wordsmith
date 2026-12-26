@@ -21,12 +21,15 @@ const RUN_ROUND := {"blade": 2.39, "claws": 2.39, "spear": 2.49, "guard": 2.19, 
 const BEGINS := {"blade": 0.5, "claws": 0.0, "spear": 0.5, "guard": 0.0, "giant": 0.5}
 const NEAR := 1.3
 const LEAVE := 0.55
+## Slower than this (tiles a second) he is seen walking, faster running.
+const SLOW := 2.6
 ## So long he is let find himself together (seconds) before a blow of hers takes him along: till the helmet is on.
 const WHOLE := 1.1
 ## IN THE THICK OF A CROWD she fells seven a second: each gets up as hers and the oldest goes for him, and nobody would be there as long as it takes to climb out. So whoever is on his feet stays, and
 ## IS the new one (the rules go round her places in turn: he has the same place by her, and is of the same kind); only once in so many seconds the old one falls to pieces and the new one is seen to
 ## climb out where the foe fell. One who is still climbing out climbs on.
 const FRESH := 0.7
+const HARDLY := 0.3
 ## NEVER FOUR AT ONCE: so many of them are seen falling to pieces together, at least so many seconds apart; who is over while they do stands till it is his turn.
 const FALL_AT_ONCE := 3
 const APART := 0.13
@@ -34,8 +37,8 @@ const APART := 0.13
 ## ROOM ROUND HER, as it is seen (tiles, in the picture's own ways: along it, down it): by her they stand in two flanks, a body's width off at her sides and back from there, the second of a
 ## side further out than the first; nobody before her, toward who looks, and nobody at her back, where his skull would grow out of her crown. Whoever would come up right before her comes up
 ## half a step aside. Where each counts from is the rules' (necromancer.gd by_her).
-const FLANK := [1.95, 2.55]
-const HIS_FLANK := 2.45
+const FLANK := [[1.75, 0.05], [2.8, -0.4], [2.15, -1.3], [3.25, -1.6]]
+const HIS_FLANK := [2.75, -0.95]
 const ASIDE := 1.3
 const TOWARD_US := Vector2(0.7071, 0.7071)
 
@@ -82,8 +85,8 @@ func _flank(d: Dictionary, s := {}) -> Vector2:
 			var x := _seen((s["at"] as Vector2) - kit.h.world).x
 			s["lee"] = signf(x) if absf(x) > 0.3 else signf(p.x)
 		left = float(s["lee"]) < 0.0
-	var out: float = HIS_FLANK if giant else FLANK[(slot if left else most - 1 - slot) % 2]
-	return _way(-out if left else out, clampf(p.y * 1.4, -1.9, 0.1))
+	var o: Array = HIS_FLANK if giant else FLANK[mini(slot if left else most - 1 - slot, FLANK.size() - 1)]
+	return _way(-o[0] if left else o[0], o[1])
 
 
 ## Where he is seen who counts from `r`: at his place in her flank as soon as he is about her; else where he counts from.
@@ -129,6 +132,18 @@ func _comes_up(d: Dictionary, r: Vector2) -> Vector2:
 		return r
 	var q: Vector2 = kit.h.world + _way(ASIDE * (signf(p.x) if absf(p.x) > 0.25 else signf(_seen(_flank(d)).x)), p.y)
 	return q if kit.h._clear(q.x, q.y) else r
+
+
+## The giant climbs out beside her, not behind her back and not before her: from where the small one stood, as far aside as he is broad.
+func _room_for_him(r: Vector2) -> Vector2:
+	var p := _seen(r - kit.h.world)
+	if absf(p.x) >= HIS_FLANK[0] - 0.4 or p.length() > 4.0:
+		return r
+	for x in [signf(p.x) if absf(p.x) > 0.05 else 1.0, -signf(p.x) if absf(p.x) > 0.05 else -1.0]:
+		var q: Vector2 = kit.h.world + _way(HIS_FLANK[0] * x, clampf(p.y, HIS_FLANK[1], 0.4))
+		if kit.h._clear(q.x, q.y):
+			return q
+	return r
 
 
 ## One of them for the light of the place (solid_place.gd _light_one): lit, and his shade thrown, as everybody's.
@@ -222,7 +237,7 @@ func go(dt: float) -> void:
 					_falls_apart(s, "crumble", s["at"])
 				s.erase("inside")
 				s.erase("lee")
-				s.merge({"kind": kind, "up": 0.0, "hit": -1.0, "way": TOWARD_US, "moves": false}, true)
+				s.merge({"kind": kind, "at": _room_for_him(s["at"]), "up": 0.0, "hit": -1.0, "way": TOWARD_US, "moves": false}, true)
 				look.rises(kind, s["at"])
 			else:
 				# (the Harvest has drawn all of him but the last up her blade: he goes whole, as the giant he is)
@@ -318,7 +333,9 @@ func go(dt: float) -> void:
 				if left < 0.367:
 					f = S.pic("dead_leap", 0.367 - left, side)
 			if f.is_empty() and (going or float(s["still"]) < 0.08):
-				# (his feet go as fast as he does, so that they do not slide)
+				# (whether he walks or runs is seen by how fast he goes: beside her as she goes slowly he walks. His feet go as fast as he does, so that they do not slide)
+				walks = not going and went.length() < (SLOW + (0.4 if s.get("slow", false) else -0.4)) * dt
+				s["slow"] = walks
 				var gait: String = pre + ("walk" if walks else "run")
 				var round_: float = S.secs(gait)
 				s["gait"] = float(s.get("gait", 0.0)) + minf(went.length() / float((WALK_ROUND if walks else RUN_ROUND)[kind]), 2.0 * dt / round_)
@@ -378,6 +395,10 @@ func _called_again() -> void:
 			var s: Dictionary = by[id]
 			if s.has("told") or s.has("waits") or s.get("going", false) or s["kind"] == "giant" or int(s.get("slot", -1)) != int(d["slot"]) or kit.dead.any(func(o): return int(o["id"]) == id):
 				continue
+			if float(s["up"]) < HARDLY:
+				# (nothing of him was out yet but a stone or two: it is where the younger one fell that the ground breaks)
+				by.erase(id)
+				break
 			if float(s["up"]) >= WHOLE and turn:
 				# (his turn: he falls to pieces, and the new one climbs out)
 				turn = false
