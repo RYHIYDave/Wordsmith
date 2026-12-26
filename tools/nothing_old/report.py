@@ -2,6 +2,8 @@
 """The runs of tools/nothing_old/run.sh put together:
   report.py list <dir> [--least=0.3]     every file taken in and never drawn in the place it was taken in for, by its family (the name less its number), largest first
   report.py asked <dir>                  the same, one line a file, as a table: place, file, MB, seconds held
+  report.py table <walks before> <walks after> <waits before> <waits after>    a line a place: the pictures held as he comes there and at the most, the seconds from the wheel to
+                                         his first step (run.sh with CHECK="--only=portalwait ..."), before and after
   report.py same <dir a> <dir b>         what two states of the game hold at the same moments of the same places (`--lists=1`): every difference, a line"""
 import glob, json, os, re, sys
 from collections import defaultdict
@@ -24,8 +26,36 @@ def unseen(R):
             e[3] |= o["drawn"] >= 0
     return {p: e for p, e in all_.items() if not e[3]}
 
+def table(a, b, wa, wb):
+    def waits(d):
+        out = {}
+        for f in glob.glob(d + "/*.log"):
+            for line in open(f, errors="replace"):
+                m = re.match(r"PORTALWAIT IN (\{.*\})", line)
+                if m:
+                    q = json.loads(m[1])
+                    out.setdefault((q["level"], q["card"]), []).append(q)
+        return out
+    def most(R):
+        return max(v["most"] for k, v in R["marks"].items() if isinstance(v, dict) and k != "town")
+    A, B, WA, WB = dict(runs(a)), dict(runs(b)), waits(wa), waits(wb)
+    mid = lambda L, f: sorted(map(f, L))[len(L) // 2]
+    print("| place | MB as he comes there, before | after | MB at the most, before | after | seconds from the wheel to his first step, before | after |")
+    print("|---|---|---|---|---|---|---|")
+    for n in sorted(A, key=lambda n: (int(n.split("_")[0]), n)):
+        lv, card, cls = n.split("_")
+        w = [WA.get((int(lv), card)), WB.get((int(lv), card))]
+        if card == "town" or n not in B:
+            continue
+        held = [str(mid(q, lambda x: x["mem_level"]["pictures"])) if q else "-" for q in w]
+        secs = ["%.1f" % mid(q, lambda x: x["secs"]) if q else "-" for q in w]
+        print("| %s %s | %s | %s | %d | %d | %s | %s |" % (lv, card, *held, most(A[n]), most(B[n]), *secs))
+
+
 def main():
     what = sys.argv[1]
+    if what == "table":
+        return table(*sys.argv[2:6])
     if what == "same":
         a, b = dict(runs(sys.argv[2])), dict(runs(sys.argv[3]))
         bad = 0

@@ -15,6 +15,7 @@ const FILMS := {
 	"firepot": ["small_trolls", "SMALL_TROLLS_ANEW"], "chanter": ["small_trolls", "SMALL_TROLLS_ANEW"],
 	# (the lesser fleshmancer pours only fire, which is painted as it burns: none of his master's films is ever his, whatever is on; left as it was with the new things off)
 	"minifm": ["anew", "NEW_FIGHTS"],
+	"gqueen": ["act3/gqueen_fight", "GQUEEN_FIGHT"], "hshape": ["dancers_anew", "DANCERS_ANEW"], "rshade": ["dancers_anew", "DANCERS_ANEW"],
 	"deer": ["act1/mountain_two", "MOUNTAIN_TWO_ANEW"], "qgolem": ["act1/mountain_two", "MOUNTAIN_TWO_ANEW"],
 }
 ## THE BODIES OF THE CROWD (horde.gd _figure: its sheet asked for as a crowd draws near; and of those behind a rift, rift_figs.gd): the kinds that are dressed in new ones as they are made (crowd_looks.gd).
