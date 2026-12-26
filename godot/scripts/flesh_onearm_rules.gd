@@ -1511,7 +1511,7 @@ const WORN := [0.36, 0.2]
 ## (flat behind his own hand after a throw)
 const FLAT := 0.48
 ## (as he staggers, on his back, felled on his hands: so that one opening is not half an act)
-const OPEN := {"reel": 0.56, "onback": 0.7, "falls": 0.42}
+const OPEN := {"reel": 0.82, "onback": 0.76, "falls": 0.46}
 ## (what comes through on two hands, and in his last act, more than it was)
 const MORE := [1.0, 1.0, 1.16, 1.0]
 
@@ -1536,7 +1536,11 @@ func _through(m, dmg: float, over_time: bool) -> float:
 		return dmg * lerpf(WORN[0], WORN[1], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
 	if phase == 2 and one and id == "leap" and t > float(K["LEAP"]["falls"]) and t < float(K["LEAP"]["lies"]) + 0.35 + float(act.get("under", 0.0)):
 		return dmg * LYING
-	return super(m, dmg, over_time) * float(MORE[clampi(phase, 0, 3)])
+	return super(m, dmg, over_time) * float(MORE[clampi(phase, 0, 3)]) * (STUCK if id == "stuck" else 1.0)
+
+
+## (short of the hero and stuck in the stone: that is the moment of one who keeps off the vessels)
+const STUCK := 1.3
 
 
 ## (flat behind his hand after a leap)

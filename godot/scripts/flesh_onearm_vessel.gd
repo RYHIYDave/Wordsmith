@@ -383,6 +383,12 @@ func shade_ahead(ran: float, k: float) -> void:
 
 # --- its end, and what comes out of it ------------------------------------------------------------------------------------------------------------------------------------------------
 
+## (a ring seen so nearly from its edge that it crosses itself is no ring)
+func _disc(L: PackedVector2Array, col: Color) -> void:
+	if not Geometry2D.triangulate_polygon(L).is_empty():
+		marks.draw_colored_polygon(L, col)
+
+
 func _draw_end() -> void:
 	if _ways.size() <= N:
 		return
@@ -411,12 +417,12 @@ func _draw_end() -> void:
 	# (its wall turned out and torn, pale; inside dark, and deep in it what it pumps)
 	var glow: float = 0.65 + 0.35 * sin(t * 23.0)
 	if toward > 0.0:
-		marks.draw_colored_polygon(ring.call(1.24, 1.0), Color(LIP[2]).lerp(Color(ASH[2]), grey))
-		marks.draw_colored_polygon(ring.call(1.16, 1.05), Color(LIP[4]).lerp(Color(ASH[3]), grey))
-		marks.draw_colored_polygon(ring.call(0.86, 0.9), Color("1c0830"))
+		_disc(ring.call(1.24, 1.0), Color(LIP[2]).lerp(Color(ASH[2]), grey))
+		_disc(ring.call(1.16, 1.05), Color(LIP[4]).lerp(Color(ASH[3]), grey))
+		_disc(ring.call(0.86, 0.9), Color("1c0830"))
 		if grey < 0.5:
-			marks.draw_colored_polygon(ring.call(0.66, 0.4), Color(FIRE[1]))
-			marks.draw_colored_polygon(ring.call(0.5, 0.4), Color(FIRE[2]).lerp(Color(FIRE[3]), glow))
+			_disc(ring.call(0.66, 0.4), Color(FIRE[1]))
+			_disc(ring.call(0.5, 0.4), Color(FIRE[2]).lerp(Color(FIRE[3]), glow))
 	else:
 		var L: PackedVector2Array = ring.call(1.2, 1.0)
 		L.append(L[0])

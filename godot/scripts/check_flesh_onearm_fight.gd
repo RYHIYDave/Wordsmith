@@ -48,19 +48,9 @@ func run(main, _hero, d: String) -> void:
 				boss.waits = false)
 		await _all_signs()
 		return
-	# (`--musicto=<wav>`: the music alone, of this very run, from here on: a bus of its own behind the music's, check_crier_fight.gd)
-	var rec: AudioEffectRecord = null
-	if M._arg("musicto") != "":
-		rec = AudioEffectRecord.new()
-		AudioServer.add_bus(1)
-		AudioServer.set_bus_name(1, "MusicTap")
-		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
-		AudioServer.add_bus_effect(1, rec)
-		rec.set_recording_active(true)
-		print("ONEARM MUSIC FROM %d" % Engine.get_process_frames())
+	# (with `--soundlog=` its sounds are written down from here on, and its music recorded by itself: sfx_log.gd)
+	print("ONEARM MUSIC FROM %d" % Engine.get_process_frames())
 	var r: Dictionary = await _fight(M._arg("hands") if M._arg("hands") != "" else "mid")
-	if rec != null:
-		rec.get_recording().save_to_wav(M._arg("musicto"))
 	r["cls"] = h.cls
 	print("ONEARM FIGHT %s" % [r])
 	print("ONEARM MOVES %s" % [_counted()])
@@ -202,6 +192,9 @@ func _walks_off() -> void:
 
 func _frame() -> void:
 	_walks_off()
+	# (a film begins with the hero six tiles off, not when he has walked right up to him)
+	if _film() and _woke == 0 and is_instance_valid(boss):
+		boss.waits = false
 	await super()
 	if not is_instance_valid(boss) or boss.h2 == null:
 		return
@@ -449,6 +442,7 @@ var _rolled := -9.0
 var _hold_spot := Vector2.INF
 var _spot_t := -9.0
 var _side_of := 1.0
+var _staged = null
 var _swam := 0
 var _moves_on := false
 var _was_under := false
@@ -473,7 +467,10 @@ func _film_hand(p: Vector2, ai, far: bool) -> void:
 	if h.roll != null and h.roll.active():
 		return
 	if ai.act != null and ai.act["id"] in ["puts", "gives"] or ai.phase >= 3 and ai.given < Last.THERE:
-		# (nothing reaches him now: he stands off, and looks)
+		# (nothing reaches him now: he stands off, and looks; at once, not when he has done with where he was)
+		if ai.act != null and not is_same(_staged, ai.act):
+			_staged = ai.act
+			_hold_spot = Vector2.INF
 		_film_stand(p, _off_place(p, ai, 4.6, 6.4), ai.hall if ai.phase >= 3 else boss.world, 0.0)
 		return
 	if far:
@@ -601,7 +598,7 @@ func _film_far(p: Vector2, ai) -> void:
 	var from: Vector2 = boss.world if not ai.under else ai.hall
 	var at: Vector2 = g[0] if g[0] != Vector2.INF else from
 	var d := p.distance_to(from)
-	var lo: float = (3.4 if not ai.under else 4.2) if last else 5.4
+	var lo: float = (3.4 if not ai.under else 4.2) if last else 5.0
 	if _hold_spot != Vector2.INF and (p.distance_to(_hold_spot) < 0.4 or _hot(_hold_spot, 0.5) or now - _spot_t > 2.5):
 		_hold_spot = Vector2.INF
 	if _hold_spot == Vector2.INF and (_moves_on or d < lo or d > (9.6 if last else 8.4) or not M._monsters.sees(p, at) or now - _spot_t > (99.0 if last else 7.0)):
@@ -629,7 +626,7 @@ func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
 			var on: Vector2 = Iso.to_screen(q.x - from.x, q.y - from.y)
 			var way := q.distance_to(p)
 			# (both in the picture: rather to a side of him than straight above or below)
-			var k: float = -1.5 * absf(q.distance_to(from) - 6.8) - 0.35 * way - (3.0 * maxf(0.0, 3.6 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.012 * maxf(0.0, absf(on.y) - 90.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
+			var k: float = -1.5 * absf(q.distance_to(from) - 6.8) - 0.5 * way - (3.0 * maxf(0.0, 3.6 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.012 * maxf(0.0, absf(on.y) - 90.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
 			if ai.phase < 3:
 				# (the two of them either side of the middle: he is seen on the open floor, not before his giants)
 				k -= 0.7 * ((q + from) * 0.5).distance_to(ai.hall + Vector2(-1.0, -1.0))
