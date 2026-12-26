@@ -24,7 +24,7 @@ static func on() -> bool:
 ## His rules as his fight begins (monster.gd setup); null: today's.
 static func rules() -> Variant:
 	if on() and OneArm.ONE_ARM:
-		return load("res://scripts/flesh_onearm_last.gd").new()
+		return load("res://scripts/flesh_onearm_staff.gd").new()
 	return load("res://scripts/flesh_fight_rules.gd").new() if on() else null
 
 

@@ -1,6 +1,6 @@
 // WHAT HIS FIGHT WITH ONE GREAT ARM HAS ABOUT IT, IN THE ONE SKIN (godot/scripts/flesh_onearm_fx.gd, off): the hand that walks, the very hand that was on his arm; it struck down; the hand that
 // reaches out of a body as it swells; the rib as large as it is in his fist: flying, standing, broken.
-//   npx tsx tools/flesh_onearm_props.ts [sheet [fallen]]     -> godot/assets/fx/oneprops.png (one byte a dot), oneprops_ink.png, oneprops.json {films: {name: [first picture, how many]}, pics: [[x, y, w, h, from its
+//   npx tsx tools/flesh_onearm_props.ts [sheet [fallen|three]]     -> godot/assets/fx/oneprops.png (one byte a dot), oneprops_ink.png, oneprops.json {films: {name: [first picture, how many]}, pics: [[x, y, w, h, from its
 //     point, from its point], ...]}: a film of the same name as one of the fight's own (fleshfight.json) stands in its place. `sheet`: a picture of them to look at, there, and nothing else
 import { writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
@@ -15,10 +15,19 @@ import type { Places, Pose } from '../src/art/dead_bones';
 import { along, at as on, paint, turned } from '../src/art/dead_solid';
 import type { Fr } from '../src/art/dead_solid';
 import type { Solid7 } from '../src/art/anew_solid';
+import { FA_BODY, Flames, fireOn } from '../src/art/fleshmancer_anew';
+import { boned } from '../src/art/fleshmancer_anew_moves';
+import type { Pose as FaPose } from '../src/art/fleshmancer_anew_moves';
+import { RIBBED } from '../src/art/fleshmancer_hand';
+import { rootTwo } from '../src/art/fleshmancer_onearm';
+import { ONE_MOVES, momentOf } from '../src/art/fleshmancer_onearm_moves';
+import { along as tubeAlong, ramp7 } from '../src/art/anew_solid';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { hash } from '../src/art/kit';
-import { add, cross, lerp3, mul, norm, sub } from '../src/art/skeleton';
+import { add, cross, lerp3, mul, norm, reach as bent, solve as stood, sub } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
+import { stage } from '../src/art/skin';
+import { shade } from './flesh_shade';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 
@@ -151,6 +160,69 @@ const corpse = (F: Places, si: number, down: boolean): Pic => {
 const WAYS: (() => Places[])[] = [back, face, side].map((f) => (): Places[] => { const L = f(); return [falls(L, 0.3), falls(L, 0.7), L]; });
 WAYS.push(() => [falls(sat(0), 0.5), sat(0), sat(0.4), sat(0.8), sat(1)], () => { const L = heap(0); return [falls(L, 0.35), falls(L, 0.75), L, heap(0.35), heap(0.7), heap(1)]; }, () => { const L = twist(); return [falls(L, 0.3), falls(L, 0.7), L]; });
 WAYS.forEach((w, i) => { const L = w(); for (let si = 0; si < 8; si++) films[`fallen${i}${si}`] = L.map((F, k) => corpse(F, si, k >= [2, 2, 2, 1, 2, 2][i])); });
+
+/** One that lies or falls: its shade with it, on a canvas of its own. */
+const D_ = { w: 620, h: 400, ax: 380, ay: 250 };
+const laid = (side: keyof typeof EIGHT_VIEW, make: (b: Solid7, m: PropStuffs) => void, rim = true): Pic => {
+  let b0: Solid7 | null = null; const p = paintProp(D_, EIGHT_VIEW[side], (b, m) => { b0 = b; asFlesh(b); make(b, m); }, rim, BIG).px, sh = shade(b0!, stage(EIGHT_VIEW[side], D_.ax, D_.ay, D_).at as never, D_, BIG);
+  for (let k = 0; k < D_.w * D_.h; k++) if (!p.d[k * 4 + 3] && sh[k * 4 + 3]) p.d.set([18, 10, 40, 120], k * 4);
+  return { px: p, ax: D_.ax, ay: D_.ay };
+};
+// --- ACT THREE: THE ARM THAT IS CUT OFF (art/fleshmancer_onearm_moves.ts CUT; seen from in front only, on the floor of that move): it goes over beside him, comes down with all its weight, the hand grabs at
+//     the stones, once; then the flesh of it is gone, and it is bones and rope again
+const ROPE_OF = (b: Solid7): number => b.stuff({ ramp: ramp7('#1c0a22', '#2e1232', '#4a2640', '#75495a', '#9c6c68', '#c08c80', '#e2b8a2'), gain: 1.35, lift: 0.04, edge: true, whole: 3 });
+const T0 = ((): { s: V3; w: V3; d: V3; n: V3; p: V3 } => { const q = momentOf(ONE_MOVES.cut0, 0.15, 'toward'), k = stood(FA_BODY, boned(q.pose as FaPose) as never); return { s: rootTwo(k), w: q.arm.w, d: q.arm.d, n: q.arm.n, p: q.arm.p }; })();
+/** When each of its pictures is shown, seconds from the cut (godot/scripts/flesh_onearm_staff.gd OFFARM). */
+const OFFARM = [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.36, 0.44, 0.52, 0.6, 0.7, 0.8, 0.95, 1.1, 1.2, 1.28, 1.36, 1.44, 1.52, 1.6];
+const through1 = (K: readonly (readonly [number, number])[], t: number): number => { let i = 0; while (i < K.length - 1 && t > K[i + 1][0]) i++; if (i >= K.length - 1 || t <= K[0][0]) return t <= K[0][0] ? K[0][1] : K[K.length - 1][1]; const u = (t - K[i][0]) / (K[i + 1][0] - K[i][0]); return K[i][1] + (K[i + 1][1] - K[i][1]) * u * u * (3 - 2 * u); };
+/** Two strands of rope laid round a line of bones. */
+function roped(b: Solid7, name: string, st: number, P: readonly V3[], r: number, th: number, far = 1): void {
+  const L: number[] = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(...sub(P[i], P[i - 1]))); const all = L[L.length - 1] * far, N = Math.max(8, Math.round(all / 3.2));
+  const on3 = (x: number): [V3, V3] => { let i = 0; while (i < P.length - 2 && x > L[i + 1]) i++; return [lerp3(P[i], P[i + 1], Math.min(1, (x - L[i]) / (L[i + 1] - L[i]))), norm(sub(P[i + 1], P[i]))]; };
+  for (const ph of [0, Math.PI]) b.loft(`${name}${ph ? 1 : 0}`, st, tubeAlong(Array.from({ length: N + 1 }, (_, i) => { const x = (all * i) / N, [c, t] = on3(x), u = norm(cross([0, 0, 1], t), [0, 1, 0]), v = cross(t, u), a = x / 6.5 + ph, q = at(c, u, Math.cos(a) * r, v, Math.sin(a) * r); return { p: [q[0], q[1], Math.max(th, q[2])] as V3, x: th * (0.85 + 0.3 * hash(i, ph ? 2 : 1, 5)), y: th }; }), [0, 0, 1], 6), { cap: [true, true] });
+}
+films.offarm = OFFARM.map((t) => laid('toward', (b, m) => {
+  const f = Math.min(1, t / 0.28) ** 1.9, up = t > 0.28 ? 7 * Math.max(0, Math.sin(Math.min(1, (t - 0.28) / 0.13) * Math.PI)) : 0, fat = through1([[0.95, 1], [1.2, 0.72], [1.5, 0.12], [1.58, 0]], t);
+  const sh = lerp3(T0.s, [-12, -50, 11 * (0.35 + 0.65 * fat)], f), grab = through1([[0.3, 0.05], [0.42, 0.12], [0.62, 0.92], [0.8, 0.95], [1.02, 0.45], [1.3, 0.38]], t), w = add(lerp3(T0.w, [58, -102, 10], f), [-10 * smooth((t - 0.44) / 0.2), 3 * smooth((t - 0.44) / 0.2), up + 6 * Math.min(1, grab) * f]);
+  const k = bent(sh, w, 42, 77, norm(lerp3(T0.p, [-0.1, -1, 0.12], Math.min(1, f * 1.4)))), e: V3 = [k.mid[0], k.mid[1], Math.max(10 * (0.4 + 0.6 * fat), k.mid[2])], W = k.end, d = norm(lerp3(T0.d, [0.72, -0.68, -0.06 - 0.25 * grab], f)), n = norm(lerp3(T0.n, [0.05, 0, 1], f));
+  if (fat > 0.16) {
+    const r = (q: number): number => q * (0.22 + 0.78 * fat), mid = (a: V3, c: V3, u: number, z: number): V3 => add(lerp3(a, c, u), [0, 0, z * fat]);
+    fleshLimb(b, 'two', [sh, mid(sh, e, 0.5, 2), e, mid(e, W, 0.42, 1), W], [r(12), r(15), r(9.5), r(14.5), r(7.4)], [0.2, 0, 1], 4, 18, { elbow: 0.5, whose: [3, 1, 2, 0], ribs: RIBBED });
+    // (where it sat on him: torn, its bone looks out of it, the thread hangs)
+    const o = norm(sub(sh, e)); boneOf(b, 'torn', m.bone, at(sh, o, -6), at(sh, o, 9), 3.4, 1.7); const F = fleshOf(b), u = norm(cross(o, [0, 0, 1])), v = cross(o, u); for (let i = 0; i < 7; i++) { const g = (i / 7) * 6.283, q = at(sh, u, Math.cos(g) * r(11), v, Math.sin(g) * r(11), o, 2); stitch(b, F.thread, q, norm(at(o, u, Math.cos(g) * 0.7, v, Math.sin(g) * 0.7)), norm(at(mul(u, Math.cos(g)), v, Math.sin(g))), 6 + 4 * hash(i, 2, 8), 0.8); }
+  }
+  if (fat < 0.8) { boneOf(b, 'hum', m.bone, sh, e, 3, 1.8); boneOf(b, 'ulna', m.bone, at(e, [0, 1, 0], 2), at(W, [0, 1, 0], 2), 2.5, 1.8); boneOf(b, 'radius', m.bone, at(e, [0, 1, 0], -3), at(W, [0, 1, 0], -2), 2.1, 1.6); roped(b, 'rope', ROPE_OF(b), [sh, e, W], 4.6, 1.9, 0.94); }
+  if (fat > 0.34) handNow(b, 'twoh', { w: W, d, n, big: 27 * (0.7 + 0.3 * fat), side: -1, how: Math.min(1, grab), thumb: 0.1 + 0.6 * grab, spread: 1.35 - 0.3 * grab, skins: [1, 0, 3] });
+  else { const s = norm(cross([0, 0, 1], d)); for (let i = 0; i < 5; i++) { const g = (i - 1.7) * 0.42, v = norm(at(mul(d, Math.cos(g)), s, Math.sin(g))), a = at(W, v, 7, s, (i - 2) * 1.6), c = at(a, v, 15 + 2 * hash(i, 3, 3)), z = at(c, v, 11, s, 5 * (hash(i, 1, 7) - 0.5)); const low = (p: V3, h: number): V3 => [p[0], p[1], h]; boneOf(b, `fa${i}`, m.bone, low(a, 3), low(c, 6), 1.7, 1.6); boneOf(b, `fb${i}`, m.bone, low(c, 6), low(z, 1.6), 1.35, 1.6); } }
+}));
+// --- HIS ROBE, the last of him in it gone: it goes down over nothing, and lies (art/fleshmancer_onearm_moves.ts ENDS.gone)
+films.robeheap = [[31, 17], [22, 23], [13, 29], [7.5, 32], [5.5, 33]].map(([H, R], k) => laid('toward', (b, m) => {
+  const robe = b.stuff({ ramp: ramp7('#15091e', '#2a0f28', '#451532', '#651c36', '#86293c', '#a53f46', '#c4625a'), gain: 1.4, lift: 0.04, edge: true, whole: 5 }), hood = b.stuff({ ramp: ramp7('#0b081e', '#170f2e', '#26163e', '#391d48', '#502852', '#6c375a', '#8e4c66'), gain: 1.4, lift: 0.03, edge: true, whole: 5 }), N = 22, c: V3 = [4, -5, 0];
+  const row = (r: number, z: number, a: number, sd: number): V3[] => Array.from({ length: N }, (_, j) => { const g = (j / N) * Math.PI * 2, q = r * (1 + a * [1, -0.5, -1, 0.4][j % 4] + 0.22 * (hash(j, sd, 4) - 0.5)); return add(c, [Math.cos(g) * q, Math.sin(g) * q * 1.12, Math.max(0.3, z * (1 + 0.5 * a * [1, 0, -1, 0][j % 4]) + 1.2 * hash(j, sd, 2))]); });
+  b.loft('robe', robe, [row(R, 0.3, 0.16, 1), row(R * 0.86, H * 0.2, 0.15, 2), row(R * 0.62, H * 0.5, 0.17, 3), row(R * 0.36, H * 0.82, 0.18, 4), row(R * 0.1, H, 0.1, 5)], { cap: [false, true], dk: (_i, j) => (j % 4 === 2 ? -0.12 : j % 4 === 1 ? -0.04 : 0.03) });
+  for (let j = 0; j < N; j += 2) { const g = (j / N) * Math.PI * 2, v: V3 = [Math.cos(g), Math.sin(g) * 1.12, 0], p = at(c, v, R * 0.97, [0, 0, 1], 1.4); boneOf(b, `hem${j}`, m.bone, p, at(p, v, 5.5 + 2 * hash(j, 9, 4), [Math.sin(g), -Math.cos(g), 0], 3 * (hash(j, 4, 4) - 0.5)), 0.95, 1.6); }
+  // (his hood on top of it, and nothing in it)
+  const h: V3 = at(c, [1, 0.25, 0], R * 0.42, [0, 0, 1], H * 0.62), w = 7.5, tip = norm([0.8, 0.2, -0.25 - 0.1 * k]), rg = (x: number, r: number, z: number): V3[] => Array.from({ length: 10 }, (_, j) => { const g = (j / 10) * Math.PI * 2, s = norm(cross([0, 0, 1], tip)), u = cross(tip, s); return at(h, tip, x, s, Math.cos(g) * r, u, Math.sin(g) * r * z); });
+  b.loft('hood', hood, [rg(-9, 1.5, 0.8), rg(-5, w * 0.85, 0.8), rg(0, w, 0.85), rg(4, w * 0.9, 0.85)], { cap: [true, false], dk: (_i, j) => (j % 3 ? 0 : -0.08) }); b.loft('hole', m.black, [rg(3.4, w * 0.84, 0.8), rg(3.5, 0.2, 0.8)], { cap: [false, true] });
+}));
+// --- THE GREAT HAND, THE LAST OF HIM: out of breath on its ends, over on its back, and open
+films.handends = [0, 1, 2, 3, 4, 5].map((k) => laid('front', (b, m) => {
+  const roll = [0, 0.5, 1.25, 1.7, 2.05, 2.05][k], n: V3 = norm([0.08, Math.sin(roll), Math.cos(roll)]), z = [15, 17, 14, 11, 9, 8.5][k], w: V3 = [-14, -8, z], how = [0.32, 0.5, 0.6, 0.42, 0.2, 0.06][k];
+  handNow(b, 'ghand', { w, d: [1, 0.35, [-0.3, -0.12, 0, 0, -0.02, -0.02][k]], n, big: 26, side: 1, how, each: k > 2 ? [how, how + 0.08, how * 0.7, how + 0.14] : undefined, spread: [1.1, 1, 1, 1.2, 1.45, 1.6][k], thumb: how * 0.8 });
+  const e: V3[] = [w, [-23, -11, z - 1], [-33, -14, Math.max(7, z - 3)], [-41, -17, 6.5]], P = fleshLimb(b, 'stump', e, [7.6, 8.8, 9, 7], [0, 0, 1], 9, 8, { cuts: [], whose: [1], shut: true, veins: false });
+  boneOf(b, 'ulna', m.bone, P[5], [-52, -21, 6], 2.8, 2.1); wrap(b, 'strip', m.robe, P as V3[], 3, 9.6, [0, 1, 0], 2.6);
+}));
+// --- THE FIRE OF HIS SKULL, twice what it was (`flame0`, `1`, `2`: blown to the left, upright, to the right), and as it draws breath (`flamebig`); its foot is the crown of the skull
+const fire = (heat: number, n: number, k: number, lean: number): Pic => { const W = 150, H = 170, px = { w: W, h: H, d: new Uint8ClampedArray(W * H * 4) } as unknown as Px, fl = new Flames(W, H); fireOn(fl, 75, 146, 17 + 12 * heat, 15 + 3.4 * heat, 8, (k / n) * Math.PI * 2, 0.94 + 0.035 * heat, lean, Math.abs(lean) * 0.25, 2); fl.lay(px); return { px, ax: 75, ay: 140 }; };
+for (const [i, lean] of [-22, 0, 22].entries()) films[`flame${i}`] = Array.from({ length: 8 }, (_, k) => fire(3.4, 8, k, lean));
+films.flamebig = Array.from({ length: 8 }, (_, k) => fire(5.6, 8, k, 0));
+
+if (process.argv[3] === 'three') {
+  const L: Pic[] = [...films.offarm, ...films.robeheap, ...films.handends, ...films.flame0.slice(0, 2), ...films.flame1.slice(0, 3), ...films.flame2.slice(0, 2), ...films.flamebig.slice(0, 3)], cols = 6, W = 380, H = 230, rows = Math.ceil(L.length / cols), d = Buffer.alloc(W * cols * H * rows * 4);
+  for (let i = 0; i < W * cols * H * rows; i++) d.set([70, 60, 118, 255], i * 4);
+  L.forEach((p, i) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = p.ax - 215 + x, Y = p.ay - 130 + y, s = (Y * p.px.w + X) * 4; if (X >= 0 && Y >= 0 && X < p.px.w && Y < p.px.h && p.px.d[s + 3]) d.set(p.px.d.subarray(s, s + 4), ((Math.floor(i / cols) * H + y) * W * cols + (i % cols) * W + x) * 4); } });
+  writeFileSync(process.argv[2], encodePng(W * cols, H * rows, d)); process.exit(0);
+}
 
 if (process.argv[3] === 'fallen') {
   // (a picture of them to look at: a line a way to lie, all eight turns of its last picture; then each one's fall)

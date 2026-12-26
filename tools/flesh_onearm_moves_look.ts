@@ -21,7 +21,7 @@ if (part === undefined) {
   for (const m of moves.split(',')) for (const side of sides.split(',')) for (let i = 0; i < ONE_MOVES[m].times.length; i++) {
     if (only && !only.split(',').includes(String(i))) continue;
     if (n++ % N !== Number(part)) continue;
-    const { fr, o } = pictureOf(ONE_MOVES[m], i, side, staffClear(ONE_MOVES[m], side)); let b: Solid7 | null = null; const add = o.add, view = EIGHT_VIEW[side as 'front'];
+    const { fr, o } = pictureOf(ONE_MOVES[m], i, side, m === 'ends' ? undefined : staffClear(ONE_MOVES[m], side)); let b: Solid7 | null = null; const add = o.add, view = EIGHT_VIEW[side as 'front'];
     const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; add?.(q, k, s); } }).px, f = `${out}/${m}_${side}_${String(i).padStart(3, '0')}`;
     writeFileSync(`${f}.png`, encodePng(C.w, C.h, Buffer.from(p.d.buffer, p.d.byteOffset, p.d.length)));
     writeFileSync(`${f}_sh.png`, encodePng(C.w, C.h, shade(b!, stage(view, C.ax, C.ay, C).at as never, C, BIG)));

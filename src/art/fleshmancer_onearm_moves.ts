@@ -76,6 +76,8 @@ export interface OneMove {
   root: (t: number) => readonly [number, number, number];
   /** How much flesh is on the arm; the rib in its fist; how much there is of each rib over his hood; the hole in the floor under him. */
   fat?: (t: number) => number; goes?: (t: number) => number; bone?: (t: number) => Great['bone']; ribs?: (t: number) => readonly number[] | undefined; pit?: (t: number) => NonNullable<FaFrame['pit']>;
+  /** From when on the floor does not hold him: he is gone through it, all but his staff, and nothing of a hole is painted. */
+  gone?: number;
   /** It is the right one of the two that carried him, the left one gone, and his staff is in his left hand (till then: from there on in his right). */
   second?: boolean; right?: number;
   /** What he comes out of and what he goes over into: how he stands (turned so far to his left on this move's floor), or a moment of another move. */
@@ -111,7 +113,7 @@ function run(m: OneMove): Ran {
   const ch = (f: (q: (typeof all)[number][1]) => number | undefined, or: number): ((t: number) => number) => { const k = all.filter((q) => f(q[1]) !== undefined).map((q) => [q[0], f(q[1]) as number, q[2]] as Key1); return k.length ? through(k) : () => or; };
   const w = [0, 1, 2].map((i) => ch((q) => q.w[i], 0)), d = [0, 1, 2].map((i) => ch((q) => q.d[i], 0)), p = [0, 1, 2].map((i) => ch((q) => q.p?.[i], [-0.5, 1, 0.5][i])), c = ch((q) => q.c, 0), spread = ch((q) => q.spread ?? undefined, 1.1), palm = ch((q) => q.palm ?? (0 as number), 0);
   // (through a hole in the floor all of him goes under it)
-  const fat = m.fat, low = m.pit ? -999 : 0;
+  const fat = m.fat, low = m.pit || m.gone !== undefined ? -999 : 0;
   const arm = (t: number): Great => {
     // (off the floor heel first, its fingers last; and down on them)
     let st = 0, r = runs[0], near = Infinity;
@@ -148,7 +150,7 @@ const LINKS = 5, WIDE = [8.6, 9.4, 10.5, 11.6, 12.8], HANGS = new Map<OneMove, H
 /** The robe through all of a move, hung as in the stills: a chain from his hips (art/fleshmancer_anew_moves.ts hangsOf). */
 export function clothOf(m: OneMove): Hang[] {
   const have = HANGS.get(m); if (have) return have;
-  const dt = 1 / 120, lead = m.loop ? m.long * 2 : 1, R = run(m), S = m.on ?? 0, out: Hang[] = [], end = m.long + 0.05, open = (t: number): boolean => !!m.pit && m.pit(Math.max(0, t) + 0.05).r > 0;
+  const dt = 1 / 120, lead = m.loop ? m.long * 2 : 1, R = run(m), S = m.on ?? 0, out: Hang[] = [], end = m.long + 0.05, open = (t: number): boolean => (!!m.pit && m.pit(Math.max(0, t) + 0.05).r > 0) || (m.gone !== undefined && t > m.gone - 0.05);
   const at = (t: number): { s: Skeleton; b: Body } => { const T = m.loop ? t : Math.max(0, Math.min(m.long, t)), u = m.loop ? ((T % m.long) + m.long) % m.long : T, k = m.loop ? Math.round((T - u) / m.long) * S : 0, q = momentOf(m, u); return { s: solve(FA_BODY, boned({ ...(q.pose as Pose), px: (q.pose.px ?? 0) + k }) as never), b: R.body(u) }; };
   const g0 = at(-lead), L0 = 5.2 * (1 - g0.b.short); let P: V3[] = Array.from({ length: LINKS }, (_, i) => add(g0.s.pelvis, [0, 0, -L0 * (i + 1)])), V: V3[] = P.map(() => [0, 0, 0]), A = P.map(() => g0.b.yaw), W = P.map(() => 0), past = g0.s.pelvis, vz = 0, next = 0;
   for (let n = 0; n * dt - lead <= end && next < m.times.length; n++) {
@@ -584,4 +586,48 @@ const gives1: OneMove = {
   feet: [[[0, FL2], [0.2, F([-10, 12, 5], 20, 50)], [0.32, F([-14, 9, 5], 20, 72, [0.5, 0.1, -1]), '!']], [[0, FR2], [0.24, F([-4, -9, 5], -20, 50)], [0.36, F([-12, -9, 5], -20, 72, [0.5, -0.1, -1]), '!']]],
   staff: [[0, POLE2], [0.3, { foot: [16, 6, 0], way: [0, 0.05], high: 38 }], [0.62, { foot: [10, -14, 0], way: [-0.05, 0], high: 38 }]],
 };
-export const ONE_MOVES: Readonly<Record<string, OneMove>> = { idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1), rib, call, takes, reel: reelOf(KD, LD), reelS: reelOf(HAND, FL), sink, burst, onback, puts, idle1, walk1, turn1L: turn1By(1), turn1R: turn1By(-1), leap, falls1, drops, gives1 };
+// --- ACT THREE: ONE ARM AND THE STAFF --------------------------------------------------------------------------------------------------------------------------------------
+/** THE SECOND ARM CUT OFF. The blow: it gives at its stitches; it is off him (from there on a thing of its own: tools/flesh_onearm_props.ts `offarm`), and he pitches over where it held him; his own great arm
+ * comes out from under the yoke and catches him; he gets his feet under him; the staff goes up; its flame leaps; he stands. (`cut0` with it still on him, `cut1` without; seen from in front only.) */
+export const CUT = { off: 0.15, caught: 0.43, up: 1.2, leaps: 1.6, long: 2.95 };
+const cut0: OneMove = {
+  long: CUT.off, second: true, from: 0, times: [0, 0.05, 0.1], root: still,
+  body: [[0, { ...CROUCH }], [0.05, { px: -3, py: 5, pz: 3, pitch: 12, bend: 4, roll: 17, side: 9, twist: 16, faceUp: 18, jaw: 1, heat: 2, eyes: 2 }], [0.15, { px: 1, py: 2, pz: 2, pitch: 18, bend: 6, roll: 8, side: 6, twist: 10, faceUp: 18, jaw: 1 }]],
+  arm: [[0, { ...HAND2, p: P2 }], [0.05, { ...HAND2, tl: 24, p: [-0.6, -1, 0.9] }], [0.15, { w: [46, -40, 24], d: [0.7, -0.6, -0.4], c: 0.15, p: [-0.4, -1, 0.7] }]],
+  feet: [[[0, FL2]], [[0, FR2]]], staff: [[0, POLE2], [0.15, { foot: [8, 20, 3], way: [0.05, 0.02], high: 38 }]],
+};
+const C_ = (t: number): number => +(t - CUT.off).toFixed(4);
+const HELD: Down = { k: [70, 25], az: 3, tl: 8 }, KNEEL: Partial<Body> = { px: 17, py: -8, pz: -17, yaw: 4, pitch: 50, bend: 17, roll: -10, side: -2, twist: -14, faceUp: 24, faceTurn: 0 };
+const LIFT: Partial<Body> = { px: -3, py: -11, pz: 1, yaw: 0, pitch: -9, bend: -11, roll: -13, side: 7, twist: 16, faceUp: 14, faceTurn: 6, heat: 2.2, jaw: 1, eyes: 2 };
+/** The staff held up as high as he can. */
+const HIGHUP: Pole = { foot: [10, -31, 47], way: [-0.05, 0.03], high: 24 };
+const cut1: OneMove = {
+  long: +(CUT.long - CUT.off).toFixed(4), to: 0, times: hold(0, CUT.long - CUT.off - 0.01, 1 / 20), root: still,
+  body: [[0, { px: 2, py: 2, pz: 2, pitch: 20, bend: 7, roll: 6, side: 6, twist: 8, faceUp: 18, faceTurn: 0, yaw: 0, heat: 1.8, jaw: 1, eyes: 2, seen: 0, short: 0.08, wide: 0.12 }], [0.13, { px: 9, py: -5, pz: -3, pitch: 38, bend: 10, roll: -15, side: -5, twist: -8, faceUp: 24 }], [C_(CUT.caught), KNEEL, '!'],
+    [0.4, { ...KNEEL, pz: -13.5, pitch: 44, bend: 9, faceUp: 20, heat: 1 }], [0.55, { ...KNEEL, pz: -17.5, pitch: 48, bend: 24, faceUp: 2, heat: 0.6, jaw: 0.5, eyes: 1 }], [0.78, { px: 13, py: -8, pz: -14, pitch: 36, bend: 24, roll: -8, side: 3, twist: -6, faceUp: 6, heat: 0.7 }],
+    [1.02, { px: 3, py: -10, pz: -8, pitch: 12, bend: 17, roll: -10, side: 12, twist: 4, faceUp: 6, heat: 1, jaw: 0.6, eyes: 1.4 }], [1.22, { px: 0, py: -11, pz: -7, pitch: 3, bend: 9, roll: -12, side: 12, twist: 8, faceUp: 6, heat: 1.3 }], [C_(CUT.leaps), LIFT, '<'],
+    [2.15, { ...LIFT, pz: 0, bend: -9 }], [2.45, { px: 0, py: -10, pz: -6, pitch: 3, bend: 10, roll: -12, side: 14, twist: 8, faceUp: 6, heat: 1.5, jaw: 0.4 }], [+(CUT.long - CUT.off).toFixed(4), { ...STAND, eyes: REST.eyes, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 1.42, 2.2); return { pz: p.pz + shiver(t, 0.5, 3) * k, bend: p.bend + shiver(t, 0.9, 5) * k + 2 * Math.sin(t * 11) * within(t, 0.42, 0.95) }; },
+  arm: [[0, { w: [7, 24, 32], d: [0.35, 0.1, -0.9], c: 0.6, p: [-0.5, 1, 0.2], spread: 1.0 }], [0.14, { w: [36, 30, 42], d: [0.85, -0.05, -0.35], c: 0.1, p: [-0.4, 1, 0.4], spread: 1.35 }], [C_(CUT.caught), { ...HELD, p: [-0.3, 1, 0.7], spread: 1.35 }, '!'], [0.4, { ...HELD, tl: 13, p: [-0.3, 1, 0.9], spread: 1.3 }], [0.86, { ...HELD, tl: 12, p: [-0.4, 1, 0.8], spread: 1.25 }],
+    [0.96, { w: [38, 32, 31], d: [0.72, 0.1, -0.6], c: 0.05, p: [-0.5, 1, 0.5], spread: 1.25 }], [1.08, { ...HAND, tl: 9, p: [-0.65, 1, 0.45], spread: 1.25 }, '!'], [1.45, { ...HAND, tl: 20, p: [-0.7, 1, 0.6], spread: 1.12 }], [2.2, { ...HAND, tl: 19, p: P0 }], [+(CUT.long - CUT.off).toFixed(4), { ...HAND, p: P0, spread: 1.1 }]],
+  fat: through([[0, 0.45], [0.16, 0.85], [0.3, 1.12], [0.5, 1]]),
+  feet: [[[0, FL2], [0.12, F([-14, 12, 12], 16, 60, [0.4, 0.3, -1])], [0.28, F([-15, 12, 9], 14, 74, [0.4, 0.3, -1]), '!'], [0.8, F([-15, 12, 9], 14, 74, [0.4, 0.3, -1])], [0.94, F([-7, 8, 8], 22, 30)], [1.06, FL, '!']], [[0, FR2], [0.14, FR2], [0.28, F([-3, -14, 9], -14, 70, [0.4, -0.3, -1]), '!'], [0.66, F([-3, -14, 9], -14, 70, [0.4, -0.3, -1])], [0.8, F([0, -21, 7], -24, 30)], [0.92, FR, '!']]],
+  staff: [[0, { foot: [10, 14, 4], way: [0.1, -0.1], high: 38 }], [0.13, { foot: [26, -14, 14], way: [0.4, -0.3], high: 40 }], [0.27, { foot: [32, -35, 0], way: [0.24, 0.02], high: 46 }, '!'], [0.86, { foot: [32, -35, 0], way: [0.1, 0.08], high: 44 }], [1.02, { foot: [22, -35, 6], way: [0.02, 0.1], high: 40 }], [1.22, { foot: [18, -34, 14], way: [0.08, 0.06], high: 34 }], [C_(CUT.leaps), HIGHUP, '<'], [2.2, HIGHUP], [2.42, { foot: [15, -36, 14], way: [-0.06, 0.1], high: 38 }], [2.6, POLE, '!']],
+};
+/** HIS END: struck, he lifts the staff for one more spell; it draws breath, and blows back on him; and at one seam after the other he comes apart, down on his knees, down, till there is only his robe on the
+ * floor, and then not even that. The staff stands where he put it, alone; its skull burns a little longer, gutters, and goes out. (His arm, his hand and all the dead he was made of: godot/scripts/flesh_onearm_end.gd.) */
+export const ENDS = { lifts: 0.95, back: 1.4, seams: [1.52, 1.84, 2.14, 2.42], gone: 2.55, out: 5.75, long: 6 };
+const DOWN_: Partial<Body> = { px: 6, py: -6, pz: -26, yaw: 0, pitch: 34, bend: 34, roll: -4, side: 0, twist: 0, faceUp: -22, faceTurn: 0, jaw: 0.8, eyes: 0.8 };
+const ends: OneMove = {
+  long: ENDS.long, from: 0, root: still, times: [...hold(0, 0.5, 1 / 20), ...hold(0.5, 1.35, 1 / 16), ...hold(1.35, 2.6, 1 / 20), ...hold(2.6, 5.2, 0.1), ...hold(5.2, 5.95, 1 / 15)],
+  body: [[0, { ...STAND, seen: 0 }], [0.1, { px: -7, py: -8, pz: -5, pitch: 10, bend: 28, roll: -5, side: 6, twist: 20, faceUp: -10, jaw: 1, heat: 0.6, eyes: 2 }], [0.3, { px: -5, py: -10, pz: -9, pitch: 8, bend: 24, roll: -11, side: 14, twist: 8, faceUp: 2, heat: 1 }], [0.62, { px: -1, py: -11, pz: -8, pitch: 4, bend: 14, roll: -12, side: 13, twist: 6, faceUp: 6, heat: 1.6, jaw: 0.6 }],
+    [ENDS.lifts, { ...LIFT, heat: 2.4 }, '<'], [1.32, { ...LIFT, pz: 3, bend: -14, pitch: -11, heat: 3 }], [ENDS.back, { px: -2, py: -10, pz: -4, pitch: -2, bend: 10, roll: -8, side: 6, twist: -8, faceUp: 26, jaw: 1, heat: 3 }], [1.52, { px: -10, py: -8, pz: -6, pitch: -22, bend: -20, roll: -4, side: -6, twist: 26, faceUp: 30, jaw: 1, heat: 2.4, eyes: 2 }, '<'],
+    [1.7, { px: -6, py: -8, pz: -12, pitch: 6, bend: 20, roll: -8, side: 4, twist: 4, faceUp: 0 }], [1.84, { px: -8, py: -3, pz: -13, pitch: -10, bend: -4, roll: 10, side: 10, twist: -22, faceUp: 18, heat: 2 }, '<'], [2.0, { px: -2, py: -6, pz: -18, pitch: 16, bend: 28, roll: -4, side: 0, twist: 0, faceUp: -8, heat: 1.8 }], [2.14, { px: -4, py: -8, pz: -20, pitch: 6, bend: 12, roll: -14, side: -8, twist: 16, faceUp: 10, heat: 1.7 }, '<'],
+    [2.42, DOWN_], [2.5, { ...DOWN_, pz: -30, pitch: 40, bend: 38 }], [ENDS.gone, { ...DOWN_, pz: -260, pitch: 40, bend: 38, jaw: 0.5 }], [2.8, { heat: 1.6 }],
+    [4.4, { heat: 1.35 }], [5.15, { pz: -260, heat: 0.75, jaw: 0.35 }], [5.3, { heat: 0.4 }], [5.42, { heat: 0.95 }], [5.56, { heat: 0.3 }], [5.64, { heat: 0.45 }], [ENDS.out, { heat: 0, eyes: 0 }], [ENDS.long, { ...DOWN_, pz: -260, pitch: 40, bend: 38, heat: 0, eyes: 0, jaw: 0.35 }]],
+  more: (t, p) => { const k = within(t, 0.9, 1.4); return { pz: p.pz + shiver(t, 0.8, 3) * k, bend: p.bend + shiver(t, 1.5, 5) * k }; }, gone: ENDS.gone,
+  arm: [[0, { ...HAND, p: P0 }], [0.3, { ...HAND, tl: 9, p: [-0.65, 1, 0.4] }], [0.95, { ...HAND, tl: 22, p: [-0.75, 1, 0.65] }], [1.45, { ...HAND, tl: 18, p: P0 }], [1.55, { ...HAND, tl: 34, p: [-0.8, 1, 0.8], spread: 1.35 }], [1.75, { ...HAND, tl: 8, p: [-0.6, 1, 0.4], spread: 1.3 }], [2.5, { ...HAND, tl: 6, p: [-0.5, 1, 0.3], spread: 1.25 }], [ENDS.gone, { w: [30, 30, -200], d: [0.5, 0, -0.8], c: 0.5, p: [-0.5, 1, 0.3] }], [ENDS.long, { w: [30, 30, -200], d: [0.5, 0, -0.8], c: 0.5, p: [-0.5, 1, 0.3] }]],
+  feet: [[[0, FL], [2.1, FL], [2.36, F([-14, 9, 8], 16, 74, [0.5, 0.2, -1])], [2.5, F([-14, 9, 8], 16, 74, [0.5, 0.2, -1])], [ENDS.gone, F([-14, 9, -230], 16, 74, [0.5, 0.2, -1])]], [[0, FR], [2.0, FR], [2.28, F([-10, -20, 8], -20, 74, [0.5, -0.2, -1])], [2.5, F([-10, -20, 8], -20, 74, [0.5, -0.2, -1])], [ENDS.gone, F([-10, -20, -230], -20, 74, [0.5, -0.2, -1])]]],
+  staff: [[0, POLE], [0.55, { ...POLE, way: [0.02, 0.12], high: 40 }], [0.72, { foot: [16, -35, 14], way: [0.06, 0.06], high: 34 }], [ENDS.lifts, HIGHUP, '<'], [1.3, { ...HIGHUP, way: [-0.1, 0.06] }], [ENDS.back, { foot: [14, -34, 40], way: [-0.34, 0.24], high: 24 }], [1.52, { foot: [18, -38, 26], way: [-0.42, 0.3], high: 30 }], [1.76, { foot: [16, -37, 0], way: [0.03, 0.03], high: 42 }, '!'], [ENDS.long, { foot: [16, -37, 0], way: [0.02, 0.03], high: 30 }]],
+};
+export const ONE_MOVES: Readonly<Record<string, OneMove>> = { idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1), rib, call, takes, reel: reelOf(KD, LD), reelS: reelOf(HAND, FL), sink, burst, onback, puts, idle1, walk1, turn1L: turn1By(1), turn1R: turn1By(-1), leap, falls1, drops, gives1, cut0, cut1, ends };

@@ -716,7 +716,6 @@ func _exit_tree() -> void:
 static func drop() -> void:
 	_own = null
 	_own_tex = null
-	load("res://scripts/flesh_onearm_heart.gd").drop()
 	load("res://scripts/flesh_heart_fx.gd").drop()
 
 

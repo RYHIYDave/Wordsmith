@@ -6,7 +6,7 @@
 ##   His other moves, the rib, the flesh taken, body to body, on the same one arm: the arm does each of them, and he goes after it.
 ##   ACT 2 begins on two arms of his dead, as it was (flesh_fight_rules.gd). One of them shaken off, the other is his CRUTCH: he goes on it, turns on it, and his blow is A LEAP off it, to where
 ##     the hero will be; and there he lies.
-##   (His last act: flesh_onearm_last.gd.)
+##   (His last act: flesh_onearm_staff.gd.)
 extends "res://scripts/flesh_fight_rules.gd"
 
 const OneArm := preload("res://scripts/flesh_onearm.gd")
@@ -84,11 +84,10 @@ var _path: Array = []
 
 ## HIS SOUNDS: flesh4_<name>_<take>.mp3, his own on one arm (docs/audit/2026-12-25/sounds/flesh_arm/HOW.md); what has none yet is borrowed, softly.
 const OWN := {"step": "plant", "turns": "turn", "arm_goes": "loose", "body_drops": "back"}
-const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.6], "arm_goes": ["haymaker", -5.0, 0.55], "body_drops": ["slam", -15.0, 0.7],
-	"deep": ["flesh3_beat", -5.0, 0.6], "heaves": ["flesh3_chest", 0.0, 1.0], "rises": ["flesh3_burst", 0.0, 0.7], "grows": ["flesh3_runs", -4.0, 0.7], "swells": ["flesh3_swell", -8.0, 0.7], "beat_runs": ["flesh4_flags", -5.0, 0.9],
-	"tears": ["flesh_tear", -3.0, 0.6], "whips": ["haymaker", -8.0, 0.5], "hauled": ["flesh3_sink", -8.0, 0.8], "sags": ["flesh3_breath", -3.0, 0.55]}
-## (what is still to be made, docs/audit/2026-12-26/flesh-one-arm-5/SOUNDS_HEART.md: till its file is there, this one; and what is not even here is silent till then)
-const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "topples": "arm_goes", "tears_out": "heart", "first": "beat", "lash": "bite"}
+const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.6], "arm_goes": ["haymaker", -5.0, 0.55], "body_drops": ["slam", -15.0, 0.7]}
+## (what is still to be made: till its file is there, this one; and what is not even here is silent till then)
+const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "topples": "arm_goes", "cut_off": "cut", "arm_lands": "topples", "grabs": "drag", "draws": "breath", "flame_up": "fire", "blows_back": "crush",
+	"seam": "shakes", "robe": "body_drops"}
 
 
 ## (HIS SMALL SOUNDS GIVE WAY: the fingers dragged, a turn, the hand planted, his feet, how staff and knee catch him are not heard where so many of his have been in the last ten seconds; or he would be heard
@@ -181,7 +180,7 @@ func next_lists() -> Array:
 		return ["idle", "off", "walk", "halt", "swing", "throw"] + (["sink"] if great.get("body", 9.0) < 1.5 else []) + (["rib"] if great.get("rib", 9.0) < 2.0 else []) + (["takes", "reel"] if great.get("takes", 9.0) < 2.0 else []) + (["puts"] if m_ != null and (m_.life < m_.max_life * 0.76 or bodies.is_empty()) else [])
 	if phase == 2:
 		return ["idle1", "walk1", "leap", "falls1"] if one else ["idle2", "walk2", "slapL", "slapR"] + (["shakes"] if great.get("shakes", 9.0) < 3.0 else [])
-	return ["swims", "stuck", "doubled", "bids"]
+	return []
 
 
 func _quarter(m) -> void:
@@ -2022,6 +2021,9 @@ func shown_now(m) -> Array:
 	return [list, posmod(i, n) if M["loop"] else clampi(i, 0, n - 1), si, f]
 
 
+## (how much greater the fire on his staff is than it was: his last act, flesh_onearm_staff.gd)
+var flare := 0.0
+
 func _draw_things(m, hero) -> void:
 	super(m, hero)
 	_off_seen()
@@ -2050,7 +2052,7 @@ func _draw_things(m, hero) -> void:
 	var q: Array = M["skull"][str(L[2])][i]
 	var p: Vector2 = on_floor(float(q[0]), float(q[1])) if gait == list else m.world + f8 * float(q[0]) + left(f8) * float(q[1])
 	var heat := clampf(float(q[3]), 0.0, 2.2) * clampf(1.0 + float(q[2]) / 0.4, 0.0, 1.0)
-	fx.skull_light(Iso.to_screen(p.x, p.y), (0.62 + 0.26 * heat) * (1.0 + 0.04 * sin(_clock * 11.0) + 0.03 * sin(_clock * 23.0)))
+	fx.skull_light(Iso.to_screen(p.x, p.y), (0.62 + 0.26 * heat) * (1.0 + 0.04 * sin(_clock * 11.0) + 0.03 * sin(_clock * 23.0)) * (1.0 + 0.3 * flare), 1.0 + 0.3 * flare)
 	_shade_ahead(m, S, n)
 	_opens(m, hero, on_one())
 	# --- the great arm, apart from him: who stands between them is before the one and behind the other

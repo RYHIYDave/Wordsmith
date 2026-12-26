@@ -67,8 +67,6 @@ static func hold(m) -> void:
 	var next: Array = ai.next_lists() if ai != null and ai.has_method("next_lists") else ["idle", "off", "walk", "halt", "swing", "throw"]
 	for l in next:
 		m.art.want(l, here)
-	if ai != null and "phase" in ai and ai.phase >= 3:
-		return
 	var one: bool = ai == null or not ai.has_method("on_one") or ai.on_one()
 	var second: bool = ai != null and "phase" in ai and ai.phase == 2
 	for turn in [PI / 4.0, -PI / 4.0]:

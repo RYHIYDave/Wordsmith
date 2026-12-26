@@ -4,6 +4,7 @@
 // Makes in godot/assets/monsters: flesh_onearm.json and its sheets, one byte a dot: a move and a side at a time, HE and HIS GREAT ARM apart (`walk`, `walk+`: each its own list of colours,
 // flesh_onearm_ink.png and flesh_onearm_arm.png), so that who stands between them is before the one and behind the other; HIS SHADE on the floor as it truly falls, eight pictures to a byte;
 // flesh_onearm_moves.json: when each picture is, how far his place has gone, where the great hand is, where the fire.
+import { inflateSync } from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +13,7 @@ import type { Solid7 } from '../src/art/anew_solid';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
 import { BIG } from '../src/art/fleshmancer_fight_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { BURST, CALL, DROPS, FALLS1, HALTS, HOPS, LEAP, ONBACK, PUTS, REEL, RIB, SETS_OFF, SINK, SWING, TAKES, THROW, TILE, TURNS, TURNS1, WALKS } from '../src/art/fleshmancer_onearm_moves';
+import { BURST, CALL, CUT, DROPS, ENDS, FALLS1, HALTS, HOPS, LEAP, ONBACK, PUTS, REEL, RIB, SETS_OFF, SINK, SWING, TAKES, THROW, TILE, TURNS, TURNS1, WALKS } from '../src/art/fleshmancer_onearm_moves';
 import { LISTED } from '../src/art/fleshmancer_onearm_lists';
 import { stage } from '../src/art/skin';
 import type { V3 } from '../src/art/skeleton';
@@ -75,11 +76,24 @@ if (cache) for (const s of sides) {
   writeFileSync(`${f}.bin`, Buffer.concat([b, ...more.map((q) => q[1])])); writeFileSync(`${f}.json`, JSON.stringify([...now, ...more.map((q) => q[0])]));
 }
 const from = cache ?? tmp, got = sides.map((s) => { const b = readFileSync(path.join(from, `${s}.bin`)), m = JSON.parse(readFileSync(path.join(from, `${s}.json`), 'utf8')) as Meta[]; m.sort((p, q) => lists.indexOf(p.list) - lists.indexOf(q.list) || p.i - q.i || p.what - q.what); return { s, m, v: new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }; });
-// --- the two lists of colours: the 255 most seen, what is left goes to the nearest
+// --- the two lists of colours: the 255 most seen, what is left goes to the nearest. WHAT IS APPROVED KEEPS ITS COLOURS TO THE DOT: the lists as they lie there are kept, and what a new move brings takes the
+//     places that none of the moves which were there uses (`fresh=<lists>`: the new ones)
+const fresh = arg('fresh')?.split(',') ?? [];
+const inkOf = (f: string): number[] => {
+  const b = readFileSync(f), dat: Buffer[] = []; let pal: Buffer | null = null, tr: Buffer | null = null; for (let i = 8; i < b.length; ) { const n = b.readUInt32BE(i), t = b.toString('latin1', i + 4, i + 8), d = b.subarray(i + 8, i + 8 + n); if (t === 'IDAT') dat.push(d); if (t === 'PLTE') pal = d; if (t === 'tRNS') tr = d; i += 12 + n; }
+  const r = inflateSync(Buffer.concat(dat)), of = pal ? 1 : 4, ft = r[0], o = new Uint8Array(256 * of); for (let i = 0; i < o.length; i++) { const a = i >= of ? o[i - of] : 0; o[i] = (r[i + 1] + (ft === 1 || ft === 4 ? a : ft === 3 ? a >> 1 : 0)) & 255; }
+  return Array.from({ length: 255 }, (_, k) => { const i = k + 1, c = pal ? [...pal.subarray(o[i] * 3, o[i] * 3 + 3), tr && o[i] < tr.length ? tr[o[i]] : 255] : [...o.subarray(i * 4, i * 4 + 4)]; return (c[0] | (c[1] << 8) | (c[2] << 16) | (c[3] << 24)) >>> 0; });
+};
 const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
 const inks = ([0, 1] as const).map((what) => {
   const n = new Map<number, number>(); for (const g of got) for (const m of g.m) if (m.what === what) for (let k = m.at / 4, e = k + m.w * m.h; k < e; k++) { const c = g.v[k]; if (c >>> 24) n.set(c, (n.get(c) ?? 0) + 1); }
-  const cols = [...n].sort((a, b) => b[1] - a[1]).map(([c]) => c), INK = cols.slice(0, 255), near = new Map<number, number>(); INK.forEach((c, i) => near.set(c, i + 1)); for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
+  const cols = [...n].sort((a, b) => b[1] - a[1]).map(([c]) => c); let INK = cols.slice(0, 255); const near = new Map<number, number>(), nearest = (c: number): number => INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0);
+  if (fresh.length) {
+    INK = inkOf(`godot/assets/monsters/${NAME}_${what ? 'arm' : 'ink'}.png`); const at0 = new Map(INK.map((c, i) => [c, i])), was = new Set<number>(), used = new Set<number>(); for (const g of got) for (const m of g.m) if (m.what === what && !fresh.includes(m.list)) for (let k = m.at / 4, e = k + m.w * m.h; k < e; k++) if (g.v[k] >>> 24) was.add(g.v[k]);
+    for (const c of was) { const i = at0.get(c) ?? nearest(c); near.set(c, i + 1); used.add(i); }
+    const more = cols.filter((c) => !near.has(c) && !at0.has(c)); for (let i = 0; i < 255 && more.length; i++) if (!used.has(i)) INK[i] = more.shift()!;
+  }
+  INK.forEach((c, i) => { if (!near.has(c)) near.set(c, i + 1); }); for (const c of cols) if (!near.has(c)) near.set(c, nearest(c) + 1);
   return { cols: cols.length, INK, near };
 });
 // --- the sheets
@@ -117,7 +131,7 @@ writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', fig
 inks.forEach((q, i) => { const ink = new Uint8Array(256 * 4); q.INK.forEach((c, k) => { ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], (k + 1) * 4); }); writeFileSync(path.join(dir, `${NAME}_${i ? 'arm' : 'ink'}.png`), encodePng(256, 1, Buffer.from(ink))); });
 writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: LISTS.map((l) => { const f = LISTED[l.replace('+', '')].fps; return { name: l, fps: f > 1 ? f : l.startsWith('idle') ? 10 : 1 }; }) } }));
 writeFileSync(path.join(dir, `${NAME}_moves.json`), JSON.stringify({
-  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW, RIB, CALL, TAKES, REEL, SINK, BURST, ONBACK, PUTS, HOPS, TURNS1, LEAP, FALLS1, DROPS }, shade: SHADE,
+  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW, RIB, CALL, TAKES, REEL, SINK, BURST, ONBACK, PUTS, HOPS, TURNS1, LEAP, FALLS1, DROPS, CUT, ENDS }, shade: SHADE,
   moves: Object.fromEntries(lists.map((l) => { const m = LISTED[l]; return [l, { long: r3(m.long), loop: m.loop, on: r3(m.on / TILE), times: m.times.map(r3), root: [...m.times, m.long].map((t) => { const [x, y, a] = m.root(t); return [r3(x / TILE), r3(y / TILE), a]; }),
     // (the great hand's knuckles over the floor, how high; and how much it stands)
     ...(m.hand ? { hand: m.times.map(m.hand) } : {}),
