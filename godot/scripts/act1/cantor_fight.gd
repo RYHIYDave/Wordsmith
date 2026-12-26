@@ -12,7 +12,8 @@
 ##   THE CHOIR (choir): four singers stand on their stones round his gorge. They do nothing until he points: that one's pipe fills with light and a ring runs out from its stone. From half his life
 ##     two of them, then all four, one after another. One struck down is two of his pipes dark for good, and as much of his life gone as it had.
 ##   THE LAST NOTE (note): below a third, once every 20 s: he rises to all his height, all his pipes fill, the sand creeps toward him and heaps up round him; at 2.4 s it runs out as one great
-##     breaking wave. Within its bank, at his feet, or behind a singer's stone, one is safe. After it he is empty (empty, 2.1 s).
+##     breaking wave. As he sinks down for it the sand bursts from under him and throws whoever stands there back (it does no harm); then the bank holds one off, and a roll goes through it.
+##     Within it, at his feet, or behind a singer's stone, one is safe. After it he is empty (empty, 2.1 s).
 ##   Never the same great move twice within 14 s (his choir, from half his life, 10); two great ones to a bell. NEVER THE SAME OPENING TWICE RUNNING (`_opened`): his bell sticks in the sand and
 ##     he heaves at it; but if that was the last one had of him, he tears it out and goes on at once. His whirl drags him to his knee; but if that was the last great one, he catches the bell as
 ##     it flies, and the same swing comes down as the blow.
@@ -74,7 +75,8 @@ const RING := {"speed": 7.0, "dies": 13.0, "from": 0.5}
 const POINTS := {CHOIR: [0.32], CHOIR2: [0.32, 0.82], CHOIR4: [0.32, 0.80, 1.80, 2.28]}
 const ANSWERS := 0.62
 ## (`safe`: within the crest of the bank, `bank`: its outer foot; the sand draws one to that foot, `pull` tiles a second, and no further: over it one has to go oneself)
-const LAST := {"hit": 2.4, "safe": 1.4, "bank": 1.8, "pull": 1.7, "from": 0.5, "speed": 9.0, "r": 13.0}
+## (`throws`: when, how far (tiles))
+const LAST := {"hit": 2.4, "throws": 0.34, "off": 1.5, "shut": 0.5, "safe": 1.4, "bank": 1.8, "pull": 1.7, "from": 0.5, "speed": 9.0, "r": 13.0}
 const HALF := 0.5
 const THIRD := 1.0 / 3.0
 ## (he stands open so often, and moves so much: so much more life than before; each blow so much of his roll: act1/cantor.gd's)
@@ -359,7 +361,7 @@ func _solid(m, hero, F, dt: float) -> void:
 		for who in [hero, m]:
 			var d: Vector2 = who.world - at
 			var r := 0.98 if who == hero else 1.1
-			if d.length() < r and (who != hero or hero._act != "lunge") and (who == hero or act == null):
+			if d.length() < r and (who != hero or not _rolls(hero)) and (who == hero or act == null):
 				var out := d.normalized() if d.length() > 0.01 else Vector2(1, 0)
 				# (he, going straight at it, is led past it)
 				var by := out.orthogonal() * (1.0 if out.orthogonal().dot(m.face) >= 0.0 else -1.0) * 1.4 * dt if who == m else Vector2.ZERO
@@ -538,7 +540,13 @@ func _bell(m, F, n: int, dmg: float, t0: float, t1: float, _dt: float, hero) -> 
 	var L := BLOW
 	var aside_ := asin(clampf(float(L["aside"]) / float(L["bell"]), -1.0, 1.0))
 	if t1 < float(L["aim"]):
+		# (where the hero will be: who runs at him comes to a stop before him, and is not looked for on his other side)
+		var here: Vector2 = hero.world - m.world
 		var to: Vector2 = ahead(hero, float(L["lead"])) - m.world
+		var on := here.normalized()
+		var least := minf(1.0, here.length())
+		if here.length() > 0.05 and to.dot(on) < least:
+			to += on * (least - to.dot(on))
 		var d := clampf(to.length(), float(L["bell"]) + float(L["back"]), float(L["bell"]) + float(L["most"]))
 		act["spot"] = m.world + (to.normalized() if to.length() > 0.05 else m.face) * d
 		_turn(m, (act["spot"] - m.world).rotated(-aside_))
@@ -813,8 +821,23 @@ func _note(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 		var k := clampf((t1 - 0.3) / 1.6, 0.0, 1.0)
 		F.creeps(m.world, k, t1 / hit)
 		var d: Vector2 = m.world - hero.world
-		if hero.alive and hero._act != "lunge" and d.length() > float(L["bank"]) and not hero.has("resolute"):
-			hero.world = m.mgr.map.slide(hero.world, 0.3, d.normalized() * float(L["pull"]) * smoothstep(0.0, 1.0, k) * dt)
+		var r := d.length()
+		if crossed(t0, t1, float(L["throws"])):
+			F.swells(m.world)
+			hero.kick(4.0)
+			if hero.alive and r < float(L["bank"]) + 0.4:
+				knock(hero, m.world, float(L["off"]) / HEAVY_KNOCK)
+		if t1 >= float(L["shut"]) and hero.alive and not _rolls(hero):
+			# (within it, once he is: he may go about there, and out again)
+			if r < float(L["safe"]) + 0.1:
+				act["in"] = true
+			elif r > float(L["bank"]) + 0.3:
+				act["in"] = false
+			if not act.get("in", false):
+				if r < float(L["bank"]) + 0.1:
+					hero.world = m.mgr.map.slide(hero.world, 0.3, -d.normalized() * minf(float(L["bank"]) + 0.1 - r, 7.0 * dt))
+				elif not hero.has("resolute"):
+					hero.world = m.mgr.map.slide(hero.world, 0.3, d.normalized() * float(L["pull"]) * smoothstep(0.0, 1.0, k) * dt)
 		# (his scarf is drawn toward him too)
 		if "scene_wind" in hero:
 			hero.scene_wind = -1.3 * k * signf(hero.face.dot(d) + 0.001)
@@ -824,6 +847,11 @@ func _note(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 		hero.kick(11.0)
 		note_heard(m)
 		F.breaks_out(m, m.world, dmg, n)
+
+
+## (the old roll, or one of the new heroes')
+static func _rolls(hero) -> bool:
+	return hero._act == "lunge" or hero.roll != null and hero.roll.active()
 
 
 func end(m, a: Dictionary, _hero) -> void:
