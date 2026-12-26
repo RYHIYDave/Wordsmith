@@ -7,7 +7,7 @@ import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
 import { cutOf, lancet, windowIn } from './keep_glass';
 import type { Win } from './keep_glass';
-import { chair, course, farWall, hanging, local, scaled } from './keep_hall';
+import { candles, chair, course, farWall, hanging, local, scaled } from './keep_hall';
 import type { Device } from './keep_hall';
 import { AMBER, ASHLAR, FLAG, GOLD, GREEN, HONEY, IRON, LINEN, MOSS, OAK, PLATE, ROYAL, RUSSET, swan } from './keep_things';
 
@@ -40,16 +40,16 @@ export function chamberFloor(px: number, py: number): void {
 export function roomFloor(px: number, py: number): void {
   const id = roomAt(px, py), v0 = S.v, big = (noise(Math.floor(px * 2) * 0.13, Math.floor(py * 2) * 0.13, 41) - 0.5) * 1.6;
   S.v = v0 + big * 0.7;
-  if (id === 10) { S.m = OAK; S.v = boards(py, px, 0.24, 2.1, 42) + 0.35 + big * 0.5; return; }
+  if (id === 10) { S.m = OAK; S.v = boards(py, px, 0.24, 2.1, 42) + 0.6 + big * 0.7; return; }
   if (id === 12) { const c = 0.25, i = Math.floor(px / c), j = Math.floor(py / c), e = mn(px - i * c, py - j * c, i * c + c - px, j * c + c - py); const k = (i & 1) + (j & 1); S.m = k === 2 ? GREEN : k === 1 ? ASHLAR : LINEN; S.v = (h2(i, j, 47) - 0.5) * 0.5 + big * 0.5 + (k === 2 ? 0.3 : k === 1 ? 0.1 : -0.75) - (e < 0.014 ? 0.8 : 0); return; }
   if (id === 6) { const h = py + 0.1 * Math.sin(px * 2.6), n = Math.floor(h / 0.5), f = h / 0.5 - n; if (n % 4 === 0) (S.m = GREEN), (S.v = v0 * 0.6 + 0.35 + (f > 0.86 ? 0.5 : 0)); else if (n % 4 === 2) (S.m = ASHLAR), (S.v = v0 + 0.15 + big * 0.5); return; }
-  if (id === 11 || id === 13) { const i = Math.floor(px), j = Math.floor(py), e = mn(px - i, py - j, i + 1 - px, j + 1 - py); if (id === 11) { S.m = (i + j) & 1 ? GREEN : FLAG; S.v = v0 * 0.7 + ((i + j) & 1 ? 0.3 : 0.1); } else { S.m = OAK; S.v = ((i + j) & 1 ? boards(px, py, 0.2, 1, 48) : boards(py, px, 0.2, 1, 49)) + 0.3 + big * 0.4 - (e < 0.02 ? 0.6 : 0); } return; }
+  if (id === 11 || id === 13) { const i = Math.floor(px), j = Math.floor(py), e = mn(px - i, py - j, i + 1 - px, j + 1 - py); if (id === 11) { S.m = (i + j) & 1 ? GREEN : FLAG; S.v = v0 * 0.7 + ((i + j) & 1 ? 0.3 : 0.1); } else { S.m = OAK; S.v = ((i + j) & 1 ? boards(px, py, 0.2, 1, 48) : boards(py, px, 0.2, 1, 49)) + 0.6 + big * 0.7 - (e < 0.02 ? 0.6 : 0); } return; }
   if (id === 4) { const a = ab(px - 27), n = Math.floor(py / 2) & 1; if (a > 1.7 && a < 2.05) (S.m = GREEN), (S.v = v0 * 0.6 + 0.25); else if (a < 1.7 && n) (S.m = ASHLAR), (S.v = v0 + 0.1 + big * 0.5); return; }
   if (id === 5) { const i = Math.floor(px * 2), j = Math.floor(py * 2), a = px * 2 - i, b = py * 2 - j, [u, w] = (i + j) & 1 ? [a, b] : [b, a], q = w < 0.5 ? 0 : 1, e = mn(u, 1 - u, (w - q * 0.5), (q + 1) * 0.5 - w) / 2; S.m = h2(i * 2 + q, j, 50) < 0.3 ? ASHLAR : FLAG; S.v = (h2(i * 2 + q, j, 64) - 0.5) * 0.7 + big * 0.9 - 0.1 - (e < 0.014 ? 0.9 : e < 0.04 ? -0.3 : 0); return; }
 }
 
 /** Where something of a room's own stands on its terrace, and nobody kneels. */
-const TAKEN: [number, number, number][] = [[32.35, 125.6, 1.0], [45.1, 121.6, 2.4], [47.2, 122.4, 1], [38.5, 106.6, 2.2], [23.45, 50.3, 1.35], [23.5, 46.1, 0.8], [23.5, 52.4, 0.8], [23.5, 54.6, 0.8], [21.9, 61.5, 0.9], [23.3, 61.45, 0.9], [13.9, 66.2, 1.7], [6.1, 73.9, 1.7], [67.6, 43.8, 2.2], [70.7, 44.9, 1.1], [74.2, 44.9, 0.8]];
+const TAKEN: [number, number, number][] = [[32.35, 125.6, 1.0], [45.1, 121.6, 2.4], [47.2, 122.4, 1], [38.5, 106.6, 2.2], [23.45, 50.3, 1.35], [23.5, 46.1, 0.8], [23.5, 52.4, 0.8], [23.5, 54.6, 0.8], [21.9, 61.5, 0.9], [23.3, 61.45, 0.9], [13.9, 66.2, 1.7], [6.1, 73.9, 1.7], [67.6, 43.8, 2.2], [70.7, 44.9, 1.1], [65.6, 45.5, 0.75], [69.75, 45.6, 0.7], [74.2, 44.9, 0.8]];
 export const taken = (x: number, y: number): boolean => roomAt(x, y) === 8 || roomAt(x, y) === 12 || TAKEN.some(([a, b, r]) => Math.hypot(x - a, y - b) < r);
 
 // --- the walls' faces ---
@@ -143,6 +143,8 @@ function hearth(face: 'x' | 'y', p: number, c: number, g: number, wide: number, 
   A.add({ f: T((u, w, z) => { const v = (u - c) / (r * 0.78), n = Math.floor((v + 1) * 3.5), f = ab((v + 1) * 3.5 - n - 0.5) * 2, top = (0.3 + 0.52 * h2(n, Math.round(c * 7), 71)) * (1 - 0.5 * v * v); return mx(ab(v) - 1, ab(w + 0.2) - 0.05, g + 0.1 - z, z - g - 0.1 - top * mx(0.12, 1 - f * f * 0.9)) * 0.45; }), m: AMBER, stand: true, tag, d: D + 0.1, clear: true, lampSafe: true, box: B(c - r * 0.8, -0.27, g + 0.1, c + r * 0.8, -0.13, g + 0.95), paint: (_x, _y, z) => { const t = (z - g - 0.1) / 0.75; S.m = t < 0.42 ? HONEY : AMBER; S.glow = t < 0.2 ? 8 : t < 0.42 ? 6 : t < 0.7 ? 5 : 3; } });
   const [X, Y] = face === 'y' ? [c, p + 0.35] : [p + 0.35, c];
   A.lamp(X, Y, g + 0.5, 4.6, 1.25, { dark: true, fall: 1.9 });
+  // (and three flames that move, godot's own)
+  for (const [u, k] of [[-0.3, 0.5], [0.02, 0.85], [0.32, 0.5]]) { const [a, b] = face === 'y' ? [c + u, p - 0.08] : [p - 0.08, c + u]; A.lamp(a, b, g + 0.16, 0.5, k); }
 }
 /** ONE OF HIS FATHERS, in stone, on a corbel or a plinth: a long robe in folds, his hands on his sword, a beard, a crown. */
 function father(X: number, Y: number, Z: number, look: number, s: number, k = 1): void {
@@ -174,12 +176,12 @@ function court(): void {
   for (const [x, y, k] of [[47.35, 122.3, 1], [46.95, 122.6, 0.8]]) A.add({ f: (a, b, z) => { const R = Math.hypot(a - x, b - y), h = z - STEP; return mx(ab(R - 0.2 * k - h * 0.22) - 0.03, h - 0.42 * k, -h) * 0.9; }, m: GOLD, stand: true, d: x + y, box: [x - 0.34, y - 0.34, STEP, x + 0.34, y + 0.34, STEP + 0.44], paint: (a, b, z) => { const n = Math.floor(z * 16), t = Math.floor(Math.atan2(b - y, a - x) * 5); S.v = (n + t) & 1 ? 0.6 : -0.7; } });
 }
 function gateway(): void {
-  win({ face: 'y', p: 105, c: 38.5, r: 1.15, z0: STEP + 1.1, z1: 4.6, lights: 2, pic: 'tower', s: 21 });
+  win({ face: 'y', p: 105, c: 38.2, r: 1.2, z0: STEP + 1.5, z1: 6.0, lights: 2, pic: 'tower', s: 21 });
   // THE GREAT WINDLASS that lifts the gate: a drum between two frames, its wheel of spokes, the chain up into the wall
   const X = 38.5, Y = 106.6, Z = STEP;
   A.add({ f: (x, y, z) => { const u = x - X, w = y - Y, h = z - Z; return mn(mx(ab(ab(u) - 0.95) - 0.07, ab(ab(w) - 0.34 + h * 0.28) - 0.055, h - 1.2, -h), mx(ab(ab(u) - 0.95) - 0.08, ab(w) - 0.1, ab(h - 1.05) - 0.13), mx(Math.hypot(w, h - 1.05) - 0.17, ab(u) - 0.86), mx(ab(u) - 1.05, ab(ab(w) - 0.36) - 0.05, h - 0.1, -h)); }, m: OAK, stand: true, d: X + Y, box: [X - 1.1, Y - 0.45, Z, X + 1.1, Y + 0.45, Z + 1.25], paint: () => { S.v = 0.5; } });
   A.add({ f: (x, y, z) => { const u = x - X, w = y - Y, h = z - Z - 1.05, R = Math.hypot(w, h), a = ((Math.atan2(h, w) / 6.2832) * 8 + 8) % 1; const wheel = mx(mn(ab(R - 0.52) - 0.035, mx(ab(a - 0.5) * R * 0.78 - 0.026, R - 0.7)), ab(u - 1.12) - 0.035), rope = mx(ab(R - 0.19) - 0.025, ab(u) - 0.5, ab(((u / 0.09 + 40) % 1) - 0.5) * 0.09 - 0.032); return mn(wheel, rope); }, m: IRON, stand: true, d: X + Y + 0.6, box: [X - 0.55, Y - 0.72, Z + 0.3, X + 1.2, Y + 0.72, Z + 1.8], paint: () => { S.v = 0.9; } });
-  for (const e of [-0.28, 0.28]) A.add({ f: (x, y, z) => chain(x, y, z, [X + e, Y - 0.12, Z + 1.2], [X + e, 105.2, 4.3], 0.05), m: IRON, stand: true, clear: true, d: X + Y - 0.4, box: [X + e - 0.1, 105.1, Z + 1.1, X + e + 0.1, Y, 4.4], paint: () => { S.v = 0.8; } });
+  for (const e of [-0.28, 0.28]) A.add({ f: (x, y, z) => chain(x, y, z, [X + e, Y - 0.12, Z + 1.2], [X + e, 105.2, 5.6], 0.05), m: IRON, stand: true, clear: true, d: X + Y - 0.4, box: [X + e - 0.1, 105.1, Z + 1.1, X + e + 0.1, Y, 5.7], paint: () => { S.v = 0.8; } });
   // the shields of those who have gone out, one row on the wall beside the way
   ([[115, 'tower'], [116.6, 'fish'], [118.3, 'oak']] as [number, Device][]).forEach(([c, dev], i) => arms('x', 33, c, i ? 2.2 + i * 0.4 : 1.42, i ? 1.0 : 0.6, 0.42, dev, [[MOSS, ROYAL], [ROYAL, ROYAL], [LINEN, MOSS]][i] as [number, number], [LINEN, GOLD, OAK][i], i as 0 | 1 | 2));
 }
@@ -191,7 +193,7 @@ function loggia(): void {
     A.add({ f: (x, y, z) => { const v = ab((((x - c) / 0.18 + 40) % 1) - 0.5) * 0.18, h = z - STEP; return mn(mx(ab(x - c) - w / 2, ab(y - p) - 0.08, ab(h - 0.5) - 0.04), mx(ab(x - c) - w / 2, Math.hypot(v, y - p) - 0.035, h - 0.5, -h)); }, m: LINEN, stand: true, d: c + p, box: [c - w / 2, p - 0.09, STEP, c + w / 2, p + 0.09, STEP + 0.55], paint: () => { S.v = 0.4; } }); }
   A.open(gate('y', p, a0, a0 + n * w, STEP + 0.05, sp + 0.45, (u, z) => { const q = (u - a0) / w, f = (q - Math.floor(q) - 0.5) * w; return ab(f) < 0.47 && (z < sp || Math.hypot(f, z - sp) < 0.44); }));
   hearth('y', 107, 24, 0, 1.5, 1.5);
-  paints.push({ face: 'x', p: 13, a: 107.2, b: 112.9, z0: STEP + 0.7, z1: 4.4, what: 'sea', s: 31 });
+  paints.push({ face: 'x', p: 13, a: 107.2, b: 112.9, z0: STEP + 0.7, z1: 4.9, what: 'sea', s: 31 });
 }
 function walk(): void {
   // THE BELL that calls the ships in, in its frame on the wall's corner; an iron basket for the fire that shows them the way
@@ -209,15 +211,17 @@ function walk(): void {
 }
 function fathers(): void {
   // THE HALL OF HIS FATHERS: four old kings in stone along the wall, each on his own foot, a candle before the last of them
-  win({ face: 'x', p: 21, c: 64.0, r: 1.0, z0: STEP + 1.3, z1: 4.65, lights: 2, pic: 'swan', s: 22 });
+  win({ face: 'x', p: 21, c: 64.0, r: 1.05, z0: STEP + 1.5, z1: 5.9, lights: 2, pic: 'swan', s: 22 });
   for (const [x, y, z, t, s] of [[24.34, 68.05, 0.5, 0.2, 1], [24.34, 69.4, 0.5, -0.1, 2], [21.9, 61.5, STEP + 0.3, 0.75, 3], [23.3, 61.45, STEP + 0.3, 1.2, 4]]) father(x, y, z, t, s, 1.12);
   for (const y of [68.05, 69.4]) A.add({ f: (a, b, z) => mx(ab(b - y) - 0.36, a - 24.72 + mx(0, 0.32 - z) * 0.7, 23.9 - a, ab(z - 0.18) - 0.12), m: ASHLAR, stand: true, d: 24.3 + y - 0.2, box: [23.9, y - 0.36, 0, 24.74, y + 0.36, 0.32], paint: () => { S.v = 0.5; } });
-  arms('y', 61, 25, 4.3, 1.9, 0.62, 'stag', [RUSSET, OAK], GOLD, 0);
+  win({ face: 'y', p: 61, c: 24.85, r: 0.8, z0: 2.2, z1: 5.8, lights: 2, pic: 'tree', s: 44 });
+  arms('x', 26, 59, 4.4, 2.0, 0.62, 'stag', [RUSSET, OAK], GOLD, 0);
   arms('x', 24, 78, 1.42, 0.35, 0.5, 'sheaf', [ROYAL, MOSS], GOLD, 1); arms('x', 24, 79.8, 1.42, 0.35, 0.5, 'key', [LINEN, RUSSET], OAK, 2);
 }
 function armoury(): void {
-  win({ face: 'x', p: 22, c: 47.4, r: 0.95, z0: STEP + 1.4, z1: 4.6, lights: 2, pic: 'ship', s: 23 }); win({ face: 'x', p: 22, c: 53.2, r: 0.95, z0: STEP + 1.4, z1: 4.6, lights: 2, pic: 'fish', s: 24 });
-  hearth('y', 45, 27.4, 0, 1.6, 1.7);
+  win({ face: 'x', p: 22, c: 47.4, r: 0.98, z0: STEP + 1.5, z1: 5.8, lights: 2, pic: 'ship', s: 23 }); win({ face: 'x', p: 22, c: 53.2, r: 0.98, z0: STEP + 1.5, z1: 5.8, lights: 2, pic: 'fish', s: 24 });
+  win({ face: 'y', p: 45, c: 23.55, r: 0.92, z0: 2.3, z1: 5.9, lights: 2, pic: 'swan', s: 45 }); win({ face: 'y', p: 45, c: 29.2, r: 0.68, z0: 2.1, z1: 5.7, lights: 1, pic: 'tree', s: 46 });
+  hearth('y', 45, 26.9, 0, 1.6, 1.9);
   arms('y', 64, 37, 4.3, 1.9, 0.62, 'oak', [LINEN, MOSS], OAK, 1);
   // A HORSE OF WOOD in his master's horse's armour, as large as life
   const h = scaled(local(23.45, 50.3, STEP, 1.25, 23.45 + 50.3), 1.08);
@@ -225,13 +229,13 @@ function armoury(): void {
   h((u, w, z) => { const skirt = mx(ab(Math.hypot((u + 0.05) * 0.5, w * 1.05, mn(0, z - 0.98) * 0.1 + mx(0, z - 0.98) * 1.05) - 0.345) - 0.022, 0.6 - z + 0.05 * Math.sin(u * 14), z - 1.32, ab(u + 0.05) - 0.6); return mn(skirt, mx(ab(capsule(u, w, z, [0.55, 0, 1.18], [0.84, 0, 1.6], 0.215, 0.145)) - 0.018, u - 0.92, 1.12 - z), mx(ab(capsule(u, w, z, [0.84, 0, 1.64], [1.13, 0, 1.4], 0.135, 0.088)) - 0.016, 0.8 - u), mx(Math.hypot(u - 0.92, w) - 0.03, ab(z - 1.86) - 0.12), mx(ab(ab(u + 0.12) - 0.2) - 0.05, ab(w) - 0.2, ab(z - 1.36) - 0.1), mx(ab(u + 0.12) - 0.2, ab(w) - 0.17, ab(z - 1.3) - 0.05)) * 0.75; }, (u, w, z) => (z > 1.28 && ab(u + 0.12) < 0.26 ? RUSSET : ab(((u * 2.4 + 20) % 1) - 0.5) < 0.05 || ab(w) < 0.02 ? GOLD : PLATE), [-0.75, -0.4, 0.5, 1.3, 0.4, 2], () => { S.v = 0.7; });
   // (suits of armour on their stands, a rank of them)
   for (const [y, t] of [[46.1, 0.3], [52.4, 0.1], [54.6, -0.1]]) { const a = local(23.5, y, STEP, t, 23.5 + y); a((u, w, z) => { const v = ab(w); return mn(mx(oct(u, w, 0.2), z - 0.08, -z), capsule(u, w, z, [0, 0, 0], [0, 0, 1.3], 0.035, 0.035)); }, OAK, [-0.22, -0.22, 0, 0.22, 0.22, 1.3]); a((u, w, z) => { const v = ab(w), t2 = (z - 0.72) / 0.5; return mn(mx(Math.hypot(u * 1.25, w) - 0.17 - 0.09 * Math.sin(mx(0, mn(1, t2)) * 2.2), z - 1.24, 0.72 - z), mx(Math.hypot(u * 1.2, w) - 0.2 - (0.72 - z) * 0.35, z - 0.74, 0.5 - z), mx(Math.hypot(u, v - 0.31, (z - 1.14) * 1.2) - 0.135), capsule(u, v, z, [0, 0.33, 1.08], [0.06, 0.37, 0.72], 0.07, 0.055), mx(Math.hypot(u * 0.95, w * 1.1, (z - 1.42) * 0.85) - 0.13, 1.28 - z), mx(ab(w) - 0.02, Math.hypot(u, z - 1.42) - 0.2, 1.42 - z)) * 0.8; }, (u, w, z) => (u > 0.07 && ab(z - 1.42) < 0.018 && ab(w) < 0.09 ? IRON : ab(z - 0.74) < 0.03 || ab(z - 1.29) < 0.02 ? GOLD : PLATE), [-0.3, -0.48, 0.48, 0.3, 0.48, 1.65], () => { S.v = 0.5; }); }
-  arms('x', 22, 50.3, 4.3, 2.0, 0.62, 'heron', [MOSS, ROYAL], LINEN, 0);
+  arms('x', 22, 50.3, 4.9, 2.5, 0.62, 'heron', [MOSS, ROYAL], LINEN, 0);
 }
 function anteroom(): void {
   // TWO SWANS of bronze on either side of the gold door, their necks bent to it; a tapestry
   for (const s of [-1, 1]) { const x = 49.5 + s * 2.95, y = 43.62, z0 = s < 0 ? 1.5 : 1.52, q = scaled(local(x, y, z0, s < 0 ? 0.6 : 2.2, x + y + 0.8), 1.25);
     q((u, w, z) => mn(mx(Math.hypot(u * 0.62, w, (z - 0.24) * 1.15) - 0.21, 0.03 - z), capsule(u, w, z, [0.26, 0, 0.3], [0.44, 0, 0.62], 0.1, 0.06), capsule(u, w, z, [0.44, 0, 0.62], [0.3, 0, 0.88], 0.06, 0.05), capsule(u, w, z, [0.3, 0, 0.88], [0.42, 0, 1.0], 0.05, 0.05), capsule(u, w, z, [0.42, 0, 1.0], [0.6, 0, 0.9], 0.052, 0.014), mx(ab(ab(w) - 0.2 - (0.2 - u) * 0.12) - 0.03, Math.hypot((u + 0.08) * 0.6, z - 0.42) - 0.24 - 0.02 * Math.sin(u * 30), 0.1 - z), mx(ab(u) - 0.42, ab(w) - 0.24, z - 0.04, -z)) * 0.8, GOLD, [-0.5, -0.3, 0, 0.68, 0.3, 1.08], () => { S.v = 0.5; }); }
-  win({ face: 'y', p: 44, c: 44, r: 1.0, z0: 1.2, z1: 4.6, lights: 2, pic: 'tree', s: 25 });
+  win({ face: 'y', p: 44, c: 44, r: 1.05, z0: 1.3, z1: 4.65, lights: 2, pic: 'tree', s: 25 });
   arms('x', 42, 44.95, 3.1, 0.7, 0.55, 'ship', [ROYAL, MOSS], GOLD, 0);
 }
 function chamber(): void {
@@ -261,8 +265,8 @@ function leaves(u: number, z: number, more: number): void {
   if (ab(y) < 0.022) { S.m = MOSS; S.v = more + 0.1; } else if (Math.hypot(f * 0.75, y - side * 0.13) < 0.07) { S.m = MOSS; S.v = more + 0.6; } else if (h2(k, n, 57) < 0.4 && Math.hypot(f - 0.03, y + side * 0.1) < 0.038) { S.m = GOLD; S.v = more + 0.6; }
 }
 function knightsHall(): void {
-  paints.push({ face: 'y', p: 65, a: 8, b: 20, z0: STEP, z1: 4.5, what: 'timber', s: 1 }, { face: 'x', p: 5, a: 68, b: 78, z0: STEP, z1: 4.5, what: 'timber', s: 2 });
-  for (const [c, pic, s] of [[10.2, 'fish', 26], [17.6, 'tree', 27]] as [number, Win['pic'], number][]) win({ face: 'y', p: 65, c, r: 0.98, z0: STEP + 1.05, z1: 4.4, lights: 2, pic, s });
+  paints.push({ face: 'y', p: 65, a: 8, b: 20, z0: STEP, z1: 5.9, what: 'timber', s: 1 }, { face: 'x', p: 5, a: 68, b: 78, z0: STEP, z1: 5.9, what: 'timber', s: 2 });
+  for (const [c, pic, s] of [[10.2, 'fish', 26], [17.6, 'tree', 27]] as [number, Win['pic'], number][]) win({ face: 'y', p: 65, c, r: 1.08, z0: STEP + 1.7, z1: 5.8, lights: 2, pic, s });
   hearth('y', 65, 13.9, STEP, 1.9, 2.0);
   // THEIR CLOAKS AND SHIELDS on pegs; two casks on their sides, a tap in one; hammocks slung between posts
   for (const [y, m] of [[69.3, MOSS], [70.2, ROYAL], [71.1, RUSSET], [76.4, LINEN], [77.2, MOSS]] as [number, number][]) A.add({ f: (x, yy, z) => { const u = yy - y, t = (2.35 - z) / 1.5; return mx(ab(u) - 0.1 - 0.24 * mn(1, mx(0, t) ** 0.7), ab(x - 5.13 - 0.04 * Math.sin(u * 22) * t) - 0.05 - 0.04 * t, z - 2.38, 0.95 - z + 0.05 * Math.sin(u * 15)) * 0.7; }, m, stand: false, box: [5, y - 0.36, 0.85, 5.3, y + 0.36, 2.4], paint: (_x, yy) => { S.v = 0.6 * Math.cos((yy - y) * 22) + 0.4; } });
@@ -270,7 +274,7 @@ function knightsHall(): void {
     A.add({ f: (x, yy, z) => mn(mx(ab(ab(x - 6.1) - 0.36) - 0.06, ab(yy - y) - 0.42, z - STEP - 0.3 + 0.35 * mx(0, 0.3 - ab(yy - y)), STEP - z), capsule(x, yy, z, [6.7, y, STEP + 0.42], [6.86, y, STEP + 0.4], 0.035, 0.03)), m: OAK, stand: true, d: 6.1 + y + 0.05, box: [5.65, y - 0.45, STEP, 6.9, y + 0.45, STEP + 0.46] }); void k; }
 }
 function treasury(): void {
-  win({ face: 'y', p: 31, c: 30, r: 0.8, z0: STEP + 1.5, z1: 4.5, lights: 2, pic: 'plain', s: 28 }); win({ face: 'y', p: 31, c: 34, r: 0.8, z0: STEP + 1.5, z1: 4.5, lights: 2, pic: 'plain', s: 29 });
+  win({ face: 'y', p: 31, c: 29.8, r: 0.9, z0: STEP + 1.7, z1: 5.8, lights: 2, pic: 'plain', s: 28 }); win({ face: 'y', p: 31, c: 33.7, r: 0.9, z0: STEP + 1.7, z1: 5.8, lights: 2, pic: 'plain', s: 29 });
   // SHELVES of cups, every one of them of gold or silver, and none of them the one he drank from
   const cup = (u: number, w: number, z: number, k: number): number => { const r = Math.hypot(u, w), h = z / k; return mn(mx(r - 0.07 * k, z - 0.025), mx(r - 0.02, z - 0.13 * k), mx(ab(r - 0.02 - 0.075 * k * Math.sqrt(mx(0.01, mn(1, (h - 0.11) / 0.1)))) - 0.016, 0.1 * k - z, z - 0.25 * k)) * 0.8; };
   const X = 25.35;
@@ -300,9 +304,10 @@ function kitchen(): void {
 }
 function lists(): void {
   // THE HALL OF THE LISTS: lances against the wall, long as two men, striped; the helms they rode in, on posts; the shields that were broken there
-  win({ face: 'y', p: 43, c: 72.6, r: 1.1, z0: STEP + 1.2, z1: 4.6, lights: 2, pic: 'swan', s: 30 });
+  win({ face: 'y', p: 43, c: 71.1, r: 0.92, z0: STEP + 1.8, z1: 5.9, lights: 2, pic: 'swan', s: 30 }); win({ face: 'y', p: 43, c: 73.6, r: 0.92, z0: STEP + 1.8, z1: 5.9, lights: 2, pic: 'ship', s: 47 });
   for (let i = 0; i < 6; i++) { const x = 66.2 + i * 0.52, top = STEP + [2.0, 2.0, 2.0, 2.0, 3.0, 3.0][i] + 0.25 * h2(i, 81), m = [RUSSET, MOSS, ROYAL, GOLD, MOSS, RUSSET][i]; A.add({ f: (a, b, z) => { const t = (z - STEP) / (top - STEP), r = 0.06 - 0.028 * t; return mn(Math.hypot(a - x - 0.12 * t, b - 43.75 + 0.6 * t) - r, mx(Math.hypot(a - x - 0.03, b - 43.6) - 0.15 + ab(z - STEP - 0.62) * 0.55, ab(z - STEP - 0.62) - 0.16)) * 0.9 + mx(0, z - top, STEP - z); }, m: (a, b, z) => (z - STEP > 0.48 && z - STEP < 0.76 && Math.hypot(a - x - 0.03, b - 43.6) > 0.07 ? PLATE : Math.floor((z * 1.3 + Math.atan2(b - 43.6, a - x) / 6.28) * 2) & 1 ? m : LINEN), stand: true, d: x + 43.6, box: [x - 0.2, 43.0, STEP, x + 0.3, 43.95, top], paint: () => { S.v = 0.8; } }); }
-  for (const [x, k] of [[70.2, 0], [71.2, 1], [74.2, 2]]) { const q = scaled(local(x, 44.9, STEP, 1.4, x + 44.9), 1.2); q((u, w, z) => mn(mx(oct(u, w, 0.17), z - 0.08, -z), mx(Math.hypot(u, w) - 0.045, z - 0.85, -z)), OAK, [-0.2, -0.2, 0, 0.2, 0.2, 0.86]); q((u, w, z) => { const h = z - 0.98; return mn(mx(Math.hypot(u * 0.9, w * 1.08) - 0.17 * Math.sqrt(mx(0.02, 1 - mx(0, h / 0.24) ** 2)), -0.2 - h, h - 0.24), mx(ab(u - 0.12) - 0.09 - h * 0.1, ab(w) - 0.1, ab(h + 0.06) - 0.1)) * 0.8; }, (u, w, z) => (u > 0.12 && ab(z - 1.02) < 0.018 ? IRON : ab(w) < 0.02 ? GOLD : PLATE), [-0.22, -0.22, 0.75, 0.25, 0.22, 1.24], () => { S.v = 0.8; });
+  candles(65.6, 45.5, STEP); candles(69.75, 45.6, STEP);
+  for (const [x, k] of [[70.4, 0], [71.2, 1], [74.2, 2]]) { const q = scaled(local(x, 44.9, STEP, 1.4, x + 44.9), 1.2); q((u, w, z) => mn(mx(oct(u, w, 0.17), z - 0.08, -z), mx(Math.hypot(u, w) - 0.045, z - 0.85, -z)), OAK, [-0.2, -0.2, 0, 0.2, 0.2, 0.86]); q((u, w, z) => { const h = z - 0.98; return mn(mx(Math.hypot(u * 0.9, w * 1.08) - 0.17 * Math.sqrt(mx(0.02, 1 - mx(0, h / 0.24) ** 2)), -0.2 - h, h - 0.24), mx(ab(u - 0.12) - 0.09 - h * 0.1, ab(w) - 0.1, ab(h + 0.06) - 0.1)) * 0.8; }, (u, w, z) => (u > 0.12 && ab(z - 1.02) < 0.018 ? IRON : ab(w) < 0.02 ? GOLD : PLATE), [-0.22, -0.22, 0.75, 0.25, 0.22, 1.24], () => { S.v = 0.8; });
     q((u, w, z) => { const h = z - 1.2; return k === 0 ? mn(capsule(u, ab(w), h, [0, 0.04, 0], [-0.05, 0.22, 0.28], 0.035, 0.015), capsule(u, ab(w), h, [-0.02, 0.13, 0.13], [0.08, 0.26, 0.22], 0.025, 0.012)) : k === 1 ? mx(swan((u + 0.03) / 0.5, (h - 0.0) / 0.5) * 0.5, ab(w) - 0.05) : mn(capsule(u, w, h, [0, 0, 0], [-0.1, 0, 0.3], 0.06, 0.09), capsule(u, w, h, [-0.1, 0, 0.3], [-0.32, 0, 0.12], 0.09, 0.03)); }, k === 2 ? RUSSET : GOLD, [-0.4, -0.3, -0.02 + 1.2, 0.35, 0.3, 1.75], () => { S.v = 0.9; }); }
 }
 function lastTerrace(): void {

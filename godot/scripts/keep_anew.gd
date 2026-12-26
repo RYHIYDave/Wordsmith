@@ -244,6 +244,7 @@ var _there := {}
 ## (the knights' hangings in the hall, one after another along the aisle's wall: where, how high its rod, how low its hem: keep_hall.ts)
 const HANGINGS := [[40.0, 27.65, 4.75, 2.15], [40.0, 29.15, 4.75, 2.15], [40.0, 35.05, 4.75, 2.15], [40.0, 36.6, 4.75, 2.15]]
 var _cloths := {}
+var _fires := {}
 var _sways := {}
 
 func _materials() -> void:
@@ -271,11 +272,17 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 
 func _walls_go(dt: float) -> void:
 	var at: Vector2 = hero.world
+	if _fires.is_empty():
+		# (the fire in the chamber's hearth goes with its wall)
+		_fires = {6: fires_near(Iso.to_screen(50.92, 62.2) - Vector2(0, 6), 34.0)}
 	for k in _far:
 		var want := 1.0
 		for q in head["more"]["goes"]:
 			if int(q[0]) == k and at.x > q[1] and at.x < q[3] and at.y > q[2] and at.y < q[4]:
 				want = 0.0
+		if _there[k] < 0.5:
+			for f in _fires.get(k, []):
+				f.visible = false
 		if _there[k] == want:
 			continue
 		_there[k] = move_toward(_there[k], want, dt * 3.2)

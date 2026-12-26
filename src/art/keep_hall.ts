@@ -183,6 +183,13 @@ function ring(x: number, y: number, z: number, r: number, n: number, d: number, 
   }
 }
 
+/** A stand of candles on three feet, burnt low, and its light. */
+export function candles(x: number, y: number, Z: number): void {
+  A.add({ f: (a, b, z) => { const u = a - x, w = b - y, h = z - Z; let e = mx(oct(u, w, 0.03), h - 0.9, -h); for (let k = 0; k < 3; k++) e = mn(e, capsule(u, w, h, [0, 0, 0.2], [Math.cos(k * 2.1) * 0.17, Math.sin(k * 2.1) * 0.17, 0.02], 0.025, 0.03)); return mn(e, mx(ab(h - 0.9) - 0.022, ab(u) - 0.2, ab(w) - 0.03), mx(ab(h - 0.9) - 0.022, ab(w) - 0.2, ab(u) - 0.03)); }, m: IRON, stand: true, clear: true, lampSafe: true, d: x + y, box: [x - 0.22, y - 0.22, Z, x + 0.22, y + 0.22, Z + 0.94], paint: () => { S.v = 0.9; } });
+  for (const [a, b, h] of [[0.18, 0, 0.16], [-0.18, 0, 0.1], [0, 0.18, 0.13], [0, -0.18, 0.2], [0, 0, 0.24]]) { A.add({ f: (p, q, z) => mx(oct(p - x - a, q - y - b, 0.034), ab(z - Z - 0.9 - h / 2) - h / 2), m: LINEN, stand: true, clear: true, lampSafe: true, d: x + y + 0.02 + (a + b) * 0.3, box: [x + a - 0.04, y + b - 0.04, Z + 0.9, x + a + 0.04, y + b + 0.04, Z + 0.9 + h], paint: () => { S.v = 1.6; } }); flame(x + a, y + b, Z + 0.9 + h, x + y + 0.03 + (a + b) * 0.3, 0, 1.15); }
+  A.lamp(x, y + 0.1, Z + 1.25, 3, 0.8, { dark: true });
+}
+
 // --- the last feast ---
 export type Local = (f: F3, m: A.Obj['m'], b: number[], paint?: A.Paint) => void;
 /** Something stood at (X, Y, Z), turned by `t`: local places (u along, w across, z up from it). */
@@ -272,9 +279,7 @@ function gallery(): void {
   const drum = big(local(61.6, 42.6, Z, 0, 61.6 + 42.6), 1.3);
   drum((u, w, z) => mx(Math.hypot(u, w) - 0.27, z - 0.42, -z), (u, w, z) => (z > 0.405 ? LINEN : z > 0.35 || z < 0.07 ? OAK : ab(((Math.atan2(w, u) / 6.2832) * 9 + 20 + (z > 0.21 ? (0.35 - z) : z - 0.07) * 3.5) % 1 - 0.5) < 0.07 ? LINEN : MOSS), [-0.28, -0.28, 0, 0.28, 0.28, 0.43], () => { S.v = 0.9; });
   // (two stands of candles between them, burnt low)
-  for (const [x, y] of [[53, 41.75], [58.1, 41.75]]) { A.add({ f: (a, b, z) => { const u = a - x, w = b - y, h = z - Z; let e = mx(oct(u, w, 0.03), h - 0.9, -h); for (let k = 0; k < 3; k++) e = mn(e, capsule(u, w, h, [0, 0, 0.2], [Math.cos(k * 2.1) * 0.17, Math.sin(k * 2.1) * 0.17, 0.02], 0.025, 0.03)); return mn(e, mx(ab(h - 0.9) - 0.022, ab(u) - 0.2, ab(w) - 0.03), mx(ab(h - 0.9) - 0.022, ab(w) - 0.2, ab(u) - 0.03)); }, m: IRON, stand: true, clear: true, lampSafe: true, d: x + y, box: [x - 0.22, y - 0.22, Z, x + 0.22, y + 0.22, Z + 0.94], paint: () => { S.v = 0.9; } });
-    for (const [a, b, h] of [[0.18, 0, 0.16], [-0.18, 0, 0.1], [0, 0.18, 0.13], [0, -0.18, 0.2], [0, 0, 0.24]]) { A.add({ f: (p, q, z) => mx(oct(p - x - a, q - y - b, 0.034), ab(z - Z - 0.9 - h / 2) - h / 2), m: LINEN, stand: true, clear: true, lampSafe: true, d: x + y + 0.02 + (a + b) * 0.3, box: [x + a - 0.04, y + b - 0.04, Z + 0.9, x + a + 0.04, y + b + 0.04, Z + 0.9 + h], paint: () => { S.v = 1.6; } }); flame(x + a, y + b, Z + 0.9 + h, x + y + 0.03 + (a + b) * 0.3, 0, 1.15); }
-    A.lamp(x, y + 0.1, Z + 1.25, 3, 0.8, { dark: true }); }
+  candles(53, 41.75, Z); candles(58.1, 41.75, Z);
   big(local(56.1, 43.1, Z, 0.25, 56.1 + 43.1), 1.2)((u, w, z) => mx(ab(Math.hypot(w, z - 0.12) - 0.025 - mx(0, u) ** 2 * 0.22) - 0.016, ab(u) - 0.62) * 0.8, GOLD, [-0.64, -0.13, 0, 0.64, 0.13, 0.26], () => { S.v = 1; });
 }
 

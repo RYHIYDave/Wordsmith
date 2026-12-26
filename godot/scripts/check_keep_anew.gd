@@ -3,6 +3,7 @@
 ##   --at=x,y;x,y                     any other places (`--king=1`: the King with him there)
 ##   --part=walk                      every screen of the way from where he comes in to the King, and the side rooms, without the HUD; the most draw calls of any
 ##   --part=work                      what is alive: a head that turns, the gold that goes out, the knights who get up, the wall not drawn, the portcullis
+##   --part=stroll                    the castle by the sea walked through for its film: nobody else in it (the frames each piece begins and ends at are printed)
 ##   --part=film                      the film's walk (its frames are written by --write-movie)
 extends RefCounted
 
@@ -37,6 +38,9 @@ func run(M, hero, dir: String) -> void:
 			return
 		"film":
 			await _film()
+			return
+		"stroll":
+			await _stroll()
 			return
 	var spots: Dictionary = VIEWS.duplicate()
 	if M._arg("at") != "":
@@ -380,3 +384,37 @@ func _film() -> void:
 	await _to(Vector2(53.0, 28.0), true, 14.0)
 	_mark("end")
 	print("KEEP FILM DONE")
+
+
+## A WALK THROUGH THE WHOLE OF IT, nobody else there: court, gate, loggia, wall, his fathers' hall, armoury, chamber, the throne hall, the terrace over the sea.
+const STROLL := [
+	[Vector2(42.5, 130.0), Vector2(39.0, 125.5), Vector2(38.5, 117.0)],
+	[Vector2(31.0, 110.5), Vector2(26.6, 109.2), Vector2(26.5, 97.5)],
+	[Vector2(26.8, 76.0), Vector2(27.2, 64.0)],
+	[Vector2(28.0, 53.5), Vector2(36.5, 48.5)],
+	[Vector2(55.5, 56.4), Vector2(55.0, 61.0)],
+	[Vector2(49.5, 45.6), Vector2(49.6, 38.5), Vector2(52.2, 31.0), Vector2(58.4, 29.4), Vector2(55.0, 25.6)],
+	[Vector2(48.5, 16.0), Vector2(48.5, 9.8)],
+]
+
+func _stroll() -> void:
+	_h.unhurt = true
+	for m in _m._monsters.list:
+		if is_instance_valid(m):
+			m.state = "sleep"
+			m.waits = true
+			m.world = Vector2(12.0, 72.0)
+			m._place()
+			m.visible = false
+			m.process_mode = Node.PROCESS_MODE_DISABLED
+	for way in STROLL:
+		_h.world = way[0]
+		_h._place()
+		_quiet()
+		await _for(0.9)
+		_mark("piece")
+		for i in range(1, way.size()):
+			await _to(way[i], false, 6.0)
+		await _for(0.35)
+		_mark("cut")
+	print("KEEP STROLL DONE: %d draw calls at the last, %.1f MB of pictures" % [_calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])

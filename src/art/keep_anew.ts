@@ -111,7 +111,8 @@ function plan(): Layout {
     let faces = false;
     for (let q = 1; q <= 2; q++) if (open(i + q, j) || open(i, j + q)) faces = true;
     const most = k > 12 ? 4.9 : (k - 1) / 1.225 + 0.4;
-    rise[c] = !faces || most < 2.4 ? 1.5 : most < 3.5 ? 2.4 : most < 4.8 ? 3.5 : 4.9;
+    // (with nothing behind it but the sea it stands as high as a hall's wall does; round the court as high as it was)
+    rise[c] = !faces || most < 2.4 ? 1.5 : most < 3.5 ? 2.4 : most < 4.8 ? 3.5 : k > 12 && j < 114 ? 6.3 : 4.9;
     const z = [zoneAt(i + 1, j), zoneAt(i - 1, j), zoneAt(i, j + 1), zoneAt(i, j - 1), zoneAt(i - 1, j - 1), zoneAt(i + 1, j + 1)];
     if (z.some((q) => q === ZONE.Bailey || q === ZONE.Walk)) merlon[c] = isF(i, j - 1) || isF(i, j - 2) || open(i, j + 1) ? 1 : isF(i - 1, j) || isF(i - 2, j) || open(i + 1, j) ? 2 : 3;
   }
@@ -233,7 +234,8 @@ const SKIN: Skin = {
   // (its rock goes down into the evening's haze, and into the sea: no flat bands)
   foot: (k, x, y, _z, nx) => { const u = nx > 0.5 ? y : x, e = k + 0.05 * (noise(u * 1.6, 7, 35) - 0.5); return e > 0.655 ? -1 : e > 0.625 ? 5 : e > 0.6 ? 2 : 9; },
   stain: stained,
-  air: (x, y) => x > 40 && x < 65 && y > 20 && y < 44, airTop: 7.6, airSteps: [[1.7, 1.55], [0.35, 0.95]], airWarm: 1.7,
+  // (its light is seen in the air of the rooms; not over the walls between them, nor under the open sky)
+  air: (x, y) => { if (x > 40 && x < 65 && y > 20 && y < 44) return true; const i = Math.floor(x), j = Math.floor(y); return (isF(i, j) || (i > 0 && j > 0 && i < L0.w && j < L0.h && ledge[at0(i, j)] === 1)) && !openSky(x, y); }, airTop: 7.6, airSteps: [[1.7, 1.55], [0.35, 0.95]], airWarm: 1.7,
   // (the heads of the walls are cut off for the eye: no light lies on them)
   within: (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
   // (a wall's head: a coping; over the courts and the wall walk merlons on it)
