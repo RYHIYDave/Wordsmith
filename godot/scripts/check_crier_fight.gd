@@ -1,8 +1,11 @@
 ## THE CRIER'S NEW FIGHT (act2/crier_fight.gd), played: `--only=crierfight --crieranew=1 --crierfight=1 --what=<..> --shots=<ABS dir> --phone=1266x585 --touch=1`.
 ##   `--what=moves`   each of his moves begun and pictured at the seconds MOVES says (`--pose=toll`: one of them)
+##                    (`--way=45`: which way he faces, degrees: 45 toward us, -45 to the right, 225 away; `--bent=1`)
 ##   `--what=play`    a fight played by the hand below: `--hand=good|middling|never|far` (`far`: he keeps six tiles off and shoots), `--secs=70`, `--cls=`, `--seed=`, `--life=0.7`;
 ##                    `--order=shout,heave` his great moves one after the other; `--dents=2,3`, `--caught=1`, `--quick=2`: see _play and _film; `--jumps=30,55` his life at two thirds and at one by then; `--fell=66` his end by then;
 ##                    `--frames=<dir>` every picture; `--sounds=<file>` what is heard; `--crierintro=1 --bossintros=1` from his entrance on
+##   `--what=horn`    A SHORT FILM (tools/clean_film.sh crier-horn): he shouts, the hero is round behind him and strikes his bell, the rain runs out of his horn, and he goes on with a toll: `--ways=45,-45` seen from
+##                    one side after another; `--at=94.5,56` where
 ##   `--what=hard`    six heroes, two hands (tools/crier_hard.sh): `--cls=`, `--hand=`, `--fights=`
 ##   `--what=sides`   LEFT AND RIGHT: his toll's club and his bent wedge from eight facings, the picture's side against the rules'
 ##   `--what=marks [--pose=bell,shout]`  each of his signs at a quarter, a half and its last moment; `_room`: the same moment without him and the hero, `_none`: without the sign too, `_in.json`: the
@@ -18,6 +21,7 @@ const MOVES := {
 	"toll": ["toll", [0.45, 0.7, 0.8, 0.95, 1.2, 1.5, 1.62], Vector2(2.0, 0.4)], "boots": ["toll", [0.8, 1.45, 1.6, 1.75, 1.95, 2.3], Vector2(-1.1, 0.2)], "shout": ["shout", [0.5, 0.86, 1.0, 1.6, 2.6, 2.95, 3.08, 3.3], Vector2(5.0, 0.6)],
 	"torn": ["shout", [1.2, 1.5, 1.62, 1.8, 2.4, 3.6], Vector2(-1.5, 0.1)], "heave": ["heave", [0.4, 0.8, 1.1, 1.35, 1.5, 2.2, 3.4, 4.02, 4.1, 5.0, 5.6], Vector2(4.4, 0.4)], "carpet": ["lines", [0.3, 0.6, 1.0, 1.4, 1.9, 2.6], Vector2(4.0, 0.2)],
 	"pull": ["kick", [1.5, 1.6, 1.66, 1.72, 1.78, 1.84, 1.92, 2.0, 2.1, 2.3, 2.7, 4.4], Vector2(5.4, 0.0)], "dent": ["shout", [0.75, 1.3, 2.0], Vector2(2.0, 0.0)],
+	"horn": ["ears", [0.05, 0.2, 0.42, 0.62, 0.84, 1.0, 1.2, 1.46, 1.52, 1.68, 1.76, 1.86, 1.96, 2.1, 2.2, 2.4, 3.0, 4.0], Vector2(-0.6, 3.4)],
 	"end": ["end", [0.3, 0.7, 1.2, 1.7, 2.1, 2.6, 3.2, 3.7, 4.4, 5.0], Vector2(3.6, 0.8)],
 }
 
@@ -50,6 +54,9 @@ func run(main, hero, d: String) -> void:
 		"moves":
 			await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior")
 			await _moves()
+		"horn":
+			await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior")
+			await _horn_film()
 		"marks":
 			await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior")
 			await _marks()
@@ -233,7 +240,7 @@ func _moves() -> void:
 		F.go(boss, "")
 		F.bell = null
 		F.shut = false
-		F.bent = 1 if id == "carpet" else 0
+		F.bent = 1 if id == "carpet" else (int(M._arg("bent")) if M._arg("bent") != "" else 0)
 		F.hole = id == "carpet"
 		F.rest = 99.0
 		F._tossed_at = -99.0
@@ -277,6 +284,71 @@ func _moves() -> void:
 				print("CRF %s at %.2f: %s %s %d" % [id, u, F.move, F._list, F._i])
 				i += 1
 	print("CRF MOVES done")
+
+
+## The shout that fails, and what he does about it, from one side after another.
+func _horn_film() -> void:
+	h.unhurt = true
+	hand = "good"
+	var home: Vector2 = _mid()
+	Bare.hears(M, boss)
+	var first := true
+	for w in (M._arg("ways") if M._arg("ways") != "" else "45,-45").split(","):
+		var way := Vector2.from_angle(deg_to_rad(float(w)))
+		# (he turns after whoever runs round him: he begins so far short of it that he ends as he is to be seen)
+		var side := -1.0 if float(w) > 0.0 else 1.0
+		F.tolls.clear()
+		F.go(boss, "")
+		F.rest = 99.0
+		F.tolls_since = 9
+		boss.world = home
+		boss.life = boss.max_life
+		boss.face = way.rotated(-side * 0.55)
+		h.world = home + boss.face.rotated(side * 0.9) * 2.4
+		h.life = h.max_life
+		h._place()
+		h._turn((home - h.world).normalized())
+		for i in 10 if first else 2:
+			boss.face = way.rotated(-side * 0.55)
+			await _frame()
+		if first:
+			Bare.mark("begin")
+			Bare.mark("fight")
+		first = false
+		F.go(boss, "shout")
+		var t := 0.0
+		var past := 0.0
+		var was := ""
+		while t < 12.0 and past < 2.1:
+			await _frame()
+			var dt: float = M.get_process_delta_time()
+			t += dt
+			for g in ["shout", "heave"]:
+				F.since[g] = F.clock
+			if F.move != was:
+				was = F.move
+				print("CRF HORN %.2f %s: %d" % [t, was, Engine.get_frames_drawn()])
+			_go(Vector2.ZERO)
+			h.auto_attack = false
+			if F.move == "shout":
+				_round(-boss.face, 1.35, F.t > 1.0)
+			elif F.move == "ears":
+				# (a blow or two while it lasts, then he looks on, beside him, never between him and us)
+				var a := Vector2(1, -1).normalized()
+				if (h.world - boss.world).dot(a) < 0.0:
+					a = -a
+				_round((a - boss.face * 0.6).normalized(), 1.6, F.t > 0.5 and F.t < 1.4)
+				F.rest = 0.1
+			else:
+				past += dt
+				if F.move == "toll":
+					F.rest = 99.0
+				if F.move == "toll" and F.t > 0.3:
+					_round(-boss.face, 1.7, false)
+	_go(Vector2.ZERO)
+	Bare.mark("falls")
+	Bare.mark("end")
+	Bare.heard(dir)
 
 
 # --- a fight ---

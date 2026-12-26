@@ -49,6 +49,7 @@ const SOUNDS := {
 	"cf_silence_ends": ["cf_silence_ends", 0.0], "cf_bell_struck": ["cf_bell_struck", 0.0], "cf_bell_tick": ["cf_bell_tick", 0.0], "cf_dent": ["cf_dent", 0.0], "cf_heave": ["cf_heave", 0.0],
 	"cf_bell_down": ["cf_bell_down", 0.0], "cf_bell_inside": ["cf_bell_inside", 0.0], "cf_bell_breaks": ["cf_bell_breaks", 0.0], "cf_rung": ["cf_bell_struck", 0.0], "cf_roll": ["cf_roll", 0.0],
 	"cf_tread": ["cf_tread", 0.0], "cf_slip": ["cf_slip", 0.0], "cf_on_bell": ["cf_on_bell", 0.0], "cf_beat": ["cf_beat", 0.0], "cf_end_pours": ["cf_end_pours", 0.0], "cf_end_bell": ["cf_end_bell", 0.0],
+	"cf_gurgle": ["pitch_pour", -5.0, 0.72], "cf_pour": ["colossus_pour", -6.0, 1.12], "cf_slap": ["cf_beat", -1.0, 0.72], "cf_gush": ["colossus_water_slam", -9.0, 1.5], "cf_toot": ["crier_shout", -5.0, 1.62],
 	"cf_end_voice": ["cf_end_voice", -10.0], "cf_come": ["crier_shout", -6.0, 0.8],
 }
 ## And what else is heard while he fights, a little lower under his: name: [dB, another file for it].
@@ -138,7 +139,7 @@ func own_ring() -> bool:
 
 ## (how high his head is: for his bar and his name)
 func head_now() -> float:
-	return {"shout": 78.0, "toll": 100.0, "heave": 116.0, "take": 100.0, "stride": 96.0, "kick": 96.0, "lines": 96.0, "onback": 70.0, "tossed": 92.0}.get(move, 80.0)
+	return {"shout": 78.0, "toll": 100.0, "heave": 116.0, "take": 100.0, "stride": 96.0, "kick": 96.0, "lines": 96.0, "onback": 70.0, "tossed": 92.0, "ears": 104.0}.get(move, 80.0)
 
 
 static var _turns := {}
@@ -518,7 +519,7 @@ func _shout(m, dt: float, hero) -> void:
 		settle(m, 0.3)
 
 
-## His silence torn by his own great bell.
+## His silence torn by his own great bell. (move `ears`, by its old name)
 func _torn(m, hero) -> void:
 	windows += 1
 	snd(m, "cf_bell_struck")
@@ -527,15 +528,36 @@ func _torn(m, hero) -> void:
 	go(m, "ears")
 
 
-func _ears(m, dt: float, _hero) -> void:
-	# (his trumpet lies before him till he picks it up)
+## THE RAIN HAS RUN INTO HIS HORN: the shout ends in a gurgle; he glares down its mouth, turns it upside down with all of him, and the water pours out; two blows of his hand on it; round, up, and one short sour
+## toot: that is the sign that the pause is over. He never lets go of it. (`WET`: as src/art/crier_fight.ts POUR has it.)
+const WET := {"pours": 0.96, "slaps": [1.5, 1.72], "dry": 1.95, "toot": 2.18}
+
+func _ears(m, _dt: float, _hero) -> void:
 	if t0 <= 0.0:
-		fx.lay_brass(m.world + m.face.rotated(0.7) * 0.9, m.face, bent)
-	var L := float(At.LONG["ears"])
-	var tail := 0.7
-	show("ears", t if t < 0.45 else (0.45 + fmod(t - 0.45, 0.8) if t < EARS - tail else L - (EARS - t)))
-	if t >= EARS - 0.38:
-		fx.brass_gone()
+		snd(m, "cf_gurgle")
+		fx.pours(bent)
+	show("pour", minf(t, EARS))
+	if at(float(WET["pours"]) - 0.04):
+		K["water"] = snd(m, "cf_pour")
+	for w in WET["slaps"]:
+		if at(w):
+			snd(m, "cf_slap")
+	if at(WET["slaps"][1]):
+		snd(m, "cf_gush")
+	if at(WET["dry"]):
+		var on = K.get("water")
+		if on != null and is_instance_valid(on) and on.playing and str(on.get_meta("his", [0, ""])[1]) == "cf_pour":
+			var stop: Tween = on.create_tween()
+			stop.tween_property(on, "volume_db", -40.0, 0.35)
+			stop.tween_callback(on.stop)
+	if at(WET["toot"]):
+		var toot := snd(m, "cf_toot")
+		if toot != null:
+			var ends: Tween = toot.create_tween()
+			ends.tween_interval(0.16)
+			ends.tween_property(toot, "volume_db", -50.0, 0.12)
+			ends.tween_callback(toot.stop)
+		fx.tooted()
 	if t >= EARS:
 		settle(m, 0.2)
 
@@ -574,7 +596,6 @@ func _heave(m, dt: float, hero) -> void:
 	if t < 0.9:
 		turn(m, hero, 220.0, dt)
 	if at(0.2):
-		fx.lay_brass(m.world + m.face.rotated(0.9) * 0.8, m.face, bent)
 		snd(m, "cf_heave")
 	if t < float(BELL["shade"]):
 		return
@@ -651,8 +672,6 @@ func _broken(m, hero) -> void:
 
 func _grab(m, _dt: float, _hero) -> void:
 	show("grab", t)
-	if t >= 0.28:
-		fx.brass_gone()
 	if t >= 0.6:
 		go(m, "stalk", K)
 
@@ -708,22 +727,14 @@ func _gape(m, _dt: float, _hero) -> void:
 
 func _take(m, dt: float, _hero) -> void:
 	if t0 <= 0.0:
-		fx.lay_brass(m.world + m.face.rotated(1.3) * 0.9, m.face, bent)
 		var to: Vector2 = bell - m.world
 		if to.length() > 0.05:
 			m.face = to.normalized()
-	if t < 1.1:
-		show("take", t)
-		if at(0.24):
-			fx.bell_up()
-		if t >= 0.86:
-			bell = null
-		return
-	# (and his trumpet after it)
-	bell = null
-	show("ears", 1.25 + (t - 1.1))
-	if t >= 1.42:
-		fx.brass_gone()
+	show("take", t)
+	if at(0.24):
+		fx.bell_up()
+	if t >= 0.86:
+		bell = null
 	if t >= 1.78:
 		settle(m, 0.2)
 
@@ -827,8 +838,6 @@ func _folded(m, dt: float, hero) -> bool:
 func _slip(m, dt: float, _hero) -> void:
 	show("slip", t)
 	slide(m, (K["f"] as Vector2) * 2.4 * dt)
-	if t0 <= 0.0:
-		fx.fling_brass(m.world, m.world + (K["f"] as Vector2).rotated(0.8) * 1.9, bent)
 	if t >= 0.5:
 		snd(m, "cf_on_bell")
 		m.mgr.hero.kick(7.0)
@@ -846,8 +855,6 @@ func _onback(m, _dt: float, _hero) -> void:
 
 func _getup(m, _dt: float, _hero) -> void:
 	show("getup", t)
-	if t >= 0.66:
-		fx.brass_gone()
 	if t >= 0.9:
 		settle(m, 0.25)
 
