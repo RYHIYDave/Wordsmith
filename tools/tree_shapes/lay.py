@@ -96,13 +96,13 @@ def fine(line, step=2.0):
         out += [(a[0] + (b[0]-a[0]) * i / m, a[1] + (b[1]-a[1]) * i / m) for i in range(1, m + 1)]
     return out
 
-def cleared(line, ws, at, big, gap=8.0):
+def cleared(line, ws, at, big, gap=8.0, boxes=()):
     """a thin line without what of it lies on a talent or on a line between two: it stops a little before them"""
     runs, now = [], []
     segs = [(p, q) for w in ws.values() for p, q in zip(w, w[1:])]
     for p in fine(line):
         shut = any(max(abs(p[0]-x), abs(p[1]-y), (abs(p[0]-x) + abs(p[1]-y)) / 1.5) < (29 if big.get(i) else 23) + 5 for i, (x, y) in at.items() if i in big) \
-            or any(off(p, a, b) < gap for a, b in segs)
+            or any(off(p, a, b) < gap for a, b in segs) or any(b[0] - 5 < p[0] < b[2] + 5 and b[1] - 5 < p[1] < b[3] + 5 for b in boxes)
         if shut:
             if len(now) > 4: runs.append(now)
             now = []
@@ -184,9 +184,61 @@ def check(cls, shape, tree):
             half = 29 if nodes[n]["big"] else 23
             d = min(off(at[n], p, q) for p, q in zip(ws[k], ws[k][1:]))
             if d < half + 4: bad.append("under: %s passes %s (%.0f)" % ("-".join(k), n, d))
-    thin = [r for line in thin for r in cleared(line, ws, at, {n: nodes[n]["big"] for n in nodes})]
+    more, boxes = check_titles(shape, tree, nodes, ws); bad += more
+    thin = [r for line in thin for r in cleared(line, ws, at, {n: nodes[n]["big"] for n in nodes}, boxes=list(boxes.values()))]
     thin += [l for q in ws if q[0] in shape.get("chain", ()) and q[1] in shape.get("chain", ()) for l in linked(ws[q], 32 if nodes[q[0]]["big"] else 26, 32 if nodes[q[1]]["big"] else 26)]
     return bad, ws, thin, least
+
+# A TITLE: how far from its talent's plate, how high its letters (slate.gd LOW)
+TITLE, HIGH = 14, 14
+_kit = None
+def wide(words):
+    """how wide the page writes it (slate.gd width, LOW)"""
+    global _kit
+    if _kit is None: _kit = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../godot/assets/menus/kit.json")))
+    f = _kit["fonts"]["2"]["glyphs"]
+    return sum((f.get(str(ord(c))) or f[str(_kit["alike"].get(str(ord(c)), 63))])[2] + 2 for c in words) - 1
+
+def lowest(shape, nodes, i, ws):
+    """the lowest point of branch `i`'s figure: its roads, its plates, and the thin lines round them"""
+    pts = [p for q, w in ws.items() if any(nodes[n]["path"] == i for n in q if n in nodes) for p in fine(w)] + [p for t in shape.get("thin", []) for p in soft([(x[0], x[1], x[2]) for x in read(t, shape["at"])])]
+    return max([p[1] for p in pts] + [shape["at"][n][1] + (29 if nodes[n]["big"] else 23) for n in nodes if nodes[n]["path"] == i])
+
+def title_box(shape, nodes, at, words, low=0):
+    """(x0, y0, x1, y1) of a title"""
+    n, side = at; x, y = shape["at"][n]; half = 29 if nodes[n]["big"] else 23; w = wide(words)
+    if side == "foot": return x - w / 2, low + TITLE, x + w / 2, low + TITLE + HIGH
+    if side in ("up", "down"):
+        y0 = y - half - TITLE - HIGH if side == "up" else y + half + TITLE
+        return x - w / 2, y0, x + w / 2, y0 + HIGH
+    x0 = x - half - TITLE - w if side == "left" else x + half + TITLE
+    return x0, y - HIGH / 2, x0 + w, y + HIGH / 2
+
+def check_titles(shape, tree, nodes, ws):
+    bad = []; boxes = {}
+    names = {p["id"]: shape.get("names", {}).get(p["id"], p["name"]) for p in tree["paths"]}
+    here = {i: w for i, w in names.items() if w and any(n["path"] == i for n in nodes.values())}
+    if any(n.get("weapon") for n in tree["nodes"]): here = {}
+    T = shape.get("titles", {})
+    for i in here: 
+        if i not in T: bad.append("no title: " + i)
+    for i in T:
+        if i not in here: bad.append("a title without a branch: " + i)
+        elif nodes[T[i][0]]["path"] != i: bad.append("title %s at another branch's talent" % i)
+        else: boxes[i] = title_box(shape, nodes, T[i], here[i], lowest(shape, nodes, i, ws) if T[i][1] == "foot" else 0)
+    gap = lambda b, n: math.hypot(max(b[0] - shape["at"][n][0], 0, shape["at"][n][0] - b[2]), max(b[1] - shape["at"][n][1], 0, shape["at"][n][1] - b[3])) - (29 if nodes[n]["big"] else 23)
+    lines = [("road " + "-".join(q), w) for q, w in ws.items()] + [("groove", w) for w, z in cuts(shape)]
+    for i, b in boxes.items():
+        if b[0] < 0 or b[1] < 0 or b[2] > W or b[3] > H: bad.append("title %s over the edge: %s" % (i, [round(v) for v in b]))
+        own = min(gap(b, n) for n in nodes if nodes[n]["path"] == i) if T[i][1] == "foot" else gap(b, T[i][0])
+        for n in nodes:
+            if nodes[n]["path"] != i and gap(b, n) <= own: bad.append("title %s nearer to %s (%.0f)" % (i, n, gap(b, n)))
+            if n != T[i][0] and gap(b, n) < 3: bad.append("title %s on %s (%.0f)" % (i, n, gap(b, n)))
+        for what, w in lines:
+            if any(b[0] - 6 < x < b[2] + 6 and b[1] - 6 < y < b[3] + 6 for x, y in fine(w)): bad.append("title %s on a %s" % (i, what))
+        for j, c in boxes.items():
+            if j > i and b[0] < c[2] + 8 and c[0] < b[2] + 8 and b[1] < c[3] + 4 and c[1] < b[3] + 4: bad.append("titles %s and %s" % (i, j))
+    return bad, boxes
 
 def cuts(shape):
     """grooves like the ways' own that join no talents (a blade's edges, the end of a thumb): [[points, slim]]"""
@@ -224,6 +276,7 @@ def see(cls, shape, tree, ws, thin, taken=(), bare=False, k=2):
             on = n["id"] in taken
             oct_(r, "#7af8f0" if on else "#7378ac"); oct_(r - 3, "#0f5a72" if on else "#20255c")
             d.text((x * k, y * k), n["id"][:9], fill="#cfd4ff", anchor="mm", font_size=11 * k // 2)
+        for i, b in check_titles(shape, tree, {n["id"]: n for n in tree["nodes"] if not n.get("weapon")}, ws)[1].items(): d.rectangle([v * k for v in b], fill=next(p["color"] for p in tree["paths"] if p["id"] == i))
         if cls == "warrior":
             for x in shape["buttons"]: d.rectangle(((x - 60) * k, 404 * k, (x + 60) * k, 460 * k), fill="#2a3070")
     return im
@@ -243,7 +296,7 @@ if __name__ == "__main__":
         for b in bad: print("     ", b)
         wrong += len(bad)
         num = lambda ps: [[round(x, 1), round(y, 1)] for x, y in ps]
-        out[c] = {"title": SHAPES[c].get("title", ""), "at": SHAPES[c]["at"], "ways": [[q[0], q[1], num(w), 1 if is_slim(SHAPES[c], q) else 0] for q, w in ws.items()], "thin": [num(t) for t in thin], "cut": [[num(w), z] for w, z in cuts(SHAPES[c])]}
+        out[c] = {"titles": {i: list(t) + ([round(lowest(SHAPES[c], {n["id"]: n for n in trees[c]["nodes"] if not n.get("weapon")}, i, ws), 1)] if t[1] == "foot" else []) for i, t in SHAPES[c].get("titles", {}).items()}, "names": SHAPES[c].get("names", {}), "title": SHAPES[c].get("title", ""), "at": SHAPES[c]["at"], "ways": [[q[0], q[1], num(w), 1 if is_slim(SHAPES[c], q) else 0] for q, w in ws.items()], "thin": [num(t) for t in thin], "cut": [[num(w), z] for w, z in cuts(SHAPES[c])]}
         for x in ("buttons",):
             if x in SHAPES[c]: out[c][x] = SHAPES[c][x]
         if "see" in a: pics.append((c, SHAPES[c], trees[c], ws, thin))

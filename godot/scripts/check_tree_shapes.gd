@@ -80,6 +80,8 @@ func run(main, hero, d: String) -> void:
 			var base: int = four.filter(func(q): return T.is_weapon(c, q)).size()
 			await _page(c, four if many == "" else four.slice(0, base + int(many)), 20 if many == "" else 5 + 5 * int(many))
 			await _shot("tree_" + c)
+	if part == "weapons":
+		await _weapons()
 	if part == "pour":
 		await _pour()
 	if part == "rules":
@@ -88,6 +90,39 @@ func run(main, hero, d: String) -> void:
 		for c in (M._arg("who").split(",") if M._arg("who") != "" else PackedStringArray(TWELVE)):
 			await _take_all(c)
 	print("TREESHAPES: %d checks, %d wrong" % [n, bad])
+
+
+## THE WARRIOR'S THREE BUTTONS, pressed as a finger presses them: with nothing spent a tap changes the weapon at once; with a point on the one he holds its card says what must come
+## first and nothing changes; the words of it all. A picture of the page with each weapon, and of two cards.
+func _weapons() -> void:
+	await _page("warrior", ["greatsword"], 5)
+	var seen := []
+	var tap := func(id: String) -> void: inv._pressed((inv._tal.lay["at"][id]["r"] as Rect2).get_center() * inv.K)
+	for id in ["greatsword", "battleaxe", "warhammer"]:
+		if id != "greatsword":
+			tap.call(id)
+		var got: Array = [h.talents.duplicate(), h.weapon, inv._tal.sel]
+		_line(got == [[id], id, ""], "a tap on %s, nothing spent: %s in his hands at once, no card (%s)" % [Shapes.WEAPONS[id], h.weapon, got])
+		inv._tal.flash = {}
+		inv.queue_redraw()
+		await _wait(0.4)
+		await _shot("weapon_" + str(Shapes.WEAPONS[id]).to_lower())
+	tap.call("warhammer")
+	inv.queue_redraw()
+	await _wait(0.3)
+	await _shot("card_selected")
+	seen.append(inv._tal.foot)
+	inv._tal.sel = ""
+	inv._tal_press("tal_take", "heavyhead")
+	inv._tal.flash = {}
+	tap.call("battleaxe")
+	inv.queue_redraw()
+	await _wait(0.3)
+	await _shot("card_switch")
+	seen.append(inv._tal.foot)
+	var live: bool = inv._tal_buttons.any(func(b): return b[1] == "tal_take")
+	_line(h.talents == ["warhammer", "heavyhead"] and inv._tal.sel == "battleaxe" and not live, "a tap on AXE with a point on the hammer: nothing changed (%s), its card open, its button dead" % [h.talents])
+	_line(seen == ["SELECTED", "SWITCH TO AXE (FREE)"], "the cards say %s" % [seen])
 
 
 ## Four that can be taken one after the other.
@@ -262,6 +297,32 @@ func _rules() -> void:
 		RenderingServer.render_loop_enabled = false
 		var words: Array = A._words[1] if not A._words.is_empty() else []
 		_line(first.size() in [1, 2, 3] and first == takes and words.size() == first.size() and words.all(func(q): return q[2] < 10.0), "%s begins at %s; START beside each, clear of all else, %s" % [c, first, words.map(func(q): return "%d dots high%s" % [7 * q[1], "" if q[2] < 10.0 else ", lies on something (%.1f) at %s" % [q[2], q[0] - inv._tal._anew().where.position]])])
+		# (the branches' titles: one each, at the one distance from its own last talent, no other branch's talent as near, on the page)
+		var T2: Array = A._titles(c, tree)
+		var ways: Array = tree["paths"].filter(func(p): return str(p["name"]) != "" and tree["talents"].any(func(t): return t["path"] == p["id"]) and c != "warrior").map(func(p): return p["id"])
+		var off := func(box: Rect2, n: Dictionary) -> float:
+			var d: Vector2 = ((box.get_center() - n["dot"]).abs() - box.size / 2.0).max(Vector2.ZERO)
+			return d.length() - (29.0 if n["def"]["big"] else 23.0)
+		var ill := []
+		for q in T2:
+			var own: float = off.call(q[3], inv._tal.lay["at"][q[5]])
+			var far := own
+			if str(Shapes.shape(c)["titles"][q[4]][1]) == "foot":
+				# (one title for a figure of two halves: under its middle, that far under the lowest of its lines)
+				var low := 0.0
+				for g in A._lines["ways"].filter(func(w): return [w[0], w[1]].any(func(i): return i != "root" and inv._tal.lay["at"][i]["def"]["path"] == q[4])).map(func(w): return w[2]) + A._lines["thin"]:
+					for u in g:
+						low = maxf(low, u.y)
+				far = q[3].position.y - low
+				own = tree["talents"].filter(func(t): return t["path"] == q[4]).map(func(t): return off.call(q[3], inv._tal.lay["at"][t["id"]])).min()
+			if absf(far - Shapes.TITLE) > 1.0 or inv._tal.lay["at"][q[5]]["def"]["path"] != q[4]:
+				ill.append("%s %.1f off" % [q[1], far])
+			for n2 in inv._tal.lay["nodes"]:
+				if n2["def"]["path"] != q[4] and off.call(q[3], n2) <= own:
+					ill.append("%s as near to %s" % [q[1], n2["def"]["id"]])
+			if q[3].position.x < inv._nu.x0 - 6.0 or q[3].end.x > inv._nu.x1 + 6.0 or q[3].position.y < inv._page_y + 24.0 or q[3].end.y > inv._vh():
+				ill.append("%s off the page" % q[1])
+		_line(ill.is_empty() and T2.map(func(q): return q[4]) == ways, "%s: %d titles for %d branches, each %d dots from its last talent and nearest to it %s %s" % [c, T2.size(), ways.size(), int(Shapes.TITLE), T2.map(func(q): return q[1]), ill])
 		var starts: Array = [["greatsword"], ["battleaxe"], ["warhammer"]] if c == "warrior" else [[]]
 		var all := {}
 		for s in starts:

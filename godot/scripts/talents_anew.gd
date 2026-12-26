@@ -114,6 +114,10 @@ func lay_out(cls: String) -> Dictionary:
 	var shaped := _shaped(cls, tree)
 	if shaped:
 		tree["shape"] = Shapes.shape(cls)["title"]
+		# (a branch that has no name in the talents' own table)
+		for p in tree["paths"]:
+			if str(p["name"]) == "":
+				p["name"] = Shapes.shape(cls)["names"].get(p["id"], "")
 	var ground: Vector2 = Shapes.ART if shaped else ART
 	# (a shape's ground may reach five dots past the page's own margin on either side: nothing of it but air lies there)
 	var k := minf(1.0, minf((room.x + (12.0 if shaped else 0.0)) / ground.x, room.y / ground.y))
@@ -190,10 +194,42 @@ static func starts_of(cls: String, tree: Dictionary, held: String) -> Array:
 	return out
 
 
-## The word START beside each of them, where it lies on no talent and no road (the ways' names keep off it): [[its middle and top, its size, how much it lies on, its place], ...]; found
+## The branches' titles: [[middle and top of the letters, the words, their colour, their place, the branch, its last talent], ...]; found once for a page.
+var _named := []
+func _titles(cls: String, tree: Dictionary) -> Array:
+	if not _named.is_empty() and _named[0] == _laid:
+		return _named[1]
+	var got := []
+	var where_to: Dictionary = Shapes.shape(cls)["titles"]
+	for p in tree["paths"]:
+		if str(p["name"]) == "" or not where_to.has(p["id"]):
+			continue
+		var n: Dictionary = P.lay["at"][Shapes._named(where_to[p["id"]][0])]
+		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0
+		var w := S.width(p["name"], S.LOW)
+		var c: Vector2 = n["dot"]
+		match str(where_to[p["id"]][1]):
+			"up":
+				c += Vector2(0, -half - Shapes.TITLE - 14.0)
+			"down":
+				c += Vector2(0, half + Shapes.TITLE)
+			"left":
+				c += Vector2(-half - Shapes.TITLE - w / 2.0, -7)
+			"right":
+				c += Vector2(half + Shapes.TITLE + w / 2.0, -7)
+			"foot":
+				# (a figure of two halves, the Gladiator's laurel: one title under its middle and its lowest point)
+				c.y = where.position.y + float(where_to[p["id"]][2]) * P.lay["k"] + Shapes.TITLE
+		c = c.round()
+		got.append([c, str(p["name"]), Color(p["color"]), Rect2(c.x - w / 2.0, c.y, w, 14.0), p["id"], n["def"]["id"]])
+	_named = [_laid.duplicate(), got]
+	return got
+
+
+## The word START beside each of them, where it lies on no talent, no road and no title: [[its middle and top, its size, how much it lies on, its place], ...]; found
 ## once for a page.
 var _words := []
-func _start_words(starts: Array) -> Array:
+func _start_words(starts: Array, titles: Array) -> Array:
 	var key := [_laid, starts]
 	if not _words.is_empty() and _words[0] == key:
 		return _words[1]
@@ -207,7 +243,7 @@ func _start_words(starts: Array) -> Array:
 	for n in [S.LINE, S.LOW]:
 		got = []
 		var worst := 0.0
-		var laid := []
+		var laid := titles.map(func(q): return (q[3] as Rect2).grow(4.0))
 		for id in starts:
 			var mid: Vector2 = P.lay["at"][id]["dot"]
 			var w := S.width("START", n)
@@ -307,7 +343,14 @@ func draw(h, level: int, t: float, dt: float) -> void:
 	if shaped:
 		starts = starts_of(h.cls, tree, held)
 		var po := _poured(h, taken, starts)
-		Shapes.draw(I, _lines, po[0], po[1], po[2])
+		# (the Warrior's: whose weapon's way each line is, his own or another's; what joins two of them is nobody's)
+		var whose := {}
+		if held != "":
+			for i in _lines["ways"].size():
+				var p0: String = at[_lines["ways"][i][0]]["def"]["path"]
+				if p0 == at[_lines["ways"][i][1]]["def"]["path"] and Talents.D["weapons"]["paths"].has(p0):
+					whose[i] = p0 == held
+		Shapes.draw(I, _lines, po[0], po[1], po[2], whose)
 	else:
 		lines.call(false)
 	var pic := _pic(h.cls) if not shaped else {}
@@ -329,6 +372,9 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var took: bool = taken.has(d["id"])
 		if n.get("weapon", false):
 			var r := Rect2(n["r"].position * 2.0, n["r"].size * 2.0)
+			if shaped:
+				Shapes.weapon(I, r, d["id"], took, P.sel == d["id"])
+				continue
 			S.button(I, r, "YOURS" if took else "SWAP", took, "slate", P.sel == d["id"])
 			if P.sel == d["id"] and not took:
 				I.draw_rect(r.grow(3.0), S.CYAN, false, 3.0)
@@ -342,7 +388,7 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			var first: bool = starts.has(d["id"])
 			# (where the tree begins: its second rim swells and sinks slowly till the first point is spent, then it lies still)
 			var beat := 0.85 + 0.15 * sin(t * 2.2) if first and Talents.spent(h.cls, taken) == 0 else 1.0
-			Shapes.plate(I, n["dot"], z, "took" if took and not pouring else ("can" if opened or pouring else "shut"), P._rune_of(tree, d), P.sel == d["id"], first, beat)
+			Shapes.plate(I, n["dot"], z, "took" if took and not pouring else ("can" if opened or pouring else "shut"), P._rune_of(tree, d), P.sel == d["id"], first, beat, held != "" and d["path"] == held)
 			continue
 		if can:
 			# (one that can be taken now: a ring that breathes round it)
@@ -353,7 +399,15 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			var q: float = P.flash["t"] / 0.8
 			var g := z + 10.0 + 44.0 * q
 			I.draw_rect(Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(1, 1, 1, 1.0 - q), false, 4.0)
-	var begun := _start_words(starts) if shaped else []
+	if shaped:
+		var titles := _titles(h.cls, tree)
+		for q in titles:
+			S.text(I, q[0], q[1], q[2], S.LOW, "c", true)
+		var begun := _start_words(starts, titles)
+		if Talents.spent(h.cls, taken) == 0:
+			for q in begun:
+				S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
+		return
 	# the ways' names, where the tree has them and there is no thing that says it
 	for p in tree["paths"]:
 		if str(p["name"]) == "" or Talents.pre_point(h.cls) and Talents.D["weapons"]["paths"].has(p["id"]):
@@ -361,7 +415,7 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var n = at.get(p["label"]["node"])
 		if n == null:
 			continue
-		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0 + (9.0 if shaped and starts.has(p["label"]["node"]) else 0.0)
+		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0
 		var w := S.width(p["name"], S.LOW)
 		var best := INF
 		var c := Vector2.ZERO
@@ -378,30 +432,17 @@ func draw(h, level: int, t: float, dt: float) -> void:
 				for z in lay["nodes"]:
 					if box.intersects(Rect2(z["dot"] - Vector2(27, 27), Vector2(54, 54))):
 						bad += 100.0
-					if shaped:
-						continue
 					for f in z["def"]["from"]:
 						if at.has(f):
 							for u in 7:
 								if box.has_point((at[f]["dot"] as Vector2).lerp(z["dot"], (u + 1) / 8.0)):
 									bad += 8.0
-				for q2 in begun:
-					if box.intersects(q2[3]):
-						bad += 100.0
-				if shaped:
-					for way in _lines["ways"]:
-						for u in way[2]:
-							if box.grow(3.0).has_point(u):
-								bad += 3.0
 				if bad < best:
 					best = bad
 					c = q
 		if best > 90.0:
 			continue
 		S.text(I, c, p["name"], Color(p["color"]), S.LOW, "c", true)
-	if shaped and Talents.spent(h.cls, taken) == 0:
-		for q in begun:
-			S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
 
 
 ## What a talent's card says, in order: [text, colour].
@@ -440,10 +481,16 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 	var took: bool = h.talents.has(d["id"])
 	var weapon := Talents.is_weapon(h.cls, d["id"])
 	var why := Talents.take_problem(h.cls, level, h.talents, d["id"])
+	# (the Warrior's weapon by the word on its button; on the painted trees as it was)
+	var named: String = Shapes.WEAPONS[d["id"]] if weapon and P.lay["shaped"] else ""
 	var w := minf(590.0, nu.g1 - nu.g0)
 	var x: float = nu.g1 - w
 	var inner := w - 40.0
 	var says := _says(h, d, tree, inner)
+	if named != "" and not took and why != "":
+		# (what must come first, over its button)
+		for l in S.wrap(why + ".", inner):
+			says.append([l, Color.WHITE])
 	var group: String = P._pet_group(d["id"]) if P._pets() != null and took else ""
 	var rows := (1 if took and d["pick"] != null else 0) + (1 if group != "" else 0)
 	var hh := 94.0 + says.size() * 26.0 + 10.0 + (rows + 1) * (S.THUMB + 6.0) + 6.0
@@ -461,7 +508,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 		if p["id"] == d["path"]:
 			path = str(p["name"])
 			pc = Color(p["color"])
-	S.text(I, Vector2(x + 90.0, y + 62.0), "WEAPON: FREE TO SWAP" if weapon else (("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT"), pc)
+	S.text(I, Vector2(x + 90.0, y + 62.0), ("WEAPON: FREE TO SWITCH" if named != "" else "WEAPON: FREE TO SWAP") if weapon else (("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT"), pc)
 	var ty := y + 94.0
 	for l in says:
 		S.text(I, Vector2(x + 20.0, ty), l[0], l[1])
@@ -504,7 +551,15 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 				out.append([r, "tal_pick", ids[i]])
 		row -= S.THUMB + 6.0
 	var full := Rect2(x + 12.0, by, w - 24.0, S.THUMB)
-	if took:
+	if named != "":
+		P.foot = "SELECTED" if took else "SWITCH TO %s (FREE)" % named
+		if took:
+			S.text(I, Vector2(x + 22.0, by + (S.THUMB - 27.0) / 2.0), P.foot, Color("#8af078"))
+		else:
+			S.button(I, full, P.foot, false, "pink" if why == "" else "dead", why == "" and full.has_point(I._mouse))
+			if why == "":
+				out.append([full, "tal_take", d["id"]])
+	elif took:
 		var word := "YOURS" if weapon else "TAKEN"
 		P.foot = word
 		var tw := S.text(I, Vector2(x + 22.0, by + (S.THUMB - 27.0) / 2.0), word, Color("#8af078"))

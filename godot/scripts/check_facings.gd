@@ -7,7 +7,7 @@
 ##     its picture that side's own; the switch off, drawn exactly as before: its front (0) or back (1), mirrored facing left.
 ##   ONE OF EIGHT (the reflection, floor 18's): on, the heroes' order (eight_side), never mirrored, without its caller asking; off,
 ##     its front and back mirrored as before, unless its caller asks for the eight (the endless boss's way, as before).
-##   THE CENTIPEDE, drawn truly behind its own switch: from its four sides either way, as before.
+##   THE GIANT CENTIPEDE, always drawn truly: from its four sides either way, as before.
 ## Then (with --shots=<dir>) one picture: the figure of four sides standing, facing each of the eight ways, drawn by the game's own
 ## frames, the switch as given (facings_<0|1>.png).
 extends RefCounted
@@ -69,9 +69,6 @@ func _tb(f, want: Array, on: bool) -> Array:
 
 func run(M, _hero, dir: String) -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/lists.json"))
-	# (the centipede's lists the crawler's and its climb, as monsters.gd gives them: act1/crawler.gd lists_of)
-	if not info.has("centipede") and info.has("crawler"):
-		info["centipede"] = preload("res://scripts/act1/crawler.gd").lists_of(info["crawler"])
 	var on: bool = Facings.FACINGS
 	var name: String = M._arg("figure") if M._arg("figure") != "" else "skeleton"
 	# (a figure whose lists are its place's own, as monsters.gd takes them: the diggers' breach's, assets/breach/lists.json)
@@ -88,7 +85,7 @@ func run(M, _hero, dir: String) -> void:
 	var none := [false, false, false, false, false, false, false, false]
 	# A FIGURE OF FOUR SIDES
 	var f = BakedFigure.new(DIR, name, info)
-	# (`--figure=centipede`: its pictures taken as those of a figure of four sides NOT drawn truly behind a switch of its own, for the
+	# (one of TRUE_ALREADY: its pictures taken as those of a figure of four sides NOT drawn truly behind a switch of its own, for the
 	# plumbing alone, before any other is baked)
 	if name in BakedFigure.TRUE_ALREADY:
 		f.name = name + "-as-any"
@@ -128,11 +125,11 @@ func run(M, _hero, dir: String) -> void:
 		_line(r8[0], "reflection (eight sides), its caller not asking: %s; wanted %s" % [r8[1], "the heroes' order, none mirrored" if on else "front and back mirrored, as before"])
 		r8 = _ways(e, "idle", EIGHT_ON, none, true)
 		_line(r8[0], "reflection, its caller asking for the eight (as the endless boss's always has): %s" % r8[1])
-	# THE CENTIPEDE, truly from four behind its own switch, either way
-	var c = BakedFigure.new(DIR, "centipede", info)
+	# THE GIANT CENTIPEDE, truly from its four sides, either way
+	var c = preload("res://scripts/act1/crawler.gd").its_figure()
 	if c.sides == 4:
 		var rc: Array = _ways(c, "idle", FOUR_ON, none)
-		_line(rc[0], "centipede (four sides, drawn truly behind its own switch, CENTIPEDE): %s, as before" % rc[1])
+		_line(rc[0], "the giant centipede (four sides, drawn truly): %s, as before" % rc[1])
 	# THE PICTURE: the figure of four sides standing and walking, facing each of the eight ways
 	var shots: String = M._arg("shots")
 	if shots != "" and f.sides >= 2:

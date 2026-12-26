@@ -159,51 +159,6 @@ static func sheet_of(tex: Texture2D) -> Texture2D:
 	return (tex as AtlasTexture).atlas if tex is AtlasTexture else tex
 
 
-## THE SAME PICTURES IN OTHER COLOURS (`baked_figure.gd inks`): a list like `l` with some of its colours others, `to` ("#rrggbb": "#rrggbb"), `name` its own name. No sheet is taken in twice for it: a piece
-## cut from a sheet may bring a list of its own, and is read through that (`list_of`).
-static var _others := {}
-static func other(l: Texture2D, name: String, to: Dictionary) -> Texture2D:
-	var key: String = "%s+%s" % [l.get_meta(&"ink_key"), name]
-	var had = _others[key].get_ref() if _others.has(key) else null
-	if had == null:
-		var cols: PackedByteArray = recoloured(l.get_meta(&"ink_cols"), to)
-		had = ImageTexture.create_from_image(Image.create_from_data(256, cols.size() / 1024, false, Image.FORMAT_RGBA8, cols))
-		had.set_meta(&"ink_cols", cols)
-		had.set_meta(&"ink_key", key)
-		_others[key] = weakref(had)
-	return had
-
-
-## Dots (RGBA8), each of a colour of `to` its other; how clear it is stays.
-static func recoloured(dots: PackedByteArray, to: Dictionary) -> PackedByteArray:
-	var by := {}
-	for c in to:
-		by[Color(c).to_abgr32() & 0xffffff] = Color(to[c]).to_abgr32() & 0xffffff
-	var a := dots.to_int32_array()
-	var was := 0
-	var now := 0
-	for i in a.size():
-		var v := a[i]
-		if v == 0:
-			continue
-		if v != was:
-			was = v
-			now = v
-			var rgb := v & 0xffffff
-			if by.has(rgb):
-				now = (v & ~0xffffff) | int(by[rgb])
-		if now != v:
-			a[i] = now
-	return a.to_byte_array()
-
-
-## The list a picture is read through: its own, else its sheet's.
-static func list_of(tex: Texture2D) -> Texture2D:
-	if tex is AtlasTexture and tex.has_meta(&"ink_list"):
-		return tex.get_meta(&"ink_list")
-	return sheet_of(tex).get_meta(&"ink_list")
-
-
 ## Whether a picture's dots are places in a list.
 static func listed(tex: Texture2D) -> bool:
 	if not any or tex == null:
@@ -323,7 +278,7 @@ static func dress(node: CanvasItem, tex: Texture2D) -> void:
 			m.set_shader_parameter(&"ink_on", false)
 			m.remove_meta(&"ink_of")
 		return
-	var l := list_of(tex)
+	var l: Texture2D = s.get_meta(&"ink_list")
 	if m != null and m.has_meta(&"ink_of") and int(m.get_meta(&"ink_of")) == l.get_instance_id():
 		return
 	if m != null and m.has_meta(&"ink_ours"):
@@ -432,7 +387,7 @@ static func among(node: CanvasItem, tex: Texture2D, kind := &"fx") -> void:
 			(T["where"] as Image).set_pixel(j & 63, j >> 6, Color(0, 0, 0, 0))
 			T["where_tex"].update(T["where"])
 		return
-	var l := list_of(tex)
+	var l: Texture2D = s.get_meta(&"ink_list")
 	if l.get_height() > 1:
 		push_error("ink.gd: a sheet of two bytes a dot drawn by hand on %s" % node.name)
 		return
@@ -528,7 +483,7 @@ static func image(tex: Texture2D) -> Image:
 		img = img.get_region(Rect2i((tex as AtlasTexture).region))
 	var two := img.get_format() == Image.FORMAT_LA8
 	var from := img.get_data()
-	var cols: PackedInt32Array = (list_of(tex).get_meta(&"ink_cols") as PackedByteArray).to_int32_array()
+	var cols: PackedInt32Array = (s.get_meta(&"ink_list").get_meta(&"ink_cols") as PackedByteArray).to_int32_array()
 	var n := img.get_width() * img.get_height()
 	var to := PackedInt32Array()
 	to.resize(n)
@@ -544,7 +499,7 @@ static func image(tex: Texture2D) -> Image:
 ## (the checks) Every node under `root` that shows a packed sheet through a material that does not read it, said in a line each.
 static func unread(root: Node, out := []) -> Array:
 	if root is Sprite2D and listed(root.texture):
-		var l := list_of(root.texture)
+		var l: Texture2D = sheet_of(root.texture).get_meta(&"ink_list")
 		var n: CanvasItem = root
 		while n.use_parent_material and n.get_parent() is CanvasItem:
 			n = n.get_parent()

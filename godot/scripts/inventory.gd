@@ -473,6 +473,11 @@ func _pressed(at: Vector2) -> void:
 				return
 		var id: String = _tal.stone_at(at / K)
 		if id != "":
+			# (THE WARRIOR'S WEAPONS, a button each that says which it is: a tap changes to it at once while nothing is spent on the one he holds; else its card says what must come first)
+			if _tal.lay.get("shaped", false) and Talents.is_weapon(hero.cls, id) and Talents.open(hero.cls, hero.talents, id):
+				_tal.sel = ""
+				_tal_press("tal_take", id)
+				return
 			_tal.sel = id
 			return
 		_tal.sel = ""
@@ -2609,7 +2614,9 @@ func _draw_reading(blink: bool, first: bool) -> void:
 				_lines(rows, by, DIM, SMALL, inner)
 			_lines(rows, Words.word(_word)["about"], Color.WHITE, NORMAL, inner)
 			# (THE DOOR WORDS, door_words.gd: only the Rim's door takes one)
-			if DoorWords.is_door(_word):
+			if DoorWords.is_door(_word) and not DoorWords.reach():
+				_lines(rows, "It goes on no move and on no gear.", TEXT, SMALL, inner)
+			elif DoorWords.is_door(_word):
 				_lines(rows, "Lay it in the Rim's door: it is burned into the next %s. %s." % ["floor" if main.OneRun.on() else "endless level", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
 			elif first:
 				_lines(rows, _tap("Drag it onto an attack, or click a slot.", "Drag it onto an attack, or tap a slot."), TEXT, SMALL, inner)

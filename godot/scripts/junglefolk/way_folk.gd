@@ -34,8 +34,6 @@ const CROWDS := [
 	{"at": Vector2(49.4, 85.2), "near": 5.6, "kind": "jungle_finback", "most": [20, 32], "whole": 2.8, "shape": "stream", "how": "wood", "gates": [[Vector2(39.6, 86.2), Vector2(-1, 0)], [Vector2(60.2, 86.0), Vector2(1, 0)]]},
 	{"at": Vector2(48.6, 75.2), "near": 5.6, "kind": "crawler", "also": "jungle_finback", "most": [28, 40], "whole": 3.8, "shape": "ring", "how": "wood", "gates": [[Vector2(39.6, 74.4), Vector2(-1, 0)], [Vector2(56.6, 74.0), Vector2(1, 0)], [Vector2(47.0, 81.0), Vector2(0, 1)], [Vector2(46.2, 68.4), Vector2(0, -1)]]},
 ]
-## (a crowd's own measure of a kind that is larger elsewhere: the centipede is a small thing here)
-const SMALL := {"crawler": 0.62}
 
 
 ## How strong it all is: the level's number, or the floor's.

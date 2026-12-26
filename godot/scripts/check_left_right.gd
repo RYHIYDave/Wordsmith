@@ -506,7 +506,7 @@ func _who() -> Array:
 				seen[key] = true
 				var drawn: String = Mons.redrawn(Mons.Unfinished.figure_of(Mons.Crawler.figure_of(Mons.Warchief.figure_of(figure))))
 				if drawn != figure and not info.has(drawn):
-					info[drawn] = Mons.Crawler.lists_of(info[figure]) if drawn == Mons.Crawler.DRAWN else (Mons.redrawn_lists(drawn) if Mons.redrawn_lists(drawn) != null else info[figure])
+					info[drawn] = Mons.Crawler.lists_of() if drawn == Mons.Crawler.DRAWN else (Mons.redrawn_lists(drawn) if Mons.redrawn_lists(drawn) != null else info[figure])
 				out.append({"m": m, "def": data["defs"][kind], "figure": figure, "drawn": drawn, "kind": kind, "floor": fl})
 	return out
 

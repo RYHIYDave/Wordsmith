@@ -14,6 +14,12 @@ const PATH := "res://assets/menus/tree_shapes.json"
 ## the ground the shapes are laid on, in dots
 const ART := Vector2(588, 462)
 const POUR := 0.5
+## A BRANCH'S TITLE stands beyond the talent one reaches last on it, over it, under it or beside it, always this far from its plate, centred on it, in one size of letters on all
+## twelve (which talent and which side: tools/tree_shapes/shapes.py; that it lies on nothing there: lay.py).
+const TITLE := 14.0
+## THE WARRIOR'S THREE BUTTONS say what they are, each under its weapon's shape (his words, 26 Dec 2026: “the buttons don't describe anything”; “just highlight whichever you have
+## selected”). The words stand here and nowhere else.
+const WEAPONS := {"battleaxe": "AXE", "greatsword": "SWORD", "warhammer": "HAMMER"}
 
 static var ON := true
 static var _D := {}
@@ -23,6 +29,9 @@ const LIP := Color("#3d4590")
 ## (LIP: every groove's, whether its way is open or not, so that the shape is drawn from the first moment; a way to what can be taken now; the way out of where the tree begins)
 const LIP_OPEN := Color("#8592e4")
 const WAY := Color("#aeb8ff")
+## (the Warrior's three weapons: the lip of the one he holds, and of the two he does not)
+const LIP_HIS := Color("#9aa6f4")
+const LIP_OTHER := Color("#2f3579")
 const THIN := Color("#2d3276")
 const MELT := Color("#3fc8cc")
 const SHINE := Color("#d8fffa")
@@ -125,7 +134,7 @@ static func stroke(ci: CanvasItem, ps: PackedVector2Array, bends: PackedVector2A
 ## THE GROOVES (`ci`: the page, in its own dots; `L`: lines(); `lit` {number of a way: how much of it is poured, 0 to 1, and from which end: [share, from its second end]};
 ## `open` {number: true}: the ways that lead to what can be taken now, lighter than those that lead on; `out` {number: from its second end}: the ways out of where the tree begins:
 ## their first stretch is light and ends in an arrow's head).
-static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, open: Dictionary, out: Dictionary) -> void:
+static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, open: Dictionary, out: Dictionary, held := {}) -> void:
 	for ps in L["thin"]:
 		ci.draw_polyline(ps, THIN, 2.0)
 	var ways: Array = L["ways"]
@@ -133,6 +142,10 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, open: Dictionar
 		stroke(ci, c[2], c[3], LIP, 5.0 if c[4] else 8.0)
 	for i in ways.size():
 		var w: Array = ways[i]
+		if held.has(i):
+			# (one of the three weapons' own ways: his brightest of all, the two others back)
+			stroke(ci, w[6], w[7], LIP_HIS if held[i] else (LIP_OPEN if open.has(i) else LIP_OTHER), 10.0 if held[i] else 8.0)
+			continue
 		stroke(ci, w[6], w[7], LIP_OPEN if open.has(i) else LIP, 5.0 if w[3] else 8.0)
 	for c in L["cut"]:
 		stroke(ci, c[0], c[1], DARK, 4.0 if c[4] else 7.0)
@@ -179,7 +192,7 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, open: Dictionar
 
 ## A TALENT'S PLATE ON THE SHAPES, in three states one tells apart without thinking: "took", cyan; "can", what one can take next, in full colour with a bright rim; "shut", not yet,
 ## seven tenths as light as the menus' own (slate.gd point). `start`: where the tree begins: a second rim of cyan round it, that stays when it is taken; `beat` 0 to 1, how bright that rim is now.
-static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dictionary, sel: bool, start: bool, beat := 1.0) -> void:
+static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dictionary, sel: bool, start: bool, beat := 1.0, his := false) -> void:
 	mid = mid.round()
 	var at := func(z: float) -> Rect2: return Rect2(mid - Vector2(z, z) / 2.0, Vector2(z, z))
 	if start:
@@ -189,12 +202,30 @@ static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dic
 		Slate.cut(ci, at.call(s + 14.0), Color.WHITE if start else Slate.CYAN, floorf((s + 14.0) / 4.0))
 		Slate.cut(ci, at.call(s + 8.0), Slate.INK, floorf((s + 8.0) / 4.0))
 	Slate.cut(ci, Rect2(mid - Vector2(s, s) / 2.0 + Vector2(0, 4), Vector2(s + 2, s)), Color("#07061a"), floorf(s / 4.0))
-	var rim: Color = Slate.CYAN if how == "took" or start else (Color("#d6dcff") if how == "can" else Color("#3f4262"))
-	var face: Color = Color("#0f5a72") if how == "took" else (Color("#323a90") if how == "can" else Color("#121437"))
+	var rim: Color = Slate.CYAN if how == "took" or start else (Color("#d6dcff") if how == "can" else Color("#7379b4" if his else "#3f4262"))
+	var face: Color = Color("#0f5a72") if how == "took" else (Color("#323a90") if how == "can" else Color("#1d2160" if his else "#121437"))
 	Slate.cut(ci, at.call(s), rim, floorf(s / 4.0))
 	Slate.cut(ci, at.call(s - 6.0), face, floorf((s - 6.0) / 4.0))
 	ci.draw_rect(Rect2(mid.x - floorf(s / 4.0), mid.y - s / 2.0, floorf(s / 2.0), 3), Color.WHITE if how != "shut" else Color(1, 1, 1, 0.15))
-	Slate.runes(ci, mid, rune["rows"], Color("#d8fffa") if how == "took" else (rune["color"] if how == "can" else Color("#4c4e73")), Color.WHITE if how != "shut" else Color("#646686"), 5.0 if s >= 56.0 else 4.0)
+	Slate.runes(ci, mid, rune["rows"], Color("#d8fffa") if how == "took" else (rune["color"] if how == "can" else Color("#7075a8" if his else "#4c4e73")), Color.WHITE if how != "shut" else Color("#8f94c4" if his else "#646686"), 5.0 if s >= 56.0 else 4.0)
+
+
+## ONE OF THE WARRIOR'S WEAPONS, its button: the one he holds lit, its whole face cyan and its letters dark; the two others slates like every other button.
+static func weapon(ci: CanvasItem, r: Rect2, id: String, held: bool, sel: bool) -> void:
+	# (the three words in one size: the one that fits the longest)
+	var n: int = WEAPONS.values().map(func(q): return Slate.fit(q, r.size.x - 10.0, [Slate.LINE, Slate.LOW])).min()
+	if not held:
+		Slate.button(ci, r, WEAPONS[id], false, "slate", false, n)
+	else:
+		r = Rect2(r.position.round(), r.size.round())
+		Slate.cut(ci, r.grow(3.0), Color(Slate.CYAN, 0.3))
+		Slate.cut(ci, r, Color("#1d7f8c"))
+		Slate.cut(ci, Rect2(r.position, r.size - Vector2(0, 6)), Slate.CYAN)
+		ci.draw_rect(Rect2(r.position + Vector2(4, 0), Vector2(r.size.x - 8, 3)), Color.WHITE)
+		var at := Vector2(r.get_center().x, r.position.y + (r.size.y - 6.0 - 7.0 * n) / 2.0).round()
+		Slate.text(ci, at, WEAPONS[id], Color("#07102a"), n, "c")
+	if sel:
+		ci.draw_rect(r.grow(4.0), Color.WHITE if held else Slate.CYAN, false, 3.0)
 
 
 ## THE WARRIOR'S TREE without his shield, made of the one he had (`was`; talents.gd tree()). BULWARK is the axe's (he stands in the crowd), SECOND WIND the greatsword's,

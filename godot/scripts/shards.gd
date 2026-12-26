@@ -7,6 +7,8 @@
 ##              paintQuarter, tools/godot_rim.ts `quarter|k`) bobbing, its name over it in the uniques' orange.
 ##   TAKEN      by walking up to it, as the quests' pieces are: the account's from then ("A Tablet Shard. 2 of 4 (kept with the
 ##              stash)."; "SHARD 2 / 4" over him).
+##   NOT SEEN   while the Rim is out of his reach (portal_run.gd HOME) nothing counts toward what he cannot see: no shard falls and no word is said; the boss's
+##              piece goes into the save as he falls. To have it back: a place for the trophies' wall in his town (or the Rim as his home), and `seen` true there.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -26,6 +28,10 @@ var _asked := false
 var _things: Array = []
 
 
+static func seen() -> bool:
+	return preload("res://scripts/portal_run.gd").home_name() in ["", "rim"]
+
+
 func _ready() -> void:
 	P = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pics.json"))
 
@@ -35,7 +41,7 @@ func _ready() -> void:
 ## it is in hand already and a boss's shard never waits on it; let go on the story's floors and in the town before the Rim.)
 func enter() -> void:
 	_things = []
-	if main != null and (main.in_endless or main.place == "rim"):
+	if main != null and (main.in_endless or main.place == "rim") and seen():
 		if _sheet == null:
 			_sheet = ResourceLoader.load_threaded_get(DIR + "pics.png") if _asked else load(DIR + "pics.png")
 	else:
@@ -65,6 +71,9 @@ func boss_down(m) -> void:
 		if int(floors[i]) == int(main.map.depth):
 			k = i
 	if k < 0 or (int(main.quarters) & (1 << k)) != 0 or not _things.is_empty():
+		return
+	if not seen():
+		main.quarters = (int(main.quarters) | (1 << k)) & 15
 		return
 	var at: Vector2 = main._free_near(m.world + Vector2(0.8, 0.8))
 	lay(k, at)

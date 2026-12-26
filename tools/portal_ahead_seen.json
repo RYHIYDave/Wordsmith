@@ -48,6 +48,17 @@
 "res://assets/heroes/demon-anew-stand-3.png",
 "res://assets/heroes/demon-anew-step-3.png"
 ],
+"final": [
+"res://assets/sound/portal_1.mp3",
+"res://assets/sound/portal_2.mp3",
+"res://assets/town/ground.png",
+"res://scripts/fire_floor.gdshader",
+"res://scripts/fire_shadow.gdshader",
+"res://assets/sound/boss_roar_1.mp3",
+"res://assets/sound/boss_roar_2.mp3",
+"res://assets/sound/slam_1.mp3",
+"res://assets/sound/slam_2.mp3"
+],
 "floor1": [
 "res://assets/sound/portal_1.mp3",
 "res://assets/sound/portal_2.mp3",
@@ -497,7 +508,6 @@
 "res://assets/sound/portal_1.mp3",
 "res://assets/sound/portal_2.mp3",
 "res://scripts/quarry_anew.gd",
-"res://assets/quarry_anew/sun_{laying}.png",
 "res://assets/monsters/unfinished_fight_ink.png",
 "res://assets/golem_right/two_m_rgolem-0.png",
 "res://assets/golem_right/two_rgolem-0.png",
@@ -528,9 +538,6 @@
 "res://assets/sound/portal_2.mp3",
 "res://scripts/ledge_anew.gd",
 "res://assets/monsters/queen_anew_ink.png",
-"res://assets/monsters/centipede-0.png",
-"res://assets/monsters/centipede-1.png",
-"res://assets/monsters/centipede-2.png",
 "res://assets/small/small_vulture-0.png",
 "res://assets/small/small_vulture-1.png",
 "res://assets/small/small_vulture-2.png",
@@ -544,7 +551,9 @@
 "res://assets/monsters/queen_anew_entrance_front-0.png",
 "res://assets/monsters/queen_anew_entrance_front-1.png",
 "res://assets/monsters/queen_entrance_props-0.png",
-"res://assets/monsters/queen_entrance_shadow.png"
+"res://assets/monsters/queen_entrance_shadow.png",
+"res://assets/junglefolk/jungle_centipede-0.png",
+"res://assets/junglefolk/jungle_centipede-1.png"
 ],
 "floor8": [
 "res://assets/sound/portal_1.mp3",
@@ -568,9 +577,7 @@
 "res://assets/small_trolls/troll_chanter-c2-pal.png",
 "res://assets/small_trolls/troll_chanter-c1-pal.png",
 "res://assets/small_trolls/troll_chanter-c0-pal.png",
-"res://scripts/boss_cines/cantor.gd",
-"res://assets/monsters/cantor_entrance-0.png",
-"res://assets/monsters/cantor_entrance-1.png"
+"res://scripts/boss_cines/cantor.gd"
 ],
 "floor9": [
 "res://assets/sound/portal_1.mp3",
@@ -670,7 +677,6 @@
 "res://assets/junglefolk/jungle-pal.png",
 "res://assets/junglefolk/jungle_turtle-0.png",
 "res://assets/junglefolk/jungle_turtle-1.png",
-"res://assets/{laying}/scars.png",
 "res://assets/junglefolk/jungle_turtle-2.png",
 "res://assets/fx/fx-brute-0.png",
 "res://scripts/fire_floor.gdshader",
@@ -697,6 +703,7 @@
 ]
 },
 "room": {
+"final": 0,
 "floor1": 30,
 "floor10": 35,
 "floor11": 28,

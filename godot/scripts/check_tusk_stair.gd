@@ -4,10 +4,11 @@
 ##             was there; where one stood that he cannot stand (`wrong`); hops, throws, the longest hop
 ##   LIFE      how much of his life each kind took of him, in whole lives, his falls
 ## `--part=ford`: the centipedes past the river in its place, for the film (tools/tusk_three_film.sh); where each crowd begins and ends is said with the picture's number, FILM.
+## `--part=ledge`: no jungle at all: today's floor 7, where its giant centipedes stand thickest, for the same film.
 extends "res://scripts/check_portal_play_film.gd"
 
 ## (where he begins; the stair and its landings: whoever stands elsewhere on the way is taken off)
-const PARTS := {"stair": [Vector2(62.4, 101.3), Rect2(36.0, 63.0, 27.5, 42.0)], "ford": [Vector2(54.4, 130.0), Rect2(53.0, 122.0, 22.0, 18.0)]}
+const PARTS := {"stair": [Vector2(62.4, 101.3), Rect2(36.0, 63.0, 27.5, 42.0)], "ford": [Vector2(56.6, 131.2), Rect2(53.0, 122.0, 22.0, 18.0)]}
 var FROM: Vector2
 var IN: Rect2
 const MOST := 300.0
@@ -33,7 +34,8 @@ func go(main, hero, d: String) -> void:
 	if M._touch != null:
 		M._touch.set_process(false)
 		M._touch.set_physics_process(false)
-	var part: Array = PARTS[M._arg("part") if M._arg("part") != "" else "stair"]
+	var ledge: bool = M._arg("part") == "ledge"
+	var part: Array = PARTS["stair" if M._arg("part") in ["", "ledge"] else M._arg("part")]
 	FROM = part[0]
 	IN = part[1]
 	seed(int(M._arg("seed")))
@@ -45,8 +47,18 @@ func go(main, hero, d: String) -> void:
 	M.portal = {"level": n, "card": "tusk", "deck": ["ward"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
 	M._build("town", "start")
 	M._arrived()
-	M.go_warp("floor%d" % PR.floor_of(M))
-	await _go(1.0)
+	if ledge:
+		M.portal = {}
+		M.way_depth = maxi(M.way_depth, 7)
+		await M.go_to("floor7", "down")
+		await _go(1.0)
+		_where_they_are()
+		h.world = FROM
+		h._place()
+		await _go(2.6)
+	else:
+		M.go_warp("floor%d" % PR.floor_of(M))
+		await _go(1.0)
 	h.world = FROM
 	h.face = Vector2(-1, 0)
 	h._place()
@@ -54,7 +66,7 @@ func go(main, hero, d: String) -> void:
 	for m in L.list.duplicate():
 		if is_instance_valid(m) and not m.boss and m.kind != "warchief" and not IN.has_point(m.world):
 			L.take_off(m)
-	for c in L.horde.crowds:
+	for c in L.horde.crowds if L.horde != null else []:
 		if not IN.has_point(c["at"]):
 			c["state"] = "done"
 	await _go(0.3)
@@ -62,10 +74,33 @@ func go(main, hero, d: String) -> void:
 	h.barrier = h.max_barrier
 	h.unhurt = false
 	over.t0 = over.clock
-	over.secs = MOST
+	over.secs = MOST if not ledge else 40.0
 	await _watched(cls, n)
 	print("STAIR DONE")
 	M.get_tree().quit()
+
+
+## (floor 7: where most of them stand near one another; he comes from the way in)
+func _where_they_are() -> void:
+	var cs: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.kind == "crawler")
+	var most := -1
+	for m in cs:
+		var n: int = cs.filter(func(o): return o.world.distance_to(m.world) < 5.5).size()
+		if n > most:
+			most = n
+			IN = Rect2(m.world - Vector2(30, 30), Vector2(60, 60))
+			FROM = m.world
+	var from: PackedInt32Array = _flood(_tile_of(M.map.start))[0]
+	var at := FROM
+	var best := INF
+	for y in range(-12, 13):
+		for x in range(-12, 13):
+			var p: Vector2 = Vector2(floorf(at.x) + x + 0.5, floorf(at.y) + y + 0.5)
+			var i := floori(p.y) * int(M.map.w) + floori(p.x)
+			if i >= 0 and i < from.size() and from[i] >= 0 and p.distance_to(at) > 8.0 and p.distance_to(at) < 11.0 and M._monsters.clear(p.x, p.y, 0.4) and float(from[i]) < best:
+				best = from[i]
+				FROM = p
+	print("LEDGE %d of them about %s, he comes from %s" % [most, at, FROM])
 
 
 func _watched(cls: String, n: int) -> void:
@@ -77,6 +112,7 @@ func _watched(cls: String, n: int) -> void:
 	var o := {"wrong": [], "throws": 0, "fell": 0, "down": false, "by": [], "took": {}, "hits": {}, "most_up": 0}
 	var seen := [0]
 	var empty := [0.0]
+	var part_: String = M._arg("part")
 	var told := {}
 	print("FILM begins %d" % Engine.get_frames_drawn())
 	var watch := func() -> void:
@@ -87,7 +123,7 @@ func _watched(cls: String, n: int) -> void:
 			enough = true
 			return
 		var dt: float = M.get_process_delta_time()
-		for c in L.horde.crowds:
+		for c in L.horde.crowds if L.horde != null else []:
 			if str(told.get(c["i"], "wait")) != str(c["state"]):
 				told[c["i"]] = str(c["state"])
 				print("FILM crowd %d %s %d" % [c["i"], c["state"], Engine.get_frames_drawn()])
@@ -139,7 +175,7 @@ func _watched(cls: String, n: int) -> void:
 				t["hops"] = int(t["hops"]) + 1
 				t["hop"] = maxf(t["hop"], (m.h2.a1["a"] as Vector2).distance_to(m.h2.a1["b"]))
 			t["was"] = how
-		var coming: bool = L.horde.crowds.any(func(c): return c["state"] == "on")
+		var coming: bool = L.horde != null and L.horde.crowds.any(func(c): return c["state"] == "on" or (part_ == "ford" and c["state"] == "wait"))
 		empty[0] = empty[0] + dt if left == 0 and not coming else 0.0
 		if empty[0] > 1.0 or int(o["fell"]) >= 4:
 			enough = true
@@ -162,7 +198,8 @@ func _watched(cls: String, n: int) -> void:
 		wrong += int(t["wrong"])
 	print("STAIR %s seed %s level %d: %d of %d monkeys dead, still alive %s; longest out of reach %.1f s; down after %s s; hops %d, the longest %.2f; throws %d; frames where he could not stand %d %s; %.0f s in all, monsters left %d" % [cls, M._arg("seed"), n, T.size() - alive.size(), T.size(), alive, worst, came, hops, hop,
 		int(L.used.get("jungle_throw", 0)), wrong, o["wrong"], over.clock - over.t0, L.list.filter(func(m): return is_instance_valid(m) and not m.dead and IN.has_point(m.world) and m.kind != "warchief").size()])
-	print("STAIR crowd: %d born, %d felled, %d blows that left one of them standing, with a bar" % [int(L.horde.seen["born"]), int(L.horde.seen["felled"]), int(L.horde.seen["held"])])
+	if L.horde != null:
+		print("STAIR crowd: %d born, %d felled, %d blows that left one of them standing, with a bar" % [int(L.horde.seen["born"]), int(L.horde.seen["felled"]), int(L.horde.seen["held"])])
 	var sum := 0.0
 	for k in o["took"]:
 		o["took"][k] = snappedf(o["took"][k], 0.01)

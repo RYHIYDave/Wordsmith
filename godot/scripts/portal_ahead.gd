@@ -1,6 +1,6 @@
 ## NO WAITING BETWEEN HIS TOWN AND A LEVEL (`--portalahead=0|1`; on with the run: portal_run.gd). Three things, each of use without the others:
-##   THE LIGHT GOES ON TURNING (`trip`): the light he walks into fills the screen from its own middle, and turns there while the place he goes to is laid; it
-##     draws back into the light he comes out of. Nothing of the game steps meanwhile (`_hold`), nothing is saved, no page opens; the music goes on.
+##   THE WAY THROUGH (`trip`; portal_fall.gd): into the light he walks into, through it while the place he goes to is laid, and out of its far end into that
+##     place, one flight seen through his own eyes. Nothing of the game steps meanwhile (`_hold`), nothing is saved, no page opens; the music goes on.
 ##   A PLACE IS LAID IN PIECES (`cut`): main.gd _build and all it calls stop for a frame wherever they say `await Ahead.breath()` and have used up their share of
 ##     this one; what is only reckoning (a file read, a picture unpacked) goes to another thread, `await Ahead.aside(work)`. While `cut` is false both are
 ##     nothing at all: every other way into a place lays it in one go, as ever. The dice are thrown in the same order either way: the same number, the
@@ -20,7 +20,11 @@ static var AHEAD := false
 ## A place is being laid under the light, piece by piece.
 static var cut := false
 ## (how long a piece may be, microseconds: the rest of the frame is the light's)
-const PIECE := 6000
+const PIECE := 9000
+## (and longer the longer it has lasted: where the phone is slow, or a great crowd is let go of, better a frame a little late than a flight without end)
+const LATER := {"from": 1.2, "each": 6000.0, "most": 12000.0}
+static var piece := PIECE
+var _frames := 0.016
 static var _since := 0
 ## (for the check: what took longer than a piece, [milliseconds, what was being done])
 static var watch := false
@@ -35,7 +39,7 @@ static func breath(what := "") -> void:
 		return
 	_last = what
 	var took := Time.get_ticks_usec() - _since
-	if took < PIECE:
+	if took < piece:
 		return
 	if watch:
 		told.append([took / 1000.0, what])
@@ -185,13 +189,14 @@ func _next() -> Dictionary:
 	if main.hero == null or main.map == null or main._title != null or main._cards != null or not main.hero.alive or not PortalRun._his(main):
 		return {}
 	if main.is_home(main.place):
-		if main.town == null or PortalRun.last_hall(main):
+		if main.town == null:
 			return {}
-		var to: String = "floor%d" % (main.endless_floor if int(main.endless) > 0 else main.way_down())
-		if not FileAccess.file_exists("res://assets/%s/layout.json" % to):
+		var to: String = "final" if PortalRun.last_hall(main) else "floor%d" % (main.endless_floor if int(main.endless) > 0 else main.way_down())
+		if not preload("res://scripts/packed.gd").has("res://assets/%s/layout.json" % to):
 			return {}
 		return {"key": "%s %s %d" % [to, str(PortalRun.of(main)["card"]), PortalRun.level(main) + maxi(0, int(main.endless))], "place": to}
-	if main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won:
+	# (the last hall has a way up of its own: final_arena.gd)
+	if (main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won) or (main.in_final and is_instance_valid(main.arena) and main.arena.won):
 		# (where he moves on: the last floor there is won, the Rim opens to him as he goes home, main.gd go_home)
 		var home: String = "rim" if PortalRun.home_name() == "" and PortalRun.counts(main) and not main.has_floor(PortalRun.level(main) + 1) else main.home_place()
 		return {"key": "%s from %s" % [home, main.place], "place": home}
@@ -268,7 +273,7 @@ static func listed(where: String, laying: String, cls: String) -> Array:
 		_list = JSON.parse_string(FileAccess.get_file_as_string(LIST)) if FileAccess.file_exists(LIST) else {}
 	var out: Array = []
 	# (a level on another's number has a list of its own, by the name of its files)
-	for k in [laying if _list.has(laying) else where, cls + (" town" if not where.begins_with("floor") else " level")]:
+	for k in [laying if _list.has(laying) else where, cls + (" level" if where.begins_with("floor") or where == "final" else " town")]:
 		for p in _list.get(k, []):
 			# (a laying's own may be packed, or be another's: packed.gd)
 			var its := str(p).replace("{laying}", laying)
@@ -295,6 +300,13 @@ static func _make_place(where: String, laying: String, dir: String) -> void:
 		if S == null:
 			S = load(Whole.Places.SCRIPTS[Whole.Places.number(where)])
 		from = S.HERE
+	# (the last hall is one hall, all of it in one file: last_hall.gd)
+	if where == "final" and from != "":
+		var all: Array = Solid._open(from + "shared.solid")
+		for k in load("res://scripts/last_hall.gd").PICS:
+			_put(Solid.name_of(from + "shared.solid", all[0][k]["at"]), Solid._numbers(from + "shared.solid", all[1], all[0][k]["at"]))
+		_put("head " + from + "shared.solid", all)
+		return
 	if from == "" or not Solid.made(from, laying):
 		return
 	var sh: Array = Solid._open(from + "shared.solid")
@@ -357,46 +369,21 @@ func _ready_for() -> void:
 		main.visit_next = plan["seed"]
 
 
-# --- the light ---
+# --- the way through ---
 
-const LIGHT := """
-shader_type canvas_item;
-render_mode unshaded;
-uniform sampler2D inks : filter_nearest;
-uniform vec2 size = vec2(1266.0, 585.0);
-uniform float each = 2.0;
-uniform vec2 mid = vec2(633.0, 292.0);
-uniform float reach = 0.0;
-uniform float hot = 1.0;
-uniform float t = 0.0;
-float h1(vec2 n) { return fract(sin(dot(n, vec2(12.9898, 78.233))) * 43758.5453); }
-// (what lies round it, `w` pieces to a round: the last meets the first)
-float rag(vec2 p, float w) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = mod(i.x, w), b = mod(i.x + 1.0, w);
-	return mix(mix(h1(vec2(a, i.y)), h1(vec2(b, i.y)), f.x), mix(h1(vec2(a, i.y + 1.0)), h1(vec2(b, i.y + 1.0)), f.x), f.y);
-}
-void fragment() {
-	vec2 q = floor(UV * size / each) - floor(mid / each) + 0.5;
-	float r = length(q), l = log(r + 14.0), a = atan(q.y, q.x) / 6.2831853 + 0.5;
-	// (its edge torn, as the wheel's own light is)
-	float e = reach - r - reach * 0.16 * (rag(vec2(a * 17.0 + t * 0.4, floor(t * 12.0)), 17.0) - 0.2) - 10.0 * h1(vec2(floor(a * 60.0), floor(t * 14.0)));
-	if (e < 0.0) discard;
-	// (rags of light that wind in to its middle and go round it, the long ones slow, the short ones quick)
-	float slow = rag(vec2(a * 5.0 + l * 1.7 - t * 0.55, l * 1.5 + t * 1.1), 5.0);
-	float quick = rag(vec2(a * 9.0 + l * 3.1 - t * 1.25, l * 4.0 + t * 2.6), 9.0);
-	float k = slow * 0.62 + quick * 0.38 + 0.34 * smoothstep(90.0, 8.0, r) + hot;
-	int n = k > 0.66 ? 8 : k > 0.42 ? 7 : k > 0.27 ? 6 : 5;
-	if (e < 5.0) n = 8;
-	else if (e < 12.0) n = 7;
-	COLOR = vec4(texelFetch(inks, ivec2(n, 0), 0).rgb, 1.0);
-}
-"""
-## (seconds: it fills the screen; its first white thins; it draws back)
-const FILLS := 0.2
-const THINS := 0.45
-const BACK := 0.45
+## THE WAY HOME: true, he flies home as he flies out. false, he steps into the blue door and the town opens round the wheel as soon as it is ready; into a level he flies all the same.
+const HOME_FLIES := true
+const Fall := preload("res://scripts/portal_fall.gd")
+## (seconds: till one is in the light; from the place's being laid till one stands in it; and he is there so long before that, from so high)
+const FILLS := 0.36
+const BACK := 0.85
+const DROPS := 0.2
+## (and the town, where it opens and is not flown into: from its first being seen till it is all there is)
+const OPENS := 0.4
+const HIGH := 54.0
+## (for a film, whose frames take longer than they last: the place is laid no sooner than so many seconds in, and in pieces as long as this, microseconds)
+static var least := 0.0
+static var large := 0
 
 var main = null
 ## A trip is on: from the light's first step over the screen till it has drawn back.
@@ -404,15 +391,13 @@ var going := false
 ## (and nothing of the game steps: `_hold`)
 var holding := false
 var _layer: CanvasLayer
-var _rect: ColorRect
-var _mat: ShaderMaterial
-var _lit := -1.0
+var fall = null
 var _kept: Array = []
 var _hid: Array = []
 
 
 static func on(main_) -> bool:
-	return AHEAD and PortalRun.on() and main_.get("ahead") != null
+	return AHEAD and PortalRun.on() and main_.get("ahead") != null and main_.ahead.fall != null
 
 
 func _ready() -> void:
@@ -422,14 +407,11 @@ func _ready() -> void:
 	_layer.layer = 60
 	_layer.visible = false
 	add_child(_layer)
-	_rect = ColorRect.new()
-	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mat = ShaderMaterial.new()
-	_mat.shader = Shader.new()
-	_mat.shader.code = LIGHT
-	_rect.material = _mat
-	_layer.add_child(_rect)
+	if AHEAD and Fall.made():
+		fall = Fall.new()
+		fall.main = main
+		add_child(fall)
+		fall.on(_layer)
 
 
 func _exit_tree() -> void:
@@ -443,24 +425,9 @@ func _exit_tree() -> void:
 
 func _process(dt: float) -> void:
 	_fetch(dt)
-	if _lit < 0.0:
-		return
-	_lit += dt
-	var s := _lit
-	_mat.set_shader_parameter("t", s)
-	_mat.set_shader_parameter("hot", clampf(1.0 - (s - FILLS) / THINS, 0.0, 1.0))
-
-
-func _far(mid: Vector2) -> float:
-	var far := 0.0
-	var each := _each()
-	for c in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE]:
-		far = maxf(far, mid.distance_to(c * _rect.size))
-	return far / each * 1.25 + 14.0
-
-
-func _each() -> float:
-	return maxf(1.0, absf(main.get_viewport().get_canvas_transform().x.x))
+	# (where a frame takes long to draw, a third of it more is not seen, and the flight is over sooner)
+	_frames = lerpf(_frames, minf(dt, 0.05), 0.2)
+	piece = maxi(maxi(PIECE, large), int(_frames * 330000.0)) + int(clampf((fall._t - LATER["from"]) * LATER["each"], 0.0, LATER["most"])) if cut and fall != null else PIECE
 
 
 ## A point of the place, in its own dots, on the glass.
@@ -475,28 +442,22 @@ func _frame(what: String) -> void:
 		told.append([(Time.get_ticks_usec() - t0) / 1000.0, what])
 
 
-var _mid := Vector2.ZERO
-## (`from`, `k`: so far from there to here)
-func _set_mid(at: Vector2, from := Vector2.ZERO, k := 1.0) -> float:
-	var mid := _glass(at) if at.is_finite() else _rect.size / 2.0
-	mid = from.lerp(mid, k)
-	_mid = mid
-	_mat.set_shader_parameter("size", _rect.size)
-	_mat.set_shader_parameter("each", _each())
-	_mat.set_shader_parameter("mid", mid)
-	return _far(mid)
-
-
-## From the light at `from` (the place's own dots) to the place `lay` lays, out of the light at `out` there (asked once he is there).
-func trip(from: Vector2, lay: Callable, out: Callable) -> void:
+## From the light at `from` (the place's own dots) to the place `lay` lays.
+func trip(from: Vector2, lay: Callable) -> void:
 	going = true
-	if not _mat.get_shader_parameter("inks") is Texture2D:
-		preload("res://scripts/home_light.gd")._made()
-		_mat.set_shader_parameter("inks", preload("res://scripts/home_light.gd")._tex["inks"])
+	var home: bool = not main.is_home(main.place)
+	var flies: bool = HOME_FLIES or not home
+	fall.begin(_glass(from) if from.is_finite() else main.get_viewport().get_visible_rect().size * 0.5, home, flies)
 	_layer.visible = true
-	_lit = 0.0
-	var far := _set_mid(from)
-	await _run(FILLS, func(k: float) -> void: _mat.set_shader_parameter("reach", far * k * k))
+	# (the screen's own things do not come at one with the place)
+	var own: Array = _own_layers().filter(func(l): return l.visible)
+	for l in own:
+		l.visible = false
+	if flies:
+		await _run(FILLS, fall.fill.bind(FILLS))
+	for l in own:
+		if is_instance_valid(l):
+			l.visible = true
 	_hold(true)
 	# (a frame to be seen whole before any work is begun)
 	await get_tree().process_frame
@@ -504,6 +465,8 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 	_since = Time.get_ticks_usec()
 	cut = true
 	await lay.call()
+	while fall._t < least:
+		await a_frame()
 	await breath("the last of it")
 	# (a boss who is seen waiting at his work from the first step on: what his scene has to look for there, boss_cines/)
 	if main._monsters != null and is_instance_valid(main._monsters) and not main.is_home(main.place):
@@ -528,21 +491,59 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 				was_so.append([c, c.process_mode])
 				c.process_mode = Node.PROCESS_MODE_DISABLED
 	_hold(false)
+	var stood: Vector2 = main.hero.world
 	await _frame("the screen's first step")
 	for L in last:
 		for w in was_so:
 			if is_instance_valid(w[0]) and w[0] in L:
 				w[0].process_mode = w[1]
 		await _frame("a first step")
-	# (its middle goes over to the light he comes out of while there is still nothing else to be seen)
-	var was_mid := _mid
-	far = _set_mid(out.call())
-	_mat.set_shader_parameter("reach", far)
-	await _run(BACK, func(k: float) -> void:
-		_set_mid(out.call(), was_mid, smoothstep(0.0, 0.45, k))
-		_mat.set_shader_parameter("reach", far * (1.0 - k) * (1.0 - k)))
+	# (what he comes out of waits for him: the wheel with its throw, so that he lands as one is there; the light he came by with its shutting. He himself, and whoever waits
+	# for him, is let go of as he lands)
+	var gate = main.town.portal if home else main.home_way
+	var ran := Node.PROCESS_MODE_INHERIT
+	if gate != null and is_instance_valid(gate):
+		ran = gate.process_mode
+		gate.process_mode = Node.PROCESS_MODE_DISABLED
+	var opens: float = 1.0 - (gate.FLIES if home and gate != null else 0.62) / BACK if flies else -1.0
+	var h = main.hero
+	var still: Array = [] if home else [h, main._monsters].filter(func(n): return n != null and is_instance_valid(n)).map(func(n): return [n, n.process_mode])
+	# (the screen's own things, the level's name among them, come when he is there, not in pieces through the hole)
+	var over: Array = _own_layers().filter(func(l): return l.visible)
+	for l in over:
+		l.visible = false
+	if not home:
+		h.modulate.a = 0.0
+		# (a thumb held down has walked him in those first steps already)
+		h.world = stood
+		h._place()
+	for q in still:
+		q[0].process_mode = Node.PROCESS_MODE_DISABLED
+	await _run(BACK if flies else OPENS, func(k: float) -> void:
+		if gate != null and is_instance_valid(gate) and k > opens and gate.process_mode != ran:
+			gate.process_mode = ran
+			if not home:
+				fall.out()
+		var falls := (1.0 - k) * BACK / DROPS
+		if not home and falls < 1.0:
+			h.modulate.a = 1.0
+			h.ride_lift = HIGH * (1.0 - (1.0 - falls) * (1.0 - falls))
+			h._place()
+		if flies:
+			fall.grow(k, BACK)
+		else:
+			fall.open(k, _glass(gate.middle())))
+	if gate != null and is_instance_valid(gate):
+		gate.process_mode = ran
+	h.modulate.a = 1.0
+	for q in still:
+		if is_instance_valid(q[0]):
+			q[0].process_mode = q[1]
+	for l in over:
+		if is_instance_valid(l):
+			l.visible = true
 	_layer.visible = false
-	_lit = -1.0
+	fall.end()
 	forget()
 	_stood = 0.0
 	going = false
@@ -586,6 +587,10 @@ func _hold(on_: bool) -> void:
 		for k in ["_tap", "_poke", "_flick", "_swipehold"]:
 			main._touch.set(k, null)
 	get_tree().paused = false
+
+
+func _own_layers() -> Array:
+	return main.get_children().filter(func(c): return c is CanvasLayer and c != self)
 
 
 func _hold_in(n: Node) -> void:

@@ -110,3 +110,27 @@ breach on floor 4 (its dead, its fleshmancer, its golem); two thrown things, the
 For good, after every join: `python3 tools/waiting_files.py --check` and `python3 tools/raw_lists.py` (a list of 200 KB and more is packed away as the game is built; a script that reads it raw gets
 nothing, in the app alone).
 
+
+## Added in the afternoon (everything is to be simply on when one opens the game; `feat/nothing-old` does that and comes in last)
+
+| piece | commit |
+|---|---|
+| the Cantor's new fight | 85910ee29 |
+| the free roll | 2c10d8b13 |
+| the talent trees, their start | 4a690cd35, 320ff3369, e68e415a1 |
+| the trolls' jungle as a level of the run (card 21, `tusk`), red bars | 7cc346b7f |
+| the Fleshmancer's new fight | f2ef69e65 |
+| the Mist Wolf's new fight; his standing and his fog | 36e77f269, 6c1479e1c |
+| the Last Mooring as a level (card 23, `mooring`), the anchor's smash | c8f33a4f9, d4ac9e0cf |
+| the Necromancer's way home, her knights; her seat is open (13 heroes) | 9a0dff9ca, e1ed6f361 |
+| the way through the portal, one flight | 2dd46b4f0, 5f4ea26b8 |
+
+THE MIST WOLF IS MET IN "FIGHT A BOSS" ONLY. A level of the run is one place; his hunt has two (the wood and the lake), with its own saving and its own way home. That is more than half an hour's work and is not made.
+Level 9 no longer fights the Chieftain anywhere but in his jungle.
+
+Mended here: the shore is laid in pieces like every other place (it asked for its floor before that lay); two checks knew a fight by the wrong hero's entrance.
+
+FOUND BY PLAYING OUT OF THE PACKED APP (17:00 UTC), everything on:
+- in the jungle the folk of the way never came, with an error: their numbers were read from a file that is left out of the app. Mended (66a7396ae). Every other file a script names in words is in the app.
+- the boss list has no Stoker (floor 3 is the shore then) and no Hollow Stag (floor 9 is the jungle). Mended on `feat/nothing-old` (bc623f948), comes with it.
+Levels 1 to 3 by the Warrior out of the pack: 21 lines, 0 wrong.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddu8v8dq30x43"
-path="res://.godot/imported/centipede-1.png-d3d4104d032e13892baff91bc13cbcd2.ctex"
+uid="uid://lwtlf2xoggjj"
+path="res://.godot/imported/flesh_onearm-874.png-04d77751819bd3b5e3e674627676524c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/centipede-1.png"
-dest_files=["res://.godot/imported/centipede-1.png-d3d4104d032e13892baff91bc13cbcd2.ctex"]
+source_file="res://assets/monsters/flesh_onearm-874.png"
+dest_files=["res://.godot/imported/flesh_onearm-874.png-04d77751819bd3b5e3e674627676524c.ctex"]
 
 [params]
 

@@ -13,7 +13,7 @@ import type { Solid7 } from '../src/art/anew_solid';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
 import { BIG } from '../src/art/fleshmancer_fight_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { BURST, CALL, CUT, DROPS, ENDS, FALLS1, FIRES, FLAME, HALTS, HOPS, KNOCK, LEAP, LEVER, ONBACK, OUT, PUTS, REEL, RIB, SETS_OFF, SINK, SLAM, SWING, TAKES, THROW, TILE, TURNS, TURNS1, WALKS } from '../src/art/fleshmancer_onearm_moves';
+import { BURST, CALL, CUT, DROPS, ENDS, FALLS1, FIRES, FLAME, HALTS, HOPS, KNOCK, LEAP, LEVER, ONBACK, OUT, PUTS, REEL, RIB, SETS_OFF, SINK, SLAM, SWING, TAKES, THROW, TILE, TURNS, TURNS1, WALKS, letGo } from '../src/art/fleshmancer_onearm_moves';
 import { LISTED } from '../src/art/fleshmancer_onearm_lists';
 import { stage } from '../src/art/skin';
 import type { V3 } from '../src/art/skeleton';
@@ -45,8 +45,8 @@ if (arg('worker')) {
     const m = LISTED[list]; if (m.only && side !== 'front') continue;
     const view = EIGHT_VIEW[(m.only ?? side) as 'front'], at3 = stage(view, 0, 0).at;
     for (let i = 0; i < m.times.length; i++) {
-      const { fr, o } = m.frame(i, m.only ?? side); let b: Solid7 | null = null, mine: Uint8Array | null = null; const add = o.add; /* (his staff by itself at his end: no dark line down it, art/anew_solid.ts) */ const alone = list === 'ends' && m.times[i] >= ENDS.gone;
-      const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; q.parted = alone; add?.(q, k, s); }, tell: (names, piece, stuff) => {
+      const { fr, o } = m.frame(i, m.only ?? side); let b: Solid7 | null = null, mine: Uint8Array | null = null; const add = o.add; /* (his staff by itself at his end: no dark line down it, art/anew_solid.ts) */ const alone = (list === 'ends' && m.times[i] >= ENDS.gone) || /^staff[LBFR]$/.test(list);
+      const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; q.parted = alone; if (list.startsWith('staff')) letGo(q); add?.(q, k, s); }, tell: (names, piece, stuff) => {
         mine = new Uint8Array(C.w * C.h); const arm = names.map((n) => !!m.arm?.test(n));
         for (let k = 0; k < mine.length; k++) mine[k] = stuff[k] >= 0 && stuff[k] < 1000 && piece[k] >= 0 ? (arm[piece[k]] ? 2 : 1) : 0;
       } }), d = p.px.d, M = mine as unknown as Uint8Array, W = C.w;
