@@ -14,6 +14,7 @@ import type { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
+import type { RGB } from './anew_solid';
 import { BRISTLES, BRUSH_LONG, CENSOR_STAND, bristlesOf, nearer } from './censor2_sculpt';
 import type { CensorPose } from './censor2_sculpt';
 import { stage } from './skin';
@@ -97,6 +98,56 @@ const turn = (v: V3, k: V3, deg: number): V3 => {
   const c = Math.cos(deg * D), s = Math.sin(deg * D);
   return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c)));
 };
+
+/** HE AS ONE MORE MARBLE OF THE ROW (tools/censor_row_him_bake.ts: how he waits among his busts as the hero comes in). All that is on him, cloth and collar and faces and hands, is cut out of their stone
+ *  and stands in their light; what was painted on him is a groove in it, nothing shines, nothing glows. ONLY HIS MASK STAYS WHAT IT IS: it is too white. The stone's seven tones, darkest first; each is
+ *  one of the numbers of the busts' nine (censor_busts_bake.ts tones), given as the red of a colour that nothing else has. */
+export const CUT = [1, 2, 4, 5, 7, 8, 9];
+export const STONE: readonly RGB[] = CUT.map((n) => [n, 255, 1] as RGB);
+/** (smooth noise, -1 to 1, in space) */
+const lump = (x: number, y: number, z: number, s: number): number => {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = sm(x - i), g = sm(y - j), h = sm(z - k), at = (a: number, b: number, c: number): number => hash(i + a + (k + c) * 57, j + b, s);
+  return 2 * mixn(mixn(mixn(at(0, 0, 0), at(1, 0, 0), f), mixn(at(0, 1, 0), at(1, 1, 0), f), g), mixn(mixn(at(0, 0, 1), at(1, 0, 1), f), mixn(at(0, 1, 1), at(1, 1, 1), f), g), h) - 1;
+};
+export function carved(b: Solid7, K = 1): void {
+  const parts = b.parts(), own = new Set(parts.map((n, i) => (/^mask/.test(n) ? i : -1))), used = new Map<string, number>();
+  b.glows.length = 0;
+  b.fire = null;
+  b.dots.length = 0;
+  // what the years did to it: a crack that runs across him, a chip here and there, and long stains where the water of the roof ran down
+  const worn = (p: V3): number => {
+    const x = p[0] / K, y = p[1] / K, z = p[2] / K, c = lump(x * 0.05 + 3, y * 0.05, z * 0.045, 11) + 0.35 * lump(x * 0.16, y * 0.16, z * 0.16, 12);
+    if (Math.abs(c) < 0.011 && lump(x * 0.03, y * 0.03, z * 0.03 + 9, 13) > -0.1) return -4;
+    if (lump(x * 0.3, y * 0.3, z * 0.3, 14) > 0.82) return -2;
+    return lump(x * 0.17, y * 0.17, z * 0.022, 15) > 0.42 ? -1 : 0;
+  };
+  const stone = (m: number, name: string): number => {
+    const kind = /^robe/.test(name) ? 'robe' : /^arm|^bag|^roll/.test(name) ? 'cloth' : /^coif|^neck/.test(name) ? 'coif' : /^collar|^hole/.test(name) ? 'collar' : /^dead|^edge/.test(name) ? 'face' : /^pool/.test(name) ? 'pool' : name === 'stole' ? 'stole' : 'rest';
+    const key = `${m} ${kind}`;
+    let v = used.get(key);
+    if (v === undefined) {
+      const s = b.stuffs[m], was = s.paint, cols = kind === 'robe' ? 26 : 9;
+      const paint = (u: number, w: number, tone: number, p: V3): number => {
+        let d = kind === 'face' ? 0 : worn(p);
+        // (a stroke over a face, a bar on the linen: cut in, two tones deep)
+        if (was && (kind === 'face' || kind === 'stole')) {
+          const q = was(u, w, tone, p);
+          if (typeof q === 'number' ? q < -1 : b.stuffs[q[0]].ramp[3][0] < 90 || q[1] < 2) d -= 2;
+        }
+        // (cloth: folds cut deep, each with its lit back; they wander, and run out at the shoulder)
+        if (kind === 'robe' || kind === 'cloth') {
+          const f = (((w + 0.012 * Math.sin(u * 7 + w * 31)) * cols) % 1 + 1) % 1, n = Math.floor(w * cols), deep = u > 0.16 + 0.3 * hash(n, 3, 71) ? 1 : 0;
+          if (deep) d += f < 0.16 ? -3 : f < 0.34 ? -1 : f > 0.56 && f < 0.8 ? 1 : 0;
+        }
+        return d;
+      };
+      v = b.stuff({ ramp: STONE, gain: 1.9, lift: { robe: 0.02, cloth: 0.02, coif: 0.02, collar: -0.02, face: 0.12, pool: -0.12, stole: 0.02, rest: 0.04 }[kind], edge: true, whole: K > 2 ? 10 : 3, bold: s.bold, paint });
+      used.set(key, v);
+    }
+    return v;
+  };
+  for (const t of b.tris as unknown as { m: number; back: number; g: number }[]) if (!own.has(t.g)) { const n = parts[t.g]; t.m = stone(t.m, n); if (t.back >= 0) t.back = stone(t.back, n); }
+}
 
 /** His body's own places: `z` up him (0 floor, 50 hips, 86 shoulders, 91 neck), bent and turned as the pose says, the more the higher. */
 export function bodyOf(Q: CensorPose): { T: (q: V3) => V3; F: (z: number) => V3; L: (z: number) => V3; U: (z: number) => V3 } {
@@ -576,7 +627,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
 }
 
 /** HIM, one moment, from one side. */
-export function paintCa(fr: CaFrame, view: PaintView, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = CA_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number]; b: Solid7; names: readonly string[]; piece: Int32Array } {
+export function paintCa(fr: CaFrame, view: PaintView, yaw = 0, C: { w: number; h: number; ax: number; ay: number } = CA_CANVAS): { px: Px; ax: number; ay: number; at: (p: V3) => [number, number]; b: Solid7; names: readonly string[]; piece: Int32Array; thrown: Uint8Array | null } {
   const st = stage(view, C.ax, C.ay, C), b = solidOf(fr, yaw);
   const dr = paint7(b, st, [], C.w, C.h, null);
   // (his rim: round him; not round ink that is in the air, where it is combed)
@@ -596,6 +647,8 @@ export function paintCa(fr: CaFrame, view: PaintView, yaw = 0, C: { w: number; h
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && was[(Y * W + X) * 4 + 3] && !free(Y * W + X)) his = true; }
     if (!his) d.fill(0, k * 4, k * 4 + 4);
   }
-  return { px: dr.px, ax: C.ax, ay: C.ay, at: (p) => st.at(p) as [number, number], b, names: dr.names, piece: dr.piece };
+  // (told dot by dot which is ink in the air: no light is laid along the rim of that in the game either)
+  const thrown = loose ? Uint8Array.from({ length: W * H }, (_, k) => (d[k * 4 + 3] && free(k) ? 1 : 0)) : null;
+  return { px: dr.px, ax: C.ax, ay: C.ay, at: (p) => st.at(p) as [number, number], b, names: dr.names, piece: dr.piece, thrown };
 }
 export { CENSOR_STAND };

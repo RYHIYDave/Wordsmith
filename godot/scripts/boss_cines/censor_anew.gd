@@ -141,26 +141,42 @@ class Scene extends Node:
 	const DIR := "res://assets/fx/"
 	## (whose head it is that rolls to the hero: the king's, its gold catches the eye)
 	const ROLLED := 3
-	## (STILL AS A STATUE, `shade` 1: all of him one more thing of stone, slate like the floor behind him, but for the mask and the faces of his collar; it goes out of him as he rises.
-	## `k`: how large his picture is drawn)
+	## (ONE MORE MARBLE OF THE ROW: his picture lies on its sheet twice, as he is and cut out of the busts' stone, in their light (tools/censor_row_him_bake.ts); only his mask is in neither, it is
+	## too white. `wash`: how far THE GREY HAS RUN OFF HIM, like water, from his crown down, and the black come through; its lower edge hangs in drops. `body`: his crown and how high he is, `k`: how
+	## large his picture is drawn. He was a flat slate shape before, a ghost one could see through)
 	const HIM := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform float shade = 0.0;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+uniform vec2 stone = vec2(0.0);
+uniform float cut = 0.0;
+uniform float wash = 0.0;
+uniform vec2 body = vec2(-100.0, 100.0);
+uniform vec3 tint = vec3(1.0);
 uniform float k = 1.0;
-varying float up;
-varying float aside;
-void vertex() { up = -VERTEX.y * k; aside = VERTEX.x * k; }
+varying vec2 at;
+float lot(float i) { return fract(sin(i * 127.1 + 0.7) * 43758.5453); }
+float soft(float x) { float i = floor(x), f = x - i; return mix(lot(i), lot(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+void vertex() { at = VERTEX * k; }
 void fragment() {
-	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
-	float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
-	float pale = up > 49.0 && !(lo > 0.72 && c.b > c.r + 0.004) ? smoothstep(0.5, 0.62, lo) * (1.0 - smoothstep(0.1, 0.16, hi - lo)) : 0.0;
-	// (the light on the rim of his collar is stone's too: nothing is as white as his mask)
-	if (lo > 0.8 && (abs(aside) > 14.0 || up > 88.0)) pale = 0.0;
-	float lit = step(0.75, c.r) * step(0.35, c.r - c.g);
-	vec3 stone = mix(vec3(0.15, 0.175, 0.235), vec3(0.38, 0.41, 0.48), floor(sqrt(l) * 6.0) / 6.0);
-	c.rgb = mix(c.rgb, stone, shade * (1.0 - max(pale, lit)));
+	int own = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	int n = cut > 0.5 ? int(texture(TEXTURE, UV + stone).r * 255.0 + 0.5) : 0;
+	vec4 c = texelFetch(ink, ivec2(own, 0), 0);
+	if (n > 0) {
+		// (its lower edge: here further, there less far; and out of it runs, each round at its end, no two as long)
+		float x = floor(at.x * 2.0) * 0.5, low = body.x + body.y * wash * (1.0 + 0.5 * soft(x / 13.0) + 0.16 * soft(x / 3.7 + 9.0)), run = 0.0;
+		for (float e = -1.0; e < 1.5; e += 1.0) {
+			float cell = floor(x / 3.4) + e, d = abs(x - (cell + 0.2 + 0.6 * lot(cell + 40.0)) * 3.4) / (0.75 + 0.75 * lot(cell + 80.0)), far = lot(cell + 120.0);
+			if (d < 1.0) run = max(run, (2.0 + 17.0 * far * far) * smoothstep(0.0, 0.12, wash) * sqrt(1.0 - d * d));
+		}
+		float q = at.y - low - run;
+		if (wash <= 0.0 || q > 0.0) {
+			// (what hangs at the end of a run is wet: it shines)
+			if (wash > 0.0 && q < (run > 4.0 ? 1.6 : 0.6)) n = min(9, n + (run > 4.0 ? 4 : 2));
+			c = vec4(min(vec3(1.0), texelFetch(tones, ivec2(n, 0), 0).rgb * 0.97 * tint), 1.0);
+		} else if (own == 0) discard;
+	}
 	COLOR = c;
 }
 """
@@ -196,6 +212,7 @@ void fragment() {
 	var _mat: ShaderMaterial
 	var _was_mat = null
 	var _frames: Array = []
+	var _still_one: Array = []
 	var _fell := {}
 	var _roll := {}
 	var _over: Node2D
@@ -212,10 +229,13 @@ void fragment() {
 		_mat.shader = Shader.new()
 		_mat.shader.code = HIM
 		_mat.set_shader_parameter("ink", load("res://assets/monsters/censor_anew_ink.png"))
+		_mat.set_shader_parameter("tones", load("res://assets/fx/censor_busts_tones.png"))
 		# (it looks his numbers up itself: anew.gd ink, ink.gd dress)
 		_mat.set_meta("clips", true)
 		_mat.set_meta("looks_up", true)
-		_frames = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "censor_row_him.json"))["frames"]
+		var told: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "censor_row_him.json"))
+		_frames = told["frames"]
+		_still_one = told["far"]
 
 	func _process(_dt: float) -> void:
 		if not is_instance_valid(m) or m.dead or m.cine == null or not Busts.here():
@@ -245,18 +265,16 @@ void fragment() {
 		m._anim_t = t
 		m.face = Vector2(0.7071, 0.7071)
 		m._show()
-		var shade := 1.0 - _e(RISE, UP - 0.25, _t)
 		if s.material != _mat:
 			_was_mat = s.material
 			s.material = _mat
-		_mat.set_shader_parameter("shade", shade)
 		m.set_meta("own_ring", true)
 		# (his pool of ink is not there before he is)
 		m.visible = true
-		_mat.set_shader_parameter("k", s.scale.x)
 		var i := int(t * 30.0)
-		var big: bool = _t >= CLOSE - 0.9 and i < _frames.size() and _t < UP
-		if big:
+		# (from the door he is one of the row, as small as they are; near, and as he rises, large pictures; when all the grey has run off him, his own)
+		var from_door: bool = _t < CLOSE - 0.9
+		if (from_door or i < _frames.size()) and _t < UP:
 			if _him == null:
 				_him = Sprite2D.new()
 				_him.centered = false
@@ -264,9 +282,15 @@ void fragment() {
 				_him.texture = load(DIR + "censor_row_him.png")
 				_him.material = _mat
 				m.add_child(_him)
-			var p: Array = _frames[i]
+			var p: Array = _still_one if from_door else _frames[i]
 			var k := 1.0 / float(p[6])
+			_mat.set_shader_parameter("cut", 1.0)
+			_mat.set_shader_parameter("stone", (Vector2(p[7], p[8]) - Vector2(p[0], p[1])) / _him.texture.get_size())
 			_mat.set_shader_parameter("k", k)
+			_mat.set_shader_parameter("body", Vector2(-float(p[5]) * k, float(p[3]) * k))
+			_mat.set_shader_parameter("wash", _e(RISE - 0.04, UP - 0.22, _t))
+			# (the row's own dull light, and out of it as they come: _near)
+			_mat.set_shader_parameter("tint", Vector3.ONE if from_door else Vector3.ONE.lerp(Vector3(0.79, 0.81, 0.86), 1.0 - _e(RISE + 0.2, UP, _t)))
 			_him.visible = true
 			_him.region_rect = Rect2(p[0], p[1], p[2], p[3])
 			_him.scale = Vector2(k, k)
@@ -275,6 +299,7 @@ void fragment() {
 			s.self_modulate.a = 0.0
 			s.visible = false
 		elif _him != null:
+			_mat.set_shader_parameter("cut", 0.0)
 			_him.visible = false
 			s.visible = true
 			s.self_modulate.a = 1.0
@@ -342,6 +367,7 @@ void fragment() {
 				continue
 			# (they fall: forward, off their columns, heavily; none flies)
 			var f: Vector2 = Vector2(0.7071, 0.7071).rotated(randf_range(-0.5, 0.5))
+			B.crown_off(who, b["at"], z + 0.3, f.rotated(0.8) * 0.6)
 			B.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.1, "z": z, "v": f * randf_range(1.3, 2.1), "vz": randf_range(0.5, 1.2), "bounces": 1 if n % 3 == 1 else 0, "springs": 0.22, "drag": 2.4, "past": R.map(func(q): return q["i"])})
 			B._said.erase("falls")
 			B.heard("falls", b["at"], -2.0)

@@ -36,7 +36,7 @@ const GREATER := [[9, 1, 3, 2], [10, 9, 1, 5, 3, 2], [8, 9, 10, 1, 5, 3]]
 const LONGER := 7.0
 ## (`told`: so long before the heads are at the hero their lanes are fixed, and told, from near and from far, but never less than `aim` before they fly; `gap`: so far apart they go by where the hero is. Fixed as the brush goes back, 1.04 s before, no head and no ride met
 ## the measuring hand once in 76: what is aimed at where he stood a second ago is a show and no move)
-const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "told": 0.74, "aim": [0.24, 0.42], "gap": 1.85, "speed": 12.0, "far": 14.0, "most": 4, "brush": 3.3, "round": 100.0}
+const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "told": 0.74, "aim": [0.24, 0.42], "gap": 2.0, "speed": 12.0, "far": 14.0, "most": 4, "brush": 3.3, "round": 100.0}
 ## How fast the heads fly at one who stands `d` tiles off him: the further, the faster, so that they are there about as soon after their lanes are told as from near (at one speed for all
 ## he had more than a second for it from eight tiles off, and they met the middling hand twice in 34).
 static func flies(d: float) -> float:
@@ -775,11 +775,11 @@ func _aim_heads(m, R: Dictionary, hero) -> void:
 		while long < 13.0 and is_open(m, o + own * long):
 			long += 0.25
 		# (as far as the first thing that stands in it, not of their own group)
-		for q in Busts.live.along(o, own, long, 0.34):
+		for q in Busts.live.along(o, own, long, 0.5):
 			if int(q[1]["g"]) != int(R["g"]) and (float(q[0]) > 0.9 or R.has("bits")):
 				long = minf(long, float(q[0]) - 0.1)
 				break
-		R["lanes"].append(peril(m, "sculp:lane", o, {"t": float(act["s"]) - float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.3, "fast": R["fast"], "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
+		R["lanes"].append(peril(m, "sculp:lane", o, {"t": float(act["s"]) - float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.42, "fast": R["fast"], "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
 
 
 func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
@@ -821,6 +821,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 		var f := Vector2(lane["fx"], lane["fy"])
 		Busts.live._splinters(b["at"], z - 0.3, f, 6)
 		Busts.live._dust(b["at"], f, 2)
+		Busts.live.crown_off(who, b["at"], z + 0.3, f.rotated(randf_range(0.7, 1.2) * (1.0 if i % 2 else -1.0)))
 		Busts.live.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.12, "z": z, "v": f * float(R["fast"]) * randf_range(0.96, 1.06), "vz": randf_range(0.6, 1.5), "bounces": 9, "lasts": false, "springs": 0.46, "keeps": 0.9, "drag": 0.34, "ink": true,
 			"past": past, "by": "head", "wait": 0.035 * i, "harm": _head_meets.bind(m, hero, lane, volley), "broke": _lane_over.bind(lane)})
 	act["laid"] = []
@@ -837,7 +838,7 @@ func _lane_over(_h, lane: Dictionary) -> void:
 ## Whether the head `h` has met the hero.
 func _head_meets(h: Dictionary, m, hero, lane: Dictionary, volley: Dictionary) -> bool:
 	lane["front"] = ((h["at"] as Vector2) - Vector2(lane["x"], lane["y"])).dot(Vector2(lane["fx"], lane["fy"]))
-	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > 0.5 or float(h["z"]) > 1.5 or not open_to(hero):
+	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > (0.62 if h["big"] else 0.5) or float(h["z"]) > 1.5 or not open_to(hero):
 		return false
 	if not volley["struck"]:
 		volley["struck"] = true

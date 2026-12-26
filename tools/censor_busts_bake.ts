@@ -15,6 +15,8 @@ const arg = (k: string): string | undefined => process.argv.find((a) => a.starts
 const KEEP = arg('keep') ?? '/tmp/censor_busts', OUT = 'godot/assets/fx';
 /** A head's height in tiles: theirs, a great one's. */
 const K = 0.66, GK = 0.84;
+/** HOW MUCH LARGER than on its column a head is painted that he has swept at the hero, while it rolls: half as big again; and what a head breaks into, and a crown that has come off. */
+export const ROLL = 1.5, BIT = 1.3, CROWN = 1.2;
 
 // --- WHERE THEY STAND (tiles; the round floor's middle is 33, 31.5) ---------------------------------------------------------------------------------------------------------
 /** who (WHO), where, which way it looks (degrees: -45 at us, 0 to our left, -90 to our right), how high its column is. */
@@ -78,31 +80,43 @@ const JOBS: Record<string, () => Pic[]> = {};
 PLACES.forEach((p, i) => { JOBS[`stand${i}`] = () => [picOf(`stand${i}`, standing(p, false, 1), true), ...(p.great ? [] : [picOf(`less${i}`, standing(p, true, 1), true)])]; });
 for (let n = 0; n < 14; n++) {
   JOBS[`heads${n}`] = () => {
-    const out: Pic[] = [], b = B.sculpt(n, false), f = B.quick(b.f, HEAD, 0.92, 56);
-    // it flies: eight ways, each once round; half under ink
-    for (let w = 0; w < WAYS; w++) for (let t = 0; t < TURNS; t++) out.push(picOf(`fly${n}_${w}_${t}`, B.paint([spun(f, b.tell, tumbled(B.turnZ(-45), w * (360 / WAYS), t * (360 / TURNS)), K, HEAD, 0.86, 0, n)], 1, { sub: 3, inked: 0.36 }), false));
+    const out: Pic[] = [], b = B.sculpt(n, false), f = B.quick(b.f, HEAD, 0.92, 56), crowned = B.CROWNS.includes(n), c = crowned ? B.sculpt(n, false, false, -1, true) : b, g = crowned ? B.quick(c.f, HEAD, 0.92, 56) : f;
+    // it flies: eight ways, each once round; half under ink; a crown has come off it
+    for (let w = 0; w < WAYS; w++) for (let t = 0; t < TURNS; t++) {
+      const R = tumbled(B.turnZ(-45), w * (360 / WAYS), t * (360 / TURNS));
+      out.push(picOf(`fly${n}_${w}_${t}`, B.paint([spun(g, c.tell, R, K, HEAD, 0.86, 0, n)], 1, { sub: 3, inked: 0.36 }), false));
+      out.push(picOf(`roll${n}_${w}_${t}`, B.paint([spun(g, c.tell, R, K * ROLL, HEAD, 0.86, 0, n)], 1, { sub: 3, inked: 0.36 }), false));
+    }
     // on black shoulders: eight ways it may look, clean
     for (let w = 0; w < 8; w++) { const R = B.turnZ(w * 45 - 90); out.push(picOf(`up${n}_${w}`, B.paint([{ f, tell: b.tell, R, k: K, at: [0, 0, 0], r: 1.0, c: [0, -0.05, 0.38], row: 0 }], 1), false)); }
     return out;
   };
   JOBS[`parts${n}`] = () => {
     const out: Pic[] = [];
-    for (let q = 0; q < 3; q++) {
-      const b = B.sculpt(n, false, false, q), c = [[0, 0.24, 0.42], [0, -0.2, 0.74], [0, -0.14, 0.18]][q] as [number, number, number], f = B.quick(b.f, HEAD, 0.92, 48);
-      // (two ways it may come to lie: the face on its broken back, looking up at us, or on its cheek; the crown of the head as a bowl turned over; the nape on its side; and five it turns
-      // through before)
+    for (let q = 0; q < 2; q++) {
+      const b = B.sculpt(n, false, false, q, B.CROWNS.includes(n)), c = [[0, 0.24, 0.42], [0, -0.17, 0.46]][q] as [number, number, number], f = B.quick(b.f, HEAD, 0.92, 48);
+      // (two ways it may come to lie: the face on its broken back, looking up at us, or on its cheek; the skull behind it on its side or on its broken face; and five it turns through before)
       for (let w = 0; w < 2; w++) {
         const T = (roll: number, back: number, turn: number): M3 => B.mul3(B.mul3(B.about(0, 1, 0, roll), B.about(1, 0, 0, back)), B.turnZ(turn));
-        const R = q === 0 ? (w ? T(-20, -46, -24) : T(16, -50, -62)) : q === 1 ? T(w ? 24 : -18, w ? 20 : -14, w ? -110 : 10) : T(w ? 96 : -84, 20, w ? 20 : -100);
-        const p = spun(f, b.tell, R, K, c, 0.72, 0, n), low = lowest(f, R, K, c, 0.72);
+        const R = q === 0 ? (w ? T(-20, -46, -24) : T(16, -50, -62)) : T(w ? 84 : -76, w ? 20 : -14, w ? -110 : 10);
+        const p = spun(f, b.tell, R, K * BIT, c, 0.72, 0, n), low = lowest(f, R, K * BIT, c, 0.72);
         p.at[2] -= low;
         out.push(picOf(`lie${n}_${q}_${w}`, B.paint([p], 1, { inked: 0.25 }), false));
-        if (!w) for (let t = 1; t < 6; t++) out.push(picOf(`bit${n}_${q}_${t}`, B.paint([spun(f, b.tell, tumbled(R, 20 + q * 100, -t * 60), K, c, 0.72, 0, n)], 1, { sub: 3, inked: 0.25 }), false));
+        if (!w) for (let t = 1; t < 6; t++) out.push(picOf(`bit${n}_${q}_${t}`, B.paint([spun(f, b.tell, tumbled(R, 20 + q * 100, -t * 60), K * BIT, c, 0.72, 0, n)], 1, { sub: 3, inked: 0.25 }), false));
       }
     }
     return out;
   };
 }
+// A CROWN THAT HAS COME OFF: it spins over the floor like a coin, and lies on its ring
+JOBS.crowns = () => B.CROWNS.flatMap((n) => {
+  const { f: g, tell } = B.crownOf(n), c = [0, -0.06, 0.92] as const, f = B.quick(g, c, 0.62, 48), out: Pic[] = [];
+  for (let t = 1; t < 6; t++) out.push(picOf(`crown${n}_${t}`, B.paint([{ ...spun(f, tell, B.mul3(B.about(Math.SQRT1_2, -Math.SQRT1_2, 0, 62), B.turnZ(t * 72)), K * CROWN, c, 0.6, 0, n), run: undefined }], 1, { sub: 3 }), false));
+  const R = B.mul3(B.about(1, 0, 0, 6), B.turnZ(-30)), p = { ...spun(f, tell, R, K * CROWN, c, 0.6, 0, n), run: undefined };
+  p.at[2] -= lowest(f, R, K * CROWN, c, 0.6);
+  out.push(picOf(`crownlie${n}`, B.paint([p], 1), false));
+  return out;
+});
 JOBS.stumps = () => {
   const out: Pic[] = [];
   for (let n = 0; n < 6; n++) {
@@ -166,7 +180,7 @@ if (process.argv[1]?.endsWith('censor_busts_bake.ts')) {
   };
   const told = [
     sheet(pics.filter((p) => /^(stand|less)/.test(p.key)), 1024, true, 'censor_busts.png'),
-    sheet(pics.filter((p) => /^(fly|up|lie|bit|stump|drum|breast)/.test(p.key)), 1536, false, 'censor_heads.png'),
+    sheet(pics.filter((p) => /^(fly|roll|up|lie|bit|crown|stump|drum|breast)/.test(p.key)), 2048, false, 'censor_heads.png'),
     sheet(pics.filter((p) => /^(big|king)/.test(p.key)), 1024, true, 'censor_row.png'),
   ];
   // --- the numbers' colours: marble, the gold leaf, the red stone, ink; by day, in his dark, and with the colour gone
@@ -191,6 +205,6 @@ if (process.argv[1]?.endsWith('censor_busts_bake.ts')) {
   const last = pics.find((p) => p.key === `king${KING_TURNS - 1}`)!, E = Buffer.from(last.eye!, 'base64');
   let ex = 0, ey = 0, en = 0;
   for (let y = 0; y < last.h; y++) for (let x = 0; x < last.w; x++) if (E[y * last.w + x] === 255) { ex += x; ey += y; en++; }
-  writeFileSync(path.join(OUT, 'censor_busts.json'), JSON.stringify({ his: HIS.map(r3), row_dens: ROW_DENS, ways: WAYS, turns: TURNS, head: K, great: GK, king: { turns: KING_TURNS, dens: 3, way: KING_WAY, eyes: [Math.round(ex / Math.max(1, en) - last.ax), Math.round(ey / Math.max(1, en) - last.ay)] }, places: PLACES.map((p) => ({ ...p, x: r3(p.x), y: r3(p.y) })), pics: where }));
+  writeFileSync(path.join(OUT, 'censor_busts.json'), JSON.stringify({ his: HIS.map(r3), row_dens: ROW_DENS, ways: WAYS, turns: TURNS, head: K, great: GK, roll: ROLL, king: { turns: KING_TURNS, dens: 3, way: KING_WAY, eyes: [Math.round(ex / Math.max(1, en) - last.ax), Math.round(ey / Math.max(1, en) - last.ay)] }, places: PLACES.map((p) => ({ ...p, x: r3(p.x), y: r3(p.y) })), pics: where }));
   console.log(told.join('\n'), `\n${pics.length} pictures, ${Math.round((performance.now() - t0) / 1000)} s`);
 }

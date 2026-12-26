@@ -29,7 +29,8 @@ for (const list of Object.keys(out)) {
   const m = CA_MOVES[list], rows: number[][] = [];
   for (let i = 0; i < m.n; i++) {
     const { p, x } = frameOf(m, i), a = ((p.turn ?? 0) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), had: V3[] = [];
-    for (const q of [...x.rope, ...(x.strands ?? []).flat()]) {
+    // (a place of a strand by itself is not drawn: src/art/censor_anew.ts solidOf)
+    for (const q of [...x.rope, ...(x.strands ?? []).flatMap((S) => S.filter((_, j) => (S[j - 1]?.r ?? 0) > 0.2 || (S[j + 1]?.r ?? 0) > 0.2))]) {
       const v: V3 = [(q.p[0] * c - q.p[1] * s) / TILE3, (q.p[0] * s + q.p[1] * c) / TILE3, q.p[2] / TILE3];
       if (q.r > SEEN && v[2] < LOW && !had.some((o) => Math.hypot(o[0] - v[0], o[1] - v[1], o[2] - v[2]) < APART)) had.push(v);
     }

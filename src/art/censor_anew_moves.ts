@@ -121,6 +121,7 @@ const reel: CaMove = {
   pose: beats(0.3, [[0.07, { lean: -17, twist: 16, headUp: 14, headTurn: 24, tilt: -10, hx: -7, hz: 2, ruff: 0.8, rx: 18, ry: -34, rz: 62, lx: 16, ly: 32, lz: 60 }, 'out']]),
 };
 const attack: CaMove = {
+  combed: true,
   long: 1.8, fps: 30, n: 54, throws: [0.735, 0.98],
   pose: beats(1.8, [
     // (wound round and down, the brush laid behind him; still)
@@ -170,6 +171,7 @@ const redact: CaMove = {
   ], {}, { spin: 360 }),
 };
 const hush: CaMove = {
+  combed: true,
   long: 2.6, fps: 30, n: 78, throws: [1.0, 1.36],
   pose: beats(2.6, [
     [0.36, { ruff: 0, headUp: -8, lean: 12, lx: 17, ly: 3, lz: 95, finger: 1, hz: -12, eLx: 0.1, eLy: 1, eLz: -0.7, rx: 2, ry: -44, rz: 66, az: -112, el: -34, grip: 0.34, flare: 0.3 }, 'io'],
@@ -185,6 +187,7 @@ const hush: CaMove = {
 };
 // --- TWO STROKES WITHOUT A STOP: from the ground up; across the floor; and down with all of him ----------------------------------------------------------------
 const cross_: CaMove = {
+  combed: true,
   long: 2.3, fps: 30, n: 69, throws: [0.555, 0.74], splash: 1.5,
   pose: beats(2.3, [
     [0.24, { hx: -12, hy: -3, hz: -12, lean: 20, twist: -62, headTurn: 54, headUp: 10, rx: -8, ry: -34, rz: 62, az: -150, el: -39, grip: 0.3, two: -0.62, on: 1, ruff: 0.9, flare: 0.35, eRx: -0.3, eRy: -0.8, eRz: 0.3, eLx: 0.3, eLy: 0.9, eLz: -0.2 }, 'io'],
@@ -254,6 +257,7 @@ const paint: CaMove = {
 };
 // --- THE FLOOD: sunk down, the brush set on the stone before his left hand and led round him, all the ink of the hall coming to it; and up with it, as tall as he goes ----------
 const flood: CaMove = {
+  combed: true,
   long: 3.6, fps: 20, n: 72, throws: [1.98, 2.3],
   pose: beats(3.6, [
     [0.4, { hx: 2, hz: -15, lean: 24, twist: 28, headTurn: -10, headUp: 12, rx: 32, ry: 4, rz: 58, az: 62, el: -40, grip: 0.32, on: 0, lx: -22, ly: 30, lz: 62, eLx: -0.9, eLy: 0.7, eLz: 0, ruff: 0.2, flare: 0.4 }, 'io'],

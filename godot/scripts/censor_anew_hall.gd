@@ -315,6 +315,8 @@ uniform sampler2D lights : filter_nearest, repeat_disable;
 void fragment() {
 	if (cut_off(world)) discard;
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	// (ink that is in the air has numbers of its own, the same colours: tools/censor_anew_again_bake.ts)
+	bool thrown = texture(TEXTURE, UV).r > 0.5;
 	// (the hall's dark is not on him: he is seen first in it)
 	c *= vec4(mix(max(tint.rgb, vec3(0.95, 0.98, 1.08) * step(0.01, rim)), vec3(1.0), own), tint.a);
 	if (look.w > 0.0) {
@@ -322,7 +324,7 @@ void fragment() {
 		float y_ = floor((look.z - world.y) / 2.0), fold = 5.0 * sin(y_ * 0.13) + 3.0 * sin(y_ * 0.31 + 1.0) + (fract(sin(floor(y_ / 6.0) * 91.7) * 4375.85) - 0.5) * 5.0;
 		if ((world.x - look.y) * look.x > fold - 3.0 && fract(sin(dot(floor(world / 2.0), vec2(12.9898, 78.233))) * 43758.5453) < look.w * 1.5) c.rgb = texelFetch(lights, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 1), 0).rgb;
 	}
-	if (rim > 0.0 && c.a > 0.5) {
+	if (rim > 0.0 && c.a > 0.5 && !thrown) {
 		// (a cold light along his edge from above, two of the phone's dots broad; his folds a little out of the black)
 		vec2 e = TEXTURE_PIXEL_SIZE;
 		// (not on what is thin, nor on the ink he throws: that stays black)
@@ -330,7 +332,7 @@ void fragment() {
 				c.rgb = mix(c.rgb, vec3(0.7, 0.84, 1.0), one ? 0.8 * rim : 0.0);
 		c.rgb += vec3(0.015, 0.022, 0.045) * rim;
 	}
-	if (own > 0.0 && c.a > 0.5) {
+	if (own > 0.0 && c.a > 0.5 && !thrown) {
 		// (IN THE LIGHT: a broken white edge all round him, so that he stands off his own ink, black on black. Not on what is thin, nor on the ink he throws)
 		vec2 e = TEXTURE_PIXEL_SIZE;
 		bool edge_ = false;

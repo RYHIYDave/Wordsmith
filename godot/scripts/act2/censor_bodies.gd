@@ -283,6 +283,7 @@ func _burst(m, struck: bool) -> void:
 		if struck:
 			h["mute"] = true
 			B._crack(h, on)
+			B.crown_off(who, h["at"], float(h["z"]) + 0.2, on.rotated(randf_range(-1.2, 1.2)))
 			if boss != null and is_instance_valid(boss) and boss.h2 != null:
 				boss.h2.stone(boss, "cenb_down")
 		else:
@@ -307,6 +308,7 @@ func _burst(m, struck: bool) -> void:
 func _drop_head(m, on: Vector2) -> void:
 	if not Busts.here():
 		return
+	Busts.live.crown_off(who, m.world + way * 0.15, 1.9 if is_now != "hold" else 0.8, way.rotated(randf_range(-1.2, 1.2)) * 0.6)
 	Busts.live.throw({"who": who, "at": m.world + way * 0.15, "z": 1.7 if is_now != "hold" else 0.6, "v": on * 1.5 + way * 0.5, "vz": 0.4, "bounces": 0})
 	_head.visible = false
 

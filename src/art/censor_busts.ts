@@ -51,9 +51,9 @@ export type Who = {
   name: string;
   /** A woman's bones; how old (0 to 1); how heavy the jaw; how full the lips; how strong the brow; how long the nose. */
   her: number; age: number; jaw: number; lips: number; brow: number; nose: number;
-  hair: 'none' | 'crop' | 'curls' | 'knot' | 'long' | 'wreath' | 'swept' | 'mane' | 'plaits';
+  hair: 'none' | 'crop' | 'locks' | 'fringe' | 'knot' | 'long' | 'wreath' | 'swept' | 'mane' | 'plaits';
   beard: 'none' | 'short' | 'long' | 'lip' | 'great';
-  on: 'none' | 'laurel' | 'crown' | 'veil' | 'walls' | 'helm' | 'cowl' | 'band';
+  on: 'none' | 'laurel' | 'crown' | 'veil' | 'walls' | 'helm' | 'band';
   chest: 'toga' | 'bare' | 'mail' | 'herm' | 'gown';
   /** What time has done: the nose, an ear, the chin gone; a whole piece of the head sheared off by a plane (nx, ny, nz, how far out); cracks: each a plane it runs along, and which part of it. */
   lost?: { nose?: number; ear?: number; chin?: number; shear?: [number, number, number, number]; tip?: number };
@@ -64,15 +64,15 @@ export type Who = {
 export const WHO: Who[] = [
   /* 0 */ { name: 'the emperor', her: 0, age: 0.35, jaw: 1.1, lips: 0.9, brow: 1.05, nose: 1, hair: 'crop', beard: 'none', on: 'laurel', chest: 'toga', cracks: [[0.62, 0.2, 0.75, 0.42, 0.18, 0.75]], hold: [0, 0, 0] },
   /* 1 */ { name: 'the thinker', her: 0, age: 1, jaw: 0.95, lips: 0.7, brow: 1.3, nose: 1.1, hair: 'none', beard: 'long', on: 'none', chest: 'bare', lost: { tip: 1 }, cracks: [[0.85, 0.1, -0.5, -0.12, 0.45, 1.1]], hold: [0, 8, 0] },
-  /* 2 */ { name: 'the veiled', her: 1, age: 0, jaw: 0.84, lips: 1.1, brow: 0.5, nose: 0.9, hair: 'knot', beard: 'none', on: 'veil', chest: 'gown', hold: [0, 8, 4] },
+  /* 2 */ { name: 'the veiled', her: 1, age: 0, jaw: 0.84, lips: 1.1, brow: 0.5, nose: 0.9, hair: 'knot', beard: 'none', on: 'veil', chest: 'gown', hold: [10, 0, 0] },
   /* 3 */ { name: 'the king', her: 0, age: 0.5, jaw: 1.08, lips: 0.8, brow: 1.2, nose: 1.05, hair: 'crop', beard: 'short', on: 'crown', chest: 'mail', cracks: [[0.3, 0.1, 0.95, 0.6, 0.5, 1.1]], hold: [0, -2, 0] },
-  /* 4 */ { name: 'the youth', her: 0, age: 0, jaw: 0.98, lips: 1.25, brow: 0.8, nose: 0.95, hair: 'curls', beard: 'none', on: 'none', chest: 'bare', lost: { ear: 1 }, cracks: [[0.95, 0, 0.3, 0.16, 0.0, 0.55]], hold: [0, 10, -8] },
+  /* 4 */ { name: 'the youth', her: 0, age: 0, jaw: 0.98, lips: 1.25, brow: 0.8, nose: 0.95, hair: 'locks', beard: 'none', on: 'none', chest: 'bare', lost: { ear: 1 }, cracks: [[0.95, 0, 0.3, 0.16, 0.0, 0.55]], hold: [0, 10, -8] },
   /* 5 */ { name: 'the lady', her: 1, age: 0.1, jaw: 0.86, lips: 1.15, brow: 0.55, nose: 0.92, hair: 'knot', beard: 'none', on: 'band', chest: 'gown', cracks: [[0.8, 0.3, 0.5, 0.36, 0.1, 0.6]], hold: [0, 0, 6] },
-  /* 6 */ { name: 'the old man', her: 0, age: 1, jaw: 1, lips: 0.6, brow: 1.25, nose: 1, hair: 'none', beard: 'none', on: 'none', chest: 'toga', lost: { nose: 1 }, cracks: [[0.7, 0.1, 0.7, 0.5, 0.55, 1.1], [0.2, 0.1, 0.97, 0.18, 0.0, 0.4]], hold: [0, 4, 0] },
+  /* 6 */ { name: 'the old man', her: 0, age: 1, jaw: 1, lips: 0.6, brow: 1.25, nose: 1, hair: 'fringe', beard: 'none', on: 'none', chest: 'toga', lost: { nose: 1 }, cracks: [[0.7, 0.1, 0.7, 0.5, 0.55, 1.1], [0.2, 0.1, 0.97, 0.18, 0.0, 0.4]], hold: [0, 4, 0] },
   /* 7 */ { name: 'the queen', her: 1, age: 0.3, jaw: 0.9, lips: 1, brow: 0.7, nose: 1, hair: 'plaits', beard: 'none', on: 'walls', chest: 'gown', hold: [0, -3, 0] },
   /* 8 */ { name: 'the soldier', her: 0, age: 0.2, jaw: 1.12, lips: 0.85, brow: 1.1, nose: 1, hair: 'crop', beard: 'none', on: 'helm', chest: 'mail', cracks: [[0.5, 0.1, 0.85, 0.72, 0.55, 1.2]], hold: [0, 0, 0] },
   /* 9 */ { name: 'the matron', her: 1, age: 0.6, jaw: 0.98, lips: 0.85, brow: 0.8, nose: 1.02, hair: 'wreath', beard: 'none', on: 'none', chest: 'gown', lost: { tip: 1 }, hold: [0, 2, 0] },
-  /* 10 */ { name: 'the monk', her: 0, age: 0.7, jaw: 0.96, lips: 0.75, brow: 1.1, nose: 1.05, hair: 'crop', beard: 'short', on: 'cowl', chest: 'herm', hold: [0, 12, 0] },
+  /* 10 */ { name: 'the smith', her: 0, age: 0.7, jaw: 1.1, lips: 0.75, brow: 1.3, nose: 1.1, hair: 'crop', beard: 'short', on: 'none', chest: 'herm', lost: { ear: 1 }, cracks: [[0.55, 0.1, 0.8, 0.46, 0.1, 0.95]], hold: [0, 3, 0] },
   /* 11 */ { name: 'the singer', her: 0, age: 0.3, jaw: 0.95, lips: 1, brow: 0.9, nose: 1, hair: 'long', beard: 'lip', on: 'band', chest: 'bare', lost: { chin: 1 }, hold: [0, -8, 6] },
   /* 12 */ { name: 'the half', her: 1, age: 0, jaw: 0.9, lips: 1.1, brow: 0.6, nose: 0.95, hair: 'knot', beard: 'none', on: 'none', chest: 'herm', lost: { shear: [-0.74, 0.1, 0.66, 0.5] }, hold: [0, 4, 0] },
   /* 13 */ { name: 'the northman', her: 0, age: 0.4, jaw: 1.05, lips: 0.85, brow: 1.2, nose: 1, hair: 'swept', beard: 'lip', on: 'none', chest: 'bare', lost: { ear: -1 }, cracks: [[0.8, 0.2, -0.55, -0.02, 0.35, 0.9]], hold: [0, 0, -5] },
@@ -151,15 +151,7 @@ function skull(w: Who): F3 {
   };
 }
 
-const lumps = (n: number, f: (i: number) => [number, number, number, number]): Float32Array => { const o = new Float32Array(n * 4); for (let i = 0; i < n; i++) o.set(f(i), i * 4); return o; };
-/** Many round locks grown into one mass; each with a turn cut in it, as a drill cuts it. */
-const mass = (L: Float32Array, k: number, groove = 0.012): F3 => (x, y, z) => {
-  let a = 9, b = 9, bi = 0;
-  for (let i = 0; i < L.length; i += 4) { const q = h3(x - L[i], y - L[i + 1], z - L[i + 2]) - L[i + 3]; if (q < a) { b = a; a = q; bi = i; } else if (q < b) b = q; }
-  let d = un(a, b, k);
-  if (groove && d < 0.05) { const u = x - L[bi], v = z - L[bi + 2], w = y - L[bi + 1], r = h3(u, v, w) / L[bi + 3], an = Math.atan2(v, ab(u) > ab(w) ? u : w) / 6.283 + bi * 0.31; d += groove * (0.5 - 0.5 * Math.cos((r * 1.6 - an) * 6.283)); }
-  return d;
-};
+const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** A place on the skull `a` degrees round from the brow (to its left) and `e` up. */
 const onSkull = (a: number, e: number, k = 1): [number, number, number] => { const A = (a * Math.PI) / 180, E = (e * Math.PI) / 180, c = Math.cos(E); return [Math.sin(A) * c * 0.33 * k, -0.06 + Math.cos(A) * c * 0.42 * k, 0.6 + Math.sin(E) * 0.39 * k]; };
 
@@ -180,11 +172,24 @@ function hairOf(w: Who, seed: number): F3 | null {
       for (const o of [0, 1]) { const R = Math.floor(row) - o, e = row - R, m = mx(5, Math.round(6.2832 * Math.sin(mn(1.5, (R + 0.6) * 0.25)) / 0.3)), q = (th / 6.2832) * m + (R & 1) * 0.5 + 0.22 * e * e * (R % 3 === 0 ? -1 : 1), c = q - Math.floor(q) - 0.5, w = 0.5 * (1 - 0.62 * mx(0, e - 0.55) / 0.9); const p = mx(0, 1 - (c / w) ** 2) * st(1.62, 1.25, e) * (0.5 + 0.5 * e); up = mx(up, p * (0.88 + FINE * 0.12 * Math.cos((c / w) * 9.5))); }
       return d + 0.022 - 0.046 * up;
     };
-    case 'curls': {
-      const L = lumps(74, (i) => { const a = i * 137.5, e = 84 - 92 * Math.sqrt(i / 74), [x, y, z] = onSkull(a, e, 1.1); const f = ab(((a % 360) + 360) % 360 - 180); return e < (f > 128 ? 26 : f > 80 ? -22 : -34) ? [0, 0, 9, 0.01] : [x, y, z, 0.083 + 0.026 * h2(i, seed, 1)]; });
-      const m = mass(L, 0.035, 0.02);
-      return (x, y, z) => mn(m(x, y, z), cover(x, y, z, 0.03));
+    case 'locks': {
+      // a youth's: loose waving locks from the crown, each a tongue bent twice and drawn out to a point, that fall over brow, ears and nape. (They were round curls, ball beside ball: over a still
+      // face with shut eyes that is the statue of a faith too)
+      const L: number[][] = [], ends = (a: number): number => { const f = ab((((a + 180) % 360) + 360) % 360 - 180); return f < 50 ? 21 : f < 110 ? mix(21, -16, (f - 50) / 60) : mix(-16, -40, (f - 110) / 70); };
+      [[7, 88, 0.5], [12, 62, 0.62], [17, 38, 1]].forEach(([n, from, to], row) => {
+        for (let k = 0; k < n; k++) {
+          const i = row * 20 + k, a = ((k + 0.5 * (row & 1)) * 360) / n + 16 * (h2(i, seed, 1) - 0.5), s = k & 1 ? 1 : -1, e1 = mix(from, ends(a), to), bend = s * (13 + 9 * h2(i, seed, 2)), out = 1.07 + 0.05 * row * h2(i, seed, 3);
+          const p = onSkull(a, from, 1.0), q = onSkull(a + bend, mix(from, e1, 0.55), out + 0.05), r = onSkull(a + bend * 0.1, e1, out + 0.02), t = onSkull(a - bend * 0.9, e1 - 7, out - 0.02);
+          L.push([...p, ...q, 0.05, 0.075], [...q, ...r, 0.075, 0.052], [...r, ...t, 0.052, 0.014]);
+        }
+      });
+      return (x, y, z) => { let d = cover(x, y, z, 0.012); for (const q of L) d = un(d, limb(x, y, z, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]), 0.01); return d + FINE * 0.006 * Math.sin(Math.atan2(x, y + 0.1) * 40 + z * 22); };
     }
+    case 'fringe': return (x, y, z) => {
+      // bald on top; what is left of it lies short and flat over the ears and round behind
+      const a = ab(x), g = Math.atan2(x, y + 0.1), top = z - (0.66 + 0.06 * st(0.0, -0.4, y) + 0.02 * Math.sin(g * 19)), d = cover(x, y, z, 0.026) + 0.011 * Math.sin(g * 34 + z * 13);
+      return mx(d, top * 0.7, y - 0.12 - 0.12 * (0.6 - z) + 0.02 * Math.sin(z * 30)) - 0.006 * (a > 0.2 ? 1 : 0);
+    };
     case 'knot': return (x, y, z) => {
       // parted over the brow, two waves drawn back over the ears to a knot low behind
       const a = ab(x), wave = 0.02 * Math.sin((z * 1.2 + y * 0.9 - a * 0.4) * 34), roll = mx(0, 1 - ab(z - 0.72 + a * 0.55 + (0.3 - y) * 0.1) / 0.2);
@@ -260,15 +265,35 @@ function beardOf(w: Who, seed: number): F3 | null {
     return un(d, lip(x, y, z), 0.015);
   };
 }
+/** The veiled one's: a crescent of gold that stands up over her brow, before the veil. (A veil alone, over a still face, is a holy woman's; with this she is an emperor's wife.) */
+const diadem: F3 = (x, y, z) => {
+  const an = Math.atan2(x, y + 0.07), c = mx(0, Math.cos(mn(1.5708, ab(an) * 1.12))), r = hy(x / 0.405, (y + 0.07) / 0.465), base = 0.805 - 0.12 * (1 - c), top = base + 0.225 * c ** 0.8;
+  const body = mx(ab(r - 1 + 0.16 * (z - base)) * 0.42 - 0.017, base - z, z - top, 0.12 - c), k = Math.round(an / 0.42), q = an - k * 0.42;
+  // (a rim along its foot; five round stones on it)
+  return mn(body, mx(hy((r - 1.01) * 0.42, z - base - 0.012) - 0.026, 0.1 - c), ab(k) < 3 ? h3(q * 0.42, (r - 1.02) * 0.42, z - base - 0.1 * c) - 0.034 : 9);
+};
 /** What it wears on its head. */
 function gearOf(w: Who, seed: number): F3 | null {
   switch (w.on) {
     case 'none': return null;
     case 'laurel': {
-      // two sprays of broad leaves that meet over the brow, tied behind
-      const L: number[][] = [];
-      for (let i = 0; i < 26; i++) { const s = i & 1 ? 1 : -1, r = Math.floor(i / 2), a = s * (9 + r * 12.5), up = r % 3 === 0 ? 1 : r % 3 === 1 ? -0.4 : 0.35, [x, y, z] = onSkull(a, 27 - r * 1.2, 1.09); const A = ((a - s * 21) * Math.PI) / 180; L.push([x, y, z, Math.sin(A) * 0.42, -0.06 + Math.cos(A) * 0.52, z + 0.055 + 0.085 * up, 0.036]); }
-      return (x, y, z) => { let d = mx(ab(hy(x / 0.375, (y + 0.06) / 0.475) - 1) * 0.37 - 0.018, ab(z - 0.775 + 0.1 * (0.3 - y) * 0.4) - 0.022); for (const q of L) { const l = limb(x, y, z, q[0], q[1], q[2], q[3], q[4], q[5], q[6] * 0.55, q[6] * 0.14); d = mn(d, l - 0.012); } return d; };
+      // TWO SPRAYS OF BROAD BLUNT LEAVES that come forward from the nape and meet over the brow, two and two on their stalk, one up and one down, each laid on the hair: gold. (They were thin and stood
+      // out from a ring; black with ink that was a crown of thorns.)
+      const L: number[][] = [], at = (deg: number, k: number): [number, number] => { const q = (deg * Math.PI) / 180; return [Math.sin(q) * 0.35 * k, -0.065 + Math.cos(q) * 0.45 * k]; };
+      for (const s of [-1, 1]) for (let r = 0; r < 6; r++) for (const up of [1, -1]) {
+        const a = s * (30 + r * 27 + (up > 0 ? 0 : 11)), z = 0.8 - 0.028 * r, [x0, y0] = at(a, 1.0), [x1, y1] = at(a - s * 22, up > 0 ? 1.03 : 1.07);
+        L.push([x0, y0, z + 0.01 * up, x1, y1, z + (up > 0 ? 0.15 : -0.1), 0.047]);
+      }
+      return (x, y, z) => {
+        let d = mx(ab(hy(x / 0.352, (y + 0.065) / 0.452) - 1) * 0.36 - 0.016, ab(z - 0.8 + 0.18 * (0.4 - y) * 0.38) - 0.016, y - 0.36);
+        for (const q of L) {
+          // (a leaf: a flat lens along its rib, broadest in its middle; the rib a groove)
+          const ux = q[3] - q[0], uy = q[4] - q[1], uz = q[5] - q[2], ll = ux * ux + uy * uy + uz * uz, t = cl(((x - q[0]) * ux + (y - q[1]) * uy + (z - q[2]) * uz) / ll), cx = q[0] + ux * t, cy = q[1] + uy * t, cz = q[2] + uz * t;
+          const r = hy(cx, cy + 0.065) || 1, nx = cx / r, ny = (cy + 0.065) / r, out = (x - cx) * nx + (y - cy) * ny, w = q[6] * (0.2 + 0.8 * sq(mx(0, 1 - ((t - 0.55) / 0.6) ** 2))), s = h3(x - cx - out * nx, y - cy - out * ny, z - cz);
+          d = mn(d, mx(s - w, ab(out - 0.018 + 3.2 * s * s - 0.5 * mn(0.014, s)) - 0.014));
+        }
+        return d;
+      };
     }
     case 'band': return (x, y, z) => mx(ab(hy(x / 0.372, (y + 0.07) / 0.468) - 1) * 0.37 - 0.022, ab(z - 0.79 + (0.35 - y) * 0.06) - 0.035) - (ab(x) < 0.05 && y > 0.3 ? 0.012 : 0);
     case 'crown': return (x, y, z) => {
@@ -297,20 +322,9 @@ function gearOf(w: Who, seed: number): F3 | null {
         d = mx(d, y > edge ? (z > 0.02 ? 0.03 - arch : 0.05 - mx(0, a - 0.24) * 0.6) : -9, -0.42 - z);
         // (its turned edge)
         d = mn(d, mx(ab(arch - 0.045) - 0.022, ab(o + 0.005) - 0.034, edge - 0.03 - y, 0.0 - z));
-        return d * 0.75;
+        return mn(d * 0.75, diadem(x, y, z) * 0.8);
       };
     }
-    case 'cowl': return (x, y, z) => {
-      // wool, thick, drawn up over the crown and lying in rolls round the throat; its top lies on the head: no point
-      const a = ab(x), fold = 0.014 * Math.sin((z * 1.6 + a * 1.2 - y) * 17);
-      let o = z > 0.6 ? egg(a, y + 0.1, z - 0.6, 0.405, 0.5, 0.42) : (hy(a / (0.405 + 0.05 * st(0.5, 0, z)), (y + 0.1) / 0.5) - 1) * 0.42;
-      let d = mx(o + fold, -(o + 0.06));
-      const mouth = hy(a / 0.33, (z - 0.46) / 0.455);
-      d = mx(d, y > 0.06 ? (1 - mouth) * 0.3 : -9, 0.04 - z);
-      d = un(d, mx(ab(mouth - 1.07) * 0.3 - 0.036, ab(o + 0.0) - 0.046, 0.05 - y), 0.02);
-      for (let i = 0; i < 2; i++) { const rr = 0.36 + 0.07 * i, zz = -0.02 - 0.12 * i; d = un(d, hy(hy(a, (y + 0.03) * 0.95) - rr, z - zz + 0.1 * (y - 0.1)) - 0.075 + 0.012 * Math.sin(Math.atan2(x, y) * 9 + i * 2), 0.04); }
-      return d * 0.8;
-    };
     case 'helm': return (x, y, z) => {
       // pushed back off the face: a bowl, its brow edge turned up, a low thick crest along it from the brow to the nape, cheek plates hanging open
       const a = ab(x), o = egg(a, y + 0.1, z - 0.66, 0.385, 0.49, 0.42), line = z - (0.74 - 0.42 * st(0.2, -0.2, y));
@@ -376,21 +390,25 @@ export type Bust = { w: Who; f: F3; tell: (x: number, y: number, z: number) => v
 const NECK = -0.17;
 /** (the eye is above them: they hold their faces up to it, all of them, by so many degrees) */
 const LOOK_UP = 13;
-export function sculpt(i: number, chest: boolean, gone = false, piece = -1): Bust {
-  const w = WHO[i], S = skull(w), H = hairOf(w, i * 7 + 3), B = beardOf(w, i * 7 + 5), G = gearOf(w, i * 7 + 1), C = chestOf(w, i * 7 + 9), lost = w.lost ?? {}, [ht, hb, hl] = (w.hold ?? [0, 0, 0]).map((v, n) => ((v - (n === 1 ? LOOK_UP : 0)) * Math.PI) / 180);
+/** WHOSE CROWN COMES OFF BY ITSELF when the head goes (the king's, the queen's of the city walls), and that crown alone. */
+export const CROWNS = [3, 7];
+export const crownOf = (i: number): { f: F3; tell: () => void } => ({ f: gearOf(WHO[i], i * 7 + 1)!, tell: () => { OUT.m = GEAR; OUT.v = 0; OUT.eye = 0; } });
+/** `bare`: without what it wears on its head. */
+export function sculpt(i: number, chest: boolean, gone = false, piece = -1, bare = false): Bust {
+  const w = WHO[i], S = skull(w), H = hairOf(w, i * 7 + 3), B = beardOf(w, i * 7 + 5), G = bare ? null : gearOf(w, i * 7 + 1), C = chestOf(w, i * 7 + 9), lost = w.lost ?? {}, [ht, hb, hl] = (w.hold ?? [0, 0, 0]).map((v, n) => ((v - (n === 1 ? LOOK_UP : 0)) * Math.PI) / 180);
   const ct = Math.cos(ht), sT = Math.sin(ht), cb = Math.cos(hb), sb = Math.sin(hb), cL = Math.cos(hl), sl = Math.sin(hl);
   // (the head turned, bowed and tilted on its neck: about a place in the throat)
   const own = (x: number, y: number, z: number): [number, number, number] => { let u = x, v = y + 0.09, k = z - 0.02; [u, v] = [u * ct + v * sT, -u * sT + v * ct]; [v, k] = [v * cb - k * sb, v * sb + k * cb]; [u, k] = [u * cL - k * sl, u * sl + k * cL]; return [u, v - 0.09, k + 0.02]; };
-  const shear = lost.shear, veiled = w.on === 'veil' || w.on === 'cowl';
+  const shear = lost.shear, veiled = w.on === 'veil';
   const crackAt = (x: number, y: number, z: number): number => {
     let q = 9;
     for (const [nx, ny, nz, off, z0, z1] of w.cracks ?? []) { if (z < z0 || z > z1) continue; const s = nx * x + ny * y + nz * z - off + 0.05 * (noise(x * 7 + z * 5, y * 7, i + 31) - 0.5) + 0.03 * (noise(z * 19 + x * 11, y * 13, i + 37) - 0.5); q = mn(q, ab(s)); }
     return q;
   };
-  // IT BREAKS IN THREE: the face off the skull, and the skull once more, over the ears; no straight cut. Above 0: inside piece `n` (0 the face, 1 the crown of the head, 2 the nape and the neck).
+  // IT BREAKS IN TWO, large: the face off the skull, no straight cut. Above 0: inside piece `n` (0 the face, 1 all that was behind it). (It broke in three: a group that burst was a heap of crumbs.)
   const inPiece = (n: number, x: number, y: number, z: number): number => {
-    const a = y - 0.05 - 0.2 * x + 0.13 * (noise(x * 4.3 + 2, z * 4.1, i + 71) - 0.5) + 0.05 * (noise(x * 13, z * 13, i + 72) - 0.5), b = z - 0.5 - 0.3 * x + 0.13 * (noise(x * 4.7, y * 4.3 + 5, i + 73) - 0.5) + 0.05 * (noise(x * 14, y * 14, i + 74) - 0.5);
-    return n === 0 ? a : n === 1 ? mn(-a, b) : mn(-a, -b);
+    const a = y - 0.05 - 0.2 * x + 0.13 * (noise(x * 4.3 + 2, z * 4.1, i + 71) - 0.5) + 0.05 * (noise(x * 13, z * 13, i + 72) - 0.5);
+    return n === 0 ? a : -a;
   };
   const face: F3 = (x, y, z) => { let d = S(x, y, z); if (H) d = mn(d, H(x, y, z)); if (B) d = un(d, B(x, y, z), 0.012); if (G) d = mn(d, G(x, y, z)); return d; };
   const chip = (x: number, y: number, z: number): number => 0.055 * mx(0, noise(x * 5.3 + i, y * 5.3 + z * 4.1, i + 11) - 0.8);
@@ -421,15 +439,15 @@ export function sculpt(i: number, chest: boolean, gone = false, piece = -1): Bus
     const [u, v, k] = own(x, y, z);
     OUT.v = 0; OUT.eye = 0;
     const s = S(u, v, k), h = H ? H(u, v, k) : 9, b = B ? B(u, v, k) : 9, g = G ? G(u, v, k) : 9, c = chest ? C(x, y, z) : 9, m = mn(s, h, b, g, c);
-    OUT.m = m === c ? (w.chest === 'bare' || w.chest === 'herm' ? SKIN : CLOTH) : m === g ? (veiled ? CLOTH : GEAR) : m === h || m === b ? HAIR : SKIN;
+    OUT.m = m === c ? (w.chest === 'bare' || w.chest === 'herm' ? SKIN : CLOTH) : m === g ? (veiled && diadem(u, v, k) > 0.012 ? CLOTH : GEAR) : m === h || m === b ? HAIR : SKIN;
     // (the gold leaf: most of it has gone where hands and rain came to it; on a helm there was only ever a band of it along the edge)
     if (OUT.m === GEAR) {
       if (w.on === 'helm') { if (ab(k - (0.74 - 0.42 * st(0.2, -0.2, v))) > 0.034) OUT.m = CLOTH; }
-      if (OUT.m === GEAR && noise(u * 6.5 + i, v * 6.5 + k * 5, i + 91) > 0.56) OUT.m = CLOTH;
+      if (OUT.m === GEAR && noise(u * 6.5 + i, v * 6.5 + k * 5, i + 91) > (w.on === 'laurel' ? 0.86 : 0.56)) OUT.m = CLOTH;
     }
     if (!chest && z < NECK - 0.1 * y + 0.075 && z < 0.05) { OUT.m = ROUGH; }
     if (shear && k > 0.1 && shear[0] * u + shear[1] * v + shear[2] * k - shear[3] > -0.055) OUT.m = ROUGH;
-    if (gone && z > -0.2 && z + 0.13 - 0.16 * x + 0.1 * y > -0.075) OUT.m = ROUGH;
+    if (gone && z > -0.2 && z + 0.13 - 0.16 * x + 0.1 * y > -0.075) { OUT.m = ROUGH; OUT.eye = 255; } // (told by itself: this break is clean, whatever ink has run over the rest)
     if (piece >= 0 && inPiece(piece, u, v, k) < 0.03) { OUT.m = ROUGH; return; }
     if (crackAt(u, v, k) < 0.013) OUT.v = -2.6;
     // the lids: shut: a dark line bowed down, a lash's breadth, and the crease over the lid
@@ -495,6 +513,8 @@ const LL = ((): [number, number, number] => { const a = -0.76, b = 0.27, c = 0.6
 const HALF = h3(LL[0] + EX, LL[1] + EY, LL[2] + EZ);
 /** Nine tones a stuff; a dot's number is 1 + 9 x its row + its tone. */
 export const ROW = { marble: 0, gilt: 1, stone: 2, ink: 3 };
+/** (how light each tone of each is by day, 0 to 255: tools/censor_busts_bake.ts DAY) */
+const LUM = [[27, 51, 84, 117, 152, 187, 216, 235, 252], [22, 41, 61, 88, 118, 153, 195, 228, 247], [18, 30, 43, 58, 73, 92, 117, 148, 188], [11, 18, 29, 44, 71, 116, 164, 198, 240]];
 /** (what a tone becomes under ink: black, its light where the light was strongest) */
 export const INKED = [0, 0, 1, 1, 2, 3, 4, 5, 7];
 export type Part = { f: F3; /** its own frame: how it is turned (rows: x, y, z of the solid in the hall), how large, where its 0 is (tiles). */ R: M3; k: number; at: [number, number, number]; r: number; c: [number, number, number]; tell?: (x: number, y: number, z: number) => void; row: number; /** when the ink comes to it: from, to (its own z, high to low), 0 to 1 */ run?: [number, number, number, number]; seed?: number; ghost?: boolean };
@@ -643,7 +663,18 @@ export function paint(parts: Part[], dens: number, opt: { sub?: number; inked?: 
     const w = whose[k], p = P[w >> 3], m = w & 7;
     n[k] = 1 + 9 * (m === GEAR ? ROW.gilt : p.row) + tone[k];
   } else { run[k] = 0; eye[k] = 0; }
-  if (opt.inked) for (let k = 0; k < N; k++) if (n[k] && run[k] && run[k] <= opt.inked * 255) n[k] = 1 + 9 * ROW.ink + INKED[tone[k]];
+  // (ink runs off gold: it is darker for it, and gold)
+  if (opt.inked) for (let k = 0; k < N; k++) if (n[k] && run[k] && run[k] <= opt.inked * 255) n[k] = n[k] >= 1 + 9 * ROW.gilt && n[k] < 1 + 9 * (ROW.gilt + 1) ? 1 + 9 * ROW.gilt + mx(0, tone[k] - 1) : 1 + 9 * ROW.ink + INKED[tone[k]];
+  // (NO BLACK LINES IN IT: where a black dot lies in a line one or two dots wide between what is clearly lighter to both sides, it is that part's own deep tone instead)
+  if (dens <= 1.5) {
+    const was = n.slice(), lum = (v: number): number => LUM[(v - 1) / 9 | 0][(v - 1) % 9];
+    for (let j = 2; j < H - 2; j++) for (let i = 2; i < W - 2; i++) {
+      const k = j * W + i;
+      if (!was[k] || lum(was[k]) >= 34) continue;
+      const m = lum(was[k]) + 38, least = [1, 1, 2, 3][((was[k] - 1) / 9) | 0];
+      for (const d of [1, W, W + 1, W - 1]) for (const [e, f] of [[1, 1], [1, 2], [2, 1]]) if (was[k - d * e] && was[k + d * f] && lum(was[k - d * e]) > m && lum(was[k + d * f]) > m) n[k] = was[k] - ((was[k] - 1) % 9) + least;
+    }
+  }
   void up;
   return { w: W, h: H, ax, ay, n, run, eye };
 }

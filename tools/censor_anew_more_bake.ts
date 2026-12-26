@@ -23,6 +23,8 @@ if (arg('worker')) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, b = Buffer.alloc(w * h * 4);
     for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((y0 + y) * W + x0) * 4, w * 4).copy(b, y * w * 4);
+    // (ink that is in the air is told by an alpha of 254: it is laid 128 numbers further on in his list, the same colours, and the game draws no edge of light round it: censor_anew_hall.gd LIT)
+    if (p.thrown) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p.thrown[(y0 + y) * W + x0 + x]) b[(y * w + x) * 4 + 3] = 254;
     const br = brushAt(fr.p), y3 = ((fr.p.turn ?? 0) * Math.PI) / 180, q = [0, 1, 2].map((k) => (br.base[k] + br.tip[k]) / 2), tp = p.at([q[0] * Math.cos(y3) - q[1] * Math.sin(y3), q[0] * Math.sin(y3) + q[1] * Math.cos(y3), q[2]]);
     metas.push({ list, side, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, tip: [Math.round(tp[0] - p.ax), Math.round(tp[1] - p.ay)] });
     bufs.push(b);
@@ -50,7 +52,7 @@ for (let i = 1; i < 256; i++) {
 }
 const near = new Map<number, number>(), dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
 let far = 0;
-const place = (c: number): number => { let v = near.get(c); if (v === undefined) { v = 0; let q = 1e12; INK.forEach((k, i) => { const e = dist(c, k); if (e < q) (q = e), (v = i); }); far = Math.max(far, q); near.set(c, v!); } return v!; };
+const place = (c: number): number => { if (c >>> 24 === 254) return place(c | 0xff000000) + 128; let v = near.get(c); if (v === undefined) { v = 0; let q = 1e12; INK.forEach((k, i) => { const e = dist(c, k); if (e < q) (q = e), (v = i); }); far = Math.max(far, q); near.set(c, v!); } return v!; };
 // --- what there is, without what this tool laid before
 const J = JSON.parse(readFileSync(path.join(DIR, `${NAME}.json`), 'utf8')) as { sheets: string[]; frames: number[][]; parts: unknown[]; lens: number[][]; at: number[]; groups: Record<string, number[]> };
 const LI = JSON.parse(readFileSync(path.join(DIR, `${NAME}_lists.json`), 'utf8')) as Record<string, { sides: number; lists: { name: string; fps: number }[] }>, B = JSON.parse(readFileSync(path.join(DIR, `${NAME}_brush.json`), 'utf8')) as Record<string, number[][]>;

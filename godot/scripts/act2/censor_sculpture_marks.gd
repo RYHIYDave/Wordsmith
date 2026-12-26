@@ -128,7 +128,7 @@ static func draw(P, p: Dictionary) -> void:
 				# (and whole at six tenths of its time: the rest of it it stands there and burns)
 				var u := clampf(1.0 + t / float(p["told"]), 0.0, 1.0)
 				var k: float = (u / 0.6 * 0.72 if u < 0.6 else 0.72 + (u - 0.6) * 0.7) if p["a1"] == "sculp:ride" else (u / 0.6 * 0.5 if u < 0.6 else 0.5 + (u - 0.6) * 0.1125)
-				Marks._wells_up(P, p, o, f, p["a"], p["w"], k)
+				Marks._wells_up(P, _thin(p), o, f, p["a"], p["w"], k)
 			elif p["a1"] == "sculp:lane":
 				# (told still, before the head that comes; its head done, the rest soaks in)
 				if p.has("over"):
@@ -161,12 +161,21 @@ static func draw(P, p: Dictionary) -> void:
 					pool(P, q, (0.34 - 0.055 * i) * k * (0.8 + 0.4 * _h(i, int(p["no"]) % 97)), int(p["no"]) % 97 + i * 7 + int(sd * 3.0), a, i == 0)
 
 
+## A head's lane is told by a string of beads, thinner than what will roll there: four of them as wide as the heads were one black field before it began.
+static func _thin(p: Dictionary) -> Dictionary:
+	if p["a1"] != "sculp:lane":
+		return p
+	if not p.has("thin"):
+		p["thin"] = {"a": p["a"], "w": 0.2, "no": p["no"], "word": p["word"]}
+	return p["thin"]
+
+
 ## The beads of a head's lane that it has not come to yet.
 static func _beads_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float, k := 1.0) -> void:
 	if k <= 0.0:
 		return
 	var side := Vector2(f.y, -f.x)
-	for d in Marks._drops(p, 0.545):
+	for d in Marks._drops(_thin(p), 0.545):
 		if float(d[0]) < from:
 			continue
 		var q := New._at(o + f * float(d[0]) + side * float(d[1])).round()
@@ -186,6 +195,17 @@ static func _told_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) ->
 	for b in Marks._sheet(p):
 		if float(b[1]) > from:
 			Marks._slab(T, o, f, side, maxf(from, float(b[0])), b[1], b[2], b[3], New.DEEP)
+	# (wet: dull lights along its hairs, long and short, a few of them bright; it was one dead black road)
+	var a1: float = float(p["a"]) + 0.2
+	var wide: float = float(p["w"]) + A1.HERO_R * 0.5
+	var s := int(p["no"]) % 211
+	for i in int(a1 * 3.4):
+		var u := lerpf(-0.3, a1 - 0.7, _h(i, s + 31))
+		var on := 0.16 + 0.8 * pow(_h(i, s + 33), 2.0)
+		if u + on < from:
+			continue
+		var v := (_h(i, s + 32) * 1.8 - 0.9) * wide
+		Marks._slab(T, o, f, side, maxf(from, u), u + on, v, v + 0.03 + 0.02 * _h(i, s + 34), Marks.SKIN if i % 3 > 0 else (Color("#40587a") if i % 9 > 0 else New.LIT))
 	if not T[0].is_empty():
 		RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), T[0], T[1])
 
@@ -254,6 +274,20 @@ static func _wide(L: Dictionary, s: float, i: int) -> Vector2:
 	var no: int = int(L["no"])
 	var on: float = s - float(L["from"])
 	var out := [0.0, 0.0]
+	if L.get("big", false):
+		# (A HEAD HE HAS SWEPT UP, heavy: it strikes, and strikes, and rolls: a black splash each time, broad where it struck and drawn out the way it went, and from one to the next a thin wet track)
+		for sd in 2:
+			var h: float = float(L["w"]) * (0.45 + 0.7 * _n(s * 1.9, no + sd * 31))
+			for c in L["came"].size():
+				var r: float = L["came"][c][1]
+				var x: float = s - float(L["came"][c][0]) + r * 0.42
+				if x > 0.0:
+					h = maxf(h, r * (0.5 + 0.42 * _n(s * 3.7, no + sd * 57 + c * 11)) * sqrt(minf(1.0, x / (r * 0.5))) * (1.0 if x < r * 0.75 else exp(-(x - r * 0.75) / (r * 0.62))))
+			h += 0.05 * (_h(i, no + sd * 13 + 5) - 0.5)
+			var thin := clampf((on - 3.4) / 6.0, 0.0, 1.0)
+			var torn := smoothstep(0.6 * thin - 0.02, 0.6 * thin + 0.12, _n(s * 2.7, no + 99 + sd * 17)) if thin > 0.0 else 1.0
+			out[sd] = maxf(0.0, h) * sqrt(clampf(on / 0.2, 0.0, 1.0)) * (1.0 - 0.5 * thin) * lerpf(0.12, 1.0, torn)
+		return Vector2(out[0], out[1])
 	for sd in 2:
 		var h: float = float(L["w"]) * (0.5 + 0.62 * _n(s * 1.7, no + sd * 31))
 		for c in L["came"].size():
@@ -274,7 +308,7 @@ static func _wide(L: Dictionary, s: float, i: int) -> Vector2:
 static func _sway(L: Dictionary, s: float) -> float:
 	var on: float = maxf(0.0, s - float(L["from"]))
 	var no: float = float(int(L["no"]) % 61)
-	return minf(1.0, on / 1.2) * (0.085 * sin(on * 1.9 + no) + 0.05 * sin(on * 4.3 + no * 1.7))
+	return minf(1.0, on / 1.2) * (0.085 * sin(on * 1.9 + no) + 0.05 * sin(on * 4.3 + no * 1.7)) * (1.5 if L.get("big", false) else 1.0)
 
 
 static func _n(x: float, j: int) -> float:
