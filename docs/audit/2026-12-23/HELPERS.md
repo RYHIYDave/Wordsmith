@@ -691,3 +691,45 @@ THE TOOL FOR STONES: godot/scripts/room_signs.gd (branch art/ranged-runs, feaf53
 ## 45. WHERE THE BOSSES LIVE NOW (25 December)
 
 One level has one boss, no miniboss beside him and no quest. The Stoker is the boss of the black iron prison; the Chained One gets a shore of wrecked ships; the Troll Chieftain the trolls' old city in the jungle; the Mist Wolf a frozen lake; the Turnkey rests. The way into every level is the portal, a wheel of rune stones in the town (branch art/portal, 27e7df130, docs/audit/2026-12-25/portal/): it has the owner's yes, and it is the measure for every THING that is painted from now on, as the Stoker is for the bosses: somebody really built it, out of real pieces, each with its own wear, and there is a joke in it.
+
+## 46. HEROES ARE ONE FAMILY BY THE BRUSH (the owner, 25 December; where an older section says otherwise, this one counts)
+
+"She doesn't really match the art style of the rest of the game.  And the skeletons aren't really up to par" (the Necromancer, sent back four times). "The spellslinger also sticks out in the line up of heroes.  His art style is closer to the old than the new" (the Gunslinger, whose design he had loved). The Cannoneer, the Gladiator, the Cleric and the Assassin are the measure; the Gunslinger painted again (dc7f5e0db) and the new Necromancer (1e26d590c) have his yes since.
+
+1. THE BRUSH, NOT THE BUILD. A hero may be tall or squat, thin or broad; what must be alike is how he is painted: large calm planes, each stuff in three to five clear tones a good step apart, a dark line only where one form lies over another. No specks, no stripes, no thin strokes, no filigree, no netting, no smooth ramp of nine tones.
+2. IT CAN BE COUNTED. `docs/audit/2026-12-25/tools/patches.py` (branch claude/happy-shannon-jfjx0w), on 1:1 cut-outs:
+
+   | standing, front / back | dots of one colour together | in patches of 12 and more | neighbours of another colour |
+   |---|---|---|---|
+   | Cannoneer | 6.2 / 6.5 | 63 / 62 % | 38 / 38 % |
+   | Gladiator | 4.7 / 4.4 | 50 / 51 % | 45 / 47 % |
+   | Cleric | 5.1 / 6.7 | 51 / 62 % | 43 / 34 % |
+   | Assassin | 6.3 / 6.5 | 65 / 62 % | 38 / 34 % |
+
+   Aim: 5 and more together, at most 45 % of another colour, in EVERY move, not only standing. A number proves nothing by itself: a grey sack has the best one. It only tells on specks.
+3. LOOK AT HIM BESIDE THREE OTHERS, five times enlarged and at one time, before anybody else sees him, from the front AND from behind.
+4. "UPDATED" MEANS A NEW DRAWING, never new colours on the old one. Three rounds of colours on the old Necromancer were three rounds lost. Whoever has seen a drawing that was turned down draws it again: do not open it.
+5. The bosses add one thing: the hard light. Almost white planes against near black, colour in the shade.
+6. What stands beside a hero is held to the same measure: helpers, dead, turrets, golems, the weapon, the fire.
+
+## 47. THE THREE-WORD TEST, AND WHAT ELSE THE NIGHT OF 25 DECEMBER TAUGHT ABOUT FIGHTS (where an older section says otherwise, this one counts)
+
+Two fights that had passed every check came back within an hour. The pair: "Honestly, I have no idea what’s going on that entire fight.  The sheer over the screen is really bad." The wolf: "The wall of fog with the three wolves are bad.  The ice reflection doesn’t work at the end.  He spends 75% of the fight on his back and the paws upside down look off". And of both: "Most of the wind and fog isn't great either". So, before beauty:
+
+1. THE THREE-WORD TEST. One picture every two seconds, at the phone's size, no sound, shown to somebody who knows nothing. Can he say of each in three words what happens? "He smashes." "She dives." "He's got me." No tale, no physics to work out, no trick one has to be told. A move that needs a sentence goes.
+2. NOTHING IS EVER LAID OVER THE WHOLE PICTURE: no sheet, no veil, no squall, no wall of fog, no tint. Mist lies low, never over the hero's chest, on a third of the picture at most. When a hall goes dark for a moment, the boss and the hero stay lit.
+3. THE BOSS IS SEEN, whole and on his feet, at least 80 of 100 of the time. Hidden, away or lying: count it, write it in the report. Lying helpless at most 8 to 10 of 100; all openings together at most 25 to 30. Never the same opening twice running.
+4. AN ANIMAL FALLS ON ITS SIDE, never on its back with its paws up. No faint copies of the boss, no mirror pictures of him, no three of him.
+5. FOG, WIND, SAND, DUST, SMOKE HAVE FORM like everything else: torn banks with a crisp, stepped, moonlit rim, three clear tones, gaps one can look through; they come from somewhere and go somewhere. Not a smooth white smear, not foam, popcorn, cauliflower, not a quilt of rings.
+6. A STROKE THAT MEETS A STANDING THING HITS IT: "some of the swipes just flow right over the busts lol they aren’t there". It breaks it, bends round it, stops at it, or stays short of it.
+7. A WEAPON NEVER LEAVES THE HAND BY A TRICK: "I don’t like how he drops and picks up his horn". It never falls and pops up in the other hand, never vanishes from the ground. Thrown and caught, one sees it fly and sees the hand close. Best of all, he keeps hold of it.
+8. WHOEVER IS CALLED UP BESIDE A THING MUST BE ABLE TO WALK AWAY FROM IT: "Weird patient guy in the background is stuck on the bed the whole time". Every foe that is set down gets a free tile and a free way.
+9. A MELD IS SEEN BEING MADE: "a little more to show the melds coming together in his attack". What passed: two signs, two hands, three blows, each blow changes the thing, and the third is the word they both shout (art/final-boss-far 3199d3db4).
+10. A TRAIL IS MADE OF WHAT THE THING IS: tongues of flame, needles of ice, sparks, drops, straw. Two smooth coloured bands are a rainbow.
+11. A SIGN THAT GROWS stands whole at 60 of 100 of the warning.
+12. A FILM SHOWS THE TRUE FIGHT: the hero's and the boss's real life, about a minute; never led by hand unless the report says so.
+13. NOTHING READS AS LETTERS OR NUMBERS by accident; an upright post with a beam across is a cross; small glints with four points are crosses.
+14. What lies broken is broken out of its own stuff, never a black hole; no flat black crack lines (a spider), no flat red blood discs (pills), no furrows in rows (a ploughed field).
+15. NO MODERN HARDWARE: no missiles, tubes, bulbs, screws with slots.
+
+GOOD SIGNS, as examples of section 44: grass that goes over like a wave; flags that leap ahead of him, flags that bow aside; gold in wet ink; rain that stands still; a crown's own shade that sinks; boards that bend up; window light that swings across; joints that pop like stitches.
