@@ -620,9 +620,12 @@ func _sweep(m, t0: float, t: float, dt: float, hero) -> void:
 		if t < w - 0.12:
 			_turn(m, hero)
 		# (heard before it is seen)
-		if _at(t0, t, w - 0.55):
+		if _at(t0, t, w - 0.55) and not ashore:
 			_sound(m, "cf_sweep")
 		return
+	if ashore and _at(t0, t, w):
+		# (on the sand its height comes 0.58 s into it: there the furrow passes the hero, SWEEP lead)
+		_sound(m, "cf_sweep")
 	if not act["seen"]:
 		act["seen"] = true
 		# (from the far side of him, so that it is seen coming)
@@ -1108,6 +1111,7 @@ const OWN := {
 const ON_SHORE := {
 	"cf_taut": ["moor_chain_taut", -3.0, 1.0], "cf_yank": ["moor_chain_taut", 0.0, 1.0], "cf_tear": ["moor_anchor_out", 0.0, 1.0], "cf_slam": ["moor_anchor_land", 0.0, 1.0], "cf_tow": ["moor_anchor_whirl", 0.0, 1.0],
 	"cf_chip": ["moor_mast_chip", 0.0, 1.0], "cf_column": ["moor_mast_fall", 0.0, 1.0], "cf_fire_out": ["moor_fires_out", 0.0, 1.0],
+	"cf_sweep": ["moor_furrow", 0.0, 1.0], "cf_thud": ["moor_thud", 0.0, 1.0],
 }
 
 

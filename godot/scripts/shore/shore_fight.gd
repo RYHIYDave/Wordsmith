@@ -636,6 +636,10 @@ func _laden(neck: Vector3, dt: float) -> void:
 	var low := _stone.z < REST + 3.0
 	var went := Vector2(_stone.x - was.x, _stone.y - was.y)
 	var to_him := Vector3(by.x - _stone.x, by.y - _stone.y, (by.z - _stone.z) / UP)
+	if id == "slam" and float(act["t"]) > 0.84:
+		# (it comes down crown outward, its ring to him, just as its shade said: chained_signs.gd _falls; his fists may lie farther out than its middle)
+		var back_ := (me - (act["at"] as Vector2)).normalized()
+		to_him = Vector3(back_.x, back_.y, to_him.normalized().z * clampf((0.98 - float(act["t"])) / 0.14, 0.0, 1.0))
 	if tight > 0.5 or not low:
 		var u := to_him.normalized()
 		if low:

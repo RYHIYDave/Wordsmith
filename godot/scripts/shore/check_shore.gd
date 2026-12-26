@@ -6,6 +6,11 @@ extends "res://scripts/check_chained_fight.gd"
 
 
 func _shots() -> void:
+	if M._arg("what") == "anchor":
+		h.unhurt = true
+		await _ready_him()
+		await _anchor_sign()
+		return
 	if M._arg("what") == "mobs":
 		h.unhurt = true
 		await _ready_him()
@@ -462,3 +467,84 @@ func _strip() -> void:
 	for d in M.loot._drops:
 		if is_instance_valid(d["node"]):
 			d["node"].visible = false
+
+
+## THE SIGN OF THE ANCHOR'S FALL, MEASURED (`--what=anchor`): he throws it from four sides, near and far; at six tenths of the warning and just before the blow the game is held, and the floor taken with the sign
+## and without: how much of what the blow strikes (chained_fight.gd slammed) lies under the sign; how much of the sign lies where nothing strikes. Then where the anchor lies against its shade. Pictures: anchor_<n>_<when>.png
+func _anchor_sign() -> void:
+	var B = boss.h2
+	var p0: Vector2 = B.post
+	if M._touch != null:
+		M._touch.set_process(false)
+	_bare()
+	var n := 0
+	for q in [[Vector2(-1.5, 0.5), Vector2(3.0, 2.5)], [Vector2(3.5, 1.0), Vector2(-3.4, 1.4)], [Vector2(-2.0, -3.4), Vector2(3.6, -2.6)], [Vector2(2.6, 4.6), Vector2(0.4, -2.6)]]:
+		B.act = null
+		boss.state = "chase"
+		B.fell = 0.0
+		_free(2)
+		B.form = 2
+		B.stone = 2
+		boss.life = boss.max_life * 0.3
+		boss.world = p0 + q[0]
+		h.world = p0 + q[1]
+		h._place()
+		boss.face = (h.world - boss.world).normalized()
+		await _hush(0.5)
+		B._start(boss, "slam", h)
+		for when: float in [0.3, 0.6, 0.95]:
+			while float(B.act["t"]) < when * float(B.SLAM["hit"]):
+				await M.get_tree().process_frame
+			await _snap("anchor_%d_%d" % [n, int(when * 100.0)])
+			if when < 0.5:
+				continue
+			M.get_tree().paused = true
+			var pics: Array = []
+			var signs = B.fx.get_parent().find_children("*", "Node2D", true, false).filter(func(x): return x.get_script() != null and "signs" in str(x.get_script().resource_path))
+			# (a third with the floor there all of one colour: what is not of it is hidden by something that stands, and is not counted)
+			var plain := ShaderMaterial.new()
+			var sh := Shader.new()
+			sh.code = "shader_type canvas_item; render_mode unshaded; void fragment() { COLOR = vec4(1.0, 0.0, 1.0, 1.0); }"
+			plain.shader = sh
+			for on in [1, 0, 2]:
+				h.visible = false
+				boss.visible = false
+				for x in signs:
+					x._anchor.visible = on > 0
+					if on == 2:
+						x.set_meta("own", x._anchor.top.material)
+						x._anchor.top.material = plain
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				pics.append(M.get_viewport().get_texture().get_image())
+			h.visible = true
+			boss.visible = true
+			for x in signs:
+				x._anchor.visible = true
+				x._anchor.top.material = x.get_meta("own")
+			var to: Transform2D = B.fx.get_viewport_transform().affine_inverse()
+			var struck := 0
+			var told := 0
+			var beyond := 0
+			for y in range(0, pics[0].get_height(), 2):
+				for x in range(0, pics[0].get_width(), 2):
+					var w := Iso.to_world(to * Vector2(x, y))
+					var now: bool = pics[0].get_pixel(x, y) != pics[1].get_pixel(x, y)
+					var bare: Color = pics[2].get_pixel(x, y)
+					if B.slammed(boss, w, 0.0) and M.map.open_at(floori(w.x), floori(w.y)) and bare.r > 0.9 and bare.g < 0.1 and bare.b > 0.9:
+						struck += 1
+						told += 1 if now else 0
+					elif now:
+						beyond += 1
+			print("ANCHOR %d at %d of 100: %.1f of 100 of what is struck lies under the sign; the sign is %.2f of it larger; %.1f tiles off" % [n, int(when * 100.0), 100.0 * told / maxf(1.0, struck), float(beyond) / maxf(1.0, struck), boss.world.distance_to(B.act["at"])])
+			M.get_tree().paused = false
+		while B.act != null and float(B.act["t"]) < 1.3:
+			if float(B.act["t"]) > 1.1 and B.act.has("lay"):
+				var on2: Vector2 = B.act["at"]
+				var flat := Vector2(B.fx._stone_u.x, B.fx._stone_u.y).normalized()
+				print("ANCHOR %d lies %.2f tiles from its shade's middle, turned %.1f degrees from it" % [n, Vector2(B.fx._stone.x, B.fx._stone.y).distance_to(on2), rad_to_deg(absf(flat.angle_to(boss.world - on2)))])
+				await _snap("anchor_%d_lies" % n)
+				break
+			await M.get_tree().process_frame
+		n += 1
+	print("ANCHOR DONE")

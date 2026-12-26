@@ -8,6 +8,7 @@ const CO := preload("res://scripts/chained.gd")
 
 var _sag: Works
 var _scour: Works
+var _anchor: Works
 var _dust: Array = []
 var _since := 0.0
 var _gone := {}
@@ -18,6 +19,8 @@ func _ready() -> void:
 	add_child(_sag)
 	_scour = Works.new("res://scripts/signs_scour.gdshader")
 	add_child(_scour)
+	_anchor = Works.new("res://scripts/signs_anchor.gdshader")
+	add_child(_anchor)
 
 
 func _id() -> String:
@@ -27,7 +30,10 @@ func _id() -> String:
 func goes(dt: float) -> void:
 	_since += dt
 	_dust = _dust.filter(func(q): return clock - float(q["t"]) < float(q["long"]))
-	_slam()
+	if laying_of(m.mgr.map, m.mgr.main) == 3:
+		_falls(dt)
+	else:
+		_slam()
 	_round()
 
 
@@ -58,27 +64,50 @@ func _slam() -> void:
 		var a := lerpf(2.7, maxf(3.3, long - 0.6), float(i) / links)
 		var b := lerpf(2.7, maxf(3.3, long - 0.6), (i + 0.8) / links)
 		caps.append([P.call(a, 0.0), P.call(b, 0.0), 0.33 if i % 2 == 0 else 0.17, 0.33 if i % 2 == 0 else 0.17])
-	# (on his shore it is a ship's anchor that comes down, crown first: its shank with the ring, the stock across it, two arms bent back with a fluke each)
-	var sand: bool = laying_of(m.mgr.map, m.mgr.main) == 3
-	if sand:
-		var g := lerpf(0.55, 1.0, k)
-		var A := func(a: float, b: float) -> Vector2: return c + (f * a + n * b) * g
-		caps = caps.slice(0, 11)
-		caps.append_array([[A.call(-2.0, 0.0), A.call(1.35, 0.0), 0.19, 0.30], [A.call(-1.45, -0.8), A.call(-1.45, 0.8), 0.14, 0.14], [A.call(-2.35, -0.12), A.call(-2.35, 0.12), 0.30, 0.30]])
-		for s in [-1.0, 1.0]:
-			caps.append_array([[A.call(1.40, 0.0), A.call(1.12, 0.95 * s), 0.33, 0.29], [A.call(1.12, 0.95 * s), A.call(0.35, 1.60 * s), 0.29, 0.18], [A.call(0.62, 1.10 * s), A.call(0.30, 1.72 * s), 0.14, 0.46], [A.call(0.30, 1.72 * s), A.call(-0.10, 1.80 * s), 0.44, 0.06]])
 	var cap := PackedVector4Array()
 	var thick := PackedVector2Array()
 	for q in caps:
 		cap.append(Vector4(q[0].x, q[0].y, q[1].x, q[1].y))
 		thick.append(Vector2(q[2], q[3]))
 	var box := round_box(c, 3.4).merge(round_box(o, 1.4))
-	_sag.show_on(box, {"boxy": not sand, "still": {1: 0.4, 3: 0.80}.get(laying_of(m.mgr.map, m.mgr.main), 0.0), "c": c, "k": k, "side": 2.2, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
+	_sag.show_on(box, {"boxy": true, "still": {1: 0.4, 3: 0.80}.get(laying_of(m.mgr.map, m.mgr.main), 0.0), "c": c, "k": k, "side": 2.2, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
 	# (grit hops out of the joints)
 	if k > 0.35 and _since > 0.03:
 		_since = 0.0
 		for i in 2:
 			_grit(c + Vector2.from_angle(randf() * TAU) * 2.3 * sqrt(randf()), Vector2.ZERO, 0.45)
+
+
+## ON HIS SHORE IT IS THE ANCHOR THAT FALLS (signs_anchor.gdshader): its shade grows as it comes down, faster and faster, where it will lie; the wet sand under it goes down in one pool, whole when six
+## tenths of the warning are over, and back to him, who comes down with it. After the blow the pool draws in, and is gone.
+const DRAWS_IN := 0.3
+var _pool := {}
+func _falls(dt: float) -> void:
+	var hit: float = brain.SLAM["hit"]
+	if _id() == "slam" and float(brain.act["t"]) < hit:
+		var t: float = brain.act["t"]
+		var c: Vector2 = brain.act["at"] if brain.act.has("at") else m.world
+		if t < 0.03 or c.distance_to(m.world) < 0.1:
+			return
+		var u := t / hit
+		_pool = {"c": c, "f": (c - m.world).normalized(), "long_": c.distance_to(m.world), "u": u, "fill": eased(0.0, 0.6, u), "big": lerpf(0.38, 1.0, pow(u, 1.7)), "light": eased(0.25, 0.85, u), "o": m.world}
+		if u > 0.35 and _since > 0.03:
+			_since = 0.0
+			for i in 2:
+				_grit(c + Vector2.from_angle(randf() * TAU) * 2.3 * sqrt(randf()), Vector2.ZERO, 0.45)
+	elif not _pool.is_empty():
+		_pool["big"] = 0.0
+		_pool["light"] = 0.0
+		_pool["fill"] = float(_pool["fill"]) - dt / DRAWS_IN
+		if float(_pool["fill"]) <= 0.0:
+			_pool = {}
+	if _pool.is_empty():
+		_anchor.gone()
+		return
+	var with := _pool.duplicate()
+	with.erase("o")
+	with.merge({"clock": clock, "r_": brain.SLAM["r"], "before": brain.SLAM["least"], "under": brain.SLAM["under"], "dusk": float(m.mgr.main.prison_anew.dusk) if "dusk" in m.mgr.main.prison_anew else 0.0})
+	_anchor.show_on(round_box(_pool["c"], 3.0).merge(round_box(_pool["o"], 1.5)), with)
 
 
 func _grit(p: Vector2, v: Vector2, long: float) -> void:
@@ -87,6 +116,8 @@ func _grit(p: Vector2, v: Vector2, long: float) -> void:
 
 
 const GRIT := [Color("#cba480"), Color("#986a4d"), Color("#ead2b0")]
+## (on the shore it is wet sand and drops of water)
+const SPRAY := [Color("#7b7186"), Color("#4b4166"), Color("#a9b4cc")]
 func _draw() -> void:
 	if mute:
 		return
@@ -94,7 +125,7 @@ func _draw() -> void:
 		var u: float = clock - float(q["t"])
 		var z: float = maxf(0.0, float(q["up"]) * u - 420.0 * u * u)
 		var p := (at((q["at"] as Vector2) + (q["v"] as Vector2) * u) - Vector2(0, z)).snapped(Vector2(2, 2))
-		draw_rect(Rect2(p, Vector2(q["big"], 2.0)), GRIT[q["c"]])
+		draw_rect(Rect2(p, Vector2(q["big"], 2.0)), (SPRAY if laying_of(m.mgr.map, m.mgr.main) == 3 else GRIT)[q["c"]])
 
 
 # --- THE CHAIN DRAGGED ROUND ---
