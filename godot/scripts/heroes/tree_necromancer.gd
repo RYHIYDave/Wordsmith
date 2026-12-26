@@ -26,7 +26,7 @@ const NODES := {
 	"ncheavy": ["Heavy Hand", "flesh", [5, 2.2], ["ncgiant"], false, "Your skeletons' strikes hit every enemy within 1.5 tiles of their target.",
 		[".XXXXX.", "XoXoXoX", "XXXXXXX", "XXXXXX.", ".XXXX.."]],
 	"nctake": ["Cold Flesh", "flesh", [5, 1.15], ["ncheavy"], false, "25% of blows hit a skeleton instead of you. That skeleton loses 2 seconds.",
-		["XXXXXXX", "X..o..X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
+		["XXXXXXX", "X.ooo.X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
 	"ncfeed": ["Feast", "flesh", [5, 0.05], ["nctake"], true, "Each kill heals you for 2% of your maximum life.",
 		[".XX.XX.", "XXXXXXX", "XXoooXX", ".XXXXX.", "...X..."]],
 	"ncstun": ["Buried", "flesh", [6.05, 2.55], ["ncgiant"], false, "Bone Burst stuns enemies for 0.6 seconds. 50% reduced duration on Elites. Does not affect Bosses.",

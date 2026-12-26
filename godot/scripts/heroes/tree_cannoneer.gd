@@ -26,7 +26,7 @@ const NODES := {
 	"cnwide": ["Wide Swing", "iron", [6.0, 3.0], ["cnbutt"], false, "The Butt hits every enemy in front of you.",
 		[".XXXXX.", "X.....X", "...o...", "...X...", "..XXX.."]],
 	"cnbelly": ["Iron Belly", "iron", [3.5, 3.0], ["cnwide"], false, "You take 12% less damage.",
-		["XXXXXXX", "X..o..X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
+		["XXXXXXX", "X.ooo.X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
 	"cnland": ["Heavy Landing", "iron", [0.3, 3.0], ["cnbelly"], true, "When The Big One throws you back, you land for 150% damage within 2 tiles.",
 		[".XXoXX.", "XXXXXXX", "X.XXX.X", "..X.X..", ".XX.XX."]],
 	"cnfirm": ["Rooted", "iron", [7.1, 3.85], ["cnbutt"], false, "Nothing can push you back or break your charge.",

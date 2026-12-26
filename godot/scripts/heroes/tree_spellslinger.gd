@@ -24,7 +24,7 @@ const NODES := {
 	"ssaim": ["Take Aim", "dead", [5.77, 2.9], ["ssload", "ssseven"], false, "Stand still for 0.6 seconds: Shot deals 60% more damage.",
 		["...X...", ".X.X.X.", "XXXoXXX", ".X.X.X.", "...X..."]],
 	"sssixth": ["Save the Last", "dead", [3.87, 2.9], ["ssaim"], false, "Your last shot before you reload deals 100% more damage.",
-		["..XXX..", ".XXoXX.", ".XoooX.", ".XXoXX.", "..XXX.."]],
+		["..XXX..", ".XooXX.", ".XoXXX.", ".XXXXX.", "..XXX.."]],
 	"ssfar": ["Far and Fine", "dead", [1.98, 2.9], ["sssixth"], false, "Shot deals 40% more damage beyond 6 tiles.",
 		[".......", "X......", "XXXXXXo", "X......", "......."]],
 	"ssheart": ["Heartshot", "dead", [0.0, 2.9], ["ssfar"], true, "Your last shot before you reload goes through every enemy in its path.",
