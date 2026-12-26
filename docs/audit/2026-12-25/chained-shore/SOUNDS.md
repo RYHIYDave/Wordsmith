@@ -43,21 +43,60 @@ The stand-ins are files made for other things: none of them is right, some are n
 | The hero's step on wet sand | 0.2 s, four of them | soft, wet, no grit | `step_earth` |
 | The lightning far off | silent, on purpose | | |
 
-## The four new monsters (only if they are taken)
+## The four new monsters, as they now fight (godot/scripts/shorefolk/)
 
-| who | what | how long | how it should feel |
-|---|---|---|---|
-| Sand eel | the ridge that runs at you under the sand | 0.8 s, may go round | something fast just under the skin of the shore |
-| | bursts out and bites | 0.4 s | wet, a snap |
-| | dies | 0.6 s | slaps the sand, slides back in |
-| Wreck gull | circles, one cry | 0.6 s, three of them | hoarse, a rope round its throat |
-| | stoops, and snatches gold | 0.5 s | air, then one coin |
-| | dies | 0.5 s | feathers, no scream |
-| Figurehead | drags itself on its claws | 0.6 s a pull | oak on sand, a chain behind it |
-| | lunges, jaws shut | 0.5 s | two planks slammed together |
-| | sweeps with its beam | 0.7 s | a heavy low swing, chain in it |
-| | dies | 0.9 s | splits along the grain |
-| Hulkback | walks | 0.5 s a step | six points in sand, a whole house creaking on top |
-| | slams its claw | 0.7 s | deep, wet |
-| | ducks into its cabin, the lamp goes out | 0.6 s | a door, then nothing |
-| | dies: the cabin falls apart, what is in it spills | 1.6 s | timber, glass, then coins |
+The moment is counted from the beginning of the move, at 30 pictures a second; every sound is asked for at that moment and nowhere else. "At most" = how often a pack may ask for it.
+
+### Sand eel (small; five at once is usual)
+| piece | moment | how long | how it should feel | at most | stands in now |
+|---|---|---|---|---|---|
+| runs under the sand | while it runs | 0.8 s, may go round | something fast just under the skin of the shore; wet grit parting | one for the pack | nothing |
+| stops, the sand sinks in | bite, 0.0 s | 0.5 s | sand running down a hole; this is the warning, it must be heard | every 0.12 s | `step_gravel`, then `bog_step` at 0.23 |
+| shoots up | bite, 0.57 s | 0.25 s | wet, tearing upward | 0.12 | `leech_aggro` |
+| the bite | bite, 0.80 s | 0.15 s | a snap of thin teeth, wet | 0.05 | `eyf_bite` |
+| falls over, burrows | 0.3 s after it lets go | 0.6 s | a wet slap, then sand closing | - | `step_water` |
+| struck | | 0.2 s | rubbery | 0.7 | `leech_hurt` |
+| dies: stiff as a mast, and over | 0 and 0.6 s | 0.9 s | one hiss, a breath, a slap on wet sand | - | `leech_death`, `slam` very soft |
+
+### Wreck gull (small; four to six at once)
+| piece | moment | how long | how it should feel | at most | stands in now |
+|---|---|---|---|---|---|
+| goes up | as he comes | 0.4 s, three of them | big ragged wings, a rope end dragging | 0.12 | `cq_birdup` |
+| hangs and screams: its turn | stoop, 0.0 s | 0.5 s, three of them | hoarse, a rope round its throat; the warning | 0.12 | `cq_birdcry` |
+| falls | stoop, 0.43 s | 0.35 s | air only, rising | 0.12 | `cq_birddive` |
+| the beak | stoop, 0.80 s | 0.15 s | bone on mail; beside him: a stab in sand | 0.12 | `atkVulture`, `step_gravel` |
+| struck in the air, tumbles | at the blow | 0.5 s | the scream breaks off, wings beating wrong | 0.12 | `vulture_hurt` |
+| comes down | 0.5 s later | 0.2 s | a soft heavy thing on sand | - | `step_earth` |
+| dies | | 0.5 s | feathers, no scream | 0.12 | `vulture_death` |
+
+### Figurehead (medium; two or three)
+| piece | moment | how long | how it should feel | at most | stands in now |
+|---|---|---|---|---|---|
+| digs its claws in | each heave, 0.37 s | 0.2 s | oak nails in wet sand | 0.12 | `step_gravel` |
+| hauls itself and the beam | each heave, 0.44 s | 0.5 s | a heavy timber dragged, a bit of chain behind it, one creak | 0.4 | `stag_creak` |
+| draws back, its mane on end | lunge, 0.0 s | 0.6 s | wood bent as far as it goes; the warning | 0.2 | `stag_creak` |
+| leaps | lunge, 0.67 s | 0.3 s | a roar out of a hollow log | 0.12 | `stag_roar` |
+| lands, jaws shut | lunge, 0.90 s | 0.6 s | two planks slammed together, the ground under them | 0.12 | `slam`, `chief_wood_breaks` |
+| the beam comes round behind it | lunge, 1.07 s; alone 0.60 s | 0.5 s | a low heavy swing, chain in it | 0.12 | `chained_swing` |
+| the beam hits him | when it does | 0.3 s | a yard across the shins | 0.12 | `slam` |
+| struck | | 0.15 s, three of them | a blade in oak; never flesh | 0.15 | `chained_chip` |
+| dies: splits, its head comes off and rolls | 0 and 0.57 s | 0.9 s and 0.4 s | along the grain, then one hollow knock | - | `chief_wood_breaks`, `break_wood`, `eyf_timber` |
+
+### Hulkback (large; one)
+| piece | moment | how long | how it should feel | at most | stands in now |
+|---|---|---|---|---|---|
+| wakes: eyes in the dark of the hull | rising, 0.0 s | 0.7 s | one long creak where nothing should creak | - | `stag_creak` |
+| its six feet, one by one | rising, 0.47, 0.70, 0.90, 1.07, 1.20, 1.30 s | 0.2 s each, six unlike | a point driven into sand by great weight, each a little quicker | 0.05 | `slam`, soft |
+| the ship comes off the sand | rising, 1.27 s | 1.4 s | the great one: timber that has lain for years, sand pouring off it | - | `eyf_timber` |
+| claws up, it threatens | rising, 1.9 s | 0.7 s | deep, wet, out of a cellar | - | `colossus_growl` |
+| walks | each half of 1.2 s | 0.4 s | three points in sand, a whole house creaking on top | - | `step_wood`, `stag_creak` |
+| the lamp swings | while it walks | 0.3 s, soft | an iron ring on its hook | 0.6 | nothing |
+| the slim claw | 0.63 s | 0.25 s | quick, dry, shell on mail | 0.12 | `scraper_claw` |
+| the sweep: wound up, goes round | 0.0 and 0.77 s | 0.6 s and 0.5 s | a boom going over | 0.12 | `chained_wind`, `chained_swing` |
+| the slam: lifted, falls, down | 0.0, 1.0 and 1.13 s | 0.8, 0.2 and 0.9 s | a creak upward, air, then the ground itself; wet | 0.12 | `stag_creak`, `swing`, `chief_slam`+`slam` |
+| shuts itself in | 0.0 and 0.53 s | 0.5 s and 0.5 s | legs folding, then a door as heavy as a gate | - | `stag_creak`, `eyf_timber`+`slam` |
+| struck on the cabin | each blow | 0.15 s, three of them | a hollow house; higher the nearer it is to breaking | 0.08 | `chained_chip`, `break_wood` |
+| broken open | 0.1 s | 0.8 s | planks and a cry under them | - | `chief_wood_breaks`, `colossus_growl` |
+| dies: its legs give way one by one | 0.47, 0.67, 0.83, 1.0, 1.13, 1.23 s | 0.2 s each | joints, not shots | 0.02 | `break_bone` |
+| the ship comes down | 1.37 s | 1.6 s | timber, a pane of glass, sand | - | `chief_slam`, `chief_wood_breaks` |
+| the lamp goes out, last | 2.93 s | 0.3 s | small: a wick drawing its breath | - | `fire_pop`, soft |
