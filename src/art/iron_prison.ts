@@ -88,8 +88,7 @@ function plate(px: number, py: number): void {
 function plates(px: number, py: number, c: number, worn: number): number {
   plate(px, py);
   const { fx, fy, L, id, s } = P, k = Math.floor(py * 2 + 1e-9);
-  // (a lamp's pool goes tile by tile, and the plates' tones run together in fields of two tiles by four: the shapes that carry the picture)
-  S.cx = Math.floor(px) + 0.5; S.cy = Math.floor(py) + 0.5;
+  // (the plates' tones run together in fields of two tiles by four; a fire's light lies over them in rings of its own: `rings` below)
   let v = (h2(Math.floor((px + (Math.floor(py / 2) & 1) * 2) / 4), Math.floor(py / 2), 13) - 0.5) * 0.4 + (s < 0.06 ? -0.45 : s > 0.94 ? 0.5 : (s - 0.5) * 0.2) - 0.05 + (noise(px * 0.3, py * 0.3, 2) - 0.5) * 0.3 + worn * 0.3;
   const ed = mn(fx, L - fx, fy, 0.5 - fy), g = near[c] ? grates[near[c] - 1] : null;
   let gx = 0, gy = 0, gd = 9;
@@ -204,7 +203,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   S.v = v;
 }
 const SKIN: Skin = {
-  water: DEEP, mist: DEEP, worked: [STONE, STONE], floor: floorSkin, stone: stoneSkin, kerb: true,
+  water: DEEP, mist: DEEP, worked: [STONE, STONE], floor: floorSkin, stone: stoneSkin, kerb: true, rings: [[2.5, 2.7], [1.5, 1.75], [0.85, 1.05], [0.42, 0.5], [0.2, 0.3]],
   well: (v, z) => v * 0.8 + 0.7 + z * 1.7,
   footFire: (k, x, y) => mx(0, (k - 0.06) * 2.3 + (noise(x * 0.5, y * 0.5, 71) - 0.5) * 0.7),
   other: (m, x, y, z) => {
@@ -753,7 +752,7 @@ export function layIron(q: Input): Laid {
 /** THE GREAT FIRE OF HIS HALL: a basket a man could lie in, on a chain that loses itself in the dark above, higher than he is tall: it burns on when the
  *  furnace is dead. (A piece of its own, so that his entrance can be played without it.) */
 function crownOf(X: number, Y: number, Z: number): Mover {
-  A.lamp(X, Y, Z + 0.5, 9.5, 1.75, { fall: 6, dark: true });
+  A.lamp(X, Y, Z + 0.5, 14.5, 1.35, { fall: 24, dark: true });
   const k = 1.9, box0 = [X - 0.95, Y - 0.95, Z - 0.8, X + 0.95, Y + 0.95, 8.75];
   const f: F3 = (x, y, z) => {
     const a = x - X, b = y - Y, h = z - Z;
@@ -765,6 +764,11 @@ function crownOf(X: number, Y: number, Z: number): Mover {
     return mn(q, up > 0 && h2(Math.floor(z / 0.25), 3, 7) < up * 0.7 ? 0.2 : chain(a, b, z, [0, 0, Z + 1.5], [0, 0, 9], 0.075));
   };
   return { kind: 'crown', i: 0, x: X, y: Y, steps: [[{ f, m: (x, y, z) => (z - Z > 0.02 && z - Z < 0.3 && Math.hypot(x - X, y - Y) < 0.42 ? HOT : z - Z > 1.6 ? RUST : IRON), stand: true, lampSafe: true, d: X + Y, box: box0 }]] };
+}
+/** A column that carries a fire: so close to it, its shadow would take a fourth of the light's round out of the floor. It throws a slim one. */
+function slim(x: number, y: number, G: number): void {
+  for (const o of A.objsNow()) if (!o.ghost && ab((o.x0 + o.x1) / 2 - x) < 0.12 && ab((o.y0 + o.y1) / 2 - y) < 0.12 && o.x1 - o.x0 < 1.4 && o.y1 - o.y0 < 1.4) o.lampSafe = true;
+  A.add({ f: (a, b, z) => mx(Math.hypot(a - x, b - y) - 0.1, z - G - 2.05), m: IRON, ghost: true, stand: true, d: x + y, box: [x - 0.1, y - 0.1, G, x + 0.1, y + 0.1, G + 2.05] });
 }
 /** FIRE BASKETS ON CHAINS, where no other light reaches: each on an iron arm out of one of the room's own columns, over his head; no tile is shut by them. */
 function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[], from: { x: number; y: number }): void {
@@ -786,6 +790,7 @@ function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[
     const arm: F3 = (x, y, z) => { const u = (x - bx) * ux + (y - by) * uy, w = ab(ux ? y - by : x - bx), h = z - G; return mn(mx(ab(u - 0.12) - 0.04, w - 0.04, ab(h - 2.12) - 0.3), mx(ab(h - 2.42) - 0.035, w - 0.035, ab(u - 0.38) - 0.3), mx(ab(h - 2.42 + (0.42 - u) * 0.9) - 0.035, w - 0.03, ab(u - 0.27) - 0.15), chain(x, y, h, [X, Y, 2.0], [X, Y, 2.42], 0.035)); };
     A.add({ f: arm, m: IRON, stand: true, lampSafe: true, d: bx + by + 0.03 + (ux + uy) * 0.35, box: [mn(bx, X) - 0.1, mn(by, Y) - 0.1, G + 1.8, mx(bx, X) + 0.1, mx(by, Y) + 0.1, G + 2.48] });
     A.add({ f: (x, y, z) => bowl((x - X) / Q, (y - Y) / Q, (z - Z) / Q) * Q * 0.95, m: (x, y, z) => (z > Z && z < Z + 0.1 && Math.hypot(x - X, y - Y) < 0.17 ? HOT : IRON), stand: true, lampSafe: true, d: X + Y, box: [X - 0.25, Y - 0.25, Z - 0.21, X + 0.25, Y + 0.25, Z + 0.21] });
+    slim(best.x, best.y, G);
     burn(best.x + ux * 0.95, best.y + uy * 0.95, 2.26 + G, 6.6, 1.85, 3.8, Z + 0.2, X, Y);
   }
 }

@@ -1,15 +1,14 @@
 // THE CELL ROW'S INSIDE ANEW: the prison's row under the yards of floor 2 (behind PRISON_ANEW), in the yards' own colours (yard_anew.ts), made
 // with the same tool. From outside it is one roofed house (yard_anew.ts `ofRow`); while he is inside, this is drawn in its place
 // (godot/scripts/row_anew.gd). Every tile, door and piece stands where the map and cell_row.gd have it.
-//   THE LIGHT: the same moon, come round to its windows: it falls through barred windows high in the outer wall (the near one, cut low so that
-//     the eye sees in: only its light tells of them), through the barred windows at the rooms' left ends, and through gratings of the yard above.
+//   THE LIGHT: the same moon, come round to its windows: it falls through barred windows in the outer wall (the near one, cut low so that
+//     the eye sees in: their sills and the feet of their bars stand in the cut) and through the barred windows at the rooms' left ends.
 //   THE CUT: walls toward the eye are cut off low, their heads dark; the far ones stand whole, with the vault's ribs broken off above them.
 import * as A from './solid/world';
 import { faceBox as ubox, isFloor, kindAt as at, onFace as uw } from './solid/world';
 import type { Layout, Skin } from './solid/world';
 import { capsule, chain, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
-import { opening } from './solid/openings';
 import type { Laid, Mover } from './king_tomb';
 import { BONE, CLOTH, COBBLE, FIRE, IRON, MIST, MOSS, SLATE, STONE, STRAW, TORCH, WATER, WOOD, area, cresset, day, lantern, noYard, otherSkin, planks, put, rowGate, skeleton, stoneSkin, stuffs, toned, torch, turn } from './yard_anew';
 
@@ -18,6 +17,8 @@ type Put = Parameters<typeof A.add>[0];
 type Rect = { x: number; y: number; w: number; h: number };
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 const AX = 0.9, AY = -1.5, FULL = 2.6;
+/** (the windows of the outer wall: the middle, half as wide, the sill) */
+let sills: number[][] = [];
 let front = 0; // (the line of the outer wall's inner face)
 let inn: Uint8Array;
 let lined: { face: 'x' | 'y'; p: number; u: number; z: number; n: number; s: number }[] = []; // (tallies scratched in a wall)
@@ -35,11 +36,20 @@ function high(line: number, ends: number[][]): (k: number, i: number, j: number)
   };
 }
 
-/** A window with bars through the outer wall (its face on the line y = p), known by its light alone. */
+/** A window with bars through the outer wall (its face on the line y = p). That wall is cut low for the eye, and the cut goes through the window: its sill lies in it, the moon on
+ *  it, and the feet of its bars stand on it, each where its shadow begins. */
 function slab(c: number, p: number, half: number, z0: number, z1: number): void {
   const zOf = (Y: number): number => (Y - p) / AY, uOf = (X: number, z: number): number => X - AX * z - c;
   const hull = (X: number, Y: number): boolean => { const z = zOf(Y); return z > z0 && z < z1 + 0.25 && ab(uOf(X, z)) < half && z < z1 + 0.25 - 0.3 * (uOf(X, z) / half) ** 2; };
-  A.open({ x0: c - half + AX * z0, x1: c + half + AX * (z1 + 0.3), y0: p + AY * (z1 + 0.3), y1: p + AY * z0, hull, f: (X, Y) => {
+  sills.push([c, half, z0]);
+  A.carve((x, y, z) => mx(ab(x - c) - half, p - 0.2 - y, y - p - 1.2, z0 - z), [c - half, p - 0.2, z0, c + half, p + 1.2, 2]);
+  const G = (2 * half) / 5, bar: F3 = (x, y, z) => { const u = x - c, n = mx(-2, mn(2, Math.round(u / G))), top = 1.16 + 0.1 * h2(n, Math.round(c * 3), 9); return mn(mx(oct(u - n * G, y - p - 0.5, 0.045), z - top, z0 - z), mx(ab(u) - half, ab(y - p - 0.5) - 0.05, ab(z - z0 - 0.02) - 0.035)); };
+  A.add({ f: bar, m: IRON, stand: true, clear: true, d: c + p + 0.6, box: [c - half, p + 0.4, z0 - 0.02, c + half, p + 0.6, 1.28] });
+  // (its jambs, dressed: a paler stone at either side, and the sill's lip toward the room)
+  A.add({ f: (x, y, z) => mn(mx(ab(ab(x - c) - half - 0.09) - 0.09, ab(y - p - 0.5) - 0.53, ab(z - 0.44) - 0.35), mx(ab(x - c) - half - 0.12, ab(y - p + 0.03) - 0.06, ab(z - z0 + 0.05) - 0.05), mx(ab(x - c) - half - 0.02, ab(y - p - 0.5) - 0.54, ab(z - z0) - 0.03)), m: STONE, v: () => 0.7, stand: true, clear: true, d: c + p + 0.58, box: [c - half - 0.2, p - 0.1, 0.08, c + half + 0.2, p + 1.05, 0.8] });
+  A.open({ x0: c - half - 1, x1: c + half + AX * (z1 + 0.3), y0: p + AY * (z1 + 0.3), y1: p + 1.05, hull, f: (X, Y) => {
+    const s = zOf(Y);
+    if (s <= z0) return s > -0.71 && ab(uOf(X, z0)) < half + 0.2; // (on the sill, and before it: the wall under it shades what it shades)
     if (!hull(X, Y)) return false;
     const z = zOf(Y), u = uOf(X, z), g = (2 * half) / 5;
     return ab(((u / g + 40.5) % 1) - 0.5) * g > 0.07 && mn(ab(z - z0 - (z1 - z0) * 0.36), ab(z - z0 - (z1 - z0) * 0.72)) > 0.055;
@@ -54,8 +64,6 @@ function endWindow(p: number, c: number, half: number, z0: number, z1: number): 
   const inside = (X: number, Y: number): boolean => { const z = (X - p) / AX, u = Y - AY * z - c; return z > z0 && z < z1 && ab(u) < half; };
   A.open({ x0: p + AX * z0, x1: p + AX * z1, y0: c - half + AY * z1, y1: c + half + AY * z0, hull: inside, f: inside });
 }
-/** A grating of the yard above, in the vault over (x, y) of the floor where its light falls. */
-const grating = (x: number, y: number, r: number, s: number): void => A.open(opening(x, y, r, 'grate', s));
 
 /** A niche barred off in a wall along x: a cell a man can neither stand nor lie in. */
 function niche(p: number, c: number, half: number, s: number): void {
@@ -269,7 +277,7 @@ const skinOf = (): Skin => ({
   other: (m, x, y, z, nz) => { otherSkin(m, x, y, z); if (m === IRON) { S.gloss = 0.4; S.v = 0.2 + 1.2 * (noise(x * 9 + y * 9, z * 9, 12) - 0.5); if (z > 0.13) S.lit = 5 + S.v; } if (m === STRAW) S.v += 0.2; if (nz > 0.9 && m === WOOD) S.v += 0.2; },
   head: (_c, _x, _y, z, p, h) => mx(p, z - h),
   foot: (k, x, y, z, nx) => { if (y > front + 4.1) return -1; const n = noise((x - y) * 0.55 + 7, z * 1.1, 91) * 0.7 + noise((x - y) * 1.7, z * 2.6, 92) * 0.3; return k > 0.2 + 0.3 * n ? -1 : k > 0.12 + 0.22 * n ? (nx > 0.5 ? 1 : k > 0.1 + 0.12 * n ? 3 : 4) : 9; },
-  within: (x, y, z) => y > front + 4 || (y > front + 0.97 && z < 2.2) || (z < 2.28 && [[0, 0], [0.12, 0], [0, 0.12], [-0.12, 0], [0, -0.12], [0, 1.5]].some(([a, b]) => { const i = Math.floor(x + a), j = Math.floor(y + b); return i >= 0 && j >= 0 && i < A.W && j < A.H && inn[j * A.W + i] > 0; })),
+  within: (x, y, z) => y > front + 4 || (z > 0.2 && z < 1.4 && y > front - 0.1 && y < front + 1.1 && sills.some((q) => ab(x - q[0]) < q[1] + 0.2)) || (y > front + 0.97 && z < 2.2) || (z < 2.28 && [[0, 0], [0.12, 0], [0, 0.12], [-0.12, 0], [0, -0.12], [0, 1.5]].some(([a, b]) => { const i = Math.floor(x + a), j = Math.floor(y + b); return i >= 0 && j >= 0 && i < A.W && j < A.H && inn[j * A.W + i] > 0; })),
   air: (x, y) => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < A.W && j < A.H && inn[j * A.W + i] > 0; },
 });
 
@@ -289,7 +297,7 @@ export function layRow(layout: Layout): Laid {
     // (and a little of the yard past it)
     for (let j = d + 1; j <= d + 9; j++) for (let i = a - 9; i <= c + 9; i++) if (j < layout.h && layout.tiles[j * w + i] === 1) L.tiles[j * w + i] = 1;
   }
-  lined = []; straws = []; outs = ways.map((q) => (q[0] + q[2] + 1) / 2);
+  lined = []; sills = []; straws = []; outs = ways.map((q) => (q[0] + q[2] + 1) / 2);
   A.begin(L, skinOf(), 2);
   noYard();
   A.begin(L, skinOf(), 2, undefined, high(ha.y, [[ha.x, ha.x + ha.w], [hb.x, hb.x + hb.w]]));
@@ -312,13 +320,12 @@ export function layRow(layout: Layout): Laid {
   });
   // (outside the outer wall it is all moonlight)
   A.open({ x0: x0 - 2, x1: x1 + 4, y0: front + 1, y1: front + 9, f: () => true, hull: () => false });
-  const slabs = (a: number, b: number, step: number): void => { const m = mx(1, Math.round((b - a) / step)); for (let i = 0; i < m; i++) { const c = a + ((i + 0.5) * (b - a)) / m - 1.4; if (!ways.some((q) => c > q[0] - 1.4 && c < q[2] + 2.4)) slab(c, front, 1.22, 0.75, 3.35); } };
+  const slabs = (a: number, b: number, step: number): void => { const m = mx(1, Math.round((b - a) / step)); for (let i = 0; i < m; i++) { const c = a + ((i + 0.5) * (b - a)) / m - 1.4; if (!ways.some((q) => c > q[0] - 1.4 && c < q[2] + 2.4)) slab(c, front, 1.22, 0.36, 3.2); } };
   slabs(ha.x, ha.x + ha.w, 3.5); slabs(hb.x, hb.x + hb.w, 3.5);
   slabs(g.x, g.x + g.w, 4); slabs(tk.x, tk.x + tk.w, 4);
   endWindow(ha.x, ha.y + 2.75, 0.95, 0.85, 2.2);
   if (g.y + 2 < ha.y) endWindow(g.x, g.y + 3, 0.85, 1.0, 2.3);
   endWindow(tk.x, tk.y + 3, 0.85, 1.0, 2.3);
-  grating(g.x + g.w * 0.72, g.y + 3.6, 2.3, 3); grating(g.x + g.w * 0.22, g.y + 3.6, 2.0, 5); grating(tk.x + tk.w * 0.66, tk.y + 4.2, 2.0, 7);
   for (const [a, , c, d] of ways) {
     const m = (a + c + 1) / 2, P = d + 1, r = 1.5, sp = 1.25;
     wayOut(m, P);
@@ -343,8 +350,6 @@ export function layRow(layout: Layout): Laid {
       straws.push([x + 1.3, y + 1.1, 1.8]);
       if (i % 2 === 0) { pail(x + 3.5, y + h - 0.9); shoe(x + 2.2, y + 1.7, 2.4 + i); } else { heap(x + 3.1, y + 0.8, 0.6, 0.45, 0.22); }
       bowl(x + 2.6 + 0.4 * h2(s, 4), y + 1.3);
-      // (the moon through a grating of the yard above: every second one)
-      if (i % 2 === 0) grating(x + 2.2, y + 0.85, 1.35, s);
     }
   });
 

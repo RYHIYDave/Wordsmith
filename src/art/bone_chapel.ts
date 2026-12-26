@@ -216,7 +216,7 @@ function wallSkin(px: number, py: number, pz: number, u: number, nx: number, ny:
   S.v = v;
 }
 const SKIN: Skin = {
-  crisp: true,
+  crisp: true, fine: true,
   water: DUST, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: wallSkin,
   other: (m, x, y, z, nz) => {
     if (m === FLAME) { S.glow = 8; return; }
@@ -883,6 +883,8 @@ export function hangs(r: { id: number; x: number; y: number; w: number; h: numbe
   const s = r.id * 37 + 5, small = mn(r.w, r.h) < 14, big = mx(r.w, r.h);
   return { x: r.x + r.w / 2 + (small ? 0 : (h2(s, 1) - 0.5) * 2), y: r.y + r.h / 2 + (small ? 0 : (h2(s, 2) - 0.5) * 2), r: small ? big * 0.66 : big * 0.6 };
 }
+/** HIS HALL has two, one before each of its far walls: there they are seen, over the walls and never over the floor he is fought on, and light all of it from there. */
+export const hisTwo = (r: { x: number; y: number; w: number; h: number }): { x: number; y: number; r: number }[] => [{ x: r.x + 3.3, y: r.y + r.h * 0.54, r: 22 }, { x: r.x + r.w * 0.58, y: r.y + 3.3, r: 22 }];
 export function layChapel(q: Input, opened = 0): Laid {
   // (the cave's three tiles are open ground in the map, shut till he falls: here they are the wall they are seen as)
   const L = { ...q.layout, tiles: [...q.layout.tiles] }, start = (L as unknown as { start: { x: number; y: number } }).start;
@@ -907,7 +909,7 @@ export function layChapel(q: Input, opened = 0): Laid {
     for (const [x, y, w, h] of DRIFT) for (let j = mine.y + y - 1; j <= mine.y + y + h; j++) for (let i = mine.x + x - 1; i <= mine.x + x + w; i++) if (j < mine.y - 1 || (j === mine.y - 1 && A.isFloor(i, j))) rock[j * A.W + i] = 1;
   }
   const lights: number[][] = [];
-  for (const r of L.rooms) { const h = (r as { breach?: string }).breach ? null : hangs(r); if (h) { A.source(h.x, h.y, 7, h.r, 1); lights.push([h.x, h.y, h.r, r.id, 7, r.kind === 'boss' ? 1 : 0]); } }
+  for (const r of L.rooms) for (const h of (r as { breach?: string }).breach ? [] : r.kind === 'boss' ? hisTwo(r) : [hangs(r)]) if (h) { A.source(h.x, h.y, 7, h.r, 1); lights.push([h.x, h.y, h.r, r.id, 7, 0]); }
   for (const w of [q.wayIn, ...q.breaks]) if (w) busy.push({ along: w.alongX ? 'x' : 'y', p: w.plane, a: w.a - 0.1, b: w.a + 3.1 });
   const caveAt = (L.ways as any)?.cave?.spot as Stretch | undefined;
   if (caveAt) busy.push({ along: caveAt.alongX ? 'x' : 'y', p: caveAt.plane, a: caveAt.a - 0.4, b: caveAt.a + 3.4 });

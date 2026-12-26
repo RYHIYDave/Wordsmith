@@ -154,7 +154,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   if (nz > 0.75) S.v += (facet(x * 1.5, y * 1.5, 85) - 0.5) * 0.9;
 }
 const SKIN: Skin = {
-  water: WATER, mist: MIST, worked: [ROCK, EARTH, STONE], floor: floorSkin, stone: stoneSkin, rough, footLies: true, fineRim: true, well: (v) => v,
+  water: WATER, mist: MIST, worked: [ROCK, EARTH, STONE], floor: floorSkin, stone: stoneSkin, rough, footLies: true, fineRim: true, rings: [[2.6, 2.8], [1.65, 1.9], [0.95, 1.2], [0.45, 0.55], [0.2, 0.28]], ringsIn: temple, well: (v) => v,
   other: (m, x, y, z) => {
     if (m === TIMBER) S.v = (facet((x - y) * 7 + (x + y) * 1.5, z * 1.1 + (x + y) * 0.8, 81) - 0.5) * 1.7;
     else if (m === CLOTH) S.v = (facet((x - y) * 2.2, z * 0.8, 82) - 0.5) * 0.9;
@@ -291,6 +291,15 @@ const lampPosts = (now: number[], fit: (k: number) => boolean, was: number[], li
   return m;
 };
 const row = (n: number, at: (i: number) => number): number[] => Array.from({ length: n }, (_, i) => at(i));
+/** A post that carries a lantern stands so close to it that its shadow would cut a slice out of the light's round: it throws a slim one. */
+function slimPosts(): void {
+  for (const l of A.lampList()) if (l.sort === LAMP) for (const o of [...A.objsNow()]) {
+    const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2, w = mx(o.x1 - o.x0, o.y1 - o.y0);
+    if (o.ghost || o.lampSafe || w > 1.7 || o.z1 - o.z0 < 1 || mx(o.x0 - l.x, l.x - o.x1, o.y0 - l.y, l.y - o.y1) > 0.75) continue;
+    o.lampSafe = true;
+    A.add({ f: (a, b, z) => mx(Math.hypot(a - cx, b - cy) - 0.06, z - o.z1 + 0.15), m: TIMBER, ghost: true, stand: true, d: o.d, box: [cx - 0.07, cy - 0.07, o.z0, cx + 0.07, cy + 0.07, o.z1] });
+  }
+}
 function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
   const mid = (a + b) / 2, inside: [number, number] = face === 'y' ? [mid, p + 0.5] : [p + 0.5, mid];
   if (b - a < 1.5) return;
@@ -924,6 +933,7 @@ export function layLair(L: Layout, D: Dressed): Laid {
     shaftHead(sh.x + 0.5, sh.y + 0.5);
     movers.push({ kind: 'shaft', i: 0, x: sh.x + 0.5, y: sh.y + 0.5, steps: [null, ...Array.from({ length: 13 }, (_, k) => cage(sh.x + 0.5, sh.y + 0.5, 1.4 * (1 - k / 12)))] });
   }
+  slimPosts();
   A.seal();
   void start; void chain; void hall;
   return { movers, more: { ways: D.ways, dust, out, part: { w: PW, h: PH, runs: runs(part) }, breathes: { rift: A.rowOf(RIFT), glow: [A.rowOf(STONE, 3), A.rowOf(STONE, 4), A.rowOf(CLOTH, 3), A.rowOf(CLOTH, 4)] } } };

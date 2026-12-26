@@ -140,6 +140,11 @@ export type Skin = {
   oneGlow?: boolean;
   /** How a lamp's pool goes stone by stone (S.cx), if not in the common two steps: [from this much warmth on, so much], the strongest first. */
   pool?: [number, number][];
+  /** A fire's light on the floor in flat rings round it, by the dot and not stone by stone (so no pool is torn along whole blocks): [from this much warmth on, so much], the
+   *  strongest first; their edge hardly uneven, the last one a soft end. Only where a skin says so. */
+  rings?: [number, number][];
+  /** (where on the floor they do, if not everywhere) */
+  ringsIn?: (x: number, y: number) => boolean;
   /** Rings on the water. */
   ripple: (x: number, y: number) => number;
   /** An open place: the light falls everywhere nothing stands in its way (no openings, no shafts in the air); the sky's tone in its water. */
@@ -816,6 +821,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (skin.thrown) warm += skin.thrown(px, py, pz, nx, ny, nz);
   if (unders.length) warm = mn(warm, 2.4);
   if (flat && !Number.isNaN(S.cx)) (warm = skin.pool ? (skin.pool.find((q) => warm > q[0])?.[1] ?? 0) : warm > 1.25 ? 1.45 : warm > 0.42 ? 0.5 : 0), (hot = hot > 1.2 ? 1.6 : hot > 0.5 ? 0.7 : 0);
+  else if (flat && skin.rings && (!skin.ringsIn || skin.ringsIn(px, py))) { const u = 1 + (noise(px * 1.1, py * 1.1, 63) - 0.5) * 0.14; warm = skin.rings.find((q) => warm * u > q[0])?.[1] ?? 0; hot = skin.rings.find((q) => hot * u > q[0])?.[1] ?? 0; }
   // THE SECOND LIGHT, out of the floor's cracks
   let glow = 0;
   if (rowsToo) glow = rowLight(px, py, pz, nx, ny, nz, ground);
