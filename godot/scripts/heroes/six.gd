@@ -46,9 +46,9 @@ const OF := {
 			"quips": ["Behind you.", "Eight.", "Hold still.", "Too slow."]},
 		"skills": [
 			{"id": "asstab", "name": "Stab", "kind": "melee", "icon": "stab", "dmg": 1, "even": 1.2, "range": 2.5, "verb": "STAB", "windup": 0.1, "follow": 0.24,
-				"desc": "Stab one enemy in front of you for 100% damage. Each hit leaves a mark for 4 seconds, up to 8 marks."},
+				"desc": "Stab one enemy in front of you for 100% damage. Each hit leaves a mark for 4 seconds, up to 8 marks. When an enemy dies, its marks jump to the nearest one."},
 			{"id": "aslast", "name": "The Last One", "kind": "sixfoe", "icon": "lastone", "dmg": 0.6, "even": 1.2, "range": 5, "verb": "FINISH", "windup": 0.1, "follow": 0.3,
-				"desc": "Step behind a marked enemy up to 5 tiles away and use up its marks, for 60% damage each. With no marks, step behind the nearest enemy and stab for 100% damage."},
+				"desc": "Step behind a marked enemy up to 5 tiles away and use up its marks, for 60% damage each. If it dies with marks to spare, step on to the next one. With no marks, step behind the nearest enemy and stab for 100% damage."},
 			{"id": "asjuggle", "name": "Juggling", "kind": "sixbig", "icon": "juggle", "dmg": 1, "even": 1.2, "cooldown": 15, "mana": 14, "range": 8, "radius": 0.3, "verb": "THROW THE KNIVES",
 				"desc": "Hold to charge, 3 steps. Let go: 3, 6 or 9 knives fly 8 tiles in a fan, for 60% damage and a mark each. Then they tear loose and fly back to you, for 60% damage to everything between."}]},
 	"cannoneer": {

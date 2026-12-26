@@ -1454,6 +1454,10 @@ func _send_flying(hero) -> void:
 		var m = q[0]
 		if not is_instance_valid(m):
 			continue
+		# (the Assassin has gone through it: it goes over the way of his cut, where it stood, like a card in a row)
+		if m.has_meta("cut_way"):
+			m.fling((m.get_meta("cut_way") as Vector2) * 3.2, 0.26, 7.0, 0.0)
+			continue
 		if m.struck_t > 0.12:
 			m.fling(Vector2.ZERO, 0.05, 0.0, randf() * 0.1)
 			continue

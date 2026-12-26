@@ -27,7 +27,7 @@ const NODES := {
 		[".....oX", "....XX.", "X..XX..", ".XXX...", "XX.X..."]],
 	"asfirst": ["First Cut", "shadow", [6.5, 3.0], ["asbehind"], false, "Your first stab after a roll leaves 3 marks.",
 		["X.....X", ".X...X.", "..XoX..", ".X...X.", "X.....X"]],
-	"asvanish": ["Vanish", "shadow", [9.7, 3.0], ["asfirst"], true, "Killing with The Last One readies your roll, and nothing can hurt you for 1 second.",
+	"asvanish": ["Vanish", "shadow", [9.7, 3.0], ["asfirst"], true, "Killing with The Last One readies your roll, and nothing can hurt you for 1 second. Once every 5 seconds.",
 		["..XXX..", ".X...X.", "X.....X", ".X...X.", "..XXX.."]],
 	"asslip": ["Slippery", "shadow", [2.9, 3.85], ["asshadow"], false, "12% of blows miss you.",
 		[".......", ".XX..XX", "XooXXoo", "X..XX..", "......."]],

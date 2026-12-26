@@ -287,6 +287,8 @@ var hex_more := 0.0
 var still_t := 0.0
 var still_k := 0.0
 var bind_t := 0.0
+## (THE ASSASSIN HAS GONE THROUGH IT, heroes/assassin.gd: for so long it stands just as it stood, struck and not knowing it yet; then it falls)
+var cut_still := 0.0
 var bind_again := 0.0
 ## (the Ranger's Snare: not held by one again till this runs out, as Binding's `bind_again`: heroes/ranger.gd)
 var snare_again := 0.0
@@ -806,6 +808,9 @@ func step(dt: float, hero) -> void:
 		if _dead_for >= BODY_LIES:
 			queue_free()
 		_show()
+		return
+	if cut_still > 0.0:
+		cut_still = maxf(0.0, cut_still - dt)
 		return
 	# (THE CITY'S WORDS: what the hero's words did to it runs out, on the clock; and STILLING, its time slowed by a hit or in a bubble:
 	# it moves, attacks and is drawn slower, by `dt` from here on; what is done to it, burning, chill, stun and the rest, runs out as
