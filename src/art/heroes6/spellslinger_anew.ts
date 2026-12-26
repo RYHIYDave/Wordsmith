@@ -1,5 +1,5 @@
-// THE GUNSLINGER IN THE PAINT OF THE OTHER FOUR (the owner of the line-up: "The spellslinger also sticks out in the line up of heroes.  His art style is closer to the old than
-// the new"). HE is not touched: December's figure, his pick (spellslinger.ts), on his own bones, in his own pose, holding his wands as he holds them. Only the brush is another: a true
+// THE GUNSLINGER IN THE PAINT OF THE OTHER FOUR of the line-up, so that he does not stand out among them.
+// HE is not touched: December's figure, his pick (spellslinger.ts), on his own bones, in his own pose, holding his wands as he holds them. Only the brush is another: a true
 // solid of flat pieces under one hard light, by the tool the Cannoneer, the Gladiator, the Cleric and the Assassin are painted with (art/anew_solid.ts).
 //   EVERY SIZE here is the old sculptor's own (spellslinger.ts: `tails`, `mantle`, `cowHat`, `gunHand`, `wandIn`), so that his outline stays: tools/heroes6_spellslinger_anew.ts lays the two
 //   over one another. The bones, and the ways his wands point, come from `measureSl`.

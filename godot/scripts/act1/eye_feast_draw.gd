@@ -816,7 +816,7 @@ static func _wants(f) -> Array:
 	if k == "close":
 		return ["wreck", "bits", "swallow"]
 	if k == "drink":
-		# (HE DOES NOT DRINK ANY MORE: the owner, 25 December 2026, "Skip all of it (Recommended)". No move of the fight comes here; the pictures of the dry bed and of the two waves are gone)
+		# (HE DOES NOT DRINK ANY MORE. No move of the fight comes here; the pictures of the dry bed and of the two waves are gone)
 		return ["wreck", "bits", "rise", "split", "gape"]
 	var out := ["wreck", "bits", "rise", "split", "gape"]
 	# (and what they have in common with his entrance's: how he bursts up, how he shuts: one file, front.bin)
