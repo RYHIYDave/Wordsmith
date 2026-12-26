@@ -64,6 +64,11 @@ func _packs(c: String, f: int, sd: int, _name: String) -> void:
 		if M._arg("packs") == "0" or m.boss or mgr.FETCH_AT.has(m.kind):
 			mgr.take_off(m)
 	H._figure(crowd["kind"])
+	# (`--even=1.3`: how hard his blows are, tried: six.gd `even`)
+	if M._arg("even") != "":
+		for id in Six.moves(c):
+			W.data()["skills"][id]["even"] = float(M._arg("even"))
+		h.loadout.refresh()
 	if M._arg("words") == "none":
 		for i in 3:
 			for s_ in ["front", "behind"]:

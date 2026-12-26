@@ -114,8 +114,9 @@ func _packs(c: String, f: int, sd: int, _name: String) -> void:
 		await _assassin(H)
 	else:
 		await _plainly(H, f)
-	_told("ends")
-	print("FILM TO %d" % Engine.get_process_frames())
+	if not _cut:
+		_told("ends")
+		print("FILM TO %d" % Engine.get_process_frames())
 	print("FILM CHAINS %s" % str(h.kit.told_chains() if h.kit != null and h.kit.has_method("told_chains") else []))
 	_black.visible = true
 	ears.write(dir + "/heard.json")
@@ -153,12 +154,20 @@ func _plainly(H, f: int) -> void:
 	zoom = 1.0
 	crowd["state"] = "wait"
 	H._begin(crowd, h)
-	_t_end = _sec() + 13.0
+	_t_end = _sec() + 10.0
 	await _play(f, 1.0)
 
 
 func _done() -> bool:
-	return _sec() >= _t_end or super()
+	# (the hand lets him stand for some seconds once it is done: the film is cut before that)
+	if _sec() >= _t_end and not _cut:
+		_cut = true
+		_told("ends")
+		print("FILM TO %d" % Engine.get_process_frames())
+	return _cut or super()
+
+
+var _cut := false
 
 
 # --- the Assassin, for the eye ---
@@ -239,12 +248,25 @@ func _chain_now() -> void:
 		await M.get_tree().process_frame
 
 
-## Whoever is left, till nobody is or the time is up.
+## Whoever is left, till nobody is or the time is up; the last few with one more chain, as soon as there are marks enough for them.
 func _rest(secs: float) -> void:
 	var t := 0.0
 	while t < secs and _near() != null:
+		var left: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead).size()
+		if left <= 5 and _most_marks() >= left and _awake_near(4.5).size() == left:
+			await _chain_now()
+			return
+		var m = _near()
+		if m.world.distance_to(h.world) > 3.4:
+			var to: Vector2 = m.world - h.world
+			h.auto_attack = false
+			h.auto_dir = Iso.to_screen(to.x, to.y).normalized()
+			await M.get_tree().process_frame
+			t += 1.0 / 30.0
+			continue
 		await _stabs(99, 0.2)
 		t += 0.2
+	h.auto_dir = Vector2.ZERO
 
 
 func _assassin(H) -> void:
@@ -254,7 +276,7 @@ func _assassin(H) -> void:
 	# (they come thicker than on the floor's own clock, so that all of them are seen in a quarter of a minute)
 	for b in crowd["births"]:
 		b["t"] = float(b["t"]) * float(M._arg("thick") if M._arg("thick") != "" else "0.55")
-	await _wait(1.5)
+	await _wait(1.1)
 	zoom = 1.5
 	_told("stabs")
 	await _stabs(h.kit.most(), 7.0)
@@ -273,7 +295,7 @@ func _assassin(H) -> void:
 			h.aim_hold.aim(_thick(), -1.0, 5.0))
 	h.aim_hold.let_go()
 	_told("let go")
-	await _wait(1.7)
+	await _wait(1.4)
 	_told("stabs again, %d marks" % _most_marks())
 	zoom = 1.5
 	await _stabs(h.kit.most(), 4.0)
@@ -284,7 +306,7 @@ func _assassin(H) -> void:
 	await _wait(1.0)
 	_told("the rest")
 	zoom = 1.5
-	await _rest(3.0)
+	await _rest(5.0)
 	_told("quiet")
 	zoom = 2.0
 	await _wait(1.6)
