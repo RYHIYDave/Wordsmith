@@ -8,7 +8,7 @@
 extends RefCounted
 
 const OnGround := preload("res://scripts/on_ground.gd")
-const SPOTS := {"back": Vector2(169.4, 149.4), "left": Vector2(139.4, 150.5), "right": Vector2(180.5, 160.4), "near": Vector2(200.5, 173.5), "open": Vector2(258.0, 239.5)}
+const SPOTS := {"back": Vector2(169.4, 149.4), "left": Vector2(139.4, 150.5), "right": Vector2(180.5, 160.4), "near": Vector2(200.5, 173.5), "open": Vector2(172.5, 153.0)}
 var M
 var h
 var C
