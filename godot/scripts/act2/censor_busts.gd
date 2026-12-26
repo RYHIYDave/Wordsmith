@@ -104,7 +104,8 @@ void fragment() {
 	COLOR = vec4(c, a);
 }
 """
-## (what flies and what lies: a number a dot, no more; COLOR.r how much light lies on it)
+## (what flies and what lies: a number a dot, no more; COLOR.r how much light lies on it, COLOR.g how far it has sunk back: what has come to lie in the shade is in the shade, so that what still stands
+## whole is seen at once among it, and the hero and he: twenty seconds into the fight the hall was full of pieces as white as the busts)
 const BITS := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -115,7 +116,9 @@ void vertex() { own = COLOR; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	if (n == 0) discard;
-	COLOR = vec4(mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb, dark * (1.0 - own.r)), own.a);
+	vec3 c = mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb, dark * (1.0 - own.r));
+	float back = own.g * (1.0 - 0.75 * own.r) * (1.0 - 0.6 * dark);
+	COLOR = vec4(mix(c, c * vec3(0.5, 0.55, 0.68), back), own.a);
 }
 """
 
@@ -547,16 +550,21 @@ func smash(b: Dictionary, way: Vector2, hard := 1.0, by := "stroke", quiet := fa
 			heard("great", at)
 		return false
 	broken[by] = int(broken.get(by, 0)) + 1
-	# (FEW PIECES, LARGE, AND FAR APART, away from what struck it, so that one can count them: the head goes furthest, and of every three one stays whole and rolls to rest; the breast to one side; of
-	# every second one the drum of its column to the other. Five small ones fell at its foot, and a group that burst was a white heap)
+	# (FEW PIECES, LARGE, AND FAR APART, away from what struck it, so that one can count them: the head goes furthest, and of every three one stays whole and rolls to rest; and of every second one the
+	# breast to one side, of the others the drum of the column to the other. Five small ones fell at its foot, and a group that burst was a white heap)
 	var side := 1.0 if int(b["i"]) % 2 == 1 else -1.0
 	if int(b["is"]) == WHOLE:
 		var stays: bool = int(b["i"]) % 3 == 0
 		throw({"who": b["who"], "at": at + way * 0.12, "z": float(b["z"]), "v": way.rotated(-side * randf_range(0.02, 0.34)) * randf_range(7.0, 9.6) * hard, "vz": randf_range(3.6, 5.0) * sqrt(hard), "bounces": 9 if stays else 1,
 			"lasts": stays, "drag": 1.9})
 		crown_off(int(b["who"]), at, float(b["z"]) + 0.3, way.rotated(side * randf_range(0.5, 1.1)))
-	_lump("breast%d" % (int(b["who"]) % 6), at + way * 0.1, float(b["h"]) + 0.2, way.rotated(side * randf_range(0.3, 0.8)) * randf_range(4.2, 6.2) * hard, randf_range(2.2, 3.0))
-	if int(b["i"]) % 2 == 0:
+	var off := way.rotated(side * randf_range(0.3, 0.8)) * randf_range(4.2, 6.2) * hard
+	var up := randf_range(2.2, 3.0)
+	if int(b["i"]) % 2 == 1:
+		_lump("breast%d" % (int(b["who"]) % 6), at + way * 0.1, float(b["h"]) + 0.2, off, up)
+	else:
+		# (the dice are thrown alike for both: a fight that was chosen to be filmed stays that fight)
+		randf()
 		_lump("drum%d" % (int(b["i"]) % 6), at + way * 0.08, float(b["h"]) * 0.5, way.rotated(-side * randf_range(0.5, 1.0)) * randf_range(3.4, 5.0) * hard, randf_range(1.6, 2.3))
 	b["is"] = BROKE
 	b["r"] = R["stump"]
@@ -836,12 +844,17 @@ func _show_piece(p: Dictionary) -> void:
 	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	s.position = Iso.to_screen(p["at"].x, p["at"].y)
 	s.offset = (-Vector2(q[4], q[5]) - Vector2(0, (float(p["z"]) + float(p.get("up", 0.0)) + (0.16 if key != p["key"] else 0.0)) * ZPX)).round()
-	s.self_modulate = Color(P._light_at(p["at"]), 0, 0, 1)
+	s.self_modulate = Color(P._light_at(p["at"]), smoothstep(0.0, 1.0, float(p.get("back", 0.0))), 0, 1)
 
 
+## (so long after it has come to rest it has sunk back)
+const SINKS := 1.6
 func _step_pieces(dt: float) -> void:
 	for p in lying:
 		if not p["on"]:
+			if float(p.get("back", 0.0)) < 1.0 and not p.has("fixed"):
+				p["back"] = minf(1.0, float(p.get("back", 0.0)) + dt / SINKS)
+				_show_piece(p)
 			continue
 		p["t"] += dt
 		p["vz"] = float(p["vz"]) - GRAVITY * dt
