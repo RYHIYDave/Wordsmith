@@ -1,7 +1,7 @@
 // THE GIANT CENTIPEDE of the trolls' jungle (small, one of a crowd), sculpted beside the finback in its engine and under its light (troll_way_beasts.ts): short and heavy, eight broad plates, each one clear plane with
 // a light rear edge; one pair of long thin legs to a plate, one knee arched high, a yellow hook at the end, the last pair a fork behind it; its front half ALWAYS stands up, bent back like a cobra, the pale belly before it
 // and the legs of those plates spread open like ribs: a small smooth shield of a head, two yellow eyes, two sickle fangs that open sideways, two long feelers. Told as they are: s forward, u to its left, h up. What it stands like is its SPINE, from its tail's end to the back of its head, and where its legs are in their wave.
-import { BELLY, EYE, HEAD, LEGS, MAW, SHELL, TOOTH, add, axes, box, cross, dot, egg, flesh, knee, melt, mix, norm, run, sub } from './troll_way_beasts';
+import { BELLY, EYE, HEAD, LEGS, MAW, ROCK, SHELL, TOOTH, add, axes, box, cross, dot, egg, flesh, knee, melt, mix, norm, run, sub } from './troll_way_beasts';
 import { capsule } from './solid/shapes';
 import type { Part, V } from './troll_way_beasts';
 
@@ -13,9 +13,17 @@ export type CentPose = {
   at: number; lag: number; far: number; high: number;
   /** its feelers: how far they are blown back (0 before it, 1 along its back), and apart */
   blown: number; wide?: number;
-  /** how the legs that have no ground under them are held: 0 spread, 1 folded to the belly */
-  fold?: number;
+  /** how the legs that have no ground under them are held: 0 spread, 1 folded to the belly; `clench`: where in it (turns) the shutting and opening that goes down them one after the other is */
+  fold?: number; clench?: number;
+  /** its feelers feeling about: where in it (turns); lying limp on the ground, 0 to 1 */
+  feel?: number; limp?: number;
+  /** its body turned round itself, 1 on its left side, -1 on its right; all its legs drawn in to its belly, 0 to 1 */
+  roll?: number; drawn?: number;
+  /** its feet on the ground: 0 where they were set down (`Feet`), 1 going, as in its run */
+  loose?: number;
 };
+/** Where feet stand that stay where they were set down: pair and side ("3-1"). */
+export type Feet = Record<string, V>;
 export type CentShape = { plates: number; width: number; leg: number; head: number };
 /** THE ONE TAKEN of three outlines tried (docs/audit/2026-12-26/centipede). */
 export const SHAPE: CentShape = { plates: 8, width: 0.27, leg: 0.88, head: 0.9 };
@@ -33,13 +41,20 @@ export const SIZE = 0.82;
 const sized = (P: Part[], k: number): Part[] => P.map((q) => { const w = (f: Part['f'], g = 1): Part['f'] => (s, u, h) => f(s / k, u / k, h / k) * g; return { ...q, f: w(q.f, k), m: typeof q.m === 'number' ? q.m : w(q.m), v: q.v && w(q.v), glow: q.glow && w(q.glow), lo: q.lo.map((v) => v * k) as V, hi: q.hi.map((v) => v * k) as V }; });
 /** (the same pose with its body swung to the other side) */
 export const turnedOver = (p: CentPose): CentPose => ({ ...p, spine: p.spine.map((v) => [v[0], -v[1], v[2]] as V), look: [p.look[0], -p.look[1], p.look[2]] });
-export const centipede = (p: CentPose, q: CentShape = SHAPE, size = SIZE): Part[] => sized(built(p, q), size);
-function built(p: CentPose, q: CentShape): Part[] {
+export const centipede = (p: CentPose, q: CentShape = SHAPE, size = SIZE, set?: Feet): Part[] => sized(built(p, q, set), size);
+const soft = (a: number, b: number, x: number): number => { const k = mx(0, mn(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** (its walk: the share of its round a foot is on the ground, set down before it and carried back under it at one pace, so that it stays where it is set down) */
+export const DUTY = 0.55;
+const steps = (u0: number, far: number, high: number): [number, number] => { const u = ((u0 % 1) + 1) % 1; return u < DUTY ? [far * (1 - (2 * u) / DUTY), 0] : [far * (-1 + 2 * soft(0, 1, (u - DUTY) / (1 - DUTY))), high * sin(((u - DUTY) / (1 - DUTY)) * PI)]; };
+/** Where each pair's feet stand under it as it is posed. */
+export function feetOf(p: CentPose, pairs: number[], q: CentShape = SHAPE): Feet { const out: Feet = {}; built(p, q, undefined, out); return Object.fromEntries(Object.entries(out).filter(([k]) => pairs.includes(Number(k.slice(0, 1))))); }
+function built(p: CentPose, q: CentShape, set?: Feet, tell?: Feet): Part[] {
   const out: Part[] = [], N = q.plates, E = even(p.spine, 2 * N + 1), all = p.spine.reduce((l, v, i) => (i ? l + hy(...sub(v, p.spine[i - 1])) : 0), 0), half = all / N / 2;
   // (its left side carried along the spine, so that where it stands up its belly is before it)
-  let left: V = norm(cross([0, 0, 1], [E[0].t[0], E[0].t[1], 0])); const F = E.map(({ c, t }) => { left = norm(sub(left, [t[0] * dot(left, t), t[1] * dot(left, t), t[2] * dot(left, t)])); return { c, t, l: left, n: cross(t, left) }; });
+  const go0 = E.find((e) => hy(e.t[0], e.t[1]) > 0.05)?.t ?? [1, 0, 0]; let left: V = norm(cross([0, 0, 1], [go0[0], go0[1], 0])); const F = E.map(({ c, t }) => { left = norm(sub(left, [t[0] * dot(left, t), t[1] * dot(left, t), t[2] * dot(left, t)])); return { c, t, l: left, n: cross(t, left) }; });
   // (what stands up is square to where it looks: its ribs open to both sides of its face)
-  { const Y = norm(cross([0, 0, 1], [p.look[0], p.look[1], 0])); for (const g of F) { const k = mx(0, mn(1, (g.c[2] - 0.3) / 0.35)); if (!k) continue; const m = mix(g.l, Y, k), d = dot(m, g.t); g.l = norm(sub(m, [g.t[0] * d, g.t[1] * d, g.t[2] * d])); g.n = cross(g.t, g.l); } }
+  { const Y = norm(cross([0, 0, 1], [p.look[0], p.look[1], 0])); for (const g of F) { const k = mx(0, mn(1, (g.c[2] - 0.3) / 0.35)) * (1 - ab(p.roll ?? 0)); if (!k) continue; const m = mix(g.l, Y, k), d = dot(m, g.t); g.l = norm(sub(m, [g.t[0] * d, g.t[1] * d, g.t[2] * d])); g.n = cross(g.t, g.l); } }
+  if (p.roll) { const a = p.roll * PI * 0.4, c = cos(a), n = sin(a); for (const g of F) { const l = g.l, up = g.n; g.l = add([l[0] * c, l[1] * c, l[2] * c], up, n); g.n = add([up[0] * c, up[1] * c, up[2] * c], l, -n); } }
   const broad = (k: number): number => q.width * (0.74 + 0.26 * sin(PI * mn(1, 0.16 + 0.8 * k)) + 0.06 * sin(k * PI));
   // THE BODY under the plates: a pale belly, a seam to a plate
   { const P = F.map((e) => add(e.c, e.n, -0.05)), R = F.map((_, i) => broad(i / (F.length - 1)) * (i ? (i < F.length - 1 ? 0.56 : 0.34) : 0.2)), near = (s: number, u: number, h: number): [number, number, number] => { let e = 9, k = 0; F.forEach((g, i) => { const d = hy(s - g.c[0], u - g.c[1], h - g.c[2]); if (d < e) (e = d), (k = i); }); const d = sub([s, u, h], F[k].c); return [k, dot(d, F[k].n), dot(d, F[k].t)]; };
@@ -55,20 +70,19 @@ function built(p: CentPose, q: CentShape): Part[] {
     const e = F[2 * i + 1], w = broad((i + 0.5) / N), up = mx(0, e.c[2] - 0.3), hip = add(add(e.c, e.l, w * 0.72 * o), e.n, -0.05), wave = 2 * PI * (p.at + i * p.lag + (o > 0 ? 0 : 0.5)), fl = norm([e.t[0], e.t[1], 0]);
     if (!i) {
       // (the last pair: a long fork behind it)
-      const b = add(add(add(hip, e.t, -0.34), e.l, 0.2 * o), [0, 0, 0.1]), c = add(add(add(hip, e.t, -0.72), e.l, 0.3 * o), [0, 0, 0.05 + 0.04 * sin(wave)]); c[2] = mx(0.06, c[2]);
+      const b = add(add(add(hip, e.t, -0.34), e.l, 0.2 * o), [0, 0, 0.1]), c = add(add(add(hip, e.t, -0.72), e.l, 0.3 * o), [0, 0, 0.05 + 0.04 * sin(wave)]); if (e.c[2] > 0.1) (c[2] = mx(0.06, c[2])), (b[2] = mx(0.07, b[2]));
       out.push(flesh(`leg${i}${o}`, [hip, b, c], [0.052, 0.042, 0.01], LEGS, (s, u, h) => (hy(...sub([s, u, h], c)) < 0.16 ? -1.6 : 0.5), 0.04)); continue;
     }
-    let foot: V, K: V; const Z: V = [0, 0, 1], len = q.leg * (up < 0.12 ? 1 : 1 - 0.42 * mx(0, (i - N / 2) / (N / 2)));
-    if (up < 0.12) {
-      const go = cos(wave) * p.far, lift = mx(0, -sin(wave)) * p.high;
-      foot = add(add(e.c, e.l, (w + q.leg * 0.66) * o), fl, go + 0.2 * (i - 2)); foot[2] = 0.012 + lift;
-      K = knee(hip, foot, len * 0.5, len * 0.62, [0.1 * fl[0], 0.25 * e.l[1] * o, 1]);
-    } else {
-      // (no ground under it: out to its side like a rib, the knee high, the hook hanging)
-      const f = p.fold ?? 0; foot = add(add(add(hip, e.l, len * (0.88 - 0.6 * f) * o), e.n, len * (0.06 - 0.08 * sin(wave))), Z, len * (0.17 - 0.07 * cos(wave)));
-      K = knee(hip, foot, len * 0.5, len * 0.56, add(Z, e.l, 0.3 * o));
-    }
-    const hook = foot, tip = add(add(hook, Z, up < 0.12 ? -0.02 : -0.13), e.l, -0.03 * o);
+    const Z: V = [0, 0, 1], air = soft(0.05, 0.19, up), len = q.leg * (1 - 0.42 * air * mx(0, (i - N / 2) / (N / 2)));
+    const [go, lift] = steps(p.at - i * p.lag + (o > 0 ? 0 : 0.5), p.far, p.high), mine = add(add(e.c, e.l, (w + q.leg * 0.66) * o), fl, go + 0.2 * (i - 2)); mine[2] = 0.012 + lift;
+    const was = set?.[`${i}${o > 0 ? '+' : '-'}`], down = was ? mix(was, mine, p.loose ?? 0) : mine; if (tell) tell[`${i}${o > 0 ? '+' : '-'}`] = mine;
+    // (no ground under it: out to its side like a rib, the knee high, the hook hanging)
+    const f = mn(1, (p.fold ?? 0) + (p.clench === undefined ? 0 : 0.62 * Math.pow(mx(0, sin(2 * PI * (p.clench + i * 0.17))), 1.5))), rib = add(add(add(hip, e.l, len * (0.88 - 0.6 * f) * o), e.n, len * (0.06 - 0.08 * sin(wave) - 0.42 * f)), Z, len * (0.17 - 0.07 * cos(wave) - 0.1 * f));
+    // (drawn in, as the dead have them, or still under the ground)
+    const shut = mx(p.drawn ?? 0, soft(0.14, -0.04, e.c[2])), held = add(add(add(e.c, e.n, -len * (0.5 + 0.05 * sin(i * 2.4 + o))), e.l, 0.1 * o), e.t, len * 0.16 * sin(i * 1.7 + o));
+    const foot: V = mix(mix(down, rib, air), held, shut), l1 = len * 0.5, l2 = len * (0.62 - 0.06 * air), bend: V = mix(mix([0.1 * fl[0], 0.25 * e.l[1] * o, 1], add(Z, e.l, 0.3 * o), air), add([e.l[0] * o, e.l[1] * o, e.l[2] * o], e.n, -0.35), shut);
+    const K = knee(hip, foot, l1, l2, bend);
+    const hook = foot, tip = add(add(hook, Z, -0.02 - 0.11 * air * (1 - shut)), e.l, -0.03 * o);
     out.push(flesh(`leg${i}${o}`, [hip, K, mix(K, foot, 0.6)], [0.046, 0.038, 0.03], LEGS, (s, u, h) => (hy(...sub([s, u, h], K)) < 0.07 ? 1.4 : -0.5), 0.015), { n: `claw${i}${o}`, m: LEGS, v: () => 2.4, ...box([mix(K, foot, 0.6), foot, tip], 0.07), f: run([mix(K, foot, 0.62), foot, tip], [0.032, 0.026, 0.012], 0.015) });
   }
   // THE HEAD: a broad wedge, flat, widest at its cheeks; under it the two great fangs, hinged at its sides
@@ -82,8 +96,9 @@ function built(p: CentPose, q: CentShape): Part[] {
   out.push({ n: 'maw', m: MAW, v: () => 1.0, ...box([H(0.16, 0, -0.08)], 0.2), f: (s, u, h) => { const [x, y, z] = W(s, u, h); return egg(x, y, z, [0.15, 0, -0.08], [0.1, 0.09, 0.04]) * G; } });
   // THE FEELERS: long, from its brow; it runs, and they whip back
   for (const y of [1, -1]) {
-    const b = p.blown, w = p.wide ?? 1, a = H(0.04, 0.09 * y, 0.07), Z: V = [0, 0, 1];
-    const q1 = (f: number, o: number, z: number): V => add(add(add(a, L, f), side, o * w * y), Z, z), m1 = q1(0.02 - 0.1 * b, 0.06, 0.26 - 0.06 * b), m2 = q1(0.08 - 0.46 * b, 0.28, 0.5 - 0.14 * b), m3 = q1(0.2 - 0.86 * b, 0.56, 0.56 - 0.2 * b), e = q1(0.34 - 1.2 * b, 0.8, 0.44 - 0.18 * b);
+    const b = p.blown, w = p.wide ?? 1, a = H(0.04, 0.09 * y, 0.07), Z: V = [0, 0, 1], lie = p.limp ?? 0, flat = norm([-L[1], L[0], 0]), feel = (n: number): number => (p.feel === undefined ? 0 : sin(2 * PI * (p.feel + (y > 0 ? 0 : 0.37)) - n * 0.9) * n);
+    const q1 = (f: number, o: number, z: number, n = 0): V => { const v = add(add(add(a, L, f + 0.05 * feel(n)), side, o * w * y), Z, z + 0.075 * feel(n)); if (!lie) return v; const d = add(add(a, L, f + 0.12 * n), flat, o * 0.55 * y); d[2] = mx(0.035, a[2] - 0.2 * n); return mix(v, d, lie); };
+    const m1 = q1(0.02 - 0.1 * b, 0.06, 0.26 - 0.06 * b, 0.4), m2 = q1(0.08 - 0.46 * b, 0.28, 0.5 - 0.14 * b, 1), m3 = q1(0.2 - 0.86 * b, 0.56, 0.56 - 0.2 * b, 1.7), e = q1(0.34 - 1.2 * b, 0.8, 0.44 - 0.18 * b, 2.4);
     out.push(flesh(`feeler${y}`, [a, m1, m2, m3, e], [0.034, 0.03, 0.026, 0.022, 0.01], HEAD, () => 0.4, 0.05));
   }
   // (two plain eyes, yellow, at the corners of the shield)
@@ -91,7 +106,7 @@ function built(p: CentPose, q: CentShape): Part[] {
   return out;
 }
 
-const P0: Omit<CentPose, 'spine'> = { look: [1, 0, -0.3], fangs: 0.55, at: 0.1, lag: 0.16, far: 0.12, high: 0.1, blown: 0.1 };
+const P0: Omit<CentPose, 'spine'> = { look: [1, 0, -0.3], fangs: 0.55, at: 0.1, lag: 0.16, far: 0.12, high: 0.1, blown: 0.1, wide: 1, fold: 0, limp: 0, roll: 0, drawn: 0, loose: 0 };
 /** IT STANDS, its front half up, bent back like a cobra. */
 export const STANDS: CentPose = { ...P0, look: [1, 0, -0.12], fangs: 0.62, far: 0.05, spine: [[-1.34, 0.3, 0.18], [-1.0, 0.42, 0.2], [-0.62, 0.26, 0.21], [-0.26, 0.0, 0.21], [0.06, -0.08, 0.3], [0.2, -0.03, 0.66], [0.1, 0, 1.08], [-0.02, 0, 1.46], [0.1, 0, 1.76]] };
 /** (the other two outlines tried: longer and thinner, of ten plates; broad and squat, of seven) */
@@ -107,5 +122,43 @@ export const BITE: CentPose[] = [
   { ...P0, look: [1, 0, -0.4], fangs: 0, at: 0.6, far: 0.1, blown: 0.8, spine: [[-0.72, 0.0, 0.26], [-0.36, 0.0, 0.4], [-0.06, 0.0, 0.42], [0.2, 0.0, 0.34], [0.46, 0.0, 0.24], [0.78, 0.0, 0.2], [1.14, 0, 0.2], [1.48, 0, 0.22], [1.74, 0, 0.21]] },
   { ...P0, look: [1, 0, -0.2], fangs: 0.35, at: 0.75, blown: 0.4, spine: [[-1.02, -0.08, 0.18], [-0.66, -0.03, 0.22], [-0.3, 0.06, 0.25], [0.06, 0.06, 0.22], [0.38, 0, 0.26], [0.6, 0, 0.5], [0.6, 0, 0.86], [0.56, 0, 1.12], [0.74, 0, 1.32]] },
 ];
-/** IT RUNS (`at`: where in its one wave, turns), its front half up all the while: the wave goes through body and legs, head to tail; its feelers whip back. */
-export const runs = (at: number): CentPose => { const w = (x: number): number => 0.17 * sin(2 * PI * (at + x * 0.62)); return { ...P0, look: [1, 0.2 * cos(2 * PI * at), -0.12], fangs: 0.5, at, lag: 0.17, far: 0.2, high: 0.16, blown: 0.72, spine: [[-1.34, w(-1.34) * 1.3, 0.18], [-0.98, w(-0.98), 0.21], [-0.6, w(-0.6), 0.21], [-0.22, w(-0.22), 0.21], [0.14, w(0.14) * 0.8, 0.29], [0.36, w(0.36) * 0.6, 0.6], [0.34, w(0.5) * 0.45, 1.0], [0.28, w(0.7) * 0.35, 1.34], [0.44, w(0.9) * 0.3, 1.6]] }; };
+/** IT RUNS (`at`: where in its one wave, turns), its front half up all the while and leaning on: its rear goes low, the wave through body and legs from tail to head, its weight to the side its feet are on. */
+export const FAR = 0.33;
+/** (how far one round of its legs carries it, tiles: the game turns its pictures by the way it has gone) */
+export const ROUND = ((2 * FAR) / DUTY) * SIZE;
+export const runs = (at: number): CentPose => { const w = (x: number): number => 0.17 * sin(2 * PI * (at - x * 0.42)), h = (x: number): number => 0.03 * cos(4 * PI * (at - x * 0.42)); return { ...P0, look: [1, 0.16 * cos(2 * PI * at), -0.16], fangs: 0.5 + 0.12 * sin(4 * PI * at), at, lag: 0.17, far: FAR, high: 0.17, blown: 0.78 + 0.08 * sin(2 * PI * at), feel: at, spine: [[-1.34, w(-1.34) * 1.3, 0.17], [-0.98, w(-0.98), 0.19 + h(-0.98)], [-0.6, w(-0.6), 0.2 + h(-0.6)], [-0.22, w(-0.22), 0.21 + h(-0.22)], [0.16, w(0.14) * 0.8, 0.28 + h(0.16)], [0.42, w(0.36) * 0.62, 0.58 + h(0.3)], [0.47, w(0.5) * 0.55, 0.98 + h(0.5) * 1.3], [0.47, w(0.7) * 0.5, 1.3 + h(0.6) * 1.5], [0.66, w(0.9) * 0.48, 1.54 + h(0.7) * 1.6]] }; };
+
+// ---------------------------------------------------------------------------------------------------------------- ITS MOVES (troll_way_clips.ts sets them to their frames)
+const on = (p: CentPose, by: V, from = 3): V[] => p.spine.map((v, i) => { const k = soft(from, 8, i); return [v[0] + by[0] * k, v[1] + by[1] * k, v[2] + by[2] * k]; });
+/** IT STANDS THERE and sways, `at` where in it (turns): its feelers feel, the legs before its belly shut and open one after the other. */
+export const sways = (at: number): CentPose => { const a = 2 * PI * at; return { ...STANDS, spine: on(STANDS, [0.05 * sin(2 * a + 0.6), 0.11 * sin(a), 0.045 * sin(2 * a)], 3), look: [1, 0.2 * sin(a - 0.7), -0.12 + 0.06 * sin(2 * a)], fangs: 0.62 + 0.2 * sin(2 * a + 1), feel: 2 * at, clench: at }; };
+/** (down, its pincers in the ground to the root; straining, its body back and its head still held; torn loose) */
+export const STUCK: CentPose = { ...P0, look: [0.62, 0, -1], fangs: 0.42, at: 0.6, far: 0.05, blown: 0.72, spine: [[-0.86, 0.0, 0.22], [-0.5, 0.0, 0.42], [-0.1, 0.0, 0.5], [0.24, 0.0, 0.36], [0.56, 0.0, 0.24], [0.88, 0, 0.21], [1.18, 0, 0.24], [1.44, 0, 0.34], [1.62, 0, 0.4]] };
+export const WHIPS: CentPose = { ...STUCK, blown: 0.2, spine: [[-0.92, 0.0, 0.34], [-0.56, 0.0, 0.3], [-0.18, 0.0, 0.24], [0.2, 0.0, 0.3], [0.54, 0.0, 0.42], [0.88, 0, 0.44], [1.18, 0, 0.36], [1.44, 0, 0.36], [1.62, 0, 0.39]] };
+export const STRAINS: CentPose = { ...STUCK, look: [0.8, 0, -1], fangs: 0.3, blown: 0.45, spine: [[-1.2, 0.1, 0.18], [-0.86, 0.06, 0.22], [-0.5, 0.0, 0.3], [-0.12, -0.04, 0.5], [0.24, -0.04, 0.78], [0.62, 0, 0.86], [1.0, 0, 0.72], [1.34, 0, 0.52], [1.58, 0, 0.42]] };
+export const LOOSE: CentPose = { ...P0, look: [1, 0.12, 0.4], fangs: 1, at: 0.8, blown: 0.1, wide: 1.2, spine: [[-1.3, 0.22, 0.18], [-0.98, 0.2, 0.2], [-0.62, 0.1, 0.22], [-0.28, 0.0, 0.24], [0.02, -0.03, 0.44], [0.12, 0.02, 0.84], [0.02, 0.08, 1.22], [0.04, 0.12, 1.5], [0.26, 0.12, 1.64]] };
+/** THE HOLD: it crouches, springs with all of its length, comes down on him with its legs shut round him, and goes backward with him. */
+export const CROUCH: CentPose = { ...P0, look: [1, 0, 0.12], fangs: 0.9, at: 0.2, far: 0.05, blown: 0.55, spine: [[-1.2, 0.3, 0.2], [-0.92, 0.1, 0.3], [-0.62, -0.14, 0.34], [-0.36, -0.12, 0.3], [-0.2, 0.06, 0.3], [-0.24, 0.12, 0.52], [-0.36, 0.06, 0.76], [-0.3, 0, 0.98], [-0.06, 0, 1.04]] };
+export const SPRINGS: CentPose = { ...P0, look: [1, 0, 0.15], fangs: 1, at: 0.3, far: 0.05, blown: 1, spine: [[-1.1, 0.0, 0.2], [-0.82, 0.0, 0.34], [-0.52, 0.0, 0.6], [-0.22, 0.0, 0.9], [0.1, 0.0, 1.16], [0.44, 0, 1.34], [0.78, 0, 1.42], [1.08, 0, 1.4], [1.32, 0, 1.34]] };
+export const OVER: CentPose = { ...P0, look: [1, 0, -0.75], fangs: 1, at: 0.4, far: 0.05, blown: 0.95, spine: [[-0.92, 0.0, 0.62], [-0.62, 0.0, 0.86], [-0.3, 0.0, 1.08], [0.04, 0.0, 1.24], [0.38, 0.0, 1.3], [0.7, 0, 1.2], [0.96, 0, 1.0], [1.14, 0, 0.78], [1.26, 0, 0.6]] };
+export const HOLDS: CentPose = { ...P0, look: [1, 0, -0.95], fangs: 0.1, at: 0.5, far: 0.3, high: 0.14, blown: 0.5, fold: 0.85, spine: [[-1.1, 0.1, 0.18], [-0.76, 0.02, 0.21], [-0.4, -0.03, 0.22], [-0.04, 0.0, 0.26], [0.26, 0.0, 0.5], [0.5, 0, 0.78], [0.74, 0, 0.9], [0.98, 0, 0.8], [1.12, 0, 0.62]] };
+/** (over the edge: straight up and over it) */
+export const REACHES: CentPose = { ...P0, look: [1, 0, 0.5], fangs: 0.8, at: 0.3, blown: 0.8, spine: [[-0.72, 0.1, 0.18], [-0.44, 0.0, 0.24], [-0.2, 0.0, 0.42], [-0.06, 0.0, 0.76], [0.02, 0.0, 1.12], [0.06, 0, 1.48], [0.12, 0, 1.82], [0.22, 0, 2.1], [0.4, 0, 2.28]] };
+/** STRUCK from before: its front is thrown back over its own rear; from behind: down on its face. */
+export const BACKWARD: CentPose = { ...P0, look: [0.7, 0.35, 0.95], fangs: 1, at: 0.2, far: 0.05, blown: -0.08, wide: 1.4, spine: [[-1.36, 0.3, 0.18], [-1.04, 0.42, 0.2], [-0.7, 0.28, 0.21], [-0.38, 0.04, 0.24], [-0.12, -0.05, 0.42], [-0.16, 0.04, 0.8], [-0.42, 0.16, 1.1], [-0.72, 0.26, 1.28], [-0.86, 0.32, 1.46]] };
+export const FORWARD: CentPose = { ...P0, look: [0.8, -0.3, -0.8], fangs: 0.8, at: 0.2, far: 0.05, blown: 1.05, spine: [[-1.2, 0.34, 0.24], [-0.86, 0.4, 0.34], [-0.5, 0.22, 0.34], [-0.14, 0.0, 0.28], [0.18, -0.08, 0.38], [0.46, -0.1, 0.66], [0.76, -0.14, 0.84], [1.04, -0.2, 0.78], [1.22, -0.26, 0.62]] };
+/** DEAD, on its side: curled as they are found, its legs drawn in to its belly, its back outward; `k` how tight, `lies` 1 with its middle to its left, -1 to its right. */
+export const curled = (k: number, lies: number): CentPose => ({ ...P0, at: 0.3, far: 0, blown: 0, limp: 1, fangs: 0.3 + 0.4 * (1 - k), roll: lies, drawn: 0.45 + 0.55 * k, look: ((): V => { const a = PI * (0.14 + 0.1 * k) + PI / 2 - 0.35; return [cos(a), sin(a) * lies, -0.1]; })(),
+  spine: Array.from({ length: 9 }, (_, i): V => { const u = i / 8, a = PI * (-1.0 + 0.16 * (1 - k) + u * (1.24 - 0.26 * (1 - k))), R = (0.94 - 0.24 * u) * (1.26 - 0.26 * k); return [cos(a) * R - 0.08, (sin(a) * R * 0.92 + 0.42) * lies, 0.2 + 0.03 * u]; }) });
+/** (falling: its front goes over to that side, all of its length after it) */
+export const TOPPLES = (lies: number): CentPose => ({ ...P0, look: [0.7, 0.75 * lies, 0.1], fangs: 1, at: 0.3, far: 0.05, blown: 0.1, limp: 0, roll: 0.5 * lies, drawn: 0.25, spine: [[-1.2, 0.2 * lies, 0.2], [-0.92, 0.18 * lies, 0.23], [-0.58, 0.04 * lies, 0.26], [-0.22, -0.06 * lies, 0.3], [0.1, -0.04 * lies, 0.44], [0.32, 0.16 * lies, 0.72], [0.4, 0.46 * lies, 0.92], [0.42, 0.78 * lies, 0.86], [0.44, 1.02 * lies, 0.7]] });
+/** OUT OF THE GROUND between two stones, its head first: `out` 0 all of it under, 1 its front out and high, 2 the rest drawn after it. */
+export const DEEP: CentPose = { ...P0, look: [0.35, 0, 1], fangs: 0.2, at: 0.1, blown: 1, fold: 0.9, spine: Array.from({ length: 9 }, (_, i): V => [-0.84, 0, -3.3 + i * 0.37]) };
+export const COMES: CentPose = { ...P0, look: [0.8, 0, 0.35], fangs: 0.9, at: 0.2, blown: 0.7, fold: 0.5, spine: [[-0.86, 0, -2.0], [-0.86, 0, -1.6], [-0.86, 0, -1.2], [-0.86, 0, -0.8], [-0.86, 0, -0.38], [-0.84, 0, 0.04], [-0.8, 0, 0.46], [-0.7, 0, 0.84], [-0.48, 0, 1.06]] };
+export const CLEAR: CentPose = { ...P0, look: [1, 0, -0.3], fangs: 1, at: 0.4, blown: 0.8, spine: [[-0.9, 0, -0.95], [-0.88, 0, -0.55], [-0.84, 0, -0.12], [-0.7, 0, 0.26], [-0.38, 0, 0.46], [-0.02, 0, 0.62], [0.22, 0, 0.88], [0.38, 0, 1.08], [0.6, 0, 1.12]] };
+export const DRAGS: CentPose = { ...P0, look: [1, 0.1, -0.1], fangs: 0.6, at: 0.6, blown: 0.4, spine: [[-1.02, 0.02, -0.16], [-0.86, 0.1, 0.14], [-0.54, 0.16, 0.24], [-0.2, 0.0, 0.22], [0.1, -0.06, 0.32], [0.24, -0.02, 0.68], [0.16, 0.02, 1.06], [0.1, 0.02, 1.4], [0.24, 0, 1.64]] };
+/** (the two stones that are heaved up as it comes, `up` 0 to 1) */
+export const stonesUp = (up: number): Part[] => ([[-0.62, 0.5, 0.27, 0.2, 0.34, 0.5], [-1.04, -0.46, 0.3, 0.23, 0.42, -0.4]] as const).map(([s0, u0, a, b, c, tip], i) => { const h0 = (0.12 + 0.42 * up) * SIZE - 0.42, Q = axes([s0 * SIZE, u0 * SIZE, h0], norm([1, 0.4 * tip, 0.5 * tip * up]), [0, 0, 1]); return { n: `rock${i}`, m: ROCK, v: (s, u, h) => (h > h0 + 0.16 ? 1.2 : -0.4), ...box([[s0 * SIZE, u0 * SIZE, h0]], 0.56), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return (Math.pow(Math.pow(ab(x) / a, 5) + Math.pow(ab(z) / b, 5) + Math.pow(ab(y) / c, 5), 0.2) - 1) * mn(a, b); } }; });
+/** Its feet where they stand through all it does on the spot: its rear's as it stands, its front's where they come down with its bite. */
+export const REAR: Feet = feetOf(STANDS, [0, 1, 2, 3]);
+export const SET: Feet = { ...REAR, ...feetOf(STUCK, [4, 5, 6, 7]) };

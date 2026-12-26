@@ -237,13 +237,31 @@ export const BACKS: Record<string, Clip> = { still: { n: 3, hold: 1, at: (f) => 
 const spun = (what: 'skull' | 'coal' | 'fruit'): Clip => ({ n: 8, hold: 1, at: (f) => B.tipped(B.thrown(what), 0.5 * sin((f * PI) / 4), (-f * PI) / 4, [0, 0, 0], [0, 0, 0.4]) });
 export const THINGS: Record<string, Clip> = { skull: spun('skull'), coal: spun('coal'), fruit: spun('fruit'), net: { n: 8, hold: 1, at: (f) => B.tipped(B.netFlies((f * PI) / 4), 0, 0, [0, 0, 0], [0, 0, 0.3]), turn: (f) => (f * PI) / 40 }, over: { n: 1, hold: 1, at: () => B.netOver() }, torn: { n: 1, hold: 1, at: () => B.netTorn() } };
 // ------------------------------------------------------------------------------------------------------------------------------------------ THE GIANT CENTIPEDE
-// (as far as its first page needs it, waiting for the owner's yes: it stands, runs, bites; its deaths and its being struck are still to come)
-const CBITE = (f: number): J.CentPose => between<J.CentPose>([[0, J.STANDS], [5, J.BITE[0], 'out'], [10, J.BITE[1], 'out'], [13, J.BITE[1]], [15, J.BITE[2], 'line'], [17, J.BITE[3], 'in'], [21, J.BITE[3]], [26, J.BITE[4]], [31, J.STANDS]], f);
+//   IT STANDS UP like a cobra, always, and sways. IT RUNS on its low rear, the legs in a wave from tail to head. ITS BITE: up, higher, a moment's stillness, then all of it down, its pincers into the
+//     ground; there they stick, and it tears them out. THE HOLD (`leap`): it springs on him, its legs shut round him, and goes backward with him. IT IS CUT DOWN where it stands: its front falls,
+//     it curls up on its side, its legs drawn in (`die` with its middle to its left, `die2` to its right).
+export const CENT_BITES = 16, CENT_LANDS = 22;
+const { STANDS: CS, BITE: CB } = J, set = (p: J.CentPose, feet = J.REAR): Part[] => J.centipede(p, J.SHAPE, J.SIZE, feet);
+type CKeys = readonly (readonly [number, J.CentPose] | readonly [number, J.CentPose, How])[];
+export const CBITE = (f: number): J.CentPose => between<J.CentPose>([[0, CS], [4, CB[0], 'out'], [9, CB[1], 'out'], [13, { ...CB[1], fangs: 1.1, spine: CB[1].spine.map((v, i): V => [v[0] - 0.012 * i, v[1], v[2] + 0.012 * i]) }], [15, CB[2], 'line'], [16, J.STUCK, 'line'], [18, J.WHIPS, 'out'], [20, J.STUCK], [22, J.STUCK], [25, J.STRAINS, 'out'], [26, { ...J.STRAINS, spine: J.STRAINS.spine.map((v, i): V => [v[0] - (i < 6 ? 0.03 : 0), v[1] + 0.03, v[2] + (i < 6 ? 0.03 : 0)]) }], [28, J.STRAINS], [31, J.LOOSE, 'out'], [39, CS]] as CKeys, f);
+/** (its legs going backward as it drags him: as far round as the game drags him, 1.6 tiles from 0.82 to 1.26 s) */
+const CHOLD = (f: number): J.CentPose => { const back = clamp((f - 24.6) / 13.2), p = between<J.CentPose>([[0, CS], [6, J.CROUCH, 'out'], [11, { ...J.CROUCH, fangs: 1 }], [15, J.SPRINGS, 'in'], [18, J.OVER, 'line'], [22, J.HOLDS, 'in'], [24, { ...J.HOLDS, spine: J.HOLDS.spine.map((v, i): V => [v[0], v[1], v[2] - (i > 3 ? 0.07 : 0)]) }, 'out'], [34, { ...J.HOLDS, look: [1, 0, -0.7] }], [39, CS]] as CKeys, f); const s = 0.05 * sin(back * 1.6 * 2 * PI); return { ...p, at: 0.5 - (ease(back) * 1.6) / J.ROUND, loose: f < 23 || f > 38 ? 0 : 1, spine: p.spine.map((v, i): V => [v[0], v[1] + (back > 0 && back < 1 && i < 5 ? s * (5 - i) * 0.6 : 0), v[2]]) }; };
+const CCLIMB = (f: number): J.CentPose => between<J.CentPose>([[0, J.CROUCH], [9, { ...J.CROUCH, fold: 0.55 }], [15, J.REACHES, 'in'], [22, { ...J.HOLDS, fold: 0, fangs: 0.7, far: 0.05 }, 'in'], [27, { ...J.HOLDS, fold: 0, fangs: 0.7, far: 0.05 }], [33, J.LOOSE, 'out'], [39, CS]] as CKeys, f);
+const CREEL = (f: number): J.CentPose => between<J.CentPose>([[0, { ...CS, spine: CS.spine.map((v, i): V => [v[0] - 0.05 * mx(0, i - 4), v[1], v[2]]) }], [2, J.BACKWARD, 'out'], [4, J.BACKWARD], [8, { ...CB[0], look: [1, -0.2, -0.3] }], [12, CS]] as CKeys, f);
+const CREEL2 = (f: number): J.CentPose => between<J.CentPose>([[0, { ...CS, spine: CS.spine.map((v, i): V => [v[0] + 0.05 * mx(0, i - 4), v[1], v[2]]) }], [2, J.FORWARD, 'out'], [4, J.FORWARD], [8, J.LOOSE], [12, CS]] as CKeys, f);
+const CDIE = (f: number, lies: number): J.CentPose => between<J.CentPose>([[0, CS], [2, { ...J.BACKWARD, limp: 0, roll: 0, drawn: 0, fold: 0 }, 'out'], [4, { ...J.BACKWARD, limp: 0, roll: 0.1 * lies, drawn: 0, fold: 0 }], [8, { ...J.TOPPLES(lies), fold: 0.3 }, 'in'], [11, { ...J.curled(0, lies), fold: 0.6 }, 'in'], [13, { ...J.curled(0.12, lies), spine: J.curled(0.12, lies).spine.map((v): V => [v[0], v[1], v[2] + 0.05]) }, 'out'], [21, J.curled(0.92, lies)], [23, J.curled(0.8, lies)], [27, J.curled(1, lies)]] as CKeys, f);
+const CSPAWN = (f: number): Part[] => { const p = between<J.CentPose>([[0, J.DEEP], [3, J.DEEP], [11, J.COMES, 'out'], [18, J.CLEAR], [25, J.DRAGS], [32, CS]] as CKeys, f), up = key([[0, 0], [5, 1], [17, 1], [27, 0]], f); return [...set({ ...p, loose: 1 - ease(clamp((f - 20) / 8)) }), ...(up > 0.02 ? J.stonesUp(up) : [])]; };
 const centipede: Record<string, Clip> = {
-  idle: { n: 1, hold: 1, at: (_f, side) => J.centipede(side === 2 ? J.turnedOver(J.STANDS) : J.STANDS) },
-  walk: { n: 14, hold: 1, loop: true, at: (f) => J.centipede(J.runs(f / 14)) },
-  attack: { n: 32, hold: 2, sharp: [13, 18], at: (f) => J.centipede(CBITE(f)) },
-  die: { n: 1, hold: 1, at: () => J.centipede(J.BITE[3]) },
+  idle: { n: 64, hold: 4, loop: true, at: (f) => set(J.sways(f / 64)) },
+  walk: { n: 16, hold: 1, loop: true, at: (f) => J.centipede(J.runs(f / 16)) },
+  attack: { n: 40, hold: 2, sharp: [12, 20], at: (f) => set(CBITE(f), J.SET) },
+  leap: { n: 40, hold: 2, sharp: [12, 24], at: (f) => set(CHOLD(f)) },
+  climb: { n: 40, hold: 2, sharp: [10, 22], at: (f) => set(CCLIMB(f)) },
+  reel: { n: 13, hold: 1, at: (f) => set(CREEL(f)) },
+  reel2: { n: 13, hold: 1, at: (f) => set(CREEL2(f)) },
+  spawn: { n: 33, hold: 2, at: CSPAWN },
+  die: { n: 28, hold: 2, sharp: [0, 13], at: (f) => set(CDIE(f, 1)) },
+  die2: { n: 28, hold: 2, sharp: [0, 13], at: (f) => set(CDIE(f, -1)) },
 };
 export const CLIPS: Record<string, Record<string, Clip>> = { centipede, finback, monkey, hunter, turtle, turtle_top: BACKS, things: THINGS };
 /** (from how many sides each is painted: four, but what is thrown) */
