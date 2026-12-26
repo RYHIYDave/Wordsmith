@@ -68,6 +68,9 @@ func _ready() -> void:
 
 ## He as he stands in town, looking up at one, large: the folk painted anew, or today's.
 func _show_him() -> void:
+	# (THE TALKING FACES, off till his yes: talk_faces.gd, `--talkfaces=1`)
+	if preload("res://scripts/talk_faces.gd").TALK_FACES and preload("res://scripts/talk_faces.gd").show(self):
+		return
 	if town.folk != null and town.folk._who.has(who):
 		var w: Dictionary = town.folk._who[who]
 		var L: Array = w["lists"].get("look1", w["lists"]["idle"])

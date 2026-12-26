@@ -82,10 +82,10 @@ export class Cut {
   dot(x: number, y: number, tone: string, m?: Mask): this { const X = Math.floor(x), Y = Math.floor(y), i = Y * this.w + X; if (X >= 0 && Y >= 0 && X < this.w && Y < this.h && (!m || this.own[i] === m.id)) { this.px[i] = hex(tone); this.fast[i] = 1; } return this; }
   /** A row of dots from one place to another, set down on purpose. */
   row(a: P2, b: P2, tone: string, m?: Mask): this { const n = Math.max(1, Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])))); for (let i = 0; i <= n; i++) this.dot(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, tone, m); return this; }
-  /** A form's last dots toward one side, where clear ground (or `over`: anything not its own kin) begins: the edge a light from there finds. `deep` dots wide. */
-  edge(ms: readonly Mask[], dx: number, dy: number, tone: string, deep = 1, from = 0, to = 1e9, open = true): this {
+  /** A form's last dots toward one side, where clear ground (or `over`: anything not its own kin) begins: the edge a light from there finds. `deep` dots wide; only from `past` on toward the right. */
+  edge(ms: readonly Mask[], dx: number, dy: number, tone: string, deep = 1, past = 0, open = true): this {
     const kin = new Set(ms.map((m) => m.id)), c = hex(tone), hit: number[] = [];
-    for (let y = Math.max(0, from); y < Math.min(this.h, to); y++) for (let x = 0; x < this.w; x++) { const i = y * this.w + x; if (!kin.has(this.own[i]) || this.px[i] < 0) continue; for (let k = 1; k <= deep; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || X >= this.w || Y < 0 || Y >= this.h) break; const j = Y * this.w + X; if (open ? this.px[j] < 0 : !kin.has(this.own[j])) { hit.push(i); break; } } }
+    for (let y = 0; y < this.h; y++) for (let x = Math.max(0, Math.round(past)); x < this.w; x++) { const i = y * this.w + x; if (!kin.has(this.own[i]) || this.px[i] < 0 || (this.fast[i] && deep > 1)) continue; for (let k = 1; k <= deep; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || X >= this.w || Y < 0 || Y >= this.h) break; const j = Y * this.w + X; if (open ? this.px[j] < 0 : !kin.has(this.own[j])) { hit.push(i); break; } } }
     for (const i of hit) { this.px[i] = c; this.fast[i] = 1; }
     return this;
   }

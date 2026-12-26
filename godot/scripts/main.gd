@@ -1907,6 +1907,9 @@ func _ready() -> void:
 	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
 	if _arg("townanew") != "":
 		TownAnew.TOWN_ANEW = _arg("townanew") == "1"
+	# (THE TALKING FACES in the town's talk, off till his yes: talk_faces.gd, `--talkfaces=1` for a run)
+	if _arg("talkfaces") != "":
+		preload("res://scripts/talk_faces.gd").TALK_FACES = _arg("talkfaces") == "1"
 	# (THE PORTAL in the gate's place, off till his yes: portal.gd, `--portal=1` for a run, with `--townanew=1`)
 	if _arg("portal") != "":
 		preload("res://scripts/portal.gd").PORTAL = _arg("portal") == "1"
@@ -6872,6 +6875,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE PHONE DECIDES HOW MANY: --only=crowdpace --hordes=1, check_crowd_pace.gd)
 	if _arg("only") == "crowdpace":
 		await load("res://scripts/check_crowd_pace.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE TALKING FACES, a picture each: check_talk_faces.gd)
+	if _arg("only") == "talkfaces":
+		await load("res://scripts/check_talk_faces.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
