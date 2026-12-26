@@ -71,3 +71,19 @@ LAID OVER TODAY'S by the feet's anchor: how far the farthest dot of either stand
   mage-rod                    5750 places, missing 0, more 0, lengths the same; within two dots 90.5 %, farthest 6; lowest row off by -1 to 3
   mage-walkingstick           5750 places, missing 0, more 0, lengths the same; within two dots 95.2 %, farthest 5; lowest row off by -1 to 3
   cards                        416 places, missing 0, more 0, lengths the same; within two dots 91.6 %, farthest 5; lowest row off by 0 to 1
+
+WEIGHT of their files, png and json (4 sheets fewer than today)
+  ranger_anew          today  40.54 MB   new  32.00 MB
+  ranger_moves         today  12.21 MB   new   9.22 MB
+  mage (heroes_anew)   today  35.45 MB   new  27.73 MB
+  mage_moves           today   9.41 MB   new   7.40 MB
+  aimed                today   1.08 MB   new   0.85 MB
+  cards                today   0.37 MB   new   0.32 MB
+  together             today  99.06 MB   new  77.52 MB
+  packed as in the app (tools/pack_pictures.py, 934 packs, each opened and held against its png: 934 right): today 49.03 MB, new 31.51 MB
+
+ENDS: the first picture of every move that starts from the stand against the stand: 0 dots differ, him (with the bow laid on) and her, all eight sides; but his Power Draw 15 to 29 and his Barrage 0 to 3 dots, the light on the arrow
+  the last picture against the stand, 8 moves by 8 sides each, how much the light of the dots both have changes, of 255 in the mean: him today 16.7, new 11.3; her today 9.6, new 8.3
+
+LIGHT, counted in the painter over all moves and all eight sides (him 12,072 pictures, her 8,376): light that moves from picture to picture, new against today: him 24 % less, her 36 % less
+  steps of a part's mean tone over 6 of 255 while the part hangs still: him face 126, sleeves 1,238, skirt 357 (3.6 % of all steps); her face 73, sleeves 675, skirt 154 (2.7 %)
