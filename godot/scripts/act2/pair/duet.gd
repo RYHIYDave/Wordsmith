@@ -269,6 +269,7 @@ func _over(wait: float) -> void:
 	if at != "":
 		done_at[at] = clock
 		last = at
+		_raged = _raged or alone and t > 2.0
 		# (whoever has struck stays where that left it, if it stands well there: not back to where it stood before)
 		for m in ([sa, ql] if at in ["claw", "wind"] else [_lead()]):
 			if up(m) and not _flits.has(m.kind):
@@ -756,7 +757,7 @@ func _good_spot(m, p: Vector2, held := false) -> bool:
 	if at in ["shot", "shot2"] and m == ql and ph != "":
 		var end: Vector2 = _o + _u * (_far - TAIL)
 		var early := ph in ["go", "turn"]
-		if Room.off(_lane(), p) < ((1.8 if held else 3.0) if early else 1.1) or p.distance_to(end) < (4.2 if early and not held else 3.2) or early and _covers(m, p, end, 90.0 if held else 130.0):
+		if Room.off(_lane(), p) < ((1.8 if held else 3.0) if early else 1.1) or p.distance_to(end) < (3.4 if held else 4.4) or mixed(p, end, _u) > (0.2 if held else 0.1) or early and _covers(m, p, end, 90.0 if held else 130.0):
 			return false
 	return now.all(func(q): return Room.off(q["shape"], p) > 1.3)
 
@@ -1313,6 +1314,7 @@ func _shoots(dt: float, times: int) -> void:
 				Burst.dust(mgr.stands, m.world, 1.8, 14)
 				hero.kick(4.0)
 			if pt >= float(S["crash"]):
+				_raged = true
 				told.append("%.1f on his back" % clock)
 				_ph("back")
 		"back":
@@ -1340,7 +1342,7 @@ func _s_stabs(dt: float) -> void:
 			var d := to.length()
 			if _flies(m, dt):
 				return
-			var well := _awkward(m, m.world) < 1.0 or _n > 0
+			var well := _awkward(m, m.world) < 1.0 and _apart(m.world) or _n > 0
 			if d < 5.2 and d > (3.0 if _n == 0 else 2.6) and m.sees_hero(hero) and pt > 0.1 and well:
 				_u = axis(to)
 				_n = 0
@@ -1424,7 +1426,7 @@ func _beside(m, r: float) -> Vector2:
 	for i in 8:
 		var u := Vector2.from_angle(i * PI / 4.0)
 		var p: Vector2 = h + u * r
-		if not fits(p, 0.45) or not mgr.sees(p, hero.world):
+		if not fits(p, 0.45) or not mgr.sees(p, hero.world) or not _apart(p):
 			continue
 		var s: float = 0.4 * absf(u.angle_to(m.world - hero.world)) + 0.2 * p.distance_to(mid)
 		s += _awkward(m, p) + 2.0 * _mix(m, p)
@@ -1435,6 +1437,11 @@ func _beside(m, r: float) -> Vector2:
 			least = s
 			best = p
 	return best
+
+
+## Whether she, standing at `p`, is seen apart from him, and not under his claws.
+func _apart(p: Vector2) -> bool:
+	return not up(sa) or sa.h2.gone or _mix(ql, p) < 0.22 and p.distance_to(sa.world) > 3.6
 
 
 ## How ill it stands there for one who looks on: before the hero, behind something, in the other's body.
@@ -1592,6 +1599,7 @@ func _dives(dt: float, times: int) -> void:
 				# (the last of three sticks)
 				m.world = _o - _u * STAB_AT
 				told.append("%.1f her beak is stuck" % clock)
+				_raged = true
 				_ph("laststuck")
 			elif pt >= float(S["strike"]):
 				m.world = _o - _u * float(S["behind"])
@@ -1664,7 +1672,8 @@ func _s_wind(dt: float) -> void:
 				if not fits(p, 0.45):
 					continue
 				var room_ := clear_run(hero.world, u, 7.0, 0.4)
-				if both and room_ < 4.4:
+				# (and only so: he stands between the two, and she not before HIM. Else something else first)
+				if both and (room_ < 4.4 or u.dot((sa.world - hero.world).normalized()) < 0.1 or _mix(m, p, true) > 0.3):
 					continue
 				var s: float = -0.14 * p.distance_to(m.world) + 0.25 * room_ - 1.7 * maxf(0.0, (u.x + u.y) * 0.7071)
 				if both:
@@ -2327,6 +2336,7 @@ func fell(m) -> void:
 	at = ""
 	ph = ""
 	alone = true
+	_raged = false
 	_left_at = clock
 	_lies = m.world
 	_lay = m.face
@@ -2355,6 +2365,13 @@ func fell(m) -> void:
 		var w: Tween = m.create_tween()
 		w.tween_interval(1.8)
 		w.tween_method(func(k: float) -> void: _dull(m, k), 0.0, 0.5, 1.6)
+
+
+## THE ONE THAT IS LEFT GOES WILD ONCE AT LEAST, however little life it has: it cannot fall before he lies on his back after his two shots, or her beak is stuck after her three dives.
+var _raged := false
+
+func rages_yet(m) -> bool:
+	return alone and up(m) and not _raged
 
 
 func grieves(m) -> bool:

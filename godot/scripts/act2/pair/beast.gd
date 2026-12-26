@@ -95,9 +95,9 @@ func reachable(_m) -> bool:
 	return not gone and high < 40.0
 
 
-func life_floor(_m) -> float:
-	# (it does not fall out of the sky dead)
-	return 1.0 if gone or high > 6.0 else 0.0
+func life_floor(m) -> float:
+	# (it does not fall out of the sky dead; nor, the last of the two, before it has gone wild once)
+	return 1.0 if gone or high > 6.0 or duet != null and duet.rages_yet(m) else 0.0
 
 
 ## Its soft side: thrown on its back, stuck fast, dizzy in its crater, every blow counts for more (duet.gd OPEN).
