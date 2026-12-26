@@ -36,7 +36,7 @@ function restOf(kind: DeadKind): N {
     px: q.px, py: q.py, pz: q.pz, yaw: q.yaw, pitch: q.pitch, roll: q.roll, twist: q.twist, bend: q.bend, side: q.side, turn: 0, up: q.faceUp, tilt: q.faceTilt,
     lfx: q.lfx, lfy: q.lfy, lfz: q.lfz, lfp: q.lfp, lft: q.lft, rfx: q.rfx, rfy: q.rfy, rfz: q.rfz, rfp: q.rfp, rft: q.rft,
     lx: s.handL[0], ly: s.handL[1], lz: s.handL[2], le: q.le, rx: s.handR[0], ry: s.handR[1], rz: s.handR[2], re: q.re, az: r.w.az, el: r.w.el, ro: r.w.roll, gz: 41,
-    caz: 0, cel: 90, into: 0, grip: 0, raz: 5.7, rel: 14, both: 0, fire: 1, blow: 0, sink: 0, eo: 0, es: 0, ef: -1, bk: -1, bl: 0, bz: 0, arms: 1,
+    caz: 0, cel: 90, into: 0, grip: 0, raz: 28, rel: -38, both: 0, fire: 1, blow: 0, sink: 0, eo: 0, es: 0, ef: -1, bk: -1, bl: 0, bz: 0, arms: 1,
   };
 }
 const REST = Object.fromEntries((['rib', 'wall', 'lance', 'giant'] as const).map((k) => [k, restOf(k)])) as Record<DeadKind, N>;
@@ -76,7 +76,7 @@ function poseOf(kind: DeadKind, n: N): DeadPose {
   const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
   return {
     q, w: { at: hold, az: n.az, el: n.el, roll: n.ro, ...(near(n.gz, 41) ? {} : { gz: n.gz }) }, ...(near(n.caz, 0) && near(n.cel, 90) ? {} : { c: { az: n.caz, el: n.cel } }), ...(n.grip > 0.001 ? { grip: n.grip } : {}), ...(n.into > 0.001 ? { into: Math.min(1, n.into) } : {}),
-    ...(near(n.raz, 5.7) && near(n.rel, 14) ? {} : { reach: heading(n.raz, n.rel) }), ...(both ? { both } : {}), fire: n.fire, ...(n.blow > 0.01 ? { blow: n.blow } : {}), ...(n.sink > 0.05 ? { sink: n.sink } : {}),
+    ...(near(n.raz, 28) && near(n.rel, -38) ? {} : { reach: heading(n.raz, n.rel) }), ...(both ? { both } : {}), fire: n.fire, ...(n.blow > 0.01 ? { blow: n.blow } : {}), ...(n.sink > 0.05 ? { sink: n.sink } : {}),
     ...(n.eo > 0.02 || n.es > 0.02 ? { earth: { open: n.eo, lift: n.es, ...(n.ef >= 0 && n.ef < 1 ? { fly: n.ef } : {}) } } : {}), ...(n.bk >= 0 && n.bk < 1 ? { blast: { k: n.bk, long: n.bl, z: n.bz } } : {}), ...(n.arms !== 1 ? { arms: n.arms } : {}),
   };
 }
@@ -135,7 +135,7 @@ const STRIKE: Record<DeadKind, readonly Key[]> = {
     { f: 8, px: 13, pz: -11, pitch: 26, bend: 20, yaw: 20, twist: 34, side: 6, up: 4, rx: 30, ry: -3, rz: 40, re: 10, az: 14, el: -8, ro: -20, lx: -6, ly: 19, lz: 36, raz: 160, rel: -20, lfx: 25, lfy: 2, lfz: 0, lfp: 0, rfx: -15, rfp: 30, blow: 0.5, e: 'in' },
     { f: 10, px: 15, pz: -13, pitch: 34, bend: 24, yaw: 28, twist: 50, rx: 21, ry: 19, rz: 21, az: 78, el: -22, ro: -10, lx: -9, ly: 21, lz: 40, blow: 0.9 },
     { f: 12, px: 14, pz: -12, yaw: 28, twist: 50, rx: 13, ry: 24, rz: 21, az: 104, el: -14, blow: 0.5 },
-    { f: 17, px: 1, pz: -6, pitch: 12, bend: 9, yaw: 0, twist: -12, side: 0, up: 12, rx: -3, ry: -15, rz: 50, re: 66, az: 0, el: 80, ro: -46, lx: 18, ly: 9, lz: 40, raz: 5.7, rel: 14, lfx: 12, rfx: -10, rfp: 0, rft: -30, lfy: 1.5, fire: 1, blow: 0.1 },
+    { f: 17, px: 1, pz: -6, pitch: 12, bend: 9, yaw: 0, twist: -12, side: 0, up: 12, rx: -3, ry: -15, rz: 50, re: 66, az: 0, el: 80, ro: -46, lx: 17, ly: 18, lz: 38, le: 60, raz: 28, rel: -38, lfx: 12, rfx: -10, rfp: 0, rft: -30, lfy: 1.5, fire: 1, blow: 0.1 },
   ],
   // (the bone is thrust ahead of him; behind it the claw goes down and back, over his head in one great round, and home through whoever is left standing)
   wall: [
@@ -272,8 +272,8 @@ const RISE: Record<'rib' | 'wall' | 'lance', readonly Key[]> = {
     { f: 8, sink: 44, eo: 0.95, es: 1, ef: 0.8, up: 20, lx: 20, ly: 10, lz: 47, rel: -40, grip: 0.6, rx: 15, ry: -13, rz: 58, re: 40, pitch: 18, arms: 1.1 },
     { f: 13, sink: 21, eo: 1, es: 0.92, ef: 1, px: 2, pitch: 28, bend: 18, up: 22, lx: 19, ly: 12, lz: 25, rx: 15, ry: -14, rz: 47, lfx: 12, lfz: 6, rfx: -6, arms: 1 },
     { f: 18, sink: 3, eo: 0.95, es: 0.5, pitch: 26, bend: 20, pz: -13, up: 10, lx: 16, ly: 10, lz: 24, rx: 15, ry: -14, rz: 34, el: -80, lfx: 11, lfz: 0, rfx: -9, blow: 0.15, fire: 1.6 },
-    { f: 20, sink: 0, eo: 0.7, es: 0.24, pitch: 2, bend: -2, twist: -30, up: 16, pz: -4, lx: 20, ly: 9, lz: 45, rx: 6, ry: -20, rz: 54, el: 20, re: 60, raz: 5.7, rel: 14, grip: 0 },
-    { f: 23, eo: 0.12, es: 0, pitch: 10, bend: 8, twist: -16, up: 12, pz: -5.5, px: -1, lx: 19, ly: 8, lz: 40, rx: -4, ry: -15.5, rz: 52, re: 70, el: 74, lfx: 10, lfy: 1.5, rfx: -9.5, rfy: -2, blow: 0, fire: 1.2 },
+    { f: 20, sink: 0, eo: 0.7, es: 0.24, pitch: 2, bend: -2, twist: -30, up: 16, pz: -4, lx: 19, ly: 18, lz: 42, rx: 6, ry: -20, rz: 54, el: 20, re: 60, raz: 28, rel: -38, grip: 0 },
+    { f: 23, eo: 0.12, es: 0, pitch: 10, bend: 8, twist: -16, up: 12, pz: -5.5, px: -1, lx: 17, ly: 18, lz: 37, le: 60, rx: -4, ry: -15.5, rz: 52, re: 70, el: 74, lfx: 10, lfy: 1.5, rfx: -9.5, rfy: -2, blow: 0, fire: 1.2 },
   ],
   wall: [
     { f: 0, sink: 92, eo: 0.14, es: 0.12, ef: 0, pitch: 8, bend: 20, twist: -6, up: -30, px: 0, pz: 0, lfx: 3, rfx: -3, lx: 12, ly: 9, lz: 34, az: 2, el: 70, rx: 6, ry: -5, rz: 76, re: 10, cel: 88, fire: 1.5, arms: 1.45 },
@@ -293,7 +293,7 @@ const RISE: Record<'rib' | 'wall' | 'lance', readonly Key[]> = {
     { f: 13, sink: 24, eo: 1, es: 0.92, ef: 1, px: 2, pitch: 16, bend: 10, up: 20, lx: 19, ly: 12, lz: 28, rx: 12, ry: -15, rz: 62, gz: 46, lfx: 12, lfz: 6, rfx: -6, arms: 1 },
     { f: 18, sink: 2, eo: 0.95, es: 0.5, pitch: 10, bend: 8, pz: -7, up: 12, lx: 12, ly: 12, lz: 32, rx: 6, ry: -17, rz: 47, gz: 43, lfx: 8, lfz: 0, rfx: -7, blow: 0.15, fire: 1.6 },
     { f: 20, sink: 0, eo: 0.7, es: 0.24, pitch: -4, bend: -7, twist: 6, tilt: 7, up: 18, pz: 0, lx: 2, ly: 10, lz: 42 },
-    { f: 23, eo: 0.12, es: 0, pitch: -1, bend: -4, twist: 0, tilt: 0, up: 13, px: 0, pz: 0, rx: 2.6, ry: -18, rz: 41, re: 34, el: 88, gz: 41, lx: -5.8, ly: 4.8, lz: 43.3, raz: 5.7, rel: 14, grip: 0, lfx: 0, rfx: 0, blow: 0, fire: 1.2 },
+    { f: 23, eo: 0.12, es: 0, pitch: -1, bend: -4, twist: 0, tilt: 0, up: 13, px: 0, pz: 0, rx: 2.6, ry: -18, rz: 41, re: 34, el: 88, gz: 41, lx: -5.8, ly: 4.8, lz: 43.3, raz: 28, rel: -38, grip: 0, lfx: 0, rfx: 0, blow: 0, fire: 1.2 },
   ],
 };
 const rise = (kind: 'rib' | 'wall' | 'lance'): DeadList => keyed(kind, RISE[kind], 24, { pack: 'up' });

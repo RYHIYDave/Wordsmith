@@ -77,7 +77,7 @@ export interface DeadPose {
 }
 export function deadRest(kind: DeadKind, look = 0): DeadPose {
   const b = BODY[kind], q = standing(b), hang = -(b.upperArm + b.foreArm);
-  if (kind === 'rib') return { w: { at: [-4, -15.5, 52], az: 0, el: 74, roll: -48 }, q: { ...q, px: -1, pz: -5.5, pitch: 10, bend: 8, twist: -16, faceTurn: look, faceUp: 12, rhIn: 2, rhx: -4, rhy: -15.5, rhz: 52, re: 70, lhIn: 2, lhx: 19, lhy: 8, lhz: 40, le: 30, lfx: 10, lfy: 1.5, rfx: -9.5, rfy: -2, lft: 6, rft: -30 } as Posed };
+  if (kind === 'rib') return { w: { at: [-4, -15.5, 52], az: 0, el: 74, roll: -48 }, q: { ...q, px: -1, pz: -5.5, pitch: 10, bend: 8, twist: -16, faceTurn: look, faceUp: 12, rhIn: 2, rhx: -4, rhy: -15.5, rhz: 52, re: 70, lhIn: 2, lhx: 17, lhy: 18, lhz: 37, le: 60, lfx: 10, lfy: 1.5, rfx: -9.5, rfy: -2, lft: 6, rft: -30 } as Posed };
   if (kind === 'lance') return { w: { at: [1.8, -18.4, 41], az: 0, el: 88, roll: 0 }, q: { ...q, pitch: -1, bend: -4, faceTurn: look, faceUp: 13, rhIn: 2, rhx: 2.6, rhy: -18.0, rhz: 41, re: 34, lhIn: 0, lhx: -6, lhy: -4.4, lhz: hang * 0.7, le: 34 } as Posed };
   if (kind === 'giant') return { w: { at: [0, 0, 0], az: -8, el: -56, roll: 0 }, q: { ...q, px: -1, pz: -3, pitch: 7, bend: 9, twist: 6, faceTurn: look, faceUp: 10, rhIn: 2, rhx: -1, rhy: -36, rhz: 39, re: 14, lhIn: 2, lhx: -7, lhy: 30, lhz: 41, le: 40, lfx: 5, lfy: 2, rfx: -4, rfy: -2, lft: 16, rft: -22 } as Posed };
   return { w: { at: [16, 16.5, 47.5], az: 2, el: 80, roll: 0 }, q: { ...q, px: -1, pz: -3.5, pitch: 5, bend: 5, twist: 10, faceTurn: look, faceUp: 13, lhIn: 2, lhx: 16, lhy: 16.5, lhz: 47.5, le: 0, rhIn: 2, rhx: -5, rhy: -20.5, rhz: 39, re: 24, lfx: 6, lfy: 4, rfx: -8, rfy: -4.5, lft: 16, rft: -30 } as Posed };
@@ -414,35 +414,35 @@ export function deadSolid(kind: DeadKind, p: DeadPose, eye: V3): { b: Solid7; s:
     }
     if (!HR.no) { const e = P(0.235, -1.2), d: V3 = blow || !whole ? hangs : [-0.2, -0.3, -1]; b.loft('end', h.cloak, [[e, at3(e, dir(0.2), 3.2)], [at3(e, d, 5), at3(e, d, 5.6, dir(0.2), 3.8)], [at3(e, d, 11, dir(0.2), 0.8), at3(e, d, 9, dir(0.2), 4.4)]], { open: true, back: h.lining }); }
     if (!FR.no) h.fist('handR', FR.P(s.handR), whole ? dir(0.08) : FR.R(frameOf(p.w)[0]), FR.P(s.elbowR), 2.2, -1);
-    if (!FL.no) h.claw5('handL', FL.P(s.handL), FL.P(s.elbowL), FL.R(p.q.lhIn === 2 && p.reach ? p.reach : [1, 0.1, 0.25]), FL.R(p.reach ? cross(p.reach, [0, 1, 0]) : [0.2, 0, -1]), 1, p.grip ?? 0);
+    if (!FL.no) h.claw5('handL', FL.P(s.handL), FL.P(s.elbowL), FL.R(p.q.lhIn === 2 && p.reach ? p.reach : heading(28, -38)), FL.R(cross(p.reach ?? heading(28, -38), [0, 1, 0])), 1, p.grip ?? 0);
     if (whole) h.rag('rag', at3(s.pelvis, hu, 4.2), hf, hl, 5.4, 9.0, 62, 122, [21, 28, 17, 25], 1.25, blow);
   }
   if (kind === 'wall') {
     // THE SHOULDER BLADE, broad and flat, before his chest and belly, a little aslant: a hard ridge across its upper third that runs out over the rim in a knob; its rim thin, light, chipped; one hole
     // through it. His hand holds it by its edge (`w.at`).
     // (it turns a little to whoever looks, round his fist: edge on, a broad bone is a stick)
-    const ea = Math.atan2(eye[1], eye[0]), [U0, , Sd] = frameOf({ ...p.w, az: p.w.az + Math.sin(ea) * (Math.cos(ea) > -0.2 ? 17 : -10) }), F0 = norm(cross(Sd, U0)), face0 = dot(F0, heading(p.w.az, 0)) < 0 ? mul(F0, -1) : F0, U = HL.R(U0), face = HL.R(face0), left = norm(cross(U, face)), sl = -26 * D, cs = Math.cos(sl), sn = Math.sin(sl);
-    const HOLD: readonly [number, number] = [13.2, -0.8], turn = (y: number, z: number): [number, number] => [y * cs + z * sn, z * cs - y * sn], h0 = turn(HOLD[0], HOLD[1]);
+    const ea = Math.atan2(eye[1], eye[0]), [U0, , Sd] = frameOf({ ...p.w, az: p.w.az + Math.sin(ea) * (Math.cos(ea) > -0.2 ? 17 : -10) }), F0 = norm(cross(Sd, U0)), face0 = dot(F0, heading(p.w.az, 0)) < 0 ? mul(F0, -1) : F0, U = HL.R(U0), face = HL.R(face0), left = norm(cross(U, face)), sl = -13 * D, cs = Math.cos(sl), sn = Math.sin(sl);
+    const HOLD: readonly [number, number] = [12.6, 0.6], turn = (y: number, z: number): [number, number] => [y * cs + z * sn, z * cs - y * sn], h0 = turn(HOLD[0], HOLD[1]);
     const G = (y: number, z: number, x: number): V3 => { const [a, c] = turn(y, z); return at3(HL.P(p.w.at), left, a - h0[0], U, c - h0[1], face, x + 4.0); };
     // (its outline, from the knob's corner over the top and down his right side; the chips are in it)
-    const OUT: readonly (readonly [number, number])[] = [[15.7, 8.3], [10.6, 11.3], [5.0, 12.5], [3.4, 9.2], [0.2, 8.9], [-1.5, 12.6], [-8.6, 12.4], [-14.9, 9.9], [-17.2, 5.0], [-17.4, 0.7], [-12.5, -0.5], [-12.1, -3.3], [-16.6, -4.6], [-15.1, -8.9], [-11.7, -12.8], [-7.5, -15.3], [-5.6, -11.9], [-2.6, -12.2], [-1.5, -15.2], [2.6, -12.9], [6.7, -8.7], [10.3, -4.6], [13.1, -1.2], [14.5, 2.3]];
-    const HOLE: readonly [number, number] = [-2.6, -4.8], ho = (j: number): [number, number] => { const d: [number, number] = [OUT[j][0] - HOLE[0], OUT[j][1] - HOLE[1]], q = Math.hypot(...d), r = 3.7 + (j % 3 === 0 ? 0.8 : 0); return [HOLE[0] + (d[0] / q) * r, HOLE[1] + (d[1] / q) * r * 0.86]; };
+    const OUT: readonly (readonly [number, number])[] = [[15.8, 10.6], [10.4, 12.0], [5.0, 13.6], [3.6, 10.4], [0.6, 10.2], [-1.0, 14.6], [-8.4, 15.2], [-14.6, 14.4], [-17.4, 10.6], [-17.8, 5.4], [-13.4, 3.6], [-13.0, 0.4], [-16.6, -1.4], [-14.6, -6.6], [-11.6, -11.6], [-8.0, -15.4], [-5.8, -12.6], [-3.4, -13.0], [-2.4, -17.2], [1.8, -15.6], [5.8, -10.2], [9.6, -4.4], [12.8, 0.8], [15.0, 5.6]];
+    const HOLE: readonly [number, number] = [0.6, -5.4], ho = (j: number): [number, number] => { const d: [number, number] = [OUT[j][0] - HOLE[0], OUT[j][1] - HOLE[1]], q = Math.hypot(...d), r = 3.2 + (j % 3 === 0 ? 0.7 : 0); return [HOLE[0] + (d[0] / q) * r, HOLE[1] + (d[1] / q) * r * 0.86]; };
     // (two planes that meet in a low keel through the hole; above the ridge a third one that leans back)
-    const deep = (y: number, z: number): number => -0.2 * Math.abs(y - HOLE[0]) - (z > 7 ? (z - 7) * 0.3 : 0);
+    const over_ = (y: number): number => -5.4 + ((y + 16) / 31) * 14.4, deep = (y: number, z: number): number => -0.2 * Math.abs(y - HOLE[0]) - Math.max(0, z - over_(y)) * 0.16;
     const loop = (k: number, back = 0): V3[] => OUT.map((o, j) => { const q = ho(j), y = mixn(q[0], o[0], k), z = mixn(q[1], o[1], k); return G(y, z, deep(y, z) - back); });
     const outward = (r: V3[][]): V3[][] => (dot(cross(sub(r[0][2], r[0][1]), sub(r[1][1], r[0][1])), face) > 0 ? r : [...r].reverse());
     if (!HL.no) {
-    b.loft('plate', h.field, outward([loop(0), loop(0.45), loop(0.84)]), { dk: (_i, j) => (OUT[j][1] > 8 ? 0.1 : OUT[j][0] > HOLE[0] ? -0.05 : 0.03) });
+    b.loft('plate', h.field, outward([loop(0), loop(0.45), loop(0.84)]), { dk: (_i, j) => (OUT[j][1] > over_(OUT[j][0]) + 2 ? 0.09 : OUT[j][0] > HOLE[0] ? -0.07 : 0.0) });
     b.loft('rim', h.plate, outward([loop(0.84), loop(1)]), { dk: () => 0.12 });
     b.loft('plateBack', h.great, outward([loop(0, 1.7), loop(0.5, 1.9), loop(1, 1.1)]).reverse(), { dk: () => -0.14 });
     b.loft('rimEdge', h.great, [loop(1), loop(1, 1.1)], { dk: () => 0.06, back: h.great });
     b.loft('holeEdge', h.joint, [loop(0), loop(0, 1.7)], { back: h.joint });
     { const c = G(HOLE[0], HOLE[1], -1.0), q = loop(0, 1.0); b.loft('hole', h.night, [q.map(() => c), q], { back: h.night }); }
-    // (the ridge: a wall of bone that stands out of the plate, light on its top, its foot in its own dark; at its end the knob)
-    const RG: readonly (readonly [number, number, number])[] = [[-16.4, 2.6, 0.8], [-10, 3.4, 2.6], [-3, 4.4, 3.9], [5, 5.7, 4.9], [11, 7.0, 5.6], [15.4, 8.0, 5.8]];
-    b.loft('ridge', h.crestS, RG.map(([y, z, x]) => { const q = deep(y, z); return [G(y, z + 1.5, q - 0.2), G(y, z + 0.8, q + x), G(y, z - 0.5, q + x), G(y, z - 1.2, q - 0.2)]; }), { open: true, back: h.crestS, cap: [true, true], dk: (_i, j) => [0.1, 0.16, -0.2][j] });
-    b.loft('ridgeFoot', h.night, RG.map(([y, z, x]) => { const q = deep(y, z); return [G(y, z - 1.0, q + 0.8), G(y, z - 2.3 - x * 0.56, q + 0.6)]; }), { open: true, back: h.night });
-    b.ball('knuckle', h.crestS, G(14.9, 7.8, 3.2), mul(face, 2.8), mul(left, 2.6), mul(U, 2.5), 4, 8, 0.02);
+    // (the ridge: thin and hard, aslant from the lower inner corner to the upper outer one, where it runs out in a small knob; the flat blade stands above it too; its foot in its own dark)
+    const RG: readonly (readonly [number, number])[] = [[-16.0, 0.6], [-9, 1.5], [-1, 2.2], [7, 2.8], [15.6, 3.2]];
+    b.loft('ridge', h.crestS, RG.map(([y, x]) => { const z = over_(y), q = deep(y, z); return [G(y, z + 1.0, q - 0.2), G(y, z + 0.6, q + x), G(y, z - 0.3, q + x), G(y, z - 0.8, q - 0.2)]; }), { open: true, back: h.crestS, cap: [true, true], dk: (_i, j) => [0.12, 0.2, -0.2][j] });
+    b.loft('ridgeFoot', h.night, RG.map(([y, x]) => { const z = over_(y), q = deep(y, z); return [G(y, z - 0.5, q + 0.8), G(y, z - 1.6 - x * 0.56, q + 0.6)]; }), { open: true, back: h.night });
+    b.ball('knuckle', h.crestS, G(15.6, over_(15.6) + 0.2, 1.4), mul(face, 2.2), mul(left, 2.1), mul(U, 2.1), 4, 8, 0.02);
     }
     // (his hand round its edge: the fingers before, the palm behind)
     if (!FL.no) h.fist('handL', FL.P(s.handL), whole ? norm(sub(G(HOLD[0] + 0.8, HOLD[1] + 3, 0), G(HOLD[0] - 1.0, HOLD[1] - 3, 0))) : FL.R([0, 0, 1]), FL.P(s.elbowL), 1.7, 1, 1.15);
