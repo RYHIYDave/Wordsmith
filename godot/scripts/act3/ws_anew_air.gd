@@ -18,71 +18,96 @@ float ringed(float a, float N, float y) { float z = fract(a) * N, f = fract(z); 
 """
 const CODE := {
 	"gale": """uniform vec2 him = vec2(0.0); uniform float eye = 1.8;""" + B.NOISE + SNOWS + """
+// (a number by lot that costs less than `h`: it is asked for some twenty times a dot)
+float dice(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // (one ribbon of snow at `f`, tiles from him: 0 none, else which of its three tones)
-int ribbon(vec2 f, float on) {
-	float r = length(f), th = atan(f.y, f.x);
+int ribbon(vec2 f, float th, float on, int from_) {
+	float r = length(f);
 	float lean = clamp(((cos(th) - sin(th)) * 0.8 - (sin(th) + cos(th)) * 0.5) * 2.4, -1.0, 1.0);
-	for (int l = 2; l >= 0; l--) {
-		float L = float(l), N = l == 0 ? 11.0 : l == 1 ? 19.0 : 29.0, from = l == 0 ? eye + 0.55 : l == 1 ? 3.6 : 5.6;
+	for (int l = from_; l >= 0; l--) {
+		// (three sorts of broad ones, the further out the more of them; and between them all thin ones, faster)
+		bool thin = l == 3;
+		float L = float(l), N = l == 0 ? 11.0 : l == 1 ? 19.0 : l == 2 ? 29.0 : 43.0, from = l == 0 ? eye + 0.55 : l == 1 ? 3.6 : l == 2 ? 5.6 : eye + 0.9;
 		if (r < from) continue;
 		float a = th / 6.2831853 + 0.5 + 0.020 * r + 0.0065 * sin(r * 1.1 - TIME * 2.0 + L * 2.0) + L * 0.137;
 		float z = fract(a) * N, i = floor(z);
-		float off = (fract(z) - 0.5 + (h(vec2(i + 0.5, L + 3.5)) - 0.5) * 0.4) * 6.2831853 * r / N + 0.13 * sin(r * 1.9 - TIME * 4.0 + i * 2.1);
-		float h1 = h(vec2(i + 0.5, L * 7.0 + 1.5)), long_ = 6.4 + 3.4 * h1;
-		float s = (r - TIME * (7.0 + 3.5 * h(vec2(i + 0.5, L + 11.5)))) / long_ + h1 * 9.0, j = floor(s);
-		float full = 0.70 + 0.22 * h(vec2(j * 3.0 + 0.5, i + L * 5.0 + 0.5)), x = fract(s) / full;
-		if (x > 1.0 || h(vec2(i * 3.0 + 0.5, mod(j, 64.0) + L * 17.0 + 0.5)) > 0.86 * on) continue;
-		float w = (0.13 + 0.20 * h(vec2(mod(j, 64.0) + 0.5, i + L * 5.0 + 40.5))) * (0.35 + 0.65 * smoothstep(0.0, 0.45, x)) * (1.0 - 0.45 * smoothstep(0.70, 1.0, x)) * (1.0 + 0.22 * sin(r * 3.3 + h1 * 40.0));
+		float off = (fract(z) - 0.5 + (dice(vec2(i + 0.5, L + 3.5)) - 0.5) * 0.4) * 6.2831853 * r / N + 0.13 * sin(r * 1.9 - TIME * 4.0 + i * 2.1);
+		// (most of the floor lies between them: known here already)
+		if (abs(off) > (thin ? 0.046 : 0.47)) continue;
+		float h1 = dice(vec2(i + 0.5, L * 7.0 + 1.5)), long_ = 6.4 + 3.4 * h1;
+		float s = (r - TIME * (thin ? 14.0 : 7.0 + 3.5 * dice(vec2(i + 0.5, L + 11.5)))) / long_ + h1 * 9.0, j = floor(s);
+		float full = 0.70 + 0.22 * dice(vec2(j * 3.0 + 0.5, i + L * 5.0 + 0.5)), x = fract(s) / full;
+		if (x > 1.0 || dice(vec2(i * 3.0 + 0.5, mod(j, 64.0) + L * 17.0 + 0.5)) > (thin ? 0.42 : 0.80) * on) continue;
+		if (thin) { if (abs(off) < 0.045 * smoothstep(0.0, 0.3, x)) return x > 0.5 ? 1 : 2; continue; }
+		float w = (0.17 + 0.22 * dice(vec2(mod(j, 64.0) + 0.5, i + L * 5.0 + 40.5))) * (0.35 + 0.65 * smoothstep(0.0, 0.45, x)) * (1.0 - 0.45 * smoothstep(0.70, 1.0, x)) * (1.0 + 0.22 * sin(r * 3.3 + h1 * 40.0));
 		if (abs(off) > w) continue;
 		// (its two ends torn into strands: long behind, short before)
-		float comb = abs(fract(off * 7.5 + h1 * 7.0) * 2.0 - 1.0), slit = abs(fract(off * 4.3 + h1 * 3.0 + 0.05 * sin(r * 4.0)) * 2.0 - 1.0);
-		if (comb > 0.22 + x * 1.7 || (x > 0.82 && comb > (1.0 - x) * 5.0 + 0.10)) continue;
-		if (slit > 0.80 && h(vec2(floor(r * 1.1 - TIME * 6.0), i + 3.5)) > 0.45) continue;
+		float comb = abs(fract(off * 3.6 + h1 * 7.0 + 0.10 * sin(r * 2.3 + h1 * 20.0)) * 2.0 - 1.0);
+		if (comb > 0.34 + x * 1.5 || (x > 0.78 && comb > (1.0 - x) * 4.2 + 0.16)) continue;
 		float down = off / w * lean + 0.10 * sin(r * 5.0 + h1 * 30.0);
-		return down < 0.30 ? 1 : down < 0.80 ? 2 : 3;
+		// (flat: white, a long pale lane or two in it, only its far edge in the shade)
+		float lane = abs(fract(off * 2.6 + h1 * 5.0 + 0.16 * sin(r * 1.3 + h1 * 9.0)) * 2.0 - 1.0);
+		return down > 0.80 ? 3 : down > 0.48 || lane > 0.74 ? 2 : 1;
 	}
 	return 0;
 }
-// (how high the snow lies at `g`, dots: heaped at the curb, a low bank round the calm)
-float high(vec2 g, float bank, float on) {
-	float cr = length(g), z = 0.0;
-	if (cr > 5.9) {
-		float ca = atan(g.y, g.x) / 6.2831853 + 0.5, d = 0.82 * ringed(ca, 11.0, 2.0) + 0.18 * ringed(ca, 29.0, 9.0);
-		float heap = smoothstep(0.40, 0.92, d), wide = 2.0 * heap * on, u = cr - (RIM_ - wide);
-		if (heap > 0.03 && u > 0.0 && cr < RIM_) z = 4.0 + 18.0 * smoothstep(0.0, 1.0, u / max(wide, 0.2)) * heap;
+// (how high the snow lies, dots: heaped at the curb, a low bank round the calm. What of it hangs on the direction alone is worked out once for a dot, `shape`: how high and how wide
+// the curb's heap is there; where the bank begins and ends there, and how high)
+void shape(vec2 g, float bank, float on, out vec2 curb, out vec3 low) {
+	curb = vec2(0.0); low = vec3(0.0);
+	float cr = length(g);
+	if (cr > 5.7) {
+		float ca = atan(g.y, g.x) / 6.2831853 + 0.5, d = 0.82 * ringed(ca, 11.0, 2.0) + 0.18 * ringed(ca, 29.0, 9.0), heap = smoothstep(0.38, 0.92, d);
+		curb = vec2(heap, (1.75 * heap - 0.42 * abs(sin(ca * 113.0 + cr * 0.8)) * smoothstep(0.1, 0.5, heap)) * on);
 	}
 	vec2 f = g - him;
 	float r = length(f);
-	if (r < eye + 1.4) {
-		float a = atan(f.y, f.x) / 6.2831853 + 0.5, d = ringed(a + TIME * 0.012, 9.0, 5.0), e = ringed(a - TIME * 0.02, 23.0, 7.0);
-		float k = fract((a + TIME * 0.010) * 7.0 - (r - eye) * 0.55), lump = smoothstep(0.0, 0.16, k) * (1.0 - smoothstep(0.42, 0.97, k));
-		float in_ = eye + 0.05 + 0.10 * e, out_ = in_ + (0.16 + 1.05 * lump) * (0.55 + 0.6 * d), u = (r - in_) / (out_ - in_);
-		if (u > 0.0 && u < 1.0) z = max(z, (3.0 + 13.0 * lump * (0.5 + 0.6 * d)) * bank * min(1.0, min(u * 5.0, (1.0 - u) * 1.6)));
+	if (r < eye + 2.0) {
+		float a = atan(f.y, f.x) / 6.2831853 + 0.5, d = ringed(a + TIME * 0.012, 9.0, 5.0);
+		float k = fract((a + TIME * 0.010) * 7.0 - (r - eye) * 0.55), lump = smoothstep(0.0, 0.16, k) * (1.0 - smoothstep(0.42, 0.97, k)), in_ = eye + 0.08 + 0.05 * sin(a * 82.0);
+		low = vec3(in_, in_ + (0.16 + 1.05 * lump) * (0.55 + 0.6 * d), (3.0 + 13.0 * lump * (0.5 + 0.6 * d)) * bank);
 	}
+}
+float high(vec2 g, vec2 curb, vec3 low) {
+	float cr = length(g), z = 0.0, u = cr - (RIM_ - curb.y);
+	if (curb.x > 0.03 && u > 0.0 && cr < RIM_) { float v = u / max(curb.y, 0.2); z = 3.0 + 19.0 * smoothstep(0.0, 0.62, v) * (1.0 - 0.45 * smoothstep(0.70, 1.0, v)) * curb.x; }
+	float b = (length(g - him) - low.x) / max(low.y - low.x, 0.01);
+	if (b > 0.0 && b < 1.0) z = max(z, low.z * min(1.0, min(b * 5.0, (1.0 - b) * 1.6)));
 	return z;
 }
 vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 	vec2 p = dots();
 	float on = col.a, bank = col.r, heap = col.g;
 	if (length(tiles(p)) > RIM_ && length(tiles(p + vec2(0.0, 22.0))) > RIM_) return vec4(0.0);
-	for (float z = 22.0; z > 0.5; z -= 2.0) {
+	// (heaps lie at the curb and round the calm alone: between the two nothing is asked for)
+	vec2 g0 = tiles(p), g1 = tiles(p + vec2(0.0, 22.0));
+	bool heaps = max(length(g0), length(g1)) > 6.1 || min(length(g0 - him), length(g1 - him)) < eye + 1.4;
+	vec2 curb = vec2(0.0); vec3 low = vec3(0.0);
+	if (heaps) shape(tiles(p + vec2(0.0, 6.0)), bank, heap, curb, low);
+	for (float z = heaps ? (max(length(g0), length(g1)) > 6.1 ? 22.0 : 14.0) : 0.0; z > 0.5; z -= 2.0) {
 		vec2 g = tiles(p + vec2(0.0, z));
 		if (length(g) > RIM_) continue;
-		float H = high(g, bank, heap);
+		float H = high(g, curb, low);
 		if (H < z) continue;
 		if (H - z < 4.5) {
 			// (its top: white, a long furrow of the wind here and there)
-			float fur = sin((g.x - g.y) * 2.1 + (g.x + g.y) * 6.5 + 2.0 * sin(g.x * 1.3));
-			return vec4(fur > 0.86 ? W1 : W0, 1.0);
+			float back = high(g + vec2(0.16), curb, low), up_ = high(g - vec2(0.16), curb, low);
+			// (what falls away from the light is blue, what rises to it white; its foot a last thin blue)
+			float k = back - up_;
+			return vec4(k > -1.8 ? W0 : k > -6.0 ? W1 : W2, 1.0);
 		}
 		return vec4(z > H * 0.45 ? W1 : z > 2.5 ? W2 : W3, 1.0);
 	}
 	vec2 g = tiles(p);
 	if (length(g) > RIM_) return vec4(0.0);
-	if (high(tiles(p - vec2(0.0, 5.0)), bank, heap) > 1.0) { return vec4(WS, 0.45); }
-	int k = ribbon(g - him, on);
+	if (heaps && high(tiles(p - vec2(0.0, 5.0)), curb, low) > 1.0) { return vec4(WS, 0.45); }
+	vec2 f = g - him;
+	float th = atan(f.y, f.x), r = length(f);
+	if (r < eye + 0.5) return vec4(0.0);
+	int k = ribbon(f, th, on, 3);
 	if (k > 0) { return vec4(k == 1 ? W0 : k == 2 ? W1 : W2, 1.0); }
-	if (ribbon(tiles(p - vec2(0.0, 6.0)) - him, on) > 0) { return vec4(WS, 0.40); }
+	// (what lies six dots further up throws its shade here; its angle by the little it is off)
+	if (ribbon(f - vec2(0.1875), th + 0.1875 * (f.y - f.x) / (r * r), on, 1) > 0) { return vec4(WS, 0.40); }
 	return vec4(0.0);
 }
 void fragment() { COLOR = shown(COLOR, UV, vec4(dFdx(UV.x), dFdy(UV.y), dFdx(at.x), dFdy(at.y))); }""",
@@ -190,12 +215,15 @@ float high(vec2 g) {
 	if (near < 1.0) return 0.0;
 	float half_ = sqrt(max(0.0, 64.0 - v * v)), z = 5.0 * smoothstep(0.0, 0.4, u - tail);
 	z += 9.0 * smoothstep(ends.z - 0.70, ends.z - 0.20, v);
-	z += 12.0 * smoothstep(1.5, 0.1, u + half_) * step(ends.y, -7.0);
-	return z + 7.0 * (1.0 - smoothstep(1.05, 1.55, near));
+	z += 12.0 * smoothstep(1.5, 0.1, u + half_) * step(ends.y, -7.0) * smoothstep(0.2, 2.2, ends.x - u);
+	return z + 7.0 * (1.0 - smoothstep(1.05, 1.55, near)) + 7.0 * smoothstep(half_ - 1.3, half_ - 0.2, u) * smoothstep(0.4, 2.0, ends.x - u);
 }
 vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 	vec2 p = dots();
-	for (float z = 24.0; z > 0.5; z -= 2.0) {
+	// (out in the middle of it, it lies flat)
+	vec2 m_ = tiles(p + vec2(0.0, 10.0)); float mu = dot(m_, way), mv = dot(m_, side), mh = sqrt(max(0.0, 64.0 - mv * mv));
+	bool flat_ = mv < ends.z - 1.3 && mu > -mh + 2.2 && mu < mh - 2.0 && length(m_ - him) > 2.6 && mu > ends.y + 1.6 && mu < ends.x - 1.0;
+	for (float z = flat_ ? 4.0 : 24.0; z > 0.5; z -= 2.0) {
 		vec2 g = tiles(p + vec2(0.0, z)); float H = high(g);
 		if (H < z) continue;
 		if (H - z >= 5.5) { return vec4(z > H * 0.5 ? W1 : W2, 1.0); }
@@ -226,18 +254,18 @@ vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 		vec2 g = tiles(p + vec2(0.0, z)); float u = dot(g, way), v = dot(g, side);
 		if (v < v0 || v >= v1 || v > ends.z || length(g) > RIM_ + 0.25) continue;
 		float half_ = sqrt(max(0.0, 64.0 - v * v)), f = max(ends.x, -half_ + 0.30);
-		if (f > half_ + 0.3 || length(g - him) < 1.35) continue;
-		float x = f + 0.16 * sin(v * 2.3 + TIME * 3.0) + 0.08 * sin(v * 7.0 - TIME * 6.0) - u, C = crest(v) * min(1.0, (ends.z - v) * 1.6 + 0.25);
+		if (f > half_ + 0.3 || f > 7.4 || length(g - him) < 1.35) continue;
+		float x = f + 0.16 * sin(v * 2.3 + TIME * 3.0) + 0.08 * sin(v * 7.0 - TIME * 6.0) - u, C = crest(v) * min(1.0, (ends.z - v) * 1.6 + 0.25) * (0.22 + 0.78 * smoothstep(8.3, 7.2, abs(v)));
 		if (x < 0.0 || x > 2.2) continue;
 		float H = x < 0.52 ? mix(9.0 * ends.w, C, smoothstep(0.10, 0.50, x)) : 5.0 + (C - 5.0) * (1.0 - smoothstep(0.62, 2.3, x));
 		if (H < z) continue;
 		float k = z / max(C, 1.0); vec3 c;
 		if (x < 0.56) {
 			// (its face, hollow: the lip hangs over in tongues, blue-black under it, the snow drawn up in long streaks, foam at its foot)
-			float bow = v + 0.35 * k * k, lip = 0.70 + 0.13 * abs(sin(bow * 3.1 + TIME * 1.6)) + 0.05 * sin(bow * 9.0 - TIME * 5.0), run = sin(bow * 7.0 + 1.5 * sin(bow * 2.3 + TIME * 1.4) - TIME * 1.2);
+			float bow = v + 0.35 * k * k, lip = 0.66 + 0.09 * sin(bow * 2.3 + TIME * 1.6) + 0.09 * abs(sin(bow * 5.3 + 1.7 * sin(bow * 1.1) - TIME * 2.0)) + 0.04 * sin(bow * 13.0 - TIME * 5.0), run = sin(bow * 9.0 + 2.4 * sin(bow * 1.7 + TIME * 1.4) - TIME * 1.2);
 			c = k > lip ? W0 : k > lip - 0.06 ? W1 : k > lip - 0.30 ? W3 : W2;
-			if (k <= lip - 0.06 && run > 0.62) c = run > 0.90 ? W0 : k > lip - 0.30 ? W2 : W1;
-			float foam = 0.13 + 0.16 * abs(sin(v * 4.3 - TIME * 5.0)) + 0.06 * abs(sin(v * 11.0 + TIME * 7.0));
+			if (k <= lip - 0.06 && run > 0.50 + 1.1 * (lip - k)) c = k > lip - 0.30 ? W2 : W1;
+			float foam = 0.10 + 0.13 * abs(sin(v * 3.7 + 1.9 * sin(v * 1.3) - TIME * 5.0)) + 0.07 * abs(sin(v * 9.0 + TIME * 7.0));
 			if (k < foam) c = k > foam - 0.09 ? W0 : k > 0.05 ? W1 : W2;
 		} else {
 			float r = x + 0.10 * sin(v * 5.0 + TIME * 3.0);
@@ -329,7 +357,7 @@ static func avalanche(S, C: Vector2, f: Vector2, side: Vector2, R: float, front:
 		var s = S.patch("air-field", B.at(C) + Vector2(0, -10), Vector2(R * 46.0, R * 23.0 + 14.0), Color.WHITE)
 		if s != null:
 			_tell(s.material, f, side, ends, him)
-	if front > R + 0.3 or up <= 0.02:
+	if front > R - 0.6 or up <= 0.02:
 		return
 	var n := 12
 	var low := -R * 0.97
@@ -355,18 +383,11 @@ static func avalanche(S, C: Vector2, f: Vector2, side: Vector2, R: float, front:
 		var v := low + (i + 0.35 + 0.4 * B.hh(i, 71.0)) * (edge - low) / 6.0
 		var half := sqrt(maxf(0.0, 64.0 - v * v))
 		var at := maxf(front, -half + 0.30)
-		if at > half - 0.2 or (C + side * v + f * at).distance_to(C + him) < 1.7:
+		if at > half - 0.2 or (C + side * v + f * at).distance_to(C + him) < 1.7 or (S.P.hero != null and is_instance_valid(S.P.hero) and (C + side * v + f * at).distance_to(S.P.hero.world) < 1.5):
 			continue
 		var o: Vector2 = B.at(C + side * v + f * (at - 0.12))
 		var roll := fposmod(ck * 1.5 + B.hh(i, 72.0), 1.0)
-		S.thing("crag", (i + int(ck * 3.0 + i)) % 3, o + Vector2(0, 4.0 - 34.0 * sin(roll * PI) * up), o.y + 3.0, 1.0, up, 0.62 + 0.3 * B.hh(i, 73.0), 0, Color(0.78, 1.04, 1.36))
-
-
-## What of it goes over the far rim after it, and falls.
-static func over_rim(S, o: Vector2, away: Vector2, u: float, i: int) -> void:
-	if away.y < 0.0 and u > 0.35:
-		return
-	_billow(S, o + away + Vector2(0, 230.0 * u * u - 14.0), 46.0 * (1.0 - 0.45 * u), B.hh(i, 47.0), u * 0.9, 0.0, o.y - 60.0 if away.y < 0.0 else o.y + 40.0)
+		S.thing("crag", (i + int(ck * 3.0 + i)) % 3, o + Vector2(0, 4.0 - 34.0 * sin(roll * PI) * up), o.y + 3.0, 1.0, 1.0, 0.62 + 0.3 * B.hh(i, 73.0), 0, Color(0.74, 0.84, 1.12))
 
 
 static func _tell(m: ShaderMaterial, f: Vector2, side: Vector2, ends: Vector4, him: Vector2) -> void:

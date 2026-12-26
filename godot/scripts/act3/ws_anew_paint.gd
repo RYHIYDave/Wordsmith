@@ -1697,17 +1697,13 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 		var o := K.at(C + side * (edge - 0.12) + f * s)
 		S.thing("bank", i % 3, o, o.y, fade, 1.0, 0.72 + 0.22 * _h(i, 41.0))
 	# (snow goes over the far rim after it, and falls)
-	if front >= R - 0.2 and tail < R:
+	if front >= R - 0.2 and tail < R and not painted:
 		for i in 26:
 			var q := -R * 0.94 + (R * 0.94 + edge - 0.6) * _h(i, 45.0)
 			var b := C + side * q + f * (sqrt(maxf(0.0, R * R - q * q)) + 0.15)
 			var u := fposmod(t * 1.6 + _h(i, 46.0), 1.0)
 			var o := K.at(b)
 			var away := (K.at(C + f) - K.at(C)) * 0.9 * u
-			if painted:
-				if i % 3 == 0:
-					Air.over_rim(S, o, away, u, i)
-				continue
 			# (at the back it goes down behind the floor)
 			S.thing("puff%d" % (i % 4), floori(ck * 9.0 + i) % 4, o + away + Vector2(0, 230.0 * u * u), o.y - 60.0 if away.y < 0.0 else o.y + 40.0, (1.0 - u) * (0.0 if away.y < 0.0 and u > 0.35 else 1.0), 1.0, 0.75 * (1.0 - 0.4 * u), 0, Color(0.86, 0.94, 1.0))
 
