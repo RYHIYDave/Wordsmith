@@ -27,6 +27,7 @@ func run(main, hero, d: String) -> void:
 	match M._arg("part"):
 		"table":
 			_table()
+			await _kept()
 		"menus":
 			await _menus()
 		"town":
@@ -66,6 +67,37 @@ func _table() -> void:
 				wrong.append("%s %d %s" % [w, s, u])
 	_line(wrong.is_empty(), "%d runes in six sizes opened, %.2f ms each, the longest %.1f; wrong: %s" % [Carved.words().size(), ms / 1000.0 / (Carved.words().size() * 6), most / 1000.0, wrong])
 	_line(Carved._open.size() <= Carved.KEPT, "%d of them kept open" % Carved._open.size())
+
+
+## A rune drawn once and left on the screen, with every other rune opened after it, and the smallest: neither turns into a white square.
+func _kept() -> void:
+	var c := Control.new()
+	c.draw.connect(func():
+		c.draw_rect(Rect2(0, 0, 400, 200), Color.BLACK)
+		Carved.into(c, "power", Rect2(20, 20, 48, 48))
+		Carved.into(c, "power", Rect2(100, 20, 24, 24))
+		Carved.into(c, "power", Rect2(140, 20, 144, 144)))
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	M.add_child(layer)
+	layer.add_child(c)
+	await _wait(0.2)
+	for w in Carved.words():
+		Carved.pic(w, 60)
+	await _wait(0.2)
+	await RenderingServer.frame_post_draw
+	var img: Image = M.get_viewport().get_texture().get_image()
+	var white: Array = []
+	for r in [Rect2i(20, 20, 48, 48), Rect2i(100, 20, 24, 24), Rect2i(140, 20, 144, 144)]:
+		var u := 0
+		for y in r.size.y:
+			for x in r.size.x:
+				u += int(img.get_pixel(r.position.x + x, r.position.y + y).v > 0.97 and img.get_pixel(r.position.x + x, r.position.y + y).s < 0.05)
+		if u > r.get_area() / 10:
+			white.append("%d: %d of %d dots white" % [r.size.x, u, r.get_area()])
+	_line(white.is_empty(), "a rune left on the screen stays there while %d others are opened; gone white: %s" % [Carved.words().size(), white])
+	await _shot("kept")
+	layer.queue_free()
 
 
 func _menus() -> void:

@@ -13,6 +13,7 @@ const KEPT := 120
 
 static var _L := {}
 static var _open := {}
+static var _least: Texture2D
 static var _file: FileAccess
 
 
@@ -65,14 +66,28 @@ static func into(ci: CanvasItem, w: String, r: Rect2, per := 1.0, mod := Color.W
 		return
 	var t := pic(w, roundi(r.size.x * per))
 	if t != null:
+		_hold(ci, t)
 		ci.draw_texture_rect(t, r, false, mod)
+
+
+## A picture let go while it is still on the screen turns into a white square: so what draws one keeps it until it draws again, whatever is opened meanwhile.
+static func _hold(ci: CanvasItem, t: Texture2D) -> void:
+	var now := Engine.get_process_frames()
+	var held: Array = ci.get_meta("runes_held", [])
+	if held.is_empty() or int(held[0]) != now:
+		held = [now]
+		ci.set_meta("runes_held", held)
+	if not held.has(t):
+		held.append(t)
 
 
 ## The smallest, 24 dots across, in `r`, where no shared sheet is at hand (class_cards.gd).
 static func small(ci: CanvasItem, w: String, r: Rect2, mod := Color.WHITE) -> void:
 	var a: Array = _table()["small"].get(w, [])
 	if not a.is_empty():
-		ci.draw_texture_rect_region(load(DIR + "runes_carved_24.png"), r, Rect2(float(a[0]) * 25.0, float(a[1]) * 25.0, 24.0, 24.0), mod)
+		if _least == null:
+			_least = load(DIR + "runes_carved_24.png")
+		ci.draw_texture_rect_region(_least, r, Rect2(float(a[0]) * 25.0, float(a[1]) * 25.0, 24.0, 24.0), mod)
 
 
 ## ALL OF THEM, 24 dots across, under the sheet `tex`; `put` called with each one's word and its place there (Rect2). The words the paid heroes unlock only while they
