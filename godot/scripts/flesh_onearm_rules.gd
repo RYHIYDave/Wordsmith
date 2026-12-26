@@ -1323,18 +1323,19 @@ func _finds(m, hero, id: String, way_: Vector2) -> void:
 	# (the blow is heard first, and he 60 ms after it: docs/audit/2026-12-25/sounds/flesh_arm/HOW.md)
 	var sfx = m.mgr.sfx
 	var late: bool = id in ["swing", "throw", "leap"]
-	var own = sfx.mix.get("hurt")
+	var mix_: Dictionary = sfx.mix
+	var till: float = sfx.mix_till
 	var cried: Dictionary = sfx._cried.duplicate()
 	if late:
-		sfx.mix["hurt"] = null
+		var q := mix_.duplicate()
+		q["hurt"] = null
+		sfx.mix = q
 		for k in ["grunt", "line"]:
 			sfx._cried[k] = sfx._clock
 	strike(m, hero, AS[id], -1.0, way_.normalized() * float(F["throw"]))
 	if late:
-		if own == null:
-			sfx.mix.erase("hurt")
-		else:
-			sfx.mix["hurt"] = own
+		sfx.mix = mix_
+		sfx.mix_till = till
 		for k in ["grunt", "line"]:
 			sfx._cried[k] = cried[k]
 		if log_.size() > n and str(log_.back()[1]).begins_with("HIT"):
