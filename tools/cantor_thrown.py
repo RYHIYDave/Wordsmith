@@ -218,3 +218,26 @@ def scrap(i,W=96,H=64):
     tone=np.clip(np.floor(1.0+4.4*lit+0.6*(noise1(c*9+u*2,99+i)>0.68)),1,5); tone=np.where((np.abs(v)>0.93)|(f>0.93-0.55*open_),np.maximum(1,tone-1),tone)
     turned=(u<0.24+0.10*noise1(v*3+5,94+i))&(v>-0.35); tone=np.where(turned,7+np.clip(np.floor(1.5+3.9*lit),1,5),tone)
     P.put((x*T)[on],(y*T*0.5-z*0.85)[on],(y*T*0.5+z*0.9)[on],tone.astype(int)[on]); return lying(P,ROBE+LINING)
+
+# ---- AT THE RIM OF HIS YARD: the ribs of something very large, half buried where the sand ends, in the shade of the rock ----
+RIB=[(46,30,66),(72,50,88),(100,75,108),(130,103,126),(160,133,144),(190,163,160),(216,191,172)]
+HEAP=[(50,32,62),(82,52,82),(94,60,88)]
+RIBS=(((-45.0,0.86,1),(-15.0,1.04,1),(16.0,1.0,0.52),(45.0,0.80,1)),((-26.0,0.80,0.6),(0.0,0.92,1),(27.0,0.70,1)))   # (each: where along the row, dots; how large; how much of it is left)
+def ribs(i,W=170,H=156):
+    """One side of the cage, in a row along the foot of the rock (up and to the right in the picture; the game turns it over for the other wall), each rib curved back over the rock."""
+    half,high=42.0,78.0; q=rng(130+i*5); P=Pic(W,H,W//2,H-42); phi=-np.pi/4; d=np.array([np.cos(phi),np.sin(phi)]); e=np.array([-np.sin(phi),np.cos(phi)])
+    for j,(s0,big,left) in enumerate(RIBS[i]):
+        far=(1.50-0.08*q.rand())*left; u,a=np.meshgrid(np.linspace(-0.12,1,460),np.linspace(0,2*np.pi,90)); th=u*far; L=half*big; Z=high*big; r=5.2*(1-0.80*np.clip(th/1.5,0,1)**1.7)+0.35
+        # (up, out, and over; the whole row leans a little the way it fell)
+        Y0=L*(np.cos(th)-1+0.34*np.sin(2*th)); z0=Z*np.sin(th); X0=s0*np.sqrt(2)+0.12*z0+(q.rand()-0.5)*10*np.clip(u,0,1)
+        tY=np.gradient(Y0,axis=1); tz=np.gradient(z0,axis=1); m=np.sqrt(tY**2+tz**2)+1e-6; nY,nz=-tz/m,tY/m   # across it, in its own plane
+        cx,cn=np.cos(a),np.sin(a); X=X0+cx*r*1.1; Y=Y0+cn*r*0.85*nY; z=z0+cn*r*0.85*nz
+        wx=X*d[0]+Y*e[0]; wy=X*d[1]+Y*e[1]; n0=cx*d[0]+cn*nY*e[0]; n1=cx*d[1]+cn*nY*e[1]; n2=cn*nz
+        tone=2.6+2.8*(-0.66*n0-0.30*n1+0.62*n2)+0.6*np.clip(u,0,1)-2.0*np.clip(0.20-u,0,1)*3-0.9*(noise1(np.broadcast_to(a*1.3+j*7,u.shape)+u*0.8,150+j)>0.80)*(n0>-0.2)
+        on=(z>0)&(u<1-(0.09*noise1(a*2.2,160+j) if left<1 else 0)); P.put(wx[on],(wy*0.5-z*0.88)[on],(wy*0.5+z*0.9)[on],np.clip(np.floor(tone),0,6).astype(int)[on])
+        # (the sand heaped at its foot)
+        ro,a2=np.meshgrid(np.linspace(0,1,40),np.linspace(0,2*np.pi,200)); w=(11+3*q.rand())*(1+0.16*np.cos(a2*3+j)); hz=4.5*(1-ro**2); X=X0[0,0]+ro*w*1.4*np.cos(a2); Y=2+ro*w*0.8*np.sin(a2)
+        P.put((X*d[0]+Y*e[0]).ravel(),((X*d[1]+Y*e[1])*0.5-hz*0.88).ravel(),((X*d[1]+Y*e[1])*0.5+hz*0.9-3.0).ravel(),(8+((np.cos(a2)*-0.7+np.sin(a2)*-0.3>0.1)&(ro>0.3))*1).astype(int).ravel())
+    P.tidy(4); o=np.zeros((P.h,P.w,4),np.uint8)
+    for k,c in enumerate(RIB+HEAP): o[P.tone==k]=(*c,255)
+    return o,P.ax,P.ay

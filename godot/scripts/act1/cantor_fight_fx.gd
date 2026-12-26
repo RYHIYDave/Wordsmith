@@ -12,6 +12,7 @@ const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const Wave := preload("res://scripts/act1/cantor_wave.gd")
+const Floor := preload("res://scripts/act1/cantor_floor.gd")
 const SHEET := "res://assets/act1/cantor_sand.png"
 const SAND: Array[Color] = Wave.SAND
 ## (the bell's own way in the blow, off his figure (src/art/cantor_fight.ts placesAt): [when, before him, to his left (tiles), up (dots)], the bell and then the staff's middle)
@@ -133,6 +134,9 @@ var marked := {}
 ## (a check wants the room without them)
 var mute := false
 var _eye: Node = null
+## (his own floor; and how many waves have run over it)
+var _floor = null
+var _count := 0
 var _quads := {}
 var _asked := {}
 var _ground: ImageTexture = null
@@ -229,6 +233,12 @@ func lay() -> void:
 		_open[i] = 1 if im.get_pixel(i % _n, i / _n).r > 0.5 else 0
 	_box = Vector4(o.x, o.y, n, n)
 	places = _stones()
+	var gorge = m.mgr.main.prison_anew if m.mgr.main != null else null
+	if Floor.can(gorge):
+		_floor = Floor.new()
+		add_child(_floor)
+		move_child(_floor, 0)
+		_floor.lay(self, gorge)
 	_eye = Eye.new()
 	_eye.f = self
 	add_child(_eye)
@@ -238,9 +248,12 @@ func lay() -> void:
 	_grains = Grains.new()
 	_grains.f = self
 	add_child(_grains)
-	for i in 34:
-		var at := mid + Vector2.from_angle(TAU * _h(i, 51.0)) * (1.2 + 6.4 * sqrt(_h(i, 52.0)))
-		if bare_rock(at) and not places.any(func(q): return q.distance_to(at) < 1.1):
+	# (a few of them, in heaps of three, at the foot of the stones and along the rim: strewn over his sand they were specks)
+	for i in 18:
+		var heap := i / 3
+		var by: Vector2 = places[heap] if heap < places.size() else mid + Vector2.from_angle(TAU * _h(heap, 51.0)) * 5.6
+		var at := by + Vector2.from_angle(TAU * _h(i, 54.0)) * ((1.15 if heap < places.size() else 0.0) + 0.55 * _h(i, 52.0))
+		if bare_rock(at) and not places.any(func(q): return q.distance_to(at) < 1.0):
 			_loose.append({"at": at, "k": i % 6, "up": 0.0, "v": 0.0, "s": 0.6 + 0.5 * _h(i, 53.0)})
 
 
@@ -485,6 +498,8 @@ func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) 
 		_cut = []
 	_plough.tell({"lead": a, "k": k, "tail": 1.0 + 0.9 * k})
 	_plough.step(r + 0.35, t, c)
+	if _floor != null:
+		_floor.ran(-1, c, r + 0.5, 99.0)
 	var at := c + Vector2.from_angle(a) * r
 	if _cut.is_empty() or (at - _cut[-1][0]).length() > 0.15:
 		_cut.append([at, clock, 0.95, randf() * 99.0])
@@ -524,7 +539,7 @@ func ring(who, at: Vector2, dmg: float, n: int, name_: String) -> void:
 	var R: Dictionary = rules.RING
 	# (`dmg` 0: his entrance's, that harms nobody)
 	_run({"kind": "ring", "at": at, "r": float(R["from"]), "speed": float(R["speed"]), "dies": float(R["dies"]), "struck": 1 if dmg <= 0.0 else 0, "dmg": dmg, "n": n, "name": name_,
-		"how": {"high": 17.0, "steep": 0.15, "back": 0.85, "lip": 0.14, "spray": 5.0, "torn": 0.2, "lobes": 18.0, "lines": 120.0, "speed": float(R["speed"])}})
+		"how": {"high": 17.0, "steep": 0.15, "back": 0.85, "lip": 0.14, "spray": 5.0, "torn": 0.2, "lobes": 18.0, "lines": 120.0, "speed": float(R["speed"]), "lee": _lee_of(at)}})
 	var _w = who
 
 
@@ -551,12 +566,17 @@ func creeps(at: Vector2, k: float, hot: float) -> void:
 	_bank.step(float(rules.LAST["bank"]) + 0.03 * sin(clock * 43.0) * up, clock)
 
 
-func _wall_of() -> Dictionary:
-	var lee: Array = []
+## (what stands in its way: a wave from `at` breaks at each of the singers' stones, and there is none of it close behind them: there one is safe)
+func _lee_of(at: Vector2) -> PackedVector4Array:
+	var lee := PackedVector4Array()
 	for q in places:
-		var d: Vector2 = q - m.world
+		var d: Vector2 = q - at
 		lee.append(Vector4(d.angle(), d.length(), 0.80, 1.0 if d.length() > 2.4 else 0.0))
-	return {"high": 10.0, "steep": 0.5, "back": 0.42, "lip": 0.02, "spray": 0.0, "torn": 0.30, "lobes": 13.0, "lines": 96.0, "near": 0.6, "speed": float(rules.LAST["speed"]), "lee": PackedVector4Array(lee)}
+	return lee
+
+
+func _wall_of() -> Dictionary:
+	return {"high": 10.0, "steep": 0.5, "back": 0.42, "lip": 0.02, "spray": 0.0, "torn": 0.30, "lobes": 13.0, "lines": 96.0, "near": 0.6, "speed": float(rules.LAST["speed"]), "lee": _lee_of(m.world)}
 
 
 ## AND IT BREAKS OUT: one great wall of it, over all his ground.
@@ -566,7 +586,8 @@ func breaks_out(who, at: Vector2, dmg: float, n: int) -> void:
 	var w = _bank
 	_bank = null
 	_creep = 0.0
-	waves.append({"kind": "wall", "w": w, "at": at, "r": float(rules.LAST["bank"]), "was": 0.0, "t": 0.0, "speed": float(rules.LAST["speed"]), "dies": float(rules.LAST["r"]), "dmg": dmg, "n": n})
+	_count += 1
+	waves.append({"kind": "wall", "id": _count, "w": w, "at": at, "r": float(rules.LAST["bank"]), "was": 0.0, "t": 0.0, "speed": float(rules.LAST["speed"]), "dies": float(rules.LAST["r"]), "dmg": dmg, "n": n})
 	for i in 7:
 		throw_(at + Vector2.from_angle(TAU * i / 7.0) * 1.6, Vector2.from_angle(TAU * i / 7.0), 0.9)
 	_lights.append([at, 420.0, 1.0, 0.0, 0.7])
@@ -667,6 +688,8 @@ func _run(q: Dictionary) -> Dictionary:
 	q["w"] = Wave.new(P.stands, self, q["at"], q["how"], ends_from(q["at"]))
 	q["t"] = 0.0
 	q["was"] = q["r"]
+	_count += 1
+	q["id"] = _count
 	waves.append(q)
 	return q
 
@@ -710,6 +733,9 @@ func _step(dt: float) -> bool:
 	things = things.filter(func(q): return q["t"] < q["dur"])
 	for i in places.size():
 		_show.append(["perch", i, places[i], 0.0, false, 1.0, 1.0, -3.0])
+	if _floor != null and _floor.ready_:
+		for q in _floor.ribs:
+			_show.append(["rib", q[1], q[0], 0.0, q[2], 1.0, 1.0, 0.0])
 	for q in _loose:
 		if q["up"] > 0.0 or q["v"] > 0.0:
 			q["v"] -= 520.0 * dt
@@ -721,6 +747,8 @@ func _step(dt: float) -> bool:
 		_cuts.append(_cut)
 		_cut = []
 	_lights = _lights.filter(func(l): l[3] += dt; return l[3] < l[4])
+	if _floor != null:
+		_floor.step()
 	_stand()
 	_lay()
 	return not (over and sun <= 0.0 and things.is_empty() and waves.is_empty() and clock > 1.0)
@@ -758,6 +786,9 @@ func _wave(q: Dictionary, dt: float) -> void:
 	q["r"] = r
 	var at: Vector2 = q["at"]
 	var dies: float = q["dies"]
+	if _floor != null and q["kind"] != "back":
+		var front: bool = q["kind"] == "front"
+		_floor.ran(q["id"], at, r, float(q["speed"]), (q["f"] as Vector2).angle() if front else 0.0, float(rules.VOICE["half"]) + 0.12 if front else 4.0, str(q["kind"]) in ["ring", "wall"])
 	match str(q["kind"]):
 		"low":
 			# (out, slower and slower, and it lies down)
@@ -835,6 +866,8 @@ func _back(q: Dictionary, dt: float, h: Vector2) -> void:
 		q["r"] = float(q["r"]) + float(q["goes"]) * dt
 		w.tell({"k": clampf((float(q["dies"]) - float(q["r"])) / 1.0, 0.0, 1.0)})
 	w.step(q["r"], q["t"])
+	if _floor != null:
+		_floor.ran(q["id"], at, q["r"], float(q["goes"]), f.angle(), 0.8)
 	_jolt(at, q["r"], 130.0, float(q["r"]) - 0.4)
 	var d := h - at
 	if absf(angle_difference(d.angle(), f.angle())) <= 0.8 and absf(d.cross(f)) <= 2.55 and absf(d.length() - float(q["r"])) < 0.35:
@@ -940,7 +973,7 @@ func _ask(key: String, mode: int, at: Vector2, r: float, u: Dictionary) -> void:
 		n.material = M
 		_quads[key] = n
 		add_child(n)
-		move_child(n, 0)
+		move_child(n, 0 if _floor == null else 1)
 	n.size = Rect2(Iso.to_screen(at.x, at.y) - Vector2(r * 45.3, r * 22.7), Vector2(r * 90.6, r * 45.4))
 	n.material.set_shader_parameter("c", u.get("c", at))
 	n.material.set_shader_parameter("t", fposmod(clock, 60.0))
