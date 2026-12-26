@@ -320,6 +320,17 @@ func on_flask(p: Vector2) -> bool:
 	return _flask.has_point(p - position / 2.0)
 
 
+## Which attack's slab a touch at `p` is on, out of a fight; -1: none (touch.gd: a tap opens the bag there, a push is the stick's).
+func on_slab(p: Vector2) -> int:
+	if stage < 0.5 or main == null or main._in_fight():
+		return -1
+	p -= position / 2.0
+	for s in _plates.size():
+		if _plates[s].has_point(p):
+			return s
+	return 2 if _lunge.has_point(p) else -1
+
+
 ## Drinks, as a press of the flask does (Q): touch.gd, a tap on the flask let go.
 func drink() -> void:
 	if main != null and hero != null and hero.alive and not get_tree().paused:

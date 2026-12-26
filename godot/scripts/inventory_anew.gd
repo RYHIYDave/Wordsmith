@@ -19,6 +19,15 @@ const DOLL := {"mainhand": [0, 0], "ring1": [0, 1], "helm": [1, 0], "chest": [1,
 var I  # inventory.gd
 ## (the panel's own room, from its left edge; one of the eight columns; a cell of the bag, one he wears)
 var x0 := 18.0
+## (the four tabs and DONE: their letters' size, the air in each, the gap between; ATTACKS: the size of the names, of how they are made, of the hits)
+var tab_n := S.LINE
+const TAB_PAD := 10.0
+const TAB_GAP := 4.0
+var name_n := S.LINE
+var how_n := S.LINE
+var hit_n := S.LINE
+## (ATTACKS on a tablet: each name on a line of its own over its slab, for there is no room in it)
+var over := false
 var x1 := 600.0
 var col := 72.0
 var cell := 60.0
@@ -33,8 +42,13 @@ func _init(inv) -> void:
 	I = inv
 
 
+## (a phone's round corners: 40 dots in; a tablet's screen, not half as wide again as it is high, has none that reach so far, and every dot is needed)
 func _ix(offset: float) -> float:
-	return maxf(10.0, 40.0 - offset)
+	return maxf(10.0, (14.0 if _narrow() else 40.0) - offset)
+
+
+func _narrow() -> bool:
+	return not I._tall() and I.get_viewport_rect().size.x < 900.0
 
 
 ## Everything's place, for inventory.gd `_lay`.
@@ -44,7 +58,7 @@ func lay() -> void:
 	var tall: bool = I._tall()
 	S.fit_to(I.get_viewport_rect().size.y)
 	TAB_H = S.THUMB - 4.0
-	x0 = _ix(I.offset_left) if tall else 18.0
+	x0 = _ix(I.offset_left) if tall else (12.0 if _narrow() else 18.0)
 	x1 = W - _ix(-I.offset_right)
 	g0 = W + _ix(I.offset_left)
 	g1 = 2.0 * W - 8.0 if not tall else 2.0 * W - _ix(-I.offset_right)
@@ -52,7 +66,15 @@ func lay() -> void:
 	I._page_y = TOP + TAB_H + 6.0
 	var page: String = I._page
 	var service: bool = I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != ""
-	if not service:
+	# (WHERE HE WORKS WITH HIS WORDS, the wordsmith's, an altar, a gate, they stay at the panel's foot on every page. AT ANY OTHER SERVICE ATTACKS AND STATS ARE
+	# THE VERY SAME AS IN HIS OWN INVENTORY: the bag stands on GEAR, the page a shop opens on. His words, 26 Dec 2026, of ATTACKS beside a shop: “Same with
+	# the attacks here”)
+	var work: bool = I.altar >= 0 or I.wsmith != "" or I.svc == "gate"
+	if service and not work and page in ["attacks", "stats"]:
+		service = false
+	if service:
+		I._lex = false
+	else:
 		I._all = false
 	# (three rows of what he wears, his words' line, three rows of the bag: as large as the height allows)
 	var free: float = H - I._page_y - 8.0
@@ -64,6 +86,14 @@ func lay() -> void:
 	var pitch := cell + 3.0
 	var bag_h := bag_rows * pitch - 3.0
 	var bag: bool = page == "gear" or service
+	if page == "attacks" and service:
+		# (at work on ATTACKS: no pieces of the bag there; RUNES opens the rest of his words, as many lines as the three rows leave room for)
+		var lines := 0
+		if I._all:
+			var over: float = free - _least(4 if I._hold_ring() != null else 3) - cell - 20.0
+			lines = clampi(ceili((I.loot.held().size() - 6) / 8.0), 0, clampi(floori((over + 3.0) / pitch), 1, 3))
+		bag_rows = lines
+		bag_h = lines * pitch - 3.0 if lines > 0 else -4.0
 	I._bag_y = H - 9.0 - bag_h if bag else H
 	I._pouch_y = I._bag_y - 7.0 - cell if bag else H - 12.0 - cell
 	I._strip_y = I._pouch_y - 6.0
@@ -78,17 +108,19 @@ func lay() -> void:
 	var names := S.width("DONE", n)
 	for pg in I.PAGES:
 		names += S.width(I.PAGE_LABEL[pg], n)
-	if names + 5.0 * 10.0 + 16.0 > x1 - x0:
+	if names + 5.0 * TAB_PAD + 4.0 * TAB_GAP > x1 - x0:
 		n = S.LOW
 		names = S.width("DONE", n)
 		for pg in I.PAGES:
 			names += S.width(I.PAGE_LABEL[pg], n)
-	var pad := floorf((x1 - x0 - 16.0 - names) / 5.0)
+	# (one size for all five)
+	tab_n = n
+	var pad := floorf((x1 - x0 - 4.0 * TAB_GAP - names) / 5.0)
 	var x := x0
 	for pg in I.PAGES:
 		var w: float = roundf(S.width(I.PAGE_LABEL[pg], n) + pad)
 		I._tabs.append({"r": Rect2(x, TOP, w, TAB_H), "page": pg})
-		x += w + 4.0
+		x += w + TAB_GAP
 	I._done = Rect2(x, TOP, x1 - x, TAB_H)
 	# his words: one line of them, and the button that opens them all (RUNES; at a service, the bag turned into words and back)
 	I._swap_r = Rect2()
@@ -98,7 +130,8 @@ func lay() -> void:
 	if I._strip_y < H:
 		var br := Rect2(x0 + 6.0 * col, I._pouch_y, x1 - x0 - 6.0 * col, cell)
 		if service:
-			I._swap_r = br
+			if page != "attacks" or I.loot.held().size() > 6:
+				I._swap_r = br
 		else:
 			I._lex_r = br
 		var held: Array = I.loot.held()
@@ -117,11 +150,35 @@ func lay() -> void:
 		for slot in I.loot.EQUIP:
 			var at: Array = DOLL[slot]
 			I._cells.append({"r": Rect2(x0 + int(at[0]) * col, I._page_y + int(at[1]) * row, worn, worn), "where": slot, "item": I.loot.gear[slot], "worn": true})
-	if bag and not I._all:
+	if bag and not I._all and page != "attacks":
 		for i in I.loot.BAG:
 			I._cells.append({"r": Rect2(x0 + (i % 8) * col + floorf((col - 6.0 - cell) / 2.0), I._bag_y + floorf(i / 8.0) * pitch, cell, cell), "where": i,
 				"item": I.loot.bag[i] if i < I.loot.bag.size() else null, "worn": false})
 	I._over = I._target_at(I._mouse) if I._word != "" and I._pending.is_empty() else {}
+
+
+## (a row of ATTACKS: a slab with its two lines of letters, 5 dots of air over and under them, chosen or not; what `rows` of them take with their heading)
+func _least_row() -> float:
+	return 21.0 + 4.0 + 21.0 + 10.0 + 8.0 + 6.0
+
+
+func _least(rows: int) -> float:
+	return 28.0 + rows * _least_row() + 4.0
+
+
+## How each move is made: with a finger, a controller, the keys.
+func _how() -> Array:
+	var big: bool = preload("res://scripts/swipe_hold.gd").on
+	if I.main != null and I.main.pad_live:
+		return ["RT", "LT", "HOLD A" if big else "A"]
+	if I.main != null and I.main._touch != null and I.main._touch.on:
+		return ["TAP", "HOLD", "SWIPE+HOLD" if big else "SWIPE"]
+	return ["LEFT", "RIGHT", "HOLD SPACE" if big else "SPACE"]
+
+
+func _hit(s: int) -> String:
+	var hit: Array = I.hit_range(s)
+	return ("%d" % hit[0]) if hit[0] == hit[1] else ("%d-%d" % hit)
 
 
 func _lay_attacks(page: String) -> void:
@@ -134,48 +191,78 @@ func _lay_attacks(page: String) -> void:
 	if page != "attacks":
 		return
 	var L = I.hero.loadout
-	var most: Array = Words.socket_count(999)
-	var mf := int(most[0])
-	var mb := int(most[1])
+	var mf := 1
+	var mb := 1
 	for i in 3:
 		mf = maxi(mf, L.front[i].size())
 		mb = maxi(mb, L.behind[i].size())
 	var rg = I._hold_ring()
 	var rows := 4 if rg != null else 3
-	var step := minf(76.0, floorf((I._page_h - 28.0 - 60.0) / rows))
+	# (how high the rows are, and how wide each thing in them must be: like things in one size, all of them small if one must be; the hits keep theirs the longest)
+	var step := clampf(floorf((I._page_h - 28.0 - 60.0) / rows), _least_row(), 76.0)
 	var h := step - 6.0
-	var nums := 104.0 if x1 - x0 > 520.0 else 92.0
-	var plate_w := 236.0
-	var sq := minf(57.0, floorf((x1 - x0 - nums - plate_w) / (mf + mb)))
-	if sq < 46.0:
-		sq = 46.0
-		plate_w = maxf(150.0, x1 - x0 - nums - (mf + mb) * sq)
+	var how: Array = _how()
+	var wide := func(all: Array, n: int) -> float: return all.reduce(func(a, q): return maxf(a, S.width(q, n)), 0.0)
+	var called: Array = []
+	var hits: Array = []
+	var paces: Array = []
+	for s in 3:
+		if Words.move_open(s, I.loot.level):
+			called.append(str(I._skill(s)["name"]).to_upper())
+			hits.append(_hit(s))
+			paces.append(str(I._pace(s)[0]))
+	if rg != null:
+		called.append(str(I.HoldRings.move_of(rg)["verb"]))
+	var plate_w := 0.0
+	var nums := 0.0
+	for k in [[S.LINE, S.LINE, S.LINE], [S.LINE, S.LOW, S.LINE], [S.LOW, S.LOW, S.LINE], [S.LOW, S.LOW, S.LOW]]:
+		name_n = k[0]
+		how_n = k[1]
+		hit_n = k[2]
+		plate_w = 57.0 + maxf(wide.call(called, name_n), wide.call(how, how_n)) + 10.0
+		nums = maxf(maxf(wide.call(hits, hit_n), wide.call(paces, S.LOW)) + 8.0, S.width("BEHIND") + S.width("HIT") + 26.0 - mb * 46.0)
+		over = plate_w + nums + (mf + mb) * 46.0 > x1 - x0
+		if not over:
+			break
+	var head := 0.0
+	if over:
+		step = clampf(floorf((I._page_h - 28.0 - 34.0) / rows), 76.0, 98.0)
+		h = step - 6.0
+		var long: float = wide.call(called, S.LINE) + 16.0 + wide.call(how, S.LINE)
+		name_n = S.LINE if step > 90.0 and long <= x1 - x0 else S.LOW
+		how_n = name_n
+		head = 7.0 * name_n + 6.0
+		hit_n = S.LINE if wide.call(hits, S.LINE) + 8.0 + 70.0 + (mf + mb) * 46.0 <= x1 - x0 else S.LOW
+		nums = maxf(wide.call(hits, hit_n), wide.call(paces, S.LOW)) + 8.0
+		plate_w = 70.0
+	var sq := clampf(floorf((x1 - x0 - nums - plate_w) / (mf + mb)), 46.0, 57.0)
+	plate_w = maxf(66.0 if over else 150.0, x1 - x0 - nums - (mf + mb) * sq)
 	var z := sq - 3.0
 	var px := x0 + mf * sq + 2.0
 	for s in 3:
-		var y: float = I._page_y + 28.0 + s * step
+		var y: float = I._page_y + 28.0 + s * step + head
 		if Words.move_open(s, I.loot.level):
 			var nf: int = L.front[s].size()
 			for j in nf:
-				I._slots.append({"r": Rect2(x0 + (mf - nf + j) * sq, y + floorf((h - z) / 2.0), z, z), "i": s, "side": "front", "k": j, "word": L.front[s][j]})
+				I._slots.append({"r": Rect2(x0 + (mf - nf + j) * sq, y + floorf((h - head - z) / 2.0), z, z), "i": s, "side": "front", "k": j, "word": L.front[s][j]})
 			for j in L.behind[s].size():
-				I._slots.append({"r": Rect2(px + plate_w + 5.0 + j * sq, y + floorf((h - z) / 2.0), z, z), "i": s, "side": "behind", "k": j, "word": L.behind[s][j]})
-			I._plates[s] = Rect2(px, y, plate_w - 2.0, h)
+				I._slots.append({"r": Rect2(px + plate_w + 5.0 + j * sq, y + floorf((h - head - z) / 2.0), z, z), "i": s, "side": "behind", "k": j, "word": L.behind[s][j]})
+			I._plates[s] = Rect2(px, y, plate_w - 2.0, h - head)
 			I._nums.append(Vector2(x1, y))
 		else:
 			I._nums.append(null)
-		I._rows_end = y + h
+		I._rows_end = y + h - head
 	I._caps = [["IN FRONT", x0, false], ["BEHIND", px + plate_w + 5.0, false], ["HIT", x1, true]]
 	if rg != null:
-		var y4: float = I._page_y + 28.0 + 3.0 * step
+		var y4: float = I._page_y + 28.0 + 3.0 * step + head
 		var bx := px + plate_w + 5.0
 		var bw := floorf((x1 - bx - 8.0) / 3.0)
 		var bts: Array = []
 		for b in [["ring_one", "+1"], ["ring_all", "ALL"], ["ring_empty", "EMPTY"]]:
-			bts.append([Rect2(bx, y4, bw, h), b[0], b[1]])
+			bts.append([Rect2(bx, y4, bw, h - head), b[0], b[1]])
 			bx += bw + 4.0
-		I._ring = {"it": rg, "slot": Rect2(px - sq, y4 + floorf((h - z) / 2.0), z, z), "plate": Rect2(px, y4, plate_w - 2.0, h), "buttons": bts}
-		I._rows_end = y4 + h
+		I._ring = {"it": rg, "slot": Rect2(px - sq, y4 + floorf((h - head - z) / 2.0), z, z), "plate": Rect2(px, y4, plate_w - 2.0, h - head), "buttons": bts}
+		I._rows_end = y4 + h - head
 
 
 # --- the panel ---
@@ -185,8 +272,8 @@ func head(first: bool, blink: bool) -> void:
 	for tb in I._tabs:
 		var on: bool = tb["page"] == I._page
 		var off: bool = first and tb["page"] != "attacks"
-		S.button(I, tb["r"], I.PAGE_LABEL[tb["page"]], on, "dead" if off else "slate", not off and not on and tb["r"].has_point(I._mouse))
-	S.button(I, I._done, "DONE", false, "pink", (I._coached and blink) or I._done.has_point(I._mouse))
+		S.button(I, tb["r"], I.PAGE_LABEL[tb["page"]], on, "dead" if off else "slate", not off and not on and tb["r"].has_point(I._mouse), tab_n)
+	S.button(I, I._done, "DONE", false, "pink", (I._coached and blink) or I._done.has_point(I._mouse), tab_n)
 
 
 func ground(gl: float, gt: float, gr: float, gb: float) -> void:
@@ -292,13 +379,16 @@ func words(first: bool) -> void:
 	for r in [[I._lex_r, "lex"], [I._swap_r, "swap"]]:
 		if not (r[0] as Rect2).has_area():
 			continue
-		var down: bool = I._lex if r[1] == "lex" else false
-		var label := "RUNES" if r[1] == "lex" or not I._all else "BAG"
-		var d := S.slab(I, r[0], down, "slate", r[0].has_point(I._mouse))
-		var more: bool = held > 6 or r[1] == "swap"
-		S.text(I, Vector2(r[0].get_center().x, r[0].position.y + (9.0 if more else (r[0].size.y - 21.0) / 2.0) + d), label, S.CYAN if down else S.TEXT, S.LINE, "c")
+		var down: bool = I._lex if r[1] == "lex" else I._all and I._page == "attacks"
+		var label := "RUNES" if r[1] == "lex" or not I._all or I._page == "attacks" else "BAG"
+		S.slab(I, r[0], down, "slate", r[0].has_point(I._mouse))
+		# (how many he holds under it, where the button is high enough for two lines)
+		var more: bool = (held > 6 or r[1] == "swap") and r[0].size.y >= 48.0
+		# (in the middle of its face, sunk or not)
+		var ry: float = r[0].position.y + (6.0 if down else 2.0) + roundf((r[0].size.y - 8.0 - (40.0 if more else 21.0)) / 2.0)
+		S.text(I, Vector2(r[0].get_center().x, ry), label, S.CYAN if down else S.TEXT, S.fit(label, r[0].size.x - 8.0, [S.LINE, S.LOW]), "c")
 		if more:
-			S.text(I, Vector2(r[0].get_center().x, r[0].position.y + 34.0 + d), ("%d" % held) if label == "RUNES" else "%d/%d" % [I.loot.bag.size(), I.loot.BAG], S.DIM, S.LOW, "c")
+			S.text(I, Vector2(r[0].get_center().x, ry + 26.0), ("%d" % held) if label == "RUNES" else "%d/%d" % [I.loot.bag.size(), I.loot.BAG], S.DIM, S.LOW, "c")
 		I._hits.append([r[0], r[1], null, null])
 	for c in I._pouch:
 		word_cell(c["r"], c["w"], int(I.loot.words[c["w"]]))
@@ -352,39 +442,40 @@ func attacks(blink: bool, first: bool) -> void:
 	var hero = I.hero
 	for c in I._caps:
 		S.text(I, Vector2(c[1], I._page_y + 2.0), c[0], S.DIM, S.LINE, "r" if c[2] else "l")
-	var touch: bool = I.main != null and I.main._touch != null and I.main._touch.on
-	var big: bool = I.TalentsPage != null and preload("res://scripts/swipe_hold.gd").on
-	var how := ["TAP", "HOLD", "SWIPE+HOLD" if big else "SWIPE"]
-	if I.main != null and I.main.pad_live:
-		how = ["RT", "LT", "HOLD A" if big else "A"]
-	elif not touch:
-		how = ["LEFT", "RIGHT", "HOLD SPACE" if big else "SPACE"]
+	var how: Array = _how()
 	for s in 3:
 		if I._plates[s] == null:
 			continue
 		var a: Rect2 = I._plates[s]
 		var on: bool = I._focus == s
 		var def: Dictionary = I._skill(s)
-		var d := S.slab(I, a, on, "slate", a.has_point(I._mouse))
-		HudAnew.ability(I, str(def["icon"]), Vector2(a.position.x + 29.0, a.get_center().y + (1.0 if on else -3.0)), I._hud["pics"], I._hud_tex, true)
-		var room := a.size.x - 60.0
-		var nm: String = str(def["name"]).to_upper()
-		var y0 := a.position.y + (a.size.y - 52.0) / 2.0 + d + 2.0
-		S.text(I, Vector2(a.position.x + 57.0, y0), nm, S.CYAN if on else S.TEXT, S.fit(nm, room, [S.LINE, S.LOW]))
-		S.text(I, Vector2(a.position.x + 57.0, y0 + 25.0), how[s], S.DIM, S.fit(how[s], room, [S.LINE, S.LOW]))
+		S.slab(I, a, on, "slate", a.has_point(I._mouse))
+		HudAnew.ability(I, str(def["icon"]), Vector2(a.get_center().x if over else a.position.x + 29.0, a.get_center().y + (1.0 if on else -3.0)), I._hud["pics"], I._hud_tex, true)
+		_two_lines(a, on, str(def["name"]).to_upper(), how[s], S.CYAN if on else S.TEXT, how_n)
 		if I._nums[s] != null:
-			var hit: Array = I.hit_range(s)
 			var el = hero.loadout.r(s)["element"]
 			var ramp = I._hud["element_ramp"].get(el) if el != "phys" else null
-			var t := ("%d" % hit[0]) if hit[0] == hit[1] else ("%d-%d" % hit)
-			var at: Vector2 = I._nums[s]
-			S.text(I, at + Vector2(0, a.size.y / 2.0 - 22.0), t, Color(ramp[3]) if ramp != null else Color.WHITE, S.fit(t, 102.0, [S.LINE, S.LOW]), "r")
-			S.text(I, at + Vector2(0, a.size.y / 2.0 + 6.0), str(I._pace(s)[0]), S.DIM, S.LOW, "r")
+			var at: Vector2 = I._nums[s] + Vector2(0, roundf((a.size.y - 7.0 * hit_n - 21.0) / 2.0))
+			S.text(I, at, _hit(s), Color(ramp[3]) if ramp != null else Color.WHITE, hit_n, "r")
+			S.text(I, at + Vector2(0, 7.0 * hit_n + 7.0), str(I._pace(s)[0]), S.DIM, S.LOW, "r")
 	for c in I._slots:
 		_socket(c, blink, first)
 	if not I._ring.is_empty():
 		_ring(blink)
 	_reading_line(first)
+
+
+## A slab's two lines of letters beside its sign, in the middle of its face.
+func _two_lines(a: Rect2, on: bool, top: String, low: String, c: Color, n: int) -> void:
+	if over:
+		var x := x0 + S.text(I, Vector2(x0, a.position.y - 7.0 * name_n - 5.0), top, c, name_n) + 16.0
+		S.text(I, Vector2(x, a.position.y - 7.0 * name_n - 5.0), low, S.DIM, name_n)
+		return
+	var face := Rect2(a.position + Vector2(0, 6), a.size - Vector2(0, 8)) if on else Rect2(a.position + Vector2(0, 2), a.size - Vector2(0, 8))
+	var gap := 4.0 if n == S.LINE else 6.0
+	var y := roundf(face.position.y + (face.size.y - 7.0 * name_n - gap - 7.0 * n) / 2.0)
+	S.text(I, Vector2(a.position.x + 57.0, y), top, c, name_n)
+	S.text(I, Vector2(a.position.x + 57.0, y + 7.0 * name_n + gap), low, S.DIM, n)
 
 
 func _socket(c: Dictionary, blink: bool, first: bool) -> void:
@@ -426,13 +517,15 @@ func _ring(blink: bool) -> void:
 		S.plus(I, r.get_center(), S.CYAN if ok else S.LIT2)
 	var a: Rect2 = I._ring["plate"]
 	var on: bool = I._focus == 3
-	var d := S.slab(I, a, on, "slate", a.has_point(I._mouse))
-	thing(str(it["icon"]), Rect2(a.position + Vector2(6, 2), Vector2(50, a.size.y - 8)))
-	var nm := str(I.HoldRings.move_of(it)["verb"])
-	S.text(I, a.position + Vector2(60, 10.0 + d), nm, S.CYAN, S.fit(nm, a.size.x - 64.0, [S.LINE, S.LOW]))
-	S.text(I, a.position + Vector2(60, 36.0 + d), "RING  %s" % str(I.HoldRings.ATTR_NAME[I.HoldRings.RINGS[str(it["unique"])]["attr"]]).to_upper(), S.DIM, S.LOW)
+	S.slab(I, a, on, "slate", a.has_point(I._mouse))
+	thing(str(it["icon"]), Rect2(Vector2(a.get_center().x - 25.0 if over else a.position.x + 6.0, a.position.y + 2.0), Vector2(50, a.size.y - 8)))
+	var grows: String = str(I.HoldRings.ATTR_NAME[I.HoldRings.RINGS[str(it["unique"])]["attr"]]).to_upper()
+	if not over and S.width("RING  " + grows, S.LOW) > a.size.x - 64.0:
+		grows = grows.substr(0, 3)
+	_two_lines(a, on, str(I.HoldRings.move_of(it)["verb"]), "RING  " + grows, S.CYAN, S.LOW)
+	var bn := S.LINE if I._ring["buttons"].all(func(b): return S.width(b[2]) <= b[0].size.x - 8.0) else S.LOW
 	for b in I._ring["buttons"]:
-		S.button(I, b[0], b[2], false, "slate", b[0].has_point(I._mouse))
+		S.button(I, b[0], b[2], false, "slate", b[0].has_point(I._mouse), bn)
 
 
 ## Under the rows: the coach's line; else the move last touched, its whole name in its words' colours and what it does.

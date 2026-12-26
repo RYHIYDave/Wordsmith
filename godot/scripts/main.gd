@@ -7938,6 +7938,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "attackspread":
+		await load("res://scripts/check_attacks_spread.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE MENUS PAINTED ANEW, used by touch: --only=menusanew --menusanew=1: check_menus_anew.gd)
 	if _arg("only") == "menusanew":
 		await load("res://scripts/check_menus_anew.gd").new().run(self, hero, dir)

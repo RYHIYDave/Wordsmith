@@ -273,6 +273,13 @@ func _input(e: InputEvent) -> void:
 				_down(e.index, p)
 				get_viewport().set_input_as_handled()
 				return
+			# (AN ATTACK'S SLAB, out of a fight, the same: a tap, let go where it was put down, opens the bag at that attack; pushed, the finger is the stick's (or the
+			# swipe's) from where it was put down; resting there it does nothing: the row stands over the whole width, near where the thumbs steer)
+			var on_slab: int = main._hud.on_slab(p) if _playing() and main._hud != null else -1
+			if on_slab >= 0:
+				_on_slab[e.index] = [p, _now()]
+				get_viewport().set_input_as_handled()
+				return
 			var at: Vector2 = e.position
 			if not (_playing() and _is_ui(p)):
 				at = TouchGrow.snap(main, e.position)
@@ -292,6 +299,15 @@ func _input(e: InputEvent) -> void:
 				return
 			_down(e.index, p)
 		else:
+			if _on_slab.has(e.index):
+				var put: Vector2 = _on_slab[e.index][0] * 2.0
+				_on_slab.erase(e.index)
+				if _playing():
+					_mouse(put, true)
+					_mouse(put, false)
+				if is_inside_tree():
+					get_viewport().set_input_as_handled()
+				return
 			if _on_flask.has(e.index):
 				_on_flask.erase(e.index)
 				if _flask_tap(e.index):
@@ -307,6 +323,17 @@ func _input(e: InputEvent) -> void:
 			_up(e.index)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag:
+		if _on_slab.has(e.index):
+			var q: Array = _on_slab[e.index]
+			if (q[0] as Vector2).distance_to(e.position / 2.0) >= DEAD * STICK_RADIUS:
+				_on_slab.erase(e.index)
+				_down(e.index, q[0])
+				for g in [stick, aim]:
+					if g["active"] and int(g["id"]) == e.index:
+						g["t0"] = q[1]
+				_move(e.index, e.position / 2.0)
+			get_viewport().set_input_as_handled()
+			return
 		if _ui.has(e.index):
 			# (moved by the offset its touch was given: touch_grow.gd)
 			var q: Vector2 = e.position + _grown.get(e.index, Vector2.ZERO)
@@ -322,6 +349,8 @@ func _input(e: InputEvent) -> void:
 var _forwarding := false
 ## (THUMBS CLEAR, FLASK_STICK: the fingers put down on the flask, till they are lifted)
 var _on_flask := {}
+## (the fingers put down on an attack's slab, not pushed yet: [where, when])
+var _on_slab := {}
 
 
 ## A finger put down on the flask, lifted: was it a tap (lifted soon, hardly moved)? Then the touch it began is called off (no step,
