@@ -9,7 +9,11 @@
 extends "res://scripts/solid_place.gd"
 
 const PlacesAnew := preload("res://scripts/places_anew.gd")
+const HighWindows := preload("res://scripts/high_windows.gd")
 const HERE := "res://assets/faces_anew/"
+## (the day's way over the floor for each unit it falls: in the rooms, lower than in his hall, whose light is his fight's)
+const ROOMS := Vector2(1.9, -0.6)
+const HIS := Vector2(1.25, -0.52)
 const HEROES := ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]
 ## (a face in so many seconds: how long it creeps there, how long the stroke itself takes)
 const CREEP := 9.4
@@ -34,8 +38,8 @@ bool over(vec2 q, vec4 s, float k) {
 bool blinded(vec2 f) {
 	for (int i = 0; i < 8; i++) {
 		if (pan[i].w <= 0.0) continue;
-		float zz = (f.x - pan[i].x) / 1.25;
-		vec2 q = vec2(f.y + 0.52 * zz - pan[i].y, zz - pan[i].z);
+		float zz = (f.x - pan[i].x) / 1.9;
+		vec2 q = vec2(f.y + 0.6 * zz - pan[i].y, zz - pan[i].z);
 		if (abs(q.x) < siz[i].x * 0.5 + 0.03 && q.y > -0.03 && q.y < siz[i].y + 0.03 && over(q, siz[i], pan[i].w)) return true;
 	}
 	return false;
@@ -52,14 +56,7 @@ int shaded(int n) {
 	return t < 5 ? n : (n <= 9 ? n - 4 : n - 3);
 }
 """
-const GROUND_AT := """
-	vec2 w = floor(at) + 0.5;
-	vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-	int t = max(n - 1, 0) % 9;
-	if (n > 0 && t >= 5 && blinded(f)) n = shaded(n);
-	else if (n > 0 && t < 5 && n - t - 1 == int(rows.x) && sunny(f)) n += min(4, 8 - t);
-	else if (n > 0 && t < 5 && n - t - 1 == int(rows.z) - 1 && sun.w > 0.0 && distance(f, sun_mid.xy) < sun_mid.z && sunny(f)) n += 3;
-	if (n == int(rows.y) + 8 || n == int(rows.w) + 4) {
+const GLASS_AT := """	if (n == int(rows.y) + 8 || n == int(rows.w) + 4) {
 		for (int i = 0; i < 8; i++) {
 			if (pan[i].w <= 0.0 || siz[i].w < 0.5) continue;
 			float p = pan[i].x - 0.2;
@@ -69,8 +66,17 @@ const GROUND_AT := """
 		}
 	}
 """
+const GROUND_AT := """
+	vec2 w = floor(at) + 0.5;
+	vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
+	int t = max(n - 1, 0) % 9;
+	if (n > 0 && t >= 5 && blinded(f)) n = shaded(n);
+	else if (n > 0 && t < 5 && n - t - 1 == int(rows.x) && sunny(f)) n += min(4, 8 - t);
+	else if (n > 0 && t < 5 && n - t - 1 == int(rows.z) - 1 && sun.w > 0.0 && distance(f, sun_mid.xy) < sun_mid.z && sunny(f)) n += 3;
+""" + GLASS_AT
 
 var _all_mats: Array = []
+var _high := HighWindows.new()
 var _sun_pic: Texture2D
 var _sun_img: Image
 var _sun_now := Vector4.ZERO
@@ -100,10 +106,14 @@ func _mat(code: String) -> ShaderMaterial:
 		c = c.replace("void fragment() {", "varying vec2 at;\nuniform vec3 sun_mid = vec3(0.0);\n" + LIGHT + "void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {")
 		c = c.replace("	COLOR = n == 0", GROUND_AT + "	COLOR = n == 0")
 	elif code == STANDS:
-		c = c.replace("varying vec2 at;", LIGHT + "varying vec2 at;")
-		c = c.replace("	float a = 1.0;", """	if (live == 0 && n > 0 && (n - 1) % 9 >= 5) {
+		c = HighWindows.shader(c).replace("varying vec2 at;", LIGHT + "varying vec2 at;")
+		# (a tall window that is a thing of its own goes blind like those in the ground's picture)
+		c = c.replace("	float a = 1.0;", """	if (live == 0) {
+		vec2 w = floor(at) + 0.5;
+""" + GLASS_AT + """	}
+	if (live == 0 && n > 0 && (n - 1) % 9 >= 5) {
 		float z = (deep - at.y) / 39.2;
-		vec2 f = vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5 + vec2(1.25, -0.52) * z;
+		vec2 f = vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5 + vec2(1.9, -0.6) * z;
 		if (blinded(f)) n = shaded(n);
 	}
 	float a = 1.0;""")
@@ -140,7 +150,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_sun_pic = ImageTexture.create_from_image(_sun_img)
 	for q in more["panes"]:
 		var z: float = float(q[2]) + float(q[4]) * 0.5
-		_panes.append({"q": q, "mid": Vector2(float(q[0]) + 1.25 * z, float(q[1]) - 0.52 * z), "near": INF, "k": 0.0})
+		_panes.append({"q": q, "mid": Vector2(float(q[0]) + ROOMS.x * z, float(q[1]) + ROOMS.y * z), "near": INF, "k": 0.0})
 	for r in more["runs"]:
 		_show("face%d" % int(r["faces"][0][4]), 3)
 		_runs.append({"faces": r["faces"], "i": 1, "t": 0.0, "of": 3})
@@ -160,6 +170,13 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
 	_tell_all()
+
+
+func _piece(p: Array, on: Node2D) -> Sprite2D:
+	var s: Sprite2D = super(p, on)
+	if on == stands:
+		_high.piece(s, p)
+	return s
 
 
 func _tell(m: ShaderMaterial) -> void:
@@ -186,6 +203,9 @@ func _process(dt: float) -> void:
 	super(dt)
 	if hero == null or not is_instance_valid(hero) or _sun.is_empty():
 		return
+	_high.go(dt, head["more"].get("high", []), hero, Iso, rests)
+	var h: Array = head["more"]["hall"]
+	FALL = HIS if hero.world.x < float(h[0]) + float(h[2]) and hero.world.y < float(h[1]) + float(h[3]) else ROOMS
 	# (his hall's day: slowly there and back again, a tile in some ten seconds; only while he is near enough to see it)
 	var l: Array = head["more"]["last"]
 	var was := _sun_now
@@ -269,11 +289,11 @@ func _blind(dt: float) -> void:
 ## (and for whoever walks there: no light falls on the floor there any more)
 func _dark(q: Array) -> void:
 	var w := float(q[3])
-	var x0 := int((float(q[0]) + 1.25 * float(q[2])) * FINE)
-	var x1 := int((float(q[0]) + 1.25 * (float(q[2]) + float(q[4]))) * FINE) + 1
+	var x0 := int((float(q[0]) + ROOMS.x * float(q[2])) * FINE)
+	var x1 := int((float(q[0]) + ROOMS.x * (float(q[2]) + float(q[4]))) * FINE) + 1
 	for x in range(maxi(0, x0), mini(_floor.get_width(), x1 + 1)):
-		var zz := ((x + 0.5) / FINE - float(q[0])) / 1.25
-		var mid := float(q[1]) - 0.52 * zz
+		var zz := ((x + 0.5) / FINE - float(q[0])) / ROOMS.x
+		var mid := float(q[1]) + ROOMS.y * zz
 		for y in range(maxi(0, int((mid - w / 2.0) * FINE) - 1), mini(_floor.get_height(), int((mid + w / 2.0) * FINE) + 2)):
 			var n := int(_floor.get_pixel(x, y).r * 255.0 + 0.5)
 			if n >= 128:

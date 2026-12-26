@@ -12,9 +12,10 @@ extends "res://scripts/solid_place.gd"
 
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const QN := preload("res://scripts/act3/gqueen.gd")
+const HighWindows := preload("res://scripts/high_windows.gd")
 const HERE := "res://assets/gallery_anew/"
-const AX := 1.02
-const AY := 0.76
+const AX := 1.5
+const AY := 1.25
 ## (how many patches gone out the shader knows at once: those nearest; how far behind the glass she goes; how far ahead of him; from how near he is seen)
 const PANES := 6
 const BEHIND := 0.3
@@ -34,8 +35,8 @@ float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453)
 int gone(vec2 f) {
 	for (int i = 0; i < 6; i++) {
 		if (siz[i].z <= 0.0) continue;
-		float k = pan[i].x < 0.5 ? (f.y - pan[i].y) / 0.76 : (f.x - pan[i].y) / 1.02;
-		vec2 q = vec2(pan[i].x < 0.5 ? f.x - 1.02 * k - pan[i].z : f.y - 0.76 * k - pan[i].z, k - pan[i].w);
+		float k = pan[i].x < 0.5 ? (f.y - pan[i].y) / 1.25 : (f.x - pan[i].y) / 1.5;
+		vec2 q = vec2(pan[i].x < 0.5 ? f.x - 1.5 * k - pan[i].z : f.y - 1.25 * k - pan[i].z, k - pan[i].w);
 		if (abs(q.x) < siz[i].x * 0.5 + 0.04 && q.y > -0.04 && q.y < siz[i].y + 0.04 && h1(floor(q * 5.0)) < siz[i].z) return siz[i].w > 0.5 ? 2 : 1;
 	}
 	return 0;
@@ -45,7 +46,7 @@ int flake(vec2 f) {
 	int d = 0;
 	for (int i = 0; i < 2; i++) {
 		float c = i == 0 ? 0.74 : 1.18;
-		vec2 q = (f + vec2(1.02, 0.76) * now * (i == 0 ? 0.42 : 0.27) + vec2(0.76, -1.02) * 0.16 * sin(now * 0.7 + float(i) * 2.0 + f.x * 0.6)) / c;
+		vec2 q = (f + vec2(1.5, 1.25) * now * (i == 0 ? 0.42 : 0.27) + vec2(1.25, -1.5) * 0.1 * sin(now * 0.7 + float(i) * 2.0 + f.x * 0.6)) / c;
 		vec2 g = floor(q);
 		float r = h1(g + float(i) * 17.0);
 		if (r < 0.42) continue;
@@ -71,6 +72,11 @@ int lit_dot(int n, vec2 f) {
 ## (the ground's own dots: those in the light; the panes, behind which it snows)
 const GROUND_AT := """
 	vec2 w = floor(at) + 0.5;
+	// (a window of her hall that has gone out is a dark one: only the bars and a little of the sky are left of it)
+	if (n >= int(rows.x) && n < int(rows.x) + 9) for (int i = 0; i < 6; i++) if (siz[i].w > 0.5 && pan[i].x < 0.5) {
+		float x = w.x / 32.0 + pan[i].y - 0.2, z = ((x + pan[i].y - 0.2) * 16.0 - w.y) / 39.2 - pan[i].w;
+		if (abs(x - pan[i].z) < siz[i].x * 0.5 && z > 0.0 && z < siz[i].y && h1(floor(vec2(x, z) * 5.0)) < siz[i].z) n = int(rows.x) + max(0, (n - int(rows.x)) / 3 - 1);
+	}
 	if (n >= int(rows.x) && n < int(rows.x) + 9) {
 		for (int i = 0; i < 2; i++) {
 			vec2 q = (w + vec2(6.0 * sin(now * 0.8 + float(i)), -now * (i == 0 ? 46.0 : 27.0))) / (i == 0 ? 15.0 : 10.0);
@@ -110,6 +116,7 @@ void fragment() {
 
 var _all_mats: Array = []
 var _panes: Array = []
+var _high := HighWindows.new()
 var _mir: Array = []        # each: {q: its numbers, i, him: Sprite2D, she: Sprite2D}
 var _her: Dictionary = {}
 var _her_pic: Texture2D
@@ -137,10 +144,10 @@ func _mat(code: String) -> ShaderMaterial:
 		c = c.replace("void fragment() {", "varying vec2 at;\n" + LIGHT + "void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {")
 		c = c.replace("	COLOR = n == 0", GROUND_AT + "	COLOR = n == 0")
 	elif code == STANDS:
-		c = c.replace("varying vec2 at;", LIGHT + "varying vec2 at;")
+		c = HighWindows.shader(c).replace("varying vec2 at;", LIGHT + "varying vec2 at;")
 		c = c.replace("	float a = 1.0;", """	if (live == 0) {
 		float z = (deep - at.y) / 39.2;
-		n = lit_dot(n, vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5 + vec2(1.02, 0.76) * z);
+		n = lit_dot(n, vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5 + vec2(1.5, 1.25) * z);
 	}
 	float a = 1.0;""")
 	elif code == DEEP:
@@ -237,6 +244,13 @@ func _glass_shader() -> Shader:
 	return _in_glass
 
 
+func _piece(p: Array, on: Node2D) -> Sprite2D:
+	var s: Sprite2D = super(p, on)
+	if on == stands:
+		_high.piece(s, p)
+	return s
+
+
 func _tell(m: ShaderMaterial) -> void:
 	if head.is_empty():
 		return
@@ -253,6 +267,7 @@ func _process(dt: float) -> void:
 		return
 	for m in _all_mats:
 		m.set_shader_parameter("now", _t)
+	_high.go(dt, head["more"].get("high", []), hero, Iso, rests)
 	_go_out(dt)
 	_she(dt)
 	_him()
@@ -367,7 +382,7 @@ func _quieter(dt: float) -> void:
 	(_tones as ImageTexture).update(i)
 
 
-## Four pale beams over each patch of a window that is not out, slanting up from it, each a pane's breadth: brighter at their foot, in three hard steps.
+## Pale beams from each of her hall's windows that is not out down to its patch, a pane's breadth each: brighter toward the floor, in three hard steps.
 func _draw_beams() -> void:
 	for q in _panes:
 		if int(q["who"]) < 1000:
@@ -376,19 +391,20 @@ func _draw_beams() -> void:
 		if a <= 0.02:
 			continue
 		var n: Array = q["q"]
-		var mid: Vector2 = q["mid"]
 		var wide := float(n[4])
-		for i in 3:
-			var u := (i / 3.0 - 0.42) * wide
-			var foot := mid + Vector2(u, 0) + Vector2(AX, AY) * float(n[5]) * (0.10 * (i - 1.0))
-			var f0 := Iso.to_screen(foot.x, foot.y)
-			var f1 := Iso.to_screen(foot.x + wide * 0.17, foot.y)
-			var up := Vector2(0.40, -1.0)
-			var was := 0.0
-			for step_ in [[52.0, 0.17], [112.0, 0.12], [176.0, 0.08], [232.0, 0.04]]:
-				var to: float = step_[0]
-				_beams.draw_colored_polygon(PackedVector2Array([f0 + up * was, f1 + up * was, f1 + up * to, f0 + up * to]), Color(1.0, 0.965, 0.84, float(step_[1]) * a))
-				was = to
+		var many := maxi(2, roundi(wide / 0.9))
+		for i in many:
+			# (from half way up its own pane: where that lies on the floor, and up the light's way to the glass)
+			var z := float(n[3]) + float(n[5]) * (0.62 if i % 2 == 0 else 0.44)
+			var u := float(n[2]) + ((i + 0.14) / many - 0.5) * wide
+			var half := wide / many * 0.62
+			var low := Vector2(u + AX * z, float(n[1]) + AY * z)
+			for step_ in [[0.0, 0.3, 0.15], [0.3, 0.62, 0.1], [0.62, 1.0, 0.06]]:
+				var L: Array = []
+				for e in [[0.0, step_[0]], [half, step_[0]], [half, step_[1]], [0.0, step_[1]]]:
+					var up: float = z * float(e[1])
+					L.append(Iso.to_screen(low.x + float(e[0]) - AX * up, low.y - AY * up) - Vector2(0, up * ZPX))
+				_beams.draw_colored_polygon(PackedVector2Array(L), Color(1.0, 0.965, 0.84, float(step_[2]) * a))
 
 
 ## The patch of light `who` (a mirror's number; 1000 to 1002 the hall's) goes out.

@@ -7,6 +7,7 @@ import * as A from './solid/world';
 import type { RGB, Skin, Stuff } from './solid/world';
 import { box, capsule, h2, noise, oct, taper } from './solid/shapes';
 import type { F3 } from './solid/shapes';
+import type { Look } from './high_windows';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
@@ -54,11 +55,15 @@ export function comes(u: number, b: number, w: number, h: number, head: Head, se
   return 1;
 }
 /** The light's way from a window on a wall (`face`, its line p, its middle c, its sill z) down to the floor: it falls there in its own picture. */
-export function dayFrom(face: 'x' | 'y', p: number, c: number, z: number, w: number, h: number, f: (u: number, b: number) => boolean): void {
+export function dayFrom(face: 'x' | 'y', p: number, c: number, z: number, w: number, h: number, f: (u: number, b: number) => boolean, head: Head = 's'): void {
   const at = (X: number, Y: number): [number, number] => { const k = face === 'y' ? (Y - p) / A.AY : (X - p) / A.AX; return [face === 'y' ? X - A.AX * k - c : Y - A.AY * k - c, k - z]; };
   const e = (k: number): [number, number] => (face === 'y' ? [c + A.AX * k, p + A.AY * k] : [p + A.AX * k, c + A.AY * k]), a = e(z), b = e(z + h), r = w / 2;
   const b4 = face === 'y' ? { x0: mn(a[0], b[0]) - r, x1: mx(a[0], b[0]) + r, y0: a[1], y1: b[1] } : { x0: a[0], x1: b[0], y0: mn(a[1], b[1]) - r, y1: mx(a[1], b[1]) + r };
-  A.open({ ...b4, f: (X, Y) => { const [u, q] = at(X, Y); return ab(u) < r && q > 0 && q < h && f(u, q); }, hull: (X, Y) => { const [u, q] = at(X, Y); return ab(u) < r && q > 0 && q < h; } });
+  // (it begins at its own window or glass, and the air is lit from there down to its patch: nothing behind that wall is asked of)
+  const one = hy(A.AX, A.AY, 1);
+  A.open({ ...b4, whole: true, f: (X, Y) => { const [u, q] = at(X, Y); return ab(u) < r && q > 0 && q < h && f(u, q); }, hull: (X, Y) => { const [u, q] = at(X, Y); return q > 0 && within(u, q, w, h, head) < 0; },
+    to: (x, y) => { const k = face === 'y' ? (y - p) / A.AY : (x - p) / A.AX; return k < -0.02 ? -1 : mx(0.02, k * one - 0.12); },
+    air: (x, y, _z, px, py) => (face === 'y' ? py > p - 0.02 && y > p + 0.05 : px > p - 0.02 && x > p + 0.05) });
 }
 /** The light's own way through whatever wall is behind such a window. */
 function through(face: 'x' | 'y', p: number, c: number, z: number, w: number, h: number): void {
@@ -84,7 +89,7 @@ export function window(face: 'x' | 'y', p: number, c: number, z: number, w: numb
     if (k > 1) { S.glow = comes(u, zz - z + 0.06, w, h, head, seed) === 1 ? 5.4 : 3.6 + noise(u * 3, zz * 4, seed); return SNOW; }
     S.glow = inn((face === 'y' ? x : y), zz) > -0.12 ? 6 : 7; return PANE;
   }, box: B(0, -0.28, -0.2) });
-  if (light) { through(face, p, c, z, w, h); dayFrom(face, p, c, z, w, h, (u, b) => comes(u, b, w, h, head, seed, 0.3, 0.42) === 1); }
+  if (light) { through(face, p, c, z, w, h); dayFrom(face, p, c, z, w, h, (u, b) => comes(u, b, w, h, head, seed, 0.3, 0.42) === 1, head); }
   // (a little of it stays in the air round the window)
   const g = face === 'y' ? [c, p + 1.1] : [p + 1.1, c];
   A.lamp(g[0], g[1], z + h * 0.45, 3.1, 0.3, { dark: true, cold: true, fall: 5 });
@@ -125,7 +130,7 @@ export function mirror(M: Mirror, light: boolean): void {
     return d * 0.8;
   }), m: SILVER, box: A.faceBox(face, p, c - 0.62, -0.1, z + h - 0.02, c + 0.62, 0.18, mn(4.3, z + h + 0.8)) });
   A.add({ f: W((u, o, zz) => mx(ab(u - c) - w / 2 - 0.13, ab(zz - z + 0.12) - 0.05, o - 0.15, -o - 0.1)), m: MARBLE, box: A.faceBox(face, p, c - w / 2 - 0.25, -0.1, z - 0.31, c + w / 2 + 0.25, 0.25, z - 0.09) });
-  if (light) { through(face, p, c, z, w, h); dayFrom(face, p, c, z, w, h, (u, b) => within(u, b, w, h, head) < -0.07); }
+  if (light) { through(face, p, c, z, w, h); dayFrom(face, p, c, z, w, h, (u, b) => within(u, b, w, h, head) < -0.07, head); }
 }
 type Add = Parameters<typeof A.add>[0];
 /** The same glass cracked (1), its light gone; burst (2): a bare board, a few teeth of glass in the frame, the rest on the floor. */
@@ -248,6 +253,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   S.v += nz > 0.75 ? 0.05 : 0;
 }
 export const SKIN: Skin = {
+  airStep: 0.03, airTop: 7.2, airSteps: [[0.8, 1.7], [0.3, 0.95]],
   water: GLASS, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, crisp: true, kerb: true,
   other: (m, x, y, z, nz) => {
     if (m === SILVER) { S.gloss = 1.1; S.v += 0.5 + 0.6 * (nz > 0.3 ? 1 : 0); }
@@ -520,3 +526,16 @@ export function dish(x: number, y: number): void {
   put({ stand: true, d: x + y, box: B(x, y, 0.42, 1.35), m: (_a, _b, z) => (z > 1.0 ? SILVER : MARBLE), f: (a, b, z) => { const r = hy(a - x, b - y); return mn(mx(oct(a - x, b - y, 0.2), z - 1.0), mx(oct(a - x, b - y, 0.28), mn(z - 0.14, ab(z - 0.98) - 0.05)), mx(r - 0.09, z - 1.14, 1 - z), mx(ab(r - (z - 1.1) * 1.9 - 0.06) - 0.04, z - 1.26, 1.1 - z, r - 0.4)) * 0.8; } });
 }
 void box;
+
+/** A window that rises over the wall's own head (high_windows.ts): the same marble, silver and day as every other of the floor. */
+export const TALL = (head: Head, seed: number): Look => ({
+  wall: WALL, frame: MARBLE, broad: 0.12,
+  inn: (u, b, q) => within(u, b, q.w, q.h, head),
+  comes: (u, b, q) => comes(u, b, q.w, q.h, head, seed + Math.round(q.c), 0.3, 0.5) === 1,
+  glass: (u, b, q) => {
+    const s = seed + Math.round(q.c), k = comes(u, b, q.w, q.h, head, s, 0.3, 0.42);
+    if (!k) { S.glow = comes(u - 0.03, b - 0.03, q.w, q.h, head, s, 0.3, 0.42) ? 4.6 : 2.6; return SILVER; }
+    if (k > 1) { S.glow = comes(u, b + 0.07, q.w, q.h, head, s, 0.3, 0.42) === 1 ? 5.4 : 3.6 + noise(u * 3, b * 4, s); return SNOW; }
+    S.glow = within(u, b, q.w, q.h, head) > -0.14 ? 6 : 7; return PANE;
+  },
+});
