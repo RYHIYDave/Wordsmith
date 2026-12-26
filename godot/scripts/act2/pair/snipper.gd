@@ -120,7 +120,7 @@ func whole() -> void:
 	_second = false
 
 
-## His claw empty, his soft side is open to whoever shoots at him: every blow counts so many times, and his dye runs out of him where he goes.
+## His claw empty, his soft side is open to whoever shoots at him: every blow counts so many times, and chips of his shell and dark water lie where he goes.
 const SOFT := 5.0
 var _drip := 0.0
 
@@ -138,7 +138,7 @@ func _fetches(m, _dt: float, hero) -> void:
 	m.state = "chase"
 	_drip -= _dt
 	if _drip <= 0.0:
-		_drip = 0.16
+		_drip = 0.3
 		duet.bleeds(m.world + m.face * 1.1 - Duet.left(m.face) * (0.6 if empty_ != 2 else -0.6) + Vector2(randf(), randf()) * 0.24, randf_range(0.4, 0.9), m.face)
 	# (the other pair after the first, to where he runs)
 	if _second and m._cd <= 0.0:

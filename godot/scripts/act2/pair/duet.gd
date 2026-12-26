@@ -379,7 +379,7 @@ func _step_one(T: Dictionary, dt: float) -> void:
 		hero.kick(2.0)
 
 
-## Where he has bled his dye, his socket open: [place, since when, how big, which way it was flung or dragged, its own number].
+## What has been broken off him while his socket is open, and where: [place, since when, how big, which way it was flung or dragged, its own number].
 var bled: Array = []
 var _bled_n := 0
 func bleeds(p: Vector2, big: float, way := Vector2.RIGHT) -> void:
@@ -2291,59 +2291,68 @@ class _Marks extends Node2D:
 	const SHINE := Color("444064")
 	const HOT := Color("ff4f8a")
 	const STONE := Color("cec4ca")
-	const DEEP: Array[Color] = [Color("2a1a4c"), Color("4a3468")]
+	const DEEP: Array[Color] = [Color("2e1c34"), Color("4a3040")]
 	## (the courses of earth under the paving: from, to, dots under the far edge)
-	const COURSES := [[0.0, 3.0, Color("8a7488")], [3.0, 8.0, Color("6c4a58")], [8.0, 11.0, Color("8c6460")], [11.0, 17.0, Color("553a5c")], [17.0, 20.0, Color("6a4a68")], [20.0, 25.0, Color("3c2858")]]
-	const LIP_PALE: Array[Color] = [Color("d6ccd0"), Color("c0b4bc"), Color("e2d8d8")]
+	const COURSES := [[0.0, 4.0, Color("8d8494")], [4.0, 6.0, Color("5a4656")], [6.0, 11.0, Color("7c5644")], [11.0, 14.0, Color("936a4c")], [14.0, 19.0, Color("684438")], [19.0, 22.0, Color("7a5040")], [22.0, 28.0, Color("4a3038")]]
+	const LIP_PALE: Array[Color] = [Color("b0a5aa"), Color("9c919a"), Color("bcb0b2")]
 	const LIP_DARK: Array[Color] = [Color("5e4c66"), Color("4e3e5a"), Color("6e5a72")]
 	const EARTH: Array[Color] = [Color("140c20"), Color("28182e"), Color("4e2e3a")]
 
-	## HIS DYE where it fell: flung along a way, heavy at one end and thin at the other, drops thrown on ahead of it, combed through by his legs where he went over it; darker at the rim, and it dries brown.
+	## WHAT A BLOW BREAKS OFF HIM, where it lies: chips of his blue-black plate, their broken edge pale, now and then the end of a leg, and a little dark water, flung away from the blow or dragged along his way. It dries.
 	func _splash(q: Array) -> void:
 		var age: float = duet.clock - float(q[1])
-		if age > 11.0:
+		if age > 14.0:
 			return
 		var n: int = q[4]
-		var big := 9.0 * float(q[2]) * clampf(0.55 + age * 5.0, 0.0, 1.0)
+		var big: float = q[2]
 		var c := _px(q[0])
 		var w: Vector2 = q[3]
 		var way := Iso2.to_screen(w.x, w.y).normalized()
 		var side := Vector2(-way.y, way.x)
-		var out := clampf((11.0 - age) / 2.5, 0.0, 1.0)
-		var dry := smoothstep(0.8, 6.0, age)
-		var wet := Color("b02a4a").lerp(Color("6e3230"), dry)
-		var rim := Color("5a1030").lerp(Color("3c1c22"), dry)
-		var P := PackedVector2Array()
-		var R := PackedVector2Array()
-		for i in 18:
-			var a := i * TAU / 18.0
-			var x := cos(a)
-			# (its long way out along the throw, ragged; blunt behind)
-			var r := (0.72 + 0.5 * _h(n * 7 + i, 91)) * (1.0 + (1.5 * maxf(0.0, x) ** 2 if i % 2 else 0.5 * maxf(0.0, x)))
-			var p := way * x * r * big * 1.15 + side * sin(a) * r * big * 0.75
-			p.y *= 0.62
-			P.append(c + p)
-			R.append(c + p * 1.16 + Vector2(0, 1))
-		if Geometry2D.triangulate_polygon(R).size() > 0:
-			draw_colored_polygon(R, Color(rim, 0.85 * out))
-		if Geometry2D.triangulate_polygon(P).size() > 0:
-			draw_colored_polygon(P, Color(wet, 0.92 * out))
-		# (drops flung on ahead)
-		for i in 5:
-			var d := big * (1.7 + 2.2 * _h(n + i, 92))
-			var p := way * d + side * (_h(n + i, 93) - 0.5) * d * 0.7
-			p.y *= 0.62
-			var e := way * (2.0 + 5.0 * _h(n + i, 94))
-			e.y *= 0.62
-			draw_line(c + p, c + p + e, Color(rim if i % 2 else wet, 0.9 * out), 2.0 + 1.5 * _h(n + i, 95))
-		# (his legs have gone through it: thin scratches, the wet drawn out along his way)
-		for i in 3:
-			var o := side * (i - 1) * big * 0.5 + way * big * (0.2 + 0.4 * _h(n + i, 96))
+		var out := clampf((14.0 - age) / 2.0, 0.0, 1.0)
+		# (the water: a thin torn wetness on the stones, drawn out along the way; gone in a few seconds)
+		var wet := clampf(1.0 - age / 7.0, 0.0, 1.0)
+		if wet > 0.0:
+			for i in 7:
+				var o := way * big * (22.0 * _h(n + i, 92) - 4.0) + side * (_h(n + i, 93) - 0.5) * 13.0 * big
+				o.y *= 0.62
+				var e := way * (4.0 + 11.0 * _h(n + i, 94)) * big
+				e.y *= 0.62
+				draw_line(c + o, c + o + e, Color(0.13, 0.11, 0.24, 0.42 * wet), 2.0 + 2.5 * _h(n + i, 95))
+				if i % 3 == 0:
+					draw_line(c + o + Vector2(1, -1), c + o + e * 0.4 + Vector2(1, -1), Color(0.72, 0.78, 0.95, 0.5 * wet), 1.0)
+		# (the chips: thrown, they fall and lie; no two alike)
+		var many: int = 2 + int(big * 2.2) if big >= 0.9 else (2 if n % 3 == 0 else 0)
+		for i in many:
+			var far := (8.0 + 26.0 * _h(n * 3 + i, 101)) * big
+			var fly := clampf(age / (0.22 + 0.2 * _h(n + i, 102)), 0.0, 1.0)
+			var o := way * far * fly + side * (_h(n * 3 + i, 103) - 0.5) * far * 1.1 * fly
 			o.y *= 0.62
-			var e := way * big * (1.6 + 1.8 * _h(n + i, 97)) + side * (_h(n + i, 98) - 0.5) * 6.0
-			e.y *= 0.62
-			draw_line(c + o, c + o + e, Color(rim, 0.6 * out), 1.0)
-			draw_line(c + o * 0.6 - e * 0.1, c + o * 0.6 + e * 0.18, Color("d8506a").lerp(wet, minf(1.0, age * 0.7)), 1.0) if age < 2.0 else null
+			var up := 26.0 * _h(n + i, 104) * 4.0 * fly * (1.0 - fly)
+			var at := (c + o - Vector2(0, up)).round()
+			var turn := _h(n * 3 + i, 105) * TAU + (1.0 - fly) * 9.0
+			if i == 0 and n % 5 == 0:
+				# (the end of a leg: two joints and a claw)
+				var k := Vector2(cos(turn), sin(turn) * 0.62)
+				draw_line(at + Vector2(1, 2), at + k * 15.0 + Vector2(1, 2), Color(0.08, 0.05, 0.16, 0.45 * out), 3.0)
+				draw_line(at, at + k * 8.0, Color(Color("8e2c34"), out), 3.0)
+				draw_line(at + k * 8.0, at + k * 8.0 + k.rotated(0.7) * 8.0, Color(Color("c65a48"), out), 2.0)
+				draw_line(at - k * 1.0, at + k * 1.5, Color(Color("f0dcc0"), out), 4.0)
+				continue
+			var r := (3.0 + 4.0 * _h(n * 3 + i, 106)) * (0.7 + 0.4 * big)
+			var P := PackedVector2Array()
+			var corners := 4 + int(_h(n + i, 107) * 2.0)
+			for a in corners:
+				var an := turn + a * TAU / corners + (_h(n + i * 7 + a, 108) - 0.5) * 0.9
+				P.append(at + Vector2(cos(an) * r * (0.7 + 0.6 * _h(n + i * 7 + a, 109)), sin(an) * r * 0.62))
+			if Geometry2D.triangulate_polygon(P).size() == 0:
+				continue
+			var low := P.duplicate()
+			for a in low.size():
+				low[a] += Vector2(1, 2 + up * 0.6)
+			draw_colored_polygon(low, Color(0.08, 0.05, 0.16, 0.4 * out))
+			draw_colored_polygon(P, Color([Color("2c3258"), Color("3c4674"), Color("56648e")][int(_h(n + i, 110) * 2.99)], out))
+			draw_line(P[0], P[1], Color(Color("e8d8b8") if _h(n + i, 111) > 0.35 else Color("9aa8d0"), out), 1.5)
 
 	static func _h(a: int, b: int) -> float:
 		return fposmod(sin(a * 12.9898 + b * 78.233) * 43758.5453, 1.0)
@@ -2426,9 +2435,21 @@ class _Marks extends Node2D:
 					var P := PackedVector2Array([top[i] + Vector2(0, a0), top[i + 1] + Vector2(0, a1), top[i + 1] + Vector2(0, b1), top[i] + Vector2(0, b0)])
 					if Geometry2D.triangulate_polygon(P).size() > 0:
 						draw_colored_polygon(P, COURSES[c][2])
-			# (stones and roots in it, and what fell in and lies below)
+			# (the cut stones' sides: a joint here and there, and the low sun on their upper edge, broken)
+			if wide > 6.0 and i % 2 == 0:
+				draw_line(top[i] + Vector2(0, 1), top[i] + Vector2(0, 4), Color("463848"), 1.0)
+			if wide > 6.0 and _h(i, 9) > 0.35:
+				draw_line(top[i] + Vector2(1, 0), top[i + 1] - Vector2(2, 0), Color("cfc4c6"), 1.5)
+			# (a root)
+			if wide > 20.0 and i % 11 == 5:
+				var was := top[i] + Vector2(0, 7)
+				for j in range(1, 7):
+					var p := top[i] + Vector2((_h(i, 12) - 0.5) * 3.4 * j + 2.0 * sin(j * 1.7 + i), 7.0 + minf(wide * 0.55, 3.4 * j))
+					draw_line(was, p, Color("b08a62").lerp(Color("6a4a3a"), j / 7.0), 2.5 - 0.3 * j)
+					was = p
+			# (small stones in the earth, and what fell in and lies below)
 			if wide > 14.0 and _h(i, 5) > 0.5:
-				draw_rect(Rect2((top[i] + Vector2(2, 9.0 + 4.0 * _h(i, 6))).round(), Vector2(4, 3)), Color("8a6a78"))
+				draw_rect(Rect2((top[i] + Vector2(2, 9.0 + 4.0 * _h(i, 6))).round(), Vector2(4, 3)), Color("a88a6c"))
 			if wide > 24.0 and _h(i, 7) > 0.45:
 				draw_rect(Rect2(top[i].lerp(low[i], 0.72 + 0.12 * _h(i, 8)).round(), Vector2(5, 3)), DEEP[1])
 		# ITS LIPS: along both edges whole stones turn up as cloth does along a cut: the near one lit and pale, the far one dark, no two as high; and it all runs out to nothing at both ends
@@ -2442,9 +2463,9 @@ class _Marks extends Node2D:
 				var wide := top[i].distance_to(low[i])
 				var wide1 := top[e].distance_to(low[e])
 				turn += 1
-				if wide > 5.0 and wide1 > 5.0 and _h(turn, 43 if far_ else 44) > 0.2:
+				if wide > 5.0 and wide1 > 5.0 and _h(turn, 43 if far_ else 44) > (0.45 if far_ else 0.25):
 					# (a stone's foot on the edge, its head up and back over the paving)
-					var lift := (3.0 + 13.0 * pow(_h(turn, 45 if far_ else 46), 1.4)) * clampf(minf(wide, wide1) / 26.0, 0.25, 1.0)
+					var lift := (3.0 + (11.0 if far_ else 5.0) * pow(_h(turn, 45 if far_ else 46), 1.4)) * clampf(minf(wide, wide1) / 26.0, 0.25, 1.0)
 					var back := (_px(a + nn * (0.14 + 0.16 * _h(turn, 47))) - _px(a)) * (1.0 if far_ else -1.0)
 					var f0 := E[i].lerp(E[e], 0.04)
 					var f1 := E[i].lerp(E[e], 0.94)
@@ -2458,7 +2479,7 @@ class _Marks extends Node2D:
 						var tone: Color = (LIP_DARK if far_ else LIP_PALE)[int(_h(turn, 51) * 2.99)]
 						draw_colored_polygon(P, tone)
 						# (how thick it is: its upper rim catches the light; its foot is dark)
-						draw_line(h0, h1, Color("f0e8e4") if not far_ else Color("a898a8"), 2.0)
+						draw_line(h0, h1, Color("d8ced0") if not far_ else Color("c0b2b8"), 1.5)
 						draw_line(f0, f1, Color("3a2848"), 2.0)
 						draw_line(h1, f1, Color("3a2848"), 1.0)
 				i = e
