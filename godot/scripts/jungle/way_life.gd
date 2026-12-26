@@ -286,6 +286,7 @@ func _here(at: Vector2, by := 720.0) -> bool:
 
 func step(dt: float) -> void:
 	_t += dt
+	_step_gate()
 	if not way.on(way.hero.world):
 		return
 	for p in _shafts:
@@ -299,6 +300,43 @@ func step(dt: float) -> void:
 	_step_wade(dt)
 	_step_others(_wade.get_parent())
 	_low.queue_redraw()
+
+
+# --- the foot of his hall ---
+
+## NOBODY OF THE WAY GOES INTO HIS HALL: where the stair is behind him and the street begins, whoever came after him stands and looks after him, the small ones run, and no crowd
+## begins any more. (He turns back: they are as they were.)
+const GATE := 65.5
+var _gone_in := false
+var _beat := 0
+var _after: Array = []   # who came after him
+
+
+func _step_gate() -> void:
+	_beat += 1
+	var h: Vector2 = way.hero.world
+	var now := h.y < (GATE + 1.5 if _gone_in else GATE) and h.x < 70.0
+	if way.monsters == null or not now and not _gone_in or now == _gone_in and _beat % 8 != 0:
+		return
+	if now and not _gone_in:
+		_after = way.monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and not m.rabble and m.world.y > GATE - 6.0)
+	_gone_in = now
+	var horde = way.monsters.horde
+	if horde != null and now:
+		for c in horde.crowds:
+			c["state"] = "done"
+			c["births"] = []
+	if now:
+		for m in way.monsters.list:
+			if is_instance_valid(m) and m.rabble and not m.dead:
+				if not m.seen:
+					horde.gone(m)
+				else:
+					m.wake_up()
+					m.runs = maxf(m.runs, 1.5)
+	for m in _after:
+		if is_instance_valid(m) and not m.dead and (not now or m.state != "act"):
+			m.waits = now
 
 
 # --- the frog ---

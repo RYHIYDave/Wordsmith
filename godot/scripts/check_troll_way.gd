@@ -5,6 +5,7 @@
 ##   `--what=traps`   the cage struck in and its chest got; both logs let go with a monster in their lane and the hero in the other's; the net sprung by him and by a monster: what each did
 ##   `--what=shade`   the head of the stair as he goes by his fire
 ##   `--what=cost`    what a frame costs in each room and in the hall: the game's own work (ms), how many things are drawn, how long a frame takes here (no graphics card: only to compare)
+##   `--what=gate`    chased up the last flight he walks on into the hall: who is there after him; and back again: whether they come on as before
 ##   `--what=long`    the longest frame of a fight with a place's own crowd (`--who=finback,ford,camp,stair,landing`; `--secs=`; `--drawn=0`: the game's own work alone)
 ##   `--what=life`    the frog as he comes near it, the flock that goes up out of the grass
 ##   `--what=folk`    the four beasts one by one (`--who=turtle,hunter,monkey,finback`): a picture every `--every=` frames (6) for `--secs=` (8) seconds; `--hand=still|round|fight`: what the hero does
@@ -53,6 +54,7 @@ func run(main, hero, d: String) -> void:
 		"shade": await _shade()
 		"cost": await _cost()
 		"long": await _long()
+		"gate": await _gate()
 		"life": await _life()
 		"folk": await _folk()
 
@@ -385,6 +387,28 @@ func _cost() -> void:
 		var own := (Time.get_ticks_usec() - t0) / 1000.0 / 300.0
 		RenderingServer.render_loop_enabled = true
 		print("TROLLWAY cost %s: the game's own work %.2f ms, %d draw calls, a whole frame here %.1f ms" % [q[0], own, calls, all])
+
+
+func _gate() -> void:
+	await _meet("stair")
+	await M._wait(3.0)
+	var told := func(what: String) -> void:
+		var L: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind != "warchief")
+		var inside: Array = L.filter(func(m): return m.world.y < 60.0)
+		print("TROLLWAY gate, %s: he at %s, %d alive, awake %d, standing at the gate %d, in the hall %d %s" % [what, h.world.snapped(Vector2(0.1, 0.1)), L.size(), L.filter(func(m): return m.state != "sleep").size(),
+				L.filter(func(m): return m.waits and m.kind != "warchief").size(), inside.size(), inside.map(func(m): return m.kind)])
+	told.call("chased")
+	for q in [[Vector2(46.5, 54.0), "gone in"], [Vector2(48.4, 73.0), "back again"]]:
+		var t := 0.0
+		while h.world.distance_to(q[0]) > 1.0 and t < 12.0:
+			_go(q[0] - h.world)
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		_go(Vector2.ZERO)
+		await M._wait(3.0)
+		told.call(q[1])
+		if DisplayServer.get_name() != "headless":
+			await _snap("gate_" + str(q[1]).replace(" ", "_"))
 
 
 func _long() -> void:
