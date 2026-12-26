@@ -254,7 +254,9 @@
 "res://assets/monsters/princess_heap-0.png",
 "res://assets/monsters/princess_heap-1.png",
 "res://assets/monsters/princess_heap-2.png",
+"res://assets/monsters/princess_heap-3.png",
 "res://assets/monsters/princess_heap-4.png",
+"res://assets/monsters/princess_heap-5.png",
 "res://assets/monsters/princess_heap_ink.png"
 ],
 "floor17": [
@@ -358,6 +360,7 @@
 "res://assets/palace_guards/guard_mirror-0.png",
 "res://assets/dancers_small/dance_refl0-0.png",
 "res://assets/palace_small/palace_lady-0.png",
+"res://assets/fx/fx-ld-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/palace_small/palace_lady-c2-pal.png",
@@ -382,7 +385,8 @@
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/palace_guards/guard_bowman-c0-pal.png",
-"res://assets/palace_small/palace_armed-c0-pal.png"
+"res://assets/palace_small/palace_armed-c0-pal.png",
+"res://assets/monsters/king_entrance_anew-0.png"
 ],
 "floor2": [
 "res://assets/sound/portal_1.mp3",
@@ -420,6 +424,7 @@
 "res://scripts/act3/moth_fight.gd",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
+"res://assets/palace_small/palace_king-0.png",
 "res://assets/dancers_small/dance_shape-c2-pal.png",
 "res://assets/dancers_small/dance_shape-c0-pal.png",
 "res://assets/dancers_small/dance_shape-c1-pal.png",
@@ -519,13 +524,19 @@
 "res://scripts/ledge_anew.gd",
 "res://assets/monsters/queen_anew_ink.png",
 "res://assets/small/small_vulture-0.png",
+"res://assets/small/small_vulture-1.png",
+"res://assets/small/small_vulture-2.png",
+"res://assets/fx/fx-sigil-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/small/pal_vulture_1.png",
 "res://assets/small/pal_vulture_2.png",
 "res://assets/small/pal_vulture_0.png",
 "res://assets/monsters/queen_anew_entrance_front_ink.png",
-"res://assets/junglefolk/jungle_centipede-0.png",
+"res://assets/monsters/queen_anew_entrance_front-0.png",
+"res://assets/monsters/queen_anew_entrance_front-1.png",
+"res://assets/monsters/queen_entrance_props-0.png",
+"res://assets/monsters/queen_entrance_shadow.png",
 "res://assets/junglefolk/jungle_centipede-1.png"
 ],
 "floor8": [
@@ -546,8 +557,7 @@
 "res://assets/small_trolls/troll_chanter-c2-pal.png",
 "res://assets/small_trolls/troll_chanter-c1-pal.png",
 "res://assets/small_trolls/troll_chanter-c0-pal.png",
-"res://scripts/boss_cines/cantor.gd",
-"res://assets/fx/fx-sc-0.png"
+"res://scripts/boss_cines/cantor.gd"
 ],
 "floor9": [
 "res://assets/sound/portal_1.mp3",
@@ -591,6 +601,35 @@
 "res://assets/heroes/spells.png",
 "res://assets/sound/warp_1.mp3",
 "res://assets/sound/step_stone_1.mp3"
+],
+"mooring": [
+"res://assets/sound/portal_1.mp3",
+"res://assets/sound/portal_2.mp3",
+"res://scripts/shore/anchor_fight.gd",
+"res://scripts/shore/shore_fight.gd",
+"res://scripts/fire_floor.gdshader",
+"res://scripts/fire_shadow.gdshader",
+"res://assets/sound/rat_aggro_1.mp3",
+"res://assets/sound/rat_aggro_2.mp3",
+"res://assets/sound/rat_aggro_3.mp3",
+"res://assets/sound/rat_aggro_4.mp3",
+"res://scripts/shore/shore_entrance.gd",
+"res://assets/sound/moor_eel_sink_1.mp3",
+"res://assets/sound/moor_eel_sink_2.mp3",
+"res://assets/sound/moor_eel_sink_3.mp3",
+"res://assets/sound/moor_eel_run_1.mp3",
+"res://assets/sound/moor_eel_run_2.mp3",
+"res://assets/sound/atkRat_1.mp3",
+"res://assets/sound/atkRat_2.mp3",
+"res://assets/sound/moor_eel_bite_1.mp3",
+"res://assets/sound/moor_eel_bite_2.mp3",
+"res://assets/sound/moor_eel_bite_3.mp3",
+"res://assets/sound/hurt_1.mp3",
+"res://assets/sound/hurt_2.mp3",
+"res://assets/sound/swing_1.mp3",
+"res://assets/sound/swing_2.mp3",
+"res://assets/sound/hit_1.mp3",
+"res://assets/sound/hit_2.mp3"
 ],
 "necromancer level": [
 "res://assets/necro_new/necromancer_anew-go-0.png"
