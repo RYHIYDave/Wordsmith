@@ -1270,7 +1270,8 @@ func lay_floor(main, b: Dictionary) -> void:
 	on_floor = true
 	B = b
 	o = Vector2i(int(b["o"][0]), int(b["o"][1]))
-	load_art()
+	if data.is_empty():
+		load_art()
 	var hr: Dictionary = map.room(int(b["host"]))
 	for y in range(int(hr["y"]), int(hr["y"]) + int(hr["h"])):
 		for x in range(int(hr["x"]), int(hr["x"]) + int(hr["w"])):
