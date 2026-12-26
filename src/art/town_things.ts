@@ -6,7 +6,7 @@ import * as A from './solid/world';
 import { box, capsule, chain, h2, noise, oct, taper } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { sign } from './town_anew';
-import { WARES, boarded, boots, boxed, bucket, candle, chest, counter, drum, firewood, potted, sacking, staved, stock, stump, washtub } from './town_made';
+import { WARES, boarded, boots, boxed, bucket, candle, chest, counter, firewood, potted, sacking, staved, stock, stump, washtub } from './town_made';
 
 export const FLAG = 0, STONE = 1, WOOD = 2, IRON = 3, CANVAS = 4, TEAL = 5, PURPLE = 6, SNOW = 7, EMBER = 8, LEAF = 9;
 const { S } = A;
@@ -213,8 +213,8 @@ function stood(kind: string, X: number, Y: number): void {
     flames(X, Y, 0.8, 0.17, 0.42, 0.02);
     A.lamp(X, Y, 1.05, Y > 15 ? 3.0 : 2.7, 0.8, { dark: true });
   } else if (kind === 'pillar') {
-    // (both shot off: a drum of the one beside its foot, a candle on what is left of the other)
-    if (X > 9) { stump(X, Y, 1.36, 2.3); drum(X + 0.4, Y - 0.2, -0.3, 0.02); } else { stump(X, Y, 0.86, -0.5); candle(X + 0.03, Y + 0.02, 0.86, 0.04); }
+    // (shot off, a candle on what is left of it; the other, at 10.5, 9.5, is gone: nobody saw it behind the stone and everybody walked into it, 26 Dec 2026)
+    stump(X, Y, 0.86, -0.5); candle(X + 0.03, Y + 0.02, 0.86, 0.04);
   }
   else if (kind === 'barrel') barrel(X, Y);
   else if (kind === 'urn') put((a, b, z) => mx(oct(a, b, z < 0.36 ? 0.12 + 0.34 * z : z < 0.55 ? 0.242 - (z - 0.36) * 0.7 : 0.1 + (z > 0.62 ? 0.05 : 0)), z - 0.7) * 0.8, TEAL, 0.27, 0.72);

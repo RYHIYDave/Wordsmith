@@ -212,6 +212,24 @@ func run(main, hero, d: String) -> void:
 	await _frames(4)
 	M.go_to("town", "start")
 	await M._wait(2.0)
+	# (THE WORDSMITH'S TALK, which opens by itself over everything in town: each line pictured, how far its last row is from the row of dashes; then heard, so that the pages lie bare)
+	# (and the longest he says later)
+	if M.talk_up():
+		var TT := preload("res://scripts/town_talk.gd")
+		M.talk.lines += ["wordsmith.remind", "wordsmith.meld", "wordsmith.word"].map(func(k): return TT.pick(M, k))
+	var i := 0
+	var low := []
+	while M.talk_up() and i < 12:
+		var P = M.talk
+		P.t = 9.0
+		await _frames(3)
+		if M.talk.foot > M.talk.dashes - 3.0:
+			low.append(i + 1)
+		await _shot("d_talk_%d" % (i + 1))
+		P.on()
+		i += 1
+		await _frames(2)
+	_line(i > 0 and low.is_empty(), "the wordsmith's talk: %d lines; into the row of dashes: %s" % [i, low])
 	inv.open_wordsmith()
 	await M._wait(0.5)
 	await _shot("d_wordsmith")

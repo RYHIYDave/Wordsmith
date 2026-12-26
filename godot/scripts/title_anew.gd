@@ -34,6 +34,11 @@ const ROOM := 5.0
 ## (of the rows a view has more than the phone: how many of them lie above. Where it has less they go above first, so many at most: the foot is the buttons')
 const ABOVE := 0.65
 const CUT_ABOVE := 20.0
+## AN ANDROID PHONE'S ROUND CORNERS (title.gd, android_fit.gd; false: an iPhone, a computer, as before): the name so much further in from the side, and no more
+## rows cut off above it than the buttons at the foot can spare; its first letter lay under a corner of 150.
+static var CORNERS := false
+const CORNER_ROOM := 14.0
+const CORNER_ABOVE := 14.0
 
 const HALF_STEPS := "shader_type canvas_item;
 // (a dot that is not a whole number of the screen's: its edges only are mixed, by how much of the screen's dot each covers)
@@ -120,10 +125,10 @@ static func lay(which: int, view: Vector2) -> Dictionary:
 	var x := (float(TALL_MID[which]) if is_tall else PHONE.size.x / 2.0) - w / 2.0
 	# (the name in view: from `lo` to `hi` the view may begin; as much cut off on either side where there is no room for all of it)
 	var lo := float(name_at[1]) + ROOM - w
-	var hi := float(name_at[0]) - ROOM
+	var hi := float(name_at[0]) - (CORNER_ROOM if CORNERS and not is_tall else ROOM)
 	x = clampf(x, lo, hi) if lo <= hi else (lo + hi) / 2.0
 	var more := h - PHONE.size.y
-	var y := -more * ABOVE if more > 0.0 else minf(-more, CUT_ABOVE)
+	var y := -more * ABOVE if more > 0.0 else minf(-more, clampf(FOOT - h, CORNER_ABOVE, CUT_ABOVE) if CORNERS else CUT_ABOVE)
 	if is_tall:
 		y = maxf(minf(y, float(TALL_TOP[which])), FOOT - h)
 	var at := Vector2(clampf(PHONE.position.x + x, 0.0, SIZE.x - w), clampf(PHONE.position.y + y, 0.0, SIZE.y - h))

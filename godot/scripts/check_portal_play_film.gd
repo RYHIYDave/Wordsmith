@@ -336,7 +336,7 @@ func _tidy_up() -> void:
 ## Up to the wheel, and through.
 func _through_it(name: String) -> void:
 	var P = M.town.portal
-	# (out of the ring, and round the Day Stone)
+	# (out of the ring first)
 	if h.world.distance_to(Vector2(P.at.x, P.at.y)) > 6.5 and h.world.x < 13.0:
 		for q in [Vector2(12.2, 15.0), Vector2(12.2, 11.0)]:
 			await _to(q, 0.4, 4.0)
