@@ -712,6 +712,8 @@ class Block extends Node2D:
 	var _shook := 0.0
 	const COMES := 1.2
 	const STILL := 0.5
+	const PAST_HIM := 132.0
+	var _by := 0.0
 
 	func _ready() -> void:
 		var c: Array = ice.lake.land["ice"][kind]
@@ -722,7 +724,8 @@ class Block extends Node2D:
 		pic.region_rect = Rect2(c[0], c[1], c[2], c[3])
 		pic.offset = Vector2(-c[4], -c[5])
 		pic.material = ice.lake.mat
-		add_child(pic)
+		# (as it comes off it is behind him who stands before the fall; it goes over his head, and is before him from there on)
+		ice.add_child(pic)
 		top = float(c[5]) - 22.0
 		stays = randf_range(10.5, 14.5)
 		# (where it hung: the foot of its outline on the fall)
@@ -779,8 +782,18 @@ class Block extends Node2D:
 		position = to.round()
 		# (it leans out, and comes: over the lake in one arc, faster and faster down)
 		var p := from.lerp(to, u)
+		# (past him who stands before the fall, on the side it hung on, or will lie on: never before him)
+		var he: Vector2 = Iso.to_screen(fight.ground.rock.x, fight.ground.rock.y)
+		if _by == 0.0:
+			_by = 1.0 if (from.x - he.x) * 0.65 + (to.x - he.x) * 0.35 >= 0.0 else -1.0
+		var off := _by * (p.x - he.x)
+		if off < PAST_HIM:
+			p.x = he.x + _by * lerpf(off, PAST_HIM, smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.5, 0.85, u)))
 		var high := (240.0 * u + 60.0 * sin(PI * minf(1.0, u * 2.2))) * (1.0 - u * u) if u < 1.0 else 0.0
-		pic.position = (p - to - Vector2(0, high)).round()
+		if pic.get_parent() == ice and (u >= 0.6 or p.y > he.y + 4.0):
+			ice.remove_child(pic)
+			add_child(pic)
+		pic.position = (p - Vector2(0, high)).round() if pic.get_parent() == ice else (p - to - Vector2(0, high)).round()
 
 	func _process(dt: float) -> void:
 		t += dt
@@ -859,6 +872,8 @@ class Block extends Node2D:
 		_bar(false)
 		if shade != null and is_instance_valid(shade):
 			shade.queue_free()
+		if is_instance_valid(pic) and pic.get_parent() != self:
+			pic.queue_free()
 
 	## His shoulder against it: it holds, and chips fly.
 	func shaken() -> void:

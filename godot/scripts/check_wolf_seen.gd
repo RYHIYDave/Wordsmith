@@ -14,6 +14,9 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	_season()
+	if str(M._arg("what")) == "life":
+		await _life()
+		return
 	M.go_to("wolf_lake", "down")
 	await M._wait(1.5)
 	h = M.hero
@@ -44,6 +47,22 @@ func run(main, hero, d: String) -> void:
 			await _nooks()
 		"film":
 			await _film()
+
+
+## `--what=life [--at=<place>]`: how much life he has against each hero, there (the flags of the lake off: as the live game has it).
+func _life() -> void:
+	for cls in ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler", "necromancer", "assassin", "cleric", "cannoneer", "gladiator", "spellslinger"]:
+		M.set_class(cls, true)
+		Save.restore_run(M, M.trial_run(cls, 9))
+		M.loot.derive()
+		M.go_to(M._arg("at") if M._arg("at") != "" else "wolf_lake", "down")
+		await M._wait(0.8)
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.kind == "mistwolf":
+				m.waits = false
+				m.wake_up()
+				await M._wait(0.2)
+				print("WOLFLIFE %s %.0f" % [cls, m.max_life])
 
 
 ## He awake, his mist and his ice there; the hero of this class before him, unhurt.

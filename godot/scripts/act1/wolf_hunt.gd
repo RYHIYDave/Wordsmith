@@ -87,7 +87,7 @@ var _ang := 0.0
 var _fin := 0.0
 var _late := 0.0
 ## (how often each was done, and how often it struck: the checks')
-var tally := {"pounce": [0, 0], "runby": [0, 0], "mist": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "ice": [0, 0], "after": [0, 0], "blocks": [0, 0], "leg": [0, 0], "freed": [0, 0], "ribs": [0, 0]}
+var tally := {"pounce": [0, 0], "runby": [0, 0], "mist": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "ice": [0, 0], "after": [0, 0], "blocks": [0, 0], "leg": [0, 0], "freed": [0, 0], "ribs": [0, 0], "lost": [0, 0]}
 ## (seconds: whole, hidden, his back only, lying, skidding, in openings of all kinds: written under the film)
 var secs := {"all": 0.0, "seen": 0.0, "hidden": 0.0, "part": 0.0, "lies": 0.0, "skids": 0.0, "open": 0.0, "most_hidden": 0.0, "barred": 0.0}
 var _hid_for := 0.0
@@ -1050,7 +1050,7 @@ func _into_begins(m, hero) -> bool:
 		if off < 3.4 or not ok(m, b.at, 0.4):
 			continue
 		# (one beside the hero or up the picture from him rather: he will come out of it with his face to us)
-		var v: float = m.world.distance_to(b.at) + absf(off - 5.5) * 0.7 + 4.0 * maxf(0.0, Iso.to_screen(b.at.x - hero.world.x, b.at.y - hero.world.y).normalized().y - 0.3)
+		var v: float = m.world.distance_to(b.at) + absf(m.face.angle_to(b.at - m.world)) * 0.9 + absf(off - 5.5) * 0.7 + 4.0 * maxf(0.0, Iso.to_screen(b.at.x - hero.world.x, b.at.y - hero.world.y).normalized().y - 0.3)
 		# (something stands in the way: rather another one)
 		for k in range(1, floori(m.world.distance_to(b.at) / 0.7)):
 			if not ok(m, m.world.move_toward(b.at, 0.7 * k), 0.6):
@@ -1073,7 +1073,7 @@ func _into(m, dt: float, hero) -> void:
 	_steps(m, dt, 0.4)
 	_steer(m, _free_way(m, d.normalized(), 0.9) if d.length() > 1.2 else m.face, 6.0, dt)
 	var in_: bool = bank.over(m.world, 74.0)
-	_go(m, PACE["run"] if not in_ and d.length() > 3.0 else PACE["lope"] * 0.7, dt, RUN["tiles"])
+	_go(m, PACE["run"] if not in_ else PACE["lope"] * 0.7, dt, RUN["tiles"])
 	if in_ or _gone > 0.0:
 		if _gone == 0.0:
 			hear(m, "slip")
@@ -1083,8 +1083,9 @@ func _into(m, dt: float, hero) -> void:
 		to("bank")
 		hear(m, "near")
 		_stare(m, true)
-	elif pt > 1.8:
+	elif pt > 2.4:
 		# (he does not get there: at the hero, then, at once)
+		_count("lost", 0)
 		_gone = 0.0
 		plan.push_front("pounce")
 		_hunts(m, hero, 0.1)
