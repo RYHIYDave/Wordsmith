@@ -188,6 +188,10 @@ def check(cls, shape, tree):
     thin += [l for q in ws if q[0] in shape.get("chain", ()) and q[1] in shape.get("chain", ()) for l in linked(ws[q], 32 if nodes[q[0]]["big"] else 26, 32 if nodes[q[1]]["big"] else 26)]
     return bad, ws, thin, least
 
+def cuts(shape):
+    """grooves like the ways' own that join no talents (a blade's edges, the end of a thumb): [[points, slim]]"""
+    return [(soft([(p[0], p[1], p[2]) for p in read(s, shape["at"])]), z) for k, z in (("cut", 0), ("cut_slim", 1)) for s in shape.get(k, [])]
+
 def is_slim(shape, q):
     """a line that is no part of the figure itself (from one weapon to the next): slimmer"""
     return any(i in shape.get("slim", ()) for i in q) or "%s-%s" % q in shape.get("slim", ()) or "%s-%s" % q[::-1] in shape.get("slim", ())
@@ -202,7 +206,10 @@ def see(cls, shape, tree, ws, thin, taken=(), bare=False, k=2):
         for x, y in (q[0], q[-1]):
             r = w * k / 2; d.ellipse((x - r, y - r, x + r, y + r), fill=c)
     fat = {q: 5 if is_slim(shape, q) else 8 for q in ws}
+    cut = cuts(shape)
+    for w, z in cut: line(w, 5 if z else 8, "#3d4590", 1.2, 1.6)
     for q, w in ws.items(): line(w, fat[q], "#3d4590", 1.2, 1.6)
+    for w, z in cut: line(w, 4 if z else 7, "#08071c")
     for q, w in ws.items(): line(w, fat[q] - 1, "#08071c")
     for q, w in ws.items():
         if all(i in taken or i == "root" for i in q) and not bare: line(w, fat[q] - 3, "#3fc8cc"); line(w, 1.5, "#c8fffa", -0.5, -0.8)
@@ -236,7 +243,7 @@ if __name__ == "__main__":
         for b in bad: print("     ", b)
         wrong += len(bad)
         num = lambda ps: [[round(x, 1), round(y, 1)] for x, y in ps]
-        out[c] = {"title": SHAPES[c].get("title", ""), "at": SHAPES[c]["at"], "ways": [[q[0], q[1], num(w), 1 if is_slim(SHAPES[c], q) else 0] for q, w in ws.items()], "thin": [num(t) for t in thin]}
+        out[c] = {"title": SHAPES[c].get("title", ""), "at": SHAPES[c]["at"], "ways": [[q[0], q[1], num(w), 1 if is_slim(SHAPES[c], q) else 0] for q, w in ws.items()], "thin": [num(t) for t in thin], "cut": [[num(w), z] for w, z in cuts(SHAPES[c])]}
         for x in ("buttons",):
             if x in SHAPES[c]: out[c][x] = SHAPES[c][x]
         if "see" in a: pics.append((c, SHAPES[c], trees[c], ws, thin))

@@ -49,7 +49,7 @@ const LEAP := ["...X...", "..XoX..", ".X.X.X.", "...X...", "X.X.X.X"]
 const FLAME := ["...X...", "..XX.X.", ".XXoXX.", ".XoooX.", "..XXX.."]
 const RING := ["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX.."]
 const MOVE_RUNE := {
-	"ball": ["..XXX..", ".XXoXX.", ".XoooX.", ".XXoXX.", "..XXX.."],
+	"ball": ["..XXX..", ".XooXX.", ".XoXXX.", ".XXXXX.", "..XXX.."],
 	"beam": [".......", "X......", "XooXXXX", "X......", "......."],
 	"spear": [".......", ".....X.", "XXXXXoX", ".....X.", "......."],
 	"snare": ["..XXX..", ".X...X.", ".X...X.", "..X.X..", "...o..."],

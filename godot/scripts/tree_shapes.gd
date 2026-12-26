@@ -64,7 +64,7 @@ static func fits(cls: String, tree: Dictionary) -> bool:
 	return (tree["talents"] as Array).all(func(t): return at.has(t["id"]))
 
 
-## The lines as they lie on the screen: {ways: [[a, b, points, slim, corners, length, its lip's points, its lip's corners]], thin: [points]}.
+## The lines as they lie on the screen: {ways: [[a, b, points, slim, corners, length, its lip's points, its lip's corners]], thin: [points], cut: [[points, corners, the lip's points, the lip's corners, slim]]}.
 static func lines(cls: String, from: Vector2, k: float) -> Dictionary:
 	var D := shape(cls)
 	var put := func(ps: Array) -> PackedVector2Array:
@@ -84,7 +84,17 @@ static func lines(cls: String, from: Vector2, k: float) -> Dictionary:
 		# (its lower lip: a dot to the right, two down)
 		var lip := Transform2D(0.0, Vector2(1.0, 2.0))
 		ways.append([_named(w[0]), _named(w[1]), ps, int(w[3]) == 1, bends, far, lip * ps, lip * bends])
-	return {"ways": ways, "thin": (D["thin"] as Array).map(put)}
+	# (grooves like theirs that join no talents: a blade's edges, the end of a thumb)
+	var cut: Array = []
+	for w in D["cut"]:
+		var ps: PackedVector2Array = put.call(w[0])
+		var bends := PackedVector2Array()
+		for i in range(1, ps.size() - 1):
+			if absf((ps[i] - ps[i - 1]).angle_to(ps[i + 1] - ps[i])) > 0.3:
+				bends.append(ps[i])
+		var lip := Transform2D(0.0, Vector2(1.0, 2.0))
+		cut.append([ps, bends, lip * ps, lip * bends, int(w[1]) == 1])
+	return {"ways": ways, "thin": (D["thin"] as Array).map(put), "cut": cut}
 
 
 ## The first `share` of a line.
@@ -115,9 +125,13 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, faint: Dictiona
 	for ps in L["thin"]:
 		ci.draw_polyline(ps, THIN, 2.0)
 	var ways: Array = L["ways"]
+	for c in L["cut"]:
+		stroke(ci, c[2], c[3], LIP, 5.0 if c[4] else 8.0)
 	for i in ways.size():
 		var w: Array = ways[i]
 		stroke(ci, w[6], w[7], LIP if not faint.has(i) else Color("#3b4490"), 5.0 if w[3] else 8.0)
+	for c in L["cut"]:
+		stroke(ci, c[0], c[1], DARK, 4.0 if c[4] else 7.0)
 	for i in ways.size():
 		var w: Array = ways[i]
 		stroke(ci, w[2], w[4], DARK, 4.0 if w[3] else 7.0)

@@ -127,7 +127,7 @@ const RUNES := {
 	"crossfire": ["X.....X", ".o...o.", "..o.o..", "...X...", "..XXX.."],
 	"saddleguns": ["Xo...oX", "XX...XX", ".XXXXX.", ".X.o.X.", ".XXXXX."],
 	"onthemarch": ["..XXo..", "..XX...", ".X.XX..", "X...X.X", "X....X."],
-	"bodyguard": ["XXXXXXX", "X..o..X", "X.ooo.X", ".X.o.X.", "..XXX.."],
+	"bodyguard": ["XXXXXXX", "X.ooo.X", "X.ooo.X", ".X.o.X.", "..XXX.."],
 }
 const BIG := {"every": 3, "wide": 2.0}
 ## Her uniques' cards (inventory.gd does_of).

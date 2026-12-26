@@ -184,7 +184,8 @@ func _dump() -> void:
 	var out := {}
 	for c in TWELVE:
 		var t: Dictionary = T.tree(c)
-		out[c] = {"nodes": t["talents"].map(func(q): return {"id": q["id"], "name": q["name"], "path": q["path"], "big": q["big"], "from": q["from"], "weapon": T.is_weapon(c, q["id"]), "text": q["text"]}),
+		out[c] = {"nodes": t["talents"].map(func(q): return {"id": q["id"], "name": q["name"], "path": q["path"], "big": q["big"], "from": q["from"], "weapon": T.is_weapon(c, q["id"]), "text": q["text"],
+			"rune": inv._tal._rune_of(t, q)["rows"], "color": (inv._tal._rune_of(t, q)["color"] as Color).to_html(false)}),
 			"paths": t["paths"], "root": t["root"]}
 	var f := FileAccess.open(dir + "/trees.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(out))

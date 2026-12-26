@@ -164,28 +164,33 @@ def edges(a, b, half=12):
     return ["%.1f,%.1f! %.1f,%.1f!" % (a[0] - uy * half * q, a[1] + ux * half * q, b[0] - uy * half * q, b[1] + ux * half * q) for q in (1, -1)]
 
 
-def dagger(p, q, half=27, back=36):
-    """a dagger along the way from the talent p (at its guard) to q (its point): the two edges, drawn together, and the guard, one arm bent up and one down"""
-    d = math.hypot(q[0] - p[0], q[1] - p[1]); ux, uy = (q[0] - p[0]) / d, (q[1] - p[1]) / d
-    c = (p[0] - ux * back, p[1] - uy * back)
-    out = ["%.1f,%.1f! %.1f,%.1f %.1f,%.1f!" % (c[0] - uy * half * k, c[1] + ux * half * k, p[0] + ux * d * 0.45 - uy * half * 0.97 * k, p[1] + uy * d * 0.45 + ux * half * 0.97 * k, q[0] + ux * 6, q[1] + uy * 6) for k in (1, -1)]
-    return out + [guard(c, math.degrees(math.atan2(-uy, ux)), 42, 10)]
+def dagger(base, way, guard_at, ts, tip=52, half=30, bar=32):
+    """a dagger that starts at the talent `base` and goes the way `way` (degrees): its guard `guard_at` dots out, three talents along the blade's middle at `ts`, its point `tip`
+    beyond the last: ([the three places], [the two edges, the guard])"""
+    ux, uy = math.cos(math.radians(way)), -math.sin(math.radians(way))
+    at = lambda t, q=0: (base[0] + ux * t - uy * q, base[1] + uy * t + ux * q)
+    p = lambda t, q, c="": "%.1f,%.1f%s" % (at(t, q) + (c,))
+    edges = [" ".join([p(guard_at, half * 0.8 * k, "!"), p(ts[0], half * k), p(ts[1], half * 0.97 * k), p(ts[2], half * 0.6 * k), p(ts[2] + tip, 0, "!")]) for k in (1, -1)]
+    return [tuple(round(v) for v in at(t)) for t in ts], edges + [p(guard_at, -bar, "!") + " " + p(guard_at, bar, "!")]
 
 
 # A MASK, three daggers fanned out behind it; a stripe runs from each eye to the jaw
-_cx = 350
+_cx = 358
 _at = {"asshadow": (_cx, 229), "asthrough": (_cx - 70, 234), "aslong": (_cx + 70, 234), "asvenom": (_cx - 103, 300), "asthrow": (_cx + 103, 300), "asthick": (_cx - 80, 368), "asquick": (_cx + 80, 368),
-    "asburst": (_cx - 36, 300), "asten": (_cx + 36, 300), "asslip": (_cx, 366), "asagain": (_cx, 432),
-    "asnumb": (166, 268), "asspread": (100, 243), "asblack": (34, 218), "asbehind": (322, 163), "asfirst": (294, 97), "asvanish": (266, 31),
-    "assleeves": (502, 222), "ashome": (528, 154), "asround": (554, 86)}
+    "asburst": (_cx - 36, 300), "asten": (_cx + 36, 300), "asslip": (_cx, 366), "asagain": (_cx, 432)}
+_cut = ["%d,368 %d,424 %d,462!" % (_cx - 80, _cx - 50, _cx), "%d,368 %d,424 %d,462!" % (_cx + 80, _cx + 50, _cx)]
+for _ids, _base, _way, _g, _ts in ((("asnumb", "asspread", "asblack"), "asvenom", 186, 36, (71, 138, 205)), (("asbehind", "asfirst", "asvanish"), "asshadow", 138, 67, (98, 187, 276)),
+        (("assleeves", "ashome", "asround"), "asthrow", 65.4, 37, (79.5, 152.5, 226))):
+    _three, _lines = dagger(_at[_base], _way, _g, _ts)
+    _at.update(zip(_ids, _three)); _cut += _lines
 SHAPES["assassin"] = {
     "at": _at,
     "strokes": ["asshadow asthrough asvenom asthick", "asshadow aslong asthrow asquick", "asvenom! asnumb! asspread! asblack", "asthrow! assleeves! ashome! asround", "asshadow! asbehind! asfirst! asvanish",
         "asshadow! asslip! asagain", "asthick %d,344 asburst" % (_cx - 46), "asquick %d,344 asten" % (_cx + 46)],
-    "thin": ["%d,368 %d,424 %d,458!" % (_cx - 80, _cx - 46, _cx), "%d,368 %d,424 %d,458!" % (_cx + 80, _cx + 46, _cx)]
-        + dagger(_at["asnumb"], _at["asblack"]) + dagger(_at["asbehind"], _at["asvanish"]) + dagger(_at["assleeves"], _at["asround"]),
+    "cut": _cut, "thin": [],
     "taken": ["asthrough", "asvenom", "asnumb", "asshadow"],
 }
+
 
 def sparks(c, a, r=36):
     """what a burning fuse throws off, on the side `a` its end points to: a few strokes, no two alike"""
@@ -329,7 +334,7 @@ SHAPES["tinkerer"] = {
 _l = {"vlauncher": (36, 32), "vknockdown": (106, 40), "vguardup": (36, 104), "vviperjab": (130, 118), "vpoisonstance": (62, 176), "vstiffjab": (130, 226), "vquickhands": (54, 282), "vheavyhands": (140, 312), "vflurry": (40, 362), "vuppercut": (112, 402)}
 _twin = dict(zip(_l, ["vthunderknee", "vaftershock", "vwallslam", "vlonglegs", "vlightningstance", "vswitchkick", "bigkicks", "vcannonkick", "vjumpknee", "vleapkick"]))
 _at = dict(_l); _at.update({_twin[i]: (W - x, y) for i, (x, y) in _l.items()})
-_at.update({"vfullset": (294, 64), "vhangtime": (294, 156), "vfirestance": (294, 240), "vfirestarter": (196, 232), "vstoke": (392, 232), "vlightfeet": (212, 366), "vmomentum": (284, 326), "rollshoulder": (354, 362)})
+_at.update({"vfullset": (294, 64), "vhangtime": (294, 156), "vfirestance": (294, 240), "vfirestarter": (196, 232), "vstoke": (392, 232), "vlightfeet": (402, 384), "vmomentum": (288, 316), "rollshoulder": (302, 384)})
 _ls = ["vlauncher! vknockdown 190,24 vfullset", "vknockdown vviperjab vstiffjab", "vknockdown vguardup 18,170 48,226 vstiffjab", "vviperjab vpoisonstance vguardup",
     "vstiffjab 88,258 vquickhands", "vstiffjab 142,270 vheavyhands", "vstiffjab! 96,296 vflurry", "vstiffjab! 104,310 100,360 vuppercut"]
 def _other(t):
@@ -337,9 +342,9 @@ def _other(t):
 _top = "184,196 176,150 196,122 226,128 238,150! 244,120 262,108 278,114!"
 SHAPES["brawler"] = {
     "at": _at,
-    "strokes": _ls + [_other(t) for t in _ls] + ["vfullset! vhangtime!", "vfirestarter " + _top + " vhangtime!", "vhangtime! " + " ".join(flip(_top).split()[::-1]) + " vstoke", "vfirestarter 180,300 vlightfeet 236,416 300,430 370,420 406,370 412,296 vstoke",
-        "vfirestarter vfirestance vstoke", "vlightfeet 238,334 vmomentum", "vlightfeet 262,390 rollshoulder"],
-    "thin": ["240,156! 240,216!", "294,192! 294,206!", "348,156! 348,216!", "284,326 336,320 372,334 354,362"],
+    "strokes": _ls + [_other(t) for t in _ls] + ["vfullset! vhangtime!", "vfirestarter " + _top + " vhangtime!", "vhangtime! " + " ".join(flip(_top).split()[::-1]) + " vstoke", "vfirestarter 182,300 184,372 206,412! 250,420 340,420 386,414! vlightfeet!", "vlightfeet! 408,356 410,288 vstoke",
+        "vfirestarter vfirestance vstoke", "vlightfeet! 408,356 410,288! 350,296 vmomentum", "vlightfeet! 406,362! 350,372 rollshoulder"],
+    "cut": ["288,316 248,324 232,352 250,382 302,384"], "cut_slim": ["240,150! 240,322!", "348,150! 348,294!"], "thin": [],
     "taken": ["vlightfeet", "vfirestarter", "vhangtime", "vfullset"],
 }
 
