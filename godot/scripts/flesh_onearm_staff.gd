@@ -500,7 +500,7 @@ func _draws_fire(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> 
 		preload("res://scripts/boss_voices.gd").cry(m, "roar")
 		var q := _skull(m)
 		fx.burst(q[0], 90.0, 36.0, 0.8, -0.3, _ahead(), 1.0)
-	if A.has("held") and at.call(T0 + float(A["held"])):
+	if A.has("held") and at.call(T0 + 0.56):
 		# (longer than the sound of it is: another gust as he draws it on)
 		_less("flame", -5.0)
 	if t1 >= T0 and t1 < float(A["t2"]):
@@ -1065,7 +1065,8 @@ func _cut_off(m, _A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> v
 		var h := hand_at()
 		fx.cracks(Vector2(h.x, h.y), 24.0, 70.0, 5, 1.6)
 		hero.kick(4.0)
-		snd("slap")
+		# (small: between the blade and the arm that falls)
+		snd("plant")
 	if at.call(0.46):
 		_feet_land(m)
 	if at.call(1.02 + float(C["off"])):

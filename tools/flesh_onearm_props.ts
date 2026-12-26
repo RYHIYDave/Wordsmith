@@ -294,7 +294,7 @@ films.bursts = [0, 1, 2, 3, 4, 5].map((k) => {
 // --- THE RIBS THAT BREAK OUT OF THE PAVING, LEAN OVER AND CLAP SHUT, like a trap: eight ways one may close (`jaw0` along +x, then an eighth on each time, to the left); the place of each is its foot. No
 //     higher than a hero and a third at any moment, and slim: whoever is between them is seen over them and between them. `jawsh`: its shade, a picture of its own that lies on the floor. 0, 1 coming up; 2 up;
 //     3, 4 leant back; 5 closing; 6 shut; 7 it stands; 8, 9, 10 it crumbles from its tip down
-const RIB_: readonly (readonly [number, number])[] = [[0, -5], [-5, 13], [-5.5, 30], [3, 45], [19, 54], [37, 54]], JAW: readonly (readonly [number, number])[] = [[0.3, 0], [0.64, -4], [1, -14], [1, -21], [1, -23], [1, -7], [1, 6], [1, 4], [0.76, 4], [0.5, 4], [0.24, 4]];
+const RIB_: readonly (readonly [number, number])[] = [[0, -5], [-5, 12.5], [-5.5, 28.5], [3, 42.5], [19, 51], [37, 51]], JAW: readonly (readonly [number, number])[] = [[0.3, 0], [0.64, -4], [1, -12], [1, -16], [1, -18], [1, -5], [1, 8], [1, 5], [0.76, 5], [0.5, 5], [0.24, 5]];
 const JC = { w: 420, h: 420, ax: 210, ay: 270 };
 const ribAt = (b: Solid7, m: PropStuffs, dir: number, k: number): void => {
   const [much, lean] = JAW[k], g = (dir / 8) * Math.PI * 2, n: V3 = [Math.cos(g), Math.sin(g), 0], ref: V3 = [-n[1], n[0], 0], th = (lean * Math.PI) / 180, P = (x: number, z: number): V3 => { const X = x * Math.cos(th) + z * Math.sin(th), Z = z * Math.cos(th) - x * Math.sin(th); return [n[0] * X, n[1] * X, Z]; };

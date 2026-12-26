@@ -1149,7 +1149,7 @@ func _all_signs() -> void:
 	for k in 30:
 		await _tick()
 	for what in (M._arg("pose") if M._arg("pose") != "" else "swing,throw,rib,burst,slap,crack,leap,flame,skulls,ribs,slam").split(","):
-		if what in ["flame", "skulls", "ribs", "slam"]:
+		if what in ["flame", "skulls", "ribs", "slam", "slamfar"]:
 			await _spell_sign(boss.h2, what)
 		else:
 			await _sign_of(boss.h2, what)
@@ -1166,7 +1166,7 @@ func _spell_sign(ai, what: String) -> void:
 	boss.world = M._free_near(ai.hall - Vector2(2.4, 0.0))
 	ai.gait = ""
 	ai.play(boss, "idle", 0.0, Vector2(1, 0))
-	h.world = boss.world + Vector2({"flame": 4.6, "skulls": 4.8, "ribs": 4.8, "slam": 4.4}[what], 0.5)
+	h.world = boss.world + Vector2({"flame": 4.6, "skulls": 4.8, "ribs": 4.8, "slam": 4.4, "slamfar": 8.2}[what], 0.5)
 	h._place()
 	for k in 14:
 		await _tick()
@@ -1181,7 +1181,7 @@ func _spell_sign(ai, what: String) -> void:
 				var p := Vector2(q) / 3.0
 				if not struck.has(q) and ai._stands_there(p) and by.call(p):
 					struck[q] = now
-	ai._do(boss, what)
+	ai._do(boss, what.trim_suffix("far"))
 	var n := 0
 	while (ai.act != null or not ai._heads.is_empty()) and n < 260:
 		h.auto_dir = Vector2.ZERO
@@ -1209,10 +1209,15 @@ func _spell_sign(ai, what: String) -> void:
 				for J in ai._jaws:
 					if float(J["t"]) >= ai.SHUT and float(J["t"]) < ai.SHUT + 0.05:
 						near.call(J["c"], 3.0, now, func(p: Vector2) -> bool: return absf((p - J["c"]).dot(J["a"])) < float(ai.BITES[0]) and absf((p - J["c"]).dot(J["n"])) < float(ai.BITES[1]))
+			"slamfar":
+				# (the floor that splits from under his hand to who is far off)
+				if ai.act != null and ai.act.has("run") and float(ai.act["run"]["x"]) < ai.CRACK - 0.01:
+					var c: Vector2 = ai.act["run"]["from"] + ai.act["run"]["f"] * float(ai.act["run"]["x"])
+					near.call(c, 0.7, now, func(p: Vector2) -> bool: return absf((p - c).cross(ai.act["run"]["f"])) < 0.6 and absf((p - c).dot(ai.act["run"]["f"])) < 0.4)
 			"slam":
 				if ai.act != null and float(ai.act["t"]) >= float(ai.K["SLAM"]["hit"]) and struck.is_empty():
 					near.call(ai._path[0][3], 4.5, now, func(p: Vector2) -> bool: return ai._under(p, ai._path[0], true) < 0.12)
-		if n == int({"flame": 26, "skulls": 40, "ribs": 34, "slam": 24}[what]) or what == "flame" and n == 48:
+		if n == int({"flame": 26, "skulls": 40, "ribs": 34, "slam": 24, "slamfar": 30}[what]) or what == "flame" and n == 48:
 			await _snap("sign_%s_%d" % [what, n])
 		await _tick()
 		n += 1
