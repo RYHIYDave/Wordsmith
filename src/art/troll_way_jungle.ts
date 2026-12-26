@@ -8,7 +8,9 @@ import { OX as HX, OY as HY, PH as HH, PW as HW, open as hallOpen } from './trol
 import type { Painted } from './troll_city_jungle';
 import { FLIGHTS, LAND_R, MID, UP, inRiver, riverSeen, wayOpen } from './troll_way_plan';
 
-export const JW = 5180, JH = 3260, JX = 3900, JY = HY;
+/** (so far to every side that from no place one can stand on is its end in the picture, on the widest phone too; MORE: what was put on at the left, the rest lies as it did) */
+const MORE = 128;
+export const JW = 5180 + MORE, JH = 3540, JX = 3900 + MORE, JY = HY;
 const mx = Math.max, mn = Math.min, hy = Math.hypot, ab = Math.abs;
 const tile = (sx: number, sy: number): [number, number] => [MID + (sx / 32 + sy / 16) / 2, MID + (sy / 16 - sx / 32) / 2];
 /** Whether a place of the picture shows the stair's own walls and steps (no ground one walks on, but no forest either). */
@@ -38,7 +40,7 @@ export function paintWayJungle(hall: Painted): Painted & { trunks: number[][] } 
   for (let y = 0; y < JH; y++) for (let x = 0; x < JW; x++) {
     const sx = x - JX, sy = y - JY, k = cell(sx, sy), o = O[k];
     if (o > 0.35) continue;
-    const d = down[k], n = C.vn(x / 34, y / 22, 3) * 0.6 + C.vn(x / 9, y / 7, 4) * 0.4, dt = C.dither(x, y) * 0.08, high = d < 900 ? mn(1, C.step(150, 270, d)) * (upto[k] < 900 ? C.step(60, 200, upto[k]) : 1) : 0;
+    const d = down[k], n = C.vn((x - MORE) / 34, y / 22, 3) * 0.6 + C.vn((x - MORE) / 9, y / 7, 4) * 0.4, dt = C.dither(x, y) * 0.08, high = d < 900 ? mn(1, C.step(150, 270, d)) * (upto[k] < 900 ? C.step(60, 200, upto[k]) : 1) : 0;
     const near = C.step(-5, 0, o), t = 0.7 + near * 2.1 + (n - 0.5) * 3.2 + dt * 4;
     S.put(x, y, high > 0.02 && n + dt > 1 - high * 0.75 ? (n + dt > 0.62 ? [38, 82, 84] : n + dt > 0.42 ? [20, 50, 60] : [14, 36, 50]) : L[mx(0, mn(5, Math.round(t)))]);
   }
@@ -87,7 +89,7 @@ export function paintWayJungle(hall: Painted): Painted & { trunks: number[][] } 
   for (let i = 0; i < big.length; i++) for (let j = 0; j < big.length; j++) { const a = big[i], b = big[j], d = b[0] - a[0]; if (d < 90 || d > 330 || ab(a[1] - b[1]) > 150 || hash(i, j, 97) < 0.35) continue; const h = mn(a[4], b[4]) * (0.55 + 0.25 * hash(i, j, 98)); C.liana(S, C.sag([X(a[0]), Y(a[1]) - h], [X(b[0]), Y(b[1]) - h * 0.9], 40 + 40 * hash(i, j, 99), 22), 2.4 + 1.4 * hash(i, j, 100), 2.2 + 0.7 * hash(i, j, 101), 1.5 * Y(mx(a[1], b[1])) + 0.5 * h - 20, 41 + i * 7 + j, 0.42); }
   // --- THE FOREST'S ROOF, over the ground between the rooms: one crown behind another, each a heap of leaves that lie over one another like shingles, lit where it looks to the sun
   let n = 0;
-  for (let y = -700; y < JH - JY + 60; y += 44) for (let x = -JX - 30; x < JW - JX + 30; x += 104) {
+  for (const [from, till, first] of [[MORE - JX - 30, JW - JX + 30, 0], [-JX - 30, MORE - JX - 31, 9000]]) for (let y = ((n = first), -700); y < JH - JY + 60; y += 44) for (let x = from; x < till; x += 104) {
     n++;
     const sx = x + (hash(n, 1, 171) - 0.5) * 84, sy = y + (hash(n, 2, 171) - 0.5) * 34, k = cell(sx, sy), o = O[k], front = upto[k], back = down[k];
     if (o > -2.5 || front < 120 || back < 330 || inHall(sx, sy)) continue;
@@ -101,7 +103,7 @@ export function paintWayJungle(hall: Painted): Painted & { trunks: number[][] } 
   // --- THE GREEN: bushes and ferns from the depth to every edge, brightest where the sun comes in; before a room as low as its edge is near; high over the ground between two rooms it is the forest's roof
   const trunk = (x: number, y: number, i: number): boolean => big.some(([a, b, r]) => hy((x - a) / r, (y - b - r * 0.35) / (r * 0.6)) < 0.8 + hash(i, 6, 71) * 0.35);
   let i = 0;
-  for (let y = -700; y < JH - JY + 30; y += 12) for (let x = -JX - 10; x < JW - JX + 10; x += 25) {
+  for (const [from, till, first] of [[MORE - JX - 10, JW - JX + 10, 0], [-JX - 10, MORE - JX - 11, 90000]]) for (let y = ((i = first), -700); y < JH - JY + 30; y += 12) for (let x = from; x < till; x += 25) {
     i++;
     const sx = x + (hash(i, 1, 71) - 0.5) * 22, sy = y + (hash(i, 2, 71) - 0.5) * 12, k = cell(sx, sy), o = O[k];
     if (o > -0.12 || hash(i, 3, 71) < 0.26 || trunk(sx, sy, i) || clearOf(sx, sy) || (wetAt(sx, sy) && o > -3) || inHall(sx, sy)) continue;
