@@ -20,7 +20,7 @@ one() {
       warden) WS_WF_CLS="$CLS" WS_WF_SEEDS=1 WS_WF_PLAYERS=$([ "$HANDS" = middling ] && echo good || echo "good careless") $H --only=wardenfight;;
       headsman) $H --only=headsmanfight --what=fights --heroes=$C --players=$([ "$HANDS" = middling ] && echo good || echo good,careless) --n=1;;
       chained) for c in $CLS; do $H --only=chainedfight --what=play --cls=$c --hand=good --secs=150 --bossintros=0; done;;
-      fleshmancer) for c in $CLS; do $H --only=fleshfight --what=fight --cls=$c --hands=mid --secs=220; done;;
+      fleshmancer) for c in $CLS; do $H --only=fleshfight --what=fight --cls=$c --hands=mid --secs=220 --bossintros=0; done;;
       unfinished) $H --only=unfinishedfight --what=fights --heroes=$C --players=good --n=1;;
       wordsmith) $H --only=wsbossanew --what=fight;;
       crier) $H --only=crierfight --what=hard --cls=$C --fights=1 $([ "$HANDS" = middling ] && echo --hand=middling);;
