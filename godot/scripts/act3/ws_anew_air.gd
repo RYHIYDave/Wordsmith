@@ -2,7 +2,7 @@
 ## All in the picture's own dots, two by two, three clear tones and a shade, gaps between; nothing soft.
 ##   THE GALE (`gale`)       driven snow in long flat ribbons with torn ends, outward along the floor, the stones seen between; heaped at the curb; round the calm a low bank (`bank`).
 ##   THE STEAM (`steam`)     few large billows thrown out along his two beams, each with a lit top, a middle and a shade; warm where the fire goes through, blue on the frost's side.
-##   THE FUMES (`fumes`)     a heavy pool that creeps: dark green, a lighter rim, a few folds, bubbles that rise and burst. Ankle deep.
+##   THE FUMES (`fumes`)     low billows of sick green gas that roll over one another and outward, tongues of it over the stones, wisps; drawn in and gold before it goes up. Hip high.
 ##   THE AVALANCHE (`wave`)  one breaking wave with a lip, blocks of ice in it; behind it a smooth swept field with a few long furrows (`field`).
 ## What has height is asked for dot by dot, from the highest that could cover a place down to the floor: so a bank has a top and a face, and stands right before what is behind it.
 extends RefCounted
@@ -16,6 +16,16 @@ vec2 tiles(vec2 a) { return vec2(a.x / 32.0 + (a.y - 384.0) / 16.0, (a.y - 384.0
 vec2 dots() { return floor(at / 2.0) * 2.0 + 1.0; }
 float ringed(float a, float N, float y) { float z = fract(a) * N, f = fract(z); f = f * f * (3.0 - 2.0 * f); float x0 = floor(z); return mix(h(vec2(x0 + 0.5, y + 0.5)), h(vec2(mod(x0 + 1.0, N) + 0.5, y + 0.5)), f); }
 """
+const MASS := """
+// (one head of it: round, its edge in soft scallops)
+float head(vec2 p, vec2 c, float r, float ph) { vec2 q = p - c; float a = atan(q.y, q.x); return r * (0.93 + 0.13 * abs(sin(a * 2.0 + ph)) + 0.05 * abs(sin(a * 4.5 - ph * 1.7))) - length(q * vec2(1.0, 1.08)); }
+// (before: the great one and the one at its foot; behind: what rolls up over them)
+float mass(vec2 p, float s, float age, bool front) {
+	float ph = s * 20.0 + age * 1.5;
+	if (front) return max(head(p, vec2(0.24, 0.24), 0.62, ph), head(p, vec2(-0.46, 0.40), 0.40, ph + 2.0));
+	return max(max(head(p, vec2(-0.16 + 0.2 * s, -0.30), 0.55, ph + 4.0), head(p, vec2(0.52, -0.22), 0.36, ph + 5.0)), head(p, vec2(-0.70, 0.08), 0.32, ph + 1.0));
+}
+"""
 const CODE := {
 	"gale": """uniform vec2 him = vec2(0.0); uniform float eye = 1.8;""" + B.NOISE + SNOWS + """
 // (a number by lot that costs less than `h`: it is asked for some twenty times a dot)
@@ -27,19 +37,21 @@ int ribbon(vec2 f, float th, float on, int from_) {
 	for (int l = from_; l >= 0; l--) {
 		// (three sorts of broad ones, the further out the more of them; and between them all thin ones, faster)
 		bool thin = l == 3;
-		float L = float(l), N = l == 0 ? 11.0 : l == 1 ? 19.0 : l == 2 ? 29.0 : 43.0, from = l == 0 ? eye + 0.55 : l == 1 ? 3.6 : l == 2 ? 5.6 : eye + 0.9;
+		float L = float(l), N = l == 0 ? 11.0 : l == 1 ? 19.0 : l == 2 ? 29.0 : 43.0, from = l == 0 ? eye + 0.35 : l == 1 ? eye + 0.7 : l == 2 ? eye + 1.3 : eye + 0.9;
 		if (r < from) continue;
 		float a = th / 6.2831853 + 0.5 + 0.020 * r + 0.0065 * sin(r * 1.1 - TIME * 2.0 + L * 2.0) + L * 0.137;
 		float z = fract(a) * N, i = floor(z);
 		float off = (fract(z) - 0.5 + (dice(vec2(i + 0.5, L + 3.5)) - 0.5) * 0.4) * 6.2831853 * r / N + 0.13 * sin(r * 1.9 - TIME * 4.0 + i * 2.1);
 		// (most of the floor lies between them: known here already)
 		if (abs(off) > (thin ? 0.046 : 0.47)) continue;
-		float h1 = dice(vec2(i + 0.5, L * 7.0 + 1.5)), long_ = 6.4 + 3.4 * h1;
+		float h1 = dice(vec2(i + 0.5, L * 7.0 + 1.5)), long_ = 8.6 + 3.2 * h1;
 		float s = (r - TIME * (thin ? 14.0 : 7.0 + 3.5 * dice(vec2(i + 0.5, L + 11.5)))) / long_ + h1 * 9.0, j = floor(s);
 		float full = 0.70 + 0.22 * dice(vec2(j * 3.0 + 0.5, i + L * 5.0 + 0.5)), x = fract(s) / full;
-		if (x > 1.0 || dice(vec2(i * 3.0 + 0.5, mod(j, 64.0) + L * 17.0 + 0.5)) > (thin ? 0.42 : 0.80) * on) continue;
+		if (x > 1.0 || dice(vec2(i * 3.0 + 0.5, mod(j, 64.0) + L * 17.0 + 0.5)) > (thin ? 0.46 : 0.94) * on) continue;
 		if (thin) { if (abs(off) < 0.045 * smoothstep(0.0, 0.3, x)) return x > 0.5 ? 1 : 2; continue; }
-		float w = (0.17 + 0.22 * dice(vec2(mod(j, 64.0) + 0.5, i + L * 5.0 + 40.5))) * (0.35 + 0.65 * smoothstep(0.0, 0.45, x)) * (1.0 - 0.45 * smoothstep(0.70, 1.0, x)) * (1.0 + 0.22 * sin(r * 3.3 + h1 * 40.0));
+		float w = (l == 0 ? 1.0 : l == 1 ? 0.78 : 0.56) * (0.17 + 0.17 * dice(vec2(mod(j, 64.0) + 0.5, i + L * 5.0 + 40.5))) * smoothstep(0.0, 0.55, x) * (1.0 - smoothstep(0.52, 1.0, x)) * (1.0 + 0.16 * sin(r * 3.3 + h1 * 40.0));
+		// (and where the floor or the next sort of them begins it is drawn out thin, never cut)
+		w *= smoothstep(from, from + 1.7, r) * smoothstep(8.2, 7.2, length(f + him));
 		if (abs(off) > w) continue;
 		// (its two ends torn into strands: long behind, short before)
 		float comb = abs(fract(off * 3.6 + h1 * 7.0 + 0.10 * sin(r * 2.3 + h1 * 20.0)) * 2.0 - 1.0);
@@ -113,14 +125,7 @@ vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 void fragment() { COLOR = shown(COLOR, UV, vec4(dFdx(UV.x), dFdy(UV.y), dFdx(at.x), dFdy(at.y))); }""",
 	# (COLOR: its seed; how old it is, 0 to 1; 0 the frost's, 0.5 neither's, 1 the fire's; there)
 	"billow": """uniform vec2 hero = vec2(-9999.0);""" + B.NOISE + """
-// (one head of it: round, its edge in soft scallops)
-float head(vec2 p, vec2 c, float r, float ph) { vec2 q = p - c; float a = atan(q.y, q.x); return r * (0.93 + 0.13 * abs(sin(a * 2.0 + ph)) + 0.05 * abs(sin(a * 4.5 - ph * 1.7))) - length(q * vec2(1.0, 1.08)); }
-// (before: the great one and the one at its foot; behind: what rolls up over them)
-float mass(vec2 p, float s, float age, bool front) {
-	float ph = s * 20.0 + age * 1.5;
-	if (front) return max(head(p, vec2(0.24, 0.24), 0.62, ph), head(p, vec2(-0.46, 0.40), 0.40, ph + 2.0));
-	return max(max(head(p, vec2(-0.16 + 0.2 * s, -0.30), 0.55, ph + 4.0), head(p, vec2(0.52, -0.22), 0.36, ph + 5.0)), head(p, vec2(-0.70, 0.08), 0.32, ph + 1.0));
-}
+""" + MASS + """
 void fragment() {
 	vec2 per = vec2(dFdx(UV.x) / dFdx(at.x), dFdy(UV.y) / dFdy(at.y));
 	vec2 g = floor(at / 2.0) * 2.0 + 1.0;
@@ -148,63 +153,69 @@ void fragment() {
 	if (warm < 0.4) c = k == 0 ? vec3(0.940, 0.985, 1.0) : k == 1 ? vec3(0.720, 0.860, 0.975) : vec3(0.490, 0.665, 0.880);
 	COLOR = vec4(c, 1.0);
 }""",
-	# (COLOR: which of five; how far it has spread; toward what it glows and how much, as the gas before it; there)
-	"fumes": B.NOISE + """
-const vec3 G0 = vec3(0.075, 0.135, 0.090), G1 = vec3(0.150, 0.250, 0.115), G2 = vec3(0.225, 0.350, 0.135), G3 = vec3(0.420, 0.560, 0.200), G4 = vec3(0.690, 0.820, 0.350);
-float edge(float a, float s) { float t5 = sin(a * 4.0 - TIME * 0.55 + s * 2.0 + 1.3 * sin(a * 1.0 + s)); return 1.02 + 0.08 * sin(a * 2.0 + s + TIME * 0.40) + 0.10 * t5 * abs(t5) + 0.05 * sin(a * 7.0 + TIME * 0.8 + s * 3.0); }
-// (slow rolls that go through it, one behind another)
-float roll(vec2 q, float s) { return sin(q.x * 3.1 + s + TIME * 0.42 + 0.9 * sin(q.y * 3.0 + s)) * sin(q.y * 5.4 - TIME * 0.50 + s * 1.7 + 1.1 * sin(q.x * 2.2 + s)); }
-float high(vec2 q, float g, float s, out float d) {
-	d = g * edge(atan(q.y, q.x), s) - length(q);
-	if (d <= 0.0) return 0.0;
-	return 4.0 + 5.0 * smoothstep(0.0, 0.22, d) + 12.0 * smoothstep(-0.15, 0.95, roll(q, s)) * smoothstep(0.02, 0.36, d);
+	# (what of the fumes lies on the stones, a flat haze of two tones, torn into tongues that creep outward; in its middle it parts, and there are the stones. COLOR: which of five; how far
+	#  it has spread; how it burns from inside; there)
+	"haze": B.NOISE + """
+float folds(vec2 p, float s) {
+	// (it pours outward: the same folds drawn out, and before they are too long others in their place)
+	float ph = TIME * 0.16 + s * 0.37, a = fract(ph), b = fract(ph + 0.5);
+	vec2 w = vec2(n(p * vec2(1.7, 2.9) + s + vec2(0.0, TIME * 0.22)), n(p * vec2(1.7, 2.9) + s + vec2(7.7 - TIME * 0.18, 3.1))) - 0.5;
+	vec2 q = p + w * vec2(0.34, 0.20);
+	vec2 A = q * (1.0 - 0.34 * a) * vec2(2.9, 5.2) + s + floor(ph) * 3.1, C = q * (1.0 - 0.34 * b) * vec2(2.9, 5.2) + s + 17.0 + floor(ph + 0.5) * 5.3;
+	float x = n(A) * 0.64 + n(A * 2.1 + 5.0) * 0.36, y = n(C) * 0.64 + n(C * 2.1 + 5.0) * 0.36;
+	return mix(x, y, abs(a - 0.5) * 2.0);
 }
-vec4 shown(vec4 col, vec2 uv, vec4 d_) {
-	vec2 per = vec2(d_.x / d_.z, d_.y / d_.w), gr = floor(at / 2.0) * 2.0 + 1.0;
-	if (length(vec2(gr.x / 32.0 + (gr.y - 384.0) / 16.0, (gr.y - 384.0) / 16.0 - gr.x / 32.0) * 0.5) > RIM_) return vec4(0.0);
-	vec2 p = (uv + (gr - at) * per - 0.5) * 2.8;
-	float whole = 0.5 / per.x / 1.4, g = col.g, s = floor(col.r * 8.0) * 13.7, e8 = col.b * 8.0, ang = floor(e8) * 0.7853982, warm = fract(e8) / 0.95;
-	vec3 c = vec3(0.0); bool hit = false; vec2 on = p; float d = 0.0;
-	for (float z = 22.0; z > -0.5; z -= 2.0) {
-		vec2 q = p + vec2(0.0, z * 2.0 / whole); float dd, H = high(q, g, s, dd);
-		if (dd <= 0.0 || H < z) continue;
-		hit = true; on = q; d = dd;
-		if (H - z >= 4.0) { c = z < 4.0 ? G0 : G1; if (H - z < 6.5) c = G2; }
-		else {
-			// (each roll lit on the side to the light, deep behind it)
-			float up_ = roll(q, s) - roll(q + vec2(-0.09, -0.15), s);
-			c = up_ > 0.42 ? mix(G2, G3, 0.55) : up_ > 0.05 ? G2 : up_ > -0.38 ? G1 : G0 * 1.25;
-			float lit_ = dot(normalize(q + 0.0001), vec2(-0.55, -0.83));
-			if (dd < 0.035) c = lit_ > 0.35 ? G4 : G3; else if (dd < 0.09 && lit_ > -0.3) c = G2;
-		}
-		break;
-	}
-	if (!hit) {
-		float dd; if (high(p - vec2(0.0, 10.0 / whole), g, s, dd) > 0.0) { return vec4(0.04, 0.06, 0.06, 0.42 * col.a); }
-		return vec4(0.0);
-	}
-	// (what rises in it: a round that swells, shines, and bursts into a few drops)
-	for (int i = 0; i < 6; i++) {
-		float n1 = h(vec2(float(i) + 0.5, s + 0.5)), t = TIME * (0.42 + 0.30 * n1) + n1 * 7.0, k = fract(t), m = floor(t);
-		float a = 6.2831853 * h(vec2(mod(m, 97.0) + 0.5, float(i) * 3.0 + s + 0.5)), r = 0.70 * sqrt(h(vec2(mod(m, 89.0) + 5.5, float(i) + s + 0.5))) * g;
-		vec2 b = (p - vec2(cos(a), sin(a)) * r) * vec2(whole, whole * 0.5) + vec2(0.0, 9.0);
-		float big = (5.0 + 6.0 * h(vec2(float(i) + 3.5, s + 2.5))) * smoothstep(0.0, 0.62, k);
-		if (k < 0.80) {
-			float l = length(b * vec2(1.0, 1.15));
-			if (l < big) c = l > big - 2.2 ? (b.y < 0.0 ? G4 : G0) : (length(b + big * 0.34) < 2.4 ? vec3(0.93, 0.98, 0.66) : b.y + b.x < 0.0 ? G3 : G2);
-		} else {
-			float v = (k - 0.80) / 0.20;
-			for (int j = 0; j < 5; j++) { float a2 = float(j) * 1.2566 + n1 * 6.0; vec2 o = vec2(cos(a2) * (big + 9.0 * v), sin(a2) * (big + 6.0 * v) * 0.6 - 16.0 * v * (1.0 - v)); if (max(abs(b.x - o.x), abs(b.y - o.y)) < 2.2) c = G4; }
-			if (v < 0.4 && abs(length(b * vec2(1.0, 1.8)) - big) < 1.6) c = G4;
-		}
-	}
-	// (the side toward the one that has just gone up)
-	float lit = warm * smoothstep(-0.7, 0.9, dot(on, vec2(cos(ang), sin(ang) * 2.0)) + 0.18 * sin(on.y * 9.0 + s) + 0.12 * sin(on.x * 7.0)), bright = dot(c, vec3(0.3, 0.6, 0.1));
-	// (first what is light on it takes the fire's colour, its body only close by)
-	if (lit > (bright > 0.40 ? 0.12 : bright > 0.29 ? 0.45 : 0.72)) c = bright > 0.6 ? vec3(1.0, 0.86, 0.42) : bright > 0.40 ? vec3(0.95, 0.55, 0.16) : bright > 0.29 ? vec3(0.46, 0.33, 0.10) : c * vec3(1.9, 1.0, 0.8);
-	return vec4(c, col.a);
+void fragment() {
+	vec2 per = vec2(dFdx(UV.x) / dFdx(at.x), dFdy(UV.y) / dFdy(at.y)), gr = floor(at / 2.0) * 2.0 + 1.0;
+	vec2 p = (UV + (gr - at) * per - vec2(0.5, 0.58)) * vec2(2.9, 1.9);
+	float s = floor(COLOR.r * 8.0) * 13.7, g = max(COLOR.g, 0.05), gold = COLOR.b;
+	if (length(vec2(gr.x / 32.0 + (gr.y - 384.0) / 16.0, (gr.y - 384.0) / 16.0 - gr.x / 32.0) * 0.5) > RIM_) discard;
+	p /= g;
+	float f = folds(p, s), l = length(p * vec2(1.0, 1.9)) / 1.16, d = 0.92 - l + (f - 0.50) * 0.85;
+	if (d < 0.0 || (0.62 - l) * 0.55 + 0.40 - f > 0.0) discard;
+	vec3 c = f > 0.56 ? vec3(0.515, 0.525, 0.245) : f > 0.42 ? vec3(0.370, 0.385, 0.190) : vec3(0.262, 0.278, 0.160);
+	if (gold > 0.05 && l < 1.1 * gold) c = f > 0.52 ? vec3(1.0, 0.840, 0.390) : vec3(0.850, 0.560, 0.180);
+	COLOR = vec4(c, 1.0);
+}""",
+	# (one low billow of it: a wide back with an uneven rim, that rolls; lit once, along its top, and no line inside it. COLOR: its seed; how old it is; under 0.5
+	#  how its crests glow of one that has just gone up, over it how it burns from inside; there)
+	"gas": B.NOISE + """
+float swells(vec2 p, float wide, float s, float age) {
+	// (a wide low back, higher to one side; a second, lower, that runs out before it; along both of them small uneven bumps that travel)
+	float side = (fract(s * 5.3) - 0.5) * wide * 0.7;
+	vec2 q = (p - vec2(side * (0.4 - p.y) * 0.8, 0.44)) / vec2(wide * 0.84, 1.18);
+	float a = atan(q.y, q.x), t = age * 4.0;
+	float bump = 0.13 * abs(sin(a * 3.0 + s * 20.0 + t * 0.35 + 0.8 * sin(a * 2.0 + s * 9.0))) + 0.06 * abs(sin(a * 7.0 - s * 13.0 + t * 0.5));
+	float d = (0.88 + bump - length(q)) * 0.95;
+	vec2 r = (p - vec2(-side * 1.1, 0.50)) / vec2(wide * 0.66, 0.66);
+	float c = atan(r.y, r.x);
+	return max(d, (0.92 + 0.12 * abs(sin(c * 3.0 + s * 31.0 - t * 0.4)) - length(r)) * 0.6);
 }
-void fragment() { COLOR = shown(COLOR, UV, vec4(dFdx(UV.x), dFdy(UV.y), dFdx(at.x), dFdy(at.y))); }""",
+void fragment() {
+	vec2 per = vec2(dFdx(UV.x) / dFdx(at.x), dFdy(UV.y) / dFdy(at.y));
+	vec2 g = floor(at / 2.0) * 2.0 + 1.0;
+	float tall = 0.5 / per.y, wide = per.y / per.x;
+	vec2 p = (UV + (g - at) * per - 0.5) * 2.0 * vec2(wide, 1.0);
+	float s = COLOR.r, age = COLOR.g, warm = clamp(COLOR.b / 0.48, 0.0, 1.0) * step(COLOR.b, 0.49), gold = max(0.0, COLOR.b - 0.5) * 2.0;
+	float rags = n(vec2(p.x * 2.6 + s * 30.0, p.y * 7.0 - age * 3.0));
+	float eaten = smoothstep(0.35, 0.85, p.y) * rags * 0.55 + 0.42 * (1.0 - smoothstep(0.0, 0.22, age)) + smoothstep(0.60, 1.0, age) * (0.02 + 0.62 * rags);
+	float d = swells(p, wide - 0.04, s, age) - eaten;
+	if (d < 0.0) discard;
+	vec2 L = vec2(-0.50, -0.86);
+	int k = swells(p + L * 0.15, wide, s, age) - eaten < 0.0 ? 0 : swells(p + L * 0.58, wide, s, age) - eaten < 0.0 ? 1 : 2;
+	if (p.y + 0.45 * (rags - 0.5) > 0.44) k = max(k, 2);
+	if (p.y + 0.45 * (rags - 0.5) > 0.66) k = 3;
+	if (k == 0 && COLOR.a < 0.95) k = 1;
+	vec3 c = k == 0 ? vec3(0.895, 0.890, 0.560) : k == 1 ? vec3(0.695, 0.700, 0.345) : k == 2 ? vec3(0.515, 0.525, 0.245) : vec3(0.370, 0.385, 0.190);
+	if (warm > 0.15 && k == 0) c = vec3(1.0, 0.850, 0.480);
+	if (warm > 0.45 && k == 1) c = vec3(0.900, 0.620, 0.280);
+	if (warm > 0.80 && k == 2) c = vec3(0.600, 0.430, 0.210);
+	// (lit from inside: what was deepest is brightest)
+	if (gold > 0.10 && k == 3) c = gold > 0.45 ? vec3(1.0, 0.950, 0.650) : vec3(0.930, 0.700, 0.260);
+	if (gold > 0.35 && k == 2) c = gold > 0.70 ? vec3(1.0, 0.870, 0.440) : vec3(0.860, 0.610, 0.220);
+	if (gold > 0.60 && k == 1) c = vec3(0.960, 0.720, 0.300);
+	COLOR = vec4(c, 1.0);
+}""",
 	# (`ends`: how far its front has come, its tail, where the strip that is spared begins, how high its head stands, 0 to 1)
 	"field": """uniform vec2 way = vec2(1.0, 0.0); uniform vec2 side = vec2(0.0, 1.0); uniform vec4 ends = vec4(0.0); uniform vec2 him = vec2(99.0);""" + B.NOISE + SNOWS + """
 float high(vec2 g) {
@@ -352,9 +363,43 @@ static func steam(S, o: Vector2, ways: Array, t: float, a: float, ck: float) -> 
 		_billow(S, o + Vector2(x + 26.0 * u, -70.0 - 74.0 * u), (58.0 + 26.0 * u) * a, B.hh(n, 9.0), 0.25 + 0.75 * u, 0.0, o.y - 30.0)
 
 
-static func fumes(S, kind: int, o: Vector2, whole: float, g: float, warm: float, way: Vector2) -> void:
-	var turn := fposmod(floorf(fposmod(way.angle() / TAU, 1.0) * 8.0 + 0.5), 8.0)
-	S.patch("air-fumes", o, Vector2(1.4, 0.7) * whole, Color((kind + 0.5) / 8.0, g, (turn + 0.02 + 0.93 * clampf(warm, 0.0, 1.0)) / 8.0, 1.0))
+## THE FUMES, one cloud of them: `whole` how wide it will lie (dots), `g` how far it has come up out of the stones; `warm` 0 to 1 the light of one that has just gone up, from `way`;
+## `left` seconds till its own turn: in the last 0.4 of them it draws in to its middle and burns gold from inside.
+static func fumes(S, kind: int, o: Vector2, whole: float, g: float, warm: float, way: Vector2, left := 9.0) -> void:
+	var ck: float = S.P._clock
+	var gold := clampf(1.0 - left / 0.4, 0.0, 1.0)
+	var drawn := gold * gold * (3.0 - 2.0 * gold)
+	S.patch("air-haze", o + Vector2(0, -0.076 * whole), Vector2(1.45, 0.95) * whole, Color((kind + 0.5) / 8.0, g * (1.0 - 0.40 * drawn), gold, 1.0))
+	var hero = S.P.hero
+	for i in 5:
+		# (each comes up out of the inner ring, rolls outward, and is gone at the rim, another in its place; great and small, no two alike)
+		var c := ck * 0.28 + B.hh(i, 80.0 + kind)
+		var u := fposmod(c, 1.0)
+		var n := floorf(c) * 5.0 + i + kind * 53.0
+		var a := i * TAU / 5.0 + 0.9 * B.hh(n, 81.0) + kind
+		var out := (0.32 + 0.34 * u) * (1.0 - 0.60 * drawn) * (0.35 + 0.65 * g)
+		var foot := o + Vector2(cos(a), sin(a) * 0.5) * whole * out
+		if B.Iso.to_world(foot).distance_to(Vector2(12, 12)) > 7.7:
+			continue
+		var wide := whole * (0.46 + 0.20 * B.hh(n, 82.0) + 0.06 * sin(u * PI)) * (0.35 + 0.65 * g)
+		var r := minf(wide * 0.62, 24.0)
+		# (before the hero it lies to his knee, no higher: his chest and his sword are free)
+		if hero != null and is_instance_valid(hero):
+			var off: Vector2 = foot - (B.at(hero.world) as Vector2)
+			if off.y > -2.0 and off.y < 44.0:
+				r = lerpf(minf(r, 9.0 + 0.42 * off.y), r, clampf((absf(off.x) - wide * 0.8) / 26.0, 0.0, 1.0))
+		if r < 14.0 and g > 0.9:
+			continue
+		var heat := 0.5 + 0.5 * gold if gold > 0.0 else 0.48 * warm * clampf(0.55 + 0.6 * Vector2(cos(a), sin(a)).dot(way.normalized()), 0.0, 1.0)
+		S.patch("air-gas", foot + Vector2(0, -r * 0.62), Vector2(wide, r), Color(B.hh(n, 83.0), lerpf(u, 0.4, drawn), heat, 1.0 if B.hh(n, 82.0) > 0.4 else 0.9), 0, foot.y)
+	# (small ones come loose of it, rise, tear and are gone)
+	for i in 4 if g > 0.45 and gold <= 0.0 else 0:
+		var c := ck * 0.42 + i * 0.27 + kind * 0.21
+		var u := fposmod(c, 1.0)
+		var n := floorf(c) * 4.0 + i + kind * 17.0
+		var at := o + Vector2(B.hh(n, 84.0) - 0.5, (B.hh(n, 85.0) - 0.7) * 0.5) * whole * 1.3
+		var z := (8.0 + 5.0 * B.hh(n, 86.0)) * (1.0 - 0.3 * u)
+		S.patch("air-gas", at + Vector2(10.0 * u, -26.0 - 32.0 * u), Vector2(z * 1.6, z), Color(B.hh(n, 87.0), 0.25 + 0.75 * u, 0.0, 0.9), 0, at.y + 2.0)
 
 
 ## THE AVALANCHE: its field, and its wave in pieces from side to side, each at its own depth. `up`: how high its head stands (0 to 1); before it comes over the rim it stands there.
