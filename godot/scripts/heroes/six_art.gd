@@ -82,7 +82,45 @@ func _init(dir: String, group_: String, at_place := "dungeon", _cls := "") -> vo
 	for k in ["lamps", "wands", "looks", "worn", "inks_by_dead", "inks_of", "things"]:
 		if data.has(k):
 			more[k] = data[k]
+	if at_place == "card" and there:
+		_lend_run(data)
 	_named(data.get("lists"), at_place)
+
+
+## CHOSEN ON HIS CARD HE RUNS (class_cards.gd), as the others do: one whose card was baked without his run (the Cannoneer, the Cleric, the
+## Gunslinger: they stood still) runs there in the pictures he runs in on a floor. They are in the same sheets and packs: nothing more is taken in.
+func _lend_run(data: Dictionary) -> void:
+	var a := -1
+	var L = data.get("lists")
+	if L is Array:
+		for i in L.size():
+			if str(L[i]["name"] if L[i] is Dictionary else L[i]) == "run":
+				a = i
+	elif L is Dictionary and L.has("run"):
+		a = int(L["run"].get("at", L["run"].get("list", (L as Dictionary).keys().find("run")))) if L["run"] is Dictionary else int(L["run"])
+	var ki := (data["keys"] as Array).find_custom(func(k): return k["place"] == "dungeon")
+	if a < 0 or ki < 0 or _some(a):
+		return
+	var lens: Array = data["keys"][ki]["lens"]
+	for side in mini(lens.size(), _lists.size()):
+		if a >= lens[side].size():
+			continue
+		while _lists[side].size() <= a:
+			_lists[side].append(PackedInt32Array())
+		var to := PackedInt32Array()
+		to.resize(int(lens[side][a]))
+		_lists[side][a] = to
+	var at: Array = data["keys"][ki]["at"]
+	for i in range(0, at.size(), 4):
+		if int(at[i + 1]) == a:
+			_lists[int(at[i])][a][int(at[i + 2])] = int(at[i + 3])
+	var packs: Array = data.get("packs", [])
+	for pi in packs.size():
+		var pat: Array = packs[pi]["at"]
+		for n in range(0, pat.size(), 5):
+			if int(pat[n]) == ki and int(pat[n + 2]) == a:
+				_lists[int(pat[n + 1])][a][int(pat[n + 3])] = -1
+				_packed[_key(int(pat[n + 1]), a, int(pat[n + 3]))] = Vector2i(pi, int(pat[n + 4]))
 
 
 ## The names laid on: the lists put where the rest of the game looks for them.

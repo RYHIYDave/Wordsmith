@@ -8,6 +8,9 @@
 ##   real      everything off: the real hero there, as he was
 ##   again     (a computer) START WITH THESE closes the game and opens it again by itself, and it plays with them
 ##   broken    twice it did not get to the start screen: everything off at the third start
+##   finger    everything on, no hero yet, and NOTHING BUT A FINGER on the glass (tools/test_page_finger.py, with a screen): NEW GAME; every hero's card
+##             touched: he runs, his line stands whole over the foot; CONFIRM; the first talk touched through to its end (`--hero=`; `--skip=1` by
+##             SKIP); the thumb walks him. His words, 26 Dec 2026: “I can’t advance the dialogue to get into the game”
 extends "res://scripts/check_one_run.gd"
 
 const TP := preload("res://scripts/test_page.gd")
@@ -285,3 +288,121 @@ func _s_again() -> void:
 	TP.keep(["paint"])
 	_line(TP.can_restart(), "a computer: it can open itself again")
 	TP.restart(M)
+
+
+# --- nothing but a finger ---
+
+func _finger(at: Vector2, kind: String, id := 0) -> void:
+	var p: Vector2 = M.get_viewport().get_final_transform() * at
+	var e: InputEvent = InputEventScreenDrag.new() if kind == "drag" else InputEventScreenTouch.new()
+	e.index = id
+	e.position = p
+	if kind != "drag":
+		e.pressed = kind == "down"
+	Input.parse_input_event(e)
+
+
+func _tap(at: Vector2) -> void:
+	_finger(at, "down")
+	await _go(0.1)
+	_finger(at, "up")
+	await _go(0.1)
+
+
+## The middle of the button called `what` (touch_grow.gd targets), Vector2.INF: not there.
+func _button(what: String) -> Vector2:
+	for t in preload("res://scripts/touch_grow.gd").targets(M):
+		if str(t[1]) == what:
+			return (t[0] as Rect2).get_center()
+	return Vector2.INF
+
+
+## A picture; nothing is drawn between them (a machine without a graphics card draws a frame in half a second; it needs --fixed-fps).
+func _look(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	RenderingServer.render_loop_enabled = true
+	await _go(0.15)
+	await M._snap("%s/%s.png" % [dir, name])
+	RenderingServer.render_loop_enabled = false
+
+
+func _s_finger() -> void:
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
+	var who: String = M._arg("hero") if M._arg("hero") != "" else "cannoneer"
+	_line(TP.on() and _all(true) and M._restored.is_empty() and _title() != null, "everything on, no hero yet, the start screen up")
+	await _go(1.0)
+	if not _line(_button("title:new") != Vector2.INF, "NEW GAME there"):
+		return
+	await _tap(_button("title:new"))
+	await _go(3.0, func() -> bool: return _title() != null and _title().get("cards") != null)
+	var cc = _title().get("cards")
+	if not _line(cc != null, "touched: the heroes"):
+		return
+	await _go(0.6)
+	var ids: Array = cc.K["order"]
+	var L: Dictionary = cc._layout()
+	# (those who live by the same in one column, one over the other; six kinds, six colours)
+	var K: Dictionary = cc.K
+	var by := {}
+	for i in ids.size():
+		var m: String = cc.Mixes.of(K, ids[i])
+		if not by.has(m):
+			by[m] = []
+		by[m].append([ids[i], (L["cards"][i] as Rect2).position])
+	for m in by:
+		var one: bool = by[m].slice(0, 2).all(func(q): return q[1].x == by[m][0][1].x) and (by[m].size() < 2 or by[m][0][1].y != by[m][1][1].y)
+		_line(one, "%s: %s in one column, #%s" % [m, by[m].map(func(q): return K["classes"][q[0]]["name"]), cc.Mixes.color(K, by[m][0][0]).to_html(false)])
+	for i in ids.size():
+		await _tap((L["cards"][i] as Rect2).get_center() * 2.0 + cc.global_position)
+		await _go(0.3)
+		var seen := {}
+		for k in 24:
+			await _go(1.0 / 30.0)
+			var tex: AtlasTexture = cc._fig[ids[i]]["shown"]["tex"]
+			seen[[tex.atlas.get_rid(), tex.region]] = true
+		var runs: bool = str(cc.D[ids[i]]["card"]["walk"]) != str(cc.D[ids[i]]["card"]["idle"]) or int(cc.D[ids[i]]["card"]["walk"]) < 20
+		_line(cc.chosen == ids[i] and seen.size() >= 7 and runs, "%s touched: chosen, he runs (%d pictures of him in 0.8 s, his run has %d)" % [ids[i], seen.size(), int(cc.D[ids[i]]["card"]["walk"])])
+		if cc._anew():
+			var B: Dictionary = cc._nu.blurb(L, ids[i])
+			_line(float(B["end"]) <= float(L["confirm"].position.y) * 2.0 - 4.0, "%s: his line whole over the foot: %s, down to %d, CONFIRM from %d" % [ids[i], B["lines"], B["end"], L["confirm"].position.y * 2.0])
+		await _look("finger_card_%s" % ids[i])
+	await _tap((L["cards"][ids.find(who)] as Rect2).get_center() * 2.0 + cc.global_position)
+	await _tap((L["confirm"] as Rect2).get_center() * 2.0 + cc.global_position)
+	var there: bool = await _go(25.0, func() -> bool: return M._title == null and str(M.hero.cls) == who and M.town != null)
+	if not _line(there, "CONFIRM: %s in town%s" % [who, "" if there else ": the title %s, chosen %s, entering %s, the hero %s, in %s, town %s" % [M._title, cc.chosen if is_instance_valid(cc) else "-", cc.entering if is_instance_valid(cc) else "-", M.hero.cls, M.place, M.town]]):
+		return
+	h = M.hero
+	if not _line(await _go(10.0, func() -> bool: return M.talk_up()), "the first talk opens by itself"):
+		return
+	await _go(0.5)
+	await _look("finger_talk")
+	var P = M.talk
+	var many: int = P.lines.size()
+	if M._arg("skip") == "1":
+		await _tap((P._skip as Rect2).get_center() + P.position)
+		_line(not M.talk_up(), "SKIP touched: the talk is over")
+	else:
+		var k := 0
+		while M.talk_up() and k < 12:
+			var was_at: int = M.talk.at
+			# (NEXT touched, then anywhere at all, by turns)
+			await _tap((P._on as Rect2).get_center() + P.position if k % 2 == 0 else M.get_viewport().get_visible_rect().size * Vector2(0.5, 0.35))
+			if M.talk_up() and M.talk.at != was_at + 1:
+				break
+			k += 1
+			await _go(0.2)
+		_line(not M.talk_up() and k == many, "touched through: %d touches for %d lines, the talk is %s" % [k, many, "still up" if M.talk_up() else "over"])
+	await _go(0.5)
+	_line(not M.get_tree().paused and M._hud.visible, "the game goes on: held %s, the HUD there %s" % [M.get_tree().paused, M._hud.visible])
+	var from: Vector2 = h.world
+	var o: Vector2 = M.get_viewport().get_visible_rect().size * Vector2(0.2, 0.6)
+	_finger(o, "down")
+	await _go(0.1)
+	for i in 6:
+		_finger(o + Vector2(-10.0, 0) * (i + 1), "drag")
+		await _go(1.0 / 30.0)
+	await _go(0.8)
+	_finger(o + Vector2(-60, 0), "up")
+	_line(h.world.distance_to(from) > 0.8, "the thumb walks him: %.1f tiles" % h.world.distance_to(from))
+	await _look("finger_walks")

@@ -19,6 +19,11 @@ Written 26 December 2026 in the small hours by the main chat, in place of the ol
   `99c8508ae` (25 December, 17:00 Eastern): iPhone 1.0 (84), Android 1.0.28, Windows 1.0.118. The Android .aab is uploaded to Google by hand.
 - Everything new is in it but OFF. **THE TEST PAGE:** in play PAUSE, five taps on the word Paused within three seconds, NEW THINGS: rows to switch on, START WITH
   THESE, then close the game and open it again. It plays on heroes of its own (`user://test/`); the real ones are safe. It also shows frames a second and memory.
+- **MENDED AFTER THE UPDATE OF THE 26TH** (branch `build/fix-new-heroes-cards-and-stuck-talk-on-the-test-page`, his words of 26 Dec: “I can’t advance the dialogue to get into the
+  game”): the town's talk answers a finger (it swallowed every touch); the Cannoneer, the Cleric and the Gunslinger run on their cards; a hero's line stands whole over CONFIRM;
+  names coloured by attributes (strength and dexterity orange, dexterity and intelligence yellow, strength and intelligence purple), each kind in a column of its own (`heroes/mixes.gd`).
+  EVERY JOINING MUST HAVE IT IN. Its check, nothing but a finger from the start screen to walking in town: `tools/test_page_finger.py <dir> [hero] [--skip] [--seen]`. Run it before every update:
+  the older checks call the panel's own functions and could not see this.
 - One update a day, 17:00 Eastern, after his yes, or when he says so.
 
 ### How a release is made
