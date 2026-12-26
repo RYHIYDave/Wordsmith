@@ -7109,6 +7109,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait"}.get(_arg("only"), "run")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (NOTHING OLD IS FETCHED: what each place takes in and never draws, check_nothing_old.gd, tools/nothing_old/run.sh)
+	if _arg("only") == "nothingold":
+		await load("res://scripts/check_nothing_old.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "runtime":
 		await load("res://scripts/check_run_time.gd").new().run(self, hero, dir)
 		get_tree().quit()
