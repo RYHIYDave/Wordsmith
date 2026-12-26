@@ -39,7 +39,7 @@ const SHUT := 0.66
 const LINES := 1.35
 const IN_LINE := 5
 const APART := 0.86
-const STAND := 2.6
+const STAND := 3.3
 const BITES := [2.3, 1.3]
 
 ## The arm that lies there: {at, t, landed, grabbed}.
@@ -88,6 +88,7 @@ func _do(m, id: String, more := {}) -> void:
 	m.state = "act"
 	m.mgr.used[id] = m.mgr.used.get(id, 0) + 1
 	_note(id)
+	_last = id
 	fx.sign_off()
 	_warned = {}
 	# (seen from in front, as when he put it on)
@@ -179,22 +180,35 @@ var great_at := -9.0
 var next_: Array = []
 var _chain := -1
 var _clawed := false
+var _last := ""
+## (since when he has been on his way to him, to do what is next)
+var _going := -1.0
+## (after the ribs: from which end of them he will draw his fire to the other)
+var _from_end := 0
 
 func _picks(d: float) -> void:
 	# (his claw between two of them, never twice, and only at one who is there)
-	if not _clawed and _chain >= 0 and d < 3.3:
+	if not _clawed and _chain >= 0 and d < 3.3 and _last != "swing":
 		_clawed = true
 		next_ = ["swing"]
 		return
 	_clawed = false
-	var L: Array = range(CHAINS.size()).filter(func(i: int) -> bool: return i != _chain)
+	var L: Array = range(CHAINS.size()).filter(func(i: int) -> bool: return i != _chain and CHAINS[i][0] != _last and _fits(CHAINS[i][0], d))
+	if L.is_empty():
+		L = [1 if _last != "skulls" else 2]
 	_chain = L[randi() % L.size()]
 	next_ = CHAINS[_chain].duplicate()
 
 
+## Can it find him from where he stands?
+func _fits(id: String, d: float) -> bool:
+	return d < float({"slam": 5.7, "swing": 3.4, "flame": 7.3}.get(id, 99.0))
+
+
 ## Will it be long enough since the last great one when this one comes? So many seconds to wait still (0 or under: none).
 func _too_soon(id: String) -> float:
-	return great_at + BETWEEN - float(COMES_AT[id]) - _clock if COMES_AT.has(id) else 0.0
+	# (drawn along his ribs the fire finds nobody before it has come round to them)
+	return great_at + BETWEEN - float(COMES_AT[id]) - (0.4 if id == "flame" and _from_end != 0 else 0.0) - _clock if COMES_AT.has(id) else 0.0
 
 
 func _stops(m, hero) -> bool:
@@ -203,7 +217,20 @@ func _stops(m, hero) -> bool:
 	if next_.is_empty() or _balked > 0.3 or not hero.alive or bid == "wait":
 		return super(m, hero)
 	var d: float = hero.world.distance_to(m.world)
-	return _too_soon(next_[0]) < 0.35 and (next_[0] != "slam" or d < 5.4) or d < 2.6 or not m.mgr.clear(m.world.x + w8.x * 2.6, m.world.y + w8.y * 2.6, 0.5) or absf(w8.angle_to(hero.world - m.world)) > 0.9
+	return _too_soon(next_[0]) < 0.4 or d < 2.6 or not m.mgr.clear(m.world.x + w8.x * 2.6, m.world.y + w8.y * 2.6, 0.5) or absf(w8.angle_to(hero.world - m.world)) > 0.9
+
+
+## A step nearer to him, if there is a way.
+func _nearer(m, hero, to: Vector2) -> bool:
+	var w := _way_there(m, hero, to)
+	if w == Vector2.ZERO:
+		return false
+	var turn: int = clampi(roundi(w8.angle_to(w) / (PI / 4.0)), -1, 1)
+	if turn != 0:
+		_turn_by(m, turn)
+	else:
+		play(m, "off", 0.0, w8)
+	return true
 
 
 func _stands(m, hero) -> void:
@@ -216,44 +243,37 @@ func _stands(m, hero) -> void:
 	var d := to.length()
 	if next_.is_empty():
 		_picks(d)
+		_going = _clock
 	var id: String = next_[0]
-	var sees: bool = m.sees_hero(hero)
-	# (he slams only where he can come at him)
-	if id == "slam" and d > 7.0 and _clock - great_at > 4.2:
-		next_ = []
-		return
-	var turn: int = clampi(roundi(w8.angle_to(to) / (PI / 4.0)), -1, 1)
 	var wait := _too_soon(id)
-	if turn != 0 and turns_ < 5 and (id != "skulls" or wait > 0.4):
-		_turn_by(m, turn)
-		return
-	if not sees or id == "slam" and d > 5.6 or id == "swing" and d > 3.5 or wait > 0.7 and d > 3.6:
+	if not _fits(id, d) or not m.sees_hero(hero):
+		# (he goes after him, but not for long: then it is something that finds him from here)
 		if id == "swing":
 			next_ = []
 			return
-		var w := _way_there(m, hero, to)
-		if w != Vector2.ZERO:
-			turn = clampi(roundi(w8.angle_to(w) / (PI / 4.0)), -1, 1)
-			if turn != 0:
-				_turn_by(m, turn)
-			else:
-				play(m, "off", 0.0, w8)
+		if (wait > 0.5 or _clock - _going < 1.7) and _nearer(m, hero, to):
 			return
+		var L: Array = ["skulls", "ribs", "flame"].filter(func(i: String) -> bool: return i != _last and _fits(i, d))
+		next_ = [L[randi() % L.size()]]
+		id = next_[0]
+		wait = _too_soon(id)
+	elif wait > 0.75 and d > 3.4 and _nearer(m, hero, to):
+		return
+	# (after the ribs the fire is drawn along them, from one end to the other: he turns to the one end first)
+	_from_end = 0
+	if id == "flame" and not _jaws.is_empty():
+		var o: float = w8.angle_to(to)
+		_from_end = 1 if o < 0.0 else -1
+	var turn: int = clampi(roundi(w8.angle_to(to.rotated(_from_end * PI / 4.0)) / (PI / 4.0)), -1, 1)
+	if turn != 0 and turns_ < 5 and (id != "skulls" or wait > 0.4):
+		_turn_by(m, turn)
+		return
 	if wait > 0.0 or m._cd > 0.0:
 		return
 	next_.pop_front()
-	if id == "ribs" and d < 1.2:
-		id = "skulls"
-	# (after the ribs the fire is drawn along them, from one end to the other)
-	_do(m, id, {"along": true} if id == "flame" and not _jaws.is_empty() else {})
-
-
-func _keeps_in(m, hero) -> void:
-	var was := phase
-	if was >= 3:
-		phase = 1
-	super(m, hero)
-	phase = was
+	_going = _clock
+	_last = id
+	_do(m, id, {"along": _from_end} if _from_end != 0 else {})
 
 
 # --- THE STONES THAT STIR, more than one place of them at once ----------------------------------------------------------------------------------------------------------------------------
@@ -405,11 +425,13 @@ func _draws_fire(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> 
 		# (the first of it goes straight at him: that much is seen from the beginning)
 		_wave(_line_of(m.world + w8 * 0.6, w8, 0.4, REACH + 0.6, 0.55, 0.0, FAST), _clock + T0 - t1, _clock + 0.12, 0.5, T0 - 0.3)
 	_breathes(m, smoothstep(0.16, 0.5, t1) * (1.0 - smoothstep(T0 - 0.03, T0 + 0.1, t1)))
+	if A["S"] == 0 and A.has("along"):
+		A["S"] = A["along"]
 	if A["S"] == 0 and t1 >= T0 - 0.42:
 		# (and then after him, whichever way he has gone)
 		var o: float = w8.angle_to(hero.world + hv * 0.4 - m.world)
 		A["S"] = -1 if o > 0.0 else 1
-	if A["S"] != 0 and int(A.get("told", 0)) < EIGHTHS and t1 >= T0 - 0.42 + int(A.get("told", 0)) * float(K["FIRES"]["long"]):
+	if A["S"] != 0 and t1 >= 0.12 and int(A.get("told", 0)) < EIGHTHS and t1 >= T0 - 0.42 + int(A.get("told", 0)) * float(K["FIRES"]["long"]):
 		var i := int(A.get("told", 0))
 		A["told"] = i + 1
 		_wave(_swept(m, A, i, t1), _clock + T0 - t1, _clock, float(K["FIRES"]["long"]) + 0.1, 0.42, 0.62, 0.72)

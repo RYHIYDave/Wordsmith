@@ -119,6 +119,14 @@ func _fight(hands: String) -> Dictionary:
 		var L := T.filter(func(q): return q[0] == k).map(func(q): return q[1] / 1000.0)
 		if not L.is_empty():
 			r["his own ms a picture, act %d" % k] = "%.2f, one of a hundred over %.2f" % [_mean(L), _over(L)]
+	if M._arg("tell") != "" and is_instance_valid(boss) and boss.h2 != null:
+		# (his last act, all he did and when: seconds since it began)
+		var L: Array = boss.h2.log_
+		var from := 0.0
+		for q in L:
+			if q[1] == "cut":
+				from = q[0]
+		print("ONEARM LAST %s" % [L.filter(func(q): return from > 0.0 and q[0] >= from).map(func(q): return "%.1f %s" % [q[0] - from, q[1]])])
 	r["ms a picture"] = _ms.keys().map(func(k): return "act %d: %.2f, one of a hundred over %.2f" % [k, _mean(_ms[k]), _over(_ms[k])])
 	return r
 
@@ -526,6 +534,8 @@ func _play(hands: String) -> void:
 	if hands.begins_with("film"):
 		_film_hand(p, ai, hands == "filmfar")
 		return
+	if not hands in ["none", "farstill"] and not _half_asleep() and _through_fire(p, ai):
+		return
 	# (a middling hand: it sees what comes as often late as not)
 	if not hands in ["none", "farstill"] and _hot(p, 0.12 if _half_asleep() else 0.42):
 		var best := _way_out(p, 14)
@@ -545,6 +555,24 @@ func _play(hands: String) -> void:
 			_go(to)
 		return
 	h.auto_attack = true
+
+
+## THE STREAM IS NEARLY ON HIM: he rolls through it, against the way it comes round (what rolls is not burnt: roll.gd).
+func _through_fire(p: Vector2, ai) -> bool:
+	if ai.phase < 3 or not "_jets" in ai or ai._jets.is_empty() or ai.act == null or ai.act["id"] != "flame" or h.roll != null and h.roll.active() or _clock() - _rolled < 1.2:
+		return false
+	var q: Array = ai._jets[0]
+	var o: Vector2 = p - q[1]
+	var d: Vector2 = q[3]
+	# (how far beside it he is, on the side it comes to; what is far out comes later)
+	var S: float = ai.act["S"]
+	var by: float = -o.cross(d) * -S
+	var lag: float = o.length() / ai.FAST * 1.87 * o.length()
+	if o.length() > ai.REACH + 0.6 or o.dot(d) < 0.0 and o.length() > 1.5 or by < -0.4 or by + lag > 1.0 + 0.45 * o.length():
+		return false
+	_rolled = _clock()
+	h.auto_roll = p + d.rotated(S * PI / 2.0) * 3.2
+	return true
 
 
 ## (and round it, so many tiles off, to all sides)
@@ -644,6 +672,9 @@ func _clock() -> float:
 
 func _film_hand(p: Vector2, ai, far: bool) -> void:
 	var now := _clock()
+	if _through_fire(p, ai):
+		_hold_spot = Vector2.INF
+		return
 	# --- out of what will be struck; in time, and if it is late with a roll (a great blow that comes down: well out of it, so that nobody takes it for a hit that did nothing)
 	var wide: float = 0.75 if ai.act != null and str(ai.act["id"]) in ["throw", "leap", "burst", "slap"] else 0.0
 	if _hot_about(p, 0.4, wide):
