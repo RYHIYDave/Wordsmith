@@ -1246,10 +1246,7 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 								warm = k2
 								way = d
 					S.light(q, r * 1.25, "poison", 0.5 * g_)
-					if Wind.WIND_ANEW:
-						Air.fumes(S, int(s["k"]) % 5, q, whole, g_, warm, way, -boom)
-					else:
-						S.gas(int(s["k"]) % 5, q, whole, g_, warm, way)
+					S.gas(int(s["k"]) % 5, q, whole, g_, warm, way)
 				elif boom >= 0.0:
 					S.soak(q, whole * 1.05, Color("#1a1214"), 1.0 * c01((2.4 - boom) / 1.0))
 					if boom < 0.55:
