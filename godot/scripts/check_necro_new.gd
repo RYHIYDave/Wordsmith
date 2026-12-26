@@ -228,13 +228,19 @@ func _sums(from: String) -> void:
 	print("NECRONEW DONE")
 
 
-## `--part=wayhome --portal=1 --townanew=1`: thrown home out of the wheel in the castle hall: way_<picture>.png, every one (`--every=2`: every second); the hall without her: hall.png; with the
-## scythe `--arms=` in her hands.
+## `--part=wayhome --portal=1 --townanew=1`: thrown home out of the wheel in the castle hall: way_<frame>.png, `--many=` (75) of them, every one (`--every=2`: every second); the hall without her:
+## hall.png; with the scythe `--arms=` in her hands. (`--fixed-fps 60`: frame 2n shows picture n of hers in its middle.)
+## With `--real=1 --portalrun=1`: out of level 1, won, by the game's own way, all over the screen as it is: real_<frame>.png.
 func _way_home() -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	M.loot.ring_lit = true
-	await M.go_to("town", "gate")
+	if M._arg("real") != "":
+		await _way_home_real()
+		return
+	# (`--town=camp`, `--town=rim`: the two she comes home to later)
+	var town: String = M._arg("town") if M._arg("town") != "" else "town"
+	await M.go_to(town, "gate" if town == "town" else "start")
 	var P = M.town.portal
 	P.nearer = false
 	# (nothing over the picture)
@@ -242,7 +248,7 @@ func _way_home() -> void:
 		for n in M.get_children():
 			if n is CanvasLayer:
 				n.visible = false
-		if M.town._names != null:
+		if M.town.get("_names") != null:
 			M.town._names.visible = false
 		if M.quest610 != null and M.quest610._marks != null:
 			M.quest610._marks.modulate.a = 0.0
@@ -265,10 +271,38 @@ func _way_home() -> void:
 	var each := maxi(1, int(M._arg("every")))
 	P.rest()
 	P.come_out()
-	for k in 75:
+	for k in int(M._arg("many")) if M._arg("many") != "" else 75:
 		bare.call()
 		await RenderingServer.frame_post_draw
 		if k % each == 0:
 			M.get_viewport().get_texture().get_image().save_png("%s/way_%03d.png" % [dir, k])
-			print("WAY %d at %.3f s: %s" % [k, P._thrown, "herself, %s" % [h.kit._shown] if h.visible else "thrown, at %s, %.1f high" % [(P._flyer_at - Vector2(P.at.x, P.at.y)).snapped(Vector2(0.01, 0.01)), P._flyer_z]])
+			print("WAY %d at %.3f s: %s" % [k, P._thrown, "herself, %s" % [h.kit.get("_shown") if h.kit != null else ""] if h.visible else "thrown, at %s, %.1f high" % [(P._flyer_at - Vector2(P.at.x, P.at.y)).snapped(Vector2(0.01, 0.01)), P._flyer_z]])
 		await M.get_tree().process_frame
+
+
+func _way_home_real() -> void:
+	M.portal = preload("res://scripts/portal_run.gd").fresh()
+	await M.go_to("floor1", "stairs")
+	h.unhurt = true
+	await _go(1.0)
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m):
+			M._monsters.take_off(m)
+	M.floor_won()
+	M.go_home()
+	var t0 := Time.get_ticks_msec()
+	while (not M.is_home(M.place) or M._going) and Time.get_ticks_msec() - t0 < 60000:
+		await M.get_tree().process_frame
+	var P = M.town.portal
+	var each := maxi(1, int(M._arg("every")))
+	var was := ""
+	for k in int(M._arg("many")) if M._arg("many") != "" else 150:
+		await RenderingServer.frame_post_draw
+		var now := "%s, she %s, held %s" % [P.state, "herself" if h.visible else "not herself", h.scene_pace > 0.0]
+		if now != was:
+			print("WAY %d at %.3f s: %s" % [k, P._thrown, now])
+			was = now
+		if k % each == 0:
+			M.get_viewport().get_texture().get_image().save_png("%s/real_%03d.png" % [dir, k])
+		await M.get_tree().process_frame
+	print("WAY sounds: %s" % " ".join(P.told.map(func(q): return "%s %.2f" % [q[1], q[0]])))

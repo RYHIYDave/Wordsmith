@@ -1328,7 +1328,8 @@ func _shape(L: Array, q: Vector2, inks: Dictionary) -> void:
 ## His little shadow under him while he is in the air, the smaller the higher.
 func _flyer_shadow() -> void:
 	_draw_furrow()
-	if _flyer != null and _flyer.visible:
+	# (lit by the wheel in the air, the long shade it throws is enough)
+	if _flyer != null and _flyer.visible and not (_lit and _flyer_z > 1.0):
 		var r := 15.0 * clampf(1.0 - _flyer_z / 170.0, 0.4, 1.0)
 		var f := Iso.to_screen(_flyer_at.x, _flyer_at.y)
 		for y in range(-int(r * 0.42), int(r * 0.42) + 1):
@@ -1488,6 +1489,7 @@ func _begin_home() -> void:
 		_flyer.centered = false
 		town.anew.stands.add_child(_flyer)
 	_flyer.visible = false
+	_flyer.modulate = Color.WHITE
 
 
 ## While it has him, or he is in the air, no stick, key or thumb moves him (hero.gd scene_pace, as the films do it: a thumb that lies on the glass is heard again the moment he is let go).
@@ -1593,8 +1595,8 @@ func _fly_as(q: Dictionary, u: float) -> void:
 	_flyer.rotation = deg_to_rad(roundf(lerpf(R[0], R[1], u) / 15.0) * 15.0)
 	_flyer.scale = Vector2(big, big)
 	_flyer.offset = Vector2(g["offset"]) - c / big
-	# (sorted by where he is over the floor; the height is in his drawing)
-	_flyer.position = foot + Vector2(0, 0.3)
+	# (sorted by where he is over the floor; the height is in his drawing. Hers to the dot where she will stand: only whole dots are drawn, and 0.3 more is now and then the next one)
+	_flyer.position = foot + Vector2(0, 0.0 if _lit else 0.3)
 	var up := (c - Vector2(0, z)).round()
 	_flyer.offset += (up / big).rotated(-_flyer.rotation)
 	# (white as he leaves the light)
