@@ -22,18 +22,20 @@ def cut(n, who, k, box=None):
 def ref(f, box, k=1.0):
     im = Image.open(f'{REF}/{f}').convert('RGBA'); im = im.crop(box) if box else im; return im.resize((round(im.width * k), round(im.height * k)), 0 if k >= 1 else Image.LANCZOS)
 def pairs(P, x, y, w, h, items):
-    """Beside each other: the approved picture, the new one."""
-    d = ImageDraw.Draw(P); cw = w // len(items)
-    for i, (label, a, b) in enumerate(items):
-        cx = x + i * cw; d.rectangle((cx + 6, y, cx + cw - 6, y + h), fill=PANEL); d.text((cx + 18, y + 10), label, fill=INK, font=font(20)); half = (cw - 36) // 2
-        for j, (im, t) in enumerate(((a, 'approved'), (b, 'here'))):
-            mw, mh = half, h - 84; s = min(mw / im.width, mh / im.height, 1.0); q = im if s >= 1 else im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS); px, py = cx + 14 + j * (half + 8) + (mw - q.width) // 2, y + 44 + (mh - q.height); P.paste(q.convert('RGB'), (px, py), q if q.mode == 'RGBA' else None); d.text((cx + 14 + j * (half + 8) + mw // 2, y + h - 30), t, fill=DIM, font=font(16), anchor='ma')
+    """Beside each other: the approved picture, the new one; more than three in two rows."""
+    d = ImageDraw.Draw(P); rows = [items] if len(items) < 4 else [items[:3], items[3:]]; rh = h // len(rows)
+    for r, row in enumerate(rows):
+        cw, y0 = w // len(row), y + r * rh
+        for i, (label, a, b) in enumerate(row):
+            cx = x + i * cw; d.rectangle((cx + 6, y0, cx + cw - 6, y0 + rh - 8), fill=PANEL); d.text((cx + 18, y0 + 8), label, fill=INK, font=font(20)); half, mh = (cw - 36) // 2, rh - 84
+            for j, (im, t) in enumerate(((a, 'approved'), (b, 'here'))):
+                s_ = min(half / im.width, mh / im.height, 1.0); q = im if s_ >= 1 else im.resize((max(1, round(im.width * s_)), max(1, round(im.height * s_))), Image.LANCZOS); px, py = cx + 14 + j * (half + 8) + (half - q.width) // 2, y0 + 40 + (mh - q.height); P.paste(q.convert('RGB'), (px, py), q if q.mode == 'RGBA' else None); d.text((cx + 14 + j * (half + 8) + half // 2, y0 + rh - 38), t, fill=DIM, font=font(16), anchor='ma')
 def piece(n, box, k): im = Image.open(GAME + NAMES[n][0] + '.png').convert('RGB').crop((PX + box[0], PY + box[1], PX + box[2], PY + box[3])); return im.resize((im.width * k, im.height * k), 0)
 FIG = {
-    1: [('THE WARRIOR', ref('row_warrior.png', (900, 40, 1080, 200), 3), cut(1, [1], 3)), ('THE CHIEFTAIN', ref('chief_s.png', (205, 487, 395, 705), 2), cut(1, [2], 2))],
-    2: [('THE RANGER', ref('row_ranger.png', (705, 40, 850, 190), 3), cut(2, [1], 3)), ('THE STOKER', ref('stk_front.png', None), cut(2, [2], 1))],
+    1: [('THE WARRIOR', ref('ap_warrior.png', None), cut(1, [1], 3)), ('THE CHIEFTAIN', ref('chief_s.png', (205, 487, 395, 705), 2), cut(1, [2], 2))],
+    2: [('THE RANGER', ref('ap_ranger.png', None), cut(2, [1], 3)), ('THE STOKER', ref('stk_front.png', None), cut(2, [2], 1))],
     3: [('THE WORDSMITH', ref('ws_hall.png', (270, 240, 540, 680)), cut(3, [1], 4)), ('THE SWAMP EYE', ref('eye_s.jpg', (150, 940, 740, 1340)), cut(3, [2], 3, (120, 38, 222, 150)))],
-    4: [('CANNONEER', ref('big_cannoneer.png', (1690, 640, 2112, 1104)), cut(4, [1], 3)), ('GLADIATOR', ref('big_gladiator.png', (1690, 640, 2060, 1104)), cut(4, [2], 3)), ('BRAWLER', ref('big_brawler.png', (1190, 120, 1460, 560)), cut(4, [4], 3)), ('NECROMANCER', ref('big_necromancer.png', (600, 380, 900, 1104)), cut(4, [5, 6], 3)), ('THE MOTH', ref('moth_s.png', (190, 468, 295, 572), 2), piece(4, (438, 26, 482, 66), 5))]}
+    4: [('CANNONEER', ref('ap_cannoneer.png', None), cut(4, [1], 3)), ('GLADIATOR', ref('ap_gladiator.png', None), cut(4, [2], 3)), ('BRAWLER', ref('ap_brawler.png', None), cut(4, [4], 3)), ('NECROMANCER', ref('ap_necromancer.png', None), cut(4, [5, 6], 3)), ('THE MOTH', ref('moth_s.png', (190, 468, 295, 572), 2), piece(4, (438, 26, 482, 66), 5))]}
 for n, (f, title) in NAMES.items():
     one = shot(f'p{n}'); W, H = one.size; P = Image.new('RGB', (W * 2, 46 + H + 46 + H * 2), BG); d = ImageDraw.Draw(P); d.text((16, 10), f'{n}  {title}: at the phone\'s size', fill=INK, font=font(22)); d.text((W + 16, 10), 'its figures, beside their approved pictures', fill=INK, font=font(22)); P.paste(one, (0, 46)); pairs(P, W, 46, W, H, FIG[n]); d.text((16, 46 + H + 10), 'twice enlarged', fill=INK, font=font(22)); P.paste(one.resize((W * 2, H * 2), 0), (0, 46 + H + 46)); P.save(f'{OUT}/{f}.jpg', quality=93, subsampling=0)
 one = shot('now'); W, H = one.size; P = Image.new('RGB', (W * 2 + 20, (H + 46) * 3), BG); d = ImageDraw.Draw(P)
