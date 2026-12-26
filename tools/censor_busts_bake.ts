@@ -95,10 +95,10 @@ for (let n = 0; n < 14; n++) {
     const out: Pic[] = [];
     for (let q = 0; q < 2; q++) {
       const b = B.sculpt(n, false, false, q, B.CROWNS.includes(n)), c = [[0, 0.24, 0.42], [0, -0.17, 0.46]][q] as [number, number, number], f = B.quick(b.f, HEAD, 0.92, 48);
-      // (two ways it may come to lie: the face on its broken back, looking up at us, or on its cheek; the skull behind it on its side or on its broken face; and five it turns through before)
+      // (two ways it may come to lie: the face on its broken back, looking up at us, or on its cheek; the skull behind it on its side, its hair and its neck to us: its broken side was a white lump; and five it turns through before)
       for (let w = 0; w < 2; w++) {
         const T = (roll: number, back: number, turn: number): M3 => B.mul3(B.mul3(B.about(0, 1, 0, roll), B.about(1, 0, 0, back)), B.turnZ(turn));
-        const R = q === 0 ? (w ? T(-20, -46, -24) : T(16, -50, -62)) : T(w ? 84 : -76, w ? 20 : -14, w ? -110 : 10);
+        const R = q === 0 ? (w ? T(-20, -46, -24) : T(16, -50, -62)) : T(w ? 84 : -76, w ? 20 : -14, w ? 160 : 190);
         const p = spun(f, b.tell, R, K * BIT, c, 0.72, 0, n), low = lowest(f, R, K * BIT, c, 0.72);
         p.at[2] -= low;
         out.push(picOf(`lie${n}_${q}_${w}`, B.paint([p], 1, { inked: 0.25 }), false));

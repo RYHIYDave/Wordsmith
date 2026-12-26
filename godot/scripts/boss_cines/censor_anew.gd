@@ -365,10 +365,10 @@ void fragment() {
 			if who == ROLLED:
 				_roll = {"from": b["at"], "z": z, "t": _t}
 				continue
-			# (they fall: forward, off their columns, heavily; none flies)
+			# (they fall: forward, off their columns, heavily; none flies. Every second one stays whole, rolls a little and lies with its face to be seen; the others break in two)
 			var f: Vector2 = Vector2(0.7071, 0.7071).rotated(randf_range(-0.5, 0.5))
 			B.crown_off(who, b["at"], z + 0.3, f.rotated(0.8) * 0.6)
-			B.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.1, "z": z, "v": f * randf_range(1.3, 2.1), "vz": randf_range(0.5, 1.2), "bounces": 1 if n % 3 == 1 else 0, "springs": 0.22, "drag": 2.4, "past": R.map(func(q): return q["i"])})
+			B.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.1, "z": z, "v": f * randf_range(1.3, 2.1), "vz": randf_range(0.5, 1.2), "bounces": 9 if n % 2 == 0 else 0, "lasts": n % 2 == 0, "springs": 0.22, "drag": 2.4, "past": R.map(func(q): return q["i"])})
 			B._said.erase("falls")
 			B.heard("falls", b["at"], -2.0)
 		_rolling()
