@@ -308,7 +308,7 @@ func _strip_plain(c: String) -> void:
 
 ## What his talents turn it into, one after another: {name: [talents, how long]}
 const TURNS := {
-	"warrior": {"thrust": ["thickskin", "rollthrust"]},
+	"warrior": {"thrust": ["thickskin", "rollthrust"], "thrust_axe": ["battleaxe", "rollthrust"], "thrust_hammer": ["warhammer", "rollthrust"]},
 	"ranger": {"trap_tumble": ["lightstep", "minefield", "fleet", "rolltumble"]},
 	"mage": {"flamewarp": ["flamewarp"], "stormwarp": ["stormwarp", "rollblink"], "frostwarp": ["frostwarp"]},
 	"tinkerer": {"rocket": ["bombsaway", "rollbomb"]},
@@ -331,7 +331,8 @@ func _turns(c: String) -> void:
 			_clear_waits()
 			h.world = _back(spot, way, 2.6)
 			var side := way.orthogonal()
-			crowd([way * 1.6, way * 2.4 + side * 0.5, way * 3.0 - side * 0.5, way * 4.3 + side * 0.2, side * 1.2, -side * 1.3])
+			# (the thrust's first foe a good way off: it is a lunge of 3.5 tiles)
+			crowd([way * (3.0 if name.begins_with("thrust") else 1.6), way * 2.4 + side * 0.5, way * 3.0 - side * 0.5, way * 4.3 + side * 0.2, side * 1.2, -side * 1.3])
 			for m in foes_:
 				if name == "shadow" and foes_.find(m) % 2 == 0 and c == "demon":
 					m.set_alight(5.0, 5.0)
@@ -341,6 +342,7 @@ func _turns(c: String) -> void:
 			h.auto_dir = Vector2.ZERO
 			var from: Vector2 = h.world
 			var kind0 := ""
+			var stood: Array = foes_.map(func(m): return m.world)
 			for f in 44:
 				if f == 2:
 					h.auto_roll = h.world + way * 3.0
@@ -354,7 +356,7 @@ func _turns(c: String) -> void:
 			_lay_strip("%s_%s_%s" % [c, name, w], 6)
 			if h.roll.rolls == 0:
 				print("TURN no roll: busy %s kit %s big %s move %s act %s" % [h.roll.busy(), h.kit.roll_busy() if h.kit != null else "", h.big.active() if h.big != null else "", h.kit.move if h.kit != null else "", h._act])
-			print("TURN %s %s %s: kind %s, %.2f tiles, waits %s, taps lost %s" % [c, name, w, kind0, went, str(h.roll.waits), str(lost())])
+			print("TURN %s %s %s: kind %s, %.2f tiles, waits %s, taps lost %s, they went %s" % [c, name, w, kind0, went, str(h.roll.waits), str(lost()), str(range(foes_.size()).map(func(q): return snappedf(foes_[q].world.distance_to(stood[q]), 0.1)))])
 			for m in foes_:
 				if is_instance_valid(m):
 					m.world = Vector2(-50, -50)
@@ -429,3 +431,30 @@ func _strength(c: String) -> void:
 		rows.append("%s: striking %.0f a second, striking and rolling %.0f (%.0f of 100; %d rolls)" % ["plain" if tal.is_empty() else str(tal[-1]), a, b, 100.0 * b / maxf(1.0, a), h.roll.rolls - r0])
 		ok = ok and b <= a * 1.0
 	_line(ok, "%s: %s" % [c, "; ".join(rows)])
+
+
+## `--frpart=pics --list=14`: one list of his own pictures, one after another, as he goes across the screen (--ways): <dir>/<hero>_list14.png
+func _pics(c: String) -> void:
+	await _hero(c, Array(M._arg("talents").split(",")) if M._arg("talents") != "" else [], false)
+	var way: Vector2 = WAYS["across" if M._arg("ways") == "" else M._arg("ways")]
+	h._turn(way)
+	await _run(0.2)
+	# (a name: one of his painted moves, painted_moves.gd)
+	var by: String = M._arg("list")
+	var own = h.painted.with(by) if not by.is_valid_int() else null
+	var L: int = own.named(by) if own != null else int(by)
+	var side: int = h._side
+	var shown = own if own != null else h._town_moves(side, L)
+	var cnt: int = shown.count(side, L)
+	h.set_process(false)
+	for i in range(0, cnt, maxi(1, cnt / 24)):
+		var g: Dictionary = shown.frame(side, L, i)
+		h._wear(g["tex"])
+		h._sprite.offset = g["offset"]
+		h._sprite.scale = Vector2.ONE * float(g["scale"])
+		if own != null:
+			h.layer = h.painted.layer(shown, side, L, i)
+		await _shot(Vector2i(168, 168))
+	h.set_process(true)
+	_lay_strip("%s_list%s%s" % [c, by, M._arg("talents")], 12)
+	_line(true, "%s: list %s, %d pictures" % [c, by, cnt])

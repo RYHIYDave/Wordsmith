@@ -15,9 +15,9 @@ const WANT := 0.25
 ## WHAT A TALENT TURNS IT INTO. `wait`: seconds (his words on the cards); `far`: tiles; `secs`: how long he is on the way; `up`: how long till he may run or strike; `safe`:
 ## untouched so long (less than 0: all the way and `more` after); `free`: he needs no straight floor on the way, only a place in his sight to come down.
 const BIG := {
-	"rollthrust": {"wait": 4.0, "far": 3.5, "secs": 0.22, "up": 0.14, "safe": 0.22, "dmg": 1.2, "reach": 0.7},
+	"rollthrust": {"wait": 4.0, "far": 3.5, "secs": 0.22, "up": 0.2, "safe": 0.22, "dmg": 1.2, "reach": 0.7},
 	"warp": {"wait": 5.0, "far": 6.0, "secs": 0.14, "up": 0.04, "safe": 0.3, "free": true},
-	"rocket": {"wait": 5.0, "far": 6.0, "secs": 0.6, "up": 0.1, "safe": -1.0, "more": 0.1, "free": true, "dmg": 1.0, "r": 1.6, "throw": 2.0},
+	"rocket": {"wait": 5.0, "far": 6.0, "secs": 0.67, "fuse": 0.13, "up": 0.1, "safe": -1.0, "more": 0.1, "free": true, "dmg": 1.0, "r": 1.6, "throw": 2.0},
 	"shadow": {"wait": 4.0, "far": 6.0, "secs": 0.3, "up": 0.12, "safe": -1.0, "more": 0.06, "free": true, "dmg": 0.6, "reach": 1.0, "sooner": 1.0},
 	"jump": {"wait": 4.0, "far": 5.0, "secs": 0.53, "up": 0.12, "safe": -1.0, "more": 0.04, "free": true, "dmg": 1.0, "r": 1.6},
 	"asthrough": {"wait": 4.0, "far": 5.0, "secs": 0.24, "up": 0.12, "safe": 0.24},
@@ -28,6 +28,10 @@ const BIG := {
 const ALSO := {"trap": 3.0, "rolltumble": 4.0}
 ## (the Brawler's Jump in his hop's own pictures: from which, which stands on the floor again)
 const HOP := [9.0, 25.0, 33.0]
+## (the Running Thrust's pictures. With the greatsword the Skewer's own, blade first: painted big_go on his way, and of big_end these, one a thirtieth of a second. With the axe and
+## the hammer his lunge's of before, list 14: the weapon up as he comes, from which to which; and the blow, one a thirtieth)
+const THRUST := {"": [14, [3, 8], [9, 10, 11, 13, 34, 41]], "axe": [14, [2, 8], [9, 10, 11, 13, 29, 35]], "hammer": [14, [5, 11], [12, 13, 14, 17, 32, 37]]}
+const SKEWER := [2, 4, 15, 18, 21, 25]
 ## (the Cannonball: two running steps so long and so far, and then the leap)
 const RUN_UP := [0.2, 1.0]
 
@@ -134,6 +138,8 @@ func showing() -> bool:
 
 
 func stop() -> void:
+	if busy() and mv["kind"] == "rocket":
+		h.fling_lift = 0.0
 	if busy() and mv["kind"] in IN_HIS_OWN and h.kit != null:
 		if mv["kind"] == "jump":
 			h.kit.mv = {}
@@ -290,6 +296,16 @@ func _advance_to(dt: float) -> void:
 		var part: float = float(RUN_UP[1]) / float(BIG["cnkick"]["far"])
 		var t: float = mv["t"]
 		e = part * t / float(RUN_UP[0]) if t < float(RUN_UP[0]) else lerpf(part, 1.0, clampf((t - float(RUN_UP[0])) / (float(mv["dur"]) - float(RUN_UP[0])), 0.0, 1.0))
+	# (she flies once the dragon has gone off)
+	if kind == "rocket":
+		var fuse: float = BIG["rocket"]["fuse"]
+		if float(mv["t"]) >= fuse and not mv.has("up_"):
+			_goes_up()
+			if mv.is_empty():
+				return
+		e = clampf((float(mv["t"]) - fuse) / (float(mv["dur"]) - fuse), 0.0, 1.0)
+		# (it lifts her on its back; from there her own pictures take her up)
+		h.fling_lift = 15.0 * minf(1.0, float(mv["t"]) / fuse) * (1.0 - clampf((float(mv["t"]) - fuse) / 0.2, 0.0, 1.0)) if _dragons() else 0.0
 	if kind != "warp":
 		h.world = (mv["from"] as Vector2).lerp(mv["to"], e)
 	_ghost_in -= dt
@@ -297,7 +313,10 @@ func _advance_to(dt: float) -> void:
 		_ghost_in = GHOST_EVERY
 		_keep_ghost()
 	if kind == "rollthrust":
+		var had: bool = mv["struck"]
 		_thrust()
+		if mv["struck"] and not had:
+			mv["struck_t"] = mv["t"]
 	_on_the_way(was)
 	if h.kit != null and h.kit.has_method("roll_goes"):
 		h.kit.roll_goes(mv, dt)
@@ -375,14 +394,34 @@ func _warps(from: Vector2, to: Vector2) -> void:
 	h.kit._talent_warp(from, to)
 
 
-## THE ROCKET JUMP: one of her clockwork dragons goes off under her feet, whoever is round her is struck and thrown, and she flies.
+## THE ROCKET JUMP: one of her clockwork dragons springs up under her feet, and before it is well out it goes off (BIG["rocket"]["fuse"]): whoever is round her is struck and
+## thrown, and she flies.
 func _rocket(from: Vector2, to: Vector2) -> void:
-	var B: Dictionary = BIG["rocket"]
 	var K = h.kit
 	K.land_t = -1.0
-	K.move = {"kind": "blast", "from": from, "to": to, "t": 0.0, "dur": float(B["secs"])}
-	K._say({"t": "blastJump", "x0": from.x, "y0": from.y, "x1": to.x, "y1": to.y, "r": float(B["r"]), "dragon": true})
+	K.move = {"kind": "blast", "from": from, "to": to, "t": 0.0, "dur": float(BIG["rocket"]["secs"]) - float(BIG["rocket"]["fuse"])}
+	if _dragons():
+		h.big.look.under_foot(from, float(BIG["rocket"]["fuse"]))
+		h.big._hers("drake_go", -3.0)
+	else:
+		h.sfx.play("click", 0.0)
+
+
+## (her dragons as they are drawn now: aimed.gd TINK_DRAGONS, big/tinkerer_dragons.gd)
+func _dragons() -> bool:
+	return h.big != null and "dragons" in h.big
+
+
+func _goes_up() -> void:
+	mv["up_"] = true
+	var B: Dictionary = BIG["rocket"]
+	var K = h.kit
+	var from: Vector2 = mv["from"]
+	K._say({"t": "blastJump", "x0": from.x, "y0": from.y, "x1": mv["to"].x, "y1": mv["to"].y, "r": float(B["r"]), "dragon": _dragons()})
 	K._shake(3.0)
+	if _dragons():
+		h.big.look.goes_off({"p": from, "up": 4.0, "id": 0, "lock": null}, from, false)
+		h.big._hers("rocket_in", 0.0)
 	K._sfx("slam", 0.9)
 	h._blast(0, from, float(B["r"]), pct(float(B["dmg"])), "bomb", false, linear_to_db(0.8))
 	for m in _foes():
@@ -438,7 +477,7 @@ func _on_the_way(was: Vector2) -> void:
 	match str(mv["kind"]):
 		"rocket", "shadow":
 			if not h.kit.move.is_empty():
-				h.kit.move["t"] = float(mv["t"])
+				h.kit.move["t"] = maxf(0.0, float(mv["t"]) - float(BIG[mv["kind"]].get("fuse", 0.0)))
 			if mv["kind"] == "shadow":
 				_tears(was, h.world)
 		"jump":
@@ -459,8 +498,11 @@ func _bowls() -> void:
 		if (m.world - h.world).dot(side) < 0.0:
 			side = -side
 		m.throw_from(m.world - side, 1.2)
+		m.stagger_from(h.world)
+		_dust(m.world)
 		if (mv["hit"] as Array).size() == 1:
-			h.sfx.play("hit", -8.0)
+			h.sfx.play("hit", -4.0)
+			h._shake = maxf(h._shake, 0.08)
 
 
 ## As he comes down out of one of them.
@@ -468,6 +510,7 @@ func _comes_down(kind: String) -> void:
 	var K = h.kit
 	match kind:
 		"rocket":
+			h.fling_lift = 0.0
 			K.move = {}
 			K._anim_t = 0.0
 			K._say({"t": "blastLand", "x": h.world.x, "y": h.world.y})
@@ -521,6 +564,21 @@ func saves(who) -> bool:
 
 # --- its look ---
 
+func _thrust_look(side: int, t: float) -> Array:
+	var on: float = clampf(t / float(mv["dur"]), 0.0, 1.0)
+	# (the blow from where it struck; nobody met: as he comes to the end of his way)
+	var b: int = int((t - float(mv.get("struck_t", mv["dur"]))) * 30.0 + 0.01) if t >= float(mv.get("struck_t", mv["dur"])) else -1
+	var p = painted()
+	if p != null and h.arms() == "" and p.named("big_go") >= 0 and p.named("big_end") >= 0:
+		if b >= 0:
+			return [p.named("big_end"), SKEWER[mini(b, SKEWER.size() - 1)], 1.0, 1.0, 1.0, true]
+		return [p.named("big_go"), 1 + int(on * (p.count(h._side, p.named("big_go")) - 1.01)), 1.0, 1.0, 1.0, true]
+	var P: Array = THRUST.get(h.arms(), THRUST[""])
+	if b >= 0:
+		return [P[0], P[2][mini(b, P[2].size() - 1)], 1.0, 1.0, 1.0]
+	return [P[0], int(lerpf(P[1][0], P[1][1], on)), 1.0, 1.0, 1.0]
+
+
 ## (what goes in pictures of his own, his kit's: heroes/<class>.gd _own_picture, brawler.gd picture)
 const IN_HIS_OWN := ["rocket", "shadow", "jump"]
 func look(side: int) -> Array:
@@ -533,9 +591,7 @@ func look(side: int) -> Array:
 		# (she comes together out of nothing as she did: hero.gd phase_in)
 		return []
 	if kind == "rollthrust":
-		var nt: int = h.art.count(side, 14)
-		if nt > 0:
-			return [14, mini(nt - 1, int(clampf(t / whole, 0.0, 0.9999) * nt)), 1.0, 1.0, 1.0]
+		return _thrust_look(side, t)
 	var k := clampf(t / whole, 0.0, 0.9999)
 	# (THE CANNONBALL, his own list, a picture for a picture: his kit says what stands in it, kegs and all)
 	if kind == "cnkick" and h.kit.own() and h.art.lists.has("cannonball"):
