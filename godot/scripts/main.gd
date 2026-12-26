@@ -1762,6 +1762,9 @@ func _ready() -> void:
 	# (THE CARRION QUEEN'S ENTRANCE, ON: `--queenintro=0` for a run without: boss_cines/queen.gd)
 	if _arg("queenintro") != "":
 		load("res://scripts/boss_cines/queen.gd").QUEEN_INTRO = _arg("queenintro") == "1"
+	# (WIND, FOG AND DARK PAINTED, in the Carrion Queen's fight anew and the end boss's: `--windanew=0` for a run as they were: wind_anew.gd)
+	if _arg("windanew") != "":
+		load("res://scripts/wind_anew.gd").WIND_ANEW = _arg("windanew") == "1"
 	# (THE FLESHMANCER'S ENTRANCE, ON: `--fleshintro=0` for a run without: boss_cines/fleshmancer.gd)
 	if _arg("fleshintro") != "":
 		load("res://scripts/boss_cines/fleshmancer.gd").FLESH_INTRO = _arg("fleshintro") == "1"
@@ -5723,7 +5726,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 
 const ANEW_CHECKS := {"nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
 	"ratkingdeadly": "check_ratking_deadly", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
-	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
+	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
 	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "golemright": "check_golem_right", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
 	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who"}

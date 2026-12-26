@@ -10,6 +10,7 @@ const All := preload("res://scripts/anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const GP := preload("res://scripts/act2/gp.gd")
+const Wind := preload("res://scripts/wind_anew.gd")
 
 const DRAWN := "queen_anew"
 const SCENES := ["queen_anew_entrance_front", "queen_anew_entrance_frontL"]
@@ -375,7 +376,11 @@ static func inks_of(figure: String) -> Texture2D:
 
 
 static func ink(figure: String) -> ShaderMaterial:
-	return All.ink(inks_of(figure))
+	if not Wind.WIND_ANEW or figure != DRAWN:
+		return All.ink(inks_of(figure))
+	var m := All.ink(inks_of(figure), load("res://scripts/act1/eclipse_anew.gd").RIM)
+	m.set_meta("sunlit", true)
+	return m
 
 
 ## (in her entrance as today's stands: the scene is framed by it)
