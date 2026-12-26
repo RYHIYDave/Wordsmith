@@ -5,7 +5,7 @@
 ##   SIGNS          happen in the sand: where it will be struck it is shaken loose, a tone darker, and grains of it dance a hand high (`_dance`); the bell's own shade where it will come down.
 ##   THROWN SAND    sheets with torn tips that fall back in streaks, and heavy clods: pictures (cantor_sand.png; tools/bake_cantor_sand.py), among what stands.
 ##   ON THE GROUND  a furrow behind the bell, dark in it, its rim lit; it falls in within a second. Loose stones lie about; they jump as a wave goes under them. Nothing else stays.
-##   THE SUN        a veil over the picture, from half his life: his pipes are the lamp, and the hero keeps his own light.
+##   THE SUN        goes while his last note climbs, some three seconds: his pipes are the lamp, and the hero keeps his own light.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -20,7 +20,7 @@ const PATH := [[0.56,-2.79,-1.08,55,-1.29,-0.21,71],[0.5767,-2.79,-1.07,72,-1.22
 ## (his light, in what glows of the sand at the last)
 const PINK := Color8(255, 96, 140)
 const GOLD := Color8(255, 214, 120)
-## (from half his life the sun goes: off the rocks so much; the floor he stands on keeps its light to the rim, or one loses the hero there)
+## (while his last note climbs the sun goes: off the rocks so much; the floor he stands on keeps its light to the rim, or one loses the hero there)
 const DARK := 0.36
 
 ## ON THE GROUND: 0 the sand shaken loose where it will be struck, 1 the bell's shade, 2 the hole it made, 8 the rock round his ground a tone deeper while he fights.
@@ -708,7 +708,7 @@ func _step(dt: float) -> bool:
 	deeper = move_toward(deeper, 0.0 if over or rules == null else 1.0, dt / 1.6)
 	if deeper > 0.0 and not at_dusk:
 		_ask("wall", 8, mid, 15.0, {"a": Vector4(14.0, 0, 0, 0), "k": deeper * (1.0 - 0.65 * sun)})
-	sun = move_toward(sun, 1.0 if sunk else 0.0, dt / (3.0 if sunk else 2.6))
+	sun = move_toward(sun, 1.0 if sunk else 0.0, dt / (1.1 if sunk else 0.9))
 	for w in waves.duplicate():
 		_wave(w, dt)
 	waves = waves.filter(func(w):

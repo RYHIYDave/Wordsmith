@@ -8,12 +8,15 @@
 ##   LISTEN! (listen): bent back like a bow, his pipes fill one after another; three fronts of sand as high as a man, one behind the other, a clear gap between. With a wall of rock close behind the
 ##     hero the last comes back off it, into his own face: he is thrown down, 2.45 s.
 ##   THE RINGS (rings): the staff rammed into the sand, the bell on it struck with the flat of his hand, three times, at an uneven beat his arm shows: a ridge of sand runs out over the whole
-##     floor each time. One rolls through it.
+##     floor each time. One rolls through it. After the third he hangs on his staff, his breath gone (lean, 1.6 s).
 ##   THE CHOIR (choir): four singers stand on their stones round his gorge. They do nothing until he points: that one's pipe fills with light and a ring runs out from its stone. From half his life
 ##     two of them, then all four, one after another. One struck down is two of his pipes dark for good, and as much of his life gone as it had.
 ##   THE LAST NOTE (note): below a third, once every 20 s: he rises to all his height, all his pipes fill, the sand creeps toward him and heaps up round him; at 2.4 s it runs out as one great
 ##     breaking wave. Within its bank, at his feet, or behind a singer's stone, one is safe. After it he is empty (empty, 2.1 s).
-##   Never the same great move twice within 14 s (his choir, from half his life, 10); two great ones to a bell.
+##   Never the same great move twice within 14 s (his choir, from half his life, 10); two great ones to a bell. NEVER THE SAME OPENING TWICE RUNNING (`_opened`): his bell sticks in the sand and
+##     he heaves at it; but if that was the last one had of him, he tears it out and goes on at once. His whirl drags him to his knee; but if that was the last great one, he catches the bell as
+##     it flies, and the same swing comes down as the blow.
+##   ONLY WHILE HIS LAST NOTE CLIMBS the light goes, some three seconds: his pipes are the lamp.
 extends "res://scripts/act1/act1.gd"
 
 const Sand := preload("res://scripts/act1/cantor_fight_fx.gd")
@@ -29,6 +32,7 @@ const DOWN := 7
 const WHIRL3 := 8
 const CHOIR2 := 9
 const CHOIR4 := 10
+const LEAN := 11
 ## (the great ones, and which of them each of the three longer ones is)
 const GREAT := [WHIRL, LISTEN, RINGS, CHOIR]
 const IS := {WHIRL3: WHIRL, CHOIR2: CHOIR, CHOIR4: CHOIR}
@@ -39,7 +43,7 @@ const ACTS := [
 	{"id": "cantor:bell", "clip": "bell", "long": 2.05, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 6.0},
 	{"id": "cantor:whirl", "clip": "wind", "long": 3.77, "hit": 0.62, "dmg": 0.9, "cooldown": 14.0, "first": 2.0, "after": 0.2, "near": 0.0, "far": 5.6},
 	{"id": "cantor:listen", "clip": "listen", "long": 3.0, "hit": 1.0, "dmg": 0.6, "cooldown": 14.0, "first": 5.0, "after": 0.15, "near": 0.0, "far": 9.5},
-	{"id": "cantor:rings", "clip": "gong", "long": 5.55, "hit": 1.08, "dmg": 0.55, "cooldown": 15.0, "first": 8.5, "after": 0.15, "near": 0.0, "far": 16.0},
+	{"id": "cantor:rings", "clip": "gong", "long": 5.2, "hit": 1.08, "dmg": 0.55, "cooldown": 15.0, "first": 8.5, "after": 0.15, "near": 0.0, "far": 16.0},
 	{"id": "cantor:choir", "clip": "lead", "long": 1.45, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.5, "after": 0.2, "near": 0.0, "far": 16.0},
 	{"id": "cantor:note", "clip": "note", "long": 3.4, "hit": 2.4, "dmg": 1.25, "cooldown": 20.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 16.0},
 	{"id": "cantor:empty", "clip": "empty", "long": 2.1, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
@@ -47,6 +51,7 @@ const ACTS := [
 	{"id": "cantor:whirl", "clip": "wind", "long": 4.37, "hit": 0.62, "dmg": 0.9, "cooldown": 14.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
 	{"id": "cantor:choir", "clip": "lead", "long": 1.95, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
 	{"id": "cantor:choir", "clip": "lead", "long": 3.4, "hit": 0.95, "dmg": 0.5, "cooldown": 14.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
+	{"id": "cantor:lean", "clip": "empty", "long": 1.6, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 0.0, "forced": true},
 ]
 ## (the bell on the sand, so far before him, so far to his right, tiles: src/art/cantor_fight.ts placesAt; `aim`: from then he goes for that spot; so far on at the most, and back)
 const BLOW := {"shows": 0.06, "aim": 0.42, "goes": 0.5, "hit": 0.8, "lands": 1.14, "bell": 3.5, "aside": 0.46, "most": 2.6, "back": -1.7, "r": 1.35, "lead": 0.34}
@@ -63,16 +68,17 @@ const BEATS := [[1.08, 2.64, 4.62], [1.08, 3.06, 4.62]]
 ## (so near the middle of his gorge he stays, tiles; and from there his rings run)
 const HOME := 3.2
 ## (so long he tries to get back there for his last note)
-const PATIENCE := 2.4
+const PATIENCE := 1.6
 const RING := {"speed": 7.0, "dies": 13.0, "from": 0.5}
 ## (when his arm is out at each of them; so long after, the ring runs)
 const POINTS := {CHOIR: [0.32], CHOIR2: [0.32, 0.82], CHOIR4: [0.32, 0.80, 1.80, 2.28]}
 const ANSWERS := 0.62
-const LAST := {"hit": 2.4, "safe": 1.75, "bank": 2.15, "pull": 1.7, "from": 0.5, "speed": 9.0, "r": 13.0}
+## (`safe`: within the crest of the bank, `bank`: its outer foot; the sand draws one to that foot, `pull` tiles a second, and no further: over it one has to go oneself)
+const LAST := {"hit": 2.4, "safe": 1.4, "bank": 1.8, "pull": 1.7, "from": 0.5, "speed": 9.0, "r": 13.0}
 const HALF := 0.5
 const THIRD := 1.0 / 3.0
 ## (he stands open so often, and moves so much: so much more life than before; each blow so much of his roll: act1/cantor.gd's)
-const LIFE := 3.3
+const LIFE := 3.15
 const HARD := 0.76
 const VOICE_LIFE := 0.045
 ## (a singer has so many times that himself)
@@ -118,6 +124,9 @@ var _up := 0.0
 var _landed := {}
 ## (his voice is on its way back to him: he stands and listens)
 var _comes_back := false
+## (how he last stood open; and how the last time but for his bell)
+var _opened := ""
+var _opened_wide := ""
 
 
 func gait() -> Dictionary:
@@ -201,10 +210,10 @@ func helpless() -> bool:
 	var t: float = act["t"]
 	match int(act["i"]):
 		BELL:
-			return t > 0.95
+			return t > 0.95 and not act.get("free", false)
 		WHIRL, WHIRL3:
-			return t > float(TURN["wind"]) + turns_for(3 if int(act["i"]) == WHIRL3 else 2) + float(TURN["lands"])
-		EMPTY:
+			return t > float(TURN["wind"]) + turns_for(turns_of(act)) + float(TURN["lands"])
+		EMPTY, LEAN:
 			return true
 		DOWN:
 			return t > 0.2
@@ -287,8 +296,6 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		for o in singers:
 			if is_instance_valid(o) and not o.dead and o.h2.hid:
 				o.h2.climbs(0.72)
-	if m.life < m.max_life * HALF and not F.sunk:
-		F.sun_goes()
 	for i in singers.size():
 		var o = singers[i]
 		if not (gone_voices() >> i) & 1 and (not is_instance_valid(o) or o.dead):
@@ -323,7 +330,7 @@ func _homeward(m, dt: float, hero) -> bool:
 	var due: bool = m.life < m.max_life * THIRD and cds.size() > NOTE and cds[NOTE] <= 0.0 and m._cd > -PATIENCE
 	# (and before his rings he goes back so far that they run over all the floor)
 	# (but he does not go on trying: held up on his way he sings where he stands)
-	var rings: bool = m._cd <= 0.0 and m._cd > -1.4 and to.length() > 4.2 and _pick(m, ACTS, m.world.distance_to(hero.world), true) == RINGS
+	var rings: bool = m._cd <= 0.0 and m._cd > -0.9 and to.length() > 4.2 and _pick(m, ACTS, m.world.distance_to(hero.world), true) == RINGS
 	if to.length() < (3.3 if due or rings else 2.6) or (m._cd <= 0.0 and not due and not rings):
 		return false
 	for k in cds.size():
@@ -378,8 +385,13 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	if not los and dist > 9.0:
 		return -1
 	var late: bool = m.life < m.max_life * HALF
+	# (his last note, but not straight after he hung on his staff: his whirl first, if he can)
+	var again: bool = _opened_wide == "empty" and cds[WHIRL] <= 2.0 and _last != WHIRL
 	if cds[NOTE] <= 0.0 and can(m, A[NOTE], dist, los) and (m.world.distance_to(fx(m).mid) < 3.5 or m._cd < -PATIENCE):
-		return NOTE
+		if not again:
+			return NOTE
+		if cds[WHIRL] <= 0.0 and dist <= 9.0 and los:
+			return WHIRL3
 	var bell: bool = los and dist <= float(A[BELL]["far"])
 	if bell and _greats >= 2:
 		return BELL
@@ -426,12 +438,22 @@ func start(m, a: Dictionary, hero) -> void:
 			_begun[is_] = _clock
 			cds[is_] = _waits(m, is_)
 		count(fear_id(a), false)
-	else:
+	elif is_ != LEAN:
 		# (up again he does not begin with the plain bell)
 		_greats = 0
 	diary.append([snappedf(_clock, 0.1), str(a["id"]).trim_prefix("cantor:")])
 	match is_:
+		BELL:
+			act["free"] = _opened == "bell"
+		WHIRL:
+			act["catch"] = _opened_wide == "whirl"
+		EMPTY, LEAN:
+			_opens("empty")
+			if is_ == LEAN:
+				m.face = _keep
+				act["hand"] = hand_of(true, m.face, m.art)
 		DOWN:
+			_opens("down")
 			m.face = _keep
 			act["hand"] = hand_of(true, m.face, m.art)
 		LISTEN:
@@ -443,6 +465,13 @@ func start(m, a: Dictionary, hero) -> void:
 			act["who"] = _chosen(hero, (POINTS[i] as Array).size())
 		NOTE:
 			heard(m, "fills")
+
+
+func _opens(how: String) -> void:
+	_opened = how
+	if how != "bell":
+		_opened_wide = how
+	diary.append([snappedf(_clock, 0.1), "(open: %s)" % how])
 
 
 ## Which of them he points at, one after another: first the one whose ring is soonest at the hero, then one across from it, so that they cross.
@@ -489,6 +518,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			m._anim_t = t1 if t1 < 1.2 else 1.2 + (t1 - 1.2) * 1.22
 			if crossed(t0, t1, 0.35) or crossed(t0, t1, 0.95):
 				F.coughs(m.world + m.face * 1.1, m.face)
+		LEAN:
+			m._anim_t = t1 if t1 < 0.5 else 0.5 + (t1 - 0.5) * 1.6 if t1 < 0.95 else 1.22 + (t1 - 0.95) * 1.66
+			if crossed(t0, t1, 0.4):
+				F.coughs(m.world + m.face * 1.1, m.face)
 		DOWN:
 			m._anim_t = t1 if t1 < 1.3 else 1.3 + (t1 - 1.3) * 1.39
 			if crossed(t0, t1, 0.05):
@@ -509,8 +542,9 @@ func _bell(m, F, n: int, dmg: float, t0: float, t1: float, _dt: float, hero) -> 
 		var d := clampf(to.length(), float(L["bell"]) + float(L["back"]), float(L["bell"]) + float(L["most"]))
 		act["spot"] = m.world + (to.normalized() if to.length() > 0.05 else m.face) * d
 		_turn(m, (act["spot"] - m.world).rotated(-aside_))
-	if crossed(t0, t1, float(L["shows"])):
+	if t1 >= float(L["shows"]) and not act.has("told"):
 		var A: Dictionary = act
+		act["told"] = true
 		tell(func(p: Vector2) -> bool: return A.has("spot") and F.near(p, A["spot"], float(L["r"])), float(L["hit"]) - t1, float(L["hit"]) - t1 + 0.05, "bell")
 	if crossed(t0, t1, float(L["aim"])):
 		var s: Vector2 = act.get("spot", m.world + m.face * float(L["bell"]))
@@ -533,15 +567,28 @@ func _bell(m, F, n: int, dmg: float, t0: float, t1: float, _dt: float, hero) -> 
 		if hero.world.distance_to(at) <= float(L["r"]) + 0.15:
 			if strikes(m, hero, "bell", dmg, n):
 				knock(hero, at, 0.9)
+	# (it sticks, and he heaves at it; or he tears it out in one)
+	if crossed(t0, t1, 0.95):
+		if act.get("free", false):
+			act["rate"] = 2.7
+		else:
+			_opens("bell")
 	if crossed(t0, t1, float(L["lands"])):
 		hero.kick(2.0)
 		F.thud(m, at)
+		if act.get("free", false):
+			F.throw_(at, act.get("dir", m.face), 0.8)
 
 
 # --- THE WHIRL ---
 
+## How often he goes round: twice, from half his life three times; and half a turn more where he does not let the bell fly but brings it down (`catch`).
+static func turns_of(a: Dictionary) -> float:
+	return (3.0 if int(a["i"]) == WHIRL3 else 2.0) + (0.5 if a.get("catch", false) else 0.0)
+
+
 ## How long he turns, so many times round.
-static func turns_for(turns: int) -> float:
+static func turns_for(turns: float) -> float:
 	return 2.0 * TAU * turns / (float(TURN["from"]) + float(TURN["to"]))
 
 
@@ -553,14 +600,14 @@ static func _turned_at(g: float, T: float) -> float:
 
 func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> void:
 	var L := TURN
-	var turns := 3 if int(act["i"]) == WHIRL3 else 2
+	var turns := turns_of(act)
 	var T := turns_for(turns)
 	var from: float = L["wind"]
 	var ends := from + T
 	if t1 < 0.42:
 		_turn(m, ahead(hero, 0.3) - m.world)
 	# (one sound to a turn, loudest in its middle, a little higher each time)
-	for i in turns:
+	for i in int(turns):
 		var note := 1.0 + 0.075 * i
 		if crossed(t0, t1, from + _turned_at((i + 0.5) * TAU, T) - 0.4 / note):
 			heard(m, "whirl", note)
@@ -586,9 +633,9 @@ func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> 
 		m.face = (act["f0"] as Vector2).rotated(-g1 * hand)
 		var beat := floori(g1 / TAU)
 		var home: Vector2 = F.mid - m.world
-		if home.length() > (HOME if turns == 3 else 1.2):
+		if home.length() > (HOME if turns >= 3.0 else 1.2):
 			slide(m, home.normalized() * float(L["goes"]) * 1.2 * m.slow() * dt)
-		elif turns == 3 and hero.alive and m.world.distance_to(hero.world) > 1.0:
+		elif turns >= 3.0 and hero.alive and m.world.distance_to(hero.world) > 1.0:
 			slide(m, (hero.world - m.world).normalized() * float(L["goes"]) * m.slow() * dt)
 		# (the bell's own way: a little behind where he looks)
 		var b0: float = (act["f0"] as Vector2).angle() - (g0 - float(L["lag"])) * hand
@@ -607,9 +654,17 @@ func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> 
 			hero.kick(1.5)
 	if t0 < ends and t1 >= ends:
 		act["fly"] = m.face
-		m.face = (act["f0"] as Vector2).rotated(-(float(turns) * TAU + float(act.get("over", 0.0))) * hand)
+		m.face = (act["f0"] as Vector2).rotated(-(turns * TAU + float(act.get("over", 0.0))) * hand)
 		act["fly"] = m.face
 		F.plough_ends()
+		if act.get("catch", false):
+			# (out of the swing the blow: the bell, behind him now, never comes to rest)
+			end(m, ACTS[act["i"]], hero)
+			act = null
+			start_act(m, ACTS, BELL, hero)
+			act["t"] = 0.30
+			m._anim_t = 0.30
+			return
 	if t1 >= ends and act.has("fly"):
 		var u0 := clampf((t0 - ends) / float(L["drag_for"]), 0.0, 1.0)
 		var u1 := clampf((t1 - ends) / float(L["drag_for"]), 0.0, 1.0)
@@ -623,6 +678,7 @@ func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> 
 				if strikes(m, hero, "whirl", dmg, n):
 					knock(hero, m.world, 1.2)
 		if crossed(t0, t1, ends + float(L["lands"])):
+			_opens("whirl")
 			hero.kick(6.0)
 			heard(m, "bell_soft")
 			F.bell(m, bell, 0.72)
@@ -747,13 +803,17 @@ func _note(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 	if t1 < 0.3:
 		_turn(m, hero.world - m.world)
 	var hit: float = L["hit"]
+	if crossed(t0, t1, 0.12):
+		F.sun_goes()
+	if crossed(t0, t1, hit + 0.45):
+		F.sunk = false
 	if crossed(t0, t1, float(L["from"])):
 		tell(F.in_note.bind(m.world), hit - t1, hit - t1 + 1.3, "note")
 	if t1 >= 0.3 and t1 < hit:
 		var k := clampf((t1 - 0.3) / 1.6, 0.0, 1.0)
 		F.creeps(m.world, k, t1 / hit)
 		var d: Vector2 = m.world - hero.world
-		if hero.alive and hero._act != "lunge" and d.length() > float(L["safe"]) - 0.5 and not hero.has("resolute"):
+		if hero.alive and hero._act != "lunge" and d.length() > float(L["bank"]) and not hero.has("resolute"):
 			hero.world = m.mgr.map.slide(hero.world, 0.3, d.normalized() * float(L["pull"]) * smoothstep(0.0, 1.0, k) * dt)
 		# (his scarf is drawn toward him too)
 		if "scene_wind" in hero:
@@ -772,6 +832,10 @@ func end(m, a: Dictionary, _hero) -> void:
 	if i == NOTE:
 		_next = EMPTY
 		_keep = m.face
+	# (from there on the emptiness after his last note is the only one: the two look alike)
+	if i == RINGS and _opened_wide != "empty" and m.life > m.max_life * 0.42:
+		_next = LEAN
+		_keep = m.face
 	i = int(IS.get(i, i))
 	if _begun.has(i):
 		cds[i] = _waits(m, i) - (_clock - float(_begun[i]))
@@ -779,6 +843,7 @@ func end(m, a: Dictionary, _hero) -> void:
 
 func broken(m, _a: Dictionary, hero) -> void:
 	_up = 0.0
+	fx(m).sunk = false
 	if hero != null and "scene_wind" in hero:
 		hero.scene_wind = 0.0
 	fx(m).plough_ends()
@@ -836,7 +901,7 @@ func shown(m) -> Dictionary:
 		return {}
 	if m.state == "act" and act != null and int(act["i"]) in [WHIRL, WHIRL3]:
 		var t: float = act["t"]
-		var T := turns_for(3 if int(act["i"]) == WHIRL3 else 2)
+		var T := turns_for(turns_of(act))
 		if t < float(TURN["wind"]):
 			return {"list": "wind", "i": mini(floori(t * 30.0 + 1e-4), m.art.count(0, "wind") - 1)}
 		if t < float(TURN["wind"]) + T:
