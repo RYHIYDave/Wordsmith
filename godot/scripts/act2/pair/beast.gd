@@ -72,9 +72,9 @@ func over(_m) -> float:
 ## (their entrance: a sheet on a line has no round shade under it)
 var no_round := false
 
-## (in the air it throws its own outline: duet.gd _air_shades)
+## (it has an oval of its own size under it, and in the air it throws its outline: duet.gd _step_ovals, _air_shades)
 func shadowless(_m) -> bool:
-	return gone or high > 3.0 or no_round
+	return true
 
 
 ## Seen whatever stands between (corn, washing): all through their entrance, and by whoever is in their yard (sight.gd).

@@ -12,25 +12,36 @@ import { IRON, WOOD } from './pair_entrance';
 /** Willow, peeled: the yard's own wood (src/art/millrace_anew.ts RAMPS), a tone warmer. */
 export const WICKER = ramp7('#2a1f3e', '#4a3448', '#6c4c4e', '#8c6450', '#b28662', '#d8ae7c', '#f4e0b4');
 const LINEN = ramp7('#684c7a', '#8a6486', '#b27c86', '#d69880', '#fcd89c', '#ffecc2', '#fffae6');
+/** One dyed piece in each basket: the hands' blue, or red. */
+const BLUE = ramp7('#1d2450', '#29376e', '#38529a', '#4f74ba', '#7499d2', '#a2c0e4', '#d4e4f2');
+const RED = ramp7('#431634', '#661d38', '#8f2b3a', '#b9433c', '#d86a50', '#eb9a78', '#f8cfb0');
 const C = { w: 160, h: 140, ax: 80, ay: 90 } as const;
 const Z: V3 = [0, 0, 1];
 
-const woven = (b: Solid7): number => b.stuff({ ramp: WICKER, gain: 1.5, lift: 0.02, whole: 1, paint: (u, v, t) => { const r = Math.floor(u * 6), c = Math.floor(v * 22 + (r & 1) * 0.5); return (u * 6) % 1 < 0.2 ? -2 : (v * 22 + (r & 1) * 0.5) % 1 < 0.24 ? -1 : hash(c, r, 3) > 0.8 ? 1 : 0; } });
-function basket(b: Solid7): void {
-  const w = woven(b), rim = b.stuff({ ramp: WICKER, gain: 1.4, lift: 0.1, paint: (u) => ((u * 26) % 1 < 0.3 ? -1 : 0) }), l = b.stuff({ ramp: LINEN, gain: 1.4, lift: 0.08, whole: 4, paint: (u, v) => (Math.abs(((v * 5 + u) % 1) - 0.5) < 0.1 ? -1 : 0) });
+const woven = (b: Solid7): number => b.stuff({ ramp: WICKER, gain: 1.5, lift: 0.13, whole: 1, paint: (u, v, t) => { const r = Math.floor(u * 6), c = Math.floor(v * 22 + (r & 1) * 0.5); return (u * 6) % 1 < 0.2 ? -2 : (v * 22 + (r & 1) * 0.5) % 1 < 0.24 ? -1 : hash(c, r, 3) > 0.8 ? 1 : 0; } });
+function basket(b: Solid7, n: number): void {
+  const w = woven(b), rim = b.stuff({ ramp: WICKER, gain: 1.4, lift: 0.1, paint: (u) => ((u * 26) % 1 < 0.3 ? -1 : 0) });
   const R = (z: number, r: number): V3[] => ring([0, 0, z], [r, 0, 0], [0, r, 0], 16);
   b.loft('wall', w, [R(0, 15), R(8, 17.5), R(16, 19), R(23, 19.5)], { cap: [true, false] });
   const lip = Array.from({ length: 27 }, (_, i): V3 => { const a = (i / 26) * Math.PI * 2; return [Math.cos(a) * 19.8, Math.sin(a) * 19.8, 23]; });
   b.loft('rim', rim, along(lip.map((p) => ({ p, x: 2, y: 2 })), Z, 5), {});
   for (const s of [1, -1]) { const h = Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 6, s * 20.5, 22 + Math.sin(a) * 8]; }); b.loft(`ear${s}`, rim, along(h.map((p) => ({ p, x: 1.4, y: 1.4 })), [0, 1, 0], 4), { cap: [true, true] }); }
-  // (the linen in it: three folded heaps, one corner hanging over)
-  const heap = (n: string, c: V3, x: number, y: number, z: number, turn: number): void => { const a = turn; b.loft(n, l, [0, 0.35, 0.7, 1].map((k, i) => ring(add(c, [0, 0, k * z]), [Math.cos(a) * x * [0.96, 1, 0.8, 0.3][i], Math.sin(a) * x * [0.96, 1, 0.8, 0.3][i], 0], [-Math.sin(a) * y * [0.96, 1, 0.8, 0.3][i], Math.cos(a) * y * [0.96, 1, 0.8, 0.3][i], 0], 9, (_d, j) => 0.86 + 0.24 * hash(j, i, n.length))), { cap: [false, true], dk: (_i, j) => (j % 2 ? 0.07 : -0.08) }); };
-  heap('h1', [-5, 3, 21], 13, 11, 11, 0.3); heap('h2', [6, -5, 21], 12, 10, 9, 1.2); heap('h33', [1, 6, 25], 10, 8, 10, 2.1);
-  b.loft('over', l, [[0, 23, 12], [0.4, 21, 14.5], [1, 9, 17]].map(([, z, y], i) => [-6, -2, 3, 7].map((x, j): V3 => [x + 10 + i, -y - 6 - (j % 2) * 1.6, z - (j % 2) * 2])), { open: true, back: l, dk: (_i, j) => (j % 2 ? 0.08 : -0.1) });
+  // (the washing in it: folded, two or three large flat pieces laid one on the other, the layers of each seen along its side; one of them blue or red; a sleeve hangs over the edge)
+  const white = cloth(b, LINEN), dyed = cloth(b, n ? RED : BLUE);
+  const fold = (name: string, m: number, c: V3, x: number, y: number, h: number, turn: number): void => {
+    const X: V3 = [Math.cos(turn), Math.sin(turn), 0], Y: V3 = [-Math.sin(turn), Math.cos(turn), 0], q = 2.6;
+    const flat = (z: number, k: number): V3[] => [[-x + q, -y], [x - q, -y], [x, -y + q], [x, y - q], [x - q, y], [-x + q, y], [-x, y - q], [-x, -y + q]].map(([i, j]) => at3(at3([c[0], c[1], c[2] + z], X, i * k, Y, j * k), Z, (hash(Math.round(i + 40), Math.round(j + 40), 3) - 0.5) * 0.8, X, 0));
+    b.loft(name, m, [flat(0, 0.95), flat(h * 0.3, 1), flat(h * 0.75, 1), flat(h, 0.93)], { cap: [true, true] });
+  };
+  fold('f1', white, [0, 0, 19], 15.5, 12.5, 7.5, n ? 0.75 : 0.45); fold('f2', dyed, [1, -1, 26.5], 13, 10, 5.5, n ? 0.5 : 0.95); fold('f3', white, [-1, 1, 32], 11.5, 8, 5, n ? 0.95 : 0.6);
+  // (the sleeve: out from between them, over the rim on our side, its cuff at the end)
+  const at = (k: number): { p: V3; x: number; y: number } => { const a = n ? -1.45 : -0.95, r = [12, 20.5, 23.5, 23.8, 23.2][k], z = [27, 27, 22, 14, 7][k]; return { p: [Math.cos(a) * r - (k > 2 ? 1.2 * (k - 2) : 0), Math.sin(a) * r - (k > 2 ? 0.8 * (k - 2) : 0), z], x: 1.5, y: [4.6, 4.6, 4.4, 4.2, 4.8][k] }; };
+  b.loft('sleeve', white, along([0, 1, 2, 3, 4].map(at), [Math.cos(n ? -1.45 : -0.95), Math.sin(n ? -1.45 : -0.95), 0.25], 8), { cap: [true, true] });
 }
+const cloth = (b: Solid7, ramp: ReturnType<typeof ramp7>): number => b.stuff({ ramp, gain: 1.35, lift: 0.1, whole: 1, paint: (u) => (u > 0.36 && u < 0.5 || u > 0.72 && u < 0.84 ? -2 : 0) });
 /** A piece torn out of one: `n` which. */
 function bit(b: Solid7, n: number): void {
-  const w = woven(b), stick = b.stuff({ ramp: WICKER, gain: 1.4, lift: 0.12, bold: 1.4 }), l = b.stuff({ ramp: LINEN, gain: 1.4, lift: 0.06, whole: 3 });
+  const w = woven(b), stick = b.stuff({ ramp: WICKER, gain: 1.4, lift: 0.12, bold: 1.4 }), l = b.stuff({ ramp: n === 4 ? BLUE : LINEN, gain: 1.4, lift: 0.06, whole: 3 });
   if (n < 2) {
     // (a third of its wall, its edges broken off uneven)
     const a0 = n ? 0.4 : 0, rows = [0, 7, 14, 20].map((z, i) => Array.from({ length: 7 }, (_, j): V3 => { const a = a0 + (j / 6 - 0.5) * (n ? 1.5 : 2.1) * (0.9 + 0.2 * hash(i, j, n + 2)), r = 16 + z * 0.18; return [Math.cos(a) * r - 15, Math.sin(a) * r, z - 9 + 2.6 * (hash(i, j, n + 5) - 0.5)]; }));
@@ -63,9 +74,10 @@ function wreck(b: Solid7, name: string): void {
   }
 }
 export const BITS = 5;
-export const YARD: readonly string[] = ['basket', 'bit0', 'bit1', 'bit2', 'bit3', 'bit4', ...[0, 1].flatMap((n) => Array.from({ length: 8 }, (_, k) => `stave${n}_${k}`)), ...[0, 1].flatMap((n) => Array.from({ length: 4 }, (_, k) => `lies${n}_${k}`)), 'hoop0', 'hoop1', 'hoop2', 'board'];
+export const YARD: readonly string[] = ['basket0', 'basket1', 'bit0', 'bit1', 'bit2', 'bit3', 'bit4', ...[0, 1].flatMap((n) => Array.from({ length: 8 }, (_, k) => `stave${n}_${k}`)), ...[0, 1].flatMap((n) => Array.from({ length: 4 }, (_, k) => `lies${n}_${k}`)), 'hoop0', 'hoop1', 'hoop2', 'board'];
 export function paintYard(name: string): { px: Px; ax: number; ay: number } {
   const b = new Solid7();
-  if (name === 'basket') basket(b); else if (name.startsWith('bit')) bit(b, Number(name.slice(3))); else wreck(b, name);
+  b.parted = true;
+  if (name.startsWith('basket')) basket(b, Number(name.slice(6))); else if (name.startsWith('bit')) bit(b, Number(name.slice(3))); else wreck(b, name);
   return { px: paint7(b, stage('front', C.ax, C.ay, C), [], C.w, C.h, null).px, ax: C.ax, ay: C.ay };
 }

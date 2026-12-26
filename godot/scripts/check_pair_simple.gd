@@ -1,7 +1,7 @@
 ## THE LOBSTER AND THE CRANE IN THE RUNNING GAME (`--only=pairsimple --newfights=1 --placesanew=all --shots=<ABS dir> --phone=1266x585 --touch=1`): floor 13, their yard (act2/pair/duet.gd).
 ##   `--what=moves [--pose=snap,shot] [--every=0.1] [--stands=1]`  each scene begun with the hero before it, and pictured every so often: <scene>_<ms>.png; he stands still (`--swipe=1.1`: taken by the
 ##                 claw he swipes so long after)
-##   `--what=stills`  each of the eight moves as two pictures, its sign and its blow: still_<n>_<scene>_a.png, _b.png
+##   `--what=stills [--washing=0]`  each of the eight moves as two pictures, its sign and its blow: still_<n>_<scene>_a.png, _b.png (`--washing=0`: the washing down, as after the first act)
 ##   `--what=halfway`  each move that strikes a place on the floor, once, at half its warning: half_<n>_<sign>.png
 ##   `--what=beside`  both animals, front, side and behind, beside the hero and the Stoker as he is painted: beside_<n>.png
 ##   `--what=signs [--tries=60]`  the hero set down at random round the edge of what trembles, the move played: is he struck where it trembled, and only there (`--pictures=0`: no pictures)
@@ -189,14 +189,14 @@ const STAGES := {
 }
 
 
-func _stage(k: String) -> void:
+func _stage(k: String, same_yard := false) -> void:
 	D._over(99.0)
 	D._let_him_go()
 	D._flits.clear()
 	D._waves = []
-	D._scars = []
-	D.done()
-	D.yard = null
+	if not same_yard:
+		D.done()
+		D.yard = null
 	for m in [sa, ql]:
 		m.h2.gone = false
 		m.h2.high = 0.0
@@ -353,6 +353,12 @@ func _stills() -> void:
 		if _a("pose") != "" and not str(q[0]).get_slice("_", 1) in _a("pose").split(","):
 			continue
 		await _stage(q[1])
+		# (`--washing=0`: as the yard is once the first act is over)
+		if _a("washing") == "0":
+			D.yard.leaves(0, D.mid, Vector2.ZERO)
+			for i in 150:
+				await M.get_tree().process_frame
+			await _stage(q[1], true)
 		D._begin(q[1])
 		var got := 0
 		var t := 0.0

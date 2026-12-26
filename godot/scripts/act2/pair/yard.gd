@@ -10,7 +10,8 @@ const LONG := 4.1
 const HIGH := 92.0
 const DROP := 74.0
 const LINEN: Array[Color] = [Color8(104, 80, 124), Color8(138, 100, 134), Color8(178, 124, 134), Color8(214, 152, 128), Color8(240, 186, 132), Color8(252, 216, 156), Color8(255, 236, 194), Color8(255, 250, 230)]
-const SHADE := Color(0.10, 0.07, 0.24, 0.40)
+## (what stands here throws a pale shade: the one dark one on this floor says that something comes down)
+const SHADE := Color(0.14, 0.10, 0.28, 0.19)
 const WOOD: Array[Color] = [Color("2a203e"), Color("3c2c48"), Color("6c4c4e"), Color("b28662")]
 
 var mgr
@@ -23,6 +24,7 @@ var blow := Vector2.ZERO
 var gust := 0.0
 var _jolt := 0.0
 var _shiver := {}           # line -> how much
+var _pools: Node2D = null
 
 
 static func of(m_, mid_: Vector2):
@@ -53,7 +55,8 @@ func _set_up() -> void:
 					b = s
 				_line(a, b)
 				break
-	for want in [Vector2(4.6, -4.4), Vector2(-4.6, 4.2), Vector2(5.4, 1.6), Vector2(-1.4, 5.3), Vector2(-2.2, -5.4), Vector2(-5.6, -1.6)]:
+	# (four baskets, out at the rim)
+	for want in [Vector2(4.9, -4.5), Vector2(-4.7, 4.4), Vector2(5.9, 1.7), Vector2(-2.3, -5.7)]:
 		for in_ in 8:
 			var p: Vector2 = mid + want * (1.0 - in_ * 0.05)
 			if _free_at(p, 0.35) and lines.all(func(L): return Geometry2D.get_closest_point_to_segment(p, L["a"], L["b"]).distance_to(p) > 0.7):
@@ -65,6 +68,11 @@ func _set_up() -> void:
 				mgr.stands.add_child(k)
 				baskets.append(k)
 				break
+	_pools = _Pools.new()
+	_pools.yard = self
+	if mgr.main != null and mgr.main.look != null and mgr.main.look.get("flat_layer") != null:
+		_pools.finds(mgr.main.look, mid)
+		mgr.main.look.flat_layer.add_child(_pools)
 
 
 func _line(a: Vector2, b: Vector2) -> void:
@@ -103,6 +111,9 @@ func gone() -> void:
 			k.queue_free()
 	lines = []
 	baskets = []
+	if _pools != null and is_instance_valid(_pools):
+		_pools.queue_free()
+	_pools = null
 
 
 func step(dt: float) -> void:
@@ -121,6 +132,8 @@ func step(dt: float) -> void:
 	for k in baskets:
 		if is_instance_valid(k):
 			k.step(dt)
+	if _pools != null and is_instance_valid(_pools):
+		_pools.step()
 
 
 ## The washing line across the far side of the yard, straight across the picture (their entrance hangs one sheet of it otherwise); null if this yard has none.
@@ -255,19 +268,16 @@ func breaks(p: Vector2, r: float) -> void:
 			b.bursts((b.world - p).normalized())
 
 
-## Who falls dead behind a line of washing pulls it down: it hangs before no dead. (`B`: the two ends of the body; `wide`: how far it is seen beyond them, dots.)
-func pulled_down(B: Array, wide: float) -> void:
-	for L in lines:
-		if not L["whole"]:
-			continue
-		var a := Iso.to_screen(L["a"].x, L["a"].y)
-		var b := Iso.to_screen(L["b"].x, L["b"].y)
-		for i in 7:
-			var f := Iso.to_screen(lerpf(B[0].x, B[1].x, i / 6.0), lerpf(B[0].y, B[1].y, i / 6.0))
-			var y := lerpf(a.y, b.y, clampf((f.x - a.x) / maxf(1.0, b.x - a.x), 0.0, 1.0))
-			if f.x > a.x - wide and f.x < b.x + wide and f.y < y + 6.0 and f.y > y - HIGH - 70.0:
-				_tear(L, Vector2(0.7071, 0.7071))
-				break
+## NO MORE THAN SO MANY LINES ARE LEFT HANGING: the nearest to `p` come down first, off along `u` (none said: outward, out of the yard). Whether any did.
+func leaves(n: int, p: Vector2, u: Vector2) -> bool:
+	var still: Array = lines.filter(func(L): return L["whole"])
+	still.sort_custom(func(A, B): return Geometry2D.get_closest_point_to_segment(p, A["a"], A["b"]).distance_to(p) < Geometry2D.get_closest_point_to_segment(p, B["a"], B["b"]).distance_to(p))
+	var went := false
+	while still.size() > n:
+		var L: Dictionary = still.pop_front()
+		_tear(L, u if u != Vector2.ZERO else ((L["a"] as Vector2).lerp(L["b"], 0.5) - mid).normalized())
+		went = true
+	return went
 
 
 func jolt() -> float:
@@ -438,6 +448,8 @@ class _Sheet extends Node2D:
 class _Post extends Node2D:
 	const TOP := 95.0
 	const STUMP := 26.0
+	## (what broke off it is cleared away, as the baskets' pieces are)
+	const LIES := 4.0
 	var world := Vector2.ZERO
 	var to := Vector2.ZERO
 	var broken := false
@@ -457,29 +469,29 @@ class _Post extends Node2D:
 	func step(dt: float, jolt_: float) -> void:
 		var was := up
 		up = jolt_ * absf(sin(jolt_ * 22.0 + world.x)) * 9.0 if not broken else 0.0
-		if broken and t < 1.0 or absf(was - up) > 0.2:
+		if broken and (t < 1.0 or t > LIES - 0.1 and t < LIES + 0.7) or absf(was - up) > 0.2:
 			queue_redraw()
 		if broken:
 			t += dt
 
-	func _pole(a: Vector2, b: Vector2) -> void:
+	func _pole(a: Vector2, b: Vector2, fade := 1.0) -> void:
 		var d := (b - a).normalized()
 		var n := Vector2(-d.y, d.x)
 		if n.x > 0.0:
 			n = -n
-		draw_line(a, b, WOOD[0], 5.0)
-		draw_line(a + n * 0.8, b + n * 0.8, WOOD[1], 3.0)
-		draw_line(a + n * 1.6, b + n * 1.6, WOOD[2], 1.0)
+		draw_line(a, b, Color(WOOD[0], fade), 5.0)
+		draw_line(a + n * 0.8, b + n * 0.8, Color(WOOD[1], fade), 3.0)
+		draw_line(a + n * 1.6, b + n * 1.6, Color(WOOD[2], fade), 1.0)
 
-	func _splinters(p: Vector2, d: Vector2) -> void:
+	func _splinters(p: Vector2, d: Vector2, fade := 1.0) -> void:
 		for q in [[-1.6, 7.0], [0.4, 11.0], [2.0, 5.0]]:
 			var a: Vector2 = p + Vector2(-d.y, d.x) * float(q[0])
-			draw_line(a, a + d * float(q[1]) + Vector2(float(q[0]) * 0.8, 0.0), WOOD[3], 2.0)
+			draw_line(a, a + d * float(q[1]) + Vector2(float(q[0]) * 0.8, 0.0), Color(WOOD[3], fade), 2.0)
 
 	func _draw() -> void:
 		var o := Vector2(0, -up)
 		if not broken:
-			draw_line(Vector2.ZERO, Vector2(TOP * 0.62, TOP * 0.3), Color(SHADE, 0.34), 3.0)
+			draw_line(Vector2.ZERO, Vector2(TOP * 0.62, TOP * 0.3), Color(SHADE, 0.17), 3.0)
 			_pole(o, o + Vector2(0, -TOP))
 			draw_rect(Rect2(-3, -TOP - 2 - up, 6, 3), WOOD[0])
 			draw_rect(Rect2(-5, -3, 10, 4), WOOD[0])
@@ -493,10 +505,13 @@ class _Post extends Node2D:
 					was = p
 			return
 		# (its foot stands, splintered; the rest goes over along his way, bounces, lies)
-		draw_line(Vector2.ZERO, Vector2(STUMP * 0.62, STUMP * 0.3), Color(SHADE, 0.34), 3.0)
+		draw_line(Vector2.ZERO, Vector2(STUMP * 0.62, STUMP * 0.3), Color(SHADE, 0.17), 3.0)
 		_pole(Vector2.ZERO, Vector2(1, -STUMP))
 		_splinters(Vector2(1, -STUMP), Vector2(0.12, -1).normalized())
 		draw_rect(Rect2(-5, -3, 10, 4), WOOD[0])
+		var fade := clampf(1.0 - (t - LIES) / 0.6, 0.0, 1.0)
+		if fade <= 0.0:
+			return
 		var k := clampf(t / 0.45, 0.0, 1.0)
 		var fall := k * k
 		var hop := 9.0 * sin(PI * clampf((t - 0.45) / 0.22, 0.0, 1.0))
@@ -504,9 +519,9 @@ class _Post extends Node2D:
 		var ang := lerpf(-PI / 2.0, _way.angle() + (0.24 if _way.x > 0.0 else -0.24), fall)
 		var end := foot + Vector2.from_angle(ang) * (TOP - STUMP)
 		if k >= 1.0:
-			draw_line(foot + Vector2(3, 3), end + Vector2(3, 3), Color(SHADE, 0.34), 4.0)
-		_pole(foot, end)
-		_splinters(foot, -(end - foot).normalized())
+			draw_line(foot + Vector2(3, 3), end + Vector2(3, 3), Color(SHADE, 0.17 * fade), 4.0)
+		_pole(foot, end, fade)
+		_splinters(foot, -(end - foot).normalized(), fade)
 
 
 # --- A BASKET OF LINEN -----------------------------------------------------------------------------------------------------------------------------------------------
@@ -581,11 +596,52 @@ class _Basket extends Node2D:
 		if whole:
 			var j := Vector2(sin(t * 70.0) * 2.0 * shaking, -absf(sin(t * 44.0)) * 5.0 * shaking - 13.0 * sin(PI * _hop))
 			draw_colored_polygon(PackedVector2Array([Vector2(-15, -2), Vector2(2, 7), Vector2(33, 13), Vector2(30, 4), Vector2(12, -6)]), SHADE)
-			_put("basket", j.round())
+			_put("basket%d" % (seed_ % 2), j.round(), 0.0, seed_ > 1)
 			return
 		var fade := clampf((4.2 - t) / 0.5, 0.0, 1.0)
 		for b in _bits:
 			var g: Vector2 = Iso.to_screen(b["p"].x, b["p"].y) - position
 			if float(b["z"]) < 40.0:
-				draw_circle(g + Vector2(2, 1), 4.0, Color(SHADE, 0.3 * fade))
+				draw_circle(g + Vector2(2, 1), 4.0, Color(SHADE, 0.2 * fade))
 			_put(b["pic"], (g - Vector2(0, float(b["z"]))).round(), snappedf(float(b["turn"]), 0.2), b["flip"], fade)
+
+
+# --- THE PUDDLES -------------------------------------------------------------------------------------------------------------------------------------------------------
+## They shiver at every beat of her wings and at every blow: small light lines run over the water, along the wind, and are gone. (Where water lies the place's own floor says.)
+class _Pools extends Node2D:
+	const LIGHT := Color8(176, 206, 232)
+	const DEEP := Color8(38, 62, 122)
+	var yard
+	var spots: Array = []
+
+	func finds(look, mid: Vector2) -> void:
+		if not look.has_method("at_floor"):
+			return
+		var o := Iso.to_screen(mid.x, mid.y).round()
+		var wet := func(p: Vector2) -> bool:
+			var w := Iso.to_world(p)
+			return look.at_floor(w).b > 0.5
+		for y in range(-112, 113, 4):
+			for x in range(-226, 227, 9):
+				var p := o + Vector2(x + 4 * ((y >> 2) & 1), y)
+				if wet.call(p) and wet.call(p + Vector2(6, 0)) and wet.call(p - Vector2(6, 0)):
+					spots.append([p, fposmod(spots.size() * 0.618034, 1.0)])
+
+	func step() -> void:
+		var k := maxf(yard.gust, 0.8 * yard.jolt())
+		if visible or k > 0.03:
+			visible = k > 0.03
+			queue_redraw()
+
+	func _draw() -> void:
+		var k := clampf(maxf(yard.gust, 0.8 * yard.jolt()), 0.0, 1.0)
+		var side := 1.0 if Iso.to_screen(yard.blow.x, yard.blow.y).x >= 0.0 else -1.0
+		for q in spots:
+			var s: float = q[1]
+			if s > 0.35 + 0.65 * k:
+				continue
+			var f := fposmod(yard.clock * (1.5 + s) + s * 7.0, 1.0)
+			var p: Vector2 = (q[0] as Vector2) + Vector2(roundf(5.0 * (f - 0.5) * side), roundf(sin(f * 9.0) * k))
+			var l := roundf(1.0 + 4.0 * k * sin(PI * f))
+			draw_line(p - Vector2(l, 0), p + Vector2(l, 0), Color(LIGHT, 0.85 * sin(PI * f) * minf(1.0, k * 2.0)), 1.0)
+			draw_line(p + Vector2(-l * 0.6 - 1.0, 1), p + Vector2(l * 0.6 + 1.0, 1), Color(DEEP, 0.5 * sin(PI * f) * minf(1.0, k * 2.0)), 1.0)

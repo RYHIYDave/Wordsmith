@@ -102,7 +102,7 @@ static func struck(m) -> void:
 		return
 	m.set_meta("rang", now)
 	var sfx = m.mgr.sfx
-	sfx.play("pair_shell" if m.kind == "scraper" and not sfx._takes_of("pair_shell").is_empty() else ("slam" if m.kind == "scraper" else "owl_ruffle"), -8.0 if m.kind == "scraper" else -11.0)
+	sfx.play("pair_shell" if m.kind == "scraper" else "pair_rustle", -8.0 if m.kind == "scraper" else -6.0)
 
 
 ## (what is said on the screen: `anew` with the switch on)

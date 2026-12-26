@@ -72,15 +72,13 @@ const ENTRANCE := {
 		{"t": COMES + CUT, "do": "own", "fn": "over", "n": 0},
 		{"t": COMES + CRUSH, "do": "own", "fn": "over", "n": 1},
 		{"t": COMES + 0.12, "do": "own", "fn": "sound", "name": "rears"},
+		{"t": BURSTS - 1.0, "do": "own", "fn": "sound", "name": "in_creaks"},
 		{"t": BURSTS, "do": "own", "fn": "bursts"},
 		{"t": 6.55, "do": "name", "secs": 2.0, "at": 0.8},
+		{"t": SHAKES, "do": "own", "fn": "sound", "name": "in_shakes"},
 		{"t": OFFERS + TOCK, "do": "own", "fn": "tock"},
 	],
 }
-
-## (the one of its sounds that is not theirs yet: the water that jumps in the tub. The game's own, dB, pitch; a file assets/sound/pair_in_jump_1.mp3 takes its place)
-const JUMP := ["colossus_bile_splash", -8.0, 1.25]
-
 
 static func scene_of(m):
 	return m.get_meta("pair_anew_scene") if m.has_meta("pair_anew_scene") and is_instance_valid(m.get_meta("pair_anew_scene")) else null
@@ -167,11 +165,6 @@ static func cam(c, V: Vector2) -> Dictionary:
 
 ## Theirs, by the names they have in the fight (assets/sound/pair_<name>_1.mp3).
 static func _snd(m, name: String, db := 0.0) -> void:
-	if name == "in_jump" and m.mgr.sfx._takes_of("pair_in_jump").is_empty():
-		m.mgr.sfx.play(JUMP[0], float(JUMP[1]) + db)
-		if m.mgr.sfx.last_player != null:
-			m.mgr.sfx.last_player.pitch_scale = JUMP[2]
-		return
 	m.mgr.sfx.play("pair_" + name, db)
 
 
@@ -215,7 +208,7 @@ static func claps(c, b) -> void:
 
 
 static func over(c, b) -> void:
-	_snd(c.m, "clack")
+	_snd(c.m, "in_over")
 	c.hero.kick(2.5 if int(b["n"]) == 0 else 4.5)
 	var sc = scene_of(c.m)
 	if sc != null:
@@ -234,10 +227,10 @@ static func bursts(c, _b) -> void:
 
 static func tock(c, _b) -> void:
 	var sc = scene_of(c.m)
-	_snd(c.m, "tap")
+	_snd(c.m, "in_tock")
 	c.hero.kick(2.0)
 	if sc != null:
-		Burst.sparks(c.m.mgr.stands, sc.at(BESIDE) + TOWARD * (21.0 / 39.19) + RIGHT * (80.0 / 39.19), 96.0, 7)
+		Burst.sparks(c.m.mgr.stands, sc.at(BESIDE) + TOWARD * (21.0 / 39.19) + RIGHT * (80.0 / 39.19), 96.0, 2)
 
 
 ## THE SCENE'S OWN THINGS, by its clock: what each of the two shows and where it is; the water on the stones; what is left of the tub.
@@ -271,8 +264,6 @@ class Scene extends Node:
 		var c = m.cine
 		if D.yard != null:
 			D.yard.step(dt)
-		if D.room != null:
-			D._step_scars(dt)
 		if c == null or c._out or c.t >= S.LONG - 0.001:
 			_give_back()
 			return

@@ -18,6 +18,8 @@ const At := preload("res://scripts/pair_at.gd")
 const Room := preload("res://scripts/room_signs.gd")
 const Yard := preload("res://scripts/act2/pair/yard.gd")
 const Burst := preload("res://scripts/act2/pair/burst.gd")
+const Dents := preload("res://scripts/act2/pair/dents.gd")
+const Baked := preload("res://scripts/baked_hero.gd")
 const EndLook := preload("res://scripts/end_look.gd")
 
 ## THE FIRST ROUND: every scene once, what is plain before what is great, his and hers by turns, and the two together while both still live; for one who keeps off, what comes to him.
@@ -69,6 +71,7 @@ var sa = null
 var ql = null
 var hero
 var room = null
+var dents = null
 var yard = null
 var mid := Vector2.ZERO
 var clock := 0.0
@@ -106,11 +109,9 @@ var _gone_by := 0.0
 var _n := 0
 var _hit_him := false
 var _waves: Array = []
-var _scars: Array = []
 var _spots := {}
 var _flits := {}
 var _him := {}            # (in his claw, dropped out of it, flung: {what, t, ...})
-var _finger: Sprite2D = null
 var _him_was := Vector2.INF
 var _him_goes := Vector2.ZERO
 var _off_k := 0.0
@@ -139,9 +140,11 @@ func done() -> void:
 	if yard != null:
 		yard.gone()
 	yard = null
-	if _finger != null and is_instance_valid(_finger):
-		_finger.queue_free()
-	_finger = null
+	if dents != null and is_instance_valid(dents):
+		dents.each = Callable()
+		dents.queue_free()
+	dents = null
+	_ovals.clear()
 
 
 static func up(m) -> bool:
@@ -183,7 +186,6 @@ func step(dt: float, h) -> void:
 	_watch_him(dt)
 	yard.step(dt)
 	_step_waves(dt)
-	_step_scars(dt)
 	_step_him(dt)
 	if not hero.alive:
 		_let_him_go()
@@ -203,12 +205,18 @@ func sets_up() -> void:
 		yard = Yard.of(mgr, mid)
 	if room == null and mgr.perils != null:
 		room = Room.of(mgr.perils, "setts")
+		# (what hops out of its joints, in its own tones)
+		room.grit = [Color8(90, 86, 118), Color8(132, 122, 138), Color8(174, 160, 160)] as Array[Color]
 		_over_the_shades.call_deferred()
+	if dents == null and room != null:
+		dents = Dents.under(room)
+		# (as long as either of them is there, dead or not)
+		dents.each = _step_ovals
 
 
 ## (their entrance: the paving hops a little round `p`)
 func scar_at(p: Vector2, r: float, secs: float) -> void:
-	_scar("clap", disc(p, r), secs, 1.0, 4.0, 7.0, 0.03)
+	_dent("tap", disc(p, r), 2.5, secs)
 
 
 func _run(dt: float) -> void:
@@ -486,6 +494,9 @@ func _see() -> void:
 		all = all.merge(must)
 	var glass: Vector2 = hero.get_viewport_rect().size - Vector2(40, 72)
 	var zoom := clampf(minf(glass.x / all.size.x, glass.y / all.size.y), 0.86, 1.0)
+	if at == "claw" and ph in ["lift", "shown", "late", "runs", "runs_late", "tug"]:
+		# (HE HAS YOU: all of the picture is the claw, the hero in it, and her beak)
+		zoom = clampf(minf(glass.x / must.size.x, glass.y / must.size.y), 1.0, NEAR_BY)
 	var see := glass / zoom
 	# (where the picture would be by itself; the two together: in the middle of it)
 	var c: Vector2 = hero.position + Vector2(0, -24)
@@ -512,6 +523,9 @@ func _turn(m, want: Vector2, dt: float, rate := 9.0) -> void:
 	var a: float = m.face.angle_to(want)
 	m.face = m.face.rotated(clampf(a, -rate * dt, rate * dt)).normalized()
 
+
+## So much closer while he has the hero in his claw.
+const NEAR_BY := 1.15
 
 ## NOBODY WALKS THROUGH THEM: the hero who stands in his long body, or between her legs, is moved aside, no faster than he runs himself (his roll carries him over); behind him, as we see it, a
 ## little farther off, where he is still to be seen.
@@ -853,7 +867,37 @@ func _air_shades() -> void:
 		return
 	if up(ql) and not ql.h2.gone and ql.h2.high > 3.0 and at != "drop" and not ph in ["fall"]:
 		var low := 1.0 - clampf(ql.h2.high / SKY, 0.0, 1.0)
-		room.shade("sky", crane_shade(ql.world, ql.face, SHADE_S * (0.86 + 0.14 * low), 0.94 + 0.06 * sin(clock * 9.0)), 0.55)
+		room.shade("sky", crane_shade(ql.world, ql.face, SHADE_S * (0.86 + 0.14 * low), 0.94 + 0.06 * sin(clock * 9.0)), 0.26)
+
+
+## A SOFT OVAL UNDER EACH, as long and as broad as its body (the game's round one, shadows.gd, is as small as a man's): paler the higher it is; and under the dead.
+## [half as long, half as broad: tiles; how far before its middle], alive and dead.
+const OVAL := {"scraper": [2.0, 0.85, 0.0], "quill": [0.85, 0.6, 0.1], "scraper dead": [2.1, 0.95, 0.0], "quill dead": [1.7, 0.8, 0.1]}
+var _ovals := {}
+
+func _step_ovals() -> void:
+	if dents == null:
+		return
+	for k in _ovals:
+		_ovals[k].visible = false
+	for m in [sa, ql]:
+		if m == null or not is_instance_valid(m) or m.h2 == null:
+			continue
+		if not _ovals.has(m.kind):
+			var n := Sprite2D.new()
+			n.texture = preload("res://scripts/heroes/mage_look.gd").blot()
+			dents.add_child(n)
+			dents.move_child(n, 0)
+			_ovals[m.kind] = n
+		var s: Sprite2D = _ovals[m.kind]
+		var z: float = m.h2.high
+		var L: Array = OVAL[m.kind + (" dead" if m.dead else "")]
+		s.visible = not m.h2.gone and not m.h2.no_round and z < 130.0 and m.visible
+		var small := 1.0 - 0.35 * clampf(z / 130.0, 0.0, 1.0)
+		var u: Vector2 = m.face * float(L[0]) * small / 32.0
+		var l: Vector2 = left(m.face) * float(L[1]) * small / 32.0
+		s.transform = Transform2D(Iso.to_screen(u.x, u.y), Iso.to_screen(l.x, l.y), Iso.to_screen(m.world.x + m.face.x * float(L[2]), m.world.y + m.face.y * float(L[2])))
+		s.modulate = Color(1, 1, 1, 0.46 * (1.0 - clampf(z / 130.0, 0.0, 1.0)) * m.modulate.a)
 
 
 const SHADE_S := 0.96
@@ -876,21 +920,13 @@ func _sign(id: String, shape: Dictionary, k: float, secs: float, hard := 1.0, se
 	if room == null:
 		return
 	var g := clampf(k / 0.6, 0.0, 1.0)
-	room.stones(id, shape, 0.25 + 0.75 * g, {"sink": 1.0, "hop": (3.0 + 9.0 * k) * hard, "tilt": (3.0 + 5.0 * k) * hard, "open": (0.008 + 0.026 * k) * hard, "beat": 17.0, "wave": 0.0, "warm": 0.0, "splits": 0.0, "dust": (30.0 + 110.0 * k) * hard})
+	room.stones(id, shape, 0.25 + 0.75 * g, {"sink": 1.0, "hop": (3.0 + 8.0 * k) * hard, "tilt": (2.5 + 2.5 * k) * hard, "open": (0.006 + 0.012 * k) * hard, "beat": 17.0, "wave": 0.0, "warm": 0.0, "splits": 0.0, "dust": (20.0 + 50.0 * k) * hard})
 
 
-## The paving broken there, for so long: how deep, how high its pieces stand.
-## (its stones are small, a quarter of a tile deep: joints opened wider than so, or stones split across, and nothing is left of them but a black hole)
-func _scar(id: String, shape: Dictionary, secs: float, sink := 5.0, high := 9.0, tilt := 12.0, open_ := 0.035) -> void:
-	_scars.append({"id": "%s_%d" % [id, _scars.size() + int(clock * 10.0)], "shape": shape, "t": 0.0, "for": secs, "how": {"sink": sink, "hop": high, "tilt": tilt, "open": open_, "beat": 0.0, "wave": 0.0, "splits": 0.0, "warm": 0.0, "dust": 0.0}})
-
-
-func _step_scars(dt: float) -> void:
-	for s in _scars:
-		s["t"] = float(s["t"]) + dt
-		if room != null:
-			room.stones(s["id"], s["shape"], 1.0, s["how"])
-	_scars = _scars.filter(func(s): return float(s["t"]) < float(s["for"]))
+## The paving pressed down there, so many dots deep; it lies quiet after a second, and closes after `stays` (dents.gd).
+func _dent(plan: String, shape: Dictionary, deep: float, stays: float) -> void:
+	if dents != null and is_instance_valid(dents):
+		dents.dent(plan, shape, deep, stays)
 
 
 func inside(shape: Dictionary, p: Vector2) -> bool:
@@ -936,11 +972,12 @@ func _step_waves(dt: float) -> void:
 		var half: float = wide_at.call(g)
 		var front := box(w["o"], w["u"], maxf(0.0, was - 0.5), minf(float(w["far"]), g + 0.25), wide_at.call(was - 0.5), wide_at.call(g + 0.25))
 		if room != null:
-			room.stones(w["id"], box(w["o"], w["u"], maxf(0.0, g - 1.9), g, wide_at.call(g - 1.9), half), 1.0, {"sink": -5.0, "hop": 17.0, "tilt": 11.0, "open": 0.034, "beat": 0.0, "wave": 0.0, "splits": 0.0, "warm": 0.0, "dust": 160.0})
+			room.stones(w["id"], box(w["o"], w["u"], maxf(0.0, g - 1.5), g, wide_at.call(g - 1.5), half), 1.0, {"sink": -6.0, "hop": 9.0, "tilt": 5.0, "open": 0.016, "beat": 0.0, "wave": 0.0, "splits": 0.0, "warm": 0.0, "dust": 40.0})
 		var tip: Vector2 = (w["o"] as Vector2) + (w["u"] as Vector2) * g
 		if int(g / 0.8) != int(was / 0.8):
-			Burst.stones(mgr.stands, tip, 5, 2.4, 190.0, 0.9, w["u"])
-			Burst.dust(mgr.stands, tip, 1.0, 7, w["u"], 1.2)
+			Burst.dust(mgr.stands, tip, 1.0, 6, w["u"], 1.2)
+			if int(g / 0.8) % 2 == 1:
+				Burst.slabs(mgr.stands, tip, 1, 1.4, 0.75, w["u"])
 		if yard != null:
 			yard.through((w["o"] as Vector2) + (w["u"] as Vector2) * was, tip, w["u"], half)
 		if not w["hit"] and _strikes(sa, "waves", front, "waves", 0.7, (w["o"] as Vector2)):
@@ -1016,8 +1053,10 @@ func _s_snap(dt: float) -> void:
 				_n = 1
 				var tip: Vector2 = m.world + _u * 4.6 + left(_u) * 0.2
 				_sound("snap")
-				Burst.sparks(mgr.stands, tip, 22.0, 13)
-				Burst.dust(mgr.stands, m.world + _u * 2.2, 1.3, 10, _u, 0.9)
+				# (chips off the paving under it, a spark or two)
+				Burst.sparks(mgr.stands, tip, 22.0, 2)
+				Burst.stones(mgr.stands, tip, 5, 1.3, 150.0, 0.55)
+				Burst.dust(mgr.stands, m.world + _u * 2.2, 1.3, 8, _u, 0.9)
 				hero.kick(4.0)
 				if _strikes(m, "snap", shape, "snap", 1.0):
 					_hold(0.05)
@@ -1066,9 +1105,9 @@ func _smash_lands(m, u: Vector2, big: bool) -> void:
 	hero.kick(9.0)
 	_hold(0.06)
 	var c: Vector2 = _o + u * 3.3
-	_scar("smash", box(_o, u, 1.9, 4.9, 1.45), 1.5 if big else 0.6, 3.5, 13.0, 10.0, 0.036)
-	Burst.stones(mgr.stands, c, 14, 3.0, 290.0, 1.25)
-	Burst.dust(mgr.stands, c, 2.6, 20)
+	_dent("claws", box(_o, u, 1.9, 4.9, 1.45), 6.5, 1.9 if big else 1.2)
+	Burst.slabs(mgr.stands, c, 5, 3.4, 1.05, Vector2.ZERO, 1.3)
+	Burst.dust(mgr.stands, c, 2.6, 16)
 	yard.jumps(c, 1.7)
 	_uses("smash")
 	_uses("waves")
@@ -1116,7 +1155,7 @@ func _s_smash(dt: float) -> void:
 					_sound("tugs")
 					Burst.dust(mgr.stands, m.world + _u * 3.0, 0.8, 7)
 			if A1.crossed(pt - dt, pt, float(SMASH["out"])):
-				Burst.stones(mgr.stands, m.world + _u * 3.0, 6, 1.6, 170.0, 0.8)
+				Burst.stones(mgr.stands, m.world + _u * 3.0, 4, 1.4, 150.0, 0.7)
 				_ph_keep("out")
 		"out":
 			m.h2.at_(m, "smash", pt)
@@ -1285,8 +1324,8 @@ func _shoots(dt: float, times: int) -> void:
 				_ph("fly")
 				_uses("shot")
 				_sound("shot")
-				Burst.stones(mgr.stands, m.world + _u * 1.2, 9, 2.6, 200.0, 0.9, -_u)
-				Burst.dust(mgr.stands, m.world, 2.2, 16, -_u, 0.7)
+				Burst.slabs(mgr.stands, m.world - _u * 0.6, 3, 2.2, 0.8, -_u)
+				Burst.dust(mgr.stands, m.world, 2.2, 14, -_u, 0.7)
 				hero.kick(4.0)
 		"fly":
 			m.h2.round_of(m, "fly", pt)
@@ -1297,8 +1336,9 @@ func _shoots(dt: float, times: int) -> void:
 			var broke: String = yard.through(was + _u * (TAIL - 0.4), m.world + _u * TAIL, _u, S["half"])
 			if broke != "":
 				_sound(broke)
-			_scar("rut", box(m.world, _u, -1.6, 0.4, 0.75), 0.25, 2.0, 6.0, 9.0, 0.03)
-			Burst.dust(mgr.stands, m.world - _u * 0.4, 1.1, 5, -_u, 1.1)
+			if room != null:
+				room.stones("rut", box(m.world, _u, -1.6, 0.4, 0.75), 1.0, {"sink": 1.5, "hop": 5.0, "tilt": 4.0, "open": 0.016, "beat": 0.0, "wave": 0.0, "splits": 0.0, "warm": 0.0, "dust": 0.0})
+			Burst.dust(mgr.stands, m.world - _u * 0.4, 1.1, 4, -_u, 1.1)
 			if not _hit_him and _strikes(m, "shot", box(_o, _u, maxf(0.6, _gone_by - on - 1.4), minf(_far, _gone_by + TAIL + 0.3), S["half"]), "shot", 1.5, m.world - _u * 0.4 + left(_u) * signf(0.01 - (hero.world - m.world).dot(left(_u))) * 0.8):
 				_hit_him = true
 				_hold(0.07)
@@ -1309,9 +1349,11 @@ func _shoots(dt: float, times: int) -> void:
 				hero.kick(10.0)
 				_hold(0.08)
 				var c: Vector2 = m.world + _u * (TAIL - 0.3)
-				Burst.stones(mgr.stands, c, 12, 2.8, 280.0, 1.2, -_u * 0.5)
-				Burst.dust(mgr.stands, c, 2.2, 18)
-				_scar("crash", disc(c, 0.9), 1.6, 2.5, 12.0, 10.0, 0.036)
+				_shots += 1
+				_washing_goes(c, _u)
+				Burst.slabs(mgr.stands, c, 5, 3.2, 1.0, -_u, 1.0)
+				Burst.dust(mgr.stands, c, 2.2, 14)
+				_dent("body", disc(c, 1.25), 5.5, 1.8)
 		"crash":
 			m.h2.at_(m, "crash", pt)
 			if _n < times and pt > 0.2:
@@ -1400,10 +1442,13 @@ func _s_stabs(dt: float) -> void:
 					_n += 1
 					var p: Vector2 = m.world + _u * STAB_AT
 					_sound("tapbig" if big else "tap")
-					Burst.stones(mgr.stands, p, 9 if big else 4, 1.9 if big else 1.2, 210.0 if big else 130.0, 1.0 if big else 0.7)
-					Burst.dust(mgr.stands, p, 1.4 if big else 0.8, 12 if big else 7)
+					if big:
+						Burst.slabs(mgr.stands, p, 4, 1.7, 0.85)
+					else:
+						Burst.stones(mgr.stands, p, 3, 1.1, 130.0, 0.6)
+					Burst.dust(mgr.stands, p, 1.4 if big else 0.8, 10 if big else 6)
 					hero.kick(5.0 if big else 2.0)
-					_scar("stab", disc(p, 1.15 if big else 0.6), 2.2 if big else 0.5, 2.5, 9.0 if big else 4.0, 10.0, 0.034)
+					_dent("beak" if big else "tap", disc(p, 0.8 if big else 0.55), 5.0 if big else 3.0, 2.2 if big else 0.8)
 					_strikes(m, "STAB" if big else "stab", shape, "STAB" if big else "stab", 0.9 if big else 0.35)
 					if big:
 						told.append("%.1f her beak is stuck" % clock)
@@ -1419,7 +1464,7 @@ func _s_stabs(dt: float) -> void:
 			if pt >= float(S["stuck"]):
 				_ph("pop")
 				_sound("pop")
-				Burst.stones(mgr.stands, m.world + _u * STAB_AT, 6, 1.4, 200.0, 0.8)
+				Burst.stones(mgr.stands, m.world + _u * STAB_AT, 4, 1.3, 170.0, 0.7)
 		"pop":
 			m.h2.at_(m, "pop", pt)
 			if pt < 0.2:
@@ -1590,10 +1635,10 @@ func _dives(dt: float, times: int) -> void:
 				_sound("dive")
 				hero.kick(8.0)
 				_hold(0.07)
-				Burst.stones(mgr.stands, _o, 16, 3.4, 270.0, 1.1)
-				Burst.dust(mgr.stands, _o, 3.0, 24)
+				Burst.slabs(mgr.stands, _o, 6, 3.0, 0.95, Vector2.ZERO, 0.7)
+				Burst.dust(mgr.stands, _o, 3.0, 20)
 				Burst.feathers(mgr.stands, _o, 60.0, 5)
-				_scar("star", disc(_o, S["r"] - 0.1), 1.1, 2.5, 11.0, 10.0, 0.036)
+				_dent("beak", disc(_o, 1.25), 7.0, 1.8)
 				yard.breaks(_o, S["r"] - 0.3)
 				yard.wind((yard.blow if yard.blow != Vector2.ZERO else Vector2(0.7, -0.7)), 0.35)
 				_strikes(m, "dive", disc(_o, S["r"]), "dive", 1.5, _o - _u * 0.2)
@@ -1723,10 +1768,11 @@ func _s_wind(dt: float) -> void:
 				_n += 1
 				_sound("gust")
 				yard.wind(_u, 1.0)
-				Burst.dust(mgr.stands, m.world + _u * 1.4, 4.6, 20, _u, 0.5)
-				Burst.dust(mgr.stands, m.world + _u * 4.0, 3.6, 12, _u, 0.4)
-				Burst.feathers(mgr.stands, m.world, 70.0, 2)
-				Burst.blown(mgr.stands, m.world, _u, 15)
+				if _n == 2:
+					_winds += 1
+					_washing_goes(m.world + _u * 5.0, _u)
+				Burst.front(mgr.stands, m.world, _u)
+				Burst.blown(mgr.stands, m.world, _u, 8)
 				_gust = 0.4
 			_gust -= dt
 			var o: Vector2 = m.world
@@ -1764,6 +1810,16 @@ func _s_wind(dt: float) -> void:
 
 
 var _gust := 0.0
+
+## THE WASHING COMES DOWN as they fight, and by the end of the first act none of it hangs: his first two shots take a line each (what he flies through, or the nearest to where he strikes: its poles
+## snap), her first wind the last; and what is left as one of the two falls comes down then. After that nothing stands inside the ring that hides anybody.
+var _shots := 0
+var _winds := 0
+
+func _washing_goes(p: Vector2, u: Vector2) -> void:
+	if yard.leaves(0 if alone else maxi(0, 3 - mini(2, _shots) - mini(1, _winds)), p, u):
+		_sound("wash")
+
 
 ## Downwind of the hero, low, his claw open; and with every beat of hers he comes a little nearer behind him: whoever looks sees him come.
 func _lurks(dt: float) -> void:
@@ -2013,16 +2069,15 @@ func _breaks_out() -> bool:
 			hero.roll.want = {}
 	if not _him.has("asked") or float(_him["t"]) < HELD:
 		return false
-	var way: Vector2 = left(_u)
-	if (_him["asked"] as Vector2).dot(way) < 0.0 or _him["asked"] == Vector2.ZERO and randf() < 0.5:
-		way = -way
+	var way := _near_side((_him["asked"] as Vector2))
 	var to: Vector2 = sa.world + _u * 1.4 + way * 2.7
-	for q in [2.7, -2.7, 2.1, -2.1]:
+	for q in [2.7, 2.1, -2.7, -2.1]:
 		to = sa.world + _u * 1.4 + way * float(q)
 		if hero._clear(to.x, to.y):
 			break
 	told.append("%.1f he swipes, and drops out of the claw" % clock)
 	_him = {"what": "dropped", "t": 0.0, "from": hero.world, "to": to, "z": hero.fling_lift, "for": 0.3}
+	hero.fling_pic = []
 	hero._invuln = maxf(hero._invuln, 0.7)
 	_sound("slips")
 	# (she is on her way, or comes now: she cannot stop)
@@ -2032,6 +2087,14 @@ func _breaks_out() -> bool:
 	else:
 		ph = "runs_late"
 	return true
+
+
+## He comes out of it on the side toward us, wherever he wanted to go: behind the long body he would seem to stand on its back. (Both sides as near: where he asked to go.)
+func _near_side(asked: Vector2) -> Vector2:
+	var way := left(_u)
+	if absf(way.x + way.y) > 0.25:
+		return way if way.x + way.y > 0.0 else -way
+	return way if asked.dot(way) > 0.0 or asked == Vector2.ZERO and randf() < 0.5 else -way
 
 
 ## Which way he turns with the hero in his claw: to where she has room for her run, she herself rather on that side; best straight across the picture, that neither of them stands before the other.
@@ -2067,7 +2130,7 @@ func _beak_in_claw() -> void:
 	_sound("stuck_fast")
 	hero.kick(6.0)
 	_hold(0.08)
-	Burst.sparks(mgr.stands, sa.world + _u * _grip().x + left(_u) * _grip().y, _grip().z, 12)
+	Burst.sparks(mgr.stands, sa.world + _u * _grip().x + left(_u) * _grip().y, _grip().z, 2)
 	Burst.feathers(mgr.stands, ql.world, 90.0, 6)
 	_ph("tug")
 
@@ -2081,11 +2144,12 @@ func _aimed_true() -> void:
 	_sound("stuck_fast")
 	hero.kick(9.0)
 	_hold(0.09)
-	var way := left(_u)
-	if clear_run(sa.world + _u * 1.5, way, 6.0) < clear_run(sa.world + _u * 1.5, -way, 6.0):
+	var way := _near_side(Vector2.ZERO)
+	if clear_run(sa.world + _u * 1.5, way, 6.0) < 2.2:
 		way = -way
 	var from: Vector2 = sa.world + _u * 1.2
 	_him = {"what": "flung", "t": 0.0, "from": hero.world, "to": from + way * maxf(1.4, clear_run(from, way, 5.6) - 0.2), "z": hero.fling_lift, "for": 0.55}
+	hero.fling_pic = []
 	_flits.erase("quill")
 	_spots.erase("quill")
 	_ph("hurl")
@@ -2116,17 +2180,14 @@ func _step_him(dt: float) -> void:
 			if not _him.has("from"):
 				_him["from"] = hero.world
 			var k := _sm(float(_him["t"]) / 0.12)
-			hero.world = (_him["from"] as Vector2).lerp(in_, k)
-			hero.fling_lift = maxf(0.0, g.z - 30.0) * k
-			hero.face = -sa.face
-			if sa.face.x + sa.face.y < -0.3:
-				# (seen from behind: the claw is before him)
-				sa.h2.later = maxf(0.0, (hero.world.x + hero.world.y) - (sa.world.x + sa.world.y) + 0.08)
-				_hide_finger()
-				return
-			# (he is seen before it, but for the finger that is before him)
+			# (he hangs on OUR side of it, all of him to be seen, swinging a little, and kicks)
+			var swing: float = 0.07 * sin(float(_him["t"]) * 8.0) * k
+			hero.world = (_him["from"] as Vector2).lerp(in_, k) + Vector2(swing, -swing)
+			hero.fling_lift = maxf(0.0, g.z - 36.0) * k
+			var to_her: Vector2 = (ql.world - sa.world).normalized() if up(ql) else sa.face
+			hero.face = (to_her * 0.8 + Vector2(0.7071, 0.7071)).normalized()
+			hero.fling_pic = [Baked.WALK, fposmod(float(_him["t"]) * 2.1, 1.0)]
 			sa.h2.later = minf(0.0, (hero.world.x + hero.world.y) - (sa.world.x + sa.world.y) - 0.08)
-			_show_finger(L)
 			return
 		"dropped", "flung":
 			var u := clampf(float(_him["t"]) / float(_him["for"]), 0.0, 1.0)
@@ -2138,40 +2199,15 @@ func _step_him(dt: float) -> void:
 				if _him["what"] == "flung":
 					hero.kick(4.0)
 				_let_him_go()
-	_hide_finger()
 
 
 func _let_him_go() -> void:
-	_hide_finger()
 	if _him.is_empty():
 		return
 	_him = {}
 	hero.held = 0.0
 	hero.fling_lift = 0.0
-
-
-func _hide_finger() -> void:
-	if _finger != null and is_instance_valid(_finger):
-		_finger.visible = false
-
-
-func _show_finger(l: String) -> void:
-	if not sa.art.has("f_" + l):
-		_hide_finger()
-		return
-	if _finger == null or not is_instance_valid(_finger):
-		_finger = Sprite2D.new()
-		_finger.centered = false
-		_finger.material = Pair.ink("lobster").duplicate()
-		mgr.stands.add_child(_finger)
-	var f: Dictionary = sa.art.frame(sa.face.x, sa.face.y, "f_" + l, int(sa.h2.pic[1]))
-	var here := Iso.to_screen(sa.world.x, sa.world.y)
-	var y := Iso.to_screen(hero.world.x, hero.world.y).y + 1.5
-	_finger.visible = true
-	_finger.texture = f["tex"]
-	_finger.scale = Vector2.ONE * float(f["scale"])
-	_finger.position = Vector2(here.x, y)
-	_finger.offset = (f["offset"] as Vector2) + Vector2(0, (here.y - y) / float(f["scale"]))
+	hero.fling_pic = []
 
 
 # --- 8. SHE DROPS HIM ON YOU ---
@@ -2273,9 +2309,9 @@ func _s_drop(dt: float) -> void:
 				hero.kick(14.0)
 				hero.shake()
 				_hold(0.1)
-				Burst.stones(mgr.stands, _o, 22, 3.6, 360.0, 1.4)
-				Burst.dust(mgr.stands, _o, 3.6, 30)
-				_scar("crater", disc(_o, S["r"]), float(S["crater"]) - 0.3, 4.5, 15.0, 10.0, 0.038)
+				Burst.slabs(mgr.stands, _o, 6, 4.4, 1.2, Vector2.ZERO, 1.9)
+				Burst.dust(mgr.stands, _o, 3.6, 24)
+				_dent("body", disc(_o, 2.2), 8.0, float(S["crater"]) - 0.2)
 				yard.jumps(_o, S["r"] - 0.4)
 				if _strikes(sa, "drop", disc(_o, DROP["r"]), "drop", 0.0, _o):
 					_thrown_out(_o, S["r"] + 0.9)
@@ -2365,9 +2401,9 @@ func fell(m) -> void:
 	mgr.after(0.3, func():
 		if yard != null:
 			yard.breaks(where, 1.9 if m == sa else 1.3)
-			yard.pulled_down(body(where, _lay) if m == sa else [where, where], 60.0 if m == sa else 40.0))
+			_washing_goes(where, Vector2.ZERO))
 	_cry("lobster_falls" if m == sa else "crane_falls")
-	_Under.of(m, _lies, _lay)
+	_Under.of(m)
 	if up(o):
 		EndLook.on(m, hero, 1.25, LOOK, 40.0, 0.4)
 	else:
@@ -2399,49 +2435,40 @@ func _dulls() -> void:
 
 static func _dull(m, k: float) -> void:
 	if is_instance_valid(m):
-		var c := Color.WHITE.lerp(Color(0.58, 0.55, 0.70) if m.kind == "quill" else Color(0.66, 0.62, 0.76), k)
+		var c := Color.WHITE.lerp(Color(0.80, 0.81, 0.86) if m.kind == "quill" else Color(0.74, 0.72, 0.80), k)
 		m.modulate = Color(c.r, c.g, c.b, m.modulate.a)
 
 
-## It lies ON the stones: its own dark under it, a little to where every shadow of this yard falls, for as long as the body is there.
-class _Under extends Node2D:
-	const Me := preload("res://scripts/act2/pair/duet.gd")
+## It lies ON the stones: its own outline dark under it, a little to where every shadow of this yard falls, as long as the body is there.
+class _Under extends Sprite2D:
 	var m = null
-	var parts: Array = []
+	var look = null
 	var t := 0.0
 
-	static func of(m_, p: Vector2, u: Vector2) -> void:
+	static func of(m_) -> void:
+		var look_ = m_.mgr.main.look if m_.mgr != null and m_.mgr.main != null else null
+		if look_ == null or not look_.has_method("_cast_mat") or look_._cast == null:
+			return
 		var n := _Under.new()
 		n.m = m_
-		# (she on her right side, that wing spread over the ground, the other up; he on his back, the claws thrown wide)
-		var all: Array = Me.crane_shade(p, u, 0.94, 0.8) if m_.kind == "quill" else Me.lobster_shade(p, u, 0.94)
-		var at_ := Iso.to_screen(p.x, p.y) - Vector2(0, 60)
-		for q in ([all[0], all[2], all[3]] if m_.kind == "quill" else all.slice(0, 3)):
-			var one := PackedVector2Array()
-			for v in q:
-				one.append(Iso.to_screen(v.x, v.y) - at_ + Vector2(7, 5))
-			var rest: Array = []
-			for r in n.parts:
-				var both := Geometry2D.merge_polygons(r, one)
-				if both.size() == 1:
-					one = both[0]
-				else:
-					rest.append(r)
-			n.parts = rest + [one]
-		n.position = at_
-		n.modulate.a = 0.0
-		m_.mgr.stands.add_child(n)
+		n.look = look_
+		look_._cast.add_child(n)
 
 	func _process(dt: float) -> void:
 		t += dt
-		if m == null or not is_instance_valid(m):
+		if m == null or not is_instance_valid(m) or m._sprite == null or m._sprite.texture == null:
 			queue_free()
 			return
-		modulate.a = clampf((t - 0.9) / 0.6, 0.0, 1.0) * m.modulate.a
-
-	func _draw() -> void:
-		for q in parts:
-			draw_colored_polygon(q, Color(0.10, 0.07, 0.24, 0.52))
+		var s: Sprite2D = m._sprite
+		material = look._cast_mat(s, false)
+		texture = s.texture
+		region_enabled = s.region_enabled
+		region_rect = s.region_rect
+		offset = s.offset
+		centered = s.centered
+		flip_h = s.flip_h
+		self_modulate = Color(0.5, 0.62 * clampf((t - 0.7) / 0.6, 0.0, 1.0) * m.modulate.a, 1)
+		transform = Transform2D(0.0, Vector2(7, 4)) * (look._cast.global_transform.affine_inverse() * s.global_transform)
 
 
 ## The one that is left: it draws back a step from where the other lies and looks; then up, and it says so.
@@ -2584,3 +2611,5 @@ func _over_the_shades() -> void:
 		room.get_parent().remove_child(room)
 		place.add_child(room)
 	place.move_child(room, on.get_index() - (1 if room.get_index() < on.get_index() else 0))
+	if dents != null and is_instance_valid(dents):
+		dents.keeps_under()
