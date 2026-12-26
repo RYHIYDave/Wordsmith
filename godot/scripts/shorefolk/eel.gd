@@ -115,7 +115,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 
 
 func start(m, _a: Dictionary, _hero) -> void:
-	voice(m, "step_gravel", 0.5)
+	# (of three that come at once one is heard)
+	voice(m, "moor_eel_sink", 1.0, 0.4)
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:

@@ -87,7 +87,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		"sits":
 			if t > 0.15 + 0.5 * m.own_seed:
 				_how("up")
-				voice(m, "cq_birdup", 0.4, 0.7)
+				voice(m, "moor_gull_up", 1.0, 0.5)
 			return true
 		"up":
 			a1["lift"] = lerpf(float(a1["from"]), HIGH, smooth(clampf((t - 0.15) / TAKES, 0.0, 1.0)))
@@ -121,7 +121,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				went(m, m.face * 1.7 * m.slow() * dt, 0.2)
 			if t > float(a1["down"]):
 				_how("up")
-				voice(m, "cq_birdup", 0.35, 0.7)
+				voice(m, "moor_gull_up", 1.0, 0.5)
 			return true
 	_round(m, dt, dist, hero)
 	a1["next"] = float(a1["next"]) - dt

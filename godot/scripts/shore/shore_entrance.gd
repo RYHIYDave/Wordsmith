@@ -8,6 +8,7 @@ const Base := preload("res://scripts/boss_cines/chained.gd")
 const Iso := preload("res://scripts/iso.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Times := preload("res://scripts/chained_entrance_times.gd")
+const Collar := preload("res://scripts/shore/shore_collar_marks.gd")
 const Anew := preload("res://scripts/chained_anew.gd")
 const Shore := preload("res://scripts/shore/ship_shore.gd")
 ## (where he hangs, and where the hero stands as it begins)
@@ -224,6 +225,18 @@ class Wreck extends Node:
 			_keep()
 			set_process(false)
 
+	## His collar's ring, the top of his left shoulder and outside his left hip in the picture he is in now: [where on the floor, picture pixels up] each.
+	func _on_him() -> Array:
+		var l: String = m._list if Collar.AT.has(m._list) else "scene"
+		var q: Array = Collar.AT[l]["at"]
+		var n := q.size() / 9
+		var i := floori(m._anim_t * float(Collar.AT[l]["fps"]) + 1e-3)
+		i = (posmod(i, n) if l == "idle" else clampi(i, 0, n - 1)) * 9
+		var out: Array = []
+		for k in 3:
+			out.append([m.world + Vector2(float(q[i + k * 3]), -float(q[i + k * 3 + 1])), float(q[i + k * 3 + 2]) * 2.0])
+		return out
+
 	## His great chain as it lies: from the ring at the anchor's head down its shank and over the sand in two slack bends, to him under the hull.
 	func _lies(t: float) -> void:
 		var fx = m.h2.fx if m.h2 != null and is_instance_valid(m.h2.fx) else null
@@ -234,13 +247,18 @@ class Wreck extends Node:
 		var from := Vector2(ring.x, ring.y)
 		var pts: Array = [[from, ring.z], [from + Vector2(0.05, 0.35), ring.z * 0.45], [from + Vector2(0.1, 0.75), 5.0]]
 		var a := from + Vector2(0.1, 0.75)
-		var b := HANGS + Vector2(1.0, 0.5)
+		# (to the sand beside his left hip, wherever he leans)
+		var on := _on_him()
+		var b: Vector2 = on[2][0] + Vector2(0.2, -0.55)
 		for q in range(1, 25):
 			var u := q / 24.0
 			pts.append([a.lerp(b, u) + Vector2(0.35, 1.0).normalized() * (1.9 * sin(u * PI) + 0.42 * sin(u * 11.0)) * (1.0 - 0.4 * u), 5.0])
-		# (and up to his collar)
-		pts.append([HANGS + Vector2(0.75, 0.3), 40.0])
-		pts.append([HANGS + Vector2(0.5, 0.12), 92.0])
+		# (up beside his hip, over his shoulder, to the ring of his collar)
+		pts.append([on[2][0], on[2][1]])
+		pts.append([(on[2][0] as Vector2).lerp(on[1][0], 0.6) + Vector2(0.03, -0.05), lerpf(on[2][1], on[1][1], 0.6)])
+		pts.append(on[1])
+		# (what is left of it, behind his neck, is hidden by the cage on his head)
+		pts.append([(on[1][0] as Vector2).lerp(on[0][0], 0.28), lerpf(on[1][1], on[0][1], 0.28)])
 		if post != Vector2.INF:
 			fx._links("lie", pts, true, 0, 0.0)
 

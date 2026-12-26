@@ -138,7 +138,7 @@ func _show(m) -> void:
 
 func start(m, a: Dictionary, hero) -> void:
 	a1["beam"] = false
-	voice(m, "stag_creak", 0.5, 0.4)
+	voice(m, "moor_fig_back", 1.0, 0.4)
 	if a["clip"] == "attack":
 		a1["leap"] = m.face * 0.5
 

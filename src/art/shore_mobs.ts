@@ -262,10 +262,12 @@ function ridge(at: V, yaw: number, P: EelPose): Put[] {
   const hole = (s: number, u: number): number => hy(s - 0.1, u) / 0.62 + 0.05 * sin(Math.atan2(u, s - 0.1) * 5);
   out.push({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hole(s, u), rim = SINK > 0 ? SINK * 0.2 * mx(0, 1 - ((r - 1) / 0.42) ** 2) * (0.75 + 0.5 * noise(s * 5, u * 5, 984)) : 0, in_ = SINK > 0 && r < 1 ? 0.022 * SINK : 0; return (z - mx(heap(s, u) * (1 - SINK * mx(0, 1 - mx(0, r - 1))), rim, in_) + 0.006) * 0.5; }, m: SAND, ...id, paint: (x, y, z) => {
     const [s, u] = c(x, y, 0), r = hole(s, u), [gap] = cake(s, u); S.v = 0.55 + (noise(x * 7, y * 7, 985) - 0.5) - (gap < 0.13 && z > 0.05 ? 1.3 : 0);
+    // (its back takes the light all along: by that a player sees it come)
+    if (z > 0.09) S.v += 1.25 * H * mn(1, 1.6 * mx(0, 1 - ab(u - 0.02 - 0.07 * sin(((s + RUN) / RAN) * 6.2832)) / 0.2));
     // (the hole: its far wall takes the light, its near one none, its middle is black; the sand runs down it in streaks)
     if (SINK > 0 && r < 0.97) { const a = Math.atan2(u, s - 0.1) + yaw, w = cos(a - Math.atan2(-FALL[1], -FALL[0])), run = noise(a * 9, r * 5 + SINK * 6, 986); S.v = (r < 0.42 ? -5.4 : -0.9 - 2.6 * (1 - r)) - w * 1.9 * (r < 0.42 ? 0.2 : 1) + (run > 0.62 ? 0.9 : run < 0.3 ? -0.8 : 0); if (EY > 0 && hy(s - 0.24, ab(u) - 0.13) < 0.085 * EY) { S.m = EYE; S.glow = 6; } }
   } });
-  if (FIN > 0.02) out.push({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), bend = 0.07 * sin(((s + RUN) / RAN) * 6.2832), t = (s + 0.95) / 1.25, saw = 0.075 * ab((((s * 4.6) % 1) + 1) % 1 - 0.5) * 2; return mx(ab(u - bend) - 0.028, h - (0.3 * H + (0.34 * sin(mx(0, mn(1, t)) * 3.14) - saw) * FIN), -t, t - 1, -h) * 0.7; }, m: SLIME, ...id, paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = 0.3 + (h > 0.42 ? 1.3 : 0) + (ab((((s * 9.2) % 1) + 1) % 1 - 0.5) < 0.13 ? -1.2 : 0); } });
+  if (FIN > 0.02) out.push({ f: (x, y, z) => { const [s, u, h] = c(x, y, z), bend = 0.07 * sin(((s + RUN) / RAN) * 6.2832), t = (s + 0.95) / 1.25, saw = 0.075 * ab((((s * 4.6) % 1) + 1) % 1 - 0.5) * 2; return mx(ab(u - bend) - 0.028, h - (0.3 * H + (0.34 * sin(mx(0, mn(1, t)) * 3.14) - saw) * FIN), -t, t - 1, -h) * 0.7; }, m: SLIME, ...id, paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = 0.8 + (h > 0.38 ? 1.6 : 0) + (ab((((s * 9.2) % 1) + 1) % 1 - 0.5) < 0.13 ? -1.2 : 0); } });
   return out.map(quick);
 }
 

@@ -1,17 +1,7 @@
 # The Last Mooring: the sounds it has not got
 
-**As it is now (26 Dec):** the 95 files `moor_*` are in the game (61 of his arrival, his fight, his end and the four; 34 of the way) and asked for at the moments below. What stands in this file under
-"stands in now" is what was heard before them. STILL A STAND-IN, with its seconds:
-
-| what | seconds | heard now |
-|---|---|---|
-| the sand sinks in where an eel will come up (the warning, the most needed of these) | 0.5 | `step_gravel` |
-| a gull goes up to stoop | 0.4 | `cq_birdup` |
-| a figurehead draws back before it leaps | 0.6 | `stag_creak` |
-| the wreck wakes, before its first foot; the same before its great blow | 0.7 | `stag_creak` |
-| the ship comes off the sand | 1.4 | `eyf_timber` |
-| the wreck, up, threatens | 0.7 | `colossus_growl` |
-| its slim claw | 0.25 | `scraper_claw` |
+**As it is now (26 Dec):** the 110 files `moor_*` are in the game (61 of his arrival, his fight, his end and the four; 34 of the way; the last 15 for what was still a stand-in) and asked for at the
+moments below. What stands in this file under "stands in now" is what was heard before them. NOTHING OF THE WAY OR OF THE FOUR IS A STAND-IN ANY MORE.
 
 No air that goes round for ever is asked for any more: the sea's single waves and the quiet between them do it.
 

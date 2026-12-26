@@ -183,7 +183,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			if hero.alive and dist < NEAR:
 				a1["how"] = "rises"
 				a1["t"] = 0.0
-				voice(m, "stag_creak", 1.0)
+				voice(m, "moor_hulk_wake", 1.0)
 				hero.kick(1.2)
 			return true
 		"rises":
@@ -291,13 +291,14 @@ func _rising(m, dt: float, hero) -> void:
 	for q in [[43.0, 0.4, 1.5], [48.0, -1.2, 1.4], [55.0, 1.4, -1.5]]:
 		if crossed(f0, f1, float(q[0])):
 			peril(m, "shore:pours", m.world - m.face * float(q[1]) + L * float(q[2]), {"dur": 1.3, "b": randf() * 10.0, "c": 86.0})
-	if crossed(f0, f1, 38.0):
-		voice(m, "eyf_timber", 0.8)
+	# (torn loose 0.70 s into it, as she comes free)
+	if crossed(f0, f1, LIFTS - 21.0):
+		voice(m, "moor_hulk_ship", 1.0)
 	if crossed(f0, f1, LIFTS):
 		hero.kick(4.0)
 		puff(m, m.world, 70.0)
 	if crossed(f0, f1, 57.0):
-		voice(m, "colossus_growl", 0.7)
+		voice(m, "moor_hulk_threat", 1.0)
 	if f1 >= m.art.count(0, "rise"):
 		a1["how"] = "up"
 		m.passed = false
@@ -313,7 +314,7 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["carry"] = clampf(hero.world.distance_to(m.world) - SLAM.x, -0.7, 1.5)
 			var c: Vector2 = m.world + m.face * (SLAM.x + float(a1["carry"])) + left_of(m.face) * SLAM.y
 			m.mgr.perils.warn(c.x, c.y, SLAMS, float(a["hit"]), m._roll() * float(a["dmg"]), m)
-			voice(m, "stag_creak", 0.6)
+			voice(m, "moor_hulk_wake", 1.0)
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
@@ -324,8 +325,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"jab":
 			if f1 < 14.0:
 				m.face = turned(m.face, to, dt * TURNS)
+			# (the claw shuts a tenth into it)
+			if crossed(t0, t1, float(a["hit"]) - 0.1):
+				voice(m, "moor_hulk_snip", 1.0)
 			if crossed(t0, t1, float(a["hit"])):
-				voice(m, "scraper_claw", 0.7)
 				if hero.world.distance_to(m.world + m.face * JAB.x + left_of(m.face) * JAB.y) <= 0.85 or (to.length() < 3.0 and absf(m.face.angle_to(to)) < 0.4):
 					hit_hero(m, hero, float(a["dmg"]), m.face, 0.4, 3.0)
 		"attack":
