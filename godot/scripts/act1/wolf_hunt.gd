@@ -423,15 +423,12 @@ func step(m, dt: float, hero) -> void:
 	m._set_list("idle")
 
 
-## His own steps on it, as he runs: heard, and seen by what they throw up.
+## His own steps on it, as he runs: seen by what they throw up. (Not heard: his growl says that he comes, and the hero's own steps are enough.)
 func _steps(m, dt: float, quick: float) -> void:
 	_foot += dt * (2.0 / float(RUN["secs"]) if _fast or ph != "hunt" else 0.0)
 	if _foot >= 1.0:
 		_foot -= 1.0
 		var on_snow: bool = ground.lake.snowy(m.world)
-		# (his run is seen; it is heard only as he cuts in)
-		if ph == "runby" and _phase == "in":
-			hear(m, "print" if on_snow else "claw", -11.0 + 7.0 * quick)
 		if ice != null:
 			ice.kick_up(m.world - m.face * 0.9, -m.face, 4, 0.5 + 0.4 * quick, on_snow)
 

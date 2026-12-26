@@ -18,8 +18,9 @@ Level as his other pieces: each carries its own, 0 dB on the scale of `docs/audi
 |---|---|
 | `wolfn_ice` | the howl goes into the fall: 1.0 s after he stands on the plates, as the white cracks run up it |
 | `wolfn_howl` | 0.25 s before that |
-| `wolfn_slide` 1 to 3 | the firs beside the fall shed their snow, 1.2 s after the last piece |
-| `wolfn_print`, `wolfn_claw` | his paws as he cuts in, each stride (not on his round: one sees him run); the claws alone as his slash comes down |
+| `wolfn_slide` 1 to 3 | the firs shed their snow as the first piece strikes and the lake shakes: one is heard for all |
+| `wolfn_print` | his first steps out of the mist as he arrives; in the fight one sees him run, and hears `wolfn_come` |
+| `wolfn_claw` | his slash comes down |
 | `wolfn_crust` | nothing of its own any more; it stands in for `wolfn_tears` |
 | `wolfn_burst` | nothing of its own any more; it stands in for `wolfn_strikes` and `wolfn_smash` |
 | `wolfn_sweep` | nothing of its own any more; it stands in for `wolfn_skid` |
