@@ -329,12 +329,15 @@ export function boneHeap(X: number, Y: number, s: number): Put[] {
   for (const [a, b, h, k] of [[0.16, 0.32, 0.36, 1.35], [-0.36, 0.36, 0.2, 1.05]]) out.push({ f: (x, y, z) => { const p = (x - X - a) / k, q = (y - Y - b) / k, r = (z - h) / k, g = (p - q) * F, o = (p + q) * F; return mn(mx(hy(g, o, r) - 0.15, -(hy(ab(g) - 0.06, o - 0.13, r) - 0.052)), block(g, o, r, 0, 0.06, -0.13, 0.08, 0.1, 0.07, 0.03), capsule(ab(g), o, r, [0.12, 0, 0.08], [0.3, 0.02, 0.2], 0.035, 0.012)) * k; }, m: BONE, box: round(X + a, Y + b, 0.5, h + 0.4), stand: false, d: X + Y + 0.6, v: () => 0.7 });
   return out;
 }
-/** THE FIRE in its ring of broken paving, and over it the spit: two forked posts and a pole across; nothing on it (what he eats is in his hand). */
+/** THE FIRE in its ring of broken paving, and over it the spit: two forked posts and a pole across. */
+/** How high the bar of his spit lies. */
+export const SPIT = 1.5;
 export function hearth(X: number, Y: number): Put[] {
-  const a = 0.78 * F, r = 0.42;
+  const c = 1.22 * F, r = 0.42;
   return [
     { f: (x, y, z) => { const q = hy(x - X, y - Y), an = at2(x - X, y - Y); return mn(mx(ab(q - r) - 0.12, z - 0.17 - 0.05 * h2(Math.floor((an / 6.2832) * 8 + 9), 2), ab(fr((an / 6.2832) * 8 + 9) - 0.5) * 0.33 - 0.145), mx(q - r * 0.7, z - 0.07), capsule(x, y, z, [X - r * 0.8, Y - 0.1, 0.08], [X + r * 0.5, Y + 0.08, 0.22], 0.055, 0.04), capsule(x, y, z, [X + 0.1, Y - r * 0.7, 0.08], [X - 0.1, Y + r * 0.6, 0.24], 0.055, 0.04)); }, m: (x, y, z) => { const q = hy(x - X, y - Y); return q > r - 0.125 ? STONE : z > 0.09 && q < 0.2 ? FIRE : BARK; }, v: (x, y, z) => (hy(x - X, y - Y) > r - 0.125 ? worn(x, y, z, 3) + 0.2 : -0.8), stand: false, d: X + Y, box: round(X, Y, 0.62, 0.4) },
-    { f: (x, y, z) => { let e = capsule(x, y, z, [X - a * 1.25, Y + a * 1.25, 1.0], [X + a * 1.2, Y - a * 1.2, 1.06], 0.04, 0.034); for (const q of [-1, 1]) { const p = [X + a * q, Y - a * q]; e = mn(e, capsule(x, y, z, [p[0], p[1], 0], [p[0], p[1], 0.98], 0.06, 0.045), capsule(x, y, z, [p[0], p[1], 0.92], [p[0] + 0.1, p[1] + 0.1, 1.17], 0.036, 0.022), capsule(x, y, z, [p[0], p[1], 0.92], [p[0] - 0.1, p[1] - 0.1, 1.15], 0.036, 0.022)); } return e * 0.95; }, m: BARK, v: () => 0.4, stand: true, d: X + Y + 0.02, box: round(X, Y, 1.05, 1.25) },
+    // (the spit: two forked posts as thick as an arm, the bar across them; high and broad enough for a whole haunch, which Godot hangs on it: jungle/troll_city.gd)
+    { f: (x, y, z) => { let e = capsule(x, y, z, [X - c * 1.2, Y + c * 1.2, SPIT], [X + c * 1.17, Y - c * 1.17, SPIT + 0.05], 0.045, 0.04); for (const q of [-1, 1]) { const p = [X + c * q, Y - c * q]; e = mn(e, capsule(x, y, z, [p[0], p[1], 0], [p[0], p[1], SPIT - 0.03], 0.085, 0.06), capsule(x, y, z, [p[0], p[1], SPIT - 0.1], [p[0] + 0.13, p[1] + 0.13, SPIT + 0.2], 0.045, 0.026), capsule(x, y, z, [p[0], p[1], SPIT - 0.1], [p[0] - 0.13, p[1] - 0.13, SPIT + 0.18], 0.045, 0.026)); } return e * 0.95; }, m: BARK, v: () => 0.4, stand: true, d: X + Y + 0.02, box: round(X, Y, 1.6, SPIT + 0.4) },
   ];
 }
 

@@ -78,6 +78,7 @@ void fragment() {
 
 var _trees: Array = []     # {node, shade, at, gone, thin}
 var _smoke: Polygon2D
+var _roast: Roast
 var _shafts: Array = []
 var _mid_at := Vector2.ZERO
 
@@ -117,6 +118,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_smoke.position = _mid_at - Vector2(0, 34)
 	_smoke.z_index = 2
 	place.add_child(_smoke)
+	_roast = Roast.new()
+	_roast.position = _mid_at + Vector2(0, 2)
+	_roast.set_meta("anew", true)
+	stands.add_child(_roast)
+	_over_roast()
 	for i in SHAFTS.size():
 		var q: Array = SHAFTS[i]
 		var p := Polygon2D.new()
@@ -138,6 +144,63 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_prop_shadow(_movers["camp%d" % i])
 	for i in more["pulls"].size():
 		_tree(i, Vector2(more["pulls"][i][0], more["pulls"][i][1]))
+
+
+## (its smoke goes up from over the roast; from the fire, once the spit is empty)
+func _over_roast() -> void:
+	_smoke.position = _mid_at - Vector2(0, 80 if _roast.hangs else 34)
+
+
+## He tears it off: the spit is empty from now on.
+func roast_taken() -> void:
+	if _roast != null and _roast.hangs:
+		_roast.hangs = false
+		_roast.queue_redraw()
+		_over_roast()
+
+
+## THE HAUNCH ON HIS SPIT, over the fire from the first (assets/trollcity/scars.png `roast0`..: src/art/chief_jungle_meat.ts): it turns, slowly; its fat drips, and hisses in the flames.
+class Roast extends Node2D:
+	const UP := 59.0
+	const TURNS := 0.38
+	var hangs := true
+	var t := 0.0
+	var next := 0.4
+	var drops: Array = []
+
+	func _process(dt: float) -> void:
+		t += dt
+		if hangs:
+			next -= dt
+			if next <= 0.0:
+				next = 0.35 + 0.7 * randf()
+				drops.append({"x": roundf(randf_range(-26.0, 30.0)), "t": 0.0, "n": randf() * 50.0})
+		for q in drops:
+			q["t"] += dt
+		drops = drops.filter(func(q): return q["t"] < 0.9)
+		queue_redraw()
+
+	func _draw() -> void:
+		var G := preload("res://scripts/act1/chief_jungle_ground.gd")
+		if hangs:
+			G.put(self, "roast%d" % (int(t / TURNS) % 16), Vector2(0, -UP - 2.0))
+		for q in drops:
+			var u: float = q["t"]
+			# (it gathers, falls, and where it falls the flames jump, and it goes off in a wisp)
+			if u < 0.3:
+				draw_rect(Rect2(q["x"], -UP + 20.0, 1, 2 if u < 0.18 else 3), Color("#f2cc7a"))
+			elif u < 0.46:
+				draw_rect(Rect2(q["x"], roundf(lerpf(-UP + 21.0, -16.0, ((u - 0.3) / 0.16) ** 2.0)), 1, 3), Color("#ffe2a0"))
+			else:
+				var k := (u - 0.46) / 0.44
+				var x: float = clampf(q["x"], -12.0, 12.0)
+				if k < 0.45:
+					var h := roundf(15.0 * sin(k / 0.45 * PI))
+					draw_rect(Rect2(x - 1, -18.0 - h, 2, h), Color("#ffc466"))
+					draw_rect(Rect2(x - 2, -16.0 - h * 0.5, 4, h * 0.5), Color("#f8a446"))
+				for i in 4:
+					var a := fposmod(sin(q["n"] + i * 7.3) * 43.7, 1.0)
+					draw_rect(Rect2(roundf(x + (a - 0.5) * 16.0 + 5.0 * k), roundf(-22.0 - 34.0 * k * (0.6 + 0.6 * a)), 2 if k < 0.5 else 1, 2 if k < 0.5 else 1), Color(0.95, 0.94, 0.86, 0.75 * (1.0 - k)))
 
 
 ## One of the trees he can tear out, and the shade of its roof on the grass, torn, a little to the right of it: it is noon.

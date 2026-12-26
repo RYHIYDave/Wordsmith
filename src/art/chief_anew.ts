@@ -99,6 +99,8 @@ export interface CaFrame {
   rimless?: boolean;
   /** What his left hand holds: a haunch of meat (his arrival); `up`: upright on its bone, a great one (his meal). */
   meat?: boolean | 'up';
+  /** Another haunch in that hand than the great one (chief_jungle_meat.ts). */
+  haunch?: (b: Solid7, meat: number, bone: number, o: V3, ax: V3, q: V3) => void;
   /** His own tree is not in his hands (it stands where he drove it in). */
   bare?: boolean;
   /** Drawn in under his mantle: how far the hill has rolled, how far it is pressed down (chief_anew_things.ts). */
@@ -488,7 +490,7 @@ export function solidOf(fr: CaFrame): Solid7 {
       // (held by the bone as one holds a drumstick; roasted dark, the fat on it, a bite out of the side at his mouth; the knuckle white under his fist)
       const ax = norm(at3([0, 0, 1], Lf, -0.8, F, 0.1)), q = sq(F, ax);
       grip(b, 'handL', M.limb, M.horn, fi, ax, sub(wr, fi), 2.4, 2.3);
-      greatHaunch(b, M.meat, M.skull, fi, ax, q);
+      (fr.haunch ?? greatHaunch)(b, M.meat, M.skull, fi, ax, q);
     } else if (fr.meat) {
       const bone = norm(at3(c, [0, 0, 1], 0.6)), ax = sq(at3(F, Lf, -0.5), c);
       grip(b, 'handL', M.limb, M.horn, fi, ax, sub(wr, fi), 1.6, 2.3);

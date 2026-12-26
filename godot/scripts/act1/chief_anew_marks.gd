@@ -116,6 +116,24 @@ static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: floa
 	if al <= 0.03:
 		return
 	var n := ps.size()
+	# (the city's ground: a tear, crooked at every hand's breadth, thin where it ends, earth in it and one lit crumb along its lower lip)
+	if _of == "jungle":
+		var way := PackedVector2Array()
+		for i in n - 1:
+			var a := _pt(p, ps[i].x, ps[i].y)
+			var b := _pt(p, ps[i + 1].x, ps[i + 1].y)
+			var k := maxi(2, int(a.distance_to(b) / 7.0))
+			for z in k:
+				way.append((a.lerp(b, float(z) / k) + (b - a).orthogonal().normalized() * (h(i * 9.0 + z, w, 24.0) - 0.5) * (7.0 if z + i > 0 else 0.0)).round())
+		way.append(_pt(p, ps[n - 1].x, ps[n - 1].y))
+		for i in way.size() - 1:
+			var w0 := maxf(1.0, w * (1.0 - float(i) / way.size()) * (0.6 + 0.6 * h(i, w, 25.0)))
+			if w0 > 2.0:
+				c.draw_line(way[i] + Vector2(0, 1), way[i + 1] + Vector2(0, 1), Color(SOIL[2], al * 0.8), w0 + 0.6)
+			c.draw_line(way[i], way[i + 1], Color(SOIL[1].lerp(SOIL[0], clampf(w0 / 6.0, 0.0, 0.9)), al), w0)
+			if glow > 0.05 and h(i, w, 3.0) > 0.5:
+				c.draw_line(way[i], way[i + 1], Color(HOT, minf(1.0, glow * 1.1)), maxf(1.0, w0 * 0.5))
+		return
 	for i in n - 1:
 		var a := _pt(p, ps[i].x, ps[i].y)
 		var b := _pt(p, ps[i + 1].x, ps[i + 1].y)
@@ -123,8 +141,7 @@ static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: floa
 		# (its lit lower lip only while it is a crack and no hair)
 		if w0 > 2.4:
 			c.draw_line(a + Vector2(0, 1), b + Vector2(0, 1), Color(SOIL[2], al), w0 + 2.0)
-		# (in the city's light ground a crack is as dark as its earth, its hair no black line)
-		c.draw_line(a, b, Color(SOIL[0] if _of != "jungle" else SOIL[1].lerp(SOIL[0], clampf(w0 / 6.0 - 0.3, 0.0, 0.8)), al), w0 + (1.0 if _of != "jungle" else 0.4))
+		c.draw_line(a, b, Color(SOIL[0], al), w0 + 1.0)
 		if glow > 0.05 and h(i, w, 3.0) > 0.12:
 			c.draw_line(a, b, Color(HOT, minf(1.0, glow * 1.1)), maxf(1.0, w0 * 0.6))
 
@@ -761,9 +778,28 @@ static func _cleft(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float,
 		ia.append(_pt(p, f, m - w * 0.62, -3.0))
 		ib.append(_pt(p, f, m + w * 0.62, -3.0))
 	var hot := clampf(1.25 - t * 1.6, 0.0, 1.0)
+	# (the city's: one gash from end to end, its sides torn, its bottom dark earth)
+	var whole := false
+	if _of == "jungle":
+		var out := PackedVector2Array()
+		var inn := PackedVector2Array()
+		for side in 2:
+			for z in n * 3 + 1:
+				var u := (n * 3 - z if side else z) / 3.0
+				var i := mini(int(u), n - 1)
+				var e := (b if side else a)[i].lerp((b if side else a)[i + 1], u - i)
+				var f := (ib if side else ia)[i].lerp((ib if side else ia)[i + 1], u - i)
+				var j := Vector2(h(z, side, 26.0) - 0.5, h(z, side, 27.0) - 0.5) * minf(5.0, e.distance_to(f) * 1.6)
+				out.append(e + j)
+				inn.append(f + j * 0.8)
+		if not Geometry2D.triangulate_polygon(out).is_empty() and not Geometry2D.triangulate_polygon(inn).is_empty():
+			whole = true
+			_poly(c, out, SOIL[2])
+			c.draw_colored_polygon(inn, SOIL[0].darkened(0.2))
 	for i in n:
-		_poly(c, PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), SOIL[2])
-		_poly(c, PackedVector2Array([ia[i], ia[i + 1], ib[i + 1], ib[i]]), DEEP)
+		if not whole:
+			_poly(c, PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), SOIL[2])
+			_poly(c, PackedVector2Array([ia[i], ia[i + 1], ib[i + 1], ib[i]]), DEEP if _of != "jungle" else SOIL[0])
 		if hot > 0.05:
 			var x := (ia[i] + ib[i]) / 2.0
 			var y := (ia[i + 1] + ib[i + 1]) / 2.0

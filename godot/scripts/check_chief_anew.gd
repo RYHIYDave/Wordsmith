@@ -651,8 +651,12 @@ func _fight() -> void:
 			M.loot.drink()
 			flasks += 1
 		_play(n)
+		# (`--hand=mid`: the middling hand the other fights are measured with, who_comes.gd: his held blow too, as far as it goes)
+		if M._arg("hand") == "mid":
+			h.auto_whirl = h.auto_attack and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or n % 120 < 24)
 	_go(Vector2.ZERO)
 	h.auto_attack = false
+	h.auto_whirl = false
 	print("CHIEFFIGHT USED %s (begun, struck); %.0f s of it five tiles off and more" % [used, far_t])
 	print("CHIEFFIGHT %d END %.1f s: %s; his life %d%%; the hero's %d%%, flasks %d; the most of his pictures held %.1f MB" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, most])
 	var u := 0.0

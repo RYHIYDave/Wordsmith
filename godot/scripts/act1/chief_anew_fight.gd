@@ -19,6 +19,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Marks := preload("res://scripts/act1/chief_anew_marks.gd")
 const Chained := preload("res://scripts/chained.gd")
 const Anew := preload("res://scripts/chief_anew.gd")
+const Ground := preload("res://scripts/act1/chief_jungle_ground.gd")
 
 const ACTS := [
 	{"id": "warchief:swipe", "clip": "attack", "long": 1.0, "hit": 0.5, "dmg": 0.5, "cooldown": 0.0, "first": 0.4, "after": 0.3, "near": 0.0, "far": 3.7},
@@ -50,6 +51,11 @@ const FURY := {"up": 0.55, "run": 0.5, "v": 9.0, "far": 11.0, "mult": 0.62, "kno
 ## open: dazed; stuck after his somersault; reared up after his rush; at his meal; and after a swipe, for a moment, from the side the tree came from.
 const TURF := {"through": 0.22, "hill": 0.1, "swipe": 0.8}
 const HERO_R := 0.3
+## SPENT, in his hall (jungle/troll_city.gd): after a tree thrown, and after a roll, a rush or his fury that found nobody, he stands so long and gets his breath, turned to the hero,
+## his turf fallen open: face, arms and belly bare; a blow on him lands whole. And he never walks after anyone longer than about WALKS: then he takes the first of his great moves
+## that he has room for, rested or not.
+const SPENT := 1.8
+const WALKS := 2.3
 
 ## HIS SOUNDS, his own pieces (assets/sound/chief_*), each at the level it was made at and at its own pitch: [the piece, how loud beside that (dB)]. One act, one
 ## sound (docs/audit/2026-12-23/chieftain-anew/SOUNDS.md).
@@ -83,6 +89,7 @@ var _open_way := 1.0
 var _bare_t := 0.0
 var _leaf_t := 0.0
 var _furrow_t := 0.0
+var _walk_t := 0.0
 var voice_t := 0.0
 ## (how the last blow on him went: "turf" lost in it, "open" whole; and how long ago the last whole one was)
 var took := ""
@@ -184,6 +191,11 @@ func _init(boss, rules) -> void:
 	over.f = self
 	over.z_index = 49
 	look.stands.add_child(over)
+	# (the hero's blows tear the hall's turf; no black cracks in it: fx.gd)
+	if in_jungle and m.mgr.fx != null:
+		m.mgr.fx.stones = PackedColorArray([Color("#8c583e"), Color("#bc9062"), Color("#6a803a"), Color("#a8b65a"), Color("#5c3230")])
+		m.mgr.fx.clean_floor = true
+		m.mgr.fx.torn = _nicked
 	var map = m.mgr.map
 	# (THE PINEWOOD ANEW, pinewood_anew.gd: the place says itself what stands in his camp)
 	if look.get("anew") != null and look.anew.has_method("camp_pieces"):
@@ -218,7 +230,7 @@ func how_open() -> String:
 	if W.act != null:
 		var a: Dictionary = W.acts()[int(W.act["i"])]
 		var id := str(a["id"])
-		if ph == "dazed" or (id == "warchief:meal" and ph in ["sits", "eats", "flung"]):
+		if ph in ["dazed", "spent"] or (id == "warchief:meal" and ph in ["sits", "eats", "flung"]):
 			return "all"
 		if id in ["warchief:slam", "warchief:rush"] and float(W.act["t"]) > float(a["hit"]):
 			return "all"
@@ -293,15 +305,123 @@ func tick(dt: float, hero) -> void:
 		if q["lies"] > LIES:
 			_tree_breaks(q)
 	_hunts(dt, hero)
+	_walks(dt, hero)
 	if not m.dead and (W.act == null or str(W.acts()[int(W.act["i"])]["id"]) == "warchief:slam" and float(W.act["t"]) > 1.02) and not m.mgr.clear(m.world.x, m.world.y, 0.42):
 		_steps_free(dt)
 	_fly(dt, hero)
 	_rolls_on(dt, hero)
 	for q in bursts:
 		q["t"] = float(q["t"]) + dt
+		if q["kind"] == "gnaw":
+			if float(q["t"]) - dt < 0.5 and float(q["t"]) >= 0.5:
+				say(m, "chief_haunch_1")
+			if float(q["t"]) >= 0.86 and not q.has("lies"):
+				q["lies"] = true
+				scars.push_front({"kind": "bone", "a": q["to"], "b": q["to"], "w": 1.0})
+				ground.queue_redraw()
+	if in_jungle:
+		_closes(dt)
 	bursts = bursts.filter(func(q): return float(q["t"]) < float(q["dur"]))
 	if over != null and is_instance_valid(over):
 		over.queue_redraw()
+
+
+## (his hall: he has walked long enough: a great move now, the one that waited longest, if there is any room for it)
+func _walks(dt: float, hero) -> void:
+	if not in_jungle or W.act != null or m.dead or m.state != "chase" or m.held_still() or not hero.alive:
+		_walk_t = 0.0
+		return
+	_walk_t += dt
+	if _walk_t < WALKS:
+		return
+	since = maxi(since, 2)
+	var dist: float = hero.world.distance_to(m.world)
+	var acts: Array = W.acts()
+	for id in order:
+		for i in acts.size():
+			if str(acts[i]["id"]) == id and dist >= float(W.fear_a(m, acts[i], "near")) and dist <= float(W.fear_a(m, acts[i], "far")) and _has_room(id):
+				W.cds[i] = minf(W.cds[i], 0.0)
+				return
+
+
+## THE GROUND CLOSES AGAIN (his hall): two of the lanes he tears stay open at the most; the oldest shuts in LANE_SHUTS seconds: its clods sink, the grass gets up out of it. So does a nick
+## of the hero's blade, sooner.
+const LANE_SHUTS := 3.0
+const NICK_LIES := 0.9
+var _lane := 0
+var _lanes := {}
+var _nicks: Array = []
+func _closes(dt: float) -> void:
+	var there: Array = _lanes.keys()
+	for i in there.size():
+		var n = _lanes[there[i]]
+		if there.size() - i > 2 or n.shut > 0.0:
+			n.closes(minf(1.0, n.shut + dt / LANE_SHUTS))
+			if n.shut >= 1.0:
+				_lanes.erase(there[i])
+				scars = scars.filter(func(q): return q.get("lane", -1) != there[i])
+				n.queue_free()
+	for n in _nicks.duplicate():
+		n.age += dt
+		if n.age > NICK_LIES:
+			n.closes(minf(1.0, (n.age - NICK_LIES) / 1.4))
+		if n.shut >= 1.0:
+			_nicks.erase(n)
+			n.queue_free()
+
+
+func _torn_open(lane: int) -> void:
+	if ground == null:
+		return
+	if not _lanes.has(lane):
+		_lanes[lane] = Ground.Torn.new()
+		_lanes[lane].leaf = ground._leaf_on
+		ground.add_child(_lanes[lane])
+	_lanes[lane].pieces = scars.filter(func(q): return q.get("lane", -1) == lane)
+	_lanes[lane].queue_redraw()
+
+
+## A blow of the hero's comes down in the turf (fx.gd): a nick in it, a few clods, cut blades.
+func _nicked(at: Vector2, _far: float, big: bool) -> void:
+	if ground == null or m == null or not is_instance_valid(m):
+		return
+	# (a blow on him comes down before his feet, on the hero's side)
+	var off: Vector2 = m.mgr.hero.world - m.world
+	if at.distance_to(m.world) < 1.1 and off.length() > 0.2:
+		at = m.world + off.normalized().rotated(randf_range(-0.35, 0.35)) * minf(1.35, off.length() + 0.3)
+	if _hard(at) or at.distance_to(m.world) > 9.0:
+		return
+	burst("nick", at)
+	bursts[-1]["dur"] = 0.55
+	if _nicks.any(func(n): return n.age < 0.5 and n.position.distance_to(Iso.to_screen(at.x, at.y)) < 22.0):
+		return
+	if _nicks.size() > 7:
+		_nicks.pop_front().queue_free()
+	var n = Ground.Torn.new()
+	n.nick = randi() % 4
+	n.position = Iso.to_screen(at.x, at.y).round()
+	n.age = -0.6 if big else 0.0
+	ground.add_child(n)
+	_nicks.append(n)
+
+
+## He has struck nobody with all he had, or has thrown a tree: he stands and heaves for breath, open. True: he is at it (his hall only).
+func _gets_breath(hero) -> bool:
+	if not in_jungle:
+		return false
+	_turned(_square(hero.world - m.world))
+	_part("spent")
+	return true
+
+
+func _spent(dt: float) -> void:
+	s["t"] = float(s["t"]) + dt
+	m._set_list("winded")
+	m._anim_t = s["t"]
+	if float(s["t"]) < 1.2 and fmod(float(s["t"]), 0.45) < dt:
+		burst("leaves", m.world)
+	if float(s["t"]) >= SPENT:
+		_done()
 
 
 ## He stands and cannot get at the hero (a trunk, the stone, a corner between them): after a second he goes round by a way of his own; no way: the nearest trunk breaks.
@@ -520,6 +640,11 @@ func start(a: Dictionary, hero) -> void:
 
 ## (true: this act is all this script's; the slam and the rush are warchief.gd's own)
 func acting(a: Dictionary, t0: float, t1: float, dt: float, hero) -> bool:
+	if s.get("ph", "") == "spent":
+		# (his rush is warchief.gd's own, and has an end of its own: not yet)
+		W.act["t"] = minf(W.act["t"], float(a["long"]) - 0.1)
+		_spent(dt)
+		return true
 	match str(a["id"]):
 		"warchief:swipe": _swipe(t0, t1, hero)
 		"warchief:hill": _hill(dt, hero)
@@ -534,6 +659,9 @@ func acting(a: Dictionary, t0: float, t1: float, dt: float, hero) -> bool:
 			if t0 < float(a["hit"]) and t1 >= float(a["hit"]) and ground != null:
 				scars.append({"kind": "fell", "a": m.world, "b": m.world, "w": 1.0})
 				ground.queue_redraw()
+			if str(a["id"]) == "warchief:rush" and t1 >= float(a["long"]) - 0.12 and in_jungle and (int(W.act_peril().get("d", 1)) & 1) == 0:
+				_gets_breath(hero)
+				return true
 			W.act["rate"] = (GREAT_RATE if str(a["id"]) == "warchief:slam" else 1.4) if t1 < float(a["hit"]) else (1.35 if t1 > float(a["hit"]) + 0.45 else 1.0)
 			return false
 	return true
@@ -661,7 +789,7 @@ func _hill(dt: float, hero) -> void:
 		"out":
 			m._set_list("unroll")
 			m._anim_t = s["t"]
-			if float(s["t"]) >= float(HILL["out"]):
+			if float(s["t"]) >= float(HILL["out"]) and (bool(s["hit"]) or not _gets_breath(hero)):
 				_done()
 		"dazed":
 			_dazed()
@@ -691,9 +819,12 @@ func _runs(dt: float, body: float, hero, K: Dictionary) -> bool:
 			if _furrow_t <= 0.0:
 				_furrow_t = 2.0
 				say(m, "chief_furrow")
-			scars.append({"kind": "track", "a": m.world, "b": m.world, "w": body})
+			_lane += 1
+			scars.append({"kind": "track", "a": m.world, "b": m.world, "w": body, "lane": _lane})
 		elif m.world.distance_to(scars[-1]["a"]) > 0.55:
-			scars.append({"kind": "track", "a": last, "b": m.world, "w": body})
+			scars.append({"kind": "track", "a": last, "b": m.world, "w": body, "lane": _lane})
+			if in_jungle:
+				_torn_open(_lane)
 			burst("trail", m.world - m.face * 0.8)
 			if ground != null:
 				ground.queue_redraw()
@@ -984,7 +1115,7 @@ func _uproot(dt: float, hero) -> void:
 		_throw(m.world - m.face * 1.2, s["at"], hero)
 	if t0 < float(UP["takes"]) and t >= float(UP["takes"]):
 		broken()
-	if t >= float(UP["long"]):
+	if t >= float(UP["long"]) and not _gets_breath(hero):
 		_done()
 
 
@@ -1171,16 +1302,21 @@ func _meal(dt: float, hero) -> void:
 		"go":
 			if _go(s["to"], dt):
 				m.face = Vector2(1, 1).normalized()
-				m.art.want("meal", m.art.side_of(m.face.x, m.face.y)[0])
+				m.art.want("meal2" if in_jungle else "meal", m.art.side_of(m.face.x, m.face.y)[0])
 				_part("sits")
 		"sits":
-			m._set_list("meal")
+			m._set_list("meal2" if in_jungle else "meal")
 			m._anim_t = t
+			# (his own roast, off the spit into his fist: it is there from this picture on)
+			if in_jungle and t - dt < 0.3 and t >= 0.3:
+				m.mgr.perils.look.anew.roast_taken()
+				burst("steam", fire["at"])
+				burst("crumbs", fire["at"] + Vector2(0.4, -0.4))
 			if t >= float(MEAL["sits"]):
 				_part("eats")
 		"eats":
 			var u := fmod(t, float(MEAL["bite"]))
-			m._set_list("meal")
+			m._set_list("meal2" if in_jungle else "meal")
 			m._anim_t = float(MEAL["sits"]) + u
 			if fmod(t, 0.45) < dt:
 				burst("steam", m.world + Vector2(0.75, 0.05))
@@ -1192,8 +1328,11 @@ func _meal(dt: float, hero) -> void:
 					s["blows"] = int(s["blows"]) + 1
 			if int(s["blows"]) >= 2:
 				say(m, "chief_meat_gone")
-				burst("meat", m.world + Vector2(0.9, -0.5))
-				bursts[-1]["dur"] = 1.05
+				if in_jungle:
+					_over_his_shoulder()
+				else:
+					burst("meat", m.world + Vector2(0.9, -0.5))
+					bursts[-1]["dur"] = 1.05
 				s["meat"] = 0.0
 				_part("flung")
 				return
@@ -1210,17 +1349,19 @@ func _meal(dt: float, hero) -> void:
 				m.mgr.stands.add_child(word)
 				burst("crumbs", m.world + Vector2(0.5, 0.3))
 			if t >= float(MEAL["bite"]) * int(MEAL["bites"]):
+				if in_jungle:
+					_over_his_shoulder()
 				_part("flung")
 		"flung":
-			m._set_list("meal")
+			m._set_list("meal2" if in_jungle else "meal")
 			# (the haunch on the grass, twice: burst "meat")
-			if s.has("meat"):
+			if s.has("meat") and not in_jungle:
 				for q in [[0.5, "chief_haunch_1"], [0.85, "chief_haunch_2"]]:
 					if t - dt < float(q[0]) and t >= float(q[0]):
 						say(m, q[1])
 			# (nothing struck out of his hand, the meat eaten: up at once, no looking after it)
 			m._anim_t = float(MEAL["sits"]) + float(MEAL["bite"]) + (minf(t, float(MEAL["flung"]) - 0.02) if s.has("meat") else 1.3 + minf(t, 0.18))
-			if s.has("meat") and not s.has("lies") and t >= 1.03:
+			if s.has("meat") and not in_jungle and not s.has("lies") and t >= 1.03:
 				s["lies"] = true
 				var n := thing("meat0")
 				var at: Vector2 = m.world + Vector2(0.9, -0.5) + FLUNG
@@ -1230,6 +1371,18 @@ func _meal(dt: float, hero) -> void:
 				furious = true
 				_done()
 				m._cd = 0.0
+
+
+## WHAT IS LEFT OF IT goes over his shoulder: a bone, gnawed, to where there is grass to lie on.
+func _over_his_shoulder() -> void:
+	var from: Vector2 = m.world + Vector2(0.9, -0.5)
+	var to: Vector2 = from + FLUNG
+	for q in [Vector2(2.0, -2.5), FLUNG, Vector2(1.4, -3.0), Vector2(-2.6, 1.6), Vector2(2.6, -0.4)]:
+		if not _hard(from + q) and m.mgr.clear(from.x + q.x, from.y + q.y, 0.3) and scars.all(func(z): return not z["kind"] in ["hole", "planks"] or z["a"].distance_to(from + q) > 2.0):
+			to = from + q
+			break
+	burst("gnaw", from)
+	bursts[-1].merge({"to": to, "dur": 0.9})
 
 
 func _fury(dt: float, hero) -> void:
@@ -1253,7 +1406,7 @@ func _fury(dt: float, hero) -> void:
 			m.art.want("dazed", m.art.side_of(back.x, back.y)[0])
 			if _runs(dt, 1.0, hero, FURY):
 				return
-			if float(s["gone"]) >= float(FURY["far"]) or _leaves():
+			if (float(s["gone"]) >= float(FURY["far"]) or _leaves()) and (bool(s["hit"]) or not _gets_breath(hero)):
 				_done()
 		"dazed":
 			_dazed()
@@ -1298,7 +1451,7 @@ class Painted extends Node2D:
 	func _draw() -> void:
 		if low:
 			if f.in_jungle:
-				preload("res://scripts/act1/chief_jungle_ground.gd").lay(self, f.scars, _leaf)
+				Ground.lay(self, f.scars, _leaf)
 			else:
 				for i in f.scars.size():
 					_scar(f.scars[i], float(i))
@@ -1418,14 +1571,17 @@ class Painted extends Node2D:
 
 	## One leaf of his, lying: a pointed one, its rib, its bit of a shade.
 	func _leaf(w: Vector2, id: float) -> void:
+		_leaf_on(self, w, id)
+
+	func _leaf_on(on: CanvasItem, w: Vector2, id: float) -> void:
 		var c := _p(w)
 		var b := TAU * Marks.h(id, 94.0)
 		var u := Vector2(cos(b), sin(b) * 0.55) * (4.0 + 3.0 * Marks.h(id, 95.0))
 		var o := Vector2(-sin(b), cos(b) * 0.55) * 2.4
 		var col: Color = Marks.LEAVES[int(Marks.h(id, 96.0) * 5.99)]
-		Marks._poly(self, PackedVector2Array([c - u + Vector2(1, 2), c + o + Vector2(1, 2), c + u + Vector2(1, 2), c - o + Vector2(1, 2)]), Color(Marks.TURF[0], 0.8))
-		Marks._poly(self, PackedVector2Array([c - u, c + o, c + u, c - o]), col)
-		Marks._poly(self, PackedVector2Array([c - u, c + u, c - o]), col.darkened(0.16))
+		Marks._poly(on, PackedVector2Array([c - u + Vector2(1, 2), c + o + Vector2(1, 2), c + u + Vector2(1, 2), c - o + Vector2(1, 2)]), Color(Marks.TURF[0], 0.8))
+		Marks._poly(on, PackedVector2Array([c - u, c + o, c + u, c - o]), col)
+		Marks._poly(on, PackedVector2Array([c - u, c + u, c - o]), col.darkened(0.16))
 
 	func _plank(c: Vector2, u: Vector2, col: Color) -> void:
 		var o := u.orthogonal().normalized() * 3.0
@@ -1590,6 +1746,27 @@ class Painted extends Node2D:
 							var a := TAU * (i + Marks.h(i, n)) / 7.0
 							var u: float = (t - b) / 0.4
 							_lump(_p(g + Vector2(cos(a), sin(a)) * 0.7 * u, 60.0 * u * (1.0 - u)), 4.0 * (1.0 - u * 0.6), Marks.SOIL, i)
+			"gnaw":
+				# (end over end, high over his shoulder; it bounces once, and lies: chief_jungle_ground.gd draws it from then on)
+				if t < 0.86:
+					var up := 74.0 * (1.0 - t / 0.5) + 380.0 * (t / 0.5) * (1.0 - t / 0.5) if t < 0.5 else 120.0 * ((t - 0.5) / 0.36) * (1.0 - (t - 0.5) / 0.36)
+					var w: Vector2 = q["at"].lerp(q["to"], minf(1.0, 0.86 * t / 0.5 if t < 0.5 else 0.86 + 0.14 * (t - 0.5) / 0.36))
+					Marks._poly(self, PackedVector2Array(range(8).map(func(i): return _p(w) + Vector2(cos(i * TAU / 8.0) * 26.0, sin(i * TAU / 8.0) * 8.0) * (1.0 - up / 320.0))), Color(Marks.DEEP, 0.32))
+					Ground.put(self, "gnaw%d" % (int(t * (17.0 if t < 0.5 else 9.0)) % 8), _p(w, up))
+				if t > 0.5:
+					Marks._thrown(self, {"x": q["at"].lerp(q["to"], 0.86).x, "y": q["at"].lerp(q["to"], 0.86).y, "a": 0}, 0.0, 0.0, t - 0.5, 5, 24.0, 26.0, n)
+			"nick":
+				var foot := _p(q["at"])
+				for i in 5:
+					var a := TAU * Marks.h(i, n, 50.0)
+					var out := (14.0 + 26.0 * Marks.h(i, n, 51.0)) * t / 0.5
+					_lump((foot + Vector2(cos(a) * out, sin(a) * out * 0.5 - (150.0 + 90.0 * Marks.h(i, n, 52.0)) * t * (1.0 - t / 0.46))).round(), 4.4 - 0.7 * i, Marks.SOIL, i + n)
+				for i in 8:
+					var a := TAU * Marks.h(i, n, 53.0)
+					var out := (12.0 + 34.0 * Marks.h(i, n, 54.0)) * t / 0.5
+					var c := foot + Vector2(cos(a) * out, sin(a) * out * 0.5 - (170.0 + 130.0 * Marks.h(i, n, 55.0)) * t * (1.0 - t / 0.55))
+					var u := Vector2.from_angle(a + t * 14.0) * (3.0 + 2.5 * Marks.h(i, n, 56.0))
+					draw_line((c - u).round(), (c + u).round(), Marks.MEADOW[i % 3], 1.0)
 			"sod":
 				_sod(q, t, n)
 			"clods":

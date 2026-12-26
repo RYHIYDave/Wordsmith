@@ -108,6 +108,18 @@ export function lane(k: number, n: number, layer: 'rim' | 'earth'): Cloth {
   return c;
 }
 
+/** A NICK IN THE TURF, where a blade came down in it: a hand's breadth of earth laid open, ragged, a flap of grass turned over its edge, blades bent away from it. */
+export function nick(k: number): Cloth {
+  const c = cloth(`nick${k}`, 72, 46), sd = 170 + k * 7, a = [0.3, -0.5, 1.0, -1.1][k], C = cos(a), Sn = sin(a);
+  for (let y = -23; y < 23; y++) for (let x = -36; x < 36; x++) {
+    const u = x * C + y * 2 * Sn, w = -x * Sn + y * 2 * C, fine = n2(x / 2, y / 1.6, sd), d = 1 - hy(u / 19, w / 8.5) + (fine - 0.5) * 0.7 + (n2(x / 6, y / 4, sd + 1) - 0.5) * 0.5;
+    if (d > 0) set(c, x, y, tone(SOIL, 3.6 + (fine - 0.5) * 2.6 + (w < -3 ? -1.4 : w > 3 ? 1.3 : 0), x, y));
+  }
+  for (let b = 0; b < 26; b++) { const t = h2(b, 1, sd + 2) * 2 * PI, r = 0.8 + 0.3 * h2(b, 2, sd + 2), x0 = cos(t) * 19 * r * C - sin(t) * 8.5 * r * Sn, y0 = (cos(t) * 19 * r * Sn + sin(t) * 8.5 * r * C) / 2, l = 5 + 5 * h2(b, 3, sd + 2), way = Math.atan2(y0 * 2, x0) + (h2(b, 4, sd + 2) - 0.5) * 0.9; for (let q = 0; q < l; q += 0.7) set(c, x0 + cos(way) * q, y0 + sin(way) * q * 0.5 - 2.2 * sin((q / l) * PI * 0.8), tone(TURF, (b % 2 ? 4.4 : 6.2) + (q / l) * 1.6, b, q)); }
+  sod(c, (k % 2 ? 9 : -9) * C, (k % 2 ? 9 : -9) * Sn * 0.5 + 3, 6, a * 0.6, sd);
+  return c;
+}
+
 /** WHAT IS LEFT OF A TREE THAT BROKE: its trunk in lengths, split, pale inside, its leaves in heaps. */
 export function wreck(k: number): Cloth {
   const c = cloth(`wreck${k}`, 250, 140), sd = 140 + k * 13;

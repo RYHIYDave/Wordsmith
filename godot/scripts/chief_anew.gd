@@ -16,7 +16,7 @@ const LISTS := "res://assets/monsters/chief_anew_lists.json"
 const INK := "res://assets/monsters/chief_anew_ink.png"
 ## The top of him as he stands, game pixels from the floor (his antlers' tips): over it go his bar and the signs of his words. Higher in some moves.
 const TOP := 104.0
-const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed": -20.0, "uproot": 60.0, "uproot2": 60.0, "meal": -22.0, "fury": 30.0}
+const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed": -20.0, "uproot": 60.0, "uproot2": 60.0, "meal": -22.0, "meal2": -22.0, "winded": 0.0, "fury": 30.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 450
 ## NO LIGHT LIES ON HIM BUT HIS OWN COLOURS. A place's lights are added over all that stands in them, and his camp's fire made him pink: near him they are laid
