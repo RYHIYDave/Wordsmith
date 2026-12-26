@@ -29,7 +29,7 @@ const ROWS := {
 	"scraper": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["scraper_anew"], "quiet": 3.2, "apart": true},
 	"quill": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["quill_anew"], "quiet": 3.4, "apart": true},
 	"wsboss": {"arg": "wsbossanew", "of": "act3/wsboss_anew", "on": "WSBOSS_ANEW", "scene": "wsboss", "intro": ["WS_INTRO", "wsintro"], "names": ["wsboss_anew", "wsboss_anew_shade"], "quiet": 0.0, "alone": true},
-	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew"], "quiet": 2.8},
+	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew", "mistwolf_hunt"], "quiet": 2.8},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "censor": "censor", "princess": "princess", "prince": "prince", "gqueen": "gqueen",

@@ -219,7 +219,13 @@ func shown(m) -> Dictionary:
 			return {"list": "haul", "i": posmod(floori(gt * 20.0), 16)}
 		"run":
 			return _run_picture(0.0)
+		"held":
+			return held
 	return {}
+
+
+## (the checks': held in one of his pictures)
+var held := {}
 
 
 var _fast := false
@@ -415,7 +421,9 @@ func _own_colours(m) -> void:
 		var c: Color = m._sprite.modulate
 		m.modulate = Color(lerpf(1.0, 1.0 / maxf(0.3, c.r), 0.85), lerpf(1.0, 1.0 / maxf(0.3, c.g), 0.85), lerpf(1.0, 1.0 / maxf(0.3, c.b), 0.85), m.modulate.a)
 		if m._sprite.material is ShaderMaterial and m._sprite.material.has_meta("clips"):
-			m._sprite.material.set_shader_parameter("into", _gone if ph == "into" else 0.0)
+			var way := Iso.to_screen(m.face.x, m.face.y).normalized()
+			m._sprite.material.set_shader_parameter("into", Vector3(way.x, way.y, _gone if ph == "into" else 0.0))
+			m._sprite.material.set_shader_parameter("feet", m.position)
 
 
 ## BOTH ARE IN THE PICTURE, whole, and it is calm: it lies between the two of them, goes back as he goes wide, and does not follow his circles.
@@ -601,7 +609,7 @@ func _pounce(m, was: float, hero) -> void:
 		hero.kick(4.0)
 		var jaws: Vector2 = m.world + m.face * 1.25
 		var near := minf(hero.world.distance_to(jaws), Geometry2D.get_closest_point_to_segment(hero.world, m.world - m.face * 0.4, jaws).distance_to(hero.world) + 0.15)
-		if hero.alive and near < float(POUNCE["reach"]) and open_to(hero):
+		if hero.alive and near < float(POUNCE["reach"]) and _reaches(hero):
 			bit = true
 			_blow(m, hero, float(LEG["bite"]) if now == "leg" else BITE, "bite")
 			_count("leg" if now == "leg" else "pounce", 1)
@@ -613,7 +621,7 @@ func _pounce(m, was: float, hero) -> void:
 
 
 ## Can his teeth reach him: not while he is untouchable (a swipe through it).
-func open_to(hero) -> bool:
+func _reaches(hero) -> bool:
 	return not hero.untouched()
 
 
@@ -785,7 +793,7 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 			if crossed(was, _arc, BY["hits"]):
 				hear(m, "claw", 2.0)
 				var paw: Vector2 = m.world + m.face * 1.25 + _left_of(m.face) * _side * 0.85
-				if hero.alive and hero.world.distance_to(paw) < float(BY["reach"]) and open_to(hero):
+				if hero.alive and hero.world.distance_to(paw) < float(BY["reach"]) and _reaches(hero):
 					_blow(m, hero, BY["blow"], "claw")
 					hero.knock((hero.world - m.world).normalized(), 0.8)
 					_count("runby", 1)
@@ -1111,7 +1119,6 @@ func _up(m, _was: float, hero) -> void:
 		_ledge = float(ground.lake.land["block"][2]) * 0.5
 		m.face = Vector2(1, 0) if hero.world.x - ground.home.x >= hero.world.y - ground.home.y else Vector2(0, 1)
 		to("cry")
-		ground.lake.moonlit(true)
 
 
 ## THE EYE GOES BACK AND UP: he on the plates, the fall and the moon over him, and the hero, all in one picture.
@@ -1152,7 +1159,6 @@ func _look_at_ice(hero) -> void:
 
 ## Down to him over the blocks that stand, in leaps from one to the next.
 func _down_begins(m, hero) -> void:
-	ground.lake.moonlit(false)
 	_hops = [[ground.rock, float(ground.lake.land["block"][2])]]
 	var at_: Vector2 = ground.rock
 	for i in 3:

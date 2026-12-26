@@ -11,18 +11,26 @@ const INK := "res://assets/monsters/mistwolf_anew_ink.png"
 
 static var WOLF_ANEW := false
 
+## ON HIS FROZEN LAKE (snow/wolf_lake.gd; main.gd _build says when he is there) he is drawn by other pictures, as he fights another fight: src/art/mist_wolf_hunt.ts, act1/wolf_hunt.gd.
+const HUNT := "mistwolf_hunt"
+const HUNT_LISTS := "res://assets/monsters/mistwolf_hunt_lists.json"
+const HUNT_INK := "res://assets/monsters/mistwolf_hunt_ink.png"
+static var on_ice := false
+
 ## The top of it as it stands, game pixels from the floor; how much higher it is in a move (reared up). Over it go its bar and its runes.
 const TOP := 70.0
 const HIGH := {"attack": 17.0, "claw": 38.0, "howl": 70.0, "cloud": 7.0, "arrive": 31.0, "nose": -14.0, "sink": -19.0, "tumble": -17.0, "cry": 70.0, "leap": 29.0, "haul": 5.0}
+const HIGH_ICE := {"crouch": -3.0, "stalkL": -3.0, "stalkR": -3.0, "runL": 9.0, "runR": 9.0, "run": 9.0, "pounce": 20.0, "bound": 14.0, "skidL": -4.0, "skidR": -4.0, "round": -6.0, "slashL": 12.0, "slashR": 12.0, "fall": -12.0, "cry": 26.0, "haul": -4.0, "heave": 4.0, "goes": 10.0}
 ## How long its sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1200
 ## Its moves' lists, as its rules number them (mistwolf.gd ACTS).
 const MOVES := ["attack", "claw", "lunge", "cloud", "howl"]
 static var _lists = null
+static var _hunt = null
 
 
 static func mine(art) -> bool:
-	return art != null and art.name == DRAWN
+	return art != null and (art.name == DRAWN or art.name == HUNT)
 
 
 static func top(sprite: CanvasItem, _name := "") -> float:
@@ -31,10 +39,14 @@ static func top(sprite: CanvasItem, _name := "") -> float:
 
 ## The figure it is drawn from (monsters.gd redrawn).
 static func figure_of(figure: String) -> String:
-	return DRAWN if WOLF_ANEW and figure == "mistwolf" else figure
+	return (HUNT if on_ice else DRAWN) if WOLF_ANEW and figure == "mistwolf" else figure
 
 
-static func lists_of(_name := "") -> Variant:
+static func lists_of(name := "") -> Variant:
+	if name == HUNT:
+		if _hunt == null:
+			_hunt = JSON.parse_string(preload("res://scripts/ink.gd").words(HUNT_LISTS))[HUNT]
+		return _hunt
 	if _lists == null:
 		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))[DRAWN]
 	return _lists
@@ -62,6 +74,47 @@ const WHITE := 0.33
 
 static func ink() -> ShaderMaterial:
 	return All.ink(load(INK), STRUCK)
+
+
+## (on his lake) HE GOES INTO THE MIST, OR INTO THE WIND: along `into.xy` (his way on the screen), from one end of him to the other, his fur draws out into long torn rags of mist, and
+## they are gone: `into.z`, how much of him, 0 to 1; `feet`, where he stands. What goes last keeps its colours to the last.
+const GOES := """
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform vec3 blow = vec3(0.0);
+uniform vec3 into = vec3(1.0, 0.0, 0.0);
+uniform vec2 feet = vec2(0.0);
+float hash(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+void fragment() {
+	if (cut_off(world)) {
+		discard;
+	}
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	if (c.a > 0.0 && into.z > 0.0) {
+		vec2 d = floor(world) - feet + vec2(0.0, 42.0);
+		float l = dot(d, into.xy);
+		float a = dot(d, vec2(-into.y, into.x));
+		float row = floor((a + 5.0 * sin(l * 0.035)) / 3.0);
+		// (tongue by tongue: some let go early, some hold on)
+		float torn = 0.6 * hash(row) + 0.4 * hash(floor(row / 4.0) + 57.0);
+		float u = l - mix(168.0, -176.0, into.z) + (torn - 0.5) * 74.0;
+		if (u > 30.0) { discard; }
+		if (u > 0.0) {
+			if (fract(row * 0.5) > 0.4 && u > 17.0) { discard; }
+			c.rgb = u > 15.0 ? vec3(0.965, 0.976, 1.0) : u > 6.0 ? vec3(0.737, 0.792, 0.929) : mix(c.rgb, vec3(0.541, 0.592, 0.824), 0.75);
+		}
+	}
+	if (blow.z > 0.0) {
+		vec2 d = floor(world) - blow.xy;
+		float r = length(d) * (1.0 + 0.35 * sin(atan(d.y, d.x) * 5.0 + blow.x));
+		c.rgb = mix(c.rgb, vec3(0.93, 0.94, 1.0), r < 18.0 ? blow.z : r < 32.0 ? blow.z * 0.5 : 0.0);
+	}
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+}
+"""
+
+
+static func ink_for(art) -> ShaderMaterial:
+	return All.ink(load(HUNT_INK), GOES) if art.name == HUNT else ink()
 
 
 static var _pale: ImageTexture = null
@@ -145,10 +198,10 @@ static func shows(m, list: String, _i: int) -> void:
 	var s: CanvasItem = m._sprite
 	# (down in the deep fog of its fight thought anew its name stands clear of its ears)
 	var clear: float = 20.0 * m.h2.high() if m.h2 != null and m.h2.has_method("high") and list in ["nose", "sink", "walk"] else 0.0
-	s.set_meta("top", lerpf(top(s), TOP + float(HIGH.get(list, 0.0)) + clear, 0.18))
+	s.set_meta("top", lerpf(top(s), TOP + float((HIGH_ICE if m.art != null and m.art.name == HUNT else HIGH).get(list, 0.0)) + clear, 0.18))
 	var has: bool = s.material != null and s.material.has_meta("clips")
 	if mine(m.art) and not has:
-		s.material = ink()
+		s.material = ink_for(m.art)
 	elif has and not mine(m.art):
 		s.material = null
 	if mine(m.art):

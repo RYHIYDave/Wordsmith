@@ -455,7 +455,7 @@ func _spot(him) -> Vector2:
 	var worth := -INF
 	for i in 40:
 		var p: Vector2 = him.world + Vector2.from_angle(randf() * TAU) * randf_range(2.4, 5.4)
-		if not free(p):
+		if not has_room(p):
 			continue
 		var v := -absf(p.distance_to(him.world) - 3.4) * 0.4 - 0.12 * p.distance_to(lake.middle)
 		for b in blocks:
@@ -467,7 +467,7 @@ func _spot(him) -> Vector2:
 	return best
 
 
-func free(p: Vector2) -> bool:
+func has_room(p: Vector2) -> bool:
 	if not mgr.clear(p.x, p.y, 0.95, false):
 		return false
 	for q in lake.lees:

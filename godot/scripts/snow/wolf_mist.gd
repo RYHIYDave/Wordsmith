@@ -1,6 +1,6 @@
 ## THE MIST ON THE MIST WOLF'S LAKE (snow/wolf_lake.gd), as his drawn page has it (docs/audit/2026-12-23/wolf-fight/fight_drawn.png, its first picture): FIVE BANKS that lie on
 ## the ice, knee-deep, each with a shape and an end (src/art/wolf_mist.ts paints how high each stands; tools/wolf_mist_bake.ts). Nothing of it lies over the whole picture.
-##   IN WHOLE DOTS, laid in steps: along each step's upper left edge the moon, its flat top, its darker front, at the foot the deep blue, and under it its shade on the ice.
+##   IN WHOLE DOTS, laid in his page's own steps, six dots high: along each step's upper left edge the moon, its flat top, its darker face, under its front the deep blue on the ice.
 ##   IT MOVES SLOWLY AND AS ONE MASS (`Bank`): each has its place on the lake and drifts about it, out of the hero's way; it may be called (`call_to`): that is how it says that the wolf
 ##   is in it. It parts round legs and round stones (`part`), and a blow cuts a lane into it that closes again (`lane`: every blow of the hero's comes here by way of `live`,
 ##   act1/wolf_ground.gd). Round the hero it is always open: it never stands between him and us.
@@ -26,76 +26,85 @@ uniform vec2 span;
 uniform float tall = 1.0;
 uniform float thin = 0.0;
 uniform float clock = 0.0;
-// (the cloud before the moon: from where to where its shade lies over the lake: snow/wolf_lake.gd SHADE)
+// (the cloud before the moon: from where to where its shade lies over the lake: snow/wolf_lake.gd cloud)
 uniform vec3 shade = vec3(0.0);
 varying vec2 w;
 varying flat float foot;
 const vec2 FIELD = vec2(512.0, 160.0);
 const float TOP = 36.0;
-const float LOW = 2.0;
-const float STEP = 5.0;
 const float HALF = 8.0;
-// (step by step from the lowest: its flat top; the light just inside its edge; its front; its edge under the moon)
-const vec3 FLAT[5] = { vec3(0.290, 0.322, 0.588), vec3(0.404, 0.451, 0.718), vec3(0.541, 0.592, 0.824), vec3(0.706, 0.753, 0.922), vec3(0.867, 0.902, 0.980) };
-const vec3 NEAR[5] = { vec3(0.349, 0.384, 0.647), vec3(0.478, 0.529, 0.780), vec3(0.624, 0.675, 0.875), vec3(0.788, 0.827, 0.953), vec3(0.922, 0.945, 0.992) };
-const vec3 FRONT[5] = { vec3(0.208, 0.235, 0.471), vec3(0.314, 0.349, 0.620), vec3(0.447, 0.494, 0.741), vec3(0.596, 0.647, 0.855), vec3(0.753, 0.796, 0.937) };
-const vec3 EDGE[5] = { vec3(0.576, 0.635, 0.831), vec3(0.737, 0.792, 0.929), vec3(0.871, 0.906, 0.980), vec3(0.965, 0.976, 1.0), vec3(1.0, 1.0, 1.0) };
+// (HIS PAGE'S OWN STEPS, tools/mist_wolf_fight_drawn.py bands: how high each lies; its flat top, its face toward us, how whole it is)
+const float HIGH[6] = { 1.5, 7.5, 13.5, 20.45, 27.4, 34.3 };
+const int LAID[7] = { 0, 1, 7, 13, 20, 27, 34 };
+const vec3 FLAT[6] = { vec3(0.2738, 0.2761, 0.4745), vec3(0.4078, 0.4196, 0.6157), vec3(0.5765, 0.5976, 0.7580), vec3(0.7514, 0.7733, 0.8737), vec3(0.7514, 0.7733, 0.8737), vec3(0.7514, 0.7733, 0.8737) };
+const vec3 FACE[6] = { vec3(0.2385, 0.2386, 0.4196), vec3(0.3377, 0.3448, 0.5241), vec3(0.4625, 0.4765, 0.6294), vec3(0.5919, 0.6065, 0.7151), vec3(0.5919, 0.6065, 0.7151), vec3(0.5919, 0.6065, 0.7151) };
+const float LIES[6] = { 0.5, 0.67, 0.84, 1.0, 1.0, 1.0 };
+const vec3 PALE = vec3(0.7843, 0.8078, 0.8941);
+const vec3 MOON = vec3(0.9176, 0.9333, 0.9725);
+const vec3 DEEP = vec3(0.1725, 0.1647, 0.3294);
 void vertex() {
 	if (VERTEX.y < -HALF) { VERTEX.y = -HALF - (-VERTEX.y - HALF) * tall - 2.0; }
 	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	foot = floor((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).y + 0.5);
 }
-// (how high it stands over the floor at `q`, `a` to `b` how whole it is at this row's upper and lower end: cut, or parted)
-float high(vec2 q, float a, float b) {
+// (how high it stands over the floor at `q`, `a` to `b` how whole it is at this row's upper and lower end: cut, or parted; and its grain there)
+vec2 high(vec2 q, float a, float b) {
 	vec2 u = q - mid + FIELD * 0.5;
-	if (u.x < 1.0 || u.y < 1.0 || u.x >= FIELD.x - 1.0 || u.y >= FIELD.y - 1.0) { return 0.0; }
+	if (u.x < 1.0 || u.y < 1.0 || u.x >= FIELD.x - 1.0 || u.y >= FIELD.y - 1.0) { return vec2(0.0, 0.5); }
 	vec2 t = texelFetch(banks, ivec2(cell + u), 0).rg;
-	float h = t.r * TOP;
-	if (h < 0.6) { return 0.0; }
-	h = h * tall + 1.1 * sin(clock * 0.55 + u.x * 0.019 + u.y * 0.07) * min(1.0, h / 7.0);
-	h *= smoothstep(0.24, 0.80, mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) + (t.g - 0.5) * 0.46);
-	return h - thin * 34.0 * (0.30 + 1.35 * t.g);
+	float h = t.r * TOP * tall;
+	if (h < 0.5) { return vec2(0.0, 0.5); }
+	h += 1.1 * sin(clock * 0.55 + u.x * 0.019 + u.y * 0.07) * min(1.0, h / 7.0);
+	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.30) / 0.42 + 0.7 * (t.g - 0.5), 0.0, 1.0);
+	return vec2(h - thin * 34.0 * (0.30 + 1.35 * t.g), t.g);
 }
-float laid(float h) { return h <= LOW ? 0.0 : LOW + STEP * floor((h - LOW) / STEP); }
+bool on(vec2 q, int k, float a, float b) { vec2 h = high(q, a, b); return h.x > HIGH[k] + 1.6 * (h.y - 0.5); }
 void fragment() {
 	vec2 p = floor(w) + 0.5;
 	float a = texture(cuts, (vec2(p.x, foot - HALF) - org) / span).r;
 	float b = texture(cuts, (vec2(p.x, foot + HALF) - org) / span).r;
 	float row = floor(w.y);
-	float z = min(floor(TOP * tall), foot + HALF - 1.0 - row);
-	float least = max(0.0, foot - HALF - row);
-	float h = 0.0;
-	bool met = false;
-	// (what stands nearest to us of this row, dot by dot down to the floor)
-	for (int i = 0; i < 17; i++) {
-		if (z < least) { break; }
-		h = laid(high(vec2(p.x, p.y + z), a, b));
-		if (h >= z && h > 0.0) { met = true; break; }
-		z -= 1.0;
-	}
-	if (!met) {
-		// (its shade on the ice)
-		float s = 0.0;
-		for (int i = 2; i < 6; i += 2) { if (laid(high(p - vec2(1.0, float(i)), a, b)) > 0.0) { s = 1.0; } }
-		if (s < 0.5 || row < foot - HALF || row >= foot + HALF + 5.0) { discard; }
-		COLOR = vec4(0.094, 0.122, 0.298, 0.40);
-	} else {
-		float many = max(1.0, floor((26.0 * tall - LOW) / STEP));
-		bool top = z > h - 0.5;
-		float k = top ? (h - LOW) / STEP : z <= LOW ? 0.0 : ceil((z - LOW) / STEP);
-		int n = int(clamp(floor(k / many * 4.0 + 0.5), 0.0, 4.0));
-		vec3 c = FRONT[n];
-		if (top) {
-			vec2 q = vec2(p.x, p.y + z);
-			c = laid(high(q - vec2(1.0), a, b)) < h ? EDGE[n] : laid(high(q - vec2(3.0), a, b)) < h ? NEAR[n] : FLAT[n];
+	// (which floor of this row can stand up into this dot: from so high to so high)
+	int from = int(max(0.0, foot - HALF - row));
+	int to = int(foot + HALF - 1.0 - row);
+	// (the moon lies broad on the lake's middle, in fourteen steps)
+	vec2 c_ = (w - (org + span * vec2(0.46, 0.42))) / vec2(780.0, 340.0);
+	float g = floor(clamp(1.17 - 0.36 * length(c_), 0.80, 1.20) * 14.0) / 14.0;
+	vec4 c = vec4(0.0);
+	for (int k = 5; k >= 0; k--) {
+		if (from >= LAID[k + 1] + 1 || to < LAID[k] || HIGH[k] > 26.0 * tall + 2.0) { continue; }
+		vec4 hit = vec4(0.0);
+		int z = LAID[k + 1];
+		vec2 q = vec2(p.x, p.y + float(z));
+		if (z >= from && z <= to && on(q, k, a, b)) {
+			vec3 rim = (MOON * 0.8 + FLAT[k] * 0.2) * (0.35 + 0.65 * g);
+			if (!on(q - vec2(2.0, 1.0), k, a, b)) { hit = vec4(rim, min(1.0, LIES[k] + 0.25)); }
+			else if (!on(q - vec2(4.0, 3.0), k, a, b)) { hit = vec4((FLAT[k] * 0.55 + PALE * 0.45) * g, LIES[k]); }
+			else { hit = vec4(FLAT[k] * g, LIES[k]); }
+		} else {
+			for (int s = min(z - 1, to); s >= max(LAID[k], from); s--) {
+				if (on(vec2(p.x, p.y + float(s)), k, a, b)) { hit = vec4(FACE[k] * g, LIES[k]); break; }
+			}
 		}
-		COLOR = vec4(c, k < 0.5 ? 0.82 : 1.0);
+		c.rgb += (1.0 - c.a) * hit.a * hit.rgb;
+		c.a += (1.0 - c.a) * hit.a;
+		if (c.a > 0.99) { break; }
+	}
+	if (c.a < 0.02) {
+		// (the deep blue under its front, on the ice)
+		if (row < foot - HALF || row >= foot + HALF + 6.0) { discard; }
+		float s = 0.0;
+		for (int i = 2; i < 7; i += 2) { if (on(p - vec2(1.0, float(i)), 0, a, b)) { s = 1.0; } }
+		if (s < 0.5) { discard; }
+		c = vec4(DEEP, 0.46);
+	} else {
+		c.rgb /= c.a;
 	}
 	if (shade.z > 0.0) {
 		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
-		float in_ = step(shade.x, s) * step(s, shade.y);
-		COLOR.rgb *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * in_);
+		c.rgb *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
 	}
+	COLOR = c;
 }
 """
 

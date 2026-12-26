@@ -1,8 +1,8 @@
 ## THE MIST WOLF'S HALL: a frozen mountain lake by night, the fall behind it that froze as it fell (src/art/wolf_lake.ts, tools/wolf_lake_bake.ts:
 ## assets/wolf_lake/). Behind WOLF_ICE: off, nothing here is ever made (`--wolfice=1 --place=wolf_lake`; main.gd _build).
 ##   THE HALL is one picture, one byte a dot, coloured by one shader; what stands on the lake and round it are pieces of one sheet, coloured the same.
-##   THE FALL is its light: when he howls a light runs up it (`howl`), and the snow slides off the firs.
-##   THE DRIVEN SNOW he hides in is snow/wolf_snow.gd; it asks here where the lake is and where snow lies on it.
+##   THE MIST on it is snow/wolf_mist.gd; its ice, what his claws do to it and what his howl breaks out of the fall, snow/wolf_ice.gd. Both are made as the wolf first asks for them.
+##   A CLOUD goes before the moon (`cloud`): its shade comes over the lake from the left, half a second; and goes from it the same way.
 extends Node2D
 
 ## PICTURES FIRST: off until the yes.
@@ -17,34 +17,18 @@ const INKS := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest, repeat_disable;
-uniform float dusk = 0.0;
-// (the light that runs up the fall: how high it is now, how strong; the fall's foot on the screen)
-uniform vec4 run = vec4(0.0);
-uniform ivec2 fall = ivec2(22, 31);
-// (the moon looks down into the ring he is shut in: its middle on the screen, how wide, how much)
-uniform vec4 well = vec4(0.0);
-// (his end: the sky full of stars)
-uniform float stars = 0.0;
-uniform float clock = 0.0;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// (the cloud before the moon: from where to where its shade lies over the lake, and how deep: `cloud`)
+uniform vec3 shade = vec3(0.0);
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int d = int(texture(TEXTURE, UV).r * 255.0 + 0.5) - 1;
 	if (d < 0) discard;
-	if (run.y > 0.0 && d >= fall.x && d <= fall.y) {
-		float h = run.w - w.y + 22.0 * sin(w.x * 0.11) + 13.0 * sin(w.x * 0.37) + 9.0 * sin(w.x * 0.83);
-		float k = run.y * (exp(-pow((h - run.x) / 46.0, 2.0)) * 2.6 + 2.4 * step(h, run.x));
-		d = min(fall.y, d + int(k + 0.5));
-	}
 	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
-	if (stars > 0.0 && d >= 32 && d <= 37) {
-		vec2 q = floor(w / 2.0);
-		float h = hash(q);
-		if (h > 0.988) { c = mix(c, vec3(0.93, 0.96, 1.0), stars * (0.45 + 0.55 * sin(clock * (1.5 + 3.0 * hash(q + 5.0)) + h * 9000.0)) * smoothstep(0.985, 0.998, h)); }
+	if (shade.z > 0.0) {
+		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
+		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
 	}
-	float in_ = well.w > 0.0 ? well.w * (1.0 - smoothstep(0.75, 1.08, length((w - well.xy) * vec2(1.0, 2.0)) / well.z)) : 0.0;
-	c *= mix(vec3(1.0), vec3(0.50, 0.53, 0.68), dusk * (1.0 - in_));
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -64,23 +48,27 @@ var middle := Vector2.ZERO
 var mid := Vector2.ZERO
 var block := Vector2.ZERO
 var lees: Array = []
+var hall: Sprite2D
 var tones: ImageTexture
 var ground_pic: Texture2D
 var bare_pic: Texture2D
 var mat: ShaderMaterial
-var snow = null
+## Its mist, its ice; how the six banks were painted (tools/wolf_mist_bake.ts).
+var mist = null
+var ice = null
+var land_mist := {}
 var _snowy := PackedByteArray()
 var firs: Array = []
-var stars := 0.0
-var _t := 0.0
 var _slides = null
-var _run := -1.0
-var _well := Vector2.ZERO
+## The cloud's shade: from where to where it lies, and how deep (INKS); whether it is wanted.
+var shade := Vector3.ZERO
+var _cloud := false
 
 
 func _init() -> void:
 	name = "wolf_lake"
 	land = JSON.parse_string(FileAccess.get_file_as_string(DIR + "lake.json"))
+	land_mist = JSON.parse_string(FileAccess.get_file_as_string(DIR + "mist.json"))
 
 
 func lay(floor_layer: Node2D, _map) -> void:
@@ -101,7 +89,7 @@ func lay(floor_layer: Node2D, _map) -> void:
 	mat.shader = Shader.new()
 	mat.shader.code = INKS
 	mat.set_shader_parameter("tones", tones)
-	var hall := Sprite2D.new()
+	hall = Sprite2D.new()
 	hall.texture = ground_pic
 	hall.centered = false
 	hall.position = pic_at()
@@ -151,12 +139,15 @@ func pic_at() -> Vector2:
 	return mid - Vector2(land["pic"]["x"], land["pic"]["y"])
 
 
-## The driven snow of this lake, made as the wolf first asks for it (act1/wolf_ground.gd of).
+## The mist of this lake and its ice, made as the wolf first asks for them (act1/wolf_ground.gd of).
 func snow_of(m):
-	if snow == null or not is_instance_valid(snow):
-		snow = load("res://scripts/snow/wolf_snow.gd").new()
-		snow.lay_on(m, self)
-	return snow
+	if ice == null or not is_instance_valid(ice):
+		ice = load("res://scripts/snow/wolf_ice.gd").new()
+		ice.lay_on(self, m.mgr)
+	if mist == null or not is_instance_valid(mist):
+		mist = load("res://scripts/snow/wolf_mist.gd").new()
+		mist.lay_on(m, self)
+	return mist
 
 
 ## Does snow lie at `p` (world), or is it bare ice?
@@ -168,15 +159,13 @@ func snowy(p: Vector2) -> bool:
 	return x >= 0 and y >= 0 and x < w and y < int(land["snow"]["h"]) and _snowy[y * w + x] > 0
 
 
-## He howls: a light runs up the frozen fall; and as his cry goes over the lake the snow slides off the firs, the near ones first.
-func howl() -> void:
-	_run = 0.0
-	sound("wolfn_ice")
+## The fall comes down on the lake, and it shakes: the snow slides off the firs, the near ones first.
+func shakes() -> void:
 	for i in firs.size():
 		var s: Sprite2D = firs[i][0]
 		var far := s.position.distance_to(Iso.to_screen(block.x, block.y))
 		if hash(i * 7) % 3 > 0:
-			slides(i, 0.55 + far / 900.0)
+			slides(i, 0.1 + far / 900.0)
 
 
 ## The snow on fir `i` lets go, `after` seconds from now (`still`: not heard, for all of it falls at once and then there is nothing).
@@ -261,22 +250,26 @@ class Slides extends Node2D:
 						draw_rect(Rect2((foot + Vector2(x - w * 0.3, -y - 2.0)).round(), Vector2(w * 0.5, y * 0.5)), c)
 
 
+## A cloud goes before the moon, or from before it.
+const SHADE_FROM := -1050.0
+const SHADE_TO := 1650.0
+const SHADE_PACE := 4600.0
+
+
+func cloud(on: bool) -> void:
+	if on and not _cloud:
+		shade = Vector3(SHADE_FROM, SHADE_FROM, 1.0)
+	_cloud = on
+
+
 func _process(dt: float) -> void:
-	if stars > 0.0:
-		_t += dt
-		mat.set_shader_parameter("stars", stars)
-		mat.set_shader_parameter("clock", _t)
-	if snow != null and is_instance_valid(snow):
-		mat.set_shader_parameter("dusk", snow.dusk)
-		var in_: Dictionary = snow.ring
-		snow.well = move_toward(snow.well, 0.0 if in_.is_empty() or float(in_["high"]) < 60.0 else 1.0, dt * 1.6)
-		if not in_.is_empty():
-			_well = Iso.to_screen(in_["mid"].x, in_["mid"].y)
-		mat.set_shader_parameter("well", Vector4(_well.x, _well.y, 205.0, snow.well * 0.85))
-	if _run >= 0.0:
-		_run += dt
-		var k := smoothstep(0.0, 0.2, _run) * (1.0 - smoothstep(2.3, 3.4, _run))
-		mat.set_shader_parameter("run", Vector4(340.0 * smoothstep(0.0, 0.75, _run), k, 0.0, mid.y - 258.0))
-		if _run > 3.4:
-			_run = -1.0
-			mat.set_shader_parameter("run", Vector4.ZERO)
+	if shade.z <= 0.0:
+		return
+	if _cloud:
+		shade.y = minf(SHADE_TO, shade.y + SHADE_PACE * dt)
+	else:
+		shade.x += SHADE_PACE * dt
+		shade.y = maxf(shade.y, minf(SHADE_TO, shade.y + SHADE_PACE * dt))
+		if shade.x > SHADE_TO:
+			shade = Vector3.ZERO
+	mat.set_shader_parameter("shade", shade)
