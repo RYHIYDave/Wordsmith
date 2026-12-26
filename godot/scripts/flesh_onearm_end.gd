@@ -1,7 +1,7 @@
 ## THE FLESHMANCER'S END in his last act with one great arm (flesh_onearm.gd ONE_ARM, off): HE LIFTS THE STAFF FOR ONE MORE SPELL, AND IT BLOWS BACK ON HIM. One seam of his bursts after the other, and at
 ## each what he was made of is thrown out of him: all the dead he had sewn himself of lie about him, each as he fell. His robe goes down over nothing. The staff stands where he put it, alone; his great hand is
-## the last of him: the skull flares up, the hand comes for the hero, and dies as the fire goes out (flesh_last_hand.gd). Then the staff falls.
-## His pictures: src/art/fleshmancer_onearm_moves.ts ENDS (lists `ends`, `ends+`; the staff as it falls: `staffL`, `staffB`, `staffF`, `staffR`). Begun by flesh_onearm_staff.gd died.
+## the last of him: it stands where it came down, and dies as the staff's fire goes out (flesh_last_hand.gd). Then the staff falls.
+## His pictures: src/art/fleshmancer_onearm_moves.ts ENDS (lists `ends`, `ends+`; the staff as it falls: `staffL`). Begun by flesh_onearm_staff.gd died.
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
@@ -27,10 +27,10 @@ var arm: Sprite2D
 var _done := {}
 var E: Dictionary
 var M: Dictionary
-## The great hand; where the staff stands; where the crown of its skull is on the screen.
+## The great hand; where the staff stands, and where its skull comes to lie.
 var hand: LastHand
 var foot := Vector2.ZERO
-var crown := Vector2.INF
+var lies := Vector2.ZERO
 var _n := 0
 
 
@@ -44,6 +44,8 @@ func begin(rules, who) -> void:
 	M = OneArm.move("ends")
 	var s0: Array = M["skull"]["0"].back()
 	foot = _on(float(s0[0]), float(s0[1]))
+	s0 = OneArm.move("staffL")["skull"]["0"].back()
+	lies = _on(float(s0[0]), float(s0[1]))
 	hand = LastHand.new(self)
 	for s in [rules.arm] + rules._was:
 		if s != null and is_instance_valid(s):
@@ -99,8 +101,9 @@ func _process(dt: float) -> void:
 	fx.lights.clear()
 	art.keep_ms = 9000
 	# --- he, and his staff after him
-	var i := _which(M, _burnt())
-	var falls := t - hand.out_at - LastHand.STAFF
+	var i := _which(M, t)
+	var out: float = E["out"]
+	var falls := t - out - LastHand.STAFF
 	arm.visible = t < float(E["seams"][2])
 	if falls >= 0.0:
 		_staff_falls(falls, hero)
@@ -113,13 +116,8 @@ func _process(dt: float) -> void:
 	var q: Array = M["skull"]["0"][i]
 	var p := _on(float(q[0]), float(q[1]))
 	var back: float = E["back"]
-	crown = Iso.to_screen(p.x, p.y) - Vector2(0.0, float(q[2]) * 39.19 + 13.0)
-	# (as long as it burns; and as it flares up for the last time)
-	var fire := clampf((hand.out_at + 0.1 - t) / 0.1, 0.0, 1.0)
-	var up := t - float(E["flares"])
-	var white: float = 0.0 if up < 0.0 else ai.smooth(up / 0.07) * exp(-maxf(0.0, up - 0.12) * 5.5)
-	if up >= 0.0 and up < 0.56:
-		hand._lays("flare", hand._which("flare", up), float(q[2]) * 39.19 + 13.0, at.x + at.y - p.x - p.y + 0.03, "flare", p)
+	# (it sputters with the fire of its pictures, and is out)
+	var fire := clampf(float(q[3]) / 1.6, 0.0, 1.2) if t > float(E["gone"]) else 1.0
 	var full: float = ai.smooth((t - 0.5) / 0.6) * (1.0 - ai.smooth((t - back - 0.12) / 0.3))
 	if t < back + 0.3:
 		ai.fire_at(p, float(q[2]), at, dt, t > 0.8)
@@ -132,13 +130,11 @@ func _process(dt: float) -> void:
 			if burns > 0.035 * k and t < float(E["gone"]) + 0.5 - 0.09 * k:
 				fx.put("on_him%d" % k, "flamebig" if burns < 0.16 + 0.05 * k else "flame%d" % (k % 3), int(fposmod(t * 12.0 + k * 3.0, 8.0)), _on(float(root[0]) + float(o[0]), float(root[1]) + float(o[1])), float(o[2]) * sinks, 0.6 + 0.1 * k)
 	var flash := exp(-maxf(0.0, t - back) * 5.0) if t >= back else 0.0
-	fx.skull_light(Iso.to_screen(p.x, p.y), (0.95 + 0.5 * full + 0.9 * flash + 1.15 * white + 0.06 * sin(t * 9.0) + 0.05 * sin(t * 23.0)) * fire, 1.0 + 0.35 * full + 0.3 * flash + 0.45 * white)
-	fx.dusk = move_toward(fx.dusk, 0.3 * ai.smooth((t - hand.out_at) / 0.5), dt)
+	fx.skull_light(Iso.to_screen(p.x, p.y), (0.95 + 0.5 * full + 0.9 * flash + 0.06 * sin(t * 9.0) + 0.05 * sin(t * 23.0)) * fire, 1.0 + 0.35 * full + 0.3 * flash)
+	fx.dusk = move_toward(fx.dusk, 0.3 * ai.smooth((t - out) / 0.5), dt)
 	if there:
 		_heard(hero)
-	# --- seam after seam (and before the first of them it is known where the hand will come down, and which way it will go: none of his dead is to lie there)
-	if t > 1.0 and t < float(E["seams"][0]):
-		hand.thinks_ahead(hero)
+	# --- seam after seam
 	for k in 4:
 		if _once("seam%d" % k, E["seams"][k]):
 			_bursts(k, hero)
@@ -152,12 +148,10 @@ func _process(dt: float) -> void:
 		fx.put("robe", "robeheap", j, at, 0.0, -0.4)
 		# (they lie on the floor: a soft shade under the whole of them)
 		fx.under.append([at + Vector2(0.1, 0.1), 1.2 + 0.25 * ai.smooth(r / 0.3), 0.8 * ai.smooth(r / 0.2)])
-	hand.go(t, dt, hero)
-	ai._waves_go()
-	# --- the picture goes with him, and with the hand
+	hand.go(t, minf(1.0, fire), hero)
+	# --- the picture goes with him
 	if hero != null and falls < 0.75:
-		var c := at.lerp(hand.p, 0.6 * ai.smooth((t - float(E["flares"])) / 0.5))
-		var o := Iso.to_screen(c.x - hero.world.x, c.y - hero.world.y)
+		var o := Iso.to_screen(at.x - hero.world.x, at.y - hero.world.y)
 		hero.look_want = (o * 0.5).limit_length(220.0)
 		hero.look_pace = 3.0
 	fx.end(dt)
@@ -172,14 +166,6 @@ func _which(L: Dictionary, s: float) -> int:
 	return i
 
 
-## How long it has burnt, on the clock of his pictures: the staff burns on, round and round, till the hand stands over the hero; then it goes out.
-func _burnt() -> float:
-	var w: Array = E["waits"]
-	if t >= hand.out_at:
-		return float(E["out"]) + t - hand.out_at
-	return t if t < float(w[1]) else float(w[0]) + fposmod(t - float(w[0]), float(w[1]) - float(w[0]))
-
-
 func _shade(list: String, i: int) -> void:
 	var L: Dictionary = OneArm.told()["shade"]["0:" + list]
 	var n: int = int(L["sheet"])
@@ -189,19 +175,16 @@ func _shade(list: String, i: int) -> void:
 
 ## THE STAFF, THE LAST OF ALL: it goes over by itself, and strikes the stones: one dry clack.
 func _staff_falls(s: float, hero) -> void:
-	if _once("goes_over", 0.0):
-		hand.staff = hand._goes_over(hero)
-	var i := _which(OneArm.move(hand.staff), s)
-	# (among who stands there it goes with its middle; where it falls toward who looks on, with its skull: before whom it passes)
-	var c: Vector2 = hand._tip(hand.staff, true) if hand.staff == "staffF" else foot.lerp(hand._tip(hand.staff), 0.5)
-	_show(him, hand.staff, i, lerpf(at.x + at.y, c.x + c.y, ai.smooth(s / 0.25)))
-	_shade(hand.staff, i)
+	var i := _which(OneArm.move("staffL"), s)
+	# (among who stands there it goes with its middle)
+	var c := foot.lerp(lies, 0.5)
+	_show(him, "staffL", i, lerpf(at.x + at.y, c.x + c.y, ai.smooth(s / 0.25)))
+	_shade("staffL", i)
 	if s >= float(E["tips"]) and _once("clack", 0.0):
 		if is_instance_valid(m):
 			ai.snd("staff_falls")
-		c = hand._tip(hand.staff)
-		fx.press(c, 30.0, 0.4, 0.7)
-		fx.bits(c, 4, 24.0, 10.0, 0.2)
+		fx.press(lies, 30.0, 0.4, 0.7)
+		fx.bits(lies, 4, 24.0, 10.0, 0.2)
 		if hero != null:
 			hero.kick(1.6)
 
@@ -224,11 +207,7 @@ func _heard(hero) -> void:
 		fx.burst(at, 150.0, 66.0, 1.3, -0.4)
 	if _once("robe", E["gone"]):
 		ai.snd("robe")
-	if _once("flares", E["flares"]):
-		ai.snd("flame_up")
-		if hero != null:
-			hero.kick(4.0)
-	if _once("out", hand.out_at):
+	if _once("out", float(E["out"]) - 0.1):
 		ai.snd("fire_out")
 
 
@@ -247,16 +226,13 @@ func _bursts(k: int, hero) -> void:
 		var to := p + Vector2.from_angle(a) * far
 		# (where there is room for him: not on another, nor on the robe or the hand, nor behind the staff, whose skull would sit on his ribs)
 		var found := false
-		for n in 112:
-			# (if there is no such place at all, one that is only not where the hand or the staff will lie)
-			var g := n % 56
+		for g in 48:
 			var e := p + Vector2.from_angle(a + (g % 8) * PI / 4.0 * (1.0 if g % 16 < 8 else -1.0) + 0.2 * floorf(g / 8.0)) * (far + 0.42 * floorf(g / 8.0))
-			if ai._stands_there(e) and _room(e, n >= 56):
+			if ai._stands_there(e) and _room(e):
 				to = e
 				found = true
 				break
 		if not found:
-			_squeezed += 1
 			for less in [1.0, 0.75, 0.5, 0.25]:
 				to = p + Vector2.from_angle(a) * far * float(less)
 				if ai._stands_there(to):
@@ -268,10 +244,9 @@ func _bursts(k: int, hero) -> void:
 
 ## (where his dead lie already)
 var _lie: Array = []
-var _squeezed := 0
-func _room(e: Vector2, less := false) -> bool:
-	# (nor in the way of his great hand)
-	if e.distance_to(at) < 1.45 or hand.in_way(e, less) or _lie.any(func(q: Vector2) -> bool: return q.distance_to(e) < (1.0 if less else 1.2)):
+func _room(e: Vector2) -> bool:
+	# (nor under his great hand, nor where the staff comes to lie)
+	if e.distance_to(at) < 1.45 or hand.near(e) or Geometry2D.get_closest_point_to_segment(e, foot, lies).distance_to(e) < 0.8 or _lie.any(func(q: Vector2) -> bool: return q.distance_to(e) < 1.2):
 		return false
 	var o := Iso.to_screen(e.x - foot.x, e.y - foot.y)
 	if absf(o.x) < 62.0 and o.y < 16.0 and o.y > -135.0:

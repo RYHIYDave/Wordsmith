@@ -76,7 +76,7 @@ func next_lists() -> Array:
 		var dies: bool = m_ != null and is_instance_valid(m_) and m_.life < m_.max_life * 0.12
 		if dies:
 			preload("res://scripts/flesh_last_hand.gd").fetch()
-		return ["idle", "off", "walk", "halt", "swing", "flame", "flameout", "knock", "lever", "slam"] + (["ends", "staffL", "staffB", "staffF", "staffR"] if dies else [])
+		return ["idle", "off", "walk", "halt", "swing", "flame", "flameout", "knock", "lever", "slam"] + (["ends", "staffL"] if dies else [])
 	return super() + (["cut"] if phase == 2 and m_ != null and is_instance_valid(m_) and m_.life < m_.max_life * 0.42 else [])
 
 

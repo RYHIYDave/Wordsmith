@@ -1,8 +1,7 @@
-// THE LAST OF THE FLESHMANCER: HIS GREAT HAND (godot/scripts/flesh_onearm_end.gd). His arm has come apart, his robe is down; the hand stands. The skull on his staff flares up, and its fire runs along the
-// hand's own stitches: it was the staff that drove the flesh, all along. The hand comes for the hero, on its fingers; rears up on its heel, five fingers spread over him, and there it stops, shaking. The fire
-// goes out: the flesh slides off it, from the finger ends down; the bare bones of a giant hand stand there, still reaching; and come down in a heap.
-// Everything of it hangs on the same joints (`Hold`): its skin (art/fleshmancer_hand.ts, as on his arm), its stitches, its bones. Lengths are his: x the way it goes, y to its left, z up; the place of each
-// picture is where the hand began that step (`STEP`: how far one takes it). Painted by tools/flesh_last_hand.ts.
+// THE LAST OF THE FLESHMANCER: HIS GREAT HAND (godot/scripts/flesh_last_hand.gd). His arm has come apart, his robe is down; the hand stands on its five fingers, the fire of his staff in its stitches. The fire
+// sputters and goes out: its stitches are black, its fingers give way under it, the flesh slides off it, and the bare bones of a giant hand come down in a heap, on the spot.
+// Everything of it hangs on the same joints (`Hold`): its skin (art/fleshmancer_hand.ts, as on his arm), its stitches, its bones. Lengths are his: x the way it goes, y to its left, z up; it is seen from in front
+// only: so his arm lets it go. Painted by tools/flesh_last_hand.ts.
 import type { Solid7 } from './anew_solid';
 import { ramp7, ring } from './anew_solid';
 import { boneOf, clamp, mixn, turn } from './fleshmancer_anew';
@@ -47,41 +46,21 @@ const between = (A: Fin, C: Fin, k: number): Fin => ({ Q: A.Q.map((q, j) => lerp
 
 // --- HOW IT GOES -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 export const BIG_HAND = 26;
-/** How far one step takes it; where its five tips are as it stands. */
-export const STEP = 34;
+/** Where its five tips are as it stands. */
 const FEET: readonly V3[] = [[23, -29, 0], [32, -10.5, 0], [31, 9, 0], [19, 27, 0], [-5, -34, 0]];
-/** THE TORN WRIST, short: it goes back from the hand and up, like a neck; seen from behind (`aw`) it is shorter still, and low, or one would see it and no hand. */
-const neck = (H: Bare, up: number, aw = 0): V3[] => { const o = norm(at(mul([H.d[0], H.d[1], H.d[2] * (1 - aw)], -1), UP, up * (1 - 0.85 * aw))), q = 1 - 0.3 * aw; return [H.w, at(H.w, H.d, -5.5 * q, o, 1.5), at(H.w, H.d, -9.5 * q, o, 6 * q), at(H.w, H.d, -11 * q, o, 12 * q)]; };
-/** Standing: it hangs in its five fingers and is never quite still. `k`: how far it has started up as the fire runs into it. `aw`: how far it is seen from behind (1: quite): then it carries its knuckles high and
- *  its wrist low, so that one sees its back, and that it is a hand. */
-export function stands(k = 0, sh = 0, aw = 0): Hold {
-  const H = palm([-12 - 1.5 * k + 1.5 * aw, 0.5 * Math.sin(sh * 2.1), 28 + 5.5 * k - 8 * aw + 0.5 * Math.sin(sh * 3)], [1, 0.02 * Math.sin(sh), -0.12 + 0.16 * k + 0.5 * aw], [0.1, 0.05 * Math.sin(sh * 1.7), 1], BIG_HAND);
-  return { ...H, F: FEET.map((T, i) => onTip(H, i, [T[0] - 3.5 * k + (i === 1 ? 0.8 * Math.sin(sh) : 0), T[1] * (1 - 0.05 * k + 0.12 * aw), 0])), stump: neck(H, 1.1 + 0.4 * k, aw) };
+/** THE TORN WRIST, short: it goes back from the hand and up, like a neck. */
+const neck = (H: Bare, up: number): V3[] => { const o = norm(at(mul(H.d, -1), UP, up)); return [H.w, at(H.w, H.d, -5.5, o, 1.5), at(H.w, H.d, -9.5, o, 6), at(H.w, H.d, -11, o, 12)]; };
+/** Standing: it hangs in its five fingers and is never quite still. */
+export function stands(sh = 0): Hold {
+  const H = palm([-12, 0.5 * Math.sin(sh * 2.1), 28 + 0.5 * Math.sin(sh * 3)], [1, 0.02 * Math.sin(sh), -0.12], [0.1, 0.05 * Math.sin(sh * 1.7), 1], BIG_HAND);
+  return { ...H, F: FEET.map((T, i) => onTip(H, i, [T[0] + (i === 1 ? 0.8 * Math.sin(sh) : 0), T[1], 0])), stump: neck(H, 1.1) };
 }
 /** COMING DOWN off the arm that is gone: `u` 0 to 1. */
 export function drops(u: number): Hold { const H = palm([-13, 0, told([[0, 40], [0.55, 21, '!'], [1, 28]], u)], [1, 0, told([[0, -0.35], [0.55, 0.05], [1, -0.12]], u)], [0.1, 0, 1], BIG_HAND); return { ...H, F: FEET.map((T, i) => onTip(H, i, [T[0], T[1], told([[0, 15], [0.5, 0, '!'], [1, 0]], u - 0.04 * i)])), stump: neck(H, 1.1) }; }
-/** ONE STEP, `u` 0 to 1: it crouches back, is thrown forward and up, its two foremost fingers far out; they strike and are dragged home over the stone; it comes down on them with all its weight, and up. */
-export function steps(u: number, aw = 0): Hold {
-  const x = told([[0, 0], [0.12, -2.5], [0.5, 21], [0.72, 32, '!'], [1, STEP]], u), z = told([[0, 28], [0.13, 23], [0.4, 37], [0.68, 18.5, '!'], [1, 28]], u), p = told([[0, -0.12], [0.13, 0.04], [0.36, 0.34], [0.64, -0.42], [0.84, -0.2], [1, -0.12]], u), y = 2.2 * Math.sin(u * Math.PI * 2);
-  const H = palm([-12 + x + 1.5 * aw, y, z - 8 * aw], [1, 0, p + 0.5 * aw], [0.1, 0.1 * Math.sin(u * Math.PI * 2), 1], BIG_HAND), go = [[0.08, 0.55], [0.1, 0.58], [0.26, 0.7], [0.3, 0.76], [0.2, 0.78]];
-  return { ...H, F: FEET.map((T, i) => { const [a, c] = go[i], v = clamp((u - a) / (c - a)), far = i < 2 ? 12 : i < 4 ? 5 : 3, on = u < a ? 0 : u < c ? (STEP + far) * smooth(v) : STEP + far * (1 - smooth((u - c) / (0.97 - c))); return onTip(H, i, [T[0] + on, T[1] * (1 + 0.12 * aw + (i < 2 ? 0.12 : 0) * Math.sin(v * Math.PI)), (i < 2 ? 21 : 13) * Math.sin(Math.PI * v ** 0.85)]); }), stump: neck(H, 1.1 + 0.9 * Math.sin(u * Math.PI), aw) };
-}
-/** The same, turned so many degrees to its left about its place. */
-function about(H: Hold, deg: number): Hold {
-  if (!deg) return H;
-  const c = Math.cos((deg * Math.PI) / 180), s = Math.sin((deg * Math.PI) / 180), r = (p: V3): V3 => [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]], B = palm(r(H.w), r(H.d), r(H.n), H.B);
-  return { ...B, F: H.F.map((f) => ({ Q: f.Q.map(r), hinge: r(f.hinge) })), stump: H.stump.map(r) };
-}
-/** ONE LAST GRAB, `u` 0 to 1 (over 1: it stands there, shaking, `sh` where in it): gathered low; up on its heel, flung back, every finger open; and it leans in over him, its ends hooked. `to`: how far its palm
- *  is turned to who looks on (1: straight at him; -1: its back): so much the straighter it stands, or one would see its finger ends and no hand. */
-export function rears(u: number, sh = -1, to = 0, yaw = 0): Hold {
-  const aw = Math.max(0, -to), s = sh < 0 ? 0 : 1, tr = (i: number): number => s * (Math.sin(sh * 2.4 + i * 2.1) + 0.6 * Math.sin(sh * 5.3 + i)), on = Math.max(0, to), high = 74 + 21 * on + 6 * Math.max(0, -to);
-  const lean = told([[0, -7 + 26 * aw], [0.16, -17 + 26 * aw], [0.42, 48], [0.72, 104 + 4 * on], [1, high]], u) + 1.1 * tr(7), g = (lean * Math.PI) / 180, side = 0.022 * tr(3), H = palm([told([[0, -12], [0.16, -15], [0.45, -9], [1, -4]], u), 0, told([[0, 28 - 8 * aw], [0.16, 20 - 6 * aw], [0.45, 14 - 2 * aw], [0.75, 9], [1, 8.5]], u)], [Math.cos(g), side, Math.sin(g)], [-Math.sin(g), 0, Math.cos(g)], BIG_HAND + 4.5 * smooth((u - 0.1) * 1.3));
-  const off = smooth((u - 0.14) / 0.3), shut = told([[0, 0.5], [0.3, 0.62], [0.72, -0.14], [1, 0.1 - 0.17 * on]], u), sp = told([[0, 1], [0.35, 1.1], [0.72, 1.95], [1, 1.8]], u), each = [0.05, -0.03, 0.03, 0.11], hook = 26 * smooth((u - 0.66) / 0.34) * (1 - 0.68 * on);
-  const F = FEET.map((T, i) => { const A = inAir(H, i, i < 4 ? shut + each[i] * smooth((u - 0.6) / 0.4) + 0.04 * tr(i) : mixn(0.4, 0.04, smooth((u - 0.2) / 0.5)) + 0.03 * tr(4), sp, hook * [0.85, 0.7, 1, 1.25, 0.6][i]); return off >= 1 ? A : off <= 0 ? onTip(H, i, [T[0] - 5 * smooth(u / 0.16), T[1] * 0.95, 0]) : between(onTip(H, i, [T[0] - 5, T[1] * 0.95, 0]), A, off); });
-  // (its stump goes down behind it, and is what it leans on)
-  const lies = smooth((u - 0.2) / 0.45), N = neck(H, 1.1, aw), D: V3[] = [H.w, [H.w[0] - 8, 0.5, 8.6], [H.w[0] - 15, 1, 8], [H.w[0] - 21, 1.5, 7.4]];
-  return about({ ...H, F, stump: N.map((p, i) => lerp3(p, D[i], lies)) }, yaw * smooth((u - 0.15) / 0.5));
+/** ITS FINGERS GIVE WAY under it, `u` 0 to 1: they slide apart, one after the other, and it sinks between its own knuckles, over to one side; it comes down on the stones, and off them once. */
+export function gives(u: number): Hold {
+  const z = told([[0, 28], [0.2, 26.5], [0.72, 12.5, '!'], [0.86, 14.5], [1, 13]], u), over_ = told([[0, 0], [0.25, 0.04], [0.72, 0.2, '!'], [1, 0.17]], u), H = palm([-12 - 2.5 * smooth(u), -2.5 * smooth(u), z], [1, -0.05 * smooth(u), told([[0, -0.12], [0.3, -0.2], [0.72, 0.06, '!'], [1, 0.02]], u)], [0.1, -over_, 1], BIG_HAND);
+  return { ...H, F: FEET.map((T, i) => { const k = smooth((u - [0.12, 0.04, 0.16, 0, 0.08][i]) / 0.6), far = [0.3, 0.22, 0.26, 0.42, 0.5][i]; return onTip(H, i, [T[0] * (1 + (i < 4 ? far : -0.6) * k), T[1] * (1 + far * 0.9 * k), 0]); }), stump: neck(H, 1.1 - 0.75 * smooth(u * 1.2)) };
 }
 
 // --- WHAT IT IS SEEN AS --------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -212,13 +191,11 @@ const PIECES: readonly { p: V3; to: V3; t: number; R: number; high: number; g: n
   { p: [0.95, 0.28, 0.05], to: [27, -18, 0], t: 0.13, R: 8.5, high: 9.5, g: 0.5, sk: 0, sewn: false, two: 0 }, { p: [0.95, -0.28, 0.05], to: [24, 18, 0], t: 0.16, R: 10, high: 11, g: -1.35, sk: 1, sewn: false, two: -0.8 },
   { p: [0.5, 0.3, 0.08], to: [-3, -26, 0], t: 0.21, R: 11.5, high: 13, g: 0.35, sk: 0, sewn: true, two: 0.95 }, { p: [0.42, -0.2, 0.05], to: [-8, 24, 0], t: 0.24, R: 11, high: 12, g: 2.2, sk: 2, sewn: true, two: 0.7 }, { p: [-0.25, 0, 0], to: [-29, -5, 0], t: 0.27, R: 8.5, high: 9.5, g: 1.1, sk: 1, sewn: false, two: -0.6 },
 ];
-/** THE FLESH SLIDES OFF IT, `t` seconds after the fire is out; under it its bones; `left`: how much of what has fallen is still there (it withers). `at_`: its fingers point at who looks on: then they are bare all at
- *  once as far as their middle (a bone that looks out of a finger's end, straight at one, is an eye on a stalk). */
+/** THE FLESH SLIDES OFF IT, `t` seconds after the fire is out; under it its bones; `left`: how much of what has fallen is still there (it withers). */
 export const SLIDES = 0.46;
-export function slides(b: Solid7, m: PropStuffs, H: Hold, t: number, seen: V3, R: readonly Rod[] = rodsOf(H), left = 1, at_ = false): void {
-  if (at_ && t < 0.04) { lastHand(b, m, H); return; }
+export function slides(b: Solid7, m: PropStuffs, H: Hold, t: number, seen: V3, R: readonly Rod[] = rodsOf(H), left = 1): void {
   const F = fleshOf(b); drawRods(b, m, R);
-  H.F.forEach((q, i) => { const go = [0.02, 0, 0.012, 0.03, 0.025][i], to = at_ ? 1.3 - 1.5 * clamp((t - 0.05 - go) / 0.11) : 2.42 - 2.62 * clamp((t - go) / 0.16) ** 1.15; if (t < SLIDES && to > 0.12) rest(b, i < 4 ? `f${i}` : 'th', q, THICK[i] * H.B, i === 3 ? F.skin[1] : F.skin[0], to); });
+  H.F.forEach((q, i) => { const go = [0.02, 0, 0.012, 0.03, 0.025][i], to = 2.42 - 2.62 * clamp((t - go) / 0.16) ** 1.15; if (t < SLIDES && to > 0.12) rest(b, i < 4 ? `f${i}` : 'th', q, THICK[i] * H.B, i === 3 ? F.skin[1] : F.skin[0], to); });
   PIECES.forEach((q, i) => {
     if (t < Math.max(0.13, q.t - 0.07)) return;
     const u = clamp((t - q.t) / 0.2), p0 = H.P(q.p[0], q.p[1], q.p[2]), slip = clamp((t - q.t + 0.07) / 0.07), big = mixn(0.62, 1, left) * (0.85 + 0.15 * u), away = norm([q.to[0] - p0[0], q.to[1] - p0[1], 0], [1, 0, 0]);
