@@ -2271,10 +2271,15 @@ func fell(m) -> void:
 	var where: Vector2 = _lies
 	mgr.after(0.3, func(): if yard != null: yard.breaks(where, 1.9 if m == sa else 1.3))
 	_cry("lobster_falls" if m == sa else "crane_falls")
+	_Under.of(m, _lies, _lay)
 	if up(o):
 		EndLook.on(m, hero, 1.25, LOOK, 40.0, 0.4)
 	else:
 		EndLook.on(m, hero, 1.35, 4.2, 40.0, 0.8)
+		# (the last one too, half as much: nobody runs this fight any more)
+		var w: Tween = m.create_tween()
+		w.tween_interval(1.8)
+		w.tween_method(func(k: float) -> void: _dull(m, k), 0.0, 0.5, 1.6)
 
 
 func grieves(m) -> bool:
@@ -2286,9 +2291,54 @@ func _dulls() -> void:
 	var m = sa if up(ql) else ql
 	if not alone or m == null or not is_instance_valid(m) or not m.dead:
 		return
-	var k := _sm((clock - _left_at - 1.0) / 1.6)
-	var c := Color.WHITE.lerp(Color(0.58, 0.55, 0.70) if m == ql else Color(0.66, 0.62, 0.76), k)
-	m.modulate = Color(c.r, c.g, c.b, m.modulate.a)
+	_dull(m, _sm((clock - _left_at - 1.0) / 1.6))
+
+
+static func _dull(m, k: float) -> void:
+	if is_instance_valid(m):
+		var c := Color.WHITE.lerp(Color(0.58, 0.55, 0.70) if m.kind == "quill" else Color(0.66, 0.62, 0.76), k)
+		m.modulate = Color(c.r, c.g, c.b, m.modulate.a)
+
+
+## It lies ON the stones: its own dark under it, a little to where every shadow of this yard falls, for as long as the body is there.
+class _Under extends Node2D:
+	const Me := preload("res://scripts/act2/pair/duet.gd")
+	var m = null
+	var parts: Array = []
+	var t := 0.0
+
+	static func of(m_, p: Vector2, u: Vector2) -> void:
+		var n := _Under.new()
+		n.m = m_
+		# (she on her right side, that wing spread over the ground, the other up; he on his back, the claws thrown wide)
+		var all: Array = Me.crane_shade(p, u, 0.94, 0.8) if m_.kind == "quill" else Me.lobster_shade(p, u, 0.94)
+		var at_ := Iso.to_screen(p.x, p.y) - Vector2(0, 60)
+		for q in ([all[0], all[2], all[3]] if m_.kind == "quill" else all.slice(0, 3)):
+			var one := PackedVector2Array()
+			for v in q:
+				one.append(Iso.to_screen(v.x, v.y) - at_ + Vector2(7, 5))
+			var rest: Array = []
+			for r in n.parts:
+				var both := Geometry2D.merge_polygons(r, one)
+				if both.size() == 1:
+					one = both[0]
+				else:
+					rest.append(r)
+			n.parts = rest + [one]
+		n.position = at_
+		n.modulate.a = 0.0
+		m_.mgr.stands.add_child(n)
+
+	func _process(dt: float) -> void:
+		t += dt
+		if m == null or not is_instance_valid(m):
+			queue_free()
+			return
+		modulate.a = clampf((t - 0.9) / 0.6, 0.0, 1.0) * m.modulate.a
+
+	func _draw() -> void:
+		for q in parts:
+			draw_colored_polygon(q, Color(0.10, 0.07, 0.24, 0.52))
 
 
 ## The one that is left: it draws back a step from where the other lies and looks; then up, and it says so.
