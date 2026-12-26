@@ -45,7 +45,8 @@ console.log(`shore: ${W} by ${H}, ${walk.filter(Boolean).length} tiles to walk o
   for (let i = 71; i < 77; i++) walk[79 * W + i] = 0; for (let j = 75; j < 80; j++) walk[j * W + 71] = 0;
   const doors = [75, 78, 80, 81, 82].map(() => 0); void doors;
   const soft = new Set<number>(), shutAt = (x: number, y: number): void => { const c = Math.floor(y) * W + Math.floor(x); soft.add(c); walk[c] = 1; };
-  for (let j = 114; j < 124; j++) for (let i = 43; i < 53; i++) if (underBoat(i + 0.5, j + 0.5)) shutAt(i, j);
+  const boat: number[][] = [];
+  for (let j = 114; j < 124; j++) for (let i = 43; i < 53; i++) if (underBoat(i + 0.5, j + 0.5)) { shutAt(i, j); boat.push([i, j]); }
   for (let i = HOLD.boards[0]; i < HOLD.boards[1]; i++) shutAt(i, 79);
   for (const [x, y] of [...CHESTS, ...CASKS]) shutAt(x, y);
   for (let k = 0; k < ROW.n; k++) if (!ROW.alive.includes(k)) shutAt(ROW.x, ROW.y0 + k * ROW.step);
@@ -58,7 +59,7 @@ console.log(`shore: ${W} by ${H}, ${walk.filter(Boolean).length} tiles to walk o
   const sternGate = { kind: 'gate', room: 2, alongX: false, near: true, a: HOLD.door[0], plane: 76, out: 1, tiles: [80, 81, 82].map((j) => j * W + 76), way: [80, 81, 82].map((j) => j * W + 76), piers: [], middle: { x: 76.5, y: 81.5 }, open: 0, want: 0 };
   // (`state` 2: not to be had yet: under the boat, in the wreck that stands up)
   const thing = (i: number, kind: string, x: number, y: number, state = 0): object => ({ i, kind, x, y, tx: Math.floor(x), ty: Math.floor(y), state, solid: state === 0 });
-  const props = [...CHESTS.map(([x, y], i) => thing(i, 'chest', x, y, i === 0 || i === 4 ? 2 : 0)), thing(10, 'barrel', 47.5, 119.5), thing(11, 'barrel', 73.5, 79.5), thing(12, 'lever', CAPSTAN[0], CAPSTAN[1]), ...CASKS.map(([x, y], i) => thing(20 + i, 'barrel', x, y))];
+  const props = [...CHESTS.map(([x, y], i) => thing(i, 'chest', x, y, i === 0 || i === 4 ? 2 : 0)), { ...thing(10, 'barrel', 47.5, 119.5), tiles: boat }, { ...thing(11, 'barrel', 73.5, 79.5), tiles: [[72, 79], [73, 79], [74, 79], [75, 79]] }, thing(12, 'lever', CAPSTAN[0], CAPSTAN[1]), ...CASKS.map(([x, y], i) => thing(20 + i, 'barrel', x, y))];
   const g = { ...gate, room: 4, tiles: [33, 34, 35].map((j) => j * W + HALL.x1), way: [33, 34, 35].map((j) => j * W + HALL.x1) };
   const rooms = Object.entries(ROOMS).map(([k, r], id) => ({ id, x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0, kind: k === 'hall' ? 'boss' : id === 0 ? 'start' : 'plain', path: id, name: r.name }));
   const V = { ...L, w: W, h: H, tiles, variant: flat(0), cut: flat(0), height: flat(0), walk, low: flat(0), stair: flat(0), step: tiles.map((t) => t * 15), open: tiles, start, rooms, doors: [g, sternGate], props, levers: [{ x: Math.floor(CAPSTAN[0]), y: Math.floor(CAPSTAN[1]), room: 2 }] };
