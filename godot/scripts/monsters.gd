@@ -1493,7 +1493,8 @@ func look_to(m: Monster, figure: String) -> void:
 			return
 		if Anew.whose(figure) != "":
 			_info[figure] = Anew.lists_of(figure)
-		_figures[figure] = BakedFigure.new(_figures_dir, figure, _info)
+		# (a look that is put on in its new paint the next moment: none of the old one's sheets taken in: nothing_old.gd)
+		_figures[figure] = BakedFigure.new(_figures_dir, figure, _info, false, preload("res://scripts/nothing_old.gd").body(figure))
 	m.art = _figures[figure]
 
 

@@ -17,11 +17,13 @@ const FILMS := {
 	"minifm": ["anew", "NEW_FIGHTS"],
 	"deer": ["act1/mountain_two", "MOUNTAIN_TWO_ANEW"], "qgolem": ["act1/mountain_two", "MOUNTAIN_TWO_ANEW"],
 }
-## THE BODIES OF THE CROWD (horde.gd _figure: its sheet asked for as a crowd draws near): the kinds that are dressed in new ones as they are made (crowd_looks.gd).
+## THE BODIES OF THE CROWD (horde.gd _figure: its sheet asked for as a crowd draws near; and of those behind a rift, rift_figs.gd): the kinds that are dressed in new ones as they are made (crowd_looks.gd).
 const BODIES := {
-	"skeleton": ["act1/dead2", "DEAD_ANEW"], "wolf": ["act1/small_anew", "MOUNTAIN_SMALL_ANEW"], "vulture": ["act1/small_anew", "MOUNTAIN_SMALL_ANEW"],
+	"skeleton": ["act1/dead2", "DEAD_ANEW"], "wolf": ["act1/small_anew", "MOUNTAIN_SMALL_ANEW"], "deer": ["act1/mountain_two", "MOUNTAIN_TWO_ANEW"], "vulture": ["act1/small_anew", "MOUNTAIN_SMALL_ANEW"],
 	"hushed": ["city_small", "CITY_SMALL_ANEW"], "rat": ["city_small", "CITY_SMALL_ANEW"], "fieldhand": ["city_small", "CITY_SMALL_ANEW"], "patient": ["city_small", "CITY_SMALL_ANEW"],
 	"swan": ["palace_small", "PALACE_SMALL_ANEW"], "lady": ["palace_small", "PALACE_SMALL_ANEW"], "order": ["palace_small", "PALACE_SMALL_ANEW"],
+	# (and the looks one of them changes to in his fight: monsters.gd look_to)
+	"pguard_2": ["palace_guards", "PALACE_GUARDS_ANEW"], "pguard_3": ["palace_guards", "PALACE_GUARDS_ANEW"], "kknight_1": ["palace_guards", "PALACE_GUARDS_ANEW"],
 	"dancer": ["dancers_anew", "DANCERS_ANEW"], "hshape": ["dancers_anew", "DANCERS_ANEW"],
 }
 ## HIS BODY (baked_figure.gd `clear`): the figures whose new fight draws them itself, their own sprite hidden all the while.

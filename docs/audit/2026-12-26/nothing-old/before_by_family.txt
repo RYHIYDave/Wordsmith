@@ -1,0 +1,197 @@
+ 511.5 MB  monsters/censor.png                            35 files, held   56 s in 15_archive 511
+ 455.7 MB  monsters/mistwolf.png                          30 files, held   35 s in 13_millrace 456
+ 277.5 MB  monsters/scraper.png                           19 files, held  107 s in 13_millrace 278
+ 251.8 MB  monsters/ratking.png                           17 files, held   81 s in 12_sewers 252
+ 141.0 MB  monsters/cantor.png                            10 files, held   61 s in 8_canyon 141
+ 108.3 MB  monsters/quill.png                              7 files, held  103 s in 13_millrace 108
+  79.7 MB  monsters/queen_anew.png                        17 files, held   17 s in 7_ledge 80
+  79.1 MB  fx/fx-st.png                                    3 files, held  213 s in 3_furnace 79
+  67.1 MB  monsters/guardian4.png                          7 files (5 drawn elsewhere), held  175 s in 1_prison 67, 2_yard 67, 3_furnace 67, 4_ossuary 67, 8_canyon 67, 9_pinewood 67, 10_fen 4
+  51.1 MB  monsters/fleshmancer.png                        4 files, held   42 s in 5_lair 51
+  51.0 MB  heroes/warrior-moves.png                        4 files (4 drawn elsewhere), held    1 s in 10_fen 51, 11_gate 51, 12_sewers 51, 14_ward 51, 15_archive 51, 16_garden 51, 17_masque 51, 18_gallery 51
+  49.3 MB  monsters/unfinished_fight.png                  55 files, held   11 s in 6_quarry 49
+  48.9 MB  monsters/breachfm.png                           4 files, held  255 s in 4_ossuary 49
+  44.2 MB  heroes/warlock-demon.png                        3 files, held  253 s in 17_masque 44, 5_lair 44
+  37.0 MB  monsters/gqueen_fight.png                      48 files, held  182 s in 18_gallery 37
+  34.8 MB  fx/fx-qn.png                                    2 files, held  263 s in 7_ledge 35
+  32.0 MB  monsters/hshape.png                             3 files, held   33 s in 20_tower 32
+  31.9 MB  monsters/deer.png                               3 files, held   35 s in 13_millrace 32
+  29.4 MB  monsters/minifm.png                             2 files (2 drawn elsewhere), held  110 s in 8_canyon 29, 9_pinewood 29
+  28.8 MB  heroes/tinkerer_dragons.png                     5 files, held  655 s in 18_gallery 29, 6_quarry 29
+  27.9 MB  monsters/dancer_4.png                           2 files, held   13 s in 17_masque 28
+  24.8 MB  monsters/crier_fight.png                       38 files, held    9 s in 11_gate 25
+  23.1 MB  monsters/breachgolem.png                        2 files, held  256 s in 4_ossuary 23
+  22.4 MB  monsters/pguard_2.png                           2 files, held  181 s in 16_garden 22, 19_keep 22
+  22.2 MB  monsters/headsman_anew.png                     18 files, held   20 s in 2_yard 22
+  22.1 MB  fx/fx-pr.png                                    1 files, held  304 s in 16_garden 22
+  22.1 MB  monsters/lady.png                               2 files, held   71 s in 18_gallery 22
+  21.9 MB  monsters/warden_anew.png                       25 files, held   34 s in 1_prison 22
+  21.2 MB  dunefolk/dune_giant.png                         3 files, held  150 s in 14_ward 21, 18_gallery 21, 19_keep 21
+  20.8 MB  monsters/chief_anew.png                        14 files, held    6 s in 9_tusk 21
+  19.1 MB  monsters/prince_entrance_props.png              2 files, held   12 s in 17_masque 19
+  18.7 MB  breach/place.png                                2 files, held  257 s in 4_ossuary 19
+  17.5 MB  monsters/gking_anew.png                        14 files, held   30 s in 19_keep 17
+  17.5 MB  fx/fx-fm.png                                    1 files (1 drawn elsewhere), held  308 s in 10_fen 17, 4_ossuary 17, 6_quarry 17, 7_ledge 17, 8_canyon 17, 9_pinewood 17
+  16.9 MB  monsters/pguard_3.png                           2 files, held  180 s in 16_garden 17, 19_keep 17
+  16.4 MB  rim/pics.png                                    1 files (1 drawn elsewhere), held   10 s in 25_last 16
+  16.2 MB  fx/fx-dv.png                                    1 files (1 drawn elsewhere), held   52 s in 14_ward 16, 19_keep 16
+  15.7 MB  monsters/crier_entrance.png                     1 files, held   13 s in 11_gate 16
+  15.7 MB  monsters/wolf4.png                              1 files, held   15 s in 9_pinewood 16
+  15.7 MB  act3/moth_entrance/body.png                     1 files, held   10 s in 20_tower 16
+  15.6 MB  heroes/ranger_anew.png                          1 files (1 drawn elsewhere), held  234 s in 2_yard 16
+  14.7 MB  monsters/order_1.png                            1 files, held   16 s in 19_keep 15
+  14.7 MB  fx/fx-am.png                                    1 files, held  257 s in 4_ossuary 15
+  14.5 MB  monsters/physician_fight.png                   45 files, held   28 s in 14_ward 15
+  14.5 MB  fx/fx-od.png                                    1 files (1 drawn elsewhere), held   14 s in 20_tower 14
+  13.9 MB  monsters/princess_fight.png                    23 files, held   13 s in 16_garden 14
+  13.8 MB  monsters/patient.png                            1 files, held   11 s in 14_ward 14
+  13.1 MB  act3/moth_entrance/fight.png                    1 files, held   10 s in 20_tower 13
+  13.0 MB  monsters/fieldhand_1.png                        1 files, held   13 s in 13_millrace 13
+  12.9 MB  monsters/stag_anew.png                          5 files, held    8 s in 9_pinewood 13
+  12.3 MB  fx/fx-pg.png                                    1 files, held  305 s in 16_garden 12, 19_keep 12
+  12.2 MB  monsters/gking_anew_1.png                      11 files, held    7 s in 19_keep 12
+  11.3 MB  fx/fx-sigil.png                                 1 files (1 drawn elsewhere), held  257 s in 2_yard 11, 4_ossuary 11
+  10.6 MB  heroes_anew/mage.png                            1 files, held  257 s in 15_archive 11, 3_furnace 11
+  10.6 MB  monsters/stoker_anew.png                       12 files, held   16 s in 3_furnace 11
+  10.5 MB  monsters/wolf.png                               1 files, held   35 s in 13_millrace 10
+  10.2 MB  monsters/prince_fight.png                      23 files, held   13 s in 17_masque 10
+   9.8 MB  fx/fx-pc.png                                    1 files, held  247 s in 17_masque 10
+   9.7 MB  fx/fx-rain.png                                  1 files (1 drawn elsewhere), held  257 s in 1_prison 10, 2_yard 10, 4_ossuary 10
+   9.4 MB  fx/fx-de.png                                    1 files, held  230 s in 13_millrace 9, 9_pinewood 9
+   9.2 MB  town/pics.png                                   1 files, held   43 s in 10_fen 9, 11_gate 9, 12_sewers 9, 13_millrace 9, 14_ward 9, 15_archive 9, 16_garden 9, 17_masque 9
+   8.9 MB  fx/fx-fp.png                                    1 files, held  291 s in 10_fen 9, 6_quarry 9, 7_ledge 9, 8_canyon 9, 9_pinewood 9
+   8.6 MB  monsters/wsboss_anew.png                       10 files, held   10 s in 25_last 9
+   8.5 MB  monsters/rat.png                                1 files, held   19 s in 12_sewers 9
+   8.1 MB  monsters/hushed_1.png                           1 files, held   12 s in 11_gate 8
+   7.8 MB  monsters/headsman_fight.png                    10 files, held    4 s in 2_yard 8
+   7.3 MB  fx/fx-gq.png                                    1 files, held  652 s in 18_gallery 7
+   7.0 MB  dunefolk/dune_raider.png                        1 files (1 drawn elsewhere), held  150 s in 18_gallery 7
+   6.9 MB  fx/fx-rk.png                                    1 files, held  228 s in 12_sewers 7
+   6.7 MB  heroes/demon-anew-stand.png                     2 files, held   15 s in 19_keep 7, 7_ledge 7
+   6.2 MB  dunefolk/dune_devil.png                         1 files (1 drawn elsewhere), held  150 s in 18_gallery 6
+   6.1 MB  uniques/fx.png                                  1 files, held  656 s in 10_fen 6, 11_gate 6, 12_sewers 6, 13_millrace 6, 14_ward 6, 15_archive 6, 16_garden 6, 17_masque 6
+   6.0 MB  heroes/veteran_fx.png                           1 files, held  311 s in 10_fen 6, 11_gate 6, 12_sewers 6, 13_millrace 6, 14_ward 6, 15_archive 6, 16_garden 6, 17_masque 6
+   6.0 MB  loot/items_large.png                            1 files (1 drawn elsewhere), held  312 s in 10_fen 6, 11_gate 6, 12_sewers 6, 1_town 6, 20_tower 6, 25_last 6, 8_canyon 6, 9_pinewood 6
+   5.7 MB  monsters/prince.png                             1 files, held   10 s in 17_masque 6
+   5.7 MB  act3/moth_anew/phantoms.png                     1 files, held   99 s in 20_tower 6
+   5.6 MB  fx/fx-ft.png                                    1 files, held  247 s in 17_masque 6, 19_keep 6
+   5.6 MB  dunefolk/dune_archer.png                        1 files (1 drawn elsewhere), held  150 s in 18_gallery 6
+   5.6 MB  heroes/warlock-stand.png                        2 files, held   23 s in 17_masque 6, 5_lair 6
+   5.5 MB  fx/fx-kk.png                                    1 files, held  241 s in 19_keep 6
+   5.5 MB  cellrow/place.png                               1 files, held  228 s in 2_yard 5
+   5.3 MB  dunefolk/dune_grub.png                          1 files (1 drawn elsewhere), held  150 s in 18_gallery 5
+   5.1 MB  dead/dead_boneward_0.png                        6 files (6 drawn elsewhere), held   85 s in 5_lair 5
+   4.8 MB  monsters/swan.png                               1 files, held   10 s in 16_garden 5
+   4.7 MB  monsters/prince_entrance.png                    1 files, held   11 s in 17_masque 5
+   4.7 MB  fx/fx-sg.png                                    1 files, held  230 s in 9_pinewood 5
+   4.2 MB  fx/fx-brute.png                                 1 files (1 drawn elsewhere), held  257 s in 1_prison 4, 2_yard 4, 3_furnace 4, 4_ossuary 4, 5_lair 4, 8_canyon 4, 9_pinewood 4, 9_tusk 4
+   4.1 MB  monsters/skeleton.png                           1 files, held   35 s in 13_millrace 4, 1_prison 4, 2_yard 4, 3_furnace 4, 4_ossuary 4, 5_lair 4
+   4.1 MB  dunefolk/dune_jackal.png                        1 files (1 drawn elsewhere), held  151 s in 18_gallery 4
+   4.0 MB  endless/stage.png                               1 files, held    1 s in 20_tower 4
+   4.0 MB  endless/still.png                               1 files, held    1 s in 20_tower 4
+   3.9 MB  ws_entrance_anew/stamp.png                      1 files, held   10 s in 25_last 4
+   3.9 MB  heroes/demon-anew-rear.png                      1 files, held    3 s in 19_keep 4
+   3.7 MB  fx/fx-mo.png                                    1 files, held  272 s in 20_tower 4
+   3.7 MB  endless/pieces.png                              1 files, held    1 s in 20_tower 4
+   3.6 MB  fx/fx-og.png                                    1 files, held  258 s in 14_ward 4
+   3.6 MB  monsters/stoker_anew_fx.png                     1 files (1 drawn elsewhere), held  655 s in 10_fen 4, 11_gate 4, 12_sewers 4, 13_millrace 4, 14_ward 4, 15_archive 4, 16_garden 4, 17_masque 4
+   3.5 MB  heroes/cleric_anew.png                          2 files (2 drawn elsewhere), held   34 s in 1_town 4
+   3.5 MB  monsters/breachdead.png                         1 files, held  256 s in 4_ossuary 3
+   3.4 MB  fx/censor_anew_ink.png                          1 files, held  656 s in 10_fen 3, 11_gate 3, 12_sewers 3, 13_millrace 3, 14_ward 3, 15_archive 3, 16_garden 3, 17_masque 3
+   3.4 MB  act3/moth_entrance/coping.png                   1 files, held   10 s in 20_tower 3
+   3.3 MB  heroes/demon-anew-step.png                      2 files, held    5 s in 7_ledge 3
+   3.1 MB  fx/fx-true_st.png                               1 files, held   39 s in 3_furnace 3
+   3.1 MB  fx/fx-qg.png                                    1 files, held  221 s in 6_quarry 3
+   3.0 MB  things/irons_anew8.png                          1 files, held   69 s in 2_yard 3
+   3.0 MB  palace_guards/guard_mirror.png                  1 files, held  182 s in 18_gallery 3
+   2.9 MB  dead/dead_marksman_0.png                        4 files (4 drawn elsewhere), held  101 s in 2_yard 3
+   2.8 MB  cult/cult_priest0.png                           1 files (1 drawn elsewhere), held   55 s in 2_yard 3
+   2.8 MB  cult/cult_priest2.png                           1 files (1 drawn elsewhere), held  143 s in 2_yard 3, 7_ledge 3
+   2.8 MB  cult/cult_priest1.png                           1 files (1 drawn elsewhere), held   88 s in 2_yard 3
+   2.8 MB  monsters/bat4.png                               1 files (1 drawn elsewhere), held   50 s in 5_lair 3
+   2.7 MB  city_two/city2_orderly.png                      1 files (1 drawn elsewhere), held   30 s in 1_town 3
+   2.6 MB  quarry_anew/sun_floor6v3_n.png                  1 files, held   17 s in 6_quarry 3
+   2.5 MB  dead/dead_archer_0.png                          3 files (3 drawn elsewhere), held  156 s in 1_prison 3, 2_yard 3
+   2.5 MB  dead/dead_archer_2.png                          3 files (3 drawn elsewhere), held  204 s in 2_yard 2
+   2.5 MB  dead/dead_archer_1.png                          3 files (3 drawn elsewhere), held  203 s in 1_prison 2, 2_yard 2
+   2.4 MB  fx/fx-smoke.png                                 1 files (1 drawn elsewhere), held  263 s in 2_yard 2, 3_furnace 2, 4_ossuary 2, 5_lair 2, 7_ledge 2
+   2.4 MB  fx/fx-lock.png                                  1 files, held  152 s in 1_prison 2
+   1.9 MB  dancers_small/dance_refl0.png                   1 files, held  484 s in 18_gallery 2
+   1.9 MB  cult/cult_cultist2.png                          1 files (1 drawn elsewhere), held  137 s in 2_yard 2, 4_ossuary 2
+   1.9 MB  fx/fx-cr.png                                    1 files, held  134 s in 11_gate 2
+   1.9 MB  city_small/city_scribe.png                      1 files (1 drawn elsewhere), held   14 s in 11_gate 2
+   1.8 MB  monsters/princess_anew_grow.png                 1 files, held   69 s in 16_garden 2
+   1.8 MB  heroes/demon_moves_walk-tap3_walk0.png          3 files, held    6 s in 19_keep 2, 7_ledge 1
+   1.8 MB  cult/cult_cultist0.png                          1 files (1 drawn elsewhere), held  214 s in 2_yard 2, 4_ossuary 2
+   1.8 MB  cult/cult_cultist1.png                          1 files (1 drawn elsewhere), held  156 s in 2_yard 2, 4_ossuary 2
+   1.8 MB  cult/cult_dagger2.png                           1 files (1 drawn elsewhere), held   13 s in 4_ossuary 2
+   1.8 MB  cult/cult_dagger1.png                           1 files (1 drawn elsewhere), held   41 s in 8_canyon 2
+   1.7 MB  small_trolls/troll_chanter.png                  1 files (1 drawn elsewhere), held   14 s in 9_pinewood 2
+   1.6 MB  floor10v3/ground.png                            1 files, held  307 s in 10_fen 2
+   1.6 MB  town/ground.png                                 1 files, held  230 s in 10_fen 2, 11_gate 2, 12_sewers 2, 13_millrace 2, 14_ward 2, 15_archive 2, 16_garden 2, 17_masque 2
+   1.6 MB  floor11/ground.png                              1 files, held  134 s in 11_gate 2
+   1.6 MB  floor12/ground.png                              1 files, held  241 s in 12_sewers 2
+   1.6 MB  floor13/ground.png                              1 files, held  259 s in 13_millrace 2
+   1.6 MB  floor14/ground.png                              1 files, held  272 s in 14_ward 2, 1_town 2
+   1.6 MB  floor15/ground.png                              1 files, held  251 s in 15_archive 2
+   1.6 MB  floor16/ground.png                              1 files, held  306 s in 16_garden 2
+   1.6 MB  floor17/ground.png                              1 files, held  247 s in 17_masque 2
+   1.6 MB  floor18/ground.png                              1 files, held  653 s in 18_gallery 2
+   1.6 MB  floor19v2/ground.png                            1 files, held  243 s in 19_keep 2
+   1.6 MB  floor1v4/ground.png                             1 files, held  139 s in 1_prison 2
+   1.6 MB  floor20/ground.png                              1 files, held  272 s in 20_tower 2
+   1.6 MB  floor2v3/ground.png                             1 files, held  229 s in 2_yard 2
+   1.6 MB  floor3v4/ground.png                             1 files, held  202 s in 3_furnace 2
+   1.6 MB  floor4v4/ground.png                             1 files, held  244 s in 4_ossuary 2
+   1.6 MB  floor5v4/ground.png                             1 files, held  209 s in 5_lair 2
+   1.6 MB  floor6v3/ground.png                             1 files, held  223 s in 6_quarry 2
+   1.6 MB  floor7v3/ground.png                             1 files, held  263 s in 7_ledge 2
+   1.6 MB  floor8v3/ground.png                             1 files, held  235 s in 8_canyon 2
+   1.6 MB  floor9/ground.png                               1 files, held  244 s in 9_pinewood 2
+   1.6 MB  monsters/crier_entrance_props.png               1 files, held   13 s in 11_gate 2
+   1.6 MB  city_small/city_goodwife.png                    1 files (1 drawn elsewhere), held   91 s in 14_ward 2, 15_archive 2
+   1.6 MB  monsters/gking_anew_2.png                       5 files, held    7 s in 19_keep 2
+   1.6 MB  brawler_anew/brawler-fall.png                   1 files, held   17 s in 16_garden 2, 4_ossuary 2
+   1.5 MB  attacks/fire.png                                1 files (1 drawn elsewhere), held   33 s in 1_town 2, 25_last 2
+   1.5 MB  city_small/city_patientw.png                    1 files (1 drawn elsewhere), held   30 s in 1_town 2
+   1.5 MB  fx/fx-uf.png                                    1 files, held  221 s in 6_quarry 2
+   1.5 MB  fx/censor_anew_flames.png                       1 files, held  656 s in 10_fen 1, 11_gate 1, 12_sewers 1, 13_millrace 1, 14_ward 1, 15_archive 1, 16_garden 1, 17_masque 1
+   1.5 MB  city_small/city_baker.png                       1 files (1 drawn elsewhere), held   91 s in 14_ward 1, 15_archive 1
+   1.5 MB  city_small/city_porter.png                      1 files (1 drawn elsewhere), held   91 s in 14_ward 1, 15_archive 1
+   1.5 MB  fx/fx-rime.png                                  1 files (1 drawn elsewhere), held  205 s in 3_furnace 1, 5_lair 1
+   1.4 MB  home_way/pics.png                               1 files (1 drawn elsewhere), held  656 s in 18_gallery 1, 1_town 1, 25_last 1
+   1.3 MB  heroes/ranger_moves-walk3.png                   1 files, held    5 s in 14_ward 1
+   1.3 MB  heroes/demon_moves-fall.png                     1 files, held   19 s in 19_keep 1
+   1.3 MB  heroes/ranger_moves-walk1.png                   1 files (1 drawn elsewhere), held    8 s in 2_yard 1
+   1.2 MB  things/irons_fly.png                            1 files, held  227 s in 2_yard 1
+   1.2 MB  heroes/necromancer_anew-look.png                4 files, held   13 s in 11_gate 1
+   1.1 MB  fx/fx-ch.png                                    1 files, held  291 s in 10_fen 1, 6_quarry 1, 8_canyon 1
+   1.1 MB  fx/fx-ph.png                                    1 files, held  258 s in 14_ward 1
+   1.0 MB  fx/fx-true_wc.png                               1 files, held   50 s in 9_tusk 1
+   1.0 MB  ui/meld_stone.png                               1 files, held  656 s in 10_fen 1, 11_gate 1, 12_sewers 1, 13_millrace 1, 14_ward 1, 15_archive 1, 16_garden 1, 17_masque 1
+   1.0 MB  heroes/demon_moves_walk-tap1_walk1.png          1 files (1 drawn elsewhere), held   16 s in 7_ledge 1
+   1.0 MB  fx/fx-gd.png                                    1 files (1 drawn elsewhere), held  242 s in 19_keep 1
+   0.9 MB  heroes/ranger_moves-plain-walk1.png             1 files (1 drawn elsewhere), held    8 s in 2_yard 1
+   0.9 MB  fx/fx-hs.png                                    1 files, held  272 s in 20_tower 1
+   0.7 MB  heroes/ranger_moves-plain-walk3.png             1 files, held    5 s in 14_ward 1
+   0.6 MB  things/small.png                                1 files (1 drawn elsewhere), held   34 s in 1_town 1, 25_last 1
+   0.6 MB  attacks/page_tinkerer.png                       1 files, held  655 s in 18_gallery 1, 6_quarry 1
+   0.6 MB  fx/fx-rs.png                                    1 files, held  272 s in 20_tower 1
+   0.5 MB  attacks/stone.png                               1 files (1 drawn elsewhere), held   25 s in 25_last 1
+   0.5 MB  act3/moth_entrance/book.png                     1 files, held   10 s in 20_tower 1
+   0.5 MB  fx/fx-true_ft.png                               1 files, held  247 s in 17_masque 0, 19_keep 0
+   0.5 MB  hud/hud.png                                     1 files, held  656 s in 10_fen 0, 11_gate 0, 12_sewers 0, 13_millrace 0, 14_ward 0, 15_archive 0, 16_garden 0, 17_masque 0
+   0.5 MB  hud/hud_anew.png                                1 files (1 drawn elsewhere), held  656 s in 10_fen 0, 11_gate 0, 12_sewers 0, 13_millrace 0, 14_ward 0, 15_archive 0, 16_garden 0, 17_masque 0
+   0.5 MB  heroes/spellslinger_anew_fx.png                 1 files, held   29 s in 12_sewers 0
+   0.5 MB  attacks/light.png                               1 files (1 drawn elsewhere), held   64 s in 13_millrace 0, 20_tower 0
+   0.5 MB  heroes/warlock-fall.png                         1 files, held   22 s in 17_masque 0, 5_lair 0
+   0.4 MB  heroes/warrior_moves.png                        8 files, held  265 s in 10_fen 0, 11_gate 0, 12_sewers 0, 13_millrace 0, 14_ward 0, 15_archive 0, 16_garden 0, 17_masque 0
+   0.4 MB  heroes/necromancer_anew-go.png                  1 files, held   12 s in 11_gate 0
+   0.4 MB  heroes/cannoneer_anew-things.png                1 files (1 drawn elsewhere), held   25 s in 25_last 0
+   0.4 MB  rift/dunes_window.png                           1 files (1 drawn elsewhere), held   14 s in 11_gate 0
+   0.4 MB  rift/mere_window.png                            1 files (1 drawn elsewhere), held   16 s in 6_quarry 0
+   0.3 MB  heroes/cannoneer_anew-habits_front.png          1 files, held   14 s in 9_pinewood 0
+   0.3 MB  necro_new/necromancer_anew-town.png             1 files, held    1 s in 11_gate 0
+   0.3 MB  necro_new/necromancer_anew_lance-stand.png      1 files, held    4 s in 11_gate 0
+   0.3 MB  things/irons_ankles.png                         1 files, held  227 s in 2_yard 0
+   0.3 MB  cellrow/irons_fly.png                           1 files, held   21 s in 2_yard 0

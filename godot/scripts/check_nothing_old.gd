@@ -241,6 +241,13 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 			print("NOTHINGOLD set down by the boss")
 			_to_boss()
 			await _play(int(M.place.trim_prefix("floor")), 1.0)
+		# (one the hand does not get the better of, the queen among her mirrors: her end is wanted too, so what is left of her is made little)
+		if not _boss_down():
+			for m in M._monsters.list:
+				if is_instance_valid(m) and m.boss and not m.dead:
+					m.life = minf(m.life, m.max_life * 0.03)
+			marks["helped"] = true
+			await _play(int(M.place.trim_prefix("floor")), 1.0)
 	else:
 		await _hall()
 	marks["falls"] = falls
@@ -304,7 +311,8 @@ func _hall() -> void:
 		var g: Vector2 = b.world - h.world
 		h.auto_attack = g.length() < 1.8
 		h.auto_whirl = g.length() < 1.8
-		h.auto_aim = b.world if "auto_aim" in h else null
+		if g.length() < 1.8 and g.length() > 0.01:
+			h._turn(g.normalized())
 		h.auto_dir = Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized() if g.length() > 1.5 else Vector2.ZERO
 
 

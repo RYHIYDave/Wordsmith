@@ -468,7 +468,8 @@ class Scene extends Node2D:
 
 	func _show(s: Sprite2D, name: String) -> void:
 		var a: Array = _d["pics"][name]
-		s.texture = _tex(str(a[0]))
+		# (HER OLD BODY'S SHEETS are never seen with her new one, 29 MB: _rig is in their place)
+		s.texture = _tex(str(a[0])) if not (MothAnew.MOTH_ANEW and str(a[0]) in ["body-0", "fight"]) else null
 		s.region_rect = Rect2(a[1], a[2], a[3], a[4])
 		s.offset = -Vector2(a[5], a[6])
 
@@ -481,7 +482,7 @@ class Scene extends Node2D:
 		# (the near wall whole and the wall's top, which the floor leaves black; under the grey, over all that stands)
 		var cope := Sprite2D.new()
 		cope.centered = false
-		cope.texture = _tex("coping")
+		cope.texture = _tex("coping") if _place == null else null
 		cope.position = Vector2(-275, -215)
 		cope.scale = Vector2(0.5, 0.5)
 		cope.z_index = 57
@@ -784,7 +785,8 @@ class Scene extends Node2D:
 		_u("peep", 1.0 if up > 0.0 and t < OPEN else 0.0)
 		if up > 0.0:
 			var a: Array = _d["pics"]["hold%d" % (int(t * 9.0) % 8)]
-			_u("her", _tex(str(a[0])))
+			if _rig == null:
+				_u("her", _tex(str(a[0])))
 			_u("her_box", Vector4(a[1], a[2], a[3], a[4]))
 			if _rig != null:
 				a = [0, 0, 0, 806, 700, 403, 392]
