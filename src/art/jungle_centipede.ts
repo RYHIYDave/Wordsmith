@@ -122,6 +122,10 @@ export const BITE: CentPose[] = [
   { ...P0, look: [1, 0, -0.4], fangs: 0, at: 0.6, far: 0.1, blown: 0.8, spine: [[-0.72, 0.0, 0.26], [-0.36, 0.0, 0.4], [-0.06, 0.0, 0.42], [0.2, 0.0, 0.34], [0.46, 0.0, 0.24], [0.78, 0.0, 0.2], [1.14, 0, 0.2], [1.48, 0, 0.22], [1.74, 0, 0.21]] },
   { ...P0, look: [1, 0, -0.2], fangs: 0.35, at: 0.75, blown: 0.4, spine: [[-1.02, -0.08, 0.18], [-0.66, -0.03, 0.22], [-0.3, 0.06, 0.25], [0.06, 0.06, 0.22], [0.38, 0, 0.26], [0.6, 0, 0.5], [0.6, 0, 0.86], [0.56, 0, 1.12], [0.74, 0, 1.32]] },
 ];
+/** (drawn down into itself; and thrown back as high as it goes, over its own rear: from there it comes down) */
+export const GATHERS: CentPose = { ...P0, look: [1, 0, 0.05], fangs: 0.8, at: 0.3, blown: 0.4, fold: 0.25, spine: [[-1.28, 0.24, 0.18], [-0.96, 0.18, 0.22], [-0.62, -0.06, 0.25], [-0.3, -0.08, 0.25], [-0.04, 0.0, 0.32], [0.08, 0.04, 0.6], [-0.04, 0.04, 0.9], [-0.14, 0.02, 1.14], [0.02, 0, 1.28]] };
+export const TOPS: CentPose = { ...P0, look: [1, 0, 0.12], fangs: 1.05, at: 0.42, far: 0.05, blown: 0.55, wide: 1.25, spine: [[-1.2, 0.16, 0.18], [-0.86, 0.04, 0.2], [-0.52, -0.04, 0.22], [-0.2, 0.0, 0.3], [0.02, 0.02, 0.6], [-0.04, 0.02, 1.04], [-0.24, 0.01, 1.46], [-0.4, 0, 1.84], [-0.3, 0, 2.12]] };
+export const FALLS: CentPose = { ...P0, look: [1, 0, -0.45], fangs: 1.1, at: 0.5, far: 0.05, blown: 1, spine: [[-1.0, 0.08, 0.19], [-0.64, 0.0, 0.25], [-0.28, 0.0, 0.4], [0.0, 0.0, 0.7], [0.16, 0.0, 1.06], [0.32, 0, 1.4], [0.54, 0, 1.66], [0.78, 0, 1.76], [1.0, 0, 1.66]] };
 /** IT RUNS (`at`: where in its one wave, turns), its front half up all the while and leaning on: its rear goes low, the wave through body and legs from tail to head, its weight to the side its feet are on. */
 export const FAR = 0.33;
 /** (how far one round of its legs carries it, tiles: the game turns its pictures by the way it has gone) */
@@ -140,8 +144,8 @@ export const LOOSE: CentPose = { ...P0, look: [1, 0.12, 0.4], fangs: 1, at: 0.8,
 /** THE HOLD: it crouches, springs with all of its length, comes down on him with its legs shut round him, and goes backward with him. */
 export const CROUCH: CentPose = { ...P0, look: [1, 0, 0.12], fangs: 0.9, at: 0.2, far: 0.05, blown: 0.55, spine: [[-1.2, 0.3, 0.2], [-0.92, 0.1, 0.3], [-0.62, -0.14, 0.34], [-0.36, -0.12, 0.3], [-0.2, 0.06, 0.3], [-0.24, 0.12, 0.52], [-0.36, 0.06, 0.76], [-0.3, 0, 0.98], [-0.06, 0, 1.04]] };
 export const SPRINGS: CentPose = { ...P0, look: [1, 0, 0.15], fangs: 1, at: 0.3, far: 0.05, blown: 1, spine: [[-1.1, 0.0, 0.2], [-0.82, 0.0, 0.34], [-0.52, 0.0, 0.6], [-0.22, 0.0, 0.9], [0.1, 0.0, 1.16], [0.44, 0, 1.34], [0.78, 0, 1.42], [1.08, 0, 1.4], [1.32, 0, 1.34]] };
-export const OVER: CentPose = { ...P0, look: [1, 0, -0.75], fangs: 1, at: 0.4, far: 0.05, blown: 0.95, spine: [[-0.92, 0.0, 0.62], [-0.62, 0.0, 0.86], [-0.3, 0.0, 1.08], [0.04, 0.0, 1.24], [0.38, 0.0, 1.3], [0.7, 0, 1.2], [0.96, 0, 1.0], [1.14, 0, 0.78], [1.26, 0, 0.6]] };
-export const HOLDS: CentPose = { ...P0, look: [1, 0, -0.95], fangs: 0.1, at: 0.5, far: 0.3, high: 0.14, blown: 0.5, fold: 0.85, spine: [[-1.1, 0.1, 0.18], [-0.76, 0.02, 0.21], [-0.4, -0.03, 0.22], [-0.04, 0.0, 0.26], [0.26, 0.0, 0.5], [0.5, 0, 0.78], [0.74, 0, 0.9], [0.98, 0, 0.8], [1.12, 0, 0.62]] };
+export const OVER: CentPose = { ...P0, look: [1, 0, -0.25], fangs: 1, at: 0.4, far: 0.05, blown: 0.6, wide: 1.2, spine: [[-0.92, 0.0, 0.5], [-0.62, 0.0, 0.72], [-0.3, 0.0, 0.94], [0.02, 0.0, 1.14], [0.3, 0.0, 1.38], [0.48, 0, 1.66], [0.56, 0, 1.96], [0.6, 0, 2.22], [0.76, 0, 2.36]] };
+export const HOLDS: CentPose = { ...P0, look: [1, 0, -0.95], fangs: 0.1, at: 0.5, far: 0.3, high: 0.14, blown: 0.5, fold: 0.85, spine: [[-1.1, 0.1, 0.18], [-0.76, 0.02, 0.21], [-0.4, -0.03, 0.22], [-0.04, 0.0, 0.26], [0.26, 0.0, 0.5], [0.5, 0, 0.74], [0.74, 0, 0.84], [0.98, 0, 0.72], [1.12, 0, 0.54]] };
 /** (over the edge: straight up and over it) */
 export const REACHES: CentPose = { ...P0, look: [1, 0, 0.5], fangs: 0.8, at: 0.3, blown: 0.8, spine: [[-0.72, 0.1, 0.18], [-0.44, 0.0, 0.24], [-0.2, 0.0, 0.42], [-0.06, 0.0, 0.76], [0.02, 0.0, 1.12], [0.06, 0, 1.48], [0.12, 0, 1.82], [0.22, 0, 2.1], [0.4, 0, 2.28]] };
 /** STRUCK from before: its front is thrown back over its own rear; from behind: down on its face. */

@@ -61,7 +61,7 @@ const PLACE := {1: ["ground", "corner"], 2: ["ground", "corner"], 3: ["ground", 
 ## (its shooters, for `archers`: the first of these that lives there)
 const SHOOTERS := ["archer", "firepot", "cultist", "scribe", "xbow"]
 ## (how much room each keeps about it, tiles: a wolf is a long one)
-const ROOM := {"jungle_finback": 1.15, "crawler": 1.15, "skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
+const ROOM := {"jungle_finback": 1.15, "crawler": 1.5, "skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
 ## (its pace, tiles a second, where its kind's own is too slow or too quick for a crowd)
 const GAIT := {"jungle_finback": 3.6, "crawler": 3.3, "rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fieldhand": 3.0, "lady": 3.2, "order": 3.2, "hshape": 3.1, "vulture": 3.8,
 	"inkling": 3.2, "swan": 3.3, "dancer": 3.4, "rat": 4.0, "skeleton": 3.6, "wolf": 3.8}

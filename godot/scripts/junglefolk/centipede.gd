@@ -12,7 +12,7 @@ const BITE_LONG := 40.0 / 30.0
 ## (he is bitten who is before it: so wide)
 const WIDE := 0.5
 const COMES_AT := 1.2
-const LIES := 2.6
+const LIES := 1.9
 var _mine := randf()
 var _gone_by := 0.0
 var _bitten := false
@@ -54,13 +54,23 @@ func comes(s: Dictionary) -> void:
 	_by = "ground" if str(s["how"]) in ["wood", "corn", "hedge", "ground", "scree", "dark"] and art.has("spawn") else ""
 	if _by == "":
 		return
-	# (beside one that came up here a moment ago, not on it)
-	var p: Vector2 = s["out"]
-	for k in 5:
-		var q: Vector2 = (s["out"] as Vector2) + Vector2.from_angle(TAU * randf()) * randf_range(0.2, 0.9)
-		if mgr.clear(q.x, q.y, 0.3) and mgr.sees(s["out"], q):
+	# (each at a place of its own about its way in, as far as may be from the others and not under his feet: they are long, and many come by one gate)
+	var out: Vector2 = s["out"]
+	var others: Array = mgr.list.filter(func(m): return is_instance_valid(m) and m != self and m.rabble and not m.dead and m.world.distance_squared_to(out) < 20.0).map(func(m): return m.world)
+	if mgr.hero != null:
+		others.append(mgr.hero.world)
+	var p := out
+	var room_ := -INF
+	for k in 14:
+		var q: Vector2 = out + Vector2.from_angle(TAU * randf()) * (2.6 * sqrt(randf())) if k > 0 else out
+		if k > 0 and not (mgr.clear(q.x, q.y, 0.35) and mgr.sees(out, q) and _floor_between(out, q)):
+			continue
+		var near := 2.2
+		for o in others:
+			near = minf(near, o.distance_to(q))
+		if near > room_ + 0.05:
+			room_ = near
 			p = q
-			break
 	way_in = {"how": "out", "from": p, "out": p}
 	world = p
 	face = (mgr.hero.world - p).normalized() if mgr.hero != null and mgr.hero.world.distance_to(p) > 0.05 else face
@@ -68,6 +78,14 @@ func comes(s: Dictionary) -> void:
 	_t = art.length("spawn") / COMES_AT
 	_in_all = _t
 	_quick = COMES_AT
+
+
+func _floor_between(a: Vector2, b: Vector2) -> bool:
+	for k in 5:
+		var q := a.lerp(b, (k + 1) / 5.0)
+		if not mgr.map.passable(floori(q.x), floori(q.y)):
+			return false
+	return true
 
 
 func _come_in(dt: float) -> void:

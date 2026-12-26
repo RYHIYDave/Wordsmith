@@ -15,7 +15,7 @@ const BITES := 16.0 / FPS
 const BITES_AT := 1.45
 ## (one that lies, against one that stands; how dark its shade is)
 const COLD := Color(0.8, 0.83, 0.92)
-const DARK := 0.62
+const DARK := 0.46
 
 
 static func figure():
