@@ -371,11 +371,15 @@ func _ready_for() -> void:
 
 # --- the way through ---
 
+## THE WAY HOME: true, he flies home as he flies out. false, he steps into the blue door and the town opens round the wheel as soon as it is ready; into a level he flies all the same.
+const HOME_FLIES := true
 const Fall := preload("res://scripts/portal_fall.gd")
 ## (seconds: till one is in the light; from the place's being laid till one stands in it; and he is there so long before that, from so high)
 const FILLS := 0.36
 const BACK := 0.85
 const DROPS := 0.2
+## (and the town, where it opens and is not flown into: from its first being seen till it is all there is)
+const OPENS := 0.4
 const HIGH := 54.0
 ## (for a film, whose frames take longer than they last: the place is laid no sooner than so many seconds in, and in pieces as long as this, microseconds)
 static var least := 0.0
@@ -442,13 +446,15 @@ func _frame(what: String) -> void:
 func trip(from: Vector2, lay: Callable) -> void:
 	going = true
 	var home: bool = not main.is_home(main.place)
-	fall.begin(_glass(from) if from.is_finite() else main.get_viewport().get_visible_rect().size * 0.5, home)
+	var flies: bool = HOME_FLIES or not home
+	fall.begin(_glass(from) if from.is_finite() else main.get_viewport().get_visible_rect().size * 0.5, home, flies)
 	_layer.visible = true
 	# (the screen's own things do not come at one with the place)
 	var own: Array = _own_layers().filter(func(l): return l.visible)
 	for l in own:
 		l.visible = false
-	await _run(FILLS, fall.fill.bind(FILLS))
+	if flies:
+		await _run(FILLS, fall.fill.bind(FILLS))
 	for l in own:
 		if is_instance_valid(l):
 			l.visible = true
@@ -499,7 +505,7 @@ func trip(from: Vector2, lay: Callable) -> void:
 	if gate != null and is_instance_valid(gate):
 		ran = gate.process_mode
 		gate.process_mode = Node.PROCESS_MODE_DISABLED
-	var opens: float = 1.0 - (gate.FLIES if home and gate != null else 0.62) / BACK
+	var opens: float = 1.0 - (gate.FLIES if home and gate != null else 0.62) / BACK if flies else -1.0
 	var h = main.hero
 	var still: Array = [] if home else [h, main._monsters].filter(func(n): return n != null and is_instance_valid(n)).map(func(n): return [n, n.process_mode])
 	# (the screen's own things, the level's name among them, come when he is there, not in pieces through the hole)
@@ -513,7 +519,7 @@ func trip(from: Vector2, lay: Callable) -> void:
 		h._place()
 	for q in still:
 		q[0].process_mode = Node.PROCESS_MODE_DISABLED
-	await _run(BACK, func(k: float) -> void:
+	await _run(BACK if flies else OPENS, func(k: float) -> void:
 		if gate != null and is_instance_valid(gate) and k > opens and gate.process_mode != ran:
 			gate.process_mode = ran
 			if not home:
@@ -523,7 +529,10 @@ func trip(from: Vector2, lay: Callable) -> void:
 			h.modulate.a = 1.0
 			h.ride_lift = HIGH * (1.0 - (1.0 - falls) * (1.0 - falls))
 			h._place()
-		fall.grow(k, BACK))
+		if flies:
+			fall.grow(k, BACK)
+		else:
+			fall.open(k, _glass(gate.middle())))
 	if gate != null and is_instance_valid(gate):
 		gate.process_mode = ran
 	h.modulate.a = 1.0
