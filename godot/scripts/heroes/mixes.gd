@@ -1,14 +1,12 @@
 ## WHAT EACH HERO LIVES BY, ON THE CHOICE OF HEROES (class_cards.gd, cards_anew.gd, six_cards.gd): strength, dexterity, intelligence, or two of them in
-## equal parts; the colour his name is written in, and who stands in whose column. His words, 26 Dec 2026: “Either have the color of the names the same color
-## or each main attribute combination needs to have a different color.  (Str/Dex orange, Dex/int yellow, Str/int purple).  And I want the heroes with
-## matching main attributes need to be in the same rows”, and then: “Sorry same column”.
+## equal parts; the colour his name is written in, and who stands in whose column. Those who live by the same stand in one column.
 ##   Six columns, a kind to each, its two heroes one over the other; where six are too narrow, three, those of one attribute over those of two.
 ##   Only with the new heroes or the new menus (HEROES6, slate.gd ON): the cards everybody has are as they were.
 extends RefCounted
 
 const ORDER := ["str", "dex", "int", "str dex", "dex int", "str int"]
 const COLOR := {"str dex": Color("#f08a30"), "dex int": Color("#f2dc4a"), "str int": Color("#b478f8")}
-## (THE DEMON stands in the strength and intelligence seat, beside the Cleric: his word of 22 Dec 2026, claude/new_direction.md; his numbers still say strength alone)
+## (THE DEMON stands in the strength and intelligence seat, beside the Cleric: his numbers still say strength alone)
 const SEAT := {"demon": "str int"}
 
 

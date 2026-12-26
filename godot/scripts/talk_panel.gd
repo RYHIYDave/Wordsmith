@@ -110,8 +110,8 @@ func _input(ev: InputEvent) -> void:
 			_press(ev.position)
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventScreenTouch or ev is InputEventScreenDrag:
-		# (A FINGER ON A PHONE: it is heard here before touch.gd, which would have made a mouse's press of it; so it goes on by itself.
-		# 26 Dec 2026, his words: “I can’t advance the dialogue to get into the game”: every touch was swallowed here, and none answered)
+		# (A FINGER ON A PHONE: it is heard here before touch.gd, which would have made a mouse's press of it; so it goes on by itself:
+		# every touch was swallowed here, and none answered)
 		if ev is InputEventScreenTouch and ev.pressed and t > GUARD:
 			_press(ev.position)
 		get_viewport().set_input_as_handled()
