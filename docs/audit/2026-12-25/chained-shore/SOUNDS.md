@@ -1,6 +1,6 @@
 # The Last Mooring: the sounds it has not got
 
-**As it is now (26 Dec):** the 110 files `moor_*` are in the game (61 of his arrival, his fight, his end and the four; 34 of the way; the last 15 for what was still a stand-in) and asked for at the
+**As it is now (26 Dec):** the 116 files `moor_*` are in the game (61 of his arrival, his fight, his end and the four; 34 of the way; 15 for what was still a stand-in; 6 of wet sand for his fight) and asked for at the
 moments below. What stands in this file under "stands in now" is what was heard before them. NOTHING OF THE WAY OR OF THE FOUR IS A STAND-IN ANY MORE.
 
 No air that goes round for ever is asked for any more: the sea's single waves and the quiet between them do it.
