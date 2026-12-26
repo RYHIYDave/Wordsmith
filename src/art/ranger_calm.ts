@@ -439,13 +439,13 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       for (let i = 0; i <= n; i++) on.put(Math.round(xa + ((xb - xa) * i) / n - 0.5), Math.round(ya + ((yb - ya) * i) / n - 0.5), ink, za + ((zb - za) * i) / n);
     };
     /** HIS ARROW: a shaft of light wood, its under side in shade, both unbroken; a pale steel head. `ink`: its lit side, its shade, its head and the head's shade. */
-    const WOODEN = ['#d6a35c', '#7c4a3e', '#ffffff', '#a9b4cc'] as const;
+    const WOODEN = ['#d6a35c', '#7c4a3e', '#ffffff', '#a9b4cc'] as const, DEEP_WOOD = '#54303c';
     const arrowAt = (a: V3, c: V3, on = line, ink: readonly [string, string, string, string] = WOODEN, more = false): void => {
       const [xa, ya] = st.at(a), [xb, yb] = st.at(c), za = st.near(a) + 0.4, zb = st.near(c) + 0.4, L = Math.hypot(xb - xa, yb - ya) || 1, ux = (xb - xa) / L, uy = (yb - ya) / L, n = Math.max(1, Math.ceil(L)), flat = Math.abs(ux) > 0.4, straight = Math.min(Math.abs(ux), Math.abs(uy)) < 0.2;
       for (let i = 0; i <= n - 3; i++) {
         const k = i / n, x = Math.round(xa + (xb - xa) * k - 1), y = Math.round(ya + (yb - ya) * k - 1);
-        // (one of several: its shade runs along it whichever way it lies, and a dark line parts it from the next)
-        if (more) for (const [d, tone, up] of [[2, INK, -0.02], [1, ink[1], 0], [0, ink[0], 0.01]] as const) on.put(x + (Math.abs(ux) > Math.abs(uy) ? 0 : d), y + (Math.abs(ux) > Math.abs(uy) ? d : 0), tone, za + (zb - za) * k + up);
+        // (one of several: its shade runs along it whichever way it lies; where they lie close, by his hand, a third tone of wood parts it from the next, and further out the space between them does)
+        if (more) for (const [d, tone, up] of [[2, DEEP_WOOD, -0.02], [1, ink[1], 0], [0, ink[0], 0.01]] as const) { if (d < 2 || i < 0.5 * n) on.put(x + (Math.abs(ux) > Math.abs(uy) ? 0 : d), y + (Math.abs(ux) > Math.abs(uy) ? d : 0), tone, za + (zb - za) * k + up); }
         else for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) on.put(x + dx, y + dy, straight && (flat ? dy : dx) ? ink[1] : ink[0], za + (zb - za) * k + (dy ? 0 : 0.01));
       }
       // (its fletching, cyan as those in his quiver, on those he holds in his hand)
@@ -512,6 +512,8 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   // (in his moves the strap lies on him and the hood on the cloak, however he bends; his stand is left as it is)
   if (around.amid) b.covers.push({ cloth: /^strap$/, under: /^(trunk|cap[LR])$/, by: 1.8 }, { cloth: /^(hood|hoodpoint)$/, under: /^cloak$/, by: 1.2 });
   if (asked === 'solid') return b as never;
+  // (no black seam in him, the owner's word of the 26th of December)
+  b.deepSeams = true;
   b.amid = around.amid ?? null;
   b.worn = around.worn ?? null;
   for (const [name, parts] of KEEPS) b.keeps.push({ name, parts, shift: around.shifts?.get(name) ?? 0 });

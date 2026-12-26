@@ -30,6 +30,9 @@ const NOTCH := [[0.36, 1.0], [0.58, -1.0], [0.8, 1.0]]
 ## stand open, how far along it.
 static var CALM := false
 const CALM_TONES := [[18, 136, 164], [34, 208, 224], [184, 255, 248]]
+## (no black line down its sides, the owner's word of the 26th of December: round it, and in its slits, its own deep teal)
+const CALM_DEEP := [12, 92, 118]
+const CALM_SLIT := [10, 80, 106]
 const OPEN := [0.36, 0.52, 0.68]
 ## (of each dot of the feather: how near the middle of it, how far along it, how far to which side of its quill, which side is upper)
 var _near := PackedFloat32Array()
@@ -327,7 +330,7 @@ func paint(over: bool) -> Rect2i:
 		tips.append(_rgb(d["tip"]) if d.has("tip") else null)
 		var cloth_on := d.has("cloth")
 		cloths.append(d["cloth"].map(_rgb) if cloth_on else null)
-		seams.append(_rgb(d["seam"]) if d.has("seam") else INK)
+		seams.append(_rgb(d["seam"]) if d.has("seam") else (CALM_DEEP if barbed and CALM else INK))
 		var weave := int(d.get("weave", 0))
 		weaves.append(weave)
 		if weave > 0 and cross.is_empty():
@@ -445,7 +448,7 @@ func paint(over: bool) -> Rect2i:
 					for at in OPEN:
 						if absf(f - float(at) + s * 0.016) < 0.018:
 							slit = true
-				var cc: Array = INK if slit else CALM_TONES[(2 if _wide[i] > -0.3 else 0) if f < 0.12 else (2 if s > 0.0 and (mask[i - PW] == 0 or mask[i - 1] == 0) else (1 if s > -0.3 else 0))]
+				var cc: Array = CALM_SLIT if slit else CALM_TONES[(2 if _wide[i] > -0.3 else 0) if f < 0.12 else (2 if s > 0.0 and (mask[i - PW] == 0 or mask[i - 1] == 0) else (1 if s > -0.3 else 0))]
 				work[o] = cc[0]
 				work[o + 1] = cc[1]
 				work[o + 2] = cc[2]

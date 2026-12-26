@@ -110,6 +110,8 @@ export const FEATHER = { barbs: false, calm: false, id: 'r-feather' };
 /** THE SAME FEATHER, CALM (`calm`, off; it needs `barbs` as well; art/ranger_calm.ts): the same size, curve and swing in three clear tones, the inner side of its curl, the outer side, and that one's edge where it
  * looks up to the light; and on the inner side three dark slits where its barbs stand open, how far along it. tails.gd CALM is the same, line for line. */
 const CALM: readonly [number, number, number][] = [[18, 136, 164], [34, 208, 224], [184, 255, 248]];
+/** (no black line down its sides, the owner's word of the 26th of December: round it, and in its slits, its own deep teal) */
+const CALM_DEEP: readonly [number, number, number] = [12, 92, 118], CALM_SLIT: readonly [number, number, number] = [10, 80, 106];
 const OPEN: readonly number[] = [0.36, 0.52, 0.68];
 /** Its tones, darkest first: the friend's cyan. */
 const BARB: readonly [number, number, number][] = [[12, 98, 124], [18, 136, 164], [34, 208, 224], [184, 255, 248], [26, 176, 200]];
@@ -369,7 +371,7 @@ export class Tails {
       tones.push(rgb(d.dark), rgb(d.mid), rgb(d.light));
       tips.push(d.tip ? rgb(d.tip) : null);
       cloths.push(d.cloth ? d.cloth.map(rgb) : null);
-      seams.push(d.seam ? rgb(d.seam) : [INK[0], INK[1], INK[2]]);
+      seams.push(d.seam ? rgb(d.seam) : barb === k && FEATHER.calm ? [CALM_DEEP[0], CALM_DEEP[1], CALM_DEEP[2]] : [INK[0], INK[1], INK[2]]);
       const weave = d.weave ?? 0;
       weaves.push(weave);
       // discs strung along the chain, half a picture pixel apart
@@ -468,7 +470,7 @@ export class Tails {
           // (`s`: how far to the outer side of its curl; a slit runs from beside the quill out to the inner edge, slanting toward the tip; the bare quill at the cap is pale toward the light)
           const s = -this.wide[i] * this.face, f = this.far[i];
           const slit = s < -0.25 && OPEN.some((at) => Math.abs(f - at + s * 0.016) < 0.018);
-          const c = slit ? INK : CALM[f < 0.12 ? (this.wide[i] > -0.3 ? 2 : 0) : s > 0 && (!has(i - PW) || !has(i - 1)) ? 2 : s > -0.3 ? 1 : 0];
+          const c = slit ? CALM_SLIT : CALM[f < 0.12 ? (this.wide[i] > -0.3 ? 2 : 0) : s > 0 && (!has(i - PW) || !has(i - 1)) ? 2 : s > -0.3 ? 1 : 0];
           out[o] = c[0];
           out[o + 1] = c[1];
           out[o + 2] = c[2];

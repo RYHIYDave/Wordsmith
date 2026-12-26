@@ -97,6 +97,9 @@ export class Solid7 {
   readonly tris: Tri[] = [];
   readonly stuffs: Stuff[] = [];
   readonly glows: Glow[] = [];
+  /** NO BLACK SEAM (the owner, 26 December 2026: “Nothing should have those black cartoony outlines.”): where two forms meet and light and shade part them already, nothing is laid; where they are nearly
+   *  as light, the farther one takes the deep tone of its own stuff along the edge, never near black. Off: a line of ink, as the painters had it. (art/ranger_calm.ts, art/mage_calm.ts) */
+  deepSeams = false;
   /** THE FLESHMANCER ADDED: the glow is fire, not the friend's cyan: these seven tones by a plane's own, and it lights a plane two tones up near, one further off. */
   fire: readonly RGB[] | null = null;
   /** THE STOKER ADDED: a lamp of his own: the colour of a dot at `p`, facing `n`, of stuff `m` in tone `t`, as it lights it; null: it does not. */
@@ -223,6 +226,8 @@ const S = 4;
 const LIT = norm([-0.6, 0.42, 0.68] as V3);
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const DARK = hex('#120f2c');
+/** Of the seams that are no ink (`Solid7.deepSeams`): how dark one may be at the most (of 255), and by how much two forms must differ in lightness to need none. */
+const SEAM_DARK = 38, SEAM_APART = 40, SHADED = 56;
 /** The friend's light on a stuff, at each of its tones. */
 const GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2f0', '#e8ffff');
 /** How near to the shadow's edge counts as lit (lengths). */
@@ -231,7 +236,7 @@ const BIAS = 0.45;
 /** `piece`, `tone`: which part each dot is of, and its tone (0 to 6), for `steady` and for the checks that a tone stands still (tools/*_anew_flicker.ts). */
 export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[]; places?: Places }
 /** Which piece of the solid each dot of a picture shows (-1: none), and where on it. */
-export interface Places { tri: Int32Array; u: Float32Array; v: Float32Array }
+export interface Places { tri: Int32Array; u: Float32Array; v: Float32Array; /** Which dots are a seam (`Solid7.deepSeams`): their tone is not the place's own. */ seam?: Uint8Array }
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
  * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. `from`: where his light comes from, by the
@@ -460,6 +465,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   const lamped = new Map<number, RGB>();
   // (the tone a dot has carried along, one more than it is; 0: none)
   const wears = new Int8Array(N);
+  // (its own tone, whatever stands before it)
+  const plain = new Int8Array(N), seam = new Uint8Array(N);
   // (to the canvas's own edge: a thrown axe or a sweep may be cut by it)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x;
@@ -485,6 +492,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       const l = b.worn.get(T[who[k]]);
       if (l) { const u0 = U[who[k]], v0 = V[who[k]]; let near = 1e9; for (const [u, v, w] of l) { const d = (u - u0) ** 2 + (v - v0) ** 2 + (u - u0) * (v - v0); if (d < near) { near = d; wears[k] = w + 1; } } }
     }
+    plain[k] = Math.max(1, Math.min(6, t));
     // (lit by many moments, a calm stuff takes no rim of shade from what stands before it: on a small part that rim would be all of it, now there and now gone; the line parts the two)
     const rimmed = !(amid.length && s.whole);
     let under = 0;
@@ -599,6 +607,39 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       tone[k + (has.has(k + W - 1) ? W - 1 : 1)] = 6;
     }
   }
+  const bright = (m: number, t: number): number => { const c = b.stuffs[m].ramp[t]; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }, deeps = new Map<number, number>();
+  const deep = (m: number): number => { let t = deeps.get(m); if (t === undefined) { t = 1; while (t < 6 && bright(m, t) < SEAM_DARK) t++; deeps.set(m, t); } return t; };
+  if (b.deepSeams) {
+    const EIGHT = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1], on: number[] = [], plane = new Int8Array(N);
+    for (let k = 0; k < N; k++) if (stuff[k] >= 0 && stuff[k] < 1000 && (line[k] === 1 || line[k] === 3)) { on.push(k); seam[k] = 1; }
+    // (the plane each of them lies on, by the dots of it beside it)
+    for (const k of on) {
+      const votes = new Map<number, number>();
+      EIGHT.forEach((d, i) => { const j = k + d; if (!seam[j] && piece[j] === piece[k] && who[j] === who[k]) votes.set(tone[j], (votes.get(tone[j]) ?? 0) + (i < 4 ? 2 : 1)); });
+      let to = plain[k], most = 0;
+      for (const [t, c] of votes) if (c > most || (c === most && t > to)) { most = c; to = t; }
+      plane[k] = Math.max(1, to);
+    }
+    const laid = new Uint8Array(N);
+    for (const k of on) {
+      const mine = bright(who[k], plane[k]);
+      let apart = 1e9;
+      for (const j of [k - 1, k + 1, k - W, k + W]) if (piece[j] !== piece[k] && stuff[j] >= 0 && stuff[j] < 1000 && zb[j] - zb[k] > (b.stuffs[stuff[k]].seam ?? 0)) apart = Math.min(apart, Math.abs(bright(who[j], seam[j] ? plane[j] : tone[j]) - mine));
+      if (apart < SEAM_APART && deep(who[k]) < plane[k]) laid[k] = 1;
+    }
+    // (a scrap of a seam is none)
+    const done = new Uint8Array(N);
+    for (const k0 of on) {
+      if (!laid[k0] || done[k0]) continue;
+      const own = [k0];
+      done[k0] = 1;
+      for (let i = 0; i < own.length; i++) for (const d of EIGHT) if (laid[own[i] + d] && !done[own[i] + d]) { done[own[i] + d] = 1; own.push(own[i] + d); }
+      if (own.length < 4) for (const k of own) laid[k] = 0;
+    }
+    for (const k of on) { tone[k] = laid[k] ? deep(who[k]) : plane[k]; seam[k] = laid[k]; }
+    // (and no rim of shade falls as far as ink)
+    for (let k = 0; k < N; k++) if (stuff[k] >= 0 && stuff[k] < 1000 && tone[k] === 0 && !b.stuffs[who[k]].glows && line[k] !== 2) tone[k] = deep(who[k]);
+  }
   const put: number[] = [];
   for (const d of b.dots) {
     const [fx, fy] = st.at(d.p);
@@ -636,7 +677,11 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const k = y * W + x;
     if (stuff[k] >= 0) set(k, (colour[k] >> 16) & 255, (colour[k] >> 8) & 255, colour[k] & 255);
-    else if (stuff[k - 1] >= 0 || stuff[k - W] >= 0) set(k, DARK[0], DARK[1], DARK[2]);
+    else if (stuff[k - 1] >= 0 || stuff[k - W] >= 0) {
+      // (no black round what lies in shade already: its own deep tone ends it, `deepSeams`)
+      const j = b.deepSeams ? [k - 1, k - W].find((q) => stuff[q] >= 0 && stuff[q] < 1000 && bright(who[q], tone[q]) < SHADED) : undefined, c = j === undefined ? DARK : b.stuffs[who[j]].ramp[deep(who[j])];
+      set(k, c[0], c[1], c[2]);
+    }
   }
   const ud = st.under.d, vd = st.over.d;
   for (let k = 0; k < N; k++) {
@@ -648,7 +693,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
   }
   if (rim) edge(out, rim);
-  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts(), ...(places ? { places } : {}) };
+  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts(), ...(places ? { places: { ...places, seam } } : {}) };
 }
 /** How much light the dots of a part have, and the number of each one's stuff. */
 export type Told = [number, number][];

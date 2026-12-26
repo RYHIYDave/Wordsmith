@@ -57,10 +57,10 @@ const MADE_OF: Record<string, { mats: readonly (readonly RGB[])[]; wrap: readonl
   rod: { mats: [CHAR, IRON], wrap: CORD }, icicle: { mats: [ICEWOOD, ICE], wrap: CORD }, walkingstick: { mats: [OAK], wrap: OAK },
 };
 
-/** THE LOOK OF HER HANGING BRAIDS: the game's own chains, no link or weight of them changed; a turn is five dots long where it was three, in three tones and the one dark. */
+/** THE LOOK OF HER HANGING BRAIDS: the game's own chains, no link or weight of them changed; a turn is five dots long where it was three, in three tones; round it its own deep wine, no black line. */
 export const CALM_TAILS: Record<string, TailDef> = {
-  'm-braid-a': { ...ANEW_TAILS['m-braid-a'], dark: '#9c1a64', mid: '#d82e7a', light: '#f25e94', seam: INK, weave: 5 },
-  'm-braid-b': { ...ANEW_TAILS['m-braid-b'], dark: '#660f52', mid: '#9c1a64', light: '#d82e7a', seam: INK, weave: 5 },
+  'm-braid-a': { ...ANEW_TAILS['m-braid-a'], dark: '#9c1a64', mid: '#d82e7a', light: '#f25e94', seam: '#660f52', weave: 5 },
+  'm-braid-b': { ...ANEW_TAILS['m-braid-b'], dark: '#660f52', mid: '#9c1a64', light: '#d82e7a', seam: '#500d44', weave: 5 },
 };
 
 const D = Math.PI / 180;
@@ -199,14 +199,14 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   const teal = b.stuff({ ramp: TEAL, gain: 1.35, lift: 0.04, steps: [1, 1, 2, 3, 3, 4, 5], whole: 7, seam: 0.8, takes: 0 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.25, lift: 0.04, steps: [2, 2, 2, 3, 3, 4, 5], whole: 5, seam: 0.4, takes: 0 });
   const deep = b.stuff({ ramp: HAIR, gain: 0.8, lift: -0.12, steps: [1, 1, 1, 2, 2, 2, 2], whole: 6, takes: 0 });
-  // (a lock is lit on the side the light comes from and dark on the other; the further round her from the light it hangs, the darker it is; the notch between two is a dark line in its lower half)
+  // (a lock is lit on the side the light comes from and dark on the other; the further round her from the light it hangs, the darker it is; the notch between two is deep wine in its lower half)
   const mane: number = b.stuff({ ramp: HAIR, whole: 7, seam: 0.15, takes: 0, paint: (u, v, t) => {
     const x = v * (MANE.length - 1), n = Math.min(MANE.length - 2, Math.floor(x)), deg = MANE[n][0] + (MANE[n + 1][0] - MANE[n][0]) * (x - n), a = (deg * Math.PI) / 180, dir = add(mul(s.face[0], Math.cos(a)), mul(s.face[1], Math.sin(a)));
     let from = n, to = n + 1;
     while (from > 0 && MANE[from][2]) from--;
     while (to < MANE.length - 1 && MANE[to][2]) to++;
     const k = (deg - MANE[from][0]) / (MANE[to][0] - MANE[from][0]), across = dot(toRight, add(mul(s.face[0], -Math.sin(a)), mul(s.face[1], Math.cos(a)))) > 0 ? k : 1 - k;
-    if (u > 0.55 && ((k < 0.09 && from > 0) || (k > 0.91 && to < MANE.length - 1))) return [mane, 0];
+    if (u > 0.55 && ((k < 0.09 && from > 0) || (k > 0.91 && to < MANE.length - 1))) return [mane, 1];
     const lit = dot(dir, LIGHT), base = (lit > 0.05 ? 3 : 2) - (t < 2 ? 1 : 0);
     return [mane, Math.max(1, Math.min(4, base + (across < 0.5 ? 1 : 0)))];
   } });
@@ -617,6 +617,8 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   // (and in her moves her cape over her arms; her stand is left as it is)
   if (around.amid) b.covers.push({ cloth: /^(cape|roll)$/, under: /^(arm|fore)[LR]$/, by: 1.5 });
   if (asked === 'solid') return b as never;
+  // (no black seam in her, the owner's word of the 26th of December)
+  b.deepSeams = true;
   b.amid = around.amid ?? null;
   b.worn = around.worn ?? null;
   for (const [name, parts] of KEEPS) b.keeps.push({ name, parts, shift: around.shifts?.get(name) ?? 0 });
