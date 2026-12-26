@@ -1,5 +1,6 @@
 #!/bin/bash
 # THE CLERIC BAKED, all of her: tools/heroes6_cleric_bake.sh <scratch dir> [weapon ...]      (four at once; JOBS=n for another number)
+#   KEEP=<a folder with the earlier bake>: the colours of her pane stay as they are there, so that only what is painted anew changes (tools/heroes6_cleric_same.py says what did)
 set -e
 D=$1; shift; W=("$@"); [ ${#W[@]} = 0 ] && W=(plain star flanges bones)
 J=${JOBS:-4}
