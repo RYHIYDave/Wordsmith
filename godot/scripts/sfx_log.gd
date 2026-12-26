@@ -90,6 +90,14 @@ func _cry(who: String, kind: String) -> bool:
 	return ok
 
 
+## (one file by its own name: under the name its takes go by, without their number)
+func play_file(file: String, volume_db := 0.0) -> void:
+	var before := asked
+	super(file, volume_db)
+	if asked != before:
+		_note(file.rstrip("0123456789").trim_suffix("_"), last_player, volume_db)
+
+
 func play_path(path: String, volume_db := 0.0) -> void:
 	var before := last_player
 	var at := _line_at.duplicate()

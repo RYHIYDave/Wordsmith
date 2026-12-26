@@ -47,11 +47,15 @@ export function heldAt(side: WuSide = 'front'): Held {
   HELDS.set(side, q);
   return q;
 }
+/** THE BELL NEVER GOES BEFORE HIS FACE as he takes the staff from one side of him to the other: from the sides where it would, the staff goes another way for that moment, low before him or between two
+ *  pictures: what a beat says there instead, or a beat more. */
+type Ways = Partial<Record<WuSide, readonly Beat[]>>;
 /** Smooth ways through what the beats say (what a beat does not say, it is on its way to); `begin`, `end`: whether he stands as he begins and ends (as he is seen standing from that side). `cr`: how far the
  *  staff's crook is turned as it is when he stands (1), not by his chest (0): it goes with the staff as he takes it up. */
-function through(beats: readonly Beat[], begin = true, end = true): At {
-  const rows = beats.map((b) => ({ t: b.t, v: flat(b) })), keys = new Set(rows.flatMap((r) => Object.keys(r.v))), last = beats[beats.length - 1].t, took = rows.filter((r) => 'H0' in r.v || 'F0' in r.v).map((r) => r.t);
+function through(beats: readonly Beat[], begin = true, end = true, rather: Ways = {}): At {
   const made = (side: WuSide): At => {
+    const own = rather[side] ?? [], all = own.length ? [...beats.map((b) => ({ ...b, ...own.find((w) => w.t === b.t) })), ...own.filter((w) => !beats.some((b) => b.t === w.t))].sort((x, y) => x.t - y.t) : beats;
+    const rows = all.map((b) => ({ t: b.t, v: flat(b) })), keys = new Set(rows.flatMap((r) => Object.keys(r.v))), last = all[all.length - 1].t, took = rows.filter((r) => 'H0' in r.v || 'F0' in r.v).map((r) => r.t);
     const stand = (k: string): number => heldAt(side).base[k] ?? (S0 as unknown as Record<string, number>)[k] ?? 0;
     const ways = [...keys].map((k) => {
       const pts = rows.filter((r) => k in r.v).map((r) => [r.t, r.v[k]] as const);
@@ -88,7 +92,7 @@ const bell = through([
   { t: T.heave, px: 3, pz: -19, pitch: -14, bend: -6, faceUp: 14, H: [28, 1, 0], U: [1, -0.08, -0.1], g: 15, jaw: 0.35, lfx: 52, lfp: -16, rfx: -8, rfp: 0, split: 1 },
   { t: 1.66, px: 0, pz: -10, pitch: -12, bend: -10, faceUp: 10, H: [23, 0, 7], U: [0.9, -0.06, 0.42], g: 24, on: 0, l: 1, lg: 10, fling: 0.7, lfx: 46, lfz: 0, lfp: -10, rfx: -6, clap: 0.6, split: 0.8 },
   { t: 1.86, px: 3, pz: -2, pitch: 2, bend: 2, H: [9, -6, -3], U: [0.26, 0, 1], g: 40, on: 0.2, l: 0.4, fling: 0.1, lfx: 12, lfz: 7, lfp: 0, rfx: -1.2, split: 0.3 }, { t: T.long, on: 1, lfz: 0, l: 0, split: 0 },
-]);
+], true, true, { front: [{ t: 1.8, H: [17, -10, -2], U: [0.55, -0.5, 0.5], g: 40, on: 0 }, { t: 1.86, H: [9, -23, -8], U: [0.1, -0.55, 0.75], g: 48, on: 0 }], side: [{ t: 0.2, H: [-12, 0, 6], U: [-0.5, -0.3, 0.8] }, { t: 1.86, H: [18, -6, -3], U: [0.36, 0, 0.95] }] });
 
 /** THE WHIRL: he always looks at the bell, his arms straight, his weight back against it, one foot and then the other set round. `u`: how far round (0 to 1); `k`: slow (0) or as fast as he can (1). */
 export const SPIN = { turn: 32, fast: 0.42, slow: 0.7 } as const;
@@ -118,7 +122,7 @@ const fly = through([
   { t: 0.85, pz: -28, pitch: 24, bend: 28, faceUp: -14, faceTurn: 26, jaw: 0.15, N: [0.1, 0.2] }, { t: 1.06, pz: -31, pitch: 34, bend: 39, faceUp: -36, faceTurn: -24, jaw: 0.6, N: [-0.08, 0.26] }, { t: 1.26, pz: -28, pitch: 26, bend: 28, faceUp: -10, faceTurn: 8, H: [26, 1, 5], g: 11, jaw: 0.15, N: [0.04, 0.18], lfx: -18, lfp: 58, rfx: 36, rfy: -8 },
   { t: 1.46, px: 6, pz: -17, pitch: -8, bend: -2, faceUp: 12, faceTurn: 0, H: [28, 0, 0], U: [1, -0.06, 0.0], g: 15, on: 0, fling: 0.9, lfx: 4, lfp: 10, rfx: 34, rfp: -12, N: [0, 0], jaw: 0.3, split: 1 },
   { t: 1.66, px: 3, pz: -5, pitch: -6, bend: -6, H: [16, -4, 4], U: [0.6, -0.02, 0.8], g: 30, l: 0.8, lg: 10, fling: 0.4, rfx: 14, rfz: 6, split: 0.5 }, { t: FLY.long, on: 1, l: 0, rfz: 0, rfp: 0, lfp: 0, split: 0 },
-], false, true);
+], false, true, { front: [{ t: 1.66, H: [17, -11, -2], U: [0.55, -0.5, 0.45], g: 32, on: 0 }, { t: 1.76, H: [9, -23, -8], U: [0.1, -0.55, 0.75], g: 48, on: 0 }] });
 /** THE SHOUT IN HIS OWN FACE. */
 export const DOWN = { long: 2.9 } as const;
 const down = through([
@@ -129,7 +133,7 @@ const down = through([
   { t: 0.9, px: -33, pz: -33, pitch: 30, bend: 38, faceUp: -48, H: [18, -10, 6], g: 32, lhx: 16, lhy: -5, lhz: 9, N: [-0.08, 0.26] }, { t: 1.3, pitch: 27, bend: 33, faceUp: -36, faceTurn: 18, H: [18, -10, 5], N: [0.07, 0.24], jaw: 0.4, swing: 0.1 },
   { t: 1.7, pitch: 30, bend: 38, faceUp: -48, faceTurn: -16, H: [18, -10, 6], N: [-0.07, 0.26], jaw: 0.15, lhx: 16, lhy: -5, lhz: 9 }, { t: 2.1, px: -33, pz: -32, pitch: 26, bend: 30, faceUp: -20, faceTurn: 0, H: [18, -9, 7], l: 0.6, lfx: -8, rfx: -56, rfp: 60, N: [0, 0.2], jaw: 0.3, split: 0.8 },
   { t: 2.5, px: -14, pz: -12, pitch: 12, bend: 12, faceUp: 6, H: [14, -8, 0], U: [0, 0, 1], g: 44, on: 0.4, l: 0.6, lfx: -4, rfx: -20, rfz: 5, rfp: 26, N: [0, 0], split: 0.4 }, { t: DOWN.long, on: 1, l: 0, rfz: 0, rfp: 0, split: 0 },
-]);
+], true, true, { side: [{ t: 0.07, H: [16, -18, 16], U: [0, -0.42, 0.9] }, { t: 0.24, H: [18, -19, 10], U: [0.05, -0.4, 0.9] }, { t: 0.42, H: [22, -16, 4], U: [0.06, -0.3, 0.95] }, { t: 0.62, H: [28, -10, 4], U: [0.1, -0.12, 1] }, { t: 0.9, H: [28, -8, 6] }, { t: 1.3, H: [28, -8, 5], U: [0.14, -0.12, 1] }, { t: 1.7, H: [30, -8, 5], U: [0.28, -0.12, 1] }, { t: 2.1, H: [28, -8, 6], U: [0.18, -0.1, 1] }] });
 /** LISTEN! When he lets go; the three shoves of it, and all of it. */
 export const LISTEN = { full: 0.92, hit: 1.0, beat: 0.5, ends: 2.35, long: 3.0 } as const;
 const shove = (t: number): number => [0, 1, 2].reduce((q, i) => { const u = t - LISTEN.hit - i * LISTEN.beat; return q + (u >= 0 && u < 0.4 ? Math.exp(-u * 9) : 0); }, 0);
@@ -149,7 +153,7 @@ export const GONG = { ram: 0.36, open: 0.5, drawn: 1.0, slap: 1.08, done: 1.4, l
 /** (seen half from his right side it stands further off before him, the bell beyond it: there it would hang before his face) */
 const POST: V3 = [27, -17, -6], POST_FRONT: V3 = [38, -13, -6];
 const FREE: Beat = { t: 0, px: 4, pz: -9, pitch: 6, bend: 8, twist: 0, faceUp: 4, faceTurn: 0, lfx: 22, lfz: 0, lfy: 6, rfx: -20, rfy: -6, rfz: 0, rfp: 0, F: POST, g: 56, post: 1, l: 0, lhx: 14, lhy: 18, lhz: -2, jaw: 0.2, sing: 0.7, open: 0.4, split: 0.8, spin: 0 };
-const rung = (P: V3): At => through([
+const rung = (P: V3, rather?: Ways): At => through([
   { t: 0.18, px: 2, pz: 5, pitch: -8, bend: -12, faceUp: 10, H: [14, -4, 20], U: [0.1, 0, 1], g: 48, on: 0, l: 1, lg: 12, lfx: 8, lfz: 6, rfx: -10, split: 0.5, post: 0 },
   { t: GONG.ram, px: 10, pz: -18, pitch: 16, bend: 18, faceUp: 4, F: P, g: 54, on: 1, post: 1, l: 1, lg: 12, lfx: 24, lfz: 0, lfy: 6, rfx: -20, rfy: -6, jaw: 0.4, shake: 1, split: 0.9 },
   { ...FREE, F: P, t: GONG.open },
@@ -159,8 +163,10 @@ const rung = (P: V3): At => through([
   { ...FREE, F: P, t: GONG.done, shake: 0, W: [0, 0, 0] },
   { t: 1.62, px: 8, pz: -13, pitch: 10, bend: 12, F: P, post: 1, l: 1, lg: 12, g: 48 }, { t: 1.78, px: 0, pz: -1, pitch: -6, bend: -6, H: [14, -6, 4], U: [0.1, 0, 1], g: 50, on: 0, post: 0, l: 0.6, lfx: 14, lfz: 5, split: 0.4 },
   { t: GONG.long, on: 1, lfz: 0, split: 0 },
-]);
-const gong: At = ((a: At, b: At): At => (t, side) => (side === 'front' ? b : a)(t, side))(rung(POST), rung(POST_FRONT));
+], true, true, rather);
+const gong: At = ((a: At, b: At): At => (t, side) => (side === 'front' ? b : a)(t, side))(rung(POST), rung(POST_FRONT, { front: [
+  { t: 0.067, H: [8, -26, -7], U: [0.15, -0.5, 0.8], g: 56, on: 0 }, { t: 0.133, H: [17, -11, -2], U: [0.5, -0.48, 0.6], g: 50, on: 0 }, { t: 0.18, H: [17, -3, 14], U: [0.3, -0.05, 0.95], g: 48 }, { t: 1.78, H: [17, -12, -2], U: [0.5, -0.5, 0.6] }, { t: 1.88, H: [8, -24, -8], U: [0.05, -0.5, 0.8], g: 56, on: 0 },
+] }));
 
 /** HE LEADS THEM: his long arm up behind him, and OUT; held; down. */
 export const LEAD = { out: 0.32, long: 1.45 } as const;
@@ -181,10 +187,11 @@ const note = through([
   { t: 2.3, px: -1, pz: 8, pitch: -5, bend: -12, faceUp: 32, lhx: 2, lhy: 27, lhz: 22, H: [-2, -22, 20], F: [0, -34, 0], lfx: 6, rfx: -6, lfp: 28, rfp: 28, rise: 1, open: 1.1, sing: 1.2, jaw: 0.95, shake: 0.7, swell: 1, split: 0.5, W: [0, 0, 10] },
   { t: NOTE.hit, px: 6, pz: -9, pitch: 10, bend: 12, faceUp: 16, lhx: 2, lhy: 33, lhz: 4, l: 0, H: [6, -26, 6], F: [6, -36, 0], lfx: 26, lfy: 8, lfp: 0, rfx: -18, rfy: -8, rfp: 20, rise: 1, open: 1.4, sing: 1.45, jaw: 1.12, shake: 1.4, swell: 0.6, split: 1, W: [0, 0, 13] },
   { t: NOTE.hit + NOTE.out, px: 6, pz: -8, pitch: 6, bend: 6, faceUp: 22, lhx: 4, lhy: 32, lhz: 8, l: 0, H: [4, -26, 8], F: [6, -36, 0], g: 50, on: 1, lfx: 26, lfy: 8, rfx: -18, rfy: -8, rfp: 20, rise: 0.9, open: 1, sing: 1.1, jaw: 1, shake: 1, swell: 0.2, split: 1, W: [0, 0, 6] }, { ...HANG, t: NOTE.long },
-], true, false);
+], true, false, { front: [{ t: 0.2, H: [-2, -28, -12], F: [-2, -37, 0] }, { t: NOTE.low, H: [-10, -27, -4], F: [-6, -40, 0] }, { t: 0.95, H: [-4, -27, -4], F: [-2, -38, 0] },
+  { t: 3.17, H: [12, -20, 0], U: [0.3, -0.5, 0.7], g: 46, on: 0 }, { t: 3.235, H: [17, -9, 0], U: [0.5, -0.36, 0.66], g: 40, on: 0 }] });
 export const EMPTY = { long: 2.3 } as const;
 const empty = through([HANG, { t: 0.35, pz: -23, pitch: 37, bend: 45, faceUp: -54, jaw: 0.75, N: [0.02, 0.32], shake: 0.7 }, { t: 0.62, pz: -21, pitch: 32, bend: 36, faceUp: -38, faceTurn: 10, jaw: 0.2, N: [0.07, 0.22], shake: 0 }, { t: 0.95, pz: -23, pitch: 37, bend: 45, faceUp: -54, faceTurn: -6, jaw: 0.75, N: [0.02, 0.32], shake: 0.7 }, { t: 1.25, pz: -21, pitch: 33, bend: 37, faceUp: -40, faceTurn: 0, jaw: 0.15, N: [0.05, 0.22], shake: 0 },
-  { t: 1.6, px: 8, pz: -19, pitch: 28, bend: 30, faceUp: -20, H: [20, 0, 8], g: 34, l: 1, lfx: 28, rfx: -20, rfp: 44, F: [34, -8, 0], N: [0, 0.14], rise: 0, split: 0.9 }, { t: 1.95, px: 4, pz: -7, pitch: 10, bend: 10, faceUp: 4, l: 0.6, lfx: 12, lfz: 6, rfx: -4, rfp: 10, F: [16, FOOT0[1], 0], N: [0, 0], split: 0.4 }, { t: EMPTY.long, lfz: 0, rfp: 0, split: 0 }], false, true);
+  { t: 1.6, px: 8, pz: -19, pitch: 28, bend: 30, faceUp: -20, H: [20, 0, 8], g: 34, l: 1, lfx: 28, rfx: -20, rfp: 44, F: [34, -8, 0], N: [0, 0.14], rise: 0, split: 0.9 }, { t: 1.95, px: 4, pz: -7, pitch: 10, bend: 10, faceUp: 4, l: 0.6, lfx: 12, lfz: 6, rfx: -4, rfp: 10, F: [16, FOOT0[1], 0], N: [0, 0], split: 0.4 }, { t: EMPTY.long, lfz: 0, rfp: 0, split: 0 }], false, true, { front: [{ t: 1.6, on: 1 }, { t: 1.733, H: [21, -4, 4], U: [0.35, -0.1, 0.95], g: 44, on: 0 }, { t: 1.81, H: [16, -12, -2], U: [0.5, -0.5, 0.6], g: 50, on: 0 }, { t: 1.88, H: [8, -24, -8], U: [0.05, -0.5, 0.8], g: 56, on: 0 }, { t: 1.95, H: [2, -31, -9], F: [2, -34, 0], on: 0.6, g: 60 }] });
 
 /** HIS STAND, HIS WALK, STRUCK, HIS END: his own of before (cantor_anew_moves.ts), at their own moments. */
 const old: Record<string, { of: string; from: (t: number) => number; more?: (t: number) => Partial<Look> }> = {
@@ -276,10 +283,10 @@ function reheld(list: string, o: (typeof old)[string], t: number, side: WuSide):
 /** WHERE HE STANDS, KNEELS OR HANGS AT HIS PLANTED STAFF the great bell is turned aside of him where it would hide his face: which way it hangs from the staff (degrees to his left from straight ahead), move by
  *  move, by the side he is seen from (his right side to us, or half to us; from the others it is beside him as it is). */
 const HANGS: Record<string, Partial<Record<WuSide, readonly (readonly [number, number])[]>>> = {
-  gong: { front: [[0.1, -90], [0.34, 35], [1.66, 35], [2.0, -90]], side: [[0.1, -47], [0.34, -18], [1.66, -18], [2.0, -47]] },
+  gong: { front: [[0.05, -90], [0.2, 35], [1.72, 35], [1.94, -90]], side: [[0.1, -47], [0.34, -18], [1.66, -18], [2.0, -47]] },
   note: { front: [[0.1, -90], [3.06, -90], [3.36, 32]], side: [[0, -47], [0.2, -20], [0.95, -20], [1.4, -60], [2.3, -60], [2.4, -30]] },
-  empty: { front: [[0, 32], [1.55, 32], [2.2, -90]], side: [[0, -30], [1.6, -30], [2.2, -47]] },
-  listen: { side: [[0.04, -47], [0.3, -160], [2.4, -165], [2.86, -47]] },
+  empty: { front: [[0, 32], [1.74, 32], [1.95, -90]], side: [[0, -30], [1.6, -30], [2.2, -47]] },
+  listen: { side: [[0, -47], [0.067, -105], [0.133, -165], [2.7, -165], [2.9, -47]] },
   down: { front: [[0, -90], [0.1, -170], [2.2, -170], [2.7, -90]], side: [[0, -47], [0.1, -4], [2.2, 8], [2.7, -47]] },
 };
 /** (his left as the crook is to have it, for a bell that hangs that way) */
