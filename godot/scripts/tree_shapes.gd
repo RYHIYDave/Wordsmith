@@ -20,11 +20,10 @@ static var _D := {}
 
 const DARK := Color("#08071c")
 const LIP := Color("#3d4590")
-## (a way to what can be taken now, one that only leads on, and the way out of where the tree begins)
+## (LIP: every groove's, whether its way is open or not, so that the shape is drawn from the first moment; a way to what can be taken now; the way out of where the tree begins)
 const LIP_OPEN := Color("#8592e4")
-const LIP_DIM := Color("#262a5a")
 const WAY := Color("#aeb8ff")
-const THIN := Color("#292d69")
+const THIN := Color("#2d3276")
 const MELT := Color("#3fc8cc")
 const SHINE := Color("#d8fffa")
 
@@ -131,10 +130,10 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, open: Dictionar
 		ci.draw_polyline(ps, THIN, 2.0)
 	var ways: Array = L["ways"]
 	for c in L["cut"]:
-		stroke(ci, c[2], c[3], LIP_DIM, 5.0 if c[4] else 8.0)
+		stroke(ci, c[2], c[3], LIP, 5.0 if c[4] else 8.0)
 	for i in ways.size():
 		var w: Array = ways[i]
-		stroke(ci, w[6], w[7], LIP_OPEN if open.has(i) else (LIP if lit.has(i) else LIP_DIM), 5.0 if w[3] else 8.0)
+		stroke(ci, w[6], w[7], LIP_OPEN if open.has(i) else LIP, 5.0 if w[3] else 8.0)
 	for c in L["cut"]:
 		stroke(ci, c[0], c[1], DARK, 4.0 if c[4] else 7.0)
 	for i in ways.size():
@@ -179,7 +178,7 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, open: Dictionar
 
 
 ## A TALENT'S PLATE ON THE SHAPES, in three states one tells apart without thinking: "took", cyan; "can", what one can take next, in full colour with a bright rim; "shut", not yet,
-## half as light. `start`: where the tree begins: a second rim of cyan round it, that stays when it is taken; `beat` 0 to 1, how bright that rim is now.
+## seven tenths as light as the menus' own (slate.gd point). `start`: where the tree begins: a second rim of cyan round it, that stays when it is taken; `beat` 0 to 1, how bright that rim is now.
 static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dictionary, sel: bool, start: bool, beat := 1.0) -> void:
 	mid = mid.round()
 	var at := func(z: float) -> Rect2: return Rect2(mid - Vector2(z, z) / 2.0, Vector2(z, z))
@@ -190,12 +189,12 @@ static func plate(ci: CanvasItem, mid: Vector2, s: float, how: String, rune: Dic
 		Slate.cut(ci, at.call(s + 14.0), Color.WHITE if start else Slate.CYAN, floorf((s + 14.0) / 4.0))
 		Slate.cut(ci, at.call(s + 8.0), Slate.INK, floorf((s + 8.0) / 4.0))
 	Slate.cut(ci, Rect2(mid - Vector2(s, s) / 2.0 + Vector2(0, 4), Vector2(s + 2, s)), Color("#07061a"), floorf(s / 4.0))
-	var rim: Color = Slate.CYAN if how == "took" or start else (Color("#d6dcff") if how == "can" else Color("#30335a"))
-	var face: Color = Color("#0f5a72") if how == "took" else (Color("#323a90") if how == "can" else Color("#101231"))
+	var rim: Color = Slate.CYAN if how == "took" or start else (Color("#d6dcff") if how == "can" else Color("#3f4262"))
+	var face: Color = Color("#0f5a72") if how == "took" else (Color("#323a90") if how == "can" else Color("#121437"))
 	Slate.cut(ci, at.call(s), rim, floorf(s / 4.0))
 	Slate.cut(ci, at.call(s - 6.0), face, floorf((s - 6.0) / 4.0))
-	ci.draw_rect(Rect2(mid.x - floorf(s / 4.0), mid.y - s / 2.0, floorf(s / 2.0), 3), Color.WHITE if how != "shut" else Color(1, 1, 1, 0.08))
-	Slate.runes(ci, mid, rune["rows"], Color("#d8fffa") if how == "took" else (rune["color"] if how == "can" else Color("#3b3e66")), Color.WHITE if how != "shut" else Color("#4c5080"), 5.0 if s >= 56.0 else 4.0)
+	ci.draw_rect(Rect2(mid.x - floorf(s / 4.0), mid.y - s / 2.0, floorf(s / 2.0), 3), Color.WHITE if how != "shut" else Color(1, 1, 1, 0.15))
+	Slate.runes(ci, mid, rune["rows"], Color("#d8fffa") if how == "took" else (rune["color"] if how == "can" else Color("#4c4e73")), Color.WHITE if how != "shut" else Color("#646686"), 5.0 if s >= 56.0 else 4.0)
 
 
 ## THE WARRIOR'S TREE without his shield, made of the one he had (`was`; talents.gd tree()). BULWARK is the axe's (he stands in the crowd), SECOND WIND the greatsword's,
