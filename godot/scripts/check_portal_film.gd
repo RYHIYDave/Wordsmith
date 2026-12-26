@@ -1,5 +1,5 @@
 ## THE PORTAL, ITS FILM (`--only=portal --part=film --portal=1 --townanew=1`, tools/portal_film.sh), 25 to 30 seconds in the castle hall, nothing over the picture: he comes from the armourer past the
-## mystic; the wheel wakes, chooses (`--place=16`: which place), and has him; it throws him home, his loot after him; he goes up to it once more, and it is a black stone: the opening is the swamp eye.
+## mystic; the wheel wakes, chooses (`--leads=9`: to which place), and has him; it throws him home, his loot after him; he goes up to it once more, and it is a black stone: the opening is the swamp eye.
 extends "res://scripts/check_town_film.gd"
 
 var _dark: ColorRect
@@ -37,24 +37,24 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	P._bits.clear()
 	P.pos = 6.0
 	M.loot.wheel_met = {}
-	var place := int(M._arg("place")) if M._arg("place") != "" else 16
+	var place := int(M._arg("leads")) if M._arg("leads") != "" else 9
 	var spot := Vector2(P.at.x + P.LANDS.x, P.at.y + P.LANDS.y)
-	_h.world = Vector2(18.2, 8.7)
+	_h.world = Vector2(18.9, 7.9)
 	_h.home = _h.world
 	_look(Vector2(1, -0.4))
 	_h._place()
 	# (the armourer at his iron, and nothing of this makes him look up)
 	_act("armourer", 90.0)
-	_act("mystic", 90.0)
 	await _for(0.6)
 	P.told.clear()
 	print("PORTAL ZERO %.3f %d" % [P._clock, Engine.get_process_frames()])
 	_began = P._clock
 	_mark("portal")
 	# 0 to 4: he turns from the forge and comes across the hall, past the mystic's counter
-	await _for(0.55)
-	await _to(Vector2(16.3, 9.7), false, 3.0)
-	await _to(Vector2(14.9, 11.1), false, 3.0)
+	await _for(1.1)
+	await _to(Vector2(16.3, 9.6), false, 3.0)
+	_act("mystic")
+	await _to(Vector2(15.3, 11.0), false, 3.0)
 	# 4 to 9: as he comes near it wakes; it rolls while he walks up to it and stands before it
 	P.holds = true
 	P.begin({"level": 7, "floor": place, "name": "", "big": false, "boss": ""})
@@ -64,7 +64,7 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	while P.state == "turning":
 		await _frame()
 	_said(P, "a place")
-	await _for(1.25)
+	await _for(1.5)
 	# (he walks in; it has him before he is there)
 	P.holds = false
 	P.t = P.stays() - 0.32
@@ -79,11 +79,11 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	# 9 to 14: home again
 	P.come_out()
 	_said(P, "thrown home")
-	await _for(3.1)
+	await _for(3.5)
 	# (he goes after what lies there, and has it)
 	await _to(Vector2(P.at.x - 1.6, P.at.y + 2.75), false, 2.0)
 	await _to(Vector2(P.at.x - 1.7, P.at.y + 3.9), false, 2.0)
-	await _for(0.25)
+	await _for(0.5)
 	await _to(spot + Vector2(0.4, 0.0), false, 3.0)
 	_look(Vector2(0.1, -1))
 	# 14 to 27: once more
@@ -105,7 +105,7 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 		await _frame()
 	_said(P, "through the slit")
 	# (the lids shut; it stands; nothing)
-	await _for(1.05)
+	await _for(1.1)
 	_mark("end")
 	_on = false
 	# (what sounds in it, and when, from the film's first picture)

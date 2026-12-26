@@ -460,6 +460,7 @@ func top_at(p: float) -> int:
 
 func begin(p: Dictionary) -> void:
 	pick = p
+	_thrown = -1.0
 	big = bool(p.get("big", false))
 	state = "turning"
 	t = 0.0
@@ -605,23 +606,27 @@ func _push_back() -> float:
 ## two dozen steps, toward the night's blue; its last row, the fires, is left. Whoever stands about: on_him.
 var gloom := 0.0
 var _gloom_at := 0
-var _bright: Image
+var _bright: Array = []    # [the table, as it was, how much of the dark it takes, how many of its rows]: the hall's; and the grounds' round it (grounds.gd), which lie under the night sky
 func _dims(dt: float) -> void:
 	gloom = move_toward(gloom, great.gloom if great != null else 0.0, dt / 0.7)
 	var step := roundi(gloom * 24.0)
 	if step == _gloom_at:
 		return
 	_gloom_at = step
-	var tones: ImageTexture = town.anew._tones
-	if _bright == null:
-		_bright = tones.get_image()
-	var dim: Image = _bright.duplicate()
-	var k := step / 24.0
-	for y in mini(2, dim.get_height()):
-		for x in dim.get_width():
-			var c := dim.get_pixel(x, y)
-			dim.set_pixel(x, y, Color(c.r * (1.0 - 0.80 * k), c.g * (1.0 - 0.76 * k), c.b * (1.0 - 0.60 * k)))
-	tones.update(dim)
+	if _bright.is_empty():
+		_bright.append([town.anew._tones, town.anew._tones.get_image(), 1.0, 2])
+		var round_it = town.anew.get("grounds")
+		if round_it != null and round_it._sheet_mat != null and round_it._sheet_mat.get_shader_parameter("tones") is ImageTexture:
+			var far: ImageTexture = round_it._sheet_mat.get_shader_parameter("tones")
+			_bright.append([far, far.get_image(), 0.8, 1])
+	for q in _bright:
+		var dim: Image = q[1].duplicate()
+		var k: float = step / 24.0 * float(q[2])
+		for y in mini(int(q[3]), dim.get_height()):
+			for x in dim.get_width():
+				var c := dim.get_pixel(x, y)
+				dim.set_pixel(x, y, Color(c.r * (1.0 - 0.80 * k), c.g * (1.0 - 0.76 * k), c.b * (1.0 - 0.60 * k)))
+		q[0].update(dim)
 
 
 ## Dark gold: the last row of its lights (floor 15, when his strokes have run off).
