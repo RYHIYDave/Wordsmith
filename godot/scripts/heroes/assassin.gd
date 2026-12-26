@@ -339,6 +339,10 @@ func _next_one():
 	var all := _may_go()
 	if all.is_empty():
 		return null
+	# (marks enough for every one of them: the light ones first, and it ends at the big one)
+	var light := all.filter(func(m): return _needs(m, int(move["left"])) == 1)
+	if light.size() > 0 and light.size() < all.size() and all.reduce(func(k, m): return k + _needs(m, 99), 0) <= int(move["left"]):
+		all = light
 	# THE LAST ONE OF ALL stands at the edge, where the fewest stand beyond it; till then he keeps off it, and drifts that way
 	var edge = all[0]
 	var least := INF
@@ -431,7 +435,7 @@ func _step_on() -> void:
 			m.damage(maxf(1.0, m.poison_dps * m.poison_t), "poison", false, false, [], true, false, 1)
 			m.poison_t = 0.0
 	h._landed_on(1)
-	snd("as_step", "as_tap%d" % (i % 3 + 1), linear_to_db(0.75))
+	snd("as_step", "as_tap%d" % (i % 3 + 1), 0.0)
 
 
 ## HE STANDS BEYOND THEM, his back to them: the flick, if he is let stand; and they fall in the order he went through them.
@@ -454,7 +458,7 @@ func _chain_ends() -> void:
 			q["t"] = float(N["flick"]) + int(q["i"]) * float(N["row"])
 	if h.has("asburst") and int(c["all"]) >= 8 and n_ > 0:
 		_bang = {"m": cut_ones[-1]["m"]}
-	snd("as_flick", "equip", linear_to_db(0.7))
+	snd("as_flick", "equip", 0.0)
 	if int(c["i"]) >= 6:
 		_whispers()
 
@@ -482,7 +486,7 @@ func _falls(dt: float) -> void:
 		h.city.pull_in(1, at, 0.0, true)
 		if int(q["i"]) == 0 or cut_ones.is_empty():
 			h._wake(1, at, 1.0, float(q["frac"]))
-		snd("as_fall", "as_knife_in", linear_to_db(0.7))
+		snd("as_fall", "as_knife_in", 0.0)
 		if not _bang.is_empty() and _bang["m"] == m:
 			_bang = {}
 			h._blast(1, at, 2.5, 1.5 / float(_def(1)["dmg"]), "blast", false, -4.0, 0, false, [m])

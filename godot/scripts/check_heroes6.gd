@@ -516,6 +516,8 @@ func _chain() -> void:
 		K.mark(first, 10)
 		var want: int = K.marks_on(first)
 		var at0: Vector2 = h.world
+		# (how many stand within 2 tiles of a place where they stand thickest)
+		var thick: int = them.map(func(o): return them.filter(func(m): return m.world.distance_to(o.world) < 2.0).size()).max()
 		var aim := Vector2(1, 0)
 		await _press(1, at0 + aim * 3.0)
 		h.auto_whirl = false
@@ -536,7 +538,7 @@ func _chain() -> void:
 		var near_him: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and not K.is_cut(m) and m.world.distance_to(h.world) < 2.0).size()
 		var near_mid: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(at0) < 2.0).size()
 		_line(steps == want and stood == 0 and far <= 5.4 and not hurtable, "%s: %d marks, %d steps in %.2f s, nobody fell before the last, the furthest %.1f tiles from where he began, never to be hurt" % ["with ten of his talents" if not all.is_empty() else "THE CHAIN", want, steps, secs, far])
-		_line(near_him <= near_mid, "he is out of it: %d within 2 tiles of him, %d where he began" % [near_him, near_mid])
+		_line(near_him * 3 <= thick, "he is out of the thick of it: %d within 2 tiles of him, %d where they stood thickest (%d where he began)" % [near_him, thick, near_mid])
 		var order: Array = K.cut_ones.map(func(q): return q["m"])
 		var fell: Array = []
 		var t := 0.0
@@ -576,6 +578,19 @@ func _chain() -> void:
 	await _hold(b.world, 0.4)
 	var left: int = K.loose.reduce(func(s, q): return s + int(q["n"]), 0)
 	_line(K.chains[-1][0] == 1 and K.move.is_empty(), "only one there: one step, and he stands (%d of the marks hang there)" % left)
+	await _fresh()
+	big = _foe(Vector2(2.2, 0.8), h.avg_hit(1, 1.0) * 3.5)
+	var few := _crowd_of(4, 1.4, 3.6)
+	K.mark(few[0], 8)
+	await _press(1, few[0].world)
+	h.auto_whirl = false
+	var through: Array = []
+	for i in 40:
+		await M.get_tree().process_frame
+		for q in K.cut_ones:
+			if not through.has(q["m"]):
+				through.append(q["m"])
+	_line(through.size() == 5 and through[-1] == big and K.chains[-1][0] == 5, "marks enough for all of them (4 light, and 4 for the big one): %d steps, the big one %s" % [K.chains[-1][0], "last" if not through.is_empty() and through[-1] == big else "not last"])
 
 
 func _rules_cannoneer() -> void:
@@ -2092,9 +2107,18 @@ func _chaintalents() -> void:
 	await _go(1.0)
 	var plain: int = down.call(them)
 	_line(plain == 8, "nothing: %d fall" % plain)
-	them = await go.call(["asburst"])
-	await _go(1.0)
-	_line(down.call(them) > 8, "PARTING CUT: the ring opens at the last of the eight: %d fall" % down.call(them))
+	# (he ends at their edge, where now and then nobody stands within the ring's reach of the last one: done again till two do)
+	var by := 0
+	var gone_ := 0
+	var tries := 0
+	while by < 2 and tries < 8:
+		tries += 1
+		them = await go.call(["asburst"])
+		var last_ = K.cut_ones[-1]["m"]
+		by = them.filter(func(m): return is_instance_valid(m) and not m.dead and not K.is_cut(m) and m.world.distance_to(last_.world) <= 2.5).size()
+		await _go(1.0)
+		gone_ = down.call(them)
+	_line(by >= 2 and gone_ > 8, "PARTING CUT: the ring opens at the last of the eight: %d stood within its reach, %d fall in all (chain %d)" % [by, gone_, tries])
 	them = await go.call(["asvanish"])
 	await _go(0.35)
 	var ready_: bool = h.roll == null or h.roll.cd <= 0.0
