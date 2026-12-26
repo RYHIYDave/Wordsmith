@@ -106,7 +106,13 @@ function rgb(hex: string): [number, number, number] {
 /** The tails of one figure. */
 /** THE RANGER'S FEATHER PAINTED ANEW (art/ranger_anew.ts), off: the same feather, the same size, curve and swing, with a quill, barbs
  * either side of it, a few notches and the light along its upper edge (`Tails.paint`). tails.gd BARBS is the same, line for line. */
-export const FEATHER = { barbs: false, id: 'r-feather' };
+export const FEATHER = { barbs: false, calm: false, id: 'r-feather' };
+/** THE SAME FEATHER, CALM (`calm`, off; it needs `barbs` as well; art/ranger_calm.ts): the same size, curve and swing in three clear tones, the inner side of its curl, the outer side, and that one's edge where it
+ * looks up to the light; and on the inner side three dark slits where its barbs stand open, how far along it. tails.gd CALM is the same, line for line. */
+const CALM: readonly [number, number, number][] = [[18, 136, 164], [34, 208, 224], [184, 255, 248]];
+/** (no black line down its sides, the owner's word of the 26th of December: round it, and in its slits, its own deep teal) */
+const CALM_DEEP: readonly [number, number, number] = [12, 92, 118], CALM_SLIT: readonly [number, number, number] = [10, 80, 106];
+const OPEN: readonly number[] = [0.36, 0.52, 0.68];
 /** Its tones, darkest first: the friend's cyan. */
 const BARB: readonly [number, number, number][] = [[12, 98, 124], [18, 136, 164], [34, 208, 224], [184, 255, 248], [26, 176, 200]];
 /** Where along it a notch is cut, and in which of its two sides. */
@@ -119,6 +125,8 @@ export class Tails {
   private sun = new Int8Array(PW * PH);
   private chains = new Map<string, Chain>();
   private clock = 0;
+  /** Which way the figure faces on the screen (1 to the right, -1 to the left): its feather curls the other way. */
+  private face = 1;
   private left = 0;
   /** Where the figure's feet were when last stepped. */
   private ox = 0;
@@ -201,6 +209,7 @@ export class Tails {
     }
     this.ox = ox;
     this.oy = oy;
+    this.face = facing < 0 ? -1 : 1;
     // a tail that has gone from the figure is dropped; a new one starts in its still-air shape
     for (const id of [...this.chains.keys()]) if (!list.some((r) => r.id === id)) this.chains.delete(id);
     for (const r of list) {
@@ -362,7 +371,7 @@ export class Tails {
       tones.push(rgb(d.dark), rgb(d.mid), rgb(d.light));
       tips.push(d.tip ? rgb(d.tip) : null);
       cloths.push(d.cloth ? d.cloth.map(rgb) : null);
-      seams.push(d.seam ? rgb(d.seam) : [INK[0], INK[1], INK[2]]);
+      seams.push(d.seam ? rgb(d.seam) : barb === k && FEATHER.calm ? [CALM_DEEP[0], CALM_DEEP[1], CALM_DEEP[2]] : [INK[0], INK[1], INK[2]]);
       const weave = d.weave ?? 0;
       weaves.push(weave);
       // discs strung along the chain, half a picture pixel apart
@@ -423,7 +432,7 @@ export class Tails {
     y1 += 1;
     if (barb > 0) {
       // (its notches: a bite out of its edge, slanting in toward the quill)
-      for (let i = 0; i < mask.length; i++) if (mask[i] === barb) for (const [at, sg] of NOTCH) {
+      if (!FEATHER.calm) for (let i = 0; i < mask.length; i++) if (mask[i] === barb) for (const [at, sg] of NOTCH) {
         const s = this.wide[i] * sg;
         if (s > 0.75 && Math.abs(this.far[i] - at - s * 0.012) < 0.03) mask[i] = 0;
       }
@@ -454,6 +463,17 @@ export class Tails {
           out[o] = tip[0];
           out[o + 1] = tip[1];
           out[o + 2] = tip[2];
+          out[o + 3] = 255;
+          continue;
+        }
+        if (barb > 0 && m === barb && FEATHER.calm) {
+          // (`s`: how far to the outer side of its curl; a slit runs from beside the quill out to the inner edge, slanting toward the tip; the bare quill at the cap is pale toward the light)
+          const s = -this.wide[i] * this.face, f = this.far[i];
+          const slit = s < -0.25 && OPEN.some((at) => Math.abs(f - at + s * 0.016) < 0.018);
+          const c = slit ? CALM_SLIT : CALM[f < 0.12 ? (this.wide[i] > -0.3 ? 2 : 0) : s > 0 && (!has(i - PW) || !has(i - 1)) ? 2 : s > -0.3 ? 1 : 0];
+          out[o] = c[0];
+          out[o + 1] = c[1];
+          out[o + 2] = c[2];
           out[o + 3] = 255;
           continue;
         }
