@@ -243,7 +243,7 @@ func _picks(d: float) -> void:
 func _fits(id: String, d: float) -> bool:
 	if id == "ribs":
 		return not _jaw_at(m_, hero_).is_empty()
-	return d < float({"slam": 5.7, "swing": 3.4, "flame": 7.3}.get(id, 99.0))
+	return d < float({"slam": 10.5, "swing": 3.4, "flame": 8.6}.get(id, 99.0))
 
 
 ## Will it be long enough since the last great one when this one comes? So many seconds to wait still (0 or under: none).
@@ -979,8 +979,9 @@ func _jaws_go(m, dt: float, hero) -> void:
 
 # --- 4. THE ONE HAND SLAMS -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-func _slams(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> void:
+func _slams(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 	var hit: float = K["SLAM"]["hit"]
+	_split_runs(m, A, maxf(0.0, t1 - t0), hero)
 	if t1 < 0.3:
 		_rakes(m, t1 > 0.1)
 	if at.call(0.3):
@@ -1003,6 +1004,12 @@ func _slams(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> void
 		A["org"] = org
 		_path = _struck_by("slam")
 		_wave(_sign_of(_path), _clock - t1, _clock, 0.4, hit - t1 - 0.08, 1.0, 1.25)
+		if to.x > float(h[0]) + 3.0:
+			# (one who is too far off for his hand: the floor splits from under it to where he is going, as it did under his two hands; and here it stirs along all that line before he strikes)
+			var p: Vector2 = _path[0][3]
+			var f: Vector2 = (hero.world + hv * 0.5 - p).normalized()
+			A["line"] = [p, f]
+			_wave(_line_of(p, f, 1.4, CRACK + 0.4, 0.6, 0.0, CRACK_PACE), _clock + hit - t1, _clock + 0.12, 0.4, hit - t1 - 0.16, 1.0, 1.3)
 	if at.call(float(K["SLAM"]["goes"]) - 0.14):
 		preload("res://scripts/boss_voices.gd").cry(m, "effort")
 	if at.call(hit):
@@ -1017,9 +1024,19 @@ func _slams(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> void
 		var o := Iso.to_screen(w8.x, w8.y)
 		fx.fly(p, 9, 104.0, 46.0, _behind(m, p), atan2(o.y * 2.0, o.x), 1.9)
 		_jumps(p, 1.5, 3.4)
+		if A.has("line"):
+			A["run"] = {"from": A["line"][0], "f": A["line"][1], "x": 0.6}
+			_note("crack")
+			snd("flags")
 		if _under(hero.world, P, true) < 0.12:
 			A["hit"] = true
 			_finds(m, hero, "slam", hero.world - p if hero.world.distance_to(p) > 0.1 else w8)
+	if A.has("run") and float(A["run"]["x"]) < CRACK - 0.01 and int(float(A["run"]["x"]) / 0.9) != int((float(A["run"]["x"]) - CRACK_PACE * (t1 - t0)) / 0.9):
+		# (what it throws up as it runs)
+		var q: Vector2 = A["run"]["from"] + A["run"]["f"] * float(A["run"]["x"])
+		if _stands_there(q):
+			fx.bits(q, 5, 40.0, 40.0, 0.2)
+			fx.fly(q, 1, 26.0, 40.0, 0.3)
 	if at.call(1.24):
 		fx.burst(m.world, 60.0, 24.0, 0.5, -1.2)
 	if at.call(2.44):

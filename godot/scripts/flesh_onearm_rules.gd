@@ -1188,7 +1188,7 @@ static var took: Array = []
 ## WHERE HE OR HIS HAND GOES UP OVER THE PICTURE'S EDGE, the picture goes up with them, and comes down with the blow: how high each of these goes over his place on the floor, dots.
 const TOPS := {"leap": 400.0, "throw": 240.0, "burst": 215.0, "slam": 250.0}
 func _keeps_in(m, hero) -> void:
-	if act == null or phase >= 3 or hero == null or not hero.alive or not TOPS.has(act["id"]):
+	if act == null or phase >= 3 and act["id"] != "slam" or hero == null or not hero.alive or not TOPS.has(act["id"]):
 		return
 	var id: String = act["id"]
 	if float(act["t"]) > float(K[id.to_upper()]["falls" if id == "burst" else "hit"]) - 0.04:
