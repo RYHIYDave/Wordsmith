@@ -592,6 +592,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		max_life = maxf(1.0, roundf(max_life * k))
 		life = maxf(1.0, roundf(life * k))
 		var kd: float = float(S.get("boss_dmg", S["dmg"]) if boss else S["dmg"])
+		# (THE PORTAL RUN: a kind too hard on a beginner: portal_run.gd SOFT)
+		kd *= float(S.get("soft", {}).get(kind, 1.0))
 		dmg_min *= kd
 		dmg_max *= kd
 		xp *= float(S["xp"])

@@ -441,7 +441,7 @@ static func other_level(main, floor_n: int) -> int:
 	if n > DEEPEST or floor_n < 1 or floor_n > DEEPEST:
 		return 0
 	# (its own number: only what is eased there too: EASE)
-	return n if n != floor_n or (floor_n <= EASE_TO and not _easing(str(here(main)["boss"])).is_empty()) else 0
+	return n if n != floor_n or (floor_n <= EASE_TO and (BEGINNER.has(n) or not _easing(str(here(main)["boss"])).is_empty())) else 0
 
 
 ## (loot.gd power) What is found on the floor he is on, and what the town sells after it, goes by; 0: as without the portal.
@@ -468,6 +468,15 @@ static func strength(main, f: int, n: int) -> Dictionary:
 	S["life"] *= float(e[0])
 	S["dmg"] *= float(e[1])
 	S["boss"] *= float(e[2])
+	var b: float = BEGINNER.get(n, 1.0)
+	S["dmg"] *= b
+	S["boss_dmg"] *= b
+	# (whole up to level EASE_TO, gone by EASED)
+	var k := clampf(float(EASED - n) / float(EASED - EASE_TO), 0.0, 1.0)
+	if k > 0.0:
+		S["soft"] = {}
+		for kind in SOFT:
+			S["soft"][kind] = pow(float(SOFT[kind]), k)
 	return S
 
 
@@ -482,6 +491,12 @@ const EASE := {
 	"crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
 	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.68, 0.235], "gking": [1.0, 0.55, 0.3, 0.38],
 }
+## A LEVEL IN ONE GO IS MORE THAN ITS WAY AND ITS BOSS APART: a beginner, who has one word and three flasks, comes to the boss with what the way has left him
+## (tools/portal_whole.sh). So at the first three levels of the deck every blow, foes', crowds' and boss's, is that much softer.
+const BEGINNER := {2: 0.8, 3: 0.87, 4: 0.94}
+## THE FOES A BEGINNER CANNOT ANSWER YET, their blows times that at levels 2 to 4 (wherever they stand; `soft`: monster.gd): the Firepot Throwers, who come six
+## at a time and whose fires lie over each other on the floor for five seconds.
+const SOFT := {"firepot": 0.5}
 ## (as he fights today, where his new fight's switch is off and its numbers do not do)
 const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
 ## (and at every level, his own too: his blows times that)
