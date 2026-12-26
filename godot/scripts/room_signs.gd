@@ -694,7 +694,6 @@ func _lay() -> void:
 	_laid_at = Vector4(o.x, o.y, hall.size.x, hall.size.y)
 
 
-<<<<<<< /tmp/m/o
 ## A floor of small stones in rows that keep to no quarter of a tile (the Crier's square, the pair's yard): stone after stone, so many dots a tile.
 func _lay_fine(hall: Rect2) -> void:
 	var N: int = Paving.FINE[paving]
@@ -705,7 +704,8 @@ func _lay_fine(hall: Rect2) -> void:
 		im.fill_rect(Rect2i(Vector2i(a), Vector2i(b - a)).intersection(Rect2i(Vector2i.ZERO, im.get_size())), Color(r.position.x - hall.position.x, r.position.y - hall.position.y, r.size.x, r.size.y))
 	_laid = ImageTexture.create_from_image(im)
 	_laid_at = Vector4(hall.position.x, hall.position.y, hall.size.x, hall.size.y)
-=======
+
+
 func _lump() -> float:
 	return 0.8 if paving == "turf" else 0.26 if paving == "cobble" else 0.5
 
@@ -771,7 +771,6 @@ func _cobbles(hall: Rect2, floor_: PackedByteArray) -> void:
 func _exit_tree() -> void:
 	if _task >= 0 and _done == null and _laid == null:
 		WorkerThreadPool.wait_for_task_completion(_task)
->>>>>>> /tmp/m/t
 
 
 ## Turf has no joints: clods, four tiles of them, again and again.

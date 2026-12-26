@@ -921,7 +921,8 @@ func _draw_under() -> void:
 		var c := Iso.to_screen(at.x, at.y)
 		if heaped > 0.0:
 			under.draw_texture_rect(_dark, Rect2(c - Vector2(148, 78) * g * k, Vector2(296, 156) * g * k), false, Color(1, 1, 1, heaped))
-	if shade > 0.0:
+	# (seen from far it is laid by act2/ratking_signs.gd)
+	if shade > 0.0 and not preload("res://scripts/boss_signs.gd").FAR_SIGNS:
 		_draw_shade()
 	if _aimed():
 		_draw_ring()
@@ -1033,6 +1034,7 @@ func _draw_shade() -> void:
 	b.reverse()
 	a.append_array(b)
 	under.draw_colored_polygon(a, Color(0.03, 0.02, 0.07, 0.3 + 0.34 * shade))
+
 
 
 ## HIS END, five seconds of it. They tear apart in every direction, the tails draw tight, the knot stretches and TEARS; they tumble over, get up, and each runs off its own

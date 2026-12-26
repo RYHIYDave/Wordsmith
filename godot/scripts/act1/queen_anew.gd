@@ -77,7 +77,7 @@ static func may(r, _m, a: Dictionary, dist: float) -> bool:
 		"queen:gust":
 			return not due or dist > 3.4
 		"queen:drop":
-			return kept_off or (not due and dist <= 5.5)
+			return kept_off or (not due and dist <= 5.5) or (FromFar.one(_m.mgr.hero) and bool(r.a1.get("nowhere", false)))
 		"queen:call", "queen:eclipse":
 			return not due
 	return true
@@ -96,6 +96,8 @@ static func ended(r, m, a: Dictionary) -> void:
 		r.a1["home"] = 1
 		return
 	r.a1["made"] = int(r.a1.get("made", 0)) + 1
+	r.a1["nowhere"] = false
+	r.a1["quietT"] = 0.0
 	r.a1["hx"] = m.world.x
 	r.a1["hy"] = m.world.y
 	r.a1["roamT"] = 0.0 if int(r.a1["made"]) % 2 == 0 else 0.7
@@ -119,6 +121,11 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 	for k in r.cds.size():
 		r.cds[k] -= dt
 	m.state = "chase"
+	# (from_far.gd, off: she never leaves one who keeps off in peace for long, whatever way she is on)
+	a1["quietT"] = float(a1.get("quietT", 0.0)) + dt
+	if FromFar.one(m.mgr.hero) and float(a1["quietT"]) > (1.5 if r.home_for_good() else 4.0) and dist > 3.4 and not going:
+		a1["nowhere"] = true
+		r.cds[2] = minf(float(r.cds[2]), 0.0)
 	if going and a1.has("go"):
 		_going(r, m, dt)
 		return true
@@ -142,6 +149,10 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 				a1["hy"] = to.y
 				_set_off(r, m, to)
 				return true
+			# (from_far.gd, off: on the narrow path there is no place to stand nearer to him: she drops on him, at once)
+			if FromFar.one(m.mgr.hero) and dist > 3.4:
+				a1["nowhere"] = true
+				r.cds[2] = minf(float(r.cds[2]), 0.0)
 	if r._any_ready(m, dist, hero):
 		for k in r.cds.size():
 			r.cds[k] += dt
@@ -571,6 +582,9 @@ static func sparks(c: CanvasItem, p: Vector2, t: float, n: int, wide: float, hig
 ## HER SHADOW OVER WHAT SHE WILL STRIKE: `rim` its edge (the picture's dots, exactly where the blow reaches), `k` how far through the warning. Its edge is torn
 ## inward as her wings are; along it a broken line of the enemy's light, hotter as the blow comes.
 static func _shadowed(P: CanvasItem, rim: PackedVector2Array, mid: Vector2, k: float, seed: int) -> void:
+	# (boss_signs.gd, off: no field and no line round it: the ledge's own flags stir there, and what lies on them: act1/queen_signs.gd)
+	if Signs.FAR_SIGNS:
+		return
 	var n := rim.size()
 	var show := clampf(k / 0.18, 0.0, 1.0)
 	var inn := PackedVector2Array()
@@ -736,6 +750,9 @@ const SHUT := [[0.62, 0.0], [0.5, 0.035], [0.34, 0.07], [0.28, 0.13], [0.2, 0.22
 static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 	if t < SHADE_AT or t >= hit:
 		return
+	if Signs.FAR_SIGNS:
+		# (act1/queen_signs.gd lays it)
+		return
 	var k := clampf((t - SHADE_AT) / (hit - STILL - SHADE_AT), 0.0, 1.0)
 	var shut := clampf((t - hit + STILL) / 0.16, 0.0, 1.0)
 	shut = shut * shut * (3.0 - 2.0 * shut)
@@ -777,6 +794,122 @@ static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 			var q := _floor(at, Vector2.from_angle(i * 2.4) * R * (0.35 + 0.62 * h)) - Vector2(0, 7.0 * shut * absf(sin(t * 34.0 + i * 1.7)))
 			var w := 1.5 + 2.5 * GP.hash(i, 2, 312)
 			_quad(P, q + Vector2(-w, 0), q + Vector2(0, -w), q + Vector2(w, 0), q + Vector2(0, w * 0.7), ROCK[3] if i % 3 else ROCK[1])
+
+
+const Signs := preload("res://scripts/boss_signs.gd")
+const FromFar := preload("res://scripts/from_far.gd")
+## (from below, as one sees a great bird: a neck, two wings with an arm and a hand, five fingers at each hand spread apart, the tail a wedge; and between which of its points light comes through)
+const BROAD := [[1.02, 0.0], [0.93, 0.035], [0.90, 0.085], [0.80, 0.09], [0.72, 0.06], [0.50, 0.075], [0.40, 0.17], [0.44, 0.32], [0.56, 0.48], [0.62, 0.60], [0.60, 0.72], [0.70, 0.90], [0.66, 0.95], [0.58, 0.93], [0.43, 0.77], [0.47, 1.02], [0.41, 1.06], [0.33, 1.02],
+	[0.27, 0.80], [0.20, 1.09], [0.12, 1.11], [0.06, 1.06], [0.11, 0.79], [-0.08, 1.04], [-0.16, 1.03], [-0.19, 0.96], [-0.04, 0.73], [-0.28, 0.90], [-0.35, 0.86], [-0.34, 0.79], [-0.13, 0.62], [-0.20, 0.50], [-0.15, 0.44], [-0.24, 0.32], [-0.20, 0.26], [-0.28, 0.12], [-0.72, 0.27], [-0.80, 0.20], [-0.76, 0.12], [-0.86, 0.06], [-0.82, 0.0]]
+const SLITS := [14, 18, 22, 26]
+const BEATS := [0.16, 0.44]
+
+
+## THE SAME, FOR ONE WHO STANDS FAR OFF (boss_signs.gd, off): her own shade, her wings to the left and the right of the picture whichever way she flies (`aim`: act1/queen_signs.gd), small and
+## soft while she is high, at the last as wide as what she strikes, and sharp. Twice her wings beat as it grows, and each beat drives the dust off the rock outward from under her; through
+## the fingers of her wings her fire is seen.
+static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> void:
+	var k := clampf((t - SHADE_AT) / (hit - STILL * 0.5 - SHADE_AT), 0.0, 1.0)
+	var near := clampf((t - hit + 0.9) / 0.85, 0.0, 1.0)
+	var half := lerpf(1.15, R * 1.06, k * (1.6 - 0.6 * k))
+	var soft := lerpf(0.22, 0.0, minf(1.0, k * 1.5))
+	var dark := lerpf(0.46, 0.86, k)
+	# (down and up again, at a fifth and at half of the way; then held wide)
+	var beat := 0.0
+	for b in BEATS:
+		var u: float = (k - float(b)) / 0.20
+		if u > -0.5 and u < 0.5:
+			beat = maxf(beat, pow(cos(u * PI), 2.0))
+	# THE DUST each beat blows out: in tongues, one far, the next short, bare rock between; long torn streaks that lie the way they fly
+	for w in BEATS.size():
+		var since: float = (k - float(BEATS[w])) * (hit - STILL * 0.5 - SHADE_AT)
+		if since < 0.0 or since > 1.15:
+			continue
+		var out := 1.0 - pow(1.0 - since / 1.15, 2.6)
+		for i in 150:
+			var one := i + 200 * w
+			var tongue := int(GP.hash(one, 3, 341) * 11.0)
+			var a := (tongue + 0.5 + 0.62 * (GP.hash(one, 7, 341) - 0.5)) * TAU / 11.0 + 0.5 * (GP.hash(tongue, 8, 341 + w) - 0.5)
+			var goes := (0.45 + 0.75 * GP.hash(tongue, 9, 341 + w)) * (0.55 + 0.45 * GP.hash(one, 1, 341))
+			var r := half * 0.35 + (R * 1.18 - half * 0.35) * out * goes
+			var long := (0.18 + 0.75 * GP.hash(one, 4, 341)) * (1.0 - out) + 0.10
+			var wide := (2.0 + 8.0 * pow(GP.hash(one, 5, 341), 2.0)) * (0.7 + 0.6 * out)
+			var up := (3.0 + 15.0 * GP.hash(one, 6, 341)) * sin(PI * minf(1.0, out * 0.9 + 0.05))
+			var d := Vector2.from_angle(a)
+			var o0: Vector2 = _floor(at, d * r) - Vector2(0, up)
+			var o1: Vector2 = _floor(at, d * maxf(0.2, r - long * 0.45)) - Vector2(0, up * 0.8)
+			var o2: Vector2 = _floor(at, d * maxf(0.1, r - long)) - Vector2(0, up * 0.5)
+			var side := (o0 - o2).normalized().orthogonal() * wide * 0.5
+			var c := Color([ROCK[3], PALE[1], PALE[2], ROCK[2]][i % 4], (1.0 - pow(since / 1.15, 3.0)) * 0.9)
+			for tri in [[o0, o1 + side, o1 - side], [o1 + side, o1 - side, o2]]:
+				P.draw_primitive(PackedVector2Array(tri), PackedColorArray([c, c, c]), PackedVector2Array())
+	# HER SHADE
+	var of := func(n: int, side: float) -> Vector2:
+		var A: Array = BROAD[n]
+		var s: float = A[1]
+		# (the arm comes in and the hand sweeps back as they beat; the neck and the tail keep still)
+		return Vector2(float(A[0]) - beat * 0.42 * s * s, s * (1.0 - beat * 0.30 * s) * side) * half
+	var rings := 5 if soft > 0.02 else 1
+	for q in rings:
+		var u := float(q) / maxf(1.0, rings - 1.0)
+		var grow := (1.0 + soft * (1.0 - 2.0 * u)) if rings > 1 else 1.0
+		var pts := PackedVector2Array()
+		for side in [1.0, -1.0]:
+			for i in BROAD.size():
+				var n: int = i if side > 0.0 else BROAD.size() - 1 - i
+				if side < 0.0 and (n == 0 or n == BROAD.size() - 1):
+					continue
+				var v: Vector2 = of.call(n, side) * grow
+				pts.append(_floor(at, _from(aim, v.x, v.y)))
+		if Geometry2D.triangulate_polygon(pts).size() > 0:
+			P.draw_colored_polygon(pts, Color(DEEP, 1.0 - pow(1.0 - dark, 1.0 / rings)))
+	# (her fire, through the fingers of her wings: a seam from each notch in toward the wing's bone, narrow at both its ends)
+	if near > 0.0:
+		for side in [1.0, -1.0]:
+			for i in SLITS:
+				var out: Vector2 = of.call(i, side)
+				var in_ := out.lerp(Vector2(0.36, 0.52 * side) * half, 0.30 + 0.40 * near)
+				var w := (in_ - out).normalized().orthogonal() * (0.008 + 0.016 * near) * half
+				var mid := out.lerp(in_, 0.35)
+				var c := Signs.hot(near * 0.95 - 0.12 + 0.12 * sin(t * 30.0 + i))
+				var o := PackedVector2Array()
+				for v: Vector2 in [out, mid + w, mid - w, in_]:
+					o.append(_floor(at, _from(aim, v.x, v.y)))
+				P.draw_primitive(PackedVector2Array([o[0], o[1], o[2]]), PackedColorArray([c, c, c]), PackedVector2Array())
+				P.draw_primitive(PackedVector2Array([o[3], o[2], o[1]]), PackedColorArray([c, c, c]), PackedVector2Array())
+	# (what lies there, hopping, more and more)
+	for i in int(30.0 * near):
+		var h := GP.hash(i, 1, 312)
+		var q := _floor(at, Vector2.from_angle(i * 2.4) * R * (0.35 + 0.68 * h)) - Vector2(0, 9.0 * near * absf(sin(t * 34.0 + i * 1.7)))
+		var w := 2.0 + 2.5 * GP.hash(i, 2, 312)
+		_quad(P, q + Vector2(-w, 0), q + Vector2(0, -w), q + Vector2(w, 0), q + Vector2(0, w * 0.7), ROCK[3] if i % 3 else Signs.hot(near * 0.8))
+
+
+## (boss_signs.gd, off) THE WIND BEFORE HER GUST: as her wings go up it draws dust, grit and small down off the flags along the rays it will take, from under her outward, each puff a torn
+## streak that lies the way it flies, more and faster till the blow. `t` on the gust's own clock.
+static func _wind_comes(P, QR, at: Vector2, aim: float, t: float) -> void:
+	var G: Dictionary = QR.GUST
+	var w0 := float(G["hold"]) - 6.0 / 30.0
+	var k := clampf((t - w0) / (float(G["hit"]) - w0), 0.0, 1.0)
+	if k <= 0.0 or t >= float(G["hit"]) + 0.1:
+		return
+	var far: float = G["far"]
+	var out := far * Signs.eased(0.0, 0.55, k)
+	for i in int(70.0 + 150.0 * k):
+		var h := GP.hash(i, 1, 361)
+		var u := fposmod(h + t * (0.9 + 1.1 * GP.hash(i, 2, 361) + 0.9 * k), 1.0)
+		var f := 0.4 + u * out
+		var l := (GP.hash(i, 3, 361) * 2.0 - 1.0) * (float(G["wide"]) + float(G["spread"]) * f) * 0.97
+		var long := (0.12 + 0.62 * GP.hash(i, 4, 361)) * (0.5 + 0.9 * k)
+		var wide := (1.6 + 5.5 * pow(GP.hash(i, 5, 361), 2.0)) * (0.6 + 0.6 * k)
+		var up := (1.0 + 11.0 * GP.hash(i, 6, 361) * k) * sin(PI * u)
+		var o0: Vector2 = _floor(at, _from(aim, f + long * 0.4, l * (1.0 + 0.10 * long))) - Vector2(0, up)
+		var o1: Vector2 = _floor(at, _from(aim, f, l)) - Vector2(0, up * 0.8)
+		var o2: Vector2 = _floor(at, _from(aim, f - long, l * (1.0 - 0.16 * long / maxf(0.6, f)))) - Vector2(0, up * 0.4)
+		var side := (o0 - o2).normalized().orthogonal() * wide * 0.5
+		var c := Color([ROCK[3], PALE[1], PALE[2], ROCK[2]][i % 4], sin(PI * u) * (0.45 + 0.5 * k))
+		for tri in [[o0, o1 + side, o1 - side], [o1 + side, o1 - side, o2]]:
+			P.draw_primitive(PackedVector2Array(tri), PackedColorArray([c, c, c]), PackedVector2Array())
 
 
 ## WHERE SHE CAME DOWN: the ground stove in round her, cracks out of it to the edge of all she struck, slabs of it stood up on end; `t` since. Drawn on the floor; its near half over her

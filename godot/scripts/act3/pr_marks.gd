@@ -363,7 +363,7 @@ static func draw(P, p: Dictionary) -> void:
 				if T >= 0.25 and T < hit:
 					_lash_wedge(P, src, _c01((T - 0.25) / (float(PR.LASH["warn"][1]) - 0.25)), src.h2.size_of(src, "lash", "reach", float(PR.LASH["reach"])),
 						src.h2.size_of(src, "lash", "wide", -1.0))
-			elif id == "princess:leap":
+			elif id == "princess:leap" and not preload("res://scripts/boss_signs.gd").on():
 				# (where its forehooves will come down: round her arena from the start of the leap; at the hero from its spring)
 				var R := PR.RIDE
 				var from: float = float(R["spring"]) if int(src.h2.act.get("a", 0)) == 1 else 0.0

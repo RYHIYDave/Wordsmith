@@ -127,7 +127,13 @@ func begun(m) -> void:
 	m.set_meta("own_ring", true)
 
 
+## (what his shovel does to the plates before it falls, seen from far: stoker_signs.gd)
+var signs = null
+
+
 func step(m, dt: float, hero) -> void:
+	if signs == null:
+		signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/stoker_signs.gd", m, self)
 	_of_life = float(hero.max_life) / maxf(1.0, float(hero.max_life) + float(hero.max_barrier))
 	if cds.is_empty():
 		for a in MOVES:

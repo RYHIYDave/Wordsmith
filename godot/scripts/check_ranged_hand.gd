@@ -235,6 +235,16 @@ func _strip() -> void:
 		n.visible = false
 	h.bar_off = true
 	h.fx._text.visible = false
+	# (what is said at the top, and what the floor's own quest lays about with its name over it)
+	M.loot.msgs.clear()
+	# (the names over the quests' jars, with their green light: jar_seen.gd hangs each on a node of its own)
+	for n in M.hero.get_parent().get_children():
+		if n is Node2D and n.get_child_count() > 0 and n.get_child(0).get("up") == 30.0:
+			n.visible = false
+	for d in M.loot._drops:
+		for k in ["tag", "label"]:
+			if d.has(k) and is_instance_valid(d[k]):
+				d[k].visible = false
 	if is_instance_valid(boss):
 		boss._over.visible = false
 		boss._bar = 0.0
@@ -826,6 +836,9 @@ func _choose(p: Vector2, b: Vector2, w: Vector2) -> void:
 				continue
 			if not _way_clear(q, b):
 				c += 3.0
+			# (`--middle=1`, for a film: he leads the fight back to the middle of the hall)
+			if M._arg("middle") == "1" and _room.size.x > 0.0:
+				c += maxf(0.0, q.distance_to(_room.get_center()) - 4.5) * 0.9
 			for a in 8:
 				var u := Vector2.from_angle(a * TAU / 8.0) * 1.6
 				if not _clear(q + u):

@@ -38,9 +38,13 @@ render_mode unshaded;
 uniform sampler2D tones : filter_nearest;
 uniform sampler2D tear : filter_nearest;
 uniform float shown = 1.0;
+uniform sampler2D town : filter_nearest, hint_default_transparent;
+uniform float town_k = 0.0;
 void fragment() {
 	int n = int(texture(tear, UV).r * 255.0 + 0.5);
 	vec4 c = texture(TEXTURE, UV);
+	vec4 t = texture(town, UV);
+	c.rgb = mix(c.rgb, t.rgb, t.a * town_k);
 	if (n == 255) c = vec4(0.0); else if (n > 0) c = vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
 	COLOR = vec4(c.rgb, c.a * shown);
 }
@@ -69,6 +73,7 @@ var _own_tones: Texture2D
 var _bridge := 0.0
 var _eyrie := Vector2.ZERO
 var _side := 0.0
+var _town_k := 0.0
 
 
 ## Whether this laying of floor 7 is laid so now.
@@ -337,6 +342,10 @@ func _process(dt: float) -> void:
 		var x := fposmod(_t * (7.0 + 4.0 * i) - mid.x * (0.12 + 0.1 * i) + 900.0 * i, wide) - 1024.0 - 700.0
 		_banks[i].position = (mid + Vector2(x, 96.0 + 74.0 * i)).round()
 	_step_views(mid)
+	var told: bool = main.quest610 != null and not main.quest610.scene.is_empty()
+	_town_k = move_toward(_town_k, 1.0 if told else 0.0, dt / 0.6)
+	if _views.back()["node"] != null:
+		_views.back()["node"].material.set_shader_parameter("town_k", _town_k)
 	# (the eyrie's film, once she has fallen, leans to where the town is seen: act1/quest610.gd)
 	if main.quest610 != null and main.quest610.eyrie_side == 0.0:
 		main.quest610.eyrie_side = _side
@@ -362,15 +371,18 @@ func _view_of(v: Dictionary) -> Sprite2D:
 	var i := Image.create(800, 300, false, Image.FORMAT_RGBA8)
 	var from := _whole(str(v["pic"]))
 	i.blit_rect(from, Rect2i(Vector2i(v["from"]), Vector2i(800, 300)), Vector2i.ZERO)
-	if v.has("town"):
-		var t := _whole(str(v["town"]))
-		i.blend_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), _town_at())
 	var s := Sprite2D.new()
 	s.centered = false
 	s.texture = ImageTexture.create_from_image(i)
 	var m := _plain(TORN)
 	s.material = m
 	m.set_shader_parameter("tear", v["tear"])
+	if v.has("town"):
+		# (the town under its dome, pink arches and all, is for the scene after her fall alone: act1/quest610.gd. In her fight it lay under the eyrie as a pink line and red dots)
+		var t := _whole(str(v["town"]))
+		var over := Image.create(800, 300, false, Image.FORMAT_RGBA8)
+		over.blit_rect(t, Rect2i(0, 0, t.get_width(), t.get_height()), _town_at())
+		m.set_shader_parameter("town", ImageTexture.create_from_image(over))
 	s.visibility_layer = _under.visibility_layer
 	_deep[0].get_parent().add_child(s)
 	_deep[0].get_parent().move_child(s, _deep[0].get_index() + 1)
