@@ -123,11 +123,11 @@ static func _bars(P, p: Dictionary, src, dt := 0.0) -> void:
 	var map = P.hero.monsters.map if P.hero.monsters != null else null
 	if int(p["done"]) == 0 and int(p["d"]) == 1 and t >= 0.0:
 		p["done"] = 1
-		if A1.open_to(hero):
-			for b in p["bars"]:
-				if CE.under_bar(b, hero.world.x, hero.world.y):
+		for b in p["bars"]:
+			if CE.under_bar(b, hero.world.x, hero.world.y):
+				if A1.finds(hero):
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
-					break
+				break
 		hero.kick(2.0 if int(p["c"]) == 2 else 1.0)
 		P.sfx.play("slam", linear_to_db(0.6 if int(p["c"]) == 2 else 0.35))
 		if src != null and is_instance_valid(src) and not src.dead and src.h2 != null:

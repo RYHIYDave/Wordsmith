@@ -329,7 +329,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var p := act_peril()
 	if p.is_empty():
 		return
-	var free := open_to(hero)
 	match move:
 		"point", "point2":
 			if crossed(t0, t1, 0.4):
@@ -338,7 +337,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if move == "point":
 					_split_struck(m, hero, p)
 				else:
-					_shards_struck(m, hero, p, free)
+					_shards_struck(m, hero, p)
 			if move == "point2":
 				if crossed(t0, t1, 0.72):
 					# (turned square to where the hero is now: the second fan)
@@ -355,7 +354,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if crossed(t0, t1, 1.334):
 					var q2 = a1.get("p2")
 					if q2 is Dictionary:
-						_shards_struck(m, hero, q2, open_to(hero))
+						_shards_struck(m, hero, q2)
 		"prise":
 			if crossed(t0, t1, 0.15):
 				sound(m, "hit", 0.35)
@@ -366,7 +365,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				else:
 					sound(m, "quake", 0.5)
 			if crossed(t0, t1, 0.8):
-				_slab_lands(m, hero, p, free)
+				_slab_lands(m, hero, p)
 		"plug":
 			if crossed(t0, t1, float(SQUARE_T["throw"])):
 				_square_laid(m, hero, p)
@@ -374,7 +373,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, float(SQUARE_T["land"])):
 				sound(m, "hit", 0.4)
 			if crossed(t0, t1, 1.1):
-				_ring(m, hero, p, free)
+				_ring(m, hero, p)
 		"rough":
 			# (each sweep's mark goes with him till it strikes: laid where he stands as it lands)
 			var live = p if t1 < float(SWEEPS[0][1]) else a1.get("arc")
@@ -393,7 +392,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if crossed(t0, t1, float(S[1])):
 					var q = p if n == 0 else a1.get("arc")
 					if q is Dictionary:
-						_sweep_lands(m, hero, q, n, open_to(hero))
+						_sweep_lands(m, hero, q, n)
 		"count":
 			if crossed(t0, t1, 0.2):
 				peril(m, "foreman:stones", m.world, {"fx": m.face.x, "fy": m.face.y, "lf": _left(m.face), "t": 0.0, "dur": 6.0 + 1.0})
@@ -406,7 +405,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, 1.3) and not second():
 				_second(m)
 			if crossed(t0, t1, float(ERUPT["at"])):
-				_erupt(m, hero, p, open_to(hero))
+				_erupt(m, hero, p)
 		"carve":
 			if crossed(t0, t1, 0.5):
 				sound(m, "swing", 0.5)
@@ -556,7 +555,7 @@ func _fan_laid(m, p: Dictionary, body: Vector2, hit: float) -> void:
 
 
 ## The point (twice) strikes: the floor bursts at the chisel's point, the shards loosed (they fly on their own mark: foreman_marks.gd).
-func _shards_struck(m, hero, q: Dictionary, free: bool) -> void:
+func _shards_struck(m, hero, q: Dictionary) -> void:
 	sound(m, "hit", 0.9)
 	shake(m, hero, "point")
 	if not q.has("ways"):
@@ -565,7 +564,7 @@ func _shards_struck(m, hero, q: Dictionary, free: bool) -> void:
 	var s := peril(m, "foreman:shards", o, {"t": 0.0, "dur": float(SHARDS["far"]) / float(SHARDS["pace"]) + 0.5, "dmg": q["dmg"], "ways": q["ways"],
 		"ends": q["ends"], "gone": [], "struck": false, "act": null})
 	# (one standing on the point itself takes one as it bursts)
-	if free and hero.world.distance_to(o) <= float(SHARDS["near"]):
+	if hero.world.distance_to(o) <= float(SHARDS["near"]) and finds(hero):
 		shard_strikes(m, hero, s, (hero.world - o).normalized() if hero.world.distance_to(o) > 0.05 else m.face)
 
 
@@ -582,13 +581,13 @@ static func shard_strikes(m, hero, s: Dictionary, way: Vector2) -> void:
 
 
 ## THE RING ERUPTS (the last count): a hero inside struck and thrown out of it.
-func _erupt(m, hero, p: Dictionary, free: bool) -> void:
+func _erupt(m, hero, p: Dictionary) -> void:
 	sound(m, "slam", 1.0)
 	shake(m, hero, "erupt")
 	var c := Vector2(p["x"], p["y"])
 	var d: Vector2 = hero.world - c
 	var R := float(ERUPT["r"])
-	if free and d.length() <= R + HERO_R * 0.5:
+	if d.length() <= R + HERO_R * 0.5 and finds(hero):
 		var need := (R + HERO_R + 0.15 - d.length()) / HEAVY_KNOCK
 		_blow(m, hero, p, "erupt", c, c if d.length() > 0.05 else hero.world - m.face, clampf(need, float(BLOWS["erupt"]["knock"]), 4.0))
 
@@ -660,14 +659,14 @@ static func carve_one(m, at: Vector2, hero) -> Variant:
 
 
 ## THE SLAB LANDS: crushed under it, flung off it; it lies where it fell, a piece of the floor nobody walks over.
-func _slab_lands(m, hero, p: Dictionary, free: bool) -> void:
+func _slab_lands(m, hero, p: Dictionary) -> void:
 	var o := Vector2(p["x"], p["y"])
 	var f := Vector2(p["fx"], p["fy"])
 	var lf := _left(f)
 	var r := rel_of(o, f, hero.world)
 	sound(m, "slam", 1.0)
 	shake(m, hero, "crushed")
-	if free and absf(r.y) <= float(SLAB["half"]) + HERO_R * 0.5:
+	if absf(r.y) <= float(SLAB["half"]) + HERO_R * 0.5 and r.x >= float(SLAB["near"]) - HERO_R * 0.5 and r.x <= float(SLAB["land"]) + HERO_R and finds(hero):
 		# (out to the nearer side)
 		var mid := o + f * r.x
 		var side := lf * (1.0 if r.y >= 0.0 else -1.0)
@@ -732,7 +731,7 @@ static func _fits(map, c: Vector2) -> bool:
 
 
 ## THE RING: on a side, inside; the block cut, standing.
-func _ring(m, hero, p: Dictionary, free: bool) -> void:
+func _ring(m, hero, p: Dictionary) -> void:
 	sound(m, "slam", 1.0)
 	shake(m, hero, "inside")
 	if RING_HOOK.is_valid():
@@ -744,7 +743,7 @@ func _ring(m, hero, p: Dictionary, free: bool) -> void:
 	var d := h - c
 	var half := float(SQUARE_T["side"]) * 0.5
 	var out := maxf(absf(d.x), absf(d.y))
-	if free:
+	if (absf(out - half) <= float(SQUARE_T["edge"]) or out < half) and finds(hero):
 		if absf(out - half) <= float(SQUARE_T["edge"]):
 			_blow(m, hero, p, "side", h, c)
 		elif out < half:
@@ -774,7 +773,7 @@ static func _side_way(d: Vector2) -> Vector2:
 
 
 ## A SWEEP LANDS: a hero in its arc struck and knocked aside along it (`n` which of the three).
-func _sweep_lands(m, hero, q: Dictionary, n: int, free: bool) -> void:
+func _sweep_lands(m, hero, q: Dictionary, n: int) -> void:
 	var name := "sweep3" if n == 2 else "sweep"
 	shake(m, hero, name)
 	sound(m, "hit", 0.8 if n < 2 else 1.0)
@@ -785,11 +784,11 @@ func _sweep_lands(m, hero, q: Dictionary, n: int, free: bool) -> void:
 	if n == 2:
 		# (the smash: all round where the mallet's head comes down, thrown out from it)
 		var c := smash_at(o, f)
-		if free and hero.world.distance_to(c) <= float(ARC["smash"]) + HERO_R:
+		if hero.world.distance_to(c) <= float(ARC["smash"]) + HERO_R and finds(hero):
 			_blow(m, hero, q, name, c, c if hero.world.distance_to(c) > 0.05 else hero.world - f)
 		peril(m, "foreman:sweep", c, {"fx": f.x, "fy": f.y, "lf": _left(f), "t": 0.0, "dur": 2.5, "arc": n, "side": 1.0})
 		return
-	if free and in_sweep(o, f, hero.world, HERO_R):
+	if in_sweep(o, f, hero.world, HERO_R) and finds(hero):
 		# (knocked along the sweep: right to left is toward his left)
 		var way := _left(f) * float(q.get("side", 1.0))
 		_blow(m, hero, q, name, m.world, hero.world - way)

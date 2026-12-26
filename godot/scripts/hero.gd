@@ -987,7 +987,8 @@ func uniques_changed() -> void:
 		if kit != null:
 			kit.cd[2] = 0.0
 	# (UNIQUE ITEMS: Sprung Heels, the Brawler's jump twice: game.ts refresh, maxCharges)
-	if kit != null and str(Words.skill(loadout.id(2)).get("kind", "")) == "vjump":
+	# (THE ROLL IS FREE: the Jump is a roll of his, and the slot his big move's: free_roll.gd)
+	if kit != null and str(Words.skill(loadout.id(2)).get("kind", "")) == "vjump" and not Roll.FREE:
 		kit.max_charges[2] = int(uniques.ut["heels"]["jumps"]) if uniques != null and uniques.wears("sprungheels") else 1
 		kit.charges[2] = mini(kit.charges[2], kit.max_charges[2])
 
@@ -2496,9 +2497,20 @@ func _begin_whirl1() -> void:
 	_whirl_full = _whirl_cd
 	mana -= mana_of(1)
 	_landed = false
+	_turn_k = 1.0
 	_spin_k = play_pace(1)
 	if cw != null:
 		cw.begin(1, world + face * 2.0)
+	_start(WHIRL_LIST, "whirl1")
+	moves.turn_begins(_side)
+
+
+## (UNIQUE ITEMS, Pirouette with the free roll: heroes/big/warrior.gd) The one spin for nothing: no wait of its own begun, no mana; `k` times as hard.
+var _turn_k := 1.0
+func free_turn(k: float) -> void:
+	_landed = false
+	_turn_k = k
+	_spin_k = play_pace(1)
 	_start(WHIRL_LIST, "whirl1")
 	moves.turn_begins(_side)
 
@@ -2514,7 +2526,7 @@ func _land_whirl1() -> void:
 	_boons(1)
 	kick(float(WHIRL1["kick"]))
 	sfx.play("whirl", -2.0)
-	_whirl1_cut(world, 1.0, false)
+	_whirl1_cut(world, _turn_k, false)
 	var r: Dictionary = loadout.r(1)
 	if float(r["echo"]) > 0.0:
 		var at := world

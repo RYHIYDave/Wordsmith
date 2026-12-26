@@ -281,7 +281,6 @@ func start(m, a: Dictionary, hero) -> void:
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var h: Vector2 = hero.world
-	var free := open_to(hero)
 	if Stags.STAG_ANEW:
 		_beat(m, _dt)
 		_heard(m, str(a["id"]), t0, t1)
@@ -335,10 +334,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var c1 := minf(carry(t1), run)
 				m.world = from + m.face * c1
 				# (run down as he comes by: once, thrown aside)
-				if int(a1.get("ranDown", 0)) == 0 and free and c1 > c0:
+				if int(a1.get("ranDown", 0)) == 0 and c1 > c0:
 					var along: float = (h - from).dot(m.face)
 					var aside: float = -(h.x - from.x) * m.face.y + (h.y - from.y) * m.face.x
-					if absf(aside) <= float(CHARGE9["half"]) + HERO_R * 0.5 and along >= c0 - 0.4 and along <= c1 + ANTLERS:
+					if absf(aside) <= float(CHARGE9["half"]) + HERO_R * 0.5 and along >= c0 - 0.4 and along <= c1 + ANTLERS and finds(hero):
 						a1["ranDown"] = 1
 						blow(m, hero, a["dmg"])
 						var s := 1.0 if aside >= 0.0 else -1.0

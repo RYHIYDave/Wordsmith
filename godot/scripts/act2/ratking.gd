@@ -450,10 +450,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					hero.kick(1.0)
 			# (run down as the ball comes by: once, thrown aside)
 			var b := int(act.get("b", 0))
-			if free and (b & 1) == 0 and c1 > c0 and t1 > float(ROLL9["strike"][0]):
+			if (b & 1) == 0 and c1 > c0 and t1 > float(ROLL9["strike"][0]):
 				var along: float = (hero.world - from).dot(m.face)
 				var aside: float = -(hero.world.x - from.x) * m.face.y + (hero.world.y - from.y) * m.face.x
-				if absf(aside) <= float(ROLL9["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6:
+				if absf(aside) <= float(ROLL9["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6 and finds(hero):
 					act["b"] = b | 1
 					var was: float = hero.life
 					blow(m, hero, float(a["dmg"]))
@@ -491,7 +491,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "ratking:swarm", Vector2(a1["sx"], a1["sy"]), {"dur": SWARM9["for"], "a": m.world.x, "b": m.world.y})
 			# THE SWARM, twice as wide, as it runs over the hero: it bites, a little, now and then
 			var out := float(UNKNOT9["out"])
-			if t1 > out and t0 < out + float(SWARM9["for"]) and free:
+			if t1 > out and t0 < out + float(SWARM9["for"]) and free:  # asks only: its bites come again and again, nothing to roll through
 				var sp := swarm9_span(t1 - out)
 				var s0 := Vector2(a1["sx"], a1["sy"])
 				var l: Vector2 = m.world - s0

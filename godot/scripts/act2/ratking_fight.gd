@@ -825,10 +825,10 @@ func _roll(m, dt: float, hero) -> void:
 		m.world = next
 		K["gone"] = float(K["gone"]) + by
 		heap.P["rolled"] = float(heap.P["rolled"]) + by
-		if open_to(hero) and not K.has("hit"):
+		if not K.has("hit"):
 			var along: float = (hero.world - c0).dot(dir)
 			var aside: float = (hero.world - c0).dot(Vector2(-dir.y, dir.x))
-			if along > -0.8 and along < by + 1.1 and absf(aside) <= float(ROLL["half"][size]):
+			if along > -0.8 and along < by + 1.1 and absf(aside) <= float(ROLL["half"][size]) and finds(hero):
 				K["hit"] = true
 				if strike(m, hero, "roll", hero.world - dir * 0.5 - Vector2(-dir.y, dir.x) * signf(aside) * 0.6, 1.5):
 					_heavy(m, hero, 7.0)

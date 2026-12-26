@@ -721,12 +721,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			hero.kick(4.0)
 			sound(m, "slam", 0.6)
-			if not open_to(hero):
-				return
 			var r := rel_of(m.world.x, m.world.y, fx, fy, hero.world.x, hero.world.y)
 			var d := r.length()
 			# (BY HIS PROFILE, his switch on: as far as his entry's "gore.reach"; else today's)
-			if d <= sz(m, "gore", "reach", float(TU("gore")["reach"])) and (d < 1.2 or absf(atan2(r.y, r.x)) <= (AR.GORE_HALF if AR.on() else float(TU("gore")["half"]))):
+			if d <= sz(m, "gore", "reach", float(TU("gore")["reach"])) and (d < 1.2 or absf(atan2(r.y, r.x)) <= (AR.GORE_HALF if AR.on() else float(TU("gore")["half"]))) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 				knock(hero, m.world, float(TU("gore")["throw"]))
 		"wsboss:stomp":

@@ -99,12 +99,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		return
 	if crossed(t0, t1, BOOM_HIT):
 		sound(m, "whirl", 0.4)
-	if t1 <= BOOM_HIT or t0 >= BOOM_CATCH or not open_to(hero):
+	if t1 <= BOOM_HIT or t0 >= BOOM_CATCH:
 		return
 	var r := rel(m, hero)
 	var pass_ := boom_strikes(minf(t1, BOOM_CATCH - 1e-3), r.x, r.y)
 	var bit := 1 if pass_ == "out" else (2 if pass_ == "back" else 0)
 	var b := int(act.get("b", 0))
-	if bit != 0 and (b & bit) == 0:
+	if bit != 0 and (b & bit) == 0 and finds(hero):
 		act["b"] = b | bit
 		blow(m, hero, float(a["dmg"]))

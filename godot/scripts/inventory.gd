@@ -47,6 +47,7 @@ const BRAWLER5 := preload("res://scripts/heroes/brawler5.gd")
 const TINKERER_T := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
+const FREE_WORDS := preload("res://scripts/free_roll_words.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
 ## THE MENUS PAINTED ANEW (slate.gd ON, off): this screen laid and drawn anew by inventory_anew.gd; `_sl`, while on: what is written goes in the
@@ -2850,6 +2851,10 @@ func _draw_flash() -> void:
 
 ## What a unique does, its card's lines (THE BRAWLER'S BUILDS: The Last Round's as it works now, heroes/brawler3.gd).
 static func does_of(it: Dictionary) -> Array:
+	# (THE ROLL IS FREE: the items that spoke of the old swipe move, free_roll_words.gd)
+	var free: Array = FREE_WORDS.item(str(it.get("unique", "")))
+	if not free.is_empty():
+		return free.map(func(l): return UNIQUE_TEXTS.fill(str(l), it))
 	# (THE BRAWLER'S COMBOS: his pieces' cards without globes, heroes/brawler5.gd)
 	if BRAWLER5.on() and BRAWLER5.CARDS.has(str(it.get("unique", ""))):
 		return [BRAWLER5.CARDS[str(it["unique"])]]
@@ -2907,7 +2912,7 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 	if int(it["rarity"]) == 3 and it.get("unique") != null:
 		for l in does_of(it):
 			rows.append([l, loot.RARITY_COLOR[3], false])
-		if it.get("price") != null:
+		if it.get("price") != null and not FREE_WORDS.price_told(str(it["unique"])):
 			rows.append([str(it["price"]), BAD, false])
 		if it.get("ucls") != null:
 			var who: String = str(it["ucls"]).capitalize()

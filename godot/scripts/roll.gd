@@ -33,6 +33,9 @@ static var FREE: bool:
 		return BigTalents.FreeWords.ON
 	set(v):
 		BigTalents.FreeWords.ON = v
+		# (the tables read already: their words behind as they read with it; read later, words.gd data lays them)
+		if not Words._data.is_empty():
+			BigTalents.FreeWords.lay_words(Words._data["words"])
 
 
 ## The roll a hero carries (hero.gd, made the first time it is wanted).
@@ -97,6 +100,11 @@ func active() -> bool:
 ## (in it at all: free_roll.gd, the getting up with it)
 func busy() -> bool:
 	return active()
+
+
+## (what a talent has turned it into: free_roll.gd)
+func bigger() -> bool:
+	return false
 
 
 ## (ROLL THROUGH A HIT, free_roll.gd)

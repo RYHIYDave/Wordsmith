@@ -171,7 +171,6 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
-	var free := open_to(hero)
 	if a["id"] == "deer:gore":
 		if not crossed(t0, t1, a["hit"]):
 			return
@@ -208,11 +207,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var from := Vector2(act["x"], act["y"])
 	m.world = from + m.face * c1
 	# (a hero in its lane as it comes by: struck, once, and thrown aside)
-	if int(a1["struck"]) == 0 and free and c1 > c0:
+	if int(a1["struck"]) == 0 and c1 > c0:
 		var dh: Vector2 = hero.world - from
 		var along: float = dh.dot(m.face)
 		var aside: float = -dh.x * m.face.y + dh.y * m.face.x
-		if absf(aside) <= float(CHARGE["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6:
+		if absf(aside) <= float(CHARGE["half"]) + HERO_R * 0.5 and along >= c0 - 0.6 and along <= c1 + 0.6 and finds(hero):
 			a1["struck"] = 1
 			blow(m, hero, a["dmg"])
 			var s := 1.0 if aside >= 0.0 else -1.0
