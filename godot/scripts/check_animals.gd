@@ -5,6 +5,7 @@
 ##   --do=page      the picker, today's page and the new menus' (--menusanew=1): <dir>/page_<hunt|wild>.png
 ##   --do=same      a fight of six seconds that is the same at every run (one seed), eight pictures of it: <dir>/same_<n>.png; run it on two states of
 ##                  the game with the switch off and lay them on one another
+##   --do=floors    who lives on `--on=<place>,<place>` and how it looks there: a line and a picture each
 ##   --do=film      the film (tools/animals_film.sh, under Godot's movie writer): three fights, two animals in each; ANIMALS CUT <name> <picture>
 extends RefCounted
 
@@ -57,6 +58,15 @@ func run(main, hero, dir: String) -> void:
 			await _bites()
 		"film":
 			await _film()
+		"floors":
+			# (who lives where: `--on=<place>,<place>`, him on the widest ground of each with some of them before him, a picture: <dir>/<place>.jpg)
+			_mixed = true
+			for on in _arg("on").split(","):
+				await _go(on)
+				if _stage(true):
+					_wave(6, 4.0)
+					await M._wait(0.6)
+					M.get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, on], 0.92)
 		"page":
 			await _page(dir)
 		"same":
@@ -69,6 +79,7 @@ const NOT_THESE := ["qgolem", "firepot", "minifm", "chanter", "cultist", "priest
 var foes: Array = []
 var _spare: Array = []
 var _from := Vector2.ZERO
+var _mixed := false
 
 
 func _clear(p: Vector2) -> bool:
@@ -82,7 +93,7 @@ func _stage(right: bool, none := "") -> bool:
 	for o in were:
 		M._monsters.list.append(o)
 	_spare = M._monsters.list.filter(func(o): return is_instance_valid(o) and not o.boss and not o.dead and not bool(o.elite) and not bool(o.champion) and not (str(o.kind) in out))
-	var side: Vector2 = Iso.screen_dir_to_world(Vector2(1 if right else -1, 0.12))
+	var side: Vector2 = Iso.screen_dir_to_world(Vector2(1 if right else -1, 0.0 if _mixed else 0.12))
 	var best := Vector2.INF
 	var most := -1
 	var things: Array = M._monsters.map.props.map(func(pr): return Vector2(float(pr["x"]), float(pr["y"])))
@@ -125,6 +136,16 @@ func _stage(right: bool, none := "") -> bool:
 	for o in _spare:
 		many[o.kind] = int(many.get(o.kind, 0)) + 1
 	_spare.sort_custom(func(x, y): return many[x.kind] > many[y.kind] if many[x.kind] != many[y.kind] else x.kind < y.kind)
+	if _mixed:
+		# (one of each kind in turn, over and over: a crowd of several kinds)
+		var by := {}
+		for o in _spare:
+			by.get_or_add(o.kind, []).append(o)
+		_spare = []
+		while by.values().any(func(q): return not q.is_empty()):
+			for k in by:
+				if not by[k].is_empty():
+					_spare.append(by[k].pop_front())
 	for o in _spare:
 		M._monsters.list.erase(o)
 		o.visible = false
@@ -132,6 +153,18 @@ func _stage(right: bool, none := "") -> bool:
 	foes = []
 	print("ANIMALS stage %s: %d of 84 tiles open round him, %d foes to come, %s" % [M.place, most, _spare.size(), str(many)])
 	return true
+
+
+## One of them by itself, `far` off that way, of this kind if there is one left.
+func _alone(way: Vector2, far: float, kind := "") -> void:
+	var was := _from
+	for k in _spare.size():
+		if str(_spare[k].kind) == kind:
+			_spare.push_front(_spare.pop_at(k))
+			break
+	_from = way
+	_wave(1, far, 0.0)
+	_from = was
 
 
 ## Where the floor's traps are.
@@ -168,7 +201,8 @@ func _wave(n: int, far: float, wide := 1.35, off := 0.0) -> void:
 		o.set_process(true)
 		o.seen = true
 		o.wake_up()
-		o.speed = minf(o.speed, 1.7)
+		if not _mixed:
+			o.speed = minf(o.speed, 1.7)
 		foes.append(o)
 
 
@@ -234,6 +268,96 @@ func _fight(secs: float, each: Callable = Callable(), often := 1.0, wave := 6, s
 			each.call(t)
 		await M.get_tree().process_frame
 	h.auto_dir = Vector2.ZERO
+
+
+## THE FILM'S FIGHT: he never stands for long. He shoots, steps aside or back over open ground (near where he began, `off` from them, seldom twice the same
+## way), shoots again; when one is at him he rolls. Nobody's pace is touched. The next wave comes as the last grows thin.
+func _dance(secs: float, each: Callable, wave: int, off := 5.0) -> void:
+	var began: Vector2 = h.world
+	var t := 0.0
+	var at := -0.15
+	var rolled := 0.6
+	var way := Vector2.ZERO
+	var last := Vector2.ZERO
+	var shot := false
+	var was: Vector2 = h.world
+	var way_long := 0.0
+	var stood := 0.0
+	var most := 0.0
+	while t < secs:
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		at += dt
+		rolled -= dt
+		var gone: float = h.world.distance_to(was)
+		was = h.world
+		way_long += gone
+		stood = 0.0 if gone > 0.01 else stood + dt
+		most = maxf(most, stood)
+		h.life = maxf(h.life, h.max_life * 0.4)
+		foes = foes.filter(func(o): return is_instance_valid(o) and not o.dead)
+		if foes.size() < 4:
+			_wave(wave - foes.size(), 12.0)
+		var foe = _foe()
+		if foe != null and foe.world.distance_to(h.world) < minf(1.7, off * 0.6) and rolled <= 0.0:
+			var to := _step_to(3.2, began, last, off)
+			if to != Vector2.INF:
+				h.auto_attack = false
+				_stick(Vector2.ZERO)
+				h.auto_roll = to
+				last = (to - h.world).normalized()
+				rolled = 2.2
+				at = -0.45
+		if at >= 0.0 and not shot:
+			_stick(Vector2.ZERO)
+			h.auto_attack = foe != null
+			shot = true
+		elif at >= 0.3 and way == Vector2.ZERO and shot:
+			var to := _step_to(2.5, began, last, off)
+			if to != Vector2.INF:
+				way = (to - h.world).normalized()
+				last = way
+			else:
+				at = 1.0
+		if way != Vector2.ZERO:
+			_stick(Iso.to_screen(way.x, way.y).normalized())
+		if at >= 0.3 + 0.56:
+			way = Vector2.ZERO
+			_stick(Vector2.ZERO)
+		if at >= 0.9:
+			at = 0.0
+			shot = false
+		if each.is_valid():
+			each.call(t)
+		await M.get_tree().process_frame
+	_stick(Vector2.ZERO)
+	print("ANIMALS he went %.1f tiles in %.1f s and never stood for more than %.2f s" % [way_long, t, most])
+
+
+## His way, by the stick: on a phone's controls touch.gd writes its stick over auto_dir every picture, so it is held as a thumb holds it (check_ranger_run.gd).
+func _stick(way: Vector2) -> void:
+	h.auto_dir = way
+	if M._touch != null and is_instance_valid(M._touch):
+		M._touch.stick = {"active": way != Vector2.ZERO, "id": 99, "ox": 200.0, "oy": 400.0, "dx": way.x, "dy": way.y, "t0": 0, "moved": 40.0}
+
+
+## Where to step to, `far` off: open, `off` from the nearest of them at the most, near where he began, not the way he last went.
+func _step_to(far: float, began: Vector2, last: Vector2, off: float) -> Vector2:
+	var best := Vector2.INF
+	var most := -1e9
+	for k in 16:
+		var d := Vector2.RIGHT.rotated(k * TAU / 16.0)
+		var p: Vector2 = h.world + d * far
+		if not _open(p, 0.5) or not _open(h.world + d * far * 0.5, 0.4):
+			continue
+		var near := 9.0
+		for o in foes:
+			near = minf(near, minf(o.world.distance_to(p), o.world.distance_to(h.world + d * far * 0.5) + 0.6))
+		var n := (near if near < off else off - 0.8 * (near - off)) - 0.55 * p.distance_to(began) - 0.7 * maxf(0.0, d.dot(last)) + 0.25 * randf()
+		if n > most:
+			most = n
+			best = p
+	return best
 
 
 func _go(place: String) -> void:
@@ -352,7 +476,7 @@ func _bites() -> void:
 
 
 func _film() -> void:
-	var parts := [["a", _arg("film_a", "floor6"), "hawk", "fox"], ["b", _arg("film_b", "floor3"), "wolf", "bat"], ["c", _arg("film_c", "floor11"), "snake", "tortoise"]]
+	var parts := [["a", _arg("film_a", "floor6"), "hawk", "fox"], ["b", _arg("film_b", "floor13"), "wolf", "bat"], ["c", _arg("film_c", "floor15"), "snake", "tortoise"]]
 	var only := _arg("part")
 	for p in parts:
 		if only != "" and p[0] != only:
@@ -360,18 +484,25 @@ func _film() -> void:
 		seed(int(_arg("seed_" + p[0], _arg("seed", "1"))))
 		await _go(p[1])
 		_with(p[2], p[3])
-		_line(_stage(_arg("side_" + p[0], "right" if p[0] == "a" else "left") == "right", _arg("not_" + p[0])), "a stage on %s" % p[1])
-		if p[0] == "a":
-			_wave(4, 5.6)
-			_wave(4, 10.0)
-		else:
-			# (two alone, far from each other and up the screen: each of his two takes the one on its own side and stands before it. How far off, how far apart, how far up)
-			var lanes: Array = Array(_arg("lanes_" + p[0], "3.6,4.4,-3.8" if p[0] == "b" else "4.6,3.6,-2.6").split(",")).map(func(v): return float(v))
-			_wave(2, lanes[0], lanes[1], lanes[2])
-			_wave(5 if p[0] == "b" else 3, 9.5)
-		await M._wait(0.5)
+		_mixed = true
+		h.unhurt = false
+		h.life = h.max_life * 0.55
+		_line(_stage(_arg("side_" + p[0], "right" if p[0] == "a" else "left") == "right", _arg("not_" + p[0], {"a": "", "b": "hushed", "c": "scribe+hushed"}[p[0]])), "a stage on %s" % p[1])
+		# (first one alone from either side, from the left and the right, a little up the screen, or down for those whose faces should be seen, and not at once: each of his
+		# two takes its own and stands free, seen from the side; then the crowd, from one side)
+		var lone: Array = Array(_arg("lone_" + p[0], {"a": "5.6,6.6", "b": "5.6,5.0", "c": "6.2,4.8"}[p[0]]).split(",")).map(func(v): return float(v))
+		var right: float = 1.0 if Iso.to_screen(_from.x, _from.y).x > 0.0 else -1.0
+		var up := float(_arg("up_" + p[0], "-0.12" if p[0] == "c" else "0.24"))
+		var first: Array = Array(_arg("first_" + p[0], {"a": "dagger,rubbling", "b": "fieldhand", "c": "inkling"}[p[0]]).split(","))
+		_alone(Iso.screen_dir_to_world(Vector2(right, -up)).normalized(), lone[0], first[0])
+		_alone(Iso.screen_dir_to_world(Vector2(-right, -up)).normalized(), lone[1], first[-1])
+		_wave(5, float(_arg("crowd_" + p[0], {"a": "12.5", "b": "9.5", "c": "7.5"}[p[0]])))
+		# (he looks down the screen as it begins: they stand to his left and his right, each nearer to its own)
+		h.face = Iso.screen_dir_to_world(Vector2(0, 1)).normalized()
+		M._companions.pets.clear()
+		await M._wait(0.35)
 		print("ANIMALS CUT %s from %d" % [p[0], Engine.get_process_frames()])
-		await _fight(float(_arg("secs", "9")), func(_t): _tell(), 1.3, 7, p[0] == _arg("still"))
+		await _dance(float(_arg("secs", "9")), func(_t): _tell(), 7, float(_arg("off_" + p[0], "2.0" if p[0] == "c" else "5.0")))
 		print("ANIMALS CUT %s to %d" % [p[0], Engine.get_process_frames()])
 
 
