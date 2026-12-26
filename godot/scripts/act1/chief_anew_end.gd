@@ -1,7 +1,7 @@
 ## THE TROLL CHIEFTAIN'S END (CHIEF_ANEW, chief_anew.gd; painted: src/art/chief_anew_moves.ts END): a hill that got up lies down again, and is a hill.
 ##   The last blow: two heavy steps back, his left hand to a pine to hold himself; it gives with a crack and comes down beside him. Where none stands that he can come to, it is
 ##     his own tree: stood on its roots, leaned on, broken (lists `endown`, `lainown`).
-##   He sits, hard: the ground jumps once, the pot swings on its three trunks, skulls roll off their heaps.
+##   He sits, hard: the ground jumps once, skulls roll off their heaps.
 ##   He sinks forward on his fists, his antlers go into the ground, one long breath: his turf goes up and settles, seeds and leaves rise into the low sun and drift down.
 ##   Quiet. What he had rolls out at his side; a jay comes down on his antler; one deer of the herd lifts its head, and grazes on. He stays, in his own colours.
 ##   FELLED WHILE HE ROLLS AS THE HILL he does not get up: he rolls out and comes to rest, the ground jumps, an arm and his head come out of the hill, and he sinks as above
@@ -47,6 +47,7 @@ const HILL_FROM := 2.2
 var which := "own"
 static var _at := {}
 static var _sheet: Texture2D = null
+static var _of := ""
 
 
 ## (null: for check_chief_anew.gd, which asks only where he would go)
@@ -215,10 +216,12 @@ func _falls(p: Vector2) -> int:
 
 
 static func _pic(name: String) -> Sprite2D:
-	if _at.is_empty():
-		_at = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/chief_anew_fall.json"))
-	if _sheet == null:
-		_sheet = load("res://assets/monsters/chief_anew_fall.png")
+	# (in the trolls' city a tree of the jungle gives, not a pine)
+	var of := "chief_jungle_fall" if Fight.in_jungle else "chief_anew_fall"
+	if _of != of:
+		_of = of
+		_at = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/%s.json" % of))
+		_sheet = load("res://assets/monsters/%s.png" % of)
 	var n := Sprite2D.new()
 	n.texture = _sheet
 	n.region_enabled = true
@@ -307,6 +310,9 @@ func _say(name: String) -> void:
 # --- the pine -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 func _pine(t0: float) -> void:
+	# (his jungle's tree gives slowly: its piece begins before his hand is on it)
+	if _past(float(AT["gives"]) - Fight.BREAKS_IN, t0):
+		_say("chiefj_end_tree")
 	if pine.is_empty():
 		# (his own tree: it groans under him, breaks, and its lower half goes over at his right hand)
 		var at: Vector2 = m.world + turned * 1.26 + Vector2(-turned.y, turned.x) * 1.45
@@ -401,8 +407,8 @@ func _sits() -> void:
 			var n := Fight.thing("skull%d" % i)
 			look.stands.add_child(n)
 			n.visible = false
-			# (bone in the evening's light)
-			n.self_modulate = Color(0.93, 0.8, 0.68)
+			if i == 0:
+				_say("chiefj_skulls")
 			skulls.append({"node": n, "home": at, "at": at + Vector2(randf() - 0.5, randf() - 0.5) * 0.4, "v": home.normalized().rotated(randf_range(-0.9, 0.9)) * randf_range(1.3, 2.6), "up": randf_range(15.0, 34.0), "vz": randf_range(40.0, 90.0), "wait": 0.05 + 0.09 * i, "gone": randf() * 6.0})
 
 
@@ -576,7 +582,7 @@ func _bird() -> void:
 
 ## SEEDS AND LEAVES off his back: up on his breath, into the low sun, and down again, slowly, swinging, away with the evening's air.
 class Air extends Node2D:
-	const LEAF := [Color("#924e44"), Color("#e8782c"), Color("#b4684a"), Color("#c44e2c"), Color("#d4926c")]
+	const LEAF := [Color("#cd5849"), Color("#e17b40"), Color("#e3b254"), Color("#a72c36"), Color("#f9d67c")]
 	const SEED := [Color("#fce6a4"), Color("#ecdfb8"), Color("#ffd694")]
 	var end
 

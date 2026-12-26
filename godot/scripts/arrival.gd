@@ -49,7 +49,7 @@ static func of(boss):
 ## The floor laid (main.gd): each of the three who come alone, if he is on it and his switch is on. The Keybearers': key_gate.gd.
 static func setup(mn, place: Node) -> void:
 	had = {}
-	if not Cine.BOSS_INTROS or mn.look == null:
+	if not Cine.BOSS_INTROS or (mn.look == null and mn.lake == null):
 		return
 	for kind in ["stoker", "warchief", "mistwolf"]:
 		if Cine.spec_of(kind).is_empty():
@@ -67,10 +67,11 @@ static func setup(mn, place: Node) -> void:
 
 
 static func lay(kind: String, boss, mn, place: Node):
-	var s = load("%s/%s.gd" % [Cine.DIR, kind]).Scene.new()
+	var s = Cine.file_of(kind).Scene.new()
 	s.m = boss
 	s.main = mn
-	s.look = mn.look
+	# (the wolf's frozen lake lays its own ground: snow/wolf_lake.gd)
+	s.look = mn.look if mn.look != null else mn.lake
 	s.hero = mn.hero
 	s.meet = float(Cine.spec_of(kind)["near"])
 	if not s.laid():

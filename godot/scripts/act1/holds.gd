@@ -130,7 +130,7 @@ func problem(n: int, w: String) -> String:
 		return "No spare word"
 	# (THE DOOR WORDS, door_words.gd: no altar but the Rim's door takes one)
 	if preload("res://scripts/door_words.gd").is_door(w):
-		return "Only for the Rim's door"
+		return preload("res://scripts/door_words.gd").only()
 	if not FoeWords.on() and FoeWords.is_meld(w):
 		return "A melded word goes on attacks and gear only"
 	if not FoeWords.on() and FoeWords.is_rank(w):
@@ -464,8 +464,12 @@ func wave(n: int, k: int) -> void:
 			var drawn: String = Monsters.redrawn(fig)
 			if drawn != fig and not monsters._info.has(drawn):
 				monsters._info[drawn] = Monsters.redrawn_lists(drawn)
-			monsters._figures[fig] = BakedFigure.new(monsters._figures_dir, drawn, monsters._info)
-		var r := {"d": d, "fig": monsters._figures[fig], "at": Vector2(d["x"], d["y"]), "t": -float(d.get("after", 0.0)), "rise": float(d.get("rise", 1.0)), "r": float(d.get("rift", 0.45)), "seed": randi() % 1000000, "n": n}
+			monsters._figures[fig] = Monsters.Crawler.its_figure() if fig == "crawler" else BakedFigure.new(monsters._figures_dir, drawn, monsters._info)
+		# (its rift opens where a body fits and a way leads to the hero: free_place.gd)
+		var to_at: Vector2 = preload("res://scripts/free_place.gd").set_down(monsters, Vector2(d["x"], d["y"]), float(d.get("r", 0.3)))
+		d["x"] = to_at.x
+		d["y"] = to_at.y
+		var r := {"d": d, "fig": monsters._figures[fig], "at": to_at, "t": -float(d.get("after", 0.0)), "rise": float(d.get("rise", 1.0)), "r": float(d.get("rift", 0.45)), "seed": randi() % 1000000, "n": n}
 		if not bool(Q["switches"]["arrivals"]) or r["rise"] <= 0.0:
 			_come(r)
 		else:
@@ -527,7 +531,7 @@ func _won(n: int) -> void:
 	for i in items:
 		loot._item(at, (4 if i < 2 else 2) if bool(L2["on"]) else (2 if i == 0 else 1))
 	# (by the level's depth on an endless level, as the altar rooms pay: loot.gd power; the bug hunt's sixth round)
-	var gp: int = int(main.loot.power()) if main.in_endless else int(data["power"])
+	var gp: int = int(main.loot.power()) if main.in_endless or main.PortalRun.other_level(main, int(main.map.depth)) > 0 else int(data["power"])
 	loot._gold(at, randi_range(15, 30) * maxi(1, gp) * k * (int(L2["gold"]) if bool(L2["on"]) else 1))
 	if main.quest610 != null:
 		main.quest610.roll_page_at(at)
@@ -635,6 +639,9 @@ class _RiserPic extends Node2D:
 			f = got["f"]
 			material = got["mat"]
 		else:
+			# (the giant centipede, its sheets numbers: its colours by the place, junglefolk/centipede_look.gd)
+			if r["fig"].has_meta("ink_by_place") and material == null:
+				material = Monsters.Crawler.Look.colours(holds.monsters)
 			f = r["fig"].frame(to.x, to.y, "idle", int(age * r["fig"].fps("idle")) % maxi(1, r["fig"].count(0, "idle")))
 		var tex: Texture2D = f["tex"]
 		Ink.dress(self, tex)

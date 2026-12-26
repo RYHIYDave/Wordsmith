@@ -50,7 +50,7 @@ class Eye extends Node2D:
 			_shape([[-4, -2 * h], [-1, -2 * h], [2.6, 0.3], [1.2, 1.6 * h], [-2.6, 0.2 * h]], Color("#ff8a2c"))
 			_shape([[-1.6, -1.5 * h], [0.6, -1], [1.6, 0.6], [-0.6, 0.4]], Color("#ffe896"))
 		if wolf and t > 0.35:
-			_breath(minf(1.0, (t - 0.35) * 1.6))
+			_breath(t - 0.35)
 
 	func _shape(q: Array, c: Color) -> void:
 		var pts := PackedVector2Array()
@@ -61,20 +61,48 @@ class Eye extends Node2D:
 		if pts.size() > 2 and not Geometry2D.triangulate_polygon(pts).is_empty():
 			draw_colored_polygon(pts, c)
 
-	## (its breath: two thin ribbons that go up and curl over)
-	func _breath(much: float) -> void:
+	## (its breath: two soft curls of smoke, one taller than the other; each comes out thin, swells, rolls itself up at its top and thins away as the next
+	## one starts)
+	func _breath(age: float) -> void:
+		var s := 1.0 if right else -1.0
 		for r in 2:
-			var at := Vector2((14.0 + r * 12.0) * (1.0 if right else -1.0), -up - 6.0)
-			var th := -PI / 2.0
-			var turn := (1.0 if r == 0 else -1.0) * (1.0 if right else -1.0)
-			for j in 26:
-				var u := j / 26.0
-				if u > much:
+			var life := fposmod(age - r * 0.35, 1.9) if age > r * 0.35 else -1.0
+			if life < 0.0:
+				continue
+			var out_ := smoothstep(0.0, 0.62, life)
+			var thin := 1.0 - smoothstep(1.15, 1.85, life)
+			if thin <= 0.0:
+				continue
+			var way := -s
+			var at := Vector2((7.0 - r * 15.0) * s, -up - 5.0 - 20.0 * smoothstep(0.9, 1.9, life))
+			var th: float = -PI / 2.0 - [0.12, 0.34][r] * way
+			var mid_ := PackedVector2Array()
+			var wide := PackedFloat32Array()
+			var n: int = [40, 27][r]
+			for j in n:
+				var u := j / float(n - 1)
+				if u > out_ + 0.02:
 					break
-				th += 0.16 * cos(j / 3.2 + t * 5.0 + r * 2.0) + turn * 0.5 * maxf(0.0, u - 0.6)
-				at += Vector2.from_angle(th) * 4.6 * (1.0 - 0.35 * u)
-				var w := roundf((1.0 + 2.6 * sin(PI * minf(1.0, u * 1.05))) * (0.8 + 0.2 * r)) * 2.0
-				draw_rect(Rect2((at - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), FOG[4 if u < 0.5 else 3])
+				# (up in one slow S, and then round and round, closer and closer)
+				th += 0.19 * cos(u * [10.0, 7.4][r] + [2.2, 1.2][r] + life * 0.9) * way + (0.20 + 0.42 * smoothstep(0.66, 1.0, u)) * smoothstep(0.60, 0.72, u) * way
+				at += Vector2.from_angle(th) * (3.0 if r == 0 else 2.7) * (1.0 - 0.45 * u)
+				mid_.append(at)
+				wide.append((1.6 + 7.4 * pow(sin(PI * clampf(0.06 + 0.86 * u, 0.0, 1.0)), 0.8)) * (0.8 + 0.7 * smoothstep(0.7, 1.8, life)))
+			_ribbon(mid_, wide, 1.0, Color(FOG[2], 0.42 * thin))
+			_ribbon(mid_, wide, 0.62, Color(FOG[3], 0.50 * thin))
+			_ribbon(mid_, wide, 0.26, Color(FOG[4], 0.55 * thin))
+
+	func _ribbon(mid_: PackedVector2Array, wide: PackedFloat32Array, part: float, c: Color) -> void:
+		if mid_.size() < 3:
+			return
+		var a := PackedVector2Array()
+		var b := PackedVector2Array()
+		for j in mid_.size():
+			var d := (mid_[mini(j + 1, mid_.size() - 1)] - mid_[maxi(j - 1, 0)]).normalized().orthogonal() * maxf(0.8, wide[j] * part)
+			a.append((mid_[j] + d).round())
+			b.append((mid_[j] - d).round())
+		for j in mid_.size() - 1:
+			draw_primitive(PackedVector2Array([a[j], a[j + 1], b[j + 1], b[j]]), PackedColorArray([c, c, c, c]), PackedVector2Array())
 
 
 ## SMOKE from the one eye that goes round him like a fin: dots of it left behind and going up.
@@ -92,11 +120,60 @@ class Trail extends Node2D:
 				bits.remove_at(i)
 		queue_redraw()
 
+	## (one thin ribbon of it, from the eye up and back, broadest at its middle)
 	func _draw() -> void:
-		for b in bits:
-			var u: float = float(b[1]) / 0.9
-			var w := maxf(2.0, roundf(float(b[2]) * sin(PI * minf(1.0, 0.25 + u * 0.8))) * 2.0)
-			draw_rect(Rect2(((b[0] as Vector2) - position - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), Color("#ff8a2c") if b[3] and u < 0.16 else FOG[4 if u < 0.6 else 3])
+		for i in range(1, bits.size()):
+			var a: Vector2 = bits[i - 1][0]
+			var b: Vector2 = bits[i][0]
+			if a.distance_to(b) > 26.0:
+				continue
+			var n := maxi(1, ceili(a.distance_to(b) / 2.0))
+			for j in n:
+				var k := j / float(n)
+				var u: float = lerpf(bits[i - 1][1], bits[i][1], k) / 0.9
+				var w := maxf(2.0, roundf(2.4 * sin(PI * clampf(0.1 + u, 0.0, 1.0))) * 2.0)
+				draw_rect(Rect2((a.lerp(b, k) - position - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), Color("#ff8a2c") if u < 0.06 else FOG[4 if u < 0.5 else 3])
+
+
+## MOONLIT MIST AMONG THE TRUNKS behind it as it cries on its rock (its page has a shaft of pale light there): black before the black wood it were not seen.
+## Three flat steps, torn; it stands `stays` seconds and goes.
+class Behind extends Polygon2D:
+	var t := 0.0
+	var stays := 2.6
+	const CODE := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D grain : filter_linear, repeat_enable;
+uniform float k = 0.0;
+uniform float t = 0.0;
+varying vec2 v;
+void vertex() { v = VERTEX; }
+void fragment() {
+	vec2 p = floor(v) + 0.5;
+	// (a shaft of it, leaning as the moon does, broad and torn at its foot)
+	float x = (p.x + 0.30 * (p.y + 150.0)) / (150.0 + 0.10 * (p.y + 330.0));
+	float y = (p.y + 140.0) / 230.0;
+	float n = texture(grain, (p * vec2(1.3, 0.62) + vec2(t * 16.0, -t * 3.0)) / vec2(1024.0, 512.0)).r;
+	float f = texture(grain, (p * vec2(2.2, 1.1) - vec2(t * 22.0, 0.0)) / vec2(1024.0, 512.0)).g - 0.5;
+	float e = k * 1.15 - x * x * 0.9 - y * y * 0.75 + (n - 0.55) * 0.75 + f * 0.5 - 1.5 * smoothstep(-90.0, 10.0, p.y);
+	if (e < 0.10) { discard; }
+	COLOR = e > 0.78 ? vec4(0.66, 0.71, 0.87, 0.72) : e > 0.42 ? vec4(0.50, 0.55, 0.74, 0.62) : vec4(0.36, 0.41, 0.60, 0.50);
+}"""
+
+	func _ready() -> void:
+		polygon = PackedVector2Array([Vector2(-330, -370), Vector2(330, -370), Vector2(330, 90), Vector2(-330, 90)])
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = CODE
+		m.set_shader_parameter("grain", load("res://assets/fx/wolf_billows.png"))
+		material = m
+
+	func _process(dt: float) -> void:
+		t += dt
+		material.set_shader_parameter("k", smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(stays, stays + 0.8, t)))
+		material.set_shader_parameter("t", t)
+		if t > stays + 0.9:
+			queue_free()
 
 
 ## THE WIND: long shreds of the fog, lens after lens, all one way; as many as `much` says.
@@ -194,6 +271,7 @@ class Ending extends Node:
 	var view = null
 	var t := 0.0
 	const GONE := 5.0
+	const FAR := 0.93
 
 	func _ready() -> void:
 		wind = Wind.new()
@@ -217,18 +295,27 @@ class Ending extends Node:
 			var top: float = ground.mid.y - 175.0
 			if ground.rock != Vector2.INF:
 				top = preload("res://scripts/iso.gd").to_screen(ground.rock.x, ground.rock.y).y - 6.0
-			view.position = Vector2(hero.position.x - 40.0, top)
+			view.position = Vector2(hero.position.x, top)
 			m.mgr.stands.add_child(view)
 		# (the eye goes up to it, and comes down again)
 		if t > 0.5 and t < 6.2 and hero.alive:
 			hero.look_pace = 2.4
-			hero.look_want = Vector2(0, clampf(ground.mid.y - 185.0 - hero.position.y, -195.0, -90.0))
+			# (as far as the moon is whole in it, and he still in it at its foot; a little further off)
+			var high_: float = (view.position.y - 404.0 if view != null and is_instance_valid(view) else ground.mid.y - 480.0) + 292.0 / FAR
+			hero.look_zoom_want = FAR
+			# (it is miles off: as he goes it goes with him, and its ends are never seen)
+			if view != null and is_instance_valid(view):
+				view.position.x = roundf(hero.position.x)
+			hero.look_want = Vector2(0, clampf(high_ + 24.0 - hero.position.y, -258.0, -90.0))
 		if is_instance_valid(m) and m._sprite != null:
-			var thin := lerpf(0.94, 0.5, smoothstep(0.6, 3.0, t)) * (1.0 - smoothstep(3.7, GONE, t))
+			var thin := lerpf(lerpf(0.96, 0.84, smoothstep(0.4, 1.6, t)), 0.5, smoothstep(2.6, 3.7, t)) * (1.0 - smoothstep(4.0, GONE, t))
 			m._sprite.modulate.a = thin
-			# (paler and paler: it is only its fog now, and the wood behind it is dark)
-			var pale := smoothstep(0.5, 2.2, t)
-			m.modulate = Color(1.0 + 0.75 * pale, 1.0 + 0.8 * pale, 1.0 + 0.7 * pale)
+			# (paler and paler: it is only its fog now. Its own colours, not the night's blue)
+			var pale := 0.42 * smoothstep(0.4, 1.8, t) + 0.58 * smoothstep(2.6, 3.8, t)
+			var c: Color = m._sprite.modulate
+			m.modulate = Color(1.0 / maxf(0.3, c.r), 1.0 / maxf(0.3, c.g), 1.0 / maxf(0.3, c.b))
+			if m._sprite.material is ShaderMaterial:
+				m._sprite.material.set_shader_parameter("ink", preload("res://scripts/act1/mistwolf_anew.gd").breath(0.10 + 0.55 * pale))
 			# (the wind has carried it back from him a little: it stands in the open)
 			var off: Vector2 = m.world - hero.world
 			if t < 1.4 and off.length() < 3.6:

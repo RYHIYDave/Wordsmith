@@ -45,7 +45,7 @@ export type Bank = { x0: number; y0: number; x1: number; y1: number; r?: number;
 /** `h`: how high the ground is at a place, before any snow is heaped; `paths`: trodden; `banks`: walls that snow is heaped against; `gone`: beyond the outer wall. */
 export type Land = { h: (x: number, y: number) => number; paths: Path[]; banks: Bank[]; paved: (x: number, y: number) => number;
   /** A town that is not in the snow: its own stuffs in these places, what lies on its ground, how far the picture reaches (tiles), how high it goes. */
-  stuffs?: Stuff[]; lie?: (x: number, y: number) => number; reach?: number; top?: number; deep?: number; day?: typeof day };
+  stuffs?: Stuff[]; lie?: (x: number, y: number) => number; reach?: number; top?: number; deep?: number; day?: typeof day; broken?: number };
 let land: Land;
 const eased = new Map<Land, Land>();
 /** (its paths go round corners as feet and wheels do: every corner cut, twice) */
@@ -72,8 +72,8 @@ export function onPath(p: Path, x0: number, y0: number): number[] {
   return NP;
 }
 /** Snow heaped against walls and blown about, in broad low waves with an edge; less on a path. */
-/** (reckoned once for each twelfth of a tile, and even between: it is asked for at every step of every line) */
-const FINE = 12;
+/** (reckoned once for each twentieth of a tile, and even between: it is asked for at every step of every line) */
+const FINE = 20;
 let SPAN = 0;
 let sheet: Float32Array | null = null, sheetOf: Land | null = null;
 const knot = (i: number, j: number): number => { const k = j * SPAN + i; let v = sheet![k]; if (v !== v) sheet![k] = v = heaped(i / FINE - O, j / FINE - O); return v; };
@@ -85,49 +85,106 @@ export function groundAt(x: number, y: number): number {
 function heaped(x: number, y: number): number {
   let up = 0;
   for (const b of land.banks) { const r = b.r ?? 1.1, d = outOf(x, y, b); if (d < r) { const k = 1 - d / r; up = mx(up, (b.h ?? 0.5) * k * k * (0.55 + 0.9 * noise(x * 0.8 + 3, y * 0.8, 71))); } }
-  up += 0.16 * mx(0, noise(x * 0.33, y * 0.33, 72) - 0.42);
-  for (const p of land.paths) { const q = onPath(p, x, y); if (q[0] < p.wide + 0.5) { const k = mn(1, mx(0, (p.wide + 0.5 - q[0]) / 0.5)); up = up * (1 - k * 0.9) - 0.05 * k ; } }
+  // (what the wind has made of it: long low drifts across its way, each with a lee; ribs cut into their backs)
+  const [a, b] = wind(x, y), there = ease((noise(a * 0.26, b * 0.24, 72) - 0.4) * 2.8), way = b * 0.27 + 2.7 * noise(a * 0.19, b * 0.21, 108) + 0.5 * noise(a * 0.6, b * 0.5, 154);
+  if (!land.lie) {
+    up += 0.36 * there * drift(way) * (1 - 0.6 * mn(1, up * 2));
+    up += 0.026 * drift(b * 1.25 + 2.6 * noise(a * 0.7, b * 0.5, 109)) * ease((noise(a * 0.5 + 4, b * 0.34, 110) - 0.6) * 5);
+    // (thin: it lies in the paving's own hollows there)
+    up *= 1 - 0.85 * ease((bare(x, y) - 0.9) * 5);
+  } else up += 0.16 * mx(0, noise(x * 0.33, y * 0.33, 72) - 0.42);
+  for (const p of land.paths) {
+    const q = onPath(p, x, y);
+    if (q[0] < p.wide + 0.5) { const k = mn(1, mx(0, (p.wide + 0.5 - q[0]) / 0.5)); up = up * (1 - k * 0.9) - 0.05 * k; }
+    // (thrown up to both sides of it; two wheels' ruts)
+    if (!land.lie && p.wide > 0.2 && q[0] > p.wide - 0.05 && q[0] < p.wide + 0.42) up += 0.1 * Math.sin(((q[0] - p.wide + 0.05) / 0.47) * Math.PI) * (0.4 + 1.2 * noise(x * 1.7, y * 1.7, 111));
+    if (p.ruts && q[0] < 0.7) { const e = ab(ab(q[2]) - rutAt(q[1], q[2])); if (e < 0.12) up -= 0.03 * (1 - e / 0.12); }
+  }
   return land.h(x, y) + up;
 }
-const paving = (x: number, y: number): number => { const j = Math.floor(y * 1.4), o = (h2(j, 3, 5) * 2) % 1, i = Math.floor(x * 1.1 + o), u = x * 1.1 + o - i, v = y * 1.4 - j; return mn(u / 1.1, (1 - u) / 1.1, v / 1.4, (1 - v) / 1.4) < 0.03 ? -1.1 : (h2(i, j, 8) - 0.5) * 0.7; };
+/** Across the wind, and along it (it blows as the snow falls: down the screen, to the left). */
+const wind = (x: number, y: number): [number, number] => [x * 0.88 + y * 0.47, y * 0.88 - x * 0.47];
+const drift = (s: number): number => { const f = s - Math.floor(s); return f < 0.72 ? ease(f / 0.72) : 1 - ease((f - 0.72) / 0.28); };
+const ease = (k: number): number => { const q = mn(1, mx(0, k)); return q * q * (3 - 2 * q); };
+/** Where two wheels have gone, never quite in the same rut twice. */
+const rutAt = (along: number, side: number): number => 0.36 + (noise(along * 0.7, side > 0 ? 3 : 8, 103) - 0.5) * 0.12;
+/** Where the wind has blown it clear, over 1: down to the paving, or to the grass. */
+const bare = (x: number, y: number): number => noise(x * 0.36 + 9, y * 0.36, 77) + 0.3 * noise(x * 1.5, y * 1.5, 78) - 0.02 + 0.46 * land.paved(x, y) - 0.12 * (land.paved(x, y) > 0 ? 0 : 1);
+/** The yard's old paving: rows of stones of three lengths, cracked, sunk, some gone and full of snow. */
+const paving = (x: number, y: number): number => {
+  if (land.lie) { const j = Math.floor(y * 1.4), o = (h2(j, 3, 5) * 2) % 1, i = Math.floor(x * 1.1 + o), u = x * 1.1 + o - i, v = y * 1.4 - j; return mn(u / 1.1, (1 - u) / 1.1, v / 1.4, (1 - v) / 1.4) < 0.03 ? -1.1 : (h2(i, j, 8) - 0.5) * 0.7; }
+  const R = 1.55, j = Math.floor(y * R), L = 0.8, at = (b: number): number => (b + (h2(b, j, 5) - 0.5) * 0.6) * L;
+  let i = Math.floor(x / L); if (at(i) > x) i--; else if (at(i + 1) <= x) i++;
+  const u = x - at(i), U = at(i + 1) - at(i), v = y - j / R, V = 1 / R, s = h2(i, j, 8), n = mn(u, U - u, v, V - v), torn = 0.022 + 0.09 * mx(0, noise(x * 4, y * 4, 112) - 0.6);
+  // (one in seven is gone: the snow lies in its bed)
+  if (s < 0.14) { S.m = SNOW; return n < 0.05 ? -2 : -0.9 + (mn(u, V - v) > 0.2 ? 0.5 : 0); }
+  if (n < torn) { S.m = h2(i, j, 113) > 0.45 ? SNOW : PAVE; return S.m === SNOW ? -0.7 : -1.5; }
+  const c = (u - U * (0.3 + 0.4 * h2(i, j, 114))) + (v - V / 2) * (h2(i, j, 115) - 0.5) * 2.4 + 0.07 * (noise(x * 7, y * 7, 116) - 0.5), broke = h2(i, j, 117) > 0.62;
+  if (broke && ab(c) < 0.02) return -1.5;
+  return -0.55 + (s - 0.5) * 0.9 + (broke && c > 0 ? -0.45 : 0) + (mn(U - u, v) < torn + 0.035 ? 0.55 : 0) - (noise(x * 9, y * 9, 118) > 0.74 ? 0.5 : 0);
+};
 /** What lies on it at a place: sets the stuff, gives how much lighter or darker. */
 function lie(x: number, y: number): number {
   if (land.lie) return land.lie(x, y);
-  let v = 0.15 + (noise(x * 0.42 + y * 0.12, y * 0.5, 73) > 0.6 ? 0.55 : 0) - (noise(x * 0.5, y * 0.42 - x * 0.1, 74) > 0.7 ? 0.7 : 0);
-  // (long low ripples the wind has cut, a line of light at each)
-  const w = (x * 0.55 + y * 0.9 + noise(x * 0.7, y * 0.7, 75) * 1.6) * 0.8, f = w - Math.floor(w);
-  if (f < 0.045 && noise(x * 0.4, y * 0.4, 76) > 0.45) v += 0.9;
+  // THE SNOW: by how it lies to the moon, in broad steps; a little of its own grain where it is old
+  const g0 = groundAt(x, y), e = 0.06, gx = (groundAt(x + e, y) - groundAt(x - e, y)) / (2 * e), gy = (groundAt(x, y + e) - groundAt(x, y - e)) / (2 * e), sun = (-gx * 0.62 + gy * 1.15 + 1) / Math.hypot(gx, gy, 1) / 1.645;
+  let v = 0.2 + mn(1.3, mx(-1.5, (sun - 0.608) * 3.7)); S.gloss = -0.12;
   let heap = 9;
   for (const b of land.banks) heap = mn(heap, outOf(x, y, b) / (b.r ?? 1.1));
-  // THIN: paving where there is some, grass frozen stiff elsewhere
-  const thin = noise(x * 0.36 + 9, y * 0.36, 77) + 0.3 * noise(x * 1.5, y * 1.5, 78), pav = land.paved(x, y);
-  if (heap > 0.8 && pav > 0 && thin > 1.02 - pav * 0.46) { S.m = PAVE; return paving(x, y) + (thin < 1.07 - pav * 0.46 ? 0.6 : 0); }
-  if (heap > 1 && pav <= 0 && thin > 0.8) {
-    // (tufts, each a few stiff blades fanned out of one foot; the snow is trodden thin round it)
-    const i = Math.floor(x * 1.9), j = Math.floor(y * 1.9), q = h2(i, j, 79);
-    if (q > 0.5) {
-      const a = (x * 1.9 - i - 0.3 - 0.4 * h2(i, j, 99)) / 1.9, b = (y * 1.9 - j - 0.3 - 0.4 * h2(i, j, 100)) / 1.9, u = (a - b) * 32, w = -(a + b) * 16; // (in dots: right, up)
-      for (let n = 0; n < 5; n++) { const l = (n - 2) * 0.62 + (h2(i + n, j, 101) - 0.5) * 0.4, tall = 5 + 5 * h2(i, j + n, 102); if (w > 0 && w < tall && ab(u - l * w * 0.75 - (n - 2)) < 0.75 - w / tall * 0.35) { S.m = FIR; return n < 2 ? -0.2 : w > tall * 0.6 ? 1.6 : 0.6; } }
-      if (Math.hypot(u, w * 2) < 6) return -0.7;
+  // BLOWN CLEAR: paving where there is some, grass frozen stiff elsewhere
+  const pav = land.paved(x, y), thin = bare(x, y), onto = heap > 0.8 ? thin : 0;
+  if (pav > 0 && onto > 1) { S.m = PAVE; const q = paving(x, y); if (S.m === PAVE) S.gloss = -0.9; if (onto > 1.035 || q < -1) return q; S.m = SNOW; return v + 0.55; }
+  if (pav <= 0 && heap > 1 && thin > 0.62) {
+    // (tufts, in families: each a few stiff blades fanned out of one foot; the snow is thin round it)
+    const i = Math.floor(x * 1.7), j = Math.floor(y * 1.7), q = h2(i, j, 79), kin = noise(i * 0.5, j * 0.5, 119);
+    if (kin > 0.56 && q > 0.36) {
+      const big = 0.6 + 0.8 * h2(i, j, 120), a = (x * 1.7 - i - 0.2 - 0.6 * h2(i, j, 99)) / 1.7, b = (y * 1.7 - j - 0.2 - 0.6 * h2(i, j, 100)) / 1.7, u = (a - b) * 32, w = -(a + b) * 16; // (in dots: right, up)
+      for (let n = 0; n < 5; n++) { const l = (n - 2) * 0.62 + (h2(i + n, j, 101) - 0.5) * 0.4 - 0.25, tall = (5 + 5 * h2(i, j + n, 102)) * big; if (w > 0 && w < tall && ab(u - l * w * 0.75 - (n - 2)) < 0.75 - (w / tall) * 0.35) { S.m = FIR; return n < 2 ? -0.2 : w > tall * 0.6 ? 1.4 : 0.6; } }
+      if (Math.hypot(u, w * 2) < 6 * big) return v - 0.7;
     }
   }
+  // THE PATHS: trodden, frozen again; every foot that went there last is still to be seen
   for (const p of land.paths) {
-    const q = onPath(p, x, y), edge = q[0] - p.wide - (noise(x * 2.2, y * 2.2, 80) - 0.5) * 0.5;
-    if (p.ruts && q[0] < 0.6) {
-      // (two wheels, never quite in the same rut twice: a dark line, a light lip on the moon's far side, gone here and there under new snow)
-      const wob = 0.36 + (noise(q[1] * 0.7, q[2] > 0 ? 3 : 8, 103) - 0.5) * 0.12, e = ab(q[2]) - wob, there = noise(q[1] * 0.9, q[2] > 0 ? 5 : 11, 104) > 0.3;
-      if (there && ab(e) < 0.05) { S.m = EARTH; return -1.1; }
-      if (there && e > 0 && e < 0.11) { S.m = SNOW; return 0.8; }
+    const q = onPath(p, x, y), edge = q[0] - p.wide - (noise(x * 2.2, y * 2.2, 80) - 0.5) * 0.4;
+    if (edge < 0 && p.wide > 0.2) {
+      v = -0.9 + (noise(x * 2.6, y * 2.6, 82) > 0.58 ? 0.4 : 0) + mn(0.6, mx(-0.6, (sun - 0.608) * 3));
+      if (p.ruts && noise(x * 1.1, y * 1.1, 81) > 0.6) { S.m = EARTH; v = -0.9 + (noise(x * 5, y * 5, 82) > 0.62 ? 0.5 : 0); }
     }
-    if (edge < 0 && p.wide > 0.2) { S.m = noise(x * 1.7, y * 1.7, 81) > 0.36 ? EARTH : SNOW; v = S.m === EARTH ? -0.2 + (noise(x * 5, y * 5, 82) > 0.62 ? 0.6 : 0) : -0.6; } else if (edge < 0.07 && p.wide > 0.2) v += 0.7;
-    if (p.steps && q[0] < 0.4) {
-      // (footprints: one left, one right, longer than they are wide)
-      const n = Math.floor(q[1] / 0.42), a = q[1] - (n + 0.5) * 0.42, b = q[2] - (n & 1 ? 0.13 : -0.13) - (h2(n, p.steps, 83) - 0.5) * 0.06;
-      if ((a / 0.12) ** 2 + (b / 0.065) ** 2 < 1) return -1.7;
-      if ((a / 0.16) ** 2 + ((b + 0.02) / 0.1) ** 2 < 1) v += 0.7;
+    if (p.ruts && q[0] < 0.7) { const r = ab(ab(q[2]) - rutAt(q[1], q[2])); if (r < 0.052) { S.m = EARTH; v = -1.3; } else if (r < 0.1) { S.m = SNOW; v = ab(q[2]) > rutAt(q[1], q[2]) ? 0.7 : -0.6; } }
+    if (!p.steps && !(p.wide > 0.2 && !p.ruts)) continue;
+    // (left and right by turns; more than one have gone the wide ones, there and back, each at his own side of it)
+    const many = p.wide > 0.2 ? 3 : 1;
+    for (let k = 0; k < many; k++) {
+      if (q[0] > p.wide + 0.4) break;
+      const off = many === 1 ? 0 : (k - 1) * 0.2 + (noise(q[1] * 0.5, k * 9, 121) - 0.5) * 0.2, pace = 0.42 + 0.05 * k, t = q[1] + k * 0.17, n = Math.floor(t / pace), back = k === 1 ? -1 : 1, kk = (p.steps ?? 1) + k * 31;
+      const a = (t - (n + 0.5) * pace) * back, b = q[2] - off - (n & 1 ? 0.115 : -0.115) - (h2(n, kk, 83) - 0.5) * 0.07 - a * (n & 1 ? 0.14 : -0.14);
+      if (h2(n, kk, 122) < 0.12 && many > 1) continue;
+      // (the ball of the foot and the heel, a bridge of snow between; its far lip lit)
+      const ball = ((a - 0.045) / 0.085) ** 2 + (b / 0.062) ** 2, heel = ((a + 0.085) / 0.05) ** 2 + (b / 0.048) ** 2;
+      if (mn(ball, heel) < 1) { S.m = SNOW; return mn(v, 0) - 1.6; }
+      if (((a - 0.0) / 0.17) ** 2 + ((b + 0.03) / 0.1) ** 2 < 1 && S.m === SNOW) v += 0.8;
     }
   }
+  void g0;
   return v;
+}
+
+// --- masonry ---
+const RISE = [0.86, 1.13, 0.94, 1.17, 0.9], BOND = { v: 0, up: 0, n: 0 };
+/** DRESSED STONE as masons lay it, for whatever is built of it out here: courses of five heights by turns, every joint a T, now and then a pair of thin ones or a place mended with small stone;
+ *  the light on each one's upper edge. `ch`: a course's middling height, `long`: a stone's. Gives how much lighter or darker (`v`), how far under its course's head (`up`), which course (`n`). */
+export function masonry(u: number, z: number, ch: number, long: number): typeof BOND {
+  const T = ch * 5, k = Math.floor(z / T); let q = z - k * T, r = 0;
+  while (r < 4 && q >= RISE[r] * ch) q -= RISE[r++] * ch;
+  const h = RISE[r] * ch, n = k * 5 + r, at = (b: number): number => (b + 0.5 * (n & 1) + (h2(b, n, 171) - 0.5) * 0.55) * long;
+  let b = Math.floor(u / long - 0.5 * (n & 1)); if (at(b) > u) b--; else if (at(b + 1) <= u) b++;
+  let u0 = at(b), u1 = at(b + 1), z0 = 0, z1 = h, id = b * 911 + n * 17;
+  const s = h2(id, 3, 172), mend = noise(((u0 + u1) / 2) * 0.35, (z - q) * 0.42, 173) > 0.78;
+  if (mend || s > 0.92) { const m = h * (0.46 + 0.12 * h2(id, 4, 172)); if (q < m) z1 = m; else (z0 = m), (id += 7001); if (mend) { const c = (u0 + u1) / 2 + (h2(id, 5, 172) - 0.5) * 0.12; if (u < c) u1 = c; else (u0 = c), (id += 3001); } }
+  const a = u - u0, e = u1 - u, lo = q - z0, up = z1 - q, t = h2(id, 6, 172), j = 0.02 * (ch / 0.3) + 0.05 * mx(0, noise(u * 5, z * 5, 174) - 0.7) * 2, near = mn(a, e, lo, up, (mn(a, e) + mn(lo, up) - 0.03 - 0.06 * h2(id, 7, 172) ** 2) * 0.7);
+  BOND.n = n; BOND.up = h - q;
+  BOND.v = near < j ? -1.05 : (t < 0.1 ? -0.8 : t < 0.2 ? -0.4 : t > 0.93 ? 0.7 : t > 0.83 ? 0.35 : (t - 0.5) * 0.4) - (mend ? 0.25 : 0) + (up < j + 0.034 ? 0.45 : lo < j + 0.025 ? -0.3 : a < j + 0.03 ? 0.25 : h2(id, 8, 172) > 0.8 && Math.hypot((a - (u1 - u0) * 0.55) * 0.8, (lo - (z1 - z0) * 0.5) * 1.3) < 0.05 + 0.03 * noise(u * 12, z * 12, 175) ? -0.7 : 0);
+  return BOND;
 }
 
 // --- what stands on it ---
@@ -143,26 +200,41 @@ export const lamp = (x: number, y: number, z: number, r: number, k: number, fall
 export type Alive = { smoke: number[][]; lanterns: number[][]; fires: number[][] };
 export let alive: Alive = { smoke: [], lanterns: [], fires: [] };
 const run = (a: number, b: number, k: number): number => mx(a - k, k - b);
+/** THE TEETH of a wall's head: `u` along it, `w` in from its outer face, `up` over the walk; `pitch` from one to the next, `half` a tooth's half width. No two as high; one in seven is broken down; a cap of
+ *  snow on each, round, thinner where the wind takes it (none in a town without snow). Gives how far the stone is and how far the snow. */
+const TEETH = [9, 9];
+function teeth(u: number, w: number, up: number, pitch: number, half: number, seed: number): void {
+  const q = u / pitch + 60, i = Math.floor(q), p = (q - i - 0.5) * pitch, t = h2(i, seed, 140), low = t < 0.14, dry = !!land.lie, tall = low ? 0.12 + 0.1 * h2(i, seed, 141) : dry ? 0.42 : 0.33 + 0.07 * h2(i, seed, 142), chip = low ? 0.16 * noise(p * 9 + i, w * 9, 143) : h2(i, seed, 144) > 0.7 ? mx(0, 0.13 - ab(p - half) - ab(w - 0.02)) * 1.2 : 0;
+  TEETH[0] = mx(ab(p) - half, -w, w - 0.34, up - tall + chip, -0.1 - up);
+  const e = mx(ab(p) / (half + 0.02), ab(w - 0.17) / 0.19), thick = dry ? 0 : 0.105 * (0.5 + 0.8 * h2(i, seed, 145)) * mx(0, 1 - e ** 4) - 0.012;
+  TEETH[1] = dry || low && t < 0.05 ? 9 : mx(ab(p) - half - 0.02, -0.02 - w, w - 0.36, (up - tall + chip - thick) * 0.7, tall - 0.12 - chip - up);
+}
+/** The snow on a walk or a tower's floor: trodden along its middle, blown up against the teeth. */
+const walked = (x: number, y: number, w: number): number => { const [a, b] = wind(x, y); return land.lie ? 0 : 0.05 + 0.07 * drift(b * 0.8 + 1.2 * noise(a * 0.7, b * 0.3, 146)) + 0.13 * mx(0, 1 - ab(w - 0.42) / 0.3) ** 1.5 * (0.4 + noise(a * 1.1, b * 1.1, 147)); };
 /** A wall with a walk behind its teeth; from (x0, y0) to (x1, y1), `foot` to `head`; the teeth on the side `out` ('x+', 'x-', 'y+', 'y-'). */
-export function wall(x0: number, y0: number, x1: number, y1: number, foot: number, head: number, out: 'x+' | 'x-' | 'y+' | 'y-', teeth = true): void {
-  const along = out[0] === 'x' ? 'y' : 'x', s = out[1] === '+' ? 1 : -1, face = out[0] === 'x' ? (s > 0 ? x1 : x0) : s > 0 ? y1 : y0;
-  at(0, 0, 0)((x, y, z) => {
+export function wall(x0: number, y0: number, x1: number, y1: number, foot: number, head: number, out: 'x+' | 'x-' | 'y+' | 'y-', crowned = true): void {
+  const along = out[0] === 'x' ? 'y' : 'x', s = out[1] === '+' ? 1 : -1, face = out[0] === 'x' ? (s > 0 ? x1 : x0) : s > 0 ? y1 : y0, seed = Math.round(face * 3 + s);
+  const parts = (x: number, y: number, z: number): [number, number] => {
     const u = along === 'x' ? x : y, w = (face - (along === 'x' ? y : x)) * s; // (w: in from the outer face)
-    const body = mx(run(x0, x1, x), run(y0, y1, y), z - head), p = ((u / 1.16 + 60) % 1) - 0.5;
-    const in0 = mx(run(x0, x1, x), run(y0, y1, y), w - 0.34), top = mn(mx(in0, z - head - (teeth ? 0.1 : 0.16)), teeth ? mx(in0, ab(p) * 1.16 - 0.36, z - head - 0.42) : 9), lip = mx(along === 'x' ? run(x0, x1, x) : run(y0, y1, y), w - 0.2, -0.07 - w, ab(z - head + 0.16) - 0.06);
-    return mn(mx(body, foot - z), top, lip);
-  }, (x, y, z) => { const u = along === 'x' ? x : y, p = ((u / 1.16 + 60) % 1) - 0.5, w = (face - (along === 'x' ? y : x)) * s; return z > head - 0.03 && (w > 0.35 || !teeth || z > head + (ab(p) < 0.32 ? 0.36 : 0.05)) ? SNOW : STONE; }, 0, 0, {});
-  const q = A.objsNow()[A.objsNow().length - 1]; q.x0 = x0 + O - 0.1; q.y0 = y0 + O - 0.1; q.x1 = x1 + O + 0.1; q.y1 = y1 + O + 0.1; q.z0 = foot; q.z1 = head + 0.5;
+    const plan = mx(run(x0, x1, x), run(y0, y1, y)), ends = along === 'x' ? run(x0, x1, x) : run(y0, y1, y), lip = mx(ends, w - 0.2, -0.07 - w, ab(z - head + 0.16) - 0.06);
+    let stone = mn(mx(plan, z - head, foot - z), lip), snow = land.lie ? 9 : mx(plan + 0.03, (z - head - walked(x, y, crowned ? w : 0.42)) * 0.7, head - 0.2 - z);
+    if (crowned) { stone = mn(stone, mx(plan, w - 0.34, z - head - 0.1, head - 0.2 - z)); if (z > head - 0.15) { teeth(u, w, z - head, 1.16, 0.36, seed); stone = mn(stone, mx(ends, TEETH[0])); snow = mn(snow, mx(ends, TEETH[1])); } } else if (land.lie) stone = mn(stone, mx(plan, w - 0.34, z - head - 0.16, head - 0.2 - z));
+    return [stone, snow];
+  };
+  at(0, 0, 0)((x, y, z) => { const q = parts(x, y, z); return mn(q[0], q[1]); }, (x, y, z) => { const q = parts(x, y, z); return q[1] < q[0] || (land.lie && z > head - 0.03) ? SNOW : STONE; }, 0, 0, {});
+  const q = A.objsNow()[A.objsNow().length - 1]; q.x0 = x0 + O - 0.1; q.y0 = y0 + O - 0.1; q.x1 = x1 + O + 0.1; q.y1 = y1 + O + 0.1; q.z0 = foot; q.z1 = head + 0.56;
 }
 /** A square tower; `lit`: its window burns, on the side the eye sees ('x' the right, 'y' the left). */
 export function tower(X: number, Y: number, r: number, foot: number, head: number, lit: ('x' | 'y')[] = [], roofed = false): void {
-  const put = at(X, Y, 0), win = (a: number, b: number, z: number): number => { let q = 9; for (const [w, u] of [['x', b], ['y', a]] as const) { const o = w === 'x' ? a : b; if (o > r - 0.2) q = mn(q, mx(ab(u) - 0.15, ab(z - head + 1.35) - 0.3 + mx(0, (z - head + 1.25)) * ab(u) * 1.6, r - 0.16 - o)); } return q; };
-  put((a, b, z) => {
-    const q = mx(ab(a), ab(b)) - r, u = ab(a) > ab(b) ? b : a, p = ((u / 0.96 + 60.5) % 1) - 0.5;
-    const body = mx(q, z - head, foot - z, -win(a, b, z));
-    if (roofed) return mn(body, mx(q - 0.16, ab(z - head + 0.02) - 0.07), mx((q + (z - head) * 0.62) * 0.8, head - z, z - head - (r + 0.2) * 1.6));
-    return mn(body, mx(q - 0.1, ab(z - head + 0.12) - 0.12), mx(q - 0.1, -0.26 - q, z - head - 0.1, head - 0.1 - z), mx(q - 0.1, -0.26 - q, ab(p) * 0.96 - 0.3, z - head - 0.42, head - 0.1 - z));
-  }, (a, b, z) => { const q = mx(ab(a), ab(b)) - r, u = ab(a) > ab(b) ? b : a, p = ((u / 0.96 + 60.5) % 1) - 0.5; return roofed ? (z > head + 0.06 ? SNOW : STONE) : z > head - 0.03 && (q < -0.27 || z > head + (ab(p) < 0.32 ? 0.36 : 0.05)) ? SNOW : STONE; }, r + 0.3, head + (roofed ? (r + 0.2) * 1.7 : 0.5), { z0: foot,
+  const put = at(X, Y, 0), seed = Math.round(X * 5 + Y * 3), win = (a: number, b: number, z: number): number => { let q = 9; for (const [w, u] of [['x', b], ['y', a]] as const) { const o = w === 'x' ? a : b; if (o > r - 0.2) q = mn(q, mx(ab(u) - 0.15, ab(z - head + 1.35) - 0.3 + mx(0, (z - head + 1.25)) * ab(u) * 1.6, r - 0.16 - o)); } return q; };
+  const parts = (a: number, b: number, z: number): [number, number] => {
+    const q = mx(ab(a), ab(b)) - r, u = ab(a) > ab(b) ? b : a, body = mx(q, z - head, foot - z, -win(a, b, z));
+    if (roofed) { const e = (q + (z - head) * 0.62) * 0.8, thin = land.lie ? 0 : 0.05 * mx(0, 1 - 1.6 * noise((a - b) * 1.6 + seed, z * 1.4, 148)); return [mn(body, mx(q - 0.16, ab(z - head + 0.02) - 0.07), mx(e, head - z, z - head - (r + 0.2) * 1.6)), mx(e - 0.05 + thin * 2, head + 0.05 - z, z - head - (r + 0.2) * 1.62)]; }
+    let stone = mn(body, mx(q - 0.1, ab(z - head + 0.12) - 0.12), mx(q - 0.1, -0.26 - q, z - head - 0.1, head - 0.1 - z)), snow = land.lie ? 9 : mx(q + 0.2, (z - head - walked(a + X, b + Y, 0.1 - q)) * 0.7, head - 0.2 - z);
+    if (z > head - 0.15) { teeth(u + (ab(a) > ab(b) ? 40 : 0) * 0.96 + (a > 0 ? 9.6 : 0), 0.1 - q, z - head, 0.96, 0.3, seed); stone = mn(stone, TEETH[0]); snow = mn(snow, TEETH[1]); }
+    return [stone, snow];
+  };
+  put((a, b, z) => { const q = parts(a, b, z); return mn(q[0], q[1]); }, (a, b, z) => { const q = parts(a, b, z); return q[1] < q[0] || (land.lie && z > (roofed ? head + 0.06 : head - 0.03) && mx(ab(a), ab(b)) - r < (roofed ? 9 : -0.27)) ? SNOW : STONE; }, r + 0.3, head + (roofed ? (r + 0.2) * 1.75 : 0.56), { z0: foot,
     v: (a, b, z) => { const o = win(a, b, z); if (o > 0.03) return 0; for (const w of lit) { if (w === 'x' ? a > r - 0.2 && a > b : b > r - 0.2 && b > a) { const u = w === 'x' ? b : a; return ab(u) < 0.022 || ab(z - head + 1.32) < 0.022 ? ((S.m = WOOD), -1) : glow(6 + (z < head - 1.4 ? 1 : 0)); } } return -1.8; } });
   // (snow on the sills)
   for (const w of ['x', 'y'] as const) put((a, b, z) => mx(ab(w === 'x' ? b : a) - 0.24, ab((w === 'x' ? a : b) - r - 0.05) - 0.06, ab(z - head + 1.7) - 0.05), SNOW, r + 0.2, head);
@@ -172,9 +244,10 @@ export function tower(X: number, Y: number, r: number, foot: number, head: numbe
 export function house(X: number, Y: number, rx: number, ry: number, high: number, ridge: 'x' | 'y', o: { chimney?: [number, number]; lit?: boolean; open?: boolean } = {}): void {
   const put = at(X, Y), R = mx(rx, ry), half = ridge === 'x' ? ry : rx, peak = high + half * 0.85;
   put((a, b, z) => { const w = ridge === 'x' ? ab(b) : ab(a); return mx(ab(a) - rx, ab(b) - ry, z - high - mx(0, half - w) * 0.85, o.open ? -mx(ab(a) - rx + 0.2, ab(b - ry) - ry * 1.2, z - high + 0.35, -z) : -9); }, (_a, _b, z) => (z < 0.5 ? STONE : WOOD), R + 0.2, peak, { z0: -0.7 });
-  // (its roof stands out over the walls; the snow on it is thick, and slides at one corner)
-  put((a, b, z) => { const w = ridge === 'x' ? b : a, l = ridge === 'x' ? ab(a) - rx : ab(b) - ry, s = z - high - (half - ab(w)) * 0.85; return mx(l - 0.2, ab(w) - half - 0.26, ab(s * 0.76 - 0.1) - 0.09); }, (a, b, z) => { const w = ridge === 'x' ? b : a, s = z - high - (half - ab(w)) * 0.85; return s < 0.06 || (ab(w) > half * 0.7 + 0.5 * h2(Math.floor((ridge === 'x' ? a : b) * 1.3 + 40), 3, 84) * half) ? WOOD : SNOW; }, R + 0.5, peak + 0.5, {
-    v: (a, b) => (S.m === WOOD ? (((ridge === 'x' ? a : b) * 3 + 40) % 1 < 0.12 ? -1 : 0) : 0) });
+  // (its roof of boards stands out over the walls; the snow on it is thick, rolled at the ridge, and has slid off in tongues from the eaves up)
+  const roof = (a: number, b: number, z: number): [number, number, number, number, number] => { const w = ridge === 'x' ? b : a, u = ridge === 'x' ? a : b, l = ab(u) - (ridge === 'x' ? rx : ry), e = ab(w) / half, side = w > 0 ? 3 : 8, slid = ease((e - 0.42 - 0.75 * noise(u * 1.15 + X, side, 149) + 0.1 * noise(u * 5, side, 150)) * 7), s0 = (z - high - (half - ab(w)) * 0.85) * 0.76, thick = land.lie ? 0.15 : (0.15 + 0.05 * noise(u * 0.9, w * 1.4, 151)) * (1 - slid) * ease((0.24 - l) / 0.12) * ease((1.24 - e) / 0.1) - 0.02; return [u, w, l, s0, thick]; };
+  put((a, b, z) => { const [, w, l, s0, thick] = roof(a, b, z), plan = mx(l - 0.2, ab(w) - half - 0.26); return mn(mx(plan, ab(s0) - 0.03), mx(plan + 0.01, s0 - 0.03 - thick, -0.02 - s0) * 0.8); }, (a, b, z) => { const [, , , s0, thick] = roof(a, b, z); return s0 > 0.036 && thick > 0.01 ? SNOW : WOOD; }, R + 0.5, peak + 0.5, {
+    v: (a, b, z) => { if (S.m !== WOOD) return 0; const [u, w] = roof(a, b, z), q = u * 3 + 40, i = Math.floor(q); return q - i < 0.12 ? -1.3 : (h2(i, w > 0 ? 1 : 2, 152) - 0.5) * 1.2; } });
   if (o.lit) put((a, b, z) => mx(ab(a - rx - 0.01) - 0.03, ab(b) - 0.24, ab(z - high * 0.62) - 0.22), GLOW, R + 0.2, high, { v: (_a, b, z) => (ab(b) < 0.025 || ab(z - high * 0.62) < 0.025 ? ((S.m = WOOD), -1) : glow(6)) });
   if (o.lit) lamp(X + rx + 0.5, Y, land.h(X, Y) + high * 0.6, 1.8, 0.6);
   if (o.chimney) { const [cx, cy] = o.chimney; put((a, b, z) => mn(mx(ab(a - cx) - 0.24, ab(b - cy) - 0.24, z - peak - 0.55), mx(ab(a - cx) - 0.3, ab(b - cy) - 0.3, ab(z - peak - 0.5) - 0.06)), (_a, _b, z) => (z > peak + 0.54 ? SNOW : STONE), R + 0.2, peak + 0.7); alive.smoke.push([X + cx, Y + cy, land.h(X, Y) + peak + 0.62]); }
@@ -182,7 +255,8 @@ export function house(X: number, Y: number, rx: number, ry: number, high: number
 /** Icicles along an edge, under it: from (x0, y0) to (x1, y1) at height z. */
 export function icicles(x0: number, y0: number, x1: number, y1: number, z: number, long = 0.4): void {
   const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, mxx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-  at(mxx, my, 0)((a, b, c) => { const u = a * ux + b * uy + L / 2, w = ab(-a * uy + b * ux), i = Math.floor(u / 0.17), h = long * (0.25 + 0.9 * h2(i, Math.round(x0 * 3 + y0), 85)) * (h2(i, 4, 86) > 0.25 ? 1 : 0.2), t = (z - c) / h; return mx(Math.hypot(u - (i + 0.5) * 0.17, w) - 0.055 * mx(0.1, 1 - t), c - z, z - h - c, -u, u - L) * 0.8; }, ICE, ab(x1 - x0) / 2 + 0.1, z + 0.02, { ry: ab(y1 - y0) / 2 + 0.1, z0: z - long * 1.2, clear: true, v: () => 0.6 });
+// (in families, with bare stone between: long ones in the middle of each, never two alike, never at one distance)
+  at(mxx, my, 0)((a, b, c) => { const u = a * ux + b * uy + L / 2, w = ab(-a * uy + b * ux), i = Math.floor(u / 0.17), kin = noise(i * 0.24 + x0, y0 * 3, 153), g = mx(0, kin - 0.42) * 2.2, h = mx(0.02, long * 1.5 * g * (0.25 + 0.9 * h2(i, Math.round(x0 * 3 + y0), 85))), m = (i + 0.5 + 0.55 * (h2(i, 5, 86) - 0.5)) * 0.17, t = (z - c) / h; return mx(Math.hypot(u - m, w) - (0.03 + 0.05 * h) * mx(0.1, 1 - t) * (g > 0 ? 1 : 0.2), c - z, z - h - c, -u, u - L) * 0.8; }, ICE, ab(x1 - x0) / 2 + 0.1, z + 0.02, { ry: ab(y1 - y0) / 2 + 0.1, z0: z - long * 1.6, clear: true, v: (a, b) => ((a - b) * 3 % 0.2 > 0.1 ? 0.9 : 0.3) });
 }
 /** A stair along a wall, up it: its foot at (X, Y), going `way` ('x', 'x-', 'y', 'y-'), `n` steps to `high`. */
 export function stair(X: number, Y: number, way: 'x' | 'x-' | 'y' | 'y-', wide: number, long: number, high: number): void {
@@ -240,8 +314,27 @@ export function fir(X: number, Y: number, k = 1): void {
   const s = Math.round(X * 7 + Y * 3), f: F3 = (a, b, z0) => { const z = z0 / k, t = z - 0.3, i = Math.floor(t / 0.42), u = t - i * 0.42, an = Math.atan2(b, a), r = mx(0, 0.82 - t * 0.3) - u * 0.62 + 0.06 * Math.sin(an * 5 + i * 2 + s); return mn(mx(Math.hypot(a, b) / k - 0.09, z - 0.5), mx(Math.hypot(a, b) / k - r, 0.3 - z, z - 2.75) * 0.6) * k; };
   at(X, Y)(f, (a, b, z) => { const t = z / k - 0.3, u = t - Math.floor(t / 0.42) * 0.42; return z < 0.3 * k ? WOOD : u > 0.13 && noise(a * 2.4 + s, b * 2.4 + z, 93) > 0.34 ? SNOW : FIR; }, 0.95 * k, 2.8 * k, { v: () => (S.m === SNOW ? -0.5 : 0) });
 }
-export function barrel(X: number, Y: number, z?: number): void { at(X, Y, z)((a, b, c) => mx(oct(a, b, 0.27 - (c - 0.36) ** 2 * 0.36), c - 0.74) * 0.9, (_a, _b, c) => (c > 0.7 ? SNOW : ab(ab(c - 0.36) - 0.2) < 0.04 ? IRON : WOOD), 0.32, 0.8); }
-export function crate(X: number, Y: number, r = 0.3, z?: number): void { at(X, Y, z)((a, b, c) => mx(ab(a) - r, ab(b) - r, c - r * 1.7), (_a, _b, c) => (c > r * 1.7 - 0.04 ? SNOW : WOOD), r + 0.05, r * 1.8, { v: (a, b, c) => (S.m === WOOD && (ab(ab(a) - r * 0.8) < 0.04 || ab(ab(b) - r * 0.8) < 0.04 || ab(c - r * 0.85) < 0.04) ? 0.8 : -0.2) }); }
+/** A barrel of thirteen staves, flat each, in four hoops; `bare`: no snow on its head. */
+export function barrel(X: number, Y: number, z?: number, bare = false): void {
+  const s = Math.round(X * 13 + Y * 29), N = 13, P2 = Math.PI * 2, HOOPS = [0.075, 0.235, 0.485, 0.645], wide = (t: number): number => 0.262 - (t - 0.36) ** 2 * 0.4, which = (a: number, b: number): number => ((Math.atan2(b, a) / P2 + 1 + h2(s, 1, 130)) % 1) * N;
+  at(X, Y, z)((a, b, c) => { const q = Math.hypot(a, b), f = which(a, b) % 1, e = mx(q * Math.cos(((f - 0.5) * P2) / N) - wide(c), c - 0.72, -mx(q - 0.215, 0.66 - c), -c); return mn(e, mx(q - wide(c) - 0.016, wide(c) - 0.03 - q, mn(...HOOPS.map((h) => ab(c - h))) - 0.026), bare ? 9 : mx(q - 0.215, ab(c - 0.72 + q * 0.12) - 0.05)) * 0.9; }, (a, b, c) => (!bare && c > 0.66 && Math.hypot(a, b) < 0.222 ? SNOW : Math.hypot(a, b) > wide(c) - 0.006 && mn(...HOOPS.map((h) => ab(c - h))) < 0.028 ? IRON : WOOD), 0.32, 0.8, { v: (a, b, c) => {
+    if (S.m === SNOW) return 0.1; if (S.m === IRON) return 0.6;
+    const w = which(a, b), f = w % 1, i = Math.floor(w); if (c > 0.63 && Math.hypot(a, b) < 0.22) return -1; if (c > 0.7) return 1;
+    return mn(f, 1 - f) < 0.07 ? -1.5 : (h2(i, s, 131) - 0.5) * 1.1 + (noise(c * 2.2, i * 3 + f * 2, 132) > 0.64 ? -0.6 : 0.1) + (c < 0.05 ? -0.8 : 0);
+  } });
+}
+/** A crate of boards between four posts, nailed, no two of its boards alike; `bare`: no snow on its lid. */
+export function crate(X: number, Y: number, r = 0.3, z?: number, bare = false): void {
+  const s = Math.round(X * 23 + Y * 41), H = r * 1.7, n = r > 0.29 ? 4 : 3;
+  at(X, Y, z)((a, b, c) => { const q = mx(ab(a), ab(b)), k = mn(n - 1, mx(0, Math.floor((c / H) * n))), f = c - ((k + 0.5) * H) / n; return mn(mx(q - r + 0.016 + 0.012 * h2(k, b > a ? s : s + 1, 133), ab(f) - H / n / 2 + 0.01), mx(q - r + 0.07, c - H + 0.02), mx(ab(ab(a) - r + 0.035) - 0.035, ab(ab(b) - r + 0.035) - 0.035, c - H), mx(q - r - 0.015, ab(c - H) - 0.025), bare ? 9 : mx(q - r - 0.01 + 0.03 * noise(a * 7 + 3, b * 7, 134), ab(c - H - 0.05) - 0.045)) * 0.88; }, (_a, _b, c) => (!bare && c > H + 0.02 ? SNOW : WOOD), r + 0.06, H + 0.12, { v: (a, b, c) => {
+    if (S.m === SNOW) return 0.1;
+    const u = b > a ? a : b, k = Math.floor((c / H) * n), f = c - ((k + 0.5) * H) / n;
+    if (c > H - 0.02) { const l = Math.floor((b + r) / (r * 0.52)); return ab((((b + r) / (r * 0.52)) % 1) - 0.5) > 0.45 ? -1.4 : 0.3 + (h2(l, s, 135) - 0.5) * 0.9; }
+    if (mx(ab(a), ab(b)) < r - 0.04) return -2.4;
+    if (r - ab(u) < 0.07) return 0.7 + (ab(f) < 0.016 && r - ab(u) < 0.045 && r - ab(u) > 0.02 ? -2 : 0);
+    return (h2(k, b > a ? s : s + 1, 136) - 0.5) * 1.1 - 0.2 + (noise(u * 2, c * 30 + k * 7, 137) > 0.66 ? -0.6 : 0) + (f > H / n / 2 - 0.035 ? 0.5 : 0);
+  } });
+}
 /** The rock under an outer wall, going down in ledges: from (x0, y0) along 'x' or 'y' for `long`, out on the side x+ or y+; `top`: where it begins. */
 export function crags(x0: number, y0: number, way: 'x' | 'y', long: number, top: number): void {
   for (let i = 0; i < long * 1.5; i++) {
@@ -249,6 +342,23 @@ export function crags(x0: number, y0: number, way: 'x' | 'y', long: number, top:
     at(X, Y, 0)((a, b, z) => { const q = way === 'x' ? a : b, o = way === 'x' ? b : a; return mx(ab(q + o * k) - w, o - out - (t - z) * 0.1, -0.3 - o, (z - t + o * 0.35 + q * k) * 0.9); }, (a, b, z) => { const q = way === 'x' ? a : b, o = way === 'x' ? b : a; return z > t - o * 0.35 - q * k - 0.08 ? SNOW : PAVE; }, 0, 0, {});
     const q = A.objsNow()[A.objsNow().length - 1], R = w + out + 0.9; q.x0 = X + O - R; q.x1 = X + O + R; q.y0 = Y + O - R; q.y1 = Y + O + R; q.z0 = -9; q.z1 = t + 0.6;
   }
+}
+/** THE TOP OF A FENCE, the rest of it under the snow: posts that lean each its own way, a rail that dips into a drift and comes out again, one hanging by its nail. */
+export function fence(x0: number, y0: number, x1: number, y1: number): void {
+  const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, n = Math.round(L / 0.95);
+  const P = Array.from({ length: n + 1 }, (_, i) => { const s = Math.round(x0 * 9) + i, u = (i / n) * L + (h2(s, 1, 123) - 0.5) * 0.3; return { u, x: x0 + ux * u, y: y0 + uy * u, h: 0.16 + 0.3 * h2(s, 2, 123) + 0.12 * Math.sin(i * 1.1), a: (h2(s, 3, 123) - 0.5) * 0.3, b: (h2(s, 4, 123) - 0.35) * 0.34, gone: h2(s, 5, 123) < 0.16 }; });
+  P.forEach((p, i) => {
+    if (!p.gone) {
+      const g = groundAt(p.x, p.y), top = g + p.h;
+      at(p.x, p.y, 0)((a, b, z) => { const q = z - g; return mx(ab(a - p.a * q) - 0.06, ab(b - p.b * q) - 0.055, z - top + (a - p.a * q) * 0.9, g - 0.2 - z) * 0.9; }, WOOD, 0.35, top + 0.05, { z0: g - 0.25, v: (a, b, z) => (noise((a + b) * 30, z * 3 + i, 124) > 0.6 ? -0.8 : 0.1) });
+      at(p.x, p.y, 0)((a, b, z) => mx(ab(a - p.a * p.h) - 0.085, ab(b - p.b * p.h) - 0.08, ab(z - top - 0.02 + a * 0.6) - 0.045), SNOW, 0.35, top + 0.15, { z0: g });
+    }
+    const q = P[i + 1]; if (!q) return;
+    const g0 = groundAt(p.x, p.y), g1 = groundAt(q.x, q.y), hang = p.gone || q.gone, A0 = [p.x, p.y, g0 + p.h - 0.1 - (p.gone ? p.h : 0)], B0 = [q.x, q.y, g1 + q.h - 0.12 - (q.gone ? q.h : 0)], cx = (p.x + q.x) / 2, cy = (p.y + q.y) / 2, lo = mn(A0[2], B0[2]) - 0.1, hi = mx(A0[2], B0[2]) + 0.12;
+    const rail = (a: number, b: number, z: number): number => { const u = (a + cx - A0[0]) * ux + (b + cy - A0[1]) * uy, w = (b + cy - A0[1]) * ux - (a + cx - A0[0]) * uy, l = q.u - p.u, k = u / l; return mx(-0.1 - u, u - l - 0.1, ab(w - 0.07) - 0.026, ab(z - A0[2] - (B0[2] - A0[2]) * k + (hang ? 0 : 0.03 * Math.sin(k * 3.1))) - 0.048); };
+    at(cx, cy, 0)((a, b, z) => rail(a, b, z) * 0.9, WOOD, 0.8, hi, { z0: lo, v: (a, b, z) => (noise((a - b) * 2, z * 26 + i, 125) > 0.6 ? -0.7 : 0.2) });
+    at(cx, cy, 0)((a, b, z) => mx(rail(a, b, z - 0.06) * 0.9, 0.42 - noise((a - b) * 3 + i, 1, 126)), SNOW, 0.8, hi + 0.08, { z0: lo });
+  });
 }
 /** Stones fallen from a wall, snowed over. */
 export function rubble(X: number, Y: number, r = 1.2, n = 9): void { for (let i = 0; i < n; i++) { const w = h2(i, Math.round(X * 5), 94) * 6.28, e = r * Math.sqrt(h2(i, Math.round(Y * 5), 95)), q = 0.14 + 0.2 * h2(i, 3, 96), c = Math.cos(w * 3), s = Math.sin(w * 3); at(X + Math.cos(w) * e, Y + Math.sin(w) * e)((a, b, z) => mx(ab(a * c + b * s) - q * 1.3, ab(b * c - a * s) - q, z - q * 1.3 + a * 0.2), (a, _b, z) => (z > q * 1.24 - a * 0.2 ? SNOW : STONE), q * 1.8, q * 1.7); } }
@@ -278,10 +388,10 @@ const SKIN: Skin = {
   stone: (px, py, pz, _u, nx, ny, nz) => {
     if (S.m !== STONE) return;
     if (nz > 0.6) { S.v = 0.1; return; }
-    const u = ab(nx) > ab(ny) ? py : px, ch = 0.3, r = Math.floor(pz / ch), len = 0.62 + 0.34 * h2(r, 3, 11), q = u / len + h2(r, 5, 12), b = Math.floor(q), fu = (q - b) * len, fv = pz - r * ch;
-    S.v = (h2(b, r, 13) - 0.5) * 0.7 + (mn(fu, len - fu, fv, ch - fv) < 0.026 ? -0.9 : ch - fv < 0.056 ? 0.4 : 0);
+    const u = ab(nx) > ab(ny) ? py : px, q = masonry(u, pz, 0.3, 0.78);
+    S.v = q.v * 0.9;
     // (snow that has caught on a course here and there)
-    if (fv > ch - 0.06 && noise(u * 1.6, r * 3.1, 97) > 0.74) (S.m = SNOW), (S.v = 0.3);
+    if (q.up < 0.06 && noise(u * 1.6, q.n * 3.1, 97) > 0.74) (S.m = SNOW), (S.v = 0.3);
   },
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 11 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.0;
@@ -302,7 +412,9 @@ export function layGrounds(L: Land, hall: number[][], stand: () => void, moon: [
   const n = REACH - 12, z = new Array(n * n).fill(0);
   A.begin({ w: n, h: n, tiles: z, cut: z, height: z, stair: z } as unknown as Layout, SKIN, 2);
   A.add({ f: (x, y, c) => (c > 1.4 ? c - 1.2 : (c - groundAt(x - O, y - O)) * 0.72), m: SNOW, v: (x, y) => lie(x - O, y - O), box: [1, 1, -9, REACH - 1, REACH - 1, 1.2] });
-  for (const [x0, y0, z0, x1, y1, z1] of hall) A.add({ f: (x, y, c) => box(x, y, c, (x0 + x1) / 2 + O, (y0 + y1) / 2 + O, (z0 + z1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2), m: STONE, box: [x0 + O, y0 + O, z0, x1 + O, y1 + O, z1] });
+  // (`broken`: its walls' heads are not whole: what the eye sees of it here ends so far under them, that nothing stands where a stone is gone; their shadow is theirs)
+  for (const [x0, y0, z0, x1, y1, z1] of hall) for (const [top, ghost] of L.broken && z1 > 1 ? [[z1 - L.broken, false], [z1, true]] as [number, boolean][] : [[z1, false]] as [number, boolean][])
+    A.add({ f: (x, y, c) => mx(box(x, y, c, (x0 + x1) / 2 + O, (y0 + y1) / 2 + O, (z0 + top) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (top - z0) / 2), ghost ? c - top + 1.1 * mx(0, noise((x + y) * 0.9, (x - y) * 0.9, 107) - 0.45) : -9), m: STONE, ghost, box: [x0 + O, y0 + O, z0, x1 + O, y1 + O, top] });
   stand();
   A.seal();
   return alive;

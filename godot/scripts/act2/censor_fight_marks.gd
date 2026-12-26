@@ -97,7 +97,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			p["x"] = at.x
 			p["y"] = at.y
 			if to.length() < 0.55:
-				if A1.open_to(hero):
+				if A1.finds(hero):
 					if p["src"].h2.caught(p["src"], hero):
 						p["caught"] = 1
 				p["done"] = 1
@@ -160,7 +160,7 @@ static func _flood_step(P, p: Dictionary, t: float) -> bool:
 	var dry := dry_at(P, p, hero.world)
 	if int(p["done"]) == 0 and (d <= R or R >= float(p["a"])):
 		p["done"] = 1
-		if not dry and A1.open_to(hero):
+		if not dry and A1.finds(hero):
 			P._hurt(p, p["dmg"], c)
 			_hit(p, "cens:flood")
 			hero.kick(4.0)
@@ -234,7 +234,7 @@ static func _stroke_step(P, p: Dictionary, t: float) -> bool:
 							for b in BAND:
 								p["day"][q + SEG * b] = true
 					from = i + 1
-		if r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.5 and A1.open_to(hero):
+		if r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.5 and A1.finds(hero):
 			# (one stroke split in two strikes once)
 			if p.has("twin") and p["twin"].get("struck", false):
 				return true

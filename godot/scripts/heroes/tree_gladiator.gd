@@ -11,7 +11,7 @@ const NODES := {
 	"glborn": ["Born for It", "root", [5, 1.15], [], false, "Your favour is full at 25 instead of 30.",
 		["X..X..X", "XX.X.XX", "XXXXXXX", "XoXoXoX", "XXXXXXX"]],
 	"glwall": ["Big Shield", "shield", [3.5, 1.45], ["glside"], false, "Your shield catches 50% of blows from the front instead of 33%.",
-		["XXXXXXX", "X..o..X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
+		["XXXXXXX", "X.ooo.X", "X.ooo.X", ".X.o.X.", "..XXX.."]],
 	"glanswer": ["Answer", "shield", [2.45, 2.15], ["glwall"], false, "After your shield catches a blow, your next Thrust deals 80% more damage.",
 		[".....oX", "....XX.", "X..XX..", ".XXX...", "XX.X..."]],
 	"glspikes": ["Spikes", "shield", [1.3, 2.95], ["glanswer"], false, "An enemy whose blow your shield catches takes 60% damage.",

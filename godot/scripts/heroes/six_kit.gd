@@ -375,6 +375,32 @@ func snd(own_: String, borrowed: String, db: float, also := "", also_db := 0.0) 
 		sounds.pop_front()
 
 
+## A stretch of a sound of his own: from `from`, and (`till`) no further than there, seconds.
+func snd_part(own_: String, db: float, from: float, till := -1.0) -> void:
+	if h.sfx._takes_of(own_).is_empty():
+		return
+	var was: int = h.sfx.asked
+	h.sfx.last_player = null
+	h.sfx.play(own_, db)
+	sounds.append([own_, "", db])
+	var p = h.sfx.last_player
+	if p == null or h.sfx.asked == was:
+		return
+	if from > 0.0:
+		p.seek(from)
+	if till > 0.0:
+		var of = p.stream
+		_after(till - from, func() -> void:
+			if is_instance_valid(p) and p.stream == of:
+				p.stop())
+
+
+## (roll.gd, free_roll.gd) His own roll's sound, where there is one: as_roll, cn_roll, gl_roll, cl_roll, ss_roll.
+func rolls_with() -> String:
+	var own_: String = "%s_roll" % SOUND_OF[h.cls]
+	return own_ if not h.sfx._takes_of(own_).is_empty() else ""
+
+
 ## (MOMENTS THAT MAKE NO SOUND TODAY, each with a name that waits for one: what the kit tells of itself, `t` and, for the ward, `what`)
 const SILENT := {"ncRise": "nc_dead_up", "ncCharge": "nc_dead_sent", "ncGone": "nc_dead_gone", "ncClimb": "nc_dead_climb", "ncStrike": "nc_dead_strike", "ncSwap": "nc_swap",
 	"glStylish": "gl_stylish", "clWard hit": "cl_ward_caught", "clWard broken": "cl_ward_broken", "ssHit": "ss_hit"}
@@ -422,6 +448,18 @@ func rolled() -> void:
 
 # =====================================================================================================================
 # HIS PICTURES
+
+## Picture `i` of his own list `n`, [list, picture]; [] where he has no such list.
+func pic_of(n: String, i: int) -> Array:
+	if not h.art.lists.has(n):
+		return []
+	return [h.art.named(n), clampi(i, 0, int(h.art.lists[n]["n"]) - 1)]
+
+
+## THE ROLL IS FREE, and a talent has made something else of it: what he goes in, `t` seconds into it (free_roll.gd look); [] his roll's own pictures.
+func roll_look(_mv: Dictionary, _t: float) -> Array:
+	return []
+
 
 func own() -> bool:
 	return h.art != null and h.art.get("lists") != null

@@ -246,7 +246,12 @@ func _process(dt: float) -> void:
 
 func _flash(tip: Vector2, u: Vector2, el: String) -> void:
 	_turn = 1 - _turn
-	_put("flash%d_%d" % [_turn, Pieces.angle(u, 15)], 3, tip, el, 24.0, {"k": 0.5})
+	_put("flash%d_%d" % [_turn, _fine(u)], 3, tip, el, 24.0, {"k": 0.5})
+
+
+## Which way `u` goes on the picture, in tenths of a degree, by steps of seven and a half: how the whirl's lines and the flashes are painted.
+static func _fine(u: Vector2) -> int:
+	return posmod(roundi(rad_to_deg(atan2(-u.y, u.x)) / 7.5), 48) * 75
 
 
 var _turn := 0
@@ -265,10 +270,11 @@ func _whirl_shot(p: Dictionary) -> void:
 	var to := at(foe.world) - Vector2(0, HIGH) if foe != null else tip + scr(way) * 130.0 + Vector2(0, 11)
 	var u := (to - tip).normalized()
 	var el := str(p["element"])
-	_flash(tip, scr(way), el)
+	# (the line, and over it the flash, both the one way: they leave the wand as one thing)
 	_put("dash", 3, tip, el, 24.0, {"far": foe == null, "to": to if to.distance_to(tip) > 12.0 else tip + u * 12.0})
+	_flash(tip, u, el)
 	if kit.h.big.t - kit._secs("big_in") > HANGS:
-		_put("spent_%d" % Pieces.angle(scr(way), 15), 5, tip, el, 13.0, {"k": 0.5, "t": -0.11})
+		_put("spent_%d" % Pieces.angle(u, 15), 5, tip, el, 13.0, {"k": 0.5, "t": -0.11})
 
 
 ## Whom a shot of the whirl that goes `way` meets first, or null.
@@ -306,7 +312,7 @@ func _one(c: CanvasItem, b: Dictionary) -> void:
 	var a: Vector2 = b["o"]
 	var d: Vector2 = (b["to"] as Vector2) - a
 	var u := d.normalized()
-	var n := "dash_%d_" % (posmod(roundi(rad_to_deg(atan2(-u.y, u.x)) / 7.5), 48) * 75)
+	var n := "dash_%d_" % _fine(u)
 	var step := 11.4 * long_of(u)
 	var many := maxi(1, roundi(d.length() / step))
 	for k in range(i, many):

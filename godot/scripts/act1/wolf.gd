@@ -328,7 +328,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var d: Vector2 = hero.world - from
 	var along: float = d.dot(m.face)
 	var aside: float = -d.x * m.face.y + d.y * m.face.x
-	if open_to(hero) and along <= float(a1.get("run", CARRIED)) + 0.2 and leap_strikes(along, aside):
+	if along <= float(a1.get("run", CARRIED)) + 0.2 and leap_strikes(along, aside) and finds(hero):
 		blow(m, hero, a["dmg"])
 	if not Stags0.his_wolf(m):
 		sound(m, "swing", 0.5)

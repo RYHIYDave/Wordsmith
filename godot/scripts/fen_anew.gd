@@ -16,6 +16,7 @@ const Fight := preload("res://scripts/act1/colossus_fight.gd")
 const Gate := preload("res://scripts/act1/f10_gate.gd")
 const Draw := preload("res://scripts/act1/colossus_draw.gd")
 const Places := preload("res://scripts/places_anew.gd")
+const Stone := preload("res://scripts/act1/eye_stone.gd")
 ## HIS EYE AT THE GATEWAY, seconds from when the light has come to its place: drawn together to a slit; the lids part; it looks past him, then finds
 ## him; the crimson in it, its pupil closing; the lids again, and down; dark; over.
 const EYE := "res://assets/eye_entrance/eye"
@@ -128,6 +129,7 @@ func small_pics() -> Array:
 
 func _exit_tree() -> void:
 	Draw.C_STONE = Draw.STONE_TODAY
+	Stone.clear()
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
@@ -137,8 +139,17 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	in_shade = Color(0.84, 0.86, 1.06)
 	in_light = Color(1.08, 1.04, 1.08)
 	wind = 1.0
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	at = hero.world + Vector2(3.0, 3.0)
+	if main.map.stone != null:
+		# (his stone is no box: nobody stands where it has gone)
+		var S := Vector2(float(main.map.stone["cx"]), float(main.map.stone["cy"]))
+		Stone.lay(S)
+		var old = main.map.fence
+		main.map.fence = func(x: float, y: float, r: float) -> bool: return (old == null or old.call(x, y, r)) and Stone.stands(Fight.world_to_stone(S, x, y), r)
+		for m in _seas:
+			Stone.tell(m)
+		_ground_mat.set_shader_parameter("mid", Iso.to_screen(S.x, S.y))
 	if ResourceLoader.exists(EYE + ".png"):
 		_J = JSON.parse_string(FileAccess.get_file_as_string(EYE + ".json"))
 		_his = Sprite2D.new()

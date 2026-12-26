@@ -150,7 +150,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		if not crossed(t0, t1, float(THRUST9["hit"])):
 			return
 		var r := rel(m, hero)
-		if thrust_strikes(m.form, r.x, r.y) and open_to(hero):
+		if thrust_strikes(m.form, r.x, r.y) and finds(hero):
 			blow(m, hero, float(a["dmg"]))
 		return
 	if id == "pguard:javelin" or id == "pguard:javelin2":

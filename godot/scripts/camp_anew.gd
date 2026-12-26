@@ -48,7 +48,7 @@ func look_data() -> Dictionary:
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	by_day = false
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 
 
 func _lay_own(floor_layer: Node2D) -> void:

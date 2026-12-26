@@ -67,7 +67,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		return
 	var from := Vector2(act["a"], act["b"])
 	var r := from_figure(from, m.face, act["hand"], hero.world)
-	if strikes(r.x, r.y) and open_to(hero):
+	if strikes(r.x, r.y) and finds(hero):
 		blow(m, hero, float(a["dmg"]))
 	var s: Vector2 = LUNGE["snap_at"]
 	var w := beside(from, m.face, act["hand"], s.x, s.y)

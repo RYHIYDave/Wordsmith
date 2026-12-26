@@ -648,7 +648,7 @@
   {
    "id": 11,
    "kind": "bookwarden",
-   "name": "Guarding Power Bookwarden",
+   "name": "Guarding Power Keeper of the Heads",
    "x": 110.5,
    "y": 155.5,
    "r": 0.5040000000000001,
@@ -705,7 +705,7 @@
   {
    "id": 12,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 110.5,
    "y": 154.5,
    "r": 0.45,
@@ -765,7 +765,7 @@
   {
    "id": 13,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 111.5,
    "y": 155.5,
    "r": 0.45,
@@ -825,7 +825,7 @@
   {
    "id": 14,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 111.5,
    "y": 156.5,
    "r": 0.45,
@@ -885,7 +885,7 @@
   {
    "id": 15,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 110.5,
    "y": 153.5,
    "r": 0.45,
@@ -945,7 +945,7 @@
   {
    "id": 16,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 110.5,
    "y": 157.5,
    "r": 0.45,
@@ -1005,7 +1005,7 @@
   {
    "id": 17,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 111.5,
    "y": 153.5,
    "r": 0.45,
@@ -3310,7 +3310,7 @@
   {
    "id": 55,
    "kind": "bookwarden",
-   "name": "Lasting Frenzied Bookwarden",
+   "name": "Lasting Frenzied Keeper of the Heads",
    "x": 94.5,
    "y": 165.5,
    "r": 0.5040000000000001,
@@ -3367,7 +3367,7 @@
   {
    "id": 56,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 94.5,
    "y": 166.5,
    "r": 0.45,
@@ -3427,7 +3427,7 @@
   {
    "id": 57,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 93.5,
    "y": 166.5,
    "r": 0.45,
@@ -3487,7 +3487,7 @@
   {
    "id": 58,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 94.5,
    "y": 167.5,
    "r": 0.45,
@@ -3547,7 +3547,7 @@
   {
    "id": 59,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 93.5,
    "y": 163.5,
    "r": 0.45,
@@ -6487,7 +6487,7 @@
   {
    "id": 111,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 71.5,
    "y": 122.5,
    "r": 0.45,
@@ -6540,7 +6540,7 @@
   {
    "id": 112,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 71.5,
    "y": 121.5,
    "r": 0.45,
@@ -6593,7 +6593,7 @@
   {
    "id": 113,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 71.5,
    "y": 123.5,
    "r": 0.45,
@@ -6646,7 +6646,7 @@
   {
    "id": 114,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 70.5,
    "y": 121.5,
    "r": 0.45,
@@ -6699,7 +6699,7 @@
   {
    "id": 115,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 72.5,
    "y": 121.5,
    "r": 0.45,
@@ -6752,7 +6752,7 @@
   {
    "id": 116,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 70.5,
    "y": 123.5,
    "r": 0.45,
@@ -6805,7 +6805,7 @@
   {
    "id": 117,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 69.5,
    "y": 122.5,
    "r": 0.45,
@@ -6858,7 +6858,7 @@
   {
    "id": 118,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 70.5,
    "y": 120.5,
    "r": 0.45,
@@ -6911,7 +6911,7 @@
   {
    "id": 119,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 83.5,
    "y": 107.5,
    "r": 0.45,
@@ -6964,7 +6964,7 @@
   {
    "id": 120,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 82.5,
    "y": 107.5,
    "r": 0.45,
@@ -7017,7 +7017,7 @@
   {
    "id": 121,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 84.5,
    "y": 107.5,
    "r": 0.45,
@@ -7070,7 +7070,7 @@
   {
    "id": 122,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 84.5,
    "y": 108.5,
    "r": 0.45,
@@ -7123,7 +7123,7 @@
   {
    "id": 123,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 83.5,
    "y": 105.5,
    "r": 0.45,
@@ -7176,7 +7176,7 @@
   {
    "id": 124,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 85.5,
    "y": 107.5,
    "r": 0.45,
@@ -7787,7 +7787,7 @@
   {
    "id": 134,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 89.5,
    "y": 116.5,
    "r": 0.45,
@@ -7840,7 +7840,7 @@
   {
    "id": 135,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 90.5,
    "y": 116.5,
    "r": 0.45,
@@ -7893,7 +7893,7 @@
   {
    "id": 136,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 89.5,
    "y": 117.5,
    "r": 0.45,
@@ -7946,7 +7946,7 @@
   {
    "id": 137,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 89.5,
    "y": 114.5,
    "r": 0.45,
@@ -7999,7 +7999,7 @@
   {
    "id": 138,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 87.5,
    "y": 116.5,
    "r": 0.45,
@@ -8052,7 +8052,7 @@
   {
    "id": 139,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 91.5,
    "y": 116.5,
    "r": 0.45,
@@ -8105,7 +8105,7 @@
   {
    "id": 140,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 89.5,
    "y": 118.5,
    "r": 0.45,
@@ -8529,7 +8529,7 @@
   {
    "id": 148,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 73.5,
    "y": 86.5,
    "r": 0.45,
@@ -8585,7 +8585,7 @@
   {
    "id": 149,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 73.5,
    "y": 85.5,
    "r": 0.45,
@@ -8641,7 +8641,7 @@
   {
    "id": 150,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 72.5,
    "y": 86.5,
    "r": 0.45,
@@ -8697,7 +8697,7 @@
   {
    "id": 151,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 74.5,
    "y": 86.5,
    "r": 0.45,
@@ -8753,7 +8753,7 @@
   {
    "id": 152,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 72.5,
    "y": 85.5,
    "r": 0.45,
@@ -8809,7 +8809,7 @@
   {
    "id": 153,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 72.5,
    "y": 87.5,
    "r": 0.45,
@@ -8865,7 +8865,7 @@
   {
    "id": 154,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 72.5,
    "y": 84.5,
    "r": 0.45,
@@ -8921,7 +8921,7 @@
   {
    "id": 155,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 74.5,
    "y": 84.5,
    "r": 0.45,
@@ -8977,7 +8977,7 @@
   {
    "id": 156,
    "kind": "bookwarden",
-   "name": "Binding Bookwarden",
+   "name": "Binding Keeper of the Heads",
    "x": 71.5,
    "y": 85.5,
    "r": 0.45,
@@ -9505,7 +9505,7 @@
   {
    "id": 165,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 53.5,
    "y": 95.5,
    "r": 0.45,
@@ -9558,7 +9558,7 @@
   {
    "id": 166,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 53.5,
    "y": 94.5,
    "r": 0.45,
@@ -9611,7 +9611,7 @@
   {
    "id": 167,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 53.5,
    "y": 96.5,
    "r": 0.45,
@@ -9664,7 +9664,7 @@
   {
    "id": 168,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 52.5,
    "y": 94.5,
    "r": 0.45,
@@ -9717,7 +9717,7 @@
   {
    "id": 169,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 52.5,
    "y": 96.5,
    "r": 0.45,
@@ -9770,7 +9770,7 @@
   {
    "id": 170,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 53.5,
    "y": 97.5,
    "r": 0.45,
@@ -9823,7 +9823,7 @@
   {
    "id": 171,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 52.5,
    "y": 93.5,
    "r": 0.45,
@@ -10466,7 +10466,7 @@
   {
    "id": 182,
    "kind": "bookwarden",
-   "name": "Splitting Bookwarden",
+   "name": "Splitting Keeper of the Heads",
    "x": 42.5,
    "y": 89.5,
    "r": 0.45,
@@ -10522,7 +10522,7 @@
   {
    "id": 183,
    "kind": "bookwarden",
-   "name": "Splitting Bookwarden",
+   "name": "Splitting Keeper of the Heads",
    "x": 43.5,
    "y": 89.5,
    "r": 0.45,
@@ -10578,7 +10578,7 @@
   {
    "id": 184,
    "kind": "bookwarden",
-   "name": "Splitting Bookwarden",
+   "name": "Splitting Keeper of the Heads",
    "x": 41.5,
    "y": 88.5,
    "r": 0.45,
@@ -10634,7 +10634,7 @@
   {
    "id": 185,
    "kind": "bookwarden",
-   "name": "Splitting Bookwarden",
+   "name": "Splitting Keeper of the Heads",
    "x": 41.5,
    "y": 90.5,
    "r": 0.45,
@@ -10690,7 +10690,7 @@
   {
    "id": 186,
    "kind": "bookwarden",
-   "name": "Splitting Bookwarden",
+   "name": "Splitting Keeper of the Heads",
    "x": 44.5,
    "y": 89.5,
    "r": 0.45,
@@ -10746,7 +10746,7 @@
   {
    "id": 187,
    "kind": "bookwarden",
-   "name": "Splitting Bookwarden",
+   "name": "Splitting Keeper of the Heads",
    "x": 42.5,
    "y": 91.5,
    "r": 0.45,
@@ -12427,7 +12427,7 @@
   {
    "id": 215,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 26.5,
    "y": 52.5,
    "r": 0.45,
@@ -12480,7 +12480,7 @@
   {
    "id": 216,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 27.5,
    "y": 52.5,
    "r": 0.45,
@@ -12533,7 +12533,7 @@
   {
    "id": 217,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 26.5,
    "y": 53.5,
    "r": 0.45,
@@ -12586,7 +12586,7 @@
   {
    "id": 218,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 25.5,
    "y": 51.5,
    "r": 0.45,
@@ -12639,7 +12639,7 @@
   {
    "id": 219,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 25.5,
    "y": 53.5,
    "r": 0.45,
@@ -12692,7 +12692,7 @@
   {
    "id": 220,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 27.5,
    "y": 53.5,
    "r": 0.45,
@@ -13335,7 +13335,7 @@
   {
    "id": 231,
    "kind": "bookwarden",
-   "name": "Frost Bookwarden",
+   "name": "Frost Keeper of the Heads",
    "x": 102.5,
    "y": 93.5,
    "r": 0.45,
@@ -13391,7 +13391,7 @@
   {
    "id": 232,
    "kind": "bookwarden",
-   "name": "Frost Bookwarden",
+   "name": "Frost Keeper of the Heads",
    "x": 103.5,
    "y": 93.5,
    "r": 0.45,
@@ -13447,7 +13447,7 @@
   {
    "id": 233,
    "kind": "bookwarden",
-   "name": "Frost Bookwarden",
+   "name": "Frost Keeper of the Heads",
    "x": 103.5,
    "y": 94.5,
    "r": 0.45,
@@ -13503,7 +13503,7 @@
   {
    "id": 234,
    "kind": "bookwarden",
-   "name": "Frost Bookwarden",
+   "name": "Frost Keeper of the Heads",
    "x": 100.5,
    "y": 93.5,
    "r": 0.45,
@@ -13559,7 +13559,7 @@
   {
    "id": 235,
    "kind": "bookwarden",
-   "name": "Frost Bookwarden",
+   "name": "Frost Keeper of the Heads",
    "x": 104.5,
    "y": 93.5,
    "r": 0.45,
@@ -13615,7 +13615,7 @@
   {
    "id": 236,
    "kind": "bookwarden",
-   "name": "Frost Bookwarden",
+   "name": "Frost Keeper of the Heads",
    "x": 101.5,
    "y": 95.5,
    "r": 0.45,
@@ -13671,7 +13671,7 @@
   {
    "id": 237,
    "kind": "bookwarden",
-   "name": "Frost Bookwarden",
+   "name": "Frost Keeper of the Heads",
    "x": 100.5,
    "y": 95.5,
    "r": 0.45,
@@ -14791,7 +14791,7 @@
   {
    "id": 256,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 41.5,
    "y": 174.5,
    "r": 0.45,
@@ -14844,7 +14844,7 @@
   {
    "id": 257,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 40.5,
    "y": 174.5,
    "r": 0.45,
@@ -14897,7 +14897,7 @@
   {
    "id": 258,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 40.5,
    "y": 173.5,
    "r": 0.45,
@@ -14950,7 +14950,7 @@
   {
    "id": 259,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 42.5,
    "y": 173.5,
    "r": 0.45,
@@ -15003,7 +15003,7 @@
   {
    "id": 260,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 41.5,
    "y": 172.5,
    "r": 0.45,
@@ -15056,7 +15056,7 @@
   {
    "id": 261,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 39.5,
    "y": 174.5,
    "r": 0.45,
@@ -15109,7 +15109,7 @@
   {
    "id": 262,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 43.5,
    "y": 174.5,
    "r": 0.45,
@@ -15162,7 +15162,7 @@
   {
    "id": 263,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 39.5,
    "y": 173.5,
    "r": 0.45,
@@ -15215,7 +15215,7 @@
   {
    "id": 264,
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "x": 43.5,
    "y": 173.5,
    "r": 0.45,
@@ -15355,7 +15355,7 @@
   },
   "bookwarden": {
    "kind": "bookwarden",
-   "name": "Bookwarden",
+   "name": "Keeper of the Heads",
    "life": 48,
    "dmgMin": 12,
    "dmgMax": 18,
@@ -16208,7 +16208,7 @@
     {
      "id": 266,
      "kind": "bookwarden",
-     "name": "Stilling Bookwarden",
+     "name": "Stilling Keeper of the Heads",
      "x": 82.5,
      "y": 116.5,
      "r": 0.5040000000000001,
@@ -16268,7 +16268,7 @@
     {
      "id": 267,
      "kind": "bookwarden",
-     "name": "Heavy Bookwarden",
+     "name": "Heavy Keeper of the Heads",
      "x": 78.5,
      "y": 88.5,
      "r": 0.5040000000000001,
@@ -16328,7 +16328,7 @@
     {
      "id": 268,
      "kind": "bookwarden",
-     "name": "Swift Stilling Bookwarden",
+     "name": "Swift Stilling Keeper of the Heads",
      "x": 86.5,
      "y": 101.5,
      "r": 0.5040000000000001,
@@ -16389,7 +16389,7 @@
     {
      "id": 269,
      "kind": "bookwarden",
-     "name": "Leeching Volatile Bookwarden",
+     "name": "Leeching Volatile Keeper of the Heads",
      "x": 77.5,
      "y": 106.5,
      "r": 0.5040000000000001,
@@ -16450,7 +16450,7 @@
     {
      "id": 270,
      "kind": "bookwarden",
-     "name": "Hexing Heavy Bookwarden",
+     "name": "Hexing Heavy Keeper of the Heads",
      "x": 90.5,
      "y": 111.5,
      "r": 0.5040000000000001,
@@ -16589,7 +16589,7 @@
    "bookwarden": {
     "id": 272,
     "kind": "bookwarden",
-    "name": "Bookwarden",
+    "name": "Keeper of the Heads",
     "x": 101.5,
     "y": 98.5,
     "r": 0.45,

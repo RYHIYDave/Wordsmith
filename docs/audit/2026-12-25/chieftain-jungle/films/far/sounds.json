@@ -1,0 +1,3386 @@
+[
+{
+"t": 0.03,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.037,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 0.3,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.999,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 0.57,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.996,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 1.83,
+"name": "chief_curls",
+"file": "chief_curls_1.mp3",
+"pitch": 1.0,
+"db": -0.9,
+"who": "his entrance (chief_curls)"
+},
+{
+"t": 2.3,
+"name": "troll_aggro",
+"file": "troll_aggro_4.mp3",
+"pitch": 0.62,
+"db": 4.0,
+"who": "his voice (troll_aggro)"
+},
+{
+"t": 2.47,
+"name": "chief_slam",
+"file": "chief_slam_1.mp3",
+"pitch": 1.0,
+"db": -0.4,
+"who": "his entrance (chief_slam)"
+},
+{
+"t": 4.57,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.998,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 4.8,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.962,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 5.0,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.031,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 5.0,
+"name": "chief_turf",
+"file": "chief_turf_1.mp3",
+"pitch": 0.97,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 5.0,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 1.001,
+"db": -4.0,
+"who": "the hero, his blows and what they do (crit)"
+},
+{
+"t": 5.0,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.98,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 5.03,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.971,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 5.3,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.99,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 5.57,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.012,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 5.83,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.013,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 5.9,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.022,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 6.13,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.004,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 6.47,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.028,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 6.57,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.976,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 6.57,
+"name": "chief_turf",
+"file": "chief_turf_2.mp3",
+"pitch": 1.023,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 6.57,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.038,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 6.63,
+"name": "chief_uproots",
+"file": "chief_uproots_1.mp3",
+"pitch": 1.013,
+"db": 0.0,
+"who": "the uprooting: the roots give"
+},
+{
+"t": 6.73,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.965,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 6.77,
+"name": "chief_plants",
+"file": "chief_plants_1.mp3",
+"pitch": 0.995,
+"db": 0.0,
+"who": "the uprooting: his own tree driven in"
+},
+{
+"t": 7.07,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.976,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 7.07,
+"name": "chief_gives",
+"file": "chief_gives_1.mp3",
+"pitch": 0.983,
+"db": 0.0,
+"who": "the uprooting: the ground gives round the roots"
+},
+{
+"t": 7.17,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.008,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 7.17,
+"name": "chief_turf",
+"file": "chief_turf_3.mp3",
+"pitch": 0.992,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 7.17,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.004,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 7.33,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.016,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 7.67,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.007,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 7.77,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.976,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 7.77,
+"name": "chief_turf",
+"file": "chief_turf_2.mp3",
+"pitch": 1.013,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 7.77,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.0,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 7.87,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.019,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 7.93,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.039,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 8.13,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.998,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 8.27,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.039,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 8.37,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.015,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 8.37,
+"name": "chief_bare",
+"file": "chief_bare_1.mp3",
+"pitch": 0.99,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 8.37,
+"name": "troll_hurt",
+"file": "troll_hurt_1.mp3",
+"pitch": 0.975,
+"db": -7.4,
+"who": "his voice (troll_hurt)"
+},
+{
+"t": 8.37,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.965,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 8.5,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.998,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 8.53,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.024,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 8.63,
+"name": "chief_throws",
+"file": "chief_throws_1.mp3",
+"pitch": 1.027,
+"db": 0.0,
+"who": "the uprooting: he throws"
+},
+{
+"t": 8.77,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.961,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 8.87,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.012,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 8.87,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.039,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 9.07,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.985,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 9.1,
+"name": "chief_tree_lands",
+"file": "chief_tree_lands_1.mp3",
+"pitch": 1.026,
+"db": 0.0,
+"who": "the uprooting: the tree comes down"
+},
+{
+"t": 9.1,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 0.99,
+"db": -6.0,
+"who": "the hero's voice, struck or speaking (hurt)"
+},
+{
+"t": 9.1,
+"name": "ranger_grunt",
+"file": "ranger_hurt_c_2.mp3",
+"pitch": 1.0,
+"db": -0.9,
+"who": "he, else (ranger_grunt)"
+},
+{
+"t": 9.33,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.977,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 9.53,
+"name": "chief_tree_rolls",
+"file": "chief_tree_rolls_1.mp3",
+"pitch": 0.967,
+"db": 0.0,
+"who": "the uprooting: the tree rolls on"
+},
+{
+"t": 9.57,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.032,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 9.8,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.976,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 10.13,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.008,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 10.37,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.023,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 10.7,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.02,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 10.93,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.999,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 10.97,
+"name": "chief_curls",
+"file": "chief_curls_1.mp3",
+"pitch": 0.999,
+"db": 0.0,
+"who": "the hill: he draws himself in"
+},
+{
+"t": 11.0,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.963,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 11.27,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.04,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 11.53,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.992,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 11.7,
+"name": "chief_rolls",
+"file": "chief_rolls_1.mp3",
+"pitch": 0.997,
+"db": 0.0,
+"who": "the hill: he rolls"
+},
+{
+"t": 11.73,
+"name": "chief_furrow",
+"file": "chief_furrow_1.mp3",
+"pitch": 0.992,
+"db": 0.0,
+"who": "the ground torn open under him"
+},
+{
+"t": 11.8,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.978,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 12.07,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.031,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 12.3,
+"name": "hurt",
+"file": "hurt_1.mp3",
+"pitch": 1.039,
+"db": -6.0,
+"who": "the hero's voice, struck or speaking (hurt)"
+},
+{
+"t": 12.3,
+"name": "ranger_grunt",
+"file": "ranger_hurt_c_1.mp3",
+"pitch": 1.0,
+"db": -0.9,
+"who": "he, else (ranger_grunt)"
+},
+{
+"t": 12.33,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.981,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 12.6,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.98,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 12.83,
+"name": "chief_wood_breaks",
+"file": "chief_wood_breaks_3.mp3",
+"pitch": 0.978,
+"db": 0.0,
+"who": "his palisade or a hide goes down"
+},
+{
+"t": 12.83,
+"name": "chief_crash",
+"file": "chief_crash_1.mp3",
+"pitch": 0.985,
+"db": 0.0,
+"who": "he strikes what does not give"
+},
+{
+"t": 12.87,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.002,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 13.13,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.979,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 13.33,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.999,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 13.33,
+"name": "chief_bare",
+"file": "chief_bare_2.mp3",
+"pitch": 1.026,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 13.33,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.962,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 13.5,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.033,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 13.7,
+"name": "chief_wood_breaks",
+"file": "chief_wood_breaks_1.mp3",
+"pitch": 1.02,
+"db": 0.0,
+"who": "his palisade or a hide goes down"
+},
+{
+"t": 13.73,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.982,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 13.93,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.963,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 13.93,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 0.983,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 14.1,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.026,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 14.33,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.003,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 14.53,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.983,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 14.53,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.028,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 14.7,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.995,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 14.93,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.965,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 15.13,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.036,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 15.13,
+"name": "chief_bare",
+"file": "chief_bare_3.mp3",
+"pitch": 1.012,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 15.13,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.034,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 15.3,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.967,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 15.53,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.03,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 15.67,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.032,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 15.73,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.991,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 15.73,
+"name": "chief_turf",
+"file": "chief_turf_1.mp3",
+"pitch": 0.989,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 15.73,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 0.991,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 15.97,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.027,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 16.23,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.969,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 16.5,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.013,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 16.6,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.039,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 16.83,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.038,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 17.17,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.989,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 17.4,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.966,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 17.73,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.969,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 17.97,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.988,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 18.3,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.033,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 18.53,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.031,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 19.13,
+"name": "chief_uproots",
+"file": "chief_uproots_1.mp3",
+"pitch": 0.984,
+"db": 0.0,
+"who": "the uprooting: the roots give"
+},
+{
+"t": 19.3,
+"name": "chief_plants",
+"file": "chief_plants_1.mp3",
+"pitch": 0.992,
+"db": 0.0,
+"who": "the uprooting: his own tree driven in"
+},
+{
+"t": 19.6,
+"name": "chief_gives",
+"file": "chief_gives_1.mp3",
+"pitch": 0.976,
+"db": 0.0,
+"who": "the uprooting: the ground gives round the roots"
+},
+{
+"t": 20.3,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.974,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 20.43,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.03,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 20.57,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.991,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 20.67,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.03,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 20.83,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.976,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 21.03,
+"name": "chief_throws",
+"file": "chief_throws_1.mp3",
+"pitch": 0.984,
+"db": 0.0,
+"who": "the uprooting: he throws"
+},
+{
+"t": 21.1,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.013,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 21.37,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.971,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 21.47,
+"name": "chief_tree_lands",
+"file": "chief_tree_lands_1.mp3",
+"pitch": 0.978,
+"db": 0.0,
+"who": "the uprooting: the tree comes down"
+},
+{
+"t": 21.63,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.016,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 21.9,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.992,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 21.9,
+"name": "chief_tree_rolls",
+"file": "chief_tree_rolls_1.mp3",
+"pitch": 1.022,
+"db": 0.0,
+"who": "the uprooting: the tree rolls on"
+},
+{
+"t": 21.97,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.035,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 22.2,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.035,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 22.53,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.02,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 22.77,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.022,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 23.1,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.015,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 23.33,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.967,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 23.67,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.01,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 23.9,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.965,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 23.9,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.023,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 24.17,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.999,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 24.43,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.972,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 24.7,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.026,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 24.97,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.97,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 25.07,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.002,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 25.3,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.017,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 25.63,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.026,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 25.63,
+"name": "chief_turf",
+"file": "chief_turf_2.mp3",
+"pitch": 1.024,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 25.63,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.961,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 25.63,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.04,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 25.9,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.016,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 26.0,
+"name": "chief_wood_breaks",
+"file": "chief_wood_breaks_3.mp3",
+"pitch": 1.003,
+"db": 0.0,
+"who": "his palisade or a hide goes down"
+},
+{
+"t": 26.13,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.016,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 26.13,
+"name": "chief_turf",
+"file": "chief_turf_3.mp3",
+"pitch": 1.022,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 26.13,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.021,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 26.27,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.009,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 26.4,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.034,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 26.5,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.965,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 26.67,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.993,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 26.7,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.964,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 26.7,
+"name": "chief_turf",
+"file": "chief_turf_1.mp3",
+"pitch": 1.04,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 26.7,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.997,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 26.97,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.984,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 27.23,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.009,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 27.27,
+"name": "chief_slam",
+"file": "chief_slam_1.mp3",
+"pitch": 0.999,
+"db": 0.0,
+"who": "his somersault: he comes down"
+},
+{
+"t": 27.4,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.998,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 27.63,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.026,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 27.8,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.995,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 27.8,
+"name": "chief_bare",
+"file": "chief_bare_2.mp3",
+"pitch": 1.017,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 27.8,
+"name": "troll_hurt",
+"file": "troll_hurt_2.mp3",
+"pitch": 1.029,
+"db": -7.4,
+"who": "his voice (troll_hurt)"
+},
+{
+"t": 27.8,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.023,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 28.0,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.972,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 28.23,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.964,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 28.4,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.022,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 28.4,
+"name": "chief_turf",
+"file": "chief_turf_3.mp3",
+"pitch": 0.977,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 28.4,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.992,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 28.4,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.978,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 28.7,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.968,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 28.97,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.033,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 29.23,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.977,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 29.5,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.007,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 29.77,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.98,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 29.87,
+"name": "chief_swipe",
+"file": "chief_swipe_1.mp3",
+"pitch": 1.011,
+"db": 0.0,
+"who": "his swipe: the tree goes round"
+},
+{
+"t": 30.03,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.97,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 30.3,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.96,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 30.57,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.007,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 30.83,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.961,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 31.1,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.993,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 31.37,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.994,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 31.63,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.967,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 31.9,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.971,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 32.17,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.011,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 32.43,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.0,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 32.67,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.017,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 33.0,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.007,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 33.23,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.026,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 33.3,
+"name": "chief_uproots",
+"file": "chief_uproots_1.mp3",
+"pitch": 0.965,
+"db": 0.0,
+"who": "the uprooting: the roots give"
+},
+{
+"t": 33.47,
+"name": "chief_plants",
+"file": "chief_plants_1.mp3",
+"pitch": 0.985,
+"db": 0.0,
+"who": "the uprooting: his own tree driven in"
+},
+{
+"t": 33.57,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.017,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 33.77,
+"name": "chief_gives",
+"file": "chief_gives_1.mp3",
+"pitch": 1.02,
+"db": 0.0,
+"who": "the uprooting: the ground gives round the roots"
+},
+{
+"t": 33.8,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.98,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 34.13,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.984,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 34.37,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.971,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 34.7,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 34.93,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.962,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 35.07,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.996,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 35.2,
+"name": "chief_throws",
+"file": "chief_throws_1.mp3",
+"pitch": 0.97,
+"db": 0.0,
+"who": "the uprooting: he throws"
+},
+{
+"t": 35.33,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.035,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 35.6,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.986,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 35.63,
+"name": "chief_tree_lands",
+"file": "chief_tree_lands_1.mp3",
+"pitch": 0.988,
+"db": 0.0,
+"who": "the uprooting: the tree comes down"
+},
+{
+"t": 35.63,
+"name": "swing",
+"file": "swing_1.mp3",
+"pitch": 1.001,
+"db": -9.1,
+"who": "he, else (swing)"
+},
+{
+"t": 35.87,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.017,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 36.07,
+"name": "chief_tree_rolls",
+"file": "chief_tree_rolls_1.mp3",
+"pitch": 0.98,
+"db": 0.0,
+"who": "the uprooting: the tree rolls on"
+},
+{
+"t": 36.13,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.009,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 36.17,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.989,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 36.4,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.005,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 36.7,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 36.7,
+"name": "chief_turf",
+"file": "chief_turf_1.mp3",
+"pitch": 1.03,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 36.7,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 0.972,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 36.77,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.972,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 37.0,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.998,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 37.23,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 37.23,
+"name": "chief_turf",
+"file": "chief_turf_2.mp3",
+"pitch": 1.014,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 37.23,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 1.019,
+"db": -4.0,
+"who": "the hero, his blows and what they do (crit)"
+},
+{
+"t": 37.23,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.006,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 37.37,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.994,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 37.53,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.992,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 37.57,
+"name": "chief_curls",
+"file": "chief_curls_1.mp3",
+"pitch": 0.973,
+"db": 0.0,
+"who": "the hill: he draws himself in"
+},
+{
+"t": 37.6,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.978,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 37.8,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.962,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 38.07,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.018,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 38.3,
+"name": "chief_rolls",
+"file": "chief_rolls_1.mp3",
+"pitch": 0.999,
+"db": 0.0,
+"who": "the hill: he rolls"
+},
+{
+"t": 38.33,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.022,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 38.33,
+"name": "chief_furrow",
+"file": "chief_furrow_1.mp3",
+"pitch": 0.987,
+"db": 0.0,
+"who": "the ground torn open under him"
+},
+{
+"t": 38.6,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.015,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 38.87,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.019,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 39.13,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.97,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 39.4,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.981,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 39.43,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.966,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 39.67,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.965,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 40.0,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.012,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 40.03,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.016,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 40.03,
+"name": "chief_turf",
+"file": "chief_turf_3.mp3",
+"pitch": 1.014,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 40.03,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.002,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 40.23,
+"name": "chief_wood_breaks",
+"file": "chief_wood_breaks_2.mp3",
+"pitch": 0.975,
+"db": 0.0,
+"who": "his palisade or a hide goes down"
+},
+{
+"t": 40.27,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.969,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 40.57,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.987,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 40.57,
+"name": "chief_turf",
+"file": "chief_turf_1.mp3",
+"pitch": 1.033,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 40.57,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.017,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 40.63,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.962,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 40.87,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.998,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 41.1,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.02,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 41.1,
+"name": "chief_turf",
+"file": "chief_turf_3.mp3",
+"pitch": 0.972,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 41.1,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 0.981,
+"db": -4.0,
+"who": "the hero, his blows and what they do (crit)"
+},
+{
+"t": 41.1,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.003,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 41.23,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.966,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 41.33,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.013,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 41.47,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.967,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 41.6,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.024,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 41.67,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.992,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 41.67,
+"name": "chief_turf",
+"file": "chief_turf_2.mp3",
+"pitch": 0.98,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 41.67,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.026,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 41.9,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.974,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 42.17,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.979,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 42.43,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.008,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 42.7,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.972,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 42.97,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.969,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 43.23,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.039,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 43.5,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.032,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 43.77,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.003,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 44.03,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.01,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 44.3,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.002,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 44.57,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.966,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 44.83,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.964,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 45.1,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.011,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 45.37,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.988,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 45.63,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.977,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 45.9,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.036,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 46.17,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.026,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 46.2,
+"name": "chief_slam",
+"file": "chief_slam_1.mp3",
+"pitch": 0.963,
+"db": 0.0,
+"who": "his somersault: he comes down"
+},
+{
+"t": 46.2,
+"name": "hurt",
+"file": "hurt_2.mp3",
+"pitch": 0.979,
+"db": -6.0,
+"who": "the hero's voice, struck or speaking (hurt)"
+},
+{
+"t": 46.2,
+"name": "ranger_grunt",
+"file": "ranger_hurt_a_2.mp3",
+"pitch": 1.0,
+"db": -0.9,
+"who": "he, else (ranger_grunt)"
+},
+{
+"t": 46.5,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.031,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 46.77,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.978,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 47.03,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.984,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 47.07,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.008,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 47.3,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.992,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 47.3,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.035,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 47.37,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.033,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 47.37,
+"name": "chief_turf",
+"file": "chief_turf_3.mp3",
+"pitch": 1.04,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 47.37,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.023,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 47.6,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.973,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 47.87,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.986,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 48.13,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.022,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 48.4,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.035,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 48.43,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.028,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 48.67,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.028,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 48.83,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.971,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 49.0,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.996,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 49.23,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.007,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 49.57,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.992,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 49.7,
+"name": "chief_bites",
+"file": "chief_bites_1.mp3",
+"pitch": 1.026,
+"db": 0.0,
+"who": "the meal: a bite"
+},
+{
+"t": 49.8,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.983,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 50.13,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.016,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 50.37,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.972,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 50.7,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.014,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 50.9,
+"name": "chief_bites",
+"file": "chief_bites_2.mp3",
+"pitch": 0.967,
+"db": 0.0,
+"who": "the meal: a bite"
+},
+{
+"t": 50.93,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.024,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 51.27,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.033,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 51.5,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.992,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 51.83,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.001,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 52.07,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.004,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 52.1,
+"name": "chief_bites",
+"file": "chief_bites_3.mp3",
+"pitch": 0.97,
+"db": 0.0,
+"who": "the meal: a bite"
+},
+{
+"t": 52.4,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.036,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 52.63,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.006,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 52.97,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.985,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 53.2,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.027,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 53.47,
+"name": "chief_roars",
+"file": "chief_roars_1.mp3",
+"pitch": 0.966,
+"db": 0.0,
+"who": "the fury: his roar"
+},
+{
+"t": 53.5,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.97,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 53.77,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.015,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 54.03,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.01,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 54.07,
+"name": "chief_furrow",
+"file": "chief_furrow_1.mp3",
+"pitch": 1.004,
+"db": 0.0,
+"who": "the ground torn open under him"
+},
+{
+"t": 54.3,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.019,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 54.57,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.976,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 54.83,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.027,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 55.1,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 1.023,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 55.13,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.991,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 55.27,
+"name": "chief_crash",
+"file": "chief_crash_1.mp3",
+"pitch": 0.978,
+"db": 0.0,
+"who": "he strikes what does not give"
+},
+{
+"t": 55.3,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.01,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 55.43,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.005,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 55.6,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.022,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 55.77,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.002,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 55.83,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.028,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 55.83,
+"name": "chief_bare",
+"file": "chief_bare_1.mp3",
+"pitch": 1.039,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 55.83,
+"name": "troll_hurt",
+"file": "troll_hurt_4.mp3",
+"pitch": 0.972,
+"db": -7.4,
+"who": "his voice (troll_hurt)"
+},
+{
+"t": 55.83,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.027,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 56.03,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.022,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 56.37,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.998,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 56.37,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.037,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 56.37,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 1.036,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 56.63,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.032,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 56.97,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.991,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 56.97,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.011,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 56.97,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.994,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 57.23,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.001,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 57.57,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.039,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 57.57,
+"name": "chief_bare",
+"file": "chief_bare_2.mp3",
+"pitch": 0.972,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 57.57,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 1.026,
+"db": -4.0,
+"who": "the hero, his blows and what they do (crit)"
+},
+{
+"t": 57.57,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 0.996,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 57.57,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 57.83,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.018,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 58.17,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.977,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 58.17,
+"name": "chief_turf",
+"file": "chief_turf_2.mp3",
+"pitch": 1.029,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 58.17,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.017,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 58.17,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.962,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 58.43,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.972,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 58.7,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.989,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 58.7,
+"name": "chief_turf",
+"file": "chief_turf_1.mp3",
+"pitch": 1.004,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 58.7,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.024,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 58.8,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.965,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 59.03,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.972,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 59.1,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.98,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 59.2,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.032,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 59.2,
+"name": "chief_turf",
+"file": "chief_turf_3.mp3",
+"pitch": 0.998,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 59.2,
+"name": "crit",
+"file": "crit_1.mp3",
+"pitch": 0.98,
+"db": -4.0,
+"who": "the hero, his blows and what they do (crit)"
+},
+{
+"t": 59.2,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 0.975,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 59.27,
+"name": "chief_curls",
+"file": "chief_curls_1.mp3",
+"pitch": 0.978,
+"db": 0.0,
+"who": "the hill: he draws himself in"
+},
+{
+"t": 59.4,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.981,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 59.67,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.028,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 59.93,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.962,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 60.0,
+"name": "chief_rolls",
+"file": "chief_rolls_1.mp3",
+"pitch": 0.976,
+"db": 0.0,
+"who": "the hill: he rolls"
+},
+{
+"t": 60.03,
+"name": "chief_furrow",
+"file": "chief_furrow_1.mp3",
+"pitch": 0.986,
+"db": 0.0,
+"who": "the ground torn open under him"
+},
+{
+"t": 60.2,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.988,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 60.47,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.006,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 60.73,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.028,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 60.8,
+"name": "chief_crash",
+"file": "chief_crash_1.mp3",
+"pitch": 1.008,
+"db": 0.0,
+"who": "he strikes what does not give"
+},
+{
+"t": 60.83,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 61.1,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.004,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 61.2,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.984,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 61.2,
+"name": "chief_bare",
+"file": "chief_bare_3.mp3",
+"pitch": 0.962,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 61.2,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.027,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 61.47,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.982,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 61.7,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 0.972,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 61.8,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 1.025,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 61.8,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.991,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 62.07,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.961,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 62.3,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.035,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 62.4,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.019,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 62.4,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.972,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 62.67,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 1.038,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 62.9,
+"name": "shot",
+"file": "shot_1.mp3",
+"pitch": 1.032,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 63.0,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.969,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 63.0,
+"name": "chief_bare",
+"file": "chief_bare_2.mp3",
+"pitch": 0.995,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 63.0,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.032,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 63.27,
+"name": "bowDraw",
+"file": "bowDraw_2.mp3",
+"pitch": 0.985,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 63.5,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 0.982,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 63.6,
+"name": "arrowHit",
+"file": "arrowHit_2.mp3",
+"pitch": 0.982,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 63.6,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 0.965,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 63.63,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 1.012,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 63.9,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 1.013,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 64.17,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.967,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 64.43,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 0.967,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 64.7,
+"name": "step_earth",
+"file": "step_earth_4.mp3",
+"pitch": 0.989,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 64.97,
+"name": "step_earth",
+"file": "step_earth_3.mp3",
+"pitch": 1.007,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 65.23,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.963,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 65.5,
+"name": "step_earth",
+"file": "step_earth_2.mp3",
+"pitch": 0.993,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 65.63,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.984,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 65.63,
+"name": "chief_rush",
+"file": "chief_rush_1.mp3",
+"pitch": 1.019,
+"db": 0.0,
+"who": "his rush: he sets off"
+},
+{
+"t": 65.77,
+"name": "step_earth",
+"file": "step_earth_1.mp3",
+"pitch": 0.989,
+"db": -9.0,
+"who": "the hero's steps"
+},
+{
+"t": 65.83,
+"name": "chief_slam",
+"file": "chief_slam_1.mp3",
+"pitch": 1.003,
+"db": 0.0,
+"who": "his somersault: he comes down"
+},
+{
+"t": 65.93,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.01,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 66.13,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 0.968,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 66.13,
+"name": "chief_bare",
+"file": "chief_bare_1.mp3",
+"pitch": 1.004,
+"db": 0.0,
+"who": "a blow that lands whole on his bare hide"
+},
+{
+"t": 66.13,
+"name": "troll_hurt",
+"file": "troll_hurt_1.mp3",
+"pitch": 0.978,
+"db": -7.4,
+"who": "his voice (troll_hurt)"
+},
+{
+"t": 66.13,
+"name": "crit",
+"file": "crit_2.mp3",
+"pitch": 0.967,
+"db": -4.0,
+"who": "the hero, his blows and what they do (crit)"
+},
+{
+"t": 66.13,
+"name": "power",
+"file": "power_2.mp3",
+"pitch": 1.005,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 66.3,
+"name": "bowDraw",
+"file": "bowDraw_1.mp3",
+"pitch": 0.988,
+"db": -6.0,
+"who": "the hero, his blows and what they do (bowDraw)"
+},
+{
+"t": 66.53,
+"name": "shot",
+"file": "shot_2.mp3",
+"pitch": 1.002,
+"db": -1.9,
+"who": "the hero, his blows and what they do (shot)"
+},
+{
+"t": 66.73,
+"name": "arrowHit",
+"file": "arrowHit_1.mp3",
+"pitch": 1.03,
+"db": -6.0,
+"who": "the hero, his blows and what they do (arrowHit)"
+},
+{
+"t": 66.73,
+"name": "chief_turf",
+"file": "chief_turf_2.mp3",
+"pitch": 0.977,
+"db": 0.0,
+"who": "a blow lost in his turf"
+},
+{
+"t": 66.73,
+"name": "power",
+"file": "power_1.mp3",
+"pitch": 1.026,
+"db": -4.4,
+"who": "the hero, his blows and what they do (power)"
+},
+{
+"t": 66.9,
+"name": "chief_end_first",
+"file": "chief_end_first_1.mp3",
+"pitch": 1.032,
+"db": 0.0,
+"who": "his end: the first step back"
+},
+{
+"t": 67.4,
+"name": "chief_end_second",
+"file": "chief_end_second_1.mp3",
+"pitch": 1.007,
+"db": 0.0,
+"who": "his end: the second"
+},
+{
+"t": 67.63,
+"name": "chief_end_pine",
+"file": "chief_end_pine_1.mp3",
+"pitch": 1.006,
+"db": 0.0,
+"who": "his end: what he holds himself by groans, gives and falls"
+},
+{
+"t": 69.03,
+"name": "chief_end_sits",
+"file": "chief_end_sits_1.mp3",
+"pitch": 1.03,
+"db": 0.0,
+"who": "his end: he sits"
+},
+{
+"t": 69.87,
+"name": "chief_end_breath",
+"file": "chief_end_breath_1.mp3",
+"pitch": 0.996,
+"db": 0.0,
+"who": "his end: his last breath"
+},
+{
+"t": 70.87,
+"name": "chief_end_settles",
+"file": "chief_end_settles_1.mp3",
+"pitch": 1.022,
+"db": 0.0,
+"who": "his end: his turf settles"
+},
+{
+"t": 75.47,
+"name": "ranger_183",
+"file": "ranger_183.ogg",
+"pitch": 1.0,
+"db": 0.0,
+"who": "the place (ranger_183)"
+}
+]

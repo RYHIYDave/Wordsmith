@@ -569,6 +569,7 @@ func _acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 					if q.distance_to(m.world) > m.r + 0.3:
 						s = q
 						break
+			s = preload("res://scripts/free_place.gd").set_down(m.mgr, s, BURST["room"])
 			var w := Kit.beside(Vector2.ZERO, m.face, hand, BURST["way"][0], BURST["way"][1])
 			var depth: int = m.mgr.map.depth
 			var o = new_monster(m.mgr, m.get_script(), BEAST_DEF, s, w.normalized(), m.pack_id,
@@ -789,7 +790,7 @@ func _pull(m, body, rad: float, maw: Vector2, dt: float) -> bool:
 ## bones gather): if there is room for it there. It faces the hero; until it has formed it is only a picture (not to be hit, doing
 ## nothing); then it is among the monsters: one blow kills it; left alone it crumbles 10 s after it began.
 func _form_mite(at: Vector2, mgr, script, pack: int, maker) -> void:
-	if not Kit.free_at(mgr, at.x, at.y, MITE_DEF["radius"]):
+	if not Kit.free_at(mgr, at.x, at.y, MITE_DEF["radius"]) or not preload("res://scripts/free_place.gd").good(mgr, at, MITE_DEF["radius"]):
 		return
 	var to: Vector2 = mgr.hero.world - at
 	var o = new_monster(mgr, script, MITE_DEF, at, to.normalized() if to.length() > 0.0 else Vector2(1, 0), pack, 1.0)

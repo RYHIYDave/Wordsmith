@@ -299,6 +299,8 @@ func row_of(i: int, second := false, echo := false) -> int:
 	if Kit.ON and (Kit.made_of(h, i) == "own" or Kit.made_of(h, i).begins_with("page_")):
 		return 0
 	var w: Array = h.loadout.wfronts(i)
+	if preload("res://scripts/bare_film.gd").ON:
+		w = w.filter(func(x): return str(x) != "power")
 	for pair in [["power", "power"], ["swift", "wind"], ["leech", "leech"], ["volatile", "volatile"], ["poison", "poison"]]:
 		if w.has(pair[0]):
 			return NAMES.find(pair[1])

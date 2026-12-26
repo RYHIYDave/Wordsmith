@@ -1198,7 +1198,9 @@ function rearMove(phase: number): ShadowMove {
 export function shadowPose(m: ShadowMove, t: number): Posed {
   const q = bonesAt(m.motion.keys, m.rest, t), w = holding(m, t);
   if (!(w > 0)) return q;
-  const o = { ...q } as Posed & Record<string, number>;
+  // (ON A KEY ITSELF HE IS AS HE IS BESIDE IT: between two keys `solve` has his elbows from those two, but on the first key of a move and on its last `bonesAt` gives that key alone, and there they were found another way:
+  // nine units further out, in the one picture with which a move begins or ends in his stance, and once in every round of his standing. So that key is told as the one he comes from and goes to.)
+  const o = { ...q, ...(q.from ? {} : { from: q, to: q, mixK: 0 }) } as Posed & Record<string, number>;
   // (a hand placed off its shoulder is moved there; one placed on the floor's own measure, by as much as that comes to standing)
   const add3 = (h: 'lh' | 'rh', by: V3): void => (['x', 'y', 'z'] as const).forEach((c, i) => { (o as Record<string, number>)[h + c] += by[i] * w; });
   const far = held();

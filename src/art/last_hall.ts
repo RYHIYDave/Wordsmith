@@ -4,7 +4,7 @@
 //   NOT ON THE COMMON TOOL'S MAP: the shaft is 48 tiles across and the map 24, so its solids are here, found by the same eye (solid/world.ts ZPX, K), in its colours
 //     (`colours`: a dot is one byte, its stuff x 9 + its tone + 1), and baked through its hands (`sky.pictures`). Four pictures: the wall; the floor and its pier; the rime
 //     the wall grows; and what light falls on wall and floor from below and from high above (four bits each), so that no word he speaks needs a picture of its own.
-//   TODAY'S FLOOR IS KEPT, STONE FOR STONE (art/final_arena.ts: rings of flags 0.9 deep about a seal cut in four): his fight's rules and his entrance lift those very stones.
+//   TODAY'S FLOOR IS KEPT, STONE FOR STONE (art/final_arena.ts: rings of flags 0.9 deep about a seal: two rings, five spokes): his fight's rules and his entrance lift those very stones.
 //   Units as in world.ts, about the floor's middle: a dot (sx, sy) is what is at ((X - Y) * 32, 384 + (X + Y) * 16 - z * ZPX).
 import { K, ZPX, colours, rowOf } from './solid/world';
 import type { RGB } from './solid/world';
@@ -170,9 +170,10 @@ const rnd = (a: number, b: number, s: number): number => h2(a, b, s);
 function floorSkin(X: number, Y: number): void {
   const r = Math.hypot(X, Y), a = Math.atan2(Y, X);
   if (r < FLOOR.seal) {
-    const axis = mn(ab(X), ab(Y)), rim = r > FLOOR.seal - 0.2;
+    // (the way to the nearest of its five spokes: from the middle outward, never through it)
+    const near = ab(((a / TAU + 1.05) * 5) % 1 - 0.5), axis = near > 0.25 ? 9 : r * Math.sin((near / 5) * TAU), rim = r > FLOOR.seal - 0.2;
     if (rim) { sm = ST.SEAL; sv = r > FLOOR.seal - 0.045 ? -1.6 : r < FLOOR.seal - 0.165 ? -0.9 : 0.5; return; }
-    // (his seal, cut in four, two rings: iron let into the stone)
+    // (his seal: two rings and five straight spokes, a field to each of his five words: iron let into the stone)
     if (axis < 0.05 || ab(r - 0.85) < 0.05 || ab(r - 1.55) < 0.05) { sm = ST.RUNE; sv = -1.4; return; }
     if (axis < 0.085 || ab(r - 0.85) < 0.08 || ab(r - 1.55) < 0.08) { sm = ST.SEAL; sv = -0.6; return; }
     const g = r < 0.85 ? 0 : r < 1.55 ? 1 : 2, n = [4, 8, 12][g], p = (a / TAU + 1) * n, seg = fl(p), f = p - seg;

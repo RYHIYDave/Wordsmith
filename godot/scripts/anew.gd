@@ -8,7 +8,7 @@ extends RefCounted
 static var BOSSES_ANEW := false
 
 ## `arg` his flag; `of` his script, `on` the switch in it; `scene` his entrance (boss_cines/), `intro` its switch and its flag; `names` the figures his
-## script draws (monsters.gd redrawn): none, he is drawn by his own rules (the Rat King: act2/ratking.gd); `quiet` how long after his fall the
+## script draws (monsters.gd redrawn): none, he is drawn by his own rules; `quiet` how long after his fall the
 ## hero's word on it waits, seconds; `alone`: not among those BOSSES_ANEW turns on (the Moth, till her own yes). His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
 const ROWS := {
 	"stag": {"arg": "staganew", "of": "stag_anew", "on": "STAG_ANEW", "scene": "stag", "intro": ["ON", "stagintro"], "names": ["stag_anew"], "quiet": 3.2},
@@ -16,7 +16,6 @@ const ROWS := {
 	"stoker": {"arg": "stokeranew", "of": "stoker_anew", "on": "STOKER_ANEW", "scene": "stoker", "intro": ["STOKER_ARRIVES", "stokerarrives"], "names": ["stoker_anew"], "quiet": 2.8},
 	"queen": {"arg": "queenanew", "of": "act1/queen_anew", "on": "QUEEN_ANEW", "scene": "queen", "intro": ["QUEEN_INTRO", "queenintro"], "names": ["queen_anew", "queen_anew_entrance_front", "queen_anew_entrance_frontL"], "quiet": 3.4},
 	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance", "crier_fight_entrance", "crier_fight"], "quiet": 2.9},
-	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next", "physician_fight"], "quiet": 3.3},
 	"censor": {"arg": "censoranew", "of": "censor_anew", "on": "CENSOR_ANEW", "scene": "censor", "intro": ["CENSOR_INTRO", "censorintro"], "names": ["censor_anew"], "quiet": 5.4},
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew", "princess_fight"], "quiet": 3.0},
@@ -29,7 +28,7 @@ const ROWS := {
 	"scraper": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["scraper_anew"], "quiet": 3.2, "apart": true},
 	"quill": {"arg": "pairanew", "of": "pair_anew", "on": "PAIR_ANEW", "scene": "scraper", "intro": ["PAIR_INTRO", "pairintro"], "names": ["quill_anew"], "quiet": 3.4, "apart": true},
 	"wsboss": {"arg": "wsbossanew", "of": "act3/wsboss_anew", "on": "WSBOSS_ANEW", "scene": "wsboss", "intro": ["WS_INTRO", "wsintro"], "names": ["wsboss_anew", "wsboss_anew_shade"], "quiet": 0.0, "alone": true},
-	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew"], "quiet": 2.8},
+	"mistwolf": {"arg": "wolfanew", "of": "act1/mistwolf_anew", "on": "WOLF_ANEW", "scene": "mistwolf", "intro": ["WOLF_ARRIVES", "wolfarrives"], "names": ["mistwolf_anew", "mistwolf_hunt"], "quiet": 2.8},
 }
 ## The old figures drawn anew, and whose they are.
 const OLD := {"stoker": "stoker", "stag": "stag", "cantor": "cantor", "queen": "queen", "crier": "crier", "physician": "physician", "censor": "censor", "princess": "princess", "prince": "prince", "gqueen": "gqueen",
@@ -89,7 +88,11 @@ static func flags(arg: Callable) -> void:
 static var NEW_FIGHTS := false
 ## THE FINISHED ONES (25 Dec 2026): the only fights the test page turns on, body, moves and entrance (`--newfights=done`, test_page.gd); every other boss is the game's of today,
 ## in the new halls too. A fight that has its yes: ONE WORD MORE HERE. The testers' boss list goes by it too (boss_door.gd).
-const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "princess", "king", "moth"]
+const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "eye", "crier", "ratking", "physician", "princess", "prince", "gqueen", "king",
+	"cantor", "fleshmancer", "wolf", "moth", "wordsmith", "chieftain"]
+## HIS HALL LIES IN A LEVEL WITH A SWITCH OF ITS OWN (the Broken Tusk, `--chiefjungle=1`): through the testers' boss list he is met in it whether that is on or off (boss_door.gd `lift`):
+## it goes on for that one fight and off again after it. [its script, its switch] each.
+const BY_THE_LIST := {"chieftain": [["jungle/troll_city", "ON"]]}
 ## (those that are on in this start of the game)
 static var on_now: Array = []
 ## A fight more is a line here: [its flag, its script, its switch] each, and `hall`: the floor painted anew it stands in.
@@ -100,7 +103,7 @@ const FIGHTS := {
 	"chained": {"on": [["chainedanew", "chained_anew", "CHAINED_ANEW"], ["chainedfight", "chained_anew", "CHAINED_FIGHT"]], "hall": 3},
 	"stoker": {"on": [["stokeranew", "stoker_anew", "STOKER_ANEW"], ["stokerarrives", "boss_cines/stoker", "STOKER_ARRIVES"]]},
 	"amalgam": {"on": [["amalgamgiant", "amalgam", "AMALGAM_GIANT"], ["amalgamintro", "boss_cines/amalgam", "AMALGAM_INTRO"]], "hall": 4},
-	"fleshmancer": {"on": [["fleshanew", "fleshmancer_anew", "FLESH_ANEW"], ["fleshfight", "flesh_fight", "FLESH_FIGHT"], ["fleshintro", "boss_cines/fleshmancer", "FLESH_INTRO"]], "hall": 5},
+	"fleshmancer": {"on": [["fleshanew", "fleshmancer_anew", "FLESH_ANEW"], ["fleshfight", "flesh_fight", "FLESH_FIGHT"], ["onearm", "flesh_onearm", "ONE_ARM"], ["fleshintro", "boss_cines/fleshmancer", "FLESH_INTRO"]], "hall": 5},
 	"unfinished": {"on": [["unfinishedfight", "act1/unfinished_fight", "UNFINISHED_FIGHT"]], "hall": 6},
 	"queen": {"on": [["queenanew", "act1/queen_anew", "QUEEN_ANEW"], ["queenintro", "boss_cines/queen", "QUEEN_INTRO"]]},
 	"stag": {"on": [["staganew", "stag_anew", "STAG_ANEW"], ["stagintro", "boss_cines/stag", "ON"]]},
@@ -110,11 +113,13 @@ const FIGHTS := {
 	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"], ["eyeanewintro", "boss_cines/eye_anew", "EYE_ANEW_INTRO"]], "hall": 10},
 	"chieftain": {"on": [["chiefanew", "chief_anew", "CHIEF_ANEW"], ["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"]], "hall": 9},
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
+	"ratking": {"on": [["ratkingfight", "act2/ratking_fight", "RATKING_FIGHT"], ["ratkingintro", "boss_cines/ratking", "RATKING_INTRO"]], "hall": 12},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
-	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"]], "hall": 9},
+	## (he is met on his frozen lake, a place of its own, and nowhere else: with him in it the pinewood's glade has no wolf: snow/wolf_lake.gd)
+	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["wolfice", "snow/wolf_lake", "WOLF_ICE"]]},
 	"gqueen": {"on": [["gqueenanew", "gqueen_anew", "GQUEEN_ANEW"], ["gqueenfight", "act3/gqueen_fight", "GQUEEN_FIGHT"], ["gqueenintro", "boss_cines/gqueen", "GQUEEN_INTRO"], ["gqueenanewintro", "boss_cines/gqueen_anew", "GQUEEN_ANEW_INTRO"]], "hall": 18},
 	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
 	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"], ["mothlight", "act3/moth_anew_rig", "LIGHT"]], "hall": 20},
@@ -150,6 +155,18 @@ static func fights_flag(arg: Callable) -> void:
 	elif said == "1" or (NEW_FIGHTS and said != "0"):
 		NEW_FIGHTS = true
 		new_fights(FIGHTS.keys(), true, arg)
+
+
+## The fight of `kind` through the boss list begins (`to`), or is over: what is on for it alone. Whether it was one of these.
+static var _listed := ""
+static func by_the_list(kind: String, to: bool) -> bool:
+	var n := fight_of(kind) if to else _listed
+	if not BY_THE_LIST.has(n) or not on_now.has(n) or (to and _script(BY_THE_LIST[n][0][0]).get(BY_THE_LIST[n][0][1])):
+		return false
+	_listed = n if to else ""
+	for w in BY_THE_LIST[n]:
+		_script(w[0]).set(w[1], to)
+	return true
 
 
 ## The fights `names` turned on (or off) with all that is theirs. `arg`: main.gd's reader, for what a run's own flags say of one of the switches.

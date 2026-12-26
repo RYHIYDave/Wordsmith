@@ -48,11 +48,11 @@ static func run_on() -> bool:
 ## What the panel says, a line a paragraph, the second in red.
 static func told(mode: String) -> Array:
 	if preload("res://scripts/one_run.gd").on():
-		return ["The shaft has learned to keep what falls.",
+		return _named(["The shaft has learned to keep what falls.",
 			"You always had one life. Now every hero has: a fall is for good." if mode == "hardcore"
 				else "Until now you woke after a fall. From today a fall is for good: a hero who dies is gone.",
 			"Once down on a floor, the only way home is past its boss.",
-			"Once on each floor you may rise again where you fell. What lies in the stash stays for the hero who comes after."]
+			"Once on each floor you may rise again where you fell. What lies in the stash stays for the hero who comes after."])
 	var out := ["The shaft has learned to keep what falls.",
 		"You always had one life. Now every hero has: a fall is for good." if mode == "hardcore"
 			else "Until now you woke in town after a fall. From today a fall is for good: a hero who dies is gone."]
@@ -62,9 +62,14 @@ static func told(mode: String) -> Array:
 	return out
 
 
+## (THE PORTAL RUN: a floor is a level)
+static func _named(lines: Array) -> Array:
+	return lines.map(func(l): return load("res://scripts/portal_run.gd").named_level(str(l)))
+
+
 static func once() -> String:
 	if preload("res://scripts/one_run.gd").on():
-		return "Once on each floor."
+		return _named(["Once on each floor."])[0]
 	return "Once a run." if run_on() else "Once per floor."
 
 

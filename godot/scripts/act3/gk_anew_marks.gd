@@ -318,7 +318,9 @@ static func draw(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	match str(p["a1"]):
 		"gking:warn":
-			_warn(P, p)
+			# (his hall says it itself: gking.gd _make_way)
+			if not (KG.Signs.ON and str(p["act_id"]) == "gking:charge"):
+				_warn(P, p)
 		"gking:sparks":
 			_sparks(P, p)
 		"gking:decree":
@@ -434,7 +436,7 @@ static func _sparks(P, p: Dictionary) -> void:
 		return
 	var held := _e(-0.42, -0.04, since) if since < 0.0 and stopped else 0.0
 	var fade := 1.0 if since < 0.0 else 1.0 - _e(0.25, 0.95, since)
-	if p.has("lr") and stopped and since < float(KG.CHARGE["pop"][0]):
+	if p.has("lr") and stopped and since < float(KG.CHARGE["pop"][0]) and not KG.Signs.ON:
 		# (how near it they will strike: cut round it)
 		var lr := float(p["lr"])
 		var a: Vector2 = L[0] - way * lr
@@ -516,9 +518,12 @@ static func _driven(P, p: Dictionary) -> void:
 	var m: Vector2 = Vector2(p["x"], p["y"]) + Vector2(p["fx"], p["fy"]) * DRIVEN
 	var fade := 1.0 - _e(1.5, 2.2, s)
 	var run := _e(-0.05, 0.08, s)
-	for i in 8:
+	# (the floor's own flags jump and settle round the blade: gking.gd _signs; no star of cracks)
+	var own: bool = KG.Signs.ON
+	for i in 0 if own else 8:
 		_crack(P, m, i * TAU / 8.0 + 0.5 * _h(i, 1, 51), (1.7 + 1.5 * _h(i, 2, 51)) * run, 0.1 + 0.05 * _h(i, 3, 51), 60 + i, 1.0 - s / 0.5, fade)
-	_slabs(P, m, s, 13, 2.3, 74.0, 4, 0.6)
+	if not own:
+		_slabs(P, m, s, 13, 2.3, 74.0, 4, 0.6)
 	if s < 0.5:
 		_ridge(P, m, 0.7 + 2.6 * _e(0.0, 0.42, s), 26.0 * (1.0 - s / 0.5) + 2.0, 0.42, 7 + int(s * 30.0), 0.9 - s * 1.6, DUST)
 
@@ -530,6 +535,9 @@ static func _weight(P, p: Dictionary) -> void:
 	var W: Dictionary = KG.WEIGHT_FX
 	var r := float(p.get("wr", KG.WEIGHT["r"]))
 	var land: float = W["drop"][1]
+	if t < land and KG.Signs.ON:
+		# (its own shade lies there, and the flags sink: gking.gd _crown_shade)
+		return
 	if t < land:
 		var k := _e(0.05, float(W["fly"]) + 0.1, t)
 		var hot := _e(float(W["hold"]) - 0.1, land - 0.06, t)
@@ -562,7 +570,7 @@ static func _weight(P, p: Dictionary) -> void:
 	if s > 1.1:
 		return
 	var fade := 1.0 - _e(0.7, 1.1, s)
-	for i in 11:
+	for i in (0 if KG.Signs.ON else 11):
 		_crack(P, m, i * TAU / 11.0 + 0.4 * _h(i, 1, 52), r * (0.75 + 0.35 * _h(i, 2, 52)) * _e(-0.04, 0.07, s), 0.12 + 0.05 * _h(i, 3, 52), 80 + i, 1.0 - s / 0.4, fade)
 	_slabs(P, m, s, 17, r * 0.98, 88.0, 9, 0.62)
 	if s < 0.5:
@@ -807,7 +815,79 @@ static func _crown(P, p: Dictionary, t: float, at: Vector2) -> void:
 		pic = Fx.CROWN_GROW[big]
 	else:
 		pic = Fx.CROWN[posmod(floori(t * 6.0), Fx.CROWN.size())]
-	_stand(P, p, "gk_crown", pic, at, at.x + at.y + (2.0 if z > 30.0 else 0.4 if open < 1 else -0.3), z, 1.0 if t < float(W["home"][1]) else 0.0)
+	# (it sinks as it hangs, before it falls)
+	if KG.Signs.ON and t >= float(W["fly"]) and t < float(W["drop"][0]):
+		z -= 30.0 * _e(float(W["fly"]), float(W["drop"][0]), t)
+	var s := _stand(P, p, "gk_crown", pic, at, at.x + at.y + (2.0 if z > 30.0 else 0.4 if open < 1 else -0.3), z, 1.0 if t < float(W["home"][1]) else 0.0)
+	if KG.Signs.ON:
+		if not p.has("gk_glint"):
+			var g := Node2D.new()
+			s.add_child(g)
+			p["gk_glint"] = g
+			g.draw.connect(func() -> void:
+				if g.has_meta("t"):
+					_glint(g, g.get_meta("pic"), g.get_meta("t"), s.offset))
+		var on: bool = open < 0 and big >= Fx.CROWN_GROW.size() and t < float(W["drop"][1])
+		p["gk_glint"].visible = on
+		if on:
+			p["gk_glint"].set_meta("t", t)
+			p["gk_glint"].set_meta("pic", posmod(floori(t * 6.0), Fx.CROWN.size()))
+			p["gk_glint"].queue_redraw()
+
+
+## THE GLINT THAT RUNS ROUND THE CROWN'S RIM, from point to point, the enemy's pink; in the last quarter gold, and every point it has passed stays lit.
+static var _tips := {}
+
+static func _tips_of(i: int) -> Array:
+	if not _tips.has(i):
+		var r: Array = Fx.CROWN[i]
+		var im := _pics().get_image()
+		if im.is_compressed():
+			im.decompress()
+		var out: Array = []
+		for k in 8:
+			# (where a point of a round crown would be, and then the dot of it that stands highest thereabouts)
+			var a := deg_to_rad(15.0 * (i + 1) + 45.0 * k)
+			var q := Vector2(float(r[4]) + (cos(a) - sin(a)) * 34.0, float(r[5]) - 7.0 + (cos(a) + sin(a)) * 17.0 - (59.0 if k % 2 == 0 else 43.0))
+			var best := q
+			var high := INF
+			for y in range(-13, 14):
+				for x in range(-11, 12):
+					var d := Vector2i(roundi(q.x) + x, roundi(q.y) + y)
+					if d.x < 0 or d.y < 0 or d.x >= int(r[2]) or d.y >= int(r[3]):
+						continue
+					if im.get_pixel(int(r[0]) + d.x, int(r[1]) + d.y).a > 0.5 and d.y + absf(x) * 0.4 < high:
+						high = d.y + absf(x) * 0.4
+						best = Vector2(d)
+			out.append(best)
+		_tips[i] = out
+	return _tips[i]
+
+
+static func _glint(c: CanvasItem, i: int, t: float, off: Vector2) -> void:
+	var T: Array = _tips_of(i)
+	var land: float = KG.WEIGHT_FX["drop"][1]
+	var late := t / land > 0.75
+	var on := t * (9.0 if not late else 15.0)
+	var head := floori(on)
+	var u := on - head
+	var col: Color = HOT[5] if late else HOT[3]
+	for n in (8 if late else 3):
+		# (which point: they go round with the crown, the glint goes on round it)
+		var q: Vector2 = (off + T[posmod(head - n, 8)]).round()
+		var far := 1.0 - n / (8.0 if late else 3.0)
+		c.draw_rect(Rect2(q + Vector2(-2, 0), Vector2(4, 8 if n < 2 else 5)), Color(col, 0.35 + 0.65 * far))
+		if n == 0:
+			c.draw_rect(Rect2(q + Vector2(-7, 1), Vector2(15, 2)), Color(col, 0.95))
+			c.draw_rect(Rect2(q + Vector2(0, -7), Vector2(2, 17)), Color(col, 0.95))
+			c.draw_rect(Rect2(q + Vector2(-2, 0), Vector2(5, 5)), HOT[6])
+	# (and between them it slides down the one and up the next)
+	var a: Vector2 = off + T[posmod(head, 8)]
+	var b: Vector2 = off + T[posmod(head + 1, 8)]
+	for n in 3:
+		var w := clampf(u - n * 0.14, 0.0, 1.0)
+		var q := (a.lerp(b, w) + Vector2(0, 30.0 * sin(PI * w))).round()
+		c.draw_rect(Rect2(q, Vector2(3, 3) if n == 0 else Vector2(2, 2)), Color(HOT[6] if n == 0 else col, 1.0 - n * 0.3))
 
 
 ## THE HUSH at his side: hanging in the air; hauling its arms back and flinging them; breathing in, and out; wrapped round him; going.

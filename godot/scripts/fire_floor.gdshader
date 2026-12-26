@@ -24,15 +24,15 @@ void fragment() {
 	vec2 px = vec2(1.0 / dFdx(at.x), 1.0 / dFdy(at.y));
 	vec2 off = floor(at) + 0.5 - at;
 	vec2 uv = UV + dFdx(UV) * off.x * px.x + dFdy(UV) * off.y * px.y;
-	// (how bright the floor is round the fire's middle: the same for every dot of it)
+	// (how bright the floor is round the fire's middle: the same for every dot of it; COLOR.a a half: looked for outside its reach, where the blast's own fire is not taken for day)
 	vec2 mid = SCREEN_UV - vec2(UV.x * dFdx(SCREEN_UV.x) / dFdx(UV.x), UV.y * dFdy(SCREEN_UV.y) / dFdy(UV.y));
 	vec2 go = vec2(dFdx(SCREEN_UV.x) / dFdx(UV.x), dFdy(SCREEN_UV.y) / dFdy(UV.y));
 	float pale = 0.0;
 	for (int i = 0; i < 8; i++) {
 		float w = float(i) * 0.785398 + 0.3;
-		pale += lum(texture(floor_seen, mid + go * vec2(cos(w), sin(w)) * (i % 2 == 0 ? 0.55 : 0.85)).rgb) * 0.125;
+		pale += lum(texture(floor_seen, mid + go * vec2(cos(w), sin(w)) * (i % 2 == 0 ? 0.55 : 0.85) * (COLOR.a < 0.75 ? 1.7 : 1.0)).rgb) * 0.125;
 	}
-	float day = smoothstep(0.3, 0.45, pale);
+	float day = COLOR.a < 0.75 ? smoothstep(0.52, 0.64, pale) : smoothstep(0.3, 0.45, pale);
 	if (day > 0.5) {
 		// (the slab this dot lies in: tiles, as iso.gd lays them; its middle says how far it is from the fire)
 		vec2 dot_at = floor(at) + 0.5;

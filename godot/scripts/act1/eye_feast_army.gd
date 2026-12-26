@@ -5,11 +5,12 @@ extends RefCounted
 
 const Show := preload("res://scripts/act1/eye_feast_draw.gd")
 const Anew := preload("res://scripts/act1/eye_anew.gd")
+const FenWater := preload("res://scripts/act1/fen_water.gd")
 const Inside := preload("res://scripts/act1/eye_belly_draw.gd")
 const Iso := preload("res://scripts/iso.gd")
-## [what (src/art/eye_feast_more.ts ARMY), where: tiles of the stone]
-const STANDS := [[5, -5.8, -6.2], [0, 22.4, -5.8], [7, 26.2, 1.2], [8, -10.4, -0.4], [1, -4.4, -2.4], [2, 20.6, -2.0], [6, 1.0, -9.8], [3, 15.6, -9.4], [9, 9.4, -13.4], [11, 5.2, -12.0],
-	[12, 27.8, -4.8], [13, -12.4, -4.6], [0, -13.4, -10.6], [7, 12.8, -12.4], [4, -1.6, -8.6], [1, 25.8, -10.6], [10, 18.6, -7.6], [11, 23.8, 7.8], [2, -7.4, 7.4], [13, 22.6, 13.2], [10, -5.4, 12.8], [12, -11.6, 14.8], [6, 27.4, 12.0], [9, -15.4, 4.2], [5, 30.6, -12.4]]
+## (four great wrecks and no more, tools/eye3d/belongs.py `hulks`: [which, where, half how wide it stands in the water])
+## (none where he comes up, his halves fall or his arms stand: 25 December 2026)
+const HULKS := [[0, 26.4, -7.6, 0.0], [3, -10.8, -7.6, 17.0], [2, -11.0, 12.3, 0.0], [1, 25.8, 11.9, 0.0]]
 const FOG := [[-8.0, -4.4, 300.0], [2.6, -8.4, 420.0], [14.0, -7.6, 380.0], [23.8, -2.2, 320.0], [-9.6, 5.4, 280.0], [25.6, 6.0, 300.0], [8.0, -12.0, 460.0], [-8.0, 12.6, 260.0], [25.0, 12.8, 260.0]]
 
 static var now := {}
@@ -37,6 +38,8 @@ static func close() -> void:
 		return
 	for n in now["all"] + now["fog"]:
 		if is_instance_valid(n["n"]):
+			if n["n"].has_meta("twin") and is_instance_valid(n["n"].get_meta("twin")):
+				n["n"].get_meta("twin").queue_free()
 			n["n"].queue_free()
 	Anew.let_go(now["held"])
 	now = {}
@@ -52,13 +55,15 @@ static func step(main, S: Vector2, dt: float, f) -> void:
 		close()
 	if now.is_empty():
 		Show.ask()
-		now = {"stands": main.look.stands, "all": [], "fog": [], "held": Anew.fetch("feast.army", Show.man["groups"]["army"]), "t": 0.0, "was": Vector2.INF, "rocks": 0.0, "dry": 0.0}
-		for q in STANDS:
+		now = {"stands": main.look.stands, "all": [], "fog": [], "held": Anew.fetch("feast.hulk", Show.man["groups"]["hulk"]), "t": 0.0, "was": Vector2.INF, "rocks": 0.0, "dry": 0.0}
+		now["held"]["man"] = Show.man["groups"]["hulk"]
+		for q in HULKS:
 			var n: Show.Pic = Show.Pic.new()
 			n.material = Anew.material()
 			n.set_meta("mon", true)
+			n.set_meta("alone", true)
 			now["stands"].add_child(n)
-			now["all"].append({"n": n, "k": int(q[0]), "u": float(q[1]), "v": float(q[2]), "a": 0.0, "va": 0.0})
+			now["all"].append({"n": n, "k": int(q[0]), "u": float(q[1]), "v": float(q[2]), "a": 0.0, "va": 0.0, "wide": float(q[3]) if q.size() > 3 else 60.0})
 		for q in FOG:
 			var n := Fog.new()
 			n.wide = q[2]
@@ -77,6 +82,8 @@ static func step(main, S: Vector2, dt: float, f) -> void:
 		fast = clampf(light.distance_to(now["was"]) / dt / 12.0, 0.0, 2.0)
 	now["was"] = light
 	var near := 99.0
+	var P = main.prison_anew
+	var stirs: Array = []
 	for q in now["all"]:
 		var n: Show.Pic = q["n"]
 		n.visible = seen
@@ -90,23 +97,51 @@ static func step(main, S: Vector2, dt: float, f) -> void:
 		q["a"] = clampf(float(q["a"]) + float(q["va"]) * dt, -0.16, 0.16)
 		var far := Vector2(float(q["u"]) - 8.5, (float(q["v"]) + 3.3) * 1.3).length()
 		var bare: bool = dry * 26.0 > far
-		# (where his head comes up to drink nothing is left standing)
-		if dry > 0.0 and absf(float(q["u"]) - 8.5) < 8.6 and float(q["v"]) < -5.0:
-			n.visible = false
-			continue
-		var pics: Array = Show.man["groups"]["army"]["pics"]
+		var goes := 0.0
+		if FenWater.ON and f != null and f.mv.get("k", "") == "drink" and float(f.mv["t"]) < float(FenWater.DRINK["back"]) + 1.0:
+			# (they turn, drift, and go in, the nearest first, faster the nearer)
+			goes = pow(clampf((float(Show.G.get("takes", 0.0)) * 1.25 - 0.05 * float(now["all"].find(q))) , 0.0, 1.0), 2.4)
+			n.visible = goes < 0.985 and dry < 0.3
+			if not n.visible:
+				if n.has_meta("twin"):
+					n.get_meta("twin").visible = false
+				continue
+			bare = false
+		var pics: Array = Show.man["groups"]["hulk"]["pics"]
 		var m: Array = pics[int(q["k"]) * 2 + (1 if bare else 0)]
 		var tex := Anew.sheet(now["held"], int(m[0]))
 		if tex == null:
 			n.visible = false
 			continue
-		var at := mid + Show.uv(q["u"], q["v"])
-		n.put([tex, m, now["held"]], at, at.y)
-		n.rotation = snappedf(float(q["a"]) + 0.006 * sin(float(now["t"]) * 0.9 + float(q["u"])), 0.004)
+		# (never over the stone: along its end first, then in to him behind it)
+		var from := Vector2(float(q["u"]), float(q["v"]))
+		var by := Vector2(8.5 + (14.5 if from.x > 8.5 else -14.5), -8.5)
+		var in_ := Vector2(8.5, -7.0)
+		var long := from.distance_to(by)
+		var way := goes * (long + by.distance_to(in_))
+		var to := from.lerp(by, way / long) if way < long else by.lerp(in_, (way - long) / by.distance_to(in_))
+		var at := mid + Show.uv(to.x, to.y)
+		n.put([tex, m, now["held"]], at, at.y, 1.0, Show.W(to.x, to.y))
+		if n.own != null:
+			n.own.set_shader_parameter("eye", Show.G.get("lamp", Vector4.ZERO) * Vector4(1, 1, 1, 0.4) if not Show.G.is_empty() else Vector4.ZERO)
+			n.own.set_shader_parameter("still", 1.0)
+			n.own.set_shader_parameter("bare", 1.0 if bare or goes > 0.0 else 0.0)
+		n.rotation = snappedf(-goes * 1.1 * (1.0 if float(q["u"]) > 8.5 else -1.0), 0.02) if FenWater.ON else snappedf(float(q["a"]) + 0.006 * sin(float(now["t"]) * 0.9 + float(q["u"])), 0.004)
 		n.modulate = Color.WHITE
+		if FenWater.ON:
+			n.scale = Vector2.ONE * (1.0 - 0.55 * goes)
+		if FenWater.ON:
+			var line := at.y - Show.SEA * Show.C30 * Show.DOT
+			Show.twin(n, line, float(now["held"]["row"]), 120.0, now["t"], P.mirrors if P != null and is_instance_valid(P) else null)
+			if not bare and float(q["wide"]) > 0.0:
+				stirs.append(Vector4(at.x, line, float(q["wide"]), 0.25))
+	if not Show.G.is_empty():
+		Show.G["stands_in"] = stirs
+	elif FenWater.ON:
+		Show.water_told(P, stirs, mid)
 	for q in now["fog"]:
 		var n: Fog = q["n"]
-		n.visible = seen and dry < 0.05
+		n.visible = seen and dry < 0.05 and not FenWater.ON
 		n.t = now["t"]
 		n.position = (mid + Show.uv(q["u"], q["v"], Show.SEA)).round()
 		n.queue_redraw()

@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Aimed := preload("res://scripts/aimed.gd")
+const FreeWords := preload("res://scripts/free_roll_words.gd")
 
 const TWIGS := {
 	"warrior": {"id": "bigskewer", "name": "Skewer", "path": "gsword", "from": "sweepingcut", "at": [2.8, 3.1],
@@ -70,6 +71,9 @@ const WORDS := {
 		"dmpursuit": "Each Burning enemy you roll through reduces Hellgate's cooldown by 1 second.",
 	},
 }
+## (HER CLOCKWORK DRAGONS on, aimed.gd TINK_DRAGONS: no rocket is spoken of)
+const DRAGON_WORDS := {"bombsaway": "Each clockwork dragon sets off a second bomb where it blows up, for 50% of its damage."}
+const DRAGON_TWIG := {"name": "Cluster Dragons", "text": "Each clockwork dragon breaks into 3 small dragons as it blows up. Each small dragon deals 50% of the damage."}
 ## (her turrets, heroes/tinkerer_turrets.gd on: her cards there, but this one)
 const TURRET_WORDS := {"bombsaway": "Salvo also sets down a turret where you stand."}
 const N := {"every": 4.0, "trap": 3.0, "trap_dmg": 1.2, "kill": 1.0, "light": 0.67, "stoke": 1.0}
@@ -80,6 +84,8 @@ static func text(cls: String, id: String) -> String:
 		return ""
 	if cls == "tinkerer" and preload("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
 		return str(TURRET_WORDS.get(id, ""))
+	if cls == "tinkerer" and Aimed.dragons() and DRAGON_WORDS.has(id):
+		return str(DRAGON_WORDS[id])
 	return str(WORDS.get(cls, {}).get(id, ""))
 
 
@@ -97,6 +103,8 @@ static func lay(cls: String, t: Dictionary) -> void:
 		if NAMES.get(cls, {}).has(x["id"]):
 			x["name"] = NAMES[cls][x["id"]]
 	var d: Dictionary = TWIGS.get(cls, {})
+	if cls == "tinkerer" and Aimed.dragons():
+		d = d.merged(DRAGON_TWIG, true)
 	if d.is_empty() or by.has(d["id"]) or not by.has(d["from"]):
 		return
 	(t["talents"] as Array).append({"id": d["id"], "name": d["name"], "text": d["text"], "word": null, "big": false, "path": d["path"], "at": (d["at"] as Array).duplicate(),
@@ -105,7 +113,8 @@ static func lay(cls: String, t: Dictionary) -> void:
 
 
 static func is_twig(cls: String, id: String) -> bool:
-	return TWIGS.get(cls, {}).get("id", "") == id
+	# (the Demon's stone is DEMON_TWIG, laid in by his own tree: heroes/demon_tree.gd)
+	return TWIGS.get(cls, {}).get("id", "") == id or (cls == "demon" and id == "bigmaw")
 
 
 # --- what they do ---
@@ -171,6 +180,9 @@ static func came_up(roll, from: Vector2, to: Vector2) -> void:
 	var h = roll.h
 	if not Aimed.ON or h.kit == null:
 		return
+	# (THE ROLL IS FREE: what the Mage's, the Brawler's do of it is free_roll.gd's; the Tinkerer's smoke is still a roll's)
+	if FreeWords.on() and h.cls != "tinkerer":
+		return
 	match h.cls:
 		"mage":
 			if (h.has("flamewarp") or h.has("stormwarp") or h.has("frostwarp") or h.has("wardingwarp")) and every(roll, "warp", float(N["every"])):
@@ -187,7 +199,8 @@ static func came_up(roll, from: Vector2, to: Vector2) -> void:
 
 ## A kill of his (hero.gd killed).
 static func killed(h) -> void:
-	if h.has("windrunner") and h.roll != null:
+	# (THE ROLL IS FREE: Windrunner is an arrow's: heroes/ranger.gd on_kill)
+	if h.has("windrunner") and h.roll != null and not FreeWords.on():
 		h.roll.cd = 0.0
 	if (h.has("footwork") and Aimed.key_of(h) == "warrior") or (h.has("headlong") and Aimed.key_of(h) == "warrior_axe"):
 		Aimed.sooner(h, float(N["kill"]))

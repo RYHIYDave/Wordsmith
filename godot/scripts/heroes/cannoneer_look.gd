@@ -7,8 +7,41 @@ const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "
 var _backs: Array = []
 
 
+## THE CANNONBALL's dust: torn pieces of it out over the floor and stones thrown up, as where the Gryphon Queen strikes (act1/queen_anew.gd dust, stones); half behind him, half
+## before him, so that he lies in it.
+class Belly extends Node2D:
+	const Q := preload("res://scripts/act1/queen_anew.gd")
+	var front := false
+	var of := 0
+	var t := 0.0
+
+	func _process(dt: float) -> void:
+		t += dt
+		if t > 0.62:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		if front:
+			Q.dust(self, Vector2(0, 4), t / 0.5, 92.0, 9, of + 3, Vector2.ZERO, 0.12)
+			Q.stones(self, Vector2.ZERO, t, 74.0, 10, of + 5)
+		else:
+			Q.dust(self, Vector2.ZERO, t / 0.6, 104.0, 15, of, Vector2.ZERO, 0.45)
+
+
 func things():
 	return Sets.get_set("cannoneer_anew-things") if kit.own() else null
+
+
+## THE LIGHT HIS POWDER THROWS OVER THE FLOOR, as on his page: warm, torn, gone as the fire goes. `r`: tiles.
+func _lights(p: Vector2, r: float, dur: float) -> void:
+	var fx = kit.h.fx
+	if fx.Kit.ON:
+		var P = fx.kit.pile("fire")
+		var had: int = P.glows.size()
+		P.glow_on(p, r, dur)
+		if P.glows.size() > had:
+			P.glows[-1]["fierce"] = true
 
 
 func _blast(n_: String, p: Vector2, big := 1.0) -> void:
@@ -33,6 +66,9 @@ func stands_now(_dt_: float) -> void:
 			if str(kit._shown[0]) == "hold" and int(kit._shown[1]) < IN_ARMS and int(kit._shown[1]) >= IN_ARMS - 5 and float(g["age"]) < 0.4:
 				continue
 			g["held"] = false
+			var off := (g["hand"] as Vector2).distance_to(Vector2(g["x"], g["y"]))
+			if off > 0.4:
+				kit.skids(slides(off))
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
 		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)))
 
@@ -49,8 +85,13 @@ func seen_at(g: Dictionary) -> Vector2:
 	var from: Vector2 = g["hand"]
 	if g.get("held", false):
 		return from
-	var k := clampf(float(g.get("slid", 0.0)) / (0.1 + 0.07 * from.distance_to(to)), 0.0, 1.0)
+	var k := clampf(float(g.get("slid", 0.0)) / slides(from.distance_to(to)), 0.0, 1.0)
 	return from.lerp(to, 1.0 - (1.0 - k) * (1.0 - k))
+
+
+## How long a barrel slides over so many tiles, seconds.
+func slides(off: float) -> float:
+	return 0.1 + 0.07 * off
 
 
 ## (after his own picture is chosen: the kegs on his back over it)
@@ -108,18 +149,37 @@ func told(e: Dictionary, fx) -> void:
 	if things() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
 		match str(e["t"]):
+			"cnStamp":
+				# (his back foot comes down behind the gun: chips and wet dust from under it)
+				fx.spray(e["x"], e["y"], 9, PackedColorArray([Color("#c9c6d6"), Color("#8d8ba4"), Color("#5c5a78")]), 2.2, 34.0, 4.0)
+				if fx.Kit.ON:
+					fx.kit.pile("stone").slabs(p, 3, Vector2.ZERO, 70.0, 3.0)
 			"cnKeg":
 				# (it lands with a thump: chips of the floor from under it)
 				kit.h.kick(1.0)
 				if fx.Kit.ON:
 					fx.kit.pile("stone").slabs(kit.set_down() if kit.set_down() != Vector2.INF else p, 4, Vector2.ZERO, 80.0, 3.5)
+			"cnBelly":
+				# (three men's weight flat on the floor: slabs of it jump up all round him, and its dust runs out low to every side)
+				if fx.Kit.ON:
+					fx.kit.pile("stone").slabs(p, 14, Vector2.ZERO, 150.0, 6.5)
+				for front in [false, true]:
+					var d := Belly.new()
+					d.front = front
+					d.of = int(p.x * 31.0 + p.y * 17.0)
+					d.position = Iso.to_screen(p.x, p.y) + Vector2(0, 7.0 if front else -3.0)
+					kit.h.get_parent().add_child(d)
 			"cnBall":
+				_lights(p, 1.2, 0.32)
 				_blast("burst", p)
 			"cnBoom":
+				_lights(p, float(e["r"]) * 0.95, 0.45)
 				_blast("burst_keg", p, float(e["r"]) / 1.6)
 			"cnBig":
+				_lights(p, float(e["r"]) * 0.75, 0.7)
 				_blast("burst_big_%d" % int(e["n"]), p, float(e["r"]) / [2.0, 3.0, 4.0][int(e["n"]) - 1])
 			"cnShot":
+				_lights(p + Vector2(e["dx"], e["dy"]) * 1.6, 1.0, 0.16)
 				var side: int = kit.h._side
 				var way = kit.h.art.lists.get(kit._shown[0], {}).get("way")
 				var under: bool = way is Array and int(way[side][clampi(kit._shown[1], 0, way[side].size() - 1)][2]) == 0
@@ -184,6 +244,9 @@ func _ball(c: CanvasItem, o: Vector2, r: float) -> void:
 
 func shot(c: CanvasItem, p: Dictionary) -> void:
 	if things() != null:
+		# (still in the fire at the mouth: a dark dot in the middle of it was an eye)
+		if int(p["skill"]) == 0 and float(p["age"]) < 0.09:
+			return
 		if not p.has("off"):
 			var m: Vector2 = kit.tip()
 			p["off"] = (at(kit.h.world) + m - at(Vector2(p["x"], p["y"]))) if m != Vector2.INF and int(p["skill"]) == 0 else Vector2(0, -34)

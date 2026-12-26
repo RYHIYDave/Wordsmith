@@ -107,7 +107,8 @@ static func dress(m, sprite: CanvasItem, art, list: String) -> void:
 	elif has and not mine:
 		sprite.material = null
 	# (his hall lit by its windows: prince_anew_hall.gd; it comes in as his entrance ends)
-	if art != null and mine and m.mgr != null and m.mgr.perils != null and m.mgr.main != null and not m.dead:
+	# (not in his new fight: prince_fight_hall.gd lights it, by the hall's own windows)
+	if art != null and mine and not PRINCE_FIGHT and m.mgr != null and m.mgr.perils != null and m.mgr.main != null and not m.dead:
 		if not m.has_meta("hall"):
 			var h = load("res://scripts/prince_anew_hall.gd").of(m)
 			m.set_meta("hall", h)

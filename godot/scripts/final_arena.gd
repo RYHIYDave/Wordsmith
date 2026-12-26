@@ -89,4 +89,8 @@ func _process(dt: float) -> void:
 		_up += dt
 	if _up >= float(D.get("upHold", 0.8)) and hero.alive and not main._going:
 		_gone = true
-		main.go_to(main.home_place(), "start")
+		# (THE PORTAL RUN: a level like any other, won: home, the next one dealt)
+		if main.at_last_hall():
+			main.go_home()
+		else:
+			main.go_to(main.home_place(), "start")

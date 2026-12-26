@@ -190,6 +190,9 @@ export type Skin = {
   landAt?: (i: number, j: number) => boolean;
   /** A PLACE WITHOUT WALLS (the fen): how high its ground is anywhere, in place of the map's tiles: ragged, sloping, going down under the water. */
   terrain?: (x: number, y: number) => number;
+  /** (`terrain`) what lies lower than this is nothing at all (-4 if not told); `whole`: it goes down to where its ground lies and is lit there as anywhere, no mist takes its foot; and how a place of the
+   *  game really lies, where its ground is built higher or lower than the game has it (the light under what moves: `floorAt`). */
+  nothing?: number; whole?: boolean; spot?: (x: number, y: number) => [number, number, number];
   /** WATER ONE SEES INTO: how high it stands, and the number of a dot of it: what lies under it there (its stuff, its tone, how deep; null: nothing
    *  near), what stands mirrored in it (a tone, -1 nothing), whether a shadow lies on it. 0: the open water, which Godot paints itself. */
   sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
@@ -198,7 +201,7 @@ export type Skin = {
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
-export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; clear: boolean; v?: F3; thin?: boolean; slice?: (x: number, y: number) => number; paint?: Paint };
+export type Obj = { f: F3; m: number | F3; x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; stand: boolean; d: number; id: number; lampSafe: boolean; tag: number; ghost: boolean; clear: boolean; hangs?: boolean; v?: F3; thin?: boolean; slice?: (x: number, y: number) => number; paint?: Paint };
 /** How a thing is worked where its stuff alone does not say it: sets S as a skin does. */
 export type Paint = (x: number, y: number, z: number, nx: number, ny: number, nz: number) => void;
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number; light: boolean };
@@ -358,7 +361,7 @@ export function seal(): void {
   if (skin.terrain) {
     // (a wide place, most of it nothing: how many tiles off the nearest is that holds anything, so that a line goes over it in few steps)
     const q = new Uint8Array(W * H).fill(200);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let any = cells[j * W + i] !== NONE; for (let b = 0; b <= 1 && !any; b++) for (let a = 0; a <= 1; a++) if (skin.terrain(i + a, j + b) > -4) any = true; if (any) q[j * W + i] = 0; }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let any = cells[j * W + i] !== NONE; for (let b = 0; b <= 1 && !any; b++) for (let a = 0; a <= 1; a++) if (skin.terrain(i + a, j + b) > (skin.nothing ?? -4)) any = true; if (any) q[j * W + i] = 0; }
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (const [a, b] of [[-1, 0], [-1, -1], [0, -1], [1, -1]]) if (i + a >= 0 && i + a < W && j + b >= 0) q[j * W + i] = mn(q[j * W + i], q[(j + b) * W + i + a] + 1);
     for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) for (const [a, b] of [[1, 0], [1, 1], [0, 1], [-1, 1]]) if (i + a >= 0 && i + a < W && j + b < H) q[j * W + i] = mn(q[j * W + i], q[(j + b) * W + i + a] + 1);
     idle = q;
@@ -430,6 +433,8 @@ let part1 = 0; // (the ground's own sun asks after: 1 only the land and what is 
 const onGround = (o: Obj): boolean => o.z0 > -0.1 && o.z0 < 1.25, great = (o: Obj): boolean => o.z1 - o.z0 > 2.8 && (o.x1 - o.x0) * (o.y1 - o.y0) > 5;
 /** Cloth the light comes through: whether the place has any; `past`: a line goes past it; how much of the light is left after it. */
 let thins = false, past = false, left = 1;
+/** (while the shade of touch is asked after, where a thing meets the ground: what `hangs` over it, a coat's flat hem, has none) */
+let touching = false;
 function part(i: number, j: number, x: number, y: number, wall: boolean): number {
   const c = cut[j * W + i], fx = x - i, fy = y - j;
   let d = mx(ab(fx - 0.5), ab(fy - 0.5)) - 0.5;
@@ -522,7 +527,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (past && o.thin) || (forLight && o.clear)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > (skin.fine ? 0.7 : 0.25)) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);
@@ -644,6 +649,17 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
 /** What a dot is: its number (0 nothing), whether it stands, whose it is and how deep it sorts. */
 export type Dot = { c: number; stand: boolean; id: number; d: number; tag: number; z: number };
 const out: Dot = { c: 0, stand: false, id: 0, d: 0, tag: 0, z: 0 }; // (z: how high the place is that is seen)
+/** The last dot's own place, which way its skin looks there, the middle of the flag it is of (NaN: none), whether it lies flat: for a light laid over the place
+ *  afterwards (portal_anew.ts). */
+export const AT = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, cx: NaN, cy: NaN, flat: false, what: 0 };
+/** Whether nothing stands on the straight way from a place to another, `short` of it. */
+export function clearTo(x: number, y: number, z: number, tx: number, ty: number, tz: number, short = 0.1): boolean {
+  const ax = tx - x, ay = ty - y, az = tz - z, q = Math.hypot(ax, ay, az);
+  toLight = true; lampsAway = true;
+  const met = march(x, y, z, ax / q, ay / q, az / q, q - short, false);
+  toLight = false; lampsAway = false;
+  return !met;
+}
 /** The mark of a wall's tile (0 none), for a place that hides some of its walls. */
 export let tagOf: (c: number) => number = () => 0;
 export const setTags = (f: (c: number) => number): void => { tagOf = f; };
@@ -698,7 +714,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   let nx = near(px + e, py, pz, ground) - near(px - e, py, pz, ground), ny = near(px, py + e, pz, ground) - near(px, py - e, pz, ground), nz = near(px, py, pz + e, ground) - near(px, py, pz - e, ground);
   const nl = Math.hypot(nx, ny, nz) || 1;
   nx /= nl; ny /= nl; nz /= nl;
-  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (skin.terrain ? pz > skin.sea!.z : pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
+  const up = nz > 0.75, sunk = levels && pz < -0.05 && !well && what === 1 && isFloor(Math.floor(px + nx * 0.02), Math.floor(py + ny * 0.02)), flat = up && ((what === 1 && (skin.terrain ? pz > (skin.sea?.z ?? -99) : pz > -0.05 || sunk)) || (what === 4 && pz > -0.05 && pz < 0.05));
   S.v = 0; S.gloss = 0; S.water = 9; S.lit = -1; S.mirror = 0; S.glow = -1; S.fire = 0; S.cx = NaN; S.cy = NaN; S.wet = 0; S.through = 0; S.row = 0;
   const canal = CANAL > 0 && what === 1 && pz < -0.02 && pz > -CANAL - 0.05 && kindAt(Math.floor(px + nx * 0.1), Math.floor(py + ny * 0.1)) === 4;
   if (canal && up) return water(px, py, canalEdge(px, py), sx, sy, ground, pz, mirrored);
@@ -712,6 +728,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   } else skin.other(S.m, px, py, pz, nz);
   if (what === 3 && o!.v) S.v += o!.v(px, py, pz);
   if (what === 3 && o!.paint) o!.paint(px, py, pz, nx, ny, nz);
+  if (!mirrored) (AT.x = px), (AT.y = py), (AT.z = pz), (AT.nx = nx), (AT.ny = ny), (AT.nz = nz), (AT.cx = S.cx), (AT.cy = S.cy), (AT.flat = flat), (AT.what = what);
   if (S.glow >= 0) return pack(S.m, S.row, S.glow, sx, sy);
   // (polished: what is over it, upside down, found first: it asks of other places)
   let seen = 0;
@@ -733,10 +750,12 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     return pack(S.m, 0, mx(0, on ? 7.4 * (0.62 + 0.38 * left) + S.v + (s > 0 ? 0.5 : 0) : 2.3 + S.v * 0.55), sx, sy);
   }
   // edges and hollows, from the shape itself: an edge catches light, a hollow holds the dark
+  touching = flat;
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
+  touching = false;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
   const r3 = skin.fine ? 0.3 : 0.62;
-  if (flat && skin.openGround) ao = 1; else if (flat && !skin.light) ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + r3, ground) / r3) * 1.05));
+  if (flat && skin.openGround) ao = 1; else if (flat && !skin.light) { touching = true; ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + r3, ground) / r3) * 1.05)); touching = false; }
   let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
   if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)
   // what the night itself gives: from above and from the left most
@@ -835,7 +854,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   if (skin.takes) return pack(S.m, ROW[S.m][1] === ROW[S.m][0] ? 0 : skin.takes(px, py, pz, nx, ny, nz, S.m), mx(0, v), 0, 0); // (no mixed tones: broad flat pieces)
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
-  if (pz < -0.12 && !well && !canal && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
+  if (pz < -0.12 && !skin.whole && !well && !canal && !sunk && !(levels && uneven[mx(0, Math.floor(py - 0.02) * W + Math.floor(px - 0.02))] && isFloor(Math.floor(px + 0.02), Math.floor(py + 0.02)))) {
     const k = pz / FOOT;
     if (skin.footFire) {
       if (k > 0.99) return 0;
@@ -945,6 +964,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1 || (kind[j * W + i] !== 1 && kind[j * W + i] !== 4)) return [0, 0, 0];
   const canal = kind[j * W + i] === 4;
   if (skin.aim) turnLight(x, y);
+  if (skin.spot) { const [a, b, c] = skin.spot(x, y); if (skin.way) turnWay(a, b); return [sees(a, b, c + 0.08, 0, 0, 1) ? 1 : 0, 0, 0]; }
   if (skin.terrain) return [sees(x, y, 0.08, 0, 0, 1) ? 1 : 0, 0, 0];
   let warm = 0;
   for (const l of lcells[j * W + i]) { const q = Math.hypot(l.x - x, l.y - y, 1); if (q < l.r && !l.cold) warm += ((l.k * 1.6) / (1 + (q * q) / (l.fall === undefined ? 1.4 : l.fall + 0.3))) * mn(1, (l.r - q) / 0.9); }

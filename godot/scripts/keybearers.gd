@@ -141,7 +141,10 @@ class Kit:
 
 	## keybearers.ts open: whether the hero can be struck now: standing (the game not over), not unhurtable, not in the air
 	## of his lunge.
+	## (asked last, where a blow has found him: hero.gd rolled_through)
 	static func can_strike(hero) -> bool:
+		if hero.alive and hero._invuln > 0.0:
+			hero.rolled_through("key")
 		return hero.alive and hero._invuln <= 0.0 and hero._act != "lunge"
 
 	## ringAt: how far out the ring of fire's edge is `t` seconds from its burst (tiles).
@@ -326,10 +329,14 @@ class Bearer extends RefCounted:
 	## the step along y.
 	func _slide(m, step: Vector2) -> void:
 		var rr := minf(m.r, 0.42)
+		var was: Vector2 = m.world
 		if m.mgr.clear(m.world.x + step.x, m.world.y, rr):
 			m.world.x += step.x
 		if m.mgr.clear(m.world.x, m.world.y + step.y, rr):
 			m.world.y += step.y
+		if m.world == was:
+			# (he may stand in a solid, every step out of it refused: free_place.gd)
+			m.world = preload("res://scripts/free_place.gd").loose(m, step.length(), rr)
 
 	## keybearers.ts carry: carried `d` tiles the way `way`, a tenth of a tile at a time, so far as the floor lets him: he
 	## stops before the first place that is no floor to walk on.

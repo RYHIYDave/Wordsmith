@@ -713,6 +713,51 @@ class Scene extends Node:
 		for e in _loose:
 			_draw_loose(e, _back, false)
 
+	## (HIS NEW FIGHT: dust as it runs over wet paving: a low torn sheet, its head where the puff's middle was, its tail along the way it came, thinning till only rags of it are left; in the
+	## paving's own tones, the darker ones, a little light along its crest. `size` 0 to 3, `fresh` 1 to 0 as it goes)
+	const PAVING := ["#2f3650", "#3b435f", "#4a5270", "#69728f"]
+	var _low: bool = load("res://scripts/boss_cines/crier.gd").fights()
+
+	func _sheet(on: Node2D, p: Vector2, f: Vector2, l: Vector2, d: float, side: float, size: float, id: int, fresh: float) -> void:
+		var way: Vector2 = (f * maxf(d, 0.4) + l * side).normalized()
+		var run := Iso.to_screen(way.x, way.y).normalized()
+		# (side by side, not all out of one point; and no tail longer than the way it has come: they would meet in a star before the brass)
+		var beside := l * 2.6 * (_h(id, 96) - 0.5)
+		p += Iso.to_screen(beside.x, beside.y)
+		var long := minf((36.0 + 24.0 * size) * (0.75 + 0.5 * _h(id, 90)), (d - 0.9) * 34.0)
+		if long < 14.0:
+			return
+		# (highest near the brass, lower and rarer the further it has run)
+		var high := (9.0 + 6.0 * size) * (0.7 + 0.5 * _h(id, 91)) * clampf(1.25 - d / 16.0, 0.35, 1.0) * (0.35 + 0.65 * fresh)
+		# (it breaks round the hero: what runs before them comes no higher than their feet)
+		var h = m.cine.hero if m.cine != null else null
+		if on == _air and h != null and is_instance_valid(h) and absf(p.x - run.x * long * 0.5 - h.position.x) < absf(run.x) * long * 0.5 + 24.0:
+			var room: float = minf(p.y, p.y - run.y * long) - h.position.y - 1.0
+			if room < 2.0:
+				return
+			high = minf(high, room)
+		var torn := 0.05 + 0.22 * clampf(d / 13.0, 0.0, 1.0) + 0.6 * (1.0 - fresh)
+		var n := int(long / 4.0)
+		var off := on.position
+		for i in n:
+			var u := float(i) / n
+			# (torn in rags of four or five, the tail before the head)
+			if _h(id * 7 + i / 5, 92) < torn * (1.5 - 0.8 * u):
+				continue
+			# (it swells and sinks along its length, as cloth drawn over stones)
+			var q0 := i / 5
+			var w := lerpf(_h(id * 5 + q0, 93), _h(id * 5 + q0 + 1, 93), float(i % 5) / 5.0)
+			var up := high * (pow(u / 0.8, 0.7) if u < 0.8 else sqrt((1.0 - u) / 0.2)) * (0.55 + 0.6 * w)
+			var q := ((p - run * long * (1.0 - u) - off) / 2.0).floor() * 2.0
+			up = maxf(2.0, floorf(up / 2.0) * 2.0)
+			var foot := 2.0 * floorf(3.0 * w)
+			var tone := 1 if (id + q0) % 3 else 0
+			on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, up)), Color(PAVING[tone]))
+			if up > 6.0:
+				on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, floorf(up / 3.4) * 2.0)), Color(PAVING[2]))
+			if up > 4.0:
+				on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, 2.0)), Color(PAVING[3 if u > 0.35 and fresh > 0.3 else 2]))
+
 	## (`near`: those before the hero, else those behind)
 	func _billows(on: Node2D, near: bool) -> void:
 		if t < T.SHOUT or t > T.SHOUT_END + 0.9 or not is_instance_valid(m) or m.cine == null:
@@ -771,6 +816,9 @@ class Scene extends Node:
 			var w: Vector2 = mouth + f * d + l * side
 			var p := Iso.to_screen(w.x, w.y)
 			if (p.y > h.position.y) != near:
+				continue
+			if _low:
+				_sheet(on, p, f, l, d, side, float(e[3]), int(e[4]), float(e[5]))
 				continue
 			var pc := pic("puff", int(e[3]) * 2 + int(e[4]) % 2)
 			Ink.among(on, pc["tex"], &"crier_scene")

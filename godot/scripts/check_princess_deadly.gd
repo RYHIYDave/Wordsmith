@@ -127,7 +127,7 @@ func run(main, hero, d: String) -> void:
 	for cls in classes:
 		for hand in hands:
 			for n in fights:
-				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0))
+				seed(9000 + 31 * all.find(cls) + 1000 * (n + int(M._arg("from"))) + (5 if hand == "middling" else 0))
 				REACT = 0.6
 				_told = {}
 				_open = 0.0
@@ -146,6 +146,6 @@ func run(main, hero, d: String) -> void:
 					var mv := str(b["mv"]).trim_prefix("princess:")
 					by[mv] = by.get(mv, [])
 					by[mv].append(roundi(float(b["share"]) * 100.0))
-				print("PFDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "top": snappedf(top, 0.01),
+				print("PFDEADLY " + JSON.stringify({"cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "life": r["life"], "left": snappedf(float(r["left"]), 0.01), "falls": r["falls"], "flasks": r["flasks"], "top": snappedf(top, 0.01),
 					"made": B.made, "struck": B.struck, "open": roundi(_open), "downs": _downs, "shares": by}))
 	print("PFDEADLY done")

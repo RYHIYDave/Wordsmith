@@ -10,12 +10,17 @@ extends RefCounted
 const AN := preload("res://scripts/act3/wsboss_anew.gd")
 
 ## (as long as src/art/wsboss_anew_moves.ts MELD_N)
-const MELD := {"write": [0.1, 0.62], "up": 0.62, "its": [0.4, 0.95], "hold": [0.95, 1.95], "meet": 2.12, "melded": 2.16, "raise": [1.83, 2.12], "slam": 68.0 / 30.0, "long": 3.3}
-const ART := {"MELD": MELD}
+## THE FORGE (ws_anew_forge.gd): his word springs up; his shade's fist closes on the other; three blows (`hits`, how hard each: `force`), at the third they are one (`one`); it turns over his staff; the staff swung
+## round (`swing`: drawn back, let go) and slammed down. What can be struck out of his hands can be till the third blow, best between two (`soft`: so long after a blow a hero's own counts for less).
+const MELD := {"write": [0.04, 0.35], "its": [0.32, 0.7], "hold": [0.7, 1.6], "hits": [31.0 / 30.0, 40.0 / 30.0, 48.0 / 30.0], "force": [0.8, 0.95, 1.3], "one": 48.0 / 30.0, "swing": [1.94, 64.0 / 30.0], "slam": 66.0 / 30.0, "long": 97.0 / 30.0,
+	"soft": 0.1, "less": 0.6, "more": 1.2, "low": 0.25}
+## (his end as long as it is painted, src/art/wsboss_anew_moves.ts END: struck; the runes run up out of him; his shade drawn in; crushed; dark; the burst; the signs out one by one; the staff falls last)
+const DEATH := {"struck": 0.3, "over": [0.3, 2.2], "shade": [1.35, 2.45], "implode": [2.45, 2.72], "dark": [2.6, 3.1], "burst": 3.1, "runes": 150, "staff": 4.85, "long": 5.9}
+const ART := {"MELD": MELD, "DEATH": DEATH}
 const TURNED := {"secs": 2.0, "life": 0.03}
 const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.7, "least": 0.0105, "most": 0.03, "quick": 1.35}
 ## (until when he turns with the hero, seconds into each move; his melds till a third of a second before the slam)
-const LOCK := {"charge": 0.96, "gore": 0.62, "stomp": 0.5, "frost": 0.78, "meld": 1.93}
+const LOCK := {"charge": 0.96, "gore": 0.62, "stomp": 0.5, "frost": 0.78, "meld": 1.87}
 const TURN := 5.2
 ## The hammer: how much quicker it follows for the third blow, and how near him the first two may come (he pulls them off himself).
 const HAMMER := {"lag": 2.1, "third": 5.0, "lock": 0.2, "off": 2.5, "near": 1.9}
@@ -35,16 +40,30 @@ const WIDE := 1.6
 const GORE_HALF := 1.05
 const SNAP := 1.05
 ## Eruption: the splits (degrees off his way to the hero); the second lot shows `again` seconds after the slam, at where the hero runs to by then, and blows `after` the first; each split's vents, tiles from him.
-const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from": 1.0, "step": 1.05, "vents": 5, "blow": 0.62, "every": 0.17}
+## (as many vents to a split as lie before the curb, five till 25 December: who keeps far off stands on it too)
+const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from": 1.0, "step": 1.05, "vents": 13, "blow": 0.62, "every": 0.17}
+## The boar's stomp from afar: its three rings roll out this much further than where the hero stands, never less far than today's and never further than so many tiles.
+const STOMP_FAR := {"past": 0.5, "most": 7.6}
 ## Contagion spreads so much quicker (its steps shorter).
 const SICK := 0.78
+## THE STORM: seven strikes in seven places. When each begins to show and how long it shows (seconds from the slam), and where: "him" goes with the hero and falls where he stands, "way" where he is running to,
+## "wild" anywhere, "feet" right before the smith himself, the last and greatest. Two pairs overlap: he has to choose a way. No place is struck twice (`apart` tiles between any two). A beat after each the clap.
+const STORM := {"strikes": [[0.75, 0.95, "him"], [1.95, 0.9, "him"], [3.1, 0.95, "way"], [3.75, 0.95, "way"], [5.0, 0.9, "wild"], [5.4, 1.0, "wild"], [6.75, 1.2, "feet"]], "apart": 1.5, "clap": 0.24}
 ## (what comes of a meld lasts so much longer than today's: the next waits for it)
-const MORE := {"eruption": 1.0}
+const MORE := {"eruption": 1.5}
 
 ## ONE WORD, OR ONE MELD, TAKES NO MORE THAN THIS OF A HERO, though he stands still in all of it (Flame and Hailstorm took more than a whole life). Each blow takes at most two thirds of what is left of
 ## it, what it sets burning in him counted with it; a word is over once nothing of it has struck him for `after` seconds. No single blow, no time and no reach is changed by it.
-const MOST := {"share": 0.58, "after": 4.0}
+const MOST := {"share": 0.85, "after": 4.0}
 const WORD_OF := {"meteor": "flame", "crater": "power", "ice": "frost", "orb": "lightning", "trap": "poison"}
+
+## (no single blow takes more than this of a hero whole, whoever he is and whatever the roll: anew.gd MOST, as in every new fight, said here too for the checks, which had reckoned a blow already cut down to it up again to the top of its roll)
+const ONE_BLOW := 0.29
+## HE RESTS LESS THAN TODAY'S, before anybody: his pauses so much shorter, winded and spent so long (s).
+const REST := {"pause": 0.6, "winded": 2.5, "spent": 2.2}
+## WHO KEEPS FAR OFF GETS NO LONGER REST THAN WHO STANDS UNDER HIS BLOWS (those need his pauses to come back in; one who shoots on through them does not): `from` so many tiles, in the mean of the last two
+## seconds, his pauses are so much shorter (`pause`), and winded or spent he stands so long (s).
+const AFAR := {"from": 4.6, "pause": 0.25, "winded": 1.4, "spent": 1.1}
 
 static var _took := {}
 static var _acts: Array = []
@@ -64,6 +83,8 @@ static func acts(L: Array) -> Array:
 			if a["id"] == "wsboss:meld":
 				a["long"] = MELD["long"]
 				a["hit"] = MELD["slam"]
+			if a["id"] == "wsboss:death":
+				a["long"] = DEATH["long"]
 	return _acts
 
 
@@ -85,6 +106,72 @@ static func vents(at: Vector2, f: Vector2, w: int) -> Array:
 	return out.filter(func(v): return preload("res://scripts/act3/wsboss.gd").on_arena(v["x"], v["y"], 0.4))
 
 
+## The storm's strikes, not yet placed: each finds its place as it begins to show (`strike_at`).
+static func storm(m) -> Array:
+	var out := []
+	for s in STORM["strikes"]:
+		out.append({"x": m.world.x, "y": m.world.y, "t": float(s[0]), "r": float(s[1]), "k": out.size(), "aim": str(s[2])})
+	return out
+
+
+## Where strike `s` of `L` goes now. Till a quarter of a second before it falls it goes with him, or with where he runs; never onto a place that is struck already.
+static func strike_at(s: Dictionary, L: Array, m, hero) -> void:
+	var q := Vector2(s["x"], s["y"])
+	var new := not s.has("on")
+	s["on"] = 1
+	match str(s["aim"]):
+		"him":
+			q = hero.world
+		"way":
+			# (he stands: to one side of him, then to the other; he runs: before him)
+			var run: Vector2 = m.h2.a1.get("hv", Vector2.ZERO)
+			var side := Vector2.from_angle(float(int(s["k"]) % 2) * PI + 0.7) * 1.5
+			q = hero.world + ((run * 0.85).limit_length(2.6) if run.length() > 1.0 else side)
+		"wild":
+			if not new:
+				return
+			for i in 40:
+				q = Vector2(12, 12) + Vector2.from_angle(TAU * randf()) * sqrt(randf()) * 6.6
+				if q.distance_to(m.world) > 2.4 and L.all(func(o): return is_same(o, s) or not o.has("on") or q.distance_to(Vector2(o["x"], o["y"])) > 2.4):
+					break
+		"feet":
+			if not new:
+				return
+			var f: Vector2 = hero.world - m.world
+			q = m.world + (f.normalized() if f.length() > 0.1 else m.face) * 1.7
+	for i in 3:
+		for o in L:
+			var d := q - Vector2(o["x"], o["y"])
+			if o.has("on") and not is_same(o, s) and d.length() < float(STORM["apart"]):
+				q = Vector2(o["x"], o["y"]) + (d.normalized() if d.length() > 0.05 else Vector2.from_angle(2.4 * float(s["k"]))) * float(STORM["apart"])
+	q = Vector2(12, 12) + (q - Vector2(12, 12)).limit_length(7.3)
+	s["x"] = q.x
+	s["y"] = q.y
+
+
+## Which way the rot is laid from `at`, about the way `f`, so that it runs under `q`: turned by as little as it takes, never more than 36 degrees.
+static func finger(at: Vector2, f: Vector2, q: Vector2) -> Vector2:
+	var WM := load("res://scripts/act3/ws_marks.gd")
+	var heave := float(preload("res://scripts/act3/wsboss.gd").A("BLIGHT")["heave"])
+	for i in 13:
+		for s in [1.0, -1.0]:
+			var g := f.rotated(deg_to_rad(3.0 * i * s))
+			var p := {"x": at.x, "y": at.y, "fx": g.x, "fy": g.y}
+			if WM.blight_reached(p, heave, q.x, q.y):
+				return g
+	return f
+
+
+## Whether the hero keeps far off him.
+static func afar(w) -> bool:
+	return on() and float(w.a1.get("off", 0.0)) >= float(AFAR["from"])
+
+
+## How long he rests: "pause" times today's; "winded", "spent" in seconds.
+static func rest(w, what: String) -> float:
+	return float((AFAR if afar(w) else REST)[what]) if on() else 1.0
+
+
 ## Each step, whatever he does (wsboss.gd tick): how the hero runs; blows on the meld he holds. True: it is broken.
 static func tick(w, m, dt: float, hero) -> bool:
 	var A: Dictionary = w.a1
@@ -94,6 +181,7 @@ static func tick(w, m, dt: float, hero) -> bool:
 		var v: Vector2 = (hero.world - was) / dt
 		# (thrown, or set down elsewhere, is not running)
 		A["hv"] = (A.get("hv", Vector2.ZERO) as Vector2).lerp(v if v.length() < 9.0 else Vector2.ZERO, minf(1.0, dt * 9.0))
+	A["off"] = lerpf(float(A.get("off", 3.0)), hero.world.distance_to(m.world), minf(1.0, dt / 2.0))
 	var had := float(A.get("lifeWas", m.life))
 	A["lifeWas"] = m.life
 	# (how hard this hero strikes him as a rule, a share of his life a second: what is struck out of his hands is struck harder than that)
@@ -104,7 +192,11 @@ static func tick(w, m, dt: float, hero) -> bool:
 	var t := float(w.act["t"])
 	if int(A.get("high", 0)) != 0 or t < float(MELD["hold"][0]) or t > float(MELD["hold"][1]):
 		return false
-	w.act["lost"] = float(w.act.get("lost", 0.0)) + lost
+	# (between two blows his grip is loosest)
+	var hard := false
+	for h in MELD["hits"]:
+		hard = hard or (t >= float(h) - 0.04 and t < float(h) + float(MELD["soft"]))
+	w.act["lost"] = float(w.act.get("lost", 0.0)) + lost * float(MELD["less"] if hard else MELD["more"])
 	if lost > 0.0:
 		w.act["struckAt"] = t
 	if OS.has_environment("WS_BLOWS") and lost > 0.0:
@@ -118,14 +210,18 @@ static func tick(w, m, dt: float, hero) -> bool:
 ## THE MELD GOES OFF IN HIS OWN HANDS.
 static func broken(w, m, hero) -> void:
 	var A: Dictionary = w.a1
+	# (the half-forged thing flies apart where he held it)
+	var held: Vector2 = load("res://scripts/act3/ws_anew_forge.gd").his(m, float(w.act["t"])) - load("res://scripts/act3/ws_anew_kit.gd").at(m.world) if w.act != null else Vector2(0, -34)
 	A["highNext"] = 1
 	A["quick"] = 1
 	A["spentNext"] = 0
 	A["brokenAt"] = float(A.get("clock", 0.0))
 	A["brokeN"] = int(A.get("brokeN", 0)) + 1
-	w.peril(m, "wsboss:burst", m.world, {"dur": 0.9, "fx": m.face.x, "fy": m.face.y, "meld": w.meld_of()})
+	w.peril(m, "wsboss:burst", m.world, {"dur": 0.9, "fx": m.face.x, "fy": m.face.y, "meld": w.meld_of(), "held": held})
 	_lose(m, float(BROKEN["life"]))
-	w.sound(m, "wsn_break", 1.0)
+	# (every sound of the forge and both their voices stop; both words burst)
+	load("res://scripts/act3/ws_anew_sounds.gd").forge_stops(m)
+	w.sound(m, "wsg_broken", 1.0)
 	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	hero.kick(8.0)
 	w.start_act(m, w.acts(), w.ix("spent"), hero)

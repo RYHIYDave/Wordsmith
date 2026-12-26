@@ -72,12 +72,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_light = in_light
 	night_cast = Vector3(0.2, 0.165, 0.29)
 	day_cast = night_cast
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	if load("res://scripts/amalgam.gd").AMALGAM_GIANT:
 		_his_bones()
 	if main.map.waypoint != null:
 		_lay_dais(Vector2(main.map.waypoint["x"], main.map.waypoint["y"]))
-	_hang_up(place)
+	await _hang_up(place)
 	_light_candles()
 
 
@@ -99,11 +99,11 @@ void fragment() {
 	float a = 1.0;"""))
 
 
-func _hang_up(place: Node2D) -> void:
+## What of it is only reckoned: its film's pictures; whose light each tile lies in.
+func _hang_read() -> Image:
 	_hangs = head["more"]["hangs"]
 	var own: Array = _open(dir + "chandelier.solid")
 	_film = own[0]["frames"]
-	_film_tex = ImageTexture.create_from_image(_numbers(dir + "chandelier.solid", own[1], own[0]["sheet"]["at"]))
 	_shade = _numbers(dir + "chandelier.solid", own[1], own[0]["shade"]["at"])
 	# (whose light a tile lies in: the nearest, as the painter has it: solid/world.ts seal)
 	var w := int(_floor.get_width() / FINE)
@@ -119,6 +119,13 @@ func _hang_up(place: Node2D) -> void:
 					var had := int(_whose.get_pixel(x, y).r * 255.0 + 0.5)
 					if had == 0 or d < Vector2(x + 0.5 - float(_hangs[had - 1][0]), y + 0.5 - float(_hangs[had - 1][1])).length() / (float(_hangs[had - 1][2]) + 1.5):
 						_whose.set_pixel(x, y, Color8(i + 1, 0, 0))
+	return _numbers(dir + "chandelier.solid", own[1], own[0]["sheet"]["at"])
+
+
+func _hang_up(place: Node2D) -> void:
+	_film_tex = ImageTexture.create_from_image(await Ahead.aside(_hang_read))
+	var w := _whose.get_width()
+	var h := _whose.get_height()
 	var at := PackedVector4Array()
 	for q in _hangs:
 		# (the last: whether a chandelier hangs there, or only a miner's lantern: then no shadow turns)

@@ -121,6 +121,7 @@ const SCAN_REACH := 24.0
 const Z_OVER := 41
 const Z_AIR := 53
 const Z_TEXT := 54
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 
 ## The place's dark, to cut lights in (look.gd; null where a place has none), and its monsters (monsters.gd: their list,
 ## the hero, the map, what stands): main.gd gives both as the place is laid out.
@@ -168,6 +169,8 @@ var cracks: Array = []
 ## it knocks up is of the floor's own colours, `stones`. False: everywhere else as it was. Off again as a floor is left.
 var clean_floor := false
 var stones := PackedColorArray()
+## (and a floor that has an answer of its own to a blow that comes down on it, turf that tears: called with where, how far, a great one)
+var torn := Callable()
 ## Marks left on the floor, fire's scorch and frost's rime (Decal): {x, y, r, t, dur, kind, seed}.
 var decals: Array = []
 ## ARRIVALS (render/arrivals.ts Rift): the rifts in the floor that the enemies coming in come up out of: {x, y, t, out, dur, r, seed}.
@@ -212,6 +215,7 @@ var shock: Shock
 var _over: _Layer
 var _air: _Layer
 var _text: _Layer
+var _loud: _Layer
 var _alive_was := false
 ## (what its update and its drawing cost, microseconds, summed while `timing`: the check's measure)
 var timing := false
@@ -305,6 +309,7 @@ func _ready() -> void:
 	_over = _layer(1, Z_OVER)
 	_air = _layer(2, Z_AIR)
 	_text = _layer(3, Z_TEXT)
+	_loud = _layer(4, CrowdWords.Z)
 	var late := _Late.new()
 	late.fx = self
 	late.process_priority = 100
@@ -438,6 +443,9 @@ func advance(dt: float, lights := true) -> void:
 	if _held:
 		var now := Time.get_ticks_usec()
 		real = minf(0.1, (now - _held_tick) / 1000000.0) if film_step <= 0.0 else film_step
+		# (a film is written slower than it is seen: there a hold is as long as so many of its pictures)
+		if OS.has_feature("movie") and film_step <= 0.0:
+			real = dt / maxf(0.01, Engine.time_scale)
 		_held_tick = now
 	if freeze > 0.0:
 		freeze = maxf(0.0, freeze - real)
@@ -487,7 +495,7 @@ func follow_shots(shots: Array, pace := 1.0) -> void:
 		var w: Array = p.get("words", [])
 		var x: float = p["x"]
 		var y: float = p["y"]
-		if w.has("power"):
+		if _has(w, "power"):
 			for i in 2:
 				if roll.call(1.0):
 					add(x + L.rnd(-0.12, 0.12), y + L.rnd(-0.12, 0.12), 10.0 + L.rnd(-2, 2), L.rnd(-0.7, 0.7), L.rnd(-0.7, 0.7), L.rnd(-12, 26), L.rnd(0.16, 0.38), L.POWER_HOT[randi() % 4], 2.0 if randf() < 0.35 else 1.0, 60.0)
@@ -595,6 +603,7 @@ func clear() -> void:
 	whirls = []
 	cracks = []
 	clean_floor = false
+	torn = Callable()
 	decals = []
 	spikes = []
 	flashes = []
@@ -780,7 +789,14 @@ func mote(x: float, y: float, colors: PackedColorArray) -> void:
 
 
 ## A number, or a word, that rises (fx.ts float).
-func float_text(x: float, y: float, text: String, color: Color, big := false, z := 26.0) -> void:
+## `always`: also where a crowd's words are held down (crowd_words.gd).
+func float_text(x: float, y: float, text: String, color: Color, big := false, z := 26.0, always := false) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
+	var crowd := CrowdWords.on()
+	var over_him := crowd and absf(x - hero_at().x) < 0.3 and absf(y - hero_at().y) < 0.3
+	if crowd and not always and not CrowdWords.rises(floaters, text, over_him):
+		return
 	# (what rises from the hero begins above the bar of life over their head, not on it)
 	var h := hero_at()
 	if absf(x - h.x) < 0.3 and absf(y - h.y) < 0.3:
@@ -795,6 +811,8 @@ func float_text(x: float, y: float, text: String, color: Color, big := false, z 
 		return
 	floaters.append({"x": x, "y": y, "z": z + minf(lift, 42.0), "text": text, "color": color, "t": 0.0, "big": big,
 		"drift": L.rnd(-3, 3) if lift > 0.0 else L.rnd(-6, 6)})
+	if over_him:
+		floaters[-1]["his"] = true
 	if floaters.size() > 60:
 		floaters.pop_front()["gone"] = true
 
@@ -1041,12 +1059,16 @@ func gust(x: float, y: float, r: float) -> void:
 ## The mark of the Power word where a hit lands: the floor cracks and glows, stone is thrown up, sparks fly, the screen
 ## kicks. `big` is an area ability (cracks out to its edge); otherwise the knock of a single hit (fx.ts powerImpact).
 func power_impact(x: float, y: float, r: float, big: bool) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	# (one broad plate of the floor broken, in place of cracks with legs: attack_pile.gd)
 	if kit.his():
 		kit.pile("stone").broken(Vector2(x, y), r, big)
 		kick(5.5 if big else 3.2)
 		hold(0.07 if big else 0.045)
 		return
+	if clean_floor and torn.is_valid():
+		torn.call(Vector2(x, y), r, big)
 	var n := 0 if clean_floor else (7 if big else 4)
 	var a0 := randf() * TAU
 	for k in n:
@@ -1096,7 +1118,7 @@ static func _round(v: float) -> int:
 
 
 static func _has(w, id: String) -> bool:
-	return w != null and id in w
+	return w != null and id in w and not (id == "power" and preload("res://scripts/bare_film.gd").ON)
 
 
 ## A number as the game writes it into a line (`${e.amount}`).
@@ -1365,7 +1387,7 @@ func _cast(e: Dictionary) -> void:
 	var white: Color = L.P["white"]
 	for b in e.get("behind", []):
 		# (left out: the words that are not a Warrior's of floors 1 to 10)
-		if not str(b) in CAST_WORDS and not L.HUE.has(str(b)):
+		if preload("res://scripts/bare_film.gd").ON or not str(b) in CAST_WORDS and not L.HUE.has(str(b)):
 			continue
 		var hue: Color = L.HUE[str(b)]
 		# (Might, Swiftness and Echoes have their own sign round the hero; the others get a pulse)
@@ -1416,7 +1438,7 @@ func _hit(e: Dictionary) -> void:
 		float_text(x, y, amount, Color("#a89e90"), false, 14.0)
 		return
 	if took == "open" and not on_hero:
-		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else L.P["white"], true, 40.0)
+		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else L.P["white"], true, 40.0, true)
 		floaters[-1]["huge"] = true
 		spray(x, y, 9, PackedColorArray([Color("#f4f6e6"), Color("#a9bac8"), Color("#ffd98a")]), 3.4, 80.0, 26.0)
 		return
@@ -1459,7 +1481,8 @@ func _hit(e: Dictionary) -> void:
 		kit.act(made, x, y, 0.8, wild.monster_at(x, y))
 	elif not on_hero and kit.clean():
 		# (a plain blow, the new paint on: the pages' own splinters: page_light.gd)
-		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0:
+		# (nor in the fire of a keg or of the Big One, whose own splinters fly: cyan tufts in it were grass: hero.gd burst_from)
+		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0 and hero().burst_from.is_empty():
 			kit.pile("page_own").struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)
@@ -1806,7 +1829,7 @@ func _buff(e: Dictionary) -> void:
 	might_stacks = stacks
 	might_t = 5.0
 	# (one that only keeps the might up is not shown again: the embers round the hero already say how much there is)
-	if not grew:
+	if not grew or preload("res://scripts/bare_film.gd").ON:
 		return
 	var P: Dictionary = L.P
 	ring(x, y, 1.3 + stacks * 0.12, 0.26, PackedColorArray([P["bl4"], P["fr4"], P["fr5"], P["white"]]), false, {"heavy": true, "closing": true})
@@ -1821,7 +1844,7 @@ func _buff(e: Dictionary) -> void:
 		note["color"] = P["fr6"] if full else P["fr4"]
 		note["big"] = full
 	else:
-		float_text(x, y, text, P["fr6"] if full else P["fr4"], full, 40.0)
+		float_text(x, y, text, P["fr6"] if full else P["fr4"], full, 40.0, true)
 		_might_note = floaters[floaters.size() - 1] if not floaters.is_empty() else null
 	kick(3.0 if full else 1.2)
 
@@ -1967,7 +1990,7 @@ func update(dt: float, real: float) -> void:
 		might_t -= dt
 		if might_t <= 0.0:
 			might_stacks = 0
-		elif might_stacks >= 5 and randf() < 0.35 * dt * 60.0:
+		elif might_stacks >= 5 and not preload("res://scripts/bare_film.gd").ON and randf() < 0.35 * dt * 60.0:
 			var h := hero_at()
 			flames(h.x, h.y, 0.22, 1, 1.1)
 	# the particles: each falls, and bounces off the floor losing most of its way
@@ -2210,6 +2233,7 @@ func _redraw() -> void:
 			_over.queue_redraw()
 			_air.queue_redraw()
 			_text.queue_redraw()
+			_loud.queue_redraw()
 	_alive_was = alive
 
 
@@ -2228,6 +2252,10 @@ func _paint(c: CanvasItem, pass_id: int) -> void:
 			_paint_air(c)
 		3:
 			_paint_text(c)
+		4:
+			# (over a crowd: what is written over the hero, that is no number, over all the rest)
+			if CrowdWords.on():
+				_paint_text(c, true)
 	if timing:
 		cost_draw += Time.get_ticks_usec() - t0
 
@@ -2416,7 +2444,7 @@ func _paint_ground(c: CanvasItem) -> void:
 		rect(c, rx, ry - tall, 1, tall, Color(P["white"], al))
 		var part := floorf(tall * 0.6 + 0.5)
 		rect(c, rx - 1.0, ry - part, 1, part, Color(P["bu5"], al))
-	if might_stacks > 0:
+	if might_stacks > 0 and not preload("res://scripts/bare_film.gd").ON:
 		# "of Power": the floor under the hero glows hotter with every stack
 		var n := might_stacks
 		var h := hero_at()
@@ -2630,7 +2658,7 @@ func _paint_air(c: CanvasItem) -> void:
 	# "of Power": an ember circles the hero for every stack held: on a ring that is tilted, high behind the hero and low
 	# in front; the ones on the far side drawn small and dull and the near ones big and bright; each drags a tail of where
 	# it has just been; the more of them the faster the ring turns.
-	if might_stacks > 0:
+	if might_stacks > 0 and not preload("res://scripts/bare_film.gd").ON:
 		var h := hero_at()
 		var n := might_stacks
 		var fading := might_t < 1.0
@@ -2779,7 +2807,7 @@ func _paint_slash(c: CanvasItem, s: Dictionary) -> void:
 
 
 ## Damage numbers and other floating text (fx.ts drawText), in the game's own letters.
-func _paint_text(c: CanvasItem) -> void:
+func _paint_text(c: CanvasItem, loud := false) -> void:
 	if floaters.is_empty():
 		return
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
@@ -2787,7 +2815,8 @@ func _paint_text(c: CanvasItem) -> void:
 	var left := -c.get_canvas_transform().origin.x / 2.0
 	var view_w := c.get_viewport_rect().size.x / 2.0
 	var ink: Color = L.P["ink"]
-	for f: Dictionary in floaters:
+	var in_turn: Array = floaters if not CrowdWords.on() else floaters.filter(func(f): return CrowdWords.loud_one(f) == loud)
+	for f: Dictionary in in_turn:
 		var x := floorf(gx(f["x"], f["y"]) + f["drift"] * minf(1.0, f["t"] * 3.0) + 0.5)
 		var y := floorf(gy(f["x"], f["y"]) - float(f["z"]) + 0.5)
 		var big: bool = f["big"]

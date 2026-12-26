@@ -46,7 +46,7 @@ test('the switch is off, and with it off floor 10 is the last: floors 11 to 15 a
 test('with it on, floors 11 to 15 are the Hush: each its ground, its place and its boss, as his doc has them', () => hush(() => {
   assert.equal(lastFloor(), 15);
   const lands = ['gateward', 'undercity', 'millrace', 'housequiet', 'library'];
-  const places = ['The Gate Ward', 'The Undercity', 'The Millrace', 'The House of Quiet', 'The Great Library'];
+  const places = ['The Gate Ward', 'The Undercity', 'The Millrace', 'The House of Quiet', 'The Silent Hall'];
   const bosses = ['crier', 'ratking', 'palimpsest', 'physician', 'censor'];
   for (let d = 11; d <= 15; d++) {
     assert.equal(act2Floor(d), d);

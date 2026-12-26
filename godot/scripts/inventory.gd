@@ -47,6 +47,7 @@ const BRAWLER5 := preload("res://scripts/heroes/brawler5.gd")
 const TINKERER_T := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TINKERER_B := preload("res://scripts/heroes/tinkerer_builds.gd")
 const UNIQUE_TEXTS := preload("res://scripts/unique_texts.gd")
+const FREE_WORDS := preload("res://scripts/free_roll_words.gd")
 
 const RuneBag := preload("res://scripts/rune_bag.gd")
 ## THE MENUS PAINTED ANEW (slate.gd ON, off): this screen laid and drawn anew by inventory_anew.gd; `_sl`, while on: what is written goes in the
@@ -472,6 +473,11 @@ func _pressed(at: Vector2) -> void:
 				return
 		var id: String = _tal.stone_at(at / K)
 		if id != "":
+			# (THE WARRIOR'S WEAPONS, a button each that says which it is: a tap changes to it at once while nothing is spent on the one he holds; else its card says what must come first)
+			if _tal.lay.get("shaped", false) and Talents.is_weapon(hero.cls, id) and Talents.open(hero.cls, hero.talents, id):
+				_tal.sel = ""
+				_tal_press("tal_take", id)
+				return
 			_tal.sel = id
 			return
 		_tal.sel = ""
@@ -1840,7 +1846,12 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 		if _doll_art == null:
 			_doll_art = hero.kit.pictures("doll")
 		art = _doll_art
-	var side := 0 if art.sides() == 2 or hero.cls == "demon" else BakedHero.SIDES.find("toward")
+	# (THE NECROMANCER DESIGNED NEW from in front to her right too: straight at her the haft stands before her, and her blade is not seen; a size smaller, for the horns)
+	var queen: bool = hero.cls == "necromancer" and hero.kit != null and hero.kit.has_method("anew") and hero.kit.anew()
+	# (the scythe just taken in hand: the game stands still while the bag is open)
+	if queen:
+		hero.kit.colours()
+	var side := 0 if art.sides() == 2 or hero.cls == "demon" or queen else BakedHero.SIDES.find("toward")
 	var n: int = art.count(side, BakedHero.IDLE)
 	if n == 0:
 		return
@@ -1858,6 +1869,8 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	# (THE DEMON, twice another hero's height, at half that, so that he is whole in the box: heroes/demon.gd)
 	if hero.cls == "demon":
 		u = 1.5 * K if Slate.ON else K
+	if queen:
+		u = 2.0 * K if Slate.ON else 1.5 * K
 	if _doll_tails == null:
 		_doll_tails = Tails.new(preload("res://scripts/baked_hero.gd").tails_of(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["tails"]))
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: the paint his pictures ask for)
@@ -1872,6 +1885,11 @@ func _draw_doll(box: Rect2, feet: Vector2) -> void:
 	# (his far claw reaches further out than his wing: a little to the left, so that all of him is in the box)
 	if hero.cls == "demon":
 		at += Vector2(-6.0 * K, -10.0 * K)
+	# (and a little nearer: what stands up on one of her scythes is as high as her horns)
+	if queen:
+		at += Vector2(-11.0 * u, 5.0 * K)
+		# (her hem goes round on the stage under her)
+		box = box.grow_side(SIDE_BOTTOM, 18.0 * K)
 	for over in [false, true]:
 		var t = _doll_tails
 		var tr: Rect2i = t.box[over]
@@ -2596,7 +2614,9 @@ func _draw_reading(blink: bool, first: bool) -> void:
 				_lines(rows, by, DIM, SMALL, inner)
 			_lines(rows, Words.word(_word)["about"], Color.WHITE, NORMAL, inner)
 			# (THE DOOR WORDS, door_words.gd: only the Rim's door takes one)
-			if DoorWords.is_door(_word):
+			if DoorWords.is_door(_word) and not DoorWords.reach():
+				_lines(rows, "It goes on no move and on no gear.", TEXT, SMALL, inner)
+			elif DoorWords.is_door(_word):
 				_lines(rows, "Lay it in the Rim's door: it is burned into the next %s. %s." % ["floor" if main.OneRun.on() else "endless level", DoorWords.line(_word, true).trim_suffix(".")], TEXT, SMALL, inner)
 			elif first:
 				_lines(rows, _tap("Drag it onto an attack, or click a slot.", "Drag it onto an attack, or tap a slot."), TEXT, SMALL, inner)
@@ -2838,6 +2858,10 @@ func _draw_flash() -> void:
 
 ## What a unique does, its card's lines (THE BRAWLER'S BUILDS: The Last Round's as it works now, heroes/brawler3.gd).
 static func does_of(it: Dictionary) -> Array:
+	# (THE ROLL IS FREE: the items that spoke of the old swipe move, free_roll_words.gd)
+	var free: Array = FREE_WORDS.item(str(it.get("unique", "")))
+	if not free.is_empty():
+		return free.map(func(l): return UNIQUE_TEXTS.fill(str(l), it))
 	# (THE BRAWLER'S COMBOS: his pieces' cards without globes, heroes/brawler5.gd)
 	if BRAWLER5.on() and BRAWLER5.CARDS.has(str(it.get("unique", ""))):
 		return [BRAWLER5.CARDS[str(it["unique"])]]
@@ -2895,11 +2919,12 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 	if int(it["rarity"]) == 3 and it.get("unique") != null:
 		for l in does_of(it):
 			rows.append([l, loot.RARITY_COLOR[3], false])
-		if it.get("price") != null:
+		if it.get("price") != null and not FREE_WORDS.price_told(str(it["unique"])):
 			rows.append([str(it["price"]), BAD, false])
 		if it.get("ucls") != null:
-			var who: String = str(it["ucls"]).capitalize()
-			rows.append([("%s only" % who) if it.get("only") == true else ("The %s's" % who), DIM if it["ucls"] == loot.cls else BAD, true])
+			var own_: bool = FREE_WORDS.his(str(it["unique"]), it["ucls"], loot.cls)
+			var who: String = (loot.cls if own_ else str(it["ucls"])).capitalize()
+			rows.append([("%s only" % who) if it.get("only") == true else ("The %s's" % who), DIM if own_ else BAD, true])
 		if it.get("wordIn") == false:
 			rows.append(["Its word is not in the game yet.", BAD, true])
 		rows.append(["Cannot be crafted", DIM, true])
@@ -2907,7 +2932,7 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 		var left: int = loot.room(it)
 		rows.append([("Room for %d %s" % [left, "word" if left == 1 else "words"]) if left > 0 else "No room for words", DIM if left > 0 else FAINT, true])
 	if int(it.get("req", 1)) > 1:
-		rows.append(["Needs level %d" % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
+		rows.append([("Needs hero level %d" if main != null and main.PortalRun.on() else "Needs level %d") % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
 	# (A HAND NOT FREE: an off-hand his weapon leaves no hand for, one red line where the requirements go, in the stats' letters)
 	if _hand_problem(it) != "":
 		rows.append([HAND_LINE, BAD, false])
@@ -3898,7 +3923,9 @@ func _fm_closed() -> void:
 	_fm_key = ""
 	_fm = {}
 	if fm_close != "" and main != null:
-		main.giver_says("wordsmith", loot.first_meld_done_line(fm_close), loot.MSG_QUEST)
+		# (THE PORTAL RUN: his lines are the picked ones, one as he gives the meld: town_talk.gd)
+		if not main.PortalRun.on():
+			main.giver_says("wordsmith", loot.first_meld_done_line(fm_close), loot.MSG_QUEST)
 	fm_close = ""
 
 
@@ -4855,7 +4882,7 @@ func _rec_order() -> Array:
 			order[order.find("warlock")] = "demon"
 	# (THE SIX NEW HEROES: those who have cut a notch, and the one in play: heroes/six.gd)
 	if preload("res://scripts/heroes/six.gd").on():
-		order.append_array(preload("res://scripts/heroes/six.gd").IDS.filter(func(c): return by.has(c) or (hero != null and hero.cls == c)))
+		order.append_array(preload("res://scripts/heroes/six.gd").seats().filter(func(c): return by.has(c) or (hero != null and hero.cls == c)))
 	var was := order.duplicate()
 	order.sort_custom(func(a, b):
 		var ra: Dictionary = by.get(a, {"depth": 0, "endless": 0})

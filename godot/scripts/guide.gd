@@ -148,6 +148,9 @@ func _bits(v: int) -> int:
 
 func quest_log() -> Array:
 	var loot = main.loot
+	# (THE PORTAL RUN: no quests, no log: portal_run.gd QUESTS)
+	if main.PortalRun.quiet(main):
+		return []
 	if loot == null or main.get("in_endless") == true or int(main.get("trial")) > 0 or main.get("practice") == true:
 		return []
 	if QOF.on():
@@ -267,7 +270,7 @@ func _log_now() -> Array:
 		out.append(QUEST_LOG["furnace_" + fs])
 	elif str(loot.furnace) == "out":
 		out.append(QUEST_LOG["furnaceOut"])
-	elif n == 3 and str(loot.furnace) in ["asked", "gear"]:
+	elif n == 3 and str(loot.furnace) in ["asked", "gear"] and not main.PortalRun.on():
 		out.append(QUEST_LOG["furnace" if str(loot.furnace) == "asked" else "furnaceGear"])
 	if loot.meld == "stone":
 		out.append(QUEST_LOG["meldCarried"])
@@ -519,6 +522,9 @@ func _burn_banner() -> Dictionary:
 	var tw = main.get("town")
 	if tw != null and is_instance_valid(tw) and tw.bt_waiting():
 		return {}
+	# (THE PORTAL RUN: not while the wheel has him)
+	if tw != null and is_instance_valid(tw) and tw.way_out != null and tw.way_out.wheel != null and not tw.way_out.may_tell():
+		return {}
 	point = 4
 	var how := "Press Y to open your INVENTORY." if _pad() else ("Tap INVENTORY at the top left." if _touch() else "Press I to open your INVENTORY.")
 	return {"caption": "WORDSMITHING", "text": BURN_TEXT, "sub": how, "skip": "burn"}
@@ -571,6 +577,16 @@ func _lesson() -> Dictionary:
 			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over it to take it."}
 	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
 	# ghost on him)
+	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)
+	if town and main.PortalRun.on() and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.way_out.wheel != null:
+		var out = main.town.way_out
+		if out.first_walk():
+			# (his first steps: the stick itself, drawn by hud.gd _first_hint, and no box)
+			return {}
+		if not out.may_tell() or main.town.talker.by_itself():
+			return {}
+	if town and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.calls():
+		return {"caption": "WORDSMITHING", "text": "Talk to the WORDSMITH", "sub": _go_up() if main.town.talker.how() else ""}
 	if town and loot.first_meld_due() and not (main._inv != null and main._inv.visible):
 		if _touch() and main.town != null and is_instance_valid(main.town):
 			var at = main.town.smith_at()
@@ -584,7 +600,7 @@ func _lesson() -> Dictionary:
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
 			if main.OneFloor.here(main):
-				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss: the waypoint home wakes as he falls."}
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this level's boss: the way home opens as he falls." if main.PortalRun.on() else "Beat this floor's boss: the waypoint home wakes as he falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:
@@ -596,6 +612,8 @@ func _lesson() -> Dictionary:
 			return _move_banner()
 		if loot.quest_given:
 			# (THE TOWN'S STAIRS BLOCKED, the Story lane's line: the waypoint is the way down: main.gd town_stairs_blocked)
+			if main.PortalRun.on():
+				return {}
 			if main.has_method("town_stairs_blocked") and main.town_stairs_blocked():
 				return {"caption": "WORDSMITHING", "text": "Take the WAYPOINT down", "sub": "Find the fallen wordsmith, and bring back the stone."}
 			return {"caption": "WORDSMITHING", "text": "Take the STAIRS down", "sub": "Find the fallen wordsmith, and bring back the stone."}
@@ -735,6 +753,8 @@ func _word_near(from: Vector2) -> String:
 func _givers_now() -> Array:
 	var loot = main.loot
 	var out: Array = []
+	if main.PortalRun.quiet(main):
+		return out
 	# (THE FIRST MELD is not counted here: this list makes the "Speak to" line at the top, and the tutorial's own banner is the top's
 	# line in town, nothing on a floor (docs/story/first_meld_tutorial.md section 3); his rune over him is quest610.gd givers')
 	if loot.quest != "" or (not loot.ring_lit and not loot.quest_given):
@@ -762,6 +782,8 @@ func _givers_now() -> Array:
 ## Whom the hero brings something back for, or has done something for (game.ts turnInFor), or "".
 func _back_now() -> String:
 	var loot = main.loot
+	if main.PortalRun.quiet(main):
+		return ""
 	if loot.quest != "":
 		return "wordsmith"
 	if loot.ring_lit and loot.furnace == "out":

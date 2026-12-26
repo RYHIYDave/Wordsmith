@@ -90,8 +90,13 @@ static func T() -> Dictionary:
 		var text := FileAccess.get_file_as_string(FILE)
 		# (ONE RUN: the floors past the last built by no other name)
 		if preload("res://scripts/one_run.gd").on():
-			text = text.replace("on endless levels", "past floor 20")
+			text = text.replace("on endless levels", load("res://scripts/portal_run.gd").named_level("past floor 20"))
 		_t = preload("res://scripts/percent_words.gd").all(JSON.parse_string(text))
+		# (THE DOOR WORDS where the Rim's door is out of reach: no text speaks of it)
+		if not DoorWords.reach():
+			for id in DoorWords.IDS:
+				_t["extra"][id].merge({"frontText": DoorWords.only() + ".", "behindText": DoorWords.only() + "."}, true)
+				_t["extraPage"][id] = {"gear": ["Goes on no gear."], "note": "It never melds."}
 	return _t
 
 
@@ -241,7 +246,7 @@ static func add_hud(H: Dictionary) -> void:
 		var we: Dictionary = t["extra"][id]
 		H["word_color"][id] = t["color"][id]
 		H["words"][id] = {"front": str(we["front"]).to_upper(), "behind": str(we["behind"]).trim_prefix("of ").to_upper(),
-			"name": we["name"], "grows": "for the Rim's door" if bool(we.get("door", false)) else "grows with " + _attr_name(str(we["attr"]))}
+			"name": we["name"], "grows": ("for the Rim's door" if DoorWords.reach() else "no use for now") if bool(we.get("door", false)) else "grows with " + _attr_name(str(we["attr"]))}
 	for id in t["order"]:
 		var wd: Dictionary = t["words"][id]
 		H["word_color"][id] = t["color"][id]

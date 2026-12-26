@@ -413,6 +413,13 @@ class Broken extends Node2D:
 			queue_free()
 		queue_redraw()
 
+	## (three corners or four, laid as they are: a shard nearly flat is no shape that could be cut into triangles)
+	func _shard(pts: Array, c: Color) -> void:
+		var cs := PackedColorArray()
+		cs.resize(pts.size())
+		cs.fill(c)
+		draw_primitive(PackedVector2Array(pts), cs, PackedVector2Array())
+
 	func _draw() -> void:
 		draw_set_transform(-position)
 		var k := t / LONG
@@ -447,9 +454,9 @@ class Broken extends Node2D:
 			var top: Vector2 = p + Vector2(out.x * (4.0 + 26.0 * k), -high + out.y * 10.0 * k)
 			var side := Vector2(wide, wide * 0.3 * (1.0 if i % 2 else -1.0))
 			var lit := i % 3 != 0
-			draw_colored_polygon(PackedVector2Array([p - side * 1.35, top + Vector2(-wide * 0.3, -3.0), top + Vector2(wide * 0.6, 1.0), p + side * 1.35]), Color(PINK, fade))
-			draw_colored_polygon(PackedVector2Array([p - side, top, p + side * 0.1]), Color(GLASS[4 if lit else 3], fade))
-			draw_colored_polygon(PackedVector2Array([p + side * 0.1, top, top + Vector2(wide * 0.5, 3.0), p + side]), Color(GLASS[1 if lit else 0], fade))
+			_shard([p - side * 1.35, top + Vector2(-wide * 0.3, -3.0), top + Vector2(wide * 0.6, 1.0), p + side * 1.35], Color(PINK, fade))
+			_shard([p - side, top, p + side * 0.1], Color(GLASS[4 if lit else 3], fade))
+			_shard([p + side * 0.1, top, top + Vector2(wide * 0.5, 3.0), p + side], Color(GLASS[1 if lit else 0], fade))
 		_splinters(k, fade, 10, 0.0)
 
 	func _splinters(k: float, fade: float, n: int, from: float) -> void:

@@ -110,6 +110,9 @@ func _ready() -> void:
 		_demon_in()
 	if Six.on():
 		SixCards.cards_in(self)
+	# (those who live by the same in one column: heroes/mixes.gd)
+	if Six.on() or Anew.S.ON:
+		K["order"] = Mixes.sorted(K, K["order"])
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
@@ -131,6 +134,8 @@ func _ready() -> void:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
 		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
+		if c == "warrior" and saves.has(c):
+			_art[c] = _with_his_weapon(_art[c])
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -164,6 +169,29 @@ func _ready() -> void:
 		sh.changed.connect(_on_shop_changed.bind(sh))
 
 
+## THE SAVED WARRIOR ON HIS CARD WITH WHAT HE HOLDS: his axe, his hammer, or the unique weapon he wears, as he stands in town (his great sword plain: the card's own pictures). Their
+## lists are the card's, picture for picture: his stand, his run, what he does standing.
+func _with_his_weapon(plain):
+	if main == null:
+		return plain
+	var Skins := preload("res://scripts/skins.gd")
+	var item = null
+	var arm := ""
+	if main.get("hero") != null and main.hero.cls == "warrior":
+		arm = main.hero.arms()
+		item = main.loot.gear.get("mainhand")
+	else:
+		var run = preload("res://scripts/save.gd").others.get("warrior")
+		if not run is Dictionary:
+			return plain
+		arm = {"battleaxe": "axe", "warhammer": "hammer"}.get(preload("res://scripts/talents.gd").warrior_weapon(run.get("talents", [])), "")
+		item = run["gear"].get("mainhand") if run.get("gear") is Dictionary else null
+	var s: Dictionary = Skins.worn("warrior", item, arm)
+	if s.is_empty() and arm == "":
+		return plain
+	return BakedHero.new("res://assets/heroes", s.get("group", "warrior-" + arm), s.get("town", arm + "Town"))
+
+
 ## THE DEMON (heroes/demon.gd DEMON_HERO): his card where the Warlock's stood. The Warlock keeps his only for a player with a save of
 ## his, after the others, so that no save is out of reach. WHAT IS BOUGHT is as it was, the Warlock's product (shop.gd FOR_SALE, PRODUCTS,
 ## PRICE): the Demon's card asks the shop as the Warlock (SHOP_AS) till it is settled what a buyer gets.
@@ -171,6 +199,7 @@ const DemonHero := preload("res://scripts/heroes/demon.gd")
 ## (THE SIX NEW HEROES: twelve cards, a layout and a drawing of their own: heroes/six_cards.gd)
 const Six := preload("res://scripts/heroes/six.gd")
 const SixCards := preload("res://scripts/heroes/six_cards.gd")
+const Mixes := preload("res://scripts/heroes/mixes.gd")
 const SHOP_AS := {"demon": "warlock"}
 
 
@@ -411,6 +440,11 @@ func _layout() -> Dictionary:
 	var ids: Array = K["order"]
 	var across := mini(3, ids.size()) if not Six.on() or Ws < 400.0 else ceili(ids.size() / 2.0)
 	var rows := ceili(float(ids.size()) / across)
+	var seats := {}
+	if Six.on() and Ws >= 400.0:
+		seats = Mixes.seats(K, ids, true)
+		across = seats["across"]
+		rows = seats["rows"]
 	var gap := 4.0
 	var y0 := 6.0 + 9.0 * _big() + 11.0
 	var cw := minf(168.0, floorf((Ws - 12.0 - gap * (across - 1)) / across))
@@ -419,7 +453,8 @@ func _layout() -> Dictionary:
 	var x0 := sl + floorf((Ws - total) / 2.0)
 	var cards: Array = []
 	for i in ids.size():
-		cards.append(Rect2(x0 + (i % across) * (cw + gap), y0 + floorf(float(i) / across) * (ch + gap), cw, ch))
+		var q: Vector2i = seats["at"][ids[i]] if not seats.is_empty() else Vector2i(i % across, i / across)
+		cards.append(Rect2(x0 + q.x * (cw + gap), y0 + q.y * (ch + gap), cw, ch))
 	var back_w := _width("BACK") + 20.0
 	var back := Rect2(4.0 + sl, foot - 22.0, back_w, 18)
 	var mode_w := maxf(_width("MODE: HARDCORE"), _width("MODE: NORMAL")) + 16.0
@@ -716,7 +751,7 @@ func _draw_back() -> void:
 		var hot: bool = entering.is_empty() and r.has_point(hp)
 		var is_chosen := chosen == c
 		var talks := mine or is_chosen
-		var col := Color(K["attrColor"][K["classes"][c]["primary"]])
+		var col := Mixes.color(K, c) if Six.on() else Color(K["attrColor"][K["classes"][c]["primary"]])
 		_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["hot"] if hot or talks else T["bg"], P["white"] if talks else (T["accent"] if hot else col))
 		if is_chosen and entering.is_empty():
 			# (chosen: a second line of white inside its edge)

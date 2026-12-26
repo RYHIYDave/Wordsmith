@@ -26,11 +26,14 @@ import type { Move3 } from './moves3';
 import { CANVAS3 } from './skin';
 import { bonesAt, solve } from './skeleton';
 import type { Posed, Skeleton } from './skeleton';
-import { paintRangerUp } from './ranger_up';
+import { PLAIN_BOW, paintRangerUp } from './ranger_up';
 import { RANGER_ANEW, paintRangerAnew } from './ranger_anew';
+import { RANGER_CALM, paintRangerCalm, rangerPlaces, rangerRange, rangerSolid, rangerTold } from './ranger_calm';
+import { litAt, oneFigure, wornFrom } from './calm_light';
+import type { Asked, Lit } from './calm_light';
 import { steady } from './anew_solid';
-import type { Drawn7 } from './anew_solid';
-import type { BowSkin, RuFrame, RuSide } from './ranger_up';
+import type { Drawn7, Solid7 } from './anew_solid';
+import type { BowSkin, RuAround, RuFrame, RuSide } from './ranger_up';
 import { WU_SIDES } from './warrior_up';
 import { RU_DRAW3, RU_FALL3, RU_LURCH3, RU_REEL3, RU_ROLL3, RU_RUN3, RU_SHOT3, RU_SIGHTING3, RU_SQUIRREL3, RU_STAND3, RU_TOWN3, RU_TOWN_RUN3, RU_TSIGHTING3, RU_TSQUIRREL3, RU_VOLLEY3, RU_SHOT_HIT, RU_VOLLEY_HIT, ruRunWays, ruSettle, ruStart } from './ranger_up_moves';
 
@@ -88,19 +91,19 @@ function before(m: Move3, t: number, back: number): number {
 /** HIM AT A MOMENT OF A MOVE, painted: with the figure a frame and three frames before (cloth follows), the wind, and at a
  * release the string and the arrow of the frame before as its after-image. */
 export function paintRuMove(m: Move3, t: number, view: RuSide, rim: string | null | undefined = undefined, bow?: BowSkin): RuFrame {
-  const f = RANGER_ANEW.on ? anewAt(m, t, view, rim, bow) : frameAt(m, t, view, rim, bow);
+  const f = RANGER_ANEW.on ? (RANGER_CALM.on ? calmAt : anewAt)(m, t, view, rim, bow) : frameAt(m, t, view, rim, bow);
   const { out } = ruPosed(m, t).q;
   if (out > 0.01) return { ...f, ...lightsOut(f, out) };
   return f;
 }
-function frameAt(m: Move3, t: number, view: RuSide, rim: string | null | undefined, bow?: BowSkin): RuFrame {
+function frameAt(m: Move3, t: number, view: RuSide, rim: string | null | undefined, bow?: BowSkin, lit: Lit = {}): RuFrame {
   const { q, s } = ruPosed(m, t);
   const prev = ruPosed(m, before(m, t, FRAME));
   const past = ruPosed(m, before(m, t, 3 * FRAME)).s;
   const ghost = ruSmeared(m, t) ? { q: prev.q, s: prev.s } : undefined;
   // (THE RANGER'S UNIQUE BOWS, art/bow_skins.ts: the bow in his hand, and the moment, for what of it moves of itself)
-  // (HIM PAINTED ANEW, behind his switch, off: art/ranger_anew.ts)
-  return (RANGER_ANEW.on ? paintRangerAnew : paintRangerUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}) }, rim === undefined ? undefined : rim);
+  // (HIM PAINTED ANEW, behind his switch, off: art/ranger_anew.ts; and in the paint of the other ten, behind another, off: art/ranger_calm.ts)
+  return (RANGER_ANEW.on ? (RANGER_CALM.on ? paintRangerCalm : paintRangerAnew) : paintRangerUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), ghost, ...(bow ? { bow, t } : {}), ...(RANGER_ANEW.on && RANGER_CALM.on ? lit : {}) }, rim === undefined ? undefined : rim);
 }
 /** (HIM PAINTED ANEW) The frames painted last, kept: a list is painted in its order, and each frame looks at those beside it. */
 const RAW = new Map<string, RuFrame>();
@@ -108,17 +111,17 @@ const MOVE_NO = new WeakMap<Move3, number>();
 let moves = 0;
 /** Him anew at a moment, his tones held still against the frames beside it (art/anew_solid.ts steady): two to each side while he stands,
  * one while he moves. */
-function anewAt(m: Move3, t: number, view: RuSide, rim: string | null | undefined, bow?: BowSkin): RuFrame {
+function anewAt(m: Move3, t: number, view: RuSide, rim: string | null | undefined, bow?: BowSkin, lit?: (u: number) => Lit): RuFrame {
   if (!MOVE_NO.has(m)) MOVE_NO.set(m, moves++);
   const { end, from } = spanOf(m);
   const wide = from !== undefined && m.stride === undefined ? 2 : 1;
   const dt = m.stride !== undefined ? 1 / GRIP_FPS : FRAME;
   const raw = (u: number): RuFrame => {
     const at = from !== undefined && end > from ? from + ((((u - from) % (end - from)) + (end - from)) % (end - from)) : Math.max(0, Math.min(end, u));
-    const key = `${MOVE_NO.get(m)}|${view}|${bow?.id ?? ''}|${rim}|${Math.round(at * 1e4)}`;
+    const key = `${RANGER_CALM.on}|${!!lit}|${MOVE_NO.get(m)}|${view}|${bow?.id ?? ''}|${rim}|${Math.round(at * 1e4)}`;
     let f = RAW.get(key);
     if (!f) {
-      f = frameAt(m, at, view, rim, bow);
+      f = frameAt(m, at, view, rim, bow, lit?.(at));
       RAW.set(key, f);
       if (RAW.size > 12) RAW.delete(RAW.keys().next().value as string);
     }
@@ -127,6 +130,61 @@ function anewAt(m: Move3, t: number, view: RuSide, rim: string | null | undefine
   const own = raw(t);
   const near = Array.from({ length: 2 * wide + 1 }, (_, i) => (i === wide ? own : raw(t + (i - wide) * dt)).drawn as unknown as Drawn7);
   return { ...own, lights: own.lights.map((l) => ({ ...l })), px: steady(near, wide, wide) };
+}
+
+/**
+ * HIM IN THE PAINT OF THE OTHER TEN (art/ranger_calm.ts) at a moment, lit as art/calm_light.ts says: while he stands the first picture of his stand goes with him; where a move has the stand's own pose it has the stand's own picture; else
+ * the light of the moments round it.
+ */
+const STANDS = [RU_STAND3, RU_TOWN3], TOWN = new Set<Move3>([RU_TOWN_RUN3]), FIRST = new Map<string, { f: RuFrame; worn: NonNullable<Lit['worn']> }>();
+/** The first picture of a stand, and the same as it is worn. */
+function firstOf(m: Move3, view: RuSide, rim: string | null | undefined, bow?: BowSkin): { f: RuFrame; worn: NonNullable<Lit['worn']> } {
+  const key = `${STANDS.indexOf(m)}|${view}|${bow?.id ?? ''}|${rim}`;
+  let v = FIRST.get(key);
+  if (!v) {
+    const f = anewAt(m, 0, view, rim, bow), { q, s } = ruPosed(m, 0), around = { prev: ruPosed(m, before(m, 0, FRAME)).s, past: ruPosed(m, before(m, 0, 3 * FRAME)).s, wind: windOf(m, 0), ...(bow ? { bow, t: 0 } : {}) };
+    const worn = wornFrom(rangerPlaces(s, q, view, m.build, around).drawn as unknown as Drawn7, f.px, rangerSolid(s, q, view, m.build, around));
+    FIRST.set(key, (v = { f, worn }));
+    if (FIRST.size > 4) FIRST.delete(FIRST.keys().next().value as string);
+  }
+  return v;
+}
+/** Whose light a move comes out of or goes over into, besides the stands': at which moment of its own, which move's, and at which moment of that (art/ranger_moves_anew.ts tells its own). */
+export const RU_LINKS = new Map<Move3, readonly { at: number; of: Move3; when: number }[]>();
+const RESTS = new WeakMap<Move3, readonly { at: number; stand: Move3 }[]>();
+/** The moments at which a move has a stand's own pose: where it comes to one and where it leaves it. */
+function restsOf(m: Move3, end: number, F: number): readonly { at: number; stand: Move3 }[] {
+  let v = RESTS.get(m);
+  if (!v) {
+    const all = Array.from({ length: Math.round(end / F) + 1 }, (_, i) => STANDS.find((o) => oneFigure(ruPosed(m, Math.min(end, i * F)), ruPosed(o, 0), true)));
+    v = all.flatMap((o, i) => (o && (i === 0 || i === all.length - 1 || all[i - 1] !== o || all[i + 1] !== o) ? [{ at: Math.min(end, i * F), stand: o }] : []));
+    RESTS.set(m, v);
+  }
+  return v;
+}
+/** What a move asks for its light (art/calm_light.ts). */
+function askOf(m: Move3, view: RuSide, bow?: BowSkin): Asked {
+  if (!MOVE_NO.has(m)) MOVE_NO.set(m, moves++);
+  const { end, from } = spanOf(m), F = m.stride !== undefined ? 1 / GRIP_FPS : FRAME, asks = (held?: BowSkin): Asked => {
+    const around = (o: Move3, u: number): RuAround => ({ prev: ruPosed(o, before(o, u, FRAME)).s, past: ruPosed(o, before(o, u, 3 * FRAME)).s, wind: windOf(o, u), ...(held ? { bow: held, t: u } : {}) });
+    const solid = (o: Move3, u: number): Solid7 => { const p = ruPosed(o, u); return rangerSolid(p.s, p.q, view, m.build, around(o, u)); }, round = from !== undefined && end > from ? [from, end] as const : null;
+    const a: Asked = { key: `${MOVE_NO.get(m)}|${view}|${held?.id ?? ''}`, end, round, F, range: rangerRange(view, TOWN.has(m) || STANDS.findIndex((o) => oneFigure(ruPosed(m, 0), ruPosed(o, 0), true)) === 1 ? 1 : 0), anchors: [],
+      solid: (u) => solid(m, u), told: (u, l) => { const p = ruPosed(m, u); return rangerTold(p.s, p.q, view, m.build, { ...around(m, u), ...l }); } };
+    return { ...a, anchors: [...(m.stride === undefined ? restsOf(m, end, F).map((r) => ({ at: r.at, lit: (): Lit => ({ amid: [solid(r.stand, 0)] }) })) : []), ...(round && round[0] > 0 ? [{ at: round[0], lit: (): Lit => litAt(a, round[0]) }] : []),
+      ...(RU_LINKS.get(m) ?? []).map((l) => ({ at: l.at, lit: (): Lit => litAt(askOf(l.of, view, held), l.when) }))] };
+  };
+  return bow && bow !== PLAIN_BOW ? { ...asks(bow), plain: asks() } : asks();
+}
+function calmAt(m: Move3, t: number, view: RuSide, rim: string | null | undefined, bow?: BowSkin): RuFrame {
+  if (!MOVE_NO.has(m)) MOVE_NO.set(m, moves++);
+  const now = ruPosed(m, t), stand = STANDS.find((o) => oneFigure(now, ruPosed(o, 0)));
+  const again = (f: RuFrame): RuFrame => ({ ...f, lights: f.lights.map((l) => ({ ...l })), tails: f.tails?.map((l) => ({ ...l })) });
+  if (stand) return again(firstOf(stand, view, rim, bow).f);
+  const like = STANDS.find((o) => oneFigure(now, ruPosed(o, 0), true));
+  if (like && like !== m) { const { worn } = firstOf(like, view, rim, bow); return frameAt(m, t, view, rim, bow, { worn }); }
+  if (STANDS.includes(m)) { const { worn } = firstOf(m, view, rim, bow); return anewAt(m, t, view, rim, bow, () => ({ worn })); }
+  const a = askOf(m, view, bow);
+  return anewAt(m, t, view, rim, bow, (u) => litAt(a, u));
 }
 
 /** A frame of a move as the game holds it: cut down to him, with his lights, his pool of light and where his feather is fixed. */
@@ -144,11 +202,17 @@ type Shared = Map<string, Sprite[]>;
 
 /** His coming to a stand out of a run, from each of 8 moments of its turn; and setting off into it. */
 export function ruStops(stand: Move3, runM: Move3): Move3[] {
-  return Array.from({ length: SETTLES }, (_, i) => ({ ...stand, name: `${stand.name}: coming to a stand ${i}`, motion: ruSettle(runM, i / SETTLES, stand.rest) }));
+  return Array.from({ length: SETTLES }, (_, i) => {
+    const m = { ...stand, name: `${stand.name}: coming to a stand ${i}`, motion: ruSettle(runM, i / SETTLES, stand.rest) };
+    RU_LINKS.set(m, [{ at: 0, of: runM, when: spanOf(runM).from ?? 0 }]);
+    return m;
+  });
 }
 export function ruStartOf(stand: Move3, runM: Move3): { move: Move3; phase: number } {
   const st = ruStart(runM, stand.rest);
-  return { move: { ...runM, name: `${runM.name}: setting off`, motion: st.motion, stride: undefined }, phase: st.phase };
+  const move = { ...runM, name: `${runM.name}: setting off`, motion: st.motion, stride: undefined };
+  RU_LINKS.set(move, [{ at: spanOf(move).end, of: runM, when: spanOf(runM).from ?? 0 }]);
+  return { move, phase: st.phase };
 }
 
 function setOf(view: RuSide, place: 'dungeon' | 'town' | 'card', shared: Shared, bow?: BowSkin): AnimSet {

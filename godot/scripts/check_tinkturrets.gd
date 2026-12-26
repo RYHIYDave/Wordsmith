@@ -113,6 +113,38 @@ func _knot(at: Vector2, k: int, of: int) -> Vector2:
 	return at + Vector2(cos(a), sin(a)) * (0.55 if of > 1 else 0.0)
 
 
+## The two lines of the Golem when he is the roller: out at her hold and his fists landing; then nine seconds of him: in and at it again and again, each time from another side, and never a shot.
+func _rolls_in(one: bool, m, l0: float, held: Array) -> void:
+	var t := 1.0
+	while t < 2.5 and m.life >= l0:
+		await _wait(0.03, held)
+		t += 0.03
+	_line(one and m.life < l0, "her hold: the roller out, his fists on him (%.0f in %.1f s)" % [l0 - m.life, t])
+	var went: Array = []
+	var shots := 0
+	var idle := 0
+	var was := ""
+	var at_life: float = m.life
+	t = 0.0
+	while t < 9.0:
+		await _wait(0.03, held)
+		t += 0.03
+		var g: Dictionary = h.kit.golems[0]
+		var a: String = g["act"]
+		if a != was:
+			if a == "punch":
+				went.append(Vector2(g["x"], g["y"]))
+				at_life = m.life
+			elif was == "punch" and m.life >= at_life:
+				idle += 1
+			shots += 1 if a in ["cannon", "charge"] else 0
+		was = a
+	var sides := 0
+	for i in range(1, went.size()):
+		sides += 1 if (went[i] - m.world).dot(went[i - 1] - m.world) < 0.0 else 0
+	_line(went.size() >= 4 and idle == 0 and shots == 0 and sides == went.size() - 1, "nine seconds: he goes in %d times, %d of them struck nothing, %d times from the other side; %d shots" % [went.size(), idle, sides, shots])
+
+
 ## `count` held at `reach`, her tap held and her hold as often as it is ready: their damage a second, all together.
 func _dps(count: int, reach: float) -> float:
 	D._clear()
@@ -344,22 +376,26 @@ func _rules() -> void:
 	var one: bool = K.golems.size() == 1
 	l0 = m.life
 	await _wait(0.6, held)
-	_line(one and m.life < l0, "her hold: the Golem out, his slam as he lands struck (%.0f)" % (l0 - m.life))
-	var at := Vector2(K.golems[0]["x"], K.golems[0]["y"])
-	var small := 0
-	var big := 0
-	var was := ""
-	t = 0.0
-	while t < 9.0:
-		await _wait(0.03, held)
-		t += 0.03
-		var a: String = K.golems[0]["act"]
-		if a != was:
-			small += 1 if a == "cannon" else 0
-			big += 1 if a == "charge" else 0
-		was = a
-	h.world = D.spot + D.way * 0.0
-	_line(small >= 2 and big == 2 and at.distance_to(Vector2(K.golems[0]["x"], K.golems[0]["y"])) < 0.01, "nine seconds: %d small shots, %d big ones, and he has not moved" % [small, big])
+	if load("res://scripts/heroes/tinkerer_roller.gd").now():
+		# (her Golem is THE ROLLER, tinkerer_roller.gd: he shoots nothing and stands nowhere, he goes in and strikes; all his rules: --only=roller)
+		await _rolls_in(one, m, l0, held)
+	else:
+		_line(one and m.life < l0, "her hold: the Golem out, his slam as he lands struck (%.0f)" % (l0 - m.life))
+		var at := Vector2(K.golems[0]["x"], K.golems[0]["y"])
+		var small := 0
+		var big := 0
+		var was := ""
+		t = 0.0
+		while t < 9.0:
+			await _wait(0.03, held)
+			t += 0.03
+			var a: String = K.golems[0]["act"]
+			if a != was:
+				small += 1 if a == "cannon" else 0
+				big += 1 if a == "charge" else 0
+			was = a
+		h.world = D.spot + D.way * 0.0
+		_line(small >= 2 and big == 2 and at.distance_to(Vector2(K.golems[0]["x"], K.golems[0]["y"])) < 0.01, "nine seconds: %d small shots, %d big ones, and he has not moved" % [small, big])
 	var to: Vector2 = D.spot + side * 0.0 + D.way * 5.5
 	# (where she points: the touch screen's own aim help kept out of it)
 	M._touch.set_process(false)

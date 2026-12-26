@@ -3,7 +3,7 @@
 ##   HOLD, POWDER KEG     put down where he aims, 3 tiles at most (nobody about: at his feet); it goes up after 3 s or as a ball meets it, 100%, 1.6
 ##                        tiles. Three charges: the kegs on his back.
 ##   BIG, THE BIG ONE     a charge. A ring up to 9 tiles off, 2, 3, 4 tiles round: 200, 330, 520%, and every keg in it with it; the shot throws him
-##                        back 1, 2, 3 tiles, and nothing touches him while he flies.
+##                        back 1, 2, 3 tiles, and nothing touches him while he flies. He loads while he walks, and stops to fire (heroes/big/cannoneer.gd).
 ##   THE ROLL TURNED      (cnkick) a shot into the floor throws him four tiles, and burns who stood there.
 extends "res://scripts/heroes/six_kit.gd"
 
@@ -133,6 +133,20 @@ func lay(at: Vector2, frac: float) -> void:
 	_say({"t": "cnKeg", "x": at.x, "y": at.y})
 
 
+## THE BARREL SKIDS (cannoneer_look.gd: it has left his arms and slides `secs` to where it stands): the slide heard from its beginning, and as it stands the knock,
+## which each take has at a place of its own (seconds).
+const KNOCKS := {"cn_keg_skid_1": 0.55, "cn_keg_skid_2": 0.43}
+func skids(secs: float) -> void:
+	snd("cn_keg_skid", "", 0.0)
+	var p = h.sfx.last_player
+	var take: String = p.stream.resource_path.get_file().get_basename() if p != null and p.stream != null else ""
+	if not KNOCKS.has(take):
+		return
+	_after(secs, func() -> void:
+		if is_instance_valid(p) and p.playing and p.stream != null and p.stream.resource_path.get_file().get_basename() == take and p.get_playback_position() < float(KNOCKS[take]):
+			p.seek(float(KNOCKS[take])))
+
+
 func _goes_on(dt: float) -> void:
 	for k in range(kegs.size() - 1, -1, -1):
 		if k >= kegs.size():
@@ -171,7 +185,9 @@ func _boom(g: Dictionary, k := 1.0) -> void:
 	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad})
 	if g.get("set_off", false) and h.has("cnchain"):
 		k *= 1.4
+	h.burst_from = [at, rad, 1.5]
 	h._blast(1, at, rad, float(g["frac"]) * k, "blast", true, -4.0)
+	h.burst_from = []
 	for o in kegs:
 		if Vector2(o["x"], o["y"]).distance_to(at) <= rad:
 			o["t"] = minf(float(o["t"]), 0.12)
@@ -202,6 +218,7 @@ func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, _fi
 
 ## Thrown back by it (heroes/big/cannoneer.gd), he lands.
 func comes_down() -> void:
+	snd("cn_heels", "", -6.0 if h.has("cnland") else 0.0)
 	if h.has("cnland"):
 		snd("cn_lands", "slam", linear_to_db(0.9))
 		h.kick(3.0)
@@ -216,7 +233,9 @@ func _lands(b: Dictionary) -> void:
 	snd("cn_big_blow", "trapBoom", 0.0, "explode", linear_to_db(1.0))
 	h.kick(3.0 + step)
 	_say({"t": "cnBig", "x": at.x, "y": at.y, "r": rad, "n": step})
+	h.burst_from = [at, rad, 2.1]
 	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(b["frac"]) * float(N["dmg"][step - 1]), "blast", true, -2.0)
+	h.burst_from = []
 	for g in kegs:
 		if Vector2(g["x"], g["y"]).distance_to(at) <= rad + 0.3:
 			g["t"] = minf(float(g["t"]), 0.1)
@@ -229,15 +248,39 @@ func roll_kind() -> String:
 
 
 func roll_begins(mv: Dictionary) -> void:
-	if h.has("cnleave"):
+	var free: bool = Aimed.FreeWords.on()
+	if h.has("cnleave") and (not free or charges[1] > 0):
+		# (THE ROLL IS FREE: it is one of his three)
+		if free:
+			charges[1] -= 1
+			if cd[1] <= 0.0:
+				cd[1] = float(h.loadout.r(1)["cooldown"])
+				full[1] = maxf(0.01, cd[1])
 		lay(mv["from"], float(h.loadout.r(1)["count_dmg"]))
-	if mv["kind"] != "cnkick":
+	if mv["kind"] != "cnkick" or free:
 		return
 	mv["to"] = h.roll._end_of(mv["from"], mv["dir"], float(N["kick"]))
 	mv["safe"] = float(mv["dur"])
 	snd("cn_kick", "explode", linear_to_db(0.6))
 	_say({"t": "cnBoom", "x": mv["from"].x, "y": mv["from"].y, "r": float(N["kickR"])})
 	h._blast(0, mv["from"], float(N["kickR"]), float(N["kickDmg"]) / float(_def(0)["dmg"]), "land", false, -4.0)
+
+
+## THE CANNONBALL (free_roll.gd BIG cnkick, his list `cannonball`): two running steps, a leap, and down flat on his belly. Everyone near him is struck, and staggers.
+func roll_goes(mv: Dictionary, _dt: float) -> void:
+	if mv["kind"] != "cnkick" or not Aimed.FreeWords.on() or float(mv["t"]) < float(mv["dur"]) or mv["struck"]:
+		return
+	mv["struck"] = true
+	var at: Vector2 = h.world
+	snd("cn_belly", "cn_lands", 0.0, "slam", -2.0)
+	h.kick(6.0)
+	if h.monsters != null and h.monsters.fx != null:
+		h.monsters.fx.hold(0.07)
+	_say({"t": "cnBelly", "x": at.x, "y": at.y, "r": float(N["kickR"])})
+	h._blast(0, at, float(N["kickR"]), float(N["kickDmg"]) / float(_def(0)["dmg"]), "land", false, -4.0)
+	for m in foes():
+		if not m.dead and m.world.distance_to(at) <= float(N["kickR"]) + m.r:
+			m.stagger_from(at)
 
 
 func _gone() -> void:
