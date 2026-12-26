@@ -13,14 +13,32 @@ const FILMS := {
 	"footman": ["palace_guards", "PALACE_GUARDS_ANEW"], "pguard": ["palace_guards", "PALACE_GUARDS_ANEW"], "kknight": ["palace_guards", "PALACE_GUARDS_ANEW"],
 	"orderly": ["city_two", "CITY_TWO_ANEW"], "bookwarden": ["city_two", "CITY_TWO_ANEW"],
 	"firepot": ["small_trolls", "SMALL_TROLLS_ANEW"], "chanter": ["small_trolls", "SMALL_TROLLS_ANEW"],
+	# (the lesser fleshmancer pours only fire, which is painted as it burns: none of his master's films is ever his, whatever is on; left as it was with the new things off)
+	"minifm": ["anew", "NEW_FIGHTS"],
 	"deer": ["act1/mountain_two", "MOUNTAIN_TWO_ANEW"], "qgolem": ["act1/mountain_two", "MOUNTAIN_TWO_ANEW"],
+}
+## THE BODIES OF THE CROWD (horde.gd _figure: its sheet asked for as a crowd draws near): the kinds that are dressed in new ones as they are made (crowd_looks.gd).
+const BODIES := {
+	"skeleton": ["act1/dead2", "DEAD_ANEW"], "wolf": ["act1/small_anew", "MOUNTAIN_SMALL_ANEW"], "vulture": ["act1/small_anew", "MOUNTAIN_SMALL_ANEW"],
+	"hushed": ["city_small", "CITY_SMALL_ANEW"], "rat": ["city_small", "CITY_SMALL_ANEW"], "fieldhand": ["city_small", "CITY_SMALL_ANEW"], "patient": ["city_small", "CITY_SMALL_ANEW"],
+	"swan": ["palace_small", "PALACE_SMALL_ANEW"], "lady": ["palace_small", "PALACE_SMALL_ANEW"], "order": ["palace_small", "PALACE_SMALL_ANEW"],
+	"dancer": ["dancers_anew", "DANCERS_ANEW"], "hshape": ["dancers_anew", "DANCERS_ANEW"],
 }
 const HoldList := preload("res://scripts/hold_list.gd")
 
 
 ## Whether nothing of `kind`'s films of today is seen as he is now.
 static func films(kind: String) -> bool:
-	return FILMS.has(kind) and not HoldList.held(kind) and load("res://scripts/%s.gd" % FILMS[kind][0]).get(FILMS[kind][1]) == true
+	return _on(FILMS, kind)
+
+
+## Whether one of the crowd's `kind` wears a new body.
+static func body(kind: String) -> bool:
+	return _on(BODIES, kind)
+
+
+static func _on(of: Dictionary, kind: String) -> bool:
+	return of.has(kind) and not HoldList.held(kind) and load("res://scripts/%s.gd" % of[kind][0]).get(of[kind][1]) == true
 
 
 ## Whether the place `where`, its look `look_name`, is painted anew: none of its old floor's stones are seen (main.gd _build).

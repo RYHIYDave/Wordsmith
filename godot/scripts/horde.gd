@@ -877,7 +877,8 @@ func pace(c: Dictionary) -> float:
 
 func _figure(kind: String) -> void:
 	var d := _plain(kind)
-	if d.is_empty():
+	# (one who comes in a new body: his old one is not asked for: nothing_old.gd)
+	if d.is_empty() or preload("res://scripts/nothing_old.gd").body(kind):
 		return
 	_art(d).fetch()
 

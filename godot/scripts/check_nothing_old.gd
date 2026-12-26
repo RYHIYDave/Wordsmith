@@ -330,3 +330,30 @@ func _flood_heights(from: Vector2i) -> Array:
 
 const AROUND_X := [1, -1, 0, 0, 1, 1, -1, -1]
 const AROUND_Y := [0, 0, 1, -1, 1, -1, 1, -1]
+
+
+## (check_run_time.gd's; but while the light has him the game is held by the trip itself, and is left so: portal_ahead.gd)
+func _home() -> bool:
+	h.unhurt = true
+	var C := preload("res://scripts/check_one_floor.gd").new()
+	C.M = M
+	C.h = h
+	var ahead = M.get("ahead")
+	var t := 0.0
+	while t < 60.0 and not (M.is_home(M.place) and (ahead == null or not ahead.going)):
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		if ahead != null and ahead.going:
+			continue
+		if M._inv != null and M._inv.visible:
+			M._inv.toggle()
+		if M.get_tree().paused:
+			M.get_tree().paused = false
+		var w = M.home_way
+		if w != null and is_instance_valid(w) and w.state == "open":
+			C._walk(w)
+	h.auto_dir = Vector2.ZERO
+	while M._going:
+		await M.get_tree().process_frame
+	await M._wait(3.0)
+	return M.is_home(M.place)
