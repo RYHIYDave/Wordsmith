@@ -11,6 +11,8 @@ extends "res://scripts/solid_place.gd"
 static var SHORE := false
 ## THE WHOLE WAY TO HIM, five rooms with his hall the last of them (src/art/shore_way.ts), OFF: `--lastmooring=1` lays it in place of the hall alone.
 static var WAY := false
+## (the middle of the wreckers' row of figureheads, src/art/shore_way.ts ROW: no crowd comes there, horde.gd _plan)
+const QUIET := Vector2(68.5, 44.0)
 const HERE := "res://assets/shore_anew/"
 
 const COMMON := """

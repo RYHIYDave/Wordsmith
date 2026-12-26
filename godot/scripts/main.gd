@@ -6754,6 +6754,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_run_time.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "shorewalk":
+		await load("res://scripts/shorefolk/check_shore_walk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "onerunfilm":
 		await load("res://scripts/check_one_run.gd").new().film_run(self, hero, dir)
 		return

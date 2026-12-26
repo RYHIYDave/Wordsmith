@@ -269,7 +269,7 @@ func _reel(name: String, secs: float, each: int, each_frame := Callable()) -> vo
 
 ## WHAT MOVES ALONG THE WAY, each set going as he would (`--of=boat,tide,...` only those)
 func _way_moves() -> void:
-	var gated := M._arg("of").contains("gate")
+	var gated: bool = M._arg("of").contains("gate")
 	for m in S.list.duplicate():
 		if is_instance_valid(m) and not (gated and m.boss):
 			S.take_off(m)
@@ -331,9 +331,11 @@ func _way_moves() -> void:
 		await _reel("row", 7.0, 13, func(t: float) -> void: guide._stick(Iso.to_screen(0.0, 1.0).normalized() if t < 2.4 else Iso.to_screen(-1.0, 0.1).normalized() if t < 4.4 else Vector2.ZERO))
 		guide._stick(Vector2.ZERO)
 	if go.call("gate"):
-		at.call(Vector2(49.0, 32.6), Vector2(1, 0))
+		at.call(Vector2(45.6, 32.4), Vector2(1, 0))
 		# (it shuts by itself as he is inside with him who waits there alive)
 		await _reel("gate", 2.6, 8)
+		var dd: Dictionary = M.map.doors[0]
+		print("SHOREFOLK gate: boss %s, inside %s, room %s, want %s open %s late %s" % [M._doors._boss(), M._doors._well_inside(dd, h.world), M.map.room(int(dd["room"])), dd["want"], dd["open"], dd.get("late")])
 		for m in S.list.duplicate():
 			if is_instance_valid(m):
 				S.take_off(m)

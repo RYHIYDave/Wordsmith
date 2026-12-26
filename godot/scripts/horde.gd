@@ -169,7 +169,8 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h._heads.resize(map_.w * map_.h)
 	h.depth = int(map_.depth)
 	var kind: String = str(FOLK.get(h.depth, ""))
-	# (THE WAY TO THE LAST MOORING, off: ship's rats, out from behind the wrecks: shore/ship_shore.gd WAY)
+	# (THE WAY TO THE LAST MOORING, off: ship's rats, out from behind the wrecks; its own packs all stay, and five crowds, not floor 3's
+	# three: shore/ship_shore.gd WAY)
 	h.ashore = Shore.files() == "mooring" and Shore.on() and main_.prison_anew is Object and main_.prison_anew.get_script() == Shore
 	if h.ashore:
 		kind = "rat"
@@ -218,7 +219,7 @@ func _flood(from: Vector2) -> PackedInt32Array:
 
 ## (TURNED) Some of a floor's plain packs taken off whole: what they gave comes with the rabble. The experience taken.
 func _turn_packs(rng: RandomNumberGenerator) -> float:
-	var share := float(TURNED.get(depth, 0.0))
+	var share := 0.0 if ashore else float(TURNED.get(depth, 0.0))
 	if share <= 0.0:
 		return 0.0
 	var packs := {}
@@ -298,7 +299,7 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 			if depth <= int(r["to"]):
 				row = r
 				break
-	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)))
+	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)) if not ashore else 5)
 	print_verbose("HORDE floor %d: %d steps to its boss" % [depth, way.size()])
 	var a := 16
 	var b := way.size() - 28
@@ -326,6 +327,9 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 				for c in crowds:
 					if p.distance_to(c["at"]) < 13.0:
 						open -= 200.0
+				# (where the wreckers' row turns its heads there is quiet)
+				if ashore and p.distance_to(Shore.QUIET) < 11.0:
+					open -= 200.0
 				if open > best:
 					best = open
 					spot = p
