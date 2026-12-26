@@ -2,6 +2,7 @@
 ## `--part=moves`: every one of her lists as the game plays it, one after another (with `--every=2 --near=1` a picture of each second one, close to her).
 ## `--part=page`: she stands with her dead round her, every way she can face: pictures, for the page. `--part=crowd`: the same in the thick of a crowd. `--floor=`, `--laying=`, `--spot=x,y`,
 ## `--spots=<n>`: places to choose from; `--kinds=a,b`: who comes. FILM <second> <what> is told on the log.
+## `--part=family`: she and the five heroes made before her, each alone on an empty stage as the game draws him, a dot a point (tools/necro_new_b_lineup.py sets them side by side, enlarged).
 ## `--part=film`: ALL SHE DOES, one run (tools/necro_new_b_film.sh with MOVIE=1): she comes alone; three foes, three blows, three get up as hers; they strike as she strikes; struck, she points, and they
 ## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs.
 extends "res://scripts/film_nun.gd"
@@ -24,6 +25,9 @@ func _still() -> void:
 	if _mid:
 		h.lean = Vector2(float(M._arg("lx")), -20.0 + float(M._arg("ly")))
 		h._cam.zoom = Vector2.ONE * (float(M._arg("zoom")) if M._arg("zoom") != "" else 1.0)
+	if _family_on:
+		h.lean = Vector2(0.0, -20.0)
+		h._cam.zoom = Vector2.ONE
 	if _alone:
 		_gone_all()
 	if _film_on:
@@ -114,6 +118,8 @@ func run(main, hero, d: String) -> void:
 			await _moves()
 		"film":
 			await _film()
+		"family":
+			await _family()
 	M.get_tree().process_frame.disconnect(_still)
 
 
@@ -262,18 +268,55 @@ func _moves() -> void:
 		_gone_all()
 		h.talents.erase("ncgiant")
 	if on.call("fall"):
+		if only.size() == 1:
+			print("FROM %d" % Engine.get_process_frames())
+			f0 = Engine.get_process_frames()
+			await _play(0.8)
 		tell.call("falls")
 		_falls_now = true
 		h.unhurt = false
 		h._invuln = 0.0
 		h.hurt_by(h.max_life * 50.0, "phys", [], {}, null)
-		await _play(2.6)
+		await _play(2.9)
 	tell.call("end")
 
 
 var _falls_now := false
 ## (nobody but whom the film has called: the floor's own stay away)
 var _called_only := false
+
+
+var _family_on := false
+## Each of the six as the game draws him, and nothing else: <dir>/<who>_<front|back>.png, the ground let out.
+func _family() -> void:
+	_family_on = true
+	_gone_all()
+	M.get_viewport().transparent_bg = true
+	for c in ["cannoneer", "gladiator", "cleric", "necromancer", "assassin", "spellslinger"]:
+		await ready(c, [])
+		M._kit_look()
+		h.unhurt = true
+		h.auto_dir = Vector2.ZERO
+		h.scene_pace = 0.0001
+		for q in [["front", Vector2(1.0, 0.0)], ["back", Vector2(0.0, -1.0)]]:
+			h._turn(q[1])
+			await M._wait(1.2)
+			# (everything that is not he, up to the root of it all)
+			var hid: Array = []
+			var n: Node = h
+			while n.get_parent() != null:
+				for o in n.get_parent().get_children():
+					if o != n and (o is CanvasItem or o is CanvasLayer) and o.visible:
+						o.visible = false
+						hid.append(o)
+				n = n.get_parent()
+			await M.get_tree().process_frame
+			await _snap("%s_%s" % [c, q[0]])
+			for o in hid:
+				if is_instance_valid(o):
+					o.visible = true
+			print("SHOWN %s %s %s side %d" % [c, q[0], h.kit._shown, h._side])
+		h.scene_pace = 0.0
 
 
 # --- THE FILM ---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -480,8 +523,8 @@ func _film() -> void:
 	# (one more, from outside the picture at the left)
 	var S_ = _stands("pguard", -12.6, -3.2, 1.0e6)
 	_sets_off(S_, 3.3, 3.1, 0.8)
-	_zoom_to = 1.5
-	_lean_to = Vector2(105.0, 0.0)
+	_zoom_to = 2.0
+	_lean_to = Vector2(105.0, -20.0)
 	_sets_off(W[3], 3.8, 2.8, 0.8)
 	_sets_off(W[4], 3.8, 2.4, 0.8)
 	await _till(6.0, func(_t: float) -> void: _at_him(_nearest_of(W)), func() -> bool: return _left(W).size() <= 2)
@@ -493,7 +536,7 @@ func _film() -> void:
 	h.auto_attack = false
 	await _play(0.4)
 	# SHE POINTS: they run, leap and burst among them
-	_lean_to = Vector2(125.0, 0.0)
+	_lean_to = Vector2(125.0, -20.0)
 	await _play(0.15, func(_t: float) -> void:
 		_aim = _middle_of(HEAP5)
 		h._turn((_aim - h.world).normalized()))
@@ -540,7 +583,7 @@ func _film() -> void:
 	# THE HARVEST
 	h._turn((_middle_of(FRONT) - h.world).normalized())
 	_clear_waits()
-	_lean_to = Vector2(180.0, 0.0)
+	_lean_to = Vector2(160.0, -10.0)
 	tell.call("lifts the wheel")
 	h.aim_hold.start(_middle_of(FRONT) - h.world, "test")
 	await _play(2.62, func(_t: float) -> void:
