@@ -61,6 +61,16 @@
 "res://assets/heroes/demon-anew-stand-3.png",
 "res://assets/heroes/demon-anew-step-3.png"
 ],
+"final": [
+"res://assets/sound/portal_1.mp3",
+"res://assets/sound/portal_2.mp3",
+"res://scripts/fire_floor.gdshader",
+"res://scripts/fire_shadow.gdshader",
+"res://assets/sound/boss_roar_1.mp3",
+"res://assets/sound/boss_roar_2.mp3",
+"res://assets/sound/slam_1.mp3",
+"res://assets/sound/slam_2.mp3"
+],
 "floor1": [
 "res://assets/sound/portal_1.mp3",
 "res://assets/sound/portal_2.mp3",
@@ -200,7 +210,6 @@
 "res://scripts/boss_cines/censor.gd",
 "res://assets/monsters/censor_entrance-0.png",
 "res://assets/monsters/censor_entrance-1.png",
-"res://assets/monsters/censor_entrance_props-0.png",
 "res://assets/sound/censor_whisper_a.ogg",
 "res://assets/sound/censor_whisper_b.ogg",
 "res://assets/sound/censor_whisper_c.ogg",
@@ -322,7 +331,6 @@
 "res://assets/sound/whirl_2.mp3",
 "res://assets/sound/punchWhoosh_1.mp3",
 "res://assets/sound/punchWhoosh_2.mp3",
-"res://assets/monsters/prince-7.png",
 "res://assets/sound/mirror_swing_1.mp3",
 "res://assets/sound/mirror_swing_2.mp3",
 "res://assets/sound/door_1.mp3",
@@ -356,8 +364,6 @@
 "res://assets/palace_small/palace_lady-c0-pal.png",
 "res://assets/palace_small/palace_lady-c1-pal.png",
 "res://assets/palace_guards/guard_mirror-0.png",
-"res://assets/fx/fx-ld-0.png",
-"res://assets/fx/fx-gq-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/palace_guards/guard_mirror-c0-pal.png",
@@ -440,17 +446,14 @@
 "res://assets/fx/fx-hs-0.png",
 "res://assets/fx/fx-rsh-0.png",
 "res://assets/fx/fx-rs-0.png",
-"res://assets/fx/fx-mo-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
-"res://assets/monsters/hshape-0.png",
 "res://assets/dancers_small/dance_shape-c0-pal.png",
 "res://assets/dancers_small/dance_shape-c2-pal.png",
 "res://assets/dancers_small/dance_shape-c1-pal.png",
 "res://assets/dancers_small/dance_rime-c2-pal.png",
 "res://assets/dancers_small/dance_rime-c1-pal.png",
-"res://assets/monsters/hshape-2.png",
-"res://assets/palace_small/palace_king-0.png"
+"res://assets/monsters/hshape-2.png"
 ],
 "floor3": [
 "res://assets/sound/portal_1.mp3",
@@ -537,18 +540,14 @@
 "res://assets/fx/fx-fm-0.png",
 "res://assets/fx/fx-sigil-0.png",
 "res://assets/fx/fx-qg-0.png",
-"res://assets/fx/fx-fp-0.png",
 "res://assets/rift/mere_window.png",
 "res://assets/sound/beamHum_1.mp3",
 "res://assets/sound/eyrie_wind_1.mp3",
-"res://assets/fx/fx-uf-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/golem_right/pal_rgolem_2.png",
-"res://assets/cult/cult_dagger2-0.png",
 "res://assets/golem_right/pal_rgolem_0.png",
 "res://assets/golem_right/pal_rgolem_1.png",
-"res://assets/cult/cult_dagger0-0.png",
 "res://assets/cult/cult_dagger0-pal.png",
 "res://assets/sound/cult_aggro_1.mp3",
 "res://assets/sound/cult_aggro_2.mp3"
@@ -570,8 +569,7 @@
 "res://assets/fx/fx-qn-0.png",
 "res://assets/monsters/queen_anew_entrance_front_ink.png",
 "res://assets/monsters/queen_anew_entrance_front-0.png",
-"res://assets/fx/fx-qn-1.png",
-"res://assets/monsters/queen_entrance_props-0.png"
+"res://assets/fx/fx-qn-1.png"
 ],
 "floor8": [
 "res://assets/sound/portal_1.mp3",
@@ -591,8 +589,8 @@
 "res://assets/monsters/guardian4-6.png",
 "res://assets/fx/fx-brute-0.png",
 "res://assets/fx/fx-fm-0.png",
-"res://assets/fx/fx-sigil-0.png",
 "res://assets/fx/fx-ch-0.png",
+"res://assets/fx/fx-sc-0.png",
 "res://assets/fx/fx-cn-0.png"
 ],
 "floor9": [

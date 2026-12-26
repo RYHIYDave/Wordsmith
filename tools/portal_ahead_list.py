@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.environ.get("GAME", os.path.join(HERE, "..", "godot"))
 OUT = os.path.join(HERE, "..", "godot", "assets", "portal", "ahead.json")
 CARDS = {"prison": 2, "yard": 2, "furnace": 3, "ossuary": 4, "quarry": 6, "ledge": 7, "canyon": 8, "pinewood": 9, "gate": 11, "sewers": 12, "millrace": 13, "ward": 14,
-         "garden": 16, "masque": 17, "gallery": 18, "keep": 19, "lair": 5, "fen": 10, "archive": 15, "tower": 20}
+         "garden": 16, "masque": 17, "gallery": 18, "keep": 19, "lair": 5, "fen": 10, "archive": 15, "tower": 20, "last": 25}
 CLASSES = ["warrior", "ranger", "mage", "warlock", "brawler", "tinkerer", "demon", "assassin", "cannoneer", "cleric", "gladiator", "necromancer", "spellslinger"]
 RUNS = 2
 SEEN = os.path.join(HERE, "portal_ahead_seen.json")
@@ -48,6 +48,11 @@ def run(what):
     return cls, out
 
 
+def level(place):
+    """A level's place, no town of his: the last hall (level 25) is one too."""
+    return place.startswith("floor") or place == "final"
+
+
 def megabytes(p):
     q = os.path.join(GAME, p.replace("res://", ""))
     if not q.endswith(".png") or not os.path.exists(q):
@@ -62,11 +67,11 @@ def write(seen):
     for k, L in seen["lists"].items():
         have, out[k] = 0.0, []
         for p in L:
-            m = megabytes(p) if k.startswith("floor") else 0.0
+            m = megabytes(p) if level(k) else 0.0
             if have + m <= seen["room"].get(k, 0) or m == 0.0:
                 have += m
                 out[k].append(p)
-        print("%-20s %3d of %3d, %3.0f MB of pictures, room for %s" % (k, len(out[k]), len(L), have, seen["room"].get(k, "-") if k.startswith("floor") else "all"))
+        print("%-20s %3d of %3d, %3.0f MB of pictures, room for %s" % (k, len(out[k]), len(L), have, seen["room"].get(k, "-") if level(k) else "all"))
     json.dump(out, open(OUT, "w"), indent=0, sort_keys=True)
     json.dump(seen, open(SEEN, "w"), indent=0, sort_keys=True)
 
@@ -98,7 +103,6 @@ def main():
     at = int(next((a[5:] for a in sys.argv if a.startswith("--at=")), 4))
     only = next((a[7:].split(",") for a in sys.argv if a.startswith("--only=")), None)
     todo = [(c, CARDS[c], "warrior", n, flags) for c in CARDS for n in range(RUNS) if not only or c in only]
-    # (his towns further on: the camp from level 10 on; the Rim past 20 is the game's own to open)
     todo += [("keep", 7, c, 0, flags) for c in CLASSES if not only]
     with ThreadPoolExecutor(at) as pool:
         got = list(pool.map(run, todo))
@@ -107,19 +111,22 @@ def main():
         for place, laying, L in trips:
             for p in L:
                 own = next((c for c in CLASSES if re.search(r"(^|[/_\-])%s" % c, p.split("res://")[1])), None)
-                if own is None and cls != "warrior" and place.startswith("floor"):
+                if own is None and cls != "warrior" and level(place):
                     continue
-                key = place if own is None else own + (" level" if place.startswith("floor") else " town")
+                key = place if own is None else own + (" level" if level(place) else " town")
                 p = p.replace(laying, "{laying}") if place.startswith("floor") else p
                 # (a floor's song is lent by the way: main.gd asks for it itself)
-                if place.startswith("floor") and "/music/" in p:
+                if level(place) and "/music/" in p:
                     continue
                 lists.setdefault(key, {}).setdefault(p, []).append(1)
     if not only:
         seen["lists"] = {}
     for k, L in sorted(lists.items()):
+        # (a few levels only: the towns and the heroes' own keep what all the runs together have said)
+        if only and not level(k):
+            continue
         # (a floor's: what both runs took in; who comes there by the visit's dice alone is not on it)
-        seen["lists"][k] = [p for p, n in L.items() if not k.startswith("floor") or len(n) >= RUNS]
+        seen["lists"][k] = [p for p, n in L.items() if not level(k) or len(n) >= RUNS]
     write(seen)
 
 

@@ -185,13 +185,14 @@ func _next() -> Dictionary:
 	if main.hero == null or main.map == null or main._title != null or main._cards != null or not main.hero.alive or not PortalRun._his(main):
 		return {}
 	if main.is_home(main.place):
-		if main.town == null or PortalRun.last_hall(main):
+		if main.town == null:
 			return {}
-		var to: String = "floor%d" % (main.endless_floor if int(main.endless) > 0 else main.way_down())
-		if not FileAccess.file_exists("res://assets/%s/layout.json" % to):
+		var to: String = "final" if PortalRun.last_hall(main) else "floor%d" % (main.endless_floor if int(main.endless) > 0 else main.way_down())
+		if not preload("res://scripts/packed.gd").has("res://assets/%s/layout.json" % to):
 			return {}
 		return {"key": "%s %s %d" % [to, str(PortalRun.of(main)["card"]), PortalRun.level(main) + maxi(0, int(main.endless))], "place": to}
-	if main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won:
+	# (the last hall has a way up of its own: final_arena.gd)
+	if (main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won) or (main.in_final and is_instance_valid(main.arena) and main.arena.won):
 		# (where he moves on: the last floor there is won, the Rim opens to him as he goes home, main.gd go_home)
 		var home: String = "rim" if PortalRun.home_name() == "" and PortalRun.counts(main) and not main.has_floor(PortalRun.level(main) + 1) else main.home_place()
 		return {"key": "%s from %s" % [home, main.place], "place": home}
@@ -267,7 +268,7 @@ static func listed(where: String, laying: String, cls: String) -> Array:
 	if _list == null:
 		_list = JSON.parse_string(FileAccess.get_file_as_string(LIST)) if FileAccess.file_exists(LIST) else {}
 	var out: Array = []
-	for k in [where, cls + (" town" if not where.begins_with("floor") else " level")]:
+	for k in [where, cls + (" level" if where.begins_with("floor") or where == "final" else " town")]:
 		for p in _list.get(k, []):
 			# (a laying's own may be packed, or be another's: packed.gd)
 			var its := str(p).replace("{laying}", laying)
@@ -291,6 +292,13 @@ static func _make_place(where: String, laying: String, dir: String) -> void:
 		if S == null:
 			S = load(Whole.Places.SCRIPTS[Whole.Places.number(where)])
 		from = S.HERE
+	# (the last hall is one hall, all of it in one file: last_hall.gd)
+	if where == "final" and from != "":
+		var all: Array = Solid._open(from + "shared.solid")
+		for k in load("res://scripts/last_hall.gd").PICS:
+			_put(Solid.name_of(from + "shared.solid", all[0][k]["at"]), Solid._numbers(from + "shared.solid", all[1], all[0][k]["at"]))
+		_put("head " + from + "shared.solid", all)
+		return
 	if from == "" or not Solid.made(from, laying):
 		return
 	var sh: Array = Solid._open(from + "shared.solid")

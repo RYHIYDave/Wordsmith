@@ -62,6 +62,18 @@
 "res://assets/heroes/demon-anew-stand-3.png",
 "res://assets/heroes/demon-anew-step-3.png"
 ],
+"final": [
+"res://assets/sound/portal_1.mp3",
+"res://assets/sound/portal_2.mp3",
+"res://assets/town/ground.png",
+"res://assets/monsters/wsboss-0.png",
+"res://scripts/fire_floor.gdshader",
+"res://scripts/fire_shadow.gdshader",
+"res://assets/sound/boss_roar_1.mp3",
+"res://assets/sound/boss_roar_2.mp3",
+"res://assets/sound/slam_1.mp3",
+"res://assets/sound/slam_2.mp3"
+],
 "floor1": [
 "res://assets/sound/portal_1.mp3",
 "res://assets/sound/portal_2.mp3",
@@ -757,25 +769,26 @@
 ]
 },
 "room": {
+"final": 0,
 "floor1": 21,
 "floor10": 33,
 "floor11": 41,
 "floor12": 0,
-"floor13": 21,
+"floor13": 20,
 "floor14": 5,
-"floor15": 44,
+"floor15": 36,
 "floor16": 51,
-"floor17": 81,
-"floor18": 36,
+"floor17": 73,
+"floor18": 7,
 "floor19": 74,
-"floor2": 167,
-"floor20": 60,
+"floor2": 91,
+"floor20": 37,
 "floor3": 146,
-"floor4": 214,
-"floor5": 148,
-"floor6": 118,
-"floor7": 119,
-"floor8": 104,
+"floor4": 186,
+"floor5": 73,
+"floor6": 74,
+"floor7": 113,
+"floor8": 100,
 "floor9": 58
 }
 }

@@ -630,6 +630,13 @@ func next_endless() -> void:
 func go_endless() -> void:
 	in_endless = true
 	if at_last_hall():
+		# (NO WAITING: laid under the light, as any level)
+		if Ahead.cut:
+			dungeon_words = []
+			door_rolls = {}
+			await _build("final", "start")
+			_arrived()
+			return
 		go_final()
 		return
 	_burn_plan()
@@ -4407,8 +4414,7 @@ func go_portal() -> void:
 	if _going:
 		return
 	_going = true
-	# (the last hall is come to by its own way, go_final)
-	if Ahead.on(self) and not (endless > 0 and (at_last_hall() or PortalRun.last_hall(self))):
+	if Ahead.on(self):
 		await ahead.trip(town.portal.middle(), _lay_level, _out_of)
 		return
 	var was := Color(_curtain.color, 0.0)

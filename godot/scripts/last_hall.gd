@@ -231,6 +231,10 @@ void fragment() {
 """
 
 
+## The pictures of its file it is made of (portal_ahead.gd reads them while he is still in town).
+const PICS := ["wall", "wall_light", "rime", "floor", "floor_light", "hang"]
+
+
 static func made(_where: String, _name: String) -> bool:
 	return FileAccess.file_exists(HERE + "shared.solid")
 
@@ -250,16 +254,17 @@ func _of(code: String, rows: Dictionary) -> ShaderMaterial:
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
-	var sh: Array = _open(HERE + "shared.solid")
+	var sh: Array = await Ahead.ready("head " + HERE + "shared.solid", _open.bind(HERE + "shared.solid"))
 	var M: Dictionary = sh[0]["sky_more"]
 	_tones = _colours([sh[0]["night"]])
 	_r = float(M["r"])
 	_rh = float(M["rh"])
 	var tex := {}
-	for k in ["wall", "wall_light", "rime", "floor", "floor_light", "hang"]:
-		var i := _numbers(HERE + "shared.solid", sh[1], sh[0][k]["at"])
+	for k in PICS:
+		var i: Image = await _dots_in(HERE + "shared.solid", sh[1], sh[0][k]["at"])
 		_size += i.get_width() * i.get_height() / 1048576.0
 		tex[k] = ImageTexture.create_from_image(i)
+		await Ahead.breath("the last hall's " + k)
 	_wall_at = Vector2(M["wall"][0], M["wall"][1])
 	_wall_size = Vector2(M["wall"][2], M["wall"][3])
 	_wall_mat = _of(WALL, M["rows"])
@@ -272,6 +277,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_floor_mat.set_shader_parameter("light", tex["floor_light"])
 	_floor_mat.set_shader_parameter("at0", Vector2(M["floor"][0], M["floor"][1]))
 	_floor_mat.set_shader_parameter("pool", Vector2(3, 3))
+	await Ahead.breath("the last hall's colours")
 	# (each right under the look's lowest layer, over the one before it)
 	var put := func(c: Node2D) -> void:
 		place.add_child(c)
