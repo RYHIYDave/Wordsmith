@@ -134,3 +134,18 @@ FOUND BY PLAYING OUT OF THE PACKED APP (17:00 UTC), everything on:
 - in the jungle the folk of the way never came, with an error: their numbers were read from a file that is left out of the app. Mended (66a7396ae). Every other file a script names in words is in the app.
 - the boss list has no Stoker (floor 3 is the shore then) and no Hollow Stag (floor 9 is the jungle). Mended on `feat/nothing-old` (bc623f948), comes with it.
 Levels 1 to 3 by the Warrior out of the pack: 21 lines, 0 wrong.
+
+# EVERYTHING ON (the evening of 26 December; on `main` 5c946cb5c, whose mends are in)
+
+| piece | commit |
+|---|---|
+| the trees' titles | 48ac982cc, 6f391a679 |
+| the giant centipede in all its moves, two colours | 89972cd9d, 4728dad71 |
+| the Ranger and the Mage in all their moves | 41c604d4b |
+| the Necromancer's knights, three mends | 0a0c6f6a4 |
+| the Fleshmancer's last hand (it dies where it is) | 94c393690 |
+| the afternoon's mend of `main` | 5c946cb5c |
+| EVERYTHING ON, the old things out of the packs | feat/nothing-old, 7563586c3 |
+
+After a join now, all of them: `tools/waiting_files.py`, `tools/old_files.py`, `tools/held_files.py` (each with `--check`), `tools/raw_lists.py`, `tools/roll_order.py`.
+THE FIRST CHECK OF ALL: `tools/test_page_finger.py <dir> <hero> [--seen]`: a new game with nothing but a finger, from NEW GAME to the end of the second talk.
