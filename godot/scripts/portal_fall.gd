@@ -6,6 +6,7 @@
 ##   ITS WALL is one picture (tools/portal_fall.py, assets/portal/fall.solid), fast to the tube: how light the water is and where a hair of it ends. A dot looks into it once.
 ##   WHAT LIES BEFORE AND BEHIND IT is the game itself, as it stands on the screen: `_far` lays it as large, as far turned and as far aside as one would see it from
 ##     where one is. It is there only while something of it is to be seen: through all of the way between nothing is read back from the screen.
+## THE SHORT WAY HOME (portal_ahead.gd HOME_FLIES false) is no flight: the last picture of the level stays (`_stays`), only in its door the wormhole runs, and the town opens in it.
 ## Nothing here knows how long it lasts: `begin`, `fill` till one is inside, then on and on, and `grow` once the place is laid, till one stands in it.
 extends Node
 
@@ -49,6 +50,7 @@ uniform float to = 99.0;
 uniform float pink = -99.0;
 uniform float way = 1.0;   // (home it winds the other way, calmer)
 uniform float calm = 0.0;
+uniform float glows = 1.0; // (more than 1: as light as if one were so much nearer)
 uniform float lit = 0.0;   // the light at its far end: how much of it there is; how much of the end is open already; how torn it is, for it is seen from afar
 uniform float hole = -1.0;
 uniform float rags = 1.0;
@@ -66,7 +68,7 @@ void vertex() {
 	p = vec2(p.x * lean.x - p.y * lean.y, p.x * lean.y + p.y * lean.x);
 	lies = vec2(gone + g.w, j == 40 ? 0.0 : 1.0);
 	on = vec2(VERTEX.x * way + lies.x * WINDS, lies.x / LONG);
-	r = min(r, 420.0);
+	r = min(r * glows, 420.0);
 	told = vec3(7.6 * r / (r + 165.0) + 0.62 * dot(d, vec2(-0.737, 0.675)) * min(1.0, r / 120.0) + 0.42 * dot(d, beat) * min(1.0, r / 90.0) - 1.5 * dot(d, bent[j]),
 		3.8 * r / (r + 60.0) * (1.0 - 0.25 * calm), 1.4 * smoothstep(60.0, 130.0, r));
 	VERTEX = mid + vec2(form.x * p.x + form.z * p.y, form.y * p.x + form.w * p.y);
@@ -113,6 +115,33 @@ void fragment() {
 }
 """
 
+## The short way home: the picture he left, the wormhole in its door, and in it the town, opening with a torn edge of the wheel's light.
+const STAYS := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D left : filter_nearest;
+uniform sampler2D tube : filter_nearest;
+uniform sampler2D strands : filter_nearest, repeat_enable;
+uniform vec3 inks[27];
+uniform vec2 whole;
+uniform vec2 first;
+uniform float each = 2.0;
+uniform vec2 size;         // (in the game's dots, as where the town opens and how far)
+uniform vec2 hole;
+uniform float wide = 0.0;
+void fragment() {
+	vec2 p = floor(UV * size) + 0.5, h = p - hole;
+	vec4 c = texelFetch(tube, ivec2(p), 0);
+	c = c.a > 0.5 ? c : textureLod(left, (first + UV * size * each) / whole, 0.0);
+	// (torn inward: hair by hair the light reaches in over the town)
+	float off = wide - length(h), torn = min(wide * 0.3, 26.0) * textureLod(strands, vec2(atan(h.y, h.x) / TAU, 0.3), 0.0).g;
+	if (wide > 0.0 && off > torn + 3.0) discard;
+	if (wide > 0.0 && off > 0.0) c.rgb = inks[off > torn * 0.55 ? 8 : 7];
+	else if (wide > 0.0 && off > -3.0) c.rgb = inks[6];
+	COLOR = vec4(c.rgb, 1.0);
+}
+"""
+
 ## HOW IT GOES: half widths a second as one is in, and later (home: calmer). How far one leans in a full bend, and how sharply that bends.
 const PACE := [14.0, 18.0]
 const PACE_HOME := [11.0, 13.0]
@@ -139,6 +168,8 @@ var _far: ColorRect
 var _tube: MeshInstance2D
 var _mat: ShaderMaterial
 var _glass: ShaderMaterial
+var _stays: ColorRect
+var _flies := true
 var _each := 2.0
 var _dots := Vector2(634, 293)
 var _f := 266.0            # (how large a half width is, one half width away: in dots)
@@ -256,6 +287,11 @@ func on(layer: CanvasLayer) -> void:
 	_shown.stretch_mode = TextureRect.STRETCH_SCALE
 	_shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_shown)
+	_stays = ColorRect.new()
+	_stays.material = _code(STAYS)
+	_stays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stays.visible = false
+	layer.add_child(_stays)
 
 
 ## Drawn once as the game is opened and nobody sees it (a dot of the screen, as it is): the picture card has read its shaders before he needs them.
@@ -296,8 +332,8 @@ func _dot(g: Vector2) -> Vector2:
 
 # --- the flight ---
 
-## The light at `from` (on the glass) has him. `home_`: he is thrown home. What the wheel chose is known by the hero's level (portal_run.gd).
-func begin(from: Vector2, home_: bool) -> void:
+## The light at `from` (on the glass) has him. `home_`: he is thrown home; `flies`: or only steps through (`open`). What the wheel chose is known by the hero's level (portal_run.gd).
+func begin(from: Vector2, home_: bool, flies := true) -> void:
 	ready_made()
 	home = home_
 	_t = 0.0
@@ -328,6 +364,17 @@ func begin(from: Vector2, home_: bool) -> void:
 	var side := 1.0 if randf() < 0.5 else -1.0
 	_bends = [[_from + randf_range(0.5, 1.5), 17.0, Vector2(side, randf_range(-0.3, 0.3)) * 0.5, -1.0] if home else
 		[_from + randf_range(0.0, 1.0), randf_range(9.0, 11.0), Vector2(side, randf_range(-0.45, 0.2)), -1.0]]
+	_flies = flies
+	_shown.visible = flies
+	_stays.visible = not flies
+	_mat.set_shader_parameter("glows", 1.0 if flies else 3.0)
+	if not flies:
+		_bends = []
+		_stays.position = _shown.position
+		_stays.size = _shown.size
+		for q in [["left", ImageTexture.create_from_image(main.get_viewport().get_texture().get_image())], ["tube", _view.get_texture()], ["strands", _tex["strands"]], ["inks", inks],
+				["whole", main.get_viewport().get_visible_rect().size], ["first", _shown.position], ["each", _each], ["size", _dots], ["wide", 0.0]]:
+			_stays.material.set_shader_parameter(q[0], q[1])
 	_loop_from = -1.0
 	told = []
 	_step(0.0)
@@ -371,6 +418,15 @@ func grow(k: float, secs: float) -> void:
 	_s = _to - ENDS * (1.0 - (_a * x + b * x * x + c * x * x * x))
 
 
+## THE SHORT WAY HOME: the town opens round the glass's `at`, `k` 0 to 1.
+func open(k: float, at: Vector2) -> void:
+	var far := 0.0
+	for c in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE]:
+		far = maxf(far, _dot(at).distance_to(c * _dots))
+	_stays.material.set_shader_parameter("hole", _dot(at))
+	_stays.material.set_shader_parameter("wide", lerpf(20.0, far * 1.25 + 8.0, k * k))
+
+
 ## Out of the light (the wheel in town coughs for itself: portal.gd).
 func out() -> void:
 	_hear("pt_out_1", 2)
@@ -380,6 +436,7 @@ func end() -> void:
 	_t = -1.0
 	_ears[0].stop()
 	_far.visible = false
+	_stays.visible = false
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
@@ -424,6 +481,9 @@ func _step(dt: float) -> void:
 	if whole():
 		_v = move_toward(_v, (PACE_HOME if home else PACE)[1], dt * 5.0)
 		_s += _v * dt
+	elif not _flies:
+		_s += 6.0 * dt
+		_from = _s + _f / LIGHT
 	var end_ := minf(_to, _s + FAR)
 	var deep := (FAR if _lands < 0.0 else ENDS) / NEAR
 	var here := _line(_s)
@@ -434,7 +494,7 @@ func _step(dt: float) -> void:
 	var u := smoothstep(0.0, 0.85, _in)
 	var mid := _light.lerp(_dots * 0.5, u)
 	# (the light opens in the middle of the wheel's, and is as wide as that in a moment)
-	var wide := lerpf(0.22, 1.0, smoothstep(0.0, 0.4, _in))
+	var wide := lerpf(0.22, 1.0, smoothstep(0.0, 0.4, _in if _flies else _t * 2.0))
 	var R := PackedVector4Array()
 	var B := PackedVector2Array()
 	for j in RINGS:
@@ -448,12 +508,14 @@ func _step(dt: float) -> void:
 	B.append(Vector2.ZERO)
 	var form := Transform2D(LIES[0].lerp(Vector2(1, 0), u), LIES[1].lerp(Vector2(0, 1), u), Vector2.ZERO)
 	var turned := Transform2D(lean, Vector2.ZERO)
+	if not _flies:
+		mid -= form * (turned * Vector2(R[0].x, R[0].y))
 	for q in [["ring", R], ["bent", B], ["mid", mid], ["form", Vector4(form.x.x, form.x.y, form.y.x, form.y.y)], ["lean", Vector2(cos(lean), sin(lean))], ["gone", _s], ["from", _from], ["to", end_],
 			["pink", _from + 9.0 if great else -99.0], ["hole", smoothstep(16.0, 40.0, last.z) * 1.4 - 0.2 if _lands >= 0.0 else -1.0], ["lit", smoothstep(0.0, 0.2, _t - _laid) if _lands >= 0.0 else 0.0], ["rags", clampf(last.w * 0.16, 1.0, 2.6)], ["beat", Vector2.from_angle(TAU * _t / (-1.2 if home else 0.9))]]:
 		_mat.set_shader_parameter(q[0], q[1])
 	var glass := Rect2(Vector2.ZERO, main.get_viewport().get_visible_rect().size)
 	# WHAT LIES BEHIND: the place he leaves, coming at one as the light in it does, till its rim is past the picture's edge
-	if _in < 1.0 and _from - _s > 0.6:
+	if _flies and _in < 1.0 and _from - _s > 0.6:
 		_look_at(glass, mid + form * (turned * Vector2(R[0].x, R[0].y)), _light, form * turned * Transform2D(LIES[0], LIES[1], Vector2.ZERO).affine_inverse(), _f / (_from - _s) / LIGHT)
 	# AND WHAT LIES BEFORE, seen through its far end
 	elif _lands >= 0.0 and _lands < 1.0:
