@@ -878,6 +878,12 @@ func sun(m) -> Vector2:
 	return Vector2(at.x, at.y) if at is Vector4 and at.w > 0.0 else Vector2(11.34, 35.29)
 
 
+## The stroke that is drawn from the far end home to the wall's foot, through where the hero will be: [from where, along what, how long].
+func _homeward(_m, goes: Vector2, wall: Vector2) -> Array:
+	var f := (wall - goes).normalized()
+	return [goes - f * 1.8, f, minf(16.0, wall.distance_to(goes) + 1.8)]
+
+
 ## THE LIGHT STRUCK OUT: to the foot of the rows, up over the faces, and along them from shaft to shaft; down again.
 func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 	act["s"] += dt
@@ -929,8 +935,8 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 					var goes := _ahead(m)
 					if goes == Vector2.INF:
 						goes = hero.world
-					f = (wall - goes).normalized()
-					act["bar"] = bar(m, goes - f * 1.8, f, minf(16.0, wall.distance_to(goes) + 1.8), float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
+					var L := _homeward(m, goes, wall)
+					act["bar"] = bar(m, L[0], L[1], L[2], float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
 				else:
 					act["bar"] = bar(m, wall, f, 9.0, float(ROWS["cut"]) - 0.05, float(a["dmg"]), true)
 					# (as broad as the shaft was)

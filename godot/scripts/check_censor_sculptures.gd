@@ -6,6 +6,8 @@
 ##   `--what=entrance` how he comes in (with `--bossintros=1`), at the seconds `--at` says of it
 ##   `--what=way`     NOBODY GOES THROUGH THEM: the hero sent at each bust from eight sides, he glided about for a minute: a line each, WRONG where one was in the other
 ##   `--what=rules`   the rules of the busts: strokes that meet one break it, great ones never, the lee and the eyes only of whole ones, all whole again for a second try. A line each
+##   `--what=dark`    THE LIGHT HAS GONE OUT, and what he does then (`--rolled=1`: but one head has rolled; `--hero_at`), at the seconds `--at` counted from the dark
+##   `--what=homeward` the strokes that strike out the light, the hero at places all over the hall: how many run straight up the picture, how long they are
 ##   `--what=risen`   THE HERO FALLS AND GETS UP AGAIN in the middle of each of his moves (ad_revive.gd: the move broken off): he goes on whole and seen, nothing of the hero's is held any more
 ##   `--what=fight`   as check_censor_anew.gd's; at its end the counts: plain strokes, great moves, busts broken, the longest time without a great move
 extends "res://scripts/check_censor_anew.gd"
@@ -76,6 +78,10 @@ func run(main, hero, d: String) -> void:
 			await _risen()
 		"tips":
 			await _where_from()
+		"dark":
+			await _dark()
+		"homeward":
+			await _homeward()
 		"entrance":
 			await _entrance()
 		"fight":
@@ -515,6 +521,7 @@ func _counts() -> void:
 			gap = maxf(gap, float(q[0]) - was)
 			was = float(q[0])
 		print("CENSCULP HIS GREAT BLOWS %s" % JSON.stringify(H.blows_))
+	_after_the_dark(H)
 	print("CENSCULP ACTS " + ", ".join(boss.h2.log_.map(func(q): return "%s %s-%s" % [str(q[1]).trim_prefix("cens:"), q[0], q[5] if q.size() > 5 else "?"])))
 	print("CENSCULP COUNTS: plain strokes %d, great moves %d (%s), words taken %d, blind %d, painted shut %d; busts broken %s; bodies %s; longest between two great blows %.1f s" % [plain, great, U, int(U.get("cens_take", 0)), int(U.get("cens_blind", 0)), int(U.get("cens_paint", 0)), Busts.broken, Bodies.counted, gap])
 
@@ -632,6 +639,66 @@ func _rules() -> void:
 	B.again()
 	_say(B.standing(-1, Busts.WHOLE).size() == (22 if Busts.row_struck else 30) and B.lying.is_empty(), "for a second try they are whole again")
 	print("CENSCULP rules done: %d wrong" % _wrong)
+
+
+func _dark() -> void:
+	await _settle()
+	var AI = boss.h2
+	if M._arg("hero_at") != "":
+		h.world = Vector2(float(M._arg("hero_at").get_slice(",", 0)), float(M._arg("hero_at").get_slice(",", 1)))
+		h._place()
+	AI.phase = 2
+	AI.light.night = false
+	AI.light.shafts = [0.0, 0.0, 0.0, 1.0, 1.0]
+	Busts.live.rolled = int(M._arg("rolled")) if M._arg("rolled") != "" else 2
+	AI.start_act(boss, AI.acts(), 4, h)
+	var t := 0.0
+	while AI.dark_ < 0.0 and t < 12.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	var A: Array = [0.0, 0.1, 0.2, 0.27, 0.33, 0.4, 0.5, 0.65, 0.8, 1.0, 1.2, 1.5, 1.8, 2.1, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]
+	if M._arg("at") != "":
+		A = Array(M._arg("at").split(",")).map(func(q): return float(q))
+	t = 0.0
+	for n in A.size():
+		while t < float(A[n]):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await _snap("dark_%02d" % n)
+	_after_the_dark(AI)
+
+
+## How long after it went dark his next great move began.
+func _after_the_dark(H) -> void:
+	if H == null or H.get("dark_") == null or float(H.dark_) < 0.0:
+		return
+	var N: Array = H.log_.filter(func(q): return float(q[0]) >= float(H.dark_) - 0.06 and not str(q[1]) in ["cens:light", "cens:stroke", "cens:blind", "cens:paint"])
+	print("CENSCULP THE LIGHT OUT at %.1f s; his next great move %s" % [H.dark_, "never came" if N.is_empty() else "(%s) begins %.1f s later, %.1f tiles off the hero" % [N[0][1], maxf(0.0, float(N[0][0]) - float(H.dark_)), N[0][4]]])
+
+
+func _homeward() -> void:
+	await _settle()
+	var AI = boss.h2
+	var n := 0
+	var up := 0
+	var long: Array = []
+	var by_him := 0
+	for i in 5:
+		var wall := Vector2(20.7, Light.shaft_y(i, 20.7, AI.sun(boss)))
+		for j in 300:
+			var at: Vector2 = MID + Vector2.from_angle(TAU * float(j) * 0.618) * 10.0 * sqrt((j + 0.5) / 300.0)
+			if not h._clear(at.x, at.y) or at.distance_to(wall) <= 2.5:
+				continue
+			var L: Array = AI._homeward(boss, at, wall)
+			n += 1
+			up += int(Sculp.upright(L[1], Sculp.UPRIGHT - 0.5))
+			long.append(float(L[2]))
+			var u: float = (at - (L[0] as Vector2)).dot(L[1])
+			by_him += int(u > 0.0 and u < float(L[2]) and absf((at - (L[0] as Vector2)).cross(L[1])) < 0.1)
+	long.sort()
+	_say(up == 0, "of %d strokes %d run straight up or down the picture" % [n, up])
+	_say(by_him == n, "%d of them go through where the hero will be" % by_him)
+	print("CENSCULP homeward: how long, the shortest %.1f tiles, a tenth under %.1f, half under %.1f, the longest %.1f" % [long[0], long[long.size() / 10], long[long.size() / 2], long[-1]])
 
 
 ## FROM WHERE CAN HE ROLL A HEAD AT THE HERO (`--what=tips`): the hero at places all over the hall, each of the four gone in turn, and two of them; how often none has a way, and what was in it.

@@ -424,9 +424,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		_:
 			if str(a["id"]) in ["cens:hush", "cens:flood"] and crossed(t0, t1, a["hit"]):
 				_great()
-			if str(a["id"]) == "cens:light" and int(act["ph"]) == 2 and not act.has("down"):
-				# (down again where nothing stands, and well into the hall, so that the fight goes on in its middle)
-				act["down"] = _free_by(m, Vector2(28.6, clampf(m.world.y, 29.0, 35.0)))
+			if str(a["id"]) == "cens:light" and int(act["ph"]) == 2 and Busts.here():
+				_down_at_once(m, a, dt, hero)
+				return
 			var was: float = light.shafts.reduce(func(x, y): return x + float(y), 0.0)
 			super(m, a, t0, t1, dt, hero)
 			if str(a["id"]) == "cens:light" and light.shafts.reduce(func(x, y): return x + float(y), 0.0) < was:
@@ -463,14 +463,15 @@ func end(m, a: Dictionary, hero) -> void:
 		next = I_OUT
 		cds[I_OUT] = 0.0
 		rest = 0.12
-	elif id == "cens:light" and Busts.here() and Busts.live.rolled < 2 and _may(m, I_ROLLS, hero):
-		# (and as the light goes out the second of the colossal heads rolls, if there was but one)
-		next = I_ROLLS
-		rest = 0.1
+	elif id == "cens:light" and Busts.here():
+		# (and in the first dark the next at once)
+		next = _in_the_dark(m, hero)
+		_at_once = next
+		rest = 0.0
 		plain = 0
 		at_once = true
-	elif (id == "cens:light" or (id == "cens:cross" and (clock - _elbow > AT_HIS_ELBOW or _keeps_off or randf() < 0.4))) and _may(m, I_HEADS, hero):
-		# (and heads roll as the light goes out; and now and then right on the cross, always for one who keeps off: he has just thrown himself out of its way)
+	elif id == "cens:cross" and (clock - _elbow > AT_HIS_ELBOW or _keeps_off or randf() < 0.4) and _may(m, I_HEADS, hero):
+		# (and heads roll now and then right on the cross, always for one who keeps off: he has just thrown himself out of its way)
 		next = I_HEADS
 		rest = 0.1
 		plain = 0
@@ -487,6 +488,55 @@ func end(m, a: Dictionary, hero) -> void:
 		rest = maxf(rest, 1.0)
 	if _breath > 0.0 and clock - _elbow < AT_HIS_ELBOW and not _keeps_off:
 		rest = _breath
+
+
+## THE LIGHT IS OUT, AND HE DOES NOT WALK ABOUT IN THE DARK (he did, five and a half seconds, his back turned for some of it): a moment up there, the brush still where his last stroke left it; then down off the rows in
+## a quarter of a second, his mask to the hero, the ink flying up where he comes to the floor; and there and then his next great move begins (`_in_the_dark`), wherever the hero is.
+const DOWN := {"waits": 0.2, "fast": 17.0, "x": 24.6}
+## (the checks: when it went dark)
+var dark_ := -1.0
+var _at_once := -1
+func _down_at_once(m, a: Dictionary, dt: float, hero) -> void:
+	if not act.has("down"):
+		act["down"] = _free_by(m, Vector2(float(DOWN["x"]), clampf(m.world.y, 26.0, 37.0)))
+		dark_ = clock
+	act["s"] += dt
+	light.shown = move_toward(light.shown, 0.0, dt / 0.6)
+	if float(act["s"]) < float(DOWN["waits"]):
+		_pic(m, "attack", 0.8 + float(ROWS["each"]) - float(ROWS["cut"]) + float(act["s"]))
+		return
+	gt += dt * 2.6
+	_pic(m, "walk", gt)
+	var there := _dash(m, act["down"], DOWN["fast"], dt)
+	m.face = (hero.world - m.world).normalized()
+	high = float(ROWS["high"]) * smoothstep(float(ROWS["from"]), float(ROWS["x"]), m.world.x)
+	if there:
+		high = 0.0
+		peril(m, "cens:burst", m.world, {"dur": 0.6})
+		say(m, "censor_ink", 0.7, true)
+		hero.kick(2.0)
+		act["t"] = a["long"]
+
+
+## What he does then: the second of the colossal heads rolls, if there was but one; else he gives the heads bodies, and goes through the ink to the hero while they stand up (`end`); else through the ink at once.
+func _in_the_dark(m, hero) -> int:
+	if Busts.live.rolled < 2 and _may(m, I_ROLLS, hero):
+		return I_ROLLS
+	if _may(m, I_BODIES, hero):
+		return I_BODIES
+	cds[I_OUT] = 0.0
+	return I_OUT
+
+
+## (that one waits for nothing: not for the hero to come near, nor to be seen)
+func _turns(m, hero) -> bool:
+	if _at_once >= 0:
+		var i := _at_once
+		_at_once = -1
+		if hero.alive and _may(m, i, hero):
+			start_act(m, acts(), i, hero)
+			return true
+	return super(m, hero)
 
 
 ## (THE FIRST EYES OF HIS THIRD ACT ARE THOSE OF A COLOSSAL HEAD THAT HAS ROLLED: they open from down there, and the light comes from the floor. The one that lies nearest the hero)
@@ -610,8 +660,45 @@ func _past(m, way: Vector2) -> Vector2:
 func bar(m, o: Vector2, f: Vector2, long: float, warn: float, mult: float, over := false) -> Dictionary:
 	var p := super(m, o, f, long, warn, mult, over)
 	if Busts.here():
+		if over:
+			p["dur"] = float(HOME["lies"])
 		_meets(p, over)
 	return p
+
+
+## THE STROKES THAT STRIKE OUT THE LIGHT KEEP OFF THE WAY STRAIGHT UP THE PICTURE LIKE ALL HIS OTHERS, and are never short: one that did stood beside the hero like a black slab, for ten seconds. Such a one is turned
+## about the hero, no further than it must, rather to the side on which it comes home near him who draws it; `least`: so long they are, if the floor and what stands on it let them; `beyond`: so far past the hero they
+## begin, `most` at the most; `lies`: so long they lie, and not nine seconds like the others, for there are five of them.
+const HOME := {"least": 8.0, "beyond": 1.8, "most": 5.0, "lies": 4.2, "wall": 20.7}
+func _homeward(m, goes: Vector2, wall: Vector2) -> Array:
+	var best: Array = super(m, goes, wall)
+	if not Busts.here():
+		return best
+	var f0: Vector2 = best[1]
+	var cost := INF
+	for deg in [0.0, 6.0, -6.0, 12.0, -12.0, 18.0, -18.0, 24.0, -24.0, 30.0, -30.0, 36.0, -36.0, 42.0, -42.0, 48.0, -48.0, 54.0, -54.0]:
+		var f := f0.rotated(deg_to_rad(deg))
+		if upright(f):
+			continue
+		# (home: to the wall's foot, or where the floor ends)
+		var on := 0.0
+		while on < 14.0 and (goes + f * on).x > float(HOME["wall"]) and is_open(m, goes + f * on):
+			on += 0.25
+		var back := 0.0
+		while back < clampf(float(HOME["least"]) - on, HOME["beyond"], HOME["most"]) and is_open(m, goes - f * (back + 0.25)):
+			back += 0.25
+		var o := goes - f * back
+		# (a great one in its way: there it ends)
+		var long := back + on
+		for q in Busts.live.along(o, f, long, float(STROKE["half"])):
+			if q[1]["great"] and float(q[0]) >= 2.6:
+				long = minf(long, float(q[0]) - 0.6)
+				break
+		var c := absf(deg) * 0.05 + (goes + f * on).distance_to(wall) * 0.2 + maxf(0.0, float(HOME["least"]) - long) * 0.8 + (6.0 if long < back + 0.6 else 0.0)
+		if c < cost:
+			cost = c
+			best = [o, f, back + on]
+	return best
 
 
 ## What of the busts stands in the stroke `p`: each breaks as the brush comes to it; at a great one it ends. `over`: drawn from the wall's foot down (he puts out the light): there it runs round a great one that stands before the wall,
@@ -743,7 +830,11 @@ func _tips(m, a: Dictionary, dt: float, hero) -> void:
 		# (he goes to it, quick, round whatever stands)
 		gt += dt * 1.9
 		_pic(m, "walk", gt)
-		if _dash(m, T["at"], TIP["goes"], dt) or s > 2.0:
+		var there := _dash(m, T["at"], TIP["goes"], dt)
+		if dark_ >= 0.0 and clock - dark_ < 3.0:
+			# (right out of the dark: his mask to the hero all the way)
+			m.face = (hero.world - m.world).normalized()
+		if there or s > 2.0:
 			act["ph"] = 1
 			act["s"] = 0.0
 			if int(b["is"]) != Busts.WHOLE or Busts.live.rolls != null:
