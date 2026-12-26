@@ -217,7 +217,7 @@ var before_fight := Callable()
 
 ## (check_ratking_deadly.gd `--hands=roller`)
 var only_rolls := false
-var _round := 1.0
+var _round_k := 1.0
 
 
 func _put(s: String) -> void:
@@ -736,10 +736,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_dir = Vector2.ZERO
 			if h.roll == null or not h.roll.busy():
 				var o_: Vector2 = h.world - lead.world
-				var w_: Vector2 = o_.orthogonal().normalized() * _round if o_.length() > 0.1 else Vector2(1, 0)
+				var w_: Vector2 = o_.orthogonal().normalized() * _round_k if o_.length() > 0.1 else Vector2(1, 0)
 				w_ = (w_ + o_.normalized() * clampf((4.0 - o_.length()) * 0.25, -0.8, 0.8)).normalized()
 				if h.roll != null and h.roll._end_of(h.world, w_, 2.0).distance_to(h.world) < 1.2:
-					_round = -_round
+					_round_k = -_round_k
 					w_ = -w_
 				h.auto_roll = h.world + w_ * 3.0
 			continue

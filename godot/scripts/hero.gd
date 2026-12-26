@@ -1074,6 +1074,10 @@ func step_sound() -> String:
 		for k in map.walkways.of_tile.get(ty * map.w + tx, []):
 			if map.walkways.on_walk(k, world, 0.0):
 				return "step_wood"
+	if map.steps_by.is_valid():
+		var here: String = map.steps_by.call(world)
+		if here != "":
+			return here
 	return str(STEP_GROUND.get(map.depth, "step_stone"))
 
 
@@ -3896,6 +3900,17 @@ func ride(lift: float, hidden: PackedVector2Array) -> void:
 		if c != null:
 			c.use_parent_material = true
 	_clip_at(hidden)
+	_place()
+
+
+## HE WADES (the river before the Troll Chieftain's hall, jungle/way_life.gd): so many dots lower, and what of him is under the water's face not drawn; at 0 he is on dry ground again.
+func wade(deep: float) -> void:
+	fling_lift = -deep
+	for c in [_tails_back, _sprite, _phased, _tails_front]:
+		if c != null:
+			c.use_parent_material = _relief or deep > 0.0
+	var at := Iso.to_screen(world.x, world.y)
+	_clip_at(PackedVector2Array() if deep <= 0.0 else PackedVector2Array([at + Vector2(-90, 0), at, at + Vector2(90, 0), at + Vector2(90, 70), at + Vector2(0, 70), at + Vector2(-90, 70)]))
 	_place()
 
 

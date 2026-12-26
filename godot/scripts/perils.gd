@@ -524,6 +524,9 @@ static func _sheet(i: int) -> Texture2D:
 func warm(kinds: Array) -> void:
 	var want := {}
 	for k in kinds:
+		# (THE TROLL CHIEFTAIN ANEW: nothing of his old fight's films is seen in the new one, 158 MB of pictures: chief_anew.gd)
+		if k == "warchief" and preload("res://scripts/chief_anew.gd").CHIEF_ANEW:
+			continue
 		for s in _fx.get("kinds", {}).get(k, []):
 			for i in _fx.get("sets", {}).get(s, []):
 				want[int(i)] = true

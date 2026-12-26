@@ -32,14 +32,14 @@ const SLABS: [number, number, number, number, number, number][] = [
   [-0.6, 12.2, 0.05, 0.94, 0, 0.42], [1.2, 13.6, -0.08, 0.98, 3, 0.2], [-0.4, 15.4, 0.1, 1.0, 1, 0.2], [0.9, 17.4, -0.05, 0.94, 0, 0.3], [-0.5, 19.2, 0.08, 0.98, 2, 0.2],
 ];
 /** How deep a dot lies in one of his prints: over 0 in it. `u` along it, toes forward, `w` across, tiles. */
-const print = (u: number, w: number): number => {
+export const print = (u: number, w: number): number => {
   const e = (a: number, b: number, p: number, q: number): number => 1 - hy((u - a) / p, (w - b) / q);
   let d = mx(e(-0.5, 0, 0.32, 0.27), e(-0.1, 0, 0.42, 0.36));
   for (const t of [-1, 0, 1]) { const c = Math.cos(t * 0.32), s = Math.sin(t * 0.32), a = u - 0.24, b = w - t * 0.2, p = a * c + b * s, q = -a * s + b * c; d = mx(d, 1 - hy((p - 0.17) / 0.27, q / 0.15), 1 - hy((p - 0.48) / 0.13, q / 0.06)); }
   return d;
 };
 /** WHAT IS SUNK INTO A SLAB at (a, b) of it, from -1 to 1 each way: over 0 in it, as deep as that. One big shape each, no line: it stands upright to the eye, its foot toward the near corner. */
-const sunk = (kind: number, a: number, b: number): number => {
+export const sunk = (kind: number, a: number, b: number): number => {
   const p = (a - b) * Math.SQRT1_2, q = (a + b) * Math.SQRT1_2;
   if (kind === 1) {
     // (a troll's hand: a broad palm, four short thick fingers spread wide, one of them the thumb)

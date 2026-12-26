@@ -1159,7 +1159,7 @@ static func files_of(where: String) -> String:
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
 	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
-	if where == "floor9" and TrollCity.ON:
+	if where == "floor9" and TrollCity.ON and not PortalRun.another("tusk"):
 		return TrollCity.FILES
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
@@ -1700,6 +1700,9 @@ func _ready() -> void:
 	if _arg("buyclear") != "":
 		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
+	# (LITTLE RED BARS over whoever is hurt, on: monster.gd RED_BARS; `--redbars=0` as before)
+	if _arg("redbars") != "":
+		preload("res://scripts/monster.gd").RED_BARS = _arg("redbars") == "1"
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
 	# (THE CHAINED ONE PAINTED ANEW, off: `--chainedanew=1`: chained_anew.gd CHAINED_ANEW)
@@ -1938,6 +1941,19 @@ func _ready() -> void:
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
 	if _arg("chiefjungle") != "":
 		TrollCity.ON = _arg("chiefjungle") == "1"
+		# (and its card is dealt with the others: portal_run.gd CARDS)
+		if TrollCity.ON:
+			PortalRun.shut.erase("tusk")
+			# (he is met there as he was made for it: painted anew, his new fight, his arrival; `--chiefanew=0`, `--chiefarrives=0` without)
+			if _arg("chiefanew") == "":
+				preload("res://scripts/chief_anew.gd").CHIEF_ANEW = true
+			if _arg("chiefarrives") == "":
+				load("res://scripts/boss_cines/warchief.gd").CHIEF_ARRIVES = true
+			# (nothing old beside what is new: his trolls and the centipedes in the paint made for them)
+			if _arg("smalltrolls") == "":
+				preload("res://scripts/small_trolls.gd").SMALL_TROLLS_ANEW = true
+			if _arg("mountaintwo") == "":
+				preload("res://scripts/act1/mountain_two.gd").MOUNTAIN_TWO_ANEW = true
 	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
 	if _arg("gqueenfight") == "1":
 		preload("res://scripts/gqueen_anew.gd").fight_on()
@@ -3345,6 +3361,9 @@ func _build(where: String, arrive: String) -> void:
 		if daily != null:
 			daily.dice("the foes")
 			daily.bare(mdata)
+		# (A PLACE THAT SAYS ITSELF WHO WAITS IN IT, off with its switch: jungle/troll_city.gd folk)
+		if prison_anew != null and prison_anew.has_method("folk"):
+			prison_anew.folk(mdata)
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
@@ -5855,7 +5874,7 @@ const ANEW_CHECKS := {"nobodystuck": "check_nobody_stuck", "farsigns": "check_fa
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
 	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "golemright": "check_golem_right", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
-	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who"}
+	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who", "trollway": "check_troll_way", "redbars": "check_red_bars"}
 
 
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has
@@ -7079,6 +7098,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_play_join.gd").new().go(self, hero, dir)
 		return
 	# (THE TEST PAGE: --only=testpage --testpage=1 --step=<name>, tools/test_page_check.py: check_test_page.gd)
+	# (THE STAIR OF THE TROLLS' JUNGLE played to its end, for its monkeys: check_tusk_stair.gd, tools/tusk_stair.sh)
+	if _arg("only") == "tuskstair":
+		await load("res://scripts/check_tusk_stair.gd").new().go(self, hero, dir)
+		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
 		return

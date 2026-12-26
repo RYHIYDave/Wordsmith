@@ -739,6 +739,23 @@
 "res://assets/sound/gl_salute_1.mp3",
 "res://assets/sound/ss_reload_1.mp3"
 ],
+"trollcity": [
+"res://assets/sound/portal_1.mp3",
+"res://assets/sound/portal_2.mp3",
+"res://scripts/pinewood_anew.gd",
+"res://assets/monsters/chief_jungle_things.png",
+"res://assets/monsters/chief_anew_ink.png",
+"res://assets/junglefolk/jungle-pal.png",
+"res://assets/junglefolk/jungle_turtle-0.png",
+"res://assets/junglefolk/jungle_turtle-1.png",
+"res://assets/{laying}/scars.png",
+"res://assets/junglefolk/jungle_turtle-2.png",
+"res://assets/fx/fx-brute-0.png",
+"res://assets/junglefolk/jungle_monkey-0.png",
+"res://assets/junglefolk/jungle_finback-0.png",
+"res://assets/junglefolk/jungle_hunter-0.png",
+"res://assets/junglefolk/jungle_hunter-1.png"
+],
 "warlock level": [
 "res://assets/heroes/warlock_fx.png",
 "res://assets/heroes/warlock-stand-0.png"
@@ -776,6 +793,7 @@
 "floor6": 118,
 "floor7": 119,
 "floor8": 104,
-"floor9": 58
+"floor9": 58,
+"trollcity": 0
 }
 }

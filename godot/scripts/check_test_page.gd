@@ -181,9 +181,10 @@ func _many(p) -> void:
 	var many: Array = had.duplicate()
 	while many.size() < 14:
 		many.append(["filler%d" % many.size(), "Filler row %d" % (many.size() + 1), "Only to see how a longer list looks and moves.", [], had[0][4]])
+	var whole := many.size()
 	many.append(["none", "A row of another build", "It must not be seen.", [], ["no_such.gd", "ON"]])
 	TP._rows = many.filter(func(r): return TP._is_here(r))
-	_line(TP.rows().size() == 14, "a row whose switch is not in the build does not appear")
+	_line(TP.rows().size() == whole, "a row whose switch is not in the build does not appear")
 	await _go(0.2)
 	await _shot("page_fourteen_top")
 	var on: Array = p.rows.duplicate()

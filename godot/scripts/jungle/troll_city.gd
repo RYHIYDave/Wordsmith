@@ -11,6 +11,8 @@ const HERE := "res://assets/troll_city/"
 ## The name its files go by (assets/trollcity/, assets/looks/trollcity.json).
 const FILES := "trollcity"
 static var ON := false
+## (on the street that leads to him, the stair behind one: where the testers' boss list sets the hero down)
+const STREET := Vector2(46.0, 60.0)
 
 ## [where it lands (dots from the middle), how wide there, how long, how strong]
 const SHAFTS := [[Vector2(-140, -186), 84.0, 640.0, 0.36], [Vector2(190, -196), 56.0, 640.0, 0.28], [Vector2(420, -110), 96.0, 660.0, 0.34], [Vector2(-590, 176), 92.0, 720.0, 0.32]]
@@ -82,6 +84,9 @@ var _roast: Roast
 var _dice := RandomNumberGenerator.new()
 var _shafts: Array = []
 var _mid_at := Vector2.ZERO
+## THE WAY TO IT, in the same map: what of it moves (jungle/troll_way.gd).
+const Way := preload("res://scripts/jungle/troll_way.gd")
+var way: Way
 
 
 static func here(_where: String, name: String) -> bool:
@@ -146,6 +151,19 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_prop_shadow(_movers["camp%d" % i])
 	for i in more["pulls"].size():
 		_tree(i, Vector2(more["pulls"][i][0], more["pulls"][i][1]))
+	way = Way.new()
+	way.main = main
+	way.hero = hero
+	way.monsters = monsters
+	add_child(way)
+	way.lay(self, _flat, stands)
+
+
+## Who waits on the way (main.gd _build, the floor's monsters about to be laid): junglefolk/way_folk.gd.
+func folk(data: Dictionary) -> void:
+	var W := preload("res://scripts/junglefolk/way_folk.gd")
+	if W.here(main):
+		W.lay(main, data, main.map)
 
 
 ## (its smoke goes up from over the roast; from the fire, once the spit is empty)
@@ -256,6 +274,9 @@ func held() -> String:
 
 
 func _process(dt: float) -> void:
+	# (the hall has high noon, the way to it a late sun: how the shades of all that moves lie)
+	if hero != null and is_instance_valid(hero):
+		FALL = Way.LATE if Way.on(hero.world) else Vector2(0.16, -0.5)
 	super(dt)
 	if hero == null or not is_instance_valid(hero) or _under == null or rests:
 		return
@@ -277,6 +298,8 @@ func _process(dt: float) -> void:
 
 func _draw_air() -> void:
 	super()
+	if way != null:
+		way.air(_air)
 	# (now and then a leaf comes down out of the roof, turning)
 	for k in 7:
 		var u := fposmod(_t * (0.05 + 0.02 * _rand(k, 41)) + _rand(k, 42), 1.0)

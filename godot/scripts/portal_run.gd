@@ -44,6 +44,8 @@ const CARDS := {
 	"ledge": {"floor": 7, "laying": "", "boss": "queen", "name": ""},
 	"canyon": {"floor": 8, "laying": "", "boss": "cantor", "name": ""},
 	"pinewood": {"floor": 9, "laying": "", "boss": "stag", "name": ""},
+	# (its own files on the same floor: main.gd _files_today; SHUT till its place's switch is on)
+	"tusk": {"floor": 9, "laying": "", "boss": "warchief", "name": "The Broken Tusk"},
 	"gate": {"floor": 11, "laying": "", "boss": "crier", "name": ""},
 	"sewers": {"floor": 12, "laying": "", "boss": "ratking", "name": ""},
 	"millrace": {"floor": 13, "laying": "", "boss": "scraper", "name": "", "late": true},
@@ -62,6 +64,8 @@ const BIG := {
 	"tower": {"floor": 20, "laying": "", "boss": "moth", "name": ""},
 	"last": {"floor": LAST_HALL, "laying": "", "boss": "wsboss", "name": ""},
 }
+## A CARD WHOSE PLACE IS BEHIND A SWITCH OF ITS OWN is dealt to nobody while that is off (main.gd `--chiefjungle=1` opens the trolls' jungle).
+static var shut := {"tusk": true}
 const LATE_FROM := 6
 ## A HERO BEGINS IN TOWN, always (portal_town.gd, town_talk.gd: the first talk opens by itself, then the wheel, then level 1); true: on level 1, and he
 ## meets the wordsmith right after it (main.gd begins_below).
@@ -103,6 +107,7 @@ static func begin(main) -> void:
 		home_town = int(main._arg("hometown"))
 	if PORTAL_RUN:
 		load("res://scripts/one_run.gd").RUN = true
+	_main = main
 	# (NO LEVEL WITHOUT MUSIC: music.gd LENT)
 	Music.LEND = main._arg("musiclent") == "1" if main._arg("musiclent") != "" else PORTAL_RUN
 	as_level = int(preload("res://scripts/test_switches.gd").env("WS_LEVEL"))
@@ -111,6 +116,22 @@ static func begin(main) -> void:
 
 static func on() -> bool:
 	return PORTAL_RUN
+
+
+## The cards that are dealt.
+static func cards() -> Array:
+	return CARDS.keys().filter(func(c): return not shut.has(c))
+
+
+static func _is_card(c: String) -> bool:
+	return (CARDS.has(c) and not shut.has(c)) or BIG.has(c)
+
+
+## Two cards may lie on one floor, each with its own files (9: the Pinewood, the trolls' jungle): whether the level he goes to, or is on, is
+## another card than `id`. No level of the portal's: no.
+static var _main = null
+static func another(id: String) -> bool:
+	return _main != null and is_instance_valid(_main) and active(_main) and here(_main) != card(id)
 
 
 ## The one town that is home, by its place's name; "" with the run off, or he moves.
@@ -194,7 +215,7 @@ static func _shuffled(from: Array) -> Array:
 
 ## A new hero's: level 1.
 static func fresh() -> Dictionary:
-	return {"level": 1, "card": "prison", "deck": _shuffled(CARDS.keys().filter(func(c): return c != "prison")), "last": "prison"}
+	return {"level": 1, "card": "prison", "deck": _shuffled(cards().filter(func(c): return c != "prison")), "last": "prison"}
 
 
 ## The hero's own, made if he has none yet (a new hero, a test hero).
@@ -219,7 +240,7 @@ static func deal(p: Dictionary, lv: int) -> void:
 		return
 	var deck: Array = p["deck"]
 	if deck.is_empty():
-		deck = _shuffled(CARDS.keys())
+		deck = _shuffled(cards())
 		# (never first the one he had last; nor one whose song is the one he has just heard)
 		while str(deck[0]) == str(p["last"]) or "f%d" % int(CARDS[deck[0]]["floor"]) == str(p.get("sung", {}).get("song", "")):
 			deck.append(deck.pop_front())
@@ -556,7 +577,7 @@ const EASED := 8
 const EASE := {
 	"headsman": [1.0, 1.0, 0.85, 0.9],
 	"stoker": [1.0, 1.0, 0.65, 0.5], "unfinished": [1.0, 1.0, 0.65, 0.3], "queen": [1.0, 1.0, 0.6, 0.34], "cantor": [1.0, 1.0, 1.0, 0.35], "stag": [1.0, 1.0, 0.52, 0.31],
-	"crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
+	"warchief": [1.0, 1.0, 0.42, 0.4], "crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
 	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.68, 0.235], "gking": [1.0, 0.55, 0.3, 0.38],
 }
 ## A LEVEL IN ONE GO IS MORE THAN ITS WAY AND ITS BOSS APART: a beginner, who has one word and three flasks, comes to the boss with what the way has left him
@@ -569,11 +590,18 @@ const SOFT := {"firepot": 0.5}
 const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
 ## (and at every level, his own too: his blows times that)
 const ALWAYS := {"censor": 0.7}
+## (and at the level that is his floor's own number, where nothing is reckoned and he was harder than on the levels before it and after it: measured, twelve fights a hand)
+const OWN_NUMBER := {"warchief": 0.85}
 
 
 ## (main.gd, the floor's monsters about to be laid) Its boss's blows eased where they are at every level.
 static func always(main, monsters) -> void:
-	var k: float = ALWAYS.get(str(here(main)["boss"]), 1.0) if active(main) else 1.0
+	var k := 1.0
+	if active(main):
+		var c := here(main)
+		k = float(ALWAYS.get(str(c["boss"]), 1.0))
+		if (as_level if as_level > 0 else level(main)) == int(c["floor"]):
+			k *= float(OWN_NUMBER.get(str(c["boss"]), 1.0))
 	if k == 1.0:
 		return
 	if monsters.strength.is_empty():
@@ -782,7 +810,7 @@ static func restore(main, s: Dictionary) -> void:
 			home(main, at - 1)
 	else:
 		# (the places he has not been to: past 20, all)
-		var q := {"level": at, "card": "prison", "deck": _shuffled(CARDS.keys().filter(func(c): return past20 or int(CARDS[c]["floor"]) >= at)), "last": ""}
+		var q := {"level": at, "card": "prison", "deck": _shuffled(cards().filter(func(c): return past20 or int(CARDS[c]["floor"]) >= at)), "last": ""}
 		if not past20 and at > 1:
 			q["last"] = own_card(at - 1)
 		elif past20:
@@ -821,4 +849,4 @@ static func _whole(p: Dictionary) -> bool:
 	if not num.call(p.get("level")) or not (p.get("deck") is Array):
 		return false
 	var c := str(p.get("card", ""))
-	return (CARDS.has(c) or BIG.has(c)) and BIG.has(c) == is_big(int(p["level"])) and (p["deck"] as Array).all(func(v): return CARDS.has(str(v)))
+	return _is_card(c) and BIG.has(c) == is_big(int(p["level"])) and (p["deck"] as Array).all(func(v): return CARDS.has(str(v)) and not shut.has(str(v)))

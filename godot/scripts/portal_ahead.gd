@@ -267,7 +267,8 @@ static func listed(where: String, laying: String, cls: String) -> Array:
 	if _list == null:
 		_list = JSON.parse_string(FileAccess.get_file_as_string(LIST)) if FileAccess.file_exists(LIST) else {}
 	var out: Array = []
-	for k in [where, cls + (" town" if not where.begins_with("floor") else " level")]:
+	# (a level on another's number has a list of its own, by the name of its files)
+	for k in [laying if _list.has(laying) else where, cls + (" town" if not where.begins_with("floor") else " level")]:
 		for p in _list.get(k, []):
 			# (a laying's own may be packed, or be another's: packed.gd)
 			var its := str(p).replace("{laying}", laying)
@@ -286,6 +287,9 @@ static func _make_place(where: String, laying: String, dir: String) -> void:
 	var from := ""
 	if where in ["town", "camp", "rim"]:
 		from = "res://assets/%s_anew/" % where
+	elif laying == load("res://scripts/jungle/troll_city.gd").FILES:
+		# (the trolls' jungle, a level of its own on floor 9's number)
+		from = load("res://scripts/jungle/troll_city.gd").HERE
 	elif Whole.is_on(where):
 		var S = Whole.PLACES.get(where)
 		if S == null:

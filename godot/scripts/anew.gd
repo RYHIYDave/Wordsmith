@@ -85,10 +85,10 @@ static var NEW_FIGHTS := false
 ## THE FINISHED ONES (25 Dec 2026): the only fights the test page turns on, body, moves and entrance (`--newfights=done`, test_page.gd); every other boss is the game's of today,
 ## in the new halls too. A fight that has its yes: ONE WORD MORE HERE. The testers' boss list goes by it too (boss_door.gd).
 const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "eye", "crier", "ratking", "physician", "princess", "prince", "gqueen", "king",
-	"cantor", "moth", "wordsmith"]
-## FINISHED TOO, BUT IN A HALL THAT IS NO FLOOR OF THE GAME YET: met through the testers' boss list alone (boss_door.gd `lift`), where his switches and his hall go on for that one fight
-## and off again after it. On the floors he is the game's of today. [its script, its switch] each. (His level is there: his name goes into DONE, his line here goes.)
-const BY_THE_LIST := {"chieftain": [["chief_anew", "CHIEF_ANEW"], ["boss_cines/warchief", "CHIEF_ARRIVES"], ["jungle/troll_city", "ON"]]}
+	"cantor", "moth", "wordsmith", "chieftain"]
+## HIS HALL LIES IN A LEVEL WITH A SWITCH OF ITS OWN (the Broken Tusk, `--chiefjungle=1`): through the testers' boss list he is met in it whether that is on or off (boss_door.gd `lift`):
+## it goes on for that one fight and off again after it. [its script, its switch] each.
+const BY_THE_LIST := {"chieftain": [["jungle/troll_city", "ON"]]}
 ## (those that are on in this start of the game)
 static var on_now: Array = []
 ## A fight more is a line here: [its flag, its script, its switch] each, and `hall`: the floor painted anew it stands in.
@@ -145,7 +145,6 @@ static func fights_flag(arg: Callable) -> void:
 	if said == "done":
 		NEW_FIGHTS = true
 		new_fights(DONE, true, arg)
-		on_now.append_array(BY_THE_LIST.keys())
 	elif said != "" and said != "0" and said != "1":
 		new_fights(Array(said.split(",", false)), true, arg)
 	elif said == "1" or (NEW_FIGHTS and said != "0"):

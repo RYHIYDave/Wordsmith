@@ -49,6 +49,8 @@ const ROWS := [
 	["menus", "The new menus", "Every page and button in its new look.", ["menusanew=1"], ["slate.gd", "ON"], ["items"]],
 	# (with them the signs that warn of their blows in place of red shapes, up close and from far, and how they answer one who keeps away: room_signs.gd, boss_signs.gd, from_far.gd)
 	["fights", "The new boss fights", "The finished ones. Every other boss is as today.", ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"], ["anew.gd", "NEW_FIGHTS"]],
+	# (dealt with the other levels of the portal's: portal_run.gd CARDS "tusk"; without the portal it stands in floor 9's place)
+	["jungle", "The trolls' jungle", "A level of its own: river, high grass, a stair, the Chieftain.", ["chiefjungle=1"], ["jungle/troll_city.gd", "ON"], ["run", "crowds"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
 		["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]

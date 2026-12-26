@@ -84,7 +84,9 @@ const OWN := {"golem": preload("res://scripts/act1/golem_hurl.gd"), "unfinished"
 	# (the open dunes' six: dunefolk/dune_marks.gd)
 	"dune": preload("res://scripts/dunefolk/dune_marks.gd"),
 	# (the slot canyon's: canyonfolk/canyon_marks.gd)
-	"canyon": preload("res://scripts/canyonfolk/canyon_marks.gd")}
+	"canyon": preload("res://scripts/canyonfolk/canyon_marks.gd"),
+	# (the Broken Tusk's: junglefolk/jungle_marks.gd)
+	"jungle": preload("res://scripts/junglefolk/jungle_marks.gd")}
 
 
 static func _own(p: Dictionary):

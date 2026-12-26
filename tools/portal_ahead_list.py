@@ -17,7 +17,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GAME = os.environ.get("GAME", os.path.join(HERE, "..", "godot"))
 OUT = os.path.join(HERE, "..", "godot", "assets", "portal", "ahead.json")
 CARDS = {"prison": 2, "yard": 2, "furnace": 3, "ossuary": 4, "quarry": 6, "ledge": 7, "canyon": 8, "pinewood": 9, "gate": 11, "sewers": 12, "millrace": 13, "ward": 14,
-         "garden": 16, "masque": 17, "gallery": 18, "keep": 19, "lair": 5, "fen": 10, "archive": 15, "tower": 20}
+         "garden": 16, "masque": 17, "gallery": 18, "keep": 19, "lair": 5, "fen": 10, "archive": 15, "tower": 20, "tusk": 9}
+# (a level on another's number, its list by the name of its files: the trolls' jungle, met with --chiefjungle=1)
+OWN = ["trollcity"]
+level = lambda k: k.startswith("floor") or k in OWN
 CLASSES = ["warrior", "ranger", "mage", "warlock", "brawler", "tinkerer", "demon", "assassin", "cannoneer", "cleric", "gladiator", "necromancer", "spellslinger"]
 RUNS = 2
 SEEN = os.path.join(HERE, "portal_ahead_seen.json")
@@ -62,11 +65,11 @@ def write(seen):
     for k, L in seen["lists"].items():
         have, out[k] = 0.0, []
         for p in L:
-            m = megabytes(p) if k.startswith("floor") else 0.0
+            m = megabytes(p) if level(k) else 0.0
             if have + m <= seen["room"].get(k, 0) or m == 0.0:
                 have += m
                 out[k].append(p)
-        print("%-20s %3d of %3d, %3.0f MB of pictures, room for %s" % (k, len(out[k]), len(L), have, seen["room"].get(k, "-") if k.startswith("floor") else "all"))
+        print("%-20s %3d of %3d, %3.0f MB of pictures, room for %s" % (k, len(out[k]), len(L), have, seen["room"].get(k, "-") if level(k) else "all"))
     json.dump(out, open(OUT, "w"), indent=0, sort_keys=True)
     json.dump(seen, open(SEEN, "w"), indent=0, sort_keys=True)
 
@@ -80,7 +83,7 @@ def rooms(logs):
                 continue
             d = json.loads(m[2])
             if m[1] == "IN":
-                place = d["place"]
+                place = {"tusk": "trollcity"}.get(d.get("card"), d["place"])
             # (just there, and as he goes home: the entrance of its boss may be in hand at the one, his town at the other)
             own.setdefault(place, []).append(d["mem_level" if m[1] == "IN" else "mem_level_and_town"]["pictures"])
     # (measured more than once: the least)
@@ -105,21 +108,22 @@ def main():
     lists = {}
     for cls, trips in got:
         for place, laying, L in trips:
+            place = laying if laying in OWN else place
             for p in L:
                 own = next((c for c in CLASSES if re.search(r"(^|[/_\-])%s" % c, p.split("res://")[1])), None)
-                if own is None and cls != "warrior" and place.startswith("floor"):
+                if own is None and cls != "warrior" and level(place):
                     continue
-                key = place if own is None else own + (" level" if place.startswith("floor") else " town")
-                p = p.replace(laying, "{laying}") if place.startswith("floor") else p
+                key = place if own is None else own + (" level" if level(place) else " town")
+                p = p.replace(laying, "{laying}") if level(place) else p
                 # (a floor's song is lent by the way: main.gd asks for it itself)
-                if place.startswith("floor") and "/music/" in p:
+                if level(place) and "/music/" in p:
                     continue
                 lists.setdefault(key, {}).setdefault(p, []).append(1)
     if not only:
         seen["lists"] = {}
     for k, L in sorted(lists.items()):
         # (a floor's: what both runs took in; who comes there by the visit's dice alone is not on it)
-        seen["lists"][k] = [p for p, n in L.items() if not k.startswith("floor") or len(n) >= RUNS]
+        seen["lists"][k] = [p for p, n in L.items() if not level(k) or len(n) >= RUNS]
     write(seen)
 
 
