@@ -20,3 +20,9 @@ from, in one row or two), `warrior.h`, `ranger.h`, `four.h` (Cannoneer, Gladiato
 Where things are: a phone held sideways (1266 x 585) sees 633 x 292 dots of the 768 x 512, from (67, 132) on. The buttons begin at the phone's
 row 254, the line over them at 238: nothing that matters is lower. A squarer screen (330 rows and more) takes the `_tall` form: the name in two
 rows, and in picture 4 the sleeper a little nearer the fire.
+
+The game makes its picture 960 to 1600 wide across phones and 852 to 1210 across tablets (`main.gd` `fit_screen`), not 1266 everywhere:
+
+    godot --headless --path godot --script res://scripts/check_title_anew.gd
+
+tells for 25 real screens how large it is there, how large a dot of the still comes out, and whether name, hero and foot are in view.
