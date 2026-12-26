@@ -419,6 +419,8 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   // (WHERE ONE PIPE CRACKS when he is struck hard, and stays so: painted as bone, each tone one step of blue off it, so that the list of colours the
   // game lays on his pictures (a dot is its place in that list) can turn those dots alone into a burning crack: CRACKED)
   const CRACK = st(RAMPS.bone.map(([a, e, g]) => [a, e, g ^ 1] as const), { takes: 0 });
+  // (where the light comes from, by the picture: right, toward the eye, up; as anew_solid.ts has it)
+  const LIT: V3 = [-0.6, 0.42, 0.68];
   const pipes = pipesAnew(s, L);
   const back = mul(cf, -1);
   pipes.forEach((pp, n) => {
@@ -435,11 +437,16 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     // (which way round it is turned to the eye, a share of it all round: as its rings are laid below)
     const X = norm(sub(back, mul(pp.dir, dot(back, pp.dir)))), eye = L.eye ?? back, facing = (Math.atan2(dot(eye, cross(pp.dir, X)), dot(eye, X)) * 180 / Math.PI - 12) / 360;
     // (and across it as one sees it: -1 at its left edge, 1 at its right)
-    const right = norm(cross([0, 0, 1], eye), [1, 0, 0]), Xr = dot(X, right), Yr = dot(cross(pp.dir, X), right), across = (v: number): number => Xr * Math.cos((v * 360 + 12) * D) + Yr * Math.sin((v * 360 + 12) * D);
+    const right = norm(cross(L.coded ? pp.dir : [0, 0, 1], eye), [1, 0, 0]), Xr = dot(X, right), Yr = dot(cross(pp.dir, X), right);
+    // (in his fight its dark flank is the one that covers the pipe beside it, never the one hidden by it: each told from the next bowed as upright; unless the light tells them apart by itself, from the left)
+    const step = n === 8 || n === pipes.length - 1 ? sub(pp.pts[2], pipes[n - 1].pts[2]) : sub(pipes[n + 1].pts[2], pp.pts[2]), beside = norm(sub(step, mul(pp.dir, dot(step, pp.dir)))), midst = norm(sub(eye, mul(pp.dir, dot(eye, pp.dir))));
+    const sun = norm(add(mul(norm(cross([0, 0, 1], eye), [1, 0, 0]), LIT[0]), add(mul(norm([eye[0], eye[1], 0]), LIT[1]), [0, 0, LIT[2]]))), onMid = Math.max(0, dot(sun, midst)), onLeft = Math.max(0, 0.6 * dot(sun, midst) - 0.8 * dot(sun, right));
+    const turn = L.coded && dot(right, beside) * dot(eye, beside) > 0.1 && (onMid > 0.56 || onLeft < 0.25) ? -1 : 1;
+    const across = (v: number): number => turn * (Xr * Math.cos((v * 360 + 12) * D) + Yr * Math.sin((v * 360 + 12) * D));
     const SOOT = L.coded ? st(PALE.soot, { gain: 1, lift: 0, takes: 0.3 }) : -1;
     // (the rank that stands nearer to the eye in bone's own shade where no light comes, the one behind it a tone down: what is seen of it between them is the gap)
     const nearer = dot(eye, X) * (n < 9 ? -1 : 1), lit = L.coded ? { gain: 1.0, lift: nearer > 0.25 ? 0.13 : nearer < -0.25 ? -0.04 : 0.08 } : { gain: 1.28, lift: n < 9 ? 0.02 : -0.16 };
-    const BONE = st(L.coded ? VOICE_BONE[voice < 0 ? 4 : voice] : R7.bone, { ...lit, whole: 4, paint: (u, v, tone) => {
+    const BONE = st(L.coded ? VOICE_BONE[voice < 0 ? 4 : voice] : R7.bone, { ...lit, whole: L.coded ? 2 : 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
       // (soot: a dark lip round its mouth, lower on one side than on the other)
       if (SOOT >= 0 && d > long - 1.5 - 1.1 * h1(n, Math.floor(v * 5))) return [SOOT, tone > 2 ? 3 : 0];
