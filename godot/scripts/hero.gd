@@ -124,7 +124,9 @@ const RANGER_RUN_REDRAW := true
 static var RANGER_ANEW := false:
 	set(on):
 		RANGER_ANEW = on
+		# (his pictures are in the paint of the other ten since the 26th of December, src/art/ranger_calm.ts, and so is the feather: tails.gd CALM)
 		preload("res://scripts/tails.gd").BARBS = on
+		preload("res://scripts/tails.gd").CALM = on
 
 
 ## The group of a hero's pictures (assets/heroes): `g`, his class or a skin's of his.
