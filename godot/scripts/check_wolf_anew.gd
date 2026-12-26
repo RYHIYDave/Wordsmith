@@ -1212,7 +1212,7 @@ func _film() -> void:
 	_hand = M._arg("hands") if M._arg("hands") != "" else "mid"
 	_to_mid = _hand != "far"
 	_plainly = true
-	boss.h2.plan = ["snap", "ring", "snap", "leg", "snap", "howl"]
+	boss.h2.plan = ["snap", "ring", "snap", "leg", "snap", "howl", "ring", "snap", "leg", "snap"]
 	# (`--share=0.55`: he has only so much of his life, for a film that is to last a minute; its half is the half of that)
 	if M._arg("share") != "":
 		boss.max_life *= float(M._arg("share"))
@@ -1424,6 +1424,13 @@ func _page() -> void:
 				boss.world = W.eyes[1]["at"]
 				var when: Array = {"sign_through": ["ring", 3.9], "through": ["through", 0.36], "again": ["again", 0.46], "back": ["leap", 0.30]}[what]
 				await _till(func(): return W.ph == when[0] and W.pt > when[1], 9.0)
+			"bank", "bank_left":
+				# (the lake's far bank, in a gust, down in his second half: the snow over the ice runs out in streaks)
+				await _again(Vector2(8.6, -8.0) if what == "bank" else Vector2(-8.6, 8.0), true)
+				G._gust_t = -0.1
+				G._gust = 1.0
+				await _till(func(): return false, 0.5)
+				G._gust = 1.0
 			"winded":
 				await _again(Vector2(2.6, -1.8))
 				_before_him(4.4, Vector2(-0.94, 0.34))
