@@ -3476,6 +3476,8 @@ func _build(where: String, arrive: String) -> void:
 			PortalRun.played = PortalRun.level(self)
 		if looked:
 			look.no_waypoint()
+		if PortalRun.active(self):
+			PortalRun.no_rings(self)
 	elif is_home(where) and preload("res://scripts/portal_town.gd").painted(self, where):
 		# (THE PORTAL RUN: the wheel, no pad)
 		if looked:
@@ -3786,9 +3788,9 @@ func below_run(s: Dictionary) -> bool:
 
 ## He begins below: the hero as he stands (the run just read back, or a new hero's).
 func begins_below() -> bool:
-	# (THE PORTAL RUN: a hero who has not yet won level 1 begins on it; he meets the wordsmith right after)
-	if PortalRun.on() and trial <= 0 and daily == null and not practice and endless <= 0 and PortalRun.BEGINS_ON_ONE:
-		return maxi(way_depth, int(loot.cleared) + 1) < 2
+	# (THE PORTAL RUN: he begins in town; or, BEGINS_ON_ONE, a hero who has not yet won level 1 on it)
+	if PortalRun.on() and trial <= 0 and daily == null and not practice and endless <= 0:
+		return PortalRun.BEGINS_ON_ONE and maxi(way_depth, int(loot.cleared) + 1) < 2
 	return below_run({"caved": loot.stairs_caved, "way": way_depth, "endless": endless})
 
 
@@ -4325,6 +4327,16 @@ func portal_busy() -> bool:
 ## (a line of his is still to come as he comes home)
 func _greets() -> bool:
 	return town.talker != null and town.talker.greets()
+
+
+## (portal_town.gd bare) Whether the wheel in town has the picture to itself: the screen's own things and the names over heads are away.
+func town_bare() -> bool:
+	return town != null and is_instance_valid(town) and town.way_out != null and is_instance_valid(town.way_out) and town.way_out.bare()
+
+
+## (THE PORTAL RUN, in town) What is new (a word found, a move, a place for a word) waits, its clock with it: the wheel is at work, or somebody speaks.
+func news_waits() -> bool:
+	return PortalRun.on() and is_home(place) and (town_bare() or _speech != null and not _speech.talk_line.is_empty())
 
 
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.

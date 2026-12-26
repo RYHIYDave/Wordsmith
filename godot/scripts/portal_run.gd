@@ -63,8 +63,9 @@ const BIG := {
 	"last": {"floor": LAST_HALL, "laying": "", "boss": "wsboss", "name": ""},
 }
 const LATE_FROM := 6
-## A new hero begins on level 1 and meets the wordsmith right after it (main.gd begins_below); false: in town, as before.
-const BEGINS_ON_ONE := true
+## A HERO BEGINS IN TOWN, always (portal_town.gd, town_talk.gd: the first talk opens by itself, then the wheel, then level 1); true: on level 1, and he
+## meets the wordsmith right after it (main.gd begins_below).
+const BEGINS_ON_ONE := false
 ## (as deep as the game's tables go: past it, RUN's own)
 const DEEPEST := 20
 ## (who was fought beside a floor's boss, on the way to him; floor 2's Turnkey is a champion skeleton by his kind: `row`)
@@ -99,6 +100,11 @@ static func begin(main) -> void:
 
 static func on() -> bool:
 	return PORTAL_RUN
+
+
+## A line of the game's that says floor: with the portal on a floor is a level.
+static func named_level(s: String) -> String:
+	return s.replace("FLOOR", "LEVEL").replace("floor", "level") if PORTAL_RUN else s
 
 
 ## Whether what floor he is on, and leads to, goes by his level: a hero of the run's own, not yet past 20 (then `endless` counts).
@@ -644,6 +650,20 @@ static func _named(m: Dictionary, ws: Array) -> String:
 # --- the save ---
 
 # --- said on arrival ---
+
+## THE RINGS OF BEFORE, the waypoint's light let into a place's ground where he comes in and where the way went on: gone, the portal's light stands there
+## (home_light.gd). Each place painted anew draws its own.
+static func no_rings(main) -> void:
+	var place = main.look.anew if main.look != null else null
+	if place == null:
+		return
+	var L: Array = [place.get("_way"), place.get("_dais"), place.get("_dais_at")]
+	if place.get("_ways") is Array:
+		L.append_array(place.get("_ways"))
+	for q in L:
+		if q is Node2D and is_instance_valid(q):
+			q.modulate.a = 0.0
+
 
 ## (main.gd _build, the floor's name card up) The level's number, its name, and its boss's.
 static func arrive(main, fc: Dictionary) -> void:

@@ -64,7 +64,7 @@ static func told(mode: String) -> Array:
 
 ## (THE PORTAL RUN: a floor is a level)
 static func _named(lines: Array) -> Array:
-	return lines.map(func(l): return str(l).replace("floor", "level")) if load("res://scripts/portal_run.gd").on() else lines
+	return lines.map(func(l): return load("res://scripts/portal_run.gd").named_level(str(l)))
 
 
 static func once() -> String:

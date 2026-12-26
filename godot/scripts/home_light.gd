@@ -10,42 +10,64 @@ const STANDS := 3.1
 ## how high its middle is over the floor
 const HIGH := 74.0
 
+## Its picture's margin: what drips off it hangs there.
+const ROOM := 30
 const DOOR := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D well : filter_nearest;
-uniform sampler2D map : filter_nearest;
 uniform sampler2D inks : filter_nearest;
 uniform ivec2 mouth = ivec2(110, 144);
-uniform ivec2 from = ivec2(0);
+uniform int room = 30;
 uniform int cols = 10;
 uniform int frame = 0;
 uniform float open = 0.0;
 uniform float hot = 0.0;    // (all of it white: as it tears open, as it has him)
 uniform float t = 0.0;
 vec3 ink(int n) { return texelFetch(inks, ivec2(clamp(n, 0, 15), 0), 0).rgb; }
-float h1(vec2 n) { return fract(sin(dot(n, vec2(12.99, 78.23))) * 43758.5); }
+float h1(float n) { return fract(sin(n * 78.233) * 43758.5453); }
+// (its edge is broken, never still: bites and tongues of light, each with its own slow life; torn wide while it opens)
+float edge(float a) {
+	float k = a * 7.0, i = floor(k), f = fract(k);
+	float s = floor(t * 7.0) / 7.0;
+	float r = mix(h1(i) * 0.5 + 0.5 * sin(s * (0.7 + h1(i + 40.0)) + i), h1(i + 1.0) * 0.5 + 0.5 * sin(s * (0.7 + h1(i + 41.0)) + i + 1.0), smoothstep(0.2, 0.8, f));
+	return 1.0 - 0.035 + 0.05 * r + 0.018 * (h1(floor(a * 23.0) + floor(t * 5.0)) - 0.5) + (1.0 - open) * 0.3 * (h1(floor(a * 9.0) + floor(t * 14.0) * 3.0) - 0.5);
+}
 void fragment() {
-	ivec2 p = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
-	if (texelFetch(TEXTURE, p, 0).r < 0.001) discard;
-	p += from;
-	vec2 m = texelFetch(map, p, 0).rg;
-	// (its edge never still, and torn while it opens)
-	float a = atan(float(p.y - mouth.y / 2), float(p.x - mouth.x / 2));
-	float rag = 0.02 * sin(a * 7.0 + t * 3.1) + 0.015 * sin(a * 13.0 - t * 4.7) + (1.0 - open) * 0.16 * (h1(floor(vec2(a * 9.0, t * 14.0))) - 0.5);
-	float e = open * 0.97 - max(m.r, m.g * 0.94) + rag * step(0.01, open);
-	if (e <= 0.0 || open < 0.01) discard;
-	int n = int(texelFetch(well, ivec2(frame % cols, frame / cols) * mouth + p, 0).r * 255.0 + 0.5) - 1;
-	vec3 c = ink(n);
-	if (e < 0.03) c = ink(6);
-	else if (e < 0.065) c = ink(8);
-	else if (e < 0.10) c = ink(7);
-	if (hot > 0.0 && m.g < hot * 1.2) c = ink(m.g < hot * 0.9 ? 8 : 7);
+	ivec2 p = ivec2(floor(UV / TEXTURE_PIXEL_SIZE)) - ivec2(room);
+	vec2 q = vec2(p) - vec2(mouth) * 0.5 + 0.5;
+	// (a round thing that stands along the floor's one way: 32 dots across and 16 down to a tile, 39.2 up)
+	float x = q.x / 32.0, R = 1.68;
+	float z = (x * 16.0 - q.y) / 39.2;
+	float far = length(vec2(x, z)) / R, a = atan(z, x) + 3.14159;
+	float e = open * edge(a) - far;
+	vec3 c = vec3(0.0);
+	bool lies = open > 0.01 && e > 0.0;
+	if (lies) {
+		int n = p.x < 0 || p.y < 0 || p.x >= mouth.x || p.y >= mouth.y ? 0 : int(texelFetch(well, ivec2(frame % cols, frame / cols) * mouth + p, 0).r * 255.0 + 0.5);
+		// (the white of it is widest at its lower left, as the wheel's; at its upper right there is none)
+		float low = clamp(dot(vec2(x, z) / (R * far + 0.001), vec2(-0.72, -0.69)) * 0.5 + 0.5, 0.0, 1.0);
+		float white = 0.015 + 0.075 * low * low + 0.03 * (h1(floor(a * 16.0) + floor(t * 4.0)) - 0.5) * low;
+		c = e < white ? ink(8) : e < white + 0.055 ? ink(7) : ink(n == 0 ? 6 : n - 1);
+		if (hot > 0.0 && far < hot * 1.2) c = ink(far < hot * 0.9 ? 8 : 7);
+	} else if (open > 0.3 && abs(x) < R * open * 0.97) {
+		// (what runs off its foot: threads of light, some with a drop at the end)
+		float col = floor(q.x / 2.0), who = h1(col + 3.0);
+		float foot = x * 16.0 + 39.2 * sqrt(max(0.0, R * R * open * open - x * x)) - 3.0;
+		float run = who > 0.62 ? (4.0 + 20.0 * h1(col + 9.0)) * (0.55 + 0.45 * sin(t * (0.8 + h1(col)) + col)) * open : 1.0 + 3.0 * h1(col + 5.0);
+		float d = q.y - foot;
+		if (d >= -3.0 && d < run) { lies = true; c = ink(d > run - 3.0 && who > 0.62 ? 8 : d < run * 0.5 ? 8 : 7); }
+		else if (who > 0.8) {
+			// (and now and then one lets go)
+			float fall = fract(t * (0.5 + 0.4 * h1(col + 11.0)) + who * 7.0) * 26.0;
+			if (d >= run + fall && d < run + fall + 3.0 && fall < 20.0) { lies = true; c = ink(7); }
+		}
+	}
+	if (!lies) discard;
 	COLOR = vec4(c, 1.0);
 }
 """
 static var _shared := {}
-static var _mask := {}
 static var _tex := {}
 
 var _open := 0.0
@@ -55,14 +77,9 @@ var _hot := 0.0
 static func _made() -> bool:
 	if _tex.is_empty() and Portal.made("hall"):
 		_shared = Portal._open(Portal.HOME + "shared.solid")
-		var h := Portal._open(Portal.HOME + "hall.solid")
-		_mask = h["by"]["mouth"].duplicate()
-		_mask["at"] = h["at"]
-		var im: Image = Portal._image(h, h["by"]["mouth"])
-		# (only its first byte is asked for: which dots are the mouth's)
-		_tex["mask"] = ImageTexture.create_from_image(im)
-		for k in ["well", "map"]:
-			_tex[k] = ImageTexture.create_from_image(Portal._image(_shared, _shared["by"][k]))
+		# (a clean sheet of its size: which dots are light the light itself reckons, so that no dot of another picture stands round it)
+		_tex["sheet"] = ImageTexture.create_from_image(Image.create(int(_shared["mouth"][0]) + 2 * ROOM, int(_shared["mouth"][1]) + 2 * ROOM, false, Image.FORMAT_R8))
+		_tex["well"] = ImageTexture.create_from_image(Portal._image(_shared, _shared["by"]["well"]))
 		_tex["inks"] = Portal._rows(_shared["inks"], 16)
 	return not _tex.is_empty()
 
@@ -72,19 +89,18 @@ func _door(p: Vector2, d: float) -> Sprite2D:
 	_made()
 	var s := Sprite2D.new()
 	s.centered = false
-	s.texture = _tex["mask"]
+	s.texture = _tex["sheet"]
 	var W := int(_shared["mouth"][0])
 	var H := int(_shared["mouth"][1])
-	var mid := Iso.to_screen(_mask["at"][0], _mask["at"][1]) - Vector2(0, roundf(float(_mask["at"][2]) * 39.2))
-	var corner := Vector2(float(_mask["x"]), float(_mask["y"])) - mid
+	var corner := Vector2(-W / 2 - ROOM, -H / 2 - ROOM)
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = DOOR
-	for k in ["well", "map", "inks"]:
+	for k in ["well", "inks"]:
 		m.set_shader_parameter(k, _tex[k])
 	m.set_shader_parameter("mouth", Vector2i(W, H))
 	m.set_shader_parameter("cols", int(_shared["cols"]))
-	m.set_shader_parameter("from", Vector2i(int(corner.x) + W / 2, int(corner.y) + H / 2))
+	m.set_shader_parameter("room", ROOM)
 	s.material = m
 	_stands().add_child(s)
 	s.position = Vector2(p.x, d * 16.0)
@@ -133,6 +149,9 @@ func _rise(_dt: float) -> void:
 		_throw(p, 30, 1.7, 1.0)
 	if t >= TEARS:
 		_hear("tear", "pt_open", 1.0, 9.0)
+		# (and his own word on it is over: it stands under his box)
+		if main._speech != null and not main._speech.quip.is_empty():
+			main._speech.quip["long"] = minf(float(main._speech.quip["long"]), float(main._speech.quip["t"]) + 0.3)
 	var k := clampf((t - TEARS) / (STANDS - TEARS), 0.0, 1.0)
 	# (it tears open past its size, and draws back into it)
 	_open = clampf((1.0 - pow(1.0 - k, 2.6)) * (1.0 + 0.12 * sin(k * PI)), 0.0, 1.0)

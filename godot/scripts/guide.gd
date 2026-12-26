@@ -575,8 +575,15 @@ func _lesson() -> Dictionary:
 	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
 	# ghost on him)
 	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)
-	if town and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "" and hero.walked >= STEPS:
-		return {"caption": "WORDSMITHING", "text": "Talk to the WORDSMITH", "sub": _go_up()}
+	if town and main.PortalRun.on() and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.way_out.wheel != null:
+		var out = main.town.way_out
+		if out.first_walk():
+			# (his first steps: the stick itself, drawn by hud.gd _first_hint, and no box)
+			return {}
+		if not out.may_tell() or main.town.talker.by_itself():
+			return {}
+	if town and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.calls():
+		return {"caption": "WORDSMITHING", "text": "Talk to the WORDSMITH", "sub": _go_up() if main.town.talker.how() else ""}
 	if town and loot.first_meld_due() and not (main._inv != null and main._inv.visible):
 		if _touch() and main.town != null and is_instance_valid(main.town):
 			var at = main.town.smith_at()
@@ -603,7 +610,7 @@ func _lesson() -> Dictionary:
 		if loot.quest_given:
 			# (THE TOWN'S STAIRS BLOCKED, the Story lane's line: the waypoint is the way down: main.gd town_stairs_blocked)
 			if main.PortalRun.on():
-				return {"caption": "WORDSMITHING", "text": "Go through the PORTAL", "sub": "Find the fallen wordsmith, and bring back the stone."}
+				return {}
 			if main.has_method("town_stairs_blocked") and main.town_stairs_blocked():
 				return {"caption": "WORDSMITHING", "text": "Take the WAYPOINT down", "sub": "Find the fallen wordsmith, and bring back the stone."}
 			return {"caption": "WORDSMITHING", "text": "Take the STAIRS down", "sub": "Find the fallen wordsmith, and bring back the stone."}

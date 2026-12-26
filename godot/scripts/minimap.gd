@@ -450,12 +450,16 @@ func _draw() -> void:
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
 	var mr := _map_r(W)
-	if Slate.ON:
+	# (THE PORTAL RUN: not over the wheel in town)
+	var way = main.town.way_out if main.town != null and is_instance_valid(main.town) else null
+	var clear: bool = way == null or way.wheel == null or not way.on_screen().intersects(Rect2(mr.position * 2.0 + position, mr.size * 2.0).grow(6.0))
+	if Slate.ON and clear:
 		draw_set_transform(Vector2.ZERO)
 		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(6.0), Slate.EDGE, 8.0)
 		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(4.0), Slate.INK, 7.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	_small(mr.position.x, mr.position.y, mr.size.x, mr.size.y)
+	if clear:
+		_small(mr.position.x, mr.position.y, mr.size.x, mr.size.y)
 	if not main.is_home(main.place) and not (preload("res://scripts/phone_words.gd").on() and main._touch != null and main._touch.on):
 		_text("M", mr.position.x + 2, mr.position.y + 2, T["dim"], {"font": "small", "shadow": P["ink"]})
 	var pr := _pause_r(W)

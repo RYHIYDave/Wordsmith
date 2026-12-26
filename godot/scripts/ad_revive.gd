@@ -652,7 +652,7 @@ func _draw_one_life(W: float, H: float, T: Dictionary, P: Dictionary) -> void:
 	else:
 		_button(yes, yl, true, T, P, "" if pass_ or free_ else "play")
 		_button(no, no_label(), false, T, P)
-	_text("Let go, and this hero is lost for good." if main.daily == null else "Let go, and today's floor is over. Your own heroes are safe.", mid, py + ph - 14.0, T["bad"], {"align": "center", "font": "small"})
+	_text("Let go, and this hero is lost for good." if main.daily == null else main.PortalRun.named_level("Let go, and today's floor is over. Your own heroes are safe."), mid, py + ph - 14.0, T["bad"], {"align": "center", "font": "small"})
 
 
 ## THE STAND-IN AD (fake_ad.gd, the checks only): the screen taken over as an ad takes it, TEST AD and the time left.

@@ -736,7 +736,7 @@ func _by_the_book(L: Array) -> Array:
 	for who in TownTalk.D():
 		for k in (TownTalk.D()[who] if TownTalk.D()[who] is Dictionary else {"": TownTalk.D()[who]}):
 			for e in (TownTalk.D()[who][k] if k != "" else TownTalk.D()[who]):
-				known[str(e["say"])] = who
+				known[str(e["say"])] = str(e.get("who", who))
 	for q in L:
 		var s := RegEx.create_from_string("^Level \\d+, done").sub(str(q[1]), "Level 7, done")
 		if str(known.get(s, "")) != str(q[0]):
@@ -950,6 +950,182 @@ func _plays() -> void:
 			if _lines[i][1] == _lines[j][1]:
 				twice.append(_lines[i][1])
 	_line(twice.is_empty(), "none of them twice close by: %s" % [twice])
+
+
+## `--what=first`: A NEW HERO'S FIRST MINUTE from the start screen's card on, as a thumb would play it, a picture of each step; `--next=1`: one who comes
+## after a fallen one. In town between the ring and the wheel; the first talk by itself; only the thumb's ghost; the wheel; level 1; home; the wordsmith.
+func _first() -> void:
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	var after: bool = M._arg("next") == "1"
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	h.walked = 0.0
+	M.portal = {}
+	if after:
+		M.deaths = maxi(1, M.deaths)
+	M.loot.ring_lit = false
+	M.loot.quest = ""
+	M.loot.quest_given = false
+	M._title_picked(M._arg("cls") if M._arg("cls") != "" else "warrior", "normal", "town")
+	var W = M.town.portal
+	var out = M.town.way_out
+	var t := 0.0
+	var opened := -1.0
+	var over: Array = []
+	while t < 6.0 and opened < 0.0:
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		if M.talk_up():
+			opened = t
+		elif t > 0.3:
+			over = _on_screen(over)
+	await _shot("f1_town")
+	_line(M.place == "town" and opened > 0.8 and opened < 2.5, "a new hero stands in town; the first talk opens by itself after %.1f s" % opened)
+	var ring: Vector2 = _screen(M.town.smith_at())
+	var wheel: Vector2 = W.get_global_transform_with_canvas() * W.middle()
+	var view: Vector2 = h.get_viewport_rect().size
+	_line(Rect2(Vector2.ZERO, view).grow(-60).has_point(ring) and Rect2(Vector2.ZERO, view).grow(-110).has_point(wheel) and ring.x < _screen(h.world).x and wheel.x > _screen(h.world).x,
+		"he stands between the ring (%s) and the wheel (%s) on a screen of %s, %.1f tiles from it" % [ring.round(), wheel.round(), view, out.far()])
+	_line(over.is_empty() if not after else true, "nothing on the screen before it: %s" % [over])
+	var L: Array = []
+	var k := 0
+	var pos0: float = W.pos
+	while M.talk_up() and k < 12:
+		var P = M.talk
+		L.append(str(P.lines[P.at]))
+		for i in 21:
+			await M.get_tree().process_frame
+		await _shot("f2_talk_%d" % k)
+		P.on()
+		await M.get_tree().process_frame
+		k += 1
+	_line(L.size() == 5 and (L[0].begins_with("You're here about") != after), "the first talk: %s; the wheel went round by %.1f stones" % [L, W.pos - pos0])
+	over = []
+	var ghost := false
+	for i in 24:
+		await M.get_tree().process_frame
+		ghost = ghost or out.hint().contains("MOVE")
+		if i > 8:
+			over = _on_screen(over)
+	await M._wait(0.6)
+	await _shot("f3_walk")
+	for q in 3:
+		await M._wait(0.4)
+		await _shot("f3_walk_%d" % q)
+	var fingers: bool = M._touch != null and M._touch.on
+	if fingers:
+		M._touch.on = false
+	_line(str(M._speech.talk_line.get("text", "")).begins_with("Just walk toward the light"), "over his head: %s; the thumb's ghost: %s" % [M._speech.talk_line.get("text", "-"), ghost])
+	_line(over.is_empty() if not after else true, "nothing else on the screen: %s" % [over])
+	if after:
+		# (the stash is his to open before he goes)
+		var st: Array = M.town.data["stations"].filter(func(q): return str(q["kind"]) == "stash")
+		h.world = M._free_near(Vector2(st[0]["x"], st[0]["y"]) + Vector2(0.4, 1.0))
+		h._place()
+		await M._wait(0.6)
+		await _shot("f3_stash")
+		_line(str(M.town.prompt[1]) == "stash" and M._hud.stage > 0.9, "the stash before level 1: %s" % [M.town.prompt])
+	var turned := -1.0
+	var worst: Array = []
+	t = 0.0
+	var shot := {}
+	while M.is_home(M.place) and t < 14.0:
+		_stick(Vector2(W.at.x - 0.2, W.at.y + 2.6) - h.world if is_instance_valid(W) and h.world.distance_to(Vector2(W.at.x - 0.2, W.at.y + 2.6)) > 0.3 and not out.going else Vector2.ZERO)
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		if is_instance_valid(W) and W.state != "still" and turned < 0.0:
+			turned = t
+		if turned >= 0.0 and t - turned > 0.3 and M.is_home(M.place) and is_instance_valid(M.town):
+			worst = _on_screen(worst)
+		for q in [0.5, 2.0, 3.1, 3.6]:
+			if turned >= 0.0 and t - turned > q and not shot.has(q):
+				shot[q] = true
+				await _shot("f4_wheel_%.1f" % q)
+	_stick(Vector2.ZERO)
+	if fingers:
+		M._touch.on = true
+	_line(turned >= 0.0 and worst.is_empty(), "the wheel turns after %.1f s, and nothing but the place's name is on the screen: %s" % [turned, worst])
+	await M._wait(1.2)
+	await _shot("f5_level")
+	_line(M.place == "floor1" and PR.level(M) == 1 and M._hud.stage > 0.9 and M._hud.shown_banner.get("text", "").find("MOVE") < 0, "level 1: %s; the screen's things are back; the line at the top: %s" % [PR.name_here(M), M._hud.shown_banner])
+	await M._wait(3.5)
+	await _shot("f5_level_2")
+	_line(M._hud.shown_banner.get("text", "").find("MOVE") < 0, "and later: %s" % [M._hud.shown_banner])
+	h.unhurt = true
+	var b = M.loot._body
+	h.world = M._free_near(b["at"] + Vector2(0.4, 0.4))
+	h._place()
+	await M._wait(1.0)
+	M.loot._search_body()
+	M.loot.taught = true
+	var won: bool = await _win(C)
+	_line(won and PR.level(M) == 2 and M.town.talker.due() == "trip", "level 1 won, home; what waits: \"%s\"" % M.town.talker.due())
+	var early := 0.0
+	t = 0.0
+	while t < 3.0 and M._hud.shown_banner.is_empty():
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+	early = t
+	await _shot("f6_home")
+	await M._wait(1.0)
+	await _shot("f6_home_2")
+	_line(early > 1.2 and early < 2.5 and str(M._hud.shown_banner.get("sub", "")) != "", "%.1f s after he stands: %s" % [early, M._hud.shown_banner])
+	L = await _hear_him("f7_trip")
+	_line(L.size() == 3 and str(L[0]).begins_with("See? In and out"), "the talk after it: %s" % [L])
+	await M._wait(1.4)
+	await _shot("f8_gives")
+	_line(M.loot.ring_lit and _overheard().any(func(q): return str(q).begins_with("Flame burns them")), "the stone given, the ring lit, the first word; %s" % [M._speech.talk_line.get("text", "-")])
+
+
+## `--what=rings`: where he comes in, each place, once the light has shut behind him: no ring of before in the ground (rings_<card>.png), and where the way went on.
+func _rings() -> void:
+	_put({"cls": "warrior", "level": 6, "way": 1, "cleared": 0, "depth": 1, "oneLife": true, "ring": true, "asked": true})
+	M.loot.taught = true
+	h.walked = 1000.0
+	for card in (Array(M._arg("deck").split(",")) if M._arg("deck") != "" else PR.CARDS.keys().filter(func(c): return c != "hold") + ["lair", "fen", "archive", "tower"]):
+		M.portal = {"level": 7, "card": card, "deck": ["ward", "gate"], "last": card, "talk": {"met": true, "trip": true, "wheel": true}}
+		M.way_depth = 7
+		M.loot.cleared = 6
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await M._wait(0.3)
+		M.go_warp("floor%d" % PR.floor_of(M))
+		h.unhurt = true
+		await M._wait(0.2)
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not m.boss:
+				M._monsters.list.erase(m)
+				m.queue_free()
+		await M._wait(5.0)
+		await _shot("rings_%s" % card)
+		var place = M.look.anew if M.look != null else null
+		var lit: Array = []
+		if place != null:
+			for k in ["_way", "_dais", "_dais_at", "_ways"]:
+				for q in (place.get(k) if place.get(k) is Array else [place.get(k)]):
+					if q is Node2D and is_instance_valid(q) and q.modulate.a > 0.0 and q.is_visible_in_tree():
+						lit.append(k)
+		_line(lit.is_empty(), "%s: painted anew %s; rings still lit: %s" % [card, place != null, lit])
+		var on = M.map.ways.get("onward") if M.map.get("ways") is Dictionary else null
+		if on is Dictionary:
+			h.world = M._free_near(Vector2(float(on["x"]), float(on["y"])) + Vector2(1.0, 1.0))
+			h._place()
+			await M._wait(1.5)
+			await _shot("rings_%s_on" % card)
+
+
+func _screen(w: Vector2) -> Vector2:
+	return M.town.get_global_transform_with_canvas() * preload("res://scripts/iso.gd").to_screen(w.x, w.y)
+
+
+## What is on the screen beside the picture itself, added to `was`.
+func _on_screen(was: Array) -> Array:
+	var out := was.duplicate()
+	for q in [["the screen's own things", M._hud.self_modulate.a], ["the map", M._mini.modulate.a], ["the names", M.town._names.modulate.a], ["a line", 1.0 if not M._speech.talk_line.is_empty() and M.town.portal.state != "still" else 0.0]]:
+		if float(q[1]) > 0.05 and not out.has(q[0]):
+			out.append(q[0])
+	return out
 
 
 ## `--what=names --lv=7 --card=pinewood`: everywhere a floor is named, a picture and its words: on the level the pause panel and the fall; the start

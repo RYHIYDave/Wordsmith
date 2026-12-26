@@ -78,6 +78,19 @@
   {"say": "This charm keeps you safe from evil. It doesn't work on monsters, bosses, or anything with teeth."}
  ],
  "stranger": [
-  {"say": "You're feeling lucky? Good. I can work with that."}
- ]
+  {"say": "You're feeling lucky? Good. I can work with that."},
+  {"say": ""},
+  {"say": ""}
+ ],
+ "once": {
+  "burns": [
+   {"who": "armourer", "say": ""}
+  ],
+  "camp": [
+   {"who": "wordsmith", "say": ""}
+  ],
+  "rim": [
+   {"who": "wordsmith", "say": ""}
+  ]
+ }
 }

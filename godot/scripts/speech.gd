@@ -425,8 +425,8 @@ func _draw() -> void:
 
 
 ## (THE PORTAL RUN, town_talk.gd) The same in the talk's own letters, half as large again; heard from wherever in town he stands: over the head of whoever
-## speaks, on the screen whole, however near the camera is; clear of the map, the moves, the buttons at the left and what is said there; and if whoever
-## speaks stands behind those, in the free strip along the top.
+## speaks, whole on the screen however near the camera is; never over the wheel, nor over him, the map, the moves, the buttons at the left and what is said
+## there: then beside whoever speaks, or as near as there is room. It stays where it began as long as nothing comes under it.
 const LARGE_W := 430.0
 func _said_large() -> void:
 	var S := preload("res://scripts/slate.gd")
@@ -440,30 +440,97 @@ func _said_large() -> void:
 	var tl: Vector2 = cam.get_screen_center_position() - view / 2.0 / near if cam != null else Vector2.ZERO
 	# (the screen's own dots from here on)
 	draw_set_transform(tl, 0.0, Vector2.ONE / near)
-	var in_l: float = float(main.safe_insets()["l"]) * 2.0
 	var p: Vector2 = (Iso.to_screen(g["at"].x, g["at"].y) - tl) * near
 	var box := _box_of(S, str(g["text"]), LARGE_W, view)
-	var x: float = minf(p.x - box["w"] / 2.0, view.x - box["w"] - 14.0)
-	var lift := (float(TAG_LIFT.get(g["who"], 60.0)) * 2.0 + 34.0) * near
-	var y: float = clampf(p.y - lift - box["h"], 104.0, maxf(104.0, view.y - 170.0 - box["h"]))
-	var told: bool = main.loot != null and main.loot.msgs.any(func(m): return float(m["t"]) < float(m["life"]))
-	var free := in_l + (456.0 if told else 246.0)
-	if x < free and y < 400.0:
-		if p.x > free - 60.0:
-			x = free
-		else:
-			box = _box_of(S, str(g["text"]), 340.0, view)
-			x = in_l + 398.0
-			y = 12.0
-	x = roundf(x)
-	y = roundf(y - roundf(minf(1.0, t / 0.12) * 8.0) + 8.0)
+	var size_ := Vector2(box["w"], box["h"])
+	var full: Array = _taken(view, tl, near)
+	var spots: Array = _spots(p, size_, view, near)
+	var k := int(g.get("spot", -1))
+	if k < 0 or k >= spots.size() or _over(spots[k], full) > 0.0:
+		var least := INF
+		for i in spots.size():
+			var o := _over(spots[i], full)
+			if o < least:
+				least = o
+				k = i
+		g["spot"] = k
+	var r: Rect2 = spots[k]
+	var x := roundf(r.position.x)
+	var y := roundf(r.position.y - roundf(minf(1.0, t / 0.12) * 8.0) + 8.0)
 	var ink := Color(INK, 0.86 * a)
 	S.cut(self, Rect2(x, y, box["w"], box["h"]), ink, 6.0)
-	if y + box["h"] < p.y - 60.0 and p.x > x + 10.0 and p.x < x + box["w"] - 10.0:
+	if y + box["h"] < p.y - 60.0 * near and p.x > x + 10.0 and p.x < x + box["w"] - 10.0:
 		for i in 6:
 			draw_rect(Rect2(roundf(p.x) - 6.0 + i, y + box["h"] + i * 2.0, 12.0 - 2.0 * i, 2), ink)
 	for i in box["rows"].size():
 		S.text(self, Vector2(x + box["w"] / 2.0, y + 11.0 + i * 28.0), box["rows"][i], Color(GD5 if t < 0.1 else Color.WHITE, a), S.LINE, "c")
+
+
+## What a line may not lie over, the screen's dots: the wheel; him; and while they are to be seen, what stands in the corners and at the foot.
+func _taken(view: Vector2, tl: Vector2, near: float) -> Array:
+	var out: Array = []
+	var town = main.town
+	if town != null and is_instance_valid(town) and town.portal != null:
+		out.append(town.way_out.on_screen())
+	var h = _hero()
+	if h != null:
+		out.append(Rect2((Iso.to_screen(h.world.x, h.world.y) - tl) * near - Vector2(34, 84) * near, Vector2(68, 96) * near))
+	if main.town_bare():
+		return out
+	var s: Dictionary = main.safe_insets()
+	var in_l: float = float(s["l"]) * 2.0
+	var loot = main.loot
+	var low: float = main._hud.corner_end if main._hud != null else 172.0
+	out.append(Rect2(0, 0, in_l + 372.0, 112.0))
+	out.append(Rect2(0, 0, in_l + 250.0, low + 8.0))
+	if loot != null:
+		var S := preload("res://scripts/slate.gd")
+		var rows := 0
+		var wide := 0.0
+		for m in loot.msgs.slice(-4):
+			if float(m["t"]) < float(m["life"]):
+				var w := S.width(str(m["text"]), S.LINE)
+				rows += maxi(1, ceili(w / 440.0))
+				wide = maxf(wide, minf(w, 440.0))
+		if rows > 0:
+			out.append(Rect2(0, low, in_l + wide + 40.0, rows * 27.0 + 16.0))
+	out.append(Rect2(view.x - float(s["r"]) * 2.0 - 262.0, 0, 262.0, 112.0))
+	out.append(Rect2(view.x * 0.17, view.y - 112.0, view.x * 0.66, 112.0))
+	return out
+
+
+func _over(r: Rect2, full: Array) -> float:
+	var o := 0.0
+	for q in full:
+		o += r.intersection(q).get_area()
+	return o
+
+
+## Where it may stand, the best first: over the head, a little to either side, beside, under; whoever stands outside the picture: along its edge, on their side.
+func _spots(p: Vector2, z: Vector2, view: Vector2, near: float) -> Array:
+	var out: Array = []
+	var may := Rect2(10, 8, view.x - 20.0 - z.x, view.y - 16.0 - z.y)
+	var here: bool = Rect2(Vector2.ZERO, view).grow(-20.0).has_point(p - Vector2(0, 40.0 * near))
+	var at: Array = []
+	if here:
+		var head := p.y - 138.0 * near - 12.0 - z.y
+		for k in [0.5, 0.35, 0.65, 0.2, 0.8, 0.07, 0.93]:
+			at.append(Vector2(p.x - z.x * k, head))
+		for y in [p.y - 120.0 * near, p.y - 70.0 * near - z.y / 2.0, p.y - z.y]:
+			at.append(Vector2(p.x + 62.0 * near, y))
+			at.append(Vector2(p.x - 62.0 * near - z.x, y))
+		at.append(Vector2(p.x - z.x / 2.0, p.y + 34.0 * near))
+	var q := p.clamp(Vector2.ZERO, view)
+	var more: Array = []
+	for i in 9:
+		for j in 7:
+			more.append(may.position + may.size * Vector2(i / 8.0, j / 6.0))
+	more.sort_custom(func(m, n): return (m + z / 2.0).distance_squared_to(q) < (n + z / 2.0).distance_squared_to(q))
+	for v in at:
+		out.append(Rect2(v.clamp(may.position, may.end), z))
+	for v in more:
+		out.append(Rect2(v, z))
+	return out
 
 
 func _box_of(S, text: String, wide: float, view: Vector2) -> Dictionary:

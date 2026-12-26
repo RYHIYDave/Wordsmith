@@ -619,6 +619,11 @@ func names_now() -> Array:
 		if not STATION_NAME.has(k):
 			continue
 		var at: Vector2 = Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0
+		# (THE PORTAL RUN: the mystic's name over her own head, not over her awning, where one stands before the wheel)
+		var hers = _head_of(k) if way_out != null and k == "mystic" else null
+		if hers != null:
+			labels.append({"x": hers.x, "y": hers.y, "text": STATION_NAME[k], "color": Color.WHITE if k == near else Color("#b0f0dc")})
+			continue
 		labels.append({"x": at.x, "y": at.y - float(s.get("lift", NAME_LIFT[k])), "text": STATION_NAME[k], "color": Color.WHITE if k == near else Color("#b0f0dc")})
 	# (THE TOWN'S STAIRS BLOCKED, its switch on: the prison town's waypoint named too; white while he stands on it awake)
 	var way = main._way if main != null else null
@@ -662,6 +667,15 @@ func names_now() -> Array:
 			var at: Vector2 = Iso.to_screen(q["at"].x, q["at"].y) / 2.0
 			labels.append({"x": at.x, "y": at.y - float(q["lift"]), "text": q["text"], "color": Color("#b0f0dc")})
 	return labels
+
+
+## A name's place over the head of whoever stands there, game pixels; null: nobody is drawn there.
+const HEAD := 34.0
+func _head_of(kind: String):
+	for f in _folk:
+		if str(f["kind"]) == kind:
+			return Iso.to_screen(float(f["x"]), float(f["y"])) / 2.0 - Vector2(0, HEAD)
+	return null
 
 
 ## What is drawn of them (below): each name on its dark plate, the labels' own rule keeping one off another.

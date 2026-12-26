@@ -296,7 +296,7 @@ func _items() -> Array:
 		out.append(["resume", "CONTINUE", resume, true, true])
 	# (THE DAILY FLOOR, its switch off: daily/daily.gd)
 	if main != null and main.Daily.open_to(main):
-		out.append(["daily", "TODAY'S FLOOR", "", false, false])
+		out.append(["daily", main.PortalRun.named_level("TODAY'S FLOOR"), "", false, false])
 	out.append_array([["new", _new_label(), "", resume == "", resume == ""], ["lexicon", "LEXICON", "", false, false], ["options", "OPTIONS", "", false, false]])
 	return out
 

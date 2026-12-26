@@ -268,7 +268,7 @@ static func revive(a) -> Array:
 		var free_: bool = a.for_nothing()
 		lines.append(["No-ads pass: rise again, no ad to watch." if pass_ else ("Rise again?" if free_ else "Watch an ad and rise again?"), S.TEXT, S.LINE])
 		lines.append([a._note, S.BAD, S.LINE] if a._note != "" else ["Half your life, %s. %s" % ["back on your feet" if a.main.is_home(a.main.place) else "right where you fell", a.OneLife.once()], S.CYAN, S.LINE])
-		lines.append(["Let go, and this hero is lost for good." if a.main.daily == null else "Let go, and today's floor is over. Your own heroes are safe.", S.BAD, S.LINE])
+		lines.append(["Let go, and this hero is lost for good." if a.main.daily == null else a.main.PortalRun.named_level("Let go, and today's floor is over. Your own heroes are safe."), S.BAD, S.LINE])
 		yes["label"] = "RISE AGAIN" if pass_ or free_ else "WATCH AND RISE"
 		yes["play"] = not (pass_ or free_)
 		if a.main.daily != null:
