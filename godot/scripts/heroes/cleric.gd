@@ -392,6 +392,9 @@ const FIRES := {"fire": "ember", "frost": "frost", "lightning": "storm"}
 func colours() -> void:
 	var what: String = ["", "star", "flanges", "bones"][weapon_look(Bodies)]
 	h.art.hold_weapon(what)
+	# (her walk under the flying iron is in a file beside hers, big/cleric.gd: made once, with her first picture on a floor, its sheets only as she goes in it)
+	if not h.in_town and not h.arts.has("swold") and Art.is_here("cleric") and h.art.group_of() == "cleric_anew" and preload("res://scripts/ink.gd").words_here("%s/cleric_anew_swold.json" % Art.dir_of("cleric")):
+		h.arts["swold"] = Art.new(Art.dir_of("cleric"), "cleric_anew_swold")
 	if h.art.more.has("inks_of"):
 		var el := fire_of()
 		var i := 1 if heat >= 0.95 else 0
@@ -408,6 +411,18 @@ func colours() -> void:
 			if a != null and a.has_method("down"):
 				a.hold_weapon(what)
 				a.down(a.over != null)
+		var walks = h.arts.get("swold")
+		if walks != null:
+			var hers = walks.over
+			walks.over = null
+			walks.relit(key, walks.more["inks_of"][el][i])
+			walks.over = hers
+			if hers != null:
+				hers.relit(key, hers.more["inks_of"][el][i])
+
+
+func art_shown():
+	return h.arts["swold"] if str(_shown[0]).begins_with("big_walk") and h.arts.has("swold") else h.art
 
 
 func fire_of() -> String:

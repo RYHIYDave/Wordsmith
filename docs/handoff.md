@@ -25,6 +25,10 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 - ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
 - THE FINGER TEST BEFORE EVERY UPDATE: `tools/test_page_finger.py`, a new game from the start screen to walking in town with nothing but touches. On the morning of the 26th no phone got past the first talk in town
   (“I can’t advance the dialogue to get into the game”): the panel swallowed every touch, and every check of ours had pressed with a mouse. Whatever has a new panel is tried with real touch events.
+- HIS WORD “SWOLD” IS SWIPE AND HOLD (26 December 2026: “I'm calling it swold now”): a hero's big move, held after a swipe. The game's own texts still say swipe and hold.
+- ON THE BRANCH `build/cannoneer-hands-and-warden-moonlight`, for the next build: the black lining on the Ranger and the Mage; the wordsmith's talk with dry humour, line by line his; the Warden's fight (an awake boss is locked
+  from farther off, flying shots are led, his blows break the block a hero is chained to); the King's Knights' overhead blow strikes up close; the Cleric walks under her flying flail (`heroes/big/cleric.gd`, her
+  pictures in `cleric_anew_swold`). THE STRANGER SAYS NOTHING until there is a line he likes (`town_talk.json`, `stranger`).
 - The heroes' names stand in the colour of their attributes, each kind in a column of its own (`heroes/mixes.gd`; his words: “Str/Dex orange, Dex/int yellow, Str/int purple”).
 - One update a day, in the evening, after his yes, or when he says so.
 
