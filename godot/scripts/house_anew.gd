@@ -112,7 +112,10 @@ vec3 dusked(int n, vec3 c, vec2 w) {
 		c = mix(c, mix(b, 0.51 + 0.44 * (1.0 - exp(-(b - 0.51) / 0.51)), step(0.51, b)), on);
 	}
 	if (dusk <= 0.0) return c;
-	float r = length((w - lamp.xy) * vec2(1.0, 2.0)) / lamp.z;
+	// (board by board, as in his fight)
+	vec2 f1 = vec2(w.y / 16.0 + w.x / 32.0, w.y / 16.0 - w.x / 32.0) * 0.5;
+	float row1 = floor(f1.y / 0.25);
+	float r = length((w - lamp.xy) * vec2(1.0, 2.0)) / lamp.z + 0.17 * (g1(vec2(row1 + 1.0, floor(f1.x / 0.85 + 5.0 * g1(vec2(row1, 1.0))))) - 0.5);
 	float k = r < 0.62 ? 0.0 : (r < 0.8 ? 0.35 : (r < 1.0 ? 0.65 : 0.9));
 	return mix(c, c * vec3(0.16, 0.17, 0.3) + vec3(0.012, 0.012, 0.035), k * dusk);
 }

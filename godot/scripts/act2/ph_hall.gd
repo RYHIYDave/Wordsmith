@@ -10,6 +10,7 @@ const Iso := preload("res://scripts/iso.gd")
 const BF := preload("res://scripts/baked_figure.gd")
 const Fight := preload("res://scripts/physician_fight.gd")
 const Boards := preload("res://scripts/act2/ph_boards.gd")
+const Holes := preload("res://scripts/act2/ph_holes.gd")
 const THINGS := "res://assets/fx/physician_fight_things"
 const BED_TOP := 22.0
 const CitySmall := preload("res://scripts/city_small.gd")
@@ -52,14 +53,13 @@ var _dark_to := 0.0
 var _floor: Node2D
 var _air: Node2D
 var _boards = null
+var _broke = null
 var _dark_node: ColorRect
 var _needle: Node2D
 var _hero = null
 var _copy: Sprite2D
 var _cover: Sprite2D
 var _carry_seen := 0.0
-var _holes: Array = []
-var _cracks: Array = []
 var _splinters: Array = []
 var _feathers: Array = []
 var _leeches: Array = []
@@ -162,6 +162,8 @@ func begin(of, by, at: Vector2) -> void:
 	_floor = _Paint.new()
 	_floor.draws = _draw_floor
 	m.mgr.perils.add_child(_floor)
+	_broke = Holes.new(self, house)
+	m.mgr.perils.add_child(_broke)
 	_boards = Boards.new(self, house)
 	m.mgr.perils.add_child(_boards)
 	_air = _Paint.new()
@@ -414,16 +416,12 @@ func crack(at: Vector2, f: Vector2) -> void:
 	var K := Fight.keys_of("rap", side_of(f), 20) if m.art.name == Fight.DRAWN else []
 	if not K.is_empty():
 		at = Iso.to_world(m.position + K[1] + Vector2(0, 5))
-	_cracks.append({"p": at, "f": f, "t": _t, "s": randi() % 1000, "rows": 3, "long": 0.5})
-	if _cracks.size() > 6:
-		_cracks.pop_front()
+	_broke.open_at(at, "rap", randi() % 1000)
 	_throw_wood(at, 9, 1.0)
 
 
 func hole(at: Vector2) -> void:
-	_holes.append({"p": at, "t": _t, "s": randi() % 1000, "rows": 5, "long": 0.8})
-	if _holes.size() > 7:
-		_holes.pop_front()
+	_broke.open_at(at, "arm", randi() % 1000)
 	_throw_wood(at, 11, 1.4)
 
 
@@ -743,6 +741,8 @@ func _step_leech(q: Dictionary, dt: float) -> bool:
 
 func last(_of, freed: int) -> void:
 	_end = 0.0
+	# (his blows are over: the floor comes to rest, one break at most is left)
+	_broke.close_all_but_one()
 	_beam = {}
 	_glow_a = 0.0
 	for q in _leeches:
@@ -893,13 +893,14 @@ func _process(dt: float) -> void:
 	if _end >= 0.0:
 		_step_end(dt)
 	# (a hole in the boards holds nobody: it slows)
-	for q in _holes:
-		if _hero.world.distance_to(q["p"]) < 0.62:
+	for q in _broke.holes:
+		if q["kind"] == "arm" and float(q["shut"]) < 0.0 and _hero.world.distance_to(q["p"]) < 0.62:
 			_hero.chill(0.2, 0.4)
 	for q in _puffs:
 		q["t"] = float(q["t"]) + dt
 		q["p"] = Vector2(q["p"]) + Vector2(q["v"]) * dt
 	_puffs = _puffs.filter(func(q): return float(q["t"]) < 0.7)
+	_broke.step(dt, [])
 	_boards.step(dt, _signs_now())
 	_camera(dt)
 	_lamp_on_him()
@@ -1108,8 +1109,9 @@ func _all_gone() -> void:
 		_needle.queue_free()
 	if _floor != null and is_instance_valid(_floor):
 		_floor.queue_free()
-	if _boards != null and is_instance_valid(_boards):
-		_boards.queue_free()
+	for n in [_boards, _broke]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
 	queue_free()
 
 
@@ -1240,25 +1242,35 @@ class Lamp extends Node2D:
 		var c := cos(-_sw * 0.8)
 		var s := sin(-_sw * 0.8)
 		var P := func(u: float, v: float) -> Vector2: return at + Vector2(u * c - v * s, u * s + v * c)
-		# (its light in the air: blades, dark between them)
 		if glow > 0.02 and dark > 0.02:
-			var f := foot() - position
-			for i in 9:
-				var u0 := -1.0 + i * 2.0 / 9.0
-				var u1 := u0 + 2.0 / 9.0 * (0.62 + 0.3 * sin(i * 2.4))
-				var a := (0.03 + 0.03 * absf(sin(i * 1.7))) * dark
-				draw_colored_polygon(PackedVector2Array([P.call(u0 * 36.0, 22.0), P.call(u1 * 36.0, 22.0), f + Vector2(u1 * 205.0, 40.0 * (1.0 - u1 * u1)), f + Vector2(u0 * 205.0, 40.0 * (1.0 - u0 * u0))]), Color(1.0, 0.8, 0.46, a * glow))
-		var l: Vector2 = P.call(0.0, -34.0)
-		var n := int(l.distance_to(top) / 7.0)
+			air(self, P, foot() - position, 205.0, 40.0, dark * glow)
+		chain(self, top, P.call(0.0, -34.0), 1.0)
+		tin(self, P, glow, _t)
+
+	## (its light in the air, from its mouth to `f` on the floor, `wide` there and `deep`: blades, dark between them)
+	static func air(on: CanvasItem, P: Callable, f: Vector2, wide: float, deep: float, k: float) -> void:
+		for i in 9:
+			var u0 := -1.0 + i * 2.0 / 9.0
+			var u1 := u0 + 2.0 / 9.0 * (0.62 + 0.3 * sin(i * 2.4))
+			var a := (0.03 + 0.03 * absf(sin(i * 1.7))) * k
+			on.draw_colored_polygon(PackedVector2Array([P.call(u0 * 36.0, 22.0), P.call(u1 * 36.0, 22.0), f + Vector2(u1 * wide, deep * (1.0 - u1 * u1)), f + Vector2(u0 * wide, deep * (1.0 - u0 * u0))]), Color(1.0, 0.8, 0.46, a))
+
+	## (its chain, link by link, one flat and one on edge; `k`: how large)
+	static func chain(on: CanvasItem, top: Vector2, l: Vector2, k: float) -> void:
+		var n := maxi(1, int(l.distance_to(top) / (7.0 * k)))
 		for i in n + 1:
 			var z := top.lerp(l, float(i) / n)
-			draw_rect(Rect2(z - (Vector2(3, 4) if i % 2 else Vector2(4, 3)), Vector2(6, 8) if i % 2 else Vector2(8, 6)), Color("#0a0818"))
-			draw_rect(Rect2(z - (Vector2(1, 3) if i % 2 else Vector2(3, 2)), Vector2(2, 6) if i % 2 else Vector2(6, 4)), Color("#96929f") if i % 2 else Color("#6c687c"))
+			on.draw_rect(Rect2(z - (Vector2(3, 4) if i % 2 else Vector2(4, 3)) * k, (Vector2(6, 8) if i % 2 else Vector2(8, 6)) * k), Color("#0a0818"))
+			on.draw_rect(Rect2(z - (Vector2(1, 3) if i % 2 else Vector2(3, 2)) * k, (Vector2(2, 6) if i % 2 else Vector2(6, 4)) * k), Color("#96929f") if i % 2 else Color("#6c687c"))
+
+	## THE LAMP ITSELF: green enamel, a brass collar and a brass lip, the light orange in it. `P`: from its own places (its mouth's middle at 0, 22; the collar's top at 0, -36)
+	## to those of `on`. In his entrance too (boss_cines/physician.gd): it is the same lamp.
+	static func tin(on: CanvasItem, P: Callable, glow: float, t: float) -> void:
 		var poly := func(pts: Array, col: Color) -> void:
 			var q := PackedVector2Array()
 			for z in pts:
 				q.append(P.call(z[0], z[1]))
-			draw_colored_polygon(q, col)
+			on.draw_colored_polygon(q, col)
 		poly.call([[-11, -36], [11, -36], [13, -24], [51, 17], [52, 26], [-52, 26], [-51, 17], [-13, -24]], Color("#0a0818"))
 		for q in [[-10, -6, -49, -34, 2], [-6, -1, -34, -12, 4], [-1, 4, -12, 14, 3], [4, 8, 14, 36, 1], [8, 10, 36, 49, 0]]:
 			poly.call([[q[0], -24], [q[1], -24], [q[3], 18], [q[2], 18]], TIN[q[4]])
@@ -1272,7 +1284,7 @@ class Lamp extends Node2D:
 		poly.call(e, Color("#100c1c").lerp(Color("#d67830"), glow))
 		if glow > 0.3:
 			poly.call(e.map(func(q): return [q[0] * 0.8, 22.0 + (q[1] - 22.0) * 0.8]), Color("#ffc868"))
-			var fl := 2.0 * sin(_t * 17.0)
+			var fl := 2.0 * sin(t * 17.0)
 			poly.call([[-14, 23], [-6, 19], [1, 20], [9, 18], [14, 23], [7, 33 + fl], [0, 36 - fl], [-8, 32]], Color("#ffe296"))
 			poly.call([[-6, 23], [0, 21], [6, 23], [2, 31], [-2, 30]], Color("#fffce4"))
 		else:
@@ -1317,10 +1329,6 @@ func _draw_floor(c: CanvasItem) -> void:
 				var f: Vector2 = q["f"]
 				line0.append(to(Vector2(q["p"]) + Vector2(f.y, -f.x) * 0.3 * k))
 				dark0.append(Color(WOOD[1], 0.5 * clampf((2.2 - (_t - float(q["t"]))) / 1.4, 0.0, 1.0)))
-	for q in _cracks:
-		_broken(c, q, clampf((4.0 - (_t - float(q["t"]))) / 0.8, 0.0, 1.0))
-	for q in _holes:
-		_broken(c, q, 1.0)
 	for q in _puddles:
 		_smear(c, q)
 	_leech_ways(c)
@@ -1330,94 +1338,8 @@ func _draw_floor(c: CanvasItem) -> void:
 	_drips(c)
 
 
-## The way the boards of his hall run.
-const GRAIN := Vector2(1, 0)
 ## The sand on them, trodden violet: what is broken is this floor.
 const SAND: Array[Color] = [Color("#4b3f62"), Color("#6a5b7c"), Color("#8c7a95")]
-
-## BOARDS BROKEN IN, `rows` of them, each short of another length: a hole one looks down into. Its far sides show the boards' thickness, raw and lit, a joist goes
-## across under them, dust hangs in what light falls in, and only deep down it is dark; the ends that are left stand up splintered, violet sand on top, raw
-## wood where they broke. The needle's hole is three boards wide and closes after four seconds; the red arm's is five, and stays.
-func _hole_of(at: Vector2, s: int, rows: int, long: float) -> Dictionary:
-	var w := 0.25
-	var L: Array = []
-	for j in rows:
-		var mid := 1.0 - absf(j - (rows - 1) / 2.0) / (rows / 2.0 + 0.6)
-		var half := long * (0.45 + 0.55 * mid)
-		L.append([at.x - half * (0.8 + 0.45 * _h(j, s, 1)), at.x + half * (0.8 + 0.45 * _h(j, s, 2)), at.y + (j - rows / 2.0) * w])
-	var poly := PackedVector2Array()
-	for q in L:
-		poly.append(to(Vector2(q[1], q[2])))
-		poly.append(to(Vector2(q[1] + 0.05 * (_h(int(q[1] * 9.0), s, 3) - 0.5), float(q[2]) + w)))
-	for i in range(rows - 1, -1, -1):
-		var q: Array = L[i]
-		poly.append(to(Vector2(q[0], float(q[2]) + w)))
-		poly.append(to(Vector2(q[0], q[2])))
-	var D := {"poly": poly, "deep": [], "faces": [], "ends": []}
-	# (deeper and deeper: the hole and itself again, lower)
-	for z in [[7.0, Color("#33202c")], [13.0, Color("#1d111d")], [20.0, Color("#0b0611")]]:
-		var low := PackedVector2Array()
-		for p in poly:
-			low.append(p + Vector2(0, z[0]))
-		for g in Geometry2D.intersect_polygons(poly, low):
-			D["deep"].append([g, z[1]])
-	# (the joist that carried them, across, an arm's length down: lit on its upper side)
-	for z in [[0.0, 0.2, WOOD[1]], [0.0, 0.08, WOOD[2]]]:
-		var x := at.x - 0.08
-		var J := PackedVector2Array([to(Vector2(x, at.y - 2.0)), to(Vector2(x + float(z[1]), at.y - 2.0)), to(Vector2(x + float(z[1]), at.y + 2.0)), to(Vector2(x, at.y + 2.0))])
-		for i in 4:
-			J[i] += Vector2(0, 11.0)
-		for g in Geometry2D.intersect_polygons(poly, J):
-			D["deep"].append([g, z[2]])
-	# (the thickness of the boards on the two far sides)
-	for i in rows:
-		var q: Array = L[i]
-		var a := to(Vector2(q[0], q[2]))
-		var b := to(Vector2(q[0], float(q[2]) + w))
-		D["faces"].append([a, b, WOOD[4], WOOD[3]])
-		var up0: float = L[i - 1][0] if i > 0 else q[1]
-		var up1: float = L[i - 1][1] if i > 0 else q[0]
-		for e in [[q[0], minf(q[1], up0)], [maxf(q[0], up1), q[1]]]:
-			if float(e[1]) - float(e[0]) > 0.03 and (i > 0 or e[0] == q[0]):
-				D["faces"].append([to(Vector2(e[0], q[2])), to(Vector2(e[1], q[2])), WOOD[3], WOOD[2]])
-	# (what stands up of them: at the far ends the most)
-	for i in rows:
-		for k in [-1.0, 1.0]:
-			var r := _h(i, s, 5 if k < 0.0 else 6)
-			if r < 0.3:
-				continue
-			var x: float = L[i][0] if k < 0.0 else L[i][1]
-			D["ends"].append([to(Vector2(x + 0.05 * k, float(L[i][2]) + w * 0.5)), 4.5 + 3.0 * _h(i, s, 7), (9.0 + 17.0 * r) * (0.75 + 0.25 * long), -k * (4.0 + 8.0 * _h(i, s, 8))])
-	D["ends"].sort_custom(func(p, q): return p[0].y < q[0].y)
-	return D
-
-
-func _broken(c: CanvasItem, q: Dictionary, a: float) -> void:
-	if a <= 0.0:
-		return
-	if not q.has("cut"):
-		q["cut"] = _hole_of(q["p"], q["s"], int(q.get("rows", 5)), float(q.get("long", 0.78)))
-	var D: Dictionary = q["cut"]
-	var l := _light(to(q["p"]))
-	var under := l.lerp(Color(0.6, 0.6, 0.7), 0.5)
-	_pg(c, D["poly"], _by(Color("#54323a"), under, a))
-	for g in D["deep"]:
-		_pg(c, g[0], _by(g[1], under, a))
-	for f in D["faces"]:
-		var p0: Vector2 = f[0]
-		var p1: Vector2 = f[1]
-		_pg(c, PackedVector2Array([p0, p1, p1 + Vector2(0, 5), p0 + Vector2(0, 5)]), _by(f[3], l, a))
-		c.draw_line(p0 + Vector2(0, 1), p1 + Vector2(0, 1), _by(f[2], l, a), 2.0)
-	for e in D["ends"]:
-		var o: Vector2 = e[0]
-		var wide: float = e[1]
-		var tip := o + Vector2(e[3], -float(e[2]))
-		# (a board's end broken up: its sand on the left, its raw side on the right, two points)
-		_pg(c, PackedVector2Array([o - Vector2(wide + 1.5, 0), o + Vector2(wide + 1.5, 1), tip - Vector2(-2, 2)]), _by(WOOD[0], l, a * 0.8))
-		_pg(c, PackedVector2Array([o - Vector2(wide, 0), o + Vector2(wide * 0.3, 1), tip]), _by(SAND[1], l, a))
-		_pg(c, PackedVector2Array([o + Vector2(wide * 0.3, 1), o + Vector2(wide, 1), tip.lerp(o, 0.35) + Vector2(wide * 0.7, 0)]), _by(WOOD[3], l, a))
-		c.draw_line(o + Vector2(wide * 0.3, 1), tip, _by(WOOD[4], l, a), 1.6)
-
 
 ## The hall's light on what is drawn on its floor at `at` (dots); and a colour in it.
 func _light(at: Vector2) -> Color:
@@ -1563,56 +1485,111 @@ func _bed_sign(out: Array, at: Vector2, f: Vector2) -> void:
 		out.append({"id": "op", "box": Rect2(b, Vector2.ZERO).grow(1.4), "env": env4, "lift": 2.0 + 6.0 * k4 * k4, "k": k4, "deep": LAMPLIT[1], "hot": LAMPLIT[2], "nails": true})
 
 
-## The two grooves, ahead of its wheels as far as `tip`: torn wood, light in them, splinters along both.
+## THE TWO FURROWS its wheels tear, ahead of it as far as `tip`: long bare stretches, the sand and the skin of the boards scraped off, pale wood under it, deep at one
+## edge, some light down in them; a few slivers, no two as long, all leaning the way it runs; here and there the end of a board sprung up.
 func _grooves(n, S: Dictionary, over: float, from: Vector2, f: Vector2, tip: float) -> void:
 	var side := f.orthogonal()
 	var k: float = S["k"]
 	var last := smoothstep(0.72, 0.84, k)
 	var hot: Color = LAMPLIT[2].lerp(LAMPLIT[3], last)
 	var rim := RIM.lerp(GOLD, last)
+	var base := from.dot(f)
 	for w in [-1, 1]:
-		var P: Array = []
-		var i := int(floorf(from.dot(f) / 0.24)) + 3
-		while i * 0.24 - from.dot(f) < tip:
-			P.append([to(from + f * (i * 0.24 - from.dot(f)) + side * (0.37 * w + 0.1 * (_h(i, w, 61) - 0.5))), i, tip - (i * 0.24 - from.dot(f))])
+		# (cut at places of the floor, not of the bed: they stay where they are as it comes on)
+		var i := int(floorf((base + 0.5) / 2.1)) - 1
+		while (i - 1) * 2.1 - base < tip:
+			var a0: float = i * 2.1 + 0.9 * (_h(i, w, 61) - 0.5) - base
+			var a1: float = (i + 1) * 2.1 + 0.9 * (_h(i + 1, w, 61) - 0.5) - base - 0.12 - 0.3 * _h(i, w, 62)
+			var id := i
 			i += 1
-		# (the wood ploughed open: deep and dark, its edges torn)
-		for j in range(1, P.size()):
-			var a: Vector2 = P[j - 1][0]
-			var b: Vector2 = P[j][0]
-			var z: int = P[j][1]
-			var way := (b - a).normalized()
-			n._stroke(a - way, b + way, 6.5 + 4.0 * _h(z - 1, w, 62), Color(n.DARK, 0.95 * over), 6.5 + 4.0 * _h(z, w, 62))
-		# (down in it the light, on its nearer side, here strong and there almost out)
-		for j in range(1, P.size()):
-			var a: Vector2 = P[j - 1][0] + Vector2(0, 1.2)
-			var b: Vector2 = P[j][0] + Vector2(0, 1.2)
-			var z: int = P[j][1]
-			var near := exp(-float(P[j][2]) * 1.4) * (1.0 - last)
-			var on0: float = clampf(0.35 + 0.8 * _h(z - 1, w, 66) + near + 0.4 * last, 0.0, 1.0) * over
-			var on1: float = clampf(0.35 + 0.8 * _h(z, w, 66) + near + 0.4 * last, 0.0, 1.0) * over
-			var w0: float = (2.2 + 2.6 * _h(z - 1, w, 67)) * (0.65 + 0.35 * k + 0.5 * last) + 2.4 * near
-			var w1: float = (2.2 + 2.6 * _h(z, w, 67)) * (0.65 + 0.35 * k + 0.5 * last) + 2.4 * near
-			n._stroke(a, b, w0, Color(rim, on0), w1, Color(rim, on1))
-			n._stroke(a, b, w0 * 0.42, Color(hot, on0), w1 * 0.42, Color(hot, on1))
-		# (and what it tears up along both sides: long slivers of these boards, thrown the way it will go, no two alike)
-		for j in range(1, P.size()):
-			var a: Vector2 = P[j - 1][0]
-			var b: Vector2 = P[j][0]
-			var z: int = P[j][1]
-			for d in [-1.0, 1.0]:
-				var g: int = w * 3 + int(d)
-				var r := _h(z, g, 63)
-				if r < 0.42:
+			var s0 := maxf(a0, 0.5)
+			var s1 := minf(a1, tip)
+			if s1 - s0 < 0.12:
+				continue
+			var off: float = 0.37 * w + 0.07 * (_h(id, w, 63) - 0.5)
+			var steps := maxi(2, ceili((s1 - s0) / 0.17))
+			var far: Array = []
+			var near: Array = []
+			for j in steps + 1:
+				var s := lerpf(s0, s1, float(j) / steps)
+				# (it bites in, runs broad, and comes out torn; its edges torn)
+				var u := clampf((s - a0) / (a1 - a0), 0.0, 1.0)
+				var g := id * 97 + int(roundf((s - a0) / 0.17))
+				var wide: float = 0.125 * (minf(1.0, 0.5 + u * 9.0) * minf(1.0, (1.0 - u) * 8.0 + 0.3)) * (0.8 + 0.4 * _h(id, w, 64)) * (0.86 + 0.28 * _h(g, w, 77))
+				var mid := off + 0.025 * sin(s * 1.7 + id)
+				far.append(to(from + f * s + side * (mid - wide * (0.85 + 0.5 * _h(g, w, 65)))))
+				near.append(to(from + f * s + side * (mid + wide * (0.85 + 0.5 * _h(g, w, 66)))))
+			# (before it and after it the same scratches, single, thin: the wheel scrapes before it bites)
+			for j in 5:
+				var q := off + 0.2 * (_h(id * 5 + j, w, 78) - 0.5)
+				var b0: float = a0 - 0.32 * _h(id * 5 + j, w, 79) if j < 2 else a1 - 0.08
+				var b1: float = a0 + 0.1 if j < 2 else a1 + 0.1 + 0.42 * _h(id * 5 + j, w, 79)
+				if b0 > 0.5 and b1 < tip:
+					var o := to(from + f * b0 + side * q)
+					n._stroke(o, to(from + f * b1 + side * (q + 0.02)), 1.5, Color(_by(Color("#c79a72"), _light(o), 0.85 * over)), 0.7, Color(_by(Color("#c79a72"), _light(o), 0.4 * over)))
+			for j in steps:
+				var P := [far[j], far[j + 1], near[j + 1], near[j]]
+				# (which of its edges lies further from us: there it is deep)
+				if (P[0] as Vector2).y > (P[3] as Vector2).y:
+					P = [near[j], near[j + 1], far[j + 1], far[j]]
+				var g := id * 97 + j
+				var l := _light((P[0] + P[2]) / 2.0)
+				var pale: Color = Color("#b98d68").lerp(Color("#dcb890"), _h(g, w, 67))
+				n._flat(P[0], P[1], P[2], P[3], Color(_by(pale, l, over)))
+				n._flat(P[0], P[1], P[1].lerp(P[2], 0.24), P[0].lerp(P[3], 0.24), Color(_by(n.RAW[0], l, over)))
+				# (scratches along it)
+				for y in [0.5, 0.74]:
+					if _h(g, w, 68 + int(y * 4.0)) > 0.3:
+						n._stroke(P[0].lerp(P[3], y), P[1].lerp(P[2], y), 0.9, Color(_by(n.RAW[1], l, 0.75 * over)))
+				n._stroke(P[3], P[2], 1.0, Color(_by(SAND[2], l, 0.7 * over)))
+				# (and down at its deep edge the light: strong in the middle of a stretch, gone at its ends)
+				var u0 := sin(clampf((lerpf(s0, s1, float(j) / steps) - a0) / (a1 - a0), 0.0, 1.0) * PI)
+				var u1 := sin(clampf((lerpf(s0, s1, float(j + 1) / steps) - a0) / (a1 - a0), 0.0, 1.0) * PI)
+				var head := exp(-(tip - s1) * 1.6) * (1.0 - last)
+				var q0: Vector2 = P[0].lerp(P[3], 0.2)
+				var q1: Vector2 = P[1].lerp(P[2], 0.2)
+				var c0 := (0.8 + 1.0 * k + 0.3 * last) * u0 + 2.0 * head
+				var c1 := (0.8 + 1.0 * k + 0.3 * last) * u1 + 2.0 * head
+				n._stroke(q0, q1, c0 + 0.8, Color(rim, 0.9 * over * minf(1.0, u0 + head)), c1 + 0.8, Color(rim, 0.9 * over * minf(1.0, u1 + head)))
+				n._stroke(q0, q1, c0 * 0.45, Color(hot, over * minf(1.0, u0 + head)), c1 * 0.45, Color(hot, over * minf(1.0, u1 + head)))
+			# (its slivers: three, two, one or none to a stretch, thin, long and short, laid over the way it runs)
+			for j in 3:
+				var r := _h(id * 3 + j, w, 70)
+				if r < 0.42 + 0.2 * j:
 					continue
-				var big := _h(z, g, 64)
-				var o := a.lerp(b, r) + to(side * 0.1 * d)
-				var up := o + to(side * (0.05 + 0.2 * _h(z, g, 65)) * d) + to(f * (0.1 + 0.34 * big)) - Vector2(0, 4.0 + 13.0 * big * big)
-				var foot := (to(f * 0.09)) * (0.6 + big)
-				n._flat(o - foot * 1.25 + Vector2(0, 1), o + foot * 1.25 + Vector2(0, 1), up, up, Color(n.DARK, 0.85 * over))
-				n._flat(o - foot, o + foot * 0.35, up, up, Color(_by(SAND[1], _light(o), over)))
-				n._flat(o + foot * 0.35, o + foot, up, up, Color(n.RAW[2], over))
-
+				var s := lerpf(a0 + 0.1, a1 - 0.15, _h(id * 3 + j, w, 71))
+				if s < 0.55 or s > tip:
+					continue
+				var d := 1.0 if _h(id * 3 + j, w, 72) > 0.5 else -1.0
+				var long: float = [0.62, 0.26, 0.12][(id + j + (1 if w > 0 else 0)) % 3 if id >= 0 else j] * (0.75 + 0.6 * _h(id * 3 + j, w, 73))
+				var o := to(from + f * s + side * (off + 0.07 * d))
+				var e := to(from + f * (s + long) + side * (off + d * (0.09 + 0.16 * long))) - Vector2(0, 2.0 + 6.0 * long)
+				var thick := 2.2 + 3.0 * long
+				var l := _light(o)
+				n._stroke(o + Vector2(0, 1.6), e + Vector2(1.0, 4.0 + 5.0 * long), thick, Color(n.DARK, 0.35 * over), 0.6, Color(n.DARK, 0.1 * over))
+				n._stroke(o, e, thick + 1.4, Color(n.DARK, 0.7 * over), 1.0)
+				n._stroke(o, e, thick, Color(_by(n.RAW[1], l, over)), 0.5)
+				n._stroke(o - Vector2(0, 0.7), e, thick * 0.45, Color(_by(n.RAW[2], l, over)), 0.4)
+			# (the end of a board beside it, sprung: every second stretch or so)
+			if _h(id, w, 74) > 0.5:
+				var s := lerpf(a0, a1, 0.3 + 0.4 * _h(id, w, 75))
+				if s > 0.8 and s < tip:
+					var c: Vector2 = from + f * s + side * (off + 0.2 * w)
+					var y: float = floorf(c.y / 0.25) * 0.25
+					var x0: float = c.x - 0.5
+					var x1: float = c.x + 0.2
+					var l := _light(to(c))
+					var z := 3.5 + 3.0 * _h(id, w, 76)
+					var P := [to(Vector2(x0, y)), to(Vector2(x1, y)) - Vector2(0, z), to(Vector2(x1, y + 0.25)) - Vector2(0, z), to(Vector2(x0, y + 0.25))]
+					n._flat(P[3], P[2], to(Vector2(x1, y + 0.25)), P[3], Color(Holes.DEEP[0], 0.8 * over))
+					n._flat(P[1], P[2], to(Vector2(x1, y + 0.25)), to(Vector2(x1, y)), Color(Holes.DEEP[1], 0.8 * over))
+					# (its picture the hall's own: its end torn, the pale wood in it)
+					_broke._skin([Vector2(x0, y), Vector2(x1, y), Vector2(x1, y + 0.25), Vector2(x0, y + 0.25)], P, Color(1.1, 1.1, 1.1, over), n)
+					var e2 := to(Vector2(0.12, 0.0))
+					n._quad(P[1], P[1] + e2, P[1].lerp(P[2], 0.45) + e2 * 0.2, P[1].lerp(P[2], 0.45), Color(_by(n.RAW[2], l, over)), Color(_by(n.RAW[2], l, over)), Color(_by(n.RAW[1], l, over)), Color(_by(n.RAW[2], l, over)))
+					n._quad(P[1].lerp(P[2], 0.45), P[1].lerp(P[2], 0.45) + e2 * 0.2, P[2] + e2 * 0.7, P[2], Color(_by(n.RAW[2], l, over)), Color(_by(n.RAW[1], l, over)), Color(_by(n.RAW[2], l, over)), Color(_by(n.RAW[2], l, over)))
+					n._flat(P[3], P[2], P[2] + Vector2(0, 2.2), P[3] + Vector2(0, 0.6), Color(_by(n.RAW[1], l, over)))
+					
 
 ## WHERE A LEECH WILL COME DOWN: what drips from it is there before it: drop after drop out of the jar bursts on the boards, dark and wet, the enemy's pink in
 ## them, gold at the last; and its own small shade, that grows.

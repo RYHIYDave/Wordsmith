@@ -405,6 +405,31 @@ func _page() -> void:
 	if asked.call("look"):
 		await _snap("look")
 		boss.face = R
+	if asked.call("holes"):
+		# (what his blows leave: each break, two by two; and the oldest closing as a third is made)
+		_fresh()
+		var B = hall._broke
+		for kind in ["arm", "rap"]:
+			for two in 2:
+				B.holes = []
+				for k in 2:
+					B._last = -1
+					while B._last != two * 2 + k:
+						B.holes = B.holes.filter(func(q): return q["i"] != two * 2 + k)
+						B.open_at(hall.home + [Vector2(0.4, 1.3), Vector2(2.3, -0.7)][k], kind, 11 + 13 * k + 31 * two + randi() % 400)
+						if B._last != two * 2 + k:
+							B.holes.pop_back()
+				await _still(0.35, -R * 2.2 - Vector2(0.6, 0.6))
+				await _snap("holes_%s%d" % [kind, two])
+		B.holes = []
+		B.open_at(hall.home + Vector2(0.2, 1.6), "arm", 101)
+		await _still(0.3, -R * 2.2)
+		B.open_at(hall.home + Vector2(2.4, -0.4), "arm", 205)
+		await _still(0.3, -R * 2.2)
+		B.open_at(hall.home + Vector2(2.2, 1.7), "arm", 318)
+		for z in 4:
+			await _still(0.14, -R * 2.2)
+			await _snap("holes_shut%d" % z)
 	if asked.call("rap"):
 		_fresh()
 		await _still(0.4, R * 3.5)
@@ -907,6 +932,7 @@ func _film() -> void:
 	await M._wait(1.2)
 	Bare.hears(M, boss)
 	Bare.mark("begin")
+	var shown: Array = []
 	var w := 0.0
 	while w < 40.0 and (boss.waits or boss.cine != null):
 		M.loot.points = 0
@@ -916,6 +942,12 @@ func _film() -> void:
 			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
 		await M.get_tree().process_frame
 		w += M.get_process_delta_time()
+		# (`--pose=intro`: his entrance alone, a picture at each of these moments of it)
+		if M._arg("pose") == "intro" and shown.size() < 7 and ((boss.cine != null and not boss.cine.waiting and float(boss.cine.t) >= float([0.3, 2.4, 4.9, 5.5, 6.1, 7.6, 9.0][shown.size()]))):
+			shown.append("intro%d" % shown.size())
+			await _snap(shown[-1])
+	if M._arg("pose") == "intro":
+		return
 	h.auto_dir = Vector2.ZERO
 	Bare.mark("fight")
 	print("PHFIGHT his entrance %.1f s; his figure %s, his rules %s" % [w, boss.art.name, boss.h2.get_script().resource_path])
