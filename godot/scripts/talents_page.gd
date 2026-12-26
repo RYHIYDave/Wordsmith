@@ -783,7 +783,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, W: float, H: float, pric
 			var pr := Rect2(cr.position.x + 5.0 + k * (pw + 3.0), by - bh - 3.0 - pick_row, pw, bh)
 			if pet_pics > 0.0:
 				var ic: Array = C.icon(kinds[k])
-				inv.draw_texture_rect_region(ic[0], _screen(Rect2(pr.position.x + (pw - 27.0) / 2.0, pr.position.y - 27.0, 27.0, 27.0)), ic[1], Color.WHITE if now == kinds[k] else Color(0.62, 0.62, 0.78))
+				inv.draw_texture_rect_region(ic[0], _screen(Rect2(pr.position.x + (pw - 27.0) / 2.0, pr.position.y - 27.0, 27.0, 27.0)), ic[1], Color.WHITE if now == kinds[k] else Color(0.86, 0.86, 0.94))
 			_button(pr, str(C.D["info"][kinds[k]]["name"]).to_upper(), now == kinds[k], now == kinds[k])
 			buttons.append([_screen(pr), "tal_pet", kinds[k]])
 	if took:

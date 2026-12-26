@@ -338,7 +338,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 				S.button(I, r, names[ids[i]], now == ids[i])
 			else:
 				var d2: float = S.slab(I, r, now == ids[i], "slate", false)
-				I.draw_texture_rect_region(ic[0], Rect2((r.position + Vector2(4, (r.size.y - 54.0) / 2.0 + d2)).round(), Vector2(54, 54)), ic[1], Color.WHITE if now == ids[i] else Color(0.62, 0.62, 0.78))
+				I.draw_texture_rect_region(ic[0], Rect2((r.position + Vector2(4, (r.size.y - 54.0) / 2.0 + d2)).round(), Vector2(54, 54)), ic[1], Color.WHITE if now == ids[i] else Color(0.86, 0.86, 0.94))
 				var rest := r.size.x - 66.0
 				var n: int = S.fit(names[ids[i]], rest, [S.LINE, S.LOW])
 				S.text(I, Vector2(r.position.x + 60.0 + rest / 2.0, r.position.y + (r.size.y - 7.0 * n) / 2.0 + d2), names[ids[i]], S.CYAN if now == ids[i] else S.TEXT, n, "c")
