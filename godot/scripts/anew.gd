@@ -8,7 +8,7 @@ extends RefCounted
 static var BOSSES_ANEW := false
 
 ## `arg` his flag; `of` his script, `on` the switch in it; `scene` his entrance (boss_cines/), `intro` its switch and its flag; `names` the figures his
-## script draws (monsters.gd redrawn): none, he is drawn by his own rules (the Rat King: act2/ratking.gd); `quiet` how long after his fall the
+## script draws (monsters.gd redrawn): none, he is drawn by his own rules; `quiet` how long after his fall the
 ## hero's word on it waits, seconds; `alone`: not among those BOSSES_ANEW turns on (the Moth, till her own yes). His script has: figure_of(figure), lists_of(name), shows(m, list, i), top(sprite, name), hold(m); all static.
 const ROWS := {
 	"stag": {"arg": "staganew", "of": "stag_anew", "on": "STAG_ANEW", "scene": "stag", "intro": ["ON", "stagintro"], "names": ["stag_anew"], "quiet": 3.2},
@@ -16,7 +16,6 @@ const ROWS := {
 	"stoker": {"arg": "stokeranew", "of": "stoker_anew", "on": "STOKER_ANEW", "scene": "stoker", "intro": ["STOKER_ARRIVES", "stokerarrives"], "names": ["stoker_anew"], "quiet": 2.8},
 	"queen": {"arg": "queenanew", "of": "act1/queen_anew", "on": "QUEEN_ANEW", "scene": "queen", "intro": ["QUEEN_INTRO", "queenintro"], "names": ["queen_anew", "queen_anew_entrance_front", "queen_anew_entrance_frontL"], "quiet": 3.4},
 	"crier": {"arg": "crieranew", "of": "crier_anew", "on": "CRIER_ANEW", "scene": "crier", "intro": ["CRIER_INTRO", "crierintro"], "names": ["crier_anew", "crier_anew_entrance", "crier_fight_entrance", "crier_fight"], "quiet": 2.9},
-	"ratking": {"arg": "ratkinggiant", "of": "act2/ratking", "on": "RATKING_GIANT", "scene": "ratking", "intro": ["RATKING_INTRO", "ratkingintro"], "names": [], "quiet": 2.4},
 	"physician": {"arg": "physiciananew", "of": "physician_anew", "on": "PHYSICIAN_ANEW", "scene": "physician", "intro": ["PHYSICIAN_INTRO", "physicianintro"], "names": ["physician_anew", "physician_anew_next", "physician_fight"], "quiet": 3.3},
 	"censor": {"arg": "censoranew", "of": "censor_anew", "on": "CENSOR_ANEW", "scene": "censor", "intro": ["CENSOR_INTRO", "censorintro"], "names": ["censor_anew"], "quiet": 5.4},
 	"princess": {"arg": "princessanew", "of": "princess_anew", "on": "PRINCESS_ANEW", "scene": "princess", "intro": ["PRINCESS_INTRO", "princessintro"], "names": ["princess_anew", "princess_fight"], "quiet": 3.0},
@@ -106,6 +105,7 @@ const FIGHTS := {
 	"eye": {"on": [["eyefight", "act1/eye_feast", "EYE_FIGHT"], ["eyeanewintro", "boss_cines/eye_anew", "EYE_ANEW_INTRO"]], "hall": 10},
 	"chieftain": {"on": [["chiefanew", "chief_anew", "CHIEF_ANEW"], ["chiefarrives", "boss_cines/warchief", "CHIEF_ARRIVES"]], "hall": 9},
 	"crier": {"on": [["crieranew", "crier_anew", "CRIER_ANEW"], ["crierfight", "act2/crier_fight", "CRIER_FIGHT"], ["crierintro", "boss_cines/crier", "CRIER_INTRO"]]},
+	"ratking": {"on": [["ratkingfight", "act2/ratking_fight", "RATKING_FIGHT"], ["ratkingintro", "boss_cines/ratking", "RATKING_INTRO"]], "hall": 12},
 	"physician": {"on": [["physiciananew", "physician_anew", "PHYSICIAN_ANEW"], ["physicianfight", "physician_fight", "PHYSICIAN_FIGHT"], ["physicianintro", "boss_cines/physician", "PHYSICIAN_INTRO"]], "hall": 14},
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},

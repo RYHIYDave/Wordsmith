@@ -1856,9 +1856,9 @@ func _ready() -> void:
 	# (THE ROLLER, her Golem with her new look, moves and turrets, heroes/tinkerer_roller.gd: `--roller=0` today's in his place, to measure him against)
 	if _arg("roller") != "":
 		load("res://scripts/heroes/tinkerer_roller.gd").ON = _arg("roller") == "1"
-	# (THE RAT KING FIGHTS AS THE GIANT HE IS, off till his yes: `--ratkinggiant=1`: act2/ratking.gd RATKING_GIANT)
-	if _arg("ratkinggiant") != "":
-		load("res://scripts/act2/ratking.gd").RATKING_GIANT = _arg("ratkinggiant") == "1"
+	# (THE RAT KING'S NEW FIGHT, a heap of rats tied by their tails, off: act2/ratking_fight.gd)
+	if _arg("ratkingfight") != "":
+		preload("res://scripts/act2/ratking_fight.gd").RATKING_FIGHT = _arg("ratkingfight") == "1"
 	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
@@ -5505,8 +5505,8 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
-const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
-	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
+const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
+	"ratkingdeadly": "check_ratking_deadly", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
 	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "golemright": "check_golem_right", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
@@ -6752,10 +6752,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "amalgamposes":
 		await preload("res://scripts/check_amalgam_poses.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	if _arg("only") == "ratkingposes":
-		await preload("res://scripts/check_ratking_poses.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE SILENCE OF AN ENTRANCE: --only=silence --bosskind=crier --crierintro=1, check_silence.gd)
