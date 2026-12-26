@@ -23,7 +23,10 @@ ARMS = {"warrior": " -millstone -windcutter -undertow -barndoor -whettededge -ax
 HEROES = ["%s%s-?" % (h, a) for h, l in ARMS.items() for a in l.split(" ")] + ["brawler-*"] + ["warrior~millstone-?", "warrior~rotaxe-?", "warrior~tenderizer-?", "ranger~longshot-?",
         "mage~rod-?", "tinkerer~foremanswrench-?", "brawler~lastround-*", "tinkerer_fx-?"]
 HEROES = ["heroes/" + n for n in HEROES] + ["monsters/reflection%s-?" % n for n in ["", "_1", "_2", "_4", "_5", "_6", "_7"]]
-GROUPS = {"bosses": BOSSES, "heroes": HEROES}
+# THE OLD FLOORS AND THE CAMP: their grounds and walls, piece by piece, and the sheets of what stood on them, every laying of them: each is painted anew (places_anew.gd, all of them;
+# camp_anew.gd). (IN: their stairs, their gate, their holds, the sky of floor 7, looks/town.png: asked for here and there still, or by the way of before; and every .json: the new ones lie by them.)
+FLOORS = ["looks/floor*_g_*", "looks/campclear_g_*"]
+GROUPS = {"bosses": BOSSES, "heroes": HEROES, "floors": FLOORS}
 FROM, TO = "assets/old_from", "assets/old_to"
 
 
