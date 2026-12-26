@@ -94,6 +94,8 @@ static func begin(main) -> void:
 		QUESTS = main._arg("portalquests") == "1"
 	if PORTAL_RUN:
 		load("res://scripts/one_run.gd").RUN = true
+	# (NO LEVEL WITHOUT MUSIC: music.gd LENT)
+	Music.LEND = main._arg("musiclent") == "1" if main._arg("musiclent") != "" else PORTAL_RUN
 	as_level = int(preload("res://scripts/test_switches.gd").env("WS_LEVEL"))
 	as_card = preload("res://scripts/test_switches.gd").env("WS_CARD")
 
@@ -204,8 +206,8 @@ static func deal(p: Dictionary, lv: int) -> void:
 	var deck: Array = p["deck"]
 	if deck.is_empty():
 		deck = _shuffled(CARDS.keys())
-		# (never first the one he had last)
-		if str(deck[0]) == str(p["last"]):
+		# (never first the one he had last; nor one whose song is the one he has just heard)
+		while str(deck[0]) == str(p["last"]) or "f%d" % int(CARDS[deck[0]]["floor"]) == str(p.get("sung", {}).get("song", "")):
 			deck.append(deck.pop_front())
 	var k := 0
 	if lv < LATE_FROM:
@@ -214,6 +216,38 @@ static func deal(p: Dictionary, lv: int) -> void:
 	p["card"] = str(deck.pop_at(k))
 	p["last"] = p["card"]
 	p["deck"] = deck
+
+
+# --- the songs ---
+
+const Music := preload("res://scripts/music.gd")
+
+
+## The song of `place` as he comes there (music.gd's keys). On a level of his: its own, or one lent that neither the level before played nor the next one has
+## of its own, so that none is heard twice running; kept with the run ("sung"), so that a level opened again has the same.
+static func song(main, place: String) -> String:
+	if not Music.LEND or not place in ["final"] and not place.substr(1).is_valid_int() or place == "f0" or not _his(main):
+		return main.music.song_of(place)
+	var p := of(main)
+	var was: Dictionary = p.get("sung", {})
+	if str(was.get("place", "")) == place and int(p["level"]) - int(was.get("level", 0)) <= 1:
+		return str(was["song"])
+	var s: String = main.music.song_of(place, [str(was.get("song", "")), next_song(p)])
+	p["sung"] = {"level": int(p["level"]), "place": place, "song": s}
+	return s
+
+
+## The next level's own song, as the deck lies; "" where nobody knows it yet.
+static func next_song(p: Dictionary) -> String:
+	var lv := int(p["level"]) + 1
+	if is_big(lv):
+		return "f%d" % int(BIG[big_at(lv)]["floor"])
+	var deck: Array = p["deck"]
+	if lv < LATE_FROM:
+		for c in deck:
+			if not CARDS[c].get("late", false):
+				return "f%d" % int(CARDS[c]["floor"])
+	return "" if deck.is_empty() else "f%d" % int(CARDS[deck[0]]["floor"])
 
 
 ## Home, level `lv` won: the next one dealt.

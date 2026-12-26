@@ -11,6 +11,8 @@
 ##           from where he comes out to the boss, as much of it seen as he would see: way_<card>_<n>.png; WS_LAYING for one laying
 ##   burn    THE FIRST BURN (loot.gd burn_tut_offered): when the armourer has it for him and when not; used, the plain weapon and the lesson, by taps on the
 ##           screen; SKIP; once to whoever plays; his line when there is one; in all three towns nothing of it over the wheel
+##   music   (music.gd LENT) thirty levels of three deals, each with its song: none silent, none the one before; the towns and the last hall; and, with a
+##           screen or without, the five places that lend one really come to: which file runs, where it is, walking and in a fight; the switch off: silent
 ##   names   everywhere a floor is named; alone in its run (after `saves` it meets the hero that one left)
 ##   chain   one hero through levels 1 to 27 by the game's own ways: out of his town, the place laid as strong as its number, home
 extends RefCounted
@@ -1719,3 +1721,77 @@ func _burn() -> void:
 		await _shot("b_9_%s_open" % q[0])
 		_line(there and not free.has(false), "%s, home from level %d: his to have; told at the left, SKIP clear of the wheel wherever he stands: %s" % [M.place, q[1] - 1, free])
 		M.guide.skip("burn")
+
+
+# --- NO LEVEL WITHOUT MUSIC ---
+
+func _music() -> void:
+	_put({"cls": "warrior", "level": 6, "way": 2, "cleared": 1, "depth": 2, "oneLife": true, "ring": true, "asked": true})
+	h.unhurt = true
+	var said := FileAccess.open("%s/music.txt" % M._arg("shots"), FileAccess.WRITE)
+	for deal in [1, 2, 3]:
+		PR.dice = 100 + deal
+		PR._rng = null
+		M.portal = {}
+		var p: Dictionary = PR.of(M)
+		var before := ""
+		var silent: Array = []
+		var twice: Array = []
+		var lent := 0
+		said.store_line("deal %d" % deal)
+		for lv in range(1, 31):
+			if lv > 1:
+				# (the run closed and opened again between two levels)
+				M.portal = JSON.parse_string(JSON.stringify(M.portal))
+				p = PR.of(M)
+				PR.home(M, lv - 1)
+			var f: int = PR.floor_of(M)
+			var at: String = "final" if f == PR.LAST_HALL else "f%d" % f
+			var s: String = PR.song(M, at)
+			if s != PR.song(M, at):
+				silent.append("level %d: another at the second asking" % lv)
+			if s == "" or not M.music._table.has(s):
+				silent.append(lv)
+			if s == before:
+				twice.append(lv)
+			lent += 1 if s != at else 0
+			said.store_line("%3d  %-9s %-28s %s%s" % [lv, p["card"], PR.name_of(p["card"]), s, "" if s == at else "  (lent to %s)" % at])
+			before = s
+		_line(silent.is_empty() and twice.is_empty(), "deal %d, levels 1 to 30: silent %s; the song of the level before %s; lent %d times" % [deal, silent, twice, lent])
+	said.close()
+	_line(["town", "vellum", "final", "rim"].map(func(q): return PR.song(M, q)) == ["town", "vellum", "final", "town"], "the hall, the camp and the last hall their own; the Rim the hall's")
+	PR.Music.LEND = false
+	_line(["f16", "f17", "f18", "f19", "f20", "rim"].all(func(q): return PR.song(M, q) == "") and PR.song(M, "f9") == "f9", "the switch off: those as silent as they were, the others with their own")
+	PR.Music.LEND = true
+	# --- by the ear of the machine
+	for q in [["garden", 3], ["masque", 4], ["gallery", 6], ["keep", 7], ["tower", 20], ["pinewood", 8]]:
+		_put({"cls": "warrior", "level": 12, "way": q[1], "cleared": q[1] - 1, "depth": q[1], "oneLife": true, "ring": true, "asked": true})
+		M.portal = {"level": q[1], "card": q[0], "deck": ["ward", "gate", "yard"], "last": q[0], "talk": {"met": true, "trip": true, "wheel": true, "big": q[1]}}
+		M.loot.taught = true
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await M._wait(0.5)
+		M.go_portal()
+		var t0 := Time.get_ticks_msec()
+		while (M.is_home(M.place) or M._going) and Time.get_ticks_msec() - t0 < 60000:
+			await M.get_tree().process_frame
+		h.unhurt = true
+		var from: float = M.music._walk.get_playback_position() if M.music._walk != null else -1.0
+		await M._wait(3.0)
+		var w = M.music._walk
+		var file: String = w.stream.resource_path.get_file() if w != null and w.stream != null else "none"
+		var walks: bool = w != null and w.playing and (w.get_playback_position() > from or DisplayServer.get_name() == "headless" and AudioServer.get_driver_name() == "Dummy")
+		var pos: float = w.get_playback_position() if w != null else -1.0
+		# (a fight may be on as he comes in: then the walk goes on underneath it, silent)
+		var loud: float = maxf(w.volume_db if w != null else -99.0, M.music._fight.volume_db if M.music._fight != null else -99.0)
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.boss and not m.dead and not M._monsters.shut_in(m):
+				h.world = M._free_near(m.world + Vector2(2.0, 0.0))
+				h._place()
+				m.wake_up()
+				break
+		await M._wait(2.5)
+		var g = M.music._fight
+		var fights: String = g.stream.resource_path.get_file() if g != null and g.stream != null else "none"
+		_line(walks and loud > -12.0 and M.music._place != "" and fights != "none" and g.playing and g.volume_db > -12.0 and file.begins_with("music_%s_walk" % M.music._place) and fights.begins_with("music_%s_fight" % M.music._place),
+			"%s (%s): %s at %.1f s, %.1f dB; in a fight %s at %.1f s, %.1f dB" % [PR.name_here(M), M.place, file, pos, loud, fights, g.get_playback_position() if g != null else -1.0, g.volume_db if g != null else -99.0])
