@@ -45,6 +45,8 @@ const HOSE = ramp7(INK, '#23225a', '#2a2868', '#3e3c86', '#5856a2', '#8480c0', '
 const PINKS = ramp7(INK, '#640e56', '#a01a66', '#d6307a', '#f25a88', '#ff8c98', '#ffb6ac');
 const HAIR = ramp7(INK, '#361c38', '#4a2430', '#6c382c', '#925432', '#bc7e46', '#eab878');
 const FACE = ramp7(INK, '#5c3462', '#945a70', '#c4857e', '#e8b092', '#fad6b0', '#fde2c0');
+/** The two darkest woods of his other bows (the Long Shot's ebony, the Poacher's rough wood: art/bow_skins.ts): their shade no blacker than the deepest tone of his own stuffs. */
+const NOT_BLACK: Readonly<Record<string, string>> = { '#1c141e': '#2c2231', '#30242e': '#3d2e3a', '#2c1e14': '#35241a' };
 const BOWWOOD = ramp7(INK, '#221d62', '#342d8c', '#4a42b0', '#6a62d0', '#8e86ea', '#bab2fa');
 const VANE = ramp7(INK, '#0c6a80', '#1494ac', '#22d0e0', '#6ce8ee', '#b8fff8', '#dcfffa');
 const INK7 = ramp7(...Array.from({ length: 7 }, () => INK));
@@ -403,7 +405,7 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     const mats = sc.mats.map((m, i) => {
       if (i === own) return wood;
       if (i === grips) return glove;
-      const r = m.ramp as readonly string[];
+      const r = (m.ramp as readonly string[]).map((c) => NOT_BLACK[c] ?? c);
       return b.stuff({ ramp: ramp7(INK, r[0], r[1], r[2], r[3], r[4], r[4]), gain: 1.5, lift: 0.08, steps: [2, 2, 3, 3, 4, 5, 5], least: 2, whole: 5, bold: 1.6, seam: 0.5, takes: 0 });
     });
     let line: { m: number; pts: V3[]; r: number[] } | null = null, n = 0;
