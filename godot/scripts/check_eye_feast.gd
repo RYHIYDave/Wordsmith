@@ -281,6 +281,11 @@ func _target(boss) -> Dictionary:
 		var all_: PackedStringArray = M._arg("waits").split(",", false)
 		var w_: PackedStringArray = all_[mini(int(M._monsters.used.get("eye_eyeHit", 0)), all_.size() - 1)].split("@")
 		return {"at": CF.stone_to_world(Colossus.stone_of(boss), float(w_[0]), float(w_[1])), "r": -1.2, "real": false}
+	if f != null and f.mode == "belly" and M._arg("waits") != "" and (f.belly.spent and f.belly.eye == "stuck" or f.belly.eye == "falls"):
+		# (in a film he strikes the spent eye from where one sees him)
+		var by_: Vector2 = CF.Belly.to_stone(f.belly.spot + Vector2(-30.0, 30.0))
+		var to_: Vector2 = CF.Belly.to_stone(f.belly.spot)
+		return {"at": CF.stone_to_world(Colossus.stone_of(boss), by_.x, by_.y), "r": -0.9, "real": f.belly.spent, "face": CF.stone_to_world(Colossus.stone_of(boss), to_.x, to_.y)}
 	if f == null or f.mode == "belly":
 		return super(boss) if f != null else {"at": boss.world, "r": 0.0, "real": false}
 	var St: Vector2 = Colossus.stone_of(boss)
@@ -507,7 +512,7 @@ func _film() -> void:
 			var a_ := (px_ / Vector2(205.0, 118.0)).angle()
 			var from_: Vector2 = px_ - f.belly.spot
 			if not has_meta("round"):
-				set_meta("round", 1.0 if Vector2(-sin(a_) * 205.0, cos(a_) * 118.0).dot(from_) >= 0.0 else -1.0)
+				set_meta("round", float(M._arg("circles")) if M._arg("circles") != "" else 1.0 if Vector2(-sin(a_) * 205.0, cos(a_) * 118.0).dot(from_) >= 0.0 else -1.0)
 			var on_ := CF.Belly.to_stone(Vector2.from_angle(a_ + 0.5 * float(get_meta("round"))) * Vector2(205.0, 118.0))
 			_go(F.stone_to_world(S, on_.x, on_.y) - h.world)
 			continue

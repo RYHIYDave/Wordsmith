@@ -505,6 +505,7 @@ static func close() -> void:
 	_unseen(false)
 	if G.is_empty():
 		return
+	_no_evening(false)
 	_clear(false)
 	preload("res://scripts/shadows.gd").own_shades = false
 	for k in ["low", "shades", "blur", "air", "spill", "pits_", "swipe_", "lip_", "rub_", "ray_", "runs_", "bed", "bl", "ba", "black", "sheet"]:
@@ -745,6 +746,7 @@ static func _step(f, dt: float) -> void:
 	var inside: bool = f.mode == "belly" or (f.mode == "won" and not Inside.now.is_empty())
 	want(_wants(f))
 	G["inside"] = inside
+	_no_evening(inside)
 	_heaves(dt)
 	if G.get("unseen_", false) and f.mode != "swallow" and _black(f) < 0.97:
 		_unseen(false)
@@ -4690,6 +4692,13 @@ static func _gulp_pic(t: float) -> int:
 
 
 ## (the hero within: not to be seen from without, nor in the black)
+## (no evening goes into him: nobody throws the swamp's long shadow in there; the hero stands in a small dark of his own, `_belly_low`)
+static func _no_evening(yes: bool) -> void:
+	var cast = G["place"].get("_cast") if G.get("place") != null and is_instance_valid(G["place"]) else null
+	if cast is CanvasItem and cast.visible == yes:
+		cast.visible = not yes
+
+
 static func _unseen(yes: bool) -> void:
 	var hero = G["boss"].mgr.hero if G.has("boss") and is_instance_valid(G["boss"]) else null
 	if hero == null or yes == bool(G.get("unseen_", false)):
@@ -4891,6 +4900,9 @@ static func _air(c: CanvasItem) -> void:
 	# (smoke off what it burnt: thin torn lengths, one over another, drifting up)
 	for q in G["wisps"]:
 		q["t"] += float(G.get("dt", 0.016))
+		if q.has("in"):
+			_strand(c, q)
+			continue
 		var x_: float = q["t"] / q["l"]
 		var o_ := on(q["p"])
 		for i in 7:
@@ -5098,6 +5110,12 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 			for m_ in f.belly.men:
 				if m_.id == int(e["id"]):
 					_gore(Vector3(m_.p.x, B.ground(m_.p) + 14.0, m_.p.y), 0.22, "man")
+					if e.get("by", "") == "laser":
+						# (he is burnt where he stands)
+						for i in 5:
+							_smoke(Vector3(m_.p.x, B.ground(m_.p) + 4.0 + 7.0 * i, m_.p.y) * (UNIT / B.TILE) + Vector3(randf_range(-16, 16), 0, 12.0))
+						for i in 26:
+							G["drops"].append({"p": Vector3(m_.p.x, B.ground(m_.p) + randf_range(4.0, 34.0), m_.p.y) * (UNIT / B.TILE), "v": Vector3(randf_range(-190, 190), randf_range(40.0, 380.0), randf_range(-90, 120)), "r": 1.0 + 2.0 * randf() * randf(), "t": 0.0, "c": 2})
 		"eyeHit":
 			# INTO HIS OWN FLESH: it is pressed in under it and heaves up round it, a fold runs out from there through all of his floor, shreds and slime fly
 			var on_ := _lies_in(f.belly)
@@ -5159,6 +5177,8 @@ static func gulp(f) -> void:
 		G[k] = []
 	G["dent"] = {}
 	G["chars"] = []
+	G.erase("scars")
+	G.erase("scars_")
 	G.erase("bray")
 	Inside.own = {"man": man["belly"], "dir": DIR, "data": "data3" if few else "data", "room": func(): return pic("room", 1 if few else 0), "tell": _tells, "eye": _eye_in}
 
@@ -5173,6 +5193,7 @@ static func _out_of_him() -> void:
 
 ## His stomach: the pieces of the stone, the wrecks, his eye on its tongue, by this painter; the rest as it was built (eye_belly_draw.gd).
 static func _stomach(f, _dt: float) -> void:
+	_smokes(float(G["dt"]))
 	if f.belly == null or not G.has("fed"):
 		return
 	var t: float = G["t"]
@@ -5434,7 +5455,8 @@ static func _burns_in(f, e: Vector3, root: Vector3, K: float) -> void:
 		"up":
 			how = "half" if u < 0.3 else ""
 			see = W(G["hero"].x, G["hero"].y)
-	_great(e, see, how, "great", e.z + (8.0 if k == "stuck" else 420.0))
+	# (its ray goes before it, as on his stone)
+	_great(e, see, how, "great", e.z + (8.0 if k == "stuck" else 420.0) if k in ["stuck", "up"] or k == "falls" and u > 0.18 else spot.z - 12.0)
 	if k in ["falls", "stuck"]:
 		G["lamp"].w *= 0.40
 	# --- the ray (`_ray`), what it does to him ---
@@ -5450,18 +5472,36 @@ static func _burns_in(f, e: Vector3, root: Vector3, K: float) -> void:
 				G["motes"].append({"v": v * randf_range(120.0, 330.0), "t": 0.0, "l": randf_range(0.22, 0.42), "r": randf_range(1.0, 3.2)})
 	if k == "burn":
 		_chars(b, spot, float(G["dt"]))
-	if k == "stuck" and randf() < 0.35 and G["wisps"].size() < 40:
-		G["wisps"].append({"p": e + Vector3(randf_range(-40, 40), randf_range(8, 26), 20.0), "t": 0.0, "l": randf_range(0.7, 1.3), "s": randf()})
+	if k == "stuck" and u < 1.1 and randf() < 0.16:
+		_smoke(e + Vector3(randf_range(-40, 40), randf_range(14, 30), 20.0))
 
 
-## Where it goes over him: his flesh is charred in a ragged track, the freshest of it glowing; it spits, and smokes.
+## Where it goes over him: his flesh burns (eye_feast_room.gdshader `burnt`: on the grid of his floor, when and how deep); it spits, and smokes.
+const SCAR := 27.0
 static func _chars(b, spot: Vector3, dt: float) -> void:
-	var row: Array = G["chars"]
-	if row.is_empty() or (row[-1][0] as Vector2).distance_to(b.spot) > 7.0 or float(G["t"]) - float(row[-1][1]) > 0.12:
-		row.append([b.spot, G["t"], randf(), randf()])
-		if row.size() > 150:
-			row.pop_front()
 	var L: Dictionary = Inside.L
+	var now_: float = G["t"]
+	if not G.has("scars"):
+		G["scars"] = Image.create(190, 134, false, Image.FORMAT_RGF)
+		G["scars_"] = ImageTexture.create_from_image(G["scars"])
+	var I: Image = G["scars"]
+	var c: Vector2 = (b.spot + Vector2(380.0, 268.0)) / 4.0
+	var n := int(ceilf(SCAR / 4.0)) + 2
+	for j in range(maxi(0, int(c.y) - n), mini(133, int(c.y) + n) + 1):
+		for i in range(maxi(0, int(c.x) - n), mini(189, int(c.x) + n) + 1):
+			var deep := clampf(1.0 - Vector2(i - c.x, j - c.y).length() * 4.0 / SCAR, 0.0, 1.0)
+			var was := I.get_pixel(i, j)
+			# (the rim is out before the middle; what is gone over twice is fresh again. Round it the clock alone is set: between two places of the grid it is read off both)
+			if deep > 0.0 or was.g <= 0.0:
+				var fresh := now_ - (1.0 - deep) * 1.5
+				var old_: float = was.g if now_ - was.r < 12.0 else 0.0
+				I.set_pixel(i, j, Color(maxf(was.r, fresh) if was.g > 0.0 else fresh, maxf(old_, minf(1.0, deep * 1.25)), 0.0))
+	(G["scars_"] as ImageTexture).update(I)
+	var row: Array = G["chars"]
+	if row.is_empty() or (row[-1][0] as Vector2).distance_to(b.spot) > 9.0:
+		row.append([b.spot, now_])
+		if row.size() > 60:
+			row.pop_front()
 	L["spits"] = float(L.get("spits", 0.0)) + dt * 90.0
 	while float(L["spits"]) >= 1.0:
 		L["spits"] = float(L["spits"]) - 1.0
@@ -5470,40 +5510,43 @@ static func _chars(b, spot: Vector3, dt: float) -> void:
 			G["drops"].append({"p": spot + Vector3(cos(a) * 20.0, 6.0, sin(a) * 16.0), "v": Vector3(cos(a) * randf_range(60, 330), randf_range(120.0, 520.0), sin(a) * randf_range(50, 260)), "r": 1.0 + 2.2 * pow(randf(), 2.0), "t": 0.0, "c": 2})
 	if randf() < 0.45:
 		_gore(Vector3(b.spot.x, B.ground(b.spot) + 6.0, b.spot.y), 0.022, "stone" if _on_slab(b.spot) else "flesh")
-	if G["wisps"].size() < 60 and randf() < 0.7:
-		G["wisps"].append({"p": spot + Vector3(randf_range(-30, 30), 0.0, randf_range(-20, 20)), "t": 0.0, "l": randf_range(0.6, 1.2), "s": randf()})
 
 
-## (the track, under everybody: burnt black at its rims, what is fresh of it white, pink, wine: COOLS; ragged, never a line)
-const CHARRED := 9.0
-static func _charred(c: CanvasItem, mid: Vector2) -> void:
-	var row: Array = G.get("chars", [])
-	for pass_ in 3:
-		for q in row:
-			var age: float = (float(G["t"]) - float(q[1])) * lerpf(0.85, 1.3, q[2])
-			if age > CHARRED:
-				continue
-			var p: Vector2 = q[0]
-			var o := mid + Inside.on(p, B.ground(p)) * 2.0
-			var r: float = [27.0, 19.0, 10.0][pass_] * lerpf(0.72, 1.22, q[2]) * (1.0 - 0.6 * sm(CHARRED * 0.6, CHARRED, age))
-			var col := Color(0.105, 0.030, 0.075, 0.80 * (1.0 - sm(CHARRED * 0.55, CHARRED, age)))
-			if pass_ > 0:
-				var a_ := age + (0.55 if pass_ == 1 else 0.0)
-				if a_ > 3.4:
-					continue
-				for z in COOLS:
-					if a_ < float(z[0]):
-						col = Color(str(z[1]))
-						break
-			var P := PackedVector2Array()
-			for i in 9:
-				var a := i / 9.0 * TAU + float(q[3]) * 6.0
-				var rr := r * (0.66 + 0.62 * h(float(q[3]) * 50.0 + i, 3.0 + pass_))
-				P.append((o + Vector2(cos(a) * rr * 1.25, sin(a) * rr * 0.62)).round())
-			if Geometry2D.triangulate_polygon(P).size() > 0:
-				c.draw_colored_polygon(P, col)
-			if pass_ == 0 and age > 0.7 and age < 3.6 and randf() < 0.010 and G["wisps"].size() < 60:
-				G["wisps"].append({"p": Vector3(p.x, B.ground(p) + 2.0, p.y) * (UNIT / B.TILE), "t": 0.0, "l": randf_range(0.7, 1.4), "s": randf()})
+## (what of it still smokes)
+static func _smokes(dt: float) -> void:
+	for q in G.get("chars", []):
+		var age: float = float(G["t"]) - float(q[1])
+		if age > 1.1 and age < 6.0 and randf() < dt * 0.42 * (1.0 - age / 6.5):
+			var p: Vector2 = q[0] + Vector2(randf_range(-14, 14), randf_range(-12, 12))
+			_smoke(Vector3(p.x, B.ground(p) + 1.0, p.y) * (UNIT / B.TILE))
+
+
+static func _smoke(p: Vector3) -> void:
+	if G["wisps"].size() < 30:
+		G["wisps"].append({"p": p, "t": 0.0, "l": randf_range(1.4, 2.3), "s": randf(), "in": true})
+
+
+## Smoke in here: one strand that climbs, wavers, widens and wears through; no wind goes in him.
+static func _strand(c: CanvasItem, q: Dictionary) -> void:
+	var x_: float = clampf(q["t"] / q["l"], 0.0, 1.0)
+	var o_ := on(q["p"])
+	var s: float = float(q["s"]) * 40.0
+	var top := (92.0 + 70.0 * h(s, 1.0)) * sin(x_ * PI * 0.5)
+	var foot := top * sm(0.42, 1.0, x_) * 0.75
+	for pass_ in 2:
+		var one := PackedVector2Array()
+		var two := PackedVector2Array()
+		for i in 15:
+			var u := i / 14.0
+			var y_ := lerpf(foot, top, u)
+			var m := Vector2(sin(y_ * 0.052 + s - float(q["t"]) * 1.9) * (1.0 + y_ * 0.11) + sin(y_ * 0.13 + s * 2.0) * (1.0 + y_ * 0.03), -y_)
+			var w_ := (0.8 + 6.2 * pow(sin(PI * pow(u, 0.62)), 1.3)) * (0.7 + 0.6 * h(s + i, 4.0)) * (1.0 - 0.6 * x_ * x_) * (1.0 if pass_ == 0 else 0.42)
+			one.append((o_ + m + Vector2(-w_, 0)).round())
+			two.append((o_ + m + Vector2(w_ + 1.0, 0)).round())
+		two.reverse()
+		one.append_array(two)
+		if Geometry2D.triangulate_polygon(one).size() > 0:
+			c.draw_colored_polygon(one, Color("#4a2f58", 0.50 * (1.0 - x_)) if pass_ == 0 else Color("#9a7aa3", 0.38 * (1.0 - x_)))
 
 
 ## Spent: down out of his gullet, along his floor, one loose bend, to the eye.
@@ -5744,6 +5787,9 @@ static func _tells(m: ShaderMaterial, b) -> void:
 	m.set_shader_parameter("lamp", Vector4(e_.x, e_.z + lerpf(8.0, 34.0, minf(1.0, over)), lerpf(74.0, 128.0, over), float(Inside.L["lamp"]) * lerpf(1.0, 0.62, minf(1.0, over)) * clampf(float(Inside.L["lids"]) * 1.4, 0.0, 1.0) if not won and b.eye != "away" else 0.0))
 	m.set_shader_parameter("hot", G.get("rose", 0.0))
 	m.set_shader_parameter("sear", Inside.L.get("burns", Vector4.ZERO) if b.eye in ["burn", "falls"] and not won else Vector4.ZERO)
+	m.set_shader_parameter("burn_t", G["t"] if G.has("scars_") and not won else -1.0)
+	if G.has("scars_"):
+		m.set_shader_parameter("burnt", G["scars_"])
 	m.set_shader_parameter("lamp_eye", Vector3(e_.x, maxf(e_.y, 30.0), e_.z + 20.0))
 	var D_: Dictionary = G.get("dent", {})
 	m.set_shader_parameter("dent", Vector4(D_["at"].x, D_["at"].y, D_["t"], (1.0 if b.eye == "stuck" else maxf(0.0, 1.0 - 3.0 * float(b.eye_t))) if b.eye in ["stuck", "up"] else 0.0) if not D_.is_empty() else Vector4(0, 0, 9, 0))
@@ -5767,12 +5813,13 @@ static func _belly_low(c: CanvasItem) -> void:
 	var mid: Vector2 = Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"])
 	var dry_: bool = f.mode != "won" or float(G["end"]) < BURSTS
 	# (the pieces of his platform lie in his flesh, in the very picture of the room: tools/eye3d/belly.py `slab`)
-	if dry_:
-		_charred(c, mid)
 	for i in G["fed"]["kinds"].size() if dry_ else 0:
 		_blot(c, mid + Inside.on(STANDS_[i], maxf(B.ground(STANDS_[i]), f.belly.level)) * 2.0, Vector2(92, 34), 0.55)
 	for q in f.belly.men if f.belly != null and dry_ else []:
 		_blot(c, mid + Inside.on(q.p, maxf(B.ground(q.p), f.belly.level)) * 2.0, Vector2(27, 11), 0.62)
+	if f.belly != null and f.mode == "belly":
+		var h_: Vector2 = B.to_px(G["hero"])
+		_blot(c, mid + Inside.on(h_, maxf(B.ground(h_), f.belly.level)) * 2.0, Vector2(19, 8), 0.66)
 	if f.belly != null and f.mode == "belly" and f.belly.eye == "look" and Inside.L.has("e"):
 		# (its shade goes round the hall under it)
 		var e_: Vector3 = Inside.L["e"]

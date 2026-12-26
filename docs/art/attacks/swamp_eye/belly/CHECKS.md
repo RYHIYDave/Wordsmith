@@ -38,6 +38,13 @@ his flesh swells up round the pieces of the platform (`RAMP`), so that they lie 
 - The weapon is the middle of his eye, picture by picture from the game's own tells (`tools/eye6/belly_force.py` on the film's `tells.jsonl`). H as for the same eye on the stone: 302.9 dots.
 - The burst: how far what flies up is spread, across, at its widest in the first twelve pictures after the hit. The hold 0.1 s, the kick 17: `eye_feast_boss.gd`.
 
+## Since the first film (25 December 2026)
+
+The owner: "I want the laser to also be an option in the belly, and I don’t understand the wave that goes through the whole belly"; of the wave, shown alone: "Take it out (Recommended)". The clench
+is gone from the rules, the picture and the sounds. The eye does three things each time it comes down, two blows and one laser, in an order that changes; the laser has its own card:
+`../belly_laser/`. The blow itself is as it was: the two of the second film, into flesh and onto stone, run again, PASS, 20 of 20 each, the body alone PASS, at the line 0. The blow into the wagon
+was not filmed again; its card is the first film's.
+
 ## Not run
 
-The clench (his stomach drawing together) has no card: it is number 6's, and its blow is a fold of the floor. `check_eye_edges.gd` does not go into his belly.
+`check_eye_edges.gd` does not go into his belly.

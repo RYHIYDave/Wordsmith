@@ -52,8 +52,8 @@ const RAMP := 34.0
 const CLAPPER := {"swing": 1.9, "aim": 0.46, "wide": Vector2(232.0, 128.0), "high": 74.0, "flesh": 2.0, "wood": 3.0}
 ## HIS PINK LASER, IN HERE TOO (the owner, 25 December 2026: "I want the laser to also be an option in the belly"): as on his stone (eye_feast.gd LASER, whose numbers these are): one of the three
 ## things his eye does each time it comes down; never twice running. It hangs high at the back; `load`: his light goes pink and into it, a thin line shows where it begins (still for the last `set`);
-## `burn`: after the hero, slower than one runs; `fall`: it is spent and drops, and lies there for `lies`: one strikes it.
-const LASER := {"load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "tick": 0.36, "fall": 0.44, "lies": 1.5, "mult": 0.5}
+## `burn`: after the hero, slower than one runs; his own drowned burn in it as far as its fire reaches (`men`); `fall`: it is spent and drops, and lies there for `lies`: one strikes it.
+const LASER := {"load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "men": 1.7, "tick": 0.36, "fall": 0.44, "lies": 1.5, "mult": 0.5}
 var visits := 0
 var plan: Array = []
 var spent := false
@@ -326,9 +326,9 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 				_sears = LASER["tick"]
 				ev.append({"t": "hurt", "by": "laser", "mult": LASER["mult"], "du": 0.0, "dv": 0.0, "secs": 0.0})
 			for m in men:
-				if m.state != "fall" and m.p.distance_to(spot) < float(LASER["r"]) * TILE:
+				if m.state != "fall" and m.p.distance_to(spot) < float(LASER["men"]) * TILE:
 					fell(m.id)
-					ev.append({"t": "crushed", "id": m.id})
+					ev.append({"t": "crushed", "id": m.id, "by": "laser"})
 			if eye_t >= float(LASER["burn"]):
 				_go("falls", ev, "laserEnds")
 				spot = _bare(Vector2(spot.x * 0.62, spot.y * 0.5 + 6.0))

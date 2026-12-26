@@ -54,7 +54,8 @@ void fragment() {
 		float x = (p.x - to.x) / (W * 2.0), y = to.y + 5.0 - p.y;
 		if (abs(x) < 1.0 && y > 0.0) {
 			float tall = W * (3.4 * n2(vec2(p.x / 13.0 + 3.0, t * 13.0)) * (0.35 + 0.65 * abs(x)) + 0.4) * sqrt(1.0 - abs(x)), z = y / max(1.0, tall);
-			if (z < 1.0) k = max(k, z < 0.30 ? 6.0 : z < 0.52 ? 5.0 : z < 0.74 ? 4.0 : z < 0.90 ? 3.0 : 1.0);
+			// (within the pool it comes up out of what burns there, ragged: no edge straight across)
+			if (z < 1.0) k = max(k, min(z < 0.30 ? 6.0 : z < 0.52 ? 5.0 : z < 0.74 ? 4.0 : z < 0.90 ? 3.0 : 1.0, m < 1.0 ? k + floor(max(0.0, y - W * 0.55 * n2(vec2(p.x / 7.0, t * 17.0))) / (W * 0.16)) : 7.0));
 		}
 	}
 	if (load > 0.0) {

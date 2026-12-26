@@ -87,3 +87,4 @@ In this chat:
   not tell what it is: explained to him, and asked whether it goes. Nothing said against the rest.
 - By 18:55, to the wave alone (11b_the_wave_alone.mp4), told what it is and asked "What should I do with it?": his pick "Take it out (Recommended)"
   Read as: his stomach no longer clenches: no wave, no harm from it. The belly keeps the eye's blow, the laser he asked for, the drowned soldiers and the rising bile. Then sequence 10 is shown again, alone.
+- DONE ON BOTH, by 19:16 (11_in_his_belly_2.mp4): the wave is gone; the laser is in, as on the stone, beside the blow. Shown to him alone with its own question. NO YES YET TO SEQUENCE 10.

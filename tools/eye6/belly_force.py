@@ -5,7 +5,7 @@
 import sys,json,numpy as np
 C30=.8660254; DOT=1.202; on=lambda p:np.array([p[0],p[2]*.5-p[1]*C30])*DOT; WAITS=.03; STRIKE=.16
 L=[json.loads(l) for l in open(sys.argv[1])]; L=[l for l in L if l.get('belly')]
-hits=[i for i in range(1,len(L)) if L[i]['belly']['eye']=='stuck' and L[i-1]['belly']['eye']!='stuck']; c=hits[int(sys.argv[2])]
+hits=[i for i in range(1,len(L)) if L[i]['belly']['eye']=='stuck' and L[i-1]['belly']['eye']=='strike']; c=hits[int(sys.argv[2])]
 a=c
 while L[a-1]['belly']['eye'] in ('aim','strike'): a-=1
 z=c
