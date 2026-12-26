@@ -88,3 +88,6 @@ In this chat:
 - By 18:55, to the wave alone (11b_the_wave_alone.mp4), told what it is and asked "What should I do with it?": his pick "Take it out (Recommended)"
   Read as: his stomach no longer clenches: no wave, no harm from it. The belly keeps the eye's blow, the laser he asked for, the drowned soldiers and the rising bile. Then sequence 10 is shown again, alone.
 - DONE ON BOTH, by 19:16 (11_in_his_belly_2.mp4): the wave is gone; the laser is in, as on the stone, beside the blow. Shown to him alone with its own question. NO YES YET TO SEQUENCE 10.
+- By 19:17, to the second film of sequence 10 (11_in_his_belly_2.mp4 at 4b8dfc4e), shown alone, asked "Is this how the fight inside his belly should look?": his pick "Yes, that's it (Recommended)"
+  Read as: HIS YES TO SEQUENCE 10, the fight in his belly as filmed: no wave; two blows of the eye and one pink laser each time it comes down; spent, it drops and is struck. Next: sequence 11, his end,
+  shown alone.
