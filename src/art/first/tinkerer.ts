@@ -47,7 +47,7 @@ const metal = (lit0: number, lit1: number, base = 0.6) => (d: Look): number => {
 };
 const hair: Stuff = { tones: HAIR, shade: (d) => { const lit = 1.7 + 2.5 * d.nl, dark = 1.0 + 0.7 * clamp(d.ny) + 0.4 * clamp(-d.nx); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ; }, rim: 0.8, under: 0.9, whole: 4 };
 const lock: Stuff = { ...hair, most: 2 };
-const denim: Stuff = { tones: DENIM, shade: cloth(1.6, 2.5, 1.4), rim: 0.6, under: 1.3, whole: 5 };
+const denim: Stuff = { least: 1, tones: DENIM, shade: cloth(1.6, 2.5, 1.4), rim: 0.6, under: 1.3, whole: 5 };
 const patch: Stuff = { tones: DENIM, shade: (d) => cloth(1.6, 2.5, 1.4)(d) + 0.9, rim: 0.3, under: 0.5, whole: 4 };
 const shirt: Stuff = { tones: SHIRT, shade: cloth(1.7, 2.5, 1.2), rim: 0.5, under: 0.9, whole: 4 };
 const skin: Stuff = { tones: SKIN, shade: cloth(1.6, 2.1, 1.2), rim: 0.3, under: 0.6, whole: 3 };
@@ -138,14 +138,14 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
   // --- HER LEGS: overalls cut wide enough to work in, a pale patch on each knee, stuffed into boots
   for (const S of ['L', 'R'] as const) {
     const L = S === 'L', hip = L ? s.hipL : s.hipR, knee = L ? s.kneeL : s.kneeR, ank = L ? s.ankleL : s.ankleR, heel = L ? s.heelL : s.heelR, toe = L ? s.toeL : s.toeR, sg = L ? 1 : -1;
-    const kn = norm(sub(knee, lerp3(hip, ank, 0.5)), hf), dk = Math.min(0, far(lerp3(hip, ank, 0.6)) - 0.9 * step(0.2, 3, dot(sub(lerp3(L ? s.kneeR : s.kneeL, L ? s.ankleR : s.ankleL, 0.3), lerp3(knee, ank, 0.3)), eye))), th = norm(sub(knee, hip)), sh = norm(sub(ank, knee));
+    const kn = norm(sub(knee, lerp3(hip, ank, 0.5)), hf), dk = Math.max(-0.7, far(lerp3(hip, ank, 0.6)) - 0.9 * step(0.2, 3, dot(sub(lerp3(L ? s.kneeR : s.kneeL, L ? s.ankleR : s.ankleL, 0.3), lerp3(knee, ank, 0.3)), eye))), th = norm(sub(knee, hip)), sh = norm(sub(ank, knee));
     const T = (t: number): V3 => lerp3(hip, knee, t), K = (t: number): V3 => lerp3(knee, ank, t);
     f.begin(`leg${S}`, denim, dk);
     f.loft(rows([at3(hip, hu, 2.4, hl, sg * 0.3), T(0.12), T(0.42), T(0.78), at3(knee, kn, 0.3), K(0.18), K(0.42), K(0.6), K(0.7)], kn,
       [[4.4, 5, 4.4], [5, 5.4, 5], [4.9, 4.9, 4.9], [4.3, 4.1, 4.3], [4.3, 3.9, 4.2], [3.9, 4.5, 4.2], [3.9, 4.7, 4.3], [4.1, 4.4, 4.2], [3, 3, 3]]), { cap: [true, true] });
     // (the patch: a square of paler stuff over the knee)
     const q = (t: number, d: number, up: number): V3 => { const c = t < 0 ? at3(knee, th, t) : at3(knee, sh, t), ax = norm(add(th, sh)), y = cross(ax, sq(kn, ax)); return at3(at3(c, sq(kn, ax), Math.cos(d * D) * (4.75 + up)), y, Math.sin(d * D) * 4.7); };
-    f.begin(`knee${S}`, patch, dk);
+    f.begin(`knee${S}`, patch, dk * 0.35);
     f.loft([-3.4, 0, 3].map((t) => [-46, -16, 16, 46].map((d) => q(t, d, t === 0 ? 0.35 : 0))), { open: true });
     // THE BOOT: a turned-down cuff, a shaft, a hard round toe over a thick sole
     const fw = norm(sub(toe, heel)), fu = norm(sub([0, 0, 1], mul(fw, fw[2])), [0, 0, 1]), fs = cross(fu, fw), long = len(sub(toe, heel));
@@ -365,12 +365,12 @@ export function pipeMouth(s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } { const
 /** A PUFF OF STEAM: where, how old (0 just out, 1 gone), which. */
 export interface Puff { p: V3; age: number; id: number }
 const STEAM = tones('#6c6a94', '#a6a6c8', '#dcdcec', '#ffffff');
-/** Laid on the finished picture, behind what stands before it: a torn heap that swells, opens and goes. */
+/** Laid on the finished picture, only where she is not (over her hair, from behind, it was a white beard): a torn heap that swells, opens and goes. */
 function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {
-  const { w: W, h: H } = cam;
+  const { w: W, h: H } = cam, own = new Set<number>();
   for (const u of puffs) {
     if (u.age <= 0 || u.age >= 1) continue;
-    const [x0, y0] = cam.at(u.p), z = cam.near(u.p), r = 2.6 + 6 * Math.sqrt(u.age), h = (n: number): number => { const q = Math.sin(u.id * 91.7 + n * 47.3) * 9341.7; return q - Math.floor(q); };
+    const [x0, y0] = cam.at(u.p), r = 2.6 + 6 * Math.sqrt(u.age), h = (n: number): number => { const q = Math.sin(u.id * 91.7 + n * 47.3) * 9341.7; return q - Math.floor(q); };
     // (five lobes, no two of a size; as it ages each is eaten away from its lower right)
     const lobes = Array.from({ length: 5 }, (_, i) => { if (i === 0) return [x0, y0, r * 0.74] as const; const a0 = i * 1.45 + h(i) * 1.2, q = r * (0.3 + 0.24 * h(i + 9)); return [x0 + Math.cos(a0) * r * 0.66, y0 + Math.sin(a0) * r * 0.46, q] as const; }), bite = Math.max(0, u.age - 0.5) * 1.5;
     for (let y = Math.max(0, Math.floor(y0 - r * 1.6)); y <= Math.min(H - 1, y0 + r * 1.6); y++) for (let x = Math.max(0, Math.floor(x0 - r * 1.7)); x <= Math.min(W - 1, x0 + r * 1.7); x++) {
@@ -378,7 +378,8 @@ function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {
       for (const [a, b, q] of lobes) { const dx = (x + 0.5 - a) / q, dy = (y + 0.5 - b) / (q * 0.86), l = dx * dx + dy * dy; if (l > 1 || (dx + 0.35) ** 2 + (dy + 0.4) ** 2 > (1.62 - bite) ** 2) continue; best = Math.max(best, 0.5 - 0.42 * dx - 0.55 * dy - 0.25 * l); }
       if (best < 0) continue;
       const k = y * W + x;
-      if (d.part[k] >= 0 && d.z[k] > z) continue;
+      if (d.px.d[k * 4 + 3] && !own.has(k)) continue;
+      own.add(k);
       const c = STEAM[Math.max(0, Math.min(3, Math.round(best * 2.6 + 0.7 - u.age * 1.1)))];
       d.px.d[k * 4] = c[0]; d.px.d[k * 4 + 1] = c[1]; d.px.d[k * 4 + 2] = c[2]; d.px.d[k * 4 + 3] = 255;
     }

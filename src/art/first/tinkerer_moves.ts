@@ -31,9 +31,11 @@ function foot(k0: number): readonly [number, number, number] {
 function swing(k0: number): readonly [number, number, number] {
   const k = ((k0 % 1) + 1) % 1, DOWN = 0.36, F = 14, A = -17;
   if (k < DOWN) { const t = k / DOWN; return [mix(F, A, t), 0.2 + (t > 0.7 ? 5 * ((t - 0.7) / 0.3) ** 2 : 0), t < 0.2 ? mix(-14, 0, t / 0.2) : t > 0.5 ? mix(0, 46, ((t - 0.5) / 0.5) ** 1.5) : 0]; }
-  const t = (k - DOWN) / (1 - DOWN), x = mix(A, F, smooth(Math.min(1, t * 1.06))) , up = 5.2 * (1 - t) ** 3 + 13.5 * Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 1.1 * (1 - 0.35 * t);
+  const t = (k - DOWN) / (1 - DOWN), x = mix(A, F, smooth(Math.min(1, t * 1.24))), up = 5.2 * (1 - t) ** 3 + 9.6 * Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 1.1 * (1 - 0.35 * t);
   return [x, Math.max(0.2, up), t < 0.45 ? mix(46, 62, t / 0.45) : mix(62, -14, smooth((t - 0.45) / 0.55))];
 }
+/** (off the floor it passes a little outside, so that the folded shin is seen beside the other leg) */
+const outside = (k0: number): number => { const k = ((k0 % 1) + 1) % 1; return k < 0.36 ? 0 : 3.4 * Math.sin(Math.PI * ((k - 0.36) / 0.64)) ** 1.5; };
 export function runAt(k: number): Bones {
   const L = foot(k), R = foot(k + 0.5), s = sin(k + 0.02), beat = cos(2 * (k - 0.14));
   // (how far each leg reaches ahead: the hips go with it, the shoulders against it)
@@ -43,22 +45,22 @@ export function runAt(k: number): Bones {
     px: 1.5, py: 0.9 * s, pz: -4.6 - 1.7 * beat, yaw: -11 * lead, pitch: 17, roll: 3 * s, twist: 20 * lead - 6, bend: 13 + 2 * beat, side: -2 * s, hunch: 4,
     faceTurn: 2, faceUp: 6, faceTilt: -3 - 2 * s,
     // the wrench out at her right, its jaws ahead of her, dipping with each step
-    rhIn: 0, rhx: 7 - 3.5 * lead, rhy: -15.8, rhz: -10.4 + 0.9 * beat, re: -14, wAz: -84 + 5 * lead, wEl: 58 + 4 * cos(2 * (k - 0.26)), wRoll: -6,
+    rhIn: 0, rhx: 7 - 3.5 * lead, rhy: -16.6, rhz: -10 + 0.9 * beat, re: -14, wAz: -84 + 5 * lead, wEl: 58 + 4 * cos(2 * (k - 0.26)), wRoll: -6,
     // the left arm pumps
     lhIn: 0, lhx: -2.5 - 12.5 * lead, lhy: 5 - 2 * Math.abs(lead), lhz: -13 + 3.5 * lead * lead + 2.5 * -lead, le: -26,
-    lfx: L[0], lfy: 0.9, lfz: L[1], lfp: L[2], lft: 6, lk: 15, rfx: R[0], rfy: -0.9, rfz: R[1], rfp: R[2], rft: -6, rk: -12,
+    lfx: L[0], lfy: 0.9 + outside(k), lfz: L[1], lfp: L[2], lft: 6, lk: 9, rfx: R[0], rfy: -0.9 - outside(k + 0.5), rfz: R[1], rfp: R[2], rft: -6, rk: -8,
   };
 }
 
-/** IN TOWN her wrench is her walking stick: its ring on the floor at her right, her hand high on it; her weight on her left leg, a fist on that hip, her chin up. */
+/** IN TOWN her wrench is her walking stick, turned over: its jaws planted on the floor at her right, her fist on its grip, the ring up; her weight on her left leg, a fist on that hip, her chin up. */
 export const TOWN = 2.4;
-export const TOWN_SLIDE = 19;
+export const TOWN_SLIDE = 6;
 export function townAt(k: number): Bones {
   const b = sin(k), c = sin(k - 0.13);
   return {
     ...TF_REST,
     px: 0, py: 2.6 + 0.4 * cos(k), pz: -0.9 + 0.35 * b, yaw: 8, pitch: 0, roll: -5, twist: -14 + 0.8 * c, bend: 3 - 0.9 * b, side: 9, faceTurn: 6 + 1.5 * c, faceUp: 8 + 0.8 * b, faceTilt: 5,
-    rhIn: 2, rhx: 6.5, rhy: -18.6, rhz: 36.4, re: -16, wAz: 60, wEl: 84, wRoll: 60, lhIn: 0, lhx: 0.5, lhy: 1.4, lhz: -14.2 + 0.3 * b, le: -74,
+    rhIn: 2, rhx: 6, rhy: -20, rhz: 40.4, re: -16, wAz: -90, wEl: -83, wRoll: 78, lhIn: 0, lhx: 0.5, lhy: 1.4, lhz: -14.2 + 0.3 * b, le: -74,
     lfx: -1.5, lfy: 1.5, lft: 20, lk: 14, rfx: 3.5, rfy: -5.5, rft: -26, rk: -20,
   };
 }
@@ -68,7 +70,7 @@ export const TOWN_RUN_SLIDE = 0;
 export function townRunAt(k: number): Bones {
   const r = runAt(k), lead = cos(k - 0.02), beat = cos(2 * (k - 0.14));
   return { ...r, pz: r.pz + 1.4, pitch: 9, bend: 7 + 1.5 * beat, hunch: 0, faceUp: 8,
-    rhIn: 0, rhx: 5 + 3 * lead, rhy: -15, rhz: -11 + 0.8 * beat, re: -14, wAz: -80, wEl: 64 + 3 * lead, wRoll: -6,
+    rhIn: 0, rhx: 5 + 3 * lead, rhy: -15.8, rhz: -10.6 + 0.8 * beat, re: -14, wAz: -80, wEl: 64 + 3 * lead, wRoll: -6,
     lhx: 1.5 - 11.5 * lead, lhy: 4 - 1.5 * Math.abs(lead), lhz: -13.5 + 3 * lead * lead - 2 * lead, le: -22 };
 }
 
@@ -83,7 +85,8 @@ export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: 
     m.step(sk[i], dt, wind(i / (n * steps)));
     if (r === rounds && i % steps === 0) {
       const k = i / (n * steps), steam: Puff[] = [];
-      puffs.at.forEach((a, id) => { const old = (((k - a) % 1) + 1) % 1 * secs; if (old >= puffs.life) return; const g = pipeMouth(sk[Math.floor((((a % 1) + 1) % 1) * n * steps) % sk.length]), age = old / puffs.life, out0 = 9 * (1 - (1 - age) ** 2); steam.push({ p: [g.p[0] + g.d[0] * out0 + puffs.off[0] * old, g.p[1] + g.d[1] * out0 + puffs.off[1] * old, g.p[2] + g.d[2] * out0 + puffs.off[2] * old], age, id }); });
+      // (one breath is a string of them, close behind one another, the first the largest: it hangs together from the pipe's mouth and tears as it goes)
+      puffs.at.flatMap((a) => [0, 1, 2, 3, 4].map((q) => a + (q * puffs.life * 0.17) / secs)).forEach((a, id) => { const old = (((k - a) % 1) + 1) % 1 * secs; if (old >= puffs.life) return; const g = pipeMouth(sk[Math.floor((((a % 1) + 1) % 1) * n * steps) % sk.length]), age = old / puffs.life, out0 = 9 * (1 - (1 - age) ** 2); steam.push({ p: [g.p[0] + g.d[0] * out0 + puffs.off[0] * old, g.p[1] + g.d[1] * out0 + puffs.off[1] * old, g.p[2] + g.d[2] * out0 + puffs.off[2] * old], age, id }); });
       out.push({ s: sk[i], mane: m.locks(), wheel: (turns * i) / (n * steps), steam });
     }
   }
@@ -95,4 +98,4 @@ export const standLoop = (n: number): Beat[] => loopOf(standAt, STAND, n, standW
 const inTown = (b: Beat[], left: number, slide: number): Beat[] => b.map((q) => ({ ...q, slide, left }));
 export const townLoop = (n: number): Beat[] => inTown(loopOf(townAt, TOWN, n, (k) => [-9 - 6 * sin(k), 4 * cos(k), 3], 1, { at: [0.2], life: 1, off: [-4, -2, 12] }), 0, TOWN_SLIDE);
 export const townRunLoop = (n: number): Beat[] => inTown(loopOf(townRunAt, TOWN_RUN, n, (k) => [-120, 8 * sin(k), 8 + 10 * cos(2 * k)], 1, { at: [0.06], life: 0.3, off: [-100, 0, 14] }), 0.2, TOWN_RUN_SLIDE);
-export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 1, { at: [0.06, 0.56], life: 0.26, off: [-120, 0, 14] }).map((b) => ({ ...b, left: 0.3 }));
+export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 1, { at: [0.06, 0.56], life: 0.2, off: [-120, 0, 14] }).map((b) => ({ ...b, left: 0.3 }));
