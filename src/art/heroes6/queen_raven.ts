@@ -2,7 +2,8 @@
 // no two alike; a slim, very tall scythe held low at her hip, its blade a raven's wing in steel that rises behind her like a moon.
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
-import type { Light, Stamp, V3 } from './queen_solid';
+import type { Dot, Light, Stamp, V3 } from './queen_solid';
+import { viewOf } from '../skin';
 import { SWEEP_TONES, coldLight, fingers, fist, openHand, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
@@ -13,10 +14,12 @@ export interface RavenPose {
   shoulderL: V3; shoulderR: V3; handL: V3; handR: V3; elbowL: V3; elbowR: V3;
   grip: V3; haft: V3; ahead: number; behind: number;
   blade: readonly V3[]; plane: V3; inner: V3;
-  hem: { c: V3; ahead: number; behind: number; side: number };
+  hem: { c: V3; ahead: number; behind: number; side: number; /** Wide from the hip on (1), or close to the knee (0). */ full?: number };
   /** Her train: which way its feathers lie (degrees round from straight behind her, to her left more), how long, how high they start. */
   train: readonly (readonly [number, number, number])[];
   /** Her great swing: both hands on it; train and folded wings thrown out by the turn (each feather its own line); the sweep the blade leaves: about which place, how far round. */
+  /** How high her collar stands (1). */
+  ruff?: number;
   grip2?: V3; thrown?: { train: readonly (readonly V3[])[]; wings: readonly (readonly V3[])[] }; sweep?: { c: V3; deg: number }; swirl?: number;
 }
 const inPlane = (P: number, z: number, off = 14.8): V3 => add(add(mul(PL, P), [off, off, 0]), [0, 0, z]);
@@ -30,6 +33,9 @@ export const STAND: RavenPose = {
   train: [[88, 40, 12], [70, 47, 15], [54, 52, 17], [38, 55, 19], [22, 54, 20], [6, 38, 13], [-10, 35, 12], [-26, 31, 11]],
 };
 
+/** From the side the lifted arm lies lower, clear of her face; from behind she looks back over her left shoulder, her collar down there. */
+const ASIDE: Partial<RavenPose> = { handR: [20, -23, 64.6], elbowR: [11.4, -17.6, 53.4] };
+const BEHIND: Partial<RavenPose> = { left: 150, up: 10, head: [4.6, -2.6, 76], ruff: 0.42 };
 /** THE RING THE BLADE RUNS IN: tipped toward the eye, low before her, high behind: a place on it by its angle and how far out. */
 const RING_C: V3 = [-1, 0, 47], RING_N: V3 = norm([0.36, 0.36, 0.86]);
 const onRing = (deg: number, r: number): V3 => { const x = Math.cos(deg * D) * r, y = Math.sin(deg * D) * r; return [RING_C[0] + x, RING_C[1] + y, RING_C[2] - (RING_N[0] * x + RING_N[1] * y) / RING_N[2]]; };
@@ -41,10 +47,10 @@ const thrownBy = (o: V3, n: number, a0: number, a1: number, r0: number, r1: numb
 export const SWING: RavenPose = {
   hip: [1, -1, 40], waist: [-2.6, 0.8, 48.2], chest: [-7, 4, 55.2], neck: [-10.6, 6.8, 61], head: [-10.4, 6.4, 72.4], up: 2, left: -4,
   shoulderL: [-14.6, 12.6, 56.6], shoulderR: [-3.6, -2, 61],
-  handR: [14, -12.4, 47.4], elbowR: [6.4, -11.4, 56.4], elbowL: [-9, 17.4, 45.6], handL: [0.6, 4.4, 45],
+  handR: [14, -12.4, 47.4], elbowR: [6.4, -11.4, 56.4], elbowL: [-11.4, 18, 38.6], handL: [0.6, 4.4, 45],
   grip: [2.6, 1.2, 43.4], grip2: [16.4, -13.2, 45.6], haft: norm([54, -56, 9]), ahead: 30, behind: 49,
   blade: [onRing(-44, 51), onRing(-33, 57), onRing(-18, 60.5), onRing(-2, 60), onRing(13, 55), onRing(26, 47)], plane: RING_N, inner: RING_C,
-  hem: { c: [9, -4, 1.6], ahead: 15, behind: 14, side: 14 }, swirl: -80, train: [],
+  hem: { c: [-2.4, 3.4, 1.6], ahead: 13, behind: 25, side: 15, full: 1 }, swirl: -70, train: [],
   thrown: { train: thrownBy([-5, 3, 32], 11, 168, 84, 62, 58, 32, 5, 4), wings: thrownBy([-13, 8.6, 57], 8, 172, 98, 54, 50, 72, 38, 7) },
   sweep: { c: RING_C, deg: -92 },
 };
@@ -58,8 +64,12 @@ const SKIN = ramp('#2a2048', '#4c4070', '#7d74a4', '#b0aaca', '#d8d4e4', '#f2f0f
 const SHAFT = ramp('#0b0d1a', '#161a2e', '#262c46', '#3c4664', '#5e6c8c', '#92a2bc', '#d4e0ec');
 
 type Mats = Record<string, number>;
+/** The way of the light across the picture (up and to its left), told in her own lengths: which edge of a feather gleams. Set for each side she is seen from. */
+let gleam: V3 = [1, 0, 1];
+/** What a feather's place does to its tone: a thin gleam along the edge toward the light, the far half darker, darkest along its edge; the ends a little paler. Tags 1 and 2 the near half (its edge at 1, at 0), 3 and 4 the far one. */
+const vaned = (tip: number) => (d: Dot): number => { if (!d.tag || d.tag > 4) return 0; const e = d.tag % 2 ? d.w : 1 - d.w; const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))), up = d.u > 0.78 ? tip : 0; return d.tag < 3 ? (e > 0.6 && d.u > 0.12 ? Math.max(0, Math.min(5, t + 2 + up) - t) : Math.min(up, Math.max(0, 5 - t))) : (e > 0.62 ? -2 : -1) + up; };
 /** ONE FEATHER: a leaf with a rib down its middle, its two halves folded a little to it, its end a point; `up` is the side one sees, `bend` how far it droops against `up`, `side` how far it curves aside. */
-export function feather(c: Clay, name: string, m: number, root: V3, dir: V3, up: V3, long: number, wide: number, o: { bend?: number; side?: number; fold?: number; blunt?: number; tag?: number; line?: readonly V3[] } = {}): V3 {
+export function feather(c: Clay, name: string, m: number, root: V3, dir: V3, up: V3, long: number, wide: number, o: { bend?: number; side?: number; fold?: number; blunt?: number; tag?: number; /** Its two halves told apart: the second has the tag after. */ halves?: boolean; ghost?: boolean; line?: readonly V3[] } = {}): V3 {
   const z = norm(dir), x = norm(sub(up, mul(z, dot(up, z)))), y = cross(z, x), n = 12, bend = o.bend ?? 0, side = o.side ?? 0;
   const mid = o.line ? even(o.line, n) : Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return at3(root, z, long * t, x, -bend * long * t * t, y, side * long * t * t); });
   const W = (t: number): number => wide * read([0.5, 0.8, 0.94, 1, 1, 0.97, 0.84, 0.18], t), f = o.fold ?? 0.12;
@@ -67,19 +77,22 @@ export function feather(c: Clay, name: string, m: number, root: V3, dir: V3, up:
   // (each half a plane of its own; the vane lies back along the rib: its outer edge ends a little before the point)
   for (const s of [1, -1]) {
     const line = (k: number): V3[] => mid.map((_, i) => at(i, s * k));
-    c.folds(name, m, s > 0 ? [line(0), line(1)] : [line(1), line(0)], { steps: n, tag: o.tag ?? 0 });
+    c.folds(name, m, s > 0 ? [line(0), line(1)] : [line(1), line(0)], { steps: n, ghost: o.ghost, tag: o.tag !== undefined ? o.tag + (o.halves && dot(cross(norm(sub(mid[7], mid[5])), x), gleam) * s < 0 ? 1 : 0) : ((dot(cross(norm(sub(mid[7], mid[5])), x), gleam) * s > 0 ? 1 : 3) + (s > 0 ? 0 : 1)) });
   }
   return mid[n];
 }
 
 export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
+  if (view === 'side' || view === 'rear') q = { ...q, ...(view === 'side' ? ASIDE : BEHIND) };
+  const R = viewOf(view === 'rear' ? 'rear' : view === 'side' ? 'sideL' : 'frontL').rows;
+  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
   const c = new Clay(), M: Mats = {
-    vane: c.stuff({ cold: 0.72, ramp: FEATHER, gain: 1.04, lift: -0.09, rim: 1, whole: 7 }),
-    down: c.stuff({ cold: 0.72, ramp: DOWN, gain: 1.05, lift: -0.08, rim: 1, whole: 6 }),
-    collar: c.stuff({ cold: 0.6, ramp: DOWN, gain: 1.0, lift: -0.06, whole: 7, most: 3 }),
-    satin: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.07, rim: 1, whole: 9, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] - 3 ? -2 : -1) : 0) }),
-    bone: c.stuff({ cold: 0.5, ramp: BONE, gain: 1.15, lift: 0.0, rim: 1, whole: 3, bold: 1.6, paint: (d) => (d.u < 0.12 ? -2 : d.u < 0.24 ? -1 : Math.abs(d.u - 0.42) < 0.025 || Math.abs(d.u - 0.73) < 0.02 ? -1 : 0) }),
-    steel: c.stuff({ cold: 0.35, ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true, paint: (d) => { const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))); return d.tag === 30 ? [d.u > 0.4 && d.u < 0.62 ? Math.min(t, 6) : Math.min(t, 4)] : d.tag === 3 ? [Math.min(t, d.w > 0.5 ? 6 : 5)] : d.tag === 2 ? [Math.min(t, 4)] : d.tag >= 10 ? [Math.min(t, d.u > 0.72 ? 4 - (d.tag % 2) : 3 - (d.tag % 2) * (d.u < 0.5 ? 1 : 0))] : 0; } }),
+    vane: c.stuff({ cold: 0.72, ramp: FEATHER, gain: 1.04, lift: -0.09, whole: 5, paint: vaned(1) }),
+    down: c.stuff({ cold: 0.72, ramp: DOWN, gain: 1.05, lift: -0.08, whole: 5, paint: vaned(0) }),
+    collar: c.stuff({ cold: 0.6, ramp: DOWN, gain: 1.0, lift: -0.06, whole: 5, most: 4, paint: vaned(0) }),
+    satin: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.08, whole: 12, most: 5, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] - 3 ? -2 : -1) : 0) }),
+    bone: c.stuff({ cold: 0.5, ramp: BONE, gain: 1.15, lift: 0.0, whole: 4, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.16 ? -3 : d.u < 0.27 ? -2 : d.u < 0.38 ? -1 : 0) }),
+    steel: c.stuff({ cold: 0.35, ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true, paint: (d) => { const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))); return d.tag === 30 ? [d.u > 0.4 && d.u < 0.62 ? Math.min(t, 6) : Math.min(t, 4)] : d.tag === 3 ? [Math.min(t, d.w > 0.5 ? 6 : 5)] : d.tag === 2 ? [Math.min(t, 4)] : d.tag >= 10 ? [d.u > 0.86 ? 4 : d.tag % 2 ? 2 : 3] : 0; } }),
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.15, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#0d0d1c', '#141629', '#1e2238', '#2a3048'), whole: 1 }),
@@ -95,9 +108,497 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
   if (q.sweep) sweep(c, M, q);
   return { clay: c, stamps: faces(q, view), light: coldLight() };
 }
+/** THE PLUMES OF HER HEAD AND SHOULDERS, laid by hand for each side she is seen from: black feathers swept up off her brow, a beak of steel between her eyes; on her throat and her shoulders broad ones in rows, each with a cold gleam only along its point. */
+const PLUME = { h: '#07070f', k: '#0d1122', H: '#16233e', I: '#17324a', J: '#2a6a80', G: '#74bcc6', W: '#ffffff', S: '#cfe2ee', T: '#8fabc2', U: '#587490' };
+/** HER WING as she strikes, thrown open behind her by the turn: five long flight feathers from its wrist, six from its arm, shorter ones over their roots; and what it has shed. Behind all of her. */
+const OPENED: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
+  swing: { x: 97, y: 54, rows: [
+    '......................................................................Jh.............................................................................................................',
+    '.....................................................................Gkkh............................................................................................................',
+    '....................................................................GHkkh............................................................................................................',
+    '..................................GGGG..............................GHkkh............................................................................................................',
+    '...............................GGGGHHHJJ...........................GHkkk.............................................................................................................',
+    '.............................GGHHHkkkkkk..........................GGHkkh.............................................................................................................',
+    '...........................JJHHkkkkkkkkh..........................GHkkk..............................................................................................................',
+    '..........................JJHkkkkkkkkh...........................JHkkkh..............................................................................................................',
+    '........................JJHkkkkkkhhh............................JJkkkh...............................................................................................................',
+    '.......................JJHkkkkkh...............................JJkkkh................................................................................................................',
+    '.......................HHkkkkh................................HJkkkh.................................................................................................................',
+    '......................HHkkkhh................................HHkkkh..................................................................................................................',
+    '......................Hkkkh..................................Hkkkh...................................................................................................................',
+    '.....................Hkkhh..................................Jkhhh....................................................................................................................',
+    '....................JJ.h...................................J.........................................................................................................................',
+    '...................J.......................................J.........................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '.....................................................................................................................................................................................',
+    '...................................................................................................................................................................GGGGGJJ...........',
+    '...............................................................................................................................................................GGGGGHHHHHHJ..........',
+    '...........J.................................................................................................................................................JGGHHHHHHHHkkkk.........',
+    '..........JJ...............................................................................................................................................JJJHHHHHHkkkkkkkh.........',
+    '.........HJ..............................................................................................................................................JJHHHHHHkkkkkkkkkh..........',
+    '.......HHk.............................................................................................................................................JJHHHHHkkkkkkkkkkkh...........',
+    '......JHkkh..........................................................................................................................................JJJHHHHkkkkkkkkkkkh.............',
+    '.....JHkkh..........................................................................................................................................JJHHHHkkkkkkkkkkkh...............',
+    '....JHkkk..........................................................................................................................................JHHHHkkkkkkkkkkhh.................',
+    '...JHkkkh........................................................................................................................................JJHHHHkkkkkkkkkhh...GGGGGG..........',
+    '..GJkkkh........................................................................................................................................JJHHHkkkkkkkkkhJJJJJJGGGGGGGGGG......',
+    '..GHkkh........................................................................................................................................JJHHHkkkkkkkkhJJHHHHHHHHHHHHHHHHGJ....',
+    '.GHkkk........................................................................................................................................JHHHkkkkkkkkhHHHHHHHHHHHHHHHHHHHHHHJ...',
+    '.GHkkh.......................................................................................................................................JHHHkkkkkkkhhHHHHHHHHkkkkkkkkkkkkkkkHJ..',
+    'GHkkk.......................................................................................................................................JHHHkkkkkkkhHHHHHkkkkkkkkkkkkkkkkkkkkkk..',
+    'GHkkh......................................................................................................................................JHHHkkkkkkhHHHkkkkkkkkkkkkkkkkkkkkkkkkk...',
+    'Gkkk......................................................................................................................................JHHHkkkkJGGGGGGkkkkkkkkkkkkkkkkkkkkkkhh....',
+    'Gkkh.....................................................................................................................................HHHHkJJJJJHHHHHGGGkkkkkkkkkkkkkkkhhhh.......',
+    'Jkh.....................................................................................................................................HHHHJJJHHHHHHHHHHHGJkkkkkhhhhhh..............',
+    '........................................................................................................................................HHJJJHHHHkkkkkkkkkkJhhhJJJJJJJJ..............',
+    '....................................................................................................................................JJJhhJJHHHkkkkkkkkkkkkkkHHHHHHHHHHJJGGG..........',
+    '..................................................................................................................................hJJJJhhhhhkkkkkkkkkkkkkkkHHHHHHHHHHHHHHHGGGG.......',
+    '................................................................................................................................hJJJkHHJJhhhkkkkkkkkkkkhhhkkkkkkkkHHHHHHHHHHHGGG.....',
+    '..............................................................................................................................hJJJhkkkHHJJhhkkkkhhhHHJJGkkkkkkkkkkkkkkkHHHHHHHHGG....',
+    '...........................................................................................................................hhJJJHHJhkkkkHHJhkhhkHHHHHHHHGGkkkkkkkkkkkkkkkkkHHHHHHGG..',
+    '.........................................................................................................................hhhJJhkHHJJhkkkkHHGkkkkkkkkkHHHHHGGkkkkkkkkkkkkkkkkkkHHHHGJ.',
+    '.......................................................................................................................hhhJJhhhkkkHHJhkkkkHGGkkkkkkkkkkHHHHGGkkkkkkkkkkkkkkkkkkkHHHJ.',
+    '.....................................................................................................................hhhJJJHHhhkkkkHHJhkkkkHGkkkkkkkkkkkkHHHGGhhhhkkkkkkkkkkkkkkkkkHJ',
+    '....................................................................................................................hhJJJkHHHJJhkkkkHHGkkkkHHGhhhkkkkkkkkkkHHGHHHHJJhhhkkkkkkkkkkkkkH',
+    '..................................................................................................................hhhJJhhkkkHHJJhkkkkHHhkkkkHGHHHHhhkkkkkkkkHJHHHHHHJJ..hhhkkkkkkkkkh',
+    '.................................................................................................................hhJJHHJhkkkkHHHJhkkkkHHhkkkHGkkHHHHJhhkkkkkkkkkHHHHHHJJ....hhhhhhh..',
+    '...............................................................................................................hhhJJkHHJJhkkkkkHHGkkkkkHGhkkkJkkkkHHHJJhhkkkkhkkkkHHHHHJJG...........',
+    '.............................................................................................................hhhhJhkkkHHHJhkkkkkHGhkkkkHHGhhkkkkkkkHHHGGkkkkkkkkkkkkHHHHHGG..........',
+    '............................................................................................................hhHJJHhhkkkkHHJhkkkkHHGhkkkkHGHHhhkkkkkkHHHHGhkkkkkkkkkkkHHHHHGG.........',
+    '..........................................................................................................hhhhJHHJJhkkkkkHHGhkkkkHHGhkkkHkHHHJhkkkkkkkHHHGHhkkkkkkkkkkkHHHHHGG.......',
+    '.........................................................................................................hhhhhkkkHHJhkkkkkHHGhkkkkHGJhkkkkkHHHJhkkkkkkkHHHGHHhkkkkkkkkkkHHHHHGG......',
+    '.......................................................................................................hhHHHhhkkkkHHJJkkkkkHHGkkkkHHGJhkkkkkHHHJJhkkkkkkHHGGHHJhkkkkkkkkkkHHHHGG.....',
+    '......................................................................................................hhkHHHJJhkkkkHHJhkkkkkHGhkkkkGHHJhkkkkkkHHJJhkkkkkkHHGHHHHJhkkkkkkkkkHHHHG.....',
+    '.....................................................................................................hhhkkkHHJJhkkkkHHGhkkkkHHGhkkkJkHHJhkkkkkHHHJJhkkkkkkHGGHHHHJhhkkkkkkkkHHHHG....',
+    '.....................................................................................................hhhhkkkHHJJhkkkkHHGhkkkkHGJhkkkkHHHJhkkkkkHHHJGhkkkkkHHJkHHHHJ.hkkkkkkkkkHHGG...',
+    '......................................................................................................hhhkkkkkHHGhkkkkHHGkkkkHGJhkkkkkHHHJhkkkkkHHHGHhkkkkkHJkkHHHHJ..hkkkkkkkkHHJ...',
+    '......................................................................................................hhhhkkkkkHHGkkkkkHGhkkkkJHJhkkkkkHHJJhkkkkkHHHGHHhkkkkkkkkHHHHJ..hhkkkkkkkHJ...',
+    '......................................................................................................hhhhhkkkkkHGhkkkkHHGkhhkkHHJhkkkkkHHJHkkkkkkHHGGHHJhhkkkkkkHHHHJ...hkkkkkkkH...',
+    '......................................................................................................hhhhhhkkkkHHGhkkkkHGhkkkkHHJJhkkkkHHHJhkkkkkkHHGHHJJhkkkkkkkHHHHG....hkkkkkk...',
+    '.......................................................................................................hhhhhhkkkkHHGhkkkJHJkkkkkHHJhkkkkkHHJJhkkkkkHHHGHHJJhkkkkkkkHHHHG.....hhhhh...',
+    '.......................................................................................................hhhhhhhkkkkHGkhhhHHJhkkkkHHHJhkkkkkHHJHhkkkkkHHGHHHJ.hkkkkkkkHHHGG............',
+    '.......................................................................................................hhhhhhhkkkkHGhkkkkHHJhkkkkHHJJkkkkkHHHJHhkkkkHHHGHHHJ.hkkkkkkkHHHG............',
+    '.......................................................................................................hhhhhHhhkkkHJhkkkkHHJhkkkkkHHJhkkkkkHHJHhkkkkkHHGHHHJJ.hkkkkkkHHHHG...........',
+    '.......................................................................................................hhkkkHJkkhhHHJhkkkkHHJhkkkkHHJJhkkkkHHHJHhkkkkkHGkHHHJJ.hkkkkkkHHHGG..........',
+    '........................................................................................................kkkkHJhkkkHHJhkkkkHHJhkkkkkHHJhkkkkkHHJHHhkkkkHJkHHHHJ..kkkkkkkHHHG..........',
+    '........................................................................................................hkkkHHhkkkkHJJkkkkHHJJhkkkkHHJJhkkkkHHHJHJhkkkkJkkHHHJJ.hkkkkkkkHHGG.........',
+    '........................................................................................................hkkkHHJkkkkHHJhkkkkHHJhkkkkHHHJhkkkkkHHJHHJhkkkkkkkHHHJ..hkkkkkkHHHG.........',
+    '........................................................................................................hkkkkHJhkkkHHJhkkkkHHJJkkkkkHHJHhkkkkHHHJHJJ.kkkkkkHHHHJ..hkkkkkkHHG.........',
+    '........................................................................................................hkkkkHJhkkkkHJJkkkkkHHJhkkkkHHHJhkkkkkHHJHHJ.hkkkkkkHHHJJ..hkkkkkkHHJ........',
+    '.........................................................................................................kkkkHHhkkkkHHJhkkkkHHJhkkkkkHHJHhkkkkHHJHHJJ.hkkkkkkHHHJ...hkkkkkHHJ........',
+    '.........................................................................................................kkkkHHhkkkkHHJhkkkkHHJJhkkkkHHJJhkkkkkHJHHHJ.hkkkkkkHHHJJ...hkkkkkHJ........',
+    '.........................................................................................................hkkkHHJkkkkHHJHkkkkkHHJhkkkkHHHJHhkkkkHJJHHJJ.hkkkkkkHHHJ....hkkkkHJ........',
+    '.........................................................................................................hkkkHHJhkkkHHJJhkkkkHHJHkkkkkHHJHJkkkkHJJHHHJ..kkkkkkHHHJ......hkkk.........',
+    '.........................................................................................................hkkkHHJhkkkkHHJhkkkkHHJHhkkkkHHJHJhkkkkJkHHHJJ.hkkkkkkHHHJ..................',
+    '.........................................................................................................hkkkkHJhkkkkHHJhkkkkHHJJhkkkkHHHJHJhkkkJkkHHHJ..hkkkkkHHHJ..................',
+    '.........................................................................................................hkkkkHJhkkkkHHJHkkkkkHHJHkkkkkHHJHJ.hkkkkkHHHJ..hkkkkkkHHJJ.................',
+    '.........................................................................................................hkkkkHJhkkkkHHJHhkkkkHHJHhkkkkHHJHHJ.kkkkkkHHHJ..hkkkkkHHHJ.................',
+    '.........................................................................................................hkkkkHJJkkkkHHJHhkkkkHHJHhkkkkHHJHHJ.hkkkkkHHHJ..hkkkkkHHHJ.................',
+    '.........................................................................................................hkkkkHJJkkkkHHJHhkkkkHHJHHhkkkHHJHHJJhkkkkkHHHJJ..hkkkkkHHJ.................',
+    '.........................................................................................................hkkkkHJJkkkkHHJHHkkkkHHJJHhkkkkHJHHHJ.hkkkkkHHHJ..hkkkkkHHJ.................',
+    '.........................................................................................................hkkkHHJHhkkkHHJJHhkkkkHJJHJhkkkHJHHHJ.hkkkkkHHHJ...hkkkkkHJJ................',
+    '.........................................................................................................hkkkHHJHhkkkkHJJHhkkkkHJJHJhhkkJkHHHJ..kkkkkkHHJJ...hkkkkHHJ................',
+    '.........................................................................................................hkkkHHJHhkkkkHJJHhkkkkHJJHHJhhkkkkHHHJ.hkkkkkHHHJ...hkkkkHJJ................',
+    '.........................................................................................................hkkkHHJkhkkkkHJHHHhkkkHJHHHJhkkkkkHHHJ.hkkkkkHHHJ....hkkkHJ.................',
+    '.........................................................................................................hkkkHJJkhkkkkHJkHHhkkkHJHHHJhkkkkkHHHJ..kkkkkkHHJ.....hkkkJ.................',
+    '..........................................................................................................kkkHJkkHkkkkHJkHHJkkkHJkHHJJkkkkkHHHJ..hkkkkkHHJJ......hk..................',
+    '..........................................................................................................hkkJkkkHhkkHHJkHHJhkkHJkHHHJhkkkkkHHHJ.hkkkkkHHHJ..........................',
+    '...........................................................................................................kJkkkkHhkkHJkkHHHhhkJkkHHHJhkkkkkHHHJ..hkkkkHHHJ..........................',
+    '............................................................................................................kkkkkHHkkHJkkHHHJkkkkkHHHJhkkkkkHHHJ..hkkkkkHHJ..........................',
+    '............................................................................................................kkkkkHHJkJkkkHHHJhkkkkHHHJ.kkkkkHHHJ...kkkkkHHJ..........................',
+    '............................................................................................................kkkkkHHJhkkkkHHHJhkkkkkHHJ.hkkkkkHHJJ..hkkkkHHJ..........................',
+    '............................................................................................................kkkkkHHJhkkkkHHHJhkkkkkHHJJhkkkkkHHHJ...kkkkHHJ..........................',
+    '............................................................................................................kkkkkHHJhkkkkkHHJhkkkkkHHJJhkkkkkHHHJ...hkkkkHJ..........................',
+    '............................................................................................................kkkkkHHJhkkkkkHHJhkkkkkHHHJ.kkkkkHHHJ....kkkkHJ..........................',
+    '............................................................................................................kkkkkHHJhkkkkkHHJ.kkkkkHHHJ.hkkkkHHHJ....hkkkHJ..........................',
+    '............................................................................................................kkkkkHHJhkkkkkHHJ.kkkkkHHHJ.hkkkkHHHJ.....hkkJ...........................',
+    '............................................................................................................kkkkkHHJhkkkkkHHJ.kkkkkHHHJ.hkkkkkHHJ......hk............................',
+    '...........................................................................................................hkkkkkHHJhkkkkkHHJ.hkkkkHHHJ..kkkkkHHJ....................................',
+    '...........................................................................................................hkkkkkHHJhkkkkkHHJ.hkkkkHHHJ..hkkkkHHJ....................................',
+    '...........................................................................................................hkkkkHHHJhkkkkkHHJ.hkkkkHHHJ..hkkkkHHJ....................................',
+    '...........................................................................................................hkkkkHHHJhkkkkkHHJ.hkkkkkHHJ...kkkkHHJ....................................',
+    '...........................................................................................................hkkkkHHHJhkkkkkHHJ.hkkkkkHHJ...hkkkHJJ....................................',
+    '...........................................................................................................hkkkkHHHJhkkkkkHHJ..kkkkkHHJ...hkkkHJ.....................................',
+    '...........................................................................................................hkkkkHHJJhkkkkkHHJ..kkkkkHHJ....kkkHJ.....................................',
+    '...........................................................................................................hkkkkHHJ.hkkkkkHHJ..hkkkkHHJ.....kkH......................................',
+    '...........................................................................................................hkkkkHHJ..kkkkkHHJ..hkkkkHJJ......k.......................................',
+    '...........................................................................................................kkkkkHHJ..kkkkHHHJ..hkkkkHJ...............................................',
+    '...........................................................................................................kkkkHHJJ..kkkkHHJJ...kkkHHJ...............................................',
+    '...........................................................................................................kkkkHHJ...kkkkHHJ....hkkHHJ...............................................',
+    '...........................................................................................................kkkkHHJ...hkkkHHJ....hkkHJ................................................',
+    '...........................................................................................................kkkkHJJ...hkkkHHJ.....hkHJ................................................',
+    '...........................................................................................................kkkHHJ....hkkkHJJ......hJ.................................................',
+    '...........................................................................................................hkkHJJ....hkkkHJ..........................................................',
+    '...........................................................................................................hkkHJ......kkkJJ..........................................................',
+    '............................................................................................................kkJ.......hkHJ...........................................................',
+    '............................................................................................................hJ.........hJ............................................................'] },
+};
+const PLUMES: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
+  front: { x: 21, y: 22, rows: [
+    '.........................JJ.....................',
+    '.........................J......GG..............',
+    '........................Jk.....GG...............',
+    '.....................G.JJk....GGk...............',
+    '................G...Gk.JHk...GGkk...............',
+    '................G...GkJJHk...GHk.......J........',
+    '...............Gkk.GHkJHkk..GHkk.....JJ.........',
+    '...............GHk.GHkkHkk.JHHkk....JJk.........',
+    '...............GHkJHHkkHkk.JHkkk..JJHk..........',
+    '...............JHkJHHkkHkkJHHkkk.JJHkk..........',
+    '............J..JHkJHkkkkkkJHkkk.JHHkk...........',
+    '............Jk.JHkJHkkkkkJHHkkkJHHkkk...........',
+    '............Jkk.JSSTkkHkkJHkkkJHHkkk.....GGG....',
+    '............JHkkWSSTTkkkkHkkkJJHkkkk..GGGkk.....',
+    '............JJHkWSSTTkkkJHkkkJHHkkk.JGGHkk......',
+    '.............JJkWSSUkkkkHkkkJHkkkkJJHHHkk.......',
+    '..............JJWSSTkkkHkkkJHkkkkJJHHkkk........',
+    '..............hhWWSThhHHkkJHkkkkJHHHkkk.........',
+    '..............hhhWSThhhkkHHkkkJJHHkkkk..JJJJJ...',
+    '..............hhhWShhhhhHHkkkJHHkkkkkJJJHHk.....',
+    '..............hhhSShhhhhhkkkJHkkkkkJHHHHkk......',
+    '..............h...S..hhhhhHHkkkkkJHHHkkkk.......',
+    '..................S....hhhhkkkkJHHHkkkkk........',
+    '..................S.....hhkhHHHHkkkkkk..........',
+    '.........................hhhkkkkkkkkJJJJ........',
+    '..........................hhkkHHJHHHHHHHJJ......',
+    '..........................hhhhkkkkkkkkkkk.......',
+    '..........................hhhhhkkkkkkkk.........',
+    '...........................hhhh.................',
+    '...........................hhh..................',
+    '............................h...................',
+    '...............hh.........hhhh..................',
+    '.........hhhhhhhhhhh.....hhhkkkhhh..............',
+    '.......hhhhhhhhhhhhhhhhhhhhhkkkhhhhh............',
+    '......hkkkkkhhhkkkkkkhhhhhhHHkkhkkkkh...........',
+    '......kkkkkkhhhkkkkkkhhhhhhJHkkHHHkkk...........',
+    '....hhHHHHkkkhhJJHHkkhhhhhhJJkkJJHkkk...........',
+    '...hhhJHHHkkkkkkJHHkkhhhhhhkJJkhJHHkhhhh........',
+    '..hhhhJJHkkkkkkkGGHkhkkkkhhHkkkhkGGkhhhhh.......',
+    '.kkkkkhGHkkhHHHkkGGkkkkkkhHHkkkkkkGGkkhhhh......',
+    '.kkkkkkGGkhhJHHkkkGJHHkkkhHHkkkJHHHkkkkkkkk.....',
+    'hJHHkkkhGGhhhJHkkkhJHHkkhhGHkkhhJHHkkkkkkkkh....',
+    'hJHHkkhkkkkkkGGkkhhJHHkkhkGGkkhhJJHkkhJHHkkk....',
+    '.JHkkhhkkkkkkhGkkkkhJHkhkkkGGhhhhGGkkhJJHkkkh...',
+    '.GHkk.hJHHHkkhGGkkkkJHkHkkkhkkkkkkGGkkkJHHkkhh..',
+    '.GGk...JHHkkkh.HHHHkkJHHkkkhkkkkkkkGJkkkJHkkkkh.',
+    '..J....JHHkkk..JJHHkkhHHkkkHHHHkkkHHHHkkkJkhkkk.',
+    '.......hJHkk....JHHkkhJHkkhJHHHkkkJJHHkkkhHHkkkh',
+    '........JHkh....GGHkh.JHkkhJJHHkkhhJHHkkkJHHHkkh',
+    '........JJk.....hGHk..hJkhhhJHHkkhkJJHkkkhJHHkkh',
+    '.........J.......GGh..hJJkkkGGHkkkkkGGHkhhhJHkkh',
+    '..................G...kkkkkkkGGkhkkkhGGk...JJHk.',
+    '......................kkkkkkkhGGHkkk..GG....JJk.',
+    '......................HHHHkkkhJHHkkh..........J.',
+    '......................hJHHkkkhJHHkkh............',
+    '......................hJHHkkkhhJHkk.............',
+    '.......................JHHkkkhhhJk..............',
+    '.......................hJHkkhh...J..............',
+    '........................JHkk....................',
+    '........................hJkh....................',
+    '.........................JJ.....................'] },
+  front: { x: 21, y: 22, rows: [
+    '.........................JJ.....................',
+    '.........................J......GG..............',
+    '........................Jk.....GG...............',
+    '.....................G.JJk....GGk...............',
+    '................G...Gk.JHk...GGkk...............',
+    '................G...GkJJHk...GHk.......J........',
+    '...............Gkk.GHkJHkk..GHkk.....JJ.........',
+    '...............GHk.GHkkHkk.JHHkk....JJk.........',
+    '...............GHkJHHkkHkk.JHkkk..JJHk..........',
+    '...............JHkJHHkkHkkJHHkkk.JJHkk..........',
+    '............J..JHkJHkkkkkkJHkkk.JHHkk...........',
+    '............Jk.JHkJHkkkkkJHHkkkJHHkkk...........',
+    '............Jkk.JkJHkkHkkJHkkkJHHkkk.....GGG....',
+    '............JHkkJkJHkkkkkHkkkJJHkkkk..GGGkk.....',
+    '............JJHkWWSTkkkkJHkkkJHHkkk.JGGHkk......',
+    '.............JJkHWSTkkkkHkkkJHkkkkJJHHHkk.......',
+    '..............JJHWSTkkkHkkkJHkkkkJJHHkkk........',
+    '..............hhhWSThhHHkkJHkkkkJHHHkkk.........',
+    '..............hhhWSThhhkkHHkkkJJHHkkkk..JJJJJ...',
+    '..............hhhWSThhhhHHkkkJHHkkkkkJJJHHk.....',
+    '..............hhhSThhhhhhkkkJHkkkkkJHHHHkk......',
+    '..............h...T..hhhhhHHkkkkkJHHHkkkk.......',
+    '..................T....hhhhkkkkJHHHkkkkk........',
+    '........................hhkhHHHHkkkkkk..........',
+    '.........................hhhkkkkkkkkJJJJ........',
+    '..........................hhkkHHJHHHHHHHJJ......',
+    '..........................hhhhkkkkkkkkkkk.......',
+    '..........................hhhhhkkkkkkkk.........',
+    '...........................hhhh.................',
+    '...........................hhh..................',
+    '............................h...................',
+    '...............hh.........hhhh..................',
+    '.........hhhhhhhhhhh.....hhhkkkhhh..............',
+    '.......hhhhhhhhhhhhhhhhhhhhhkkkhhhhh............',
+    '......hkkkkkhhhkkkkkkhhhhhhHHkkhkkkkh...........',
+    '......kkkkkkhhhkkkkkkhhhhhhJHkkHHHkkk...........',
+    '....hhHHHHkkkhhJJHHkkhhhhhhJJkkJJHkkk...........',
+    '...hhhJHHHkkkkkkJHHkkhhhhhhkJJkhJHHkhhhh........',
+    '..hhhhJJHkkkkkkkGGHkhkkkkhhHkkkhkGGkhhhhh.......',
+    '.kkkkkhGHkkhHHHkkGGkkkkkkhHHkkkkkkGGkkhhhh......',
+    '.kkkkkkGGkhhJHHkkkGJHHkkkhHHkkkJHHHkkkkkkkk.....',
+    'hJHHkkkhGGhhhJHkkkhJHHkkhhGHkkhhJHHkkkkkkkkh....',
+    'hJHHkkhkkkkkkGGkkhhJHHkkhkGGkkhhJJHkkhJHHkkk....',
+    '.JHkkhhkkkkkkhGkkkkhJHkhkkkGGhhhhGGkkhJJHkkkh...',
+    '.GHkk.hJHHHkkhGGkkkkJHkHkkkhkkkkkkGGkkkJHHkkhh..',
+    '.GGk...JHHkkkh.HHHHkkJHHkkkhkkkkkkkGJkkkJHkkkkh.',
+    '..J....JHHkkk..JJHHkkhHHkkkHHHHkkkHHHHkkkJkhkkk.',
+    '.......hJHkk....JHHkkhJHkkhJHHHkkkJJHHkkkhHHkkkh',
+    '........JHkh....GGHkh.JHkkhJJHHkkhhJHHkkkJHHHkkh',
+    '........JJk.....hGHk..hJkhhhJHHkkhkJJHkkkhJHHkkh',
+    '.........J.......GGh..hJJkkkGGHkkkkkGGHkhhhJHkkh',
+    '..................G...kkkkkkkGGkhkkkhGGk...JJHk.',
+    '......................kkkkkkkhGGHkkk..GG....JJk.',
+    '......................HHHHkkkhJHHkkh..........J.',
+    '......................hJHHkkkhJHHkkh............',
+    '......................hJHHkkkhhJHkk.............',
+    '.......................JHHkkkhhhJk..............',
+    '.......................hJHkkhh...J..............',
+    '........................JHkk....................',
+    '........................hJkh....................',
+    '.........................JJ.....................'] },
+  side: { x: 12, y: 23, rows: [
+    '...............G.......J............',
+    '...............G......J.............',
+    '..............GHk....Jk.............',
+    '..........J...Gkk...JHk.............',
+    '..........J..GHkk..JHkk......G......',
+    '.........JHk.JHkk.JHHkk....GG.......',
+    '.........JHkJHHkk.JHkkk...GHk.......',
+    '.........JHkJHHkkJHHkk..GGHk........',
+    '.........JHkkHkkkJHkkk.JGHkk........',
+    '.........JHkkHkkkHHkkkJHHkkk........',
+    '.........JHkkHkkJHkkkJHHkkk.........',
+    '.........JHkkkkkHHkkJJHHkkk.....JJ..',
+    '.........JHkHkkJHkkkJHHkkk...JJJk...',
+    '.....WWWWWWSSkkHkkkJHHkkk.JJJHHk....',
+    '...WWWWWWSSSkkJHkkJHHkkkhJJHHkk.....',
+    '..WWWSSSSSSSkkHkkJHHkkkJJHHHkkk.....',
+    '.WWSSUSSSTTTkHkkHHkkkkJJHHkkkk......',
+    '.WSSUTTTTTTThhkkHkkkhJHHHkkkk.......',
+    'WSSTTTTTThhhhhhHkkkJJHHkkkkk..GGGGGG',
+    'SSSTT..hhhhhhhhhkHHHHkkkkkhJJJHHHkk.',
+    'SSTT........hhhhhHHkkkkkJJJHHHkkk...',
+    'ST...........hhhhkkkkJJJHHHHkkkk....',
+    'ST............hhhkhHHJHHHkkkkkk.....',
+    'S.............hhhhHHHkkkkkkkk.......',
+    'S..............hhhkkkkkkkhhJJJ......',
+    '...............hhhhhhJJJJJJHHHJJJJ..',
+    '...............hhhhHHHHHHHHkkkkk....',
+    '...............hhhhkkkkkkkkkkk......',
+    '...............hhhHHkkkkkkkk........',
+    '...............hhhkkHHHHJJJJ........',
+    '...............hhhhkkkkkkHHJJ.......',
+    '................hhhhhkkkkkkkkJ......',
+    '.......hhhhhhhhhhhhhhhh.............',
+    '.....hhhhhhhhhhhhhhhhhhhhh..........',
+    '....hhhhhhhhhhhhhhhhhhhhhhh.........',
+    '....hhhhhhhhhhhhkkkkkkhhhhh.........',
+    '....hhhhhhkkkkkkkkkkkhkkkkkh........',
+    '....kkkkkkkkkkkkHHHHkkkkkkkkh.......',
+    '....HHHHkkJHHkkkhJHHkkJHHkkkh.......',
+    '...hJJHkkkJJHkkhhJJHkkhJHkkkhh......',
+    '...hhJHkkhhGGkkhhhJHkhhJJHkhhh......',
+    '..hhhGGkkhhhGkhhhhhJkhhhJJkhhhh.....',
+    '.hkkkkGGkkkkhGkkkkhkkkkkhJJkkkk.....',
+    '.hkkkkkkkkkkhkkkkkkkkkkkkkkkkkkh....',
+    '.HHHHkHHHHkkhJHHkkkHHHHkkHHHHkkh....',
+    '.hJHHkJJHHkkkJHHkkkhJHHkkhJHHkkh....',
+    '..JHkkhJHHkkhhJHkkkkJHHkkhJHHkkhh...',
+    '..GGkkhJGHkkhhGGkkkkhJHkkhhJHkkkkh..',
+    '...GkhhhGHkhkkkGkkHkkJJkkkkJJkkkkk..',
+    '...kkkkkGGkkkkkhGHHkkhJkkkkhJkkkkk..',
+    '...kkkkkkGJHHkkkJHHkkhkkkkkhJHHkkkh.',
+    '...HHHHkkhJHHkkhhJHkkhHHHHkkJHHkkk..',
+    '...JJHHkkhJHHkkhhGGkkhJHHHkkhJHHkk..',
+    '...hJHHkkhhJHkhhhhGGkhhJHHkkkJHHkk..',
+    '....JHHkkhhJJkhhhhhGhhhJHHkkhhJHkh..',
+    '....hJHkhhhhhhhhh....hhJJHkkhhJJk...',
+    '.....Jkhhhh...........hhJHkkhhhJJ...',
+    '......J................hhJkhhhh.....',
+    '........................hhJhh.......',
+    '.........................hh.........'] },
+  rear: { x: 43, y: 23, rows: [
+    '..............................................G.......J............',
+    '..............................................G......J.............',
+    '.............................................GHk....Jk.............',
+    '.........................................J...Gkk...JHk.............',
+    '.........................................J..GHkk..JHkk......G......',
+    '........................................JHk.JHkk.JHHkk....GG.......',
+    '........................................JHkJHHkk.JHkkk...GHk.......',
+    '........................................JHkJHHkkJHHkk..GGHk........',
+    '........................................JHkkHkkkJHkkk.JGHkk........',
+    '........................................JHkkHkkkHHkkkJHHkkk........',
+    '........................................JHkkHkkJHkkkJHHkkk.........',
+    '........................................JHkkkkkHHkkJJHHkkk.....JJ..',
+    '........................................JHkHkkJHkkkJHHkkk...JJJk...',
+    '....................................WWWWWWSSkkHkkkJHHkkk.JJJHHk....',
+    '..................................WWWWWWSSSkkJHkkJHHkkkhJJHHkk.....',
+    '.................................WWWSSSSSSSkkHkkJHHkkkJJHHHkkk.....',
+    '................................WWSSUSSSTTTkHkkHHkkkkJJHHkkkk......',
+    '................................WSSUTTTTTTThhkkHkkkhJHHHkkkk.......',
+    '...............................WSSTTTTTThhhhhhHkkkJJHHkkkkk..GGGGGG',
+    '...............................SSSTT..hhhhhhhhhkHHHHkkkkkhJJJHHHkk.',
+    '...............................SSTT........hhhhhHHkkkkkJJJHHHkkk...',
+    '...............................ST...........hhhhkkkkJJJHHHHkkkk....',
+    '...............................ST............hhhkhHHJHHHkkkkkk.....',
+    '...............................S.............hhhhHHHkkkkkkkk.......',
+    '...............................S..............hhhkkkkkkkhhJJJ......',
+    '..............................................hhhhhhJJJJJJHHHJJJJ..',
+    '..............................................hhhhHHHHHHHHkkkkk....',
+    '..............................................hhhhkkkkkkkkkkk......',
+    '..............................................hhhHHkkkkkkkk........',
+    '..............................................hhhkkHHHHJJJJ........',
+    '..............................................hhhhkkkkkkHHJJ.......',
+    '...............................hh....hhh.........hhhkkkkkkkkJ......',
+    '.........................hhh..hhhhhhhhhhhhhhh......................',
+    '........................hhhhhkkkkkkkkkkkkkkkkkh....................',
+    '.......................hkkkkkkkkkkkkkkkkkkkkkkh....................',
+    '.....................hhHHHkkkJHHkkhJJHkkkJJHkkkh...................',
+    '....................hhhJJHkkhJJHkkhhJHkkhhJHkkhhh..................',
+    '...................hhhhhGHkkhhGGkhhhhJkkhhhJkkkkkk.................',
+    '..................hkkkkkGGkkkkGGkhhhhJJkkkkhJhkkkkh................',
+    '.................hhkkkkkkGkkkkkkkkkkkhkkkkkkHHHkkkhh...............',
+    '................hhJJHHkkHHHHkkkkkkkkkhHHHHkkhJHHkkhh...............',
+    '...............hhhhJHHkkJJHHkkkJHHHkkkJHHHkkhJHHkkhhh..............',
+    '...............hhhhJHkkhhJHHkkhJJHHkkhhJHHkkhhJHkhkkk..............',
+    '..............hkkkkGGkkhhJGHkkhhJHHkkhhJHHkkhhJJkkkkkh.............',
+    '..............kkkkkkGGhhhGGHkhhhGGHkhhhhJHkhhhhhJHHkkh.............',
+    '.............hkkkkkkhkkkkkGGhhhhhGHkhhhhJJkkkkkhJHHkkhh............',
+    '.............hJHHHkkkkkkkkkJkkkkkGGGkkkkhkkkkkkkJJHkkhkh...........',
+    '............hhJHHHkkHHHHkkkkkkkkkhkkkkkkkHHHHkkkhJHkkkkh...........',
+    '............hhJJHkkhJJHHkkkHHHHkkhHHHHkkkJJHHkkkhhJkkkkk...........',
+    '...........kkkhGHkkhhJHHkkhJHHHkkkJHHHkkkhJHHkkhhhJJHkkk...........',
+    '..........hkkkkGGkhhhJGHkkhJJHHkkhJJHHkkhhJJHkkkkkkJHkkk...........',
+    '..........hkkkkhGkkkkGGHkhhhJHHkkhhJHHkkhhhJHkkkkkkJJHkh...........',
+    '..........JJHHkkhkkkkkGGkkkkGGHkkhhJHHkkkkkkJkkkkkkhJHk............',
+    '..........JJHHkkhkkkkkkGkkkkkGHkkkkkJHkhkkkkJJHHkkkhhJk............',
+    '..........hJHHkkhHHHHkkkkkkkkGGhkkkkJJkkkkkkhJHHkkkhh.J............',
+    '..........hGHkkhhJHHkkkHHHHkkkkkkkkkkJHHHkkkhJJHkkhkk..............',
+    '.........hhGGkkhhJHHkkkJJHHkkkJJHHkkkJJHHkkkhhJHkkhkkh.............',
+    '........hhhGGkhhhJHHkkhhJHHkkkhJHHkkkhJHHkkkhhJJkkkkkh.............',
+    '........kkkkGkhhhhGHkkhhJHHkkkhJHHkkkhJJHkkkhhhJkhHkkh.............',
+    '.......hkkkkkkhhhhGHkhhhJJHkkhhJJHkkhhhJHkkhkkkhJHHkkh.............',
+    '.......kkkkkkkhhhhGGkhhhhJHkkhhhJHkkhhhJJkkkkkkkJHHkk..............',
+    '.......HHHHkkkkkkkkGkhhhhJHkhhhhJJkkhhhhJkkkkkkkhJHkk..............',
+    '......hJHHHkkhkkkkkkkhhhhhJhhhhhhJkkkkkkkHHHHkkkhJHkk..............',
+    '......hJHHkkkhkkkkkkhkkkkkkhkkkkkkhkkkkkkhJHHkkkhhJk...............',
+    '......hJHHkkkHHHHkkkkkkkkkkkkkkkkkhkkkkkkkJHHkkkhhhJ...............',
+    '.......JHHkkhHHHHkkkkkkkkkkkkkkkkkhHHHHkkkJJHkkkhhhh...............',
+    '.......GHkkhhJHHHkkkHHHHkkkkkkkkkkhJHHHkkkhJHHkkhhhh...............',
+    '.......GHkkhhJHHHkkkJHHHkkkHHHHHkkkJHHHkkhhJJHkhkkkk...............',
+    '......hGHkhhhJJHHkkhJHHHkkkJJHHkkkkJJHHkkhhhJHkkkkkk...............',
+    '.....hkGGkkkhhJHkkkhJJHHkkkhJHHkkkhhJHHkkhhhhJhkkkkk...............',
+    '.....kkkGkkkhhGHkkhhhJHHkkhhJHHkkkhhJHHkkhhhhhJHHkkk...............',
+    '.....kkkkkkkhhGHkkhhhJHHkkhhJHHkkkhhJJHkhkkkkkJHHkkk...............',
+    '....hkkkkkkhkkGGkkkhhJHHkkhhJHHkkhhhhJHkkkkkkkJJHkkk...............',
+    '....HHHHkkkkkkGGhkhkkJHkkhhhhJHkkkkkkJJkkkkkkkhJHkkh...............',
+    '....JHHHkkkkkkkJkkkkkJJkkhkkkJHkkkkkkkkHHHHkkkkJHkk................',
+    '....JHHHkkhkkkkkkkkkkkJkkkkkkJJkkkkkkkkhJHHkkkhhJkk................',
+    '....JHHkkkhHHHHkkhkkkkJJkkkkkkJhHHHHHkkkJHHkkkhhJkh................',
+    '...hJHHkkhJJHHHkkhHHHHkkkkkkkkkkJJHHkkkkJHHkkkhhhJ.................',
+    '...hJHkkkhJJHHkkkJJHHHkkhHHHHkkkhJHHkkkhhJHkkkkkkkk................',
+    '...hGHkkhhJJHHkkkhJHHHkkhJHHHkkkhJHHkkkhhJHkkhkkkkk................',
+    '...hGHkhkkJJHHkkhhJHHkkkhJHHHkkkhJHHkkkhhJJkkkkkkkk................',
+    '....GkkkkkJJHkkkhhJHHkkkhJHHHkkkhJHHkkhhhhJkhHHHkkk................',
+    '...hGkkkkkJJHkkhhhJHHkkhhJJHHkkhhhJHkkhkkkkJhJHHkkk................',
+    '...kGkkkkkJJHkkkkhJHHkkhhhJHHkkhhhJHkkhkkkkkkJHHkkk................',
+    '..hHHHHkkkhJHkkkkkJHkkhhhhJHkkhhhhJHkhhkkkkkkhJHkkh................',
+    '..JHHHkkkhhJkhkkkkJHkkkkkkJHkkkkkkkJhkhHHHHkkkJHkk.................',
+    '..JHHHkkh.kJkkkkkhJHkhkkkkJHkkkhkkkkkkkJHHHkkkJJkk.................',
+    '.hJHHkkk.hHHHHkkkkJJkkkkhkhJkkkhkkkkkkkJHHHkkhhJkh.................',
+    '.JHHkkk..JHHHkkkkkkJkkkkHHHJJkkhJHHHkkkhJHHkkhhhJ..................',
+    '.JHHkk...JHHHkkkhHHHHkkkJHHHkkkhJHHHkkkhJHHkkhh....................',
+    '.JHkkh..hJHHHkkhhJHHHkkkJHHHkkkhJHHkkkhhJJkkhhh....................',
+    'hJHkh...hJHHkkkhJJHHkkkhJHHHkkkhJHHkkkhhhJkkhh.....................',
+    'JJkh....hJHHkkhhJHHHkkkhJHHHkkhhJJHkkhhhhhJhh......................',
+    'JHk.....JHHkkh.hJHHHkkhhJJHkkkhhhJHkhhhhhhhhh......................',
+    'JJ......JHHkk...JHHkkkhhJJHkkhhhhJHkhhhhhhhh.......................',
+    '........JHkk....JHHkkhhhhJHkhhhhhhJhhhhh...........................',
+    '........JHk.....JHkkh....Jkhhhhhh..................................',
+    '........Jkh.....JHkh.....JJ........................................',
+    '........JJ......JHk................................................',
+    '.................J.................................................'] },
+  swing: { x: 22, y: 24, rows: [
+    '.........................JJ..................',
+    '.........................J......GG...........',
+    '........................Jk.....GG............',
+    '.....................G.JJk....GGk............',
+    '................G...Gk.JHk...GGkk............',
+    '................G...GkJJHk...GHk.......J.....',
+    '...............Gkk.GHkJHkk..GHkk.....JJ......',
+    '...............GHk.GHkkHkk.JHHkk....JJk......',
+    '...............GHkJHHkkHkk.JHkkk..JJHk.......',
+    '...............JHkJHHkkHkkJHHkkk.JJHkk.......',
+    '............J..JHkJHkkkkkkJHkkk.JHHkk........',
+    '............Jk.JHkJHkkkkkJHHkkkJHHkkk........',
+    '............Jkk.JSSTkkHkkJHkkkJHHkkk.....GGG.',
+    '............JHkkWSSTTkkkkHkkkJJHkkkk..GGGkk..',
+    '............JJHkWSSTTkkkJHkkkJHHkkk.JGGHkk...',
+    '.............JJkWSSUkkkkHkkkJHkkkkJJHHHkk....',
+    '..............JJWSSTkkkHkkkJHkkkkJJHHkkk.....',
+    '..............hhWWSThhHHkkJHkkkkJHHHkkk......',
+    '..............hhhWSThhhkkHHkkkJJHHkkkk..JJJJJ',
+    '..............hhhWShhhhhHHkkkJHHkkkkkJJJHHk..',
+    '..............hhhSShhhhhhkkkJHkkkkkJHHHHkk...',
+    '..............h...S..hhhhhHHkkkkkJHHHkkkk....',
+    '..................S....hhhhkkkkJHHHkkkkk.....',
+    '..................S.....hhkhHHHHkkkkkk.......',
+    '.........................hhhkkkkkkkkJJJJ.....',
+    '..........................hhkkHHJHHHHHHHJJ...',
+    '..........................hhhhkkkkkkkkkkk....',
+    '..........................hhhhhkkkkkkkk......',
+    '...........................hhhh..............',
+    '...........................hhh...............',
+    '............................h................',
+    '.............................................',
+    '..............h..............................',
+    '.........hhhhhhhhhhhhhhhhh.hhh...............',
+    '.......hhhhhhhhhhhhhhhhhhhhhhhh..............',
+    '......hhkkkkkkkkkkkhkkkkkhkkkkkk.............',
+    '.....hhkkkkkkkkkkkkhkkkkkkHHHHkkhhh..........',
+    '....hhhJJHkkkJHHkkkhJHHkkkhJHHkkhhhh.........',
+    '...hhhhhJHkkhJJHkkhhJJHkkhhhJHkkkkkkh........',
+    '...hhhhhGGkkhhGHkkhhhJHkkhhhJJkkkkkkk........',
+    '..hhkkkkGGkhhhGGkhhhhhJkhkkkkJJHHHkkkh.......',
+    '.hhhkkkkkGkkkkkGJkkkkkkJkkkkkkkJJHHkkh.......',
+    'hhhHHHHkkhkkkkkkhkkkkkkhJHHHkkkhJHHkkhh......',
+    'hkkJJHkkkhJHHkkkhHHHkkkhhJHHkkkhhJHkkkkk.....',
+    'hkkhJHkkhhJHHkkkhJHHkkkhhJHHkkhhhhJkkkkkh....',
+    'hJHHGHkkkkJJHkkhhJJHkkkhhhJHkkkkkkJJHHkkh....',
+    '.JHHGGkkkkkGGkkhhhGHkkhkkkJJkhkkkkhJHHkkh....',
+    '.JHHkGhkkkkGGkkkkkGGkkkkkkkJJHHHkkhJJHkkh....',
+    '.hJkkhhJHHkkGJkkkkkGGHHHHkkkJHHHkkhhJHHkh....',
+    '.hJkhhhJHHkkkHHHHkkkhJHHHkkhhJHHkkhhhJHk.....',
+    '......hJJHkkhhJHHkkkhJJHHkkhhJJHkkkkkkJk.....',
+    '.......hJHkkhJJHHkkkkkJHHkkhhhJHkkkkkkkh.....',
+    '........JHkh.hJJHkkhkkhJHkhhhhhJJhkkkkkk.....',
+    '.........Jk...JJHkkhJJHJJkkhkkkkkkJHHkkk.....',
+    '...............JJkhhhJHHkkkkkkkkkkJHHkkk.....',
+    '................JJ..hJJHkkhkkkkkkkJJHkkh.....',
+    '......................JHkkhHHHHkkkhJHkkh.....',
+    '.......................JkhhJHHHkkkhhJHk......',
+    '..........................hhJHHkkkhhJJk......',
+    '...........................hJHHkkhhhhJJ......',
+    '............................JJHkkhhhh........'] },
+};
 /** HER FACE, dot by dot: black round the eyes, drawn out to the temples like the ends of two feathers; the hair a point over her brow; the eyes two thin cold lights. */
 const FACE = { w: '#fcfafb', a: '#e4e0ec', b: '#b9b4d0', c: '#807aa8', d: '#4a4476', k: '#15162e', h: '#0c0e1c', H: '#232b50', E: '#e2ffff', F: '#4ad4e8', m: '#6c6a98' };
 function faces(q: RavenPose, view: string): Stamp[] {
+  return [...(OPENED[view] ? [{ on: q.head, ink: PLUME, behind: true, ...OPENED[view] }] : []), ...face(q, view), ...(PLUMES[view] ? [{ on: q.head, ink: PLUME, ...PLUMES[view] }] : [])];
+}
+function face(q: RavenPose, view: string): Stamp[] {
   if (view === 'front') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose|hair)$/, ink: FACE, rows: [
     'dcchhhhcchhh',
     'cbbbhhbbcchh',
@@ -129,7 +630,7 @@ function faces(q: RavenPose, view: string): Stamp[] {
     '..wabbccdhh.',
     '..wwabcdhh..',
     '...abcdh....'] }];
-  if (view === 'side') return [{ on: q.head, x: 8, y: 7, over: /^(face|nose|hair)$/, ink: FACE, rows: [
+  if (view === 'side' || view === 'rear') return [{ on: q.head, x: 8, y: 7, over: /^(face|nose|hair)$/, ink: FACE, rows: [
     '...hhhhhhhh',
     '....bhhhhhh',
     '...babhhhhh',
@@ -160,28 +661,20 @@ function body(c: Clay, M: Mats, q: RavenPose): void {
     const a0 = (j / N) * 360, ridge = j % 2 === 0, k = ridge ? 1 : -1, wob = (rnd(j % N, 5) - 0.5) * 14;
     lines.push(Array.from({ length: 9 }, (_, i) => {
       const t = i / 8, a = (a0 + wob * t + (q.swirl ?? -40) * sm((t - 0.2) / 0.8)) * D, co = Math.cos(a), si = Math.sin(a), deep = read([0, 0.03, 0.09, 0.15, 0.17], t);
-      const c0 = read([q.hip[0], q.hip[0] + 0.6, 0, q.hem.c[0]], t), c1 = read([q.hip[1], q.hip[1] - 1, 0.4, q.hem.c[1]], t), f = read([6.4, 6, 4.9, 5.4, q.hem.ahead], t), b = read([7, 6.4, 5.2, 5.6, q.hem.behind], t), s = read([7.8, 7.1, 5.2, 5.6, q.hem.side], t);
+      const c0 = read([q.hip[0], q.hip[0] + 0.6, 0, q.hem.c[0]], t), c1 = read([q.hip[1], q.hip[1] - 1, 0.4, q.hem.c[1]], t), full = q.hem.full ?? 0, f = read([6.4, 6, 5.2 + 2 * full, 7 + 3 * full, q.hem.ahead], t), b = read([7, 6.6, 5.6 + 3 * full, 7.4 + 8 * full, q.hem.behind], t), s = read([7.8, 7.1, 5.4 + 1.6 * full, 6.8 + 3.6 * full, q.hem.side], t);
       return [c0 + co * (co > 0 ? f : b) * (1 + k * deep), c1 + si * s * (1 + k * deep), mixn(q.hip[2] + 1.5, q.hem.c[2], t) + (ridge ? 0 : 1) * t] as V3;
     }));
   }
   c.folds('gown', M.satin, lines, { steps: 20, soft: 0.25 });
 }
 
-/** THE CREST: long thin bones out of the nape and the sides of her neck, swept back and up, each bent its own way, a knuckle on it, a point at its end; no two alike, no wheel. */
+/** THE CREST: long thin bones out of her nape, a loose fan behind her head, each its own length, each bent up at its end, a knuckle on it; no wheel. By the picture from in front: which way (degrees up from its right), how long. */
+const CREST: readonly (readonly [number, number, number])[] = [[127, 31, 0.95], [109, 54, 1.2], [94, 41, 1.0], [78, 70, 1.35], [62, 49, 1.05], [46, 61, 1.25], [29, 38, 1.0]];
 function crest(c: Clay, M: Mats, q: RavenPose): void {
-  const o = add(q.neck, [-3.6, 0.2, 2]);
-  const list: readonly { from: V3; by: readonly V3[]; r: number }[] = [
-    // (where it starts beside the nape; its three bends; how thick)
-    { from: [0.6, -4.6, 1], by: [[-1.5, -9, 9], [-6, -13, 22], [-13, -11, 34]], r: 1.35 },
-    { from: [-0.4, -2.4, 2], by: [[-3, -4.5, 13], [-9, -6.5, 31], [-20, -3, 50]], r: 1.6 },
-    { from: [-0.8, 0.2, 2], by: [[-5, -0.5, 13], [-12, -1, 27], [-23, 6, 41]], r: 1.2 },
-    { from: [-0.6, 2, 2], by: [[-5, 6.5, 15], [-11, 12, 35], [-23, 21, 57]], r: 1.75 },
-    { from: [0, 3.4, 1.4], by: [[-6, 10, 10], [-14, 18, 22], [-25, 30, 30]], r: 1.3 },
-    { from: [0.6, 4.6, 0.6], by: [[-4, 13, 8.5], [-9, 25, 19], [-15, 40, 33]], r: 1.55 },
-    { from: [0.8, 5, 0], by: [[-4, 11.6, 4.4], [-10, 20.4, 10], [-17, 29, 18.6]], r: 1.1 }];
-  list.forEach(({ from, by, r }, i) => {
-    const L = [add(o, from), ...by.map((v) => add(o, v))];
-    c.tube(`crest${i}`, M.bone, L, [r, r * 0.92, r * 0.8, 0.1], { n: 6, steps: 24, bump: (t) => (t < 0.05 ? 0.5 : Math.abs(t - 0.36) < 0.045 ? 0.6 : Math.abs(t - 0.68) < 0.035 ? 0.5 : 0) });
+  const o = add(q.neck, turn([-3.4, 1.4, 8], U, q.left - 15)), put = (deg: number, r: number): V3 => { const w = (Math.cos(deg * D) * r) / 0.8165, near = -3 - 0.3 * r, d = near / 0.8165; return add(o, turn([(d - w) / 2, (d + w) / 2, Math.sin(deg * D) * r + near * 0.5], U, q.left - 15)); };
+  CREST.forEach(([deg, l, r], i) => {
+    const s = deg > 90 ? 0.55 : -0.8, L = [put(deg + s * 22, l * 0.06), put(deg + s * 15, l * 0.36), put(deg + s * 7, l * 0.7), put(deg, l)];
+    c.tube(`crest${i}`, M.bone, L, [r, r * 0.95, r * 0.8, 0.1], { n: 7, steps: 28, bump: (t) => (Math.abs(t - 0.44) < 0.04 ? 0.5 : 0) });
   });
 }
 
@@ -204,13 +697,13 @@ function mantle(c: Clay, M: Mats, q: RavenPose): void {
     feather(c, `train${i}`, M.vane, o, d, U, long, 5.6 - Math.abs(deg - 30) * 0.012, { line, fold: 0.3 });
   });
   // over its roots, shorter ones
-  if (q.thrown) q.thrown.train.forEach((l, i) => feather(c, `train${i}`, i % 3 === 1 ? M.down : M.vane, l[0], sub(l[3], l[0]), norm([0.45, 0.45, 0.78]), 1, 5.4, { line: l, fold: 0.2 }));
+  if (q.thrown) q.thrown.train.forEach((l, i) => feather(c, `train${i}`, i % 3 === 1 ? M.down : M.vane, l[0], sub(l[3], l[0]), norm([0.45, 0.45, 0.78]), 1, 5.4, { line: l, fold: 0.2, ghost: true }));
   else [[82, 27], [60, 31], [38, 33], [16, 33], [-6, 30], [-28, 25]].forEach(([deg, long], i) => {
     const a = deg * D, d: V3 = [-Math.cos(a), Math.sin(a), 0], o: V3 = [q.hip[0] - 3 + d[0] * 3, q.hip[1] * 0.7 + d[1] * 5, 36];
     feather(c, `cover${i}`, M.down, o, d, U, long, 5, { line: [o, at3(o, d, long * 0.16, U, -12), at3(o, d, long * 0.45, U, -23), at3(o, d, long * 0.85, U, -29)], fold: 0.3 });
   });
   // THE CLOAK down her back: three rows, each over the next
-  if (q.thrown) q.thrown.wings.forEach((l, i) => feather(c, `wing1${i}`, i % 2 ? M.vane : M.down, l[0], sub(l[3], l[0]), norm([0.4, 0.4, 0.82]), 1, 4.6, { line: l, fold: 0.16 }));
+  if (q.thrown) q.thrown.wings.forEach((l, i) => feather(c, `wing1${i}`, i % 2 ? M.vane : M.down, l[0], sub(l[3], l[0]), norm([0.4, 0.4, 0.82]), 1, 4.6, { line: l, fold: 0.16, ghost: true }));
   else for (const [r, z, l, w, out] of [[0, 45, 25, 4.4, 4.2], [1, 54, 22, 4.2, 4.4], [2, 62, 19, 4.2, 4]] as const) for (let i = 0; i < 7; i++) {
     const a = (180 + (i - 3) * 20 + (r % 2 ? 8 : 0)) * D, d: V3 = [Math.cos(a), Math.sin(a), 0], k = z / 64, p: V3 = [mixn(q.hip[0], q.neck[0], k) + d[0] * out - 1, mixn(q.hip[1], q.neck[1], k) + d[1] * (out + 1.4) + 0.6, z];
     feather(c, `cloak${r}${i}`, M.down, p, norm(add(mul(d, 0.16), [0, 0, -1])), d, l, w, { bend: -0.1 });
@@ -223,13 +716,13 @@ function mantle(c: Clay, M: Mats, q: RavenPose): void {
   }
   // THE SHOULDERS: a cape of feathers in three rows, open before her throat; its longest hang to the elbow and stand off at the sides like the ends of folded wings
   const mid = lerp3(q.shoulderL, q.shoulderR, 0.5), wide = len(sub(q.shoulderL, q.shoulderR)) / 2, sy = norm(sub(q.shoulderL, q.shoulderR)), sx = norm(cross(sy, U));
-  for (const [r, n, l, w, z, k, down, lift] of [[2, 11, 21, 4.4, -0.6, 1.04, 0.84, 0], [1, 11, 15, 4.0, 1.4, 0.9, 0.56, 0.3], [0, 10, 10, 3.4, 2.8, 0.66, 0.34, 0.6]] as const) for (let i = 0; i < n; i++) {
+  for (const [r, n, l, w, z, k, down, lift] of [[2, 14, 21, 4.4, -0.6, 1.04, 0.84, 0], [1, 12, 15, 4.0, 1.4, 0.9, 0.56, 0.3], [0, 10, 10, 3.4, 2.8, 0.66, 0.34, 0.6]] as const) for (let i = 0; i < n; i++) {
     const a = (44 + ((360 - 88) * (i + 0.5)) / n) * D, co = Math.cos(a), si = Math.sin(a), side = Math.abs(si), d = norm(add(mul(sx, co), mul(sy, si))), o = add(at3(mid, sx, co * 4.6 * k, sy, si * wide * k), [0, 0, z - 1.6 * side + 1]);
-    feather(c, `cape${r}${i}`, r === 1 ? M.vane : M.down, at3(o, d, 0.6 + lift), norm(add(mul(d, 1.05 - down + 0.5 * side * (r === 2 ? 1 : 0.5)), [0, 0, -down])), norm(add(d, [0, 0, 0.55])), l * (0.86 + 0.28 * rnd(i, r + 3)) * (r === 2 && si > 0.2 && co > -0.45 ? 0.62 : 1), w, { bend: r === 2 ? -0.1 : 0.06 });
+    feather(c, `cape${r}${i}`, r === 1 ? M.vane : M.down, at3(o, d, 0.6 + lift), norm(add(mul(d, 1.05 - down + 0.5 * side * (r === 2 ? 1 : 0.5) * (si < -0.2 ? 0.2 : 1)), [0, 0, -down])), norm(add(d, [0, 0, 0.55])), l * (0.86 + 0.28 * rnd(i, r + 3)) * (r === 2 && si > 0.2 && co > -0.45 ? 0.62 : r === 2 && si < -0.2 ? 0.8 : 1), w, { bend: r === 2 ? -0.1 : 0.06 });
   }
   // THE COLLAR: feathers that stand close round the back of her head, dark behind the pale face, open before her throat
   for (let i = 0; i < 13; i++) {
-    const k = (i - 6) / 6, a = (180 + k * 112) * D, d: V3 = [Math.cos(a), Math.sin(a), 0], o = add(q.neck, [d[0] * 3.8 - 0.8, d[1] * 5.4, -1.4]), l = 21.5 - Math.abs(k) * 6.5 + (i % 2 ? 2.2 : 0);
+    const k = (i - 6) / 6, a = (180 + k * 112) * D, d: V3 = [Math.cos(a), Math.sin(a), 0], o = add(q.neck, [d[0] * 3.8 - 0.8, d[1] * 5.4, -1.4]), l = (21.5 - Math.abs(k) * 6.5 + (i % 2 ? 2.2 : 0)) * (q.ruff ?? 1);
     feather(c, `collar${i}`, M.collar, o, norm(add(mul(d, 0.42 + 0.3 * Math.abs(k)), [0, 0, 1])), mul(d, -1), l, 3.1, { bend: 0.1 });
   }
 }
@@ -256,7 +749,7 @@ function scythe(c: Clay, M: Mats, q: RavenPose): void {
     const t0 = -0.03 + (0.8 * i) / F, t1 = t0 + 0.27, tip = at(t1), line: V3[] = [];
     // (each follows the curve, and leaves it at its end)
     for (let k = 0; k <= 6; k++) { const u = k / 6, a = at(mixn(t0, t1, u)); line.push(at3(a.p, a.o, a.w * mixn(0.1, 0.62, u) + (u > 0.5 ? (u - 0.5) * 2 * (3.4 - i * 0.18) : 0), n, 1.15 + (F - i) * 0.14)); }
-    feather(c, `steel${i}`, M.steel, line[0], tip.t, turn(n, tip.t, 24), 1, Math.max(1.8, tip.w * 0.56), { line, fold: 0.2, tag: 10 + i });
+    feather(c, `steel${i}`, M.steel, line[0], tip.t, turn(n, tip.t, 24), 1, Math.max(1.8, tip.w * 0.56), { line, fold: 0.2, tag: 10 + i * 2, halves: true });
   }
   const rows = arc.map((_, i) => at(i / S)), line = (k: number, h: number): V3[] => rows.map((r) => at3(r.p, r.o, k * r.w, n, h));
   for (const s of [1, -1]) {
@@ -267,10 +760,9 @@ function scythe(c: Clay, M: Mats, q: RavenPose): void {
   // (the wing's own joint, where it is let into the shaft)
   c.lump('joint', M.steel, head, q.haft, 3.4, norm(cross(n, q.haft)), 2.8, n, 2, { n: 8, up: 5 });
 }
-/** THE WAY THE BLADE HAS COME (queen_kit.ts `sweepOf`), and black feathers shed in the turn. */
+/** THE WAY THE BLADE HAS COME (queen_kit.ts `sweepOf`). */
 function sweep(c: Clay, M: Mats, q: RavenPose): void {
   const o = q.sweep as { c: V3; deg: number };
   sweepOf(c, M.sweep, q.blade, o.c, q.plane, o.deg, -2, [[0.02, 0.2, 0.62, 0.4], [0.16, 0.34, 0.95, 0.4], [0.3, 0.5, 0.74, 0.4], [0.46, 0.62, 1.05, 0.4], [0.6, 0.78, 0.8, 0.4]]);
-  for (const [deg, r, up, a, l] of [[-104, 74, 6, 0.4, 11], [-78, 78, 3, 2.2, 9], [66, 66, 26, 1.1, 10], [150, 60, 34, 2.7, 12]] as const) feather(c, `shed${deg}`, M.vane, add(onRing(deg, r), [0, 0, up]), norm([Math.cos(a), -Math.cos(a), Math.sin(a) - 0.9]), norm([0.6, 0.5, 0.6]), l, 2, { bend: 0.35 });
 }
 void curve; void len;
