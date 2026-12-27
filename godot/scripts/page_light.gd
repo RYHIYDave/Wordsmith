@@ -171,6 +171,9 @@ func landed(at: Vector2) -> void:
 
 
 func struck(x: float, y: float, m) -> void:
+	# (THE HEROES FIRST: an arrow painted new answers for itself: first/ranger.gd)
+	if fx.wild_ranger.theirs(x, y):
+		return
 	var h = fx.hero()
 	var p := screen(x, y) + Vector2(0.0, -26.0)
 	var way: Vector2 = (screen(x, y) - h.position).normalized() if h != null and screen(x, y).distance_to(h.position) > 4.0 else Vector2.RIGHT

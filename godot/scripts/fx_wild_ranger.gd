@@ -325,12 +325,19 @@ func _loose(x: float, y: float, ux: float, uy: float, z: float, shot) -> void:
 	fx.kick(1.2)
 
 
-## Something was hit at (x, y): if one of his arrows is there, it punches into it; if a trap's whirlwind tore up there a moment ago,
-## it buffets it. Says whether it did (wild.ts hit, his part).
-func hit(x: float, y: float) -> bool:
+## (whether what is struck at (x, y) is struck by an arrow his new pictures draw)
+func theirs(x: float, y: float) -> bool:
 	for q in new_ones:
 		if Vector2(float(q["p"]["x"]) - x, float(q["p"]["y"]) - y).length() <= 1.4:
 			return true
+	return false
+
+
+## Something was hit at (x, y): if one of his arrows is there, it punches into it; if a trap's whirlwind tore up there a moment ago,
+## it buffets it. Says whether it did (wild.ts hit, his part).
+func hit(x: float, y: float) -> bool:
+	if theirs(x, y):
+		return true
 	for a in arrows:
 		if (a as Vector2).distance_to(Vector2(x, y)) <= 1.1:
 			return _arrow_hit(x, y)

@@ -10,7 +10,7 @@ import { FRIEND_RIM } from '../hero3_knight';
 const TAU = Math.PI * 2;
 const hash = (n: number): number => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 /** AIR: four tones, the last nearly white. `u` along a ribbon (0 its tail, 1 its head), `v` across it (0 the edge that leads). */
-const AIR = tones('#2f7f96', '#63b8c4', '#a8e4e2', '#e4fbf6', '#ffffff');
+const AIR = tones('#6fb3bf', '#a6d8d8', '#d3f0ea', '#f3fffb', '#ffffff');
 const air = (from: number, to: number): Stuff => ({ tones: AIR, shade: (d) => from + (to - from) * d.u + (d.v < 0.4 ? 0.8 : -0.3), glows: true, bold: 1.5, whole: 2 });
 const HOT = air(1.6, 4), COOL = air(0.4, 2.8), FAINT = air(-0.3, 1.5);
 const WOOD: Stuff = { tones: tones('#5a3040', '#96604a', '#d29a64', '#f6dcaa'), shade: (d) => 0.9 + 2.4 * d.nl, rim: 0.6, bold: 2 };
@@ -43,11 +43,13 @@ function streak(f: Form, name: string, s: Stuff, x0: number, x1: number, y: numb
   ribbon(f, name, s, (u) => [x1 + (x0 - x1) * u, y + bend * Math.sin(u * 5), z + bend * Math.cos(u * 5)], () => (Math.abs(y) > Math.abs(z) ? [0, Math.sign(y) || 1, 0.2] : [0, 0.2, Math.sign(z) || 1]), (u) => wide * Math.min(1, u * 1.6) * (u > 0.93 ? (1 - u) / 0.07 : 1), seed, 20);
 }
 
-export type FxName = 'arrow' | 'great' | 'gust' | 'greatgust' | 'punch' | 'greatpunch' | 'stuck';
+export type FxName = 'arrow' | 'great' | 'air' | 'greatair' | 'gust' | 'greatgust' | 'punch' | 'greatpunch' | 'stuck';
 /** Each: how many pictures, how many ways round, its canvas (the middle is the middle). */
 export const RF_FX: Readonly<Record<FxName, { n: number; ways: number; w: number; h: number }>> = {
-  arrow: { n: 6, ways: 32, w: 220, h: 170 }, great: { n: 6, ways: 32, w: 300, h: 220 }, gust: { n: 6, ways: 16, w: 190, h: 170 }, greatgust: { n: 8, ways: 16, w: 280, h: 250 },
-  punch: { n: 5, ways: 16, w: 200, h: 170 }, greatpunch: { n: 6, ways: 16, w: 280, h: 230 }, stuck: { n: 4, ways: 16, w: 90, h: 90 },
+  arrow: { n: 6, ways: 32, w: 220, h: 170 }, great: { n: 6, ways: 32, w: 340, h: 260 }, gust: { n: 6, ways: 16, w: 190, h: 170 }, greatgust: { n: 8, ways: 16, w: 280, h: 250 },
+  // (what stays along its way for a moment: a piece of 44 of it; three of them that differ, six pictures each)
+  air: { n: 18, ways: 32, w: 130, h: 110 }, greatair: { n: 18, ways: 32, w: 170, h: 150 },
+  punch: { n: 5, ways: 16, w: 260, h: 210 }, greatpunch: { n: 6, ways: 16, w: 380, h: 300 }, stuck: { n: 4, ways: 16, w: 90, h: 90 },
 };
 /** One of them as it stands at picture `i`, going the way +x. */
 export function fxForm(name: FxName, i: number): Form {
@@ -55,15 +57,23 @@ export function fxForm(name: FxName, i: number): Form {
   if (name === 'arrow' || name === 'great') {
     // THE LANCE: the air torn open round its head, wound once round its shaft, and a wake that frays away behind
     const S = big ? 1.55 : 1, t = i * 90, W = i === 0 ? 0.12 : i === 1 ? 0.5 : 1;
-    arrowOn(f, [0, 0, 0], [1, 0, 0], { long: big ? 48 : 38, thick: big ? 1.4 : 1 });
+    arrowOn(f, [0, 0, 0], [1, 0, 0], { long: big ? 54 : 42, thick: big ? 1.75 : 1.2 });
     const T = -19 * (big ? 1.2 : 1);
     streak(f, 'core', HOT, T - 1, T - 34 * S * W, 0, 0.1, 1.5 * S, 3 + i * 11);
     streak(f, 'under', COOL, T - 2 - hash(i) * 5, T - (46 + 9 * hash(i + 5)) * S * W, 0, -2.6 * S, 1.9 * S, 9 + i * 7, 0.8);
     streak(f, 'over', COOL, T - 3 - hash(i + 2) * 6, T - (38 + 14 * hash(i + 9)) * S * W, 0, 2.7 * S, 1.7 * S, 17 + i * 5, 0.8);
     if (W === 1) streak(f, 'far', FAINT, T - 18 * S, T - (62 + 12 * hash(i + 3)) * S, 2.2, 0.6, 1.5 * S, 31 + i * 3, 1.2);
-    hoop(f, 'turn', HOT, 4, 6.6 * S, t, 235, 4.4 * S, 40 + i, -13 * S);
-    hoop(f, 'turn2', COOL, -10 * S, 8.6 * S, t + 170, 210, 3.8 * S, 50 + i, -14 * S);
-    if (big && W === 1) hoop(f, 'turn3', FAINT, -27 * S, 10.5 * S, t + 320, 230, 4.2 * S, 60 + i, -16 * S);
+    hoop(f, 'turn', HOT, 6, 7.6 * S, t, 235, 5 * S, 40 + i, -13 * S);
+    hoop(f, 'turn2', HOT, -10 * S, 10 * S, t + 170, 210, 4.6 * S, 50 + i, -14 * S);
+    if (big && W === 1) hoop(f, 'turn3', COOL, -27 * S, 12.5 * S, t + 320, 230, 4.2 * S, 60 + i, -16 * S);
+    return f;
+  }
+  if (name === 'air' || name === 'greatair') {
+    // THE WAY IT WENT, hanging in the air: a torn line, that comes apart, drifts and is gone; now and then a turn of it stands round the line and opens
+    const v = Math.floor(i / 6), a = i % 6, S = big ? 1.6 : 1, q = a / 5, s = a < 2 ? HOT : a < 4 ? COOL : FAINT, W = (big ? 3.4 : 2.1) * (1 - q * 0.72);
+    const cuts = a < 1 ? [[-24, 24]] : a < 3 ? [[-24, -5 + 6 * hash(v)], [-1 + 6 * hash(v), 24]] : [[-22, -11 - 3 * q], [-6 + 5 * hash(v + 4), 5], [11 + 3 * q, 20]];
+    cuts.forEach(([x0, x1], m) => streak(f, `line${m}`, s, x1, x0, (hash(v * 3 + m) - 0.5) * 7 * q * S, (hash(v * 5 + m) - 0.3) * 8 * q * S, W, 300 + v * 17 + m * 3, 0.4 + 1.6 * q));
+    if (big || v === 1) { const r = (4.5 + 9 * Math.sqrt(q)) * S; for (let m = 0; m < (a < 2 ? 1 : 2); m++) hoop(f, `turn${m}`, a < 2 ? HOT : s, 3 + v * 4 - 8 * m, r, v * 130 + 40 * q + m * 190, (a < 2 ? 230 : 140) - 70 * q, (big ? 5 : 3.4) * (1 - q * 0.8), 340 + v * 7 + m, -9 * S); }
     return f;
   }
   if (name === 'gust' || name === 'greatgust') {
@@ -81,7 +91,7 @@ export function fxForm(name: FxName, i: number): Form {
     // IT GOES THROUGH: the air torn open on the far side of the wound, long splinters of it one longer than the other, and a ring on the near side
     const S = big ? 1.6 : 1, n = big ? 9 : 7;
     for (let m = 0; m < n; m++) {
-      const a = (m / n) * TAU + 0.5 * hash(m + 21), open = 0.16 + 0.34 * hash(m + 33), far = (24 + 34 * hash(m + 5)) * S * (0.45 + 0.55 * Math.sqrt(k)), near = far * clamp(k * 1.25 - 0.12) * 0.92, wide = (5.4 * (1 - k) + 1) * S * (0.6 + 0.6 * hash(m + 8));
+      const a = (m / n) * TAU + 0.5 * hash(m + 21), open = 0.03 + 0.2 * hash(m + 33) + (m % 4 === 0 ? 0.22 : 0), far = (34 + 46 * hash(m + 5)) * S * (0.45 + 0.55 * Math.sqrt(k)), near = far * clamp(k * 1.25 - 0.12) * 0.92, wide = (4.6 * (1 - k) + 1) * S * (0.6 + 0.6 * hash(m + 8));
       if (far - near < 2) continue;
       const d = norm([1, Math.cos(a) * open, Math.sin(a) * open]), o = norm(cross(d, [Math.sin(a), 0.3, Math.cos(a)]));
       ribbon(f, `splinter${m}`, i === 0 ? HOT : m % 3 === 0 ? COOL : i > n / 2 ? FAINT : HOT, (u) => mul(d, near + (far - near) * u), () => o, (u) => wide * (1 - u) ** 0.8 * Math.min(1, u * 5), 120 + m * 9 + i, 12);

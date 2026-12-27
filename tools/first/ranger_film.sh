@@ -23,5 +23,5 @@ for w in $HALVES; do
   IS=$(ffmpeg -nostdin -ss "$FROM" -t "$LONG" -i "$RUN/$w.avi" -vn -af ebur128 -f null - 2>&1 | grep -aE "^ +I:" | tail -1 | awk '{print $2}'); UP=$(awk "BEGIN{print -17.0 - ($IS)}")
   IN+=(-ss "$FROM" -t "$LONG" -i "$RUN/$w.avi"); F="$F[$N:v]crop=1266:584:0:0,setsar=1,fade=t=in:st=0:d=0.15,fade=t=out:st=$(awk "BEGIN{print $LONG - 0.2}"):d=0.2[v$N];[$N:a]volume=${UP}dB,afade=t=in:st=0:d=0.1,afade=t=out:st=$(awk "BEGIN{print $LONG - 0.35}"):d=0.35[a$N];"; J="$J[v$N][a$N]"; N=$((N + 1))
 done
-ffmpeg -nostdin -v error -y "${IN[@]}" -filter_complex "${F}${J}concat=n=$N:v=1:a=1[v][a]" -map "[v]" -map "[a]" -r 30 -c:v libx264 -preset slow -tune animation -crf "${CRF:-17}" -pix_fmt yuv420p -af "alimiter=limit=0.84:level=false" -c:a aac -b:a 128k -movflags +faststart "$OUT"
+ffmpeg -nostdin -v error -y "${IN[@]}" -filter_complex "${F}${J}concat=n=$N:v=1:a=1[v][m];[m]alimiter=limit=0.84:level=false[a]" -map "[v]" -map "[a]" -r 30 -c:v libx264 -preset slow -tune animation -crf "${CRF:-17}" -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart "$OUT"
 ffprobe -v error -show_entries format=duration,size -of csv=p=0 "$OUT"

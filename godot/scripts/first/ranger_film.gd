@@ -4,7 +4,7 @@
 ##   `--stills=<seconds,...>`: pictures at those seconds of the film besides (still_<second>.png).
 extends "res://scripts/film_ranger_mage.gd"
 
-const CROWD := ["skeleton", "skeleton", "skeleton", "archer", "skeleton"]
+const CROWD := ["skeleton"]
 const LARGE := "brute"
 var _wanted: Array = []
 
@@ -14,7 +14,7 @@ func _hero() -> String:
 
 
 func _kinds_here() -> Array:
-	return [["skeleton", "archer"], [LARGE]]
+	return [["skeleton"], [LARGE]]
 
 
 ## (as film_ranger_mage.gd has it, of this floor's own dead)
@@ -37,7 +37,7 @@ func _pour() -> void:
 			print("NOT COME: ", kind)
 			continue
 		m.speed *= float(q["pace"])
-		m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * (6.3 if q["great"] else 0.5))
+		m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * (3.4 if q["great"] else 0.5))
 		m.life = m.max_life
 		foes_.append(m)
 	# (nobody between him and the eye)
@@ -60,21 +60,49 @@ func _the_ranger(tell: Callable) -> void:
 	h.loadout.take(1, "front", 0)
 	h.arm()
 	seed(4242)
-	_comes(0.0, 2.0, 12.0, 7, 0.3, 0, 1.15)
-	_comes(1.8, -10.0, 12.0, 6, 0.28, 1, 1.15)
-	_comes(4.0, 178.0, 12.0, 8, 0.24, 0, 1.2)
-	zoom = 1.7
-	h.look_zoom = 1.7
+	if M._arg("miss") == "1":
+		# (a test: nobody there; at the wall, and over the open floor)
+		zoom = 1.6
+		h.look_zoom = 1.6
+		h.world = _pt(3.0, -2.0)
+		_told(tell, "begin: at the wall")
+		for way in [RIGHT * 0.8 - DOWN * 0.7, RIGHT, -RIGHT]:
+			h._turn(way.normalized())
+			await _play(2.0, func(t: float) -> void:
+				h.touch_aim = {0: h.world + way.normalized() * 5.0}
+				h.auto_attack = t < 1.2)
+			_told(tell, "next")
+		return
+	# (from far off and slowly, one behind the other: one sees the arrow fly; the third a little up the picture, before the wall)
+	_comes(0.0, 0.0, 2.0, 1, 0.1, 0, 0.5)
+	_comes(0.5, 11.0, 2.0, 1, 0.1, 0, 0.5)
+	_comes(0.9, -21.0, 1.0, 1, 0.1, 0, 0.42)
+	_comes(1.7, 5.0, 3.0, 1, 0.5, 0, 0.5)
+	_comes(2.4, -9.0, 2.0, 0, 0.1, 1, 0.9)
+	_comes(5.0, 178.0, 10.0, 3, 0.5, 0, 0.6)
+	zoom = 1.6
+	h.look_zoom = 1.6
+	await _play(1.0)
 	_haste = 1.0
 	_told(tell, "begin: he runs in")
-	await _runs(1.0, [_pt(-2.4, 0.4)])
-	_told(tell, "his shots, to the right")
-	await _runs(2.9, [], true)
-	_told(tell, "a few steps")
-	await _runs(0.45, [_pt(-0.6, -0.6)])
-	_told(tell, "to the left")
+	await _runs(0.8, [_pt(-2.6, 0.4)])
+	_told(tell, "his shots, standing")
 	await _runs(2.7, [], true)
+	_told(tell, "and as he goes back")
+	_haste = 0.8
+	await _runs(1.4, [_pt(-6.0, 1.2)], true)
+	_haste = 1.0
+	_told(tell, "to the other side")
+	await _runs(1.6, [], true)
+	await _the_last_of_them()
 	_told(tell, "he stands")
 	h.auto_attack = false
 	h.touch_aim = {}
-	await _play(1.9)
+	await _play(1.8)
+
+
+## (whoever still stands, till nobody does: two seconds at most)
+func _the_last_of_them() -> void:
+	var upto := _clock + 1.7
+	while not _up().is_empty() and _clock < upto:
+		await _runs(0.2, [], true)
