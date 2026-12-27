@@ -231,7 +231,7 @@ export function dot(X: number, Y: number, ground: boolean): A.Dot {
   if (ground) { const r = rocky(o); if (r) overs.set(X, [Y, r]); return !r && was && was[0] === Y && was[1] > 0 ? dark(was[1]) : o; }
   if (o.c) { overs.set(X, [Y, o.stand ? overs.get(X)?.[0] === Y - 1 ? overs.get(X)![1] : -1 : rocky(o)]); return o; }
   let over = was && was[0] === Y - 1 ? was[1] : -1;
-  if (over < 0) { over = 0; for (let y = Y - 1; y > Y - 660 && !over; y -= 2) over = rocky(A.look(X, y, true)); A.look(X, Y, false); }
+  if (over < 0) { over = 0; for (let y = Y - 1; y > Y - 660 && !over; y--) over = rocky(A.look(X, y, true)); A.look(X, Y, false); }
   overs.set(X, [Y, over]);
   return over ? dark(over) : o;
 }
