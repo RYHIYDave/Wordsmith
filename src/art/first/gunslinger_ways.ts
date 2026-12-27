@@ -75,7 +75,7 @@ export const RUN: GfWay = {
     return { ...GF_REST,
       px: 1, py: 0.9 * Math.cos(W - mid), pz: -3.6 - 1.9 * Math.cos(2 * W - 2 * mid), yaw: 8 - 11 * turn, pitch: 14, roll: -2.5 * Math.cos(W - mid), twist: 12 + 15 * turn, bend: 8 + 1.2 * Math.cos(2 * W), side: 0, hunch: 6, shrug: 0.1,
       faceTurn: 0, faceUp: 5, faceTilt: 3,
-      lfx: l.x, lfy: 0.4, lfz: l.z, lfp: l.p, lft: 4, lk: 5, rfx: r.x, rfy: -0.4, rfz: r.z, rfp: r.p, rft: -4, rk: -5,
+      lfx: l.x, lfy: 1.8, lfz: l.z, lfp: l.p, lft: 4, lk: 5, rfx: r.x, rfy: -1.8, rfz: r.z, rfp: r.p, rft: -4, rk: -5,
       // (the right wand ahead at his breast, the left at his hip; a small swing against his legs)
       rhIn: 1, rhx: 19 + 2.6 * turn, rhy: -3, rhz: -15 + 1.2 * Math.cos(2 * W), re: -24, lhIn: 1, lhx: 7 - 3.4 * turn, lhy: 3, lhz: -17.5 + 0.8 * Math.cos(2 * W + 0.6), le: -22,
       wAz: 0, wEl: -2 + 2 * Math.cos(2 * W + 1), pAz: 0, pEl: -5 + 2 * Math.cos(2 * W + 2), wRoll: 0, draw: 0 };

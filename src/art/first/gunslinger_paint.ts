@@ -48,7 +48,7 @@ export interface Stuff {
 /** A line that burns and lights what faces it: `r` how far, `k` how strongly. */
 export interface Lamp { a: V3; b: V3; r: number; k: number; hue?: readonly RGB[] }
 export interface Lay { open?: boolean; cap?: readonly [boolean, boolean]; /** each piece one plane, no turning of the light over it */ hard?: boolean; /** only round it does the light turn: from ring to ring there is an edge */ ringed?: boolean; tag?: number; back?: Stuff; u?: readonly [number, number] }
-type How = { tone?: number; add?: number; rgb?: RGB; wide?: number };
+type How = { tone?: number; add?: number; rgb?: RGB; wide?: number; /** a scrap of such dots smaller than this is none */ least?: number };
 interface Mark { part: number; pts: readonly V3[]; how: How; loose: number }
 
 const V0: V3 = [0, 0, 0];
@@ -375,13 +375,13 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     }
   }
   // --- the marks
-  const col = new Map<number, RGB>();
+  const col = new Map<number, RGB>(), few = new Map<number, number>();
   for (const m of f.marks) {
     const at = (p: V3): readonly [number, number, number] => { const [x, y] = cam.at(p); return [x - ox, y - oy, cam.near(p)]; };
     const put = (x: number, y: number, z: number): void => {
       const xx = Math.floor(x), yy = Math.floor(y), k = yy * w + xx;
       if (xx < 0 || yy < 0 || xx >= w || yy >= h || part[k] !== m.part || Math.abs(z1[k] - z) > m.loose) return;
-      if (m.how.rgb) { col.set(k, m.how.rgb); return; }
+      if (m.how.rgb) { col.set(k, m.how.rgb); if (m.how.least) few.set(k, m.how.least); return; }
       const top = f.stuffs[stuff[k]].tones.length - 1;
       tone[k] = clamp(m.how.tone ?? tone[k] + (m.how.add ?? 0), 0, top);
     };
@@ -398,6 +398,7 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       }
     }
   }
+  if (few.size) scraps((k) => few.has(k), () => true, Math.max(...few.values()), (g) => { for (const k of g) col.delete(k); });
   // --- THE LINE where one part ends before another: on the farther of the two, one dot, never inside a part
   const inked = new Uint8Array(M);
   if (o.line) {
@@ -453,6 +454,18 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
   }
   if (o.rim) edge(out, o.rim);
   return done;
+}
+/** NO DOT BLINKS: of three pictures running, a dot that is of one part in all of them and of one colour in the first and the last takes that colour in the middle one. Nothing moves, nothing trails. For the bake: every
+ * picture of a move with the one before it and the one after it (a loop goes round). */
+export function calmed(before: Painted, now: Painted, after: Painted): Px {
+  const out = new Px(now.px.w, now.px.h), a = before.px.d, b = out.d, c = after.px.d;
+  b.set(now.px.d);
+  for (let k = 0, i = 0; k < now.part.length; k++, i += 4) {
+    const p = now.part[k];
+    if (p < 0 || before.part[k] !== p || after.part[k] !== p || a[i] !== c[i] || a[i + 1] !== c[i + 1] || a[i + 2] !== c[i + 2]) continue;
+    b[i] = a[i]; b[i + 1] = a[i + 1]; b[i + 2] = a[i + 2];
+  }
+  return out;
 }
 /** The friend's light on a thing, by how light the thing is. */
 export const GLOW = tones('#0b3a5c', '#0f6f8e', '#1fb0c6', '#5ce6ea', '#c8fffa');

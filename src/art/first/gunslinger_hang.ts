@@ -44,7 +44,7 @@ export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number): No
       const C = t.of.cols, deg = Array.from({ length: C }, (_, j) => t.a + ((t.b - t.a) * j) / (C - 1));
       return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * (len(wind) < 85 ? len(wind) : Math.max(24, 170 - len(wind))))), floor, wave: wave(130, 0.8, n * 1.7) };
     }),
-    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(add(mul(wind, len(wind) < 100 ? 2.6 : 1.9), mul(s.upper[1], len(wind) < 100 ? 0 : 115)), [0, 0, Math.max(0, Math.min(62, 1.4 * (120 - len(wind))))]), floor, wave: wave(820, 1.2, 0) },
+    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(add(mul(wind, len(wind) < 100 ? 2.6 : 1.9), mul(s.upper[1], len(wind) < 100 ? 0 : 200)), [0, 0, len(wind) < 100 ? Math.max(0, Math.min(62, 1.4 * (120 - len(wind)))) : -95]), floor, wave: wave(len(wind) < 100 ? 820 : 430, 1.2, 0) },
   ];
 }
 export const hangTails = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => tailsNow(s, wind).map((n, i) => new Hung(i < SCARF_AT ? TAILS[i].of : SCARF, n));

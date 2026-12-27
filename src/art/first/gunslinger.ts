@@ -14,12 +14,12 @@ import { FRIEND_RIM } from '../hero3_knight';
 import type { Bones, Skeleton } from '../skeleton';
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first ----------------------------------------------------------------------
-const COAT = tones('#150f3a', '#2a2a72', '#4350ae', '#6a82d8', '#aac0f6');
+const COAT = tones('#150f38', '#262460', '#394092', '#5f74cc', '#a8bcf4');
 const SAND = tones('#3a2848', '#7c6270', '#bc9e7e', '#ead3a6', '#fdf2d4');
-const VEST = tones('#0f0b28', '#1c1840', '#302c5a', '#4c4a7c', '#7274a4');
-const TROUSER = tones('#120e2c', '#211e46', '#38365f', '#585a82', '#8488aa');
+const VEST = tones('#15102e', '#231f4a', '#302c5a', '#4c4a7c', '#7274a4');
+const TROUSER = tones('#231e48', '#2a2756', '#3a3863', '#585a82', '#8488aa');
 const BOOT = tones('#190e20', '#36202e', '#5e3a3a', '#8e5c48', '#c8946a');
-const FELT = tones('#110b1e', '#241a2c', '#3f303c', '#665258', '#9c8680');
+const FELT = tones('#170f26', '#2c2135', '#3f303c', '#665258', '#9c8680');
 const SKIN = tones('#3c1c3c', '#78404c', '#b87258', '#e8a87c', '#ffdcae');
 const WHITE = tones('#4a4674', '#7e80aa', '#b8bcd4', '#eceef4', '#ffffff');
 const BONE = tones('#4e3c5c', '#8f7a80', '#cbb79e', '#f4e8cc', '#ffffff');
@@ -75,13 +75,13 @@ export interface GfFrame { drawn: Painted; cam: Cam; wands: { r: Wand; l: Wand }
 const shares = (n: string): string => {
   if (/^(brim|brimUnder|crown|crease|band)$/.test(n)) return 'hat';
   if (/^(neck|face|chin|nose|brow|ear|stache|hair|lock)/.test(n)) return 'head';
-  if (/^(palm|finger|first|thumb|wrist)[LR]/.test(n)) return `hand${(n.match(/[LR]/) as RegExpMatchArray)[0]}`;
-  if (/^(wand|claw|sight|guard|butt|grip|light)[LR]$/.test(n)) return `wand${n.slice(-1)}`;
+  if (/^(palm|finger|first|thumb|wrist|grip)[LR]/.test(n)) return `hand${(n.match(/[LR]/) as RegExpMatchArray)[0]}`;
+  if (/^(wand|claw|sight|guard|butt|light)[LR]$/.test(n)) return `wand${n.slice(-1)}`;
   if (/^(sleeve|cuff)/.test(n)) return `arm${n.slice(-1)}`;
   if (/^(heel|foot|boot)/.test(n)) return `boot${n.slice(-1)}`;
   if (/^(thigh|shin)/.test(n)) return `leg${n.slice(-1)}`;
-  if (/^(belt|buckle|tongue|sling)$/.test(n)) return 'belt';
-  if (/^(holster|lip)/.test(n)) return `holster${n.slice(-1)}`;
+  if (/^(belt|buckle|sling)$/.test(n)) return 'belt';
+  if (/^(holster|lip|tie)/.test(n)) return `holster${n.slice(-1)}`;
   if (/^(coat|lapel)/.test(n)) return 'coat';
   if (/^(drape|wrap|knot)/.test(n)) return 'scarf';
   return n;
@@ -146,10 +146,10 @@ export function buildGunslinger(s: Skeleton, q: Bones, cam: Cam, around: GfAroun
   // --- THE BELT: broad, a square buckle; the second one slung aslant to the holster at his left thigh
   f.begin('belt', leather, 0.2);
   f.loft([[2.0, 0.1], [1.6, 0.9], [-1.6, 0.9], [-2.0, 0.1]].map(([z, o]) => ring(at3(w.c, hu, z), hf, w.a + o, hl, w.b + o, 28)), { ringed: true });
-  f.begin('buckle', bone, -1.1);
-  { const c = onBelt(w, 0, 1.3), x = hl, y = hu; f.loft([[1.0, 0], [0.8, 0.7]].map(([k, o]) => [[-2.2, -1.8], [2.2, -1.8], [2.2, 1.8], [-2.2, 1.8]].map(([a, b]) => at3(c, x, a * k, y, b * k, hf, o))), { cap: [false, true], hard: true }); f.begin('tongue', leather, -0.8); f.loft([[0.52, 0.75], [0.5, 0.9]].map(([k, o]) => [[-2.2, -1.8], [2.2, -1.8], [2.2, 1.8], [-2.2, 1.8]].map(([a, b]) => at3(c, x, a * k, y, b * k * 0.9, hf, o))), { cap: [false, true], hard: true }); }
+  f.begin('buckle', bone, -1.3);
+  { const c = onBelt(w, 0, 1.3), x = hl, y = hu; f.loft([[1.0, 0], [0.8, 0.7]].map(([k, o]) => [[-2.2, -1.8], [2.2, -1.8], [2.2, 1.8], [-2.2, 1.8]].map(([a, b]) => at3(c, x, a * k, y, b * k, hf, o))), { cap: [false, true], hard: true }); }
   sling(f, s, w);
-  if (q.stow) { const put = sheathOf(s); wand(f, 'L', put.L, 0); wand(f, 'R', put.R, 0); }
+  if (q.stow) { const put = sheathOf(s); wand(f, 'L', put.L, 0, true); wand(f, 'R', put.R, 0, true); }
   // --- the tails
   hang.slice(0, SCARF_AT).forEach((sheet, n) => tail(f, sheet, n));
   arms(f, s);
@@ -206,7 +206,11 @@ function sling(f: Form, s: Skeleton, w: ReturnType<typeof beltOf>): void {
   for (const S of ['L', 'R'] as const) {
     const { c, side, way: td, up: F2 } = put[S];
     f.begin(`holster${S}`, leather, -0.5);
-    f.loft([[-0.4, 3.1, 2.4], [0.8, 3.7, 2.9], [4.5, 3.1, 2.5], [10, 2.5, 2.2], [14.6, 2.2, 2.0], [15.8, 1.7, 1.6]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { cap: [true, true] });
+    f.loft([[-0.4, 3.1, 2.4], [0.8, 3.7, 2.9], [4.5, 3.1, 2.5], [10, 2.6, 2.3], [15.4, 2.2, 2.0], [17.2, 1.4, 1.3], [17.8, 0.4, 0.4]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { cap: [true, true] });
+    // (tied to his thigh)
+    f.begin(`tie${S}`, leather, -1.1);
+    const hip = S === 'L' ? s.hipL : s.hipR, knee = S === 'L' ? s.kneeL : s.kneeR, on = lerp3(hip, knee, 0.62), r = B.legR[1] + 1.9;
+    f.loft([[-0.9, r - 0.6], [-0.7, r + 0.2], [0.7, r + 0.2], [0.9, r - 0.6]].map(([d, q]) => ring(at3(on, td, d, side, 0.4), F2, q, side, q + 1.4, 16)), { ringed: true });
     // (its broad lip, turned over)
     f.begin(`lip${S}`, leather, 0.2);
     f.loft([[-0.8, 3.5, 2.8], [-0.4, 4.1, 3.3], [2.8, 3.8, 3.1], [3.2, 3.2, 2.6]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { ringed: true });
@@ -232,7 +236,7 @@ function tail(f: Form, rows: readonly (readonly V3[])[], n: number): void {
   f.loft(grid, { open: true, back: lining });
   // (THE LIGHT IN HIS HEM: one clean line two dots broad, laid dot by dot along its foot, seen wherever the foot is)
   const last = grid[R - 1], prev = grid[R - 2];
-  for (const k of [0.62, 0.36, 0.12]) f.line(`tail${n}`, last.map((p, m) => lerp3(p, prev[m], k)), { rgb: CYAN[k > 0.5 ? 2 : 3] }, 2.6);
+  for (const k of [0.62, 0.36, 0.12]) f.line(`tail${n}`, last.map((p, m) => lerp3(p, prev[m], k)), { rgb: CYAN[k > 0.5 ? 2 : 3], least: 6 }, 2.6);
 }
 
 /** HIS ARMS: sleeves with a fold at the elbow, broad cuffs turned back. */
@@ -275,12 +279,12 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
   f.ball(at3(c, cu, 0.2), mul(cf, 2.4), mul(cl, 3.0), mul(cu, 2.2), 6, 10);
   f.begin('free', sandFree);
   const R = end.length, C = end[0].length, M = 9, at = (i: number, k: number): V3 => { const j = Math.min(C - 1.0001, k * (C - 1)), b = Math.floor(j); return lerp3(end[i][b], end[i][b + 1], j - b); };
-  // (narrow where it leaves the knot, broad from a third on; two real folds of unequal breadth; its foot torn in two points, one long, one short)
+  // (narrow where it leaves the knot, broad from a third on; two real folds of unequal breadth; one uneven notch in its foot: more points would be a hand)
   f.loft(Array.from({ length: R + 1 }, (_, i) => Array.from({ length: M }, (__, m) => {
     const k0 = m / (M - 1), r = Math.min(R - 1, i), u = r / (R - 1), wide = 0.42 + 0.58 * step(0.02, 0.4, u), k = 0.5 + (k0 - 0.5) * wide;
     const x = norm(sub(at(r, 1), at(r, 0))), y = norm(sub(at(Math.min(R - 1, r + 1), k), at(Math.max(0, r - 1), k)));
     const p = at3(at(r, k), cross(x, y), Math.sin(k0 ** 1.5 * Math.PI * 3.2 + u * 1.6) * 1.9 * (0.4 + 0.6 * step(0, 0.4, u)));
-    return i === R ? add(p, mul(y, (k0 < 0.55 ? 8.5 : 4.5) * Math.abs(Math.cos(k0 * Math.PI * 1.6 + 0.35)))) : p;
+    return i === R ? add(p, mul(y, k0 < 0.62 ? 5.4 * (1 - k0 / 0.62) : (3 * (k0 - 0.62)) / 0.38)) : p;
   })), { open: true });
 }
 
@@ -310,14 +314,14 @@ function head(f: Form, s: Skeleton): void {
   // (the brows: white, heavy, low toward the nose; the eyes under them)
   for (const L of [1, -1]) {
     f.begin(`brow${L}`, white);
-    f.tube([P(5.4, 0.9 * L, 1.7), P(5.5, 2.3 * L, 2.4), P(4.4, 4.3 * L, 2.0)], [0.6, 0.85, 0.35], fu, 6);
+    f.tube([P(5.4, 0.9 * L, 1.7), P(5.4, 2.3 * L, 2.4), P(4.3, 3.7 * L, 2.0)], [0.6, 0.85, 0.35], fu, 6);
     f.dot('face', P(4.6, 1.8 * L, 0.3), { rgb: rgb('#1a1030') }, 3);
     f.dot('face', P(3.7, 3.0 * L, 0.3), { rgb: rgb('#fbfdff') }, 3);
   }
-  // (THE MUSTACHE: two long wings from under the nose, over the corners of his mouth and down past his jaw; his chin between them)
+  // (THE MUSTACHE: two wings from under the nose, out over the corners of his mouth to his jaw. They do not run down round his chin: a bare chin framed in white is a wide open mouth)
   for (const L of [1, -1]) {
     f.begin(`stache${L}`, white, 0.4);
-    f.tube([P(5.4, 0.1 * L, -3.1), P(6.0, 1.4 * L, -3.4), P(5.4, 3.0 * L, -4.3), P(4.7, 3.9 * L, -6.2), P(4.7, 4.2 * L, -8.6), P(5.3, 4.4 * L, -10.6)], [0.8, 1.2, 1.15, 1.0, 0.75, 0.15], ff, 8);
+    f.tube([P(5.4, 0.1 * L, -3.0), P(6.1, 1.5 * L, -3.2), P(5.5, 3.2 * L, -4.0), P(4.6, 4.4 * L, -5.6), P(4.3, 5.1 * L, -7.3), P(4.5, 5.5 * L, -8.7)], [0.85, 1.25, 1.2, 1.0, 0.6, 0.12], ff, 8);
   }
   hat(f, s);
 }
@@ -351,23 +355,24 @@ function hat(f: Form, s: Skeleton): void {
 }
 
 /** A WAND: one long clean bone. A knuckle over the fist, the shaft, the two knobs of its far end with the light between them; a claw for a hammer; the grip wound in leather. */
-function wand(f: Form, S: 'L' | 'R', w: Wand, burn: number): void {
+function wand(f: Form, S: 'L' | 'R', w: Wand, burn: number, away = false): void {
   const { over, way, up, left } = w, P = (x: number, y: number, z: number): V3 => at3(over, way, x, left, y, up, z);
   f.begin(`grip${S}`, leather, 0.1);
   f.loft([[0.2, -0.6, 2.0, 1.5], [-2.6, -1.0, 1.8, 1.5], [-5.6, -2.0, 1.7, 1.4], [-8.4, -3.4, 2.1, 1.6]].map(([z, x, a, b]) => ring(P(x, 0, z), way, a, left, b, 10)), { cap: [true, true] });
-  f.begin(`butt${S}`, bone);
+  f.begin(`butt${S}`, bone, -1.2);
   f.ball(P(-3.9, 0, -9.3), mul(way, 2.3), mul(left, 1.8), mul(up, 1.5), 5, 9);
   f.begin(`guard${S}`, bone, -0.5);
   f.tube([P(5.0, 0, -1.6), P(5.2, 0, -3.8), P(3.4, 0, -4.7), P(1.6, 0, -4.2)], [0.6, 0.65, 0.65, 0.6], left, 6);
+  f.begin(`claw${S}`, bone, -0.2);
+  f.tube([P(-3.4, 0, 1.4), P(-4.8, 0, 3.2), P(-6.6, 0, 3.9)], [1.2, 0.95, 0.2], left, 6);
   f.begin(`wand${S}`, bone);
   // (x along it, where its middle lies, half as high, half as wide; `k`: how knuckled its end is)
-  f.loft([[-4.6, 0.2, 1.3, 1.1, 0], [-3.8, 0.2, 2.5, 2.1, 0], [-1.4, 0.1, 3.0, 2.5, 0], [3.0, 0, 2.9, 2.4, 0], [5.0, 0.1, 2.3, 2.0, 0], [6.4, 0.3, 1.8, 1.7, 0], [12, 0.45, 1.6, 1.5, 0], [18, 0.4, 1.5, 1.5, 0], [21.4, 0.3, 1.65, 1.75, 0.12], [23.4, 0.2, 2.0, 2.2, 0.2], [GF_WAND.mouth, 0.2, 1.9, 2.1, 0.2]].map(([x, z, a, b, k]) => ring(P(x, 0, z), up, a, left, b, 14, { f: (g) => 1 + k * (Math.abs(Math.sin(g * D)) - 0.35) })), { cap: [true, true] });
+  f.loft([[-4.6, 0.2, 1.3, 1.1, 0], [-3.8, 0.2, 2.5, 2.1, 0], [-1.4, 0.1, 3.0, 2.5, 0], [3.0, 0, 2.9, 2.4, 0], [5.0, 0.1, 2.3, 2.0, 0], [6.4, 0.3, 1.8, 1.7, 0], [12, 0.45, 1.6, 1.5, 0], [18, 0.4, 1.5, 1.5, 0], [21.4, 0.3, 1.65, 1.75, 0.12], [23.4, 0.2, 2.0, 2.2, 0.2], [GF_WAND.mouth, 0.2, 1.9, 2.1, 0.2]].filter(([x]) => !away || x < 8).map(([x, z, a, b, k]) => ring(P(x, 0, z), up, a, left, b, 14, { f: (g) => 1 + k * (Math.abs(Math.sin(g * D)) - 0.35) })), { cap: [true, true] });
+  if (away) return;
   // (a tooth for a sight; two slots cut in the knuckle, the light behind them)
   f.begin(`sight${S}`, bone);
   f.tube([P(21.2, 0, 1.4), P(22.2, 0, 3.4)], [0.9, 0.35], way, 5);
   for (const L of [1, -1]) f.line(`wand${S}`, [P(-0.6, 2.4 * L, 0.4), P(2.6, 2.4 * L, 0.3)], { rgb: burn > 0 ? CYAN[3] : BONE[1] }, 2.2);
-  f.begin(`claw${S}`, bone, -0.2);
-  f.tube([P(-3.4, 0, 1.4), P(-4.8, 0, 3.2), P(-6.6, 0, 3.9)], [1.2, 0.95, 0.2], left, 6);
   if (burn > 0) {
     f.begin(`light${S}`, burning);
     f.tube([P(GF_WAND.mouth - 0.2, 0, 0.2), P(GF_WAND.mouth + 1.0, 0, 0.2), P(GF_WAND.mouth + 2.4 * burn, 0, 0.2)], [1.7, 1.75, 0.5], up, 8);
@@ -383,7 +388,7 @@ function fist(f: Form, S: 'L' | 'R', w: Wand, s: Skeleton): void {
   [0, 1, 2].forEach((i) => {
     f.begin(`finger${S}${i}`, skin, [0.55, -0.35, 0.35][i]);
     const z = -2.8 - 1.95 * i, x = -0.6 * i;
-    f.tube([P(x - 0.6, 2.6, z), P(x + 1.9, 2.4, z - 0.1), P(x + 3.0, 0.5, z - 0.15), P(x + 1.9, -1.9, z - 0.1)], [1.05, 1.2, 1.15, 0.95], w.up, 7);
+    f.tube([P(x - 0.6, 2.6, z), P(x + 1.9, 2.4, z - 0.1), P(x + 3.0, 0.5, z - 0.15), P(x + 1.9, -2.1, z - 0.1), P(x - 0.6, -2.3, z)], [1.05, 1.2, 1.15, 1.05, 0.95], w.up, 7);
   });
   f.begin(`first${S}`, skin, 0.45);
   f.tube([P(-0.6, 2.6, -1.0), P(2.6, 2.7, -1.2), P(5.0, 1.8, -2.0)], [1.15, 1.1, 0.9], w.up, 7);
