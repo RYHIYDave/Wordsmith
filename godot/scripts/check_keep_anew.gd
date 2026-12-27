@@ -404,12 +404,12 @@ func _play() -> void:
 			await _to(q[1], goes % 3 != 0, 6.0)
 			if not _h.alive:
 				fell += 1
-				_h.alive = true
-				_h.life = _h.max_life
+				_h.revive(0.0)
+				_m._mini.show_panel("")
 			if _m._arg("tell") == "1":
 				print("KEEP PLAY   go %d: at %s, life %.0f, act %s, near %d, clock %.0f" % [goes, _h.world, _h.life, _h.get("_act"), _near(), _clock])
 			if was.distance_to(_h.world) < 0.3 and _near() == 0:
-				print("KEEP PLAY   stood still at %s on the way to %s: %d steps of it, panel '%s', act '%s', scene %s, alive %s, dir %s, round him %s" % [_h.world, q[1], _way(_h.world, q[1]).size(), _m._mini.get("panel") if _m.get("_mini") != null else "", _h.get("_act"), _h.get("scene_on"), _h.alive, _h.auto_dir, range(-1, 2).map(func(b): return range(-1, 2).map(func(c): return 1 if _m.map.walkable(floori(_h.world.x) + c, floori(_h.world.y) + b) else 0))])
+				print("KEEP PLAY   stood still at %s on the way to %s: %d steps of it, panel '%s', act '%s', scene %s, alive %s, dir %s, round him %s" % [_h.world, q[1], _way(_h.world, q[1]).size(), _m._mini.get("open"), _h.get("_act"), _h.get("scene_on"), _h.alive, _h.auto_dir, range(-1, 2).map(func(b): return range(-1, 2).map(func(c): return 1 if _m.map.walkable(floori(_h.world.x) + c, floori(_h.world.y) + b) else 0))])
 		# (whoever is left of them in it)
 		var till := _clock + 18.0
 		while _near() > 0 and _clock < till:
