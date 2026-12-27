@@ -82,6 +82,10 @@ var _risers: Array = []
 var _later: Array = []
 var _rifts: Node2D
 var _t := 0.0
+## (THE DOORS ONE SEES OPEN: hold_gate.gd, one for each stronghold, or null; a floor picked up again sets `put_back` as it opens what was open: floor_keep.gd)
+const Gate := preload("res://scripts/act1/hold_gate.gd")
+var gates: Array = []
+var put_back := false
 
 
 static func file_of(depth: int) -> String:
@@ -103,6 +107,8 @@ func _ready() -> void:
 	flats.add_child(_rifts)
 	if look != null:
 		look.set_cull(FLOOR_BIT)
+	for q in data["holds"]:
+		gates.append(Gate.of(self, q, int(q["n"])))
 
 
 func hold(n: int) -> Dictionary:
@@ -183,7 +189,10 @@ func open_door(n: int) -> bool:
 	if s["open"] or s["words"].is_empty():
 		return false
 	s["open"] = true
-	if look != null:
+	var gate = gates[n] if n < gates.size() else null
+	if gate != null:
+		gate.opens(put_back)
+	elif look != null:
 		look.show_variant("hold%d" % n, 1.0)
 	var gx := int(q["gx"])
 	var gy := int(q["gy"])
@@ -191,11 +200,12 @@ func open_door(n: int) -> bool:
 		for tx in [gx, gx - 1]:
 			map.walk[(gy + 1) * map.w + tx] = 1
 		_tell({"t": "burst", "x": float(q["altar"]["x"]), "y": float(q["altar"]["y"]), "r": 1.2, "el": "fire", "style": "shock", "words": [], "n": 0, "echo": false})
-	_tell({"t": "burst", "x": float(gx), "y": float(gy) + 0.2, "r": 1.6, "el": "fire", "style": "shock", "words": [], "n": 0, "echo": false})
+	if gate == null:
+		_tell({"t": "burst", "x": float(gx), "y": float(gy) + 0.2, "r": 1.6, "el": "fire", "style": "shock", "words": [], "n": 0, "echo": false})
 	hero.kick(4.0)
 	sfx.play("seal_burn", linear_to_db(0.9))
 	var k: int = s["words"].size()
-	loot.say("The altar takes %s. The door's seal breaks." % ("the word" if k == 1 else "%d words" % k), MSG_WORD)
+	loot.say("The altar takes the %s. The door's seal breaks." % ("rune" if k == 1 else "runes"), MSG_WORD)
 	return true
 
 
@@ -228,7 +238,7 @@ func _process(dt: float) -> void:
 		return
 	var an := altar_near()
 	if an >= 0:
-		prompt = ["E: Give words to open the door", an]
+		prompt = ["E: Burn runes to open the door", an]
 		if Input.is_action_just_pressed("interact") and not main._inv.visible:
 			main._inv.open_altar(an, self)
 	var h: Vector2 = hero.world
@@ -236,7 +246,7 @@ func _process(dt: float) -> void:
 		var n := int(q["n"])
 		var s: Dictionary = st[n]
 		# (into the door: the two tiles of its doorway)
-		if s["open"] and _at_door(q, h):
+		if s["open"] and _at_door(q, h) and (n >= gates.size() or gates[n] == null or gates[n].stands_open()):
 			sfx.play("door", linear_to_db(0.6))
 			through(n, true)
 			return

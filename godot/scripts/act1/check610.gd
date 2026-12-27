@@ -167,7 +167,7 @@ func _hold_through(h, H) -> void:
 	await M._key(KEY_E)
 	await M._wait(0.4)
 	var inv = M._inv
-	await step("f6_altar_opens", str(prompt[0]) == "E: Give words to open the door" and inv.visible and inv.altar == 0, "at the altar: \"%s\"; E opens the gear screen with the altar beside it" % str(prompt[0]))
+	await step("f6_altar_opens", str(prompt[0]) == "E: Burn runes to open the door" and inv.visible and inv.altar == 0, "at the altar: \"%s\"; E opens the gear screen with the altar beside it" % str(prompt[0]))
 	var a: String = H.lay(0, "frost")
 	var b: String = H.lay(0, "fire")
 	var c: String = H.lay(0, "power")
@@ -186,7 +186,7 @@ func _hold_through(h, H) -> void:
 	var gx := int(q["gx"])
 	var gy := int(q["gy"])
 	var free_ok: bool = M.map.walkable(gx, gy + 1) and M.map.walkable(gx - 1, gy + 1)
-	await step("f6_door_open", H.st[0]["open"] and not inv.visible and free_ok and said("The altar takes 3 words. The door's seal breaks.") != "" and H.look._shown.has("hold0"),
+	await step("f6_door_open", H.st[0]["open"] and not inv.visible and free_ok and said("The altar takes the runes. The door's seal breaks.") != "" and H.look._shown.has("hold0"),
 		"OPEN THE DOOR: \"%s\"; the seal broken and the altar gone (the look's state hold0: %s), its tiles floor: %s; the screen shut" % [said("The altar takes"), H.look._shown.has("hold0"), free_ok])
 	# (in at the door)
 	h.world = Vector2(gx - 0.5, gy + 0.4)

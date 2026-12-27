@@ -19,7 +19,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 - **EVERYTHING NEW IS ON FOR EVERYBODY since the second update of 26 December** (his words that morning: “No put it all in i want it today”, and “And don't bloat it with the old stuff from before”): the portal and the random
   levels, one life, crowds, the new fights, twelve heroes, the free roll with swipe and hold, the new paint, floors, town, items, menus, title, talent trees. THE HIDDEN SWITCH IS GONE. The old pictures are out of the packs; they
   still lie in the repository.
-- `main` = the fifth update of 26 December (THE MAP, THE RUNES and the figures' shadows), on top of `f58444cd1` (the fourth, three fixes off his list: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123), `d0597c0a3` (the third, by another chat: his own list of the afternoon) and `9066c21db` (the second, everything new). Expected numbers: iPhone 1.0 (90), Android 1.0.32, Windows 1.0.124; as read out of the build logs they stand in this page on the branch `claude/happy-shannon-jfjx0w`. The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
+- `main` = the sixth update of 26 December (THE TOWN, THE LOBSTER AND THE CRANE and his fixes of the evening), on top of `9f51fe8c5` (the fifth, the map, the runes and the figures' shadows: iPhone 1.0 (90), Android 1.0.32, Windows 1.0.124), `f58444cd1` (the fourth, three fixes off his list: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123), `d0597c0a3` (the third, by another chat: his own list of the afternoon) and `9066c21db` (the second, everything new). Expected numbers: iPhone 1.0 (91), Android 1.0.33, Windows 1.0.125; as read out of the build logs they stand in this page on the branch `claude/happy-shannon-jfjx0w`. The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
   is uploaded to Google by hand.
 - Behind five taps on the word Paused (PAUSE first) stands a page with FIGHT A BOSS, frames a second and memory. Every new row can still be turned off by `--name=0` on a machine, to find a fault by halves.
 - ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
@@ -70,7 +70,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 | 10 | DROWNED EYE, big | his yes, eleven sequences | 09a1cd99d |
 | 11 | Crier | his yes | b8a2bdcca |
 | 12 | Rat King | his yes | 809d3c7d5 |
-| 13 | LOBSTER AND CRANE | the older fight is live; a new one from nothing is being finished (he said yes to its text and has not seen it) | art/pair-simple, WHERE_I_STAND.md |
+| 13 | LOBSTER AND CRANE | live: a new fight from nothing, his yes to both films (“Yes, that's it (Recommended)”) | art/pair-simple 90ebe0b29, godot/scripts/act2/pair/ |
 | 14 | Physician | his yes | cd35f094d |
 | 15 | CENSOR, big | the older fight is live; the new one has his yes, light and dark and the ink bodies come more often at his word, then it goes in | art/censor-busts df68b75c1 |
 | 16 | Princess | his yes | 75f00a0c6 |
@@ -102,9 +102,17 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
   of level 1 that comes only through openings one can see (art/warden-moonlight 00ef93387, src/art/king_vault.ts). LIVE since the fifth: THE MAP, plain and useful, and on it only what has been discovered
   (“Less than all of that.  Much more streamlined and functional”, “no boss until you’ve gotten close”; `godot/scripts/plain_map.gd`, art/map-anew 253159162); THE RUNES, all 440 on one slab, painted as well as the items,
   while the items stay as they are (“Keep the items, keep the consistent rune shape, just need the quality of the runes increased”; `src/art/runes_carved.ts`, `godot/scripts/runes_carved.gd`, art/items-runes); a swipe painted
-  into a figure throws no shadow any more (`godot/assets/body_twins`, `tools/body_twins.ts` and `.py`: to be run again after any of its 34 figures is baked anew). BEING BUILT: THE LIGHT IN EVERY LEVEL, the indoor ones first
-  (“I need all the light beams in all levels looked at.  Especially indoor levels.”; art/light-palace-city, art/light-deep-open), and THE GOBLET KING'S THRONE HALL made a hall for a king (art/kings-hall).
-- Being finished: the pair's new fight (art/pair-simple, WHERE_I_STAND.md); the Censor's new fight, which has his yes with two wishes (“Yes, but I want the light and dark stuff more often and the ink bodies on the busts more often.”; art/censor-busts df68b75c1 and later).
+  into a figure throws no shadow any more (`godot/assets/body_twins`, `tools/body_twins.ts` and `.py`: to be run again after any of its 34 figures is baked anew).
+  LIVE since the sixth, each at his word of the evening: THE TOWN, where nothing unseen stands in the way any more (`godot/scripts/town_feet.gd`), the stone of the one level a day renamed THE TRIAL STONE and standing in the old
+  wagon's alcove, lit by it alone (“B, but really get it in the alcove and adjust the lighting”); THE ATTACKS spread out in one letter size, nothing beside the inventory button; THE CULTISTS' FIRE drawn from nothing
+  (“I want a circle that explodes, but I don’t want any of the old animation influenecing the new one.”; `godot/scripts/cult_burst.gd`); THE SCORPION'S POISON and every flat mark on the ground end where the ground ends
+  (`godot/scripts/on_ground.gd`); A STRONGHOLD'S DOOR opens in light with its name over it, and the first one has a hint (`godot/scripts/act1/hold_gate.gd`, `hold_hint.gd`); the Android's corners and its inventory.
+- BEING BUILT, his words of the same evening: EVERYTHING HITS HARDER (“The bosses, and probably everything should do significantly more damage.”; feat/hits-harder); THE LIGHT IN EVERY LEVEL, each level a light of its own and no
+  window light where it is not wanted (“I don’t want every level to look the same with the same light coming through all the windows.  We want variety in these levels”; art/light-palace-city, art/light-deep-open); THE GOBLET
+  KING'S LEVEL, each room with a character of its own, his fight room has his yes (art/kings-hall), and a new blow for the King's knights (art/knights-sweep); THE GREAT FURNACE with a boss hall for the Stoker (“Needs to look more
+  like hot coals throughout the level”; art/great-furnace); THE LETTERS AND THE BUTTONS about a third smaller (art/items-runes); THE TALENTS with an arrow to every one that can be taken next, inside the inventory's window
+  (feat/talents-spread).
+- Being finished: the Censor's new fight, which has his yes with two wishes (“Yes, but I want the light and dark stuff more often and the ink bodies on the busts more often.”) and his go (“Put the Censor out when he's done”; art/censor-busts).
 - To be asked: a new place for three things of the third town (the door that burns words into a level past 20, the wall of the big bosses, the stone of records); a fair on the ice as the wolf's level.
 - Small things known: levels 16 to 20 have no music of their own; the Hollow Wood's small wolves read as sheep in a crowd; floor 14's gas trap and light bulb; floor 5's cult banners; monsters' own words and melds in old paint.
 
