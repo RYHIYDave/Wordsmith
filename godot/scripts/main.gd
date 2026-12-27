@@ -12072,7 +12072,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	h.world = _spot_near(Vector2(9.5, 14.5), 1.4, h.world)
 	await _wait(0.5)
 	var giving: String = "%s (%s)" % [town.prompt[0], town.prompt[1]]
-	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Heavy)
+	# (the class's own pair, loot.gd meldstone_words: the Warrior's Power and Swift)
 	var pair: Array = loot.meldstone_words()
 	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)
