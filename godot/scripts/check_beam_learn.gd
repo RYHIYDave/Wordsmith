@@ -91,7 +91,8 @@ func _state(tag: String) -> void:
 
 
 func _hit(action: String, arg) -> Variant:
-	for x in I._hits:
+	# (the move's card has its button on it: inventory_anew.gd attack_card)
+	for x in I._hits + I._card_buttons.map(func(b): return [b[0], b[1], null]):
 		if x[1] == action and (arg == null or x[2] == arg):
 			return x
 	return null
@@ -133,13 +134,13 @@ func run(main, hero, d: String) -> void:
 	await _frames(6)
 	var on_t: bool = await _tab("talents")
 	print("BEAMLEARN the TALENTS tab pressed: on it %s" % on_t)
-	for id in ["charged", "beam"]:
+	for id in ["charged", "nova"]:
 		var r: Array = await _take(id)
 		print("BEAMLEARN %s TAKE pressed: taken %s; the page said '%s'" % [id.to_upper(), r[0], r[1]])
 		_state("after %s" % id)
 	await _frames(4)
 	await M._snap(dir + "/talent_taken.png")
-	print("BEAMLEARN on the screen the moment BEAM is taken: the page's note '%s'; the card's buttons %s" % [I._note, I._tal_buttons.map(func(b): return [b[1], b[2]])])
+	print("BEAMLEARN on the screen the moment NOVA is taken: the page's note '%s'; the card's buttons %s" % [I._note, I._tal_buttons.map(func(b): return [b[1], b[2]])])
 	# --- 2. THE ATTACKS page
 	var on_a: bool = await _tab("attacks")
 	await _frames(3)
@@ -149,7 +150,7 @@ func run(main, hero, d: String) -> void:
 		await _tap((plate as Rect2).get_center())
 	await _frames(3)
 	await M._snap(dir + "/attacks_before.png")
-	var ch = _hit("change", 1)
+	var ch = _hit("change_on", null)
 	if ch == null:
 		print("BEAMLEARN no CHANGE button for HOLD on the ATTACKS page (its choices %s)" % [h.move_choices(1)])
 	else:
@@ -159,20 +160,20 @@ func run(main, hero, d: String) -> void:
 		await _frames(3)
 		_state("CHANGE pressed once")
 		await M._snap(dir + "/attacks_after.png")
-		var ch2 = _hit("change", 1)
+		var ch2 = _hit("change_on", null)
 		while ch2 != null and h.loadout.id(1) != "orb":
 			await _tap((ch2[0] as Rect2).get_center())
 			await _frames(3)
-			ch2 = _hit("change", 1)
+			ch2 = _hit("change_on", null)
 			if h.loadout.id(1) == "orb":
 				break
 		_state("CHANGE pressed round to the Orb again")
 		# (and to the Beam again, to cast it)
-		var ch3 = _hit("change", 1)
-		while ch3 != null and h.loadout.id(1) != "beam":
+		var ch3 = _hit("change_on", null)
+		while ch3 != null and h.loadout.id(1) != "nova":
 			await _tap((ch3[0] as Rect2).get_center())
 			await _frames(3)
-			ch3 = _hit("change", 1)
+			ch3 = _hit("change_on", null)
 	# --- 3. BALL
 	var on_t2: bool = await _tab("talents")
 	var rk: Array = await _take("kindling")
@@ -187,7 +188,7 @@ func run(main, hero, d: String) -> void:
 	if plate0 != null:
 		await _tap((plate0 as Rect2).get_center())
 		await _frames(3)
-	var c0 = _hit("change", 0)
+	var c0 = _hit("change_on", null)
 	print("BEAMLEARN TAP's CHANGE button %s; its choices %s" % [("'%s'" % [c0[0]]) if c0 != null else "none", h.move_choices(0)])
 	if c0 != null:
 		await _tap((c0[0] as Rect2).get_center())

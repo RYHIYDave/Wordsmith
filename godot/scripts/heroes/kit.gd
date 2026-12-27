@@ -403,8 +403,6 @@ func _begin_channel(i: int, at: Vector2) -> void:
 	var way: Vector2 = to / to.length() if to.length() >= 0.01 else h.face
 	h._cast(i, str(def["kind"]), h.world, way)
 	_say({"t": "channel", "kind": def["kind"], "x": h.world.x, "y": h.world.y, "el": r["element"]})
-	if def["kind"] == "beam":
-		h.sfx.play("beam", linear_to_db(0.8))
 	h._boons(i)
 	# (MIRROR_STANDS, words.gd: Mirroring behind a held move lays its Mirror as the hold begins; the Mirror makes each bite again)
 	if Words.MIRROR_STANDS and h.last != null:

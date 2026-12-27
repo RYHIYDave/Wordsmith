@@ -436,7 +436,7 @@ func _mage() -> void:
 	_aimed_line(h.big.el == "fire" and burns > 0 and h.wakes.list.size() > g0, "FIRE: the floor it crosses left burning (%d patches)" % burns)
 	_aimed_line(not h.big.active(), "let go: it stops")
 	# (LIGHTNING: each bite arcs on to one enemy nearby)
-	await _ready_mage(["charged", "forking", "beam"])
+	await _ready_mage(["charged", "forking", "nova"])
 	var a = _still_foe(h.world + Vector2(3.0, 0.1))
 	var o = null
 	for c in M._monsters.list:
@@ -532,7 +532,7 @@ func film_mage() -> void:
 	DirAccess.make_dir_recursive_absolute(dir + "/beam")
 	_film_n = 0
 	for el in ["fire", "lightning", "frost"]:
-		var tal: Array = {"fire": ["kindling", "searing", "ball"], "lightning": ["charged", "forking", "beam"], "frost": ["bittercold", "deepfreeze", "spear"]}[el]
+		var tal: Array = {"fire": ["kindling", "searing", "ball"], "lightning": ["charged", "forking", "nova"], "frost": ["bittercold", "deepfreeze", "spear"]}[el]
 		await _ready_mage(tal)
 		h.unhurt = true
 		for m in M._monsters.list:

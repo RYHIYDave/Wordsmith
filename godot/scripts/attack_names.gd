@@ -9,7 +9,7 @@ enum {SHORT, LONG, THING}
 ## The names, and what each takes. By the name and not by the id: one place holds several (the axe's, the Gladiator's two ways, a talent's other big move).
 ## Not named here: by its sound (of_name).
 const NAMES := {
-	SHORT: ["Strike", "Whirl", "Lunge", "Cleave", "Smash", "Shot", "Snipe", "Trap", "Snare", "Spear", "Ball", "Orb", "Wave", "Beam", "Punch", "Kick", "Stab", "Thrust", "Dance", "Ward", "Fence",
+	SHORT: ["Strike", "Whirl", "Lunge", "Cleave", "Smash", "Shot", "Snipe", "Trap", "Snare", "Spear", "Ball", "Orb", "Nova", "Wave", "Beam", "Punch", "Kick", "Stab", "Thrust", "Dance", "Ward", "Fence",
 		"Turret", "Golem", "Warp", "Curse", "Jump", "Smoke Step", "Blast Jump", "Vial Toss", "Bomb Toss", "Coin Toss"],
 	LONG: ["Whirlwind", "Axe Throw", "Axefall", "Earthquake", "Bull Rush", "Shoulder Charge", "Volley", "Barrage", "Longshot", "Fist Flurry", "Kick Flurry", "Dagger Storm", "Deathblow",
 		"Showstopper", "Somersault", "Quickdraw", "Scattershot", "Broadside", "Reap", "Boneburst", "Harvest", "Judgement", "Twin Cut", "Rally", "Hellfire Bolt", "Claw Rake", "Damnation", "Hellgate", "Salvo"],
@@ -57,7 +57,7 @@ const FRONT := {
 ## Where a word would say the attack's own name over again: [word, name]: what it is called there.
 const PAIRS := {
 	"earthquake Earthquake": "Tectonic", "harvest Harvest": "Bountiful", "bloodharvest Harvest": "Bloody", "barrage Barrage": "Relentless", "hexwave Wave": "Hexed", "bloodwave Wave": "Bloody",
-	"firetrap Trap": "Fiery", "firewhirl Whirl": "Fiery", "firewhirl Whirlwind": "Fiery", "whirlpool Whirl": "Swirling", "whirlpool Whirlwind": "Swirling", "flurry Fist Flurry": "Quickened", "flurry Kick Flurry": "Quickened",
+	"firetrap Trap": "Fiery", "firewhirl Whirl": "Fiery", "firewhirl Whirlwind": "Fiery", "whirlpool Whirl": "Swirling", "whirlpool Whirlwind": "Swirling", "nova Nova": "Starlit", "flurry Fist Flurry": "Quickened", "flurry Kick Flurry": "Quickened",
 	"deathblow Deathblow": "Final", "quickdraw Quickdraw": "Snap", "scatter Scattershot": "Far-Flung", "tripwire Trap": "Hair-Thin", "bloodcurse Curse": "Bloody", "gravewarden Ward": "Grave",
 	"cinderward Ward": "Cinder", "bloodburst Boneburst": "Bloody", "soulstorm Dagger Storm": "Soulful", "charge Shoulder Charge": "Headlong",
 	"twin Twin Cut": "Double", "reaping Reap": "Grim", "bloodharvest Reap": "Bloody", "spearwall Spear": "Bristling", "quickfuse Quickdraw": "Short-Fused", "rush Bull Rush": "Hurtling",

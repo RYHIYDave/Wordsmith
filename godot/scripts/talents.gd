@@ -32,7 +32,7 @@ const PORTED := {
 		"minefield", "splitshot", "hail", "piercing", "farsight", "venom", "snare", "snipe", "rally",
 		"huntcompanion", "wildcompanion"],
 	"mage": ["iceshell", "wardingwarp", "kindling", "searing", "flamewarp", "fuel", "inferno", "charged", "forking", "stormwarp", "overload", "stormcaller",
-		"bittercold", "deepfreeze", "frostwarp", "rime", "shatter", "aura", "lasting", "ball", "beam", "spear"],
+		"bittercold", "deepfreeze", "frostwarp", "rime", "shatter", "aura", "lasting", "ball", "nova", "spear"],
 	"warlock": ["soulward", "hellhide", "hunger", "feast", "bloodlust", "branded", "hexchain", "phantomstep", "withering", "pyre", "blazingarm", "souldebt",
 		"lastrites", "terribleroar", "hellwave", "damnedsouls", "bounddemon"],
 	"tinkerer": ["bodyguard", "smokescreen", "bombsaway", "fortune", "clustervials", "tar", "madmixture", "alchemy", "thebigone", "lightningrod", "shrapnel",
@@ -307,7 +307,7 @@ static func _rolls() -> void:
 ## talent that swaps one attack for another is a small stone on a short twig off its own path, reached from it and leading
 ## nowhere, to take or leave; no path runs through it. THE WARRIOR: Whirlwind (Whirl made the Whirlwind) off Sweeping Cut, Twin
 ## Axes off Rend, Tremors off Heavy Head. THE RANGER: Snare (for Shot) off Wide Traps, Snipe (for Volley) off Split Shot, Rally
-## (for Volley) off Wild Companion. THE MAGE: Ball, Beam and Spear off the first talents of fire, lightning and frost. THE
+## (for Volley) off Wild Companion. THE MAGE: Ball, Nova and Spear off the first talents of fire, lightning and frost. THE
 ## TINKERER: Contraption (for the Vial Toss) off Cluster Vials, the first of her vials; Gun Arm (the Golem's cannon for the tesla
 ## coil) off Lightning Rod, the first of her Golem's; the Contraption no longer a way from Fortune to Mad Mixture, and MARK II
 ## (which hung off Gun Arm) in Gun Arm's place on the Golem's ring (RELINK).
@@ -324,7 +324,7 @@ const TWIGS := {
 	},
 	"mage": {
 		"ball": {"from": "kindling", "at": [1.35, -0.6]},
-		"beam": {"from": "charged", "at": [1.35, 1.4]},
+		"nova": {"from": "charged", "at": [1.35, 1.4]},
 		"spear": {"from": "bittercold", "at": [1.35, 4.6]},
 	},
 	"tinkerer": {
