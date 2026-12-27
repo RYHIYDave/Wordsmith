@@ -3,7 +3,10 @@
 ## slate with one lit upper edge; chosen, it sinks and turns cyan. A slot is a hole in it; a point (a talent) an iron eye set in a weapon.
 ##   Everything here is in the screen's own dots, on whatever canvas item is given (its transform set to one dot a dot).
 ##   LETTERS: the game's own font, `n` dots to a dot of the font, its slanted strokes smoothed (tools/menus_anew/bake.py, assets/menus): a
-##     capital is 7n high. BIG 6, HEAD 5, LINE 3 (21 dots: what one reads), LOW 2 (14: only where the brief allows it).
+##     capital is 7n high. ABOUT A THIRD SMALLER THAN THEY WERE PAINTED (the owner on his iPhone, 26 Dec 2026: “Disagree if you want, but I feel the font and the
+##     buttons could be at least 30% smaller”): BIG 4, HEAD 3, LINE and LOW 2 (14 dots: 1.5 mm on his phone, the least one reads). What only explains is told
+##     apart by its colour (DIM) and its place, not by its size. A screen with smaller dots (an iPhone SE's) shrinks less: fit_to.
+##   BUTTONS are drawn TALL high, about 0.7 of a finger's THUMB; what hears the finger stays THUMB large: spot, apart, near.
 extends RefCounted
 
 const Six := preload("res://scripts/heroes/six_pics.gd")
@@ -37,16 +40,83 @@ const BAD := Color("#ff6e80")
 const RARITY := [Color("#c8c8c8"), Color("#6888f8"), Color("#f8d858"), Color("#f08030")]
 ## the least a finger is given: 44 points, on a phone seen 585 dots high; on a screen with more dots to it, more of them (fit_to)
 static var THUMB := 66.0
+## how high a button is drawn; a line of letters: a capital's height, from one line to the next; `u`: a distance as it was painted, in today's measure
+static var TALL := 46.0
+static var CAP := 14.0
+static var STEP := 19.0
+static var K := 0.7
+
+static var BIG := 4
+static var HEAD := 3
+static var LINE := 2
+static var LOW := 2
 
 
+## (every phone's glass is about as high: how many dots there are to it says how small one is. 588 on an iPhone 16, 540 on a Pixel, 750 on an SE, where two dots a dot of
+## the font would be 1.1 mm: there the letters stay three)
 static func fit_to(high: float) -> void:
 	THUMB = roundf(66.0 * clampf(high / 585.0, 1.0, 1.3))
+	var fine := high >= 660.0
+	K = 0.85 if fine else 0.7
+	TALL = roundf(THUMB * K)
+	BIG = 5 if fine else 4
+	HEAD = 4 if fine else 3
+	LINE = 3 if fine else 2
+	LOW = 2
+	CAP = 7.0 * LINE
+	STEP = CAP + 5.0
 
 
-const BIG := 6
-const HEAD := 5
-const LINE := 3
-const LOW := 2
+static func u(x: float) -> float:
+	return roundf(x * K)
+
+
+# --- the finger: what it may hit is as large as ever, whatever is drawn ---
+
+## The place that hears the finger for what is drawn at `r`: a THUMB each way at least, round the same middle.
+static func spot(r: Rect2) -> Rect2:
+	if not r.has_area():
+		return r
+	return r.grow_individual(maxf(0.0, (THUMB - r.size.x) / 2.0), maxf(0.0, (THUMB - r.size.y) / 2.0), maxf(0.0, (THUMB - r.size.x) / 2.0), maxf(0.0, (THUMB - r.size.y) / 2.0))
+
+
+## The same for several beside or under one another: where two would overlap they meet in the middle of what lies between the two drawn.
+static func apart(rs: Array) -> Array:
+	var out: Array = rs.map(func(r): return spot(r))
+	for i in rs.size():
+		for j in rs.size():
+			var a: Rect2 = rs[i]
+			var b: Rect2 = rs[j]
+			if i == j or not a.has_area() or not b.has_area() or not (out[i] as Rect2).intersects(out[j]):
+				continue
+			var o: Rect2 = out[i]
+			if b.position.x >= a.end.x and b.position.x - a.end.x >= b.position.y - a.end.y:
+				o.end.x = minf(o.end.x, floorf((a.end.x + b.position.x) / 2.0))
+			elif b.position.y >= a.end.y:
+				o.end.y = minf(o.end.y, floorf((a.end.y + b.position.y) / 2.0))
+			if a.position.x >= b.end.x and a.position.x - b.end.x >= a.position.y - b.end.y:
+				var x := maxf(o.position.x, floorf((b.end.x + a.position.x) / 2.0))
+				o = Rect2(x, o.position.y, o.end.x - x, o.size.y)
+			elif a.position.y >= b.end.y:
+				var y := maxf(o.position.y, floorf((b.end.y + a.position.y) / 2.0))
+				o = Rect2(o.position.x, y, o.size.x, o.end.y - y)
+			out[i] = o
+	return out
+
+
+## A finger put down at `at` beside what is drawn: the nearest of `rs` whose place that hears it (`spot`) it lies in, as a point on that one; on one of them, or near none, `at` itself.
+static func near(at: Vector2, rs: Array) -> Vector2:
+	var best := at
+	var least := INF
+	for r in rs:
+		if r.has_point(at):
+			return at
+		if spot(r).has_point(at):
+			var q := Vector2(clampf(at.x, r.position.x + 1.0, r.end.x - 2.0), clampf(at.y, r.position.y + 1.0, r.end.y - 2.0))
+			if q.distance_squared_to(at) < least:
+				least = q.distance_squared_to(at)
+				best = q
+	return best
 
 static var _L := {}
 static var _tex: Texture2D
@@ -214,7 +284,7 @@ static func row_of(names: Array, x0: float, x1: float, y: float, h: float, gap :
 
 
 ## ONE SIZE FOR THE BUTTONS OF SOME ROWS: LINE where every row has room for its names so, each with air round it; else LOW for all of them.
-static func one_size(rows: Array, room: float, gap := 8.0, air := 20.0) -> int:
+static func one_size(rows: Array, room: float, gap := 8.0, air := 16.0) -> int:
 	for names in rows:
 		var sum: float = -gap
 		for s in names:
@@ -276,11 +346,15 @@ static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot :
 	var y := r.position.y
 	var w := r.size.x
 	var h := r.size.y
+	# (its lit edge and its foot as thick as it is high)
+	var fine := h < 56.0
+	var e := 2.0 if fine else 3.0
+	var f := 4.0 if fine else 6.0
 	if down and kind != "pink":
-		cut(ci, r, FOOT)
-		cut(ci, Rect2(x + 2, y + 6, w - 4, h - 8), SUNK)
+		cut(ci, r, FOOT, f - 1.0 if fine else 4.0)
+		cut(ci, Rect2(x + 2, y + f, w - 4, h - f - 2), SUNK, 3.0 if fine else 4.0)
 		ci.draw_rect(Rect2(x + 6, y + h - 4, w - 12, 2), CYAN)
-		return 3.0
+		return 1.0 if fine else 3.0
 	var face := FACE_HOT if hot else FACE
 	var hi := LIT
 	var side := LIT2
@@ -294,22 +368,25 @@ static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot :
 		face = Color("#1c1e4c")
 		hi = Color("#30356e")
 		side = Color("#262a5e")
-	cut(ci, r, foot)
-	cut(ci, Rect2(x, y, w, h - 6), face)
-	ci.draw_rect(Rect2(x + 4, y, w - 8, 3), hi)
-	ci.draw_rect(Rect2(x, y + 4, 2, h - 14), side)
+	var k := 3.0 if fine else 4.0
+	cut(ci, r, foot, k)
+	cut(ci, Rect2(x, y, w, h - f), face, k)
+	ci.draw_rect(Rect2(x + k, y, w - 2.0 * k, e), hi)
+	ci.draw_rect(Rect2(x, y + k, 2, h - f - 2.0 * k), side)
 	# (one chip out of its lit edge: the touch of the world)
-	if w >= 100.0:
-		var q := x + w - 30.0 - float((int(w) * 7 + int(h)) % 13)
-		ci.draw_rect(Rect2(q, y, 10, 3), foot)
-		ci.draw_rect(Rect2(q - 1, y + 3, 12, 2), hi)
-		ci.draw_rect(Rect2(q + 2, y + 5, 7, 2), side)
-	return -3.0
+	if w >= 100.0 or fine and w >= 70.0:
+		var q := x + w - (22.0 if fine else 30.0) - float((int(w) * 7 + int(h)) % 13)
+		ci.draw_rect(Rect2(q, y, 8 if fine else 10, e), foot)
+		ci.draw_rect(Rect2(q - 1, y + e, 10 if fine else 12, 2), hi)
+		ci.draw_rect(Rect2(q + 2, y + e + 2, 5 if fine else 7, 2), side)
+	return -1.0 if fine else -3.0
 
 
 ## What of a slab is free to be written on: between its lit edge and its foot; sunk, under its shadow and over its line of light.
 static func face(r: Rect2, down := false) -> Rect2:
-	return Rect2(r.position.x, r.position.y + 6.0, r.size.x, r.size.y - 11.0) if down else Rect2(r.position.x, r.position.y + 3.0, r.size.x, r.size.y - 9.0)
+	var f := 4.0 if r.size.y < 56.0 else 6.0
+	var e := 2.0 if r.size.y < 56.0 else 3.0
+	return Rect2(r.position.x, r.position.y + f, r.size.x, r.size.y - f - 5.0) if down else Rect2(r.position.x, r.position.y + e, r.size.x, r.size.y - e - f)
 
 
 ## A slab with its name in the middle, as large as fits (LINE, then LOW).
@@ -328,8 +405,12 @@ static func slot(ci: CanvasItem, r: Rect2, rim := RIM, fill := INK) -> void:
 	ci.draw_rect(Rect2(r.position.x + 5, r.position.y + 2, r.size.x - 10, 3), HOLE)
 
 
-static func plus(ci: CanvasItem, mid: Vector2, c := LIT2) -> void:
+static func plus(ci: CanvasItem, mid: Vector2, c := LIT2, small := false) -> void:
 	mid = mid.round()
+	if small:
+		ci.draw_rect(Rect2(mid.x - 6, mid.y - 1, 12, 2), c)
+		ci.draw_rect(Rect2(mid.x - 1, mid.y - 6, 2, 12), c)
+		return
 	ci.draw_rect(Rect2(mid.x - 9, mid.y - 2, 18, 4), c)
 	ci.draw_rect(Rect2(mid.x - 2, mid.y - 9, 4, 18), c)
 
@@ -389,6 +470,8 @@ static var _globes := {}
 
 
 static func globe(ci: CanvasItem, mid: Vector2, r: int, f: float, tones: Array, barrier := 0.0) -> void:
+	# (its iron as thick as it is large)
+	var iron := 6 if r >= 40 else 4
 	for full in [false, true]:
 		var key := "%d %s %s" % [r, full, str(tones[0])]
 		if not _globes.has(key):
@@ -399,9 +482,9 @@ static func globe(ci: CanvasItem, mid: Vector2, r: int, f: float, tones: Array, 
 					if q > r:
 						continue
 					var c := Color("#0a0818")
-					if q > r - 6:
+					if q > r - iron:
 						c = Color("#aab2ee") if x + y < -r * 0.75 else (Color("#6b719c") if x + y < r * 0.5 else Color("#33366a"))
-					elif q <= r - 9:
+					elif q <= r - iron - 3:
 						var l := Vector2(x + r * 0.3, y + r * 0.32).length()
 						c = (tones[0] if l < r * 0.24 else (tones[1] if l < r * 0.75 else (tones[2] if l < r * 1.05 else tones[3]))) if full else tones[4]
 					img.fill_rect(Rect2i(x + r, y + r, 2, 2), c)
@@ -409,13 +492,13 @@ static func globe(ci: CanvasItem, mid: Vector2, r: int, f: float, tones: Array, 
 	var from := (mid - Vector2(r, r)).round()
 	ci.draw_texture(_globes["%d false %s" % [r, str(tones[0])]], from)
 	# (as high as it is full, inside its iron)
-	var inner := float(r - 9)
+	var inner := float(r - iron - 3)
 	var top := roundf(r - inner + inner * 2.0 * (1.0 - clampf(f, 0.0, 1.0)))
-	var src := Rect2(9, top, r * 2 - 18, r * 2 - 9 - top)
+	var src := Rect2(iron + 3, top, r * 2 - 2 * (iron + 3), r * 2 - iron - 3 - top)
 	if src.size.y > 0.0 and f > 0.0:
 		ci.draw_texture_rect_region(_globes["%d true %s" % [r, str(tones[0])]], Rect2(from + src.position, src.size), src)
 	if barrier > 0.0:
-		ci.draw_arc(mid, r - 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(barrier, 0.0, 1.0), 48, CYAN, 5.0)
+		ci.draw_arc(mid, r - iron / 2.0 - 1.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(barrier, 0.0, 1.0), 48, CYAN, iron - 1.0)
 
 
 const LIFE := [Color("#ff7a80"), Color("#e8344e"), Color("#b01c40"), Color("#7a1238"), Color("#2a0c28")]

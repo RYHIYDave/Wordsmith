@@ -16,11 +16,14 @@ const Rings := preload("res://scripts/hold_rings.gd")
 ## how far everything stands from the screen's left and right edge, and from the top; the slabs over its foot
 const SIDE := 40.0
 const TOP := 12.0
-const LIFT := 16.0
+const LIFT := 14.0
 ## a slab at the foot: how high, its sockets, its sign
-const SLAB_H := 48.0
-const HOLE := 40.0
-const SIGN := 46.0
+## (a third smaller than they were, with the letters: slate.gd; the stones and the signs in their next smaller painting, 24 and 32 dots. Smaller dots: as they were)
+var SLAB_H := 36.0
+var HOLE := 28.0
+var SIGN := 34.0
+var STONE := 24.0
+var GLOBE := 32.0
 
 var H  # hud.gd
 
@@ -61,8 +64,14 @@ func draw() -> void:
 	var ink: Color = H.P["ink"]
 	H.arrow_at = {}
 	S.fit_to(H.get_viewport_rect().size.y)
+	var fine: bool = S.LINE == 2
+	SLAB_H = 36.0 if fine else 48.0
+	HOLE = 28.0 if fine else 40.0
+	SIGN = 34.0 if fine else 46.0
+	STONE = 24.0 if fine else 36.0
+	GLOBE = 32.0 if fine else 38.0
 	# (his life, level and gold in the corner count with them)
-	H.written = [Rect2(H.position, Vector2(left() + 352.0, 92.0))]
+	H.written = [Rect2(H.position, Vector2(left() + S.u(352.0), GLOBE * 2.0 + 10.0))]
 	_dots()
 	var log_end := _corner(pulse)
 	H.corner_end = log_end
@@ -94,7 +103,7 @@ func draw() -> void:
 		main.guide.point = -1
 	# (THE FIRST BURN's arrow stands under the bag: what is written there begins under it)
 	if home and int(main.guide.point) == 4:
-		log_end += 26.0
+		log_end += S.u(26.0)
 	var notice_y: float = foot + (22.0 if bells_up else 0.0) if W >= 380.0 else H.NARROW_TOP + (22.0 if bells_up else 0.0)
 	H._notice_end = 0.0
 	if toast_up:
@@ -137,40 +146,45 @@ func _corner(pulse: bool) -> float:
 	var hero = H.hero
 	var main = H.main
 	var x := left()
-	var mid := Vector2(x + 42.0, TOP + 42.0)
+	var mid := Vector2(x + GLOBE, TOP + GLOBE)
 	var bar: float = hero.barrier + (hero.shield if Words.DEFENCE_WORDS else 0.0)
 	var barred: bool = hero.max_barrier > 0.0 or (Words.DEFENCE_WORDS and hero.shield > 0.0)
-	S.globe(ci, mid, 42, hero.life / maxf(1.0, hero.max_life), S.LIFE, clampf(bar / maxf(1.0, maxf(hero.max_barrier, bar)), 0.0, 1.0) if barred else 0.0)
+	S.globe(ci, mid, int(GLOBE), hero.life / maxf(1.0, hero.max_life), S.LIFE, clampf(bar / maxf(1.0, maxf(hero.max_barrier, bar)), 0.0, 1.0) if barred else 0.0)
 	var life := "%d" % ceili(hero.life)
-	S.text(ci, mid + Vector2(1, -22 if barred else -10), life, Color.WHITE, S.fit(life, 64.0, [S.LINE, S.LOW]), "c", true)
+	# (his life is the one number larger than the letters: read at a glance in a fight)
+	var ln := S.fit(life, GLOBE * 2.0 - 8.0, [3, S.LOW])
+	S.text(ci, mid + Vector2(1, -3.5 * ln - 6.0 if barred else -3.5 * ln), life, Color.WHITE, ln, "c", true)
 	if barred:
-		S.text(ci, mid + Vector2(1, 6), "%d" % ceili(bar), S.CYAN, S.LOW, "c", true)
-	x += 96.0
+		S.text(ci, mid + Vector2(1, 7), "%d" % ceili(bar), S.CYAN, S.LOW, "c", true)
+	x += GLOBE * 2.0 + 10.0
 	if hero.by_mana():
-		S.globe(ci, Vector2(x + 33.0, TOP + 43.0), 33, hero.mana / maxf(1.0, hero.max_mana), S.MANA)
-		S.text(ci, Vector2(x + 34.0, TOP + 36.0), "%d" % floori(hero.mana), Color.WHITE, S.LOW, "c", true)
-		x += 76.0
+		var mr := int(S.u(33.0)) + 1 if S.LINE == 2 else 30
+		S.globe(ci, Vector2(x + mr, TOP + GLOBE), mr, hero.mana / maxf(1.0, hero.max_mana), S.MANA)
+		S.text(ci, Vector2(x + mr + 1.0, TOP + GLOBE - 7.0), "%d" % floori(hero.mana), Color.WHITE, S.LOW, "c", true)
+		x += mr * 2.0 + 10.0
 	# the flask
 	var potions: int = loot.potions if loot != null else 0
-	var fr := Rect2(x, TOP + 10.0, S.THUMB, S.THUMB)
-	H._flask = _gp(fr)
+	var fr := Rect2(x, roundf(TOP + GLOBE - S.TALL / 2.0), S.TALL, S.TALL)
 	S.slab(ci, fr, false, "slate" if potions > 0 else "dead")
-	S.pic(ci, "flask", fr.get_center() - Vector2(3, 5), 1.0, Color.WHITE if potions > 0 else Color(0.5, 0.5, 0.6))
-	S.text(ci, fr.end - Vector2(6, 31), "%d" % potions, Color.WHITE, S.LINE, "r", true)
+	S.pic(ci, "flask40", fr.get_center() - Vector2(2, 2), 1.0, Color.WHITE if potions > 0 else Color(0.5, 0.5, 0.6))
+	S.text(ci, fr.end - Vector2(4, S.CAP + 6.0), "%d" % potions, Color.WHITE, S.LINE, "r", true)
 	if H._pad() or not H._touching():
 		S.text(ci, fr.position + Vector2(6, 8), "X" if H._pad() else "Q", S.DIM, S.LOW)
 	if main != null and int(main.guide.point) == 3:
 		_asked(fr, pulse, "left")
-	x += S.THUMB + 12.0
-	S.text(ci, Vector2(x, TOP + 16.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
+	x += S.TALL + 10.0
+	S.text(ci, Vector2(x, TOP + GLOBE - S.CAP - 4.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
 	var gp: Array = H._data["pics"]["gold"]
-	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + 46.0, gp[2] * 1.5, gp[3] * 1.5), Rect2(gp[0], gp[1], gp[2], gp[3]))
-	S.text(ci, Vector2(x + gp[2] * 1.5 + 8.0, TOP + 46.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
+	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + GLOBE + 4.0 + floorf((S.CAP - gp[3]) / 2.0), gp[2], gp[3]), Rect2(gp[0], gp[1], gp[2], gp[3]))
+	S.text(ci, Vector2(x + gp[2] + 6.0, TOP + GLOBE + 4.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
 	# the pack
 	x = left()
-	var y := maxf(TOP + 94.0, H._flask.end.y * 2.0 + 10.0)
-	var pr := Rect2(x, y, S.THUMB, S.THUMB)
-	H._inv_button = _gp(pr)
+	var y := TOP + GLOBE * 2.0 + 14.0
+	# (its picture is painted in one size, 48 dots: the slab goes close round it)
+	var pr := Rect2(x + GLOBE - 27.0, y, 54.0, 54.0)
+	var hears: Array = S.apart([fr, pr])
+	H._flask = _gp(hears[0])
+	H._inv_button = _gp(hears[1])
 	# (a point waiting: the pack glows cyan, and LEVEL UP stands under it. NOTHING STANDS BESIDE THE PACK, his words, 26 Dec 2026: “There doesn't need to be
 	# runes next to the inventory button.  Or a number”)
 	var pts: int = loot.points if loot != null and Inv.LEVELUP_GEAR else 0
@@ -183,7 +197,7 @@ func _corner(pulse: bool) -> float:
 	if not shown:
 		return pr.end.y
 	S.slab(ci, pr, false, "slate", int(floorf(H._t * 2.0)) % 2 == 0 and _may_go())
-	S.pic(ci, "pack", pr.get_center() - Vector2(0, 3))
+	S.pic(ci, "pack", pr.get_center() - Vector2(0, 1))
 	if not H._touching() or H._pad():
 		S.text(ci, pr.position + Vector2(6, 8), "Y" if H._pad() else "I", S.DIM, S.LOW)
 	if main != null and int(main.guide.point) == 4:
@@ -201,11 +215,13 @@ func _corner(pulse: bool) -> float:
 	elif loot != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		ask = "NEW TALENT"
 	if ask != "":
-		var br := Rect2(left(), y + (34.0 if main != null and int(main.guide.point) == 4 else 10.0), maxf(196.0, S.width(ask) + 28.0), S.THUMB)
+		var br := Rect2(left(), y + (34.0 if main != null and int(main.guide.point) == 4 else 10.0), maxf(S.u(196.0), S.width(ask) + 24.0), S.TALL)
+		hears = S.apart([fr, pr, br])
+		H._inv_button = _gp(hears[1])
 		if ask == "LEVEL UP":
-			H._level_button = _gp(br)
+			H._level_button = _gp(hears[2])
 		else:
-			H._talent_button = _gp(br)
+			H._talent_button = _gp(hears[2])
 		S.button(ci, br, ask, false, "pink", pulse)
 		y = br.end.y
 	return y
@@ -252,7 +268,7 @@ func _asked(r: Rect2, pulse: bool, way: String) -> void:
 ##   and between the blocks. Short of room, the two ends give first; names never stand nearer than two of their letters (NAMES_APART to a dot of the font),
 ##   slabs than SLABS_APART. Every name in S.LINE; only where the row cannot be laid so, all of them in S.LOW, and then, if it must be, how they are made too.
 const NAMES_APART := 14.0
-const SLABS_APART := 22.0
+const SLABS_APART := 18.0
 var _row := {}
 
 
@@ -368,7 +384,7 @@ func _written(it: Array, n: int, how: int, side: int) -> Array:
 	var rs: Array = []
 	for q in it:
 		var hw: float = _aside(q, side)
-		lines[q[0]] = _broken(q[0], _named(q[0]), float(q[1]) if how == 1 else q[1] + hw + 16.0, n, how)
+		lines[q[0]] = _broken(q[0], _named(q[0]), float(q[1]) if how == 1 else q[1] + hw + 12.0, n, how)
 		# (a ring that changes his hold: its own name stands there while it is loaded: room for it from the first)
 		var ring := 0.0
 		if q[0] == 1 and H.hero.rings != null and Rings.ON and H.hero.rings.worn() != null:
@@ -466,7 +482,7 @@ func _attacks(pulse: bool) -> float:
 	var it: Array = []
 	for s in 3:
 		if hero.move_open(s):
-			it.append([s, 10.0 + (L.front[s].size() + L.behind[s].size()) * (HOLE + 2.0) + SIGN, S.width(how[s]) + 10.0, S.width(how[s], S.LOW) + 8.0])
+			it.append([s, 10.0 + (L.front[s].size() + L.behind[s].size()) * (HOLE + 2.0) + SIGN, S.width(how[s]) + 8.0, S.width(how[s], S.LOW) + 8.0])
 	var x0 := left()
 	var x1 := right()
 	var row := _row_now(it, x0, x1)
@@ -491,15 +507,16 @@ func _attacks(pulse: bool) -> float:
 		if s == 1 and hero.rings != null and hero.rings.armed():
 			var worn = hero.rings.worn()
 			lines = [[[str(Rings.move_of(worn)["verb"]), S.CYAN], ["x%d" % int(worn["hold"]["n"]), Color.WHITE]]]
-		var ny := y - 8.0
+		var ny := y - S.u(9.0)
 		for k in range(lines.size() - 1, -1, -1):
 			var long: float = S.pieces(null, Vector2.ZERO, lines[k], n)
 			ny -= 7.0 * n
 			S.pieces(ci, Vector2(roundf(r.end.x - long if hw > 0.0 and lines.size() == 1 and long > w else mid - long / 2.0), ny), lines[k], n, "l", true)
-			ny -= 5.0
+			ny -= S.u(6.0)
 		top = minf(top, ny)
 		# (the least a thumb is given, though the slab itself is lower)
-		var hit := Rect2(r.position.x, minf(r.position.y, r.end.y + 10.0 - S.THUMB), r.size.x, S.THUMB)
+		var wide := maxf(0.0, (S.THUMB - r.size.x) / 2.0)
+		var hit := Rect2(r.position.x - wide, minf(r.position.y, r.end.y + 10.0 - S.THUMB), r.size.x + 2.0 * wide, S.THUMB)
 		if s == 2:
 			H._lunge = _gp(hit)
 		else:
@@ -513,7 +530,7 @@ func _attacks(pulse: bool) -> float:
 		else:
 			_slab(s, r, ready, skills, hot, pulse, big)
 		if side > 0:
-			S.text(ci, Vector2(r.position.x - (10.0 if side == S.LINE else 8.0), y + (14.0 if side == S.LINE else 17.0)), how[s], S.CYAN if point == s else S.DIM, side, "r", true)
+			S.text(ci, Vector2(r.position.x - 8.0, y + roundf((SLAB_H - 4.0 - 7.0 * side) / 2.0)), how[s], S.CYAN if point == s else S.DIM, side, "r", true)
 		else:
 			S.text(ci, Vector2(r.get_center().x, ny - 14.0), how[s], S.CYAN if point == s else S.DIM, S.LOW, "c", true)
 			top = minf(top, ny - 16.0)
@@ -552,8 +569,8 @@ func _slab(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse:
 	var y := r.position.y + 3.0
 	for side in ["front", "sign", "behind"]:
 		if side == "sign":
-			_sign(s, Rect2(x, r.position.y + 1.0, SIGN, 42.0), ready, skills, big)
-			_shut(s, Rect2(x, r.position.y + 1.0, SIGN, 42.0))
+			_sign(s, Rect2(x, r.position.y + 1.0, SIGN, SLAB_H - (5.0 if S.LINE == 2 else 6.0)), ready, skills, big)
+			_shut(s, Rect2(x, r.position.y + 1.0, SIGN, SLAB_H - (5.0 if S.LINE == 2 else 6.0)))
 			x += SIGN
 			continue
 		var group: Array = L.front[s] if side == "front" else L.behind[s]
@@ -566,9 +583,9 @@ func _slab(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse:
 			S.slot(ci, hole, (S.CYAN if pulse else Color("#22a8c0")) if lit or (k == fresh and w == null) else S.RIM, Color("#12506a") if lit and pulse else S.INK)
 			if w != null:
 				var dark: bool = hero.hush_t > 0.0 or H._moth_is(H._moth_dark, s, side, k)
-				S.stone(ci, hole.get_center(), w, 36.0, Color(0.45, 0.45, 0.5) if dark else Color.WHITE)
+				S.stone(ci, hole.get_center(), w, STONE, Color(0.45, 0.45, 0.5) if dark else Color.WHITE)
 			else:
-				S.plus(ci, hole.get_center(), S.CYAN if lit else S.LIT2)
+				S.plus(ci, hole.get_center(), S.CYAN if lit else S.LIT2, HOLE < 36.0)
 			# (a word the Censor has struck out: his ink lies over it: act2/censor_word.gd)
 			if L.struck != null and L.is_struck(s, side, k):
 				_game_on(ci)
@@ -597,7 +614,7 @@ func _dots_on(ci: CanvasItem) -> void:
 func _sign(s: int, r: Rect2, ready: Dictionary, skills: Array, big: bool) -> void:
 	var ci: CanvasItem = H._ci
 	var hero = H.hero
-	ability(ci, str(skills[s]["icon"]), r.get_center(), H._data["pics"], H._tex)
+	ability(ci, str(skills[s]["icon"]), r.get_center(), H._data["pics"], H._tex, false, S.LINE == 2)
 	var wait: float = clampf(1.0 - float(ready[["tap", "whirl", "lunge"][s]]), 0.0, 1.0) if s > 0 else 0.0
 	var going: bool = s == 1 and hero._act == "whirl" and hero._spun >= 0.0
 	if wait > 0.0 and not going:
@@ -621,12 +638,13 @@ func _sign(s: int, r: Rect2, ready: Dictionary, skills: Array, big: bool) -> voi
 
 
 ## A move's sign: the new one where it is painted, else today's.
-static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false) -> void:
+## (`small`: in 32 dots, the play bar's)
+static func ability(ci: CanvasItem, icon: String, mid: Vector2, pics: Dictionary, sheet: Texture2D, large := false, small := false) -> void:
 	# (his lunge as the page he said yes to has it: the blade going forward)
-	if icon == "leap":
+	if icon == "leap" and not small:
 		S.pic(ci, "ab56:lunge" if large else "ab40:lunge", mid)
 		return
-	var big: Array = S.Items.large("ability:" + icon)
+	var big: Array = S.Items.large("ability:" + icon) if not small else []
 	if not big.is_empty():
 		var q: Vector2 = big[1].size
 		ci.draw_texture_rect_region(big[0], Rect2((mid - q / 2.0).round(), q), big[1])
@@ -653,13 +671,13 @@ func _prompt(top: float, pulse: bool) -> void:
 	var s: String = str(p[0]).trim_prefix("E: ")
 	if p[1] != "" and (H._pad() or not H._touching()):
 		s += " (B)" if H._pad() else " (E)"
-	var w := maxf(196.0, S.width(s) + 36.0)
-	var r := Rect2(roundf((H.size.x - w) / 2.0), top - 14.0 - S.THUMB, w, S.THUMB)
+	var w := maxf(S.u(196.0), S.width(s) + 28.0)
+	var r := Rect2(roundf((H.size.x - w) / 2.0), top - 12.0 - S.TALL, w, S.TALL)
 	if p[1] != "":
-		H._use_button = _gp(r)
+		H._use_button = _gp(Rect2(r.position.x, r.end.y + 6.0 - S.THUMB, r.size.x, S.THUMB))
 		S.button(H._ci, r, s, false, "slate", pulse)
 	else:
-		S.text(H._ci, r.get_center() + Vector2(0, 8), s, S.TEXT, S.LINE, "c", true)
+		S.text(H._ci, r.get_center() + Vector2(0, 4), s, S.TEXT, S.LINE, "c", true)
 
 
 # --- the top ---
@@ -675,8 +693,8 @@ func _bosses(_ink: Color) -> Array:
 	var pair = H._partner(boss)
 	var shown: Array = ([boss, pair] if boss.kind == "scraper" else [pair, boss]) if pair != null and pair.state != "sleep" else [boss]
 	# (between the gold and the small map; two: one under the other, each its name and its bar)
-	var x0 := left() + 330.0
-	var x1 := right() - 240.0
+	var x0 := left() + S.u(330.0)
+	var x1 := right() - 210.0
 	if x1 - x0 < 300.0:
 		x0 = left()
 		x1 = right()
@@ -684,18 +702,18 @@ func _bosses(_ink: Color) -> Array:
 	var tn := S.fit_all(shown.map(titled), x1 - x0)
 	for i in shown.size():
 		var b = shown[i]
-		var y := TOP + i * 44.0
+		var y := TOP + i * (S.CAP + 23.0)
 		var w := minf(420.0, x1 - x0)
 		var mid := clampf(H.size.x / 2.0, x0 + w / 2.0, x1 - w / 2.0)
 		S.text(ci, Vector2(mid, y), titled.call(b), H.P["fr4"], tn, "c", true)
-		var r := Rect2(roundf(mid - w / 2.0), y + 26.0, w, 12.0)
+		var r := Rect2(roundf(mid - w / 2.0), y + S.STEP, w, 12.0)
 		S.cut(ci, r.grow(2.0), S.INK, 3.0)
 		ci.draw_rect(r, Color("#5a1030"))
 		var f := roundf(w * maxf(0.0, b.life) / b.max_life)
 		ci.draw_rect(Rect2(r.position, Vector2(f, 12)), Color("#e8344e"))
 		ci.draw_rect(Rect2(r.position, Vector2(f, 3)), Color("#ff7a80"))
 	# (hud.gd's rows are 20 game pixels: how many of them this takes)
-	return [true, ceili((TOP + shown.size() * 44.0) / 40.0)]
+	return [true, ceili((TOP + shown.size() * (S.CAP + 23.0)) / 40.0)]
 
 
 # --- the left ---
@@ -706,17 +724,17 @@ func _quests(y: float) -> float:
 	if quests.is_empty():
 		return y - 12.0
 	var x := left()
-	var w := minf(420.0, H.size.x * 0.34)
+	var w := minf(S.u(420.0), H.size.x * 0.34)
 	var top := y
 	for q in quests:
 		for ln in S.wrap(str(q[0]), w - 12.0):
 			S.text(ci, Vector2(x + 12.0, y), ln, S.CYAN, S.LINE, "l", true)
-			y += 28.0
+			y += S.STEP
 		for ln in S.wrap(str(q[1]), w - 12.0, S.LOW):
 			S.text(ci, Vector2(x + 12.0, y), ln, S.TEXT, S.LOW, "l", true)
-			y += 20.0
+			y += 19.0
 		y += 8.0
-	ci.draw_rect(Rect2(x, top, 4, y - top - 14.0), Color(S.CYAN, 0.8))
+	ci.draw_rect(Rect2(x, top, 3, y - top - 13.0), Color(S.CYAN, 0.8))
 	return y - 8.0
 
 
@@ -742,24 +760,25 @@ func _said(y: float, W: float) -> void:
 		var a := clampf(float(m["life"]) - float(m["t"]), 0.0, 1.0)
 		if a <= 0.0:
 			continue
-		for ln in S.wrap(str(m["text"]) + ("  x%d" % many if many > 1 else ""), minf(440.0, H.size.x * 0.36), S.LINE):
+		for ln in S.wrap(str(m["text"]) + ("  x%d" % many if many > 1 else ""), minf(S.u(480.0), H.size.x * 0.36), S.LINE):
 			if y > room:
 				return
 			S.text(H._ci, Vector2(left(), y), ln, Color(m["color"], a), S.LINE, "l", true)
 			_wrote(y, S.width(ln))
-			y += 27.0
+			y += S.STEP
 
 
 ## What is said to him, till he taps.
 func _talk() -> void:
-	var w := minf(700.0, H.size.x - 80.0)
+	var w := minf(S.u(700.0), H.size.x - 80.0)
+	var step := S.STEP + 2.0
 	var lines: Array = S.wrap(H.words, w - 44.0)
-	var h := 40.0 + lines.size() * 29.0 + 34.0
+	var h := 36.0 + lines.size() * step + S.STEP + 8.0
 	var r := Rect2(roundf((H.size.x - w) / 2.0), minf(H.size.y * 0.5, H.size.y - 150.0 - h), w, h)
 	S.panel(H._ci, r)
 	for i in lines.size():
-		S.text(H._ci, r.position + Vector2(22, 22 + i * 29), lines[i])
-	S.text(H._ci, r.end - Vector2(20, 36), "TAP TO GO ON" if H._touching() and not H._pad() else "E: ON", S.PINK_HI, S.LINE, "r")
+		S.text(H._ci, r.position + Vector2(22, 20 + i * step), lines[i])
+	S.text(H._ci, r.end - Vector2(20, S.CAP + 14.0), "TAP TO GO ON" if H._touching() and not H._pad() else "E: ON", S.PINK_HI, S.LINE, "r")
 
 
 # --- the notices at the top: a word found, a new move, a new place for a word, how to play, what to do now ---
@@ -770,18 +789,18 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 	_dots()
 	var ci: CanvasItem = H._ci
 	var a := maxf(0.0, 1.0 - (age - last) / 0.5) if age > last else 1.0
-	var room := minf(H.size.x - 80.0, 640.0)
-	var n := S.fit(big, room - pw - 60.0, [S.HEAD, 4, S.LINE]) if big != "" else S.LINE
+	var room := minf(H.size.x - 80.0, S.u(640.0))
+	var n := S.fit(big, room - pw - 50.0, [S.HEAD, S.LINE]) if big != "" else S.LINE
 	var said: Array = []
 	for l in lines:
-		said.append_array(S.wrap_even(l, room - 40.0))
+		said.append_array(S.wrap_even(l, room - 36.0))
 	var bw := S.width(big, n) + (pw + 16.0 if pw > 0.0 else 0.0)
 	var w := maxf(bw, S.width(head, S.LINE))
 	for l in said:
 		w = maxf(w, S.width(l))
-	w += 44.0
+	w += 36.0
 	var row := maxf(7.0 * n, 48.0 if pw > 0.0 else 0.0) if big != "" else 0.0
-	var h := 14.0 + 21.0 + 10.0 + (row + 12.0 if big != "" else 0.0) + said.size() * 26.0 + 8.0
+	var h := 12.0 + S.CAP + 8.0 + (row + 10.0 if big != "" else 0.0) + said.size() * S.STEP + 7.0
 	# (a tablet is narrower: under what stands in its corners)
 	var y := maxf(6.0 if H.size.x > 1100.0 else 110.0, top * 2.0) - roundf((1.0 - minf(1.0, age / 0.18)) * 20.0)
 	var x := roundf((H.size.x - w) / 2.0)
@@ -791,8 +810,8 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 	S.cut(ci, Rect2(x, y, w, h), Color(Color.WHITE if age < 0.1 else hue, 0.95 * a), 10.0)
 	S.cut(ci, Rect2(x + 2, y + 2, w - 4, h - 4), Color(S.NIGHT, 0.95 * a), 9.0)
 	var mid := roundf(H.size.x / 2.0) + by.x
-	S.text(ci, Vector2(mid, y + 14.0), head, Color(S.CYAN, a), S.LINE, "c")
-	var ty := y + 45.0
+	S.text(ci, Vector2(mid, y + 12.0), head, Color(S.CYAN, a), S.LINE, "c")
+	var ty := y + 20.0 + S.CAP
 	if big != "":
 		var bx := mid - bw / 2.0
 		if pw > 0.0:
@@ -800,10 +819,10 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 			bx += pw + 16.0
 		var lit := age < 0.6 and int(floorf(age * 12.0)) % 2 == 0
 		S.text(ci, Vector2(bx, ty + (row - 7.0 * n) / 2.0), big, Color(Color.WHITE if lit else hue, a), n)
-		ty += row + 12.0
+		ty += row + 10.0
 	for l in said:
 		S.text(ci, Vector2(mid, ty), l, Color(S.TEXT, a), S.LINE, "c")
-		ty += 26.0
+		ty += S.STEP
 	_game()
 	return (y + h) / 2.0
 
@@ -862,29 +881,29 @@ func _at_left(b: Dictionary, y: float) -> float:
 		H._banner_at = H._t
 	var age: float = H._t - H._banner_at
 	var a := clampf(age / 0.25, 0.0, 1.0)
-	var wide := minf(580.0, H.size.x * 0.5)
+	var wide := minf(S.u(620.0), H.size.x * 0.5)
 	for l in S.wrap(key, wide):
 		S.text(ci, Vector2(left(), y), l, Color(S.CYAN, a), S.LINE, "l", true)
 		_wrote(y, S.width(l))
-		y += 28.0
+		y += S.STEP + 1.0
 	# (a sentence to a line)
 	for q in str(b.get("sub", "")).replace(". ", ".|").split("|", false):
 		for l in S.wrap(q, wide):
 			S.text(ci, Vector2(left(), y), l, Color(S.TEXT, a), S.LINE, "l", true)
 			_wrote(y, S.width(l))
-			y += 26.0
+			y += S.STEP
 	if str(b.get("skip", "")) != "":
-		var sr := Rect2(left(), y + 6.0, 110.0, S.THUMB - 6.0)
+		var sr := Rect2(left(), y + 6.0, S.u(110.0), S.TALL)
 		S.button(ci, sr, "SKIP")
 		_wrote(sr.position.y, sr.size.x, sr.size.y)
-		H._skip_button = _gp(sr)
+		H._skip_button = _gp(S.spot(sr))
 		H._skip_what = str(b["skip"])
 		y = sr.end.y
 	return y
 
 
 ## (what stands written at the left, the screen's dots: a name in town that it would lie on goes out while it stands: town.gd _covered)
-func _wrote(y: float, w: float, h := 21.0) -> void:
+func _wrote(y: float, w: float, h := S.CAP) -> void:
 	H.written.append(Rect2(H.position + Vector2(left(), y), Vector2(w, h)))
 
 
@@ -895,7 +914,7 @@ func _off_the_wheel(r: Rect2) -> Rect2:
 		return r
 	var w: Rect2 = main.town.way_out.on_screen()
 	w.position -= H.position
-	return Rect2(Vector2(left(), 258.0), r.size) if r.intersects(w) else r
+	return Rect2(Vector2(left(), S.u(258.0)), r.size) if r.intersects(w) else r
 
 
 ## What to do now (guide.gd): one line large, or a line for each thing with a box to tick.
@@ -911,8 +930,8 @@ func _banner(b: Dictionary) -> void:
 	var cap: String = b["caption"]
 	var cap_c := S.PINK_HI if cap == "WORDSMITHING" else S.CYAN
 	# (between the corners: what stands at the left, and the map)
-	var room: float = minf(620.0, H.size.x - 2.0 * maxf(330.0, H.size.x - right() + 210.0)) if H.size.x > 1100.0 else H.size.x - 440.0
-	room = maxf(room, 340.0)
+	var room: float = minf(S.u(620.0), H.size.x - 2.0 * maxf(S.u(330.0), H.size.x - right() + 200.0)) if H.size.x > 1100.0 else H.size.x - 440.0
+	room = maxf(room, S.u(340.0))
 	var fresh := age < 0.55 and int(floorf(age * 10.0)) % 2 == 0
 	var rows: Array = []  # [height, width, what draws it at (mid, y)]
 	if many:
@@ -924,48 +943,49 @@ func _banner(b: Dictionary) -> void:
 				H._ticked.erase(id)
 			var done: bool = l["done"]
 			var parts: Array = [[str(l["how"]), S.CYAN if not done else Color("#8fe07a")], [str(l["what"]), S.TEXT if not done else Color("#8fe07a")]]
-			var n := S.LINE if S.pieces(null, Vector2.ZERO, parts, S.LINE) <= room - 34.0 else S.LOW
-			var w := S.pieces(null, Vector2.ZERO, parts, n) + 30.0
-			rows.append([28.0, w, func(mid: float, y: float):
-				var r := Rect2(mid - w / 2.0, y, 20, 20)
+			var n := S.LINE if S.pieces(null, Vector2.ZERO, parts, S.LINE) <= room - 26.0 else S.LOW
+			var box := S.CAP
+			var w := S.pieces(null, Vector2.ZERO, parts, n) + box + 8.0
+			rows.append([S.STEP + 1.0, w, func(mid: float, y: float):
+				var r := Rect2(mid - w / 2.0, y, box, box)
 				S.slot(ci, r, Color("#8fe07a") if done else S.LIT2)
 				if done:
-					ci.draw_rect(r.grow(-6.0), Color("#8fe07a"))
-				S.pieces(ci, Vector2(mid - w / 2.0 + 30.0, y + (21.0 - 7.0 * n) / 2.0), parts, n)])
+					ci.draw_rect(r.grow(-4.0), Color("#8fe07a"))
+				S.pieces(ci, Vector2(mid - w / 2.0 + box + 8.0, y + (S.CAP - 7.0 * n) / 2.0), parts, n)])
 	else:
 		var n := S.LINE
-		var parts := S.wrap_even(str(b["text"]), room, 4)
+		var parts := S.wrap_even(str(b["text"]), room, S.HEAD)
 		if parts.size() == 1:
-			n = 4
+			n = S.HEAD
 		else:
 			parts = S.wrap_even(str(b["text"]), room, S.LINE)
 		for p in parts:
 			rows.append([7.0 * n + 6.0, S.width(p, n), func(mid: float, y: float): S.text(ci, Vector2(mid, y), p, Color.WHITE if fresh else S.CYAN, n, "c")])
 	for p in (S.wrap_even(str(b.get("sub", "")), room) if str(b.get("sub", "")) != "" else []):
-		rows.append([26.0, S.width(p), func(mid: float, y: float): S.text(ci, Vector2(mid, y), p, S.TEXT, S.LINE, "c")])
+		rows.append([S.STEP, S.width(p), func(mid: float, y: float): S.text(ci, Vector2(mid, y), p, S.TEXT, S.LINE, "c")])
 	var w := S.width(cap, S.LINE) if cap != "" else 0.0
-	var h := 12.0 + (27.0 if cap != "" else 0.0) + 8.0
+	var h := 11.0 + (S.STEP + 1.0 if cap != "" else 0.0) + 7.0
 	for r in rows:
 		h += r[0]
 		w = maxf(w, r[1])
-	w += 40.0
+	w += 32.0
 	var mid := roundf(H.size.x / 2.0)
 	var y := (8.0 if H.size.x > 1100.0 else 110.0) - roundf((1.0 - minf(1.0, age / 0.16)) * 12.0)
 	var box := Rect2(mid - w / 2.0, y, w, h)
 	S.cut(ci, box, Color(cap_c if age < 0.55 else S.EDGE, 0.95), 10.0)
 	S.cut(ci, box.grow(-2.0), Color(S.NIGHT, 0.92), 9.0)
-	var ty := y + 13.0
+	var ty := y + 11.0
 	if cap != "":
 		S.text(ci, Vector2(mid, ty), cap, cap_c, S.LINE, "c")
-		ty += 27.0
+		ty += S.STEP + 1.0
 	for r in rows:
 		r[2].call(mid, ty)
 		ty += r[0]
 	H._notice_end = box.end.y / 2.0
 	if str(b.get("skip", "")) != "":
-		var sr := Rect2(box.end.x - 110.0, box.end.y + 4.0, 110.0, S.THUMB - 6.0)
+		var sr := Rect2(box.end.x - S.u(110.0), box.end.y + 4.0, S.u(110.0), S.TALL)
 		S.button(ci, sr, "SKIP")
-		H._skip_button = _gp(sr)
+		H._skip_button = _gp(Rect2(sr.position.x, sr.position.y, sr.size.x, S.THUMB).grow_individual(maxf(0.0, S.THUMB - sr.size.x), 0.0, 0.0, 0.0))
 		H._skip_what = str(b["skip"])
 		H._notice_end = sr.end.y / 2.0
 	_game()
@@ -983,15 +1003,15 @@ func _floor_card() -> void:
 	var ci: CanvasItem = H._ci
 	var mid := roundf(H.size.x / 2.0)
 	var name := str(fc["name"]).to_upper()
-	var n := S.fit(name, H.size.x - 480.0, [int(fc.get("size", S.BIG)), S.HEAD, 4, S.LINE])
+	var n := S.fit(name, H.size.x - 480.0, [clampi(roundi(int(fc.get("size", 6)) * 0.7), S.HEAD, 6), S.HEAD, S.LINE])
 	var y := roundf(H.size.y * float(fc.get("at", 0.2))) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
 	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
-	y += 7.0 * n + 14.0
+	y += 7.0 * n + 12.0
 	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD], [str(fc.get("aim", "")).to_upper(), S.BAD]]:
 		if q[0] == "":
 			continue
-		var w := S.width(q[0]) + 28.0
-		S.cut(ci, Rect2(mid - w / 2.0, y - 7.0, w, 34), Color(S.INK, 0.72 * a), 5.0)
+		var w := S.width(q[0]) + 22.0
+		S.cut(ci, Rect2(mid - w / 2.0, y - 5.0, w, S.CAP + 10.0), Color(S.INK, 0.72 * a), 4.0)
 		S.text(ci, Vector2(mid, y), q[0], Color(q[1], a), S.LINE, "c")
-		y += 36.0
+		y += S.CAP + 12.0
 	_game()
