@@ -5,8 +5,9 @@
 //                          level through everything before him and goes on round behind his left side
 //     TWO    THE RIP       a backhand ripped up out of that twist: he sinks into it, the point drops low behind him, the right foot passes, and he comes up off it, the blade from low left up
 //                          through whatever stands there and out over his right shoulder
-//     THREE  THE CHOP      from up there straight up over his helm, both feet off the floor, both arms stretched; and straight down before him, he with it, into whoever stands there, down to his
-//                          shins, the point a hand above the floor. There it stays a moment; then it comes back up the way it went down, and into his guard.
+//     THREE  THE CHOP      from up there straight up over his helm, both feet off the floor, his face between his arms; the blade leans back once, as an arm does before it chops; and straight
+//                          down before him, he with it, into whoever stands there, down to his shins, the point a hand above the floor. There it stays a moment; then it comes back up the way it
+//                          went down, and into his guard.
 // THE BODY DOES THE HITTING: back foot, hips, shoulders, arms, blade, one after the other; he overshoots and has to catch what it weighs.
 // THE STROKE of steel is a picture of its own that lies over him (`blowPicture` `over`), what stands before it cut out of it.
 import { TUNE } from '../../game/defs';
@@ -110,8 +111,8 @@ const [GX, LY] = ballOf(true), [RX, RY] = ballOf(false);
 /** (In his guard he stands with both soles flat since they were put right, his front foot a little nearer, his hips a little lower. A blow begins from the stand it was made from, and its front foot
  * lands where it always has.) */
 const NEARER = 2.6, SUNK = 1.2, LX = GX + NEARER, STOOD: P = { ...R, lfx: R.lfx + NEARER, pz: R.pz + SUNK };
-/** The front foot, coming home into his guard, is lifted and set down, not dragged: between two pictures. */
-const stepped = (keys: Key3[], a: number, b: number, up = 1.6): Key3[] => keys.map((k) => { const u = (k.at / FR - a) / (b - a), q = k.pose as P; return u <= 0 || u >= 1 ? k : { ...k, pose: { ...q, lfz: (q.lfz ?? 0) + up * Math.sin(Math.PI * u) } }; });
+/** A foot that goes elsewhere is lifted and set down, not dragged, between two pictures: the front one (`l`), coming home into his guard; the back one (`r`). */
+const stepped = (keys: Key3[], a: number, b: number, up = 1.6, foot: 'l' | 'r' = 'l'): Key3[] => keys.map((k) => { const u = (k.at / FR - a) / (b - a), q = k.pose as P, z = foot === 'l' ? 'lfz' : 'rfz'; return u <= 0 || u >= 1 ? k : { ...k, pose: { ...q, [z]: (q[z] ?? 0) + up * Math.sin(Math.PI * u) } }; });
 /** The left, the right foot down with its ball at a place. */
 const LB = (bx: number, by: number, toes = 0, turn = 8, knee = 16): P => onBall(true, bx, by, toes, turn, knee), RB = (bx: number, by: number, toes = 0, turn = -44, knee = -32): P => onBall(false, bx, by, toes, turn, knee);
 /** The two feet of his guard, where they come down again when nothing follows. */
@@ -181,40 +182,42 @@ const TWO = edged(stepped(flow(twoKeys), 27.5, 32.4)), FROM2 = 27.5, END2 = over
 
 // --- THREE: THE CHOP ------------------------------------------------------------------------------------------------------------------------------
 const threeKeys = ((): Key3[] => {
-  // (UP, the short way: hips and shoulders come round to the mark, both feet leave the floor, and the blade goes up before them till it stands upright over his helm: both arms stretched, the chest
-  // open, his back a bow, the front knee drawn up, the head under his arms looking at the mark)
-  const top: P = { ...L(-1, 5, 25, 30, 6, 16), ...Q(-25, -5, 14, 74, -14, -6), px: -13, py: -1, pz: 17, yaw: -8, twist: -6, pitch: -8, bend: -20, side: -16, hunch: 0, shrug: 1.4, faceTurn: 2, faceUp: -4, ...hold(-22, 0, 105, 0, 92) };
+  // (UP, the short way: hips and shoulders come round to the mark, both feet leave the floor, and the blade goes up before them till it stands upright over his helm: both arms up, the elbows out to
+  // both sides, his hands just behind the crown, so that one sees his face between them; the chest open, the front knee drawn up)
+  const top: P = { ...L(-1, 5, 25, 30, 6, 16), ...Q(-25, -5, 14, 74, -14, -6), px: -13, py: -1, pz: 17, yaw: -4, twist: -3, pitch: -8, bend: -20, side: -12, hunch: 0, shrug: 0, le: -50, re: -40, faceTurn: 2, faceUp: 2, ...hold(-25, 0, 100, 0, 91) };
   // (DOWN, straight before him, and he with it: the hips drop between his feet, the back bends, arms and blade are one line from his shoulders to the point, a hand above the floor; his head is
   // to the left of the blade, so that from behind him it is seen too)
   const down: P = { ...LB(28, 13.6, 0, 10, 18), ...RB(-33, -12, 58, -16, -10), px: -7, py: 3, pz: -20, yaw: 1, twist: 3, pitch: 27, bend: 23, side: -13, hunch: 5, shrug: 0.7, faceTurn: -6, faceUp: 6, ...hold(32.6, 0, 25.4, 0, -21) };
   return [
-    at(0, END2), at(2.6, { ...LB(LX - STEP, LY, 14, 12, 16), ...Q(-22, -6, 3.4, 34, -24, -10), px: -13, pz: -16, yaw: -40, twist: -32, pitch: 3, bend: 1, side: -8, hunch: 3, shrug: 1, faceUp: 4 }, hold(-24, -10, 74, 12, 128)),
-    at(5, top, { ...L(0, 5.6, 17, 40, 6, 18), ...Q(-22, -5.4, 8, 60, -16, -8), pz: 10, yaw: -12, twist: -9, bend: -17 }, hold(-20, -1, 97, 2, 96)), at(6.4, top), at(7, top, { pz: 16.4 }, hold(-21, 0, 105, 0, 90)),
-    // THE STRIKE: he comes down, the front foot reaching for the floor: the blade just ahead of the helm ...
-    at(8, { ...L(9, 6, 16, 10, 6, 18), ...Q(-25, -5.4, 12, 74, -14, -6), px: -12.4, py: -0.4, pz: 8, yaw: -4, twist: -2, pitch: 1, bend: -11, side: -13, hunch: 0, shrug: 1.2, faceUp: 0 }, hold(-8.6, 0, 96.4, 0, 77)),
+    at(0, END2), at(2.6, { ...LB(LX - STEP, LY, 14, 12, 16), ...Q(-22, -6, 3.4, 34, -24, -10), px: -13, pz: -16, yaw: -38, twist: -30, pitch: 3, bend: 1, side: -7, hunch: 3, shrug: 0.6, le: -20, re: -16, faceUp: 4 }, hold(-25, -10, 72, 12, 128)),
+    at(5, top, { ...L(0, 5.6, 17, 40, 6, 18), ...Q(-22, -5.4, 8, 60, -16, -8), pz: 10, yaw: -7, twist: -5, bend: -17 }, hold(-24, -1, 94, 2, 94)), at(6, top),
+    // (THE LAST COCK, as an arm does before it chops: the hands go back over the crown, the hips forward, the back arched, the blade a fifth of the way to level behind him, and no further)
+    at(7, top, { px: -11, pz: 16.6, pitch: -10, bend: -26 }, hold(-30, 0, 98, 0, 109)),
+    // THE STRIKE: he comes down, the front foot reaching for the floor; the hands run before it, over the crown, the blade upright after them ...
+    at(8, { ...L(8, 6, 19, 12, 6, 18), ...Q(-25, -5.4, 13, 74, -14, -6), px: -11.6, py: -0.6, pz: 13, yaw: -3, twist: -1, pitch: -3, bend: -14, side: -12, hunch: 0, shrug: 0.5, le: -40, re: -32, faceUp: 1 }, hold(-17, 0, 102, 0, 94)),
     // ... level before him, his arms stretched ...
-    at(9, { ...L(20, 7, 5, -8, 8, 19), ...Q(-29, -6, 7, 70, -15, -8), px: -8.2, py: 1.6, pz: -7, yaw: 0, twist: 4, pitch: 14, bend: 9, side: -13, hunch: 2, shrug: 0.8, faceTurn: -5, faceUp: 4 }, hold(29, 0, 49, 0, 2)),
+    at(9, { ...L(20, 7, 5, -8, 8, 19), ...Q(-29, -6, 7, 70, -15, -8), px: -5.4, py: 1.6, pz: -7, yaw: 0, twist: 4, pitch: 15, bend: 10, side: -13, hunch: 2, shrug: 0.8, faceTurn: -5, faceUp: 4 }, hold(33, 0, 49, 0, 1)),
     // ... down, all he weighs on the hilt
     at(10, down),
     // (AND THERE IT STAYS, in what it has struck: he sinks a little more on it, and does not turn with it)
-    at(12, down, { pz: -21.6, bend: 23.5 }, hold(32.6, 0, 25, 0, -20.6)), at(15, down, { pz: -22, bend: 24 }, hold(32.6, 0, 25, 0, -20.6)),
+    at(12, down, { pz: -21.6, bend: 24.5 }, hold(32.6, 0, 25, 0, -20.6)), at(17.2, down, { pz: -22, bend: 25 }, hold(32.6, 0, 25, 0, -20.6)),
     // (nothing follows: it comes back up the way it went down, the back foot drawn up under him, over his right shoulder and down behind him into his guard; never round his side)
-    at(18, down, { px: -5, py: 2.4, pz: -20, yaw: -1, twist: 2, pitch: 17, bend: 15, side: -8 }, hold(24, -3, 29, 0, 9)),
-    at(21, { ...L(22, 7.2, 1.6, 6, 9, 17), ...Q(-26, -6, 4, 40, -30, -20), px: -2, py: 1, pz: -16, yaw: -10, twist: -4, pitch: 9, bend: 8, side: -4 }, hold(14, -8.6, 36, 0, 51)),
-    at(24, { ...GL, ...Q(-28, -4, 3.6, 34, -42, -16), px: 0.6, pz: -14, yaw: -22, twist: -13, pitch: 6, bend: 6 }, hold(6, -16.6, 39, -3, 93)),
-    at(27.4, { ...GL, ...GR, px: 1, pz: -12.4, yaw: -31, twist: -19, pitch: 6, bend: 7, side: 6 }, hold(0.6, -19.4, 36, -8, 141)),
-    at(30.2, { ...GL, ...GR, px: 1, pz: -11.2, yaw: -36, twist: -23, pitch: 6.6, bend: 8.4, side: 9 }, hold(0, -17.6, 30, -12, 180)),
+    at(19.6, down, { px: -5, py: 2.4, pz: -20, yaw: -1, twist: 2, pitch: 17, bend: 15, side: -8 }, hold(25, -3, 28, 0, 6)),
+    at(22.2, { ...L(22, 7.2, 1.6, 6, 9, 17), ...Q(-26, -6, 4, 40, -30, -20), px: -2, py: 1, pz: -16, yaw: -10, twist: -4, pitch: 9, bend: 8, side: -4 }, hold(14, -8.6, 35, 0, 50)),
+    at(24.8, { ...GL, ...Q(-28, -4, 3.6, 34, -42, -16), px: 0.6, pz: -14, yaw: -22, twist: -13, pitch: 6, bend: 6 }, hold(6, -19.2, 38, -3, 94)),
+    at(27.8, { ...GL, ...GR, px: 1, pz: -12.4, yaw: -31, twist: -19, pitch: 6, bend: 7, side: 6 }, hold(0.6, -22.4, 35, -8, 144)),
+    at(30.4, { ...GL, ...GR, px: 1, pz: -11.2, yaw: -36, twist: -23, pitch: 6.6, bend: 8.4, side: 9 }, hold(0, -17.6, 30, -12, 181)),
     at(32, over({})),
   ];
 })();
-const THREE = edged(flow(threeKeys));
+const THREE = edged(stepped(flow(threeKeys), 0, 2.6, 2.6, 'r'));
 
 export const BLOWS = {
   cut1: { name: 'cut1', keys: ONE, n: 43, hit: HIT, seed: 3, answer: { throw: 1.9, high: 26 } } as Blow,
   cut2: { name: 'cut2', keys: TWO, n: 43, hit: HIT, seed: 11, after: { blow: 'cut1', f: FROM1 }, answer: { throw: 1.5, high: 46, shove: 1.1 } } as Blow,
-  cut3: { name: 'cut3', keys: THREE, n: 33, hit: HIT, seed: 23, chop: true, slap: [9.6, 14, 620], after: { blow: 'cut2', f: FROM2 }, answer: { down: true, cut: false, hold: 3, kick: 5, chips: 1.7, thud: ['cn_lands', -4], slap: [11, 14, 500] } } as Blow,
+  cut3: { name: 'cut3', keys: THREE, n: 33, hit: HIT, seed: 23, chop: true, slap: [9, 14, 3600], after: { blow: 'cut2', f: FROM2 }, answer: { down: true, cut: false, hold: 3, kick: 5, chips: 1.7, thud: ['cn_lands', -4], slap: [11, 14, 500] } } as Blow,
 } as const;
-export const BLOWS_BARE = { cut1: edged(flow(bare(oneKeys))), cut2: edged(flow(bare(twoKeys))), cut3: edged(flow(bare(threeKeys))) };
+export const BLOWS_BARE = { cut1: edged(flow(bare(oneKeys))), cut2: edged(flow(bare(twoKeys))), cut3: edged(stepped(flow(bare(threeKeys)), 0, 2.6, 2.6, 'r')) };
 export const blowBones = (keys: readonly Key3[], f: number): Posed => bonesAt(keys, R, f * FR);
 const SOLVED = new Map<string, Skeleton>();
 export const blowSkeleton = (keys: readonly Key3[], f: number): Skeleton => solve(B0, blowBones(keys, f));
