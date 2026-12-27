@@ -1,4 +1,4 @@
-// THE CLERIC'S BLOWS AS THE JOINTED FIGURE.   npx tsx tools/first/cleric_look.ts <out.png> <times> <move:side:frames> ...    FLAT=1: black shapes.  W, H, DX, DY: a cell and where she stands in it
+// THE CLERIC'S BLOWS AS THE JOINTED FIGURE.   npx tsx tools/first/cleric_wirelook.ts <out.png> <times> <move:side:frames> ...    FLAT=1: black shapes.  W, H, DX, DY: a cell and where she stands in it
 import { MOVES, poseOf, B, FR } from '../../src/art/first/cleric_moves';
 import { wire } from './cleric_wire';
 import { cell, sheet } from './cleric_poses';
