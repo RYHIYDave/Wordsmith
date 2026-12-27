@@ -1,5 +1,5 @@
 ## HOW HARD EVERYTHING HITS A REAL HERO (portal_run.gd BLOWS; tools/hits.sh): shares of a whole hero, life and barrier together, after his armour. The hero: a real one of that
-## level (checks/real_heroes.json), his own words, gear and talents; nobody helped, one life a fight.
+## level (checks/real_heroes_check.json), his own words, gear and talents; nobody helped, one life a fight.
 ##   `--only=hits --what=boss --fair=3:canyon,4:keep --cls=cleric,warrior --hand=still,never --n=2`: a line a fight, HITBOSS: seconds till he fell, or the boss did; every blow by its move.
 ##     still    he stands where he stands and holds ONE button, `--button=tap|hold|big` (hold: the Cleric's ward, the Mage's and the others' hold)
 ##     never    he goes to him and fights, and never gets out of a blow's way

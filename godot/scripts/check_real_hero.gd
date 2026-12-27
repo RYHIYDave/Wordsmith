@@ -2,7 +2,7 @@
 ## what he comes by, spending it as a player does between two levels: his points, the words he holds, the best of what he found, the armourer's and the mystic's best
 ## for his gold. The hand is the middling one of check_daily_walk.gd, going from foe to foe as one who plays a level out does. `--to=7`: up to the door of level 7.
 ## `--on=<hero_..._6.json>`: he goes on from a door he has come to before.
-## A line at each door, REALHERO; and the hero himself, as a save, in <shots>/hero_<cls>_<seed>_<level>.json (tools/real_hero.py puts them together: checks/real_heroes.json,
+## A line at each door, REALHERO; and the hero himself, as a save, in <shots>/hero_<cls>_<seed>_<level>.json (tools/real_hero.py puts them together: checks/real_heroes_check.json,
 ## which main.gd trial_run gives a check that asks for him, WS_REAL=1).
 extends "res://scripts/check_portal_play_film.gd"
 

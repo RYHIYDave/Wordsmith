@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The real heroes of tools/real_hero.sh: tools/real_hero.py <dir> [--write]. The table at each level's door; --write: godot/checks/real_heroes.json, for each hero and level
+"""The real heroes of tools/real_hero.sh: tools/real_hero.py <dir> [--write]. The table at each level's door; --write: godot/checks/real_heroes_check.json, for each hero and level
 the middle one of the runs (by life and barrier together)."""
 import glob, json, os, re, sys
 D = sys.argv[1]; R = []
@@ -20,5 +20,5 @@ if "--write" in sys.argv:
             h = json.load(open("%s/hero_%s_%d_%d.json" % (D, c, r["seed"], n)))
             keep = ["cls", "mode", "level", "xp", "points", "attrs", "gear", "words", "front", "behind", "talents", "picks", "trees", "gold", "depth", "cleared", "way", "b5Mended", "ownWord"]
             out.setdefault(c, {})[str(n)] = {k: h[k] for k in keep if k in h}
-    json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../godot/checks/real_heroes.json"), "w"), separators=(",", ":"))
+    json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../godot/checks/real_heroes_check.json"), "w"), separators=(",", ":"))
     print("written:", {c: list(v) for c, v in out.items()})

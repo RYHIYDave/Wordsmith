@@ -2554,7 +2554,7 @@ func trial_run(c: String, d: int) -> Dictionary:
 	# (WS_LEVEL, a check's: whichever floor he is made for, the hero of that level, the floor as strong as it: portal_run.gd as_level)
 	if PortalRun.as_level > 0 and d >= 1 and d <= 20:
 		d = mini(PortalRun.as_level, PortalRun.DEEPEST)
-	# (WS_REAL=1, a check's: no hero made for the floor but one who has played his way to its door: check_real_hero.gd, checks/real_heroes.json)
+	# (WS_REAL=1, a check's: no hero made for the floor but one who has played his way to its door: check_real_hero.gd, checks/real_heroes_check.json)
 	if preload("res://scripts/test_switches.gd").env("WS_REAL") == "1":
 		var real := _real_hero(c, d)
 		if not real.is_empty():
@@ -2566,7 +2566,7 @@ func trial_run(c: String, d: int) -> Dictionary:
 
 ## (WS_REAL) The hero `c` at the door of level `d`, as his own save has him; past the deepest that was played, the deepest.
 static func _real_hero(c: String, d: int) -> Dictionary:
-	const AT := "res://checks/real_heroes.json"
+	const AT := "res://checks/real_heroes_check.json"
 	if not FileAccess.file_exists(AT):
 		return {}
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AT)).get(c, {})
