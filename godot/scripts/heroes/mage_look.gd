@@ -192,6 +192,9 @@ func draw_air(c: CanvasItem) -> void:
 
 ## Whether a shot, or what a move of hers sends, is the kit's to draw (attack_kit.gd).
 func _made(p: Dictionary) -> bool:
+	# (THE HEROES FIRST: her Wave is a comet: first/mage.gd)
+	if p.get("look", "") == "wave" and not p.get("blade", false) and preload("res://scripts/first/mage.gd").flies(kit.h):
+		return true
 	return kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.of_shot(p) != ""
 
 

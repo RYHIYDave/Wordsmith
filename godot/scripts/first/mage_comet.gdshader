@@ -18,6 +18,10 @@ uniform float born = 1.0;
 uniform float left = 1.0;
 uniform float seed = 0.0;
 uniform int kind = 2;
+// (how far its head is before the bow wave, tiles; how high it flies, dots; how long its tail is, tiles)
+uniform float lead = 0.0;
+uniform float high = 30.0;
+uniform float tail = 3.1;
 uniform vec4 tones[5] : source_color;
 uniform float over = 1.0;
 
@@ -37,8 +41,7 @@ void fragment() {
 	float clear = 1.0;
 	float big = kind == 2 ? 1.0 : 0.0;
 	float R = (kind == 2 ? 13.0 : 10.5) * (0.55 + 0.45 * born) * (0.6 + 0.4 * left);
-	float long = (kind == 2 ? 3.1 : 2.2) * born * (0.35 + 0.65 * left);
-	float high = kind == 2 ? 30.0 : (kind == 1 ? 24.0 : 27.0);
+	float long = max(0.3, tail) * (0.35 + 0.65 * left);
 	// ITS LIGHT ON THE FLOOR
 	vec2 q = on_floor(p);
 	float u = dot(q, way), v = dot(q, side);
@@ -72,7 +75,7 @@ void fragment() {
 		}
 	}
 	// THE COMET: one flame, blunt before, torn behind; `s` along it (0 the middle of its head), `c` across
-	vec2 head = vec2(0.0, -high) + seen(way) * 0.10;
+	vec2 head = vec2(0.0, -high) + seen(way) * (0.10 + lead);
 	vec2 back = seen(-way * long) + vec2(0.0, 9.0);
 	float L = max(length(back), 1.0);
 	vec2 ax = back / L, ac = vec2(-ax.y, ax.x);

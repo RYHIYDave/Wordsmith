@@ -20,6 +20,7 @@
 extends RefCounted
 
 const L := preload("res://scripts/fx_looks.gd")
+const First := preload("res://scripts/first/mage.gd")
 
 ## (how high an orb hangs, game pixels: where its middle is: wild.ts ORB_Z)
 const ORB_Z := 16.0
@@ -367,6 +368,9 @@ func _thunder(x: float, y: float, r: float) -> void:
 ## THE WAVE IS LET GO (wild.ts cast): from where the crystal comes down in front of her, a flash and a ring, a fan of sparks, bolts
 ## shot out ahead of it to the floor; the screen kicks. (`x`, `y`: where the rules send it from; `dx`, `dy`: the way it goes.)
 func cast(x: float, y: float, dx: float, dy: float, echo: bool) -> void:
+	# (THE HEROES FIRST: a comet, first/mage.gd)
+	if First.flies(fx.hero()):
+		return
 	if fx.kit.of_slot(0) != "":
 		fx.kick(0.9 if echo else 1.8)
 		return
@@ -401,7 +405,7 @@ func follow(shots: Array, k: float) -> void:
 		var py: float = p["y"]
 		waves.append({"x": px, "y": py, "r": r})
 		# (made of a word's stuff, attack_kit.gd: no arcs of her own light along it)
-		if k <= 0.0 or fx.kit.of_shot(p) != "":
+		if k <= 0.0 or fx.kit.of_shot(p) != "" or First.flies(fx.hero()):
 			continue
 		var v := Vector2(p["vx"], p["vy"]).length()
 		if v <= 0.0:
@@ -455,7 +459,7 @@ func hit(x: float, y: float) -> bool:
 
 ## Her power crackles over what it hit (wild.ts waveHit).
 func _wave_hit(x: float, y: float) -> bool:
-	if fx.kit.of_slot(0) != "" or fx.kit.clean():
+	if fx.kit.of_slot(0) != "" or fx.kit.clean() or First.flies(fx.hero()):
 		fx.glow(x, y, 44.0, 0.12, 40)
 		return true
 	var P: Dictionary = L.P
