@@ -1458,6 +1458,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var k := _light_at(m.world)
 	var here := at_floor(m.world)
 	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g + more_light(m)
+	if not door_lights.is_empty():
+		want += _by_door(m.world)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
@@ -1500,6 +1502,17 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 ## What else lights a figure in this place.
 func more_light(_m) -> Color:
 	return Color(0, 0, 0, 0)
+
+
+## A light that comes out of an open door here (act1/hold_gate.gd): each says how much of it falls on one who stands at a place.
+var door_lights: Array = []
+
+
+func _by_door(w: Vector2) -> Color:
+	var k := 0.0
+	for d in door_lights:
+		k = maxf(k, d.on(w))
+	return Color(0.46, -0.16, 0.12, 0.0) * k
 
 
 ## (those who throw no shadow now: act1/wolf_ground.gd, whoever stands in its fog)

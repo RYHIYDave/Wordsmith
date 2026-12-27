@@ -52,7 +52,7 @@ export function day(c: RGB, i: number, m: number): RGB {
 export const HALL = { x0: 6, y0: 6, x1: 22, y1: 20 }, TALL = 3.2, LOW = 0.3, KERB = 0.14;
 /** What is open behind the far walls, tiles i0 to i1, j0 to j1 (past them): two bays for wagons, a stall, three cells. */
 const BAYS = [
-  { i0: 3, i1: 6, j0: 9, j1: 12, cell: false }, // the long wagon
+  { i0: 3, i1: 6, j0: 9, j1: 12, cell: false }, // THE ALCOVE OF THE TRIAL STONE (the long wagon stood in it till 27 Dec 2026)
   { i0: 4, i1: 6, j0: 13, j1: 15, cell: true }, // a cell where they sleep, the washing before it
   { i0: 3, i1: 6, j0: 16, j1: 20, cell: false }, // the horse, the pot over its fire
   { i0: 10, i1: 12, j0: 4, j1: 6, cell: true }, // a cell, who sleeps there
@@ -72,6 +72,20 @@ export function hallWalls(L: Tiles): void {
 const highAt = (i: number, j: number): number => (i <= 2 || j <= 2 || (i < HALL.x1 && j < HALL.y1) || (i === HALL.x1 && j < 6) || (j === HALL.y1 && i < 3) ? TALL : LOW);
 /** The ring: its middle, its two circles cut in the floor. */
 const RING = { x: 9.5, y: 14.5, r0: 1.92, r1: 2.62 };
+/** THE TRIAL STONE'S ALCOVE: where the stone stands in it (a picture of its own: godot/scripts/daily/day_stone.gd, town.gd IN_THE_ALCOVE), on two worn steps. */
+export const ALCOVE = { j0: 9, x: 4.75, y: 9.55 };
+/** Its rift lights the alcove, both walls, the floor, and one pool out of its mouth: flat steps, strongest beside it; what stands in the way throws its shade.
+ *  It lies in the second light's rows, as the ring's does; godot puts it out by itself once the day's try is over (town_anew.gd `stone`). */
+function riftLight(x: number, y: number, z: number, nx: number, ny: number, nz: number, free: (X: number, Y: number, Z: number) => boolean): number {
+  if (x > 9.6 || y < 8.95 || y > 14 || z > 3.3) return 0;
+  const X = ALCOVE.x, Y = ALCOVE.y + 0.34, flat = nz > 0.6 && z < 1, Z = flat ? 1.7 : mn(2.0, mx(0.9, z)), ax = X - x, ay = Y - y, az = Z - z, q = Math.hypot(ax, ay, az) + 1e-6;
+  if (q > 6) return 0;
+  const n = 1 + (noise(x * 1.1, y * 1.1 + z, 63) - 0.5) * 0.12;
+  // (on the floor it is told by how far off alone: rings round the stone's foot, and past the sill the pool)
+  const e = flat ? (3.4 / (1 + (ax * ax + ay * ay) / 1.9)) * n : ((2.9 * (0.34 + 0.66 * mx(0, (ax * nx + ay * ny + az * nz) / q))) / (1 + (q * q) / 2.6)) * n;
+  const k = flat ? (e > 2.2 ? 2.1 : e > 0.98 ? 1.35 : e > 0.56 ? 0.85 : e > 0.36 ? 0.45 : 0) : e > 1.75 ? 2.1 : e > 1.1 ? 1.3 : e > 0.62 ? 0.74 : e > 0.36 ? 0.4 : 0;
+  return k && free(X, Y, Z) ? k : 0;
+}
 const WINDOW = { p: 6, c: 8.6, r: 0.9, z0: 1.06, z1: 2.55 };
 
 /** A sign of light in a box of 1 by 1, no letter of any script: a lozenge, an eye, a stair, two peaks, a bow. */
@@ -89,7 +103,6 @@ const tone = (s: number): number => (s < 0.0625 ? -0.6 : s > 0.9375 ? 0.6 : (s -
 export function paving(x: number, y: number): [number, number] {
   const j = Math.floor(y), two = h2(j, 7, 3) < 0.36, half = two && y - j >= 0.5 ? 1 : 0, y0 = j + half * 0.5, h = two ? 0.5 : 1, o = h2(j, half, 5) < 0.5 ? 0.25 : 0.75;
   const c = Math.floor(x + o), cut = h2(c, j * 2 + half, 6) < 0.42 ? 0.5 : 0, fx0 = x + o - c, part = cut && fx0 >= 0.5 ? 1 : 0, w = cut ? 0.5 : 1, fx = fx0 - part * 0.5, fy = y - y0;
-  S.cx = c - o + part * 0.5 + w / 2; S.cy = y0 + h / 2; // (a lamp's pool goes stone by stone)
   const s = h2(c * 2 + part, j * 2 + half, 8), ed = mn(fx, fy, w - fx, h - fy), chip = 0.022 + 0.05 * mx(0, noise(x * 5, y * 5, 7) - 0.66);
   if (ed < chip) return [tone(s) - 1.0, 1];
   return [tone(s) + (noise(x * 0.4, y * 0.4, 2) - 0.5) * 0.5 + (fy > h - chip - 0.03 || fx < chip + 0.03 ? 0.3 : 0) + (fy < chip + 0.03 || w - fx < chip + 0.03 ? 0.35 : 0), 0];
@@ -136,7 +149,7 @@ export function stoneSkin(px: number, py: number, pz: number, u: number, nx: num
   if (nz > 0.6) {
     // (the bays' own floor: worn boards of stone, straw)
     S.v = wall ? paving(px, py)[0] : 0.2;
-    if (wall && pz < 1 && straw(px, py) > 0.86) (S.m = WOOD), (S.v = 0.9);
+    if (wall && pz < 1 && !(px < 6 && py > 9 && py < 12) && straw(px, py) > 0.86) (S.m = WOOD), (S.v = 0.9);
     return;
   }
   if (Number.isNaN(u)) { S.v = (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.5; return; }
@@ -165,7 +178,7 @@ const TALE: Tale = {
   wound: (l, u, z) => (l !== at0 ? 9 : u > 20.6 && u < 22 ? wound(u, z, (out ??= stoneAt(GAP[0], GAP[1], at0, { lo: -99, hi: 23 }))) : u > 7.5 && u < 9.7 ? frame(u, z) : 9),
 };
 export const SKIN: Skin = {
-  water: SNOW, mist: MIST, head: headAt, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
+  water: SNOW, mist: MIST, head: headAt, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, rings: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.45, 0.62], [0.2, 0.28]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, shine: riftLight, kerb: true, footLies: true,
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 13 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.1;
     else if (m === IRON) (S.gloss = 0.4), (S.v = -0.3);
@@ -194,6 +207,7 @@ const hewn = (w: number, u: number, s: number): number => { const n = noise(w * 
 /** Timber at the mouth of each bay: two posts and a beam, as the hall has today; a cell has its barred door, thrown open. */
 function mouths(): void {
   for (const b of BAYS) {
+    if (b.j0 === ALCOVE.j0) continue; // (no timber before the stone: nothing cuts its rift)
     const left = b.i1 === 6, face = left ? 'x' : 'y', a = left ? b.j0 : b.i0, e = left ? b.j1 : b.i1, T = A.onFace(face, 6), cell = b.cell;
     const put = (f: F3, m: number, u0: number, w0: number, z0: number, u1: number, w1: number, z1: number, v?: F3): void => { A.add({ f: T(f), m, box: A.faceBox(face, 6, u0, w0, z0, u1, w1, z1), v }); };
     const H = 2.42;

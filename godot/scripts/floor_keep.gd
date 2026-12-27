@@ -350,7 +350,9 @@ static func _quests_back(main, k: Dictionary) -> void:
 				H.sfx = Mute.new()
 				H.st[n]["words"] = (s["words"] as Array).duplicate()
 				var said: int = main.loot.msgs.size()
+				H.put_back = true
 				H.open_door(n)
+				H.put_back = false
 				main.loot.msgs.resize(said)
 				H.sfx = sfx
 				H.st[n]["entered"] = s["won"]

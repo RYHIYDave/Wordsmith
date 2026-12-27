@@ -19,6 +19,7 @@ const ON := {
 		"palaceguards=1", "knightsweep=1", "smalltrolls=1"],
 	"the new places": ["chiefjungle=1", "chainedshore=1", "lastmooring=1"],
 	"red bars": ["redbars=1"],
+	"the strongholds' doors, and the hint of the first one": ["strongdoor=1"],
 }
 
 

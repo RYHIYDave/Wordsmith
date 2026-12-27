@@ -280,7 +280,7 @@ func _chain_1_1() -> void:
 	M._resume()
 	_plain()
 	await _go(1.0)
-	_line(_daystone() != null and M.map.walk[floori(_daystone().y) * M.map.w + floori(_daystone().x)] == 0, "the Day Stone stands in %s" % M.place)
+	_line(_daystone() != null and not M.map.fits(_daystone().x, _daystone().y, 0.1), "the Trial Stone stands in %s" % M.place)
 	await _at_stone()
 	_line(M.prompt()[1] == "daystone", "before it: \"%s\"" % M.prompt()[0])
 	M.town._do("daystone")

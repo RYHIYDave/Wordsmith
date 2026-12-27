@@ -6,7 +6,7 @@ import * as A from './solid/world';
 import { box, capsule, chain, h2, noise, oct, taper } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { sign } from './town_anew';
-import { WARES, boarded, boots, boxed, bucket, candle, chest, counter, drum, firewood, potted, sacking, staved, stock, stump, washtub } from './town_made';
+import { WARES, boarded, boots, boxed, bucket, candle, chest, counter, firewood, potted, sacking, staved, stock, stump, washtub } from './town_made';
 
 export const FLAG = 0, STONE = 1, WOOD = 2, IRON = 3, CANVAS = 4, TEAL = 5, PURPLE = 6, SNOW = 7, EMBER = 8, LEAF = 9;
 const { S } = A;
@@ -213,8 +213,8 @@ function stood(kind: string, X: number, Y: number): void {
     flames(X, Y, 0.8, 0.17, 0.42, 0.02);
     A.lamp(X, Y, 1.05, Y > 15 ? 3.0 : 2.7, 0.8, { dark: true });
   } else if (kind === 'pillar') {
-    // (both shot off: a drum of the one beside its foot, a candle on what is left of the other)
-    if (X > 9) { stump(X, Y, 1.36, 2.3); drum(X + 0.4, Y - 0.2, -0.3, 0.02); } else { stump(X, Y, 0.86, -0.5); candle(X + 0.03, Y + 0.02, 0.86, 0.04); }
+    // (shot off, a candle on what is left of it; the other, at 10.5, 9.5, is gone: nobody saw it behind the stone and everybody walked into it, 26 Dec 2026)
+    stump(X, Y, 0.86, -0.5); candle(X + 0.03, Y + 0.02, 0.86, 0.04);
   }
   else if (kind === 'barrel') barrel(X, Y);
   else if (kind === 'urn') put((a, b, z) => mx(oct(a, b, z < 0.36 ? 0.12 + 0.34 * z : z < 0.55 ? 0.242 - (z - 0.36) * 0.7 : 0.1 + (z > 0.62 ? 0.05 : 0)), z - 0.7) * 0.8, TEAL, 0.27, 0.72);
@@ -265,7 +265,7 @@ function stood(kind: string, X: number, Y: number): void {
   else if (kind === 'piece') {
     // (two of them plants; the others what people who camp here have set down)
     if (X === 17.35) { HIDDEN.length || HIDDEN.push([X, Y]); stock(X, Y); } else if (Y === 19.45) boots(X - 0.05, Y - 0.2); else if (X === 8.7) potted(X, Y, 1); else if (X === 21.55) firewood(X, Y);
-    else if (Y === 13) washtub(X, Y); else if (Y === 16) bucket(X, Y); else if (Y === 10) potted(X, Y, 0); else staved(X, Y, 0.82);
+    else if (Y === 13) washtub(X, Y); else if (Y === 16) bucket(X, Y); else staved(X, Y, 0.82);
   }
 }
 /** What hangs flat on a wall's face (x = p), from u0 to u1 along y: a quilt of patches, or harness on its pegs. */
@@ -387,10 +387,7 @@ export function caravan(): void {
   add({ f: (x, y, z) => mx(ab(x - 15.55) - 1.57, ab(y - 18) - 1.14, z - 0.13, -mx(13 - x, x - 17, ab(y - 18) - 1)), m: STONE, box: [13.96, 16.84, 0, 17.14, 19.16, 0.14], v: (x, y) => (ab((((ab(y - 18) > 1 ? x : y) / 0.55 + 20) % 1) - 0.5) > 0.46 ? -1 : 0.4) });
   // (the shaft's kerb; what stands in it: `hatch`, `cage`)
   at(20.5, 18.5)((a, b, z) => mx(mx(ab(a), ab(b)) - 0.62, 0.46 - mx(ab(a), ab(b)), z - 0.09), STONE, 0.64, 0.1, { lies: true, v: (a, b) => (ab(((((ab(a) > ab(b) ? b : a) / 0.41 + 20.5) % 1) - 0.5)) > 0.45 ? -1 : 0.3) });
-  // the long wagon and what was unloaded from it, a lantern on its last hoop
-  wagon(4.5, 10.45, true, K, 1.18, false);
-  crate(5.62, 9.32, K, 0.2); sack(5.6, 11.6, K, 0.8); sack(5.2, 11.72, K, 0.9);
-  lantern(5.72, 9.3, K + 0.42, 0); A.lamp(5.75, 9.4, 1.15, 3.2, 0.8, { fall: 2, dark: true });
+  alcove(K);
   // the cell where they sleep, washing on a rope before it
   lantern(5.72, 14.74, K, 0); A.lamp(5.72, 14.7, 0.7, 2.4, 0.6, { dark: true });
   // the horse, its hay; the pot over the fire, a place to lie by it
@@ -408,6 +405,20 @@ export function caravan(): void {
   wagon(17.0, 4.55, true, K, 1.0, true);
   A.lamp(17.0, 5.3, 1.72, 2.6, 0.8, { dark: true });
   void chain; void box;
+}
+
+/** THE TRIAL STONE'S ALCOVE (town_anew.ts ALCOVE): two worn steps under the stone, and what people have left before it: candles burnt down, a bowl, a cup, a folded cloth. Low, off the hall's floor. */
+function alcove(K: number): void {
+  const X = 4.75, Y = 9.55;
+  const slab = (hx: number, y0: number, y1: number, z1: number, s: number): void => add({ f: (x, y, z) => mx(ab(x - X) - hx, y - y1 + 0.05 * noise(x * 2.2, s, 701), y0 - y, z - z1 + 0.035 * mx(0, 1 - Math.hypot((x - X - 0.15) / 0.6, (y - y1) / 0.3)), (x - X) + (y - y1) * 0.8 - hx + 0.1) * 0.9, m: STONE, box: [X - hx, y0, 0, X + hx, y1 + 0.02, z1 + 0.01], lies: true,
+    v: (x, y, z) => { const u = (x - X) / 0.62 + (s & 1) * 0.5 + 20, f = ab((u % 1) - 0.5); return (f > 0.47 ? -1.1 : 0) + (h2(Math.floor(u), s, 702) - 0.5) * 0.5 + (y1 - y < 0.06 && z > z1 - 0.05 ? 0.7 : 0) + (noise(x * 6, y * 6 + z * 5, 703) > 0.72 ? -0.5 : 0) + (z > K + 0.18 ? -2.2 * mx(0, 1 - mx(0, mx(ab(x - X) - 0.7, ab(y - Y) - 0.2)) / 0.1) : 0); } } as Step);
+  slab(1.1, 9.0, 10.42, K + 0.1, 1); slab(0.92, 9.0, 10.12, K + 0.2, 2);
+  // (candles, each a round of wax in what has run off it; none burns: the light on them is the stone's; of the stone's stuff, pale, for that has rows for the cyan)
+  const wax = (x: number, y: number, g: number, h: number, s: number): void => at(x, y)((a, b, z) => mn(mx(Math.hypot(a, b) - 0.05 - 0.012 * noise(Math.atan2(b, a) * 3, z * 9, s), z - g - h + 0.03 * mx(0, 0.05 - Math.hypot(a, b)) * 20), mx(Math.hypot(a, b) - 0.1 - 0.05 * noise(Math.atan2(b, a) * 2, 1, s) + (z - g) * 0.9, z - g - 0.07), mx(Math.hypot(a, b) - 0.012, z - g - h - 0.045)) * 0.8, STONE, 0.2, g + h + 0.06, { lies: true, v: (a, b, z) => (z > g + h ? -4 : z > g + h - 0.03 ? 4 : noise(Math.atan2(b, a) * 4, z * 4, s) > 0.6 ? 3.2 : 2.3) });
+  wax(5.7, 10.0, K, 0.3, 1); wax(5.82, 9.72, K, 0.17, 2); wax(5.62, 10.28, K, 0.12, 3); wax(5.45, 10.3, K + 0.1, 0.22, 4); wax(5.78, 11.42, K, 0.2, 5); wax(5.62, 11.62, K, 0.11, 6);
+  // (the bowl, a few coins in it; a cup; a cloth folded twice)
+  at(5.3, 10.72)((a, b, z) => mx(Math.hypot(a, b) - 0.08 - mx(0, z - K) * 0.75, z - K - 0.12, -mx(Math.hypot(a, b) - 0.04 - mx(0, z - K) * 0.75, K + 0.07 - z)) * 0.8, IRON, 0.2, K + 0.14, { lies: true, v: (a, b, z) => (z < K + 0.09 && Math.hypot(a, b) < 0.13 && h2(Math.floor(a * 22), Math.floor(b * 22), 5) > 0.5 ? 2.6 : 0.6) });
+  at(5.68, 10.85)((a, b, z) => mx(ab(a) - 0.17, ab(b) - 0.12, z - K - 0.06 - 0.02 * noise(a * 8, b * 8, 9)) * 0.9, PURPLE, 0.2, K + 0.1, { lies: true, v: (a, b) => (ab(ab(a) - 0.12) < 0.015 ? 1.6 : ab(b) < 0.012 ? -1 : 0) });
 }
 
 /** Those who sleep, where: godot lets each breathe, and turn over now and then. */
