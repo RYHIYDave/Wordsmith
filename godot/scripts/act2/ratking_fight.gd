@@ -288,6 +288,7 @@ func _strong() -> void:
 
 
 ## HE WILL NOT BE PUSHED INTO A CORNER: with a wall at his back he pours past the hero, over himself, to the middle of his hall. It strikes nobody.
+const STOOD := 4.5
 const AWAY := {"pace": 7.5, "most": 1.5, "every": 2.5}
 
 
@@ -358,6 +359,11 @@ func _dart(m, dt: float, hero) -> void:
 ## What he does next: the string about as often as all the rest; no great one twice within AGAIN2.
 func _next(m, hero) -> void:
 	var d: float = hero.world.distance_to(m.world)
+	# (WHO STANDS before him, not a step for STOOD seconds, is not run from and not ringed about: his string, again and again, till he moves)
+	if hero.stood_for() > STOOD and d <= float(STRING["reach"][size]) - 0.2:
+		strings += 1
+		go(m, "string")
+		return
 	if clock - float(since.get("away", -9.0)) > float(AWAY["every"]) and _cramped(m):
 		since["away"] = clock
 		go(m, "away")
@@ -368,7 +374,8 @@ func _next(m, hero) -> void:
 		return
 	var ready: Array = []
 	for g in (["roll", "shake"] if size == 0 else ["roll", "shake", "river", "tower"]):
-		if clock - float(since[g]) < AGAIN2 * [1.0, 0.85, 0.7][size]:
+		# (who keeps out of his string's reach is thrown at the sooner)
+		if clock - float(since[g]) < AGAIN2 * [1.0, 0.85, 0.7][size] * (0.55 if g == "shake" and d > float(STRING["reach"][size]) else 1.0):
 			continue
 		# (the tower, and what comes of it, more seldom: once in twenty seconds)
 		if g == "tower" and clock - float(since[g]) < 20.0:
