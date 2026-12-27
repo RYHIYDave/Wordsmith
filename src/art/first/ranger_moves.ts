@@ -141,73 +141,79 @@ function was(m: Motion, f: number): At {
 
 // ---------------------------------------------------------------------------------------------
 /** The string at his jaw: behind the middle of his head, on its right, a little under it (on the floor's axes). */
-const JAW: V3 = [-1.5, -4.6, -4.2], EAR: V3 = [-6.5, -5.4, -3.4];
+const JAW: V3 = [-1.5, -4.6, -3.4], EAR: V3 = [-6.5, -5.4, -3.4];
 const ahead = { faceTurn: 0, faceUp: 0, faceTilt: 0 };
 
+// (THE FORCE, docs/art/ATTACK_STANDARD.md: the draw is done by the sixth picture and only deepens after it, creeping; then all of it goes in one: the string hand
+// is not let go of, it is THROWN, each time another way: down and back, up over his head, high behind him. tools/first/ranger_force.ts measures it.)
 // ONE, THE STRIDE.
 function stride(): Motion {
-  const line: P = { ...L(24, 0, 0, 0, 6, 6), ...F(-20, -1, 0, 0, -84, -74), px: -5, py: -0.5, pz: -8.5, yaw: -74, twist: -14, pitch: -9, roll: 3, bend: -7, side: 2, ...ahead, faceTilt: 3 };
+  const line: P = { ...L(24, 0, 0, 0, 6, 6), ...F(-20, -1, 0, 0, -84, -74), px: -6.5, py: -0.5, pz: -9.4, yaw: -74, twist: -14, pitch: -13, roll: 3, bend: -10, side: 2, ...ahead, faceTilt: 3 };
   // (after it: tall, all of him over the front foot, the back leg off the floor behind him: he looks after his arrow)
   const gone: P = { ...L(24, 0, 0, 0, 6, 6), ...F(-33, -3, 13, 62, -30, -26), px: 19, py: 0, pz: -3.5, yaw: -58, twist: -40, pitch: 20, roll: 0, bend: -6, side: -2, ...ahead };
   return flow([
     guard(0),
     // (the bow swings up before him, the front knee with it: the whole of him goes up on the back foot)
-    drawn(3.2, 26, 30, 0.5, { at: [14, -5, 58] }, { ...L(17, 1, 11, -22, 6, 6), ...F(-13, -2, 0, 14, -62, -48), px: -3, pz: -2.5, yaw: -58, twist: -14, pitch: -6, roll: 2, bend: -6, side: 0, ...ahead, faceUp: 6 }, { er: [-0.5, -0.8, 0.4] }),
-    drawn(6.4, 6, 8, 0.92, JAW, line),
-    drawn(9, 2, 4, 1.06, EAR, { ...line, px: -7.5, pz: -10, pitch: -15, bend: -11 }),
-    loose(10, [0, 2, 1], [172, 4, 0.96], [0, 2, 4], { ...gone, ...F(-24, -1, 2.5, 50, -56, -44), px: 9, pz: -9, pitch: 10, bend: -2 }, { er: [-0.2, -0.4, 1] }),
-    loose(12, [0, 3, 1], [176, -4, 0.98], [0, -18, 6], gone, { er: [-0.2, -0.4, 1] }),
+    drawn(2.8, 26, 30, 0.45, { at: [15, -5, 56] }, { ...L(17, 1, 11, -22, 6, 6), ...F(-13, -2, 0, 14, -62, -48), px: -2, pz: -2.5, yaw: -58, twist: -14, pitch: -6, roll: 2, bend: -6, side: 0, ...ahead, faceUp: 6 }, { er: [-0.5, -0.8, 0.4] }),
+    drawn(6, 4, 6, 1.0, JAW, line),
+    drawn(9, 2, 4, 1.05, [-2.2, -4.8, -3.2], { ...line, px: -7, pz: -9.8, pitch: -14, bend: -11 }),
+    loose(10, [0, 2, 1], [172, -66, 1], [0, 2, 4], { ...gone, ...F(-24, -1, 2.5, 50, -56, -44), px: 3, pz: -10.5, pitch: 3, bend: -4, yaw: -70, twist: -30 }, { er: [-0.6, -0.8, 0.2] }),
+    loose(12, [0, 3, 1], [178, -22, 0.98], [0, -18, 6], gone, { er: [-0.3, -0.5, 0.8] }),
     loose(15.5, [1, -3, 1], [180, -26, 0.95], [2, -34, 10], { ...gone, px: 20, pz: -4.5, pitch: 23 }, { er: [-0.2, -0.6, 0.8] }),
     loose(20, [4, -10, 0.96], [-165, -40, 0.86], [6, -40, 24], { ...gone, ...F(-24, -2, 6, 50, -44, -34), px: 14, pz: -5, yaw: -54, twist: -28, pitch: 14, bend: 0 }, { er: [-0.7, -0.7, 0.1] }),
-    loose(23.4, [6, -14, 0.94], QUIVER, [6, -40, 22], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, AT_QUIVER),
-    drawn(26, -20, 14, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }),
-    guard(LONG),
+    ...home(0),
   ], { hit: HIT * FR });
+}
+/** Home: an arrow out of the quiver, on the string, and his stand. */
+function home(T: number): At[] {
+  return [
+    loose(23.4, [6, -14, 0.94], QUIVER, [6, -40, 22], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, { ...AT_QUIVER, turn: T }),
+    drawn(26, -20, 14, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }, { turn: T }),
+    guard(LONG, T),
+  ];
 }
 export const ONE = stride();
 
 // TWO, THE WHIRL: a whole turn to his right on the ball of the front foot, his back leg swung round wide, and down.
 function whirl(): Motion {
-  const low: P = { ...L(25, 7, 0, 0, 16, 20), ...F(-33, -8, 0, 0, -88, -74), px: -6, py: -1, pz: -23.5, yaw: -62, twist: -26, pitch: 2, roll: 2, bend: 8, side: 0, ...ahead, faceTilt: 14 };
+  const low: P = { ...L(25, 7, 0, 0, 16, 20), ...F(-33, -8, 0, 0, -88, -74), px: -9, py: -1, pz: -23.6, yaw: -62, twist: -26, pitch: -4, roll: 2, bend: 5, side: 0, ...ahead, faceTilt: 14 };
   const off: P = { ...low, ...F(-33, -8, 0, 26, -76, -62), px: 2, pz: -25, twist: -46, pitch: 18, bend: 10, faceTilt: 4 };
-  const first = was(ONE, NEXT), T = -360;
+  // (a hunter's draw, to the breast and not to the jaw: the arrow lies under his chin along the bow laid flat)
+  const T = -360, BREAST: V3 = [3.5, -4.6, -11.5];
   return flow([
-    first,
-    // (he winds the other way for a moment, then goes round, tall on one foot, the bow held far out)
-    loose(1.6, [-34, -6, 0.92], [-120, 24, 0.7], [-60, -10, 78], { ...L(27, 1, 0, 16, 6, 6), ...F(-12, -1, 3, 30, -40, -30), px: 14, py: 0, pz: -6, yaw: -40, twist: -30, pitch: 6, roll: 0, bend: 4, side: 0 }, { er: [-0.2, -0.8, 0.7], turn: T * 0.1 }),
-    loose(4.2, [30, 6, 0.98], [-70, 40, 0.62], [70, 0, 88], { ...L(27, 1, 0, 34, 6, 6), ...F(6, -8, 13, 40, -40, -40), px: 23, py: 3, pz: -2, yaw: -30, twist: 14, pitch: 0, roll: 0, bend: -2, side: 0 }, { er: [0, -1, 0.7], turn: T * 0.6 }),
-    drawn(6.6, 6, 78, 0.8, [5, -5, -9], { ...low, px: 1, pz: -13, ...F(-30, -8, 1.5, 0, -84, -72), pitch: 4 }, { er: [-1, -0.4, 0.3], turn: T }),
-    drawn(9, 1, 62, 1.06, [-4, -6, -8.5], { ...low, px: -10, pz: -24, pitch: -6, bend: 4 }, { er: [-1, -0.2, 0.3], turn: T }),
-    loose(10, [0, 1, 1], [170, 40, 0.94], [0, 1, 62], { ...off, px: -1, pz: -24, pitch: 12 }, { er: [-0.6, -0.9, 0.4], turn: T }),
-    loose(12, [0, 1, 1], [178, 58, 0.97], [0, -4, 52], off, { er: [-0.6, -0.9, 0.4], turn: T }),
+    was(ONE, NEXT),
+    // (he winds up for a moment, then goes round, tall on one foot, the bow held far out, his other hand close at his quiver, where the turn is slow)
+    loose(1.5, [-34, -6, 0.92], QUIVER, [-60, -10, 78], { ...L(27, 1, 0, 16, 6, 6), ...F(-12, -1, 3, 30, -40, -30), px: 19, py: 1, pz: -5, yaw: -40, twist: -30, pitch: 5, roll: 0, bend: 3, side: 0 }, { ...AT_QUIVER, turn: T * 0.16 }),
+    loose(3.4, [30, 6, 0.98], QUIVER, [70, 0, 88], { ...L(27, 1, 0, 34, 6, 6), ...F(6, -8, 13, 40, -40, -40), px: 27, py: 4, pz: -2, yaw: -30, twist: 14, pitch: 0, roll: 0, bend: -2, side: 0 }, { ...AT_QUIVER, turn: T * 0.6 }),
+    loose(4.9, [14, 4, 0.98], [-60, 10, 0.5], [30, 2, 84], { ...L(26, 3, 0, 14, 10, 10), ...F(-12, -8, 8, 24, -60, -56), px: 21, py: 2, pz: -9, yaw: -46, twist: -8, pitch: 2, roll: 0, bend: 2, side: 0 }, { er: [-0.4, -1, 0.4], turn: T * 0.93 }),
+    drawn(6.6, 3, 72, 0.88, BREAST, { ...low, px: -3, pz: -21, ...F(-31, -8, 1, 0, -84, -72), pitch: 0 }, { er: [-1, -0.4, 0.3], turn: T }),
+    drawn(9, 1, 62, 0.96, add(BREAST, [-1.6, -0.2, 0.2]), { ...low, px: -10, pz: -24, pitch: -5 }, { er: [-1, -0.2, 0.3], turn: T }),
+    loose(10, [0, 1, 1], [176, 54, 1], [0, 1, 62], { ...off, px: -5, pz: -22.5, pitch: 3 }, { er: [-0.6, -0.9, 0.4], turn: T }),
+    loose(12, [0, 1, 1], [178, 62, 0.98], [0, -4, 52], off, { er: [-0.6, -0.9, 0.4], turn: T }),
     loose(15.5, [2, -2, 1], [-178, 52, 0.95], [2, -10, 48], { ...off, px: 3, pz: -25.5 }, { er: [-0.6, -0.9, 0.3], turn: T }),
     loose(20, [6, -8, 0.97], [-150, 0, 0.8], [6, -16, 50], { ...off, ...F(-33, -8, 0, 12, -80, -64), px: -2, pz: -21, twist: -26, pitch: 12 }, { er: [-0.8, -0.8, 0], turn: T }),
-    loose(23.4, [6, -14, 0.94], QUIVER, [6, -40, 22], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, { ...AT_QUIVER, turn: T }),
-    drawn(26, -20, 14, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }, { turn: T }),
-    guard(LONG, T),
+    ...home(T),
   ], { hit: HIT * FR, pivot: [31, B.stance + 1] });
 }
 export const TWO = whirl();
 
 // THREE, THE MOON, and after it.
 function moon(): Motion {
-  const knee: P = { ...L(31, 0, 0, -12, 4, 4), ...F(-10, -1, 0, 52, -22, -24), px: -9, py: 0, pz: -22.5, yaw: -74, twist: -12, pitch: -20, roll: 2, bend: -18, side: 2, faceTurn: 0, faceUp: 2, faceTilt: 4 };
+  const knee: P = { ...L(31, 0, 0, -12, 4, 4), ...F(-10, -1, 0, 52, -22, -24), px: -11, py: 0, pz: -22.5, yaw: -74, twist: -12, pitch: -23, roll: 2, bend: -22, side: 2, faceTurn: 0, faceUp: 4, faceTilt: 4 };
   const spear: P = { ...L(36, 0.5, 0, 0, 4, 4), ...F(-33, -2, 0, 58, -36, -28), px: 11, py: 0, pz: -20.5, yaw: -66, twist: -32, pitch: 31, roll: 0, bend: 8, side: 0, ...ahead };
   return flow([
     was(TWO, NEXT),
     loose(1.4, [2, 10, 0.96], QUIVER, [4, 6, 34], { ...L(20, 3, 2.5, 0, 8, 10), ...F(-24, -4, 0, 20, -70, -54), px: -3, pz: -12, yaw: -56, twist: -20, pitch: 4, roll: 0, bend: 0, side: 0, ...ahead, faceUp: 4 }, AT_QUIVER),
     // (up on his toes, the bow to the sky, before he drops)
-    drawn(3.2, 34, 26, 0.5, { at: [10, -5, 60] }, { ...L(17, 1, 6, -10, 5, 5), ...F(-19, -2, 0, 30, -60, -46), px: -5, pz: -7, yaw: -60, twist: -14, pitch: -6, roll: 0, bend: -8, side: 0, ...ahead, faceUp: 12 }, { er: [-0.5, -0.8, 0.5] }),
-    drawn(6.2, 12, 8, 0.95, JAW, { ...knee, px: -6, pz: -19, pitch: -14, bend: -14 }),
-    drawn(9, 6, 2, 1.12, [-8, -5.6, -2.4], { ...knee, px: -11, pitch: -24, bend: -24, faceUp: 4 }),
+    drawn(3.2, 34, 26, 0.5, { at: [8, -5, 57] }, { ...L(17, 1, 6, -10, 5, 5), ...F(-19, -2, 0, 30, -60, -46), px: -5, pz: -7, yaw: -60, twist: -14, pitch: -6, roll: 0, bend: -8, side: 0, ...ahead, faceUp: 12 }, { er: [-0.5, -0.8, 0.5] }),
+    drawn(6.2, 9, 5, 1.04, [-3.5, -5.2, -3.4], { ...knee, px: -9.5, pz: -21.5, pitch: -20, bend: -19 }),
+    drawn(9, 6, 2, 1.12, [-5, -5.4, -3], knee),
     // IT LEAVES, and takes him with it
-    loose(10, [0, 6, 1], [172, -4, 0.98], [0, 5, 2], { ...spear, px: 5, pz: -20, pitch: 20, bend: 2 }, { er: [-0.2, -0.5, 1] }),
-    loose(12, [0, 3, 1], [174, 26, 1], [0, -26, 4], spear, { er: [-0.2, -0.5, 1] }),
+    loose(10, [0, 6, 1], [176, 48, 1], [0, 5, 2], { ...spear, px: 2, pz: -20, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
+    loose(12, [0, 3, 1], [174, 30, 1], [0, -26, 4], spear, { er: [-0.2, -0.5, 1] }),
     loose(15.5, [0, 0, 1], [178, 18, 0.98], [2, -46, 8], { ...spear, px: 14, pz: -22, pitch: 35 }, { er: [-0.2, -0.6, 0.9] }),
     loose(20.5, [3, -8, 0.97], [-166, -36, 0.88], [6, -44, 22], { ...spear, ...F(-32, -2, 0, 44, -40, -32), px: 8, pz: -17.5, yaw: -54, twist: -24, pitch: 22, bend: 6 }, { er: [-0.7, -0.7, 0] }),
-    loose(23.4, [6, -14, 0.94], QUIVER, [6, -40, 22], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, AT_QUIVER),
-    drawn(26, -20, 14, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }),
-    guard(LONG),
+    ...home(0),
   ], { hit: HIT * FR });
 }
 export const THREE = moon();
@@ -247,7 +253,7 @@ export function going(m: Motion, way: number, f: number, from: number): Posed {
 }
 export const WALKED = NEXT + 1, walkFrom = (shot: number): number => shot * roundsIn(NEXT * FR);
 /** When his hand is at the quiver and when that arrow is on the string: on the way home from each; at the beginning of the second and the third. */
-export const FETCH = { home: [23.4, 26], tap2: [4.2, 6.6], tap3: [1.4, 3.2] } as const;
+export const FETCH = { home: [23.4, 26], tap2: [3.4, 6.6], tap3: [1.4, 3.2] } as const;
 /** Him at a picture of a move. */
 export const posedAt = (m: Motion, f: number): Posed => bonesAt(m.keys, R, f * FR);
 void about;

@@ -23,8 +23,8 @@ const HANGS := 1.1
 static var _tex: Texture2D = null
 static var _at := {}
 
-var _shown: Node2D = null
-var _low: Node2D = null
+var _sky: Node2D = null
+var _ground: Node2D = null
 ## his arrows as they are seen: {p (the rules' own), great, z0, t, from}; what stands still: {name, at, z, way, t}; what has gone in: {at, z, way, t, wall}; the carried: {m, way, t, far, gone, lift}
 var _flying: Array = []
 var _bursts: Array = []
@@ -56,18 +56,18 @@ func draws(p: Dictionary) -> bool:
 
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
-	if _shown == null or not is_instance_valid(_shown) or _shown.get_parent() != h.fx:
+	if _sky == null or not is_instance_valid(_sky) or _sky.get_parent() != h.fx:
 		_stage()
-	if _shown == null or h.kit == null:
+	if _sky == null or h.kit == null:
 		return
 	_follow(dt)
-	_low.queue_redraw()
-	_shown.queue_redraw()
+	_ground.queue_redraw()
+	_sky.queue_redraw()
 
 
 func gone() -> void:
 	super()
-	for n in [_shown, _low]:
+	for n in [_sky, _ground]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 
@@ -79,15 +79,15 @@ func _stage() -> void:
 	_nailed = []
 	if h.fx == null or not is_instance_valid(h.fx):
 		return
-	_low = Node2D.new()
-	_low.name = "RangerFirstLow"
-	_low.draw.connect(_draw_low)
-	h.fx.add_child(_low)
-	_shown = Node2D.new()
-	_shown.name = "RangerFirst"
-	_shown.z_index = 42
-	_shown.draw.connect(_draw_air)
-	h.fx.add_child(_shown)
+	_ground = Node2D.new()
+	_ground.name = "RangerFirstLow"
+	_ground.draw.connect(_draw_low)
+	h.fx.add_child(_ground)
+	_sky = Node2D.new()
+	_sky.name = "RangerFirst"
+	_sky.z_index = 42
+	_sky.draw.connect(_draw_air)
+	h.fx.add_child(_sky)
 
 
 ## (his arrow goes where it goes, not where his picture looks: from him to whom it struck)
@@ -275,10 +275,10 @@ func _draw_low() -> void:
 	for q in _flying:
 		var s := _on(Vector2(q["p"]["x"], q["p"]["y"]), 0.0)
 		var u: Vector2 = Iso.to_screen(q["way"].x, q["way"].y).normalized()
-		_low.draw_line(s - u * 16.0, s + u * 12.0, Color(0.05, 0.04, 0.12, 0.3), 3.0)
+		_ground.draw_line(s - u * 16.0, s + u * 12.0, Color(0.05, 0.04, 0.12, 0.3), 3.0)
 	for b in _stuck:
 		if not b["wall"]:
-			_stands(_low, b)
+			_stands(_ground, b)
 
 
 func _stands(c: CanvasItem, b: Dictionary) -> void:
@@ -294,7 +294,7 @@ func _stands(c: CanvasItem, b: Dictionary) -> void:
 func _draw_air() -> void:
 	for b in _bursts:
 		if b["name"].ends_with("gust"):
-			_pic_of(_shown, b["name"], int(float(b["t"]) * FPS), _on(b["at"], b["z"]), b["way"])
+			_pic_of(_sky, b["name"], int(float(b["t"]) * FPS), _on(b["at"], b["z"]), b["way"])
 	for q in _flying:
 		var what := "great" if q["great"] else "arrow"
 		var p: Dictionary = q["p"]
@@ -302,14 +302,14 @@ func _draw_air() -> void:
 		var z := lerpf(float(q["z"]), HIGH, clampf(t / SETTLES, 0.0, 1.0))
 		# (young, its wake is no longer than its way)
 		var i := int(t * FPS) if t * FPS < 2.0 else 2 + int(t * FPS) % (int(_at[what]["n"]) - 2)
-		_pic_of(_shown, what, i, _on(Vector2(p["x"], p["y"]), z), q["way"])
+		_pic_of(_sky, what, i, _on(Vector2(p["x"], p["y"]), z), q["way"])
 	for b in _bursts:
 		if b["name"].ends_with("punch"):
-			_pic_of(_shown, b["name"], int(float(b["t"]) * FPS), _on(b["at"], b["z"]), b["way"])
+			_pic_of(_sky, b["name"], int(float(b["t"]) * FPS), _on(b["at"], b["z"]), b["way"])
 	for b in _stuck:
 		if b["wall"]:
-			_stands(_shown, b)
+			_stands(_sky, b)
 	# (the arrow that holds him)
 	for q in _nailed:
 		if is_instance_valid(q["m"]) and (q["wall"] or not q.has("there")):
-			_pic_of(_shown, "stuck", 0, _on(q["m"].world, float(q["z"]) + 13.0), q["way"])
+			_pic_of(_sky, "stuck", 0, _on(q["m"].world, float(q["z"]) + 13.0), q["way"])

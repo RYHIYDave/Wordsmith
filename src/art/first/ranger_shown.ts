@@ -66,7 +66,12 @@ export function idleAt(t: number): Posed {
 }
 const townAt = (t: number): Posed => { const w = (Math.PI * 2 * t) / 2.4, br = Math.sin(2 * w), over = Math.sin(w); return { ...RF_TOWN, pz: RF_TOWN.pz - 0.35 * br, bend: RF_TOWN.bend + 1.2 * br, py: RF_TOWN.py + 0.4 * over, side: RF_TOWN.side + 0.8 * over, faceTurn: RF_TOWN.faceTurn + 9 * over } as Posed; };
 const stand: Bit = { at: idleAt, secs: 2.4 }, RUNS = 0.511;
-const shot = (n: string, secs: number): Bit => ({ at: (t) => posedAt(SHOTS[n], t / FR), secs });
+/** THE AIR OF A SHOT: it leans on him harder as he draws; the arrow tears it away after itself, so that feather and cloak whip forward past him; then it falls back. The great one more. */
+const torn = (n: string) => (t: number): V3 => {
+  const f = t / FR, k = n === 'tap3' ? 1.35 : 1, b = breeze(t), draw = clamp((f - 3) / 5) * (f < HIT ? 1 : 0), go = f < HIT ? 0 : f < HIT + 1.5 ? 1 : Math.max(0, 1 - (f - HIT - 1.5) / 4.5), back = clamp((f - HIT - 5) / 3) * clamp((HIT + 13 - f) / 5);
+  return [b[0] - 95 * draw + 330 * k * go - 60 * back, b[1] - 20 * draw + 210 * k * go + 40 * back, b[2] + 20 * draw + 30 * k * go];
+};
+const shot = (n: string, secs: number): Bit => ({ at: (t) => posedAt(SHOTS[n], t / FR), secs, w: torn(n) });
 /** The air as he runs the way `way` (0 ahead, 1 to his left, 2 back, 3 to his right). */
 const gone = (way: number) => (t: number): V3 => { const a = (way * Math.PI) / 2, [x, y, z] = runWind(t / RUNS, way === 0 ? 0.85 : way === 2 ? 0.45 : 0.6); return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]; };
 const walked = (n: number, way: number, secs: number): Bit => ({ at: (t) => going(SHOTS[`tap${n}`], way, t / FR, walkFrom(n - 1)), secs, w: gone(way) });
