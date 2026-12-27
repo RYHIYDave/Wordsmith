@@ -143,12 +143,17 @@ static func here(on: Array, where: String, name: String) -> bool:
 	return on.has(9) and where == "floor9" and made(HERE, name)
 
 
-func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+## (where it lies and how its light is: another dress of the same floor has its own, autumn_wood.gd)
+func _dressed() -> void:
 	dir = HERE
 	FALL = WAYS[0]
 	night_cast = Vector3(0.13, 0.17, 0.27)
-	day_cast = night_cast
 	thrown = Color(0.45, 0.42, 0.30)
+
+
+func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	_dressed()
+	day_cast = night_cast
 	run_by = Vector2.ZERO
 	await super(place, back, floor_layer)
 	# (ground on every side: the sky is never seen)
