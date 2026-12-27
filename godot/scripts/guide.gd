@@ -513,7 +513,7 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 
 
 ## (THE FIRST ROYAL CARD, royal_lesson.gd) On the level, right after the large card: whose card goes to the stranger; at home, once each time he comes, while the stranger has his mark: to show him
-## the cards; and as long as the mark stands, the finger's ghost on him.
+## the cards, the finger's ghost on him meanwhile.
 func _royal_line(seen: bool, dt: float) -> Dictionary:
 	var home: bool = main.is_home(main.place)
 	if home:
@@ -524,12 +524,12 @@ func _royal_line(seen: bool, dt: float) -> Dictionary:
 		if _royal_town != town.get_instance_id():
 			_royal_town = town.get_instance_id()
 			_royal_home_t = main.royal_lesson.LINE
-		var at = town.stranger_at()
-		if _touch() and at != null:
-			gesture = {"kind": "tap", "at": (main._touch.to_view(at) - Vector2(0, FM_TAP_UP)).round()}
 	var left := _royal_home_t if home else royal_t
 	if left <= 0.0:
 		return {}
+	# (the finger's ghost on him as long as the line stands, no longer)
+	if home and _touch() and main.town.stranger_at() != null:
+		gesture = {"kind": "tap", "at": (main._touch.to_view(main.town.stranger_at()) - Vector2(0, FM_TAP_UP)).round()}
 	if seen and not main.get_tree().paused:
 		left -= dt
 	if home:

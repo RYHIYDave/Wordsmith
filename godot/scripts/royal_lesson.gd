@@ -23,6 +23,7 @@ const ANSWER := 0.38
 const SPARED := 1.0
 ## (from the small line to DONE: the ring closing on it stays clear of the letters)
 const UNDER := 36.0
+const MOST := 3.0
 const TELLS := "The stranger in town trades royal cards for gear. Two equal cards make a pair, and a pair already wins gear."
 
 var main
@@ -236,16 +237,16 @@ func _draw() -> void:
 	var n := S.fit(title, wide, [S.BIG, S.HEAD])
 	var small: Array = S.wrap_even(TELLS, wide, S.LINE)
 	var under := 30.0 + 7.0 * n + 14.0 + small.size() * (S.CAP + 7.0) + UNDER + S.TALL
-	# (in whole multiples of its own dots, as large as the height leaves it)
-	var k := clampf(floorf((size.y - 44.0 - under) / src.size.y), 1.0, 8.0)
+	# (in whole multiples of its own dots, three at the most: larger, its picture is coarse beside the rest)
+	var k := clampf(floorf((size.y - 44.0 - under) / src.size.y), 1.0, MOST)
 	var z := src.size * k
 	var mid := roundf(size.x / 2.0)
 	var y := roundf((size.y - z.y - under) / 2.0)
 	card_r = Rect2(mid - roundf(z.x / 2.0), y, z.x, z.y)
 	# (its light, the friend's cyan, in flat steps close round it, breathing)
-	var br := 6.0 * sin(ring_t * 2.4)
+	var br := 3.0 * sin(ring_t * 2.4)
 	for i in 5:
-		S.cut(self, card_r.grow(10.0 + br + i * 11.0), Color(S.CYAN, 0.055 * _dark), 14.0 + i * 7.0)
+		S.cut(self, card_r.grow(5.0 + br + i * 6.0), Color(S.CYAN, 0.06 * _dark), 7.0 + i * 4.0)
 	# (it comes up a little way as it appears)
 	var come := 1.0 - smoothstep(0.0, BREATH, t) if state == "in" else 0.0
 	draw_texture_rect_region(big[0], Rect2(card_r.position + Vector2(0, roundf(24.0 * come)), z), src, Color(1, 1, 1, _dark))
