@@ -47,6 +47,7 @@
 extends Node
 
 const Ink := preload("res://scripts/ink.gd")
+const Carved := preload("res://scripts/runes_carved.gd")
 
 const Iso := preload("res://scripts/iso.gd")
 const Hero := preload("res://scripts/hero.gd")
@@ -597,17 +598,13 @@ func _ready() -> void:
 	sheet = load(preload("res://scripts/items_anew.gd").file(DIR + "/icons.png"))
 	for p in JSON.parse_string(FileAccess.get_file_as_string(preload("res://scripts/items_anew.gd").file(DIR + "/icons.json"))):
 		pics[p["key"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"])}
-	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: their stones under the sheet's own, and their colours)
-	var anchor52: Vector2 = pics["word:power"]["anchor"]
-	sheet = Melds52.stones(sheet, func(id, r): pics["word:" + id] = {"rect": r, "anchor": anchor52})
-	# (and the words kept beside them, Greed and the door words, melds52.json `extra`)
+	# (EVERY RUNE, carved, under the sheet's own pictures: runes_carved.gd)
+	sheet = Carved.stones(sheet, func(id, r): pics["word:" + id] = {"rect": r, "anchor": Carved.FOOT})
+	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: their colours; and of the words kept beside them, Greed and the door words, melds52.json `extra`)
 	for id in Melds52.T()["order"] + Melds52.T().get("extra", {}).keys():
 		_words["color"][id] = Melds52.T()["color"][id]
-	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: Smoking's and Charging's stones and colours)
-	sheet = ClassWords.stones(sheet, pics["word:culling"]["rect"], func(id, r): pics["word:" + id] = {"rect": r, "anchor": anchor52})
+	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, and THE CLASS MELDS, class_melds.gd, their switches on: their colours)
 	ClassWords.add_loot(_words)
-	# (THE CLASS MELDS, class_melds.gd, their switch on: their stones and colours)
-	sheet = ClassMelds.stones(sheet, func(id, r): pics["word:" + id] = {"rect": r, "anchor": anchor52})
 	ClassMelds.add_loot(_words)
 	# (THREE RINGS THAT CHANGE THE HOLD, hold_rings.gd: the rings among the uniques and their pictures on the sheet, with its switch on)
 	preload("res://scripts/hold_rings.gd").install(self)

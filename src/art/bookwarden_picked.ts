@@ -2,6 +2,7 @@
 // size, his times, his chain and where it swings are the live game's (action_f11_warden.ts: the slam and the barrage). New is the painting (picked_solid.ts): a slim stern man in one
 // long black fall: lacquered plates, their lames thin grey edges, two hard lights on all of him; dull brass at collar and shoulders; the tabard's folds to its grey hem; an iron cap over the black hood; the blank white mask,
 // two pink slits; iron gauntlets. NO BOOK: on the ten links hangs a marble head from the hall's busts, in two iron bands. The city's switch, off (city_two.gd).
+import { BODY_ONLY } from './body_only';
 import { BARRAGE_HIT, BARRAGE_STRIKE, BARRAGE_WARDEN, SLAM_HIT, SLAM_STRIKE, slamWarp } from './action_f11_warden';
 import { TOME, WB_BODY as B, tomeAt } from './bookwardens';
 import { WB_DIES, WB_WALK, tomeWayOf } from './bookwardens_moves';
@@ -267,8 +268,8 @@ export function warden(which: string, t: number, v: number, asleep = 0): Figure 
   arm(o, 'L', m, k, v); arm(o, 'R', m, k, v);
   head(o, m, v, lit, lag);
   flail(o, k, which === 'attack' || which === 'barrage' ? clamp(m.glint) : 0);
-  if (which === 'attack' || which === 'barrage') torn(o, which, t, v);
-  if (which === 'attack') struck(o, t);
+  if (!BODY_ONLY.on && (which === 'attack' || which === 'barrage')) torn(o, which, t, v);
+  if (!BODY_ONLY.on && which === 'attack') struck(o, t);
   if (which === 'barrage') breath(o, m, t);
   return o;
 }

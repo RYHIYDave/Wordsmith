@@ -8,6 +8,7 @@
 // its strap, and hangs, and knocks. THE HUSH is a long thin thing of ash with a smooth hollow for a face, its knees over his shoulders, its hands on
 // his crown; where it touches him the enamel goes grey.
 // Lengths are the heroes' (art/skeleton.ts): x the way he faces, y to his left, z up; 1 is a picture dot.
+import { leftOut } from './body_only';
 import type { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
@@ -580,7 +581,7 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
     sparks(b, M, [w.tip[0], w.tip[1], 1.2], back, fr.t, x.cut > 1.5 ? 16 : 7, x.cut > 1.5 ? 40 : 15, 7);
     b.glows.push({ a: add(w.tip, [0, 0, 2]), b: add(w.tip, [0, 0, 5]), r: x.cut > 1.5 ? 11 : 6, k: x.cut > 1.5 ? 1 : 0.7 });
   }
-  if (x.burst) {
+  if (x.burst && !leftOut()) {
     const { at, t, n, far } = x.burst, LB = 0.5;
     if (t >= 0 && t < LB) for (let i = 0; i < n; i++) {
       const a = i * 2.39996, h1 = hash(i, 1, 81), h2 = hash(i, 2, 81), L = LB * (0.5 + 0.5 * h2), u = t / L;
@@ -592,7 +593,7 @@ export function solidOf(fr: KaFrame): { b: Solid7 } {
     if (t < 0.12) b.glows.push({ a: add(at, [0, 0, 3]), b: add(at, [0, 0, 8]), r: 22, k: 1.3 });
   }
   // (sheets of torn air: broad at the point, ragged, three tones, the oldest third already in holes)
-  if (x.smear.length > 1) {
+  if (x.smear.length > 1 && !leftOut()) {
     const n = x.smear.length - 1, bands = [[0.62, 0.78, 2], [0.74, 0.9, 3], [0.85, 0.97, 5], [0.94, 1.0, 6]] as const;
     for (let i = 0; i < n; i++) for (let j = 0; j < bands.length; j++) {
       // (each tongue of it its own length and breadth, torn off behind)

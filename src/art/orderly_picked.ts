@@ -4,6 +4,7 @@
 // iron keys; THE QUIETING MALLET, a head of dark wood in two black iron hoops, on his right shoulder. Body, poses, times are the game's, dressed moment by moment.
 // He is no Hushed one: a ruddy, weathered man. Two things of the pose are put right: the mallet's handle ran through the joint of his shoulder, it lies on the shoulder now, his fist nearer its head; and the apron
 // covers him whole, where the coat came through it at the knees.
+import { BODY_ONLY } from './body_only';
 import { GURNEY_ORDERLY, BLOW_HIT, BLOW_STRIKE, GURNEY_HIT, GURNEY_STRIKE } from './action_f11_orderly';
 import { MALLET, ORDERLY_BODY as B } from './orderlies';
 import { OD_DIES, OD_WALK } from './orderlies_moves';
@@ -255,8 +256,8 @@ export function orderly(which: string, t: number, v: number, asleep = 0): Figure
   arm(o, 'L', m, k, held); arm(o, 'R', m, k, held);
   head(o, m, v, lit, lag);
   mallet(o, k, held ? clamp(m.glint) : 0);
-  if (which === 'attack' || which === 'gurney') torn(o, which, t, v);
-  if (which === 'attack') struck(o, m, t);
+  if (!BODY_ONLY.on && (which === 'attack' || which === 'gurney')) torn(o, which, t, v);
+  if (!BODY_ONLY.on && which === 'attack') struck(o, m, t);
   return o;
 }
 export const paintOrderly = (which: string, t: number, v: number, how: { rim?: boolean } = {}): Picture & { flat: Uint8Array } => paintPicked(orderly(which, t, v), v, CITY_LOOK, how);

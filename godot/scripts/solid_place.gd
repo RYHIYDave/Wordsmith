@@ -17,6 +17,7 @@ const Companions := preload("res://scripts/companions.gd")
 const Ahead := preload("res://scripts/portal_ahead.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
 const InkArt := preload("res://scripts/ink.gd")
+const Twins := preload("res://scripts/body_twins.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
 var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
@@ -1398,8 +1399,9 @@ func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
 	# (the list its numbers are looked up in, if its pictures are numbers: numbered.gd)
 	var pal = NumberedArt.list(spr.material)
 	# (or a list that goes with the sheet itself: ink.gd)
-	if pal == null and InkArt.listed(spr.texture):
-		return _cast_of(3, InkArt.sheet_of(spr.texture).get_meta(&"ink_list"), water)
+	var tex := Twins.thrown(spr)
+	if pal == null and InkArt.listed(tex):
+		return _cast_of(3, InkArt.sheet_of(tex).get_meta(&"ink_list"), water)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
@@ -1456,6 +1458,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var k := _light_at(m.world)
 	var here := at_floor(m.world)
 	var want: Color = (day_shade if by_day else in_shade).lerp(day_light if by_day else in_light, k) + warm_tint * here.g + more_light(m)
+	if not door_lights.is_empty():
+		want += _by_door(m.world)
 	var now: Color = _lit.get(id, want)
 	now = now.lerp(want, minf(1.0, dt * 12.0))
 	_lit[id] = now
@@ -1481,7 +1485,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
-		s.texture = spr.texture
+		# (his body and his weapon, not the swipe painted beside them: body_twins.gd)
+		s.texture = Twins.thrown(spr)
 		s.region_enabled = spr.region_enabled
 		s.region_rect = spr.region_rect
 		s.hframes = spr.hframes
@@ -1497,6 +1502,17 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 ## What else lights a figure in this place.
 func more_light(_m) -> Color:
 	return Color(0, 0, 0, 0)
+
+
+## A light that comes out of an open door here (act1/hold_gate.gd): each says how much of it falls on one who stands at a place.
+var door_lights: Array = []
+
+
+func _by_door(w: Vector2) -> Color:
+	var k := 0.0
+	for d in door_lights:
+		k = maxf(k, d.on(w))
+	return Color(0.46, -0.16, 0.12, 0.0) * k
 
 
 ## (those who throw no shadow now: act1/wolf_ground.gd, whoever stands in its fog)

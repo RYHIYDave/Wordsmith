@@ -2,6 +2,7 @@
 // hunched figure of frost and fog, icicles for fingers; its breath sends a creeping line of rime along the floor. “Grey fog, bone white, no colour at all.” THE BODY IS
 // rime_shade.ts's own, solid for solid, at rime_shade_moves.ts's own poses: hump, plates, spikes, hood, hollow, eyes. HERE IS ONLY THE PAINT (picked_paint.ts): the fog of its
 // body in long folds; the frost broken into plates; the hood a cowl, its hollow black; and what is loose of it, fog, breath and rime, in flat torn layers of one tone each.
+import { BODY_ONLY } from './body_only';
 import type { Moment } from './new_mobs3';
 import { TILE3 } from './new_mobs3';
 import { Figure, c01, dot, fbm, h3, listOf, noise, paintFigure, step } from './picked_paint';
@@ -253,7 +254,7 @@ export function paintRimePicked(m: Moment, side: number, bare = false, asleep = 
   }
   // THE BREATH: a hard cold blast, narrow at the hollow and wider as it goes: long torn streaks along its way, the floor seen between them, splinters of ice flying in it; over the
   // floor it runs on in thinner streaks and is gone
-  if (br.pour > 0.02) {
+  if (br.pour > 0.02 && !BODY_ONLY.on) {
     const land: V3 = [Math.max(br.reach, mouth[0] + 6), mouth[1] * 0.3, 0.8], q = br.pour, on = sub(land, mouth), side0 = norm(cross(on, [0, 0, 1]), [0, 1, 0]), rise = norm(cross(side0, on)), REACH = 1.2;
     /** A place in it: how far along (1: where it meets the floor), how far out to either side of its middle (-1 to 1). */
     const at = (k: number, e: number, g: number): V3 => { const w = 0.7 + 21 * k ** 1.35, m: V3 = k <= 1 ? [mouth[0] + on[0] * k, mouth[1] + on[1] * k, mouth[2] + (land[2] - mouth[2]) * k ** 1.2] : [land[0] + (k - 1) * 34, land[1], 0.8], p = add(m, add(mul(side0, e * w), mul(rise, g * w * 0.22 * (k > 1 ? 0 : 1)))); return [p[0], p[1], Math.max(0.6, p[2])]; };
@@ -268,7 +269,7 @@ export function paintRimePicked(m: Moment, side: number, bare = false, asleep = 
     for (let i = 0; i < 14; i++) { const k = fr(t * 3.9 + h3(i, 7, 9)) * 1.25, e = 2.1 * (h3(i, 8, 9) - 0.5); if (k > head || k < 0.06) continue; strand([at(k, e, 0), at(k + 0.045, e, 0), at(k + 0.09, e, 0)], [0.15, 0.7, 0.1], 6, 131 + i, 0, 1.6, 9, 'cold'); }
   }
   // (and where it lands it does not stop: it rolls out over the paving, low white frost, torn, with gaps, creeps on when the breath is over, and goes)
-  if (m.move === RIME_SHADE.attack.name && t > 0.84 && t < 1.86) {
+  if (!BODY_ONLY.on && m.move === RIME_SHADE.attack.name && t > 0.84 && t < 1.86) {
     const from = Math.max(TILE3, 20), out = 30 * (1 - (1 - c01((t - 0.84) / 0.55)) ** 2) + 7 * c01((t - 1.35) / 0.5), gone0 = c01((t - 1.3) / 0.54);
     for (let x = -6; x < out + 4; x += 0.4) for (let y = -25; y <= 25; y += 0.4) {
       const edge = out * (0.72 + 0.55 * (noise(y * 0.3, 7, 2) + 0.25)) * Math.sqrt(Math.max(0, 1 - (y / 25) ** 2)), e = x < 0 ? Math.hypot(x / 6, y / 22) : x / Math.max(1, edge);
@@ -280,7 +281,7 @@ export function paintRimePicked(m: Moment, side: number, bare = false, asleep = 
     }
   }
   // THE BLOW'S OWN TRAIL: thin torn lines where its hands and its hollow have just been
-  const sm = say.smear(m);
+  const sm = BODY_ONLY.on ? null : say.smear(m);
   if (sm && sm.length > 3) for (const w of [0, 1, 2]) { const path = sm.filter((_, i) => i % 3 === w).map((x) => x[x.length - 1]); if (path.length > 1) strand(path, path.map((_, i) => 0.2 + (0.7 * i) / (path.length - 1)), w === 0 ? 3 : 4, 71 + w, 0, 0.58); }
   // ITS FROST CRACKING: splinters of it thrown off, turning, gone before the floor
   const cr = say.crack(m);

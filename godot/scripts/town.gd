@@ -62,6 +62,10 @@ const TURN_BACK := 1.95
 ## the town, Vellum's camp and the Rim have no Lexicon of their own; its shelf of kept words opens from the stash (inventory.gd, the
 ## LEXICON button on the stash's half). ON at his “Yes” to its three pictures (24 Nov 2026).
 static var LEXICON_IN_STASH := true
+## THE TRIAL STONE IN ITS ALCOVE in the painted hall (daily/day_stone.gd; his words, 27 Dec 2026: “B, but really get it in the alcove and adjust the lighting”): where it stands, how high (on two
+## steps), and from where it is used, the alcove's mouth. The alcove and its light: src/art/town_anew.ts ALCOVE, the same place.
+static var IN_THE_ALCOVE := Vector3(4.75, 9.55, 0.34)
+const ALCOVE_MOUTH := Vector2(5.8, 10.2)
 ## THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR (his words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town
 ## to appear when you ride the cage up from the fleshmancer's lair.  have some sort of trap door slide open and the cage slides up
 ## then the character rides up and steps out.  until that time, i dont want a cage in the main town.”): the shaft's head in the
@@ -72,7 +76,7 @@ static var LEXICON_IN_STASH := true
 ## up, his arrival playing the film, and the save are the Build lane's: on with nothing else wired, the cage stands as it does now.
 static var CAGE_RISES := true
 const TownCage := preload("res://scripts/town_cage.gd")
-const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER", "daystone": "DAY STONE"}
+const STATION_NAME := {"gate": "GATE", "wordsmith": "WORDSMITH", "armourer": "ARMOURER", "mystic": "MYSTIC", "lexicon": "LEXICON", "stash": "STASH", "stranger": "STRANGER", "daystone": "TRIAL STONE"}
 const NAME_LIFT := {"gate": 74.0, "stash": 26.0, "lexicon": 40.0, "mystic": 86.0, "wordsmith": 44.0, "armourer": 50.0, "stranger": 40.0, "daystone": 92.0}
 ## THE TOWN'S STAIRS BLOCKED (main.gd STAIRS_BLOCKED, the rule; town_stairs.gd, the look; the Story lane's lines,
 ## docs/gameplay/town_stairs_lines.md, D): with the switch on, the prison town's waypoint has its name over it as the services
@@ -233,7 +237,12 @@ func _lay_all() -> void:
 		data["props"] = (data.get("props", []) as Array).filter(func(p): return str(p["kind"]) != "lexicon")
 		# (THE DAILY FLOOR, its switch off: the Day Stone where it stood: daily/day_stone.gd)
 		if not stood.is_empty():
-			preload("res://scripts/daily/day_stone.gd").lay(self, Vector2(float(stood[0]["x"]), float(stood[0]["y"])))
+			# (THE TRIAL STONE, his words of 26 Dec 2026: “Trial stone, and can it not be in the middle of the floor?”: in the painted hall it stands in an alcove of its own; in the other
+			# towns where it did)
+			var hall: bool = anew != null and not camp and not rim
+			if hall:
+				anew.stone_light(0.0)
+			preload("res://scripts/daily/day_stone.gd").lay(self, Vector2(IN_THE_ALCOVE.x, IN_THE_ALCOVE.y) if hall else Vector2(float(stood[0]["x"]), float(stood[0]["y"])), hall)
 	# (DELVE DEEPER: the Shaft's Rim's record stone is used, the way deeper: main.gd delve_deeper)
 	if rim and main != null and main.delve_on() and data.get("at", {}).has("record"):
 		var r: Dictionary = data["at"]["record"]
@@ -324,6 +333,9 @@ func _lay_all() -> void:
 	_sounds()
 	_lay_gate()
 	_block_stairs()
+	# (what he walks into in the painted hall is what he sees there: town_feet.gd)
+	if anew != null and not camp and not rim and main != null and main.map != null:
+		preload("res://scripts/town_feet.gd").lay(self)
 	_show()
 
 
@@ -455,9 +467,10 @@ func _city_moments() -> void:
 ## rule), the stone lies on their top step: its two tiles (the picture's own list, from the stairs' corner) out of the walk grid.
 func _block_stairs() -> void:
 	stairs_blocked = TownStairs.blocked and data.get("stair") != null
+	# (THE PORTAL: its boards lie over them, painted with it, and somebody has walked over those; the fallen stone lay on top and hid them)
 	if anew != null:
-		anew.show_stairs(stairs_blocked)
-	if not stairs_blocked or main == null or main.map == null:
+		anew.show_stairs(stairs_blocked and portal == null)
+	if not stairs_blocked or portal != null or main == null or main.map == null:
 		return
 	var st: Dictionary = data["stair"]
 	var tiles: Array = [[0, 0], [0, 1]]
@@ -633,7 +646,9 @@ func names_now() -> Array:
 		var k := str(s["kind"])
 		if not STATION_NAME.has(k):
 			continue
-		var at: Vector2 = Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0
+		# (`name_at`: the name over the thing itself, where it is used from beside it: the Trial Stone in its alcove)
+		var by: Vector2 = s.get("name_at", Vector2(float(s["x"]), float(s["y"])))
+		var at: Vector2 = Iso.to_screen(by.x, by.y) / 2.0
 		# (THE PORTAL RUN: the mystic's name over her own head, not over her awning, where one stands before the wheel)
 		var hers = _head_of(k) if way_out != null and k == "mystic" else null
 		if hers != null:
@@ -1000,7 +1015,7 @@ func _use() -> void:
 			# (THE SHAFT'S RIM: game.ts interactHint, "Gate: words for Endless N")
 			prompt = ["E: Gate: words for %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
 		"daystone":
-			prompt = ["E: Day Stone", "daystone"]
+			prompt = ["E: Trial Stone", "daystone"]
 		"record":
 			# (DELVE DEEPER: the record stone, his deepest with each hero: inventory.gd _rec_side; the way deeper is at the gate)
 			prompt = ["E: Record stone", "record"]

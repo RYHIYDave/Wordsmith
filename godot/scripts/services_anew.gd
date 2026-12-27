@@ -200,7 +200,7 @@ func _word_page(w: String, r: Rect2) -> void:
 	if _of != w:
 		_of = w
 		side = "front"
-	for q in Pages.word_panel(I, I.loot, I._hud["pics"], str(I._hud["words"].get(w, {}).get("grows", "")), r, w, side, I._mouse):
+	for q in Pages.word_panel(I, I.loot, str(I._hud["words"].get(w, {}).get("grows", "")), r, w, side, I._mouse):
 		I._hits.append([q[0], "anew_side", q[1], null])
 
 

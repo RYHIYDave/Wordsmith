@@ -111,7 +111,9 @@ static func targets(main) -> Array:
 		return out
 	if mini != null and mini.open == "":
 		var W := floorf(mini.size.x / 2.0)
-		_named(out, Rect2((Vector2(W - 14 - 4, mini.MH + 7)) * 2.0 + mini.global_position, Vector2(14, 12) * 2.0), "pause")
+		# (where it is drawn: minimap.gd _pause_r)
+		var pr: Rect2 = mini._pause_r(W)
+		_named(out, Rect2(pr.position * 2.0 + mini.global_position, pr.size * 2.0), "pause")
 	return out
 
 

@@ -4,6 +4,7 @@
 // over his shoulders a mantle of long iron keys that hang close like black feathers, of which six tips catch the light. Three materials: coat, iron, bone.
 // The one glow is his eyes, and the seam in the floor when the key turns. How he moves: art/turnkey_key_moves.ts; the tool: art/anew_solid.ts.
 // Lengths are picture dots: x the way he faces, y to his left, z up.
+import { leftOut } from './body_only';
 import type { Px } from '../engine/px';
 import { edge } from './kit';
 import { ENEMY_RIM } from './mkit';
@@ -151,7 +152,7 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
     plume(b, 'sheethot', burn, burn, { ...fr.hot, tip: true });
     b.glows.push({ a: fr.hot.c, b: at3(fr.hot.c, fr.hot.d, fr.hot.L), r: 16 + 22 * k, k: 0.4 + 0.5 * k });
   }
-  if (fr.sheet) {
+  if (fr.sheet && !leftOut()) {
     const heat = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 1.2, paint: (u, _v, tn) => Math.round(u) - tn });
     fr.sheet.forEach((q, k) => { for (let i = 0; i + 1 < q.a.length; i++) if (q.hot[i + 1] > 0.05) b.quad(`sheet${k}`, heat, q.a[i], q.a[i + 1], q.b[i + 1], q.b[i], 0, -1, [6 * q.hot[i], 0, 6 * q.hot[i + 1], 1]); });
   }

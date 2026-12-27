@@ -2278,10 +2278,10 @@ func pad(main, hero, dir: String) -> void:
 	var unpaused: bool = M._mini.open == ""
 	await tap.call("BACK")
 	await frames.call(4)
-	var mapped: bool = M._mini.open == "map"
+	var mapped: bool = M._mini.plain.large
 	await tap.call("BACK")
 	await frames.call(6)
-	_line(paused and unpaused and mapped and M._mini.open == "", "START: paused (%s), B: back to the game (%s); BACK: the map (%s), BACK: closed (%s)" % [paused, unpaused, mapped, M._mini.open == ""])
+	_line(paused and unpaused and mapped and not M._mini.plain.large, "START: paused (%s), B: back to the game (%s); BACK: the map (%s), BACK: closed (%s)" % [paused, unpaused, mapped, not M._mini.plain.large])
 	# idle: the keyboard's names again
 	P.fake = null
 	P.idle = 9.0

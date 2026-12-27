@@ -210,6 +210,8 @@ export type Skin = {
   sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
   /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
   takes?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, m: number) => number;
+  /** A LIGHT A PLACE WORKS OUT ITSELF, in the second light's rows (0 to 3; the stronger of it and the veins counts). `free(X, Y, Z)`: whether nothing stands on the way there. */
+  shine?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, free: (X: number, Y: number, Z: number) => boolean) => number;
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
@@ -337,6 +339,9 @@ export const carve = (f: F3, b: number[], light = false): void => { carves.push(
 export const lamp = (x: number, y: number, z: number, r = 3.4, k = 1, sort: LampSort = {}): void => { lamps.push({ x, y, z, r, k, ...sort }); };
 export const source = (x: number, y: number, z: number, r: number, k = 1): void => { sources.push({ x, y, z, r, k }); };
 export const sourcesNow = (): Source[] => sources;
+/** The land left out of a piece of the place, x0, y0, x1, y1, as high as (tools/stronghold_gates.ts: a cliff that ran through a gate's own doorway); null: all of it there. */
+let gap: number[] | null = null;
+export const landless = (b: number[] | null): void => { gap = b; };
 export const vein = (v: Vein): void => { veins.push(v); if (v.fall !== undefined) rowsToo = true; };
 export const veinList = (): Vein[] => veins;
 /** The nearest vein to a place on the floor: [how far, how wide it is there, where: x, y, whose reach, how strong, how high]; far off: 9. */
@@ -546,7 +551,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
     if (dw < 0.7) for (const c of ccells[here]) { if (c.light && !forLight) continue; const e = -c.f(x, y, z); if (e > dw) dw = e; }
     if (dw < d) { d = dw; hitWhat = 2; hitTile = tw; }
   }
-  if (skin.land && z < HIGH) { const e = skin.land(x, y, z); if (e < d) { d = e; hitWhat = 4; hitTile = here; } }
+  if (skin.land && z < HIGH && !(gap && x > gap[0] && y > gap[1] && x < gap[2] && y < gap[3] && z < gap[4])) { const e = skin.land(x, y, z); if (e < d) { d = e; hitWhat = 4; hitTile = here; } }
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
@@ -846,6 +851,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       }
     }
   }
+  if (skin.shine) glow = mx(glow, skin.shine(px, py, pz, nx, ny, nz, (X, Y, Z) => { const ax = X - px, ay = Y - py, az = Z - pz, q = Math.hypot(ax, ay, az) + 1e-6; return !march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.05, ground); }));
   if (S.wet > 0 && !mirrored) { const g = gleam(px, py, S.wet); if (g > 0) glow += g * 2.2; }
   v += (warm + cold + glow) * (skin.sky && lit ? 0.4 : 1.1); // (in the open a torch by a moonlit wall adds little: else it burns white)
   // THE FIRE FROM BELOW

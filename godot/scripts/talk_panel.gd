@@ -22,6 +22,9 @@ var _frame: Control
 var _pic: Sprite2D
 var _on := Rect2()
 var _skip := Rect2()
+## (for the check: where the last row of the line ends, where the row of dashes begins)
+var foot := 0.0
+var dashes := 0.0
 
 
 static func open(m, T, who_: String, L: Array, then_ := Callable()) -> Control:
@@ -182,9 +185,16 @@ func _draw() -> void:
 		n = S.LINE
 		L = S.lines_of(str(lines[at]), room, n)
 	var y := r.position.y + 56.0
+	var step := 7.0 * n + 12.0
+	# (so many rows that the last ran into the row of dashes under them: they begin a little higher and stand closer)
+	if y + (L.size() - 1) * step + 7.0 * n > r.end.y - 28.0:
+		y -= 4.0
+		step = floorf((r.end.y - 28.0 - 7.0 * n - y) / (L.size() - 1))
 	for l in L:
 		S.text(self, Vector2(x, y), l, S.TEXT, n)
-		y += 7.0 * n + 12.0
+		foot = y + 7.0 * n
+		y += step
 	# (how far through it he is)
+	dashes = r.end.y - 22.0
 	for i in lines.size():
 		draw_rect(Rect2(x + i * 16.0, r.end.y - 22.0, 9, 6), S.CYAN if i == at else S.EDGE)

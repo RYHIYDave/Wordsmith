@@ -860,7 +860,7 @@ var _fires_seen := {}
 func _mat_for(spr: Sprite2D, code: String, all: Dictionary, own: String) -> ShaderMaterial:
 	var pal = Numbered.list(spr.material)
 	# (or a list that goes with the sheet itself: ink.gd)
-	var own_list: Texture2D = InkArt.sheet_of(spr.texture).get_meta(&"ink_list") if pal == null and InkArt.listed(spr.texture) else null
+	var own_list: Texture2D = InkArt.sheet_of(Twins.thrown(spr)).get_meta(&"ink_list") if pal == null and InkArt.listed(Twins.thrown(spr)) else null
 	var key := own + ("p" if pal != null else str(own_list.get_instance_id()) if own_list != null else "")
 	if not all.has(key):
 		var m := ShaderMaterial.new()
@@ -876,7 +876,7 @@ func _mat_for(spr: Sprite2D, code: String, all: Dictionary, own: String) -> Shad
 
 
 static func _same(s: Sprite2D, spr: Sprite2D) -> void:
-	s.texture = spr.texture
+	s.texture = Twins.thrown(spr)
 	s.region_enabled = spr.region_enabled
 	s.region_rect = spr.region_rect
 	s.hframes = spr.hframes

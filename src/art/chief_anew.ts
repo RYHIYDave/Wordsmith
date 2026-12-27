@@ -8,6 +8,7 @@
 // paint smeared on with a hand. A whole elk's antlers lashed on with sinew, three skulls before them. A bear's hide over his left shoulder, its own head on
 // it. THE CLUB is a young tree torn out, its roots for a head, stones grown into them, two bands of iron round it.
 // Lengths are HIS OWN (art/f9_bosses_sculpt.ts): f the way he faces, l to his left, u up, from the floor under him; all of him is made CK times as big at the end.
+import { leftOut } from './body_only';
 import type { Px } from '../engine/px';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
@@ -565,7 +566,7 @@ export function solidOf(fr: CaFrame): Solid7 {
   fr.more?.(b, M, r);
   if ((fr.shut ?? 0) <= 0.6) b.glows.push({ a: H(10.5, 4.8, 1.4), b: H(10.5, -4.8, 1.4), r: 4.6, k: 0.75 });
   // (its way through the air: torn sheets of dust and fire, two or three tones, gone in frames)
-  if (fr.smear && fr.smear.length > 1) {
+  if (fr.smear && fr.smear.length > 1 && !leftOut()) {
     // (shards, none like the next: long near the club, crumbs behind; brown dust, and hot only where the roots have just been)
     const s = fr.smear, n = s.length - 1, P = (q: number, z: number): V3 => { const c = clamp(q, 0, n - 0.001), i = Math.floor(c); return lerp3(lerp3(s[i][0], s[i][1], z), lerp3(s[i + 1][0], s[i + 1][1], z), c - i); };
     // (THE SHEET the tree itself sweeps, from its bole to its roots, whole behind it and torn to strips further back)

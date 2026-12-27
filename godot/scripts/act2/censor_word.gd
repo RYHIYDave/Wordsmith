@@ -34,12 +34,4 @@ static func colour(w: String) -> Color:
 	if _colours.is_empty():
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 		_colours = d["word_color"]
-		_colours["#pics"] = d["pics"]
 	return Color(_colours.get(w, "#d8d0f0"))
-
-
-## Its sign, on hud.png: Rect2(), a word whose sign is made elsewhere (a melded one): then only its colour is shown.
-static func sign_of(w: String) -> Rect2:
-	colour(w)
-	var p = _colours["#pics"].get("word:" + w)
-	return Rect2(p[0], p[1], p[2], p[3]) if p != null else Rect2()

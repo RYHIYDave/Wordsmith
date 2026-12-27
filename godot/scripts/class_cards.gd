@@ -30,6 +30,7 @@
 extends Control
 
 const Ink := preload("res://scripts/ink.gd")
+const Carved := preload("res://scripts/runes_carved.gd")
 const SixPics := preload("res://scripts/heroes/six_pics.gd")
 
 signal picked(cls: String, mode: String)
@@ -118,10 +119,6 @@ func _ready() -> void:
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
 	_hud = load(preload("res://scripts/items_anew.gd").file("res://assets/hud/hud.png"))
-	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: Smoking's and Charging's stones, for their lines on the cards)
-	if ClassWords.on():
-		var cp: Array = H["pics"].get("word:culling", [0, 0, 24, 24, 12, 20])
-		_hud = ClassWords.stones(_hud, Rect2(cp[0], cp[1], 24, 24), func(id, r): H["pics"]["word:" + id] = [r.position.x, r.position.y, r.size.x, r.size.y, 12, 20])
 	_ring = load("res://assets/title/ring.png")
 	_back = Control.new()
 	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -232,15 +229,14 @@ func _class_word(ci: CanvasItem, cls: String, line: String, tx: float, y: float,
 	var col := ClassWords.color_of(w)
 	var font := "small"
 	var lw := _width(line, font)
-	var pic: Array = H["pics"].get("word:" + w, [])
-	var iw := 12.0 if not pic.is_empty() else 0.0
+	var iw := 12.0 if Carved.has(w) else 0.0
 	var whole := lw + iw + (2.0 if iw > 0.0 else 0.0)
 	var x0 := tx - floorf(whole / 2.0)
 	# (kept inside the card: a long line moved left, over the hero's side of it)
 	x0 = minf(x0, tx + floorf(tw / 2.0) + 1.0 - whole)
 	var yy := minf(y, floor_y - 13.0)
-	if not pic.is_empty():
-		ci.draw_texture_rect_region(_hud, Rect2(x0, yy - 3.0, 12.0, 12.0), Rect2(pic[0], pic[1], pic[2], pic[3]))
+	if iw > 0.0:
+		Carved.small(ci, w, Rect2(x0, yy - 3.0, 12.0, 12.0))
 	_text(ci, line, x0 + iw + (2.0 if iw > 0.0 else 0.0), yy, col, {"font": font, "shadow": T["ink"]})
 
 

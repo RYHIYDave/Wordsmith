@@ -6,6 +6,7 @@
 // same: Hits 4, what flies off a hit is the thing's: stone off the floor). Nothing of it glows cyan; the blow's flash is the enemy's
 // gold (Pillars 4). Mock-up only: the game's brute is as it was until his yes (Godot: monster.gd BRUTE_REDRAW, off).
 
+import { BODY_ONLY } from './body_only';
 import { Px } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import { toSprite } from './kit';
@@ -85,7 +86,7 @@ function paintedIn(which: string, i: number, v: number, chief: Who, room: { left
   if (Q.eyes > 0.3) for (const e of d.eyes) lights.push({ ...xy(d.at(e)), r: 3, color: BR_EYE[2], a: 0.35 });
   // (THE BARE TEST, the dispatcher's of 19 Dec 2026: “Effects cannot carry a weak motion. The body has to hit.”: him alone, every
   // effect out, his club's own burning bands kept, for the bare films)
-  if (BR_BARE.on) return { px: d.px, lights };
+  if (BR_BARE.on || BODY_ONLY.on) return { px: d.px, lights };
 
   // THE FLOOR CRACKED where his slam lands (under him), from the club's head out
   const T3 = c.slam ?? 0;
