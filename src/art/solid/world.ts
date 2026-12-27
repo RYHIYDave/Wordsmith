@@ -601,7 +601,7 @@ function nearPart(i: number, j: number, x: number, y: number, z: number): number
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1) return 0.9;
   let d = part1 === 1 && skin.land && z < HIGH ? mn(0.9, skin.land(x, y, z)) : 0.9;
   for (const o of cells[j * W + i]) {
-    if (!onGround(o) || great(o) !== (part1 === 1)) continue;
+    if (part1 === 3 ? !overFloor(o) : !onGround(o) || great(o) !== (part1 === 1)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1), e = e0 > 0.25 ? e0 : o.f(x, y, z);
     if (e < d) d = e;
   }
@@ -621,11 +621,13 @@ function seesLow(x: number, y: number, z: number, nx: number, ny: number, nz: nu
   }
   return true;
 }
-/** Whether nothing that stands on the ground throws its shadow on a spot of it (walls, and what is up on them, are not asked). */
+/** What hangs or lies across up in the air over the floor (a gallows' beam, a well's roof), and not on a wall. */
+const overFloor = (o: Obj): boolean => o.z0 >= 1.25 && isFloor(Math.floor((o.x0 + o.x1) / 2), Math.floor((o.y0 + o.y1) / 2));
+/** Whether nothing that stands on the ground, or hangs over it, throws its shadow on a spot of it (walls, and what is up on them, are not asked). */
 function openTo(x: number, y: number, z: number): boolean {
   const l = Math.hypot(AX, AY, 1), dx = -AX / l, dy = -AY / l, dz = 1 / l;
   let met = false;
-  for (const p of [1, 2]) { part1 = p; met = met || march(x + dx * 0.012, y + dy * 0.012, z + 0.02 + dz * 0.012, dx, dy, dz, mx(0.1, (5 - z) / dz), false); part1 = 0; }
+  for (const p of [1, 2, 3]) { part1 = p; met = met || march(x + dx * 0.012, y + dy * 0.012, z + 0.02 + dz * 0.012, dx, dy, dz, mx(0.1, (6 - z) / dz), false); part1 = 0; }
   return !met;
 }
 /** A wall that has fallen: what is left of its courses, block by block. */

@@ -106,6 +106,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	run = Vector2(900, 200)
 	sky_slides = Vector2(0.02, 0.015)
 	gloom_every = 46.0
+	keep_by = 480.0
 	_his = Yard.room(laying)
 	beam = _torn()
 	await super(place, back, floor_layer)

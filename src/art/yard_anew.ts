@@ -598,7 +598,7 @@ function hisGround(px: number, py: number): void {
   const [x0, y0] = bossAt!, u = px - x0, v0 = py - y0;
   cobble(px, py, CS);
   const gap = f2 - f1, s = (-(px / CS - cx) * 0.9 + (py / CS - cy) * 0.43) / 0.4;
-  let v = toned(ci) * 0.7 + (ci > 0.42 && ci < 0.6 ? -0.45 : 0) + (noise(px * 0.22, py * 0.22, 2) - 0.5) * 0.7 - 0.95;
+  let v = toned(ci) * 0.7 + (ci > 0.42 && ci < 0.6 ? -0.45 : 0) + (noise(px * 0.22, py * 0.22, 2) - 0.5) * 0.7 - 0.25; // (his yard a step brighter than the others: he is dark, and must be seen in half a second)
   // (each stone a low dome with a joint round it: in the light and under a cloud one sees the same stones)
   if (gap < 0.12) v -= (ci * 7) % 1 < 0.25 ? 0.75 : 1.3; else if (s > 0.7) v += 0.5; else if (s < -0.62) v -= 0.35;
   // (cracked ones, one in fourteen)
@@ -732,18 +732,31 @@ const face = (u: number, z: number, w: number, h: number, s: number): number => 
   if (h2(i, j, s + 1) < 0.5) return f + g < 1 ? k(0, 0) + (k(1, 0) - k(0, 0)) * f + (k(0, 1) - k(0, 0)) * g : k(1, 1) + (k(0, 1) - k(1, 1)) * (1 - f) + (k(1, 0) - k(1, 1)) * (1 - g);
   return f > g ? k(0, 0) + (k(1, 0) - k(0, 0)) * f + (k(1, 1) - k(1, 0)) * g : k(0, 0) + (k(1, 1) - k(0, 1)) * f + (k(0, 1) - k(0, 0)) * g;
 };
+/** WHAT ANY SCREEN CAN SHOW: a map, 32 dots to a spot, of all that lies within a wide screen (and a hand more) about a tile he can stand on; about his yard, where the picture is drawn back, more.
+ *  The rest of the rock, far down under the front, is not baked. */
+let shown: { x: number; y: number; w: number; on: Uint8Array } | null = null;
+export const seenAt = (X: number, Y: number): boolean => !shown || shown.on[Math.floor((Y - shown.y) / 32) * shown.w + Math.floor((X - shown.x) / 32)] === 1;
+function showable(): void {
+  const { W, H } = A, x = -H * 32 - 1024, y = -1024, w = Math.ceil(((W + H) * 32 + 2048) / 32), h = Math.ceil(((W + H) * 16 + 3072) / 32), on = new Uint8Array(w * h);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (isFloor(i, j)) {
+    const b = his && i >= his.x && i < his.x + his.w && j >= his.y && j < his.y + his.h, a = b ? 960 : 720, e = b ? 600 : 400, X = (i - j) * 32 - x, Y = (i + j + 1) * 16 - y;
+    for (let q = Math.floor((Y - e) / 32); q <= (Y + e) / 32; q++) on.fill(1, q * w + Math.floor((X - a) / 32), q * w + Math.floor((X + a) / 32) + 1);
+  }
+  shown = { x, y, w, on };
+}
 const crag = (x: number, y: number, z: number): number => {
   if (z > -0.9) return 0;
   const u = x - y, t = mn(1, (-z - 0.9) / 1.6);
   return mx(0, mn(1.1, t * (0.47 + 0.55 * face(u, z, 1.9, 3.3, 58)) + mn(0.08, -z * 0.008)));
 };
+/** (deep down no face throws a shade on the next: small dark notches in it looked like arrow heads) */
 /** (its tones, in the mist's own row, which nothing else needs then: the moon on its left faces, the lower the bluer and the calmer; its right faces dark) */
 const rockTone = (x: number, y: number, z: number, nx: number, lit: boolean): number => {
   if (z > -0.95) return 9;
   const e = 0.09, su = (crag(x + e, y - e, z) - crag(x - e, y + e, z)) / (4 * e), sz = (crag(x, y, z + e) - crag(x, y, z - e)) / (2 * e), left = nx <= 0.5, deep = mn(1, (-z - 0.9) / 7);
   const f = left ? 0.95 + 3.7 * su - 1.75 * sz : 0.3 - 2.1 * su - 1.5 * sz;
   if (!left) return mx(0, mn(2, Math.round(0.5 + f * 1.1 - deep * 0.3)));
-  return mx(0, mn(5, Math.round(lit ? (2.45 + 2.1 * f) * (1 - 0.42 * deep) : 1.0 + 0.8 * f)));
+  return mx(z < -7 ? 2 : z < -2.7 ? 3 : 0, mn(5, Math.round(lit || z < -2.7 ? (2.45 + 2.1 * f) * (1 - 0.42 * deep) : 1.0 + 0.8 * f)));
 };
 /** WHERE THE MOON LIES ON THE GROUND. For the ground a wall is closed up to the heads of its battlements: nothing falls through between them, and a shadow's edge is one
  *  straight line over the stones. What is not at least two tiles wide and two long is no light at all: no slivers, no scraps. (GR spots to a tile) */
@@ -853,7 +866,7 @@ function cask(X: number, Y: number, barrel: boolean, broken: boolean): Put[] {
 }
 
 /** For another place in the same colours (row_anew.ts: the cell row's inside): nothing of a yard is left over from the last one laid. */
-export function noYard(): void { const n = A.W * A.H; lifted = 0; row = null; bossAt = null; his = null; rooms = []; pools = []; marks = []; hung = []; roofed = new Uint8Array(n); sunk = new Uint8Array(n); roof = new Float32Array(n * HM * HM); }
+export function noYard(): void { const n = A.W * A.H; lifted = 0; shown = null; row = null; bossAt = null; his = null; rooms = []; pools = []; marks = []; hung = []; roofed = new Uint8Array(n); sunk = new Uint8Array(n); roof = new Float32Array(n * HM * HM); }
 
 /** The gate of bars in the far way out, so far up. */
 export function rowGate(c: number, Y: number, up: number): Put[] {
@@ -873,7 +886,7 @@ function rowHouse(c: number, Y: number): void {
 /** One laying of floor 2, whole: stood and sealed; what moves in it, and what Godot must know besides. */
 /** `fallen` 1: his great gallows is down and carried nowhere yet: neither it nor its shadow stands on the yard (headsman_fight_fx.gd lays its timbers). */
 export function layYard(q: { layout: Layout; things: Thing[] }, fallen = 0): Laid {
-  A.setLight(1.9, -0.9, 7.6, -18);
+  A.setLight(1.9, -0.9, 7.6, -31);
   A.colours(stuffs(), TORCH, day, { cloud: { low: 0.88, from: 3.1, step: 0.74 } });
   const L = { ...q.layout, tiles: q.layout.tiles.slice() }, cr = (L as any).cellRow;
   row = null; pools = []; marks = []; hung = []; board = null; towers = []; lifted = 1.35;
@@ -939,6 +952,7 @@ export function layYard(q: { layout: Layout; things: Thing[] }, fallen = 0): Lai
   if (b) for (const tall of [false, true]) movers.push({ kind: 'fallen', i: tall ? 1 : 0, x: b.x + b.w / 2, y: b.y + b.h / 2, steps: [null, null], again: [b.x - 3, b.y - 1, 0, b.x + b.w + 1, b.y + b.h + 1, tall ? 4 : 0], tall });
   A.seal();
   moonlight();
+  showable();
   // (his nooses swing, and their shadows with them: Godot must know where, and which of the scaffold's boards the moon lies on)
   deck = null; // (none of them falls on the scaffold's boards any more: it stands beyond the gallows' far end)
   const yard = b ? { scaffold: [b.x + YARD.scaffold[0], b.y + YARD.scaffold[1]], gallows: [b.x + YARD.gallows[0], b.y + YARD.gallows[1], YARD.gallows[2], YARD.gallows[3]], depths: gallowsAt(b) } : null;
