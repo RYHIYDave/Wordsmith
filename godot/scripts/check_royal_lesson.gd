@@ -5,6 +5,7 @@
 ##   held           a player who holds cards already and never had this: the line and the mark at home, no large card there; the next card picked up: the large card, no line after it
 ##   wait           the wordsmith waiting too: his mark alone, then the stranger's; the potion's lesson in the same moment: that one first
 ##   screen         every royal's large card on this screen: all of it whole, nothing on another
+##   (`wait` with `--potionlesson=1`)
 ## Last line: "ROYALLESSON DONE: N checks, WRONG: [...]".
 extends RefCounted
 
@@ -245,7 +246,8 @@ func _play(lv: int, card: String) -> void:
 
 
 func _held() -> void:
-	await _hero("warrior", 5, "masque")
+	# (the armourer's lesson had: till then his mark is the first of the two, `wait`)
+	await _hero("warrior", 5, "masque", {"burnLesson": [1]})
 	L.cards = {"king": 1, "queen": 2}
 	await _home()
 	_line(not R.up() and _banner().get("text", "") == "ROYAL CARDS" and _marks() == ["stranger"], "cards held from before: the line and the mark at home, no large card")
@@ -291,11 +293,14 @@ func _wait_all() -> void:
 	_line(M.town.prompt[1] == "stranger", "the stranger is used as ever meanwhile")
 	M.portal["talk"]["trip"] = true
 	await _frames(8)
-	_line(_marks() == ["stranger"] and _banner().get("text", "") == "ROYAL CARDS", "he heard out: the mark over the stranger, the line")
-	# the armourer too, a rune to spare in the bag
-	L.words["heavy"] = 2
-	await _frames(8)
-	_line(_marks() == ["armourer"], "a rune to spare, the armourer's lesson not had: the mark over %s alone" % [_marks()])
+	_line(_marks() == ["armourer"] and _banner().get("text", "") != "ROYAL CARDS", "he heard out, the armourer's lesson not had: the mark over %s alone, the line %s" % [_marks(), str(_banner().get("text", ""))])
+	# NOT NOW, and he waits no more on this homecoming: the stranger's turn
+	M.burn_lesson.later()
+	await _frames(6)
+	if M._inv.visible:
+		M._inv.toggle()
+	await _frames(12)
+	_line(_marks() == ["stranger"] and _banner().get("text", "") == "ROYAL CARDS", "NOT NOW to the armourer: the mark over %s, the line %s" % [_marks(), str(_banner().get("text", ""))])
 	M.talk_said["burnLesson"] = [1]
 	await _frames(8)
 	_line(_marks() == ["stranger"], "his lesson had: the mark over %s" % [_marks()])

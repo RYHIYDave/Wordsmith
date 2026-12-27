@@ -321,7 +321,7 @@ func _more() -> void:
 	await _wait(0.5)
 	var Talk = preload("res://scripts/town_talk.gd")
 	var most := {}
-	for k in ["meets", "portal", "todo", "life", "shops", "reward", "trip", "next", "remind"]:
+	for k in ["meets", "portal", "todo", "life", "shops", "trip", "next", "remind"]:
 		for e in Talk.list_of("wordsmith." + k):
 			var line: String = Talk._filled(M, str(e["say"]), {"boss": "THE WARPED WORDSMITH", "card": ""})
 			if line.length() > str(most.get("l", "")).length():

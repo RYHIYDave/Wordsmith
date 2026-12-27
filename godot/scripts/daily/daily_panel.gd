@@ -449,7 +449,10 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 			_t(say, mid, py + 4, T["bad"], {"align": "center"})
 		elif may_move():
 			_t("Tap a word, then the slot for the word.", mid, py + 4, T["accent"], {"align": "center"})
-			_t("A word in front changes the attack's hit. A word behind adds what follows the hit.", mid, py + 15, T["dim"], {"align": "center", "font": "small"})
+			var yy := py + 15.0
+			for l in _wrap("A word in front changes the attack's hit. A word behind adds what follows the hit.", wd, "small"):
+				_t(str(l), mid, yy, T["dim"], {"align": "center", "font": "small"})
+				yy += 9.0 if S.ON else 6.0
 
 
 func hud_color(word: String) -> Color:
