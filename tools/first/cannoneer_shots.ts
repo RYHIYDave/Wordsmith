@@ -5,7 +5,7 @@ import { CF_CANVAS, CF_SIDES, paintCf } from '../../src/art/first/cannoneer';
 import type { CfSide } from '../../src/art/first/cannoneer';
 import { CF_GUN, gunAt, poseCf } from '../../src/art/first/cannoneer_bones';
 import { CF_REST } from '../../src/art/first/cannoneer_stands';
-import { CF_BLOWS } from '../../src/art/first/cannoneer_moves';
+import { CF_BLOWS, posed } from '../../src/art/first/cannoneer_moves';
 import { camOf, muzzle, sheet } from './cannoneer_fx';
 import type { Pic } from './cannoneer_fx';
 import { paintWithoutCanvas } from '../../tests/helpers';
@@ -17,7 +17,7 @@ const FL: Record<string, [number, number, number]> = { dark: [44, 40, 60], pale:
 const C = CF_CANVAS;
 /** Him and what is before and behind him, on one canvas. */
 export function whole(mv: string, f: number, side: CfSide, withFire: boolean): Pic {
-  const m = CF_BLOWS[mv], p = poseCf(m, CF_REST, f), pic = paintCf(p, side), P: Pic = { w: 520, h: 420, ax: 260, ay: 290, d: new Uint8ClampedArray(520 * 420 * 4) };
+  const m = CF_BLOWS[mv], p = posed(m, f), pic = paintCf(p, side), P: Pic = { w: 520, h: 420, ax: 260, ay: 290, d: new Uint8ClampedArray(520 * 420 * 4) };
   const lay = (q: { w: number; h: number; d: Uint8ClampedArray }, x0: number, y0: number): void => { for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const i = (y * q.w + x) * 4; if (!q.d[i + 3]) continue; const X = x + x0, Y = y + y0; if (X < 0 || Y < 0 || X >= P.w || Y >= P.h) continue; const j = (Y * P.w + X) * 4, a = q.d[i + 3] / 255; for (let k = 0; k < 3; k++) P.d[j + k] = q.d[i + k] * a + P.d[j + k] * (1 - a) * (P.d[j + 3] ? 1 : 0); P.d[j + 3] = 255; } };
   const him = (): void => lay({ w: C.w, h: C.h, d: pic.px.d as unknown as Uint8ClampedArray }, P.ax - C.ax, P.ay - C.ay);
   const i = f - (m.hit ?? 1e9);

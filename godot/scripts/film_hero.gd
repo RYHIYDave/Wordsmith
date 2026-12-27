@@ -97,6 +97,11 @@ func _off() -> void:
 
 
 func run(main, hero, d: String) -> void:
+	# (THE HEROES FIRST: a film of a hero's own, `--scene=first`: first/film_<hero>.gd)
+	var own_ := "res://scripts/first/film_%s.gd" % main._arg("cls")
+	if main._arg("scene") == "first" and get_script().resource_path.ends_with("film_hero.gd") and ResourceLoader.exists(own_):
+		await load(own_).new().run(main, hero, d)
+		return
 	await start(main, hero, d)
 	M.visit_keep = {"place": M._arg("floor"), "seed": 4242, "layout": M._arg("laying") if M._arg("laying") != "" else M._arg("floor")}
 	M.go_to(M._arg("floor"), "start")
