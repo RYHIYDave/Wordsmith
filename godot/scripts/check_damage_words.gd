@@ -1209,6 +1209,8 @@ func _ground_states() -> void:
 	var beats: Array = []
 	var b0: int = M._monsters.shock_beats
 	for k in 100:
+		# (the sounds' own clock goes with the ticks, a hundred of them in one frame: else sfx.gd's gap between two of a sound holds all but the first)
+		M.sfx._clock += 0.1
 		_tick(0.1)
 		if M._monsters.shock_beats != b0:
 			b0 = M._monsters.shock_beats
@@ -1322,18 +1324,17 @@ func _ground_states() -> void:
 	good = sct["ground"] > 0.0 and a.chill_t > 2.0
 	ok = ok and good
 	said.append("Scald behind: its steam keeps its harm (%d in its first bite) and its slow is Chill (%.0f%% for %.1f s more)%s" % [int(sct["ground"]), a.chill * 100.0, a.chill_t, "" if good else " NOT"])
-	# Eruption in front: its molten pool is Burning Ground: one Burn, the hotter of the hit's and the pool's
-	var re := _put(0, ["eruption"], [])
+	# Eruption in front: no molten pool since its card says "Every 5th attack erupts" (words.gd ERUPTION_SWAP): A burns from the hit alone
+	_put(0, ["eruption"], [])
 	_alone()
 	h._strike(0, M._w_home, M._w_face, 1.0)
 	var hit_burn: float = a.burn_dps
-	var ez: Dictionary = _zone("burn").duplicate()
 	_trace_on()
 	_tick(1.0)
 	var et := _took()
-	good = not ez.is_empty() and et["ground"] == 0.0 and absf(a.burn_dps - maxf(hit_burn, float(ez["dmg"]))) < 0.01
+	good = Words.ERUPTION_SWAP and _zone("burn").is_empty() and et["ground"] == 0.0 and hit_burn > 0.0 and absf(a.burn_dps - hit_burn) < 0.01
 	ok = ok and good
-	said.append("Eruption in front: its molten pool is Burning Ground: A, burning from the hit (%.1f a second) and standing in the pool (%.1f), burns once, as hard as the hotter (%.1f), and takes nothing else from the pool%s" % [hit_burn, float(ez.get("dmg", 0.0)), a.burn_dps, "" if good else " NOT"])
+	said.append("Eruption in front: no pool on the ground; A burns from the hit (%.1f a second) and takes nothing else%s" % [hit_burn, "" if good else " NOT"])
 	Mon.tracing = false
 	_line(ok, "GROUND_STATES 10, the melds' fire, ice and storms are the named grounds, and the flagged ones' defaults: %s" % "; ".join(said))
 	await _kindling()

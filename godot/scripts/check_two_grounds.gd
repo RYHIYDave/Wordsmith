@@ -41,7 +41,10 @@ func run(main, hero, dir: String) -> void:
 			Mon.trace = {}
 			Mon.tracing = true
 			h._wake(0, at, 1.0, 1.0)
-			var kinds: Array = h.wakes.list.map(func(z): return z["kind"])
+			var kinds: Array = []
+			for z in h.wakes.list:
+				kinds.append(z["kind"])
+				kinds.append_array((z.get("with", []) as Array).map(func(q): return q["kind"]))
 			kinds.sort()
 			var a = M._w_pack[0]
 			var most := {"burn": 0.0, "chill": 0.0, "shock": 0.0}
@@ -81,5 +84,5 @@ func run(main, hero, dir: String) -> void:
 		for k in 4:
 			await _wait(0.6)
 			await main._snap("%s/scald_%d.png" % [dir, k])
-		print("TWOGROUNDS her own attack leaves: ", h.wakes.list.map(func(z): return [z["kind"], snappedf(z["x"], 0.1), snappedf(z["y"], 0.1), z["r"]]))
+		print("TWOGROUNDS her own attack leaves: ", h.wakes.list.map(func(z): return [z["kind"], (z.get("with", []) as Array).size()]))
 	print("TWOGROUNDS %d wrong" % wrong)

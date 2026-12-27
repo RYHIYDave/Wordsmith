@@ -51,16 +51,11 @@ var foe = null
 ## dur}) laid `rad` round `at`; `hit`: one hit of the move as his numbers stand, of which the ground does its share.
 ## (TWO MELDS ON ONE SIDE: `also`, the other melded words behind whose twists it does too: melds.gd ground_also)
 func add_ground(zone: Dictionary, skill: int, at: Vector2, rad: float, hit: float, meld = null, also: Array = []) -> void:
-	# (SCALD, HAILSTORM, WILDFIRE behind: the other grounds of the meld's two words, laid first, plain; each sized by the hit with its own element's bonus)
-	var others: Array = zone.get("with", [])
-	for k in others.size():
-		var g: Dictionary = others[k]
-		var its := hit
-		if g["element"] != zone["element"] and monsters != null and is_instance_valid(monsters.hero) and skill >= 0 and skill <= 2:
-			its *= monsters.hero.avg_hit(skill, 1.0, g["element"]) / maxf(0.001, monsters.hero.avg_hit(skill, 1.0, zone["element"]))
-		add_ground(g, skill, at + _beside(zone["kind"], k) * rad, rad, its)
 	var o = _again(zone["kind"], at, rad, 0.45)
 	if o != null:
+		# (its carried grounds begin their time again with it, their pictures too)
+		for w in o.get("with", []):
+			_picture(w["kind"], Vector2(w["x"], w["y"]), float(w["r"]), float(w["dur"]))
 		# (WORDMELDING: laid again by a melded word behind, it is that word's patch from now, its twist and all)
 		if meld != null:
 			o["meld"] = meld
@@ -76,8 +71,41 @@ func add_ground(zone: Dictionary, skill: int, at: Vector2, rad: float, hit: floa
 	if meld != null:
 		z["meld"] = meld
 		_also(z, also)
+	if zone.has("with"):
+		z["with"] = _others(zone, z, hit)
 	list.append(z)
 	_tell(_melded({"t": "zone", "kind": zone["kind"], "x": at.x, "y": at.y, "r": rad, "el": zone["element"]}, meld))
+
+
+## THE PICTURES OF THE CARRIED GROUNDS (`with`), apart from their rules: those that lie on each other are one picture, a quarter wider, and laid upon again it lies on as long as the new one: forty
+## enemies in a trail of waves is a handful of pictures, not two a patch (check_grounds_cost.gd). Each a patch to be drawn (_draw, fx_wakes.gd tend): {kind, x, y, r, t, dur}.
+var pictures: Array = []
+
+
+func _picture(kind: String, at: Vector2, rad: float, dur: float) -> void:
+	for q in pictures:
+		if q["kind"] == kind and q["r"] >= rad * 1.2 and Vector2(q["x"], q["y"]).distance_to(at) < rad * 1.25:
+			q["dur"] = maxf(q["dur"], q["t"] + dur)
+			return
+	pictures.append({"kind": kind, "x": at.x, "y": at.y, "r": rad * 1.25, "t": 0.0, "dur": dur, "element": "phys", "dmg": 0.0, "slow": 0.0, "tick": 0.0, "skill": -1})
+
+
+## SCALD, HAILSTORM, WILDFIRE behind: the other grounds of the meld's two words, carried in the one patch `z` (its `with`), so that the list is no longer for them: each a patch like any other
+## (its bite: _process; its look: _draw, fx_wakes.gd), its time `z`'s own, its `dur` never the longer; sized by the hit with its own element's bonus.
+func _others(zone: Dictionary, z: Dictionary, hit: float) -> Array:
+	var out: Array = []
+	var skill: int = z["skill"]
+	for k in zone["with"].size():
+		var g: Dictionary = zone["with"][k]
+		var its := hit
+		if g["element"] != zone["element"] and monsters != null and is_instance_valid(monsters.hero) and skill >= 0 and skill <= 2:
+			its *= monsters.hero.avg_hit(skill, 1.0, g["element"]) / maxf(0.001, monsters.hero.avg_hit(skill, 1.0, zone["element"]))
+		var at: Vector2 = Vector2(z["x"], z["y"]) + _beside(zone["kind"], k) * float(z["r"])
+		if _on_floor(at):
+			out.append({"kind": g["kind"], "x": at.x, "y": at.y, "r": z["r"], "t": 0.0, "dur": minf(float(g["dur"]), float(z["dur"])), "element": g["element"],
+				"dmg": its * float(g["dps"]), "slow": float(g["slow"]), "tick": 0.2, "skill": skill})
+			_picture(str(g["kind"]), at, float(z["r"]), minf(float(g["dur"]), float(z["dur"])))
+	return out
 
 
 ## POISON behind move `skill` (addCloud): a cloud `rad` round `at` that poisons for `dps` a second, 5 s (`dur`: LASTING longer,
@@ -320,7 +348,12 @@ func _on_floor(at: Vector2) -> bool:
 func _process(dt: float) -> void:
 	_fizz_in -= dt
 	if list.is_empty():
+		pictures.clear()
 		return
+	if not pictures.is_empty() and not SceneSafe.on():
+		for q in pictures:
+			q["t"] += dt
+		pictures = pictures.filter(func(q): return q["t"] < q["dur"])
 	for z in list.duplicate():
 		z["t"] += dt
 		# (a monster's ground: it harms him, not them: foe_words.gd zone)
@@ -362,6 +395,9 @@ func _process(dt: float) -> void:
 		if z["tick"] <= 0.0:
 			z["tick"] += 0.5
 			_bite(z)
+			for w in z.get("with", []):
+				if z["t"] < w["dur"]:
+					_bite(w)
 	list = list.filter(func(z): return z["t"] < z["dur"] and not z.get("gone", false))
 	queue_redraw()
 
@@ -755,6 +791,8 @@ func _draw() -> void:
 	# (THE GAME'S OWN LOOKS of each patch, its floor: fx.gd draw_wake, fx_wakes.gd; what it sends up, its cloud and its light
 	# are tended there from this list. The plain rings below only where there is no fx.)
 	if fx != null and is_instance_valid(fx) and fx.has_method("draw_wake"):
+		for q in pictures:
+			fx.draw_wake(self, q)
 		for z in list:
 			# (Powderkeg's burning ground waits for its blast: not there till then)
 			if float(z["t"]) >= 0.0:
