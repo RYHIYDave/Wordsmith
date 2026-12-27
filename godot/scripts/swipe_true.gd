@@ -270,6 +270,10 @@ func forget(name: String) -> void:
 
 ## Whether this hero's swipe is his blade's own: what fx.gd asks before it leaves the old one out.
 static func covers(hero) -> bool:
+	# (THE HEROES FIRST: the stroke of steel is in his new pictures: first/first.gd)
+	if hero != null and is_instance_valid(hero) and hero.get("first") != null and hero.first.shows():
+		of(hero)
+		return true
 	return ON and hero != null and is_instance_valid(hero) and hero.get("swipe") != null and str(hero.cls) in CUTS and not Path.of(group_of(hero)).is_empty()
 
 

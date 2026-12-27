@@ -1416,6 +1416,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(half_b, el2, crit, false, [], false, false, i)
 	else:
 		m.damage(dmg, el, crit, not quiet and front.has("power"), front, false, false, i)
+	# (THE HEROES FIRST: the world answers it: the picture holds, he is shoved or thrown the way the blade went, chips of what he is made of: first/answers.gd)
+	if first != null and first.shows():
+		first.Answers.met(self, m, i, quiet)
 	# (AS THE PAGES SHOW IT, his moves painted anew: whoever a blow of his kills is thrown the way it went; by the big move further, and off its line to both sides. Seen only: monster.gd flung_by)
 	if m.dead and Painted.ON:
 		var off: Vector2 = m.world - world
@@ -2106,7 +2109,7 @@ func _process(dt: float) -> void:
 		if not scene_on:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0
-	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + glide.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + glide.round() - nudged + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
 	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:
@@ -3948,9 +3951,10 @@ var layer := {}
 
 ## He wears picture `i` of `list` in file `a`, and whatever lies over it.
 func _wear_painted(a, side: int, list: int, i: int) -> Dictionary:
-	var g: Dictionary = a.frame(side, list, i)
+	var g := _pic(a, side, list, i)
 	_wear(g["tex"])
-	layer = painted.layer(a, side, list, i)
+	if not g.has("first"):
+		layer = painted.layer(a, side, list, i)
 	if kit != null and cls == "demon":
 		kit.shown = [side, -1, 0]
 	return g
@@ -3965,7 +3969,7 @@ func _show_painted() -> bool:
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2.ONE * float(g["scale"])
 	_sprite.self_modulate = _hit_tint()
-	if Swipe.ON:
+	if Swipe.ON and not g.has("first"):
 		Swipe.seen(self, 1000 + int(p[1]), _side, p[2])
 	_with(g, _side)
 	return true
@@ -3982,6 +3986,28 @@ func _clip_at(pts: PackedVector2Array) -> void:
 		if c != null:
 			c.use_parent_material = false
 			HideClip.apply(c, pts)
+
+
+## THE HEROES FIRST (first/first.gd, its switch off): his new pictures, null while he has none; and who was asked after and has none.
+const First := preload("res://scripts/first/first.gd")
+var first = null
+var first_none := ""
+## (how far a blow of his has pushed the picture just now, dots: first/answers.gd)
+var nudged := Vector2.ZERO
+
+
+## Picture `i` of `list` in file `a`, from `side`: the new one of the same name and moment where he has one, else that itself.
+func _pic(a, side: int, list: int, i: int) -> Dictionary:
+	if First.ON or first != null:
+		var was = first
+		first = First.of(self)
+		if was != null and was != first:
+			was.gone()
+		if first != null:
+			var g: Dictionary = first.pic(a, side, list, i)
+			if not g.is_empty():
+				return g
+	return a.frame(side, list, i)
 
 
 ## (`_hid`: what was hidden of him as he was last placed) His picture put on him: his first, a hero just made, has come since then.
@@ -4099,12 +4125,12 @@ func _show() -> void:
 		if not own.is_empty() and own_art.count(side, own[0]) == 0:
 			own_art = _town_moves(side, own[0])
 		if not own.is_empty() and own_art.count(side, own[0]) > 0:
-			var g := own_art.frame(side, own[0], clampi(own[1], 0, own_art.count(side, own[0]) - 1))
+			var g := _pic(own_art, side, own[0], clampi(own[1], 0, own_art.count(side, own[0]) - 1))
 			_wear(g["tex"])
 			_sprite.offset = g["offset"]
 			_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
 			_sprite.self_modulate = _hit_tint()
-			if Swipe.ON:
+			if Swipe.ON and not g.has("first"):
 				Swipe.seen(self, own[0], side, clampi(own[1], 0, own_art.count(side, own[0]) - 1))
 			_with(g, side)
 			return
@@ -4133,12 +4159,12 @@ func _show() -> void:
 		i = mini(int(_t * CLIP_FPS), n - 1)
 	else:
 		i = int(_t * (idle_fps() if _list == BakedHero.IDLE else RUN_FPS)) % n
-	var f := shown.frame(side, _list, i)
+	var f := _pic(shown, side, _list, i)
 	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
-	if Swipe.ON:
+	if Swipe.ON and not f.has("first"):
 		Swipe.seen(self, _list, side, i)
 	_with(f, side)
 
@@ -4166,12 +4192,12 @@ func _show_anew(side: int) -> bool:
 			_cam.offset -= moves.step_left(_act_t / _strike_windup() * 10.0)
 	if pic.is_empty():
 		return false
-	var f := art.frame(pic[0], pic[1], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
+	var f := _pic(art, pic[0], pic[1], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
 	_wear(f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.scale = Vector2.ONE * float(f["scale"])
 	_sprite.self_modulate = _hit_tint()
-	if Swipe.ON:
+	if Swipe.ON and not f.has("first"):
 		Swipe.seen(self, pic[1], pic[0], clampi(pic[2], 0, art.count(pic[0], pic[1]) - 1))
 	_with(f, pic[0])
 	return true
@@ -4201,7 +4227,7 @@ func _show_big() -> bool:
 		_show_glow({}, 0.0)
 		return false
 	_flip = p[2].sides() == 2 and face.x - face.y < 0.0
-	var g: Dictionary = p[2].frame(side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
+	var g := _pic(p[2], side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
 	# (gone down into the floor so far: his picture let down, and cut off where he stands)
 	var down: float = big.sunk()
 	if down > 0.0:
@@ -4213,7 +4239,7 @@ func _show_big() -> bool:
 		part.region = Rect2(whole.region.position, Vector2(whole.region.size.x, minf(left, whole.region.size.y)))
 		g = {"tex": part, "offset": Vector2(g["offset"].x, -left), "scale": g["scale"], "part": g["part"]}
 	_wear(g["tex"])
-	if Painted.ON:
+	if Painted.ON and not g.has("first"):
 		layer = painted.layer(p[2], side, p[0], clampi(p[1], 0, p[2].count(side, p[0]) - 1))
 		if cls == "demon":
 			kit.shown = [side, -1, 0]
@@ -4269,9 +4295,9 @@ func _show_roll(side: int) -> bool:
 	var n := shown.count(side, lk[0])
 	if n == 0:
 		return false
-	var g := shown.frame(side, lk[0], clampi(lk[1], 0, n - 1))
+	var g := _pic(shown, side, lk[0], clampi(lk[1], 0, n - 1))
 	_wear(g["tex"])
-	if lk.size() == 6:
+	if lk.size() == 6 and not g.has("first"):
 		layer = painted.layer(shown, side, lk[0], clampi(lk[1], 0, n - 1))
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2((-1.0 if _flip else 1.0) * float(lk[2]), float(lk[3])) * float(g["scale"])
@@ -4293,7 +4319,7 @@ func _show_fling(side: int) -> bool:
 	var n := shown.count(side, int(fling_pic[0]))
 	if n == 0:
 		return false
-	var g := shown.frame(side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
+	var g := _pic(shown, side, int(fling_pic[0]), clampi(int(float(fling_pic[1]) * n), 0, n - 1))
 	_wear(g["tex"])
 	_sprite.offset = g["offset"]
 	_sprite.scale = Vector2(-1.0 if _flip else 1.0, 1.0) * float(g["scale"])
@@ -4389,6 +4415,9 @@ func _with(f: Dictionary, side: int) -> void:
 		_aura.scale = Vector2.ONE * float(au["r"]) * 4.0 / 64.0
 		_aura.modulate = Glow.tint(au)
 	var way := -1.0 if BakedHero.SIDES[side] in ["frontL", "sideL", "backL"] or _flip else 1.0
+	# (THE HEROES FIRST: his own loose cloth and the light round him: first/first.gd)
+	if first != null:
+		first.with(f, side, _tails_dt)
 	var roots: Array = p.get("tails", [])
 	if _flip and not roots.is_empty():
 		# (mirrored: where the frame fixes them, mirrored about his anchor, as flipSprite mirrors them)
@@ -4538,6 +4567,11 @@ func _barrier_glow(k: float) -> void:
 			draw_rect(Rect2(roundf(x), roundf(y), s, s), Color(lit, (1.0 - ph)))
 
 
+## (THE HEROES FIRST) How many dots taller he is shown than he was: what stands over his head goes up with it.
+func taller() -> float:
+	return first.taller if first != null and first.shows() else 0.0
+
+
 ## His life over his head in a fight or when he is hurt (Version 11.2). Its edge takes the colour of what ails him (render.ts,
 ## the hero's life bar): burning P.fr4, poisoned P.vn4, chilled P.bu4, shocked P.lt3.
 func _draw() -> void:
@@ -4558,16 +4592,16 @@ func _draw() -> void:
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):
 		# (the Warlock's pact: always while it is full, he is the demon, or he changes: render.ts)
 		if kit != null and kit.has_method("draw_over"):
-			kit.draw_over(self, -104.0 - _lift, 0.0)
+			kit.draw_over(self, -104.0 - _lift - taller(), 0.0)
 		return
 	# (a film without writing: check_eye_feast.gd `--bare=1`)
 	if has_meta("no_bar"):
 		# (or without the bar only: what his kit wears over him, the Gunslinger's six, stays)
 		if str(get_meta("no_bar")) == "but his own" and kit != null and kit.has_method("draw_over"):
-			kit.draw_over(self, -104.0 - _lift, 1.0)
+			kit.draw_over(self, -104.0 - _lift - taller(), 1.0)
 		return
 	var w := 44.0
-	var top := -104.0 - _lift
+	var top := -104.0 - _lift - taller()
 	var edge := Color(0.04, 0.04, 0.1, 0.85)
 	if burn_t > 0.0:
 		edge = Color("#ff8a2a")

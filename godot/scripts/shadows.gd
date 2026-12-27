@@ -110,6 +110,11 @@ func _draw() -> void:
 	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()
+		# (THE HEROES FIRST: his own shade, by where his feet are: first/first.gd shades)
+		if hero.first != null and hero.first.shows():
+			for q in hero.first.shades():
+				_shadow(tex, _floor_at(hero.world + q[0]), float(q[1]) * (1.0 - 0.3 * up), float(q[2]) * (1.0 - 0.35 * up))
+			return
 		_shadow(tex, _floor_at(hero.world), 0.36 * (1.0 - 0.3 * up), SHADOW * (1.0 - 0.35 * up))
 
 
