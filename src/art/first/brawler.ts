@@ -23,8 +23,8 @@ export type BrSide = keyof typeof BR_SPIN;
 // --- WHAT HE IS MADE OF: darkest first, a good step apart ------------------------------------------------------------------------------------------
 const SKIN = tones('#321534', '#6a2a3a', '#a94c3c', '#dd8450', '#f8b87c', '#ffe4b8');
 const LINEN = tones('#2c2650', '#57507e', '#9a90a8', '#d8cdc0', '#f8efdc', '#fffcf2');
-const LEATHER = tones('#1a0e24', '#38192a', '#5e2e2c', '#8a4c30', '#b87840', '#e0a860');
-const SLATE = tones('#0f0e2c', '#1d2048', '#33406e', '#526a96', '#7e9cc0', '#b0cce0');
+const LEATHER = tones('#22122a', '#3e1d2e', '#5e2e2c', '#8a4c30', '#b87840', '#e0a860');
+const SLATE = tones('#15143a', '#20264f', '#33406e', '#526a96', '#7e9cc0', '#b0cce0');
 const HAIR = tones('#211d42', '#454264', '#74738c', '#a9acb8', '#d9dcdc', '#f6f6ee');
 const RED = tones('#34062a', '#6e0c2c', '#b01428', '#e6282a', '#ff5638', '#ff8a56');
 const STRAP = tones('#120a20', '#24142c', '#40222e', '#623830', '#8a5638', '#b88250');
@@ -46,8 +46,8 @@ const digit: Stuff = { tones: SKIN, shade: (d) => fleshy(2.2, 2.2, 1.3)(d) - 1.5
 const thumby: Stuff = { tones: SKIN, shade: fleshy(2.3, 2.3, 1.4), rim: 0.3, under: 0.8, whole: 3 };
 const nosy: Stuff = { tones: SKIN, shade: fleshy(2.4, 2.8, 1.5), rim: 0.6, under: 0.8, whole: 2, bold: 1.3 };
 const linen: Stuff = { tones: LINEN, shade: fleshy(2.2, 2.9, 1.1), rim: 0.4, under: 0.8, whole: 5 };
-const leather: Stuff = { tones: LEATHER, shade: fleshy(1.3, 2.9, 0.5), rim: 0.9, under: 0.8, whole: 5 };
-const slate: Stuff = { tones: SLATE, shade: fleshy(1.45, 2.75, 0.85), rim: 0.4, under: 0.8, whole: 6 };
+const leather: Stuff = { tones: LEATHER, shade: fleshy(1.35, 2.9, 1.0), rim: 0.9, under: 0.8, whole: 5 };
+const slate: Stuff = { tones: SLATE, shade: fleshy(1.5, 2.75, 1.0), rim: 0.4, under: 0.8, whole: 6 };
 const hair: Stuff = { tones: HAIR, shade: fleshy(1.3, 2.5, 0.8), rim: 0.4, under: 0.7, whole: 4 };
 const tuft: Stuff = { ...hair, under: 0.5, least: 2, whole: 4 };
 /** His brows, moustache and beard: paler than the crop, so that his face reads. */
@@ -161,7 +161,7 @@ function trunk(F: Form, s: Skeleton): void {
     const a0 = open[i], big: Row = { ...w, f: w.f + off + 0.3, b: w.b + off, s: w.s + off * (i > 4 ? 0.4 : 1) };
     const c2 = i === 0 ? at3(c, r[2], -0.4) : i === 7 ? at3(c, r[2], -0.7) : c;
     return Array.from({ length: VN + 1 }, (_, j) => {
-      const deg = a0 + ((360 - 2 * a0) * j) / VN;
+      const deg = 360 - a0 - ((360 - 2 * a0) * j) / VN; // (this way round its outside is its outside)
       return rowAt(c2, r[0], r[1], big, deg);
     });
   });
