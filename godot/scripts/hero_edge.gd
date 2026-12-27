@@ -13,6 +13,7 @@ const MOST := 1.0
 const CODE := "shader_type canvas_item;
 render_mode unshaded;
 uniform vec4 edge : source_color = vec4(0.48, 0.97, 0.94, 1.0);
+uniform int broad = 2;
 varying float strong;
 float solid(sampler2D tex, vec2 uv, vec4 box) {
 	return (uv.x < box.x || uv.y < box.y || uv.x > box.x + box.z || uv.y > box.y + box.w) ? 0.0 : texture(tex, uv).a;
@@ -26,7 +27,7 @@ void fragment() {
 		discard;
 	}
 	float all = 1.0;
-	for (int i = 1; i <= 2; i++) {
+	for (int i = 1; i <= broad; i++) {
 		vec2 d = px * float(i);
 		all = min(all, min(min(solid(TEXTURE, UV + vec2(d.x, 0.0), REGION_RECT), solid(TEXTURE, UV - vec2(d.x, 0.0), REGION_RECT)), min(solid(TEXTURE, UV + vec2(0.0, d.y), REGION_RECT), solid(TEXTURE, UV - vec2(0.0, d.y), REGION_RECT))));
 	}
@@ -66,6 +67,8 @@ func show(h, sp: Sprite2D, dt: float) -> void:
 		_on.z_index = 54
 		sp.add_child(_on)
 	_on.visible = true
+	# (THE HEROES FIRST: one drawn new is a quarter larger and clearer: one dot is enough, and takes nothing of his fingers and his helm)
+	_on.material.set_shader_parameter(&"broad", 1 if h.first != null and h.first.shows() else 2)
 	Ink.wear(_on, sp.texture)
 	_on.offset = sp.offset
 	_on.flip_h = sp.flip_h

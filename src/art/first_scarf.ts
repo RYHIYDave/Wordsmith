@@ -5,12 +5,12 @@
 import { add, cross, dot, len, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 
-export interface EndOf { long: number; n: number; /** how broad at its root, at its broadest, at its foot */ w: readonly [number, number, number]; beat: number; seed: number; /** how much its weight counts */ heavy: number; tear: readonly number[] }
+export interface EndOf { long: number; n: number; /** how broad at its root, at its broadest, at its foot */ w: readonly [number, number, number]; beat: number; seed: number; /** how much its weight counts */ heavy: number; tear: readonly number[]; /** how far aside of the wind it lies */ aside: number }
 export const ENDS: readonly EndOf[] = [
-  { long: 74, n: 14, w: [4.4, 7.4, 7.0], beat: 1.45, seed: 0.0, heavy: 0.8, tear: [3, 12, 2, 7] },
-  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.9, tear: [9, 1.5, 4] },
+  { long: 74, n: 14, w: [4.4, 7.4, 7.0], beat: 1.45, seed: 0.0, heavy: 1.0, tear: [3, 12, 2, 7], aside: 0.16 },
+  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.9, tear: [9, 1.5, 4], aside: -0.3 },
 ];
-export const AIR = { drag: 5.2, weight: 130, breeze: 78, wave: 0.72 } as const;
+export const AIR = { drag: 5.2, weight: 165, breeze: 60, wave: 0.72 } as const;
 
 type P3 = [number, number, number];
 export class End {
@@ -23,13 +23,13 @@ export class End {
   }
   /** `wind`: what the air does in the room (lengths a second); `trunk`: what it may not go through (a rod from hips to neck). */
   step(root: V3, wind: V3, trunk: { a: V3; b: V3; r: number } | null, dt: number): void {
-    const { n, long, beat, seed, heavy } = this.of, seg = long / (n - 1), p = this.p, q = this.q;
+    const { n, long, beat, seed, heavy, aside } = this.of, seg = long / (n - 1), p = this.p, q = this.q;
     this.t += dt;
     for (let i = 1; i < n; i++) {
-      const a = p[i], b = q[i], k = i / (n - 1), v: V3 = [(a[0] - b[0]) / dt, (a[1] - b[1]) / dt, (a[2] - b[2]) / dt], rel = sub(wind, v), hard = len(rel);
+      const a = p[i], b = q[i], k = i / (n - 1), v: V3 = [(a[0] - b[0]) / dt, (a[1] - b[1]) / dt, (a[2] - b[2]) / dt], rel0 = sub(wind, v), hard = len(rel0);
       // (the wave: across the wind and up and down in turn, running from the root to the foot)
-      const way = norm(rel, [1, 0, 0]), side = norm(cross([0, 0, 1], way), [0, 1, 0]), ph = this.t * (beat + hard * 0.011) * 6.283 - k * 9.2 + seed;
-      const amp = AIR.wave * hard * AIR.drag * (0.25 + 0.75 * k), up = Math.sin(ph) * amp * 0.8, ac = Math.sin(ph * 0.73 + 1.3 + seed) * amp * 0.7;
+      const way = norm(rel0, [1, 0, 0]), side = norm(cross([0, 0, 1], way), [0, 1, 0]), rel = add(rel0, mul(side, aside * hard)), ph = this.t * (beat + hard * 0.011) * 6.283 - k * 9.2 + seed;
+      const amp = AIR.wave * (hard + 26) * AIR.drag * (0.25 + 0.75 * k), up = Math.sin(ph) * amp * 0.8, ac = Math.sin(ph * 0.73 + 1.3 + seed) * amp * 0.7;
       const f = add(mul(rel, AIR.drag * (0.75 + 0.35 * Math.sin(this.t * 1.7 + seed))), add(mul(side, ac), [0, 0, up - AIR.weight * heavy]));
       b[0] = a[0]; b[1] = a[1]; b[2] = a[2];
       a[0] += v[0] * dt * 0.998 + f[0] * dt * dt; a[1] += v[1] * dt * 0.998 + f[1] * dt * dt; a[2] += v[2] * dt * 0.998 + f[2] * dt * dt;

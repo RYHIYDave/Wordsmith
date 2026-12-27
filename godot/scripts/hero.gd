@@ -1887,7 +1887,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 	var r: Dictionary = loadout.r(i)
 	# (`base`: the move's own reach, a demon's rake's, the battle axe's and the warhammer's: defs.ts SKILLS range; the Warrior's
 	# Strike's otherwise)
-	var reach: float = (base if base >= 0.0 else STRIKE["reach"]) * float(r["size"])
+	var reach: float = (base if base >= 0.0 else strike_reach()) * float(r["size"])
 	var front: Array = loadout.wfronts(i)
 	_tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": r["element"], "words": front, "n": n, "echo": echo})
 	# (THE WARRIOR'S WARHAMMER: Smash comes down on a spot before him, `spot`, striking all on it (no smaller for a word that narrows a
@@ -4565,6 +4565,11 @@ func _barrier_glow(k: float) -> void:
 			var y := -6.0 - ph * 90.0 - _lift
 			var s := 4.0 if i % 3 == 0 else 2.0
 			draw_rect(Rect2(roundf(x), roundf(y), s, s), Color(lit, (1.0 - ph)))
+
+
+## How far his Strike reaches, tiles. (THE HEROES FIRST: drawn a quarter larger his blade reaches farther, and what one sees is what hits: first/first.gd)
+func strike_reach() -> float:
+	return first.reach(STRIKE["reach"]) if first != null and First.ON else float(STRIKE["reach"])
 
 
 ## (THE HEROES FIRST) How many dots taller he is shown than he was: what stands over his head goes up with it.

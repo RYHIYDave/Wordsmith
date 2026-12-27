@@ -13,8 +13,13 @@
 //   `stride`: how many TILES he goes in one round of a walk, so that his feet grip the floor; without it the round takes as long as it does today.
 //   A move may have more pictures than today's: his way home is played on while he stands (any step or move cuts it).
 //   `blow`: what the world answers when it meets somebody (godot/scripts/first/answers.gd says what may stand in it): `way` [ahead, to his left] the way it goes as it lands ...
+//   `over(side, i)`: what flies over him in a blow, his stroke of steel or the fire of his gun, painted alone (what of him stands before it cut out of it): a layer of its own in the game, so that the
+//   edge drawn round him in a crowd is his and not the stroke's. null where there is none.
+//   `steady`: a loop that hardly moves (standing): a tone that lies just at the edge of two does not blink as he breathes: each dot of one part takes the middle one of so many pictures before and
+//   after it (3). It wants `part` in its shots.
 //   `room(i)`: places in his own room (x the way he faces, y to his left, z up, in dots) the game needs at picture i: `feet` the middle of each foot, for his shade; `knot` where his
-//   loose cloth is fixed, `trunk` [hips, neck] and `head`, which it may not go through; `tip` and `root` of what he strikes with.
+//   loose cloth is fixed, `trunk` [hips, neck] and `head`, which it may not go through; `tip` and `root` of what he strikes with; `eye` a light on his head that leaves a short streak when he
+//   moves fast (its tones: `more: { streak: [three colours] }`, else a friend's cyan).
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -30,11 +35,13 @@ import { crc32 } from '../png.mjs';
 /** The eight sides in the game's order (baked_hero.gd SIDES), each painted; how far each turns him to his left is art/warrior_up.ts WU_SPIN. */
 export const SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
 /** A painted picture: `d` red, green, blue, alpha; the floor point under him is dot (ax, ay) of it. */
-export interface Shot { w: number; h: number; d: Uint8ClampedArray | Uint8Array; ax: number; ay: number }
+export interface Shot { w: number; h: number; d: Uint8ClampedArray | Uint8Array; ax: number; ay: number; /** which part of him each dot is of (-1 none), for `steady` */ part?: ArrayLike<number> }
 export type Room = Record<string, V3 | readonly V3[]>;
 export interface FirstList {
   n: number; fps?: number; hit?: number; stride?: number; blow?: Record<string, unknown>;
   shot: (side: WuSide, i: number) => Shot;
+  over?: (side: WuSide, i: number) => Shot | null;
+  steady?: number;
   room?: (i: number) => Room;
 }
 export interface FirstHero {
@@ -42,6 +49,9 @@ export interface FirstHero {
   /** Dots from sole to crown (58 before). */
   tall: number;
   lists: Record<string, FirstList>;
+  /** How far his plain blow reaches now, tiles from the middle of him, where what he strikes with is drawn longer than the rules had it: what one sees is what hits. Left out: as it was. (Only the
+   * Warrior's so far: hero.gd _strike.) */
+  reach?: number;
   /** His loose cloth, hung by the game (godot/scripts/first/cloth.gd says what one is). */
   cloth?: readonly unknown[];
   /** Anything else of his own that his own script (godot/scripts/first/<hero>.gd) reads. */
@@ -64,12 +74,39 @@ function cut(s: Shot): Cut {
   return { w, h, ax, ay, d, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex') };
 }
 
+/** Each dot of one part takes the middle tone of the pictures round it, as far as they show the same part there. */
+function steadied(all: readonly Shot[], wide: number): Shot[] {
+  const n = all.length, lum = (d: ArrayLike<number>, i: number): number => d[i] * 3 + d[i + 1] * 6 + d[i + 2];
+  return all.map((me, f) => {
+    if (!me.part) return me;
+    const near = Array.from({ length: 2 * wide + 1 }, (_, i) => all[(((f + i - wide) % n) + n) % n]), d = new Uint8ClampedArray(me.d);
+    for (let i = 0; i < me.part.length; i++) {
+      const p = me.part[i];
+      if (p < 0) continue;
+      for (let w = wide; w > 0; w--) {
+        const q = near.slice(wide - w, wide + w + 1);
+        if (!q.every((a) => a.part![i] === p)) continue;
+        const mid = q.map((a) => [lum(a.d, i * 4), a] as const).sort((a, b) => a[0] - b[0])[w][1];
+        for (let c = 0; c < 3; c++) d[i * 4 + c] = mid.d[i * 4 + c];
+        break;
+      }
+    }
+    return { ...me, d };
+  });
+}
+const NONE: Cut = { w: 0, h: 0, ax: 0, ay: 0, d: new Uint8Array(0), key: '' };
+
 // --- one of the painters, side by side
 if (!isMainThread && workerData?.first) {
   const H = await listsOf(workerData.first as string);
   parentPort!.on('message', ([name, side]: [string, WuSide]) => {
     const L = H.lists[name], out: Cut[] = [];
-    try { for (let i = 0; i < L.n; i++) out.push(cut(L.shot(side, i))); } catch (e) { parentPort!.postMessage({ name, side, error: `${(e as Error).stack}` }); return; }
+    // (his pictures, then what lies over them)
+    try {
+      const shots = Array.from({ length: L.n }, (_, i) => L.shot(side, i));
+      for (const s of L.steady ? steadied(shots, L.steady) : shots) out.push(cut(s));
+      if (L.over) for (let i = 0; i < L.n; i++) { const o = L.over(side, i); out.push(o ? cut(o) : { ...NONE, d: new Uint8Array(0) }); }
+    } catch (e) { parentPort!.postMessage({ name, side, error: `${(e as Error).stack}` }); return; }
     parentPort!.postMessage({ name, side, out }, out.map((c) => c.d.buffer as ArrayBuffer));
   });
   parentPort!.postMessage('ready');
@@ -120,11 +157,13 @@ async function main(): Promise<void> {
   });
   for (const n of todo) fs.writeFileSync(fileOf(n), zlib.gzipSync(JSON.stringify(SIDES.map((s) => got.get(n)![s].map((c) => ({ ...c, d: Buffer.from(c.d).toString('base64') })))), { level: 1 }));
   // --- each picture once, laid on sheets in the order of the lists
-  const all: Cut[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, order: number[] = [];
+  const all: Cut[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, over: Record<string, number[][]> = {}, order: number[] = [];
   for (const n of names) {
     const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
     const mine: number[] = [];
-    at[n] = sides.map((s) => s.map((c) => { let i = where.get(c.key); if (i === undefined) { i = all.push(c) - 1; where.set(c.key, i); mine.push(i); } return i; }));
+    const told = sides.map((s) => s.map((c) => { if (!c.w) return -1; let i = where.get(c.key); if (i === undefined) { i = all.push(c) - 1; where.set(c.key, i); mine.push(i); } return i; })), many = H.lists[n].n;
+    at[n] = told.map((s) => s.slice(0, many));
+    if (told.some((s) => s.slice(many).some((i) => i >= 0))) over[n] = told.map((s) => s.slice(many));
     order.push(...mine.sort((a, b) => all[b].h - all[a].h));
   }
   const count = new Map<number, number>();
@@ -158,9 +197,9 @@ async function main(): Promise<void> {
   const hex = (c: number): string => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`;
   const lists = Object.fromEntries(names.map((n) => {
     const { n: many, fps, hit, stride, blow, room } = H.lists[n], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
-    return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
+    return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
   }));
-  const json = JSON.stringify({ hero: H.hero, tall: H.tall, sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
+  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
   fs.writeFileSync(path.join(to, `${hero}.json`), json);
   const dots = sheets.reduce((a, s) => a + W * Math.min(H2, (s.h + 3) & ~3), 0);
   console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);

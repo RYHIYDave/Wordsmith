@@ -319,7 +319,7 @@ func _reach(i: int) -> float:
 	var r: Dictionary = h.loadout.r(i)
 	var def: Dictionary = h.Words.skill(h.loadout.id(i))
 	if i == 0 and not def.has("spot"):
-		return float(def.get("range", h.STRIKE["reach"])) * float(r["size"])
+		return float(def.get("range", h.strike_reach())) * float(r["size"])
 	if i == 1 and h.arms() == "":
 		return float(def.get("radius", h.WHIRL["radius"])) * float(r["size"])
 	return 0.0

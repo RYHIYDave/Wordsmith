@@ -291,6 +291,28 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     looks[k] = { nx, ny, nz, nl: Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), sun: sun / c, occ: 0, u: UU[b] * u + UU[b + 2] * v + UU[b + 4] * r, v: UU[b + 1] * u + UU[b + 3] * v + UU[b + 5] * r,
       p: [P[a] * u + P[a + 3] * v + P[a + 6] * r, P[a + 1] * u + P[a + 4] * v + P[a + 7] * r, P[a + 2] * u + P[a + 5] * v + P[a + 8] * r], w: [w0 / lw, w1 / lw, w2 / lw], tag: f.tag[t] };
   }
+  // --- a scrap of a part that shows through between two others, smaller than four dots, is theirs (its own great piece lies elsewhere)
+  {
+    const seen = new Uint8Array(M), big = new Map<number, number>(), all: number[][] = [];
+    for (let k0 = 0; k0 < M; k0++) {
+      if (seen[k0] || part[k0] < 0) continue;
+      const g = [k0];
+      seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) { const k = g[i], x = k % w; for (const j of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (j >= 0 && j < M && !seen[j] && part[j] === part[k0]) { seen[j] = 1; g.push(j); } }
+      big.set(part[k0], Math.max(big.get(part[k0]) ?? 0, g.length));
+      all.push(g);
+    }
+    for (const g of all) {
+      const p0 = part[g[0]];
+      if (g.length >= 4 || g.length >= (big.get(p0) ?? 0) || f.stuffs[f.of[p0]].glows || (f.stuffs[f.of[p0]].whole ?? 3) < 2) continue;
+      const mine = new Set(g), about = new Map<number, [number, number]>();
+      for (const k of g) { const x = k % w; for (const j of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (j >= 0 && j < M && !mine.has(j)) { const a = about.get(part[j]) ?? [0, j]; about.set(part[j], [a[0] + 1, a[1]]); } }
+      let to = -1, from = -1, most = 0;
+      for (const [t, [c, j]] of about) if (c > most) { most = c; to = t; from = j; }
+      if (to < 0 || f.stuffs[f.of[to]].glows) continue;
+      for (const k of g) { part[k] = to; stuff[k] = stuff[from]; z1[k] = z1[from]; looks[k] = { ...(looks[from] as Look) }; }
+    }
+  }
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
   const lit2 = Math.hypot(L[0], L[1]) || 1;

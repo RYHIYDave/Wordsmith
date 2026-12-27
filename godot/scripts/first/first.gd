@@ -304,6 +304,11 @@ static func on_floor(p: Vector3, side: int) -> Vector2:
 
 # --- his blow ---
 
+## How far his plain blow reaches (tiles; `was` the rules' own): as far as the blade is drawn.
+func reach(was: float) -> float:
+	return float(file.d.get("reach", was))
+
+
 ## Whether he is in a move that strikes, near its blow.
 func strikes() -> bool:
 	return not now.is_empty() and now["L"].has("hit") and absi(int(now["i"]) - int(now["L"]["hit"])) < 6
@@ -336,6 +341,8 @@ func _through_floor() -> void:
 	for i in range(int(now["L"]["hit"]) - 1, mini(t.size(), int(now["L"]["hit"]) + 5)):
 		if float(t[i][2]) < 2.5:
 			way.append(h.world + on_floor(Vector3(t[i][0], t[i][1], 0.0), int(now["side"])))
+		elif not way.is_empty():
+			break
 	if way.size() > 1:
 		var a = Answers.of(h)
 		if a != null:
@@ -351,9 +358,106 @@ var _behind: Node2D = null
 var _over: Node2D = null
 
 
-## (hero.gd _with, each time he is shown: `f` the picture he wears) His loose cloth moved on, and the light under it all.
+## What flies over him in a blow (tools/first/bake.ts `over`): over whoever stands before him too, and over the edge drawn round him in a crowd (hero_edge.gd), for the two or three pictures it is seen.
+var _stroke: Sprite2D = null
+
+
+func _over_him(f: Dictionary) -> void:
+	var n := -1
+	if f.has("first") and h._sprite.visible and not now.is_empty() and now["L"].has("over"):
+		n = int(now["L"]["over"][now["side"]][now["i"]])
+	if n < 0:
+		if _stroke != null:
+			_stroke.visible = false
+		return
+	if _stroke == null:
+		_stroke = Sprite2D.new()
+		_stroke.name = "FirstStroke"
+		_stroke.centered = false
+		_stroke.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_stroke.z_index = 55
+		h.add_child(_stroke)
+	var g := file.frame(n)
+	Ink.wear(_stroke, g["tex"])
+	_stroke.visible = true
+	_stroke.offset = g["offset"]
+	_stroke.scale = h._sprite.scale
+	_stroke.position = h._sprite.position
+	_stroke.modulate = h._sprite.modulate
+
+
+## A light on him that leaves a short streak where he moves fast: his burning slit, an eye (a list's `room`: "eye", and "head", which it sits on: from behind it is not seen). Its tones are the file's
+## `more.streak`, else a friend's cyan.
+const STREAK := ["#5ce6ea", "#1fb0c6", "#0f6f8e"]
+var _eyes: Node2D = null
+var _was: Array = []
+var _was_side := -1
+
+
+func _streak(f: Dictionary, side: int) -> void:
+	var e = room("eye") if f.has("first") and h._sprite.visible else null
+	var c = room("head") if e != null else null
+	if e == null or c == null or not h.visible:
+		_was.clear()
+		if _eyes != null:
+			_eyes.visible = false
+		return
+	if _eyes == null:
+		_eyes = Node2D.new()
+		_eyes.name = "FirstEyes"
+		_eyes.z_index = 51
+		_eyes.draw.connect(_draw_streak)
+		h.add_child(_eyes)
+	var looks := turned(e - c, side)
+	if side != _was_side or looks.x + looks.y < -1.0:
+		_was.clear()
+	_was_side = side
+	if looks.x + looks.y >= -1.0:
+		_was.append([h.position + Vector2(0, -h._lift) + on_screen(e, side), h._clock])
+	while not _was.is_empty() and (h._clock - float(_was[0][1]) > 0.12 or _was.size() > 12):
+		_was.pop_front()
+	_eyes.visible = _was.size() > 2
+	_eyes.modulate = h._sprite.modulate
+	_eyes.queue_redraw()
+
+
+func _draw_streak() -> void:
+	if _was.size() < 3:
+		return
+	var tones: Array = file.d.get("more", {}).get("streak", STREAK)
+	var pts := PackedVector2Array()
+	var far := 0.0
+	for i in range(_was.size() - 1, -1, -1):
+		var p: Vector2 = _was[i][0] - h.position
+		if not pts.is_empty():
+			far += pts[pts.size() - 1].distance_to(p)
+		pts.append(p)
+	# (standing and running it leaves none: a leap, a lunge, a blow does)
+	if far < 9.0 or far / maxf(0.001, float(_was[_was.size() - 1][1]) - float(_was[0][1])) < 270.0:
+		return
+	var most := minf(far, 8.5)
+	var gone_ := 0.0
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var b := pts[i]
+		var l := a.distance_to(b)
+		if l < 0.01:
+			continue
+		var k := gone_ / most
+		if k >= 1.0:
+			break
+		var n := (b - a).normalized().orthogonal()
+		var w0 := 2.0 * (1.0 - k)
+		var w1 := maxf(0.4, 2.0 * (1.0 - (gone_ + l) / most))
+		_eyes.draw_colored_polygon(PackedVector2Array([a + n * w0, b + n * w1, b - n * w1, a - n * w0]), Color(tones[0 if k < 0.3 else 1 if k < 0.65 else 2]))
+		gone_ += l
+
+
+## (hero.gd _with, each time he is shown: `f` the picture he wears) His stroke, his loose cloth moved on, and the light under it all.
 func with(f: Dictionary, side: int, dt: float) -> void:
 	_through_floor()
+	_over_him(f)
+	_streak(f, side)
 	if cloth == null:
 		return
 	if _under == null:
@@ -407,11 +511,13 @@ func _made() -> void:
 
 ## (another hero, another weapon) Nothing of his is left.
 func gone() -> void:
-	for n in [_under, _over]:
+	for n in [_under, _over, _stroke, _eyes]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	_under = null
 	_over = null
+	_stroke = null
+	_eyes = null
 
 
 ## His shade (shadows.gd): [[where on the floor from him (tiles), how far it reaches along x and along y (tiles), how dark], ...]: one soft one under all of him, as long as he stands,

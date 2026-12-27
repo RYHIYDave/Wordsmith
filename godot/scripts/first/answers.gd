@@ -73,6 +73,9 @@ const SHAPES := {
 		[[[-2, -2, 3, -1, 1, 3, -3, 1], 2]],
 	],
 }
+## Its three tones, light, middling, dark, where it is always the same stuff (cloth, hide, feathers and ink take the struck one's own: fx_looks.gd MATTER).
+const TONES := {"bone": ["#fff6dc", "#dcc49c", "#7a5c60"], "steel": ["#f4fbff", "#a4b8cc", "#46547a"], "stone": ["#e6dfda", "#a89ea6", "#584f66"], "wood": ["#e8bc80", "#a86c3a", "#56302c"],
+	"glass": ["#f6ffff", "#a6dcea", "#477a9e"]}
 ## How each falls: [how fast it is thrown (tiles a second, times this), its weight (dots a second a second), how much the air holds it, how many in one blow]
 const FLIGHT := {"bone": [1.0, 560.0, 0.6, 7], "steel": [1.05, 620.0, 0.4, 6], "stone": [0.85, 700.0, 0.3, 7], "wood": [1.05, 520.0, 0.7, 7], "cloth": [0.8, 210.0, 2.6, 5], "hide": [0.8, 480.0, 0.9, 5],
 	"feather": [0.75, 90.0, 3.4, 6], "glass": [1.15, 600.0, 0.4, 8], "ink": [0.9, 560.0, 0.6, 7]}
@@ -175,7 +178,7 @@ func hit(m, way: Vector2, how := {}, quiet := false) -> void:
 	# --- what he is made of
 	var high: float = clampf(m._head() * 1.1, 14.0, 60.0)
 	var many := float(FLIGHT[made][3]) * float(how.get("chips", 1.0)) * (0.5 if quiet else 1.0) * (1.4 if m.dead else 1.0)
-	chips(m.world, high, way, made, colours(m), roundi(many), 0.8 + 0.25 * ["small", "medium", "large", "boss"].find(size))
+	chips(m.world, high, way, made, colours(m, made), roundi(many), 1.0 + 0.25 * ["small", "medium", "large", "boss"].find(size))
 	if made in ["steel", "stone"] or bool(_matter(m).get("sparks", false)):
 		sparks(m.world, high, way, 5 if quiet else 9)
 	if bool(_matter(m).get("blood", false)) and made in ["hide", "cloth"]:
@@ -215,7 +218,9 @@ static func made_of(m) -> String:
 
 
 ## Its three tones, light, middling, dark.
-static func colours(m) -> Array:
+static func colours(m, made := "") -> Array:
+	if TONES.has(made):
+		return (TONES[made] as Array).map(func(c): return Color(c))
 	var b: PackedColorArray = _matter(m).get("bits", PackedColorArray([Color("#8a8790"), Color("#6c6874"), Color("#4e4a58")]))
 	var by: Array = Array(b)
 	by.sort_custom(func(p, q): return p.get_luminance() > q.get_luminance())
@@ -250,27 +255,52 @@ func sparks(at: Vector2, z: float, way: Vector2, n: int) -> void:
 
 ## The blade goes through the floor from `a` to `b` (tiles): sparks along it, and what it leaves.
 func floor_cut(a: Vector2, b: Vector2, deep := 1.0) -> void:
-	if a.distance_to(b) < 0.15:
+	floor_along([a, b], deep)
+
+
+## The same along a way of its own, a curve through these places.
+func floor_along(path: Array, deep := 1.0) -> void:
+	# (it goes in a little before the first of them and comes out a little after the last)
+	var P: Array = path.duplicate()
+	P.push_front(P[0] + (P[0] - P[1]) * 0.4)
+	P.append(P[-1] + (P[-1] - P[-2]) * 0.4)
+	var curve: Array = []
+	for i in P.size() - 1:
+		var p0: Vector2 = P[maxi(0, i - 1)]
+		var p3: Vector2 = P[mini(P.size() - 1, i + 2)]
+		for q in 5:
+			curve.append((P[i] as Vector2).cubic_interpolate(P[i + 1], p0, p3, q / 5.0))
+	curve.append(P[-1])
+	var n := curve.size() - 1
+	if (curve[0] as Vector2).distance_to(curve[n]) < 0.15:
 		return
 	seen["scratch"] += 1
 	if _marks.size() > 9:
 		_marks.pop_front()
+	var spot := func(k: float) -> Vector2:
+		var f := clampf(k, 0.0, 1.0) * n
+		return (curve[mini(n, floori(f))] as Vector2).lerp(curve[mini(n, floori(f) + 1)], f - floorf(f))
 	# (never one clean line: two or three strokes beside each other, each broken where the stone was lower)
-	var way := (b - a).normalized()
-	var off := way.orthogonal()
 	var strokes: Array = []
 	for s in 3:
-		var at := randf_range(0.0, 0.16)
-		var end := randf_range(0.8, 1.0) if s == 0 else randf_range(0.5, 0.9)
-		var o: Vector2 = off * float([0.0, 0.05, -0.045][s])
+		var at := randf_range(0.0, 0.1) if s == 0 else randf_range(0.1, 0.3)
+		var end := randf_range(0.9, 1.0) if s == 0 else randf_range(0.6, 0.9)
+		var aside: float = [0.0, 0.055, -0.05][s]
 		while at < end:
-			var on := minf(end, at + randf_range(0.16, 0.42))
-			strokes.append([a.lerp(b, at) + o, a.lerp(b, on) + o, (3.0 if s == 0 else 1.6) * deep * (1.0 - 0.5 * absf(at + on - 1.0)), s])
-			at = on + randf_range(0.03, 0.1)
+			var on := minf(end, at + randf_range(0.2, 0.46))
+			var line: Array = []
+			for q in 5:
+				var k := lerpf(at, on, q / 4.0)
+				var way_: Vector2 = (spot.call(k + 0.04) - spot.call(k - 0.04)).normalized()
+				line.append(spot.call(k) + way_.orthogonal() * aside)
+			strokes.append([line, (3.2 if s == 0 else 1.7) * deep * (1.0 - 0.45 * absf(at + on - 1.0)), s])
+			at = on + randf_range(0.03, 0.09)
 	_marks.append({"on": strokes, "t": 0.0})
-	sparks(b, 3.0, way, 10)
-	sparks(a.lerp(b, 0.5), 3.0, way, 5)
-	chips(b, 4.0, way, "stone", [Color("#cfc9d2"), Color("#8e8898"), Color("#4a4458")], 4, 0.6)
+	var out: Vector2 = (P[-1] - P[-2]).normalized()
+	sparks(P[-2], 3.0, out, 10)
+	sparks(spot.call(0.4), 3.0, out, 6)
+	var own = h.fx.get("stones") if h.fx != null else null
+	chips(P[-2], 4.0, out, "stone", Array(own).slice(0, 3) if own != null and own.size() > 2 else [Color("#cfc9d2"), Color("#8e8898"), Color("#4a4458")], 5, 0.7)
 
 
 # --- each frame ---
@@ -280,7 +310,7 @@ func blade(use: int, path: Array) -> void:
 	if use == _floor_of or path.size() < 2:
 		return
 	_floor_of = use
-	floor_cut(path[0], path[-1])
+	floor_along(path)
 
 
 func _push(q: Dictionary) -> void:
@@ -375,17 +405,27 @@ func _draw() -> void:
 		var step := floori(k * 5.0)
 		var c: Color = [Color("#fffaf0"), Color("#d9d2d6"), Color("#a59db0b8"), Color("#8a829a80"), Color("#7a728c48")][mini(4, step)]
 		for s in q["on"]:
-			var a := _at(s[0])
-			var b := _at(s[1])
-			var w: float = maxf(1.0, float(s[2]) * (1.0 - 0.6 * k))
-			var side := (b - a).normalized().orthogonal() * w * 0.5
-			# (a groove: its near lip dark, its far one pale)
-			if step < 3 and int(s[3]) == 0:
-				draw_colored_polygon(PackedVector2Array([a + Vector2(0, 1), a.lerp(b, 0.5) + Vector2(0, 1.5 + w * 0.5), b + Vector2(0, 1), a.lerp(b, 0.5)]), Color("#1c163066"))
-			draw_colored_polygon(PackedVector2Array([a, a.lerp(b, 0.35) + side, b, a.lerp(b, 0.6) - side]), c)
+			var line: Array = (s[0] as Array).map(func(p): return _at(p))
+			var w: float = maxf(1.0, float(s[1]) * (1.0 - 0.6 * k))
+			# (a groove: its near lip dark, its far one pale; thin where it goes in and where it comes out)
+			if step < 3 and int(s[2]) == 0:
+				_groove(line, w, Vector2(0, 1.5), Color("#1c163066"))
+			_groove(line, w, Vector2.ZERO, c)
 	for c in _chips:
 		if float(c["down"]) >= 0.0:
 			_chip(self, c)
+
+
+func _groove(line: Array, w: float, off: Vector2, c: Color) -> void:
+	var n := line.size() - 1
+	for i in n:
+		var a: Vector2 = line[i] + off
+		var b: Vector2 = line[i + 1] + off
+		var side := (b - a).normalized().orthogonal() * 0.5
+		var wa := w * sin(PI * clampf((i + 0.12) / n, 0.0, 1.0))
+		var wb := w * sin(PI * clampf((i + 0.88) / n, 0.0, 1.0))
+		if a.distance_to(b) > 0.3:
+			draw_colored_polygon(PackedVector2Array([a + side * wa, b + side * wb, b - side * maxf(wb, 0.4), a - side * maxf(wa, 0.4)]), c)
 
 
 func _draw_air() -> void:
