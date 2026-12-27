@@ -17,8 +17,6 @@ var D: Dictionary = {}
 var t := 0.0
 var won := false
 var won_t := 0.0
-## how long after his fall the light above opens: never before his end is over (boss_end.gd)
-var up := 0.0
 var _armed := false
 var _up := 0.0
 var _gone := false
@@ -69,7 +67,6 @@ func _process(dt: float) -> void:
 	if not alive and not won:
 		won = true
 		won_t = 0.0
-		up = maxf(float(D.get("wayUp", 2.0)), preload("res://scripts/boss_end.gd").secs(boss) if boss != null else 0.0)
 		_armed = false
 		_up = 0.0
 		main.final_open = false
@@ -80,6 +77,7 @@ func _process(dt: float) -> void:
 		return
 	var was := won_t
 	won_t += dt
+	var up: float = float(D.get("wayUp", 2.0))
 	if was < up and won_t >= up:
 		main.loot.say(str(D["text"]["up"]), main.loot.MSG_QUEST)
 		main.sfx.play("portal")

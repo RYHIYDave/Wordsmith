@@ -21,8 +21,56 @@ func _after_shot(card: String, what: String) -> void:
 	M.get_viewport().get_texture().get_image().save_jpg(dir.path_join("after_%s_%s.jpg" % [card, what]), 0.9)
 
 
+## THE LAST HALL (`--fair=25:last`): no home_way.gd there but a light of the hall's own (final_arena.gd). His end is a move of his, "death", played whole
+## before he is dead to the game: from its first moment, when it is over, and when the light above opens.
+func _last(cls: String, n: int) -> void:
+	seed(9025)
+	M.set_class(cls, true)
+	var r: Dictionary = M.trial_run(cls, 20)
+	r["oneLife"] = true
+	r["asked"] = true
+	SaveT.restore_run(M, r)
+	M.portal = {"level": n, "card": "last", "deck": ["ward"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
+	M.endless = n - 20
+	M.loot.taught = true
+	M._build("town", "start")
+	M._arrived()
+	M.go_final()
+	await M._wait(1.0)
+	h.unhurt = true
+	var began := -1.0
+	var dead := -1.0
+	var opens := -1.0
+	var t := 0.0
+	while t < 200.0 and opens < 0.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.life = h.max_life
+		if M._inv != null and M._inv.visible:
+			M.loot.offer = ""
+			M._inv.toggle()
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.kind == "wsboss" and not m.dead:
+				if m.h2._id() == "wsboss:death":
+					began = t if began < 0.0 else began
+				elif not m.waits and m.cine == null and m.state != "sleep":
+					m.life = 1.0
+					m.hurt(1e9)
+		if M.arena != null and is_instance_valid(M.arena) and M.arena.won:
+			dead = t if dead < 0.0 else dead
+			if M.arena.won_t >= float(M.arena.D.get("wayUp", 2.0)):
+				opens = t
+	var ok := began >= 0.0 and dead > began + 5.0 and opens > dead
+	if not ok:
+		_bad += 1
+	print("PORTALAFTER %02d %s: level %d the last hall, wsboss: his end begins at %.1f s; it is over %.1f s on, the light above opens %.1f s on" % [_nth, "OK" if ok else "WRONG", n, began, dead - began, opens - began])
+
+
 func _fair(cls: String, n: int, card: String) -> void:
 	_nth += 1
+	if card == "last":
+		await _last(cls, n)
+		return
 	var f: int = M.PortalRun.card(card)["floor"]
 	seed(9000 + 100 * n + f)
 	M.set_class(cls, true)
@@ -68,8 +116,15 @@ func _fair(cls: String, n: int, card: String) -> void:
 				continue
 			if m.state == "sleep":
 				M._monsters.wake(m)
-			if m.h2 != null and m.h2.has_method("invulnerable") and m.h2.invulnerable(m) or m.h2 != null and m.h2.has_method("reachable") and not m.h2.reachable(m):
+			if m.h2 != null and not m.h2.has_method("to_the_end") and m.h2.has_method("invulnerable") and m.h2.invulnerable(m) or m.h2 != null and not m.h2.has_method("to_the_end") and m.h2.has_method("reachable") and not m.h2.reachable(m):
 				continue
+			# (the Princess: not brought to her end before she has been carried and it has been dark once: princess_fight.gd HELD)
+			if b.kind == "princess" and m.h2 != null and m.h2.get("made") is Dictionary:
+				m.h2.made["carry"] = 1
+				m.h2.made["hush"] = 1
+			# (the Feast's eye: his fight brought to where he can be killed, as the other checks do)
+			if m.h2 != null and m.h2.has_method("to_the_end"):
+				m.h2.to_the_end(m)
 			m.life = 1.0
 			m.hurt(1e9)
 		if M.home_way._boss_down():
@@ -93,6 +148,12 @@ func _fair(cls: String, n: int, card: String) -> void:
 	var shown := {}
 	while t < end + 14.0 and stands < 0.0:
 		await M.get_tree().process_frame
+		# (a word that fell at his feet opens the gear screen, and the game stands still under it: said, and closed)
+		if M._inv != null and M._inv.visible:
+			print("PORTALAFTER    (%s: the gear screen opened %.1f s after the blow, his end %.1f s)" % [card, t, end])
+			M.loot.offer = ""
+			M._inv.toggle()
+			continue
 		t += M.get_process_delta_time()
 		h.life = h.max_life
 		var now := ""
@@ -120,6 +181,7 @@ func _fair(cls: String, n: int, card: String) -> void:
 	var ok: bool = crack >= end - 0.1 and stands > 0.0
 	if not ok:
 		_bad += 1
+		print("PORTALAFTER    (%s: the way home '%s' at %.1f s, alive %s, paused %s, going %s, scene %s)" % [card, M.home_way.state, M.home_way.t, h.alive, M.get_tree().paused, M._going, h.scene_on])
 	print("PORTALAFTER %02d %s: level %d %-9s %-12s fell after %.1f s; his end %.1f s, his pictures still till %.1f; the floor cracks at %.1f, the light stands at %.1f" % [_nth, "OK" if ok else "WRONG", n, card, b.kind if is_instance_valid(b) else "?", tk, end, moved, crack, stands])
 
 
