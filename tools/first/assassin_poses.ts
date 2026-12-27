@@ -15,7 +15,7 @@ const main = async (): Promise<void> => {
   const real = arg.paint ? await import('../../src/art/first/assassin_frames') : null;
   const buf = Buffer.alloc(W * K * sides.length * H * K * rows.length * 4);
   rows.forEach(([n, f], r) => sides.forEach((side, c) => {
-    const m = MOVES[n], i = Number(f), { s, q } = posed(m, i / m.fps);
+    const i = Number(f), m = MOVES[n], { s, q } = real ? { s: null as never, q: null as never } : posed(m, i / m.fps);
     const px = real ? real.frame(n, i, side).px : paintBare(AF_BODY, s, q, side, AF_CANVAS.w, AF_CANVAS.h, AF_CANVAS.ax, AF_CANVAS.ay, { blade: AF_DAGGER.tip, flat: arg.flat ? '#0c0a16' : undefined });
     for (let y = 0; y < H * K; y++) for (let x = 0; x < W * K; x++) {
       const X = AF_CANVAS.ax + cx0 + Math.floor(x / K), Y = AF_CANVAS.ay + cy0 + Math.floor(y / K), a = (Y * AF_CANVAS.w + X) * 4, o = ((r * H * K + y) * W * K * sides.length + c * W * K + x) * 4, al = X < 0 || Y < 0 || X >= AF_CANVAS.w || Y >= AF_CANVAS.h ? 0 : px.d[a + 3] / 255;

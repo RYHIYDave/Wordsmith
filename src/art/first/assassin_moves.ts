@@ -67,6 +67,8 @@ export interface AfMove {
   gone?: (t: number) => number;
   /** When his blades cut the air: which, from which picture to which. */
   swept?: readonly (readonly ['r' | 'l', number, number])[];
+  /** It ends as he stands. */
+  home?: boolean;
   /** The move he comes out of (its cloak as it hangs), and when. */
   after?: { move: string; t: number };
 }
@@ -117,12 +119,11 @@ const K3: Key3[] = [
 ];
 const home = (k: Key3[]): Key3[] => [at(0, last(k)), at(7, {}), at(9, {})];
 export const MOVES: Record<string, AfMove> = {
-  stand: move('stand', 24, [at(0, {}), at(30, { pz: AF_REST.pz - 0.8, bend: AF_REST.bend + 1.5 }), at(60, {})], { fps: 12, loop: true }),
   tap1: move('tap1', 25, K1, { hit: 6, swept: [['r', 6, 7]] }),
   tap2: move('tap2', 23, K2, { hit: 4, swept: [['l', 4, 5]], after: { move: 'tap1', t: 24 * FR } }),
-  tap3: move('tap3', 32, K3, { hit: 6, swept: [['r', 6, 6], ['l', 6, 6], ['l', 7, 8]], after: { move: 'tap2', t: 22 * FR } }),
-  tap1_home: move('tap1_home', 10, home(K1), { after: { move: 'tap1', t: 24 * FR } }),
-  tap2_home: move('tap2_home', 10, home(K2), { after: { move: 'tap2', t: 22 * FR } }),
+  tap3: move('tap3', 32, K3, { hit: 6, swept: [['r', 6, 6], ['l', 6, 6], ['l', 7, 8]], after: { move: 'tap2', t: 22 * FR }, home: true }),
+  tap1_home: move('tap1_home', 10, home(K1), { home: true, after: { move: 'tap1', t: 24 * FR } }),
+  tap2_home: move('tap2_home', 10, home(K2), { home: true, after: { move: 'tap2', t: 22 * FR } }),
 };
 /** A WRIST THAT HOLDS A DAGGER POINT DOWN: the blade comes out under the little finger and lies back along the forearm; bent as far as a wrist goes, and let a little loose in the
  *  fingers, it still stands off the line of the arm by so many degrees. A pose that asks for more has it turned back to there, in the plane it lies in. */

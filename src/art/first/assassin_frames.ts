@@ -5,7 +5,8 @@
 import type { Px } from '../../engine/px';
 import { AF_BODY, AF_DAGGER } from './assassin_bones';
 import type { AfSide } from './assassin_bones';
-import { clothNow, paintAssassin } from './assassin';
+import { cloakThrough, clothNow, paintAssassin } from './assassin';
+import { BREEZE, WAYS } from './assassin_ways';
 import { Cloak } from './assassin_cloth';
 import type { Hang } from './assassin_cloth';
 import type { Form, Stuff } from './assassin_paint';
@@ -13,14 +14,18 @@ import { tones } from './assassin_paint';
 import { FR, MOVES, TILE, posed } from './assassin_moves';
 import type { AfMove } from './assassin_moves';
 import { hash } from '../kit';
-import { add, heading, lerp3, mul, solve, sub } from '../skeleton';
-import type { Skeleton, V3 } from '../skeleton';
+import { add, heading, lerp3, mul, solve } from '../skeleton';
+import type { Posed, Skeleton, V3 } from '../skeleton';
 
-const H = 1 / 240, LIGHT_WIND: V3 = [-26, 10, 0];
+const H = 1 / 240, LIGHT_WIND: V3 = BREEZE;
 /** How far the game has carried him at a moment of his third (dots): from before them to beyond them, in the time of three pictures. */
 const CARRY = 2.3 * TILE, FROM = 5 * FR, FOR = 3 * FR;
 const gone = (m: AfMove, t: number): number => { if (m.gone) return m.gone(t); if (m.name !== 'tap3') return 0; const u = Math.max(0, Math.min(1, (t - FROM) / FOR)); return CARRY * u * u * (3 - 2 * u); };
 const HUNG = new Map<string, { rows: Hang[]; end: Cloak }>();
+const WAY = new Map<string, Hang[]>();
+/** The cloak of what is no blow: he stands, he runs (assassin_ways.ts). */
+function wayOf(name: string): Hang[] { let r = WAY.get(name); if (!r) { const w = WAYS.find((x) => x.name === name); if (!w) throw new Error(name); WAY.set(name, (r = cloakThrough({ ...w, pose: (t) => w.pose(t) }))); } return r; }
+const standing = (): Hang[] => wayOf('stand');
 /** Another cloak, hanging as this one does. */
 function likeness(c: Cloak, now: ReturnType<typeof clothNow>): Cloak {
   const n = new Cloak(now), from = c as unknown as { p: number[][]; q: number[][] }, to = n as unknown as { p: number[][]; q: number[][] };
@@ -35,7 +40,7 @@ function behind(s: Skeleton, P: number[][], Q: number[][], cols: number): void {
     if (over > 0) for (let c = 0; c < 2; c++) { p[c] -= ah[c] * over * 0.12; q[c] += (p[c] - q[c]) * 0.06; }
     if (up > 0) for (let c = 0; c < 3; c++) { p[c] -= u[c] * up * 0.1; q[c] += (p[c] - q[c]) * 0.05; }
     // (a little more of its own weight than smoke has, so that it comes down in the time between two blows)
-    p[2] -= 190 * H * H;
+    p[2] -= 360 * H * H;
   }
 }
 /** His cloak through a whole move, every picture of it, and as it is at the end. A move that comes out of another begins with that one's. */
@@ -64,6 +69,11 @@ export function cloakOf(name: string): { rows: Hang[]; end: Cloak } {
     }
   }
   while (rows.length < m.frames) rows.push(rows[rows.length - 1]);
+  // (what ends in his guard ends as he stands there, his cloak too: laid back where it hangs then, little by little)
+  if (m.home) {
+    const rest = standing()[0], N = 9;
+    for (let i = m.frames - N; i < m.frames; i++) { const u = (i - (m.frames - N) + 1) / N, e = u * u * (3 - 2 * u); rows[i] = rows[i].map((r, a) => r.map((p, b) => lerp3(p, rest[a][b], e))); }
+  }
   const o = { rows, end: c };
   HUNG.set(name, o);
   return o;
@@ -92,9 +102,20 @@ function cut(f: Form, m: AfMove, hand: 'r' | 'l', a: number, b: number, i: numbe
   lay('dark', PITCH, 'a', 'b'); lay('jade', JADE_EDGE, 'b', 'c');
   if (age <= 0) { f.begin(`white${hand}${no}`, WHITE); for (let k = Math.floor(N * 0.55); k < N; k++) { const p = rows[k], q = rows[k + 1]; f.loft([[lerp3(p.b, p.c, 0.45), p.c], [lerp3(q.b, q.c, 0.45), q.c]], { open: true, hard: true, u: [p.u, q.u] }); } }
 }
-export function frame(name: string, i: number, side: AfSide): { px: Px; s: Skeleton } {
+/** His lists: how many pictures, how many a second, whether it goes round, the picture the blow lands in. */
+export const LISTS: Record<string, { frames: number; fps: number; loop: boolean; hit?: number }> = {
+  ...Object.fromEntries(['stand', 'run'].map((n) => { const w = WAYS.find((x) => x.name === n) as (typeof WAYS)[number]; return [n, { frames: w.frames, fps: w.fps, loop: true }]; })),
+  ...Object.fromEntries(Object.values(MOVES).map((m) => [m.name, { frames: m.frames, fps: m.fps, loop: false, hit: m.hit }])),
+};
+/** Where the two points are and the two fists, at a picture: right, left. */
+export interface Ends { tip: V3; tip2: V3; root: V3; root2: V3 }
+export function frame(name: string, i: number, side: AfSide): { px: Px; s: Skeleton; ends: Ends } {
+  const way = WAYS.find((x) => x.name === name);
+  if (way && !MOVES[name]) {
+    const q = way.pose(i / way.fps) as Posed, s = solve(AF_BODY, q), f = paintAssassin(q, s, side, { cloak: wayOf(name)[i] });
+    return { px: f.drawn.px, s, ends: { tip: f.held.r.tip, tip2: f.held.l.tip, root: s.handR, root2: s.handL } };
+  }
   const m = MOVES[name], { s, q } = posed(m, i / m.fps), cloak = cloakOf(name).rows[i];
   const f = paintAssassin(q, s, side, { cloak, with: (form, cam) => (m.swept ?? []).forEach(([hand, a, b], n) => { if (i >= a) cut(form, m, hand, a, b, i, cam.eye, n); }) });
-  return { px: f.drawn.px, s };
+  return { px: f.drawn.px, s, ends: { tip: f.held.r.tip, tip2: f.held.l.tip, root: s.handR, root2: s.handL } };
 }
-void AF_BODY; void solve; void sub;
