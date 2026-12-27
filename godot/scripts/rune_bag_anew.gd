@@ -71,7 +71,7 @@ func draw(r: Rect2, smith: bool) -> void:
 	var gx := x0 + rail + 8.0
 	var gw := x1 - 16.0 - gx
 	var cols := maxi(3 if gw > 270.0 else 2, int(floorf(gw / (88.0 if fine else 112.0))))
-	# (no more of them side by side than leave the longest plain word its room: LIGHTNING, SPLITTING left theirs by two to four dots on a narrow phone)
+	# (no more of them side by side than leave the longest plain word its room: LIGHTNING, SPLITTING left theirs on a Pixel with a deep notch: --phone=2424x1080 --safe=200,0,200,0)
 	while cols > 2 and floorf(gw / cols) - 4.0 < _word_room():
 		cols -= 1
 	var geo := [gx / K, tile_h / K + 2.0, 15.0, 24.0, row2 / K, cols, gw / K / cols]
