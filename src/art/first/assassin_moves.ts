@@ -5,8 +5,8 @@
 //   TWO    THE NAIL: the left comes over from behind his ear and down through the collar bone, all his weight falls after it, till he is folded over his front knee
 //   THREE  THROUGH THEM: off all fours, flat over the floor, both edges laid out; he lands beyond, low as a cat, one fist out over the stone, the other blade still high behind him
 import { UNITS_PER_TILE } from '../moves3';
-import { bonesAt, solve, sub } from '../skeleton';
-import type { Bones, Key3, Posed, Skeleton } from '../skeleton';
+import { add, bonesAt, dot, heading, mul, norm, solve, sub } from '../skeleton';
+import type { Bones, Key3, Posed, Skeleton, V3 } from '../skeleton';
 import { AF_BODY, AF_REST } from './assassin_bones';
 
 export const FR = 1 / 30;
@@ -78,55 +78,71 @@ const last = (k: Key3[]): P => k[k.length - 1].pose;
 const K1: Key3[] = [
   at(0, {}),
   // his right shoulder comes round to them, the fist at his own left shoulder, the blade lying back over it; all of him on the back foot
-  at(3, R(12, -6, 4, 0, 10, 4), L(-24, 9, 0, 16, 40, 34), T(-14, -23, 58, 36, 20, 16, 0, 14), face(0, 0, 0), rf(3, 21, 0, 148, 8), lf(-12, 8, -18, 172, -16)),
+  at(5, R(12, -6, 4, 0, 10, 4), L(-24, 9, 0, 16, 40, 34), T(-15, -23, 58, 36, 20, 16, 0, 14), face(0, 0, 0), rf(-4, 21, 1, 176, 4), lf(-12, 8, -18, 172, -16)),
   // THE BLOW: the right foot is down a long way before him, and the point goes round
-  at(4, R(46, -6, 0, 0, -2, -8), L(-27, 9, 0, 50, 30, 20), T(24, -21, -16, -24, 26, 10, 0, 6), face(0, 0, 0), rf(26, -12, 2, -26, 2), lf(-10, 20, -14, 142, -14)),
-  at(5.5, R(46, -6, 0, 0, -2, -8), L(-27, 9, 0, 56, 24, 16), T(27, -24, -44, -36, 26, 10, -6, 6), face(0, 0, 4), rf(3, -30, 7, -112, 10), lf(4, 24, -10, 118, -10)),
-  at(10, R(46, -6, 0, 0, -2, -8), L(-27, 9, 0, 56, 22, 14), T(25, -23, -50, -38, 24, 10, -6, 6), face(0, 0, 6), rf(-2, -29, 8, -122, 14), lf(8, 22, -5, 122, 8)),
-  // (and up goes the left, behind his ear, all of him drawn up after it)
-  at(13, R(26, -6, 4, 0, -4, -10), L(-24, 9, 0, 36, 20, 14), T(8, -14, -50, -34, 8, 0, -4, 0, 0), face(0, 0, 4), rf(2, -26, -4, -146, -6), lf(2, 16, 14, 134, 30)),
-  at(17, R(12, -6, 0, 0, -8, -12), L(-22, 9, 0, 20, 14, 10), T(-4, -8, -50, -32, -4, -6, -4, 0, 0), face(0, 0, 4), rf(1, -23, -13, -160, -24), lf(-10, 12, 19, 152, 40)),
-  at(22, R(12, -6, 0, 0, -8, -12), L(-22, 9, 0, 20, 14, 10), T(-5, -8.6, -52, -33, -4, -6, -4, 0, 0), face(0, 0, 4), rf(1, -23, -13, -160, -24), lf(-11, 12, 19, 154, 40)),
+  at(6, R(47, -6, 0, 0, -2, -8), L(-27, 9, 0, 50, 30, 20), T(26, -21, -10, -16, 28, 10, 0, 6), face(0, 0, 0), rf(28, -5, 3, -52, 6), lf(-10, 20, -14, 142, -14)),
+  at(7.5, R(47, -6, 0, 0, -2, -8), L(-27, 9, 0, 56, 24, 16), T(28, -24, -44, -36, 26, 10, -6, 6), face(0, 0, 4), rf(3, -30, 7, -136, 12), lf(4, 24, -10, 118, -10)),
+  at(12, R(47, -6, 0, 0, -2, -8), L(-27, 9, 0, 56, 22, 14), T(26, -23, -50, -38, 24, 10, -6, 6), face(0, 0, 6), rf(-2, -29, 8, -142, 16), lf(8, 22, -5, 122, 8)),
+  // (and up goes the left, behind his ear, all of him drawn back and up after it)
+  at(15, R(20, -6, 5, 0, -4, -10), L(-26, 9, 0, 40, 20, 14), T(4, -14, -50, -34, 8, 0, -4, 0, 0), face(0, 0, 4), rf(2, -26, -4, -146, -6), lf(2, 16, 14, 134, 30)),
+  at(19, R(-1, -6, 0, 0, -10, -14), L(-27, 9, 0, 20, 14, 10), T(-13, -8, -50, -32, -4, -6, -4, 0, 0), face(0, 0, 4), rf(1, -23, -13, -160, -24), lf(-10, 12, 19, 152, 40)),
+  at(24, R(-1, -6, 0, 0, -10, -14), L(-27, 9, 0, 20, 14, 10), T(-14, -8.6, -52, -33, -4, -6, -4, 0, 0), face(0, 0, 4), rf(1, -23, -13, -160, -24), lf(-11, 12, 19, 154, 40)),
 ];
 // TWO, THE NAIL.
 const K2: Key3[] = [
   at(0, last(K1)),
-  at(3, R(12, -6, 0, 20, -10, -12), L(4, 7, 9, 20, 10, 8), T(4, -2, -62, -38, -10, -14, -6, 0, 0), face(0, 0, 0), rf(3, -22, -12, -160, -26), lf(-16, 10, 22, 172, 28)),
+  at(3, R(-1, -6, 0, 26, -10, -12), L(2, 7, 10, 20, 10, 8), T(-5, -1, -62, -38, -10, -14, -6, 0, 0), face(0, 0, 0), rf(3, -22, -12, -160, -26), lf(-16, 10, 22, 172, 28)),
   // THE BLOW: over his head and down through the collar bone, the whole of him after it; the left foot has passed
-  at(4, L(48, 5, 0, 0, 4, 12), R(9, -6, 0, 52, -18, -14), T(27, -21, 34, 26, 34, 22, 4, 8), face(0, 4, 0), lf(25, -3, -9, 10, -50), rf(-18, -15, -6, -150, 0)),
-  at(5.5, L(48, 5, 0, 0, 4, 12), R(9, -6, 0, 58, -16, -12), T(31, -29, 46, 34, 42, 30, 6, 12), face(0, 8, 0), lf(12, -13, -14, -132, -34), rf(-24, -12, 8, -168, 20)),
-  at(10, L(48, 5, 0, 0, 4, 12), R(9, -6, 0, 58, -16, -12), T(30, -29, 48, 34, 42, 31, 6, 12), face(0, 8, 0), lf(9, -14, -13, -140, -28), rf(-24, -12, 9, -170, 22)),
-  // (and gathers there, as low as he goes, both blades back)
-  at(13, L(34, 5, 4, 0, 6, 14), R(0, -6, 0, 50, -18, -14), T(14, -30, 24, 14, 42, 28, 2, 14), face(0, 6, 0), lf(-4, 12, -14, 164, -16), rf(-22, -13, 0, -170, 14)),
-  at(17, L(20, 6, 0, 0, 8, 18), R(-14, -6, 0, 40, -20, -16), T(-8, -30, 8, 4, 42, 26, 0, 16), face(0, 6, 0), lf(-16, 15, -9, 166, 10), rf(-19, -15, -7, -166, 10)),
-  at(22, L(20, 6, 0, 0, 8, 18), R(-14, -6, 0, 42, -20, -16), T(-10, -31, 9, 4, 43, 27, 0, 16), face(0, 6, 0), lf(-17, 15, -9, 166, 12), rf(-20, -15, -7, -166, 12)),
+  at(4, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 54, -14, -10), T(26, -20, 30, 24, 36, 18, 4, 6), face(0, 4, 0), lf(26, -3, -8, 8, -46), rf(-20, -17, -2, -150, 6)),
+  at(5.5, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(31, -26, 40, 30, 44, 26, 6, 10), face(0, 8, 0), lf(20, -12, -15, -84, -16), rf(-25, -14, 8, -164, 22)),
+  at(10, L(49, 5, 0, 0, 4, 12), R(-3, -6, 0, 62, -12, -8), T(30, -26, 42, 30, 44, 27, 6, 10), face(0, 8, 0), lf(17, -14, -15, -92, -14), rf(-25, -14, 9, -166, 24)),
+  // (and gathers there, as low as he goes, both fists together under the mask, the blades out before him like an insect's jaws)
+  at(13, L(36, 5, 4, 0, 6, 14), R(-6, -6, 0, 50, -18, -14), T(12, -30, 24, 14, 40, 26, 2, 14), face(0, 6, 0), lf(16, -8, -11, -20, -6), rf(8, -4, -10, -60, 4)),
+  at(17, L(22, 6, 0, 0, 8, 18), R(-20, -6, 0, 42, -14, -10), T(-9, -31, 8, 4, 38, 22, 0, 14), face(0, 6, 0), lf(22, -7, -9, 42, -4, -30), rf(22, 7, -9, -42, -4, 30)),
+  at(22, L(22, 6, 0, 0, 8, 18), R(-20, -6, 0, 44, -14, -10), T(-11, -32, 9, 4, 38, 22, 0, 14), face(0, 6, 0), lf(22, -7, -9, 42, -4, -30), rf(22, 7, -9, -42, -4, 30)),
 ];
 // THREE, THROUGH THEM.
 const K3: Key3[] = [
   at(0, last(K2)),
-  at(3, L(16, 6, 0, 24, 8, 16), R(-10, -6, 4, 50, -16, -12), T(-12, -32, 14, 6, 48, 28, 0, 16), face(0, 8, 0), lf(-22, 14, -3, 170, 18), rf(-24, -14, -2, -172, 18)),
+  // (both arms are flung back)
+  at(5, L(18, 6, 0, 24, 8, 16), R(-19, -6, 2, 52, -14, -10), T(-16, -33, 14, 6, 46, 26, 0, 16), face(0, 8, 0), lf(-19, 14, 12, 160, 58), rf(-21, -14, 12, -160, 58)),
   // THE BLOW: he is flat in the air, in the middle of them, both edges out before him
-  at(4, R(40, -5, 12, 4, -4, -10), L(-46, 4, 20, 74, 6, 6), T(14, -14, -26, -24, 66, 10, 0, 6), face(0, 24, 0), lf(27, -6, 0, -14, 6), rf(5, -27, -2, -66, 0)),
+  at(6, R(42, -5, 12, 4, -4, -10), L(-42, 4, 20, 74, 6, 6), T(24, -14, -26, -24, 66, 10, 0, 6), face(0, 24, 0), lf(27, -6, 1, -40, 8), rf(5, -27, -1, -20, 6)),
   // he lands
-  at(6, R(38, 2, 0, 0, 2, -12), L(-29, -2, 0, 14, 66, 46), T(6, -28, 40, 10, 36, 18, 0, 8), face(0, 0, -4), rf(21, -14, -17, -34, -12), lf(-12, 21, 13, 140, 28)),
-  at(8, R(38, 2, 0, 0, 2, -12), L(-31, -2, 0, 0, 80, 54), T(2, -32, 58, 14, 32, 18, 0, 8), face(0, 0, -6), rf(18, -16, -19, -38, -6), lf(-16, 9, 23, 160, 38)),
-  at(15, R(38, 2, 0, 0, 2, -12), L(-31, -2, 0, 0, 80, 54), T(1, -31.4, 58, 14, 31, 18, 0, 8), face(0, 0, -9), rf(18, -16, -19, -38, -6), lf(-16.4, 9, 22.6, 160, 36)),
-  at(22, R(24, -5, 0, 0, -4, -13), L(-27, 7, 0, 20, 44, 38), T(0, -21, 24, 0, 24, 18, 0, 14, 0.5), face(0, 0, -4), rf(20, -8, -10, -10, -30), lf(4, 14, -6, 150, -10)),
-  at(27, {}), at(29, {}),
+  at(8, R(38, 2, 0, 0, 2, -12), L(-29, -2, 0, 14, 66, 46), T(6, -28, 40, 10, 36, 18, 0, 8), face(0, 0, -4), rf(23, -14, -12, -84, 2), lf(-12, 21, 13, 140, 28)),
+  at(10, R(38, 2, 0, 0, 2, -12), L(-31, -2, 0, 0, 80, 54), T(2, -32, 58, 14, 32, 18, 0, 8), face(0, 0, -6), rf(21, -17, -12, -88, 4), lf(-16, 9, 23, 160, 38)),
+  at(17, R(38, 2, 0, 0, 2, -12), L(-31, -2, 0, 0, 80, 54), T(1, -31.4, 58, 14, 31, 18, 0, 8), face(0, 0, -9), rf(21, -17, -12, -88, 4), lf(-16.4, 9, 22.6, 160, 36)),
+  at(24, R(24, -5, 0, 0, -4, -13), L(-27, 7, 0, 20, 44, 38), T(0, -21, 24, 0, 24, 18, 0, 14, 0.5), face(0, 0, -4), rf(20, -8, -8, -80, -6), lf(4, 14, -6, 170, 0)),
+  at(29, {}), at(31, {}),
 ];
 const home = (k: Key3[]): Key3[] => [at(0, last(k)), at(7, {}), at(9, {})];
 export const MOVES: Record<string, AfMove> = {
   stand: move('stand', 24, [at(0, {}), at(30, { pz: AF_REST.pz - 0.8, bend: AF_REST.bend + 1.5 }), at(60, {})], { fps: 12, loop: true }),
-  tap1: move('tap1', 23, K1, { hit: 4, swept: [['r', 4, 5]] }),
-  tap2: move('tap2', 23, K2, { hit: 4, swept: [['l', 4, 5]], after: { move: 'tap1', t: 22 * FR } }),
-  tap3: move('tap3', 30, K3, { hit: 4, swept: [['r', 4, 6], ['l', 4, 5]], after: { move: 'tap2', t: 22 * FR } }),
-  tap1_home: move('tap1_home', 10, home(K1), { after: { move: 'tap1', t: 22 * FR } }),
+  tap1: move('tap1', 25, K1, { hit: 6, swept: [['r', 6, 7]] }),
+  tap2: move('tap2', 23, K2, { hit: 4, swept: [['l', 4, 5]], after: { move: 'tap1', t: 24 * FR } }),
+  tap3: move('tap3', 32, K3, { hit: 6, swept: [['r', 6, 7], ['l', 6, 8]], after: { move: 'tap2', t: 22 * FR } }),
+  tap1_home: move('tap1_home', 10, home(K1), { after: { move: 'tap1', t: 24 * FR } }),
   tap2_home: move('tap2_home', 10, home(K2), { after: { move: 'tap2', t: 22 * FR } }),
 };
+/** A WRIST THAT HOLDS A DAGGER POINT DOWN: the blade comes out under the little finger and lies back along the forearm; bent as far as a wrist goes, and let a little loose in the
+ *  fingers, it still stands off the line of the arm by so many degrees. A pose that asks for more has it turned back to there, in the plane it lies in. */
+export const WRIST = 50;
+function held(w: V3, arm: V3): V3 {
+  const c = dot(w, arm), most = Math.cos(WRIST * D);
+  if (c <= most) return w;
+  const off = norm(sub(w, mul(arm, c)), [0, 0, -1]);
+  return add(mul(arm, most), mul(off, Math.sin(WRIST * D)));
+}
+const told = (w: V3): [number, number] => [Math.atan2(w[1], w[0]) / D, Math.asin(Math.max(-1, Math.min(1, w[2]))) / D];
 const KEPT = new Map<string, { s: Skeleton; q: Posed }>();
 export function posed(m: AfMove, t: number): { s: Skeleton; q: Posed } {
   const key = `${m.name}|${Math.round(t * 480)}`;
   let r = KEPT.get(key);
-  if (!r) { const q = bonesAt(m.keys, m.rest, t); KEPT.set(key, (r = { q, s: solve(B, q) })); }
+  if (!r) {
+    const q = bonesAt(m.keys, m.rest, t), s = solve(B, q);
+    [q.wAz, q.wEl] = told(held(heading(q.wAz, q.wEl), norm(sub(s.handR, s.elbowR))));
+    [q.pAz, q.pEl] = told(held(heading(q.pAz, q.pEl), norm(sub(s.handL, s.elbowL))));
+    KEPT.set(key, (r = { q, s }));
+  }
   return r;
 }

@@ -17,7 +17,7 @@ void DIG;
 pics.forEach(({ n, i }, k) => {
   const m = MOVES[n], { s, q } = posed(m, i / m.fps), px = paintBare(AF_BODY, s, q, side as Side, W, H, AX, AY, { blade: AF_DAGGER.tip });
   // (what the game carries him, his third: he is beyond the foe from the picture after the blow on)
-  const thru = n === 'tap3', d = Number(tiles) * TILE, X = thru ? (i < 4 ? d : i === 4 ? 14 : -d * 1.0) : d;
+  const thru = n === 'tap3', d = Number(tiles) * TILE, X = thru ? (i < 6 ? d : i === 6 ? 14 : -d * 1.0) : d;
   const g = new Bare(W, H, seer(side as Side, AX, AY), [120, 112, 128]), f = (x: number, y: number, z: number): V3 => [X + x, y, z], c: V3 = [0, 0, 0];
   if (n.startsWith('tap') && !n.includes('home')) { g.rod(f(0, 5, 0), f(-1, 4, 30), 3, 3.6, c); g.rod(f(0, -5, 0), f(-1, -4, 30), 3, 3.6, c); g.rod(f(0, 0, 30), f(-2, 0, 52), 6, 8, c); g.rod(f(-4, 0, 62), f(-4, 0, 64), 6.5, 6.5, c); }
   const cx = (k % PER) * W * K, cy = Math.floor(k / PER) * H * K, hot = i === m.hit;
