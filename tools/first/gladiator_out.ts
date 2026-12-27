@@ -5,12 +5,14 @@ import type { GfSide } from '../../src/art/first/gladiator_bones';
 import { MOVES } from '../../src/art/first/gladiator_moves';
 import { airOf } from '../../src/art/first/gladiator_blows';
 import { him } from './gladiator_him';
+import { HERO } from './gladiator_lists';
 import { png } from '../heroes6_gladiator_lib';
 const [dir, list, air] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 for (const [mv, f, s] of list.split(',').map((x) => x.split(':'))) {
-  const p = him(MOVES[mv], Number(f), s as GfSide), d = new Uint8ClampedArray(p.px.d);
-  if (air && MOVES[mv].hit !== undefined) { const a = airOf(mv, Number(f), s as GfSide, p.z).d; for (let i = 0; i < d.length; i += 4) if (a[i + 3]) for (let k = 0; k < 4; k++) d[i + k] = a[i + k]; }
+  // (how he stands and runs: by the picture of the game's list)
+  const p = MOVES[mv] ? him(MOVES[mv], Number(f), s as GfSide) : null, d = new Uint8ClampedArray(p ? p.px.d : HERO.lists[mv].shot(s as GfSide, Number(f)).d);
+  if (air && p && MOVES[mv].hit !== undefined) { const a = airOf(mv, Number(f), s as GfSide, p.z).d; for (let i = 0; i < d.length; i += 4) if (a[i + 3]) for (let k = 0; k < 4; k++) d[i + k] = a[i + k]; }
   let x0 = C.w, y0 = C.h, x1 = 0, y1 = 0;
   for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) if (d[(y * C.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const w = x1 - x0 + 3, h = y1 - y0 + 3, o = new Uint8ClampedArray(w * h * 4);
