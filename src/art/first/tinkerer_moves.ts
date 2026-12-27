@@ -46,7 +46,7 @@ export function runAt(k: number): Bones {
     rhIn: 0, rhx: 7 - 3.5 * lead, rhy: -14.5, rhz: -11.5 + 0.9 * beat, re: -14, wAz: -84 + 5 * lead, wEl: 58 + 4 * cos(2 * (k - 0.26)), wRoll: -6,
     // the left arm pumps
     lhIn: 0, lhx: -2.5 - 12.5 * lead, lhy: 5 - 2 * Math.abs(lead), lhz: -13 + 3.5 * lead * lead + 2.5 * -lead, le: -26,
-    lfx: L[0], lfy: -0.4, lfz: L[1], lfp: L[2], lft: 6, lk: 8, rfx: R[0], rfy: 0.4, rfz: R[1], rfp: R[2], rft: -6, rk: -8,
+    lfx: L[0], lfy: 0.9, lfz: L[1], lfp: L[2], lft: 6, lk: 15, rfx: R[0], rfy: -0.9, rfz: R[1], rfp: R[2], rft: -6, rk: -15,
   };
 }
 
@@ -91,8 +91,8 @@ export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: 
 }
 export const standWind = (k: number): V3 => [-20 - 9 * sin(k) - 5 * sin(2 * k + 0.2), 6 * cos(k), 5 + 5 * sin(2 * k)];
 export const runWind = (k: number): V3 => [-190, 12 * sin(k), 10 + 14 * cos(2 * k)];
-export const standLoop = (n: number): Beat[] => loopOf(standAt, STAND, n, standWind, 1, { at: [0.3], life: 0.9, off: [-6, -2, 13] }).map((b, i) => ({ ...b, eyes: Math.abs(i / n - 0.78) < 0.03 ? 0 : 1 }));
+export const standLoop = (n: number): Beat[] => loopOf(standAt, STAND, n, standWind, 1, { at: [0.3], life: 0.9, off: [-6, -2, 13] }).map((b, i) => ({ ...b, left: 0.45, eyes: Math.abs(i / n - 0.78) < 0.03 ? 0 : 1 }));
 const inTown = (b: Beat[], left: number, slide: number): Beat[] => b.map((q) => ({ ...q, slide, left }));
 export const townLoop = (n: number): Beat[] => inTown(loopOf(townAt, TOWN, n, (k) => [-9 - 6 * sin(k), 4 * cos(k), 3], 1, { at: [0.2], life: 1, off: [-4, -2, 12] }), 0, TOWN_SLIDE);
 export const townRunLoop = (n: number): Beat[] => inTown(loopOf(townRunAt, TOWN_RUN, n, (k) => [-120, 8 * sin(k), 8 + 10 * cos(2 * k)], 1, { at: [0.06], life: 0.3, off: [-100, 0, 14] }), 0.2, TOWN_RUN_SLIDE);
-export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 1, { at: [0.06, 0.56], life: 0.26, off: [-120, 0, 14] });
+export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 1, { at: [0.06, 0.56], life: 0.26, off: [-120, 0, 14] }).map((b) => ({ ...b, left: 0.3 }));

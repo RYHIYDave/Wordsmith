@@ -25,9 +25,13 @@ export const TF_BODY: Build = {
 /** HER WRENCH, along its own line from the middle of her right hand: its ring end behind the hand, its jaws before it. Nearly as long as she is. */
 export const TF_WRENCH = { butt: -12.5, neck: 29, jaws: 45, half: 10, thick: 4.4, shaft: 2.1 } as const;
 /** THE PACK, in the chest's own forward, left and up from the root of her neck: its middle; half as deep, wide and high; the flywheel's hub on its left, its radius. */
-export const TF_PACK = { c: [-9.6, 0, -7.6] as V3, h: [4.4, 6.2, 8] as V3, hub: [-10.6, 8.6, -6.6] as V3, wheel: 10.4 } as const;
-/** A point given in the chest's own ways from the root of her neck (the pack, its pipes, the wheel). */
-export const onPack = (s: Skeleton, v: V3): V3 => add(s.neck, along(s.upper, v));
+export const TF_PACK = { c: [-9.6, 0, -7.6] as V3, h: [4.8, 6.2, 8] as V3, hub: [-12.6, 8.8, -6.6] as V3, wheel: 10.4 } as const;
+/** The pack thrown about on its straps: `up` and `back` so many dots from where it hangs; `lid`: its mouth's lid, 0 shut to 1 flung open. */
+export interface Thrown { up?: number; back?: number; lid?: number }
+/** A point given in the chest's own ways from the root of her neck (the pack, its pipes, the wheel), the pack where it now is. */
+export const onPack = (s: Skeleton, v: V3, k: Thrown = {}): V3 => add(s.neck, along(s.upper, [v[0] - (k.back ?? 0), v[1], v[2] + (k.up ?? 0)]));
+/** THE MACHINE'S MOUTH, on top of the boiler, 8 by 11 dots: its middle, and the way it looks (a folded turret comes out of it). */
+export const mouthOf = (s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } => ({ p: onPack(s, [TF_PACK.c[0], 0, TF_PACK.c[2] + TF_PACK.h[2] + 0.8], k), d: s.upper[2] });
 /** The two ends of the wrench, and its jaws' middle; `slide`: her right hand holds it this much nearer the jaws than where it is wrapped. */
 export const wrenchAt = (s: Skeleton, slide = 0): { butt: V3; neck: V3; jaws: V3 } => { const at = (x: number): V3 => add(s.handR, mul(s.point, x - slide)); return { butt: at(TF_WRENCH.butt), neck: at(TF_WRENCH.neck), jaws: at(TF_WRENCH.jaws) }; };
 
