@@ -1104,7 +1104,7 @@ func _charged_shot(g: Dictionary, kind: String, power: float, frac: float, aim =
 		f = ((aim as Vector2) - at).normalized()
 	var len := 0.6
 	while len < float(C["beam"]):
-		if not _open(at + f * len):
+		if not _flown(at + f * len):
 			break
 		len += 0.1
 	var end := at + f * len

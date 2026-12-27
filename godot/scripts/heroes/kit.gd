@@ -608,6 +608,11 @@ func _open(p: Vector2) -> bool:
 	return h.map != null and h.map.open_at(floori(p.x), floori(p.y))
 
 
+## Whether what flies or burns along at `p` goes on there: open floor, water, the drop, whatever lies low (floor_map.gd sight_at).
+func _flown(p: Vector2) -> bool:
+	return h.map != null and h.map.sight_at(floori(p.x), floori(p.y))
+
+
 ## SHOTS OVER THE GAPS (floor_map.gd SHOOT_OVER): a move along the ground from `from` the way `way` that stopped at `end`, short of
 ## its `reach`: if what stopped it is a gap (open water, the drop: something flying goes over it) and beyond it, within the reach and
 ## in his sight, there is ground he may stand on, he goes over it and on along that ground as far as the reach and the ground allow;

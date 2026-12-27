@@ -1317,7 +1317,7 @@ func _edge(at: Vector2, a: float, lo: float, hi: float, gap: bool) -> Array:
 		var y := floori(p.y)
 		if not map.walkable(x, y):
 			var out := at + d * (s - 0.75)
-			if s - 0.75 < lo or bool(map.over_at(x, y)) != gap or not mgr.clear(out.x, out.y, 0.25):
+			if s - 0.75 < lo or bool(map.drop_at(x, y)) != gap or not mgr.clear(out.x, out.y, 0.25):
 				return []
 			return [at + d * (s + 0.9), out, at + d * (s + 0.25)]
 		s += 0.25

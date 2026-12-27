@@ -1530,7 +1530,7 @@ func _for_spear(dt: float, dist: float) -> bool:
 		_set_list("pickUp", true)
 		mgr.used["pickup"] = mgr.used.get("pickup", 0) + 1
 		return true
-	var way: Vector2 = (at - world) / d if d < 2.5 and mgr.sees(world, at) else mgr.flow_dir(world, _spear["flow"])
+	var way: Vector2 = (at - world) / d if d < 2.5 and mgr.sees(world, at) and mgr.walks(world, at) else mgr.flow_dir(world, _spear["flow"])
 	if way == Vector2.ZERO:
 		return false
 	face = way
@@ -1680,7 +1680,7 @@ func _aim_end(f: Vector2) -> Vector2:
 ## A step toward him: straight when it sees him close, else down the flow field; a bat weaves as it flies.
 func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> bool:
 	# (`given`: the way is `to` itself, a unit step: SMOKE FAIR's way to where it last saw him, lost_way)
-	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 else mgr.flow_dir(world))
+	var way: Vector2 = to if given else (to / dist if sees and dist < 2.5 and (kind == "bat" or mgr.walks(world, world + to)) else mgr.flow_dir(world))
 	if way == Vector2.ZERO:
 		return false
 	if kind == "bat":
@@ -1732,7 +1732,7 @@ func lost_way() -> Vector2:
 	var d := cw_seen - world
 	if d.length() < 0.4:
 		return Vector2.ZERO
-	if mgr.sees(world, cw_seen):
+	if mgr.sees(world, cw_seen) and mgr.walks(world, cw_seen):
 		return d.normalized()
 	return mgr.flow_dir(world)
 
