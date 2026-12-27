@@ -411,26 +411,20 @@ var meld_ask := false
 ## switch them on (Recommended)”.
 static var FLESH_DUST := true
 const DUST_WAIT := 2.75
-## THE FIRST MELD TAUGHT AT THE WORDSMITH (docs/story/first_meld_tutorial.md, the Story lane's; his words, 30 Nov 2026: “Then there
-## needs a be a tutorial on how to meld your first words when you get back to town with the meld stone.”): from the Meldstone's
-## hand-in until his first meld is made, the wordsmith teaches it in seven steps (town.gd: his line 2.9 s after; guide.gd: the banner,
-## the quest's line, his rune; inventory.gd and meld_stone.gd: the steps on his half and the cyan arrow). `meld_taught` (saved,
-## "meldTaught") once a meld is made. OFF until his yes to the pictures. FIRST_MELD MUST NOT GO ON WITHOUT FLESH_DUST: without the
-## Fleshmancer's runedust he comes back with none, and the tutorial stops at its last press (“Needs 1 runedust”). ON, with
-## FLESH_DUST, at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes, switch them on (Recommended)”.
-static var FIRST_MELD := true
+## THE FIRST MELD, SHOWN AT THE WORDSMITH: meld_lesson.gd. `meld_taught` (saved, "meldTaught"): this hero has melded once; till then a meld costs him no gold.
 var meld_taught := false
-## THE FIRST BURN, TAUGHT AT THE ARMOURER (burn_tut.gd; his words, 10 Dec 2026, 22:17: “I’d like one of the earlier quests, maybe
-## the armorer’s first quest with the stoker, to give a crafting tutorial.  I don’t want to force the player to burn the word they get
-## for completing the task, but I do want the game to show the player that you can burn a word onto an item.”): the furnace's quest
-## rewarded, the armourer gives his word as ever and with it a plain (white) weapon of the hero's own kind (burn_tut_piece); then the
-## game shows how a word is burned onto gear: the inventory opened (guide.gd its banner, hud.gd its button lit), a word pressed, a
-## piece pressed, what it could become pointed out, BURN IT pointed at, and it ends there, pressed or not. SKIP at every step. Shown
-## once a save (`burn_tut`, saved "burnTut"). OFF until his yes to the pictures (pictures first); `--burntut=1` (or 0) for a run.
-## ON at his yes to the pictures, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--burntut=0` turns it off for a run.
+## (his two words for the first meld: "" not given; "old" with the stone, before the lesson of now; "given": saved "meldGave")
+var meld_gave := ""
+const MeldLesson := preload("res://scripts/meld_lesson.gd")
+const WordLesson := preload("res://scripts/word_lesson.gd")
+## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): home from level BURN_FROM or a later one, the armourer has a mark over him; used, he asks whether to
+## show how a rune is burned onto gear, and gives a plain (white) weapon of the hero's own kind (burn_tut_piece) and a rune for it. Shown once (`burn_tut`, saved "burnTut"; the player's:
+## burn_lesson.gd DONE). `--burntut=0` turns it off for a run.
 static var BURN_TUT := true
-## ("" not begun; "due" the plain weapon given and the lesson waiting; "done" shown through, skipped or ended)
+## ("" not begun; "due" the plain weapon given and the lesson not over; "done" shown through or skipped)
 var burn_tut := ""
+## (the rune given with it, once a save: "" none yet; saved "burnRune")
+var burn_rune := ""
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
 var told_carrier := false
 ## THE CHAINED RARE: the floors of the story whose chained rare he has beaten; there he is never chained again (chained_rare.gd).
@@ -894,6 +888,11 @@ func give_word(w: String) -> void:
 	words[w] = int(words.get(w, 0)) + 1
 	say("The wordsmith gives you a word: %s." % str(Words.word(w)["name"]).to_upper(), MSG_WORD)
 	sfx.play("rare")
+	# (THE FIRST WORD'S LESSON, word_lesson.gd: he asks first whether to show it)
+	if main != null and WordLesson.due(main):
+		main.save_now()
+		main.word_lesson.ask()
+		return
 	if main != null:
 		offered = w
 		main.offer_word(w)
@@ -2902,7 +2901,6 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 	main.quest610.dust -= meld_cost()
 	# (GOLD SINKS: its gold, once, as it is made; before meld_taught is set, so the first is free)
 	gold -= meld_gold()
-	# (FIRST_MELD: a meld made, his first meld is taught, never shown again)
 	meld_taught = true
 	var k := _know(m)
 	var first: bool = not k["found"]
@@ -2953,47 +2951,46 @@ func armourer_hand_in() -> bool:
 		gain_word(quest_text["word"], false)
 		sfx.play("rare")
 		_giver_says("armourer", quest_text["reward"])
-		# (THE FIRST BURN: and a plain weapon of his own kind, to be shown how a word is burned onto it: burn_tut.gd)
-		if burn_tut_starts():
-			burn_tut_give()
 		return true
 	return false
 
 
-## (THE FIRST BURN) Does the lesson begin at this hand-in: the switch on, never shown to this save, and not for a test hero, in the
+## (THE FIRST BURN) May it be shown to this hero: the switch on, whoever plays has not had it (`burn_tut` alone does not say: "done" may be the lesson before this one), and not for a test hero, in the
 ## practice room or on an endless level (no story there, as the guide has it).
 func burn_tut_starts() -> bool:
-	if not BURN_TUT or burn_tut != "" or main == null:
+	if not BURN_TUT or main == null or main.talk_said.has(BurnLesson.DONE):
 		return false
 	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
 
 
-## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, has
-## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him ("burned", main.gd
-## talk_said). A mark stands over the armourer till he is used; nothing makes him.
-const BURN_FROM := 3
+## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, and
+## whoever plays has not had it yet, with this hero or one before him (burn_lesson.gd DONE, main.gd talk_said). A mark stands over the armourer till he is used; nothing makes him.
+## Home from level 2 won, or a later one: 27 Dec 2026, his words: “Let's have the armorer give you quest when you get back from level 2”. ONE AT A TIME: a talk that waits at the
+## wordsmith comes first.
+const BURN_FROM := 2
+const BurnLesson := preload("res://scripts/burn_lesson.gd")
 func burn_tut_offered() -> bool:
-	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts() or main.talk_said.has("burned"):
+	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts():
 		return false
 	if not ring_lit or first_word_waits():
 		return false
-	for w in words:
-		if int(words[w]) > 0 and not DoorWords.is_door(w) and not (w in ["splitting", "binding"]):
-			return true
-	return false
+	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
+		return false
+	# (ONE AT A TIME: the first word's lesson before it)
+	if WordLesson.due(main):
+		return false
+	# (he was told NOT NOW: burn_lesson.gd)
+	if BurnLesson.not_now(main):
+		return false
+	return not BurnLesson.spent(self)
 
 
-## (THE FIRST BURN) Is the lesson waiting to be shown?
-func burn_tut_due() -> bool:
-	return BURN_TUT and burn_tut == "due" and main != null and int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
-
-
-## (THE FIRST BURN) Seen through, skipped, or ended at BURN IT: never shown again to this save.
+## (THE FIRST BURN) Seen through, skipped, burned or kept: never shown again to this save, nor to whoever plays.
 func burn_tut_end() -> void:
 	if burn_tut == "due":
 		burn_tut = "done"
 		if main != null and main.PortalRun.on():
-			main.talk_said["burned"] = [1]
+			main.talk_said[BurnLesson.DONE] = [1]
 
 
 ## (THE FIRST BURN) The plain weapon the armourer gives: a white piece of the hero's own kind (own_kind: the Warrior's made his axe or
@@ -3011,17 +3008,10 @@ func burn_tut_piece() -> Dictionary:
 	return it
 
 
-## (THE FIRST BURN) The plain weapon given: into the bag, or, the bag full, laid at his feet; the lesson waits.
-func burn_tut_give() -> void:
-	var it := burn_tut_piece()
-	burn_tut = "due"
-	if it.is_empty():
-		return
-	if bag.size() < BAG:
+## (THE FIRST BURN) The plain weapon given, into the bag (it has room: burn_lesson.gd ask).
+func burn_tut_give(it: Dictionary) -> void:
+	if not it.is_empty() and bag.size() < BAG:
 		bag.append(it)
-	elif hero != null:
-		lay_item(hero.world, it)
-	say("You receive a plain %s." % str(it["name"]).to_upper(), RARITY_COLOR[0])
 
 
 ## The crank's gear taken up where the Stoker fell (game.ts furnaceGearTaken); the crank turned with it and the furnace
@@ -3047,10 +3037,6 @@ const MELD_COLOR := Color("#5ce8f8")
 const MELD_ASK := "The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain.\""
 const MELD_TAKES := "The wordsmith takes the MELDSTONE."
 const MELD_WORDS := "He gives you two words, %s and %s, to meld."
-const MELD_LESSON := [
-	"MELDING: two words made one. Open the wordsmith, then MELD.",
-	"Place a word into the altar; then the other word. MELD makes them one.",
-]
 ## (render/meld_drops.ts: how high it hangs, how far it bobs; RISE and TAKEN, the moments of its rising and of its taking)
 const HOVER := 8.0
 const BOB := 1.5
@@ -3272,40 +3258,19 @@ func give_meldstone() -> void:
 	# (Sunder, Needle, Scald, Fumes, Chain Reaction, Onrush), the words he has set where they are. His pick, 29 Nov 2026, told the
 	# Meldstone gave every class Flame and Frost: “Yes, each class its own pair (Recommended)”, after “every class should not get
 	# scald”. The game's old pair, words.json `meldstone`, where a class has none.)
+	# (THE FIRST MELD'S LESSON still before him: it hands them over, meld_lesson.gd)
+	if main != null and MeldLesson.teaches(main):
+		return
+	meld_words_given()
+
+
+## The two words that meld, his: with the stone, or with the lesson; once a save (`meld_gave`).
+func meld_words_given() -> void:
+	meld_gave = "given"
 	var ws: Array = meldstone_words()
 	gain_word(ws[0], false)
 	words[ws[1]] = int(words.get(ws[1], 0)) + 1
 	say(MELD_WORDS % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()], MSG_QUEST)
-	# (FIRST_MELD: the wordsmith's steps take the lesson's place: town.gd, inventory.gd)
-	if first_meld_due():
-		return
-	for line in MELD_LESSON:
-		say(line, MSG_QUEST)
-
-
-## THE FIRST MELD WAITS (FIRST_MELD; docs/story/first_meld_tutorial.md section 4): the switch on, melding open, no meld made yet;
-## never for a test hero, in the practice room or on an endless level (no story there, as the guide has it).
-func first_meld_due() -> bool:
-	if not FIRST_MELD or meld != "open" or meld_taught or main == null:
-		return false
-	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
-
-
-## (FIRST_MELD) The wordsmith's lines, his two words named: his first (2.9 s after the hand-in), and his last as the screen is
-## closed on the first meld (`made`: what it made; a level higher: "one word, made stronger").
-const FM_SAY := "The wordsmith: \"With the MELDSTONE, %s and %s become one. Let me show you.\""
-const FM_DONE := "The wordsmith: \"%s does the work of both, and then some. Find more runedust with the cult, below.\""
-const FM_DONE_RANK := "The wordsmith: \"%s: one word, made stronger. Find more runedust with the cult, below.\""
-
-
-func first_meld_line() -> String:
-	var ws: Array = meldstone_words()
-	return FM_SAY % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()]
-
-
-func first_meld_done_line(made: String) -> String:
-	var nm := str(Words.word(made)["name"]).to_upper()
-	return (FM_DONE_RANK if Words.is_rank(made) or made.ends_with("2") else FM_DONE) % nm
 
 
 # --- what is said ---
@@ -4040,6 +4005,9 @@ func _card_taken(r: String, at: Vector2) -> void:
 		main.fx.event({"t": "cardGot", "royal": r, "x": at.x, "y": at.y})
 		main.fx.event({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "THE %s'S CARD" % str(royal["names"][r]["one"]).to_upper(), "color": "#e8dcc0"})
 	sfx.play("word", linear_to_db(0.6))
+	# (a player's first: shown large, and the way to the stranger: royal_lesson.gd)
+	if main != null and main.get("royal_lesson") != null:
+		main.royal_lesson.take(r)
 
 
 ## Every hand his cards make, best first (handsFrom).

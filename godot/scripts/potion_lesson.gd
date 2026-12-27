@@ -1,7 +1,7 @@
 ## HURT: THE GAME STOPS AND SHOWS THE POTION (27 Dec 2026: “I'd like the game to pause when you drop below 50% HP and show you where the health potion is on the
 ## screen so new players know and can tap it to heal”). `--only=potionlesson --potionlesson=1` (check_potion_lesson.gd).
 ##   The first time a blow (or what burns him) leaves his LIFE under BELOW of its whole, his barrier not counted, with a potion in hand, everything stands still at once
-##   (the tree paused, as under the pause panel). The screen goes dark, the HUD and the map away with it, but for the life globe and the potion's button beside
+##   (the tree paused, as under the pause panel). The screen goes dark (lesson_light.gd, one light for every lesson), the HUD and the map away with it, but for the life globe and the potion's button beside
 ##   it, drawn here over the dark as the HUD draws them (hud_anew.gd globe_on, potion_on). A cyan ring closes on the potion, the finger's ghost (the one that showed him the portal: hud.gd _first_hint)
 ##   comes down on it, one line stands beside it: TAP THE POTION TO HEAL.
 ##   ONLY THE POTION GOES ON: a touch within half a THUMB (slate.gd) of its button drinks it, Q and a controller's X do too; a touch anywhere else only makes the ring
@@ -16,15 +16,10 @@ extends Control
 
 const S := preload("res://scripts/slate.gd")
 const BELOW := 0.5
-## (the dark comes in so fast, thins out so slowly, seconds; how dark)
-const COMES := 0.16
+const Light := preload("res://scripts/lesson_light.gd")
+## (the dark thins out so slowly, seconds)
 const THIN := 0.5
-const DARK := Color(0.02, 0.016, 0.1, 0.7)
 const SPARED := 1.0
-## (once round of the ring and the finger; the ring from so far out to so close, dots from the middle; how long it flares at a touch that missed)
-const ROUND := 1.25
-const FAR := 78.0
-const FLARE := 0.35
 
 var main
 ## "" nothing; "ask" the potion waited for; "thin" drunk, the dark going
@@ -155,7 +150,7 @@ func _end() -> void:
 
 ## (0 the game as it is, 1 all dark)
 func _dark() -> float:
-	return smoothstep(0.0, COMES, t) if state == "ask" else 1.0 - smoothstep(0.0, THIN, t)
+	return smoothstep(0.0, Light.COMES, t) if state == "ask" else 1.0 - smoothstep(0.0, THIN, t)
 
 
 ## The HUD and the map, faded as the dark comes.
@@ -175,7 +170,7 @@ func _press(p: Vector2) -> void:
 	if at_potion(p):
 		drink()
 	else:
-		_flare = FLARE
+		_flare = Light.FLARE
 
 
 func _input(e: InputEvent) -> void:
@@ -215,7 +210,7 @@ func says() -> String:
 ## Where the line stands, and its size: [where its capitals begin, the size of its letters, its width].
 func line_at() -> Array:
 	var r: Rect2 = main._hud._anew.potion_at()
-	var x: float = r.get_center().x + FAR + 20.0
+	var x: float = r.get_center().x + Light.FAR + 20.0
 	var n := S.fit(says(), main._hud._anew.right() - x, [S.HEAD, S.LINE])
 	return [Vector2(x, roundf(r.get_center().y - 3.5 * n)), n, S.width(says(), n)]
 
@@ -225,33 +220,19 @@ func _draw() -> void:
 		return
 	var A = main._hud._anew
 	var k := _dark()
-	draw_rect(Rect2(-position, get_viewport_rect().size), Color(DARK, DARK.a * k))
+	Light.dark(self, Rect2(-position, get_viewport_rect().size), [], k)
 	var h = main.hero
 	var life: float = h.life if state == "ask" else lerpf(_was_life, h.life, smoothstep(0.0, 1.0, t / THIN))
 	var r: Rect2 = A.potion_at()
-	var mid := r.get_center()
-	# THE RING closes on the button (under the globe beside it, whose number stays whole), rests on it as the finger comes down, and begins again
-	var q := fmod(ring_t / ROUND, 1.0) if state == "ask" else 0.0
-	var near := roundf(r.size.x * 0.5 + 12.0)
-	var a := k * minf(1.0, q / 0.12) * (1.0 if q < 0.88 else (1.0 - q) / 0.12)
-	if a > 0.0:
-		_ring(mid, lerpf(FAR, near, smoothstep(0.0, 1.0, minf(1.0, q / 0.5))), 5.0, Color(S.CYAN, a))
-	if _flare > 0.0:
-		var f := _flare / FLARE
-		_ring(mid, near + 26.0 * (1.0 - f), 8.0, Color(1, 1, 1, f))
+	# (the ring under the globe beside it, whose number stays whole)
+	var q := Light.round_at(ring_t) if state == "ask" else 0.0
+	Light.ring(self, r, q, k)
+	Light.flare(self, r, _flare)
 	A.globe_on(self, life)
 	A.potion_on(self)
 	if state != "ask":
 		return
-	if main._touch != null and main._touch.on and not main.pad_live and q > 0.5:
-		var down := smoothstep(0.5, 0.64, q)
-		var at := mid + (Vector2(10, 24) * r.size.x / 46.0 + Vector2(14, 30) * (1.0 - down)).round()
-		main._hud._dots_disc(self, at, 20.0, Color(S.INK, 0.6 * a * down))
-		main._hud._dots_disc(self, at, 16.0 if down < 1.0 else 14.0, Color(1, 1, 1, 0.92 * a * down))
+	if Light.fingers(main):
+		Light.finger(self, main._hud, r, q, k)
 	var L := line_at()
 	S.text(self, L[0], says(), Color(S.TEXT, k), L[1], "l", true)
-
-
-func _ring(mid: Vector2, r: float, w: float, c: Color) -> void:
-	draw_arc(mid, r, 0.0, TAU, 72, Color(S.INK, 0.7 * c.a), w + 4.0)
-	draw_arc(mid, r, 0.0, TAU, 72, c, w)

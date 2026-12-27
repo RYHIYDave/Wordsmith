@@ -44,7 +44,8 @@ var py := 0.0
 var pointer := false
 ## (for the checks: a pad of their own, {axes: [lx, ly, rx, ry, lt, rt], buttons: [names held]}, read in place of a real one)
 var fake = null
-var _x_spent := false
+## (the buttons down as a lesson went away: each is heard again once it has been let go)
+var _spent := {}
 var _moved_him := false
 var _held := {}
 var _keys_up: Array = []
@@ -136,11 +137,17 @@ func _process(dt: float) -> void:
 		return
 	var in_play: bool = main._title == null and main._cards == null and h != null and h.alive and not get_tree().paused \
 		and (main._inv == null or not main._inv.visible) and (main._mini == null or main._mini.open == "")
-	# (THE POTION SHOWN: X is read there, nothing else: potion_lesson.gd)
-	if main.potion_lesson != null and main.potion_lesson.up():
+	# (A LESSON UP: its buttons are read there, nothing else: potion_lesson.gd, burn_lesson.gd)
+	if main.lesson_up():
 		pointer = false
-		_x_spent = true
-	elif in_play:
+		_spent = _now.duplicate()
+		_drawer.queue_redraw()
+		return
+	for b in _spent.keys():
+		if not _now.has(b):
+			_spent.erase(b)
+		_now.erase(b)
+	if in_play:
 		pointer = false
 		if pressed("START"):
 			_tap_key(KEY_ESCAPE)
@@ -244,9 +251,7 @@ func _controls(h, dt: float) -> void:
 	elif pressed("A"):
 		var way: Vector2 = Iso.screen_dir_to_world(h.auto_dir.normalized()) if h.auto_dir.length() > 0.01 else h.face
 		h.auto_lunge = h.world + way.normalized() * 6.0
-	# (kept down since it drank the potion the game had stopped for: that one only)
-	_x_spent = _x_spent and down("X")
-	_hold("potion", down("X") and not _x_spent)
+	_hold("potion", down("X"))
 	_hold("interact", down("B"))
 	# (THE WARLOCK: his pact full, the right bumper changes him, as a tap on him does)
 	_hold("change", down("RB"))

@@ -89,7 +89,7 @@ static func run_of(main) -> Dictionary:
 		# (and the fight's lesson: what it has seen done, game.ts save `guide` met, quick, slow, evade)
 		"guide": {"met": main.guide.met, "quick": main.guide.quick, "slow": main.guide.slow, "evade": main.guide.evade},
 		"depth": main.last_floor, "cleared": loot.cleared, "way": main.way_depth,
-		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit, "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
+		"body": loot.body_searched, "asked": loot.quest_given, "ring": loot.ring_lit and not (main.town != null and is_instance_valid(main.town) and main.town.word_on_its_way()), "quest": loot.quest, "caved": loot.stairs_caved, "morning": loot.morning,
 		# (THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR: he has ridden it up from floor 5, and it stands in town)
 		"cageUp": loot.cage_up,
 		# (THE CITY TOWN'S MOMENTS, the gatehouse's: the gate dropped behind him; the Order's banner: city_gate.gd)
@@ -101,10 +101,10 @@ static func run_of(main) -> Dictionary:
 		# (THE CITY TOWN'S OTHER FOUR MOMENTS: the spout, the oven, the shutters, the carts: city_more.gd)
 		"cityWater": loot.city_water, "cityOven": loot.city_oven, "cityShutters": loot.city_shutters, "cityCarts": loot.city_carts,
 		"furnace": loot.furnace, "meld": loot.meld, "meldAsk": loot.meld_ask, "toldCarrier": loot.told_carrier,
-		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
-		"meldTaught": loot.meld_taught,
+		# (THE FIRST MELD TAUGHT: a meld made, loot.gd)
+		"meldTaught": loot.meld_taught, "meldGave": loot.meld_gave,
 		# (THE FIRST BURN, taught at the armourer's hand-in: "due" while it waits, "done" once seen or skipped: loot.gd BURN_TUT)
-		"burnTut": loot.burn_tut,
+		"burnTut": loot.burn_tut, "burnRune": loot.burn_rune,
 		"chainedBeaten": loot.chained_beaten.duplicate(),
 		"chainedTold": loot.chained_told,
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet fallen for him: act1/quarry_carvers.gd)
@@ -459,7 +459,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 	loot.limit = "cooldown"
 
 
-## (FIRST_MELD, an old save) Has he a melded or ranked word: found (the meta's `known`, read first) or held (the run's words).
+## (An old save) Has he a melded or ranked word: found (the meta's `known`, read first) or held (the run's words).
 static func melded_before(loot, s: Dictionary) -> bool:
 	var W := preload("res://scripts/words.gd")
 	var ids: Array = []
@@ -572,7 +572,7 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.furnace = str(s.get("furnace", "")) if s.get("furnace", "") in ["asked", "gear", "out", "done"] else ""
 	loot.meld = str(s.get("meld", "")) if s.get("meld", "") in ["stone", "open"] else ""
 	loot.meld_ask = s.get("meldAsk", false) == true
-	# (THE FIRST MELD TAUGHT, loot.gd FIRST_MELD; a save from before it, the Meldstone given: taught if a melded or ranked word is
+	# (THE FIRST MELD TAUGHT, loot.gd meld_taught; a save from before it, the Meldstone given: taught if a melded or ranked word is
 	# among the words he has found or holds, else it waits: docs/story/first_meld_tutorial.md section 3)
 	if s.has("meldTaught"):
 		loot.meld_taught = s["meldTaught"] == true
@@ -580,6 +580,9 @@ static func restore_run(main, s: Dictionary) -> void:
 		loot.meld_taught = loot.meld == "open" and melded_before(loot, s)
 	# (THE FIRST BURN, loot.gd BURN_TUT: a save from before it has not been shown it, and is not: its hand-in is behind it or not)
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
+	# (a save from before the lesson: his two words came with the stone)
+	loot.meld_gave = str(s["meldGave"]) if s.get("meldGave", "") in ["given", "old"] else ("old" if loot.meld == "open" else "")
+	loot.burn_rune = str(s.get("burnRune", "")) if loot.BurnLesson.DAMAGE.has(str(s.get("burnRune", ""))) else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
 	loot.wheel_met = {}

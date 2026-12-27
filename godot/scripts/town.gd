@@ -192,16 +192,15 @@ var city_gate = null
 ## line by them said this visit)
 var stairs_blocked := false
 var told_stairs := false
-## THE FIRST MELD (loot.gd FIRST_MELD): when his first line is due (2.9 s after the hand-in, the stone settled: GIVEN.settled), and
-## whether he has said it this visit (once a visit at most; on a later visit, as the hero first comes within FM_NEAR tiles of him)
+## THE FIRST MELD: when he speaks of it (2.9 s after the hand-in, the stone settled: GIVEN.settled); -1 not
 var fm_say_at := -1.0
-var fm_told := false
-const FM_NEAR := 4.0
-## THE FIRST BURN (loot.gd BURN_TUT): when the armourer's line on it is due (his reward's words first, their time out), and whether
-## he has said it; the banner to open the inventory waits for it (bt_waiting). Said once, at the hand-in.
-var bt_say_at := -1.0
-var bt_told := false
-const BT_SAY := "The armourer: \"Take this plain weapon too. A word can be burned onto gear: let me show you.\""
+const WordLesson := preload("res://scripts/word_lesson.gd")
+const MeldLesson := preload("res://scripts/meld_lesson.gd")
+
+
+## The ring gathers its light, the hero's first word on its way to him (save.gd: closed now, it is lit for him anew: nothing is lost).
+func word_on_its_way() -> bool:
+	return given_at >= 0.0 and _word_due > 0.0
 
 
 ## (it is laid whole: under the portal's light it is laid in pieces, portal_ahead.gd)
@@ -544,6 +543,9 @@ func _process(dt: float) -> void:
 	if given_at >= 0.0 and _word_due > 0.0 and _t >= _word_due:
 		_word_due = -1.0
 		loot.give_word(loot.first_word())
+		# (he could not ask just now: his line over his head, as ever)
+		if talker != null and WordLesson.teaches(main) and not main.talk_up():
+			TownTalk.gives(main, "word")
 	if not camp and not rim:
 		_show()
 	elif camp:
@@ -564,7 +566,6 @@ func _process(dt: float) -> void:
 	if not _kept.is_empty():
 		_show_given(dt)
 	_first_meld()
-	_first_burn()
 	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep); not while they are blocked (the stone lies on
 	# it): then, once a visit, as he comes near them, the line that points him to the waypoint
 	var st = data["stair"]
@@ -585,42 +586,31 @@ func _process(dt: float) -> void:
 				main.go_to("floor1", "stairs")
 
 
-## THE FIRST MELD (loot.gd FIRST_MELD): the wordsmith's first line over his head, once the Meldstone has settled over his slab; or,
-## come back to town with it still waiting (left mid-way, a save from before), as the hero first comes near him. Once a visit.
+## THE FIRST MELD: once the Meldstone has settled over his slab, he asks whether to show it (meld_lesson.gd); to whoever has that behind him, one line over his head.
 func _first_meld() -> void:
-	if fm_told or not loot.first_meld_due() or not hero.alive or main._inv.visible:
+	if fm_say_at < 0.0 or _t < fm_say_at or not hero.alive or main._inv.visible or main.talk_up():
 		return
-	if fm_say_at >= 0.0:
-		if _t < fm_say_at:
-			return
-	else:
-		var at = smith_at()
-		if at == null or hero.world.distance_to(at) > FM_NEAR:
-			return
 	fm_say_at = -1.0
-	fm_told = true
-	if talker != null:
+	if MeldLesson.due(main):
+		main.meld_lesson.ask()
+	elif talker != null and not MeldLesson.teaches(main):
 		TownTalk.gives(main, "meld")
-		return
-	main.giver_says("wordsmith", loot.first_meld_line(), loot.MSG_QUEST)
-
-
-## THE FIRST BURN (loot.gd BURN_TUT): the armourer's line on it, once his reward's words have had their time.
-func _first_burn() -> void:
-	if bt_told or bt_say_at < 0.0 or _t < bt_say_at or not hero.alive or main._inv.visible:
-		return
-	bt_told = true
-	bt_say_at = -1.0
-	if loot.burn_tut_due():
-		main.giver_says("armourer", BT_SAY, loot.MSG_QUEST)
-
-
-## (THE FIRST BURN) His line on it is still to come: the banner waits for it.
-func bt_waiting() -> bool:
-	return bt_say_at >= 0.0 and not bt_told
 
 
 ## Where the wordsmith stands now (speech.gd _where: his figure, else his station), or null.
+## Whether the stranger waits for him with the mark (royal_lesson.gd), and where he stands.
+const RoyalLesson := preload("res://scripts/royal_lesson.gd")
+func royal_calls() -> bool:
+	return main.quest610 != null and not main.talk_said.has(RoyalLesson.CALL) and RoyalLesson.holds(main) and main.quest610.givers() == ["stranger"] and RoyalLesson.due(main, [])
+
+
+func stranger_at():
+	for s in data.get("stations", []):
+		if str(s["kind"]) == "stranger":
+			return Vector2(float(s["x"]), float(s["y"]))
+	return null
+
+
 func smith_at():
 	for f in _folk:
 		if str(f.get("kind", "")) == "wordsmith":
@@ -963,12 +953,16 @@ func _use() -> void:
 				prompt = ["E: Wordsmith", "tablet"]
 			elif loot.quest == "heart" or loot.ring_due():
 				prompt = ["E: Wordsmith", "give"]
+			elif WordLesson.due(main):
+				prompt = ["E: Wordsmith", "wordlesson"]
 			elif loot.meld == "stone":
 				prompt = ["E: Wordsmith", "meld"]
 			elif loot.meld_ask_due():
 				prompt = ["E: Wordsmith", "meldask"]
 			elif not loot.ring_lit and not loot.quest_given:
 				prompt = ["E: Wordsmith", "talk"]
+			elif MeldLesson.due(main):
+				prompt = ["E: Wordsmith", "meldlesson"]
 			else:
 				# (his half of the screen, his trade in words its first page (game.ts interactHint 'Wordsmith', ui/trades.ts); the
 				# Meldstone his, MELD turns it to melding, its second: inventory.gd)
@@ -982,7 +976,7 @@ func _use() -> void:
 			var clap: String = main.quest1115.clapper_due() if main.quest1115 != null else ""
 			var song: String = main.quest1620.bird_due() if main.quest1620 != null else ""
 			if loot.burn_tut_offered():
-				# (THE FIRST BURN, THE PORTAL RUN: he gives the plain weapon, and the lesson begins; used again, his shelves)
+				# (THE FIRST BURN, THE PORTAL RUN: he asks whether to show it: burn_lesson.gd; NOT NOW and used again, his shelves)
 				prompt = ["E: Armourer", "firstburn"]
 			elif due == "reward":
 				prompt = ["E: " + str(loot.quest_text["rewardPrompt"]), "task"]
@@ -1025,6 +1019,9 @@ func _use() -> void:
 			var court: String = main.quest1620.court_due() if best == "stranger" and main.quest1620 != null else ""
 			if court != "":
 				prompt = ["E: " + main.quest1620.prompt_of(court), "court"]
+			elif best == "stranger" and royal_calls():
+				# (THE FIRST ROYAL CARD: his mark over him, he opens on the cards: royal_lesson.gd)
+				prompt = ["E: Stranger", "royalcards"]
 			else:
 				prompt = ["E: %s" % best.capitalize(), best]
 	# (THE PORTAL, standing before it, nobody nearer: portal_town.gd)
@@ -1088,23 +1085,24 @@ func _do(what: String) -> void:
 			_word_due = _t + float(_ring["power"]["done"])
 			loot.say("The ring is lit.", Color(0.35, 0.9, 1.0))
 			# (said while the ring gathers its light: the word's own page opens as it comes)
-			if talker != null:
+			# (where he is to be shown it, his line for it comes with the word itself: word_lesson.gd)
+			if talker != null and not WordLesson.teaches(main):
 				TownTalk.gives(main, "word")
 			sfx.play("ring_power")
 		"task":
 			# (game.ts armourerHandIn: he asks the hero to put out floor 3's furnace; or, the furnace out, gives his word, HEAVY)
 			loot.armourer_hand_in()
-			# (THE FIRST BURN: his line on it once his reward's words have had their time: _first_burn)
-			if loot.burn_tut_due() and not bt_told:
-				bt_say_at = _t + float(main._speech.talk_line.get("long", 3.0)) + 0.2 if main._speech != null else _t + 3.0
 		"firstburn":
+			# (he asks first: burn_lesson.gd)
 			if talker != null:
 				talker.first_burn()
-			sfx.play("rare")
-			loot.burn_tut_give()
-			main.save_now()
+			main.burn_lesson.ask()
 		"meldask":
 			loot.ask_meld()
+		"wordlesson":
+			main.word_lesson.ask()
+		"meldlesson":
+			main.meld_lesson.ask()
 		"wordsmith":
 			# (WORDMELDING: his half beside the gear screen, its first page; MELD turns it to melding: inventory.gd)
 			main._inv.open_wordsmith()
@@ -1118,10 +1116,8 @@ func _do(what: String) -> void:
 				stands.add_child(q)
 				gp.append(q)
 			_given = {"g": 0.0, "hero": hero.world, "slammed": false, "pics": gp}
-			# (FIRST_MELD: his first line once the stone has settled into its circle)
-			if loot.first_meld_due():
-				fm_say_at = _t + float(GIVEN["settled"])
-				fm_told = false
+			# (THE FIRST MELD: he speaks of it once the stone has settled into its circle)
+			fm_say_at = _t + float(GIVEN["settled"])
 			if int(main.way_depth) < 6 and way_out == null:
 				main.way_depth = 6
 				barred = true
@@ -1141,6 +1137,10 @@ func _do(what: String) -> void:
 			main.quest1620.hand_in(main.quest1620.bird_due(), hero.world)
 		"court":
 			main.quest1620.hand_in(main.quest1620.court_due(), hero.world)
+		"royalcards":
+			main._inv.open_service("stranger")
+			main._inv.gm_cards = true
+			RoyalLesson.seen(main)
 		"stash", "lexicon", "stranger":
 			main._inv.open_service(what)
 			if what == "stranger":

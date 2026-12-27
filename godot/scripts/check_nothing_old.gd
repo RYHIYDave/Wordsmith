@@ -186,6 +186,7 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 	M.portal = {"level": lv, "card": "ward" if town_only else card, "deck": ["gate", "yard", "ledge"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true, "big": lv}}
 	M.loot.taught = true
 	M.loot.burn_tut = "done"
+	M.talk_said["burnLesson"] = [1]
 	h.walked = 1000.0
 	phase = ""
 	# (the same visit's number, so that two states of the game lay the same floor)

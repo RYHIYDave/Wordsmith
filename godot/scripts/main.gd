@@ -690,6 +690,13 @@ var gate_taught := false
 ## (THE POTION SHOWN, potion_lesson.gd: whether this player has drunk the one it asks for; the account's, as the gate's; and the lesson itself)
 var potion_told := false
 var potion_lesson = null
+## (THE FIRST BURN SHOWN, burn_lesson.gd)
+var burn_lesson = null
+## (THE FIRST WORD AND THE FIRST MELD SHOWN, word_lesson.gd, meld_lesson.gd)
+var word_lesson = null
+var meld_lesson = null
+## (THE FIRST ROYAL CARD, royal_lesson.gd)
+var royal_lesson = null
 const PLAN_MAX := 3
 ## (ENDLESS_KEY, game/endless_key.ts) The shards lying on the floor (shards.gd); the landing at the Rim open for this hero, the four
 ## set in the bench (game.ts hero.finalOpen: open until he goes through and wins below).
@@ -1647,7 +1654,7 @@ func _ready() -> void:
 		preload("res://scripts/fx_cloud.gd").ON = _arg("clouds2") == "1"
 	if _arg("defart") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_ART = false
-	# (THE FIRST BURN, TAUGHT AT THE ARMOURER: `--burntut=1` on for a run, `=0` off: loot.gd BURN_TUT, off till his yes to the pictures)
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER: `--burntut=0` off for a run: loot.gd BURN_TUT)
 	if _arg("burntut") != "":
 		Loot.BURN_TUT = _arg("burntut") == "1"
 	# (HIS CURSE THROWN, on at his yes to its pictures: `--curse=round` to run without it: heroes/warlock.gd CURSE_RANGED)
@@ -1714,9 +1721,6 @@ func _ready() -> void:
 	# (THE UNDO ASKS, on since the update of 20 Dec 2026: `--undoasks=0` sets it off for a run: talents_page.gd UNDO_ASKS)
 	if _arg("undoasks") != "":
 		preload("res://scripts/talents_page.gd").UNDO_ASKS = _arg("undoasks") == "1"
-	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, on since the update of 20 Dec 2026: `--buyclear=0` sets it off for a run: inventory.gd BUY_CLEAR_OF_LESSON)
-	if _arg("buyclear") != "":
-		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	# (LITTLE RED BARS over whoever is hurt, on: monster.gd RED_BARS; `--redbars=0` as before)
 	if _arg("redbars") != "":
@@ -2105,6 +2109,20 @@ func _ready() -> void:
 	potion_lesson = preload("res://scripts/potion_lesson.gd").new()
 	potion_lesson.main = self
 	layer.add_child(potion_lesson)
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER: burn_lesson.gd)
+	burn_lesson = preload("res://scripts/burn_lesson.gd").new()
+	burn_lesson.main = self
+	layer.add_child(burn_lesson)
+	# (AND AT THE WORDSMITH: word_lesson.gd, meld_lesson.gd)
+	word_lesson = preload("res://scripts/word_lesson.gd").new()
+	meld_lesson = preload("res://scripts/meld_lesson.gd").new()
+	for l in [word_lesson, meld_lesson]:
+		l.main = self
+		layer.add_child(l)
+	# (THE FIRST ROYAL CARD CALLS ONE TO THE STRANGER: royal_lesson.gd)
+	royal_lesson = preload("res://scripts/royal_lesson.gd").new()
+	royal_lesson.main = self
+	layer.add_child(royal_lesson)
 	_curtain = ColorRect.new()
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2157,7 +2175,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
@@ -2711,7 +2729,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive, potion_lesson]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson, word_lesson, meld_lesson, royal_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -3391,6 +3409,8 @@ func _build(where: String, arrive: String) -> void:
 			monsters.strength["laid"] = FoeWords.foe_words_of(dungeon_words.filter(func(w): return not loot.DOOR_WORDS.has(str(w))))
 		await Ahead.breath("shadows")
 		var mdata: Dictionary = await Ahead.ready("who " + dir, func(): return JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json")))
+		# (NO ENEMY IS CALLED GUARDIAN: a treasure's keeper by his own name: foe_names.gd)
+		preload("res://scripts/foe_names.gd").read(mdata, files_of(where))
 		if where == "floor2":
 			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
 		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
@@ -3453,6 +3473,9 @@ func _build(where: String, arrive: String) -> void:
 		# (A PLACE THAT SAYS ITSELF WHO WAITS IN IT, off with its switch: jungle/troll_city.gd folk)
 		if prison_anew != null and prison_anew.has_method("folk"):
 			prison_anew.folk(mdata)
+			# (the first five levels' foes named by the damage words alone, these too: foe_runes.gd)
+			if where != "final":
+				preload("res://scripts/foe_runes.gd").early(loot, mdata.get("monsters", []), vrng)
 		await monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		await Ahead.breath("the monsters")
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
@@ -4623,6 +4646,19 @@ func town_bare() -> bool:
 ## (THE PORTAL RUN, in town) What is new (a word found, a move, a place for a word) waits, its clock with it: the wheel is at work, or somebody speaks.
 func news_waits() -> bool:
 	return PortalRun.on() and is_home(place) and town != null and is_instance_valid(town) and (town_bare() or _speech != null and not _speech.talk_line.is_empty() or _greets())
+
+
+## Whether a lesson has the screen (potion_lesson.gd, lesson.gd): the game held, nothing but the one thing it shows answers.
+func lesson_up() -> bool:
+	return potion_lesson != null and potion_lesson.up() or lesson_now() != null or royal_lesson != null and royal_lesson.up()
+
+
+## The lesson of the menus that has the screen (lesson.gd: the first word's, the armourer's, the first meld's), or null.
+func lesson_now():
+	for l in [word_lesson, burn_lesson, meld_lesson]:
+		if l != null and l.up():
+			return l
+	return null
 
 
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.
@@ -7552,14 +7588,19 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_potion_lesson.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE FIRST BURN, TAUGHT AT THE ARMOURER, loot.gd BURN_TUT: check_burn_tut.gd)
+	# (THE FIRST ROYAL CARD, royal_lesson.gd: check_royal_lesson.gd)
+	if _arg("only") == "royallesson":
+		await load("res://scripts/check_royal_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER, burn_lesson.gd: check_burn_tut.gd)
 	if _arg("only") == "burntut":
 		await preload("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE FIRST MELD TAUGHT AT THE WORDSMITH, loot.gd FIRST_MELD: check_first_meld.gd)
-	if _arg("only") == "firstmeld":
-		await preload("res://scripts/check_first_meld.gd").new().run(self, hero, dir)
+	# (THE FIRST WORD AND THE FIRST MELD, SHOWN AT THE WORDSMITH, word_lesson.gd, meld_lesson.gd: check_smith_lessons.gd)
+	if _arg("only") == "smithlessons":
+		await preload("res://scripts/check_smith_lessons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CULT'S OBELISKS IN THE SWAMP COLOSSUS'S FIGHT, and the way on after him: check_obelisks.gd)
@@ -7963,11 +8004,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_undo_asks.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, its proof and picture: check_buy_clear.gd)
-	if _arg("only") == "buyclear":
-		await load("res://scripts/check_buy_clear.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
 	if _arg("only") == "plaincall":
 		await load("res://scripts/check_plain_call.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -7994,6 +8030,14 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE CARVED RUNES, the gear screen now and new: --only=runescarved: check_runes_carved.gd)
 	if _arg("only") == "runescarved":
 		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "barrelfeet":
+		await load("res://scripts/check_barrel_feet.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "rangerings":
+		await load("res://scripts/check_range_rings.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "kinds":
@@ -12018,7 +12062,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)
 	await _wait(0.4)
-	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said(loot.MELD_LESSON[0]), _wu_said(loot.MELD_LESSON[1]), _wu_said("The gate is unbarred.")]
+	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said("The gate is unbarred.")]
 	await _d_step(dir, "wordsmith_given", giving == "E: Wordsmith (meld)" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
 		"\"%s\": %s %d -> %d, %s %d -> %d; said: %s" % [giving, str(pair[0]).to_upper(), had[0], int(loot.words.get(pair[0], 0)), str(pair[1]).to_upper(), had[1], int(loot.words.get(pair[1], 0)), " / ".join(said)])
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)

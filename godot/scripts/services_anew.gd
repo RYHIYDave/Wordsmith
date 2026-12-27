@@ -260,10 +260,8 @@ func trade() -> void:
 	if I.ws_pick != "" and (I._ws_cell_word(I.ws_pick) == null or _busy()):
 		I.ws_pick = ""
 	S.text(I, Vector2(x0, T["cap"]), "WORDS FOR SALE: %d GOLD EACH" % loot.word_price(), S.DIM)
-	var lesson: bool = I._fm.get("step", 0) == 2 and open
 	# (always, his first meld taught or not: it stands nowhere else on the play screen)
-	# (while his first meld is taught, an arrow points up at MELD from there: then in the title's line, left of the button)
-	S.text(I, Vector2(x1 - maxf(S.width("MELD") + 30.0, S.TALL) - 14.0, 23.0) if lesson else Vector2(x1, T["cap"]), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "r")
+	S.text(I, Vector2(x1, T["cap"]), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "r")
 	# (a word of his being read: its page over what lies under his shelf)
 	if I.ws_pick == "":
 		S.text(I, Vector2(x0, T["sold_cap"]), "BUY BACK: %d GOLD EACH" % loot.word_sell_value(), S.DIM)
@@ -296,17 +294,8 @@ func trade() -> void:
 		var top: float = T["page_y"] if I.ws_pick.begins_with("wsold") else T["sold_cap"]
 		_word_page(I._ws_cell_word(I.ws_pick), Rect2(x0, top, x1 - x0, H - 22.0 - S.TALL - top))
 		foot(o["label"], "ws_buy", not poor, "You have %d gold" % loot.gold if poor else "")
-	elif not _busy() and not lesson:
+	elif not _busy():
 		lines("Tap a word to read what the word does. To sell a spare word, tap the word and press SELL, or drag the word to this side." if I._fingers() else "Click a word to read what the word does. To sell a spare word, click the word and press SELL, or drag the word to this side.", float(T["page_y"]) + 10.0, S.DIM)
-	if lesson:
-		# (THE FIRST MELD, step 2: the line at the foot, the arrow up at MELD)
-		var tw := maxf(S.width("MELD") + 30.0, S.TALL)
-		_point(Rect2(x1 - tw, 10.0, tw, S.TALL), true)
-		if I.ws_pick == "":
-			lines(str(I._fm["line"]), H - 2.0 * S.STEP - 10.0, S.CYAN)
-		else:
-			var bw := S.width(str(I._ws_offer(I.ws_pick)["label"])) + 50.0
-			lines(str(I._fm["line"]), H - 12.0 - S.TALL + 4.0, S.CYAN, S.LINE, x0, x1 - bw - x0)
 
 
 ## A finger's place pointed at (guide.gd's own edge and arrow, in game pixels).
@@ -318,6 +307,12 @@ func _point(r: Rect2, under := false) -> void:
 	else:
 		Guide.point_arrow(I, r.get_center().x / 2.0, r.position.y / 2.0, I._t)
 	I.draw_set_transform(I._xf)
+
+
+## (where MELD, and TAKE BOTH BACK beside it, and the foot of what is written there were drawn last: meld_lesson.gd)
+var meld_r := Rect2()
+var back_r := Rect2()
+var said_y := 0.0
 
 
 ## The melding stone's own words, over its picture (meld_stone.gd `draw` calls it in place of its small letters): what will come out or came
@@ -332,9 +327,10 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 		S.text(I, Vector2(x0, 6.0 + 2.0 * S.STEP), "GOLD: %d" % loot.gold, S.GOLD, S.LINE, "l", true)
 	var tw := S.width("TRADE") + 30.0
 	var tr := Rect2(x1 - tw, 10.0, tw, S.TALL)
-	S.button(I, tr, "TRADE", false, "slate", tr.has_point(I._mouse))
-	hits.append([tr, "ws_tab", null, null])
-	var fm: Dictionary = I._fm if I.get("_fm") is Dictionary else {}
+	# (SKIP stands there while the first meld is shown: meld_lesson.gd)
+	if I.main == null or I.main.lesson_now() == null:
+		S.button(I, tr, "TRADE", false, "slate", tr.has_point(I._mouse))
+		hits.append([tr, "ws_tab", null, null])
 	var made: String = m.waiting()
 	var pt: Dictionary = m.pair()
 	var said: Array = []
@@ -346,9 +342,7 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 	elif m.anim.is_empty():
 		if str(pt["s"]) != "":
 			said.append([pt["s"], pt["c"], S.LINE])
-		if str(fm.get("line", "")) != "":
-			said.append([fm["line"], S.CYAN, S.LINE])
-		elif str(pt["s"]) == "":
+		if str(pt["s"]) == "":
 			var one = I.meld_in[0] if I.meld_in[0] != null else I.meld_in[1]
 			said.append(["%s two runes to meld the two into one new rune." % ("Tap" if I._fingers() else "Click") if one == null else "The lit runes meld with %s." % str(Words.word(one)["name"]), S.TEXT, S.LINE])
 	var tall := 0.0
@@ -370,6 +364,7 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 	for l in laid:
 		S.text(I, Vector2(mid, y), l[0], l[1], l[2], "c")
 		y += 7.0 * int(l[2]) + 6.0
+	said_y = y + 4.0
 	if made != "":
 		return
 	var can: bool = m.anim.is_empty() and pt["ok"]
@@ -378,10 +373,19 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 		label += ", %d GOLD" % loot.meld_gold()
 	var w := minf(x1 - x0, S.width(label) + 44.0)
 	var br := Rect2(mid - w / 2.0, by, w, S.TALL)
+	# (THE FIRST MELD SHOWN, meld_lesson.gd: nobody has to: TAKE BOTH BACK beside it)
+	if I.main != null and I.main.meld_lesson != null and I.main.meld_lesson.chooses():
+		var bw := S.width("TAKE BOTH BACK") + 30.0
+		w = minf(w, x1 - x0 - bw - 14.0)
+		br = Rect2(mid - (w + 14.0 + bw) / 2.0, by, w, S.TALL).abs()
+		back_r = Rect2(br.end.x + 14.0, by, bw, S.TALL)
+		S.button(I, back_r, "TAKE BOTH BACK")
+		# (no room for the price beside it: the lesson's plate tells it)
+		if S.width(label) + 24.0 > w:
+			label = "MELD"
+	meld_r = br
 	S.button(I, br, label, false, "pink" if can else "dead", can and sin(I._t * 5.0) > 0.0)
 	hits.append([br, "ws_meld", null, null])
-	if fm.get("point", "") == "meld":
-		_point(br)
 
 
 # --- words given to a door: the altar's, the Rim's gate's ---
@@ -653,7 +657,7 @@ func _cards(y: float) -> void:
 	S.text(I, Vector2(x0, y), "HANDS TO HAND IN" if not hands.is_empty() else "NO HAND YET", S.DIM)
 	y += S.STEP + 3.0
 	if hands.is_empty():
-		y = lines("A pair is the least I take: two of one royal.", y, S.DIM)
+		y = lines("You need at least a pair: two cards of the same royal.", y, S.DIM)
 	var foot_y := H - 20.0 - S.TALL
 	var many := mini(hands.size(), 6)
 	var rh := minf(S.TALL + 4.0, floorf((foot_y - y) / maxf(1.0, many)) - 3.0)
@@ -692,7 +696,7 @@ func _cards(y: float) -> void:
 		if not won.is_empty():
 			# (apart from what is said above it, while the pieces have room under it)
 			y += clampf(H - 6.0 - (y + (won.size() + 1.0) * S.STEP), 0.0, 12.0)
-			S.text(I, Vector2(x0, y + 1.0), "NEW GEAR IN YOUR BAG:", S.DIM)
+			S.text(I, Vector2(x0, y + 1.0), "NEW GEAR IN YOUR BAG", S.DIM)
 			y += S.STEP + 3.0
 			for it in won:
 				if y + S.CAP > H - 6.0:

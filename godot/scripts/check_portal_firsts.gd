@@ -60,6 +60,7 @@ func _first(c: String) -> void:
 	M._arrived()
 	await M._wait(0.4)
 	var due: String = M.town.talker.due()
+	PR.of(M)["talk"]["trip"] = true
 	M.town.talker._heard()
 	var said := ""
 	var t := 0.0
@@ -68,6 +69,13 @@ func _first(c: String) -> void:
 		t += M.get_process_delta_time()
 		if said == "" and M._speech != null:
 			said = str(M._speech.talk_line.get("text", M._speech.talk_line)) if M._speech.talk_line is Dictionary and not M._speech.talk_line.is_empty() else ""
+	# (he says it as he asks whether to show it: word_lesson.gd)
+	await M.get_tree().process_frame
+	if said == "" and M.talk_up():
+		said = str(M.talk.lines[0])
+		M.talk.chosen = Callable()
+		M.talk.close()
+	M.talk_said.erase("wordLesson")
 	var got: Array = L.words.keys()
 	var w: String = str(got[0]) if got.size() == 1 else ""
 	if w != "":

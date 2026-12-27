@@ -1,6 +1,7 @@
 [
 " TUNED: his newest tuning, not in the game yet.",
 " The first lies in a satchel, half way through the first floor.",
+" your attacks hit harder.",
 "%.1f he has him",
 "%.1f he swipes, and drops out of the claw",
 "%.1f her beak finds him",
@@ -99,6 +100,7 @@
 "One press turns on all of it, another turns it all off.",
 "PRESS BURN IT TO BURN THE WORD ON, OR KEEP THE WORD FOR LATER.",
 "PRESS IT TO TAKE IT",
+"Physical Damage makes every physical attack hit harder.",
 "Place a word into the altar; then the other word. MELD makes them one.",
 "Press B and try it.",
 "Press BURN IT to burn the word on, or keep the word for later.",

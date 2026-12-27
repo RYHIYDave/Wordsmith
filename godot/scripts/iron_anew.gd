@@ -2,7 +2,7 @@
 ## one switch, prison_whole.gd PRISON_ANEW, off (`--prisonanew=1`): off, nothing here is ever made. What only this place has:
 ##   THE FURNACE BREATHES: the fire's colours are rows of their own in the table of colours, and that table is written anew twelve times a second:
 ##     every coal, every bar's shadow on every wall goes with it, and nothing is drawn for it. Its second line is the same place with the fire
-##     out: as the crank is turned that goes over the Stoker's room, then over the Chained One's hall, as ONE WAVE, tile by tile (`_go_out`).
+##     out: as he falls that goes over the Stoker's room, tile by tile, and out from it over the floor (`_go_out`).
 ##   WHO STANDS ON A GRATE is lit from beneath, and throws a shadow taller than himself up the wall behind it.
 ##   Anyone near a fire basket throws his shadow away from it. Sparks go up through the grates.
 extends "res://scripts/solid_place.gd"
@@ -14,7 +14,7 @@ const K := ZPX / 32.0
 const FIRE_OUT := 3.7
 const FIRE_DEEP := 2.3
 
-## How far the fire in his gateway is out: 0 it burns, 1 dead.
+## Whether the furnace is out: 0 it burns, 1 dead.
 var dead := 0.0
 var _table: Image
 var _table_tex: ImageTexture
@@ -98,7 +98,6 @@ func _mat(code: String) -> ShaderMaterial:
 		code = code.replace("texelFetch(tones, ivec2(n, 0), 0).rgb", "tone_at(n, at, %s)" % foot).replace("texelFetch(tones, ivec2(n, ROWS), 0).rgb", "(live > 0 ? texelFetch(tones, ivec2(n, 2), 0).rgb : tone_at(n, at, %s))" % foot)
 		if not code.contains("varying vec2 at;"):
 			code = code.replace("void fragment()", "varying vec2 at;\nvoid vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment()")
-		code = code.replace("void fragment() {", "void fragment() {\n	float shut = chill_at(at, %s);\n	if (shut > 0.4 && shut < 0.6) discard;" % foot)
 		var c := super(code.replace("void vertex()", LOOKUP + COLD + "void vertex()"))
 		c.set_shader_parameter("chill", ImageTexture.create_from_image(Furnace.chill))
 		_mats.append(c)
@@ -134,28 +133,19 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	# (a candle's flame is drawn with the sparks, not as a piece of its own: that spares two draw calls each)
 	for f in _flames.duplicate():
 		if f[1].scale.x < 1.0:
-			# (none in the hall behind the wall of fire: portal_furnace.gd)
-			var sum: float = f[1].position.y / Iso.HH
-			if not Furnace.hidden_at(Vector2(sum + f[0].x / Iso.HW, sum - f[0].x / Iso.HW) / 2.0):
-				_candles.append(f[0])
+			_candles.append(f[0])
 			f[1].queue_free()
 			_flames.erase(f)
 	_out_line()
 	if Furnace.chill != null:
 		_cold_line()
 	_table_tex = ImageTexture.create_from_image(_table)
-	var h: Array = head["more"]["hall"]
-	var parts := PackedVector4Array([Vector4(h[0] - 0.6, h[1] - 0.6, h[0] + h[2] + 0.6, h[1] + h[3] + 0.6), Vector4.ZERO, Vector4.ZERO])
-	_dead_parts = [Rect2(h[0], h[1], h[2], h[3])]
+	var parts := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+	_dead_parts = []
 	var e = head["more"].get("arena")
 	if e != null:
 		parts[1] = Vector4(e[0] - 0.95, e[1] - 0.95, e[0] + e[2] + 0.6, e[1] + e[3] + 0.6)
 		_dead_parts.append(Rect2(e[0], e[1], e[2], e[3]))
-	var d = head["more"].get("gate")
-	if d != null:
-		_gate_at = Vector2(d[0], d[1])
-		_gate_x = int(d[2]) == 1
-		parts[2] = Vector4(d[0] - 4.6, d[1] - 4.6, d[0] + 4.6, d[1] + 4.6)
 	var f = head["more"].get("mouth")
 	if f != null:
 		_mouth = [int(f[0]) == 1, float(f[1]), float(f[2])]
@@ -182,17 +172,6 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		var kind: String = str(k).rstrip("0123456789")
 		if kind in ["held", "wheel", "sway"]:
 			_alive.append([kind, k, m["at"], _rand(int(m["at"].x * 7.0), int(m["at"].y * 3.0)), 0.0])
-	if _gate_at != Vector2.INF:
-		_wall_of_fire = Node2D.new()
-		_wall_of_fire.position = Vector2(0, (_gate_at.x + _gate_at.y + 0.35) * Iso.HH)
-		_wall_of_fire.draw.connect(_draw_wall_of_fire)
-		stands.add_child(_wall_of_fire)
-	var top: Array = head["more"]["crown"]
-	_crown_at = Vector3(top[0], top[1], top[2])
-	_crown = Node2D.new()
-	_crown.position = Vector2(0, (_crown_at.x + _crown_at.y + 0.1) * Iso.HH)
-	_crown.draw.connect(_draw_crown)
-	stands.add_child(_crown)
 	_make_deep(_open(dir + "shared.solid"))
 	_way = Node2D.new()
 	_way.draw.connect(_draw_way)
@@ -317,24 +296,9 @@ func _process(dt: float) -> void:
 		_way.queue_redraw()
 		_column.queue_redraw()
 	_go_out(dt)
-	_breath(dt)
 	_all_moves(dt)
 	_deep_live()
-	if _wall_of_fire != null:
-		_wall_of_fire.visible = main != null and main.furnace != null and dead < 1.0 and Iso.to_screen(_gate_at.x, _gate_at.y).distance_squared_to(_mid()) < 1.0e6
-		if _wall_of_fire.visible:
-			_wall_of_fire.queue_redraw()
 	_pillars_light()
-	var far: bool = Iso.to_screen(_crown_at.x, _crown_at.y).distance_squared_to(_mid()) > 1.2e6
-	var gone := false
-	if monsters != null and not far:
-		for m in monsters.list:
-			if is_instance_valid(m) and m.has_meta("pillars"):
-				gone = true
-	_show("crown0", -1 if gone else 0)
-	_crown.visible = not gone and not far and not Furnace.hidden_at(Vector2(_crown_at.x, _crown_at.y))
-	if _crown.visible:
-		_crown.queue_redraw()
 	_set_dead()
 	_beat -= dt
 	if _beat <= 0.0:
@@ -368,7 +332,7 @@ func _pillars_light() -> void:
 ## The bellows under the floor: a slow swell, a quick flicker in it; the coals' brightest run a little ahead of it.
 func _breathe() -> void:
 	var slow := 0.5 + 0.5 * sin(_t * 1.35)
-	var k := 0.32 * slow * slow + 0.1 * _rand(int(_t * 12.0), 3) + 0.9 * _flare()
+	var k := 0.32 * slow * slow + 0.1 * _rand(int(_t * 12.0), 3)
 	for m in _rows["all"]:
 		if int(m[2]) == int(m[0]):
 			continue
@@ -388,10 +352,7 @@ func _breathe() -> void:
 var _alive: Array = []     # [kind, its mover, where, its own number, how far along]
 var _dead_parts: Array = []
 var _candles: Array = []
-var _gate_at := Vector2.INF
-var _gate_x := true
 var _mouth: Array = []
-var _wall_of_fire: Node2D
 const NEAR_CELL := 5.0
 
 
@@ -414,100 +375,18 @@ func _all_moves(dt: float) -> void:
 				_show(a[1], clampi(roundi(2.0 + 2.0 * sin(_t * 1.1 + a[3] * 6.0)), 0, 4))
 
 
-## THE FURNACE'S FIRE IN HIS GATEWAY: torn sheets of flame from pier to pier, three deep, taller than a man, low and gone as the furnace dies.
-## (THE PORTAL RUN) It flares once as the hero comes out before it, high, and settles: the furnace's own breath (seconds since he stands there; FLARE: when
-## it begins to rise, when it is at its highest, till when it stays so, when it has settled).
-const FLARE := [0.35, 0.6, 0.85, 2.0]
-var _came := -1.0
-
-
-func _flare() -> float:
-	if _came < FLARE[0] or _came > FLARE[3]:
-		return 0.0
-	return smoothstep(FLARE[0], FLARE[1], _came) if _came < FLARE[2] else pow(1.0 - (_came - FLARE[2]) / (FLARE[3] - FLARE[2]), 1.7)
-
-
-func _breath(dt: float) -> void:
-	if not Furnace.turned or _came > FLARE[3] or main == null:
-		return
-	if _came < 0.0:
-		if main._going or hero.world.distance_to(_gate_at) > Furnace.OUT + 3.0:
-			return
-		_came = 0.0
-	var was := _came
-	_came += dt
-	if was < FLARE[0] and _came >= FLARE[0]:
-		main.sfx.play("wsn_fire_up", -4.0)
-		hero.kick(1.5)
-
-
-func _draw_wall_of_fire() -> void:
-	if main == null or main.furnace == null or dead >= 1.0:
-		return
-	var along := Iso.to_screen(1, 0) if _gate_x else Iso.to_screen(0, 1)
-	if along.x < 0.0:
-		along = -along
-	var o := Iso.to_screen(_gate_at.x, _gate_at.y) - _wall_of_fire.position
-	var beat := int(_t * 11.0)
-	var c := _wall_of_fire
-	for deep in 3:
-		var col: Color = [Color("#8e2430"), Color("#e0561e"), Color("#ffb648")][deep]
-		var tall: float = [90.0, 68.0, 42.0][deep] * (1.0 - dead) * (1.0 - 0.3 * dead) * (1.0 + 1.5 * _flare())
-		for i in 33:
-			var u := (i - 16) / 16.0 * 1.42
-			var n := _rand(i * 5 + deep * 71, beat) * 0.45 + _rand(i / 3 + deep * 13, beat / 2) * 0.55
-			var h := tall * (0.35 + 0.85 * n) * (1.0 - 0.18 * absf(u))
-			if deep == 2 and n < 0.34:
-				continue
-			var at := (o + along * u + Vector2(0, 8 - deep * 3)).round()
-			var lean := roundf((_rand(i, beat + 3) - 0.5) * 6.0)
-			c.draw_rect(Rect2(at + Vector2(-2, -h * 0.55), Vector2(4, h * 0.55)), col)
-			c.draw_rect(Rect2(at + Vector2(-2 + lean, -h * 0.85), Vector2(3, h * 0.36)), col)
-			c.draw_rect(Rect2(at + Vector2(-1 + lean * 1.8, -h), Vector2(2, h * 0.2)), col)
-	for i in 16 + int(30.0 * _flare()):
-		var u := fposmod(_t * (0.5 + 0.5 * _rand(i, 8)) + _rand(i, 9), 1.0)
-		var at := o + along * ((_rand(i, int(_t + i)) - 0.5) * 2.6) + Vector2(sin(u * 8.0 + i) * 6.0, -30.0 - (100.0 + 130.0 * _flare()) * u * (1.0 - dead))
-		c.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffd98a") if u < 0.4 else Color("#f0682a"))
-
-
-## The great fire over his hall: tongues out of the basket, and sparks that fall from it.
-var _crown: Node2D
-var _crown_at := Vector3.ZERO
-func _draw_crown() -> void:
-	var o := Iso.to_screen(_crown_at.x, _crown_at.y) - Vector2(0, (_crown_at.z + 0.18) * ZPX) - _crown.position
-	var beat := int(_t * 11.0)
-	for deep in 3:
-		var col: Color = [Color("#b03a20"), Color("#f6882e"), Color("#ffd67a")][deep]
-		for i in 15:
-			var u := (i - 7) / 7.0
-			var n := _rand(i * 7 + deep * 31, beat) * 0.5 + _rand(i / 2 + deep * 17, beat / 2) * 0.5
-			var h: float = [37.0, 27.0, 16.0][deep] * (0.35 + 0.8 * n) * (1.0 - 0.45 * u * u)
-			var at := (o + Vector2(u * (18.0 - deep * 3.5), 3.5 * (1.0 - u * u))).round()
-			var lean := roundf((_rand(i, beat + 3) - 0.5) * 5.0)
-			_crown.draw_rect(Rect2(at + Vector2(-2, -h * 0.6), Vector2(4, h * 0.6)), col)
-			_crown.draw_rect(Rect2(at + Vector2(-1 + lean, -h), Vector2(2, h * 0.45)), col)
-	for i in 7:
-		var u := fposmod(_t * (0.35 + 0.3 * _rand(i, 4)) + _rand(i, 6), 1.0)
-		var at := o + Vector2((_rand(i, 5) - 0.5) * 31.0 + 6.0 * sin(u * 7.0 + i), 8.0 + 165.0 * u * u)
-		_crown.draw_rect(Rect2(at.round(), Vector2(2, 2)), Color("#ffb648") if u < 0.6 else Color("#b03a20"))
-
-
 # --- THE FURNACE GOES OUT ---
 
-## (a part of the floor its fire lights: where it goes out first, how far from there it has gone; the hall, the Stoker's room, his gateway)
+## (a part of the floor its fire lights: where it goes out first, how far from there it has gone; the second is the Stoker's room, the others are none)
 var _src := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 var _src_told := PackedVector3Array()
-var _showing := false
 var crank_at := Vector2.ZERO
 var _went := -1.0
 const ALL := 900.0
-## (seconds from the crank's first turn: the room begins to go dark, the camera goes to the hall, the wave runs from its far corner to his gate, and
-## he has the camera back)
+## (seconds from the crank's first turn, or his fall: his room begins to go dark; so many tiles of it a second; all of it is)
 const ROOM_AT := 1.2
-const CUT_AT := 2.0
-const WAVE_AT := 2.4
-const WAVE_FOR := 2.0
-const BACK_AT := 5.4
+const RUNS := 20.0
+const ALL_AT := 6.4
 
 
 ## Whether the fire that lit this place is out.
@@ -516,7 +395,7 @@ func out_at(w: Vector2) -> bool:
 		return true
 	for i in _dead_parts.size():
 		if (_dead_parts[i] as Rect2).grow(0.6).has_point(w):
-			return w.distance_to(Vector2(_src[i].x, _src[i].y)) < _src[i].z
+			return w.distance_to(Vector2(_src[1].x, _src[1].y)) < _src[1].z
 	return false
 
 
@@ -525,70 +404,21 @@ func fire_is_out() -> bool:
 	return dead >= 1.0 or _dead_parts.is_empty()
 
 
-## THE FLOOR'S GREAT MOMENT: the crank turned, the light dies in the Stoker's room from the crank outward; then the camera is in his hall, and there it
-## dies in one wave, tile by tile, from the far corner to his gate, and the wall of fire with it. Nobody touches the hero while he is not seen.
-func _go_out(dt: float) -> void:
-	if main == null or main.furnace == null or str(main.furnace.step) != "out" or _dead_parts.is_empty():
+## The light dies in the Stoker's room from the crank outward, and on over the floor (`_dying`).
+func _go_out(_dt: float) -> void:
+	if main == null or main.furnace == null or str(main.furnace.step) != "out" or _went >= ALL:
 		return
 	var F = main.furnace
 	var t: float = F.turned
-	var hall: Rect2 = _dead_parts[0]
-	# (out already as he came in: a game brought back)
-	if _went < 0.0 and t > 3.0:
-		_src = PackedVector3Array([Vector3(0, 0, ALL), Vector3(0, 0, ALL), Vector3(0, 0, ALL)])
-		dead = 1.0
-		_went = ALL
-		Furnace.show_hall()
-		_chill_tex = ImageTexture.create_from_image(Furnace.chill) if Furnace.chill != null else null
-		_dying(ALL)
-	if _went >= ALL:
-		return
 	if _went < 0.0:
-		# (THE PORTAL RUN: it dies with the Stoker, the floor's boss, and the hall is nobody's: he stays where he is, by what fell)
-		_showing = not main.PortalRun.active(main)
-		var far := hall.position
-		for c in [Vector2(hall.end.x, hall.position.y), Vector2(hall.position.x, hall.end.y), hall.end]:
-			if c.distance_to(_gate_at) > far.distance_to(_gate_at):
-				far = c
-		var crank: Vector2 = Vector2(F._crank["x"], F._crank["y"]) if not F._crank.is_empty() else hero.world
-		_src = PackedVector3Array([Vector3(far.x, far.y, 0), Vector3(crank.x, crank.y, 0), Vector3(far.x, far.y, 0)])
-		crank_at = crank
-		if Furnace.chill != null:
-			Furnace.show_hall()
-			_chill_tex = ImageTexture.create_from_image(Furnace.chill)
-	var was := _went
-	_went = t
-	var o := Vector2(_src[0].x, _src[0].y)
-	var whole := o.distance_to(_gate_at)
-	var run := maxf(0.0, (t - WAVE_AT) / WAVE_FOR) * whole
-	_src[1].z = maxf(0.0, (t - ROOM_AT) * 20.0)
-	_src[0].z = run
-	_src[2].z = run
-	_dying(_src[1].z)
-	dead = clampf((run - whole + 0.8) / 4.0, 0.0, 1.0)
-	if _showing:
-		# (from further back, so that the whole of it is seen: its burning walls, him in his chains, the gate)
-		var look_at := (Iso.to_screen(hall.get_center().x, hall.get_center().y) - Vector2(0, 96)).lerp(Iso.to_screen(_gate_at.x, _gate_at.y), 0.16)
-		also = Rect2(look_at - Vector2(960, 520), Vector2(1920, 1040))
-		hero.held = maxf(hero.held, 0.25)
-		hero.scene_on = true
-		if t >= CUT_AT and t < BACK_AT:
-			hero.lean = look_at - hero.position + Vector2(0, 24)
-			hero._cam.zoom = Vector2.ONE * 0.7
-		if was < WAVE_AT and t >= WAVE_AT and main.sfx != null:
-			main.sfx.play("furnace_out", -3.0)
-		var gate_t := WAVE_AT + WAVE_FOR
-		if was < gate_t and t >= gate_t:
-			hero.kick(3.0)
-			if main.sfx != null:
-				main.sfx.play("gate_fire_out", 0.0)
-		if t >= BACK_AT or not hero.alive:
-			_let_go()
-	if t > BACK_AT + 1.0:
-		_src = PackedVector3Array([Vector3(0, 0, ALL), Vector3(0, 0, ALL), Vector3(0, 0, ALL)])
-		dead = 1.0
-		_went = ALL
-		_dying(ALL)
+		crank_at = Vector2(F._crank["x"], F._crank["y"]) if not F._crank.is_empty() else hero.world
+		_src[1] = Vector3(crank_at.x, crank_at.y, 0)
+	# (at once where it was out already as he came in: a game brought back)
+	_went = ALL if (_went < 0.0 and t > 3.0) or t > ALL_AT else t
+	var run := ALL if _went >= ALL else maxf(0.0, (t - ROOM_AT) * RUNS)
+	_src[1].z = run
+	dead = clampf((t - ROOM_AT) / 1.6, 0.0, 1.0) if _went < ALL else 1.0
+	_dying(run)
 
 
 ## (THE PORTAL RUN) The whole floor's fire dies with him, `r` tiles out from his furnace so far.
@@ -599,22 +429,6 @@ func _dying(r: float) -> void:
 	for m in _mats:
 		m.set_shader_parameter("dies", _dies)
 		m.set_shader_parameter("chill", _chill_tex)
-
-
-func _let_go() -> void:
-	if not _showing:
-		return
-	_showing = false
-	also = Rect2()
-	if hero != null and is_instance_valid(hero):
-		hero.lean = Vector2.ZERO
-		hero._cam.zoom = Vector2.ONE
-		hero.scene_on = false
-		hero.scene_after = 0.6
-
-
-func _exit_tree() -> void:
-	_let_go()
 
 
 # --- what lives in the deep ---
