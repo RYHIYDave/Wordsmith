@@ -146,7 +146,7 @@ export function column(q: Col): void {
 export type Device = 'tower' | 'fish' | 'heron' | 'stag' | 'oak' | 'ship' | 'sheaf' | 'key';
 const cap = (u: number, z: number, a: number, b: number, c: number, d: number, r0: number, r1 = r0): number => { const x = c - a, y = d - b, t = mn(1, mx(0, ((u - a) * x + (z - b) * y) / (x * x + y * y))); return Math.hypot(u - a - x * t, z - b - y * t) - r0 - (r1 - r0) * t; };
 /** Each flat, about 1 wide and 1 high, its middle at 0: how far outside it. */
-const DEVICES: Record<Device, (u: number, z: number) => number> = {
+export const DEVICES: Record<Device, (u: number, z: number) => number> = {
   tower: (u, z) => { const a = ab(u); return mn(mx(a - 0.2 - mx(0, -0.3 - z) * 0.5, ab(z + 0.05) - 0.4), mx(a - 0.28, ab(z - 0.36) - 0.07), mx(ab(ab(u) - 0.19) - 0.07, ab(z - 0.46) - 0.06), mx(a - 0.06, ab(z - 0.46) - 0.06)); },
   fish: (u, z) => { let d = 9; for (const k of [0.32, 0, -0.32]) { const s = k ? 1 : -1, x = u * s; d = mn(d, mx(Math.hypot(x * 0.42, z - k) - 0.105, x - 0.3), mx(ab(z - k) - (-0.12 - x) * 0.55, -0.42 - x, x + 0.15)); } return d; },
   heron: (u, z) => mn(cap(u, z, -0.05, -0.02, 0.18, 0.06, 0.15, 0.1), cap(u, z, 0.18, 0.08, 0.1, 0.3, 0.06, 0.05), cap(u, z, 0.1, 0.3, 0.22, 0.44, 0.05, 0.055), cap(u, z, 0.22, 0.44, 0.44, 0.38, 0.045, 0.01), cap(u, z, -0.05, -0.02, -0.34, -0.12, 0.1, 0.02), cap(u, z, 0.02, -0.12, 0.02, -0.5, 0.028), cap(u, z, 0.02, -0.5, 0.13, -0.5, 0.028)),

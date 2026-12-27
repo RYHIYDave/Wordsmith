@@ -273,8 +273,8 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 func _walls_go(dt: float) -> void:
 	var at: Vector2 = hero.world
 	if _fires.is_empty():
-		# (the fire in the chamber's hearth goes with its wall)
-		_fires = {6: fires_near(Iso.to_screen(50.92, 62.2) - Vector2(0, 6), 34.0)}
+		# (the fire in the kitchen's great hearth goes with its wall)
+		_fires = {7: fires_near(Iso.to_screen(38.62, 60.0) - Vector2(0, 30), 66.0)}
 	for k in _far:
 		var want := 1.0
 		for q in head["more"]["goes"]:
@@ -326,7 +326,22 @@ func _glitter() -> void:
 		# (each stroke bright, then fainter, then gone into the back of its swell)
 		var at: int = [8, 7, 6, 4][(n + i * 3 + (n / 5) * i) % 4]
 		_table.set_pixel(row + 6 + i, 0, _night[row + at])
+	# (the glimmer it throws up on his chamber's wall, and the water of the swan's fountain: their nine steps run through one another)
+	if head["more"].has("glim"):
+		var g: int = int(head["more"]["glim"])
+		for i in 9:
+			_table.set_pixel(g + i, 0, _night[g + (i + n) % 9])
 	(_tones as ImageTexture).update(_table)
+
+
+## (the day goes down as one goes on: over the wall walk, and over the last terrace, the light has a way of its own: keep_rooms.ts HOURS)
+func _fall_at(w: Vector2) -> Vector2:
+	if by_the_sea():
+		if w.x > 19.0 and w.x < 31.0 and w.y > 81.0 and w.y < 104.0:
+			return Vector2(1.72, 0.3)
+		if w.x > 42.0 and w.x < 52.0 and w.y > 5.0 and w.y < 17.0:
+			return Vector2(0.75, 2.6)
+	return super(w)
 
 
 ## THE SUN GOES DOWN as he rises, and comes back as he falls: the rows of colour of what it lights, and of the glass, a step deeper each, no more: every pool stays its window's picture.

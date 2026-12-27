@@ -7,12 +7,12 @@ import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
-import { swan, FLAG, GLASS, GOLD, IRON, MIST, OAK, PLATE, ROYAL, SHROUD, ASHLAR, LINEN, HONEY, GREEN, MOSS, RUSSET, SUN, AMBER, VERT, PALE, banner, setBack, thing, propSteps, portSteps, birdSteps } from './keep_things';
+import { swan, FLAG, GLASS, GOLD, IRON, MIST, OAK, PLATE, ROYAL, SHROUD, ASHLAR, LINEN, HONEY, GREEN, MOSS, RUSSET, SUN, AMBER, VERT, PALE, GLIM, banner, setBack, thing, propSteps, portSteps, birdSteps } from './keep_things';
 import type { Step } from './keep_things';
 import { knight, POSES } from './keep_vigil';
 import { aisleAt, atColumn, hallFloor, layHall, loftFloor } from './keep_hall';
 import { airOver, noWindows, stained } from './keep_glass';
-import { GOES, chamberFloor, ivy, layRooms, openSky, roomFloor, taken, wallFace, wallHead } from './keep_rooms';
+import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, starlight, taken, wallFace, wallHead } from './keep_rooms';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -38,6 +38,8 @@ STUFFS[SUN] = { steady: true, tones: T('5a4454 78595c 9a7664 b8926c cfac78 dfc08
 STUFFS[AMBER] = { steady: true, tones: T('46262e 6e3a2e 98542c bc7430 d6944a e6b06c f0c890 f7deb4 fdf2da') };
 STUFFS[VERT] = { steady: true, tones: T('1e2e2a 304630 486438 648448 84a05e a4b87e c0cc9e d8deBE eef0de') };
 STUFFS[PALE] = { steady: true, tones: T('26304e 3a4c6e 547090 7494ac 96b2c2 b2c8d0 cad8da dee6e2 f2f5ec') };
+// (light off moving water on a wall, and water itself: its nine steps run through one another, keep_anew.gd `_glitter`)
+STUFFS[GLIM] = { steady: true, tones: T('7f93a0 8ea2ac a0b4ba b6c8ca d2dfdc f2f6ee dfe9e4 bccccd 98abb3') };
 const TORCH: RGB[] = T('2c1a30 502c36 7c4634 a86634 cc8a40 e4aa58 f4c97e fbe2aa fff6da');
 // --- the plan ---
 type Room = { id: number; x: number; y: number; w: number; h: number; kind: string };
@@ -111,8 +113,7 @@ function plan(): Layout {
     let faces = false;
     for (let q = 1; q <= 2; q++) if (open(i + q, j) || open(i, j + q)) faces = true;
     const most = k > 12 ? 4.9 : (k - 1) / 1.225 + 0.4;
-    // (with nothing behind it but the sea it stands as high as a hall's wall does; round the court as high as it was)
-    rise[c] = !faces || most < 2.4 ? 1.5 : most < 3.5 ? 2.4 : most < 4.8 ? 3.5 : k > 12 && j < 114 ? 6.3 : 4.9;
+    rise[c] = !faces || most < 2.4 ? 1.5 : most < 3.5 ? 2.4 : most < 4.8 ? 3.5 : 4.9;
     const z = [zoneAt(i + 1, j), zoneAt(i - 1, j), zoneAt(i, j + 1), zoneAt(i, j - 1), zoneAt(i - 1, j - 1), zoneAt(i + 1, j + 1)];
     if (z.some((q) => q === ZONE.Bailey || q === ZONE.Walk)) merlon[c] = isF(i, j - 1) || isF(i, j - 2) || open(i, j + 1) ? 1 : isF(i - 1, j) || isF(i - 2, j) || open(i + 1, j) ? 2 : 3;
   }
@@ -126,6 +127,9 @@ function plan(): Layout {
   const free0 = new Uint8Array(n), go = [0]; free0[0] = 1;
   for (let k = 0; k < go.length; k++) for (const o of [1, -1, w, -w]) { const c = go[k] + o; if (c < 0 || c >= n || free0[c] || tiles[c] !== 0 || ab((c % w) - (go[k] % w)) > 1) continue; free0[c] = 1; go.push(c); }
   for (let c = 0; c < n; c++) if (tiles[c] === 0 && !free0[c]) (tiles[c] = 2), (rise[c] = 1.5);
+  // (the wall walk's own battlements no higher than a man's belt: the sun comes over them; and no high wall before the kitchen's fire)
+  for (let j = 83; j < 105; j++) if (rise[at0(24, j)] > 0) rise[at0(24, j)] = 0.9;
+  for (let i = 38; i < 43; i++) for (const j of [63, 64]) if (rise[at0(i, j)] > 1.5) rise[at0(i, j)] = 1.5;
   // (THE LAST TERRACE: no wall between it and the sea)
   for (let j = 0; j < 18; j++) for (let i = 36; i < 53; i++) { const c = at0(i, j); if (isF(i, j)) continue; const on = i >= 42 && i < 52 && j >= 5 && j < 17 && !(i >= 45 && j >= 8); if (on) (tiles[c] = 2), (ledge[c] = 1); else if (i < 52 && j < 17) (tiles[c] = 0), (rise[c] = 0), (merlon[c] = 0); }
   // (THE THRONE HALL's own two far walls stand on these: keep_hall.ts)
@@ -185,6 +189,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
 }
 function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, ny: number, nz: number, what: number): void {
   let v = 0;
+  if (what === 2 && mosaic(px, py, pz)) return;
   if (nz > 0.75 && what === 2 && pz < 0.7 && pz > 0) { flags(px, py, 0.5, 0.8); S.v += 0.35; return; }
   if (nz > 0.75 && what === 2 && aisleAt(Math.floor(px), Math.floor(py)) > 1) { loftFloor(px, py); return; }
   if (what !== 3 && !Number.isNaN(u) && pz < -0.45 && pz > -1.2) {
@@ -230,14 +235,14 @@ const SKIN: Skin = {
     else if (m === IRON) (S.gloss = 0.3), (S.v = -0.1);
   },
   ripple: () => 0,
-  court: openSky,
+  court: openSky, aim: hourAt, mirrors, thrown: starlight,
   // (its rock goes down into the evening's haze, and into the sea: no flat bands)
   foot: (k, x, y, _z, nx) => { const u = nx > 0.5 ? y : x, e = k + 0.05 * (noise(u * 1.6, 7, 35) - 0.5); return e > 0.655 ? -1 : e > 0.625 ? 5 : e > 0.6 ? 2 : 9; },
   stain: stained,
   // (its light is seen in the air of the rooms; not over the walls between them, nor under the open sky)
-  air: (x, y) => { if (x > 40 && x < 65 && y > 20 && y < 44) return true; const i = Math.floor(x), j = Math.floor(y); return (isF(i, j) || (i > 0 && j > 0 && i < L0.w && j < L0.h && ledge[at0(i, j)] === 1)) && !openSky(x, y); }, airTop: 7.6, airSteps: [[1.7, 1.55], [0.35, 0.95]], airWarm: 1.7,
+  air: (x, y) => { if (y > 44 && x > 41 && x < 47.6 && y < 52) return false; if (x > 40 && x < 65 && y > 20 && y < 44) return true; const i = Math.floor(x), j = Math.floor(y); return (isF(i, j) || (i > 0 && j > 0 && i < L0.w && j < L0.h && ledge[at0(i, j)] === 1)) && !openSky(x, y); }, airTop: 7.6, airSteps: [[1.7, 1.55], [0.35, 0.95]], airWarm: 1.7,
   // (the heads of the walls are cut off for the eye: no light lies on them)
-  within: (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
+  within: (x, y, z) => { if (y > 44 && x > 41 && x < 47.6 && y < 52) return false; const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
   // (a wall's head: a coping; over the courts and the wall walk merlons on it)
   head: (c, x, y, z, p, h) => {
     let e = mn(mx(p, z - h), mx(p - 0.03, ab(z - h + 0.045) - 0.045));
@@ -336,11 +341,11 @@ export function layKeep(layout: Layout, told: Told, ports: { x: number; y: numbe
   const movers: Mover[] = [];
   const kneels = vigil(movers);
   setBack((x, y, face) => { const T = terraces.find((q) => q.face === face && (face === 'x' ? ab(q.x1 - x) < 0.1 && y > q.y0 && y < q.y1 : ab(q.y1 - y) < 0.1 && x > q.x0 && x < q.x1)); const o = T ? (face === 'x' ? T.x1 - T.x0 : T.y1 - T.y0) : 0, i = Math.floor(face === 'x' ? x - o - 0.5 : x), j = Math.floor(face === 'y' ? y - o - 0.5 : y); return [o, A.wallHeight(i, j) < 2.3 ? -1 : T ? LEDGE + 0.3 : 0]; });
-  for (const t of told.things) thing(t[0], t[1], t[2], t[4]);
+  for (const t of told.things) if (!ownThing(t[0], t[1], t[2], t[4])) thing(t[0], t[1], t[2], t[4]);
   for (const p of layout.props) movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: propSteps(p.kind, p.x, p.y) });
   ports.forEach((q, i) => movers.push({ kind: 'port', i, x: q.x + (q.alongX ? q.n / 2 : 0.5), y: q.y + (q.alongX ? 0.5 : q.n / 2), steps: portSteps(q) }));
   movers.push({ kind: 'bird', i: 0, x: bird.x, y: bird.y, steps: birdSteps(bird.x, bird.y) });
   for (const [x, y] of [[layout.ways.way.x, layout.ways.way.y], [layout.ways.onward.x, layout.ways.onward.y]] as [number, number][]) A.add({ f: (a, b, c) => mn(mx(oct(a - x, b - y, 0.98), c - 0.07), mx(oct(a - x, b - y, 0.84), c - 0.14)), m: ASHLAR, box: [x - 1, y - 1, 0, x + 1, y + 1, 0.15] });
   A.seal();
-  return { movers, more: { kneels: kneels.map((k) => [Math.round(k.x * 100) / 100, Math.round(k.y * 100) / 100, k.hall ? 1 : 0, k.i]), rows: A.rowsNow(), suns: [SUN, HONEY, AMBER, VERT, PALE].map((m) => A.rowOf(m)), sea: A.rowOf(MIST), goes: GOES } };
+  return { movers, more: { kneels: kneels.map((k) => [Math.round(k.x * 100) / 100, Math.round(k.y * 100) / 100, k.hall ? 1 : 0, k.i]), rows: A.rowsNow(), suns: [SUN, HONEY, AMBER, VERT, PALE].map((m) => A.rowOf(m)), sea: A.rowOf(MIST), glim: A.rowOf(GLIM), goes: GOES } };
 }

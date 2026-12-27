@@ -4,7 +4,7 @@ import * as A from './solid/world';
 import { box, capsule, chain, h2, noise, oct, taper } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 
-export const FLAG = 0, ASHLAR = 1, PLATE = 2, ROYAL = 3, GOLD = 4, OAK = 5, IRON = 6, LINEN = 7, HONEY = 8, MIST = 9, SHROUD = LINEN, GREEN = 10, MOSS = 11, RUSSET = 12, SUN = 13, AMBER = 14, VERT = 15, PALE = 16;
+export const FLAG = 0, ASHLAR = 1, PLATE = 2, ROYAL = 3, GOLD = 4, OAK = 5, IRON = 6, LINEN = 7, HONEY = 8, MIST = 9, SHROUD = LINEN, GREEN = 10, MOSS = 11, RUSSET = 12, SUN = 13, AMBER = 14, VERT = 15, PALE = 16, GLIM = 17;
 /** (a window that is only lit: the glass's honey) */
 export const GLASS = HONEY;
 export type Step = Parameters<typeof A.add>[0];

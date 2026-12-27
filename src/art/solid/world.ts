@@ -218,7 +218,7 @@ export type Paint = (x: number, y: number, z: number, nx: number, ny: number, nz
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number; light: boolean };
 /** What a light may be besides a torch: `fall` how slowly it grows weaker (a torch 1.1); `dark`: no flame is drawn for it; `hot`: it lies in a fire's own rows of colour (`under`); `cold`: light with no warmth in it;
  *  `fall` below 0: A POOL WITH A HARD EDGE, `r` round on the floor, flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
-export type LampSort = { fall?: number; dark?: boolean; hot?: boolean; cold?: boolean; sort?: number };
+export type LampSort = { fall?: number; dark?: boolean; hot?: boolean; cold?: boolean; sort?: number; /** Where it lights at all (a room beside it that keeps its own light). */ where?: (x: number, y: number) => boolean };
 export type Lamp = { x: number; y: number; z: number; r: number; k: number } & LampSort;
 /** A fire under a hole in the floor: the hole, whether a place in it is open, where the fire is, how strong, how far it reaches. */
 export type Under = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; at: [number, number, number]; k: number; r: number; spill?: number };
@@ -812,6 +812,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   // THE TORCHES
   let warm = S.through, hot = 0, cold = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
+    if (l.where && !l.where(px, py)) continue;
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az), piece = flat && !Number.isNaN(S.cx), q1 = piece ? Math.hypot(l.x - S.cx, l.y - S.cy, az) : q, fall = l.fall ?? 1.1;
     let k = 0;
     if (fall < 0) {

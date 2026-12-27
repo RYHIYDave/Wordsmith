@@ -4,6 +4,7 @@
 ##   --part=walk                      every screen of the way from where he comes in to the King, and the side rooms, without the HUD; the most draw calls of any
 ##   --part=work                      what is alive: a head that turns, the gold that goes out, the knights who get up, the wall not drawn, the portcullis
 ##   --part=stroll                    the castle by the sea walked through for its film: nobody else in it (the frames each piece begins and ends at are printed)
+##   --part=rooms                     each of the castle's rooms in the order one walks through them, some of its men round him (`--rooms=0,3`: only those), without the HUD
 ##   --part=film                      the film's walk (its frames are written by --write-movie)
 extends RefCounted
 
@@ -35,6 +36,9 @@ func run(M, hero, dir: String) -> void:
 			return
 		"work":
 			await _work()
+			return
+		"rooms":
+			await _rooms(tag)
 			return
 		"film":
 			await _film()
@@ -128,6 +132,67 @@ func _still(v: String, at: Vector2, tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	await _shot("%s_%s_bare" % [v, tag])
 	_bare(false)
+
+
+## (each room: its number on the map, where he stands, where they stand round him: [kind, x, y])
+const ROOMS := [
+	[0, Vector2(38.4, 127.8), [["order", 41.6, 128.6], ["kknight", 44.0, 131.6], ["xbow", 39.0, 131.6]]],
+	[1, Vector2(38.2, 110.9), [["order", 37.0, 113.6], ["order", 39.4, 113.8], ["xbow", 37.6, 116.6]]],
+	[2, Vector2(22.0, 109.8), [["order", 24.8, 109.4], ["order", 23.4, 112.2], ["xbow", 27.8, 110.4]]],
+	[3, Vector2(26.8, 94.8), [["order", 25.8, 91.8], ["order", 27.6, 98.2], ["xbow", 27.0, 88.4]]],
+	[4, Vector2(27.2, 67.2), [["order", 28.4, 65.0], ["order", 25.6, 69.0], ["xbow", 27.4, 73.0]]],
+	[10, Vector2(11.4, 73.6), [["order", 10.6, 70.8], ["order", 13.4, 75.6], ["xbow", 17.4, 73.4]]],
+	[5, Vector2(28.2, 51.0), [["order", 31.4, 51.8], ["kknight", 33.8, 54.2], ["xbow", 34.6, 47.4]]],
+	[11, Vector2(32.2, 37.6), [["order", 30.2, 38.6], ["order", 34.6, 38.8]]],
+	[6, Vector2(45.4, 47.4), [["order", 48.4, 47.2], ["order", 46.0, 50.0], ["xbow", 52.6, 48.6]]],
+	[12, Vector2(43.6, 60.2), [["order", 45.6, 57.8], ["order", 43.8, 63.0], ["xbow", 46.6, 55.6]]],
+	[9, Vector2(55.4, 60.4), [["order", 58.4, 61.6], ["order", 56.0, 63.4], ["xbow", 60.4, 59.4]]],
+	[13, Vector2(69.4, 49.0), [["order", 66.8, 49.6], ["kknight", 68.0, 54.4], ["xbow", 73.0, 50.6]]],
+	[8, Vector2(48.3, 11.2), [["order", 50.6, 12.4], ["order", 47.0, 13.8]]],
+]
+
+func _rooms(tag: String) -> void:
+	for q in ROOMS:
+		if _m._arg("rooms") != "" and not _m._arg("rooms").split(",").has(str(q[0])):
+			continue
+		var at: Vector2 = q[1]
+		_h.world = at
+		_h.face = Vector2(1, 0)
+		_h._place()
+		_away(at)
+		# (what is not looked at is not drawn: it needs --fixed-fps)
+		RenderingServer.render_loop_enabled = false
+		await _m._wait(1.4)
+		RenderingServer.render_loop_enabled = true
+		var used: Array = []
+		for w in q[2]:
+			for m in _kinds(w[0]):
+				if not used.has(m) and not m.boss and not (m.has_meta("wall")):
+					used.append(m)
+					m.world = Vector2(w[1], w[2])
+					m.face = (at - m.world).normalized()
+					m.state = "chase"
+					m._place()
+					break
+		# (nobody else in it: the rest wait far off, unseen)
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and not m.boss:
+				m.visible = used.has(m)
+				if not used.has(m):
+					m.state = "sleep"
+					m.world = Vector2(70.0, 56.0) if at.y > 40.0 and at.x < 50.0 else Vector2(38.5, 131.0)
+					m._place()
+		await _m._wait(0.2)
+		_quiet()
+		_bare(true)
+		for i in 3:
+			for m in _m._monsters.list:
+				if is_instance_valid(m) and not m.boss:
+					m.visible = used.has(m)
+			await _shot("room_%d_%s_%d" % [q[0], tag, i])
+			await _m._wait(0.2)
+		_bare(false)
+	print("KEEP ROOMS (%s): draw calls %d; textures %.1f MB" % [tag, _calls(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0])
 
 
 func _way(from: Vector2, to: Vector2) -> Array:
