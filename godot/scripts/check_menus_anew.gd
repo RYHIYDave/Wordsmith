@@ -152,6 +152,17 @@ func dress() -> void:
 		h.talents_changed()
 
 
+## (THE WHOLE WINDOW ON THE SCREEN: a touch moves the desk's own pointer with it, touch.gd _motion, and where the window hangs over the screen's edge that pointer stops at the
+## edge and tells the game so: a tap down there reads as a drag, and CLOSE at the foot of a rune's card did nothing. A phone has no such pointer)
+func _whole_window() -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_position(Vector2i.ZERO)
+		var room := DisplayServer.screen_get_size()
+		var win := DisplayServer.window_get_size()
+		if win.x > room.x or win.y > room.y:
+			print("MENUSANEW NOTE: the window %s is larger than the screen %s: taps near its foot are not to be trusted" % [win, room])
+
+
 func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
@@ -159,6 +170,7 @@ func run(main, hero, d: String) -> void:
 	inv = M._inv
 	dir = d
 	film = M._arg("film") == "1"
+	_whole_window()
 	var part: String = M._arg("part") if M._arg("part") != "" else "all"
 	var layer := CanvasLayer.new()
 	layer.layer = 200
@@ -414,6 +426,24 @@ func _rune_card() -> void:
 			break
 	_line(inv._rb.card == "", "CLOSE: back in the bag")
 	await tap(on(inv._lex_r))
+	# (and all of it with a finger, as a player meets it, on GEAR and on ATTACKS: the bag open, a rune held, its card, CLOSE)
+	if not film:
+		for pg in ["gear", "attacks"]:
+			await tab(pg)
+			if not inv._lex:
+				await tap(on(inv._lex_r))
+			await _wait(0.5)
+			for q in inv._rb.hits:
+				if q[1] == "tile" and str(q[2]) == "fire":
+					await tap(on(q[0]), 0.7)
+					break
+			var up: String = inv._rb.card
+			for q in inv._rb.hits:
+				if q[1] == "card_away" and (q[0] as Rect2).size.y < 120.0:
+					await tap(on(q[0]))
+					break
+			_line(up == "fire" and inv._rb.card == "" and inv._lex, "%s: FLAME held, its card '%s', CLOSE: the bag again (pointer %s, screen %s, window %s)" % [pg.to_upper(), up, DisplayServer.mouse_get_position(), DisplayServer.screen_get_size(), DisplayServer.window_get_size()])
+			await tap(on(inv._lex_r))
 
 
 func _talents() -> void:
