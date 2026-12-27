@@ -86,3 +86,30 @@ export function shownShot(name: string): Shown[] {
 }
 export const paintShown = (p: Shown, side: RfSide, canvas?: { w: number; h: number; ax: number; ay: number }): RfFrame => paintRanger(p.s, p.q, side, p.around, undefined, canvas);
 void at3; void dot; void sub;
+
+// ---------------------------------------------------------------------------------------------
+// HIS LISTS, as they are baked: how many pictures (30 a second), from which picture on every second one is enough, and which are packed (a sheet of their own to a side).
+export interface List { name: string; n: number; twos?: number; pack?: string }
+export const LISTS: List[] = [
+  { name: 'idle', n: 72, twos: 0 },
+  ...['tap1', 'tap2', 'tap3'].map((name) => ({ name, n: LONG + 1, twos: 14 })),
+];
+/** A thing he does round and round, `secs` long: gone through till his cloth goes round with it, its end laid into its beginning. */
+export function shownLoop(at: (k: number) => Posed, n: number, rounds: number, wind = 1): Shown[] {
+  const secs = n * FR, one: Bit = { at: (t) => at((t / secs) % 1), secs }, many = through([{ at: one.at, secs: secs * rounds }, { ...one, secs: secs + 6 * FR }], wind), own = many.slice(0, n), next = many.slice(n);
+  return own.map((p, i): Shown => {
+    // (its last six pictures' cloth goes over into what stood before the first)
+    const k = i < 6 && next[i] ? 1 - (i + 1) / 7 : 0, mix = (a: V3, b: V3): V3 => lerp3(a, b, k);
+    return { s: p.s, q: p.q, around: { cloth: k ? p.cloth.map((sh, a) => sh.map((r, b) => r.map((v, c) => mix(v, next[i].cloth[a][b][c])))) : p.cloth, plume: k ? p.plume.map((v, a) => mix(v, next[i].plume[a])) : p.plume, arrow: p.q.draw > 0 } };
+  });
+}
+const LOOPS: Record<string, () => Shown[]> = {
+  // (STAND-IN till his partner's breathing is there)
+  idle: () => shownLoop(() => RF_GUARD as Posed, 72, 1),
+};
+export function listShown(name: string): Shown[] {
+  const had = KEPT.get(name);
+  if (had) return had;
+  if (LOOPS[name]) { const p = LOOPS[name](); KEPT.set(name, p); return p; }
+  return shownShot(name);
+}
