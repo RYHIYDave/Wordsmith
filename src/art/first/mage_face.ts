@@ -73,7 +73,7 @@ export const FACES: Record<string, Sprite> = {
     '.34444..',
     '..344...'] },
 };
-const SKIN = ramp7('#3c1a3e', '#7c3c58', '#b46460', '#d98a72', '#f4b494', '#ffdabb', '#fff2de'), HAIR = ramp7('#2c0a34', '#5c0e46', '#981650', '#d42458', '#f8446c', '#ff7a8a', '#ffb6b4');
+const SKIN = ramp7('#3c1a3e', '#7c3c58', '#b46460', '#d98a72', '#f4b494', '#ffdabb', '#fff2de'), HAIR = ramp7('#380c3a', '#741048', '#ae1a50', '#dc2a58', '#fa4c6c', '#ff7e88', '#ffb6b4');
 const hex = (c: string): RGB => ramp7(c)[0];
 const LASH = hex('#3a1034'), MOUTH = hex('#c02c50'), MOUTH_IN = hex('#5c1036'), WHITE = hex('#fff4ea'), IRIS = hex('#0e7c94');
 

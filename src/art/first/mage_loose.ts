@@ -7,7 +7,7 @@ import { MAGE_BUILD, STAND, poseAt, staffOf } from './mage_bones';
 import type { MageMove, More } from './mage_bones';
 
 /** One picture of her, ready for the painter: her joints, what the pose says besides, and where every loose thing is. */
-export interface MageFrame { t: number; s: Skeleton; more: More; loose: Loose; /** The staff's crystal in the last few pictures, newest first (what a streak is made of). */ was: V3[] }
+export interface MageFrame { t: number; s: Skeleton; more: More; loose: Loose; /** The staff's crystal in the last few pictures, newest first (what a streak is made of). */ was: V3[]; /** The air that goes past her (lengths a second). */ air: V3 }
 export interface Loose {
   /** Each lock of hair, root to end. */
   hair: V3[][];
@@ -25,8 +25,8 @@ export interface Loose {
 const D = Math.PI / 180;
 /** THE LOCKS: where each begins on her head (degrees round from her face, over her left; height), how long, how broad; `front`: it falls before her shoulder. */
 export const LOCKS: readonly { a: number; u: number; long: number; wide: number; deep: number; front?: boolean }[] = [
-  { a: 86, u: 0, long: 24, wide: 2.2, deep: 1.5, front: true },
-  { a: -86, u: 0, long: 26, wide: 2.2, deep: 1.5, front: true },
+  { a: 84, u: 0, long: 21, wide: 2, deep: 1.4, front: true },
+  { a: -84, u: 0, long: 23, wide: 2, deep: 1.4, front: true },
   { a: 104, u: -0.8, long: 34, wide: 3.6, deep: 2 },
   { a: -104, u: -0.8, long: 34, wide: 3.6, deep: 2 },
   { a: 130, u: -1.4, long: 41, wide: 4.4, deep: 2.3 },
@@ -39,13 +39,13 @@ const LINKS = 8;
 
 /** HER ROBE'S TAILS: four, open before her: [where round her hips, how long]; a tail ends where the next begins. */
 export const TAILS: readonly (readonly (readonly [number, number])[])[] = [
-  [[34, 23], [54, 30], [74, 33], [92, 26]],
-  [[97, 27], [120, 34], [145, 36], [169, 29]],
-  [[191, 28], [215, 37], [240, 33], [263, 26]],
-  [[268, 25], [288, 32], [308, 31], [326, 22]],
+  [[62, 19], [78, 27], [94, 33], [109, 24]],
+  [[114, 23], [134, 29], [154, 35], [174, 24]],
+  [[194, 23], [216, 36], [238, 29], [259, 23]],
+  [[265, 22], [285, 31], [305, 24], [321, 15]],
 ];
 const TAIL_COLS = TAILS.flat(), TAIL_ROWS = 8;
-const TUNIC_N = 14, TUNIC_ROWS = 4, TUNIC_LONG = 12.5;
+const TUNIC_N = 14, TUNIC_ROWS = 4, TUNIC_LONG = 9.5;
 /** HER MANTLE: torn, short, open at her throat. */
 export const MANTLE_COLS: readonly (readonly [number, number])[] = [[32, 9], [54, 14], [76, 11], [98, 16], [120, 12], [142, 18], [163, 13], [184, 19], [206, 13], [228, 17], [250, 12], [272, 15], [294, 11], [316, 13], [332, 8]];
 const MANTLE_ROWS = 4;
@@ -61,7 +61,7 @@ export function hatFrame(s: Skeleton): { c: V3; r: Rot } {
 /** Where the bent part of the hat is when nothing pulls at it. */
 const HAT_REST: readonly V3[] = [[-2.4, -0.6, 19], [-7, -0.6, 23.2], [-13, 0.4, 21]];
 
-interface Dot3 { p: V3; q: V3; pin: ((s: Skeleton) => V3) | null; /** Drawn toward a place on her: where, how strongly. */ to?: (s: Skeleton) => V3; k?: number; air: number; heavy: number; n: number; r: number; on: number }
+interface Dot3 { p: V3; q: V3; pin: ((s: Skeleton) => V3) | null; /** Drawn toward a place on her: where, how strongly. */ to?: (s: Skeleton) => V3; k?: number; air: number; heavy: number; n: number; r: number; on: number; /** It lies close: never further than this off what the hair lies on. */ close?: number }
 interface Rod { a: number; b: number; l: number; stiff: number; /** 1: it pulls only (when longer); -1: it pushes only (when bent short). */ only?: 1 | -1 }
 /** What nothing loose goes into: a round rod of her. */
 interface Cap { a: (s: Skeleton) => V3; b: (s: Skeleton) => V3; r: number; r2: number; on: number }
@@ -158,7 +158,7 @@ class Swing {
         const k = (i - 1) / (MANTLE_ROWS - 2);
         return add(s.neck, along(s.upper, add(ell(5.7 + k, MAGE_BUILD.shoulderHalf + 3 + 0.8 * k), [-0.6, 0, -1.8 - long * k])));
       };
-      return put({ p: at(s0), pin: i === 0 ? at : null, to: i ? at : undefined, k: [0, 700, 70, 0][i] ?? 0, air: 2.2, r: 0.8, on: BODY | ARMS });
+      return put({ p: at(s0), pin: i === 0 ? at : null, to: i ? at : undefined, k: [0, 700, 70, 0][i] ?? 0, air: 1.3, heavy: 1.2, r: 0.8, on: BODY | ARMS, close: [0, 0, 0.1, 0.5][i] });
     }));
     for (let i = 1; i < MANTLE_ROWS; i++) for (let j = 0; j < MANTLE_COLS.length; j++) {
       const M = this.mantle, L = (a: number, b: number): number => len(sub(this.d[a].p, this.d[b].p));
@@ -167,9 +167,9 @@ class Swing {
     }
     // ---- the sleeves' ends
     for (const side of [1, -1] as const) {
-      const at = (s: Skeleton): V3 => { const h = side > 0 ? s.handL : s.handR, e = side > 0 ? s.elbowL : s.elbowR; return lerp3(e, h, 0.74); };
-      const a = put({ p: at(s0), pin: at }), b = put({ p: add(at(s0), [0, 0, -9.5]), air: 3, r: 0.4, on: BODY | LEGS });
-      this.rods.push({ a, b, l: 9.5, stiff: 1 });
+      const at = (s: Skeleton): V3 => { const h = side > 0 ? s.handL : s.handR, e = side > 0 ? s.elbowL : s.elbowR; return lerp3(e, h, 0.64); };
+      const a = put({ p: at(s0), pin: at }), b = put({ p: add(at(s0), [0, 0, -7.5]), air: 3, r: 0.4, on: BODY | LEGS });
+      this.rods.push({ a, b, l: 7.5, stiff: 1 });
       this.sleeves.push(b);
     }
   }
@@ -199,6 +199,11 @@ class Swing {
       }
       if (i % 3 === 2) for (const o of this.d) {
         if (o.pin) continue;
+        if (o.close !== undefined) {
+          let near = 1e9, to: V3 = o.p;
+          for (const c of caps) if (c.on === OVER) { const ab = sub(c.b, c.a), k = Math.max(0, Math.min(1, dot(sub(o.p, c.a), ab) / (dot(ab, ab) || 1))), n = add(c.a, mul(ab, k)), d = sub(o.p, n), l = len(d), R = c.r + (c.r2 - c.r) * k + o.close; if (l - R < near) { near = l - R; to = add(n, mul(d, R / (l || 1e-6))); } }
+          if (near > 0) o.p = lerp3(o.p, to, 0.8);
+        }
         for (const c of caps) {
           if (!(o.on & c.on)) continue;
           const ab = sub(c.b, c.a), k = Math.max(0, Math.min(1, dot(sub(o.p, c.a), ab) / (dot(ab, ab) || 1))), n = add(c.a, mul(ab, k)), d = sub(o.p, n), l = len(d), R = c.r + (c.r2 - c.r) * k + o.r;
@@ -226,7 +231,7 @@ export function filmOf(m: MageMove, fps = 30, before: MageMove = STAND): MageFra
     for (; done < Math.round(f * every); done++) { const t = (done + 1) * dt, [s, more] = skel(m, t); sw.step(s, more, t, dt, m.pace ?? 0, m.loops ? (m.long < 1 ? m.long * 2 : m.long) : 2.4); }
     const [s, more] = skel(m, f / fps);
     was.unshift(staffOf(s, more.slide).crystal);
-    out.push({ t: f / fps, s, more, loose: sw.now(), was: was.slice(0, 8) });
+    out.push({ t: f / fps, s, more, loose: sw.now(), was: was.slice(0, 8), air: [more.windX - (m.pace ?? 0), more.windY, more.windZ] });
   }
   return out;
 }

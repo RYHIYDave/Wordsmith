@@ -64,7 +64,7 @@ export interface MageMove {
   /** How fast she goes over the floor meanwhile, lengths a second (the air she runs into). */
   pace?: number;
 }
-export const MORE0: More = { open: 0, palmAz: 0, palmEl: 0, light: 0, power: 1, eyes: 0, mouth: 0, windX: -40, windY: 10, windZ: 0, rise: 0, slide: 0 };
+export const MORE0: More = { open: 0, palmAz: 20, palmEl: 62, light: 0, power: 1, eyes: 0, mouth: 0, windX: -40, windY: 10, windZ: 0, rise: 0, slide: 0 };
 const NAMES = Object.keys(MORE0) as (keyof More)[];
 
 /** A key's pose may name her weapon and hands as `Bones` does: `lhIn: 3` is her left hand on the staff, `lhx` along it from the right (toward the crystal). */
@@ -100,9 +100,9 @@ export const GUARD: MagePose = {
   ...flat, ...MORE0,
   px: -2.5, py: -1.2, pz: -6.4, yaw: -44, pitch: 5, roll: 5, twist: -14, bend: 5, side: -7, faceTurn: 0, faceUp: 3, faceTilt: -4,
   lfx: 17, lfy: -2, lft: 2, lk: 6, rfx: -14, rfy: -1.5, rft: -62, rk: -44,
-  rhIn: 1, rhx: 1, rhy: -6.5, rhz: -20.5, re: 6, wAz: 2, wEl: -6,
+  rhIn: 1, rhx: 8.5, rhy: -4.5, rhz: -19, re: 10, wAz: 2, wEl: -7,
   lhIn: 1, lhx: 20, lhy: 2.5, lhz: 4.5, le: -24,
-  open: 1, palmAz: 30, palmEl: 35, light: 1, power: 1,
+  open: 1, palmAz: 20, palmEl: 62, light: 1, power: 1,
 };
 
 /** IN TOWN: at ease, her weight on her left leg and that hip out, the staff stood on the floor beside her and her hand high on it, the other hand on her hip. */
@@ -110,7 +110,7 @@ export const TOWN: MagePose = {
   ...flat, ...MORE0,
   px: 0, py: 1.6, pz: -0.7, yaw: -12, roll: -5, twist: 4, side: 7, bend: -3, faceTurn: 4, faceUp: 4, faceTilt: 3,
   lfx: -1.5, lfy: -1.4, lft: 10, lk: 6, rfx: 5, rfy: -2, rft: -26, rk: -18,
-  rhIn: 2, rhx: 6, rhy: -17, rhz: STAFF.foot + 0.4, wAz: 180, wEl: 90, re: 14,
+  rhIn: 2, rhx: 3, rhy: -20.5, rhz: STAFF.foot + 0.4, wAz: 180, wEl: 90, re: 14,
   lhIn: 0, lhx: 1.6, lhy: 2.2, lhz: -16.4, le: -34,
   open: 0.15, power: 0.6, light: 0, windX: -30,
 };
