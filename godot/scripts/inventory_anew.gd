@@ -688,7 +688,7 @@ func stats() -> void:
 		wl = floorf((w - 18.0) / 2.0)
 	var wr := w if under else w - 18.0 - wl
 	var lines: int = left.size() + right.size() + 2 if under else maxi(left.size(), right.size())
-	var pitch := clampf(floorf(free / lines), 7.0 * vn + 3.0, S.STEP + 14.0)
+	var pitch := clampf(floorf(free / lines), 7.0 * vn + 3.0, S.STEP + 18.0)
 	for b in [[x0, "DEFENCE", left, y, w if under else wl], [x0 if under else x0 + wl + 18.0, "ATTACK", right, y + (left.size() + 1) * pitch + 14.0 if under else y, wr]]:
 		S.text(I, Vector2(b[0], b[3]), b[1], S.CYAN)
 		I.draw_rect(Rect2(b[0], b[3] + S.STEP, b[4], 2), S.EDGE)
@@ -699,6 +699,8 @@ func stats() -> void:
 			S.text(I, Vector2(b[0] + b[4], yy), q[1], Color.WHITE, vn, "r")
 			S.text(I, Vector2(b[0], yy + (7.0 * (vn - ln)) / 2.0), q[0], S.DIM, ln)
 			yy += pitch
+	# (under the lists, with air, not at the page's foot by themselves)
+	ry = minf(ry, y + under_head + lines * pitch + 24.0)
 	var rn := S.LINE
 	for k in 4:
 		var x := x0 + cw * k

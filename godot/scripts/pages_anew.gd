@@ -45,7 +45,7 @@ static func dialog(ci: CanvasItem, size: Vector2, d: Dictionary, ptr := Vector2(
 	S.fit_to(size.y)
 	ci.draw_set_transform(Vector2.ZERO)
 	ci.draw_rect(Rect2(-ci.position if ci is Control else Vector2.ZERO, size + Vector2(400, 200)), Color(S.HOLE, float(d.get("veil", 0.7))))
-	var w := minf(size.x - 60.0, S.u(float(d.get("wide", 760.0))))
+	var w := minf(size.x - 60.0, float(d.get("wide", 760.0)) * (0.7 if S.LINE == 2 else 1.0))
 	var side := S.u(34.0)
 	var inner := w - 2.0 * side
 	var th := S.TALL
@@ -349,9 +349,15 @@ static func title_rects(t, items: Array, menu: bool) -> Array:
 			rows = [names] if menu else rows
 	var y0: float = e[2] - 4.0 - rows.size() * S.TALL - (rows.size() - 1) * gap
 	var out: Array = []
+	# (options: its rows' buttons under one another, a column as wide as its longest name, where there is room for that)
+	var cols: Array = []
+	if not menu and rows.size() > 1 and rows.all(func(row): return row.size() <= rows[0].size()):
+		cols = range(rows[0].size()).map(func(k): return rows.reduce(func(m, row): return maxf(m, S.width(row[k], title_n) + 28.0 if k < row.size() else 0.0), 0.0))
+		if cols.reduce(func(a, w): return a + w, 0.0) + gap * (cols.size() - 1) > room:
+			cols = []
 	for i in rows.size():
-		var ws: Array = S.shares(rows[i], room, title_n, gap, S.u(230.0) if menu else S.u(260.0), 24.0)
-		var x: float = (e[0] + e[1]) / 2.0 - (ws.reduce(func(a, w): return a + w, 0.0) + gap * (ws.size() - 1)) / 2.0
+		var ws: Array = cols.slice(0, rows[i].size()) if not cols.is_empty() else S.shares(rows[i], room, title_n, gap, S.u(230.0) if menu else S.u(260.0), 24.0)
+		var x: float = (e[0] + e[1]) / 2.0 - ((cols if not cols.is_empty() else ws).reduce(func(a, w): return a + w, 0.0) + gap * ((cols if not cols.is_empty() else ws).size() - 1)) / 2.0
 		for w in ws:
 			out.append(gp(Rect2(roundf(x), y0 + i * (S.TALL + gap), w, S.TALL)))
 			x += w + gap

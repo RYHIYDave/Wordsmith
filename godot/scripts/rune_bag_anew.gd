@@ -183,7 +183,7 @@ func _tile(w: String, r: Rect2, partner) -> void:
 	if S.width(ls[0], S.LOW) > r.size.x - 8.0:
 		ls = B.tile_name(nm)
 	for i in ls.size():
-		S.text(ci, Vector2(r.get_center().x, r.position.y + big + (13.0 if ls.size() == 1 else 6.0) + (6.0 if big > 36.0 else 0.0) + i * 15.0 + d), ls[i], S.CYAN if sel else (S.FAINT if none else c), S.LOW, "c")
+		S.snug(ci, Vector2(r.get_center().x, r.position.y + big + (13.0 if ls.size() == 1 else 6.0) + (6.0 if big > 36.0 else 0.0) + i * 15.0 + d), ls[i], S.CYAN if sel else (S.FAINT if none else c), S.LOW, r.size.x - 10.0)
 	if B.fresh.has(w):
 		S.runes(ci, r.position + Vector2(14, 16), ["..X..", "..X..", "XXoXX", "..X..", "..X.."], S.CYAN, Color.WHITE, 2.0 + roundf(0.5 + 0.5 * sin(B._now * 5.0)))
 	if not B.ptr.is_empty() and B.ptr["mode"] == "pending" and B.ptr["kind"] == "tile" and B.ptr["arg"] == w:

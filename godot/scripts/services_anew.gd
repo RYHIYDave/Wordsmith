@@ -320,10 +320,10 @@ func meld_words(m, hits: Array, mid: float, foot_y: float, t: float) -> void:
 	measure()
 	I.draw_set_transform(I._xf)
 	var loot = I.loot
-	S.text(I, Vector2(x0, 14.0), "MELDING", S.CYAN, S.LINE, "l", true)
-	S.text(I, Vector2(x0, 14.0 + S.STEP), "%d RUNEDUST" % loot.dust(), Color(str(Words.data()["melds"]["dust"])), S.LINE, "l", true)
+	S.text(I, Vector2(x0, 8.0), "MELDING", S.CYAN, S.LINE, "l", true)
+	S.text(I, Vector2(x0, 7.0 + S.STEP), "%d RUNEDUST" % loot.dust(), Color(str(Words.data()["melds"]["dust"])), S.LINE, "l", true)
 	if loot.GoldSinks.meld_gold_on():
-		S.text(I, Vector2(x0, 14.0 + 2.0 * S.STEP), "%d GOLD" % loot.gold, S.GOLD, S.LINE, "l", true)
+		S.text(I, Vector2(x0, 6.0 + 2.0 * S.STEP), "%d GOLD" % loot.gold, S.GOLD, S.LINE, "l", true)
 	var tw := S.width("TRADE") + 30.0
 	var tr := Rect2(x1 - tw, 10.0, tw, S.TALL)
 	S.button(I, tr, "TRADE", false, "slate", tr.has_point(I._mouse))

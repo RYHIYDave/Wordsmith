@@ -405,14 +405,16 @@ static func _aside(q: Array, side: int) -> float:
 func _lay_row(it: Array, x0: float, x1: float) -> Dictionary:
 	# (how it is made stays beside its slab; small, or at last over the names, where the slabs or the small names themselves leave no room for it)
 	var ways: Array = []
-	for side in [S.LINE, S.LOW, 0]:
+	# (where the letters have but one size, it stays beside its slab too while the names go on more lines)
+	var one: bool = S.LINE == S.LOW
+	for side in ([S.LOW, 0] if one else [S.LINE, S.LOW, 0]):
 		var need := SLABS_APART * (it.size() - 1)
 		for q in it:
 			need += q[1] + _aside(q, side)
 		if need <= x1 - x0 or side == 0:
 			ways += [[S.LINE, 0, side], [S.LINE, 1, side]] if ways.is_empty() else []
 			ways += [[S.LOW, 0, side], [S.LOW, 1, side], [S.LOW, 2, side]]
-			if side != S.LINE:
+			if one or side != S.LINE:
 				ways.append([S.LOW, 3, side])
 	ways.append([S.LOW, 4, 0])
 	for k in ways:

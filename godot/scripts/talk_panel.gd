@@ -182,9 +182,10 @@ func _draw() -> void:
 	S.button(self, _skip, "SKIP")
 	S.text(self, Vector2(x, r.position.y + 17.0), who.to_upper(), S.CYAN, S.LINE)
 	var room := _on.position.x - x - 24.0
+	# (every line of one talk in one size: the larger where each of them goes in so)
 	var n := S.HEAD
 	var L: Array = S.lines_of(str(lines[at]), room, n)
-	if L.size() * (7.0 * n + 9.0) - 9.0 > HIGH - 50.0 - S.STEP:
+	if lines.any(func(q): return S.lines_of(str(q), room, S.HEAD).size() * (7.0 * S.HEAD + 9.0) - 9.0 > HIGH - 50.0 - S.STEP):
 		n = S.LINE
 		L = S.lines_of(str(lines[at]), room, n)
 	var y := r.position.y + 26.0 + S.STEP

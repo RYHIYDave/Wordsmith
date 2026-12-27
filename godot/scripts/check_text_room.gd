@@ -254,6 +254,7 @@ func _go(main, hero, d: String, p: String) -> void:
 		"heroes": await _heroes()
 		"more": await _more()
 		"three": await _three()
+		"rim": await _rim()
 	if inv.visible:
 		inv.toggle()
 	M.get_tree().paused = false
@@ -338,3 +339,88 @@ func _touch_open() -> void:
 	inv.toggle()
 	inv._page = "gear"
 	await _wait(0.4)
+
+
+## WHAT HEARS THE FINGER IS LARGER THAN WHAT IS DRAWN (slate.gd spot, apart, near): the edge of every such place touched, above, under, left and right of what is drawn, in play, on the
+## gear screen's pages, in the pause panel. A line each: "RIM OK" or "RIM WRONG".
+func _edge(r: Rect2) -> Array:
+	var c := r.get_center()
+	return [Vector2(c.x, r.position.y + 2.0), Vector2(c.x, r.end.y - 3.0), Vector2(r.position.x + 2.0, c.y), Vector2(r.end.x - 3.0, c.y)]
+
+
+func _rims(what: String, place: Rect2, drawn: Rect2, to_view: Callable, before: Callable, done: Callable) -> void:
+	var missed: Array = []
+	for i in 4:
+		await before.call()
+		await tap(to_view.call(_edge(place)[i]))
+		if not done.call():
+			missed.append(["over", "under", "left", "right"][i])
+	print("RIM %s: %s, drawn %d x %d, heard on %d x %d dots%s" % ["OK" if missed.is_empty() else "WRONG", what, drawn.size.x, drawn.size.y, place.size.x, place.size.y, "" if missed.is_empty() else ": not heard at its rim " + str(missed)])
+
+
+func _rim() -> void:
+	L.points = 0
+	h.unhurt = true
+	await M.go_to("town", "gate")
+	await _wait(0.6)
+	var hv := func(p: Vector2) -> Vector2: return p + M._hud.position
+	var two := func(r: Rect2) -> Rect2: return Rect2(r.position * 2.0, r.size * 2.0)
+	var shut := func() -> void:
+		if inv.visible:
+			inv.toggle()
+		M._mini.show_panel("")
+		await _wait(0.2)
+	var u := func(r: Rect2, w: float, high: float) -> Rect2: return Rect2(r.get_center() - Vector2(w, high) / 2.0, Vector2(w, high))
+	await shut.call()
+	await _rims("the pack", two.call(M._hud._inv_button), u.call(two.call(M._hud._inv_button), 54.0, 54.0), hv, shut, func() -> bool: return inv.visible)
+	await _rims("the pause button", two.call(M._mini._pause_spot(floorf(M._mini.size.x / 2.0))), two.call(M._mini._pause_r(floorf(M._mini.size.x / 2.0))), func(p: Vector2) -> Vector2: return p + M._mini.position, shut,
+		func() -> bool: return M._mini.open == "pause")
+	for i in 2:
+		await _rims("the slab of attack %d" % (i + 1), two.call(M._hud._plates[i]), u.call(two.call(M._hud._plates[i]), M._hud._plates[i].size.x * 2.0, 36.0), hv, shut, func() -> bool: return inv.visible and inv._page == "attacks" and inv._focus == i)
+	# the gear screen
+	var gv := func(p: Vector2) -> Vector2: return inv._to_screen(p) + inv.position
+	var open := func(pg: String) -> void:
+		if not inv.visible:
+			inv.toggle()
+		inv._page = pg
+		inv._word = ""
+		inv._rb_on = ""
+		inv._lex = false
+		await _wait(0.2)
+	await open.call("gear")
+	var tabs: Array = inv._tabs.map(func(q): return q["r"]) + [inv._done]
+	var heard: Array = Slate.apart(tabs)
+	for i in 4:
+		var pg: String = inv._tabs[i]["page"]
+		await _rims("the tab %s" % pg.to_upper(), heard[i], tabs[i], gv, open.bind("stats" if pg != "stats" else "gear"), func() -> bool: return inv._page == pg)
+	# (on GEAR a slot of his gear stands under it: there they meet in the middle)
+	await _rims("DONE", heard[4], tabs[4], gv, open.bind("stats"), func() -> bool: return not inv.visible)
+	await open.call("gear")
+	var line: Array = inv._pouch.slice(0, 6).map(func(c): return c["r"]) + [inv._lex_r]
+	# (over the line of words the bag's own things and his gear stand near: what lies on them is theirs)
+	var all: Array = line + inv._cells.map(func(c): return c["r"])
+	var words: Array = Slate.apart(all)
+	for i in [0, 3]:
+		await _rims("the word %d of his line" % (i + 1), words[i], line[i], gv, open.bind("gear"), func() -> bool: return inv._word == inv._pouch[i]["w"])
+	await _rims("RUNES", words[6], line[6], gv, open.bind("gear"), func() -> bool: return inv._lex or inv._rb_on != "")
+	await open.call("attacks")
+	var plates: Array = inv._plates.filter(func(q): return q != null)
+	var socks: Array = inv._slots.map(func(c): return c["r"])
+	var places: Array = Slate.apart(plates + socks)
+	for i in plates.size():
+		await _rims("the slab of attack %d on ATTACKS" % (i + 1), places[i], plates[i], gv, func() -> void:
+			await open.call("attacks")
+			inv._focus = (i + 1) % 3, func() -> bool: return inv._focus == i)
+	await shut.call()
+	# the pause panel
+	M._mini.show_panel("pause")
+	await _wait(0.3)
+	var again := func() -> void:
+		M._mini.audio = false
+		M._mini.show_panel("pause")
+		await _wait(0.2)
+	for q in M._mini._hits.duplicate():
+		if q[1] in ["resume", "sound"]:
+			await _rims("PAUSED, %s" % str(q[1]).to_upper(), two.call(q[0]), u.call(two.call(q[0]), q[0].size.x * 2.0, Slate.TALL), func(p: Vector2) -> Vector2: return p + M._mini.position, again,
+				func() -> bool: return M._mini.open == "" if q[1] == "resume" else M._mini.audio)
+	await shut.call()

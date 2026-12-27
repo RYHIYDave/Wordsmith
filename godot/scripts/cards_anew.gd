@@ -95,14 +95,17 @@ func lay() -> Dictionary:
 	var out := {"cards": cards, "cw": cards[0].size.x, "ch": cards[0].size.y, "rows": rows, "gap": gap / 2.0, "y0": y0 / 2.0, "end": (foot - 10.0) / 2.0,
 		"back": _gp(back), "confirm": _gp(confirm), "mode": Rect2(-1000, -1000, 1, 1), "right": right}
 	if not C.saves.is_empty():
-		at -= 14.0 + S.u(200.0)
-		out["over"] = _gp(Rect2(at, foot, S.u(200.0), th))
+		var ow := maxf(S.u(200.0), S.width("START OVER") + 24.0)
+		at -= 14.0 + ow
+		out["over"] = _gp(Rect2(at, foot, ow, th))
 	if C._restorable():
-		at -= 14.0 + S.u(160.0)
-		out["restore"] = _gp(Rect2(at, foot, S.u(160.0), th))
+		var rw := maxf(S.u(160.0), S.width("RESTORE") + 24.0)
+		at -= 14.0 + rw
+		out["restore"] = _gp(Rect2(at, foot, rw, th))
 	if not C.no_mode:
-		at -= 14.0 + S.u(258.0)
-		out["mode"] = _gp(Rect2(at, foot, S.u(258.0), th))
+		var mw := maxf(S.u(258.0), S.width("MODE: HARDCORE") + 24.0)
+		at -= 14.0 + mw
+		out["mode"] = _gp(Rect2(at, foot, mw, th))
 	out["say"] = Rect2(back.end.x + 18.0, foot, at - back.end.x - 34.0, th)
 	return out
 
