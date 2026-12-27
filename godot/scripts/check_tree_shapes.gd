@@ -457,7 +457,7 @@ func _finger_run(c: String) -> void:
 	M.set_class(c, true)
 	M._kit_look()
 	await _wait(0.4)
-	M.loot.level = 7
+	M.loot.level = 12
 	M.loot.points = 0
 	M.loot.derive()
 	h.life = h.max_life
@@ -481,7 +481,7 @@ func _finger_run(c: String) -> void:
 			await _touch(inv.get_global_transform_with_canvas() * inv._to_screen(tb["r"].get_center()))
 	_line(inv._page == "talents", "its name among the pages touched: TALENTS is open")
 	await _wait(0.3)
-	var spare: int = T.points(7) - T.spent(c, h.talents)
+	var spare: int = T.points(12) - T.spent(c, h.talents)
 	for turn in spare:
 		# (the talent an arrow points to: where its head ends, a finger's breadth on)
 		var D := _drawn(c, h.talents)
