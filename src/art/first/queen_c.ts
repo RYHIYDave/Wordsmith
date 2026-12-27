@@ -370,9 +370,73 @@ const FACES: Record<string, { x: number; y: number; rows: readonly string[] }> =
     '....wlmdkkk',
     '.....kkkkkd'] },
 };
+/** HER HANDS, laid by hand where they grip or command: four fingers side by side over the spine, the back of the hand, the wrist. `at`: the place they are told from. */
+const HAND_INK = { w: '#f9f5f5', l: '#e0d8e2', m: '#b8adc6', d: '#857aa2', k: '#51456f', x: '#120f2c' } as const;
+const HANDS: Record<string, readonly { at: 'near' | 'far' | 'wrist'; x: number; y: number; rows: readonly string[] }[]> = {
+  front: [
+    { at: 'near', x: 6, y: 6, rows: [
+      '........xwwl',
+      '......xwwwlm',
+      '...xxxwwwwlm',
+      '..xwwwwwwwlm',
+      '.xwwlwlwlwmk',
+      '.xwdwdwdwdkx',
+      '.xwdwdwdldkx',
+      '.xldldldmkkx',
+      '..xkxkxkxkx.'] },
+    { at: 'wrist', x: 14, y: 2, rows: [
+      '..............w.',
+      '...........wwwwl',
+      '.........wwwwwlm',
+      '.......wwwwwwwlm',
+      '......wwwwwwwwl.',
+      '....wwwlwwlwwlm.',
+      '...wwlxwwlxwlxm.',
+      '..wwl.-wl-xwl-m.',
+      '.wwl.-wwx.wlx-l.',
+      '.wl..-wl-.wl----',
+      '.l...wl-.-w-....',
+      '.....w....l.....',
+      '.....l..........'] },
+  ],
+  side: [{ at: 'near', x: 5, y: 6, rows: [
+    '.........xwwwwl',
+    '......xxwwwwwlm',
+    '...xxwwwwwwwwlm',
+    '..xwwwwwwwwllmx',
+    '.xwwlwlwlwmmxx.',
+    '.xwdwdwdwdkx...',
+    '.xwdwdwdwdkx...',
+    '.xldldldmdkx...',
+    '..xkxkxkxkx....'] }],
+  swing: [
+    { at: 'near', x: 5, y: 5, rows: [
+      '..........xwwww',
+      '.......xxwwwwww',
+      '...xxwwwwwwwwll',
+      '..xwwwwwwwwwlmx',
+      '.xwlwlwlwlmmxx.',
+      '.xwdwdwdwdkx...',
+      '.xwdwdwdldkx...',
+      '.xldldldmdkx...',
+      '..xkxkxkxkx....'] },
+    { at: 'far', x: 5, y: 7, rows: [
+      '........xwwwwx',
+      '.......xwwwwlx',
+      '.....xwwwwwlx.',
+      '...xwwwwwwlmx.',
+      '..xwwwwwwlmx..',
+      '.xwlwlwlwmkx..',
+      '.xwdwdwdwdkx..',
+      '.xwdwdwdldkx..',
+      '.xldldldmkx...',
+      '..xkxkxkxx....'] },
+  ],
+};
 /** What tools/first/queen_look.ts asks for: her, for a side. */
 export function build(view: string): { clay: Clay; stamps: Stamp[]; light: Light } {
-  const pose = view === 'swing' ? SWING : STAND, q = queenC(pose), f = FACES[view === 'swing' ? 'front' : view];
+  const pose = view === 'swing' ? SWING : STAND, q = queenC(pose), f = FACES[view === 'swing' ? 'front' : view], S = even(pose.spine, 40);
   if (f) q.stamps.push({ on: pose.head, x: f.x, y: f.y, rows: f.rows, ink: FACE_INK, near: 9 });
+  for (const h of HANDS[view] ?? []) q.stamps.push({ on: h.at === 'near' ? S[Math.round(pose.hold * 40)] : h.at === 'far' ? S[Math.round((pose.gripR ?? 0) * 40)] : pose.handR, x: h.x, y: h.y, rows: h.rows, ink: HAND_INK, near: 9 });
   return q;
 }

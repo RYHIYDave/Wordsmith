@@ -1,6 +1,7 @@
 // D, THE BURIED QUEEN: they laid her in the frozen ground in her black harness and her gold mantle, and the ground gave her back. Her legs are seen, the toes pointed, just off
-// the floor; the mantle is thrown out behind her in one great wave, old gold, lined with night. For a crown she wears ONE mammoth's tusk that winds once round her brow and rises
-// over her in a single curve, its point ahead. Her scythe lies as a real one lies: the haft against her near shoulder, the blade flat and low round her feet.
+// the floor; the mantle is thrown out behind her in one great wave, old gold with a border of night. Over a close black helm she wears a coronet of gold with a beast's teeth in it, and from
+// behind her left temple ONE mammoth's tusk stands out of it in a socket of gold and curves up and over her, its point ahead. One cold light stands over her open hand. Her scythe lies as a
+// real one lies: the haft against her near shoulder, the blade flat and low round her feet.
 // Lengths as art/first/queen_solid.ts: x the way she faces, y to her left, z up; her body is 80 from sole to crown, borne 6 over the floor.
 import { Clay, D, add, at3, behind, bent, block, both, clamp, cross, curve, cutOut, egg, even, fatter, grow, lay, lerp3, limb, mixn, mul, norm, ramp, reach, read, readP, sm, sub, turn, ways } from './queen_solid';
 import type { Form, Light, Rot, Stamp, V3 } from './queen_solid';
@@ -290,9 +291,56 @@ const FACES: Record<string, { x: number; y: number; rows: readonly string[] }> =
     '....wlmkb...',
     '.....kkb....'] },
 };
+/** HER GAUNTLETS, laid by hand where they grip: four plated fingers side by side over the haft, a stud of gold on each knuckle. `at`: which hand's place they are told from. */
+const HAND_INK = { b: '#0f1020', B: '#1b1d35', h: '#2e3254', m: '#4d547c', s: '#8791b4', S: '#d3dcee', g: '#f1d079', x: '#120f2c' } as const;
+const HANDS: Record<string, readonly { at: 'near' | 'far'; x: number; y: number; rows: readonly string[] }[]> = {
+  front: [{ at: 'near', x: 7, y: 5, rows: [
+    '..xhhhx.....',
+    '..hmssmx....',
+    '.xhmsSsmx...',
+    '..xBhhhhBx..',
+    '..xgmssmhBx.',
+    '...xBhhhhBx.',
+    '...xgmssmhBx',
+    '....xBhhhBBx',
+    '....xgmsmhBx',
+    '.....xxxxxx.'] }],
+  side: [{ at: 'near', x: 6, y: 5, rows: [
+    '..xhmmx.....',
+    '.xhmssmhx...',
+    '.xhmsSssmx..',
+    '..xhmhhhBx..',
+    '..xgsssmhBx.',
+    '..xhmhhhhBx.',
+    '..xgsssmhBx.',
+    '..xBhhhhBBx.',
+    '...xgmsmhBx.',
+    '...xxxxxxx..'] }],
+  swing: [
+    { at: 'near', x: 5, y: 5, rows: [
+      '....xhhmmx.',
+      '..xhmssSsmx',
+      '.xhgmgmgmgx',
+      '.xshshshmhx',
+      '.xshshshmBx',
+      '.xmhmhmhhBx',
+      '.xhBhBhBBBx',
+      '..xxxxxxxx.'] },
+    { at: 'far', x: 6, y: 5, rows: [
+      '.....xhmsmx.',
+      '...xhmssSsmx',
+      '..xhgmgmgmgx',
+      '.xshshshmhx.',
+      '.xshshshmBx.',
+      '.xmhmhmhhBx.',
+      '.xhBhBhBBBx.',
+      '..xxxxxxxx..'] },
+  ],
+};
 /** What tools/first/queen_look.ts asks for: her, for a side. */
 export function build(view: string): { clay: Clay; stamps: Stamp[]; light: Light } {
-  const pose = view === 'swing' ? SWING : STAND, q = queenD(pose), f = FACES[view === 'swing' ? 'front' : view];
+  const pose = view === 'swing' ? SWING : STAND, q = queenD(pose), f = FACES[view === 'swing' ? 'front' : view], h0 = even(pose.haft, 60);
   if (f) q.stamps.push({ on: pose.head, x: f.x, y: f.y, rows: f.rows, ink: FACE_INK, near: 9 });
+  for (const h of HANDS[view] ?? []) q.stamps.push({ on: h0[Math.round((h.at === 'near' ? pose.hold : pose.gripR ?? 0) * 60)], x: h.x, y: h.y, rows: h.rows, ink: HAND_INK, near: 9 });
   return q;
 }
