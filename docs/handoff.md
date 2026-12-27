@@ -19,7 +19,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 - **EVERYTHING NEW IS ON FOR EVERYBODY since the second update of 26 December** (his words that morning: “No put it all in i want it today”, and “And don't bloat it with the old stuff from before”): the portal and the random
   levels, one life, crowds, the new fights, twelve heroes, the free roll with swipe and hold, the new paint, floors, town, items, menus, title, talent trees. THE HIDDEN SWITCH IS GONE. The old pictures are out of the packs; they
   still lie in the repository.
-- `main` = f58444cd1beabbf14838fa066f0c38bd4ebca7a2 (26 December, 16:37 Eastern, the fourth update of the day: three fixes off his list), on top of `d0597c0a3` (the third, by another chat: his own list of the afternoon) and `9066c21db` (the second, everything new: iPhone 1.0 (87), Android 1.0.30, Windows 1.0.121). Read out of the build logs: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123. The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
+- `main` = 9f51fe8c56096ba0f98e361ef02693893c93e8e1 (26 December, 18:00 Eastern, the fifth update of the day: the plain map that shows only what has been discovered, every rune painted anew, no shadow from a swipe). Read out of the build logs: iPhone 1.0 (90), Android 1.0.32, Windows 1.0.124. Under it `f58444cd1` (16:37, the fourth, three fixes off his list: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123), `d0597c0a3` (the third, by another chat) and `9066c21db` (the second, everything new: iPhone 1.0 (87), Android 1.0.30, Windows 1.0.121). The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
   is uploaded to Google by hand.
 - Behind five taps on the word Paused (PAUSE first) stands a page with FIGHT A BOSS, frames a second and memory. Every new row can still be turned off by `--name=0` on a machine, to find a fault by halves.
 - ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
@@ -29,7 +29,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 - One update a day, in the evening, after his yes, or when he says so.
 
 ### How a release is made
-1. The joining branch (`feat/join-26-dec`) brings the finished branches together and reports THE TREE TO RELEASE.
+1. The joining branch (now `feat/join-26-dec-evening`) brings the finished branches together and reports THE TREE TO RELEASE.
 2. One commit on top of `main` with that tree, WITHOUT docs (but this page, the rulebooks and CLAUDE.md when they changed) and films, with main's `.github/ios_build.txt` one higher (`git commit-tree`).
 3. After his yes: fast-forward `main`, then `ios.yml` with `upload=true` and `android.yml` by dispatch; Windows builds itself on the push.
 4. Read the versions out of the job logs before telling him. A cancelled iPhone run (no Mac free) is run again.
@@ -70,13 +70,13 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 | 10 | DROWNED EYE, big | his yes, eleven sequences | 09a1cd99d |
 | 11 | Crier | his yes | b8a2bdcca |
 | 12 | Rat King | his yes | 809d3c7d5 |
-| 13 | LOBSTER AND CRANE | the older fight is live; a new one from nothing is being finished (he said yes to its text and has not seen it) | art/pair-simple, WHERE_I_STAND.md |
+| 13 | LOBSTER AND CRANE | his yes to both films, 26 December; goes into the next update or the one after it (the older fight is live until then) | art/pair-simple 90ebe0b29 |
 | 14 | Physician | his yes | cd35f094d |
-| 15 | CENSOR, big | the older fight is live; his four changes are being finished, with colossal heads that roll | art/censor-busts, WHERE_I_STAND.md |
+| 15 | CENSOR, big | his yes with two wishes (light and dark more often, the busts on ink bodies more often); “Put the Censor out when he's done”; the older fight is live until then | art/censor-busts |
 | 16 | Princess | his yes | 75f00a0c6 |
 | 17 | Prince | his yes | 9cf0a15ae |
 | 18 | Queen of glass | his yes; she says nothing as she comes | 8e0976ebf |
-| 19 | King | his yes | 984110bda |
+| 19 | King | his yes; his new throne hall too (“The fight room looks good tho”), not live yet | 984110bda, hall art/kings-hall 1deb92017 |
 | 20 | MOTH, big | his yes | e8b9d7705 |
 | 25 | WARPED WORDSMITH | his yes | 2b9fa7840 (forge 3199d3db4) |
 | card 21 | Troll Chieftain, own jungle | his yes, the level with its three changes too | 80635a194, feat/jungle-three 7cc346b7f |
@@ -98,12 +98,22 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 
 - What he finds as he plays: that comes before everything else.
 - A scene never counts on where the hero stands (“A hero has a 99% to not be standing where you think they're going to be standing.”).
-- HIS LIST OF 26 DECEMBER, sent through the queue page while he played. LIVE since the fourth update: the Cleric's walk (art/cleric-run 88d11ccdc), the Guardian's swing no larger than his club (fix/guardian-swing 8fd90cb28), the moonlight
-  of level 1 that comes only through openings one can see (art/warden-moonlight 00ef93387, src/art/king_vault.ts). BEING BUILT, each with his word: THE MAP, plain and useful, and on it only what has been discovered
-  (“Less than all of that.  Much more streamlined and functional”, “no boss until you’ve gotten close”; art/map-anew 7c473d5f3 and later, his yes to it in motion); THE RUNES, one shape, painted as well as the items, while the items stay as they are
-  (“Keep the items, keep the consistent rune shape, just need the quality of the runes increased”; the page 7e869aa77 has his yes, all 429 are being painted; art/items-runes).
-- HIS GO, 26 December: “Put the map and runes out when they're done”. With them goes the shadow of painted swipes (fix/guardian-swing 840c32ef0: body_twins).
-- Being finished: the pair's new fight, the Censor's new fight (each branch with a page WHERE_I_STAND.md).
+- HIS LIST OF 26 DECEMBER. LIVE since the fourth and fifth update: the Cleric's walk, the Guardian's swing no larger than his club, the moonlight of level 1 that comes only through openings one can see, the plain map
+  with only what has been discovered, the runes painted anew (“Keep the items, keep the consistent rune shape, just need the quality of the runes increased”), no shadow from painted swipes (body_twins).
+- THE EVENING'S LIST, each on a branch of its own, the orders in `docs/audit/2026-12-26/queue/` on `claude/happy-shannon-jfjx0w`; they come together on `feat/join-26-dec-evening`:
+  - EVERYTHING HITS HARDER (feat/hits-harder): “The bosses, and probably everything should do significantly more damage.  I should not be able to do this”: his Cleric stood before the boss of level 3 for a minute behind her
+    ward and lost no life. The measure is a hero as a real player has him at that door, and a hand that stands still must fall.
+  - THE TOWN (feat/join-26-dec-evening f25431ca7): no closed ground without something one sees on it. The stone of the day is called TRIAL STONE. Its place, his pick of two pictures: “B, but really get it in the alcove and adjust the
+    lighting”: deep in the alcove where the wagon stood, lit by its own light; nothing beside the portal, nothing in the middle of the floor.
+  - THE ATTACKS SPREAD OUT, his yes (art/items-runes 856b406c3): one letter size, nothing beside the inventory button. Then every menu: “Disagree if you want, but I feel the font and the buttons could be at least 30% smaller”:
+    letters and buttons about a third smaller, the finger's place as large as it was; he sees a picture first (smaller_menus.md).
+  - THE TALENTS SPREAD OUT: “Spread out the talent points enough so I can see all the arrows showing the possible branch connections to the next available nodes” (feat/talents-spread, talents_spread.md).
+  - THE SCORPION'S POOL that never lies on a wall, and THE CULTISTS' CIRCLE THAT EXPLODES, drawn from nothing: his yes to both (art/poison-and-cult-fire 1af499213). THE STRONGHOLD'S DOOR that swings open with a pink light, the label, a
+    tool tip the first time: his yes (feat/stronghold-door e4d24d76c). THE KING'S KNIGHTS: the low sweep, his pick (art/knights-sweep), being made.
+  - THE KING'S LEVEL: “The king's hall doesn't have any character and needs work.  The fight room looks good tho”: the new fight room has his yes, the other rooms become a castle by the sea, each with a character and a light of its own
+    (art/kings-hall).
+  - THE LIGHT IN EVERY LEVEL: a beam or a patch of light comes from something one can see, and EVERY LEVEL HAS A LIGHT OF ITS OWN (“Yes they look good, but I don’t want every level to look the same with the same light coming through all the
+    windows.  We want variety in these levels”): the list is `light_variety.md` (art/light-palace-city, art/light-deep-open).
 - To be asked: a new place for three things of the third town (the door that burns words into a level past 20, the wall of the big bosses, the stone of records); a fair on the ice as the wolf's level.
 - Small things known: levels 16 to 20 have no music of their own; the Hollow Wood's small wolves read as sheep in a crowd; floor 14's gas trap and light bulb; floor 5's cult banners; monsters' own words and melds in old paint.
 
