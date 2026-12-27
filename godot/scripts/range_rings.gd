@@ -4,7 +4,7 @@
 ##   A TURRET'S RING is thin and quiet, at the distance up to which that turret shoots; where two meet there is one outline round both, no line across the other.
 ## Dots of the floor's own, two of the screen's each, laid once and drawn by the graphics card till something about them is another: a frame costs next to nothing. Never on a wall, a rim, water
 ## or a drop, nor where the barrel or the turret cannot see to. Laid by the hero's look (cannoneer_look.gd, tinkerer_look.gd) under the enemies'
-## warnings: over the floor, under everybody.
+## warnings: over the floor, under everybody; of a barrel's, what is lit and the spark once more over everybody, for a crowd (THROUGH).
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
