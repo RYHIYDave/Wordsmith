@@ -100,9 +100,6 @@ func struck(h, way: Vector2) -> void:
 		return
 	_struck = LURCH if way != Vector2.ZERO and way.dot(h.face) > 0.0 else REEL
 	_struck_t = 0.0
-	# (THE HEROES DRAWN LARGE: what is not drawn large yet is left out, where nothing hangs on it: heroes_first.gd)
-	if not h.art.large(_struck):
-		_struck = -1
 
 
 ## [list, frame] while he stands and does nothing: struck, a habit, or [] for his stance.
@@ -114,7 +111,7 @@ func standing(h, dt: float) -> Array:
 		if int(_struck_t * FPS) < h.art.count(h._side, _struck):
 			return [_struck, int(_struck_t * FPS)]
 		_struck = -1
-	if h.in_town or not h.art.large(RESTS[0]):
+	if h.in_town:
 		return []
 	_still += dt
 	if _rest >= 0:

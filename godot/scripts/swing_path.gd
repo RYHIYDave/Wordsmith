@@ -44,7 +44,6 @@ class Clip:
 
 
 static var _groups := {}
-const FIRST := {"warrior-first-moves": "warrior-moves"}
 
 
 ## The clips of a group, by the bake's list, each an array: its paths, side by side; {} where it has none.
@@ -61,12 +60,6 @@ static func of(group: String) -> Dictionary:
 			out[int(key)] = []
 			for c: Dictionary in (d["clips"][key] if d["clips"][key] is Array else [d["clips"][key]]):
 				out[int(key)].append(_clip(c, d, cam))
-	# (THE HEROES DRAWN LARGE, heroes_first.gd: a move not drawn yet is shown as it is today, its blade's way with it)
-	if FIRST.has(group):
-		var today := of(FIRST[group])
-		for key in today:
-			if not out.has(key):
-				out[key] = today[key]
 	_painted(group, out)
 	_groups[group] = out
 	return out

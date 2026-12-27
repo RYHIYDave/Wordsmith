@@ -583,9 +583,6 @@ const Moves := preload("res://scripts/warrior_moves.gd")
 var moves := Moves.new()
 ## THE SWIPE IS THE SHEET THE BLADE SWEEPS (swipe_true.gd, its switch off): made when first wanted.
 const Swipe := preload("res://scripts/swipe_true.gd")
-## (THE HEROES DRAWN LARGE, off: heroes_first.gd, `--heroesfirst=1`; `first`: what is his alone of it, made as he is first shown so)
-const First := preload("res://scripts/heroes_first.gd")
-var first = null
 var swipe = null
 
 
@@ -1419,9 +1416,6 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 			m.damage(half_b, el2, crit, false, [], false, false, i)
 	else:
 		m.damage(dmg, el, crit, not quiet and front.has("power"), front, false, false, i)
-	# (THE HEROES DRAWN LARGE: what the world says to a blow of his chain: blow_answers.gd)
-	if First.ON and i == 0 and first != null and First.striking(self):
-		first.struck(m)
 	# (AS THE PAGES SHOW IT, his moves painted anew: whoever a blow of his kills is thrown the way it went; by the big move further, and off its line to both sides. Seen only: monster.gd flung_by)
 	if m.dead and Painted.ON:
 		var off: Vector2 = m.world - world
@@ -1890,7 +1884,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 	var r: Dictionary = loadout.r(i)
 	# (`base`: the move's own reach, a demon's rake's, the battle axe's and the warhammer's: defs.ts SKILLS range; the Warrior's
 	# Strike's otherwise)
-	var reach: float = (base if base >= 0.0 else First.reach(self, STRIKE["reach"])) * float(r["size"])
+	var reach: float = (base if base >= 0.0 else STRIKE["reach"]) * float(r["size"])
 	var front: Array = loadout.wfronts(i)
 	_tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": r["element"], "words": front, "n": n, "echo": echo})
 	# (THE WARRIOR'S WARHAMMER: Smash comes down on a spot before him, `spot`, striking all on it (no smaller for a word that narrows a
@@ -2124,8 +2118,6 @@ func _process(dt: float) -> void:
 		_cam.offset += kv
 	else:
 		kick_down = false
-	if first != null:
-		_cam.offset += first.push()
 	if not alive:
 		_down_for += dt
 		_sprite.modulate.a = clampf(1.0 - _down_for, 0.0, 1.0)
@@ -4408,13 +4400,6 @@ func _with(f: Dictionary, side: int) -> void:
 		roots = roots.map(func(r): var q: Dictionary = r.duplicate(); q["blast"] = scene_wind; return q)
 	tails.step(_tails_dt, roots, ax, ay, way, position.x / 2.0, (position.y - _lift) / 2.0)
 	_tails_dt = 0.0
-	if First.ON:
-		if first == null and First.of(self):
-			first = First.new(self)
-		if first != null:
-			first.shown(f, side)
-			if First.striking(self):
-				first.floor_torn(f, side)
 	tails.refresh()
 	_tails_back.queue_redraw()
 	_tails_front.queue_redraw()
@@ -4741,7 +4726,7 @@ func _lay_arts(s: Dictionary) -> void:
 		return
 	var demon = arts.get("demon")
 	group = group_of(group)
-	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"], "", First.file(group)), "town": BakedHero.new(dir, group, places["town"])}
+	arts = {"dungeon": BakedHero.new(dir, group, places["dungeon"]), "town": BakedHero.new(dir, group, places["town"])}
 	if cls == "warlock":
 		arts["blaze"] = BakedHero.new(dir, group, places["blaze"])
 		arts["demon"] = demon if demon != null else BakedHero.new(dir, "warlock-demon", "demon")

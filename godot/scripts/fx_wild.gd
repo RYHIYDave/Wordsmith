@@ -344,8 +344,7 @@ func swing(x: float, y: float, dx: float, dy: float, reach: float, plain: bool, 
 	var dir := -1.0 if back else 1.0
 	# (THE SWIPE IS THE SHEET THE BLADE SWEEPS, swipe_true.gd: no crescent, no dashes, no ring at his feet; the kick and the light as ever)
 	if fx.Swipe.covers(fx.hero()):
-		# (THE HEROES DRAWN LARGE: no plain blow shakes the picture: heroes_first.gd)
-		if not echo and not fx.Swipe.First.striking(fx.hero()):
+		if not echo:
 			fx.kick(1.4)
 		fx.glow(x + dx * r * 0.8, y + dy * r * 0.8, 60.0, 0.12, 40)
 		swung = {"x": x, "y": y, "reach": r, "at": clock}
@@ -407,9 +406,6 @@ func _slam_hit(x: float, y: float, a: float, force: float) -> bool:
 ## A blow of Strike lands: a white cut across what it struck, a white burst and ring, what it is made of flung on the way the
 ## blade went, the game holding still an instant, and the screen kicking (wild.ts blowHit).
 func _blow_hit(x: float, y: float, a: float) -> bool:
-	# (THE HEROES DRAWN LARGE: the world's own answer in place of all this: blow_answers.gd)
-	if fx.Swipe.First.striking(fx.hero()):
-		return true
 	var white: Color = L.P["white"]
 	# (the cut and the burst are white, not the blade's blue: what flies off a hit is the struck's)
 	var hot: bool = fx.kit.his() or fx.kit.clean()

@@ -398,8 +398,6 @@ var rally_t := 0.0
 ## other. `tug`: how far his picture is pulled as he heaves at them, picture pixels.
 var chained := 0
 var tug := Vector2.ZERO
-## (THE WORLD ANSWERS A BLOW, blow_answers.gd: how far its picture is shoved just now, picture pixels; seen only)
-var rock := Vector2.ZERO
 ## (its number among the floor's monsters, the game's `id`: what a telling of a stun or a stagger names it by. One made here,
 ## the Warden's dead or a boss's brood, has its own.)
 var id := -1
@@ -3326,7 +3324,7 @@ func _place() -> void:
 			var c := MM.frenzy_at(MM.move_age(state, _t, _moves[_move]["windup"], _moves[_move]["recover"]))
 			var ahead := MM.picture_ahead(face)
 			shift = Vector2(-roundf((ahead.x - ahead.y) * 16.0 * c), -roundf((ahead.x + ahead.y) * 8.0 * c)) * 2.0
-		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug + rock + _flung_off
+		_sprite.position = Vector2(shift.x, shift.y - _lift) + tug + _flung_off
 
 
 func _show() -> void:

@@ -1937,9 +1937,6 @@ func _ready() -> void:
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
 	if _arg("warriormoves") != "":
 		preload("res://scripts/warrior_moves.gd").ON = _arg("warriormoves") == "1"
-	# (THE HEROES DRAWN LARGE, the Warrior the first of them, heroes_first.gd: off till his yes)
-	if _arg("heroesfirst") != "":
-		preload("res://scripts/heroes_first.gd").ON = _arg("heroesfirst") == "1"
 	# (FIRE ANEW, attack_kit.gd: off till his yes; with the swipe's own switch)
 	if _arg("fireanew") != "":
 		preload("res://scripts/attack_kit.gd").ON = _arg("fireanew") == "1"
@@ -2913,7 +2910,7 @@ func set_class(c: String, fresh: bool) -> void:
 	elif SixHeroes.is_six(c):
 		hero.arts = SixHeroes.arts(c)
 	else:
-		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.group_of(c), "dungeon", "", Hero.First.file(Hero.group_of(c))), "town": BakedHero.new(HERO_DIR, Hero.group_of(c), "town")}
+		hero.arts = {"dungeon": BakedHero.new(HERO_DIR, Hero.group_of(c)), "town": BakedHero.new(HERO_DIR, Hero.group_of(c), "town")}
 	# (THE WARLOCK: his arm blazing while his pact is full, the bake's `blaze` key; and the demon, a group of its own since 25.3.22)
 	if c == "warlock":
 		hero.arts["blaze"] = BakedHero.new(HERO_DIR, c, "blaze")
@@ -5998,11 +5995,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE WARRIOR MOVES ANEW, checked and filmed in the running game: check_warrior_moves.gd, --only=warriormoves)
 	if _arg("only") == "warriormoves":
 		await preload("res://scripts/check_warrior_moves.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE HEROES DRAWN LARGE, checked, looked at and filmed in the running game: check_heroes_first.gd, --only=heroesfirst --place=floor4)
-	if _arg("only") == "heroesfirst":
-		await load("res://scripts/check_heroes_first.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE TINKERER PAINTED ANEW: check_tinkerer_anew.gd, --only=tinkereranew --cls=tinkerer)

@@ -367,7 +367,7 @@ func hit(m, i: int, dmg: float, at: Vector2, quiet: bool, was_burning: bool, was
 		# already, not shoved)
 		var def: Dictionary = Words.data()["skills"].get(str(r["id"]), {})
 		if Words.fault_on("avalanche") and str(def.get("kind", "")) == "melee":
-			var reach: float = float(def.get("range", hero.First.near(hero, hero.STRIKE["reach"]))) * float(r["size"])
+			var reach: float = float(def.get("range", hero.STRIKE["reach"])) * float(r["size"])
 			shove = clampf(reach - m.world.distance_to(hero.world), 0.0, shove)
 		_slide(m, way * shove, 6)
 		var went: float = m.world.distance_to(x0)
