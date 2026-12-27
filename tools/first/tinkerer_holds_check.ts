@@ -32,8 +32,9 @@ export function clears(q: Bones, slide: number, tail: readonly (readonly V3[])[]
 }
 if (process.argv[1]?.endsWith('tinkerer_holds_check.ts')) for (const n of (process.argv[2] ?? 'A,B,C').split(',')) for (const mv of ['stand', 'run'] as const) {
   const h: Hold = HOLDS[n as keyof typeof HOLDS], beats = (mv === 'stand' ? holdStand : holdRun)(h, 24), w: Record<string, number> = {};
-  let last = 0, most = 0;
-  beats.forEach((b, i) => { const c = clears(h[mv](i / 24), h.slide, b.mane.filter((l) => l.sheaf > 2).map((l) => l.p)); for (const [k, v] of Object.entries(c)) w[k] = / off$/.test(k) ? Math.max(w[k] ?? 0, v) : Math.min(w[k] ?? 1e9, v);
+  let last = 0, most = 0, lie0 = 1e9, lie1 = -1e9, eng = 1e9;
+  beats.forEach((b, i) => { const c = clears(h[mv](i / 24), h.slide, b.mane.filter((l) => l.sheaf > 2).map((l) => l.p)); lie0 = Math.min(lie0, c['shaft / shoulder R']); lie1 = Math.max(lie1, c['shaft / shoulder R']); for (const [k, v] of Object.entries(c)) if (/ \/ (boiler|hub|wheel|pipe)$/.test(k)) eng = Math.min(eng, v);
+    for (const [k, v] of Object.entries(c)) w[k] = / off$/.test(k) ? Math.max(w[k] ?? 0, v) : Math.min(w[k] ?? 1e9, v);
     const tips = (a: typeof b): V3[] => a.mane.map((l) => l.p[l.p.length - 1]), t0 = tips(beats[(i + 23) % 24]), step = Math.max(...tips(b).map((p, j) => len(sub(p, t0[j])))); if (i === 0) last = step; else most = Math.max(most, step); });
-  console.log(`${n} ${mv}: ${Object.entries(w).filter(([k, v]) => (/off$/.test(k) ? v > 0.3 : /^(lowest|wrist|feet)/.test(k) || v < 0.6)).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}; hair, last step to first ${last.toFixed(2)}, largest other ${most.toFixed(2)}`);
+  console.log(`${n} ${mv}: ${Object.entries(w).filter(([k, v]) => (/off$/.test(k) ? v > 0.3 : /^(lowest|wrist|feet)/.test(k) || v < 0.6)).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}; shaft off the right shoulder ${lie0.toFixed(1)} to ${lie1.toFixed(1)}, engine ${eng.toFixed(1)}; hair, last step to first ${last.toFixed(2)}, largest other ${most.toFixed(2)}`);
 }

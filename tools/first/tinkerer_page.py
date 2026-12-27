@@ -1,6 +1,6 @@
 """Today's Tinkerer cut from the game's own baked file: python3 -I tools/first/tinkerer_page.py old <dir>   -> old_<list>_<side>_<i>.png (lists: 0 stand, 2 run)
 A row of cut-outs on floors, feet on one line: ... row <out.png> <times> <floor,floor> <pictures...>
-The three holds, 2556 x 1179: ... holds <out.jpg> <dir of the cut-outs> (A_stand_frontL ... C_run_frontL). Black shapes beside others': ... shapes <out.png> <times> <pictures...>
+The three holds, 2556 x 1179: ... holds <out.jpg> <dir of the cut-outs> (A_stand_frontL ... C_run_frontL). The one picked, 2556 x 1179: ... shoulder <out.jpg> <dir of the cut-outs> (B_stand_front ...). Black shapes beside others': ... shapes <out.png> <times> <pictures...>
 The page NOW | NEW, 2556 x 1179: ... page <out.jpg> <dir of old_*> <dir of the new cut-outs> <old:new, six>"""
 import json, os, sys, warnings
 warnings.filterwarnings("ignore")
@@ -93,6 +93,24 @@ def holds(out, d):
         t.text((i * col + 40, 14), c, font=f, fill=(244, 240, 232))
     im.save(out, quality=94, subsampling=0)
 
+def shoulder(out, d):
+    """ON HER RIGHT SHOULDER: standing from the front right and the front left, large; running and from behind, small. No words."""
+    W, H = 2556, 1179
+    im, shade, put, at = Image.new("RGB", (W, H), (56, 52, 68)), Image.new("L", (W, H), 0), [], json.load(open(d + "/floor_points.json"))
+    s = ImageDraw.Draw(shade)
+    for n, k, cx, line in (("B_stand_front", 11, 370, 1010), ("B_stand_frontL", 11, 1060, 1010), ("B_run_front_11", 5, 1840, 500), ("B_run_frontL", 5, 2290, 500), ("B_stand_back", 5, 1840, 1070), ("B_stand_backL", 5, 2290, 1070)):
+        p = Image.open(f"{d}/{n}.png").convert("RGBA")
+        fx, fy = at[n]
+        p = p.resize((p.width * k, p.height * k), Image.NEAREST)
+        x, y = cx - fx * k, line - fy * k
+        print(n, "from", x, y, "to", x + p.width, y + p.height)
+        s.ellipse((cx - 21 * k, line - 8 * k, cx + 21 * k, line + 8 * k), fill=120)
+        put.append((p, (x, y)))
+    im = Image.composite(Image.new("RGB", (W, H), (20, 16, 30)), im, shade)
+    for p, a in put:
+        im.paste(p, a, p)
+    im.save(out, quality=94, subsampling=0)
+
 def shapes(out, k, names):
     """Flat black shapes, feet on one line."""
     pics = [Image.open(n).convert("RGBA") for n in names]
@@ -111,6 +129,8 @@ if __name__ == "__main__":
         page(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
     elif sys.argv[1] == "holds":
         holds(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "shoulder":
+        shoulder(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == "shapes":
         shapes(sys.argv[2], int(sys.argv[3]), sys.argv[4:])
     elif sys.argv[1] == "row":

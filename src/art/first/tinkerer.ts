@@ -58,7 +58,7 @@ const strap: Stuff = { tones: STRAP, shade: cloth(1.4, 2.3, 0.9), rim: 0.4, unde
 /** The broad sides of the wrench: steel, not chalk; the light is on its edges. */
 const flat: Stuff = { tones: IRON, shade: (d) => metal(1.75, 1.75, 1.6)(d), rim: 0, under: 0.6, whole: 5 };
 /** The deeper face of its head, within the rim. */
-const panel: Stuff = { ...flat, least: 1, shade: (d) => metal(1.75, 1.75, 1.6)(d) - 0.85 };
+const panel: Stuff = { ...flat, least: 1, most: 2, shade: (d) => metal(1.75, 1.75, 1.6)(d) - 0.85 };
 const inner: Stuff = { tones: IRON, shade: (d) => 0.5 + 0.9 * d.nl * d.sun, rim: 0, under: 0, whole: 2 };
 const iron: Stuff = { tones: IRON, shade: metal(1.75, 2.15, 1.2), rim: 1.2, under: 0.8, whole: 4, bold: 1.2 };
 const black: Stuff = { tones: BLACK, shade: metal(1.5, 2.6, 1.2), rim: 0.9, under: 0.8, whole: 4 };
@@ -380,17 +380,17 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
   void CHEEK; void mean;
 }
 
-/** Her pipe's way: out of the boiler's right side, up, out and back. */
+/** Her pipe's way: out of the boiler's right side, down, and out low behind her, its mouth turned up a little: the room over her right shoulder is the wrench's. */
 export function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
   const P = (x: number, y: number, z: number): V3 => onPack(s, [x, y, z], k), [cx, , cz] = TF_PACK.c, hy = TF_PACK.h[1];
-  return [P(cx - 0.6, -hy + 0.6, cz - 3), P(cx - 1.4, -hy - 2.2, cz - 3), P(cx - 2.4, -hy - 5.4, cz - 1.6), P(cx - 3, -hy - 7.2, cz + 2), P(cx - 4.4, -hy - 7.6, cz + 5.6), P(cx - 7, -hy - 8.2, cz + 8.6)];
+  return [P(cx - 0.6, -hy + 0.6, cz - 1.6), P(cx - 0.8, -hy - 2.2, cz - 2.6), P(cx - 2, -hy - 3.8, cz - 5), P(cx - 4.2, -hy - 4.2, cz - 6.2), P(cx - 6.6, -hy - 4.4, cz - 5.4), P(cx - 8.4, -hy - 4.8, cz - 3)];
 }
 /** Its mouth, and the way it looks. */
 export function pipeMouth(s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } { const w = pipeWay(s, k), d = norm(sub(w[5], w[4])); return { p: at3(w[5], d, 3), d }; }
 /** A PUFF OF STEAM: where, how old (0 just out, 1 gone), which. */
 export interface Puff { p: V3; age: number; id: number }
 /** The sides from which her pipe's mouth is seen: from the others steam would come out of her hair. */
-const STEAMS: readonly TfSide[] = ['front', 'toward', 'side', 'backL'];
+const STEAMS: readonly TfSide[] = ['front', 'side', 'backL'];
 const STEAM = tones('#6c6a94', '#a6a6c8', '#dcdcec', '#ffffff');
 /** Laid on the finished picture, only where she is not (over her hair, from behind, it was a white beard): a torn heap that swells, opens and goes. */
 function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {

@@ -28,14 +28,17 @@ export const A: Hold = {
     lfx: -6, lfy: 7.5, lft: 36, lk: 30, rfx: 2, rfy: -1, rft: -2, rk: -8 }; },
   run: (k) => { const r = runAt(k), s = sin(k + 0.02), lead = cos(k - 0.02); return { ...r, side: 6 - 2 * s, twist: 2 + 8 * lead, rhIn: 2, rhx: 2 - 3 * lead, rhy: -18, rhz: 36 + 0.8 * r.pz, re: -6, wAz: 2, wEl: -42 + 4 * lead, wRoll: 0, lhIn: 0, lhx: 12, lhy: 2, lhz: -4, le: -30 }; },
 };
-/** B: ON HER SHOULDER. Her right fist on the shaft before her chest, the wrench up over her LEFT shoulder (over the right one it would run into the pipe), its weight on it, the head just behind; the other fist on her hip, her chin up. */
+/** B, THE ONE PICKED: ON HER SHOULDER, the right hand and the right shoulder (“No one in history has held something over their opposite shoulder”), as a lumberjack carries his axe: her fist low on the shaft before her
+ * ribs, the shaft on the shoulder close to the neck, up and back, the head behind and above it, leaning a little outward. That shoulder goes down under the load, her head leans away from it; the other fist on her hip, the hip out. */
 export const B: Hold = {
-  slide: 0, left: 0, wind: (k) => [-126 - 22 * sin(k), 2 + 14 * cos(k), 70 + 10 * sin(2 * k)], blow: (k) => [-190, 30 * sin(k), 26 + 10 * cos(2 * k)],
+  slide: 0, left: 0, wind: (k) => { const w = breeze(k); return [w[0], w[1] + 34, w[2]]; }, blow: (k) => { const w = runWind(k); return [w[0] + 26, w[1] + 92, w[2] - 6]; },
   stand: (k) => { const b = sin(k), c = sin(k - 0.12); return riding({
-    ...TF_REST, px: 0, py: 1.4 + 0.3 * cos(k), pz: -1.6 + 0.4 * b, yaw: 4, pitch: -1, roll: -4, twist: 6 + 0.8 * c, bend: 0 - b, side: 5, faceTurn: 4, faceUp: 9 + 0.8 * c, faceTilt: -4,
-    rhIn: 0, rhx: 16, rhy: 9, rhz: -6, re: -20, lhIn: 0, lhx: 0.5, lhy: 1.4, lhz: -14.2, le: -74,
-    lfx: -5, lfy: 8, lft: 34, lk: 26, rfx: 2, rfy: -4, rft: -8, rk: -10 }, 138, 34, 146); },
-  run: (k) => { const r = runAt(k), lead = cos(k - 0.02); return riding({ ...r, twist: 4 + 5 * lead, bend: r.bend - 3, rhIn: 0, rhx: 12, rhy: 12, rhz: 3, re: -20, lhIn: 0, lhx: 2 - 9 * lead, lhy: 3, lhz: -13, le: -20 }, 140, 8, 146); },
+    ...TF_REST, px: 0, py: 4.6 + 0.3 * cos(k), pz: -1.6 + 0.4 * b, yaw: 10, pitch: -1, roll: -9, twist: 14 + 0.8 * c, bend: 0 - b, side: 21, faceTurn: 6, faceUp: 9 + 0.8 * c, faceTilt: -12,
+    rhIn: 0, rhx: 9.8, rhy: 4.9, rhz: -1.5, re: 14, lhIn: 0, lhx: 0.5, lhy: 1.4, lhz: -14.2, le: -74,
+    lfx: -5, lfy: 8, lft: 34, lk: 26, rfx: 2, rfy: -4, rft: -8, rk: -10 }, 204, 40, 52); },
+  // (it bounces on the shoulder, two dots off it at each step, and falls back; the fist holds its other end down; her left arm pumps)
+  run: (k) => { const r = runAt(k), lead = cos(k - 0.02), off = (0.5 + 0.5 * cos(2 * (k - 0.42))) ** 1.5; return riding({ ...r, twist: 10 + 5 * lead, bend: r.bend - 3, side: 8 + r.side, faceTilt: r.faceTilt - 9,
+    rhIn: 0, rhx: 10.5, rhy: 5.4, rhz: -0.5, re: 14, lhIn: 0, lhx: 3 - 11 * lead, lhy: 3, lhz: -12 - 2 * lead, le: -20 }, 207, 33 + 11.5 * off, 60); },
 };
 /** C: GRIPPED SHORT: her fist close under the head, the jaws ahead of it at her hip, the shaft back under her forearm; low, leaning in, the other hand open before her. */
 export const C: Hold = {
