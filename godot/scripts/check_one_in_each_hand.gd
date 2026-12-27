@@ -276,6 +276,18 @@ func _split() -> void:
 		_is(why == "" and L.gear["mainhand"]["icon"] == "six:%d" % (row * 3 + int(L.gear["mainhand"]["rarity"])), "bound again: %s" % L.gear["mainhand"]["icon"])
 
 
+## A new hero of each of the twelve: his own first word, his weapon, and both hands filled where he holds one in each.
+func _new() -> void:
+	var twelve := ["warrior", "ranger", "mage", "tinkerer", "brawler", "demon", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
+	for c in twelve:
+		for s in L.gear:
+			L.gear[s] = null
+		M.set_class(c, true)
+		var w: String = L.first_word()
+		var both: bool = L.gear["mainhand"] != null and (L.gear["offhand"] != null) == Arms.OFF.has(c)
+		_is(both and w in ["power", "fire", "frost", "lightning", "poison"], "%s: %s; %s | %s; hits %d to %d" % [c, w, L.gear["mainhand"]["name"], L.gear["offhand"]["name"] if L.gear["offhand"] != null else "nothing", h.stats["dmg_min"], h.stats["dmg_max"]])
+
+
 # --- the Gladiator's way ---
 
 func _at_once() -> String:
