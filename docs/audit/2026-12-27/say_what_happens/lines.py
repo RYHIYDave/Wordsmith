@@ -162,8 +162,8 @@ E = {
  ['services_anew.gd', '"YOU GOT. IN YOUR BAG:"', '"NEW GEAR IN YOUR BAG:"'],
 ],
 'STASH AND LEXICON': [
- ['services_anew.gd', '"Kept for your next hero."', '"Gear in the stash is kept for your next hero."'],
- ['services_anew.gd', '"Tap a piece to move it across." if I._fingers() else "Click a piece to move it across."', '"Tap gear to move the gear between bag and stash." if I._fingers() else "Click gear to move the gear between bag and stash."'],
+ ['services_anew.gd', '"Kept for your next hero."', '"The stash waits for your next hero."'],
+ ['services_anew.gd', '"Tap a piece to move it across." if I._fingers() else "Click a piece to move it across."', '"Tap gear to put in or take out." if I._fingers() else "Click gear to put in or take out."'],
  ['services_anew.gd', '"TAKE IT OUT"', '"TAKE WORD OUT"'],
  ['services_anew.gd', '"KEPT FOR THE NEXT HERO" if not kept.is_empty() else "NONE KEPT FOR YOUR NEXT HERO YET"', '"WORDS KEPT FOR THE NEXT HERO" if not kept.is_empty() else "NO WORDS KEPT FOR YOUR NEXT HERO YET"'],
  ['services_anew.gd', '"KEPT" if not kept.is_empty() else "NONE KEPT"', '"WORDS KEPT" if not kept.is_empty() else "NO WORDS KEPT"'],

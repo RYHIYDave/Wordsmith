@@ -709,7 +709,7 @@ func _cards(y: float) -> void:
 func stash() -> void:
 	var loot = I.loot
 	var y := head("STASH", ["LEXICON", "svc_swap", "lexicon"] if preload("res://scripts/town.gd").LEXICON_IN_STASH else [], "")
-	S.text(I, Vector2(x0, y - 2.0), "Gear in the stash is kept for your next hero.", S.DIM)
+	S.text(I, Vector2(x0, y - 2.0), "The stash waits for your next hero.", S.DIM)
 	y += S.STEP + 5.0
 	var n: int = loot.stash.size()
 	var z: float = N.cell
@@ -725,7 +725,7 @@ func stash() -> void:
 			N.thing(it["icon"], r)
 			N.pips(it, r)
 			I._hits.append([r, "st_take", i, it])
-	S.text(I, Vector2(x0, H - S.CAP - 12.0), "Tap gear to move the gear between bag and stash." if I._fingers() else "Click gear to move the gear between bag and stash.", S.DIM)
+	S.text(I, Vector2(x0, H - S.CAP - 12.0), "Tap gear to put in or take out." if I._fingers() else "Click gear to put in or take out.", S.DIM)
 
 
 func lexicon(_blink: bool) -> void:

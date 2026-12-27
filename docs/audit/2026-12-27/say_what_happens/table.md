@@ -196,8 +196,8 @@
 
 | Before | After |
 |---|---|
-| Kept for your next hero. | Gear in the stash is kept for your next hero. |
-| Tap a piece to move it across. <br> Click a piece to move it across. | Tap gear to move the gear between bag and stash. <br> Click gear to move the gear between bag and stash. |
+| Kept for your next hero. | The stash waits for your next hero. |
+| Tap a piece to move it across. <br> Click a piece to move it across. | Tap gear to put in or take out. <br> Click gear to put in or take out. |
 | TAKE IT OUT | TAKE WORD OUT |
 | KEPT FOR THE NEXT HERO <br> NONE KEPT FOR YOUR NEXT HERO YET | WORDS KEPT FOR THE NEXT HERO <br> NO WORDS KEPT FOR YOUR NEXT HERO YET |
 | KEPT <br> NONE KEPT | WORDS KEPT <br> NO WORDS KEPT |

@@ -861,13 +861,13 @@
 "STASH AND LEXICON",
 "services_anew.gd",
 "\"Kept for your next hero.\"",
-"\"Gear in the stash is kept for your next hero.\""
+"\"The stash waits for your next hero.\""
 ],
 [
 "STASH AND LEXICON",
 "services_anew.gd",
 "\"Tap a piece to move it across.\" if I._fingers() else \"Click a piece to move it across.\"",
-"\"Tap gear to move the gear between bag and stash.\" if I._fingers() else \"Click gear to move the gear between bag and stash.\""
+"\"Tap gear to put in or take out.\" if I._fingers() else \"Click gear to put in or take out.\""
 ],
 [
 "STASH AND LEXICON",
