@@ -7,15 +7,15 @@ import { add, at3, len, lerp3, mul, norm, sub } from './gunslinger_paint';
 import type { Skeleton, V3 } from '../skeleton';
 
 const D = Math.PI / 180;
-/** Each of his coat's two tails: from which to which angle round his belt it hangs (0 before him, 90 at his left); how much of the wind it gets; how much the wind opens it to its own side. */
+/** Each of his coat's two tails: from which to which angle round his belt it hangs (0 before him, 90 at his left); how much of the wind it gets; how much a light wind opens it to its own side (a strong one lays both out behind him). */
 export interface Tail { a: number; b: number; of: SheetOf; lee: number; open: number }
 export const TAILS: readonly Tail[] = [
-  { a: 70, b: 178, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6 }, lee: 1, open: 0.5 },
-  { a: 182, b: 290, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6 }, lee: 1, open: 0.45 },
+  { a: 70, b: 178, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6, tame: 2.5 }, lee: 1, open: 0.8 },
+  { a: 182, b: 290, of: { cols: 9, rows: 13, long: 41, flare: 1.0, stiff: 0.6, air: 0.6, tame: 2.5 }, lee: 1, open: 1.5 },
 ];
 /** (what hangs comes in this order: the two tails, then the scarf's free end) */
 export const SCARF_AT = TAILS.length;
-export const SCARF: SheetOf = { cols: 4, rows: 13, long: 44, flare: 0.35, stiff: 0.1, air: 0.9 };
+export const SCARF: SheetOf = { cols: 4, rows: 13, long: 44, flare: 0.35, stiff: 0.2, air: 0.8, tame: 5 };
 export interface Belt { c: V3; f: V3; l: V3; u: V3; a: number; b: number }
 /** Where his belt runs: its middle, its ways, its half-lengths before and to the side. */
 export function beltOf(s: Skeleton): Belt {
@@ -26,7 +26,7 @@ export const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.
 /** Where the scarf's free end leaves its wrap: behind his left shoulder. */
 export function scarfRoot(s: Skeleton): V3[] {
   const [f, l, u] = s.upper;
-  return [[-3.2, 7.2, 0.6], [-5.0, 5.4, 1.2], [-6.2, 3.2, 1.4], [-6.8, 0.8, 1.2]].map(([a, b, c]) => at3(s.neck, f, a, l, b, u, c));
+  return [[-4.0, 6.6, 1.6], [-5.6, 4.6, 2.0], [-6.6, 2.4, 2.0], [-7.0, 0.0, 1.6]].map(([a, b, c]) => at3(s.neck, f, a, l, b, u, c));
 }
 export function tailsNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
   const w = beltOf(s), legs: Rod[] = [
@@ -40,9 +40,9 @@ export function tailsNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
   return [
     ...TAILS.map((t, n): Now => {
       const C = t.of.cols, deg = Array.from({ length: C }, (_, j) => t.a + ((t.b - t.a) * j) / (C - 1));
-      return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * len(wind))), floor };
+      return { top: deg.map((a) => onBelt(w, a, 0.2, -1)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: add(mul(wind, t.lee), mul(s.hips[1], (n ? -1 : 1) * t.open * (len(wind) < 85 ? len(wind) : Math.max(24, 170 - len(wind))))), floor };
     }),
-    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: mul(wind, 1.9), floor },
+    { top: root, out: root.map(() => norm(add(mul(s.upper[0], -1), mul(s.upper[1], 0.35)))), rods: back, wind: add(mul(wind, 1.8), [0, 0, Math.max(0, Math.min(40, 0.9 * (120 - len(wind))))]), floor },
   ];
 }
 export const hangTails = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => tailsNow(s, wind).map((n, i) => new Hung(i < SCARF_AT ? TAILS[i].of : SCARF, n));

@@ -43,6 +43,8 @@ const lining: Stuff = { tones: SAND, shade: (d) => clothShade(d) - 0.1, rim: 0.3
 const sand: Stuff = { tones: SAND, shade: clothShade, rim: 0.6, under: 0.9, whole: 5, least: 1, takes: 0.3 };
 /** (close under his chin it never goes so dark that it could be an open mouth) */
 const sandHigh: Stuff = { ...sand, least: 2 };
+/** (the free end: the light comes through it) */
+const sandFree: Stuff = { ...sand, shade: (d) => clothShade(d) + 0.55, least: 2, rim: 0.4 };
 const vest: Stuff = { tones: VEST, shade: clothShade, rim: 0.3, under: 0.7, whole: 5, takes: 0.3 };
 const trouser: Stuff = { tones: TROUSER, shade: clothShade, rim: 0.4, under: 0.6, whole: 5, takes: 0.3 };
 const leather: Stuff = { tones: BOOT, shade: (d) => clothShade(d) + (d.sun > 0.5 ? 0.9 * step(0.8, 0.95, d.nl) : 0), rim: 0.6, under: 0.8, whole: 4, takes: 0.3 };
@@ -70,7 +72,7 @@ export interface GfFrame { drawn: Painted; cam: Cam; wands: { r: Wand; l: Wand }
 export const gfCam = (side: GfSide): Cam => camera(GF_SPIN[side], GF_CANVAS.ax, GF_CANVAS.ay, GF_CANVAS.w, GF_CANVAS.h);
 
 /** His cloth hung and let settle in a light wind. */
-export function settled(s: Skeleton, wind: V3 = [-58, 40, 0], secs = 1.6): V3[][][] {
+export function settled(s: Skeleton, wind: V3 = [-78, 30, 0], secs = 1.6): V3[][][] {
   const hung = hangTails(s), DT = 1 / 240;
   for (let i = 0; i < secs * 240; i++) { const g = 1 + 0.3 * Math.sin(i * 0.03), now = tailsNow(s, mul(wind, g)); hung.forEach((h, n) => h.step(now[n], DT)); }
   return hung.map((h) => h.rows());
@@ -262,7 +264,7 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
   f.begin('knot', sand);
   const c = mean(...end[0]);
   f.ball(at3(c, cu, 0.2), mul(cf, 2.4), mul(cl, 3.0), mul(cu, 2.2), 6, 10);
-  f.begin('free', sand);
+  f.begin('free', sandFree);
   const R = end.length, C = end[0].length, M = 9, at = (i: number, k: number): V3 => { const j = Math.min(C - 1.0001, k * (C - 1)), b = Math.floor(j); return lerp3(end[i][b], end[i][b + 1], j - b); };
   f.loft(Array.from({ length: R + 1 }, (_, i) => Array.from({ length: M }, (__, m) => {
     const k = m / (M - 1), r = Math.min(R - 1, i), x = norm(sub(at(r, 1), at(r, 0))), y = norm(sub(at(Math.min(R - 1, r + 1), k), at(Math.max(0, r - 1), k)));

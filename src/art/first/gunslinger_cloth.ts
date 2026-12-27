@@ -6,7 +6,7 @@ import type { V3 } from '../skeleton';
 
 /** What cloth cannot go through: a rod with a round end, thick `ra` at `a`, `rb` at `b`. */
 export interface Rod { a: V3; b: V3; ra: number; rb: number }
-export interface SheetOf { cols: number; rows: number; /** how long it is; how much wider at its foot */ long: number; flare: number; /** how stiff against folding (0 to 1) */ stiff?: number; /** how heavy the air is on it */ air?: number }
+export interface SheetOf { cols: number; rows: number; /** how long it is; how much wider at its foot */ long: number; flare: number; /** how stiff against folding (0 to 1) */ stiff?: number; /** how heavy the air is on it */ air?: number; /** how soon a swing of it dies away (a second: this many times e) */ tame?: number }
 /** What a moment gives it: where its upper edge is (`cols` points), the way it leaves there, what is in its way, the wind (lengths a second). */
 export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; wind: V3; /** how high the floor is */ floor?: number }
 type P3 = [number, number, number];
@@ -37,7 +37,7 @@ export class Hung {
     }
   }
   step(now: Now, dt: number): void {
-    const { cols: C, rows: R } = this.of, air = this.of.air ?? 1, G = 390, p = this.p, q = this.q, floor = now.floor ?? 0.7;
+    const { cols: C, rows: R } = this.of, air = this.of.air ?? 1, keep = Math.exp(-(this.of.tame ?? 0) * dt), G = 390, p = this.p, q = this.q, floor = now.floor ?? 0.7;
     for (let k = C; k < p.length; k++) {
       const a = p[k], b = q[k], i = Math.floor(k / C), j = k % C;
       const v: V3 = [(a[0] - b[0]) / dt, (a[1] - b[1]) / dt, (a[2] - b[2]) / dt];
@@ -46,7 +46,7 @@ export class Hung {
       const n = norm(cross(sub(r, l), sub(d, u)), [1, 0, 0]), rel = sub(now.wind, v), f = dot(rel, n);
       const push = add(mul(n, f * 5.2 * air), mul(rel, 1.1 * air));
       b[0] = a[0]; b[1] = a[1]; b[2] = a[2];
-      a[0] += v[0] * dt + push[0] * dt * dt; a[1] += v[1] * dt + push[1] * dt * dt; a[2] += v[2] * dt + (push[2] - G) * dt * dt;
+      a[0] += v[0] * dt * keep + push[0] * dt * dt; a[1] += v[1] * dt * keep + push[1] * dt * dt; a[2] += v[2] * dt * keep + (push[2] - G) * dt * dt;
     }
     for (let j = 0; j < C; j++) { q[j] = [...p[j]] as P3; p[j] = [...now.top[j]] as P3; }
     for (let pass = 0; pass < 7; pass++) {

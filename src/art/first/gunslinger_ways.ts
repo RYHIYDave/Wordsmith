@@ -6,23 +6,25 @@
 import { hangTails, tailsNow } from './gunslinger_hang';
 import { GF_BODY as B, GF_REST } from './gunslinger_bones';
 import { SPEED_LONG } from './gunslinger_pace';
-import { solve, standing } from '../skeleton';
+import { lerp3, solve, standing } from '../skeleton';
 import type { Bones, Posed, Skeleton, V3 } from '../skeleton';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
 export interface GfWay { name: string; /** how many pictures, how many a second */ n: number; fps: number; loop: boolean; /** at a moment (seconds) */ pose: (t: number) => Bones; wind: (t: number) => V3 }
 export interface Shown { q: Bones; s: Skeleton; hang: V3[][][] }
 
-/** A move's every picture. A loop is gone round until its cloth goes round with it. */
+/** A move's every picture. A loop is gone round until its cloth goes round with it, and its last pictures are led over into the first. */
 export function play(w: GfWay): Shown[] {
   const long = w.n / w.fps, STEPS = 240, per = Math.round(STEPS / w.fps), at = (t: number): Skeleton => solve(B, w.pose(t) as Posed);
-  const hung = hangTails(at(0), w.wind(0)), rounds = w.loop ? Math.max(3, Math.ceil(3 / long)) : 0, out: Shown[] = [];
+  const hung = hangTails(at(0), w.wind(0)), rounds = w.loop ? Math.max(3, Math.ceil(3 / long)) : 0, out: Shown[] = [], LEAD = w.loop ? Math.min(w.n >> 1, 14) : 0;
   const go = (i: number): void => { const t = i / (per * w.fps), now = tailsNow(at(t), w.wind(t)); hung.forEach((h, n) => h.step(now[n], 1 / (per * w.fps))); };
+  const before: V3[][][][] = [];
   if (!w.loop) for (let i = 0; i < 360; i++) go(0);
-  for (let r = 0; r < rounds; r++) for (let i = 0; i < w.n * per; i++) go(i);
+  for (let r = 0; r < rounds; r++) for (let i = 0; i < w.n * per; i++) { if (r === rounds - 1 && i % per === 0 && i / per >= w.n - LEAD) before.push(hung.map((h) => h.rows())); go(i); }
   for (let i = 0; i < w.n; i++) {
-    const t = i / w.fps, q = w.pose(t);
-    out.push({ q, s: solve(B, q as Posed), hang: hung.map((h) => h.rows()) });
+    const t = i / w.fps, q = w.pose(t), j0 = i - (w.n - LEAD), hang = hung.map((h) => h.rows());
+    if (j0 >= 0 && LEAD) { const k = ease((j0 + 1) / (LEAD + 1)); hang.forEach((sheet, n) => sheet.forEach((row, a) => row.forEach((p, b) => { row[b] = lerp3(p, before[j0][n][a][b], k); }))); }
+    out.push({ q, s: solve(B, q as Posed), hang });
     for (let j = 0; j < per; j++) go(i * per + j);
   }
   return out;
@@ -40,7 +42,7 @@ export const STAND: GfWay = {
     return { ...R, px: R.px + 1.1 * sw, py: R.py + 0.5 * Math.cos(p), pz: R.pz - 0.7 * br - 0.4 * sw, yaw: R.yaw + 1.6 * sw, twist: R.twist - 1.8 * sw + 0.8 * br, pitch: R.pitch + 0.8 * sw, bend: R.bend - 1.2 * br, shrug: 0.12 + 0.1 * br,
       faceTurn: R.faceTurn + 2 * Math.sin(p + 0.8), faceUp: R.faceUp - 0.8 * br, rhz: R.rhz + 0.7 * br - 0.6 * sw, rhx: R.rhx + 0.4 * br, lhz: R.lhz + 0.8 * Math.sin(2 * p - 1.4), lhx: R.lhx + 0.6 * sw, wEl: R.wEl - 0.8 * br, pEl: R.pEl + 2.2 * Math.sin(2 * p - 2) };
   },
-  wind: (t) => { const p = (t / 2.4) * TAU; return [-58 - 16 * Math.sin(p + 0.4) - 8 * Math.sin(2 * p), 40 + 14 * Math.sin(p + 1.4), 6 * Math.sin(2 * p + 1)]; },
+  wind: (t) => { const p = (t / 2.4) * TAU; return [-74 - 9 * Math.sin(p + 0.4) - 5 * Math.sin(2 * p), 34 + 7 * Math.sin(p + 1.4), 6 * Math.sin(p + 1)]; },
 };
 
 // --- THE RUN --------------------------------------------------------------------------------------------------------------------------------------
@@ -76,7 +78,7 @@ export const RUN: GfWay = {
       rhIn: 1, rhx: 19 + 2.6 * turn, rhy: 2, rhz: -13 + 1.2 * Math.cos(2 * W), re: -24, lhIn: 1, lhx: 7 - 3.4 * turn, lhy: 3.5, lhz: -19.5 + 0.8 * Math.cos(2 * W + 0.6), le: -22,
       wAz: 0, wEl: -2 + 2 * Math.cos(2 * W + 1), pAz: 0, pEl: -5 + 2 * Math.cos(2 * W + 2), wRoll: 0, draw: 0 };
   },
-  wind: (t) => { const W = (t / RUN_LONG) * TAU; return [-128, 9 * Math.sin(W), 26 + 14 * Math.sin(2 * W)]; },
+  wind: (t) => { const W = (t / RUN_LONG) * TAU; return [-128, 9 * Math.sin(W), 10 + 12 * Math.sin(2 * W)]; },
 };
 
 // --- IN TOWN --------------------------------------------------------------------------------------------------------------------------------------
