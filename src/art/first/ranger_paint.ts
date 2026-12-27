@@ -44,6 +44,8 @@ export interface Stuff {
   glows?: boolean;
   /** What burning things do to it (1; 0 nothing). */
   takes?: number;
+  /** (THE LINE) It burns and yet is his (his feather): it carries the dark line as he does. What burns in the air about him has none. */
+  lined?: boolean;
 }
 /** A line that burns and lights what faces it: `r` how far, `k` how strongly. */
 export interface Lamp { a: V3; b: V3; r: number; k: number; hue?: readonly RGB[] }
@@ -185,7 +187,11 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** (THE RANGER ADDED) of the parts so named, a scrap that hangs on nothing is taken away */ tidy?: RegExp }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** (THE RANGER ADDED) of the parts so named, a scrap that hangs on nothing is taken away */ tidy?: RegExp;
+  /** THE LINE OF ALL TWELVE HEROES (the owner's pick of 26 December 2026, shown them all both ways: “Yeah A for the lining”): one dot of this colour where he ends on the side away from the light, inside the friend's
+   * edge, and where one part of him ends before another, as art/anew_solid.ts lays it on the live heroes: on the farther one, one dot, never two, none inside one part. `whole`: which parts are one thing (a hand, a
+   * hat) and share one line. None: no line. */
+  line?: { hue: RGB; whole: (name: string) => string } }
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -361,6 +367,34 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       if (to >= 0) for (const k of g) tone[k] = to;
     }
   }
+  // --- where one part ends before another: on the farther one
+  const ink = new Uint8Array(M), has = (k: number): boolean => { const q = f.stuffs[stuff[k]]; return !q.glows || !!q.lined; };
+  if (o.line) {
+    const of = f.names.map(o.line.whole), dep = new Float32Array(M), area = new Map<string, number>();
+    for (let k = 0; k < M; k++) if (part[k] >= 0) area.set(of[part[k]], (area.get(of[part[k]]) ?? 0) + 1);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const k = y * w + x;
+      // (what is only a few dots of him keeps them)
+      if (part[k] < 0 || !has(k) || (area.get(of[part[k]]) as number) < 14 || (f.stuffs[stuff[k]].bold ?? 1) > 2) continue;
+      for (const j of [k - 1, k + 1, k - w, k + w]) if (part[j] >= 0 && of[part[j]] !== of[part[k]] && has(j)) dep[k] = Math.max(dep[k], z1[j] - z1[k]);
+      if (dep[k] > 0.8) ink[k] = 1;
+    }
+    // (never two: of four dots in a square the one that lies least deep goes, him outside counted in where the line runs round him)
+    const round = (k: number): boolean => part[k] < 0 && ((part[k - 1] >= 0 && has(k - 1)) || (k >= w && part[k - w] >= 0 && has(k - w)));
+    for (let y = 1; y < h - 2; y++) for (let x = 1; x < w - 2; x++) {
+      const q = [y * w + x, y * w + x + 1, (y + 1) * w + x, (y + 1) * w + x + 1];
+      if (!q.every((k) => ink[k] || round(k))) continue;
+      const own = q.filter((k) => ink[k]); if (own.length) ink[own.reduce((a, b) => (dep[a] <= dep[b] ? a : b))] = 0;
+    }
+    // (a scrap of a line is none)
+    const seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (!ink[k0] || seen[k0]) continue;
+      const g = [k0]; seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const j = g[i] + d; if (j >= 0 && j < M && ink[j] && !seen[j]) { seen[j] = 1; g.push(j); } }
+      if (g.length < 4) for (const k of g) ink[k] = 0;
+    }
+  }
   // --- the marks
   const col = new Map<number, RGB>();
   for (const m of f.marks) {
@@ -391,8 +425,8 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const k = y * w + x;
     if (part[k] < 0) continue;
     const s = f.stuffs[stuff[k]], d = looks[k] as Look;
-    let c = col.get(k) ?? s.tones[tone[k]];
-    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
+    let c = ink[k] && o.line ? o.line.hue : col.get(k) ?? s.tones[tone[k]];
+    if (!s.glows && !ink[k] && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
       const ab = sub(l.b, l.a), t = clamp(dot(sub(d.p, l.a), ab) / (dot(ab, ab) || 1)), to = sub(add(l.a, mul(ab, t)), d.p), far = len(to);
       if (far > l.r * 2.5) continue;
       const e = ((s.takes ?? 1) * l.k * (0.25 + 0.75 * Math.max(0, dot(d.w, to) / (far || 1)))) / (1 + (far / l.r) ** 2), hue = l.hue ?? GLOW, i = Math.round((tone[k] / (s.tones.length - 1)) * (hue.length - 1));
@@ -401,6 +435,11 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const i = (y + oy) * W + x + ox;
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
+  }
+  if (o.line) {
+    const at: number[] = [], him = (i: number): boolean => { const q = partOut[i]; if (q < 0) return false; const st = f.stuffs[f.of[q]]; return !st.glows || !!st.lined; };
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (partOut[i] < 0 && (him(i - 1) || him(i - W))) at.push(i); }
+    for (const i of at) { d8[i * 4] = o.line.hue[0]; d8[i * 4 + 1] = o.line.hue[1]; d8[i * 4 + 2] = o.line.hue[2]; d8[i * 4 + 3] = 255; }
   }
   for (const r of f.wires) {
     const at = r.pts.map((p) => { const [x, y] = cam.at(p); return [x, y, cam.near(p)] as const; }), last = at.length - 1, id = f.names.indexOf(r.name);

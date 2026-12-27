@@ -45,6 +45,8 @@ const flesh = (d: Look): number => {
 };
 const metal = (d: Look): number => (d.sun > 0.4 ? 1.1 + 2.9 * d.nl : 0.9 + 0.8 * clamp(d.ny));
 const green: Stuff = { tones: GREEN, shade: wool, rim: 0.5, under: 0.8, whole: 4, takes: 0.4 };
+/** (his jerkin: never so dark that from behind it is a hole beside the cloak) */
+const vest: Stuff = { tones: GREEN, shade: (d) => wool(d) + 0.3, rim: 0.5, under: 0.8, whole: 4, takes: 0.4, least: 1 };
 const sleeve: Stuff = { tones: GREEN, shade: (d) => wool(d) + 0.3, rim: 0.5, under: 0.8, whole: 4, takes: 0.5 };
 const cloakOut: Stuff = { tones: DEEP, shade: (d) => wool(d) + 0.3, rim: 0.6, under: 0.8, whole: 6, takes: 0.4 };
 const lining: Stuff = { tones: TEAL, shade: (d) => wool(d) + 0.3, rim: 0.3, under: 0.8, whole: 6, takes: 0.4 };
@@ -63,7 +65,7 @@ const bag: Stuff = { tones: tones('#130c2a', '#2a1a38', '#4a2e40', '#724a4c', '#
 const dark: Stuff = { tones: tones('#24163a', '#24163a', '#2e1c40'), shade: () => 0.4, whole: 2, takes: 0 };
 const steel: Stuff = { tones: STEEL, shade: metal, rim: 0.6, under: 0.5, whole: 2, takes: 0.4, bold: 1.6 };
 const vane: Stuff = { tones: tones('#3a4a74', '#7a90a4', '#bcd0c8', '#eef2dc', '#fffef2'), shade: (d) => 1.7 + 2.0 * d.nl, rim: 0.3, under: 0.4, whole: 3, takes: 0.2 };
-const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.5 };
+const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.5, lined: true };
 const thread: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 3 };
 
 // --- HIS CLOTH ----------------------------------------------------------------------------------------------------------------------------------
@@ -211,12 +213,31 @@ export interface RfAround {
   /** Laid with him before he is painted (what a blow leaves in the air). */
   with?: (f: Form, cam: Cam) => void;
 }
+/** THE LINE of all twelve heroes (ranger_paint.ts `line`), and which of his parts are one thing and share it. */
+export const LINE = { hue: tones('#120f2c')[0], whole: (n: string): string => {
+  const side = n.match(/[LR]/)?.[0] ?? '';
+  if (/^(palm|finger|thumb)/.test(n)) return 'hand' + side;
+  if (/^(boot|foot)/.test(n)) return 'boot' + side;
+  if (/^(brim|band|crown)/.test(n)) return 'hat';
+  if (/^(face|ear|hair|tash|neck)/.test(n)) return 'head';
+  if (/^(jerkin|shirt|lapel)/.test(n)) return 'jerkin';
+  if (/^(belt|buckle)/.test(n)) return 'belt';
+  if (/^pouch/.test(n)) return 'pouch';
+  if (/^leaf/.test(n)) return 'skirt';
+  if (/^(sleeve|cap)/.test(n)) return 'sleeve' + side;
+  if (/^(bow|horn)/.test(n)) return 'bow';
+  if (/^quiver/.test(n)) return 'quiver';
+  if (/^(stem|vane)/.test(n)) return 'arrows';
+  if (/^(arrow|held)/.test(n)) return n.slice(0, 4);
+  if (/^(cloak|hood|clasp)/.test(n)) return 'cloak';
+  return n;
+} } as const;
 export interface RfFrame { drawn: Painted; cam: Cam; bow: Bowed; form: Form }
 
 export function paintRanger(s: Skeleton, q: Posed, side: RfSide, around: RfAround = {}, rim: string | null = FRIEND_RIM, canvas: { w: number; h: number; ax: number; ay: number } = RF_CANVAS): RfFrame {
   const cam = rfCam(side, canvas), { f, bow } = dressed(s, q, around, cam);
   around.with?.(f, cam);
-  const drawn = paint(f, cam, { rim, tidy: /^(cloak|leaf)/, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 42, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
+  const drawn = paint(f, cam, { rim, line: LINE, tidy: /^(cloak|leaf)/, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 42, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
   return { drawn, cam, bow, form: f };
 }
 
@@ -287,7 +308,7 @@ function trunk(f: Form, s: Skeleton, cloth: Cloth, hf: V3, hl: V3, hu: V3): void
     ring(at3(breast, s.chest[2], 1.6), s.chest[0], B.ribDeep + 1.7, s.chest[1], B.ribHalf + 1.7, N, { square: 2.3 }), ring(at3(breast, s.chest[2], -2.4), s.chest[0], B.ribDeep + 1.4, s.chest[1], B.ribHalf + 1.0, N, { f: fold(0.03) }),
     ring(gut, s.belly[0], B.waistDeep + 1.7, s.belly[1], B.waistHalf + 1.5, N, { f: fold(0.05) }), ring(at3(w.c, hu, 1), hf, w.a, hl, w.b, N, { f: fold(0.07) }),
   ];
-  f.begin('jerkin', green);
+  f.begin('jerkin', vest);
   f.loft(R, { cap: [true, false] });
   // (a place on it: which row, how far to the next, the angle, how far off it)
   const on = (r: number, deg: number, off: number): V3 => {

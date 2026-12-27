@@ -7,7 +7,7 @@ import { RF_BODY, fullDraw, nocked } from './ranger_bones';
 import type { Bones, V3 } from './ranger_bones';
 import { standing } from '../skeleton';
 
-const S0 = standing(RF_BODY);
+const S0 = standing(RF_BODY), ease = (k: number): number => k * k * (3 - 2 * k);
 /** The guard's body, before his hands are on the bow (what a drawn pose of his is built on). */
 export const RF_LOW: Bones = {
   ...S0, px: 3, py: 1.5, pz: -7.8, yaw: -34, pitch: 11, twist: -16, bend: 12, side: 0, faceTurn: 0, faceUp: 0, faceTilt: 3,
@@ -25,11 +25,11 @@ export const RF_TOWN: Bones = {
 };
 
 /** HE STANDS, AND IS ALIVE: a round of 2.4 seconds: two breaths, his weight going forward over the front foot and back, his fingers drawing the string a
- * little with the one and easing it with the other. At 0 (and 2.4) he is RF_GUARD to the last digit, so every move can leave it and come back to it. */
+ * little with the one and easing it with the other; and once a round a hunter's look aside, his head coming round and back to his mark. At 0 (and 2.4) he is RF_GUARD to the last digit, so every move can leave it and come back to it. */
 export const RF_ROUND = 2.4;
 export function guardAt(t: number): Bones {
-  const w = (Math.PI * 2 * t) / RF_ROUND, over = (1 - Math.cos(w)) / 2, breath = (1 - Math.cos(2 * w)) / 2;
-  const body: Bones = { ...RF_LOW, px: RF_LOW.px + 1.1 * over, pz: RF_LOW.pz - 0.7 * breath, pitch: RF_LOW.pitch + 1.2 * over, bend: RF_LOW.bend - 1.8 * breath, side: RF_LOW.side + 1.2 * Math.sin(w), faceTilt: RF_LOW.faceTilt - 2 * over, faceTurn: 3 * Math.sin(w) };
+  const w = (Math.PI * 2 * t) / RF_ROUND, over = (1 - Math.cos(w)) / 2, breath = (1 - Math.cos(2 * w)) / 2, u = ((t / RF_ROUND) % 1 + 1) % 1, look = ease(Math.max(0, Math.min(1, (u - 0.42) / 0.1, (0.78 - u) / 0.12)));
+  const body: Bones = { ...RF_LOW, px: RF_LOW.px + 1.1 * over, pz: RF_LOW.pz - 0.7 * breath, pitch: RF_LOW.pitch + 1.2 * over, bend: RF_LOW.bend - 1.8 * breath, side: RF_LOW.side + 1.2 * Math.sin(w), faceTilt: RF_LOW.faceTilt - 2 * over, faceTurn: 24 * look, faceUp: 2 * look };
   return nocked(body, { ...HOLD, nock: [HOLD.nock[0], HOLD.nock[1], HOLD.nock[2] + 0.6 * breath], pull: HOLD.pull + 0.07 * over });
 }
 export function townAt(t: number): Bones {
@@ -46,7 +46,6 @@ export const breeze = (t: number, k = 1): V3 => [-(74 + 18 * Math.sin(t * 2.618)
  */
 export const RF_RUN = { stride: 94, duty: 0.36, n: 24, tile: 32 / Math.sqrt(2 / 3) } as const;
 const R = Math.PI / 180, B = RF_BODY;
-const ease = (k: number): number => k * k * (3 - 2 * k);
 /** A line through points [at, value] on a round, smooth and closed. */
 function round(pts: readonly (readonly [number, number])[], t: number): number {
   const n = pts.length, u = ((t % 1) + 1) % 1;
