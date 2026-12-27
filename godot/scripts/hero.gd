@@ -2057,6 +2057,9 @@ func _process(dt: float) -> void:
 	elif world.distance_to(_stood_at) > float(PortalRun.STANDS["within"]):
 		_stood_at = world
 		_stood_from = _clock
+	elif _in_his_great_move():
+		# (in the middle of his own: that time does not count)
+		_stood_from += dt
 	if not scene_on:
 		scene_after = maxf(0.0, scene_after - dt)
 	# (what is on him runs on `on`: it stands still while a boss's entrance holds him)
@@ -3035,6 +3038,14 @@ var _stood_at := Vector2.INF
 var _stood_from := 0.0
 func stood_for() -> float:
 	return _clock - _stood_from
+
+
+## A charge he holds, a great move going on (his big one), a beam: he cannot step out of it. (Not a ward, nor any other hold.)
+func _in_his_great_move() -> bool:
+	if big != null and big.active():
+		return true
+	var ch = kit.get("channel") if kit != null else null
+	return ch is Dictionary and not ch.is_empty() and str(kit._def(int(ch["skill"])).get("kind", "")) in ["beam", "snipe"]
 
 
 ## The move of `m`'s whose blow this is: what laid the mark, else the one he is in.

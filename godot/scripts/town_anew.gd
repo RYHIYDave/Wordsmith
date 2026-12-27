@@ -26,6 +26,7 @@ uniform int rs = 46;
 uniform float ring = 1.0;
 uniform float run = 10.0;
 uniform float way = 1.0;
+uniform float stone = 0.0;
 // (n: a dot's number; l: how much of the ring's light is on it, over 1 it flares)
 int lit(int n, float l) {
 	if (n >= rf + 36 && n < rf + 45) return way > 0.5 ? n : rf + 3;
@@ -41,6 +42,8 @@ int lit(int n, float l) {
 }
 float round_it(vec2 p) {
 	vec2 w = vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5 - vec2(9.5, 14.5);
+	// (the Trial Stone's alcove and the pool before it: its own light, not the ring's)
+	if (w.x < 0.3 && w.y < -0.9 && dot(w, w) > 10.6) return stone;
 	float d = abs(atan(w.x, w.y));
 	return d > run ? 0.0 : (run < 3.2 && run - d < 0.22 ? 1.4 : ring);
 }
@@ -203,6 +206,11 @@ func smith(shadow: int, has_iron: bool) -> void:
 	_show("smithshade0", shadow)
 	iron_gone = has_iron
 	_show("iron0", 99 if has_iron else 0)
+
+
+## The Trial Stone's alcove, lit by its rift so far (0 to 1; two flat steps on the way: `lit`): daily/day_stone.gd; painted by src/art/town_anew.ts riftLight.
+func stone_light(k: float) -> void:
+	_ground_mat.set_shader_parameter("stone", k)
 
 
 func show_stairs(blocked: bool) -> void:

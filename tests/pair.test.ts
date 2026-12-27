@@ -116,8 +116,8 @@ test('1. their switch off by itself, and of the game only their figures and thei
   assert.equal(PAIR_ON.on, false, 'PAIR_ON is off');
   const users: string[] = [];
   // (their entrance's own painter, art/pair_scene.ts, is made from them; nothing of the game may import IT, or the heroes' lines it draws)
-  // (and the two painted anew, for Godot alone: their painters lean on the old ones' times and poses, and nothing of the game may import THEM either)
-  const ANEW = /^art\/(scraper_anew|quill_anew|pair_anew_kit|pair_anew_moves|pair_anew_scene)$/;
+  // (and the lobster and the crane, the pair's new fight, for Godot alone: nothing of the game may import THEM either)
+  const ANEW = /^art\/(lobster|crane|lobster_moves|crane_moves|pair_kit|pair_moves|pair_yard|pair_entrance)$/;
   const scene: string[] = [];
   const anew: string[] = [];
   for (const f of fs.readdirSync('src', { recursive: true }).map((x) => x.replace(/\\/g, '/'))) {

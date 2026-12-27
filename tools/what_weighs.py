@@ -4,7 +4,7 @@ import sys,re,collections,json,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import how_big as hb
 from multiprocessing import Pool
-BOSS=r'warden|headsman|chained|stoker|amalgam|flesh\w*|breachfm|unfinished\d?|queen|cantor|stag|warchief\d?|chief|mistwolf|wolf_|colossus|eye|crier|ratking|scraper|quill|pair|physician|censor|princess|prince|gqueen|gking|king_|moth|wsboss|ws_|turnkey|palimpsest|reflection'
+BOSS=r'warden|headsman|chained|stoker|amalgam|flesh\w*|breachfm|unfinished\d?|queen|cantor|stag|warchief\d?|chief|mistwolf|wolf_|colossus|eye|crier|ratking|scraper|quill|pair|lobster|crane|physician|censor|princess|prince|gqueen|gking|king_|moth|wsboss|ws_|turnkey|palimpsest|reflection'
 NEWB=re.compile(r'(monsters|fx|arrivals|act\d|gqueen_fight|gqueen_things)/?.*('+BOSS+r')[a-z]*[_~-]?.*(anew|fight|jungle|limbs)|amalgam_giant|eye_feast|ratking_pile|colossus_anew|chief_jungle|flesh(anew|fight|heart|hall|rib|end|chest)|unfinished_fight|ws_look|cantor_(sand|plates|voice|gorge)|gqueen_fight|crier_hush')
 def cat(n):
     a=n.replace('assets/ink/','assets/')
@@ -20,7 +20,7 @@ def cat(n):
     if d in('monsters','arrivals','act1','act2','act3','fx','foreman','amalgam_giant','colossus','eye_giant','eye_feast','eye_entrance','ratking_pile','gqueen_fight','ws_entrance','ws_entrance_anew','golem_right','breach') or 'gqueen' in d:
         if re.search(BOSS,p) or d in('foreman','amalgam_giant','colossus','eye_giant','eye_feast','eye_entrance','ratking_pile','ws_entrance','ws_entrance_anew'):
             if NEWB.search(p) or d in('eye_giant','ws_entrance_anew'):
-                if re.search(r'flesh_fight|fleshmancer_fight|scraper_anew|quill_anew|pair_entrance_anew|censor_anew|mistwolf_anew|cantor_fight|cantor_singer|turnkey_anew|cantor_|flesh',p): return 'new bosses that wait'
+                if re.search(r'flesh_fight|fleshmancer_fight|censor_anew|mistwolf_anew|cantor_fight|cantor_singer|turnkey_anew|cantor_|flesh',p): return 'new bosses that wait'
                 return 'new bosses, finished'
             return "today's bosses"
         if d=='fx': return 'attacks, words and effects'

@@ -215,6 +215,18 @@ var stay := Callable()
 var before_fight := Callable()
 
 
+## (a film: so many whirls and no more, `WHIRLS`; his ring is the largest shape in the picture)
+var WHIRLS := -1
+var _whirl_n := 0
+var _whirl_t := -9.0
+
+func _may_whirl(t: float, asks: bool) -> bool:
+	if WHIRLS < 0 or not asks:
+		return true
+	if t - _whirl_t > 9.0:
+		_whirl_n += 1
+		_whirl_t = t
+	return _whirl_n <= WHIRLS and t - _whirl_t < 0.4
 ## (check_ratking_deadly.gd `--hands=roller`)
 var only_rolls := false
 var _round_k := 1.0
@@ -715,6 +727,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				_born(boss, d, t, dangers, warned)
 		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
+		if m_on and mate.h2 != null and mate.h2.has_method("told_now"):
+			# (FLOOR 13'S PAIR painted anew: the other's own)
+			for d in mate.h2.told_now():
+				d["until"] = t + float(d["lasts"])
+				_born(mate, d, t, dangers, ms["warned"])
 		if kind == "ratking":
 			_ratking_words(boss, t, dangers, warned)
 		if kind == "gking" and b_on:
@@ -755,6 +772,11 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_dir = Vector2.ZERO
 			h.auto_attack = true
 			h.auto_whirl = false
+			continue
+		if good and lead != null and is_instance_valid(lead) and lead.h2 != null and lead.h2.has_method("asks_swipe") and lead.h2.asks_swipe(h, REACT):
+			# (held fast, a swipe alone frees him: the lobster's claw)
+			h.auto_roll = h.world + Vector2(1.4, -1.4)
+			evades += 1
 			continue
 		if good and _rolls_through(dangers, t):
 			evades += 1
@@ -844,7 +866,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing
-		h.auto_whirl = swing and (not str(h.cls) in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
+		h.auto_whirl = swing and (not str(h.cls) in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24) and _may_whirl(t, swing)
 		# (the Tinkerer's big shot held till it is full and let go, as she is played; let go at once it was three tenths of one)
 		if h.cls == "tinkerer" and h.kit != null and not h.kit.TK.TINK_TURRETS:
 			h.kit.hold_auto = swing and h.kit.golems.any(func(g): return g["act"] == "charge" and float(g["act_t"]) < 1.0)
@@ -963,15 +985,8 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var e := SR.HERO_R * 0.5 + PAD
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		# (painted anew they fight otherwise: each move's reach and time read off their own rules: act2/pair/duet.gd danger)
-		if boss.h2.get("duet") != null:
-			d = boss.h2.duet.danger(boss, id, rate, PAD)
-			if not d.is_empty():
-				d["until"] = t + float(d["until"])
-				d["label"] = id
-				d["b"] = boss
-				d["act"] = act
-				_born(boss, d, t, dangers, warned)
+		# (painted anew they fight otherwise, and say themselves what is coming: act2/pair/duet.gd born_now)
+		if boss.h2.has_method("told_now"):
 			return
 		match id:
 			"scraper:snap":

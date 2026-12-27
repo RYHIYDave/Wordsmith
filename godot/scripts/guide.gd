@@ -77,6 +77,8 @@ var gesture := {}
 ## (ui/guide.ts guideAttack) The attack the prompt asks a word onto just now, out of a fight, or -1: a controller's Y opens the
 ## inventory there.
 var ask_at := -1
+## (THE FIRST STRONGHOLD, told once: act1/hold_hint.gd)
+var hold_hint := preload("res://scripts/act1/hold_hint.gd").new()
 
 
 ## The prompt for this moment: {caption, text, sub}, or empty. `seen`: it is on the screen (the boss's bar, or the news of a
@@ -421,6 +423,8 @@ func banner(seen := true) -> Dictionary:
 
 
 func _banner_now(seen: bool, dt: float) -> Dictionary:
+	hold_hint.main = main
+	hold_hint.mark = null
 	point = -1
 	gesture = {}
 	ask_at = -1
@@ -477,6 +481,11 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 		var fb: Dictionary = f.banner(seen and not main.get_tree().paused, dt)
 		if not fb.is_empty():
 			return fb
+	# (THE FIRST STRONGHOLD: act1/hold_hint.gd; not where the Muster Roll teaches it)
+	if main.quest610 == null or not main.quest610.roll_on():
+		var hb: Dictionary = hold_hint.banner(seen and not main.get_tree().paused, dt)
+		if not hb.is_empty():
+			return hb
 	# (THE MUSTER ROLL, act1/quest610.gd: each step's line at the top till his first stronghold falls; with a finger at the altar to be
 	# given a word, the tap's ghost on it, as on the wordsmith in the first meld)
 	var q6 = main.quest610
