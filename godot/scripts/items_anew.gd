@@ -1,11 +1,11 @@
-## THE THINGS IN THE BAG PAINTED ANEW: every piece of gear, unique, stone, coin and button's picture in the heroes' own paint (src/art/items_anew.ts and its
+## THE THINGS IN THE BAG PAINTED ANEW: every piece of gear, unique, coin and button's picture in the heroes' own paint (src/art/items_anew.ts and its
 ## neighbours; baked by tools/items_anew_bake.py). The owner on the page of it (docs/audit/2026-12-24/items/one_page.png), 24 Dec 2026: "Yes, all like this".
 ## OFF; `--itemsanew=1` turns it on for a run. Off, none of these files is opened and everything is drawn as before.
 ##   THE SHEETS  the same files' neighbours: icons_anew (loot.gd; the six heroes' arms and the talons are on it already, so that six_arms.gd and
-##               demon_talons.gd lay nothing over it), hud_anew (hud.gd, inventory.gd, class_cards.gd), melds52_anew and class_melds_anew: these three
-##               dot for dot as their old ones, so no place in them is another.
+##               demon_talons.gd lay nothing over it), hud_anew (hud.gd, inventory.gd, class_cards.gd), dot for dot as its
+##               old one, so no place in it is another. THE RUNES are not among them: runes_carved.gd.
 ##   A SLOT      is 40 dots and a thing in it 39 with its rim, on a square of 40: one dot of it is one dot of the screen's (inventory.gd _icon, _icon_at).
-##   THE LARGE   for the new menus' slots of 56 and 66: large(key) gives the sheet and the place: 54 dots a thing, 36 a stone, 48 a button. Opened when first asked.
+##   THE LARGE   for the new menus' slots of 56 and 66: large(key) gives the sheet and the place: 54 dots a thing, 48 a button. Opened when first asked.
 extends RefCounted
 
 static var ON := false
@@ -25,7 +25,7 @@ static func fit(src: Vector2, box: Vector2) -> float:
 	return 1.0 if ON and k < 1.0 and k >= 0.75 else k
 
 
-## [the sheet, its place on it] of a thing, a word ("word:frost") or a button ("ability:strike") in the new menus' size; [] if there is none.
+## [the sheet, its place on it] of a thing or a button ("ability:strike") in the new menus' size; [] if there is none.
 static func large(key: String) -> Array:
 	if _large == null:
 		_large = load("res://assets/loot/items_large.png")

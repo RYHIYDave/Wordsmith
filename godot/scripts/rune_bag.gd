@@ -20,6 +20,7 @@
 extends RefCounted
 
 const PF := preload("res://scripts/pixel_font.gd")
+const Carved := preload("res://scripts/runes_carved.gd")
 const Words := preload("res://scripts/words.gd")
 const Guide := preload("res://scripts/guide.gd")
 
@@ -472,7 +473,7 @@ func _w(s: String, font := "normal", scale := 1) -> float:
 
 
 func _stone(w: String, x: float, y: float, size: float, a := 1.0) -> void:
-	inv.draw_texture_rect_region(inv.loot.sheet, Rect2(roundf(x), roundf(y), size, size), inv.loot.pics["word:" + w]["rect"], Color(1, 1, 1, a))
+	Carved.into(inv, w, Rect2(roundf(x), roundf(y), size, size), 2.0, Color(1, 1, 1, a))
 
 
 func _glow(x: float, y: float, r: float, c: Color, a: float) -> void:

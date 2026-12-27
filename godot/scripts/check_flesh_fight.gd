@@ -59,9 +59,25 @@ func run(main, _hero, d: String) -> void:
 
 func _floor(cls: String) -> void:
 	M.set_class(cls, true)
-	Save.restore_run(M, M.trial_run(cls, 5))
-	M.loot.derive()
-	M.go_to("floor5", "down")
+	if M._arg("fair") != "":
+		# (`--fair=5`: AS HE COMES THROUGH THE PORTAL at that level: check_portal_fair.gd's own hero)
+		var n := int(M._arg("fair"))
+		var r: Dictionary = M.trial_run(cls, n)
+		r["front"] = [["fire"], [], []] if n < 6 else [["fire"], ["power"], []]
+		r["oneLife"] = true
+		r["asked"] = true
+		Save.restore_run(M, r)
+		M.portal = {"level": n, "card": "lair", "deck": M.PortalRun.in_deck(), "last": "lair"}
+		M.loot.taught = true
+		M.loot.points = 0
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await M._wait(0.3)
+		M.go_warp("floor5")
+	else:
+		Save.restore_run(M, M.trial_run(cls, 5))
+		M.loot.derive()
+		M.go_to("floor5", "down")
 	await M._wait(0.6)
 	h = M.hero
 	boss = null
@@ -537,6 +553,7 @@ func _fight(hands: String) -> Dictionary:
 	var from := int(M._arg("from")) if M._arg("from") != "" else 1
 	_shot = 0 if M._arg("clean") == "1" else _shot
 	_woke = Engine.get_process_frames()
+	print("FLESHFIGHT HERO level %d, portal level %d, max life %d barrier %d, his blows %.1f to %.1f, his life %d, points %d" % [h.level if "level" in h else M.loot.level, M.PortalRun.level(M), h.max_life, h.max_barrier, boss.dmg_min, boss.dmg_max, boss.max_life, M.loot.points])
 	print("FLESHFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0

@@ -2,6 +2,7 @@
 // the skull lolls a beat late, the jaw knocks; the other leg is dragged. In a blow the whole of him goes: the spine, a foot off the
 // floor, all his weight after the sword. The game's own moments stand (monster.gd): the skeleton's blow lands 0.4 s in, the arrow leaves
 // at 0.55 s, the rain at 0.9 s, the risen are 1.4 s coming. Frames: 30 a second.
+import { BODY_ONLY } from './body_only';
 import { ASTAND, BIG, BSTAND, CSTAND, HOW, LONG, MSTAND, PARTS, REACH, SHIELD, STAND, bowman, build, figure, flat, solve } from './dead_bones';
 import type { How, Look, Part, Places, Pose, Who } from './dead_bones';
 import { D, M, Solid, WORLD, add, along, at, clamp, cross, dot, eyeOf, hash, len, mul, norm, sub, turned, way } from './dead_solid';
@@ -608,7 +609,7 @@ export function frame(K: Look, move: string, f: number, v: number): Solid {
   if (c.solid) return c.solid(f, K, v);
   const P = c.pose!(f), F = solve(P, K.who);
   let swept: Fr[] | undefined;
-  if ((K.who === 'skeleton' || (K.who === 'champion' && move === 'attack')) && c.hit && f >= c.hit - 1 && f <= c.hit + 2) {
+  if (!BODY_ONLY.on && (K.who === 'skeleton' || (K.who === 'champion' && move === 'attack')) && c.hit && f >= c.hit - 1 && f <= c.hit + 2) {
     // (the blade's way over the last frame and a half)
     const a = Math.max(c.hit - 1.7, f - 1.6), b = Math.min(f, move === 'sweep' ? c.hit + 1.6 : c.hit);
     if (b > a + 0.2) swept = Array.from({ length: 13 }, (_, i) => solve(c.pose!(a + ((b - a) * i) / 12), K.who).arms);

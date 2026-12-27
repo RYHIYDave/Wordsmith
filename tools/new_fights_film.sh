@@ -9,7 +9,7 @@ one() {
     fleshmancer) A="--only=fleshfight $C --hands=film";; wordsmith) A="--only=wsbossanew --what=fight";;
     physician) A="--only=physicianfight $C";; cantor) A="--only=cantorfights --what=film --secs=$S";; turnkey) A="--only=turnkeyanew $C --life=4";; stoker) A="--only=stokeranew $C --hands=film --tough=1.2";;
     amalgam) A="--only=amalgamdeadly --boss=amalgam"; export WS_PROFILE_CLS=warrior WS_AM_FIGHTS=1 WS_AM_HANDS=middling;;
-    queen) A="--only=queenanew $C";; stag) A="--only=staganew $C --hand=good";; pair) A="--only=pairpainted $C";; censor) A="--only=censoranew $C --life=0.9";;
+    queen) A="--only=queenanew $C";; stag) A="--only=staganew $C --hand=good";; pair) A="--only=pairsimple --what=film";; censor) A="--only=censoranew $C --life=0.9";;
     unfinished) A="--only=unfinishedfight --what=film --secs=$S";;
     princess) A="--only=princessfight $C";; wolf) A="--only=wolfanew $C";;
     chieftain) A="--only=chiefanew $C --words=1 --plain=1";; eye) A="--only=eyefeast --what=film --secs=$S";; gqueen) A="--only=gqueenfight --what=whole";;

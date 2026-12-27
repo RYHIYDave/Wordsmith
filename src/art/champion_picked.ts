@@ -4,6 +4,7 @@
 // skeleton this dresses, moment by moment); what is new is the hand: picked_solid.ts.
 //   HELM: an old great helm, straight-sided, flat on top, riveted of plates, one slit with two pink sparks in it, breathing holes on the right cheek.
 //   CREST and CAPE: one torn wine red cloth. SHOULDERS: two rusted caps of two lames each. All the rest of him is BARE BONE.
+import { BODY_ONLY } from './body_only';
 import { CHAMPION, momentOf } from './new_mobs3';
 import type { MobMove, Moment } from './new_mobs3';
 import { PALETTE, RAMPS, SIDES } from './dead_solid';
@@ -424,7 +425,7 @@ function cape(o: Figure, m: Moment, was: readonly [Moment['s'], Moment['s']]): v
 
 /** THE BLOW'S OWN AIR: the sheet his blade itself swept in the last moment, from its middle to its point, torn behind; and the floor's dust about his foot. */
 function blow(o: Figure, m: Moment, which: string): void {
-  if ((which !== 'attack' && which !== 'cleave') || m.since === undefined || m.since < -0.02 || m.since > 0.3) return;
+  if (BODY_ONLY.on || (which !== 'attack' && which !== 'cleave') || m.since === undefined || m.since < -0.02 || m.since > 0.3) return;
   o.part = 'air';
   // THE TRAIL: the narrow sheet the blade's last hand's breadth swept, widest right behind the blade, its older end torn into four strands; the
   // blade's own cold light, a darker inner edge; three pictures and it is gone, the oldest of it first.
