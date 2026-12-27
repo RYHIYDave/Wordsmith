@@ -49,8 +49,8 @@ export const SWING: RavenPose = {
   sweep: { c: RING_C, deg: -92 },
 };
 
-const FEATHER = ramp('#07070f', '#0b0d1a', '#101527', '#152038', '#1a344e', '#28607a', '#7cc0cc');
-const DOWN = ramp('#07070f', '#0b0c18', '#0f1324', '#151c32', '#1b2a42', '#274a60', '#5c94a4');
+const FEATHER = ramp('#07070f', '#0b0d1a', '#101527', '#14203a', '#18324a', '#22566c', '#6cb4c0');
+const DOWN = ramp('#07070f', '#0b0c18', '#0f1324', '#141b30', '#192940', '#23475a', '#528c9a');
 const SATIN = ramp('#080814', '#0d0e20', '#141830', '#1e2444', '#2d365e', '#4c5a88', '#9aa8cc');
 const BONE = ramp('#271c36', '#483752', '#77656f', '#a8978f', '#d2c5b2', '#eee5d2', '#fffdf4');
 const STEEL = ramp('#0d1224', '#1a2440', '#324462', '#587490', '#8fabc2', '#cfe2ee', '#ffffff');
@@ -74,7 +74,7 @@ export function feather(c: Clay, name: string, m: number, root: V3, dir: V3, up:
 
 export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: Stamp[] } {
   const c = new Clay(), M: Mats = {
-    vane: c.stuff({ ramp: FEATHER, gain: 1.06, lift: -0.1, rim: 1, whole: 6 }),
+    vane: c.stuff({ ramp: FEATHER, gain: 1.04, lift: -0.09, rim: 1, whole: 7 }),
     down: c.stuff({ ramp: DOWN, gain: 1.05, lift: -0.08, rim: 1, whole: 6 }),
     collar: c.stuff({ ramp: DOWN, gain: 1.0, lift: -0.06, whole: 7, most: 3 }),
     satin: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.07, rim: 1, whole: 9, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] - 3 ? -2 : -1) : 0) }),
@@ -178,7 +178,7 @@ function crest(c: Clay, M: Mats, q: RavenPose): void {
     { from: [-0.6, 2, 2], by: [[-5, 6.5, 15], [-11, 12, 35], [-23, 21, 57]], r: 1.75 },
     { from: [0, 3.4, 1.4], by: [[-6, 10, 10], [-14, 18, 22], [-25, 30, 30]], r: 1.3 },
     { from: [0.6, 4.6, 0.6], by: [[-4, 13, 8.5], [-9, 25, 19], [-15, 40, 33]], r: 1.55 },
-    { from: [1, 5, -0.4], by: [[-3, 12, 3], [-8, 21, 6], [-14, 30, 13]], r: 1.15 }];
+    { from: [0.8, 5, 0], by: [[-4, 11.6, 4.4], [-10, 20.4, 10], [-17, 29, 18.6]], r: 1.1 }];
   list.forEach(({ from, by, r }, i) => {
     const L = [add(o, from), ...by.map((v) => add(o, v))];
     c.tube(`crest${i}`, M.bone, L, [r, r * 0.92, r * 0.8, 0.1], { n: 6, steps: 24, bump: (t) => (t < 0.05 ? 0.5 : Math.abs(t - 0.36) < 0.045 ? 0.6 : Math.abs(t - 0.68) < 0.035 ? 0.5 : 0) });
