@@ -128,7 +128,7 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
     rib: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.1, whole: 2, bold: 1.15, part: 0, least: 2 }),
     spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.05, lift: 0.07, rim: 1, whole: 2, casts: false }),
     disc: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.5, lift: -0.05, whole: 2, most: 1, casts: false }),
-    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.14, sun: 0.8, sky: 1.3, whole: 9, casts: false, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
+    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.2, sun: 0.5, sky: 1.5, whole: 14, casts: false, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
     torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
     cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
