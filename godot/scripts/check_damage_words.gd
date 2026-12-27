@@ -74,6 +74,9 @@ func _setup() -> bool:
 	for o in M._monsters.list:
 		if is_instance_valid(o) and not M._w_pack.has(o):
 			o.queue_free()
+	# (they may be the cell row's prisoners, shut in and out of his reach: let out)
+	for m in M._w_pack:
+		m.held_in = false
 	M._w_reset(h)
 	await M._wait(0.5)
 	_stats0 = h.stats.duplicate(true)

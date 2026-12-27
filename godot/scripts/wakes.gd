@@ -51,6 +51,14 @@ var foe = null
 ## dur}) laid `rad` round `at`; `hit`: one hit of the move as his numbers stand, of which the ground does its share.
 ## (TWO MELDS ON ONE SIDE: `also`, the other melded words behind whose twists it does too: melds.gd ground_also)
 func add_ground(zone: Dictionary, skill: int, at: Vector2, rad: float, hit: float, meld = null, also: Array = []) -> void:
+	# (SCALD, HAILSTORM, WILDFIRE behind: the other grounds of the meld's two words, laid first, plain; each sized by the hit with its own element's bonus)
+	var others: Array = zone.get("with", [])
+	for k in others.size():
+		var g: Dictionary = others[k]
+		var its := hit
+		if g["element"] != zone["element"] and monsters != null and is_instance_valid(monsters.hero) and skill >= 0 and skill <= 2:
+			its *= monsters.hero.avg_hit(skill, 1.0, g["element"]) / maxf(0.001, monsters.hero.avg_hit(skill, 1.0, zone["element"]))
+		add_ground(g, skill, at + _beside(zone["kind"], k) * rad, rad, its)
 	var o = _again(zone["kind"], at, rad, 0.45)
 	if o != null:
 		# (WORDMELDING: laid again by a melded word behind, it is that word's patch from now, its twist and all)
@@ -263,6 +271,11 @@ func add_cracks(skill: int, at: Vector2, rad: float, dur: float) -> void:
 		return
 	list.append({"kind": "cracks", "x": at.x, "y": at.y, "r": rad, "t": 0.0, "dur": dur, "element": "phys", "dmg": 0.0, "slow": 0.0, "tick": 0.0, "skill": skill})
 	_tell({"t": "zone", "kind": "cracks", "x": at.x, "y": at.y, "r": rad, "el": "phys", "dur": dur})
+
+
+## How far the `k`th other ground of a meld lies from its middle, in its own width: Scald's fire to the left on the screen and its ice to the right, the steam where they meet; else in the same place.
+func _beside(kind: String, k: int) -> Vector2:
+	return Vector2(-0.3, 0.3) * (1.0 if k == 0 else -1.0) if kind == "steam" else Vector2.ZERO
 
 
 ## A patch of that kind lying within `near` of `at`, and no smaller than `rad`: it begins its time again, and is given back

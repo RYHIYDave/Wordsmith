@@ -476,7 +476,7 @@
    "element": "fire",
    "about": "Flame and Frost, melded.",
    "frontText": "Converts 50% of attack damage to fire damage and 50% to frost damage. 19% increased fire and frost damage, applies Burn (22.5% of attack damage) and Chill (Slowed by 22.5%). Chilling a Burning enemy or Burning a Chilled enemy deals 60% of attack damage.",
-   "behindText": "Leaves Burning Ground and Frozen Ground. Where both grounds meet, leaves Steam for 4 seconds. Steam: Enemies within Steam take 25% of attack damage as fire damage per second and are Chilled. You cannot be seen while within Steam.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage) and Frozen Ground (Slowed by 22.5%) for 3 seconds. Where both grounds meet, leaves Steam for 4 seconds. Steam: Enemies within Steam take 25% of attack damage as fire damage per second and are Chilled. You cannot be seen while within Steam.",
    "monsterText": "Converts 50% of the monster's damage to fire damage and 50% to frost damage, burns you for 30% of the monster's damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage."
   },
   "wildfire": {
@@ -493,7 +493,7 @@
    "element": "fire",
    "about": "Flame and Lightning, melded.",
    "frontText": "Converts 50% of attack damage to fire damage and 50% to lightning damage. 19% increased fire and lightning damage, applies Burn (22.5% of attack damage) and Shock (30% of attack damage). Shock bolts apply Burn.",
-   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage) and Shocked Ground. Every 0.6 seconds, Burning Ground throws a spark at an enemy within 2.5m for 30% of attack damage.",
+   "behindText": "Leaves Burning Ground (Burn: 22.5% of attack damage), and Shocked Ground (Shock: 30% of attack damage) for 2 seconds. Every 0.6 seconds, Burning Ground throws a spark at an enemy within 2.5m for 22.5% of attack damage.",
    "monsterText": "Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you, makes you take 20% more damage. On hit, leaves a fire where you stand for 4 seconds, up to 8 fires. Each fire strikes you within 1.4m every second for 25% of attack damage."
   },
   "fumes": {
@@ -527,7 +527,7 @@
    "element": "frost",
    "about": "Frost and Lightning, melded.",
    "frontText": "Converts 50% of attack damage to frost damage and 50% to lightning damage. 19% increased frost and lightning damage, applies Chill (Slowed by 22.5%) and Shock (30% of attack damage). Shock bolts apply Chill. Frozen enemies pass Shock bolts on.",
-   "behindText": "Leaves Frozen Ground and Shocked Ground. Enemies within Shocked Ground are also Chilled.",
+   "behindText": "Leaves Frozen Ground (Slowed by 22.5%) and Shocked Ground (Shock: 30% of attack damage). Enemies within Shocked Ground are also Slowed by 40%.",
    "monsterText": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds."
   },
   "frostbite": {
@@ -2001,12 +2001,14 @@
     "crack": 0.6,
     "again": 1,
     "steamDps": 0.25,
+    "grounds": 3,
     "slow": 0.3,
     "dur": 4
    },
    "wildfire": {
     "reach": 2.5,
     "every": 0.6,
+    "shockedSecs": 2,
     "spark": 0.3
    },
    "fumes": {

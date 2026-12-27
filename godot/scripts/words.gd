@@ -1131,6 +1131,17 @@ static func word_attr(w: String) -> String:
 	return str(D["words"][w]["attr"])
 
 
+## THE GROUND OF ONE WORD OF A MELD BEHIND (Scald's, Hailstorm's and Wildfire's second and third, laid with the first: resolve): Burning, Frozen or Shocked Ground with the state the word gives,
+## `k` its rank and the meld's three quarters, `a` what it grows with (GROUND_STATES' own figures, as in resolve).
+static func _part_ground(w: String, k: float, a: float) -> Dictionary:
+	match w:
+		"fire":
+			return {"kind": "burn", "element": "fire", "dps": (30.0 * k + 0.8 * a) / 300.0, "slow": 0.0, "dur": 4.0}
+		"frost":
+			return {"kind": "ice", "element": "frost", "dps": 0.0, "slow": minf(70.0, 30.0 * k + 0.3 * a) / 100.0, "dur": 4.0}
+	return {"kind": "storm", "element": "lightning", "dps": (40.0 * k + 0.5 * a) / 100.0, "slow": 0.0, "dur": 4.0}
+
+
 ## A word as the game has it: {name, front, behind, attr, element, kind, about, frontText, behindText, monsterText}.
 static func word(w: String) -> Dictionary:
 	return data()["words"][w]
@@ -2030,9 +2041,18 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				# (fire meeting ice on the ground: steam, in place of either)
 				drop.call("of Flame:")
 				var a: float = grows_by.call(behind, "fire")
-				r["zone"] = {"kind": "steam", "element": "fire", "dps": float(T["scald"]["steamDps"]) + 0.004 * a, "slow": float(T["scald"]["slow"]), "dur": float(T["scald"]["dur"])}
+				# (the two grounds lie under it, as each word's own does in a meld: `with`, wakes.gd add_ground)
+				var under: Array = [r["zone"], _part_ground("frost", rk.call(behind, "frost"), grows_by.call(behind, "frost"))] if GROUND_STATES else []
+				for g in under:
+					g["dur"] = float(T["scald"].get("grounds", 4.0))
+				r["zone"] = {"kind": "steam", "element": "fire", "dps": float(T["scald"]["steamDps"]) + 0.004 * a, "slow": float(T["scald"]["slow"]), "dur": float(T["scald"]["dur"]), "with": under}
 				said = "fire meets ice and leaves steam that hurts and slows by %s, and hides you while you stand inside." % _pct(float(T["scald"]["slow"]) * 100.0)
 			"wildfire":
+				# (its Shocked Ground beside the burning one)
+				if GROUND_STATES and SHOCK and r["zone"] != null and str(r["zone"]["kind"]) == "burn":
+					var g := _part_ground("lightning", rk.call(behind, "lightning"), grows_by.call(behind, "lightning"))
+					g["dur"] = float(T["wildfire"].get("shockedSecs", 4.0))
+					r["zone"]["with"] = [g]
 				said = "the burning ground throws sparks at enemies within %sm." % _num(T["wildfire"]["reach"])
 			"fumes":
 				said = "the poison cloud explodes when a burning enemy steps in."
@@ -2040,7 +2060,8 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				# (a storm of ice: the storm, slowing, in place of the ice)
 				drop.call("of Frost:")
 				var a: float = grows_by.call(behind, "lightning")
-				r["zone"] = {"kind": "storm", "element": "lightning", "dps": (30.0 + 0.6 * a) / 100.0, "slow": float(T["hailstorm"]["slow"]), "dur": 4.0}
+				r["zone"] = {"kind": "storm", "element": "lightning", "dps": (30.0 + 0.6 * a) / 100.0, "slow": float(T["hailstorm"]["slow"]), "dur": 4.0,
+					"with": [_part_ground("frost", rk.call(behind, "frost"), grows_by.call(behind, "frost"))] if GROUND_STATES else []}
 				said = "a storm of ice that strikes and slows by %s." % _pct(float(T["hailstorm"]["slow"]) * 100.0)
 			"frostbite":
 				said = "the ice on the ground poisons enemies on touch."
@@ -2109,6 +2130,9 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if r["zone"] != null:
 		var z: Dictionary = r["zone"]
 		r["zone"] = {"kind": z["kind"], "element": z["element"], "dps": float(z["dps"]) * r["pace"], "slow": z["slow"], "dur": float(z["dur"]) * r["last"]}
+		# (a meld of two elements: the other grounds it leaves with it)
+		if not (z.get("with", []) as Array).is_empty():
+			r["zone"]["with"] = z["with"].map(func(g): return {"kind": g["kind"], "element": g["element"], "dps": float(g["dps"]) * r["pace"], "slow": g["slow"], "dur": float(g["dur"]) * r["last"]})
 		# (GROUND_STATES: what the ground did a second before, with it)
 		if z.has("was"):
 			r["zone"]["was"] = float(z["was"]) * r["pace"]
