@@ -54,7 +54,7 @@
    "about": "The word of venom. A slow death.",
    "frontText": "Converts attack damage to poison damage. 25% increased poison damage. On hit, apply Poison. Poison: Apply 20% of attack damage as poison damage over 4 seconds. Stacks up to 4 times.",
    "behindText": "Leaves a Poison Cloud for 5 seconds. Poison Cloud: Enemies within Poison Cloud take 25% of attack damage as poison damage per second, and for 2 seconds after leaving.",
-   "monsterText": "On hit, take 60% of attack damage as poison damage over 4 seconds."
+   "monsterText": "On hit, take 60% of the monster's damage as poison damage over 4 seconds."
   },
   "frost": {
    "id": "frost",
@@ -80,7 +80,7 @@
    "about": "The word of fire.",
    "frontText": "Converts attack damage to fire damage. 25% increased fire damage. On hit, apply Burn. Burn: Apply 30% of attack damage as fire damage over 3 seconds. Single Target attacks hit nearby enemies for 100% damage.",
    "behindText": "Leaves Burning Ground for 4 seconds. Burning Ground: Enemies within Burning Ground are Burned.",
-   "monsterText": "Converts attack damage to fire damage. On hit, apply Burn. Burn: Take 30% of attack damage as fire damage over 3 seconds."
+   "monsterText": "Converts attack damage to fire damage. On hit, apply Burn. Burn: Take 30% of the monster's damage as fire damage over 3 seconds."
   },
   "lightning": {
    "id": "lightning",
@@ -129,7 +129,7 @@
    "behind": "of Echoes",
    "attr": "dex",
    "element": null,
-   "about": "The word of doubling. Two hits, each a little weaker.",
+   "about": "The word of doubling. Two hits, each for 55% of the damage.",
    "frontText": "45% reduced damage. Attacks hit 2 times.",
    "behindText": "Attacks repeat after 0.8 seconds for 40% damage.",
    "monsterText": "Attacks hit 2 times."
@@ -158,7 +158,7 @@
    "about": "The word of ruin. The dead explode.",
    "frontText": "On kill, the enemy explodes, dealing 12% of the enemy's life as damage to nearby enemies.",
    "behindText": "Leaves a Volatile Rune. Volatile Rune: Detonates after 1.2 seconds for 70% of attack damage.",
-   "monsterText": "On death, explode after 0.7 seconds for 150% of attack damage within 1.8m."
+   "monsterText": "On death, explode after 0.7 seconds for 150% of the monster's damage within 1.8m."
   },
   "precise": {
    "id": "precise",
@@ -366,7 +366,7 @@
    "about": "The word of the swell. Power gathers, then breaks.",
    "frontText": "Every 3rd use releases a Shockwave around you for 80% of attack damage.",
    "behindText": "On dodge, release a Surge around you for 60% of attack damage.",
-   "monsterText": "Every 5 seconds while you are within 6m, releases a Shockwave within 2.4m for 100% of attack damage after 0.8 seconds."
+   "monsterText": "Every 5 seconds while you are within 6m, releases a Shockwave within 2.4m for 100% of the monster's damage after 0.8 seconds."
   },
   "plundering": {
    "id": "plundering",
@@ -409,7 +409,7 @@
    "about": "Power and Flame, melded.",
    "frontText": "A heavy fire hit. The blast leaves a pool of molten ground.",
    "behindText": "Hits build heat. At full heat the next hit erupts.",
-   "monsterText": "40% increased damage and 30% increased life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Every 4th attack, erupts within 2.2m for 140% of attack damage as fire damage after 0.8 seconds."
+   "monsterText": "40% increased damage and 30% increased life, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Every 4th attack, erupts within 2.2m for 140% of the monster's damage as fire damage after 0.8 seconds."
   },
   "avalanche": {
    "id": "avalanche",
@@ -443,7 +443,7 @@
    "about": "Power and Lightning, melded.",
    "frontText": "A big, stunning bolt instead of arcs.",
    "behindText": "Every few hits, a thunderclap bursts around you.",
-   "monsterText": "40% increased damage and 30% increased life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Every 3rd attack, releases a thunderclap within 2m for 100% of attack damage as lightning damage after 0.75 seconds."
+   "monsterText": "40% increased damage and 30% increased life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Every 3rd attack, releases a thunderclap within 2m for 100% of the monster's damage as lightning damage after 0.75 seconds."
   },
   "blight": {
    "id": "blight",
@@ -460,7 +460,7 @@
    "about": "Power and Poison, melded.",
    "frontText": "The hit is not weakened, and poison bites harder the lower the enemy's life.",
    "behindText": "Poisoned enemies take more damage from everything.",
-   "monsterText": "40% increased damage and 30% increased life, poisons you for 60% of attack damage over 4 seconds. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds."
+   "monsterText": "40% increased damage and 30% increased life, poisons you. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds."
   },
   "scald": {
    "id": "scald",
@@ -477,7 +477,7 @@
    "about": "Flame and Frost, melded.",
    "frontText": "Converts 50% of attack damage to fire damage and 50% to frost damage. 19% increased fire and frost damage, applies Burn and Chill. Chilling a Burning enemy or Burning a Chilled enemy deals 60% of attack damage.",
    "behindText": "Leaves Burning Ground and Frozen Ground. Where both grounds meet, leaves Steam for 4 seconds. Steam: Enemies within Steam take 25% of attack damage as fire damage per second and are Chilled. You cannot be seen while within Steam.",
-   "monsterText": "Converts 50% of attack damage to fire damage and 50% to frost damage, burns you for 30% of attack damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage."
+   "monsterText": "Converts 50% of the monster's damage to fire damage and 50% to frost damage, burns you for 30% of the monster's damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage."
   },
   "wildfire": {
    "id": "wildfire",
@@ -494,7 +494,7 @@
    "about": "Flame and Lightning, melded.",
    "frontText": "Converts 50% of attack damage to fire damage and 50% to lightning damage. 19% increased fire and lightning damage, applies Burn and Shock. Shock bolts apply Burn.",
    "behindText": "Leaves Burning Ground and Shocked Ground. Every 0.6 seconds, Burning Ground throws a spark at an enemy within 2.5m for 30% of attack damage.",
-   "monsterText": "Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you for 30% of attack damage over 3 seconds, makes you take 20% more damage for 3 seconds. On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4m every second for 25% of attack damage."
+   "monsterText": "Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you, makes you take 20% more damage. On hit, leaves a fire where you stand for 4 seconds, up to 8 fires. Each fire strikes you within 1.4m every second for 25% of attack damage."
   },
   "fumes": {
    "id": "fumes",
@@ -511,7 +511,7 @@
    "about": "Flame and Poison, melded.",
    "frontText": "Burning poisoned enemies give off a toxic cloud.",
    "behindText": "Leaves Burning Ground and a Poison Cloud. When a Burning enemy enters the Poison Cloud, the Poison Cloud explodes for 100% of attack damage as fire damage.",
-   "monsterText": "Converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds, poisons you for 60% of attack damage over 4 seconds. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning monster or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage."
+   "monsterText": "Converts attack damage to fire damage, burns you, poisons you. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning enemy or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage."
   },
   "hailstorm": {
    "id": "hailstorm",
@@ -528,7 +528,7 @@
    "about": "Frost and Lightning, melded.",
    "frontText": "Converts 50% of attack damage to frost damage and 50% to lightning damage. 19% increased frost and lightning damage, applies Chill and Shock. Shock bolts apply Chill. Frozen enemies pass Shock bolts on.",
    "behindText": "Leaves Frozen Ground and Shocked Ground. Enemies within Shocked Ground are also Chilled.",
-   "monsterText": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage for 3 seconds. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds."
+   "monsterText": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds."
   },
   "frostbite": {
    "id": "frostbite",
@@ -545,7 +545,7 @@
    "about": "Frost and Poison, melded.",
    "frontText": "Converts 50% of attack damage to poison damage and 50% to frost damage. 19% increased poison and frost damage, applies Poison and Chill. Chilled enemies take 15% of attack damage as frost damage per second, or 30% while Frozen. When Chill ends, the Chill spreads to nearby enemies.",
    "behindText": "Leaves Frozen Ground and a Poison Cloud. Enemies within Frozen Ground are Poisoned. Frozen Ground creeps toward the nearest enemy.",
-   "monsterText": "Poisons you for 60% of attack damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of attack damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds."
+   "monsterText": "Poisons you for 60% of the monster's damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of the monster's damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds."
   },
   "contagion": {
    "id": "contagion",
@@ -562,7 +562,7 @@
    "about": "Lightning and Poison, melded.",
    "frontText": "Converts 50% of attack damage to poison damage and 50% to lightning damage. 19% increased poison and lightning damage, applies Poison and Shock. Shock bolts apply Poison.",
    "behindText": "Leaves Shocked Ground and a Poison Cloud. Every 0.5 seconds, lightning strikes an enemy within Poison Cloud for 50% of attack damage.",
-   "monsterText": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of attack damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds."
+   "monsterText": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of the monster's damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of the monster's damage as lightning damage every 0.7 seconds."
   },
   "demolition": {
    "id": "demolition",
@@ -579,7 +579,7 @@
    "about": "Power and Volatile, melded.",
    "frontText": "19% increased physical damage, 15% increased AOE, enemies killed explode for 12% of the enemy's life. Explosions have 50% increased AOE and deal 50% increased damage. Elites and Bosses also explode once at 50% life, for 50% of the explosion's damage.",
    "behindText": "One huge rune, slow to go off.",
-   "monsterText": "40% increased damage and 30% increased life, explodes on death for 150% of attack damage within 1.8m. The explosion goes off after 1.8 seconds within 3.4m for 220% of attack damage."
+   "monsterText": "40% increased damage and 30% increased life, explodes on death for 150% of the monster's damage within 1.8m. The explosion goes off after 1.8 seconds within 3.4m for 220% of the monster's damage."
   },
   "powderkeg": {
    "id": "powderkeg",
@@ -596,7 +596,7 @@
    "about": "Flame and Volatile, melded.",
    "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, enemies killed explode for 12% of the enemy's life. Burning enemies explode for 50% more damage, and the explosion applies Burn.",
    "behindText": "Leaves Burning Ground and a Volatile Rune. When Volatile Rune detonates, leaves Burning Ground for 4 seconds.",
-   "monsterText": "Converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds, explodes on death for 150% of attack damage within 1.8m. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of attack damage as fire damage per second."
+   "monsterText": "Converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of the monster's damage as fire damage per second."
   },
   "shatter": {
    "id": "shatter",
@@ -613,7 +613,7 @@
    "about": "Frost and Volatile, melded.",
    "frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill, enemies killed explode for 12% of the enemy's life. Frozen enemies that die burst, dealing 25% of the dead enemy's life to enemies within 2.2m.",
    "behindText": "Leaves Frozen Ground and a Volatile Rune. Before detonating, Volatile Rune Freezes nearby enemies.",
-   "monsterText": "Converts attack damage to frost damage, slows you by 30% for 2 seconds, explodes on death for 150% of attack damage within 1.8m. On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage."
+   "monsterText": "Converts attack damage to frost damage, slows you by 30% for 2 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, fires 8 ice shards in every direction, each for 50% of the monster's damage as frost damage."
   },
   "chainreaction": {
    "id": "chainreaction",
@@ -630,7 +630,7 @@
    "about": "Lightning and Volatile, melded.",
    "frontText": "Converts attack damage to lightning damage. 19% increased lightning damage, applies Shock, enemies killed explode for 12% of the enemy's life. Explosions arc to the 3 nearest enemies within 3.5m for 50% of the explosion's damage. Enemies killed by the arcs explode too.",
    "behindText": "Leaves Shocked Ground and a Volatile Rune. A Volatile Rune that detonates sets off your other Volatile Runes within 6m.",
-   "monsterText": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, explodes on death for 150% of attack damage within 1.8m. As the explosion goes off, lightning strikes you within 4.5m for 60% of attack damage."
+   "monsterText": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. As the explosion goes off, lightning strikes you within 4.5m for 60% of the monster's damage."
   },
   "rupture": {
    "id": "rupture",
@@ -647,7 +647,7 @@
    "about": "Poison and Volatile, melded.",
    "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison, enemies killed explode for 12% of the enemy's life. Poisoned enemies that die spread Poison to enemies within 2m.",
    "behindText": "Leaves a Poison Cloud and a Volatile Rune. Volatile Rune detonates after 1.3 seconds into a Poison Cloud.",
-   "monsterText": "Poisons you for 60% of attack damage over 4 seconds, explodes on death for 150% of attack damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of attack damage per second."
+   "monsterText": "Poisons you for 60% of the monster's damage over 4 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of the monster's damage per second."
   },
   "siphon": {
    "id": "siphon",
@@ -664,7 +664,7 @@
    "about": "Leech and Poison, melded.",
    "frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison, heals 1 life per enemy hit. Your Poison heals you for 30% of the Poison's damage.",
    "behindText": "Leaves a Poison Cloud. Kills have a 35% chance to drop a Life Orb. Your Poison heals you for 15% of the Poison's damage. Enemies that die Poisoned heal you for 15% of attack damage.",
-   "monsterText": "Heals on hit for 100% of the damage dealt, poisons you for 60% of attack damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
+   "monsterText": "Heals on hit for 100% of the damage dealt, poisons you for 60% of the monster's damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
   },
   "cauterize": {
    "id": "cauterize",
@@ -681,7 +681,7 @@
    "about": "Leech and Flame, melded.",
    "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, heals 1 life per enemy hit. Killing a Burning enemy heals you for 6% of your life.",
    "behindText": "Leaves Burning Ground. Kills have a 35% chance to drop a Life Orb. Killing a Burning enemy heals you for 3% of your life and spreads Burn to up to 4 nearby enemies.",
-   "monsterText": "Heals on hit for 100% of the damage dealt, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of attack damage per second for 3 seconds."
+   "monsterText": "Heals on hit for 100% of the damage dealt, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of the monster's damage per second for 3 seconds."
   },
   "forking": {
    "id": "forking",
@@ -698,7 +698,7 @@
    "about": "Twin and Lightning, melded.",
    "frontText": "Converts attack damage to lightning damage. 19% increased lightning damage, applies Shock, attacks hit 2 times for 55% damage each. Hits arc to a second enemy within 3m for 50% of attack damage.",
    "behindText": "Leaves Shocked Ground. Attacks repeat after 0.8 seconds for 40% damage. Hits arc to a second enemy within 3m for 25% of attack damage.",
-   "monsterText": "Attacks hit 2 times, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Each lightning hit strikes again within 0.9m of where you stood for 45% of attack damage after 0.5 seconds."
+   "monsterText": "Attacks hit 2 times, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Each lightning hit strikes again within 0.9m of where you stood for 45% of the monster's damage after 0.5 seconds."
   },
   "shiver": {
    "id": "shiver",
@@ -749,7 +749,7 @@
    "about": "Frenzied and Flame, melded.",
    "frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, up to 60% increased damage, the lower your life. On kill, gain 6% increased attack speed and 10% increased Burn damage for 4 seconds, up to 5 times, and spread Burn to nearby enemies.",
    "behindText": "Leaves Burning Ground. On hit, gain Frenzy. On kill, gain 3% increased attack speed and 5% increased Burn damage for 4 seconds, up to 5 times. While active, each use applies Burn to the 2 nearest enemies.",
-   "monsterText": "Up to 50% increased action speed, the lower the monster's life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second."
+   "monsterText": "Up to 50% increased action speed, the lower the monster's life, converts attack damage to fire damage, burns you. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second."
   },
   "rimeward": {
    "id": "rimeward",
@@ -782,8 +782,8 @@
    "element": null,
    "about": "Pulling and Volatile, melded.",
    "frontText": "Enemies killed explode for 12% of the enemy's life, pulls enemies up to 1.1m. Pulls enemies within 3m together, then after 0.4 seconds bursts for 80% of attack damage within 2.2m.",
-   "behindText": "Leaves a Volatile Rune and a Vortex. Pulls enemies together a little, then bursts for 40% of attack damage.",
-   "monsterText": "Pulls you up to 0.6m toward the monster, explodes on death for 150% of attack damage within 1.8m. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of attack damage."
+   "behindText": "Leaves a Volatile Rune and a Vortex. Pulls nearby enemies together, then bursts for 40% of attack damage.",
+   "monsterText": "Pulls you up to 0.6m toward the monster, explodes on death for 150% of the monster's damage within 1.8m. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of the monster's damage."
   },
   "power2": {
    "id": "power2",
@@ -793,7 +793,7 @@
    "behind": "of Power",
    "attr": "str",
    "element": null,
-   "about": "Two Power, melded: Power at rank II.",
+   "about": "Two Power, melded: Power, Rank II.",
    "frontText": "37.5% increased physical damage, 30% increased AOE. Single Target attacks hit nearby enemies for 50% damage.",
    "behindText": "On hit, gain Might. Might: 9% increased damage for 5 seconds. Stacks up to 5 times.",
    "monsterText": "60% increased damage. 45% increased life."
@@ -806,10 +806,10 @@
    "behind": "of Flame",
    "attr": "int",
    "element": "fire",
-   "about": "Two Flame, melded: Flame at rank II.",
+   "about": "Two Flame, melded: Flame, Rank II.",
    "frontText": "Converts attack damage to fire damage. 37.5% increased fire damage. On hit, apply Burn. Burn: Apply 45% of attack damage as fire damage over 3 seconds. Single Target attacks hit nearby enemies for 100% damage.",
    "behindText": "As of Flame, 50% stronger.",
-   "monsterText": "Converts attack damage to fire damage. On hit, take 45% of attack damage as fire damage over 3 seconds."
+   "monsterText": "Converts attack damage to fire damage. On hit, take 45% of the monster's damage as fire damage over 3 seconds."
   },
   "frost2": {
    "id": "frost2",
@@ -819,7 +819,7 @@
    "behind": "of Frost",
    "attr": "int",
    "element": "frost",
-   "about": "Two Frost, melded: Frost at rank II.",
+   "about": "Two Frost, melded: Frost, Rank II.",
    "frontText": "Converts attack damage to frost damage. 37.5% increased frost damage. On hit, apply Chill. Chill: Slowed by 45% for 2.5 seconds. Hitting a Chilled enemy applies Freeze. Freeze: Cannot act for 1.1 seconds, then cannot be frozen again for 4 seconds. 0.6 seconds on Elites. Does not affect Bosses. Single Target attacks hit nearby enemies for 100% damage.",
    "behindText": "As of Frost, 50% stronger.",
    "monsterText": "Converts attack damage to frost damage. On hit, you are slowed by 45% for 2 seconds."
@@ -832,7 +832,7 @@
    "behind": "of Lightning",
    "attr": "int",
    "element": "lightning",
-   "about": "Two Lightning, melded: Lightning at rank II.",
+   "about": "Two Lightning, melded: Lightning, Rank II.",
    "frontText": "Converts attack damage to lightning damage. 37.5% increased lightning damage. On hit, apply Shock. Shock: Arcs to another Shocked enemy for 60% of attack damage every 2 seconds. Lasts 4 seconds. Single Target attacks hit nearby enemies for 100% damage.",
    "behindText": "As of Lightning, 50% stronger.",
    "monsterText": "Converts attack damage to lightning damage. On hit, take 20% more damage for 4.5 seconds."
@@ -845,10 +845,10 @@
    "behind": "of Venom",
    "attr": "dex",
    "element": null,
-   "about": "Two Poison, melded: Poison at rank II.",
+   "about": "Two Poison, melded: Poison, Rank II.",
    "frontText": "Converts attack damage to poison damage. 37.5% increased poison damage. On hit, apply Poison. Poison: Apply 30% of attack damage as poison damage over 4 seconds. Stacks up to 4 times.",
    "behindText": "Leaves a Poison Cloud for 5 seconds. Poison Cloud: Enemies within Poison Cloud take 37.5% of attack damage as poison damage per second, and for 2 seconds after leaving.",
-   "monsterText": "On hit, take 90% of attack damage as poison damage over 4 seconds."
+   "monsterText": "On hit, take 90% of the monster's damage as poison damage over 4 seconds."
   }
  },
  "moves": [
@@ -2276,34 +2276,34 @@
    "poison": "poison2"
   },
   "page": {
-   "eruption": "40% increased damage and 30% increased life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Every 4th attack, erupts within 2.2m for 140% of attack damage as fire damage after 0.8 seconds.",
+   "eruption": "40% increased damage and 30% increased life, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Every 4th attack, erupts within 2.2m for 140% of the monster's damage as fire damage after 0.8 seconds.",
    "avalanche": "40% increased damage and 30% increased life, converts attack damage to frost damage, slows you by 30% for 2 seconds. Deals 35% more damage while you are slowed.",
-   "thunder": "40% increased damage and 30% increased life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Every 3rd attack, releases a thunderclap within 2m for 100% of attack damage as lightning damage after 0.75 seconds.",
-   "blight": "40% increased damage and 30% increased life, poisons you for 60% of attack damage over 4 seconds. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds.",
-   "scald": "Converts 50% of attack damage to fire damage and 50% to frost damage, burns you for 30% of attack damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage.",
-   "wildfire": "Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you for 30% of attack damage over 3 seconds, makes you take 20% more damage for 3 seconds. On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4m every second for 25% of attack damage.",
-   "fumes": "Converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds, poisons you for 60% of attack damage over 4 seconds. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning monster or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage.",
-   "hailstorm": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage for 3 seconds. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds.",
-   "frostbite": "Poisons you for 60% of attack damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of attack damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds.",
-   "contagion": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of attack damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds.",
-   "demolition": "40% increased damage and 30% increased life, explodes on death for 150% of attack damage within 1.8m. The explosion goes off after 1.8 seconds within 3.4m for 220% of attack damage.",
-   "powderkeg": "Converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds, explodes on death for 150% of attack damage within 1.8m. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of attack damage as fire damage per second.",
-   "shatter": "Converts attack damage to frost damage, slows you by 30% for 2 seconds, explodes on death for 150% of attack damage within 1.8m. On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage.",
-   "chainreaction": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, explodes on death for 150% of attack damage within 1.8m. As the explosion goes off, lightning strikes you within 4.5m for 60% of attack damage.",
-   "rupture": "Poisons you for 60% of attack damage over 4 seconds, explodes on death for 150% of attack damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of attack damage per second.",
-   "siphon": "Heals on hit for 100% of the damage dealt, poisons you for 60% of attack damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2.",
-   "cauterize": "Heals on hit for 100% of the damage dealt, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of attack damage per second for 3 seconds.",
-   "forking": "Attacks hit 2 times, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Each lightning hit strikes again within 0.9m of where you stood for 45% of attack damage after 0.5 seconds.",
+   "thunder": "40% increased damage and 30% increased life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Every 3rd attack, releases a thunderclap within 2m for 100% of the monster's damage as lightning damage after 0.75 seconds.",
+   "blight": "40% increased damage and 30% increased life, poisons you. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds.",
+   "scald": "Converts 50% of the monster's damage to fire damage and 50% to frost damage, burns you for 30% of the monster's damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage.",
+   "wildfire": "Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you, makes you take 20% more damage. On hit, leaves a fire where you stand for 4 seconds, up to 8 fires. Each fire strikes you within 1.4m every second for 25% of attack damage.",
+   "fumes": "Converts attack damage to fire damage, burns you, poisons you. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning enemy or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage.",
+   "hailstorm": "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds.",
+   "frostbite": "Poisons you for 60% of the monster's damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of the monster's damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds.",
+   "contagion": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of the monster's damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of the monster's damage as lightning damage every 0.7 seconds.",
+   "demolition": "40% increased damage and 30% increased life, explodes on death for 150% of the monster's damage within 1.8m. The explosion goes off after 1.8 seconds within 3.4m for 220% of the monster's damage.",
+   "powderkeg": "Converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of the monster's damage as fire damage per second.",
+   "shatter": "Converts attack damage to frost damage, slows you by 30% for 2 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, fires 8 ice shards in every direction, each for 50% of the monster's damage as frost damage.",
+   "chainreaction": "Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. As the explosion goes off, lightning strikes you within 4.5m for 60% of the monster's damage.",
+   "rupture": "Poisons you for 60% of the monster's damage over 4 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of the monster's damage per second.",
+   "siphon": "Heals on hit for 100% of the damage dealt, poisons you for 60% of the monster's damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2.",
+   "cauterize": "Heals on hit for 100% of the damage dealt, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of the monster's damage per second for 3 seconds.",
+   "forking": "Attacks hit 2 times, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Each lightning hit strikes again within 0.9m of where you stood for 45% of the monster's damage after 0.5 seconds.",
    "shiver": "Ignores 50% of your armour, converts attack damage to frost damage, slows you by 30% for 2 seconds. 22% chance to deal a critical hit for 150% damage. A critical hit slows you by 60% for 0.45 seconds.",
    "sunder": "Knocks you back 0.6m, 40% increased damage and 30% increased life. The next hit within 2 seconds of knocking you back deals 80% more damage. Every 2nd hit makes you take 20% more damage from the monster for 3 seconds.",
-   "fervor": "Up to 50% increased action speed, the lower the monster's life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second.",
+   "fervor": "Up to 50% increased action speed, the lower the monster's life, converts attack damage to fire damage, burns you. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second.",
    "rimeward": "Has a Barrier of 20% of maximum life, converts attack damage to frost damage, slows you by 30% for 2 seconds. Hitting the Barrier slows you by 40% for 1.5 seconds, at most every 0.6 seconds.",
-   "implode": "Pulls you up to 0.6m toward the monster, explodes on death for 150% of attack damage within 1.8m. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of attack damage.",
+   "implode": "Pulls you up to 0.6m toward the monster, explodes on death for 150% of the monster's damage within 1.8m. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of the monster's damage.",
    "power2": "60% increased damage. 45% increased life.",
-   "fire2": "Converts attack damage to fire damage. On hit, take 45% of attack damage as fire damage over 3 seconds.",
+   "fire2": "Converts attack damage to fire damage. On hit, take 45% of the monster's damage as fire damage over 3 seconds.",
    "frost2": "Converts attack damage to frost damage. On hit, you are slowed by 45% for 2 seconds.",
    "lightning2": "Converts attack damage to lightning damage. On hit, take 20% more damage for 4.5 seconds.",
-   "poison2": "On hit, take 90% of attack damage as poison damage over 4 seconds."
+   "poison2": "On hit, take 90% of the monster's damage as poison damage over 4 seconds."
   },
   "holdLife": 0.25
  },
@@ -2511,7 +2511,7 @@
     "Amulet: Physical Damage or Strength or Added Damage.",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "poison": {
    "gear": [
@@ -2521,7 +2521,7 @@
     "Off hand: Poison Resistance or Poison Damage.",
     "Helm, chest, belt, boots: Poison Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "frost": {
    "gear": [
@@ -2531,7 +2531,7 @@
     "Off hand: Frost Resistance or Frost Damage.",
     "Helm, chest, belt, boots: Frost Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "fire": {
    "gear": [
@@ -2541,7 +2541,7 @@
     "Off hand: Fire Resistance or Fire Damage.",
     "Helm, chest, belt, boots: Fire Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "lightning": {
    "gear": [
@@ -2551,7 +2551,7 @@
     "Off hand: Lightning Resistance or Lightning Damage.",
     "Helm, chest, belt, boots: Lightning Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "swift": {
    "gear": [
@@ -2560,14 +2560,14 @@
     "Boots: Movement Speed or Dexterity or Dodge.",
     "Off hand, helm, chest, belt: Dodge or Dexterity."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "twin": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "leech": {
    "gear": [
@@ -2575,14 +2575,14 @@
     "Gloves, ring, amulet: Life on Hit or Life on Kill or Max Life.",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "volatile": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Max Mana or Intelligence."
@@ -2594,7 +2594,7 @@
     "Gloves: Chance to Stun or Strength or Armour.",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "precise": {
    "gear": [
@@ -2602,7 +2602,7 @@
     "Off hand: Critical Damage or Dexterity or Critical Chance.",
     "Helm, chest, belt, boots: Critical Damage or Dexterity."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "frenzied": {
    "gear": [
@@ -2610,14 +2610,14 @@
     "Off hand: Movement Speed or Strength or Attack Speed.",
     "Helm, chest, belt, boots: Movement Speed or Strength."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "guarding": {
    "gear": [
     "Weapon, gloves, ring, amulet: Barrier or Strength.",
     "Off hand, helm, chest, belt, boots: Barrier or Strength."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "lasting": {
    "gear": [
@@ -2625,14 +2625,14 @@
     "Ring, amulet: Damage or Intelligence or Life Regen.",
     "Off hand, helm, chest, belt, boots: Life Regen or Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "fleeting": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Mana Cost or Dexterity.",
     "Off hand, helm, chest, belt, boots: Mana Cost or Dexterity."
@@ -2643,20 +2643,20 @@
     "Weapon, gloves, ring, amulet: Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "pulling": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach.",
     "Off hand, helm, chest, belt, boots: Pickup Reach."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "splitting": {
    "gear": [
     "Splits gear in two and deals the modifiers out between the two at random."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "hexing": {
    "gear": [
@@ -2664,14 +2664,14 @@
     "Off hand: Intelligence or Damage.",
     "Helm, chest, belt, boots: Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "stilling": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Mana Cost or Intelligence.",
     "Off hand, helm, chest, belt, boots: Mana Cost or Intelligence."
@@ -2681,28 +2681,28 @@
    "gear": [
     "Moves modifiers from other gear for the same slot into the chosen gear, up to four in all."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "piercing": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "bleeding": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Life Regen or Strength."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "reaping": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Mana Cost or Intelligence."
@@ -2713,14 +2713,14 @@
     "Weapon, gloves, ring, amulet: Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Max Life or Strength."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "surging": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Mana Regen or Intelligence."
@@ -2731,14 +2731,14 @@
     "Weapon, gloves, ring, amulet: Gold Find or Dexterity.",
     "Off hand, helm, chest, belt, boots: Magic Find or Dexterity or Gold Find."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "mirroring": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Barrier or Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "eruption": {
    "gear": [
@@ -2748,7 +2748,7 @@
     "Gloves, ring: Physical Damage and Fire Damage, or Physical Damage and Added Fire Damage, or Physical Damage and Fire Resistance, or Added Damage and Fire Damage, or Added Damage and Added Fire Damage, or Added Damage and Fire Resistance, or Strength and Fire Damage, or Strength and Added Fire Damage, or Strength and Fire Resistance.",
     "Amulet: Physical Damage and Fire Damage, or Physical Damage and Fire Resistance, or Strength and Fire Damage, or Strength and Fire Resistance, or Added Damage and Fire Damage, or Added Damage and Fire Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "avalanche": {
    "gear": [
@@ -2758,7 +2758,7 @@
     "Gloves, ring: Physical Damage and Frost Damage, or Physical Damage and Added Frost Damage, or Physical Damage and Frost Resistance, or Added Damage and Frost Damage, or Added Damage and Added Frost Damage, or Added Damage and Frost Resistance, or Strength and Frost Damage, or Strength and Added Frost Damage, or Strength and Frost Resistance.",
     "Amulet: Physical Damage and Frost Damage, or Physical Damage and Frost Resistance, or Strength and Frost Damage, or Strength and Frost Resistance, or Added Damage and Frost Damage, or Added Damage and Frost Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "thunder": {
    "gear": [
@@ -2768,7 +2768,7 @@
     "Gloves, ring: Physical Damage and Lightning Damage, or Physical Damage and Added Lightning Damage, or Physical Damage and Lightning Resistance, or Added Damage and Lightning Damage, or Added Damage and Added Lightning Damage, or Added Damage and Lightning Resistance, or Strength and Lightning Damage, or Strength and Added Lightning Damage, or Strength and Lightning Resistance.",
     "Amulet: Physical Damage and Lightning Damage, or Physical Damage and Lightning Resistance, or Strength and Lightning Damage, or Strength and Lightning Resistance, or Added Damage and Lightning Damage, or Added Damage and Lightning Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "blight": {
    "gear": [
@@ -2778,7 +2778,7 @@
     "Gloves, ring: Physical Damage and Poison Damage, or Physical Damage and Added Poison Damage, or Physical Damage and Poison Resistance, or Added Damage and Poison Damage, or Added Damage and Added Poison Damage, or Added Damage and Poison Resistance, or Strength and Poison Damage, or Strength and Added Poison Damage, or Strength and Poison Resistance.",
     "Amulet: Physical Damage and Poison Damage, or Physical Damage and Poison Resistance, or Strength and Poison Damage, or Strength and Poison Resistance, or Added Damage and Poison Damage, or Added Damage and Poison Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "scald": {
    "gear": [
@@ -2788,7 +2788,7 @@
     "Gloves, ring: Fire Damage and Frost Damage, or Fire Damage and Added Frost Damage, or Fire Damage and Frost Resistance, or Added Fire Damage and Frost Damage, or Added Fire Damage and Added Frost Damage, or Added Fire Damage and Frost Resistance, or Fire Resistance and Frost Damage, or Fire Resistance and Added Frost Damage, or Fire Resistance and Frost Resistance.",
     "Amulet: Fire Damage and Frost Damage, or Fire Damage and Frost Resistance, or Fire Resistance and Frost Damage, or Fire Resistance and Frost Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "wildfire": {
    "gear": [
@@ -2798,7 +2798,7 @@
     "Gloves, ring: Fire Damage and Lightning Damage, or Fire Damage and Added Lightning Damage, or Fire Damage and Lightning Resistance, or Added Fire Damage and Lightning Damage, or Added Fire Damage and Added Lightning Damage, or Added Fire Damage and Lightning Resistance, or Fire Resistance and Lightning Damage, or Fire Resistance and Added Lightning Damage, or Fire Resistance and Lightning Resistance.",
     "Amulet: Fire Damage and Lightning Damage, or Fire Damage and Lightning Resistance, or Fire Resistance and Lightning Damage, or Fire Resistance and Lightning Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "fumes": {
    "gear": [
@@ -2808,7 +2808,7 @@
     "Gloves, ring: Fire Damage and Poison Damage, or Fire Damage and Added Poison Damage, or Fire Damage and Poison Resistance, or Added Fire Damage and Poison Damage, or Added Fire Damage and Added Poison Damage, or Added Fire Damage and Poison Resistance, or Fire Resistance and Poison Damage, or Fire Resistance and Added Poison Damage, or Fire Resistance and Poison Resistance.",
     "Amulet: Fire Damage and Poison Damage, or Fire Damage and Poison Resistance, or Fire Resistance and Poison Damage, or Fire Resistance and Poison Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "hailstorm": {
    "gear": [
@@ -2818,7 +2818,7 @@
     "Gloves, ring: Frost Damage and Lightning Damage, or Frost Damage and Added Lightning Damage, or Frost Damage and Lightning Resistance, or Added Frost Damage and Lightning Damage, or Added Frost Damage and Added Lightning Damage, or Added Frost Damage and Lightning Resistance, or Frost Resistance and Lightning Damage, or Frost Resistance and Added Lightning Damage, or Frost Resistance and Lightning Resistance.",
     "Amulet: Frost Damage and Lightning Damage, or Frost Damage and Lightning Resistance, or Frost Resistance and Lightning Damage, or Frost Resistance and Lightning Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "frostbite": {
    "gear": [
@@ -2828,7 +2828,7 @@
     "Gloves, ring: Frost Damage and Poison Damage, or Frost Damage and Added Poison Damage, or Frost Damage and Poison Resistance, or Added Frost Damage and Poison Damage, or Added Frost Damage and Added Poison Damage, or Added Frost Damage and Poison Resistance, or Frost Resistance and Poison Damage, or Frost Resistance and Added Poison Damage, or Frost Resistance and Poison Resistance.",
     "Amulet: Frost Damage and Poison Damage, or Frost Damage and Poison Resistance, or Frost Resistance and Poison Damage, or Frost Resistance and Poison Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "contagion": {
    "gear": [
@@ -2838,7 +2838,7 @@
     "Gloves, ring: Lightning Damage and Poison Damage, or Lightning Damage and Added Poison Damage, or Lightning Damage and Poison Resistance, or Added Lightning Damage and Poison Damage, or Added Lightning Damage and Added Poison Damage, or Added Lightning Damage and Poison Resistance, or Lightning Resistance and Poison Damage, or Lightning Resistance and Added Poison Damage, or Lightning Resistance and Poison Resistance.",
     "Amulet: Lightning Damage and Poison Damage, or Lightning Damage and Poison Resistance, or Lightning Resistance and Poison Damage, or Lightning Resistance and Poison Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "demolition": {
    "gear": [
@@ -2846,7 +2846,7 @@
     "Off hand, helm, chest, belt, boots: Armour and Cooldown Recovery, or Armour and Intelligence, or Strength and Cooldown Recovery, or Strength and Intelligence.",
     "Amulet: Physical Damage and Area of Effect, or Physical Damage and Intelligence, or Strength and Area of Effect, or Strength and Intelligence, or Added Damage and Area of Effect, or Added Damage and Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon, gloves, ring: Physical Damage and Area of Effect, or Physical Damage and Intelligence, or Added Damage and Area of Effect, or Added Damage and Intelligence, or Strength and Area of Effect, or Strength and Intelligence.",
     "Off hand, helm, chest, belt, boots: Armour and Max Mana, or Armour and Intelligence, or Strength and Max Mana, or Strength and Intelligence.",
@@ -2861,7 +2861,7 @@
     "Gloves, ring: Fire Damage and Area of Effect, or Fire Damage and Intelligence, or Added Fire Damage and Area of Effect, or Added Fire Damage and Intelligence, or Fire Resistance and Area of Effect, or Fire Resistance and Intelligence.",
     "Amulet: Fire Damage and Area of Effect, or Fire Damage and Intelligence, or Fire Resistance and Area of Effect, or Fire Resistance and Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon: Fire Damage and Area of Effect, or Fire Damage and Intelligence, or Added Fire Damage and Area of Effect, or Added Fire Damage and Intelligence.",
     "Off hand: Fire Resistance and Max Mana, or Fire Resistance and Intelligence, or Fire Damage and Max Mana, or Fire Damage and Intelligence.",
@@ -2878,7 +2878,7 @@
     "Gloves, ring: Frost Damage and Area of Effect, or Frost Damage and Intelligence, or Added Frost Damage and Area of Effect, or Added Frost Damage and Intelligence, or Frost Resistance and Area of Effect, or Frost Resistance and Intelligence.",
     "Amulet: Frost Damage and Area of Effect, or Frost Damage and Intelligence, or Frost Resistance and Area of Effect, or Frost Resistance and Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon: Frost Damage and Area of Effect, or Frost Damage and Intelligence, or Added Frost Damage and Area of Effect, or Added Frost Damage and Intelligence.",
     "Off hand: Frost Resistance and Max Mana, or Frost Resistance and Intelligence, or Frost Damage and Max Mana, or Frost Damage and Intelligence.",
@@ -2895,7 +2895,7 @@
     "Gloves, ring: Lightning Damage and Area of Effect, or Lightning Damage and Intelligence, or Added Lightning Damage and Area of Effect, or Added Lightning Damage and Intelligence, or Lightning Resistance and Area of Effect, or Lightning Resistance and Intelligence.",
     "Amulet: Lightning Damage and Area of Effect, or Lightning Damage and Intelligence, or Lightning Resistance and Area of Effect, or Lightning Resistance and Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon: Lightning Damage and Area of Effect, or Lightning Damage and Intelligence, or Added Lightning Damage and Area of Effect, or Added Lightning Damage and Intelligence.",
     "Off hand: Lightning Resistance and Max Mana, or Lightning Resistance and Intelligence, or Lightning Damage and Max Mana, or Lightning Damage and Intelligence.",
@@ -2912,7 +2912,7 @@
     "Gloves, ring: Poison Damage and Area of Effect, or Poison Damage and Intelligence, or Added Poison Damage and Area of Effect, or Added Poison Damage and Intelligence, or Poison Resistance and Area of Effect, or Poison Resistance and Intelligence.",
     "Amulet: Poison Damage and Area of Effect, or Poison Damage and Intelligence, or Poison Resistance and Area of Effect, or Poison Resistance and Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon: Poison Damage and Area of Effect, or Poison Damage and Intelligence, or Added Poison Damage and Area of Effect, or Added Poison Damage and Intelligence.",
     "Off hand: Poison Resistance and Max Mana, or Poison Resistance and Intelligence, or Poison Damage and Max Mana, or Poison Damage and Intelligence.",
@@ -2929,7 +2929,7 @@
     "Gloves, ring: Life on Hit and Poison Damage, or Life on Hit and Added Poison Damage, or Life on Hit and Poison Resistance, or Life on Kill and Poison Damage, or Life on Kill and Added Poison Damage, or Life on Kill and Poison Resistance, or Max Life and Poison Damage, or Max Life and Added Poison Damage, or Max Life and Poison Resistance.",
     "Amulet: Life on Hit and Poison Damage, or Life on Hit and Poison Resistance, or Life on Kill and Poison Damage, or Life on Kill and Poison Resistance, or Max Life and Poison Damage, or Max Life and Poison Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "cauterize": {
    "gear": [
@@ -2939,7 +2939,7 @@
     "Gloves, ring: Life on Hit and Fire Damage, or Life on Hit and Added Fire Damage, or Life on Hit and Fire Resistance, or Life on Kill and Fire Damage, or Life on Kill and Added Fire Damage, or Life on Kill and Fire Resistance, or Max Life and Fire Damage, or Max Life and Added Fire Damage, or Max Life and Fire Resistance.",
     "Amulet: Life on Hit and Fire Damage, or Life on Hit and Fire Resistance, or Life on Kill and Fire Damage, or Life on Kill and Fire Resistance, or Max Life and Fire Damage, or Max Life and Fire Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "forking": {
    "gear": [
@@ -2949,7 +2949,7 @@
     "Gloves, ring: Critical Chance and Lightning Damage, or Critical Chance and Added Lightning Damage, or Critical Chance and Lightning Resistance, or Dexterity and Lightning Damage, or Dexterity and Added Lightning Damage, or Dexterity and Lightning Resistance.",
     "Amulet: Critical Chance and Lightning Damage, or Critical Chance and Lightning Resistance, or Dexterity and Lightning Damage, or Dexterity and Lightning Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "shiver": {
    "gear": [
@@ -2959,7 +2959,7 @@
     "Gloves, ring: Critical Chance and Frost Damage, or Critical Chance and Added Frost Damage, or Critical Chance and Frost Resistance, or Dexterity and Frost Damage, or Dexterity and Added Frost Damage, or Dexterity and Frost Resistance.",
     "Amulet: Critical Chance and Frost Damage, or Critical Chance and Frost Resistance, or Dexterity and Frost Damage, or Dexterity and Frost Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "sunder": {
    "gear": [
@@ -2968,7 +2968,7 @@
     "Gloves: Chance to Stun and Physical Damage, or Chance to Stun and Added Damage, or Chance to Stun and Strength, or Strength and Physical Damage, or Strength and Added Damage, or Armour and Physical Damage, or Armour and Added Damage, or Armour and Strength.",
     "Amulet: Chance to Stun and Physical Damage, or Chance to Stun and Strength, or Strength and Physical Damage, or Chance to Stun and Added Damage, or Strength and Added Damage."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "fervor": {
    "gear": [
@@ -2978,7 +2978,7 @@
     "Gloves, ring: Attack Speed and Fire Damage, or Attack Speed and Added Fire Damage, or Attack Speed and Fire Resistance, or Strength and Fire Damage, or Strength and Added Fire Damage, or Strength and Fire Resistance.",
     "Amulet: Attack Speed and Fire Damage, or Attack Speed and Fire Resistance, or Strength and Fire Damage, or Strength and Fire Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "rimeward": {
    "gear": [
@@ -2988,14 +2988,14 @@
     "Gloves, ring: Barrier and Frost Damage, or Barrier and Added Frost Damage, or Barrier and Frost Resistance, or Strength and Frost Damage, or Strength and Added Frost Damage, or Strength and Frost Resistance.",
     "Amulet: Barrier and Frost Damage, or Barrier and Frost Resistance, or Strength and Frost Damage, or Strength and Frost Resistance."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone."
+   "note": "Modifiers of both words, each 25% weaker."
   },
   "implode": {
    "gear": [
     "Weapon, gloves, amulet, ring: Pickup Reach and Area of Effect, or Pickup Reach and Intelligence.",
     "Off hand, helm, chest, belt, boots: Pickup Reach and Cooldown Recovery, or Pickup Reach and Intelligence."
    ],
-   "note": "The meld adds the modifiers of both runes, each 25% weaker than alone.",
+   "note": "Modifiers of both words, each 25% weaker.",
    "gearMana": [
     "Weapon, gloves, amulet, ring: Pickup Reach and Area of Effect, or Pickup Reach and Intelligence.",
     "Off hand, helm, chest, belt, boots: Pickup Reach and Max Mana, or Pickup Reach and Intelligence."
@@ -3007,7 +3007,7 @@
     "Amulet: Physical Damage or Strength or Added Damage.",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
-   "note": "Each modifier is 50% stronger than Power's modifier."
+   "note": "50% stronger than Power's."
   },
   "fire2": {
    "gear": [
@@ -3017,7 +3017,7 @@
     "Off hand: Fire Resistance or Fire Damage.",
     "Helm, chest, belt, boots: Fire Resistance."
    ],
-   "note": "Each modifier is 50% stronger than Flame's modifier."
+   "note": "50% stronger than Flame's."
   },
   "frost2": {
    "gear": [
@@ -3027,7 +3027,7 @@
     "Off hand: Frost Resistance or Frost Damage.",
     "Helm, chest, belt, boots: Frost Resistance."
    ],
-   "note": "Each modifier is 50% stronger than Frost's modifier."
+   "note": "50% stronger than Frost's."
   },
   "lightning2": {
    "gear": [
@@ -3037,7 +3037,7 @@
     "Off hand: Lightning Resistance or Lightning Damage.",
     "Helm, chest, belt, boots: Lightning Resistance."
    ],
-   "note": "Each modifier is 50% stronger than Lightning's modifier."
+   "note": "50% stronger than Lightning's."
   },
   "poison2": {
    "gear": [
@@ -3047,7 +3047,7 @@
     "Off hand: Poison Resistance or Poison Damage.",
     "Helm, chest, belt, boots: Poison Resistance."
    ],
-   "note": "Each modifier is 50% stronger than Poison's modifier."
+   "note": "50% stronger than Poison's."
   }
  },
  "lexPages": [

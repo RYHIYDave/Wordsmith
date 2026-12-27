@@ -421,9 +421,9 @@ func _held(dt: float) -> void:
 			loot.chained_told = true
 			main.guide.chained_t = CHAINED_BANNER
 		if main.daily != null:
-			loot.say("%s is held in chains. Leave %s in chains and walk on." % [m.title, m.title], MSG_WORD)
+			loot.say("%s is held in chains. Break the chains to fight, or walk on." % m.title, MSG_WORD)
 			return
-		loot.say("%s is held in chains and carries the %s rune. Break the chains and kill %s to take the rune, or walk on." % [m.title, str(Words.word(bonus)["name"]).to_upper(), m.title], MSG_WORD)
+		loot.say("%s is held in chains and carries the word %s. Break the chains and kill %s to take the word, or walk on." % [m.title, str(Words.word(bonus)["name"]).to_upper(), m.title], MSG_WORD)
 	# HIS HEAVE: now and then, while he sees the hero, he throws himself at his chains toward him
 	if _heave > 0.0:
 		_heave = maxf(0.0, _heave - dt)

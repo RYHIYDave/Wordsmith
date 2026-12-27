@@ -139,7 +139,7 @@
    "about": "Smoking and Lightning, melded. A storm cloud.",
    "frontText": "Lightning leaps through the smoke: every second, each Smoked enemy arcs a bolt to another Smoked enemy within 4m for 25% of attack damage.",
    "behindText": "Your Smoke Cloud is a thundercloud: every second a bolt Shocks the nearest enemy within 3m of the cloud's middle and deals 30% of attack damage.",
-   "monsterText": "Blows call down a bolt where you stood, 0.6 seconds later, for 50% of attack damage: step away.",
+   "monsterText": "Blows call down a bolt where you stood, 0.6 seconds later, for 50% of the monster's damage: step away.",
    "classMeld": true,
    "of": [
     "smoking",
@@ -1286,371 +1286,371 @@
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Physical Damage, Added Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "chokedamp": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Poison Damage or Poison Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Poison Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "rimefog": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Frost Damage or Frost Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Frost Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "cinderhaze": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Fire Damage or Fire Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Fire Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "thunderhead": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Lightning Damage or Lightning Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Lightning Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "slipstream": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dodge or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "smokestack": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Chance to Stun or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "mirage": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "smother": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Life on Hit or Life on Kill.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Max Life or Life Regen."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "flashpowder": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "veilshot": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "blackout": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Movement Speed or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "shroud": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Barrier or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Barrier or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "haze": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Life Regen or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "wisp": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "smogbank": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "plume": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "witchsmoke": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "dusk": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "fogbound": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "censer": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "flue": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "rasp": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Physical Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Life Regen or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "garrote": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Max Life or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "billow": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "downdraft": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Pickup Reach.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Pickup Reach."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "bullrush": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Physical Damage, Added Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "adder": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Poison Damage or Poison Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Poison Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "floe": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Frost Damage or Frost Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Frost Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "comet": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Fire Damage or Fire Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Fire Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "thunderstride": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Lightning Damage or Lightning Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Lightning Resistance."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "gallop": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Attack Speed or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Dodge or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "trample": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Chance to Stun or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "pincer": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "bloodcharge": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Life on Hit or Life on Kill.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Max Life or Life Regen."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "cannonball": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "lancer": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "stampede": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Movement Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Attack Speed or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "rampart": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Barrier or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Barrier or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "onward": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Life Regen or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "blitz": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "broadside": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "outrider": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "hounding": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "inexorable": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Cooldown Recovery or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "tackle": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "ridedown": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "runthrough": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "hamstring": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Physical Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Life Regen or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "headlong": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Max Life or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "breaker": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "haul": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Pickup Reach.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Pickup Reach."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "ambuscade": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Movement Speed or Strength."
    ],
-   "note": "The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   }
  },
  "color": {

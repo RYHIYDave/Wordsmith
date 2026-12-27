@@ -975,7 +975,7 @@ static func meld_of(a: String, b: String) -> String:
 ## MELDS8 on). The game's own words.
 static func meld_problem(a: String, b: String) -> String:
 	if a == "" or b == "":
-		return "The Meldstone takes two runes"
+		return "The Meldstone takes two words"
 	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging meld, for an owner of their hero only)
 	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: its melds and its Rank II made only by an owner of the Warlock; and so
 	# the class melds made with it, Witchsmoke and Hounding, only by an owner of the Warlock too)
@@ -985,14 +985,14 @@ static func meld_problem(a: String, b: String) -> String:
 	var CM := preload("res://scripts/class_melds.gd")
 	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
 		if is_meld(a) or is_meld(b) or is_rank(a) or is_rank(b):
-			return "A melded rune cannot be melded again"
+			return "A melded word cannot be melded again"
 		return CM.problem(a, b)
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return "%s does not meld" % str(word(a if NO_MELD.has(a) else b)["name"])
 	if is_rank(a) or is_rank(b):
-		return "Rank II is the highest rank for now" if a == b else "A Rank II rune cannot be melded again"
+		return "Rank II is the highest rank for now" if a == b else "A Rank II word cannot be melded again"
 	if is_meld(a) or is_meld(b):
-		return "A melded rune cannot be melded again"
+		return "A melded word cannot be melded again"
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd, while ON: their two runes meld, two of one its level 2)
 	if Melds52.ON and Melds52.makes(a, b) != "":
 		return ""
@@ -1003,8 +1003,8 @@ static func meld_problem(a: String, b: String) -> String:
 	# (VOLATILE'S MELDS: Volatile melds with a damage word too)
 	var volt := (a == "volatile" and str(word(b)["kind"]) == "damage") or (b == "volatile" and str(word(a)["kind"]) == "damage")
 	if not volt and (str(word(a)["kind"]) != "damage" or str(word(b)["kind"]) != "damage"):
-		return "Only damage runes and Volatile meld"
-	return "" if m != "" else "These two runes do not meld"
+		return "Only damage words and Volatile meld"
+	return "" if m != "" else "These two words do not meld"
 
 
 ## The melded word on a side, or null (words.ts meldIn).
@@ -1244,16 +1244,16 @@ static func socket_problem(group: Array, w: String, most := 1) -> String:
 	if DoorWords.is_door(w):
 		return DoorWords.only()
 	if not group.has(null):
-		return "No free rune slot on this side of the attack"
+		return "No free word slot on this side of the attack"
 	if group.has(w):
-		return "The attack already has the %s rune on this side" % str(word(w)["name"]).to_upper()
+		return "The attack already has the word %s on this side" % str(word(w)["name"]).to_upper()
 	if is_damage(w):
 		var n := 0
 		for x in group:
 			if x != null and is_damage(x):
 				n += 1
 		if n >= most:
-			return "Each side of an attack holds two damage runes at most" if most > 1 else "Each side of an attack holds one damage rune at most"
+			return "Each side of an attack holds two damage words at most" if most > 1 else "Each side of an attack holds one damage word at most"
 	return ""
 
 
@@ -1733,7 +1733,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(behind, "twin"):
 		var again := minf(100.0, 40.0 + 0.5 * grows_by.call(behind, "twin"))
 		r["echo"] = again / 100.0
-		lines.append("of Echoes: repeats a moment later for %s." % _pct(again))
+		lines.append("of Echoes: the attack repeats 0.8 seconds later for %s of the damage." % _pct(again))
 	# (the first element behind, a melded word's in its own words' order)
 	var behind_parts: Array = []
 	for x in behind:
@@ -1855,7 +1855,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 	if has.call(behind, "piercing"):
 		var PI_: Dictionary = LW["pierce"]
 		r["lance"] = minf(float(PI_["lanceMost"]), float(PI_["lance"]) + 0.002 * grows_by.call(behind, "piercing"))
-		lines.append("of the Lance: a moment later a lance of light strikes down the line for %s of a hit." % _pct(r["lance"] * 100.0))
+		lines.append("of the Lance: 0.5 seconds later, a lance of light strikes along the attack's path for %s of a hit." % _pct(r["lance"] * 100.0))
 	if has.call(behind, "bleeding"):
 		var BL: Dictionary = LW["bleed"]
 		if THORNS_BLEED:
@@ -2076,7 +2076,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"rimeward":
 				said = "blocking a hit chills the attacker by %s." % _pct(float(E["rimeward"]["slow"]) * B * 100.0)
 			"implode":
-				said = "drags enemies together a little, then a small burst for %s of the hit." % _pct(float(E["implode"]["share"]) * B * 100.0)
+				said = "drags nearby enemies together, then bursts among the enemies for %s of the hit." % _pct(float(E["implode"]["share"]) * B * 100.0)
 		if said != "":
 			lines.append("%s: %s" % [word(meld_b)["behind"], said])
 

@@ -38,7 +38,7 @@ const SKILL := {
 }
 ## Her uniques' words (inventory.gd does_of; the Story chat's texts, set by him: docs/story/unique_texts.md, unique_texts.gd).
 const DOES := {
-	"stickywrench": ["Bombs stick on hit and burst a moment later, 100% wider."],
+	"stickywrench": ["Bombs stick on hit and burst 0.7 seconds later, 100% wider."],
 	"foremanswrench": ["When you toss a bomb, each of your Golems throws one too."],
 }
 ## (Tesla Fence) how far apart two Contraptions may stand to be fenced, tiles; how often it strikes; how near the line strikes; its

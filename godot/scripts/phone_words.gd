@@ -18,7 +18,7 @@ extends RefCounted
 static var PHONE_WORDS := true
 
 ## (2) the ring's line, old -> new
-const RING := {"No word slots until his ring is lit.": "Rune slots open once the wordsmith's ring of stones is lit."}
+const RING := {"No word slots until his ring is lit.": "Word slots open once the wordsmith's ring of stones is lit."}
 
 ## (3) every line that names ONE floor by its number, old -> {new, arg, floor, form}: said with that floor's own name, as its card has
 ## it (name_of: hud.json floor_cards, else the floor's layout title, the same two the card itself is drawn from: hud.gd floor_card_for).

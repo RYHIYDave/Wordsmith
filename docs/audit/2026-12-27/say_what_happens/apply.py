@@ -12,12 +12,13 @@ def rd(p):
     return files[p]
 for screen, L in E.items():
     for f, a, b in L:
-        t = rd(G + f)
+        p = R + '/godot/' + f if f.startswith('assets/') else G + f
+        t = rd(p)
         if a not in t: print('MISSING', f, a[:100]); continue
-        files[G + f] = t.replace(a, b); done.append([screen, f, a, b])
+        files[p] = t.replace(a, b); done.append([screen, f, a, b])
 SEEN = set()
 def one(where, side, s, meld):
-    n = card(side, s, meld)
+    n = card(side, s, meld, where.split(' ')[0])
     if n != s and (s, n) not in SEEN: SEEN.add((s, n)); done.append(['CARDS OF RUNES AND MELDS: ' + side, where, s, n])
     return n
 base = json.load(open(A + 'words/words.json'))['words']
@@ -50,6 +51,23 @@ for f in ['words.gd', 'melds52.gd', 'class_words.gd', 'class_melds.gd']:
         w = name[-1] if name else ''
         return '"%s": "%s"' % (m[1], one(w + ' (' + f + ')', m[1], m[2], w in MELD))
     files[G + f] = re.sub(r'"(frontText|behindText|monsterText)": "((?:[^"\\]|\\.)*)"', sub, t)
+# (the older checks that compare a line)
+from checks import C
+import glob
+for f, a, b in C:
+    t = rd(G + f)
+    if a not in t: print('MISSING CHECK', f, a[:90])
+    files[G + f] = t.replace(a, b)
+Q = re.compile(r'"((?:[^"\\\\]|\\\\.)*)"'); same = {}
+for s_, f, a, b in done:
+    if s_.startswith('CARDS OF RUNES'): continue
+    A, B = (Q.findall(a), Q.findall(b)) if '"' in a and f[:6] != 'assets' else ([a], [b])
+    if len(A) == len(B): same.update({x: y for x, y in zip(A, B) if x != y and ' ' in x.strip() and '%s' not in y.replace('%s', '', x.count('%s'))})
+for p in glob.glob(G + '**/check_*.gd', recursive=True) + [G + 'main.gd']:
+    if 'check_percent_words' in p: continue
+    t = rd(p)
+    for x, y in same.items(): t = t.replace('"%s"' % x, '"%s"' % y)
+    files[p] = t
 if W:
     for p, t in files.items(): open(p, 'w', encoding='utf-8').write(t)
     json.dump(done, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'done.json'), 'w'), ensure_ascii=False, indent=0)

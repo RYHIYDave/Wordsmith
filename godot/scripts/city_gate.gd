@@ -67,7 +67,7 @@ const SPOT_UP := 70.0
 const SPOT_R := Vector2(250, 190)
 const SPOT_NEAR := 7.0
 const DROP_LINE := "The gate falls shut behind you. The camp is yours now."
-const FALL_LINE := "The Order's banner is down. The city of Vellum flies Vellum's colours again."
+const FALL_LINE := "The Order's banner is down, and the flag of Vellum flies again."
 const LINE_COLOR := Color("#f0e8ff")
 
 signal done(what: String)

@@ -892,7 +892,7 @@ func gain_word(w: String, place := true) -> void:
 ## announced first, WORD FOUND, and the screen opens 2.4 s on; here at once, as the first quest has had it.)
 func give_word(w: String) -> void:
 	words[w] = int(words.get(w, 0)) + 1
-	say("The wordsmith gives you a rune: %s." % str(Words.word(w)["name"]).to_upper(), MSG_WORD)
+	say("The wordsmith gives you a word: %s." % str(Words.word(w)["name"]).to_upper(), MSG_WORD)
 	sfx.play("rare")
 	if main != null:
 		offered = w
@@ -1973,7 +1973,7 @@ func _tell_carrier() -> void:
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.boss and m.state != "sleep" and not m.carries.is_empty():
 			told_carrier = true
-			say("%s carries a RUNE. Kill %s to take the rune." % [m.title, m.title], MSG_WORD)
+			say("%s carries a WORD. Kill %s to take the word." % [m.title, m.title], MSG_WORD)
 			return
 
 
@@ -2228,7 +2228,7 @@ func gain_xp(n: float) -> void:
 		if int(has[0]) > int(had[0]) or int(has[1]) > int(had[1]):
 			var front: bool = int(has[0]) > int(had[0])
 			var nth: String = ["A", "A second", "A third"][clampi(int(has[0] if front else has[1]) - 1, 0, 2)]
-			say("%s rune slot has opened %s your attacks." % [nth, "IN FRONT of" if front else "BEHIND"], MSG_WORD)
+			say("%s word slot has opened %s your attacks." % [nth, "IN FRONT of" if front else "BEHIND"], MSG_WORD)
 			if Words.SLOT_MOMENT and main != null:
 				main.slot_moment("front" if front else "behind")
 			for w in held():
@@ -2292,7 +2292,7 @@ func _search_body() -> void:
 	# of the floor is met fresh)
 	_word(_body["at"], _words["first"], true)
 	potions = POTIONS
-	say("A fallen wordsmith. In the satchel: full potions, and a RUNE.", MSG_WORD)
+	say("A fallen wordsmith. In the satchel: full potions, and a WORD.", MSG_WORD)
 
 
 ## A new place: what lay on the floor of the last is gone with it. THE FALLEN WORDSMITH (game.ts enterDungeon): on floor 1
@@ -2556,9 +2556,9 @@ func burn_problem(w: String, where) -> String:
 	if it == null:
 		return "No gear in this slot"
 	if first_word_waits():
-		return "Set your first rune on an attack before you burn a rune into gear"
+		return "Set your first word on an attack before you burn a rune into gear"
 	if int(words.get(w, 0)) <= 0:
-		return "You have no spare rune of this kind"
+		return "You have no spare word of this kind"
 	if int(it["rarity"]) == 3:
 		return "Unique gear cannot be imbued with a rune"
 	# (SPLITTING and BINDING change a piece at the bench rather than burn into it, items.ts ITEM_WORDS: split_problem, bind_problem)
@@ -2735,7 +2735,7 @@ func bind_problem(into, other) -> String:
 
 ## SPLITTING at the bench: the piece and a second like it in the bag, its properties shared between them at random. "" if done.
 func split_piece(where) -> String:
-	var why := split_problem(where) if int(words.get("splitting", 0)) > 0 else "You have no spare rune of this kind"
+	var why := split_problem(where) if int(words.get("splitting", 0)) > 0 else "You have no spare word of this kind"
 	if why != "":
 		return why
 	var it: Dictionary = piece(where)
@@ -2761,7 +2761,7 @@ func split_piece(where) -> String:
 ## BINDING at the bench: the piece at `other` taken into the one at `into`, which keeps its own and as many of the other's as
 ## there is room for; the other gone. "" if done.
 func bind_pieces(into, other) -> String:
-	var why := bind_problem(into, other) if int(words.get("binding", 0)) > 0 else "You have no spare rune of this kind"
+	var why := bind_problem(into, other) if int(words.get("binding", 0)) > 0 else "You have no spare word of this kind"
 	if why != "":
 		return why
 	var a: Dictionary = piece(into)
@@ -2870,15 +2870,15 @@ func meld_problem(a: String, b: String) -> String:
 	if not ring_lit:
 		return _words["dark"]
 	if meld != "open":
-		return "Give the wordsmith the MELDSTONE first" if meld == "stone" else "The wordsmith needs the MELDSTONE to meld runes"
+		return "Give the wordsmith the MELDSTONE first" if meld == "stone" else "The wordsmith needs the MELDSTONE to meld words"
 	var why := Words.meld_problem(a, b)
 	if why != "":
 		return why
 	if int(words.get(a, 0)) <= 0 or int(words.get(b, 0)) <= 0:
-		return "You have no spare rune of this kind"
+		return "You have no spare word of this kind"
 	# (RANK II: two of the same word take two of it)
 	if a == b and int(words.get(a, 0)) < 2:
-		return "A Rank II rune takes two spare %s runes" % str(Words.word(a)["name"]).to_upper()
+		return "A Rank II word takes two spare runes of the word %s" % str(Words.word(a)["name"]).to_upper()
 	if dust() < meld_cost():
 		return "Needs %d runedust" % meld_cost()
 	if gold < meld_gold():
@@ -2895,7 +2895,7 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 		return why
 	var m := Words.meld_of(a, b)
 	if m == "":
-		return "These two runes do not meld"
+		return "These two words do not meld"
 	words[a] = int(words[a]) - 1
 	words[b] = int(words[b]) - 1
 	words[m] = int(words.get(m, 0)) + 1
@@ -3046,10 +3046,10 @@ const MELD_COLOR := Color("#5ce8f8")
 ## (game/quests15.ts QUEST_TEXT; game.ts takeMeldstone)
 const MELD_ASK := "The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain.\""
 const MELD_TAKES := "The wordsmith takes the MELDSTONE."
-const MELD_WORDS := "The wordsmith gives you two runes to meld: %s and %s."
+const MELD_WORDS := "He gives you two words, %s and %s, to meld."
 const MELD_LESSON := [
-	"MELDING turns two runes into one new rune with both runes' powers. Open the wordsmith, then MELD.",
-	"Lay the first rune in the Meldstone, then the second rune. MELD turns the two runes into one.",
+	"MELDING: two words made one. Open the wordsmith, then MELD.",
+	"Place a word into the altar; then the other word. MELD makes them one.",
 ]
 ## (render/meld_drops.ts: how high it hangs, how far it bobs; RISE and TAKEN, the moments of its rising and of its taking)
 const HOVER := 8.0
@@ -3627,7 +3627,7 @@ func sell_word(w: String) -> String:
 	if not ring_lit:
 		return DARK_RING
 	if int(words.get(w, 0)) <= 0:
-		return "You have no spare rune of this kind"
+		return "You have no spare word of this kind"
 	words[w] = int(words[w]) - 1
 	gold += word_sell_value()
 	words_sold.append(w)
@@ -3937,11 +3937,11 @@ func keep_cost() -> int:
 
 func deposit_word(w: String) -> String:
 	if int(words.get(w, 0)) <= 0:
-		return "You have no spare rune of this kind"
+		return "You have no spare word of this kind"
 	if Words.is_meld(w):
-		return "The Lexicon cannot keep a melded rune"
+		return "The Lexicon cannot keep a melded word"
 	if Words.is_rank(w):
-		return "The Lexicon cannot keep a Rank II rune"
+		return "The Lexicon cannot keep a Rank II word"
 	var cost := keep_cost()
 	if gold < cost:
 		return "Needs %d gold" % cost
@@ -3954,7 +3954,7 @@ func deposit_word(w: String) -> String:
 
 func withdraw_word(w: String) -> String:
 	if int(lexicon.get(w, 0)) <= 0:
-		return "The Lexicon holds no such rune"
+		return "The Lexicon holds no such word"
 	lexicon[w] = int(lexicon[w]) - 1
 	if int(lexicon[w]) <= 0:
 		lexicon.erase(w)

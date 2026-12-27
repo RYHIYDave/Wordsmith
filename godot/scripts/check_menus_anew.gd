@@ -915,7 +915,7 @@ func _notices() -> void:
 	await _shot("n_lesson")
 	H._lesson_told = true
 	H.lesson_t = -1.0
-	H.floor_card = {"name": "The Chained One's Pit", "level": "Floor 3", "hero": "Hero level 5", "warn": "No rising again", "t": 1.0, "secs": 3.4}
+	H.floor_card = {"name": "The Chained One's Pit", "level": "Floor 3", "hero": "Hero level 5", "warn": "A hero who falls cannot rise again", "t": 1.0, "secs": 3.4}
 	await _shot("n_floor")
 	H.floor_card = {}
 	var b := {"text": "Defeat the Chained One", "caption": "TO DO", "sub": "He waits at the end of the pit."}

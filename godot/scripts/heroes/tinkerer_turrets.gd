@@ -132,7 +132,7 @@ const RUNES := {
 const BIG := {"every": 3, "wide": 2.0}
 ## Her uniques' cards (inventory.gd does_of).
 const DOES := {
-	"stickywrench": ["Your turrets' bombs stick on hit and burst a moment later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
+	"stickywrench": ["Your turrets' bombs stick on hit and burst 0.7 seconds later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
 	"foremanswrench": ["When you throw a turret, each of your Golems throws a bomb at the same spot."],
 	"companyscrip": ["Planting your Golem and Blast Jump have no cooldown. Each use costs gold."],
 }

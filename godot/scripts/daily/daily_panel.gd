@@ -423,7 +423,7 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 			_box(pr.position.x, pr.position.y, pr.size.x, pr.size.y, T["slot"], T["accent"] if taken and not hand["from"].is_empty() else T["edge"], "slot")
 			_hits.append([pr, "pouch"])
 			if words.is_empty():
-				_t("Lay the rune aside", mid, py + 10, T["dim"], {"align": "center"})
+				_t("Lay the word aside", mid, py + 10, T["dim"], {"align": "center"})
 			for j in words.size():
 				var r := Rect2(x + 1.0 + j * (z + 2.0), py + 1.0, z, z)
 				_word_in(r, words[j], hand.get("w", "") == words[j] and hand["from"].is_empty())
@@ -433,7 +433,7 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 	if card != "":
 		var W0: Dictionary = Words.word(card)
 		_t(str(W0["name"]).to_upper(), x, py + 2, hud_color(card))
-		_t(say if say != "" else "Tap a slot for the rune.", x + wd, py + 2, T["bad"] if say != "" else T["accent"], {"align": "right"})
+		_t(say if say != "" else "Tap a slot for the word.", x + wd, py + 2, T["bad"] if say != "" else T["accent"], {"align": "right"})
 		var yy := py + 13.0
 		for q in [["IN FRONT", "frontText"], ["BEHIND", "behindText"]]:
 			var room := 2
@@ -448,8 +448,8 @@ func _draw_moves(x: float, y: float, wd: float) -> void:
 		if say != "":
 			_t(say, mid, py + 4, T["bad"], {"align": "center"})
 		elif may_move():
-			_t("Tap a rune, then the slot for the rune.", mid, py + 4, T["accent"], {"align": "center"})
-			_t("A rune in front changes the attack's hit. A rune behind adds what follows the hit.", mid, py + 15, T["dim"], {"align": "center", "font": "small"})
+			_t("Tap a word, then the slot for the word.", mid, py + 4, T["accent"], {"align": "center"})
+			_t("A word in front changes the attack's hit. A word behind adds what follows the hit.", mid, py + 15, T["dim"], {"align": "center", "font": "small"})
 
 
 func hud_color(word: String) -> Color:
@@ -510,7 +510,7 @@ func _draw_done(W: float, H: float) -> void:
 ## "Fell at the Unfinished, 7:31. A new floor tomorrow."
 func end_line(r: Dictionary) -> String:
 	if r.get("late", false):
-		return main.PortalRun.named_level("The daily floor changed at midnight. A new floor waits.")
+		return main.PortalRun.named_level("The daily floor changed during your run. A new floor waits.")
 	return main.PortalRun.named_level("Fell %s, %s. A new floor tomorrow.") % [str(r.get("at", "")), Daily.told(float(r.get("ms", 0)) / 1000.0)]
 
 

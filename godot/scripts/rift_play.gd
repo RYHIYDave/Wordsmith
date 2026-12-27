@@ -1306,7 +1306,7 @@ func prize() -> void:
 	if loot.words_fall() and (_rng.randi() % WORD_IN == 0 if word_for < 0 else word_for == 1):
 		var w: String = loot.drop_ok(loot._found())
 		loot._word(_before(-0.55), w, true)
-		held_in += " and a rune: %s" % loot.Words.word(w)["name"]
+		held_in += " and a word: %s" % loot.Words.word(w)["name"]
 	_say(P["held"] % held_in)
 	_to("done")
 

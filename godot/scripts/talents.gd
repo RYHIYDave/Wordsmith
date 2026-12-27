@@ -265,7 +265,7 @@ const ROLL_TWIGS := {
 	"ranger": {"id": "rolltumble", "name": "Tumble Shot", "path": "wind", "from": "fleet", "at": [0.0, -0.4],
 		"text": "Coming up out of your roll, you loose a TAP arrow at the nearest enemy within 8m."},
 	"mage": {"id": "rollblink", "name": "Blink", "path": "lightning", "from": "charged", "at": [1.5, 2.95],
-		"text": "Your roll becomes a Blink: vanish and appear 3.5m away at once. Nothing can hurt you for a moment after."},
+		"text": "Your roll becomes a Blink: vanish and appear 3.5m away at once. Nothing can hurt you for 0.3 seconds after."},
 	"warlock": {"id": "rollshadow", "name": "Shadow Roll", "path": "man", "from": "branded", "at": [0.4, 4.05],
 		"text": "Every enemy you roll through is Cursed."},
 	"tinkerer": {"id": "rollbomb", "name": "Parting Gift", "path": "works", "from": "bombsaway", "at": [-3.0, 0.0],

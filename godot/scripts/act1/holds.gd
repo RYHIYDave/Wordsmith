@@ -133,7 +133,7 @@ func problem(n: int, w: String) -> String:
 	if s["open"]:
 		return "The door is open"
 	if int(loot.words.get(w, 0)) <= 0:
-		return "You have no spare rune of this kind"
+		return "You have no spare word of this kind"
 	# (THE DOOR WORDS, door_words.gd: no altar but the Rim's door takes one)
 	if preload("res://scripts/door_words.gd").is_door(w):
 		return preload("res://scripts/door_words.gd").only()
@@ -148,7 +148,7 @@ func problem(n: int, w: String) -> String:
 	if FoeWords.on():
 		var why := FoeWords.lay_problem(s["words"], w, "stronghold")
 		if why != "":
-			return "The altar already holds a rune with the same power" if why == "A rune with the same power is already burning" else why
+			return "The altar already holds a rune with the same effect" if why == "A rune with the same effect is already burning" else why
 		return ""
 	var el = Words.word(w).get("element")
 	if el != null:

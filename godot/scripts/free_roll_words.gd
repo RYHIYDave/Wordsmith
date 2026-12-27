@@ -80,7 +80,7 @@ const ITEMS_MINE := {
 const BEHIND := [
 	["On dodge, ", "On swipe and hold, "],
 	["Where your dodge lands", "Where your swipe and hold ends"],
-	["Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws", "Your swipe and hold leaves a ward circle where it ends: you take less damage inside, and it throws"],
+	["Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws", "Your swipe and hold leaves a ward circle where the swipe ends: you take less damage inside, and the end of the swipe throws"],
 	["The Surge comes again where you land.", "The Surge comes again where your swipe and hold ends."],
 	["Your dodge goes 100% farther and releases a Surge at both ends.", "Your swipe and hold releases a Surge at both ends."],
 	["the way you dodged", "the way you aimed"],

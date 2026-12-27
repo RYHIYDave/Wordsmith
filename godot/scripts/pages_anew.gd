@@ -279,7 +279,7 @@ static func revive(a) -> Array:
 		var free_: bool = a.for_nothing()
 		lines.append(["Rise again without an ad: you own the no-ads pass." if pass_ else ("Rise again?" if free_ else "Watch an ad to rise again?"), S.TEXT, S.LINE])
 		lines.append([a._note, S.BAD, S.LINE] if a._note != "" else ["You rise %s with 50%% of your life. %s" % ["in town" if a.main.is_home(a.main.place) else "where you fell", a.OneLife.once()], S.CYAN, S.LINE])
-		lines.append(["Without rising again, this hero is dead for good." if a.main.daily == null else a.main.PortalRun.named_level("Without rising again, today's floor is over. Your own heroes are safe."), S.BAD, S.LINE])
+		lines.append(["If you do not rise again, this hero is dead for good." if a.main.daily == null else a.main.PortalRun.named_level("If you do not rise again, today's floor is over. Your own heroes are safe."), S.BAD, S.LINE])
 		yes["label"] = "RISE AGAIN" if pass_ or free_ else "WATCH AND RISE"
 		yes["play"] = not (pass_ or free_)
 		if a.main.daily != null:
@@ -288,7 +288,7 @@ static func revive(a) -> Array:
 	else:
 		var hard: bool = str(a.main.hero_mode) == "hardcore"
 		lines = [["Rise again?" if pass_ else "Watch an ad to rise again?", S.TEXT, S.LINE],
-			["You own the no-ads pass: no ad to watch." if pass_ else "You rise with full life where you fell.", S.CYAN, S.LINE], ["You can rise again once per floor.", S.DIM, S.LINE]]
+			["You own the no-ads pass: no ad to watch." if pass_ else "You rise with full life where you fell.", S.CYAN, S.LINE], ["You can rise again once per level.", S.DIM, S.LINE]]
 		if hard:
 			lines.append(["%s: this hero is dead for good." % _cap(str(a.no_label()).to_lower()), S.BAD, S.LINE])
 		yes["label"] = "RISE AGAIN" if pass_ else "WATCH AD"
@@ -546,7 +546,7 @@ static func lex_lay(t) -> Dictionary:
 
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
-const SIDES := [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "FLOOR"]]
+const SIDES := [["front", "IN FRONT"], ["behind", "BEHIND"], ["gear", "GEAR"], ["dungeon", "LEVEL"]]
 
 
 ## What a word does there, and whether it is known.
@@ -629,7 +629,7 @@ static func word_panel(ci: CanvasItem, loot, grows: String, pr: Rect2, w: String
 
 ## (THE PORTAL RUN: the first word is the wordsmith's own to give; no satchel holds one)
 static func _no_word() -> String:
-	return "No rune found yet." + ("" if load("res://scripts/portal_run.gd").on() else " The first rune lies in a satchel, in the middle of the first floor.")
+	return "No word found yet." + (" The wordsmith gives you the first word after level 1." if load("res://scripts/portal_run.gd").on() else " The first lies in a satchel, half way through the first floor.")
 
 
 static func lex(t, ci: CanvasItem) -> void:
@@ -641,7 +641,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	var n_found: int = CW.lex_found_count(t._found) if CW.lexicon_own_on() else (L["found"] as Array).size()
 	var n_all: int = CW.lex_total(t._found) if CW.lexicon_own_on() else (L["ids"] as Array).size()
 	var hw := S.text(ci, Vector2(e[0], 18.0), "LEXICON", S.CYAN, S.HEAD)
-	S.text(ci, Vector2(e[0] + hw + 22.0, 18.0 + 7.0 * (S.HEAD - S.LINE)), "%d of %d runes found" % [n_found, n_all], S.DIM)
+	S.text(ci, Vector2(e[0] + hw + 22.0, 18.0 + 7.0 * (S.HEAD - S.LINE)), "%d of %d words found" % [n_found, n_all], S.DIM)
 	var ptr: Vector2 = t._pointer()
 	S.button(ci, dots(L["close"]), "CLOSE", false, "slate", (L["close"] as Rect2).has_point(ptr))
 	var tabs: Array = range(L["tabs"].size())
@@ -676,7 +676,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	if open == "":
 		S.panel(ci, pr)
 		var y := pr.position.y + 24.0
-		for l in S.wrap("No rune of this page found yet." if not (L["found"] as Array).is_empty() else _no_word(), pr.size.x - 40.0):
+		for l in S.wrap("No word of this page found yet." if not (L["found"] as Array).is_empty() else _no_word(), pr.size.x - 40.0):
 			S.text(ci, Vector2(pr.position.x + 20.0, y), l, S.DIM)
 			y += S.STEP + 1.0
 		return

@@ -142,7 +142,7 @@ static func paid(main) -> void:
 		elif what is String:
 			main.loot._know(what)["found"] = true
 			main.loot.gain_word(what, false)
-			main.slot_note.append("You finished an old task. Reward: the %s rune." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
+			main.slot_note.append("You finished an old task. Reward: the word %s." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
 		else:
 			continue
 		_give(main, q)

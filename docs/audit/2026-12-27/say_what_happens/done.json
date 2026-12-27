@@ -3,7 +3,7 @@
 "GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
 "inventory.gd",
 "\"It splits in two: its %d properties shared between it and a second like it, at random.\" % n",
-"\"SPLITTING makes two of the %s. The %d modifiers are dealt out between the two at random.\" % [it[\"name\"], n]"
+"\"SPLITTING turns the %s into two. The %d modifiers are shared out between the two at random.\" % [it[\"name\"], n]"
 ],
 [
 "GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
@@ -38,30 +38,6 @@
 [
 "GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
 "inventory.gd",
-"\"The piece gets one of these properties. Which one, and how strong, is random.\" if opts.size() > 1 else \"The piece gets this property. How strong is random.\"",
-"(\"The %s rune imbues the %s with one of these modifiers. Which modifier, and the modifier's number, are random:\" if opts.size() > 1 else \"The %s rune imbues the %s with this modifier. The modifier's number is random:\") % [_form(w, \"name\"), it[\"name\"]]"
-],
-[
-"GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
-"inventory.gd",
-"\"The word is used up.\"",
-"\"The %s rune burns up, and the rune's power lives on in the %s.\" % [_form(w, \"name\"), it[\"name\"]]"
-],
-[
-"GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
-"inventory.gd",
-"\"Let go to choose this.\"",
-"\"Let go to choose the %s.\" % it[\"name\"]"
-],
-[
-"GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
-"inventory.gd",
-"_tap(\"Click to choose this.\", \"Tap to choose this.\")",
-"_tap(\"Click to choose the %s.\", \"Tap to choose the %s.\") % it[\"name\"]"
-],
-[
-"GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
-"inventory.gd",
 "\"SPLIT IT\"",
 "\"SPLIT GEAR\""
 ],
@@ -73,18 +49,6 @@
 ],
 [
 "GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
-"inventory.gd",
-"\"BURN IT\"",
-"\"BURN RUNE\""
-],
-[
-"GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
-"inventory.gd",
-"\"%s was burned into %s. It became:\"",
-"\"The %s rune burned up and imbued the %s with a modifier:\""
-],
-[
-"GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
 "loot.gd",
 "\"text\": \"Split in two: the second is in your bag\"",
 "\"text\": \"Split in two: the second %s is in your bag\" % it[\"name\"]"
@@ -93,13 +57,19 @@
 "GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
 "inventory.gd",
 "\"Click a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.\", \"Tap a piece of gear to burn it in: it is used up. Hold it over a piece to see what it could become.\"",
-"\"Click a piece of gear to burn the rune into that gear. The rune burns up and imbues the gear with a modifier. Hold the rune over gear to see the modifier first.\", \"Tap gear to burn the rune into that gear. The rune burns up and imbues the gear with a modifier. Hold the rune over gear to see the modifier first.\""
+"\"Click a piece of gear to burn the rune into that gear. The rune burns up, and the rune's energy imbues the gear with a modifier. Hold the rune over gear to see which modifiers are possible.\", \"Tap gear to burn the rune into that gear. The rune burns up, and the rune's energy imbues the gear with a modifier. Hold the rune over gear to see which modifiers are possible.\""
+],
+[
+"GEAR PAGE: a rune held over a piece of gear, and the card before the burn",
+"inventory.gd",
+"else (\"Let go to choose this.\" if not _drag.is_empty() and _drag[\"moving\"] else _tap(\"Click to choose this.\", \"Tap to choose this.\"))",
+"else (\"Let go to choose the %s.\" if not _drag.is_empty() and _drag[\"moving\"] else _tap(\"Click to choose the %s.\", \"Tap to choose the %s.\")) % it[\"name\"]"
 ],
 [
 "GEAR PAGE: why a rune cannot be burned, split or bound",
 "loot.gd",
 "\tif it == null:\n\t\treturn \"Nothing there\"\n\tif first_word_waits():\n\t\treturn \"Your first word goes on an attack\"",
-"\tif it == null:\n\t\treturn \"No gear in this slot\"\n\tif first_word_waits():\n\t\treturn \"Set your first rune on an attack before you burn a rune into gear\""
+"\tif it == null:\n\t\treturn \"No gear in this slot\"\n\tif first_word_waits():\n\t\treturn \"Set your first word on an attack before you burn a rune into gear\""
 ],
 [
 "GEAR PAGE: why a rune cannot be burned, split or bound",
@@ -159,7 +129,7 @@
 "GEAR PAGE: the card of a piece of gear, bag, equipping",
 "inventory.gd",
 "\"Its word is not in the game yet.\"",
-"\"The unique power's rune is not in the game yet.\""
+"\"The word of this unique gear is not in the game yet.\""
 ],
 [
 "GEAR PAGE: the card of a piece of gear, bag, equipping",
@@ -171,7 +141,7 @@
 "GEAR PAGE: the card of a piece of gear, bag, equipping",
 "inventory_anew.gd",
 "\"BOTH COME OFF\"",
-"\"BOTH ARE TAKEN OFF\""
+"\"BOTH ITEMS COME OFF\""
 ],
 [
 "GEAR PAGE: the card of a piece of gear, bag, equipping",
@@ -180,208 +150,196 @@
 "\"No gear equipped\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Pick a word first, or drag it here\" if loot.spare() > 0 else \"No spare words\"",
-"\"Pick a rune first, or drag a rune here\" if loot.spare() > 0 else \"You have no spare rune\""
+"\"Pick a word first, or drag a word to the slot\" if loot.spare() > 0 else \"You have no spare word\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "_say(\"No socket there\")",
-"_say(\"The attack has no rune slot in this place yet\")"
+"_say(\"The attack has no word slot in this place yet\")"
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "return \"No socket there\"",
-"return \"The attack has no rune slot in this place yet\""
+"return \"The attack has no word slot in this place yet\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "return \"Already there\"",
-"return \"The attack already has the %s rune on this side\" % str(Words.word(w)[\"name\"]).to_upper()"
+"return \"The attack already has the word %s on this side\" % str(Words.word(w)[\"name\"]).to_upper()"
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "words.gd",
 "return \"Already there\"",
-"return \"The attack already has the %s rune on this side\" % str(word(w)[\"name\"]).to_upper()"
+"return \"The attack already has the word %s on this side\" % str(word(w)[\"name\"]).to_upper()"
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "words.gd",
 "\"No free socket\"",
-"\"No free rune slot on this side of the attack\""
+"\"No free word slot on this side of the attack\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "words.gd",
 "\"Two damage words per side\" if most > 1 else \"One damage word per side\"",
-"\"Each side of an attack holds two damage runes at most\" if most > 1 else \"Each side of an attack holds one damage rune at most\""
+"\"Each side of an attack holds two damage words at most\" if most > 1 else \"Each side of an attack holds one damage word at most\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "_say(\"Nothing there\")",
-"_say(\"No rune in this slot\")"
+"_say(\"No word in this slot\")"
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"%s is there now. It goes back to your words.\" % _form(back, \"name\")",
-"\"The %s rune in this slot goes back to your spare runes.\" % _form(back, \"name\")"
+"\"The word %s in this slot goes back to your spare words.\" % _form(back, \"name\")"
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Let go to set it. It can be taken out again.\" if dragging else _tap(\"Click to set it. It can be taken out again.\", \"Tap to set it. It can be taken out again.\")",
-"(\"Let go to set the %s rune. A set rune can be taken out again.\" if dragging else _tap(\"Click to set the %s rune. A set rune can be taken out again.\", \"Tap to set the %s rune. A set rune can be taken out again.\")) % _form(w, \"name\")"
+"(\"Let go to set the word %s. A set word can be taken out again.\" if dragging else _tap(\"Click to set the word %s. A set word can be taken out again.\", \"Tap to set the word %s. A set word can be taken out again.\")) % _form(w, \"name\")"
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Drag it onto an attack, or click a slot.\", \"Drag it onto an attack, or tap a slot.\"",
-"\"Drag the rune onto an attack, or click a rune slot.\", \"Drag the rune onto an attack, or tap a rune slot.\""
+"\"Drag the word onto an attack, or click a word slot.\", \"Drag the word onto an attack, or tap a word slot.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Drag it onto an attack, or click a slot: it can be taken out again.\", \"Drag it onto an attack, or tap a slot: it can be taken out again.\"",
-"\"Drag the rune onto an attack, or click a rune slot. A set rune can be taken out again.\", \"Drag the rune onto an attack, or tap a rune slot. A set rune can be taken out again.\""
+"\"Drag the word onto an attack, or click a word slot. A set word can be taken out again.\", \"Drag the word onto an attack, or tap a word slot. A set word can be taken out again.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Drag it out, or right-click it, to take it back.\", \"Drag it out to take it back.\"",
-"\"Drag the rune out of the slot, or right-click the rune, to take the rune back.\", \"Drag the rune out of the slot to take the rune back.\""
+"\"Drag the word out of the slot, or right-click the word, to take the word back.\", \"Drag the word out of the slot to take the word back.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"It goes on no move and on no gear.\"",
-"\"A door rune fits no attack and no gear.\""
+"\"A door word fits no attack and no gear.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Lay it in the Rim's door: it is burned into the next %s. %s.\"",
 "\"Lay the rune in the door at the Shaft's Rim. The rune burns into the next %s. %s.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Holds no word. Until it does, your hold is your own.\"",
-"\"The ring is empty. Load a rune, and your HOLD attack becomes the ring's attack with the rune's power. With no rune loaded, HOLD uses your own attack.\""
+"\"The ring is empty. Load a word, and your HOLD attack becomes the ring's attack with the word's effect. With no word loaded, HOLD uses your own attack.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory_anew.gd",
 "\"Holds no word. Until it does, your hold is your own.\"",
-"\"The ring is empty. Load a rune, and your HOLD attack becomes the ring's attack with the rune's power. With no rune loaded, HOLD uses your own attack.\""
+"\"The ring is empty. Load a word, and your HOLD attack becomes the ring's attack with the word's effect. With no word loaded, HOLD uses your own attack.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"%s %sdamage a hit. Holds %d.\"",
-"\"%s %sdamage a hit. The ring holds %d runes.\""
+"\"%s %sdamage a hit. The ring holds %d words.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory_anew.gd",
 "\"%s %sdamage a hit. Holds %d.\"",
-"\"%s %sdamage a hit. The ring holds %d runes.\""
+"\"%s %sdamage a hit. The ring holds %d words.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"%d back to your words\"",
-"\"%d taken out of the ring, back to your spare runes\""
+"\"%d taken out of the ring, back to your spare words\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "hold_rings.gd",
 "Uses up one word from the ring. The word works in front and behind, 200% stronger.",
-"Each use burns up one rune from the ring. The rune works in front and behind, 200% stronger."
+"Each use spends one word from the ring. The word works in front and behind, 200% stronger."
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "hold_rings.gd",
 "\"Load words into the ring on the ATTACKS page. Each %s uses up a word.\"",
-"\"Load runes into the ring on the ATTACKS page. Each %s burns up one rune.\""
+"\"Load words into the ring on the ATTACKS page. Each %s spends one word.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
-"inventory_anew.gd",
-"\"No spare words in the bag.\"",
-"\"No spare runes in the bag.\""
-],
-[
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory_anew.gd",
 "\"Slots open at the wordsmith: bring the MASTER RUNE-STONE there.\" if I.loot.quest != \"\" else \"Word slots open at the wordsmith.\"",
-"\"Bring the MASTER RUNE-STONE to the wordsmith to open rune slots.\" if I.loot.quest != \"\" else \"The wordsmith opens rune slots.\""
+"\"Bring the MASTER RUNE-STONE to the wordsmith to open word slots.\" if I.loot.quest != \"\" else \"The wordsmith opens word slots.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
-"inventory.gd",
-"\"%s! %s\" % [str(hero.loadout.r(main.guide.at)[\"name\"]).to_upper(), \"Press B and try it.\" if main.pad_live else \"Close this and try it.\"]",
-"\"%s! %s\" % [str(hero.loadout.r(main.guide.at)[\"name\"]).to_upper(), \"Press B and try the attack.\" if main.pad_live else \"Close the page and try the attack.\"]"
-],
-[
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
-"inventory.gd",
-"\"Drag %s onto %s, or click the word and then the slot.\", \"Drag %s onto %s, or tap the word and then the slot.\"",
-"\"Drag %s onto %s, or click the rune and then the slot.\", \"Drag %s onto %s, or tap the rune and then the slot.\""
-],
-[
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "hero.gd",
 "\"%s is on %s now. Change it on the ATTACKS page.\"",
 "\"%s is on %s now. Change your attacks on the ATTACKS page.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "hero.gd",
 "\"Change it on the\", \"ATTACKS page.\"",
 "\"Change attacks on\", \"the ATTACKS page.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "hero.gd",
 "\"Put it on at the\", \"ATTACKS page.\"",
 "\"Equip the attack on\", \"the ATTACKS page.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "hud.gd",
 "\"Tap to change its words.\" if _touching() else \"Click to change its words.\"",
-"\"Tap to change the attack's runes.\" if _touching() else \"Click to change the attack's runes.\""
+"\"Tap to change the attack's words.\" if _touching() else \"Click to change the attack's words.\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "loadout.gd",
 "\"No free socket\"",
-"\"No free rune slot on this side of the attack\""
+"\"No free word slot on this side of the attack\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "hold_rings.gd",
 "\"No spare word\"",
-"\"You have no spare rune of this kind\""
+"\"You have no spare word of this kind\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "\"Your first word goes on an attack\"",
-"\"Set your first rune on an attack first\""
+"\"Set your first word on an attack first\""
 ],
 [
-"ATTACKS PAGE: setting a rune, taking a rune out, the hold ring",
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
 "inventory.gd",
 "return \"No spare word\"",
-"return \"You have no spare rune of this kind\""
+"return \"You have no spare word of this kind\""
+],
+[
+"ATTACKS PAGE: setting a word, taking a word out, the hold ring",
+"inventory.gd",
+"[\"floor\" if main.OneRun.on() else \"endless level\", DoorWords",
+"[\"level\" if main.OneRun.on() else \"endless level\", DoorWords"
 ],
 [
 "STATS AND LEVEL UP",
@@ -405,7 +363,7 @@
 "STATS AND LEVEL UP",
 "inventory_anew.gd",
 "\"LEVEL UP: CHOOSE ONE\"",
-"\"LEVEL UP: CHOOSE AN ATTRIBUTE\""
+"\"CHOOSE AN ATTRIBUTE\""
 ],
 [
 "TALENTS",
@@ -447,25 +405,25 @@
 "RUNE BAG AND THE MELDSTONE",
 "rune_bag_anew.gd",
 "\"NONE FOUND\" if B.q != \"\" else \"NONE HELD\"",
-"\"NO RUNE FOUND\" if B.q != \"\" else \"YOU HOLD NO SPARE RUNES\""
+"\"NO WORD FOUND\" if B.q != \"\" else \"YOU HOLD NO SPARE WORDS\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "rune_bag_anew.gd",
 "\"SHOW ITS MELDS\"",
-"\"SHOW THE RUNE'S MELDS\""
+"\"SHOW THE WORD'S MELDS\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "rune_bag.gd",
 "\"SEARCH A NAME, A RUNE IN IT, WHAT IT DOES\"",
-"\"SEARCH BY NAME, BY RUNE IN A MELD, BY POWER\""
+"\"SEARCH BY NAME, BY WORD IN A MELD, BY EFFECT\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "rune_bag.gd",
 "\"WHAT THEY DO\"",
-"\"WHAT RUNES DO\""
+"\"WHAT WORDS DO\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
@@ -483,55 +441,49 @@
 "RUNE BAG AND THE MELDSTONE",
 "meld_stone.gd",
 "\"These do not meld\"",
-"\"These two runes do not meld\""
+"\"These two words do not meld\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "class_melds.gd",
 "\"These do not meld\"",
-"\"These two runes do not meld\""
+"\"These two words do not meld\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "words.gd",
 "\"These do not meld\"",
-"\"These two runes do not meld\""
+"\"These two words do not meld\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "loot.gd",
 "\"These do not meld\"",
-"\"These two runes do not meld\""
+"\"These two words do not meld\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "words.gd",
 "\"Two words go in\"",
-"\"The Meldstone takes two runes\""
+"\"The Meldstone takes two words\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "words.gd",
 "\"Rank II is the top, for now\" if a == b else \"A ranked word melds no further\"",
-"\"Rank II is the highest rank for now\" if a == b else \"A Rank II rune cannot be melded again\""
+"\"Rank II is the highest rank for now\" if a == b else \"A Rank II word cannot be melded again\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "words.gd",
 "\"A melded word melds no further\"",
-"\"A melded rune cannot be melded again\""
-],
-[
-"RUNE BAG AND THE MELDSTONE",
-"words.gd",
-"\"Only damage words and Volatile meld\"",
-"\"Only damage runes and Volatile meld\""
+"\"A melded word cannot be melded again\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"No second one to give\" if laid > 0 else \"No spare word\"",
-"\"You have no second %s rune to lay in\" % str(Words.word(w)[\"name\"]).to_upper() if laid > 0 else \"You have no spare %s rune\" % str(Words.word(w)[\"name\"]).to_upper()"
+"\"You have no second rune of the word %s to lay in\" % str(Words.word(w)[\"name\"]).to_upper() if laid > 0 else \"You have no spare rune of the word %s\" % str(Words.word(w)[\"name\"]).to_upper()"
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
@@ -543,25 +495,19 @@
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"A melded word melds no further\"",
-"\"A melded rune cannot be melded again\""
+"\"A melded word cannot be melded again\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"Both hollows are full\"",
-"\"The Meldstone already holds two runes\""
-],
-[
-"RUNE BAG AND THE MELDSTONE",
-"inventory.gd",
-"\"Only damage words and Volatile meld\"",
-"\"Only damage runes and Volatile meld\""
+"\"The Meldstone already holds two words\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"Volatile melds with a damage word\"",
-"\"Volatile melds only with a damage rune\""
+"\"Volatile melds only with a damage word\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
@@ -579,61 +525,37 @@
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"The wordsmith melds Volatile with a damage word into one.\"",
-"\"The wordsmith melds Volatile and a damage rune into one new rune.\""
+"\"The wordsmith melds Volatile and a damage word into one new word.\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"The wordsmith melds two damage words into one, or two of one word into its next rank.\"",
-"\"The wordsmith melds two damage runes into one new rune, or two equal runes into the rune's Rank II.\""
+"\"The wordsmith melds two damage words into one new word, or two equal words into the word's Rank II.\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"Pick one of your runes first, or drag it here\" if Melds52.ON else \"Pick one of your damage words first, or drag it here\"",
-"\"Pick one of your runes first, or drag a rune here\" if Melds52.ON else \"Pick one of your damage runes first, or drag a rune here\""
+"\"Pick one of your runes first, or drag a rune to the hollow\" if Melds52.ON else \"Pick one of your damage words first, or drag a rune to the hollow\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "inventory.gd",
 "\"Let go, and %s is laid in to be melded.\"",
-"\"Let go to lay the %s rune in the Meldstone.\""
-],
-[
-"RUNE BAG AND THE MELDSTONE",
-"inventory.gd",
-"\"NEEDS %d RUNEDUST. THE CULT BELOW DROPS IT.\"",
-"\"THE MELD NEEDS %d RUNEDUST. THE CULT BELOW DROPS RUNEDUST.\""
+"\"Let go to lay the word %s in the Meldstone.\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "loot.gd",
 "\"Give him the MELDSTONE first\" if meld == \"stone\" else \"He needs the MELDSTONE to meld\"",
-"\"Give the wordsmith the MELDSTONE first\" if meld == \"stone\" else \"The wordsmith needs the MELDSTONE to meld runes\""
+"\"Give the wordsmith the MELDSTONE first\" if meld == \"stone\" else \"The wordsmith needs the MELDSTONE to meld words\""
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
 "loot.gd",
 "\"Two of the word go in\"",
-"\"A Rank II rune takes two spare %s runes\" % str(Words.word(a)[\"name\"]).to_upper()"
-],
-[
-"RUNE BAG AND THE MELDSTONE",
-"loot.gd",
-"\"He gives you two words, %s and %s, to meld.\"",
-"\"The wordsmith gives you two runes to meld: %s and %s.\""
-],
-[
-"RUNE BAG AND THE MELDSTONE",
-"loot.gd",
-"\"MELDING: two words made one. Open the wordsmith, then MELD.\"",
-"\"MELDING turns two runes into one new rune with both runes' powers. Open the wordsmith, then MELD.\""
-],
-[
-"RUNE BAG AND THE MELDSTONE",
-"loot.gd",
-"\"Place a word into the altar; then the other word. MELD makes them one.\"",
-"\"Lay the first rune in the Meldstone, then the second rune. MELD turns the two runes into one.\""
+"\"A Rank II word takes two spare runes of the word %s\" % str(Words.word(a)[\"name\"]).to_upper()"
 ],
 [
 "RUNE BAG AND THE MELDSTONE",
@@ -654,28 +576,22 @@
 "\"This rune has no Rank II\""
 ],
 [
-"WORDSMITH: runes for sale",
-"services_anew.gd",
-"\"WORDS FOR SALE: %d GOLD EACH\"",
-"\"RUNES FOR SALE: %d GOLD EACH\""
-],
-[
-"WORDSMITH: runes for sale",
+"WORDSMITH: words for sale",
 "services_anew.gd",
 "\"Tap a word to read the description. To sell a spare word, tap the word and press SELL, or drag the word to this side.\" if I._fingers() else \"Click a word to read the description. To sell a spare word, click the word and press SELL, or drag the word to this side.\"",
-"\"Tap a rune to read what the rune does. To sell a spare rune, tap the rune and press SELL, or drag the rune to this side.\" if I._fingers() else \"Click a rune to read what the rune does. To sell a spare rune, click the rune and press SELL, or drag the rune to this side.\""
+"\"Tap a word to read what the word does. To sell a spare word, tap the word and press SELL, or drag the word to this side.\" if I._fingers() else \"Click a word to read what the word does. To sell a spare word, click the word and press SELL, or drag the word to this side.\""
 ],
 [
-"WORDSMITH: runes for sale",
+"WORDSMITH: words for sale",
 "inventory.gd",
 "\"Let go, and he pays %d gold for %s.\" % [loot.word_sell_value(), Words.word(_word)[\"name\"]]",
-"\"Let go to sell the %s rune to the wordsmith for %d gold.\" % [Words.word(_word)[\"name\"], loot.word_sell_value()]"
+"\"Let go to sell the word %s to the wordsmith for %d gold.\" % [Words.word(_word)[\"name\"], loot.word_sell_value()]"
 ],
 [
-"WORDSMITH: runes for sale",
+"WORDSMITH: words for sale",
 "inventory.gd",
 "\"He pays %d gold for a spare word.\"",
-"\"The wordsmith pays %d gold for a spare rune.\""
+"\"The wordsmith pays %d gold for a spare word.\""
 ],
 [
 "ARMOURER AND THE OTHER SHELVES",
@@ -686,38 +602,32 @@
 [
 "ALTAR OF A STRONGHOLD",
 "services_anew.gd",
-"\"ALTAR OF THE WORDS\"",
-"\"ALTAR OF THE RUNES\""
-],
-[
-"ALTAR OF A STRONGHOLD",
-"services_anew.gd",
 "\"The door opens only to words given to it. Lay up to three: they are burned.\"",
-"\"Burn one to three spare runes on the altar to open the door. The runes burn up, and every monster behind the door carries the runes' powers.\""
+"\"Burn one to three spare runes on the altar to open the door. The runes burn up, and every monster behind the door carries the same words.\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
 "services_anew.gd",
 "\"Every one within: \"",
-"\"Every monster behind the door: \""
+"\"Every monster: \""
 ],
 [
 "ALTAR OF A STRONGHOLD",
 "services_anew.gd",
 "\"Within: a yellow pack of the cult's best. Reward: %d runedust, and gear.\"",
-"\"Behind the door: a pack of the cult's yellow elites. Reward: %d runedust and gear.\""
+"\"Behind the door: a pack of the cult's strongest fighters. Reward: %d runedust and gear.\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
 "services_anew.gd",
 "\"Within: %d waves, every one bearing these words. Reward: %d runedust, gear and gold.\"",
-"\"Behind the door: %d waves of monsters, every monster with the powers of the runes above. Reward: %d runedust, gear and gold.\""
+"\"Behind the door: %d waves of monsters, every monster with the words above. Reward: %d runedust, gear and gold.\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
 "inventory.gd",
 "\"Pick one of your words first, or drag it here\"",
-"\"Pick one of your runes first, or drag a rune here\""
+"\"Pick one of your words first, or drag a word to the slot\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
@@ -735,7 +645,7 @@
 "ALTAR OF A STRONGHOLD",
 "act1/holds.gd",
 "return \"Already on the altar\" if why == \"Already on it\" else why",
-"return \"The altar already holds a rune with the same power\" if why == \"A rune with the same power is already burning\" else why"
+"return \"The altar already holds a rune with the same effect\" if why == \"A rune with the same effect is already burning\" else why"
 ],
 [
 "ALTAR OF A STRONGHOLD",
@@ -747,13 +657,13 @@
 "ALTAR OF A STRONGHOLD",
 "foe_words.gd",
 "\"Already on it\"",
-"\"A rune with the same power is already burning\""
+"\"A rune with the same effect is already burning\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
 "main.gd",
 "why == \"Already on it\"",
-"why == \"A rune with the same power is already burning\""
+"why == \"A rune with the same effect is already burning\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
@@ -771,13 +681,13 @@
 "ALTAR OF A STRONGHOLD",
 "act1/hold_hint.gd",
 "\"Every monster in there gets the runes you burn. Burn more, win more runedust.\"",
-"\"Every monster behind the door carries the powers of the runes you burn. Each extra rune adds runedust to your reward.\""
+"\"Every monster behind the door carries the same words as the runes you burn. Each extra rune adds runedust to your reward.\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
 "act1/holds.gd",
 "\"No spare word\"",
-"\"You have no spare rune of this kind\""
+"\"You have no spare word of this kind\""
 ],
 [
 "ALTAR OF A STRONGHOLD",
@@ -786,10 +696,40 @@
 "\"The altar takes %d runes at most\""
 ],
 [
+"ALTAR OF A STRONGHOLD",
+"assets/act1/muster_quest.json",
+"Click one of your words, then here. Or drag it here.",
+"Click one of your runes, then this slot. Or drag a rune to this slot."
+],
+[
+"ALTAR OF A STRONGHOLD",
+"assets/act1/muster_quest.json",
+"Tap one of your words, then here. Or drag it here.",
+"Tap one of your runes, then this slot. Or drag a rune to this slot."
+],
+[
+"ALTAR OF A STRONGHOLD",
+"assets/act1/muster_quest.json",
+"Press A on one of your words, then here.",
+"Press A on one of your runes, then on this slot."
+],
+[
+"ALTAR OF A STRONGHOLD",
+"assets/act1/muster_quest.json",
+"ONE WORD OPENS IT. MORE MAKE IT HARDER, AND RICHER.",
+"ONE RUNE OPENS THE DOOR. EACH EXTRA RUNE ADDS A WORD TO THE MONSTERS AND RUNEDUST TO THE REWARD."
+],
+[
+"ALTAR OF A STRONGHOLD",
+"services_anew.gd",
+"\t\tif k < 0:\n\t\t\treturn best.slice(0, 2)",
+"\t\tif k < 0:\n\t\t\t# (one long sentence: its last clause left out, never cut in the middle)\n\t\t\tk = s.rfind(\", \")\n\t\t\tif k < 0:\n\t\t\t\treturn best.slice(0, 2)\n\t\t\ts = s.substr(0, k) + \".\"\n\t\t\tbest = S.wrap(s, w, S.LOW)\n\t\t\tcontinue"
+],
+[
 "GATE OF THE SHAFT'S RIM AND THE RECORD STONE",
 "services_anew.gd",
 "\"Burn up to three spare words into this level. They are used up.\"",
-"\"Burn up to three spare runes into this level. The runes burn up, and every monster in the level carries the runes' powers.\""
+"\"Burn up to three spare runes into this level. The runes burn up, and every monster in the level carries the same words.\""
 ],
 [
 "GATE OF THE SHAFT'S RIM AND THE RECORD STONE",
@@ -861,7 +801,7 @@
 "GATE OF THE SHAFT'S RIM AND THE RECORD STONE",
 "main.gd",
 "return \"Already burning\" if why",
-"return \"The gate already holds a rune with the same power\" if why"
+"return \"The gate already holds a rune with the same effect\" if why"
 ],
 [
 "GATE OF THE SHAFT'S RIM AND THE RECORD STONE",
@@ -877,9 +817,9 @@
 ],
 [
 "GATE OF THE SHAFT'S RIM AND THE RECORD STONE",
-"inventory.gd",
-"%d%% increased item drops, %d%% increased word drops,",
-"%d%% increased item drops, %d%% increased rune drops,"
+"main.gd",
+"FoeWords.lay_problem(plan, w, \"dungeon\")",
+"FoeWords.lay_problem(plan, w, \"level\")"
 ],
 [
 "STRANGER: gambling and royal cards",
@@ -933,61 +873,55 @@
 "STASH AND LEXICON",
 "services_anew.gd",
 "\"TAKE IT OUT\"",
-"\"TAKE RUNE OUT\""
+"\"TAKE WORD OUT\""
 ],
 [
 "STASH AND LEXICON",
 "services_anew.gd",
 "\"KEPT FOR THE NEXT HERO\" if not kept.is_empty() else \"NONE KEPT FOR YOUR NEXT HERO YET\"",
-"\"RUNES KEPT FOR THE NEXT HERO\" if not kept.is_empty() else \"NO RUNES KEPT FOR YOUR NEXT HERO YET\""
+"\"WORDS KEPT FOR THE NEXT HERO\" if not kept.is_empty() else \"NO WORDS KEPT FOR YOUR NEXT HERO YET\""
 ],
 [
 "STASH AND LEXICON",
 "services_anew.gd",
 "\"KEPT\" if not kept.is_empty() else \"NONE KEPT\"",
-"\"RUNES KEPT\" if not kept.is_empty() else \"NO RUNES KEPT\""
+"\"WORDS KEPT\" if not kept.is_empty() else \"NO WORDS KEPT\""
 ],
 [
 "STASH AND LEXICON",
 "services_anew.gd",
 "\"ONE MORE: %d GOLD\"",
-"\"KEEP A RUNE: %d GOLD\""
-],
-[
-"STASH AND LEXICON",
-"services_anew.gd",
-"\"Tap a spare word, then KEEP.\" if I._fingers() else \"Click a spare word, then KEEP.\"",
-"\"Tap a spare rune, then KEEP.\" if I._fingers() else \"Click a spare rune, then KEEP.\""
+"\"KEEP A WORD: %d GOLD\""
 ],
 [
 "STASH AND LEXICON",
 "inventory.gd",
 "\"Keeping it here costs %d gold: you have %d.\"",
-"\"Keeping the rune in the Lexicon costs %d gold. You have %d gold.\""
+"\"Keeping the word in the Lexicon costs %d gold. You have %d gold.\""
 ],
 [
 "STASH AND LEXICON",
 "inventory.gd",
 "\"Kept here, it waits for your next character.\"",
-"\"A rune kept in the Lexicon waits for your next hero.\""
+"\"A word kept in the Lexicon waits for your next hero.\""
 ],
 [
 "STASH AND LEXICON",
 "loot.gd",
 "\"The Lexicon keeps no melded word\"",
-"\"The Lexicon cannot keep a melded rune\""
+"\"The Lexicon cannot keep a melded word\""
 ],
 [
 "STASH AND LEXICON",
 "loot.gd",
 "\"The Lexicon keeps no ranked word\"",
-"\"The Lexicon cannot keep a Rank II rune\""
+"\"The Lexicon cannot keep a Rank II word\""
 ],
 [
 "STASH AND LEXICON",
 "loot.gd",
 "\"None in the Lexicon\"",
-"\"The Lexicon holds no such rune\""
+"\"The Lexicon holds no such word\""
 ],
 [
 "STASH AND LEXICON",
@@ -998,38 +932,20 @@
 [
 "STASH AND LEXICON",
 "pages_anew.gd",
-"\"No word found yet.\"",
-"\"No rune found yet.\""
+"(\"\" if load(\"res://scripts/portal_run.gd\").on() else \" The first lies in a satchel, half way through the first floor.\")",
+"(\" The wordsmith gives you the first word after level 1.\" if load(\"res://scripts/portal_run.gd\").on() else \" The first lies in a satchel, half way through the first floor.\")"
 ],
 [
 "STASH AND LEXICON",
 "pages_anew.gd",
-"\" The first lies in a satchel, half way through the first floor.\"",
-"\" The first rune lies in a satchel, in the middle of the first floor.\""
-],
-[
-"STASH AND LEXICON",
-"pages_anew.gd",
-"\"%d of %d words found\"",
-"\"%d of %d runes found\""
-],
-[
-"STASH AND LEXICON",
-"pages_anew.gd",
-"\"No word of this page found yet.\"",
-"\"No rune of this page found yet.\""
+"[\"dungeon\", \"FLOOR\"]",
+"[\"dungeon\", \"LEVEL\"]"
 ],
 [
 "MESSAGES IN PLAY",
 "loot.gd",
 "\"%s carries a WORD. Kill it and the word is yours.\" % m.title",
-"\"%s carries a RUNE. Kill %s to take the rune.\" % [m.title, m.title]"
-],
-[
-"MESSAGES IN PLAY",
-"loot.gd",
-"\"The wordsmith gives you a word: %s.\"",
-"\"The wordsmith gives you a rune: %s.\""
+"\"%s carries a WORD. Kill %s to take the word.\" % [m.title, m.title]"
 ],
 [
 "MESSAGES IN PLAY",
@@ -1039,27 +955,15 @@
 ],
 [
 "MESSAGES IN PLAY",
-"loot.gd",
-"\"%s word slot has opened %s your attacks.\"",
-"\"%s rune slot has opened %s your attacks.\""
-],
-[
-"MESSAGES IN PLAY",
-"loot.gd",
-"\"A fallen wordsmith. In the satchel: full potions, and a WORD.\"",
-"\"A fallen wordsmith. In the satchel: full potions, and a RUNE.\""
-],
-[
-"MESSAGES IN PLAY",
 "chained_rare.gd",
 "\"%s is held in chains. Leave it be.\" % m.title",
-"\"%s is held in chains. Leave %s in chains and walk on.\" % [m.title, m.title]"
+"\"%s is held in chains. Break the chains to fight, or walk on.\" % m.title"
 ],
 [
 "MESSAGES IN PLAY",
 "chained_rare.gd",
 "\"%s is held in chains. It carries %s: break its chains and fight it for the word, or leave it be.\" % [m.title, str(Words.word(bonus)[\"name\"]).to_upper()]",
-"\"%s is held in chains and carries the %s rune. Break the chains and kill %s to take the rune, or walk on.\" % [m.title, str(Words.word(bonus)[\"name\"]).to_upper(), m.title]"
+"\"%s is held in chains and carries the word %s. Break the chains and kill %s to take the word, or walk on.\" % [m.title, str(Words.word(bonus)[\"name\"]).to_upper(), m.title]"
 ],
 [
 "MESSAGES IN PLAY",
@@ -1077,7 +981,7 @@
 "MESSAGES IN PLAY",
 "doors.gd",
 "\"A sealed door. It wants %s.\" % _word_name(d.get(\"word\", \"\")).to_upper()",
-"\"A sealed door. Hit the door with an attack that carries the %s rune to open the door.\" % _word_name(d.get(\"word\", \"\")).to_upper()"
+"\"A sealed door. Hit the door with an attack that carries the word %s to open the door.\" % _word_name(d.get(\"word\", \"\")).to_upper()"
 ],
 [
 "MESSAGES IN PLAY",
@@ -1137,7 +1041,7 @@
 "MESSAGES IN PLAY",
 "city_gate.gd",
 "\"The Order's banner is down. Vellum flies its own colours.\"",
-"\"The Order's banner is down. The city of Vellum flies Vellum's colours again.\""
+"\"The Order's banner is down, and the flag of Vellum flies again.\""
 ],
 [
 "MESSAGES IN PLAY",
@@ -1165,12 +1069,6 @@
 ],
 [
 "MESSAGES IN PLAY",
-"rift_play.gd",
-"\" and a word: %s\"",
-"\" and a rune: %s\""
-],
-[
-"MESSAGES IN PLAY",
 "town.gd",
 "\"The gate is unbarred. Beyond it, the mountain road.\"",
 "\"The town gate is unbarred. The mountain road lies beyond the gate.\""
@@ -1185,7 +1083,7 @@
 "MESSAGES IN PLAY",
 "portal_gifts.gd",
 "\"An old task is done. You gain %s.\"",
-"\"You finished an old task. Reward: the %s rune.\""
+"\"You finished an old task. Reward: the word %s.\""
 ],
 [
 "MESSAGES IN PLAY",
@@ -1227,13 +1125,13 @@
 "MESSAGES IN PLAY",
 "main.gd",
 "\"Practice room. Every word is yours: open the INVENTORY.",
-"\"Practice room. You own every rune: open the INVENTORY."
+"\"Practice room. You own every word: open the INVENTORY."
 ],
 [
 "MESSAGES IN PLAY",
 "main.gd",
 "Nothing here can kill you, and nothing is saved.",
-"No monster in the practice room can kill you, and the game saves nothing from the practice room."
+"No monster in the practice room can kill you, and nothing you do in the practice room is saved."
 ],
 [
 "MESSAGES IN PLAY",
@@ -1242,22 +1140,10 @@
 "\"One of your potions is full again\""
 ],
 [
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"Meld two words at the wordsmith.\"",
-"\"Meld two runes at the wordsmith.\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"Take the guard's word.\"",
-"\"Take the guard's rune.\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"Find a spare word. The guards carry a word.\"",
-"\"Find a spare rune. The guards carry a rune.\""
+"MESSAGES IN PLAY",
+"main.gd",
+"\"Endless mode is open: the waypoint leads on, each level harder. Hardcore.\"",
+"\"Endless mode is open: the waypoint leads to endless levels, each level harder than the last. Hardcore.\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
@@ -1269,13 +1155,13 @@
 "LESSONS, QUEST LOG, HINTS",
 "guide.gd",
 "\"Take the pieces (%d of 3).\"",
-"\"Take the ward-stone's three parts (%d of 3).\""
+"\"Take the ward-stone's pieces (%d of 3).\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
 "guide.gd",
 "\"Set pieces in the obelisks.\"",
-"\"Set the ward-stone's parts in the obelisks.\""
+"\"Set the pieces of the ward-stone in the obelisks.\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
@@ -1285,105 +1171,207 @@
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"Free and defeat the Chained Foe to take the foe's word.\"",
-"\"Free and defeat the Chained Foe to take the foe's rune.\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"Burn a word onto gear\"",
-"\"Burn a rune into gear\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"You hold a word: %s\"",
-"\"You hold a rune: %s\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"When the fight is over, the word goes on %s.\"",
-"\"When the fight is over, set the rune on %s.\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"A power word: %s\"",
-"\"A rune: %s\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"guide.gd",
-"\"Walk over to take the word.\"",
-"\"Walk over the rune to take the rune.\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
 "quest_guard.gd",
 "\"Defeat %s and take its piece.\"",
-"\"Defeat %s and take the part of the ward-stone.\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"quest_guard.gd",
-"ward-stone piece",
-"part of the ward-stone"
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"act1/quest610.gd",
-"\"A PIECE OF THE WARD-STONE\"",
-"\"A PART OF THE WARD-STONE\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"hud_anew.gd",
-"\"WORD FOUND\"",
-"\"RUNE FOUND\""
+"\"Defeat %s and take the ward-stone piece.\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
 "hud_anew.gd",
 "\"A power word. Words change your attacks.\"",
-"\"Set a rune on an attack, and the attack gains the rune's power.\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"hud_anew.gd",
-"\"NEW WORD SLOT\"",
-"\"NEW RUNE SLOT\""
-],
-[
-"LESSONS, QUEST LOG, HINTS",
-"hud_anew.gd",
-"\"two words\"",
-"\"two runes\""
+"\"A word of power. Set the word on an attack to change what the attack does.\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
 "save.gd",
 "\"The second word slot IN FRONT now opens at level %d.\"",
-"\"The second rune slot IN FRONT of your attacks now opens at level %d.\""
+"\"The second word slot IN FRONT of your attacks now opens at level %d.\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
 "save.gd",
 "\"The second word slot BEHIND now opens at level %d.\"",
-"\"The second rune slot BEHIND your attacks now opens at level %d.\""
+"\"The second word slot BEHIND your attacks now opens at level %d.\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
 "save.gd",
 "\"Back with your words: %s.\"",
-"\"Runes given back to you: %s.\""
+"\"Words given back to you: %s.\""
 ],
 [
 "LESSONS, QUEST LOG, HINTS",
 "phone_words.gd",
 "\"No word slots until the wordsmith's ring is lit.\"",
-"\"Rune slots open once the wordsmith's ring of stones is lit.\""
+"\"Word slots open once the wordsmith's ring of stones is lit.\""
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"guide.gd",
+"\"Walk over to take the word.\"",
+"\"Walk over the rune to pick up the word.\""
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/muster_quest.json",
+"Its door opens only to a word given to its altar.",
+"The stronghold's door opens when you burn a rune on the altar."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/muster_quest.json",
+"It stands off the road, near the Quarry's far end.",
+"The stronghold stands off the road, near the Quarry's far end."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/muster_quest.json",
+"One carries a word. Its rune bobs over his head.",
+"One guard carries a word. The word's rune bobs over the guard's head."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/muster_quest.json",
+"\"Walk over it.\"",
+"\"Walk over the rune to pick up the word.\""
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/muster_quest.json",
+"The guards carry one.",
+"The guards carry a word."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/muster_quest.json",
+"Each one carries the words you burned.",
+"Every monster carries the words you burned."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/muster_quest.json",
+"Every stronghold keeps one. Its seal comes back when you leave the floor.",
+"Every stronghold keeps a page. A stronghold's seal comes back when you leave the level."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/quest610.json",
+"Three obelisks blaze. While one burns, the Drowned Eye cannot be hurt. Strike them down.",
+"Three obelisks blaze. While an obelisk burns, the Drowned Eye cannot be hurt. Strike the obelisks down."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/quest610.json",
+"Pieces of the ward-stone are on this floor.",
+"Pieces of the ward-stone are on this level."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/quest610.json",
+"He stands in the ring of stones.",
+"The wordsmith stands in the ring of stones."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/quest610.json",
+"He works at his forge.",
+"The armourer works at the forge."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act1/quest610.json",
+"She keeps the tent by the stash.",
+"The mystic's tent is beside the stash."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/loot/items.json",
+"He stands in the ring of stones.",
+"The wordsmith stands in the ring of stones."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/loot/items.json",
+"He works at his forge.",
+"The armourer works at the forge."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/loot/items.json",
+"She keeps the tent by the stash.",
+"The mystic's tent is beside the stash."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act2/quest1115.json",
+"An unstruck page is on this floor.",
+"An unstruck page is on this level."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act2/quest1115.json",
+"The page drinks up his ink ({n} left).",
+"The page drinks up the Censor's ink ({n} pages left)."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/act2/quest1620.json",
+"It opens only to a song.",
+"The door opens only to a song."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"The mystic would give much for one of her feathers.",
+"The mystic would give much for one of the Queen vulture's feathers."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"The city's three seals are hidden in the side rooms of this floor. The Censor's ink cannot lie near them.",
+"The city's three seals are hidden in the side rooms of this level. The Censor's ink cannot lie near the seals."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"The city seal flares, and all his ink dries away ({n} left).",
+"The city seal flares, and all the Censor's ink dries away ({n} seals left)."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"The King's clockwork songbird lies broken before his throne.",
+"The King's clockwork songbird lies broken before the throne."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"His voice is in a jar somewhere in this keep.",
+"The knight-captain's voice is in a jar somewhere in this keep."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"Old tasks from floors behind you are over. Everything you earned is still yours.",
+"Old tasks from the levels behind you are over. You keep every reward you earned."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"Set them down to dry the Censor's ink.",
+"Set the seals down to dry the Censor's ink."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"Find the jar with his voice.",
+"Find the jar with the captain's voice."
+],
+[
+"LESSONS, QUEST LOG, HINTS",
+"assets/quests/one_floor.json",
+"Return his voice to him.",
+"Return the captain's voice."
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
@@ -1401,13 +1389,13 @@
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
 "pages_anew.gd",
 "\"Let go, and this hero is lost for good.\"",
-"\"Without rising again, this hero is dead for good.\""
+"\"If you do not rise again, this hero is dead for good.\""
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
 "pages_anew.gd",
 "\"Let go, and today's floor is over. Your own heroes are safe.\"",
-"\"Without rising again, today's floor is over. Your own heroes are safe.\""
+"\"If you do not rise again, today's floor is over. Your own heroes are safe.\""
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
@@ -1425,7 +1413,7 @@
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
 "pages_anew.gd",
 "\"Once per floor.\"",
-"\"You can rise again once per floor.\""
+"\"You can rise again once per level.\""
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
@@ -1443,13 +1431,13 @@
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
 "one_life.gd",
 "[\"Once on each floor.\"]",
-"[\"You can rise again once on each floor.\"]"
+"[\"You can rise again once on each level.\"]"
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
 "one_life.gd",
 "\"Once a run.\" if run_on() else \"Once per floor.\"",
-"\"You can rise again once a run.\" if run_on() else \"You can rise again once per floor.\""
+"\"You can rise again once a run.\" if run_on() else \"You can rise again once per level.\""
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
@@ -1479,13 +1467,13 @@
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
 "one_life.gd",
 "\"Once down on a floor, the only way home is past its boss.\"",
-"\"Once you go down to a floor, the way home opens only when the floor's boss is dead.\""
+"\"Once you go down to a level, the way home opens only when the level's boss is dead.\""
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
 "one_life.gd",
 "\"One floor is one run now: down from town, its boss, and home by the waypoint.\"",
-"\"One floor is one run now: go down from town, kill the floor's boss, and take the waypoint home.\""
+"\"One level is one run now: go down from town, kill the level's boss, and take the waypoint home.\""
 ],
 [
 "DEATH, AD REVIVE, ONE LIFE, PAUSE",
@@ -1542,6 +1530,12 @@
 "\"Your purchases are restored. The store had no further purchase to bring back.\""
 ],
 [
+"TITLE, HERO SELECT, SAVES, SHOP",
+"shop.gd",
+"\"%s can't be reached right now. Try again in a moment.\"",
+"\"The game cannot reach %s right now. Try again in a minute.\""
+],
+[
 "TRIAL STONE: the daily floor",
 "daily/daily_panel.gd",
 "\"Your time so far: %s. It goes on where you stood.\"",
@@ -1551,121 +1545,55 @@
 "TRIAL STONE: the daily floor",
 "daily/daily_panel.gd",
 "\"Lay it aside\"",
-"\"Lay the rune aside\""
+"\"Lay the word aside\""
 ],
 [
 "TRIAL STONE: the daily floor",
 "daily/daily_panel.gd",
 "\"Tap where it goes.\"",
-"\"Tap a slot for the rune.\""
+"\"Tap a slot for the word.\""
 ],
 [
 "TRIAL STONE: the daily floor",
 "daily/daily_panel.gd",
 "\"Tap a word, then where it goes.\"",
-"\"Tap a rune, then the slot for the rune.\""
+"\"Tap a word, then the slot for the word.\""
 ],
 [
 "TRIAL STONE: the daily floor",
 "daily/daily_panel.gd",
 "\"In front: what the blow does. Behind: what it leaves.\"",
-"\"A rune in front changes the attack's hit. A rune behind adds what follows the hit.\""
+"\"A word in front changes the attack's hit. A word behind adds what follows the hit.\""
 ],
 [
 "TRIAL STONE: the daily floor",
 "daily/daily_panel.gd",
 "\"The day had turned. A new floor waits.\"",
-"\"The daily floor changed at midnight. A new floor waits.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"The first word in front of your TAP attack also works as if set behind the attack.\"",
-"\"The first rune in front of your TAP attack also works as if set behind the attack.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"{half|%} increased effect of words on your TAP attack.\"",
-"\"{half|%} increased effect of runes on your TAP attack.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"{half|%} increased effect of words on your HOLD attack.\"",
-"\"{half|%} increased effect of runes on your HOLD attack.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"damage words on a side, each at full effect.",
-"damage runes on a side, each at full effect."
+"\"The daily floor changed during your run. A new floor waits.\""
 ],
 [
 "CARDS OF UNIQUE GEAR",
 "unique_texts.gd",
 "\"A third word slot in front of your TAP attack.\"",
-"\"Adds a third rune slot in front of your TAP attack.\""
+"\"Adds a third word slot in front of your TAP attack.\""
 ],
 [
 "CARDS OF UNIQUE GEAR",
 "unique_texts.gd",
-"have all words turned off. Does not affect Bosses.",
-"lose the powers of all runes they carry while they stay within range. Does not affect Bosses."
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"On killing a monster that carries a word, your TAP attack carries the monster's word for",
-"\"On killing a monster that carries a rune, your TAP attack carries the monster's rune for"
+"\"Monsters within {hush.reach|d}m have all words turned off. Does not affect Bosses.\"",
+"\"While a monster is within {hush.reach|d}m of you, all the monster's words stop working. Does not affect Bosses.\""
 ],
 [
 "CARDS OF UNIQUE GEAR",
 "unique_texts.gd",
 "\"Sealed word doors open without a word.\", \"Chests drop more loot.\"",
-"\"Sealed doors open without a rune.\", \"Every chest drops {keys.more|n} more item.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"[\"the 2 words\"]",
-"[\"the 2 runes\"]"
+"\"Sealed doors open without a word.\", \"Every chest drops {keys.more|n} more item.\""
 ],
 [
 "CARDS OF UNIQUE GEAR",
 "unique_texts.gd",
 "\"When the 2 words in front of your TAP attack can be melded, the attack also gets the meld. No melding, no runedust spent.\"",
-"\"When the 2 runes in front of your TAP attack can be melded, the attack also has the melded rune's power. You spend no runedust, and both runes stay.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"increased effect of your words, up to",
-"increased effect of your runes, up to"
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"While on full life, {half|%} increased effect of your words.\"",
-"\"While on full life, {half|%} increased effect of your runes.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"All your word slots are open, whatever your level.\"",
-"\"All your rune slots are open, whatever your level.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"Your SWIPE move also carries every word on your TAP attack.\"",
-"\"Your SWIPE move also carries every rune on your TAP attack.\""
-],
-[
-"CARDS OF UNIQUE GEAR",
-"unique_texts.gd",
-"\"{half|%} increased effect of melded words in your attacks.\"",
-"\"{half|%} increased effect of melded runes in your attacks.\""
+"\"When the 2 words in front of your TAP attack can be melded, the attack also has the melded word's effect. You spend no runedust, and both words stay.\""
 ],
 [
 "CARDS OF ATTACKS AND TALENTS",
@@ -1752,6 +1680,60 @@
 "A longer draw makes the arrow hit harder, fly faster and strike a wider path."
 ],
 [
+"CARDS OF ATTACKS AND TALENTS",
+"words.gd",
+"drags enemies together a little, then a small burst for %s of the hit.",
+"drags nearby enemies together, then bursts among the enemies for %s of the hit."
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"words.gd",
+"of Echoes: repeats a moment later for %s.",
+"of Echoes: the attack repeats 0.8 seconds later for %s of the damage."
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"words.gd",
+"of the Lance: a moment later a lance of light strikes down the line for %s of a hit.",
+"of the Lance: 0.5 seconds later, a lance of light strikes along the attack's path for %s of a hit."
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"free_roll_words.gd",
+"Your swipe and hold leaves a ward circle where it ends: you take less damage inside, and it throws",
+"Your swipe and hold leaves a ward circle where the swipe ends: you take less damage inside, and the end of the swipe throws"
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"unique_texts.gd",
+"Bombs stick on hit and burst a moment later,",
+"Bombs stick on hit and burst {sticky.fuse|d} seconds later,"
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"heroes/tinkerer_builds.gd",
+"Bombs stick on hit and burst a moment later,",
+"Bombs stick on hit and burst 0.7 seconds later,"
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"heroes/tinkerer_turrets.gd",
+"bombs stick on hit and burst a moment later,",
+"bombs stick on hit and burst 0.7 seconds later,"
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"heroes/warlock.gd",
+"\"TAP HIM\"",
+"\"TAP: CHANGE\""
+],
+[
+"CARDS OF ATTACKS AND TALENTS",
+"talents.gd",
+"Nothing can hurt you for a moment after.",
+"Nothing can hurt you for 0.3 seconds after."
+],
+[
 "MESSAGES: buying, selling, moving gear",
 "loot.gd",
 "return \"Nothing there\"",
@@ -1761,13 +1743,13 @@
 "MESSAGES: buying, selling, moving gear",
 "loot.gd",
 "\"No spare word\"",
-"\"You have no spare rune of this kind\""
+"\"You have no spare word of this kind\""
 ],
 [
 "MESSAGES: buying, selling, moving gear",
 "main.gd",
 "\"No spare word\"",
-"\"You have no spare rune of this kind\""
+"\"You have no spare word of this kind\""
 ],
 [
 "MESSAGES: buying, selling, moving gear",
@@ -1812,6 +1794,120 @@
 "Your hero can die in the boss fight. The game saves nothing from the fight."
 ],
 [
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Dives on an enemy and marks it: your next hit on it is a certain critical.",
+"The Hawk dives on an enemy and marks the enemy for 5 seconds. Your next hit on the marked enemy is a critical hit."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Your next hit on what it marks is a sure critical.",
+"Your next hit on an enemy the Hawk marks is a critical hit."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Its bite poisons. The doses add up.",
+"The Snake's bite poisons enemies. The poison adds up with each bite."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"\"Its bite poisons.\"",
+"\"The Snake's bite poisons enemies.\""
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Its bite holds an enemy in place for a moment.",
+"The Wolf's bite holds an enemy in place for 1 second."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Its bite holds them in place.",
+"The Wolf's bite holds an enemy for 1 second."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Its bite heals you a little.",
+"The Bat's bite heals you for 50% of the bite's damage."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"\"Its bite heals you.\"",
+"\"The Bat's bite heals you.\""
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Each enemy it bites gives you a burst of speed.",
+"Each bite of the Fox gives you 25% increased movement speed for 2 seconds."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"Its bite gives you a burst of speed.",
+"The Fox's bite speeds you up for 2 seconds."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"It stays by you. Each hit it lands gives you a brief shield.",
+"The Tortoise stays by you. Each bite gives you a shield of 6% of your maximum life for 3 seconds."
+],
+[
+"COMPANIONS OF THE RANGER",
+"assets/companions/companions.json",
+"It stays by you; its hits shield you.",
+"The Tortoise's bite shields you for 3 seconds."
+],
+[
+"ENDLESS MODE OPENS",
+"assets/endless/splash.json",
+"The last floor is beaten. From now on the waypoint in town leads into endless mode.",
+"The last level is beaten. From now on the waypoint in town leads into endless mode."
+],
+[
+"ENDLESS MODE OPENS",
+"assets/endless/splash.json",
+"Each level is one of the floors, chosen at random: never the same one twice in a row.",
+"Each endless level is one of the levels you know, chosen at random, and never the same level twice in a row."
+],
+[
+"ENDLESS MODE OPENS",
+"assets/endless/splash.json",
+"Leave by the waypoint whenever you like: it takes you back to the level you reached.",
+"Leave by the waypoint whenever you like. The waypoint takes you back to the level you reached."
+],
+[
+"ENDLESS MODE OPENS",
+"assets/endless/splash.json",
+"HARDCORE: die in endless mode and your hero is lost. The Lexicon and the stash are kept.",
+"HARDCORE: a hero who dies in endless mode stays dead. You keep the Lexicon and the stash."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"poison",
+"On hit, take 60% of attack damage as poison damage over 4 seconds.",
+"On hit, take 60% of the monster's damage as poison damage over 4 seconds."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"fire",
+"Converts attack damage to fire damage. On hit, apply Burn. Burn: Take 30% of attack damage as fire damage over 3 seconds.",
+"Converts attack damage to fire damage. On hit, apply Burn. Burn: Take 30% of the monster's damage as fire damage over 3 seconds."
+],
+[
+"CARDS OF RUNES AND MELDS: about",
+"twin",
+"The word of doubling. Two hits, each a little weaker.",
+"The word of doubling. Two hits, each for 55% of the damage."
+],
+[
 "CARDS OF RUNES AND MELDS: about",
 "volatile",
 "The word of ruin. Things burst.",
@@ -1819,9 +1915,21 @@
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
+"volatile",
+"On death, explode after 0.7 seconds for 150% of attack damage within 1.8m.",
+"On death, explode after 0.7 seconds for 150% of the monster's damage within 1.8m."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"surging",
+"Every 5 seconds while you are within 6m, releases a Shockwave within 2.4m for 100% of attack damage after 0.8 seconds.",
+"Every 5 seconds while you are within 6m, releases a Shockwave within 2.4m for 100% of the monster's damage after 0.8 seconds."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
 "eruption",
 "Increased damage and life, converts attack damage to fire damage, applies Burn. Every 4th attack, erupts within 2.2m for 140% of attack damage as fire damage after 0.8 seconds.",
-"40% increased damage and 30% increased life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Every 4th attack, erupts within 2.2m for 140% of attack damage as fire damage after 0.8 seconds."
+"40% increased damage and 30% increased life, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Every 4th attack, erupts within 2.2m for 140% of the monster's damage as fire damage after 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1839,13 +1947,13 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "thunder",
 "Increased damage and life, converts attack damage to lightning damage, makes you take more damage. Every 3rd attack, releases a thunderclap within 2m for 100% of attack damage as lightning damage after 0.75 seconds.",
-"40% increased damage and 30% increased life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Every 3rd attack, releases a thunderclap within 2m for 100% of attack damage as lightning damage after 0.75 seconds."
+"40% increased damage and 30% increased life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Every 3rd attack, releases a thunderclap within 2m for 100% of the monster's damage as lightning damage after 0.75 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "blight",
 "Increased damage and life, deals poison damage over time. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds.",
-"40% increased damage and 30% increased life, poisons you for 60% of attack damage over 4 seconds. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds."
+"40% increased damage and 30% increased life, poisons you. While you are poisoned, take 20% more damage. A hit while you are poisoned leaves poison within 1m for 3 seconds that deals 30% of attack damage per second, at most every 1.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1857,7 +1965,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "scald",
 "Converts 50% of attack damage to fire damage and 50% to frost damage, applies Burn, slows you. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage.",
-"Converts 50% of attack damage to fire damage and 50% to frost damage, burns you for 30% of attack damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage."
+"Converts 50% of the monster's damage to fire damage and 50% to frost damage, burns you for 30% of the monster's damage over 3 seconds, slows you by 30% for 2 seconds. Fire damage while you are slowed, or frost damage while you are Burning, deals 50% more damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1869,13 +1977,13 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "wildfire",
 "Converts 50% of attack damage to fire damage and 50% to lightning damage, applies Burn, makes you take more damage. On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4m every second for 25% of attack damage.",
-"Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you for 30% of attack damage over 3 seconds, makes you take 20% more damage for 3 seconds. On hit, leaves a fire where you stand for 4 seconds, at most every 1.5 seconds and 8 at once. Each fire strikes you within 1.4m every second for 25% of attack damage."
+"Converts 50% of attack damage to fire damage and 50% to lightning damage, burns you, makes you take 20% more damage. On hit, leaves a fire where you stand for 4 seconds, up to 8 fires. Each fire strikes you within 1.4m every second for 25% of attack damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "fumes",
 "Converts attack damage to fire damage, applies Burn, deals poison damage over time. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If anything Burning enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage.",
-"Converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds, poisons you for 60% of attack damage over 4 seconds. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning monster or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage."
+"Converts attack damage to fire damage, burns you, poisons you. On death, leaves a poison cloud within 1.6m for 6 seconds that deals 30% of attack damage per second. If a Burning enemy or a Burning hero enters the cloud, the cloud explodes within 2.2m for 200% of attack damage as fire damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1887,7 +1995,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "hailstorm",
 "Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you, makes you take more damage. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds.",
-"Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage for 3 seconds. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds."
+"Converts 50% of attack damage to frost damage and 50% to lightning damage, slows you by 30% for 2 seconds, makes you take 20% more damage. Every 5 seconds while you are within 9m, hail falls on you within 1.4m for 80% of attack damage as frost damage after 1.1 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1899,7 +2007,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "frostbite",
 "Deals poison damage over time, converts attack damage to frost damage, slows you. While you are slowed, take 20% of attack damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds.",
-"Poisons you for 60% of attack damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of attack damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds."
+"Poisons you for 60% of the monster's damage over 4 seconds, converts attack damage to frost damage, slows you by 30% for 2 seconds. While you are slowed, take 20% of the monster's damage per second. While you are slowed within 6m, every 1.5 seconds you cannot act for 0.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1911,7 +2019,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "contagion",
 "Converts attack damage to lightning damage, makes you take more damage, deals poison damage over time. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds.",
-"Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of attack damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of attack damage as lightning damage every 0.7 seconds."
+"Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, poisons you for 60% of the monster's damage over 4 seconds. On death, leaves a cloud within 1.5m for 5 seconds that deals 12% of the monster's damage as lightning damage every 0.7 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1923,7 +2031,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "demolition",
 "Increased damage and life, explodes on death. The explosion goes off after 1.8 seconds within 3.4m for 220% of attack damage.",
-"40% increased damage and 30% increased life, explodes on death for 150% of attack damage within 1.8m. The explosion goes off after 1.8 seconds within 3.4m for 220% of attack damage."
+"40% increased damage and 30% increased life, explodes on death for 150% of the monster's damage within 1.8m. The explosion goes off after 1.8 seconds within 3.4m for 220% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1935,7 +2043,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "powderkeg",
 "Converts attack damage to fire damage, applies Burn, explodes on death. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of attack damage as fire damage per second.",
-"Converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds, explodes on death for 150% of attack damage within 1.8m. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of attack damage as fire damage per second."
+"Converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. The explosion leaves burning ground within 1.6m for 4 seconds that deals 40% of the monster's damage as fire damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1947,7 +2055,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "shatter",
 "Converts attack damage to frost damage, slows you, explodes on death. On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage.",
-"Converts attack damage to frost damage, slows you by 30% for 2 seconds, explodes on death for 150% of attack damage within 1.8m. On death, fires 8 ice shards in every direction, each for 50% of attack damage as frost damage."
+"Converts attack damage to frost damage, slows you by 30% for 2 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, fires 8 ice shards in every direction, each for 50% of the monster's damage as frost damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1959,7 +2067,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "chainreaction",
 "Converts attack damage to lightning damage, makes you take more damage, explodes on death. As the explosion goes off, lightning strikes you within 4.5m for 60% of attack damage.",
-"Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, explodes on death for 150% of attack damage within 1.8m. As the explosion goes off, lightning strikes you within 4.5m for 60% of attack damage."
+"Converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. As the explosion goes off, lightning strikes you within 4.5m for 60% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1971,7 +2079,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "rupture",
 "Deals poison damage over time, explodes on death. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of attack damage per second.",
-"Poisons you for 60% of attack damage over 4 seconds, explodes on death for 150% of attack damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of attack damage per second."
+"Poisons you for 60% of the monster's damage over 4 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, leaves a poison cloud within 2m for 5 seconds that deals 30% of the monster's damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -1989,7 +2097,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "siphon",
 "Heals on hit, deals poison damage over time. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2.",
-"Heals on hit for 100% of the damage dealt, poisons you for 60% of attack damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
+"Heals on hit for 100% of the damage dealt, poisons you for 60% of the monster's damage over 4 seconds. While you are poisoned, your healing is 50% less, and within 6m the monster drains 1 life from you every 0.8 seconds, healing 2."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2007,7 +2115,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "cauterize",
 "Heals on hit, converts attack damage to fire damage, applies Burn. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of attack damage per second for 3 seconds.",
-"Heals on hit for 100% of the damage dealt, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of attack damage per second for 3 seconds."
+"Heals on hit for 100% of the damage dealt, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Below 35% life, heals 15% of maximum life, once; within 2m, that burns you for 15% of the monster's damage per second for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2025,7 +2133,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "forking",
 "Attacks hit 2 times, converts attack damage to lightning damage, makes you take more damage. Each lightning hit strikes again within 0.9m of where you stood for 45% of attack damage after 0.5 seconds.",
-"Attacks hit 2 times, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Each lightning hit strikes again within 0.9m of where you stood for 45% of attack damage after 0.5 seconds."
+"Attacks hit 2 times, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Each lightning hit strikes again within 0.9m of where you stood for 45% of the monster's damage after 0.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2061,7 +2169,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "fervor",
 "Faster at low life, converts attack damage to fire damage, applies Burn. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second.",
-"Up to 50% increased action speed, the lower the monster's life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second."
+"Up to 50% increased action speed, the lower the monster's life, converts attack damage to fire damage, burns you. Each monster dying within 5m grants 10% increased action speed and 12% more fire damage for 8 seconds, up to 5 times. After a monster dies within 4m, the next hit leaves fire within 1.1m for 3 seconds that deals 40% of attack damage as fire damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2082,10 +2190,58 @@
 "Enemies killed explode for 12% of the enemy's life, pulls enemies up to 1.1m. Pulls enemies within 3m together, then after 0.4 seconds bursts for 80% of attack damage within 2.2m."
 ],
 [
+"CARDS OF RUNES AND MELDS: behindText",
+"implode",
+"Leaves a Volatile Rune and a Vortex. Pulls enemies together a little, then bursts for 40% of attack damage.",
+"Leaves a Volatile Rune and a Vortex. Pulls nearby enemies together, then bursts for 40% of attack damage."
+],
+[
 "CARDS OF RUNES AND MELDS: monsterText",
 "implode",
 "Pulls you, explodes on death. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of attack damage.",
-"Pulls you up to 0.6m toward the monster, explodes on death for 150% of attack damage within 1.8m. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of attack damage."
+"Pulls you up to 0.6m toward the monster, explodes on death for 150% of the monster's damage within 1.8m. On death, pulls you in from up to 4.5m, then explodes after 1.2 seconds within 2.6m for 180% of the monster's damage."
+],
+[
+"CARDS OF RUNES AND MELDS: about",
+"power2",
+"Two Power, melded: Power at rank II.",
+"Two Power, melded: Power, Rank II."
+],
+[
+"CARDS OF RUNES AND MELDS: about",
+"fire2",
+"Two Flame, melded: Flame at rank II.",
+"Two Flame, melded: Flame, Rank II."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"fire2",
+"Converts attack damage to fire damage. On hit, take 45% of attack damage as fire damage over 3 seconds.",
+"Converts attack damage to fire damage. On hit, take 45% of the monster's damage as fire damage over 3 seconds."
+],
+[
+"CARDS OF RUNES AND MELDS: about",
+"frost2",
+"Two Frost, melded: Frost at rank II.",
+"Two Frost, melded: Frost, Rank II."
+],
+[
+"CARDS OF RUNES AND MELDS: about",
+"lightning2",
+"Two Lightning, melded: Lightning at rank II.",
+"Two Lightning, melded: Lightning, Rank II."
+],
+[
+"CARDS OF RUNES AND MELDS: about",
+"poison2",
+"Two Poison, melded: Poison at rank II.",
+"Two Poison, melded: Poison, Rank II."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"poison2",
+"On hit, take 90% of attack damage as poison damage over 4 seconds.",
+"On hit, take 90% of the monster's damage as poison damage over 4 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: desc",
@@ -2097,37 +2253,37 @@
 "CARDS OF RUNES AND MELDS: note",
 "power",
 "Both properties, each a bit weaker than alone.",
-"The meld adds the modifiers of both runes, each 25% weaker than alone."
+"Modifiers of both words, each 25% weaker."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "power2",
 "50% stronger than Power.",
-"Each modifier is 50% stronger than Power's modifier."
+"50% stronger than Power's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "fire2",
 "50% stronger than Flame.",
-"Each modifier is 50% stronger than Flame's modifier."
+"50% stronger than Flame's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "frost2",
 "50% stronger than Frost.",
-"Each modifier is 50% stronger than Frost's modifier."
+"50% stronger than Frost's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "lightning2",
 "50% stronger than Lightning.",
-"Each modifier is 50% stronger than Lightning's modifier."
+"50% stronger than Lightning's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "poison2",
 "50% stronger than Poison.",
-"Each modifier is 50% stronger than Poison's modifier."
+"50% stronger than Poison's."
 ],
 [
 "CARDS OF RUNES AND MELDS: gear",
@@ -2175,7 +2331,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "viper",
 "Attacks hit 2 times, deals poison damage over time. A hit while you are poisoned makes the poison deal 100% more damage.",
-"Attacks hit 2 times, poisons you for 60% of attack damage over 4 seconds. A hit while you are poisoned makes the poison deal 100% more damage."
+"Attacks hit 2 times, poisons you for 60% of the monster's damage over 4 seconds. A hit while you are poisoned makes the poison deal 100% more damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2211,7 +2367,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "rekindle",
 "Attacks hit 2 times, converts attack damage to fire damage, applies Burn. When Burn on you ends, the Burn reignites once.",
-"Attacks hit 2 times, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. When Burn on you ends, the Burn reignites once."
+"Attacks hit 2 times, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. When Burn on you ends, the Burn reignites once."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2241,7 +2397,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "aftershock",
 "Attacks hit 2 times, knocks you back. After each hit, an aftershock bursts within 1.4m of where you stood for 60% of attack damage after 0.9 seconds.",
-"Attacks hit 2 times, knocks you back 0.6m. After each hit, an aftershock bursts within 1.4m of where you stood for 60% of attack damage after 0.9 seconds."
+"Attacks hit 2 times, knocks you back 0.6m. After each hit, an aftershock bursts within 1.4m of where you stood for 60% of the monster's damage after 0.9 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: behindText",
@@ -2337,7 +2493,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "quickfuse",
 "Explodes on death, increased movement and action speed. The explosion goes off at once within 1.8m for 150% of attack damage.",
-"Explodes on death for 150% of attack damage within 1.8m, 35% increased movement speed and 30% increased action speed. The explosion goes off at once within 1.8m for 150% of attack damage."
+"Explodes on death for 150% of the monster's damage within 1.8m, 35% increased movement speed and 30% increased action speed. The explosion goes off at once within 1.8m for 150% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2349,7 +2505,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "concussion",
 "Explodes on death, knocks you back. On death, within 2.2m, knock you back 1.2m and slow you by 60% for 0.6 seconds.",
-"Explodes on death for 150% of attack damage within 1.8m, knocks you back 0.6m. On death, within 2.2m, knock you back 1.2m and slow you by 60% for 0.6 seconds."
+"Explodes on death for 150% of the monster's damage within 1.8m, knocks you back 0.6m. On death, within 2.2m, knock you back 1.2m and slow you by 60% for 0.6 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -2379,7 +2535,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "needle",
 "Ignores armour, deals poison damage over time. 20% chance to deal a critical hit; a critical hit doubles the poison on you. Every 3rd hit, 2.5 seconds later, take 15% of attack damage as poison damage per second for 3 seconds.",
-"Ignores 50% of your armour, poisons you for 60% of attack damage over 4 seconds. 20% chance to deal a critical hit; a critical hit doubles the poison on you. Every 3rd hit, 2.5 seconds later, take 15% of attack damage as poison damage per second for 3 seconds."
+"Ignores 50% of your armour, poisons you for 60% of the monster's damage over 4 seconds. 20% chance to deal a critical hit; a critical hit doubles the poison on you. Every 3rd hit, 2.5 seconds later, take 15% of the monster's damage as poison damage per second for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2391,7 +2547,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "brand",
 "Ignores armour, converts attack damage to fire damage, applies Burn. 20% chance to deal a critical hit; a critical hit doubles the Burn on you.",
-"Ignores 50% of your armour, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. 20% chance to deal a critical hit; a critical hit doubles the Burn on you."
+"Ignores 50% of your armour, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. 20% chance to deal a critical hit; a critical hit doubles the Burn on you."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2445,7 +2601,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "fever",
 "Faster at low life, deals poison damage over time. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8m for 3 seconds every 0.9 seconds, dealing 20% of attack damage per second.",
-"Up to 50% increased action speed, the lower the monster's life, poisons you for 60% of attack damage over 4 seconds. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8m for 3 seconds every 0.9 seconds, dealing 20% of attack damage per second."
+"Up to 50% increased action speed, the lower the monster's life, poisons you for 60% of the monster's damage over 4 seconds. A hit while you are poisoned makes the poison deal up to 50% more damage, the lower the monster's life. Below 75% life, leaves poison within 0.8m for 3 seconds every 0.9 seconds, dealing 20% of the monster's damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2469,7 +2625,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "overcharge",
 "Faster at low life, converts attack damage to lightning damage, makes you take more damage. Below 60% life, lightning hits burst within up to 2m, the lower the monster's life, for 40% of attack damage after 0.5 seconds.",
-"Up to 50% increased action speed, the lower the monster's life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Below 60% life, lightning hits burst within up to 2m, the lower the monster's life, for 40% of attack damage after 0.5 seconds."
+"Up to 50% increased action speed, the lower the monster's life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Below 60% life, lightning hits burst within up to 2m, the lower the monster's life, for 40% of the monster's damage after 0.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2481,7 +2637,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "blur",
 "Faster at low life, increased movement and action speed. Below 35% life, 80% increased action speed for 3 seconds. Below 40% life, for 3 seconds, flickers around you every 0.6 seconds, hitting for 15% of attack damage.",
-"Up to 50% increased action speed, the lower the monster's life, 35% increased movement speed and 30% increased action speed. Below 35% life, 80% increased action speed for 3 seconds. Below 40% life, for 3 seconds, flickers around you every 0.6 seconds, hitting for 15% of attack damage."
+"Up to 50% increased action speed, the lower the monster's life, 35% increased movement speed and 30% increased action speed. Below 35% life, 80% increased action speed for 3 seconds. Below 40% life, for 3 seconds, flickers around you every 0.6 seconds, hitting for 15% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2517,7 +2673,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "hemlock",
 "Has a Barrier, deals poison damage over time. Hitting the Barrier poisons you for 15% of attack damage per second for 3 seconds, at most every 0.8 seconds.",
-"Has a Barrier of 20% of maximum life, poisons you for 60% of attack damage over 4 seconds. Hitting the Barrier poisons you for 15% of attack damage per second for 3 seconds, at most every 0.8 seconds."
+"Has a Barrier of 20% of maximum life, poisons you for 60% of the monster's damage over 4 seconds. Hitting the Barrier poisons you for 15% of the monster's damage per second for 3 seconds, at most every 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2529,7 +2685,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "cinderward",
 "Has a Barrier, converts attack damage to fire damage, applies Burn. When the Barrier breaks, bursts within 1.6m for 100% of attack damage as fire damage after 0.35 seconds.",
-"Has a Barrier of 20% of maximum life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. When the Barrier breaks, bursts within 1.6m for 100% of attack damage as fire damage after 0.35 seconds."
+"Has a Barrier of 20% of maximum life, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. When the Barrier breaks, bursts within 1.6m for 100% of the monster's damage as fire damage after 0.35 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -2547,7 +2703,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "static",
 "Has a Barrier, converts attack damage to lightning damage, makes you take more damage. Hitting the Barrier strikes you for 30% of attack damage as lightning damage and makes you take more damage for 2 seconds, at most every 0.8 seconds.",
-"Has a Barrier of 20% of maximum life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Hitting the Barrier strikes you for 30% of attack damage as lightning damage and makes you take more damage for 2 seconds, at most every 0.8 seconds."
+"Has a Barrier of 20% of maximum life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Hitting the Barrier strikes you for 30% of the monster's damage as lightning damage and makes you take more damage for 2 seconds, at most every 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2607,7 +2763,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "canker",
 "Effects last longer, deals poison damage over time. Each hit keeps the poison on you for 4 seconds. A hit lays a sore that bursts 2.5 seconds later: take 15% of attack damage as poison damage per second for 3 seconds.",
-"Effects last 50% longer, poisons you for 60% of attack damage over 4 seconds. Each hit keeps the poison on you for 4 seconds. A hit lays a sore that bursts 2.5 seconds later: take 15% of attack damage as poison damage per second for 3 seconds."
+"Effects last 50% longer, poisons you for 60% of the monster's damage over 4 seconds. Each hit keeps the poison on you for 4 seconds. A hit lays a sore that bursts 2.5 seconds later: take 15% of the monster's damage as poison damage per second for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2631,7 +2787,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "smoulder",
 "Effects last longer, converts attack damage to fire damage, applies Burn. On death, leaves burning ground within 1.2m for 4 seconds that deals 50% of attack damage as fire damage per second.",
-"Effects last 50% longer, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. On death, leaves burning ground within 1.2m for 4 seconds that deals 50% of attack damage as fire damage per second."
+"Effects last 50% longer, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. On death, leaves burning ground within 1.2m for 4 seconds that deals 50% of the monster's damage as fire damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2649,7 +2805,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "tempest",
 "Effects last longer, converts attack damage to lightning damage, makes you take more damage. Within 6m while lightning makes you take more damage, take 16% of attack damage as lightning damage every 0.8 seconds.",
-"Effects last 50% longer, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Within 6m while lightning makes you take 20% more damage for 3 seconds, take 16% of attack damage as lightning damage every 0.8 seconds."
+"Effects last 50% longer, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Within 6m while lightning makes you take 20% more damage for 3 seconds, take 16% of the monster's damage as lightning damage every 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2709,7 +2865,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "bloat",
 "Effects are shorter, deals poison damage over time. When the poison on you ends, bursts within 1.5m for 100% of attack damage.",
-"Effects are 33% shorter, poisons you for 60% of attack damage over 4 seconds. When the poison on you ends, bursts within 1.5m for 100% of attack damage."
+"Effects are 33% shorter, poisons you for 60% of the monster's damage over 4 seconds. When the poison on you ends, bursts within 1.5m for 100% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2745,7 +2901,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "flashfire",
 "Effects are shorter, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes Burn deal 50% more damage and end within 1.5 seconds. When Burn ends, flares within 1.8m for 50% of attack damage.",
-"Effects are 33% shorter, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. A hit while you are Burning makes Burn deal 50% more damage and end within 1.5 seconds. When Burn ends, flares within 1.8m for 50% of attack damage."
+"Effects are 33% shorter, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. A hit while you are Burning makes Burn deal 50% more damage and end within 1.5 seconds. When Burn ends, flares within 1.8m for 50% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2787,7 +2943,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "blink",
 "Effects are shorter, increased movement and action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4m, dashes through you for 20% of attack damage every 2.5 seconds.",
-"Effects are 33% shorter, 35% increased movement speed and 30% increased action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4m, dashes through you for 20% of attack damage every 2.5 seconds."
+"Effects are 33% shorter, 35% increased movement speed and 30% increased action speed. Every 2 seconds, 120% increased action speed for 0.4 seconds. From 1.5 to 4m, dashes through you for 20% of the monster's damage every 2.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
@@ -2823,7 +2979,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "miasma",
 "Increased AOE, deals poison damage over time. Hits leave poison within 1.2m for 3 seconds that deals 30% of attack damage per second.",
-"30% increased AOE, poisons you for 60% of attack damage over 4 seconds. Hits leave poison within 1.2m for 3 seconds that deals 30% of attack damage per second."
+"30% increased AOE, poisons you for 60% of the monster's damage over 4 seconds. Hits leave poison within 1.2m for 3 seconds that deals 30% of the monster's damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -2847,13 +3003,13 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "glacier",
 "Increased AOE, converts attack damage to frost damage, slows you. Hits leave ice within 1.2m for 4 seconds that deals 20% of attack damage as frost damage per second.",
-"30% increased AOE, converts attack damage to frost damage, slows you by 30% for 2 seconds. Hits leave ice within 1.2m for 4 seconds that deals 20% of attack damage as frost damage per second."
+"30% increased AOE, converts attack damage to frost damage, slows you by 30% for 2 seconds. Hits leave ice within 1.2m for 4 seconds that deals 20% of the monster's damage as frost damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "inferno",
 "Increased AOE, converts attack damage to fire damage, applies Burn. Hits leave fire within 1m for 3 seconds that deals 30% of attack damage as fire damage per second.",
-"30% increased AOE, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Hits leave fire within 1m for 3 seconds that deals 30% of attack damage as fire damage per second."
+"30% increased AOE, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Hits leave fire within 1m for 3 seconds that deals 30% of the monster's damage as fire damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2871,7 +3027,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "stormfront",
 "Increased AOE, converts attack damage to lightning damage, makes you take more damage. Lightning hits burst within 1.9m for 30% of attack damage after 0.6 seconds.",
-"30% increased AOE, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Lightning hits burst within 1.9m for 30% of attack damage after 0.6 seconds."
+"30% increased AOE, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Lightning hits burst within 1.9m for 30% of the monster's damage after 0.6 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2931,13 +3087,13 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "hornet",
 "Increased movement and action speed, deals poison damage over time. A hit within 1 second of the last, while you are poisoned, makes the poison deal 50% more damage.",
-"35% increased movement speed and 30% increased action speed, poisons you for 60% of attack damage over 4 seconds. A hit within 1 second of the last, while you are poisoned, makes the poison deal 50% more damage."
+"35% increased movement speed and 30% increased action speed, poisons you for 60% of the monster's damage over 4 seconds. A hit within 1 second of the last, while you are poisoned, makes the poison deal 50% more damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "glide",
 "Increased movement and action speed, converts attack damage to frost damage, slows you. Within 6m, leaves ice within 0.6m for 3 seconds every 0.6 seconds that deals 10% of attack damage as frost damage per second. 40% increased action speed while on the ice.",
-"35% increased movement speed and 30% increased action speed, converts attack damage to frost damage, slows you by 30% for 2 seconds. Within 6m, leaves ice within 0.6m for 3 seconds every 0.6 seconds that deals 10% of attack damage as frost damage per second. 40% increased action speed while on the ice."
+"35% increased movement speed and 30% increased action speed, converts attack damage to frost damage, slows you by 30% for 2 seconds. Within 6m, leaves ice within 0.6m for 3 seconds every 0.6 seconds that deals 10% of the monster's damage as frost damage per second. 40% increased action speed while on the ice."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2949,7 +3105,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "firewalk",
 "Increased movement and action speed, converts attack damage to fire damage, applies Burn. While chasing you, leaves fire within 0.4m every 0.5 seconds for 1.5 seconds that deals 20% of attack damage as fire damage per second.",
-"35% increased movement speed and 30% increased action speed, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. While chasing you, leaves fire within 0.4m every 0.5 seconds for 1.5 seconds that deals 20% of attack damage as fire damage per second."
+"35% increased movement speed and 30% increased action speed, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. While chasing you, leaves fire within 0.4m every 0.5 seconds for 1.5 seconds that deals 20% of the monster's damage as fire damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -2985,7 +3141,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "mire",
 "Knocks you back, deals poison damage over time. A hit while you are knocked back or slowed by a hold makes the poison deal 30% more damage.",
-"Knocks you back 0.6m, poisons you for 60% of attack damage over 4 seconds. A hit while you are knocked back or slowed by a hold makes the poison deal 30% more damage."
+"Knocks you back 0.6m, poisons you for 60% of the monster's damage over 4 seconds. A hit while you are knocked back or slowed by a hold makes the poison deal 30% more damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3009,7 +3165,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "anvil",
 "Knocks you back, converts attack damage to fire damage, applies Burn. Hits leave fire within 0.8m for 3 seconds that deals 30% of attack damage as fire damage per second.",
-"Knocks you back 0.6m, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Hits leave fire within 0.8m for 3 seconds that deals 30% of attack damage as fire damage per second."
+"Knocks you back 0.6m, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Hits leave fire within 0.8m for 3 seconds that deals 30% of the monster's damage as fire damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3021,13 +3177,13 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "fulgurite",
 "Knocks you back, converts attack damage to lightning damage, makes you take more damage. Hits burst within 1m for 30% of attack damage as lightning damage after 0.6 seconds.",
-"Knocks you back 0.6m, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Hits burst within 1m for 30% of attack damage as lightning damage after 0.6 seconds."
+"Knocks you back 0.6m, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Hits burst within 1m for 30% of the monster's damage as lightning damage after 0.6 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
 "lamprey",
 "Attacks hit 2 times with reduced damage, heals on hit. The second hit heals 100% more and drains the enemy into you for a moment.",
-"Attacks hit 2 times for 55% damage each, heals 1 life per enemy hit. The second hit heals 100% more and drains the enemy into you for a moment."
+"Attacks hit 2 times for 55% damage each, heals 1 life per enemy hit. The second hit heals 100% more and drains the enemy for 1.5 seconds: every 0.3 seconds the enemy takes 5% of attack damage, and you heal as much."
 ],
 [
 "CARDS OF RUNES AND MELDS: behindText",
@@ -3039,7 +3195,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "lamprey",
 "Attacks hit 2 times, heals on hit. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6m: every 0.4 seconds, take 10% of attack damage, and the monster heals as much.",
-"Attacks hit 2 times, heals on hit for 100% of the damage dealt. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6m: every 0.4 seconds, take 10% of attack damage, and the monster heals as much."
+"Attacks hit 2 times, heals on hit for 100% of the damage dealt. A hit heals 4% of maximum life, 8% for the second hit. Every 2nd hit latches on for 3 seconds while you are within 2.6m: every 0.4 seconds, take 10% of the monster's damage, and the monster heals as much."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3057,7 +3213,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "cluster",
 "Attacks hit 2 times, explodes on death. On death, 2 bomblets burst within 0.9m for 40% of attack damage as fire damage after 0.45 seconds.",
-"Attacks hit 2 times, explodes on death for 150% of attack damage within 1.8m. On death, 2 bomblets burst within 0.9m for 40% of attack damage as fire damage after 0.45 seconds."
+"Attacks hit 2 times, explodes on death for 150% of the monster's damage within 1.8m. On death, 2 bomblets burst within 0.9m for 40% of the monster's damage as fire damage after 0.45 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3165,7 +3321,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "ripple",
 "Attacks hit 2 times, increased AOE. Hits burst within 2.4m for 30% of attack damage after 0.35 seconds.",
-"Attacks hit 2 times, 30% increased AOE. Hits burst within 2.4m for 30% of attack damage after 0.35 seconds."
+"Attacks hit 2 times, 30% increased AOE. Hits burst within 2.4m for 30% of the monster's damage after 0.35 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3183,7 +3339,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "bloodbloom",
 "Heals on hit, explodes on death. On death, heals monsters within 2.5m for 12% of maximum life.",
-"Heals on hit for 100% of the damage dealt, explodes on death for 150% of attack damage within 1.8m. On death, heals monsters within 2.5m for 12% of maximum life."
+"Heals on hit for 100% of the damage dealt, explodes on death for 150% of the monster's damage within 1.8m. On death, heals monsters within 2.5m for 12% of maximum life."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3303,7 +3459,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "detonator",
 "Explodes on death, ignores armour. 15% chance to deal a critical hit; a critical hit plants a charge on you that bursts within 1.2m for 60% of attack damage as fire damage after 0.8 seconds.",
-"Explodes on death for 150% of attack damage within 1.8m, ignores 50% of your armour. 15% chance to deal a critical hit; a critical hit plants a charge on you that bursts within 1.2m for 60% of attack damage as fire damage after 0.8 seconds."
+"Explodes on death for 150% of the monster's damage within 1.8m, ignores 50% of your armour. 15% chance to deal a critical hit; a critical hit plants a charge on you that bursts within 1.2m for 60% of the monster's damage as fire damage after 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3315,7 +3471,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "mayhem",
 "Explodes on death, faster at low life. The explosion goes off after 0.5 seconds within 2.4m for 140% of attack damage.",
-"Explodes on death for 150% of attack damage within 1.8m, up to 50% increased action speed, the lower the monster's life. The explosion goes off after 0.5 seconds within 2.4m for 140% of attack damage."
+"Explodes on death for 150% of the monster's damage within 1.8m, up to 50% increased action speed, the lower the monster's life. The explosion goes off after 0.5 seconds within 2.4m for 140% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3327,7 +3483,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "minefield",
 "Explodes on death, has a Barrier. If the Barrier was still up, the explosion goes off after 0.5 seconds within 2m for 200% of attack damage.",
-"Explodes on death for 150% of attack damage within 1.8m, has a Barrier of 20% of maximum life. If the Barrier was still up, the explosion goes off after 0.5 seconds within 2m for 200% of attack damage."
+"Explodes on death for 150% of the monster's damage within 1.8m, has a Barrier of 20% of maximum life. If the Barrier was still up, the explosion goes off after 0.5 seconds within 2m for 200% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3345,7 +3501,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "timebomb",
 "Explodes on death, effects last longer. The explosion goes off after 1 second within 2.2m for 200% of attack damage.",
-"Explodes on death for 150% of attack damage within 1.8m, effects last 50% longer. The explosion goes off after 1 second within 2.2m for 200% of attack damage."
+"Explodes on death for 150% of the monster's damage within 1.8m, effects last 50% longer. The explosion goes off after 1 second within 2.2m for 200% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3363,7 +3519,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "hairtrigger",
 "Explodes on death, effects are shorter. Below 15% life, dies and explodes at once. Does not affect Bosses.",
-"Explodes on death for 150% of attack damage within 1.8m, effects are 33% shorter. Below 15% life, dies and explodes at once. Does not affect Bosses."
+"Explodes on death for 150% of the monster's damage within 1.8m, effects are 33% shorter. Below 15% life, dies and explodes at once. Does not affect Bosses."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3381,7 +3537,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "blastwave",
 "Explodes on death, increased AOE. On death, within 2.6m, knock you back 1.5m.",
-"Explodes on death for 150% of attack damage within 1.8m, 30% increased AOE. On death, within 2.6m, knock you back 1.5m."
+"Explodes on death for 150% of the monster's damage within 1.8m, 30% increased AOE. On death, within 2.6m, knock you back 1.5m."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3405,7 +3561,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "riposte",
 "Ignores armour, has a Barrier. Hitting the Barrier makes the next hit a critical hit, and strikes you back at once for 40% of attack damage, at most every 0.8 seconds.",
-"Ignores 50% of your armour, has a Barrier of 20% of maximum life. Hitting the Barrier makes the next hit a critical hit, and strikes you back at once for 40% of attack damage, at most every 0.8 seconds."
+"Ignores 50% of your armour, has a Barrier of 20% of maximum life. Hitting the Barrier makes the next hit a critical hit, and strikes you back at once for 40% of the monster's damage, at most every 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3525,7 +3681,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "rampage",
 "Faster at low life, increased AOE. Below 80% life, hits burst within up to 1.75m, the lower the monster's life, for 30% of attack damage after 0.4 seconds.",
-"Up to 50% increased action speed, the lower the monster's life, 30% increased AOE. Below 80% life, hits burst within up to 1.75m, the lower the monster's life, for 30% of attack damage after 0.4 seconds."
+"Up to 50% increased action speed, the lower the monster's life, 30% increased AOE. Below 80% life, hits burst within up to 1.75m, the lower the monster's life, for 30% of the monster's damage after 0.4 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3609,7 +3765,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "aftermath",
 "Effects last longer, increased AOE. Hits leave cracked ground within 1m for 3 seconds that deals 30% of attack damage per second.",
-"Effects last 50% longer, 30% increased AOE. Hits leave cracked ground within 1m for 3 seconds that deals 30% of attack damage per second."
+"Effects last 50% longer, 30% increased AOE. Hits leave cracked ground within 1m for 3 seconds that deals 30% of the monster's damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3651,7 +3807,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "sump",
 "Pulls you, deals poison damage over time. Each hit adds 50% of the hit's damage as poison damage over 4 seconds.",
-"Pulls you up to 0.6m toward the monster, poisons you for 60% of attack damage over 4 seconds. Each hit adds 50% of the hit's damage as poison damage over 4 seconds."
+"Pulls you up to 0.6m toward the monster, poisons you for 60% of the monster's damage over 4 seconds. Each hit adds 50% of the hit's damage as poison damage over 4 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3675,7 +3831,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "firewhirl",
 "Pulls you, converts attack damage to fire damage, applies Burn. Each pull applies Burn again.",
-"Pulls you up to 0.6m toward the monster, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Each pull applies Burn again."
+"Pulls you up to 0.6m toward the monster, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Each pull applies Burn again."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3747,7 +3903,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "spore",
 "Splits on death, deals poison damage over time. Each split monster leaves poison within 1m for 3 seconds that deals 30% of attack damage per second.",
-"Splits on death into 2 monsters with 50% life each, poisons you for 60% of attack damage over 4 seconds. Each split monster leaves poison within 1m for 3 seconds that deals 30% of attack damage per second."
+"Splits on death into 2 monsters with 50% life each, poisons you for 60% of the monster's damage over 4 seconds. Each split monster leaves poison within 1m for 3 seconds that deals 30% of the monster's damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -3771,7 +3927,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "sleet",
 "Splits on death, converts attack damage to frost damage, slows you. The split monsters leave ice within 0.45m while chasing you, every 0.5 seconds, for 2 seconds, dealing 10% of attack damage as frost damage per second.",
-"Splits on death into 2 monsters with 50% life each, converts attack damage to frost damage, slows you by 30% for 2 seconds. The split monsters leave ice within 0.45m while chasing you, every 0.5 seconds, for 2 seconds, dealing 10% of attack damage as frost damage per second."
+"Splits on death into 2 monsters with 50% life each, converts attack damage to frost damage, slows you by 30% for 2 seconds. The split monsters leave ice within 0.45m while chasing you, every 0.5 seconds, for 2 seconds, dealing 10% of the monster's damage as frost damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3789,7 +3945,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "embers",
 "Splits on death, converts attack damage to fire damage, applies Burn. The split monsters carry Flame.",
-"Splits on death into 2 monsters with 50% life each, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. The split monsters carry Flame."
+"Splits on death into 2 monsters with 50% life each, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. The split monsters carry Flame."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3807,7 +3963,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "fractal",
 "Splits on death, converts attack damage to lightning damage, makes you take more damage. For 4 seconds, an arc joins the two split monsters: crossing the arc deals 30% of attack damage as lightning damage and makes you take more damage for 1.5 seconds.",
-"Splits on death into 2 monsters with 50% life each, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. For 4 seconds, an arc joins the two split monsters: crossing the arc deals 30% of attack damage as lightning damage and makes you take more damage for 1.5 seconds."
+"Splits on death into 2 monsters with 50% life each, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. For 4 seconds, an arc joins the two split monsters: crossing the arc deals 30% of the monster's damage as lightning damage and makes you take more damage for 1.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -3861,7 +4017,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "doom",
 "Makes you take more damage, increased damage and life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1m of you after 0.9 seconds for 150% of attack damage.",
-"Makes you take 20% more damage for 3 seconds, 40% increased damage and 30% increased life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1m of you after 0.9 seconds for 150% of attack damage."
+"Makes you take 20% more damage for 3 seconds, 40% increased damage and 30% increased life. Deals 30% more damage while you take more damage from the monster. Every 3rd hit, a shadow falls within 1.1m of you after 0.9 seconds for 150% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3873,7 +4029,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "plague",
 "Makes you take more damage, deals poison damage over time. A hit while you take more damage from the monster makes the poison deal damage 50% faster.",
-"Makes you take 20% more damage for 3 seconds, poisons you for 60% of attack damage over 4 seconds. A hit while you take more damage from the monster makes the poison deal damage 50% faster."
+"Makes you take 20% more damage for 3 seconds, poisons you for 60% of the monster's damage over 4 seconds. A hit while you take more damage from the monster makes the poison deal damage 50% faster."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3897,7 +4053,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "brimstone",
 "Makes you take more damage, converts attack damage to fire damage, applies Burn. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6m, every 2.5 seconds, brimstone falls within 0.8m of you after 0.8 seconds for 50% of attack damage.",
-"Makes you take 20% more damage for 3 seconds, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6m, every 2.5 seconds, brimstone falls within 0.8m of you after 0.8 seconds for 50% of attack damage."
+"Makes you take 20% more damage for 3 seconds, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. A hit while you take more damage from the monster makes Burn last 50% longer. While you are Burning, within 6m, every 2.5 seconds, brimstone falls within 0.8m of you after 0.8 seconds for 50% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -3915,7 +4071,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "jinx",
 "Makes you take more damage, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25m, lightning strikes within 0.9m of you every 2.5 seconds for 35% of attack damage after 0.6 seconds.",
-"Makes you take 20% more damage for 3 seconds, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25m, lightning strikes within 0.9m of you every 2.5 seconds for 35% of attack damage after 0.6 seconds."
+"Makes you take 20% more damage for 3 seconds, converts attack damage to lightning damage. While you take more damage from the monster, within 5.25m, lightning strikes within 0.9m of you every 2.5 seconds for 35% of the monster's damage after 0.6 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3957,7 +4113,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "stagnation",
 "Slows your cooldowns, deals poison damage over time. A hit while you are poisoned makes the poison last 50% longer.",
-"Makes your cooldowns recover 40% slower for 4 seconds, poisons you for 60% of attack damage over 4 seconds. A hit while you are poisoned makes the poison last 50% longer."
+"Makes your cooldowns recover 40% slower for 4 seconds, poisons you for 60% of the monster's damage over 4 seconds. A hit while you are poisoned makes the poison last 50% longer."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -3981,7 +4137,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "slowburn",
 "Slows your cooldowns, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes Burn last 50% longer.",
-"Makes your cooldowns recover 40% slower for 4 seconds, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. A hit while you are Burning makes Burn last 50% longer."
+"Makes your cooldowns recover 40% slower for 4 seconds, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. A hit while you are Burning makes Burn last 50% longer."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4035,7 +4191,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "strangler",
 "Holds you in place, deals poison damage over time. A hit while you cannot move makes the poison deal damage 50% faster.",
-"Holds you in place for 0.8 seconds, poisons you for 60% of attack damage over 4 seconds. A hit while you cannot move makes the poison deal damage 50% faster."
+"Holds you in place for 0.8 seconds, poisons you for 60% of the monster's damage over 4 seconds. A hit while you cannot move makes the poison deal damage 50% faster."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4059,7 +4215,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "firetrap",
 "Holds you in place, converts attack damage to fire damage, applies Burn. A hit while you cannot move makes Burn deal 50% more damage.",
-"Holds you in place for 0.8 seconds, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. A hit while you cannot move makes Burn deal 50% more damage."
+"Holds you in place for 0.8 seconds, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. A hit while you cannot move makes Burn deal 50% more damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4071,7 +4227,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "tether",
 "Holds you in place, converts attack damage to lightning damage, makes you take more damage. While you cannot move, take 25% of attack damage as lightning damage every 0.6 seconds.",
-"Holds you in place for 0.8 seconds, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. While you cannot move, take 25% of attack damage as lightning damage every 0.6 seconds."
+"Holds you in place for 0.8 seconds, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. While you cannot move, take 25% of the monster's damage as lightning damage every 0.6 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4425,7 +4581,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "shellburst",
 "Splits on death, explodes on death. The split monsters carry Volatile.",
-"Splits on death into 2 monsters with 50% life each, explodes on death for 150% of attack damage within 1.8m. The split monsters carry Volatile."
+"Splits on death into 2 monsters with 50% life each, explodes on death for 150% of the monster's damage within 1.8m. The split monsters carry Volatile."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -4533,7 +4689,7 @@
 "CARDS OF RUNES AND MELDS: frontText",
 "flechette",
 "Effects are shorter, Buffs are stronger, splits into 3 copies. Copies fly 100% faster, deal 33% more damage, and Bind the enemy for a moment.",
-"Effects are 33% shorter, Buffs are 33% stronger, splits into 3 copies for 30% damage each. Copies fly 100% faster, deal 33% more damage, and Bind the enemy for a moment."
+"Effects are 33% shorter, Buffs are 33% stronger, splits into 3 copies for 30% damage each. Copies fly 100% faster, deal 33% more damage, and Bind the enemy for 0.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: behindText",
@@ -4545,7 +4701,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "flechette",
 "Splits on death, effects are shorter. The split monsters have 30% increased action speed. On death, darts hit you for 20% of attack damage.",
-"Splits on death into 2 monsters with 50% life each, effects are 33% shorter. The split monsters have 30% increased action speed. On death, darts hit you for 20% of attack damage."
+"Splits on death into 2 monsters with 50% life each, effects are 33% shorter. The split monsters have 30% increased action speed. On death, darts hit you for 20% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -4617,7 +4773,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "hexblast",
 "Makes you take more damage, explodes on death. On death, within 2m, you take 20% more damage for 3 seconds.",
-"Makes you take 20% more damage for 3 seconds, explodes on death for 150% of attack damage within 1.8m. On death, within 2m, you take 20% more damage for 3 seconds."
+"Makes you take 20% more damage for 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. On death, within 2m, you take 20% more damage for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4671,7 +4827,7 @@
 "CARDS OF RUNES AND MELDS: frontText",
 "grudge",
 "Effects last longer, applies Hex. Hex lasts 100% longer and grows 4% stronger each second. After 3 hits on a Hexed enemy, each further hit strikes the enemy again a moment later.",
-"Effects last 50% longer, applies Hex. Hex lasts 100% longer and grows 4% stronger each second. After 3 hits on a Hexed enemy, each further hit strikes the enemy again a moment later."
+"Effects last 50% longer, applies Hex. Hex lasts 100% longer and grows 4% stronger each second. After 3 hits on a Hexed enemy, each further hit strikes the enemy again 0.3 seconds later for 30% of attack damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: behindText",
@@ -4767,7 +4923,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "slowfuse",
 "Slows your cooldowns, explodes on death. The explosion goes off after 0.8 seconds within 1.8m for 100% of attack damage, and within 2m slows your cooldowns by 40% for 4 seconds.",
-"Makes your cooldowns recover 40% slower for 4 seconds, explodes on death for 150% of attack damage within 1.8m. The explosion goes off after 0.8 seconds within 1.8m for 100% of attack damage, and within 2m slows your cooldowns by 40% for 4 seconds."
+"Makes your cooldowns recover 40% slower for 4 seconds, explodes on death for 150% of the monster's damage within 1.8m. The explosion goes off after 0.8 seconds within 1.8m for 100% of the monster's damage, and within 2m slows your cooldowns by 40% for 4 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4791,13 +4947,13 @@
 "CARDS OF RUNES AND MELDS: behindText",
 "quickening",
 "On hit, gain Frenzy. Leaves a Time Bubble. Within Time Bubble, hits grant 2 stacks of Frenzy. Kills within Time Bubble make the bubble's Still stronger.",
-"On hit, gain Frenzy. Leaves a Time Bubble. Within Time Bubble, hits grant 2 stacks of Frenzy. Kills within Time Bubble Still every enemy in the bubble again for 2 seconds."
+"On hit, gain Frenzy. Leaves a Time Bubble. Within Time Bubble, hits grant 2 stacks of Frenzy. Each kill within Time Bubble applies Still to every enemy in the bubble again for 2 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "quickening",
 "Slows your cooldowns, faster at low life. Below 70% life, within 4m, an afterimage hits you for 15% of attack damage every 1.5 seconds.",
-"Makes your cooldowns recover 40% slower for 4 seconds, up to 50% increased action speed, the lower the monster's life. Below 70% life, within 4m, an afterimage hits you for 15% of attack damage every 1.5 seconds."
+"Makes your cooldowns recover 40% slower for 4 seconds, up to 50% increased action speed, the lower the monster's life. Below 70% life, within 4m, an afterimage hits you for 15% of the monster's damage every 1.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4911,7 +5067,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "tripwire",
 "Holds you in place, explodes on death.",
-"Holds you in place for 0.8 seconds, explodes on death for 150% of attack damage within 1.8m."
+"Holds you in place for 0.8 seconds, explodes on death for 150% of the monster's damage within 1.8m."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -4941,7 +5097,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "mauler",
 "Holds you in place, faster at low life. While you cannot move, or on every 2nd hit, strikes you 2 more times in quick succession for 25% of attack damage each.",
-"Holds you in place for 0.8 seconds, up to 50% increased action speed, the lower the monster's life. While you cannot move, or on every 2nd hit, strikes you 2 more times in quick succession for 25% of attack damage each."
+"Holds you in place for 0.8 seconds, up to 50% increased action speed, the lower the monster's life. While you cannot move, or on every 2nd hit, strikes you 2 more times in quick succession for 25% of the monster's damage each."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5019,7 +5175,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "cinderbrood",
 "Rises once on death, converts attack damage to fire damage, applies Burn. Rises as an imp for 5 seconds that hurls fireballs at you every 1.5 seconds for 60% of attack damage.",
-"Rises once on death with 50% life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Rises as an imp for 5 seconds that hurls fireballs at you every 1.5 seconds for 60% of attack damage."
+"Rises once on death with 50% life, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Rises as an imp for 5 seconds that hurls fireballs at you every 1.5 seconds for 60% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5031,7 +5187,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "wintergrave",
 "Rises once on death, converts attack damage to frost damage, slows you. Rises as a rimeling for 5 seconds that flings icicles at you every 1.4 seconds for 50% of attack damage.",
-"Rises once on death with 50% life, converts attack damage to frost damage, slows you by 30% for 2 seconds. Rises as a rimeling for 5 seconds that flings icicles at you every 1.4 seconds for 50% of attack damage."
+"Rises once on death with 50% life, converts attack damage to frost damage, slows you by 30% for 2 seconds. Rises as a rimeling for 5 seconds that flings icicles at you every 1.4 seconds for 50% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5043,7 +5199,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "stormwake",
 "Rises once on death, converts attack damage to lightning damage, makes you take more damage. Rises as a stormwisp for 5 seconds that zaps you every 1.2 seconds for 45% of attack damage.",
-"Rises once on death with 50% life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Rises as a stormwisp for 5 seconds that zaps you every 1.2 seconds for 45% of attack damage."
+"Rises once on death with 50% life, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds. Rises as a stormwisp for 5 seconds that zaps you every 1.2 seconds for 45% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5055,13 +5211,13 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "bogborn",
 "Rises once on death, deals poison damage over time. Rises as a blight toad for 5 seconds that spits at you every 1.5 seconds for 40% of attack damage, then bursts in a poison cloud.",
-"Rises once on death with 50% life, poisons you for 60% of attack damage over 4 seconds. Rises as a blight toad for 5 seconds that spits at you every 1.5 seconds for 40% of attack damage, then bursts in a poison cloud."
+"Rises once on death with 50% life, poisons you for 60% of the monster's damage over 4 seconds. Rises as a blight toad for 5 seconds that spits at you every 1.5 seconds for 40% of the monster's damage, then bursts in a poison cloud."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "charnel",
 "Rises once on death, increased damage and life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5m every 2 seconds for 100% of attack damage after 0.8 seconds.",
-"Rises once on death with 50% life, 40% increased damage and 30% increased life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5m every 2 seconds for 100% of attack damage after 0.8 seconds."
+"Rises once on death with 50% life, 40% increased damage and 30% increased life. Rises as a bonebrute for 6 seconds that slams the ground within 1.5m every 2 seconds for 100% of the monster's damage after 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5079,7 +5235,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "stinger",
 "Projectiles pass through walls, deals poison damage over time. Projectiles leave poison within 0.6m for 3 seconds that deals 24% of attack damage per second.",
-"Projectiles pass through walls, poisons you for 60% of attack damage over 4 seconds. Projectiles leave poison within 0.6m for 3 seconds that deals 24% of attack damage per second."
+"Projectiles pass through walls, poisons you for 60% of the monster's damage over 4 seconds. Projectiles leave poison within 0.6m for 3 seconds that deals 24% of the monster's damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5115,7 +5271,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "sunspear",
 "Projectiles pass through walls, converts attack damage to fire damage, applies Burn. Projectiles leave a line of fire 0.5m wide for 2.5 seconds that deals 30% of attack damage as fire damage per second.",
-"Projectiles pass through walls, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. Projectiles leave a line of fire 0.5m wide for 2.5 seconds that deals 30% of attack damage as fire damage per second."
+"Projectiles pass through walls, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. Projectiles leave a line of fire 0.5m wide for 2.5 seconds that deals 30% of the monster's damage as fire damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5211,7 +5367,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "fuse",
 "Projectiles pass through walls, explodes on death. The explosion flies on through walls in a line toward you.",
-"Projectiles pass through walls, explodes on death for 150% of attack damage within 1.8m. The explosion flies on through walls in a line toward you."
+"Projectiles pass through walls, explodes on death for 150% of the monster's damage within 1.8m. The explosion flies on through walls in a line toward you."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5277,7 +5433,7 @@
 "CARDS OF RUNES AND MELDS: behindText",
 "flicker",
 "Effects are shorter, Buffs are stronger. A Lance strikes along the attack's path at once, strikes back toward you, and comes again sooner.",
-"Effects are 33% shorter, Buffs are 33% stronger. A Lance strikes along the attack's path at once, strikes back toward you for 60% of the Lance's damage, and can strike again after half the wait."
+"Effects are 33% shorter, Buffs are 33% stronger. A Lance strikes along the attack's path at once, strikes back toward you for 60% of the Lance's damage, and can strike 100% more often."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
@@ -5409,7 +5565,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "gangrene",
 "Deals damage over time, deals poison damage over time. A hit while you are poisoned makes the poison last 50% longer. On death, leaves poison within 1.4m for 4 seconds that deals 30% of attack damage per second.",
-"Makes you bleed 1.2% of your maximum life per second for 3 seconds, poisons you for 60% of attack damage over 4 seconds. A hit while you are poisoned makes the poison last 50% longer. On death, leaves poison within 1.4m for 4 seconds that deals 30% of attack damage per second."
+"Makes you bleed 1.2% of your maximum life per second for 3 seconds, poisons you for 60% of the monster's damage over 4 seconds. A hit while you are poisoned makes the poison last 50% longer. On death, leaves poison within 1.4m for 4 seconds that deals 30% of the monster's damage per second."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5433,7 +5589,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "bloodboil",
 "Deals damage over time, converts attack damage to fire damage, applies Burn. A hit while you are Burning makes the bleeding 50% stronger.",
-"Makes you bleed 1.2% of your maximum life per second for 3 seconds, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. A hit while you are Burning makes the bleeding 50% stronger."
+"Makes you bleed 1.2% of your maximum life per second for 3 seconds, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. A hit while you are Burning makes the bleeding 50% stronger."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -5517,7 +5673,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "bloodburst",
 "Deals damage over time, explodes on death. The explosion makes you bleed.",
-"Makes you bleed 1.2% of your maximum life per second for 3 seconds, explodes on death for 150% of attack damage within 1.8m. The explosion makes you bleed."
+"Makes you bleed 1.2% of your maximum life per second for 3 seconds, explodes on death for 150% of the monster's damage within 1.8m. The explosion makes you bleed."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5553,7 +5709,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "thornshield",
 "Deals damage over time, has a Barrier. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8m for 60% of attack damage after 0.3 seconds.",
-"Makes you bleed 1.2% of your maximum life per second for 3 seconds, has a Barrier of 20% of maximum life. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8m for 60% of attack damage after 0.3 seconds."
+"Makes you bleed 1.2% of your maximum life per second for 3 seconds, has a Barrier of 20% of maximum life. Hitting the Barrier makes you bleed. When the Barrier breaks, thorns burst within 1.8m for 60% of the monster's damage after 0.3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -5631,7 +5787,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "thornspray",
 "Deals damage over time, splits on death. On splitting, thorns burst within 1.5m for 50% of attack damage after 0.3 seconds.",
-"Makes you bleed 1.2% of your maximum life per second for 3 seconds, splits on death into 2 monsters with 50% life each. On splitting, thorns burst within 1.5m for 50% of attack damage after 0.3 seconds."
+"Makes you bleed 1.2% of your maximum life per second for 3 seconds, splits on death into 2 monsters with 50% life each. On splitting, thorns burst within 1.5m for 50% of the monster's damage after 0.3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
@@ -5655,7 +5811,7 @@
 "CARDS OF RUNES AND MELDS: about",
 "briar",
 "Bleeding and Binding, melded. Caught in the briars, torn to get out.",
-"Bleeding and Binding, melded. Enemies caught in the briars bleed as they tear free."
+"Bleeding and Binding, melded. Breaking out of the briars tears every wound open."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5691,7 +5847,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "tombstone",
 "Rises once on death, knocks you back. As the monster rises, slams within 1.5m for 100% of attack damage after 0.5 seconds.",
-"Rises once on death with 50% life, knocks you back 0.6m. As the monster rises, slams within 1.5m for 100% of attack damage after 0.5 seconds."
+"Rises once on death with 50% life, knocks you back 0.6m. As the monster rises, slams within 1.5m for 100% of the monster's damage after 0.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5739,7 +5895,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "soulburst",
 "Rises once on death, explodes on death.",
-"Rises once on death with 50% life, explodes on death for 150% of attack damage within 1.8m."
+"Rises once on death with 50% life, explodes on death for 150% of the monster's damage within 1.8m."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5757,7 +5913,7 @@
 "CARDS OF RUNES AND MELDS: frontText",
 "macabre",
 "Increased damage based on your missing life, kills reduce cooldowns. Kills grant Frenzy. At 5 stacks of Frenzy, enemies you kill rise for a moment and hit nearby enemies.",
-"Up to 60% increased damage, the lower your life, kills reduce all cooldowns by 1 second. Kills grant Frenzy. At 5 stacks of Frenzy, enemies you kill rise for a moment and hit nearby enemies."
+"Up to 60% increased damage, the lower your life, kills reduce all cooldowns by 1 second. Kills grant Frenzy. At 5 stacks of Frenzy, enemies you kill rise for 1.4 seconds and hit nearby enemies."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
@@ -5925,7 +6081,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "nightshade",
 "Hits harder when you are low, deals poison damage over time. While you are low, a hit makes the poison deal 50% more damage.",
-"Deals 60% more damage while you are below 35% life, poisons you for 60% of attack damage over 4 seconds. While you are below 35% life, a hit makes the poison deal 50% more damage."
+"Deals 60% more damage while you are below 35% life, poisons you for 60% of the monster's damage over 4 seconds. While you are below 35% life, a hit makes the poison deal 50% more damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -5949,7 +6105,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "cremate",
 "Hits harder when you are low, converts attack damage to fire damage, applies Burn. While you are low, a hit makes Burn deal 50% more damage.",
-"Deals 60% more damage while you are below 35% life, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. While you are below 35% life, a hit makes Burn deal 50% more damage."
+"Deals 60% more damage while you are below 35% life, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. While you are below 35% life, a hit makes Burn deal 50% more damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6051,7 +6207,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "deathburst",
 "Hits harder when you are low, explodes on death. While you are low, the explosion deals 225% of attack damage within 1.8m after 0.7 seconds.",
-"Deals 60% more damage while you are below 35% life, explodes on death for 150% of attack damage within 1.8m. While you are below 35% life, the explosion deals 225% of attack damage within 1.8m after 0.7 seconds."
+"Deals 60% more damage while you are below 35% life, explodes on death for 150% of the monster's damage within 1.8m. While you are below 35% life, the explosion deals 225% of the monster's damage within 1.8m after 0.7 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6219,7 +6375,7 @@
 "CARDS OF RUNES AND MELDS: frontText",
 "noose",
 "Applies Bind, culls enemies at low life. Bound enemies lose a little life each second, and are culled at low life.",
-"Applies Bind, kills enemies below 15% life. Bound enemies lose 4% of their life each second, and are culled below 15% life."
+"Applies Bind, kills enemies below 15% life. Bound enemies lose 4% life each second, and are culled below 15% life."
 ],
 [
 "CARDS OF RUNES AND MELDS: behindText",
@@ -6243,7 +6399,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "upheaval",
 "Releases Shockwaves, increased damage and life. The Shockwave knocks you back 1.2m.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, 40% increased damage and 30% increased life. The Shockwave knocks you back 1.2m."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, 40% increased damage and 30% increased life. The Shockwave knocks you back 1.2m."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6261,7 +6417,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "pestilence",
 "Releases Shockwaves, deals poison damage over time. The Shockwave poisons you for 15% of attack damage per second for 3 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, poisons you for 60% of attack damage over 4 seconds. The Shockwave poisons you for 15% of attack damage per second for 3 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, poisons you for 60% of the monster's damage over 4 seconds. The Shockwave poisons you for 15% of the monster's damage per second for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6279,7 +6435,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "blizzard",
 "Releases Shockwaves, converts attack damage to frost damage, slows you. The Shockwave slows you by 35% for 2 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, converts attack damage to frost damage, slows you by 30% for 2 seconds. The Shockwave slows you by 35% for 2 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, converts attack damage to frost damage, slows you by 30% for 2 seconds. The Shockwave slows you by 35% for 2 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6297,7 +6453,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "nova",
 "Releases Shockwaves, converts attack damage to fire damage, applies Burn. The Shockwave burns you for 15% of attack damage per second for 3 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, converts attack damage to fire damage, burns you for 30% of attack damage over 3 seconds. The Shockwave burns you for 15% of attack damage per second for 3 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, converts attack damage to fire damage, burns you for 30% of the monster's damage over 3 seconds. The Shockwave burns you for 15% of the monster's damage per second for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6315,7 +6471,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "thunderclap",
 "Releases Shockwaves, converts attack damage to lightning damage, makes you take more damage.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, converts attack damage to lightning damage, makes you take 20% more damage for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6333,7 +6489,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "rush",
 "Releases Shockwaves, increased movement and action speed. After the Shockwave, charges at you for 1.5 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, 35% increased movement speed and 30% increased action speed. After the Shockwave, charges at you for 1.5 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, 35% increased movement speed and 30% increased action speed. After the Shockwave, charges at you for 1.5 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6351,7 +6507,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "seismic",
 "Releases Shockwaves, knocks you back. The Shockwave slows you by 60% for 0.4 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, knocks you back 0.6m. The Shockwave slows you by 60% for 0.4 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, knocks you back 0.6m. The Shockwave slows you by 60% for 0.4 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6369,7 +6525,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "tremor",
 "Releases Shockwaves, attacks hit 2 times. 0.35 seconds later, a second Shockwave 50% wider for 60% of attack damage.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, attacks hit 2 times. 0.35 seconds later, a second Shockwave 50% wider for 60% of attack damage."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, attacks hit 2 times. 0.35 seconds later, a second Shockwave 50% wider for 60% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6387,7 +6543,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "heartbeat",
 "Releases Shockwaves, heals on hit. The Shockwave heals the monster and every monster within reach by 8% of maximum life.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, heals on hit for 100% of the damage dealt. The Shockwave heals the monster and every monster within reach by 8% of maximum life."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, heals on hit for 100% of the damage dealt. The Shockwave heals the monster and every monster within reach by 8% of maximum life."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6405,7 +6561,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "overload",
 "Releases Shockwaves, explodes on death. The Shockwave leaves a charge under you that bursts within 1m for 80% of attack damage after 0.8 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, explodes on death for 150% of attack damage within 1.8m. The Shockwave leaves a charge under you that bursts within 1m for 80% of attack damage after 0.8 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, explodes on death for 150% of the monster's damage within 1.8m. The Shockwave leaves a charge under you that bursts within 1m for 80% of the monster's damage after 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6423,7 +6579,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "lens",
 "Releases Shockwaves, ignores armour.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, ignores 50% of your armour."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, ignores 50% of your armour."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6441,19 +6597,19 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "crescendo",
 "Releases Shockwaves, faster at low life. Shockwaves come up to 60% sooner, the lower the monster's life.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, up to 50% increased action speed, the lower the monster's life. Shockwaves come up to 60% sooner, the lower the monster's life."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, up to 50% increased action speed, the lower the monster's life. Shockwaves come up to 60% sooner, the lower the monster's life."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "bastion",
 "Releases Shockwaves, has a Barrier. The Shockwave restores the Barrier to 30% of maximum life and gives every monster within reach a Barrier of 20% of maximum life.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, has a Barrier of 20% of maximum life. The Shockwave restores the Barrier to 30% of maximum life and gives every monster within reach a Barrier of 20% of maximum life."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, has a Barrier of 20% of maximum life. The Shockwave restores the Barrier to 30% of maximum life and gives every monster within reach a Barrier of 20% of maximum life."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "resonance",
 "Releases Shockwaves, effects last longer. The Shockwave strikes 2 more times, 0.4 seconds apart, for 40% of attack damage each.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, effects last 50% longer. The Shockwave strikes 2 more times, 0.4 seconds apart, for 40% of attack damage each."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, effects last 50% longer. The Shockwave strikes 2 more times, 0.4 seconds apart, for 40% of the monster's damage each."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6471,7 +6627,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "spark",
 "Releases Shockwaves, effects are shorter. Shockwaves come 40% sooner, 20% smaller, for 40% less damage, and each throws a spark at you for 30% of attack damage.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, effects are 33% shorter. Shockwaves come 40% sooner, 20% smaller, for 40% less damage, and each throws a spark at you for 30% of attack damage."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, effects are 33% shorter. Shockwaves come 40% sooner, 20% smaller, for 40% less damage, and each throws a spark at you for 30% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6489,7 +6645,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "tsunami",
 "Releases Shockwaves, increased AOE. The Shockwave is 100% wider.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, 30% increased AOE. The Shockwave is 100% wider."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, 30% increased AOE. The Shockwave is 100% wider."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6507,7 +6663,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "undertow",
 "Releases Shockwaves, pulls you. The Shockwave pulls you 1m toward the monster.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, pulls you up to 0.6m toward the monster. The Shockwave pulls you 1m toward the monster."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, pulls you up to 0.6m toward the monster. The Shockwave pulls you 1m toward the monster."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6525,7 +6681,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "ricochet",
 "Releases Shockwaves, splits on death. The Shockwave flings 3 shards at you for 40% of attack damage each.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, splits on death into 2 monsters with 50% life each. The Shockwave flings 3 shards at you for 40% of attack damage each."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, splits on death into 2 monsters with 50% life each. The Shockwave flings 3 shards at you for 40% of the monster's damage each."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6543,7 +6699,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "hexwave",
 "Releases Shockwaves, makes you take more damage. The Shockwave makes you take 15% more damage for 3 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, makes you take 20% more damage for 3 seconds. The Shockwave makes you take 15% more damage for 3 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, makes you take 20% more damage for 3 seconds. The Shockwave makes you take 15% more damage for 3 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6561,13 +6717,13 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "lull",
 "Releases Shockwaves, slows your cooldowns. The Shockwave slows your cooldowns by 30% for 2 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, makes your cooldowns recover 40% slower for 4 seconds. The Shockwave slows your cooldowns by 30% for 2 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, makes your cooldowns recover 40% slower for 4 seconds. The Shockwave slows your cooldowns by 30% for 2 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
 "tangle",
 "Releases Shockwaves, holds you in place. The Shockwave holds you in place for 0.9 seconds.",
-"Releases a Shockwave every 5 seconds for 100% of attack damage, holds you in place for 0.8 seconds. The Shockwave holds you in place for 0.9 seconds."
+"Releases a Shockwave every 5 seconds for 100% of the monster's damage, holds you in place for 0.8 seconds. The Shockwave holds you in place for 0.9 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: behindText",
@@ -6597,7 +6753,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "wraithspear",
 "Projectiles pass through walls, rises once on death. As the monster rises, shoots at you through walls for 100% of attack damage.",
-"Projectiles pass through walls, rises once on death with 50% life. As the monster rises, shoots at you through walls for 100% of attack damage."
+"Projectiles pass through walls, rises once on death with 50% life. As the monster rises, shoots at you through walls for 100% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6633,7 +6789,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "breakthrough",
 "Projectiles pass through walls, releases Shockwaves. The Shockwave passes through walls.",
-"Projectiles pass through walls, releases a Shockwave every 5 seconds for 100% of attack damage. The Shockwave passes through walls."
+"Projectiles pass through walls, releases a Shockwave every 5 seconds for 100% of the monster's damage. The Shockwave passes through walls."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6681,7 +6837,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "bloodwave",
 "Deals damage over time, releases Shockwaves. The Shockwave makes all that is left of the bleeding strike at once.",
-"Makes you bleed 1.2% of your maximum life per second for 3 seconds, releases a Shockwave every 5 seconds for 100% of attack damage. The Shockwave makes the rest of the bleeding damage strike at once."
+"Makes you bleed 1.2% of your maximum life per second for 3 seconds, releases a Shockwave every 5 seconds for 100% of the monster's damage. The Shockwave makes the rest of the bleeding damage strike at once."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6711,7 +6867,7 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "soulstorm",
 "Rises once on death, releases Shockwaves. As the monster rises, releases a Shockwave within 2.4m for 80% of attack damage after 0.6 seconds.",
-"Rises once on death with 50% life, releases a Shockwave every 5 seconds for 100% of attack damage. As the monster rises, releases a Shockwave within 2.4m for 80% of attack damage after 0.6 seconds."
+"Rises once on death with 50% life, releases a Shockwave every 5 seconds for 100% of the monster's damage. As the monster rises, releases a Shockwave within 2.4m for 80% of the monster's damage after 0.6 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -6729,265 +6885,277 @@
 "CARDS OF RUNES AND MELDS: monsterText",
 "deathknell",
 "Hits harder when you are low, releases Shockwaves.",
-"Deals 60% more damage while you are below 35% life, releases a Shockwave every 5 seconds for 100% of attack damage."
+"Deals 60% more damage while you are below 35% life, releases a Shockwave every 5 seconds for 100% of the monster's damage."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "twin2",
 "Two Twin, melded: Twin at level 2.",
-"Two Twin, melded: Twin at rank II."
+"Two Twin, melded: Twin, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "leech2",
 "Two Leech, melded: Leech at level 2.",
-"Two Leech, melded: Leech at rank II."
+"Two Leech, melded: Leech, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "volatile2",
 "Two Volatile, melded: Volatile at level 2.",
-"Two Volatile, melded: Volatile at rank II."
+"Two Volatile, melded: Volatile, Rank II."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"volatile2",
+"On death, explode after 0.7 seconds for 225% of attack damage within 1.8m.",
+"On death, explode after 0.7 seconds for 225% of the monster's damage within 1.8m."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "precise2",
 "Two Precise, melded: Precise at level 2.",
-"Two Precise, melded: Precise at rank II."
+"Two Precise, melded: Precise, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "frenzied2",
 "Two Frenzied, melded: Frenzied at level 2.",
-"Two Frenzied, melded: Frenzied at rank II."
+"Two Frenzied, melded: Frenzied, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "guarding2",
 "Two Guarding, melded: Guarding at level 2.",
-"Two Guarding, melded: Guarding at rank II."
+"Two Guarding, melded: Guarding, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "lasting2",
 "Two Lasting, melded: Lasting at level 2.",
-"Two Lasting, melded: Lasting at rank II."
+"Two Lasting, melded: Lasting, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "fleeting2",
 "Two Fleeting, melded: Fleeting at level 2.",
-"Two Fleeting, melded: Fleeting at rank II."
+"Two Fleeting, melded: Fleeting, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "vast2",
 "Two Vast, melded: Vast at level 2.",
-"Two Vast, melded: Vast at rank II."
+"Two Vast, melded: Vast, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "swift2",
 "Two Swift, melded: Swift at level 2.",
-"Two Swift, melded: Swift at rank II."
+"Two Swift, melded: Swift, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "heavy2",
 "Two Heavy, melded: Heavy at level 2.",
-"Two Heavy, melded: Heavy at rank II."
+"Two Heavy, melded: Heavy, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "pulling2",
 "Two Pulling, melded: Pulling at level 2.",
-"Two Pulling, melded: Pulling at rank II."
+"Two Pulling, melded: Pulling, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "splitting2",
 "Two Splitting, melded: Splitting at level 2.",
-"Two Splitting, melded: Splitting at rank II."
+"Two Splitting, melded: Splitting, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "hexing2",
 "Two Hexing, melded: Hexing at level 2.",
-"Two Hexing, melded: Hexing at rank II."
+"Two Hexing, melded: Hexing, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "stilling2",
 "Two Stilling, melded: Stilling at level 2.",
-"Two Stilling, melded: Stilling at rank II."
+"Two Stilling, melded: Stilling, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "binding2",
 "Two Binding, melded: Binding at level 2.",
-"Two Binding, melded: Binding at rank II."
+"Two Binding, melded: Binding, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "piercing2",
 "Two Piercing, melded: Piercing at level 2.",
-"Two Piercing, melded: Piercing at rank II."
+"Two Piercing, melded: Piercing, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "bleeding2",
 "Two Bleeding, melded: Bleeding at level 2.",
-"Two Bleeding, melded: Bleeding at rank II."
+"Two Bleeding, melded: Bleeding, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "reaping2",
 "Two Reaping, melded: Reaping at level 2.",
-"Two Reaping, melded: Reaping at rank II."
+"Two Reaping, melded: Reaping, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "culling2",
 "Two Culling, melded: Culling at level 2.",
-"Two Culling, melded: Culling at rank II."
+"Two Culling, melded: Culling, Rank II."
 ],
 [
 "CARDS OF RUNES AND MELDS: about",
 "surging2",
 "Two Surging, melded: Surging at level 2.",
-"Two Surging, melded: Surging at rank II."
+"Two Surging, melded: Surging, Rank II."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"surging2",
+"Every 5 seconds while you are within 6m, releases a Shockwave within 2.4m for 150% of attack damage after 0.8 seconds.",
+"Every 5 seconds while you are within 6m, releases a Shockwave within 2.4m for 150% of the monster's damage after 0.8 seconds."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "onslaught",
 "A property of each word, both 25% weaker than alone. Two words of a kind never pair.",
-"The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair."
+"A modifier of each word, each 25% weaker. Two words of a kind never pair."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "twin2",
 "50% stronger than Twin.",
-"Each modifier is 50% stronger than Twin's modifier."
+"50% stronger than Twin's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "leech2",
 "50% stronger than Leech.",
-"Each modifier is 50% stronger than Leech's modifier."
+"50% stronger than Leech's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "volatile2",
 "50% stronger than Volatile.",
-"Each modifier is 50% stronger than Volatile's modifier."
+"50% stronger than Volatile's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "precise2",
 "50% stronger than Precise.",
-"Each modifier is 50% stronger than Precise's modifier."
+"50% stronger than Precise's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "frenzied2",
 "50% stronger than Frenzied.",
-"Each modifier is 50% stronger than Frenzied's modifier."
+"50% stronger than Frenzied's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "guarding2",
 "50% stronger than Guarding.",
-"Each modifier is 50% stronger than Guarding's modifier."
+"50% stronger than Guarding's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "lasting2",
 "50% stronger than Lasting.",
-"Each modifier is 50% stronger than Lasting's modifier."
+"50% stronger than Lasting's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "fleeting2",
 "50% stronger than Fleeting.",
-"Each modifier is 50% stronger than Fleeting's modifier."
+"50% stronger than Fleeting's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "vast2",
 "50% stronger than Vast.",
-"Each modifier is 50% stronger than Vast's modifier."
+"50% stronger than Vast's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "swift2",
 "50% stronger than Swift.",
-"Each modifier is 50% stronger than Swift's modifier."
+"50% stronger than Swift's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "heavy2",
 "50% stronger than Heavy.",
-"Each modifier is 50% stronger than Heavy's modifier."
+"50% stronger than Heavy's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "pulling2",
 "50% stronger than Pulling.",
-"Each modifier is 50% stronger than Pulling's modifier."
+"50% stronger than Pulling's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "splitting2",
 "50% stronger than Splitting.",
-"Each modifier is 50% stronger than Splitting's modifier."
+"50% stronger than Splitting's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "hexing2",
 "50% stronger than Hexing.",
-"Each modifier is 50% stronger than Hexing's modifier."
+"50% stronger than Hexing's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "stilling2",
 "50% stronger than Stilling.",
-"Each modifier is 50% stronger than Stilling's modifier."
+"50% stronger than Stilling's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "binding2",
 "50% stronger than Binding.",
-"Each modifier is 50% stronger than Binding's modifier."
+"50% stronger than Binding's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "piercing2",
 "50% stronger than Piercing.",
-"Each modifier is 50% stronger than Piercing's modifier."
+"50% stronger than Piercing's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "bleeding2",
 "50% stronger than Bleeding.",
-"Each modifier is 50% stronger than Bleeding's modifier."
+"50% stronger than Bleeding's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "reaping2",
 "50% stronger than Reaping.",
-"Each modifier is 50% stronger than Reaping's modifier."
+"50% stronger than Reaping's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "culling2",
 "50% stronger than Culling.",
-"Each modifier is 50% stronger than Culling's modifier."
+"50% stronger than Culling's."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "surging2",
 "50% stronger than Surging.",
-"Each modifier is 50% stronger than Surging's modifier."
+"50% stronger than Surging's."
 ],
 [
 "CARDS OF RUNES AND MELDS: monsterText",
@@ -7000,6 +7168,12 @@
 "chokedamp",
 "Smoking and Poison, melded. Smoke that is poison to breathe.",
 "Smoking and Poison, melded. Every breath of the smoke is poison."
+],
+[
+"CARDS OF RUNES AND MELDS: monsterText",
+"thunderhead",
+"Blows call down a bolt where you stood, 0.6 seconds later, for 50% of attack damage: step away.",
+"Blows call down a bolt where you stood, 0.6 seconds later, for 50% of the monster's damage: step away."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",
@@ -7089,13 +7263,13 @@
 "CARDS OF RUNES AND MELDS: note",
 "blackjack",
 "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero.",
-"The meld adds a modifier of each rune, each 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+"A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
 ],
 [
 "CARDS OF RUNES AND MELDS: note",
 "smoking",
 "Both properties at once, each a little weaker than alone.",
-"The meld adds the modifiers of both runes, each 25% weaker than alone."
+"Modifiers of both words, each 25% weaker."
 ],
 [
 "CARDS OF RUNES AND MELDS: frontText",

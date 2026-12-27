@@ -96,7 +96,13 @@ func _short(s: String, w: float) -> Array:
 	while best.size() > 2:
 		var k := s.strip_edges().trim_suffix(".").rfind(". ")
 		if k < 0:
-			return best.slice(0, 2)
+			# (one long sentence: its last clause left out, never cut in the middle)
+			k = s.rfind(", ")
+			if k < 0:
+				return best.slice(0, 2)
+			s = s.substr(0, k) + "."
+			best = S.wrap(s, w, S.LOW)
+			continue
 		s = s.substr(0, k + 1)
 		best = S.wrap(s, w, S.LOW)
 	return best
@@ -253,7 +259,7 @@ func trade() -> void:
 	var T := trade_layout()
 	if I.ws_pick != "" and (I._ws_cell_word(I.ws_pick) == null or _busy()):
 		I.ws_pick = ""
-	S.text(I, Vector2(x0, T["cap"]), "RUNES FOR SALE: %d GOLD EACH" % loot.word_price(), S.DIM)
+	S.text(I, Vector2(x0, T["cap"]), "WORDS FOR SALE: %d GOLD EACH" % loot.word_price(), S.DIM)
 	var lesson: bool = I._fm.get("step", 0) == 2 and open
 	# (always, his first meld taught or not: it stands nowhere else on the play screen)
 	# (while his first meld is taught, an arrow points up at MELD from there: then in the title's line, left of the button)
@@ -291,7 +297,7 @@ func trade() -> void:
 		_word_page(I._ws_cell_word(I.ws_pick), Rect2(x0, top, x1 - x0, H - 22.0 - S.TALL - top))
 		foot(o["label"], "ws_buy", not poor, "You have %d gold" % loot.gold if poor else "")
 	elif not _busy() and not lesson:
-		lines("Tap a rune to read what the rune does. To sell a spare rune, tap the rune and press SELL, or drag the rune to this side." if I._fingers() else "Click a rune to read what the rune does. To sell a spare rune, click the rune and press SELL, or drag the rune to this side.", float(T["page_y"]) + 10.0, S.DIM)
+		lines("Tap a word to read what the word does. To sell a spare word, tap the word and press SELL, or drag the word to this side." if I._fingers() else "Click a word to read what the word does. To sell a spare word, click the word and press SELL, or drag the word to this side.", float(T["page_y"]) + 10.0, S.DIM)
 	if lesson:
 		# (THE FIRST MELD, step 2: the line at the foot, the arrow up at MELD)
 		var tw := maxf(S.width("MELD") + 30.0, S.TALL)
@@ -418,8 +424,8 @@ func _places(y: float, laid: Array, put: String, take: String, says: Callable, o
 
 
 func altar(blink: bool) -> void:
-	var y := head("ALTAR OF THE RUNES")
-	y = lines("Burn one to three spare runes on the altar to open the door. The runes burn up, and every monster behind the door carries the runes' powers.", y - 8.0) + 8.0
+	var y := head("ALTAR OF THE WORDS")
+	y = lines("Burn one to three spare runes on the altar to open the door. The runes burn up, and every monster behind the door carries the same words.", y - 8.0) + 8.0
 	var A = I.altar_holds
 	var n: int = I.altar
 	var laid: Array = A.st[n]["words"]
@@ -428,15 +434,15 @@ func altar(blink: bool) -> void:
 	var why: String = A.problem(n, hang) if hang != "" else ""
 	I.altar_teach()
 	var y1 := y
-	y = _places(y, laid, "altar_put", "altar_take", func(w): return "Every monster behind the door: " + I._lower(I._monster_text(w)), hand != "" and A.problem(n, hand) == "", why, I._hollow_line(), blink)
+	y = _places(y, laid, "altar_put", "altar_take", func(w): return "Every monster: " + I._lower(I._monster_text(w)), hand != "" and A.problem(n, hand) == "", why, I._hollow_line(), blink)
 	if I._altar_teach.get("point", "") == "hollow":
 		_point(Rect2(x0, y1 + laid.size() * (maxf(S.TALL, S.CAP + 40.0) + 12.0) + 2.0, S.TALL, S.TALL))
 	if not laid.is_empty():
 		var dust := int(I._holds_dust(laid))
 		var waves: Dictionary = A.Q.get("hold", {}).get("waves", {})
-		var s := "Behind the door: a pack of the cult's yellow elites. Reward: %d runedust and gear." % dust
+		var s := "Behind the door: a pack of the cult's strongest fighters. Reward: %d runedust and gear." % dust
 		if bool(waves.get("on", false)):
-			s = "Behind the door: %d waves of monsters, every monster with the powers of the runes above. Reward: %d runedust, gear and gold." % [int(waves["n"]), dust]
+			s = "Behind the door: %d waves of monsters, every monster with the words above. Reward: %d runedust, gear and gold." % [int(waves["n"]), dust]
 		y = lines(s, y + 4.0, S.CYAN)
 	var br := foot("OPEN THE DOOR", "altar_open", not laid.is_empty())
 	if I._altar_teach.get("point", "") == "open":
@@ -456,7 +462,7 @@ func gate(blink: bool) -> void:
 	var laid: Array = main.plan
 	# (said till the first word is laid; then its room goes to what the words do)
 	if laid.is_empty():
-		y = lines("Burn up to three spare runes into this level. The runes burn up, and every monster in the level carries the runes' powers.", y - 8.0) + 6.0
+		y = lines("Burn up to three spare runes into this level. The runes burn up, and every monster in the level carries the same words.", y - 8.0) + 6.0
 	var hand: String = I._word
 	var hang: String = hand if hand != "" and not I._over.is_empty() and I._over["kind"] == "gate" else ""
 	var says := func(w: String) -> String:
@@ -778,18 +784,18 @@ func lexicon(_blink: bool) -> void:
 	var sy := H - 10.0 - z
 	var room := x1 - x0
 	if I.lx_pick != "":
-		var br := foot("TAKE RUNE OUT", "lx_take")
+		var br := foot("TAKE WORD OUT", "lx_take")
 		room = br.position.x - 10.0 - x0
 		z = minf(z, floorf((room + 4.0) / maxf(4.0, kept.size())) - 4.0)
 		sy = H - 10.0 - z
-	var kl := "RUNES KEPT FOR THE NEXT HERO" if not kept.is_empty() else "NO RUNES KEPT FOR YOUR NEXT HERO YET"
-	if I.lx_pick == "" and S.width(kl, S.LOW) + 12.0 + S.width("KEEP A RUNE: %d GOLD" % loot.keep_cost(), S.LOW) > x1 - x0:
-		kl = "RUNES KEPT" if not kept.is_empty() else "NO RUNES KEPT"
+	var kl := "WORDS KEPT FOR THE NEXT HERO" if not kept.is_empty() else "NO WORDS KEPT FOR YOUR NEXT HERO YET"
+	if I.lx_pick == "" and S.width(kl, S.LOW) + 12.0 + S.width("KEEP A WORD: %d GOLD" % loot.keep_cost(), S.LOW) > x1 - x0:
+		kl = "WORDS KEPT" if not kept.is_empty() else "NO WORDS KEPT"
 	S.text(I, Vector2(x0, sy - 22.0), kl, S.DIM, S.LOW)
 	if I.lx_pick == "":
-		S.text(I, Vector2(x1, sy - 22.0), "KEEP A RUNE: %d GOLD" % loot.keep_cost(), S.GOLD, S.LOW, "r")
+		S.text(I, Vector2(x1, sy - 22.0), "KEEP A WORD: %d GOLD" % loot.keep_cost(), S.GOLD, S.LOW, "r")
 	if kept.is_empty():
-		S.text(I, Vector2(x0, sy + 14.0), "Tap a spare rune, then KEEP." if I._fingers() else "Click a spare rune, then KEEP.", S.DIM)
+		S.text(I, Vector2(x0, sy + 14.0), "Tap a spare word, then KEEP." if I._fingers() else "Click a spare word, then KEEP.", S.DIM)
 	for i in kept.size():
 		var w: String = kept[i]
 		var r := Rect2(x0 + i * (z + 4.0), sy, z, z)

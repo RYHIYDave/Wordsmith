@@ -99,7 +99,7 @@ static func problem(a: String, b: String) -> String:
 		return "This rune has no Rank II"
 	var id := would(a, b)
 	if id == "":
-		return "These two runes do not meld"
+		return "These two words do not meld"
 	for w in T()["of"][id]:
 		if is_base(w) and not ClassWords.bought.has(owner_of(str(w))):
 			return "Only an owner of the %s melds %s" % [owner_of(str(w)).capitalize(), str(T().get("names", {}).get(w, str(w).capitalize()))]

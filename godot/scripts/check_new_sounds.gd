@@ -282,7 +282,7 @@ func _screens() -> void:
 	cc.sfx = S
 	got = _heard(func(): cc._on_bought("brawler"))
 	_expect("a hero bought", got, "hero_unlock", "rare")
-	got = _heard(func(): cc._on_shop_changed({"why": "", "said": "Restored. There was nothing more to bring back."}))
+	got = _heard(func(): cc._on_shop_changed({"why": "", "said": "Your purchases are restored. The store had no further purchase to bring back."}))
 	_expect("RESTORE with nothing to bring back", got, "store_fail")
 	# (the same sound is not started again inside 40 ms, sfx.gd SAME_GAP: the next press a moment later, as a player's would be)
 	await _wait(0.06)

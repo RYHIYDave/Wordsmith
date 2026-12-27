@@ -38,11 +38,11 @@ for side, title in (('frontText', 'IN FRONT OF AN ATTACK'), ('behindText', 'BEHI
                 k = (i, *k) if len(k[0]) < 90 else (i, 'Effects last longer. ... Effects last 50% longer.', 'Effects last 50% longer.')
                 cnt[k] = cnt.get(k, 0) + 1
             t = re.sub(x, y, t)
-    for (i, a, b), c in sorted(cnt.items()): n += 1; out.append('| %s | %s | %d |' % (esc(a), esc(b), c))
+    for (i, a, b), c in sorted(cnt.items()): n += 1; out.append('| %s | %s | %d |' % (esc(a), esc(b.replace('of attack damage', "of the monster's damage") if side == 'monsterText' else b), c))
     out.append('')
 out += ['## CARDS OF RUNES AND MELDS: single sentences', '', '| Before | After | Card |', '|---|---|---|']
 for a, b in cards.ONE:
     w = sorted({x[1].split(' (')[0] for x in C if a in x[2]} | {x[1].split(' (')[0] for x in C if b in x[3]})
     if w: n += 1; out.append('| %s | %s | %s |' % (esc(a), esc(b), ', '.join(w[:4]) + (' and %d more' % (len(w) - 4) if len(w) > 4 else '')))
-out += ['| 50% stronger than Power. | Each modifier is 50% stronger than Power\'s modifier. | the gear page of every Rank II rune |', '| Two Twin, melded: Twin at level 2. | Two Twin, melded: Twin at rank II. | every Rank II rune |', '']
+out += ['| 50% stronger than Power. | 50% stronger than Power\'s. | the gear page of every Rank II rune |', '| Two Twin, melded: Twin at level 2. | Two Twin, melded: Twin, Rank II. | every Rank II rune |', '']
 open(H + '/table.md', 'w', encoding='utf-8').write('\n'.join(out)); print(n, 'rows')

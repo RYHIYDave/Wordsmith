@@ -202,7 +202,7 @@ func buy(cls: String) -> void:
 
 
 func _unreached() -> String:
-	return "%s can't be reached right now. Try again in a moment." % store_name
+	return "The game cannot reach %s right now. Try again in a minute." % store_name
 
 
 ## Whether RESTORE is offered (the iPhone: Apple asks for it).

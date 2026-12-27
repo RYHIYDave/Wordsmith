@@ -76,7 +76,7 @@ FOE = [
 # (single sentences, wherever they stand)
 ONE = [
  ("The word of ruin. Things burst.", "The word of ruin. The dead explode."),
- ("If anything Burning enters the cloud, the cloud explodes", "If a Burning monster or a Burning hero enters the cloud, the cloud explodes"),
+ ("If anything Burning enters the cloud, the cloud explodes", "If a Burning enemy or a Burning hero enters the cloud, the cloud explodes"),
  ("Lost 2 seconds after the last hit.", "The increase ends 2 seconds after the last hit."),
  ("up to 10 times; lost after 3 seconds without hitting.", "up to 10 times. The increase ends after 3 seconds without a hit."),
  ("Deadly one on one.", "Deadly against a single enemy."),
@@ -99,7 +99,7 @@ ONE = [
  ("A curse that is never forgotten.", "A curse that lasts and lasts."), ("There and gone, unseen.", "A stab no enemy sees."),
  ("An open wound, and something inside.", "An open wound full of poison."), ("A jolt that makes the wounded jerk and tear.", "A jolt that tears open the wounds of bleeding enemies."),
  ("A wound that will not close.", "A wound that never closes."), ("A curse in the blood that will not stop.", "A curse in the blood that never stops."),
- ("Caught in the briars, torn to get out.", "Enemies caught in the briars bleed as they tear free."),
+ ("Caught in the briars, torn to get out.", "Breaking out of the briars tears every wound open."),
  ("Restless spirits that throw things.", "Restless spirits that throw stones."),
  ("Smoke that is poison to breathe.", "Every breath of the smoke is poison."), ("A puff, gone in a moment.", "A short, sharp puff of smoke."),
  ("Lost in the smoke, without any footing.", "The smoke holds enemies by the feet."), ("A charge that does not stop.", "A charge without an end."), ("In and gone.", "Strike, then spring back."),
@@ -115,7 +115,7 @@ ONE = [
  ("A Bleeding enemy that is Frozen bursts for", "A Bleeding enemy bursts when Frozen, for"),
  ("Copies apply Bleed, and make a Bleed already on the enemy stronger.", "Copies apply Bleed, and make a Bleed already on the enemy 30% stronger."),
  ("When Bind ends, the enemy's Bleed is stronger.", "When Bind ends, the enemy takes 1.5 seconds of Bleed damage at once."),
- ("Kills within Time Bubble make the bubble's Still stronger.", "Kills within Time Bubble Still every enemy in the bubble again for 2 seconds."),
+ ("Kills within Time Bubble make the bubble's Still stronger.", "Each kill within Time Bubble applies Still to every enemy in the bubble again for 2 seconds."),
  ("Still is stronger the lower the enemy's life.", "Still slows the enemy by 20% to 90%, more the lower the enemy's life."),
  ("A Hexed enemy that is culled passes the Hex to the nearest enemy.", "When a Hexed enemy is culled, the Hex jumps to the nearest enemy within 3m."),
  ("The Shockwave is a beam straight ahead of you, stronger, and a critical hit.", "The Shockwave is a 7m beam straight ahead of you that deals 100% more damage and is a critical hit."),
@@ -148,15 +148,15 @@ ONE = [
  ("nearby enemies are Stilled for a moment.", "enemies within 1.3m are Stilled for 1.5 seconds."),
  ("A moment after each cull, a second cut hits the weakest nearby enemy.", "0.2 seconds after each cull, a second cut hits the weakest enemy within 2.5m for 50% of attack damage."),
  ("A culled enemy spreads a strong Bleed to nearby enemies.", "A culled enemy spreads Bleed to enemies within 1.6m, for 50% of attack damage per second."),
- ("Bound enemies lose a little life each second, and are culled", "Bound enemies lose 4% of their life each second, and are culled"),
+ ("Bound enemies lose a little life each second, and are culled", "Bound enemies lose 4% life each second, and are culled"),
  ("The Surge strikes again each second for a few seconds where you dodged from.", "The Surge strikes again each second for 3 seconds where you dodged from, for 30% of attack damage."),
  ("leaves a bell that tolls each second for a few seconds, culling nearby enemies", "leaves a bell that tolls each second for 4 seconds, culling enemies within 2m"),
  ("Culls from higher life the more enemies are hit at once.", "Each further enemy hit at once raises the life below which the attack culls by 15%, up to 100%."),
  ("The charge bursts a moment later.", "1.2 seconds later, the charge explodes for 40% of attack damage."),
  ("Life Orbs last longer and heal over time. Heal while you stand near a Life Orb.", "A Life Orb you take leaves a pool for 5 seconds that heals you while you stand within 1.5m."),
- ("Both properties, each a bit weaker than alone.", "The meld adds the modifiers of both runes, each 25% weaker than alone."),
- ("Both properties at once, each a little weaker than alone.", "The meld adds the modifiers of both runes, each 25% weaker than alone."),
- ("A property of each word, both 25% weaker than alone.", "The meld adds a modifier of each rune, each 25% weaker than alone."),
+ ("Both properties, each a bit weaker than alone.", "Modifiers of both words, each 25% weaker."),
+ ("Both properties at once, each a little weaker than alone.", "Modifiers of both words, each 25% weaker."),
+ ("A property of each word, both 25% weaker than alone.", "A modifier of each word, each 25% weaker."),
  ("At the bench: a piece becomes two pieces, and the two pieces share the properties.", "Splits gear in two and deals the modifiers out between the two at random."),
  ("At the bench: a second piece of the same kind bound into the first, four properties in all.", "Moves modifiers from other gear for the same slot into the chosen gear, up to four in all."),
  # (the last ones: who heals, by how much)
@@ -169,7 +169,7 @@ ONE = [
  ("The damage to nearby enemies heals you too.", "Each nearby enemy hit heals you 0.3 life."),
  ("detonates the moment an enemy touches the rune.", "detonates as soon as an enemy touches the rune."),
  ("Enemies within Hex Circle heal you.", "Every 0.8 seconds, up to 4 enemies within Hex Circle take 3% of attack damage, and you heal as much."),
- ("strikes back toward you, and comes again sooner.", "strikes back toward you for 60% of the Lance's damage, and can strike again after half the wait."),
+ ("strikes back toward you, and comes again sooner.", "strikes back toward you for 60% of the Lance's damage, and can strike 100% more often."),
  ("Bleed damage heals you.", "You heal 25% of the Bleed damage."),
  ("Bleeding enemies near the Thorns are drained, and you heal while within the Thorns.", "Bleeding enemies within 1.6m of the Thorns lose life, and you heal 0.6% of your maximum life every 0.5 seconds while within the Thorns."),
  ("During the pull, pulled enemies Bleed harder.", "During the pull, pulled enemies take 200% more Bleed damage."),
@@ -179,15 +179,25 @@ ONE = [
  ("Each enemy the Shockwave hits heals you.", "Each enemy the Shockwave hits heals you 1.2% of your maximum life."),
  ("On the way, each orb bursts as a small Surge.", "On the way, each Life Orb bursts for 20% of attack damage within 1m."),
  ("The longer you draw, the harder, wider and faster the arrow.", "A longer draw makes the arrow hit harder, fly faster and strike a wider path."),
+ ("drains the enemy into you for a moment.", "drains the enemy for 1.5 seconds: every 0.3 seconds the enemy takes 5% of attack damage, and you heal as much."),
+ ("and Bind the enemy for a moment.", "and Bind the enemy for 0.5 seconds."),
+ ("strikes the enemy again a moment later.", "strikes the enemy again 0.3 seconds later for 30% of attack damage."),
+ ("enemies you kill rise for a moment and hit", "enemies you kill rise for 1.4 seconds and hit"),
+ ("Pulls enemies together a little, then bursts", "Pulls nearby enemies together, then bursts"),
+ ("Two hits, each a little weaker.", "Two hits, each for 55% of the damage."),
+ ("for 4 seconds, at most every 1.5 seconds and 8 at once.", "for 4 seconds, up to 8 fires."),
  ("A guard held for only an instant, and no blow gets through.", "A guard held for only an instant stops every blow."),
 ]
-def card(side, s, meld):
+TIGHT = ("blight", "wildfire", "fumes", "hailstorm", "fervor")  # (no room on the smallest panel for whose damage: "attack damage" stays; nor for the numbers of Burn, on the word's own card)
+def card(side, s, meld, name=""):
     old = s
     if meld:
         for a, b in {"frontText": FRONT, "behindText": BEHIND, "monsterText": FOE}.get(side, []): s = re.sub(a, b, s)
     for a, b in ONE:
         s = s.replace(a, b)
-    if side == "note": s = re.sub(r"^50% stronger than (.*)\.$", r"Each modifier is 50% stronger than \1's modifier.", s)
-    if side == "about": s = s.replace(" at level 2.", " at rank II.")
+    if side == "monsterText" and name not in TIGHT: s = re.sub(r"\b(?:of attack damage)\b", "of the monster's damage", s)
+    if side == "monsterText" and name in TIGHT: s = s.replace("burns you for 30% of attack damage over 3 seconds", "burns you").replace("poisons you for 60% of attack damage over 4 seconds", "poisons you").replace("makes you take 20% more damage for 3 seconds", "makes you take 20% more damage")
+    if side == "note": s = re.sub(r"^50% stronger than (.*)\.$", r"50% stronger than \1's.", s)
+    if side == "about": s = re.sub(r"melded: (.*) at (?:level 2|rank II)\.$", r"melded: \1, Rank II.", s)
     if s != old: s = re.sub(r"(^|[.!?] )([a-z])", lambda m: m[1] + m[2].upper(), s)
     return s
