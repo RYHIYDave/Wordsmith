@@ -10,7 +10,8 @@ import type { Cloth } from './cleric_habit';
 import { FR, MOVES, poseOf } from './cleric_moves';
 import { clamp } from './cleric_flail';
 import type { Move, Pose } from './cleric_flail';
-import type { Form, Stuff } from './cleric_paint';
+import { Form, paint } from './cleric_paint';
+import type { Stuff } from './cleric_paint';
 import { add, cross, mul, norm, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 
@@ -46,12 +47,31 @@ function layHot(f: Form, p: Pose, turn: number): void {
   }
   f.lamps.push({ a: p.iron, b: p.iron, r: 26 + 14 * k, k: 0.9 * k });
 }
+/** THE LIGHT LAID OVER HER, dot by dot by its depth: behind her and before her as it is, seen through her shield where that is before it. No line goes round light, neither the heroes' dark one nor her cyan one. */
+function lit(fr: ClericFrame, f: Form): void {
+  const { px, drawn, cam, shield } = fr, W = px.w, d = px.d, fx = paint(f, cam, { rim: null }), pane = shield ? cam.near(shield.c) : -Infinity;
+  const depth = (i: number): number => {
+    if (drawn.part[i] >= 0) return drawn.z[i];
+    if (!d[i * 4 + 3]) return -Infinity;
+    // (her edge of light is as near as what it goes round; else it is the shield)
+    const by = Math.max(...[i - 1, i + 1, i - W, i + W].map((j) => (drawn.part[j] >= 0 ? drawn.z[j] : -Infinity)));
+    return by > -Infinity ? by : pane;
+  };
+  for (let i = W; i < W * (px.h - 1); i++) {
+    if (fx.part[i] < 0) continue;
+    const a = d[i * 4 + 3] / 255, k = i * 4;
+    if (a > 0 && depth(i) > fx.z[i] + 0.5) { if (a < 1) { for (let e = 0; e < 3; e++) d[k + e] = Math.round(d[k + e] * a + fx.px.d[k + e] * (1 - a)); d[k + 3] = 255; } continue; }
+    for (let e = 0; e < 4; e++) d[k + e] = fx.px.d[k + e];
+  }
+}
 /** She at picture `i` of a blow, from one side: painted. */
 export function blowFrame(m: Move, i: number, side: CfSide, o: { bare?: boolean } = {}): ClericFrame {
   const p = poseOf(m, i * FR), turn = 17 * i;
-  return paintCleric(p.s, side, {
+  const light = new Form(), fr = paintCleric(p.s, side, {
     cloth: clothOf(m)[Math.min(m.frames - 1, i)], head: p.iron, turn, shield: p.pane.s > 0.7 ? p.shield : null, bright: 0.75 + 0.7 * p.pane.flare, there: clamp(p.pane.s), grown: 1 + p.pane.grown, open: p.both > 0.4 ? 0 : 1, both: p.both > 0.5,
-    with: (f, cam) => { if (o.bare) return; layHot(f, p, turn); layBlow(f, m.name, i, cam.eye); },
+    with: (f, cam) => { if (o.bare) return; const at = f.lamps.length; layHot(light, p, turn); layBlow(light, m.name, i, cam.eye); f.lamps.splice(at, 0, ...light.lamps); },
   });
+  if (!o.bare) lit(fr, light);
+  return fr;
 }
 export { MOVES };
