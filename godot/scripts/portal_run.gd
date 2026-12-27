@@ -592,6 +592,7 @@ const EASE_TODAY := {"headsman": [1.0, 1.0]}
 ##     armour takes of a blow. (Till then it was a hero made for the level, far weaker than a player's: his foes were made soft for him, and nothing hurt a player.)
 ##   A BLOW, after his armour, takes of him: SHARE, by who strikes: a small one, a middle one, a large one; a boss's plain blow, his great ones; a big boss's (every fifth
 ##     level). Whatever the figure's own files and fight say of a blow only moves it between the two numbers. So a new fight is as hard as the others by itself.
+##   THE CULTISTS' CIRCLE (cult_burst.gd), one hit that is told a whole second before, is a real blow, not a small one's: "circle".
 ##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
 ##   THE SAME MOVE'S NEXT BLOW, within AGAIN_FOR seconds of the first (a second cut, a third ring), takes AGAIN of that. GROUND that bites and bites: all its
 ##     bites within GROUND_FOR seconds are together one blow of his, no more (`tick`, `ground_most`).
@@ -601,7 +602,7 @@ const EASE_TODAY := {"headsman": [1.0, 1.0]}
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
 const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 440, 6: 540, 8: 700, 10: 860, 15: 1300, 20: 1800}
 const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.27, 10: 0.3, 20: 0.3}
-const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
+const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "circle": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
 ## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
 ## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that:
 ## a fight half as long again as the others lands so many more of them.
@@ -665,6 +666,8 @@ static func whole(main, n: int, h) -> float:
 ## Who strikes: "small", "middle", "large"; a boss: "plain" or "great", "big ..." on a fifth level.
 static func who(main, m, move := "") -> String:
 	if not bool(m.boss):
+		if move == "circle":
+			return "circle"
 		return SIZES.get(str(m.def.get("size", "small")), "small")
 	var kind := str(m.kind)
 	var F: Dictionary = FIGHT.get(kind, {})

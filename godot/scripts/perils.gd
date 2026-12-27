@@ -1099,7 +1099,7 @@ func _process(dt: float) -> void:
 		# (THE PORTAL RUN: the move of a boss's that laid it, asked as it is new: portal_run.gd HOW HARD IT HITS)
 		if not p.has("_mv"):
 			var of = p.get("src") if p.get("src") != null else p.get("of")
-			p["_mv"] = PortalRun.move_now(of) if of is Node and is_instance_valid(of) and of.get("boss") == true else ""
+			p["_mv"] = PortalRun.move_now(of) if of is Node and is_instance_valid(of) and of.get("boss") == true else ("circle" if str(p["kind"]) == "sigil" else "")
 		if p.has("fade"):
 			p["fade"] = float(p["fade"]) - dt
 			if float(p["fade"]) > 0.0:
