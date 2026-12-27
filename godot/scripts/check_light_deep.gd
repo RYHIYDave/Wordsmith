@@ -1,6 +1,6 @@
 ## THE LIGHT OF A PLACE, LOOKED AT FROM MANY SPOTS IN ONE RUN (`--only=lightdeep --floor=4 [--laying=floor4v4_n1] --at=x,y;x,y --shots=<dir>
 ## --phone=1266x585 --touch=1 [--tag=old]`): nobody about but the boss, asleep; no HUD. At each spot a picture, and at the end the most draw calls
-## and what a frame takes (nothing but the place: his feet stand still).
+## and what a frame takes (`--foes=`, `--film=`: below) (nothing but the place: his feet stand still).
 extends "res://scripts/check_all_places.gd"
 
 
@@ -57,8 +57,28 @@ func run(M, hero, dir: String) -> void:
 			if is_instance_valid(m):
 				m.state = "sleep"
 		await M._wait(1.6)
+		# (`--foes=x,y;x,y`: the nearest of the level's own are set there, awake enough to stand)
+		var spots: PackedStringArray = M._arg("foes").split(";", false)
+		if not spots.is_empty():
+			var near: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.boss and not m.dead)
+			near.sort_custom(func(a, b): return a.world.distance_squared_to(hero.world) < b.world.distance_squared_to(hero.world))
+			for i in mini(spots.size(), near.size()):
+				near[i].world = M._free_near(Vector2(float(spots[i].get_slice(",", 0)), float(spots[i].get_slice(",", 1))))
+				near[i]._place()
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.boss and not m in near.slice(0, spots.size()):
+					m.world = Vector2(2, 2)
+					m._place()
+			await M._wait(1.1)
+			M._monsters.set_process(false)
+			M._monsters.set_physics_process(false)
 		_calm()
 		_bare()
+		M._touch.visible = false
+		# (`--film=120`: so many pictures one after another, to be put together outside)
+		for i in int(M._arg("film")):
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/film_%04d.png" % [dir, i])
 		await _keep("%s_%s_%s" % [lay, q.replace(",", "_"), M._arg("tag") if M._arg("tag") != "" else "new"])
 		var t0 := Time.get_ticks_usec()
 		for i in 20:

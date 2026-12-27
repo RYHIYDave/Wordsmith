@@ -103,9 +103,9 @@ float beat(vec2 p, int n) {
 	vec2 w = vec2(p.x / 64.0 + p.y / 32.0, p.y / 32.0 - p.x / 64.0);
 	float u = fract((texture(far, w / whole).r - gone) / APART);
 	// (two soft rises and a rest)
-	float a = smoothstep(0.0, 0.13, u) * (1.0 - smoothstep(0.13, 0.27, u));
-	float b = smoothstep(0.22, 0.35, u) * (1.0 - smoothstep(0.35, 0.52, u));
-	return floor(max(a * 0.7, b) * 8.0 + 0.5) / 8.0 * k * force;
+	float a = smoothstep(0.0, 0.15, u) * (1.0 - smoothstep(0.15, 0.28, u));
+	float b = smoothstep(0.24, 0.42, u) * (1.0 - smoothstep(0.42, 0.68, u));
+	return floor(max(a * 0.7, b) * 24.0 + 0.5) / 24.0 * k * force;
 }
 """
 
@@ -146,7 +146,7 @@ func _mat(code: String) -> ShaderMaterial:
 	else:
 		c = c.replace("void vertex()", BEAT + "void vertex()")
 	# (brighter toward the palest of its own colour, never past it)
-	m.shader.code = c.replace("APART", str(APART)).left(-3).rstrip("}\n ") + "\n	float up = beat(at, n);\n	COLOR.rgb = min(COLOR.rgb * (1.0 + up * 0.42) + up * vec3(0.02, 0.012, 0.018), vec3(1.0));\n}\n"
+	m.shader.code = c.replace("APART", str(APART)).left(-3).rstrip("}\n ") + "\n	float up = beat(at, n);\n	COLOR.rgb = min(COLOR.rgb * (1.0 + up * 0.6) + up * vec3(0.03, 0.02, 0.028), vec3(1.0));\n}\n"
 	_beat_mats.append(m)
 	if _far_tex != null:
 		_beat_told(m)
@@ -238,7 +238,7 @@ func beat_at(w: Vector2) -> float:
 	if _far == null or w.x < 0.0 or w.y < 0.0 or w.x >= _far.get_width() or w.y >= _far.get_height():
 		return 0.0
 	var u := fposmod((_far.get_pixel(int(w.x), int(w.y)).r - _beat_at) / APART, 1.0)
-	return maxf(smoothstep(0.0, 0.13, u) * (1.0 - smoothstep(0.13, 0.27, u)) * 0.7, smoothstep(0.22, 0.35, u) * (1.0 - smoothstep(0.35, 0.52, u))) * beat_by
+	return maxf(smoothstep(0.0, 0.15, u) * (1.0 - smoothstep(0.15, 0.28, u)) * 0.7, smoothstep(0.24, 0.42, u) * (1.0 - smoothstep(0.42, 0.68, u))) * beat_by
 
 
 ## 1 the mine, 2 the temple.
@@ -403,9 +403,9 @@ func _breathe(dt: float) -> void:
 				_boss = m
 	var fought: bool = is_instance_valid(_boss) and not _boss.dead and not _boss.waits and _boss.world.distance_to(hero.world) < 24.0
 	_fight = move_toward(_fight, 1.0 if fought else 0.0, dt / 1.0)
-	var k := snappedf(lerpf(lerpf(1.0, 0.62, _hush), lerpf(0.72, 0.55, _hush), _fight), 0.01)
+	var k := snappedf(lerpf(lerpf(0.86, 0.6, _hush), lerpf(0.72, 0.55, _hush), _fight), 0.01)
 	# (in his hall the light is laid over all of it besides: flesh_fight)
-	k = minf(k, 0.8) if _far != null and int(hero.world.x) < _far.get_width() and _far.get_pixel(int(hero.world.x), int(hero.world.y)).r > 0.0 else k
+	k = minf(k, 0.76) if _far != null and int(hero.world.x) < _far.get_width() and _far.get_pixel(int(hero.world.x), int(hero.world.y)).r > 0.0 else k
 	_breath = b
 	if is_equal_approx(k, _bright):
 		return
