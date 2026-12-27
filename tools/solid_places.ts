@@ -13,6 +13,7 @@ import { layRow } from '../src/art/row_anew';
 import * as YD from '../src/art/yard_deep';
 import { DEEP, HOT, layIron } from '../src/art/iron_prison';
 import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
+import { layCoals } from '../src/art/coals_look';
 import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import type { Mover as FaceMover } from '../src/art/face_floor';
@@ -142,6 +143,8 @@ export const PLACES: Record<string, Place> = {
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
     },
   },
+  // (the coals of the Great Furnace alone, to look at)
+  coals: { out: '', layings: ['heaps'], mist: 0, lay: () => layCoals() },
   iron: {
     out: 'godot/assets/iron_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], deep: IRON_DEEP, mist: DEEP, rows: { hot: HOT, deep: DEEP }, wheel: { steps: TURNS, box: WHEEL, at: turned }, deepMore: { doors: DOORS },
     // (its look has pictures without names: what stands where is written down by tools/iron_prison_things.ts)
