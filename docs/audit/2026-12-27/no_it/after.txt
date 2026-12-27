@@ -63,9 +63,11 @@ unique_texts.gd:42 | {half|%} increased effect of words on your HOLD attack.
 unique_texts.gd:45 | A third word slot in front of your TAP attack.
 unique_texts.gd:69 | While on full life, {half|%} increased effect of your words.
 unique_texts.gd:74 | {half|%} increased effect of melded words in your attacks.
+burn_tut.gd:30 | BURNING THE WORD GIVES THE PIECE ONE OF THE PROPERTIES BELOW. WHICH ONE, AND HOW STRONG, IS RANDOM.
 burn_tut.gd:31 | PRESS BURN IT TO BURN THE WORD ON, OR KEEP THE WORD FOR LATER.
 burn_tut.gd:243 | GOT IT
 burn_tut.gd:290 | GOT IT
+burn_tut.gd:342 | Burning the word gives the piece one of the properties below. Which one, and how strong, is random.
 burn_tut.gd:344 | Press BURN IT to burn the word on, or keep the word for later.
 free_roll_words.gd:83 | Your swipe and hold leaves a ward circle where it ends: you take less damage inside, and it throws
 loot.gd:1976 | %s carries a WORD. Kill it and the word is yours.
@@ -406,4 +408,4 @@ heroes/tree_cannoneer.gd:13 | Double Filled
 heroes/tree_cleric.gd:61 | a flail and its chain
 heroes/tree_gladiator.gd:11 | Born for It
 heroes/warlock.gd:775 | TAP HIM
-COUNT 408 texts, 388 different
+COUNT 410 texts, 390 different

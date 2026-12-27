@@ -1962,7 +1962,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"scald":
 				said = "a burning enemy that gets chilled, or a chilled enemy set burning, cracks for %s of the hit." % _pct(float(T["scald"]["crack"]) * 100.0)
 			"wildfire":
-				said = "Shock's bolts set every enemy struck burning." if SHOCK else "arcs set every enemy struck burning."
+				said = "Shock's bolts set every enemy hit on fire." if SHOCK else "arcs set every enemy hit on fire."
 			"fumes":
 				said = "an enemy both burning and poisoned gives off a toxic cloud."
 				# (FUMES_FEED: the Story chat's line, with the design's number)

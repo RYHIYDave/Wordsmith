@@ -923,7 +923,7 @@ func on_kill(m) -> void:
 		kills += 1
 	if counts and kills % KILLS_A_POTION == 0 and potions < POTIONS:
 		potions += 1
-		say("A flask fills", Color(0.86, 0.3, 0.36))
+		say("A potion fills", Color(0.86, 0.3, 0.36))
 	var at: Vector2 = m.world
 	# (whatever else it leaves, a monster that carried a word gives it up: the boss's too. None before the ring is lit. THE CHAINED
 	# RARE's always, freed and killed: on an endless level's floor 1 too, where nothing else gives one up: chained_rare.gd)
@@ -2292,7 +2292,7 @@ func _search_body() -> void:
 	# of the floor is met fresh)
 	_word(_body["at"], _words["first"], true)
 	potions = POTIONS
-	say("A fallen wordsmith. In the satchel: full flasks, and a WORD.", MSG_WORD)
+	say("A fallen wordsmith. In the satchel: full potions, and a WORD.", MSG_WORD)
 
 
 ## A new place: what lay on the floor of the last is gone with it. THE FALLEN WORDSMITH (game.ts enterDungeon): on floor 1
