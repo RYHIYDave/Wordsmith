@@ -98,8 +98,8 @@ export class GfLoose {
   }
   private give(p: GfPosed, wind: V3): Edge[] {
     const s = p.s, w = gfBelt(s), rods: Rod[] = [
-      { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.7, rb: B.legR[1] + 1.4 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.7, rb: B.legR[1] + 1.4 },
-      { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.4 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.4 },
+      { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 2.5, rb: B.legR[1] + 2.7 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 2.5, rb: B.legR[1] + 2.7 },
+      { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.7, rb: B.legR[2] + 2.0 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.7, rb: B.legR[2] + 2.0 },
     ];
     return SHEETS.map(({ cols, a, w: wide, more }) => {
       const deg = Array.from({ length: cols }, (_, j) => a + wide * (j / (cols - 1) - 0.5));
@@ -116,7 +116,7 @@ export class GfLoose {
     const v = mul(sub(s.head, this.was), 1 / dt), acc = mul(sub(v, this.pace), 1 / dt);
     this.was = s.head; this.pace = v;
     for (let i = 0; i < 3; i++) {
-      this.vel[i] += (-420 * this.off[i] - 17 * this.vel[i] - clamp(acc[i], -6000, 6000) * 0.42 + (wind[i] - v[i]) * 3.4) * dt;
+      this.vel[i] += (-420 * this.off[i] - 17 * this.vel[i] - clamp(acc[i], -6000, 6000) * 0.42 + (wind[i] - v[i]) * 10) * dt;
       this.off[i] = clamp(this.off[i] + this.vel[i] * dt, -7, 7);
     }
   }
