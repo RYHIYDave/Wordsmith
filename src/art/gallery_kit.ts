@@ -530,14 +530,15 @@ export function dish(x: number, y: number): void {
 void box;
 
 /** A window that rises over the wall's own head (high_windows.ts): the same marble, silver and day as every other of the floor. */
-export const TALL = (head: Head, seed: number): Look => ({
+/** (`pane`: how broad a pane is) */
+export const TALL = (head: Head, seed: number, pane = 0.42): Look => ({
   wall: WALL, frame: MARBLE, broad: 0.12,
   inn: (u, b, q) => within(u, b, q.w, q.h, head),
-  comes: (u, b, q) => comes(u, b, q.w, q.h, head, seed + Math.round(q.c), 0.3, 0.5) === 1,
+  comes: (u, b, q) => comes(u, b, q.w, q.h, head, seed + Math.round(q.c), 0.3, pane + 0.08) === 1,
   glass: (u, b, q) => {
-    const s = seed + Math.round(q.c), k = comes(u, b, q.w, q.h, head, s, 0.3, 0.42);
-    if (!k) { S.glow = comes(u - 0.03, b - 0.03, q.w, q.h, head, s, 0.3, 0.42) ? 4.6 : 2.6; return SILVER; }
-    if (k > 1) { S.glow = comes(u, b + 0.07, q.w, q.h, head, s, 0.3, 0.42) === 1 ? 5.4 : 3.6 + noise(u * 3, b * 4, s); return SNOW; }
+    const s = seed + Math.round(q.c), k = comes(u, b, q.w, q.h, head, s, 0.3, pane);
+    if (!k) { S.glow = comes(u - 0.03, b - 0.03, q.w, q.h, head, s, 0.3, pane) ? 4.6 : 2.6; return SILVER; }
+    if (k > 1) { S.glow = comes(u, b + 0.07, q.w, q.h, head, s, 0.3, pane) === 1 ? 5.4 : 3.6 + noise(u * 3, b * 4, s); return SNOW; }
     S.glow = within(u, b, q.w, q.h, head) > -0.14 ? 6 : 7; return PANE;
   },
 });

@@ -29,9 +29,10 @@ const WINDOWS: ['x' | 'y', number, number, number][] = [
   ['y', 45, 69.6, 2.1], ['x', 63, 49.4, 2.0], ['y', 24, 121.3, 1.8], ['y', 24, 124.9, 1.6], ['x', 119, 28, 2.0],
   ['y', 36, 161, 2.6], ['x', 157, 37.6, 1.6],
 ];
-/** The hall's bays that are windows, in the order they go out: each group's bays; true: from near the floor up. Before every second bay one of her glasses stands
- *  (act3/gqueen_fight_marks.gd HALL): over that one the window begins higher. The last stays lit: it throws its light on the middle, where they fight. */
-const HALL_WINDOWS: [number, boolean][][] = [[[7, true]], [[5, true]], [[0, false], [1, true], [2, false], [3, true]]];
+/** HER HALL HAS ONE WINDOW, a great one in its left end wall, beside her great glass: its day falls flat across the whole floor, to the foot of the first of her
+ *  glasses on the long wall (this way over the floor for each unit it falls). What the glasses throw from there is godot/scripts/gallery_anew.gd's (GLASSES): it moves,
+ *  and goes blind with them. */
+const HALL_DAY: [number, number] = [1.9, -2.0], GREAT = { c: 50.5, z: 0.5, w: 5.0, h: 6.7 };
 /** The glasses nobody is ever seen in (godot/scripts/gallery_anew.gd EMPTY): smaller than hers. */
 const EMPTY = [0, 3, 6, 8, 11, 15];
 export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number; ty: number; variant: number }[] }): { movers: Mover[]; more: Record<string, unknown> } {
@@ -46,7 +47,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     if (!by) o[j * W + i] = 0;
   }
   const L = { ...L0, tiles: o, height: L0.height ?? none, stair: L0.stair ?? none, cut: L0.cut ?? none } as Layout, rooms = L.rooms as Room[], hall = rooms.find((r) => r.kind === 'boss')!;
-  A.begin(L, K.SKIN, 1.95);
+  A.begin(L, { ...K.SKIN, aim: (x, y) => (x > hall.x - 0.6 && x < hall.x + hall.w + 0.5 && y > hall.y - 0.6 && y < hall.y + hall.h + 0.5 ? HALL_DAY : null) }, 1.95);
   K.fresh({ x: hall.x + hall.w / 2, y: hall.y + hall.h / 2, a: hall.w / 2, b: hall.h / 2 });
   for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.isTall(i, j)) A.setWall(i, j, 4.2);
   // (before each skylight broken through the wall toward the eye has come down to a kerb, so that one sees what is down there)
@@ -89,8 +90,8 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     if (b - a < 2.4) return;
     const her = face === 'x' && a < 44.5 && b > 44.5; // (her own glass hangs there: its wall is left dark and bare round it)
     const from = her ? 47.2 : a, n = mx(1, Math.round((b - from) / 2.3)), g = (b - from) / n;
-    for (let i = 0; i < n; i++) if (face === 'x' ? ab(from + g * (i + 0.5) - 48.3) > 1 : !HALL_WINDOWS.flat().some(([j, low]) => low && i === j)) K.endless(face, p, from + g * (i + 0.5), g - 0.72, (face === 'y' ? [1, 1, 0, 1, 2, 1, 1, 0, 1, 1] : [1, 0, 1])[i] ?? 1);
-    for (let i = 0; i <= n; i++) K.pilaster(face, p, mn(b - 0.22, mx(from + 0.22, from + g * i)));
+    for (let i = 0; i < n; i++) if (face === 'y') K.endless(face, p, from + g * (i + 0.5), g - 0.72, (face === 'y' ? [1, 1, 0, 1, 2, 1, 1, 0, 1, 1] : [1, 0, 1])[i] ?? 1);
+    if (face === 'y') for (let i = 0; i <= n; i++) K.pilaster(face, p, mn(b - 0.22, mx(from + 0.22, from + g * i)));
     K.bay(face, p, a, b);
   }
   // WHAT STANDS, by today's names
@@ -134,16 +135,8 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   // THE CHAPEL's light: three tall windows over its altar wall; the first lets the day down on the coffin
   HIGH.fresh();
   HIGH.gable({ face: 'y', p: 35, u0: 83, u1: 98, from: 4.2, top: (u) => 5.0 + mx(0, 1.9 - ab(u - 90.5) * 0.36), coping: [K.MARBLE, 0.1], look: K.TALL('p', 3), panes: [{ c: 86.7, z: 0.95, w: 1.7, h: 3.7 }, { c: 90.5, z: 0.95, w: 1.9, h: 5.3 }, { c: 94.3, z: 0.95, w: 1.7, h: 3.7 }] });
-  // THE HALL's three great lights, tall windows between its glasses, that go out one after another as she loses her life: [middle, how many bays]
-  { const g = hall.w / 10, at = (i: number): number => hall.x + g * (i + 0.5);
-    HALL_WINDOWS.forEach((G, k) => {
-      const n = G.length, c = (at(G[0][0]) + at(G[n - 1][0])) / 2, half = (n * g) / 2, high = n > 1 ? 8.75 : 7.0, Z = 8.2;
-      HIGH.gable({ face: 'y', p: 35, u0: mx(hall.x, c - half), u1: c + half, from: 4.2, top: (u) => high - mx(0, ab(u - c) - half * 0.3) * 0.32, coping: [K.MARBLE, 0.1], look: K.TALL('r', 14 + k),
-        panes: G.map(([i, low]) => ({ c: at(i), z: low ? 0.5 : 3.5, w: 1.66, h: (n > 1 ? Z - 0.32 * mx(0, ab(at(i) - c) + 0.6 - half * 0.3) : 6.4) - (low ? 0.5 : 3.5) })) });
-      for (const [i, low] of G) panes.push({ face: 'y', p: 35, c: at(i), z: low ? 0.5 : 3.5, w: 1.66, h: (n > 1 ? Z : 6.4) - (low ? 0.5 : 3.5), who: 1000 + k });
-    });
-    // (and one in the wall beside her great glass: the front of the hall has its light from there)
-    K.window('x', hall.x, 48.3, 0.5, 1.5, 3.3, 'r', 21); panes.push({ face: 'x', p: hall.x, c: 48.3, z: 0.5, w: 1.5, h: 3.3, who: 1001 }); }
+  // THE HALL's one window
+  HIGH.gable({ face: 'x', p: hall.x, u0: 47.2, u1: hall.y + hall.h, from: 4.2, top: (u) => 8.1 - 0.5 * (ab(u - GREAT.c) / 2.6) ** 2, coping: [K.MARBLE, 0.12], look: K.TALL('r', 21, 0.8), way: HALL_DAY, panes: [GREAT] });
   K.drift(8.4, 57.4, 0.8); K.drift(132.6, 53.2, 1.0); K.drift(38.6, 41.2, 1.1, 1.3); K.drift(52.3, 41.4, 0.9); K.drift(38.7, 31.8, 0.9); K.drift(97.4, 44.4, 0.7); K.drift(163.8, 37, 1);
   K.told();
   A.seal();
@@ -152,7 +145,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   return { movers, more: {
     mirrors: mirrors.map((m) => [m.face === 'y' ? 0 : 1, m.p, R(m.c), m.z, m.w, m.h, m.head === 'p' ? 1 : 0, m.frost ? 1 : 0, R(h2(m.seed, 2) * 3)]),
     panes: panes.map((q) => [q.face === 'y' ? 0 : 1, R(q.p), R(q.c), R(q.z), R(q.w), R(q.h), q.who]),
-    rows: { floor: A.rowOf(K.FLOOR), pane: A.rowOf(K.PANE), snow: A.rowOf(K.SNOW), glass: A.rowOf(K.GLASS), red: A.rowOf(K.RED) },
+    rows: { floor: A.rowOf(K.FLOOR), pane: A.rowOf(K.PANE), snow: A.rowOf(K.SNOW), glass: A.rowOf(K.GLASS), red: A.rowOf(K.RED), violet: A.rowOf(K.VIOLET) },
     high: HIGH.gables, glasshouse: [gx, gy], hall: [hall.x, hall.y, hall.w, hall.h],
   } };
 }
