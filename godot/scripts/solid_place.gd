@@ -799,7 +799,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var sh: Array = await Ahead.ready("head " + dir + "shared.solid", _open.bind(dir + "shared.solid"))
 	open_sky = sh[0].has("sky") and not bare
 	# (its rows: its colours; under an open sky, a cloud's shade; the live things' own; a light's of a shape of its own, where the place has one)
-	var first: Array = sh[0]["day" if by_day else "night"]
+	var first: Array = _first(sh[0])
 	var live_row: Array = [[0, 0, 0]] + (burns + LIVE.slice(4)).map(func(c): return [c.r8, c.g8, c.b8])
 	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ((beam_rows if not beam_rows.is_empty() else [sh[0]["beam"]]) if sh[0].has("beam") else []))
 	if sh[0].has("sea"):
@@ -884,6 +884,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	head.erase("movers")
 	await Ahead.breath("its flames")
 	await _ground_near()
+
+
+## The place's own colours, as the file has them.
+func _first(sh: Dictionary) -> Array:
+	return sh["day" if by_day else "night"]
 
 
 static func _colours(rows: Array) -> Texture2D:
