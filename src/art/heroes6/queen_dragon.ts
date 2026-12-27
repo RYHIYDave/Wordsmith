@@ -83,7 +83,7 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
     horn: c.stuff({ cold: 0.75, ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     // (its tone goes by its place, the light only leans on it: bone stays bone from every side)
-    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1, whole: 12, paint: (d) => { const ringed = [0.1, 0.165, 0.235, 0.31].some((r) => Math.abs(d.u - r) < 0.0085) ? 1 : 0; return [Math.max(2, Math.min(6, (d.tag === 1 ? 3 : d.tag === 2 ? 4 : d.tag === 3 ? 5 : 6) + (d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0) - (d.u < 0.06 ? 2 : d.u < 0.12 ? 1 : 0) - ringed))]; } }),
+    claw: c.stuff({ cold: 0.3, airy: true, ramp: BONE, gain: 1, whole: 12, paint: (d) => { const ringed = [0.1, 0.165, 0.235, 0.31].some((r) => Math.abs(d.u - r) < 0.0085) ? 1 : 0; return [Math.max(2, Math.min(6, (d.tag === 1 ? 3 : d.tag === 2 ? 4 : d.tag === 3 ? 5 : 6) + (d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0) + (q.sweep && d.u > 0.14 ? 1 : 0) - (d.u < 0.06 ? 2 : d.u < 0.12 ? 1 : 0) - ringed))]; } }),
     shaft: c.stuff({ cold: 0.7, ramp: SHAFT, gain: 1.15, lift: -0.13, rim: 1, whole: 3, bold: 1.3, airy: true }),
     toe: c.stuff({ ramp: HORN, gain: 1.1, lift: -0.02, rim: 1, whole: 4, airy: true, cold: 0.6 }),
     sinew: c.stuff({ ramp: SCALE, gain: 1.0, lift: -0.06, whole: 2, airy: true, most: 4, cold: 0.6 }),
