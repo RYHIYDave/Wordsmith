@@ -559,7 +559,7 @@ func _hands(c: String) -> void:
 	await _frames(4)
 
 
-## Every short text of the lessons (lesson_words.gd), of a hero of level 2 (the words) and of level 8 (the melds): written out, held to the rules every text of the game is held to
+## Every short text of the lessons (lesson_words.gd), its numbers those of the card, of a hero of level 2 (the words) and of level 8 (the melds): written out, held to the rules every text of the game is held to
 ## (say_rules.json), to its length, and to words no lesson says.
 func _texts() -> void:
 	var rules: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/say_rules.json"))["rules"]
@@ -580,6 +580,11 @@ func _texts() -> void:
 				for no in ["Converts", "Apply", "increased", "Single Target", "{", "?", " -", " 0%"]:
 					if s.contains(no):
 						fails.append(no)
+				# (no number that the card of the word, or of the two it is melded of, does not say)
+				var said: String = LW.card(w, side)
+				for x in RegEx.create_from_string("\\d+(?:\\.\\d+)?").search_all(s):
+					if RegEx.create_from_string("(?<![\\d.])" + x.get_string().replace(".", "\\.") + "(?![\\d]|\\.\\d)").search(said) == null:
+						fails.append("%s is not on the card" % x.get_string())
 				if s.length() > 112 or s.count(". ") > 1:
 					fails.append("long: %d" % s.length())
 				if was != [h.loadout.front[0], h.loadout.behind[0]] or not LW.SAYS.has(w + " " + side):
