@@ -8023,6 +8023,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_runes_carved.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "barrelfeet":
+		await load("res://scripts/check_barrel_feet.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "rangerings":
 		await load("res://scripts/check_range_rings.gd").new().run(self, hero, dir)
 		get_tree().quit()
