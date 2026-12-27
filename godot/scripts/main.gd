@@ -6575,6 +6575,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch
 	# off; --only=swipeholdfilm, its pictures and films)
+	if _arg("only") == "bigthumb":
+		await load("res://scripts/check_big_thumb.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "swipehold":
 		await preload("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -6677,6 +6681,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "talentstrue": await preload("res://scripts/check_talents_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "cardstrue": await preload("res://scripts/check_cards_true.gd").new().run(self, hero, dir); get_tree().quit(); return
 	# (which words are damage words, words.gd is_damage: “Twin is not a damage word”, his words of 1 Dec 2026)
+	if _arg("only") == "meldkind": await load("res://scripts/check_meld_kind.gd").new().run(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "damagewordkind": await preload("res://scripts/check_damage_words.gd").new().run_kind(self, hero, dir); get_tree().quit(); return
 	if _arg("only") == "crash":
 		await preload("res://scripts/check_crash.gd").new().run(self, hero, dir)
