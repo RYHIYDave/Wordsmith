@@ -1031,7 +1031,13 @@ func died(m) -> void:
 		if str(p.get("a1", "")) in ["sculp:lane", "sculp:ride", "sculp:rolls"] and p.get("src") == m and float(p["t"]) < 0.0:
 			p["dur"] = -9.0
 	_late = []
+	# (HE FALLS IN THE MIDDLE OF A DARK, as often as not: what lies of his on the floor runs off it, and the shafts fade out of the air (censor_light.gd step, censor_anew_hall.gd _day); it was all gone from one picture to the next)
+	var lay := [light.grey, light.flood, light.shown]
 	super(m)
+	if Busts.here():
+		light.grey = lay[0]
+		light.flood = lay[1]
+		light.shown = lay[2]
 
 
 # --- round what stands ---

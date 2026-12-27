@@ -119,6 +119,12 @@ func wake(g: int, toward: Vector2) -> void:
 
 func step(dt: float, at: Vector2, follow: bool) -> void:
 	dark = move_toward(dark, 0.0 if over >= 0.0 else (1.0 if night else half), dt / 1.2)
+	if over >= 0.0:
+		for q in [grey, flood]:
+			if not q.is_empty():
+				q["k"] = float(q["k"]) - dt / 0.8
+				if float(q["k"]) <= 0.0:
+					q.clear()
 	for b in beams:
 		b["t"] += dt
 		if b.has("burns"):

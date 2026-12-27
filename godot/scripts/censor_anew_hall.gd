@@ -38,6 +38,7 @@ var _panes_were := {}
 var _day_back := false
 var _gal := 0.0
 var _show := 0.0
+var _warned := Vector4.ZERO
 var _lit: ShaderMaterial
 var _told := false
 
@@ -483,7 +484,16 @@ func _tell(L) -> void:
 ## Which of his great waves is coming, how far on its warning is.
 func _warns() -> Vector4:
 	var A = m.h2.act
-	if not Anew.IN_LIGHT or m.dead:
+	if m.dead:
+		# (he fell in the middle of it: the ground lets go of it stone by stone, as it took it)
+		_warned.z = move_toward(_warned.z, 0.0, get_process_delta_time() / 0.5)
+		return _warned if _warned.z > 0.0 else Vector4.ZERO
+	_warned = _warning(A)
+	return _warned
+
+
+func _warning(A) -> Vector4:
+	if not Anew.IN_LIGHT:
 		return Vector4.ZERO
 	# (the wave runs: before it the ground stays as it was told, till it is there)
 	var L = m.h2.light
@@ -676,6 +686,10 @@ func _process(dt: float) -> void:
 		if Anew.IN_LIGHT and float(L.over) < 0.75:
 			m.face = m.face.rotated(clampf(m.face.angle_to(Vector2(1, 1)), -5.0 * dt, 5.0 * dt)).normalized()
 		L.step(dt, m.world, false)
+		if float(L.over) > 1.3:
+			for b in L.beams:
+				if float(b["shut"]) < 0.0:
+					b["shut"] = 0.0
 		if float(L.over) > 1.6:
 			L.beams = []
 		if Anew.IN_LIGHT:
@@ -711,7 +725,8 @@ func _process(dt: float) -> void:
 			m.set_meta("own_ring", true)
 	if not m.dead:
 		_show = move_toward(_show, float(L.shown) * (0.25 + 0.75 * L.shafts.reduce(func(a, b): return a + float(b), 0.0) / Light.SHAFTS), dt / 0.5)
-	else:
+	elif _gal <= 0.0:
+		# (he fell as the shafts stood in the air: the rows of faces come out of the shade with the day, they do not drop into it for a picture first)
 		_show = 0.0
 	_tell(L)
 	if m.dead:
@@ -879,7 +894,7 @@ func _day(P, L, dt: float) -> void:
 	_clean(P, smoothstep(0.55, 1.7, t))
 	# (and stands in the air of it, shaft beside shaft)
 	if Anew.IN_LIGHT:
-		L.shown = smoothstep(1.9, 2.8, t) * (1.0 - smoothstep(6.0, 9.0, t)) * 0.8
+		L.shown = maxf(move_toward(L.shown, 0.0, dt / 0.7), smoothstep(1.9, 2.8, t) * (1.0 - smoothstep(6.0, 9.0, t)) * 0.8)
 	if t > 1.7 and _gone.any(func(g): return g > 0.0):
 		for i in Light.SHAFTS:
 			_gone[i] = maxf(0.0, _gone[i] - dt / 0.8)

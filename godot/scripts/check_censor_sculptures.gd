@@ -9,6 +9,8 @@
 ##   `--what=dark`    THE LIGHT HAS GONE OUT, and what he does then (`--rolled=1`: but one head has rolled; `--hero_at`), at the seconds `--at` counted from the dark
 ##   `--what=homeward` the strokes that strike out the light, the hero at places all over the hall: how many run straight up the picture, how long they are
 ##   `--what=risen`   THE HERO FALLS AND GETS UP AGAIN in the middle of each of his moves (ad_revive.gd: the move broken off): he goes on whole and seen, nothing of the hero's is held any more
+##   `--what=sky`     LIGHT AND DARK: how the light goes out and comes back, each of its ways
+##   `--what=last`    HE FALLS in the middle of a dark, a flood, a Hush, as the light comes back (`--when=`): it goes over, it does not jump
 ##   `--what=fight`   as check_censor_anew.gd's; at its end the counts: plain strokes, great moves, busts broken, the longest time without a great move
 extends "res://scripts/check_censor_anew.gd"
 
@@ -84,6 +86,8 @@ func run(main, hero, d: String) -> void:
 			await _homeward()
 		"sky":
 			await _back_and_forth()
+		"last":
+			await _last_light()
 		"entrance":
 			await _entrance()
 		"fight":
@@ -679,6 +683,63 @@ func _dark() -> void:
 			t += M.get_process_delta_time()
 		await _snap("dark_%02d" % n)
 	_after_the_dark(AI)
+
+
+## HE FALLS IN THE MIDDLE OF IT (`--what=last`, drawn): in the dark, in the flood, as its wave runs or is told, in the Hush's grey, as he paints the day out, as it comes back (`--when=`). The light goes over then too, it does not
+## jump: the mean of the picture from one picture to the next, for so long as his end is.
+## (the Hush's black ring goes with him as he falls: 3.5. The rows of faces dropped into the shade before: 10.8)
+const NO_JUMP := 4.0
+func _last_light() -> void:
+	await _settle()
+	var AI = boss.h2
+	var when: String = M._arg("when")
+	AI.phase = 3
+	AI.nights = 3
+	var by_day: bool = when in ["hush", "dusk"]
+	AI.light.night = not by_day
+	AI.light.shafts = [1.0, 1.0, 1.0, 1.0, 1.0] if by_day else [0.0, 0.0, 0.0, 0.0, 0.0]
+	AI._dawns = -1.0
+	if not by_day:
+		AI._went_out()
+		AI._open(boss, AI._first_eyes(h), h.world)
+	await _wait_calm(1.6)
+	AI.rest = 0.0
+	if when == "dawn":
+		AI._dawn(boss)
+	elif when != "dark":
+		AI.start_act(boss, AI.acts(), {"flood": 8, "wave": 8, "told": 8, "hush": 3, "dusk": 12}[when], h)
+	var at: float = {"flood": 3.6, "wave": 1.9, "told": 0.8, "hush": 2.4, "dusk": 9.0, "dawn": 0.75, "dark": 0.5}[when]
+	var t := 0.0
+	while t < at and not (when == "dusk" and AI.light.half > 0.0):
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	_drawn(true)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	boss.hurt(1e9)
+	var was := -1.0
+	var most := 0.0
+	var most_at := 0.0
+	var says := []
+	t = 0.0
+	while t < 5.0:
+		await RenderingServer.frame_post_draw
+		var img: Image = M.get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_L8)
+		img.resize(106, 49, Image.INTERPOLATE_BILINEAR)
+		var sum := 0.0
+		for q in img.get_data():
+			sum += q
+		var is_: float = sum / (106.0 * 49.0)
+		if was >= 0.0 and absf(is_ - was) > most:
+			most = absf(is_ - was)
+			most_at = t
+		was = is_
+		if says.size() < int(t / 0.25) + 1:
+			says.append("%.0f" % is_)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	_say(boss.dead and most <= NO_JUMP, "he falls, %s: the greatest step of the light from one picture to the next %.1f of 255, %.2f s after; every quarter of a second %s" % [when, most, most_at, " ".join(says)])
 
 
 ## LIGHT AND DARK (`--what=sky`): he paints the day out with two strokes (out_XX), what he does then, and how it comes back (back_XX). `--hero_at=x,y`, `--boss_at=x,y`; `--act=3`: in that act of his; `--long=1`: the long way,
