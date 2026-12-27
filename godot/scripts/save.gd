@@ -216,6 +216,9 @@ static func run_of(main) -> Dictionary:
 		run["riftTold"] = true
 	# (THE PORTAL RUN, portal_run.gd: his level, its place and his deck: written only with its switch on)
 	main.PortalRun.save(main, run)
+	# (ONE WEAPON IN EACH HAND: that his off hand's plain fellow has been given, once: heroes/six_arms.gd both; in the run of those three heroes alone)
+	if load("res://scripts/heroes/six_arms.gd").OFF.has(h.cls):
+		run["bothHands"] = true
 	return run
 
 
@@ -477,9 +480,10 @@ static func melded_before(loot, s: Dictionary) -> bool:
 static func restore_run(main, s: Dictionary) -> void:
 	# (THE BRAWLER'S COMBOS: a Fourth Globe he holds named The Hat Trick, heroes/brawler5.gd)
 	preload("res://scripts/heroes/brawler5.gd").rename_pieces(s)
-	# (AN ARENA SWORD, a way of the Gladiator's that is gone, is a sword and shield: heroes/six_arms.gd)
-	load("res://scripts/heroes/six_arms.gd").mended(s)
 	var loot = main.loot
+	# (ONE WEAPON IN EACH HAND: a pair of before is the main hand's piece, and its plain fellow given once: heroes/six_arms.gd)
+	load("res://scripts/heroes/six_arms.gd").both(loot, s)
+	load("res://scripts/heroes/six_arms.gd").mended(s)
 	var h = main.hero
 	var q = main.quest610
 	# (A BOUGHT HERO'S OWN WORD, EACH: whether this hero has had his own copy, class_words.gd own_word)

@@ -27,8 +27,6 @@ const Tree20 := preload("res://scripts/heroes/demon_tree.gd")
 ## yet): each the owner's to say, each this one line.
 const MOVES := ["dmrake", "dmdamning", "dmstep"]
 const WORD := ""
-## The first word of all he is given (words.json firstOf, as each hero has one).
-const FIRST_WORD := {"word": "fire", "skill": 0}
 ## WHAT HE SAYS (speech.gd, over his head; no voice): as he comes onto a floor, now and then in a fight, and at the few moments every hero
 ## has a line for. Dry and proud, and never a rule of the game.
 const LINES := {
@@ -126,8 +124,10 @@ static func warlock_waits() -> bool:
 static func install(loot = null) -> void:
 	var D: Dictionary = Words.data()
 	if not D["classes"].has("demon"):
-		D["classes"]["demon"] = {"name": "Demon", "blurb": BLURB, "primary": "str", "two": null,
-			"attrs": {"str": 14, "dex": 6, "int": 8}, "starts": "wraps", "moves": MOVES.duplicate()}
+		# (A HERO OF TWO, Strength and Intelligence in equal parts, 27 Dec 2026: “I need that int scaling to be in his kit”. All he does grows by their sum less 8 (words.gd
+		# resolve): 14 for a new one, and for one saved from before, 14 and 8, as it was; Flame, Frost and Lightning too: words.gd GROWS_WHOLE)
+		D["classes"]["demon"] = {"name": "Demon", "blurb": BLURB, "primary": "str", "two": ["str", "int"],
+			"attrs": {"str": 11, "dex": 6, "int": 11}, "starts": "wraps", "moves": MOVES.duplicate()}
 		var S: Dictionary = D["skills"]
 		S["dmrake"] = (S["rake"] as Dictionary).duplicate(true)
 		S["dmrake"].merge({"id": "dmrake", "dmg": 0.8, "range": 3.5, "arc": true, "arcCos": -0.1, "windup": 0.42, "follow": 0.5,
@@ -138,7 +138,6 @@ static func install(loot = null) -> void:
 		S["dmstep"] = (S["demonstep"] as Dictionary).duplicate(true)
 		S["dmstep"].merge({"id": "dmstep", "dmg": 0.6, "cooldown": 4, "range": 6, "radius": 1.2,
 			"desc": "Turn to smoke and pass through enemies, up to 6 tiles, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4 tiles for 60% damage and leave Burning Ground for 3 seconds."}, true)
-		D["firstOf"]["demon"] = FIRST_WORD
 		D["furnaceOf"]["demon"] = "poison"
 		if WORD != "":
 			preload("res://scripts/class_words.gd").table()["demon"] = WORD

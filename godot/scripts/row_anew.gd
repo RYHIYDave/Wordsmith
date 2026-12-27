@@ -34,6 +34,19 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_deep = [_beyond]
 
 
+## (its floor keeps its own blue stones, whatever the yards' are: src/art/yard_anew.ts rowTones)
+func _first(sh: Dictionary) -> Array:
+	var all: Array = super(sh)
+	if not (sh.get("more") is Dictionary and sh["more"].has("row")):
+		return all
+	all = all.duplicate()
+	var own: Dictionary = sh["more"]["row"]
+	var c: Array = own["day" if by_day else "night"]
+	for i in c.size():
+		all[int(own["at"]) + i] = c[i]
+	return all
+
+
 ## The door of cell `i` at a moment of it: "shut", "rattle0" to "rattle3", "bang0" to "bang5", "open".
 func cell_door(i: int, what: String) -> void:
 	var n := int(what.right(1))

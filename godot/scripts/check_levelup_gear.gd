@@ -131,7 +131,9 @@ func run(main, hero, dir: String) -> void:
 	await _wait(0.5)
 	await M._snap(dir + "/before_%s.png" % cls)
 	var old: Array = _attr_hits(inv)
-	_line(old.size() == 3 and (old[0][0] as Rect2).size.y < 30.0, "switch off: the three small +5 buttons at the foot, as before")
+	# (the menus of today, slate.gd ON, have one look for it, the three large buttons, whatever the switch says; the old ones had three small ones at the foot)
+	var today: bool = preload("res://scripts/slate.gd").ON
+	_line(old.size() == 3 and ((old[0][0] as Rect2).size.y >= 60.0 if today else (old[0][0] as Rect2).size.y < 30.0), "switch off: %s (%s)" % ["today's menus draw the three large buttons all the same" if today else "the three small +5 buttons at the foot, as before", old.map(func(o): return o[0].size)])
 	inv.toggle()
 	await _wait(0.2)
 	# (a press on INVENTORY with the switch on: open on GEAR, even with a word just come by waiting to be offered)
@@ -174,9 +176,12 @@ func run(main, hero, dir: String) -> void:
 			ok = ok and want == got and inv._lv_fmt(c[0], before[c[0]], c[3]) == inv._lv_fmt(c[0], c[1], c[3])
 		# (and every number it does not name is one it does not change)
 		for k in real:
-			# (the share his hits grow by is told only where the hit's own numbers do not show it)
-			if not shown.has(k) and not (k == "dmgk" and shown.has("hit")):
+			if not shown.has(k):
 				ok = ok and str(real[k]) == str(before[k])
+		# (his hit by its own numbers, those before and after never the same to read: never a share of them)
+		if shown.has("hit"):
+			var c: Array = shown["hit"]
+			ok = ok and inv._lv_fmt("hit", c[1], c[3]) != inv._lv_fmt("hit", c[2], c[3])
 		_line(ok and not by[a].is_empty(), "+5 %s: %s" % [a.to_upper(), ", ".join(said)])
 	var lines: Dictionary = {}
 	for a in ["str", "dex", "int"]:

@@ -11,6 +11,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const OneFloor := preload("res://scripts/one_floor.gd")
+const BossEnd := preload("res://scripts/boss_end.gd")
 const DIR := "res://assets/home_way/"
 
 ## (2) its times, seconds from the boss's fall: the floor begins to split; bursts; the stones up; set; their cuts light, one after
@@ -191,10 +192,14 @@ func _process(dt: float) -> void:
 			return
 		if not won:
 			won = true
-			# (a boss whose end is longer than all this says so, and it waits so many seconds more: `way_waits` of his fight; nothing is laid over a boss's end: boss_end.gd)
+			# (HIS END PLAYS FIRST, every boss's: the floor does not so much as crack before it is over. The owner, 27 Dec 2026: “If you're going to have death
+			# animations, the portal needs to wait to spawn until the animation is done”. How long it is, is told in one place for all that waits for it: boss_end.gd.
+			# `way_waits` of his fight: longer still)
 			for m in monsters.list:
-				if is_instance_valid(m) and m.boss and m.h2 != null and m.h2.has_method("way_waits"):
-					t = minf(t, -float(m.h2.way_waits()))
+				if is_instance_valid(m) and m.boss:
+					t = minf(t, SPLIT - BossEnd.secs(m))
+					if m.h2 != null and m.h2.has_method("way_waits"):
+						t = minf(t, -float(m.h2.way_waits()))
 			main.floor_won()
 		if mode == 1:
 			_wait_for_way(dt)

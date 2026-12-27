@@ -77,7 +77,7 @@ static func draw(C, ci: CanvasItem, c: String, r: Rect2) -> void:
 	elif C._saved(c) and not C._unlocked.has(c):
 		C._saved_tag(ci, top, c)
 	else:
-		var s := "UNLOCKED" if C._unlocked.has(c) else ("FREE" if FREE.has(c) else ("YOURS" if C._shop() != null and bool(C._shop().get("on")) and not Six.OPEN else "OPEN"))
+		var s := "UNLOCKED" if C._unlocked.has(c) else ("FREE" if FREE.has(c) else ("UNLOCKED" if C._shop() != null and bool(C._shop().get("on")) and not Six.OPEN else "OPEN"))
 		var w: float = C._width(s, "small") + 7.0
 		C._box(ci, r.position.x + 3.0, r.position.y + 14.0, w, 11.0, C.T["ink"], C.T["accent"] if s != "FREE" else C.T["edgeHi"])
 		C._text(ci, s, r.position.x + 7.0, r.position.y + 17.0, C.T["accent"] if s != "FREE" else C.T["text"], {"font": "small"})

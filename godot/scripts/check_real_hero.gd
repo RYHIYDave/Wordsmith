@@ -7,7 +7,7 @@
 extends "res://scripts/check_portal_play_film.gd"
 
 const Tal := preload("res://scripts/talents.gd")
-const MAIN := {"warrior": "str", "brawler": "str", "demon": "str", "gladiator": "str", "cleric": "str", "ranger": "dex", "assassin": "dex", "cannoneer": "dex", "spellslinger": "dex",
+const MAIN := {"warrior": "str", "brawler": "str", "demon": "str", "gladiator": "str", "cleric": "str", "cannoneer": "str", "ranger": "dex", "assassin": "dex", "spellslinger": "dex",
 	"mage": "int", "warlock": "int", "tinkerer": "int", "necromancer": "int"}
 var _rng := RandomNumberGenerator.new()
 

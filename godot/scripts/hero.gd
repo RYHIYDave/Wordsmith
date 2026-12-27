@@ -1183,8 +1183,9 @@ func avg_hit(i: int, frac: float, as_el := "") -> float:
 ## (THE DAMAGE WORDS REWORKED, words.gd) ONE HIT OF MOVE `i`, ITS LEAST AND ITS MOST, as the ATTACKS page gives it (inventory.gd
 ## hit_range) with POWER_PHYS or POISON_KIND on: the hit as hit_monster makes it, both halves of a two-kind hit, each with his
 ## gear's flat damage and bonus of its own kind, Power's bonus on the physical one alone; without his might or what comes and goes
-## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it.
-func hit_span(i: int) -> Array:
+## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it. `exact`: not rounded (LEVEL UP
+## ON THE GEAR PAGE, inventory.gd: a point's worth is less than a whole one on a small weapon).
+func hit_span(i: int, exact := false) -> Array:
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var e2: String = str(r.get("element2", ""))
@@ -1198,7 +1199,11 @@ func hit_span(i: int) -> Array:
 			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
 				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
 		# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: a move whose blows are shares of its hit, the least and the most)
-		out.append(maxi(1, roundi(v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top]))))
+		var hit := v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top])
+		if exact:
+			out.append(maxf(1.0, hit))
+		else:
+			out.append(maxi(1, roundi(hit)))
 	return out
 
 
@@ -4816,11 +4821,14 @@ const Skins := preload("res://scripts/skins.gd")
 var skin := ""
 var _held = null
 var _six_way := ""
-func dress(item) -> void:
+## (THE GLADIATOR'S WAY goes by his off hand, `off`: heroes/six_arms.gd)
+var _off = null
+func dress(item, off = null) -> void:
 	_held = item
+	_off = off
 	var s: Dictionary = Skins.worn(cls, item, arms())
 	# (THE GLADIATOR: sword and shield, or two swords: each its own pictures, only the one he holds taken in; his moves' names and cards with them: heroes/six.gd)
-	if Six.is_six(cls) and Six.way(cls, item) != _six_way:
+	if Six.is_six(cls) and Six.way(cls, off) != _six_way:
 		_lay_arts(s)
 		return
 	if str(s.get("group", "")) == skin:
@@ -4850,7 +4858,7 @@ func _lay_arts(s: Dictionary) -> void:
 	skin = str(s.get("group", ""))
 	# (THE SIX NEW HEROES: heroes/six.gd)
 	if Six.is_six(cls):
-		_six_way = Six.way(cls, _held)
+		_six_way = Six.way(cls, _off)
 		Six.named_for(cls, _six_way)
 		arts = Six.arts(cls, _six_way)
 		art = arts["town" if in_town else "dungeon"]

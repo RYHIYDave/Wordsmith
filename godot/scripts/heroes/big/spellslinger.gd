@@ -4,7 +4,7 @@
 ##   when he began; let go, he takes the way he will stand in from where the whirl is, a last quarter turn on (big_end); his stand-in is turned round and round by the rules.
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "THE GUNSLINGER'S DANCE", "verb": "DANCE", "icon": "dance", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0],
+const MOVE := {"name": "DANCE", "verb": "DANCE", "icon": "dance", "kind": "channel", "longest": 3.0, "mark": "", "still": 0.1, "cast": "sixbig", "sound_in": ["equip", -3.0],
 	"pics": {"big_on": {"fps": 60.0}}}
 
 

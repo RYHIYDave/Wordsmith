@@ -12,7 +12,7 @@ const TWIGS := {
 	"warrior": {"id": "bigskewer", "name": "Skewer", "path": "gsword", "from": "sweepingcut", "at": [2.8, 3.1],
 		"text": "The first enemy your Lunge hits is carried on your sword to where you stop and slammed down: 150% more damage to it, and enemies within 1.5 tiles take 150% damage. Does not carry Bosses."},
 	"ranger": {"id": "bigbarrage", "name": "Barrage", "path": "shaft", "from": "quickdraw", "at": [1.9, 2.85],
-		"text": "Your Power Draw becomes Barrage: hold to loose 8 arrows per second for up to 2.5 seconds, in a narrow fan where you aim. Each arrow deals 60% damage."},
+		"text": "Your Longshot becomes Barrage: hold to loose 8 arrows per second for up to 2.5 seconds, in a narrow fan where you aim. Each arrow deals 60% damage."},
 	"mage": {"id": "bigprism", "name": "Prism", "path": "lightning", "from": "forking", "at": [2.5, 2.85],
 		"text": "Past the first enemy it hits, your Beam splits in 3."},
 	"warlock": {"id": "bigmaw", "name": "The Maw", "path": "demon", "from": "hunger", "at": [0.35, 0.15],
@@ -20,7 +20,7 @@ const TWIGS := {
 	"tinkerer": {"id": "bigcluster", "name": "Cluster Rockets", "path": "works", "from": "bombsaway", "at": [-2.85, 0.75],
 		"text": "Each Salvo rocket breaks into 3 small rockets as it bursts. Each small rocket deals 50% of the damage."},
 	"brawler": {"id": "bigkicks", "name": "Hundred Kicks", "path": "kick", "from": "vswitchkick", "at": [7.65, 3.4],
-		"text": "Hundred Fists becomes Hundred Kicks: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. It ends in a leaping axe kick for 150% damage within 1.5 tiles."},
+		"text": "Fist Flurry becomes Hundred Kicks: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. It ends in a leaping axe kick for 150% damage within 1.5 tiles."},
 }
 const DEMON_TWIG := ["The Maw", "damnation", [1.95, 2.85], ["dmfan"], false, TWIGS["warlock"]["text"]]
 const DEMON_RUNE := ["X.ooo.X", ".X.o.X.", "..X.X..", ".X.o.X.", "X.ooo.X"]
@@ -31,11 +31,11 @@ const NAMES := {
 const WORDS := {
 	"warrior": {
 		"greatsword": "Weapon. Every weapon you find is a Greatsword. TAP: Strike. HOLD: Whirl, one spin around you. SWIPE AND HOLD: Lunge.",
-		"battleaxe": "Weapon. Every weapon you find is a Battle Axe. TAP: Cleave. HOLD: Axe Throw; the axe returns to you. SWIPE AND HOLD: Leaping Chop.",
+		"battleaxe": "Weapon. Every weapon you find is a Battle Axe. TAP: Cleave. HOLD: Axe Throw; the axe returns to you. SWIPE AND HOLD: Axefall.",
 		"warhammer": "Weapon. Every weapon you find is a Warhammer. TAP: Smash. HOLD: Earthquake. SWIPE AND HOLD: Bull Rush.",
 		"drilledleap": "Each enemy your Lunge hits makes it hit the next one 15% harder, up to 60%.",
 		"footwork": "Each kill reduces Lunge's cooldown by 1 second.",
-		"headlong": "Each kill reduces Leaping Chop's cooldown by 1 second.",
+		"headlong": "Each kill reduces Axefall's cooldown by 1 second.",
 		"bulldozer": "Bull Rush stuns the enemies it carries for 0.8 seconds wherever you stop. 50% reduced duration on Elites. Does not affect Bosses.",
 	},
 	"ranger": {
@@ -59,11 +59,11 @@ const WORDS := {
 	"brawler": {
 		"vlightfeet": "Your roll is ready again 33% sooner.",
 		"vfirestarter": "Your roll makes your next hit the third of a combo.",
-		"vmomentum": "The last blow of Hundred Fists makes your next hit the third of a combo.",
-		"vstoke": "The third hit of a combo reduces Hundred Fists' cooldown by 1 second when it lands.",
+		"vmomentum": "The last blow of Fist Flurry makes your next hit the third of a combo.",
+		"vstoke": "The third hit of a combo reduces Fist Flurry' cooldown by 1 second when it lands.",
 		"vhangtime": "You cannot be hurt at any time in your roll, nor in the air: Jumping Uppercut, Leaping Spinning Kick and Jumping Knee.",
-		"vfullset": "Hundred Fists straight after the third hit of a combo: its last blow deals 200% more damage and throws enemies back 3 tiles.",
-		"vlauncher": "The last blow of Hundred Fists throws every enemy it reaches into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
+		"vfullset": "Fist Flurry straight after the third hit of a combo: its last blow deals 200% more damage and throws enemies back 3 tiles.",
+		"vlauncher": "The last blow of Fist Flurry throws every enemy it reaches into the air, as the Jumping Uppercut does. Hits on enemies in the air deal 100% more damage.",
 		"vfirestance": "The third hit of a combo leaves the ground burning where it lands for 3 seconds. (Fire, Lightning or Poison Stance: only one.)",
 		"vthunderknee": "The third kick of a combo arcs lightning to the 3 nearest enemies within 3.5 tiles of each enemy hit, for 50% damage, and Staggers them. With Lightning Stance, an enemy your lightning kills arcs the lightning on to the next enemy, up to 4 times.",
 	},

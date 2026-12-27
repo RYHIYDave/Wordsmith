@@ -360,7 +360,7 @@ func _pass_button(r: Rect2) -> void:
 	var label := "NO-ADS PASS: %s" % sh.price(sh.PASS)
 	var col: Color = T["accent"]
 	if sh.has_pass():
-		label = "NO-ADS PASS: YOURS"
+		label = "NO-ADS PASS: BOUGHT"
 		col = T["dim"]
 		_box(x, y, w, h, T["bg"], T["edge"])
 	elif sh.busy == sh.PASS:
