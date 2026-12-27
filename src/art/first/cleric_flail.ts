@@ -131,9 +131,21 @@ export function keyed(b: Body, name: string, how: string, keys: readonly Key[], 
   };
 }
 
+/** A FOOT THAT IS MEANT TO BE ON THE FLOOR IS ON IT: where the hips have gone further than the leg is long, its toe is drawn after them along the floor, not lifted off it. */
+function feetDown(B: Build, q: Bones): Bones {
+  const s = solve(B, q as Posed), o = { ...q } as unknown as Record<string, number>, max = (B.shank + B.thigh) * 0.996;
+  for (const [n, S, hip] of [['l', 'L', s.hipL], ['r', 'R', s.hipR]] as const) {
+    const toes = o[`${n}fp`], on = toes > 0 ? B.ball * Math.sin(toes * D) + B.ankle * (Math.cos(toes * D) - 1) : 0;
+    if (o[`${n}fz`] - on > 0.8) continue;
+    const x = o[`${n}fx`], y = (S === 'L' ? B.stance : -B.stance) + o[`${n}fy`], z = B.ankle + o[`${n}fz`], dx = x - hip[0], dy = y - hip[1], dz = z - hip[2], flat = Math.hypot(dx, dy), can = Math.sqrt(Math.max(0, max * max - dz * dz));
+    if (flat <= can || flat < 1e-3) continue;
+    o[`${n}fx`] += dx * (can / flat - 1); o[`${n}fy`] += dy * (can / flat - 1);
+  }
+  return o as unknown as Bones;
+}
 /** Her bones at a moment, her left hand on the haft where the move has it there. */
 export function bonesOf(b: Body, r: Raw): { s: Skeleton; q: Bones } {
-  const el = Math.asin(clamp(r.h[2], -1, 1)) / D, az = Math.atan2(r.h[1], r.h[0]) / D, q0 = { ...r.q, wAz: az, wEl: el } as Bones;
+  const el = Math.asin(clamp(r.h[2], -1, 1)) / D, az = Math.atan2(r.h[1], r.h[0]) / D, q0 = feetDown(b.B, { ...r.q, wAz: az, wEl: el } as Bones);
   let s = solve(b.B, q0 as Posed);
   if (r.both < 0.02) return { s, q: q0 };
   // (under the right one, toward the butt)

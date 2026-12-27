@@ -72,7 +72,7 @@ export function layStar(f: Form, at: V3, eye: V3, along: V3, r: number, tone: nu
   f.begin('star', STUFF.light);
   const P: V3[] = [];
   for (let i = 0; i < n * 2; i++) { const a = ((i + (i % 2 ? 0 : 0.35 * (hash(i, seed, 2) - 0.5))) / (n * 2)) * Math.PI * 2, k = i % 2 ? 0.3 : (0.6 + 0.4 * hash(i, seed, 7)) * (Math.cos(a) > 0.6 ? 1.35 : 1); P.push(add(at, add(mul(x, Math.cos(a) * r * k), mul(y, Math.sin(a) * r * k)))); }
-  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], e = (j: number): number => (j % 2 ? tone : tone - 1.6); f.tri(add(at, mul(eye, 6)), add(a, mul(eye, 6)), add(b, mul(eye, 6)), eye, eye, eye, [4.4, 0], [e(i), 0], [e(i + 1), 0]); }
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], e = (j: number): number => (j % 2 ? tone : tone - 1.6); f.tri(add(at, mul(eye, -12)), add(a, mul(eye, -12)), add(b, mul(eye, -12)), eye, eye, eye, [4.4, 0], [e(i), 0], [e(i + 1), 0]); }
 }
 /** The pane's own facets: eight pieces of its shape (u across, v up it). */
 const FACETS: readonly (readonly (readonly [number, number])[])[] = (() => {
