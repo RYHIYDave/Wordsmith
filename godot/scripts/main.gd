@@ -1470,6 +1470,9 @@ func _ready() -> void:
 		preload("res://scripts/hold_list.gd").ON = _arg("holdlist") == "1"
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
+	# (THE KING'S KNIGHT'S LOW SWEEP, act3/kknight.gd KNIGHT_SWEEP: `--knightsweep=0` leaves him his cleave and his banner)
+	if _arg("knightsweep") != "":
+		preload("res://scripts/act3/kknight.gd").KNIGHT_SWEEP = _arg("knightsweep") == "1"
 	# (THE OSSUARY GOLEM'S SKELETON HURL, act1/golem_hurl.gd GOLEM_HURL, off: `--golemhurl=1` for a run, with `--deadanew=1`)
 	if _arg("golemhurl") != "":
 		preload("res://scripts/act1/golem_hurl.gd").GOLEM_HURL = _arg("golemhurl") == "1"
@@ -5934,7 +5937,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 	print("FOEWORDS %s: %s %s" % [name, line, "OK" if ok else "WRONG"])
 
 
-const ANEW_CHECKS := {"lightlook": "check_light", "groundattacks": "check_ground_attacks", "guardianswing": "check_guardian_swing", "nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
+const ANEW_CHECKS := {"knightsweep": "check_knight_sweep", "lightlook": "check_light", "groundattacks": "check_ground_attacks", "guardianswing": "check_guardian_swing", "nobodystuck": "check_nobody_stuck", "farsigns": "check_far_signs", "chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "eyeedges": "check_eye_edges", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingfight": "check_ratking_fight",
 	"ratkingdeadly": "check_ratking_deadly", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "censculp": "check_censor_sculptures", "censorlight": "check_censor_light", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "wolfseen": "check_wolf_seen", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",

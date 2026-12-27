@@ -384,7 +384,7 @@ const E: V3 = [Math.SQRT1_2 * 0.866, -Math.SQRT1_2 * 0.866, 0.5];
 /** POLISHED PLATE shows the hall: a dark floor, a bright line of far windows, a dim vault, by the way it is turned. */
 const shown = (n: V3): number => { const k = 2 * dot3(n, E), z = k * n[2] - E[2]; return z < -0.62 ? 0.2 : z < -0.2 ? -1.5 : z < 0.02 ? 1.7 : z < 0.5 ? -0.5 : 0.7; };
 
-export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas = canvasOfSoldier(who), sweep: readonly (readonly [V3, V3])[] | null = null): SolDrawn {
+export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas = canvasOfSoldier(who), sweep: readonly (readonly [V3, V3])[] | null = null, mown = false): SolDrawn {
   const Q = heldRight(who, Q0);
   const { fig: g, stuff, of } = begin(yaw);
   const B = FRAMES[who], K = BODY[who];
@@ -725,7 +725,28 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
     else if (Q.ban === 2) banner(g, bm, L0, Q.left, Q.lflat, Q.furl, Q.trail, Q.flick);
   }
   g.whole = turned;
-  if (sweep && sweep.length > 1) {
+  if (sweep && mown) {
+    // THE LOW SWEEP'S: one body of light, as broad as the blade where the blade is, drawn out thin behind it along the way its point
+    // went; the light in it runs out in long threads of unlike length. One stuff, three steps of its own shade: no bands.
+    const sh = of({ tones: GT.steel, own: true, at: (_p, _n, tag) => ({ d: Number(tag ?? 0) }) });
+    const n = sweep.length - 1, M2 = 14;
+    const q = (k: number, u: number): V3 => { const x = Math.max(0, Math.min(n, k * n)), i = Math.min(n - 1, Math.floor(x)); const v = lerp3(lerp3(sweep[i][0], sweep[i][1], u), lerp3(sweep[i + 1][0], sweep[i + 1][1], u), x - i); return [v[0], v[1], Math.max(0.8, v[2])]; };
+    // (how far in from the point's own way it reaches, `k` of the way from its tail to the blade: along the whole edge of the blade at the last)
+    const inner = (k: number): number => 1 - 0.76 * k ** 1.5;
+    for (let j = 0; j < M2; j++) {
+      // (how far back from the blade the light lies on this thread of it: long and short by turns, longest where the point goes; a thread's end is a point)
+      const e = j / (M2 - 1), far = clamp01(0.8 - 0.6 * e + 0.4 * (hash(j, seed, 61) - 0.5)), near = clamp01(1.02 - 0.3 * e ** 2 + 0.26 * (hash(j, seed, 67) - 0.5));
+      for (let i = 0; i < n; i++) {
+        const k0 = i / n, k1 = (i + 1) / n, u0 = j / M2, u1 = (j + 1) / M2;
+        const U = (k: number, u: number): number => lerp(inner(k), 1 - 0.07 * k ** 6, u);
+        const A = q(k0, U(k0, u0)), B = q(k0, U(k0, u1)), C2 = q(k1, U(k1, u1)), D2 = q(k1, U(k1, u0));
+        const put = (x: V3, y: V3, z: V3, d: number): void => { if (Math.hypot(...cross(sub(y, x), sub(z, x))) > 0.02) g.tri(sh, 'sweep', x, y, z, 0.3, 0, String(d)); };
+        const tone = (k: number): number => (k >= near ? 2 : k >= far ? 1 : 0);
+        const t0 = tone(k0), t1 = tone(k1);
+        if (t0 !== t1) { const m = lerp3(A, B, 0.5); put(A, m, D2, t0); put(m, B, C2, t0); put(m, C2, D2, t1); } else { put(A, B, C2, t0); put(A, C2, D2, t0); }
+      }
+    }
+  } else if (sweep && sweep.length > 1) {
     // THE SHEET HIS BLADE ITSELF SWEEPS, from where it was a moment ago to where it is: ONE sheet, whole and broad at the blade, its tail tattered
     const sh = of({ tones: foot ? GT.fire : mir ? GT.glass : GT.feather, own: true, at: (_p, _n, tag) => ({ d: Number(tag ?? 0) }) });
     const n = sweep.length - 1, M2 = 9;
