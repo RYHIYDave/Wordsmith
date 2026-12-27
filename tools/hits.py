@@ -19,7 +19,7 @@ for d in sys.argv[1:]:
             q = G[k]; B = collections.defaultdict(list)
             for r in q:
                 for m, l in r["by"].items(): B[m] += l
-            if k[3] in ("half", "good"):
+            if k[3] in ("half", "good", "never"):
                 w = [r for r in q if r["end"] == "won"]
                 print("%2d %-9s %-10s %-5s won %2d of %2d | %s" % (*k[:4], len(w), len(q), "  ".join("%s %s%.0f s, %d fl, low %.0f%%%s" % (r["cls"][:4], {"won": "", "FELL": "FELL ", "time": "TIME "}[r["end"]], r["t"], r["drunk"], 100 * r["low"], "" if r["end"] == "won" else ", left %.0f%%" % (100 * r["left"])) for r in q)))
                 continue

@@ -5,7 +5,7 @@
 ##     never    he goes to him and fights, and never gets out of a blow's way
 ##     half     the same, but he gets out of every second blow, by the toss of a coin, a step for each: the middling hand, whatever fight it is, new ones too (the hands of
 ##              check_boss_profile.gd read a boss's own signs, and one that does not know a new fight's proves nothing)
-##     good     the same, of six blows in seven. Both with three flasks, one at half his life.
+##     good     the same, of six blows in seven. All but the first with three flasks, one at half his life.
 ##   `--what=foes --fair=3:canyon`: one of each kind that lives there, set down beside one who stands still: HITFOE, each blow of his.
 ##   `--what=crowd --fair=3:canyon`: the level's own horde about one who stands still (tap: he strikes): HITCROWD, seconds till he fell.
 extends "res://scripts/check_ratking_deadly.gd"
@@ -142,6 +142,8 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 	h.barrier = h.max_barrier
 	h.blow_log = []
 	_step_t = 0.0
+	if hand != "still":
+		M.loot.potions = M.loot.POTIONS
 	if SLIPS.has(hand):
 		M.loot.potions = M.loot.POTIONS
 		var lucky := {"for": -9.0, "yes": false}

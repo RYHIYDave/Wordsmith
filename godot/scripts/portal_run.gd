@@ -625,7 +625,7 @@ const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
 ## (a boss's blow: toward the lower of the two)
 const MOVES := 0.85
 ## (the first boss of his deck meets a hero with one word and little to strike with, whose fight is half as long again: every blow of that level's boss times this)
-const GENTLE := {2: 0.8}
+const GENTLE := {2: 0.7}
 const STANDS := {"secs": 6.0, "within": 0.7, "boss": 0.4, "else": 0.25}
 const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
