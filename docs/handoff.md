@@ -19,7 +19,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 - **EVERYTHING NEW IS ON FOR EVERYBODY since the second update of 26 December** (his words that morning: “No put it all in i want it today”, and “And don't bloat it with the old stuff from before”): the portal and the random
   levels, one life, crowds, the new fights, twelve heroes, the free roll with swipe and hold, the new paint, floors, town, items, menus, title, talent trees. THE HIDDEN SWITCH IS GONE. The old pictures are out of the packs; they
   still lie in the repository.
-- `main` = 57f3c9f4a468bc2a31ed7b8a50f50fc89ff16c7a (26 December, 20:00 Eastern, the sixth update of the day: the town with nothing unseen in the way and THE TRIAL STONE in its alcove, the lobster and the crane anew, the attacks spread out, the cultists' circle, the scorpion's poison only on the ground, the stronghold's door, the Android's corners). Expected iPhone 1.0 (91), Android 1.0.33, Windows 1.0.125 (runs 52035088340, 52035090508, 52035063292; read out of the logs once they are done). Under it `9f51fe8c5` (18:00, the fifth: the plain map, the runes, no shadow from a swipe: iPhone 1.0 (90), Android 1.0.32, Windows 1.0.124), `f58444cd1` (16:37, the fourth: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123), `d0597c0a3` (the third, by another chat) and `9066c21db` (the second, everything new: iPhone 1.0 (87), Android 1.0.30, Windows 1.0.121). The last state with the old game in it: `5c946cb5c` (noon, a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
+- `main` = cc085e8d8452a289b5a6ef8a5fd2a9531e372d65 (26 December, 20:56 Eastern, the seventh update of the day: THE CENSOR's new fight; the talents inside the inventory's window; levels 2, 9, 14, 16 and 21 each in a light of its own). Expected iPhone 1.0 (92), Android 1.0.34, Windows 1.0.126 (runs 52041080844, 52041082740, 52041080712; read out of the logs once they are done). Under it `57f3c9f4a` (20:00, the sixth: the town and THE TRIAL STONE, the lobster and the crane, the attacks spread out, the cultists' circle, the scorpion's poison, the stronghold's door: iPhone 1.0 (91), Android 1.0.33, Windows 1.0.125), `9f51fe8c5` (18:00, the fifth: the plain map, the runes, no shadow from a swipe: iPhone 1.0 (90), Android 1.0.32, Windows 1.0.124), `f58444cd1` (16:37, the fourth: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123), `d0597c0a3` (the third, by another chat) and `9066c21db` (the second, everything new: iPhone 1.0 (87), Android 1.0.30, Windows 1.0.121). The last state with the old game in it: `5c946cb5c` (noon, a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
   is uploaded to Google by hand.
 - Behind five taps on the word Paused (PAUSE first) stands a page with FIGHT A BOSS, frames a second and memory. Every new row can still be turned off by `--name=0` on a machine, to find a fault by halves.
 - ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
@@ -72,7 +72,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 | 12 | Rat King | his yes | 809d3c7d5 |
 | 13 | LOBSTER AND CRANE | his yes to both films, 26 December; goes into the next update or the one after it (the older fight is live until then) | art/pair-simple 90ebe0b29 |
 | 14 | Physician | his yes | cd35f094d |
-| 15 | CENSOR, big | his yes with two wishes (light and dark more often, the busts on ink bodies more often); “Put the Censor out when he's done”; the older fight is live until then | art/censor-busts |
+| 15 | CENSOR, big | live since the seventh update: his yes with two wishes, both in, and his go (“Put the Censor out when he's done”) | art/censor-busts 3cc2cbb92 |
 | 16 | Princess | his yes | 75f00a0c6 |
 | 17 | Prince | his yes | 9cf0a15ae |
 | 18 | Queen of glass | his yes; she says nothing as she comes | 8e0976ebf |
@@ -100,23 +100,26 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 - A scene never counts on where the hero stands (“A hero has a 99% to not be standing where you think they're going to be standing.”).
 - HIS LIST OF 26 DECEMBER. LIVE since the fourth and fifth update: the Cleric's walk, the Guardian's swing no larger than his club, the moonlight of level 1 that comes only through openings one can see, the plain map
   with only what has been discovered, the runes painted anew (“Keep the items, keep the consistent rune shape, just need the quality of the runes increased”), no shadow from painted swipes (body_twins).
-- THE EVENING'S LIST, each on a branch of its own, the orders in `docs/audit/2026-12-26/queue/` on `claude/happy-shannon-jfjx0w`; they come together on `feat/join-26-dec-evening`. LIVE since the sixth update: the town and the
-  Trial Stone, the attacks spread out, the cultists' circle, the scorpion's pool, the stronghold's door, the pair, the Pixel's screen. FOR THE NEXT ONE, in this order:
-  - THE LIGHT of levels 14 and 16 (art/light-palace-city 7762830ae), 2, 9 and 21 (art/light-deep-open 4a727bc59); nothing else of those two branches yet.
-  - THE TALENTS IN THE WINDOW, his yes (feat/talents-spread 0df8470d5): from every talent he has an arrow to every one he can take next, inside the inventory's window like GEAR and ATTACKS (“It’s still gotta fit in the inventory window dude”).
-  - THE CENSOR (art/censor-busts), his yes and his go (“Put the Censor out when he's done”).
+- **THE HEROES FIRST, his newest and greatest wish** (evening of 26 December): “The heroes are currently not the best drawn and coolest things in the game.  That needs to change.  I don't need their styles changed, but they just need to be the
+  most exciting thing in the game”. The brief: `docs/audit/2026-12-26/queue/heroes_first.md` on `claude/happy-shannon-jfjx0w`: a quarter larger (72 dots for 58), drawn anew on bones of their own at the Demon's level, cloth that lives, the body
+  does the hitting, the world answers a blow. NO burning words on the weapons (“Not the words.”). THE WARRIOR is the pilot (“Sure, show me what you would do with the warrior”; art/warrior-first, switch `heroesfirst=1`); the other nine follow
+  after his yes. THE NECROMANCER IS TO BE REIMAGINED (“And the necro needs a reimagining.  She doesn’t look as good as you think she does.”): three finished designs to pick from (art/queen-reimagined).
+- THE EVENING'S LIST, each on a branch of its own, the orders in `docs/audit/2026-12-26/queue/` on `claude/happy-shannon-jfjx0w`; they come together on `feat/join-26-dec-evening`. FOR THE NEXT UPDATE, ready:
+  - THE KING'S KNIGHTS, the low sweep, his pick and his yes, with NO KNOCKBACK of the hero (art/knights-sweep ed035b358). No blow of any enemy throws or pushes the hero.
+  - THE MIRROR HALL: no window anywhere, SHE STARES INTO HER MIRRORS, his own idea and his yes (art/light-palace-city 9b3834b20).
+  - EVERYTHING HITS HARDER, levels 1 to 12 (feat/hits-harder 0a6391492): “The bosses, and probably everything should do significantly more damage.  I should not be able to do this”: one rule in portal_run.gd, HOW HARD IT HITS, measured with
+    heroes as a real player has them; who stands still before a boss is dead in some ten seconds; fights of 45 to 75 seconds, the Fleshmancer about 80. Levels 13 to 27 are being measured.
+- STILL BEING MADE:
   - LETTERS AND BUTTONS A THIRD SMALLER, his yes to three pages at true size: “Yes, this size (Recommended)” (art/items-runes 16cc8b346; the other pages are being done). A capital is 14 dots high where it was 21, buttons 46 where they were 62 to 66,
     the finger's place stays 66, the slots of his things stay.
-  - EVERYTHING HITS HARDER (feat/hits-harder bc82c5e28 and later): “The bosses, and probably everything should do significantly more damage.  I should not be able to do this”: one rule in portal_run.gd, HOW HARD IT HITS, measured with heroes as a
-    real player has them (`tools/real_hero.sh`); who stands still before a boss is dead in some ten seconds; levels 1 to 5 done, up to 12 being measured, fights of 45 to 75 seconds.
-- STILL BEING MADE:
   - LEVEL 3, THE GREAT FURNACE (art/great-furnace, great_furnace.md): “The stoker needs a proper boss room and I liked when the furnace had the light coming out of it and not from the bottom.  Needs to look more like hot coals throughout the level”:
-    the great hall at the level's end becomes the Stoker's; he sees two pictures first.
-  - THE MIRROR HALL, his own idea and his yes to the pictures: no window anywhere, SHE STARES INTO HER MIRRORS, and they are the light (art/light-palace-city bb6e75128, the level is being baked).
-  - THE KING'S LEVEL: “The king's hall doesn't have any character and needs work.  The fight room looks good tho”: the new fight room has his yes (1deb92017), the other rooms become a castle by the sea, each with a character and a light of its
-    own (art/kings-hall). THE KING'S KNIGHTS: the low sweep, his pick; a great blow throws the hero through the air (art/knights-sweep), the film anew in the new hall.
+    his yes to the pictures of 444fb1e8c (“Yes, build it (Recommended)”); the whole level is being built.
+  - THE KING'S LEVEL (art/kings-hall): “The king's hall doesn't have any character and needs work.  The fight room looks good tho”: the new fight room has his yes (1deb92017). Of the other rooms, a castle by the sea, each with a character of
+    its own: “Yeah but they don’t really look that good?  Wall sections are missing and the floors have weird platforms”: they are rebuilt with whole walls and flat floors; he sees two of them first.
+  - LEVELS 6, 7 AND 9 each a place of its own (“Check all the levels and make sure each is unique enough to stand on its own”; levels_6_7_9.md; his yes to the ideas, “Yes, draw all three (Recommended)”, after “Tone the ideas down, they
+    don’t need to be that extreme.”): a working quarry in great steps (6), snow and a low sun on the eyrie (7), an autumn wood (9). One picture of each first (art/quarry-and-eyrie, art/autumn-wood).
   - THE LIGHT IN EVERY LEVEL: EVERY LEVEL HAS A LIGHT OF ITS OWN (“I don’t want every level to look the same with the same light coming through all the windows.  We want variety in these levels”; “Not every level has to have these grand window
-    lighting.”): the list is `light_variety.md`. Level 5: the pink veins are the light and beat toward his hall. Level 4: its wheel of candles is hauled up as the fight begins.
+    lighting.”): the list is `light_variety.md`. Level 5: the pink veins are the light and beat toward his hall. Level 4: its wheel of candles is hauled up as the fight begins. Level 17: fire behind coloured glass, no window on the floor.
 - To be asked: a new place for three things of the third town (the door that burns words into a level past 20, the wall of the big bosses, the stone of records); a fair on the ice as the wolf's level.
 - Small things known: levels 16 to 20 have no music of their own; the Hollow Wood's small wolves read as sheep in a crowd; floor 14's gas trap and light bulb; floor 5's cult banners; monsters' own words and melds in old paint.
 
