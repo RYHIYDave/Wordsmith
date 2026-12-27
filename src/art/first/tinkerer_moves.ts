@@ -43,10 +43,10 @@ export function runAt(k: number): Bones {
     px: 1.5, py: 0.9 * s, pz: -4.6 - 1.7 * beat, yaw: -11 * lead, pitch: 17, roll: 3 * s, twist: 20 * lead - 6, bend: 13 + 2 * beat, side: -2 * s, hunch: 4,
     faceTurn: 2, faceUp: 6, faceTilt: -3 - 2 * s,
     // the wrench out at her right, its jaws ahead of her, dipping with each step
-    rhIn: 0, rhx: 7 - 3.5 * lead, rhy: -14.5, rhz: -11.5 + 0.9 * beat, re: -14, wAz: -84 + 5 * lead, wEl: 58 + 4 * cos(2 * (k - 0.26)), wRoll: -6,
+    rhIn: 0, rhx: 7 - 3.5 * lead, rhy: -15.8, rhz: -10.4 + 0.9 * beat, re: -14, wAz: -84 + 5 * lead, wEl: 58 + 4 * cos(2 * (k - 0.26)), wRoll: -6,
     // the left arm pumps
     lhIn: 0, lhx: -2.5 - 12.5 * lead, lhy: 5 - 2 * Math.abs(lead), lhz: -13 + 3.5 * lead * lead + 2.5 * -lead, le: -26,
-    lfx: L[0], lfy: 0.9, lfz: L[1], lfp: L[2], lft: 6, lk: 15, rfx: R[0], rfy: -0.9, rfz: R[1], rfp: R[2], rft: -6, rk: -15,
+    lfx: L[0], lfy: 0.9, lfz: L[1], lfp: L[2], lft: 6, lk: 15, rfx: R[0], rfy: -0.9, rfz: R[1], rfp: R[2], rft: -6, rk: -12,
   };
 }
 
@@ -68,7 +68,7 @@ export const TOWN_RUN_SLIDE = 0;
 export function townRunAt(k: number): Bones {
   const r = runAt(k), lead = cos(k - 0.02), beat = cos(2 * (k - 0.14));
   return { ...r, pz: r.pz + 1.4, pitch: 9, bend: 7 + 1.5 * beat, hunch: 0, faceUp: 8,
-    rhIn: 0, rhx: 5 + 3 * lead, rhy: -13.5, rhz: -12 + 0.8 * beat, re: -14, wAz: -80, wEl: 64 + 3 * lead, wRoll: -6,
+    rhIn: 0, rhx: 5 + 3 * lead, rhy: -15, rhz: -11 + 0.8 * beat, re: -14, wAz: -80, wEl: 64 + 3 * lead, wRoll: -6,
     lhx: 1.5 - 11.5 * lead, lhy: 4 - 1.5 * Math.abs(lead), lhz: -13.5 + 3 * lead * lead - 2 * lead, le: -22 };
 }
 
