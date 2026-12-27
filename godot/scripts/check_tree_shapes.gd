@@ -251,7 +251,7 @@ func _fingers(c: String) -> Dictionary:
 	var out := {}
 	for q in lay["nodes"]:
 		if not q.get("weapon", false):
-			out[q["def"]["id"]] = q["r"].size.x * 2.0
+			out[q["def"]["id"]] = minf(q["r"].size.x, q["r"].size.y) * 2.0
 	return out
 
 
@@ -437,7 +437,7 @@ func _arrows(c: String) -> void:
 						if d < need:
 							ill["%s (%.1f)" % [key, d]] = true
 					for i in plates:
-						look.call("the plate " + i, plates[i], true, 2.5 if i == to else 3.0)
+						look.call("the plate " + i, plates[i], true, (2.5 if i == to else 3.0) * minf(1.0, k))
 					for b in D["boxes"]:
 						look.call(b, _corners(D["boxes"][b]), true, 2.0)
 					for b in titles:
@@ -505,6 +505,22 @@ func _cards() -> void:
 		await _shot("card_" + q[3])
 		inv._tal.ask = ""
 		inv._note_t = 0.0
+	# (every point spent; and the page opened beside a shop: the shop waits behind it and is there again on GEAR)
+	await _page("cleric", ["clpush", "clember"], 10)
+	await _shot("card_none_left")
+	inv.toggle()
+	await _wait(0.3)
+	inv.open_shop("blacksmith")
+	await _wait(0.3)
+	await _touch(inv.get_global_transform_with_canvas() * inv._to_screen(inv._tabs.filter(func(t): return t["page"] == "talents")[0]["r"].get_center()))
+	await _wait(0.3)
+	await _shot("card_at_a_shop")
+	await _touch(_spot(inv._tal.lay["at"]["clmartyr"]["dot"]))
+	var read: bool = inv._tal.sel == "clmartyr" and inv._page == "talents"
+	await _touch(inv.get_global_transform_with_canvas() * inv._to_screen(inv._tabs.filter(func(t): return t["page"] == "gear")[0]["r"].get_center()))
+	await _wait(0.3)
+	await _shot("card_shop_again")
+	_line(read and inv._page == "gear" and inv.shop != "", "TALENTS opened at a shop: a talent on the game's side read; GEAR again: the shop is there")
 
 
 # --- A REAL FINGER ---

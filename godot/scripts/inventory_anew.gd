@@ -938,7 +938,7 @@ func note() -> void:
 		# (over the tree's foot it would lie on an arrow: at the head of the game's column; on a tablet where the card's name stands)
 		var A = I._tal._anew()
 		var x: float = A._side() - I._hw()
-		var w: float = A.COLUMN * A._u()
+		var w: float = A.column() if not A.strip() else A.COLUMN
 		ls = S.wrap(I._note, w - 24.0, S.LOW)
 		r = Rect2(x, 8.0, w, ls.size() * 20.0 + 18.0)
 		S.panel(I, r, false, S.INK)

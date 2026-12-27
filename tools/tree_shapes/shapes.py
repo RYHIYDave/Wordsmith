@@ -181,7 +181,7 @@ SHAPES["cleric"] = {
     "at": _at,
     "strokes": ["clpush! clember!", "clember clhot clblaze clashes", "clpush! clcold!", "clcold clnumb clthick clshatter", "clchain! clcold!", "clchain! clstatic!", "clstatic clquick clanswer clthree", "clember clwarm clmartyr",
         "clstatic! clwaves! clcircle!", "clcold! clwalk! cldeep!"],
-    "thin": spikes(_at["clashes"]) + spikes(_at["clshatter"]) + spikes(_at["clthree"]) + ["254,274! 62,390!", "290,322! 98,438!", "62,390! 56,424! 98,438!"],
+    "thin": spikes(_at["clashes"]) + spikes(_at["clshatter"]) + spikes(_at["clthree"]) + ["254,274! 62,390!", "290,322! 120,424!"],
     "starts": {"clpush": (208, 122), "clchain": (140, 204)},
     "taken": ["clpush", "clember", "clhot", "clchain"],
 }

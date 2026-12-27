@@ -18,8 +18,9 @@ const SMALL := 46.0
 const GREAT := 58.0
 ## THE PAGE OF A SHAPED TREE takes all the screen but a column on the left, where the game stays in sight and the card stands at its foot (his words, 26 Dec 2026: “Spread out the
 ## talent points enough so I can see all the arrows showing the possible branch connections to the next available nodes”; and “I feel the font and the buttons could be at least 30% smaller”).
-## The column's width; ON A TABLET, where the tree and the column do not stand side by side, the tree has the whole width and the card is a strip under it.
+## The column's width, and on a phone a little narrower (a Pixel) the least, so that the tree is not made smaller for it; ON A TABLET, where the tree and the column do not stand side by side, the tree has the whole width and the card is a strip under it.
 const COLUMN := 288.0
+const COLUMN_LEAST := 264.0
 ## (a button is drawn so much of a finger's place high, in its middle)
 const DRAWN := 0.7
 
@@ -132,11 +133,15 @@ func strip() -> bool:
 	return I.size.x < Shapes.ART.x * 0.85 + COLUMN * _u() + 30.0
 
 
+func column() -> float:
+	return clampf(I._hw() + I._nu.x1 - _side() - 14.0 - Shapes.ART.x * _u(), COLUMN_LEAST * _u(), COLUMN * _u())
+
+
 ## Where the page begins, from the panel's own left edge (the middle of the screen): left of it is the game.
 func left() -> float:
 	if not wide():
 		return 0.0
-	return -I._hw() + (0.0 if strip() else _side() + COLUMN * _u() + 6.0)
+	return -I._hw() + (0.0 if strip() else _side() + column() + 6.0)
 
 
 func _side() -> float:
@@ -145,7 +150,7 @@ func _side() -> float:
 
 ## How far right of the screen's middle the view stands, so that the hero is in the middle of what is seen of the game.
 func view_aside() -> float:
-	return I._hw() / 2.0 if not wide() or strip() else I._hw() - (_side() + COLUMN * _u()) / 2.0
+	return I._hw() / 2.0 if not wide() or strip() else I._hw() - (_side() + column()) / 2.0
 
 
 func lay_out(cls: String) -> Dictionary:
@@ -186,7 +191,7 @@ func lay_out(cls: String) -> Dictionary:
 			n["weapon"] = true
 			if shaped:
 				# (a finger's place round it, larger than what is drawn)
-				var z := Vector2(maxf(100.0 * k, S.width("HAMMER", _low()) + 14.0), maxf(36.0 * k, 7.0 * _low() + 16.0)).round()
+				var z := Vector2(maxf(100.0 * k, S.width("HAMMER", _low()) + 8.0), maxf(36.0 * k, 7.0 * _low() + 11.0)).round()
 				n["drawn"] = Rect2((c - z / 2.0).round(), z)
 				n["r"] = Rect2((c - Vector2(z.x + 8.0, S.THUMB) / 2.0) / 2.0, Vector2(z.x + 8.0, S.THUMB) / 2.0)
 			else:
@@ -204,7 +209,10 @@ func lay_out(cls: String) -> Dictionary:
 			if m != n and not m.get("weapon", false):
 				var off: Vector2 = (m["dot"] - n["dot"]).abs()
 				z = minf(z, maxf(off.x, off.y))
-		n["r"] = Rect2((n["dot"] - Vector2(z, z) / 2.0) / 2.0, Vector2(z, z) / 2.0)
+		# (and none of it under the pages' names or, on a tablet, the strip)
+		var y0 := maxf(n["dot"].y - z / 2.0, I._page_y - 5.0)
+		var y1 := minf(n["dot"].y + z / 2.0, I._vh() - (strip_high() + 3.0 if shaped and wide() and strip() else 0.0))
+		n["r"] = Rect2(Vector2(n["dot"].x - z / 2.0, y0) / 2.0, Vector2(z, y1 - y0) / 2.0)
 	var root = to.call(float(tree["root"][0]), float(tree["root"][1])) if tree["root"] != null and not pre else null
 	if shaped:
 		root = where.position + _places[1]["root"] * k if _places[1].has("root") else null
@@ -565,7 +573,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 	var u := _u()
 	var n := _low()
 	var flat := wide() and strip()
-	var w: float = COLUMN * u if not flat else I.size.x - 2.0 * _side()
+	var w: float = column() if not flat else I.size.x - 2.0 * _side()
 	var x: float = I._hw() + _side() if wide() else nu.g1 - w
 	var inner := w - 24.0
 	var says := _says(h, d, tree, inner)
