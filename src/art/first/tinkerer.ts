@@ -1,7 +1,7 @@
 // THE TINKERER DRAWN LARGE (27 December 2026; “they just need to be the most exciting thing in the game”): the same woman, a quarter larger, on bones of her
 // own (tinkerer_bones.ts), built piece by piece and painted by tinkerer_paint.ts. NOTHING OF HER OLD PICTURE IS IN IT; what is kept is what she wears and is:
 // wild red hair, goggles, blue overalls, the big wrench, the pack on her back, a mischief of an engineer.
-//   FOUR GREAT PATCHES: red hair tied high into one heavy tail (tinkerer_mane.ts moves it), blue overalls, a slab of bright iron, tan gloves as big as her face. On her back a small
+//   FOUR GREAT PATCHES: red hair tied high into one heavy tail (tinkerer_mane.ts moves it), blue overalls, a slab of bright iron, bare elbows and slim tan gloves. On her back a small
 //   steam engine: a riveted boiler, a crooked pipe that puffs, a flywheel that turns (`wheel`) and answers what she does.
 //   THE LINE of all heroes is round her and between her parts (tinkerer_paint.ts `line`; `sheafOf` says which parts share one).
 //   The wrench is in her RIGHT hand; every side is the same woman turned on the floor (`camera`), nothing is ever mirrored.
@@ -52,6 +52,8 @@ const shirt: Stuff = { tones: SHIRT, shade: cloth(1.7, 2.5, 1.2), rim: 0.5, unde
 const skin: Stuff = { tones: SKIN, shade: cloth(1.6, 2.1, 1.2), rim: 0.3, under: 0.6, whole: 3 };
 const face: Stuff = { tones: SKIN, shade: (d) => { const lit = 1.9 + 1.9 * d.nl, dark = 1.7 + 0.4 * clamp(d.ny); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.4 * d.occ; }, rim: 0, under: 0.7, whole: 3, least: 1 };
 const tan: Stuff = { tones: TAN, shade: cloth(1.8, 2.4, 1.1), rim: 0.6, under: 0.8, whole: 3 };
+// (her arms stand before a dark engine and under a shaft: in the shade they keep their middle tones, so that arm and engine are told apart by light)
+const sleeve: Stuff = { ...shirt, least: 1, shade: cloth(1.9, 2.4, 1.9) }, bare: Stuff = { ...skin, least: 1, shade: cloth(1.9, 2.1, 2.1) }, glove: Stuff = { ...tan, least: 2, shade: cloth(2.1, 2.4, 2.7), whole: 2 };
 const boot: Stuff = { tones: BOOT, shade: cloth(1.4, 2.6, 0.9), rim: 0.7, under: 0.8, whole: 4 };
 const sole: Stuff = { tones: BOOT, shade: () => 1, rim: 0, under: 0, whole: 2 };
 const strap: Stuff = { tones: STRAP, shade: cloth(1.4, 2.3, 0.9), rim: 0.4, under: 0.5, whole: 3, bold: 1.3 };
@@ -219,27 +221,30 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
     for (let i = 0; i < (a.bombs ?? 2); i++) { const deg = 82 + i * 38, p = at(deg, 3, -3.4); bombAt(f, `bomb${i}`, p, 2.7, norm(at3(hu, norm(sub(p, bc)), 0.2)), false); }
   }
 
-  // --- HER ARMS: sleeves rolled above the elbow, a bare elbow, and gloves as big as her face
+  // --- HER ARMS, bones in them: a square shoulder, a sleeve rolled above the elbow; the elbow bare, a hard corner; the forearm thick below it and narrow at the wrist; a slim glove
   for (const S of ['L', 'R'] as const) {
     const L = S === 'L', sh = L ? s.shoulderL : s.shoulderR, el = L ? s.elbowL : s.elbowR, ha = L ? s.handL : s.handR, sg = L ? 1 : -1;
     const ua = norm(sub(el, sh)), fa = norm(sub(ha, el)), bend = norm(sub(el, lerp3(sh, ha, 0.5)), cu), dk = far(el) * 0.45;
-    f.begin(`sleeve${S}`, shirt, dk);
-    f.loft(rows([at3(sh, ua, -2.6, cl, -sg * 1.4), at3(sh, ua, -0.8), lerp3(sh, el, 0.3), lerp3(sh, el, 0.66), lerp3(sh, el, 0.8)], bend, [[1.6, 1.6, 1.8], [3.3, 3.3, 3.2], [3.5, 3.6, 3.4], [3.2, 3.4, 3.2], [2.4, 2.4, 2.4]]), { cap: [true, true] });
-    f.begin(`roll${S}`, shirt, dk + 0.5);
-    f.loft(rows([0.68, 0.74, 0.84, 0.9].map((t) => lerp3(sh, el, t)), bend, [[2.9, 3, 2.9], [3.7, 3.8, 3.7], [3.7, 3.8, 3.7], [2.8, 2.9, 2.8]]), { cap: [true, true] });
-    f.begin(`arm${S}`, skin, dk);
-    f.loft(rows([lerp3(sh, el, 0.8), el, lerp3(el, ha, 0.2), lerp3(el, ha, 0.45)], bend, [[2.3, 2.3, 2.2], [2.3, 2.3, 2.2], [2.5, 2.4, 2.3], [2.2, 2.2, 2.1]]), { cap: [true, true] });
-    // (the glove: a stiff cuff flared open toward the elbow)
-    const G = (t: number): V3 => lerp3(el, ha, t), wr = add(ha, mul(fa, -3.4));
-    f.begin(`gaunt${S}`, tan, dk);
-    f.loft(rows([G(0.3), G(0.33), G(0.55), wr], bend, [[3.9, 3.9, 3.8], [4.1, 4.1, 4], [3, 3.1, 2.9], [2.2, 2.4, 2.4]]), { cap: [true, true] });
+    const U = (t: number): V3 => lerp3(sh, el, t), G = (t: number): V3 => lerp3(el, ha, t);
+    f.begin(`sleeve${S}`, sleeve, dk);
+    f.loft(rows([at3(sh, ua, -2.6, cl, -sg * 1.4), at3(sh, ua, -0.8), U(0.24), U(0.5), U(0.72)], bend, [[1.6, 1.6, 1.8], [3.2, 3.2, 3.1], [3.1, 3.2, 3], [2.35, 2.5, 2.35], [2.1, 2.1, 2.1]]), { cap: [true, true] });
+    f.begin(`roll${S}`, sleeve, dk + 0.5);
+    f.loft(rows([0.58, 0.62, 0.74, 0.78].map(U), bend, [[2.3, 2.3, 2.3], [2.65, 2.75, 2.65], [2.65, 2.75, 2.65], [2.1, 2.2, 2.1]]), { cap: [true, true] });
+    // (two bones that meet in a corner, each its own piece: the end of the one stands out past the other)
+    f.begin(`arm${S}`, bare, dk);
+    f.loft(rows([U(0.7), U(0.9), at3(el, ua, 0.7), at3(el, ua, 1.7)], bend, [[1.9, 1.9, 1.9], [1.9, 1.9, 2], [2, 1.9, 2.1], [1.4, 1.3, 1.5]], 10, 3), { cap: [true, true] });
+    f.loft(rows([at3(el, fa, -1.5), at3(el, fa, 0.2), G(0.18), G(0.34), G(0.6)], bend, [[1.5, 1.4, 1.5], [2.1, 2, 2.1], [2.5, 2.2, 2.3], [2.3, 2, 2.1], [1.6, 1.6, 1.6]], 10, 2.5), { cap: [true, true] });
+    f.tube([at3(el, bend, 0.2), at3(el, bend, 1.5), at3(el, bend, 2.5)], [1.8, 1.5, 0.8], ua, 8);
+    // (the glove: a slim cuff, a hand's breadth under the elbow, its edge turned)
+    f.begin(`gaunt${S}`, glove, dk - 0.45);
+    f.loft(rows([G(0.46), G(0.48), G(0.54), G(0.58), G(0.68), G(0.8)], bend, [[2.1, 2, 2], [2.45, 2.35, 2.35], [2.45, 2.35, 2.35], [2, 2, 1.9], [1.8, 1.8, 1.7], [1.8, 1.8, 1.8]]), { cap: [true, true] });
     if (L) {
       const open = a.left ?? 1;
       if (a.both) fist(f, S, ha, fa, s.point, dk);
       else if (a.holds === 'bomb') { const pn = a.palm ? norm(a.palm) : [0, 0, 1] as V3; bombAt(f, 'held', at3(ha, pn, 4.2, fa, 1.4), 4, norm(at3(pn, [0, 0, 1], 0.6)), true); openHand(f, S, ha, fa, pn, dk, 0.75); }
       else if (a.holds === 'turret') { const pn = a.palm ? norm(a.palm) : [0, 0, 1] as V3; turretAt(f, at3(ha, pn, 6, fa, 1.6), norm(at3(pn, [0, 0, 1], 0.6)), norm(at3(cf, cl, 0.7))); openHand(f, S, ha, fa, pn, dk, 0.75); }
       else if (open > 0.3) openHand(f, S, ha, fa, a.palm ? norm(a.palm) : norm(at3(mul(cl, -0.7), cu, -0.8, cf, 0.1)), dk, 1 - open * 0.75);
-      else fist(f, S, ha, fa, sq(a.palm ?? cf, fa), dk);
+      else fist(f, S, ha, fa, sq(a.palm ?? cf, fa), dk, true);
     } else fist(f, S, ha, fa, s.point, dk);
   }
 
@@ -281,24 +286,25 @@ function turretAt(f: Form, c: V3, up: V3, look: V3): void {
   f.stamp(['turretglass'], at3(e, n, 1.35), [[-1, -1, WHITE]], 4);
 }
 
-/** A FIST round something that runs along `g` (toward the thumb): the back of the hand, four fingers bent round it, the thumb over them. */
-function fist(f: Form, S: 'L' | 'R', c: V3, fa: V3, g0: V3, dk: number): void {
-  const g = norm(g0), d = sq(fa, g, sq([0, 0, -1], g)), n = S === 'R' ? cross(d, g) : cross(g, d);
-  f.begin(`palm${S}`, tan, dk);
-  const box = (z: number, k: number): V3[] => ring(at3(c, n, 1.7, d, -0.5, g, z), d, 3.1 * k, n, 1.6 * k, 10, { square: 3 });
-  f.loft([box(-3.7, 0.7), box(-3.1, 1), box(2.9, 1), box(3.5, 0.7)], { cap: [true, true] });
-  for (let i = 0; i < 4; i++) {
-    const z = -2.75 + i * 1.8;
-    f.begin(`finger${S}${i}`, tan, dk + (i % 2 ? 0.25 : -0.2));
-    f.tube([at3(c, d, 1.5, n, 2.5, g, z), at3(c, d, 3.3, n, 1.1, g, z), at3(c, d, 3.2, n, -1.7, g, z), at3(c, d, 0.6, n, -3, g, z), at3(c, d, -1.2, n, -2.4, g, z)], [[1.1, 1], [1.25, 1.02], [1.25, 1.02], [1.15, 1], [0.8, 0.8]], g, 8);
-  }
-  f.begin(`thumb${S}`, tan, dk + 0.2);
-  f.tube([at3(c, d, -2, n, 1.6, g, 3.2), at3(c, d, -2, n, -1, g, 4), at3(c, d, 0.4, n, -3.2, g, 3.8), at3(c, d, 2.2, n, -3.3, g, 3)], [1.3, 1.35, 1.25, 0.9], g, 8);
+/** A FIST round something that runs along `g` (toward the thumb): the back of the hand, four fingers bent round it, the thumb against them. Seven dots high, eight across at most. */
+function fist(f: Form, S: 'L' | 'R', c: V3, fa: V3, g0: V3, dk: number, empty = false): void {
+  const g = norm(g0), d = sq(fa, g, sq([0, 0, -1], g)), n = S === 'R' ? cross(d, g) : cross(g, d), K = 0.86, T = 0.88, P = (x: number, y: number, z: number): V3 => at3(c, d, x * K, n, y, g, z);
+  f.begin(`palm${S}`, glove, dk - 0.3);
+  const box = (z: number, k: number): V3[] => ring(P(-0.45, 1.5, z * T), d, 2.35 * k * K, n, 1.35 * k, 10, { square: 3 });
+  f.loft([box(-3.1, 0.7), box(-2.6, 1), box(2.4, 1), box(2.9, 0.7)], { cap: [true, true] });
+  if (empty) f.loft([-2.9, -2.5, 2.3, 2.8].map((z, i) => ring(P(0.7, -0.4, z * T), d, (i % 3 ? 2.2 : 1.6) * K, n, i % 3 ? 1.8 : 1.2, 10, { square: 2.6 })), { cap: [true, true] });
+  // (the four of them one part, a short dark line between each two at the knuckles, and again where they come round on the other side)
+  const over = (z: number, k: number): V3[] => [P(1.2, 2.2 + k, z), P(2.6 + k * 0.7, 1 + k * 0.7, z), P(2.6 + k * 0.7, -1.5 - k * 0.7, z), P(0.6, -2.5 - k, z), P(-0.9, -2 - k, z)];
+  f.begin(`finger${S}`, glove, dk + 0.35);
+  for (let i = 0; i < 4; i++) f.tube(over((-2.45 + i * 1.6) * T, 0), [[0.8, 0.76], [0.88, 0.78], [0.88, 0.78], [0.82, 0.76], [0.6, 0.62]], g, 8);
+  for (let i = 0; i < 3; i++) for (const [a, b, up, loose] of [[0.5, 0.9, 0.8, 1.6], ...(empty ? [] : [[1.2, 1.9, 1, 0.7]])]) { const w = over(-1.85 + i * 1.85, up); f.line(`finger${S}`, [0, 0.25, 0.5, 0.75, 1].map((k) => { const x = a + (b - a) * k, q = Math.floor(x); return lerp3(w[q], w[q + 1], x - q); }), { tone: 1 }, loose); }
+  f.begin(`thumb${S}`, glove, dk + 0.2);
+  f.tube([P(-1.6, 1.2, 1.9), P(-1.7, -0.8, 2.3), P(0.2, -2.7, 2.2), P(1.7, -2.8, 1.7)], [0.88, 0.92, 0.88, 0.66], g, 8);
 }
 /** AN OPEN HAND, its palm looking along `pn`, its fingers spread and bent by `bend` (0 flat, 1 a claw). */
 function openHand(f: Form, S: 'L' | 'R', c: V3, fa: V3, pn0: V3, dk: number, bend: number): void {
   const d = fa, pn = sq(pn0, d), g = S === 'R' ? cross(pn, d) : cross(d, pn);   // (g: toward the thumb)
-  f.begin(`palm${S}`, tan, dk);
+  f.begin(`palm${S}`, glove, dk);
   const row = (x: number, w: number, t: number): V3[] => ring(at3(c, d, x, pn, 0), g, w, pn, t, 10, { square: 2.8 });
   f.loft([row(-3.6, 2, 1.5), row(-2, 2.9, 1.8), row(1.2, 3.3, 1.7), row(2.2, 3, 1.3)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
@@ -306,10 +312,10 @@ function openHand(f: Form, S: 'L' | 'R', c: V3, fa: V3, pn0: V3, dk: number, ben
     let p = at3(c, d, 1.9, g, k * 2.5), a0 = 0.15 + 0.5 * bend;
     const ps = [at3(p, d, -1), p];
     for (let j = 0; j < 3; j++) { const w = norm(at3(at3([0, 0, 0], d, Math.cos(a0), pn, Math.sin(a0)), g, sp)); p = at3(p, w, L * [0.45, 0.33, 0.28][j]); ps.push(p); a0 += 0.25 + 0.55 * bend; }
-    f.begin(`finger${S}${i}`, tan, dk + (i % 2 ? 0.25 : -0.2));
+    f.begin(`finger${S}${i}`, glove, dk + (i % 2 ? 0.25 : -0.2));
     f.tube(ps, [1.05, 1.15, 1.1, 1, 0.7], g, 8);
   }
-  f.begin(`thumb${S}`, tan, dk + 0.2);
+  f.begin(`thumb${S}`, glove, dk + 0.2);
   f.tube([at3(c, d, -2, g, 2), at3(c, d, -0.4, g, 3.9, pn, 0.5), at3(c, d, 1.4, g, 5, pn, 1.2 + bend), at3(c, d, 2.8, g, 5.2, pn, 1.8 + bend * 1.6)], [1.2, 1.35, 1.2, 0.8], pn, 8);
 }
 
@@ -497,8 +503,9 @@ function wrench(f: Form, s: Skeleton, slide = 0): V3 {
   { const inside = ([[0, 1.6], [2.4, 3.6], [4.8, 5.4], [7.2, 6.2], [8.4, 6.2], [7.4, 4.6]] as const), pts = [...inside.map(turned), ...inside.map(([x, y]) => [x, -y] as const).reverse().map(turned)]; for (const z of [T + 0.08, -T - 0.08]) fan(f, pts.map(([x, y]) => Q(x, y, z)), z > 0 ? th : mul(th, -1)); }
   // the shaft: thick, flat, its edges bright
   plate('shaft', iron, [[-6, -2.4], [-6, 2.4], [N - 2.6, W.shaft], [N - 2.6, -W.shaft]], 1.9, 0.9);
+  // (bare steel where her hand is; one thin dark band, where the shaft goes into the head)
   f.begin('grip', strap);
-  f.loft([-4, -3.6, 11.2, 11.6].map((x, i) => ring(Q(x, 0), ac, i % 3 ? 3 : 2.4, th, i % 3 ? 2.4 : 1.8, 10, { square: 2.6 })), { cap: [true, true] });
+  f.loft([13.2, 13.4, 14.8, 15].map((x, i) => ring(Q(x, 0), ac, i % 3 ? 3 : 2.4, th, i % 3 ? 2.3 : 1.8, 10, { square: 4 })), { cap: [true, true] });
   // the ring
   f.begin('ring', iron);
   f.loft([[1, 1.2], [0.94, 1.7], [0.6, 1.7], [0.5, 1], [0.5, -1], [0.6, -1.7], [0.94, -1.7], [1, -1.2], [1, 1.2]].map(([k, z]) => ring(Q(W.butt, 0, z), p, 3.7 * k, ac, 3.7 * k, 16)), { ringed: true });
