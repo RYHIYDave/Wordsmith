@@ -69,7 +69,7 @@ export const STAND: PoseC = {
     leave: [[-6, -10, -52], [-14, -8, -74], [-14, 2, -92], [-12, 12, -96], [-6, 14, -62]],
     come: [[10, -26, -30], [-20, -8, -24], [-56, 26, -14], [-70, 58, 14], [-60, 56, 20], [-22, 34, -14], [2, 16, -40]], folds: 9, deep: 3.0, seed: 0.35, wave: 0,
   },
-  gown: { mid: [[2.2, 0.5, 57], [2.2, 0.6, 46], [2.2, 0.6, 35], [-1.4, 1.8, 24], [-8, 5, 11.6]], ahead: [6.0, 6.5, 5.8, 5.4, 6.4], behind: [6.4, 7.2, 6.2, 6.4, 9.6], side: [6.9, 7.5, 6.3, 5.8, 7.4], swirl: 40, tail: [-22, 20, 3], tailAt: 140, slit: 44, slitFrom: 0.25, slitWide: 62 },
+  gown: { mid: [[2.2, 0.5, 57], [2.2, 0.6, 46], [2.2, 0.6, 35], [-1.4, 1.8, 24], [-8, 5, 11.6]], ahead: [6.0, 6.5, 5.8, 5.4, 6.4], behind: [6.4, 7.2, 6.2, 6.4, 9.6], side: [6.9, 7.5, 6.3, 5.8, 7.4], swirl: 40, tail: [-22, 20, 3], tailAt: 140, slit: 44, slitFrom: 0.04, slitWide: 60 },
   dead: [{ x: -40, to: 10, up: 3, way: [0.2, 0.3, 1], turn: 14, curl: [0.2, 0.3, 0.44, 0.62], fan: 38, big: 1.24 }],
   bear: [{ hem: 0, x: -6, to: 4, big: 1.12, turn: -12, inside: true }, { hem: 1, x: 3, to: -4, big: 1.1, turn: -10 }, { hem: 2, x: -4, to: -4, big: 1.14, turn: 6 }, { hem: 7, x: 7, to: 4, big: 1.12, turn: 14 }, { hem: 8, x: -5, to: 5, big: 1.18, turn: -10 }, { hem: 9, x: 5, to: 4, big: 1.12, turn: 6 }],
   sole: { wrist: pic(-3.5, -4.5, 16), floor: pic(1, -10, 16.5) },
@@ -187,7 +187,9 @@ function legs(c: Clay, M: Mats, p: PoseC): void {
   p.legs.forEach(([hip, knee, ankle], i) => {
     const d = norm(sub(ankle, knee)), toe = at3(ankle, norm(p.feet?.[i] ?? add(d, [0.55, 0, -0.5])), 9), heel = at3(ankle, [-1, 0, -0.35], 1.3);
     const kn = norm(sub(knee, lerp3(hip, ankle, 0.5))), top = i ? lerp3(hip, knee, 0.72) : hip, f = grow(1.0, bent([top, lerp3(top, knee, 0.5), at3(knee, kn, 0.3), at3(lerp3(knee, ankle, 0.3), kn, -0.7), lerp3(knee, ankle, 0.68), ankle], i ? [3.0, 2.8, 2.4, 2.5, 1.7, 1.15] : [5.0, 4.0, 2.55, 2.6, 1.7, 1.15], 22), bent([heel, at3(ankle, d, 0.6), lerp3(ankle, toe, 0.55), toe], [1.0, 1.3, 1.3, 0.4], 8));
-    lay(c, `leg${i}`, M.skin, f, [Math.min(hip[0], ankle[0], toe[0]) - 7, Math.min(hip[1], ankle[1]) - 7, toe[2] - 2], [Math.max(hip[0], knee[0]) + 7, Math.max(hip[1], ankle[1]) + 7, hip[2] + 2], 0.55);
+    // (the black silk of the gown ends over the thigh in one slanting line, high at the hip)
+    const way = norm(sub(knee, hip)), side = p.hipW[1], silk = (q: V3): boolean => { const d = sub(q, hip), t = d[0] * way[0] + d[1] * way[1] + d[2] * way[2], o = d[0] * side[0] + d[1] * side[1] + d[2] * side[2]; return t < 6.5 - 0.7 * o; };
+    lay(c, `leg${i}`, M.skin, f, [Math.min(hip[0], ankle[0], toe[0]) - 7, Math.min(hip[1], ankle[1]) - 7, toe[2] - 2], [Math.max(hip[0], knee[0]) + 7, Math.max(hip[1], ankle[1]) + 7, hip[2] + 2], 0.5, i ? {} : { matOf: (q) => (silk(q) ? M.bodice : M.skin) });
   });
 }
 
@@ -282,10 +284,10 @@ function robe(c: Clay, M: Mats, p: PoseC): void {
       const u = j / N, q = at(u, v), e = 0.008, du = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), dv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e))), n = norm(cross(du, dv)), { f, swag } = hung[j], bow = 4 * f * (1 - f);
       // (a long fold: a broad round ridge, a narrow valley; it dies into the swags, and where the silk is gathered in a hand)
       const x = u * o.folds + 0.3 * Math.sin(u * 13 + v * 2.2) + o.seed, k = Math.floor(x), g = x - k, long = (2 * Math.pow(Math.abs(Math.sin(x * Math.PI)), 0.6) - 1.2) * (0.72 + 0.28 * Math.sin(k * 2.6 + 1)), near = sm((v - 0.5) / 0.5);
-      const w = ((1 - v) * 15) / (bow + 0.05), hang = swag ? 1.25 * Math.cos(w * Math.PI * 2) * Math.exp(-0.75 * w) * Math.sqrt(bow) * near : 0, deep = o.deep * Math.min(1, 0.1 + 1.5 * v) * (swag ? 1 - near * (1 - 0.35 * bow) : 1 - near * near * (1 - bow) * 0.85) * Math.min(1, 8 * u + 0.2, 8 * (1 - u) + 0.2);
+      const w = ((1 - v) * 15) / (bow + 0.05), hang = swag ? 1.25 * Math.cos(w * Math.PI * 2) * Math.exp(-0.75 * w) * Math.sqrt(bow) * near : 0, deep = o.deep * Math.min(1, 0.1 + 1.5 * v) * (swag ? 1 - near * (1 - 0.35 * bow) : 1 - near * near * (1 - bow) * 0.85) * Math.min(1, 8 * u + 0.2, 6 * (1 - u) + 0.1);
       const free = o.wave ? 1 : sm((u - 0.36) / 0.12) * (1 - sm((u - 0.64) / 0.1)), wave = o.wave * sm((v - 0.15) / 0.4) * (1 - 0.7 * near * near) * Math.sin(v * 8 - u * 2.4 + 0.4);
       const z = at3(q, n, deep * long * (1 + 0.25 * free) + hang + wave);
-      if (v > 0.06 && v < (swag ? 0.86 : 0.97) && u > 0.02 && u < 0.98) { if (g < 0.07) put(valley, k, i, z); if (Math.abs(g - 0.4) < 0.04) put(ridge, k, i, z); }
+      if (v > 0.06 && v < (swag ? 0.82 : 0.97) && u > 0.08 && u < 0.9) { if (g < 0.07) put(valley, k, i, z); if (Math.abs(g - 0.4) < 0.04) put(ridge, k, i, z); }
       return z;
     }));
   }
@@ -402,6 +404,17 @@ const HANDS: Record<string, readonly { at: 'near' | 'far' | 'wrist'; x: number; 
       '.....w....l.....',
       '.....l..........'] },
   ],
+  rear: [{ at: 'wrist', x: 4, y: 3, rows: [
+    '......llll.........',
+    '...llllmmmmm-------',
+    '.lllmmmmmmmmddm----',
+    'mmmmdddmmmdmmmddmm-',
+    'ddddkkkddm-ddm--ddm',
+    'kk....--dmm-ddm--dm',
+    '......--.dmm-ddm-dd',
+    '......--..dm--dd--k',
+    '........--.d.--d...',
+    '........---.-......'] }],
   side: [{ at: 'near', x: 5, y: 6, rows: [
     '.........xwwwwl',
     '......xxwwwwwlm',

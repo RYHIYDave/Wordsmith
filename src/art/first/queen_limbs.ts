@@ -67,6 +67,6 @@ export function tear(c: Clay, name: string, m: number, at: (m: number, a: number
   const rows = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = o.half * Math.pow(1 - t, 0.62), a = 2 + o.far * t, mid = o.on + (o.drift ?? 0) * t, lo = w * (1 - 0.62 * edge(t, 0)), hi = w * (1 - 0.62 * edge(t, 1)); return [at(mid - lo, a), at(mid - lo * 0.3, a), at(mid + hi * 0.3, a), at(mid + hi, a)]; });
   c.skin(name, m, rows);
   // (splinters that have come loose of it)
-  for (let k = 0; k < 3; k++) { const t0 = 0.34 + 0.2 * k + 0.1 * own(k + 40), l = 0.07 + 0.05 * own(k + 50), y = (own(k + 60) - 0.5) * 3.4 * o.half + o.on; c.flat(name, m, [at(y, 2 + o.far * t0), at(y + o.half * 0.2, 2 + o.far * (t0 + l * 0.35)), at(y + 0.01, 2 + o.far * (t0 + l)), at(y - o.half * 0.16, 2 + o.far * (t0 + l * 0.4))]); }
+  for (let k = 0; k < 3; k++) { const t0 = 0.34 + 0.2 * k + 0.1 * own(k + 40), l = 0.07 + 0.05 * own(k + 50), y = o.on + (own(k + 60) > 0.5 ? 1 : -1) * o.half * (1.25 + 0.8 * own(k + 70)); c.flat(name, m, [at(y, 2 + o.far * t0), at(y + o.half * 0.2, 2 + o.far * (t0 + l * 0.35)), at(y + 0.01, 2 + o.far * (t0 + l)), at(y - o.half * 0.16, 2 + o.far * (t0 + l * 0.4))]); }
 }
 void egg; void limb; void mixn; void len;

@@ -54,7 +54,7 @@ export const STAND: PoseD = {
 };
 
 /** The haft's way in the swing, level and down; the place of her upper hand on it; where the blade begins. */
-const WAY = norm([0.8, -0.55, -0.24]), LEVEL = norm([0.8, -0.55, 0]), GRIP: V3 = [25, 8.4, 83], HEEL = at3(GRIP, WAY, 58), SQUARE = norm(cross(U, LEVEL));
+const WAY = norm([0.87, -0.44, -0.23]), LEVEL = norm([0.87, -0.44, 0]), GRIP: V3 = [25, 7.4, 83], HEEL = at3(GRIP, WAY, 58), SQUARE = norm(cross(U, LEVEL));
 /** A place of the blade's plane: so far along the haft's level way from its heel, so far down. */
 const off = (a: number, b: number): V3 => at3(at3(HEEL, LEVEL, a), U, -b);
 /** THE GREAT SWING AT ITS PEAK: she comes down with it from above, her whole weight hung on the haft; the point is about to go into the ground, the mantle stands up behind her like a sail. */
@@ -72,7 +72,7 @@ export const SWING: PoseD = {
     leave: [[-14, -10, -24], [-18, -2, -28], [-20, 6, -20], [-24, 14, 4], [-24, 18, 38]],
     come: [[-2, -8, -22], [-8, 0, -24], [-16, 8, -20], [-24, 18, -12], [-26, 24, 6], [-22, 24, 26], [-14, 18, 34], [-2, 10, 36]], folds: 6.4, deep: 4.0, seed: 0.35, wave: 7,
   },
-  torn: { about: [4, 4, 80], axis: SQUARE, tongues: [[0.12, 0.13, 146, 0], [0.4, 0.12, 112, 0], [0.62, 0.085, 82, 1], [0.8, 0.06, 50, 0]] },
+  torn: { about: [4, 4, 80], axis: SQUARE, tongues: [[0.12, 0.12, 146, 0], [0.275, 0.055, 104, 1], [0.43, 0.12, 112, 0], [0.64, 0.05, 60, 0]] },
 };
 
 type Mats = Record<string, number>;
@@ -98,7 +98,8 @@ export function queenD(p: PoseD): { clay: Clay; stamps: Stamp[]; light: Light } 
     tooth: c.stuff({ ramp: TUSK, cuts: SEVEN, gain: 1.1, lift: 0.04, rim: 1, whole: 2, bold: 1.4 }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
     hair: c.stuff({ ramp: HAIR, cuts: SIX, gain: 1.0, lift: 0.02, rim: 1, whole: 3, part: 2 }),
-    steel: c.stuff({ ramp: STEEL, cuts: SEVEN, gain: 1.0, lift: -0.06, whole: 9, paint: (d) => (d.tag === 1 ? -2 : d.tag === 2 ? -1 : 0) }),
+    // (at the peak of a blow it flashes)
+    steel: c.stuff({ ramp: STEEL, cuts: SEVEN, gain: 1.0, lift: p.torn ? 0.2 : -0.06, whole: 9, paint: (d) => (d.tag === 1 ? -2 : d.tag === 2 ? -1 : 0) }),
     haft: c.stuff({ ramp: HAFT, cuts: SIX, gain: 1.0, lift: 0.1, through: 0.8, whole: 6, bold: 1.25, part: 0, casts: false }),
   };
   night = M.border;
@@ -294,9 +295,9 @@ const FACES: Record<string, { x: number; y: number; rows: readonly string[] }> =
     '....wlmkb...',
     '.....kkb....'] },
 };
-/** HER GAUNTLETS, laid by hand where they grip: four plated fingers side by side over the haft, a stud of gold on each knuckle. `at`: which hand's place they are told from. */
-const HAND_INK = { b: '#0f1020', B: '#1b1d35', h: '#2e3254', m: '#4d547c', s: '#8791b4', S: '#d3dcee', g: '#f1d079', x: '#120f2c' } as const;
-const HANDS: Record<string, readonly { at: 'near' | 'far'; x: number; y: number; rows: readonly string[] }[]> = {
+/** HER GAUNTLETS, laid by hand where they grip: four plated fingers side by side over the haft, a stud of gold on each knuckle. `at`: which hand's place they are told from (`wrist`: the far one's, open). */
+const HAND_INK = { b: '#0f1020', B: '#1b1d35', h: '#2e3254', m: '#4d547c', s: '#8791b4', S: '#d3dcee', g: '#f1d079', x: '#120f2c', c: '#3f9fb4', l: '#8fc6d2', C: '#d3f8f6' } as const;
+const HANDS: Record<string, readonly { at: 'near' | 'far' | 'wrist'; x: number; y: number; rows: readonly string[] }[]> = {
   front: [{ at: 'near', x: 7, y: 5, rows: [
     '..xhhhx.....',
     '..hmssmx....',
@@ -307,7 +308,18 @@ const HANDS: Record<string, readonly { at: 'near' | 'far'; x: number; y: number;
     '...xgmssmhBx',
     '....xBhhhBBx',
     '....xgmsmhBx',
-    '.....xxxxxx.'] }],
+    '.....xxxxxx.'] },
+  // (the open one: the light stands in its palm, a finger on this side of it, the thumb on that)
+  { at: 'wrist', x: 13, y: 5, rows: [
+    '.xx.............',
+    'xsmx............',
+    'xsmx........xx..',
+    'xhsmx.......Clx.',
+    '.xhsmx.....cClmx',
+    '.xhmssmcccccCll.',
+    '..xhmmssscccClm.',
+    '...xBhmmmmmmhh..',
+    '....xxBBhhBBxx..'] }],
   side: [{ at: 'near', x: 6, y: 5, rows: [
     '..xhmmx.....',
     '.xhmssmhx...',
@@ -344,6 +356,6 @@ const HANDS: Record<string, readonly { at: 'near' | 'far'; x: number; y: number;
 export function build(view: string): { clay: Clay; stamps: Stamp[]; light: Light } {
   const pose = view === 'swing' ? SWING : STAND, q = queenD(pose), f = FACES[view === 'swing' ? 'front' : view], h0 = even(pose.haft, 60);
   if (f) q.stamps.push({ on: pose.head, x: f.x, y: f.y, rows: f.rows, ink: FACE_INK, near: 9 });
-  for (const h of HANDS[view] ?? []) q.stamps.push({ on: h0[Math.round((h.at === 'near' ? pose.hold : pose.gripR ?? 0) * 60)], x: h.x, y: h.y, rows: h.rows, ink: HAND_INK, near: 9 });
+  for (const h of HANDS[view] ?? []) q.stamps.push({ on: h.at === 'wrist' ? pose.handR : h0[Math.round((h.at === 'near' ? pose.hold : pose.gripR ?? 0) * 60)], x: h.x, y: h.y, rows: h.rows, ink: HAND_INK, near: 9 });
   return q;
 }
