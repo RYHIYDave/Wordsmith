@@ -1,7 +1,7 @@
 // LOOKING AT THE GUNSLINGER DRAWN LARGE while he is being drawn.
 //   node --import tsx tools/first/gunslinger_look.ts <out.png> [sides] [times] [floors] [pose] [crop x0,y0,x1,y1 round the floor point]      LOOK=parts|shape
 import fs from 'node:fs';
-import { paintGunslinger } from '../../src/art/first/gunslinger';
+import { paintGunslinger, settled } from '../../src/art/first/gunslinger';
 import { GF_BODY, GF_CANVAS as C, GF_REST, GF_STANDS } from '../../src/art/first/gunslinger_bones';
 import type { GfSide } from '../../src/art/first/gunslinger_bones';
 import { solve } from '../../src/art/skeleton';
@@ -13,7 +13,7 @@ const [out = 'look.png', sides = 'frontL', times = '6', floors = 'dark', pose = 
 const FLOOR: Record<string, [number, number, number] | null> = { clear: null, dark: [38, 34, 52], pale: [150, 144, 140], red: [104, 40, 44], grey: [96, 92, 104] };
 const k = Number(times), list = sides.split(',') as GfSide[], on = floors.split(','), t0 = Date.now();
 const q = { ...((pose ? (GF_STANDS as Record<string, Bones>)[pose] : GF_REST)), ...JSON.parse(process.env.POSE ?? '{}') } as Bones, s = solve(GF_BODY, q as Posed);
-const pics = list.map((side) => paintGunslinger(s, q, side).drawn);
+const hang = settled(s), pics = list.map((side) => paintGunslinger(s, q, side, { hang }).drawn);
 if (process.env.LOOK === 'parts') for (const p of pics) for (let i = 0; i < C.w * C.h; i++) { const a = p.part[i]; if (a < 0) continue; const h = (a * 137.5) % 360, f = (n: number): number => { const c = (n + h / 30) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(c - 3, 9 - c, 1)))); }; p.px.d.set([f(0), f(8), f(4)], i * 4); }
 if (process.env.LOOK === 'shape') for (const p of pics) for (let i = 0; i < C.w * C.h; i++) p.px.d.set([10, 8, 16], i * 4);
 let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
