@@ -334,19 +334,20 @@ function arms(f: Form, p: GfPosed, cam: Cam): void {
   f.begin('collar', gold, dk);
   f.loft([wing(-1.6, 0.9), wing(1.6, 1.0), wing(3.0, 0.8), wing(3.2, 0), wing(2.4, -0.9), wing(-1.6, -1.0)], { open: true });
 }
-/** A FIST round what it holds: the back of the hand, four fingers bent round it, the thumb over them. */
+/** A FIST round what it holds: the back of the hand, four fingers bent round it, each apart from the next, the thumb over them. Never so dark that the fingers are lost. */
+const knuckle: Stuff = { ...skin, under: 0.5, whole: 2, shade: (d) => Math.max(1.0, soft(1.5, 3.9, 1.3, 1.0, 0.5)(d)) };
 function fist(f: Form, S: string, hand: V3, fd: V3, g: V3, trunkAt: V3, dk: number): void {
-  const r = sq(fd, g), o0 = norm(cross(g, r)), o = dot(o0, sub(hand, trunkAt)) >= 0 ? o0 : mul(o0, -1);
-  f.begin(`palm${S}`, skin, dk);
-  const slab = (x: number, up: number, lo: number, wd: number): V3[] => [[1, up], [0.55, up + 0.5], [-0.55, up + 0.5], [-1, up], [-1, lo], [1, lo]].map(([y, z]) => at3(hand, r, x, g, y * wd, o, z));
+  const r = sq(fd, g), o0 = norm(cross(g, r)), o = dot(o0, sub(hand, trunkAt)) >= 0 ? o0 : mul(o0, -1), K = 1.14, at = (a: number, b: number, c: number): V3 => at3(hand, r, a * K, g, b * K, o, c * K);
+  f.begin(`palm${S}`, knuckle, dk + 0.1);
+  const slab = (x: number, up: number, lo: number, wd: number): V3[] => [[1, up], [0.55, up + 0.5], [-0.55, up + 0.5], [-1, up], [-1, lo], [1, lo]].map(([y, z]) => at(x, y * wd, z));
   f.loft([slab(-4.4, 0.9, -1.4, 2.1), slab(-2.4, 1.9, -1.4, 3.0), slab(0.2, 2.4, 0, 3.6), slab(2.0, 2.3, 0.4, 3.6)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
-    const y = (i - 1.5) * 1.85, k = i === 0 || i === 3 ? 0.94 : 1.04;
-    f.begin(`finger${S}${i}`, skin, dk + (i % 2 ? -0.4 : 0.3));
-    f.tube([at3(hand, r, 1.4, g, y, o, 2.0), at3(hand, r, 3.4 * k, g, y, o, 1.2), at3(hand, r, 3.2 * k, g, y, o, -1.5), at3(hand, r, 0.9, g, y, o, -2.7), at3(hand, r, -1.2, g, y, o, -1.9)], [1.0, 1.15, 1.1, 1.0, 0.8], o, 7);
+    const y = (i - 1.5) * 1.95, k = i === 0 || i === 3 ? 0.94 : 1.04;
+    f.begin(`finger${S}${i}`, knuckle, dk + (i % 2 ? -0.55 : 0.6));
+    f.tube([at(1.4, y, 2.0), at(3.4 * k, y, 1.2), at(3.2 * k, y, -1.5), at(0.9, y, -2.7), at(-1.2, y, -1.9)], [1.15, 1.3, 1.25, 1.15, 0.9], o, 7);
   }
-  f.begin(`thumb${S}`, skin, dk + 0.4);
-  f.tube([at3(hand, r, -3.0, g, 2.2, o, -0.4), at3(hand, r, -1.4, g, 3.6, o, -2.2), at3(hand, r, 1.4, g, 3.2, o, -3.0)], [1.4, 1.2, 0.9], o, 7);
+  f.begin(`thumb${S}`, knuckle, dk + 0.7);
+  f.tube([at(-3.0, 2.2, -0.4), at(-1.4, 3.6, -2.2), at(1.4, 3.2, -3.0)], [1.6, 1.4, 1.05], o, 7);
 }
 /** A HAND that holds nothing: the palm to his thigh, the fingers a little bent, the thumb before them. */
 function openHand(f: Form, S: string, hand: V3, fd: V3, fw: V3, out: V3, dk: number): void {
