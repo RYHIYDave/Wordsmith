@@ -18,7 +18,10 @@ var _still_n := 0
 
 func _still() -> void:
 	super()
-	h.lean = Vector2.ZERO
+	h.lean = Vector2.ZERO if not _near_her else Vector2(0.0, -26.0)
+	# (nor freezes her: frozen she goes blue)
+	h.frozen_t = 0.0
+	h.held = 0.0
 	# (none of them strikes her: struck she goes red, and it is her colours that are looked at)
 	for m in foes_:
 		if is_instance_valid(m):
@@ -136,7 +139,12 @@ func run(main, hero, d: String) -> void:
 			await _half(p)
 			_black.visible = p == "now"
 	_gone_all()
+	# (at the end she stands in the light, near: one sees her breathe, the head swing, the veil in the wind)
+	if M._arg("stands") != "":
+		h.world = Vector2(float(M._arg("stands").get_slice(",", 0)), float(M._arg("stands").get_slice(",", 1)))
+		h._place()
 	h._turn(Vector2(0.0, 1.0))
+	_near_her = true
 	_told("stands", _f0)
 	await _play(STANDS)
 	_told("end", _f0)
