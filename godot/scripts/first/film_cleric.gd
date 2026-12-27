@@ -73,12 +73,12 @@ func _half(what_: String, f0: int) -> void:
 			h.auto_dir = (m.world - h.world).normalized() if m != null and m.world.distance_to(h.world) > 1.9 else Vector2.ZERO
 		h.auto_attack = m != null and m.world.distance_to(h.world) < 3.0 and fmod(t, 0.2) < 0.1
 		if M._arg("stills") == "1":
-			_snap())
+			_cut_out())
 	h.auto_attack = false
 	h.auto_dir = Vector2.ZERO
 
 
-func _snap() -> void:
+func _cut_out() -> void:
 	_still_n += 1
 	var img: Image = M.get_viewport().get_texture().get_image()
 	var at: Vector2 = M.get_viewport().get_canvas_transform() * h.position
