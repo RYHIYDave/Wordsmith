@@ -64,9 +64,9 @@ const TWO: Key[] = [
 const THREE: Key[] = [
   { ...TWO[7], f: 0 },
   // (on round over her head, once, wide and level, she drawing herself up under it; her left hand comes to the haft and the shield's light goes into the head)
-  { f: 1.2, p: { ...L(34, 7, 1, 0, 6, 10), ...Rf(-19, -5, 0, 24, -34, -24), px: 11, py: 3, pz: -10, yaw: -34, twist: -10, pitch: 3, bend: -4, side: -6, faceTurn: 22, faceUp: 10, ...rh(3, -17, 20), ...lh(16, 0, 4) }, h: [286, 28], c: [304, 12], both: 0.15, heat: 1.3 },
-  { f: 2.4, p: { ...L(29, 7, 4, -4, 6, 10), ...Rf(-17, -5, 0, 10, -44, -32), px: 2, py: -1, pz: -7, yaw: -22, twist: -2, pitch: -8, bend: -10, side: 2, faceTurn: 14, faceUp: 14, ...rh(13, -3, 22), ...lh(14, -2, 14) }, h: [4, 26], c: [18, 8], both: 0.8, heat: 1.8 },
-  { f: 3.6, p: { ...L(23, 6, 8, -8, 6, 10), ...Rf(-14, -6, 0, 2, -52, -38), px: -6, py: -4, pz: -8, yaw: -28, twist: -12, pitch: -13, bend: -14, side: 9, faceTurn: 24, faceUp: 12, ...rh(4, 9, 22) }, h: [88, 22], c: [98, 6], both: 1, heat: 2.2 },
+  { f: 1.2, p: { ...L(34, 7, 1, 0, 6, 10), ...Rf(-19, -5, 0, 24, -34, -24), px: 11, py: 3, pz: -10, yaw: -34, twist: -10, pitch: 3, bend: -4, side: -6, faceTurn: 22, faceUp: 10, ...rh(3, -17, 20), ...lh(16, 0, 4) }, h: [286, 36], c: [304, 24], both: 0.15, heat: 1.3 },
+  { f: 2.4, p: { ...L(29, 7, 4, -4, 6, 10), ...Rf(-17, -5, 0, 10, -44, -32), px: 2, py: -1, pz: -7, yaw: -22, twist: -2, pitch: -8, bend: -10, side: 2, faceTurn: 14, faceUp: 14, ...rh(11, -3, 25), ...lh(12, -2, 17) }, h: [4, 46], c: [18, 30], both: 0.8, heat: 1.8 },
+  { f: 3.6, p: { ...L(23, 6, 8, -8, 6, 10), ...Rf(-14, -6, 0, 2, -52, -38), px: -6, py: -4, pz: -8, yaw: -28, twist: -12, pitch: -13, bend: -14, side: 9, faceTurn: 24, faceUp: 12, ...rh(3, 7, 25) }, h: [88, 36], c: [98, 22], both: 1, heat: 2.2 },
   // TOP: she hangs against it, hips forward, back bent, the front foot off the floor
   { f: 4.8, p: { ...L(20, 6, 12, -14, 6, 8), ...Rf(-13, -6, 0, 0, -56, -40), px: -13, py: -1, pz: -11, yaw: -48, twist: -30, pitch: -17, bend: -18, side: 7, faceTurn: 42, faceUp: 10, ...rh(-15, -5, 18) }, h: [170, 28], c: [168, 18], both: 1, heat: 2.6 },
   { f: 6, p: { ...L(21, 6, 13, -16, 6, 8), ...Rf(-13, -6, 0, 0, -56, -40), px: -18, py: 0, pz: -12, yaw: -54, twist: -34, pitch: -20, bend: -20, side: 6, faceTurn: 43, faceUp: 10, ...rh(-17, -11, 18) }, h: [200, 36], c: [208, 30], both: 1, heat: 3 },

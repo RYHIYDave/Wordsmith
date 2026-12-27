@@ -4,7 +4,7 @@ class QUICK; its measure: the Warrior's tap swing; the figure's height 39.78; th
 the points: from the sculpt: tools/first/cleric_force.ts; made: redrawn
 the beats the tool found: the wind-up begins at frame 0; TOP is frame 6 (the frame the strike sets off from); CONTACT is frame 8; the move ends at frame 22
  PART 1, THE BODY ALONE (every effect and the game's answer left out):
-  PASS               3.92  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               3.79  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
   PASS                  3  >= 3     the wind-up is this many times as long as the strike [standard]
   PASS                  0  <= 2     no stop part-way: the longest run of wind-up frames, away from TOP, in which weapon and chest go nowhere [standard]
   PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
