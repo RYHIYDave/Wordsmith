@@ -110,6 +110,8 @@ func _beat_boss() -> bool:
 	while t < 40.0 and is_instance_valid(b) and not b.dead:
 		if not b.waits and b.state != "sleep":
 			b.life = minf(b.life, b.max_life * 0.01)
+			# (GUARDING on him: a shield of a fifth of his life, which this hand would strike at for minutes)
+			b.shield = 0.0
 		elif t > 8.0:
 			b.waits = false
 			b.wake_up()
