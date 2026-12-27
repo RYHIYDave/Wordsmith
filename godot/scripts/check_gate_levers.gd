@@ -71,8 +71,11 @@ func _path(from: Vector2, to: Vector2) -> Array:
 	while i < q.size() and not came.has(b):
 		var c: int = q[i]
 		i += 1
-		for d in [1, -1, map.w, -map.w]:
-			var t: int = c + d
+		for k in 4:
+			var t: int = c + [1, -1, map.w, -map.w][k]
+			# (a ledge is gone round by its stairs: floor_map.gd `step`)
+			if not map.step.is_empty() and not int(map.step[c]) & (1 << k):
+				continue
 			if t >= 0 and t < map.walk.size() and not came.has(t) and (map.walkable(t % int(map.w), t / int(map.w)) or t == b):
 				came[t] = c
 				q.append(t)
@@ -150,6 +153,8 @@ func _walk(to: Vector2, within: float, secs := 60.0) -> bool:
 		if again <= 0.0 or way.is_empty():
 			way = _path(h.world, to)
 			again = 1.0
+			# (the crowds that come up round him are put away: they would hold him where he is)
+			_nobody()
 			if way.is_empty():
 				break
 		while way.size() > 1 and h.world.distance_to(way[0]) < 0.6:
@@ -237,5 +242,9 @@ func _way_of(lay: String) -> void:
 	await M._wait(1.6)
 	_say(int(p["state"]) == 1 and _on_screen().is_empty() and not _marked() and int(g["want"]) == 1 and float(g["open"]) == 1.0, "pulled: the label gone, the mark gone, the gate up")
 	await _shot("way_pulled")
+	var steps := _path(h.world, gate).size()
 	came = await _walk(gate, 0.7, 90.0)
-	_say(came, "and he walks through the gate")
+	_say(came, "and he walks through the gate (%d steps to it; %.1f tiles from it, %d steps left, a way %s, alive %s, foes near %d)" % [steps, h.world.distance_to(gate), _path(h.world, gate).size(), not _path(h.world, gate).is_empty(), h.alive,
+			M._monsters.list.filter(func(m): return is_instance_valid(m) and m.world.distance_to(h.world) < 3.0).size()])
+	if not came:
+		await _shot("way_stuck")
