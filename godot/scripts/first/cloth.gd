@@ -23,6 +23,9 @@ const WAVE := 0.72
 const STIFF := 0.93
 const DEEP := 0.55
 const PASSES := 5
+## A piece of it is never drawn out longer than so many times itself, and no point of it goes faster than so (dots a second).
+const LONGEST := 1.06
+const FASTEST := 1100.0
 const STEP := 1.0 / 120.0
 ## (before him only what is so much nearer the eye than the middle of him, dots)
 const NEARER := 7.0
@@ -39,6 +42,8 @@ class End extends RefCounted:
 	var q := PackedVector3Array()
 	var t := 0.0
 	var tones: Array[Color] = []
+	## (how much of its own way it loses, a share a second, once it has been thrown about)
+	var tired := 0.0
 
 	func _init(d: Dictionary) -> void:
 		of = d
@@ -78,7 +83,7 @@ class End extends RefCounted:
 			var f := rel * DRAG * (0.75 + 0.35 * sin(t * 1.7 + seed_)) + side * sin(ph * 0.73 + 1.3 + seed_) * amp * 0.7
 			f.z += sin(ph) * amp * 0.8 - down
 			q[i] = at
-			p[i] = at + v * dt * 0.998 + f * dt * dt
+			p[i] = at + v * dt * (0.998 - tired * dt) + f * dt * dt
 		q[0] = p[0]
 		p[0] = root
 		var ab := a1 - a0
@@ -131,6 +136,19 @@ class End extends RefCounted:
 				if at.z < 1.2:
 					at.z = 1.2
 				p[i] = at
+		# (whatever pulled at it, it is never longer than it is: the air turning over him at once drew it out to twice its length; and where it is brought up short it stops, it does not spring back)
+		for i in range(1, n):
+			var d := p[i] - p[i - 1]
+			var l := d.length()
+			var short := l > seg * LONGEST
+			if short:
+				p[i] = p[i - 1] + d * (seg * LONGEST / l)
+			var gone := p[i] - q[i]
+			if short:
+				gone -= d * (gone.dot(d) / (l * l))
+			var fast := gone.length()
+			if short or fast > FASTEST * dt:
+				q[i] = p[i] - gone * minf(1.0, FASTEST * dt / maxf(fast, 0.0001))
 
 
 var first
@@ -139,6 +157,7 @@ var _left := 0.0
 var _laid := false
 var _root: Array[Vector3] = []
 var _wind := Vector3.ZERO
+var _gust := false
 var _foot := Vector3.ZERO
 ## (how fast he goes, dots a second)
 var _pace := 0.0
@@ -179,6 +198,17 @@ func step(dt: float, side: int) -> void:
 	var a0: Vector3 = here + first.turned(trunk[0], side)
 	var a1: Vector3 = here + first.turned(trunk[1], side)
 	var goal := _air(first.turned(Vector3(1, 0, 0), side), first.turned(Vector3(0, 1, 0), side))
+	# (he has stopped dead and it has not: it overtakes him and slaps forward, and is blown back again: first.gd slap)
+	var past: float = first.slap()
+	if past != 0.0 and dt > 0.0001:
+		goal = first.turned(Vector3(1, 0, 0), side) * past if past > 0.0 else Vector3(goal.x, goal.y, 0.0).normalized() * -past
+		_wind = _wind.lerp(goal, clampf(dt * 24.0, 0.0, 1.0))
+		_gust = true
+	elif _gust and dt > 0.0001:
+		_wind = goal
+		_gust = false
+	for e in ends:
+		e.tired = 16.0 if past < 0.0 else 0.0
 	var skull = first.room("head")
 	var head: Vector3 = here + first.turned(skull, side) if skull != null else Vector3.ZERO
 	var roots: Array[Vector3] = []

@@ -1,6 +1,6 @@
 // THE WARRIOR DRAWN LARGE: his chain on the force card (docs/art/ATTACK_STANDARD.md 4.3, 4.4), its points from the sculpt as tools/warrior_moves_force.ts took today's: the blade's point and
 // the middle of his chest through the game's view of him facing due east, (0, 0) the floor under him at the first picture. The step the game gives every tap alike is left out.
-// What each replaces is today's own blow (art/warrior_moves_anew.ts WM_BARE), measured the same way, by the card's own numbers.
+// (The third is a chop: it stays where it lands, `buried`; the other two go through.) What each replaces is today's own blow (art/warrior_moves_anew.ts WM_BARE), measured the same way, by the card's own numbers.
 //   npx tsx tools/first/warrior_force.ts [out dir, docs/art/attacks/warrior_first] [body]      writes <out>/<cut>/force.json and prints each card
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -40,7 +40,7 @@ for (const id of ['cut1', 'cut2', 'cut3'] as const) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(was, JSON.stringify(todays(WM_BARE[({ cut1: 'one', cut2: 'two', cut3: 'three' } as const)[id]])));
   const t = card(['--numbers', was]), replaces = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
-  fs.writeFileSync(f, JSON.stringify({ move: `the Warrior drawn large, his chain, ${id}`, class: 'QUICK', made: 'redrawn', view: 'facing the right of the screen, due east (his side `side`)', points: 'from the sculpt: tools/first/warrior_force.ts', H, struckH: 57, gameHitFrame: HIT, beats: { start: 0, contact: HIT, end: n - 1 }, endsOn: 'through', weapon, chest, target: [r2(REACH * TILE), r2(Math.max(-57, Math.min(0, weapon[HIT][1])))], replaces }));
+  fs.writeFileSync(f, JSON.stringify({ move: `the Warrior drawn large, his chain, ${id}`, class: 'QUICK', made: 'redrawn', view: 'facing the right of the screen, due east (his side `side`)', points: 'from the sculpt: tools/first/warrior_force.ts', H, struckH: 57, gameHitFrame: HIT, beats: { start: 0, contact: HIT, end: n - 1 }, endsOn: id === 'cut3' ? 'buried' : 'through', weapon, chest, target: [r2(REACH * TILE), r2(Math.max(-57, Math.min(0, weapon[HIT][1])))], replaces }));
   const said = card([...(how === 'body' ? ['--body'] : []), f]);
   fs.writeFileSync(`${dir}/CARD.txt`, said);
   console.log(said.split('\n').filter((l) => /PASS|FAIL|UNDER|LINE|strike|body|wind-up|carries|fast/i.test(l)).join('\n'));

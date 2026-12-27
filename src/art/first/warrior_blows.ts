@@ -5,8 +5,8 @@
 //                          level through everything before him and goes on round behind his left side
 //     TWO    THE RIP       a backhand ripped up out of that twist: he sinks into it, the point drops low behind him, the right foot passes, and he comes up off it, the blade from low left up
 //                          through whatever stands there and out over his right shoulder
-//     THREE  THE CLEAVER   from up there, both feet off the floor and all of him behind it: high right down through to low left; the point goes through the floor before him, it drags him round,
-//                          he catches it, and wrenches it back into his guard. (It is no hammer blow: the edge goes on through, it is never buried.)
+//     THREE  THE CHOP      from up there straight up over his helm, both feet off the floor, both arms stretched; and straight down before him, he with it, into whoever stands there, down to his
+//                          shins, the point a hand above the floor. There it stays a moment; then it comes back up the way it went down, and into his guard.
 // THE BODY DOES THE HITTING: back foot, hips, shoulders, arms, blade, one after the other; he overshoots and has to catch what it weighs.
 // THE STROKE of steel is a picture of its own that lies over him (`blowPicture` `over`), what stands before it cut out of it.
 import { TUNE } from '../../game/defs';
@@ -94,7 +94,7 @@ function edged(keys: readonly Key3[]): Key3[] {
   });
 }
 
-export interface Blow { name: string; keys: readonly Key3[]; n: number; hit: number; /** which way it goes, for the grain of the stroke */ seed: number; /** the picture its coat goes on from: of which blow, which picture */ after?: { blow: string; f: number }; /** what the world answers (godot/scripts/first/answers.gd) */ answer?: Record<string, unknown> }
+export interface Blow { name: string; keys: readonly Key3[]; n: number; hit: number; /** which way it goes, for the grain of the stroke */ seed: number; /** the picture its coat goes on from: of which blow, which picture */ after?: { blow: string; f: number }; /** it comes straight down before him and stays where it lands: its stroke is a chop's (below) */ chop?: boolean; /** as he stops, what is loose on him goes on: from this picture to that one, so fast (lengths a second, ahead) */ slap?: readonly [number, number, number]; /** what the world answers (godot/scripts/first/answers.gd) */ answer?: Record<string, unknown> }
 
 // A FOOT THAT IS DOWN STAYS WHERE IT IS, on its ball, whatever it turns; one that has to go elsewhere is lifted and set down (tools/first/warrior_feet.ts). So the feet that bear him are said by where
 // their ball stands on the floor (ahead, to his left), how far the heel is up and the way they point.
@@ -106,11 +106,18 @@ const ballOf = (left: boolean): readonly [number, number] => {
   const [x, y, toes, turn] = left ? [R.lfx, B0.stance + R.lfy, R.lfp, R.lft] : [R.rfx, R.rfy - B0.stance, R.rfp, R.rft], far = B0.ball * Math.cos(toes * D) - B0.ankle * Math.sin(toes * D);
   return [x + far * Math.cos(turn * D), y + far * Math.sin(turn * D)];
 };
-const [LX, LY] = ballOf(true), [RX, RY] = ballOf(false);
+const [GX, LY] = ballOf(true), [RX, RY] = ballOf(false);
+/** (In his guard he stands with both soles flat since they were put right, his front foot a little nearer, his hips a little lower. A blow begins from the stand it was made from, and its front foot
+ * lands where it always has.) */
+const NEARER = 2.6, SUNK = 1.2, LX = GX + NEARER, STOOD: P = { ...R, lfx: R.lfx + NEARER, pz: R.pz + SUNK };
+/** The front foot, coming home into his guard, is lifted and set down, not dragged: between two pictures. */
+const stepped = (keys: Key3[], a: number, b: number, up = 1.6): Key3[] => keys.map((k) => { const u = (k.at / FR - a) / (b - a), q = k.pose as P; return u <= 0 || u >= 1 ? k : { ...k, pose: { ...q, lfz: (q.lfz ?? 0) + up * Math.sin(Math.PI * u) } }; });
 /** The left, the right foot down with its ball at a place. */
 const LB = (bx: number, by: number, toes = 0, turn = 8, knee = 16): P => onBall(true, bx, by, toes, turn, knee), RB = (bx: number, by: number, toes = 0, turn = -44, knee = -32): P => onBall(false, bx, by, toes, turn, knee);
 /** The two feet of his guard, where they come down again when nothing follows. */
 const GL: P = { lfx: R.lfx, lfy: R.lfy, lfz: R.lfz, lfp: R.lfp, lft: R.lft, lk: R.lk }, GR: P = { rfx: R.rfx, rfy: R.rfy, rfz: R.rfz, rfp: R.rfp, rft: R.rft, rk: R.rk };
+/** (the front one where it lands first, coming out of a blow, before he settles) */
+const GL0: P = { ...GL, lfx: R.lfx + NEARER };
 
 // --- ONE: THE MOW ---------------------------------------------------------------------------------------------------------------------------------
 const oneKeys = ((): Key3[] => {
@@ -118,7 +125,7 @@ const oneKeys = ((): Key3[] => {
   const load: P = { ...L(6, 4, 4.5, 24, -6, 4), ...RB(-28, -16.4, 0, -72, -52), px: -26.5, py: -3, pz: -13, yaw: -64, twist: -48, pitch: -1, bend: 2, side: -26, hunch: 6, faceTurn: 4, faceUp: 5, ...hold(-36, -10, 41.5, 128, 33) };
   const low: P = { ...LB(LX, LY, 0, 10, 12), ...RB(-17.5, -11.5, 54, -8, -8), px: 6, py: 2, pz: -14.5, hunch: 5, faceUp: 4 };
   return [
-    at(0, moved(R, -STEP)), at(1.4, { ...L(13.4, 6.6, 1.2, 12, 6, 10), ...Q(-36, -3.4, 4, 22, -56, -40), px: -15, py: -0.6, pz: -9, yaw: -42, twist: -28, pitch: 6, bend: 9, side: -6 }, hold(-20.5, -16, 30, 172, -17)),
+    at(0, moved(STOOD, -STEP)), at(1.4, { ...L(13.4, 6.6, 1.2, 12, 6, 10), ...Q(-36, -3.4, 4, 22, -56, -40), px: -15, py: -0.6, pz: -9, yaw: -42, twist: -28, pitch: 6, bend: 9, side: -6 }, hold(-20.5, -16, 30, 172, -17)),
     at(3, { ...L(10.4, 5.8, 2.8, 20, 2, 7), ...RB(-28, -16.4, 0, -66, -48), px: -18.5, py: -1.5, pz: -10.5, yaw: -52, twist: -37, pitch: 4, bend: 8, side: -10 }, hold(-24.5, -17, 32, 164, 0)),
     at(6, load, { ...L(8.4, 5, 4.6, 26, -3, 5), px: -24.8, pz: -12.8, yaw: -61.5, twist: -45.5, side: -22.5 }, hold(-34.2, -12, 39.8, 136, 26)), at(8, load),
     // THE STRIKE: the front foot goes out, the hips are round already, the hilt runs before the blade, which has only just dropped flat behind him ...
@@ -135,13 +142,13 @@ const oneKeys = ((): Key3[] => {
     at(23.5, low, { ...RB(-17.5, -11.5, 48, 10, 8), px: 5.2, pz: -18.2, yaw: 72, twist: 48.6, pitch: 7.6, bend: 16.5, side: 4, hunch: 6, faceTurn: 6, faceUp: 4 }, hold(-12, 25.6, 30.5, 527, -10)),
     at(27.5, low, { ...RB(-17.5, -11.5, 47, 11, 8), px: 4.6, pz: -20.6, yaw: 77, twist: 51.4, pitch: 7.6, bend: 19.5, side: 5, hunch: 7.4, faceTurn: 10, faceUp: 4.6 }, hold(-17, 23.4, 28, 547, -10)),
     // (nothing follows: he sets the back foot back under him, the blade is lifted round before him and over, and laid back into his guard)
-    at(31.6, { ...GL, ...Q(-26, -3.6, 4, 30, -14, -10), px: 4, pz: -16.4, yaw: 42, twist: 31, pitch: 5, bend: 10 }, hold(11, 22, 40, 541, 30)),
-    at(34.6, { ...GL, ...GR, px: 1.8, pz: -15.6, yaw: 8, twist: 6, pitch: 4, bend: 4 }, hold(20, -6, 53, 545, 60)),
+    at(31.6, { ...GL0, ...Q(-26, -3.6, 4, 30, -14, -10), px: 4, pz: -16.4, yaw: 42, twist: 31, pitch: 5, bend: 10 }, hold(11, 22, 40, 541, 30)),
+    at(34.6, { ...GL0, ...GR, px: 1.8, pz: -15.6, yaw: 8, twist: 6, pitch: 4, bend: 4 }, hold(20, -6, 53, 545, 60)),
     at(39.4, { ...GL, ...GR, px: 1.6, pz: -12.6, yaw: -26, twist: -16, pitch: 5, bend: 6 }, hold(4.8, -27.2, 42, 553, 26)),
     at(42.5, home(1)),
   ];
 })();
-const ONE = edged(flow(oneKeys)), FROM1 = 27.5, END1 = poseOf(ONE, FROM1);
+const ONE = edged(stepped(flow(oneKeys), 34.6, 39.4)), FROM1 = 27.5, END1 = poseOf(ONE, FROM1);
 
 // --- TWO: THE RIP ---------------------------------------------------------------------------------------------------------------------------------
 const twoKeys = ((): Key3[] => {
@@ -170,35 +177,34 @@ const twoKeys = ((): Key3[] => {
     at(42.5),
   ];
 })();
-const TWO = edged(flow(twoKeys)), FROM2 = 27.5, END2 = over(poseOf(TWO, FROM2));
+const TWO = edged(stepped(flow(twoKeys), 27.5, 32.4)), FROM2 = 27.5, END2 = over(poseOf(TWO, FROM2));
 
-// --- THREE: THE CLEAVER ---------------------------------------------------------------------------------------------------------------------------
+// --- THREE: THE CHOP ------------------------------------------------------------------------------------------------------------------------------
 const threeKeys = ((): Key3[] => {
-  // (from up there he gathers, the back foot drawn up to the front one, and goes: off both feet, his back a bow from the heel to the hilt, his hands behind his head and the blade hung down
-  // behind it, his face free under his arms)
-  const hang: P = { ...L(20, 5, 21, 12, 6, 24), ...Q(-13, -5, 16, 72, -12, -4), px: 0.4, py: 0, pz: 17, yaw: -12, twist: -15, pitch: -10, bend: -19, side: 9, hunch: 0, faceTurn: 0, faceUp: 4, ...hold(-27.4, -13, 86.2, 8, 221) };
-  // (down: a long low lunge, one line from the back heel to the crown, the chest open to the mark, both arms out straight along the blade, the head up)
-  const down: P = { ...LB(41.6, 12.6, 0, 10, 18), ...RB(-20, -12, 58, -16, -10), px: 9.6, py: 0, pz: -18, hunch: 4, faceTurn: 0, faceUp: 5 };
+  // (UP, the short way: hips and shoulders come round to the mark, both feet leave the floor, and the blade goes up before them till it stands upright over his helm: both arms stretched, the chest
+  // open, his back a bow, the front knee drawn up, the head under his arms looking at the mark)
+  const top: P = { ...L(-1, 5, 25, 30, 6, 16), ...Q(-25, -5, 14, 74, -14, -6), px: -13, py: -1, pz: 17, yaw: -8, twist: -6, pitch: -8, bend: -20, side: -16, hunch: 0, shrug: 1.4, faceTurn: 2, faceUp: -4, ...hold(-22, 0, 105, 0, 92) };
+  // (DOWN, straight before him, and he with it: the hips drop between his feet, the back bends, arms and blade are one line from his shoulders to the point, a hand above the floor; his head is
+  // to the left of the blade, so that from behind him it is seen too)
+  const down: P = { ...LB(28, 13.6, 0, 10, 18), ...RB(-33, -12, 58, -16, -10), px: -7, py: 3, pz: -20, yaw: 1, twist: 3, pitch: 27, bend: 23, side: -13, hunch: 5, shrug: 0.7, faceTurn: -6, faceUp: 6, ...hold(32.6, 0, 25.4, 0, -21) };
   return [
-    at(0, END2), at(2.8, { ...LB(LX - STEP, LY, 12, 12, 16), ...Q(-13, -6, 3.4, 34, -24, -10), px: 1, pz: -18.5, yaw: -50, twist: -42, pitch: 7, bend: 7, side: -6, hunch: 5, faceUp: 4 }, hold(-14, -18, 49, 25, 160)),
-    at(5, hang, { ...L(17, 6.4, 6, 44, 6, 18), ...Q(-8, -6, 6, 56, -14, -8), px: 3, pz: 1, yaw: -26, twist: -24, pitch: -3, bend: -11, side: 2 }, hold(-17, -15, 73, 16, 192)), at(7.8, hang),
-    // THE STRIKE: he comes down on the left foot; hips, back, arms, and the blade over his head ...
-    at(9, { ...L(31.6, 6, 6, -12, 6, 20), ...Q(-21, -5.4, 8, 74, -12, -6), px: 7, pz: -4, yaw: -4, twist: -24, pitch: 12, bend: -2, side: -3, hunch: 2, faceUp: 5 }, hold(12, -7, 78, 10, 118)),
-    // ... and all he weighs goes through, straight down before him, his whole length one line from the back heel to the point
-    at(10, down, { yaw: 5, twist: -5, pitch: 21, bend: 12, side: 0 }, hold(33.4, 0, 36, 3, -25)),
-    // (through the floor before him, slower, and on; it drags his arms round after it, not his face)
-    at(11, down, { px: 10.4, pz: -19.6, yaw: 9, twist: -1, pitch: 23, bend: 15, side: 1 }, hold(33, 3.4, 27, 10, -27)),
-    at(12, down, { px: 10, pz: -19.8, yaw: 14, twist: 5, pitch: 22, bend: 16.5, side: 2 }, hold(30.6, 9, 24.4, 24, -24.6)),
-    at(13.5, down, { ...RB(-20, -12, 57, -18, -12), px: 9.6, pz: -19.4, yaw: 21, twist: 13, pitch: 19, bend: 16, side: 3 }, hold(26, 16.4, 25, 44, -18)),
-    // (the back foot is flung out wide and catches him; a breath, low, looking up at who still stands; and he wrenches it back: hips first, up over his head, round, and into his guard)
-    at(15.4, down, { ...Q(-18, -13, 3.6, 34, -28, -24), px: 7.8, pz: -18.4, yaw: 28, twist: 21, pitch: 15, bend: 14.6, side: 4 }, hold(19.6, 21.6, 27, 64, -12)),
-    at(17.2, down, { ...RB(-8.4, -26.6, 8, -36, -34), px: 6.8, pz: -18.8, yaw: 31, twist: 25, pitch: 12, bend: 14, side: 4, faceUp: 6 }, hold(15.4, 23.6, 27.6, 74, -10)),
-    at(19.6, down, { ...RB(-8.4, -26.6, 6, -36, -34), px: 5.6, pz: -17.4, yaw: 29, twist: 28, pitch: 9, bend: 12, side: 3, faceUp: 6 }, hold(13.6, 24, 31.6, 86, 0)),
-    at(22.6, { ...L(32.6, 6.4, 1.6, 8, 10, 16), ...Q(-16.6, -14, 3, 16, -40, -34), px: 5, pz: -15, yaw: 2, twist: 16, pitch: 5, bend: 5 }, hold(20, 10, 49, 120, 48)),
-    at(24.8, { ...L(30, 6.8, 1.6, 4, 9, 16), ...Q(-24, -7, 3.6, 28, -44, -22), px: 3, pz: -13.6, yaw: -17, twist: -6, pitch: 4, bend: 4 }, hold(14, -14, 51.4, 168, 53)),
-    at(27.6, { ...GL, ...GR, px: 1.6, pz: -12.6, yaw: -29, twist: -16, pitch: 5.6, bend: 6 }, hold(4.4, -22.4, 42.6, 184, 25)),
-    at(30.2, { ...GL, ...GR, px: 1, pz: -10.6, yaw: -36, twist: -23, pitch: 6.6, bend: 8, side: 7 }, hold(-3, -19, 34, 179, -6)),
-    at(32),
+    at(0, END2), at(2.6, { ...LB(LX - STEP, LY, 14, 12, 16), ...Q(-22, -6, 3.4, 34, -24, -10), px: -13, pz: -16, yaw: -40, twist: -32, pitch: 3, bend: 1, side: -8, hunch: 3, shrug: 1, faceUp: 4 }, hold(-24, -10, 74, 12, 128)),
+    at(5, top, { ...L(0, 5.6, 17, 40, 6, 18), ...Q(-22, -5.4, 8, 60, -16, -8), pz: 10, yaw: -12, twist: -9, bend: -17 }, hold(-20, -1, 97, 2, 96)), at(6.4, top), at(7, top, { pz: 16.4 }, hold(-21, 0, 105, 0, 90)),
+    // THE STRIKE: he comes down, the front foot reaching for the floor: the blade just ahead of the helm ...
+    at(8, { ...L(9, 6, 16, 10, 6, 18), ...Q(-25, -5.4, 12, 74, -14, -6), px: -12.4, py: -0.4, pz: 8, yaw: -4, twist: -2, pitch: 1, bend: -11, side: -13, hunch: 0, shrug: 1.2, faceUp: 0 }, hold(-8.6, 0, 96.4, 0, 77)),
+    // ... level before him, his arms stretched ...
+    at(9, { ...L(20, 7, 5, -8, 8, 19), ...Q(-29, -6, 7, 70, -15, -8), px: -8.2, py: 1.6, pz: -7, yaw: 0, twist: 4, pitch: 14, bend: 9, side: -13, hunch: 2, shrug: 0.8, faceTurn: -5, faceUp: 4 }, hold(29, 0, 49, 0, 2)),
+    // ... down, all he weighs on the hilt
+    at(10, down),
+    // (AND THERE IT STAYS, in what it has struck: he sinks a little more on it, and does not turn with it)
+    at(12, down, { pz: -21.6, bend: 23.5 }, hold(32.6, 0, 25, 0, -20.6)), at(15, down, { pz: -22, bend: 24 }, hold(32.6, 0, 25, 0, -20.6)),
+    // (nothing follows: it comes back up the way it went down, the back foot drawn up under him, over his right shoulder and down behind him into his guard; never round his side)
+    at(18, down, { px: -5, py: 2.4, pz: -20, yaw: -1, twist: 2, pitch: 17, bend: 15, side: -8 }, hold(24, -3, 29, 0, 9)),
+    at(21, { ...L(22, 7.2, 1.6, 6, 9, 17), ...Q(-26, -6, 4, 40, -30, -20), px: -2, py: 1, pz: -16, yaw: -10, twist: -4, pitch: 9, bend: 8, side: -4 }, hold(14, -8.6, 36, 0, 51)),
+    at(24, { ...GL, ...Q(-28, -4, 3.6, 34, -42, -16), px: 0.6, pz: -14, yaw: -22, twist: -13, pitch: 6, bend: 6 }, hold(6, -16.6, 39, -3, 93)),
+    at(27.4, { ...GL, ...GR, px: 1, pz: -12.4, yaw: -31, twist: -19, pitch: 6, bend: 7, side: 6 }, hold(0.6, -19.4, 36, -8, 141)),
+    at(30.2, { ...GL, ...GR, px: 1, pz: -11.2, yaw: -36, twist: -23, pitch: 6.6, bend: 8.4, side: 9 }, hold(0, -17.6, 30, -12, 180)),
+    at(32, over({})),
   ];
 })();
 const THREE = edged(flow(threeKeys));
@@ -206,7 +212,7 @@ const THREE = edged(flow(threeKeys));
 export const BLOWS = {
   cut1: { name: 'cut1', keys: ONE, n: 43, hit: HIT, seed: 3, answer: { throw: 1.9, high: 26 } } as Blow,
   cut2: { name: 'cut2', keys: TWO, n: 43, hit: HIT, seed: 11, after: { blow: 'cut1', f: FROM1 }, answer: { throw: 1.5, high: 46, shove: 1.1 } } as Blow,
-  cut3: { name: 'cut3', keys: THREE, n: 33, hit: HIT, seed: 23, after: { blow: 'cut2', f: FROM2 }, answer: { kick: 3, shove: 1.3, chips: 1.5, throw: 2.1, high: 38 } } as Blow,
+  cut3: { name: 'cut3', keys: THREE, n: 33, hit: HIT, seed: 23, chop: true, slap: [9.6, 14, 620], after: { blow: 'cut2', f: FROM2 }, answer: { down: true, cut: false, hold: 3, kick: 5, chips: 1.7, thud: ['cn_lands', -4], slap: [11, 14, 500] } } as Blow,
 } as const;
 export const BLOWS_BARE = { cut1: edged(flow(bare(oneKeys))), cut2: edged(flow(bare(twoKeys))), cut3: edged(flow(bare(threeKeys))) };
 export const blowBones = (keys: readonly Key3[], f: number): Posed => bonesAt(keys, R, f * FR);
@@ -221,7 +227,7 @@ export function coatOf(m: Blow): Coat[] {
   const had = COATS.get(m.name);
   if (had) return had;
   const s0 = inBlow(m, 0), H = hangCoat(s0, [0, 0, 0]), out: Coat[] = [], copy = (): Coat => H.map((h) => h.rows());
-  const wind = (t: number): V3 => { const g = 1 + 0.3 * Math.sin(t * 7); return [-46 * g, 8 * g, 4]; };
+  const wind = (t: number): V3 => { const g = 1 + 0.3 * Math.sin(t * 7), [a, b, fast] = m.slap ?? [0, 1, 0], k = (t / FR - a) / (b - a), on = k > 0 && k < 1 ? Math.sin(Math.PI * k) * fast : 0; return [-46 * g + on, 8 * g, 4 + on * 0.2]; };
   if (m.after) { const c = coatOf(BLOWS[m.after.blow as keyof typeof BLOWS]); H.forEach((h, i) => h.lay(c[Math.round(m.after!.f)][i])); } else for (let i = 0; i < 1.2 / DT; i++) { const now = clothNow(s0, wind(i * DT - 1.2)); H.forEach((h, n) => h.step(now[n], DT)); }
   out.push(copy());
   for (let f = 1; f < m.n; f++) {
@@ -235,19 +241,26 @@ export function coatOf(m: Blow): Coat[] {
 // --- the stroke of his blade -------------------------------------------------------------------------------------------------------------------------
 /** His blade glows cyan and so does its stroke: the blade's own five tones, darkest first (art/warrior_first.ts BLADE); nearly white where it is newest. */
 const GLOW = tones('#0a4a66', '#0f7f9c', '#3cdce8', '#8af4f4', '#ffffff');
-/** By picture of a blow: since when it is seen, how much of it is left, how far in along the blade it reaches where it is newest. (9: as it comes; 10: it goes through; then it tears and is gone) */
-const STROKE: Readonly<Record<number, readonly [number, number]>> = { 9: [8.2, 1], 10: [8.72, 1], 11: [9.24, 0.92], 12: [9.8, 0.7], 13: [10.5, 0.46], 14: [11.4, 0.24] };
+/** By picture of a blow: since when it is seen, how much of it is left. (9: as it comes; 10: it goes through; then it tears and is gone) */
+type Stroke = Readonly<Record<number, readonly [number, number]>>;
+const STROKE: Stroke = { 9: [8.2, 1], 10: [8.72, 1], 11: [9.24, 0.92], 12: [9.8, 0.7], 13: [10.5, 0.46], 14: [11.4, 0.24] };
+/** THE CHOP'S: none while the blade stands over his helm or sets off; then after it, from over the helm down before him, a thread at the top, broadest and brightest at its foot; and soon gone, for the
+ * blade stays where it is. It never lies over the blade. */
+const CHOP: Stroke = { 9: [7.9, 1], 10: [7.7, 1], 11: [8.6, 0.8], 12: [9.15, 0.5], 13: [9.45, 0.24] };
+const strokeOf = (m: Blow): Stroke => (m.chop ? CHOP : STROKE);
 function strokePath(m: Blow, f: number): { root: V3; tip: V3 }[] | null {
-  const q = STROKE[f - m.hit + HIT];
+  const q = strokeOf(m)[f - m.hit + HIT];
   if (!q) return null;
-  const from = q[0] + m.hit - HIT, N = 30;
-  return Array.from({ length: N + 1 }, (_, i) => { const w = swordOf(blowSkeleton(m.keys, f + ((from - f) * i) / N)); return { root: w.guard, tip: w.tip }; });
+  // (a blade that stays where it landed has no way after that)
+  const from = q[0] + m.hit - HIT, to = m.chop ? Math.min(f, m.hit) : f, N = 30;
+  return Array.from({ length: N + 1 }, (_, i) => { const w = swordOf(blowSkeleton(m.keys, to + ((from - to) * i) / N)); return { root: w.guard, tip: w.tip }; });
 }
 function splinters(m: Blow, f: number): { at: V3; way: V3; t: number } | null {
   // (from the picture after the hit on, flying already: in the hit itself they would hang in a tuft under the point)
   if (f < m.hit + 0.9 || f > m.hit + 5) return null;
   const a = swordOf(blowSkeleton(m.keys, m.hit - 0.12)).tip, b = swordOf(blowSkeleton(m.keys, m.hit + 0.12)).tip, d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1;
-  return { at: b, way: [(d[0] / l) * 420, (d[1] / l) * 420, (d[2] / l) * 420 + 40], t: (f - m.hit + 0.6) / 30 };
+  // (the chop's go on ahead of it, low over the floor: the blade itself has stopped)
+  return { at: b, way: m.chop ? [330, 0, 90] : [(d[0] / l) * 420, (d[1] / l) * 420, (d[2] / l) * 420 + 40], t: (f - m.hit + 0.6) / 30 };
 }
 /** HIM IN A BLOW, from a side: `d` him; with `full` the stroke of steel lies over him in it. `over`: the stroke alone, what of him stands before it cut out (null: there is none). */
 export function blowPicture(m: Blow, side: WuSide, f: number, full = false, wantOver = full): { d: Uint8ClampedArray; over: Uint8ClampedArray | null; him: Painted } {
@@ -255,9 +268,11 @@ export function blowPicture(m: Blow, side: WuSide, f: number, full = false, want
   const path = strokePath(m, f), sp = splinters(m, f);
   let over: Uint8ClampedArray | null = null;
   if (wantOver && (path || sp)) {
-    const both = paintFirst(s, side, { coat, with: (form, cam) => { if (path) layBrush(form, path, { left: STROKE[f - m.hit + HIT][1], seed: m.seed, colours: GLOW }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
+    const both = paintFirst(s, side, { coat, with: (form, cam) => { if (path) layBrush(form, path, { left: strokeOf(m)[f - m.hit + HIT][1], seed: m.seed, colours: GLOW, ...(m.chop ? { inner: 0.22, tail: 0.96 } : {}) }); if (sp) laySplinters(form, sp.at, sp.way, cam.eye, sp.t, 7, m.seed, GLOW); } }, null).drawn;
     over = new Uint8ClampedArray(both.px.d.length);
-    for (let i = 0; i < both.part.length; i++) if (both.part[i] >= 0 && both.names[both.part[i]].startsWith('sweep')) over.set(both.px.d.subarray(i * 4, i * 4 + 4), i * 4);
+    // (the chop's lets the blade be seen, whole, with its line and its light round it)
+    const steel = m.chop ? him.names.map((n) => /^(edge|groove|spine|cross|block)/.test(n)) : null, W = him.px.w, blade = (i: number): boolean => steel !== null && [0, -1, 1, -W, W].some((d) => him.part[i + d] >= 0 && steel[him.part[i + d]]);
+    for (let i = 0; i < both.part.length; i++) if (both.part[i] >= 0 && both.names[both.part[i]].startsWith('sweep') && !blade(i)) over.set(both.px.d.subarray(i * 4, i * 4 + 4), i * 4);
   }
   if (!full || !over) return { d: him.px.d, over, him };
   const d = new Uint8ClampedArray(him.px.d);

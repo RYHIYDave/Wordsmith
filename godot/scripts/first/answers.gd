@@ -6,8 +6,11 @@
 ##   A SMALL ONE THAT DIES OF IT is thrown a tile or two along the blow
 ##   WHERE THE BLADE GOES THROUGH THE FLOOR: sparks, and a pale scratch that fades
 ##   A LIGHT KICK of the picture the same way, only for a blow that asks for it (the last of a chain). Never a shake.
+##   A BLOW THAT COMES STRAIGHT DOWN (`down`, a chop) throws nobody: a small one comes down in a heap where he stands, what he is made of goes out to both sides along the floor; a large one is
+##   pressed a few dots lower and comes up again
 ## WHAT A HERO SAYS OF A BLOW: nothing is needed. Which way it goes is read off the path of what he strikes with (`tip` in his list's `room`), the floor off where that is at it. A list may say
-## more in `blow` (tools/first/bake.ts): {way: [ahead, to his left], hold: pictures (2), kick: dots (0), shove: times as far (1), chips: times as many (1), throw: tiles (1.6), high: dots (30)}
+## more in `blow` (tools/first/bake.ts): {way: [ahead, to his left], hold: pictures (2), kick: dots (0), shove: times as far (1), chips: times as many (1), throw: tiles (1.6), high: dots (30),
+## down: true, thud: [a sound of the game's, dB] under the hit}
 ## For something of his own (a shot that goes in, a blast): h.first.Answers.of(h).hit(m, way on the floor, {the same}); .floor_cut(from, to, on the floor in tiles); .sparks(at, height, way, how many)
 extends Node2D
 
@@ -17,6 +20,9 @@ const L := preload("res://scripts/fx_looks.gd")
 ## A shove: how far (dots), how far he bends (a share of his height), by his size.
 const SHOVE := {"small": [11.0, 0.3], "medium": [8.0, 0.2], "large": [4.0, 0.09], "boss": [2.0, 0.0]}
 const SHOVED := 0.24
+## Driven down by a chop: how far lower one who still stands is pressed (dots), and how flat one who falls of it is struck at once (seconds of monster.gd's `trod`, which lets go by itself).
+const PRESSED := {"small": 4.0, "medium": 3.5, "large": 3.0, "boss": 2.0}
+const FLAT := {"small": 0.3, "medium": 0.2, "large": 0.05}
 ## What each of them is made of (fx_looks.gd MATTER has their colours); who is not here: steel where sparks fly off it, else hide or cloth by whether it bleeds.
 const MADE := {
 	"bone": ["skeleton", "archer", "boneward", "golem", "champion", "marksman", "amalgam", "beast", "mite", "dead"],
@@ -98,7 +104,7 @@ var _marks: Array = []
 var _nudge := {}
 var _air: Node2D
 ## (for the checks: how often each has answered)
-var seen := {"held": 0, "shoved": 0, "chips": 0, "thrown": 0, "scratch": 0, "kick": 0}
+var seen := {"held": 0, "shoved": 0, "chips": 0, "thrown": 0, "driven": 0, "scratch": 0, "kick": 0}
 ## (the use of a move whose blow has gone through the floor already)
 var _floor_of := -1
 
@@ -161,15 +167,26 @@ func hit(m, way: Vector2, how := {}, quiet := false) -> void:
 	var size := str(m.def.get("size", "small"))
 	if m.boss:
 		size = "boss"
-	var on := Iso.to_screen(way.x, way.y).normalized()
+	# (a chop: down the picture, whatever way he faces)
+	var down: bool = bool(how.get("down", false))
+	var on := Vector2.DOWN if down else Iso.to_screen(way.x, way.y).normalized()
 	var made := made_of(m)
+	if not quiet and how.has("thud") and h.sfx != null:
+		h.sfx.play(str(how["thud"][0]), float(how["thud"][1]))
 	# --- the picture holds
 	var pics := int(how.get("hold", 2))
 	if pics > 0 and not quiet and h.fx._since_hold >= 0.2:
 		seen["held"] += 1
 		h.fx.hold(pics / 30.0 - 0.004)
 	# --- he is shoved, or thrown
-	if m.dead:
+	if m.dead and down:
+		if m.has_method("flung_by") and m.get("horde") == null:
+			seen["driven"] += 1
+			if FLAT.has(size):
+				m.trod = FLAT[size]
+			# (he falls where he stands, whoever asks to have him thrown after this)
+			m.flung_by(way, 0.0, 0.0)
+	elif m.dead:
 		if size in ["small", "medium"] and m.has_method("flung_by") and m.get("horde") == null:
 			seen["thrown"] += 1
 			var far: float = float(how.get("throw", 1.6)) * (1.0 if size == "small" else 0.55)
@@ -180,12 +197,20 @@ func hit(m, way: Vector2, how := {}, quiet := false) -> void:
 		var k := float(how.get("shove", 1.0)) * (0.6 if quiet else 1.0)
 		_shoved = _shoved.filter(func(q): return q["m"] != m)
 		var q := {"m": m, "by": on * float(s[0]) * k, "lean": float(s[1]) * k * signf(on.x if absf(on.x) > 0.2 else 1.0), "t": 0.0}
+		if down:
+			q["by"] = on * float(PRESSED.get(size, 3.0))
+			q["lean"] = 0.0
 		_shoved.append(q)
 		_push(q)
 	# --- what he is made of
 	var high: float = clampf(m._head() * 1.1, 14.0, 60.0)
 	var many := float(FLIGHT[made][3]) * float(how.get("chips", 1.0)) * (0.5 if quiet else 1.0) * (1.4 if m.dead else 1.0)
-	chips(m.world, high, way, made, colours(m, made), roundi(many), 1.0 + 0.25 * ["small", "medium", "large", "boss"].find(size))
+	var big := 1.0 + 0.25 * ["small", "medium", "large", "boss"].find(size)
+	if down:
+		for side: float in [1.0, -1.0]:
+			chips(m.world, 12.0, way.orthogonal() * side, made, colours(m, made), roundi(many * 0.5), big, true)
+	else:
+		chips(m.world, high, way, made, colours(m, made), roundi(many), big)
 	if made in ["steel", "stone"] or bool(_matter(m).get("sparks", false)):
 		sparks(m.world, high, way, 5 if quiet else 9)
 	if bool(_matter(m).get("blood", false)) and made in ["hide", "cloth"]:
@@ -195,13 +220,13 @@ func hit(m, way: Vector2, how := {}, quiet := false) -> void:
 		_cuts.append({"at": m.world, "z": high + m._lift, "on": on, "long": 20.0 + 10.0 * ["small", "medium", "large", "boss"].find(size), "t": 0.0})
 	# --- the picture goes with a blow that asks for it
 	if not quiet and how.has("kick"):
-		kick(way, float(how["kick"]))
+		kick(way, float(how["kick"]), down)
 
 
-## The picture pushed `dots` the way `way` (on the floor), and back: never a shake.
-func kick(way: Vector2, dots: float) -> void:
+## The picture pushed `dots` the way `way` (on the floor), or straight `down`, and back: never a shake.
+func kick(way: Vector2, dots: float, down := false) -> void:
 	seen["kick"] += 1
-	_nudge = {"by": Iso.to_screen(way.x, way.y).normalized() * dots, "t": 0.0}
+	_nudge = {"by": (Vector2.DOWN if down else Iso.to_screen(way.x, way.y).normalized()) * dots, "t": 0.0}
 
 
 # --- what he is made of ---
@@ -240,8 +265,8 @@ static func colours(m, made := "") -> Array:
 
 # --- laid ---
 
-## `n` pieces of `made` thrown from `at` (tiles), `z` dots up, the way `way`; `col` its three tones, `big` how large.
-func chips(at: Vector2, z: float, way: Vector2, made: String, col: Array, n: int, big := 1.0) -> void:
+## `n` pieces of `made` thrown from `at` (tiles), `z` dots up, the way `way`; `col` its three tones, `big` how large; `low`: along the floor.
+func chips(at: Vector2, z: float, way: Vector2, made: String, col: Array, n: int, big := 1.0, low := false) -> void:
 	seen["chips"] += n
 	var F: Array = FLIGHT[made]
 	for i in n:
@@ -249,7 +274,7 @@ func chips(at: Vector2, z: float, way: Vector2, made: String, col: Array, n: int
 			_chips.pop_front()
 		var fast := randf_range(2.2, 6.6) * float(F[0])
 		var go := way.rotated(randf_range(-0.55, 0.55)) * fast
-		var up := randf_range(40.0, 175.0)
+		var up := randf_range(15.0, 85.0) if low else randf_range(40.0, 175.0)
 		_chips.append({"p": at + way * 0.15 + go * AHEAD, "z": z * randf_range(0.6, 1.25) + up * AHEAD, "v": go, "vz": up, "g": float(F[1]), "air": float(F[2]), "made": made, "of": randi() % (SHAPES[made] as Array).size(), "col": col,
 			"a": randf() * TAU, "turn": randf_range(8.0, 22.0) * (1.0 if randf() < 0.5 else -1.0), "big": big * randf_range(0.6, 1.1), "t": 0.0, "down": -1.0, "flat": randf() * TAU})
 

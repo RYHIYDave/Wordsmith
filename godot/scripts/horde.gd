@@ -1675,6 +1675,10 @@ func _send_flying(hero) -> void:
 		var way: Vector2 = ((out / l if l > 0.05 else on) * 0.75 + on * 0.5).rotated(randf_range(-0.22, 0.22)).normalized()
 		# (THE HEROES FIRST: the way his blade went: first/first.gd)
 		if not blast and hero.first != null and hero.first.shows() and hero.first.strikes():
+			# (a chop lets them drop where they stand)
+			if hero.first.drives():
+				q[0].fling(Vector2.ZERO, 0.05, 0.0, randf() * 0.05)
+				continue
 			way = (hero.first.blow_way(way) * 1.1 + way * 0.5).normalized()
 		var far := clampf(1.9 + 0.2 * c + randf_range(-0.5, 1.0) - l * 0.12, 1.4, 5.4)
 		var dur := 0.3 + far * 0.05

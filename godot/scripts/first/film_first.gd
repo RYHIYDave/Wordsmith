@@ -3,6 +3,7 @@
 ## again, and stands two seconds. Everything that is left to chance is drawn from one seed, so that two runs of it are the same but for his pictures.
 ##   --of=<hero>  --floor=floor4  --spot=x,y (else it finds free ground)  --kinds=skeleton  --large=golem (none: no large one)  --far=1 (he strikes from three and a half tiles)
 ##   --spots=<n>: no film, the n best free places of the level pictured, to choose one by eye (LAYING in tools/first/game.sh keeps the level the same)
+##   --plan=three (another film: the chain three times in a crowd that closes in on him, to the front right, to the front left and away from us, the very last blow for the large one)
 ##   --words=fire,power laid before his plain blow   --taps=3 how many blows his chain has   --stills=1 (instead of the film: <shots>/stand.png, run_<n>.png, peak_<n>.png, whole)
 ##   FILM <second> <what> and ENDS on the log.
 extends "res://scripts/film_twelve.gd"
@@ -216,6 +217,8 @@ func run(main, hero, d: String) -> void:
 	M.get_tree().process_frame.connect(_still)
 	h.fx.kit.clear()
 	h.fx.clear()
+	# (a blow that holds the picture holds it for as many pictures of the film as it says, however slowly they are drawn here)
+	h.fx.film_step = 1.0 / 30.0
 	RenderingServer.render_loop_enabled = true
 	seed(20261227)
 	print("FIRST on=%s shown=%s taller=%.1f" % [First.ON, h.first != null, h.taller()])
@@ -223,6 +226,9 @@ func run(main, hero, d: String) -> void:
 	# THE CROWD: three small ones come at him, two more behind them, and the large one last: a blow for each. (Every one of them falls at a blow, so that the film shows blows, not a siege.)
 	var P := side.orthogonal()
 	var many: bool = M._arg("stills") == "1"
+	if M._arg("plan") == "three":
+		await _three(small, large, room, taps, black, f0)
+		return
 	# (each comes near enough in the time of one blow, so that he need not step between two of a chain: 0.95 tiles behind the other at this pace)
 	for q in [[6.2, 0.3, 0.6], [7.1, -0.55, 0.6], [8.75, 0.3, 0.6], [9.7, 1.3, 0.45], [9.9, -0.5, 0.45], [10.0, 0.5, 0.45], [10.3, -1.2, 0.45], [10.7, 1.8, 0.5], [10.9, -0.2, 0.45]] if many else \
 			[[6.2, -0.35, 0.6], [7.1, 0.4, 0.6], [8.0, -0.4, 0.6], [10.0, 0.35, 0.6], [10.9, -0.35, 0.6]]:
@@ -258,6 +264,95 @@ func run(main, hero, d: String) -> void:
 	black.visible = true
 	await M._wait(0.2)
 	M.get_tree().quit()
+
+
+## THE CHAIN THREE TIMES, each another way: to the front right, to the front left, away from us (up the picture to the right: there one sees what he holds). They stand round him in rows and close in, a
+## row to a blow, and each row waits its turn; the very last is the large one. Every one of them falls at a blow.
+const THREE_WAYS := [Vector2(1, 0), Vector2(0, 1), Vector2(0, -1)]
+const BEHIND := 0.95
+## (how far off a row stands as a blow for it begins: he steps a third of a tile into it)
+const MEETS := 2.15
+var _rows: Array = []
+
+
+func _three(small: Array, large: String, room: Vector2, taps: int, black: ColorRect, f0: int) -> void:
+	var from := [room, room + Vector2(3.6, 0.0), room + Vector2(3.6, 2.6)]
+	for c in 3:
+		var d: Vector2 = THREE_WAYS[c]
+		var by := d.orthogonal()
+		for k in taps:
+			var last: bool = c == 2 and k == taps - 1 and large != "none"
+			# (a plain blow fells one: one stands in each row, a little to this side or that of the last)
+			var out := (4.4 if c == 0 else 4.6 + 0.35 * c) + BEHIND * k
+			var m = _comes(large if last else small[_n % small.size()], from[c] + d * out + by * (0.0 if k == taps - 1 else [-0.3, 0.35][k % 2]), 0.4, 0.2)
+			if m != null:
+				_rows.append({"m": m, "c": c, "k": k})
+	await M._wait(0.1)
+	black.visible = false
+	var heard = load("res://scripts/sfx_log.gd").put_on(M, func() -> float: return (Engine.get_process_frames() - f0) / 30.0)
+	print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, who])
+	for c in 3:
+		_mark = h._last_swing if h.kit == null else h.kit.swing_t
+		_blows = 0
+		var over := {"t": -1.0}
+		await _play_till(8.0, func(t: float) -> bool:
+			_count()
+			_close_in(c, taps)
+			if _goes_at(c, taps) and float(over["t"]) < 0.0:
+				over["t"] = t
+			return float(over["t"]) >= 0.0 and t > float(over["t"]) + (0.98 if c < 2 else 1.0))
+		h.auto_attack = false
+		print("ENDS chain %d at %.2f blows=%d" % [c + 1, (Engine.get_process_frames() - f0) / 30.0, _blows])
+	h.auto_dir = Vector2.ZERO
+	await _play(1.5)
+	print("FILM %.2f end" % ((Engine.get_process_frames() - f0) / 30.0))
+	heard.write(dir + "/sounds.json")
+	black.visible = true
+	await M._wait(0.2)
+	M.get_tree().quit()
+
+
+## Those whose turn it is come on, a row behind the other, each to where his blade's outer half meets it; the rest keep their distance, coming slowly.
+func _close_in(c: int, taps: int) -> void:
+	# (which row the blow after this one is for)
+	var next := _blows if h._act == "" or h._act_t > 0.36 else maxi(0, _blows - 1)
+	for q in _rows:
+		var m = q["m"]
+		if not is_instance_valid(m) or m.dead:
+			continue
+		var off: float = m.world.distance_to(h.world)
+		var k := int(q["k"])
+		if int(q["c"]) == c:
+			m.speed = 1.3 if off > MEETS + BEHIND * maxi(0, k - mini(next, taps - 1)) else 0.0
+		else:
+			m.speed = 0.3 if int(q["c"]) > c and off > 3.5 + BEHIND * k else 0.0
+
+
+## He goes at the nearest of row after row of the ones of chain `c` and strikes as soon as he is near enough; true once he has struck `taps` times.
+func _goes_at(c: int, taps: int) -> bool:
+	h.auto_dir = Vector2.ZERO
+	if _blows >= taps:
+		h.touch_aim = {}
+		h.auto_attack = false
+		return true
+	var m = null
+	for q in _rows:
+		var o = q["m"]
+		if int(q["c"]) == c and is_instance_valid(o) and not o.dead and (m == null or o.world.distance_to(h.world) < m.world.distance_to(h.world)):
+			m = o
+	if m == null:
+		return false
+	# (he strikes the way of the chain, the row's middle, not at this one or that one of it)
+	var off: Vector2 = m.world - h.world
+	var way: Vector2 = THREE_WAYS[c]
+	h.touch_aim = {0: h.world + way * maxf(0.8, off.dot(way))}
+	var r: float = MEETS + 0.12 + (0.5 if _blows > 0 else 0.0)
+	var busy: bool = h._act != "" if h.kit == null else not h.kit.windup.is_empty()
+	if off.dot(way) > r and not busy:
+		h.auto_dir = _on_screen(way)
+	elif off.dot(way) <= r + 0.7:
+		h.auto_attack = true
+	return false
 
 
 ## The pictures behind the first look: he stands; he runs; the last blow of his chain, every picture round its peak.

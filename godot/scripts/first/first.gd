@@ -370,6 +370,22 @@ func blow_way(or_: Vector2) -> Vector2:
 	return on.normalized() if on.length() > 0.1 else or_
 
 
+## Whether what he strikes with comes straight down just now, and drives down who it meets (a chop: `down` in his list's `blow`; horde.gd asks too).
+func drives() -> bool:
+	return strikes() and bool(now["L"].get("blow", {}).get("down", false))
+
+
+## He has stopped and what is loose on him has not (cloth.gd): how hard it is carried on past him in this picture, dots a second, by his list's `blow` {slap: [from picture, to picture, how hard]};
+## for a few pictures after it less than 0: blown back.
+func slap() -> float:
+	if now.is_empty():
+		return 0.0
+	var s: Array = now["L"].get("blow", {}).get("slap", [])
+	if s.size() != 3 or int(now["i"]) < int(s[0]):
+		return 0.0
+	return float(s[2]) if int(now["i"]) < int(s[1]) else (-0.3 * float(s[2]) if int(now["i"]) < int(s[1]) + 8 else 0.0)
+
+
 ## (his own; answers.gd) How `m` is struck by something of his that is no blade near its picture (a ball, an arrow): {way (on the floor), quiet, and what a list's `blow` may say}; {} as any blow.
 func how_met(_m, _i: int, _quiet: bool) -> Dictionary:
 	return {}

@@ -27,10 +27,10 @@ type P = Partial<Bones>;
  *  hilt, the blade trailing out behind him a little to his left, so that from either side of him one sees both his feet and the whole of the steel. */
 export const WF_REST: Bones = {
   ...standing(B0),
-  px: 1, pz: -9.6, yaw: -38, pitch: 7, twist: -25, bend: 9, side: 10, hunch: 4, shrug: 1,
+  px: 1, pz: -10.8, yaw: -38, pitch: 7, twist: -25, bend: 9, side: 10, hunch: 4, shrug: 1,
   faceTurn: 2, faceUp: 1, faceTilt: 0,
   rhIn: 2, rhx: 1, rhy: -17.2, rhz: 27, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
-  lfx: 29, lfy: 7, lft: 8, lk: 16, rfx: -28.5, rfy: -3, rfz: 3.75, rfp: 34, rft: -44, rk: -14,
+  lfx: 26.4, lfy: 7, lft: 8, lk: 16, rfx: -28.5, rfy: -3, rfz: 3.75, rfp: 34, rft: -44, rk: -14,
   wAz: 167, wEl: -16, wRoll: 0,
 };
 const R = WF_REST;
@@ -70,16 +70,17 @@ function flow(keys: readonly Key3[], step = FR / 2): Key3[] {
 }
 
 /** A move: its keys, how many pictures at how many a second, whether it goes round, when it lands (a picture). */
-export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second), the same all along or by the time gone by */ wind?: V3 | ((t: number) => V3); /** how far the game has carried him at a picture, in his lengths */ way?: (f: number) => number; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean; /** in town: the sword on his back, his arms folded or loose */ away?: 'folded' | 'loose'; /** what else the painter is told at a picture (his light, his sword out of his hands) */ more?: (f: number) => Partial<FirstAround> }
+export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second), the same all along or by the time gone by */ wind?: V3 | ((t: number) => V3); /** how far the game has carried him at a picture, in his lengths */ way?: (f: number) => number; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean; /** in town: the sword on his back, his arms folded or loose */ away?: 'folded' | 'loose'; /** how he stands as his coat is first hung on him (a flap may fall to either side of a thigh) */ hung?: P; /** what else the painter is told at a picture (his light, his sword out of his hands) */ more?: (f: number) => Partial<FirstAround> }
 /** ALL THE PAINTER IS TOLD at a picture of a move, but the scarf: paintFirst(skeletonAt(m, f, m.fps), side, aroundAt(m, f, coats)), `coats` as drape(m) gives them. */
 export const aroundAt = (m: WfMove, f: number, coats: readonly Coat[]): FirstAround => ({ coat: coats[f % m.n], ...(m.away ? { away: m.away } : {}), ...m.more?.(f) });
 
 // --- STANDING: two breaths, deep ones, the shoulders rising with them; his weight goes over and back; the point stirs; once in the round his chin comes up
 const stand: WfMove = {
-  name: 'stand', n: 60, fps: 30, loop: true, wind: [-46, 8, 4],
+  // (his coat falls as it always has, the front leg at its full stretch; then he sinks the last inch and both his soles lie on the floor)
+  name: 'stand', n: 60, fps: 30, loop: true, wind: [-46, 8, 4], hung: { lfx: 29, pz: -9.6 },
   keys: flow([
-    at(0), at(13, { pz: R.pz - 1.8, bend: R.bend + 3.4, hunch: 10, wEl: R.wEl + 3, rhz: R.rhz - 1.2, faceUp: 0 }), at(28, { px: 1.4, py: 1.2, pz: R.pz + 0.6, yaw: R.yaw + 4, twist: R.twist - 4, bend: R.bend - 1.6, side: R.side - 2, hunch: 4, wEl: R.wEl - 2, wAz: R.wAz + 3, rhz: R.rhz + 0.8, faceUp: 4 }),
-    at(41, { px: 0.6, py: 0.8, pz: R.pz - 1.6, bend: R.bend + 3, hunch: 10, faceTurn: -10, faceUp: 6, wRoll: 6, wAz: R.wAz - 3, wEl: R.wEl + 4 }), at(50, { px: -1.2, pz: R.pz - 0.6, faceTurn: -5, faceUp: 3, bend: R.bend + 0.6, wRoll: 3 }), at(60),
+    at(0), at(13, { pz: R.pz - 1.8, bend: R.bend + 3.4, hunch: 10, wEl: R.wEl + 3, rhz: R.rhz - 1.2, faceUp: 0 }), at(28, { px: 1.4, py: 1.2, pz: R.pz + 0.2, yaw: R.yaw + 4, twist: R.twist - 4, bend: R.bend - 1.6, side: R.side - 2, hunch: 4, wEl: R.wEl - 2, wAz: R.wAz + 3, rhz: R.rhz + 0.8, faceUp: 4 }),
+    at(41, { px: 0.6, py: 0.8, pz: R.pz - 1.6, bend: R.bend + 3, hunch: 10, faceTurn: -10, faceUp: 6, wRoll: 6, wAz: R.wAz - 3, wEl: R.wEl + 4 }), at(50, { px: -0.8, pz: R.pz - 0.8, faceTurn: -5, faceUp: 3, bend: R.bend + 0.6, wRoll: 3 }), at(60),
   ]),
 };
 
@@ -100,7 +101,7 @@ const running: WfMove = {
 // breathes, his weight goes over from the one leg to the other, he looks along the street. Running, his arms swing loose.
 const T0 = WU_TOWN_SHOD_REST as unknown as Record<string, number>, TALL = ['px', 'py', 'pz', 'lfx', 'lfy', 'lfz', 'rfx', 'rfy', 'rfz', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz'] as const;
 const grown = (p: Record<string, number>): Record<string, number> => { const q = { ...p }; for (const f of TALL) if (q[f] !== undefined) q[f] *= K; return q; };
-export const WF_TOWN: Bones = { ...standing(B0), ...grown(Object.fromEntries(Object.entries(T0))) } as unknown as Bones;
+export const WF_TOWN: Bones = { ...standing(B0), ...grown(Object.fromEntries(Object.entries(T0))), pz: (T0.pz ?? 0) * K - 1.2 } as unknown as Bones;
 const inTown = (keys: readonly Key3[]): Key3[] => flow(keys.map((k) => ({ ...k, pose: { ...WF_TOWN, ...k.pose } })));
 const W = WF_TOWN;
 const town: WfMove = {
@@ -132,11 +133,11 @@ const TUMBLE: readonly Tumble[] = [
   { f: 4, a: 232, yaw: -34, twist: -10, bend: 56, hunch: 22, hips: [9, 15.5], l: { own: [12, 4, 20, 10] }, r: { own: [14, -4, 16, 20] }, face: -308, hand: [2, -19, 16], way: [-12, -6], free: [-4, 8, 26] },
   { f: 5, a: 280, yaw: -32, twist: -12, bend: 50, hunch: 16, hips: [8, 10], l: { own: [2, 5, 28, -10] }, r: { own: [-3, -2, 12, 30] }, face: -345, hand: [6, -20, 15], way: [-50, -9], free: [6, 4, 26] },
   { f: 6, a: 322, yaw: -30, twist: -14, bend: 44, hunch: 10, hips: [-1, 22.6], l: { on: [31, 6, 5], turn: 10 }, r: { on: [-17, -3, 50] }, face: -368, hand: [-1, -20, 22], way: [-95, -11], free: [8, -8, 26] },
-  { f: 7, a: 346, yaw: -32, twist: -18, bend: 38, hunch: 8, hips: [4, 20.6], l: { on: [32.7, 7, 0] }, r: { on: [-23.3, -3, 50] }, face: -362, hand: [-1, -19, 22], way: [-140, -12] },
-  { f: 8, a: 360, yaw: -35, twist: -22, bend: 30, side: 4, hunch: 6, hips: [4, 21], l: { on: [29, 7, 0] }, r: { on: [-27, -3, 44] }, face: -360, hand: [0, -18, 23], way: [-170, -13] },
-  { f: 9, a: 366, yaw: -37, twist: -24, bend: 25, side: 7, hunch: 5, hips: [3.5, 23.5], l: { on: [27.8, 7, 0] }, r: { on: [-28.2, -3, 40] }, face: -359, hand: [1, -17.5, 24], way: [-186, -15] },
-  { f: 10, a: 368, yaw: -38, twist: -25, bend: 17, side: 9, hunch: 4, hips: [2.4, 26], l: { on: [27.8, 7, 0] }, r: { on: [-28.5, -3, 36] }, face: -359, hand: [1, -17.2, 25.6], way: [-192, -16] },
-  { f: 11, a: 367.4, yaw: -38, twist: -25, bend: 11, side: 10, hunch: 4, hips: [1.4, 27.8], l: { on: [27.8, 7, 0] }, r: { on: [-28.5, -3, 34] }, face: -359, hand: [1, -17.2, 26.6], way: [-193, -16] },
+  { f: 7, a: 346, yaw: -32, twist: -18, bend: 38, hunch: 8, hips: [4, 20.6], l: { on: [31.3, 7, 0] }, r: { on: [-23.3, -3, 50] }, face: -362, hand: [-1, -19, 22], way: [-140, -12] },
+  { f: 8, a: 360, yaw: -35, twist: -22, bend: 30, side: 4, hunch: 6, hips: [4, 21], l: { on: [27.6, 7, 0] }, r: { on: [-27, -3, 44] }, face: -360, hand: [0, -18, 23], way: [-170, -13] },
+  { f: 9, a: 366, yaw: -37, twist: -24, bend: 25, side: 7, hunch: 5, hips: [3.5, 23.5], l: { on: [26.4, 7, 0] }, r: { on: [-28.2, -3, 40] }, face: -359, hand: [1, -17.5, 24], way: [-186, -15] },
+  { f: 10, a: 368, yaw: -38, twist: -25, bend: 17, side: 9, hunch: 4, hips: [2.4, 26], l: { on: [26.4, 7, 0] }, r: { on: [-28.5, -3, 36] }, face: -359, hand: [1, -17.2, 25.6], way: [-192, -16] },
+  { f: 11, a: 367.4, yaw: -38, twist: -25, bend: 11, side: 10, hunch: 4, hips: [1.4, 27.8], l: { on: [26.4, 7, 0] }, r: { on: [-28.5, -3, 34] }, face: -359, hand: [1, -17.2, 26.6], way: [-193, -16] },
 ];
 const HIPS = B0.ankle + B0.shank + B0.thigh;
 /** A place in his hands' measure made the floor's own (a key that follows may hold otherwise). */
@@ -174,8 +175,8 @@ const struckF: WfMove = {
     at(2.6, { px: -11, pz: -11.6, yaw: -58, twist: -43, pitch: -11, bend: -23, side: 2, hunch: -4, faceUp: 40, faceTilt: 13, faceTurn: -8, ...FORE(19, 8, 6.5, -24), ...REAR(-28.5, -3, 0, 0) }, hold(-12, -16.5, 35, 158, -28)),
     at(4.2, { px: -12.4, pz: -13.4, yaw: -57, twist: -42, pitch: -10, bend: -19, side: 2, hunch: -2, faceUp: 32, faceTilt: 10, faceTurn: -6, ...FORE(18, 8, 5, -20), ...REAR(-28.5, -3, 0, 0) }, hold(-13, -16.5, 32, 158, -26)),
     at(6.4, { px: -6, pz: -13, yaw: -45, twist: -31, pitch: 2, bend: 1, side: 7, hunch: 4, faceUp: 6, ...FORE(25, 7, 3.4, -8), ...REAR(-28.5, -3, 0.6, 8) }, hold(-6, -17, 26, 164, -17)),
-    at(8, { ...FORE(28, 7, 0), px: 3, pz: -13, yaw: -31, twist: -17, pitch: 12, bend: 21, side: 8, hunch: 12, faceUp: -8, faceTurn: 4 }, hold(3, -18, 22, 170, -11)),
-    at(10, { ...FORE(28, 7, 0), px: 2, pz: -11, yaw: -35, twist: -22, pitch: 9, bend: 14, hunch: 8, faceUp: -2 }, hold(1.6, -17.4, 25, 168, -14)),
+    at(8, { ...FORE(26.4, 7, 0), px: 3, pz: -13, yaw: -31, twist: -17, pitch: 12, bend: 21, side: 8, hunch: 12, faceUp: -8, faceTurn: 4 }, hold(3, -18, 22, 170, -11)),
+    at(10, { ...FORE(26.4, 7, 0), px: 2, pz: -11, yaw: -35, twist: -22, pitch: 9, bend: 14, hunch: 8, faceUp: -2 }, hold(1.6, -17.4, 25, 168, -14)),
     at(12),
   ]),
 };
@@ -192,11 +193,11 @@ const struckB: WfMove = {
   name: 'struck_b', n: 13, fps: 30, wind: [0, 0, 0],
   keys: letGo(flow([
     at(0),
-    at(1, { ...FORE(28, 7, 0), px: 6, pz: -11, yaw: -31, twist: -17, pitch: 4, bend: -15, side: 6, hunch: -2, faceUp: 28, ...REAR(-26, -3, 6, 44) }, { rhx: -2, rhz: 29 }),
-    at(2.6, { ...FORE(28, 7, 0), px: 14, pz: -15.4, yaw: -22, twist: -8, pitch: 8, bend: -27, side: 0, hunch: -8, faceUp: 58, faceTilt: -12, ...REAR(-16, -3, 9, 62) }, hold(-2, -19.5, 32, 176, -22)),
-    at(4.6, { ...FORE(28, 7, 0), px: 7, pz: -19, yaw: -24, twist: -12, pitch: 18, bend: 22, side: 4, hunch: 12, faceUp: -28, faceTilt: -4, ...REAR(-18, -3, 6, 50) }, hold(3, -20, 21, 176, -7)),
-    at(7, { ...FORE(28, 7, 0), px: 4.6, pz: -15.4, yaw: -34, twist: -24, pitch: 12, bend: 16, side: 8, hunch: 10, faceUp: -8, faceTurn: -44, ...REAR(-25, -3, 6, 42) }, hold(2, -18.4, 23.5, 171, -11)),
-    at(9, { ...FORE(28, 7, 0), px: 3, pz: -11.4, yaw: -39, twist: -27, pitch: 9, bend: 12, hunch: 6, faceUp: -2, faceTurn: -20 }, hold(1.6, -17.4, 25.4, 168, -14)),
+    at(1, { ...FORE(26.4, 7, 0), px: 6, pz: -11, yaw: -31, twist: -17, pitch: 4, bend: -15, side: 6, hunch: -2, faceUp: 28, ...REAR(-26, -3, 6, 44) }, { rhx: -2, rhz: 29 }),
+    at(2.6, { ...FORE(26.4, 7, 0), px: 14, pz: -15.4, yaw: -22, twist: -8, pitch: 8, bend: -27, side: 0, hunch: -8, faceUp: 58, faceTilt: -12, ...REAR(-16, -3, 9, 62) }, hold(-2, -19.5, 32, 176, -22)),
+    at(4.6, { ...FORE(26.4, 7, 0), px: 7, pz: -19, yaw: -24, twist: -12, pitch: 18, bend: 22, side: 4, hunch: 12, faceUp: -28, faceTilt: -4, ...REAR(-18, -3, 6, 50) }, hold(3, -20, 21, 176, -7)),
+    at(7, { ...FORE(26.4, 7, 0), px: 4.6, pz: -15.4, yaw: -34, twist: -24, pitch: 12, bend: 16, side: 8, hunch: 10, faceUp: -8, faceTurn: -44, ...REAR(-25, -3, 6, 42) }, hold(2, -18.4, 23.5, 171, -11)),
+    at(9, { ...FORE(26.4, 7, 0), px: 3, pz: -11.4, yaw: -39, twist: -27, pitch: 9, bend: 12, hunch: 6, faceUp: -2, faceTurn: -20 }, hold(1.6, -17.4, 25.4, 168, -14)),
     at(12),
   ]), [[0.6, 0, [30, 18, 34]], [2.4, 1, [36, 22, 42]], [4.6, 1, [33, 14, 22]], [6.4, 0.6, [20, 2, 24]], [8.2, 0, [10, -8, 26]]]),
 };
@@ -366,6 +367,11 @@ export function drape(m: WfMove, from?: Coat): Coat[] {
     }
   };
   const out: Coat[] = [];
+  if (m.hung && !from) {
+    const q = bonesAt(m.keys, R, 0) as unknown as Record<string, number>, h = m.hung as Record<string, number>, stood = (k: number): Skeleton => solve(B0, { ...q, ...Object.fromEntries(Object.entries(h).map(([f, v]) => [f, v + (q[f] - v) * k])) } as unknown as Posed);
+    hangCoat(stood(0), [0, 0, 0]).forEach((x, i) => H[i].lay(x.rows()));
+    for (let i = 0; i * DT < 2.5; i++) { const now = clothNow(stood(Math.max(0, Math.min(1, (i * DT - 1.8) / 0.5))), wind(0), 0.7, 5.4, 0.6, 0, 'hip'); H.forEach((x, n) => x.step(now[n], DT)); }
+  }
   if (m.loop) {
     const rounds = Math.max(2, Math.ceil(2 / long));
     go(0, rounds * long);
