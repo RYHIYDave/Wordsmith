@@ -8,6 +8,8 @@ const U: V3 = [0, 0, 1];
 /** The plane one sees her in from in front: to her right and ahead (P), up. */
 const PL: V3 = [Math.SQRT1_2, -Math.SQRT1_2, 0], TO: V3 = [Math.SQRT1_2, Math.SQRT1_2, 0];
 
+/** A wing: where it starts, its knuckle over the shoulder, the tips of its fingers from the first to the last, how each finger is bowed. */
+export interface Wing { root: V3; knuckle: V3; tips: readonly V3[]; bow: readonly V3[] }
 export interface DragonPose {
   hip: V3; waist: V3; chest: V3; neck: V3; head: V3;
   /** How her head is turned: up (degrees), to her left. */
@@ -19,8 +21,8 @@ export interface DragonPose {
   /** The blade's middle line in the scythe's plane: along the haft past its head, away from her; and the plane's other way. */
   blade: readonly V3[]; plane: V3; inner: V3;
   /** Each wing: its knuckle over the shoulder, the tips of its fingers from the first to the last, how each is bowed. */
-  wingL: { root: [-3, 7, 62], knuckle: [-7, 15, 71], tips: [[-42, 42, 13], [-30, 38, 3], [-15, 31, 1], [-14, 8, 2]], bow: [[3, 9, 9], [1, 8, 5], [0, 6, 2], [-4, 2, 0]] },
-  wingR: { root: [-3, -7, 62], knuckle: [-9, -14, 69], tips: [[-10, -34, 14], [-16, -24, 5], [-18, -8, 2], [-14, 6, 2]], bow: [[-1, -7, 5], [-3, -4, 2], [-3, 0, 0], [-4, 0, 0]] },
+  wingL: Wing;
+  wingR: Wing;
   /** Both hands on it (her great swing): where the far one holds it; and the way the blade has come: about which place, how far round (degrees), the sweep it leaves. */
   grip2?: V3; sweep?: { c: V3; deg: number };
   /** Her gown's hem: how it is dragged. */
@@ -338,7 +340,7 @@ function wing(c: Clay, M: Mats, q: DragonPose, side: 'L' | 'R'): void {
 
 /** The skin between the two wings, down her back. */
 function back(c: Clay, M: Mats, q: DragonPose): void {
-  const end = (w: DragonPose['wingL']): V3[] => { const i = w.tips.length - 1, t = w.tips[i]; return even(curve([w.root, add(lerp3(w.root, t, 0.38), w.bow[i]), add(lerp3(w.root, t, 0.74), mul(w.bow[i], 0.62)), t], 5), 12); };
+  const end = (w: Wing): V3[] => { const i = w.tips.length - 1, t = w.tips[i]; return even(curve([w.root, add(lerp3(w.root, t, 0.38), w.bow[i]), add(lerp3(w.root, t, 0.74), mul(w.bow[i], 0.62)), t], 5), 12); };
   const a = end(q.wingL), b = end(q.wingR), L: V3[][] = [];
   for (let v = 0; v <= 2; v++) L.push(a.map((p, i) => add(lerp3(p, b[i], v / 2), [-3 * Math.sin((v / 2) * Math.PI) * Math.min(1, (12 - i) / 4), 0, i ? 0 : 1.6 * Math.sin((v / 2) * Math.PI)])));
   c.folds('back', M.wine, L.reverse(), { steps: 12, soft: 0.3, back: M.outer });
