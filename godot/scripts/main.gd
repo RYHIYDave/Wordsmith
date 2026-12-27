@@ -7193,6 +7193,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "firstfilm":
 		await load("res://scripts/first/film_first.gd").new().run(self, hero, dir)
 		return
+	# (and what must not change for him has not: --only=firstcheck: first/check_first.gd)
+	if _arg("only") == "firstcheck":
+		await load("res://scripts/first/check_first.gd").new().run(self, hero, dir)
+		return
 	# (and filmed: --only=threefilm, tools/three_weapons_film.sh: film_three_weapons.gd)
 	if _arg("only") == "threefilm":
 		await load("res://scripts/film_three_weapons.gd").new().run(self, hero, dir)

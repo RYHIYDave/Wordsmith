@@ -211,11 +211,12 @@ func run(main, hero, d: String) -> void:
 	var f0 := Engine.get_process_frames()
 	# THE CROWD: three small ones come at him, two more behind them, and the large one last: a blow for each. (Every one of them falls at a blow, so that the film shows blows, not a siege.)
 	var P := side.orthogonal()
-	for q in [[6.6, -0.35, 1.1], [7.4, 0.55, 1.0], [8.0, -0.75, 0.9], [9.7, 0.35, 0.5], [10.3, -0.5, 0.5]]:
+	var many: bool = M._arg("stills") == "1"
+	for q in [[6.6, -0.35, 1.1], [7.2, 0.6, 1.1], [7.5, -0.9, 1.1], [7.9, 0.15, 1.1], [8.3, -1.5, 1.2], [8.6, 1.2, 1.2], [8.9, -0.5, 1.2], [9.4, 0.6, 1.2]] if many else [[6.6, -0.35, 1.1], [7.4, 0.55, 1.0], [8.0, -0.75, 0.9], [9.7, 0.35, 0.5], [10.3, -0.5, 0.5]]:
 		_comes(small[_n % small.size()], room + side * float(q[0]) + P * float(q[1]), 0.4, float(q[2]))
 	var big_ = null
 	if large != "none":
-		big_ = _comes(large, room + side * 11.8, 0.4, 1.0)
+		big_ = _comes(large, room + side * (9.6 if many else 11.8) - P * (1.3 if many else 0.0), 0.4, 1.0)
 	await M._wait(0.1)
 	if M._arg("stills") == "1":
 		await _stills(black, taps)
