@@ -2,6 +2,7 @@
 """THE PAGES OF THE NEW QUEENS, from the pictures tools/queen_look.ts paints (one dot to a dot).
    for q in dragon raven carried; do npx tsx tools/queen_look.ts $q <pictures> front,side,rear,swing; done
    python3 tools/queen_page.py <pictures> <out> [--beside=<demon.png>,<stoker.png>,<warrior.png>]
+   python3 tools/queen_page.py <pictures> <out> --arms          only the raven queen: her four cut-outs, and raven_arms.jpg (front, side and swing, four to a dot, no letters)
 Writes for A, the dragon's queen, and B, the raven queen: the cut-outs (A_front.png ...), two.jpg (2556 x 1179: both from in front, as large as they go, only their letters), two_swings.jpg, a page for each with her four
 sides; with --beside both between the Demon, the Stoker and the Warrior at one scale, and on a dark, a pale and a red floor (floors.png). The third one drawn here lies by itself in second_c/. Figures slide into one
 another as far as a few free dots between them allow."""
@@ -61,6 +62,8 @@ def page(ims, letters=None, foot=0, most=9, free=8, off=None, tall=False):
                 for i, c in enumerate(r):
                     if c == '#': u, v = (x + im0[l][0] * k + 24, 40 + j * b) if tall else (x + 125 * k - 21, H - 14 - (9 - j) * b); u += i * b; p.rectangle([u, v, u + b - 1, v + b - 1], fill=(244, 240, 232))
     return s, k, wide
+if '--arms' in sys.argv:
+    s, k, wide = page([pic['B', n] for n in ('front', 'side', 'swing')], most=4, free=12); s.save(f'{OUT}/raven_arms.jpg', quality=95, subsampling=0); print('raven_arms.jpg', s.size, f'{k} to a dot, {wide} dots wide'); sys.exit()
 s, k, wide = page([pic[l, 'front'] for l, _ in WHO], 'AB', free=10, tall=True); s.save(f'{OUT}/two.jpg', quality=95, subsampling=0); print('two.jpg', s.size, f'{k} to a dot, {wide} dots wide')
 s, k, wide = page([pic[l, 'swing'] for l, _ in WHO], 'AB', free=10, tall=True); s.save(f'{OUT}/two_swings.jpg', quality=95, subsampling=0); print(f'two_swings.jpg {k} to a dot, {wide} dots wide')
 for l, _ in WHO + ALSO:

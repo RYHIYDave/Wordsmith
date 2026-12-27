@@ -59,8 +59,8 @@ def mantle_front():
                       (133.6,119.8,2.9,8.4,2.6,1),(129,118.6,2.8,7.6,1.4,0)]: scale(x,y,w,l,n,of(x,y))
     # the far one, under the lifted arm
     of=dome((113,128),(9,8))
-    S.append(('h',[(116,119.6),(110,121),(104.6,125),(103.6,130),(108,133),(114,135),(117,128)]))
-    for x,y,w,l,n,t in [(112,126.6,3.4,12,-1.6,0),(106.6,124,3.2,10.6,-3.4,1),(111.4,119.8,3.3,10.4,-2,1)]: scale(x,y,w,l,n,of(x,y))
+    S.append(('h',[(116,119.6),(110,121),(108,125),(109,131),(112,134),(115,136),(117.6,128)]))
+    for x,y,w,l,n,t in [(112.6,126.6,3.4,12,-1,0)]: scale(x,y,w,l,n,of(x,y))
 def head_side(dx=0,dy=0):
     m=lambda L:[(px+dx,py+dy) for px,py in L]
     def lf(a,b,w,bend,lit=1): leaf((a[0]+dx,a[1]+dy),(b[0]+dx,b[1]+dy),w,bend,lit)
@@ -75,13 +75,12 @@ def head_side(dx=0,dy=0):
     S.append(('S',m([(119,96.8),(116,97),(112.6,98.4),(109.4,101.6),(110.8,101.4),(113.4,99.6),(116.4,98.4),(119.4,98.2)])))
     S.append(('rows',(119+round(dx),99+round(dy)),['hhh','hhh','.hh'])); S.append(('rows',(112+round(dx),102+round(dy)),['..V','VV.']))
 def mantle_side():
+    # (its front edge three dots back, so that one sees the far arm come out from under it)
     of=dome((128, 128),(12, 9))
-    S.append(('h',[(114.6,119),(121,117.6),(131,117.4),(136.6,120),(141,128),(142.4,143),(136,146),(130,141),(124,142),(118,143),(114,139),(112.6,130)]))
-    for x,y,w,l,n,t in [(117,131.6,3.4,12,-.8,0),(122.8,131,3.4,10.4,-.2,0),(128.8,129.6,3.5,11,.6,1),(134.8,131,3.6,14,1.4,0),(140,130,3.2,13,2,0),
-                        (115,126,3.0,9.6,-1.2,1),(120,125.6,3.4,11,-.6,1),(126,124.8,3.5,11,.2,1),(132,124.8,3.5,11.6,1.2,0),(137.4,125.4,3.2,11,2,0),
-                        (117.6,120.6,2.9,8.6,-.8,1),(123,119.8,3.0,9,0,1),(129,119.2,3.1,9,.8,0),(134.2,119.8,2.9,9,1.6,0)]: scale(x,y,w,l,n,of(x,y))
-    # the far shoulder's, over her arm where it comes out from under them
-    scale(111.6,120.4,3.1,12,-2.6,1)
+    S.append(('h',[(117,119),(121,117.6),(131,117.4),(136.6,120),(141,128),(142.4,143),(136,146),(130,141),(124,142),(119,143),(116.6,139),(115.4,130)]))
+    for x,y,w,l,n,t in [(119.4,131.6,3.2,12,-.6,0),(122.8,131,3.4,10.4,-.2,0),(128.8,129.6,3.5,11,.6,1),(134.8,131,3.6,14,1.4,0),(140,130,3.2,13,2,0),
+                        (117.8,126,2.9,9.6,-.8,1),(120,125.6,3.4,11,-.6,1),(126,124.8,3.5,11,.2,1),(132,124.8,3.5,11.6,1.2,0),(137.4,125.4,3.2,11,2,0),
+                        (119.2,120.6,2.8,8.6,-.6,1),(123,119.8,3.0,9,0,1),(129,119.2,3.1,9,.8,0),(134.2,119.8,2.9,9,1.6,0)]: scale(x,y,w,l,n,of(x,y))
 def head_at(dx,dy):
     n=len(S); head(); new=S[n:]; del S[n:]
     for q in new: S.append(('rows',(q[1][0]+dx,q[1][1]+dy),q[2]) if q[0]=='rows' else (q[0],[(x+dx,y+dy) for x,y in q[1]]))
@@ -140,8 +139,8 @@ def cloak_rear():
                         (110.6,118.2,2.7,8.6,-2.2,0),(115.2,119.4,3,9.6,-1.2,1),(120.4,120.2,3.2,10.4,-.2,0),(125.8,119.4,3,9.4,.8,1),(130.6,118,2.7,8,2,0),
                         (117.6,115.4,2.6,7,-.6,0),(123,115.2,2.6,7,.4,0)]: scale(x,y,w,l,n,of(x,y))
 def sleeve():
-    # over her arm where it comes out from under them
-    for x,y,w,l,n,t in [(139,125.4,3.2,10,1.8,0),(134.2,121.6,3.3,11,1.8,0),(136.6,117.8,2.7,7.6,2.4,0),(131.4,117,2.8,8.4,1.4,1)]: scale(x,y,w,l,n,1)
+    # about her shoulder from behind: open, so that one sees it
+    for x,y,w,l,n,t in [(131.4,121.6,3.3,11,1,0),(131.4,117,2.8,8.4,1.4,1)]: scale(x,y,w,l,n,1)
 def cloak_front():
     # under it all
     S.append(('h',[(135,138),(149,134),(156,147),(166,160),(182,170),(200,176),(196,190),(180,201),(162,205),(146,200),(136,188),(133,168)]))
@@ -226,11 +225,128 @@ def stride():
     strip([(137,147.6),(126,154.6),(117.6,160.6),(114.6,165.6)],[(138.6,149.6),(127.4,156.6),(119,162.4),(115.6,166.6)],'f',.05,1)
     # drawn from the knee: two folds, each its own way
     ribbon([(118.6,166),(128,167.6),(139,168)],[.3,1.0,.3],[('b',-1,1)]); ribbon([(118.4,168.6),(122.4,177),(124.4,187)],[.3,.9,.4],[('b',-1,1)])
-def arm():
-    """her near arm in the great swing: out from under the feathers of her shoulder, the elbow bent, the forearm along the shaft"""
-    skin=[('t',-1,1),('u',-.62,1),('v',-.15,1),('w',.3,1)]
-    ribbon([(147.4,129),(152.4,138.6),(151,147.6)],[2.7,2.6,2.2],skin,up=(-1,-.35)); ribbon([(151.4,148.4),(140,147),(127.4,143)],[2.3,2.1,1.6],skin,up=(-.2,-1))
-    for x,y,w,l,n,t in [(144.4,124.6,3.4,10,1,1),(150.4,123.6,3.4,10.4,2,1),(147.4,121,3.1,8.6,1.4,2)]: scale(x,y,w,l,n,t)
+# ---- HER ARMS. Bones first: shoulder, elbow, fist are three hard corners, what lies between two of them is straight, upper arm and forearm of one length (their places in space: heroes6/queen_raven.ts, STAND and SWING;
+# here as each side sees them). Over the bones the form of a lean strong woman, laid dot by dot: the round of the shoulder, the notch where it ends, the long muscle below it, the corner of the elbow; three tones, its
+# upper edge in the light, its underside dark. From the wrist to just under the elbow a bracer of the skull's grey steel, broadest a hand below the elbow, three short black feathers standing off it there.
+UP=(-.55,-.84)
+def way(a,b): L=math.hypot(b[0]-a[0],b[1]-a[1]); return (b[0]-a[0])/L,(b[1]-a[1])/L
+def on(a,b,t,off=0,light=UP):
+    """a place on the bone from a to b, so far along it, so far off it to the side in the light"""
+    ux,uy=way(a,b); nx,ny=(uy,-ux) if uy*light[0]-ux*light[1]>=0 else (-uy,ux); return a[0]+(b[0]-a[0])*t+nx*off,a[1]+(b[1]-a[1])*t+ny*off
+def frame(a,b,W,light=UP):
+    """the piece from a to b as a frame of its own: along it 0 to 1, across it -1 (its underside) to 1 (the side in the light), as broad there as W says ((how far along, half its breadth), ...)"""
+    def wide(t):
+        for (t0,w0),(t1,w1) in zip(W,W[1:]):
+            if t<=t1: k=(t-t0)/(t1-t0); k=k*k*(3-2*k); return w0+(w1-w0)*k
+        return W[-1][1]
+    return lambda t,k: on(a,b,t,k*wide(t),light)
+def patch(l,F,*q):
+    """a plane of one tone in such a frame"""
+    out=[]
+    for (t0,k0),(t1,k1) in zip(q,q[1:]+q[:1]): out+=[F(t0+(t1-t0)*i/6,k0+(k1-k0)*i/6) for i in range(6)]
+    S.append((l,out))
+CUFFED=((0,3.7),(.24,4.3),(.6,3.4),(1,2.5))
+def bracer(a,b,t0,t1,light=UP,W=CUFFED):
+    """the bracer from just under the elbow (t0) to the wrist (t1): one plane in the light, one half dark, one dark; a raised rim at either end"""
+    A,B=on(a,b,t0),on(a,b,t1); F=frame(A,B,W,light); n=1/math.hypot(B[0]-A[0],B[1]-A[1])
+    patch('V',F,(0,-1),(1,-1),(1,1),(0,1)); patch('U',F,(0,-.3),(1,-.24),(1,1),(0,1)); patch('T',F,(0,.12),(1,.2),(1,1),(0,1)); patch('S',F,(0,.62),(1,.6),(1,1),(0,1))
+    for t,k in ((0,1.14),(1-n*1.1,1.12)):
+        patch('U',F,(t,-k),(t+n*1.25,-k),(t+n*1.25,k),(t,k)); patch('S',F,(t,-.25),(t+n*1.25,-.25),(t+n*1.25,k),(t,k))
+    patch('V',F,(n*1.3,-1),(n*2.2,-1),(n*2.2,.5),(n*1.3,.5))
+def spurs(root,tips,w=1.5):
+    """three short black feathers"""
+    for r,t in zip(root,tips): leaf(r,t,w,0,1)
+FRONT_ARM=((113.2,121.8),(101.6,135.2),(95.2,151.8)); SIDE_ARM=((120.2,118.1),(109.1,127.1),(101.3,140.7)); REAR_ARM=((136.8,126.4),(148.4,136.2),(154.8,148.0))
+LEADS=((121.3,121.9),(105.4,131.6),(88.4,139.6)); DRIVES=((144.9,127.2),(146.4,143.0),(128.4,143.7)) # (in the great swing: the far arm pulled straight by the blade, the near one bent at a right angle by her ribs)
+BACK_UP=(.2,-.98); AHEAD=(-.93,-.37)
+def dots(y,rows):
+    """dot by dot, from the height y down: (how far across the row begins, its letters)"""
+    for j,(x,l) in enumerate(rows): S.append(('rows',(x,y+j),[l]))
+def skin_front():
+    dots(118,[(108,'www'),(107,'wwww'),(106,'wwwwu'),(105,'wwwwwuu'),(105,'wwwwwuuu'),(105,'wwwwuuuut'),(104,'uwwwwuuutt'),(104,'uwwwuuuutt'),(104,'wttuuuuttt'),(103,'wwuttuutttt'),(102,'wwwwuttutttt'),
+              (101,'wwwwuuuutttt'),(101,'wwwwuuuttt'),(100,'wwwwuuuttt'),(100,'wwwuuuuttt'),(99,'wwwwuuuttt'),(98,'wwwwuuuuttt'),(97,'wwwwuuuuttt'),(97,'wwwuuuuttt'),(98,'wwuuuuutt'),(98,'wuuuuutt'),(99,'uuuuutt')])
+def cuff_front(): s,e,h=FRONT_ARM; spurs([(97.4,139.4),(97.2,138.4),(97.6,137.4)],[(90.4,138.4),(90.6,134.2),(93,131.4)]); bracer(e,h,.16,.7)
+def skin_side():
+    dots(118,[(112,'wwwuu'),(111,'wwwwuuu'),(110,'wwwwuuut'),(109,'wwwwuuutt'),(108,'wwwwuuuttt'),(107,'wwwwuuuttt'),(106,'wwwwuuuttt'),(105,'wwwwuuuttt'),(104,'wwwwuuuttt'),(104,'wwwuuuutt'),(105,'wwuuuutt'),(105,'wuuuuutt'),(106,'uuuuut')])
+def cuff_side(): s,e,h=SIDE_ARM; spurs([(105,130.8),(105,129.8),(105.6,129)],[(98,129.4),(98.4,125.4),(101,122.8)]); bracer(e,h,.17,.7)
+def skin_rear():
+    dots(122,[(136,'wwwww'),(134,'wwwwwwwww'),(133,'uwwwwwwwwww'),(132,'uuwwwwwwwwwu'),(132,'tuuwwwwwwwuu'),(132,'tuuuuwwwwuutw'),(133,'ttuuuuuuuttww'),(133,'tttuuuuuttwwww'),(134,'ttttuuutuwwwww'),(135,'ttttuuuuuwwwww'),(137,'ttttuuuuwwwww'),
+              (138,'ttttuuuuwwwww'),(139,'ttttuuuuwwwwww'),(140,'ttttuuuuuwwwww'),(142,'tttuuuuuwwww'),(143,'ttuuuuuwww'),(144,'ttuuuuuww'),(145,'tuuuuuw')])
+def cuff_rear(): s,e,h=REAR_ARM; spurs([(152.8,138.8),(153,137.6),(152.4,136.6)],[(160,137),(159.6,132.4),(156.6,129.4)]); bracer(e,h,.15,.8,BACK_UP)
+def skin_leads(): # (she pulls: a sinew stands out along the underside)
+    dots(118,[(115,'wwwww'),(113,'wwwwwwwu'),(112,'wwwwwwwwuu'),(111,'wwwwwwwwuuut'),(110,'wwwwwwwwuuuutt'),(108,'wwtwwwwwuuuuutttt'),(107,'wwwttwwuuuuuutttt'),(106,'wwwwuttuuuuuttttt'),(105,'wwwwwuutuuuttttt'),(104,'wwwwwuuuttttttt'),
+              (103,'wwwwwuuuuutttt'),(102,'wwwwuuuuttuutt'),(102,'wwwuuuttuutt'),(101,'wwwuuuttuut'),(101,'wwuuuttuut'),(102,'uuuttut'),(102,'uutttt'),(103,'ttt')])
+def cuff_leads(): s,e,h=LEADS; spurs([(97.2,131),(98.8,130.2),(100.4,129.6)],[(94,127),(96.6,125.4),(99.8,124.6)],1.1); bracer(e,h,.14,.76)
+def skin_drives(): # (the elbow by her ribs, a right angle; the fold in front of it)
+    dots(121,[(143,'wwwwu'),(142,'wwwwwuut'),(141,'wwwwwwuut'),(140,'wwwwwwwuuut'),(140,'wwwwwwuuuut'),(139,'wwwwwwuuuutt'),(139,'uwwwwwuuuutt'),(139,'tuwwwuuuuttt'),(140,'tuuuuuuttt'),(141,'ttuuutttt'),(142,'wwttutttt'),(141,'wwwwtuutt'),
+              (141,'wwwwutuut'),(140,'uwwwwutuut'),(140,'uwwwwutuut'),(141,'wwwuutuut'),(141,'uwwwutuut'),(142,'wwwuutuut'),(142,'wwuuuuuut'),(143,'ttwuuuuut'),(143,'wwwwuuuutt'),(143,'wwwuuuuutt'),(143,'wuuuuuuutt'),(143,'uuuuuuuttt'),(143,'uuuuuutttt'),
+              (143,'tuuutttttt'),(144,'ttttttttt'),(146,'tttttt')])
+def cuff_drives(): s,e,h=DRIVES; spurs([(144,147.6),(143,148),(141.8,148)],[(152,151.6),(149,154.4),(144.4,155)]); bracer(e,h,.13,.72)
+def over_front():
+    for x,y,w,l,n,t in [(115.6,119.6,2.8,9.4,-.4,0),(109,113.6,2.5,6,-2,1),(112.8,114.2,2.8,7.6,-1.2,1)]: scale(x,y,w,l,n,t)
+def over_side():
+    for x,y,w,l,n,t in [(118.6,117.4,2.8,6.6,-1,0),(114.6,117.4,2.9,6.8,-1.8,1)]: scale(x,y,w,l,n,t)
+def over_rear():
+    for x,y,w,l,n,t in [(139.6,116.6,2.7,7,2.4,0),(135.2,115.6,3.0,9,1.2,1)]: scale(x,y,w,l,n,t)
+def over_swing():
+    for x,y,w,l,n,t in [(118.2,113,2.7,6.6,-2.4,0),(123,113.2,3.0,9,-1,1),(149.2,116,2.9,8,2.4,0),(140.6,115.2,3.0,8.8,.4,1),(145,114.6,3.0,9,1.4,1)]: scale(x,y,w,l,n,t)
+def knuckles(x,y,rows): S.append(('rows',(x,y),rows))
+FISTS={ # the fist closed round the shaft: four fingers across it, their knuckles at the edge, the thumb over them
+ 'front': (89,147,[
+  '.....wwwwu..',
+  '...wwwwwwvu.',
+  '...wttwwwwvu',
+  '..wwwwtwwwvu',
+  '..wwwwwttwvu',
+  '.wttwwwwwwvu',
+  '.wwwtwwwwvut',
+  '.wwwwttwwvut',
+  '.ttwwwwwvut.',
+  'wwwttwwwvut.',
+  'uwwwwtwvut..',
+  '.uuuuuut....']),
+ 'side': (95,137,[
+  '.....wwwwu..',
+  '....wwtwwwu.',
+  '...twwwtwwvu',
+  '..wwtwwtwwvu',
+  '.wwwtwwwtwvu',
+  '.twwwtwwwwvu',
+  '.wtwwwtwwvut',
+  'wwwtwwwwwvu.',
+  'uwwwttwwvut.',
+  '.uuuuuuut...']),
+ 'rear': (151,144,[
+  '..wwwww....',
+  '.wwwwwwww..',
+  'wwwwwwwtww.',
+  'uwwwwwtwwtw',
+  'uvwwwwtwtww',
+  'uvwwwwwwtwt',
+  'tuvwwwwtwwt',
+  '.tuvwwwtwtu',
+  '..tuvwwwwt.',
+  '...tuuwwu..',
+  '.....ttt...']),
+ 'leads': (82,135,[
+  '...wwwww...',
+  '.wwwwwwwww.',
+  'wwwwwwwwwwu',
+  'wwtwwtwwtwu',
+  'wtwwtwwtwvu',
+  'utwutwutwvu',
+  'uwttttttvut',
+  '.wwwwwwvut.',
+  '..uuuuutt..']),
+ 'drives': (122,139,[
+  '...wwwww...',
+  '.wwwwwwwww.',
+  'wwtwwtwwwwu',
+  'wtwwtwwtwwu',
+  'wtwwtwwtwvu',
+  'utwutwutvvu',
+  '.uwtuwtuvut',
+  '..uuuuuut..'])}
 if __name__ == '__main__':
     F = 'queen_raven.ts'
     head(); mantle_front(); throat(); lay(F, 'PLUMES', 'front', (94, 86, 152, 154), (122, 110))
@@ -238,4 +354,10 @@ if __name__ == '__main__':
     mantle_side(); head_side(); lay(F, 'PLUMES', 'side', (100, 82, 152, 154), (122, 109)); cloak_side(); lay(F, 'CLOAK', 'side', (90, 100, 214, 224), (122, 109))
     cloak_rear(); lay(F, 'CLOAK', 'rear', (36, 96, 160, 226), (128, 109)); plume_rear(); sleeve(); lay(F, 'PLUMES', 'rear', (90, 70, 170, 140), (128, 109))
     cloak_rear(); lay(F, 'CLOAK', 'back', (36, 96, 160, 226), (131, 108)); sleeve(); head_side(9, -1); lay(F, 'PLUMES', 'back', (90, 70, 190, 140), (131, 108))
-    mantle_swing(); head_at(16, -1); lay(F, 'PLUMES', 'swing', (112, 84, 166, 148), (139, 111)); stride(); lay(F, 'STRIDE', 'swing', (80, 136, 206, 204), (139, 111)); arm(); lay(F, 'ARM', 'swing', (120, 110, 164, 160), (139, 111)); far(); wing(); lay(F, 'OPENED', 'swing', (26, 32, 228, 194), (139, 111)); shed(); lay(F, 'SHED', 'swing', (26, 32, 228, 194), (139, 111))
+    mantle_swing(); head_at(16, -1); lay(F, 'PLUMES', 'swing', (112, 84, 166, 148), (139, 111)); stride(); lay(F, 'STRIDE', 'swing', (80, 136, 206, 204), (139, 111)); far(); wing(); lay(F, 'OPENED', 'swing', (26, 32, 228, 194), (139, 111)); shed(); lay(F, 'SHED', 'swing', (26, 32, 228, 194), (139, 111))
+    # her arms: `swing` leads the blow, `drives` follows; `back` is as `rear`, her head turned
+    B = (70, 100, 176, 170)
+    for v, on_, skin, cuff in (('front', (122, 110), skin_front, cuff_front), ('side', (122, 109), skin_side, cuff_side), ('rear', (128, 109), skin_rear, cuff_rear), ('back', (131, 108), skin_rear, cuff_rear), ('swing', (139, 111), skin_leads, cuff_leads), ('drives', (139, 111), skin_drives, cuff_drives)):
+        skin(); lay(F, 'BARE', v, B, on_); cuff(); lay(F, 'CUFF', v, B, on_); knuckles(*FISTS[{'back': 'rear', 'swing': 'leads'}.get(v, v)]); lay(F, 'FIST', v, B, on_)
+    over_front(); lay(F, 'OVER', 'front', B, (122, 110)); over_side(); lay(F, 'OVER', 'side', B, (122, 109)); over_swing(); lay(F, 'OVER', 'swing', B, (139, 111))
+    for v, on_ in (('rear', (128, 109)), ('back', (131, 108))): over_rear(); lay(F, 'OVER', v, B, on_)
