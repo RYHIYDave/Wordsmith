@@ -23,20 +23,19 @@ const PANES := 6
 const BEHIND := 0.3
 const AHEAD := 3.1
 const SEEN := 6.5
-## HER GLASSES (act3/gqueen_fight_marks.gd HALL, the last her great one): the wall's line and the middle, how wide the glass is, how long its shape lies on the floor (tiles, never
-## more than one and a half times as long as the glass is high), and how far it leans aside for each tile it goes out from the wall. None straight out, and none from
-## glass to glass: so go her blows. No two of them cross.
+## HER GLASSES (act3/gqueen_fight_marks.gd HALL, the last her great one): the wall's line and the middle, how wide the glass is and how high; how strong its glow. And who is seen in it before
+## her fight: which of her pictures (she.solid: 0 to 3), how large, how far aside and up (dots), what moment of her slow turn it begins at; the great one is empty, but for the candles.
 const GLASSES := [
-	{"of": 0, "face": 0, "p": 35.3, "c": 133.1, "w": 1.5, "h": 2.5, "long": 3.4, "lean": 0.95},
-	{"of": 1, "face": 0, "p": 35.3, "c": 137.5, "w": 1.5, "h": 2.5, "long": 3.6, "lean": 0.4},
-	{"of": 2, "face": 0, "p": 35.3, "c": 141.9, "w": 1.5, "h": 2.5, "long": 3.7, "lean": 0.14},
-	{"of": 3, "face": 0, "p": 35.3, "c": 146.3, "w": 1.5, "h": 2.5, "long": 3.4, "lean": 0.72},
-	{"of": 4, "face": 0, "p": 35.3, "c": 150.7, "w": 1.5, "h": 2.5, "long": 3.6, "lean": 0.24},
-	{"of": 6, "face": 1, "p": 132.3, "c": 44.5, "w": 2.3, "h": 3.2, "long": 4.7, "lean": 0.42},
+	{"of": 0, "face": 0, "p": 35.3, "c": 133.1, "w": 1.95, "h": 3.0, "k": 1.15, "she": [0, 0.62, 2, -34, 0.0]},
+	{"of": 1, "face": 0, "p": 35.3, "c": 137.5, "w": 1.95, "h": 3.0, "k": 1.15, "she": [0, 1.0, 0, -6, 3.1]},
+	{"of": 2, "face": 0, "p": 35.3, "c": 141.9, "w": 1.95, "h": 3.0, "k": 1.15, "she": [2, 1.4, 4, 30, 5.6]},
+	{"of": 3, "face": 0, "p": 35.3, "c": 146.3, "w": 1.95, "h": 3.0, "k": 1.15, "she": [0, 0.8, -3, -20, 8.4]},
+	{"of": 4, "face": 0, "p": 35.3, "c": 150.7, "w": 1.95, "h": 3.0, "k": 1.15, "she": [3, 1.0, 0, -6, 1.7]},
+	{"of": 5, "face": 1, "p": 132.3, "c": 50.6, "w": 1.95, "h": 3.0, "k": 1.15, "she": [2, 1.0, 0, -6, 4.4]},
+	{"of": 6, "face": 1, "p": 133.1, "c": 44.5, "w": 3.05, "h": 4.1, "k": 1.25, "she": []},
 ]
-const GLASS_FOOT := 0.12
-## (the day's own way in her hall: gallery_anew.ts HALL_DAY)
-const HALL_DAY := Vector2(1.9, -2.0)
+## (her two candles by the great glass, where their flames are: gallery_anew.ts)
+const CANDLES := [Vector3(133.0, 42.2, 1.85), Vector3(133.0, 46.65, 1.85)]
 ## (the glasses that never show her: she is not in every one)
 const EMPTY := [0, 3, 6, 8, 11, 15]
 const LAST := 17
@@ -57,27 +56,48 @@ int gone(vec2 f) {
 	}
 	return 0;
 }
-// HER GLASSES' LIGHT in her hall. (face, line, middle, how blind; wide, long, its lean)
-uniform vec4 gl[6];
-uniform vec4 gw[6];
+// HER GLASSES' LIGHT in her hall. (face, line, middle, how strong it glows now; wide, high)
+uniform vec4 gl[7];
+uniform vec2 gw[7];
 uniform vec4 hall = vec4(0.0);
+uniform vec3 fire[2];
+uniform float burns = 0.0;
 bool in_hall(vec2 f) { return f.x > hall.x && f.y > hall.y && f.x < hall.z && f.y < hall.w; }
-// (how much lighter a place is by it: a glass's own shape, straight sides and a round arch at its far end; the glass's frame, a thin darker line just inside
-// the rim; two gleams aslant, a step more; where two touch, a step more)
-int thrown(vec2 f) {
-	int d = 0;
-	for (int i = 0; i < 6; i++) {
-		if (gl[i].w >= 1.0) continue;
-		float out_ = (gl[i].x < 0.5 ? f.y : f.x) - gl[i].y;
-		float b = out_ - 0.12, r = gw[i].x * 0.5;
-		if (b < 0.0 || b > gw[i].y) continue;
-		float u = (gl[i].x < 0.5 ? f.x : f.y) - gw[i].z * out_ - gl[i].z, up = b - (gw[i].y - r);
-		float e = max(up > 0.0 ? length(vec2(u, up)) - r : abs(u) - r, -b);
-		if (e > 0.0 || h1(floor(vec2(u, b) * 5.0)) < gl[i].w) continue;
-		float q = b / gw[i].y - 0.22 * u / r;
-		d += e > -0.17 && e < -0.1 ? 1 : (d > 0 ? 1 : 3) + ((q > 0.34 && q < 0.52) || (q > 0.62 && q < 0.7) ? 1 : 0);
+// (what a dot of the picture gets of it: on the floor a soft wash from the glass's foot, on the wall a breath of it round the frame. No shape, no edge: it only grows less. x the glasses', y the candles')
+vec2 wash(vec2 w, vec2 f) {
+	vec2 g = vec2(0.0);
+	if (f.x < hall.x - 9.0 || f.y < hall.y - 9.0 || f.x > hall.z || f.y > hall.w) return g;
+	for (int i = 0; i < 7; i++) {
+		if (gl[i].w <= 0.0) continue;
+		bool y = gl[i].x < 0.5;
+		float p = gl[i].y - 0.3, o = (y ? f.y : f.x) - p, q, r = gw[i].x * 0.5;
+		if (o > 0.0) {
+			if (!in_hall(f)) continue;
+			q = length(vec2(max(abs((y ? f.x : f.y) - gl[i].z) - r * 0.6, 0.0), max(o - 0.25, 0.0) * 0.92)) / (1.15 + r * 0.8);
+		} else {
+			float u = y ? w.x / 32.0 + p : p - w.x / 32.0, z = ((u + p) * 16.0 - w.y) / 39.2;
+			if (z < 0.0 || z > 4.3) continue;
+			q = length(vec2(max(abs(u - gl[i].z) - r, 0.0), max(z - gw[i].y, 0.0))) / 1.25;
+		}
+		q = max(0.0, 1.0 - q);
+		g.x += q * q * (3.0 - 2.0 * q) * gl[i].w * (o > 0.0 ? 1.0 : 0.6);
 	}
-	return d;
+	for (int i = 0; i < 2; i++) {
+		float o = f.x - hall.x, q;
+		if (o > 0.0) { if (!in_hall(f)) continue; q = length(vec3(f - fire[i].xy, 1.0)) / 3.2; }
+		else { float u = hall.x - w.x / 32.0, z = ((u + hall.x) * 16.0 - w.y) / 39.2; if (z < 0.0 || z > 4.3) continue; q = length(vec2(u - fire[i].y, z - fire[i].z)) / 2.0; }
+		q = max(0.0, 1.0 - q);
+		g.y += q * q * burns;
+	}
+	return g;
+}
+vec3 washed(vec3 c, vec2 w) {
+	vec2 g = min(wash(w, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5), vec2(1.15, 0.7));
+	// (whatever lies in it goes toward silver: her violet runner never turns a loud violet)
+	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	c = mix(c, vec3(l) * vec3(0.96, 1.06, 1.3), min(0.6, g.x * 0.6));
+	c = c * (1.0 + g.x * vec3(0.46, 0.52, 0.56) + g.y * vec3(0.85, 0.5, 0.18)) + g.x * vec3(0.06, 0.09, 0.14) + g.y * vec3(0.09, 0.045, 0.0);
+	return min(c, vec3(0.70, 0.76, 0.88));
 }
 // (a flake's shadow: soft, as big as a hand; it goes up the light's way as the flake comes down, and sways)
 int flake(vec2 f) {
@@ -104,8 +124,7 @@ int lit_dot(int n, vec2 f) {
 	if (g == 2 && n < 10) return mod(floor(f.x) + floor(f.y), 2.0) < 0.5 ? 4 : 3;
 	if (t < 5) return n;
 	if (g > 0) return shaded(n);
-	// (no flakes' shadows in her hall: on a phone they are spots)
-	return in_hall(f) ? n : n - min(t - 3, flake(f));
+	return n - min(t - 3, flake(f));
 }
 """
 ## (the ground's own dots: those in the light; the panes, behind which it snows)
@@ -118,15 +137,6 @@ const GROUND_AT := """
 			if (h1(g + float(i) * 9.0) > 0.45 && length(q - g - 0.3 - 0.4 * vec2(h1(g + 1.7), h1(g + 4.1))) < (i == 0 ? 0.14 : 0.13)) n = max(int(rows.x), n - (i == 0 ? 4 : 2));
 		}
 	} else if (n > 0 && n < int(rows.y)) n = lit_dot(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);
-	// (marble and the runner, each square still its own; never lighter than the window's own day)
-	if ((n > 0 && n < 10) || (n > int(rows.z) && n < int(rows.z) + 10)) {
-		vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-		if (in_hall(f)) {
-			int d = thrown(f), t = (n - 1) % 9;
-			// (in the day itself its frame is the darker line, all else of it a step lighter)
-			if (d > 0) n += t >= 5 ? (d == 1 ? -2 : min(1, 7 - t)) : min(7 - t, d);
-		}
-	}
 """
 ## What is seen in a glass: cut to it (its face, line, middle, sill; wide, high, pointed or not, its gleams), dimmer where the silver gleams.
 const IN_GLASS := """
@@ -186,6 +196,7 @@ func _mat(code: String) -> ShaderMaterial:
 	if code == NUMBERS:
 		c = c.replace("void fragment() {", "varying vec2 at;\n" + LIGHT + "void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {")
 		c = c.replace("	COLOR = n == 0", GROUND_AT + "	COLOR = n == 0")
+		c = c.substr(0, c.rfind("}")) + "	if (n > 0) COLOR.rgb = washed(COLOR.rgb, floor(at) + 0.5);\n}\n"
 	elif code == STANDS:
 		c = HighWindows.shader(c).replace("varying vec2 at;", LIGHT + "varying vec2 at;")
 		c = c.replace("	float a = 1.0;", """	if (live == 0) {
@@ -308,7 +319,6 @@ func _process(dt: float) -> void:
 	super(dt)
 	if hero == null or not is_instance_valid(hero) or _mir.is_empty():
 		return
-	FALL = HALL_DAY if _in_hall(hero.world) else Vector2(AX, AY)
 	_glasses(dt)
 	for m in _all_mats:
 		m.set_shader_parameter("now", _t)
@@ -323,7 +333,6 @@ func _process(dt: float) -> void:
 # --- her glasses' light ---
 
 var _blind := PackedFloat32Array()
-var _leans := PackedFloat32Array()
 var _hall_r := Rect2()
 var _glass_at := -1.0
 func _in_hall(w: Vector2) -> bool:
@@ -342,18 +351,29 @@ func glass_cracks(of: int) -> void:
 		_in_scene[of] = true
 
 
-## Which of them are blind now (each goes in a third of a second), and how each sways: a hand's breadth at its shape's far end, some ten seconds there and back.
+## Which of them are blind now (each goes in a third of a second); a whole one's glow breathes, very slowly.
+var _shown := {}            # each standing glass of hers that has its glow: its number: [the glass, its glow, she in it]
+var _alone := 1.0           # (she is in them till she herself is awake)
+var _great := 1.0           # (as her entrance begins the light goes out of her great glass, and she comes in it: the scene's own glass, which waits there, is seen only then)
 func _glasses(dt: float) -> void:
 	if not _hall_r.grow(20.0).has_point(hero.world):
+		_in_hall(hero.world)
 		return
 	if _blind.is_empty():
 		_blind.resize(GLASSES.size())
-		_leans.resize(GLASSES.size())
 	var stand: Array = []
+	var up := false
 	if monsters != null:
 		for m in monsters.list:
 			if is_instance_valid(m) and m.boss and m.kind == "gqueen":
 				stand = QN.hall_of(m).get("panes", [])
+				up = m.state != "sleep" or m.dead
+				var sc = m.get_meta("gqueen_scene", null)
+				var on: bool = is_instance_valid(sc) and m.cine != null and is_instance_valid(m.cine) and sc._made.has("mask")
+				_great = move_toward(_great, 0.0 if on and not m.cine.waiting else 1.0, dt / 0.7)
+				if on:
+					sc._made["mask"].modulate.a = 1.0 - _great
+	_alone = move_toward(_alone, 0.0 if up or not _in_scene.is_empty() or rests else 1.0, dt / 0.6)
 	var changed := false
 	if not stand.is_empty() or not _in_scene.is_empty():
 		for i in GLASSES.size():
@@ -362,58 +382,152 @@ func _glasses(dt: float) -> void:
 			if _blind[i] != out_:
 				_blind[i] = move_toward(_blind[i], out_, dt / 0.35)
 				changed = true
-	# (they move in steps of a dot or so: asked anew eight times a second)
+			if of < stand.size() and is_instance_valid(stand[of]):
+				_glows(i, stand[of])
+	# (asked anew eight times a second)
 	if not changed and _t - _glass_at < 0.125 and _glass_at >= 0.0:
 		return
 	_glass_at = _t
 	var a := PackedVector4Array()
-	var b := PackedVector4Array()
+	var b := PackedVector2Array()
 	for i in GLASSES.size():
 		var g: Dictionary = GLASSES[i]
-		_leans[i] = float(g["lean"]) + 0.05 * sin(_t * TAU / (9.0 + 1.7 * i) + i * 2.1)
-		a.append(Vector4(g["face"], g["p"], g["c"], _blind[i]))
-		b.append(Vector4(g["w"], g["long"], _leans[i], 0.0))
+		a.append(Vector4(g["face"], g["p"], g["c"], float(g["k"]) * (1.0 - _blind[i] * (0.72 if g["of"] == 6 else 1.0)) * (_great if g["of"] == 6 else 1.0) * (0.94 + 0.06 * sin(_t * TAU / (7.0 + 1.3 * i) + i * 2.1))))
+		b.append(Vector2(g["w"], g["h"]))
 	for m in _all_mats:
 		m.set_shader_parameter("gl", a)
 		m.set_shader_parameter("gw", b)
 		m.set_shader_parameter("hall", Vector4(_hall_r.position.x, _hall_r.position.y, _hall_r.end.x, _hall_r.end.y))
-	if _beams == null:
-		_beams = Node2D.new()
-		_beams.draw.connect(_draw_beams)
-		_cast.get_parent().add_child(_beams)
-		_beams.get_parent().move_child(_beams, _cast.get_index())
-	_beams.queue_redraw()
+		m.set_shader_parameter("fire", PackedVector3Array(CANDLES))
+		m.set_shader_parameter("burns", 0.9 + 0.1 * sin(_t * 5.1) * sin(_t * 2.3))
 
 
-## Whether a glass's shape lies at a place (who stands in it is lit by it).
-func _thrown_at(w: Vector2) -> bool:
+## A GLASS GLOWS FROM WITHIN, as if a lit room lay behind it: three clean steps of cold silver blue, brightest in its middle; its frame dark against it.
+const GLOW := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform vec3 cut = vec3(31.0, 118.0, 0.5);
+uniform float now = 0.0;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 w = floor(at) + 0.5;
+	vec2 q = vec2(w.x / cut.x, (-(w.y - w.x * cut.z) / cut.y - 0.47) * 2.0);
+	float e = length(q * vec2(0.86, 0.9)) + 0.03 * sin(now * 0.8);
+	COLOR = vec4(e < 0.5 ? vec3(0.80, 0.87, 0.97) : (e < 0.8 ? vec3(0.60, 0.72, 0.91) : (e < 1.06 ? vec3(0.42, 0.53, 0.78) : vec3(0.29, 0.37, 0.62))), texture(TEXTURE, UV).a);
+}
+"""
+## (she in it, dark against that light: her own picture in four dark steps, her face the palest)
+const DARK := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D pal : filter_nearest;
+uniform float here = 1.0;
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	float l = dot(texelFetch(pal, ivec2(n, 0), 0).rgb, vec3(0.3, 0.5, 0.2));
+	COLOR = n == 0 ? vec4(0.0) : vec4(l < 0.12 ? vec3(0.055, 0.05, 0.14) : (l < 0.3 ? vec3(0.08, 0.08, 0.20) : (l < 0.66 ? vec3(0.13, 0.14, 0.31) : vec3(0.38, 0.46, 0.70))), here);
+}
+"""
+var _glow_code: Shader
+var _dark_code: Shader
+func _glows(i: int, g: Node2D) -> void:
+	var one: Array = _shown.get(i, [])
+	if one.is_empty() or one[0] != g:
+		if _glow_code == null:
+			_glow_code = Shader.new()
+			_glow_code.code = GLOW
+			_dark_code = Shader.new()
+			_dark_code.code = DARK
+		var Th := preload("res://scripts/act3/gqueen_things.gd")
+		var lit := Th.sprite(g.mask, "mask_" + g.tag)
+		var m := ShaderMaterial.new()
+		m.shader = _glow_code
+		m.set_shader_parameter("cut", Vector3(49.0, 160.0, -0.5) if g.tag == "g" else Vector3(31.0, 118.0, 0.5 if g.tag == "p" else -0.5))
+		lit.material = m
+		g.mask.move_child(lit, 0)
+		var she: Node2D
+		if (GLASSES[i]["she"] as Array).is_empty():
+			she = Node2D.new()
+			she.draw.connect(_flames_in.bind(she))
+			g.mask.add_child(she)
+		else:
+			var s := Th.sprite(g.mask)
+			s.centered = false
+			s.texture = _her_pic
+			s.region_enabled = true
+			m = ShaderMaterial.new()
+			m.shader = _dark_code
+			m.set_shader_parameter("pal", _her_pal)
+			s.material = m
+			she = s
+		g.mask.move_child(she, 1)
+		# (and no slab of light before its foot: the ground's own wash is all there is)
+		g.lies.self_modulate.a = 0.0
+		g.pane.modulate.a = 0.55
+		one = [g, lit, she]
+		_shown[i] = one
+	g.frame.modulate = Color(0.42, 0.42, 0.56) if not g.gone else Color(0.62, 0.62, 0.74)
+	if g.gone:
+		return
+	one[1].material.set_shader_parameter("now", _t + i * 2.0)
+	var L: Array = GLASSES[i]["she"]
+	if L.is_empty():
+		one[2].queue_redraw()
+		return
+	var spr: Sprite2D = one[2]
+	spr.visible = _alone > 0.0
+	if not spr.visible:
+		return
+	# (from the side she turns her head to look out, slowly, and stays so, and turns it back)
+	var u := fposmod(_t + float(L[4]), 11.0)
+	var turn := clampi(floori(u / 0.32), 0, 5) if u < 6.5 else clampi(5 - floori((u - 6.5) / 0.32), 0, 5)
+	var f: Array = _her["frames"][int(L[0])][16 + turn]
+	spr.region_rect = Rect2(f[0], f[1], f[2], f[3])
+	spr.offset = Vector2(-float(f[4]), -float(f[5]))
+	spr.scale = Vector2.ONE * float(L[1])
+	spr.position = Vector2(L[2], L[3])
+	spr.material.set_shader_parameter("here", ceilf(_alone * 4.0) / 4.0)
+
+
+## In her great glass her two candles again, and again, smaller and smaller, down into the depth of it.
+func _flames_in(n: Node2D) -> void:
+	for j in range(5, -1, -1):
+		var k := pow(0.66, j)
+		for side in [-1.0, 1.0]:
+			# (they draw together toward one far place, a little above her eyes' height)
+			var x: float = side * 37.0 * k + 3.0 * (1.0 - k)
+			var top := Vector2(x, -x * 0.5 - 64.0 - 20.0 * (1.0 - k))
+			var w := maxf(1.0, roundf(4.0 * k))
+			var h := 58.0 * k
+			var far := j / 5.0
+			n.draw_rect(Rect2((top - Vector2(w * 0.5, 0)).round(), Vector2(w, h)), Color(0.12, 0.13, 0.30).lerp(Color(0.42, 0.52, 0.76), far * 0.8))
+			n.draw_rect(Rect2((top + Vector2(-w * 1.5, h - w)).round(), Vector2(w * 3.0, w)), Color(0.12, 0.13, 0.30).lerp(Color(0.42, 0.52, 0.76), far * 0.8))
+			# (a flame: three tongues, one in the other, that lean a little)
+			var lick := 1.0 + 0.14 * sin(_t * 6.1 + j * 1.7 + side)
+			var lean := 1.6 * k * sin(_t * 3.3 + j + side * 2.0)
+			for q in [[4.6, 17.0, Color(0.93, 0.52, 0.20)], [3.2, 12.0, Color(1.0, 0.78, 0.38)], [1.7, 7.0, Color(1.0, 0.96, 0.80)]]:
+				var a: float = maxf(0.8, float(q[0]) * k)
+				var b: float = maxf(2.0, float(q[1]) * k * lick)
+				n.draw_colored_polygon(PackedVector2Array([top + Vector2(0, 0.5), top + Vector2(-a, -b * 0.28), top + Vector2(-a * 0.55, -b * 0.62), top + Vector2(lean, -b), top + Vector2(a * 0.6, -b * 0.58), top + Vector2(a, -b * 0.26)]), q[2])
+
+
+## How much of a glass's glow, or of her candles, is on one who stands here, 0 to 1.
+func _by_glass(w: Vector2) -> float:
 	if _blind.is_empty() or not _in_hall(w):
-		return false
+		return 0.0
+	var k := 0.0
 	for i in GLASSES.size():
-		if _blind[i] >= 0.5:
-			continue
 		var g: Dictionary = GLASSES[i]
 		var y_wall := int(g["face"]) == 0
-		var out: float = (w.y if y_wall else w.x) - float(g["p"])
-		var u: float = (w.x if y_wall else w.y) - _leans[i] * out - float(g["c"])
-		if out > GLASS_FOOT and out < GLASS_FOOT + float(g["long"]) and absf(u) < float(g["w"]) * 0.5:
-			return true
-	return false
-
-
-## (in her hall the light falls nearly along the picture: a figure's shade keeps its breadth)
-func _breadth_at(w: Vector2, f: Vector2) -> Vector2:
-	if not _in_hall(w):
-		return super(w, f)
-	var n := Vector2(-f.y, f.x).normalized() * 0.62
-	var b := Vector2(n.x - n.y, (n.x + n.y) * 0.5)
-	return b if b.x > 0.0 else -b
+		var d := Vector2(maxf(absf((w.x if y_wall else w.y) - float(g["c"])) - float(g["w"]) * 0.4, 0.0), (w.y if y_wall else w.x) - float(g["p"]))
+		k = maxf(k, (1.0 - _blind[i]) * clampf(1.6 - d.length() / 2.6, 0.0, 1.0))
+	return k
 
 
 func at_floor(w: Vector2) -> Color:
 	var c := super(w)
-	if _thrown_at(w):
-		c.r = 1.0
+	c.r = maxf(c.r, _by_glass(w))
 	return c
 
 
@@ -462,44 +576,26 @@ func _go_out(dt: float) -> void:
 			m.set_shader_parameter("siz", L[1])
 
 
-## HER HALL WHILE SHE FIGHTS IN IT, and as she comes (her new fight only: act3/gqueen_fight.gd): the light of its drawn page (docs/audit/2026-12-23/gqueen-fight/). What lies in
-## no light is a step quieter than in the gallery, and quieter again with each window that goes out; THE WINDOWS' LIGHT ON THE FLOOR IS A DIM WARM CREAM, never the brightest thing
-## there: that is her face, and her train; and over each of its patches pale beams of it stand in the air (`_draw_beams`). As her train goes up to throw the sun she takes the
-## light out of the hall, till she has thrown it. Her end is seen in it; then it is as it was.
-const QUIET := [0.86, 0.80, 0.74]
-const CREAM := Color(0.82, 0.785, 0.735)
+## HER HALL DARKENS WITH EVERY GLASS THAT BREAKS: its glow is gone from the floor before it, and the whole hall is a step darker. As her train goes up to throw the sun she takes
+## the light out of the hall, till she has thrown it. Her end is seen in it; then it is as it was.
+const WHOLE := 1.0
+const STEP := 0.036
 var _quiet := 1.0
-var _lit_k := 1.0
-var _cream := 0.0
 var _day: Image
-var _over := 0.0
-var _beams: Node2D
 func _quieter(dt: float) -> void:
-	if not load("res://scripts/act3/gqueen_fight.gd").GQUEEN_FIGHT or monsters == null or not (_tones is ImageTexture):
+	if not (_tones is ImageTexture) or _blind.is_empty():
 		return
 	var want := 1.0
-	var lit := 1.0
-	var cream := 0.0
-	for m in monsters.list:
-		if is_instance_valid(m) and m.boss and m.kind == "gqueen" and m.world.distance_squared_to(hero.world) < 500.0:
-			if m.dead:
-				_over += dt
-			if not m.dead or _over < 9.0:
-				# (and a little darker with every glass of the hall that is broken: the light goes with it)
-				want = QUIET[2 if m.dead else QN.phase_of(m)] - 0.011 * int(QN.hall_of(m).get("dark", 0))
-				cream = 1.0
-				if m.dead:
-					lit = 0.85
-				elif m.h2 != null and m.h2.has_method("_id") and m.h2._id() == "gqueen:sail":
-					want = 0.70
-					lit = 0.72
-	if absf(_quiet - want) < 0.001 and absf(_lit_k - lit) < 0.001 and absf(_cream - cream) < 0.001 and not _panes.any(func(q): return q["k"] > 0.0 and q["k"] < 1.0):
+	if _hall_r.grow(1.5).has_point(hero.world):
+		want = WHOLE
+		for b in _blind:
+			want -= STEP * b
+		for m in monsters.list if monsters != null else []:
+			if is_instance_valid(m) and m.boss and m.kind == "gqueen" and not m.dead and m.h2 != null and m.h2.has_method("_id") and m.h2._id() == "gqueen:sail":
+				want *= 0.86
+	if absf(_quiet - want) < 0.001:
 		return
-	_quiet = move_toward(_quiet, want, dt * (0.25 if lit == 1.0 and _lit_k == 1.0 else 0.6))
-	_lit_k = move_toward(_lit_k, lit, dt * 0.7)
-	_cream = move_toward(_cream, cream, dt * 1.2)
-	if _beams != null:
-		_beams.queue_redraw()
+	_quiet = move_toward(_quiet, want, dt * 0.4)
 	if _day == null:
 		_day = (_tones as ImageTexture).get_image()
 		# (what lies out there in the snow keeps its own light)
@@ -508,32 +604,10 @@ func _quieter(dt: float) -> void:
 			if n.material is ShaderMaterial:
 				n.material.set_shader_parameter("tones", its)
 	var i: Image = _day.duplicate()
-	var warm := Color.WHITE.lerp(CREAM, _cream) * _lit_k
-	var pane: int = int(head["more"]["rows"]["pane"])
 	for x in range(1, i.get_width()):
-		if x >= pane and x < pane + 9:
-			continue
-		# (of each stuff's nine tones the first five are those out of the light)
 		var c: Color = i.get_pixel(x, 0)
-		i.set_pixel(x, 0, Color(c.r * _quiet, c.g * _quiet, c.b * lerpf(1.0, _quiet, 0.85)) if (x - 1) % 9 < 5 else Color(c.r * warm.r, c.g * warm.g, c.b * warm.b))
+		i.set_pixel(x, 0, Color(c.r * _quiet, c.g * _quiet, c.b * lerpf(1.0, _quiet, 0.85)))
 	(_tones as ImageTexture).update(i)
-
-
-## THE AIR between each of her glasses and the shape it throws: one pale step, from the glass's own breadth down to the shape's far end.
-func _draw_beams() -> void:
-	for i in _blind.size():
-		var a := 0.06 * (1.0 - _blind[i])
-		if a <= 0.001:
-			continue
-		var g: Dictionary = GLASSES[i]
-		var y_wall := int(g["face"]) == 0
-		var pts := PackedVector2Array()
-		for e in [-0.5, 0.5]:
-			for q in [[0.0, 0.0], [0.0, float(g["h"]) * 0.7], [GLASS_FOOT + float(g["long"]) - float(g["w"]) * 0.35, 0.0]]:
-				var u: float = float(g["c"]) + float(g["w"]) * e * (1.0 if float(q[0]) == 0.0 else 0.8) + _leans[i] * float(q[0])
-				var p: float = float(g["p"]) + float(q[0])
-				pts.append((Iso.to_screen(u, p) if y_wall else Iso.to_screen(p, u)) - Vector2(0, float(q[1]) * ZPX))
-		_beams.draw_colored_polygon(Geometry2D.convex_hull(pts).slice(0, -1), Color(0.86, 0.92, 1.0, a).lerp(Color(1.0, 0.965, 0.84, a), _cream))
 
 
 ## The patch of light `who` (a mirror's number; 1000 to 1002 the hall's) goes out.

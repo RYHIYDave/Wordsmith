@@ -1,6 +1,6 @@
 ## THE LIGHT OF A LEVEL, LOOKED AT (`--only=lightlook --floor=14 --spots=hall:45,174;ward:44,61 --shots=<dir> --phone=1266x585 --touch=1`): bare pictures from each
 ## place, nobody near him, with how many draw calls each took. A third number after a place: so many seconds waited there first (a boss's scene gone by).
-## `--out=1000;1001`: floor 18, these windows of her hall gone out. `--noboss=1`: his hall without him. `--clock=1`: how long a frame takes there too, over three seconds.
+## `--out=1000;1001`: floor 18, these windows of her hall gone out. `--noboss=1`: his hall without him; `--asleep=1`: as one comes in, nothing begun. `--clock=1`: how long a frame takes there too, over three seconds.
 extends "res://scripts/check_all_places.gd"
 
 
@@ -30,6 +30,8 @@ func run(M, hero, dir: String) -> void:
 			if is_instance_valid(m) and m.boss:
 				M._monsters.list.erase(m)
 				m.queue_free()
+	if M._arg("asleep") == "1" and M._doors != null:
+		M._doors.set_process(false)
 	for w in str(M._arg("out")).split(";", false):
 		M.prison_anew._out(int(w))
 	for s in str(M._arg("spots")).split(";", false):

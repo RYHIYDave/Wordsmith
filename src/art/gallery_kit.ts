@@ -12,7 +12,7 @@ import type { Look } from './high_windows';
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 
-export const FLOOR = 0, MARBLE = 1, WALL = 2, SILVER = 3, GLASS = 4, SNOW = 5, VIOLET = 6, WOOD = 7, DEAD = 8, RED = 9, PANE = 10, MIST = 11, STONE = 12, BYCANDLE = 13, FLAME = 14;
+export const FLOOR = 0, MARBLE = 1, WALL = 2, SILVER = 3, GLASS = 4, SNOW = 5, VIOLET = 6, WOOD = 7, DEAD = 8, RED = 9, PANE = 10, MIST = 11, STONE = 12, BYCANDLE = 13, FLAME = 14, VELVET = 15;
 const T = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB);
 export const STUFFS: Stuff[] = [
   /* floor  */ { tones: T('20224a 363a61 4f5379 70759b 9196b4 b1b8ca cfd7e1 e6edf1 f9fcfb') },
@@ -30,6 +30,7 @@ export const STUFFS: Stuff[] = [
   /* stone  */ { tones: T('20224a 2c305a 3a4069 4f5682 717aa2 9ba4c1 bcc4d6 dae0e8 f3f6f7') },
   /* flags by candlelight (the chapel, nowhere else) */ { tones: T('2a1e40 40304f 5c485c 7c6262 a08064 c49e68 e4c07c f4dca0 fdf2cc') },
   /* flame  */ { tones: T('5a2440 8f3440 c0502f e0772f f29a3c fabd58 ffdc88 fff0bc fffbe8') },
+  /* velvet */ { tones: T('140a20 21102f 331840 482450 5e3462 7a4c78 98708f b697ac d8c6d2') },
 ];
 
 // EVERYTHING BUILT KEEPS TODAY'S SIZE AGAINST THE HERO (docs/audit/2026-12-23/scale/THE_SCALE.md; he is 58 dots, 1.48 high): only the light is large.
@@ -559,4 +560,66 @@ export function candle(x: number, y: number, h: number): void {
   put({ stand: true, d: x + y, lampSafe: true, box: B(x, y, 0.2, h + 0.1), m: (_a, _b, z) => { if (z > h * 0.55) { S.glow = z > h - 0.05 ? 7 : 6; return FLAME; } S.v = 1.2; return SNOW; },
     f: (a, b, z) => { const u = a - x, w = b - y, r = hy(u, w); return mn(mx(r - 0.075 - 0.02 * noise(Math.atan2(w, u) * 2, z * 9, 82), z - h + (u - w) * 0.25), mx(hy(u * 0.9, w * 1.1) - 0.17 - 0.03 * Math.sin(Math.atan2(w, u) * 3), z - 0.035)) * 0.8; } });
   A.lamp(x, y, h + 0.02, 2.0, 0.0, { dark: false, cold: true });
+}
+
+// --- SHE HAS HAD EVERY WINDOW SHUT: what hangs before them ---
+/** A CURTAIN DRAWN SHUT, from the cornice to the floor: two halves of heavy plum velvet that meet in the middle, in a few broad folds, a scalloped fall of the same over their
+ *  rail, and a cord tied round both with its tassel hanging. Dust lies on its folds where they turn up and along its hem. */
+export function curtain(face: 'x' | 'y', p: number, c: number, w: number, seed: number, top = 4.02): void {
+  const W = A.onFace(face, p), n = mx(1, Math.round(w / 2 / 0.62)), g = w / 2 / n, zc = 1.72;
+  // (a fold's own line leans a little as it falls, and the folds draw together where the cord holds them)
+  const at = (u: number, z: number): [number, number] => {
+    const a = ab(u - c), pull = 1 + 0.12 * mx(0, 1 - ab(z - zc) / 0.8), q = (a * pull) / g + 0.13 * Math.sin(z * 1.1 + seed + (u < c ? 2 : 0)) * mn(1, a / g), i = Math.floor(q);
+    return [ab(q - i - 0.5) * 2, i];
+  };
+  const cord = (u: number): number => zc - 0.09 * (1 - ((u - c) / (w / 2)) ** 2) + 0.03;
+  const fall = (u: number): number => { const k = (((u - c) / (w / 2)) * mx(1, Math.round(w / 1.3)) + 20.5) % 1; return top - 0.36 - 0.2 * Math.sin(k * Math.PI); };
+  put({ stand: false, box: A.faceBox(face, p, c - w / 2 - 0.04, -0.1, 0, c + w / 2 + 0.04, 0.34, top + 0.08),
+    m: (x, y, z) => {
+      const u = face === 'y' ? x : y, o = (face === 'y' ? y : x) - p;
+      if (z > top - 0.02) return SILVER;
+      if (ab(z - cord(u)) < 0.045 && o > 0.14 && z < fall(u)) { S.v = ab(((u * 9 + z * 5 + 40) % 1) - 0.5) < 0.2 ? -0.6 : 0.5; return SILVER; }
+      if (ab(u - c) < 0.07 && z < cord(u) && z > cord(u) - 0.52 && o > 0.2) { S.v = z > cord(u) - 0.24 ? 0.6 : ab(((u * 26 + 20) % 1) - 0.5) < 0.25 ? -0.8 : 0.1; return SILVER; }
+      const over = z > fall(u), [f, i] = at(u, z);
+      // (a crease is dark, a fold's back lit; over it dust, thicker toward the hem)
+      const dust = noise(u * 3.1, z * 0.8, seed + 4) * 0.7 + mx(0, 0.5 - z) * 0.9;
+      S.v = over ? 0.35 + (z - fall(u) < 0.05 ? 0.7 : 0) - (z - fall(u) > 0.05 && z - fall(u) < 0.09 ? 0.5 : 0) : (f > 0.82 ? -1.3 : f > 0.6 ? -0.5 : f < 0.25 ? 0.55 : 0.1) + (h2(i, seed, u < c ? 1 : 2) - 0.5) * 0.3 + (dust > 0.62 ? 0.45 : 0) - (ab(u - c) < 0.03 ? 1.2 : 0) - (z < fall(u) && z > fall(u) - 0.16 ? 0.8 : 0);
+      return VELVET;
+    },
+    f: W((u, o, z) => {
+      const [f] = at(u, z), deep = 0.1 + 0.15 * Math.sqrt(mx(0, 1 - f * f)) + mx(0, 0.18 - z) * 0.35, side = ab(u - c) - w / 2;
+      let d = mx(side, o - deep, -o - 0.1, z - top, 0.015 - z) * 0.6;
+      d = mn(d, mx(side - 0.02, o - 0.27 + 0.05 * f, -o - 0.1, z - top, fall(u) - z) * 0.7);
+      d = mn(d, mx(side - 0.03, hy(o - 0.24, z - top - 0.02) - 0.045));
+      d = mn(d, mx(side, hy(o - deep - 0.02, z - cord(u)) - 0.035) * 0.7);
+      return mn(d, mx(hy(u - c, o - 0.26) - 0.055 - mx(0, cord(u) - 0.24 - z) * 0.12, z - cord(u), cord(u) - 0.5 - z) * 0.8);
+    }) });
+}
+/** HER PLACE by the great glass: a low table skirted in velvet to the floor, its top of marble; on it her combs, a powder box, two flasks, a hand glass laid down; a stool drawn up. Its back to
+ *  the wall that looks along x. */
+export function herTable(x: number, y: number): void {
+  const T0 = 0.8;
+  put({ stand: true, d: x + y, box: [x - 0.3, y - 0.86, 0, x + 0.32, y + 0.86, 1.25], m: (a, b, z) => {
+    const u = b - y, w = a - x;
+    if (z > T0 + 0.045) return hy(u + 0.42, w) < 0.17 ? (z > T0 + 0.17 ? SILVER : VIOLET) : u > 0.4 ? SILVER : ab(u - 0.12) < 0.24 ? GLASS : SNOW;
+    if (z > T0 - 0.03) { S.v = 0.3; return MARBLE; }
+    const f = ab((((w > 0.22 ? u : w) * 4.2 + 20) % 1) - 0.5) * 2; S.v = z > T0 - 0.12 ? (z < T0 - 0.09 ? -0.8 : 0.7) : f > 0.8 ? -1.1 : f < 0.3 ? 0.6 : 0; return VELVET;
+  }, f: (a, b, z) => {
+    const u = b - y, w = a - x, f = 0.018 * Math.cos((w > 0.2 ? u : w) * 26.4);
+    let d = mn(mx(ab(u) - 0.76 - f, ab(w) - 0.24 - f, z - T0) * 0.8, mx(ab(u) - 0.82, ab(w) - 0.29, ab(z - T0 - 0.01) - 0.035));
+    d = mn(d, mx(hy(u + 0.42, w) - 0.13, z - T0 - 0.17, T0 - z), (hy(u + 0.42, w, (z - T0 - 0.22) * 1.3) - 0.06)); // (the powder box, its puff)
+    for (const [q, r, h] of [[0.02, 0.05, 0.3], [0.2, 0.065, 0.2]]) d = mn(d, mx(hy(u - q, w + 0.08) - r + mx(0, z - T0 - h * 0.55) * 0.35, z - T0 - h, T0 - z)); // (flasks)
+    d = mn(d, mx(hy((u - 0.56) / 0.13, (w - 0.02) / 0.1) * 0.1 - 0.1, z - T0 - 0.07, T0 - z), mx(ab(u - 0.38) - 0.09, ab(w - 0.02) - 0.022, z - T0 - 0.07, T0 - z)); // (the hand glass)
+    return mn(d, mx(ab(u + 0.12) - 0.09, ab(w - 0.16) - 0.045 + (((u * 40 + 90) % 1) < 0.4 && w > 0.15 ? 0.03 : 0), z - T0 - 0.075, T0 - z)); // (a comb)
+  } });
+  const sx = x + 0.72, sy = y + 0.05;
+  put({ stand: true, d: sx + sy, box: B(sx, sy, 0.3, 0.52), m: (_a, _b, z) => { S.v = z > 0.44 ? 0.8 : 0.2; return z > 0.3 ? VELVET : SILVER; }, f: (a, b, z) => { const X = a - sx, Y = b - sy, r = hy(X, Y); return mn(mx(r - 0.23, ab(z - 0.4) - 0.07 + mx(0, r - 0.12) * 0.25), mx(r - 0.24, ab(z - 0.31) - 0.02), mx(hy(ab(X) - 0.14, ab(Y) - 0.14) - 0.03, z - 0.32)); } });
+}
+/** One of her two tall candlesticks, lit: silver, as high as his eyes; godot draws the flame. */
+export function candlestick(x: number, y: number, h = 1.62): void {
+  put({ stand: true, d: x + y, lampSafe: true, box: B(x, y, 0.2, h + 0.2), m: (_a, _b, z) => { if (z > h) { S.glow = z > h + 0.1 ? 7 : 6; return FLAME; } return SILVER; }, f: (a, b, z) => {
+    const r = hy(a - x, b - y);
+    return mn(mx(r - 0.17 + z * 0.5, z - 0.22, -z) * 0.85, mx(r - 0.032 - 0.028 * mx(0, Math.cos(z * 9)), z - h + 0.06), mx(r - 0.1 + mx(0, h - z) * 0.5, z - h, h - 0.13 - z) * 0.85, mx(r - 0.045, z - h - 0.17, h - z)) * 0.9;
+  } });
+  A.lamp(x, y, h + 0.18, 1.7, 0.08, { dark: false, cold: true });
 }

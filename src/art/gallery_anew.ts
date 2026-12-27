@@ -28,10 +28,9 @@ const WINDOWS: ['x' | 'y', number, number, number][] = [
   ['y', 45, 69.6, 2.1], ['x', 63, 49.4, 2.0], ['y', 24, 121.3, 1.8], ['y', 24, 124.9, 1.6], ['x', 119, 28, 2.0],
   ['y', 36, 161, 2.6], ['x', 157, 37.6, 1.6],
 ];
-/** HER HALL HAS ONE WINDOW, a great one in its left end wall, beside her great glass: its day falls flat across the whole floor, to the foot of the first of her
- *  glasses on the long wall (this way over the floor for each unit it falls). What the glasses throw from there is godot/scripts/gallery_anew.gd's (GLASSES): it moves,
- *  and goes blind with them. */
-const HALL_DAY: [number, number] = [1.9, -2.0], GREAT = { c: 50.5, z: 0.5, w: 5.0, h: 6.7 };
+/** SHE HAS HAD EVERY WINDOW OF THE PALACE SHUT (the owner, 27 December 2026: no window light on this level): the only thing she looks at is herself. Her glasses are her hall's light,
+ *  and godot/scripts/gallery_anew.gd makes it; here are only the curtains between them. Her glasses' middles along the long wall (act3/gqueen_fight_marks.gd HALL), and along the end wall. */
+const HER_GLASSES = [133.1, 137.5, 141.9, 146.3, 150.7], HER_END = [44.5, 50.6];
 /** The glasses nobody is ever seen in (godot/scripts/gallery_anew.gd EMPTY): smaller than hers. */
 const EMPTY = [0, 3, 6, 8, 11, 15];
 export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number; ty: number; variant: number }[] }): { movers: Mover[]; more: Record<string, unknown> } {
@@ -46,7 +45,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     if (!by) o[j * W + i] = 0;
   }
   const L = { ...L0, tiles: o, height: L0.height ?? none, stair: L0.stair ?? none, cut: L0.cut ?? none } as Layout, rooms = L.rooms as Room[], hall = rooms.find((r) => r.kind === 'boss')!;
-  A.begin(L, { ...K.SKIN, aim: (x, y) => (x > hall.x - 0.6 && x < hall.x + hall.w + 0.5 && y > hall.y - 0.6 && y < hall.y + hall.h + 0.5 ? HALL_DAY : null) }, 1.95);
+  A.begin(L, K.SKIN, 1.95);
   K.fresh({ x: hall.x + hall.w / 2, y: hall.y + hall.h / 2, a: hall.w / 2, b: hall.h / 2 });
   for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.isTall(i, j)) A.setWall(i, j, 4.2);
   // (before each skylight broken through the wall toward the eye has come down to a kerb, so that one sees what is down there)
@@ -60,38 +59,39 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   gallery.mirrors.forEach((q, i) => {
     const face = q.variant & 1 ? 'x' : 'y', s = h2(q.tx, q.ty, 9), n = EMPTY.includes(i) ? Math.floor(s * 2) : 2, big = [2.3, 2.5, 2.72][n], M: K.Mirror & { i: number } = { i, face, p: face === 'x' ? q.tx : q.ty, c: (face === 'x' ? q.ty : q.tx) + 0.5, z: 0.26, w: [1.4, 1.55, 1.72][n], h: big, head: s * 7 % 1 < 0.35 ? 'p' : 'r', seed: q.tx * 7 + q.ty, frost: i === 8 };
     mirrors.push(M);
-    K.mirror(M, true);
+    K.mirror(M, false);
     K.bay(face, M.p, M.c - 0.85, M.c + 0.85);
     panes.push({ face, p: M.p, c: M.c, z: M.z, w: M.w, h: M.h, who: i });
     movers.push({ kind: 'mirror', i, x: q.tx + 0.5, y: q.ty + 0.5, steps: [null, K.broken(M, 1), K.broken(M, 2)] });
   });
   // THE WINDOWS
   const taken: [string, number, number, number][] = mirrors.map((m) => [m.face, m.p, m.c - 0.95, m.c + 0.95]);
-  taken.push(['y', 35, 86.35, 87.85]); K.bay('y', 35, 86.4, 87.8); // (the chapel's narrow one, below)
   for (const [face, p, c, w] of WINDOWS) {
-    const chapel = face === 'y' ? c > 83 && c < 98 && p === 35 : p === 83;
-    // (what was one wide window is two side by side, or in the chapel three, each no wider than his arms reach)
-    const n = chapel ? 3 : w > 1.55 ? 2 : 1, each = chapel ? 0.6 : n > 1 ? 0.8 : 1.0, step = chapel ? 0.76 : 0.98;
-    for (let q = 0; q < n; q++) { const mid = chapel && q === 1; K.window(face, p, c + (q - (n - 1) / 2) * step, chapel ? (mid ? 0.95 : 1.05) : 0.86, each, chapel ? (mid ? 2.25 : 1.9) : 2.2, chapel ? 'p' : 'r', Math.round(c * 7 + p + q * 3)); }
+    K.curtain(face, p, c, w + 0.5, Math.round(c * 7 + p));
     K.bay(face, p, c - w / 2 - 0.2, c + w / 2 + 0.2);
     taken.push([face, p, c - w / 2 - 0.3, c + w / 2 + 0.3]);
-    K.drift(face === 'y' ? c + 0.3 : p + 0.1, face === 'y' ? p + 0.1 : c + 0.3, 0.55 + 0.35 * h2(Math.round(c), p), face === 'y' ? 1.7 : 0.6);
   }
   A.faces((face, p, a, b) => {
     const mid = (a + b) / 2, X = face === 'y' ? mid : p, Y = face === 'y' ? p : mid, r = roomAt(X, Y), free = (u: number, g = 0.24): boolean => !taken.some((q) => q[0] === face && q[1] === p && u > q[2] - g && u < q[3] + g);
-    if (r?.id === 3) { K.bay(face, p, a, b); K.glassWall(face, p, a, b, true); return; }
+    if (r?.id === 3) { K.bay(face, p, a, b); K.glassWall(face, p, a, b, false); return; }
     if (r === hall) { hallWall(face, p, a, b); return; }
-    if (!r) { if (b - a >= 2.8) { K.window(face, p, mid, 0.86, 0.9, 2.1, 'r', Math.round(mid * 3 + p)); K.bay(face, p, mid - 0.9, mid + 0.9); } return; }
+    if (!r) { if (b - a >= 2.8) { K.curtain(face, p, mid, 1.5, Math.round(mid * 3 + p)); K.bay(face, p, mid - 0.9, mid + 0.9); } return; }
     for (const u of [a + 0.24, b - 0.24]) if (free(u, 0.1)) K.pilaster(face, p, u);
     for (let u = a + 1.5; u < b - 1.2; u += 0.25) if (free(u) && !taken.some((q) => q[0] === 'pil' + face && q[1] === p && ab(q[2] - u) < 2.6)) { K.pilaster(face, p, u); taken.push(['pil' + face, p, u, u]); }
   });
-  // THE MIRROR HALL's long walls: glass behind glass, arch in arch
+  // THE MIRROR HALL's walls: curtains drawn shut from glass to glass, a flat pillar at each one's edge; round a glass the bare dark wall
   function hallWall(face: 'x' | 'y', p: number, a: number, b: number): void {
     if (b - a < 2.4) return;
-    const her = face === 'x' && a < 44.5 && b > 44.5; // (her own glass hangs there: its wall is left dark and bare round it)
-    const from = her ? 47.2 : a, n = mx(1, Math.round((b - from) / 2.3)), g = (b - from) / n;
-    for (let i = 0; i < n; i++) if (face === 'y') K.endless(face, p, from + g * (i + 0.5), g - 0.72, (face === 'y' ? [1, 1, 0, 1, 2, 1, 1, 0, 1, 1] : [1, 0, 1])[i] ?? 1);
-    if (face === 'y') for (let i = 0; i <= n; i++) K.pilaster(face, p, mn(b - 0.22, mx(from + 0.22, from + g * i)));
+    const far = face === 'y' && p === hall.y, end = face === 'x' && p === hall.x;
+    const at = far ? HER_GLASSES.map((u) => [u - 1.16, u + 1.16]) : end ? [[HER_END[0] - 1.75, HER_END[0] + 1.75], [HER_END[1] - 1.16, HER_END[1] + 1.16]] : [];
+    let u = a;
+    // (only what hangs on this stretch of it: between two of them is the door he comes in by)
+    for (const [q0, q1] of [...at.filter((q) => q[1] > a && q[0] < b), [b, b]]) {
+      const n = Math.round((q0 - u) / 2.7) || (q0 - u > 0.9 ? 1 : 0);
+      for (let i = 0; i < n; i++) { const g = (q0 - u) / n; K.curtain(face, p, u + g * (i + 0.5), g - 0.12, Math.round(u * 5 + i * 3 + p)); }
+      for (const e of [q0, q1]) if (e > a + 0.2 && e < b - 0.2) K.pilaster(face, p, e);
+      u = q1;
+    }
     K.bay(face, p, a, b);
   }
   // WHAT STANDS, by today's names
@@ -132,13 +132,13 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   const gh = rooms.find((r) => r.id === 3)!, gx = gh.x + 6.2, gy = gh.y + 6.2;
   K.heap(gx, gy, 1.75, 0.34);
   K.drift(gx, gy, 2.1, 1.1);
-  // THE CHAPEL: candles on the floor round the coffin, and one narrow window whose day comes down on it
+  // THE CHAPEL: seven candles on the floor round the coffin, and nothing else
   HIGH.fresh();
-  HIGH.gable({ face: 'y', p: 35, u0: 85.7, u1: 88.5, from: 4.2, top: (u) => 7.1 - ab(u - 87.1) * 0.9, coping: [K.MARBLE, 0.1], look: K.TALL('p', 3), panes: [{ c: 87.1, z: 0.95, w: 0.95, h: 5.0 }] });
   for (const [x, y, h] of [[89.72, 36.75, 0.42], [89.62, 37.75, 0.24], [89.75, 39.0, 0.36], [91.3, 36.85, 0.28], [91.36, 38.1, 0.46], [91.2, 39.15, 0.22], [90.55, 39.42, 0.34]]) K.candle(x, y, h);
-  // THE HALL's one window
-  HIGH.gable({ face: 'x', p: hall.x, u0: 47.2, u1: hall.y + hall.h, from: 4.2, top: (u) => 8.1 - 0.5 * (ab(u - GREAT.c) / 2.6) ** 2, coping: [K.MARBLE, 0.12], look: K.TALL('r', 21, 0.8), way: HALL_DAY, panes: [GREAT] });
-  K.drift(8.4, 57.4, 0.8); K.drift(132.6, 53.2, 1.0); K.drift(38.6, 41.2, 1.1, 1.3); K.drift(52.3, 41.4, 0.9); K.drift(38.7, 31.8, 0.9); K.drift(97.4, 44.4, 0.7); K.drift(163.8, 37, 1);
+  // HER PLACE in the hall, by her great glass: the only warm light there is
+  K.herTable(hall.x + 0.42, HER_END[0] + 3.2);
+  for (const y of [42.2, 46.65]) K.candlestick(hall.x + 1, y); // (her great glass stands out from the wall: one at each side of it)
+  K.drift(8.4, 57.4, 0.8); K.drift(38.6, 41.2, 1.1, 1.3); K.drift(52.3, 41.4, 0.9); K.drift(38.7, 31.8, 0.9); K.drift(97.4, 44.4, 0.7); K.drift(163.8, 37, 1);
   K.told();
   A.seal();
   const R = (v: number): number => Math.round(v * 1000) / 1000;
