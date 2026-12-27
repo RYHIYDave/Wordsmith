@@ -107,7 +107,7 @@ type Mats = Record<string, number>;
 export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
   const HOLE = { at: 0 }, c = new Clay(), M: Mats = {
     silk: c.stuff({ cold: 0.9, ramp: SILK, gain: 0.92, lift: 0.2, whole: 12, sky: 1.15, rim: 1 }),
-    under: c.stuff({ ramp: UNDER, gain: 1.0, lift: -0.06, rim: 1, whole: 8 }),
+    under: c.stuff({ cold: 0.55, ramp: UNDER, gain: 1.0, lift: -0.06, rim: 1, whole: 8 }),
     inside: c.stuff({ cold: 0.42, ramp: SILK, gain: 1.05, lift: 0.37, whole: 14, sky: 1.1, rim: 1 }),
     bone: c.stuff({ cold: 0.6, ramp: BONE, gain: 1.2, lift: 0.08, rim: 1, whole: 2, bold: 1.5 }),
     rib: c.stuff({ cold: 0.4, ramp: BONE, gain: 1.1, lift: 0.1, whole: 1, bold: 1.35 }),
@@ -121,18 +121,297 @@ export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stam
     nail: c.stuff({ ramp: ramp('#15162a', '#22253c', '#343a54', '#4c566e'), whole: 1 }),
   };
   HOLE.at = M.hole;
-  body(c, M, q); ribs(c, M, q); gown(c, M, q); head(c, M, q); crown(c, M, q); arms(c, M, q); scythe(c, M, q);
+  const ghost = view in FORE;
+  body(c, M, q); if (!ghost) ribs(c, M, q); gown(c, M, q, ghost); head(c, M, q, ghost); if (!ghost) crown(c, M, q); arms(c, M, q, ghost); scythe(c, M, q);
   shadow(c, M, q);
   if (q.sweep) sweepOf(c, M.sweep, q.blade, q.sweep.c, q.plane, q.sweep.deg, -2, [[0.02, 0.18, 0.9, 0.2], [0.16, 0.34, 0.62, 0.3], [0.32, 0.48, 1, 0.12], [0.46, 0.64, 0.7, 0.3], [0.62, 0.8, 0.86, 0.2]]);
-  q.dead.forEach((d, i) => {
+  if (!ghost) q.dead.forEach((d, i) => {
     c.tube(`dead${i}`, M.dead, [d.foot, d.bend, lerp3(d.bend, d.hand, 0.6), d.hand], [2.1, 2.3, 1.7, 1.15], { n: 8, steps: 14 });
     openHand(c, `deadhand${i}`, { skin: M.dead, long: 11.5, wide: 2.2 }, d.hand, d.way, d.back, { curl: [d.curl, d.curl * 0.8, d.curl * 0.9, d.curl * 1.1], fan: 24, thumb: 0.9, side: d.side });
   });
   return { clay: c, stamps: faces(q, view), light: coldLight() };
 }
+type Rows = Omit<Stamp, 'on' | 'ink'>;
+/** WHAT IS LAID BY HAND, for each side she is seen from (the solid under it then only throws its shadow): behind all of her the silk, drawn tight by the hands that hold it, and her hair as one mass that parts only
+ * at its ends, as if in slow water; on her trunk the ribs; before her the hands of the dead, her own that commands, the locks by her face and the crown, a thicket of thin bone. */
+const INK = { a: '#40456f', b: '#646c9a', c: '#8f99c0', d: '#bcc6e0', e: '#e2e8f4', f: '#ffffff', p: '#4b4266', q: '#776d92', r: '#a79db4', s: '#d0c7cf', t: '#ece5de', u: '#fffef8', W: '#fffef6', A: '#ece5d3', B: '#d2c8b6', C: '#ab9f94', D: '#7c6f74', E: '#4c4052',
+  l: '#dfe8df', m: '#b4c4c0', n: '#87a0a6', o: '#587084', v: '#33465e', w: '#1d2a42', h: '#191634', k: '#0f0d1c', j: '#161428', J: '#2a6a80', x: '#ffffff', y: '#e9ebf4', z: '#b9bad6', Z: '#827fac', Y: '#514c7c' };
+const BACK: Record<string, Rows> = {
+  front: { x: 22, y: 12, rows: [
+    '................................eeeeeeeeee....................................',
+    '............................cdddeeeeeeeeeeeee.................................',
+    '............................cdddddddddddeeeeeee...............................',
+    '............................cddddddddddddddeeeeee.............................',
+    '............................ccccccccccccddddddeeeeee..........................',
+    '............................cccccccccccccccdddddeeeee.........................',
+    '............................bbccccccccccccccccddddeeeee.......................',
+    '............................bbbbbbbbbbbcccccccccddddeeee......................',
+    '..............................ccccccbbbbbbccccccccddddeee.....................',
+    '.............................ccccccccccbbbbbccccccccdddeeee..............c....',
+    '.............................bbccccccccccdbbbbcccccccddddeee...........dc.....',
+    '.............................bbbbbcccccccccdbbbbcccccccdddeeee.......ddc......',
+    '.............................cccbbbbbcccdcccddbbbbbccccccdddeeedddddddcb......',
+    '............................bcccccdbbbbcddddcdddbbbbcccccccddddddddddcb.......',
+    '............................bbcccccddbbbccddfffdddebbbccccccccddddcccb........',
+    '.............................bbcccccddbbbbccdddfffdeebbbccccccccccccb.........',
+    '.............................cbbcccccddbbbbcccdddfffeeebbbbbccccbbb...........',
+    '...........................bccbbbccccddddbbbccccdddfffeee.bbbbbbb............d',
+    '...........................bbccbbcccccddddbbbcccccdddfffe..................dd.',
+    '...........................bbcccbbcccccdddebbbccccccdddfff................dd..',
+    '............................bcccbbbcccccdddebbbccccccddddffff...........ddd...',
+    '............................bbcccbbbcccccdddebbbccccccddddddffffffffddddd.....',
+    '...........................bbbcccdbbcccccdddeebbbccccccdddddddddddddddd.......',
+    '...........................bbbccccbbbcccccdddeebbbccccccdddeee..ddd...........',
+    '...........................bbbbcccdbbbcccccdddeebbbccccccdddeee...............',
+    '...........................ccbbcccddbbbcccccddeeeebbbcccccdddeee..............',
+    '...........................ccbbccccddbbcccccdddeeeebbbcccccdddeed.............',
+    '...........................cccbbcccddbbbcccccdddeeeebbbccccccdddddd......ddb..',
+    '............................ccbbccccddbbbccddcdddeee.bbbccccccdddddddddddcb...',
+    '............................ccbbccccddebbcccdddddeeee..bbbccccccdddddddccb....',
+    '............................ccbbbcccdddbbbcccdddddeeee..bbbbcccccccccccc......',
+    '............................ccbbbccccddebbbcccdedddeee....bbbbbcccccccb.......',
+    '.............u..............ccbbbccccddeebbbcccdeeddeee......bbbbbbbb.........',
+    '.............uu.............cccbbbccccddeebbccccdeeddeee....................d.',
+    '.............uu.............cccbbbccccddeebbbccccddeeeeee.................dd..',
+    '.............uu..............ccbbbbcccdddeebbbccccddeeeeee.............dddd...',
+    '.............uu..............ccbbbbccccddeeebbbccccddddeeeee.......eedddd.....',
+    '.............uut.............ccbbbbccccdddee.bbbcccccddddddeeeeeeeedddd.......',
+    '.............utt.............cccbbbbccccddeee.bbbcccccdddddddddddddd..........',
+    '.............utt.............cccbbbbccccdddee..bbbcccccdddedd.................',
+    '.............uttr............cccbbbbbccccddeee..bbbcccccdddddd................',
+    '.............uttr.............ccbbbbbccccdddee...bbbccccccdddddd..............',
+    '............uuttr.............ccbbbbbbccccddeee....bbbcccccddddddddddddb......',
+    '............uuttrr............ccbbbbbbccccdddee.....bbbcccccccddddddcc........',
+    '............uuttrr............cccbbbabbccccddeee.....bbbbcccccccccccb.........',
+    '............uuttrr............cccbbbabbccccdddee.......bbbbbccccccbb..........',
+    '............uuttrr.............ccbbbaabbccdcddeee.........bbbbbbbb............',
+    '............uuttrr.............ccbbbbaabbccdcddeee............................',
+    '...........uuuttrr.............cccbbbaabbcccddddee............................',
+    '...........uuuttrrs.............ccbbbaatbbcccdddeee...........................',
+    '...........uutttrrs.............ccbbbaattbbcccdddedd..........................',
+    '..........uuuttrrrs.............cccbbbaatbbbcccddddd.ddddddddd................',
+    '..........uuuttrrrs..............ccbbbaartbbccccdddddccccc....ccc.............',
+    '.........uuutttrrrs..............ccbbbaarrtbbccccccccc........................',
+    '.........uuutttrqrs..............cccbbbarrrrbbcccccddddu......................',
+    '........uuuttttrqqsq..............ccbbbaarrrrbbbccccddddduu...................',
+    '.......uuutttttrqqsq..............ccbbbbarrrrrbbbcccccddddddc.................',
+    '.......uuutttttrqqrq..............qccbbbaarrrrrrbbbccccccccuuuuu..............',
+    '......uuutttttrrqsrq..............qcccbbbarrqrrrrrtbbbbbbbtuuuuuuuu...........',
+    '.....uuuttttttrrqsrq..............qqccbbbaarqqrrrrrttttttttttuuuuuuuuu........',
+    '....uuutttttttrrqsrq..............qqqccbbbaqqqqrrrrrrtttttttttttuuuuuuuuu.....',
+    '...uuuuttttttrrqqsrq..............rqqqccbbbaqqqqqrrrrrrttttttttttttuuuuuuuu...',
+    '..uuuutttttttrrqqsrq..............rqqqqccbbaaqqqqqrrrrrrrttttttttttttuuuuuu...',
+    '..uuutttttttrrrqqsrq..............rqqqqsccbbasqqqqqrrrrrrrrtttttttttttttuu....',
+    '.uuutttttttrrrqqqsqq..............rrqqqqsccbbbsqqqqqqrrrrrrrrrtttttttttttt....',
+    'uuuttttttttrrrqqqrqq..............rrqqqqqrrbbbbaqqqqqqrrrrrrrrrrtttttttttt....',
+    'uuttttttttrrrqqqsrqq..............rrrqqqqrrrrsbbbqqqqqqqrrrrrrrrrrtttttttt....',
+    '.ttttttttrrrqqqqsrqq..............rrrqqqqqrrrrsssssqqqqqqqrrrrrrrrrrrttttt....',
+    '.tttttttrrrrqqqqsrqq..............rrrqqqqqqrrrrsssssqqqqqqqqrrrrrrrrrrrttt....',
+    '.ttttttrrrrqqqqsrrqq..............rrrrqqqqqrrrrrsssssqqqqqqqqrrrrrrrrrrrrr....',
+    '..ttttrrrrqqqqqsrrqq...............rrsqqqqqqrrrrsssssssqqqqqqqqrrrrrrrrrr.....',
+    '..tttrrrrqqqqqssrrqq...............rrssqqqqqqrrrrrssssssqqqqqqqqqrrrrrrrr.....',
+    '..ttrrrrrqqqqssrrrqq...............rrssqqqqqqrrrrrrsssssssqqqqqqqqqrrrrr......',
+    '...rrrrrqqqqqssrrqqq...............rrssqqqqqqqrrrrrrsssssssqqqqqqqqqqrr.......',
+    '...rrrrqqqqqsssrrqqq...............rrrssqqqqqqqrrrrrrssssssssqqqqqqqqqq.......',
+    '....rrqqqqqsssrrrqqq...............rrrssqqqqqqqqrrrrrrsssssssssqqqqqqq........',
+    '.....rqqqqqsssrrrqqq................rrsssqqqqqqqqrrrrrrsssssssssqqqqq.........',
+    '......qqqqsssrrrqqqq................rrrssqqqqqqqqqrrrrrrssssssssssqq..........',
+    '......qqqssssrrrqqqq................rrrssqqqqqqqqqrrrrrrrrsssssssss...........',
+    '.......qqsssrrrrqqqq................rrrsssqqqqqqqqqrrrrrrrrsssssss............',
+    '........ssssrrrqqqq.................rrrsssqqqqqqqqqqrrrrrrrrsssss.............',
+    '.........ssrrrrqqqq.................rrrrsssqqqqqqqqqqrrrrrrrrss...............',
+    '..........srrrrqqqq.................rrrrsssqqqqqqqqqqqrrrrrrrr................',
+    '...........rrrqqqqq.................rrrrssssqqqqqqqqqqqrrrrrr.................',
+    '.............rqqqqq.................rrrrrsssqqqqqqqqqqqqrrr...................',
+    '..............qqqqq.................rrrrrsssqqqqqqqqqqqqq.....................',
+    '...............qqqq.................rrrrrssssqqqqqqqqqq.......................',
+    '.................qq.................rrrrrssssqqqqqqqq.........................',
+    '....................................rrrrrrssssqqqqq...........................',
+    '....................................rrrrrrssssqqq.............................',
+    '....................................rrrrrrssss................................'] },
+};
+const CAGE: Record<string, Rows> = {
+  front: { x: 8, y: -11, rows: [
+    '.....W.............',
+    '.....WWC...........',
+    '...AWWCWWWWWWW.....',
+    '..ACWWCBBDDBBBWW...',
+    '.AC.WWC......DDBB..',
+    '.C..WC..WWW....DBB.',
+    '..AAWCWWBBBWWW..DB.',
+    '.ACWWCDDDDDDBBB..DB',
+    'AC..WC.......DBB...',
+    'C.AAWCWWWWWW..DB...',
+    '.AACWCBBDDBBWW.DB..',
+    '.A..WC......DBB.B..',
+    '....WWCWWWWW.DB....',
+    '..AAWWCBBBBWW.DB...',
+    '..A..WC....DBB.B...',
+    '.AC..WC......BB....',
+    '......W.......B....',
+    '.....AWBBBWWW.DB...',
+    '....AACCDDDBBW.B...',
+    '....AC.C....DBW....',
+    '...AC........DBB...',
+    '...AC.........DBB..',
+    '...A...........DB..',
+    '...A............B..',
+    '................D..',
+    '.................B.',
+    '.................B.'] },
+};
+const FORE: Record<string, Rows> = {
+  front: { x: 26, y: 51, rows: [
+    '.....................W.............................................................',
+    '.....................W.............................................................',
+    '.....................C.............................................................',
+    '..................C..C.............................................................',
+    '..................WCWC............C................................................',
+    '...................WW....C........W................................................',
+    '....................W....W........W..W.............................................',
+    '....................W....W...D....W.W..............................................',
+    '....................W....W...B....WWC..............................................',
+    '....................W....C...B....WC...............................................',
+    '....................W...WC...BD....C...............................................',
+    '....................WC..C.....D...WC...............................................',
+    '....................WC.W.....BD...WC...............................................',
+    '....................WCWC.....B.C..WC...............................................',
+    '.....................WC......B.W..W................................................',
+    '........W............WC......D..CWC................................................',
+    '........W............WC.....BD..WWC................................................',
+    '........W............WWC....B...WC.................................................',
+    '........W.....C...C...WC...BD...WC.................................................',
+    '........WC....W...C...WC...B...WC.................W................................',
+    '........WC....W...C...WC..BD...WC...C............W.................................',
+    '.........C....W...C...WC..BD..WC....C............C.....W...........................',
+    '.........WC...W...W...WW..B...WC....C...........W......C...........................',
+    '.........WC..WCD..WC..WC..B...WC...W..........D.W.....W............................',
+    '..........WC.W.BD..WC.WC..B...WC...W........BD..W.....W............................',
+    '..........WWWC..B...WCWC..B..WWC..WC.......BD...W....WC............................',
+    '...........WWC..BD..WWWC..BD.WWCWWC.......BD....W...WW.............................',
+    '............WC...D...WCC..BD..WWC........BD.....W..WWC.............................',
+    '......CC....WC...B...WCC..BD..WC.........D......WWWC...............................',
+    '........WWC..WC..B...WC...BD..WC........B......WWCC................................',
+    '..........WC.WC..B...WC....B..WC........D.....WWC..................................',
+    '...........WCWC..B...WC....B..WC.......BD....WCC...................................',
+    '............WWC..B..WWC....B..WWC......BD...WC.......WC............................',
+    '.............WW..B..WWC....B..WWC......B...WC.......W..............................',
+    '..............WC.B..WWC....B..WCC......B..WWC....WWC...............................',
+    '..............WC.B..WWC...BD..WC......BD..WCCCCCCC.................................',
+    '..............WC.BD..WC...BD..WC......BD.WWC.......................................',
+    '..............WWCBD..WC...BD.WWC.C...BD..WC........................................',
+    '...............WC.B..WC.W.BD.WWCWC..BBD.WWC........................................',
+    '...............WCCBDCWCCW.BDWWC.W..BBD.WWC.........................................',
+    '................WCBDWWWCW.B.WWC.W.BBD.WWC..........................................',
+    '................WWCBWWWCWBD.WCCWCBBDWWWC...........................................',
+    '.................WCCWWWCWCD.CC.WCBWWWCC............................................',
+    '.................WWCWCWCWC.WCC.WCWWCC..............................................',
+    '..................WWWC..WC.WCC.WCBBC...............................................',
+    '..................DBWWWWWCWWCWWWBBD................................................',
+    '...................DBBWWWWWWBBBBD..................................................',
+    '....................DDBBBBBBBDDD...................................................',
+    '........................DDD........................................................',
+    '...................d...............................................................',
+    '..................fdb...........db.................................................',
+    '.................ffdb...........fdb................................................',
+    '.................fdb............fdb................................................',
+    '................ffdb............fddb...............................................',
+    '................fdb..............fdb...............................................',
+    '................fdb..............fdb...............................................',
+    '................fdb..............fdbb..............................................',
+    '................fdb..............fddb..............................................',
+    '................fdb..............fddb..............................................',
+    '................fdb..............fdbb..............................................',
+    '................fdd..............fdb...............................................',
+    '.................fdb.............fdb...............................................',
+    '.................fdb.............fdb...............................................',
+    '.................fdb............fdbb...............................................',
+    '.................fd.............ddb................................................',
+    '.................db.............ddb................................................',
+    '.................db.............ddb................................................',
+    '.................d...............db................................................',
+    '................db...............dd................................................',
+    '................d................dd................................................',
+    '................d.................db...............................................',
+    '................b.................db...............................................',
+    '...................................b...............................................',
+    '...................................d...............................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '....................zyyyZ..........................................................',
+    '................zxxxxyyyyZ.........................................................',
+    '..............zxxxxxxxyyyzZ........................................................',
+    '...........kzxxzZxxxxxyyyzZ........................................................',
+    '.............ZZ.zxxxxxyyzZ.........................................................',
+    '..............zxxxzxxyyzZ..........................................................',
+    '............zxxzZzxxyyzZ...........................................................',
+    '..........kzxzZ.zxzyxzZ............................................................',
+    '...........ZZ..zxzZxzZ.............................................................',
+    '..............zxZ.zxZ..............................................................',
+    '.............kzZ.zxZ...............................................................',
+    '.................zxZ...............................................................',
+    '................kzZ................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '...................................................................................',
+    '.............................................................................v.....',
+    '...v.v.....................................................................vlo.lv..',
+    '.vlolo.vv.................................................................lll.lo...',
+    '.vl.l..o.................................................................lololo.lvv',
+    'lllll.l..................................................................lolololo..',
+    'llllolo..................................................................lolllll...',
+    'lollllo.................................................................mlollolo...',
+    'lolollo.o........v......................................................mlollolo...',
+    '.llollo.o.....v.lv.vv...................................................olollolo...',
+    '.lmmooomo.....vlo.lo......................................v..v..........mommooo....',
+    '..mmoommo....l.l.lo..vv..................................lvll...........mommoo.....',
+    '..mmoomo....lolollo.lo........v..v......................lolo..lvv........mmmoo.....',
+    '...mmo......lololollo......v.lo.l......................llllollo...........mmoo.....',
+    '...mmo......lllololo.......v.l..o..lv..................lolollo.llv........moo......',
+    '...moo.....mollolll........l.l.lo.lo..................mlololollo..........ooo......',
+    '....nv.....mollollo.......loll.lolo..................molollollo..........lnv.......',
+    '....nv.....mommmooo.......ll.l.lolo........wnw.......mo.lllolo...........mov.......',
+    '....nv......mommoo.........lololol.......nnnvnnw.....mommoolo...........lnv........',
+    '...lno......mmmmoo.........lololll.o.....nvnnv.nw.....momoooo...........mov........',
+    '...lnov......mmoo...........llllll.o.....nnvnnnv.......mmoo............lnov........',
+    '....nov......mmoo...........lmmooomo.....nnvnnv.......mmoo.............mov.........',
+    '....mov......ooo.............mmoommo......ovnn.v......moo.............lnov.........',
+    '....mov......lnv.............mmommo......oovvvov.....lnoo............lmov..........',
+    '....mnvv.....mov.............mmoo........oovoov......mov.............mnov..........',
+    '....lnov.....mov..............moo........oov.v......lno.............mnov...........',
+    '.....mnov...lnov..............moo........ovv.......lmov............mnovv...........',
+    '.....lnoovv.lnov.............lnv.........ow........mnov..........lmnoov............',
+    '......mnoovvlnov.............mov........now.......mnov..........lmnoov.............',
+    '.......mnnovlnov............lnov........nvw......lnovv........lmnnovv..............',
+    '........lmnolnovv...........mnv........now......lmnov.......mmmnoovv...............',
+    '.........lmnomnovv..........mov.......novw.....lmnov......mmmnoovvv................',
+    '..........lmnlmoov.........lmov......nnoww....mmnovv....nnmnoovvv..................',
+    '............mnmnoov........lmov.....ooovw....nmnovv....nnnooovv....................',
+    '.............nnmnoov........movv...ooovw....nnnovv......noovv......................',
+    '..............nmmno.........mnov....vvw......noov.......ovvv.......................',
+    '................nn..........mnov....vw.........vv........v.........................',
+    '............................nnovv..................................................'] },
+};
 /** HER FACE, dot by dot: long and still, its upper half under the crown's shade; the eyes two thin cold lights under heavy lids. */
 const FACE = { w: '#fbfbfd', a: '#e0e2ee', b: '#b6b9d2', c: '#8286ac', d: '#535684', k: '#2c2d52', K: '#161730', E: '#e2ffff', F: '#4ad4e8', m: '#8d86ac' };
 function faces(q: CarriedPose, view: string): Stamp[] {
+  const on = q.head, ink = INK;
+  return [...(BACK[view] ? [{ on, ink, behind: true, ...BACK[view] }] : []), ...(CAGE[view] ? [{ on, ink, over: /^(trunk|under|neck)$/, ...CAGE[view] }] : []), ...face(q, view), ...(FORE[view] ? [{ on, ink, ...FORE[view] }] : [])];
+}
+function face(q: CarriedPose, view: string): Stamp[] {
   if (view === 'front') return [{ on: q.head, x: 7, y: 4, over: /^(face|nose|cap)$/, ink: FACE, rows: [
     'ddccccddd...',
     'cbbbbcccdd..',
@@ -212,7 +491,7 @@ function ribs(c: Clay, M: Mats, q: CarriedPose): void {
   // (two pairs of false ribs, free at their ends, over the hips)
   for (const s of [1, -1]) for (const [a0, a1, z0, z1, r] of [[150, 26, w + 1.4, w - 7.5, 0.85], [150, 52, w - 0.6, w - 9.5, 0.75]] as const) c.tube('falserib', M.rib, [0, 0.25, 0.5, 0.75, 1].map((t) => at(mixn(z0, z1, t * t), s * mixn(a0, a1, t), 0.9)), [0.6, r, r, r * 0.8, 0.08], { ry: [0.5], n: 6, steps: 12, ref: U });
 }
-function gown(c: Clay, M: Mats, q: CarriedPose): void {
+function gown(c: Clay, M: Mats, q: CarriedPose, ghost: boolean): void {
   // THE BLACK UNDER IT: narrow, drawn back at her feet, its end in long strips that drift
   const N = 14, lines: V3[][] = [];
   for (let j = 0; j <= N; j++) {
@@ -240,9 +519,9 @@ function gown(c: Clay, M: Mats, q: CarriedPose): void {
     }
   });
   // (its inside is the side that looks at her)
-  c.folds('silk', M.inside, L.reverse(), { steps: S, soft: 0.3, back: M.silk });
+  c.folds('silk', M.inside, L.reverse(), { steps: S, soft: 0.3, back: M.silk, ghost });
 }
-function head(c: Clay, M: Mats, q: CarriedPose): void {
+function head(c: Clay, M: Mats, q: CarriedPose, ghost: boolean): void {
   const f0 = turn([1, 0, 0], U, q.left), hl: V3 = turn([0, 1, 0], U, q.left), hf = turn(f0, hl, -q.up), hu = turn(U, hl, -q.up), FK = 1.12, H = (f: number, l: number, u: number): V3 => at3(q.head, hf, f * FK, hl, l * FK, hu, u * FK);
   c.skin('face', M.skin, ([[-6.9, 1.8, 0.4, 1.2, 1.7], [-6.0, 2.7, -0.8, 2.0, 1.6], [-4, 3.8, -3, 3.1, 1.0], [-1.4, 4.4, -4.2, 4.0, 0.5], [1.6, 4.5, -5, 4.2, 0], [4.6, 3.9, -4.8, 3.8, -0.2], [6.6, 2, -3, 2, -0.6]] as const).map(([u, a, b, s, o]) => Array.from({ length: 16 }, (_, j) => { const t = (j / 16) * Math.PI * 2, co = Math.cos(t), si = Math.sin(t); return H(o + co * (co > 0 ? a : -b), si * s, u); })), { closed: true });
   c.tube('nose', M.skin, [H(4.3, 0, 1.4), H(5.7, 0, -1.6)], [0.5, 0.9], { n: 6, steps: 3 });
@@ -256,9 +535,9 @@ function head(c: Clay, M: Mats, q: CarriedPose): void {
     const m = l.map((p, i) => { const k = i / 26; return add(lerp3(p, E[j + 1][i], 0.5), mul(norm([0.55, 0.62, 0.3]), -1.2 * Math.min(1, k * 2.4))); });
     L.push(m.map((p, i) => (i <= 17 ? p : lerp3(m[17], lerp3(l[26], E[j + 1][26], 0.5), ((i - 17) / 9) * 0.42))));
   });
-  c.folds('hair', M.hair, L, { steps: 24, soft: 0.35 });
+  c.folds('hair', M.hair, L, { steps: 24, soft: 0.35, ghost });
   // (one lock before her shoulder on either side; none as she strikes: it all flies)
-  if (!q.sweep) for (const [k, l] of [[1, [[-1.4, 6.2, 0.6], [-0.4, 8.4, -6.4], [2.4, 8, -13.9], [2.6, 10, -21.4], [1.2, 11.4, -27.9]]], [-1, [[-1.4, -5, 0.6], [0.2, -6.8, -6.4], [2.2, -6.2, -13.4], [1.6, -7.2, -19.9]]]] as const) c.tube(`lock${k}`, M.hair, l.map((v) => add(q.head, v as unknown as V3)), [1.4, 1.7, 1.5, 1.0, 0.1], { ry: [1.0, 1.0, 0.9, 0.6, 0.1], n: 7, steps: 16, ref: [0.4, 0.9, 0] });
+  if (!q.sweep && !ghost) for (const [k, l] of [[1, [[-1.4, 6.2, 0.6], [-0.4, 8.4, -6.4], [2.4, 8, -13.9], [2.6, 10, -21.4], [1.2, 11.4, -27.9]]], [-1, [[-1.4, -5, 0.6], [0.2, -6.8, -6.4], [2.2, -6.2, -13.4], [1.6, -7.2, -19.9]]]] as const) c.tube(`lock${k}`, M.hair, l.map((v) => add(q.head, v as unknown as V3)), [1.4, 1.7, 1.5, 1.0, 0.1], { ry: [1.0, 1.0, 0.9, 0.6, 0.1], n: 7, steps: 16, ref: [0.4, 0.9, 0] });
 }
 /** THE CROWN: thin bone that has grown like a thorn, out of a ring round her head: each stem and each fork its own line (ahead, to her left, up from the middle of her head), no two alike. */
 const CROWN: readonly { r: number; l: readonly V3[] }[] = [
@@ -278,14 +557,14 @@ function crown(c: Clay, M: Mats, q: CarriedPose): void {
   c.tube('ring', M.twig, Array.from({ length: 15 }, (_, i) => { const g = (-168 + i * 24) * D; return H(-0.6 + Math.cos(g) * 5.4, Math.sin(g) * 6.1, 7.4 - Math.cos(g) * 0.6); }), [0.9], { n: 6, steps: 28 });
   CROWN.forEach(({ r, l }, i) => c.tube(`twig${i}`, M.twig, l.map(([f, y, u]) => H(f, y, u)), l.length > 3 ? [r * 1.15, r * 0.9, r * 0.62, 0.14] : l.length > 2 ? [r, r * 0.75, 0.14] : [r, 0.12], { n: 5, steps: l.length * 5, bump: (t) => (l.length > 3 && Math.abs(t - 0.46) < 0.04 ? 0.3 : 0) }));
 }
-function arms(c: Clay, M: Mats, q: CarriedPose): void {
+function arms(c: Clay, M: Mats, q: CarriedPose, ghost: boolean): void {
   const look = { skin: M.skin, nail: M.nail, long: 11.5, wide: 2.2 };
   for (const s of [1, -1] as const) {
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR, n = s > 0 ? 'armL' : 'armR';
     c.tube(n, M.under, [sh, lerp3(sh, el, 0.5), el, lerp3(el, ha, 0.5), ha], [2.5, 2.0, 1.75, 1.7, 1.15], { n: 9, steps: 18 });
   }
   if (q.grip2) { fist(c, 'handL', { ...look, wide: 2.2 }, q.grip, q.gripWay, norm([0.5, 0.7, 0.4]), q.handL, 1.5, { side: 1 }); fist(c, 'handR', { ...look, wide: 2.2 }, q.grip2, q.grip2Way as V3, norm([0.4, 0.2, 0.9]), q.handR, 1.5, { side: -1 }); return; }
-  openHand(c, 'handL', look, q.handL, norm(add(sub(q.handL, q.elbowL), [5, 0, -5])), norm([0.35, 0.5, 0.9]), { curl: [0.08, 0.16, 0.26, 0.4], fan: 26, thumb: 0.9, side: 1 });
+  if (!ghost) openHand(c, 'handL', look, q.handL, norm(add(sub(q.handL, q.elbowL), [5, 0, -5])), norm([0.35, 0.5, 0.9]), { curl: [0.08, 0.16, 0.26, 0.4], fan: 26, thumb: 0.9, side: 1 });
   fist(c, 'handR', { ...look, wide: 2.2 }, q.grip, q.gripWay, norm([0.6, -0.3, 0.2]), q.handR, 1.5, { side: 1 });
 }
 function scythe(c: Clay, M: Mats, q: CarriedPose): void {
