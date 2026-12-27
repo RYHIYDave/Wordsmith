@@ -56,12 +56,13 @@ export interface PoseC {
 const chestAt = (p: PoseC, f: number, l: number, u: number): V3 => at3(p.chest, p.chestW[0], f, p.chestW[1], l, p.chestW[2], u);
 export const STAND: PoseC = {
   hip: [2.4, 0.6, 52], waist: [-1, 0, 61.4], chest: [2.4, 0, 69.4], neck: [0, 0, 77.8], head: [2.9, -0.2, 91.4],
-  hipW: ways(-14, 4, 5), chestW: ways(14, 12, -4), headW: ways(-4, 15, 0),
-  shL: [-2.4, 8.3, 75.2], shR: [2.6, -8.1, 76.6], handL: [-3, 20.6, 53.6], handR: [24.5, -22.5, 73], poleL: [-1, 0.6, -0.1], poleR: [0, -0.4, -1],
-  far: { way: [0.84, -0.42, -0.34], back: [0.4, -0.2, 0.88], curl: [0.04, 0.26, 0.44, 0.62], lift: [16, 2, -10, -20], fan: 26 },
+  hipW: ways(-14, 4, 5), chestW: ways(8, 12, -4), headW: ways(-4, 15, 0),
+  shL: [-2.4, 8.3, 75.2], shR: [2.6, -8.1, 76.6], handL: [4, 14.4, 53], handR: [31, -10, 73.6], poleL: [-1, 0.6, -0.1], poleR: [0, -0.5, -1],
+  far: { way: [0.92, -0.06, -0.34], back: [0.36, 0.1, 0.9], curl: [0.04, 0.26, 0.44, 0.62], lift: [16, 2, -10, -20], fan: 26 },
   legs: [[[2.4, 4.3, 50], [7.4, 4.6, 32], [6.6, 5, 15.4]], [[2, -3.2, 51], [2.4, -2, 33.4], [-6, -1, 21]]], feet: [[0.86, -0.04, -0.46], [0.1, 0, -1]],
-  spine: [pic(7, 48.5, 13), pic(25, 52, 13), pic(47, 57, 13), pic(66, 62.5, 13)], hold: 0.12,
-  blade: [pic(64, 62.6, 13), pic(78, 70, 13), pic(85, 85, 13), pic(83, 102, 13), pic(70, 116, 13), pic(46, 124, 13)], flat: TO, inner: pic(46, 90, 13),
+  // (THE FORWARD RULE: the point looks where she looks. The spine rises behind her from her hip like a scorpion's tail, the moon comes over from behind, its point ahead)
+  spine: [[13, 12.4, 49.4], [-3, 15.9, 53], [-20, 19.3, 58], [-36, 22.2, 64.4], [-49, 23.8, 72.4]], hold: 0.16,
+  blade: [[-47, 23.6, 71], [-65, 26.3, 80], [-78, 26, 96], [-78, 21.5, 115], [-63, 14, 129], [-35, 5.6, 133.5]], flat: norm([0.25, 0.92, 0.22]), inner: [-36, 18, 101],
   robe: {
     top: [[1.4, -10.2, 75.4], [-4.6, -6, 78.2], [-6.8, 0, 79], [-6.6, 5.4, 77.4], [-3.6, 10.6, 73.6]],
     hem: [[0, pic(-25, 10, 1), 1, 4], [0.17, pic(4, 14, -15), 1, 5], [0.36, pic(45, 29, -15), 1, 0], [0.46, pic(80, 41, -12), 0, 0], [0.55, pic(115, 58, -7), 2, 2], [0.61, pic(91, 39, -1), 2, 0], [0.66, pic(104, 33, 3), 2, 3], [0.73, pic(70, 15, 10), 1, 6], [0.87, pic(44, 10, 13), 1, 6.5], [1, pic(20, 9, 14), 1, 0]],
@@ -125,9 +126,9 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
     bodice: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.6, lift: 0, whole: 2, most: 2, part: 0 }),
     bone: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.0, rim: 1, whole: 3 }),
     rib: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.1, whole: 2, bold: 1.15, part: 0, least: 2 }),
-    spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.08, lift: 0, rim: 1, whole: 2, casts: false }),
+    spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.05, lift: 0.07, rim: 1, whole: 2, casts: false }),
     disc: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.5, lift: -0.05, whole: 2, most: 1, casts: false }),
-    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.06, sun: 0.8, sky: 1.3, whole: 9, casts: false, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
+    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.14, sun: 0.8, sky: 1.3, whole: 9, casts: false, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
     torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
     cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
