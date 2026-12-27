@@ -2,6 +2,7 @@
 ##   numbers  every number of his three moves, with every word and meld there is in front and behind, with 40 more Strength and with 40 more Intelligence, placed and from a ring:
 ##            the same both ways, but where a word has an attribute of its own; and a hero saved with 14 and 8 beside the class as it was, Strength alone
 ##   words    every hero: Flame, Frost and Lightning grow with Intelligence and nothing else, Power with Strength, Poison with Dexterity
+##   flame    `--from=<a json of runs: {"cannoneer 5": run}>`: a real hero's tap with Flame alone in front, its damage a second, Flame by the hero's own attribute (as before) and by Intelligence
 ##   cards    what each of his talents does (check_demon_hero.gd _cards), and rules, his moves, with `--more=str|int` of 40, `--by=ring` from gear: laid beside one another by hand
 ##   real     `--from=<hero_demon_..._N.json>`: a real one's hit, his Burn and his words now and as the class was
 extends "res://scripts/check_demon_hero.gd"
@@ -18,6 +19,8 @@ func run(main, hero, d: String) -> void:
 			_numbers()
 		"words":
 			_words_of_all()
+		"flame":
+			_flame()
 		"cards":
 			await _cards()
 			_say("TWO rake 100%% %s, burn %s" % [h.avg_hit(0, 1.0) / float(Words.skill("dmrake")["dmg"]), K.plain_burn()])
@@ -221,3 +224,35 @@ func _real() -> void:
 			o.append([h.avg_hit(0, 1.0), h.avg_hit(1, 1.0), h.avg_hit(2, 1.0), K.plain_burn()])
 		_say("REAL %s: level %d, Strength %d, Intelligence %d, placed %s, words %s: rake %.1f, now %.1f (%+.0f%%); damning %.1f, now %.1f (%+.0f%%); step %.1f, now %.1f; Burn %.1f, now %.1f (%+.0f%%)" % [f.get_file(), M.loot.level, h.stats["str"], h.stats["int"], str(M.loot.attrs), str(h.loadout.front),
 			o[0][0], o[1][0], (o[1][0] / o[0][0] - 1.0) * 100.0, o[0][1], o[1][1], (o[1][1] / o[0][1] - 1.0) * 100.0, o[0][2], o[1][2], o[0][3], o[1][3], (o[1][3] / o[0][3] - 1.0) * 100.0])
+
+
+# --- what Flame by Intelligence takes from each ---
+
+## His tap's damage a second, from his own numbers: its average hit with its criticals, as often as he strikes, and the Burn it sets going.
+func _tap_dps() -> float:
+	var r: Dictionary = h.loadout.r(0)
+	var hit: float = h.avg_hit(0, 1.0) * (1.0 + clampf(float(h.stats["crit_chance"]), 0.0, 100.0) / 100.0 * float(h.stats["crit_mult"]) / 100.0)
+	return hit * float(r["count"]) * float(r["count_dmg"]) * maxf(0.3, float(r["rate"])) * (1.0 + float(r["ignite"]) / 3.0 * float(r["pace"]))
+
+
+func _flame() -> void:
+	var F: Dictionary = Words.data()["words"]["fire"]
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(M._arg("from")))
+	for who in all:
+		var c: String = who.get_slice(" ", 0)
+		var C: Dictionary = Words.data()["classes"][c] if Words.data()["classes"].has(c) else {}
+		var run: Dictionary = (all[who] as Dictionary).duplicate(true)
+		run["cls"] = c
+		Save.restore_run(M, run)
+		M.set_class(c, false)
+		M.restore_talents(run)
+		C = Words.data()["classes"][c]
+		M.loot.derive()
+		var got: Array = []
+		for own in [str(C["primary"]), "int"]:
+			F["attr"] = own
+			_lay_word(0, "fire", null)
+			got.append(_tap_dps())
+		F["attr"] = "int"
+		_lay_word(0, null, null)
+		print("FLAME|%s|%s|%d|%d|%d|%d|%.1f|%.1f|%.1f" % [who, C["primary"], M.loot.level, h.stats["str"], h.stats["dex"], h.stats["int"], _tap_dps(), got[0], got[1]])
