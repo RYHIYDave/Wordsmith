@@ -121,7 +121,7 @@ export function carriedQueen(q: CarriedPose, view = 'front'): { clay: Clay; stam
     rib: c.stuff({ cold: 0.4, ramp: BONE, gain: 1.1, lift: 0.1, whole: 1, bold: 1.35 }),
     twig: c.stuff({ cold: 0.4, ramp: BONE, gain: 1.15, lift: 0.04, whole: 2, bold: 2.2, part: 2 }),
     // (its tone goes by its place, the light only leans on it: bone stays bone from every side)
-    blade: c.stuff({ cold: 0.3, ramp: BONE, gain: 1.1, lift: 0.04, whole: 14, paint: (d) => [Math.max(2, Math.min(6, (d.tag === 1 ? 3 : d.tag === 2 ? 4 : d.tag === 3 ? 5 : 6) + (d.v > 0.62 ? 1 : d.v < 0.2 ? -1 : 0) - (d.u < 0.05 ? 1 : 0)))] }),
+    blade: c.stuff({ cold: 0.3, ramp: BONE, gain: 1.1, lift: 0.04, whole: 14, paint: (d) => [Math.max(2, Math.min(6, (d.tag === 1 ? 3 : d.tag === 2 ? 4 : d.tag === 3 ? 5 : 6) + (d.v > 0.55 ? 1 : d.v < 0.06 ? -1 : 0) - (d.u < 0.05 ? 1 : 0)))] }),
     hair: c.stuff({ cold: 0.55, ramp: HAIR, gain: 0.98, lift: 0.02, rim: 1, whole: 10, most: 6 }),
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.15, lift: 0.08, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     dead: c.stuff({ cold: 0.8, ramp: DEAD, gain: 1.15, lift: 0.02, rim: 1, whole: 2, bold: 1.4, paint: (d) => (d.p[2] < 1.2 ? [0, HOLE.at] : d.p[2] < 3 ? [0] : d.p[2] < 5.5 ? -2 : d.p[2] < 8 ? -1 : fingers(d.tag)) }),
