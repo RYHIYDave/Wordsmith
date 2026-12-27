@@ -8,8 +8,8 @@ const G = (gx: number, gy: number, gz: number, gaz: number, gel: number, grl = 0
 
 /** ONE, THE LIFT: feet wide as at the bar, knees out over them, the gun at his right hip and out before him, his left shoulder pushed to the eye with the arm that bears it, his head low in front of his shoulders. */
 export const LIFT: Pose = {
-  ...L(5, 7), ...R(4, -4.5), pz: -4.8, px: -1.5, py: 1.6, yaw: -15, twist: -24, pitch: 1, bend: 6, side: 1, hunch: 8, shrug: 0.2, faceTurn: 0, faceUp: -1,
-  ...G(-1.5, -18, -16.5, 4, 4), l: 'over', ou: 28, oa: 118, r: 'gun', le: 45, re: 0, em: 0.35,
+  ...L(1.5, 8), ...R(8, -4), pz: -4.8, px: -1.5, py: 1.6, yaw: -15, twist: -24, pitch: 1, bend: 6, side: 1, hunch: 8, shrug: 0.2, faceTurn: 0, faceUp: -1,
+  ...G(-1.5, -18, -16, 4, 8), l: 'over', ou: 28, oa: 118, r: 'gun', le: 45, re: 0, em: 0.35,
 };
 /** TWO, THE HAUL: the iron drags him forward: a long step, both arms long, the mouth low before his front foot, his back a hump over it. */
 export const HAUL: Pose = {
