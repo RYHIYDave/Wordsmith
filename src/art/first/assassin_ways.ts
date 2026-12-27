@@ -18,6 +18,8 @@ export interface AfMove {
   gone?: (t: number) => number;
   /** What the air of the room does (lengths a second). */
   air?: (t: number) => V3;
+  /** He is still: the jade is hushed (`AfAround.hush`). */
+  hush?: boolean;
   /** His hands are empty and his cloak hangs shut. */
   town?: boolean;
 }
@@ -28,7 +30,7 @@ export const BREEZE: V3 = [-54, 14, -12];
 // --- HE STANDS: two seconds, over and over. The breath goes through his back and lets the blade under the mask sink by a dot; the head does not move.
 const STAND_T = 2.4;
 export const STAND: AfMove = {
-  name: 'stand', frames: 24, fps: 10, loop: true,
+  name: 'stand', frames: 24, fps: 10, loop: true, hush: true,
   pose: (t) => { const b = 0.5 - 0.5 * cos(t / STAND_T); return rested({ pz: AF_REST.pz - 1.3 * b, bend: AF_REST.bend + 1.6 * b, hunch: (AF_REST.hunch ?? 0) + 1.6 * b, rhz: AF_REST.rhz - 1.0 * b }); },
   air: (t) => { const g = 1 + 0.3 * Math.sin((t / STAND_T) * TAU); return [BREEZE[0] * g, BREEZE[1], BREEZE[2] * g]; },
 };
@@ -75,8 +77,10 @@ export const AF_TOWN: Bones = {
   lfx: -4, lfy: 3, lft: 26, lk: 18, rfx: 7, rfy: -2.5, rft: -10, rk: -8,
 };
 export const TOWN_STAND: AfMove = {
-  name: 'town_stand', frames: 24, fps: 10, loop: true, town: true,
+  name: 'town_stand', frames: 24, fps: 10, loop: true, town: true, hush: true,
   pose: (t) => { const b = 0.5 - 0.5 * cos(t / STAND_T); return { ...AF_TOWN, pz: AF_TOWN.pz - 0.6 * b, bend: AF_TOWN.bend + 1.2 * b, hunch: (AF_TOWN.hunch ?? 0) + 1.2 * b }; },
   air: (t) => [-12 - 8 * Math.sin((t / STAND_T) * TAU), -6, 0],
 };
 export const WAYS: readonly AfMove[] = [STAND, RUN, TOWN_STAND];
+/** What the painter is told of him in a way, besides his cloak. */
+export const wearing = (m: AfMove): { hush?: boolean; town?: boolean; empty?: readonly [boolean, boolean] } => ({ ...(m.hush ? { hush: true } : {}), ...(m.town ? { town: true, empty: [true, true] as const } : {}) });

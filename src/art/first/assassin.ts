@@ -18,7 +18,7 @@ import type { Posed, Skeleton } from '../skeleton';
 const B = AF_BODY, D = Math.PI / 180, O: V3 = [0, 0, 0];
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first --------------------------------------------------------------------
-const NIGHT = tones('#08081a', '#0f132b', '#18233c', '#26384f', '#587c8a');
+const NIGHT = tones('#0b0b21', '#111630', '#18233c', '#26384f', '#587c8a');
 const JADE = tones('#063038', '#0a5a54', '#12936e', '#34d08e', '#a4f8c0');
 const SUIT = tones('#11142e', '#1c2b46', '#2f4c60', '#527c82', '#94bcae');
 const HOSE = tones('#0f1130', '#1a2146', '#2b3862', '#4a6288', '#869fb8');
@@ -48,6 +48,8 @@ const glove: Stuff = { tones: LEATHER, shade: cloth(0.1), rim: 0.6, under: 0.8, 
 const hose: Stuff = { tones: HOSE, shade: cloth(-0.2), rim: 0.5, under: 0.8, whole: 4 };
 const boot: Stuff = { tones: LEATHER, shade: cloth(-0.1), rim: 0.6, under: 0.7, whole: 4 };
 const iron: Stuff = { tones: IRON, shade: cloth(0.2), rim: 0.7, under: 0.6, whole: 2, bold: 1.2 };
+/** (his knives' hafts: dark iron; pale ones read as a row of ribs) */
+const haft: Stuff = { ...iron, most: 2 };
 const gloom: Stuff = { tones: PIT, shade: () => 0, under: 0, whole: 2 };
 const slit: Stuff = { ...gloom, bold: 1.6 };
 
@@ -70,7 +72,10 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.8, shut = 0): Now {
     { a: at3(s.ribs, s.chest[1], 4, s.chest[2], 5), b: at3(s.ribs, s.chest[1], -4, s.chest[2], 5), ra: B.ribDeep + 1.8, rb: B.ribDeep + 1.8 },
     { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 2.6, rb: B.pelvisDeep + 2.6 },
     { a: at3(s.waist, s.belly[1], 2.4), b: at3(s.waist, s.belly[1], -2.4), ra: B.waistDeep + 5.4, rb: B.waistDeep + 5.4 },
+    // (and the hafts of the knives that stand up out of it)
+    { a: at3(s.waist, s.belly[2], 5, s.belly[1], 4), b: at3(s.waist, s.belly[2], 5, s.belly[1], -4), ra: B.waistDeep + 5.6, rb: B.waistDeep + 5.6 },
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.6, rb: B.legR[1] + 1.6 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.6, rb: B.legR[1] + 1.6 },
+    { a: s.elbowL, b: s.handL, ra: B.armR[1] + 1.8, rb: B.armR[2] + 2.4 }, { a: s.elbowR, b: s.handR, ra: B.armR[1] + 1.8, rb: B.armR[2] + 2.4 },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 },
   ];
   // (in town it hangs over his left arm)
@@ -110,6 +115,8 @@ export interface AfAround {
   cloak?: Hang;
   /** The light is gone out of his eyes (0 to 1). */
   out?: number;
+  /** He is quite still: the lining keeps its deep tones, so that the jade flashes only when he moves. */
+  hush?: boolean;
   /** His hands are empty (left, right): in town his daggers are at the small of his back. */
   empty?: readonly [boolean, boolean];
   /** His cloak hangs shut over his left side, over that arm and the dagger there. */
@@ -120,6 +127,19 @@ export interface AfAround {
   with?: (f: Form, cam: Cam) => void;
 }
 export interface AfFrame { drawn: Painted; cam: Cam; held: { r: Held; l: Held }; form: Form }
+
+/** Which of his parts share one line: a fist with the grip in it, a blade's two planes, the belt and its knives, a trouser leg, the mask and its eyes, the mantle and its folds, the cloak and those of its points that lie in it. */
+const lined = (n: string): string => {
+  const S = /R\d?$/.test(n) ? 'R' : 'L';
+  if (/^(palm|finger|thumb|grip|cap|guard)/.test(n)) return `fist${S}`;
+  if (/^(flat|bevel)/.test(n)) return `blade${S}`;
+  if (/^(sheath|foot)/.test(n)) return 'sheath';
+  if (/^(belt|knife|trunk)/.test(n)) return 'trunk';
+  if (/^(thigh|bag)/.test(n)) return `leg${n.slice(-1)}`;
+  if (/^(mask|slit)/.test(n)) return 'mask';
+  if (/^(mantle|cowl)/.test(n)) return 'mantle';
+  return n;
+};
 
 /** HIM, at a pose, from one of his eight sides. */
 export function paintAssassin(q: Posed, s: Skeleton, side: AfSide, around: AfAround = {}, rim: string | null = FRIEND_RIM): AfFrame {
@@ -133,9 +153,9 @@ export function paintAssassin(q: Posed, s: Skeleton, side: AfSide, around: AfAro
   (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i] && !(around.town && S === 'L')) sheathed(f, s, S); });
   mantle(f, s);
   hood(f, s, around.out ?? 0, eye);
-  cloak(f, around.cloak ?? settled(s));
+  cloak(f, around.cloak ?? settled(s), around.hush ? jadeDim : jade);
   around.with?.(f, cam);
-  const drawn = paint(f, cam, { rim, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 42, k: 0.25 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
+  const drawn = paint(f, cam, { rim, line: lined, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 42, k: 0.25 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
   return { drawn, cam, held, form: f };
 }
 
@@ -191,7 +211,7 @@ function trunk(f: Form, s: Skeleton, knives: number): void {
   f.loft([[2.4, 0.1], [2.0, 0.9], [-2.0, 0.9], [-2.4, 0.1]].map(([z, o]) => ring(at3(belt.c, belt.u, z), belt.f, bx + o, belt.l, by + o, 28)), { ringed: true });
   [40, 58, 76, 94, 112, -46, -66, -86, -106].slice(0, knives).forEach((deg, i) => {
     const c = on(deg, 1.5, 0), o = norm(sub(on(deg, 2), on(deg))), r = norm(cross(belt.u, o)), lean = deg > 0 && deg < 150 ? -0.25 : deg < 0 ? 0.25 : 0, w = norm(at3(belt.u, r, lean, o, 0.15));
-    f.begin(`knife${i}`, iron, 0.3);
+    f.begin(`knife${i}`, haft, 0);
     f.loft([[-3.4, 0.9, 0.5], [2.4, 0.9, 0.6], [3.2, 0.5, 0.5], [6.6, 0.6, 0.6], [7.4, 1.1, 0.7], [8.3, 0.4, 0.4]].map(([z, a, b]) => ring(at3(c, w, z), r, a, o, b, 6)), { cap: [true, true] });
   });
 }
@@ -315,11 +335,11 @@ function hood(f: Form, s: Skeleton, out: number, eye: V3): void {
     return P(a - tilt * (1 - co) * 0.5 + peak * bump(deg, 0, 34), si * w * (1 - 0.05 * peak * bump(deg, 0, 40)), sg * up + peak * 0.12 * bump(deg, 0, 40));
   });
   f.begin('hoodin', gloom);
-  f.loft([arch(rx * 0.95, ry * 1.3, rz * 1.0, rz * 1.5, 1.6), arch(rx * 0.3, ry * 1.0, rz * 0.94, rz * 1.0, 0.4)], { open: true });
+  f.loft([arch(rx * 0.93, ry * 1.3, rz * 1.06, rz * 1.5, 1.6), arch(rx * 0.3, ry * 1.0, rz * 0.94, rz * 1.0, 0.4)], { open: true });
   f.flat(arch(rx * 0.35, ry * 1.0, rz * 0.92, rz * 0.9, 0));
   f.begin('hood', hoodS);
   f.loft([
-    arch(rx * 0.98, ry * 1.32, rz * 1.0, rz * 1.5, 1.8, 2.4), arch(rx * 1.16, ry * 1.5, rz * 1.06, rz * 1.6, 2.2, 2.6), arch(rx * 0.82, ry * 1.63, rz * 1.15, rz * 1.4, 2.2, 1.3),
+    arch(rx * 0.96, ry * 1.32, rz * 1.07, rz * 1.5, 1.8, 1.7), arch(rx * 1.12, ry * 1.5, rz * 1.13, rz * 1.6, 2.2, 1.9), arch(rx * 0.82, ry * 1.63, rz * 1.19, rz * 1.4, 2.2, 1.0),
     arch(rx * 0.1, ry * 1.7, rz * 1.17, rz * 0.8, 1.2, 0.3), arch(-rx * 0.7, ry * 1.7, rz * 1.06, rz * 0.5, 0), arch(-rx * 1.3, ry * 1.5, rz * 0.8, rz * 0.4, -0.4), arch(-rx * 1.66, ry * 1.0, rz * 0.4, rz * 0.35, -0.8), arch(-rx * 1.8, ry * 0.3, rz * 0.0, rz * 0.3, -0.6),
   ], { open: true });
   // (behind it runs out over his nape into the mantle in three folds)
@@ -366,16 +386,16 @@ function soothed(rows: Hang): V3[][] {
 }
 
 // --- THE CLOAK: whole down to his hips, then in long points; each a fold of its own, a ridge down its middle, lit on one side and dark on the other
-function cloak(f: Form, rows: Hang): void {
+function cloak(f: Form, rows: Hang, lining: Stuff): void {
   const M = LINES >> 1;
   const nrm = (i: number, j: number): V3 => { const r0 = calm[Math.max(0, i - 1)], r1 = calm[Math.min(ROWS - 1, i + 1)], st = Math.floor(j / LINES) * LINES; return norm(cross(sub(calm[i][st + LINES - 1], calm[i][st]), sub(r1[j], r0[j]))); };
   // (the ridge stands out the more the lower)
   const calm = soothed(rows), ridged = calm.map((row, i) => row.map((p, j) => (j % LINES === M ? add(p, mul(nrm(i, j), 2.3 * Math.min(1, i / 3))) : p)));
   f.begin('cloak', drape);
-  f.loft(ridged.slice(0, WHOLE + 1), { open: true, back: jade });
+  f.loft(ridged.slice(0, WHOLE + 1), { open: true, back: lining });
   POINTS.forEach((_, i) => {
     f.begin(`point${i}`, strips);
     const strip = Array.from({ length: ROWS - WHOLE }, (_2, r) => { const row = ridged[WHOLE + r].slice(i * LINES, i * LINES + LINES), k = 1 - (r / (ROWS - 1 - WHOLE)) ** 1.6 * 0.97; return row.map((p) => lerp3(row[M], p, k)); });
-    f.loft(strip, { open: true, back: jade });
+    f.loft(strip, { open: true, back: lining });
   });
 }

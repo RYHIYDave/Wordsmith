@@ -184,7 +184,11 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3 }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** THE LINE OF ALL HEROES (the owner, 26 December 2026: “Yeah A for the lining”): one dot of `INK` where the figure ends, inside its edge of light, and where one part ends before another; parts for which this
+   * gives one name share it (a fist's fingers). Not given: no line. */ line?: (name: string) => string }
+/** The line's colour, the same for every hero (art/anew_solid.ts). */
+export const INK: RGB = [0x12, 0x0f, 0x2c];
+export const INK_ROUND = false;
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -392,14 +396,32 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       }
     }
   }
+  // --- THE LINE where one part ends before another: on the farther of the two, one dot, never inside a part; a scrap of it shorter than four dots is none
+  const inked = new Uint8Array(M);
+  if (o.line) {
+    const ids = new Map<string, number>(), group = f.names.map((n) => { const g = (o.line as (name: string) => string)(n); let i = ids.get(g); if (i === undefined) ids.set(g, (i = ids.size)); return i; }), SEAM = 0.9;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const k = y * w + x;
+      if (part[k] < 0 || f.stuffs[stuff[k]].glows) continue;
+      for (const j of [k - 1, k + 1, k - w, k + w]) if (part[j] >= 0 && group[part[j]] !== group[part[k]] && z1[j] - z1[k] > SEAM && !f.stuffs[stuff[j]].glows) { inked[k] = 1; break; }
+    }
+    const seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (!inked[k0] || seen[k0]) continue;
+      const g = [k0];
+      seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const j = g[i] + d; if (inked[j] && !seen[j]) { seen[j] = 1; g.push(j); } }
+      if (g.length < 4) for (const k of g) inked[k] = 0;
+    }
+  }
   // --- its colour, and what burns on the planes that face it
   const d8 = out.d;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x;
     if (part[k] < 0) continue;
     const s = f.stuffs[stuff[k]], d = looks[k] as Look;
-    let c = col.get(k) ?? s.tones[tone[k]];
-    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
+    let c = inked[k] ? INK : col.get(k) ?? s.tones[tone[k]];
+    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k) && !inked[k]) for (const l of f.lamps) {
       const ab = sub(l.b, l.a), t = clamp(dot(sub(d.p, l.a), ab) / (dot(ab, ab) || 1)), to = sub(add(l.a, mul(ab, t)), d.p), far = len(to);
       if (far > l.r * 2.5) continue;
       const e = ((s.takes ?? 1) * l.k * (0.25 + 0.75 * Math.max(0, dot(d.w, to) / (far || 1)))) / (1 + (far / l.r) ** 2), hue = l.hue ?? GLOW, i = Math.round((tone[k] / (s.tones.length - 1)) * (hue.length - 1));
@@ -408,6 +430,22 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const i = (y + oy) * W + x + ox;
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
+  }
+  // (outside him, one dot, where he ends away from the light: to his right and below, exactly as art/anew_solid.ts lays it on every hero; then the friend's light round it. `INK_ROUND`: on the lit side too)
+  // (along a flat slope that rule gives single dots, one at each step, like a stitching: fewer than four that touch are no line and are left out)
+  if (o.line) {
+    const on = new Uint8Array(N);
+    for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) {
+      const i = y * W + x;
+      if (partOut[i] < 0 && (partOut[i - 1] >= 0 || partOut[i - W] >= 0 || (INK_ROUND && (partOut[i + 1] >= 0 || partOut[i + W] >= 0)))) on[i] = 1;
+    }
+    for (let k0 = 0; k0 < N; k0++) {
+      if (on[k0] !== 1) continue;
+      const g = [k0];
+      on[k0] = 2;
+      for (let i = 0; i < g.length; i++) for (const q of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) if (on[g[i] + q] === 1) { on[g[i] + q] = 2; g.push(g[i] + q); }
+      if (g.length >= 4) for (const i of g) { d8[i * 4] = INK[0]; d8[i * 4 + 1] = INK[1]; d8[i * 4 + 2] = INK[2]; d8[i * 4 + 3] = 255; }
+    }
   }
   if (o.rim) edge(out, o.rim);
   return done;
