@@ -312,6 +312,8 @@ function slimPosts(): void {
     o.lampSafe = true;
     A.add({ f: (a, b, z) => mx(Math.hypot(a - cx, b - cy) - 0.06, z - o.z1 + 0.15), m: TIMBER, ghost: true, stand: true, d: o.d, box: [cx - 0.07, cy - 0.07, o.z0, cx + 0.07, cy + 0.07, o.z1] });
   }
+  // (a lantern set down on the ground: what lies beside it, crates or a winch, would tear its small round in two with its long shadow: it throws none)
+  for (const l of A.lampList()) if (l.sort === FILL && l.r < 4) for (const o of A.objsNow()) if (!o.ghost && mx(o.x1 - o.x0, o.y1 - o.y0) < 2.4 && mx(o.x0 - l.x, l.x - o.x1, o.y0 - l.y, l.y - o.y1) < 2.6) o.lampSafe = true;
 }
 function bays(face: 'x' | 'y', p: number, a: number, b: number): void {
   const mid = (a + b) / 2, inside: [number, number] = face === 'y' ? [mid, p + 0.5] : [p + 0.5, mid];
