@@ -39,6 +39,10 @@ func _line(ok: bool, what: String) -> bool:
 
 
 func run(main, hero, dir: String) -> void:
+	# (the save kept, the app closed and opened: `--only=portalsave --what=fire_first|fire_first_back|fire_hall|fire_hall_back`: check_no_fire_wall.gd)
+	if str(main._arg("what")).begins_with("fire_") and not get_script().resource_path.ends_with("check_no_fire_wall.gd"):
+		await load("res://scripts/check_no_fire_wall.gd").new().run(main, hero, "")
+		return
 	M = main
 	h = hero
 	for w in (M._arg("what") if M._arg("what") != "" else "deal,saves,chain").split(","):
@@ -350,7 +354,7 @@ func _look() -> void:
 		for k in [0.4, 0.8, 1.2, 1.6]:
 			await M._wait(k)
 			await M._snap("%s/look_%s_fallen_%.1f.png" % [M._arg("shots"), card, k])
-		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * 7.0)
+		h.world = M._free_near(PR.Furnace.side["at"] + PR.Furnace.side["way"] * 7.0)
 		h._place()
 		M.sight.see_all()
 		await M._wait(1.0)
@@ -690,8 +694,8 @@ func _way() -> void:
 			M._monsters.take_off(m)
 	if M._monsters.horde != null:
 		M._monsters.horde.crowds = []
-	if not PR.Furnace.fire.is_empty():
-		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * (7.0 if PR.Furnace.turned else 11.0))
+	if not PR.Furnace.side.is_empty():
+		h.world = M._free_near(PR.Furnace.side["at"] + PR.Furnace.side["way"] * (7.0 if PR.Furnace.turned else 11.0))
 		h._place()
 		await M._wait(1.2)
 		await M._snap("%s/way_%s_fire.png" % [M._arg("shots"), card])

@@ -305,6 +305,9 @@ static func put_back(main, k: Dictionary) -> void:
 	var to := Vector2(float(k["x"]), float(k["y"]))
 	if not map.fits(to.x, to.y, h.RADIUS):
 		to = main._free_near(to)
+	# (a save from ground that is no part of the floor any more, floor 3's hall behind the fire that is gone: where one comes in)
+	if not map.fits(to.x, to.y, h.RADIUS):
+		to = main._free_near(map.start)
 	h.world = to
 	h.home = to
 	h.face = Vector2(float(k["fx"]), float(k["fy"]))
