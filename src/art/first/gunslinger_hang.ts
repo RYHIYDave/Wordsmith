@@ -30,7 +30,7 @@ export function scarfRoot(s: Skeleton): V3[] {
 }
 /** What his cloth is given at a moment. `phase` (radians, a whole number of rounds in a loop): the wave that runs down the scarf and, weaker, down the tails; none if not given. */
 export function tailsNow(s: Skeleton, wind: V3, floor = 0.7, phase?: number): Now[] {
-  const wave = (k: number, n: number, off: number): Now['wave'] => (phase === undefined ? undefined : { k, n, at: phase + off });
+  const wave = (k: number, n: number, off: number): Now['wave'] => (phase === undefined ? undefined : { k: k * Math.min(1, len(wind) / 74) ** 1.5, n, at: phase + off });
   const w = beltOf(s), legs: Rod[] = [
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.6, rb: B.legR[1] + 2.2 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.6, rb: B.legR[1] + 2.2 },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.2, rb: B.legR[2] + 2.2 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.2, rb: B.legR[2] + 2.2 },

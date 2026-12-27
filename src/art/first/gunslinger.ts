@@ -75,7 +75,7 @@ export interface GfFrame { drawn: Painted; cam: Cam; wands: { r: Wand; l: Wand }
 /** WHAT SHARES ONE LINE (the one-dot dark line of all heroes: gunslinger_paint.ts `line`): a hat, a head with its mustache and hair, a hand, a wand, a sleeve with its cuff, a boot. */
 const shares = (n: string): string => {
   if (/^(brim|brimUnder|crown|crease|band)$/.test(n)) return 'hat';
-  if (/^(face|chin|nose|brow|ear|stache|hair|lock)/.test(n)) return 'head';
+  if (/^(neck|face|chin|nose|brow|ear|stache|hair|lock)/.test(n)) return 'head';
   if (/^(palm|finger|first|thumb|wrist)[LR]/.test(n)) return `hand${(n.match(/[LR]/) as RegExpMatchArray)[0]}`;
   if (/^(wand|claw|sight|guard|butt|grip|light)[LR]$/.test(n)) return `wand${n.slice(-1)}`;
   if (/^(sleeve|cuff)/.test(n)) return `arm${n.slice(-1)}`;
@@ -86,7 +86,7 @@ const shares = (n: string): string => {
   if (/^(drape|wrap|knot)/.test(n)) return 'scarf';
   return n;
 };
-const JOINED: readonly (readonly [string, string])[] = [['hipcloth', 'legL'], ['hipcloth', 'legR'], ['scarf', 'free'], ['belt', 'holsterL'], ['belt', 'holsterR'], ['neck', 'head']];
+const JOINED: readonly (readonly [string, string])[] = [['hipcloth', 'legL'], ['hipcloth', 'legR'], ['scarf', 'free'], ['belt', 'holsterL'], ['belt', 'holsterR']];
 export const gfCam = (side: GfSide): Cam => camera(GF_SPIN[side], GF_CANVAS.ax, GF_CANVAS.ay, GF_CANVAS.w, GF_CANVAS.h);
 
 /** His cloth hung and let settle in a light wind. */
@@ -262,9 +262,9 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
       return ring(mid[k], out, r * m, cu, tall * m, 10);
     }));
   };
-  // (two rounds of it, the lower lies wide on both shoulders and sags a little before his breast. It widens downward and never comes to a point: that would be a beard; and his chest stays free: it was a sack)
-  wrap('wrapLow', 6.7, 9.0, -0.5, 3.4, 2.2, 2.3, 0.7, 0.12);
-  wrap('wrapHigh', 5.0, 6.0, 1.4, 1.6, 2.0, 2.0, -0.7, 0.13);
+  // (two rounds of it, the lower lies wide on both shoulders and sags a little before his breast. It widens downward and never comes to a point: that would be a beard; and his chest stays free, and his chin: it was a sack that swallowed him)
+  wrap('wrapLow', 7.0, 9.2, -0.8, 5.0, 2.1, 2.2, 0.7, 0.12);
+  wrap('wrapHigh', 5.6, 6.4, 0.9, 4.4, 1.9, 1.9, -0.6, 0.13);
   if (!end) return;
   // (the free end: it leaves from a knot behind his left shoulder; two folds along it, its foot torn in two points)
   f.begin('knot', sand);
@@ -282,8 +282,9 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
 /** HIS HEAD: a lean weathered face, a hooked nose, one bright eye out of the shade of the brim, the white mustache; the hat. */
 function head(f: Form, s: Skeleton): void {
   const [ff, fl, fu] = s.face, H = s.head, P = (x: number, y: number, z: number): V3 => at3(H, ff, x, fl, y, fu, z);
-  f.begin('neck', skin, -0.5);
-  f.tube([at3(s.neck, s.upper[2], -1), s.skull], [2.6, 2.4], s.upper[0], 9);
+  // (his throat, as light as his chin: a dark hollow between the wings of a white mustache would be an open mouth)
+  f.begin('neck', chin);
+  f.loft([[-5.4, 4.6, 5.0], [-2.6, 4.4, 4.4], [0.6, 3.6, 3.4]].map(([z, a, b]) => ring(at3(s.neck, s.upper[2], z, s.upper[0], 1.4), s.upper[0], a, s.upper[1], b, 14)).concat([ring(at3(s.head, fu, -5.6, ff, 0.6), ff, 3.4, fl, 2.8, 14)]), { cap: [true, true] });
   // (his hair: white, combed back behind his ears, to his collar in three heavy locks that end in points)
   f.begin('hair', white, -0.5);
   f.loft([[3.6, 5.5, 4.6], [0.5, 6.0, 5.0], [-3, 5.9, 5.0], [-5.2, 5.9, 4.5]].map(([z, b, w]) => Array.from({ length: 17 }, (_, j) => { const a = (98 + (164 * j) / 16) * D; return P(Math.cos(a) * b - 0.2, Math.sin(a) * w, z); })), { open: true, back: white });
