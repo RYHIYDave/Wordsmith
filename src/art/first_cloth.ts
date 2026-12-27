@@ -21,7 +21,8 @@ export class Hung {
     const mid = mulsum(now.top);
     for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
       const k = i / (R - 1), wide = 1 + flare * k, t = now.top[j], spread = add(mid, mul(sub(t, mid), wide));
-      const p = add([spread[0], spread[1], t[2]], add(mul(now.out[j], 1.2 * k * 3), [0, 0, -long * k]));
+      // (flung out at first, so that it falls over what is under it and not through it)
+      const p = add([spread[0], spread[1], t[2]], add(mul(now.out[j], 0.86 * long * k), [0, 0, -0.5 * long * k]));
       this.p.push([...p] as P3); this.q.push([...p] as P3);
     }
     const width = (j: number): number => len(sub(now.top[j + 1], now.top[j]));

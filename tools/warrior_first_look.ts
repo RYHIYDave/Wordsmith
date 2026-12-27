@@ -1,7 +1,7 @@
 // LOOKING AT THE WARRIOR DRAWN LARGE while he is being drawn: a sheet of him from the sides asked for, large, on a pale floor and a dark one, and at the
 // game's own size beside whatever pictures are given.      npx tsx tools/warrior_first_look.ts <out.png> [sides] [times] [floors]
 import fs from 'node:fs';
-import { WF_CANVAS, clothNow, hangCoat, paintFirst } from '../src/art/warrior_first';
+import { WF_CANVAS, blownEnds, clothNow, hangCoat, paintFirst } from '../src/art/warrior_first';
 import { WF_REST } from '../src/art/warrior_first_moves';
 import { WF_BODY } from '../src/art/warrior_first';
 import { solve } from '../src/art/skeleton';
@@ -11,7 +11,7 @@ import type { WuSide } from '../src/art/warrior_up';
 import { encodePng } from './png.mjs';
 
 const [out = 'look.png', sides = 'frontL', times = '6', floors = 'dark', crop = ''] = process.argv.slice(2);
-const FLOOR: Record<string, [number, number, number]> = { dark: [38, 34, 52], pale: [150, 144, 140], red: [104, 40, 44], grey: [88, 86, 96] };
+const FLOOR: Record<string, [number, number, number] | null> = { clear: null, dark: [38, 34, 52], pale: [150, 144, 140], red: [104, 40, 44], grey: [88, 86, 96] };
 const k = Number(times), list = sides.split(',') as WuSide[], on = floors.split(',');
 const t0 = Date.now();
 const s = solve(WF_BODY, WF_REST as Posed);
@@ -19,7 +19,8 @@ const s = solve(WF_BODY, WF_REST as Posed);
 const hung = hangCoat(s), DT = 1 / 240;
 for (let i = 0; i < 360; i++) { const g = 1 + 0.5 * Math.sin(i * 0.03), now = clothNow(s, [-14 * g, 3 * g, 0]); hung.forEach((h, n) => h.step(now[n], DT)); }
 const coat = hung.map((h) => h.rows());
-const pics = list.map((side) => paintFirst(s, side, { coat }));
+const ends = blownEnds(s, Number(process.env.SECS ?? 3));
+const pics = list.map((side) => paintFirst(s, side, { coat, ends }));
 // (LOOK=parts: each part in a colour of its own, its name told)
 if (process.env.LOOK === 'parts') for (const p of pics) {
   const n = new Map<number, number>();
@@ -35,8 +36,8 @@ on.forEach((fl, r) => pics.forEach((p, c) => {
   const b = FLOOR[fl];
   for (let y = 0; y < h * k; y++) for (let x = 0; x < w * k; x++) {
     const i = ((y0 + Math.floor(y / k)) * WF_CANVAS.w + x0 + Math.floor(x / k)) * 4, a = p.drawn.px.d[i + 3] / 255, o = ((r * h * k + y) * W + c * w * k + x) * 4;
-    for (let q = 0; q < 3; q++) buf[o + q] = Math.round(p.drawn.px.d[i + q] * a + b[q] * (1 - a));
-    buf[o + 3] = 255;
+    for (let q = 0; q < 3; q++) buf[o + q] = b ? Math.round(p.drawn.px.d[i + q] * a + b[q] * (1 - a)) : p.drawn.px.d[i + q];
+    buf[o + 3] = b ? 255 : p.drawn.px.d[i + 3];
   }
 }));
 fs.writeFileSync(out, encodePng(W, H, buf));

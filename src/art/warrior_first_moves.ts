@@ -12,9 +12,9 @@ export const K = 72 / 58;
  */
 export const WF_REST: Bones = {
   ...standing(WF_BODY),
-  px: -1.5, pz: -6.4, yaw: -38, pitch: 6, twist: -24, bend: 9, side: -10, hunch: 8, shrug: 0.2,
-  faceTurn: 2, faceUp: -3, faceTilt: 0,
-  rhIn: 2, rhx: -6, rhy: -15.5, rhz: 32, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
-  lfx: 24, lfy: 1, lft: 8, lk: 8, rfx: -20, rfy: -3, rft: -58, rk: -44,
+  px: -2, pz: -8.6, yaw: -36, pitch: 7, twist: -22, bend: 9, side: -5, hunch: 7, shrug: 0,
+  faceTurn: 2, faceUp: 1, faceTilt: 0,
+  rhIn: 2, rhx: -7, rhy: -15.5, rhz: 30.5, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
+  lfx: 27, lfy: 1, lft: 8, lk: 10, rfx: -25, rfy: -2, rft: -52, rk: -40,
   wAz: 172, wEl: -22, wRoll: 0,
 };
