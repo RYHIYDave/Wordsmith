@@ -9,7 +9,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Fx := preload("res://scripts/stoker_anew_fx.gd")
 
 ## (never darker than this; his doors shut and running, and as he goes about)
-const DARK := {"shut": 0.58, "walks": 0.34}
+const DARK := {"shut": 0.42, "walks": 0.1} # (0.58 and 0.34 till 27 Dec 2026: the hall has coals of its own now, and is to be seen)
 const OCCLUDERS := 10
 const SPOTS := 20
 

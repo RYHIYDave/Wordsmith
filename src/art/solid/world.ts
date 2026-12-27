@@ -214,7 +214,8 @@ export type Paint = (x: number, y: number, z: number, nx: number, ny: number, nz
 type Carve = { f: F3; x0: number; y0: number; x1: number; y1: number; light: boolean };
 /** What a light may be besides a torch: `fall` how slowly it grows weaker (a torch 1.1); `dark`: no flame is drawn for it; `hot`: it lies in a fire's own rows of colour (`under`); `cold`: light with no warmth in it;
  *  `fall` below 0: A POOL WITH A HARD EDGE, `r` round on the floor, flat rings of light in it and nothing past its rim; `sort`: what godot draws there (0 a flame). */
-export type LampSort = { fall?: number; dark?: boolean; hot?: boolean; cold?: boolean; sort?: number };
+/** `low`: LIGHT FROM BELOW (coals under a grating): on what stands up it is strongest at the foot and gone so high above the lamp. `walls`: it falls on no floor. */
+export type LampSort = { fall?: number; dark?: boolean; hot?: boolean; cold?: boolean; sort?: number; low?: number; walls?: boolean };
 export type Lamp = { x: number; y: number; z: number; r: number; k: number } & LampSort;
 /** A fire under a hole in the floor: the hole, whether a place in it is open, where the fire is, how strong, how far it reaches. */
 export type Under = { x0: number; y0: number; x1: number; y1: number; f: (x: number, y: number) => boolean; at: [number, number, number]; k: number; r: number; spill?: number };
@@ -804,6 +805,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   // THE TORCHES
   let warm = S.through, hot = 0, cold = 0;
   for (const l of lcells[Math.floor(py) * W + Math.floor(px)] ?? NOL) {
+    if (l.walls && flat) continue;
     const ax = l.x - px, ay = l.y - py, az = l.z - pz, q = Math.hypot(ax, ay, az), piece = flat && !Number.isNaN(S.cx), q1 = piece ? Math.hypot(l.x - S.cx, l.y - S.cy, az) : q, fall = l.fall ?? 1.1;
     let k = 0;
     if (fall < 0) {
@@ -815,6 +817,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       if (q1 > l.r) continue;
       k = ((l.k * 3.6 * mx(0, 0.18 + (0.82 * (piece ? az : ax * nx + ay * ny + az * nz)) / q1)) / (1 + (q1 * q1) / fall)) * mn(1, (l.r - q1) / 0.9);
     }
+    if (l.low && !flat) k = mn(k, 2.6) * mx(0, 1 - mx(0, pz - l.z) / l.low);
     if (k > 0.25 && q > 0.45) { lampsAway = true; if (march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.35, ground)) k *= 0.15; lampsAway = false; }
     if (l.hot) hot += k; else if (l.cold) cold += k; else warm += k;
   }

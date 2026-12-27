@@ -223,6 +223,11 @@ static func _cool(map, far: PackedInt32Array, before: Vector2) -> void:
 					cold[o] = cold[i]
 					next.append(o)
 		known = next
+	# (ALL OF IT BURNS, since 27 December 2026: this level's light is fire from below, in every room; only the hall behind the wall of fire is still hidden, and as the
+	# Stoker falls it all goes cold. Before, the rooms between lay in a cold blue, their grates dark.)
+	for i in cold.size():
+		if cold[i] == 255:
+			cold[i] = 0
 	chill = Image.create_from_data(w, far.size() / w, false, Image.FORMAT_R8, cold)
 
 

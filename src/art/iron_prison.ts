@@ -31,6 +31,8 @@ const FURNACE: RGB[] = [[52, 14, 38], [88, 22, 40], [130, 34, 38], [176, 46, 38]
 // --- its floor ---
 type Grate = { x0: number; y0: number; x1: number; y1: number; alongX: boolean; s: number };
 type River = { x0: number; y0: number; x1: number; y1: number };
+/** COALS UNDER THE FLOOR'S EDGE: gratings round a column's foot and along the foot of a wall; what gives most of this level's light, from below. */
+let coalsAt: Grate[] = [], hcell: Int16Array;
 let grates: Grate[] = [], gcell: Int16Array, rivers: River[] = [], dist: Uint8Array, rcell: Uint8Array, trap: Uint8Array, near: Int16Array;
 let ways: number[][] = [], wcell = new Map<number, number[]>();
 const GAP = 0.83;
@@ -118,9 +120,11 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     pit(px, py, r.x0 + 0.14, r.y0 + 0.14, r.x1 - 0.14, r.y1 - 0.14, 0.42, 91, 1.3);
     return;
   }
-  const g = gcell[c] ? grates[gcell[c] - 1] : null;
+  const g = gcell[c] ? grates[gcell[c] - 1] : hcell[c] ? coalsAt[hcell[c] - 1] : null;
   if (g && px > g.x0 && px < g.x1 && py > g.y0 && py < g.y1) {
     const bar = bars(g, px, py);
+    // (what lies under the floor's edge lies high, and is at white heat)
+    if (!bar && !gcell[c]) { pit(px, py, g.x0, g.y0, g.x1, g.y1, 0.3, 71, 0.5); S.glow = mn(8, S.glow + 1.7); return; }
     if (!bar) { pit(px, py, g.x0, g.y0, g.x1, g.y1, 0.85, 71, 0.72); return; }
     if (bar === 2) { S.m = IRON; S.v = -0.1; return; }
     // (a bar: its back cold, its two lower edges lit by what burns under it)
@@ -599,7 +603,9 @@ function mouth(face: 'x' | 'y', p: number, a: number): void {
   // (a chimney's pipe on up the wall)
   put((u, w, z) => mn(mx(oct(u - c, w - 0.13, 0.27), 2.2 - z), mx(oct(u - c, w - 0.13, 0.32), mn(ab(z - 2.6), ab(z - 3.4), ab(z - 4.2), ab(z - 5.2), ab(z - 6.2)) - 0.06)), IRON, c - 0.38, 0, 2.15, c + 0.38, 0.5, 7.4);
   const L = (u: number, w: number): [number, number] => (face === 'y' ? [u, p + w] : [p + w, u]);
-  for (const s of [-0.7, 0.7]) A.lamp(...L(c + s, 0.7), 1.05, 6.5, 1.5, { fall: 3.2, hot: true, dark: true });
+  // (the furnace's own red on the wall about it; over the floor its light is the coals' amber: nothing red lies where he is fought)
+  for (const s of [-0.7, 0.7]) A.lamp(...L(c + s, 0.35), 1.05, 3.6, 1.7, { fall: 2.8, hot: true, dark: true, walls: true });
+  A.lamp(...L(c, 1.1), 1.4, 17, 1.75, { fall: 26, dark: true, low: 2.4 });
 }
 /** THE FORGE CRANK by it: an iron post, a cogged wheel on its side with its handle: `gear` 0 a bare axle, 1 the gear set in; turned by `an`. */
 function crankOf(X: number, Y: number, G: number, gear: boolean, an: number): Parameters<typeof A.add>[0][] {
@@ -641,7 +647,7 @@ export function layIron(q: Input): Laid {
   const L = q.layout, from = L.start as { x: number; y: number }, boss = L.rooms.find((r) => r.kind === 'boss')!;
   A.colours(STUFFS, BASKET, (c) => c, { below: { ramp: FURNACE, mix: [0, 0.74, 0.88] } });
   A.roof(8.8, -3.7);
-  live = []; lantern = false; grates = []; rivers = []; ways = []; wcell = new Map(); lit = [];
+  live = []; lantern = false; grates = []; coalsAt = []; rivers = []; ways = []; wcell = new Map(); lit = [];
   A.begin(L, SKIN, 2, (i, j, along, line) => {
     // (a near wall over the furnace stands, but for one stretch of some rooms' walls: there a kerb, posts and a chain)
     const r = L.rooms.find((g) => i >= g.x - 1 && i <= g.x + g.w && j >= g.y - 1 && j <= g.y + g.h);
@@ -652,7 +658,7 @@ export function layIron(q: Input): Laid {
     return ab(o - mid) < mn(4.6, len * 0.3) ? 0.3 : 2;
   }, (k) => (k >= 10 ? 4 * STOREY + 0.13 : k >= 8 ? 3 * STOREY + 0.13 : k >= 6 ? 2 * STOREY + 0.13 : 2));
   const N = A.W * A.H;
-  dist = new Uint8Array(N); gcell = new Int16Array(N); rcell = new Uint8Array(N); trap = new Uint8Array(N);
+  dist = new Uint8Array(N); gcell = new Int16Array(N); hcell = new Int16Array(N); rcell = new Uint8Array(N); trap = new Uint8Array(N);
   for (const h of L.hazards as any[]) for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) trap[(h.y + j) * A.W + h.x + i] = h.kind === 'spikes' ? 1 : 2;
   for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.isFloor(i, j)) { let d = 1; for (; d < 4; d++) { let ok = true; for (let b = -d; b <= d && ok; b++) for (let a = -d; a <= d; a++) if (!A.isFloor(i + a, j + b)) { ok = false; break; } if (!ok) break; } dist[j * A.W + i] = d - 1; }
   for (const c of L.channels as any[]) for (const [a, b] of [[c.open0, c.bridge], [c.bridge + 1, c.open1]]) {
@@ -723,7 +729,18 @@ export function layIron(q: Input): Laid {
     const x = face === 'y' ? u : p + 0.86, y = face === 'y' ? p + 0.86 : u;
     if ((face === 'y' ? A.wallHeight(Math.floor(u), p - 1) : A.wallHeight(p - 1, Math.floor(u))) < 3.7 || inRoom(boss, x, y) || (L.arena && inRoom(L.arena.room, x, y))) return;
     if (A.lampList().some((l) => l.r > 3 && Math.hypot(l.x - x, l.y - y) < 7.5) || grates.some((g) => Math.hypot(mx(0, g.x0 - x, x - g.x1), mx(0, g.y0 - y, y - g.y1)) < 3)) return;
+    // (coals along the wall's foot, as far as it is free there; where it is not, a basket on the wall as ever)
+    const open = (q: number): boolean => (face === 'y' ? free(q, p) : free(p, q)), m0 = Math.floor(u);
+    let u0 = m0, u1 = m0 + 1;
+    if (open(m0)) { while (u0 > m0 - 3 && open(u0 - 1)) u0--; while (u1 < m0 + 4 && open(u1)) u1++; }
+    if (open(m0) && u1 - u0 >= 3) { slit(face, p, u0 + 0.2, u1 - 0.2); return; }
     basketOn((g, m, u0, w0, z0, u1, w1, z1) => { A.add({ f: A.onFace(face, p)(g), m: typeof m === 'number' ? m : A.onFace(face, p)(m), box: A.faceBox(face, p, u0, w0, z0, u1, w1, z1) }); }, face, p, u, 2.15, 6.4, 1.6, 4);
+  });
+  // THE STOKER'S HALL: coals along the foot of both its far walls, but for his furnace door
+  if (L.arena) A.faces((face, p, a, b) => {
+    if (!(face === 'y' ? inRoom(L.arena.room, (a + b) / 2, p + 0.5) : inRoom(L.arena.room, p + 0.5, (a + b) / 2))) return;
+    const open = (q: number): boolean => (face === 'y' ? L.walk[p * L.w + q] : L.walk[q * L.w + p]) === 1 && !keep.some((k) => k.face === face && k.p === p && q + 1 > k.a && q < k.b);
+    for (let u = a; u < b; u++) { if (!open(u)) continue; let e = u; while (e < b && open(e)) e++; if (e - u >= 1) slit(face, p, u + 0.15, e - 0.15, 1.6, 10); u = e; }
   });
   dark.length = 0;
   const crown = [boss.x + boss.w / 2 - 1, boss.y + boss.h / 2 - 1, 4.3];
@@ -770,7 +787,24 @@ function slim(x: number, y: number, G: number): void {
   for (const o of A.objsNow()) if (!o.ghost && ab((o.x0 + o.x1) / 2 - x) < 0.12 && ab((o.y0 + o.y1) / 2 - y) < 0.12 && o.x1 - o.x0 < 1.4 && o.y1 - o.y0 < 1.4) o.lampSafe = true;
   A.add({ f: (a, b, z) => mx(Math.hypot(a - x, b - y) - 0.1, z - G - 2.05), m: IRON, ghost: true, stand: true, d: x + y, box: [x - 0.1, y - 0.1, G, x + 0.1, y + 0.1, G + 2.05] });
 }
-/** FIRE BASKETS ON CHAINS, where no other light reaches: each on an iron arm out of one of the room's own columns, over his head; no tile is shut by them. */
+/** A grating laid open: its tiles know it. */
+function coalBed(g: Grate): void { coalsAt.push(g); for (let j = Math.floor(g.y0); j < g.y1; j++) for (let i = Math.floor(g.x0); i < g.x1; i++) if (!gcell[j * A.W + i]) hcell[j * A.W + i] = coalsAt.length; }
+/** COALS ROUND A COLUMN'S FOOT: a square of grating in the floor, the column stands in the middle of it, lit from there up to its waist; its head is dark. */
+function ring(x: number, y: number, k = 1): void {
+  const G = A.groundAt(x, y), R = 1.02;
+  coalBed({ x0: x - R, y0: y - R, x1: x + R, y1: y + R, alongX: true, s: Math.round(x * 31 + y * 17) });
+  slim(x, y, G);
+  A.lamp(x, y, G + 0.5, 7, 2.5 * k, { fall: 5, dark: true, low: 1.5 });
+  for (const [a, b] of [[0.72, 0], [-0.72, 0], [0, 0.72], [0, -0.72]]) A.lamp(x + a, y + b, G + 0.05, 1.5, 1.6, { fall: 1.4, dark: true, low: 1.7 });
+}
+/** COALS ALONG A WALL'S FOOT, from u0 to u1: a slit under a grating; the lowest courses burn bright, the wall goes up into the dark. */
+function slit(face: 'x' | 'y', p: number, u0: number, u1: number, k = 1, r = 5.4): void {
+  const w0 = p + 0.16, w1 = p + 0.92;
+  coalBed(face === 'y' ? { x0: u0, y0: w0, x1: u1, y1: w1, alongX: true, s: Math.round(u0 * 7 + p * 3) } : { x0: w0, y0: u0, x1: w1, y1: u1, alongX: false, s: Math.round(u0 * 7 + p * 3) });
+  const n = mx(1, Math.round((u1 - u0) / 2));
+  for (let q = 0; q < n; q++) { const u = u0 + ((q + 0.5) * (u1 - u0)) / n; A.lamp(face === 'y' ? u : p + 0.54, face === 'y' ? p + 0.54 : u, 0.35, r, 1.25 * k, { fall: 4, dark: true, low: 2.6 }); }
+}
+/** COALS ROUND THE FEET OF SOME COLUMNS, where no other light reaches. */
 function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[], from: { x: number; y: number }): void {
   const first = from.x > r.x && from.x < r.x + r.w && from.y > r.y && from.y < r.y + r.h;
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2, P = things.filter((t) => t.what === 'pillar' && t.x > r.x && t.y > r.y && t.x < r.x + r.w && t.y < r.y + r.h && !(Math.hypot(from.x - t.x, from.y - t.y) < 7.5 && t.x + t.y > from.x + from.y - 1));
@@ -784,14 +818,7 @@ function fires(r: { x: number; y: number; w: number; h: number }, things: Thing[
       if (d > bd) (bd = d), (best = t);
     }
     if (!best) return;
-    // (toward the middle of the room, along whichever of the floor's lines goes there most)
-    const G = A.groundAt(best.x, best.y), ux = ab(cx - best.x) >= ab(cy - best.y) ? Math.sign(cx - best.x) || 1 : 0, uy = ux ? 0 : Math.sign(cy - best.y) || 1, X = best.x + ux * 0.62, Y = best.y + uy * 0.62, Z = 1.84 + G, bx = best.x, by = best.y, Q = 0.78;
-    // (a crook of iron out of the column's head, up and over: the basket hangs higher than he is)
-    const arm: F3 = (x, y, z) => { const u = (x - bx) * ux + (y - by) * uy, w = ab(ux ? y - by : x - bx), h = z - G; return mn(mx(ab(u - 0.12) - 0.04, w - 0.04, ab(h - 2.12) - 0.3), mx(ab(h - 2.42) - 0.035, w - 0.035, ab(u - 0.38) - 0.3), mx(ab(h - 2.42 + (0.42 - u) * 0.9) - 0.035, w - 0.03, ab(u - 0.27) - 0.15), chain(x, y, h, [X, Y, 2.0], [X, Y, 2.42], 0.035)); };
-    A.add({ f: arm, m: IRON, stand: true, lampSafe: true, d: bx + by + 0.03 + (ux + uy) * 0.35, box: [mn(bx, X) - 0.1, mn(by, Y) - 0.1, G + 1.8, mx(bx, X) + 0.1, mx(by, Y) + 0.1, G + 2.48] });
-    A.add({ f: (x, y, z) => bowl((x - X) / Q, (y - Y) / Q, (z - Z) / Q) * Q * 0.95, m: (x, y, z) => (z > Z && z < Z + 0.1 && Math.hypot(x - X, y - Y) < 0.17 ? HOT : IRON), stand: true, lampSafe: true, d: X + Y, box: [X - 0.25, Y - 0.25, Z - 0.21, X + 0.25, Y + 0.25, Z + 0.21] });
-    slim(best.x, best.y, G);
-    burn(best.x + ux * 0.95, best.y + uy * 0.95, 2.26 + G, 6.6, 1.85, 3.8, Z + 0.2, X, Y);
+    ring(best.x, best.y);
   }
 }
 /** Where a near wall is down to its kerb: iron posts on it, and a heavy chain from one to the next. */

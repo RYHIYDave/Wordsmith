@@ -17,12 +17,22 @@ func run(M, hero, dir: String) -> void:
 	var own: bool = M._arg("laying") in ["mooring", "trollcity"]
 	NewFloor.on = not own
 	preload("res://scripts/boss_cine.gd").BOSS_INTROS = M._arg("intro") != ""
+	# (`--live=1` with WS_LEVEL, WS_CARD, WS_LAYING told: the floor as the portal's run lays it, its own boss in his own hall)
+	var live: bool = M._arg("live") == "1"
 	var f := int(M._arg("floor"))
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else LOOK[f][0]
-	if not own:
+	if live:
+		M.set_class("warrior", true)
+		load("res://scripts/save.gd").restore_run(M, M.trial_run("warrior", f))
+		M.loot.derive()
+		lay = OS.get_environment("WS_LAYING")
+	elif not own:
 		M.visit_keep = {"place": "floor%d" % f, "seed": 4242, "layout": lay}
 	await M.go_to("floor%d" % f, "down")
 	await M._wait(1.0)
+	hero = M.hero
+	_h = hero
+	hero.unhurt = true
 	if M.sight != null:
 		M.sight.see_all()
 	var most := 0

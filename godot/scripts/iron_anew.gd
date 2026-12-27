@@ -372,6 +372,9 @@ func _breathe() -> void:
 	for m in _rows["all"]:
 		if int(m[2]) == int(m[0]):
 			continue
+		# (the coals' amber too: a step darker, a step brighter, all of the level with one breath)
+		for i in range(2, 9):
+			_table.set_pixel(int(m[1]) + i, 0, _night[int(m[1]) + i].darkened(0.1).lerp(_night[int(m[1]) + mini(8, i + 1)], 0.42 * slow * slow + 0.06 * _rand(int(_t * 12.0), 5)))
 		for i in range(2, 9):
 			var a: Color = _night[int(m[2]) + i]
 			_table.set_pixel(int(m[2]) + i, 0, a.darkened(0.16).lerp(_night[int(m[2]) + mini(8, i + 1)], k))
