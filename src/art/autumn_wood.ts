@@ -21,7 +21,7 @@ const { S } = A;
 /** What the low light goes through: the thin crowns, and the wood behind the first row (else that row stood black in its shade). */
 const glassy = (f: F3, m: Put['m'], box: number[], stand: boolean, d: number, v: F3): void => { A.add({ f, m, box, stand, d, v, clear: true }); };
 /** (only for a look at one spot: what stands further off than a screen is left out) */
-export const LOOKING: { at: number[] | null } = { at: (typeof process !== 'undefined' && process.env.WS_NEAR ? process.env.WS_NEAR.split(';')[0].split(',').map(Number) : null) };
+export const LOOKING: { at: number[] | null } = { at: null };
 const away = (x: number, y: number): boolean => { const a = LOOKING.at; return !!a && (ab(x - y - a[0] + a[1]) > 27 || ab(x + y - a[0] - a[1]) > 34); };
 /** The stuffs that are new here, on the numbers of what this wood has not (needles, dead grass, the cult's cloth, the camp's light). */
 export const GREEN = 0, GOLD = 1, RUST = 2, REDC = 4, GOLDC = 5, FARC = 6, BARKF = 8, CAP = 17, WINE = 22, WINEC = 25;
@@ -33,7 +33,7 @@ const RAMPS: RGB[][] = [
   /* 2 rust: brown leaves, last year's */ hex('1e1628 2e2030 442e38 5c3e3e 744e42 8c6046 a4744e bc8e60 d8b084'),
   /* 3 earth */ hex('181426 241c32 32283c 423444 52424a 625050 74605a 8e766a b0988a'),
   /* 4 red crown */ hex('180e2a 281234 3e163c 581c40 742440 902e40 aa3e40 c05546 dc865c'),
-  /* 5 gold crown */ hex('1e1a30 30283a 48393e 644e3e 80643c 9c7c3c b69244 cca850 e4ca7c'),
+  /* 5 gold crown */ hex('1e1a30 30283a 48393e 644e3e 80623a 9c7838 b48c3e c8a04a deba6a'),
   /* 6 the crowns far in */ hex('101a30 16243c 1e3248 284252 34525c 426264 54746a 6c866e 8e9e76'),
   /* 7 bark */ hex('18121f 241a2e 382636 503640 6a4a48 865e50 a4785e c49874 e4c096'),
   /* 8 bark, far in */ hex('121830 1a223c 243048 304054 3e505e 4e6068 647672 80907e a2ac90'),
@@ -51,7 +51,7 @@ const RAMPS: RGB[][] = [
   /* 19 fire */ hex('602828 8e3e28 be5c2a e28032 f8a446 ffc466 ffde92 fff0c0 fffce8'),
   /* 20 brass */ hex('2c1e28 422e2e 5e4232 7c5a34 9c763a ba9244 d4b058 ecd07c fceeb4'),
   /* 21 pale: caps' stalks, shelf fungus */ hex('302a3c 48404e 645a60 82766e a09280 bcac92 d4c4a6 e8dabc faf2da'),
-  /* 22 wine leaves */ hex('1e1028 2e1432 421838 561c3c 6a223e 7e2c40 943a42 ac4e48 d07c62'),
+  /* 22 wine leaves */ hex('1c1026 2a1430 3a1836 4c1c3a 5e223c 70293e 84343f 9c4644 c47460'),
   /* 23 berry */ hex('14142e 1c1c3e 262650 323462 42464e 565c88 70789c 949cb6 c4cad4'),
   /* 24 a hollow trunk's inside */ hex('0c0a18 100d20 16122a 1e1832 28203a 362c40 4a3c48 645254 887266'),
   /* 25 wine crown */ hex('160c28 240e34 38123c 501840 6a2042 862c44 a03e44 bc5e4c dc8e68'),
@@ -153,7 +153,7 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
       leaves(ax - 0.2, ay + 0.12);
       const up = (lh - L.h) * 5.0, m3 = noise(ax * 1.1, ay * 1.1 + 4, 48), big = noise(ax * 0.5 + 3, ay * 0.5, 47) * 0.8 + m3 * 0.2;
       S.m = (lc + (turn - 0.5) * 0.1 > 0.5) !== (turn > 0.975 && ab(lc - 0.5) < 0.2) ? GOLD : WINE;
-      S.v = (big > 0.6 ? 0.25 : big > 0.38 ? -0.55 : -1.35) + mx(-1.0, mn(0.8, up)) - deep;
+      S.v = (big > 0.6 ? 0.25 : big > 0.38 ? -0.55 : -1.35) + mx(-1.0, mn(0.8, up)) - deep - (S.m === WINE ? 0.55 : 0.12); // (deep enough that a pale wolf, a red mark and he himself stand out from it)
       // (in groups here and there a leaf one can name: a tone from the rest)
       if (mark > (m3 > 0.54 ? 0.74 : 0.955)) S.v += 0.95; else if (mark < (m3 < 0.44 ? 0.22 : 0.03)) S.v -= 0.9;
       return;
@@ -312,18 +312,21 @@ export function bracken(X: number, Y: number, k: number, s: number, stand = fals
   put((x, y, z) => { const a = x - X, b = y - Y, q = hy(a, b) / k, an = Math.atan2(b, a) + s, w = ab(fr((an / 6.2832) * n) - 0.5) * 2, arch = 0.52 * Math.sin(mn(1, q / 0.66) * 2.5) + 0.04, half = (0.5 - q * 0.42) * (0.75 + 0.25 * ab(fr(q * 9) - 0.5) * 2); return mx((ab(z / k - arch) - 0.035), (1 - w - half) * q * 0.45, q - 0.7) * k * 0.6; }, (h2(s, 9) > 0.4 ? FERN : MOSS), [X - 0.72 * k, Y - 0.72 * k, 0, X + 0.72 * k, Y + 0.72 * k, 0.6 * k], stand, X + Y,
     (x, y) => { const an = Math.atan2(y - Y, x - X) + s, w = ab(fr((an / 6.2832) * n) - 0.5) * 2; return w > 0.9 ? 0.8 : -0.1; });
 }
-/** Boughs that came down in a storm, lying across one another, leaves heaped among them. */
+/** One great bough that came down in a storm: thick where it broke off, bowed, forked; leaves heaped against it. */
 export function brush(X: number, Y: number, s: number, stand = true): void {
-  const B: Bough[] = Array.from({ length: 5 }, (_, i) => { const a = i * 0.3 + h2(i, s, 1) * 0.9 + h2(s, 9) * 3, l = 0.62 + 0.4 * h2(i, s, 2), z = 0.07 + 0.045 * i, o = (h2(i, s, 3) - 0.5) * 0.5; return [X - Math.cos(a) * l + o, Y - Math.sin(a) * l, z, X + Math.cos(a) * l + o, Y + Math.sin(a) * l, z + 0.02 + 0.08 * h2(i, s, 4), 0.085, 0.035]; });
-  for (let i = 0; i < 5; i++) { const q = B[i], a = h2(i, s, 5) * 0.5 + 0.35, m = [0, 1, 2].map((k) => q[k] + (q[3 + k] - q[k]) * a), t = Math.atan2(q[4] - q[1], q[3] - q[0]) + (i & 1 ? 0.8 : -0.8); B.push([m[0], m[1], m[2], m[0] + Math.cos(t) * 0.36, m[1] + Math.sin(t) * 0.36, m[2] + 0.12, 0.045, 0.02]); }
+  const t = (h2(s, 1) < 0.5 ? 0.35 : -1.1) + (h2(s, 2) - 0.5) * 0.7, c = Math.cos(t), n = Math.sin(t), B: Bough[] = [];
+  const to = (u: number, w: number, z: number): number[] => [X + c * u - n * w, Y + n * u + c * w, z];
+  const limb = (a: number[], b: number[], ra: number, rb: number): void => { B.push([...to(a[0], a[1], a[2]), ...to(b[0], b[1], b[2]), ra, rb]); };
+  limb([-0.75, 0.05, 0.15], [-0.15, -0.08, 0.2], 0.17, 0.14); limb([-0.15, -0.08, 0.2], [0.42, 0.08, 0.16], 0.14, 0.1); limb([0.42, 0.08, 0.16], [0.95, 0.36, 0.1], 0.1, 0.04);
+  limb([-0.1, -0.08, 0.2], [0.3, -0.42, 0.42], 0.09, 0.055); limb([0.3, -0.42, 0.42], [0.72, -0.55, 0.36], 0.055, 0.025); limb([0.3, -0.42, 0.42], [0.42, -0.62, 0.66], 0.045, 0.02); limb([0.35, 0.06, 0.18], [0.7, 0.0, 0.46], 0.06, 0.02); limb([-0.45, 0, 0.2], [-0.5, 0.18, 0.5], 0.06, 0.035);
   const b = boxOf(B);
-  put((x, y, z) => bough(x, y, z, B) * 0.9, BARK, [b[0], b[1], 0, b[3], b[4], b[5]], stand, X + Y, (x, y, z) => (fr((x + y) * 2 + z * 3) < 0.12 ? -0.8 : 0.1));
+  put((x, y, z) => bough(x, y, z, B) * 0.9, (x, y, z) => (z > 0.25 && noise(x * 2.4, y * 2.4, s) > 0.5 ? MOSS : BARK), [b[0], b[1], 0, b[3], b[4], b[5]], stand, X + Y, (x, y, z) => (fr((x + y) * 2 + z * 3) < 0.12 ? -0.8 : 0.1));
   heap(X, Y, 1.4, 0.5);
 }
 /** A boulder with moss on its back, sunk in the ground. */
 export function boulder(X: number, Y: number, k: number, s: number, stand = true): void {
   const t = h2(s, 1) * 3, c = Math.cos(t), q = Math.sin(t);
-  const f: F3 = (x, y, z) => { const a = ((x - X) * c + (y - Y) * q) / k, b = (-(x - X) * q + (y - Y) * c) / k, u = z / k + 0.12, e = (hy(a / 0.58, b / 0.46, u / 0.6) - 1) * 0.46; return mx(e + 0.05 * Math.sin(a * 7 + s) * Math.sin(b * 6 + u * 5), (a * 0.7 + u * 0.7) - 0.5, (b * 0.75 + u * 0.66) - 0.45, (-a * 0.8 + u * 0.5 - b * 0.2) - 0.46) * k * 0.84; };
+  const f: F3 = (x, y, z) => { const a = ((x - X) * c + (y - Y) * q) / k, b = (-(x - X) * q + (y - Y) * c) / k, u = z / k + 0.12, e = (hy(a / 0.6, b / 0.48, u / 0.56) - 1) * 0.46; return mx(e + 0.05 * Math.sin(a * 7 + s) * Math.sin(b * 6 + u * 5), (a * 0.45 + u * 0.88) - 0.47, (b * 0.8 + u * 0.55) - 0.47, (-a * 0.88 + u * 0.38 - b * 0.2) - 0.49, (a * 0.8 - b * 0.4 + u * 0.4) - 0.5) * k * 0.84; };
   put(f, (x, y, z) => (z > k * 0.26 && noise(x * 1.8 + 3, y * 1.8, s) + z / k * 0.4 > 0.72 ? MOSS : STONE), [X - 0.7 * k, Y - 0.7 * k, 0, X + 0.7 * k, Y + 0.7 * k, 0.56 * k], stand, X + Y, (x, y, z) => (noise(x * 1.7 + z, y * 1.7, s) - 0.5) * 0.8 - 0.3);
   heap(X, Y, k * 1.3, 0.3);
 }
@@ -440,7 +443,7 @@ function wood(layout: Layout, T: { things: any[]; land: Land9 }): void {
     const s = p * 71 + q * 1013, x = (p + 0.5 * (q & 1) + 0.1 + 0.8 * h2(s, 1)) * 1.9, y = (q + 0.1 + 0.8 * h2(s, 2)) * 1.9, f = far(x, y);
     if (away(x, y) || f < 0.6 || f > 26 || !A.kindAt(Math.floor(x), Math.floor(y)) || wet(x, y, 0.7) || !clear(x, y, 0.6)) continue;
     const up = allowed(x, y, 0.9), dim = mn(1.2, mx(0, f - 3) * 0.2);
-    if (up > 5) { if (h2(s, 8) < 0.2) continue; if (f < 2.7) { if (h2(s, 3) < 0.45) bracken(x, y, 0.95 + 0.4 * h2(s, 4), s); continue; } if (f < 5) oldTree(x, y, 0.28 + 0.24 * h2(s, 5), 6.2 + 0.7 * h2(s, 6), s, { dim: 0.4 + dim, bark: BARKF, thin: 0.3, through: true }); else farTree(x, y, 0.2 + 0.26 * h2(s, 5), 6.2 + 0.8 * h2(s, 6), s, dim - 0.2); }
+    if (up > 5) { if (h2(s, 8) < 0.2) continue; if (f < 2.7) { const w = h2(s, 3); if (w < 0.42) bracken(x, y, 0.95 + 0.4 * h2(s, 4), s); else if (w < 0.56) boulder(x, y, 0.9 + 0.5 * h2(s, 4), s, false); else if (w < 0.7) stump(x, y, 0.34 + 0.16 * h2(s, 4), s, false); else if (w < 0.8) brush(x, y, s, false); continue; } if (f < 5) oldTree(x, y, 0.28 + 0.24 * h2(s, 5), 6.2 + 0.7 * h2(s, 6), s, { dim: 0.4 + dim, bark: BARKF, thin: 0.3, through: true }); else farTree(x, y, 0.2 + 0.26 * h2(s, 5), 6.2 + 0.8 * h2(s, 6), s, dim - 0.2); }
     else if (up > 1.1 && h2(s, 3) < 0.7) bracken(x, y, mn(1.3, up), s); else if (up > 0.55 && h2(s, 3) < 0.5) bracken(x, y, 0.8, s);
   }
 }

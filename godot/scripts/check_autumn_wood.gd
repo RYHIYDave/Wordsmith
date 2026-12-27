@@ -24,20 +24,20 @@ func run(M, hero, dir: String) -> void:
 	if M.sight != null and M._arg("sight") != "1":
 		M.sight.see_all()
 	print("AUTUMNWOOD %s: %s, level %s; %s" % [tag, M.look.place if M.look != null else "?", M.portal.get("level"), M.prison_anew.get_script().resource_path.get_file() if M.prison_anew != null else "today's look"])
-	var at := _xy("at", Vector2(65.0, 47.6))
-	var from := _xy("from", at + Vector2(-1.9, 1.9))
+	var at := _xy("at", Vector2(64.2, 48.6))
+	var from := _xy("from", at + Vector2(-2.9, 2.9))
 	var kinds := {}
 	for m in M._monsters.list:
 		if is_instance_valid(m):
 			kinds[m.kind] = int(kinds.get(m.kind, 0)) + 1
 	print("AUTUMNWOOD who lives here: %s" % kinds)
-	# (nobody about but four, one of each of those who live here where there are so many)
+	# (nobody about but four of those who live here)
 	var four: Array = []
-	var had := {}
-	for m in M._monsters.list.duplicate():
-		if is_instance_valid(m) and not m.boss and not had.has(m.kind) and four.size() < 4 and m.kind != "deer":
-			had[m.kind] = true
-			four.append(m)
+	for want in (M._arg("who") if M._arg("who") != "" else "wolf,brute,wolf,dagger").split(","):
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.boss and m.kind == want and not four.has(m):
+				four.append(m)
+				break
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and not m.boss and not four.has(m):
 			M._monsters.take_off(m)
@@ -48,7 +48,7 @@ func run(M, hero, dir: String) -> void:
 	_h._place()
 	_bare()
 	await M._wait(1.6)
-	var about := [Vector2(3.6, -0.8), Vector2(-0.4, 3.4), Vector2(3.2, 2.6), Vector2(-3.4, 0.2)]
+	var about := _spread([Vector2(-3.4, 5.6), Vector2(8.4, 4.8), Vector2(-6.6, 1.6), Vector2(-3.0, -1.4)])
 	for i in four.size():
 		var m = four[i]
 		m.world = M._free_near(at + about[i])
@@ -61,18 +61,69 @@ func run(M, hero, dir: String) -> void:
 		await M.get_tree().process_frame
 	_go(_screen(at - from))
 	var n := 0
+	var shown := int(M._arg("shown")) if M._arg("shown") != "" else 15
 	for i in 60:
 		await RenderingServer.frame_post_draw
 		_bare()
-		if i % 4 == 3:
+		if i % 2 == 1:
 			M.get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [_dir, tag, n])
-			if n == 8:
+			if n == shown:
 				print("AUTUMNWOOD he is at %s; %d draws a frame; %s" % [_h.world, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), M.prison_anew.held() if M.prison_anew != null else ""])
+				await _stand_out(four)
 			n += 1
 	_go(Vector2.ZERO)
 	print("AUTUMNWOOD DONE %s, %d pictures" % [tag, n])
 
 
+## (`--about=x,y;x,y;...`: where each of the four is set down, from the place he is seen at)
+func _spread(as_told: Array) -> Array:
+	var s: String = _m._arg("about")
+	return Array(s.split(";")).map(func(q): return Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1)))) if s != "" else as_told
+
+
 func _xy(name: String, else_at: Vector2) -> Vector2:
 	var s: String = _m._arg(name)
 	return Vector2(float(s.get_slice(",", 0)), float(s.get_slice(",", 1))) if s != "" else else_at
+
+
+## HOW WELL EACH BODY STANDS OUT: the same picture with it and without it; the middle lightness of its own dots, and of the ground round them (0 to 255).
+func _stand_out(them: Array) -> void:
+	_m.get_tree().paused = true
+	# (their shades are no part of them)
+	if _m.prison_anew != null and _m.prison_anew._cast != null:
+		_m.prison_anew._cast.visible = false
+	var whole := await _shot()
+	for m in [_h] + them:
+		if not is_instance_valid(m) or m._sprite == null:
+			continue
+		m._sprite.visible = false
+		var without := await _shot()
+		m._sprite.visible = true
+		var mine: Array = []
+		var floor_there: Array = []
+		var at: Vector2 = m._sprite.get_global_transform_with_canvas().origin
+		for y in range(maxi(0, int(at.y) - 120), mini(whole.get_height(), int(at.y) + 50)):
+			for x in range(maxi(0, int(at.x) - 90), mini(whole.get_width(), int(at.x) + 90)):
+				var a := whole.get_pixel(x, y)
+				var b := without.get_pixel(x, y)
+				if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.03:
+					mine.append(_light_of(a))
+					floor_there.append(_light_of(b))
+		if mine.size() < 40:
+			continue
+		mine.sort()
+		floor_there.sort()
+		print("AUTUMNWOOD   %s: %d dots, its middle %d (darkest fifth %d, lightest fifth %d), the ground behind it %d: %d apart" % [m.get("kind") if m != _h else "the hero", mine.size(), mine[mine.size() / 2], mine[mine.size() / 5], mine[mine.size() * 4 / 5], floor_there[floor_there.size() / 2], absi(mine[mine.size() / 2] - floor_there[floor_there.size() / 2])])
+	if _m.prison_anew != null and _m.prison_anew._cast != null:
+		_m.prison_anew._cast.visible = true
+	_m.get_tree().paused = false
+
+
+func _shot() -> Image:
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	return _m.get_viewport().get_texture().get_image()
+
+
+static func _light_of(c: Color) -> int:
+	return int((0.299 * c.r + 0.587 * c.g + 0.114 * c.b) * 255.0)

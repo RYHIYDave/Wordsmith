@@ -29,7 +29,7 @@ import * as CD from '../src/art/canyon_deep';
 import { layPinewood } from '../src/art/pinewood_things';
 import { roomy } from '../src/art/room_to_fight';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
-import { CH as ACH, CW as ACW, coins as autumnCoins, layAutumn } from '../src/art/autumn_wood';
+import { CH as ACH, CW as ACW, LOOKING, coins as autumnCoins, layAutumn } from '../src/art/autumn_wood';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { layMillrace } from '../src/art/millrace_anew';
 import * as UNDER from '../src/art/undercity_anew';
@@ -119,6 +119,7 @@ import * as YD from '../src/art/yard_deep';
 import * as FN from '../src/art/fen_anew';
 import * as FD from '../src/art/fen_deep';
 import { NIGHT, rowOf } from '../src/art/solid/world';
+if (process.env.WS_NEAR) LOOKING.at = process.env.WS_NEAR.split(';')[0].split(',').map(Number);
 export const PLACES: Record<string, Place> = {
   fen: {
     out: 'godot/assets/fen_anew', layings: ['floor10v3', 'floor10v3_n1', 'floor10v3_n3', 'floor10v3_n4'], mist: FN.SEA,
