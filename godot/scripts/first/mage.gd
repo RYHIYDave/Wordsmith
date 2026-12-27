@@ -135,7 +135,7 @@ class Flight extends Node2D:
 		(h.get_parent() if among else self).add_child(n)
 		return n
 
-	static func _set(n: Node2D, what: Dictionary) -> void:
+	static func _tell(n: Node2D, what: Dictionary) -> void:
 		var m: ShaderMaterial = n.get_meta(&"m")
 		for k in what:
 			m.set_shader_parameter(k, what[k])
@@ -146,7 +146,7 @@ class Flight extends Node2D:
 		var foot := Vector2(size.x * 0.5, reach * 1.35 + high).floor()
 		var n := _quad(BURST, size, foot, tones, true)
 		n.position = _seen(at) + Vector2(0, 0.3)
-		_set(n, {&"way": way, &"kind": kind, &"reach": reach, &"high": high, &"k": 0.12})
+		_tell(n, {&"way": way, &"kind": kind, &"reach": reach, &"high": high, &"k": 0.12})
 		bursts.append({"node": n, "t": 0.0, "dur": dur})
 
 	func _launch(p: Dictionary) -> void:
@@ -166,7 +166,7 @@ class Flight extends Node2D:
 			high = tip.z
 		var n := _quad(COMET, ROOM, FOOT, t, true)
 		var pool := _quad(COMET, Vector2(260, 160), Vector2(130, 80), t, false)
-		_set(pool, {&"part": 1})
+		_tell(pool, {&"part": 1})
 		comets[_n] = {"p": p, "node": n, "pool": pool, "way": way, "kind": kind, "lead": lead, "high": high, "at": at, "from": at, "seen": (p["hit"] as Array).size(), "tones": t}
 		_place(comets[_n])
 		# (the crack in the floor begins where the comet does)
@@ -184,7 +184,7 @@ class Flight extends Node2D:
 		var b := Vector2(maxf(0.0, end.x), maxf(0.0, end.y)) + pad
 		var n := _quad(SCAR, (b - a).ceil(), (-a).round(), s["tones"], false)
 		n.position = _seen(s["from"]).round()
-		_set(n, {&"way": s["way"], &"pace": s["pace"], &"big": s["big"], &"gone": 0.0})
+		_tell(n, {&"way": s["way"], &"pace": s["pace"], &"big": s["big"], &"gone": 0.0})
 		s["node"] = n
 
 	func _place(c: Dictionary) -> void:
@@ -200,7 +200,7 @@ class Flight extends Node2D:
 		c["node"].position = _seen(at).round() + Vector2(0, 0.25)
 		c["pool"].position = _seen(at).round()
 		for n in [c["node"], c["pool"]]:
-			_set(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.35 + float(p["age"]) / 0.09, 0.0, 1.0),
+			_tell(n, {&"way": c["way"], &"kind": c["kind"], &"t": float(p["age"]) + 0.3, &"wide": float(p["r"]), &"born": clampf(0.35 + float(p["age"]) / 0.09, 0.0, 1.0),
 				&"left": clampf(float(p["dist"]) / 0.9, 0.0, 1.0), &"lead": lead, &"high": high, &"tail": minf(whole, 0.55 + flown + lead - float(c["lead"]))})
 
 	func _process(dt: float) -> void:
@@ -243,7 +243,7 @@ class Flight extends Node2D:
 				_lit.erase(k)
 		for b in bursts:
 			b["t"] = float(b["t"]) + dt
-			_set(b["node"], {&"k": clampf(0.12 + 0.88 * float(b["t"]) / float(b["dur"]), 0.0, 1.0)})
+			_tell(b["node"], {&"k": clampf(0.12 + 0.88 * float(b["t"]) / float(b["dur"]), 0.0, 1.0)})
 			if float(b["t"]) >= float(b["dur"]):
 				_drop(b["node"])
 		bursts = bursts.filter(func(b): return float(b["t"]) < float(b["dur"]))
@@ -251,7 +251,7 @@ class Flight extends Node2D:
 			s["t"] = float(s["t"]) + dt
 			if comets.has(s["of"]):
 				s["gone"] = maxf(float(s["gone"]), (comets[s["of"]]["at"] - s["from"]).dot(s["way"]))
-			_set(s["node"], {&"t": s["t"], &"gone": s["gone"]})
+			_tell(s["node"], {&"t": s["t"], &"gone": s["gone"]})
 			if float(s["t"]) > float(s["gone"]) / float(s["pace"]) + 1.6:
 				_drop(s["node"])
 				s["node"] = null
