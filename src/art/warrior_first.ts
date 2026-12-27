@@ -34,7 +34,9 @@ const BLADE = tones('#24235c', '#40568c', '#86a8c2', '#dcebee', '#fffef6');
 const MAIL = tones('#211f50', '#2b2d64', '#414c80', '#6a789c', '#a4b0c8');
 const RED = tones('#5a1038', '#80122e', '#cc1f28', '#f7432c', '#ff8a4c');
 const LINING = tones('#3c0c34', '#560f38', '#7a183c', '#9c2440', '#be3a48');
-const WINE = tones('#2c0a33', '#4f0e38', '#84173a', '#ae2641', '#d8505a');
+/** (his scarf's, for the game too, which hangs it itself) */
+export const SCARF_TONES = ['#2c0a33', '#4f0e38', '#84173a', '#ae2641', '#d8505a'] as const;
+const WINE = tones(...SCARF_TONES);
 const PLUM = tones('#221038', '#2e1440', '#50265c', '#78427a', '#a874a0');
 const IRON = tones('#211e50', '#2c3464', '#5a7090', '#a2b8c2', '#ecf2ec');
 /** (the pouch at his belt, brown as today's: “plum” it was a lump one could not name) */
