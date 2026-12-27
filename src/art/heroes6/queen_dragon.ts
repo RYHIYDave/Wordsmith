@@ -28,7 +28,7 @@ export interface DragonPose {
   /** Both hands on it (her great swing): where the far one holds it; and the way the blade has come: about which place, how far round (degrees), the sweep it leaves. */
   grip2?: V3; sweep?: { c: V3; deg: number };
   /** Her gown's hem: how it is dragged. */
-  hem: { c: V3; ahead: number; behind: number; side: number; swirl: number; /** Streaming behind her: the line it follows, how wide along it, its end torn. */ free?: readonly V3[]; wide?: readonly number[] };
+  hem: { c: V3; ahead: number; behind: number; side: number; swirl: number };
 }
 export const STAND: DragonPose = {
   hip: [-3, 5, 40.5], waist: [0.6, 0.4, 49.5], chest: [3, -1.4, 57], neck: [2.0, -0.8, 63.8], head: [3.8, -0.8, 74.6], up: 14, left: 9,
@@ -59,7 +59,7 @@ export const SWING: DragonPose = {
   sweep: { c: [22, -5, 46], deg: -112 },
   wingR: { root: [6, -7, 58], knuckle: [-7, -16, 77], tips: [[-35, -38, 108], [-56, -37, 90], [-64, -30, 65], [-52, -18, 43], [-20, -5, 24]], bow: [[-3, -6, 9], [-4, -6, 6], [-5, -5, 1], [-5, -3, -2], [-3, 0, 0]] },
   wingL: { root: [6, 6, 57], knuckle: [-5, 16, 67], tips: [[-46, 33, 78], [-61, 31, 56], [-57, 26, 34], [-40, 17, 21], [-15, 5, 22]], bow: [[-2, 7, 8], [-5, 7, 4], [-5, 5, 0], [-4, 3, -1], [-3, 1, 0]] },
-  hem: { c: [-24, 1, 7], ahead: 15, behind: 26, side: 13, swirl: 26, free: [[0, 0.5, 38], [6, 0, 30.5], [3.4, 0.2, 22], [-11, 1, 14], [-33, 2, 9], [-60, 3, 8.6]], wide: [7.6, 7.0, 6.0, 6.8, 8.2, 9.4] },
+  hem: { c: [-24, 1, 7], ahead: 15, behind: 26, side: 13, swirl: 26 },
 };
 
 const BLACK = ramp('#0a0816', '#110e22', '#19152f', '#251f42', '#352e58', '#4e487a', '#7873a4');
@@ -451,19 +451,12 @@ function body(c: Clay, M: Mats, q: DragonPose): void {
   // the breast: two forms under one bodice
   for (const s of [1, -1]) c.lump('trunk', M.scale, at3(q.chest, x, 3.4, y, s * 3.1, U, -0.4), x, 3.7, y, 3.4, U, 3.6, { n: 12, up: 6, tag: 7 });
   c.tube('neck', M.scale, [add(q.neck, [-0.4, 0, -1]), lerp3(q.neck, q.head, 0.35), lerp3(q.neck, q.head, 0.62)], [2.6, 2.2, 2.4], { n: 10, steps: 6, ref: [1, 0, 0] });
-  if (q.grip2) return;
+  if (q.grip2) return; // (in the great swing it is laid by hand: LEAP)
   // THE GOWN: gathered at her hip on the near side, its folds run from there round and down; its hem drawn out ahead of her and behind
   const N = 16, lines: V3[][] = [];
   for (let j = 0; j <= N; j++) {
     const a0 = (j / N) * 360, ridge = j % 2 === 0, k = ridge ? 1 : -1, wob = (rnd(j % N, 3) - 0.5) * 12;
-    const long = q.hem.free ? (ridge ? [1.1, 0.84, 1.0, 0.74, 1.08, 0.88, 0.96, 0.78][(j % N) / 2] : 0.5 + 0.12 * rnd(j % N, 21)) : 1;
     const P = (t: number): V3 => {
-      if (q.hem.free) {
-        // (streaming: rings square to the line it follows, its folds turning as they go, its end torn to points)
-        const L = q.hem.free, x = Math.min(1.12, t * long), F = curve(L, 8), n = F.length - 1, i = Math.min(n - 1, Math.floor(x * n)), c = add(F[i], mul(sub(F[i + 1], F[i]), x * n - i)), T = norm(sub(F[Math.min(n, i + 2)], F[Math.max(0, i - 1)])), X = norm([-T[2], 0, T[0]]), Y = norm(cross(T, X));
-        const a = (a0 + wob * t + q.hem.swirl * sm(t)) * D, r = read(q.hem.wide as number[], Math.min(1, x)) * (1 + k * read([0, 0.05, 0.16, 0.34, 0.42], t)) * (t > 0.8 ? 1 - (t - 0.8) * 1.8 : 1), wave = Math.sin(t * 6 + j * 0.9) * 2.4 * t * t;
-        return at3(c, X, Math.cos(a) * r + wave, Y, -Math.sin(a) * r * 0.9);
-      }
       const a = (a0 + wob * t + 46 * sm((t - 0.15) / 0.85) + q.hem.swirl * t) * D, co = Math.cos(a), si = Math.sin(a);
       const c0 = read([q.hip[0], q.hip[0] + 1.6, 1.4, q.hem.c[0]], t), c1 = read([q.hip[1], q.hip[1] - 1.8, 0, q.hem.c[1]], t), z = mixn(q.hip[2] + 1.5, q.hem.c[2], t);
       const f = read([7, 6.2, 5.6, 8.6, q.hem.ahead], t), b = read([7.6, 7, 6.8, 10.6, q.hem.behind], t), s = read([8.4, 7.4, 6.2, 8.8, q.hem.side], t), deep = read([0, 0.05, 0.13, 0.17, 0.13], t);

@@ -1,5 +1,5 @@
-// B, THE RAVEN QUEEN: a mantle, a high collar and a long train of black feathers with a cold blue green gleam; behind her head a crest of long thin bones, tall and
-// no two alike; a slim, very tall scythe held low at her hip, its blade a raven's wing in steel that rises behind her like a moon.
+// B, THE RAVEN QUEEN: a mantle and a long train of black feathers with a cold blue green gleam; over her brow a raven's skull of steel; behind her head a crest of long
+// thin bones, tall and no two alike; a slim, very tall scythe upright in her far hand, its blade a raven's wing in steel that points where she looks.
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Dot, Light, Stamp, V3 } from './queen_solid';
@@ -46,7 +46,7 @@ const thrownBy = (o: V3, n: number, a0: number, a1: number, r0: number, r1: numb
   const k = i / (n - 1), a = mixn(a0, a1, k), r = mixn(r0, r1, k) * (0.92 + 0.16 * rnd(i, seed)), z = mixn(z0, z1, k), at = (deg: number, q: number, up: number): V3 => [Math.cos(deg * D) * q, Math.sin(deg * D) * q, up];
   return [add(o, [0, 0, k * 2]), at(a + 34, r * 0.34, mixn(o[2], z, 0.42)), at(a + 20, r * 0.68, mixn(o[2], z, 0.84)), at(a, r, z + 2 * Math.sin(i * 2.1))];
 });
-/** HER GREAT SWING AT ITS PEAK: a reaping turn; she leans away from the weight of it, the steel wing runs low before her, train and wings lag behind the turn and fan out. */
+/** HER GREAT SWING AT ITS PEAK: a lunge; her body leans after the blade, that runs low before her in one great bow, and both her wings are torn open behind her. */
 export const SWING: RavenPose = {
   hip: [-12.2, 19.6, 38], waist: [-10.4, 16.5, 46.5], chest: [-9.2, 11.6, 55], neck: [-10.6, 6.8, 61], head: [-10.4, 6.4, 72.4], up: 2, left: -4,
   shoulderL: [-14.6, 12.6, 56.6], shoulderR: [-3.6, -2, 61],
@@ -116,7 +116,7 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
   if (q.sweep) sweep(c, M, q);
   return { clay: c, stamps: faces(q, view), light: coldLight() };
 }
-/** THE PLUMES OF HER HEAD AND SHOULDERS, laid by hand for each side she is seen from: black feathers swept up off her brow, a beak of steel between her eyes; on her throat and her shoulders broad ones in rows, each with a cold gleam only along its point. */
+/** THE PLUMES OF HER HEAD AND SHOULDERS, laid by hand for each side she is seen from (tools/queen_draw/raven.py): black feathers swept up off her brow, over it a raven's skull of steel, its beak hooked before her face; on her throat and her shoulders broad ones in rows, each with a cold gleam only along its point. */
 const PLUME = { h: '#07070f', k: '#0d1122', H: '#16233e', M: '#1f3b5a', N: '#2f5f7c', I: '#17324a', J: '#2a6a80', G: '#74bcc6', W: '#ffffff', S: '#cfe2ee', T: '#8fabc2', U: '#587490', V: '#364a68' };
 /** HER WINGS as she strikes, torn open by the turn: the near one flung back behind her, the far one up beyond her head, in shade; long flight feathers from the wrist, more from the arm, shorter ones over their roots. Behind all of her. */
 const OPENED: Record<string, Omit<Stamp, 'on' | 'ink'>> = {

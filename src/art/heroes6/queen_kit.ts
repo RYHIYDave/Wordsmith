@@ -74,7 +74,7 @@ export function crescent(c: Clay, name: string, m: number, arc: readonly V3[], w
 }
 /**
  * REAL FISTS, dot by dot: four fingers closed round a shaft, the thumb over it, the back of the hand toward the wrist. `up`: a shaft that stands, the arm from the picture's right; `slant`: one that
- * leans to the right; `flat`: one that lies, the fingers over it; `down`: one that falls from the picture's left to its right. Letters: w a b c, light to dark; the letter that lies on the shaft's middle: `at`.
+ * leans to the right; `flat`: one that lies, the fingers over it; `lying`: one that falls to the picture's right, the arm along it. Letters: w a b c, light to dark; the letter that lies on the shaft's middle: `at`.
  */
 const FISTS = {
   up: { at: [2, 4], rows: [
@@ -104,7 +104,7 @@ const FISTS = {
     'wcwcwcwab',
     'wbwbwbwb.',
     '.b.b.b...'] },
-  /** (one that falls to the right, the arm along it from there: the back of the hand above, the four fingers over the shaft, parted by three short strokes across it) */
+  // (the back of the hand above, the four fingers over the shaft, parted by three short strokes across it)
   lying: { at: [4, 4], rows: [
     '...wwww...',
     '.wwwwwwww.',
@@ -114,14 +114,6 @@ const FISTS = {
     '.wcwacwaca',
     '..bawbabb.',
     '....bbb...'] },
-  down: { at: [4, 3], rows: [
-    '.wwwww...',
-    'wwwwwwww.',
-    'wcwwwwwwa',
-    'wbwcwwwaa',
-    '.bwbwcwab',
-    '..bwbwbab',
-    '....bbbb.'] },
 } as const;
 /** A fist of these laid on `on` in the colours of `ink` (w, a, b, c); turned over about an upright line if the arm comes from the picture's left. */
 export function gripOf(on: V3, kind: keyof typeof FISTS, ink: Readonly<Record<string, string>>, o: { over?: boolean; dx?: number; dy?: number; /** whose hand it is (`Clay.kin`) */ kin?: string } = {}): Stamp {
