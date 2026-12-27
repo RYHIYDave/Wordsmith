@@ -183,7 +183,7 @@ function gateway(): void {
   A.add({ f: (x, y, z) => { const u = x - X, w = y - Y, h = z - Z - 1.05, R = Math.hypot(w, h), a = ((Math.atan2(h, w) / 6.2832) * 8 + 8) % 1; const wheel = mx(mn(ab(R - 0.52) - 0.035, mx(ab(a - 0.5) * R * 0.78 - 0.026, R - 0.7)), ab(u - 1.12) - 0.035), rope = mx(ab(R - 0.19) - 0.025, ab(u) - 0.5, ab(((u / 0.09 + 40) % 1) - 0.5) * 0.09 - 0.032); return mn(wheel, rope); }, m: IRON, stand: true, d: X + Y + 0.6, box: [X - 0.55, Y - 0.72, Z + 0.3, X + 1.2, Y + 0.72, Z + 1.8], paint: () => { S.v = 0.9; } });
   for (const e of [-0.28, 0.28]) A.add({ f: (x, y, z) => chain(x, y, z, [X + e, Y - 0.12, Z + 1.2], [X + e, 105.2, 5.6], 0.05), m: IRON, stand: true, clear: true, d: X + Y - 0.4, box: [X + e - 0.1, 105.1, Z + 1.1, X + e + 0.1, Y, 5.7], paint: () => { S.v = 0.8; } });
   // the shields of those who have gone out, one row on the wall beside the way
-  ([[115, 'tower'], [116.6, 'fish'], [118.3, 'oak']] as [number, Device][]).forEach(([c, dev], i) => arms('x', 33, c, i ? 2.2 + i * 0.4 : 1.42, i ? 1.0 : 0.6, 0.42, dev, [[MOSS, ROYAL], [ROYAL, ROYAL], [LINEN, MOSS]][i] as [number, number], [LINEN, GOLD, OAK][i], i as 0 | 1 | 2));
+  ([[115, 'tower'], [116.6, 'fish'], [118.3, 'oak']] as [number, Device][]).forEach(([c, dev], i) => arms('x', 33, c, i ? 2.2 + i * 0.4 : 1.42, i ? 1.0 : 0.6, 0.42, dev, [[MOSS, ROYAL], [ROYAL, ROYAL], [RUSSET, ROYAL]][i] as [number, number], [LINEN, GOLD, GOLD][i], i as 0 | 1 | 2));
 }
 function loggia(): void {
   // THE LOGGIA over the water: seven slender columns with round arches between them, a rail, and nothing behind it but the evening
@@ -222,7 +222,7 @@ function armoury(): void {
   win({ face: 'x', p: 22, c: 47.4, r: 0.98, z0: STEP + 1.5, z1: 5.8, lights: 2, pic: 'ship', s: 23 }); win({ face: 'x', p: 22, c: 53.2, r: 0.98, z0: STEP + 1.5, z1: 5.8, lights: 2, pic: 'fish', s: 24 });
   win({ face: 'y', p: 45, c: 23.55, r: 0.92, z0: 2.3, z1: 5.9, lights: 2, pic: 'swan', s: 45 }); win({ face: 'y', p: 45, c: 29.2, r: 0.68, z0: 2.1, z1: 5.7, lights: 1, pic: 'tree', s: 46 });
   hearth('y', 45, 26.9, 0, 1.6, 1.9);
-  arms('y', 64, 37, 4.3, 1.9, 0.62, 'oak', [LINEN, MOSS], OAK, 1);
+  arms('y', 64, 37, 4.3, 1.9, 0.62, 'oak', [MOSS, MOSS], GOLD, 0);
   // A HORSE OF WOOD in his master's horse's armour, as large as life
   const h = scaled(local(23.45, 50.3, STEP, 1.25, 23.45 + 50.3), 1.08);
   h((u, w, z) => { let d = mx(Math.hypot((u + 0.05) * 0.5, w * 1.05, (z - 0.98) * 1.05) - 0.31); for (const [a, b] of [[0.42, 0.14], [0.42, -0.14], [-0.5, 0.14], [-0.5, -0.14]]) d = mn(d, capsule(u, w, z, [a, b, 0.85], [a + (a > 0 ? 0.05 : -0.04), b, 0.06], 0.1, 0.055)); return mn(d, capsule(u, w, z, [0.5, 0, 1.12], [0.82, 0, 1.6], 0.19, 0.12), capsule(u, w, z, [0.82, 0, 1.62], [1.12, 0, 1.38], 0.12, 0.075), capsule(u, w, z, [-0.62, 0, 1.1], [-0.84, 0, 0.6], 0.07, 0.03), mx(ab(u) - 0.85, ab(w) - 0.3, z - 0.07, -z)) * 0.8; }, OAK, [-0.95, -0.35, 0, 1.25, 0.35, 1.8], () => { S.v = 0.4; });

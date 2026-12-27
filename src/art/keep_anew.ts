@@ -11,7 +11,7 @@ import { swan, FLAG, GLASS, GOLD, IRON, MIST, OAK, PLATE, ROYAL, SHROUD, ASHLAR,
 import type { Step } from './keep_things';
 import { knight, POSES } from './keep_vigil';
 import { aisleAt, atColumn, hallFloor, layHall, loftFloor } from './keep_hall';
-import { noWindows, stained } from './keep_glass';
+import { airOver, noWindows, stained } from './keep_glass';
 import { GOES, chamberFloor, ivy, layRooms, openSky, roomFloor, taken, wallFace, wallHead } from './keep_rooms';
 
 const { S } = A;
@@ -315,6 +315,7 @@ export type Laid = { movers: Mover[]; more: Record<string, unknown> };
 export function layKeep(layout: Layout, told: Told, ports: { x: number; y: number; n: number; alongX: boolean }[], bird: { x: number; y: number }): Laid {
   L0 = layout; zones = told.zones;
   noWindows();
+  airOver((px, py) => { const near = 0.07, floor = (x: number, y: number): boolean => { const i = Math.floor(x), j = Math.floor(y); return isF(i, j) || i >= L0.w || j >= L0.h || ledge[at0(i, j)] === 1 || aisleAt(i, j) > 0; }; return floor(px, py) || floor(px + near, py) || floor(px, py + near); });
   A.setLight(0.7, 1.45, 8.7, -5.2, 8.4);
   A.colours(STUFFS, TORCH, (c) => c, { below: { ramp: TORCH, mix: [0, 0.3, 0.9] } });
   runs = new Map(told.things.filter((t) => t[0] === 'the royal runner').map((t) => [at0(Math.floor(t[1]), Math.floor(t[2])), t[4]]));

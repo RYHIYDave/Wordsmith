@@ -399,14 +399,15 @@ const STROLL := [
 
 func _stroll() -> void:
 	_h.unhurt = true
-	for m in _m._monsters.list:
-		if is_instance_valid(m):
-			m.state = "sleep"
-			m.waits = true
-			m.world = Vector2(12.0, 72.0)
-			m._place()
-			m.visible = false
-			m.process_mode = Node.PROCESS_MODE_DISABLED
+	# (whoever is there or comes, gone each frame anew; and no name over the picture)
+	_m.get_tree().process_frame.connect(func() -> void:
+		_quiet()
+		for m in _m._monsters.list:
+			if is_instance_valid(m) and m.visible:
+				m.world = Vector2(4.0, 4.0)
+				m._place()
+				m.visible = false
+				m.process_mode = Node.PROCESS_MODE_DISABLED)
 	for way in STROLL:
 		_h.world = way[0]
 		_h._place()

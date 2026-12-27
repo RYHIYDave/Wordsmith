@@ -14,6 +14,9 @@ export type Win = { face: 'x' | 'y'; p: number; c: number; r: number; z0: number
 const COLOURS = [AMBER, HONEY, VERT, PALE];
 let wins: Win[] = [];
 export const noWindows = (): void => { wins = []; };
+/** (no light in the air over what lies in the thick of a wall: where a wall that comes and goes is gone, its light would else lie on the low wall's head) */
+let over: (px: number, py: number) => boolean = () => true;
+export const airOver = (f: typeof over): void => { over = f; };
 export const windowsNow = (): Win[] => wins;
 
 /** A pointed opening's outline: how far outside it. */
@@ -147,5 +150,5 @@ export function windowIn(w: Win, more: { stand: boolean; tag?: number; d?: numbe
   A.add({ ...o, f: T((u, q, z) => { const e = lancet(u - c, z, r, z0, z1); return mn(mx(ab(e - 0.04) - 0.045, q + 0.06, -q - 0.3), mx(ab(e - 0.15) - 0.06, q - 0.09, -q - 0.1), mx(ab(e - 0.27) - 0.03, q - 0.05, -q - 0.1)); }), m: stone, d: d + 0.04, box: B(c - r - 0.32, -0.3, z0 - 0.02, c + r + 0.32, 0.1, z1 + 0.55) });
   A.add({ ...o, f: T((u, q, z) => mn(mx(ab(u - c) - r - 0.3, ab(z - z0 + 0.07) - 0.07, q - 0.17, -q - 0.3), mx(ab(u - c) - r - 0.22, ab(z - z0 + 0.2) - 0.07, q - 0.09, -q - 0.1))), m: stone, d: d + 0.05, box: B(c - r - 0.32, -0.3, z0 - 0.28, c + r + 0.32, 0.18, z0 + 0.01) });
   const g = gate(face, p, c - r, c + r, z0, z1, (u, z) => lancet(u - c, z, r + 0.04, z0 - 0.04, z1 + 0.04) < 0);
-  A.open(more.air === false ? g : { ...g, whole: true, hull: g.f });
+  A.open(more.air === false ? g : { ...g, whole: true, hull: g.f, air: (_x, _y, _z, px, py) => over(px, py) });
 }

@@ -319,9 +319,9 @@ export function layHall(): void {
   hanging('y', 20, 48.5, 5.9, 3.75, 0.95, 'ship', [MOSS, ROYAL], GOLD, 0, T3, 48.5 + 20 + 0.2);
   // THE CROWN OF CANDLES on its chain, before the king's wall: under it nobody is hidden
   const cr = { x: 60.1, y: 23.6, z: 4.7, r: 0.6 }, dc = cr.x + cr.y;
-  ring(cr.x, cr.y, cr.z, cr.r, 10, dc, 0, true, GOLD);
-  for (let i = 0; i < 3; i++) { const t = i * 2.0944 + 0.4; A.add({ f: (x, y, z) => chain(x, y, z, [cr.x + Math.cos(t) * cr.r, cr.y + Math.sin(t) * cr.r, cr.z], [cr.x, cr.y, cr.z + 0.95], 0.034), m: IRON, stand: true, clear: true, d: dc + 0.05, box: [cr.x - cr.r - 0.05, cr.y - cr.r - 0.05, cr.z, cr.x + cr.r + 0.05, cr.y + cr.r + 0.05, cr.z + 1], paint: () => { S.v = 1; } }); }
-  A.add({ f: (x, y, z) => mn(chain(x, y, z, [cr.x, cr.y, cr.z + 0.95], [cr.x, cr.y, 8.6], 0.045), Math.hypot(x - cr.x, y - cr.y, z - cr.z - 0.95) - 0.07), m: IRON, stand: true, clear: true, d: dc + 0.06, box: [cr.x - 0.1, cr.y - 0.1, cr.z + 0.85, cr.x + 0.1, cr.y + 0.1, 8.6], paint: () => { S.v = 1; } });
+  ring(cr.x, cr.y, cr.z, cr.r, 10, dc, T3, true, GOLD);
+  for (let i = 0; i < 3; i++) { const t = i * 2.0944 + 0.4; A.add({ f: (x, y, z) => chain(x, y, z, [cr.x + Math.cos(t) * cr.r, cr.y + Math.sin(t) * cr.r, cr.z], [cr.x, cr.y, cr.z + 0.95], 0.034), m: IRON, stand: true, clear: true, tag: T3, d: dc + 0.05, box: [cr.x - cr.r - 0.05, cr.y - cr.r - 0.05, cr.z, cr.x + cr.r + 0.05, cr.y + cr.r + 0.05, cr.z + 1], paint: () => { S.v = 1; } }); }
+  A.add({ f: (x, y, z) => mn(chain(x, y, z, [cr.x, cr.y, cr.z + 0.95], [cr.x, cr.y, 8.6], 0.045), Math.hypot(x - cr.x, y - cr.y, z - cr.z - 0.95) - 0.07), m: IRON, stand: true, clear: true, tag: T3, d: dc + 0.06, box: [cr.x - 0.1, cr.y - 0.1, cr.z + 0.85, cr.x + 0.1, cr.y + 0.1, 8.6], paint: () => { S.v = 1; } });
   A.lamp(cr.x, cr.y, cr.z - 0.3, 6.4, 1.05, { dark: true, fall: 4 });
   kingsEnd(); feast(); rail(); gallery();
   void HONEY;
