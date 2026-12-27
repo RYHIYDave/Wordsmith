@@ -46,7 +46,11 @@ func run(M, hero, dir: String) -> void:
 		RenderingServer.render_loop_enabled = false
 		await M._wait(1.2 + float(p.get_slice(",", 2) if p.get_slice_count(",") > 2 else 0.0))
 		RenderingServer.render_loop_enabled = true
-		await M._wait(0.4)
+		if M._arg("broke") != "":
+			for m in M._monsters.list:
+				if is_instance_valid(m) and m.kind == "gqueen":
+					load("res://scripts/act3/gqueen.gd").hall_of(m)["broke"] = int(M._arg("broke"))
+		await M._wait(0.4 if M._arg("broke") == "" else 1.0)
 		_calm()
 		_bare()
 		await _keep("%02d_%s" % [f, name])

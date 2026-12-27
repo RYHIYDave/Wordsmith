@@ -22,7 +22,6 @@ const WINDOWS: ['x' | 'y', number, number, number][] = [
   ['y', 49, 27.4, 1.7], ['y', 49, 36.6, 1.9], ['y', 49, 45.6, 1.6], ['x', 19, 54.5, 1.7],
   ['x', 26, 31.5, 1.8], ['x', 26, 41.4, 2.0],
   ['y', 35, 64.4, 1.8], ['y', 35, 73.9, 1.6],
-  ['x', 83, 42.3, 2.0],
   ['y', 36, 110.5, 1.7],
   ['y', 17, 69.6, 2.0], ['y', 17, 74.4, 2.0], ['x', 67, 25.6, 1.9],
   ['y', 61, 39, 1.7], ['x', 33, 67, 2.0], ['y', 8, 26.6, 1.9], ['y', 8, 30.4, 1.9], ['x', 24, 11.6, 1.9],
@@ -68,6 +67,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   });
   // THE WINDOWS
   const taken: [string, number, number, number][] = mirrors.map((m) => [m.face, m.p, m.c - 0.95, m.c + 0.95]);
+  taken.push(['y', 35, 86.35, 87.85]); K.bay('y', 35, 86.4, 87.8); // (the chapel's narrow one, below)
   for (const [face, p, c, w] of WINDOWS) {
     const chapel = face === 'y' ? c > 83 && c < 98 && p === 35 : p === 83;
     // (what was one wide window is two side by side, or in the chapel three, each no wider than his arms reach)
@@ -132,9 +132,10 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   const gh = rooms.find((r) => r.id === 3)!, gx = gh.x + 6.2, gy = gh.y + 6.2;
   K.heap(gx, gy, 1.75, 0.34);
   K.drift(gx, gy, 2.1, 1.1);
-  // THE CHAPEL's light: three tall windows over its altar wall; the first lets the day down on the coffin
+  // THE CHAPEL: candles on the floor round the coffin, and one narrow window whose day comes down on it
   HIGH.fresh();
-  HIGH.gable({ face: 'y', p: 35, u0: 83, u1: 98, from: 4.2, top: (u) => 5.0 + mx(0, 1.9 - ab(u - 90.5) * 0.36), coping: [K.MARBLE, 0.1], look: K.TALL('p', 3), panes: [{ c: 86.7, z: 0.95, w: 1.7, h: 3.7 }, { c: 90.5, z: 0.95, w: 1.9, h: 5.3 }, { c: 94.3, z: 0.95, w: 1.7, h: 3.7 }] });
+  HIGH.gable({ face: 'y', p: 35, u0: 85.7, u1: 88.5, from: 4.2, top: (u) => 7.1 - ab(u - 87.1) * 0.9, coping: [K.MARBLE, 0.1], look: K.TALL('p', 3), panes: [{ c: 87.1, z: 0.95, w: 0.95, h: 5.0 }] });
+  for (const [x, y, h] of [[89.72, 36.75, 0.42], [89.62, 37.75, 0.24], [89.75, 39.0, 0.36], [91.3, 36.85, 0.28], [91.36, 38.1, 0.46], [91.2, 39.15, 0.22], [90.55, 39.42, 0.34]]) K.candle(x, y, h);
   // THE HALL's one window
   HIGH.gable({ face: 'x', p: hall.x, u0: 47.2, u1: hall.y + hall.h, from: 4.2, top: (u) => 8.1 - 0.5 * (ab(u - GREAT.c) / 2.6) ** 2, coping: [K.MARBLE, 0.12], look: K.TALL('r', 21, 0.8), way: HALL_DAY, panes: [GREAT] });
   K.drift(8.4, 57.4, 0.8); K.drift(132.6, 53.2, 1.0); K.drift(38.6, 41.2, 1.1, 1.3); K.drift(52.3, 41.4, 0.9); K.drift(38.7, 31.8, 0.9); K.drift(97.4, 44.4, 0.7); K.drift(163.8, 37, 1);

@@ -1,6 +1,6 @@
 // FLOOR 18 ANEW, THE GLASS GALLERY: ITS STUFFS AND ITS PIECES (made solid: solid/world.ts knows how; gallery_anew.ts lays the floor with them).
 //   SNOW LIGHT: it snows on the palace. The day comes in from behind, down through tall windows, and falls toward the eye: each window lays its own
-//     picture on the marble, long and cut hard by its bars; everything else is deep blue shade. No candle burns, nothing is gold.
+//     picture on the marble, long and cut hard by its bars; everything else is deep blue shade. Candles burn in one place only, round the coffin in the chapel.
 //   THE MIRRORS hand the white on: before each lies a leaning patch of it (gallery_anew.gd puts it out when the glass cracks).
 //   ONE red thing on the whole floor: the apple in the coffin of glass (RED is used nowhere else).
 import * as A from './solid/world';
@@ -12,7 +12,7 @@ import type { Look } from './high_windows';
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 
-export const FLOOR = 0, MARBLE = 1, WALL = 2, SILVER = 3, GLASS = 4, SNOW = 5, VIOLET = 6, WOOD = 7, DEAD = 8, RED = 9, PANE = 10, MIST = 11, STONE = 12;
+export const FLOOR = 0, MARBLE = 1, WALL = 2, SILVER = 3, GLASS = 4, SNOW = 5, VIOLET = 6, WOOD = 7, DEAD = 8, RED = 9, PANE = 10, MIST = 11, STONE = 12, BYCANDLE = 13, FLAME = 14;
 const T = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB);
 export const STUFFS: Stuff[] = [
   /* floor  */ { tones: T('20224a 363a61 4f5379 70759b 9196b4 b1b8ca cfd7e1 e6edf1 f9fcfb') },
@@ -28,6 +28,8 @@ export const STUFFS: Stuff[] = [
   /* pane   */ { tones: T('5b6c9e 7287b4 8ca2c9 a6bad8 c0d0e4 d6e2ee e8f0f5 f5f9fb ffffff') },
   /* mist   */ { tones: T('2e3563 3b4576 4b588a 5f6e9e 7888b4 95a5c9 b3c1da d0dbe9 e8eff5') },
   /* stone  */ { tones: T('20224a 2c305a 3a4069 4f5682 717aa2 9ba4c1 bcc4d6 dae0e8 f3f6f7') },
+  /* flags by candlelight (the chapel, nowhere else) */ { tones: T('2a1e40 40304f 5c485c 7c6262 a08064 c49e68 e4c07c f4dca0 fdf2cc') },
+  /* flame  */ { tones: T('5a2440 8f3440 c0502f e0772f f29a3c fabd58 ffdc88 fff0bc fffbe8') },
 ];
 
 // EVERYTHING BUILT KEEPS TODAY'S SIZE AGAINST THE HERO (docs/audit/2026-12-23/scale/THE_SCALE.md; he is 58 dots, 1.48 high): only the light is large.
@@ -170,7 +172,9 @@ export function shards(cx: number, cy: number, R: number, seed: number, n: numbe
 // --- floor and walls ---
 export type Rug = { x: number; y: number; w: number; h: number };
 let rugs: Rug[] = [], drifts: { x: number; y: number; r: number; k: number }[] = [], hall = { x: 0, y: 0, a: 0, b: 0 }, near = new Uint8Array(0), panels = new Set<string>();
-export const fresh = (h: typeof hall): void => { rugs = []; drifts = []; hall = h; panels = new Set(); };
+/** The candles on the floor round the coffin: where, how high. */
+let candles: { x: number; y: number; h: number }[] = [];
+export const fresh = (h: typeof hall): void => { rugs = []; drifts = []; candles = []; hall = h; panels = new Set(); };
 export const rug = (r: Rug): void => { rugs.push(r); };
 /** Snow that has blown in: `k` stretches it along x. */
 export const drift = (x: number, y: number, r: number, k = 1): void => { drifts.push({ x, y, r, k }); };
@@ -222,6 +226,12 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     const q = hy((px - d.x) / d.k, py - d.y) / d.r + (noise(px * 2.1, py * 2.1, 61) - 0.5) * 0.7 + (noise(px * 7, py * 7, 62) - 0.5) * 0.22;
     if (q < 1) { S.m = SNOW; S.v = 0.25 - q * 0.35 + (q > 0.86 ? 0.4 : 0); S.mirror = 0; S.gloss = 0; return; }
     if (q < 1.05) v -= 0.5;
+  }
+  // (candlelight on the flags: three steps, each stone still its own, its rim a little uneven)
+  if (candles.length && ab(px - candles[0].x) < 5 && ab(py - candles[0].y) < 5) {
+    let near_ = 9; for (const c of candles) near_ = mn(near_, hy(px - c.x, py - c.y));
+    near_ += (noise(px * 1.7, py * 1.7, 81) - 0.5) * 0.35;
+    if (near_ < 1.75) { S.m = BYCANDLE; S.mirror = 0; v += near_ < 0.5 ? 3.6 : near_ < 1.05 ? 2.4 : 1.1; }
   }
   S.v = v;
 }
@@ -542,3 +552,11 @@ export const TALL = (head: Head, seed: number, pane = 0.42): Look => ({
     S.glow = within(u, b, q.w, q.h, head) > -0.14 ? 6 : 7; return PANE;
   },
 });
+
+/** A CANDLE set down on the flags in its own wax, `h` high, burnt down on one side; godot draws its flame. */
+export function candle(x: number, y: number, h: number): void {
+  candles.push({ x, y, h });
+  put({ stand: true, d: x + y, lampSafe: true, box: B(x, y, 0.2, h + 0.1), m: (_a, _b, z) => { if (z > h * 0.55) { S.glow = z > h - 0.05 ? 7 : 6; return FLAME; } S.v = 1.2; return SNOW; },
+    f: (a, b, z) => { const u = a - x, w = b - y, r = hy(u, w); return mn(mx(r - 0.075 - 0.02 * noise(Math.atan2(w, u) * 2, z * 9, 82), z - h + (u - w) * 0.25), mx(hy(u * 0.9, w * 1.1) - 0.17 - 0.03 * Math.sin(Math.atan2(w, u) * 3), z - 0.035)) * 0.8; } });
+  A.lamp(x, y, h + 0.02, 2.0, 0.0, { dark: false, cold: true });
+}
