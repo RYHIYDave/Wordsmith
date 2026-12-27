@@ -1,0 +1,432 @@
+## THE HEROES FIRST (27 December 2026; `--heroesfirst=1`, off): a hero drawn new and a quarter larger, in place of his old pictures, wherever he is seen on a floor or in town.
+## PICTURES ONLY: what he does, when, how hard and how far stays the rules'. His hit circle, his pace and the floor point under him are as they were.
+##   HOW A HERO IS ENTERED: his file is there, godot/assets/first/<hero>/<hero>.json with its sheets, as `npx tsx tools/first/bake.ts <hero>` writes it from
+##   tools/first/<hero>_lists.ts (that tool's head says what a list is). No list of names is kept anywhere; a hero without a file is shown as he was, and so is any move his file has not.
+##   A script of his own, if he needs one: godot/scripts/first/<hero>.gd, `extends "res://scripts/first/first.gd"`; it is taken in place of this one.
+## hero.gd goes on choosing as ever which picture he is in (his kit, his painted moves, his roll, his big move), and asks here for each one it has chosen (`pic`): this finds the new
+## list of the same NAME and the same moment of it. So every rule about when a move begins, how it is quickened, held or broken off holds for the new pictures without a word said.
+##   what a hero's own things may ask: `now` {name, i, side, L} what he is shown in;  `room(key)` a place of his own room now (dots: ahead, to his left, up);  `on_screen(p, side)` where
+##   that is from his floor point on the screen;  `on_floor(p)` where on the floor, tiles from him;  `taller` how many dots he has grown
+extends RefCounted
+
+const Ink := preload("res://scripts/ink.gd")
+const Iso := preload("res://scripts/iso.gd")
+const Cloth := preload("res://scripts/first/cloth.gd")
+const Answers := preload("res://scripts/first/answers.gd")
+
+static var ON := false
+const DIR := "res://assets/first"
+## How tall a hero was, sole to crown, and how many of his dots go to a tile of the floor.
+const WAS := 58.0
+const TILE := 39.19
+## How far each painted side turns him to his left (baked_hero.gd SIDES in its order; art/warrior_up.ts WU_SPIN).
+const SPIN := [0.0, 90.0, -45.0, -90.0, -135.0, 180.0, 135.0, 45.0]
+## The old lists by their numbers (baked_hero.gd); of the Warrior's great sword and of the rest.
+const NUMBERS := {0: "stand", 2: "run", 3: "run1", 4: "run2", 5: "run3", 14: "tap1", 19: "tap2", 20: "hold", 39: "leap", 40: "roll", 41: "hold_on", 42: "hold", 43: "hold_end", 45: "leap_land", 46: "struck_f",
+	47: "struck_b", 57: "fall"}
+const SWORD := {0: "stand", 2: "run", 14: "tap1", 19: "tap2", 20: "tap3", 39: "leap", 41: "hold_on", 44: "hold", 45: "leap_land", 46: "struck_f", 47: "struck_b", 57: "fall", 116: "rest1", 117: "rest2",
+	118: "rest3"}
+## One that is not there yet is its nearest, as far as that is no lie; everything else is his old pictures till it is painted.
+const NEAR := {"town_stand": "stand", "town_run": "run", "run1": "run", "run2": "run", "run3": "run", "stand2": "stand", "stand3": "stand", "rest1": "stand", "rest2": "stand", "rest3": "stand",
+	"struck_f": "stand", "struck_b": "struck_f", "tap2": "tap1", "tap3": "tap2", "town_walk": "town_run"}
+## What he falls back into when a move is over: a move with pictures left is played to its end there.
+const AT_REST := ["stand", "town_stand", "rest1", "rest2", "rest3"]
+
+
+# --- his file, taken in once ---
+
+class File extends RefCounted:
+	var d := {}
+	var sheets: Array[Texture2D] = []
+	var lists := {}
+	var _cut := {}
+
+	func _init(at: String, name: String) -> void:
+		d = JSON.parse_string(Ink.words("%s/%s.json" % [at, name]))
+		lists = d["lists"]
+		var cols := PackedByteArray()
+		for c in d["inks"]:
+			var k := Color.html(str(c))
+			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+		# (with loose cloth of his own the one dot of light is laid round him and it together, under both: his pictures are shown without theirs)
+		if d.has("cloth"):
+			var light := cols.duplicate()
+			for i in cols.size() / 4:
+				var thin := cols[i * 4 + 3] < 255
+				light[i * 4 + 3] = cols[i * 4 + 3] if thin else 0
+				cols[i * 4 + 3] = 0 if thin else 255
+			rim = _list(light)
+		var list := _list(cols)
+		_kept = list
+		for s in d["sheets"]:
+			sheets.append(Ink.told(_sheet("%s/%s" % [at, s]), list))
+
+	var _kept: Texture2D
+	## (the colours of the light alone; null: it is in his pictures)
+	var rim: Texture2D = null
+
+	static func _list(cols: PackedByteArray) -> Texture2D:
+		return Ink.Loader.list_of("first " + cols.hex_encode().md5_text(), cols)
+
+	## (as it was painted last, on a machine that has the picture itself: no import to wait for between two bakes; in the app, as every picture is)
+	static func _sheet(png: String) -> Texture2D:
+		if OS.has_feature("editor") and FileAccess.file_exists(png):
+			var img := Image.new()
+			img.load_png_from_buffer(FileAccess.get_file_as_bytes(png))
+			return ImageTexture.create_from_image(img)
+		return load(Ink.path(png))
+
+	## Picture number `n` of the file: what hero.gd hangs on him (baked_hero.gd frame).
+	func frame(n: int) -> Dictionary:
+		if _cut.has(n):
+			return _cut[n]
+		var f: Array = d["frames"]
+		var o := n * 7
+		var tex := AtlasTexture.new()
+		tex.atlas = sheets[int(f[o])]
+		tex.region = Rect2(f[o + 1], f[o + 2], f[o + 3], f[o + 4])
+		# (`part`: the same numbers in the game's pixels, two dots each, as the bake's others have them)
+		var out := {"tex": tex, "offset": -Vector2(f[o + 5], f[o + 6]), "scale": 1.0, "first": true,
+			"part": {"w": float(f[o + 3]) / 2.0, "h": float(f[o + 4]) / 2.0, "ax": float(f[o + 5]) / 2.0, "ay": float(f[o + 6]) / 2.0, "density": 2, "tails": [], "aura": d.get("aura", {"x": float(f[o + 5]) / 2.0, "y": float(f[o + 6]) / 2.0 - 18.0, "r": 28, "color": "#28dcf0", "a": 0.2})}}
+		_cut[n] = out
+		return out
+
+
+static var _files := {}
+
+
+static func _file(name: String):
+	if not _files.has(name):
+		var at := "%s/%s" % [DIR, name.get_slice("-", 0)]
+		_files[name] = File.new(at, name) if Ink.words_here("%s/%s.json" % [at, name]) else null
+	return _files[name]
+
+
+## The new pictures of hero `h` as he is dressed now (hero.gd `first`), null where there are none: asked each time he is shown.
+static func of(h):
+	if not ON:
+		return null
+	var arms: String = h.arms()
+	if h.first != null and h.first.cls == h.cls and h.first.arms == arms:
+		return h.first
+	if h.first == null and h.first_none == h.cls + arms:
+		return null
+	# (another weapon altogether is another file, <hero>-<weapon>.json; one of his own weapon's unique ones wears his plain pictures till it has its own)
+	var f = _file(str(h.cls) + ("-" + arms if arms != "" else ""))
+	if f == null:
+		h.first_none = h.cls + arms
+		return null
+	var own := "res://scripts/first/%s.gd" % h.cls
+	var it = (load(own) if ResourceLoader.exists(own) else load("res://scripts/first/first.gd")).new()
+	it.h = h
+	it.cls = h.cls
+	it.arms = arms
+	it.file = f
+	it.lists = f.lists
+	it.taller = float(f.d["tall"]) - WAS
+	if f.d.has("cloth"):
+		it.cloth = Cloth.new(it, f.d["cloth"])
+	it.begun()
+	return it
+
+
+# --- one hero's ---
+
+var h
+var cls := ""
+var arms := ""
+var file: File
+var lists := {}
+var taller := 0.0
+## (his loose cloth, cloth.gd; null: he has none)
+var cloth = null
+## (what the world answers his blows, answers.gd: the one of the place he is in)
+var answers = null
+## What he is shown in: {name, i, side, L (the list)}; {} his old pictures.
+var now := {}
+var _clock := 0.0
+var _t := 0.0
+var _walked := 0.0
+var _names := {}
+
+
+## (his own) He is dressed in it.
+func begun() -> void:
+	pass
+
+
+## The new picture for one of the old: list `list` of file `a`, picture `i`, from `side`; {} he has none for it.
+func pic(a, side: int, list: int, i: int) -> Dictionary:
+	var dt := clampf(h._clock - _clock, 0.0, 0.1)
+	_clock = h._clock
+	var what := name_of(a, list)
+	if h.in_town and (what == "stand" or what == "run"):
+		what = "town_" + what
+	what = nearest(what)
+	var was: String = now.get("name", "")
+	# (his way home from a blow is his own: today's pictures may be over before it)
+	if what in AT_REST and was != "" and not was in AT_REST and not was.ends_with("run") and int(now["i"]) < int(now["L"]["n"]) - 1:
+		_t += dt
+		return _shown(was, int(_t * float(now["L"]["fps"]) + 0.001), side)
+	if what == "":
+		now = {}
+		return {}
+	var L: Dictionary = lists[what]
+	var n: int = L["n"]
+	if what != was:
+		_t = 0.0
+		_walked = h.walked
+	else:
+		_t += dt
+	var j := 0
+	if what in AT_REST:
+		j = int(_t * float(L["fps"])) % n
+	elif L.has("stride"):
+		# (his feet grip the floor: by how far he has gone)
+		j = posmod(int((h.walked - _walked) / float(L["stride"]) * n), n)
+	else:
+		j = moment(a, side, list, i, what, L)
+		_t = j / float(L["fps"])
+	return _shown(what, j, side)
+
+
+## (which blow of his this is, counted)
+var _blow := 0
+
+
+func _shown(what: String, j: int, side: int) -> Dictionary:
+	var L: Dictionary = lists[what]
+	j = clampi(j, 0, int(L["n"]) - 1)
+	if now.get("name", "") != what or j < int(now["i"]):
+		_blow += 1
+	now = {"name": what, "i": j, "side": side, "L": L}
+	return file.frame(int(L["at"][side][j]))
+
+
+## The list `what` or the nearest there is; "" none.
+func nearest(what: String) -> String:
+	while what != "" and not lists.has(what):
+		# (he strikes as he walks: standing, till that is painted)
+		what = what.get_slice("_walk", 0) if what.contains("_walk") and what != "town_walk" and what != "big_walk" else str(NEAR.get(what, ""))
+	return what
+
+
+## What the old list `list` of file `a` is called.
+func name_of(a, list: int) -> String:
+	var key: int = a.get_instance_id()
+	if not _names.has(key):
+		_names[key] = {}
+	var by: Dictionary = _names[key]
+	if not by.has(list):
+		by[list] = _name_of(a, list)
+	return by[list]
+
+
+func _name_of(a, list: int) -> String:
+	# (the six: heroes/six_art.gd)
+	if a.has_method("name_of"):
+		return a.name_of(list)
+	# (the painted moves: painted_moves.gd)
+	for k in a._names:
+		if int(a._names[k]) == list:
+			return k
+	return str((SWORD if a.moves else NUMBERS).get(list, ""))
+
+
+## The same moment of the new list `L` as picture `i` of the old: its wind-up as long as the old one's, the blow with the blow, the way home at its own pace. A move without a blow
+## is stretched over the whole of the old one.
+func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int:
+	var was := timed(a, list)
+	var n: int = L["n"]
+	if L.has("hit") and float(was[1]) >= 0.0:
+		var hit := float(L["hit"])
+		if i <= was[1]:
+			return roundi(i * hit / maxf(1.0, was[1]))
+		return int(hit + (i - float(was[1])) * float(L["fps"]) / float(was[0]))
+	return int((i + 0.5) * n / maxf(1.0, a.count(side, list)))
+
+
+## [pictures a second, the picture its blow lands on (-1 none)] of an old list.
+func timed(a, list: int) -> Array:
+	var fps := 30.0
+	var hit = null
+	if a.has_method("name_of"):
+		var q: Dictionary = a.lists.get(a.name_of(list), {})
+		fps = float(q.get("fps", 30.0))
+		hit = q.get("hit")
+	elif a.get("hit") is Dictionary and not (a.fps as Dictionary).is_empty():
+		var what := name_of(a, list)
+		fps = float(a.fps.get(what, 30.0))
+		hit = a.hit.get(what, a.hit.get(what.get_slice("_", 0)))
+	else:
+		var C: Dictionary = h.kit.C["lists"] if h.kit != null else h._clips_gs
+		var q = C.get(str(14 if a.moves and list == 20 else list))
+		if q != null:
+			fps = float(q.get("fps", 30.0))
+			hit = q.get("hit")
+	return [fps, -1.0 if hit == null else float(hit) * fps]
+
+
+## Whether what he is shown in now is new.
+func shows() -> bool:
+	return not now.is_empty()
+
+
+# --- his own room ---
+
+## A place of his room now (tools/first/bake.ts `room`: "tip", "root", "knot"; "feet" and "trunk" are two), dots ahead of him, to his left, up; null where the list says nothing.
+func room(key: String):
+	if now.is_empty() or not now["L"].has("room") or not now["L"]["room"].has(key):
+		return null
+	var v = now["L"]["room"][key][int(now["i"])]
+	if v[0] is Array:
+		return [Vector3(v[0][0], v[0][1], v[0][2]), Vector3(v[1][0], v[1][1], v[1][2])]
+	return Vector3(v[0], v[1], v[2])
+
+
+## A place (or a way) of his room in the room of the floor, dots along x and y and up, as he is painted: turned to the side he is seen from.
+static func turned(p: Vector3, side: int) -> Vector3:
+	var a := deg_to_rad(SPIN[side])
+	return Vector3(p.x * cos(a) - p.y * sin(a), -(p.x * sin(a) + p.y * cos(a)), p.z)
+
+
+## That on the screen, from the floor point under him.
+static func on_screen(p: Vector3, side: int) -> Vector2:
+	var q := turned(p, side)
+	return Vector2((q.x - q.y) * 32.0 / TILE, (q.x + q.y) * 16.0 / TILE - q.z)
+
+
+## And on the floor, tiles from him.
+static func on_floor(p: Vector3, side: int) -> Vector2:
+	var q := turned(p, side)
+	return Vector2(q.x, q.y) / TILE
+
+
+# --- his blow ---
+
+## Whether he is in a move that strikes, near its blow.
+func strikes() -> bool:
+	return not now.is_empty() and now["L"].has("hit") and absi(int(now["i"]) - int(now["L"]["hit"])) < 6
+
+
+## Which way it goes as it lands, on the floor (a unit): as his list says, else as what he strikes with goes from the picture before the blow to the one after it; `or_`: where it says nothing.
+func blow_way(or_: Vector2) -> Vector2:
+	if now.is_empty():
+		return or_
+	var L: Dictionary = now["L"]
+	var says = L.get("blow", {}).get("way")
+	var v := Vector3.ZERO
+	if says != null:
+		v = Vector3(says[0], says[1], 0.0)
+	elif L.has("room") and L["room"].has("tip") and L.has("hit"):
+		var t: Array = L["room"]["tip"]
+		var a: Array = t[maxi(0, int(L["hit"]) - 1)]
+		var b: Array = t[mini(t.size() - 1, int(L["hit"]) + 1)]
+		v = Vector3(b[0] - a[0], b[1] - a[1], 0.0)
+	var on := on_floor(v, int(now["side"]))
+	return on.normalized() if on.length() > 0.1 else or_
+
+
+## (each picture) Where what he strikes with goes through the floor, tiles: laid once a blow.
+func _through_floor() -> void:
+	if not strikes() or not now["L"].has("room") or not now["L"]["room"].has("tip") or int(now["i"]) < int(now["L"]["hit"]):
+		return
+	var t: Array = now["L"]["room"]["tip"]
+	var way: Array = []
+	for i in range(int(now["L"]["hit"]) - 1, mini(t.size(), int(now["L"]["hit"]) + 5)):
+		if float(t[i][2]) < 2.5:
+			way.append(h.world + on_floor(Vector3(t[i][0], t[i][1], 0.0), int(now["side"])))
+	if way.size() > 1:
+		var a = Answers.of(h)
+		if a != null:
+			a.blade(_blow, way)
+
+
+# --- with him ---
+
+## (under him: the one dot of light round him and his cloth, and what of the cloth is behind him; over him: what is before him)
+var _under: Node2D = null
+var _light: Sprite2D = null
+var _behind: Node2D = null
+var _over: Node2D = null
+
+
+## (hero.gd _with, each time he is shown: `f` the picture he wears) His loose cloth moved on, and the light under it all.
+func with(f: Dictionary, side: int, dt: float) -> void:
+	_through_floor()
+	if cloth == null:
+		return
+	if _under == null:
+		_made()
+	var seen: bool = f.has("first") and h._sprite.visible
+	_under.visible = seen
+	_over.visible = seen
+	if not seen:
+		cloth.forget()
+		return
+	cloth.step(dt, side)
+	var sp: Sprite2D = h._sprite
+	_light.texture = f["tex"]
+	_light.offset = sp.offset
+	_light.scale = sp.scale
+	_light.position = sp.position
+	for n in [_under, _over]:
+		n.modulate = sp.modulate
+	_behind.self_modulate = sp.self_modulate
+	_over.self_modulate = sp.self_modulate
+	_light.self_modulate.a = sp.self_modulate.a
+	_under.queue_redraw()
+	_behind.queue_redraw()
+	_over.queue_redraw()
+
+
+func _made() -> void:
+	_under = Node2D.new()
+	_under.name = "FirstUnder"
+	_light = Sprite2D.new()
+	_light.centered = false
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = Ink.PLAIN
+	m.set_shader_parameter(&"ink_list", file.rim)
+	m.set_meta(&"looks_up", true)
+	_light.material = m
+	_under.add_child(_light)
+	_behind = Node2D.new()
+	_under.add_child(_behind)
+	_over = Node2D.new()
+	_over.name = "FirstOver"
+	_under.draw.connect(func(): cloth.draw_on(_under, Vector2(0, -h._lift), 0, true))
+	_behind.draw.connect(func(): cloth.draw_on(_behind, Vector2(0, -h._lift), 0))
+	_over.draw.connect(func(): cloth.draw_on(_over, Vector2(0, -h._lift), 1))
+	h.add_child(_under)
+	h.move_child(_under, h._tails_back.get_index())
+	h.add_child(_over)
+	h.move_child(_over, h._tails_front.get_index())
+
+
+## (another hero, another weapon) Nothing of his is left.
+func gone() -> void:
+	for n in [_under, _over]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	_under = null
+	_over = null
+
+
+## His shade (shadows.gd): [[where on the floor from him (tiles), how far it reaches along x and along y (tiles), how dark], ...]: one soft one under all of him, as long as he stands,
+## and a small dark one under each foot that bears him: what stands on the ground sits in it.
+func shades() -> Array:
+	var feet = room("feet")
+	if feet == null:
+		return [[Vector2.ZERO, 0.36 * (1.0 + taller / WAS), 0.7]]
+	var side: int = now["side"]
+	var a := on_floor(feet[0], side)
+	var b := on_floor(feet[1], side)
+	var mid := (a + b) / 2.0
+	var out := [[mid * 0.7, 0.34 * (1.0 + taller / WAS) + 0.22 * a.distance_to(b), 0.62]]
+	for q in [[a, feet[0].z], [b, feet[1].z]]:
+		var on := clampf(1.0 - float(q[1]) / 9.0, 0.0, 1.0)
+		if on > 0.05:
+			out.append([q[0], 0.2, 0.75 * on])
+	return out

@@ -97,10 +97,20 @@ async function main(): Promise<void> {
   const got = new Map<string, Record<string, Cut[]>>(todo.map((n) => [n, {}]));
   if (work.length) await new Promise<void>((done, fail) => {
     let left = work.length;
+    const begun = new Set<string>();
     const hands = Math.min(Math.max(1, Number(process.env.HANDS ?? os.cpus().length)), work.length);
     for (let k = 0; k < hands; k++) {
       const w = new Worker(fileURLToPath(import.meta.url), { workerData: { first: hero }, execArgv: ['--import', 'tsx'] });
-      const next = (): void => { const j = work.shift(); if (j) w.postMessage(j); else void w.terminate(); };
+      // (he stays with a list as long as there is something of it to do, for what a list needs worked out first, its cloth, is worked out by each who paints of it)
+      let mine = '';
+      const next = (): void => {
+        const rest = new Map<string, number>();
+        for (const [n] of work) rest.set(n, (rest.get(n) ?? 0) + 1);
+        if (!rest.size) { void w.terminate(); return; }
+        if (!rest.has(mine)) { const fresh = [...rest].filter(([n]) => !begun.has(n)); mine = (fresh.length ? fresh : [...rest]).sort((a, b) => b[1] * H.lists[b[0]].n - a[1] * H.lists[a[0]].n)[0][0]; }
+        begun.add(mine);
+        w.postMessage(work.splice(work.findIndex(([n]) => n === mine), 1)[0]);
+      };
       w.on('message', (m: 'ready' | { name: string; side: WuSide; out?: Cut[]; error?: string }) => {
         if (m !== 'ready') { if (m.error) { fail(new Error(`${m.name} from ${m.side}: ${m.error}`)); return; } got.get(m.name)![m.side] = m.out!; if (--left === 0) done(); }
         next();
