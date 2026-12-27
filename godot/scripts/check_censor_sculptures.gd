@@ -1245,6 +1245,8 @@ func _fight() -> void:
 	if RenderingServer.frame_post_draw.is_connected(_keep):
 		RenderingServer.frame_post_draw.disconnect(_keep)
 	await _snap("end")
+	# (this check's own dice let go of: left in his script, they are freed twice as the program closes, and it aborts)
+	Sculp.film_dice = Callable()
 	if ears != null:
 		ears.write(M._arg("soundlog"))
 		print("CENSFIGHT SOUNDS %d written, %s asked for and not heard" % [ears.log.size(), ears.unheard])
