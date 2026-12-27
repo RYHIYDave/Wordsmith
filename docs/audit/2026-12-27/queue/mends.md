@@ -26,7 +26,10 @@ A fault: `loot.gd first_word()` reads the loot's own table (`words.firstOf` in a
 `heroes/demon.gd:141` write theirs into `Words.data()["firstOf"]`, which nobody asks for, so the Demon and the six new heroes all get POWER.
 MEND: one table for all twelve in ONE place, asked by `first_word()`; the two dead entries go. THE WORDS ARE THE OWNER'S PICK, one of the five damage words for each hero; he is
 picking them now and they come to you as a message (put these in until then: Warrior power, Ranger poison, Mage frost, Demon fire, Tinkerer lightning, Brawler power,
-Necromancer frost, Assassin poison, Cannoneer fire, Gladiator power, Cleric lightning, Gunslinger = `spellslinger` lightning). The lesson puts the word on the TAP for every hero
+Necromancer frost, Assassin poison, Cannoneer fire, Gladiator power, Cleric lightning, Gunslinger = `spellslinger` lightning). 
+THE OWNER'S PICKS, all twelve, by pop-up, 27 Dec 2026, in force: Warrior power, Ranger poison, Mage frost, Brawler power, Tinkerer lightning, Demon fire, Necromancer fire,
+Assassin poison, Cannoneer fire, Gladiator power, Cleric frost, Gunslinger lightning.
+The lesson puts the word on the TAP for every hero
 (`skill` 0). See that nothing in the first lesson still says POWER to somebody who holds another word (town_talk.gd:84, guide.gd, burn_tut.gd, the big word card in hud.gd).
 Who has his first word already keeps it.
 CHECK: a new hero of each of the twelve, the first talk in town to its end: a line each: hero, the word given, what the wordsmith said of it, the tap's name with it on.
