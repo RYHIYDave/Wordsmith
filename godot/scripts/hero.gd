@@ -5122,7 +5122,7 @@ func change_move(slot: int) -> bool:
 ## talent's own card says (learn_lines), as long as it shows.
 static var MOVE_ON_LEARN := true
 const LEARN_PUTS := {"nova": 1, "ball": 0, "spear": 0}
-const LEARN_SAYS := "%s is on %s now. Change it on the ATTACKS page."
+const LEARN_SAYS := "%s is on %s now. Change your attacks on the ATTACKS page."
 const PLACE_NAME := ["TAP", "HOLD"]
 
 
@@ -5148,8 +5148,8 @@ func learn_lines(id: String) -> Array:
 	var name := str(Words.skill(id)["name"]).to_upper()
 	for slot in PLACE_NAME.size():
 		if loadout.id(slot) == id:
-			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change it on the", "ATTACKS page."]
-	return ["%s is not on an attack." % name, "Put it on at the", "ATTACKS page."]
+			return ["%s is on %s now." % [name, PLACE_NAME[slot]], "Change attacks on", "the ATTACKS page."]
+	return ["%s is not on an attack." % name, "Equip the attack on", "the ATTACKS page."]
 
 
 ## Move `id`'s talent undone: the move it took the place of, put back (only where it was put by move_learned and is still there).

@@ -144,7 +144,7 @@ func _process(dt: float) -> void:
 			if hero.world.distance_to(at) <= AGGRO and monsters.sees(hero.world, at + (hero.world - at).normalized() * 0.7):
 				d["told"] = true
 				if main.loot != null:
-					main.loot.say("A sealed door. It wants %s." % _word_name(d.get("word", "")).to_upper(), OMEN)
+					main.loot.say("A sealed door. Hit the door with an attack that carries the word %s to open the door." % _word_name(d.get("word", "")).to_upper(), OMEN)
 		# (THE MIX: a lever's gate, down: the first time it is seen from near, a line says what it is)
 		if kind == "gate" and int(d["want"]) == 0 and not d.get("told", false) and hero.alive:
 			var gat := Vector2(d["middle"]["x"], d["middle"]["y"])

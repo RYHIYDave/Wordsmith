@@ -70,9 +70,9 @@ const NODES := {
 	"alchemy": {"id": "crossfire", "name": "Crossfire", "big": false, "path": "vials",
 		"text": "An enemy shot at by 2 or more of your turrets takes 10% more damage for each turret, up to 30%."},
 	"prospector": {"id": "saddleguns", "name": "Saddle Guns", "big": true, "path": "golem",
-		"text": "A turret thrown onto your Golem rides on the Golem's shoulder and shoots from there, up to 2. Turrets on the Golem deal 10% more damage, and blow up 30% wider."},
+		"text": "A turret thrown onto your Golem rides and shoots on the Golem's shoulder, up to 2 turrets. Turrets on the Golem deal 10% more damage, and blow up 30% wider."},
 	"smokescreen": {"id": "onthemarch", "name": "On the March", "big": true, "path": "vials",
-		"text": "Your turrets get up and follow you when you are more than 4m away, and shoot on the way. Turrets deal 10% more damage."},
+		"text": "Your turrets stand up and follow you when you are more than 4m away, and shoot on the way. Turrets deal 10% more damage."},
 }
 const IDS := ["totem", "assemblyline", "crossfire", "saddleguns", "onthemarch"]
 ## (thrown within `snap` tiles of a turret, it lands on that one; `high` at most; what each one on top adds; what is left of the blast of one blown up from under others)
@@ -132,7 +132,7 @@ const RUNES := {
 const BIG := {"every": 3, "wide": 2.0}
 ## Her uniques' cards (inventory.gd does_of).
 const DOES := {
-	"stickywrench": ["Your turrets' bombs stick on hit and burst a moment later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
+	"stickywrench": ["Your turrets' bombs stick on hit and burst 0.7 seconds later, 100% wider. Your turrets' Energy Bolts and Flames leave tar on an enemy, slowing the enemy by 50% for 2 seconds."],
 	"foremanswrench": ["When you throw a turret, each of your Golems throws a bomb at the same spot."],
 	"companyscrip": ["Planting your Golem and Blast Jump have no cooldown. Each use costs gold."],
 }

@@ -311,7 +311,7 @@ func _sections() -> Array:
 			out.append({"title": "MADE WITH " + with_name, "ids": with})
 		if not does.is_empty():
 			does.sort_custom(by_name)
-			out.append({"title": "WHAT THEY DO", "ids": does})
+			out.append({"title": "WHAT WORDS DO", "ids": does})
 		return out
 	if sort == "A-Z" or (sort == "GROUP" and group == "MELDS"):
 		ids.sort_custom(by_name)
@@ -505,13 +505,18 @@ func _name_room(half: bool) -> float:
 	return 38.0 if half else 37.0
 
 
-func tile_name(nm: String) -> Array:
+## (two words written as one part where they meet)
+const MEETS := {"BLOODBURST": 5, "POWDERKEG": 6, "FROSTBITE": 5, "HAILSTORM": 4, "WILDFIRE": 4}
+## (`must`: in two though it would fit as this measures it)
+func tile_name(nm: String, must := false) -> Array:
 	var s := nm.to_upper()
-	if _w(s, "small") <= _name_room(false):
+	if not must and _w(s, "small") <= _name_room(false):
 		return [s]
 	var sp := s.find(" ")
 	if sp > 0 and (not RUNE_NAMES_FIT or (_w(s.substr(0, sp), "small") <= _name_room(true) and _w(s.substr(sp + 1), "small") <= _name_room(true))):
 		return [s.substr(0, sp), s.substr(sp + 1)]
+	if MEETS.has(s):
+		return [s.substr(0, MEETS[s]) + "-", s.substr(MEETS[s])]
 	var vow := "AEIOUY"
 	var best := int(ceil(s.length() / 2.0))
 	var score := -99.0
@@ -665,7 +670,7 @@ func draw(r: Rect2, smith: bool) -> void:
 		box_w = sr.size.x - 16.0
 	else:
 		if not typing_now:
-			_t("SEARCH A NAME, A RUNE IN IT, WHAT IT DOES", sr.position.x + 15, sr.position.y + 5, FAINT, "small")
+			_t("SEARCH BY NAME, BY WORD IN A MELD, BY EFFECT", sr.position.x + 15, sr.position.y + 5, FAINT, "small")
 		elif caret:
 			_rect(sr.position.x + 15, sr.position.y + 3, 1, 9, PICK)
 	_hit(Rect2(sr.position.x, sr.position.y, box_w, sr.size.y), "search")

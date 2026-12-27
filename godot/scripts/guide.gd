@@ -29,6 +29,8 @@ const QOF := preload("res://scripts/quests_one_floor.gd")
 const STEPS := 3.0
 ## (THE MUSTER ROLL: how far up from the altar's foot the tap's ghost is laid on it, game pixels on the screen)
 const ALTAR_TAP_UP := 8.0
+## (one of the folk in town: how far up from where he stands the tap's ghost is laid on him)
+const FM_TAP_UP := 16.0
 ## (defs.ts GUIDE.sight: the body, or a word on the floor, is pointed out from this far off)
 const SIGHT := 9.0
 ## (ui/guide.ts pressName, with a mouse: what makes the quick attack, the slow one, the evasive move)
@@ -56,6 +58,11 @@ var _frame := -1
 var met := false
 ## (THE CHAINED FOE MADE PLAIN: how long the banner of the first chained foe he meets has yet to be seen: chained_rare.gd)
 var chained_t := 0.0
+## (THE FIRST ROYAL CARD, royal_lesson.gd: how long the line that sends him to the stranger has yet to be seen, whose card; at home, which town it was told in)
+var royal_t := 0.0
+var royal := ""
+var _royal_town := 0
+var _royal_home_t := 0.0
 ## (THE SONGBIRD MADE PLAIN: how long the banner to take the King's broken songbird has yet to be seen: act3/quest1620.gd)
 var bird_t := 0.0
 var quick := false
@@ -87,7 +94,7 @@ const QUEST_LOG := {
 	"furnace_stoker": ["THE FURNACE", "Defeat the Stoker."],
 	"furnace_grab": ["THE FURNACE", "Grab the crank gear."],
 	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
-	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
+	"furnace_open": ["THE FURNACE", "The fire is out. Go into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Carry the Meldstone to town."],
 	# (floors 6 to 10: the mystic's muster roll, act1/quest610.gd MUSTER_QUEST roll_step; docs/story/muster_roll_quest.md section 8)
@@ -96,7 +103,7 @@ const QUEST_LOG := {
 	"rollGuards": ["THE MUSTER ROLL", "Defeat the two guards."],
 	"rollTake": ["THE MUSTER ROLL", "Take the guard's word."],
 	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry a word."],
-	"rollAltar": ["THE MUSTER ROLL", "Give the altar a word."],
+	"rollAltar": ["THE MUSTER ROLL", "Burn a rune on the altar."],
 	"rollDoor": ["THE MUSTER ROLL", "Go through the door."],
 	"rollWave": ["THE MUSTER ROLL", "Defeat wave %d of %d."],
 	"rollPage": ["THE MUSTER ROLL", "Take the muster roll page."],
@@ -105,8 +112,8 @@ const QUEST_LOG := {
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
 	"featherCarried": ["THE QUEEN'S FEATHER", "Give the mystic the feather."],
-	"wardstone": ["THE WARD-STONE", "Take the pieces (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set pieces in the obelisks."],
+	"wardstone": ["THE WARD-STONE", "Take the ward-stone's pieces (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set the pieces of the ward-stone in the obelisks."],
 	"wardstoneDone": ["THE WARD-STONE", "Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
 	"jar": ["THE CRIER'S VOICE", "Find a Silent Order jar."],
@@ -197,7 +204,7 @@ func quest_log() -> Array:
 				out.append(_logged("featherCarried"))
 			"given":
 				# (and not once the Fen is beaten and its way taken home, the way open to the eleventh: the Drowned Eye is dead, and
-				# "Set pieces in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
+				# "Set the pieces of the ward-stone in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
 				if int(loot.cleared) < 10 and int(main.way_depth) < 11:
 					var p = q6.get("pillars")
 					if p != null and is_instance_valid(p) and p.siege_broken():
@@ -423,6 +430,9 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
 		# caption, at his pick “2, title big (Recommended)”)
 		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take the foe's word."}
+	var ryl: Dictionary = _royal_line(seen, dt)
+	if not ryl.is_empty():
+		return ryl
 	# (THE SONGBIRD MADE PLAIN: the King fallen, the bird before his throne not yet taken; the title big, as the chained foe's;
 	# gone once it is taken: act3/quest1620.gd)
 	var q16 = main.get("quest1620")
@@ -495,6 +505,33 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	return {"caption": "QUEST", "text": "%s the %s." % ["Return to" if _speak["back"] else "Speak to", who.to_upper()], "sub": where}
 
 
+## (THE FIRST ROYAL CARD, royal_lesson.gd) On the level, right after the large card: whose card goes to the stranger; at home, once each time he comes, while the stranger has his mark: to show him
+## the cards, the finger's ghost on him meanwhile.
+func _royal_line(seen: bool, dt: float) -> Dictionary:
+	var home: bool = main.is_home(main.place)
+	if home:
+		var town = main.town
+		if town == null or not is_instance_valid(town) or not town.royal_calls() or town.way_out == null or not town.way_out.may_tell() or main._inv.visible or main.talk_up() \
+				or main._speech != null and not main._speech.talk_line.is_empty():
+			return {}
+		if _royal_town != town.get_instance_id():
+			_royal_town = town.get_instance_id()
+			_royal_home_t = main.royal_lesson.LINE
+	var left := _royal_home_t if home else royal_t
+	if left <= 0.0:
+		return {}
+	# (the finger's ghost on him as long as the line stands, no longer)
+	if home and _touch() and main.town.stranger_at() != null:
+		gesture = {"kind": "tap", "at": (main._touch.to_view(main.town.stranger_at()) - Vector2(0, FM_TAP_UP)).round()}
+	if seen and not main.get_tree().paused:
+		left -= dt
+	if home:
+		_royal_home_t = left
+	else:
+		royal_t = left
+	return {"caption": "", "text": "ROYAL CARDS", "sub": "Show your royal cards to the STRANGER." if home else "Bring the %s's card to the STRANGER in town." % main.royal_lesson.name_of(main, royal)}
+
+
 ## The first dungeon's own prompts. (None for a test hero: the game's forTrial makes its Game without a guide.)
 func _lesson() -> Dictionary:
 	if int(main.get("trial")) > 0 or main.get("practice") == true:
@@ -524,7 +561,7 @@ func _lesson() -> Dictionary:
 			return {}
 		var lying: String = _word_near(hero.world)
 		if lying != "":
-			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over to take the word."}
+			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over the rune to pick up the word."}
 	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)
 	if town and main.PortalRun.on() and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.way_out.wheel != null:
 		var out = main.town.way_out

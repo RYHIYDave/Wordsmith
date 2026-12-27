@@ -35,6 +35,28 @@ static func may_carry(loot, w: String) -> bool:
 	return may_have(loot, w) and loot.may_drop(w)
 
 
+## ON THE PORTAL'S LEVELS 1 TO 5 everybody's words are damage words, his who carries nothing too, and a stronghold's waves' (act1/holds.gd): whoever of `list`
+## has another is given one in its place, the same for all of his pack who had the same words.
+static func early(loot, list: Array, rng: RandomNumberGenerator = null) -> void:
+	if not loot.early_level():
+		return
+	var r := rng
+	if r == null:
+		r = RandomNumberGenerator.new()
+		r.randomize()
+	var made := {}
+	for d in list:
+		if not d is Dictionary or (d.get("words", []) as Array).is_empty() or not (d.get("carries", []) as Array).is_empty():
+			continue
+		var old: Array = d["words"]
+		if old.all(func(w): return may_have(loot, str(w))):
+			continue
+		var key := "%d %s" % [int(d.get("packId", -1)), str(old)]
+		if not made.has(key):
+			made[key] = rolled(loot, old, [], r)["words"]
+		give(d, made[key])
+
+
 ## The words a carrier's new one is drawn from here.
 static func pool(loot) -> Array:
 	var out: Array = loot.words_found_at(loot.power()).filter(func(w): return may_carry(loot, str(w)))
@@ -81,6 +103,7 @@ static func settle(main, data: Dictionary, rng: RandomNumberGenerator = null) ->
 				ws.append(prize)
 				give(d, ws)
 			d["carries"] = (d["words"] as Array).duplicate() if all else [prize]
+	early(loot, data.get("monsters", []), r)
 
 
 ## {words, runes} of one who had the words `was` and carried `had`: words that may not be his here drawn anew, one for every rune he carries at least; then each

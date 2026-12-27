@@ -186,7 +186,7 @@ func slots(i: int, side: String) -> Array:
 func problem(i: int, side: String, w: String) -> String:
 	var g := slots(i, side)
 	if g.is_empty():
-		return "No free socket"
+		return "No free word slot on this side of the attack"
 	return Words.socket_problem(g, w, uq.damage_a_side() if uq != null else 1)
 
 

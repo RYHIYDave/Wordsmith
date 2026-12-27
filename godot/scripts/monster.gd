@@ -589,7 +589,10 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 	speed = m["speed"]
 	pack_id = int(m["packId"])
 	boss = m["boss"]
+	# (a treasure's keeper by his own name: foe_names.gd)
 	title = str(m.get("name", kind))
+	if title.ends_with("Guardian"):
+		title = preload("res://scripts/foe_names.gd").of(kind, title, mgr.main.files_of(mgr.main.place) if mgr != null and mgr.main != null else "", str(kind_def.get("name", "")))
 	altar_word = str(m.get("altarWord", ""))
 	champion = m.get("champion", false)
 	elite = m.get("elite", false)

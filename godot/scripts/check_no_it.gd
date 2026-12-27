@@ -88,7 +88,36 @@ func run(main, _hero, dir: String) -> void:
 		if q[1] != "" and not seen.has(q[1]):
 			seen[q[1]] = true
 			kept.append(q)
+	if main._arg("part") == "says":
+		_says(kept)
+		return
 	var f := FileAccess.open(dir.path_join("texts.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(kept, " "))
 	f.close()
 	print("NOIT %d texts, %d different" % [out.size(), kept.size()])
+
+
+## THE FOUR RULES (say_rules.json; `--only=noit --part=says`, no screen needed): every text the cards show, as the running game has it, sentence by sentence: what names
+## nothing, says not what happens, says not how much. The last line must say 0 fail, before every update (docs/handoff.md). (The owner, 27 Dec 2026: “Describe what is happening.”)
+func _says(kept: Array) -> void:
+	var rules: Array = []
+	for r in JSON.parse_string(FileAccess.get_file_as_string("res://scripts/say_rules.json"))["rules"]:
+		var x := RegEx.new()
+		x.compile("(?i)" + str(r[1]))
+		rules.append([r[0], x])
+	var ok: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/say_ok.json"))
+	var cut := RegEx.new()
+	cut.compile("(?<=[.!?])\\s+|\\n")
+	var seen := {}
+	var bad := 0
+	for q in kept:
+		for s in cut.sub(str(q[1]), "\u0001", true).split("\u0001"):
+			if seen.has(s) or s in ok:
+				continue
+			seen[s] = true
+			for r in rules:
+				if (r[1] as RegEx).search(s) != null:
+					bad += 1
+					print("NOIT %s | %s | %s" % [r[0], q[0], s])
+					break
+	print("NOIT SAYS %d texts, %d sentences, %d fail" % [kept.size(), seen.size(), bad])

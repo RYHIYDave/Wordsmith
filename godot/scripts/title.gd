@@ -386,12 +386,12 @@ func _process(dt: float) -> void:
 			# (A SAVE EACH: START OVER's warning, for the hero whose save it is; gone as soon as another is chosen)
 			if not confirm.is_empty() and cards.chosen != str(confirm["cls"]):
 				confirm = {}
-			cards.note = ("Press START OVER again to start over. Your saved %s will be lost." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
+			cards.note = ("Press START OVER again to begin a new hero. Your saved %s will be deleted." % _class_name(str(confirm["cls"]))) if not confirm.is_empty() else ""
 			# (ONE RUN: and where he stands, in the middle of a floor)
 			if not confirm.is_empty() and main != null and main.OneRun.on() and main.OneRun.mid_floor(main, str(confirm["cls"])) != "":
-				cards.note = "Your %s stands in the middle of %s. Press START OVER again to lose this hero and begin again." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
+				cards.note = "Your %s stands in the middle of %s. Press START OVER again to delete this hero and begin a new hero." % [_class_name(str(confirm["cls"])), main.OneRun.mid_floor(main, str(confirm["cls"]))]
 		else:
-			cards.note = ("Press CONFIRM again to start over. Your saved %s will be lost." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
+			cards.note = ("Press CONFIRM again to begin a new hero. Your saved %s will be deleted." % _class_name(saved_cls)) if not confirm.is_empty() and saved_cls != "" else ""
 	# (a hero picked on the cards goes, class_cards.gd `entering`: the wheel begins to turn as they do)
 	if _leaving < 0.0 and Anew.on() and cards != null and not cards.entering.is_empty() and float(cards.entering["t"]) >= float(cards.entering["long"]) - float(K["enterOut"]):
 		_turn()

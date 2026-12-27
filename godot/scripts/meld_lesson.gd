@@ -190,7 +190,7 @@ func tells() -> String:
 		"first":
 			return "The %s rune goes into the Meldstone." % rune_name(pair[0])
 		"second":
-			return "The Meldstone can join the two words into one."
+			return "The Meldstone can join %s and %s into a single word." % [rune_name(pair[0]), rune_name(pair[1])]
 		"next":
 			return "%s in front of an attack: %s" % [rune_name(), Words.word(word)["frontText"]]
 		"meld":

@@ -6,7 +6,7 @@
 ##   (revive_burst.png), nothing harming him for 2 s, shown (revive_shield.png), then harmed again; he falls again on the same floor:
 ##   no question, the fall as before (YOU FELL). On floor 2 (a new floor): the question again; NO: the fall as before; the ad not
 ##   loaded, or closed before its reward: the fall as before. THE PASS bought in the pause panel (pause_pass.png): the question
-##   "Get back up?" with GET UP (prompt_pass.png), and up again with no ad asked for, still once per floor. On floor 3, HARDCORE: the
+##   "Rise again?" with GET UP (prompt_pass.png), and up again with no ad asked for, still once per floor. On floor 3, HARDCORE: the
 ##   question too ("No: this hero is lost."); NO: YOU DIED; then up again with the ad. Never in his town, nor on an endless level.
 ##   `--film=1`: every frame of the first revive kept (film/), for the film of it.
 ##   `--only=adrevive --adrevive=0 --ad=fake --shop=fake`: THE SWITCH OFF: nothing of it made, no pass sold, the stores asked of the
@@ -311,7 +311,7 @@ func _fits() -> bool:
 	var r: Array = R._hits
 	if r.size() != 2:
 		return false
-	var words := ["GET UP" if R.has_pass() else "WATCH AD", R.no_label()]
+	var words := ["RISE AGAIN" if R.has_pass() else "WATCH AD", R.no_label()]
 	var W: float = floorf(R.size.x / 2.0)
 	for i in 2:
 		var b: Rect2 = r[i][0]

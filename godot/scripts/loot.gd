@@ -922,7 +922,7 @@ func on_kill(m) -> void:
 		kills += 1
 	if counts and kills % KILLS_A_POTION == 0 and potions < POTIONS:
 		potions += 1
-		say("A potion fills", Color(0.86, 0.3, 0.36))
+		say("One of your potions is full again", Color(0.86, 0.3, 0.36))
 	var at: Vector2 = m.world
 	# (whatever else it leaves, a monster that carried a word gives it up: the boss's too. None before the ring is lit. THE CHAINED
 	# RARE's always, freed and killed: on an endless level's floor 1 too, where nothing else gives one up: chained_rare.gd)
@@ -1972,7 +1972,7 @@ func _tell_carrier() -> void:
 	for m in monsters.list:
 		if is_instance_valid(m) and not m.dead and not m.boss and m.state != "sleep" and not m.carries.is_empty():
 			told_carrier = true
-			say("%s carries a WORD. Kill it and the word is yours." % m.title, MSG_WORD)
+			say("%s carries a WORD. Kill %s to take the word." % [m.title, m.title], MSG_WORD)
 			return
 
 
@@ -2553,22 +2553,22 @@ func burn_problem(w: String, where) -> String:
 		return _words["dark"]
 	var it = piece(where)
 	if it == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if first_word_waits():
-		return "Your first word goes on an attack"
+		return "Set your first word on an attack before you burn a rune into gear"
 	if int(words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	if int(it["rarity"]) == 3:
-		return "A unique piece takes no word"
+		return "Unique gear cannot be imbued with a rune"
 	# (SPLITTING and BINDING change a piece at the bench rather than burn into it, items.ts ITEM_WORDS: split_problem, bind_problem)
 	if w == "splitting":
 		return split_problem(where)
 	if w == "binding":
-		return "A unique piece will not bind" if int(it["rarity"]) == 3 else ""
+		return "Unique gear cannot be bound" if int(it["rarity"]) == 3 else ""
 	if room(it) <= 0:
-		return "That piece is full"
+		return "The %s has no room for another modifier" % it["name"]
 	if burn_options(w, it).is_empty():
-		return "It already has what this word gives"
+		return "The %s already carries the modifier that %s adds" % [it["name"], str(Words.word(w)["name"]).to_upper()]
 	return ""
 
 
@@ -2703,15 +2703,15 @@ func _with_props(it: Dictionary, props: Array) -> Dictionary:
 func split_problem(where) -> String:
 	var it = piece(where)
 	if it == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if int(it["rarity"]) == 3:
-		return "A unique piece will not split"
+		return "Unique gear cannot be split"
 	if not it.has("props"):
-		return "Nothing on it to share between two"
+		return "Gear needs at least two modifiers to split"
 	if _props_of(it).size() < 2:
-		return "Nothing on it to share between two"
+		return "Gear needs at least two modifiers to split"
 	if bag.size() >= BAG:
-		return "No room in your bag for the second piece"
+		return "Your bag is full: the second %s has no room" % it["name"]
 	return ""
 
 
@@ -2720,21 +2720,21 @@ func bind_problem(into, other) -> String:
 	var a = piece(into)
 	var b = piece(other)
 	if a == null or b == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if typeof(into) == typeof(other) and into == other:
-		return "Bind it to another piece"
+		return "Pick a second piece of gear to bind"
 	if str(a["slot"]) != str(b["slot"]):
-		return "Only two pieces of the same kind bind"
+		return "Only gear for the same slot can be bound together"
 	if int(a["rarity"]) == 3 or int(b["rarity"]) == 3:
-		return "A unique piece will not bind"
+		return "Unique gear cannot be bound"
 	if not a.has("props") or not b.has("props"):
-		return "Only two pieces of the same kind bind"
+		return "Only gear for the same slot can be bound together"
 	return ""
 
 
 ## SPLITTING at the bench: the piece and a second like it in the bag, its properties shared between them at random. "" if done.
 func split_piece(where) -> String:
-	var why := split_problem(where) if int(words.get("splitting", 0)) > 0 else "No spare word"
+	var why := split_problem(where) if int(words.get("splitting", 0)) > 0 else "You have no spare word of this kind"
 	if why != "":
 		return why
 	var it: Dictionary = piece(where)
@@ -2753,14 +2753,14 @@ func split_piece(where) -> String:
 		derive()
 	_know("splitting")["gear"] = true
 	sfx.play("imbue")
-	burned = {"word": "splitting", "item": it["name"], "text": "Split in two: the second is in your bag"}
+	burned = {"word": "splitting", "item": it["name"], "text": "Split in two: the second %s is in your bag" % it["name"]}
 	return ""
 
 
 ## BINDING at the bench: the piece at `other` taken into the one at `into`, which keeps its own and as many of the other's as
 ## there is room for; the other gone. "" if done.
 func bind_pieces(into, other) -> String:
-	var why := bind_problem(into, other) if int(words.get("binding", 0)) > 0 else "No spare word"
+	var why := bind_problem(into, other) if int(words.get("binding", 0)) > 0 else "You have no spare word of this kind"
 	if why != "":
 		return why
 	var a: Dictionary = piece(into)
@@ -2869,15 +2869,15 @@ func meld_problem(a: String, b: String) -> String:
 	if not ring_lit:
 		return _words["dark"]
 	if meld != "open":
-		return "Give him the MELDSTONE first" if meld == "stone" else "He needs the MELDSTONE to meld"
+		return "Give the wordsmith the MELDSTONE first" if meld == "stone" else "The wordsmith needs the MELDSTONE to meld words"
 	var why := Words.meld_problem(a, b)
 	if why != "":
 		return why
 	if int(words.get(a, 0)) <= 0 or int(words.get(b, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	# (RANK II: two of the same word take two of it)
 	if a == b and int(words.get(a, 0)) < 2:
-		return "Two of the word go in"
+		return "A Rank II word takes two spare runes of the word %s" % str(Words.word(a)["name"]).to_upper()
 	if dust() < meld_cost():
 		return "Needs %d runedust" % meld_cost()
 	if gold < meld_gold():
@@ -2894,7 +2894,7 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 		return why
 	var m := Words.meld_of(a, b)
 	if m == "":
-		return "These do not meld"
+		return "These two words do not meld"
 	words[a] = int(words[a]) - 1
 	words[b] = int(words[b]) - 1
 	words[m] = int(words.get(m, 0)) + 1
@@ -3387,13 +3387,13 @@ func sell(i: int) -> void:
 ## Take back piece `i` of what was sold on this visit, for what was paid for it (game.ts buyBack). Why not, or "".
 func buy_back(i: int) -> String:
 	if i < 0 or i >= sold.size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var it: Dictionary = sold[i]
 	var price := sell_value(it)
 	if gold < price:
 		return "Not enough gold"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
 	gold -= price
 	bag.append(it)
 	sold.remove_at(i)
@@ -3592,7 +3592,7 @@ func sell_word(w: String) -> String:
 	if not ring_lit:
 		return DARK_RING
 	if int(words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	words[w] = int(words[w]) - 1
 	gold += word_sell_value()
 	words_sold.append(w)
@@ -3607,7 +3607,7 @@ func buy_back_word(i: int) -> String:
 	if not ring_lit:
 		return DARK_RING
 	if i < 0 or i >= words_sold.size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var price := word_sell_value()
 	if gold < price:
 		return "Not enough gold"
@@ -3819,19 +3819,19 @@ func gamble_problem(k: int) -> String:
 	if gold < gamble_price(k):
 		return "Not enough gold"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
 	return ""
 
 
 ## A throw for kind `k`: "" or why not, in the game's own words.
 func gamble(k: int) -> String:
 	if k < 0 or k >= gamble_kinds().size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var price := gamble_price(k)
 	if gold < price:
 		return "Not enough gold"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
 	var odds: Dictionary = _tune["gambleOdds"]
 	var roll := randf()
 	var rarity := 2 if roll < float(odds["rare"]) else (1 if roll < float(odds["rare"]) + float(odds["magic"]) else 0)
@@ -3862,10 +3862,10 @@ var stash: Array = []
 
 func stash_item(i: int) -> String:
 	if i < 0 or i >= bag.size():
-		return "Nothing there"
+		return "No gear in this slot"
 	var free := stash.find(null)
 	if free < 0:
-		return "Stash is full"
+		return "Your stash is full"
 	stash[free] = bag[i]
 	bag.remove_at(i)
 	sfx.play("equip")
@@ -3874,9 +3874,9 @@ func stash_item(i: int) -> String:
 
 func unstash_item(i: int) -> String:
 	if i < 0 or i >= stash.size() or stash[i] == null:
-		return "Nothing there"
+		return "No gear in this slot"
 	if bag.size() >= BAG:
-		return "Bag is full"
+		return "Your bag is full"
 	# (ONE WEAPON IN EACH HAND: the stash is everybody's, so what comes out of it is his own kind: heroes/six_arms.gd)
 	SixArms.handed(stash[i], cls)
 	bag.append(stash[i])
@@ -3902,11 +3902,11 @@ func keep_cost() -> int:
 
 func deposit_word(w: String) -> String:
 	if int(words.get(w, 0)) <= 0:
-		return "No spare word"
+		return "You have no spare word of this kind"
 	if Words.is_meld(w):
-		return "The Lexicon keeps no melded word"
+		return "The Lexicon cannot keep a melded word"
 	if Words.is_rank(w):
-		return "The Lexicon keeps no ranked word"
+		return "The Lexicon cannot keep a Rank II word"
 	var cost := keep_cost()
 	if gold < cost:
 		return "Needs %d gold" % cost
@@ -3919,7 +3919,7 @@ func deposit_word(w: String) -> String:
 
 func withdraw_word(w: String) -> String:
 	if int(lexicon.get(w, 0)) <= 0:
-		return "None in the Lexicon"
+		return "The Lexicon holds no such word"
 	lexicon[w] = int(lexicon[w]) - 1
 	if int(lexicon[w]) <= 0:
 		lexicon.erase(w)
@@ -4005,6 +4005,9 @@ func _card_taken(r: String, at: Vector2) -> void:
 		main.fx.event({"t": "cardGot", "royal": r, "x": at.x, "y": at.y})
 		main.fx.event({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "THE %s'S CARD" % str(royal["names"][r]["one"]).to_upper(), "color": "#e8dcc0"})
 	sfx.play("word", linear_to_db(0.6))
+	# (a player's first: shown large, and the way to the stranger: royal_lesson.gd)
+	if main != null and main.get("royal_lesson") != null:
+		main.royal_lesson.take(r)
 
 
 ## Every hand his cards make, best first (handsFrom).
@@ -4017,7 +4020,7 @@ func hand_problem(h: Dictionary) -> String:
 	var n: int = RoyalCards.hand_pays(h)["n"]
 	var free := BAG - bag.size()
 	if free < n:
-		return "Bag is full" if n == 1 else "Bag needs %d free places" % n
+		return "Your bag is full" if n == 1 else "Your bag needs %d free places" % n
 	return ""
 
 
@@ -4032,7 +4035,7 @@ func hand_in(h: Dictionary) -> String:
 	var pays := RoyalCards.hand_pays(h)
 	var n: int = pays["n"]
 	if BAG - bag.size() < n:
-		return "Bag is full" if n == 1 else "Bag needs %d free places" % n
+		return "Your bag is full" if n == 1 else "Your bag needs %d free places" % n
 	for r in RoyalCards.hand_cards(h):
 		cards[r] = int(cards.get(r, 0)) - 1
 	for r in RoyalCards.ROYALS:

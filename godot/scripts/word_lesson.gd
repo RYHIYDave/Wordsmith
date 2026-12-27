@@ -209,7 +209,7 @@ func line() -> String:
 func tells() -> String:
 	match what():
 		"pack":
-			return "Your attacks and your words are in there."
+			return "Your inventory holds your attacks and your words."
 		"tab":
 			return "On the ATTACKS page you set words on your attacks."
 		"rune":

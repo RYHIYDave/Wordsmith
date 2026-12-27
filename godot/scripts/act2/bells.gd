@@ -216,7 +216,7 @@ func start() -> void:
 	main.fx.event({"t": "bells", "what": "start", "x": m["x"], "y": m["y"], "n": n})
 	main.sfx.play("boss_roar", linear_to_db(0.5))
 	main.sfx.play("bell_muffled")
-	main.loot.say("The Hush pours out of the Muffled Bell. Ring the %d bells before it is too late!" % n, MSG_OMEN)
+	main.loot.say("The Hush pours out of the Muffled Bell. Ring the %d bells within %d seconds!" % [n, roundi(limit)], MSG_OMEN)
 	_show_bells()
 
 

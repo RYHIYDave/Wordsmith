@@ -59,8 +59,8 @@ const OF := {
 		"skills": [
 			{"id": "cnshot", "name": "Cannonball", "kind": "projectile", "icon": "cshot", "dmg": 0.9, "even": 1.75, "range": 8, "radius": 0.35, "speed": 12, "verb": "FIRE", "windup": 0.33, "follow": 0.4,
 				"desc": "Fire a cannonball for 90% damage. The cannonball bursts on hit, for 54% damage to enemies within 1.6m."},
-			{"id": "cnkeg", "name": "Barrel", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
-				"desc": "Set down a barrel of powder, up to 3m away. The barrel explodes after 3 seconds, or when hit by your cannonball, for 100% damage within 1.6m. Holds 3 charges."},
+			{"id": "cnkeg", "name": "Barrel", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 2.5, "radius": 2.5, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
+				"desc": "Set down a barrel of powder at your feet. The barrel explodes after 3 seconds, or when your cannonball explodes near the barrel, for 100% damage within 2.5m. Holds 3 charges."},
 			{"id": "cnbig", "name": "Broadside", "kind": "sixbig", "icon": "cbig", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE A BROADSIDE",
 				"desc": "Hold to load, 3 steps, and aim a ring up to 9m away. You load while you walk, and stop to fire. Let go: 200%, 330% or 520% damage within 2m, 3m or 4m. Barrels in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
