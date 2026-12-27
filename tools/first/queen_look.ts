@@ -10,7 +10,7 @@ import type { Clay, Light, Stamp } from '../../src/art/first/queen_solid';
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--')), [who, dir, which = 'front'] = args, has = (f: string): boolean => process.argv.includes(`--${f}`);
 mkdirSync(dir, { recursive: true });
 export const SIZE = { w: 300, h: 250, ax: 140, ay: 195 };
-const SPIN: Record<string, number> = { front: -90, rear: 90, side: -135, away: 180, right: 0, toward: -45, swing: -90 };
+const SPIN: Record<string, number> = { front: -90, rear: 90, side: -135, away: 180, right: 0, toward: -45, sideR: 45, awayR: 135, swing: -90 };
 type Queen = (view: string) => { clay: Clay; stamps: Stamp[]; light: Light };
 const load = async (): Promise<Queen> => { const m = await import(`../../src/art/first/queen_${who}`) as { build: Queen }; return m.build; };
 const queen = await load();

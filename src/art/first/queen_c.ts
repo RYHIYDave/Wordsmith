@@ -95,9 +95,9 @@ export const SWING: PoseC = {
   hip: [-12, 0.6, 52], waist: [-5.4, 0.2, 59.4], chest: [1.2, 0, 65.6], neck: [7, -0.4, 72.6], head: [13.6, -1, 83.6],
   hipW: ways(-4, -34, 6), chestW: ways(14, -24, -6), headW: ways(-4, 15, 0),
   shL: [2.2, 9, 68], shR: [8, -8.4, 71], handL: HL, handR: at3(HL, WAY, 13), poleL: [-0.3, 0.8, -0.5], poleR: [0.1, -0.7, 0.4],
-  legs: [[[-13.4, 4.2, 50.4], [-27.6, 7.4, 39.4], [-42.6, 11.4, 33.4]], [[-13.4, -3, 51], [-28, 0.4, 43], [-44, 5.4, 39.4]]],
+  legs: [[[-13.4, 4.4, 50.6], [-28.4, 8.2, 41], [-44.4, 12, 34]], [[-13.4, -3, 51], [-28, 0.4, 43], [-45.4, 5, 41]]],
   spine: [at3(HL, WAY, -8), at3(HL, WAY, 8), at3(HL, WAY, 24), HEAD], hold: 0.163, gripR: 0.43,
-  torn: { round: [2, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.68, 0.1, 74, 0]], down: -9 },
+  torn: { round: [2, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.7, 0.09, 34, 0]], down: -9 },
   blade: [[2, 1.5, 0.5], [6, -13, -4], [5, -30, -5], [-3, -47, -2], [-17, -60, 6], [-34, -67, 18]].map((o) => add(HEAD, o as unknown as V3)), flat: norm([0.5, 0.26, 0.8]), inner: add(HEAD, [-30, -28, 8]),
   robe: {
     top: [[5.4, -9.6, 72], [0.4, -5.4, 74.6], [-1.6, 0, 75.2], [-2.6, 5.2, 73.8], [-0.8, 10, 69.8]],
@@ -105,8 +105,8 @@ export const SWING: PoseC = {
     leave: [[-10, -8, 84], [-20, 0, 84], [-34, 12, 66], [-44, 26, 44], [-40, 30, 22]],
     come: [[-24, 18, 26], [-40, 34, 10], [-66, 52, 4], [-66, 54, -6], [-30, 26, -10]], folds: 6, deep: 3.6, seed: 0.3, wave: 6,
   },
-  bear: [], sole: undefined, feet: undefined,
-  gown: { mid: [[-9, 0.6, 56], [-18, 2.2, 48.4], [-28, 5, 42.6], [-38.6, 8.6, 38.4], [-50, 13.4, 37]], ahead: [6.0, 6.5, 5.6, 5.0, 4.6], behind: [6.4, 7.2, 6.2, 5.6, 6], side: [6.9, 7.5, 6.0, 5.2, 5], swirl: 70, tail: [-30, 24, 12], tailAt: 160, slit: 60, slitFrom: 0.3, slitWide: 56 },
+  bear: [], sole: undefined, feet: [[-0.82, 0.24, -0.5], [-0.86, 0.26, -0.42]],
+  gown: { mid: [[-9, 0.6, 56], [-16.6, 2.2, 49.6], [-24.4, 4.4, 44.4], [-31.6, 6.4, 40.4], [-37.6, 8, 38.4]], ahead: [6.0, 6.5, 5.6, 5.0, 5.6], behind: [6.4, 7.2, 6.2, 5.6, 6.4], side: [6.9, 7.5, 6.4, 6.0, 6.6], swirl: 40, tail: [-42, 34, 21], tailAt: 172, slit: 70, slitFrom: 0.5, slitWide: 26 },
   hair: [
     [[-3, -2.4, 3.4], [-10, -2.6, 9], [-19, 0, 11], [-30, 5, 16], [-43, 11, 15]], [[-3.6, 0, 2], [-11, 0.4, 4.4], [-21, 3.6, 4], [-32, 9, 8.6], [-46, 16, 7]], [[-3.6, 2, 0.4], [-10, 3.4, -1.6], [-19, 7, -4], [-29, 12.6, -1], [-41, 20, -4]],
     [[-3.4, -1, 2.8], [-11, -1.2, 7], [-22, 1.6, 7.4], [-34, 7, 12.6], [-49, 14, 11]], [[-4, 0.6, -0.6], [-10, 2.4, -6], [-18, 6, -11], [-27, 12, -11], [-37, 19, -16]],
@@ -120,7 +120,7 @@ export const SWING: PoseC = {
 
 export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay(), M = {
-    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.42, whole: 10, least: 1 }),
+    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.42, whole: p.torn ? 34 : 10, least: 1 }),
     inside: c.stuff({ ramp: LINING, cuts: SEVEN, gain: 0.9, lift: 0.08, sky: 1.3, through: 0.5, whole: 9, most: 4, least: 1 }),
     black: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.94, lift: 0.0, through: 0.4, whole: 7, most: 4 }),
     bodice: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.6, lift: 0, whole: 2, most: 2, part: 0 }),
@@ -132,6 +132,8 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
     torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
     cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
+    // (in the swing the robe stands over her: some of the light still reaches her leg)
+    legSkin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: p.torn ? 0.24 : 0.04, through: p.torn ? 0.8 : 0, whole: 3, least: 1 }),
     armNear: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1, casts: false }),
     hair: c.stuff({ ramp: HAIR, cuts: SIX, gain: 1.05, lift: 0.08, sun: 0.9, sky: 1.2, through: 0.3, whole: 9, rim: 1, least: 1, part: 0 }),
     dead: c.stuff({ ramp: DEAD, cuts: SIX, gain: 1.05, lift: 0.05, whole: 3, rim: 1, bold: 1.1, paint: (d) => (d.p[2] < 1.6 ? -1 : 0) }),
@@ -188,8 +190,8 @@ function legs(c: Clay, M: Mats, p: PoseC): void {
     const d = norm(sub(ankle, knee)), toe = at3(ankle, norm(p.feet?.[i] ?? add(d, [0.55, 0, -0.5])), 9), heel = at3(ankle, [-1, 0, -0.35], 1.3);
     const kn = norm(sub(knee, lerp3(hip, ankle, 0.5))), top = i ? lerp3(hip, knee, 0.72) : hip, f = grow(1.0, bent([top, lerp3(top, knee, 0.5), at3(knee, kn, 0.3), at3(lerp3(knee, ankle, 0.3), kn, -0.7), lerp3(knee, ankle, 0.68), ankle], i ? [3.0, 2.8, 2.4, 2.5, 1.7, 1.15] : [5.0, 4.0, 2.55, 2.6, 1.7, 1.15], 22), bent([heel, at3(ankle, d, 0.6), lerp3(ankle, toe, 0.55), toe], [1.0, 1.3, 1.3, 0.4], 8));
     // (the black silk of the gown ends over the thigh in one slanting line, high at the hip)
-    const way = norm(sub(knee, hip)), side = p.hipW[1], silk = (q: V3): boolean => { const d = sub(q, hip), t = d[0] * way[0] + d[1] * way[1] + d[2] * way[2], o = d[0] * side[0] + d[1] * side[1] + d[2] * side[2]; return t < 6.5 - 0.7 * o; };
-    lay(c, `leg${i}`, M.skin, f, [Math.min(hip[0], ankle[0], toe[0]) - 7, Math.min(hip[1], ankle[1]) - 7, toe[2] - 2], [Math.max(hip[0], knee[0]) + 7, Math.max(hip[1], ankle[1]) + 7, hip[2] + 2], 0.5, i ? {} : { matOf: (q) => (silk(q) ? M.bodice : M.skin) });
+    const way = norm(sub(knee, hip)), side = p.hipW[1], silk = (q: V3): boolean => { const d = sub(q, hip), t = d[0] * way[0] + d[1] * way[1] + d[2] * way[2], o = d[0] * side[0] + d[1] * side[1] + d[2] * side[2]; return t < (p.torn ? 16 : 6.5) - 0.7 * o; };
+    lay(c, `leg${i}`, M.legSkin, f, [Math.min(hip[0], ankle[0], toe[0]) - 7, Math.min(hip[1], ankle[1]) - 7, toe[2] - 2], [Math.max(hip[0], knee[0]) + 7, Math.max(hip[1], ankle[1]) + 7, hip[2] + 2], 0.5, i ? {} : { matOf: (q) => (silk(q) ? M.bodice : M.legSkin) });
   });
 }
 
