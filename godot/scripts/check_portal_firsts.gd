@@ -25,9 +25,14 @@ func run(main, hero, _d: String) -> void:
 	h = hero
 	if M._touch != null:
 		M._touch.on = false
-	for c in HEROES:
-		await _first(c)
-	await _falls()
+	var part: String = M._arg("part")
+	if part in ["", "first"]:
+		for c in HEROES:
+			await _first(c)
+	if part in ["", "falls"]:
+		await _falls()
+	if part == "orb":
+		await _orb(_d)
 	print("PORTALFIRSTS done: %d wrong" % bad)
 
 
@@ -70,6 +75,22 @@ func _first(c: String) -> void:
 	if not ok:
 		bad += 1
 	print("PORTALFIRSTS %s FIRST %-12s given %s; the tap: %s; the Meldstone's pair %s; he said: %s" % ["OK" if ok else "WRONG", c, got, tap, L.meldstone_words(), said])
+
+
+## (`--part=orb`, with a screen) The number in the red orb: three digits, four, and a barrier's under it.
+func _orb(d: String) -> void:
+	for q in [["107", 107.0, 0.0], ["1079", 1079.0, 0.0], ["1079_barrier", 1079.0, 1046.0]]:
+		for i in 12:
+			h.max_life = q[1]
+			h.life = q[1]
+			h.max_barrier = q[2]
+			h.barrier = q[2]
+			await M.get_tree().process_frame
+		h.life = q[1]
+		await RenderingServer.frame_post_draw
+		var im: Image = M.get_viewport().get_texture().get_image()
+		print("PORTALFIRSTS orb %s: screen %s" % [q[0], im.get_size()])
+		im.get_region(Rect2i(0, 0, im.get_width() / 3, im.get_height() / 3)).save_png(d.path_join("orb_%s.png" % q[0]))
 
 
 func _falls() -> void:
