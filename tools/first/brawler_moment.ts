@@ -1,5 +1,5 @@
 // THE BRAWLER'S GREAT MOMENT AS A FLAT BLACK SHAPE, in three versions (the last blow of his chain, the fist on the mark), clay beside it. KEPT: the middle one, the haymaker
-// that comes right round, his whole body behind it: the only one that is a man striking from every side, also from straight before him and straight behind.
+// that comes right round, his whole body behind it: the clearest of the three from the diagonals and from the side. (Straight toward the eye and straight away from it none of the three is clear as a black shape.)
 //   npx tsx tools/first/brawler_moment.ts <out.png> [times]
 import { BARE_CANVAS as C, paintBare } from '../../src/art/first/brawler_bare';
 import { BLOWS, at } from '../../src/art/first/brawler_moves';
