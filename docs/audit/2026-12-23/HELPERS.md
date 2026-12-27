@@ -107,6 +107,9 @@ Running it:
 - LITTLE RED LIFE BARS over every enemy from the first hit until he is dead; a film of a level played shows them.
 - A MONSTER MOVES IN REAL PAINTED PICTURES like the others. An old one among new ones is thought up anew; new colours are not enough.
 
+- WHO IS STRUCK IS SEEN TO BE STRUCK: a blade as long as a wagon takes a hero off his feet and throws him the way it goes (hero.gd has the throw); standing there with a paler face is no hit. What cuts a floor leaves a pale scratch
+  with chips, no thin black line.
+
 ## 6. A boss's look [9 to 13, 20, 30, 43]
 
 - An updated look from the outline up, held against his drawn page: THE PAGE IS THE PROMISE, also for skin and colour, helpers and small things. Cut both out at one size, side by side, once per round.
@@ -169,6 +172,7 @@ Start close on what he does, then pull back; the hero small in the same picture.
 ## 10. Places and levels
 
 - THEMED AFTER ITS BOSS: at one second one says who lives there. ONE great thing a floor. Nobody else's floor has its light. Something slow moves the light: a window's slab, a lantern, a wave of dark; never behind a warning.
+- EVERY ROOM HAS A CHARACTER (“The king's hall doesn't have any character and needs work.”): in three words what room it is and who lived there; no two rooms of a level share their recipe or their light.
 - THE SCALE: a wall's block 9 to 11 dots high and 20 to 32 across, a paving stone half a tile, at most one (docs/audit/2026-12-23/scale/THE_SCALE.md). Only the one great thing is large.
 - ROOM TO FIGHT: full along its walls, free in the middle; a boss's hall at least 16 by 13 tiles with a free circle of 11; what is thrown lies four seconds at most. But no hall is barren: walls, light, floor tell whose it is.
 - THE GROUND is three calm tones in large shapes, a lighter rim where the light falls in, a third of the screen in shade; each ROOM its own ground. No torn pale patches with loose dots, no even carpet, no dark L shapes, no rows. It takes part: waves wipe the ripples smooth, what fell leaves its dent.
@@ -177,6 +181,8 @@ Start close on what he does, then pull back; the hero small in the same picture.
 - LIGHT COMES FROM SOMETHING ONE CAN SEE, in every level: one window, one beam, one patch with its bars, in the window's own shape; a fire's pool is a clean round in painted steps round its flame, never whole plates, never loose dots,
   never a slice cut out by its own post. A beam out of nowhere is taken out. The models: level 1 (src/art/king_vault.ts), the wards of level 14 (src/art/high_windows.ts).
 - EVERY LEVEL ITS OWN LIGHT (“I don’t want every level to look the same with the same light coming through all the windows.  We want variety in these levels”): the list is docs/audit/2026-12-26/queue/light_variety.md; no light idea twice.
+- NO LOOSE SCRAPS OF LIGHT OR DARK: a pool of light is ONE piece, no islands outside it, no holes in it; a dark shape on a floor is the shadow of a thing one sees standing there, with its foot at that thing.
+- WHAT IS PUT INTO A PLACE STANDS REALLY IN IT, and its place is lit for it (“B, but really get it in the alcove and adjust the lighting”). Nothing large in the middle of the way.
 - EVERY ROOM HAS A CHARACTER (“The king's hall doesn't have any character and needs work.”): in three words one can say what room it is and who lived there, from one picture without a name; no two rooms of a level share their recipe.
 - WHAT BLOCKS THE WAY IS SEEN: no closed ground without a thing on it, nothing hidden straight behind another thing (same x − y on the map), nothing large in the middle of the way.
 - Everything on it is painted like it: chests, traps, waypoint, doors, torches, signs. With the new place on, traps and waypoint must still be made. Solid tiles: tools/solid_places.ts, solid_place.gd; pictures in the floor's own inks.
@@ -186,6 +192,8 @@ Start close on what he does, then pull back; the hero small in the same picture.
 - A PAGE OF CHOICES (a talent tree above all) says at one glance WHERE ONE BEGINS and WHAT ONE CAN TAKE NEXT: START beside its first talents with a bright double rim, what can be
   taken in full colour, what cannot yet about 70 of 100 as light; the shape of the whole stays readable from the first moment. Names stand always at the same place, at the far end of their
   branch, in one size, each branch in its own colour. A tree is only vaguely shaped like its hero, never a drawn picture of a thing; no shield in the Warrior's.
+- EVERY PAGE OF THE INVENTORY FITS INTO THE INVENTORY'S WINDOW (“It’s still gotta fit in the inventory window dude”): the right half of the screen, the same edge, the same row of pages; nothing moves from page to page. Room is
+  won by smaller plates and letters, never by a wider page. From every talent he has an arrow is seen to every one he can take next.
 - A branch in two halves has its title centred between them. No branch without a title.
 - A BUTTON SAYS WHAT IT IS (AXE, SWORD, HAMMER), and the one that is chosen is lit; never YOURS, SWAP, SELECT.
 - LIKE THINGS SIDE BY SIDE HAVE ONE LETTER SIZE; no word is squeezed to fit, leaves its box or lies on another: give it room, or all of them go smaller together.
