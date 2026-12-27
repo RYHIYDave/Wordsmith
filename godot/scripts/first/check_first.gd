@@ -114,6 +114,28 @@ func _near(p: Array, q: Array) -> bool:
 	return true
 
 
+## One blow with the word `w` before it ("": none): [the most sheets laid at once along his blade (swipe_true.gd), whether the stroke painted with him was seen].
+func _worded(w: String, room: Vector2) -> Array:
+	for j in range(h.loadout.slots(0, "front").size() - 1, -1, -1):
+		h.loadout.take(0, "front", j)
+	if w != "":
+		h.loadout.put(0, "front", w)
+	h.talents_changed()
+	h.arm()
+	h.world = room
+	h._place()
+	await _play(1.5)
+	var out := [0, false]
+	var t := 0.0
+	while t < 0.9:
+		h.auto_attack = t < 0.1
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		out[0] = maxi(out[0], h.swipe.strokes.size() if h.swipe != null else 0)
+		out[1] = out[1] or (h.first._stroke != null and h.first._stroke.visible)
+	return out
+
+
 func run(main, hero, d: String) -> void:
 	seed(20261227)
 	# (nothing is looked at: nothing is drawn. It wants --fixed-fps)
@@ -174,5 +196,10 @@ func run(main, hero, d: String) -> void:
 			if two == null or two.get_format() != Image.FORMAT_L8 or two.get_size() != one.get_size() or two.get_data() != one.get_data():
 				off.append(png)
 		_line_(off.is_empty(), "his %d sheets are the same dot for dot as the app loads them %s" % [h.first.file.d["sheets"].size(), off])
+	if h.first != null and str(h.cls) in First.Swipe.WHO and h.first.lists.has("tap1") and h.first.lists["tap1"].has("path"):
+		h.loadout.set_level(20, true)
+		var plain: Array = await _worded("", room)
+		var fire: Array = await _worded("fire", room)
+		_line_(plain == [0, true] and int(fire[0]) > 0 and not fire[1], "a word lies along the new blade: with FIRE before his blow its own sheet is laid (%d) and the painted stroke left out; without a word only the painted stroke is seen" % int(fire[0]))
 	print("CHECK %d of %d right%s" % [_said - _wrong.size(), _said, "" if _wrong.is_empty() else ", WRONG: %s" % [_wrong]])
 	M.get_tree().quit()

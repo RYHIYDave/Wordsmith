@@ -15,6 +15,8 @@
 //   `blow`: what the world answers when it meets somebody (godot/scripts/first/answers.gd says what may stand in it): `way` [ahead, to his left] the way it goes as it lands ...
 //   `over(side, i)`: what flies over him in a blow, his stroke of steel or the fire of his gun, painted alone (what of him stands before it cut out of it): a layer of its own in the game, so that the
 //   edge drawn round him in a crowd is his and not the stroke's. null where there is none.
+//   `path`: the way of what he strikes with, asked eight times a picture round the blow: a word made of something (fire, ice, venom) lays its own sheet along it in the game, in place of `over`; a word
+//   that only colours a blow (power, wind) colours `over` itself. Without it a word's sheet is not seen on him.
 //   `steady`: a loop that hardly moves (standing): a tone that lies just at the edge of two does not blink as he breathes: each dot of one part takes the middle one of so many pictures before and
 //   after it (3). It wants `part` in its shots.
 //   `room(i)`: places in his own room (x the way he faces, y to his left, z up, in dots) the game needs at picture i: `feet` the middle of each foot, for his shade; `knot` where his
@@ -42,6 +44,8 @@ export interface FirstList {
   n: number; fps?: number; hit?: number; stride?: number; blow?: Record<string, unknown>;
   shot: (side: WuSide, i: number) => Shot;
   over?: (side: WuSide, i: number) => Shot | null;
+  /** The way of what he strikes with, from the picture `at[0] - 1` to `at[1]`, in his room: its root, its tip, the middle of his chest. A word laid on the blow (fire, ice) goes along it. */
+  path?: { at: readonly [number, number]; of: (f: number) => { root: V3; tip: V3; mid: V3 } };
   steady?: number;
   room?: (i: number) => Room;
 }
@@ -170,6 +174,9 @@ async function main(): Promise<void> {
     if (sides.some((s) => s.some((c) => c.eye))) eyes[n] = sides.map((s) => s.slice(0, many).map((c) => c.eye ?? 0));
     order.push(...mine.sort((a, b) => all[b].h - all[a].h));
   }
+  // (the colours of what lies over him, the lightest first: what a word colours)
+  const overs = new Set(Object.values(over).flatMap((s) => s.flat()).filter((i) => i >= 0)), shine = new Set<number>();
+  for (const i of overs) { const c = all[i], u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h); for (const v of u) if (v >>> 24) shine.add(v); }
   const count = new Map<number, number>();
   for (const c of all) { const u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h); for (const v of u) if (v >>> 24) count.set(v, (count.get(v) ?? 0) + 1); }
   let cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
@@ -198,12 +205,13 @@ async function main(): Promise<void> {
   for (const f of fs.readdirSync(to)) if (/^.*-\d+\.png$/.test(f) && f.startsWith(`${hero}-`) && Number(f.slice(hero.length + 1, -4)) >= sheets.length) for (const g of [f, `${f}.import`]) fs.rmSync(path.join(to, g), { force: true });
   let bytes = 0;
   sheets.forEach((s, i) => { const h = Math.min(H2, (s.h + 3) & ~3), png = greyPng(W, h, s.d.subarray(0, W * h)); bytes += png.length; fs.writeFileSync(path.join(to, `${hero}-${i}.png`), png); });
+  const light = (c: number): number => (c & 255) * 3 + ((c >>> 8) & 255) * 6 + ((c >>> 16) & 255);
   const hex = (c: number): string => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`;
   const lists = Object.fromEntries(names.map((n) => {
-    const { n: many, fps, hit, stride, blow, room } = H.lists[n], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
-    return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(eyes[n] ? { eyes: eyes[n] } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
+    const { n: many, fps, hit, stride, blow, room, path: way } = H.lists[n], places = way ? Array.from({ length: (way.at[1] - way.at[0] + 1) * 8 + 1 }, (_, k) => way.of(way.at[0] - 1 + k / 8)).flatMap((q) => [...q.root, ...q.tip, ...q.mid]) : [], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
+    return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(over[n] ? { over: over[n] } : {}), ...(eyes[n] ? { eyes: eyes[n] } : {}), ...(way ? { path: { sub: 8, at: way.at, p: places.map(round) } } : {}), ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
   }));
-  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
+  const json = JSON.stringify({ hero: H.hero, tall: H.tall, ...(H.reach ? { reach: H.reach } : {}), sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], ...(shine.size ? { over_inks: [...shine].sort((a, b) => light(b) - light(a)).map((c) => num.get(c) ?? 0) } : {}), frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
   fs.writeFileSync(path.join(to, `${hero}.json`), json);
   const dots = sheets.reduce((a, s) => a + W * Math.min(H2, (s.h + 3) & ~3), 0);
   console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);

@@ -4,7 +4,7 @@ import { WF_CANVAS, paintFirst, swordOf } from '../../src/art/warrior_first';
 import type { Coat } from '../../src/art/warrior_first';
 import { WF_MOVES, drape, skeletonAt } from '../../src/art/warrior_first_moves';
 import type { WfMove } from '../../src/art/warrior_first_moves';
-import { BLOWS, blowPicture, inBlow } from '../../src/art/first/warrior_blows';
+import { BLOWS, blowPicture, blowSkeleton, inBlow } from '../../src/art/first/warrior_blows';
 import type { Blow } from '../../src/art/first/warrior_blows';
 import type { Painted } from '../../src/art/first_paint';
 import { ENDS } from '../../src/art/first_scarf';
@@ -41,12 +41,13 @@ function blow(m: Blow): FirstList {
     n: m.n, hit: m.hit, ...(m.answer ? { blow: m.answer } : {}),
     room: (i) => roomOf(inBlow(m, i)),
     shot: (side, i) => { const { d, him } = blowPicture(m, side, i); return shot(d, him); },
+    path: { at: [m.hit - 1, m.hit + 4], of: (f) => { const s = blowSkeleton(m.keys, f), w = swordOf(s); return { root: w.guard, tip: w.tip, mid: lerp3(s.ribs, s.neck, 0.5) }; } },
     over: (side, i) => { const o = Math.abs(i - m.hit) > 8 ? null : blowPicture(m, side, i, true, true).over; return o ? shot(o) : null; },
   };
 }
 /** His scarf's two ends (art/first_scarf.ts), hung by the game from the knot behind his neck; its tones are those of the scarf round his neck (art/warrior_first.ts WINE). */
 const WINE = ['#2c0a33', '#4f0e38', '#84173a', '#ae2641', '#d8505a'];
-const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: WINE, shade: i ? -0.5 : 0, trunk: 9.5, head: 13 }));
+const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: WINE, shade: i ? -0.7 : -0.3, trunk: 9.5, head: 13 }));
 export const HERO: FirstHero = {
   // (the point of his great sword is 2.2 tiles from the middle of him as each of the three lands; it was 1.7: tools/first/warrior_reach.ts)
   hero: 'warrior', tall: 72, reach: 2.2, cloth: scarf,

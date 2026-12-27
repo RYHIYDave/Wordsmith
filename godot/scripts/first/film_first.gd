@@ -3,7 +3,7 @@
 ## again, and stands two seconds. Everything that is left to chance is drawn from one seed, so that two runs of it are the same but for his pictures.
 ##   --of=<hero>  --floor=floor4  --spot=x,y (else it finds free ground)  --kinds=skeleton  --large=golem (none: no large one)  --far=1 (he strikes from three and a half tiles)
 ##   --spots=<n>: no film, the n best free places of the level pictured, to choose one by eye (LAYING in tools/first/game.sh keeps the level the same)
-##   --taps=3 how many blows his chain has   --stills=1 (instead of the film: <shots>/stand.png, run_<n>.png, peak_<n>.png, whole)
+##   --words=fire,power laid before his plain blow   --taps=3 how many blows his chain has   --stills=1 (instead of the film: <shots>/stand.png, run_<n>.png, peak_<n>.png, whole)
 ##   FILM <second> <what> and ENDS on the log.
 extends "res://scripts/film_twelve.gd"
 
@@ -197,6 +197,11 @@ func run(main, hero, d: String) -> void:
 		for s_ in ["front", "behind"]:
 			for j in h.loadout.slots(i, s_).size():
 				h.loadout.take(i, s_, j)
+	# (`--words=fire`: laid before his plain blow, to see what they do to it)
+	if M._arg("words") != "":
+		h.loadout.set_level(20, true)
+	for w in M._arg("words").split(",", false):
+		print("WORD %s: %s" % [w, h.loadout.put(0, "front", w)])
 	h.talents_changed()
 	h.arm()
 	M.loot.points = 0

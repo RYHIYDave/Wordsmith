@@ -13,6 +13,8 @@ const Ink := preload("res://scripts/ink.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Cloth := preload("res://scripts/first/cloth.gd")
 const Answers := preload("res://scripts/first/answers.gd")
+const Swipe := preload("res://scripts/swipe_true.gd")
+const Kit := preload("res://scripts/attack_kit.gd")
 
 static var ON := false
 const DIR := "res://assets/first"
@@ -26,6 +28,8 @@ const NUMBERS := {0: "stand", 2: "run", 3: "run1", 4: "run2", 5: "run3", 14: "ta
 	47: "struck_b", 57: "fall"}
 const SWORD := {0: "stand", 2: "run", 14: "tap1", 19: "tap2", 20: "tap3", 39: "leap", 41: "hold_on", 44: "hold", 45: "leap_land", 46: "struck_f", 47: "struck_b", 57: "fall", 116: "rest1", 117: "rest2",
 	118: "rest3"}
+## And back: by which number the swipe and what the words strew know a move of his (swing_path.gd, fx.gd).
+const OLD := {"tap1": 14, "tap2": 19, "tap3": 20, "leap": 39, "hold_on": 41, "hold_end": 43, "hold": 44, "leap_land": 45}
 ## One that is not there yet is its nearest, as far as that is no lie; everything else is his old pictures till it is painted.
 const NEAR := {"town_stand": "stand", "town_run": "run", "run1": "run", "run2": "run", "run3": "run", "stand2": "stand", "stand3": "stand", "rest1": "stand", "rest2": "stand", "rest3": "stand",
 	"struck_f": "stand", "struck_b": "struck_f", "tap2": "tap1", "tap3": "tap2", "town_walk": "town_run"}
@@ -64,6 +68,33 @@ class File extends RefCounted:
 	var _kept: Texture2D
 	## (the colours of the light alone; null: it is in his pictures)
 	var rim: Texture2D = null
+
+	## What lies over him in a blow (`over_inks`: its colours, the lightest first) in a word's colours: row `row` of swipe_true.gd TONES.
+	func tinted(row: int) -> ShaderMaterial:
+		if _tints.has(row):
+			return _tints[row]
+		var to: Array = Swipe.TONES[Swipe.NAMES[row]]
+		var cols := PackedByteArray()
+		for c in d["inks"]:
+			var k := Color.html(str(c))
+			cols.append_array(PackedByteArray([k.r8, k.g8, k.b8, k.a8]))
+		var own: Array = d.get("over_inks", [])
+		for i in own.size():
+			var k := Color(str(to[roundi(6.0 * i / maxf(1.0, own.size() - 1.0))]))
+			var o := int(own[i]) * 4
+			cols[o] = k.r8
+			cols[o + 1] = k.g8
+			cols[o + 2] = k.b8
+			cols[o + 3] = 255
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = Ink.PLAIN
+		m.set_shader_parameter(&"ink_list", _list(cols))
+		m.set_meta(&"looks_up", true)
+		_tints[row] = m
+		return m
+
+	var _tints := {}
 
 	static func _list(cols: PackedByteArray) -> Texture2D:
 		return Ink.Loader.list_of("first " + cols.hex_encode().md5_text(), cols)
@@ -369,8 +400,16 @@ var _stroke: Sprite2D = null
 
 func _over_him(f: Dictionary) -> void:
 	var n := -1
-	if f.has("first") and h._sprite.visible and not now.is_empty() and now["L"].has("over"):
-		n = int(now["L"]["over"][now["side"]][now["i"]])
+	var row := 0
+	if f.has("first") and h._sprite.visible and not now.is_empty():
+		var laid := false
+		if Swipe.ON and OLD.has(now["name"]) and str(cls) in Swipe.WHO:
+			var w := _words()
+			laid = bool(w[1]) and now["L"].has("path")
+			row = int(w[2])
+			Swipe.seen(h, OLD[now["name"]], int(now["side"]), int(now["i"]), not laid)
+		if now["L"].has("over") and not laid:
+			n = int(now["L"]["over"][now["side"]][now["i"]])
 	if n < 0:
 		if _stroke != null:
 			_stroke.visible = false
@@ -383,12 +422,37 @@ func _over_him(f: Dictionary) -> void:
 		_stroke.z_index = 55
 		h.add_child(_stroke)
 	var g := file.frame(n)
-	Ink.wear(_stroke, g["tex"])
+	if row > 0:
+		_stroke.texture = g["tex"]
+		_stroke.material = file.tinted(row)
+	else:
+		if _stroke.material != null and _stroke.material.has_meta(&"looks_up"):
+			_stroke.material = null
+		Ink.wear(_stroke, g["tex"])
 	_stroke.visible = true
 	_stroke.offset = g["offset"]
 	_stroke.scale = h._sprite.scale
 	_stroke.position = h._sprite.position
 	_stroke.modulate = h._sprite.modulate
+
+
+## WHAT A WORD DOES TO THE LOOK OF A BLOW, asked once a blow: [which blow, whether its own sheet is laid, the row of colours of the painted stroke (0 its own)]. A word made of something (fire, ice,
+## venom, steel) lays its own sheet along the new blade's way (the list's `path`), and the painted stroke is left out; one that only colours a blow (power, wind) colours the painted stroke.
+var _worded := [-1, false, 0]
+
+
+func _words() -> Array:
+	if int(_worded[0]) != _blow:
+		var m := move_of(now["name"])
+		var made := Kit.made_of(h, m)
+		var plain := made == "" or made == "own" or made.begins_with("page_")
+		_worded = [_blow, not plain, Swipe.of(h).row_of(m) if plain else 0]
+	return _worded
+
+
+## Which of his three moves a list belongs to: his blow, his hold, his big one.
+static func move_of(what: String) -> int:
+	return 0 if what.begins_with("tap") else 1 if what.begins_with("hold") else 2
 
 
 ## A light on him that leaves a short streak where he moves fast: his burning slit, an eye. A list's `eyes` says at which dot of each picture it is SEEN (tools/first/bake.ts `eye`): the streak begins
@@ -451,6 +515,10 @@ func _draw_streak() -> void:
 		var k := gone_ / most
 		if k >= 1.0:
 			break
+		# (no longer than that, however far he went in one picture)
+		if gone_ + l > most:
+			b = a + (b - a) * ((most - gone_) / l)
+			l = most - gone_
 		var n := (b - a).normalized().orthogonal()
 		var w0 := 2.0 * (1.0 - k)
 		var w1 := maxf(0.4, 2.0 * (1.0 - (gone_ + l) / most))
