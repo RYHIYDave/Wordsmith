@@ -1,194 +1,177 @@
-## CHECKS: THE FIRST BURN, TAUGHT AT THE ARMOURER (loot.gd BURN_TUT, burn_tut_give, burn_tut; town.gd _first_burn; guide.gd its
-## banner and SKIP; hud.gd the INVENTORY button pointed at; inventory.gd and burn_tut.gd its steps; save.gd burnTut). His words, 10 Dec
-## 2026, 22:17: “I’d like one of the earlier quests, maybe the armorer’s first quest with the stoker, to give a crafting tutorial.”
-## The switch is off in the game: this check puts it on for itself and puts back what it found.
-##   `--only=burntut --shots=<dir>` (with `--fixed-fps 30`; for the pictures `--phone=1266x585 --touch=1`): off, the hand-in as today
-##   (his word, nothing else); on, for each of the six classes: the hand-in gives his word and a plain weapon of his own kind, which
-##   the word will burn onto; the Warrior through every step, each pictured (s1 ... s6), nothing burned unless BURN IT is pressed,
-##   then never again (the same hand-in again, the screen opened again, the save read back); then SKIP at each step, CANCEL and the
-##   screen closed mid-way, BURN IT pressed (the Ranger), and never for the practice room, a test hero, an endless level.
-##   `--burnfilm=1`: instead, the Warrior's walk through it filmed, 30 pictures a second (<dir>/film/NNNN.jpg, then
-##   <dir>/burn_tut.mp4 by ffmpeg).
-## A line each, OK or WRONG; the last line BURNTUT: N checks, M wrong.
+## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): `--only=burntut --shots=<dir> --phone=1266x585 --touch=1 --part=...`, by touches as a phone sends them.
+##   film: the whole of it as an unhurried finger does it, its touches seen (with `--write-movie`).
+##   steps: a picture of each step.
+##   walk: the whole of it with `--heroes=`, once burned and once kept.
+##   more: NOT NOW three times; SKIP at every step; the app closed at every step and opened again; a full bag; many runes; a save from the middle of the old lesson; PROMPTS off.
+##   screens: this screen (`--name=`): every step's plate whole, on nothing lit, nothing of its letters outside it.
+## Last line: "BURNTUT <part>: N checks, M wrong".
 extends RefCounted
 
-const Loot := preload("res://scripts/loot.gd")
-const Words := preload("res://scripts/words.gd")
+const S := preload("res://scripts/slate.gd")
 const Save := preload("res://scripts/save.gd")
-const Guide := preload("res://scripts/guide.gd")
-
-const CLASSES := ["warrior", "ranger", "mage", "warlock", "tinkerer", "brawler"]
+const Words := preload("res://scripts/words.gd")
 
 var M
 var h
 var loot
 var inv
+var B
 var n := 0
 var bad: Array = []
 var dir := ""
+var part := ""
 var film := false
-var frame := 0
+var _mark: Node2D
+var _marks: Array = []
 
 
-func _line(ok: bool, what: String) -> void:
+func _line(ok: bool, what: String) -> bool:
 	n += 1
 	if not ok:
 		bad.append(n)
-	print("BURNTUT %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
+	print("BURNTUT %s %02d %s: %s" % [part, n, "OK" if ok else "WRONG", what])
+	return ok
 
 
-## A picture with the pointer's edge lit (it pulses three times a second: hud.gd's own beat).
-func _snap(name: String) -> void:
-	if dir == "" or film:
-		return
-	var t := 0.0
-	var clock = inv if inv.visible else M._hud
-	while int(floorf(float(clock._t) * 3.0)) % 2 != 0 and t < 0.5:
+func _frames(k: int) -> void:
+	for i in k:
 		await M.get_tree().process_frame
-		t += M.get_process_delta_time()
-	await M._snap(dir + "/" + name + ".png")
+		if M._touch.fake_now >= 0:
+			M._touch.fake_now += 33
 
 
-## A while: waited, or, filming, every frame of it kept.
-func _hold(secs: float) -> void:
-	if not film:
-		await M._wait(secs)
+func _until(what: Callable, most := 200) -> bool:
+	for i in most:
+		if what.call():
+			return true
+		await _frames(1)
+	return what.call()
+
+
+func _finger(at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.position = M.get_viewport().get_final_transform() * at
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _tap(at: Vector2) -> void:
+	_marks = [at, 0.0]
+	_finger(at, true)
+	await _frames(3)
+	_finger(at, false)
+	await _frames(2)
+
+
+## A press on a HUD button, its place in the HUD's game pixels (check_portal_run.gd, too).
+func _hud_tap(r: Rect2) -> void:
+	await _tap(M._hud.position + r.get_center() * 2.0)
+
+
+## (nothing is drawn but for the pictures; it needs --fixed-fps)
+func _snap(name_: String) -> void:
+	if DisplayServer.get_name() == "headless" or film:
 		return
-	for i in int(secs * 30.0):
-		await M.get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		var img: Image = M.get_viewport().get_texture().get_image()
-		img.save_jpg("%s/film/%04d.jpg" % [dir, frame], 0.9)
-		frame += 1
-
-
-func _said(text: String) -> bool:
-	for hd in M._speech.heard:
-		if str(hd[1]) == text:
-			return true
-	for m in loot.msgs:
-		if str(m["text"]).contains(text):
-			return true
-	return false
-
-
-func _inner(line: String) -> String:
-	var a := line.find("\"")
-	return line.substr(a + 1, line.rfind("\"") - a - 1)
+	RenderingServer.render_loop_enabled = true
+	B.still = true
+	await _frames(4)
+	await RenderingServer.frame_post_draw
+	B.still = false
+	RenderingServer.render_loop_enabled = false
+	var img: Image = M.get_viewport().get_texture().get_image()
+	img.save_png("%s/%s.png" % [dir, name_])
 
 
 func _forge() -> Vector2:
-	for s in M.town.data.get("stations", []):
-		if str(s["kind"]) == "armourer":
-			return Vector2(float(s["x"]), float(s["y"]))
-	return Vector2(19.5, 7.5)
+	var at = M._speech._where(M.town, "armourer")
+	return at if at != null else Vector2(19.5, 7.5)
 
 
-## A hero of class `c` back in town with floor 3's furnace out, the armourer's reward due; his first word set on Strike, a few
-## pieces in his bag, and no word to spare yet.
-func _hero(c: String) -> void:
+## Hero `c` home from level 3 in town, these runes in his bag (his first one in his first attack), beside the armourer.
+func _home(c: String, words: Dictionary, bag := 2) -> void:
 	if inv.visible:
 		inv.toggle()
-	seed(11)
 	M.set_class(c, true)
-	loot.taught = true
+	Save.restore_run(M, {"cls": c, "level": 6, "way": 4, "cleared": 3, "depth": 4, "oneLife": true, "ring": true, "asked": true})
+	h = M.hero
+	M.one_told = true
+	M.portal = {"level": 4, "card": "pinewood", "deck": ["ward"], "last": "yard", "talk": {"met": true, "trip": true, "wheel": true, "big": 4}}
 	loot.word_tried = true
-	loot.quest_given = true
-	loot.ring_lit = true
-	loot.quest = ""
-	loot.furnace = "out"
-	loot.meld_ask = false
-	loot.meld = ""
 	loot.burn_tut = ""
-	loot.level = 7
-	for k in loot.words.keys():
-		loot.words[k] = 0
-	loot.bag = [loot._piece_of(3, 1), loot._piece_of(3, 0), loot._piece_of(4, 2), loot._piece_of(3, 0)].filter(func(it): return int(it.get("rarity", 0)) < 3 and str(it.get("slot", "")) != "mainhand")
+	loot.offer = ""
+	loot.points = 0
+	M.talk_said = {}
+	h.walked = 1000.0
+	h.unhurt = true
+	for w in loot.words.keys():
+		loot.words[w] = 0
+	for w in words:
+		loot.words[w] = words[w]
+	if h.loadout.fronts(0).is_empty() and h.loadout.behinds(0).is_empty():
+		h.loadout.put(0, "front", loot.first_word())
+	loot.bag = []
+	for i in bag:
+		loot.bag.append(loot._piece_of(3, i % 2))
 	loot.derive()
-	M._speech.heard.clear()
-	loot.msgs.clear()
-	h.walked = 5.0
-	M.way_depth = 4
-	await M.go_to("town", "gate")
-	await M._wait(0.8)
+	M._build("town", "start")
+	M._arrived()
+	await _frames(30)
+	await _beside()
+
+
+func _beside() -> void:
 	h.world = M._spot_near(_forge(), 1.4, h.world)
-	await M._wait(0.5)
+	h._place()
+	await _frames(20)
 
 
-## The armourer used with his reward due: E, as a player does.
-func _hand_in() -> void:
-	await M._key(KEY_E)
-	await M._wait(0.2)
-
-
-## The tutor piece's place in the bag, or -1.
-func _tutor() -> int:
-	for i in loot.bag.size():
-		if loot.bag[i] is Dictionary and loot.bag[i].get("tutor", false):
-			return i
-	return -1
-
-
-func _st() -> Dictionary:
-	return inv._bt.shown
-
-
-## A tap on a place of the gear screen as it is laid out (inventory.gd _pressed and _released: what a finger's tap does there).
-func _tap(r: Rect2) -> void:
-	var at := r.get_center()
-	inv._mouse = at
-	inv._pressed(at)
-	inv._released(at)
-	# (a finger lifted leaves nothing pointed at)
-	inv._mouse = Vector2(-1000, -1000)
-	inv.queue_redraw()
-	await M.get_tree().process_frame
-	await _drawn()
-
-
-func _tap_button(action: String) -> bool:
-	for b in inv._bt.buttons:
-		if b[1] == action:
-			await _tap(b[0])
-			return true
-	return false
-
-
-func _tile_of(w: String):
-	for c in inv._pouch:
-		if not c.get("lex", false) and c["w"] == w:
-			return c["r"]
-	return null
-
-
-## A press on a HUD button, as the mouse or a finger makes it (hud.gd _input).
-func _hud_tap(r: Rect2) -> void:
-	var hud = M._hud
-	var at: Vector2 = (hud.position + r.get_center() * 2.0) / 2.0
-	# (a finger's tap, as the phone sends it, through touch.gd: a mouse's click would put the phone's layout away)
-	for down in [true, false]:
-		var e := InputEventScreenTouch.new()
-		e.index = 0
-		e.position = at * 2.0
-		e.pressed = down
-		M.get_viewport().push_input(e, true)
-		for i in 3:
-			await M.get_tree().process_frame
-
-
-## Frames until the gear screen has drawn its step.
-func _settle() -> void:
-	for i in 3:
-		await M.get_tree().process_frame
-	await _drawn()
-
-
-## (without a screen nothing says that a frame is drawn; what is laid out, is)
-func _drawn() -> void:
-	if DisplayServer.get_name() == "headless":
-		await M.get_tree().process_frame
+## The armourer used: the button at the foot.
+func _use() -> void:
+	await _frames(2)
+	if M._hud._use_button.has_area():
+		await _hud_tap(M._hud._use_button)
 	else:
-		await RenderingServer.frame_post_draw
+		Input.action_press("interact")
+		await _frames(2)
+		Input.action_release("interact")
+	await _until(func(): return M.talk_up() or inv.visible, 40)
+	await _frames(14)
+
+
+func _choice(i: int) -> void:
+	var P = M.talk
+	await _tap(((P._on if i == 0 else P._skip) as Rect2).get_center() + P.position)
+	await _frames(4)
+
+
+func _plain() -> int:
+	return B.weapon(loot)
+
+
+## The step `k` asked for, its things drawn.
+func _asked(k: int) -> bool:
+	var there: bool = await _until(func(): return B.step == k and B.phase == "ask")
+	await _frames(3)
+	return there
+
+
+func _do(what := "") -> void:
+	var r: Rect2 = B.thing() if what == "" else B._button("no")
+	await _tap(r.get_center() + B.position)
+
+
+## From the armourer to step `k`.
+func _to(k: int) -> bool:
+	await _use()
+	if not M.talk_up():
+		return false
+	await _choice(0)
+	for i in range(1, k):
+		if not await _asked(i):
+			return false
+		await _do()
+	return await _asked(k)
 
 
 func run(main, hero, d: String) -> void:
@@ -197,317 +180,363 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	loot = M.loot
 	inv = M._inv
-	h.unhurt = true
-	film = M._arg("burnfilm") == "1"
-	var was: bool = Loot.BURN_TUT
-	if film:
-		DirAccess.make_dir_recursive_absolute(dir + "/film")
-		Loot.BURN_TUT = true
-		await _walk(true)
-		Loot.BURN_TUT = was
-		var out := []
-		var code := OS.execute("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "30", "-i", dir + "/film/%04d.jpg", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-movflags", "+faststart", dir + "/burn_tut.mp4"], out, true)
-		print("BURNTUT film: %d frames, ffmpeg %d %s" % [frame, code, out])
+	B = M.burn_lesson
+	part = M._arg("part") if M._arg("part") != "" else "walk"
+	film = part == "film"
+	M._touch.on = true
+	M._touch.fake_now = 100000
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless" or film
+	match part:
+		"film":
+			await _film()
+		"steps":
+			await _steps()
+		"walk":
+			for c in M._arg("heroes").split(",") if M._arg("heroes") != "" else ["warrior", "mage", "spellslinger"]:
+				await _walk(c, false)
+				await _walk(c, true)
+		"more":
+			await _more()
+		"screens":
+			await _screens()
+	print("BURNTUT %s: %d checks, %d wrong%s" % [part, n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
+
+
+class _Marks extends Node2D:
+	var c
+	func _process(_dt: float) -> void:
+		queue_redraw()
+	func _draw() -> void:
+		if c._marks.is_empty():
+			return
+		c._marks[1] = float(c._marks[1]) + 1.0 / 30.0
+		var t: float = c._marks[1]
+		if t > 0.5:
+			return
+		draw_circle(c._marks[0], 17.0, Color(1.0, 0.78, 0.55, 0.85 if t < 0.2 else 0.85 * (0.5 - t) / 0.3))
+		draw_arc(c._marks[0], 17.0 + 60.0 * t, 0.0, TAU, 40, Color(1.0, 0.78, 0.55, 1.0 - t * 2.0), 4.0)
+
+
+func _film() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	_mark = _Marks.new()
+	_mark.c = self
+	_mark.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child(_mark)
+	M.add_child(layer)
+	RenderingServer.render_loop_enabled = false
+	await _home("warrior", {"heavy": 2, "swift": 1, "leech": 1})
+	await _until(func(): return M._speech.talk_line.is_empty(), 300)
+	RenderingServer.render_loop_enabled = true
+	print("BURNTUT film starts at frame %d" % Engine.get_process_frames())
+	await _frames(45)
+	await _hud_tap(M._hud._use_button)
+	await _frames(170)
+	await _choice(0)
+	for q in [[1, 60], [2, 65], [3, 65], [4, 120], [5, 90], [6, 150]]:
+		await _asked(q[0])
+		await _frames(q[1])
+		await _do()
+	await _frames(60)
+	_line(B.step == 0 and loot.burn_tut == "done", "the film is through")
+
+
+func _steps() -> void:
+	await _home(M._arg("cls") if M._arg("cls") != "" else "warrior", {"heavy": 2, "swift": 1, "leech": 1})
+	await _snap("0_mark")
+	await _use()
+	await _snap("0_he_asks")
+	await _choice(0)
+	await _frames(12)
+	await _snap("0_handed_over")
+	for k in range(1, 7):
+		_line(await _asked(k), "step %d: %s" % [k, B.line()])
+		B.ring_t = 0.72 * B.Light.ROUND
+		await _snap("%d" % k)
+		await _do()
+		if k == 5:
+			await _until(func(): return B.step == 6)
+			await _frames(16)
+			await _snap("5_goes_in")
+	await _frames(10)
+	await _snap("7_after")
+	# (kept)
+	await _home(M._arg("cls") if M._arg("cls") != "" else "warrior", {"heavy": 2, "swift": 1, "leech": 1})
+	_line(await _to(5), "again, to step 5")
+	await _do("no")
+	await _asked(6)
+	B.ring_t = 0.46 * B.Light.ROUND
+	await _snap("6_kept")
+
+
+func _vague(l: String) -> bool:
+	var u := " " + l.to_upper().replace(".", " ").replace(",", " ") + " "
+	for ok in [" THESE MODIFIERS ", " THIS MODIFIER "]:
+		u = u.replace(ok, " ")
+	return [" IT ", " THIS ", " THESE ", " THAT ONE ", " GONE ", " USED UP ", " WORD "].any(func(w): return u.contains(w))
+
+
+func _walk(c: String, keep: bool) -> void:
+	await _home(c, {"heavy": 2, "swift": 1, "leech": 1})
+	var had: int = loot.bag.size()
+	var w0: int = loot.spare()
+	_line(M.quest610.givers().has("armourer") and M.town.prompt[1] == "firstburn", "%s: the armourer has a mark over him (%s)" % [c, M.town.prompt])
+	await _use()
+	if not _line(M.talk_up() and M.talk.choices == ["SHOW ME", "NOT NOW"] and loot.bag.size() == had, "%s: he asks: %s" % [c, M.talk.lines if M.talk_up() else "-"]):
 		return
-
-	# ===== OFF: the game as today =====
-	Loot.BURN_TUT = false
-	await _hero("warrior")
-	var bag0: int = loot.bag.size()
-	var prompt0: Array = M.town.prompt.duplicate()
-	await _hand_in()
-	await M._wait(4.5)
-	var b: Dictionary = M.guide.banner(false)
-	_line(prompt0 == ["E: Armourer", "task"] and loot.furnace == "done" and int(loot.words.get(loot.quest_text["word"], 0)) == 1 and loot.bag.size() == bag0 and _tutor() < 0 and loot.burn_tut == "" and not M.town.bt_waiting() and not _said(_inner(M.town.BT_SAY)) and str(b.get("text", "")) != Guide.BURN_TEXT and int(M.guide.point) != 4,
-		"off: the armourer's reward as today: the prompt %s; his word %s given, the bag %d as it was %d, no plain weapon, nothing due ('%s'), no line of it, the banner '%s'" % [prompt0, str(loot.quest_text["word"]).to_upper(), loot.bag.size(), bag0, loot.burn_tut, b.get("text", "")])
+	await _tap(Vector2(300, 100))
+	await _frames(6)
+	_line(M.talk_up(), "%s: a touch beside his buttons: he still asks" % c)
+	await _choice(0)
+	var i := _plain()
+	_line(i >= 0 and loot.bag.size() == had + 1 and loot.burn_tut == "due" and M.get_tree().paused, "%s: SHOW ME: %s his, the game held" % [c, loot.bag[i]["name"] if i >= 0 else "nothing"])
+	var it: Dictionary = loot.bag[i]
+	var lines: Array = []
+	for k in range(1, 7):
+		if not _line(await _asked(k), "%s: step %d comes: \"%s\"%s" % [c, k, B.line(), " (after KEEP RUNE)" if keep and k == 6 else ""]):
+			return
+		lines.append(B.line())
+		lines.append(B.tells())
+		# (a touch elsewhere)
+		await _tap(Vector2(12, M.get_viewport().get_visible_rect().size.y - 12))
+		if B.step != k or B.phase != "ask" or B._flare <= 0.0:
+			_line(false, "%s: step %d, a touch elsewhere: step %d, %s, flare %.2f" % [c, k, B.step, B.phase, B._flare])
+		if k == 5:
+			_line(loot.spare() == w0 and it.get("imbues", []).is_empty() and loot.burn_tut == "due", "%s: nothing burned yet" % c)
+		if k == 6:
+			if keep:
+				_line(loot.spare() == w0 and it.get("imbues", []).is_empty() and loot.burn_tut == "done", "%s: kept: %d runes as before, the weapon plain, the lesson over" % [c, loot.spare()])
+			else:
+				_line(loot.spare() == w0 - 1 and it["imbues"].size() == 1 and not B._nums.is_empty(), "%s: burned: %s became %s; in the hand %s" % [c, it["imbues"][0]["word"], B._new, B._nums])
+		await _do("no" if keep and k == 5 else "")
+	await _frames(20)
+	var vague: Array = lines.filter(func(l): return _vague(str(l)))
+	_line(vague.is_empty(), "%s: every line names its thing: no \"it\", \"this\", \"these\" alone, no \"gone\", \"used up\" or \"word\"%s" % [c, "" if vague.is_empty() else ": %s" % [vague]])
+	_line(B.step == 0 and not inv.visible and not M.get_tree().paused and M.is_home(M.place) and loot.bag.size() == had + 1 and M.talk_said.has(B.DONE), "%s: DONE: in town, nothing open, the game going on" % c)
+	await _beside()
+	_line(not M.quest610.givers().has("armourer") and M.town.prompt[1] == "armourer", "%s: his mark is gone" % c)
+	await _use()
+	_line(inv.visible and inv.shop == "armourer", "%s: used again: his shop" % c)
 	inv.toggle()
-	await _settle()
-	_line(_st().is_empty() and not inv._bt.box.has_area(), "off: the gear screen as today, no step, no box (%s)" % str(_st()))
-	await _snap("o1_off_the_gear_screen_as_today")
-	inv.toggle()
-	# (a save that has it waiting, read with the switch off: nothing of it)
-	loot.burn_tut = "due"
-	_line(not loot.burn_tut_due() and str(M.guide.banner(false).get("text", "")) != Guide.BURN_TEXT, "off: a save with it waiting shows nothing of it")
-	loot.burn_tut = ""
+	await _frames(4)
 
-	# ===== ON =====
-	Loot.BURN_TUT = true
-	for c in CLASSES:
-		await _given(c)
-	await _walk(false)
-	await _skips()
-	await _cases()
-	Loot.BURN_TUT = was
+
+## The app closed and opened again: the save written and read as the game does.
+func _again() -> void:
+	Save.write(M)
+	var f: Dictionary = Save.read()
+	if B.step != 0:
+		B.step = 0
+		B.phase = ""
+		B.visible = false
+	if M.talk_up():
+		M.talk.chosen = Callable()
+		M.talk.close()
 	if inv.visible:
 		inv.toggle()
-	print("BURNTUT: %d checks, %d wrong" % [n, bad.size()])
-	for x in bad:
-		print("  WRONG: %d" % x)
+	M.get_tree().paused = false
+	M.talk_said = {}
+	loot.burn_tut = ""
+	M.set_class(str(f["run"]["cls"]), true)
+	Save.restore_meta(M, f["meta"])
+	Save.restore_run(M, f["run"])
+	h = M.hero
+	h.unhurt = true
+	M._build("town", "start")
+	M._arrived()
+	await _frames(30)
+	await _beside()
 
 
-## The hand-in for class `c`: his word, and a plain weapon of his own kind that the word will burn onto.
-func _given(c: String) -> void:
-	await _hero(c)
-	var bag0: int = loot.bag.size()
-	var w: String = loot.quest_text["word"]
-	await _hand_in()
-	var ti := _tutor()
-	var it = loot.bag[ti] if ti >= 0 else {}
-	var kind := str(loot.own_kind())
-	var ok_kind: bool = str(it.get("kind", "")) == kind or (c == "warrior" and str(it.get("slot", "")) == "mainhand")
-	var burns: String = loot.burn_problem(w, ti) if ti >= 0 else "none"
-	var opts: Array = loot.burn_options(w, it).map(func(o): return str(o.get("range", ""))) if ti >= 0 else []
-	_line(loot.furnace == "done" and int(loot.words.get(w, 0)) == 1 and loot.bag.size() == bag0 + 1 and ti >= 0 and int(it["rarity"]) == 0 and int(it.get("affixes", 0)) == 0 and str(it["slot"]) == "mainhand" and ok_kind and burns == "" and loot.burn_tut == "due" and _said("You receive a plain %s." % str(it["name"]).to_upper()),
-		"%s: the reward: %s given (%d); a plain %s (%s, white %s, level %s) in his bag; %s burns onto it ('%s'): %s; it waits ('%s')" % [c.to_upper(), w.to_upper(), int(loot.words.get(w, 0)), it.get("name", "-"), it.get("kind", "-"), int(it.get("rarity", -1)) == 0, it.get("ilvl", "-"), w.to_upper(), burns, opts, loot.burn_tut])
-	# (the armourer's line on it once his reward's words have had their time, and then the banner)
-	var waiting: bool = M.town.bt_waiting() and str(M.guide.banner(false).get("text", "")) != Guide.BURN_TEXT
-	await M._w_until(func(): return M.town.bt_told, 8.0)
-	await M._wait(0.3)
-	var bb: Dictionary = M.guide.banner(false)
-	_line(waiting and _said(_inner(M.town.BT_SAY)) and str(bb.get("text", "")) == Guide.BURN_TEXT and str(bb.get("skip", "")) == "burn" and int(M.guide.point) == 4,
-		"%s step 1: the banner waits for the armourer's line (%s); he says \"%s\"; the banner '%s' / '%s', SKIP %s, the INVENTORY button pointed at %s" % [c.to_upper(), waiting, _inner(M.town.BT_SAY) if _said(_inner(M.town.BT_SAY)) else "-", bb.get("text", ""), bb.get("sub", ""), bb.get("skip", ""), int(M.guide.point) == 4])
-	if c != "warrior":
-		await _snap("c_%s_step1" % c)
-
-
-## The Warrior through every step (`shots`: pictured; filming, every frame): nothing burned unless BURN IT is pressed.
-func _walk(filming: bool) -> void:
-	await _hero("warrior")
-	var w: String = loot.quest_text["word"]
-	await _hand_in()
-	await _hold(0.4)
-	await _snap("s0_the_armourer_rewards")
-	if film:
-		await _hold_until(func(): return M.town.bt_told, 8.0)
-	else:
-		await M._w_until(func(): return M.town.bt_told, 8.0)
-	await _hold(1.6)
-	var ti := _tutor()
-	var piece: Dictionary = loot.bag[ti]
-	var lines0: int = piece.get("imbues", []).size()
-	await _snap("s1_open_the_inventory")
-	# --- step 1: the INVENTORY button pressed (a finger's tap on it)
-	await _hud_tap(M._hud._inv_button)
-	await _settle()
-	if not inv.visible:
-		inv.toggle()
-		await _settle()
-	var st := _st()
-	_line(inv.visible and inv._page == "gear" and st.get("step") == "word" and st.get("word") == w and st.get("where") == ti and inv._bt.box.has_area() and inv._bt.buttons.size() == 1 and inv._bt.buttons[0][1] == "bt_skip",
-		"step 2: INVENTORY tapped: the gear screen open %s on %s; '%s' (%s pointed at); its box with SKIP %s" % [inv.visible, inv._page, st.get("line", ""), str(st.get("word", "")).to_upper(), inv._bt.buttons.map(func(x): return x[1])])
-	await _hold(2.4)
-	await _snap("s2_press_the_word")
-	# --- step 2: the word pressed
-	var tile = _tile_of(w)
-	if tile != null:
-		await _tap(tile)
-	await _settle()
-	st = _st()
-	_line(inv._word == w and st.get("step") == "gear" and st.get("where") == ti and str(st.get("line", "")) == "NOW PRESS YOUR PLAIN %s." % str(piece["name"]).to_upper(),
-		"step 3: %s pressed, in hand: '%s' (the plain weapon, bag %s, pointed at)" % [w.to_upper(), st.get("line", ""), str(st.get("where", ""))])
-	await _hold(2.4)
-	await _snap("s3_press_the_plain_weapon")
-	# --- step 3: the plain weapon pressed: the question
-	await _tap(inv._cell_rect(ti))
-	await _settle()
-	st = _st()
-	var could: bool = inv._bt_could.has_area()
-	_line(not inv._pending.is_empty() and inv._pending["where"] == ti and st.get("step") == "could" and could and inv._bt.buttons.map(func(x): return x[1]) == ["bt_next", "bt_skip"],
-		"step 4: the plain weapon pressed: BURN IT asked; '%s'; what it could become pointed out %s; NEXT and SKIP" % [st.get("line", ""), could])
-	_line(int(loot.words.get(w, 0)) == 1 and piece.get("imbues", []).size() == lines0 and int(piece["rarity"]) == 0, "step 4: nothing burned yet: %s still his (%d), the weapon as it was" % [w.to_upper(), int(loot.words.get(w, 0))])
-	await _hold(3.0)
-	await _snap("s4_what_it_could_become")
-	# --- step 4: NEXT
-	await _tap_button("bt_next")
-	await _settle()
-	st = _st()
-	var yes_r := Rect2()
-	for b in inv._card_buttons:
-		if b[1] == "yes":
-			yes_r = b[0]
-	_line(st.get("step") == "burn" and yes_r.has_area() and inv._bt.buttons.map(func(x): return x[1]) == ["bt_end"] and not inv._pending.is_empty(),
-		"step 5: NEXT pressed: '%s'; BURN IT pointed at %s; GOT IT alone" % [st.get("line", ""), yes_r.has_area()])
-	_line(int(loot.words.get(w, 0)) == 1 and piece.get("imbues", []).size() == lines0, "step 5: nothing burned: BURN IT not pressed")
-	await _hold(3.0)
-	await _snap("s5_burn_it")
-	# --- step 5: GOT IT: over; BURN IT not pressed, the question still there to press or not
-	await _tap_button("bt_end")
-	await _settle()
-	_line(loot.burn_tut == "done" and _st().is_empty() and not inv._pending.is_empty() and int(loot.words.get(w, 0)) == 1 and piece.get("imbues", []).size() == lines0,
-		"GOT IT pressed: over ('%s'), its box gone; the question still up, his to answer; nothing burned (%s x%d)" % [loot.burn_tut, w.to_upper(), int(loot.words.get(w, 0))])
-	await _hold(1.6)
-	await _snap("s6_over_his_choice")
-	inv._press("no", null)
-	await _hold(0.8)
-	inv.toggle()
-	await _hold(1.0)
-	if filming:
+func _more() -> void:
+	const R := {"heavy": 2, "swift": 1, "leech": 1}
+	if M._arg("just") == "pad":
+		await _pad(R)
 		return
-	# --- never again: the banner, the screen, the same hand-in again, the save read back
-	var bb: Dictionary = M.guide.banner(false)
+	# NOT NOW, three times
+	await _home("warrior", R)
+	for k in 3:
+		await _use()
+		var asks: bool = M.talk_up()
+		await _choice(1)
+		await _frames(6)
+		var shop: bool = inv.visible and inv.shop == "armourer"
+		if inv.visible:
+			inv.toggle()
+		await _frames(4)
+		await _beside()
+		var gone: bool = not loot.burn_tut_offered() and M.town.prompt[1] == "armourer"
+		loot.cleared += 1
+		await _frames(4)
+		_line(asks and shop and gone and _plain() < 0 and loot.burn_tut_offered() == (k < 2), "NOT NOW, time %d: his shop at once (%s), no mark on this level (%s); the next level won: he %s" % [k + 1, shop, gone, "asks again" if k < 2 else "asks no more"])
+	Save.write(M)
+	_line((Save.read()["meta"]["townTalk"] as Dictionary).has("burn_no"), "and it is kept")
+	# SKIP at every step
+	for k in range(1, 6):
+		await _home("warrior", R)
+		var there: bool = await _to(k)
+		await _tap(B.skip_r.get_center() + B.position)
+		await _frames(6)
+		_line(there and B.step == 0 and not inv.visible and not M.get_tree().paused and loot.burn_tut == "done" and loot.spare() == 4 and _plain() >= 0 and not loot.burn_tut_offered(), "SKIP at step %d: over, nothing open, nothing burned, the weapon his" % k)
+	# THE APP CLOSED AT EVERY STEP
+	for k in range(1, 7):
+		await _home("warrior", R)
+		var there: bool = await _to(k)
+		var bag: int = loot.bag.size()
+		var runes: int = loot.spare()
+		await _again()
+		if k == 6:
+			_line(there and loot.burn_tut == "done" and not loot.burn_tut_offered() and loot.bag.size() == bag and loot.spare() == runes and runes == 3, "closed at step 6: burned once, not asked again")
+			continue
+		var asks: bool = loot.burn_tut_offered()
+		var to_end: bool = await _to(5)
+		_line(there and asks and to_end and loot.bag.size() == bag and loot.spare() == runes, "closed at step %d: he asks again; no second weapon (%d things, %d), no rune lost (%d)" % [k, bag, loot.bag.size(), loot.spare()])
+		B.touch("skip")
+		await _frames(4)
+	# A FULL BAG
+	await _home("warrior", R, loot.BAG)
+	await _use()
+	_line(M.talk_up() and M.talk.choices == ["OPEN SHOP"], "a full bag: %s" % [M.talk.lines if M.talk_up() else "-"])
+	await _choice(0)
+	await _frames(6)
+	_line(inv.visible and inv.shop == "armourer" and loot.bag.size() == loot.BAG and loot.burn_tut == "", "his shop; nothing given, nothing lost")
+	loot.sell(0)
 	inv.toggle()
-	await _settle()
-	var again := _st()
-	inv.toggle()
-	var bag1: int = loot.bag.size()
-	loot.furnace = "out"
-	await _hand_in()
-	await M._wait(0.5)
-	_line(str(bb.get("text", "")) != Guide.BURN_TEXT and again.is_empty() and loot.bag.size() == bag1 and loot.burn_tut == "done" and not M.town.bt_waiting(),
-		"once only: no banner after ('%s'); the screen opened again, no step; the armourer's reward again gives no second weapon (bag %d)" % [bb.get("text", ""), loot.bag.size()])
-	var run: Dictionary = Save.run_of(M)
-	loot.burn_tut = ""
-	Save.restore_run(M, run)
-	var back: String = loot.burn_tut
-	var kept: bool = _tutor() >= 0
-	run["burnTut"] = "due"
-	Save.restore_run(M, run)
-	var due_back: bool = loot.burn_tut_due()
-	run.erase("burnTut")
-	Save.restore_run(M, run)
-	_line(back == "done" and kept and due_back and loot.burn_tut == "", "the save: 'done' read back '%s', the plain weapon kept with its mark %s; 'due' read back waits %s; a save from before it ('%s')" % [back, kept, due_back, loot.burn_tut])
-	loot.burn_tut = "done"
+	await _beside()
+	_line(await _to(3), "one thing sold: he shows it (%d things)" % loot.bag.size())
+	B.touch("skip")
+	# MANY RUNES
+	var many := {}
+	for w in ["power", "poison", "frost", "fire", "lightning", "swift", "twin", "leech", "volatile", "precise", "frenzied", "guarding", "lasting", "pulling", "reaping"]:
+		many[w] = 1
+	many["reaping"] = 2
+	many["eruption"] = 3
+	many["fire2"] = 2
+	await _home("warrior", many)
+	var ok: bool = await _to(2)
+	var r: Rect2 = B.thing()
+	_line(ok and B.word == "reaping" and r.has_area(), "many runes: the one he has twice, %s, seen at %s; not the meld he has three of" % [B.word, r])
+	await _do()
+	_line(await _asked(3) and inv._word == "reaping", "and it is taken in hand")
+	B.touch("skip")
+	await _home("warrior", {"power": 5, "eruption": 2, "splitting": 1})
+	_line(not loot.burn_tut_offered() and not M.quest610.givers().has("armourer"), "only his own rune, melds and Splitting: he does not ask")
+	# A SAVE FROM THE MIDDLE OF THE OLD LESSON
+	await _home("warrior", R)
+	loot.burn_tut = "due"
+	var it: Dictionary = loot.burn_tut_piece()
+	loot.bag.append(it)
+	await _again()
+	var had: int = loot.bag.size()
+	_line(loot.burn_tut_offered() and not B.up() and not inv.visible, "a save from the middle of the old one: his mark, nothing by itself")
+	_line(await _to(5) and loot.bag.size() == had, "and he shows it with the weapon already given")
+	B.touch("skip")
+	# KEYS, A CONTROLLER
+	await _home("warrior", R)
+	M._touch.on = false
+	Input.action_press("interact")
+	await _frames(2)
+	Input.action_release("interact")
+	await _until(func(): return M.talk_up(), 40)
+	await _frames(14)
+	for i in 6:
+		if i > 0:
+			await _asked(i)
+		await _frames(6)
+		Input.action_press("interact")
+		await _frames(2)
+		Input.action_release("interact")
+		if i == 4:
+			break
+	var five: bool = await _asked(5)
+	await _frames(6)
+	Input.action_press("pause")
+	await _frames(2)
+	Input.action_release("pause")
+	var six: bool = await _asked(6)
+	_line(five and six and B.kept and loot.spare() == 4 and M._mini.open == "", "with keys: E through to step 5, Esc there keeps the rune, no pause panel")
+	B.touch("done")
+	await _frames(20)
+	await _pad(R)
+	# WHO HAS HAD THE OLD LESSON, his weapon of then in the bag with a rune in it, or plain: asked once more
+	for burned in [true, false]:
+		await _home("warrior", R)
+		var old: Dictionary = loot.burn_tut_piece()
+		loot.bag.append(old)
+		if burned:
+			loot.burn("leech", loot.bag.size() - 1)
+		loot.burn_tut = "done"
+		M.talk_said["burned"] = [1]
+		await _again()
+		var asked: bool = loot.burn_tut_offered() and loot.burn_tut == "done"
+		var things: int = loot.bag.size()
+		var through: bool = await _to(5)
+		await _do()
+		await _asked(6)
+		var mine: Dictionary = B._mine
+		var good: bool = mine["imbues"].size() == 1 and str(mine["imbues"][0]["word"]) == "heavy" and loot.bag.size() == things + (1 if burned else 0)
+		await _do()
+		await _frames(20)
+		await _again()
+		_line(asked and through and good and not loot.burn_tut_offered(), "the old lesson had, its weapon %s: he asks once more (%s), a rune goes into %s; after that, opened anew, never again" % ["burned" if burned else "plain", asked, "a new plain one" if burned else "that one"])
+	# PROMPTS OFF
+	await _home("warrior", R)
+	loot.taught = true
+	_line(await _to(5), "PROMPTS off: asked for, it is shown")
+	B.touch("skip")
+	await _frames(4)
 
 
-func _hold_until(cond: Callable, most: float) -> void:
-	var t := 0.0
-	while not cond.call() and t < most:
-		await _hold(1.0 / 30.0)
-		t += 1.0 / 30.0
+func _pad(R: Dictionary) -> void:
+	await _home("warrior", R)
+	M._touch.on = true
+	var two: bool = await _to(2)
+	M._pad.fake = {"axes": [0, 0, 0, 0, 0, 0], "buttons": ["A"]}
+	await _frames(3)
+	M._pad.fake = {"axes": [0, 0, 0, 0, 0, 0], "buttons": []}
+	var three: bool = await _asked(3)
+	M._pad.fake = {"axes": [0, 0, 0, 0, 0, 0], "buttons": ["B"]}
+	await _frames(3)
+	_line(two and three and B.step == 0 and not inv.visible, "with a controller: A goes on, B is SKIP (step 2 %s, 3 %s, then %d, bag %s, pad %s)" % [two, three, B.step, inv.visible, M.pad_live])
+	M._pad.fake = null
+	M._touch.on = true
+	await _frames(4)
 
 
-## SKIP at each step: the banner's (a tap on it), and the box's at steps 2, 3 and 4; each ends it, nothing burned.
-func _skips() -> void:
-	var w := ""
-	# --- step 1: the banner's SKIP
-	await _hero("tinkerer")
-	await _hand_in()
-	await M._w_until(func(): return M.town.bt_told, 8.0)
-	await M._wait(0.4)
-	w = loot.quest_text["word"]
-	var shown: bool = M._hud._skip_button.has_area()
-	await _snap("k1_skip_on_the_banner")
-	await _hud_tap(M._hud._skip_button)
-	await M._wait(0.2)
-	inv.toggle()
-	await _settle()
-	_line(shown and loot.burn_tut == "done" and str(M.guide.banner(false).get("text", "")) != Guide.BURN_TEXT and _st().is_empty() and int(loot.words.get(w, 0)) == 1,
-		"SKIP on the banner (shown %s): over ('%s'); no banner; the gear screen with no step; %s unburned" % [shown, loot.burn_tut, w.to_upper()])
-	inv.toggle()
-	# --- steps 2, 3 and 4: the box's SKIP
-	for k in [2, 3, 4]:
-		await _hero("mage")
-		await _hand_in()
-		await M._w_until(func(): return M.town.bt_told, 8.0)
-		w = loot.quest_text["word"]
-		var ti := _tutor()
-		inv.toggle()
-		await _settle()
-		if k >= 3:
-			await _tap(_tile_of(w))
-			await _settle()
-		if k >= 4:
-			await _tap(inv._cell_rect(ti))
-			await _settle()
-		var at := str(_st().get("step", ""))
-		var pressed: bool = await _tap_button("bt_skip")
-		await _settle()
-		_line(at == ["word", "gear", "could"][k - 2] and pressed and loot.burn_tut == "done" and _st().is_empty() and int(loot.words.get(w, 0)) == 1 and loot.bag[ti].get("imbues", []).size() == 0,
-			"SKIP at step %d ('%s'): over ('%s'), the box gone, nothing burned" % [k, at, loot.burn_tut])
-		inv.toggle()
-		await _settle()
-		_line(str(M.guide.banner(false).get("text", "")) != Guide.BURN_TEXT, "after SKIP at step %d: no banner in town" % k)
-
-
-## The other ways it goes: CANCEL before NEXT, the screen closed mid-way and at BURN IT, BURN IT pressed; never for the practice
-## room, a test hero, an endless level.
-func _cases() -> void:
-	# --- CANCEL at step 4 (before NEXT): back to step 3, the word still in hand; closed at step 3: it waits, the banner again
-	await _hero("warlock")
-	await _hand_in()
-	await M._w_until(func(): return M.town.bt_told, 8.0)
-	var w: String = loot.quest_text["word"]
-	var ti := _tutor()
-	inv.toggle()
-	await _settle()
-	await _tap(_tile_of(w))
-	await _settle()
-	await _tap(inv._cell_rect(ti))
-	await _settle()
-	inv._press("no", null)
-	await _settle()
-	var back := str(_st().get("step", ""))
-	inv.toggle()
-	await M._wait(0.3)
-	var b: Dictionary = M.guide.banner(false)
-	_line(back == "gear" and loot.burn_tut == "due" and str(b.get("text", "")) == Guide.BURN_TEXT and int(loot.words.get(w, 0)) == 1,
-		"CANCEL at step 4: back at step %s; the screen closed there: it waits ('%s'), the banner again '%s'; nothing burned" % [back, loot.burn_tut, b.get("text", "")])
-	inv.toggle()
-	await _settle()
-	var re := str(_st().get("step", ""))
-	_line(re == "word", "opened again: wherever the screen is, step '%s'" % re)
-	# --- closed at step 5 without pressing anything: over
-	await _tap(_tile_of(w))
-	await _settle()
-	await _tap(inv._cell_rect(ti))
-	await _settle()
-	await _tap_button("bt_next")
-	await _settle()
-	var five := str(_st().get("step", ""))
-	inv.toggle()
-	await _settle()
-	_line(five == "burn" and loot.burn_tut == "done" and int(loot.words.get(w, 0)) == 1 and loot.bag[ti].get("imbues", []).size() == 0, "closed at step 5 (%s), BURN IT not pressed: over ('%s'), nothing burned" % [five, loot.burn_tut])
-	# --- BURN IT pressed at step 5: burned, and over
-	await _hero("ranger")
-	await _hand_in()
-	await M._w_until(func(): return M.town.bt_told, 8.0)
-	w = loot.quest_text["word"]
-	ti = _tutor()
-	inv.toggle()
-	await _settle()
-	await _tap(_tile_of(w))
-	await _settle()
-	await _tap(inv._cell_rect(ti))
-	await _settle()
-	await _tap_button("bt_next")
-	await _settle()
-	var yes_r := Rect2()
-	for bt in inv._card_buttons:
-		if bt[1] == "yes":
-			yes_r = bt[0]
-	await _tap(yes_r)
-	await _settle()
-	await _settle()
-	var it: Dictionary = loot.bag[ti]
-	_line(int(loot.words.get(w, 0)) == 0 and it.get("imbues", []).size() == 1 and int(it["rarity"]) == 1 and loot.burn_tut == "done" and _st().is_empty(),
-		"BURN IT pressed at step 5: %s burned into %s: %s; over ('%s')" % [w.to_upper(), it["name"], it["imbues"][0]["lines"] if it.get("imbues", []).size() > 0 else "-", loot.burn_tut])
-	await _snap("x1_burned_by_his_own_press")
-	inv.toggle()
-	# --- no spare word that will burn: its line, GOT IT ends it
-	await _hero("brawler")
-	await _hand_in()
-	await M._w_until(func(): return M.town.bt_told, 8.0)
-	for k in loot.words.keys():
-		loot.words[k] = 0
-	inv.toggle()
-	await _settle()
-	var none := _st()
-	await _snap("x2_no_word_to_burn")
-	await _tap_button("bt_end")
-	await _settle()
-	_line(none.get("step") == "none" and loot.burn_tut == "done", "no spare word: '%s'; GOT IT: over ('%s')" % [none.get("line", ""), loot.burn_tut])
-	inv.toggle()
-	# --- never for the practice room, a test hero, an endless level
-	loot.burn_tut = ""
-	var starts0: bool = loot.burn_tut_starts()
-	M.practice = true
-	var pr: bool = loot.burn_tut_starts()
-	M.practice = false
-	M.trial = 1
-	var tr: bool = loot.burn_tut_starts()
-	M.trial = 0
-	M.in_endless = true
-	var en: bool = loot.burn_tut_starts()
-	M.in_endless = false
-	_line(starts0 and not pr and not tr and not en, "it begins for a hero of the story (%s); the practice room %s, a test hero %s, an endless level %s" % [starts0, pr, tr, en])
-	loot.burn_tut = "done"
+func _screens() -> void:
+	var name_: String = M._arg("name")
+	var told: Array = []
+	S.ear = func(kind, ci, r, s, _n, _al, _c, _sh): if ci == B and kind == "text": told.append([r, s])
+	for c in ["cannoneer", "mage"]:
+		await _home(c, {"plundering": 1, "frenzied": 2, "heavy": 1})
+		if not _line(await _to(1), "%s, %s: it begins" % [name_, c]):
+			continue
+		for k in range(1, 7):
+			if not await _asked(k):
+				_line(false, "%s, %s: step %d does not come" % [name_, c, k])
+				break
+			told.clear()
+			await _frames(2)
+			var safe := Rect2(Vector2.ZERO, B.size)
+			var box: Rect2 = B.plate if k < 6 else B.panel_r
+			var out: Array = told.filter(func(q): return not box.grow(1.0).encloses(q[0]) and not (B.skip_r as Rect2).grow(1.0).encloses(q[0]))
+			var over: Array = []
+			for i in told.size():
+				for j in range(i + 1, told.size()):
+					if told[i][1] != told[j][1] and (told[i][0] as Rect2).intersects(told[j][0]):
+						over.append([told[i][1], told[j][1]])
+			var lit: Array = B.holes().filter(func(x): return x.intersects(box))
+			var far := 0.0
+			if k < 6:
+				var near: Rect2 = B.holes()[0]
+				for x in B.holes():
+					near = near.merge(x)
+				far = maxf(maxf(near.position.x - box.end.x, box.position.x - near.end.x), maxf(near.position.y - box.end.y, box.position.y - near.end.y))
+			_line(box.has_area() and safe.encloses(box) and out.is_empty() and over.is_empty() and lit.is_empty() and safe.encloses(B.thing()) and far < 90.0,
+				"%s, %s, step %d: \"%s\" on %s, %d dots from its thing %s%s" % [name_, c, k, B.line(), box, far, B.thing(), "" if out.is_empty() and over.is_empty() and lit.is_empty() else "; outside %s, over one another %s, on what is lit %s" % [out, over, lit]])
+			B.ring_t = 0.72 * B.Light.ROUND
+			await _snap("%s_%s_%d" % [name_, c, k])
+			await _do()
+		await _frames(6)
+	S.ear = Callable()
