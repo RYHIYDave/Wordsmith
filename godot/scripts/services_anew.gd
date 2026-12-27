@@ -647,7 +647,7 @@ func _cards(y: float) -> void:
 	S.text(I, Vector2(x0, y), "HANDS TO HAND IN" if not hands.is_empty() else "NO HAND YET", S.DIM)
 	y += S.STEP + 3.0
 	if hands.is_empty():
-		y = lines("A pair is the least I take: two of one royal.", y, S.DIM)
+		y = lines("You need at least a pair: two cards of the same royal.", y, S.DIM)
 	var foot_y := H - 20.0 - S.TALL
 	var many := mini(hands.size(), 6)
 	var rh := minf(S.TALL + 4.0, floorf((foot_y - y) / maxf(1.0, many)) - 3.0)
@@ -686,7 +686,7 @@ func _cards(y: float) -> void:
 		if not won.is_empty():
 			# (apart from what is said above it, while the pieces have room under it)
 			y += clampf(H - 6.0 - (y + (won.size() + 1.0) * S.STEP), 0.0, 12.0)
-			S.text(I, Vector2(x0, y + 1.0), "YOU GOT. IN YOUR BAG:", S.DIM)
+			S.text(I, Vector2(x0, y + 1.0), "NEW GEAR IN YOUR BAG", S.DIM)
 			y += S.STEP + 3.0
 			for it in won:
 				if y + S.CAP > H - 6.0:

@@ -4611,6 +4611,9 @@ func _svc_press(action: String, arg) -> void:
 			gm_cards = not gm_cards
 			cd_pick = ""
 			gm_pick = -1
+			# (found by himself: nobody calls him there any more: royal_lesson.gd)
+			if gm_cards:
+				preload("res://scripts/royal_lesson.gd").seen(main)
 		"cd_hand":
 			cd_pick = str(arg)
 			_word = ""

@@ -600,6 +600,19 @@ func _first_meld() -> void:
 
 
 ## Where the wordsmith stands now (speech.gd _where: his figure, else his station), or null.
+## Whether the stranger waits for him with the mark (royal_lesson.gd), and where he stands.
+const RoyalLesson := preload("res://scripts/royal_lesson.gd")
+func royal_calls() -> bool:
+	return main.quest610 != null and not main.talk_said.has(RoyalLesson.CALL) and RoyalLesson.holds(main) and main.quest610.givers() == ["stranger"] and RoyalLesson.due(main, [])
+
+
+func stranger_at():
+	for s in data.get("stations", []):
+		if str(s["kind"]) == "stranger":
+			return Vector2(float(s["x"]), float(s["y"]))
+	return null
+
+
 func smith_at():
 	for f in _folk:
 		if str(f.get("kind", "")) == "wordsmith":
@@ -1004,6 +1017,9 @@ func _use() -> void:
 			var court: String = main.quest1620.court_due() if best == "stranger" and main.quest1620 != null else ""
 			if court != "":
 				prompt = ["E: " + main.quest1620.prompt_of(court), "court"]
+			elif best == "stranger" and royal_calls():
+				# (THE FIRST ROYAL CARD: his mark over him, he opens on the cards: royal_lesson.gd)
+				prompt = ["E: Stranger", "royalcards"]
 			else:
 				prompt = ["E: %s" % best.capitalize(), best]
 	# (THE PORTAL, standing before it, nobody nearer: portal_town.gd)
@@ -1116,6 +1132,10 @@ func _do(what: String) -> void:
 			main.quest1620.hand_in(main.quest1620.bird_due(), hero.world)
 		"court":
 			main.quest1620.hand_in(main.quest1620.court_due(), hero.world)
+		"royalcards":
+			main._inv.open_service("stranger")
+			main._inv.gm_cards = true
+			RoyalLesson.seen(main)
 		"stash", "lexicon", "stranger":
 			main._inv.open_service(what)
 			if what == "stranger":

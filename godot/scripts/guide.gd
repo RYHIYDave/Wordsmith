@@ -58,6 +58,11 @@ var _frame := -1
 var met := false
 ## (THE CHAINED FOE MADE PLAIN: how long the banner of the first chained foe he meets has yet to be seen: chained_rare.gd)
 var chained_t := 0.0
+## (THE FIRST ROYAL CARD, royal_lesson.gd: how long the line that sends him to the stranger has yet to be seen, whose card; at home, which town it was told in)
+var royal_t := 0.0
+var royal := ""
+var _royal_town := 0
+var _royal_home_t := 0.0
 ## (THE SONGBIRD MADE PLAIN: how long the banner to take the King's broken songbird has yet to be seen: act3/quest1620.gd)
 var bird_t := 0.0
 var quick := false
@@ -432,6 +437,9 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
 		# caption, at his pick “2, title big (Recommended)”)
 		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take the foe's word."}
+	var ryl: Dictionary = _royal_line(seen, dt)
+	if not ryl.is_empty():
+		return ryl
 	# (THE SONGBIRD MADE PLAIN: the King fallen, the bird before his throne not yet taken; the title big, as the chained foe's;
 	# gone once it is taken: act3/quest1620.gd)
 	var q16 = main.get("quest1620")
@@ -502,6 +510,33 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 	if main.is_home(main.place):
 		return {"caption": "QUEST", "text": "Speak to the %s." % who.to_upper(), "sub": ""}
 	return {"caption": "QUEST", "text": "%s the %s." % ["Return to" if _speak["back"] else "Speak to", who.to_upper()], "sub": where}
+
+
+## (THE FIRST ROYAL CARD, royal_lesson.gd) On the level, right after the large card: whose card goes to the stranger; at home, once each time he comes, while the stranger has his mark: to show him
+## the cards; and as long as the mark stands, the finger's ghost on him.
+func _royal_line(seen: bool, dt: float) -> Dictionary:
+	var home: bool = main.is_home(main.place)
+	if home:
+		var town = main.town
+		if town == null or not is_instance_valid(town) or not town.royal_calls() or town.way_out == null or not town.way_out.may_tell() or main._inv.visible or main.talk_up() \
+				or main._speech != null and not main._speech.talk_line.is_empty():
+			return {}
+		if _royal_town != town.get_instance_id():
+			_royal_town = town.get_instance_id()
+			_royal_home_t = main.royal_lesson.LINE
+		var at = town.stranger_at()
+		if _touch() and at != null:
+			gesture = {"kind": "tap", "at": (main._touch.to_view(at) - Vector2(0, FM_TAP_UP)).round()}
+	var left := _royal_home_t if home else royal_t
+	if left <= 0.0:
+		return {}
+	if seen and not main.get_tree().paused:
+		left -= dt
+	if home:
+		_royal_home_t = left
+	else:
+		royal_t = left
+	return {"caption": "", "text": "ROYAL CARDS", "sub": "Show your royal cards to the STRANGER." if home else "Bring the %s's card to the STRANGER in town." % main.royal_lesson.name_of(main, royal)}
 
 
 ## The first dungeon's own prompts. (None for a test hero: the game's forTrial makes its Game without a guide.)
