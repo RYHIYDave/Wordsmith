@@ -440,7 +440,7 @@ func _pieces() -> void:
 	_line(c1 == [B5.CARDS["fourthglobe"]] and c2 == [B5.CARDS["lastround"]] and not (c1[0] + c2[0]).to_lower().contains("globe"),
 		"the cards: \"%s\" / \"%s\"" % [c1[0], c2[0]])
 	var made = M.loot.unique_piece("fourthglobe")
-	var held := {"bag": [{"unique": "fourthglobe", "name": B5.PIECE_OLD}], "gear": {"mainhand": {"unique": "fourthglobe", "name": B5.PIECE_OLD}}}
+	var held := {"bag": [{"unique": "fourthglobe", "name": B5.PIECE_OLD[1]}], "gear": {"mainhand": {"unique": "fourthglobe", "name": B5.PIECE_OLD[0]}}}
 	B5.rename_pieces(held)
 	_line(str(M.loot._uniques["defs"]["fourthglobe"]["name"]) == "Hat Trick" and made != null and str(made["name"]) == "Hat Trick"
 		and str(held["bag"][0]["name"]) == "Hat Trick" and str(held["gear"]["mainhand"]["name"]) == "Hat Trick",
