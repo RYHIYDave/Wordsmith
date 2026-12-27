@@ -316,6 +316,8 @@ function faceAndHands(q: DragonPose, view: string): Stamp[] {
     'waawbbbccddk',
     'wwwabbccddkk',
     'waabccddkkkk'] },
+    // (deep between her gown and the wing it stays dark)
+    { on: q.hip, x: -1, y: -29, over: /^gown$/, ink: { k: '#0a0816' }, rows: ['.kk...', 'kkkkk.', 'kkkkkk', '.kkkkk'] }, { on: q.hip, x: -15, y: -38, ink: { v: '#23354e' }, rows: ['v'] },
     // (the hand round the shaft: its back toward the wrist, four fingers over the shaft and under it)
     grip(q),
     // (the hand that commands: the first finger out, the others let fall by turns)

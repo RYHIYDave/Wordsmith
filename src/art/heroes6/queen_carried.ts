@@ -36,7 +36,7 @@ export interface CarriedPose {
 export const STAND: CarriedPose = {
   hip: [0, 3, 49], waist: [1.4, 0.8, 58], chest: [2.6, -0.8, 65.6], neck: [1.6, -0.6, 72.5], head: [3.0, -0.8, 83.4], up: 14, left: 13,
   shoulderL: [0.2, 8.5, 69.2], shoulderR: [0.8, -9, 70.6],
-  elbowR: [12.6, -14.4, 64.6], handR: [25.2, -15.4, 72], elbowL: [3.7, 10.3, 52.1], handL: [22, 10.4, 64],
+  elbowR: [12.6, -14.4, 64.6], handR: [25.2, -15.4, 72], elbowL: [3.7, 10.3, 51.6], handL: [21, 10.4, 60.4],
   spine: [ahead(15.9, 125.5), ahead(24, 121), ahead(30.3, 109.4), ahead(31.5, 92.6), ahead(29.2, 73.1), ahead(26.9, 53.7), ahead(27.4, 35.8), ahead(32.1, 21.7)],
   grip: ahead(29.1, 72.1), gripWay: norm(sub(ahead(31, 84), ahead(28, 62))),
   blade: [ahead(32.6, 19.8), ahead(43.6, 15.4), ahead(56, 19.6), ahead(65.6, 31), ahead(70.4, 46.4), ahead(71.4, 63)], plane: TO, inner: ahead(34, 66),

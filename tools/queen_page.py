@@ -41,7 +41,7 @@ def pack(ims, free, off):
     lo = min(x + im.getbbox()[0] for im, x in zip(ims, at)); return [x - lo for x in at], max(x + im.getbbox()[2] for im, x in zip(ims, at)) - lo
 def page(ims, letters=None, foot=0, most=9, free=8, off=None):
     off = off or [0] * len(ims); at, wide = pack(ims, free, off); top, low = min(i.getbbox()[1] + o for i, o in zip(ims, off)), max(i.getbbox()[3] + o for i, o in zip(ims, off))
-    k = min(most, (W - 40) // wide, (H - 24 - foot) // (low - top))
+    k = min(most, (W - 24) // wide, (H - 24 - foot) // (low - top))
     s = Image.new('RGB', (W, H), GROUND); d = Image.new('L', (W, H), 0); p = ImageDraw.Draw(d)
     x0, y0 = (W - wide * k) // 2, (H - foot - (low - top) * k) // 2
     place = [(x0 + x * k, y0 + (o - top) * k) for x, o in zip(at, off)]
@@ -50,14 +50,15 @@ def page(ims, letters=None, foot=0, most=9, free=8, off=None):
     s.paste((38, 34, 52), (0, 0), d.filter(ImageFilter.GaussianBlur(4 * k)))
     for (x, y), im in zip(place, ims): big = im.resize((im.width * k, im.height * k), Image.NEAREST); s.paste(big.convert('RGB'), (x, y), big.getchannel('A'))
     if letters:
-        p = ImageDraw.Draw(s); b = 7
+        p = ImageDraw.Draw(s); b = 6
         for (x, y), l in zip(place, letters):
             for j, r in enumerate(LETTER[l]):
                 for i, c in enumerate(r):
-                    if c == '#': u, v = x + 125 * k - 24 + i * b, H - 16 - (9 - j) * b; p.rectangle([u, v, u + b - 1, v + b - 1], fill=(244, 240, 232))
+                    if c == '#': u, v = x + 125 * k - 21 + i * b, H - 14 - (9 - j) * b; p.rectangle([u, v, u + b - 1, v + b - 1], fill=(244, 240, 232))
     return s, k, wide
 # (B a step nearer, C a step back: so the train slides under the blade, and all three come out a size larger)
-s, k, wide = page([pic[l, 'front'] for l, _ in WHO], 'ABC', foot=80, free=6, off=(0, 10, -8)); s.save(f'{OUT}/three.jpg', quality=95, subsampling=0); print('three.jpg', s.size, f'{k} to a dot, {wide} dots wide')
+s, k, wide = page([pic[l, 'front'] for l, _ in WHO], 'ABC', foot=72, free=5, off=(0, 8, -6)); s.save(f'{OUT}/three.jpg', quality=95, subsampling=0); print('three.jpg', s.size, f'{k} to a dot, {wide} dots wide')
+s, k, wide = page([pic[l, 'swing'] for l, _ in WHO], 'ABC', foot=72); s.save(f'{OUT}/three_swings.jpg', quality=95, subsampling=0); print(f'three_swings.jpg {k} to a dot, {wide} dots wide')
 for l, _ in WHO:
     s, k, wide = page([pic[l, n] for n in ('front', 'side', 'behind', 'swing')]); s.save(f'{OUT}/{l}_all.jpg', quality=93, subsampling=0); print(f'{l}_all.jpg {k} to a dot, {wide} dots wide')
 if beside:
