@@ -27,8 +27,9 @@ const SKIN = tones('#5c2242', '#a04c50', '#de8a6c', '#fabc94', '#ffe4c8');
 const TAN = tones('#2c1028', '#5c2c2c', '#98542c', '#d08c40', '#f4c06c', '#ffe8b0');
 const BOOT = tones('#1a0c24', '#38182c', '#64302c', '#965636', '#c88a54', '#f0c48c');
 const STRAP = tones('#1e0c22', '#40192a', '#6e3428', '#a05c34', '#cc8c50', '#ecc088');
-const IRON = tones('#1a1a46', '#38447c', '#7488b8', '#bccce4', '#eef6fc', '#ffffff');
-const BOILER = tones('#100e2c', '#1e2048', '#343a6c', '#566092', '#8c9ac4', '#d0dcf0');
+const IRON = tones('#1c1a40', '#454a72', '#848cac', '#c2ccdc', '#f0f5f8', '#ffffff');
+const BLACK = tones('#100e2c', '#1e2048', '#343a6c', '#566092', '#8c9ac4', '#d0dcf0');
+const BOILER = tones('#0c1a2c', '#12323c', '#1e5450', '#3a7e66', '#78b084', '#cce8b4');
 const BRASS = tones('#30122a', '#6a301e', '#ac661c', '#e8a82a', '#ffe070', '#fffcd8');
 const GLASS = tones('#0a1c44', '#0e3e68', '#1c7c98', '#54d4dc', '#d4fffa', '#ffffff');
 const DARK = tones('#0e0a26', '#0e0a26', '#16103a', '#1e1848');
@@ -38,8 +39,8 @@ const cloth = (lit0: number, lit1: number, dark0: number) => (d: Look): number =
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
 /** Metal: lit planes nearly white, a narrow middle, a dark that keeps its form, a breath of the floor thrown back on the side away from the light. */
-const metal = (lit0: number, lit1: number) => (d: Look): number => {
-  const lit = lit0 + lit1 * d.nl + 0.4 * step(0.86, 0.96, d.nl), dark = 0.6 + 0.8 * clamp(0.7 * d.ny + 0.4 * d.nz) + (d.nx > 0.2 ? 0.6 * step(0.3, 0.8, 1 - d.nz) : 0);
+const metal = (lit0: number, lit1: number, base = 0.6) => (d: Look): number => {
+  const lit = lit0 + lit1 * d.nl + 0.4 * step(0.86, 0.96, d.nl), dark = base + 0.8 * clamp(0.7 * d.ny + 0.4 * d.nz) + (d.nx > 0.2 ? 0.6 * step(0.3, 0.8, 1 - d.nz) : 0);
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
 const hair: Stuff = { tones: HAIR, shade: (d) => { const lit = 1.7 + 2.5 * d.nl, dark = 1.0 + 0.7 * clamp(d.ny) + 0.4 * clamp(-d.nx); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ; }, rim: 0.8, under: 0.9, whole: 4 };
@@ -52,10 +53,10 @@ const tan: Stuff = { tones: TAN, shade: cloth(1.8, 2.4, 1.1), rim: 0.6, under: 0
 const boot: Stuff = { tones: BOOT, shade: cloth(1.4, 2.6, 0.9), rim: 0.7, under: 0.8, whole: 4 };
 const sole: Stuff = { tones: BOOT, shade: () => 0.4, rim: 0, under: 0, whole: 2 };
 const strap: Stuff = { tones: STRAP, shade: cloth(1.4, 2.3, 0.9), rim: 0.4, under: 0.5, whole: 3, bold: 1.3 };
-const iron: Stuff = { tones: IRON, shade: metal(1.5, 2.9), rim: 0.9, under: 0.8, whole: 4, bold: 1.2 };
-const groove: Stuff = { tones: IRON, shade: (d) => metal(1.5, 2.9)(d) - 1.3, rim: 0, under: 0, whole: 3 };
-const boiler: Stuff = { tones: BOILER, shade: metal(1.1, 2.8), rim: 0.9, under: 0.8, whole: 5 };
-const brass: Stuff = { tones: BRASS, shade: metal(1.5, 2.9), rim: 0.8, under: 0.7, whole: 3, bold: 1.3 };
+const iron: Stuff = { tones: IRON, shade: metal(1.9, 2.6, 1.3), rim: 0.9, under: 0.8, whole: 4, bold: 1.2 };
+const black: Stuff = { tones: BLACK, shade: metal(1.5, 2.6, 1.2), rim: 0.9, under: 0.8, whole: 4 };
+const boiler: Stuff = { tones: BOILER, shade: metal(1.5, 2.6, 1.4), rim: 0.9, under: 0.8, whole: 5 };
+const brass: Stuff = { tones: BRASS, shade: metal(1.7, 2.7, 1.5), rim: 0.8, under: 0.7, whole: 3, bold: 1.3 };
 const glass: Stuff = { tones: GLASS, shade: (d) => (d.u < 0.5 ? 1 : 2) + (d.tag === 1 ? 2.4 : 0), whole: 1, bold: 1.5, under: 0 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2 };
 
@@ -119,9 +120,9 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
     const at = (x: number, y: number, z: number): V3 => { const p = at3(heel, fw, x, fs, y, fu, z); return p[2] < 0 ? [p[0], p[1], 0] : p; };
     const arch = (x: number, w: number, z0: number, z1: number, n = 9): V3[] => Array.from({ length: n }, (_, i) => { const t = (i / (n - 1)) * Math.PI; return at(x, -Math.cos(t) * w, z0 + (z1 - z0) * Math.pow(Math.sin(t), 0.75)); });
     f.begin(`foot${S}`, boot, dk);
-    f.loft([arch(-1.4, 1.6, 1, 3.2), arch(-0.6, 2.6, 1, 4.6), arch(long * 0.3, 2.8, 1, 5.4), arch(long * 0.62, 3.1, 1, 4.2), arch(long * 0.9, 3.3, 1, 3.7), arch(long + 1.2, 2.9, 1, 3.2), arch(long + 2.4, 1.4, 1, 2)], { cap: [true, true] });
+    f.loft([arch(-1.8, 1.8, 1.2, 3.4), arch(-0.9, 2.9, 1.2, 4.9), arch(long * 0.3, 3.1, 1.2, 5.8), arch(long * 0.6, 3.5, 1.2, 4.6), arch(long * 0.9, 3.8, 1.2, 4.3), arch(long + 1.6, 3.4, 1.2, 3.8), arch(long + 3, 1.7, 1.2, 2.4)], { cap: [true, true] });
     f.begin(`sole${S}`, sole, dk);
-    const pad = (z: number): V3[] => [[-1.7, 1.5], [0, 2.8], [long * 0.35, 2.7], [long * 0.75, 3.4], [long + 1, 3.2], [long + 2.6, 1.5]].flatMap(([x, w], i, A) => (i < A.length ? [at(x, w, z)] : [])).concat([[long + 2.6, 1.5], [long + 1, 3.2], [long * 0.75, 3.4], [long * 0.35, 2.7], [0, 2.8], [-1.7, 1.5]].map(([x, w]) => at(x, -w, z)));
+    const pad = (z: number): V3[] => [[-2.1, 1.7], [0, 3.1], [long * 0.35, 3], [long * 0.75, 3.9], [long + 1.4, 3.7], [long + 3.2, 1.8]].flatMap(([x, w], i, A) => (i < A.length ? [at(x, w, z)] : [])).concat([[long + 3.2, 1.8], [long + 1.4, 3.7], [long * 0.75, 3.9], [long * 0.35, 3], [0, 3.1], [-2.1, 1.7]].map(([x, w]) => at(x, -w, z)));
     f.loft([pad(0), pad(1.3)], { cap: [true, true], hard: true });
     f.begin(`cuff${S}`, tan, dk - 0.3);
     f.loft(rows([K(0.6), K(0.68), K(0.78)], sf, [[4.1, 4.2, 4], [4.5, 4.6, 4.3], [4, 4.1, 3.8]]), { cap: [true, true] });
@@ -160,16 +161,14 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
 
   // --- THE PACK'S TWO STRAPS over her shoulders and under her arms; her belt with its buckle, a pouch, two bombs
   for (const sg of [1, -1] as const) {
-    const c: V3[] = [at3(s.neck, cu, 0.2, cl, sg * 4.6, cf, -3.4), at3(s.neck, cu, 0.9, cl, sg * 4.8, cf, 0), at3(s.neck, cu, -0.6, cl, sg * 4.9, cf, 3), at3(s.neck, cu, -4, cl, sg * 4.7, cf, 5), at3(rib.c, s.chest[2], 0, s.chest[0], 5.6, s.chest[1], sg * 3.6), at3(rib.c, s.chest[2], -3, s.chest[0], 4.4, s.chest[1], sg * 4.7), at3(rib.c, s.chest[2], -4.6, s.chest[0], 1, s.chest[1], sg * 6), at3(rib.c, s.chest[2], -4.6, s.chest[0], -3.6, s.chest[1], sg * 5)];
+    const c: V3[] = [at3(s.neck, cu, -2, cl, sg * 4.6, cf, -4.4), at3(s.neck, cu, 0.2, cl, sg * 4.6, cf, -3), at3(s.neck, cu, 0.9, cl, sg * 4.8, cf, 0), at3(s.neck, cu, -0.8, cl, sg * 4.8, cf, 3.2), at3(s.neck, cu, -4, cl, sg * 4.5, cf, 5.3), at3(rib.c, s.chest[2], -0.4, s.chest[0], 5.6, s.chest[1], sg * 4.2), at3(rib.c, s.chest[2], -3.6, s.chest[0], 3.8, s.chest[1], sg * 4.7), at3(bel.c, s.belly[2], 0, s.belly[0], 2.2, s.belly[1], sg * 4.9)];
     const mid = at3(rib.c, s.chest[2], 1);
     f.begin(`strap${sg}`, strap);
-    f.loft(c.map((p, i) => { const t = norm(sub(c[Math.min(c.length - 1, i + 1)], c[Math.max(0, i - 1)])), out = sq(sub(p, mid), t), w = cross(t, out); return ring(at3(p, out, 0.2), out, 0.55, w, 1.3, 8, { square: 4 }); }), { cap: [true, true] });
-    f.begin(`buckle${sg}`, brass);
-    { const p = at3(s.neck, cu, -4.2, cl, sg * 4.7, cf, 5.7); f.loft([-1.4, 1.4].map((z) => ring(at3(p, cu, z), cf, 0.7, cl, 1.7, 8, { square: 5 })), { cap: [true, true], hard: true }); }
+    f.loft(c.map((p, i) => { const t = norm(sub(c[Math.min(c.length - 1, i + 1)], c[Math.max(0, i - 1)])), out = sq(sub(p, mid), t), w = cross(t, out); return ring(at3(p, out, 0.2), out, 0.55, w, 1.05, 8, { square: 4 }); }), { cap: [true, true] });
   }
   {
-    const bc = at3(pel.c, hu, 1.9, hl, 0), tilt = (deg: number): number => 0.9 * Math.sin((deg - 60) * D);
-    const at = (deg: number, k: number, z: number): V3 => at3(at3(bc, hf, Math.cos(deg * D) * (4.9 + k), hl, Math.sin(deg * D) * (6.4 + k)), hu, z + tilt(deg));
+    const bc = at3(pel.c, hu, 3.4, hl, 0), tilt = (deg: number): number => 0.9 * Math.sin((deg - 60) * D);
+    const at = (deg: number, k: number, z: number): V3 => at3(at3(bc, hf, Math.cos(deg * D) * (4.5 + k), hl, Math.sin(deg * D) * (5.4 + k)), hu, z + tilt(deg));
     f.begin('belt', strap);
     f.loft([[-1.6, 0.2], [-1.4, 0.8], [1.2, 0.8], [1.4, 0.1]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => at(i * 20, k, z))), { cap: [true, true] });
     f.begin('clasp', brass);
@@ -183,7 +182,7 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
   // --- HER ARMS: sleeves rolled above the elbow, a bare elbow, and gloves as big as her face
   for (const S of ['L', 'R'] as const) {
     const L = S === 'L', sh = L ? s.shoulderL : s.shoulderR, el = L ? s.elbowL : s.elbowR, ha = L ? s.handL : s.handR, sg = L ? 1 : -1;
-    const ua = norm(sub(el, sh)), fa = norm(sub(ha, el)), bend = norm(sub(el, lerp3(sh, ha, 0.5)), cu), dk = far(el) * 0.8;
+    const ua = norm(sub(el, sh)), fa = norm(sub(ha, el)), bend = norm(sub(el, lerp3(sh, ha, 0.5)), cu), dk = far(el) * 0.45;
     f.begin(`sleeve${S}`, shirt, dk);
     f.loft(rows([at3(sh, ua, -2.6, cl, -sg * 1.4), at3(sh, ua, -0.8), lerp3(sh, el, 0.3), lerp3(sh, el, 0.66), lerp3(sh, el, 0.8)], bend, [[1.6, 1.6, 1.8], [3.3, 3.3, 3.2], [3.5, 3.6, 3.4], [3.2, 3.4, 3.2], [2.4, 2.4, 2.4]]), { cap: [true, true] });
     f.begin(`roll${S}`, shirt, dk + 0.5);
@@ -219,7 +218,7 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
 /** A BOMB: a round of black iron, a brass cap, a stub of fuse (`lit`: burning). */
 function bombAt(f: Form, name: string, c: V3, r: number, up: V3, lit: boolean): void {
   const x = sq([1, 0, 0], up), y = cross(up, x);
-  f.begin(name, boiler, lit ? 0 : -0.3);
+  f.begin(name, black, lit ? 0 : -0.3);
   f.ball(c, mul(x, r), mul(y, r), mul(up, r), 7, 12);
   f.begin(`${name}cap`, brass);
   f.loft([ring(at3(c, up, r * 0.78), x, r * 0.52, y, r * 0.52, 8), ring(at3(c, up, r * 1.22), x, r * 0.46, y, r * 0.46, 8)], { cap: [true, true] });
@@ -246,7 +245,7 @@ function openHand(f: Form, S: 'L' | 'R', c: V3, fa: V3, pn0: V3, dk: number, ben
   const row = (x: number, w: number, t: number): V3[] => ring(at3(c, d, x, pn, 0), g, w, pn, t, 10, { square: 2.8 });
   f.loft([row(-3.6, 2, 1.5), row(-2, 2.9, 1.8), row(1.2, 3.3, 1.7), row(2.2, 3, 1.3)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
-    const k = (i - 1.5) / 1.5, sp = k * 0.3, L = [3.6, 4, 3.9, 3.2][3 - i];
+    const k = (i - 1.5) / 1.5, sp = k * 0.42, L = [4.6, 5.2, 5, 4][3 - i];
     let p = at3(c, d, 1.9, g, k * 2.5), a0 = 0.15 + 0.5 * bend;
     const ps = [at3(p, d, -1), p];
     for (let j = 0; j < 3; j++) { const w = norm(at3(at3([0, 0, 0], d, Math.cos(a0), pn, Math.sin(a0)), g, sp)); p = at3(p, w, L * [0.45, 0.33, 0.28][j]); ps.push(p); a0 += 0.25 + 0.55 * bend; }
@@ -259,7 +258,7 @@ function openHand(f: Form, S: 'L' | 'R', c: V3, fa: V3, pn0: V3, dk: number, ben
 
 /** HER HEAD: a grown woman's, square in the jaw; hair swept up off it by the band of her goggles. */
 function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
-  const [ff, fl, fu] = s.face, H = (x: number, y: number, z: number): V3 => at3(s.head, ff, x, fl, y, fu, z);
+  const [ff, fl, fu] = s.face, K = B.headR[2] / 5.8, H = (x: number, y: number, z: number): V3 => at3(s.head, ff, x * K, fl, y * K, fu, z * K);
   f.begin('neck', skin, -0.5);
   f.tube([at3(s.neck, s.upper[2], -0.6), lerp3(s.neck, s.skull, 0.6), H(-1.2, 0, -3)], [2.3, 1.9, 1.9], s.upper[0], 10);
   const slice = (z: number, fx: number, bx: number, w: number, sq2 = 2.1): V3[] => Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), k = Math.pow(Math.pow(Math.abs(c), sq2) + Math.pow(Math.abs(q), sq2), -1 / sq2); return H(c > 0 ? c * k * fx : c * k * bx, q * k * w, z); });
@@ -269,15 +268,15 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
   f.loft([[H(4.4, 0.35, 0.7), H(4.9, 0, 0.8), H(4.4, -0.35, 0.7)], [H(4.4, 0.8, -1.4), H(6, 0, -1.2), H(4.4, -0.8, -1.4)], [H(4.4, 0.9, -1.9), H(5.4, 0, -2), H(4.4, -0.9, -1.9)]], { cap: [true, true] });
   // --- her hair's crown, under the band
   f.begin('crown', hair);
-  f.ball(H(-0.9, 0, 1.3), mul(ff, 5.7), mul(fl, 5.4), mul(fu, 5.7), 8, 14);
+  f.ball(H(-1, 0, 1.5), mul(ff, 5.7 * K), mul(fl, 5.3 * K), mul(fu, 5.7 * K), 8, 14);
   // (what falls before her ears)
-  for (const sg of [1, -1] as const) { f.begin(`temple${sg}`, hair, 0.2); f.tube([H(2.6, sg * 4, 2.8), H(2.9, sg * 4.6, 0.2), H(2.7, sg * 4.6, -2.4), H(3.4, sg * 4.1, -4.6)], [1.2, 1.3, 0.95, 0.15], ff, 8); }
+  for (const sg of [1, -1] as const) { f.begin('crown', hair); f.tube([H(1.6, sg * 4, 3), H(1.7, sg * 4.5, 0.2), H(1.5, sg * 4.5, -2.4), H(2.5, sg * 4.3, -5)], [1, 1, 0.8, 0.12], ff, 8); }
   // --- THE GOGGLES, pushed up on her brow: a leather band, two brass cups, thick glass that catches the light
   f.begin('band', strap);
-  f.loft([[-1, 0], [-0.8, 0.45], [0.8, 0.45], [1, 0]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => { const t = (i * 20) * D, x = Math.cos(t), y = Math.sin(t); return H(-0.8 + x * (5.8 + k), y * (5.5 + k), 3 + z - x * -0.5); })), { cap: [false, false] });
+  f.loft([[-1, 0], [-0.8, 0.45], [0.8, 0.45], [1, 0]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => { const t = (i * 20) * D, x = Math.cos(t), y = Math.sin(t); return H(-0.9 + x * (5.8 + k), y * (5.4 + k), 3.7 + z + x * 1.1); })), { cap: [false, false] });
   for (const sg of [1, -1] as const) {
-    const az = sg * 27 * D, el = 24 * D, d = norm(at3(at3([0, 0, 0], ff, Math.cos(az) * Math.cos(el), fl, Math.sin(az) * Math.cos(el)), fu, Math.sin(el)));
-    const c = H(4.1 * Math.cos(az), 5.2 * Math.sin(az) + sg * 0.35, 3.5), x = sq(fl, d), y = cross(d, x), R = 3;
+    const az = sg * 27 * D, el = 34 * D, d = norm(at3(at3([0, 0, 0], ff, Math.cos(az) * Math.cos(el), fl, Math.sin(az) * Math.cos(el)), fu, Math.sin(el)));
+    const c = H(3.7 * Math.cos(az), 5.2 * Math.sin(az) + sg * 0.5, 5.5), x = sq(fl, d), y = cross(d, x), R = 2.9;
     f.begin(`cup${sg}`, brass);
     f.loft([[-0.6, 0.9], [1.3, 1], [1.7, 0.94], [1.7, 0.7]].map(([z, k]) => ring(at3(c, d, z), x, R * k, y, R * k, 14)), {});
     f.begin(`glass${sg}`, glass);
@@ -326,25 +325,25 @@ function pack(f: Form, s: Skeleton, turns: number): V3 {
   f.loft([band(-hz - 1.4, 0.45), band(-hz, 0.9), band(-hz + 1.2, 1), band(hz - 2, 1), band(hz - 0.4, 0.86), band(hz + 0.9, 0.5), band(hz + 1.3, 0.2)], { cap: [true, true] });
   for (const z of [-hz + 2.6, hz - 3.2]) { f.begin(`hoop${z}`, brass); f.loft([band(z - 0.9, 1, 0.1), band(z - 0.8, 1, 0.7), band(z + 0.8, 1, 0.7), band(z + 0.9, 1, 0.1)]); }
   // (the pipe: out of the boiler's side, up, out and back, a wide mouth)
-  const way = [P(cx, -hy + 0.6, cz - 1), P(cx - 0.6, -hy - 2.4, cz - 0.4), P(cx - 1, -hy - 3.2, cz + 3), P(cx - 1.4, -hy - 3.2, cz + 9), P(cx - 3, -hy - 4, cz + 13.5), P(cx - 5, -hy - 5, cz + 17)];
-  f.begin('pipe', brass);
+  const way = [P(cx - 0.6, -hy + 0.6, cz - 3), P(cx - 1.4, -hy - 2.2, cz - 3), P(cx - 2.4, -hy - 5.4, cz - 1.6), P(cx - 3, -hy - 7.2, cz + 2), P(cx - 3.4, -hy - 7.6, cz + 7), P(cx - 4.2, -hy - 8.2, cz + 12)];
+  f.begin('pipe', brass, -0.4);
   f.tube(way, [1.7, 1.75, 1.75, 1.75, 1.8, 1.9], u0, 10);
   const m = way[5], md = norm(sub(way[5], way[4])), mx = sq(u0, md), my = cross(md, mx);
   f.begin('mouth', brass, 0.3);
-  f.loft([ring(at3(m, md, -0.6), mx, 2.1, my, 2.1, 12), ring(at3(m, md, 2.2), mx, 3.2, my, 3.2, 12), ring(at3(m, md, 3), mx, 3.1, my, 3.1, 12), ring(at3(m, md, 2.6), mx, 2.4, my, 2.4, 12)], {});
-  f.begin('throat', gloom);
-  f.flat(ring(at3(m, md, 2.5), mx, 2.5, my, 2.5, 12));
+  f.loft([ring(at3(m, md, -0.6), mx, 2.2, my, 2.2, 12), ring(at3(m, md, 1.8), mx, 2.9, my, 2.9, 12), ring(at3(m, md, 2.5), mx, 2.8, my, 2.8, 12), ring(at3(m, md, 2.2), mx, 2.3, my, 2.3, 12)], {});
+  f.begin('throat', strap, -1.2);
+  f.flat(ring(at3(m, md, 2), mx, 2.5, my, 2.5, 12));
   // THE FLYWHEEL: a heavy rim, five spokes, a weight in it: one sees it turn
   const hub = P(...TF_PACK.hub as unknown as [number, number, number]), R = TF_PACK.wheel, ax = u1;
   const E = (deg: number): V3 => { const q = (deg + turns * 360) * D; return at3(mul(u0, Math.cos(q)), u2, Math.sin(q)); };
   f.begin('wheel', brass);
-  f.loft([[1.3, 0.99], [1.3, 0.76], [-1.3, 0.76], [-1.3, 0.99], [0, 1.02], [1.3, 0.99]].map(([y, k]) => Array.from({ length: 24 }, (_, i) => at3(at3(hub, E(i * 15), R * k), ax, y))), { ringed: true });
+  f.loft([[1.4, 0.98], [1.4, 0.78], [-1.4, 0.78], [-1.4, 0.98], [0, 1.02], [1.4, 0.98]].map(([y, k]) => Array.from({ length: 24 }, (_, i) => at3(at3(hub, E(i * 15), R * k), ax, y))), { ringed: true });
   f.begin('spokes', brass, -0.8);
-  for (let i = 0; i < 5; i++) f.tube([at3(hub, E(i * 72), 1), at3(hub, E(i * 72 + 4), R * 0.8)], [[0.7, 1], [0.6, 0.8]], ax, 6);
+  for (let i = 0; i < 5; i++) f.tube([at3(hub, E(i * 72), 1), at3(hub, E(i * 72 + 4), R * 0.8)], [[0.9, 1.1], [0.8, 0.9]], ax, 6);
   f.begin('weight', brass, 0.2);
-  { const arc = [-34, -18, 0, 18, 34]; for (const y of [1.1, -1.1]) f.loft([arc.map((q) => at3(at3(hub, E(q), R * 0.8), ax, y)), arc.map((q) => at3(at3(hub, E(q), R * 0.45), ax, y))], { open: true, hard: true }); f.loft([1.1, -1.1].map((y) => arc.map((q) => at3(at3(hub, E(q), R * 0.45), ax, y))), { open: true, hard: true }); }
-  f.begin('hub', boiler, 0.4);
-  f.tube([at3(hub, ax, -3.4), at3(hub, ax, 2)], [2, 1.9], u0, 10);
+  { const arc = [-26, -13, 0, 13, 26]; for (const y of [1.1, -1.1]) f.loft([arc.map((q) => at3(at3(hub, E(q), R * 0.8), ax, y)), arc.map((q) => at3(at3(hub, E(q), R * 0.45), ax, y))], { open: true, hard: true }); f.loft([1.1, -1.1].map((y) => arc.map((q) => at3(at3(hub, E(q), R * 0.45), ax, y))), { open: true, hard: true }); }
+  f.begin('hub', black, 0.4);
+  f.tube([at3(hub, ax, -3.4), at3(hub, ax, 2)], [1.9, 1.8], u0, 10);
   return at3(m, md, 3.4);
 }
 
@@ -361,16 +360,15 @@ function wrench(f: Form, s: Skeleton): V3 {
     f.loft([inn.map(([x, y]) => Q(x, y, t)), pts.map(([x, y]) => Q(x, y, t - cut)), pts.map(([x, y]) => Q(x, y, -t + cut)), inn.map(([x, y]) => Q(x, y, -t))], { hard: true });
     for (const z of [t, -t]) { const r = inn.map(([x, y]) => Q(x, y, z)), k = inn.length; void k; fan(f, r, z > 0 ? th : mul(th, -1)); }
   };
-  const jaw = (g: 1 | -1): [number, number][] => { const o: [number, number][] = [[N + 1, 0], [N - 1.5, g * 2.4], [N + 1.2, g * H * 0.72], [N + 5.2, g * H], [N + 10.6, g * H * 1.02], [J - 0.4, g * H * 0.86], [J, g * H * 0.62], [J - 1.6, g * H * 0.4], [N + 8.2, g * H * 0.36], [N + 6.6, g * H * 0.2], [N + 6.4, 0]]; return g > 0 ? o : o; };
-  plate('jaws', iron, [...jaw(1), ...jaw(-1).reverse().slice(1, -1)]);
+  const jaw = (g: 1 | -1): [number, number][] => { const o: [number, number][] = [[N + 1, 0], [N - 2, g * 2.6], [N + 0.8, g * H * 0.66], [N + 4.6, g * H * 0.98], [N + 9.6, g * H * 1.04], [J - 1.2, g * H * 1], [J, g * H * 0.88], [J - 0.4, g * H * 0.42], [N + 8, g * H * 0.42], [N + 5.8, g * H * 0.2], [N + 5.6, 0]]; return g > 0 ? o : o; };
+  const askew = 13 * D, turnIn = ([x, y]: [number, number]): [number, number] => { const k = clamp((x - N) / 6), a0 = askew * k, dx = x - N; return [N + dx * Math.cos(a0) - y * Math.sin(a0), dx * Math.sin(a0) + y * Math.cos(a0)]; };
+  plate('jaws', iron, [...jaw(1), ...jaw(-1).reverse().slice(1, -1)].map(turnIn));
   // the shaft, a groove down each broad side
-  plate('shaft', iron, [[-13, -1.9], [-13, 1.9], [N + 0.5, 2.3], [N + 0.5, -2.3]], T * 0.72, 0.6);
-  f.begin('groove', groove);
-  for (const z of [1, -1]) f.flat([Q(8, -0.75, z * (T * 0.72 + 0.06)), Q(N - 4, -0.85, z * (T * 0.72 + 0.06)), Q(N - 4, 0.85, z * (T * 0.72 + 0.06)), Q(8, 0.75, z * (T * 0.72 + 0.06))]);
+  plate('shaft', iron, [[-9, -2], [-9, 2], [N + 0.5, 2.4], [N + 0.5, -2.4]], T * 0.8, 1.15);
   f.begin('collar', brass);
   f.loft([[N - 3.6, 0], [N - 3.4, 0.5], [N - 0.6, 0.6], [N - 0.4, 0]].map(([x, k]) => ring(Q(x, 0), ac, 2.7 + k, th, 2.2 + k, 10, { square: 4 })), { cap: [true, true] });
   f.begin('grip', strap);
-  f.loft([-9.5, -9, 6.5, 7].map((x, i) => ring(Q(x, 0), ac, i % 3 ? 2.3 : 1.7, th, i % 3 ? 1.95 : 1.4, 10)), { cap: [true, true] });
+  f.loft([-6.5, -6, 6.5, 7].map((x, i) => ring(Q(x, 0), ac, i % 3 ? 2.3 : 1.7, th, i % 3 ? 1.95 : 1.4, 10)), { cap: [true, true] });
   // the ring
   f.begin('ring', iron);
   f.loft([[1, 1.2], [0.94, 1.7], [0.6, 1.7], [0.5, 1], [0.5, -1], [0.6, -1.7], [0.94, -1.7], [1, -1.2], [1, 1.2]].map(([k, z]) => ring(Q(W.butt, 0, z), p, 4.6 * k, ac, 4.6 * k, 16)), { ringed: true });
