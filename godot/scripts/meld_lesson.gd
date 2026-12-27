@@ -8,6 +8,7 @@
 extends "res://scripts/lesson.gd"
 
 const TownTalk := preload("res://scripts/town_talk.gd")
+const LessonWords := preload("res://scripts/lesson_words.gd")
 const WordLesson := preload("res://scripts/word_lesson.gd")
 const DONE := "meldLesson"
 const NO := "meld_no"
@@ -17,6 +18,8 @@ const STANDS := 0.45
 var pair: Array = ["", ""]
 var kept := false
 var _made := false
+## (what the meld does on each side of his first attack, said short, reckoned once)
+var _says := {}
 
 
 func _init() -> void:
@@ -63,6 +66,9 @@ func start() -> void:
 	word = Words.meld_of(pair[0], pair[1])
 	kept = false
 	_made = false
+	_says = {}
+	for side in ["front", "behind"]:
+		_says[side] = LessonWords.says(main, word, side, true)
 	if loot.meld_gave != "given":
 		loot.meld_gave = "given"
 		for w in pair:
@@ -192,7 +198,7 @@ func tells() -> String:
 		"second":
 			return "The Meldstone can join %s and %s into a single word." % [rune_name(pair[0]), rune_name(pair[1])]
 		"next":
-			return "%s in front of an attack: %s" % [rune_name(), Words.word(word)["frontText"]]
+			return "With %s in front, %s" % [rune_name(), _says["front"]]
 		"meld":
 			return "The Meldstone melts the two runes into one %s rune. The meld costs %d runedust%s." % [rune_name(), main.loot.meld_cost(), " and %d gold" % main.loot.meld_gold() if main.loot.meld_gold() > 0 else ""]
 	return ""
@@ -224,9 +230,9 @@ func _end(_all: Rect2) -> void:
 	else:
 		var id: String = main.hero.loadout.id(0)
 		_headed(rows, rune_name() + " RUNE", main.loot.word_color(word))
-		for q in [[[word], [], "frontText"], [[], [word], "behindText"]]:
+		for q in [[[word], [], "front"], [[], [word], "behind"]]:
 			_wrapped(rows, Words.skill_name(id, q[0], q[1]).to_upper(), main.loot.word_color(word))
-			_wrapped(rows, str(Words.word(word)[q[2]]), S.TEXT)
+			_wrapped(rows, _says[q[2]], S.TEXT)
 			rows.append([])
 		_wrapped(rows, "To use %s, set the rune on an attack, on the ATTACKS page." % rune_name(), S.DIM)
 	_panel(rows, S.RIM, func(f: Rect2) -> void:

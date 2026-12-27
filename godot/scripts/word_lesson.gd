@@ -3,13 +3,14 @@
 ##   HOME FROM LEVEL 1 his talk and the ring's lighting are as they were; as the word comes (town.gd _word_due) his line for it stands on the talk's panel, SHOW ME or NOT NOW. The word is
 ##     the hero's either way. NOT NOW: a mark stands over him once another level is won.
 ##   SHOW ME, the rune seen to fly into the backpack: 1 the backpack; the page's button, only where the inventory opens on another page; the rune; the open slots of the TAP attack, beside
-##     each what comes of it; what came of it, and DONE.
+##     each what comes of it (said short: lesson_words.gd); what came of it, and DONE.
 ##   ONCE FOR EVERY PLAYER (DONE). Whoever has it behind him gets the word as ever (loot.gd give_word). An older hero who never had this one is asked as soon as the rune of his first word
 ##     lies in his bag and the TAP attack has a slot open for it.
 extends "res://scripts/lesson.gd"
 
 const HudAnew := preload("res://scripts/hud_anew.gd")
 const TownTalk := preload("res://scripts/town_talk.gd")
+const LessonWords := preload("res://scripts/lesson_words.gd")
 const DONE := "wordLesson"
 const NO := "word_no"
 
@@ -18,6 +19,8 @@ var _names: Array = ["", ""]
 var _effect := ""
 var _hit_now: Array = []
 var _side := "front"
+## (what the word does on each side, reckoned once: {side: line})
+var _says := {}
 ## (the boxes beside the slots as last drawn: for the checks)
 var boxes: Array = []
 
@@ -65,6 +68,7 @@ func start() -> void:
 	word = main.loot.first_word()
 	# (the inventory opens on ATTACKS by itself while his first word waits: inventory.gd toggle)
 	seq = ["pack", "rune", "slot", "done"] if main.loot.first_word_waits() else ["pack", "tab", "rune", "slot", "done"]
+	_says = {}
 	_hold()
 
 
@@ -107,6 +111,7 @@ func _set_in(side: String) -> void:
 	_side = side
 	_names[0] = name_.call()
 	var was: Array = I.hit_range(0, true)
+	_effect = _does(side)
 	var why: String = I.place(0, side, int(open_slots(main).get(side, 0)), word)
 	I._word = ""
 	main.talk_said[DONE] = [1]
@@ -114,7 +119,6 @@ func _set_in(side: String) -> void:
 		_over()
 		return
 	_names[1] = name_.call()
-	_effect = _does(side)
 	_hit_now = _hits(was, I.hit_range(0, true))
 	_since = 0.0
 	main.save_now()
@@ -152,7 +156,7 @@ func parts() -> Array:
 
 
 func sides() -> Array:
-	return {"pack": ["right", "under"], "tab": ["left", "under"], "rune": ["left", "over", "under"], "slot": ["under", "left", "foot"]}.get(what(), [])
+	return {"pack": ["right", "under"], "tab": ["left", "under"], "rune": ["left", "over", "under"], "slot": ["left", "under", "foot"] if open_slots(main).size() < 2 else ["under", "left", "foot"]}.get(what(), [])
 
 
 func _by(side: String, lit: Rect2, room: Rect2) -> Array:
@@ -177,9 +181,11 @@ func _attack() -> String:
 	return str(Words.skill(main.hero.loadout.id(0))["name"]).to_upper()
 
 
-## What the word does there, in the game's own line.
+## What the word does there.
 func _does(side: String) -> String:
-	return str(Words.word(word)["frontText" if side == "front" else "behindText"])
+	if not _says.has(side):
+		_says[side] = LessonWords.says(main, word, side)
+	return _says[side]
 
 
 ## The attack's name with the word there.
@@ -221,8 +227,8 @@ func tells() -> String:
 			var other := "behind" if open.has("front") else "front"
 			var says := "behind %s" % _attack() if other == "behind" else "in front of %s" % _attack()
 			if main.hero.loadout.slots(0, other).is_empty():
-				return "The slot %s opens at level %d. %s: %s" % [says, int(Words.slot_opens()[other][0]), _named(other), _does(other)]
-			return "Another word sits %s." % says
+				return "%s\nThe slot %s opens at level %d." % [_does(open.keys()[0]), says, int(Words.slot_opens()[other][0])]
+			return "%s\nAnother word sits %s." % [_does(open.keys()[0]), says]
 	return ""
 
 
@@ -237,11 +243,13 @@ func _flies(at: Vector2, big: float, _k: float) -> void:
 	S.stone(self, at, word, 30.0 * big)
 
 
-## Beside each open slot, the attack's name with the word there and what the word does there: left of the slot in front, under the slot behind.
+## Both slots open: beside each, the attack's name with the word there and what the word does there: left of the slot in front, under the slot behind.
 func _more_seen(_hs: Array) -> void:
 	if what() != "slot":
 		return
 	boxes = []
+	if parts().size() < 2:
+		return
 	for q in parts():
 		var r: Rect2 = q[1]
 		var front: bool = q[0] == "front"

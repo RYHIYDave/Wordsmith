@@ -63,6 +63,8 @@ func run(main, hero, d: String) -> void:
 			await _more()
 		"screens":
 			await _screens()
+		"texts":
+			_texts()
 	print("SMITH %s %s: %d checks, %d wrong%s" % [lesson, part, n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
 
 
@@ -468,6 +470,33 @@ func _hands(c: String) -> void:
 	M._pad.fake = null
 	M._touch.on = true
 	await _frames(4)
+
+
+## Every short text of the lessons (lesson_words.gd), of a hero of level 2 (the words) and of level 8 (the melds): written out, held to the rules every text of the game is held to
+## (say_rules.json), to its length, and to words no lesson says.
+func _texts() -> void:
+	var rules: Array = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/say_rules.json"))["rules"]
+	var LW = preload("res://scripts/lesson_words.gd")
+	var seen := {}
+	for c in HEROES:
+		for meld in [false, true]:
+			_put_down(c, {"level": 8 if meld else 2, "way": 6, "cleared": 5, "depth": 6, "oneLife": true, "ring": true, "asked": true}, {}, {})
+			loot.derive()
+			var two: Array = loot.meldstone_words()
+			var w: String = Words.meld_of(two[0], two[1]) if meld else loot.first_word()
+			for side in ["front", "behind"]:
+				var was: Array = [h.loadout.front[0].duplicate(), h.loadout.behind[0].duplicate()]
+				var s: String = LW.says(M, w, side, true)
+				var fails: Array = rules.filter(func(q): return RegEx.create_from_string("(?i)" + str(q[1])).search(s) != null).map(func(q): return q[0])
+				for no in ["Converts", "Apply", "increased", "Single Target", "{", "?", " -", " 0%"]:
+					if s.contains(no):
+						fails.append(no)
+				if s.length() > 112 or s.count(". ") > 1:
+					fails.append("long: %d" % s.length())
+				if was != [h.loadout.front[0], h.loadout.behind[0]] or not LW.SAYS.has(w + " " + side):
+					fails.append("his words moved, or none of its own")
+				seen[w + side] = true
+				_line(fails.is_empty(), "%s: %s: %s%s" % [c, Words.skill_name(h.loadout.id(0), [w] if side == "front" else [], [] if side == "front" else [w]).to_upper(), s, "" if fails.is_empty() else " %s" % [fails]])
 
 
 # --- on this screen ---

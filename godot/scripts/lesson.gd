@@ -97,7 +97,7 @@ func line() -> String:
 	return ""
 
 
-## What happens then, small under it.
+## What happens then, small under it; "\n" a new row.
 func tells() -> String:
 	return ""
 
@@ -466,7 +466,9 @@ func _sized(free: float) -> Dictionary:
 	var w := 0.0
 	for l in large:
 		w = maxf(w, S.width(l, S.HEAD))
-	var small: Array = S.wrap_even(tells(), minf(wide, maxf(w, 330.0 if S.LINE == 2 else 480.0)), S.LINE) if tells() != "" else []
+	var small: Array = []
+	for part in tells().split("\n", false):
+		small += S.wrap_even(part, minf(wide, maxf(w, 330.0 if S.LINE == 2 else 480.0)), S.LINE)
 	for l in small:
 		w = maxf(w, S.width(l, S.LINE))
 	var h := 13.0 + large.size() * (7.0 * S.HEAD + 6.0) + (small.size() * (S.CAP + 6.0) + 3.0 if not small.is_empty() else 0.0) + 4.0 + 7.0 * S.LOW + 12.0
