@@ -45,8 +45,8 @@ const metal = (lit0: number, lit1: number, base = 0.6) => (d: Look): number => {
 };
 const hair: Stuff = { tones: HAIR, shade: (d) => { const lit = 1.7 + 2.5 * d.nl, dark = 1.0 + 0.7 * clamp(d.ny) + 0.4 * clamp(-d.nx); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ; }, rim: 0.8, under: 0.9, whole: 4 };
 const lock: Stuff = { ...hair, most: 2 };
-const denim: Stuff = { tones: DENIM, shade: cloth(1.6, 2.5, 1.0), rim: 0.6, under: 0.9, whole: 5 };
-const patch: Stuff = { tones: DENIM, shade: (d) => cloth(1.6, 2.5, 1.0)(d) + 0.9, rim: 0.3, under: 0.5, whole: 4 };
+const denim: Stuff = { tones: DENIM, shade: cloth(1.6, 2.5, 1.4), rim: 0.6, under: 1.3, whole: 5 };
+const patch: Stuff = { tones: DENIM, shade: (d) => cloth(1.6, 2.5, 1.4)(d) + 0.9, rim: 0.3, under: 0.5, whole: 4 };
 const shirt: Stuff = { tones: SHIRT, shade: cloth(1.7, 2.5, 1.2), rim: 0.5, under: 0.9, whole: 4 };
 const skin: Stuff = { tones: SKIN, shade: cloth(1.6, 2.1, 1.2), rim: 0.3, under: 0.6, whole: 3 };
 const face: Stuff = { tones: SKIN, shade: (d) => { const lit = 1.9 + 1.9 * d.nl, dark = 1.7 + 0.4 * clamp(d.ny); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.4 * d.occ; }, rim: 0, under: 0.7, whole: 3, least: 1 };
@@ -54,7 +54,7 @@ const tan: Stuff = { tones: TAN, shade: cloth(1.8, 2.4, 1.1), rim: 0.6, under: 0
 const boot: Stuff = { tones: BOOT, shade: cloth(1.4, 2.6, 0.9), rim: 0.7, under: 0.8, whole: 4 };
 const sole: Stuff = { tones: BOOT, shade: () => 0.4, rim: 0, under: 0, whole: 2 };
 const strap: Stuff = { tones: STRAP, shade: cloth(1.4, 2.3, 0.9), rim: 0.4, under: 0.5, whole: 3, bold: 1.3 };
-const iron: Stuff = { tones: IRON, shade: metal(1.9, 2.6, 1.3), rim: 0.9, under: 0.8, whole: 4, bold: 1.2 };
+const iron: Stuff = { tones: IRON, shade: metal(1.75, 2.15, 1.2), rim: 1.2, under: 0.8, whole: 4, bold: 1.2 };
 const black: Stuff = { tones: BLACK, shade: metal(1.5, 2.6, 1.2), rim: 0.9, under: 0.8, whole: 4 };
 const boiler: Stuff = { tones: BOILER, shade: metal(1.5, 2.6, 1.4), rim: 0.9, under: 0.8, whole: 5 };
 const brass: Stuff = { tones: BRASS, shade: metal(1.7, 2.7, 1.5), rim: 0.8, under: 0.7, whole: 3, bold: 1.3 };
@@ -81,6 +81,8 @@ export interface TfAround {
   slide?: number;
   /** Bombs on her belt (2). */
   bombs?: number;
+  /** Steam out of her pipe. */
+  steam?: readonly Puff[];
   /** Laid with her before she is painted. */
   with?: (f: Form, cam: Cam) => void;
 }
@@ -101,7 +103,7 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
   const cam = tfCam(side), f = new Form(), eye = cam.eye;
   const [cf, cl, cu] = s.upper, [hf, hl, hu] = s.hips;
   const [rib, bel, pel] = trunkOf(B, s);
-  const far = (p: V3): number => -0.8 * step(2, 10, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
+  const far = (p: V3): number => -1.15 * step(0.5, 8, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
 
   // --- HER LEGS: overalls cut wide enough to work in, a pale patch on each knee, stuffed into boots
   for (const S of ['L', 'R'] as const) {
@@ -215,6 +217,7 @@ export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: 
   const jaws = wrench(f, s, a.slide);
   a.with?.(f, cam);
   const drawn = paint(f, cam, { rim, form: { c: add(s.pelvis, [0, 0, 14]), r: 46, k: 0.35 }, depth: { c: s.ribs, r: 24, k: 0.3 } });
+  if (a.steam) steam(drawn, cam, a.steam);
   return { drawn, cam, pipe, left: s.handL, jaws };
 }
 
@@ -321,6 +324,35 @@ function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
   void CHEEK; void mean;
 }
 
+/** Her pipe's way: out of the boiler's right side, up, out and back. */
+function pipeWay(s: Skeleton): V3[] {
+  const P = (x: number, y: number, z: number): V3 => onPack(s, [x, y, z]), [cx, , cz] = TF_PACK.c, hy = TF_PACK.h[1];
+  return [P(cx - 0.6, -hy + 0.6, cz - 3), P(cx - 1.4, -hy - 2.2, cz - 3), P(cx - 2.4, -hy - 5.4, cz - 1.6), P(cx - 3, -hy - 7.2, cz + 2), P(cx - 4.4, -hy - 7.6, cz + 5.6), P(cx - 7, -hy - 8.2, cz + 8.6)];
+}
+/** Its mouth, and the way it looks. */
+export function pipeMouth(s: Skeleton): { p: V3; d: V3 } { const w = pipeWay(s), d = norm(sub(w[5], w[4])); return { p: at3(w[5], d, 3), d }; }
+/** A PUFF OF STEAM: where, how old (0 just out, 1 gone), which. */
+export interface Puff { p: V3; age: number; id: number }
+const STEAM = tones('#6c6a94', '#a6a6c8', '#dcdcec', '#ffffff');
+/** Laid on the finished picture, behind what stands before it: a torn heap that swells, opens and goes. */
+function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {
+  const { w: W, h: H } = cam;
+  for (const u of puffs) {
+    if (u.age <= 0 || u.age >= 1) continue;
+    const [x0, y0] = cam.at(u.p), z = cam.near(u.p), r = 2.6 + 6 * Math.sqrt(u.age), h = (n: number): number => { const q = Math.sin(u.id * 91.7 + n * 47.3) * 9341.7; return q - Math.floor(q); };
+    // (five lobes, no two of a size; as it ages each is eaten away from its lower right)
+    const lobes = Array.from({ length: 5 }, (_, i) => { if (i === 0) return [x0, y0, r * 0.74] as const; const a0 = i * 1.45 + h(i) * 1.2, q = r * (0.3 + 0.24 * h(i + 9)); return [x0 + Math.cos(a0) * r * 0.66, y0 + Math.sin(a0) * r * 0.46, q] as const; }), bite = Math.max(0, u.age - 0.5) * 1.5;
+    for (let y = Math.max(0, Math.floor(y0 - r * 1.6)); y <= Math.min(H - 1, y0 + r * 1.6); y++) for (let x = Math.max(0, Math.floor(x0 - r * 1.7)); x <= Math.min(W - 1, x0 + r * 1.7); x++) {
+      let best = -1;
+      for (const [a, b, q] of lobes) { const dx = (x + 0.5 - a) / q, dy = (y + 0.5 - b) / (q * 0.86), l = dx * dx + dy * dy; if (l > 1 || (dx + 0.35) ** 2 + (dy + 0.4) ** 2 > (1.62 - bite) ** 2) continue; best = Math.max(best, 0.5 - 0.42 * dx - 0.55 * dy - 0.25 * l); }
+      if (best < 0) continue;
+      const k = y * W + x;
+      if (d.part[k] >= 0 && d.z[k] > z) continue;
+      const c = STEAM[Math.max(0, Math.min(3, Math.round(best * 2.6 + 0.7 - u.age * 1.1)))];
+      d.px.d[k * 4] = c[0]; d.px.d[k * 4 + 1] = c[1]; d.px.d[k * 4 + 2] = c[2]; d.px.d[k * 4 + 3] = 255;
+    }
+  }
+}
 /** THE ENGINE ON HER BACK: a boiler in brass bands, a crooked pipe with a wide mouth at its right, at its left the flywheel. Gives where the pipe's mouth is. */
 function pack(f: Form, s: Skeleton, turns: number): V3 {
   const [u0, u1, u2] = s.upper, P = (x: number, y: number, z: number): V3 => onPack(s, [x, y, z]), [cx, , cz] = TF_PACK.c, [hx, hy, hz] = TF_PACK.h;
@@ -329,7 +361,7 @@ function pack(f: Form, s: Skeleton, turns: number): V3 {
   f.loft([band(-hz - 1.4, 0.45), band(-hz, 0.9), band(-hz + 1.2, 1), band(hz - 2, 1), band(hz - 0.4, 0.86), band(hz + 0.9, 0.5), band(hz + 1.3, 0.2)], { cap: [true, true] });
   for (const z of [-hz + 2.6, hz - 3.2]) { f.begin(`hoop${z}`, brass); f.loft([band(z - 0.9, 1, 0.1), band(z - 0.8, 1, 0.7), band(z + 0.8, 1, 0.7), band(z + 0.9, 1, 0.1)]); }
   // (the pipe: out of the boiler's side, up, out and back, a wide mouth)
-  const way = [P(cx - 0.6, -hy + 0.6, cz - 3), P(cx - 1.4, -hy - 2.2, cz - 3), P(cx - 2.4, -hy - 5.4, cz - 1.6), P(cx - 3, -hy - 7.2, cz + 2), P(cx - 4.4, -hy - 7.6, cz + 5.6), P(cx - 7, -hy - 8.2, cz + 8.6)];
+  const way = pipeWay(s);
   f.begin('pipe', brass, -0.4);
   f.tube(way, [1.7, 1.75, 1.75, 1.75, 1.8, 1.9], u0, 10);
   const m = way[5], md = norm(sub(way[5], way[4])), mx = sq(u0, md), my = cross(md, mx);
@@ -367,7 +399,8 @@ function wrench(f: Form, s: Skeleton, slide = 0): V3 {
   const jaw = (g: 1 | -1): [number, number][] => { const o: [number, number][] = [[N + 1, 0], [N - 2, g * 2.6], [N + 0.8, g * H * 0.66], [N + 4.6, g * H * 0.98], [N + 9.6, g * H * 1.04], [J - 1.2, g * H * 1], [J, g * H * 0.88], [J - 0.4, g * H * 0.42], [N + 8, g * H * 0.42], [N + 5.8, g * H * 0.2], [N + 5.6, 0]]; return g > 0 ? o : o; };
   const askew = 13 * D, turnIn = ([x, y]: [number, number]): [number, number] => { const k = clamp((x - N) / 6), a0 = askew * k, dx = x - N; return [N + dx * Math.cos(a0) - y * Math.sin(a0), dx * Math.sin(a0) + y * Math.cos(a0)]; };
   plate('jaws', iron, [...jaw(1), ...jaw(-1).reverse().slice(1, -1)].map(turnIn));
-  // the shaft, a groove down each broad side
+  for (const z of [T, -T]) { f.dot('jaws', Q(N + 3, 0, z), { rgb: BRASS[3], wide: 2 }, 2.5); }
+  // the shaft
   plate('shaft', iron, [[-9, -2], [-9, 2], [N + 0.5, 2.4], [N + 0.5, -2.4]], T * 0.8, 1.15);
   f.begin('collar', brass);
   f.loft([[N - 3.6, 0], [N - 3.4, 0.5], [N - 0.6, 0.6], [N - 0.4, 0]].map(([x, k]) => ring(Q(x, 0), ac, 2.7 + k, th, 2.2 + k, 10, { square: 4 })), { cap: [true, true] });

@@ -5,6 +5,7 @@ import type { TfSide } from '../../src/art/first/tinkerer';
 import { runLoop, standLoop, townLoop, townRunLoop } from '../../src/art/first/tinkerer_moves';
 // @ts-ignore (plain JavaScript)
 import { encodePng } from '../png.mjs';
+const FEET: Record<string, [number, number]> = {};
 const [dir, ...what] = process.argv.slice(2), LOOPS = { run: runLoop, stand: standLoop, town: townLoop, townrun: townRunLoop } as const;
 fs.mkdirSync(dir, { recursive: true });
 for (const w of what) {
@@ -15,5 +16,7 @@ for (const w of what) {
   for (let y = 0; y < hh; y++) for (let x = 0; x < ww * 4; x++) b[y * ww * 4 + x] = p.d[((y + y0) * C.w + x0) * 4 + x];
   const name = `${mv}_${side}${what.filter((v) => v.startsWith(`${mv}:`) && v.endsWith(`:${side}`)).length > 1 ? `_${i}` : ''}`;
   fs.writeFileSync(`${dir}/${name}.png`, encodePng(ww, hh, b));
+  FEET[name] = [C.ax - x0, C.ay - y0];
   console.log(name, ww, hh, 'floor point', C.ax - x0, C.ay - y0);
 }
+fs.writeFileSync(`${dir}/floor_points.json`, JSON.stringify(FEET));
