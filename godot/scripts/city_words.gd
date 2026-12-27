@@ -127,7 +127,11 @@ func _copy_hit(o, i: int, f: float, kind := "copy") -> void:
 	if hero.last != null:
 		o.m52["copy_at"] = hero.last.high.clock()
 	copying = true
+	var at_o: Vector2 = o.world
 	hero.hit_monster(o, i, f, true)
+	# (THE CANNONEER: a copy of his ball that strikes beside a barrel sets it off)
+	if hero.kit != null and hero.kit.has_method("copy_lands"):
+		hero.kit.copy_lands(i, at_o, o.r)
 	copying = false
 	hero.m52.y.copy_hit(o, i, kind)
 	# (THE HIGH CITY'S RUNES MELDED: meldshigh_rules.gd)

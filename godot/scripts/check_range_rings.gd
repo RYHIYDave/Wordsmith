@@ -307,7 +307,7 @@ func _fuse() -> void:
 	K.lay(home + Vector2(4.0, 0.0), 1.0)
 	await _wait(0.4)
 	b = _nodes("keg").filter(func(r): return is_same(r.g, K.kegs[-1]))[0]
-	K.shots.append({"x": home.x + 4.0, "y": home.y, "vx": 0.0, "vy": 0.0, "cannon": true, "r": 0.3, "dist": 1.0})
+	K.shots.append({"x": home.x + 4.0, "y": home.y, "vx": 0.0, "vy": 0.0, "cannon": true, "r": 0.3, "dist": 1.0, "age": 1.0})
 	K._goes_on(0.001)
 	K.shots.clear()
 	await M.get_tree().process_frame
