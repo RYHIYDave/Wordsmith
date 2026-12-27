@@ -141,8 +141,9 @@ func lay() -> void:
 			I._lex_r = br
 		var held: Array = I.loot.held()
 		# (a word in hand that is not among the first six is shown first)
-		# (and the one the lesson at the armourer is to show: burn_lesson.gd)
-		var front: String = I.main.burn_lesson.word if I.main != null and I.main.burn_lesson != null and I.main.burn_lesson.up() else I._word
+		# (and the one a lesson is to show: lesson.gd)
+		var L = I.main.lesson_now() if I.main != null else null
+		var front: String = L.word if L != null else I._word
 		if front != "" and held.find(front) >= 6:
 			held = held.duplicate()
 			held.erase(front)
@@ -190,7 +191,8 @@ func _hit(s: int) -> String:
 
 ## The coach's words under the rows, as they are broken.
 func _coach_lines() -> Array:
-	var coach: String = I._coach()
+	# (A LESSON UP says it itself)
+	var coach: String = I._coach() if I.main == null or I.main.lesson_now() == null else ""
 	return [] if coach == "" else S.wrap(coach, x1 - x0).slice(0, 3)
 
 
@@ -621,7 +623,8 @@ func reads_attack() -> bool:
 ## says its own.
 func attack_card(blink: bool) -> void:
 	I._read_r = Rect2()
-	if not reads_attack():
+	# (A LESSON UP: what the word does is told there, word_lesson.gd)
+	if not reads_attack() or I.main != null and I.main.lesson_now() != null:
 		return
 	var ring: bool = I._focus == 3 and not I._ring.is_empty()
 	var s := clampi(I._focus, 0, 2)
@@ -808,7 +811,7 @@ func stats() -> void:
 ## What stands over the game's half on the GEAR page when nothing is read there: a level's +5 to place, his numbers as they change, the Pack
 ## Collar's companions.
 func beside() -> void:
-	if I.main != null and I.main.burn_lesson != null and I.main.burn_lesson.up():
+	if I.main != null and I.main.lesson_now() != null:
 		return
 	if I._page != "gear" or I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != "" or I._rb_on != "" or not I._picked.is_empty() or I._reading() != "":
 		return

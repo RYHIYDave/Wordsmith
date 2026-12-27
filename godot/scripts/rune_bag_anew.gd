@@ -100,10 +100,6 @@ func draw(r: Rect2, smith: bool) -> void:
 		if B.group == "MELDS" and B.q == "":
 			_chips()
 		_bar()
-		if B.fm_point != "":
-			ci.draw_set_transform(B.inv._xf + B.rect.position, 0.0, Vector2(K, K))
-			B._fm_pointer()
-			ci.draw_set_transform(B.inv._xf + B.rect.position)
 	else:
 		_card()
 	if left_half and not B.inv._tall():
