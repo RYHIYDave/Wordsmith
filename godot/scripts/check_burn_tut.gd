@@ -270,6 +270,13 @@ func _steps() -> void:
 	await _snap("6_kept")
 
 
+func _vague(l: String) -> bool:
+	var u := " " + l.to_upper().replace(".", " ").replace(",", " ") + " "
+	for ok in [" THESE MODIFIERS ", " THIS MODIFIER "]:
+		u = u.replace(ok, " ")
+	return [" IT ", " THIS ", " THESE ", " THAT ONE ", " GONE ", " USED UP ", " WORD "].any(func(w): return u.contains(w))
+
+
 func _walk(c: String, keep: bool) -> void:
 	await _home(c, {"heavy": 2, "swift": 1, "leech": 1})
 	var had: int = loot.bag.size()
@@ -290,6 +297,7 @@ func _walk(c: String, keep: bool) -> void:
 		if not _line(await _asked(k), "%s: step %d comes: \"%s\"%s" % [c, k, B.line(), " (after KEEP RUNE)" if keep and k == 6 else ""]):
 			return
 		lines.append(B.line())
+		lines.append(B.tells())
 		# (a touch elsewhere)
 		await _tap(Vector2(12, M.get_viewport().get_visible_rect().size.y - 12))
 		if B.step != k or B.phase != "ask" or B._flare <= 0.0:
@@ -303,7 +311,8 @@ func _walk(c: String, keep: bool) -> void:
 				_line(loot.spare() == w0 - 1 and it["imbues"].size() == 1 and not B._nums.is_empty(), "%s: burned: %s became %s; in the hand %s" % [c, it["imbues"][0]["word"], B._new, B._nums])
 		await _do("no" if keep and k == 5 else "")
 	await _frames(20)
-	_line(lines.all(func(l): return str(l).split(" ", false).size() <= 8 and not (" " + str(l) + " ").contains(" IT ") and not (" " + str(l)).contains(" WORD")), "%s: every line eight words at the most, no \"it\", no \"word\"" % c)
+	var vague: Array = lines.filter(func(l): return _vague(str(l)))
+	_line(vague.is_empty(), "%s: every line names its thing: no \"it\", \"this\", \"these\" alone, no \"gone\", \"used up\" or \"word\"%s" % [c, "" if vague.is_empty() else ": %s" % [vague]])
 	_line(B.step == 0 and not inv.visible and not M.get_tree().paused and M.is_home(M.place) and loot.bag.size() == had + 1 and M.talk_said.has("burned"), "%s: DONE: in town, nothing open, the game going on" % c)
 	await _beside()
 	_line(not M.quest610.givers().has("armourer") and M.town.prompt[1] == "armourer", "%s: his mark is gone" % c)

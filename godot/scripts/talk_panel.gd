@@ -194,6 +194,9 @@ func _draw() -> void:
 	_pic.scale = Vector2(LARGE, LARGE)
 	draw_rect(Rect2(-position, size + Vector2(400, 200)), Color(S.HOLE, 0.34))
 	var w := minf(size.x - 36.0, S.u(1240.0))
+	# (a question is as high as its line wants, in letters no smaller)
+	if _asks():
+		HIGH = maxf(HIGH, 26.0 + S.STEP + S.lines_of(str(lines[at]), w - 42.0 * LARGE - S.u(150.0) - 72.0, S.LINE).size() * (S.CAP + 9.0) + 16.0)
 	var r := Rect2(roundf((size.x - w) / 2.0), size.y - HIGH - 14.0, w, HIGH)
 	S.panel(self, r, false)
 	# his picture, in a window of its own at the left
@@ -222,13 +225,13 @@ func _draw() -> void:
 	# (every line of one talk in one size: the larger where each of them goes in so)
 	var n := S.HEAD
 	var L: Array = S.lines_of(str(lines[at]), room, n)
-	if lines.any(func(q): return S.lines_of(str(q), room, S.HEAD).size() * (7.0 * S.HEAD + 9.0) - 9.0 > HIGH - 50.0 - S.STEP):
+	if _asks() or lines.any(func(q): return S.lines_of(str(q), room, S.HEAD).size() * (7.0 * S.HEAD + 9.0) - 9.0 > HIGH - 50.0 - S.STEP):
 		n = S.LINE
-		L = S.lines_of(str(lines[at]), room, n)
+		L = S.lines_of(str(lines[at]), room, n) if not _asks() else S.wrap_even(str(lines[at]), room, n)
 	var y := r.position.y + 26.0 + S.STEP
 	var step := 7.0 * n + 9.0
 	# (so many rows that the last ran into the row of dashes under them: they begin a little higher and stand closer)
-	if y + (L.size() - 1) * step + 7.0 * n > r.end.y - 28.0:
+	if not _asks() and y + (L.size() - 1) * step + 7.0 * n > r.end.y - 28.0:
 		y -= 4.0
 		step = floorf((r.end.y - 28.0 - 7.0 * n - y) / (L.size() - 1))
 	for l in L:

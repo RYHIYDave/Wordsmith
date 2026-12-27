@@ -31,6 +31,9 @@ const BREATH := 0.34
 const GOES_IN := 0.75
 ## (he asks so often, no oftener)
 const ASKS := 3
+## (his numbers, each called what it is)
+const NAMES := {"hit": "Damage per hit", "speed": "Attacks per second", "crit": "Critical chance", "life": "Maximum life", "barrier": "Maximum barrier", "dodge": "Dodge chance",
+	"cdr": "Cooldown recovery", "mana": "Maximum mana"}
 
 var main
 ## 0 nothing; 1 to 6 the step; `phase`: "give" the weapon on its way, "in" the breath before it, "ask" it is waited for, "answer" it has been touched
@@ -124,9 +127,9 @@ func ask() -> void:
 	var loot = main.loot
 	var name_: String = _weapon_name()
 	if weapon(loot) < 0 and loot.bag.size() >= loot.BAG:
-		_talk(["I have a plain %s for you to practice on, but your bag is full. Sell me something, then come back." % name_], ["OPEN SHOP"], func(_w): _shop())
+		_talk(["Your bag is full. Sell a piece of gear first, then I can hand you a plain %s." % name_], ["OPEN SHOP"], func(_w): _shop())
 		return
-	_talk(["Runes are not only for your attacks. Burned into steel, a rune makes the steel better, and the rune is gone. Here, a plain %s. Practice on that one." % name_],
+	_talk(["The power in a rune is not only for attacks. Burn a rune into a weapon or a piece of armor, and the rune's power imbues the gear for good. Practice on this plain %s." % name_],
 		["SHOW ME", "NOT NOW"], func(what): start() if what == "SHOW ME" else later())
 
 
@@ -141,10 +144,10 @@ var _piece := {}
 func _weapon_name() -> String:
 	var i := weapon(main.loot)
 	if i >= 0:
-		return str(main.loot.bag[i]["name"]).to_lower()
+		return str(main.loot.bag[i]["name"])
 	if _piece.is_empty() or str(_piece.get("for", "")) != str(main.hero.cls):
 		_piece = {"for": str(main.hero.cls), "it": main.loot.burn_tut_piece()}
-	return str(_piece["it"].get("name", "weapon")).to_lower()
+	return str(_piece["it"].get("name", "weapon"))
 
 
 func later() -> void:
@@ -176,6 +179,7 @@ func start() -> void:
 	loot.offered = ""
 	kept = false
 	_burned = false
+	_lift = 0.0
 	_from = _his_hand()
 	get_tree().paused = true
 	main._drop_held_clicks()
@@ -217,6 +221,7 @@ func _process(dt: float) -> void:
 	_since += dt
 	_flare = maxf(0.0, _flare - dt)
 	_dark = minf(1.0, _dark + dt / Light.COMES)
+	_lift = move_toward(_lift, _lift_to(), dt * 600.0)
 	match phase:
 		"give":
 			if t >= FLIES:
@@ -359,7 +364,7 @@ func _numbers(a: Dictionary, b: Dictionary) -> Array:
 			continue
 		else:
 			fine = I._lv_fmt(k, was[k]) == I._lv_fmt(k, now[k])
-		out.append([I.LV_NAME[k], I._lv_fmt(k, was[k], fine), I._lv_fmt(k, now[k], fine)])
+		out.append([NAMES[k], I._lv_fmt(k, was[k], fine), I._lv_fmt(k, now[k], fine)])
 	if out.is_empty():
 		var sums := func() -> Dictionary: return I._gb_sums(main.loot.gear.values().filter(func(g): return g != null))
 		var s0: Dictionary = _with(a, sums)
@@ -367,7 +372,7 @@ func _numbers(a: Dictionary, b: Dictionary) -> Array:
 		for kind in s1:
 			if absf(float(s1[kind]) - float(s0.get(kind, 0.0))) > 0.001:
 				var unit := "%" if str(kind).contains("#%") else ""
-				out.append([str(kind).replace("#%", "").replace("#", "").strip_edges().to_upper(), _n(s0.get(kind, 0.0)) + unit, _n(s1[kind]) + unit])
+				out.append([str(kind).replace("#%", "").replace("#", "").strip_edges(), _n(s0.get(kind, 0.0)) + unit, _n(s1[kind]) + unit])
 	return out.slice(0, 2)
 
 
@@ -478,7 +483,7 @@ func holes() -> Array:
 	match step:
 		4:
 			var r: Rect2 = main._inv._bt_could
-			return [_of(r).grow_individual(7.0, 4.0, 7.0, -3.0)] if r.has_area() else []
+			return [_of(r).grow_individual(7.0, 4.0, 7.0, 0.0)] if r.has_area() else []
 		5:
 			return [_button("yes").grow(4.0), _button("no").grow(4.0)]
 		6:
@@ -486,25 +491,56 @@ func holes() -> Array:
 	return [thing().grow(3.0)]
 
 
-## How much is kept free under the card (inventory_anew.gd card), while its lines or its buttons are what is shown.
+## How much is kept free under the card (inventory_anew.gd card): the line stands under its buttons, where the screen is high enough for both under SKIP.
+var _lift := 0.0
 func under() -> float:
-	return 2.0 * (7.0 * S.HEAD + 6.0) + 54.0 if step in [4, 5] or step == 3 and phase == "answer" else 0.0
+	return _lift
 
 
+func _lift_to() -> float:
+	if step != 5 or not main._inv._bt_card.has_area():
+		return 0.0
+	var need: float = (_sized(size.x / 2.0 - 16.0)["size"] as Vector2).y + 10.0
+	return need if main._inv._bt_card.size.y + need + 24.0 + S.TALL + 12.0 <= size.y else 0.0
+
+
+func _it() -> Dictionary:
+	return main.loot.bag[weapon(main.loot)] if weapon(main.loot) >= 0 else {}
+
+
+## What the weapon is, in one word: its own kind ("greatsword", "staff").
+func _kind() -> String:
+	return str(_it().get("kind", "weapon")).to_lower()
+
+
+## What to do, large. EVERY LINE NAMES THE THING AND SAYS WHAT HAPPENS TO IT, whose power goes where (27 Dec 2026: “don’t just say “these” say modifiers.  Describe what is
+## happening.”): MODIFIER is what gear carries, IMBUE what a rune does to it.
 func line() -> String:
-	var it: Dictionary = main.loot.bag[weapon(main.loot)] if weapon(main.loot) >= 0 else {}
-	var name_ := str(it.get("name", "weapon")).to_upper()
 	match step:
 		1:
 			return "OPEN YOUR INVENTORY"
 		2:
 			return "TAP THE %s RUNE" % rune_name()
 		3:
-			return "NOW TAP THE %s" % name_
+			return "NOW TAP THE %s" % str(_it().get("name", "weapon")).to_upper()
 		4:
-			return "THE %s GETS %s" % [name_, "ONE OF THESE" if main.loot.burn_options(word, it).size() > 1 else "THIS"]
+			return "THE %s RUNE'S POWER ADDS %s" % [rune_name(), "ONE OF THESE MODIFIERS" if main.loot.burn_options(word, _it()).size() > 1 else "THIS MODIFIER"]
 		5:
-			return "BURN NOW, OR KEEP THE RUNE FOR LATER"
+			return "BURN THE %s RUNE, OR KEEP THE RUNE FOR LATER" % rune_name()
+	return ""
+
+
+## What happens then, small under it.
+func tells() -> String:
+	match step:
+		1:
+			return "Your runes and your gear are in your backpack."
+		2:
+			return "The power inside the rune will go into your %s." % (_kind() if _kind() in ["staff", "wand"] else "weapon")
+		3:
+			return "The %s will take in the power of the %s rune." % [_kind(), rune_name()]
+		5:
+			return "Burning imbues the %s with the rune's power for good." % _kind()
 	return ""
 
 
@@ -579,76 +615,80 @@ func _skip() -> void:
 	S.button(self, skip_r, "SKIP")
 
 
-## The line, and how far one is, on a plate right beside what is lit: to its left, to its right, over it or under it, wherever it goes in whole and lies on nothing lit.
-func _plate(hs: Array, all: Rect2) -> void:
-	var s := line()
-	var go := step == 4
+## The step's lines as they go into `free` dots: {large: rows, small: rows, size: the plate's}. The letters are always the same; what does not fit takes another row.
+func _sized(free: float) -> Dictionary:
+	var go: float = S.width("NEXT", S.LINE) + 44.0 if step == 4 else 0.0
+	var wide: float = free - 32.0 - (go + GAP if go > 0.0 else 0.0)
+	var large: Array = S.wrap_even(line(), wide, S.HEAD)
+	var w := 0.0
+	for l in large:
+		w = maxf(w, S.width(l, S.HEAD))
+	var small: Array = S.wrap_even(tells(), minf(wide, maxf(w, 330.0 if S.LINE == 2 else 480.0)), S.LINE) if tells() != "" else []
+	for l in small:
+		w = maxf(w, S.width(l, S.LINE))
+	var h := 13.0 + large.size() * (7.0 * S.HEAD + 6.0) + (small.size() * (S.CAP + 6.0) + 3.0 if not small.is_empty() else 0.0) + 4.0 + 7.0 * S.LOW + 12.0
+	return {"large": large, "small": small, "go": go, "size": Vector2(w + 32.0 + (go + GAP if go > 0.0 else 0.0), h).ceil(), "fits": w <= wide + 0.5}
+
+
+## The lines, and how far one is, on a plate right beside what is lit: to its left, to its right, over it or under it, wherever it goes in whole and lies on nothing lit.
+func _plate(hs: Array, _all: Rect2) -> void:
 	var lit: Rect2 = hs[0]
 	for h in hs:
 		lit = lit.merge(h)
-	var ring_ := 0.0 if go else 18.0
-	# (all the room there is, inside the phone's safe part; beside the card, the game's half)
+	# (all the room there is, inside the phone's safe part)
 	var room := Rect2(8.0, 8.0, size.x - 16.0, size.y - 16.0)
-	if step in [4, 5] and not main._inv._tall():
-		room.size.x = size.x / 2.0 - 16.0
-	var sides: Array = {1: ["right", "under"], 2: ["left", "over", "under"], 3: ["left", "over"], 4: ["over", "left"], 5: ["under", "over"]}[step]
-	# (over the card, not on its first lines)
-	if step in [4, 5] and main._inv._bt_card.has_area():
-		var card := _of(main._inv._bt_card)
-		lit = Rect2(card.position.x, card.position.y, card.size.x, card.size.y)
-		ring_ = 0.0
-	var best: Array = []
-	for n in [S.HEAD, S.LINE]:
-		for rows in [1, 2]:
-			for side in sides:
-				var free: float = {"left": lit.position.x - ring_ - 12.0 - room.position.x, "right": room.end.x - lit.end.x - ring_ - 12.0}.get(side, room.size.x)
-				var bw: float = S.width("NEXT", S.LINE) + 44.0 if go else 0.0
-				var wide: float = free - 32.0 - (bw + GAP if go else 0.0)
-				var ls: Array = [s] if rows == 1 else S.wrap_even(s, minf(wide, S.width(s, n) * 0.62), n)
-				if ls.size() > rows or ls.any(func(l): return S.width(l, n) > wide):
-					continue
-				var tw := 0.0
-				for l in ls:
-					tw = maxf(tw, S.width(l, n))
-				tw = maxf(tw, S.width(_count(), S.LOW))
-				var z := Vector2(tw + 32.0 + (bw + GAP if go else 0.0), 12.0 + ls.size() * (7.0 * n + 6.0) + 4.0 + 7.0 * S.LOW + 12.0)
-				if go:
-					z.y = maxf(z.y, S.TALL + 20.0)
-				var p := Vector2.ZERO
-				match side:
-					"left":
-						p = Vector2(lit.position.x - ring_ - 12.0 - z.x, lit.get_center().y - z.y / 2.0)
-					"right":
-						p = Vector2(lit.end.x + ring_ + 12.0, lit.get_center().y - z.y / 2.0)
-					"over":
-						p = Vector2(lit.get_center().x - z.x / 2.0, lit.position.y - ring_ - 8.0 - z.y)
-					"under":
-						p = Vector2(lit.get_center().x - z.x / 2.0, lit.end.y + ring_ + 8.0)
-				p.x = clampf(p.x, room.position.x, room.end.x - z.x)
-				if side in ["left", "right"]:
-					p.y = clampf(p.y, room.position.y, room.end.y - z.y)
-				var r := Rect2(p.round(), z.round())
-				if not room.grow(1.0).encloses(r) or r.intersects(skip_r.grow(6.0)):
-					continue
-				best = [r, ls, n, bw]
-				break
-			if not best.is_empty():
-				break
-		if not best.is_empty():
+	var sides: Array = {1: ["right", "under"], 2: ["left", "over", "under"], 3: ["left", "over"], 4: ["over", "right"], 5: ["under", "right"]}[step]
+	var best: Dictionary = {}
+	for side in sides:
+		var by := lit
+		var out := 30.0
+		var here := room
+		if step in [4, 5] and side != "right" and main._inv._bt_card.has_area():
+			# (over or under the whole card, on the game's half; else beside the lit lines or the buttons, over the dark of the other half)
+			by = _of(main._inv._bt_card)
+			out = 8.0
+			if not main._inv._tall():
+				here.size.x = size.x / 2.0 - 16.0
+		var free: float = {"left": by.position.x - out - here.position.x, "right": here.end.x - by.end.x - out}.get(side, here.size.x)
+		if free < 200.0:
+			continue
+		var q := _sized(free)
+		var z: Vector2 = q["size"]
+		var p := by.get_center() - z / 2.0
+		match side:
+			"left":
+				p.x = by.position.x - out - z.x
+			"right":
+				p.x = by.end.x + out
+			"over":
+				p.y = by.position.y - out - z.y
+			"under":
+				p.y = by.end.y + out
+		if side in ["left", "right"]:
+			p.y = clampf(p.y, here.position.y, here.end.y - z.y)
+		else:
+			p.x = clampf(p.x, here.position.x, here.end.x - z.x)
+		var r := Rect2(p.round(), z)
+		if q["fits"] and here.grow(1.0).encloses(r) and not r.intersects(skip_r.grow(5.0)) and not hs.any(func(h): return r.intersects(h)):
+			best = q
+			plate = r
 			break
 	if best.is_empty():
 		return
-	plate = best[0]
 	S.panel(self, plate, false, S.DEEP)
-	var y: float = plate.position.y + 13.0
-	if go:
-		y = plate.position.y + roundf((plate.size.y - ((best[1] as Array).size() * (7.0 * best[2] + 6.0) + 4.0 + 7.0 * S.LOW)) / 2.0)
-	for l in best[1]:
-		S.text(self, Vector2(plate.position.x + 16.0, y), l, S.TEXT, best[2])
-		y += 7.0 * best[2] + 6.0
-	S.text(self, Vector2(plate.position.x + 16.0, y + 4.0), _count(), S.CYAN, S.LOW)
-	if go:
-		next_r = Rect2(plate.end.x - 18.0 - best[3], plate.position.y + roundf((plate.size.y - S.TALL) / 2.0), best[3], S.TALL)
+	var x := plate.position.x + 16.0
+	var y := plate.position.y + 13.0
+	for l in best["large"]:
+		S.text(self, Vector2(x, y), l, S.TEXT, S.HEAD)
+		y += 7.0 * S.HEAD + 6.0
+	if not (best["small"] as Array).is_empty():
+		y += 3.0
+		for l in best["small"]:
+			S.text(self, Vector2(x, y), l, S.DIM, S.LINE)
+			y += S.CAP + 6.0
+	S.text(self, Vector2(x, y + 4.0), _count(), S.CYAN, S.LOW)
+	if step == 4:
+		next_r = Rect2(plate.end.x - 18.0 - best["go"], plate.position.y + roundf((plate.size.y - S.TALL) / 2.0), best["go"], S.TALL)
 		S.button(self, next_r, "NEXT", false, "pink")
 
 
@@ -690,7 +730,7 @@ func _thing(it: Dictionary, mid: Vector2, k: float, mod := Color.WHITE) -> void:
 
 ## WHAT CAME OF IT: the weapon large, the rune seen to go into it, its new line lit, his numbers before and after; or the rune he keeps.
 func _end(all: Rect2) -> void:
-	var w := minf(size.x - 24.0, 640.0 if S.LINE == 2 else 800.0)
+	var w := minf(size.x - 24.0, 720.0 if S.LINE == 2 else 960.0)
 	var pic := 190.0 if size.x >= 700.0 else 130.0
 	var tx := pic + 34.0
 	var room := w - tx - 22.0
@@ -702,24 +742,25 @@ func _end(all: Rect2) -> void:
 	var name_ := str(it.get("name", "")).to_upper()
 	if kept:
 		rows.append([rune_name() + " RUNE", main.loot.word_color(word), S.fit(rune_name() + " RUNE", room, [S.HEAD, S.LINE])])
-		for l in S.wrap("The %s rune stays in your bag." % rune_name(), room):
+		for l in S.wrap("The %s rune stays in your bag, with all of the rune's power inside." % rune_name(), room):
 			rows.append([l, S.TEXT, S.LINE])
 		rows.append([])
-		for l in S.wrap("To burn a rune later, tap the rune, then the gear.", room):
+		for l in S.wrap("To imbue a weapon or armor later, tap a rune, then tap the gear.", room):
 			rows.append([l, S.TEXT, S.LINE])
 	else:
 		rows.append([name_, S.RARITY[int(it.get("rarity", 0))] if _burned else S.RARITY[0], S.fit(name_, room, [S.HEAD, S.LINE])])
 		if _burned:
 			for q in _new:
-				for l in S.wrap(str(q), room):
+				for l in S.wrap("New modifier: " + str(q), room):
 					rows.append([l, S.CYAN, S.LINE, "new"])
 			rows.append([])
 			if not _nums.is_empty():
-				rows.append(["IN YOUR HAND", S.DIM, S.LOW])
+				for l in S.wrap("WITH THE %s IN YOUR HAND" % name_, room):
+					rows.append([l, S.DIM, S.LINE])
 			for q in _nums:
 				rows.append(["nums", q])
 			rows.append([])
-			for l in S.wrap("The %s rune is used up." % rune_name(), room):
+			for l in S.wrap("The %s rune burned up. The rune's power now lives in the %s." % [rune_name(), str(it.get("name", ""))], room):
 				rows.append([l, S.TEXT, S.LINE])
 	var h := 0.0
 	for q in rows:
@@ -728,7 +769,7 @@ func _end(all: Rect2) -> void:
 	var full := maxf(pic + 28.0, h + 34.0)
 	# (as high from the first as it will be with all its lines, so that it does not jump as they come)
 	if not kept and not _burned:
-		full = maxf(full, 34.0 + 7.0 * S.HEAD + 9.0 + 5.0 * (S.CAP + 9.0) + 20.0)
+		full = maxf(full, 34.0 + 7.0 * S.HEAD + 9.0 + 7.0 * (S.CAP + 9.0) + 20.0)
 	panel_r = Rect2(roundf((size.x - w) / 2.0), roundf((size.y - full - foot) / 2.0), w, full + foot)
 	S.panel(self, panel_r, false)
 	var f := Rect2(panel_r.position + Vector2(16, 16), Vector2(pic, pic))
