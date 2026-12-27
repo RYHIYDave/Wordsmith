@@ -75,7 +75,7 @@ export function runAt(t: number, town = false): Bones {
     // the bow arm: long, quiet, a little behind his step; the bow level along his way
     lhIn: 1, lhx: 3 - 4 * swing, lhy: 6.5, lhz: -22.5 + 0.8 * dip, le: -14, wAz: 90, wEl: 28, wRoll: 76, draw: 0,
     // the right arm: bent, from beside his ribs to before his breast
-    rhIn: 1, rhx: 6 + 13 * swing, rhy: -1 + 5.5 * swing, rhz: -11.5 + 5.5 * swing * swing + 3.5 * swing, re: -14, stow: town ? 1 : 0,
+    rhIn: 1, rhx: 6 + 13 * swing, rhy: -1 + 5.5 * swing, rhz: -14.5 + 2.5 * swing * swing + 2.5 * swing, re: -14, stow: town ? 1 : 0,
   };
 }
 /** The wind of his own running, in his own ways. */

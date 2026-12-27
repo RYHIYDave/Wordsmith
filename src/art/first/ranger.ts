@@ -71,8 +71,10 @@ const thread: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 3
 // --- HIS CLOTH ----------------------------------------------------------------------------------------------------------------------------------
 /** THE CLOAK: hung from the front of his left shoulder, over it and round behind his neck to the right shoulder blade; its hem cut in long points. */
 const CLOAK = { cols: 13, rows: 13, long: 45 } as const;
-const FOLD = { deep: 2.3, n: 2.4 } as const;
-const HEM: readonly number[] = [12, 6, 0, 4, 10, 4, 0, 3, 8, 3, 0, 6, 13];
+const FOLD = { deep: 2.4 } as const;
+/** Two great folds and a small one, no two of a breadth, drifting as they run down (even folds read as stripes). */
+const fold = (v: number, k: number): number => { const w = v + 0.1 * Math.sin(v * 7.2 + 0.6) + 0.05 * k; return 0.8 * Math.sin(w * 10.6 + 0.5) + 0.42 * Math.sin(w * 17 + 2.1 + 1.4 * k); };
+const HEM: readonly number[] = [9, 5, 0, 4, 10, 4, 0, 3, 8, 3, 0, 5, 9];
 /** THE LEAVES of his jerkin's skirt: from which to which angle round his hips (0 before him, 90 at his left), how long. */
 interface Leaf { a: number; b: number; long: number }
 const LEAVES: readonly Leaf[] = [{ a: 4, b: 58, long: 17 }, { a: -50, b: 2, long: 15 }, { a: 58, b: 116, long: 16 }, { a: -112, b: -52, long: 18 }, { a: 116, b: 178, long: 19 }, { a: 180, b: 246, long: 17 }];
@@ -208,7 +210,7 @@ export interface RfFrame { drawn: Painted; cam: Cam; bow: Bowed; form: Form }
 export function paintRanger(s: Skeleton, q: Posed, side: RfSide, around: RfAround = {}, rim: string | null = FRIEND_RIM, canvas: { w: number; h: number; ax: number; ay: number } = RF_CANVAS): RfFrame {
   const cam = rfCam(side, canvas), { f, bow } = dressed(s, q, around, cam);
   around.with?.(f, cam);
-  const drawn = paint(f, cam, { rim, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 42, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
+  const drawn = paint(f, cam, { rim, tidy: /^(cloak|leaf)/, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 42, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
   return { drawn, cam, bow, form: f };
 }
 
@@ -319,7 +321,7 @@ function cloak(f: Form, s: Skeleton, rows: readonly (readonly V3[])[]): void {
   const T = Array.from({ length: (C - 1) * 2 + 1 }, (_, i) => i / 2), fine = rows.map((r) => T.map((t) => sm(r, t)));
   const laid = fine.map((r, i) => r.map((p, j) => {
     const l = r[Math.max(0, j - 1)], g = r[Math.min(T.length - 1, j + 1)], u = fine[Math.max(0, i - 1)][j], d = fine[Math.min(L - 1, i + 1)][j], n = norm(cross(sub(g, l), sub(d, u)), [1, 0, 0]), k = i / (L - 1), e = Math.min(1, Math.min(j, T.length - 1 - j) / 3);
-    return at3(p, n, FOLD.deep * k ** 0.6 * e * Math.sin((j / (T.length - 1)) * Math.PI * 2 * FOLD.n + 0.8 + 0.9 * k));
+    return at3(p, n, FOLD.deep * k ** 0.6 * e * fold(j / (T.length - 1), k));
   }));
   const hem = laid[L - 1].map((p, j) => { const t = T[j], h0 = HEM[Math.floor(t)], h1 = HEM[Math.min(C - 1, Math.ceil(t))], d = norm(sub(p, laid[L - 3][j]), [0, 0, -1]), e = add(p, mul(d, (h0 + h1) / 2)); return e[2] < 0.6 ? [e[0], e[1], 0.6] as V3 : e; });
   f.loft([...laid, hem], { open: true, back: lining });

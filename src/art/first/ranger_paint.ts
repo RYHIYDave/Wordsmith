@@ -185,7 +185,7 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3 }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** (THE RANGER ADDED) of the parts so named, a scrap that hangs on nothing is taken away */ tidy?: RegExp }
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -289,6 +289,15 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     part[k] = best; stuff[k] = backs * 2 > c ? bm : f.of[best]; z1[k] = zz / c;
     looks[k] = { nx, ny, nz, nl: Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), sun: sun / c, occ: 0, u: UU[b] * u + UU[b + 2] * v + UU[b + 4] * r, v: UU[b + 1] * u + UU[b + 3] * v + UU[b + 5] * r,
       p: [P[a] * u + P[a + 3] * v + P[a + 6] * r, P[a + 1] * u + P[a + 4] * v + P[a + 7] * r, P[a + 2] * u + P[a + 5] * v + P[a + 8] * r], w: [w0 / lw, w1 / lw, w2 / lw], tag: f.tag[t] };
+  }
+  if (o.tidy) {
+    const seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (part[k0] < 0 || seen[k0]) continue;
+      const g = [k0]; seen[k0] = 1; let all = true;
+      for (let i = 0; i < g.length; i++) { const k = g[i], x = k % w, y = (k - x) / w; if (!o.tidy.test(f.names[part[k]])) all = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X2 = x + a, Y2 = y + b, j = Y2 * w + X2; if (X2 < 0 || Y2 < 0 || X2 >= w || Y2 >= h || seen[j] || part[j] < 0) continue; seen[j] = 1; g.push(j); } }
+      if (all && g.length < 60) for (const k of g) part[k] = -1;
+    }
   }
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
