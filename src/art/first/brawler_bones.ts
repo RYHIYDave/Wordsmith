@@ -93,7 +93,7 @@ export function elbows<T extends BrPose>(q: T, l: V3 | null, r: V3 | null): T {
 }
 export const BR_STANCE: BrPose = elbows({ ...BR_EASY,
   px: 1, py: -0.5, pz: -8, yaw: 20, pitch: 9, twist: 12, bend: 9, side: 2, hunch: 20, shrug: 0.5, faceTurn: -4, faceUp: 13, faceTilt: -4,
-  rhIn: 1, rhx: 19, rhy: 1, rhz: 4, rRoll: 40, lhIn: 1, lhx: 10, lhy: 7, lhz: 5, lRoll: 6,
+  rhIn: 1, rhx: 19, rhy: 1, rhz: 4, rRoll: 40, lhIn: 1, lhx: 10, lhy: 7, lhz: 5, lRoll: 14,
   ...foot(false, 13, -18, 12, -12), rk: -14, ...foot(true, -0.5, 22, 22, 40), lk: 28,
 }, [0.1, 0.4, -1], [0, -0.5, -1]);
 

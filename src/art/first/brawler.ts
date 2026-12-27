@@ -47,7 +47,7 @@ const linen: Stuff = { tones: LINEN, shade: fleshy(2.2, 2.9, 1.1), rim: 0.4, und
 const leather: Stuff = { tones: LEATHER, shade: fleshy(1.3, 2.9, 0.5), rim: 0.9, under: 0.8, whole: 5 };
 const slate: Stuff = { tones: SLATE, shade: fleshy(1.45, 2.75, 0.85), rim: 0.4, under: 0.8, whole: 6 };
 const hair: Stuff = { tones: HAIR, shade: fleshy(1.3, 2.5, 0.8), rim: 0.4, under: 0.7, whole: 4 };
-const tuft: Stuff = { ...hair, under: 0.55, whole: 4 };
+const tuft: Stuff = { ...hair, under: 0.5, least: 2, whole: 4 };
 /** His brows, moustache and beard: paler than the crop, so that his face reads. */
 const white: Stuff = { tones: HAIR, shade: fleshy(2.6, 2.6, 1.7), rim: 0.4, under: 0.6, whole: 2, bold: 1.2 };
 const red: Stuff = { tones: RED, shade: fleshy(1.5, 2.7, 0.9), rim: 0.4, under: 0.6, whole: 3, bold: 1.2 };
@@ -138,6 +138,8 @@ function trunk(F: Form, s: Skeleton): void {
     const prof: [number, number][] = [[5.6, 5.6], [3.4, 8.2], [0.6, 10.0], [-2.0, 10.4], [-3.9, 9.4], [-4.8, 7.0]];
     F.loft(prof.map(([u, f]) => [[0.35, -1.6, 0], [2.2, 0, 0.1], [5.4, 0.1, 0.3], [8.4, -1.0, 0.7], [10.8, -3.4, 1.6], [12.2, -6.4, 2.6]].map(([l, df, du]) => at3(cc, fx, f + df, ly, e * l, up, u + du * (u < 0 ? 1 : 0.4)))), { open: true });
   }
+  // (an old cut across the right one, healed pale)
+  F.line('pec-1', [[3.0, 9.6, 3.6], [5.4, 10.4, 1.2], [8.2, 9.4, -1.4]].map(([l, a, h]) => at3(cc, fx, a, ly, -l, up, h)), { add: 1 }, 2.4);
   // HIS BELLY: three pairs of blocks, one skin, each a little proud; the light alone parts them
   F.begin('belly', breast);
   for (const [k, w, h, f] of [[0.95, 3.1, 2.3, 6.4], [0.5, 2.9, 2.2, 5.9], [0.05, 2.7, 2.0, 5.5]] as const) {
@@ -210,10 +212,10 @@ function fist(F: Form, n: string, h: FistAt, open: number, el: V3): void {
   const way = (shut: readonly V3[], wide: readonly V3[]): V3[] => shut.map((v, i) => lerp3(v, wide[i], open));
   for (let i = 0; i < 4; i++) {
     const b = 3.8 - i * 2.5, l = [0.2, 0.7, 0.4, -0.6][i], sp = b * 0.12 * open;
-    F.begin(`finger${n}${i}`, digit);
+    F.begin(`finger${n}${i}`, digit, i % 2 ? -0.6 : 0.1);
     F.tube(way([P(4.0 + l, b, -0.6), P(5.4 + l, b, 1.6), P(4.1 + l, b, 4.3), P(0.4, b, 4.7), P(-1.0, b, 3.4)], [P(-0.4, b, -0.6), P(3.6 + l * 0.5, b + sp, -1.0), P(7.2 + l, b + sp * 2, 0.2), P(9.6 + l, b + sp * 3, 2.2), P(10.6 + l * 1.4, b + sp * 3, 4.0)]), [1.4, 1.6, 1.55, 1.45, 1.1].map((r) => r * K), h.thumb, 8);
   }
-  F.begin(`thumb${n}`, digit);
+  F.begin(`thumb${n}`, digit, 0.25);
   F.tube(way([P(-3.2, 3.6, 1.8), P(-0.4, 5.4, 3.4), P(2.6, 4.4, 5.4), P(3.6, 1.4, 6.0), P(3.6, 0.2, 5.8)], [P(-3.6, 3.4, 1.0), P(-1.4, 5.4, 2.4), P(1.6, 6.4, 3.6), P(4.2, 6.6, 4.6), P(5.2, 6.4, 5.0)]), [1.9, 2.0, 1.8, 1.6, 1.1].map((r) => r * K), h.out, 8);
 }
 
@@ -277,11 +279,11 @@ function head(F: Form, s: Skeleton): void {
   F.loft([R(4.6, -0.2, 5.6, 6.6, 5.6), R(6.4, -0.3, 5.6, 6.6, 5.4), R(7.8, -0.8, 4.8, 6.0, 4.4), R(8.6, -1.2, 2.6, 3.6, 2.4)], { cap: [false, true] });
   F.loft([[4.4, 88], [1.4, 98], [-1.8, 110], [-4.6, 126]].map(([h, a], i) => Array.from({ length: 13 }, (_, j) => rowAt(P(-0.1, 0, h), f, l, { t: 0, f: 6, b: [7.0, 7.0, 6.4, 5.4][i], s: [6.2, 6.2, 5.8, 5.0][i], q: 2.4 }, a + ((360 - 2 * a) * j) / 12))), { open: true });
   for (const [a, b, c, w, long, rise, part] of [
-    [5.0, 0.4, 6.2, 2.3, 5.4, 3.4, 0], [4.2, 3.0, 5.8, 2.1, 5.0, 2.8, 1], [4.2, -2.6, 5.8, 2.1, 5.0, 2.8, 1], [1.4, 1.6, 7.0, 2.5, 6.0, 2.6, 2], [1.2, -1.8, 7.0, 2.4, 6.0, 2.6, 0], [0.6, 4.4, 5.6, 2.2, 5.6, 1.6, 2], [0.6, -4.4, 5.6, 2.2, 5.6, 1.6, 2],
-    [-2.6, 0.2, 7.0, 2.6, 6.2, 1.2, 1], [-2.8, 3.4, 5.8, 2.2, 5.6, 0.6, 0], [-2.8, -3.4, 5.8, 2.2, 5.6, 0.6, 0]] as const) {
+    [5.4, 1.4, 5.6, 2.9, 7.0, 5.2, 0], [4.8, -2.4, 5.4, 2.7, 6.6, 4.6, 1], [2.6, 4.6, 5.0, 2.4, 6.6, 3.4, 2], [2.4, -4.8, 5.0, 2.4, 6.6, 3.2, 2],
+    [0.8, 0.0, 7.2, 3.1, 7.6, 3.6, 2], [-1.6, 3.0, 6.4, 2.7, 6.8, 2.0, 1], [-1.6, -3.2, 6.4, 2.7, 6.8, 2.0, 0]] as const) {
     F.begin(`tuft${part}`, tuft);
-    const a0 = P(a, b, c - 0.6), a1 = P(a - long * 0.45, b * 1.06, c + rise * 0.8), a2 = P(a - long, b * 1.1, c + rise * 0.9);
-    F.tube([a0, a1, a2], [[w * 0.7, w * 1.0], [w * 0.75, w * 0.95], [0.2, 0.25]], u, 6, { hard: false });
+    const a0 = P(a, b, c - 0.8), a1 = P(a - long * 0.42, b * 1.1, c + rise * 0.66), a2 = P(a - long, b * 1.2, c + rise);
+    F.tube([a0, a1, a2], [[w * 0.8, w * 1.0], [w * 0.7, w * 0.95], [0.2, 0.3]], u, 5, { hard: true });
   }
   // THE BAND round his brow, its knot behind
   F.begin('band', red);
@@ -323,15 +325,15 @@ export class BandWalk {
   ends: End[] = [];
   private last: V3 | null = null;
   private t = 0;
-  /** `at`: where he stands (a step he takes in a move), so that the ends feel it. */
-  step(s: Skeleton, dt: number, go: V3 = [0, 0, 0], at: V3 = [0, 0, 0]): void {
+  /** `at`: where he stands (a step he takes in a move), so that the ends feel it. `breeze`: what blows when he stands (95; in town 14). */
+  step(s: Skeleton, dt: number, go: V3 = [0, 0, 0], at: V3 = [0, 0, 0], breeze = 95): void {
     const k0 = add(knotOf(s), at), from = this.last ?? k0, back = mul(s.face[0], -1), n = Math.max(1, Math.round(dt * 240)), h = dt / n;
     if (!this.ends.length) this.ends = ENDS.map((of) => new End(of, k0, back));
     for (let i = 1; i <= n; i++) {
       this.t += h;
       const g = 1 + 0.35 * Math.sin(this.t * 2.3) + 0.2 * Math.sin(this.t * 5.1), k = lerp3(from, k0, i / n);
       // (his own wind as he goes; a breeze from before him when he stands)
-      const wind: V3 = [-go[0] - 95 * g, -go[1] + 12 * g, -go[2] + 14 * g], tr = { a: add(s.pelvis, at), b: add(s.neck, at), r: 12 };
+      const wind: V3 = [-go[0] - breeze * g, -go[1] + 12 * g, -go[2] + 0.15 * breeze * g], tr = { a: add(s.pelvis, at), b: add(s.neck, at), r: 12 };
       this.ends.forEach((e, j) => e.step(add(k, mul(s.face[2], j ? -1.2 : 0.6)), wind, tr, h));
     }
     this.last = k0;

@@ -15,7 +15,7 @@ if (film) fs.mkdirSync(out, { recursive: true });
 const before = Math.ceil(2 / dt);
 for (let i = -before; i < n; i++) {
   const t = i * dt, q = L.at(((t % L.long) + L.long) % L.long), s = posed(q);
-  walk.step(s, dt, [L.pace, 0, 0]);
+  walk.step(s, dt, [L.pace, 0, 0], [0, 0, 0], name === 'town' ? 14 : 95);
   if (i < 0) continue;
   const d = paintBrawler(s, q, side as BrSide, { ends: walk.ends }).drawn.px.d, buf = sheet ?? Buffer.alloc(W * H * 4), ox = film ? 0 : i * W, SW = film ? W : W * n;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
