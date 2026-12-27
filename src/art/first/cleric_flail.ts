@@ -94,8 +94,8 @@ export function turning(T: readonly number[], W: readonly V3[]): (t: number) => 
   };
 }
 
-/** How the shield faces as she stands. */
-export const SH0: readonly [number, number, number] = [30, 0, 0];
+/** How the shield faces as she stands: straight ahead, where she looks (HERO CLERIC, FIGURE: BONES.md). */
+export const SH0: readonly [number, number, number] = [0, 0, 0];
 export interface Body { B: Build; REST: Bones }
 /** A key's hands, whatever they were measured from, both from their own shoulders along the way she faces. */
 export function whole(b: Body, k: { p: P }): Record<string, number> {
