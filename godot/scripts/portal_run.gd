@@ -602,7 +602,8 @@ const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 440, 6: 540, 8: 700, 10: 860, 
 const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.27, 10: 0.3, 20: 0.3}
 const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
 ## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
-## his his plain blow is (else his first move's `dmg`, else 1).
+## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that:
+## a fight half as long again as the others lands so many more of them.
 const FIGHT := {
 	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27},
 	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3},
@@ -610,7 +611,7 @@ const FIGHT := {
 	"unfinished": {"plain": ["back", "hop"], "unit": 0.85},
 	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62},
 	"ratking": {"plain": ["string", "close"], "chip": ["fly", "bite"], "unit": 0.62},
-	"physician": {"plain": ["rap", "dart"], "unit": 0.44},
+	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85},
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42},
 	"fleshmancer": {"plain": ["arm", "swims"], "unit": 0.62},
@@ -744,6 +745,7 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 	var S: Array = SHARE[by]
 	var mid := (float(S[0]) + float(S[1])) / 2.0
 	var s := mid * k if tick or chip else clampf(mid * k * (MOVES if bool(m.boss) else 1.0), float(S[0]), float(S[1]))
+	s *= float(F.get("k", 1.0))
 	if bool(m.boss) and not tick:
 		if not chip:
 			var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
