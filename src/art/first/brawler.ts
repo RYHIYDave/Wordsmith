@@ -47,11 +47,14 @@ const linen: Stuff = { tones: LINEN, shade: fleshy(2.2, 2.9, 1.1), rim: 0.4, und
 const leather: Stuff = { tones: LEATHER, shade: fleshy(1.3, 2.9, 0.5), rim: 0.9, under: 0.8, whole: 5 };
 const slate: Stuff = { tones: SLATE, shade: fleshy(1.45, 2.75, 0.85), rim: 0.4, under: 0.8, whole: 6 };
 const hair: Stuff = { tones: HAIR, shade: fleshy(1.3, 2.5, 0.8), rim: 0.4, under: 0.7, whole: 4 };
+const tuft: Stuff = { ...hair, under: 0.55, whole: 4 };
 /** His brows, moustache and beard: paler than the crop, so that his face reads. */
 const white: Stuff = { tones: HAIR, shade: fleshy(2.6, 2.6, 1.7), rim: 0.4, under: 0.6, whole: 2, bold: 1.2 };
 const red: Stuff = { tones: RED, shade: fleshy(1.5, 2.7, 0.9), rim: 0.4, under: 0.6, whole: 3, bold: 1.2 };
 const strap: Stuff = { tones: STRAP, shade: fleshy(1.2, 2.8, 0.5), rim: 0.6, under: 0.6, whole: 4 };
 const iron: Stuff = { tones: IRON, shade: fleshy(1.2, 3.6, 0.8), rim: 0.6, under: 0.4, whole: 2, bold: 1.3 };
+/** The inside of a trouser's leg. */
+const hollow: Stuff = { tones: SLATE, shade: () => 0.2, under: 0, whole: 1 };
 const pit: Stuff = { tones: SKIN, shade: () => 0.6, whole: 1 };
 
 // --- FORMS ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -69,11 +72,13 @@ const row = (c: V3, x: V3, y: V3, r: Row, n: number): V3[] => {
     return at3(o, x, co * (k * (co > 0 ? r.f : r.b) + e), y, si * (k * r.s + e));
   });
 };
+/** So many planes round a limb: he is cut, not turned on a lathe. */
+const CUT = 8;
 /** A limb from `a` to `b`: rows along it, x the way `front` has it. */
-function limb(F: Form, name: string, m: Stuff, a: V3, b: V3, front: V3, rows: readonly Row[], n = 14, o: { cap?: readonly [boolean, boolean]; shift?: number; tag?: number; ringed?: boolean } = {}): void {
+function limb(F: Form, name: string, m: Stuff, a: V3, b: V3, front: V3, rows: readonly Row[], n = 14, o: { cap?: readonly [boolean, boolean]; shift?: number; tag?: number} = {}): void {
   const z = norm(sub(b, a)), x = sq(front, z, sq([0.3, 0.2, 1], z)), y = cross(z, x);
   F.begin(name, m, o.shift ?? 0);
-  F.loft(rows.map((r) => row(lerp3(a, b, r.t), x, y, r, n)), { cap: o.cap ?? [true, true], tag: o.tag, ringed: o.ringed });
+  F.loft(rows.map((r) => row(lerp3(a, b, r.t), x, y, r, Math.min(n, CUT))), { cap: o.cap ?? [true, true], tag: o.tag, hard: true });
 }
 /** A round line through points, `k` pieces to each of its steps. */
 function smooth(p: readonly V3[], k = 3): V3[] {
@@ -163,7 +168,7 @@ function trunk(F: Form, s: Skeleton): void {
   F.loft([[-2.0, 0.2], [-1.7, 1], [1.7, 1], [2.0, 0.2]].map(([u, k]) => [-2.3, -1.9, 1.9, 2.3].map((l, j) => at3(bk, s.hips[0], j === 0 || j === 3 ? -0.8 : k * 0.7, s.hips[1], l, s.hips[2], u))), { open: true, hard: true });
   // THE SEAT of his trousers
   F.begin('seat', slate);
-  F.loft([hw(5, -0.2), hw(2, 0.6), row(at3(s.pelvis, s.hips[2], -2), s.hips[0], s.hips[1], { t: 0, f: 6.8, b: 8.0, s: 9.4, q: 2.4, L: [[180, 14, -1.0]] }, N), row(at3(s.pelvis, s.hips[2], -5.5), s.hips[0], s.hips[1], { t: 0, f: 5.4, b: 6.6, s: 8.0, q: 2.4 }, N), row(at3(s.pelvis, s.hips[2], -8), s.hips[0], s.hips[1], { t: 0, f: 3.2, b: 3.6, s: 3.8 }, N)], { cap: [true, true] });
+  F.loft([hw(5, -0.2), hw(2, 0.6), row(at3(s.pelvis, s.hips[2], -2), s.hips[0], s.hips[1], { t: 0, f: 6.8, b: 8.0, s: 9.4, q: 2.4, L: [[180, 14, -1.0]] }, N), row(at3(s.pelvis, s.hips[2], -5.5), s.hips[0], s.hips[1], { t: 0, f: 5.4, b: 6.6, s: 8.0, q: 2.4 }, N), row(at3(s.pelvis, s.hips[2], -8), s.hips[0], s.hips[1], { t: 0, f: 3.2, b: 3.6, s: 3.8 }, N)], { cap: [true, true], hard: false });
 }
 function rowAt(c: V3, x: V3, y: V3, r: Row, deg: number): V3 {
   const t = (deg * Math.PI) / 180, co = Math.cos(t), si = Math.sin(t), q = r.q ?? 2.2, k = Math.pow(Math.pow(Math.abs(co), q) + Math.pow(Math.abs(si), q), -1 / q);
@@ -189,7 +194,7 @@ function arm(F: Form, s: Skeleton, q: Partial<BrPose>, L: boolean): void {
   limb(F, `fore${n}`, skin, el, fi.wrist, fx, [
     { t: -0.16, f: 2.6, b: 3.2, s: 3.4 }, { t: 0, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.2, f: 5.6, b: 4.8, s: 5.2 }, { t: 0.42, f: 5.6, b: 4.6, s: 5.0 }, { t: 0.7, f: 4.2, b: 4.0, s: 4.2 }, { t: 1, f: 3.2, b: 3.2, s: 3.4 }], 14);
   // (a bracer of leather round it)
-  limb(F, `bracer${n}`, strap, el, fi.wrist, fx, [{ t: 0.4, f: 5.7, b: 4.8, s: 5.1 }, { t: 0.44, f: 6.3, b: 5.2, s: 5.7 }, { t: 0.76, f: 4.9, b: 4.7, s: 4.9 }, { t: 0.8, f: 4.2, b: 4.2, s: 4.2 }], 12, { ringed: true });
+  limb(F, `bracer${n}`, strap, el, fi.wrist, fx, [{ t: 0.4, f: 5.7, b: 4.8, s: 5.1 }, { t: 0.44, f: 6.3, b: 5.2, s: 5.7 }, { t: 0.76, f: 4.9, b: 4.7, s: 4.9 }, { t: 0.8, f: 4.2, b: 4.2, s: 4.2 }], 12);
   fist(F, n, fi, L ? q.lOpen ?? 0 : q.rOpen ?? 0, el);
 }
 /** How much larger than a man's hand on that arm. */
@@ -218,23 +223,22 @@ function leg(F: Form, s: Skeleton, L: boolean): void {
   const th = norm(sub(kn, hip)), sh = norm(sub(an, kn));
   // (the way his knee looks: out of the bend, or as his toes point)
   const ft = norm(sub(toe, heel)), bent = sub(th, sh), kx = Math.hypot(...bent) > 0.12 ? norm(add(norm(bent), mul(ft, 0.25))) : ft;
-  // HIS TROUSERS: wide, heavy, gathered over the knee, hacked off under it
+  // HIS TROUSERS: heavy cloth, cut wide, hacked off under the knee: long folds that run from the hip round his knee, the foot of it open and torn
   F.begin(`leg${n}`, slate);
-  const top = at3(hip, s.hips[2], 3.5, s.hips[1], -e * 0.4), hem = 0.2;
-  const pts = smooth([top, lerp3(hip, kn, 0.22), lerp3(hip, kn, 0.62), at3(kn, kx, 0.6), lerp3(kn, an, hem * 0.55), lerp3(kn, an, hem)], 3), R = pts.length - 1;
-  const size: [number, number, number, number][] = [[0, 6.0, 7.0, 6.2], [0.2, 7.8, 8.4, 7.4], [0.4, 8.4, 8.4, 7.8], [0.6, 7.6, 7.4, 7.2], [0.8, 7.0, 7.8, 7.4], [0.94, 6.6, 7.6, 7.2], [1, 6.0, 6.6, 6.4]];
+  const top = at3(hip, s.hips[2], 3.5, s.hips[1], -e * 0.4), hem = 0.17, C = 14;
+  const pts = smooth([top, lerp3(hip, kn, 0.24), lerp3(hip, kn, 0.64), at3(kn, kx, 0.4), lerp3(kn, an, hem)], 2), R = pts.length - 1;
+  const size: [number, number, number, number][] = [[0, 6.2, 7.2, 6.4], [0.2, 7.6, 8.4, 7.4], [0.45, 7.8, 7.8, 7.2], [0.72, 7.4, 6.8, 6.8], [0.88, 7.0, 7.6, 7.2], [1, 6.8, 8.4, 7.6]];
   const at = (k: number): [number, number, number] => { let i = 0; while (i < size.length - 2 && k > size[i + 1][0]) i++; const a = size[i], b = size[i + 1], u = clamp((k - a[0]) / (b[0] - a[0])); return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u]; };
   let x: V3 = sq(kx, norm(sub(pts[1], pts[0])), s.hips[0]);
   F.loft(pts.map((c, i) => {
     const k = i / R, z = norm(sub(pts[Math.min(R, i + 1)], pts[Math.max(0, i - 1)]));
-    x = sq(lerp3(x, kx, 0.35), z, x);
-    const [f, b, w] = at(k), y = cross(z, x), fold = step(0.55, 0.9, k);
-    // (folds that hang from the knee; the hem torn)
-    return Array.from({ length: 18 }, (_, j) => {
-      const deg = j * 20, hang = 1 + fold * 0.09 * Math.sin((deg * 3 + 40 * e) * Math.PI / 180), p = rowAt(c, x, y, { t: 0, f: f * hang, b: b * hang, s: w * hang }, deg);
-      return i === R ? at3(p, z, [0, 3.4, 0.6, 1.8, -0.4, 4.2, 1.0, 2.6, 0.2][j % 9]) : p;
+    x = sq(lerp3(x, kx, 0.4), z, x);
+    const [f, b, w] = at(k), y = cross(z, x), deep = 0.05 + 0.1 * step(0.3, 1, k);
+    return Array.from({ length: C }, (_, j) => {
+      const deg = (j * 360) / C, fold = 1 + deep * (((j + i * e + 28) % 4) < 2 ? 1 : -1), p = rowAt(c, x, y, { t: 0, f: f * fold, b: b * fold, s: w * fold, q: 2.1 }, deg);
+      return i === R ? at3(p, z, [0.4, 3.2, 1.0, 4.4, 0, 2.4, 0.6, 3.8, 1.4, 0.2, 4.0, 1.2, 2.8, 0][j]) : p;
     });
-  }), { cap: [true, false], back: { ...slate, shade: () => 0.3 } });
+  }), { cap: [true, false], hard: true, back: hollow });
   // HIS SHINS: the right bound in linen, the left bare, its calf hard
   if (L) limb(F, 'shinL', breast, kn, an, kx, [
     { t: 0.04, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.34, f: 4.0, b: 6.0, s: 5.0 }, { t: 0.66, f: 3.5, b: 4.4, s: 3.9 }, { t: 0.86, f: 3.0, b: 3.2, s: 3.1 }, { t: 1.02, f: 2.9, b: 3.4, s: 3.1 }], 12);
@@ -270,12 +274,12 @@ function head(F: Form, s: Skeleton): void {
   for (const e of [1, -1]) { F.begin(`ear${e}`, skin); F.ball(P(-0.8, e * 6.0, 0.2), mul(f, 1.9), mul(l, 1.1), mul(u, e > 0 ? 2.7 : 2.4), 5, 8); }
   // the crop: cut short, brushed back in stiff tufts, longer at the nape
   F.begin('hair', hair);
-  F.loft([R(4.6, -0.2, 5.6, 6.4, 5.4), R(6.2, -0.2, 5.6, 6.4, 5.3), R(7.4, -0.4, 4.4, 5.6, 4.2), R(8.0, -0.6, 2.0, 3.0, 2.0)], { cap: [false, true] });
+  F.loft([R(4.6, -0.2, 5.6, 6.6, 5.6), R(6.4, -0.3, 5.6, 6.6, 5.4), R(7.8, -0.8, 4.8, 6.0, 4.4), R(8.6, -1.2, 2.6, 3.6, 2.4)], { cap: [false, true] });
   F.loft([[4.4, 88], [1.4, 98], [-1.8, 110], [-4.6, 126]].map(([h, a], i) => Array.from({ length: 13 }, (_, j) => rowAt(P(-0.1, 0, h), f, l, { t: 0, f: 6, b: [7.0, 7.0, 6.4, 5.4][i], s: [6.2, 6.2, 5.8, 5.0][i], q: 2.4 }, a + ((360 - 2 * a) * j) / 12))), { open: true });
   for (const [a, b, c, w, long, rise, part] of [
     [5.0, 0.4, 6.2, 2.3, 5.4, 3.4, 0], [4.2, 3.0, 5.8, 2.1, 5.0, 2.8, 1], [4.2, -2.6, 5.8, 2.1, 5.0, 2.8, 1], [1.4, 1.6, 7.0, 2.5, 6.0, 2.6, 2], [1.2, -1.8, 7.0, 2.4, 6.0, 2.6, 0], [0.6, 4.4, 5.6, 2.2, 5.6, 1.6, 2], [0.6, -4.4, 5.6, 2.2, 5.6, 1.6, 2],
     [-2.6, 0.2, 7.0, 2.6, 6.2, 1.2, 1], [-2.8, 3.4, 5.8, 2.2, 5.6, 0.6, 0], [-2.8, -3.4, 5.8, 2.2, 5.6, 0.6, 0]] as const) {
-    F.begin(`tuft${part}`, hair);
+    F.begin(`tuft${part}`, tuft);
     const a0 = P(a, b, c - 0.6), a1 = P(a - long * 0.45, b * 1.06, c + rise * 0.8), a2 = P(a - long, b * 1.1, c + rise * 0.9);
     F.tube([a0, a1, a2], [[w * 0.7, w * 1.0], [w * 0.75, w * 0.95], [0.2, 0.25]], u, 6, { hard: false });
   }
