@@ -1,6 +1,8 @@
 ## GATE LEVERS NOBODY CAN MISS, THEIR CHECK (lever_names.gd, plain_map.gd, doors.gd): `--only=gatelevers --part=<part> --shots=<dir> --phone=1278x589 --safe=89,0,89,32 --touch=1`
 ##   look   `--at=floor3v4,floor3v4_n2,...`: each laying: where its gate and its lever are, a picture of the lever as he comes up to it, and how many dots of it the camera sees move as it is pulled
 ##          (SAVE AND EXIT itself: check_portal_run.gd, `--only=portalsave --what=lever`)
+##   chests `--at=floor4v4,...`: beside every chest of the laying in turn, its own monsters about: CHEST over each closed one on the screen, or what holds it shut; for a while no label on
+##          another, on a monster's name or life, or under the glass; one opened, its label gone; in town none. A picture of the two that stand nearest each other
 ##   way    one level by touch (`--at=floor5v4_n2`): the gate seen, the mark on both maps, the label on the screen, the lever pulled, all gone, the gate up;
 ##          and kept halfway with the gate seen, laid again: the mark still there. `--from=10`: how far off he stands as the label's picture is taken
 extends "res://scripts/check_menus_anew.gd"
@@ -9,7 +11,7 @@ const Doors := preload("res://scripts/doors.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Keep := preload("res://scripts/floor_keep.gd")
 const NewFloor := preload("res://scripts/new_floor.gd")
-const CARD := {3: "furnace", 4: "ossuary", 5: "lair"}
+const CARD := {1: "prison", 2: "yard", 3: "furnace", 4: "ossuary", 5: "lair", 6: "quarry", 7: "ledge", 8: "canyon", 9: "pinewood", 10: "fen", 11: "gate", 12: "sewers", 14: "ward", 16: "garden", 18: "gallery", 19: "keep"}
 
 
 func _say(ok: bool, what: String) -> void:
@@ -37,20 +39,32 @@ func run(main, hero, d: String) -> void:
 		await _go_to(at)
 		if M._arg("part") == "way":
 			await _way_of(at)
+		elif M._arg("part") == "chests":
+			await _chests_of(at)
 		else:
 			await _look_at(at)
+	if M._arg("part") == "chests":
+		await M.go_to("town", "gate")
+		await M._wait(0.5)
+		var t = M._place.get_node_or_null("LeverNames") if M._place != null else null
+		_say(t == null or (t.chests.is_empty() and t.shown.is_empty()), "in town: no label")
 	print("GATELEVERS DONE: %d checks, WRONG: %s" % [n, str(bad)])
 
 
-## The laying `lay` as a level of the portal's, nobody in it.
+## The laying `lay` as a level of the portal's, nobody in it (`--foes=1`: its own monsters left in it).
 func _go_to(lay: String, kept := {}) -> void:
-	var card: String = "mooring" if lay == "mooring" else CARD[int(lay.substr(5, 1))]
+	if lay == "trollcity":
+		await M.go_to(lay, "down")
+		await M._wait(0.8)
+		return
+	var card: String = "mooring" if lay == "mooring" else CARD[int(lay.trim_prefix("floor"))] if lay.trim_prefix("floor").is_valid_int() else CARD[int(lay.trim_prefix("floor").split("v")[0])]
 	var f: int = M.PortalRun.card(card)["floor"]
 	M.portal = {"level": maxi(f, 6) if card == "mooring" else f, "card": card, "deck": M.PortalRun.in_deck().filter(func(q): return q != card), "last": card}
 	M.visit_keep = {"place": "floor%d" % f, "seed": 4242, "layout": lay}
 	await M.go_to("floor%d" % f, "down")
 	await M._wait(0.6)
-	_nobody()
+	if M._arg("part") != "chests":
+		_nobody()
 
 
 func _nobody() -> void:
@@ -248,3 +262,81 @@ func _way_of(lay: String) -> void:
 			M._monsters.list.filter(func(m): return is_instance_valid(m) and m.world.distance_to(h.world) < 3.0).size()])
 	if not came:
 		await _shot("way_stuck")
+
+
+# --- the chests ---
+
+func _chests_of(lay: String) -> void:
+	var names = M._place.get_node("LeverNames")
+	var all: Array = M.map.props.filter(func(p): return p["kind"] == "chest")
+	var closed: Array = all.filter(func(p): return int(p["state"]) == 0)
+	var held: Array = all.filter(func(p): return int(p["state"]) == 2)
+	# (the two nearest each other first: theirs is the picture)
+	var near := func(p) -> float: return all.filter(func(q): return not is_same(p, q)).map(func(q): return Vector2(q["x"], q["y"]).distance_to(Vector2(p["x"], p["y"]))).reduce(func(a, b): return minf(a, b), 99.0)
+	all.sort_custom(func(a, b): return near.call(a) < near.call(b))
+	var missing := 0
+	var over := 0
+	var most := 0
+	var frames := 0
+	var foes := 0
+	var what := {}
+	# (the level's name gone from the middle of the screen)
+	await M._wait(3.5)
+	for i in all.size():
+		var p: Dictionary = all[i]
+		var at := Vector2(p["x"], p["y"])
+		h.world = _beside(at)
+		h._place()
+		h.face = (at - h.world).normalized()
+		await M._wait(0.6)
+		if i < 2:
+			await _shot("chests_%s_%d" % [lay, i])
+		for k in 40:
+			await M.get_tree().process_frame
+			frames += 1
+			var ls: Array = names.chests.map(func(q): return q[1]) + names.shown
+			for q in names.chests:
+				what[q[0]] = int(what.get(q[0], 0)) + 1
+			most = maxi(most, names.chests.size())
+			var view: Rect2 = M.get_viewport().get_visible_rect()
+			var g: Transform2D = names.get_global_transform_with_canvas()
+			var on: int = all.filter(func(q): return int(q["state"]) == 0 and view.grow(-2.0).has_point(g * (Vector2(M.fx.gx(q["x"], q["y"]), M.fx.gy(q["x"], q["y"])) * 2.0))).size()
+			missing += maxi(0, on - names.chests.filter(func(q): return q[0] == "CHEST").size())
+			var others: Array = names._glass().map(func(r): return r.grow(-names.CLEAR))
+			others.append(h.get_global_transform_with_canvas() * Rect2(-23.0, -106.0 - h._lift, 46.0, 10.0))
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead:
+					for r in [m.name_view_box(), m._bar_view_box()]:
+						if r.has_area():
+							others.append(r)
+							foes += 1
+			for a in ls.size():
+				for b in a:
+					over += 1 if ls[a].intersects(ls[b]) else 0
+				over += 1 if others.any(func(r): return r.intersects(ls[a])) else 0
+	_say(missing == 0 and over == 0, "%s: %d chests (%d closed, %d held shut), %d frames beside them: %d without its label, %d labels lying on something; at most %d at once; %d names and lives of monsters about; what they say: %s" % [lay, all.size(), closed.size(), held.size(), frames, missing, over, most, foes, what])
+	if not closed.is_empty():
+		var p: Dictionary = closed[0]
+		h.world = _beside(Vector2(p["x"], p["y"]))
+		h._place()
+		await M._wait(0.3)
+		var was: int = names.chests.size()
+		h.world = Vector2(p["x"], p["y"]) + (h.world - Vector2(p["x"], p["y"])).normalized() * 1.2
+		h._place()
+		await M._wait(0.4)
+		var still: bool = names._things().any(func(t): return t[0] == "chest" and t[2].distance_to(Vector2(p["x"], p["y"])) < 0.1)
+		_say(int(p["state"]) == 1 and not still, "opened: its label gone (%d on the screen, then %d)" % [was, names.chests.size()])
+
+
+## A free place some three tiles from a chest.
+func _beside(at: Vector2) -> Vector2:
+	var best := at
+	var bd := INF
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			var q := Vector2(floorf(at.x) + dx + 0.5, floorf(at.y) + dy + 0.5)
+			var d := absf(q.distance_to(at) - 3.0)
+			if d < bd and M.map.walkable(int(q.x), int(q.y)) and M.map.props.all(func(p): return p["kind"] != "chest" or Vector2(p["x"], p["y"]).distance_to(q) > 1.8):
+				bd = d
+				best = q
+	return best

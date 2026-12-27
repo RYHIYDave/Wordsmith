@@ -1,24 +1,60 @@
-## GATE LEVERS NOBODY CAN MISS (the owner, 27 Dec 2026: “Levers for gates need to show up on the mini map and be properly label on screen until they are activated”).
-## Over every lever whose gate is still down (doors.gd levers_waiting) stands GATE LEVER, in the letters of STRONGHOLD (exit_names.gd), in the friend's cyan: from any distance,
-## as soon as the lever's place is on the screen, over walls, columns and the dark; gone as it is pulled. It lies under nothing of the glass: what would lie on it, it steps clear of.
-## (Its mark on both maps: plain_map.gd _marks.)
+## THE NAMES OVER THE GATES' LEVERS AND THE CHESTS (the owner, 27 Dec 2026: “Levers for gates need to show up on the mini map and be properly label on screen until they are activated”;
+## “Label chests as well”). Never in town. From any distance, as soon as the thing's place is on the screen, over walls, columns and the dark, in the friend's cyan on a dark strip:
+##   GATE LEVER over every lever whose gate is still down (doors.gd levers_waiting), in the letters of the attacks' names at the foot (slate.gd LINE); gone as it is pulled.
+##   CHEST over every closed chest, in the small letters of STRONGHOLD (exit_names.gd); gone as it opens. One held shut says what opens it, in the same place (held_by);
+##     one that is hidden in something (under the boat, in the wreck of the Last Mooring) says nothing till it is there.
+## None lies on another, on his own life over his head, on a monster's name or life, on a piece's name on the floor, or under what is on the glass: it steps clear, at once, and comes back once its place has been free
+## for a moment. While a film holds the screen none is drawn. (The lever's mark on both maps: plain_map.gd _marks.)
 extends Node2D
 
 const PF := preload("res://scripts/pixel_font.gd")
+const S := preload("res://scripts/slate.gd")
 const Doors := preload("res://scripts/doors.gd")
-const TEXT := "GATE LEVER"
 const CYAN := Color("#7af8f0")
-## (how high over the lever's foot, game pixels; how far clear of what is on the glass, the screen's dots)
-const LIFT := 40.0
+const STRIP := Color("#07050a", 0.78)
+## (how high over its foot a lever's name and a chest's stand, game pixels; how far clear of what is on the glass, the screen's dots, and of another name)
+const LIFT := {"lever": 40.0, "chest": 26.0}
 const CLEAR := 6.0
+const APART := 2.0
+## (how long a name's own place must be free before it goes back to it)
+const REST := 0.35
 
 var main
-## (what stands written now, on the screen's dots: for the checks)
+## (what stands written now, on the screen's dots: for the checks; the levers', and the chests' as [what it says, where])
 var shown: Array = []
+var chests: Array = []
+## (by the thing's place: [how far it has stepped aside, since when its own place is free])
+var _aside := {}
 
 
 func _process(_dt: float) -> void:
 	queue_redraw()
+
+
+## What a chest held shut waits for ("" nothing to say): the miners' strongbox of level 4 (diggers_breach.gd), the hunters' cage (jungle/way_traps.gd).
+func held_by(p: Dictionary) -> String:
+	var b = main.breach
+	if b != null and is_instance_valid(b) and not b.box_prop.is_empty() and is_same(b.box_prop, p):
+		return "KILL THE MINI FLESHMANCER" if b.fm_m != null and is_instance_valid(b.fm_m) and not b.fm_m.dead else ""
+	if str(main.place) == "trollcity":
+		return "BREAK THE CAGE"
+	return ""
+
+
+## Everything that has a name to be written: [lever or chest, what it says, where it stands].
+func _things() -> Array:
+	var out: Array = []
+	for p in Doors.levers_waiting(main.map):
+		out.append(["lever", "GATE LEVER", Vector2(float(p["x"]), float(p["y"]))])
+	for p in main.map.props:
+		if str(p.get("kind", "")) == "chest" and p.has("state") and int(p["state"]) != 1:
+			var says := "CHEST" if int(p["state"]) == 0 else held_by(p)
+			if says != "":
+				out.append(["chest", says, Vector2(float(p["x"]), float(p["y"]))])
+	var r = main.rift
+	if r != null and is_instance_valid(r) and r._chest != null and is_instance_valid(r._chest) and not r._chest.open:
+		out.append(["chest", "CHEST", r.at])
+	return out
 
 
 ## What lies on the glass, the screen's dots: his corner and what is written under it, the small map, the pause button, the attacks at the foot.
@@ -34,49 +70,108 @@ func _glass() -> Array:
 		var W := floorf(mini.size.x / 2.0)
 		for r in [mini._map_r(W), mini._pause_r(W)]:
 			out.append(Rect2(mini.position + r.position * 2.0, r.size * 2.0))
+	return out.map(func(r): return (r as Rect2).grow(CLEAR))
+
+
+## What is written among the figures: the monsters' names and lives, the names of what lies on the floor.
+func _written(view: Rect2) -> Array:
+	var out: Array = []
+	var h = main.hero
+	if h != null and h.alive:
+		# (his own life over his head: hero.gd _draw)
+		out.append((h.get_global_transform_with_canvas() * Rect2(-23.0, -110.0 - h._lift, 46.0, 18.0)).grow(APART))
+	if main._monsters != null:
+		for m in main._monsters.list:
+			if is_instance_valid(m) and not m.dead and view.grow(120.0).has_point(m.get_global_transform_with_canvas().origin):
+				for r in [m.name_view_box(), m._bar_view_box()]:
+					if r.has_area():
+						out.append(r.grow(APART))
+	if main.loot != null:
+		for d in main.loot._drops:
+			if d.has("tag") and is_instance_valid(d["tag"]) and d["tag"].is_visible_in_tree():
+				var tag: Node2D = d["tag"]
+				var w := PF.width(tag.text.left(30), "small") + 4.0
+				out.append(tag.get_global_transform_with_canvas() * Rect2(-w, (-tag.up - 1.0) * 2.0, w * 2.0, 14.0).grow(APART))
 	return out
 
 
 func _draw() -> void:
 	shown.clear()
-	if main == null or main.map == null or main.fx == null:
-		return
-	var levers: Array = Doors.levers_waiting(main.map)
-	if levers.is_empty():
+	chests.clear()
+	if main == null or main.map == null or main.fx == null or main.is_home(main.place) or (main._hud != null and (main._hud.card_only or not main._hud.visible)):
 		return
 	var on_glass := get_global_transform_with_canvas()
+	var k := on_glass.get_scale().x
 	var view: Rect2 = get_viewport_rect()
-	var wd := PF.width(TEXT, "small") + 4.0
-	for p in levers:
-		var foot := Vector2(main.fx.gx(float(p["x"]), float(p["y"])), main.fx.gy(float(p["x"]), float(p["y"])))
-		if not view.has_point(on_glass * (foot * 2.0)) and not view.has_point(on_glass * ((foot - Vector2(0, LIFT * 0.6)) * 2.0)):
-			continue
-		var at := (foot - Vector2(wd / 2.0, LIFT)).round()
-		var r := Rect2(on_glass * ((at - Vector2(0, 1)) * 2.0), Vector2(wd, 7.0) * 2.0 * on_glass.get_scale())
-		var to := _clear(r, view)
-		at += ((to - r.position) / (2.0 * on_glass.get_scale())).round()
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-		draw_rect(Rect2(at.x, at.y - 1.0, wd, 7.0), Color("#07050a", 0.78))
-		PF.draw(self, TEXT, at.x + 2.0, at.y, CYAN, {"font": "small"})
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		shown.append(Rect2(to, r.size))
-
-
-## Where `r` stands clear of the glass, nearest to where it is: whole on the screen, over, under or beside what would lie on it.
-func _clear(r: Rect2, view: Rect2) -> Vector2:
+	var here: Array = []
+	for t in _things():
+		var foot: Vector2 = on_glass * (Vector2(main.fx.gx(t[2].x, t[2].y), main.fx.gy(t[2].x, t[2].y)) * 2.0)
+		if view.has_point(foot) or view.has_point(foot - Vector2(0, float(LIFT[t[0]]) * 1.2 * k)):
+			here.append([t, foot])
+	if here.is_empty():
+		_aside.clear()
+		return
+	# (the levers first, then what stands nearest the eye: those stay where they are, the others make way)
+	here.sort_custom(func(a, b): return a[1].y > b[1].y if a[0][0] == b[0][0] else a[0][0] == "lever")
 	var glass := _glass()
+	var full: Array = glass + _written(view)
+	var now := Time.get_ticks_msec() / 1000.0
+	for q in here:
+		var t: Array = q[0]
+		var big: bool = t[0] == "lever"
+		var size := (Vector2(S.width(t[1], S.LINE) + 12.0, 7.0 * S.LINE + 8.0) if big else Vector2(PF.width(t[1], "small") + 4.0, 7.0) * 2.0) * k
+		var own := Rect2((q[1] - Vector2(size.x / 2.0, float(LIFT[t[0]]) * 2.0 * k + (size.y - 14.0 * k))).round(), size)
+		var key := str(t[2])
+		var was: Array = _aside.get(key, [Vector2.ZERO, now])
+		var to := _clear(own, view, full) - own.position
+		if to != Vector2.ZERO:
+			was = [to, INF]
+		elif was[0] != Vector2.ZERO:
+			# (free again: it stays where it is till that has held for a moment, unless something lies there)
+			if was[1] == INF:
+				was[1] = now
+			var stays := Rect2(own.position + was[0], size)
+			if now - float(was[1]) > REST or not view.encloses(stays) or full.any(func(g): return g.intersects(stays)):
+				was = [Vector2.ZERO, now]
+		_aside[key] = was
+		var r := Rect2(own.position + was[0], size)
+		full.append(r.grow(APART))
+		draw_set_transform_matrix(on_glass.affine_inverse() * Transform2D(0.0, Vector2(k, k), 0.0, r.position))
+		draw_rect(Rect2(Vector2.ZERO, size / k), STRIP)
+		if big:
+			S.text(self, Vector2(6.0, 4.0), t[1], CYAN, S.LINE)
+			shown.append(r)
+		else:
+			draw_set_transform_matrix(on_glass.affine_inverse() * Transform2D(0.0, Vector2(k * 2.0, k * 2.0), 0.0, r.position))
+			PF.draw(self, t[1], 2.0, 1.0, CYAN, {"font": "small"})
+			chests.append([t[1], r])
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Where `r` stands clear of all of `full`, nearest to where it is, whole on the screen: over, under or beside what would lie on it.
+func _clear(r: Rect2, view: Rect2, full: Array) -> Vector2:
 	var free := func(p: Vector2) -> bool:
 		var q := Rect2(p, r.size)
-		return view.encloses(q) and not glass.any(func(g): return g.intersects(q))
-	var here := r.position.clamp(view.position + Vector2(CLEAR, CLEAR), view.end - r.size - Vector2(CLEAR, CLEAR))
+		return view.encloses(q) and not full.any(func(g): return g.intersects(q))
+	var inside := Rect2(view.position + Vector2(CLEAR, CLEAR), (view.size - r.size - Vector2(CLEAR, CLEAR) * 2.0).max(Vector2.ONE))
+	var here := r.position.clamp(inside.position, inside.end)
 	if free.call(here):
 		return here
+	# (every line along the edge of something near it, up and down and across)
+	var xs := [here.x]
+	var ys := [here.y]
+	for g: Rect2 in full:
+		if g.grow(90.0).intersects(Rect2(here, r.size)):
+			ys.append_array([g.position.y - r.size.y, g.end.y])
+			xs.append_array([g.position.x - r.size.x, g.end.x])
 	var best := here
 	var far := INF
-	for g in glass:
-		for p in [Vector2(here.x, g.end.y + CLEAR), Vector2(here.x, g.position.y - r.size.y - CLEAR), Vector2(g.position.x - r.size.x - CLEAR, here.y), Vector2(g.end.x + CLEAR, here.y),
-				Vector2(g.position.x - r.size.x - CLEAR, g.end.y + CLEAR), Vector2(g.end.x + CLEAR, g.end.y + CLEAR)]:
-			if free.call(p) and p.distance_to(here) < far:
-				far = p.distance_to(here)
+	for y in ys:
+		for x in xs:
+			var p := Vector2(x, y)
+			# (up or down before to the side: it stays over what it names)
+			var d := absf(p.y - here.y) + absf(p.x - here.x) * 1.6
+			if d < far and free.call(p):
+				far = d
 				best = p
 	return best
