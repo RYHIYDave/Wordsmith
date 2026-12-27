@@ -18,7 +18,8 @@
 //   `steady`: a loop that hardly moves (standing): a tone that lies just at the edge of two does not blink as he breathes: each dot of one part takes the middle one of so many pictures before and
 //   after it (3). It wants `part` in its shots.
 //   `room(i)`: places in his own room (x the way he faces, y to his left, z up, in dots) the game needs at picture i: `feet` the middle of each foot, for his shade; `knot` where his
-//   loose cloth is fixed, `trunk` [hips, neck] and `head`, which it may not go through; `tip` and `root` of what he strikes with.
+//   loose cloth is fixed, `trunk` [hips, neck] and `head`, which it may not go through; `tip` and `root` of what he strikes with; `eye` a light on his head that leaves a short streak when he
+//   moves fast (its tones: `more: { streak: [three colours] }`, else a friend's cyan).
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';

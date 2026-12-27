@@ -1,6 +1,6 @@
 // THE WARRIOR'S LISTS FOR THE GAME (tools/first/bake.ts): his great sword, standing, running (art/warrior_first_moves.ts), his plain chain (art/first/warrior_blows.ts), all painted by
 // art/warrior_first.ts. The stroke of steel is a picture of its own over him.
-import { WF_CANVAS, paintFirst, swordOf } from '../../src/art/warrior_first';
+import { WF_BODY, WF_CANVAS, paintFirst, swordOf } from '../../src/art/warrior_first';
 import type { Coat } from '../../src/art/warrior_first';
 import { WF_MOVES, drape, skeletonAt } from '../../src/art/warrior_first_moves';
 import type { WfMove } from '../../src/art/warrior_first_moves';
@@ -17,7 +17,9 @@ const coatOf = (m: WfMove): Coat[] => { let c = hung.get(m.name); if (!c) hung.s
 /** Places in his own room, in dots: the middle of each foot; the knot of his scarf; hips and neck; the sword. */
 function roomOf(s: Skeleton): Room {
   const w = swordOf(s), [cf, cl, cu] = s.upper, knot = add(add(add(s.neck, mul(cf, -6.6)), mul(cl, 3.4)), mul(cu, 0.4));
-  return { head: s.head, feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], knot, trunk: [s.pelvis, s.neck] as readonly V3[], root: w.guard, tip: w.tip };
+  // (the middle of his burning slit: art/warrior_first.ts helm)
+  const eye = add(add(s.head, mul(s.face[0], WF_BODY.headR[0] * 1.22 - 0.4)), mul(s.face[2], WF_BODY.headR[2] * 0.2));
+  return { head: s.head, eye, feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], knot, trunk: [s.pelvis, s.neck] as readonly V3[], root: w.guard, tip: w.tip };
 }
 const shot = (d: Uint8ClampedArray, part?: ArrayLike<number>): Shot => ({ w: WF_CANVAS.w, h: WF_CANVAS.h, d, ax: WF_CANVAS.ax, ay: WF_CANVAS.ay, ...(part ? { part } : {}) });
 function going(m: WfMove, more: Partial<FirstList> = {}): FirstList {

@@ -151,12 +151,13 @@ const TWO = edged(flow(twoKeys)), FROM2 = 27.5, END2 = over(poseOf(TWO, FROM2));
 
 // --- THREE: THE CLEAVER ---------------------------------------------------------------------------------------------------------------------------
 const threeKeys = ((): Key3[] => {
-  // (from up there he gathers, the back foot drawn up to the front one, and goes: off both feet, his back a bow from the heel to the hilt, the blade hung down behind it)
-  const hang: P = { ...L(20, 3, 13, 8, 6, 22), ...Q(-13, -5, 15, 72, -12, -4), px: 2, py: 0, pz: 14.6, yaw: -36, twist: -32, pitch: -8, bend: -27, side: -6, hunch: 0, faceTurn: 2, faceUp: 2, ...hold(-19.2, -8, 85, 10, 213) };
+  // (from up there he gathers, the back foot drawn up to the front one, and goes: off both feet, his back a bow from the heel to the hilt, his hands behind his head and the blade hung down
+  // behind it, his face free under his arms)
+  const hang: P = { ...L(20, 3, 13, 8, 6, 22), ...Q(-13, -5, 15, 72, -12, -4), px: 1, py: 0, pz: 14.6, yaw: -12, twist: -15, pitch: -10, bend: -19, side: 9, hunch: 0, faceTurn: 0, faceUp: 4, ...hold(-27, -13, 84, 8, 218) };
   const down: P = { ...L(37, 3, 0, 0, 10, 18), ...Q(-20, -4, 0, 62, -6, -6), px: 10.6, pz: -20.4, hunch: 9, faceUp: 0 };
   return [
     at(0, END2), at(2.8, { ...L(13, 4, 0, 10, 12, 16), ...Q(-14, -7, 3, 30, -24, -10), px: 1, pz: -18.5, yaw: -50, twist: -42, pitch: 7, bend: 7, side: -6, hunch: 5, faceUp: 4 }, hold(-14, -18, 49, 25, 160)),
-    at(5, hang, { ...L(14, 4, 6, 44, 6, 18), ...Q(-8, -6, 6, 56, -14, -8), px: 4, pz: 1, yaw: -42, twist: -34, pitch: -2, bend: -12 }, hold(-13, -13, 72, 16, 190)), at(7.8, hang),
+    at(5, hang, { ...L(14, 4, 6, 44, 6, 18), ...Q(-8, -6, 6, 56, -14, -8), px: 3, pz: 1, yaw: -26, twist: -24, pitch: -3, bend: -11, side: 2 }, hold(-17, -15, 73, 16, 192)), at(7.8, hang),
     // THE STRIKE: he comes down on the left foot; hips, back, arms, and the blade over his head ...
     at(9, { ...L(34, 3, 5, -12, 6, 20), ...Q(-19, -4, 9, 76, -10, -4), px: 11, pz: -4, yaw: -2, twist: -28, pitch: 14, bend: 0, side: -4, hunch: 4, faceUp: 4 }, hold(11, -8, 77, 10, 118)),
     // ... and all he weighs goes through, straight down before him, his whole length one line from the back heel to the point
@@ -179,8 +180,8 @@ const threeKeys = ((): Key3[] => {
 const THREE = edged(flow(threeKeys));
 
 export const BLOWS = {
-  cut1: { name: 'cut1', keys: ONE, n: 43, hit: HIT, seed: 3 } as Blow,
-  cut2: { name: 'cut2', keys: TWO, n: 43, hit: HIT, seed: 11, after: { blow: 'cut1', f: FROM1 } } as Blow,
+  cut1: { name: 'cut1', keys: ONE, n: 43, hit: HIT, seed: 3, answer: { throw: 1.9, high: 26 } } as Blow,
+  cut2: { name: 'cut2', keys: TWO, n: 43, hit: HIT, seed: 11, after: { blow: 'cut1', f: FROM1 }, answer: { throw: 1.5, high: 46, shove: 1.1 } } as Blow,
   cut3: { name: 'cut3', keys: THREE, n: 33, hit: HIT, seed: 23, after: { blow: 'cut2', f: FROM2 }, answer: { kick: 3, shove: 1.3, chips: 1.5, throw: 2.1, high: 38 } } as Blow,
 } as const;
 export const BLOWS_BARE = { cut1: edged(flow(bare(oneKeys))), cut2: edged(flow(bare(twoKeys))), cut3: edged(flow(bare(threeKeys))) };

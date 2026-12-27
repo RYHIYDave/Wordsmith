@@ -53,6 +53,8 @@ const mailShade = (d: Look): number => {
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
 const steel: Stuff = { tones: STEEL, shade: steelShade, rim: 0.9, under: 1.2, whole: 4 };
+/** The lames of a shoulder: each goes clearly dark just under the one that lies over it, so that they are plates in a row and never an egg. */
+const lamed: Stuff = { tones: STEEL, shade: (d) => steelShade(d) - 0.25 - 0.5 * step(0.55, 1, d.u) * (d.sun > 0.4 ? 1 : 0.4), rim: 1.1, under: 2.1, whole: 4 };
 const blade: Stuff = { tones: BLADE, shade: (d) => 1.35 + 2.75 * d.nl - (d.sun > 0.4 ? 0 : 0.45), rim: 0.8, under: 0.5, whole: 3, bold: 1.3 };
 const groove: Stuff = { tones: BLADE, shade: (d) => (d.sun > 0.4 ? 0.5 + 0.9 * d.nl : 0.4), under: 0, whole: 3 };
 const iron: Stuff = { tones: IRON, shade: steelShade, rim: 0.9, under: 0.7, whole: 3 };
@@ -61,6 +63,7 @@ const red: Stuff = { tones: RED, shade: clothShade, rim: 0.45, under: 0.8, whole
 const lining: Stuff = { tones: LINING, shade: (d) => clothShade(d) - 0.4, rim: 0.2, under: 0.7, whole: 4, takes: 0.25 };
 const wine: Stuff = { tones: WINE, shade: clothShade, rim: 0.5, under: 0.8, whole: 4, takes: 0.4 };
 const plum: Stuff = { tones: PLUM, shade: clothShade, rim: 0.5, under: 0.7, whole: 3, takes: 0.5 };
+const finger: Stuff = { ...plum, shade: (d) => clothShade(d) + 0.35 * step(0.2, 0.7, d.ny), whole: 2, bold: 1.1 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2, takes: 0 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.8 };
 
@@ -86,8 +89,9 @@ const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f,
 /** What his coat is given at a moment. */
 export function clothNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
   const w = beltOf(s), rods: Rod[] = [
-    { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + 2.0 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + 2.0 },
-    { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.6 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.6 },
+    // (the point of a knee's plate stands four lengths out from the bone)
+    { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + 4.0 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + 4.0 },
+    { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 4.0, rb: B.legR[2] + 1.6 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 4.0, rb: B.legR[2] + 1.6 },
     { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 1.6, rb: B.pelvisDeep + 1.6 },
     // (and what lies between his thighs: a flap before him does not slip through to his back)
     ...[0.4, 0.7, 1].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.4 - 1.4 * k, rb: 5.4 - 1.4 * k })),
@@ -234,7 +238,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     f.begin(`elbow${S}`, steel, dk - 0.3);
     f.loft([[-3.6, 0.4], [-2.2, 0.86], [0, 1], [2.2, 0.86], [3.6, 0.4]].map(([y, r]) => [-104, -68, -34, 0, 34, 68, 104].map((a) => at3(at3(el, ed, y), ex, Math.cos(a * D) * (aE + 2.0) * r + (a === 0 ? 1.1 * r : 0), es, Math.sin(a * D) * (aE + 1.4) * r))), { open: true });
     hands(f, { left, hand, fd, el, out, dk, grip: point, trunk: breast, aW, fore });
-    pauldron(f, { left, sh, out, cu, cf, ud, dk: far(sh) * 1.7 });
+    pauldron(f, { left, eye, sh, out, cu, cf, ud, dk: far(sh) * 1.7 });
   }
   sword(f, s, sw);
 
@@ -272,7 +276,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
 }
 
 /** His scarf as it blows while he stands so, after `secs` of it. */
-export function blownEnds(s: Skeleton, secs: number, wind: V3 = [-78, 12, 14]): End[] {
+export function blownEnds(s: Skeleton, secs: number, wind: V3 = [-60, 8, 7]): End[] {
   const [cf, cl, cu] = s.upper, knot = at3(s.neck, cf, -6.6, cl, 3.4, cu, 0.4), trunk = { a: s.pelvis, b: s.neck, r: 8.5 };
   const ends = ENDS.map((e) => new End(e, knot, norm([-1, 0.2, 0])));
   for (let i = 0; i < secs * 120; i++) ends.forEach((e, n) => e.step(add(knot, mul(cu, n ? -0.8 : 0.6)), wind, trunk, 1 / 120));
@@ -294,9 +298,12 @@ function hands(f: Form, h: HandAt): void {
   const slab = (x: number, up: number, lo: number, wd: number): V3[] => [[1, up], [0.55, up + 0.5], [-0.55, up + 0.5], [-1, up], [-1, lo], [1, lo]].map(([y, z]) => at3(h.hand, r, x, g, y * wd, o, z));
   f.loft([slab(-4.4, 0.9, -1.4, 2.2), slab(-2.4, 1.9, -1.4, 3.1), slab(0.2, 2.4, 0, 3.5), slab(2.0, 2.3, 0.4, 3.5)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
-    const y = (i - 1.5) * 1.8, k = i === 0 || i === 3 ? 0.94 : 1.04;
-    f.begin(`finger${S}${i}`, plum, h.dk + (i % 2 ? -0.35 : 0.35));
-    f.tube([at3(h.hand, r, 1.4, g, y, o, 2.0), at3(h.hand, r, 3.3 * k, g, y, o, 1.2), at3(h.hand, r, 3.1 * k, g, y, o, -1.5), at3(h.hand, r, 0.9, g, y, o, -2.7), at3(h.hand, r, -1.2, g, y, o, -1.9)], [1.0, 1.12, 1.08, 1.0, 0.8], o, 7);
+    const y = (i - 1.5) * 2.05, k = i === 0 || i === 3 ? 0.94 : 1.04;
+    f.begin(`finger${S}${i}`, finger, h.dk + (i % 2 ? -0.3 : 0.3));
+    const row = [at3(h.hand, r, 1.2, g, y, o, 2.2), at3(h.hand, r, 3.5 * k, g, y, o, 1.3), at3(h.hand, r, 3.3 * k, g, y, o, -1.6), at3(h.hand, r, 0.9, g, y, o, -2.9), at3(h.hand, r, -1.2, g, y, o, -2.0)];
+    f.tube(row, [1.0, 1.15, 1.1, 1.0, 0.8], o, 7);
+    // (each finger dark along the side it lies against the next with; its knuckle light)
+    if (i < 3) f.line(`finger${S}${i}`, row.slice(0, 4).map((p, j) => at3(p, g, 0.98, r, j === 1 || j === 2 ? 0.8 : 0.2, o, j === 0 ? 0.9 : j > 2 ? -0.7 : 0.3)), { add: -1 }, 1.4);
   }
   f.begin(`thumb${S}`, plum, h.dk + 0.4);
   f.tube([at3(h.hand, r, -3.0, g, 2.2, o, -0.4), at3(h.hand, r, -1.4, g, 3.6, o, -2.2), at3(h.hand, r, 1.4, g, 3.2, o, -3.0)], [1.4, 1.2, 0.9], o, 7);
@@ -304,7 +311,7 @@ function hands(f: Form, h: HandAt): void {
 
 // --- A SHOULDER, the left one great, the right one smaller: five lames bent over it from front to back, one over the other from his neck down to the arm,
 // each with a lip that catches the light, and one ridge down the middle of them all, so that the shoulder has a lit side and a dark one whoever looks
-interface ShoulderAt { left: boolean; sh: V3; out: V3; cu: V3; cf: V3; ud: V3; dk: number }
+interface ShoulderAt { left: boolean; eye: V3; sh: V3; out: V3; cu: V3; cf: V3; ud: V3; dk: number }
 function pauldron(f: Form, h: ShoulderAt): void {
   const S = h.left ? 'L' : 'R', k = h.left ? 1 : 0.83;
   const x = sq(h.cf, sq(h.out, h.cu)), up = sq(h.cu, x), out = sq(h.out, up), c = at3(h.sh, h.out, 0.8 * k, h.cu, -3.2 * k, x, h.left ? 0.3 : 0);
@@ -319,14 +326,22 @@ function pauldron(f: Form, h: ShoulderAt): void {
   const point = (t: number): number => 1 - Math.min(1, Math.abs(t) * 1.15);
   const row = (deg: number, r: number, k2: number): V3[] => T.map((t) => on(deg + 11 * k2 * point(t), t, r));
   const lame = (n: number, a: number, b: number, r: number, lip: number, shift: number): void => {
-    f.begin(`lame${n}${S}`, steel, h.dk + shift);
-    f.loft([row(a, r - 0.02, 0), row((a + b) / 2, r + 0.012, 0.5), row(b - 4, r + 0.01, 1), row(b - 1, r + lip, 1), row(b + 1.5, r + lip, 1), row(b + 1.5, r - 0.05, 1)], { open: true });
+    f.begin(`lame${n}${S}`, lamed, h.dk + shift);
+    f.loft([row(a, r - 0.02, 0), row((a + b) / 2, r + 0.02, 0.5), row(b - 5, r + 0.01, 1), row(b - 1.5, r + lip, 1), row(b + 1.5, r + lip, 1), row(b + 1.5, r - 0.06, 1)], { open: true });
   };
-  lame(5, 90, 116, 0.84, 0.06, -0.3);
-  lame(4, 64, 92, 0.9, 0.07, -0.1);
-  lame(3, 34, 65, 0.96, 0.08, 0.2);
-  lame(2, 0, 35, 1.02, 0.09, 0.05);
-  lame(1, -52, 2, 1.0, 0.1, -0.35);
+  lame(5, 88, 116, 0.74, 0.07, -0.3);
+  lame(4, 62, 91, 0.83, 0.08, -0.1);
+  lame(3, 32, 64, 0.92, 0.09, 0.2);
+  lame(2, 0, 34, 1.01, 0.1, 0.05);
+  lame(1, -52, 2, 1.0, 0.13, -0.35);
+  // (each lip a line of light, and under it the next plate dark: laid by hand, so that it is there whichever way the shoulder is turned)
+  for (const [n, b, r0, lip, r1] of [[1, 2, 1.0, 0.13, 1.03], [2, 34, 1.01, 0.1, 0.94], [3, 64, 0.92, 0.09, 0.85], [4, 91, 0.83, 0.08, 0.76]] as const) {
+    // (only where the plate looks at the eye: at its far edge the two would lie in one dot)
+    const seen = T.filter((t) => { const deg = b + 11 * point(t), n0 = norm(at3([0, 0, 0], at3([0, 0, 0], up, Math.cos(deg * D), out, Math.sin(deg * D)), 1, x, t * 1.1)); return dot(n0, h.eye) > 0.34; });
+    if (seen.length < 3) continue;
+    f.line(`lame${n}${S}`, seen.map((t) => on(b + 0.6 + 11 * point(t), t, r0 + lip)), { add: 1 }, 1.6);
+    f.line(`lame${n + 1}${S}`, seen.map((t) => on(b + 6.5 + 11 * point(t), t, r1)), { add: -2 }, 1.8);
+  }
   if (h.left) for (const [n, deg, t, r] of [[3, 50, -0.34, 0.98], [2, 14, 0.42, 1.04]] as const) {
     f.line(`lame${n}${S}`, [on(deg - 5, t - 0.1, r), on(deg - 7, t + 0.02, r), on(deg - 4, t + 0.14, r)], { add: -1 }, 2.4);
     f.line(`lame${n}${S}`, [on(deg + 3, t - 0.04, r), on(deg + 3, t + 0.1, r)], { add: 1 }, 2.4);

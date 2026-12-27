@@ -64,7 +64,7 @@ export function layBrush(f: Form, path: readonly Span[], o: BrushOf = {}): void 
     f.begin('sweepedge', s);
     const S = 20;
     for (let q = 0; q < S; q++) {
-      const a0 = (q / S) * 0.86, a1 = ((q + 1) / S) * 0.86, p = at(a0, 1.0), c = at(a1, 1.0), way = norm(sub(c, p), [1, 0, 0]), out = norm(sub(at(a0, 1), at(a0, 0)), [0, 0, 1]), n = norm(cross(way, out), [0, 0, 1]), w0 = 2.4 * Math.pow(1 - a0, 0.7), w1 = 2.4 * Math.pow(1 - a1, 0.7);
+      const a0 = (q / S) * 0.86, a1 = ((q + 1) / S) * 0.86, p = at(a0, 1.0), c = at(a1, 1.0), way = norm(sub(c, p), [1, 0, 0]), out = norm(sub(at(a0, 1), at(a0, 0)), [0, 0, 1]), n = norm(cross(way, out), [0, 0, 1]), w0 = 4.2 * Math.pow(1 - a0, 1.1), w1 = 4.2 * Math.pow(1 - a1, 1.1);
       f.tri(add(p, mul(n, w0)), add(p, mul(n, -w0)), add(c, mul(n, -w1)), out, out, out, [4.4 - 3.4 * a0, 0], [4.4 - 3.4 * a0, 0], [4.4 - 3.4 * a1, 0]);
       f.tri(add(p, mul(n, w0)), add(c, mul(n, -w1)), add(c, mul(n, w1)), out, out, out, [4.4 - 3.4 * a0, 0], [4.4 - 3.4 * a1, 0], [4.4 - 3.4 * a1, 0]);
     }

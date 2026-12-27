@@ -62,9 +62,14 @@ func _comes(kind: String, at: Vector2, life: float, pace: float):
 	return m
 
 
-## He goes at the nearest and strikes as soon as he is near enough, `blows` times, then stops. True when he has.
-func _hand(blows: int, one = null) -> bool:
-	var m = one if one != null and is_instance_valid(one) and not one.dead else _nearest()
+## He goes at the nearest, `last` only when nobody else is left, and strikes as soon as he is near enough, `blows` times, then stops. True when he has.
+func _hand(blows: int, last = null) -> bool:
+	var m = null
+	for o in foes_:
+		if is_instance_valid(o) and not o.dead and o != last and (m == null or o.world.distance_to(h.world) < m.world.distance_to(h.world)):
+			m = o
+	if m == null and last != null and is_instance_valid(last) and not last.dead:
+		m = last
 	if _blows >= blows:
 		h.auto_dir = Vector2.ZERO
 		h.touch_aim = {}
@@ -123,6 +128,15 @@ func _play(secs: float, what_: Callable = Callable()) -> void:
 
 
 var _drawn := 0
+
+
+## The same, till `what_` says it is enough (or `secs` are gone).
+func _play_till(secs: float, what_: Callable) -> void:
+	var end := {"is": false}
+	var t := 0.0
+	while t < secs and not end["is"]:
+		await _play(0.001, func(_t: float) -> void: end["is"] = what_.call(t))
+		t += M.get_process_delta_time()
 
 
 func _shot(name_: String) -> void:
@@ -195,15 +209,13 @@ func run(main, hero, d: String) -> void:
 	seed(20261227)
 	print("FIRST on=%s shown=%s taller=%.1f" % [First.ON, h.first != null, h.taller()])
 	var f0 := Engine.get_process_frames()
-	# THE CROWD: eight small ones, two and two, and beyond them a large one with four round it
+	# THE CROWD: three small ones come at him, two more behind them, and the large one last: a blow for each. (Every one of them falls at a blow, so that the film shows blows, not a siege.)
 	var P := side.orthogonal()
-	for q in [[4.3, -0.35], [5.0, 0.5], [5.4, -0.9], [5.9, 0.1], [6.4, 0.95], [6.6, -0.6], [7.1, 0.35], [7.5, -1.2]]:
-		_comes(small[_n % small.size()], room + side * float(q[0]) + P * float(q[1]), 0.9, 1.3)
+	for q in [[6.6, -0.35, 1.1], [7.4, 0.55, 1.0], [8.0, -0.75, 0.9], [9.7, 0.35, 0.5], [10.3, -0.5, 0.5]]:
+		_comes(small[_n % small.size()], room + side * float(q[0]) + P * float(q[1]), 0.4, float(q[2]))
 	var big_ = null
 	if large != "none":
-		big_ = _comes(large, room + side * 10.2, 40.0, 0.7)
-		for q in [[9.4, -1.3], [9.3, 1.2], [10.8, -1.5], [11.1, 1.3]]:
-			_comes(small[_n % small.size()], room + side * float(q[0]) + P * float(q[1]), 0.9, 0.8)
+		big_ = _comes(large, room + side * 11.8, 0.4, 1.0)
 	await M._wait(0.1)
 	if M._arg("stills") == "1":
 		await _stills(black, taps)
@@ -214,16 +226,16 @@ func run(main, hero, d: String) -> void:
 	# he runs in ...
 	_mark = h._last_swing if h.kit == null else h.kit.swing_t
 	_blows = 0
-	await _play(4.6, func(_t: float) -> void:
+	var over := {"t": -1.0}
+	await _play_till(14.0, func(t: float) -> bool:
 		_count()
-		_hand(taps * 2 if big_ == null else taps))
-	# ... and on to the large one
-	await _play(3.4 if big_ != null else 0.0, func(_t: float) -> void:
-		_count()
-		_hand(taps * 2, big_))
+		if _hand(taps * 2, big_) and float(over["t"]) < 0.0:
+			over["t"] = t
+		return float(over["t"]) >= 0.0 and t > float(over["t"]) + 0.4)
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
-	await _play(2.6)
+	# ... and he stands, two seconds
+	await _play(2.1)
 	print("ENDS %s %.2f blows=%d" % [who, (Engine.get_process_frames() - f0) / 30.0, _blows])
 	print("FILM %.2f end" % ((Engine.get_process_frames() - f0) / 30.0))
 	black.visible = true
