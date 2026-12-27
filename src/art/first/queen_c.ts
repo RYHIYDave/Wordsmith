@@ -84,28 +84,34 @@ export const STAND: PoseC = {
 };
 
 /** The way of the spine in the swing, and the place on it the near hand has. */
-const WAY = norm([0.76, -0.62, -0.2]), HL: V3 = [37, 1, 45.4], HEAD = at3(HL, WAY, 39);
+const WAY = norm([0.8, -0.58, -0.17]), HL: V3 = [24.5, -1.4, 52.4], HEAD = at3(HL, WAY, 41);
 /** THE GREAT SWING AT ITS PEAK: the dead have thrown her. She flies out low after her own blade, one long line from the toes to the crown; the silk stands up behind her in a wave, their hands are still
  *  stretched after her, and before her others rise to catch her. */
 export const SWING: PoseC = {
   ...STAND,
-  hip: [-1, 1, 46], waist: [7, 0.4, 53], chest: [14.6, 0, 58.6], neck: [21.4, -0.4, 65], head: [28.4, -1, 75.4],
-  hipW: ways(-6, -48, 6), chestW: ways(8, -34, -6), headW: ways(-4, 15, 0),
-  shL: [17.6, 8.4, 61.6], shR: [20.6, -8.8, 63.4], handL: HL, handR: at3(HL, WAY, -13), poleL: [-0.2, 0.7, -0.6], poleR: [-0.1, -0.9, -0.3],
-  legs: [[[-3, 4.4, 44.6], [-19, 6.4, 37.6], [-33, 8.6, 32]], [[-3, -2.8, 45], [-19, 0, 40], [-34, 4, 39]]],
-  spine: [at3(HL, WAY, -19), at3(HL, WAY, 0), at3(HL, WAY, 22), HEAD], hold: 0.327, gripR: 0.103,
-  torn: { round: [16, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.64, 0.11, 80, 0], [0.84, 0.06, 50, 1]], down: -9 },
+  hip: [-12, 0.6, 52], waist: [-5.4, 0.2, 59.4], chest: [1.2, 0, 65.6], neck: [7, -0.4, 72.6], head: [13.6, -1, 83.6],
+  hipW: ways(-4, -34, 6), chestW: ways(14, -24, -6), headW: ways(-4, 15, 0),
+  shL: [2.2, 9, 68], shR: [8, -8.4, 71], handL: HL, handR: at3(HL, WAY, 13), poleL: [-0.3, 0.8, -0.5], poleR: [0.1, -0.7, 0.4],
+  legs: [[[-13.4, 4.2, 50.4], [-27.6, 7.4, 39.4], [-42.6, 11.4, 33.4]], [[-13.4, -3, 51], [-28, 0.4, 43], [-44, 5.4, 39.4]]],
+  spine: [at3(HL, WAY, -8), at3(HL, WAY, 8), at3(HL, WAY, 24), HEAD], hold: 0.163, gripR: 0.43,
+  torn: { round: [2, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.64, 0.11, 80, 0], [0.84, 0.06, 50, 1]], down: -9 },
   blade: [[2, 1.5, 0.5], [6, -13, -4], [5, -30, -5], [-3, -47, -2], [-17, -60, 6], [-34, -67, 18]].map((o) => add(HEAD, o as unknown as V3)), flat: norm([0.5, 0.26, 0.8]), inner: add(HEAD, [-30, -28, 8]),
-  train: { path: [[18.6, -0.2, 67.4], [9, 2, 75], [-5, 6, 83], [-21, 13, 87], [-38, 24, 83], [-54, 37, 76], [-69, 51, 78], [-83, 62, 90]], wide: [8.4, 15, 21, 24, 23, 19, 12, 0.6], side: [[0, 1, -0.1], [0.24, 0.6, -0.75], [0.3, 0.42, -0.9], [0.3, 0.4, -0.9], [0.3, 0.4, -0.9], [0.3, 0.42, -0.9], [0.3, 0.5, -0.86], [0.3, 0.6, -0.8]], roll: [0, 0, 8, 14, 6, -12, -20, -10], deep: [0.4, 1.8, 2.6, 3.0, 3.0, 2.6, 1.8, 0.2], folds: 4.4, wrap: [0.3, 0.2, 0.1, 0.05, 0.05, 0.08, 0.1, 0], near: 1 },
-  gown: { mid: [[3.4, 0.7, 49.6], [-6.4, 1.4, 42.4], [-17, 2.8, 36], [-30, 6, 33], [-46, 13, 34]], ahead: [6.0, 6.5, 6.0, 6.2, 8], behind: [6.4, 7.2, 6.6, 7.4, 11], side: [6.9, 7.5, 6.6, 6.6, 8.6], swirl: 60, tail: [-26, 19, 6], tailAt: 150, slit: 74, slitFrom: 0.3, slitWide: 58 },
+  robe: {
+    top: [[5.4, -9.6, 72], [0.4, -5.4, 74.6], [-1.6, 0, 75.2], [-2.6, 5.2, 73.8], [-0.8, 10, 69.8]],
+    hem: [[0, pic(70, 139, -14), 2, 0], [0.18, pic(80, 113, -10), 2, 0], [0.4, pic(130, 133, -6), 2, 5], [0.6, pic(92, 99, 0), 2, 0], [0.8, pic(134, 92, 5), 2, 5], [1, pic(62, 70, 9), 2, 0]],
+    leave: [[-10, -8, 84], [-20, 0, 84], [-34, 12, 66], [-44, 26, 44], [-40, 30, 22]],
+    come: [[-24, 18, 26], [-40, 34, 10], [-66, 52, 4], [-66, 54, -6], [-30, 26, -10]], folds: 6, deep: 3.6, seed: 0.3, wave: 6,
+  },
+  bear: [], sole: undefined, feet: undefined,
+  gown: { mid: [[-9, 0.6, 56], [-18, 2.2, 48.4], [-28, 5, 42.6], [-38.6, 8.6, 38.4], [-50, 13.4, 37]], ahead: [6.0, 6.5, 5.6, 5.0, 4.6], behind: [6.4, 7.2, 6.2, 5.6, 6], side: [6.9, 7.5, 6.0, 5.2, 5], swirl: 70, tail: [-30, 24, 12], tailAt: 160, slit: 60, slitFrom: 0.3, slitWide: 56 },
   hair: [
     [[-3, -2.4, 3.4], [-10, -2.6, 9], [-19, 0, 11], [-30, 5, 16], [-43, 11, 15]], [[-3.6, 0, 2], [-11, 0.4, 4.4], [-21, 3.6, 4], [-32, 9, 8.6], [-46, 16, 7]], [[-3.6, 2, 0.4], [-10, 3.4, -1.6], [-19, 7, -4], [-29, 12.6, -1], [-41, 20, -4]],
     [[-3.4, -1, 2.8], [-11, -1.2, 7], [-22, 1.6, 7.4], [-34, 7, 12.6], [-49, 14, 11]], [[-4, 0.6, -0.6], [-10, 2.4, -6], [-18, 6, -11], [-27, 12, -11], [-37, 19, -16]],
   ],
   dead: [
-    { x: 26, to: 13, up: 13, way: [0.62, -0.3, 0.9], turn: 6, curl: [0.1, 0.18, 0.28, 0.42], fan: 40, big: 1.3 }, { x: 47, to: 11, up: 17, way: [0.7, -0.42, 0.9], turn: -8, curl: [0.16, 0.2, 0.3, 0.44], fan: 38, big: 1.3 }, { x: 67, to: 5, up: 14, way: [0.7, -0.5, 0.9], turn: 4, curl: [0.12, 0.2, 0.32, 0.46], fan: 38, big: 1.24 },
-    { x: -26, to: 12, up: 3, way: [-0.3, 0.2, 1], turn: -10, curl: [0.2, 0.3, 0.4, 0.52], fan: 42, big: 1.3 }, { x: -50, to: 8, up: 0.6, way: [-0.36, 0.3, 1], turn: 12, curl: [0.3, 0.36, 0.46, 0.6], fan: 40, big: 1.2 }, { x: 4, to: 14, up: 5, way: [0.1, 0, 1], turn: 4, curl: [0.24, 0.28, 0.36, 0.5], fan: 40, big: 1.3 },
-    { x: 36, to: 2, up: 12, way: [0.6, -0.2, 0.9], turn: 0, curl: [0.3, 0.4, 0.5, 0.6], fan: 34, big: 1.2, dark: 1 }, { x: 57, to: 0, up: 12, way: [0.6, -0.3, 0.9], turn: 0, curl: [0.3, 0.4, 0.5, 0.6], fan: 34, big: 1.2, dark: 1 }, { x: 14, to: 2, up: 7, way: [0.3, 0, 1], turn: 0, curl: [0.3, 0.4, 0.5, 0.6], fan: 34, big: 1.2, dark: 1 },
+    { x: 20, to: 14, up: 17, way: [0.5, -0.3, 0.9], turn: 6, curl: [0.1, 0.18, 0.28, 0.42], fan: 40, big: 1.3 }, { x: 41, to: 12, up: 23, way: [0.56, -0.44, 0.9], turn: -8, curl: [0.16, 0.2, 0.3, 0.44], fan: 38, big: 1.3 }, { x: 62, to: 6, up: 21, way: [0.6, -0.5, 0.9], turn: 4, curl: [0.12, 0.2, 0.32, 0.46], fan: 38, big: 1.24 },
+    { x: -8, to: 16, up: 4, way: [0.2, 0, 1], turn: 4, curl: [0.24, 0.28, 0.36, 0.5], fan: 40, big: 1.26 },
+    { x: 31, to: 2, up: 17, way: [0.6, -0.2, 0.9], turn: 0, curl: [0.3, 0.4, 0.5, 0.6], fan: 34, big: 1.2, dark: 1 }, { x: 54, to: 0, up: 18, way: [0.6, -0.3, 0.9], turn: 0, curl: [0.3, 0.4, 0.5, 0.6], fan: 34, big: 1.2, dark: 1 },
   ],
 };
 
@@ -140,7 +146,7 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
   scythe(c, M, p);
   // (the floor has broken open round each arm)
   const hem = (k: number): V3 => p.robe.hem[k][1], out = (at: V3, x: number, to: number): V3 => { const q = add(at, add(mul(PL, -x / 1.1547), mul(TO, to))); return [q[0], q[1], 0]; };
-  const holes = [...p.dead.map((r) => ({ c: floorAt(r.x - r.way[1] * 0, r.to), r: 6.4 * (r.big ?? 1.1) })), ...p.bear.map((r) => ({ c: out(hem(r.hem), r.x, r.to), r: 6.2 * r.big })), ...(p.sole ? [{ c: p.sole.floor, r: 8 }] : [])].map((h, i) => ({ ...h, seed: i + 1 }));
+  const holes = [...p.dead.map((r) => { const w = norm(r.way), k = r.up / Math.max(0.3, w[2]), f = floorAt(r.x, r.to); return { c: [f[0] - w[0] * k, f[1] - w[1] * k, 0] as V3, r: 6.4 * (r.big ?? 1.1) }; }), ...p.bear.map((r) => ({ c: out(hem(r.hem), r.x, r.to), r: 6.2 * r.big })), ...(p.sole ? [{ c: p.sole.floor, r: 8 }] : [])].map((h, i) => ({ ...h, seed: i + 1 }));
   return { clay: c, stamps: [], light: { holes, form: { c: p.chest, r: 62, k: 0.1 }, back: { from: [0.8, -0.5, 0.35], k: 0.07 } } };
 }
 type Mats = Record<string, number>;
@@ -273,16 +279,16 @@ function robe(c: Clay, M: Mats, p: PoseC): void {
       const u = j / N, q = at(u, v), e = 0.008, du = sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), dv = sub(at(u, Math.min(1, v + e)), at(u, Math.max(0, v - e))), n = norm(cross(du, dv)), { f, swag } = hung[j], bow = 4 * f * (1 - f);
       // (a long fold: a broad round ridge, a narrow valley; it dies into the swags, and where the silk is gathered in a hand)
       const x = u * o.folds + 0.3 * Math.sin(u * 13 + v * 2.2) + o.seed, k = Math.floor(x), g = x - k, long = (2 * Math.pow(Math.abs(Math.sin(x * Math.PI)), 0.6) - 1.2) * (0.72 + 0.28 * Math.sin(k * 2.6 + 1)), near = sm((v - 0.5) / 0.5);
-      const w = ((1 - v) * 15) / (bow + 0.05), hang = swag ? 1.25 * Math.cos(w * Math.PI * 2) * Math.exp(-0.75 * w) * Math.sqrt(bow) * near : 0, deep = o.deep * Math.min(1, 0.1 + 1.5 * v) * (swag ? 1 - near * (1 - 0.35 * bow) : 1) * Math.min(1, 8 * u + 0.2, 8 * (1 - u) + 0.2);
-      const free = sm((u - 0.36) / 0.12) * (1 - sm((u - 0.64) / 0.1)), wave = o.wave * free * sm((v - 0.3) / 0.4) * Math.sin(v * 9.5 - u * 7 + 0.4);
+      const w = ((1 - v) * 15) / (bow + 0.05), hang = swag ? 1.25 * Math.cos(w * Math.PI * 2) * Math.exp(-0.75 * w) * Math.sqrt(bow) * near : 0, deep = o.deep * Math.min(1, 0.1 + 1.5 * v) * (swag ? 1 - near * (1 - 0.35 * bow) : 1 - near * near * (1 - bow) * 0.85) * Math.min(1, 8 * u + 0.2, 8 * (1 - u) + 0.2);
+      const free = o.wave ? 1 : sm((u - 0.36) / 0.12) * (1 - sm((u - 0.64) / 0.1)), wave = o.wave * sm((v - 0.15) / 0.4) * (1 - 0.7 * near * near) * Math.sin(v * 8 - u * 2.4 + 0.4);
       const z = at3(q, n, deep * long * (1 + 0.25 * free) + hang + wave);
       if (v > 0.06 && v < (swag ? 0.86 : 0.97) && u > 0.02 && u < 0.98) { if (g < 0.07) put(valley, k, i, z); if (Math.abs(g - 0.4) < 0.04) put(ridge, k, i, z); }
       return z;
     }));
   }
   c.skin('robe', M.inside, rows, { back: M.ash });
-  for (const l of valley.values()) runs(l).forEach((r) => c.line('robe', r, { add: -1 }, 1.8));
-  for (const l of ridge.values()) runs(l).forEach((r) => c.line('robe', r, { add: 1 }, 1.2));
+  if (!o.wave) for (const l of valley.values()) runs(l).forEach((r) => c.line('robe', r, { add: -1 }, 1.8));
+  if (!o.wave) for (const l of ridge.values()) runs(l).forEach((r) => c.line('robe', r, { add: 1 }, 1.2));
   // (the swags: a dark line and a light one from hand to hand; the hem's own edge)
   for (let s = 0; s < o.hem.length - 1; s++) {
     if (o.hem[s][2] !== 1 || o.hem[s + 1][2] !== 1) continue;
