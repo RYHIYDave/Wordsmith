@@ -316,7 +316,7 @@ static func _edges(t) -> Array:
 
 ## Whether the start screen is held so that the new pages fit it (sideways; else its old ones).
 static func wide(t) -> bool:
-	return S.ON and t.size.x >= 900.0 and t.size.x > t.size.y
+	return S.ON and t.size.x >= 760.0 and t.size.x > t.size.y
 
 
 ## The buttons' places on the start screen and its options, game pixels: at the foot, in rows, each as high as a thumb; all their names in one size.
@@ -665,7 +665,7 @@ static func lex(t, ci: CanvasItem) -> void:
 		var z := 48.0 if r.size.y >= 56.0 else 36.0
 		if named:
 			var nm := str(Words.word(w)["name"]).to_upper()
-			S.text(ci, Vector2(r.position.x + z + 14.0, r.get_center().y - 3.5 * cn + d), nm, S.CYAN if on else loot.word_color(w), cn)
+			S.snug_left(ci, Vector2(r.position.x + z + 14.0, r.get_center().y - 3.5 * cn + d), nm, S.CYAN if on else loot.word_color(w), cn, r.size.x - z - 20.0)
 		S.stone(ci, (Vector2(r.position.x + z / 2.0 + 8.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, z)
 		# (the words kept in it for the next hero, how many)
 		var kept := int(loot.lexicon.get(w, 0))
@@ -704,7 +704,7 @@ static func _room_of(p) -> Array:
 
 
 static func sideways(p) -> bool:
-	return S.ON and p.size.x >= 900.0 and p.size.x > p.size.y
+	return S.ON and p.size.x >= 760.0 and p.size.x > p.size.y
 
 
 static func test_lay(p) -> Dictionary:

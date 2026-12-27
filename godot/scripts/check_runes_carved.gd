@@ -262,6 +262,18 @@ func _signs() -> void:
 	await M.get_tree().create_timer(0.12).timeout
 	await _shot("signs_flare")
 	await M.get_tree().create_timer(1.5).timeout
+	# (the Powder Keg's mark, bare on the ground, half way through its fuse and nearly at its end: the looks from before the attacks' new kit, which a hero without one still has)
+	var Kit = preload("res://scripts/attack_kit.gd")
+	var kit_was: bool = Kit.ON
+	Kit.ON = false
+	await M.get_tree().create_timer(1.0).timeout
+	for q in [[0.55, "keg_half"], [1.2, "keg_hot"]]:
+		M.wakes.list = [{"kind": "rune", "x": h.world.x + 2.6, "y": h.world.y + 2.6, "r": 2.0, "t": q[0], "dur": 1.4, "element": "fire", "dmg": 0.0, "slow": 0.0, "tick": 99.0, "skill": 0, "meld": "powderkeg"}]
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await _shot(q[1])
+	M.wakes.list = []
+	Kit.ON = kit_was
 	# (--holdrings=1, the rings' switch: a circle of theirs written on the floor round him)
 	if h.rings != null:
 		h.rings.circles.append({"x": h.world.x, "y": h.world.y, "r": 4.0, "t": 0.0, "dur": 1.0, "mode": "write", "col": Color("#ff9a3c"), "n": 14, "spin": 0.2})

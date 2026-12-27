@@ -14,7 +14,7 @@ var big := {}  # {clip, root, aura, body, lights}: the large one's layers
 
 ## Whether there is room for it (held sideways); else the cards as they are.
 static func on(size: Vector2) -> bool:
-	return S.ON and size.x >= 900.0 and size.x > size.y
+	return S.ON and size.x >= 760.0 and size.x > size.y
 
 
 func _init(cards) -> void:
@@ -125,6 +125,9 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 	if c == "demon":
 		k = 1.0 if w.size.y >= 120.0 else 0.6
 	Ly["root"].position = Vector2(roundf(w.size.x / 2.0) + (-16.0 if c == "demon" else 0.0) + (30.0 if w.size.y < 120.0 else 0.0), w.size.y - (24.0 if c == "demon" else 14.0))
+	if w.size.y < 90.0:
+		# (a tablet's low tiles: his head and shoulders, not his legs)
+		Ly["root"].position.y += 8.0 if c == "demon" else 24.0
 	if c == "necromancer" and _broad():
 		# (designed new she is broad, her scythe out before her: a step smaller, so that all of her is in it, and stands as tall as the others)
 		k *= 2.0 / 3.0
