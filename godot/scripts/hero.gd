@@ -2996,7 +2996,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	_striker = whose
 	if whose == null and peril_by.get("of") != null and is_instance_valid(peril_by["of"]) and peril_by["of"].has_method("word_share"):
 		_striker = peril_by["of"]
-	_ruled = PortalRun.most > 0.0 and _striker != null and _striker.mgr != null and _striker.mgr.main != null and PortalRun.keeps(_striker).is_empty()
+	_ruled = PortalRun.most > 0.0 and _striker != null and _striker.mgr != null and _striker.mgr.main != null
 	_biting = was_off
 	if _ruled:
 		hard = 1.0
@@ -3279,7 +3279,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
 	# (THE PORTAL RUN: no blow of anybody's takes more than so much of him: portal_run.gd MOST)
 	if PortalRun.most > 0.0 and not _ruled:
-		dmg = minf(dmg, floorf(float(PortalRun.keeps(_striker).get("most", PortalRun.MOST["else"])) * (max_barrier + max_life)))
+		dmg = minf(dmg, floorf(float(PortalRun.MOST["else"]) * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that

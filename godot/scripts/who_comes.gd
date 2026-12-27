@@ -71,8 +71,7 @@ static func fight_k(name: String) -> Array:
 static func of(hero, name := "") -> float:
 	if name == "chained_shore":
 		return FromFar.life(name, str(hero.cls), float(ON_SHORE.get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
-	# (nor before one who keeps the numbers of his own fights yet: portal_run.gd KEEPS)
-	return (1.0 if preload("res://scripts/portal_run.gd").KEEPS.has(name) else float(REAL.get(str(hero.cls), 1.0))) * FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
+	return float(REAL.get(str(hero.cls), 1.0)) * FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
 static func lay_on(m, name: String) -> void:

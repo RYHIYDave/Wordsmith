@@ -604,11 +604,9 @@ const FIGHT := {
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.68},
 	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.9},
+	"censor": {"plain": ["stroke", "light", "dusk"], "unit": 1.45, "life": 1.0},
 	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "k": 1.25, "life": 1.7},
 }
-## WHO KEEPS THE NUMBERS OF HIS OWN FIGHTS: the Censor, fought 28 times as he is (docs/audit/2026-12-26/censor-light-and-dark/NUMBERS.md) before this rule came; till he has been fought by it,
-## none of it is asked of him: his own blows times `k` (`today`: as he fights where his new fight's switch is off), none more than `most` of the hero whole, his life as it is.
-const KEEPS := {"censor": {"k": 1.15, "today": 0.7, "most": 0.3}}
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
 const RANK := {"leader": 1.3, "guardian": 1.4}
 const FIRST := 1.2
@@ -629,10 +627,6 @@ const CHIP := 0.4
 const CUT_ELSE := 0.05
 ## (ground that bites again and again: all its bites within so many seconds together one blow, never more than the cap)
 const GROUND_FOR := 3.0
-
-
-static func keeps(m) -> Dictionary:
-	return KEEPS.get(str(m.kind), {}) if m != null and bool(m.boss) else {}
 
 
 static func _at(T: Dictionary, n: int) -> float:
@@ -724,12 +718,6 @@ static func _rank(m) -> float:
 ## ground) is as strong as he.
 static func arm(main, m) -> void:
 	if main == null or not active(main) or level_of(main) <= 1:
-		return
-	var own := keeps(m)
-	if not own.is_empty():
-		var k: float = own["k"] if load("res://scripts/anew.gd").new_fight({"kind": m.kind}) else own["today"]
-		m.dmg_min *= k
-		m.dmg_max *= k
 		return
 	if bool(m.boss):
 		m.max_life = maxf(1.0, roundf(m.max_life * float(FIGHT.get(str(m.kind), {}).get("life", 1.0)) * _at(LASTS, mini(level_of(main), DEEPEST))))
