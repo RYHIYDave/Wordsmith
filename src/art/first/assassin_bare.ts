@@ -51,7 +51,7 @@ export class Bare {
     }
   }
 }
-export const BLADE = 27;
+export const BLADE = 32;
 const INK = { r: C('#d8743c'), l: C('#4a8ad0'), body: C('#8a8696'), hood: C('#3c3a52'), mask: C('#f0e8d4'), eye: C('#141020'), cloak: C('#2c3350'), blade: C('#f4fbff'), hilt: C('#5a5468') };
 /** The blade's outline: from the hand along `w`, its flat turned to `f`: broad below the guard, one straight edge, one that runs to the point. */
 export function bladeOf(h: V3, w: V3, f: V3, long = BLADE): V3[] {
