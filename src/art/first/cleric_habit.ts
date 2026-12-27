@@ -1,4 +1,4 @@
-// THE CLERIC'S CLOTH: her habit in two sheets with a slit at each thigh, and her veil. HOW IT LIES is worked out from her bones alone, strand by strand, from the belt or the nape down: it falls, flares,
+// THE CLERIC'S CLOTH: her habit in three sheets (one before her, two behind) with a slit at each thigh and one down her back, and her veil. HOW IT LIES is worked out from her bones alone, strand by strand, from the belt or the nape down: it falls, flares,
 // leans with the wind, goes out over a leg that is in its way, and is never longer than its wool (a wide step lifts the hem). HOW IT FOLLOWS: every point is drawn to where it should lie by a spring, the
 // softer the nearer the hem, so that it comes late, swings past and settles. There is no chance in it: the same move gives the same cloth, and nothing can wrap round her or slip through her legs.
 import { CF_BODY } from './cleric_bones';
@@ -19,11 +19,13 @@ export function beltOf(s: Skeleton): Belt {
 }
 export const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
 
-/** A sheet of the habit: from which angle round her to which (0 before her, 90 at her left), its strands, its rows, how long, how far out it leans as it falls, how much of the wind it feels. */
-interface Panel { a: number; b: number; cols: number; long: number; flare: number; lee: number }
+/** A sheet of the habit: from which angle round her to which (0 before her, 90 at her left), its strands, its rows, how long, how far out it leans as it falls, how much of the wind it feels; `leg`: the leg it lies on
+ *  and goes with (so that behind her the two halves part as her legs do, and a wide step shows the steel). */
+interface Panel { a: number; b: number; cols: number; long: number; flare: number; lee: number; leg?: 'L' | 'R' }
 export const PANELS: readonly Panel[] = [
   { a: -46, b: 30, cols: 11, long: 30, flare: 0.12, lee: 0.3 },
-  { a: 84, b: 288, cols: 25, long: 31.5, flare: 0.44, lee: 1 },
+  { a: 84, b: 181, cols: 13, long: 31.5, flare: 0.44, lee: 1, leg: 'L' },
+  { a: 179, b: 288, cols: 14, long: 31.5, flare: 0.44, lee: 1, leg: 'R' },
 ];
 const ROWS = 11, VROWS = 13, VCOLS = 11, VLONG = 46;
 
@@ -38,6 +40,8 @@ const outOf = (p: V3, c: Cap, or: V3): V3 => { const d = sub(c.b, c.a), t = clam
 /** HOW THE HABIT LIES. `wind`: lengths a second, as she feels it. */
 function habitLies(s: Skeleton, p: Panel, wind: V3): Sheet {
   const w = beltOf(s), X = norm([w.f[0], w.f[1], 0], [1, 0, 0]), Y: V3 = [-X[1], X[0], 0], legs = legsOf(s), ds = p.long / (ROWS - 1), W0 = mul(wind, p.lee / 330), W = add(W0, [0, 0, 0.6 * Math.max(0, Math.hypot(W0[0], W0[1]) - 0.5)]), rows: Sheet = Array.from({ length: ROWS }, () => []);
+  // (the way its leg stands, from the hip down: the whole sheet goes some of that way with it)
+  const g = p.leg ? sub(s[`ankle${p.leg}`], s[`hip${p.leg}`]) : null, go: V3 = g ? mul([g[0], g[1], 0], 0.62 / Math.max(12, Math.hypot(g[0], g[1], g[2]))) : [0, 0, 0];
   for (let j = 0; j < p.cols; j++) {
     const deg = p.a + ((p.b - p.a) * j) / (p.cols - 1), d = at3([0, 0, 0], X, Math.cos(deg * D), Y, Math.sin(deg * D));
     let q = onBelt(w, deg, -0.3, -1.4);
@@ -45,7 +49,7 @@ function habitLies(s: Skeleton, p: Panel, wind: V3): Sheet {
     for (let i = 1; i < ROWS; i++) {
       const k = i / (ROWS - 1);
       // (it falls; it leans out; the wind takes it, the more the lower)
-      let to = add(q, mul(norm(add([0, 0, -1], add(mul(d, p.flare * (0.5 + 0.7 * k) * (1 + 1.1 * Math.abs(d[0] * Y[0] + d[1] * Y[1]) ** 3)), mul(W, 0.35 + 1.0 * k)))), ds));
+      let to = add(q, mul(norm(add([0, 0, -1], add(add(go, mul(d, p.flare * (0.5 + 0.7 * k) * (1 + 1.1 * Math.abs(d[0] * Y[0] + d[1] * Y[1]) ** 3))), mul(W, 0.35 + 1.0 * k)))), ds));
       for (let n = 0; n < 4; n++) {
         // (out over a leg: outward, never round it)
         let far = 0;
@@ -110,9 +114,9 @@ export class Follows {
       const k = i / (sheet.length - 1);
       if (!i) { row[j] = to[n][0][j]; return; }
       // (how quickly it comes: at once where it hangs, late at the hem; it swings past by a little)
-      const w = n === 2 ? mix(42, 11, Math.sqrt(k)) : mix(60, 15, Math.sqrt(k)), z = n === 2 ? 0.5 : 0.55, a = sub(mul(sub(to[n][i][j], p), w * w), mul(this.v[n][i][j], 2 * z * w)), v = add(this.v[n][i][j], mul(a, dt));
+      const veil = n === PANELS.length, w = veil ? mix(42, 11, Math.sqrt(k)) : mix(60, 15, Math.sqrt(k)), z = veil ? 0.5 : 0.55, a = sub(mul(sub(to[n][i][j], p), w * w), mul(this.v[n][i][j], 2 * z * w)), v = add(this.v[n][i][j], mul(a, dt));
       let q = add(p, mul(v, dt));
-      if (n < 2) q = legs.reduce((x, c) => outOf(x, c, [0, 0, 1]), q);
+      if (!veil) q = legs.reduce((x, c) => outOf(x, c, [0, 0, 1]), q);
       if (q[2] < 0.7) q = [q[0], q[1], 0.7];
       this.v[n][i][j] = mul(sub(q, p), 1 / dt); row[j] = q;
     })));

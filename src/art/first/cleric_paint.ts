@@ -185,7 +185,7 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[]; /** the dots of the dark line outside it */ line: Uint8Array }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** how far a shadow falls (19) */ reach?: number; /** THE LINE OF ALL HEROES (the owner's pick, 26 December: “Yeah A for the lining”), laid as art/anew_solid.ts lays it: one dot of `ink` where one part ends before another (on the farther of the two, where the nearer stands `gap` before it), and outside him on the sides away from the light. `group`: parts that belong together share one line; '' : this one has none */ line?: { ink: RGB; gap: number; group: (part: string) => string } }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** how far a shadow falls (19) */ reach?: number; /** THE LINE OF ALL HEROES (the owner's pick, 26 December: “Yeah A for the lining”), laid as art/anew_solid.ts lays it: one dot of `ink` where one part ends before another (on the farther of the two, where the nearer stands `gap` before it), and outside him on the sides away from the light. `group`: parts that belong together share one line; '' : this one has none */ line?: { ink: RGB; gap: number; group: (part: string) => string; /** a bit of a group that shows by no more dots than this belongs to what is beside it (3) */ crumb?: number } }
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -294,6 +294,18 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     looks[k] = { nx, ny, nz, nl: Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), sun: sun / c, occ: 0, u: UU[b] * u + UU[b + 2] * v + UU[b + 4] * r, v: UU[b + 1] * u + UU[b + 3] * v + UU[b + 5] * r,
       p: [P[a] * u + P[a + 3] * v + P[a + 6] * r, P[a + 1] * u + P[a + 4] * v + P[a + 7] * r, P[a + 2] * u + P[a + 5] * v + P[a + 8] * r], w: [w0 / lw, w1 / lw, w2 / lw], tag: f.tag[t] };
   }
+  // --- no crumbs of a part either: a bit of a sleeve that shows by three dots or less between two other things is theirs (with the line round it, it would be a chequer)
+  if (o.line) {
+    const of = f.names.map(o.line.group), seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (seen[k0] || part[k0] < 0) continue;
+      const g = [k0], mine = of[part[k0]]; seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) { const k = g[i], x = k % w; for (const j of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w, x > 0 ? k - w - 1 : -1, x < w - 1 ? k - w + 1 : -1, x > 0 ? k + w - 1 : -1, x < w - 1 ? k + w + 1 : -1]) if (j >= 0 && j < M && !seen[j] && part[j] >= 0 && of[part[j]] === mine) { seen[j] = 1; g.push(j); } }
+      if (g.length > (o.line.crumb ?? 3)) continue;
+      const set = new Set(g);
+      for (let n = 0; n < 3; n++) for (const k of g) { if (!set.has(k)) continue; const x = k % w, j = [x > 0 ? k - 1 : -1, k - w, x < w - 1 ? k + 1 : -1, k + w].find((q) => q >= 0 && q < M && part[q] >= 0 && !set.has(q)); if (j === undefined) continue; part[k] = part[j]; stuff[k] = stuff[j]; z1[k] = z1[j]; looks[k] = { ...(looks[j] as Look) }; set.delete(k); }
+    }
+  }
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
   const lit2 = Math.hypot(L[0], L[1]) || 1;
@@ -389,6 +401,19 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       if (part[k] < 0 || !of[part[k]]) continue;
       for (const j of [k - 1, k + 1, k - w, k + w]) if (part[j] >= 0 && of[part[j]] && of[part[j]] !== of[part[k]] && z1[j] - z1[k] > o.line.gap && !f.stuffs[stuff[j]].glows) { lined[k] = 1; break; }
     }
+  }
+  if (o.line) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    // (a line is a line or it is nothing: a dot of it alone goes)
+    const k = y * w + x; if (!lined[k]) continue;
+    let m = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) { const q = k + j * w + i; if (lined[q] || part[q] < 0) m++; }
+    if (!m) lined[k] = 0;
+  }
+  // (and what is left between lines by a dot or two is the line's)
+  if (o.line) for (let k0 = 0; k0 < M; k0++) {
+    if (lined[k0] || part[k0] < 0) continue;
+    const g = [k0]; let shut = true;
+    for (let i = 0; i < g.length && g.length < 4; i++) { const k = g[i], x = k % w; for (const j of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (j >= 0 && j < M && part[j] >= 0 && !lined[j] && !g.includes(j)) g.push(j); else if (j >= 0 && j < M && part[j] < 0) shut = false; }
+    if (g.length < 3 && shut) for (const k of g) lined[k] = 1;
   }
   // --- its colour, and what burns on the planes that face it
   const d8 = out.d;

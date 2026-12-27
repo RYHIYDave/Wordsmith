@@ -23,7 +23,7 @@ for (const m of Object.values(CF_STANDING)) {
     low = Math.min(low, head[2] - CF_FLAIL.iron); chain = Math.max(chain, len(sub(head, tip)) - CF_LINE);
     held = Math.max(held, off(s.handR, haftOf(s).butt, tip));
     // (the habit's points against the bare legs under it)
-    for (const sheet of (around.cloth ?? []).slice(0, 2)) for (const row of sheet.slice(3)) for (const p of row) for (const S of ['L', 'R'] as const) through = Math.max(through, B.legR[1] - off(p, s[`hip${S}`], s[`knee${S}`]), B.legR[2] - off(p, s[`knee${S}`], s[`ankle${S}`]));
+    for (const sheet of (around.cloth ?? []).slice(0, -1)) for (const row of sheet.slice(3)) for (const p of row) for (const S of ['L', 'R'] as const) through = Math.max(through, B.legR[1] - off(p, s[`hip${S}`], s[`knee${S}`]), B.legR[2] - off(p, s[`knee${S}`], s[`ankle${S}`]));
   });
   const a = F[m.frames - 1].around.cloth ?? [], b = F[0].around.cloth ?? [], c = F[1].around.cloth ?? [];
   let seam = 0, pace = 0;
