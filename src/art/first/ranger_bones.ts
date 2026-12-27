@@ -61,6 +61,12 @@ export function handsOn(q: Bones, o: { grip: V3; pull: number; az: number; el: n
   if (o.bowElbow) out.le = elbowFor(B, out as Posed, true, o.bowElbow, 0);
   return out;
 }
+/** THE SAME, by where the arrow's nock is: `nock` from the root of his neck, along the figure's own ways. AN ARROW PASSES BEFORE AN ARCHER'S CHEST: he stands with
+ * his left shoulder first and his chest to his right, so the nock is on his RIGHT of the neck (its y below 0), or the string hand would be behind his back. */
+export function nocked(q: Bones, o: { nock: V3; pull: number; az: number; el: number; cant: number; elbow?: V3; bowElbow?: V3 }): Bones {
+  const s = solve(B, q as Posed), g = sub(add(add(s.neck, o.nock), mul(heading(o.az, o.el), RF_BOW.brace + (RF_BOW.draw - RF_BOW.brace) * o.pull)), s.shoulderL);
+  return handsOn(q, { ...o, grip: g });
+}
 /** AT FULL DRAW the string is at the corner of his mouth and the bow hand at his arm's length on the arrow's line: found from the body, for an aim `el`. */
 export function fullDraw(q: Bones, az: number, el: number, cant = -8, pull = 1): Bones {
   const s = solve(B, q as Posed), way = heading(az, el), R = B.headR;
