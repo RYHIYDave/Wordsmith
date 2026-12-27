@@ -256,7 +256,7 @@ export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f:
   longbow(f, bow, stowed ? [at3(s.waist, cf, 5, cl, -7.4, cu, 1), at3(s.ribs, cf, 7.2, cl, -2, cu, 3), at3(s.shoulderL, cf, 5.2, cl, -4.4, cu, 0.4), at3(s.shoulderL, cf, 0.4, cl, -3.6, cu, 4.4)] : null);
   if (!stowed && around.arrow !== false) arrow(f, 'arrow', bow.nock, bow.point, bow.side);
   if (around.held) arrow(f, 'held', around.held.nock, around.held.way, sq(cl, around.held.way));
-  head(f, s);
+  head(f, s, stowed ? 0 : step(0.72, 1, q.draw));
   feather(f, around.plume ?? new Plume(s).p);
   const lamp = around.plume ?? null;
   if (lamp) f.lamps.push({ a: lamp[1], b: lamp[5], r: 5, k: 0.5 });
@@ -475,7 +475,8 @@ export function hatOf(s: Skeleton): Hat {
   const [f, l, u] = s.face, a = (v: V3): V3 => about(about(v, l, -HAT_BACK), f, HAT_COCK);
   return { c: at3(s.head, u, B.headR[2] * 0.66, f, -0.7), f: a(f), l: a(l), u: a(u) };
 }
-function head(f: Form, s: Skeleton): void {
+/** `drawn`: the string at his cheek (0 to 1): it pushes the brim up on that side and before, so that he looks out from under it along the arrow. */
+function head(f: Form, s: Skeleton, drawn = 0): void {
   const [x, y, z] = s.face, c = s.head, at = (a: number, b: number, e: number): V3 => at3(c, x, a, y, b, z, e), [rx, ry, rz] = B.headR;
   f.begin('neck', skin, -0.6);
   f.tube([at3(s.neck, s.upper[2], -2), at3(s.skull, x, -0.5), at(-0.8, 0, -3)], [2.7, 2.5, 2.7], x, 10);
@@ -506,7 +507,7 @@ function head(f: Form, s: Skeleton): void {
   const h = hatOf(s), N = 40, H = (a: number, b: number, e: number): V3 => at3(h.c, h.f, a, h.l, b, h.u, e);
   const brim = (k: number, th: number): V3[] => Array.from({ length: N }, (_, i) => {
     const a = (i / N) * 360, co = Math.cos(a * D), si = Math.sin(a * D), beak = bump(a, 0, 62), behind = bump(a, 180, 95), atL = bump(a, 96, 70), atR = bump(a, 268, 60);
-    const wide = 3.6 + 6.0 * beak + 1.8 * behind + 0.8 * atR, lift = 0.2 * beak + 1.6 * behind + 4.0 * atL + 1.4 * atR - 0.4;
+    const wide = 3.6 + 6.0 * beak + 1.8 * behind + 0.8 * atR, lift = 0.2 * beak + 1.6 * behind + 4.0 * atL + 1.4 * atR - 0.4 + drawn * (5.6 * bump(a, 322, 74) + 2.6 * bump(a, 30, 60));
     // (turned up, it stands as much as it lies out)
     const o = wide * k * (1 - 0.35 * clamp(lift / 5));
     return H(co * (6.0 + o), si * (5.3 + o), th + lift * k ** 1.3);
