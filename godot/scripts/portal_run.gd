@@ -604,6 +604,7 @@ const FIGHT := {
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.68},
 	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.9},
+	"censor": {"plain": ["stroke", "light", "dusk"], "unit": 1.45, "life": 1.0},
 	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "k": 1.25, "life": 1.7},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
