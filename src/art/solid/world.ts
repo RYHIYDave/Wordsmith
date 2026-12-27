@@ -210,6 +210,8 @@ export type Skin = {
   stain?: (x: number, y: number, z: number) => number;
   /** OPEN TO THE SKY: a court or a walk in a place whose rooms else are lit by their windows alone: there the light falls wherever nothing stands in its way. */
   court?: (x: number, y: number) => boolean;
+  /** The shade of a court's great walls told by itself, their teeth straight and even (null: as everywhere): 0 in it, else how far up the light's way only what stands on the ground is asked. */
+  roofless?: (x: number, y: number, z: number) => number | null;
   /** The air in the light is so warm: a dot seen through this much of it lies in its stuff's second row (nothing if not told). */
   airWarm?: number;
   /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
@@ -654,6 +656,14 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
   turnTo(x + nx * 0.03, y + ny * 0.03);
   const sky = !!skin.court?.(x + nx * 0.03, y + ny * 0.03);
   if (sky) way = 1e9;
+  const told = sky && skin.roofless ? skin.roofless(x, y, z) : null;
+  if (told !== null) {
+    if (!told) return false;
+    part1 = 2;
+    const met = march(x + nx * 0.02 + WLX * 0.012, y + ny * 0.02 + WLY * 0.012, z + nz * 0.02 + LZ * 0.012, WLX, WLY, LZ, told, false);
+    part1 = 0;
+    return !met;
+  }
   if ((!sky && !passes(x, y, z)) || (skin.within && !skin.within(x, y, z))) return false;
   const px = x + nx * 0.02 + WLX * 0.012, py = y + ny * 0.02 + WLY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
   left = 1;

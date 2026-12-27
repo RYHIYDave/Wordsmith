@@ -77,6 +77,19 @@ func look_data() -> Dictionary:
 ## The traps' own pictures, cut out of today's sheet, and it let go again.
 func small_pics() -> Array:
 	var T: Dictionary = _today.get("traps", {})
+	if by_the_sea() and ResourceLoader.exists(HALL_HERE + "small.png"):
+		# (the castle by the sea has its own, in its own colours: tools/keep_small.ts)
+		var sheet: Texture2D = load(HALL_HERE + "small.png")
+		var at: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HALL_HERE + "small.json"))
+		var own := {}
+		for pair in [["holes", "hole"], ["spikes", "spike"], ["plate", "plate"]]:
+			var names: Array = T.get(pair[0], [])
+			for i in names.size():
+				var p: Array = at["%s19:%d" % [pair[1], i]]
+				own[names[i]] = {"rect": Rect2(p[0], p[1], p[2], p[3]), "anchor": Vector2(p[4], p[5])}
+		for k in (T.get("slot", {}) as Dictionary).values():
+			own[k] = {"rect": Rect2(0, 0, 1, 1), "anchor": Vector2.ZERO}
+		return [sheet, own]
 	if Things.THINGS_ANEW:
 		return Things.small_pics(19, T)
 	var keys: Array = T.get("holes", []) + T.get("spikes", []) + T.get("plate", [])

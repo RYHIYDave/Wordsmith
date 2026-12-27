@@ -24,6 +24,8 @@ const LINE := "Music! Music!"
 const FILE := "res://assets/monsters/king_entrance.json"
 ## (with HIM PAINTED ANEW, off: the same scene, his new figure in it: gking_anew.gd)
 const FILE_ANEW := "res://assets/monsters/king_entrance_anew.json"
+## (in his hall by the sea, off, keep_anew.gd: the same scene, its bed, its curtains and the bird painted anew: tools/keep_bed.ts)
+const FILE_HALL := "res://assets/monsters/king_entrance_hall.json"
 const Anew := preload("res://scripts/gking_anew.gd")
 const DIR := "res://assets/monsters"
 ## (keep.ts: the throne's place from his own, where he waits today, straight down the hall from it; the foot of its steps, where this leaves
@@ -77,6 +79,8 @@ const ENTRANCE := {
 
 
 static func file() -> String:
+	if Anew.GKING_ANEW and load("res://scripts/keep_anew.gd").by_the_sea():
+		return FILE_HALL
 	return FILE_ANEW if Anew.GKING_ANEW else FILE
 
 
@@ -228,7 +232,7 @@ void fragment() {
 		process_priority = 50
 
 	func lay() -> void:
-		J = JSON.parse_string(preload("res://scripts/ink.gd").words(FILE_ANEW if Anew.GKING_ANEW else FILE))
+		J = JSON.parse_string(preload("res://scripts/ink.gd").words(load("res://scripts/boss_cines/gking.gd").file()))
 		for n in J["sheets"]:
 			tex.append(load(Ink.path(DIR + "/" + str(n))))
 		var sh := Shader.new()

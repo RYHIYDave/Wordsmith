@@ -1,88 +1,75 @@
-// THE VIGIL (floor 19, keep_anew.ts): one of the King's knights on his knee, turned to the light, his sword planted before him; at step 1 his head is
-// turned to whoever goes by; at step 2 he has got up. Six ways of kneeling and one who has not lasted: he has fallen over, his sword still stands.
-import { GOLD, IRON, PLATE, SHROUD } from './keep_things';
+// THE VIGIL (floor 19, keep_anew.ts): the King's knights on one knee, few of them, each a man in steel one can tell at the phone's size: seen from the side and three quarters from the
+// front, one knee down, one foot set, his helm bowed over the sword he has planted before him, both hands on its pommel; a dark cloak off his far shoulder, so that legs, arms and
+// sword stand clear. Brothers of the torch bearers in the armoury (keep_rooms.ts ironMan): the same steel, the same gold at belt and throat.
+// At step 1 he has raised his head and looks at whoever goes by; at step 2 he has got up, the sword still before him.
+import { GOLD, GREEN, IRON, OAK, PLATE, ROYAL, swan } from './keep_things';
 import type { Step } from './keep_things';
-import { box, capsule, h2, oct } from './solid/shapes';
-import { LX, LY } from './solid/world';
+import { capsule } from './solid/shapes';
+import * as A from './solid/world';
 
+const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
-export const POSES = 7;
-/** A helm: round in the skull, a brow band, a blunt face with its slit. (u, w, z) from the neck, w the way it looks. */
-function helm(u: number, w: number, z: number, kind: number): number {
-  const a = ab(u), t = (z - 0.1) / 0.2, r = 0.132 * Math.sqrt(mx(0.02, 1 - (t > 0 ? t * t : t * t * 0.3)));
-  let d = mx(oct(u, w * 0.9, r), -z - 0.02, z - 0.3) * 0.8;
-  d = mn(d, mx(oct(u, w * 0.9, 0.14), ab(z - 0.165) - 0.022), mx(a - 0.075 - z * 0.12, ab(w - 0.09) - 0.085 + z * 0.12, ab(z - 0.07) - 0.085) * 0.85);
-  if (kind === 2) d = mn(d, mx(a - 0.018, Math.hypot(w, z - 0.1) - 0.235, 0.12 - z, w - 0.1));
-  return mx(d, -box(a, w, z, 0.05, 0.16, 0.12, 0.05, 0.07, 0.014));
-}
-/** (x, y) where he kneels, `z0` the ground there, `pose` 0 to 6, `turn` how far off the light he is turned, `step` 0 the light, 1 whoever goes by, 2 up. */
-export function knight(x: number, y: number, z0: number, pose: number, turn: number, step: number): Step {
-  const l = Math.hypot(LX, LY), c0 = LX / l, s0 = LY / l, ct = Math.cos(turn), st = Math.sin(turn), fx = c0 * ct - s0 * st, fy = c0 * st + s0 * ct;
-  const seed = Math.round(x * 57 + y * 31), k = 0.9 + 0.07 * h2(seed, 1), up = step === 2, fallen = pose === POSES - 1;
-  // (his head, turned to the eye: a quarter round and more)
-  const hx = step === 1 ? 0.86 * fx + 0.52 * 0.7 + 0 : fx, hy = step === 1 ? 0.55 : fy, hl = Math.hypot(hx, hy), lx = step === 1 ? 0.75 : hx / hl, ly = step === 1 ? 0.66 : hy / hl;
-  const kind = h2(seed, 2) < 0.45 ? 0 : h2(seed, 2) < 0.75 ? 1 : 2, bow = step === 1 ? 0 : pose === 1 ? 0.03 : 0.1, spear = pose === 4, shield = pose === 3 || pose === 5;
-  const hip = up ? 0.72 : 0.42, sh = up ? 1.24 : 0.92, lean = up ? 0.02 : pose === 2 ? 0.17 : 0.1;
+/** Three ways of kneeling: both hands on the sword; the same, his shield leaned on his knee; one fist on his knee, bowed deeper. */
+export const POSES = 3;
+const K = 1.17;
+/** (x, y) where he kneels, `z0` the ground there; `look` the way he faces (0 along x, a quarter turn along y), `near` 1 or -1: on which side of him the eye is; `pose` 0 to 2; `step` 0 to 2. */
+export function knight(x: number, y: number, z0: number, look: number, near: number, pose: number, step: number): Step {
+  const c = Math.cos(look), s = Math.sin(look), up = step === 2, shield = pose === 1, fist = pose === 2 && !up;
+  const hip = up ? 0.8 : 0.47, sh = up ? 1.26 : 0.97, fw = up ? 0.02 : fist ? 0.13 : 0.08, back = up ? 0 : -0.06;
+  // (his head: how far bowed, how far turned to the eye)
+  const bow = step === 1 ? -0.12 : up ? 0.05 : fist ? 0.95 : 0.7, turn = step === 1 ? 0.75 : 0, hu = fw + 0.05 + 0.1 * mx(0, bow), hz = sh + 0.2 - 0.05 * mx(0, bow);
+  const cb = Math.cos(bow), sb = Math.sin(bow), ct = Math.cos(turn), st = Math.sin(turn);
+  // (the sword: where its point is, how high its pommel)
+  const su = up ? 0.4 : 0.56, top = up ? 1.02 : 0.95, grip = top - 0.07;
   const parts = (X: number, Y: number, Z: number): [number, number] => {
-    const dx = (X - x) / k, dy = (Y - y) / k, z = (Z - z0) / k, w = dx * fx + dy * fy, u = dx * -fy + dy * fx, a = ab(u);
+    const a = (X - x) / K, b = (Y - y) / K, z = (Z - z0) / K, u = a * c + b * s, w = (b * c - a * s) * near, v = ab(w); // (w: towards the eye)
     let d = 9, m = PLATE;
     const put = (e: number, n: number): void => { if (e < d) (d = e), (m = n); };
-    if (fallen) {
-      // (nobody any more: his cloak has sunk down over what is left, his helm has rolled off; his sword still stands)
-      const q = Math.hypot(u * 0.9, w + 0.12), an = Math.atan2(u, w + 0.12), hem = 0.5 + 0.07 * Math.sin(an * 5 + seed) + 0.04 * Math.sin(an * 11);
-      put(mx(q - hem, z - 0.34 * mx(0, 1 - q / hem) ** 0.7 - 0.05 - 0.035 * Math.sin(an * 7 + q * 6), -z) * 0.55, SHROUD);
-      put(helm(u + 0.42, z - 0.12, 0.5 - w, 1), PLATE);
-      put(box(u, w, z, 0.2, -0.2, 0.22, 0.13, 0.1, 0.05) + ab(u - 0.2) * 0.3, PLATE);
+    if (up) {
+      put(mn(capsule(u, v, z, [0, 0.12, 0.8], [0.02, 0.14, 0.44], 0.1, 0.078), capsule(u, v, z, [0.02, 0.14, 0.44], [-0.02, 0.15, 0.08], 0.082, 0.06), mx(ab(u - 0.05) - 0.14, ab(v - 0.15) - 0.062, z - 0.09, -z)), PLATE);
     } else {
-      const hw = w - lean, ha = up ? 0.3 : 0.4;
-      if (up) for (const s of [-1, 1]) put(capsule(u, w, z, [s * 0.12, -0.02, 0.74], [s * 0.15, 0.02, 0.08], 0.105, 0.075), PLATE), put(box(u, w, z, s * 0.15, 0.07, 0.05, 0.07, 0.14, 0.05), PLATE);
-      else {
-        put(capsule(u, w, z, [0.13, 0.14, 0.09], [0.14, -0.32, 0.08], 0.09, 0.075), PLATE);
-        put(capsule(u, w, z, [0.11, -0.12, 0.42], [0.13, 0.13, 0.12], 0.12, 0.095), PLATE);
-        put(capsule(u, w, z, [-0.11, -0.12, 0.42], [-0.15, 0.32, 0.47], 0.12, 0.1), PLATE);
-        put(capsule(u, w, z, [-0.15, 0.32, 0.45], [-0.15, 0.28, 0.06], 0.09, 0.075), PLATE);
-        put(box(u, w, z, -0.15, 0.36, 0.05, 0.07, 0.13, 0.05), PLATE);
-      }
-      // his body: narrow at the belt, broad at the shoulders, one plate over each
-      const t = mn(1, mx(0, (z - hip) / (sh - hip))), cw = -0.1 * (up ? 0.3 : 1) + (lean + 0.06) * t;
-      put(mx(a - 0.17 - 0.09 * t, ab(w - cw) - 0.125 - 0.03 * t, (a + ab(w - cw)) * 0.7071 - 0.2 - 0.045 * t, hip - 0.06 - z, z - sh), PLATE);
-      put(mx(a - 0.36 + mx(0, z - sh + 0.02) * 1.6, a < 0.17 ? 0.17 - a : -1, ab(w - lean + 0.02) - 0.13, ab(z - sh + 0.02) - 0.085), PLATE);
-      const grip = up ? 0.86 : pose === 2 ? 0.8 : 0.74, gx = spear ? 0.27 : 0, far = up ? 0.3 : 0.47;
-      // his arms, down to the hilt
-      for (const s of [-1, 1]) {
-        if (s < 0 && shield) { put(capsule(u, w, z, [-0.31, lean, sh - 0.08], [-0.36, 0.2, sh - 0.4], 0.075, 0.06), PLATE); continue; }
-        const e = [s * 0.36, lean + 0.17 + (s > 0 ? 0.05 : 0), (sh + grip) / 2 - 0.1];
-        put(capsule(u, w, z, [s * 0.31, lean, sh - 0.06], e, 0.078, 0.066), PLATE);
-        put(capsule(u, w, z, e, spear && s < 0 ? [-0.14, 0.24, 0.6] : [gx + s * 0.03, far - 0.04, grip + (s > 0 ? 0.04 : -0.05)], 0.066, 0.055), PLATE);
-      }
-      // THE CLOAK, from his shoulders back and down, folds in it, its hem on the stones
-      const f = mn(1, mx(0, (sh + 0.03 - z) / (sh + 0.02))), back = lean - 0.14 - f * (up ? 0.16 : 0.44), wide = 0.29 + 0.17 * f, fold = 0.03 * Math.sin(u * 21 + seed) * f + 0.02 * Math.sin(u * 9 + z * 4);
-      put(mx(ab(w - back - a * a * 0.9 - fold) - 0.035 - 0.02 * f, a - wide, z - sh - 0.03, 0.015 - z) * 0.7, SHROUD);
-      // his head: bowed to the light, or up and turned
-      const nz = z - sh - 0.0, pw = hw - bow * 0.6, X1 = dx - fx * (lean + bow * 0.5), Y1 = dy - fy * (lean + bow * 0.5);
-      if (nz > -0.12) {
-        const tw = X1 * lx + Y1 * ly, tu = X1 * -ly + Y1 * lx, tz = nz - (step === 0 && !up ? -tw * bow * 3.2 : 0);
-        put(helm(tu, tw, tz, kind), PLATE);
-        void pw; void ha;
-        if (kind === 1) put(mx(ab(tu) - 0.022, ab(tw + 0.05) - 0.11, ab(tz - 0.34) - 0.055 + tw * 0.2), SHROUD);
-      }
-      if (shield) put(mx(ab(u + 0.42 - (w - 0.18) * 0.12) - 0.035, ab(w - 0.18) - 0.26 + mx(0, 0.35 - z) * 0.5, z - 0.92, 0.03 - z), ab(w - 0.18) < 0.19 - mx(0, 0.35 - z) * 0.5 && ab(z - 0.55) < 0.28 ? SHROUD : IRON);
-      if (spear) {
-        put(mx(ab(u - 0.27) - 0.026, ab(w - far + 0.02) - 0.026, z - 1.9, -z), IRON);
-        put(mx(ab(u - 0.27) - 0.03, ab(w - far + 0.02) - 0.1 * mn(1, mx(0, (2.24 - z) / 0.22)), 1.84 - z, z - 2.24) * 0.8, PLATE);
-        put(mx(ab(u - 0.27) - 0.02, ab(w - far - 0.12) - 0.15 + ab(z - 1.72) * 0.6, ab(z - 1.72) - 0.14), PLATE);
-      }
+      // the leg towards the eye: his foot set, his shin upright, his knee as high as his belt; the other knee on the stones, its shin behind him
+      put(mn(capsule(u, w, z, [-0.05, 0.12, 0.48], [0.3, 0.17, 0.5], 0.112, 0.092), capsule(u, w, z, [0.31, 0.17, 0.5], [0.27, 0.17, 0.1], 0.084, 0.06), Math.hypot(u - 0.33, w - 0.17, z - 0.51) - 0.1, mx(ab(u - 0.35) - 0.15, ab(w - 0.17) - 0.062, z - 0.095 + mx(0, u - 0.4) * 0.3, -z)), PLATE);
+      put(mn(capsule(u, w, z, [-0.07, -0.12, 0.45], [0.05, -0.15, 0.11], 0.11, 0.09), capsule(u, w, z, [0.04, -0.15, 0.09], [-0.4, -0.13, 0.08], 0.078, 0.058), capsule(u, w, z, [-0.41, -0.13, 0.12], [-0.45, -0.13, 0.03], 0.05, 0.045)), PLATE);
     }
-    if (!spear) {
-      // THE SWORD, planted: a blade as wide as a hand, a straight guard, a round pommel
-      const o = fallen ? [0.05, 0.6] : [0, up ? 0.3 : 0.47], top = fallen ? 0.74 : up ? 0.86 : pose === 2 ? 0.8 : 0.74, su = u - o[0], sw = w - o[1];
-      put(mx(ab(su) - 0.05, ab(sw) - 0.022, z - top + 0.12, -z), PLATE);
-      put(mx(ab(su) - 0.2, ab(sw) - 0.035, ab(z - top + 0.12) - 0.032), GOLD);
-      put(mx(ab(su) - 0.028, ab(sw) - 0.028, ab(z - top - 0.02) - 0.12), IRON);
-      put(Math.hypot(su, sw, z - top - 0.15) - 0.05, GOLD);
+    // his body: a breastplate broad above, narrow at the belt; the skirt of plates below it
+    const t = mn(1, mx(0, (z - hip) / (sh - hip))), mid = back + (fw - back) * t;
+    put(mx(Math.hypot((u - mid) * 1.22, w) - 0.155 - 0.095 * Math.sin(t * 2.2), z - sh - 0.03, hip - z) * 0.9, PLATE);
+    put(mx(Math.hypot((u - back) * 1.1, w) - 0.19 - (hip + 0.05 - z) * 0.45, z - hip - 0.05, hip - 0.13 - z) * 0.85, PLATE);
+    put(mx(Math.hypot((u - mid) * 1.18, w) - 0.187, ab(z - hip - 0.055) - 0.03), GOLD);
+    put(mn(Math.hypot(u - fw, v - 0.3, (z - sh + 0.06) * 1.18) - 0.132, mx(Math.hypot(u - fw, v - 0.32, z - sh + 0.12) - 0.125, sh - 0.2 - z)), PLATE);
+    put(mx(Math.hypot(u - fw - 0.02, w) - 0.105, ab(z - sh - 0.06) - 0.035), GOLD);
+    // his arms: down and forward to the hilt; or one fist on his knee
+    for (const q of [1, -1]) {
+      const sw = q * 0.33;
+      if (fist && q === 1) { put(mn(capsule(u, w, z, [fw, sw, sh - 0.08], [0.06, 0.4, sh - 0.33], 0.07, 0.06), capsule(u, w, z, [0.06, 0.4, sh - 0.33], [0.3, 0.2, 0.62], 0.06, 0.052), Math.hypot(u - 0.31, w - 0.19, z - 0.63) - 0.07), PLATE); continue; }
+      const e = [(fw + su) / 2 - 0.05, q * 0.36, (sh + grip) / 2 - 0.17];
+      put(mn(capsule(u, w, z, [fw, sw, sh - 0.08], e, 0.07, 0.06), capsule(u, w, z, e, [su - 0.04, q * 0.05, grip + q * 0.025], 0.062, 0.05), Math.hypot(u - su + 0.02, w - q * 0.035, z - grip - q * 0.03) - 0.062), PLATE);
+    }
+    // THE SWORD, planted before him: a blade as wide as a hand, a straight guard, a round pommel over his hands
+    put(mx(ab(w * 0.8 + (u - su) * 0.6) - 0.05, ab((u - su) * 0.8 - w * 0.6) - 0.02, z - grip + 0.1, -z), PLATE);
+    put(mx(ab(w * 0.8 + (u - su) * 0.6) - 0.2, ab((u - su) * 0.8 - w * 0.6) - 0.032, ab(z - grip + 0.11) - 0.03), GOLD);
+    put(mn(mx(Math.hypot(u - su, w) - 0.026, ab(z - grip) - 0.1), Math.hypot(u - su, w, z - top - 0.05) - 0.05), GOLD);
+    // his helm: round in the skull, a ridge over it, a slit; bowed over the hilt, or raised and turned
+    { const a0 = u - hu, z1 = z - hz, a1 = a0 * ct + w * st, w1 = w * ct - a0 * st, p = a1 * cb - z1 * sb, r = z1 * cb + a1 * sb;
+      put(mx(Math.hypot(p * 0.94, w1 * 1.1, (r - 0.02) * 0.86) - 0.142, -0.15 - r) * 0.9, PLATE);
+      put(mx(ab(p - 0.1) - 0.055, ab(w1) - 0.075 + mx(0, p - 0.08) * 0.6, ab(r + 0.07) - 0.085) * 0.85, PLATE);
+      put(mx(ab(w1) - 0.02, Math.hypot(p, r - 0.02) - 0.195, -r) * 0.9, PLATE);
+      if (d < 0.02 && p > 0.05 && ab(r - 0.005) < 0.02 && ab(w1) < 0.105 && ab(w1) > 0.012) m = IRON; }
+    // THE CLOAK, off his far shoulder: down his back and out over the stones behind him, in three great folds
+    { const f = mn(1, mx(0, (sh + 0.04 - z) / (sh + 0.04))), wide = 0.3 + 0.16 * f, wc = -0.13 - 0.06 * f, q = (w - wc) / wide, be = fw - 0.17 - (up ? 0.1 : 0.42) * f * f - 0.06 * f + 0.045 * Math.cos(q * 7.3) * (0.3 + f) + 0.1 * q * q;
+      put(mx(ab(u - be) - 0.035 - 0.02 * f, ab(w - wc) - wide, z - sh - 0.05 + 0.1 * q * q, 0.01 - z) * 0.62, GREEN);
+      put(mx(Math.hypot(u - fw + 0.02, (w + 0.27) * 0.86, z - sh + 0.02) - 0.165, w + 0.12, sh - 0.12 - z) * 0.8, GREEN); }
+    if (shield) {
+      // (his shield, its point on the stones, leaned on his knee)
+      const lean = up ? 0.36 : 0.3, zz = z - 0.42, e = (w - lean - 0.02 + zz * 0.16), p = u - (up ? 0.16 : 0.2), k = 0.25, a2 = ab(p) / k, h = zz / k, o = h > -0.1 ? mx(a2 - 1, h - 1.15) * k : (a2 - Math.sqrt(mx(0, 1 - ((-h - 0.1) / 1.5) ** 2))) * k * 0.75;
+      const f = mx(o, ab(e + p * p * 0.5) - 0.028) * 0.8; if (f < d) { d = f; m = o > -0.035 ? PLATE : swan(-p * near / 0.34 , (zz + 0.12) / 0.34) < 0 ? GOLD : ROYAL; }
     }
     return [d, m];
   };
-  const r = (fallen ? 1.05 : 0.8) * k;
-  return { f: (X, Y, Z) => parts(X, Y, Z)[0] * k * 0.85, m: (X, Y, Z) => parts(X, Y, Z)[1], stand: true, d: x + y, box: [x - r, y - r, z0 - 0.01, x + r, y + r, z0 + (spear ? 2.3 : up ? 1.7 : 1.36) * k] };
+  return { f: (X, Y, Z) => parts(X, Y, Z)[0] * K * 0.85, m: (X, Y, Z) => parts(X, Y, Z)[1], stand: true, d: x + y, box: [x - 0.78 * K, y - 0.78 * K, z0 - 0.01, x + 0.78 * K, y + 0.78 * K, z0 + (up ? 1.7 : 1.4) * K],
+    paint: (X, Y, Z) => { const a = (X - x) / K, b = (Y - y) / K, z = (Z - z0) / K, u = a * c + b * s, w = b * c - a * s;
+      // (his legs in his own shade, his helm and his shoulders in the light, the blade the brightest of him)
+      if (S.m === GREEN) S.v = -1.05; else if (S.m === PLATE) S.v = Math.hypot(u - su, w) < 0.075 && z < grip - 0.05 ? 1.7 : z > sh - 0.06 ? 0.95 : z > hip - 0.02 ? 0.3 : -0.35; else if (S.m === GOLD) S.v = 0.7; else if (S.m === IRON) S.v = -1.2; else S.v = 0.5; } };
 }
+void OAK;

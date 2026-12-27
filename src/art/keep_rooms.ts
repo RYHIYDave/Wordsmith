@@ -128,11 +128,18 @@ export function roomFloor(px: number, py: number): void {
 }
 /** Where a floor is so polished that whoever walks there is seen in it (godot). */
 export const mirrors = (x: number, y: number): boolean => x > 24.4 && x < 29.6 && y > 61 && y < 81;
-/** WHO STILL KNEELS: his knights along the way, in the court and by the sea; elsewhere the terraces are somebody's own. */
-export const taken = (x: number, y: number): boolean => { const r = roomAt(x, y); return !((r === 0 && x < 35 && (y > 129.6 || y < 124.9)) || (r === 2 && x < 16.2) || (r === 1 && x < 36.2 && y > 113)); };
 
-/** (those of them who kneel round his armour, behind the men of iron) */
-export const WATCH: [number, number][] = [[22.55, 46.0], [22.75, 47.35], [22.7, 53.15], [22.5, 54.45]];
+/** WHERE HIS KNIGHTS KNEEL on the way to the hall (0: turned along x, 1: along y): in the court on either side of the ship, by the gate, by the sea, between the men of iron. */
+export const WATCH: [number, number, 0 | 1][] = [[32.95, 124.1, 0], [32.95, 130.5, 0], [32.95, 132.1, 0], [32.95, 133.75, 0], [35.05, 114.85, 0], [35.05, 116.6, 0], [35.05, 118.35, 0], [15.05, 108.1, 0], [15.05, 109.9, 0], [15.05, 111.7, 0], [24.35, 47.25, 0], [24.35, 54.0, 0]];
+/** THE COURT'S SUN: it comes low over the gatehouse and the wall behind the ship; their shade ends in the battlements' own teeth, straight and even (solid/world.ts `roofless`). */
+export function sunCourt(x: number, y: number, z: number): number | null {
+  if (x < 33.9 || y < 122.9 || courtAt(x, y) !== 0 || (z > 0.45 && x < 35.6)) return null;
+  const a = x + 0.7 * mx(0, z), b = y + 1.45 * mx(0, z), at = a - 0.4828 * (b - 123);
+  if (at < 36.62 && b < 129.6 + (frac(a / 0.9) < 0.5 ? 0.46 : 0)) return 0;
+  if (a < 34.62 + (frac(b / 0.9) < 0.5 ? 0.3 : 0)) return 0;
+  // (what stands in it throws its own shade: the well, the boat, the rack)
+  return a < 42.6 ? 0.02 : mx(0.05, (2 - z) * 1.9);
+}
 
 // --- the walls' faces ---
 type Paint = { face: 'x' | 'y'; p: number; a: number; b: number; z0: number; z1: number; f: (u: number, z: number, e: number) => boolean };
@@ -207,8 +214,8 @@ function cask(X: number, Y: number, Z: number, r: number, half: number, axis: 'x
     paint: (x, y, z) => { if (S.m !== OAK) { S.v = 0.6; return; } const l = al(x, y), c = ac(x, y), h = z - Z; if (l > half - 0.09) { const q = c / (r * 0.3), n = Math.floor(q); S.v = 0.35 + (h2(n, s, 97) - 0.5) * 0.7 - (cell(c, r * 0.3) > r * 0.14 ? 0.9 : 0); } else { const a = (Math.atan2(h, c) / 6.2832) * Math.round(22 * r + 6), n = Math.floor(a); S.v = 0.2 + (h2(n, s, 98) - 0.5) * 0.8 - (ab(a - Math.round(a)) < 0.07 ? 0.9 : 0); } } });
 }
 /** A knight's shield on a wall, hollow side in, its point down: two colours and his device. */
-function shield(face: 'x' | 'y', p: number, c: number, z0: number, half: number, dev: Device, field: [number, number], charge: number, split: number): void {
-  const T = A.onFace(face, p), f = DEVICES[dev], flip = face === 'x' ? -1 : 1, out = (u: number, h: number): number => { const a = ab(u) / half, k = h / half; return k > -0.1 ? mx(a - 1, k - 1.05 - 0.12 * a) * half : (a - Math.sqrt(mx(0, 1 - ((-k - 0.1) / 1.35) ** 2))) * half * 0.75; };
+function shield(face: 'x' | 'y', p: number, c: number, z0: number, half: number, dev: Device | 'wave', field: [number, number], charge: number, split: number): void {
+  const T = A.onFace(face, p), f = dev === 'wave' ? (u: number, h: number): number => (ab(u) > 0.42 ? ab(u) - 0.42 : cell(h - 0.05 * Math.cos(u * 15), 0.27) - 0.055 + mx(0, ab(h) - 0.4)) : DEVICES[dev], flip = face === 'x' ? -1 : 1, out = (u: number, h: number): number => { const a = ab(u) / half, k = h / half; return k > -0.1 ? mx(a - 1, k - 1.05 - 0.12 * a) * half : (a - Math.sqrt(mx(0, 1 - ((-k - 0.1) / 1.35) ** 2))) * half * 0.75; };
   A.add({ stand: !A.isTall(face === 'y' ? Math.floor(c) : p - 1, face === 'y' ? p - 1 : Math.floor(c)), d: p + c + 0.1, f: T((u, w, z) => mx(out(u - c, z - z0), ab(w - 0.12 + ((u - c) / half) ** 2 * 0.07) - 0.035) * 0.75), m: field[0], box: A.faceBox(face, p, c - half - 0.02, 0, z0 - half * 1.5, c + half + 0.02, 0.18, z0 + half * 1.2),
     paint: (x, y, z) => { const u = (face === 'y' ? x : y) - c, h = z - z0, e = -out(u, h), g = f((u * flip) / (half * 1.35), h / (half * 1.35)) * half; S.m = e < 0.045 ? PLATE : g < 0 ? charge : field[(split === 0 ? h > -0.05 : split === 1 ? u > 0 : u * flip + h > 0) ? 0 : 1]; S.v = e < 0.045 ? 0.9 : (g < 0 ? 0.9 : 0.4) + (face === 'x' ? 0.8 : 0) + (u * flip < -half * 0.4 ? 0.5 : u * flip > half * 0.5 ? -0.5 : 0); } });
 }
@@ -363,7 +370,7 @@ function armoury(): void {
   // FOUR SUITS OF IRON hold the light for him: a torch in each right hand
   for (const y of [46.35, 48.15, 53.1, 54.9]) ironMan(24.1, y, STEP, 0.05, y === 46.35 || y === 48.15 || y > 53, 1.12);
   // his knights' shields, two rows on the wall behind him, no two alike
-  const D: Device[] = ['tower', 'fish', 'heron', 'stag', 'oak', 'ship', 'sheaf', 'key'], F: [[number, number], number][] = [[[ROYAL, ROYAL], GOLD], [[MOSS, MOSS], LINEN], [[RUSSET, OAK], GOLD], [[LINEN, LINEN], ROYAL], [[GREEN, ROYAL], GOLD], [[OAK, MOSS], GOLD], [[ROYAL, RUSSET], LINEN]];
+  const D: (Device | 'wave')[] = ['tower', 'fish', 'ship', 'heron', 'wave', 'key'], F: [[number, number], number][] = [[[ROYAL, ROYAL], GOLD], [[MOSS, MOSS], LINEN], [[RUSSET, OAK], GOLD], [[LINEN, LINEN], ROYAL], [[GREEN, ROYAL], GOLD], [[OAK, MOSS], GOLD], [[ROYAL, RUSSET], LINEN]];
   for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const y = 46.0 + i * 1.13 + r * 0.56, n = i * 5 + r * 3; if (y > 55.4 || ab(y - 50.4) < 1.75) continue; const [f, ch] = F[(i * 3 + r * 4) % F.length]; shield('x', 22, y, 2.55 + r * 1.2, 0.44, D[n % D.length], f, ch, (i + r) % 3); }
   // (on the other wall the great swords, laid across one above another; the bills in their rack)
   const T = A.onFace('y', 45);

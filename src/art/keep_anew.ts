@@ -9,10 +9,10 @@ import { box, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { swan, FLAG, GLASS, GOLD, IRON, MIST, OAK, PLATE, ROYAL, SHROUD, ASHLAR, LINEN, HONEY, GREEN, MOSS, RUSSET, SUN, AMBER, VERT, PALE, GLIM, banner, setBack, thing, propSteps, portSteps, birdSteps } from './keep_things';
 import type { Step } from './keep_things';
-import { knight, POSES } from './keep_vigil';
-import { aisleAt, atColumn, hallFloor, layHall, loftFloor } from './keep_hall';
+import { knight } from './keep_vigil';
+import { aisleAt, hallFloor, layHall, loftFloor } from './keep_hall';
 import { airOver, noWindows, stained } from './keep_glass';
-import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, starlight, taken, wallFace, wallHead, WATCH } from './keep_rooms';
+import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, starlight, sunCourt, wallFace, wallHead, WATCH } from './keep_rooms';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -223,6 +223,9 @@ function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, n
   if (what === 2 && pz > LEDGE && ab(nz) < 0.5 && openSky(px + 0.1, py + 0.1) && px > 30.5 && ivy(u, 5.2 - pz, 4.85, 4.4, ny > 0.5 ? 11 : 15)) return;
   if (what === 2 && pz > 0 && ab(nz) < 0.5) { const face = ny > 0.5 ? 'y' : 'x'; wallFace(face, Math.round(face === 'y' ? py : px), face === 'y' ? px : py, pz); }
 }
+/** (what is painted by itself, to be moved about the hall, has no window's light on it: tools/keep_bed.ts) */
+let plain = false;
+export const painted = (on: boolean): void => { plain = on; };
 const SKIN: Skin = {
   water: MIST, mist: MIST, worked: [ASHLAR, FLAG], floor: floorSkin, stone: stoneSkin, gold: true, fineRim: true, crisp: true, kerb: true,
   other: (m, x, y, z, nz) => {
@@ -235,14 +238,14 @@ const SKIN: Skin = {
     else if (m === IRON) (S.gloss = 0.3), (S.v = -0.1);
   },
   ripple: () => 0,
-  court: openSky, aim: hourAt, mirrors, thrown: starlight,
+  court: openSky, roofless: sunCourt, aim: hourAt, mirrors, thrown: starlight,
   // (its rock goes down into the evening's haze, and into the sea: no flat bands)
   foot: (k, x, y, _z, nx) => { const u = nx > 0.5 ? y : x, e = k + 0.05 * (noise(u * 1.6, 7, 35) - 0.5); return e > 0.655 ? -1 : e > 0.625 ? 5 : e > 0.6 ? 2 : 9; },
   stain: stained,
   // (its light is seen in the air of the rooms; not over the walls between them, nor under the open sky)
-  air: (x, y) => { if (y > 44 && x > 41 && x < 47.6 && y < 52) return false; if (x > 40 && x < 65 && y > 20 && y < 44) return true; const i = Math.floor(x), j = Math.floor(y); return (isF(i, j) || (i > 0 && j > 0 && i < L0.w && j < L0.h && ledge[at0(i, j)] === 1)) && !openSky(x, y); }, airTop: 7.6, airSteps: [[1.7, 1.55], [0.35, 0.95]], airWarm: 1.7,
+  air: (x, y) => { if (plain || (y > 44 && x > 41 && x < 47.6 && y < 52)) return false; if (x > 40 && x < 65 && y > 20 && y < 44) return true; const i = Math.floor(x), j = Math.floor(y); return (isF(i, j) || (i > 0 && j > 0 && i < L0.w && j < L0.h && ledge[at0(i, j)] === 1)) && !openSky(x, y); }, airTop: 7.6, airSteps: [[1.7, 1.55], [0.35, 0.95]], airWarm: 1.7,
   // (the heads of the walls are cut off for the eye: no light lies on them)
-  within: (x, y, z) => { if (y > 44 && x > 41 && x < 47.6 && y < 52) return false; const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
+  within: (x, y, z) => { if (plain || (y > 44 && x > 41 && x < 47.6 && y < 52)) return false; const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
   // (a wall's head: a coping; over the courts and the wall walk merlons on it)
   head: (c, x, y, z, p, h) => {
     let e = mn(mx(p, z - h), mx(p - 0.03, ab(z - h + 0.045) - 0.045));
@@ -289,38 +292,20 @@ const MOUTHS: ['x' | 'y', number, number, boolean?][] = [['y', 123, 38.5, true],
 
 // --- the vigil ---
 export type Kneels = { x: number; y: number; hall: boolean; i: number };
+/** WHERE THEY KNEEL (keep_rooms.ts, and the hall's aisle, two to a bay between its columns): turned to the way, so that one sees them from the front. */
 function vigil(movers: Mover[]): Kneels[] {
   const out: Kneels[] = [];
-  let i = 0, fell = -3;
-  for (const t of terraces) {
-    const alongY = t.face === 'x', len = alongY ? t.y1 - t.y0 : t.x1 - t.x0, deep = alongY ? t.x1 - t.x0 : t.y1 - t.y0, hall = t.room === 7;
-    const room = (L0.rooms as Room[]).find((r) => r.id === t.room)!;
-    if (room.kind === 'treasure') continue;
-    const ranks = deep - 1;
-    for (let k = 0; k < ranks; k++) for (let a = 0.5 + 0.35 * h2(t.x0, k, 52) + (k & 1) * 0.7; a < len - 0.4; a += alongY ? 1.5 : 1.4) {
-      const s = Math.round(a * 100) + t.x0 * 131 + t.y0 * 17 + k * 7;
-      if (h2(s, 1) < 0.1) { a += 0.5 * h2(s, 2); continue; }
-      if (hall && atColumn(t.x1 - 0.5 - k * 1.12, t.y0 + a)) continue;
-      if (!hall && taken(alongY ? t.x1 - 0.5 - k * 1.12 : t.x0 + a, alongY ? t.y0 + a : t.y1 - 0.5 - k * 1.12)) continue;
-      const o = 0.5 + k * 1.12 + 0.14 * (h2(s, 3) - 0.5), b = a + 0.16 * (h2(s, 4) - 0.5);
-      const X = alongY ? t.x1 - o : t.x0 + b, Y = alongY ? t.y0 + b : t.y1 - o, pose = i - fell > 9 && h2(s, 5) < 0.3 ? POSES - 1 : Math.floor(h2(s, 6) * (POSES - 1)), turn = (h2(s, 7) - 0.5) * 0.35;
-      if (pose === POSES - 1) fell = i;
-      const steps = [0, 1, 2].map((n) => [knight(X, Y, LEDGE, pose, turn, n)]);
-      A.add({ ...steps[0][0], ghost: true, stand: true });
-      movers.push({ kind: 'vigil', i, x: X, y: Y, steps: pose === POSES - 1 ? [steps[0]] : steps });
-      if (pose < POSES - 1) out.push({ x: X, y: Y, hall, i });
-      i++;
-    }
-  }
-  // (and those who keep watch round his empty armour)
-  for (const [X, Y] of WATCH) {
-    const s = Math.round(X * 97 + Y * 31), pose = Math.floor(h2(s, 6) * (POSES - 1)), turn = (h2(s, 7) - 0.5) * 0.35;
-    const steps = [0, 1, 2].map((n) => [knight(X, Y, LEDGE, pose, turn, n)]);
+  const all: [number, number, number, boolean][] = [];
+  // (a pair to a bay, side by side, where no column stands before them)
+  for (const y of [22.1, 26, 29.9, 33.8, 37.7]) all.push([43.0, y + 0.95, 0, true], [41.62, y + 0.9, 0, true]);
+  for (const [x, y, face] of WATCH) all.push([x, y, face, false]);
+  all.forEach(([x, y, face, hall], i) => {
+    const look = face * Math.PI / 2 + 0.3 * (h2(i, 7, 53) - 0.35), pose = [0, 1, 0, 2, 1, 0, 2][i % 7];
+    const steps = [0, 1, 2].map((n) => [knight(x, y, LEDGE, look, face ? -1 : 1, pose, n)]);
     A.add({ ...steps[0][0], ghost: true, stand: true });
-    movers.push({ kind: 'vigil', i, x: X, y: Y, steps });
-    out.push({ x: X, y: Y, hall: false, i });
-    i++;
-  }
+    movers.push({ kind: 'vigil', i, x, y, steps });
+    out.push({ x, y, hall, i });
+  });
   return out;
 }
 
