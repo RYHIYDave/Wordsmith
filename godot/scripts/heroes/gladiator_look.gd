@@ -21,11 +21,17 @@ func _ready() -> void:
 	add_child(_sheet)
 
 
+## Whether he is shown in his new pictures now (first/first.gd).
+func _anew() -> bool:
+	return kit.h.get("first") != null and kit.h.first.shows()
+
+
 func _torn() -> void:
 	_sheet.begin()
 	var n_: String = kit._shown[0]
 	var L: Dictionary = kit.h.art.lists.get(n_, {})
-	var S = L.get("sweep")
+	# (THE HEROES FIRST: drawn anew he brings what his blows leave on the air himself: first/gladiator.gd)
+	var S = L.get("sweep") if not _anew() else null
 	if S is Dictionary and L["hit"] != null and kit.h.alive:
 		var i: int = kit._shown[1]
 		var hit := roundi(float(L["hit"]) * float(L["fps"]))
@@ -198,6 +204,8 @@ func mine() -> bool:
 
 
 func _sweep(c: CanvasItem) -> void:
+	if _anew():
+		return
 	var L: Dictionary = kit.h.art.lists.get(kit._shown[0], {})
 	var S = L.get("sweep")
 	if not S is Dictionary or L["hit"] == null:
@@ -350,6 +358,8 @@ func air_things(c: CanvasItem) -> void:
 			thing(c, T["disc"]["at"][int(_t * 30.0) % 12], at(Vector2(q["x"], q["y"]), 34.0), T["disc"]["middle"])
 		if k >= 0.999:
 			var p: Vector2 = kit.h.art.tip(kit._shown[0], kit.h._side, kit._shown[1], "crest")
+			if _anew() and kit.h.first.room("crest") != null:
+				p = kit.h.first.on_screen(kit.h.first.room("crest"), int(kit.h.first.now["side"])) / 2.0
 			if p != Vector2.INF:
 				thing(c, T["flame"]["at"][int(_t * 12.0) % 6], at(kit.h.world, kit.h._lift) + p * 2.0, T["flame"]["foot"], Color.WHITE, 1.35 * float(kit.h.art.last_scale))
 		return

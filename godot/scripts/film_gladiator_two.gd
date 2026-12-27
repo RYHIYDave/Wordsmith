@@ -70,6 +70,10 @@ func _all_off() -> void:
 
 
 func run(main, hero, d: String) -> void:
+	# (`--first=1`: him today and drawn anew, first/film_gladiator.gd)
+	if main._arg("first") == "1":
+		await load("res://scripts/first/film_gladiator.gd").new().run(main, hero, d)
+		return
 	await start(main, hero, d)
 	if M._arg("laying") != "":
 		M.visit_keep = {"place": M._arg("floor"), "seed": 4242, "layout": M._arg("laying")}
