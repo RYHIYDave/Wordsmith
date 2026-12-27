@@ -197,6 +197,8 @@ const S = 4;
 /** Where the light comes from, by the picture: right, toward the eye along the floor, up. */
 export const SUN: V3 = norm([-0.62, 0.44, 0.65]);
 const LS = 3.5, SKY = 1.6;
+/** A hole of this many dots or fewer is none. */
+const PINHOLE = 16;
 
 type Put = (i: number, z: number, u: number, v: number) => void;
 function fill(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, W: number, H: number, put: Put): void {
@@ -387,6 +389,16 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       put(k, rgba(col).slice(0, 3) as unknown as RGB);
       if (part[k] < 0) { part[k] = clay.part('stamp'); z1[k] = zs; }
     }));
+  }
+  // (NO PINHOLES: a scrap of the ground shut in between two parts of her, too small to be a gap one means, takes the deep tone of what lies farthest back round it)
+  {
+    const seen = new Uint8Array(N);
+    for (let k0 = 0; k0 < N; k0++) {
+      if (seen[k0] || d[k0 * 4 + 3]) continue;
+      const own = [k0]; seen[k0] = 1; let far = -1;
+      for (let i = 0; i < own.length; i++) for (const e of [-1, 1, -W, W]) { const j = own[i] + e; if (j < 0 || j >= N) continue; if (d[j * 4 + 3]) { if (part[j] >= 0 && stuff[j] >= 0 && !clay.stuffs[ink[j]].glows && (far < 0 || z1[j] < z1[far])) far = j; continue; } if (!seen[j]) { seen[j] = 1; own.push(j); } }
+      if (own.length <= PINHOLE && far >= 0) for (const k of own) { put(k, clay.stuffs[ink[far]].ramp[Math.max(0, tone[far] - 1)]); part[k] = part[far]; stuff[k] = stuff[far]; ink[k] = ink[far]; tone[k] = Math.max(0, tone[far] - 1); z1[k] = z1[far]; }
+    }
   }
   if (rim) edge(out, rim);
   return { px: out, part, stuff: ink, tone, z: z1, names: clay.names, at };

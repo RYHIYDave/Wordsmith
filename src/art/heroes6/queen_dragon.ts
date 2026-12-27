@@ -32,8 +32,8 @@ export const STAND: DragonPose = {
   handR: [22, -26, 62], elbowR: [9.5, -19, 54.5], elbowL: [-6, 18.5, 49.5], handL: [5.6, 18.4, 41.5],
   grip: [9.5, 16.5, 41], haft: norm(add(mul(PL, 0.615), mul(U, -0.788))), above: 56, long: 101,
   blade: [[20, 13.4, 0], [30.3, 10.4, 0], [44, 14.6, 0], [54.5, 28, 0], [59, 45, 0], [56, 63, 0]].map(([p, z]) => add(add(mul(PL, p), [13, 13, 0]), [0, 0, z]) as V3), plane: TO, inner: [13, 13, 60],
-  wingL: { root: [-2, 6, 63], knuckle: [-8, 15, 70], tips: [[-43, 43, 14], [-31, 39, 3], [-14, 32, 1], [-4, 20, 1], [-12, 4, 2]], bow: [[3, 10, 9], [1, 9, 6], [0, 7, 3], [-2, 4, 1], [-4, 1, 0]] },
-  wingR: { root: [-2, -7, 63], knuckle: [-7, -13, 65], tips: [[-6, -34, 13], [-14, -27, 4], [-18, -14, 2], [-16, -4, 2], [-12, 4, 2]], bow: [[-1, -8, 5], [-3, -5, 3], [-4, -2, 1], [-4, 0, 0], [-4, 0, 0]] },
+  wingL: { root: [-2, 6, 63], knuckle: [-8, 15, 70], tips: [[-43, 43, 14], [-31, 39, 3], [-14, 32, 1], [1, 19, 1], [-10, 4, 2]], bow: [[3, 10, 9], [1, 9, 6], [0, 7, 3], [-2, 4, 1], [-4, 1, 0]] },
+  wingR: { root: [-2, -7, 63], knuckle: [-7, -13, 65], tips: [[-6, -34, 13], [-15, -24.5, 4], [-18, -13, 2], [-16, -4, 2], [-12, 4, 2]], bow: [[-1, -8, 5], [-3, -5, 3], [-4, -2, 1], [-4, 0, 0], [-4, 0, 0]] },
   hem: { c: [0.5, 2, 1.6], ahead: 17, behind: 20, side: 15, swirl: 0 },
 };
 
@@ -70,13 +70,13 @@ export function dragonQueen(q: DragonPose, view = 'front'): { clay: Clay; stamps
     horn: c.stuff({ ramp: HORN, gain: 1.2, lift: 0.0, rim: 1, whole: 5, paint: (d) => (d.tag === 1 ? (d.u < 0.16 ? -2 : d.u < 0.42 ? -1 : d.u > 0.8 ? 1 : 0) : 0) }),
     skin: c.stuff({ ramp: SKIN, gain: 1.2, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     claw: c.stuff({ airy: true, ramp: BONE, gain: 1.15, lift: 0.14, rim: 1, whole: 5, paint: (d) => { const ringed = d.u < 0.36 && Math.abs(((d.u * 22) % 1) - 0.5) < 0.16 ? -1 : 0; return (q.sweep && d.u > 0.2 ? 1 : 0) + (d.u < 0.07 ? -3 : d.u < 0.14 ? -2 : d.u < 0.22 ? -1 : 0) + ringed + (d.tag === 1 ? -1 : d.tag >= 3 ? 1 : 0); } }),
-    shaft: c.stuff({ ramp: SHAFT, gain: 1.3, lift: 0.02, rim: 1, whole: 4, bold: 1.3, airy: true }),
-    toe: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.02, rim: 1, whole: 5, airy: true }),
+    shaft: c.stuff({ ramp: SHAFT, gain: 1.15, lift: -0.13, rim: 1, whole: 3, bold: 1.3, airy: true }),
+    toe: c.stuff({ ramp: SCALE, gain: 1.05, lift: -0.02, whole: 5, airy: true, most: 4 }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     chip: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.6, part: 0, airy: true }),
     dark: c.stuff({ ramp: ramp('#0d0817', '#140c20', '#1c122c', '#281a3a'), gain: 0.8, whole: 3 }),
-    tooth: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.2, whole: 1, bold: 1.5, least: 3 }),
-    strut: c.stuff({ ramp: HORN, gain: 1.2, lift: 0, rim: 1, bold: 1.5, whole: 3 }),
+    tooth: c.stuff({ ramp: BONE, gain: 1.2, lift: 0.25, whole: 1, bold: 1.5, least: 5, part: 0 }),
+    strut: c.stuff({ ramp: HORN, gain: 1.2, lift: 0, rim: 1, bold: 1.5, whole: 3, paint: (d) => (d.u < 0.1 ? -4 : d.u < 0.17 ? -3 : d.u < 0.26 ? -1 : 0) }),
   };
   body(c, M, q);
   wing(c, M, q, 'L'); wing(c, M, q, 'R');
@@ -109,6 +109,19 @@ function faces(q: DragonPose, view: string): Stamp[] {
     'waawbbbccddd',
     'wwwabbccdddd',
     'waabccdddddd'] },
+    // (the hand round the shaft: four fingers across it, the back of the hand behind them)
+    { on: q.grip, x: 5, y: 6, ink: HAND, rows: [
+      '.....aa....',
+      '....wwaa...',
+      '...abwwaa..',
+      '..wwabwwaa.',
+      '.abwwabwwb.',
+      '.wabwwabaa.',
+      'abwabwwbcc.',
+      '.abwabaac..',
+      '..abwbcc...',
+      '...acac....',
+      '....bc.....'] },
     // (the hand that commands: one finger out before the others)
     { on: q.handR, x: 17, y: 5, ink: HAND, rows: [
       '---------aa------',
@@ -159,7 +172,7 @@ function body(c: Clay, M: Mats, q: DragonPose): void {
   c.skin('trunk', M.scale, rows.map(([p, a, b, s]) => Array.from({ length: 18 }, (_, j) => { const t = (j / 18) * Math.PI * 2, co = Math.cos(t), si = Math.sin(t); return at3(p, x, co * (co > 0 ? a : b), y, si * s); })), { closed: true, tag: 7 });
   // the breast: two forms under one bodice
   for (const s of [1, -1]) c.lump('trunk', M.scale, at3(q.chest, x, 3.4, y, s * 3.1, U, -0.4), x, 3.7, y, 3.4, U, 3.6, { n: 12, up: 6, tag: 7 });
-  c.tube('neck', M.skin, [add(q.neck, [-0.4, 0, -1]), lerp3(q.neck, q.head, 0.35), lerp3(q.neck, q.head, 0.62)], [2.6, 2.2, 2.4], { n: 10, steps: 6, ref: [1, 0, 0] });
+  c.tube('neck', M.scale, [add(q.neck, [-0.4, 0, -1]), lerp3(q.neck, q.head, 0.35), lerp3(q.neck, q.head, 0.62)], [2.6, 2.2, 2.4], { n: 10, steps: 6, ref: [1, 0, 0] });
   // THE GOWN: gathered at her hip on the near side, its folds run from there round and down; its hem drawn out ahead of her and behind
   const N = 16, lines: V3[][] = [];
   for (let j = 0; j <= N; j++) {
@@ -193,7 +206,7 @@ function wing(c: Clay, M: Mats, q: DragonPose, side: 'L' | 'R'): void {
     if (i >= last - 1) return;
     const g = fingers[i + 1], nn = norm(cross(sub(f[f.length - 1], f[0]), sub(g[g.length - 1], f[0])));
     // (they stand out on both faces of the skin)
-    for (const o of [1, -1]) c.tube(`${n}f${i}`, M.strut, f.map((p, k) => add(p, mul(nn, o * 1.3 * Math.sin(Math.min(1, (k / (f.length - 1)) * 1.6) * Math.PI * 0.5)))), [1.5, 1.25, 1.0, 0.3], { n: 6, steps: 18, bump: (t) => (Math.abs(t - 0.38) < 0.04 ? 0.35 : 0) });
+    for (const o of [1, -1]) c.tube(`${n}f${i}`, M.strut, f.map((p, k) => add(p, mul(nn, o * 1.3 * Math.sin(Math.min(1, (k / (f.length - 1)) * 1.6) * Math.PI * 0.5)))), [0.9, 1.35, 1.05, 0.3], { n: 6, steps: 18, bump: (t) => (Math.abs(t - 0.38) < 0.04 ? 0.35 : 0) });
   });
   // the skin between them, in folds that open from the knuckle; its hem drawn up between the tips
   for (let i = 0; i < last; i++) {
@@ -237,10 +250,11 @@ function helm(c: Clay, M: Mats, q: DragonPose): void {
     c.lump('pit', M.dark, S(4.2, s * 5.7, 7.6), norm(add(sub(S(1, 0, 0), S(0, 0, 0)), mul(su, -0.35))), 3.3, norm(add(su, mul(sf, 0.35))), 2.3, out(0.35, 0.1), 1.1, { n: 9, up: 5 });
     c.lump('pit', M.dark, S(-2.4, s * 6.1, 5.4), sf, 1.9, su, 1.7, out(0, 0), 0.8, { n: 8, up: 4 });
     c.lump('pit', M.dark, S(21.2, s * 2.7, 4.7), sf, 1.4, su, 0.9, out(0.2, 0.4), 0.7, { n: 7, up: 4 });
+    c.tube('arch', M.bone, [S(9.4, s * 4.7, 4.4), S(5.4, s * 6.5, 4.0), S(0.6, s * 7.0, 4.2), S(-4.4, s * 6.4, 6)], [0.8, 1.15, 1.15, 0.8], { n: 6, steps: 9 });
     // the cheek: a bone that comes down beside her face to a point
     c.skin('cheek', M.bone, [[[2.6, 5.7, 2.4], [-1, 6.4, 3], [-5.4, 6, 2.6]], [[0.4, 5.9, -1.4], [-2, 6.3, -1.4], [-5.4, 5.9, -1.2]], [[-0.4, 5.7, -5.4], [-2.2, 6.0, -5.6], [-4.2, 5.5, -5]], [[0.8, 5.2, -10.2], [-0.2, 5.3, -10.6], [-1.2, 5.3, -9.8]]].map((r) => r.map(([f, l, u]) => S(f, s * l, u))), { back: M.dark });
     // its teeth, along the edge above her eyes: few and long
-    for (const [f, w, l, r] of [[22.8, 1.9, 6, 1.35], [18.6, 2.9, 3.4, 1.1], [14.6, 2.9, 4.8, 1.2], [10.6, 3.7, 3.4, 1.1], [6.8, 5.0, 4.6, 1.15], [3.2, 5.9, 3.0, 1.0]]) c.tube(`tooth${Math.round(f)}`, M.tooth, [S(f, s * w, 3), S(f - 0.3, s * w * 1.06, 3 - l * 0.55), S(f - 1, s * w, 2.6 - l)], [r, r * 0.82, 0.1], { n: 5, steps: 5 });
+    for (const [f, w, l, r] of [[22.8, 1.9, 6, 1.4], [18.4, 2.9, 3.6, 1.15], [14.2, 3.0, 5, 1.3], [9.8, 4.0, 3.8, 1.2], [5.4, 5.6, 5, 1.3], [1.4, 6.3, 3.4, 1.1]]) c.tube(`tooth${Math.round(f)}`, M.tooth, [S(f, s * w, 3), S(f - 0.3, s * w * 1.06, 3 - l * 0.55), S(f - 1, s * w, 2.6 - l)], [r, r * 0.82, 0.1], { n: 5, steps: 5 });
     // THE HORNS: swept back and up in long curves, ringed; two shorter ones under each
     const horn = (pts: readonly (readonly [number, number, number])[], r: readonly number[], rings: number): void => { c.tube('horns', M.horn, pts.map(([f, l, u]) => S(f, s * l, u)), r, { n: 7, steps: 26, tag: 1, bump: (t) => (t < 0.72 ? 0.1 * (((t * rings) % 1) - 0.5) : 0) }); };
     horn([[-3, 4.8, 10.4], [-9.6, 7, 12.6], [-18, 9.2, 18], [-23.5, 10.4, 27], [-23.5, 10.2, 38], [-20, 9, 47]], [3.0, 3.0, 2.5, 1.9, 1.1, 0.1], 11);

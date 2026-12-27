@@ -76,9 +76,10 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
   const c = new Clay(), M: Mats = {
     vane: c.stuff({ ramp: FEATHER, gain: 1.06, lift: -0.1, rim: 1, whole: 6 }),
     down: c.stuff({ ramp: DOWN, gain: 1.05, lift: -0.08, rim: 1, whole: 6 }),
+    collar: c.stuff({ ramp: DOWN, gain: 1.0, lift: -0.06, whole: 7, most: 3 }),
     satin: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.07, rim: 1, whole: 9, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] - 3 ? -2 : -1) : 0) }),
     bone: c.stuff({ ramp: BONE, gain: 1.15, lift: 0.0, rim: 1, whole: 3, bold: 1.6, paint: (d) => (d.u < 0.12 ? -2 : d.u < 0.24 ? -1 : Math.abs(d.u - 0.42) < 0.025 || Math.abs(d.u - 0.73) < 0.02 ? -1 : 0) }),
-    steel: c.stuff({ ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true, paint: (d) => { const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))); return d.tag === 3 ? [Math.min(t, d.w > 0.5 ? 6 : 5)] : d.tag === 2 ? [Math.min(t, 4)] : d.tag >= 10 ? [Math.min(t, d.u > 0.72 ? 4 - (d.tag % 2) : 3 - (d.tag % 2) * (d.u < 0.5 ? 1 : 0))] : 0; } }),
+    steel: c.stuff({ ramp: STEEL, gain: 1.25, lift: 0.0, rim: 1, whole: 5, part: 0, airy: true, paint: (d) => { const t = Math.max(0, Math.min(6, Math.floor(d.v * 7))); return d.tag === 30 ? [d.u > 0.4 && d.u < 0.62 ? Math.min(t, 6) : Math.min(t, 4)] : d.tag === 3 ? [Math.min(t, d.w > 0.5 ? 6 : 5)] : d.tag === 2 ? [Math.min(t, 4)] : d.tag >= 10 ? [Math.min(t, d.u > 0.72 ? 4 - (d.tag % 2) : 3 - (d.tag % 2) * (d.u < 0.5 ? 1 : 0))] : 0; } }),
     skin: c.stuff({ ramp: SKIN, gain: 1.15, lift: 0.1, whole: 1, least: 1, paint: (d) => fingers(d.tag) }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#0d0d1c', '#141629', '#1e2238', '#2a3048'), whole: 1 }),
@@ -153,7 +154,6 @@ function body(c: Clay, M: Mats, q: RavenPose): void {
   c.skin('trunk', M.satin, rows.map(([p, a, b, s]) => Array.from({ length: 18 }, (_, j) => { const t = (j / 18) * Math.PI * 2, co = Math.cos(t), si = Math.sin(t); return at3(p, x, co * (co > 0 ? a : b), y, si * s); })), { closed: true, tag: 7 });
   for (const s of [1, -1]) c.lump('trunk', M.satin, at3(q.chest, x, 3.0, y, s * 3, U, -0.6), x, 3.5, y, 3.2, U, 3.4, { n: 12, up: 6, tag: 7 });
   c.tube('neck', M.skin, [add(q.neck, [-0.4, 0, -1]), lerp3(q.neck, q.head, 0.35), lerp3(q.neck, q.head, 0.62)], [2.5, 2.1, 2.3], { n: 10, steps: 6, ref: [1, 0, 0] });
-  c.skin('throat', M.skin, [[0, 2.0, 2.6], [-2.6, 2.7, 4.2], [-5.2, 1.7, 5.9], [-7.6, 0.2, 7]].map(([z, w, f]) => [-1, -0.5, 0, 0.5, 1].map((k) => at3(add(q.neck, [0, 0, z]), x, f - Math.abs(k) * w * 0.4 + 0.7, y, k * w))), { tag: 5 });
   // the gown: close about her to the knee, then drawn out ahead in one long curve
   const N = 14, lines: V3[][] = [];
   for (let j = 0; j <= N; j++) {
@@ -193,7 +193,7 @@ function head(c: Clay, M: Mats, q: RavenPose): void {
   c.skin('hair', M.hair, ([[-8.4, 3.2, 2, 2.6, -5.4], [-5, 4.7, 2.6, 3.6, -3.8], [-1.6, 5.2, 2.9, 4.4, -2.6], [1.8, 5.4, 3.4, 5.2, -1.6], [4.8, 5.1, 4.2, 5.6, -0.8], [7, 4, 4.4, 4.8, -0.6], [8.7, 1.4, 1.8, 1.8, -1]] as const).map(([u, s, a, b, f]) => Array.from({ length: 18 }, (_, j) => { const t = (j / 18) * Math.PI * 2, co = Math.cos(t); return H(f + co * (co > 0 ? a : b), Math.sin(t) * s, u); })), { closed: true });
   c.tube('hair', M.hair, [H(-4.6, 0, 2), H(-7, 0, -5), H(-8, 0, -14)], [3.6, 3.4, 1.4], { n: 8, steps: 8, ref: [0, 1, 0] });
   // on her brow a raven's beak of steel, pointing down
-  c.tube('beak', M.steel, [H(3.6, 0, 8.4), H(5.2, 0, 6.6), H(5.9, 0, 3.6)], [1.0, 1.5, 0.08], { n: 5, steps: 6 });
+  c.tube('beak', M.steel, [H(2.6, 0, 9), H(4.9, 0, 7), H(5.7, 0, 3.4)], [0.8, 1.15, 0.08], { n: 5, steps: 6, tag: 30 });
 }
 
 function mantle(c: Clay, M: Mats, q: RavenPose): void {
@@ -230,7 +230,7 @@ function mantle(c: Clay, M: Mats, q: RavenPose): void {
   // THE COLLAR: feathers that stand close round the back of her head, dark behind the pale face, open before her throat
   for (let i = 0; i < 13; i++) {
     const k = (i - 6) / 6, a = (180 + k * 112) * D, d: V3 = [Math.cos(a), Math.sin(a), 0], o = add(q.neck, [d[0] * 3.8 - 0.8, d[1] * 5.4, -1.4]), l = 21.5 - Math.abs(k) * 6.5 + (i % 2 ? 2.2 : 0);
-    feather(c, `collar${i}`, i % 2 ? M.vane : M.down, o, norm(add(mul(d, 0.42 + 0.3 * Math.abs(k)), [0, 0, 1])), mul(d, -1), l, 3.1, { bend: 0.1 });
+    feather(c, `collar${i}`, M.collar, o, norm(add(mul(d, 0.42 + 0.3 * Math.abs(k)), [0, 0, 1])), mul(d, -1), l, 3.1, { bend: 0.1 });
   }
 }
 
