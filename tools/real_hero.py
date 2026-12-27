@@ -16,7 +16,7 @@ if "--write" in sys.argv:
     out = {}
     for c in sorted({r["cls"] for r in R}):
         for n in sorted({r["door"] for r in R if r["cls"] == c}):
-            q = sorted([r for r in R if r["cls"] == c and r["door"] == n], key=lambda r: r["life"] + r["barrier"]); r = q[(len(q) - 1) // 2]
+            q = sorted([r for r in R if r["cls"] == c and r["door"] == n], key=lambda r: r["life"] + r["barrier"]); r = q[len(q) // 2]
             h = json.load(open("%s/hero_%s_%d_%d.json" % (D, c, r["seed"], n)))
             keep = ["cls", "mode", "level", "xp", "points", "attrs", "gear", "words", "front", "behind", "talents", "picks", "trees", "gold", "depth", "cleared", "way", "b5Mended", "ownWord"]
             out.setdefault(c, {})[str(n)] = {k: h[k] for k in keep if k in h}

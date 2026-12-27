@@ -3128,10 +3128,16 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		return
 	# (THE SIX NEW HEROES: the Gladiator's shield, the Cleric's ward: heroes/six_kit.gd)
 	if kit != null and not bare and kit.has_method("catches") and kit.catches(by, raw):
-		_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
-		sfx.play("hit", linear_to_db(0.5))
-		last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
-		return
+		# (what the Cleric's ward could not hold comes through: heroes/cleric.gd)
+		var through: float = float(kit.get("through")) if kit.get("through") != null else 0.0
+		if through > 0.0:
+			kit.through = 0.0
+			raw = through
+		else:
+			_tell({"t": "blocked", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y})
+			sfx.play("hit", linear_to_db(0.5))
+			last_blow = {"raw": raw, "el": el, "words": words, "blocked": true, "dmg": 0.0}
+			return
 	# (THE THREE DEFENCES: DODGE, a chance the blow misses him altogether; a trap's, never)
 	var dodge := dodge_chance() if not bare else 0.0
 	if dodge > 0.0 and randf() < dodge:

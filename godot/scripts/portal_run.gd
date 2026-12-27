@@ -623,7 +623,7 @@ const AGAIN := 0.5
 const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
 ## (a boss's blow: toward the lower of the two)
 const MOVES := 0.85
-const STANDS := {"secs": 7.0, "within": 0.7, "more": 0.4}
+const STANDS := {"secs": 6.0, "within": 0.7, "more": 0.4}
 const LEFT := 0.5
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
 const CHIP := 0.4
