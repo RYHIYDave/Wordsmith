@@ -1384,25 +1384,6 @@
    "windup": 0.2,
    "follow": 0.32
   },
-  "beam": {
-   "id": "beam",
-   "name": "Beam",
-   "kind": "beam",
-   "icon": "beam",
-   "dmg": 0.5,
-   "cooldown": 4,
-   "mana": 16,
-   "range": 9,
-   "radius": 0.4,
-   "speed": 0,
-   "sockets": true,
-   "desc": "HOLD: a beam toward your finger for 2 seconds, hitting every enemy in line every 0.2 seconds for 50% damage.",
-   "verb": "FIRE A BEAM",
-   "windup": 0.14,
-   "follow": 0.2,
-   "channel": 2,
-   "tick": 0.2
-  },
   "snare": {
    "id": "snare",
    "name": "Snare",
