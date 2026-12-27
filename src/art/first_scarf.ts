@@ -7,10 +7,10 @@ import type { V3 } from './skeleton';
 
 export interface EndOf { long: number; n: number; /** how broad at its root, at its broadest, at its foot */ w: readonly [number, number, number]; beat: number; seed: number; /** how much its weight counts */ heavy: number; tear: readonly number[]; /** how far aside of the wind it lies */ aside: number }
 export const ENDS: readonly EndOf[] = [
-  { long: 74, n: 14, w: [4.4, 7.4, 7.0], beat: 1.45, seed: 0.0, heavy: 0.8, tear: [3, 12, 2, 7], aside: 0.16 },
-  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.5, tear: [9, 1.5, 4], aside: -0.3 },
+  { long: 74, n: 14, w: [4.4, 7.4, 7.0], beat: 1.45, seed: 0.0, heavy: 0.8, tear: [5.5, 1.5, 1, 3.5], aside: 0.16 },
+  { long: 60, n: 12, w: [4.0, 6.6, 6.0], beat: 1.8, seed: 2.4, heavy: 1.5, tear: [2, 1, 4.5], aside: -0.3 },
 ];
-export const AIR = { drag: 5.2, weight: 165, breeze: 84, wave: 0.72 } as const;
+export const AIR = { drag: 5.2, weight: 165, breeze: 84, wave: 0.72, stiff: 0.93 } as const;
 
 type P3 = [number, number, number];
 export class End {
@@ -39,6 +39,11 @@ export class End {
       for (let i = 1; i < n; i++) {
         const A = p[i - 1], C = p[i], d: V3 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], l = len(d) || 1e-4, e = (l - seg) / l, ha = i === 1 ? 0 : 0.5, hb = i === 1 ? 1 : 0.5;
         A[0] += d[0] * e * ha; A[1] += d[1] * e * ha; A[2] += d[2] * e * ha; C[0] -= d[0] * e * hb; C[1] -= d[1] * e * hb; C[2] -= d[2] * e * hb;
+      }
+      // (cloth, no rope: over two of its pieces it never folds sharper than so)
+      for (let i = 2; i < n; i++) {
+        const A = p[i - 2], C = p[i], d: V3 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], l = len(d) || 1e-4, e = AIR.stiff * 2 * seg - l;
+        if (e > 0) { const m = (e / l) * (i === 2 ? 1 : 0.5); C[0] += d[0] * m; C[1] += d[1] * m; C[2] += d[2] * m; if (i > 2) { A[0] -= d[0] * m; A[1] -= d[1] * m; A[2] -= d[2] * m; } }
       }
       for (let i = 2; i < n; i++) {
         const a = p[i];

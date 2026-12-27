@@ -22,6 +22,8 @@ const STEP := 1.0 / 120.0
 const NEARER := 7.0
 ## The one dot of a friend's light round it, as thin as his own (src/art/hero3_knight.ts FRIEND_RIM, and how much of it his pictures are painted with).
 const RIM := Color("#22d0e06e")
+## The thin dark line of all heroes (the art rulebook, 16; src/art/first_paint.ts LINE): one dot outside the cloth where it ends away from the light, to its right and below, inside that light.
+const LINE := Color("#120f2c")
 
 class End extends RefCounted:
 	var of := {}
@@ -262,12 +264,16 @@ func _rim_of(here: Vector3, L: PackedVector3Array, R: PackedVector3Array, C: Pac
 	var r := PackedVector2Array()
 	var foot := PackedVector2Array()
 	for m in M + 1:
-		l.append(_on(L[m], here))
-		r.append(_on(R[m], here))
+		var a := _on(L[m], here)
+		var b := _on(R[m], here)
+		var n := (a - b).normalized()
+		l.append(a + _past(n))
+		r.append(b + _past(-n))
+	var t := _on(here + T, here).normalized()
 	for i in tear.size():
 		var a := _across(L[M], C[M], R[M], float(i) / tear.size())
 		var b := _across(L[M], C[M], R[M], float(i + 1) / tear.size())
-		foot.append_array([_on(a.lerp(b, 0.7 if i % 2 else 0.3) + T * float(tear[i]), here), _on(b, here)])
+		foot.append_array([_on(a.lerp(b, 0.7 if i % 2 else 0.3) + T * float(tear[i]), here) + _past(t), _on(b, here) + _past(t)])
 	var one := PackedVector2Array()
 	for m in M + 1:
 		if l[m].distance_to(r[m]) > 1.6:
@@ -288,6 +294,11 @@ func _rim_of(here: Vector3, L: PackedVector3Array, R: PackedVector3Array, C: Pac
 			one = PackedVector2Array()
 	if one.size() > 1:
 		rims.append(one)
+
+
+## How far the dark line stands out of an edge that looks the way `n` on the screen.
+static func _past(n: Vector2) -> Vector2:
+	return Vector2(clampf(n.x * 2.0, 0.0, 1.0), clampf(n.y * 2.0, 0.0, 1.0))
 
 
 static func _across(l: Vector3, c: Vector3, r: Vector3, u: float) -> Vector3:
@@ -331,8 +342,12 @@ func draw_on(ci: CanvasItem, at: Vector2, over: int, rim := false) -> void:
 		return
 	if pts[over].is_empty():
 		return
+	var many := _count(pts[over].size())
+	for by: Vector2 in [Vector2(1, 0), Vector2(0, 1)]:
+		ci.draw_set_transform(at + by, 0.0, Vector2.ONE)
+		RenderingServer.canvas_item_add_triangle_array(id, many, pts[over], PackedColorArray([LINE]))
 	ci.draw_set_transform(at, 0.0, Vector2.ONE)
-	RenderingServer.canvas_item_add_triangle_array(id, _count(pts[over].size()), pts[over], cols[over])
+	RenderingServer.canvas_item_add_triangle_array(id, many, pts[over], cols[over])
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

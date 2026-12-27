@@ -332,6 +332,11 @@ func blow_way(or_: Vector2) -> Vector2:
 	return on.normalized() if on.length() > 0.1 else or_
 
 
+## (his own; answers.gd) How `m` is struck by something of his that is no blade near its picture (a ball, an arrow): {way (on the floor), quiet, and what a list's `blow` may say}; {} as any blow.
+func how_met(_m, _i: int, _quiet: bool) -> Dictionary:
+	return {}
+
+
 ## (each picture) Where what he strikes with goes through the floor, tiles: laid once a blow.
 func _through_floor() -> void:
 	if not strikes() or not now["L"].has("room") or not now["L"]["room"].has("tip") or int(now["i"]) < int(now["L"]["hit"]):
@@ -386,8 +391,8 @@ func _over_him(f: Dictionary) -> void:
 	_stroke.modulate = h._sprite.modulate
 
 
-## A light on him that leaves a short streak where he moves fast: his burning slit, an eye (a list's `room`: "eye", and "head", which it sits on: from behind it is not seen). Its tones are the file's
-## `more.streak`, else a friend's cyan.
+## A light on him that leaves a short streak where he moves fast: his burning slit, an eye. A list's `eyes` says at which dot of each picture it is SEEN (tools/first/bake.ts `eye`): the streak begins
+## there, on him, and where the picture does not show it there is none. Its tones are the file's `more.streak`, else a friend's cyan.
 const STREAK := ["#5ce6ea", "#1fb0c6", "#0f6f8e"]
 var _eyes: Node2D = null
 var _was: Array = []
@@ -395,9 +400,11 @@ var _was_side := -1
 
 
 func _streak(f: Dictionary, side: int) -> void:
-	var e = room("eye") if f.has("first") and h._sprite.visible else null
-	var c = room("head") if e != null else null
-	if e == null or c == null or not h.visible:
+	var e = null
+	if f.has("first") and h.visible and h._sprite.visible and not now.is_empty() and now["L"].has("eyes"):
+		var of_: Array = now["L"]["eyes"][side]
+		e = of_[clampi(int(now["i"]), 0, of_.size() - 1)]
+	if not e is Array:
 		_was.clear()
 		if _eyes != null:
 			_eyes.visible = false
@@ -408,12 +415,10 @@ func _streak(f: Dictionary, side: int) -> void:
 		_eyes.z_index = 51
 		_eyes.draw.connect(_draw_streak)
 		h.add_child(_eyes)
-	var looks := turned(e - c, side)
-	if side != _was_side or looks.x + looks.y < -1.0:
+	if side != _was_side:
 		_was.clear()
 	_was_side = side
-	if looks.x + looks.y >= -1.0:
-		_was.append([h.position + Vector2(0, -h._lift) + on_screen(e, side), h._clock])
+	_was.append([h.position + Vector2(0, -h._lift) + Vector2(e[0], e[1]) + Vector2(0.5, 0.5), h._clock])
 	while not _was.is_empty() and (h._clock - float(_was[0][1]) > 0.12 or _was.size() > 12):
 		_was.pop_front()
 	_eyes.visible = _was.size() > 2

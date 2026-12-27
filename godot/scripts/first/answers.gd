@@ -133,6 +133,11 @@ func _met(m, i: int, quiet: bool) -> void:
 	var out: Vector2 = m.world - h.world
 	out = out.normalized() if out.length() > 0.05 else h.face
 	var way := out
+	# (what flies says its own way: first.gd how_met)
+	var own: Dictionary = h.first.how_met(m, i, quiet)
+	if not own.is_empty():
+		hit(m, own.get("way", out), own, bool(own.get("quiet", quiet)))
+		return
 	var how := {}
 	var now: Dictionary = h.first.now
 	var blade: bool = not now.is_empty() and now["L"].has("hit") and absi(int(now["i"]) - int(now["L"]["hit"])) < 6
@@ -183,7 +188,8 @@ func hit(m, way: Vector2, how := {}, quiet := false) -> void:
 		sparks(m.world, high, way, 5 if quiet else 9)
 	if bool(_matter(m).get("blood", false)) and made in ["hide", "cloth"]:
 		chips(m.world, high, way, "ink", BLOOD, 3, 0.7)
-	if not quiet:
+	# (`cut`: false, what met him has no edge: a ball, a fist)
+	if not quiet and bool(how.get("cut", true)):
 		_cuts.append({"at": m.world, "z": high + m._lift, "on": on, "long": 20.0 + 10.0 * ["small", "medium", "large", "boss"].find(size), "t": 0.0})
 	# --- the picture goes with a blow that asks for it
 	if not quiet and how.has("kick"):
