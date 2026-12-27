@@ -6,6 +6,7 @@ import * as A from './solid/world';
 import type { RGB, Skin, Stuff } from './solid/world';
 import { box, capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
+import type { Look } from './high_windows';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
@@ -129,7 +130,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
     return;
   }
   // (outside: toward the eye, or under the floor)
-  if (z < 0 || Number.isNaN(u) || !(nx > 0.5 || ny > 0.5) || !A.isFloor(Math.floor(x + nx * 0.4), Math.floor(y + ny * 0.4))) { S.m = FLAG; S.v = 0.55 + (Number.isNaN(u) ? 0 : blocks(u, z, 1, 0.9)); if (noise(u * 2.2, z * 0.35, 25) > 0.68) (S.v -= 0.5), (S.gloss = 0.7); return; }
+  if (z < 0 || Number.isNaN(u) || !(nx > 0.5 || ny > 0.5) || (z < TOPS && !A.isFloor(Math.floor(x + nx * 0.4), Math.floor(y + ny * 0.4)))) { S.m = FLAG; S.v = 0.55 + (Number.isNaN(u) ? 0 : blocks(u, z, 1, 0.9)); if (noise(u * 2.2, z * 0.35, 25) > 0.68) (S.v -= 0.5), (S.gloss = 0.7); return; }
   const rail = 0.8, face = nx > 0.5 ? 0.85 : 0;
   if (z < rail) {
     // BELOW THE RAIL, room by room: painted boards; glazed tiles; oak; bare stone
@@ -152,7 +153,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   if (z < rail + 0.07) { S.m = zone === 'theatre' ? OAK : zone === 'chapel' ? FLAG : DADO; S.v = 1.5 + face * 0.8; }
 }
 export const SKIN: Skin = {
-  water: GLASS, mist: MIST, worked: [WASH, FLAG], floor: floorSkin, stone: stoneSkin, crisp: true, fineRim: true, footLies: true, kerb: true, litRow: 2, litBy: 0.74, airStep: 0.045, airOne: true,
+  water: GLASS, mist: MIST, worked: [WASH, FLAG], floor: floorSkin, stone: stoneSkin, crisp: true, fineRim: true, footLies: true, kerb: true, litRow: 2, litBy: 0.74, airStep: 0.02, airTop: 5.6, airSteps: [[0.66, 1.75], [0.28, 0.95]],
   // (not on the walls' heads, nor outside)
   // (nor on the windows' own frames)
   within: (x, y, z) => z < 3.4 && A.isFloor(Math.floor(x + 0.07), Math.floor(y + 0.07)) && (regionAt(x, y)?.turned ? A.isFloor(Math.floor(x + 0.03), Math.floor(y - 0.07)) : A.isFloor(Math.floor(x - 0.07), Math.floor(y + 0.03))),
@@ -175,6 +176,8 @@ export const SKIN: Skin = {
 /** A lamp of another place that burns by itself at a tone of its own: glass with no gleam. */
 
 // --- the windows ---
+/** The light's way over the floor for each unit it falls. */
+export const FALL: [number, number] = [2.4, -0.24];
 export type Window = { face: 'x' | 'y'; p: number; c: number; z: number; w: number; h: number };
 export const windows: Window[] = [];
 /** The bars across a window as wide as w and as high as h: whether (u, b) from its middle and its sill is one. */
@@ -187,7 +190,10 @@ export function throws(q: Window, th = 0.036, air = true): void {
   const ax = A.AX, ay = A.AY, z1 = q.z + q.h, X = [q.p + ax * q.z, q.p + ax * z1], Y = [q.c - q.w / 2 + ay * z1, q.c + q.w / 2 + ay * q.z];
   const inn = (a: number, b: number): [number, number] => { const k = (a - q.p) / ax; return [b - ay * k - q.c, k - q.z]; };
   const f = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return ab(u) < q.w / 2 && k > 0 && k < q.h && !bar(u, k, q.w, q.h, th); }, hull = (a: number, b: number): boolean => { const [u, k] = inn(a, b); return air && ab(u) < q.w / 2 && k > 0 && k < q.h; };
-  if (q.face === 'x') A.open({ x0: X[0], x1: X[1], y0: Y[0], y1: Y[1], f, hull }); else A.open({ x0: Y[0], x1: Y[1], y0: X[0], y1: X[1], f: (x, y) => f(y, x), hull: (x, y) => hull(y, x) });
+  // (it begins at its own window: nothing behind that wall is asked of; the air is lit from the glass down, inside the room)
+  const one = hy(ax, ay, 1), to = (a: number): number => { const k = (a - q.p) / ax; return k < -0.02 ? -1 : mx(0.02, k * one - 0.12); }, mine = q.face === 'x' ? regionAt(q.p + 0.5, q.c) : regionAt(q.c, q.p + 0.5), inside = (a: number, pa: number, px: number, py: number): boolean => pa > q.p - 0.02 && a > q.p + 0.05 && regionAt(px, py) === mine;
+  if (q.face === 'x') A.open({ x0: X[0], x1: X[1], y0: Y[0], y1: Y[1], f, hull, whole: true, own: true, to: (x) => to(x), air: (x, _y, _z, px, py) => inside(x, px, px, py) });
+  else A.open({ x0: Y[0], x1: Y[1], y0: X[0], y1: X[1], f: (x, y) => f(y, x), hull: (x, y) => hull(y, x), whole: true, own: true, to: (_x, y) => to(y), air: (_x, y, _z, px, py) => inside(y, py, px, py) });
 }
 /** A TALL WINDOW: its reveal in the wall, the lit wet panes, its bars; and, outside, the head of the street lamp it has its light from (`lamp`). */
 export function window(q: Window, lamp: boolean): void {
@@ -416,4 +422,12 @@ export function tonic(x: number, y: number, k: number, s: number): Things {
 export const waystone = (x: number, y: number): void => {
   const q = (a: number, b: number): number => oct(a - x, b - y, 0);
   A.add({ m: (a, b, z) => { const r = q(a, b), t = Math.atan2(b - y, a - x); return z > 0.06 && (ab(r - 0.56) < 0.035 || ab(r - 0.24) < 0.03 || (r < 0.56 && r > 0.24 && ab(frac((t / 6.2832) * 6) - 0.5) < 0.045)) ? CYAN : FLAG; }, f: (a, b, z) => mx(q(a, b) - 0.72, z - 0.09, -z), box: [x - 0.74, y - 0.74, 0, x + 0.74, y + 0.74, 0.1], v: () => 0.5 });
+};
+
+/** THE THEATRE'S UPPER WINDOWS, behind the glass vein: tall sashes like all the others, clear of jars, so that the lamplight reaches the table. */
+export const SASH: Look = {
+  wall: WASH, frame: DADO, broad: 0.09,
+  inn: (u, b, q) => mx(ab(u) - q.w / 2, -b, b - q.h),
+  comes: (u, b, q) => !bar(u, b, q.w, q.h, 0.036),
+  glass: (u, b, q) => (bar(u, b, q.w, q.h, 0.034) ? IRON : PANE),
 };
