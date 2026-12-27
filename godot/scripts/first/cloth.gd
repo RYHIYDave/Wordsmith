@@ -20,8 +20,8 @@ const BREEZE := Vector3(-78.0, 12.0, 14.0)
 const STEP := 1.0 / 120.0
 ## (before him only what is so much nearer the eye than the middle of him, dots)
 const NEARER := 7.0
-## The one dot of a friend's light round it, as it stands over a floor (his own is laid thin over it: src/art/hero3_knight.ts FRIEND_RIM).
-const RIM := Color("#1c8296")
+## The one dot of a friend's light round it, as thin as his own (src/art/hero3_knight.ts FRIEND_RIM, and how much of it his pictures are painted with).
+const RIM := Color("#22d0e06e")
 
 class End extends RefCounted:
 	var of := {}
@@ -176,6 +176,7 @@ func step(dt: float, side: int) -> void:
 func forget() -> void:
 	_laid = false
 	pts = [PackedVector2Array(), PackedVector2Array()]
+	rims = []
 
 
 func _shift(by: Vector3) -> void:
@@ -190,6 +191,7 @@ func _shift(by: Vector3) -> void:
 func _lay(here: Vector3) -> void:
 	pts = [PackedVector2Array(), PackedVector2Array()]
 	cols = [PackedColorArray(), PackedColorArray()]
+	rims = []
 	for ei in range(ends.size() - 1, -1, -1):
 		var e := ends[ei]
 		var n := e.n
@@ -232,6 +234,7 @@ func _lay(here: Vector3) -> void:
 		# (its foot, torn into points)
 		var tear: Array = e.of.get("tear", [])
 		var T := (at[M] - at[M - 1]).normalized()
+		_rim_of(here, L, R, C, tear, T)
 		for i in tear.size():
 			var a := _across(L[M], C[M], R[M], float(i) / tear.size())
 			var b := _across(L[M], C[M], R[M], float(i + 1) / tear.size())
@@ -242,6 +245,49 @@ func _lay(here: Vector3) -> void:
 			var up := (L[m] - R[m]).dot(EYE) > 0.0
 			_piece(e, here, two if up else one, add)
 			_piece(e, here, one if up else two, add)
+
+
+## The line round one end: down its one edge, along the points of its foot, up the other. Where it is seen on its edge there is nothing for the light to stand round.
+var rims: Array[PackedVector2Array] = []
+
+
+func _on(v: Vector3, here: Vector3) -> Vector2:
+	var d := v - here
+	return Vector2((d.x - d.y) * 0.8164966, (d.x + d.y) * 0.4082483 - d.z)
+
+
+func _rim_of(here: Vector3, L: PackedVector3Array, R: PackedVector3Array, C: PackedVector3Array, tear: Array, T: Vector3) -> void:
+	var M := L.size() - 1
+	var l := PackedVector2Array()
+	var r := PackedVector2Array()
+	var foot := PackedVector2Array()
+	for m in M + 1:
+		l.append(_on(L[m], here))
+		r.append(_on(R[m], here))
+	for i in tear.size():
+		var a := _across(L[M], C[M], R[M], float(i) / tear.size())
+		var b := _across(L[M], C[M], R[M], float(i + 1) / tear.size())
+		foot.append_array([_on(a.lerp(b, 0.7 if i % 2 else 0.3) + T * float(tear[i]), here), _on(b, here)])
+	var one := PackedVector2Array()
+	for m in M + 1:
+		if l[m].distance_to(r[m]) > 1.6:
+			one.append(l[m])
+		else:
+			if one.size() > 1:
+				rims.append(one)
+			one = PackedVector2Array()
+	var wide: bool = l[M].distance_to(r[M]) > 1.6
+	if wide:
+		one.append_array(foot)
+	for m in range(M, -1, -1):
+		if l[m].distance_to(r[m]) > 1.6:
+			one.append(r[m])
+		else:
+			if one.size() > 1:
+				rims.append(one)
+			one = PackedVector2Array()
+	if one.size() > 1:
+		rims.append(one)
 
 
 static func _across(l: Vector3, c: Vector3, r: Vector3, u: float) -> Vector3:
@@ -277,16 +323,10 @@ func _piece(e: End, here: Vector3, q: Array, add: float) -> void:
 func draw_on(ci: CanvasItem, at: Vector2, over: int, rim := false) -> void:
 	var id := ci.get_canvas_item()
 	if rim:
-		for o in 2:
-			if pts[o].is_empty():
-				continue
-			var one := PackedColorArray()
-			one.resize(pts[o].size())
-			one.fill(RIM)
-			var idx := _count(pts[o].size())
-			for by in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-				ci.draw_set_transform(at + by, 0.0, Vector2.ONE)
-				RenderingServer.canvas_item_add_triangle_array(id, idx, pts[o], one)
+		# (two dots broad on its very edge: the inner one lies under the cloth itself, which is drawn over it)
+		ci.draw_set_transform(at, 0.0, Vector2.ONE)
+		for line in rims:
+			ci.draw_polyline(line, RIM, 2.2)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	if pts[over].is_empty():

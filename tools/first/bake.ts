@@ -58,7 +58,7 @@ export interface FirstHero {
   more?: Record<string, unknown>;
 }
 
-interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string }
+interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string; /** he touches the edge of what he was painted on: something of him is cut off */ off?: boolean }
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const listsOf = async (hero: string): Promise<FirstHero> => ((await import(pathToFileURL(path.join(HERE, `${hero}_lists.ts`)).href)) as { HERO: FirstHero }).HERO;
 
@@ -71,7 +71,7 @@ function cut(s: Shot): Cut {
   for (let y = 0; y < h; y++) d.set(s.d.subarray(((y0 + y) * s.w + x0) * 4, ((y0 + y) * s.w + x0 + w) * 4), y * w * 4);
   for (let i = 3; i < d.length; i += 4) if (!d[i]) d[i - 1] = d[i - 2] = d[i - 3] = 0;
   const ax = s.ax - x0, ay = s.ay - y0;
-  return { w, h, ax, ay, d, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex') };
+  return { w, h, ax, ay, d, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex'), ...(x1 >= 0 && (x0 === 0 || y0 === 0 || x1 === s.w - 1 || y1 === s.h - 1) && w > 1 ? { off: true } : {}) };
 }
 
 /** Each dot of one part takes the middle tone of the pictures round it, as far as they show the same part there. */
@@ -162,6 +162,7 @@ async function main(): Promise<void> {
     const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
     const mine: number[] = [];
     const told = sides.map((s) => s.map((c) => { if (!c.w) return -1; let i = where.get(c.key); if (i === undefined) { i = all.push(c) - 1; where.set(c.key, i); mine.push(i); } return i; })), many = H.lists[n].n;
+    sides.forEach((s, k) => { const cutOff = s.flatMap((c, i) => (c.off ? [i < many ? `${i}` : `${i - many} (over him)`] : [])); if (cutOff.length) console.log(`CUT OFF AT THE EDGE OF ITS CANVAS: ${n} from ${SIDES[k]}, pictures ${cutOff.join(', ')}`); });
     at[n] = told.map((s) => s.slice(0, many));
     if (told.some((s) => s.slice(many).some((i) => i >= 0))) over[n] = told.map((s) => s.slice(many));
     order.push(...mine.sort((a, b) => all[b].h - all[a].h));

@@ -8,7 +8,7 @@ import { hash } from '../kit';
 
 export interface Span { root: V3; tip: V3 }
 /** Bright steel, darkest first. */
-export const BRUSH = tones('#3c5a94', '#6f98c0', '#a9cbdc', '#e4f2f3', '#fffef8');
+export const BRUSH = tones('#22397c', '#4a78bc', '#8fc0e2', '#e2f4fa', '#ffffff');
 const stuffOf = (t: readonly RGB[]): Stuff => ({ tones: t, shade: (d) => d.u, glows: true, whole: 1, bold: 1.15 });
 
 export interface BrushOf {

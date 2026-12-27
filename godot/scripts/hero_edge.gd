@@ -14,6 +14,7 @@ const CODE := "shader_type canvas_item;
 render_mode unshaded;
 uniform vec4 edge : source_color = vec4(0.48, 0.97, 0.94, 1.0);
 uniform int broad = 2;
+uniform float whole = 0.85;
 varying float strong;
 float solid(sampler2D tex, vec2 uv, vec4 box) {
 	return (uv.x < box.x || uv.y < box.y || uv.x > box.x + box.z || uv.y > box.y + box.w) ? 0.0 : texture(tex, uv).a;
@@ -34,7 +35,7 @@ void fragment() {
 	if (all < 0.5) {
 		COLOR = vec4(edge.rgb, strong);
 	} else {
-		COLOR = vec4(texture(TEXTURE, UV).rgb, strong * 0.85);
+		COLOR = vec4(texture(TEXTURE, UV).rgb, strong * whole);
 	}
 }
 "
@@ -48,8 +49,11 @@ var _n := 0
 ## `h` shown just now with his picture `sp` (a Sprite2D); `dt` since the last time.
 func show(h, sp: Sprite2D, dt: float) -> void:
 	_n += 1
+	# (THE HEROES FIRST: one drawn new stands whole over them, not seen through: the clearest thing on the screen, never a ghost among bones. So it is all or nothing: one small one before him
+	# covers him as anybody does; two of them, or one large one, and he is drawn over them)
+	var anew: bool = h.first != null and h.first.shows()
 	if _n % 3 == 0:
-		_to = clampf(covered(h) / WHOLE, 0.0, 1.0) * MOST
+		_to = (1.0 if covered(h, true) >= 2 else 0.0) if anew else clampf(covered(h) / WHOLE, 0.0, 1.0) * MOST
 	_k = move_toward(_k, _to if h.alive and not h.in_town and sp.visible and sp.texture != null else 0.0, dt * 5.0)
 	if _k <= 0.01:
 		if _on != null:
@@ -68,7 +72,8 @@ func show(h, sp: Sprite2D, dt: float) -> void:
 		sp.add_child(_on)
 	_on.visible = true
 	# (THE HEROES FIRST: one drawn new is a quarter larger and clearer: one dot is enough, and takes nothing of his fingers and his helm)
-	_on.material.set_shader_parameter(&"broad", 1 if h.first != null and h.first.shows() else 2)
+	_on.material.set_shader_parameter(&"broad", 1 if anew else 2)
+	_on.material.set_shader_parameter(&"whole", 1.0 if anew else 0.85)
 	Ink.wear(_on, sp.texture)
 	_on.offset = sp.offset
 	_on.flip_h = sp.flip_h
@@ -79,8 +84,8 @@ func show(h, sp: Sprite2D, dt: float) -> void:
 		h.Painted.Layer.on(_on, h)
 
 
-## How many stand before him.
-static func covered(h) -> int:
+## How many stand before him (`size`: a large one counts for two).
+static func covered(h, size := false) -> int:
 	if h.monsters == null or not is_instance_valid(h.monsters):
 		return 0
 	var out := 0
@@ -90,5 +95,5 @@ static func covered(h) -> int:
 			continue
 		var d: Vector2 = m.position - at
 		if d.y > 0.0 and d.y < DEEP and absf(d.x) < WIDE:
-			out += 3 if m.boss else 1
+			out += 3 if m.boss else (2 if size and str(m.def.get("size", "")) == "large" else 1)
 	return out

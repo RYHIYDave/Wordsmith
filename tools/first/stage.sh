@@ -1,6 +1,7 @@
 #!/bin/bash
 # A hero drawn new, moving and striking, seen within half a minute, without the game and without its import (stage/stage.gd). Not the game: for looking while one draws.
-#   tools/first/stage.sh <hero> <out dir> [--plan=stand:1.5,run:2.2,chain:3.6:0,stand:1.6] [--floor=dark|pale|red] [--zoom=1] [--size=640x360] [--foes=0]
+#   tools/first/stage.sh <hero> <out dir> [--plan=stand:1.5,run:2.2,chain:3.6:0,stand:1.6] [--floor=dark|pale|red|none] [--zoom=1] [--size=640x360] [--foes=0]
+#   `--floor=none`: he alone, cut out, the rest of each picture clear
 #   leaves <out dir>/f0000.png ... (thirty a second), stage.mp4 (three times as large) and marks.json (which picture of the film is which of a blow)
 HERO=$1; OUT=$(realpath -m "$2"); shift 2; ROOT=$(realpath "$(dirname "$0")/../.."); RUN=$(mktemp -d); SIZE=640x360
 for a in "$@"; do case $a in --size=*) SIZE=${a#--size=};; esac; done

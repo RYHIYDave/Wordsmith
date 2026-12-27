@@ -9,7 +9,9 @@ extends "res://scripts/film_twelve.gd"
 
 const First := preload("res://scripts/first/first.gd")
 ## (how wide he strikes from: tiles to the one he goes for)
-var reach := 1.35
+var reach := 1.8
+## (how many blows his chain has)
+var chain := 3
 
 
 func _still() -> void:
@@ -80,6 +82,9 @@ func _hand(blows: int, last = null) -> bool:
 	var off: Vector2 = m.world - h.world
 	h.touch_aim = {0: m.world}
 	var r: float = reach + float(m.def.get("radius", 0.3)) - 0.3
+	# (in the middle of a chain he stays in it for one who is just coming into reach, as any hand would: a step would begin the chain anew)
+	if _blows % maxi(1, chain) != 0:
+		r += 0.4
 	var busy: bool = h._act != "" if h.kit == null else not h.kit.windup.is_empty()
 	if off.length() > r and not busy:
 		h.auto_dir = _on_screen(off)
@@ -163,6 +168,7 @@ func run(main, hero, d: String) -> void:
 	var small: Array = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["skeleton"]
 	var large: String = M._arg("large") if M._arg("large") != "" else "golem"
 	var taps: int = int(M._arg("taps")) if M._arg("taps") != "" else 3
+	chain = taps
 	if M._arg("far") == "1":
 		reach = 3.4
 	# (he comes from the left and goes to the right, a little toward the eye: his great shoulder and the blade's side are seen)
@@ -212,11 +218,13 @@ func run(main, hero, d: String) -> void:
 	# THE CROWD: three small ones come at him, two more behind them, and the large one last: a blow for each. (Every one of them falls at a blow, so that the film shows blows, not a siege.)
 	var P := side.orthogonal()
 	var many: bool = M._arg("stills") == "1"
-	for q in [[6.6, -0.35, 1.1], [7.2, 0.6, 1.1], [7.5, -0.9, 1.1], [7.9, 0.15, 1.1], [8.3, -1.5, 1.2], [8.6, 1.2, 1.2], [8.9, -0.5, 1.2], [9.4, 0.6, 1.2]] if many else [[6.6, -0.35, 1.1], [7.4, 0.55, 1.0], [8.0, -0.75, 0.9], [9.7, 0.35, 0.5], [10.3, -0.5, 0.5]]:
+	# (each comes near enough in the time of one blow, so that he need not step between two of a chain: 0.95 tiles behind the other at this pace)
+	for q in [[6.2, 0.3, 0.6], [7.1, -0.2, 0.6], [8.25, 0.35, 0.55], [9.5, 1.2, 0.45], [9.6, -0.3, 0.4], [10.0, 0.5, 0.45], [10.3, -1.2, 0.45], [10.7, 1.8, 0.5], [10.9, -0.2, 0.45]] if many else \
+			[[6.2, -0.35, 0.6], [7.1, 0.4, 0.6], [8.0, -0.4, 0.6], [10.0, 0.35, 0.6], [10.9, -0.35, 0.6]]:
 		_comes(small[_n % small.size()], room + side * float(q[0]) + P * float(q[1]), 0.4, float(q[2]))
 	var big_ = null
 	if large != "none":
-		big_ = _comes(large, room + side * (9.6 if many else 11.8) - P * (1.3 if many else 0.0), 0.4, 1.0)
+		big_ = _comes(large, room + side * (11.7 if many else 12.1) + P * (0.5 if many else 0.0), 0.4, 0.5 if many else 0.6)
 	await M._wait(0.1)
 	if M._arg("stills") == "1":
 		await _stills(black, taps)
