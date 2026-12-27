@@ -591,7 +591,7 @@ const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0
 ## a fight half as long again as the others lands so many more of them; `life`: his life times that, so that a hand that gets out of half his blows needs 45 to 75 seconds for him (a big one
 ## 75 to 120), measured with real heroes at level 3 (tools/hits.sh, HAND=half): one line a boss, his fight's length in it.
 const FIGHT := {
-	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.9}, "gking": {"life": 0.55}, "scraper": {"life": 0.55}, "quill": {"life": 0.55},
+	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.9}, "gking": {"life": 0.55}, "scraper": {"life": 0.8}, "quill": {"life": 0.8},
 	"prince": {"life": 0.5},
 	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "life": 2.2},
 	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3, "life": 1.15},
