@@ -205,7 +205,7 @@ func open_door(n: int) -> bool:
 	hero.kick(4.0)
 	sfx.play("seal_burn", linear_to_db(0.9))
 	var k: int = s["words"].size()
-	loot.say("The altar takes %s. The door's seal breaks." % ("the word" if k == 1 else "%d words" % k), MSG_WORD)
+	loot.say("The altar takes the %s. The door's seal breaks." % ("rune" if k == 1 else "runes"), MSG_WORD)
 	return true
 
 
@@ -238,7 +238,7 @@ func _process(dt: float) -> void:
 		return
 	var an := altar_near()
 	if an >= 0:
-		prompt = ["E: Give words to open the door", an]
+		prompt = ["E: Burn runes to open the door", an]
 		if Input.is_action_just_pressed("interact") and not main._inv.visible:
 			main._inv.open_altar(an, self)
 	var h: Vector2 = hero.world
