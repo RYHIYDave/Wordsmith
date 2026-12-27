@@ -68,3 +68,16 @@ When he falls the day comes back too: that is not counted under "back".
 ## The film (close, the Warrior)
 
 The light out at second 12, 39 and 58 of the fight, back at 20, 47 and 66; bodies at 6 (2), 20 (2), 33 (2), 48 (3), 68 (1). 68 s till he falls. Struck six times, the worst blow 17 %.
+
+### Where the middle of the film's picture is under 60 (dark.py's middle, five pictures a second): 12 s of 77
+
+| second | least | what stands there |
+|---|---|---|
+| 2 to 5 | 48 | light: the hall's upper corner, where the first colossal head was pushed off |
+| 16 to 17 | 56 | dark: his own ink as he sets the flood going |
+| 24 to 25, 34 to 36 | 59 | light: the shade beside the day |
+| 40 to 42 | 48 | the last of the day is struck out, black strokes across the picture |
+| 52 to 57 | 53 | light: the wave's black lanes across the floor |
+| 65 | 58 | dark: the flood begins |
+
+The whole film: middle 65, its worst tenth 59. From one picture to the next the light changes by 2.6 of 255 at the most.
