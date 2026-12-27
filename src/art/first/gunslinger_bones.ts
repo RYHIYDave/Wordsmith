@@ -63,6 +63,6 @@ export const GF_STANDS: Record<'dancer' | 'low' | 'long', Bones> = {
  * straight out, the left wand low at his hip, his coat thrown back from there. Both barrels look where he looks. */
 export const GF_REST: Bones = {
   ...S0, px: -4.4, py: 0.5, pz: -7, yaw: 38, pitch: -8, roll: 0, twist: 18, bend: -6, side: 0, faceTurn: 1, faceUp: 1, faceTilt: 1,
-  rhIn: 1, rhx: 25, rhy: 0, rhz: -1.5, re: -20, lhIn: 1, lhx: 7.5, lhy: 6.5, lhz: -23, le: -24,
-  rfx: 17.5, rfy: -2.5, rft: -5, rk: -4, lfx: -13, lfy: 6, lft: 60, lk: 52, wAz: 0, wEl: 0, pAz: 0, pEl: -2,
+  rhIn: 1, rhx: 24.5, rhy: -6.5, rhz: 3, re: -20, lhIn: 1, lhx: 8.5, lhy: 6, lhz: -22.5, le: -24,
+  rfx: 17, rfy: -1.2, rft: -5, rk: -4, lfx: -15.5, lfy: 3.8, lft: 60, lk: 52, wAz: 0, wEl: 0, pAz: 0, pEl: -2,
 };

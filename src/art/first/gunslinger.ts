@@ -14,12 +14,12 @@ import { FRIEND_RIM } from '../hero3_knight';
 import type { Bones, Skeleton } from '../skeleton';
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first ----------------------------------------------------------------------
-const COAT = tones('#17123f', '#28307e', '#3d5cc2', '#6592ee', '#b4d4ff');
-const SAND = tones('#3b2544', '#7c5054', '#c08e60', '#efcf92', '#fff4d0');
+const COAT = tones('#150f3a', '#2a2a72', '#4350ae', '#6a82d8', '#aac0f6');
+const SAND = tones('#3a2848', '#7c6270', '#bc9e7e', '#ead3a6', '#fdf2d4');
 const VEST = tones('#0f0b28', '#1c1840', '#302c5a', '#4c4a7c', '#7274a4');
 const TROUSER = tones('#120e2c', '#211e46', '#38365f', '#585a82', '#8488aa');
 const BOOT = tones('#190e20', '#36202e', '#5e3a3a', '#8e5c48', '#c8946a');
-const FELT = tones('#170f24', '#2f2136', '#523b48', '#836458', '#bc9878');
+const FELT = tones('#110b1e', '#241a2c', '#3f303c', '#665258', '#9c8680');
 const SKIN = tones('#3c1c3c', '#78404c', '#b87258', '#e8a87c', '#ffdcae');
 const WHITE = tones('#4a4674', '#7e80aa', '#b8bcd4', '#eceef4', '#ffffff');
 const BONE = tones('#4e3c5c', '#8f7a80', '#cbb79e', '#f4e8cc', '#ffffff');
@@ -45,7 +45,7 @@ const sand: Stuff = { tones: SAND, shade: clothShade, rim: 0.6, under: 0.9, whol
 const sandHigh: Stuff = { ...sand, least: 2 };
 /** (the free end: the light comes through it, and two long folds run down it from the knot, whatever way it flies) */
 const sandFree: Stuff = { ...sand, least: 1, rim: 0.5, whole: 6, shade: (d) => {
-  const fold = Math.cos((d.v * 1.25 + 0.34 * Math.sin(d.u * 6.5) + 0.3 * d.u) * Math.PI * 2 - 0.9);
+  const fold = Math.cos((d.v ** 1.6 * 1.5 + 0.3 * Math.sin(d.u * 5.5 + 0.8) + 0.35 * d.u) * Math.PI * 2 - 0.9);
   return (d.sun > 0.4 ? 1.9 + 1.5 * d.nl : 2.0 + 0.5 * clamp(d.ny) + 0.3 * clamp(-d.nx)) + 0.62 * fold - 0.5 * d.occ;
 } };
 const vest: Stuff = { tones: VEST, shade: clothShade, rim: 0.3, under: 0.7, whole: 5, takes: 0.3 };
@@ -58,7 +58,6 @@ const chin: Stuff = { tones: SKIN, shade: skinShade, rim: 0.3, under: 0.2, whole
 const white: Stuff = { tones: WHITE, shade: (d) => 1.0 + (d.sun > 0.4 ? 1.1 + 1.6 * d.nl : 0.9 * clamp(-d.nx) + 0.4) - 0.5 * d.occ, rim: 0.7, under: 0.7, whole: 3, bold: 1.3, takes: 0.4 };
 const bone: Stuff = { tones: BONE, shade: boneShade, rim: 0.8, under: 0.4, whole: 4, bold: 1.35, takes: 0.7 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 2 + 3 * d.u, glows: true, bold: 1.6 };
-const hem: Stuff = { tones: CYAN, shade: (d) => 1.4 + 1.6 * clamp(-d.nx * 0.6 + d.ny * 0.6 + 0.4), glows: true, bold: 1.5 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2, takes: 0 };
 
 const D = Math.PI / 180;
@@ -82,6 +81,7 @@ const shares = (n: string): string => {
   if (/^(heel|foot|boot)/.test(n)) return `boot${n.slice(-1)}`;
   if (/^(thigh|shin)/.test(n)) return `leg${n.slice(-1)}`;
   if (/^(belt|buckle|tongue|sling)$/.test(n)) return 'belt';
+  if (/^(holster|lip)/.test(n)) return `holster${n.slice(-1)}`;
   if (/^(coat|lapel)/.test(n)) return 'coat';
   if (/^(drape|wrap|knot)/.test(n)) return 'scarf';
   return n;
@@ -146,8 +146,8 @@ export function buildGunslinger(s: Skeleton, q: Bones, cam: Cam, around: GfAroun
   // --- THE BELT: broad, a square buckle; the second one slung aslant to the holster at his left thigh
   f.begin('belt', leather, 0.2);
   f.loft([[2.0, 0.1], [1.6, 0.9], [-1.6, 0.9], [-2.0, 0.1]].map(([z, o]) => ring(at3(w.c, hu, z), hf, w.a + o, hl, w.b + o, 28)), { ringed: true });
-  f.begin('buckle', bone);
-  { const c = onBelt(w, 0, 1.3), x = hl, y = hu; f.loft([[1.0, 0], [0.8, 0.7]].map(([k, o]) => [[-2.6, -2], [2.6, -2], [2.6, 2], [-2.6, 2]].map(([a, b]) => at3(c, x, a * k, y, b * k, hf, o))), { cap: [false, true], hard: true }); f.begin('tongue', leather, -0.8); f.loft([[0.52, 0.75], [0.5, 0.9]].map(([k, o]) => [[-2.6, -2], [2.6, -2], [2.6, 2], [-2.6, 2]].map(([a, b]) => at3(c, x, a * k, y, b * k * 0.9, hf, o))), { cap: [false, true], hard: true }); }
+  f.begin('buckle', bone, -1.1);
+  { const c = onBelt(w, 0, 1.3), x = hl, y = hu; f.loft([[1.0, 0], [0.8, 0.7]].map(([k, o]) => [[-2.2, -1.8], [2.2, -1.8], [2.2, 1.8], [-2.2, 1.8]].map(([a, b]) => at3(c, x, a * k, y, b * k, hf, o))), { cap: [false, true], hard: true }); f.begin('tongue', leather, -0.8); f.loft([[0.52, 0.75], [0.5, 0.9]].map(([k, o]) => [[-2.2, -1.8], [2.2, -1.8], [2.2, 1.8], [-2.2, 1.8]].map(([a, b]) => at3(c, x, a * k, y, b * k * 0.9, hf, o))), { cap: [false, true], hard: true }); }
   sling(f, s, w);
   if (q.stow) { const put = sheathOf(s); wand(f, 'L', put.L, 0); wand(f, 'R', put.R, 0); }
   // --- the tails
@@ -205,8 +205,11 @@ function sling(f: Form, s: Skeleton, w: ReturnType<typeof beltOf>): void {
   const put = sheathOf(s);
   for (const S of ['L', 'R'] as const) {
     const { c, side, way: td, up: F2 } = put[S];
-    f.begin(`holster${S}`, leather, 0.2);
-    f.loft([[-0.4, 3.1, 2.4], [0.8, 3.7, 3.0], [5, 3.2, 2.7], [12, 2.6, 2.3], [17.4, 2.3, 2.1], [18.6, 1.9, 1.7]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { cap: [true, true] });
+    f.begin(`holster${S}`, leather, -0.5);
+    f.loft([[-0.4, 3.1, 2.4], [0.8, 3.7, 2.9], [4.5, 3.1, 2.5], [10, 2.5, 2.2], [14.6, 2.2, 2.0], [15.8, 1.7, 1.6]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { cap: [true, true] });
+    // (its broad lip, turned over)
+    f.begin(`lip${S}`, leather, 0.2);
+    f.loft([[-0.8, 3.5, 2.8], [-0.4, 4.1, 3.3], [2.8, 3.8, 3.1], [3.2, 3.2, 2.6]].map(([d, a, b]) => ring(at3(c, td, d, F2, 0.7, side, 0.4), F2, a, side, b, 12)), { ringed: true });
   }
 }
 
@@ -225,11 +228,11 @@ function tail(f: Form, rows: readonly (readonly V3[])[], n: number): void {
     return at3(p, norm(cross(x, y)), (pleat(e) - 0.35) * 1.5 * step(0, 0.7, i / (R - 1)));
   };
   const grid = Array.from({ length: R }, (_, i) => Array.from({ length: M }, (__, m) => lay(i, n === 0 ? m / (M - 1) : 1 - m / (M - 1))));
-  f.begin(`tail${n}`, coat);
+  f.begin(`tail${n}`, coat, 0.35);
   f.loft(grid, { open: true, back: lining });
-  f.begin(`hem${n}`, hem);
+  // (THE LIGHT IN HIS HEM: one clean line two dots broad, laid dot by dot along its foot, seen wherever the foot is)
   const last = grid[R - 1], prev = grid[R - 2];
-  f.loft([last.map((p, m) => lerp3(p, prev[m], 0.6)), last.map((p, m) => add(p, mul(norm(sub(p, prev[m])), 0.3)))], { open: true });
+  for (const k of [0.62, 0.36, 0.12]) f.line(`tail${n}`, last.map((p, m) => lerp3(p, prev[m], k)), { rgb: CYAN[k > 0.5 ? 2 : 3] }, 2.6);
 }
 
 /** HIS ARMS: sleeves with a fold at the elbow, broad cuffs turned back. */
@@ -263,8 +266,8 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
     }));
   };
   // (two rounds of it, the lower lies wide on both shoulders and sags a little before his breast. It widens downward and never comes to a point: that would be a beard; and his chest stays free, and his chin: it was a sack that swallowed him)
-  wrap('wrapLow', 7.0, 9.2, -0.8, 5.0, 2.1, 2.2, 0.7, 0.12);
-  wrap('wrapHigh', 5.6, 6.4, 0.9, 4.4, 1.9, 1.9, -0.6, 0.13);
+  wrap('wrapLow', 7.3, 9.6, -1.4, 5.6, 2.6, 2.8, 0.8, 0.14);
+  wrap('wrapHigh', 5.8, 6.7, 0.9, 4.9, 2.2, 2.2, -0.7, 0.15);
   if (!end) return;
   // (the free end: it leaves from a knot behind his left shoulder; two folds along it, its foot torn in two points)
   f.begin('knot', sand);
@@ -272,10 +275,12 @@ function scarf(f: Form, s: Skeleton, end: readonly (readonly V3[])[] | undefined
   f.ball(at3(c, cu, 0.2), mul(cf, 2.4), mul(cl, 3.0), mul(cu, 2.2), 6, 10);
   f.begin('free', sandFree);
   const R = end.length, C = end[0].length, M = 9, at = (i: number, k: number): V3 => { const j = Math.min(C - 1.0001, k * (C - 1)), b = Math.floor(j); return lerp3(end[i][b], end[i][b + 1], j - b); };
+  // (narrow where it leaves the knot, broad from a third on; two real folds of unequal breadth; its foot torn in two points, one long, one short)
   f.loft(Array.from({ length: R + 1 }, (_, i) => Array.from({ length: M }, (__, m) => {
-    const k = m / (M - 1), r = Math.min(R - 1, i), x = norm(sub(at(r, 1), at(r, 0))), y = norm(sub(at(Math.min(R - 1, r + 1), k), at(Math.max(0, r - 1), k)));
-    const p = at3(at(r, k), cross(x, y), Math.cos(k * Math.PI * 3) * 1.7 * step(0, 0.3, r / (R - 1)));
-    return i === R ? add(p, mul(y, 4.6 * Math.abs(Math.cos(k * Math.PI * 1.5)))) : p;
+    const k0 = m / (M - 1), r = Math.min(R - 1, i), u = r / (R - 1), wide = 0.42 + 0.58 * step(0.02, 0.4, u), k = 0.5 + (k0 - 0.5) * wide;
+    const x = norm(sub(at(r, 1), at(r, 0))), y = norm(sub(at(Math.min(R - 1, r + 1), k), at(Math.max(0, r - 1), k)));
+    const p = at3(at(r, k), cross(x, y), Math.sin(k0 ** 1.5 * Math.PI * 3.2 + u * 1.6) * 1.9 * (0.4 + 0.6 * step(0, 0.4, u)));
+    return i === R ? add(p, mul(y, (k0 < 0.55 ? 8.5 : 4.5) * Math.abs(Math.cos(k0 * Math.PI * 1.6 + 0.35)))) : p;
   })), { open: true });
 }
 

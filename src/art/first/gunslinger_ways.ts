@@ -39,9 +39,10 @@ export const overToes = (deg: number): number => { const a = Math.max(0, deg) * 
 export const STAND: GfWay = {
   name: 'stand', n: 72, fps: 30, loop: true, waves: 3,
   pose: (t) => {
-    const p = (t / 2.4) * TAU, br = Math.sin(2 * p - 0.6), sw = Math.sin(p), R = GF_REST;
-    return { ...R, px: R.px + 1.1 * sw, py: R.py + 0.5 * Math.cos(p), pz: R.pz - 0.7 * br - 0.4 * sw, yaw: R.yaw + 1.6 * sw, twist: R.twist - 1.8 * sw + 0.8 * br, pitch: R.pitch + 0.8 * sw, bend: R.bend - 1.2 * br, shrug: 0.12 + 0.1 * br,
-      faceTurn: R.faceTurn + 2 * Math.sin(p + 0.8), faceUp: R.faceUp - 0.8 * br, rhz: R.rhz + 0.7 * br - 0.6 * sw, rhx: R.rhx + 0.4 * br, lhz: R.lhz + 0.8 * Math.sin(2 * p - 1.4), lhx: R.lhx + 0.6 * sw, wEl: R.wEl - 0.8 * br, pEl: R.pEl + 2.2 * Math.sin(2 * p - 2) };
+    // (his hips go over and back in a small round, as a dancer's; two slow breaths; once in the round the hat dips over his eyes and comes up)
+    const p = (t / 2.4) * TAU, br = Math.sin(2 * p - 0.6), sw = Math.sin(p), co = Math.cos(p), R = GF_REST, dip = ease(1 - Math.abs(t - 1.55) / 0.42);
+    return { ...R, px: R.px + 0.4 + 1.6 * sw, py: R.py + 1.5 * co, pz: R.pz - 0.7 * br - 0.8 * sw, yaw: R.yaw + 3 * sw, roll: R.roll - 2.2 * co, side: R.side + 2.4 * co, twist: R.twist - 3 * sw + 0.8 * br, pitch: R.pitch + 1.4 * sw, bend: R.bend - 1.6 * br - 1.2 * sw, shrug: 0.12 + 0.1 * br,
+      faceTurn: R.faceTurn + 3 * Math.sin(p + 0.8), faceUp: R.faceUp - 0.8 * br - 11 * dip, faceTilt: R.faceTilt + 3 * dip, rhz: R.rhz + 0.7 * br - 0.6 * sw, rhx: R.rhx + 0.4 * br - 0.8 * sw, lhz: R.lhz + 0.8 * Math.sin(2 * p - 1.4), lhx: R.lhx + 0.6 * sw, wEl: R.wEl - 0.8 * br, pEl: R.pEl + 2.2 * Math.sin(2 * p - 2) };
   },
   wind: (t) => { const p = (t / 2.4) * TAU; return [-74 - 9 * Math.sin(p + 0.4) - 5 * Math.sin(2 * p), 34 + 7 * Math.sin(p + 1.4), 6 * Math.sin(p + 1)]; },
 };
@@ -74,12 +75,12 @@ export const RUN: GfWay = {
     return { ...GF_REST,
       px: 1, py: 0.9 * Math.cos(W - mid), pz: -3.6 - 1.9 * Math.cos(2 * W - 2 * mid), yaw: 8 - 11 * turn, pitch: 14, roll: -2.5 * Math.cos(W - mid), twist: 12 + 15 * turn, bend: 8 + 1.2 * Math.cos(2 * W), side: 0, hunch: 6, shrug: 0.1,
       faceTurn: 0, faceUp: 5, faceTilt: 3,
-      lfx: l.x, lfy: -2.6, lfz: l.z, lfp: l.p, lft: 4, lk: 5, rfx: r.x, rfy: 2.6, rfz: r.z, rfp: r.p, rft: -4, rk: -5,
+      lfx: l.x, lfy: 0.4, lfz: l.z, lfp: l.p, lft: 4, lk: 5, rfx: r.x, rfy: -0.4, rfz: r.z, rfp: r.p, rft: -4, rk: -5,
       // (the right wand ahead at his breast, the left at his hip; a small swing against his legs)
-      rhIn: 1, rhx: 19 + 2.6 * turn, rhy: 2, rhz: -13 + 1.2 * Math.cos(2 * W), re: -24, lhIn: 1, lhx: 7 - 3.4 * turn, lhy: 3.5, lhz: -19.5 + 0.8 * Math.cos(2 * W + 0.6), le: -22,
+      rhIn: 1, rhx: 19 + 2.6 * turn, rhy: -3, rhz: -15 + 1.2 * Math.cos(2 * W), re: -24, lhIn: 1, lhx: 7 - 3.4 * turn, lhy: 3, lhz: -17.5 + 0.8 * Math.cos(2 * W + 0.6), le: -22,
       wAz: 0, wEl: -2 + 2 * Math.cos(2 * W + 1), pAz: 0, pEl: -5 + 2 * Math.cos(2 * W + 2), wRoll: 0, draw: 0 };
   },
-  wind: (t) => { const W = (t / RUN_LONG) * TAU; return [-128, 9 * Math.sin(W), 10 + 12 * Math.sin(2 * W)]; },
+  wind: (t) => { const W = (t / RUN_LONG) * TAU; return [-128, 9 * Math.sin(W), 4 + 10 * Math.sin(2 * W)]; },
 };
 
 // --- IN TOWN --------------------------------------------------------------------------------------------------------------------------------------
