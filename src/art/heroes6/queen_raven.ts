@@ -56,7 +56,7 @@ export const SWING: RavenPose = {
   hip: [-12.2, 19.6, 38], waist: [-10.4, 16.5, 46.5], chest: [-9.2, 11.6, 55], neck: [-10.6, 6.8, 61], head: [-10.4, 6.4, 72.4], up: 2, left: -4,
   // (both shoulders turned with the blow; the right arm leads, pulled straight by the blade, the left one drives, bent at a right angle by her ribs; all four pieces of one length)
   yoke: [[-14.6, 12.6, 56.6], [-3.6, -2, 61]], shoulderL: [-13.2, 11.2, 57], shoulderR: [-1, -5.5, 60.4],
-  handR: [23.3, -20.3, 46.8], elbowR: [11.2, -12.9, 52.7], elbowL: [-14.3, 11.4, 41], handL: [-0.2, 4.1, 42.9],
+  handR: [23.3, -20.3, 46.8], elbowR: [11.2, -12.9, 53.2], elbowL: [-14.3, 11.4, 41], handL: [-0.2, 4.1, 42.9],
   grip: [2.6, 1.2, 43.4], grip2: [16.4, -13.2, 45.6], haft: norm([54, -56, 9]), ahead: 30, behind: 49,
   blade: [onRing(-44, 51), onRing(-34, 57), onRing(-21, 60.5), onRing(-7, 60.5), onRing(6, 56.5), onRing(17, 50)], plane: RING_N, inner: RING_C,
   hem: { c: [4, -2.6, 1.6], ahead: 11, behind: 25, side: 14, full: 1 }, swirl: -95, train: [],
