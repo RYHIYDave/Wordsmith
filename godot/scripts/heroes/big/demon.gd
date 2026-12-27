@@ -164,7 +164,7 @@ func gate_opens(n: int) -> void:
 ## Set burning, with his own fire.
 func alight(m) -> void:
 	if h.kit.has_method("_light"):
-		h.kit._light(m)
+		h.kit._light(m, 0.0, -1.0, 0.0, 2)
 
 
 ## (the gate broken open, as long as it stays: [where, which, since])

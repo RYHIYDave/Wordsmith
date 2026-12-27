@@ -73,7 +73,7 @@ func _open_place() -> Vector2:
 				var p := Vector2(float(r["x"]) + x, float(r["y"]) + y)
 				var k := 0
 				# (for the pictures: plain paving, away from the light where she comes in)
-				if str(M._arg("part")) in ["pics", "film"] and p.distance_to(h.world) < 9.0:
+				if str(M._arg("part")) in ["pics", "film", "beam"] and p.distance_to(h.world) < 9.0:
 					continue
 				for a in 16:
 					for d in 13:
@@ -107,7 +107,7 @@ func run(main, hero, dir: String) -> void:
 	var Save := preload("res://scripts/save.gd")
 	Save.restore_run(M, M.trial_run("mage", 6))
 	M.set_class("mage", false)
-	var looks: bool = str(M._arg("part")) in ["pics", "film", "ball"]
+	var looks: bool = str(M._arg("part")) in ["pics", "film", "ball", "beam"]
 	await M.go_to("floor1" if looks else "floor6", "start")
 	await _wait(0.4)
 	h.practice = false
@@ -142,6 +142,7 @@ func run(main, hero, dir: String) -> void:
 		"pics": await _pics(dir)
 		"film": await _film()
 		"ball": await _ball(dir)
+		"beam": await _beam(dir)
 		_:
 			RenderingServer.render_loop_enabled = false
 			await _rules()
@@ -308,3 +309,52 @@ func _ball(dir: String) -> void:
 		await M.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png(dir + "/ball.png")
+
+
+## HER BIG BEAM, held with no word on it and with each of the four, her tree full of fire, frost and lightning and FLAME on her TAP: its kind its own word's alone; what it did in the same 1.4 seconds.
+func _beam(dir: String) -> void:
+	const Mon := preload("res://scripts/monster.gd")
+	var had := {}
+	for q in [["plain", null], ["plain_path", null], ["flame", "fire"], ["frost", "frost"], ["lightning", "lightning"], ["poison", "poison"], ["eruption", "eruption"]]:
+		h.talents = [] if q[0] == "plain" else ["kindling", "searing", "charged"]
+		h.talents_changed()
+		h.loadout.front[0] = [null if q[0] == "plain" else "fire", null]
+		h.loadout.front[2] = [q[1], null]
+		h.loadout.refresh()
+		await _round(0, 1.0)
+		h.stats["crit_chance"] = 0.0
+		for x in [2.2, 3.6, 5.0]:
+			var m = M._monsters.call_up(kind, home + Vector2(x, 0.0), 900, Vector2(-1, 0))
+			m.xp = 0
+			m.max_life = 1e7
+			m.life = 1e7
+			m.speed = 0.0
+			m.state = "recover"
+			m._t = 1e9
+			m._cd = 1e9
+		h.face = Vector2(1, 0)
+		h.mana = 1e6
+		h.kit.charges[2] = 1
+		h.kit.cd[2] = 0.0
+		await _wait(1.0)
+		Mon.trace = {}
+		Mon.tracing = true
+		h.aim_hold.start(Vector2(5, 0), "test", 5.0)
+		await _wait(1.4)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/beam_%s.png" % [dir, q[0]])
+		h.aim_hold.let_go()
+		Mon.tracing = false
+		var by := {}
+		for k in Mon.trace:
+			if (k as String).begins_with("move"):
+				by[k] = roundi(Mon.trace[k])
+		had[q[0]] = by.duplicate()
+		var want: String = "phys" if q[1] == null else ("fire" if q[1] == "eruption" else str(q[1]))
+		var alone: bool = q[1] != null or by.keys().all(func(k): return (k as String).contains("phys"))
+		_line(h.big.el == want and alone and not by.is_empty(), "the Beam, %s: its kind %s; done in 1.4 s %s" % [q[0], h.big.el, by])
+		h.big.stop()
+		await _wait(0.3)
+	var a: float = float(had["plain"].get("move 2 phys", 0))
+	var b: float = float(had["plain_path"].get("move 2 phys", 0))
+	_line(a > 0.0 and absf(b / a - 1.0) < 0.15, "plain as strong whatever her tree is: %d, %d" % [a, b])

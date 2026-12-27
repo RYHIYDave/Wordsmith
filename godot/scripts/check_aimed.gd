@@ -354,6 +354,9 @@ func _ready_mage(talents: Array) -> void:
 	await _run(0.4)
 	_clear_waits()
 	h.mana = h.max_mana
+	# (the Beam's kind comes of a word before it alone: big/mage.gd element)
+	h.loadout.front[2] = ["fire" if h.talents.has("kindling") else ("lightning" if h.talents.has("charged") else "frost"), null]
+	h.loadout.refresh()
 
 
 func _still_foe(at: Vector2):
@@ -388,7 +391,7 @@ func _mage() -> void:
 			frozen = true
 		if h.big.t >= 0.6 and not told_reach:
 			told_reach = true
-			_aimed_line(h.big.reach() > 7.9 and h.big.last_hits >= 1 and h.big.el == "frost", "out to 8 tiles by 0.4 s, the one before her struck, her element her deepest path's (%s)" % h.big.el)
+			_aimed_line(h.big.reach() > 7.9 and h.big.last_hits >= 1 and h.big.el == "frost", "out to 8 tiles by 0.4 s, the one before her struck, its element its word's (%s)" % h.big.el)
 	_aimed_line(frozen, "FROST: held in it a second, it froze")
 	var per: float = float(h.big.bites - b0) / maxf(0.1, h.big.t - t0)
 	_aimed_line(per > 6.5 and per < 9.5, "eight bites a second (%.1f)" % per)

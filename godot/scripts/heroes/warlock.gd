@@ -403,14 +403,14 @@ func on_hit(m, i: int, dmg: float) -> void:
 
 
 ## (game.ts hellOnIt) It burns in his hellfire: half the hit each second for 4 s, a stronger taking the place of a weaker.
-func _hell_on(m, dmg: float, i := 0) -> void:
+func _hell_on(m, dmg: float, i := -1) -> void:
 	var dps := dmg * float(W["hell"]["share"])
 	if m.hell_t <= 0.0:
 		_say({"t": "hellOn", "id": m.id, "x": m.world.x, "y": m.world.y})
 	if m.hell_t <= 0.0 or dps > m.hell_dps:
 		m.hell_dps = dps
 		# (its kind the attack's, as its words make it; none, plain)
-		m.hell_el = Words.look_el(h.loadout.r(i)["element"])
+		m.hell_el = Words.look_el(h.loadout.r(i)["element"]) if i >= 0 else "phys"
 	m.hell_t = W["hell"]["secs"]
 
 
