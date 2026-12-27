@@ -325,6 +325,9 @@ func _about(m, dt: float, hero) -> void:
 		gait = ""
 		super(m, dt, hero)
 		return
+	# (the last pictures of his entrance are still his: he goes about once he has those of his fight, a picture or two later)
+	if str(m.art.name).ends_with("_entrance"):
+		return
 	bodyless = bodyless + dt if bodies.is_empty() else 0.0
 	round_for = maxf(0.0, round_for - dt)
 	m._cd -= dt * float(m.frenzy())

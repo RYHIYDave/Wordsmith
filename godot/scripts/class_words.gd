@@ -477,7 +477,8 @@ static func tilt(loot, w: String, rng: RandomNumberGenerator = null) -> String:
 	if not on() or bought.is_empty():
 		return w
 	var here: Array = loot.drops_at(loot.power())
-	var add := extra_here(loot, here)
+	# (none of them on the portal's levels 1 to 5: loot.gd early_level)
+	var add := [] if loot.early_level() else extra_here(loot, here)
 	if add.is_empty():
 		return w
 	var n := maxi(1, here.size())

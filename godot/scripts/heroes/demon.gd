@@ -27,8 +27,6 @@ const Tree20 := preload("res://scripts/heroes/demon_tree.gd")
 ## yet): each the owner's to say, each this one line.
 const MOVES := ["dmrake", "dmdamning", "dmstep"]
 const WORD := ""
-## The first word of all he is given (words.json firstOf, as each hero has one).
-const FIRST_WORD := {"word": "fire", "skill": 0}
 ## WHAT HE SAYS (speech.gd, over his head; no voice): as he comes onto a floor, now and then in a fight, and at the few moments every hero
 ## has a line for. Dry and proud, and never a rule of the game.
 const LINES := {
@@ -140,7 +138,6 @@ static func install(loot = null) -> void:
 		S["dmstep"] = (S["demonstep"] as Dictionary).duplicate(true)
 		S["dmstep"].merge({"id": "dmstep", "dmg": 0.6, "cooldown": 4, "range": 6, "radius": 1.2,
 			"desc": "Turn to smoke and pass through enemies, up to 6 tiles, for 60% damage. Applies Burn. Where you land, hit enemies within 2.4 tiles for 60% damage and leave Burning Ground for 3 seconds."}, true)
-		D["firstOf"]["demon"] = FIRST_WORD
 		D["furnaceOf"]["demon"] = "poison"
 		if WORD != "":
 			preload("res://scripts/class_words.gd").table()["demon"] = WORD

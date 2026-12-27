@@ -1183,8 +1183,9 @@ func avg_hit(i: int, frac: float, as_el := "") -> float:
 ## (THE DAMAGE WORDS REWORKED, words.gd) ONE HIT OF MOVE `i`, ITS LEAST AND ITS MOST, as the ATTACKS page gives it (inventory.gd
 ## hit_range) with POWER_PHYS or POISON_KIND on: the hit as hit_monster makes it, both halves of a two-kind hit, each with his
 ## gear's flat damage and bonus of its own kind, Power's bonus on the physical one alone; without his might or what comes and goes
-## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it.
-func hit_span(i: int) -> Array:
+## in a fight, before a critical hit; not the blows of other kinds his gear's flat damage adds beside it. `exact`: not rounded (LEVEL UP
+## ON THE GEAR PAGE, inventory.gd: a point's worth is less than a whole one on a small weapon).
+func hit_span(i: int, exact := false) -> Array:
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var e2: String = str(r.get("element2", ""))
@@ -1198,7 +1199,11 @@ func hit_span(i: int) -> Array:
 			v = (float(b[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(el)) / 100.0) \
 				+ (float(b2[top]) - w * 0.5) * (1.0 + (stats["dmg_pct"] + _el_pct(e2)) / 100.0) * _half_k(el, e2, float(r.get("power_k", 1.0)))
 		# (THE CARDS TELL THE TRUTH, cards_true.gd, its switch off: a move whose blows are shares of its hit, the least and the most)
-		out.append(maxi(1, roundi(v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top]))))
+		var hit := v * float(r["dmg_mult"]) * float(preload("res://scripts/cards_true.gd").span(self, i)[top])
+		if exact:
+			out.append(maxf(1.0, hit))
+		else:
+			out.append(maxi(1, roundi(hit)))
 	return out
 
 

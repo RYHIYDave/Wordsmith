@@ -1788,11 +1788,11 @@ func _coach() -> String:
 
 ## One hit of a move, lowest to highest, as the ATTACKS page gives it (game.ts hitRange, baseFor): with all that his gear
 ## and attributes add, without what comes and goes in a fight and before a critical hit.
-func hit_range(i: int) -> Array:
+func hit_range(i: int, exact := false) -> Array:
 	# (THE DAMAGE WORDS REWORKED, words.gd: with Power raising physical damage only, or poison a kind of its own, the hit as the
 	# fight makes it: both halves of a two-kind hit, Power's bonus on the physical one alone, a poison hit with his Poison Damage)
 	if Words.POWER_PHYS or Words.POISON_KIND:
-		return hero.hit_span(i)
+		return hero.hit_span(i, exact)
 	var r: Dictionary = hero.loadout.r(i)
 	var st: Dictionary = hero.stats
 	var el: String = r["element"]
@@ -1801,6 +1801,8 @@ func hit_range(i: int) -> Array:
 	var key: String = "fire" if el == "fire" else ("frost" if el == "frost" else ("light" if el == "lightning" else ""))
 	var lo: float = float(st["dmg_min"]) + (float(st.get(key + "_min", 0.0)) if key != "" else 0.0)
 	var hi: float = float(st["dmg_max"]) + (float(st.get(key + "_max", 0.0)) if key != "" else 0.0)
+	if exact:
+		return [maxf(1.0, lo * k), maxf(1.0, hi * k)]
 	return [maxi(1, roundi(lo * k)), maxi(1, roundi(hi * k))]
 
 
@@ -2022,7 +2024,7 @@ func _draw_glance(r: Rect2) -> void:
 				var e := 1.0 - pow(1.0 - clampf(float(_lv_tick["t"]) / LV_COUNT, 0.0, 1.0), 2.0)
 				var shown := _lv_fmt(k, lerpf(b, f, e), fine)
 				_stat_row(row[0], shown, r.position.x, y, r.size.x, PICK, PICK)
-				_small(Vector2(r.position.x + r.size.x - _width(shown, NORMAL) - 4.0 * K, y + 2.0 * K), "+" + _lv_fmt(k, f - b, fine), PICK, true)
+				_small(Vector2(r.position.x + r.size.x - _width(shown, NORMAL) - 4.0 * K, y + 2.0 * K), _lv_gain(k, f - b, fine), PICK, true)
 				y += pitch
 				continue
 		_stat_row(row[0], row[1], r.position.x, y, r.size.x)
@@ -2050,16 +2052,17 @@ const LV_COUNT := 0.8
 var _lv_tick := {}
 var _lv_cache := {"key": "", "by": {}}
 ## (the numbers an attribute may change, in the order they are told; what each is called, and what more of it is, in plain words)
-## (`dmgk`: how much his first attack's hit is made more, told as a share where the hit's numbers, rounded, do not yet show it)
-const LV_KEYS := ["life", "barrier", "dodge", "speed", "crit", "hit", "dmgk", "cdr", "mana"]
+## (`hit`: ALWAYS HIS HIT'S OWN NUMBERS, never a share of them, his word of 27 December 2026: “Why did it show me the actual number value of my
+## attack changing yesterday and now it just says 4% harder?”; a place finer, or two, where the whole ones do not show the change yet)
+const LV_KEYS := ["life", "barrier", "dodge", "speed", "crit", "hit", "cdr", "mana"]
 const LV_NAME := {"life": "LIFE", "barrier": "BARRIER", "dodge": "DODGE", "speed": "SPEED", "crit": "CRITICAL", "hit": "HIT",
-	"dmgk": "HITS", "cdr": "COOLDOWNS", "mana": "MANA"}
+	"cdr": "COOLDOWNS", "mana": "MANA"}
 const LV_SAYS := {"life": "more life", "barrier": "more barrier", "dodge": "more dodge", "speed": "faster attacks",
-	"crit": "more crits", "hit": "harder hits", "dmgk": "harder hits", "cdr": "quicker cooldowns", "mana": "more mana"}
+	"crit": "more crits", "hit": "harder hits", "cdr": "quicker cooldowns", "mana": "more mana"}
 
 
 ## His numbers that an attribute may change, as the pages show them: his life, barrier and dodge chance (%), his attacks a second,
-## his critical chance (%), a hit of his first attack [lowest, highest] (hit_range), and his cooldowns' recovery (%), or with mana
+## his critical chance (%), a hit of his first attack [lowest, highest] (hit_range, not rounded), and his cooldowns' recovery (%), or with mana
 ## his mana.
 func _lv_read() -> Dictionary:
 	var s: Dictionary = hero.stats
@@ -2069,8 +2072,7 @@ func _lv_read() -> Dictionary:
 		d["dodge"] = hero.dodge_chance() * 100.0
 	d["speed"] = float(s["aps"])
 	d["crit"] = float(s["crit_chance"])
-	d["hit"] = hit_range(0)
-	d["dmgk"] = float(hero.loadout.r(0).get("dmg_mult", 1.0))
+	d["hit"] = hit_range(0, true)
 	if hero.loadout.limit == "mana":
 		d["mana"] = float(hero.max_mana)
 	else:
@@ -2078,13 +2080,14 @@ func _lv_read() -> Dictionary:
 	return d
 
 
-## A number as the pages show it; `fine`, a place finer, where the change is too small to show otherwise.
-func _lv_fmt(k: String, v, fine := false) -> String:
+## A number as the pages show it; `fine`, a place finer, where the change is too small to show otherwise (his hit: how many places, 0 to 2).
+func _lv_fmt(k: String, v, fine = false) -> String:
 	if k == "hit":
-		return "%d-%d" % [int(v[0]), int(v[1])]
+		var ends: Array = []
+		for one in v:
+			ends.append("%d" % maxi(1, roundi(one)) if int(fine) <= 0 else ("%.1f" % one if int(fine) == 1 else "%.2f" % one))
+		return ends[0] if ends[0] == ends[1] else ends[0] + "-" + ends[1]
 	var x := float(v)
-	if k == "dmgk":
-		return "%.4f" % x
 	match k:
 		"speed":
 			return ("%.3f" % x) if fine else ("%.2f" % x)
@@ -2114,17 +2117,31 @@ func _lv_changes() -> Dictionary:
 			var b = p[0][k]
 			var f = p[1][k]
 			if k == "hit":
-				if b != f:
-					out.append([k, b, f, false])
-			elif k == "dmgk":
-				# (only where the hit's numbers do not show it already)
-				if absf(float(f) - float(b)) > 0.0001 and not out.any(func(c): return c[0] == "hit"):
-					out.append([k, b, f, false])
+				var places := _lv_places(b, f)
+				if places >= 0:
+					out.append([k, b, f, places])
 			elif absf(float(f) - float(b)) > 0.0001:
 				out.append([k, b, f, _lv_fmt(k, b) == _lv_fmt(k, f)])
 		by[a] = out
 	_lv_cache = {"key": key, "by": by}
 	return by
+
+
+## How much a number has changed, with its sign: "+13", and "-1%" of one that is written with a minus itself (his cooldowns).
+func _lv_gain(k: String, by, fine = false) -> String:
+	var said := _lv_fmt(k, by, fine)
+	return said if said.begins_with("-") else "+" + said
+
+
+## In how many places his hit's numbers show that they have changed: whole ones if both of its ends do (its least and its most), else a
+## place finer, or two; -1, not at all.
+func _lv_places(b: Array, f: Array) -> int:
+	for places in 3:
+		var was := _lv_fmt("hit", b, places)
+		var now := _lv_fmt("hit", f, places)
+		if was != now and (places > 0 or roundi(b[0]) != roundi(f[0]) and roundi(b[1]) != roundi(f[1])):
+			return places
+	return -1
 
 
 ## A button's lines under the attribute's name: what it gives in plain words, its numbers before and after, and what it does not do
@@ -2164,15 +2181,7 @@ func _lv_lines(a: String, ch: Array, w: float) -> Array:
 
 ## One number's change, LABEL before > after, how wide.
 func _lv_item_w(c: Array) -> float:
-	if c[0] == "dmgk":
-		return _width(LV_NAME[c[0]], SMALL) + 3.0 * K + _width(_lv_more(c), SMALL)
 	return _width(LV_NAME[c[0]], SMALL) + 3.0 * K + _width(_lv_fmt(c[0], c[1], c[3]), SMALL) + 9.0 * K + _width(_lv_fmt(c[0], c[2], c[3]), SMALL)
-
-
-## How much harder his hits come (`dmgk`), as a share: "+5% HARDER" (to a tenth where less than one in a hundred).
-func _lv_more(c: Array) -> String:
-	var pct := (float(c[2]) / maxf(0.0001, float(c[1])) - 1.0) * 100.0
-	return ("+%.1f%% HARDER" % pct) if absf(pct) < 1.0 else ("+%d%% HARDER" % roundi(pct))
 
 
 ## THE CHOICE, in place of his numbers (`r`): LEVEL UP: CHOOSE ONE on a cyan band, how many points wait, and a button for each
@@ -2223,10 +2232,6 @@ func _lv_item(c: Array, x: float, y: float) -> float:
 	var name: String = LV_NAME[c[0]]
 	_top(Vector2(x, y), name, SMALL, DIM)
 	x += _width(name, SMALL) + 3.0 * K
-	if c[0] == "dmgk":
-		var more := _lv_more(c)
-		_top(Vector2(x, y), more, SMALL, PICK)
-		return x + _width(more, SMALL)
 	var was := _lv_fmt(c[0], c[1], c[3])
 	_top(Vector2(x, y), was, SMALL, TEXT)
 	x += _width(was, SMALL) + 3.0 * K

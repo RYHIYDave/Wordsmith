@@ -29,7 +29,7 @@ static func seats() -> Array:
 const OF := {
 	"necromancer": {
 		"class": {"name": "Necromancer", "blurb": "Raises the dead. They do the work.", "primary": "int", "two": null, "attrs": {"str": 6, "dex": 8, "int": 14}, "starts": "staff"},
-		"body": ["mage", "dungeon", "town", "mage", "mage"], "word": {"word": "frost", "skill": 0},
+		"body": ["mage", "dungeon", "town", "mage", "mage"],
 		"lines": {"arrival": ["So many dead. How generous.", "Lie still. I will call you.", "Nobody here is wasted."],
 			"quips": ["Up.", "You will do.", "Again.", "Better dead than idle."]},
 		"skills": [
@@ -41,7 +41,7 @@ const OF := {
 				"desc": "Hold to charge, 3 steps. Your skeletons climb the blade. Let go: the scythe flies 5, 7 or 9 tiles and back, for 150%, 250% or 400% damage on the way out and half on the way back. Each skeleton on the blade adds 10%."}]},
 	"assassin": {
 		"class": {"name": "Assassin", "blurb": "Mark them with quick cuts. Then cash in.", "primary": "dex", "two": null, "attrs": {"str": 8, "dex": 14, "int": 6}, "starts": "wraps"},
-		"body": ["brawler", "dungeon", "town", "brawler", "brawler"], "word": {"word": "poison", "skill": 0},
+		"body": ["brawler", "dungeon", "town", "brawler", "brawler"],
 		"lines": {"arrival": ["Shh. They have not seen me.", "Who wants to go first?", "I count better than they do."],
 			"quips": ["Behind you.", "Eight.", "Hold still.", "Too slow."]},
 		"skills": [
@@ -53,7 +53,7 @@ const OF := {
 				"desc": "Hold to charge, 3 steps. Let go: 3, 6 or 9 knives fly 8 tiles in a fan, for 60% damage and a mark each. Then they tear loose and fly back to you, for 60% damage to everything between."}]},
 	"cannoneer": {
 		"class": {"name": "Cannoneer", "blurb": "A ship's gun and too much gunpowder.", "primary": "str", "two": null, "attrs": {"str": 14, "dex": 8, "int": 6}, "starts": "greatsword"},
-		"body": ["warrior", "dungeon", "town", "warrior", "warrior"], "word": {"word": "fire", "skill": 0},
+		"body": ["warrior", "dungeon", "town", "warrior", "warrior"],
 		"lines": {"arrival": ["Mind your ears!", "Who left all this standing?", "Smells like work."],
 			"quips": ["Fire in the hole!", "That one was a warning.", "Stand closer together!", "Ha!"]},
 		"skills": [
@@ -65,7 +65,7 @@ const OF := {
 				"desc": "Hold to load, 3 steps, and aim a ring up to 9 tiles away. You load while you walk, and stop to fire. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Barrels in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
 		"class": {"name": "Gladiator", "blurb": "Fight in style. The crowd pays you back.", "primary": "str", "two": ["str", "dex"], "attrs": {"str": 11, "dex": 11, "int": 6}, "starts": "greatsword"},
-		"body": ["warrior", "dungeon", "town", "warrior", "warrior"], "word": {"word": "power", "skill": 0},
+		"body": ["warrior", "dungeon", "town", "warrior", "warrior"],
 		"lines": {"arrival": ["Are you watching?", "A small arena. It will do.", "Make some noise!"],
 			"quips": ["For you!", "Did you see that?", "Louder!", "Next!"]},
 		"skills": [
@@ -77,7 +77,7 @@ const OF := {
 				"desc": "Hold to charge, 3 steps. Let go: your shield leaps between enemies, 3, 5 or 8 hits for 120%, 170% or 240% damage each, and comes back with 5 favour."}]},
 	"cleric": {
 		"class": {"name": "Cleric", "blurb": "Iron on a chain and a wall of light.", "primary": "str", "two": ["str", "int"], "attrs": {"str": 11, "dex": 6, "int": 11}, "starts": "greatsword"},
-		"body": ["warrior-hammer", "hammer", "hammerTown", "warrior:hammer", "warrior"], "word": {"word": "guarding", "skill": 1},
+		"body": ["warrior-hammer", "hammer", "hammerTown", "warrior:hammer", "warrior"],
 		"lines": {"arrival": ["I am here now. You may start praying.", "Stand behind me.", "There is work here."],
 			"quips": ["Kneel.", "Not one step.", "Enough.", "Be judged."]},
 		"skills": [
@@ -89,7 +89,7 @@ const OF := {
 				"desc": "Hold to charge, 3 steps: the flail circles 1.5, 2.5 or 3.5 tiles around you for 25% damage 4 times a second. Let go: it comes down 3, 4.5 or 6 tiles ahead for 200%, 320% or 500% damage, and a wave rolls on for 4 tiles for 60%."}]},
 	"spellslinger": {
 		"class": {"name": "Gunslinger", "blurb": "Six spells, two wands, one dance.", "primary": "dex", "two": ["dex", "int"], "attrs": {"str": 6, "dex": 11, "int": 11}, "starts": "bow"},
-		"body": ["ranger", "dungeon", "town", "ranger", "ranger"], "word": {"word": "lightning", "skill": 0},
+		"body": ["ranger", "dungeon", "town", "ranger", "ranger"],
 		"lines": {"arrival": ["Evening, folks.", "Let us keep this short.", "Hold my hat. No, do not."],
 			"quips": ["Six.", "Easy now.", "You dance?", "Reloading."]},
 		"skills": [
@@ -129,7 +129,6 @@ static func install() -> void:
 			var d := PLAIN.duplicate()
 			d.merge(s.duplicate(true), true)
 			D["skills"][d["id"]] = d
-		D["firstOf"][c] = OF[c]["word"].duplicate()
 
 
 ## His three moves as the bar and the cards show them (hud.json skillsOf).
