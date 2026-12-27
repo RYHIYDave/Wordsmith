@@ -95,7 +95,7 @@ static func T() -> Dictionary:
 		if not DoorWords.reach():
 			for id in DoorWords.IDS:
 				_t["extra"][id].merge({"frontText": DoorWords.only() + ".", "behindText": DoorWords.only() + "."}, true)
-				_t["extraPage"][id] = {"gear": ["Goes on no gear."], "note": "It never melds."}
+				_t["extraPage"][id] = {"gear": ["Goes on no gear."], "note": "Never melds."}
 	return _t
 
 

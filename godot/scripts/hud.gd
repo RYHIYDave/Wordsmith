@@ -637,17 +637,6 @@ func _arrow(x: float, y: float, c: Color) -> void:
 			_rect(x + rows[i][0] + pass_[0], y - k + pass_[1], rows[i][1] - rows[i][0] + 1, 1, pass_[2])
 
 
-## The same arrow on its side, its point at (x, y): pointing left (from the right of what it points at) or right (from its left).
-func _arrow_side(x: float, y: float, c: Color, to_left: bool) -> void:
-	var bob := roundf(absf(sin(_t * 5.0)) * 3.0)
-	var rows := [[0, 0], [-1, 1], [-2, 2], [-3, 3], [-1, 1], [-1, 1], [-1, 1]]
-	for pass_ in [[1.0, 1.0, P["ink"]], [0.0, 0.0, c]]:
-		for i in rows.size():
-			var k: float = i + 1 + bob
-			var xx: float = (x + k - 1.0) if to_left else (x - k)
-			_rect(xx + pass_[0], y + rows[i][0] + pass_[1], 1, rows[i][1] - rows[i][0] + 1, pass_[2])
-
-
 ## (THUMBS CLEAR) LEVEL UP's and NEW TALENT's top under the INVENTORY button; while the first burn's lesson points up at INVENTORY
 ## (guide.gd point 4), lower by the arrow's room, so that the arrow stands over neither button nor its words (at the right, with the
 ## sides swapped, nothing is under INVENTORY's arrow).
@@ -761,26 +750,6 @@ func _draw() -> void:
 	if potions <= 0:
 		_rect(px + 1, py + 1, ps - 2, ps - 2, Color(P["black"], 0.65))
 	_text("%d" % potions, px + ps - 2, py + ps - 7, P["white"], {"align": "right", "font": "small", "shadow": ink})
-	# (the prompt pointing at the flask: its edge lit as it pulses, and the arrow over it: hud.ts `point === 'flask'`)
-	if main != null and int(main.guide.point) == 3:
-		if pulse:
-			_rect(px, py, ps, 1, T["accent"])
-			_rect(px, py + ps - 1, ps, 1, T["accent"])
-			_rect(px, py, 1, ps, T["accent"])
-			_rect(px + ps - 1, py, 1, ps, T["accent"])
-		# (THUMBS CLEAR: the flask at the top, no room over it (the screen's edge, the place's name): the arrow on its side, from
-		# the side with room, the right of it, or its left with the sides swapped (the small map at its right))
-		if thumbs_clear:
-			var ay := py + floorf(ps / 2.0)
-			if sides_swapped:
-				_arrow_side(px - 1.0, ay, T["accent"], false)
-				arrow_at = {"to": Vector2(px - 1.0, ay), "way": "right"}
-			else:
-				_arrow_side(px + ps, ay, T["accent"], true)
-				arrow_at = {"to": Vector2(px + ps, ay), "way": "left"}
-		else:
-			_arrow(px + floorf(ps / 2.0), py - 9, T["accent"])
-			arrow_at = {"to": Vector2(px + floorf(ps / 2.0), py - 1), "way": "down"}
 	# (with a finger, no key on it, and no level over it: hud.ts `if (pd || !touch)`, `if (!touch)`)
 	# (with a controller, its button: X)
 	if _pad() or not _touching():

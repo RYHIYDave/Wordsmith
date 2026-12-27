@@ -866,7 +866,13 @@ static func _reword(m: Dictionary, ws: Array, SV) -> void:
 	m["speed"] = float(m["speed"]) / (1.0 + SV.SWIFT_PACE * s0) * (1.0 + SV.SWIFT_PACE * s1)
 	m["shield"] = floorf(life * SV.GUARD_SHIELD * SV.share(m, "guarding") + 0.5)
 	if not (m.get("carries", []) as Array).is_empty():
-		m["carries"] = (m["carries"] as Array).map(func(w): return w if ws.has(w) else ws[0])
+		# (each one of his words, none twice; one more than he has words is given its own as the level is laid: foe_runes.gd settle)
+		var c: Array = (m["carries"] as Array).filter(func(w): return ws.has(w))
+		var left: Array = ws.filter(func(w): return not c.has(w))
+		for w in m["carries"]:
+			if not ws.has(w):
+				c.append(left.pop_front() if not left.is_empty() else w)
+		m["carries"] = c
 
 
 ## (a boss's or a guardian's name: the fronts of his words before his own)

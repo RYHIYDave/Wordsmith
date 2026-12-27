@@ -111,11 +111,11 @@ const DEFENCE := {
 		{"id": "evasive", "name": "Evasive", "path": "wind", "from": "windrunner", "at": [1.55, 1.25],
 			"text": "After a roll, at least 50% dodge chance for 2 seconds."},
 		{"id": "countershot", "name": "Counter Shot", "path": "wind", "from": "evasive", "at": [2.3, 1.25],
-			"text": "After you dodge a hit, your next arrow is a critical hit and knocks the enemy back 1.4 tiles."},
+			"text": "After you dodge a hit, your next arrow is a critical hit and knocks the enemy back 1.4m."},
 	],
 	"mage": [
 		{"id": "iceshell", "name": "Ice Shell", "path": "frost", "from": "frostwarp", "at": [3.6, 4.75],
-			"text": "Gain a Barrier of 20% of your maximum life. When your Barrier breaks, enemies within 2.2 tiles are Frozen for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses."},
+			"text": "Gain a Barrier of 20% of your maximum life. When your Barrier breaks, enemies within 2.2m are Frozen for 2 seconds. 50% reduced duration on Elites. Does not affect Bosses."},
 		{"id": "wardingwarp", "name": "Warding Warp", "path": "frost", "from": "iceshell", "at": [2.85, 4.75],
 			"text": "Warp restores 25% of your Barrier."},
 	],
@@ -127,7 +127,7 @@ const DEFENCE := {
 	],
 	"tinkerer": [
 		{"id": "bodyguard", "name": "Bodyguard", "path": "golem", "from": "overdrive", "at": [1.15, 0.6],
-			"text": "While your Golem is within 3 tiles, the Golem takes 50% of the damage you would take."},
+			"text": "While your Golem is within 3m, the Golem takes 50% of the damage you would take."},
 		{"id": "smokescreen", "name": "Smoke Screen", "path": "works", "from": "growthserum", "at": [1.15, -0.6],
 			"text": "Blast Jump leaves a smoke cloud for 3 seconds. Inside the smoke cloud, at least 50% dodge chance."},
 	],
@@ -136,8 +136,8 @@ const DEFENCE := {
 const DEFENCE_WORDS := {
 	"warrior": {
 		"thickskin": "Below 50% life, 100% more armour.",
-		"bulwark": "20% increased armour for each enemy within 1.2 tiles, up to 100%.",
-		"shieldwall": "When your Barrier breaks, enemies within 2.4 tiles are knocked back 1.6 tiles and stunned for 1 second. 50% reduced duration on Elites. Does not affect Bosses.",
+		"bulwark": "20% increased armour for each enemy within 1.2m, up to 100%.",
+		"shieldwall": "When your Barrier breaks, enemies within 2.4m are knocked back 1.6m and stunned for 1 second. 50% reduced duration on Elites. Does not affect Bosses.",
 	},
 	"brawler": {
 		"vguardup": "Between punches, take 50% less damage from the front. After you dodge a hit, your next punch deals 100% more damage.",
@@ -261,17 +261,17 @@ const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const BigTalents := preload("res://scripts/big_talents.gd")
 const ROLL_TWIGS := {
 	"warrior": {"id": "rollthrust", "name": "Running Thrust", "path": "iron", "from": "thickskin", "at": [6.8, 3.85],
-		"text": "Your roll becomes a lunge: spring 3.5 tiles blade first, and run the first enemy in your way through for 120% of your TAP's damage."},
+		"text": "Your roll becomes a lunge: spring 3.5m blade first, and run the first enemy in your way through for 120% of your TAP's damage."},
 	"ranger": {"id": "rolltumble", "name": "Tumble Shot", "path": "wind", "from": "fleet", "at": [0.0, -0.4],
-		"text": "Coming up out of your roll, you loose a TAP arrow at the nearest enemy within 8 tiles."},
+		"text": "Coming up out of your roll, you loose a TAP arrow at the nearest enemy within 8m."},
 	"mage": {"id": "rollblink", "name": "Blink", "path": "lightning", "from": "charged", "at": [1.5, 2.95],
-		"text": "Your roll becomes a Blink: vanish and appear 3.5 tiles away at once. Nothing can hurt you for a moment after."},
+		"text": "Your roll becomes a Blink: vanish and appear 3.5m away at once. Nothing can hurt you for a moment after."},
 	"warlock": {"id": "rollshadow", "name": "Shadow Roll", "path": "man", "from": "branded", "at": [0.4, 4.05],
 		"text": "Every enemy you roll through is Cursed."},
 	"tinkerer": {"id": "rollbomb", "name": "Parting Gift", "path": "works", "from": "bombsaway", "at": [-3.0, 0.0],
-		"text": "Your roll leaves a bomb where it began. It bursts 0.7 seconds later within 1.6 tiles for 100% of your TAP's damage."},
+		"text": "Your roll leaves a bomb at the start. The bomb bursts 0.7 seconds later within 1.6m for 100% of your TAP's damage."},
 	"brawler": {"id": "rollshoulder", "name": "Shoulder Roll", "path": "jump", "from": "vlightfeet", "at": [4.2, 3.7],
-		"text": "Every enemy you roll through takes 40% of your TAP's damage, is knocked 1.2 tiles aside and Staggered. Bosses are only hit."},
+		"text": "Every enemy you roll through takes 40% of your TAP's damage, is knocked 1.2m aside and Staggered. Bosses are only hit."},
 }
 
 
@@ -392,7 +392,7 @@ static func _godot_tune() -> void:
 const OWN_WORDS := {
 	# (WHAT IS A CLASS'S OWN IN ITS TREE, words.gd POISON_TREE: the Ranger's Venom, his poison eight doses deep)
 	"ranger": {
-		"venom": "Poison stacks up to 8 times. On death, Poisoned enemies release a cloud within 1.6 tiles for 3 seconds. Enemies within the cloud are Poisoned.",
+		"venom": "Poison stacks up to 8 times. On death, Poisoned enemies release a cloud within 1.6m for 3 seconds. Enemies within the cloud are Poisoned.",
 	},
 	# (Hearth: burning's own hers alone, words.gd BURN_HEARTH; in place of her mana back the faster, which this port has not)
 	"mage": {
@@ -405,8 +405,8 @@ const OWN_WORDS := {
 		# we use in there”)
 		# (in the Story chat's new style since 10 Dec 2026, his words above kept in it: docs/story/talent_texts.md)
 		"gunarm": "The Golem's cannon becomes a Tesla Coil that zaps the nearest enemy. HOLD to charge a beam.",
-		"lightningrod": "After the Golem's big shot, enemies within 4 tiles of the Golem attack the Golem instead of you for 3 seconds.",
-		"shrapnel": "The Golem's shots explode within 1.4 tiles for 60% damage.",
+		"lightningrod": "After the Golem's big shot, enemies within 4m of the Golem attack the Golem instead of you for 3 seconds.",
+		"shrapnel": "The Golem's shots explode within 1.4m for 60% damage.",
 		"prospector": "The Golem's big shot digs up 4 piles of gold where the shot lands.",
 	},
 }
@@ -689,7 +689,7 @@ static func take_problem(cls: String, level: int, taken: Array, id: String) -> S
 		var nx := next_point(cls, level, taken)
 		return "No points left" if nx < 0 else "Next point at level %d" % nx
 	if not _way_open(t, taken):
-		return "Take one joined to it first"
+		return "Take a joined talent first"
 	if _fork_other(cls, id, taken):
 		if B5.on():
 			for p in B5.PAIRS:
@@ -732,7 +732,7 @@ static func unlearn_problem(cls: String, taken: Array, id: String) -> String:
 			var d := of(cls, x)
 			if not d.is_empty() and not reach.has(x) and _way_open(d, reach) and not _not_his_weapon(cls, d, rest):
 				reach.append(x)
-	return "" if reach.size() == rest.size() else "Undo the ones after it first"
+	return "" if reach.size() == rest.size() else "Undo the later talents first"
 
 
 ## What the taken talents add to his numbers (talentMods: only those that are numbers alone, none remade).

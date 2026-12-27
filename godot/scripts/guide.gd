@@ -3,8 +3,7 @@
 ##   USE    his first word is on a move: what to press, the move's name with its words, and the word's own plain line (for
 ##          a while after it is put there)
 ##   FIGHT  in a fight, till each is done: a line for each move open (TAP to STRIKE, TAP + HOLD to SLAM, SWIPE to LUNGE, or with a
-##          mouse LEFT CLICK, RIGHT CLICK, SPACE) and, once his life has fallen under 40% with a flask in hand, TAP THE FLASK (Q)
-##          to HEAL; each ticked as it is done (game.ts guideRows, updateGuide: `met` once an enemy awake is near him first)
+##          mouse LEFT CLICK, RIGHT CLICK, SPACE); each ticked as it is done (game.ts guideRows, updateGuide: `met` once an enemy awake is near him first)
 ##   SMITH  his first word in hand, whichever it is: put it on Strike (in a fight: when the fight is over)
 ##   TAKE   a word lying near, before he has set one: walk over it
 ##   CARRY / RING  the stone in hand: for a few seconds on finding it, and on coming into town with it
@@ -13,7 +12,7 @@
 ##   MOVE   till 3 tiles walked
 ## The first word's prompts are a new player's lesson: once a word has been set in a move they are over (game.ts endGuide;
 ## loot.gd `taught`), and a word come by after that is only announced (hud.gd WORD FOUND).
-## `point`: what the prompt points at on the screen, an attack's plate (0, 1), the Lunge's button (2), the flask (3) or the INVENTORY
+## `point`: what the prompt points at on the screen, an attack's plate (0, 1), the Lunge's button (2) or the INVENTORY
 ## button (4: THE FIRST BURN); -1 nothing.
 ## `gesture`: with a finger, the gesture the prompt asks for, drawn as a ghost where it should be made (main.ts hudIn.gesture;
 ## touch.gd draws it): {kind: stick|tap|hold|flick, at (game pixels on the screen, a tap's or a hold's), dir (the stick's)}.
@@ -56,23 +55,17 @@ var _givers: Array = []
 var _back := ""
 var _place := ""
 var _frame := -1
-## THE FIGHT'S LESSON (game.ts newGuide: met, low, quick, slow, evade, flask), kept in the save
+## THE FIGHT'S LESSON (game.ts newGuide: met, quick, slow, evade; the potion's is a lesson of its own: potion_lesson.gd), kept in the save
 var met := false
 ## (THE CHAINED FOE MADE PLAIN: how long the banner of the first chained foe he meets has yet to be seen: chained_rare.gd)
 var chained_t := 0.0
 ## (THE SONGBIRD MADE PLAIN: how long the banner to take the King's broken songbird has yet to be seen: act3/quest1620.gd)
 var bird_t := 0.0
-var low := false
 var quick := false
 var slow := false
 var evade := false
-var flask := false
-## (defs.ts GUIDE: the flask is pointed out when his life first falls below this share; monsters this near, and awake, are a
-## fight; TUNE.aggroRadius + 1.5, an enemy this near and seen: met)
-const LOW_LIFE := 0.4
+## (TUNE.aggroRadius + 1.5, an enemy this near and seen: met)
 const MET := 9.0 + 1.5
-## (ui/guide.ts pressName, with a finger and with a mouse, the flask's)
-const FLASK_PRESS := ["Q", "TAP THE FLASK"]
 var gesture := {}
 ## (ui/guide.ts guideAttack) The attack the prompt asks a word onto just now, out of a fight, or -1: a controller's Y opens the
 ## inventory there.
@@ -89,7 +82,7 @@ var hold_hint := preload("res://scripts/act1/hold_hint.gd").new()
 ## at his yes to the picture (docs/mockups/quest_words/left_lines_shorter.png): “Yes, new build (Recommended)”.
 const QUEST_LOG := {
 	"stone": ["THE MASTER RUNE-STONE", "Find the fallen wordsmith."],
-	"stoneCarried": ["THE MASTER RUNE-STONE", "Bring it to the wordsmith."],
+	"stoneCarried": ["THE MASTER RUNE-STONE", "Give the wordsmith the stone."],
 	"furnace": ["THE FURNACE", "Shut down the furnace."],
 	"furnaceGear": ["THE FURNACE", "Set the gear in the crank."],
 	"furnaceOut": ["THE FURNACE", "Speak to the armourer."],
@@ -99,16 +92,16 @@ const QUEST_LOG := {
 	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
 	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
-	"meldCarried": ["THE MELDSTONE", "Bring it to the wordsmith."],
+	"meldCarried": ["THE MELDSTONE", "Carry the Meldstone to town."],
 	# (THE FIRST MELD, loot.gd FIRST_MELD: its last step, and with no runedust)
 	"meldFirst": ["THE MELDSTONE", "Meld two words at the wordsmith."],
-	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops it."],
+	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops runedust."],
 	# (floors 6 to 10: the mystic's muster roll, act1/quest610.gd MUSTER_QUEST roll_step; docs/story/muster_roll_quest.md section 8)
 	"rollFind": ["THE MUSTER ROLL", "Find the stronghold in the Quarry."],
 	"rollFindAny": ["THE MUSTER ROLL", "Find a cult stronghold."],
-	"rollGuards": ["THE MUSTER ROLL", "Defeat its two guards."],
+	"rollGuards": ["THE MUSTER ROLL", "Defeat the two guards."],
 	"rollTake": ["THE MUSTER ROLL", "Take the guard's word."],
-	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry one."],
+	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry a word."],
 	"rollAltar": ["THE MUSTER ROLL", "Give the altar a word."],
 	"rollDoor": ["THE MUSTER ROLL", "Go through the door."],
 	"rollWave": ["THE MUSTER ROLL", "Defeat wave %d of %d."],
@@ -117,23 +110,23 @@ const QUEST_LOG := {
 	"rollBack": ["THE MUSTER ROLL", "Bring the roll to the mystic."],
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
-	"featherCarried": ["THE QUEEN'S FEATHER", "Bring it to the mystic."],
-	"wardstone": ["THE WARD-STONE", "Take its pieces (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set them in the obelisks."],
+	"featherCarried": ["THE QUEEN'S FEATHER", "Give the mystic the feather."],
+	"wardstone": ["THE WARD-STONE", "Take the pieces (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set pieces in the obelisks."],
 	"wardstoneDone": ["THE WARD-STONE", "Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
 	"jar": ["THE CRIER'S VOICE", "Find a Silent Order jar."],
-	"jarCarried": ["THE CRIER'S VOICE", "Bring it to the mystic."],
+	"jarCarried": ["THE CRIER'S VOICE", "Bring the jar to the mystic."],
 	"pages": ["THE UNSTRUCK PAGES", "Find the pages (%d of 3)."],
 	"pagesWhole": ["THE UNSTRUCK PAGES", "Wipe away the Censor's ink."],
 	"clapper": ["THE CLAPPER", "Ring every bell in time."],
-	"clapperCarried": ["THE CLAPPER", "Bring it to the armourer."],
+	"clapperCarried": ["THE CLAPPER", "Take the armourer the clapper."],
 	# (floors 16 to 20: the armourer's songbird, the stranger's court, the knight-captain's voice)
-	"bird": ["THE SONGBIRD", "Find its parts (%d of 3)."],
-	"birdWhole": ["THE SONGBIRD", "Bring it to the armourer."],
+	"bird": ["THE SONGBIRD", "Find the parts (%d of 3)."],
+	"birdWhole": ["THE SONGBIRD", "Give the armourer the bird."],
 	"court": ["THE ROYAL COURT", "Gather the four royals."],
-	"courtWhole": ["THE ROYAL COURT", "Bring them to the stranger."],
-	"captain": ["THE KNIGHT-CAPTAIN", "Return his voice to him."],
+	"courtWhole": ["THE ROYAL COURT", "Bring the cards to the stranger."],
+	"captain": ["THE KNIGHT-CAPTAIN", "Return the captain's voice."],
 }
 
 
@@ -212,7 +205,7 @@ func quest_log() -> Array:
 				out.append(_logged("featherCarried"))
 			"given":
 				# (and not once the Fen is beaten and its way taken home, the way open to the eleventh: the Drowned Eye is dead, and
-				# "Set them in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
+				# "Set pieces in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
 				if int(loot.cleared) < 10 and int(main.way_depth) < 11:
 					var p = q6.get("pillars")
 					if p != null and is_instance_valid(p) and p.siege_broken():
@@ -439,7 +432,7 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 			chained_t -= dt
 		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
 		# caption, at his pick “2, title big (Recommended)”)
-		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take his word."}
+		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take the foe's word."}
 	# (THE SONGBIRD MADE PLAIN: the King fallen, the bird before his throne not yet taken; the title big, as the chained foe's;
 	# gone once it is taken: act3/quest1620.gd)
 	var q16 = main.get("quest1620")
@@ -563,7 +556,7 @@ func _lesson() -> Dictionary:
 		if _touch():
 			gesture = {"kind": _flick()} if at == 2 else _on_monster("tap" if at == 0 else "hold")
 		return {"caption": "WORDSMITHING", "text": "%s: %s" % [press_name(at), str(L.r(at)["name"]).to_upper()], "sub": says}
-	# FIGHT: in a fight, a line for each move open (and the flask once wanted) till each is done
+	# FIGHT: in a fight, a line for each move open till each is done
 	var fight: bool = not town and fighting()
 	var rows := rows_now()
 	if fight and rows.any(func(r): return not r["done"]):
@@ -574,7 +567,7 @@ func _lesson() -> Dictionary:
 		if held != "":
 			var name: String = str(Words.word(held)["name"]).to_upper()
 			if main._in_fight():
-				return {"caption": "WORDSMITHING", "text": "You hold a word: %s" % name, "sub": "When the fight is over, it goes on %s." % strike}
+				return {"caption": "WORDSMITHING", "text": "You hold a word: %s" % name, "sub": "When the fight is over, the word goes on %s." % strike}
 			point = 0
 			ask_at = 0
 			# (with a controller: Y opens the inventory at that attack)
@@ -583,7 +576,7 @@ func _lesson() -> Dictionary:
 			return {"caption": "WORDSMITHING", "text": "Put %s on %s" % [name, strike], "sub": ("Press Y to use %s %s." if _pad() else "Tap to use %s %s.") % [name, strike]}
 		var lying: String = _word_near(hero.world)
 		if lying != "":
-			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over it to take it."}
+			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over to take the word."}
 	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
 	# ghost on him)
 	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)
@@ -609,12 +602,12 @@ func _lesson() -> Dictionary:
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
 			if main.OneFloor.here(main):
-				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this level's boss: the way home opens as he falls." if main.PortalRun.on() else "Beat this floor's boss: the waypoint home wakes as he falls."}
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this level's boss: the way home opens as the boss falls." if main.PortalRun.on() else "Beat this floor's boss: the waypoint home wakes as the boss falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:
 				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Use the waypoint and speak to the wordsmith in town."}
-			return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Take it to the wordsmith in town."}
+			return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Take the stone to the wordsmith in town."}
 		return {}
 	if town and not loot.ring_lit:
 		if hero.walked < STEPS:
@@ -640,8 +633,7 @@ func _lesson() -> Dictionary:
 	return {}
 
 
-## (game.ts updateGuide) What the fight's lesson has seen done, and whether it has begun: a move once used, the flask once drunk
-## (loot.gd drink), his life once low with a flask in hand, an enemy awake and near once seen. A test hero has no lessons.
+## (game.ts updateGuide) What the fight's lesson has seen done, and whether it has begun: a move once used, an enemy awake and near once seen. A test hero has no lessons.
 func _fight_step() -> void:
 	if int(main.get("trial")) > 0 or main.get("practice") == true or main.loot.taught:
 		return
@@ -651,8 +643,6 @@ func _fight_step() -> void:
 	quick = quick or int(h.uses[0]) > 0
 	slow = slow or int(h.uses[1]) > 0
 	evade = evade or int(h.uses[2]) > 0
-	if not low and h.life < h.max_life * LOW_LIFE and main.loot.potions > 0:
-		low = true
 	if not met and main._monsters != null:
 		for m in main._monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.world.distance_to(h.world) < MET:
@@ -661,7 +651,7 @@ func _fight_step() -> void:
 
 
 ## (game.ts guideRows, with FIRST_LEVELS) The lines of the fight's lesson showing, each with whether it is done: only the moves
-## open, each as it opens; the flask once wanted.
+## open, each as it opens.
 func rows_now() -> Array:
 	if not met or main.loot.taught:
 		return []
@@ -671,13 +661,11 @@ func rows_now() -> Array:
 		out.append({"id": "slow", "done": slow})
 	if h.move_open(2):
 		out.append({"id": "evade", "done": evade})
-	if low:
-		out.append({"id": "flask", "done": flask})
 	return out
 
 
 ## (ui/guide.ts guideBanner 'fight'; main.ts hudIn.gesture) The fight's lesson as the prompt draws it, a line for each; what it
-## points at (the dodge, the flask: the newest not done); and with a finger the gesture the next line asks for.
+## points at (the dodge); and with a finger the gesture the next line asks for.
 func _fight_banner(rows: Array) -> Dictionary:
 	var h = main.hero
 	var t: bool = _touch()
@@ -692,15 +680,13 @@ func _fight_banner(rows: Array) -> Dictionary:
 		# (THE NEW SWIPE+HOLD MOVES, aimed.gd: the swipe kept down makes the class's own new move, named so)
 		if i == 2 and SwipeHold.on and Aimed.verb(h) != "":
 			what[id] = "to %s" % Aimed.verb(h)
-	how["flask"] = "X" if _pad() else (FLASK_PRESS[1] if t else FLASK_PRESS[0])
-	what["flask"] = "to HEAL"
 	var lines: Array = []
 	var open: Array = []
 	for r in rows:
 		lines.append({"id": r["id"], "how": how[r["id"]], "what": what[r["id"]], "done": r["done"]})
 		if not r["done"]:
 			open.append(r["id"])
-	point = 3 if open.has("flask") else (2 if open.has("evade") else -1)
+	point = 2 if open.has("evade") else -1
 	if t and not open.is_empty():
 		match open[0]:
 			"quick":
@@ -887,7 +873,7 @@ func _move_banner() -> Dictionary:
 
 
 func _go_up() -> String:
-	return "He stands in the ring of stones. Go up to him and press B." if _pad() else ("He stands in the ring of stones. Tap him." if _touch() else "He stands in the ring of stones. Go up to him and press E.")
+	return "Go up to the wordsmith in the ring of stones and press B." if _pad() else ("Tap the wordsmith in the ring of stones." if _touch() else "Go up to the wordsmith in the ring of stones and press E.")
 
 
 ## THE GUIDE'S POINTER drawn on another screen (THE FIRST MELD on the wordsmith's half: inventory.gd, rune_bag.gd, meld_stone.gd),
