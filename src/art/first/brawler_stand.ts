@@ -63,7 +63,7 @@ export function runAt(t: number): BrPose {
   return elbows({ ...G,
     px: 1, py: -1.8 * sway, pz: -6.4 - 3.8 * low, yaw: 6 + 13 * sway, pitch: 20, roll: 3 * sway, twist: 10 - 28 * sway, bend: 12 + 3 * low, side: -6 * sway, hunch: 18, shrug: 0.6 + 0.1 * low,
     faceTurn: 0, faceUp: 12, faceTilt: -3 * sway,
-    rhx: 18 - 2.5 * sway, rhy: 2, rhz: 1.5 - 1.6 * late, rRoll: 40, lhx: 13.5 + 2.5 * sway, lhy: 2, lhz: 1 - 1.6 * late, lRoll: 10,
+    rhx: 18 - 2.5 * sway, rhy: 2, rhz: 1.5 - 1.6 * late, rRoll: 40, lhx: 15.5 + 1.2 * sway, lhy: 3.5, lhz: 1.5 - 1.6 * late, lRoll: 10,
     ...foot(false, R.x + 2, -6, R.tip, -5, R.z), rk: -8, ...foot(true, L.x + 2, 6, L.tip, 5, L.z), lk: 8,
   }, [0.1, 0.4, -1], [0.1, -0.4, -1]);
 }
@@ -78,7 +78,7 @@ export function townAt(t: number): BrPose {
     px: -0.5, py: 3.0 + 0.5 * sl, pz: -1.8 - 0.3 * br, yaw: 8, pitch: -1, roll: -5, twist: 4, bend: 3 - 2 * br, side: 7, hunch: 8 - 3 * br, shrug: 0.12 + 0.1 * br,
     faceTurn: -6 + 5 * sl, faceUp: 6, faceTilt: -2,
     // (the left thumb in his belt, the right hand hanging half open)
-    lhIn: 0, lhx: 6.2, lhy: -5.2, lhz: -23.0, lRoll: 60, lCock: 10, lOpen: 0.15, rhIn: 0, rhx: 5.5 + 0.6 * sl, rhy: -3.6, rhz: -28.5 + 0.7 * br, rRoll: 35, rOpen: 0.55, rCock: -14,
+    lhIn: 0, lhx: 6.2, lhy: -5.2, lhz: -23.0, lRoll: 60, lCock: 10, lOpen: 0.15, rhIn: 0, rhx: 5.5 + 0.6 * sl, rhy: -3.6, rhz: -28.5 + 0.7 * br, rRoll: 35, rOpen: 0.85, rCock: -8,
     ...foot(true, 7, 11, 0, 22), lk: 14, ...foot(false, 13, -13, 0, -20), rk: -14,
   }, [-0.5, 1, 0.1], [-0.6, -0.8, 0]);
 }

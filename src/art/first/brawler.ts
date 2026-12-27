@@ -200,16 +200,16 @@ function fist(F: Form, n: string, h: FistAt, open: number, el: V3): void {
   const fa = norm(sub(wrist, el));
   F.begin(`wrap${n}`, linen);
   const rr = (at: V3, z: V3, th: number, bk: number, pm: number): V3[] => { const zz = norm(z), x = sq(h.palm, zz, h.palm), y = cross(zz, x); return row(at, x, y, { t: 0, f: pm * K, b: bk * K, s: th * K, q: 2.5 }, 16); };
-  F.loft([rr(at3(wrist, fa, -2.8), fa, 3.7, 3.5, 3.5), rr(at3(wrist, fa, -2.2), fa, 4.1, 4.0, 3.9), rr(at3(wrist, fa, 0.6), norm(add(fa, o)), 4.2, 3.9, 3.8), rr(P(-2.2, 0, 0), o, 4.8, 4.4, 3.6), rr(P(0.8, 0, 0), o, 5.3, 4.8, 3.2), rr(P(3.2 - 1.4 * open, 0, -0.2), o, 5.3 - 0.3 * open, 4.6 - 1.6 * open, 2.6), rr(P(4.7 - 2.0 * open, 0, -0.9 + 0.6 * open), o, 4.8, 3.4 - 1.0 * open, 1.8), rr(P(5.2 - 2.3 * open, 0, -1.2 + 0.9 * open), o, 3.6, 1.8 - 0.6 * open, 1.0)], { cap: [true, true] });
+  F.loft([rr(at3(wrist, fa, -2.8), fa, 3.7, 3.5, 3.5), rr(at3(wrist, fa, -2.2), fa, 4.1, 4.0, 3.9), rr(at3(wrist, fa, 0.6), norm(add(fa, o)), 4.2, 3.9, 3.8), rr(P(-2.2 - 0.6 * open, 0, 0), o, 4.8 - 0.4 * open, 4.4 - 1.2 * open, 3.6 - 0.6 * open), rr(P(0.8 - 1.8 * open, 0, 0), o, 5.3 - 0.6 * open, 4.8 - 2.0 * open, 3.2 - 0.6 * open), rr(P(3.2 - 2.8 * open, 0, -0.2), o, 5.3 - 0.5 * open, 4.6 - 2.0 * open, 2.6 - 0.4 * open), rr(P(4.7 - 3.8 * open, 0, -0.9 + 0.7 * open), o, 4.8 - 0.2 * open, 3.4 - 1.0 * open, 1.8), rr(P(5.2 - 4.1 * open, 0, -1.2 + 1.0 * open), o, 3.6, 1.8 - 0.6 * open, 1.0)], { cap: [true, true] });
   // (fingers: from the knuckle over the front of the fist and back into the palm; an open hand's lie out ahead)
   const way = (shut: readonly V3[], wide: readonly V3[]): V3[] => shut.map((v, i) => lerp3(v, wide[i], open));
   for (let i = 0; i < 4; i++) {
     const b = 3.8 - i * 2.5, l = [0.2, 0.7, 0.4, -0.6][i], sp = b * 0.12 * open;
     F.begin(`finger${n}${i}`, digit);
-    F.tube(way([P(4.0 + l, b, -0.6), P(5.4 + l, b, 1.6), P(4.1 + l, b, 4.3), P(0.4, b, 4.7), P(-1.0, b, 3.4)], [P(2.4, b, -1.4), P(6.0 + l, b + sp * 2, -1.0), P(9.2 + l, b + sp * 4, 0.0), P(11.8 + l, b + sp * 5, 1.8), P(13.2 + l * 1.4, b + sp * 6, 3.6)]), [1.4, 1.6, 1.55, 1.45, 1.1].map((r) => r * K), h.thumb, 8);
+    F.tube(way([P(4.0 + l, b, -0.6), P(5.4 + l, b, 1.6), P(4.1 + l, b, 4.3), P(0.4, b, 4.7), P(-1.0, b, 3.4)], [P(-0.4, b, -0.6), P(3.6 + l * 0.5, b + sp, -1.0), P(7.2 + l, b + sp * 2, 0.2), P(9.6 + l, b + sp * 3, 2.2), P(10.6 + l * 1.4, b + sp * 3, 4.0)]), [1.4, 1.6, 1.55, 1.45, 1.1].map((r) => r * K), h.thumb, 8);
   }
   F.begin(`thumb${n}`, digit);
-  F.tube(way([P(-3.2, 3.6, 1.8), P(-0.4, 5.4, 3.4), P(2.6, 4.4, 5.4), P(3.6, 1.4, 6.0), P(3.6, 0.2, 5.8)], [P(-3.2, 3.6, 1.8), P(-1.2, 5.8, 2.8), P(1.4, 7.6, 3.6), P(3.8, 8.6, 4.0), P(4.8, 8.8, 4.0)]), [1.9, 2.0, 1.8, 1.6, 1.1].map((r) => r * K), h.out, 8);
+  F.tube(way([P(-3.2, 3.6, 1.8), P(-0.4, 5.4, 3.4), P(2.6, 4.4, 5.4), P(3.6, 1.4, 6.0), P(3.6, 0.2, 5.8)], [P(-3.6, 3.4, 1.0), P(-1.4, 5.4, 2.4), P(1.6, 6.4, 3.6), P(4.2, 6.6, 4.6), P(5.2, 6.4, 5.0)]), [1.9, 2.0, 1.8, 1.6, 1.1].map((r) => r * K), h.out, 8);
 }
 
 // --- HIS LEGS -------------------------------------------------------------------------------------------------------------------------------------------
@@ -313,6 +313,25 @@ function bandEnd(F: Form, e: End, eye: V3, _hips: V3): void {
   const i = ENDS.indexOf(e.of as (typeof ENDS)[number]);
   F.begin(`end${i}`, ENDRED);
   for (const p of e.pieces(eye)) F.flat(p.q[1] === p.q[2] ? [p.q[0], p.q[1], p.q[3]] : p.q);
+}
+/** THE BAND THROUGH A MOVE: `step` it with his joints every picture; the ends lag, whip and settle by themselves. `go`: how fast he himself goes, lengths a second. */
+export class BandWalk {
+  ends: End[] = [];
+  private last: V3 | null = null;
+  private t = 0;
+  /** `at`: where he stands (a step he takes in a move), so that the ends feel it. */
+  step(s: Skeleton, dt: number, go: V3 = [0, 0, 0], at: V3 = [0, 0, 0]): void {
+    const k0 = add(knotOf(s), at), from = this.last ?? k0, back = mul(s.face[0], -1), n = Math.max(1, Math.round(dt * 240)), h = dt / n;
+    if (!this.ends.length) this.ends = ENDS.map((of) => new End(of, k0, back));
+    for (let i = 1; i <= n; i++) {
+      this.t += h;
+      const g = 1 + 0.35 * Math.sin(this.t * 2.3) + 0.2 * Math.sin(this.t * 5.1), k = lerp3(from, k0, i / n);
+      // (his own wind as he goes; a breeze from before him when he stands)
+      const wind: V3 = [-go[0] - 95 * g, -go[1] + 12 * g, -go[2] + 14 * g], tr = { a: add(s.pelvis, at), b: add(s.neck, at), r: 12 };
+      this.ends.forEach((e, j) => e.step(add(k, mul(s.face[2], j ? -1.2 : 0.6)), wind, tr, h));
+    }
+    this.last = k0;
+  }
 }
 /** The band's ends after so many seconds in a light wind (lengths a second; the way it goes): for a still. */
 export function blown(s: Skeleton, secs: number, wind: V3 = [-150, 14, 16]): End[] {
