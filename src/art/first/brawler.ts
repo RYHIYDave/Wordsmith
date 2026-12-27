@@ -17,7 +17,7 @@ import type { Rot, Skeleton } from '../skeleton';
 /** The picture he is painted on, and the floor point under him (the Warrior's: one size for all the heroes drawn large). */
 export const BR_CANVAS = { w: 360, h: 300, ax: 180, ay: 210 };
 /** How far he is turned for each of the game's eight ways. */
-export const BR_SPIN = { front: 0, sideR: 45, back: 90, away: 135, rearL: 180, sideL: -135, frontL: -90, toward: -45 } as const;
+export const BR_SPIN = { front: 0, sideR: 45, back: 90, away: 135, rearL: 180, sideL: -135, frontL: -90, toward: -45, /* (the game's names of two of them) */ side: 45, backL: 180 } as const;
 export type BrSide = keyof typeof BR_SPIN;
 
 // --- WHAT HE IS MADE OF: darkest first, a good step apart ------------------------------------------------------------------------------------------
