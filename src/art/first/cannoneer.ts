@@ -82,7 +82,7 @@ const limb = (a: V3, z: V3, x0: V3, rows: readonly (readonly [number, number, nu
 
 interface Stuffs { [k: string]: number }
 export function cfStuffs(b: Solid7, ember: number): Stuffs {
-  const calm = [1, 1, 2, 3, 4, 5, 6], band = b.stuff({ ramp: BAND, gain: 1.35, lift: 0.0, steps: calm, seam: 0.8, whole: 5, takes: 0.4 });
+  const calm = [1, 1, 2, 3, 4, 5, 6], deep = [1, 2, 2, 3, 4, 5, 6], band = b.stuff({ ramp: BAND, gain: 1.35, lift: 0.0, steps: calm, seam: 0.8, whole: 5, takes: 0.4 });
   const green = b.stuff({ ramp: GREEN, gain: 1.45, lift: -0.02, steps: calm, seam: 0.8, whole: 3, takes: 0.4 });
   return {
     band, green,
@@ -90,13 +90,13 @@ export function cfStuffs(b: Solid7, ember: number): Stuffs {
     face: b.stuff({ ramp: FACE, gain: 1.3, lift: -0.04, steps: [1, 2, 2, 3, 4, 5, 5], seam: 0.9, whole: 3, takes: 0.3 }),
     hair: b.stuff({ ramp: HAIR, gain: 1.45, lift: -0.02, steps: calm, seam: 1.7, whole: 4, takes: 0.2 }),
     tache: b.stuff({ ramp: ramp7(LINE, '#3a1a30', '#562630', '#703430', '#8c4a34', '#a8623c', '#c88650'), gain: 1.4, lift: 0.0, steps: calm, seam: 1.0, whole: 3, takes: 0.2 }),
-    red: b.stuff({ ramp: RED, gain: 1.4, lift: -0.06, steps: calm, seam: 0.6, whole: 5, takes: 0 }),
-    shirt: b.stuff({ ramp: CREAM, gain: 1.4, lift: -0.05, steps: calm, seam: 0.8, whole: 5, takes: 0.4, paint: (u, _v, t) => ((((Math.floor(u) % 2) + 2) % 2) ? [band, t] as const : 0) }),
-    slate: b.stuff({ ramp: SLATE, gain: 1.6, lift: -0.11, steps: calm, seam: 0.8, whole: 8, takes: 0.3 }),
-    leather: b.stuff({ ramp: LEATHER, gain: 1.4, lift: -0.06, steps: calm, seam: 0.6, whole: 5, takes: 0.3 }),
-    boot: b.stuff({ ramp: BOOT, gain: 1.6, lift: -0.13, steps: calm, seam: 0.7, whole: 6, takes: 0.2 }),
-    oak: b.stuff({ ramp: OAK, gain: 1.5, lift: -0.12, steps: calm, seam: 0.7, whole: 5, takes: 0.3 }),
-    hoop: b.stuff({ ramp: HOOP, gain: 1.45, lift: -0.12, steps: calm, seam: 0.6, whole: 3, takes: 0.4 }),
+    red: b.stuff({ ramp: RED, gain: 1.4, lift: -0.06, steps: deep, seam: 0.6, whole: 5, takes: 0 }),
+    shirt: b.stuff({ ramp: CREAM, gain: 1.4, lift: -0.05, steps: deep, seam: 0.8, whole: 5, takes: 0.4, paint: (u, _v, t) => ((((Math.floor(u) % 2) + 2) % 2) ? [band, t] as const : 0) }),
+    slate: b.stuff({ ramp: SLATE, gain: 1.6, lift: -0.11, steps: deep, seam: 0.8, whole: 8, takes: 0.3 }),
+    leather: b.stuff({ ramp: LEATHER, gain: 1.4, lift: -0.06, steps: deep, seam: 0.6, whole: 5, takes: 0.3 }),
+    boot: b.stuff({ ramp: BOOT, gain: 1.6, lift: -0.13, steps: deep, seam: 0.7, whole: 6, takes: 0.2 }),
+    oak: b.stuff({ ramp: OAK, gain: 1.5, lift: -0.12, steps: deep, seam: 0.7, whole: 5, takes: 0.3 }),
+    hoop: b.stuff({ ramp: HOOP, gain: 1.45, lift: -0.12, steps: deep, seam: 0.6, whole: 3, takes: 0.4 }),
     brass: b.stuff({ ramp: BRONZE, gain: 1.6, lift: -0.05, steps: calm, seam: 0.6, whole: 3, takes: 0.4 }),
     bronze: b.stuff({ ramp: BRONZE, gain: 1.75, lift: -0.13, steps: calm, seam: 0.6, whole: 6, takes: 0.5 }),
     iron: b.stuff({ ramp: IRON, gain: 1.75, lift: -0.13, steps: calm, seam: 0.6, whole: 4, takes: 0.5 }),
