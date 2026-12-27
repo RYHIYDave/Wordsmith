@@ -216,6 +216,9 @@ var _caps: Array = []
 var _pouch: Array = []   # {r, w, bare, stone}
 var _cells: Array = []   # {r, where, item, worn}
 var _over := {}
+## (ATTACKS: beside a service, whether a move has been pressed to be read; where the card of the move read stands: inventory_anew.gd attack_card)
+var _read_on := false
+var _read_r := Rect2()
 var _card_buttons: Array = []  # [Rect2, id]
 var _tal  # talents_page.gd
 var _tal_buttons: Array = []  # [Rect2, action, arg]
@@ -307,6 +310,11 @@ func toggle() -> void:
 	_look = null
 	_pending = {}
 	_result = {}
+	_read_on = false
+	_read_r = Rect2()
+	# (ATTACKS opens on the tap's attack; the HUD's plates choose their own after: open_on)
+	if visible:
+		_focus = 0
 	_note_t = 0.0
 	_flash = {}
 	_drag = {}
@@ -480,6 +488,10 @@ func _pressed(at: Vector2) -> void:
 		if b[0].has_point(at) or (b.size() > 2 and (b[2] as Rect2).has_point(at)):
 			_press(b[1], null)
 			return
+	# (ATTACKS: the card of the move read hides what is under it; beside a service a press on it puts it away)
+	if _read_r.has_area() and _read_r.has_point(at):
+		_read_on = false
+		return
 	# (THE RUNE BAG: a press on it is its own)
 	if _rb_on != "" and _rb.press(at):
 		return
@@ -543,6 +555,7 @@ func _pressed(at: Vector2) -> void:
 			return
 	for h in _hits:
 		if h[0].has_point(at):
+			_read_on = false
 			# (THE VENDOR'S HALF: a piece of his pressed is picked, and may be carried across; pressed again, it is bought)
 			if h[1] == "buy" or h[1] == "buyback":
 				if _shelf_pick == [h[1], h[2]]:
@@ -561,6 +574,7 @@ func _pressed(at: Vector2) -> void:
 			return
 	_shelf_pick = []
 	_picked = {}
+	_read_on = false
 	# a press on nothing: whatever was in hand is put down
 	_word = ""
 	_look = null
@@ -759,6 +773,8 @@ func _press(action: String, arg) -> void:
 			pass
 		"change":
 			hero.change_move(int(arg))
+		"change_on":
+			hero.change_move(clampi(_focus, 0, 2))
 		"tab":
 			if arg != _page:
 				if loot.first_word_waits() and arg != "attacks":
@@ -773,6 +789,7 @@ func _press(action: String, arg) -> void:
 					_pending = {}
 					_result = {}
 					_picked = {}
+					_read_on = false
 		"word":
 			_word = arg
 			_pending = {}
@@ -780,6 +797,7 @@ func _press(action: String, arg) -> void:
 			_result = {}
 		"slot":
 			_focus = arg[0]
+			_picked = {}
 			var held = hero.loadout.slots(arg[0], arg[1])[arg[2]]
 			if _word != "":
 				_drop(_word, {"kind": "slot", "i": arg[0], "side": arg[1], "k": arg[2]})
@@ -791,12 +809,16 @@ func _press(action: String, arg) -> void:
 				_look = null
 				_say("Pick a word first, or drag it here" if loot.spare() > 0 else "No spare words")
 		"ring", "ring_read", "ring_one", "ring_all", "ring_empty":
+			_picked = {}
+			_read_on = true
 			_ring_press(action)
 		"plate":
-			# a move is pressed: it is the one read out (a word in hand stays in hand)
+			# a move is pressed: it is the one read out (a word in hand stays in hand), in place of a piece of the bag
 			_focus = arg
 			_look = null
 			_result = {}
+			_picked = {}
+			_read_on = true
 		"worn", "bag":
 			var where = arg
 			# (BINDING: the second piece, pressed while the question waits for it: ui/inventory.ts)
@@ -1573,6 +1595,7 @@ func _draw() -> void:
 	# (THE SKILL TREES: the card of the talent being read, over the game's half)
 	if Slate.ON:
 		_nu.beside()
+		_nu.attack_card(blink)
 	if _page == "talents":
 		_tal_buttons = _tal.draw_card(hero, loot.talent_level(), loot.gold, main.is_home(main.place), W / K, _vh() / K, loot.level)
 	if Slate.ON and _note_t > 0.0:
