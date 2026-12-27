@@ -10,7 +10,8 @@
 //                           catches it, and wrenches it back into his guard. (It never strikes the floor: that is the maul's.)
 import { TUNE } from '../game/defs';
 import { Hung } from './first_cloth';
-import { KNIGHT_RUN3, UNITS_PER_TILE } from './moves3';
+import { KNIGHT_RUN3, KNIGHT_TOWN_RUN3, UNITS_PER_TILE } from './moves3';
+import { WU_TOWN_SHOD_REST } from './warrior_up_moves';
 import { FLAPS, WF_BODY, WF_SWORD, clothNow, hangCoat, swordOf } from './warrior_first';
 import type { Coat } from './warrior_first';
 import type { Span } from './first_sweep';
@@ -69,7 +70,7 @@ function flow(keys: readonly Key3[], step = FR / 2): Key3[] {
 }
 
 /** A move: its keys, how many pictures at how many a second, whether it goes round, when it lands (a picture). */
-export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second) */ wind?: V3; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean }
+export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second) */ wind?: V3; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean; /** in town: the sword on his back, his arms folded or loose */ away?: 'folded' | 'loose' }
 
 // --- STANDING: two breaths, deep ones, the shoulders rising with them; his weight goes over and back; the point stirs; once in the round his chin comes up
 const stand: WfMove = {
@@ -91,6 +92,25 @@ const running: WfMove = {
     return { at: k.at, ease: 'lin' as const, pose: { ...p, pz: p.pz + 1.2, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12, pitch: 19, bend: q.bend + 4, hunch: 8, side: 9, faceUp: 6, yaw: q.yaw - 12, twist: q.twist - 20,
       rhIn: 0, rhx: 9.5 + swing * 1.6, rhy: 4.4, rhz: -18.5, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, wAz: 173 + swing * 5, wEl: -13 + 4 * Math.cos(((k.at / 0.25) % 1) * Math.PI * 2) } as unknown as P };
   }),
+};
+
+// --- IN TOWN: the game's own stance and run there (“Nothing about town needed to change.”), by his size: the great sword on his back, his arms folded, his feet apart, his head up; he
+// breathes, his weight goes over from the one leg to the other, he looks along the street. Running, his arms swing loose.
+const T0 = WU_TOWN_SHOD_REST as unknown as Record<string, number>, TALL = ['px', 'py', 'pz', 'lfx', 'lfy', 'lfz', 'rfx', 'rfy', 'rfz', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz'] as const;
+const grown = (p: Record<string, number>): Record<string, number> => { const q = { ...p }; for (const f of TALL) if (q[f] !== undefined) q[f] *= K; return q; };
+export const WF_TOWN: Bones = { ...standing(B0), ...grown(Object.fromEntries(Object.entries(T0))) } as unknown as Bones;
+const inTown = (keys: readonly Key3[]): Key3[] => flow(keys.map((k) => ({ ...k, pose: { ...WF_TOWN, ...k.pose } })));
+const W = WF_TOWN;
+const town: WfMove = {
+  name: 'town', n: 90, fps: 30, loop: true, wind: [-20, 6, 2], away: 'folded',
+  keys: inTown([
+    at(0), at(20, { pz: W.pz - 0.7, bend: W.bend + 2, hunch: 2 }), at(42, { py: W.py + 1.2, yaw: W.yaw + 3, twist: W.twist - 2, side: W.side + 1, faceTurn: 10, faceUp: 4 }),
+    at(64, { py: W.py + 0.9, pz: W.pz - 0.7, bend: W.bend + 2, hunch: 2, faceTurn: 14 }), at(90),
+  ]),
+};
+const townrun: WfMove = {
+  name: 'townrun', n: 15, fps: 30, loop: true, wind: [-130, 0, 0], away: 'loose',
+  keys: KNIGHT_TOWN_RUN3.motion.keys.map((k) => { const p = grown({ ...(k.pose as unknown as Record<string, number>) }); return { at: k.at, ease: 'lin' as const, pose: { ...p, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12 } as unknown as P }; }),
 };
 
 // --- THE CHAIN --------------------------------------------------------------------------------------------------------------------------------
@@ -186,7 +206,7 @@ const threeKeys = ((): Key3[] => {
 const THREE = flow(threeKeys);
 
 export const WF_MOVES = {
-  stand, run: running,
+  stand, run: running, town, townrun,
   cut1: { name: 'cut1', keys: flow(stepped(oneKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
   cut2: { name: 'cut2', keys: flow(stepped(twoKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
   cut3: { name: 'cut3', keys: flow(stepped(threeKeys)), n: 30, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
@@ -208,7 +228,7 @@ export function drape(m: WfMove, from?: Coat): Coat[] {
   const go = (t0: number, t1: number, each?: (f: number) => void): void => {
     const N = Math.round((t1 - t0) / DT);
     for (let i = 0; i < N; i++) {
-      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, m.name === 'run' ? 2 : 4);
+      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, runs = m.name.endsWith('run'), now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, runs ? 2 : 4, runs ? 0.25 : 0.6, runs ? 0.8 : 0);
       H.forEach((h, n) => h.step(now[n], DT));
       const f = (t * m.fps);
       if (each && Math.abs(f - Math.round(f)) < 1e-4) each(Math.round(f));

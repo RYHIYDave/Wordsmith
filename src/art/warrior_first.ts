@@ -93,8 +93,8 @@ export function beltOf(s: Skeleton): Belt {
   return { c: add(s.pelvis, mul(hu, B.waist * 0.78)), f: hf, l: hl, u: hu, a: B.waistDeep + 2.5, b: B.waistHalf + 2.7 };
 }
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
-/** What his coat is given at a moment. */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 4.0): Now[] {
+/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs). */
+export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 4.0, cling = 0.6, press = 0): Now[] {
   const w = beltOf(s), rods: Rod[] = [
     // (`knee`: the point of its plate stands four lengths out from the bone; as he runs less is asked, or his knees would part the coat and it would never hang before him)
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee },
@@ -105,7 +105,7 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 4.0): Now[] 
   ];
   return FLAPS.map((f) => {
     const C = f.of.cols, deg = Array.from({ length: C }, (_, j) => f.a + ((f.b - f.a) * j) / (C - 1));
-    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, f.lee), floor, cling: 0.6 };
+    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, Math.max(f.lee, press)), floor, cling };
   });
 }
 export type Coat = readonly (readonly (readonly V3[])[])[];
@@ -120,6 +120,8 @@ export interface FirstAround {
   out?: number;
   /** His scarf's two ends, laid with him (only for the stills: the game hangs them itself). */
   ends?: readonly End[];
+  /** IN TOWN the great sword is on his back and his hands are empty: his arms folded, or loose as he runs. */
+  away?: 'folded' | 'loose';
   /** Laid with him before he is painted (the sweep of a blow). */
   with?: (f: Form, cam: Cam) => void;
 }
@@ -133,7 +135,7 @@ export function groupOf(name: string): string {
   if (/^(skull|gap|brow|slit|muzzle|pivot)$/.test(q)) return 'helm';
   if (/^(wrap|knot|end)$/.test(q)) return 'scarf';
   if (/^(coat|flap)$/.test(q)) return 'coat';
-  if (/^(belt|buckle|buckleglow|pouch|pouchlid)$/.test(q)) return 'belt';
+  if (/^(belt|buckle|buckleglow|pouch|pouchlid|strap)$/.test(q)) return 'belt';
   if (/^(edge|edgeA|edgeB|groove|spine)$/.test(q)) return 'blade';
   if (/^(cross|block|grip|pommel)$/.test(q)) return 'hilt';
   if (/^lame\d/.test(name)) return `shoulder${S}`;
@@ -195,11 +197,16 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
   f.begin('hauberk', mail, -0.5);
   f.loft([ring(at3(w.c, hu, -1), hf, w.a - 1.4, hl, w.b - 1.4, 18), ring(hipMid, hf, B.pelvisDeep + 1.5, hl, B.pelvisHalf + 2, 18), ring(at3(hipMid, hu, -5), hf, B.pelvisDeep + 1.2, hl, B.pelvisHalf + 2, 18)], { cap: [false, true] });
   const breast = add(s.ribs, mul(s.chest[2], B.chest * 0.42)), gut = lerp3(s.waist, s.ribs, 0.5);
-  f.begin('coat', red);
   {
     // (folds that run from under the great shoulder down to the belt, deeper the nearer the belt)
     const F = (k: number) => (a: number): number => 1 + k * (bump(a, 24, 22) - 0.7 * bump(a, 58, 16) + bump(a, 92, 22) - 0.6 * bump(a, -8, 14) + 0.9 * bump(a, 318, 24) - 0.6 * bump(a, 288, 16) + bump(a, 258, 20) - 0.6 * bump(a, 128, 16) + bump(a, 160, 22) + 0.8 * bump(a, 208, 22) - 0.5 * bump(a, 184, 14));
     const N = 36;
+    if (around.away) strap(f, [
+      { c: at3(s.neck, cu, -0.4), x: cf, a: B.ribDeep * 0.74, y: cl, b: B.shoulderHalf * 0.7, s: 2.2 }, { c: at3(breast, s.chest[2], 2.6), x: s.chest[0], a: B.ribDeep + 2.6, y: s.chest[1], b: B.ribHalf + 2.9, s: 2.3 },
+      { c: at3(breast, s.chest[2], -1.4), x: s.chest[0], a: B.ribDeep + 3.0, y: s.chest[1], b: B.ribHalf + 2.7, s: 2.2 }, { c: gut, x: s.belly[0], a: B.waistDeep + 3.4, y: s.belly[1], b: B.waistHalf + 3.2, s: 2 },
+      { c: at3(w.c, hu, 1.2), x: hf, a: w.a + 0.4, y: hl, b: w.b + 0.4, s: 2 },
+    ]);
+    f.begin('coat', red);
     f.loft([
       ring(at3(s.neck, cu, 0.4), cf, 4.2, cl, 5.6, N),
       ring(at3(s.neck, cu, -1.6), cf, B.ribDeep * 0.92, cl, B.shoulderHalf * 0.82, N, { square: 2.3 }),
@@ -240,7 +247,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
   }
 
   // --- THE ARMS ------------------------------------------------------------------------------------------------------------------------------
-  const [aS, aE, aW] = B.armR, point = s.point, sw = swordOf(s);
+  const [aS, aE, aW] = B.armR, lying = around.away ? onHisBack(s) : null, held = lying ? { ...s, point: lying.point, across: lying.across } : s, sw = lying ? { guard: lying.guard, tip: lying.tip } : swordOf(s);
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L', sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, hand = left ? s.handL : s.handR, out = mul(cl, left ? 1 : -1);
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(hand, el), cf), dk = far(el);
@@ -261,10 +268,12 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     const ex = sq(bend, norm(sub(fd, mul(ud, -1)), fd)), ed = norm(add(ud, fd), ud), es = cross(ed, ex);
     f.begin(`elbow${S}`, steel, dk - 0.3);
     f.loft([[-3.6, 0.4], [-2.2, 0.86], [0, 1], [2.2, 0.86], [3.6, 0.4]].map(([y, r]) => [-104, -68, -34, 0, 34, 68, 104].map((a) => at3(at3(el, ed, y), ex, Math.cos(a * D) * (aE + 2.0) * r + (a === 0 ? 1.1 * r : 0), es, Math.sin(a * D) * (aE + 1.4) * r))), { open: true });
-    hands(f, { left, hand, fd, el, out, dk, grip: point, trunk: breast, aW, fore });
+    // (empty, a fist is closed round nothing, upright; of folded arms each hand holds the other arm)
+    const other = norm(sub(left ? s.shoulderR : s.shoulderL, left ? s.elbowR : s.elbowL)), grip = !around.away ? s.point : around.away === 'folded' ? other : sq(cu, fd);
+    hands(f, { left, hand, fd, el, out, dk, grip, trunk: breast, aW, fore });
     pauldron(f, { left, eye, sh, out, cu, cf, ud, dk: far(sh) * 1.7 });
   }
-  sword(f, s, sw);
+  sword(f, held, sw);
 
   // --- THE SCARF wound round his neck, thick; its knot behind his left shoulder ------------------------------------------------------------------
   const nk = at3(s.neck, cu, 0.6, cf, 0.8);
@@ -305,6 +314,27 @@ export function blownEnds(s: Skeleton, secs: number, wind: V3 = [-84, 14, 34]): 
   const ends = ENDS.map((e) => new End(e, knot, norm([-1, 0.2, 0])));
   for (let i = 0; i < secs * 120; i++) ends.forEach((e, n) => e.step(add(knot, mul(cu, n ? -0.8 : 0.6)), wind, trunk, 1 / 120));
   return ends;
+}
+/** THE GREAT SWORD ON HIS BACK, in town (art/carried.ts, as the game has it: “Nothing about town needed to change.”): the hilt up over his right shoulder, the blade down across his
+ *  back to beside his left calf. It is fixed to his chest. */
+export function onHisBack(s: Skeleton): { guard: V3; tip: V3; point: V3; across: V3 } {
+  const lean = 23 * D, [x, y, z] = s.chest, at = at3(at3(s.neck, x, -(B.ribDeep + 4.8), y, -B.shoulderHalf * 0.42), z, 3.2), point = norm(at3([0, 0, 0], y, Math.sin(lean), z, -Math.cos(lean))), across = norm(at3([0, 0, 0], y, Math.cos(lean), z, Math.sin(lean)));
+  const guard = add(at, mul(point, WF_SWORD.guard));
+  return { guard, tip: add(guard, mul(point, WF_SWORD.blade)), point, across };
+}
+/** The strap it hangs from: over his right shoulder, across his chest to his left hip, and up across his back. */
+interface Row { c: V3; x: V3; a: number; y: V3; b: number; s: number }
+function strap(f: Form, rows: readonly Row[]): void {
+  const on = (v: number, deg: number): V3 => {
+    const i = Math.min(rows.length - 2, Math.floor(v)), u = v - i, P = (r: Row): V3 => { const co = Math.cos(deg * D), si = Math.sin(deg * D), k = Math.pow(Math.abs(co) ** r.s + Math.abs(si) ** r.s, -1 / r.s); return at3(r.c, r.x, co * k * r.a, r.y, si * k * r.b); };
+    return lerp3(P(rows[i]), P(rows[i + 1]), u);
+  };
+  f.begin('strap', plum, 0.1);
+  const N = 14, V = rows.length - 1;
+  for (const [from, to] of [[-58, 74], [-122, -254]] as const) {
+    const line = Array.from({ length: N + 1 }, (_, i) => on((i / N) * V, from + ((to - from) * i) / N)), mid = rows[2].c;
+    f.loft(line.map((p, i) => { const t = norm(sub(line[Math.min(N, i + 1)], line[Math.max(0, i - 1)])), o = norm(sub(p, mid)), w = norm(cross(t, o)); return [at3(p, w, 1.5, o, -0.2), at3(p, w, 0.8, o, 0.7), at3(p, w, -0.8, o, 0.7), at3(p, w, -1.5, o, -0.2)]; }), { open: true });
+  }
 }
 /** The sword's guard and point. */
 export function swordOf(s: Skeleton): { guard: V3; tip: V3 } {
