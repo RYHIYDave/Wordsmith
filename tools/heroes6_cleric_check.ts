@@ -2,7 +2,7 @@
 //   IRON IN HER, CHAIN IN HER: the flail's middle or a point of the chain inside her trunk, her head or her skirt's body; UNDER THE FLOOR; A FOOT SLIDES (a sole on
 //   the floor that goes on, in a move the game does not carry); A JUMP: from one move's last picture to the first of what follows it.
 import { CLERIC as B } from '../src/art/heroes6/cleric_anew';
-import { FR, MOVES, poseOf } from '../src/art/heroes6/cleric_moves';
+import { FR, MOVES, UNITS, WHIRL_STRIDE, poseOf } from '../src/art/heroes6/cleric_moves';
 import { add, dot, len, lerp3, mul, sub, trunkOf } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 let bad = 0;
@@ -22,7 +22,8 @@ for (const m of Object.values(MOVES)) {
     if (p.iron[2] < 4) note('IRON UNDER THE FLOOR', f);
     for (const [a, b] of [[s.toeL, s.heelL], [s.toeR, s.heelR]]) if (Math.min(a[2], b[2]) < -0.9) note('A FOOT UNDER THE FLOOR', f);
     if (f >= 1 && !['run', 'town_walk', 'hold_walk', 'roll'].includes(m.name)) {
-      const w = poseOf(m, (f - 1) * FR).s;
+      // (as she walks under her flying iron the floor goes back under her: so much a picture)
+      const goes: V3 = [m.name.startsWith('big_walk') ? (WHIRL_STRIDE * UNITS) / 24 : 0, 0, 0], w0 = poseOf(m, (f - 1) * FR).s, w = { toeL: sub(w0.toeL, goes), heelL: sub(w0.heelL, goes), toeR: sub(w0.toeR, goes), heelR: sub(w0.heelR, goes) };
       for (const [a, b, h, k] of [[s.toeL, w.toeL, s.heelL, w.heelL], [s.toeR, w.toeR, s.heelR, w.heelR]] as const) if (a[2] < 0.35 && b[2] < 0.35 && h[2] < 1.2 && k[2] < 1.2 && len(sub(a, b)) > 1.6 && len(sub(h, k)) > 1.6) note('A FOOT SLIDES', f);
     }
   }

@@ -45,11 +45,19 @@ func acts() -> Array:
 	return ACTS
 
 
-## onCrack: whether `p` is on the crack laid from `s` along `f`.
+## The blade comes down from over his head, so it is felt from his very feet on (tiles before him), not only where the floor cracks. 26 Dec 2026, the owner's words: “they don’t do any
+## damage if you’re close on the overhead swing”: up against him it had struck nobody nearer than two tiles.
+const CLOSE := -0.3
+const CLOSE_WIDE := 2.6
+
+
+## onCrack: whether `p` is under the blade (CLOSE), or on the crack laid from `s` along `f`.
 static func on_crack(s: Vector2, f: Vector2, p: Vector2) -> bool:
 	var d := p - s
 	var fwd := d.dot(f)
 	var side := absf(-d.x * f.y + d.y * f.x)
+	if fwd >= CLOSE and fwd < float(CRACK["from"]):
+		return side <= CLOSE_WIDE / 2.0
 	return fwd >= float(CRACK["from"]) - 0.3 and fwd <= float(CRACK["reach"]) + 0.2 and side <= float(CRACK["wide"]) / 2.0
 
 
@@ -108,7 +116,7 @@ func start(m, a: Dictionary, _hero) -> void:
 		warn(m, "kknight:sweep", SWEEP["warn"], SWEEP["hit"], [], [[-deg_to_rad(SWEEP["half"]), deg_to_rad(SWEEP["half"]), blade_out(0.0)]])
 		return
 	if str(a["id"]) == "kknight:cleave":
-		warn(m, "kknight:cleave", float(CLEAVE["warn"][0]) - 0.2, CLEAVE["hit"], [[CRACK["from"], CRACK["reach"], -float(CRACK["wide"]) / 2.0, float(CRACK["wide"]) / 2.0]], [])
+		warn(m, "kknight:cleave", float(CLEAVE["warn"][0]) - 0.2, CLEAVE["hit"], [[0.35, CRACK["reach"], -float(CRACK["wide"]) / 2.0, float(CRACK["wide"]) / 2.0]], [])
 	else:
 		# (the shockwave's reach marked round where it will go in, as it is held aloft)
 		var at: Vector2 = BANNER["at"]

@@ -242,7 +242,7 @@ func _exit_tree() -> void:
 			n.queue_free()
 	_con_nodes.clear()
 	for id in _tasks:
-		WorkerThreadPool.wait_for_task_completion(id)
+		preload("res://scripts/wait_beside.gd").done(id)
 	_tasks.clear()
 	for n in _golem_nodes.values():
 		if is_instance_valid(n):

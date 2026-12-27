@@ -1,6 +1,6 @@
 ## THE WARDEN'S SHACKLE AND ITS BLOCK (act1/warden_anew.gd; pictures: tools/warden_gate_bake.ts shackle, block). Flung ahead of the way the hero goes; round
 ## an ankle it shuts, and the block at the chain's other end comes down beside them: they can step two tiles from it, no more. His own slam on the
-## block breaks it; so do eight blows of the hero's own.
+## block breaks it; so do five blows of the hero's own.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -9,7 +9,7 @@ const SPEED := 15.0
 const REACH := 9.5
 const CATCH := 0.75
 const LONG := 2.0
-const BLOWS := 8
+const BLOWS := 5
 const MOST := 14.0
 
 var rules
@@ -160,7 +160,7 @@ func _hold(h) -> void:
 
 ## His stone has come down at `p`.
 func struck(p: Vector2) -> void:
-	if bound() and p.distance_to(block) < 1.55:
+	if bound() and p.distance_to(block) < 2.45:
 		broken("by his own hammer")
 
 
