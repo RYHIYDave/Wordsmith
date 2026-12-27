@@ -24,12 +24,18 @@ func _line(ok: bool, what: String) -> bool:
 	if not ok:
 		bad.append(n)
 	print("POTION %s %02d %s: %s" % [part, n, "OK" if ok else "WRONG", what])
+	# (`--stop=1`: the first wrong one ends it, with what is up)
+	if not ok and M._arg("stop") == "1":
+		print("POTION stopped: held %s, pause panel '%s', bag %s, lesson '%s', touches %s, stick %s, aim %s" % [M.get_tree().paused, M._mini.open, M._inv.visible, P.state, M._touch._ui, M._touch.stick, M._touch.aim])
+		M.get_tree().quit()
 	return ok
 
 
 func _frames(k: int) -> void:
 	for i in k:
 		await M.get_tree().process_frame
+		# (the fingers' own clock goes with the game's, however fast this runs)
+		M._touch.fake_now += 33
 
 
 func _finger(at: Vector2, kind: String, id := 0) -> void:
@@ -66,13 +72,21 @@ func _potion() -> Vector2:
 	return M._hud._anew.potion_at().get_center() + M._hud.position
 
 
+## (nothing is drawn but for the pictures: a machine without a graphics card draws a frame in a third of a second. It needs --fixed-fps.)
 func _snap(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	RenderingServer.render_loop_enabled = true
+	P.still = true
+	await _frames(4)
 	await RenderingServer.frame_post_draw
+	P.still = false
+	RenderingServer.render_loop_enabled = false
 	var img: Image = M.get_viewport().get_texture().get_image()
 	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-	# (the phone's own size: a screen one dot higher than twice the picture leaves that row black)
+	# (the phone's own size: the few rows the game does not fill are black there too)
 	var win: Vector2i = M.get_tree().root.size
-	if win.x == img.get_width() and win.y - img.get_height() == 1:
+	if win.x == img.get_width() and win.y > img.get_height() and win.y - img.get_height() < 4:
 		var whole := Image.create(win.x, win.y, false, img.get_format())
 		whole.fill(Color.BLACK)
 		whole.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
@@ -88,6 +102,7 @@ func _ready_on(cls: String, level := 2) -> void:
 	r["asked"] = true
 	Save.restore_run(M, r)
 	h.walked = 1000.0
+	M.one_told = true
 	M._build("floor1", "start")
 	M._arrived()
 	await _frames(10)
@@ -103,10 +118,14 @@ func _ready_on(cls: String, level := 2) -> void:
 		h._place()
 	M.loot.derive()
 	await _frames(150)
+	_line(M._mini.open == "", "nothing up as it begins (%s)" % M._mini.open)
 	_whole()
+	print("POTION ready: %s, in play %s: held %s, title %s, cards %s, going %s, trial %s, practice %s, boss %s, mini '%s', inv %s, ahead %s, walk %s, card %s, talk %s" % [cls, M._touch._playing(), M.get_tree().paused,
+		M._title != null, M._cards != null, M._going, M.trial, M.practice, M.boss_fight != null, M._mini.open, M._inv.visible, M.ahead != null and M.ahead.going, h.scene_pace, M._hud.card, M._speech.talk_line])
 
 
 func _whole() -> void:
+	h.unhurt = false
 	h.life = h.max_life
 	h.barrier = 0.0
 	h.max_barrier = 0.0
@@ -142,6 +161,8 @@ func _blow() -> bool:
 	h.scene_after = 0.0
 	await _frames(2)
 	h.hurt(h.max_life * 0.12, true)
+	if h.life >= h.max_life * 0.5:
+		_line(false, "the check's own blow did not reach him: life %d of %d" % [h.life, h.max_life])
 	await _frames(1)
 	return P.up()
 
@@ -172,6 +193,8 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	part = M._arg("part") if M._arg("part") != "" else "play"
 	M._touch.on = true
+	M._touch.fake_now = 100000
+	RenderingServer.render_loop_enabled = DisplayServer.get_name() == "headless"
 	match part:
 		"picture":
 			await _picture()
@@ -194,18 +217,21 @@ func _picture() -> void:
 	c["state"] = "wait"
 	H._figure(c["kind"])
 	h.life = h.max_life
+	h.unhurt = false
 	var V := _view()
 	# (a thumb on the stick, the other striking, till a blow of theirs takes him under the half: he is let live till there is a crowd)
 	_finger(V * Vector2(0.2, 0.62), "down", 0)
 	var k := 0
+	var thick := false
 	while not P.up() and k < 1500:
 		k += 1
 		var near: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < 2.6).size()
-		if near < 9:
+		if not thick:
 			h.life = h.max_life
-		else:
-			h.life = minf(h.life, h.max_life * 0.56)
-		if k % 14 == 0 and near >= 3 and near < 9:
+			thick = near >= 9
+			if thick:
+				h.life = h.max_life * 0.53
+		if k % 14 == 0 and near >= 3 and not thick:
 			_finger(V * Vector2(0.75, 0.62), "down", 1)
 		elif k % 14 == 3:
 			_finger(V * Vector2(0.75, 0.62), "up", 1)
@@ -214,8 +240,7 @@ func _picture() -> void:
 	for q in [["the_moment", 0.46], ["the_ring_comes", 0.16], ["the_finger", 0.72]]:
 		while P.t < 0.3:
 			await _frames(1)
-		P.ring_t = float(q[1]) * P.ROUND - 1.0 / 30.0
-		await _frames(1)
+		P.ring_t = float(q[1]) * P.ROUND
 		await _snap(q[0])
 	await _tap(_potion())
 	await _frames(2)
@@ -353,10 +378,12 @@ func _waits() -> void:
 	var cases := [
 		["a scene holds him", func(): h.scene_on = true, func(): h.scene_on = false],
 		["a boss's name on the screen", func(): M._hud.card = {"title": "", "name": "X", "t": 0.0, "secs": 99.0}, func(): M._hud.card = {}],
-		["a boss's end", func(): M._speech._end_t = 9.0, func(): M._speech._end_t = 0.0],
+		["a boss's end", func():
+				M._speech._end_t = 9.0
+				M._speech._end_at = str(M.place), func(): M._speech._end_t = 0.0],
 		["the pause panel", func(): M._mini.show_panel("pause"), func(): M._mini.show_panel("")],
 		["the bag", func(): M._inv.toggle(), func(): M._inv.toggle()],
-		["a talk's box", func(): M._speech.talk_line = {"who": "wordsmith", "text": "X", "at": h.world, "t": 0.0, "long": 99.0}, func(): M._speech.talk_line = {}],
+		["a talk's box", func(): M._hud.words = "X", func(): M._hud.words = ""],
 		["no potion", func(): M.loot.potions = 0, func(): M.loot.potions = 2],
 		["a test hero", func(): M.trial = 1, func(): M.trial = 0],
 		["the practice room", func(): M.practice = true, func(): M.practice = false]]
@@ -389,9 +416,12 @@ func _waits() -> void:
 	await _forget()
 	h.life = h.max_life * 0.6
 	await _frames(2)
-	h.hurt(h.max_life * 3.0, true)
+	# (no one blow takes a whole life: as many as it needs, in one frame)
+	for i in 40:
+		if h.alive and h.life > 0.0:
+			h.hurt(h.max_life * 3.0, true)
 	await _frames(4)
-	_line(not P.up() and not M.potion_told and (not h.alive or h.life <= 0.0), "a blow that kills him: nothing (alive %s)" % h.alive)
+	_line(not P.up() and not M.potion_told and (not h.alive or h.life <= 0.0), "a blow that kills him: nothing (alive %s, life %d, told %s, up %s, unhurt %s)" % [h.alive, h.life, M.potion_told, P.up(), h.unhurt])
 	await _ready_on("warrior", 4)
 
 
@@ -464,8 +494,7 @@ func _screens() -> void:
 		_line(P.up() and T.swapped() == (how == "sides swapped") and safe.encloses(ln) and safe.encloses(pot) and heard.has_point(pot.get_center()) and ln.position.x > pot.end.x + 20.0
 			and absf(ln.get_center().y - pot.get_center().y) <= 1.0 and P.at_potion(_potion()),
 			"%s, %s: the screen %s, safe %s; the potion %s; \"%s\" %s, size %d" % [name, how, _view(), safe, pot, P.says(), ln, L[1]])
-		P.ring_t = 0.72 * P.ROUND - 1.0 / 30.0
-		await _frames(1)
+		P.ring_t = 0.72 * P.ROUND
 		await _snap("%s_%s" % [name, how.replace(" ", "_")])
 		await _tap(_potion())
 		await _frames(20)

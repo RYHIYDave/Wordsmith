@@ -2,7 +2,7 @@
 ## screen so new players know and can tap it to heal”). `--only=potionlesson --potionlesson=1` (check_potion_lesson.gd).
 ##   The first time a blow (or what burns him) leaves his LIFE under BELOW of its whole, his barrier not counted, with a potion in hand, everything stands still at once
 ##   (the tree paused, as under the pause panel). The screen goes dark, the HUD and the map away with it, but for the life globe and the potion's button beside
-##   it, drawn here over the dark as the HUD draws them (hud_anew.gd globe_on, potion_on). A cyan ring closes on the potion, the finger's ghost (touch.gd thumb)
+##   it, drawn here over the dark as the HUD draws them (hud_anew.gd globe_on, potion_on). A cyan ring closes on the potion, the finger's ghost (the one that showed him the portal: hud.gd _first_hint)
 ##   comes down on it, one line stands beside it: TAP THE POTION TO HEAL.
 ##   ONLY THE POTION GOES ON: a touch within half a THUMB (slate.gd) of its button drinks it, Q and a controller's X do too; a touch anywhere else only makes the ring
 ##   flare. Drunk, the globe fills while the dark thins out (THIN), the game goes on, and for SPARED seconds more nothing hurts him (hero.gd untouched).
@@ -19,11 +19,11 @@ const BELOW := 0.5
 ## (the dark comes in so fast, thins out so slowly, seconds; how dark)
 const COMES := 0.16
 const THIN := 0.5
-const DARK := Color(0.02, 0.016, 0.1, 0.76)
+const DARK := Color(0.02, 0.016, 0.1, 0.7)
 const SPARED := 1.0
 ## (once round of the ring and the finger; the ring from so far out to so close, dots from the middle; how long it flares at a touch that missed)
 const ROUND := 1.25
-const FAR := 86.0
+const FAR := 78.0
 const FLARE := 0.35
 
 var main
@@ -32,6 +32,8 @@ var state := ""
 var t := 0.0
 ## (for the pictures: the ring's own clock, seconds)
 var ring_t := 0.0
+## (and for them too: its clocks stand)
+var still := false
 var _flare := 0.0
 var _last := 0.0
 var _was_life := 0.0
@@ -70,7 +72,7 @@ func _process(dt: float) -> void:
 			begin()
 		return
 	# (a heavy blow's hold on the game's pace may stand still with the game: fx.gd; this runs on the real clock)
-	dt = minf(dt / maxf(0.01, Engine.time_scale), 0.1)
+	dt = 0.0 if still else minf(dt / maxf(0.01, Engine.time_scale), 0.1)
 	t += dt
 	ring_t += dt
 	_flare = maxf(0.0, _flare - dt)
@@ -213,7 +215,7 @@ func says() -> String:
 ## Where the line stands, and its size: [where its capitals begin, the size of its letters, its width].
 func line_at() -> Array:
 	var r: Rect2 = main._hud._anew.potion_at()
-	var x: float = r.get_center().x + FAR + 12.0
+	var x: float = r.get_center().x + FAR + 20.0
 	var n := S.fit(says(), main._hud._anew.right() - x, [S.HEAD, S.LINE])
 	return [Vector2(x, roundf(r.get_center().y - 3.5 * n)), n, S.width(says(), n)]
 
@@ -226,24 +228,26 @@ func _draw() -> void:
 	draw_rect(Rect2(-position, get_viewport_rect().size), Color(DARK, DARK.a * k))
 	var h = main.hero
 	var life: float = h.life if state == "ask" else lerpf(_was_life, h.life, smoothstep(0.0, 1.0, t / THIN))
-	A.globe_on(self, life)
-	A.potion_on(self)
-	if k <= 0.0 or state != "ask":
-		return
 	var r: Rect2 = A.potion_at()
 	var mid := r.get_center()
-	# THE RING closes on the button, rests on it as the finger comes down, and begins again
-	var q := fmod(ring_t / ROUND, 1.0)
+	# THE RING closes on the button (under the globe beside it, whose number stays whole), rests on it as the finger comes down, and begins again
+	var q := fmod(ring_t / ROUND, 1.0) if state == "ask" else 0.0
 	var near := roundf(r.size.x * 0.5 + 12.0)
-	var go := smoothstep(0.0, 1.0, minf(1.0, q / 0.55))
 	var a := k * minf(1.0, q / 0.12) * (1.0 if q < 0.88 else (1.0 - q) / 0.12)
-	_ring(mid, lerpf(FAR, near, go), 5.0, Color(S.CYAN, a))
+	if a > 0.0:
+		_ring(mid, lerpf(FAR, near, smoothstep(0.0, 1.0, minf(1.0, q / 0.5))), 5.0, Color(S.CYAN, a))
 	if _flare > 0.0:
 		var f := _flare / FLARE
 		_ring(mid, near + 26.0 * (1.0 - f), 8.0, Color(1, 1, 1, f))
+	A.globe_on(self, life)
+	A.potion_on(self)
+	if state != "ask":
+		return
 	if main._touch != null and main._touch.on and not main.pad_live and q > 0.5:
-		var down := smoothstep(0.5, 0.62, q)
-		main._touch.thumb(self, mid + Vector2(9, 13) + Vector2(16, 22) * (1.0 - down), 4.0, Color(1, 1, 1, 0.95 * a * down))
+		var down := smoothstep(0.5, 0.64, q)
+		var at := mid + (Vector2(10, 24) * r.size.x / 46.0 + Vector2(14, 30) * (1.0 - down)).round()
+		main._hud._dots_disc(self, at, 20.0, Color(S.INK, 0.6 * a * down))
+		main._hud._dots_disc(self, at, 16.0 if down < 1.0 else 14.0, Color(1, 1, 1, 0.92 * a * down))
 	var L := line_at()
 	S.text(self, L[0], says(), Color(S.TEXT, k), L[1], "l", true)
 

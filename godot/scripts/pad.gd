@@ -44,6 +44,7 @@ var py := 0.0
 var pointer := false
 ## (for the checks: a pad of their own, {axes: [lx, ly, rx, ry, lt, rt], buttons: [names held]}, read in place of a real one)
 var fake = null
+var _x_spent := false
 var _moved_him := false
 var _held := {}
 var _keys_up: Array = []
@@ -138,6 +139,7 @@ func _process(dt: float) -> void:
 	# (THE POTION SHOWN: X is read there, nothing else: potion_lesson.gd)
 	if main.potion_lesson != null and main.potion_lesson.up():
 		pointer = false
+		_x_spent = true
 	elif in_play:
 		pointer = false
 		if pressed("START"):
@@ -242,7 +244,9 @@ func _controls(h, dt: float) -> void:
 	elif pressed("A"):
 		var way: Vector2 = Iso.screen_dir_to_world(h.auto_dir.normalized()) if h.auto_dir.length() > 0.01 else h.face
 		h.auto_lunge = h.world + way.normalized() * 6.0
-	_hold("potion", down("X"))
+	# (kept down since it drank the potion the game had stopped for: that one only)
+	_x_spent = _x_spent and down("X")
+	_hold("potion", down("X") and not _x_spent)
 	_hold("interact", down("B"))
 	# (THE WARLOCK: his pact full, the right bumper changes him, as a tap on him does)
 	_hold("change", down("RB"))

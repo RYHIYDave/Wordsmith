@@ -529,7 +529,8 @@ func _press(action: String) -> void:
 func _thumb_heard(h) -> bool:
 	if not on or h == null or not h.alive or main._title != null or main._cards != null:
 		return false
-	return (main._mini != null and (main._mini.open == "pause" or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0
+	return (main._mini != null and (main._mini.open == "pause" or main._mini._resume_at >= 0)) or (main._inv != null and main._inv.visible) or h.scene_pace > 0.0 \
+		or (main.potion_lesson != null and main.potion_lesson.state == "thin")
 
 
 ## `keep`: a thumb still on the glass stays what it was (the pause, the bag or a film over the game: the stick pushed before is pushed
@@ -1171,7 +1172,10 @@ func _ghost(c: CanvasItem, tl: Vector2, kind: String, at: Vector2, dir: Vector2,
 			var a := float(i) / n * TAU
 			px.call(o + Vector2(cos(a), sin(a)) * r, color)
 	var thumb := func(p: Vector2, alpha: float) -> void:
-		self.thumb(c, tl + p.round() * 2.0, 2.0, Color(white, alpha))
+		var o := p.round()
+		# (the two crossing as the game's do, the middle where they cross the whiter)
+		c.draw_rect(Rect2(tl + (o + Vector2(-3, -2)) * 2.0, Vector2(6, 4) * 2.0), Color(white, alpha))
+		c.draw_rect(Rect2(tl + (o + Vector2(-2, -3)) * 2.0, Vector2(4, 6) * 2.0), Color(white, alpha))
 	match kind:
 		"stick":
 			# (a thumb is put down, and pushed the way to go)
@@ -1213,13 +1217,6 @@ func _ghost(c: CanvasItem, tl: Vector2, kind: String, at: Vector2, dir: Vector2,
 			var a := maxf(0.0, 1.0 - (k - 0.6) / 0.25) if k > 0.6 else 1.0
 			c.draw_rect(Rect2(tl + Vector2(at.x, at.y - 1.0).round() * 2.0, Vector2(roundf(46.0 * go), 2.0) * 2.0), Color(white, 0.5 * a))
 			thumb.call(at + Vector2(46.0 * go, 0), 0.9 * a)
-
-
-## The ghost's thumb, its middle at `at`, `k` dots of `c` to one of its own (potion_lesson.gd's is larger).
-func thumb(c: CanvasItem, at: Vector2, k: float, col: Color) -> void:
-	# (the two crossing as the game's do, the middle where they cross the whiter)
-	c.draw_rect(Rect2(at + Vector2(-3, -2) * k, Vector2(6, 4) * k), col)
-	c.draw_rect(Rect2(at + Vector2(-2, -3) * k, Vector2(4, 6) * k), col)
 
 
 ## (Input.holdProgress) How far the right thumb is toward counting as a hold, 0 to 1.
