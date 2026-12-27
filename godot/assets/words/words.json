@@ -1782,32 +1782,6 @@
   "skill": 0
  },
  "furnace": "swift",
- "firstOf": {
-  "warrior": {
-   "word": "power",
-   "skill": 0
-  },
-  "ranger": {
-   "word": "poison",
-   "skill": 2
-  },
-  "mage": {
-   "word": "frost",
-   "skill": 0
-  },
-  "warlock": {
-   "word": "fire",
-   "skill": 0
-  },
-  "tinkerer": {
-   "word": "lightning",
-   "skill": 0
-  },
-  "brawler": {
-   "word": "heavy",
-   "skill": 0
-  }
- },
  "furnaceOf": {
   "warrior": "swift",
   "ranger": "precise",

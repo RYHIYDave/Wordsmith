@@ -775,7 +775,10 @@ func _ticking(x: float, w: float) -> void:
 	var t: Dictionary = I._lv_tick
 	var rows: Array = []
 	for k in t["before"]:
-		if k == "hit" or k == "dmgk" or not t["after"].has(k) or t["before"][k] is Array:
+		# (his hit, its least and its most, counts up with the rest)
+		if k == "hit" and I._lv_places(t["before"][k], t["after"][k]) >= 0:
+			rows.append([I.LV_NAME[k], k, t["before"][k], t["after"][k]])
+		if not t["after"].has(k) or t["before"][k] is Array:
 			continue
 		var b := float(t["before"][k])
 		var f := float(t["after"][k])
@@ -790,9 +793,13 @@ func _ticking(x: float, w: float) -> void:
 	var e := 1.0 - pow(1.0 - clampf(float(t["t"]) / I.LV_COUNT, 0.0, 1.0), 2.0)
 	for i in rows.size():
 		var q: Array = rows[i]
-		var fine: bool = I._lv_fmt(q[1], q[2]) == I._lv_fmt(q[1], q[3])
 		var y := r.position.y + 17.0 + i * step
 		S.text(I, Vector2(x + 18.0, y), q[0], S.DIM)
+		if q[1] == "hit":
+			var at := [lerpf(q[2][0], q[3][0], e), lerpf(q[2][1], q[3][1], e)]
+			S.text(I, Vector2(r.end.x - 34.0, y), I._lv_fmt("hit", at, I._lv_places(q[2], q[3])), S.CYAN, S.LINE, "r")
+			continue
+		var fine: bool = I._lv_fmt(q[1], q[2]) == I._lv_fmt(q[1], q[3])
 		var vw := S.text(I, Vector2(r.end.x - 34.0, y), I._lv_fmt(q[1], lerpf(q[2], q[3], e), fine), S.CYAN, S.LINE, "r")
 		S.text(I, Vector2(r.end.x - 44.0 - vw, y), "+" + str(I._lv_fmt(q[1], q[3] - q[2], fine)), S.CYAN, S.LOW, "r")
 

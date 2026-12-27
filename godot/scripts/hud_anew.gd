@@ -160,11 +160,10 @@ func _corner(pulse: bool) -> float:
 	var barred: bool = hero.max_barrier > 0.0 or (Words.DEFENCE_WORDS and hero.shield > 0.0)
 	S.globe(ci, mid, int(GLOBE), hero.life / maxf(1.0, hero.max_life), S.LIFE, clampf(bar / maxf(1.0, maxf(hero.max_barrier, bar)), 0.0, 1.0) if barred else 0.0)
 	var life := "%d" % ceili(hero.life)
-	# (his life is the one number larger than the letters: read at a glance in a fight)
-	var ln := S.fit(life, GLOBE * 2.0 - 8.0, [3, S.LOW])
-	S.text(ci, mid + Vector2(1, -3.5 * ln - 6.0 if barred else -3.5 * ln), life, Color.WHITE, ln, "c", true)
+	# (as large as the flask's number beside it, no larger: the owner, 27 Dec 2026: “The numbers for life total are too big.”; a barrier's under it the same)
+	S.text(ci, mid + Vector2(1, -S.CAP - 2.0 if barred else -S.CAP / 2.0), life, Color.WHITE, S.LINE, "c", true)
 	if barred:
-		S.text(ci, mid + Vector2(1, 7), "%d" % ceili(bar), S.CYAN, S.LOW, "c", true)
+		S.text(ci, mid + Vector2(1, 3), "%d" % ceili(bar), S.CYAN, S.LINE, "c", true)
 	x += GLOBE * 2.0 + 10.0
 	if hero.by_mana():
 		var mr := int(S.u(33.0)) + 1 if S.LINE == 2 else 30

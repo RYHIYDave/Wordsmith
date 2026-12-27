@@ -143,7 +143,6 @@ writeFileSync(`${OUT}/words.json`, JSON.stringify({
   // (how words are come by: the wordsmith's first word, the armourer's reward, the two the Meldstone brings)
   first: FIRST_WORD.warrior,
   furnace: FURNACE_WORD.warrior,
-  firstOf: FIRST_WORD,
   furnaceOf: FURNACE_WORD,
   meldstone: MELDSTONE_WORDS,
   // WORDMELDING (game/melds.ts, melds8.ts): the words melding makes (`made`, the game's order), each group of them, what each is
