@@ -85,8 +85,9 @@ export function beltOf(s: Skeleton): Belt { const [f, l, u] = s.hips; return { c
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
 /** Where his quiver is: its foot, its mouth, the way it opens. */
 export function quiverOf(s: Skeleton): { foot: V3; mouth: V3; way: V3; back: V3 } {
-  const [cf, cl, cu] = s.upper, mouth = at3(s.shoulderR, cf, -8.4, cl, -1.8, cu, -2.0), foot = at3(s.ribs, cf, -7.8, cl, 6.0, cu, -5.5);
-  return { foot, mouth, way: norm(sub(mouth, foot)), back: mul(cf, -1) };
+  // (low on his right shoulder blade, its arrows leaning out and away from his head: higher, they stand out of his hat, and from behind before his face)
+  const [cf, cl, cu] = s.upper, mouth = at3(s.shoulderR, cf, -8.6, cl, 0.2, cu, -4.6), way = norm(at3([0, 0, 0], cu, 0.78, cl, -0.42, cf, -0.56));
+  return { foot: at3(mouth, way, -18.5), mouth, way, back: mul(cf, -1) };
 }
 /** Where the cloak hangs from: over his left shoulder, round behind his neck, to the right shoulder blade. */
 function cloakEdge(s: Skeleton): V3[] {
@@ -175,11 +176,13 @@ export class Dress {
 }
 
 /** HIS FEATHER: a springy quill: bent by its own curl, by the wind and by whatever his head does. A chain of `N` lengths from the hat's band. */
+/** How far its curl goes out to his left for as far as it goes back: nearly straight back, so that it is an open curl from the four sides between, before him and behind. */
+const FEATHER_OUT = 0.06;
 export const PLUME = { n: 11, long: 52 } as const;
 /** Its place on the hat, and the way it leaves it (in the head's own ways). */
 export function plumeRoot(s: Skeleton): { p: V3; way: V3; f: V3; l: V3; u: V3 } {
   const h = hatOf(s);
-  return { p: at3(h.c, h.f, -0.6, h.l, 6.2, h.u, 1.6), way: norm(at3([0, 0, 0], h.u, 1, h.f, -0.12, h.l, 0.3)), f: h.f, l: h.l, u: h.u };
+  return { p: at3(h.c, h.f, -0.6, h.l, 6.2, h.u, 1.6), way: norm(at3([0, 0, 0], h.u, 1, h.f, 0.02, h.l, 0.42)), f: h.f, l: h.l, u: h.u };
 }
 export class Plume {
   p: V3[]; private readonly s: Swing[]; private was: V3; private air: V3 = [0, 0, 0];
@@ -187,9 +190,9 @@ export class Plume {
   private lay(s: Skeleton): V3[] { const out = [plumeRoot(s).p], seg = PLUME.long / (PLUME.n - 1); this.s.forEach((q, i) => out.push(add(out[i], mul(q.d, seg)))); return out; }
   /** Its own shape, nothing pulling at it: up out of the band, over, back and down to a curled tip. */
   private ways(s: Skeleton): V3[] {
-    const r = plumeRoot(s), axis = norm(cross(r.way, mul(r.f, -1))), out: V3[] = [];
+    const r = plumeRoot(s), axis = norm(cross(r.way, at3([0, 0, 0], r.f, -1, r.l, FEATHER_OUT))), out: V3[] = [];
     let way = r.way;
-    for (let i = 1; i < PLUME.n; i++) { const k = i / (PLUME.n - 1); way = about(way, axis, k < 0.25 ? 5 : 15 + 22 * k * k); out.push(way); }
+    for (let i = 1; i < PLUME.n; i++) { const k = i / (PLUME.n - 1); way = about(way, axis, k < 0.25 ? 5 : 17 + 27 * k * k); out.push(way); }
     return out;
   }
   step(s: Skeleton, wind: V3, dt: number): void {
@@ -238,7 +241,7 @@ export interface RfFrame { drawn: Painted; cam: Cam; bow: Bowed; form: Form }
 export function paintRanger(s: Skeleton, q: Posed, side: RfSide, around: RfAround = {}, rim: string | null = FRIEND_RIM, canvas: { w: number; h: number; ax: number; ay: number } = RF_CANVAS): RfFrame {
   const cam = rfCam(side, canvas), { f, bow } = dressed(s, q, around, cam);
   around.with?.(f, cam);
-  const drawn = paint(f, cam, { rim, line: LINE, tidy: /^(cloak|leaf)/, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 42, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
+  const drawn = paint(f, cam, { rim, line: LINE, tidy: /^(cloak|leaf)/, under: /^(stem|vane|quiver)/, rooted: /^quiver/, form: { c: lerp3(s.pelvis, s.neck, 0.6), r: 42, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
   return { drawn, cam, bow, form: f };
 }
 
@@ -380,7 +383,7 @@ function quiver(f: Form, s: Skeleton, arrows: number): void {
   f.loft([r(L - 3.4, 3.0, 4.7), r(L - 3.2, 3.5, 5.3), r(L, 3.7, 5.6), r(L + 0.1, 2.8, 4.6)], { ringed: true });
   f.begin('quivermouth', dark);
   f.loft([r(L - 0.3, 2.9, 4.7), r(L - 0.3, 0.1, 0.1)], {});
-  const P: readonly (readonly [number, number, number])[] = [[0.3, 3.2, 10.5], [-0.8, 0.2, 14], [0.9, -3.0, 11.5]];
+  const P: readonly (readonly [number, number, number])[] = [[0.3, 3.2, 7], [-0.8, 0.2, 9.2], [0.9, -3.0, 7.8]];
   for (let i = 0; i < Math.min(arrows, P.length); i++) {
     const [a, b, h] = P[i], way = norm(at3(q.way, x, 0.05, y, b * 0.07)), foot = at3(at(L - 1), x, a, y, b), top = at3(foot, way, h), side = sq(y, way);
     f.begin(`stem${i}`, shaft, -0.4); f.tube([foot, at3(top, way, 1.2)], [0.62, 0.62], x, 5);

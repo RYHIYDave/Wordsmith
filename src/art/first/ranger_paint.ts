@@ -187,7 +187,7 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** (THE RANGER ADDED) of the parts so named, a scrap that hangs on nothing is taken away */ tidy?: RegExp;
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** (THE RANGER ADDED) of the parts so named, a scrap that hangs on nothing is taken away */ tidy?: RegExp; /** of the parts so named, a few dots that come through what lies over them (an arrow's end through his cloak) are given to that; however many they are, if none of `rooted` (his quiver) is seen with them */ under?: RegExp; rooted?: RegExp;
   /** THE LINE OF ALL TWELVE HEROES (the owner's pick of 26 December 2026, shown them all both ways: “Yeah A for the lining”): one dot of this colour where he ends on the side away from the light, inside the friend's
    * edge, and where one part of him ends before another, as art/anew_solid.ts lays it on the live heroes: on the farther one, one dot, never two, none inside one part. `whole`: which parts are one thing (a hand, a
    * hat) and share one line. None: no line. */
@@ -303,6 +303,17 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       const g = [k0]; seen[k0] = 1; let all = true;
       for (let i = 0; i < g.length; i++) { const k = g[i], x = k % w, y = (k - x) / w; if (!o.tidy.test(f.names[part[k]])) all = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X2 = x + a, Y2 = y + b, j = Y2 * w + X2; if (X2 < 0 || Y2 < 0 || X2 >= w || Y2 >= h || seen[j] || part[j] < 0) continue; seen[j] = 1; g.push(j); } }
       if (all && g.length < 60) for (const k of g) part[k] = -1;
+    }
+  }
+  if (o.under) {
+    const seen = new Uint8Array(M), hid = (k: number): boolean => part[k] >= 0 && (o.under as RegExp).test(f.names[part[k]]);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (seen[k0] || !hid(k0)) continue;
+      const g = [k0], about = new Map<number, number>(); let open = false; seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) for (const d of [-1, 1, -w, w]) { const j = g[i] + d; if (j < 0 || j >= M || part[j] < 0) { open = true; continue; } if (hid(j)) { if (!seen[j]) { seen[j] = 1; g.push(j); } } else about.set(part[j], (about.get(part[j]) ?? 0) + 1); }
+      // (only what one part has all round it)
+      if (open || about.size !== 1 || g.length > (o.rooted && !g.some((k) => (o.rooted as RegExp).test(f.names[part[k]])) ? 140 : 14)) continue;
+      for (let i = g.length - 1; i >= 0; i--) for (const d of [-1, 1, -w, w]) { let j = g[i] + d; while (j >= 0 && j < M && hid(j)) j += d; if (j >= 0 && j < M && part[j] >= 0) { part[g[i]] = part[j]; stuff[g[i]] = stuff[j]; looks[g[i]] = looks[j]; z1[g[i]] = z1[j]; break; } }
     }
   }
   // --- its tone
