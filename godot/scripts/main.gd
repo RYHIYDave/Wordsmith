@@ -687,6 +687,9 @@ var rim_seen := 0
 var quarters := 0
 ## (the wordsmith has said how the Rim's gate works, the first time its page opened: inventory.gd _gate_help; the account's)
 var gate_taught := false
+## (THE POTION SHOWN, potion_lesson.gd: whether this player has drunk the one it asks for; the account's, as the gate's; and the lesson itself)
+var potion_told := false
+var potion_lesson = null
 const PLAN_MAX := 3
 ## (ENDLESS_KEY, game/endless_key.ts) The shards lying on the floor (shards.gd); the landing at the Rim open for this hero, the four
 ## set in the bench (game.ts hero.finalOpen: open until he goes through and wins below).
@@ -2098,6 +2101,10 @@ func _ready() -> void:
 	layer.add_child(inv)
 	_inv = inv
 	mini.inv = inv
+	# (HURT, THE GAME STOPS AND SHOWS THE POTION, once: potion_lesson.gd)
+	potion_lesson = preload("res://scripts/potion_lesson.gd").new()
+	potion_lesson.main = self
+	layer.add_child(potion_lesson)
 	_curtain = ColorRect.new()
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2702,7 +2709,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -7545,6 +7552,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# MUSTER_QUEST, ALTAR_FIXES; check_muster_quest.gd)
 	if _arg("only") == "musterquest":
 		await load("res://scripts/check_muster_quest.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HURT, THE GAME STOPS AND SHOWS THE POTION: check_potion_lesson.gd)
+	if _arg("only") == "potionlesson":
+		await load("res://scripts/check_potion_lesson.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIRST BURN, TAUGHT AT THE ARMOURER, loot.gd BURN_TUT: check_burn_tut.gd)
