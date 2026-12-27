@@ -45,7 +45,7 @@ function habitLies(s: Skeleton, p: Panel, wind: V3): Sheet {
     for (let i = 1; i < ROWS; i++) {
       const k = i / (ROWS - 1);
       // (it falls; it leans out; the wind takes it, the more the lower)
-      let to = add(q, mul(norm(add([0, 0, -1], add(mul(d, p.flare * (0.5 + 0.7 * k)), mul(W, 0.35 + 1.0 * k)))), ds));
+      let to = add(q, mul(norm(add([0, 0, -1], add(mul(d, p.flare * (0.5 + 0.7 * k) * (1 + 1.1 * Math.abs(d[0] * Y[0] + d[1] * Y[1]) ** 3)), mul(W, 0.35 + 1.0 * k)))), ds));
       for (let n = 0; n < 4; n++) {
         // (out over a leg: outward, never round it)
         let far = 0;
@@ -88,10 +88,10 @@ function veilLies(s: Skeleton, wind: V3, turn: number): Sheet {
   }
   const flow = norm([line[VROWS - 1][0] - line[3][0], line[VROWS - 1][1] - line[3][1], 0], mul(hf, -1)), L0: V3 = [-flow[1], flow[0], 0], L = dot(L0, s.face[1]) < 0 ? mul(L0, -1) : L0;
   return line.map((c, i) => {
-    const k = i / (VROWS - 1), t = norm(sub(line[Math.min(VROWS - 1, i + 1)], line[Math.max(0, i - 1)])), a = (0.5 * Math.sin((turn - k * 0.8 + 0.2) * Math.PI * 2) + 0.35) * k, side = norm(add(mul(L, Math.cos(a)), [0, 0, Math.sin(a)])), hw = mix(8.6, 14.5, soft(k * 1.5)) * (1 - 0.12 * soft((k - 0.6) / 0.4)), into0 = soft(k * 3.2);
+    const k = i / (VROWS - 1), t = norm(sub(line[Math.min(VROWS - 1, i + 1)], line[Math.max(0, i - 1)])), a = (0.22 * Math.sin((turn - k * 0.8 + 0.2) * Math.PI * 2) + 0.08) * soft(k * 1.6), side = norm(add(mul(L, Math.cos(a)), [0, 0, Math.sin(a)])), hw = mix(8.6, 14.5, soft(k * 2.4)) * (1 - 0.1 * soft((k - 0.6) / 0.4)), into0 = soft(k * 3.2);
     const n = norm([side[1] * t[2] - side[2] * t[1], side[2] * t[0] - side[0] * t[2], side[0] * t[1] - side[1] * t[0]]), up = n[2] < 0 ? mul(n, -1) : n;
     return Array.from({ length: VCOLS }, (_, j) => {
-      const u = 1 - (2 * j) / (VCOLS - 1), top = add(nape(s, u * 92), sub(c, line[0])), flat = at3(at3(c, side, u * hw), up, -2.6 * u * u * (1 - 0.6 * k), t, k * k * (3.0 * u * u * (u > 0 ? 1.4 : 0.6) - 1));
+      const u = 1 - (2 * j) / (VCOLS - 1), top = add(nape(s, u * 92), sub(c, line[0])), flat = at3(at3(c, side, u * hw), up, -(3 + 7 * soft(k * 2.2)) * Math.abs(u) ** 1.7 * (1 - 0.25 * k), t, k * k * (3.0 * u * u * (u > 0 ? 1.4 : 0.6) - 1));
       const p = lerp3(top, flat, into0);
       return i ? clear(p) : nape(s, u * 92);
     });
@@ -132,4 +132,4 @@ export function drape(at: (f: number) => Skeleton, frames: number, o: { loop?: b
   return out;
 }
 /** The breeze she stands in: from before her, a little from her left, so that habit and veil are blown off her and behind her. */
-export const BREEZE: V3 = [-150, -36, 0];
+export const BREEZE: V3 = [-160, -14, 0];
