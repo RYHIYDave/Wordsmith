@@ -13,7 +13,7 @@ export const RF_LOW: Bones = {
   ...S0, px: 4, py: 1.5, pz: -7.2, yaw: -34, pitch: 11, twist: -16, bend: 12, side: 0, faceTurn: 0, faceUp: 0, faceTilt: 3,
   lfx: 16, lfy: 2, lft: 6, lk: 4, rfx: -19, rfy: -5, rfz: 1.6, rfp: 20, rft: -16, rk: -12,
 };
-export const RF_GUARD: Bones = nocked(RF_LOW, { nock: [3, -9, -9.5], pull: 0.66, az: 3, el: -14, cant: 3, elbow: [-0.6, -0.8, 0.15] });
+export const RF_GUARD: Bones = nocked(RF_LOW, { nock: [3, -9, -11], pull: 0.66, az: 3, el: -14, cant: 3, elbow: [-0.7, -0.7, -0.35] });
 /** AT FULL DRAW out of the guard: his back opened, the string at the corner of his mouth (an example for the blows: art/first/ranger_moves.ts makes its own). */
 export const RF_DRAWN: Bones = fullDraw({ ...RF_LOW, px: 1, yaw: -46, twist: -28, pitch: 4, bend: 2, side: -1, faceTilt: 2 }, 0, 0);
 /** IN TOWN: upright, at his ease, his weight on one leg, the bow slung on his back (`stow`), one hand on his belt. */

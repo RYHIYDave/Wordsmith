@@ -21,7 +21,7 @@ const B = RF_BODY, D = Math.PI / 180;
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first -------------------------------------------------------------------------
 const GREEN = tones('#0c1634', '#123a4c', '#1a6a50', '#34a45e', '#96de90');
-const DEEP = tones('#0a1230', '#0e2a42', '#134e4c', '#1f7a56', '#62bc78');
+const DEEP = tones('#0a1230', '#0f3246', '#13544e', '#1f7e58', '#62bc78');
 const TEAL = tones('#0b1638', '#0e3a58', '#14697e', '#24a0a4', '#84dccc');
 const HOSE = tones('#0a0f2c', '#132044', '#1d3658', '#2f5670', '#648e98');
 const LEATHER = tones('#1a1030', '#402238', '#703e36', '#a86a40', '#e6b270');
@@ -48,7 +48,7 @@ const flesh = (d: Look): number => {
 const metal = (d: Look): number => (d.sun > 0.4 ? 1.1 + 2.9 * d.nl : 0.9 + 0.8 * clamp(d.ny));
 const green: Stuff = { tones: GREEN, shade: wool, rim: 0.5, under: 0.8, whole: 4, takes: 0.4 };
 const sleeve: Stuff = { tones: GREEN, shade: (d) => wool(d) + 0.3, rim: 0.5, under: 0.8, whole: 4, takes: 0.5 };
-const cloakOut: Stuff = { tones: DEEP, shade: (d) => wool(d) + 0.1, rim: 0.6, under: 0.8, whole: 6, takes: 0.4 };
+const cloakOut: Stuff = { tones: DEEP, shade: (d) => wool(d) + 0.3, rim: 0.6, under: 0.8, whole: 6, takes: 0.4 };
 const lining: Stuff = { tones: TEAL, shade: (d) => wool(d) + 0.3, rim: 0.3, under: 0.8, whole: 6, takes: 0.4 };
 const felt: Stuff = { tones: TEAL, shade: (d) => wool(d) + 0.2, rim: 0.6, under: 0.8, whole: 4, takes: 0.6 };
 const hose: Stuff = { tones: HOSE, shade: (d) => wool(d) + 0.1, rim: 0.4, under: 0.8, whole: 4, takes: 0.3 };
@@ -57,12 +57,12 @@ const strap: Stuff = { tones: BARK, shade: hide, rim: 0.4, under: 0.5, whole: 3,
 const linen: Stuff = { tones: LINEN, shade: (d) => wool(d) + 0.5, rim: 0.4, under: 0.7, whole: 3 };
 const skin: Stuff = { tones: SKIN, shade: flesh, rim: 0.3, under: 0.7, whole: 3, takes: 0.3 };
 const hair: Stuff = { tones: BROWN, shade: (d) => wool(d) - 0.1, rim: 0.4, under: 0.5, whole: 3, takes: 0.4 };
-const tash: Stuff = { tones: BROWN, shade: (d) => 1.1 + 1.6 * d.nl, rim: 0, under: 0.2, whole: 2, takes: 0, bold: 1.5 };
+const tash: Stuff = { tones: BROWN, shade: (d) => 1.5 + 1.5 * d.nl, rim: 0, under: 0.2, whole: 2, takes: 0, bold: 1.5 };
 const belly: Stuff = { tones: PALE, shade: (d) => 1.7 + 2.0 * d.nl, rim: 0.5, under: 0.4, whole: 3, takes: 0.2, bold: 1.5 };
 const backed: Stuff = { tones: BARK, shade: (d) => 1.0 + 2.0 * d.nl, rim: 0.3, under: 0.3, whole: 3, takes: 0.2, bold: 1.3 };
 const shaft: Stuff = { tones: PALE, shade: (d) => 2.0 + 1.6 * d.nl, rim: 0, under: 0.2, whole: 2, takes: 0, bold: 2.2 };
 const bag: Stuff = { tones: tones('#130c2a', '#2a1a38', '#4a2e40', '#724a4c', '#a87a62'), shade: (d) => hide(d) - 0.1, rim: 0.4, under: 0.8, whole: 4, takes: 0.3 };
-const dark: Stuff = { tones: tones('#100c26', '#100c26', '#181232'), shade: () => 0.4, whole: 2, takes: 0 };
+const dark: Stuff = { tones: tones('#24163a', '#24163a', '#2e1c40'), shade: () => 0.4, whole: 2, takes: 0 };
 const steel: Stuff = { tones: STEEL, shade: metal, rim: 0.6, under: 0.5, whole: 2, takes: 0.4, bold: 1.6 };
 const vane: Stuff = { tones: tones('#3a4a74', '#7a90a4', '#bcd0c8', '#eef2dc', '#fffef2'), shade: (d) => 1.7 + 2.0 * d.nl, rim: 0.3, under: 0.4, whole: 3, takes: 0.2 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.5 };
@@ -72,7 +72,7 @@ const thread: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 3
 /** THE CLOAK: hung from the front of his left shoulder, over it and round behind his neck to the right shoulder blade; its hem cut in long points. */
 const CLOAK = { cols: 13, rows: 13, long: 45 } as const;
 const FOLD = { deep: 2.3, n: 2.4 } as const;
-const HEM: readonly number[] = [9, 5, 0, 3, 8, 3, 0, 4, 9, 4, 0, 3, 7];
+const HEM: readonly number[] = [12, 6, 0, 4, 10, 4, 0, 3, 8, 3, 0, 6, 13];
 /** THE LEAVES of his jerkin's skirt: from which to which angle round his hips (0 before him, 90 at his left), how long. */
 interface Leaf { a: number; b: number; long: number }
 const LEAVES: readonly Leaf[] = [{ a: 4, b: 58, long: 17 }, { a: -50, b: 2, long: 15 }, { a: 58, b: 116, long: 16 }, { a: -112, b: -52, long: 18 }, { a: 116, b: 178, long: 19 }, { a: 180, b: 246, long: 17 }];
@@ -120,8 +120,8 @@ export class Cloak {
   private want(i: number, j: number, air: V3, t: number): V3 {
     const k = i / (CLOAK.rows - 1), v = 0.5 - j / (CLOAK.cols - 1), flat = Math.hypot(air[0], air[1]), away = flat > 1 ? norm([air[0], air[1], 0]) : [-1, 0, 0] as V3, lift = clamp(flat / 120);
     // (it stands in an arch, both its edges lower than its middle, his left one the lower: so it has a broad side for whoever looks)
-    const side = norm(add(cross(mul(away, -1), [0, 0, -1]), [0, 0, -0.18])), near = 0.5 + 0.5 * Math.min(1, k * 2.6), base = add(mul(air, near / 46), [0, 0, -1]), M = len(base);
-    const w = (0.1 + 0.07 * lift) * k ** 0.8, ph = t * (5.236 * (1 + Math.round(1.6 * lift))) - k * 4.6 + v * 2.2, up = norm(cross(side, base), [0, 0, 1]);
+    const side = norm(add(cross(mul(away, -1), [0, 0, -1]), [0, 0, -0.18])), near = 0.44 + 0.78 * k, base = add(mul(air, near / 46), [0, 0, -1]), M = len(base);
+    const w = (0.1 + 0.15 * lift) * k ** 0.9, ph = t * (5.236 * (1 + Math.round(1.6 * lift))) - k * 4.6 + v * 2.2, up = norm(cross(side, base), [0, 0, 1]);
     return norm(add(add(base, mul(side, M * v * (0.4 + 0.45 * lift))), add([0, 0, -M * 4 * v * v * 0.62 * lift], mul(up, M * Math.sin(ph) * w))));
   }
   step(s: Skeleton, wind: V3, t: number, dt: number): void {
@@ -224,7 +224,7 @@ export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f:
   // --- the bow: in his hand, or on his back with its string across his chest
   const stowed = q.stow > 0.5, bow = stowed ? slung(s) : bowOf(s, q);
   for (const S of ['L', 'R'] as const) arm(f, s, S, 0.9 * far(S === 'L' ? s.elbowL : s.elbowR), stowed || (S === 'R' && !onString(s, bow)) ? null : bow, S === 'R' ? around.open ?? 0 : 0);
-  longbow(f, bow, stowed ? [at3(s.neck, cf, 6.6, cu, -9)] : null);
+  longbow(f, bow, stowed ? [at3(s.waist, cf, 5, cl, -7.4, cu, 1), at3(s.ribs, cf, 7.2, cl, -2, cu, 3), at3(s.shoulderL, cf, 5.2, cl, -4.4, cu, 0.4), at3(s.shoulderL, cf, 0.4, cl, -3.6, cu, 4.4)] : null);
   if (!stowed && around.arrow !== false) arrow(f, 'arrow', bow.nock, bow.point, bow.side);
   if (around.held) arrow(f, 'held', around.held.nock, around.held.way, sq(cl, around.held.way));
   head(f, s);
@@ -421,10 +421,10 @@ function longbow(f: Form, b: Bowed, over: readonly V3[] | null): void {
     f.begin(`horn${e}`, linen, 0.2);
     f.tube([at3(p, d, -1.6), at3(p, d, 0.8), at3(p, d, 2.6, x, 0.9), at3(p, d, 4.0, x, 2.3)], [k + 0.35, k + 0.2, k * 0.75, 0.35], x, 7);
   }
-  // the string, from nock to nock by way of his fingers (or over his chest)
+  // the string, one dot broad, from nock to nock by way of his fingers (or over his chest): brightest where it is held
   f.begin('string', thread);
   const ends = [b.foot, ...(over ?? [b.nock]), b.top];
-  for (let i = 1; i < ends.length; i++) f.tube([ends[i - 1], lerp3(ends[i - 1], ends[i], 0.5), ends[i]], [0.42, 0.42, 0.42], b.side, 4, { u: i === 1 ? [0.45, 0.8] : [0.8, 0.45], cap: [false, false] });
+  f.wires.push({ pts: ends, hue: ends.map((_, i) => (i === 0 || i === ends.length - 1 ? CYAN[2] : CYAN[4])), name: 'string' });
 }
 /** AN ARROW: a pale shaft, three vanes at its nock, a broad steel head. */
 export function arrow(f: Form, name: string, nock: V3, way: V3, side: V3): void {

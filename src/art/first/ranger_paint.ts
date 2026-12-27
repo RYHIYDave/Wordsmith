@@ -77,6 +77,8 @@ export class Form {
   readonly shift: number[] = [];
   readonly marks: Mark[] = [];
   readonly lamps: Lamp[] = [];
+  /** (THE RANGER ADDED: his string) A LINE JUST ONE DOT BROAD, however it lies, seen where nothing is before it: its points and its colour at each. */
+  readonly wires: { pts: readonly V3[]; hue: readonly RGB[]; name: string }[] = [];
   // (each piece: three corners, three ways of facing, a place on its part for each, its part, its other side's stuff, its tag)
   readonly P: number[] = [];
   readonly N: number[] = [];
@@ -390,6 +392,19 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const i = (y + oy) * W + x + ox;
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
+  }
+  for (const r of f.wires) {
+    const at = r.pts.map((p) => { const [x, y] = cam.at(p); return [x, y, cam.near(p)] as const; }), last = at.length - 1, id = f.names.indexOf(r.name);
+    for (let i = 0; i < last; i++) {
+      const [a0, a1, a2] = at[i], [b0, b1, b2] = at[i + 1], steps = Math.max(1, Math.round(Math.max(Math.abs(b0 - a0), Math.abs(b1 - a1))));
+      for (let q = 0; q <= steps; q++) {
+        const t = q / steps, x = Math.floor(a0 + (b0 - a0) * t), y = Math.floor(a1 + (b1 - a1) * t), z = a2 + (b2 - a2) * t, k = y * W + x;
+        if (x < 0 || y < 0 || x >= W || y >= H || (partOut[k] >= 0 && zOut[k] > z + 0.6)) continue;
+        const c = mixed(r.hue[i], r.hue[i + 1], Math.round(t * 3) / 3);
+        zOut[k] = z; partOut[k] = id; toneOut[k] = 0;
+        d8[k * 4] = c[0]; d8[k * 4 + 1] = c[1]; d8[k * 4 + 2] = c[2]; d8[k * 4 + 3] = 255;
+      }
+    }
   }
   if (o.rim) edge(out, o.rim);
   return done;
