@@ -77,40 +77,40 @@ const cWalk = clip(16, 28, 1, (f) => {
   return { ...C0, flick: p, hip: [2, Math.sin(a) * 1.4, -1.6 - 0.8 * Math.cos(a * 2)], hips: [9, Math.sin(a) * 3, Math.cos(a) * 9], chest: [22, -Math.sin(a) * 3, -Math.cos(a) * 12], head: [-20, 0, Math.cos(a) * 4],
     footR: [R[0], -3.6, R[2]], footL: [L[0], 3.6, L[2]], handL: [9 + Math.cos(a), 18.5, 33 + Math.sin(a * 2)], handR: [4 + 6 * Math.cos(a), -10, 25], stream: [-0.75, -1], trail: [-2 + Math.cos(p * TAU), Math.sin(p * TAU) * 1.5, 0] };
 }, { loop: true, carry: (f) => [(f / 16) * C_GO, 0] });
-/** THE THROW, 60 frames, his blow on frame 36 (the sigil bursts then): he feeds the flame between both hands, bent over it; it swells up over
- *  his cowl, he bent back under it on his hind leg; he steps, and hurls it with all of him, and ends folded over his front knee. */
-const cThrow = clip(60, 30, 2, (() => {
-  const ft = planted([-2, -3.6, 2.2], [[2, 9, [-9, -6, 2.2], 3], [33, 38, [-5, -5, 2.2], 3], [48, 57, [-2, -3.6, 2.2], 3]]);
-  const fl = planted([2.5, 3.6, 2.2], [[23, 31, [17, 5, 2.2], 9], [47, 55, [2.5, 3.6, 2.2], 4]]);
+/** THE FIRE DRAGGED UP, 60 frames, his blow on frame 36 (the ground bursts then): he drops on one knee and drives the flame into the floor under both palms; it is gone
+ *  down there. Then he drags it up again out of the ground, a hand's breadth at a time, all of him hauling on it, his back bent, shaking, his hands claws; it comes loose:
+ *  he is torn upright, thrown back on his hind leg, both arms flung high and wide, and what he held goes out over him. He sways, and has himself again. */
+const cPull = clip(60, 30, 2, (() => {
+  const ft = planted([-2, -3.6, 2.2], [[1, 5, [-13, -6, 2.6], 4], [34, 37, [-15, -7, 2.2], 2], [48, 57, [-2, -3.6, 2.2], 3]]);
+  const fl = planted([2.5, 3.6, 2.2], [[2, 6, [12, 6, 2.2], 5], [47, 55, [2.5, 3.6, 2.2], 4]]);
   const k = keyed<CuPose>({ ...C0, palmR: 0.4 }, [
     [0, {}] as K,
-    [8, { hip: [-2, 0, -6], hips: [8, 0, 0], chest: [36, 0, 0], head: [6, 0, 0], handR: [12, -4, 26], handL: [12, 4, 26], palmR: 1, palmL: 1, fire: 1.3, elbowR: [-0.3, -1, 0], elbowL: [-0.3, 1, 0] }],
-    [13, { hip: [-3, 0, -6.5], chest: [32, 0, 0], handR: [13, -4.6, 29], handL: [13, 4.6, 29], fire: 1.8 }],
-    [22, { hip: [-5, 0, 0], hips: [-8, 0, 0], chest: [-14, 0, -10], head: [-14, 0, 0], handR: [-1, -5, 60], handL: [1, 5, 60], fire: 2.9, elbowR: [0.6, -1, 0], elbowL: [0.6, 1, 0] }],
-    [28, { hip: [-8, 0, -5], hips: [-14, 0, -14], chest: [-32, 0, -20], head: [-6, 0, 10], handR: [-14, -6, 53], handL: [-12, 4, 55], fire: 3.4 }, easeOut],
-    [32, { hip: [-2, 0, -6], hips: [-6, 0, 0], chest: [-34, 0, -14], head: [-8, 0, 6], handR: [-15, -6, 52], handL: [-13, 4, 54], fire: 3.4 }, easeIn],
-    [34, { hip: [8, 0, -6], hips: [12, 0, 16], chest: [-14, 0, 2], head: [-14, 0, 0], handR: [-12, -5, 55], handL: [-10, 4, 56], fire: 3.2 }, linear],
-    [35, { hip: [10, 0, -8], hips: [18, 0, 16], chest: [16, 0, 14], head: [-20, 0, 0], handR: [12, -5, 64], handL: [14, 4, 64], fire: 3 }, linear],
-    [36, { hip: [11, 0, -11], hips: [20, 0, 14], chest: [42, 0, 22], head: [-34, 0, 0], handR: [35, -9, 17], handL: [38, 5, 17], palmR: 0.2, palmL: 0.2, fire: 2.4 }, linear],
-    [40, { hip: [11, 0, -13], chest: [47, 0, 26], head: [-30, 0, 0], handR: [16, -12, 5], handL: [19, 7, 5], fire: 0 }, easeOut],
-    [46, { hip: [10, 0, -12], chest: [40, 0, 14], head: [-32, 0, 0] }],
-    [53, { hip: [2, 0, -4], hips: [8, 0, 0], chest: [30, 0, 0], head: [-10, 0, 0], handR: [8, -8, 24], handL: [11, 14, 29], palmL: 1, palmR: 0, elbowR: C0.elbowR, elbowL: C0.elbowL }],
+    // (up on it, the flame between his hands; and down)
+    [3, { hip: [-1, 0, 1], hips: [-6, 0, 0], chest: [-8, 0, 0], head: [-10, 0, 0], handR: [6, -6, 50], handL: [7, 6, 50], palmR: 1, palmL: 1, fire: 1.7, elbowR: [0.2, -1, 0.2], elbowL: [0.2, 1, 0.2] }],
+    [6, { hip: [2, 0, -15], hips: [26, 0, 0], chest: [46, 0, 0], head: [-38, 0, 0], handR: [27, -8, 3], handL: [28, 8, 3], palmR: 0.2, palmL: 0.2, fire: 1.2, elbowR: [-0.4, -1, 0.3], elbowL: [-0.4, 1, 0.3] }, easeIn],
+    [8, { hip: [3, 0, -16.5], chest: [51, 0, 0], head: [-30, 0, 0], fire: 0 }, easeOut],
+    // (it will not come: his weight goes back, his arms stay down there)
+    [14, { hip: [-3, 0, -14], hips: [22, 0, 5], chest: [44, 0, 6], head: [-24, 0, -6], handR: [25, -9, 6], handL: [26, 9, 5], palmR: 0.6, palmL: 0.6, fire: 0.25 }],
+    [20, { hip: [-6, 0, -12.5], hips: [16, 0, -6], chest: [38, 0, -8], head: [-20, 0, 8], handR: [22, -9, 12], handL: [23, 8, 10], fire: 0.5 }],
+    [26, { hip: [-9, 0, -11], hips: [9, 0, 5], chest: [31, 0, 7], head: [-14, 0, -6], handR: [19, -8, 17], handL: [20, 8, 19], fire: 0.8 }],
+    [32, { hip: [-12, 0, -11], hips: [2, 0, -3], chest: [25, 0, -4], head: [-8, 0, 0], handR: [16, -7, 24], handL: [17, 7, 23], fire: 1.2 }],
+    [34, { hip: [-12.5, 0, -12], chest: [29, 0, 0], handR: [16, -6, 22], handL: [17, 6, 22], fire: 1.3 }, linear],
+    // (loose)
+    [35, { hip: [-8, 0, -5], hips: [-8, 0, 0], chest: [-6, 0, 0], head: [-14, 0, 0], handR: [10, -12, 48], handL: [11, 12, 48], palmR: 0.9, palmL: 0.9, fire: 1.5, elbowR: [0.2, -1, 0], elbowL: [0.2, 1, 0] }, linear],
+    [36, { hip: [-5, 0, 1.5], hips: [-16, 0, 0], chest: [-34, 0, 0], head: [-22, 0, 0], handR: [-3, -13, 80], handL: [-2, 13, 80], palmR: 1, palmL: 1, fire: 1.1 }, linear],
+    [40, { hip: [-6, 0, 0.5], chest: [-38, 0, 0], handR: [-9, -17, 76], handL: [-8, 17, 76], fire: 0 }, easeOut],
+    [45, { hip: [-5, 0, -2], hips: [-9, 0, 4], chest: [-20, 0, 5], head: [-6, 0, 4], handR: [2, -21, 52], handL: [3, 21, 54] }],
+    [53, { hip: [0, 0, -4], hips: [8, 0, 0], chest: [27, 0, 0], head: [-10, 0, 0], handR: [6, -11, 26], handL: [10, 16, 30], palmL: 1, palmR: 0, elbowR: C0.elbowR, elbowL: C0.elbowL }],
     [59, { ...C0 }],
   ]);
   return (f) => {
-    const p = k(f);
-    // (the flame between his hands; then on its way, a torn streak of it)
-    const between: V3 = [(p.handR[0] + p.handL[0]) / 2 + (f > 28 && f < 36 ? 3 : 0.5), (p.handR[1] + p.handL[1]) / 2, (p.handR[2] + p.handL[2]) / 2 + 2.4];
-    const own = clamp01(f / 6);
-    const back = clamp01((f - 50) / 9);
-    let fireAt: V3 | null = f === 0 || f >= 50 ? null : [lerp(C0.handL[0] + 1.2, between[0], own), lerp(C0.handL[1], between[1], own), lerp(C0.handL[2] + 1.6, between[2], own)];
-    let stream: readonly [number, number] = f > 28 ? [-0.6, -0.8] : [0, -1];
-    let fire = p.fire;
-    if (f === 35) stream = [-1.2, -0.3];
-    if (f === 36) { fireAt = [50, 0, 16]; fire = 2.8; stream = [-1.5, -1.3]; }
-    if (f === 37) { fireAt = [80, 0, 3]; fire = 2.1; stream = [-1.7, -1.0]; }
-    if (f > 37) fire = back;
-    return { ...p, footR: ft(f), footL: fl(f), toeR: f > 31 && f < 50 ? 50 : 0, fireAt, stream, fire, flick: mod(f / 15, 1) };
+    const p = k(f), own = clamp01(f / 3), back = clamp01((f - 50) / 9), pull = f > 8 && f < 35;
+    // (the strain in him: small, quick, worse to the end)
+    const s = pull ? 0.35 + 0.85 * ((f - 8) / 26) : 0, q = Math.sin(f * 2.9) * s, r = Math.cos(f * 3.7) * s;
+    const mid: V3 = [(p.handR[0] + p.handL[0]) / 2 + 0.6, (p.handR[1] + p.handL[1]) / 2, (p.handR[2] + p.handL[2]) / 2 + (f < 6 ? 2.4 : f < 35 ? -3 : f < 36 ? 1 : -8)];
+    const fireAt: V3 | null = f === 0 || f >= 50 ? null : [lerp(C0.handL[0] + 1.2, mid[0], own), lerp(C0.handL[1], mid[1], own), lerp(C0.handL[2] + 1.6, mid[2], own)];
+    return { ...p, chest: [p.chest[0] + q * 1.6, p.chest[1] + r * 1.4, p.chest[2]], handR: [p.handR[0] + r * 0.6, p.handR[1], p.handR[2] + q * 0.7], handL: [p.handL[0] - r * 0.6, p.handL[1], p.handL[2] - q * 0.7],
+      footR: ft(f), footL: fl(f), toeR: f > 4 && f < 36 ? 55 : f >= 36 && f < 48 ? 18 : 0, fireAt, stream: pull ? [0, 0.9] : f > 34 && f < 40 ? [0, -1.7] : [0, -1], fire: f > 40 ? back : p.fire, flick: mod(f / 15, 1) };
   };
 })(), { hit: 36 });
 
@@ -389,9 +389,9 @@ const fWalk = clip(24, 24, 2, (f) => {
   const R = steps(p * 2, F_GO / 2, 3.4), L = steps(p * 2 + 0.5, F_GO / 2, 3.4);
   return { ...F0, flick: p, hip: [1, Math.sin(a) * 1.6, -0.9 - Math.cos(a * 2)], hips: [6, Math.sin(a) * 3, Math.cos(a) * 8], chest: [16, -Math.sin(a) * 3, -Math.cos(a) * 10], head: [-16, 0, Math.cos(a) * 3], footR: [R[0], -3.6, R[2]], footL: [L[0], 3.6, L[2]], handL: [10, 20 + Math.sin(a), 35], handR: [4 + 4 * Math.cos(a), -10, 25], fire: 1.25, stream: [-0.4, -1] };
 }, { loop: true, carry: (f) => [(f / 24) * F_GO, 0] });
-/** His sigil: the cultist's throw, his own fires leaping up as he winds and sinking as it leaves him. */
+/** His great one: the cultist's own, his own fires leaping up as he winds and sinking as it leaves him. */
 const swell = (f: number, up: number, hit: number, end: number): number => (f <= hit ? 1 + 0.6 * smooth((f - up) / (hit - up)) : lerp(0.35, 1, smooth((f - hit - 3) / (end - hit - 3))));
-const fSigil = clip(60, 30, 2, (f) => { const q = cThrow.pose(f); return { ...q, fire: q.fire * 1.12, crown: swell(f, 8, 36, 56), hem: swell(f, 8, 36, 56) }; }, { hit: 36 });
+const fSigil = clip(60, 30, 2, (f) => { const q = cPull.pose(f); return { ...q, fire: q.fire * 1.12, crown: swell(f, 8, 36, 56), hem: swell(f, 8, 36, 56) }; }, { hit: 36 });
 /** THE FAN, 43 frames, let go on frame 23: his burning hand taken back and round behind him, all of him wound after it, low; a long step across,
  *  and it is swept through from one side to the other, the robe standing out. */
 const fFan = clip(43, 30, 2, (() => {
@@ -452,7 +452,7 @@ const fDie = clip(40, 30, 2, (() => {
 })());
 
 const LISTS: Record<Who, Record<string, CultClip>> = {
-  cultist: { idle: cIdle, walk: cWalk, attack: cThrow, die: flung('cultist', 30), reel: reel('cultist'), knee: knee('cultist'), burnt: burnt('cultist', 36) },
+  cultist: { idle: cIdle, walk: cWalk, attack: cPull, die: flung('cultist', 30), reel: reel('cultist'), knee: knee('cultist'), burnt: burnt('cultist', 36) },
   dagger: { idle: kIdle, walk: kRun, attack: kFrenzy, die: flung('dagger', 40), reel: reel('dagger'), knee: knee('dagger'), burnt: burnt('dagger', 36) },
   priest: { idle: pIdle, walk: pWalk, attack: pBolt, die: flung('priest', 46), censer: pCenser, reel: reel('priest'), knee: knee('priest'), burnt: burnt('priest', 42) },
   keyblade: { idle: bIdle, walk: bRun, attack: bStab, die: flung('keyblade', 40), reel: quick(reel('keyblade'), 10, { key: B0.key }), leap: bLeap, throw: bThrow },
