@@ -91,7 +91,7 @@ func _torn() -> void:
 	var L: Dictionary = kit.h.art.lists.get(n_, {})
 	# (the second blow is the shield's: the ball only goes round behind her)
 	var tap: bool = n_ in ["tap1", "tap3"]
-	if L.is_empty() or L.get("tip") == null or not (tap or n_ in ["big_1", "big_2", "big_3", "big_go"]) or not kit.h.alive:
+	if drawn_large() or L.is_empty() or L.get("tip") == null or not (tap or n_ in ["big_1", "big_2", "big_3", "big_go"]) or not kit.h.alive:
 		return
 	var i: int = kit._shown[1]
 	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
@@ -157,6 +157,11 @@ func _torn() -> void:
 				_wisps.dots[dot] = mini(tone, int(_wisps.dots.get(dot, 9)))
 	_wisps.cols = (TRAIL.get(kit.fire_of(), TRAIL["light"]) as Array).map(func(q): return Color(q))
 	_torn_now = true
+
+
+## (THE HEROES FIRST, first/first.gd: what flies from a blow of hers is in her new pictures)
+func drawn_large() -> bool:
+	return kit.h.first != null and kit.h.first.shows()
 
 
 var _mids := {}
@@ -367,7 +372,7 @@ func told(e: Dictionary, fx) -> void:
 					"go", "broken":
 						_splinters = {"t": 0.0, "at": kit.h.world, "side": kit.h._side}
 			"clSwing":
-				if int(e["n"]) == 1:
+				if int(e["n"]) == 1 and not drawn_large():
 					_shove = {"t": 0.0, "at": Vector2(e["x"], e["y"]), "side": kit.h._side}
 			"clDown":
 				# (from where her iron came down the fire runs along the floor to where the ground breaks)

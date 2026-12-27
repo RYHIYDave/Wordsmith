@@ -14,17 +14,23 @@ import type { V3 } from '../skeleton';
 import type { Hung } from './cleric_cloth';
 
 const DT = 1 / 240, PER = 8;
-/** Her veil never falls before her face: a wind of its own from there (dots a second). */
-const VEIL_BACK = 300;
+/** Her veil never falls before her face: a wind of its own from there, and a little weight (dots a second); it never stands up over her like a hat. */
+const VEIL_BACK = 170, VEIL_DOWN = 70;
 /** The blow each one comes out of, and the picture of it that is this one's first. */
 const OUT_OF: Record<string, [string, number]> = { tap2: ['tap1', 13], tap3: ['tap2', 13] };
 const hung = new Map<string, Cloth[]>();
 /** ... and what of it has swung past her cheeks is laid back beside them. */
-function behind(veil: Hung, p: Pose): void {
-  const f = p.s.face[0], C = veil.of.cols;
+function behind(veil: Hung, p: Pose, home: number): void {
+  const f = p.s.face[0], l = p.s.face[1], C = veil.of.cols;
   for (let k = C; k < veil.p.length; k++) {
     const a = veil.p[k], d = (a[0] - p.s.head[0]) * f[0] + (a[1] - p.s.head[1]) * f[1] + (a[2] - p.s.head[2]) * f[2] + 1.5 * Math.min(4, Math.floor(k / C) - 1);
     if (d > 0) for (let e = 0; e < 3; e++) a[e] -= f[e] * d * 0.5;
+    // (coming home it is drawn in behind her again, not left out at her side)
+    const side = (a[0] - p.s.head[0]) * l[0] + (a[1] - p.s.head[1]) * l[1] + (a[2] - p.s.head[2]) * l[2], out = Math.sign(side) * Math.max(0, Math.abs(side) - 9);
+    for (let e = 0; e < 3; e++) a[e] -= l[e] * out * 0.05 * home;
+    // (the farther down it is, the lower: a hand over her crown at the most)
+    const top = p.s.head[2] + 15 - 1.2 * Math.floor(k / C);
+    if (a[2] > top) a[2] -= (a[2] - top) * 0.3;
   }
 }
 /** Her cloth in every picture of a move. */
@@ -33,10 +39,10 @@ export function drape(m: Move): Cloth[] {
   if (was) return was;
   const at = (u: number): Pose => { const o = OUT_OF[m.name]; return u >= 0 || m.loop ? poseOf(m, u) : o ? poseOf(MOVES[o[0]], o[1] * FR + u) : poseOf(m, 0); };
   // (what went before: a whole blow, or she standing)
-  const lead = OUT_OF[m.name] ? 11 : m.loop ? 30 : 0, from = -lead * FR, H = hungAt(at(from).s), out: Cloth[] = [], wind = (u: number): V3 => mul(BREEZE, 0.85 + 0.2 * Math.sin(u * 5.2));
+  const lead = OUT_OF[m.name] ? 11 : m.loop ? 30 : 0, from = -lead * FR, H = hungAt(at(from).s), out: Cloth[] = [], wind = (u: number): V3 => mul(BREEZE, 0.85 + 0.2 * Math.sin(u * Math.PI * 2));
   for (let f = -lead; f < m.frames; f++) {
     if (f >= 0) out.push(H.map((h) => h.rows()));
-    for (let k = 1; k <= PER; k++) { const u = (f + k / PER) * FR, p = at(u), now = clothNow(p.s, wind(u)); now[2] = { ...now[2], wind: add(now[2].wind, mul(p.s.face[0], -VEIL_BACK)) }; H.forEach((h, i) => h.step(now[i], DT)); behind(H[2], p); }
+    for (let k = 1; k <= PER; k++) { const u = (f + k / PER) * FR, p = at(u), now = clothNow(p.s, wind(u)); if (!m.loop) { const home = clamp((f + k / PER - 11) / 3); now[2] = { ...now[2], wind: add(add(mul(now[2].wind, 0.9 - 0.2 * home), mul(p.s.face[0], -VEIL_BACK * (1 + 1.6 * home))), [0, 0, -VEIL_DOWN - 260 * home]) }; } H.forEach((h, i) => h.step(now[i], DT)); behind(H[2], p, m.loop ? 0 : clamp((f + k / PER - 12) / 3)); }
   }
   hung.set(m.name, out);
   return out;
