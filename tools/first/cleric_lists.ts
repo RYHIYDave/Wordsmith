@@ -9,7 +9,8 @@ import { CF_STANDING, frameOf } from '../../src/art/first/cleric_stand';
 import type { Move } from '../../src/art/first/cleric_flail';
 import { lerp3 } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
-import type { FirstHero, FirstList } from './bake';
+import type { FirstHero, FirstList, Shot } from './bake';
+import { Px } from '../../src/engine/px';
 
 /** What she does all the time (HERO CLERIC, FIGURE). `every`: a picture is held so long. */
 function calm(name: string, more: Partial<FirstList> = {}, every = 1): FirstList {
@@ -20,12 +21,16 @@ function calm(name: string, more: Partial<FirstList> = {}, every = 1): FirstList
     shot: (side, i) => { const { s, around } = frameOf(m, shown(i)), p = paintCleric(s, side as CfSide, around); return { w: CF_CANVAS.w, h: CF_CANVAS.h, d: p.px.d, ax: CF_CANVAS.ax, ay: CF_CANVAS.ay }; },
   };
 }
+const shotOf = (p: Px): Shot => ({ w: CF_CANVAS.w, h: CF_CANVAS.h, d: p.d, ax: CF_CANVAS.ax, ay: CF_CANVAS.ay });
+const blowOf = (m: Move, i: number, side: CfSide): { her: Px; over: Px } => { const over = new Px(CF_CANVAS.w, CF_CANVAS.h); return { her: blowFrame(m, i, side, { over }).px, over }; };
 function list(m: Move, more: Partial<FirstList> = {}, shown: (i: number) => number = (i) => i): FirstList {
   return {
     n: m.frames, fps: 30, ...(m.hit === undefined ? {} : { hit: m.hit }), ...more,
     // (`tip`: what strikes: the lowest point of the flail's head, or the middle of the shield)
     room: (i) => { const p = poseOf(m, shown(i) * FR); return { feet: [lerp3(p.s.heelL, p.s.toeL, 0.5), lerp3(p.s.heelR, p.s.toeR, 0.5)] as readonly V3[], root: p.s.handR, tip: m.name === 'tap2' ? p.shield.c : [p.iron[0], p.iron[1], Math.max(0, p.iron[2] - CF_FLAIL.iron)] }; },
-    shot: (side, i) => { const p = blowFrame(m, shown(i), side as CfSide); return { w: CF_CANVAS.w, h: CF_CANVAS.h, d: p.px.d, ax: CF_CANVAS.ax, ay: CF_CANVAS.ay }; },
+    shot: (side, i) => shotOf(blowOf(m, shown(i), side as CfSide).her),
+    // (her light, before her: over whoever stands before her too, and the edge drawn round her in a crowd does not go round it)
+    over: (side, i) => { const o = blowOf(m, shown(i), side as CfSide).over; return o.d.some((v) => v > 0) ? shotOf(o) : null; },
   };
 }
 export const HERO: FirstHero = {

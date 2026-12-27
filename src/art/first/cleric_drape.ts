@@ -12,6 +12,7 @@ import { clamp } from './cleric_flail';
 import type { Move, Pose } from './cleric_flail';
 import { Form, paint } from './cleric_paint';
 import type { Stuff } from './cleric_paint';
+import { Px } from '../../engine/px';
 import { add, cross, mul, norm, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 
@@ -47,8 +48,9 @@ function layHot(f: Form, p: Pose, turn: number): void {
   }
   f.lamps.push({ a: p.iron, b: p.iron, r: 26 + 14 * k, k: 0.9 * k });
 }
-/** THE LIGHT LAID OVER HER, dot by dot by its depth: behind her and before her as it is, seen through her shield where that is before it. No line goes round light, neither the heroes' dark one nor her cyan one. */
-function lit(fr: ClericFrame, f: Form): void {
+/** THE LIGHT LAID OVER HER, dot by dot by its depth: behind her and before her as it is, seen through her shield where that is before it. No line goes round light, neither the heroes' dark one nor her cyan one.
+ *  `over`: what flies before her goes there, not on her: a layer of its own in the game (tools/first/bake.ts). */
+function lit(fr: ClericFrame, f: Form, over: Px | null): void {
   const { px, drawn, cam, shield } = fr, W = px.w, d = px.d, fx = paint(f, cam, { rim: null }), pane = shield ? cam.near(shield.c) : -Infinity;
   const depth = (i: number): number => {
     if (drawn.part[i] >= 0) return drawn.z[i];
@@ -61,17 +63,39 @@ function lit(fr: ClericFrame, f: Form): void {
     if (fx.part[i] < 0) continue;
     const a = d[i * 4 + 3] / 255, k = i * 4;
     if (a > 0 && depth(i) > fx.z[i] + 0.5) { if (a < 1) { for (let e = 0; e < 3; e++) d[k + e] = Math.round(d[k + e] * a + fx.px.d[k + e] * (1 - a)); d[k + 3] = 255; } continue; }
-    for (let e = 0; e < 4; e++) d[k + e] = fx.px.d[k + e];
+    const to = over ? over.d : d;
+    for (let e = 0; e < 4; e++) to[k + e] = fx.px.d[k + e];
   }
 }
+/** NO CRUMBS IN HER VEIL: a few dots of something else that show through the middle of it, for one picture, are the veil. */
+function mended(fr: ClericFrame): void {
+  const { px, drawn } = fr, W = px.w, veil = drawn.names.indexOf('veil'), seen = new Uint8Array(W * px.h), by = [-1, 1, -W, W];
+  if (veil < 0) return;
+  for (let s = W; s < W * (px.h - 1); s++) {
+    if (seen[s] || drawn.part[s] < 0 || drawn.part[s] === veil) continue;
+    const all = [s]; let inside = true; seen[s] = 1;
+    for (let q = 0; q < all.length; q++) for (const b of by) { const j = all[q] + b; if (drawn.part[j] === veil || seen[j]) continue; if (drawn.part[j] < 0) { inside = false; continue; } seen[j] = 1; all.push(j); }
+    if (!inside || all.length > CRUMB) continue;
+    // (and the dark line that went round it)
+    const dark = (j: number): boolean => px.d[j * 4] + px.d[j * 4 + 1] + px.d[j * 4 + 2] < 110, fill = new Set(all);
+    for (const j of all) for (const b of by) if (dark(j + b)) fill.add(j + b);
+    for (let left = [...fill]; left.length;) {
+      const next = left.filter((j) => { const n = by.map((b) => j + b).find((k) => !fill.has(k) && drawn.part[k] === veil); if (n === undefined) return true; for (let e = 0; e < 4; e++) px.d[j * 4 + e] = px.d[n * 4 + e]; fill.delete(j); drawn.part[j] = veil; return false; });
+      if (next.length === left.length) break;
+      left = next;
+    }
+  }
+}
+const CRUMB = 26;
 /** She at picture `i` of a blow, from one side: painted. */
-export function blowFrame(m: Move, i: number, side: CfSide, o: { bare?: boolean } = {}): ClericFrame {
+export function blowFrame(m: Move, i: number, side: CfSide, o: { bare?: boolean; /** what flies before her, apart */ over?: Px } = {}): ClericFrame {
   const p = poseOf(m, i * FR), turn = 17 * i;
   const light = new Form(), fr = paintCleric(p.s, side, {
     cloth: clothOf(m)[Math.min(m.frames - 1, i)], head: p.iron, turn, shield: p.pane.s > 0.7 ? p.shield : null, bright: 0.75 + 0.7 * p.pane.flare, there: clamp(p.pane.s), grown: 1 + p.pane.grown, open: p.both > 0.4 ? 0 : 1, both: p.both > 0.5,
     with: (f, cam) => { if (o.bare) return; const at = f.lamps.length; layHot(light, p, turn); layBlow(light, m.name, i, cam.eye, cam); f.lamps.splice(at, 0, ...light.lamps); },
   });
-  if (!o.bare) lit(fr, light);
+  mended(fr);
+  if (!o.bare) lit(fr, light, o.over ?? null);
   return fr;
 }
 export { MOVES };

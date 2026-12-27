@@ -90,6 +90,69 @@ func _half(what_: String) -> void:
 	h.auto_dir = Vector2.ZERO
 
 
+## (`--part=rules`: what check_first.gd cannot say of her, whose blows are her kit's) Her chain at one who stands there and cannot fall, today's pictures and the new: when each blow lands by the
+## GAME'S clock (which stands still while the picture is held) and by the picture; and sixty of her blows, twenty of each of the three, with the same throws both times: what each takes.
+func _rules() -> void:
+	RenderingServer.render_loop_enabled = false
+	var got: Array = []
+	for on in [false, true]:
+		First.ON = on
+		h.first = null
+		h.first_none = ""
+		await ready("cleric", [])
+		for i in 3:
+			for s_ in ["front", "behind"]:
+				for j in h.loadout.slots(i, s_).size():
+					h.loadout.take(i, s_, j)
+		h.talents_changed()
+		h.arm()
+		h.world = _room_at
+		h._place()
+		h._turn(Vector2(1, 0))
+		_gone_all()
+		h.auto_dir = Vector2.ZERO
+		seed(77)
+		var m = M._monsters.call_up("golem", _room_at + Vector2(1.9, 0.0), 900, Vector2(-1, 0))
+		m.max_life = 1.0e7
+		m.life = m.max_life
+		m.speed = 0.0
+		m.seen = true
+		foes_.append(m)
+		await _play(0.3)
+		h.fx.film_step = 1.0 / 30.0
+		var clock0: float = h._clock
+		var f0 := Engine.get_process_frames()
+		var lands: Array = []
+		var pics: Array = []
+		var was: float = m.life
+		while h._clock - clock0 < 3.2:
+			h.touch_aim = {0: m.world}
+			h.auto_attack = h._clock - clock0 < 2.4
+			await M.get_tree().process_frame
+			if m.life < was - 0.001:
+				lands.append(snappedf(h._clock - clock0, 0.001))
+				pics.append(Engine.get_process_frames() - f0)
+			was = m.life
+		h.auto_attack = false
+		await _play(1.0)
+		var took: Array = []
+		for n in 3:
+			for k in 20:
+				m.world = _room_at + Vector2(1.9, 0.0)
+				h.world = _room_at
+				was = m.life
+				seed(500 + k)
+				h.kit._tap(n, h.world, Vector2(1, 0), m.world, 1.0, 0, true)
+				took.append(snappedf(was - m.life, 0.01))
+		got.append([lands, pics, took, h.first != null and h.first.shows()])
+	for i in 2:
+		print("RULES ", ["today's", "new"][i], " shown new: ", got[i][3], " lands by the game's clock ", got[i][0], " by the picture ", got[i][1], " takes ", got[i][2])
+	var off := 0.0
+	for i in mini(got[0][0].size(), got[1][0].size()):
+		off = maxf(off, absf(float(got[0][0][i]) - float(got[1][0][i])))
+	print("RULES as many land: ", got[0][0].size() == got[1][0].size(), ", the furthest one lands from its moment by the game's clock: ", snappedf(off, 0.001), " s (a picture is 0.033), the same harm: ", got[0][2] == got[1][2], ", none of it nothing: ", got[1][2].min() > 0.0)
+
+
 func _cut_out() -> void:
 	_still_n += 1
 	var img: Image = M.get_viewport().get_texture().get_image()
@@ -128,6 +191,10 @@ func run(main, hero, d: String) -> void:
 		M.get_tree().process_frame.connect(_still)
 		_black.visible = false
 		await _look_round(int(M._arg("spots")))
+		return
+	if M._arg("part") == "rules":
+		M.get_tree().process_frame.connect(_still)
+		await _rules()
 		return
 	h.world = _room_at
 	h._place()
