@@ -30,14 +30,14 @@ const dot2 = (o: Air, x: number, y: number, z: number, c: RGB): void => {
   o.px.d[i * 4] = c[0]; o.px.d[i * 4 + 1] = c[1]; o.px.d[i * 4 + 2] = c[2]; o.px.d[i * 4 + 3] = 255;
 };
 /** A torn splinter: widest a third of the way along, a point at both ends. */
-function shard(o: Air, a: readonly [number, number], b: readonly [number, number], wide: number, z: number, c: RGB, lit?: RGB): void {
+function shard(o: Air, a: readonly [number, number], b: readonly [number, number], wide: number, z: number, c: RGB, lit?: RGB, spike = false): void {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (L < 1) return;
   const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, m = Math.ceil(wide) + 1;
   for (let y = Math.floor(Math.min(a[1], b[1]) - m); y <= Math.max(a[1], b[1]) + m; y++) for (let x = Math.floor(Math.min(a[0], b[0]) - m); x <= Math.max(a[0], b[0]) + m; x++) {
     const px = x - a[0], py = y - a[1], t = (px * ux + py * uy) / L, s = px * -uy + py * ux;
     if (t < 0 || t > 1) continue;
-    const w = (wide / 2) * (t < 0.62 ? Math.sqrt(t / 0.62) : (1 - t) / 0.38);
+    const w = (wide / 2) * (spike ? (t < 0.9 ? t / 0.9 : (1 - t) * 10) : t < 0.62 ? Math.sqrt(t / 0.62) : (1 - t) / 0.38);
     if (Math.abs(s) > Math.max(0.5, w)) continue;
     dot2(o, x, y, z, lit && s * (uy > 0 ? 1 : -1) * (ux > 0 ? -1 : 1) > w * 0.1 ? lit : c);
   }
@@ -110,9 +110,9 @@ export function airOf(mv: string, f: number, side: GfSide, before: Before = null
     if (n < 3) {
       // (THE CLAP: the air struck flat before the face bursts out past its rim, the way he struck: broad torn wedges, no two alike, behind the shield at first, then on ahead)
       const h = poseAt(MOVES.tap2, hit).shield as NonNullable<GfPosed['shield']>, A = cam.at(h.c), B = cam.at(add(h.c, mul(h.n, 30))), way = Math.atan2(B[1] - A[1], B[0] - A[0]), z = near(h.c) - 4;
-      [[-1.32, 15, 7], [-0.8, 27, 10], [-0.3, 21, 8], [0.12, 34, 11], [0.62, 19, 8], [1.08, 29, 9]].forEach(([g, long, wide], i) => {
-        const x = Math.cos(way + g), y = Math.sin(way + g), r0 = GF_SHIELD.r * 0.8 + n * 11, r1 = r0 + long * (1 - 0.28 * n);
-        shard(o, [A[0] + x * r1, A[1] + y * r1 * 0.86], [A[0] + x * r0, A[1] + y * r0 * 0.86], wide * (1 - 0.34 * n), z + n * 20, CLAP[Math.min(3, n + (i % 2))], CLAP[Math.max(0, n + (i % 2) - 1)]);
+      [[-1.2, 20, 11], [-0.62, 36, 14], [-0.12, 24, 10], [0.36, 42, 15], [1.02, 26, 12]].forEach(([g, long, wide], i) => {
+        const x = Math.cos(way + g), y = Math.sin(way + g), r0 = GF_SHIELD.r * 0.55 + n * 15, r1 = r0 + long * (1 - 0.18 * n);
+        shard(o, [A[0] + x * r1, A[1] + y * r1 * 0.86], [A[0] + x * r0, A[1] + y * r0 * 0.86], [wide, 4, 2][n], z + n * 20, CLAP[Math.min(3, n + 1)], CLAP[n], true);
       });
     }
   } else {

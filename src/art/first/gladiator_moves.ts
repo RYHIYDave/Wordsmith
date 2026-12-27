@@ -15,7 +15,7 @@ export const REST: GBones = { ...GF_REST, pin: 0 };
 export const FPS = 30, U = BUILD.tall / 53;
 type P = Partial<GBones>;
 export interface Key { f: number; p: P; /** arrives at speed (a blow): not flattened here */ through?: boolean }
-export interface Move { keys: readonly Key[]; rest: GBones; n: number; hit?: number; loop?: boolean }
+export interface Move { keys: readonly Key[]; rest: GBones; n: number; hit?: number; loop?: boolean; /** how far over the floor one round of it carries him, tiles */ stride?: number }
 /** Those that do not go smoothly: as the earlier key has it. */
 const STEPS = new Set(['shield', 'helm', 'pin', 'lhIn', 'rhIn', 'prop', 'stow', 'laidSword', 'laidShield']);
 const LONG = /^(p[xyz]|[lr][hf][xyz]|o[xyz]|tz)$/;
@@ -159,5 +159,8 @@ const TAP3 = mv(22, [
 ], 8);
 /** Home again, when no other blow follows. */
 const HOME1 = mv(8, [k(0, T1), k(8, {})]), HOME2 = mv(8, [k(0, T2), k(8, {})]);
-export const MOVES: Record<string, Move> = { tap1: TAP1, tap2: TAP2, tap3: TAP3, tap1_home: HOME1, tap2_home: HOME2 };
+/** (HOW HE STANDS AND RUNS is the figure's; until it is there: he breathes, and a plain run.) STAND_IN */
+const STAND: Move = { rest: REST, n: 60, loop: true, keys: [k(0, {}), k(30, { pz: REST.pz / U + 0.8, px: 0.6 }), k(60, {})] };
+const RUN: Move = { rest: REST, n: 16, loop: true, keys: Array.from({ length: 17 }, (_, i): Key => { const c = Math.cos((i / 16) * 2 * Math.PI), s = Math.sin((i / 16) * 2 * Math.PI); return k(i, { px: 2, pz: -4 + 1.5 * Math.cos((i / 8) * 2 * Math.PI), yaw: -8 * c, twist: 14 * c, pitch: 12, bend: 2, side: 0, roll: 0, lfx: 15 * c, lfz: 5 * Math.max(0, -s), lfy: 2, lft: 4, lfp: c < 0 ? 40 : 0, lk: 4, rfx: -15 * c, rfz: 5 * Math.max(0, s), rfy: -2, rft: -4, rfp: c > 0 ? 40 : 0, rk: -4, lhx: 6 - 4 * c, lhy: 8, lhz: -10, rhx: 2 + 5 * c, rhy: -8, rhz: -13, wAz: -20, wEl: 10 }, true); }) };
+export const MOVES: Record<string, Move> = { stand: STAND, run: RUN, tap1: TAP1, tap2: TAP2, tap3: TAP3, tap1_home: HOME1, tap2_home: HOME2 };
 export type { Bones };
