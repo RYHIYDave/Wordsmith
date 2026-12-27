@@ -1,9 +1,9 @@
 // C, THE ONE THEY CARRY: an open robe of ash and ivory silk, lined with violet, over a slim black gown; a corset of ribs, a crown grown of thin branching bone, long white hair in slow water. Nothing of her
 // touches the ground: her bare feet hang over it, and pale hands of the dead reach up out of the floor and bear her train as she goes. Her scythe is a spine with a moon of
 // polished bone. Lengths as art/first/queen_solid.ts: x the way she faces, y to her left, z up; her body is 80 from sole to crown, and she is borne 9 over the floor.
-import { Clay, add, at3, bent, clamp, cross, curve, cutOut, egg, even, grow, lay, lerp3, limb, mixn, mul, norm, ramp, reach, read, readP, sm, sub, turn, ways } from './queen_solid';
+import { Clay, D, add, at3, bent, clamp, cross, curve, cutOut, egg, even, grow, lay, lerp3, limb, mixn, mul, norm, ramp, reach, read, readP, sm, sub, turn, ways } from './queen_solid';
 import type { Form, Light, Rot, Stamp, V3 } from './queen_solid';
-import { arm, fist, moon, onSkin, openHand, tear } from './queen_limbs';
+import { arm, fist, moon, onSkin, openHand, tear, tornTone } from './queen_limbs';
 
 const U: V3 = [0, 0, 1];
 /** The plane one sees her in from in front: to her right and ahead (it runs to the left of the picture); and the way to the eye along the floor. */
@@ -58,7 +58,7 @@ const chestAt = (p: PoseC, f: number, l: number, u: number): V3 => at3(p.chest, 
 export const STAND: PoseC = {
   hip: [2.4, 0.6, 52], waist: [-1, 0, 61.4], chest: [2.4, 0, 69.4], neck: [0, 0, 77.8], head: [2.9, -0.2, 91.4],
   hipW: ways(-14, 4, 5), chestW: ways(8, 12, -4), headW: ways(-4, 15, 0),
-  shL: [-2.4, 8.3, 75.2], shR: [2.6, -8.1, 76.6], handL: [4, 14.4, 53], handR: [31, -10, 73.6], poleL: [-1, 0.6, -0.1], poleR: [0, -0.5, -1],
+  shL: [-2.4, 8.3, 75.2], shR: [2.6, -8.1, 76.6], handL: [4, 14.4, 53], handR: [31, -10, 73.6], poleL: [-1, 0.42, -0.16], poleR: [0.1, -0.1, -1],
   far: { way: [0.92, -0.06, -0.34], back: [0.36, 0.1, 0.9], curl: [0.04, 0.26, 0.44, 0.62], lift: [16, 2, -10, -20], fan: 26 },
   legs: [[[2.4, 4.3, 50], [7.4, 4.6, 32], [6.6, 5, 15.4]], [[2, -3.2, 51], [2.4, -2, 33.4], [-6, -1, 21]]], feet: [[0.86, -0.04, -0.46], [0.1, 0, -1]],
   // (THE FORWARD RULE: the point looks where she looks. The spine rises behind her from her hip like a scorpion's tail, the moon comes over from behind, its point ahead)
@@ -87,7 +87,9 @@ export const STAND: PoseC = {
 };
 
 /** The way of the spine in the swing, and the place on it the near hand has. */
-const WAY = norm([0.8, -0.58, -0.17]), HL: V3 = [24.5, -1.4, 52.4], HEAD = at3(HL, WAY, 41);
+// (THE FORWARD RULE: the blow lands before her, so the whole scythe is turned 16 degrees toward the way she looks)
+const about = (q: V3, c: V3 = [0, 0, 0]): V3 => { const a = 16 * D, x = q[0] - c[0], y = q[1] - c[1]; return [c[0] + x * Math.cos(a) - y * Math.sin(a), c[1] + x * Math.sin(a) + y * Math.cos(a), q[2]]; };
+const WAY = about(norm([0.8, -0.58, -0.17])), HL: V3 = about([27, -3.4, 51.6], [-4, 0, 0]), HEAD = at3(HL, WAY, 41);
 /** THE GREAT SWING AT ITS PEAK: the dead have thrown her. She flies out low after her own blade, one long line from the toes to the crown; the silk stands up behind her in a wave, their hands are still
  *  stretched after her, and before her others rise to catch her. */
 export const SWING: PoseC = {
@@ -97,8 +99,8 @@ export const SWING: PoseC = {
   shL: [2.2, 9, 68], shR: [8, -8.4, 71], handL: HL, handR: at3(HL, WAY, 13), poleL: [-0.3, 0.8, -0.5], poleR: [0.1, -0.7, 0.4],
   legs: [[[-13.4, 4.4, 50.6], [-28.4, 8.2, 41], [-44.4, 12, 34]], [[-13.4, -3, 51], [-28, 0.4, 43], [-45.4, 5, 41]]],
   spine: [at3(HL, WAY, -8), at3(HL, WAY, 8), at3(HL, WAY, 24), HEAD], hold: 0.163, gripR: 0.43,
-  torn: { round: [2, 2, 0], tongues: [[0.12, 0.13, 66, 1], [0.38, 0.13, 104, 0], [0.7, 0.09, 34, 0]], down: -9 },
-  blade: [[2, 1.5, 0.5], [6, -13, -4], [5, -30, -5], [-3, -47, -2], [-17, -60, 6], [-34, -67, 18]].map((o) => add(HEAD, o as unknown as V3)), flat: norm([0.5, 0.26, 0.8]), inner: add(HEAD, [-30, -28, 8]),
+  torn: { round: [2, 2, 0], tongues: [[0.12, 0.13, 37, 1], [0.38, 0.13, 100, 0], [0.7, 0.09, 34, 0]], down: -9 },
+  blade: [[2, 1.5, 0.5], [6, -13, -4], [5, -30, -5], [-3, -47, -2], [-17, -60, 6], [-34, -67, 18]].map((o) => add(HEAD, about(o as unknown as V3))), flat: about(norm([0.5, 0.26, 0.8])), inner: add(HEAD, about([-30, -28, 8])),
   robe: {
     top: [[5.4, -9.6, 72], [0.4, -5.4, 74.6], [-1.6, 0, 75.2], [-2.6, 5.2, 73.8], [-0.8, 10, 69.8]],
     hem: [[0, pic(70, 139, -14), 2, 0], [0.18, pic(80, 113, -10), 2, 0], [0.4, pic(130, 133, -6), 2, 5], [0.6, pic(92, 99, 0), 2, 0], [0.8, pic(134, 92, 5), 2, 5], [1, pic(62, 70, 9), 2, 0]],
@@ -129,9 +131,9 @@ export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } 
     rib: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.1, whole: 2, bold: 1.15, part: 0, least: 2 }),
     spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.05, lift: 0.07, rim: 1, whole: 2, casts: false }),
     disc: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.5, lift: -0.05, whole: 2, most: 1, casts: false }),
-    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.2, sun: 0.5, sky: 1.5, whole: 14, casts: false, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
-    torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
-    cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
+    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.2, sun: 0.5, sky: 1.5, whole: 14, casts: false, paint: (d) => (d.tag === 4 ? [6] : d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
+    torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: tornTone([0.16, 0.42, 0.68, 0.86]) }),
+    cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: tornTone([0.1, 0.34, 0.62, 0.84]) }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
     // (in the swing the robe stands over her: some of the light still reaches her leg)
     legSkin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: p.torn ? 0.24 : 0.04, through: p.torn ? 0.8 : 0, whole: 3, least: 1 }),

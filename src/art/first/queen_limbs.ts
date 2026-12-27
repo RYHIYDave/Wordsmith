@@ -51,12 +51,15 @@ export function moon(c: Clay, name: string, m: number, arc: readonly V3[], w: re
   const ed = o.edge ?? 0.3, cut = [[-1, 0.5], [-0.74, 1], [ed, 0.6], [0.88, 0.14], [1, 0]] as const, line = (u: number, h: number, s: number): V3[] => rows.map((r) => at3(r.p, r.a, (u > 0.9 ? u - r.cut : u) * r.w, r.N, s * h * o.thick * clamp(r.w / 3, 0.12, 1)));
   for (const s of [1, -1]) for (let b = 0; b < cut.length - 1; b++) { const [u0, h0] = cut[b], [u1, h1] = cut[b + 1], A = line(u0, h0, s), B = line(u1, h1, s); c.skin(name, m, s > 0 ? [A, B] : [B, A], { tag: b + 1, hard: false }); }
   c.skin(name, m, [rows.map((r) => at3(r.p, r.a, -r.w, r.N, -0.5 * o.thick * clamp(r.w / 3, 0.12, 1))), rows.map((r) => at3(r.p, r.a, -r.w, r.N, 0.5 * o.thick * clamp(r.w / 3, 0.12, 1)))], { tag: 1 });
-  return { edge: line(1, 0, 1), back: line(-1, 0, 1), ridge: line(ed, 0.6, 1) };
+  // (the edge is told a little inside the last line, so that a line laid on it does not break up on the dots' steps)
+  return { edge: line(0.9, 0.1, 1), back: line(-1, 0, 1), ridge: line(ed, 0.6, 1) };
 }
 /** An arm: shoulder, elbow, wrist, with the swell of its muscles; thin. */
 export function arm(sh: V3, el: V3, wr: V3, r: readonly [number, number, number, number, number]): Form {
   return grow(1.2, bent([sh, lerp3(sh, el, 0.45), el], [r[0], r[1], r[2]], 6), bent([el, lerp3(el, wr, 0.32), wr], [r[2], r[3], r[4]], 7));
 }
+/** The tone of a tongue of torn air at a place of it (`u` on from the steel, `w` across): five steps, each cut running aslant along the way the blade went. */
+export const tornTone = (cuts: readonly [number, number, number, number]) => (d: { u: number; w: number }): readonly [number] => { const q = d.u + 0.34 * (d.w - 0.5) * (0.4 + d.u) + 0.02 * Math.sin(d.w * 23); return [q < cuts[0] ? 4 : q < cuts[1] ? 3 : q < cuts[2] ? 2 : q < cuts[3] ? 1 : 0]; };
 /**
  * A TONGUE OF TORN AIR behind a blade. `at(m, a)`: the place `m` along the blade (0 its heel, 1 its point) had `a` degrees ago. It is broad at the steel and runs out in splinters: teeth along both its edges,
  * all pointing back the way it came, no two alike. `seed`: its own.
