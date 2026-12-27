@@ -71,8 +71,8 @@ const thread: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 3
 // --- HIS CLOTH ----------------------------------------------------------------------------------------------------------------------------------
 /** THE CLOAK: hung from the front of his left shoulder, over it and round behind his neck to the right shoulder blade; its hem cut in long points. */
 const CLOAK: SheetOf = { cols: 13, rows: 13, long: 41, flare: 0.75, gather: 1.25, air: 1.1, stiff: 0.2 };
-const FOLD = { deep: 2.1, n: 3 } as const;
-const HEM: readonly number[] = [3, 0, 2, 7, 1.5, 0, 4, 9, 3, 0, 3, 8, 1];
+const FOLD = { deep: 2.3, n: 2.4 } as const;
+const HEM: readonly number[] = [13, 6, 1, 4, 10, 4, 0, 5, 12, 5, 0, 5, 11];
 /** THE LEAVES of his jerkin's skirt: from which to which angle round his hips (0 before him, 90 at his left), how long. */
 interface Leaf { a: number; b: number; long: number }
 const LEAVES: readonly Leaf[] = [{ a: 4, b: 58, long: 17 }, { a: -50, b: 2, long: 15 }, { a: 58, b: 116, long: 16 }, { a: -112, b: -52, long: 18 }, { a: 116, b: 178, long: 19 }, { a: 180, b: 246, long: 17 }];
@@ -95,7 +95,7 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.8): Now[] {
   ];
   const body: Rod[] = [
     { a: s.pelvis, b: s.waist, ra: 6.6, rb: 6.0 }, { a: s.waist, b: at3(s.neck, cu, -4), ra: 6.0, rb: 6.6 }, { a: s.shoulderL, b: s.shoulderR, ra: 3.6, rb: 3.6 },
-    { a: s.shoulderL, b: s.elbowL, ra: 4.4, rb: 3.6 }, { a: s.elbowL, b: s.handL, ra: 3.6, rb: 3 }, { a: q.foot, b: q.mouth, ra: 4.2, rb: 4.6 },
+    { a: s.shoulderL, b: s.elbowL, ra: 4.4, rb: 3.6 }, { a: s.elbowL, b: s.handL, ra: 3.6, rb: 3 }, { a: s.shoulderR, b: s.elbowR, ra: 4.4, rb: 3.6 }, { a: q.foot, b: q.mouth, ra: 4.2, rb: 4.6 },
   ];
   const K: readonly V3[] = [at3(s.shoulderL, cf, 1.8, cl, -3.4, cu, 3.2), at3(s.shoulderL, cf, -1.6, cl, -0.6, cu, 3.8), at3(s.shoulderL, cf, -4.6, cl, -1.8, cu, 1.6), at3(s.neck, cf, -6.6, cl, 2.6, cu, 0.2), at3(s.neck, cf, -6.8, cl, -3.4, cu, -1.4)];
   const top = Array.from({ length: CLOAK.cols }, (_, j) => { const t = (j / (CLOAK.cols - 1)) * (K.length - 1), i = Math.min(K.length - 2, Math.floor(t)); return lerp3(K[i], K[i + 1], t - i); });
@@ -103,12 +103,14 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.8): Now[] {
   const out = top.map((p) => norm(add(sq(sub(p, mid), cu), mul(cf, -0.8))));
   const leaves = LEAVES.map((f): Now => {
     const deg = Array.from({ length: LEAF_COLS }, (_, j) => f.a + ((f.b - f.a) * j) / (LEAF_COLS - 1));
-    return { top: deg.map((a) => onBelt(w, a, -0.2, -1.4)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: mul(wind, 0.35), floor };
+    return { top: deg.map((a) => onBelt(w, a, -0.2, -1.4)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods: legs, wind: mul(wind, 0.12), floor };
   });
-  return [{ top, out, rods: [...body, ...legs], wind, floor }, ...leaves];
+  // (it never comes round before his left shoulder, nor over it)
+  const ahead = norm([cf[0], cf[1], 0], [1, 0, 0]), walls: (readonly [V3, V3])[] = [[at3(s.shoulderL, cf, 3), norm(add(ahead, [0, 0, 0.25]))], [at3(s.shoulderL, cu, 5), [0, 0, 1]]];
+  return [{ top, out, rods: [...body, ...legs], wind, floor, walls }, ...leaves];
 }
 export type Cloth = readonly (readonly (readonly V3[])[])[];
-export const hang = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => clothNow(s, wind).map((n, i) => new Hung(i ? { cols: LEAF_COLS, rows: LEAF_ROWS, long: LEAVES[i - 1].long * 0.72, flare: 0.3, air: 0.6, stiff: 0.5 } : CLOAK, n));
+export const hang = (s: Skeleton, wind: V3 = [0, 0, 0]): Hung[] => clothNow(s, wind).map((n, i) => new Hung(i ? { cols: LEAF_COLS, rows: LEAF_ROWS, long: LEAVES[i - 1].long * 0.76, flare: 0.12, air: 0.5, stiff: 0.6 } : CLOAK, n));
 
 /** HIS FEATHER: a springy quill: bent by its own curl, by the wind and by whatever his head does. A chain of `N` lengths from the hat's band. */
 export const PLUME = { n: 11, long: 46 } as const;
@@ -302,12 +304,14 @@ function quiver(f: Form, s: Skeleton, arrows: number): void {
   f.loft([r(L - 3.4, 3.0, 4.7), r(L - 3.2, 3.5, 5.3), r(L, 3.7, 5.6), r(L + 0.1, 2.8, 4.6)], { ringed: true });
   f.begin('quivermouth', dark);
   f.loft([r(L - 0.3, 2.9, 4.7), r(L - 0.3, 0.1, 0.1)], {});
-  const P: readonly (readonly [number, number, number])[] = [[0.3, 3.0, 11.5], [-0.8, 0.2, 14.5], [0.9, -2.8, 10.5]];
+  const P: readonly (readonly [number, number, number])[] = [[0.3, 3.2, 11.5], [-0.8, 0.2, 16], [0.9, -3.0, 12.5]];
   for (let i = 0; i < Math.min(arrows, P.length); i++) {
     const [a, b, h] = P[i], way = norm(at3(q.way, x, 0.05, y, b * 0.07)), foot = at3(at(L - 1), x, a, y, b), top = at3(foot, way, h), side = sq(y, way);
     f.begin(`stem${i}`, shaft, -0.4); f.tube([foot, at3(top, way, 1.2)], [0.62, 0.62], x, 5);
-    f.begin(`vane${i}`, vane, i === 1 ? 0.3 : -0.2);
-    for (let t = 0; t < 3; t++) { const v = at3([0, 0, 0], side, Math.cos((t * 120 + 30 * i) * D), cross(way, side), Math.sin((t * 120 + 30 * i) * D)); f.flat([at3(top, way, 0.2), at3(top, way, 0.9, v, 2.5), at3(top, way, -5.0, v, 2.5), at3(top, way, -8, v, 0.2)]); }
+    for (const [n, st, a0, a1, w0, w1] of [['foot', sleeve, -8.4, -4.2, 0.2, 2.5], ['', vane, -4.2, 0.9, 2.5, 2.3]] as const) {
+      f.begin(`vane${n}${i}`, st, i === 1 ? 0.3 : -0.2);
+      for (let t = 0; t < 3; t++) { const v = at3([0, 0, 0], side, Math.cos((t * 120 + 30 * i) * D), cross(way, side), Math.sin((t * 120 + 30 * i) * D)); f.flat([at3(top, way, a0), at3(top, way, a1), at3(top, way, a1, v, w1), at3(top, way, a0, v, w0)]); }
+    }
   }
 }
 
@@ -361,9 +365,9 @@ function longbow(f: Form, b: Bowed, over: readonly V3[] | null): void {
   const rows = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = pt(t), d = norm(sub(pt(Math.min(1, t + 0.02)), pt(Math.max(0, t - 0.02)))), x = sq(b.point, d), y = cross(d, x), k = thick(t); return { p, d, x, y, k }; });
   // (its belly, toward him: round; its back, away from him: flat and dark)
   f.begin('bowbelly', belly);
-  f.loft(rows.map(({ p, x, y, k }) => [58, 90, 120, 150, 180, 210, 240, 270, 302].map((a) => at3(p, x, Math.cos(a * D) * k * 1.05, y, Math.sin(a * D) * k * 0.95))), { open: true });
+  f.loft(rows.map(({ p, x, y, k }) => [52, 90, 120, 150, 180, 210, 240, 270, 308].map((a) => at3(p, x, Math.cos(a * D) * k * 1.05, y, Math.sin(a * D) * k * 0.95))), { open: true });
   f.begin('bowback', backed);
-  f.loft(rows.map(({ p, x, y, k }) => [-58, -24, 24, 58].map((a) => at3(p, x, Math.cos(a * D) * k * 1.05, y, Math.sin(a * D) * k * 0.95))), { open: true });
+  f.loft(rows.map(({ p, x, y, k }) => [-60, -25, 25, 60].map((a) => at3(p, x, Math.cos(a * D) * k * 1.12, y, Math.sin(a * D) * k * 1.02))), { open: true });
   f.begin('bowgrip', strap, 0.2);
   f.loft([-0.075, -0.07, 0, 0.07, 0.075].map((o, i) => { const t = 0.5 + o, p = pt(t), d = norm(sub(pt(t + 0.02), pt(t - 0.02))), x = sq(b.point, d), k = i === 0 || i === 4 ? 1.7 : 2.45; return ring(p, x, k, cross(d, x), k * 0.95, 10); }), {});
   for (const [i, e] of [[n, 1], [0, 0]] as const) {
@@ -394,7 +398,7 @@ interface Hat { c: V3; f: V3; l: V3; u: V3 }
 const HAT_BACK = 19, HAT_COCK = -6;
 export function hatOf(s: Skeleton): Hat {
   const [f, l, u] = s.face, a = (v: V3): V3 => about(about(v, l, -HAT_BACK), f, HAT_COCK);
-  return { c: at3(s.head, u, B.headR[2] * 0.62, f, -0.5), f: a(f), l: a(l), u: a(u) };
+  return { c: at3(s.head, u, B.headR[2] * 0.66, f, -0.7), f: a(f), l: a(l), u: a(u) };
 }
 function head(f: Form, s: Skeleton): void {
   const [x, y, z] = s.face, c = s.head, at = (a: number, b: number, e: number): V3 => at3(c, x, a, y, b, z, e), [rx, ry, rz] = B.headR;
@@ -403,24 +407,24 @@ function head(f: Form, s: Skeleton): void {
   f.begin('face', skin);
   // (rows from the chin up: how far before and behind, how broad; the brow stands over the eyes, the cheekbones out, the jaw narrow)
   const row = (h: number, front: number, back: number, w: number, k = 0): V3[] => ring(at(0, 0, h * rz), x, front * rx, y, w * ry, 20, { back: back * rx, square: 2.2, f: (d) => 1 + k * (bump(d, 52, 24) + bump(d, 308, 24)) });
-  f.loft([row(-1.22, 0.72, -0.1, 0.34), row(-1.12, 0.94, 0.2, 0.52), row(-0.8, 0.96, 0.62, 0.76), row(-0.4, 0.95, 0.86, 0.9, 0.02), row(-0.1, 0.96, 0.96, 0.97, 0.05), row(0.16, 0.88, 1, 0.98, 0.02), row(0.34, 0.98, 1, 0.98), row(0.62, 0.96, 1, 0.95), row(0.95, 0.5, 0.6, 0.5)], { cap: [true, true] });
+  f.loft([row(-1.3, 0.72, -0.1, 0.32), row(-1.2, 0.94, 0.2, 0.5), row(-0.86, 0.97, 0.62, 0.74), row(-0.5, 0.95, 0.86, 0.9, 0.02), row(-0.2, 0.96, 0.96, 0.97, 0.05), row(0.04, 0.88, 1, 0.98, 0.02), row(0.24, 0.98, 1, 0.98), row(0.62, 0.96, 1, 0.95), row(0.95, 0.5, 0.6, 0.5)], { cap: [true, true] });
   // the nose: straight, a little long
-  f.loft([[0.34, 0.86, 0.1, 0.7], [0.12, 1.06, 0.14, 0.75], [-0.1, 1.26, 0.2, 0.8], [-0.22, 1.24, 0.24, 0.8], [-0.3, 0.98, 0.16, 0.8]].map(([h, out, w, bk]) => [at(bk * rx, -w * 1.5 * ry, h * rz), at(((out + bk) / 2) * rx, -w * ry, h * rz), at(out * rx, 0, h * rz), at(((out + bk) / 2) * rx, w * ry, h * rz), at(bk * rx, w * 1.5 * ry, h * rz)]), { open: true });
+  f.loft([[0.24, 0.86, 0.1, 0.7], [0.02, 1.06, 0.14, 0.75], [-0.22, 1.28, 0.2, 0.8], [-0.34, 1.26, 0.24, 0.8], [-0.42, 0.98, 0.16, 0.8]].map(([h, out, w, bk]) => [at(bk * rx, -w * 1.5 * ry, h * rz), at(((out + bk) / 2) * rx, -w * ry, h * rz), at(out * rx, 0, h * rz), at(((out + bk) / 2) * rx, w * ry, h * rz), at(bk * rx, w * 1.5 * ry, h * rz)]), { open: true });
   for (const sg of [1, -1]) { f.begin(sg > 0 ? 'earL' : 'earR', skin, -0.3); f.ball(at(-0.4, sg * ry * 1.02, 0), mul(x, 1.3), mul(y, 0.8), mul(z, 1.8), 5, 8); }
   // his hair: over the ears, long to the collar behind
   f.begin('hair', hair);
   const lock = (h: number, r: number, from: number, wave: number): V3[] => Array.from({ length: 17 }, (_, i) => { const a = from + ((360 - 2 * from) * i) / 16, k = r + wave * Math.sin(a * 5 * D); return at((Math.cos(a * D) * k - 0.02) * rx, Math.sin(a * D) * k * ry * 1.06, h * rz); });
-  f.loft([lock(0.9, 0.8, 60, 0), lock(0.5, 1.12, 74, 0.02), lock(0.1, 1.17, 94, 0.03), lock(-0.3, 1.15, 108, 0.05), lock(-0.7, 1.1, 116, 0.07), lock(-1.0, 1.0, 124, 0.1)], { open: true });
+  f.loft([lock(0.9, 0.8, 66, 0), lock(0.5, 1.12, 84, 0.02), lock(0.2, 1.16, 96, 0.03), lock(-0.2, 1.15, 116, 0.05), lock(-0.6, 1.1, 124, 0.07), lock(-0.95, 1.0, 130, 0.1)], { open: true });
   // THE MOUSTACHE: thick under the nose, swept out and up at its ends
   f.begin('tash', tash);
-  for (const sg of [1, -1]) f.tube([at(rx * 1.02, sg * 0.1, -0.36 * rz), at(rx * 1.02, sg * 1.5, -0.4 * rz), at(rx * 0.92, sg * 3.1, -0.44 * rz), at(rx * 0.74, sg * 4.6, -0.32 * rz), at(rx * 0.6, sg * 5.9, -0.06 * rz)], [[0.85, 0.8], [1.05, 0.95], [0.95, 0.9], [0.65, 0.6], 0.25], z, 7);
+  for (const sg of [1, -1]) f.tube([at(rx * 1.02, sg * 0.1, -0.46 * rz), at(rx * 1.0, sg * 1.3, -0.52 * rz), at(rx * 0.92, sg * 2.6, -0.56 * rz), at(rx * 0.8, sg * 3.8, -0.46 * rz), at(rx * 0.72, sg * 4.7, -0.24 * rz)], [[0.8, 0.8], [1.0, 0.95], [0.85, 0.85], [0.6, 0.6], 0.25], z, 7);
   // brows and eyes; the mouth's shadow
   for (const sg of [1, -1]) {
-    f.line('face', [at(rx * 0.98, sg * 0.9, 0.3 * rz), at(rx * 0.9, sg * 3.1, 0.38 * rz)], { rgb: BROWN[1] }, 2.2);
-    f.line('face', [at(rx * 0.9, sg * 1.5, 0.12 * rz), at(rx * 0.84, sg * 2.7, 0.12 * rz)], { rgb: [22, 16, 44] }, 2.2);
-    f.dot('face', at(rx * 0.88, sg * 2.9, 0.12 * rz), { rgb: LINEN[4] }, 2.2);
+    f.line('face', [at(rx * 0.98, sg * 0.9, 0.2 * rz), at(rx * 0.86, sg * 3.3, 0.26 * rz)], { rgb: BROWN[1] }, 2.2);
+    f.line('face', [at(rx * 0.9, sg * 1.5, 0.02 * rz), at(rx * 0.82, sg * 2.8, 0.02 * rz)], { rgb: [22, 16, 44] }, 2.2);
+    f.dot('face', at(rx * 0.8, sg * 3.3, 0.02 * rz), { rgb: LINEN[4] }, 2.2);
   }
-  f.line('face', [at(rx * 0.98, -1.2, -0.7 * rz), at(rx * 0.98, 1.2, -0.7 * rz)], { rgb: SKIN[1] }, 1.8);
+  f.line('face', [at(rx * 0.98, -1.2, -0.84 * rz), at(rx * 0.98, 1.2, -0.84 * rz)], { rgb: SKIN[1] }, 1.8);
 
   // --- THE HAT: soft teal felt. Its brim is drawn out before into a long beak, turned up high behind and at his left, where the feather is stuck; the
   // crown is low and leans back to a blunt fold.
