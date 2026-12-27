@@ -7,6 +7,9 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const Fx := preload("res://scripts/stoker_anew_fx.gd")
+const Great := preload("res://scripts/great_furnace.gd")
+## (IN THE GREAT FURNACE the dark is the hall's own, in its table of colours, so that the coals burn on through it: furnace_anew.gd; so much of the veil is left)
+const THIN := 0.22
 
 ## (never darker than this; his doors shut and running, and as he goes about)
 const DARK := {"shut": 0.58, "walks": 0.34}
@@ -231,6 +234,9 @@ func _process(dt: float) -> void:
 	_dark = move_toward(_dark, want, dt * (7.0 if want > _dark else 5.0))
 	_open = move_toward(_open, d.x if on else 0.0, dt * 9.0)
 	_heat = move_toward(_heat, d.y, dt * 6.0)
+	var own: bool = Great.laid and is_instance_valid(Great.look)
+	if own:
+		Great.look.fight_dusk(clampf(_dark / float(DARK["shut"]), 0.0, 1.0))
 	veil.visible = _dark > 0.01
 	light.visible = on and _open > 0.02
 	var spots: Array = []
@@ -283,7 +289,7 @@ func _process(dt: float) -> void:
 				lane = Vector4(a0.x, a0.y, a1.x, a1.y)
 				lane_k = 0.85
 		var V: ShaderMaterial = veil.material
-		V.set_shader_parameter("dark", _dark)
+		V.set_shader_parameter("dark", _dark * (THIN if own else 1.0))
 		V.set_shader_parameter("lane", lane)
 		V.set_shader_parameter("lane_k", lane_k)
 		V.set_shader_parameter("spot_n", spots.size())

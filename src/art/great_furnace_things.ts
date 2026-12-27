@@ -50,7 +50,7 @@ const top = (q: Arch): number => q.z1 + q.half;
  *  `deep` how far in it goes; `k` its light (1 to 4), `far` how far that goes over the floor; `leaves`: whether it has doors, and how far they stand open (radians). */
 export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: number; wide: number; ring: number; out: number; leaves?: number; heat?: number; seed: number; tongue?: number }): void {
   const { c, half, z0 } = q, H = top(q), heat = o.heat ?? 1;
-  A.carve(F.T((u, w, z) => mx(arch(q, u, z), -w - o.deep - 0.3)), F.B(c - half - 0.1, -o.deep - 0.4, z0 - 0.1, c + half + 0.1, 0.6, H + 0.1));
+  A.carve(F.T((u, w, z) => mx(arch(q, u, z, -0.08), -w - o.deep - 0.3)), F.B(c - half - 0.2, -o.deep - 0.4, z0 - 0.2, c + half + 0.2, 0.6, H + 0.2));
   // (its throat: brick, lit from the bed up)
   put(F, (u, w, z) => mx(arch(q, u, z, -0.3), -arch(q, u, z, 0), w - 0.02, -w - o.deep - 0.3), BRICK, [c - half - 0.3, -o.deep - 0.3, z0 - 0.3, c + half + 0.3, 0.02, H + 0.3], { paint: (u, w, z) => throat(u, w, z) });
   put(F, (u, w, z) => mx(arch(q, u, z, -0.3), ab(w + o.deep + 0.15) - 0.15), BRICK, [c - half - 0.3, -o.deep - 0.3, z0 - 0.3, c + half + 0.3, -o.deep, H + 0.3], { paint: (u, w, z) => throat(u, w, z) });
@@ -62,7 +62,7 @@ export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: numb
   };
   // THE COALS in it, heaped to the sill and rising toward the back; white at the heart, black crust above
   const rise = (w: number): number => mn(H - z0 - 0.5, 0.18 + mx(0, -w) * 0.62);
-  heapAt(F, [c - half, -o.deep, c + half, 0.1], { z: z0 - 0.35, seed: o.seed, size: 0.85 + half * 0.1, ash: 0.12, stand: false, high: (u, w) => (0.35 + rise(w)) * (1 - 0.25 * ((u - c) / half) ** 4), hot: (u, w, z) => heat * mx(0.3, mn(1, 1.2 - mx(0, z - z0 - 0.1) * 0.34 - ab(u - c) / half * 0.16)), within: (u, _w, z) => arch(q, u, mx(z, z0 + 0.1), 0.02) });
+  heapAt(F, [c - half, -o.deep, c + half, 0.1], { z: z0 - 0.35, seed: o.seed, size: 0.85 + half * 0.2, ash: 0.12, stand: false, high: (u, w) => (0.35 + rise(w)) * (1 - 0.25 * ((u - c) / half) ** 4), hot: (u, w, z) => heat * mx(0.25, mn(1, 1.16 - mx(0, z - z0 - 0.1) * 0.3 - ab(u - c) / half * 0.14 + (noise(u * 1.1 + 40, w * 1.1 + z + 40, o.seed) - 0.5) * 0.8)), within: (u, _w, z) => arch(q, u, mx(z, z0 + 0.1), 0.02) });
   // THE RING: heavy plates end to end, a rivet in each joint's two sides
   const R = o.ring;
   put(F, (u, w, z) => {
@@ -92,7 +92,7 @@ function leaf(F: Frame, q: Arch, s: number, open: number, out: number, k: number
     const [t, n] = to(u, w), in1 = (nu * cw - nw * cu) * -s;
     S.m = IRON; S.v = (noise(t * 2.3, z * 2.3, 7) - 0.5) * 0.9 + 0.1;
     // (its inner side looks into the mouth: lit whole, less toward its lip and its head)
-    if (n < 0 && in1 < -0.4) { const e = t / L * 0.55 + mx(0, z - q.z0) / (H - q.z0) * 0.75; G.lit(mn(k, e < 0.5 ? 4 : e < 0.95 ? 3 : 2)); } else G.cap(1);
+    if (n < 0 && in1 < -0.4) { const e = t / L * 0.55 + mx(0, z - q.z0) / (H - q.z0) * 0.75; G.lit(mn(k, e < 0.5 ? 4 : e < 0.95 ? 3 : 2)); } else G.lit(0);
   } });
 }
 

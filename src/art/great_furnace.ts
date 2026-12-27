@@ -9,6 +9,7 @@ import * as G from './great_furnace_kit';
 import type { Frame } from './great_furnace_kit';
 import * as X from './great_furnace_things';
 import * as OLD from './iron_prison';
+import * as ROOMS from './great_furnace_rooms';
 
 const { S } = A;
 const { IRON, SOOT, BRICK, RUST, WOOD, ASH, BONE, COAL } = G;
@@ -39,9 +40,10 @@ function course(x: number, y: number, L: number, H: number, s: number): void {
   P.cx = x - P.fx + P.L / 2; P.cy = y - P.fy + H / 2;
 }
 /** The floor's fields where no light falls: three calm tones, in shapes as large as a third of a room, their rims stone by stone. */
-const field = (): number => { const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return a > 0.6 ? 0.75 : a < 0.36 ? -0.75 : 0; };
+const field = (): number => { if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return 0.75 + (a > 0.55 ? 0.95 : a < 0.27 ? -0.9 : 0); };
 function floorSkin(x: number, y: number, i: number, j: number): void {
   const c = j * A.W + i;
+  P.cx = -1;
   if (trap[c]) {
     const u = x - i - 0.5, w = y - j - 0.5, e = mx(ab(u), ab(w)), q = Math.hypot((ab(((u + 0.5) * 3) % 1 - 0.5)) / 3, (ab(((w + 0.5) * 3) % 1 - 0.5)) / 3);
     S.m = trap[c] === 1 ? IRON : RUST;
@@ -52,6 +54,7 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
   const d = toWall(x, y), much = ashy[c], n = noise(x * 0.42 + 30, y * 0.42 + 30, 5) * 0.92 + noise(x * 1.3, y * 1.3, 6) * 0.08, drift = much > 0 ? n * (0.55 + 1.5 * much) - 0.36 - mn(3, d) * (0.42 - 0.34 * much) : -1;
   if (drift > 0) {
     const e = 0.12, sl = (noise((x - e) * 0.42 + 30, (y + e) * 0.42 + 30, 5) - noise((x + e) * 0.42 + 30, (y - e) * 0.42 + 30, 5)) * 6;
+    P.cx = -1;
     S.m = ASH; S.v = (drift < 0.035 ? -0.9 : -0.35) + mn(0.6, drift * 1.5) + (sl > 0.32 ? 0.7 : sl < -0.36 ? -0.7 : 0);
     return;
   }
@@ -108,7 +111,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
   // BURNT BRICK: courses, blackened from the foot up; iron ties here and there
   const ch = z < 0 ? 0.36 : 0.265, q = Math.floor(z / ch), len = (z < 0 ? 0.8 : 0.62) + 0.2 * h2(q, 3, 11), o = u / len + h2(q, 5, 12), b = Math.floor(o), fu = (o - b) * len, fv = z - q * ch, s = h2(b, q, 13);
   S.m = BRICK;
-  const soot = z > 0 ? mx(0, 0.9 - z * 0.55 + (noise(u * 0.5, 2.2, 14) - 0.5) * 1.4) + (noise(u * 1.4, z * 0.22, 15) > 0.66 ? 0.6 : 0) : 0.5;
+  const ub = (b + 0.5 - h2(q, 5, 12)) * len, zb = (q + 0.5) * ch, soot = z > 0 ? mx(0, 0.9 - zb * 0.55 + (noise(ub * 0.5 + 60, 2.2, 14) - 0.5) * 1.4) + (noise(ub * 0.8 + 60, zb * 0.14, 15) > 0.7 ? 0.6 : 0) : 0.5; // (brick by brick)
   S.v = (h2(Math.floor(u / 2.3), Math.floor(z / 0.9), 16) - 0.5) * 0.35 + (s < 0.1 ? -0.5 : s > 0.9 ? 0.5 : (s - 0.5) * 0.3) - mn(1.1, soot * 0.7) - low;
   if (soot > 0.55) S.m = SOOT;
   if (mn(fu, len - fu) < 0.022 || fv < 0.024) S.v -= 0.75;
@@ -168,12 +171,12 @@ function hall(r: Room, face: 'x' | 'y', movers: Mover[]): Hall {
   X.pipe(F, [[O.c + 1.7, 0.3, 0.9], [O.c + 1.7, 0.3, 8.8]], 0.17, RUST);
   // THE COALS that have come over the middle sill: a broad tongue before it
   X.heapAt(F, [c - 3.2, 0.5, c + 3.2, 4.4], {
-    seed: 104, size: 1.0, ash: 0.05, d: c + 2.0,
+    seed: 104, size: 1.3, ash: 0.05, d: c + 2.0,
     high: (u, w) => { const a = (u - c) / (2.55 + 0.35 * noise(u * 0.9 + 4, 2, 8) + mx(0, w - 1) * 0.12), b = (w - 0.4) / (3.0 + 0.9 * (noise(u * 0.8 + 11, 1, 7) - 0.4)), t = Math.hypot(a, b); return t > 1 ? 0 : 1.15 * (1 - t ** 1.7) ** 0.9 * (1 - 0.35 * b); },
-    hot: (u, w, z) => mx(0.2, mn(1, 1.2 - mx(0, w - 1.0) * 0.25 - ab(u - c) * 0.11 - mx(0, z - 0.7) * 0.25 + (noise(u * 0.9 + 3, w * 0.9 + 3, 9) - 0.5) * 0.5)),
+    hot: (u, w, z) => mx(0.1, mn(1, 1.12 - mx(0, w - 0.9) * 0.24 - ab(u - c) * 0.1 - mx(0, z - 0.7) * 0.2 + (noise(u * 0.8 + 3, w * 0.8 + 3, 9) - 0.5) * 1.25)),
   });
   G.rim({ x0: F.at(c - 2.7, 0)[0], y0: F.at(c - 2.7, 0)[1], x1: F.at(c + 2.7, 3.2)[0], y1: F.at(c + 2.7, 3.2)[1], d: (x, y) => { const [u, w] = F.of(x, y); return (Math.hypot((u - c) / 2.8, mx(0, w - 0.4) / 3.2) - 1) * 2.8; }, r: 0.9, k: 3, z: 0.6 });
-  X.crumbs(F, c - 1.2, 4.6, 1.5, 105, 0.14, 0.5); X.crumbs(F, c + 2.6, 4.1, 1.2, 106, 0.14, 0.35);
+  X.crumbs(F, c - 1.6, 4.5, 1.4, 105, 0.07, 0.4); X.crumbs(F, c + 2.7, 3.9, 1.2, 106, 0.08, 0.3);
   blockRound(F, c, 0.4, 3.0, 3.4); block(F, 0, 0, L, 1); block(F, c - 4.2, 0, c + 4.2, 2.2);
   for (const q of [N, O]) { X.heapAt(F, [q.c - 1.7, 0.4, q.c + 1.7, 2.1], { seed: 107 + Math.round(q.c), size: 0.8, ash: 0.25, high: (u, w) => { const t = Math.hypot((u - q.c) / 1.5, (w - 0.3) / 1.45); return t > 1 ? 0 : 0.62 * (1 - t ** 1.7); }, hot: (u, w) => mx(0.1, 0.95 - w * 0.36 - ab(u - q.c) * 0.14) }); block(F, q.c - 2.3, 0, q.c + 2.3, 2); }
   // THE BELLOWS on the other wall, and the pipe that takes its breath over the wall to the furnace
@@ -236,11 +239,37 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
     ashy[c] = w > 7 ? 0.42 : 0;
   }
   hall(boss, face, movers);
+  furnish(L, boss, movers);
   doors(L, movers);
   void away; void BONE; void L0; void SOOT;
   A.seal();
   return { movers, more: { hall: [boss.x, boss.y, boss.w, boss.h], face: face === 'y' ? 1 : 0, plane: H.F.p, centre: H.F.c + H.centre, ways: { open: [...opened].filter((c) => !shut.has(c)), shut: [...shut] }, hot: G.rimList().map((r) => [r.x0, r.y0, r.x1, r.y1, r.z, r.k]), chute: chuteAt,
     fans: G.fanList().map((f) => [f.face === 'y' ? 1 : 0, f.p, f.c, f.half, f.far, f.wide, f.k, f.high, f.from]) } };
+}
+/** EVERY OTHER ROOM: which is which, by its place on the way; each stood along its own walls. */
+function furnish(L: Layout & Record<string, any>, boss: Room, movers: Mover[]): void {
+  const taken = new Uint8Array(L.w * L.h), mark = (x: number, y: number, r: number): void => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (i >= 0 && j >= 0 && i < L.w && j < L.h) taken[j * L.w + i] = 1; };
+  for (const d of L.doors) for (const t of [...d.way, ...(d.tiles ?? [])]) mark((t % L.w) + 0.5, Math.floor(t / L.w) + 0.5, 3);
+  for (const h of L.hazards as any[]) for (let j = -1; j <= h.h; j++) for (let i = -1; i <= h.w; i++) taken[(h.y + j) * L.w + h.x + i] = 1;
+  for (const p of L.props as any[]) if (p.i !== L.furnace?.crank) mark(p.x, p.y, 1);
+  mark(L.start.x, L.start.y, 3); mark(L.waypoint.x, L.waypoint.y, 2);
+  for (const c of shut) taken[c] = 1;
+  // (the ways without a door: wherever a room's floor goes on through its wall)
+  const inside = new Int16Array(L.w * L.h).fill(-1);
+  for (const r of L.rooms as Room[]) for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) inside[j * L.w + i] = r.id;
+  for (let j = 1; j < L.h - 1; j++) for (let i = 1; i < L.w - 1; i++) if (L.walk[j * L.w + i] && inside[j * L.w + i] < 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside[(j + b) * L.w + i + a] >= 0 && A.isFloor(i + a, j + b)) mark(i + 0.5, j + 0.5, 3);
+  const rooms = (L.rooms as Room[]).filter((r) => r !== boss), last = mx(...rooms.map((r) => r.path));
+  for (const r of rooms) {
+    const F = G.frame('y', r.y, r.x), B = G.frame('x', r.x, r.y), each = (F1: Frame, u0: number, w0: number, u1: number, w1: number, f: (i: number, j: number) => void): void => { const [x0, y0, , x1, y1] = F1.B(u0, w0, 0, u1, w1, 0); for (let j = Math.floor(y0 + 1e-6); j < y1 - 1e-6; j++) for (let i = Math.floor(x0 + 1e-6); i < x1 - 1e-6; i++) f(i, j); };
+    const q: ROOMS.Where = {
+      r, F, B, W: r.w, H: r.h, seed: r.id * 97 + r.x, movers, heat: r.path >= 0 ? r.path / last : 0.5,
+      free: (F1, u0, w0, u1, w1) => { let ok = true; each(F1, u0, w0, u1, w1, (i, j) => { const c = j * L.w + i; if (i < 0 || j < 0 || i >= L.w || j >= L.h || inside[c] !== r.id || !A.isFloor(i, j) || L.cut[c] || taken[c] || L.height[c] || L.stair[c] || (!L.walk[c] && !opened.has(c))) ok = false; }); return ok; },
+      take: (F1, u0, w0, u1, w1) => { block(F1, u0, w0, u1, w1); each(F1, u0, w0, u1, w1, (i, j) => { taken[j * L.w + i] = 1; }); },
+      keep: (F1, u0, w0, u1, w1) => each(F1, u0, w0, u1, w1, (i, j) => { taken[j * L.w + i] = 1; }),
+      floor: (kind, ash) => { for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) (ground[j * A.W + i] = kind), (ashy[j * A.W + i] = ash); },
+    };
+    (r.path === 3 ? ROOMS.tubYard : r.path === 7 ? ROOMS.rowOfMouths : r.nook || r.w < 6 ? () => {} : ROOMS.plain)(q);
+  }
 }
 /** WAYS THROUGH, and what can be opened, thrown or broken: where the maps have them. */
 function doors(L: Layout & Record<string, any>, movers: Mover[]): void {

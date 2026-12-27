@@ -11,6 +11,8 @@ const WAYS := "res://assets/furnace_anew/ways.json"
 static var GREAT_FURNACE := false
 ## Whether the floor he is on is it; where he stands, and which way he looks.
 static var laid := false
+## (furnace_anew.gd, while it stands)
+static var look = null
 static var stand := Vector2.ZERO
 static var faces := Vector2(0, -1)
 ## (how far out from the furnace's wall he waits, tiles)

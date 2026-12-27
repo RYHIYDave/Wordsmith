@@ -106,6 +106,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_chimneys.draw.connect(_draw_chimneys)
 	_deep[1].add_child(_chimneys)
 	_find_gate()
+	Great.look = self
+
+
+func _exit_tree() -> void:
+	if Great.look == self:
+		Great.look = null
 
 
 func look_data() -> Dictionary:
@@ -651,13 +657,7 @@ func _draw_load(mid: Vector2) -> void:
 			if v > 1.5:
 				continue
 			p = Vector3(_chute[1].x + cos(a) * 1.9 * roll, _chute[1].y + sin(a) * 1.9 * roll, _chute[1].z - fall * down * down - 1.5 * roll + 0.25 * absf(sin(roll * 7.0)) * (1.0 - roll))
-		var at := (Iso.to_screen(p.x, p.y) - Vector2(0, p.z * ZPX)).round()
-		var s := roundf(4.0 + 5.0 * _rand(i, 8))
-		_air.draw_rect(Rect2(at - Vector2(s, s * 0.8), Vector2(s * 2.0, s * 1.6)), Color("#1c1518"))
-		_air.draw_rect(Rect2(at - Vector2(s * 0.7, s * 1.1), Vector2(s * 1.3, s * 0.9)), Color("#3a2e30"))
-		if burning:
-			_air.draw_rect(Rect2(at + Vector2(-s, s * 0.3), Vector2(s * 1.8, s * 0.6)), Color("#e8641e"))
-			_air.draw_rect(Rect2(at + Vector2(-s * 0.5, s * 0.5), Vector2(s, s * 0.4)), Color("#ffc05a"))
+		_lump((Iso.to_screen(p.x, p.y) - Vector2(0, p.z * ZPX)).round(), roundf(3.0 + 5.0 * _rand(i, 8)), int(_rand(i, 9) * 4.0 + (u * 9.0 if u < 1.5 else 0.0)), burning)
 	if t > 0.7 and t < 2.4:
 		var c := Iso.to_screen(_chute[2].x, _chute[2].y) - Vector2(0, _chute[2].z * ZPX)
 		for i in 44:
@@ -667,6 +667,20 @@ func _draw_load(mid: Vector2) -> void:
 			var a := (_rand(i, 12) - 0.5) * 2.6
 			var at := c + Vector2(sin(a) * 210.0 * v, -cos(a) * 190.0 * v * (0.4 + 0.6 * _rand(i, 13)) + 230.0 * v * v)
 			_air.draw_rect(Rect2(at.round(), Vector2(3, 3) if i % 3 == 0 else Vector2(2, 2)), Color("#fff0c0") if v < 0.2 else Color("#ffb04a") if v < 0.5 else Color("#e0561e"))
+
+
+## A lump as it falls: a broken block, its upper face lighter, what looks down aglow; `turn`: which way up it is just now.
+const LUMPS := [[Vector2(-1, -0.2), Vector2(-0.3, -0.9), Vector2(0.7, -0.7), Vector2(1, 0.1), Vector2(0.4, 0.8), Vector2(-0.6, 0.7)], [Vector2(-0.9, -0.5), Vector2(0.2, -1), Vector2(0.95, -0.3), Vector2(0.75, 0.6), Vector2(-0.2, 0.9), Vector2(-1, 0.3)],
+	[Vector2(-0.7, -0.8), Vector2(0.5, -0.8), Vector2(1, 0.3), Vector2(0.2, 0.8), Vector2(-0.9, 0.5), Vector2(-1, -0.1)], [Vector2(-1, 0.0), Vector2(-0.5, -0.8), Vector2(0.4, -0.95), Vector2(1, -0.2), Vector2(0.6, 0.7), Vector2(-0.5, 0.85)]]
+func _lump(at: Vector2, s: float, turn: int, burning: bool) -> void:
+	var L: Array = LUMPS[posmod(turn, 4)]
+	var whole := PackedVector2Array(L.map(func(q): return (at + q * s).round()))
+	_air.draw_colored_polygon(whole, Color("#1c1417"))
+	var mid := (at + Vector2(0.05, -0.05) * s).round()
+	_air.draw_colored_polygon(PackedVector2Array([whole[0], whole[1], whole[2], mid]), Color("#4a3c3c"))
+	if burning:
+		_air.draw_colored_polygon(PackedVector2Array([whole[3], whole[4], whole[5], mid]), Color("#f0762a"))
+		_air.draw_colored_polygon(PackedVector2Array([whole[4], whole[5], (mid + whole[4]) / 2.0]), Color("#ffc866"))
 
 
 ## Outside, in the night: a chimney here and there lets its sparks go, slowly, and they lean with the wind.

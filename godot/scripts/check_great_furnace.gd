@@ -1,0 +1,117 @@
+## THE GREAT FURNACE, IN THE RUNNING GAME (`--only=greatfurnace --greatfurnace=1 --shots=<dir> --phone=1266x585 --touch=1`, WS_LEVEL=3 WS_CARD=furnace WS_LAYING=floor3v4_n1):
+##   `--what=places --at=x,y;x,y`   each place as he comes to it, nobody else about; bare (no letters, no buttons); the most draw calls, a frame's time
+##   `--what=blow --him=u,w --to=a,b --pose=spin --t=1.6`   him in his hall (u from the furnace's middle along it, w out from it) in the middle of a blow, the hero (a, b) from him
+##   anything else: check_stoker_anew.gd's own (`fight`, `poses`), in this hall
+extends "res://scripts/check_stoker_anew.gd"
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	if not M._arg("what") in ["places", "blow"]:
+		await super(main, hero, d)
+		return
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	preload("res://scripts/boss_cine.gd").BOSS_INTROS = false
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	M.set_class(cls, true)
+	Save.restore_run(M, M.trial_run(cls, 3))
+	M.loot.derive()
+	M.go_to("floor3", "down")
+	await M._wait(1.5)
+	h = M.hero
+	h.unhurt = true
+	h.walked = 9999.0
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and m.kind == "stoker":
+			boss = m
+		elif is_instance_valid(m):
+			M._monsters.list.erase(m)
+			m.queue_free()
+	if M._touch != null:
+		M._touch.set_process(false)
+	M.loot.taught = true
+	M.loot.meld_taught = true
+	M.loot.points = 0
+	if M.sight != null:
+		M.sight.see_all()
+	print("GREATFURNACE he stands at %s, the hero at %s, the hall %s, the place %s" % [boss.world if boss != null else null, h.world, M.map.arena["room"] if M.map.arena is Dictionary else null, M.prison_anew])
+	if M._arg("what") == "places":
+		await _places()
+	else:
+		await _blow()
+
+
+func _bare() -> void:
+	for c in M.get_children() + M.get_tree().root.get_children():
+		if c is CanvasLayer:
+			c.visible = false
+
+
+func _places() -> void:
+	var most := 0
+	var took: Array = []
+	for q in M._arg("at").split(";", false):
+		h.world = M._free_near(Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
+		h.face = Vector2(1, 0)
+		h._place()
+		if boss != null:
+			boss.state = "sleep"
+		await M._wait(1.6)
+		_bare()
+		await _snap("place_%s" % q.replace(",", "_"))
+		var t0 := Time.get_ticks_usec()
+		for i in 15:
+			await RenderingServer.frame_post_draw
+		took.append((Time.get_ticks_usec() - t0) / 15000.0)
+		most = maxi(most, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+	took.sort()
+	print("GREATFURNACE PLACES %d, most draw calls %d, a frame %.1f ms (the middle one), %s" % [took.size(), most, took[took.size() / 2] if not took.is_empty() else 0.0, M.prison_anew.held() if M.prison_anew != null else ""])
+
+
+func _pair(name: String, or_else: Vector2) -> Vector2:
+	var q: String = M._arg(name)
+	return Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))) if q != "" else or_else
+
+
+func _blow() -> void:
+	h.unhurt = true
+	boss.waits = false
+	if boss.state == "sleep":
+		boss.state = "chase"
+	M._speech = null
+	var P = M.prison_anew
+	var him := _pair("him", Vector2(0, 8))
+	var to := _pair("to", Vector2(2.4, 1.2))
+	var home: Vector2 = Vector2(P._centre + him.x, P._plane + him.y) if P._along_x else Vector2(P._plane + him.y, P._centre + him.x)
+	home = M._free_near(home)
+	var where: Vector2 = home + (to if P._along_x else Vector2(to.y, to.x))
+	var pose: String = M._arg("pose") if M._arg("pose") != "" else "spin"
+	var nth: int = Rules.MOVES.find_custom(func(a): return a["id"] == pose)
+	boss.life = boss.max_life * 0.7
+	h.world = where
+	h._place()
+	boss.world = home
+	boss.h2.cds = [9.0, 9.0, 9.0, 9.0, 9.0]
+	await _wait_calm(1.6)
+	boss.world = home
+	h.world = where
+	h._place()
+	h._turn((home - where).normalized())
+	boss.face = (where - home).normalized()
+	for l in ["slam", "attack", "coil", "start", "swell", "jet"]:
+		boss.art.want(l, boss.art.side_of(boss.face.x, boss.face.y)[0])
+	await _wait_calm(0.4)
+	boss.world = home
+	boss.h2._start(boss, nth, h)
+	_bare()
+	var t := 0.0
+	for T in (M._arg("t") if M._arg("t") != "" else "1.7").split(","):
+		while boss.h2.act != null and t < float(T):
+			h.life = h.max_life
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		_bare()
+		await _snap("blow_%s_%d" % [pose, roundi(float(T) * 100)])
+	print("GREATFURNACE BLOW %s to %.2f s, he at %s, the hero at %s" % [pose, t, boss.world, h.world])

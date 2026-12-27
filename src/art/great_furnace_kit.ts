@@ -12,7 +12,7 @@ const mx = Math.max, mn = Math.min, ab = Math.abs;
 // --- the stuffs: soot, black iron, brick burnt red, ash; all of it darker than the coals ---
 export const IRON = 0, SOOT = 1, BRICK = 2, RUST = 3, WOOD = 4, ASH = 5, BONE = 6, COAL = 7, GLOW = 8;
 export const STUFFS: Stuff[] = [
-  /* iron  */ { warm: true, tones: [[17, 14, 22], [26, 22, 31], [37, 32, 42], [51, 45, 56], [70, 62, 74], [98, 88, 99], [138, 127, 134], [186, 176, 176], [232, 224, 216]] },
+  /* iron  */ { warm: true, tones: [[18, 14, 20], [28, 23, 29], [41, 34, 40], [58, 50, 55], [78, 68, 73], [104, 93, 98], [138, 127, 134], [186, 176, 176], [232, 224, 216]] },
   /* soot  */ { warm: true, tones: [[20, 15, 21], [30, 23, 30], [42, 33, 40], [56, 45, 51], [73, 60, 65], [97, 81, 83], [134, 115, 112], [180, 161, 151], [226, 210, 194]] },
   /* brick */ { warm: true, tones: [[23, 13, 20], [36, 20, 28], [53, 29, 35], [72, 40, 43], [96, 54, 53], [126, 74, 66], [162, 104, 88], [202, 148, 122], [236, 200, 170]] },
   /* rust  */ { warm: true, tones: [[26, 14, 20], [42, 21, 27], [62, 31, 33], [86, 44, 40], [114, 62, 49], [146, 86, 62], [182, 120, 86], [216, 164, 124], [242, 212, 176]] },
@@ -120,7 +120,7 @@ export function light(x: number, y: number, z: number, nx: number, ny: number, n
   got = said >= 0 ? said : z < -0.2 ? 0 : lightAt(x, y, z, nx, ny, nz, flat, free);
   got = mn(got, most); said = -1; most = 4;
   // (what the night itself gives: from above most, a little from the left)
-  const amb = 0.5 + 1.5 * mx(0, nz) + 0.95 * mx(0, ny) - 0.3 * mx(0, nx) + 0.2 * mx(0, -ny);
+  const amb = 0.5 + 0.45 * mx(0, 1 - ab(nz) * 2) + 1.5 * mx(0, nz) + 0.95 * mx(0, ny) - 0.3 * mx(0, nx) + 0.2 * mx(0, -ny);
   return [amb + (flat && got === 0 ? FIELD.f(x, y) : 0), LIFT[got]];
 }
 export const takes = (): number => ROWOF[got];
