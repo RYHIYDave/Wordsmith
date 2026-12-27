@@ -4,7 +4,8 @@
 ##   blast    a barrel plain, with Double Filled, with Vast: eight enemies whose bodies end just within the ring are hurt, eight just without it are not
 ##   fuse     the spark closes the round as the barrel goes off, 3 seconds and 1.5; one set off by another; one set off by his Big One
 ##   reach    how far a turret shoots against its ring: bombs, bolts, flames; one on a tower of two; nothing on the Golem
-##   shapes   one, two, three turrets, joined, apart, one gone: no dot of one within another
+##   shapes   one, two, three turrets, crossing, apart, one gone: each its whole circle, no dot twice
+##   stills   three turrets whose circles all cross, at some open spots of the level
 ##   ground   (--floor=) by a wall, by a drop, on a stair: no dot where nobody can stand or it cannot see to; pictures of each
 ##   leave    away from the level, fallen, with them standing (SAVE AND EXIT: --part=exit)
 ##   cost     what a frame costs with three of them and forty enemies: with the rings and without
@@ -366,49 +367,83 @@ func _reach() -> void:
 	_line(_nodes("turret").filter(func(q): return not q.is_queued_for_deletion()).is_empty(), "riding on the Golem: no ring")
 
 
-## (how many dots of any lie within another's reach, how many of them there are)
-func _crossed() -> Array:
-	var on: Array = K.contraptions.filter(func(c): return float(c["broke"]) < 0.0)
-	var over := 0
-	var all := 0
+## Of the rings of the turrets that stand: [how many, the dots of each, dots of a whole circle that nobody drew, dots drawn twice, dots within another's reach, the farthest from true, tiles]
+func _circles() -> Array:
+	var rr = K.look.reach_rings
+	var all := {}
+	var twice := 0
 	var each: Array = []
-	for id in K.look.reach_rings._turrets:
-		var ds := _dots(K.look.reach_rings._turrets[id])
-		each.append(ds.size())
-		all += ds.size()
-		for c in on:
-			if int(c["id"]) != int(id):
-				over += ds.filter(func(p): return p.distance_to(Vector2(c["x"], c["y"])) < K.turret_reach(c) - 0.12).size()
-	return [over, all, each]
+	for id in rr._turrets:
+		var cells: Dictionary = rr._turrets[id].cells
+		each.append(cells.size())
+		for q in cells:
+			twice += int(all.has(q))
+			all[q] = true
+	var missing := 0
+	var within := 0
+	var off := 0.0
+	var up: Array = K.contraptions.filter(func(c): return float(c["broke"]) < 0.0)
+	for c in up:
+		var at := Vector2(c["x"], c["y"])
+		for q in rr._made(at, K.turret_reach(c), {}, false)[2]:
+			missing += int(not all.has(q))
+		var ds := _dots(rr._turrets[int(c["id"])])
+		for p in ds:
+			off = maxf(off, absf(p.distance_to(at) - K.turret_reach(c)))
+			within += int(up.any(func(o): return o != c and p.distance_to(Vector2(o["x"], o["y"])) < K.turret_reach(o) - 0.12))
+	return [each.size(), each, missing, twice, within, off]
+
+
+func _circle_line(what: String, many: int, cross: bool) -> void:
+	var x := _circles()
+	_line(x[0] == many and x[2] == 0 and x[3] == 0 and (x[4] > 0) == cross and x[5] < 0.06, "%s: %d circles, dots %s, missing %d, twice %d, across another's ground %d, at most %.2f off" % [what, x[0], x[1], x[2], x[3], x[4], x[5]])
 
 
 func _shapes() -> void:
-	await _as("tinkerer", ["contraptions"])
-	h.picks["contraptions"] = "flames"
-	h.talents_changed()
-	var spots := [Vector2(1.5, 0.0), Vector2(-1.2, 1.2), Vector2(-1.2, -1.6)]
-	var alls: Array = []
-	for k in 3:
-		_turret(spots[k])
-		await _wait(1.5)
-		var x := _crossed()
-		alls.append(x[1])
-		_line(x[2].size() == k + 1 and x[0] == 0 and x[1] > 0, "%d joined: %d rings, dots %s, within another's %d" % [k + 1, x[2].size(), x[2], x[0]])
-	K._break_contraption(K.contraptions[1])
-	await _wait(0.2)
-	var y := _crossed()
-	_line(y[2].size() == 2 and y[0] == 0, "one gone: %d rings, dots %s, within another's %d" % [y[2].size(), y[2], y[0]])
-	await _round(0, 1.0)
-	await _wait(0.2)
-	_line(K.look.reach_rings._turrets.is_empty(), "all gone: no ring")
-	# (apart: flames reach 3, these stand more than twice that from each other)
-	_turret(Vector2(3.3, 0.0))
-	await _wait(1.2)
-	var one: int = _crossed()[1]
-	_turret(Vector2(-3.3, 0.0))
-	await _wait(1.2)
-	var two := _crossed()
-	_line(two[2].size() == 2 and two[0] == 0, "apart: one alone %d dots, the two %s" % [one, two[2]])
+	for ammo in ["flames", "bombs"]:
+		await _as("tinkerer", ["contraptions"])
+		h.picks["contraptions"] = ammo
+		h.talents_changed()
+		var spots := [Vector2(1.5, 0.0), Vector2(-1.2, 1.2), Vector2(-1.2, -1.6)]
+		for k in 3:
+			_turret(spots[k])
+			await _wait(0.8)
+			if k > 0:
+				var calm: Array = K.look.reach_rings._turrets.keys().map(func(id): return snappedf(K.look.reach_rings._turrets[id].material.get_shader_parameter("calm"), 0.01))
+				_line(calm.count(1.0) == 1 and calm[-1] == 1.0, "%s, one thrown to %d: only the new one's is bright (%s)" % [ammo, k, calm])
+			await _wait(0.8)
+			_circle_line("%s, %d" % [ammo, k + 1], k + 1, k > 0)
+		K._break_contraption(K.contraptions[1])
+		await _wait(0.3)
+		_circle_line("%s, one gone" % ammo, 2, true)
+		await _round(0, 1.0)
+		await _wait(0.2)
+		_line(K.look.reach_rings._turrets.is_empty(), "all gone: no ring")
+		if ammo == "flames":
+			_turret(Vector2(3.3, 0.0))
+			await _wait(1.2)
+			_turret(Vector2(-3.3, 0.0))
+			await _wait(1.2)
+			_circle_line("apart", 2, false)
+
+
+func _stills() -> void:
+	await _as("tinkerer")
+	var was := home
+	var spots: Array = [was]
+	for r in M.map.rooms:
+		var p := Vector2(float(r["x"]) + float(r["w"]) * 0.5, float(r["y"]) + float(r["h"]) * 0.5)
+		if int(r["w"]) >= 13 and int(r["h"]) >= 13 and h._clear(p.x, p.y):
+			spots.append(p)
+	for i in mini(8, spots.size()):
+		home = spots[i]
+		await _round(0, 1.0)
+		await _wait(0.5)
+		for o in [Vector2(2.9, 0.6), Vector2(-2.2, 2.4), Vector2(-1.4, -2.8)]:
+			_turret(o)
+			await _wait(0.9)
+		await _wait(1.0)
+		await _snap("still_%d" % i)
 
 
 ## The spot of the floor most of a kind: by a wall, by a drop, on a stair.
@@ -602,6 +637,6 @@ func _cost() -> void:
 		var rad: float = K.keg_r() if c == "cannoneer" else K.turret_reach(K.contraptions[0])
 		var t2 := Time.get_ticks_usec()
 		for i in 10:
-			rr._made(home, rad, [], c == "cannoneer")
+			rr._made(home, rad, {}, c == "cannoneer")
 		var made := (Time.get_ticks_usec() - t2) / 10000.0
 		print("RINGS COST %s, %d rings, %d enemies: a frame (middle one of 100) %.2f ms without, %.2f with, %.2f without again; draw calls %d and %d; the script's part %.3f ms a frame; one ring laid once %.2f ms" % [c, _shown(), M._monsters.list.size(), sums[0][50], sums[1][50], sums[2][50], draws[0], draws[1], each / 1000.0, made])

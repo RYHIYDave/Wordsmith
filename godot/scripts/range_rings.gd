@@ -1,7 +1,8 @@
 ## HOW FAR A BARREL AND A TURRET REACH, ON THE GROUND, AND WHEN A BARREL GOES OFF (his words, 27 Dec 2026: “I'd like a radius indicator on the ground for the explosion range of a cannoneer's
 ## barrel and the range of the tinkerer's turrets.  And some sort of a time indicator before the barrel is going to explode”).
 ##   A BARREL'S RING IS ITS FUSE: it lies where the blast ends, lit; a spark runs round it once in the time the barrel has left and leaves it burnt out behind.
-##   A TURRET'S RING is thin and quiet, at the distance up to which that turret shoots; where two meet there is one outline round both, no line across the other.
+##   A TURRET'S RING is thin and quiet, at the distance up to which that turret shoots: a whole circle for each, across the others' too, so that one sees where two and where three reach
+##   (his words, 27 Dec 2026: “I’d like each turret to have its own circle so you can see the overlaps when you can kite a boss into so multiple turrets will hit them at the same time”).
 ## Dots of the floor's own, two of the screen's each, laid once and drawn by the graphics card till something about them is another: a frame costs next to nothing. Never on a wall, a rim, water
 ## or a drop, nor where the barrel or the turret cannot see to. Laid by the hero's look (cannoneer_look.gd, tinkerer_look.gd) under the enemies'
 ## warnings: over the floor, under everybody; of a barrel's, what is lit and the spark once more over everybody, for a crowd (THROUGH).
@@ -78,6 +79,9 @@ class Ring extends Node2D:
 	var flares := -1.0
 	## (where the spark is on it: a place a part of the way round, INF where the ring is not seen)
 	var way := PackedVector2Array()
+	## (a turret's: how far it shoots; where on the screen the dots of its line lie)
+	var reach := 0.0
+	var cells := {}
 	## (the same over everybody: a barrel's)
 	var over: Ring
 
@@ -187,8 +191,9 @@ func edge(s: Sprite2D, p: Vector2, left: float) -> void:
 	(e.material as ShaderMaterial).set_shader_parameter("lit", 0.0 if blink(left) == Color.WHITE else 1.0)
 
 
-## The ring round `c`, `r` tiles, as dots; what of it lies within one of `others` ([place, reach]) and is seen from there is left out. `wide`: with the lines beside it, out and in (three dots broad where it is lit: in a crowd one alone is lost).
-func _made(c: Vector2, r: float, others: Array, wide: bool) -> Array:
+## The ring round `c`, `r` tiles, as dots; none of them where one of `taken` lies already (the lines of other rings: where two cross, one dot, not two that add up).
+## `wide`: with the lines beside it, out and in (three dots broad where it is lit: in a crowd one alone is lost).
+func _made(c: Vector2, r: float, taken: Dictionary, wide: bool) -> Array:
 	var m = kit.h.map
 	var n := maxi(24, ceili(TAU * r * TILE / DOT))
 	var way := PackedVector2Array()
@@ -205,8 +210,6 @@ func _made(c: Vector2, r: float, others: Array, wide: bool) -> Array:
 			seen = _seen(m, c, circle_at(c, r, minf(1.0, u + STEP * 0.5 / n)))
 		if not seen or not _on_floor(m, p):
 			continue
-		if others.any(func(o): return (o[0] as Vector2).distance_to(p) < float(o[1]) - 0.02 and _seen(m, o[0], p)):
-			continue
 		var flat := Iso.to_screen(p.x, p.y)
 		var s := flat - Vector2(0.0, m.lift_at(p.x, p.y) if m != null else 0.0)
 		way[mini(127, int(u * 128.0))] = s
@@ -221,7 +224,7 @@ func _made(c: Vector2, r: float, others: Array, wide: bool) -> Array:
 		for d in dots:
 			var o: Vector2 = (((d[1] as Vector2) + (Vector2(0, DOT * (2.0 if wide else 1.0)) if line == 2 else (d[2] as Vector2) * DOT * line)) / DOT).floor() * DOT
 			var key := Vector3i(int(o.x), int(o.y), line)
-			if had.has(key):
+			if had.has(key) or taken.has(Vector2i(key.x, key.y)):
 				continue
 			had[key] = true
 			var b := V.size()
@@ -230,8 +233,12 @@ func _made(c: Vector2, r: float, others: Array, wide: bool) -> Array:
 				U.append(Vector2(d[0], line if line >= 0 else 1))
 				C.append(Color(DEEP if line == 2 else CYAN, d[3]))
 			I.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+	var cells := {}
+	for key in had:
+		if key.z == 0:
+			cells[Vector2i(key.x, key.y)] = true
 	if V.is_empty():
-		return [null, way]
+		return [null, way, cells]
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	var V3 := PackedVector3Array()
@@ -244,17 +251,19 @@ func _made(c: Vector2, r: float, others: Array, wide: bool) -> Array:
 	a[Mesh.ARRAY_INDEX] = I
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return [mesh, way]
+	return [mesh, way, cells]
 
 
-func _new(c: Vector2, r: float, others: Array, wide: bool) -> Ring:
+func _new(c: Vector2, r: float, taken: Dictionary, wide: bool) -> Ring:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER
 	var q := Ring.new()
-	var got := _made(c, r, others, wide)
+	var got := _made(c, r, taken, wide)
 	q.mesh = got[0]
 	q.way = got[1]
+	q.cells = got[2]
+	q.reach = r
 	q.material = ShaderMaterial.new()
 	(q.material as ShaderMaterial).shader = _shader
 	add_child(q)
@@ -272,7 +281,7 @@ func barrels(dt: float, stands: Callable) -> void:
 	for g in kit.kegs:
 		if not here or g.has("ring") or not stands.call(g):
 			continue
-		var r: Ring = _new(Vector2(g["x"], g["y"]), kit.keg_r() * float(kit.h.loadout.r(1)["size"]), [], true)
+		var r: Ring = _new(Vector2(g["x"], g["y"]), kit.keg_r() * float(kit.h.loadout.r(1)["size"]), {}, true)
 		r.g = g
 		r.over = Ring.new()
 		r.over.mesh = r.mesh
@@ -353,19 +362,25 @@ func turrets(up: Array) -> void:
 		sign += "%d %.2f %.2f %.2f;" % [int(q[0]), q[1].x, q[1].y, q[2]]
 	if sign != _signed:
 		_signed = sign
+		var gone := false
 		for id in _turrets.keys():
-			if not up.any(func(q): return int(q[0]) == id):
+			if not up.any(func(q): return int(q[0]) == id and is_equal_approx(float(q[2]), _turrets[id].reach)):
 				_turrets[id].queue_free()
 				_turrets.erase(id)
-		# (the outlines that change with it, one a frame, the new turret's first: three at once would be felt)
-		_todo = up.map(func(q): return int(q[0]))
+				gone = true
+		# (one a frame, the new turret's first: three at once would be felt. One gone: the others anew, whole again where they crossed it)
+		_todo = up.map(func(q): return int(q[0])).filter(func(id): return gone or not _turrets.has(id) or _todo.has(id))
 		_todo.sort_custom(func(a, b): return int(_turrets.has(a)) < int(_turrets.has(b)))
 	if not _todo.is_empty():
 		var id: int = _todo.pop_front()
 		var q: Array = up.filter(func(o): return int(o[0]) == id)[0]
 		if _turrets.has(id):
 			_turrets[id].queue_free()
-		_turrets[id] = _new(q[1], q[2], up.filter(func(o): return int(o[0]) != id).map(func(o): return [o[1], o[2]]), false)
+			_turrets.erase(id)
+		var taken := {}
+		for o in _turrets:
+			taken.merge(_turrets[o].cells)
+		_turrets[id] = _new(q[1], q[2], taken, false)
 	for q in up:
 		if not _turrets.has(int(q[0])):
 			continue
