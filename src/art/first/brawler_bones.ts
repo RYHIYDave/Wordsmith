@@ -35,10 +35,12 @@ export interface BrPose extends Bones {
   lCock: number; rCock: number;
   /** Each hand open: 0 a fist, 1 quite open. */
   lOpen: number; rOpen: number;
+  /** How large each fist is drawn: 1 as he stands, up to 1.5 in the picture in which it lands. */
+  lBig: number; rBig: number;
 }
 export type BrSkeleton = Skeleton;
-const EXTRA = ['lRoll', 'rRoll', 'lCock', 'rCock', 'lOpen', 'rOpen'] as const;
-export const BR_EASY: BrPose = { ...standing(BR_BODY), lRoll: 0, rRoll: 0, lCock: 0, rCock: 0, lOpen: 0, rOpen: 0 };
+const EXTRA = ['lRoll', 'rRoll', 'lCock', 'rCock', 'lOpen', 'rOpen', 'lBig', 'rBig'] as const;
+export const BR_EASY: BrPose = { ...standing(BR_BODY), lRoll: 0, rRoll: 0, lCock: 0, rCock: 0, lOpen: 0, rOpen: 0, lBig: 1, rBig: 1 };
 /** His joints, of a pose. */
 export const posed = (q: BrPose | Posed): Skeleton => solve(BR_BODY, q as Posed);
 

@@ -42,7 +42,7 @@ const shadeSkin = (d: Look): number => {
 };
 const breast: Stuff = { tones: SKIN, shade: shadeSkin, rim: 0.4, under: 1.0, whole: 5 };
 /** Fingers: each has its own shaded edge on the side of the next one (v round it: 0 toward the thumb), so that they are four from wherever they are seen. */
-const digit: Stuff = { tones: SKIN, shade: (d) => fleshy(2.2, 2.2, 1.3)(d) - 1.5 * step(0.1, 0.75, -Math.cos(d.v * 2 * Math.PI)), rim: 0, under: 0.5, whole: 2 };
+const digit: Stuff = { tones: SKIN, shade: (d) => fleshy(2.2, 2.2, 1.3)(d) - 1.5 * step(0.1, 0.75, -Math.cos(d.v * 2 * Math.PI)), rim: 0, under: 0.5, least: 1, whole: 2 };
 const thumby: Stuff = { tones: SKIN, shade: fleshy(2.3, 2.3, 1.4), rim: 0.3, under: 0.8, whole: 3 };
 const nosy: Stuff = { tones: SKIN, shade: fleshy(2.4, 2.8, 1.5), rim: 0.6, under: 0.8, whole: 2, bold: 1.3 };
 const linen: Stuff = { tones: LINEN, shade: fleshy(2.2, 2.9, 1.1), rim: 0.4, under: 0.8, whole: 5 };
@@ -98,6 +98,10 @@ export interface BrOpts { /** the band's two ends, as `blown` gives them, drawn 
 /** Where the band is knotted, behind his head. */
 export const knotOf = (s: Skeleton): V3 => at3(s.head, s.face[0], -7.2, s.face[1], 0, s.face[2], 3.6);
 
+/** What shares one line round it all: his head with all that grows and is tied on it; his trunk with the vest on it; each upper arm; each forearm with its hand; the trousers; each foot and shin. */
+const belongs = (part: string): string =>
+  /^(face|nose|ear|hair|tuft|band|knot|tache|beard|brow)/.test(part) ? 'head' : /^(trunk|neck|pec|belly|vest|belt|buckle)/.test(part) ? 'trunk' : /^(arm|delt)/.test(part) ? `upper${part.slice(-1)}`
+    : /^(fore|bracer|wrap|finger|thumb)/.test(part) ? `lower${part.replace(/^(fore|bracer|wrap|finger|thumb)/, '')[0]}` : /^(shin|foot|arch|toe)/.test(part) ? `foot${part.replace(/^(shin|foot|arch|toe)/, '')[0]}` : part === 'seat' ? 'legs' : part;
 /** HIM, on his joints, turned so many degrees. */
 export function paintBrawler(s: Skeleton, q: Partial<BrPose>, side: BrSide | number, o: BrOpts = {}): BrDrawn {
   const c = o.size ?? BR_CANVAS, cam = camera(typeof side === 'number' ? side : BR_SPIN[side], c.ax, c.ay, c.w, c.h), F = new Form();
@@ -105,7 +109,7 @@ export function paintBrawler(s: Skeleton, q: Partial<BrPose>, side: BrSide | num
   for (const L of [true, false]) { leg(F, s, L); arm(F, s, q, L); }
   const eyes = head(F, s);
   if (o.ends) for (const e of o.ends) bandEnd(F, e, cam.eye, s.pelvis);
-  const drawn = paint(F, cam, { rim: o.rim === undefined ? FRIEND_RIM : o.rim, form: { c: s.back, r: 34, k: 0.45 }, depth: { c: s.back, r: 26, k: 0.3 } });
+  const drawn = paint(F, cam, { rim: o.rim === undefined ? FRIEND_RIM : o.rim, form: { c: s.back, r: 34, k: 0.45 }, depth: { c: s.back, r: 26, k: 0.3 }, line: { group: belongs, far: 1.5 } });
   void eyes;
   return { drawn, cam, knot: knotOf(s), back: mul(s.face[0], -1) };
 }
@@ -193,23 +197,24 @@ function arm(F: Form, s: Skeleton, q: Partial<BrPose>, L: boolean): void {
   const dz = norm(add(mul(ua, 1), add(mul(out, -0.35), mul(s.upper[2], -0.35)))), dc = at3(sh, out, 0.8, s.upper[2], 0.6);
   limb(F, `delt${n}`, skin, at3(dc, dz, -7.4), at3(dc, dz, 9.4), out, [
     { t: 0, f: 2, b: 2, s: 2.4 }, { t: 0.1, f: 4.4, b: 3.8, s: 4.8 }, { t: 0.28, f: 6.4, b: 5.2, s: 6.8 }, { t: 0.48, f: 7.0, b: 5.0, s: 7.2 }, { t: 0.68, f: 6.4, b: 3.6, s: 6.2 }, { t: 0.86, f: 5.6, b: 1, s: 4.0, a: 0 }, { t: 1, f: 4.9, b: -3.2, s: 1.4 }], 16);
-  // HIS FOREARM: thick below the elbow, lean at the wrist
+  // HIS FOREARM: thick below the elbow, lean at the wrist (and growing into a fist that is drawn large)
+  const big = (L ? q.lBig : q.rBig) ?? 1, g = 1 + 0.4 * (big - 1), g2 = 1 + 0.2 * (big - 1);
   const fx = sq(mul(ua, -1), fa, fi.thumb);
   limb(F, `fore${n}`, skin, el, fi.wrist, fx, [
-    { t: -0.16, f: 2.6, b: 3.2, s: 3.4 }, { t: 0, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.2, f: 5.6, b: 4.8, s: 5.2 }, { t: 0.42, f: 5.6, b: 4.6, s: 5.0 }, { t: 0.7, f: 4.2, b: 4.0, s: 4.2 }, { t: 1, f: 3.2, b: 3.2, s: 3.4 }], 14);
+    { t: -0.16, f: 2.6, b: 3.2, s: 3.4 }, { t: 0, f: 4.2, b: 4.4, s: 4.6 }, { t: 0.2, f: 5.6, b: 4.8, s: 5.2 }, { t: 0.42, f: 5.6, b: 4.6, s: 5.0 }, { t: 0.7, f: 4.2 * g2, b: 4.0 * g2, s: 4.2 * g2 }, { t: 1, f: 3.2 * g, b: 3.2 * g, s: 3.4 * g }], 14);
   // (a bracer of leather round it)
-  limb(F, `bracer${n}`, strap, el, fi.wrist, fx, [{ t: 0.4, f: 5.7, b: 4.8, s: 5.1 }, { t: 0.44, f: 6.3, b: 5.2, s: 5.7 }, { t: 0.76, f: 4.9, b: 4.7, s: 4.9 }, { t: 0.8, f: 4.2, b: 4.2, s: 4.2 }], 12);
-  fist(F, n, fi, L ? q.lOpen ?? 0 : q.rOpen ?? 0, el);
+  limb(F, `bracer${n}`, strap, el, fi.wrist, fx, [{ t: 0.4, f: 5.7 * g2, b: 4.8 * g2, s: 5.1 * g2 }, { t: 0.44, f: 6.3 * g2, b: 5.2 * g2, s: 5.7 * g2 }, { t: 0.76, f: 4.9 * g, b: 4.7 * g, s: 4.9 * g }, { t: 0.8, f: 4.2 * g, b: 4.2 * g, s: 4.2 * g }], 12);
+  fist(F, n, fi, L ? q.lOpen ?? 0 : q.rOpen ?? 0, el, big);
 }
 /** How much larger than a man's hand on that arm. */
 const FIST_K = 1.1;
 /** HIS FISTS: the hand bound in linen from the wrist over the knuckles; four fingers rolled under it, a thumb locked across them. */
-function fist(F: Form, n: string, h: FistAt, open: number, el: V3): void {
-  const K = FIST_K, { c, wrist } = h, o = mul(h.out, K), t = mul(h.thumb, K), p = mul(h.palm, K), P = (a: number, b: number, d: number): V3 => at3(c, o, a, t, b, p, d);
+function fist(F: Form, n: string, h: FistAt, open: number, el: V3, big: number): void {
+  const K = FIST_K * big, W = FIST_K * (1 + 0.45 * (big - 1)), { wrist } = h, c = at3(h.c, h.out, (big - 1) * 3.4), o = mul(h.out, K), t = mul(h.thumb, K), p = mul(h.palm, K), P = (a: number, b: number, d: number): V3 => at3(c, o, a, t, b, p, d);
   const fa = norm(sub(wrist, el));
   F.begin(`wrap${n}`, linen);
-  const rr = (at: V3, z: V3, th: number, bk: number, pm: number): V3[] => { const zz = norm(z), x = sq(h.palm, zz, h.palm), y = cross(zz, x); return row(at, x, y, { t: 0, f: pm * K, b: bk * K, s: th * K, q: 2.5 }, 16); };
-  F.loft([rr(at3(wrist, fa, -2.8), fa, 3.7, 3.5, 3.5), rr(at3(wrist, fa, -2.2), fa, 4.1, 4.0, 3.9), rr(at3(wrist, fa, 0.6), norm(add(fa, o)), 4.2, 3.9, 3.8), rr(P(-2.2 - 0.6 * open, 0, 0), o, 4.8 - 0.4 * open, 4.4 - 1.2 * open, 3.6 - 0.6 * open), rr(P(0.8 - 1.8 * open, 0, 0), o, 5.3 - 0.6 * open, 4.8 - 2.0 * open, 3.2 - 0.6 * open), rr(P(3.2 - 2.8 * open, 0, -0.2), o, 5.3 - 0.5 * open, 4.6 - 2.0 * open, 2.6 - 0.4 * open), rr(P(4.7 - 3.8 * open, 0, -0.9 + 0.7 * open), o, 4.8 - 0.2 * open, 3.4 - 1.0 * open, 1.8), rr(P(5.2 - 4.1 * open, 0, -1.2 + 1.0 * open), o, 3.6, 1.8 - 0.6 * open, 1.0)], { cap: [true, true] });
+  const rr = (at: V3, z: V3, th: number, bk: number, pm: number, k = K): V3[] => { const zz = norm(z), x = sq(h.palm, zz, h.palm), y = cross(zz, x); return row(at, x, y, { t: 0, f: pm * k, b: bk * k, s: th * k, q: 2.5 }, 16); };
+  F.loft([rr(at3(wrist, fa, -2.8), fa, 3.7, 3.5, 3.5, W), rr(at3(wrist, fa, -2.2), fa, 4.1, 4.0, 3.9, W), rr(at3(wrist, fa, 0.6), norm(add(fa, o)), 4.2, 3.9, 3.8, (W + K) / 2), rr(P(-2.2 - 0.6 * open, 0, 0), o, 4.8 - 0.4 * open, 4.4 - 1.2 * open, 3.6 - 0.6 * open), rr(P(0.8 - 1.8 * open, 0, 0), o, 5.3 - 0.6 * open, 4.8 - 2.0 * open, 3.2 - 0.6 * open), rr(P(3.2 - 2.8 * open, 0, -0.2), o, 5.3 - 0.5 * open, 4.6 - 2.0 * open, 2.6 - 0.4 * open), rr(P(4.7 - 3.8 * open, 0, -0.9 + 0.7 * open), o, 4.8 - 0.2 * open, 3.4 - 1.0 * open, 1.8), rr(P(5.2 - 4.1 * open, 0, -1.2 + 1.0 * open), o, 3.6, 1.8 - 0.6 * open, 1.0)], { cap: [true, true] });
   // (fingers: from the knuckle over the front of the fist and back into the palm; an open hand's lie out ahead)
   const way = (shut: readonly V3[], wide: readonly V3[]): V3[] => shut.map((v, i) => lerp3(v, wide[i], open));
   for (let i = 0; i < 4; i++) {
