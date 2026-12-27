@@ -22,14 +22,15 @@ const B0 = WF_BODY, FR = 1 / 30, D = Math.PI / 180;
 export const K = 72 / 58;
 type P = Partial<Bones>;
 
-/** His guard: a bull about to go: low on a long stand, his weight on the back leg, the head down behind the great shoulder, the point over the floor. */
+/** His guard: a bull about to go: low on a long stand, the back leg straight behind him on the ball of its foot, side on, the head down behind the great shoulder, the right shoulder low at the
+ *  hilt, the blade trailing out behind him a little to his left, so that from either side of him one sees both his feet and the whole of the steel. */
 export const WF_REST: Bones = {
   ...standing(B0),
-  px: -2, pz: -8.6, yaw: -36, pitch: 7, twist: -22, bend: 9, side: -5, hunch: 7, shrug: 0,
+  px: 1, pz: -9.6, yaw: -38, pitch: 7, twist: -25, bend: 9, side: 10, hunch: 4, shrug: 1,
   faceTurn: 2, faceUp: 1, faceTilt: 0,
-  rhIn: 2, rhx: -7, rhy: -15.5, rhz: 30.5, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
-  lfx: 27, lfy: 1, lft: 8, lk: 10, rfx: -25, rfy: -2, rft: -52, rk: -40,
-  wAz: 172, wEl: -22, wRoll: 0,
+  rhIn: 2, rhx: 1, rhy: -15.5, rhz: 27, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
+  lfx: 29, lfy: 7, lft: 8, lk: 16, rfx: -28.5, rfy: -3, rfz: 3.75, rfp: 34, rft: -44, rk: -14,
+  wAz: 165, wEl: -16, wRoll: 0,
 };
 const R = WF_REST;
 
@@ -87,8 +88,8 @@ const running: WfMove = {
     const q = k.pose as Record<string, number>, p: Record<string, number> = { ...q };
     for (const f of LONG) p[f] = (q[f] ?? 0) * K;
     const swing = (q.rhx - 6.2) / 1.2;
-    return { at: k.at, ease: 'lin' as const, pose: { ...p, pz: p.pz - 1.5, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12, pitch: 15, bend: q.bend + 3, hunch: 8, side: -3, faceUp: 3, yaw: q.yaw - 4, twist: q.twist - 3,
-      rhIn: 0, rhx: 8 + swing * 1.6, rhy: 2.4, rhz: -18.5, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, wAz: 178 + swing * 5, wEl: -13 + 4 * Math.cos(((k.at / 0.25) % 1) * Math.PI * 2) } as unknown as P };
+    return { at: k.at, ease: 'lin' as const, pose: { ...p, pz: p.pz + 1.2, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12, pitch: 19, bend: q.bend + 4, hunch: 8, side: 3, faceUp: 6, yaw: q.yaw - 10, twist: q.twist - 18,
+      rhIn: 0, rhx: 9.5 + swing * 1.6, rhy: 4.4, rhz: -18.5, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, wAz: 173 + swing * 5, wEl: -13 + 4 * Math.cos(((k.at / 0.25) % 1) * Math.PI * 2) } as unknown as P };
   }),
 };
 

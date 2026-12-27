@@ -8,13 +8,14 @@ import type { V3 } from './skeleton';
 export interface Rod { a: V3; b: V3; ra: number; rb: number }
 export interface SheetOf { cols: number; rows: number; /** how long it is; how much wider at its foot */ long: number; flare: number; /** how stiff against folding (0 to 1) */ stiff?: number; /** how heavy the air is on it */ air?: number }
 /** What a moment gives it: where its upper edge is (`cols` points), the way it leaves there, what is in its way, the wind (lengths a second). */
-export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; wind: V3; /** how high the floor is */ floor?: number }
+export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; wind: V3; /** how high the floor is */ floor?: number; /** how it clings to what it lies on (0: it slides off his thigh; 1: it goes with it) */ cling?: number }
 type P3 = [number, number, number];
 
 export class Hung {
   readonly p: P3[] = [];
   private readonly q: P3[] = [];
   private readonly links: [number, number, number, number][] = [];
+  private was: readonly Rod[] | null = null;
   constructor(readonly of: SheetOf, now: Now) {
     const { cols: C, rows: R, long, flare } = of, at = (i: number, j: number): number => i * C + j;
     // (its lengths, from how it would lie flat)
@@ -49,6 +50,7 @@ export class Hung {
       a[0] += v[0] * dt + push[0] * dt * dt; a[1] += v[1] * dt + push[1] * dt * dt; a[2] += v[2] * dt + (push[2] - G) * dt * dt;
     }
     for (let j = 0; j < C; j++) { q[j] = [...p[j]] as P3; p[j] = [...now.top[j]] as P3; }
+    const on = now.cling ? new Int8Array(p.length).fill(-1) : null;
     for (let pass = 0; pass < 7; pass++) {
       for (const [a, b, L, s] of this.links) {
         const A = p[a], B = p[b], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], l = Math.hypot(dx, dy, dz) || 1e-4, e = ((l - L) / l) * s;
@@ -59,13 +61,20 @@ export class Hung {
       }
       for (let k = C; k < p.length; k++) {
         const a = p[k];
-        for (const r of now.rods) {
-          const ab = sub(r.b, r.a), t = Math.max(0, Math.min(1, dot(sub(a, r.a), ab) / (dot(ab, ab) || 1))), c = lerp3(r.a, r.b, t), rad = r.ra + (r.rb - r.ra) * t, o = sub(a, c), l = len(o);
-          if (l < rad) { const m = l < 1e-3 ? 0 : rad / l, to = l < 1e-3 ? add(c, mul(now.out[k % C], rad)) : add(c, mul(o, m)); a[0] = to[0]; a[1] = to[1]; a[2] = to[2]; }
+        for (let i = 0; i < now.rods.length; i++) {
+          const r = now.rods[i], ab = sub(r.b, r.a), t = Math.max(0, Math.min(1, dot(sub(a, r.a), ab) / (dot(ab, ab) || 1))), c = lerp3(r.a, r.b, t), rad = r.ra + (r.rb - r.ra) * t, o = sub(a, c), l = len(o);
+          if (l < rad) { const m = l < 1e-3 ? 0 : rad / l, to = l < 1e-3 ? add(c, mul(now.out[k % C], rad)) : add(c, mul(o, m)); a[0] = to[0]; a[1] = to[1]; a[2] = to[2]; if (on) on[k] = i; }
         }
         if (a[2] < floor) { a[2] = floor; const b = q[k]; b[0] += (a[0] - b[0]) * 0.5; b[1] += (a[1] - b[1]) * 0.5; }
       }
     }
+    // (what lies on him goes the way he goes)
+    if (on && this.was && this.was.length === now.rods.length) for (let k = C; k < p.length; k++) {
+      if (on[k] < 0) continue;
+      const r = now.rods[on[k]], o = this.was[on[k]], a = p[k], b = q[k], ab = sub(r.b, r.a), t = Math.max(0, Math.min(1, dot(sub(a, r.a), ab) / (dot(ab, ab) || 1))), v = sub(lerp3(r.a, r.b, t), lerp3(o.a, o.b, t)), f = now.cling as number;
+      for (let x = 0; x < 3; x++) b[x] += (a[x] - v[x] - b[x]) * f;
+    }
+    this.was = now.rods;
   }
   /** Laid as it hung somewhere else, at rest. */
   lay(rows: readonly (readonly V3[])[]): void { rows.flat().forEach((v, k) => { this.p[k] = [...v] as P3; this.q[k] = [...v] as P3; }); }

@@ -31,17 +31,21 @@ export const WF_CANVAS = { w: 360, h: 300, ax: 180, ay: 210 };
 const STEEL = tones('#231f58', '#3a4980', '#7796b4', '#cfe0e8', '#fffcf0');
 const BLADE = tones('#24235c', '#40568c', '#86a8c2', '#dcebee', '#fffef6');
 const MAIL = tones('#100d2e', '#20204c', '#3a4274', '#6a789c', '#a4b0c8');
-const RED = tones('#4a0e36', '#80122e', '#cc1f28', '#f7432c', '#ff8a4c');
-const LINING = tones('#1e0628', '#3c0c34', '#66143a', '#92203e', '#be3a48');
+const RED = tones('#5a1038', '#80122e', '#cc1f28', '#f7432c', '#ff8a4c');
+const LINING = tones('#3c0c34', '#560f38', '#7a183c', '#9c2440', '#be3a48');
 const WINE = tones('#380c3a', '#5a0f3a', '#9c1c40', '#d2344c', '#f47468');
 const PLUM = tones('#221038', '#2e1440', '#50265c', '#78427a', '#a874a0');
 const IRON = tones('#211e50', '#2c3464', '#5a7090', '#a2b8c2', '#ecf2ec');
 const CYAN = tones('#0b4a68', '#1295b2', '#22d0e0', '#7af0f0', '#d8fffa', '#ffffff');
 const DARK = tones('#0c0a22', '#0c0a22', '#120f2e', '#18143a', '#201c46', '#2a2652', '#343060');
 
-/** STEEL: lit planes nearly white, a narrow middle, a deep dark that still has its form; at the edge away from the light a breath of the floor thrown back. */
+/** Steel is a mirror: how much of the sky a place on it throws back to the eye, 0 to 1, lit or not, whichever side he is seen from. */
+const sky = (d: Look): number => step(-0.35, 0.3, 2 * d.nz * d.w[2] - 0.5);
+/** A BLADE: the half of it that throws the sky back is white, the half that throws the floor back is blue.
+ *  STEEL: lit planes nearly white, a narrow middle, a deep dark that still has its form; at the edge away from the light a breath of the floor thrown back. */
+const SKY = Number(process.env.SKY ?? 0.9);
 const steelShade = (d: Look): number => {
-  const lit = 0.5 + 3.2 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 0.62 + 0.92 * (0.62 * d.nz + 0.6 * d.ny) - 0.9 * clamp(d.nx - 0.3) + (d.nx > 0.2 ? 0.7 * step(0.5, 0.85, 1 - d.nz) : 0);
+  const lit = 0.5 + 3.2 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 0.62 + 0.92 * (0.62 * d.nz + 0.6 * d.ny) - 0.9 * clamp(d.nx - 0.3) + (d.nx > 0.2 ? 0.7 * step(0.5, 0.85, 1 - d.nz) : 0) + SKY * sky(d);
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
 const clothShade = (d: Look): number => {
@@ -53,9 +57,11 @@ const mailShade = (d: Look): number => {
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
 const steel: Stuff = { tones: STEEL, shade: steelShade, rim: 0.9, under: 1.2, whole: 4 };
+/** His legs: the floor's light on them, so that the far one is a leg and no dark hole. */
+const legsteel: Stuff = { ...steel, shade: (d) => steelShade(d) + 0.35 * (1 - step(0.3, 0.7, d.sun)), least: 1 };
 /** The lames of a shoulder: each goes clearly dark just under the one that lies over it, so that they are plates in a row and never an egg. */
 const lamed: Stuff = { tones: STEEL, shade: (d) => steelShade(d) - 0.25 - 0.5 * step(0.55, 1, d.u) * (d.sun > 0.4 ? 1 : 0.4), rim: 1.1, under: 2.1, whole: 4 };
-const blade: Stuff = { tones: BLADE, shade: (d) => 1.35 + 2.75 * d.nl - (d.sun > 0.4 ? 0 : 0.45), rim: 0.8, under: 0.5, whole: 3, bold: 1.3 };
+const blade: Stuff = { tones: BLADE, shade: (d) => Math.max(1.35 + 2.75 * d.nl - (d.sun > 0.4 ? 0 : 0.45), 1.1 + 2.6 * sky(d)), rim: 0.8, under: 0.5, whole: 3, bold: 1.3 };
 const groove: Stuff = { tones: BLADE, shade: (d) => (d.sun > 0.4 ? 0.5 + 0.9 * d.nl : 0.4), under: 0, whole: 3 };
 const iron: Stuff = { tones: IRON, shade: steelShade, rim: 0.9, under: 0.7, whole: 3 };
 const mail: Stuff = { tones: MAIL, shade: mailShade, rim: 0.4, under: 0.7, whole: 4, takes: 0.6 };
@@ -72,12 +78,13 @@ const D = Math.PI / 180;
 // --- HIS COAT'S SIX FLAPS: from which to which angle round his hips they hang (0 before him, 90 at his left), how long, how their feet are torn
 export interface Flap { a: number; b: number; of: SheetOf; /** where it is torn into strips: at which of its columns; how far down it is whole; how far each strip runs out past its foot, and where in the strip its point lies */ cut: readonly number[]; whole: number; runs: readonly (readonly [number, number])[]; /** how much of the wind he runs into it feels (what hangs before him lies against his thighs) */ lee: number }
 export const FLAPS: readonly Flap[] = [
-  { a: 12, b: 62, of: { cols: 5, rows: 10, long: 26, flare: 0.6, air: 0.55 }, cut: [0, 1.6, 4], whole: 7, runs: [[1, 0.3], [6, 0.6]], lee: 0.25 },
-  { a: -52, b: 6, of: { cols: 6, rows: 10, long: 27, flare: 0.5, air: 0.55 }, cut: [0, 3.2, 5], whole: 7, runs: [[7, 0.6], [2, 0.3]], lee: 0.25 },
-  { a: 66, b: 116, of: { cols: 6, rows: 10, long: 24, flare: 0.5, air: 0.55 }, cut: [0, 2, 5], whole: 6, runs: [[3, 0.4], [7, 0.75]], lee: 0.6 },
-  { a: -106, b: -54, of: { cols: 6, rows: 10, long: 24, flare: 0.5, air: 0.55 }, cut: [0, 3, 5], whole: 6, runs: [[6.5, 0.3], [3, 0.6]], lee: 0.6 },
-  { a: 118, b: 176, of: { cols: 7, rows: 10, long: 28, flare: 0.5, air: 0.55 }, cut: [0, 2, 4, 6], whole: 6, runs: [[3, 0.6], [8, 0.4], [4, 0.8]], lee: 1 },
-  { a: 184, b: 246, of: { cols: 7, rows: 10, long: 27, flare: 0.5, air: 0.55 }, cut: [0, 3, 6], whole: 6, runs: [[7.5, 0.45], [4, 0.7]], lee: 1 },
+  // (as long as today's, to his knees; shorter where they would hang before his far leg and make a post of him)
+  { a: 12, b: 62, of: { cols: 5, rows: 10, long: 23, flare: 0.6, air: 0.55 }, cut: [0, 1.6, 4], whole: 7, runs: [[1, 0.3], [6, 0.6]], lee: 0.25 },
+  { a: -52, b: 6, of: { cols: 6, rows: 10, long: 23.6, flare: 0.6, air: 0.55 }, cut: [0, 3.2, 5], whole: 7, runs: [[7, 0.6], [2, 0.3]], lee: 0.25 },
+  { a: 66, b: 116, of: { cols: 6, rows: 10, long: 15.4, flare: 0.5, air: 0.55 }, cut: [0, 2, 5], whole: 6, runs: [[2.7, 0.4], [6.3, 0.75]], lee: 0.6 },
+  { a: -106, b: -54, of: { cols: 6, rows: 10, long: 21.5, flare: 0.6, air: 0.55 }, cut: [0, 3, 5], whole: 6, runs: [[6.5, 0.3], [3, 0.6]], lee: 0.6 },
+  { a: 118, b: 176, of: { cols: 7, rows: 10, long: 14, flare: 0.4, air: 2.0 }, cut: [0, 2, 4, 6], whole: 6, runs: [[2.4, 0.6], [6, 0.4], [3, 0.8]], lee: 1.1 },
+  { a: 184, b: 246, of: { cols: 7, rows: 10, long: 18, flare: 0.5, air: 1.5 }, cut: [0, 3, 6], whole: 6, runs: [[6.5, 0.45], [3.6, 0.7]], lee: 1.1 },
 ];
 interface Belt { c: V3; f: V3; l: V3; u: V3; a: number; b: number }
 /** Where his belt runs: its middle, its ways, its half-lengths before and to the side. */
@@ -98,7 +105,7 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 4.0): Now[] 
   ];
   return FLAPS.map((f) => {
     const C = f.of.cols, deg = Array.from({ length: C }, (_, j) => f.a + ((f.b - f.a) * j) / (C - 1));
-    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, f.lee), floor };
+    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, f.lee), floor, cling: 0.6 };
   });
 }
 export type Coat = readonly (readonly (readonly V3[])[])[];
@@ -120,6 +127,23 @@ export interface FirstFrame { drawn: Painted; cam: Cam; /** where his scarf's tw
 
 export function sideCam(side: WuSide): Cam { return camera(WU_SPIN[side].spin, WF_CANVAS.ax, WF_CANVAS.ay, WF_CANVAS.w, WF_CANVAS.h); }
 
+/** What belongs together on him and shares one line (art/first_paint.ts, THE LINE): a shoulder with its lames, a hand with its cuff, a knee with its wing ... */
+export function groupOf(name: string): string {
+  const S = /[LR]\d?$/.test(name) ? (name.match(/([LR])\d?$/) as RegExpMatchArray)[1] : '', q = name.replace(/\d*[LR]?\d*$/, '');
+  if (/^(skull|gap|brow|slit|muzzle|pivot)$/.test(q)) return 'helm';
+  if (/^(wrap|knot|end)$/.test(q)) return 'scarf';
+  if (/^(coat|flap)$/.test(q)) return 'coat';
+  if (/^(belt|buckle|buckleglow|pouch|pouchlid)$/.test(q)) return 'belt';
+  if (/^(edge|edgeA|edgeB|groove|spine)$/.test(q)) return 'blade';
+  if (/^(cross|block|grip|pommel)$/.test(q)) return 'hilt';
+  if (/^lame\d/.test(name)) return `shoulder${S}`;
+  if (/^(arm|brace)$/.test(q)) return `arm${S}`;
+  if (/^(cuff|palm|finger|thumb)$/.test(q)) return `hand${S}`;
+  if (/^(thigh|cuisse)$/.test(q)) return `thigh${S}`;
+  if (/^(kneelame|wing|cop)$/.test(q)) return `knee${S}`;
+  if (/^(heel|lame|toe)$/.test(q)) return `foot${S}`;
+  return name;
+}
 /** HIM, at a pose, from one of his eight sides. */
 export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, rim: string | null = FRIEND_RIM): FirstFrame {
   const cam = sideCam(side), f = new Form(), eye = cam.eye;
@@ -136,32 +160,32 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     // mail behind and above, the plate of the thigh over it
     f.begin(`thigh${S}`, mail, dk);
     f.loft([[0, lH + 0.6], [0.5, lH + 0.2], [1, lK + 0.2]].map(([t, r]) => ring(lerp3(hip, knee, t), tf, r, ts, r, 12)), { cap: [true, true] });
-    f.begin(`cuisse${S}`, steel, dk);
+    f.begin(`cuisse${S}`, legsteel, dk);
     const cu1 = (t: number, r: number, k = 1): V3[] => [-116, -80, -44, -16, 0, 16, 44, 80, 116].map((a) => at3(lerp3(hip, knee, t), tf, Math.cos(a * D) * r + (a === 0 ? 1.1 * k : 0), ts, Math.sin(a * D) * r));
     f.loft([cu1(0.14, lH + 1.3), cu1(0.4, lH + 1.5), cu1(0.7, lK + 1.7), cu1(0.8, lK + 1.6), cu1(0.83, lK + 2.3), cu1(0.88, lK + 2.3), cu1(0.88, lK + 1.2)], { open: true });
     // the shin: a ridge down its front, the calf swelling behind, flared where it ends
-    f.begin(`greave${S}`, steel, dk);
+    f.begin(`greave${S}`, legsteel, dk);
     const gr = (t: number, front: number, back: number, w: number): V3[] => [0, 14, 40, 70, 100, 130, 156, 180, 204, 230, 260, 290, 320, 346].map((a) => at3(lerp3(knee, ankle, t), sf, Math.cos(a * D) * (Math.cos(a * D) > 0 ? front : back) + (a === 0 ? 1.3 : 0), ss, Math.sin(a * D) * w));
     f.loft([gr(0.1, lK + 0.9, lK - 0.2, lK + 0.5), gr(0.3, lK + 1.1, lK + 0.9, lK + 0.8), gr(0.52, lK + 0.4, lK + 0.7, lK + 0.2), gr(0.78, lA + 0.7, lA + 0.4, lA + 0.5), gr(0.93, lA + 1.0, lA + 0.7, lA + 0.9), gr(1.0, lA + 1.7, lA + 1.0, lA + 1.5)], { cap: [true, true] });
     f.line(`greave${S}`, [0.24, 0.4, 0.6, 0.86].map((t, i) => at3(lerp3(knee, ankle, t), sf, [lK + 2.2, lK + 1.9, lK + 1.2, lA + 2.0][i])), { add: 1 }, 2);
     f.line(`cuisse${S}`, [0.3, 0.55, 0.78].map((t, i) => at3(lerp3(hip, knee, t), tf, [lH + 2.4, lH + 2.3, lK + 2.7][i])), { add: 1 }, 2.4);
     // the knee: a cop drawn to a point, a wing on its outer side, a lame under it
     const kd = norm(add(td, sd)), kk = sq(norm(add(tf, sf)), kd), ks = cross(kd, kk);
-    f.begin(`kneelame${S}`, steel, dk - 0.3);
+    f.begin(`kneelame${S}`, legsteel, dk - 0.3);
     f.loft([-0.2, 1].map((i) => [-100, -62, -28, 0, 28, 62, 100].map((a) => at3(at3(knee, kd, 2.4 + i * 2.6), kk, Math.cos(a * D) * (lK + 1.8 - 0.4 * i), ks, Math.sin(a * D) * (lK + 1.5 - 0.4 * i)))), { open: true });
-    f.begin(`wing${S}`, steel, dk);
+    f.begin(`wing${S}`, legsteel, dk);
     const wx = mul(ks, dot(ks, out) >= 0 ? 1 : -1), wing = at3(knee, wx, lK + 2.2, kk, -1.4);
     f.flat([at3(wing, kd, -3.6, kk, 1.2), at3(wing, kd, -1.9, kk, -2.6, wx, 0.9), at3(wing, kd, 0, kk, -1.6, wx, 1), at3(wing, kd, 1.9, kk, -2.6, wx, 0.9), at3(wing, kd, 3.6, kk, 1.2), at3(wing, kd, 0, kk, 2.6)]);
-    f.begin(`cop${S}`, steel, dk);
-    f.loft([[-4.9, 0.72], [-4.5, 0.86], [-3.4, 0.9], [-0.4, 1.06], [2.6, 0.88], [3.6, 0.86], [4.0, 0.7]].map(([y, r]) => [-104, -72, -38, -12, 0, 12, 38, 72, 104].map((a) => at3(at3(knee, kd, y), kk, Math.cos(a * D) * (lK + 2.6) * r + (a === 0 ? 1.5 * r : 0), ks, Math.sin(a * D) * (lK + 2.1) * r))), { open: true });
+    f.begin(`cop${S}`, legsteel, dk);
+    f.loft([[-5.0, 0.76], [-4.6, 0.92], [-3.4, 0.95], [-0.4, 1.1], [2.6, 0.94], [3.9, 0.92], [4.3, 0.76]].map(([y, r]) => [-108, -72, -38, -12, 0, 12, 38, 72, 108].map((a) => at3(at3(knee, kd, y), kk, Math.cos(a * D) * (lK + 2.5) * r + (a === 0 ? 1.7 * r : 0), ks, Math.sin(a * D) * (lK + 2.1) * r))), { open: true });
     // the shoe: heel, instep in three lames, a long point; flat on the floor
     const fu0 = sq([0, 0, 1], foot, [0, 0, 1]), fs = cross(fu0, foot), L = len(sub(toe, heel)), sole = add(heel, mul(fu0, -clamp(heel[2], 0, 1)));
     const row = (x: number, w: number, hi: number): V3[] => [[-1, 0], [-0.92, 0.45], [-0.55, 0.86], [0, 1.04], [0.55, 0.86], [0.92, 0.45], [1, 0]].map(([l, z]) => { const p = at3(sole, foot, x, fs, l * w, fu0, z * hi); return p[2] < 0.02 ? [p[0], p[1], 0.02] as V3 : p; });
-    f.begin(`heel${S}`, steel, dk - 0.2);
+    f.begin(`heel${S}`, legsteel, dk - 0.2);
     f.loft([row(-2.4, 1.8, 3.4), row(-1.2, 2.9, 5.4), row(L * 0.34, 3.2, 6.4), row(L * 0.5, 3.4, 5.2)], { cap: [true, true] });
-    f.begin(`lame${S}`, steel, dk);
+    f.begin(`lame${S}`, legsteel, dk);
     f.loft([row(L * 0.44, 3.7, 5.7), row(L * 0.66, 3.9, 4.6), row(L * 0.72, 3.7, 3.9)], { cap: [true, true] });
-    f.begin(`toe${S}`, steel, dk);
+    f.begin(`toe${S}`, legsteel, dk);
     f.loft([row(L * 0.68, 4.0, 4.4), row(L * 0.94, 3.6, 3.5), row(L + 1.6, 2.2, 2.4), row(L + 4.0, 0.5, 1.0)], { cap: [true, true] });
     void os; void oq;
   }
@@ -269,14 +293,14 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
   void ff; void fl; void fu;
   around.with?.(f, cam);
   const heart = at3(s.neck, cu, -4);
-  const drawn = paint(f, cam, { rim, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 44, k: 0.28 }, depth: { c: s.pelvis, r: 16, k: 0.25 } });
+  const drawn = paint(f, cam, { rim, group: groupOf, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 44, k: 0.28 }, depth: { c: s.pelvis, r: 16, k: 0.25 } });
   void heart;
   const kp = cam.at(knot);
   return { drawn, cam, knot: { at: kp, p: knot, over: cam.near(knot) > cam.near(s.neck) }, sword: sw, form: f };
 }
 
 /** His scarf as it blows while he stands so, after `secs` of it. */
-export function blownEnds(s: Skeleton, secs: number, wind: V3 = [-84, 14, 16]): End[] {
+export function blownEnds(s: Skeleton, secs: number, wind: V3 = [-84, 14, 34]): End[] {
   const [cf, cl, cu] = s.upper, knot = at3(s.neck, cf, -6.6, cl, 3.4, cu, 0.4), trunk = { a: s.pelvis, b: s.neck, r: 8.5 };
   const ends = ENDS.map((e) => new End(e, knot, norm([-1, 0.2, 0])));
   for (let i = 0; i < secs * 120; i++) ends.forEach((e, n) => e.step(add(knot, mul(cu, n ? -0.8 : 0.6)), wind, trunk, 1 / 120));
@@ -313,7 +337,7 @@ function hands(f: Form, h: HandAt): void {
 // each with a lip that catches the light, and one ridge down the middle of them all, so that the shoulder has a lit side and a dark one whoever looks
 interface ShoulderAt { left: boolean; eye: V3; sh: V3; out: V3; cu: V3; cf: V3; ud: V3; dk: number }
 function pauldron(f: Form, h: ShoulderAt): void {
-  const S = h.left ? 'L' : 'R', k = h.left ? 1 : 0.83;
+  const S = h.left ? 'L' : 'R', k = h.left ? 1 : 0.9;
   const x = sq(h.cf, sq(h.out, h.cu)), up = sq(h.cu, x), out = sq(h.out, up), c = at3(h.sh, h.out, 0.8 * k, h.cu, -3.2 * k, x, h.left ? 0.3 : 0);
   // (a place on it: `deg` over it, from his neck (-50) over the top (0) and out (90) down the arm; `t` from its back edge (-1) to its front one (1))
   const on = (deg: number, t: number, r: number): V3 => {
@@ -329,24 +353,24 @@ function pauldron(f: Form, h: ShoulderAt): void {
     f.begin(`lame${n}${S}`, lamed, h.dk + shift);
     f.loft([row(a, r - 0.02, 0), row((a + b) / 2, r + 0.02, 0.5), row(b - 5, r + 0.01, 1), row(b - 1.5, r + lip, 1), row(b + 1.5, r + lip, 1), row(b + 1.5, r - 0.06, 1)], { open: true });
   };
-  lame(5, 88, 116, 0.74, 0.07, -0.3);
-  lame(4, 62, 91, 0.83, 0.08, -0.1);
-  lame(3, 32, 64, 0.92, 0.09, 0.2);
-  lame(2, 0, 34, 1.01, 0.1, 0.05);
-  lame(1, -52, 2, 1.0, 0.13, -0.35);
+  // (the right one, smaller, has one less, so that each stays a plate one can see)
+  if (h.left) { lame(4, 60, 84, 0.84, 0.09, -0.1); lame(3, 32, 62, 0.93, 0.09, 0.2); lame(2, 0, 34, 1.01, 0.1, 0.05); lame(1, -52, 2, 1.0, 0.13, -0.35); }
+  else { lame(3, 42, 82, 0.86, 0.1, -0.05); lame(2, 2, 44, 0.96, 0.12, 0.2); lame(1, -52, 4, 1.0, 0.14, -0.3); }
   // (each lip a line of light, and under it the next plate dark: laid by hand, so that it is there whichever way the shoulder is turned)
-  for (const [n, b, r0, lip, r1] of [[1, 2, 1.0, 0.13, 1.03], [2, 34, 1.01, 0.1, 0.94], [3, 64, 0.92, 0.09, 0.85], [4, 91, 0.83, 0.08, 0.76]] as const) {
+  const LIPS: readonly (readonly [number, number, number, number, number])[] = h.left ? [[1, 2, 1.0, 0.13, 1.03], [2, 34, 1.01, 0.1, 0.95], [3, 62, 0.93, 0.09, 0.86], [4, 84, 0.84, 0.09, 0]] : [[1, 4, 1.0, 0.14, 0.98], [2, 44, 0.96, 0.12, 0.88], [3, 82, 0.86, 0.1, 0]];
+  for (const [n, b, r0, lip, r1] of LIPS) {
     // (only where the plate looks at the eye: at its far edge the two would lie in one dot)
     const seen = T.filter((t) => { const deg = b + 11 * point(t), n0 = norm(at3([0, 0, 0], at3([0, 0, 0], up, Math.cos(deg * D), out, Math.sin(deg * D)), 1, x, t * 1.1)); return dot(n0, h.eye) > 0.34; });
     if (seen.length < 3) continue;
     f.line(`lame${n}${S}`, seen.map((t) => on(b + 0.6 + 11 * point(t), t, r0 + lip)), { add: 1 }, 1.6);
+    if (!r1) continue;
     f.line(`lame${n + 1}${S}`, seen.map((t) => on(b + 6.5 + 11 * point(t), t, r1)), { add: -2, least: 1 }, 1.8);
   }
   if (h.left) for (const [n, deg, t, r] of [[3, 50, -0.34, 0.98], [2, 14, 0.42, 1.04]] as const) {
     f.line(`lame${n}${S}`, [on(deg - 5, t - 0.1, r), on(deg - 7, t + 0.02, r), on(deg - 4, t + 0.14, r)], { add: -1 }, 2.4);
     f.line(`lame${n}${S}`, [on(deg + 3, t - 0.04, r), on(deg + 3, t + 0.1, r)], { add: 1 }, 2.4);
   }
-  for (const t of [-0.72, 0.72]) for (const [n, deg, r] of [[2, 27, 1.05], [3, 60, 1.0], [4, 88, 0.93]] as const) f.dot(`lame${n}${S}`, on(deg, t, r), { add: -1 }, 2.4);
+  if (h.left) for (const t of [-0.72, 0.72]) for (const [n, deg, r] of [[2, 27, 1.05], [3, 58, 1.01], [4, 80, 0.94]] as const) f.dot(`lame${n}${S}`, on(deg, t, r), { add: -1 }, 2.4);
 }
 
 // --- THE GREAT SWORD: a slab with a groove down it, one edge bright; nicks in both; a plain cross, a long grip, a heavy pommel
