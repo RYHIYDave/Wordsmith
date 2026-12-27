@@ -17,6 +17,8 @@ const POTS := [
 ]
 ## His four, by their numbers in the picture (1 the first above): the two in the middle, the mystic's, the wordsmith's.
 const GONE := [2, 3, 5, 7]
+## (the bay tree before the wagon's niche, gone since the Trial Stone stands in it, 27 Dec 2026)
+const SINCE := [9]
 const NAMES := ["potted herbs", "potted flowers", "a bay tree in a pot", "a fern in a pot"]
 
 var M
@@ -85,7 +87,7 @@ func _number() -> void:
 			if not _drawn(POTS[i]):
 				continue
 			var at: Vector2 = Iso.to_screen(float(POTS[i][1]), float(POTS[i][2])) + Vector2(0, -24)
-			var gone: bool = (i + 1) in GONE
+			var gone: bool = (i + 1) in GONE + SINCE
 			_marks.draw_circle(at, 6.5, Color(0, 0, 0, 0.9))
 			_marks.draw_arc(at, 6.5, 0.0, TAU, 24, Color(1, 0.35, 0.3) if gone else Color(1, 1, 1), 1.0)
 			var s := str(i + 1)
@@ -171,7 +173,7 @@ func run(main, hero, dir: String) -> void:
 		var p: Array = POTS[i]
 		var t := _tile(p)
 		var open: bool = M.map.walkable(t.x, t.y)
-		if (i + 1) in GONE:
+		if (i + 1) in GONE + SINCE:
 			var at: Vector2 = Iso.to_screen(float(t.x), float(t.y)) / 2.0
 			var floor_n := 0
 			var over := 0
@@ -201,7 +203,7 @@ func run(main, hero, dir: String) -> void:
 	for q in M.town.data["props"]:
 		if str(q["kind"]) == "piece":
 			laid += 1
-	_line(drawn == POTS.size() - GONE.size() - by_wheel and laid == drawn + by_wheel, "the hall's pots: %d drawn, %d laid (wanted %d of each)" % [drawn, laid, POTS.size() - GONE.size()])
+	_line(drawn == POTS.size() - GONE.size() - SINCE.size() - by_wheel and laid == drawn + by_wheel, "the hall's pots: %d drawn, %d laid (wanted %d of each)" % [drawn, laid, POTS.size() - GONE.size() - SINCE.size()])
 	# (every tile of the hall that can be walked can be walked to from where he begins: nothing cut off)
 	var seen := {}
 	var q := [Vector2i(floori(float(st["x"])), floori(float(st["y"])))]

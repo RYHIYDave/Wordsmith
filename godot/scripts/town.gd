@@ -62,8 +62,10 @@ const TURN_BACK := 1.95
 ## the town, Vellum's camp and the Rim have no Lexicon of their own; its shelf of kept words opens from the stash (inventory.gd, the
 ## LEXICON button on the stash's half). ON at his “Yes” to its three pictures (24 Nov 2026).
 static var LEXICON_IN_STASH := true
-## Where the Trial Stone stands in the painted hall (daily/day_stone.gd).
-const BY_THE_WALL := Vector2(10.5, 6.2)
+## THE TRIAL STONE IN ITS ALCOVE in the painted hall (daily/day_stone.gd; his words, 27 Dec 2026: “B, but really get it in the alcove and adjust the lighting”): where it stands, how high (on two
+## steps), and from where it is used, the alcove's mouth. The alcove and its light: src/art/town_anew.ts ALCOVE, the same place.
+static var IN_THE_ALCOVE := Vector3(4.75, 9.55, 0.34)
+const ALCOVE_MOUTH := Vector2(5.8, 10.2)
 ## THE TOWN'S CAGE COMES UP THROUGH A TRAP DOOR (his words, from the queue's drop box, 29 Nov 2026, 09:30: “i want the cage in town
 ## to appear when you ride the cage up from the fleshmancer's lair.  have some sort of trap door slide open and the cage slides up
 ## then the character rides up and steps out.  until that time, i dont want a cage in the main town.”): the shaft's head in the
@@ -235,10 +237,12 @@ func _lay_all() -> void:
 		data["props"] = (data.get("props", []) as Array).filter(func(p): return str(p["kind"]) != "lexicon")
 		# (THE DAILY FLOOR, its switch off: the Day Stone where it stood: daily/day_stone.gd)
 		if not stood.is_empty():
-			# (THE TRIAL STONE, his words of 26 Dec 2026: “Trial stone, and can it not be in the middle of the floor?”: in the painted hall it stands at the back wall, between the window
-			# and the portal; in the other towns where it did)
+			# (THE TRIAL STONE, his words of 26 Dec 2026: “Trial stone, and can it not be in the middle of the floor?”: in the painted hall it stands in an alcove of its own; in the other
+			# towns where it did)
 			var hall: bool = anew != null and not camp and not rim
-			preload("res://scripts/daily/day_stone.gd").lay(self, BY_THE_WALL if hall else Vector2(float(stood[0]["x"]), float(stood[0]["y"])), hall)
+			if hall:
+				anew.stone_light(0.0)
+			preload("res://scripts/daily/day_stone.gd").lay(self, Vector2(IN_THE_ALCOVE.x, IN_THE_ALCOVE.y) if hall else Vector2(float(stood[0]["x"]), float(stood[0]["y"])), hall)
 	# (DELVE DEEPER: the Shaft's Rim's record stone is used, the way deeper: main.gd delve_deeper)
 	if rim and main != null and main.delve_on() and data.get("at", {}).has("record"):
 		var r: Dictionary = data["at"]["record"]
@@ -642,7 +646,9 @@ func names_now() -> Array:
 		var k := str(s["kind"])
 		if not STATION_NAME.has(k):
 			continue
-		var at: Vector2 = Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0
+		# (`name_at`: the name over the thing itself, where it is used from beside it: the Trial Stone in its alcove)
+		var by: Vector2 = s.get("name_at", Vector2(float(s["x"]), float(s["y"])))
+		var at: Vector2 = Iso.to_screen(by.x, by.y) / 2.0
 		# (THE PORTAL RUN: the mystic's name over her own head, not over her awning, where one stands before the wheel)
 		var hers = _head_of(k) if way_out != null and k == "mystic" else null
 		if hers != null:
