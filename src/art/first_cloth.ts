@@ -67,6 +67,8 @@ export class Hung {
       }
     }
   }
+  /** Laid as it hung somewhere else, at rest. */
+  lay(rows: readonly (readonly V3[])[]): void { rows.flat().forEach((v, k) => { this.p[k] = [...v] as P3; this.q[k] = [...v] as P3; }); }
   /** Its rows of points now. */
   rows(): V3[][] {
     const { cols: C, rows: R } = this.of;

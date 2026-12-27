@@ -1,20 +1,226 @@
-// HOW THE WARRIOR DRAWN LARGE STANDS AND MOVES (art/warrior_first.ts paints him). Lengths are his own, 72 to his crown.
-import { WF_BODY } from './warrior_first';
-import { standing } from './skeleton';
-import type { Bones } from './skeleton';
+// HOW THE WARRIOR DRAWN LARGE STANDS, RUNS AND STRIKES (art/warrior_first.ts paints him; tools/warrior_first_bake.ts bakes him). Lengths are his own, 72 to
+// his crown. WHEN things happen is today's to the picture (art/warrior_moves_anew.ts, godot/scripts/warrior_moves.gd): a turn of the run in 15 pictures,
+// every blow landing on the tenth, 43, 43 and 30 pictures long, the rules' step given back in the first four. What is new is every pose.
+//   THE STAND   the rear stance: side on, the left shoulder first, both hands low at his right hip, the blade trailing behind him
+//   THE RUN     the game's own gait (“Just make him move like he used to.”), its angles as they are, its lengths his
+//   THE CHAIN   three blows, each begun where the last one ended, round his body:
+//     ONE    THE MOW        out of the tail guard, level, from behind his right hip through everything before him and round behind his left side
+//     TWO    THE BACKHAND   out of that twist, a passing step, from low behind his left, rising across and up over his right shoulder
+//     THREE  THE CLEAVER    from up there: both feet off the floor, all of him behind it, from high right down through to low left; it drags him round, he
+//                           catches it, and wrenches it back into his guard. (It never strikes the floor: that is the maul's.)
+import { TUNE } from '../game/defs';
+import { Hung } from './first_cloth';
+import { KNIGHT_RUN3, UNITS_PER_TILE } from './moves3';
+import { FLAPS, WF_BODY, WF_SWORD, clothNow, hangCoat, swordOf } from './warrior_first';
+import type { Coat } from './warrior_first';
+import { bonesAt, solve, standing } from './skeleton';
+import type { Bones, Key3, Posed, Skeleton, V3 } from './skeleton';
 
+const B0 = WF_BODY, FR = 1 / 30, D = Math.PI / 180;
 /** From today's 58 to 72. */
 export const K = 72 / 58;
-/**
- * THE REAR STANCE (docs/ref/two_handed_stances_from_owner_2026-10-06.jpg): side on, the left shoulder first, both hands low at his right hip, the blade
- * trailing down and back, its point over the floor behind him. A bull about to go: low on a wide stand, his weight on the back leg, the head down behind the
- * great shoulder.
- */
+type P = Partial<Bones>;
+
+/** His guard: a bull about to go: low on a long stand, his weight on the back leg, the head down behind the great shoulder, the point over the floor. */
 export const WF_REST: Bones = {
-  ...standing(WF_BODY),
+  ...standing(B0),
   px: -2, pz: -8.6, yaw: -36, pitch: 7, twist: -22, bend: 9, side: -5, hunch: 7, shrug: 0,
   faceTurn: 2, faceUp: 1, faceTilt: 0,
   rhIn: 2, rhx: -7, rhy: -15.5, rhz: 30.5, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
   lfx: 27, lfy: 1, lft: 8, lk: 10, rfx: -25, rfy: -2, rft: -52, rk: -40,
   wAz: 172, wEl: -22, wRoll: 0,
 };
+const R = WF_REST;
+
+/** A foot on its toes: how much higher its ankle is. */
+const onToes = (deg: number): number => { const a = deg * D; return B0.ball * Math.sin(a) + B0.ankle * Math.cos(a) - B0.ankle; };
+/** The hilt where it is on the figure's own floor; the blade's way: round (degrees to his left) and up. */
+const hold = (x: number, y: number, z: number, az: number, el: number): P => ({ rhIn: 2, rhx: x, rhy: y, rhz: z, wAz: az, wEl: el });
+const L = (x: number, y: number, z = 0, toes = 0, turn = 8, knee = 8): P => ({ lfx: x, lfy: y, lfz: z + (toes > 0 ? onToes(toes) : 0), lfp: toes, lft: turn, lk: knee });
+const Q = (x: number, y: number, z = 0, toes = 0, turn = -44, knee = -32): P => ({ rfx: x, rfy: y, rfz: z + (toes > 0 ? onToes(toes) : 0), rfp: toes, rft: turn, rk: knee });
+const at = (f: number, ...p: P[]): Key3 => ({ at: f * FR, pose: Object.assign({}, ...p) as P });
+
+const FIELDS = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'lhx', 'lhy', 'lhz', 'rhx', 'rhy', 'rhz', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp', 'wAz', 'wEl', 'wRoll', 'out'] as const;
+/** Keys laid on one smooth curve that never overshoots (a key is reached exactly; nothing turns back between two that go on). His hilt on the floor's measure throughout. */
+function flow(keys: readonly Key3[], step = FR / 2): Key3[] {
+  const pose = keys.map((k) => ({ ...R, ...k.pose }) as Bones & Record<string, number>), T = keys.map((k) => k.at), n = pose.length, tan: Record<string, number[]> = {};
+  for (const f of FIELDS) {
+    const y = pose.map((p) => (p[f] as number) ?? 0), d = Array.from({ length: n - 1 }, (_, i) => (y[i + 1] - y[i]) / Math.max(1e-9, T[i + 1] - T[i]));
+    const m = y.map((_, i) => (i === 0 || i === n - 1 ? 0 : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
+    for (let i = 0; i < n - 1; i++) {
+      if (Math.abs(d[i]) < 1e-9) { m[i] = 0; m[i + 1] = 0; continue; }
+      const a = m[i] / d[i], b = m[i + 1] / d[i], r = a * a + b * b;
+      if (r > 9) { const t = 3 / Math.sqrt(r); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
+    }
+    tan[f] = m;
+  }
+  const out: Key3[] = [], end = T[n - 1], N = Math.round(end / step);
+  for (let j = 0; j <= N; j++) {
+    const t = Math.min(end, j * step);
+    let i = 0;
+    while (i < n - 2 && t > T[i + 1]) i++;
+    const h = T[i + 1] - T[i], u = h > 0 ? (t - T[i]) / h : 0, a = 2 * u ** 3 - 3 * u ** 2 + 1, b = u ** 3 - 2 * u ** 2 + u, c = -2 * u ** 3 + 3 * u ** 2, e = u ** 3 - u ** 2, p: Record<string, number> = {};
+    for (const f of FIELDS) p[f] = a * ((pose[i][f] as number) ?? 0) + b * h * tan[f][i] + c * ((pose[i + 1][f] as number) ?? 0) + e * h * tan[f][i + 1];
+    out.push({ at: t, ease: 'lin', pose: { ...p, rhIn: pose[i].rhIn, lhIn: pose[i].lhIn } as P });
+  }
+  return out;
+}
+
+/** A move: its keys, how many pictures at how many a second, whether it goes round, when it lands (a picture). */
+export interface WfMove { name: string; keys: readonly Key3[]; n: number; fps: number; loop?: boolean; hit?: number; /** the air he moves through (lengths a second) */ wind?: V3; /** the pictures its sweep is seen in */ swept?: readonly [number, number]; /** the rules' step given back in its first four pictures */ stepped?: boolean }
+
+// --- STANDING: two breaths, deep ones, the shoulders rising with them; his weight goes over and back; the point stirs; once in the round his chin comes up
+const stand: WfMove = {
+  name: 'stand', n: 60, fps: 30, loop: true, wind: [-46, 8, 4],
+  keys: flow([
+    at(0), at(13, { pz: R.pz - 1.8, bend: R.bend + 3.4, hunch: 10, wEl: R.wEl + 3, rhz: R.rhz - 1.2, faceUp: 0 }), at(28, { px: 1.4, py: 1.2, pz: R.pz + 0.6, yaw: R.yaw + 4, twist: R.twist - 4, bend: R.bend - 1.6, side: R.side - 2, hunch: 4, wEl: R.wEl - 2, wAz: R.wAz + 3, rhz: R.rhz + 0.8, faceUp: 4 }),
+    at(41, { px: 0.6, py: 0.8, pz: R.pz - 1.6, bend: R.bend + 3, hunch: 10, faceTurn: -10, faceUp: 6, wRoll: 6, wAz: R.wAz - 3, wEl: R.wEl + 4 }), at(50, { px: -1.2, pz: R.pz - 0.6, faceTurn: -5, faceUp: 3, bend: R.bend + 0.6, wRoll: 3 }), at(60),
+  ]),
+};
+
+// --- RUNNING: the game's own gait, key for key: its angles, and its lengths by his size; bent a little further into it, the great shoulder first
+const LONG = ['pz', 'lfx', 'lfy', 'lfz', 'rfx', 'rfy', 'rfz'] as const;
+const running: WfMove = {
+  name: 'run', n: 15, fps: 30, loop: true, wind: [-104, 0, 0],
+  keys: KNIGHT_RUN3.motion.keys.map((k) => {
+    const q = k.pose as Record<string, number>, p: Record<string, number> = { ...q };
+    for (const f of LONG) p[f] = (q[f] ?? 0) * K;
+    const swing = (q.rhx - 6.2) / 1.2;
+    return { at: k.at, ease: 'lin' as const, pose: { ...p, pz: p.pz - 1.5, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12, pitch: 15, bend: q.bend + 3, hunch: 8, side: -3, faceUp: 3, yaw: q.yaw - 4, twist: q.twist - 3,
+      rhIn: 0, rhx: 8 + swing * 1.6, rhy: 2.4, rhz: -18.5, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, wAz: 178 + swing * 5, wEl: -13 + 4 * Math.cos(((k.at / 0.25) % 1) * Math.PI * 2) } as unknown as P };
+  }),
+};
+
+// --- THE CHAIN --------------------------------------------------------------------------------------------------------------------------------
+export const HIT = 10;
+/** What the rules' step has carried him, in his own lengths, not yet given back at a picture. */
+export const STEP = TUNE.swingStep * UNITS_PER_TILE;
+export const stepLeft = (f: number): number => STEP * Math.max(0, 1 - f / 4);
+const back = (p: P, far: number): P => ({ ...p, px: (p.px ?? R.px) - far, lfx: (p.lfx ?? R.lfx) - far, rfx: (p.rfx ?? R.rfx) - far, ...(p.rhIn === undefined || p.rhIn === 2 ? { rhIn: 2 as const, rhx: (p.rhx ?? R.rhx) - far } : {}) });
+const stepped = (keys: readonly Key3[]): Key3[] => keys.map((k) => ({ ...k, pose: back(k.pose, stepLeft(k.at / FR)) }));
+/** A pose of a move at a picture, as a key of another. */
+const poseOf = (keys: readonly Key3[], f: number): P => { const q = { ...bonesAt(keys, R, f * FR) } as Record<string, unknown>; for (const x of ['from', 'to', 'mixK', 'lh2', 'rh2']) delete q[x]; return q as P; };
+/** (his guard, its blade told as it is reached from the left) */
+const home = (turns: number): P => ({ wAz: R.wAz + 360 * turns });
+
+const oneKeys = ((): Key3[] => {
+  // (wound right round away from the mark, sunk on the back leg, the hilt drawn back past his hip, the blade level behind him)
+  const coil: P = { ...L(20, 1, 0, 22, 4, 12), ...Q(-26, -3, 0, 0, -66, -46), px: -12, py: -2, pz: -13, yaw: -62, twist: -46, pitch: 2, bend: 8, side: -8, hunch: 8, faceTurn: 4, faceUp: 4, ...hold(-23, -14, 32, 158, -6) };
+  const low: P = { ...L(38, 1, 0, 0, 10, 8), ...Q(-18, -3, 0, 50, -10, -8), px: 16, py: 2, pz: -15, hunch: 4, faceUp: 2 };
+  return [
+    at(0), at(2.5, { ...L(24, 1, 3, 0, 5, 10), ...Q(-26, -2.5, 0, 0, -60, -43), px: -6, pz: -9, yaw: -50, twist: -36, bend: 9 }, hold(-15, -15.5, 31, 166, -16)),
+    at(6, coil), at(8, coil, { px: -13, pz: -14, yaw: -65, twist: -49 }, hold(-25, -13, 32.5, 153, -3)),
+    // THE STRIKE: the hips first, the front foot in the air, the blade still behind him ...
+    at(9, { ...L(31, 1, 5, -8, 6, 10), ...Q(-24, -3, 0.9, 32, -36, -24), px: 4, pz: -10, yaw: -10, twist: -48, pitch: 7, bend: 10, side: -4, hunch: 6, faceUp: 2 }, hold(2, -19, 34, 236, -6)),
+    // ... and level through whatever stands there, his whole length behind it
+    at(10, low, { yaw: 32, twist: 12, pitch: 17, bend: 17, side: 0 }, hold(45, 1, 33, 362, -3)),
+    at(11, low, { px: 18, pz: -16, yaw: 44, twist: 24, pitch: 15, bend: 17, side: 2 }, hold(37, 21, 33, 418, -2)),
+    at(12.5, low, { px: 18, pz: -16, yaw: 54, twist: 36, pitch: 12, bend: 16, side: 3 }, hold(22, 28, 33, 466, -2)),
+    at(15, low, { px: 17, pz: -15.6, yaw: 63, twist: 44, pitch: 9, bend: 14, side: 3 }, hold(8, 29, 32, 510, -6)),
+    at(18, low, { px: 16, pz: -14.6, yaw: 68, twist: 47, pitch: 8, bend: 13, side: 3 }, hold(0, 27, 31, 534, -12)),
+    at(23, low, { px: 15, pz: -14, yaw: 68, twist: 47, pitch: 8, bend: 14 }, hold(-2, 26, 30, 540, -14)),
+    at(29, low, { px: 15, pz: -15, yaw: 69, twist: 47, pitch: 8, bend: 15 }, hold(-2, 26, 29.6, 541, -15)),
+    // (nothing follows: the blade is lifted round before him and over, and laid back into his guard)
+    at(33, { ...L(36, 1, 0, 0, 9, 8), ...Q(-18, -2.5, 0, 42, -16, -14), px: 11, pz: -10, yaw: 34, twist: 26, pitch: 5, bend: 9 }, hold(22, 15, 44, 548, 46)),
+    at(35.5, { ...L(33, 1, 1.4, 0, 9, 9), ...Q(-19, -2.5, 0, 26, -28, -22), px: 6, pz: -6.5, yaw: 4, twist: 4, pitch: 4, bend: 4 }, hold(26, -5, 50, 540, 78)),
+    at(39, { ...L(29, 1, 0.8, 0, 8, 10), ...Q(-22, -2, 0.9, 8, -44, -34), px: 0, pz: -7, yaw: -26, twist: -16, pitch: 5, bend: 6 }, hold(4, -19, 41, 536, 20)),
+    at(42, home(1)),
+  ];
+})();
+const ONE = flow(oneKeys), END1 = poseOf(ONE, 25);
+
+const twoKeys = ((): Key3[] => {
+  // (sunk deeper into the twist, his back to the mark, the point low behind him; the right foot comes past)
+  const coil: P = { ...L(24, 2, 0, 0, 24, 18), ...Q(-10, -4, 2, 26, 10, 4), px: 2, py: 3, pz: -16, yaw: 82, twist: 50, pitch: 7, bend: 16, side: 4, hunch: 8, faceTurn: 24, faceUp: 4, ...hold(-14, 20, 25, 536, -20) };
+  const up: P = { ...L(16, 2, 0, 46, 6, 4), ...Q(33, -2, 0, 0, -14, -12), px: 21, py: -1, pz: -9, hunch: 0, faceUp: 6 };
+  return [
+    at(0, END1), at(2.5, coil, { ...L(26, 1.5, 0, 0, 16, 12), ...Q(-22, -3, 1, 44, 0, 0), px: 8, pz: -14.6, yaw: 74, twist: 49, bend: 15 }, hold(-5, 25, 28, 538, -18)),
+    at(6, coil), at(8, coil, { ...Q(4, -5, 5, 10, 0, 0), px: 3, pz: -16.6, yaw: 84, twist: 53 }, hold(-18, 17, 24, 531, -22)),
+    // THE STRIKE: he comes up off the bent leg over the right foot, hips and back unwinding, the blade the last of him
+    at(9, coil, { ...L(18, 2, 0, 26, 14, 10), ...Q(26, -3, 3, -10, -6, -6), px: 12, pz: -14, yaw: 36, twist: 46, pitch: 10, bend: 14, faceTurn: 6 }, hold(8, 27, 25, 486, -26)),
+    at(10, up, { px: 20, pz: -10, yaw: -10, twist: -8, pitch: 12, bend: 8, side: -4 }, hold(45, 6, 37, 366, 3)),
+    at(11, up, { pz: -7.5, yaw: -34, twist: -26, pitch: 4, bend: -2, side: -8 }, hold(37, -17, 53, 316, 30)),
+    at(12.5, up, { pz: -6, yaw: -46, twist: -36, pitch: 0, bend: -8, side: -9 }, hold(22, -25, 66, 268, 50)),
+    at(15, up, { pz: -5.4, yaw: -52, twist: -40, pitch: -3, bend: -12, side: -8 }, hold(8, -21, 71, 222, 52)),
+    at(18, up, { pz: -6, yaw: -53, twist: -40, pitch: -3, bend: -12, side: -7, px: 19 }, hold(2, -17, 70, 204, 42)),
+    at(25, up, { pz: -7.4, yaw: -52, twist: -40, pitch: -2, bend: -10, side: -6, px: 17 }, hold(1, -17, 68, 202, 38)),
+    at(30, up, { pz: -7.8, yaw: -52, twist: -40, pitch: -2, bend: -9, side: -6, px: 16 }, hold(1, -17, 67, 202, 37)),
+    // (nothing follows: the right foot goes back, and it sinks behind his shoulder into his guard)
+    at(36, { ...L(24, 1, 0, 10, 8, 8), ...Q(0, -4, 4, 20, -30, -20), px: 6, pz: -8, yaw: -46, twist: -34, pitch: 2, bend: 0 }, hold(-4, -19, 50, 190, 6)),
+    at(42),
+  ];
+})();
+const TWO = flow(twoKeys), END2 = poseOf(TWO, 25);
+
+const threeKeys = ((): Key3[] => {
+  // (from up there he gathers and goes: off both feet, his back a bow, the blade hung down behind it)
+  const hang: P = { ...L(22, 2, 11, 24, 6, 14), ...Q(4, -4, 9, 52, -14, -8), px: 14, py: 0, pz: 5, yaw: -34, twist: -28, pitch: -6, bend: -20, side: -6, hunch: 0, faceTurn: 2, faceUp: 4, ...hold(-3, -11, 78, 192, 0) };
+  const down: P = { ...L(52, 1, 0, 0, 8, 14), ...Q(-12, -2, 0, 58, -8, -6), px: 28, pz: -19, hunch: 10, faceUp: -2 };
+  return [
+    at(0, END2), at(2.5, { ...L(18, 2, 1, 40, 6, 6), ...Q(30, -2, 0, 0, -14, -10), px: 18, pz: -13, yaw: -50, twist: -40, pitch: 4, bend: 2, side: -6, faceUp: 4 }, hold(6, -20, 60, 200, 26)),
+    at(6, hang), at(8, hang, { ...L(34, 2, 10, 4, 6, 16), ...Q(-2, -4, 11, 64, -12, -6), px: 19, pz: 6, yaw: -36, twist: -32, bend: -25 }, hold(-1, -10, 82, 188, -22)),
+    // THE STRIKE: he comes down on the left foot; hips, back, arms, and the blade over his right shoulder ...
+    at(9, { ...L(48, 1, 4, -10, 6, 16), ...Q(-7, -3, 6, 66, -10, -4), px: 26, pz: -6, yaw: 0, twist: -30, pitch: 14, bend: 2, side: -4, hunch: 4, faceUp: 4 }, hold(26, -13, 76, 210, 74)),
+    // ... and all he weighs goes through, down across, his whole length one line from the back heel to the point
+    at(10, down, { yaw: 24, twist: 6, pitch: 24, bend: 25, side: 2 }, hold(58, 1, 32, 370, -13)),
+    at(11, down, { px: 30, pz: -21, yaw: 42, twist: 24, pitch: 24, bend: 28, side: 6 }, hold(50, 23, 24, 422, -18)),
+    at(12.5, down, { ...Q(-8, 0, 1.5, 48, 14, 10), px: 32, pz: -21.5, yaw: 58, twist: 40, pitch: 20, bend: 26, side: 8 }, hold(36, 33, 23, 470, -14)),
+    // (it drags him round: the back foot is flung out to catch him)
+    at(15, down, { ...L(52, 1, 0, 0, 26, 24), ...Q(2, 6, 3, 20, 44, 36), px: 33, pz: -20, yaw: 74, twist: 46, pitch: 12, bend: 20, side: 8, faceTurn: 20 }, hold(22, 33, 26, 512, -8)),
+    at(17, down, { ...L(52, 1, 0, 0, 30, 26), ...Q(6, 9, 0, 0, 50, 40), px: 32, pz: -19, yaw: 78, twist: 44, pitch: 9, bend: 18, side: 6, faceTurn: 22 }, hold(18, 32, 27, 524, -10)),
+    // (and he wrenches it back: up over his head, round, and into his guard)
+    at(20.5, { ...L(48, 1, 0, 0, 16, 16), ...Q(-2, 2, 1.5, 22, 8, 8), px: 24, pz: -11, yaw: 36, twist: 26, pitch: 6, bend: 6, faceTurn: 8 }, hold(36, 16, 50, 532, 56)),
+    at(23, { ...L(42, 1, 1.5, 0, 10, 12), ...Q(-10, 0, 1, 24, -20, -14), px: 14, pz: -8, yaw: -8, twist: -6, pitch: 5, bend: 4 }, hold(26, -12, 54, 534, 66)),
+    at(26, { ...L(33, 1, 1.4, 0, 9, 10), ...Q(-19, -1.5, 1.2, 10, -42, -32), px: 4, pz: -9, yaw: -34, twist: -22, pitch: 6, bend: 8 }, hold(2, -20, 38, 532, 6)),
+    at(29.4, { ...home(1), pz: R.pz - 1 }),
+  ];
+})();
+const THREE = flow(threeKeys);
+
+export const WF_MOVES = {
+  stand, run: running,
+  cut1: { name: 'cut1', keys: flow(stepped(oneKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
+  cut2: { name: 'cut2', keys: flow(stepped(twoKeys)), n: 43, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
+  cut3: { name: 'cut3', keys: flow(stepped(threeKeys)), n: 30, fps: 30, hit: HIT, swept: [9, 13], stepped: true } as WfMove,
+} as const;
+/** (as the force card reads them: the rules' step left out, as it was for the measures) */
+export const WF_BARE = { cut1: ONE, cut2: TWO, cut3: THREE };
+export const bonesOf = (m: { keys: readonly Key3[] }, f: number, fps = 30): Posed => bonesAt(m.keys, R, f / fps);
+export const skeletonAt = (m: { keys: readonly Key3[] }, f: number, fps = 30): Skeleton => solve(B0, bonesOf(m, f, fps));
+
+// --- WHAT COMES AFTER HIM: his coat, stepped through a whole move 240 times a second ------------------------------------------------------------
+const DT = 1 / 240;
+const copy = (h: readonly Hung[]): Coat => h.map((x) => x.rows());
+const blend = (a: Coat, b: Coat, k: number): Coat => a.map((f, i) => f.map((r, j) => r.map((p, q) => [0, 1, 2].map((x) => p[x] + (b[i][j][q][x] - p[x]) * k) as unknown as V3)));
+/** The coat at every picture of a move. `from`: how it hangs when the move begins (a loop finds its own). */
+export function drape(m: WfMove, from?: Coat): Coat[] {
+  const long = m.n / m.fps, base = m.wind ?? [0, 0, 0], H = hangCoat(skeletonAt(m, 0, m.fps), [0, 0, 0]);
+  if (from) H.forEach((h, i) => h.lay(from[i]));
+  const wind = (t: number): V3 => { const g = m.loop ? 1 + 0.22 * Math.sin((t / long) * Math.PI * 2 * (m.name === 'stand' ? 2 : 1)) + 0.12 * Math.sin((t / long) * Math.PI * 2 * 3 + 1) : 1; return [base[0] * g, base[1] * g, base[2] * g]; };
+  const go = (t0: number, t1: number, each?: (f: number) => void): void => {
+    const N = Math.round((t1 - t0) / DT);
+    for (let i = 0; i < N; i++) {
+      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t));
+      H.forEach((h, n) => h.step(now[n], DT));
+      const f = (t * m.fps);
+      if (each && Math.abs(f - Math.round(f)) < 1e-4) each(Math.round(f));
+    }
+  };
+  const out: Coat[] = [];
+  if (m.loop) {
+    const rounds = Math.max(2, Math.ceil(2 / long));
+    go(0, rounds * long);
+    const begin = copy(H);
+    out.push(begin);
+    let last: Coat = begin;
+    go(rounds * long, (rounds + 1) * long, (f) => { const c = copy(H); if (f - rounds * m.n < m.n) out.push(c); else last = c; });
+    // (what is left between its end and its beginning is spread over the round)
+    return out.map((c, f) => blend(c, blend(c, addDiff(c, begin, last), 1), f / m.n));
+  }
+  if (!from) go(-1, 0);
+  out.push(copy(H));
+  go(0, (m.n - 1) / m.fps, () => out.push(copy(H)));
+  return out;
+}
+const addDiff = (c: Coat, a: Coat, b: Coat): Coat => c.map((f, i) => f.map((r, j) => r.map((p, q) => [0, 1, 2].map((x) => p[x] + a[i][j][q][x] - b[i][j][q][x]) as unknown as V3)));
+void FLAPS; void WF_SWORD; void swordOf;
