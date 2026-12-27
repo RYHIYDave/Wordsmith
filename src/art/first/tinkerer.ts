@@ -386,29 +386,29 @@ export function pipeWay(s: Skeleton, k: Thrown = {}): V3[] {
 }
 /** Its mouth, and the way it looks. */
 export function pipeMouth(s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } { const w = pipeWay(s, k), d = norm(sub(w[5], w[4])); return { p: at3(w[5], d, 3), d }; }
-/** A PUFF OF STEAM: where it hangs in the air, how old (0 just out, 1 gone), which; `size`: against a running one's (a wisp's are small). */
-export interface Puff { p: V3; age: number; id: number; size?: number }
-const STEAM = tones('#7e7eb0', '#bcbcdc', '#f6f6fc');
-/** SINGLE PUFFS, each a round heap with a crisp edge in three tones, small and thick as it leaves the pipe, larger, paler and thinner as it ages. Each hangs where it is in the air: behind her where it is further than she is, before her where it is nearer. */
+/** A PUFF OF STEAM: where it hangs in the air, how old (0 just out, 1 gone), how big (dots from its middle to its edge). */
+export interface Puff { p: V3; age: number; r: number }
+const STEAM = tones('#8484b4', '#c0c0dc', '#f4f4fc');
+/**
+ * STEAM THAT FLOWS TOGETHER: every puff is three round spots, one in each tone: the dark one as big as the puff, the middle one a little smaller and up toward the light, the bright one smaller still. All dark ones are laid
+ * first, then all middle ones, then all bright ones: so puffs that touch are one body with one shaded underside, and crisp stepped rims. (So the game can draw it too: three layers.) The older, the thinner, in four steps.
+ * It hangs where it is in the air: behind her where it is further than she is, before her where it is nearer.
+ */
+const SPOTS = [[0, 0, 1, 0], [-0.1, -0.22, 0.84, -0.35], [-0.2, -0.4, 0.58, -0.45]] as const;
 function steam(d: Painted, cam: Cam, puffs: readonly Puff[]): void {
-  const { w: W, h: H } = cam, near = new Float32Array(W * H).fill(-Infinity), look = new Uint8Array(W * H * 4);
-  for (const u of puffs) {
-    if (u.age < 0 || u.age >= 1) continue;
-    const [x0, y0] = cam.at(u.p), away = cam.near(u.p), h = (n: number): number => { const q = Math.sin(u.id * 91.7 + n * 47.3) * 9341.7; return q - Math.floor(q); };
-    const r = (2.7 + 5.4 * u.age ** 0.75) * (0.9 + 0.2 * h(3)) * (u.size ?? 1);
-    // (young, a ball; older, a ball with three smaller ones on its shoulders, no two alike; the oldest are eaten away from below)
-    const m = h(1) < 0.5 ? -1 : 1, lobes = r < 3.4 ? [[x0, y0, r] as const] : [[x0, y0, r * 0.84] as const, [x0 + m * r * 0.52, y0 + r * (0.1 + 0.14 * h(5)), r * 0.52] as const, [x0 - m * r * (0.44 + 0.1 * h(6)), y0 - r * 0.08, r * 0.56] as const, [x0 + m * r * 0.16, y0 - r * (0.42 + 0.08 * h(7)), r * 0.52] as const];
-    const thick = (u.size ?? 1) < 1 ? (u.age < 0.35 ? 190 : u.age < 0.7 ? 130 : 75) : u.age < 0.4 ? 255 : u.age < 0.62 ? 205 : u.age < 0.82 ? 150 : 95, bite = Math.max(0, u.age - 0.68) * 1.6;
-    for (let y = Math.max(0, Math.floor(y0 - r * 1.5)); y <= Math.min(H - 1, y0 + r * 1.5); y++) for (let x = Math.max(0, Math.floor(x0 - r * 1.5)); x <= Math.min(W - 1, x0 + r * 1.5); x++) {
-      let best = -1;
-      for (const [a, b, q] of lobes) { const dx = (x + 0.5 - a) / q, dy = (y + 0.5 - b) / q, l = dx * dx + dy * dy; if (l > 1 || (dx + 0.2) ** 2 + (dy + 0.55) ** 2 > (2.1 - bite) ** 2) continue; best = Math.max(best, 0.5 - 0.4 * (x + 0.5 - x0) / r - 0.55 * (y + 0.5 - y0) / r - 0.16 * dx - 0.26 * dy); }
-      const k = y * W + x;
-      if (best < 0 || away < near[k]) continue;
-      near[k] = away;
-      const c = STEAM[r < 2.4 ? (x + 0.5 - x0 > 0.3 * r ? 1 : 2) : best > 0.56 - 0.16 * u.age ? 2 : best > 0.2 - 0.12 * u.age ? 1 : 0];
-      look.set([c[0], c[1], c[2], thick], k * 4);
+  const { w: W, h: H } = cam, near = new Float32Array(W * H).fill(-Infinity), look = new Uint8Array(W * H * 4), live = puffs.filter((u) => u.age >= 0 && u.age < 1 && u.r > 0.3);
+  SPOTS.forEach(([sx, sy, sr, less], tone) => {
+    for (const u of live) {
+      const [cx, cy] = cam.at(u.p), away = cam.near(u.p), r = u.r * sr + less, x0 = cx + sx * u.r, y0 = cy + sy * u.r, thick = u.age < 0.45 ? 255 : u.age < 0.66 ? 205 : u.age < 0.84 ? 145 : 85;
+      if (r < 0.5) continue;
+      for (let y = Math.max(0, Math.floor(y0 - r)); y <= Math.min(H - 1, y0 + r); y++) for (let x = Math.max(0, Math.floor(x0 - r)); x <= Math.min(W - 1, x0 + r); x++) {
+        if ((x + 0.5 - x0) ** 2 + (y + 0.5 - y0) ** 2 > r * r) continue;
+        const k = y * W + x, c = STEAM[tone];
+        near[k] = Math.max(near[k], away);
+        look.set([c[0], c[1], c[2], Math.max(look[k * 4 + 3], thick)], k * 4);
+      }
     }
-  }
+  });
   // (laid with her: where she is nearer to the eye she covers it; her edge is as near as what it edges)
   const px = d.px.d;
   for (let k = 0; k < W * H; k++) {

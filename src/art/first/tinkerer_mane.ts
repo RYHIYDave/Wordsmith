@@ -40,6 +40,10 @@ const STRANDS: readonly { a: number; r: number; to: number; w: number; off: numb
   { a: 100, r: 1.6, to: 1.02, w: 1.9, off: 3.4, dk: -0.1 },
 ];
 
+/** HOW THE TAIL FLIES: `gust`, its own air, where that is not the air of her short locks; `low`, how far it bows down as it leaves the knot (0: it springs up out of it; 0.6: straight back); `bow`, how much it is
+ * borne up near the knot and drawn down at its end; `long`, so many times its length at rest (it streams out when she runs); `wave`, a wave that runs through it to its end: which way and how hard, how many at once, where in its beat. */
+export interface Flight { gust?: V3; low?: number; bow?: number; long?: number; wave?: { by: V3; many: number; at: number } }
+
 export class Mane {
   private p: V3[][];
   private v: V3[][];
@@ -63,8 +67,9 @@ export class Mane {
     for (let i = 1; i < N; i++) { const k = Math.min(1, (i - 0.5) / (N - 2)), d = norm(at3(mul(w(g.d0), 1 - k), w(g.d1), k)); q = at3(q, d, g.long / (N - 1)); out.push(q); }
     return out;
   }
-  /** `dt` on: her head where it now is, the air going by (lengths a second); `gust`: the air the tail flies in, where it is not that of her short locks; `low`: how far it bows down as it leaves the knot (0: it springs up out of it; 0.6: straight back); `bow`: how much it is borne up near the knot and drawn down at its end (0: evenly heavy). */
-  step(s: Skeleton, dt: number, wind: V3 = [0, 0, 0], gust: V3 = wind, low = 0, bow = 0): void {
+  /** `dt` on: her head where it now is, the air going by (lengths a second); `fly`: how the tail flies in it, where it is not left to the wind alone. */
+  step(s: Skeleton, dt: number, wind: V3 = [0, 0, 0], fly: Flight = {}): void {
+    const { gust = wind, low = 0, bow = 0, long = 1, wave } = fly;
     this.s = s;
     SMALL.forEach((g, l) => {
       const want = Mane.rest(g, s), p = this.p[l], v = this.v[l], seg = g.long / (N - 1);
@@ -85,11 +90,12 @@ export class Mane {
     });
     // --- the tail: weight, air, what rubs within it; then drawn back, all of it at once and a few times over, to what a tail of hair can be: its joints as far apart as they
     // are, never bent sharper than thick hair bends, standing out from the knot before it falls, off her head and off the engine
-    const { p: root, d: way } = Mane.tie(s), v = this.tv, n = TIE.n, seg = TIE.long / (n - 1), [u0, u1, u2] = s.upper, bc = onPack(s, TF_PACK.c), h: V3 = [TF_PACK.h[0] + 3.6, TF_PACK.h[1] + 3, TF_PACK.h[2] + 3.4], was = this.t;
+    const { p: root, d: way } = Mane.tie(s), v = this.tv, n = TIE.n, seg = (TIE.long * long) / (n - 1), [u0, u1, u2] = s.upper, bc = onPack(s, TF_PACK.c), h: V3 = [TF_PACK.h[0] + 3.6, TF_PACK.h[1] + 3, TF_PACK.h[2] + 3.4], was = this.t;
     const q = was.map((p, i) => {
       if (!i) return root;
       const k = i / (n - 1), near = i < n - 1 ? lerp3(v[i - 1], v[i + 1], 0.5) : v[i - 1];
-      return add(p, mul(add(v[i], mul(at3(at3([0, 0, -300 + bow * (1 - 2 * k)], sub(gust, v[i]), 2.3 + 1.7 * k), sub(near, v[i]), 9), dt)), dt));
+      const w = wave ? Math.sin(Math.PI * 2 * (wave.at - wave.many * k)) * k : 0, air: V3 = wave ? at3(gust, wave.by, w) : gust;
+      return add(p, mul(add(v[i], mul(at3(at3([0, 0, -300 + bow * (1 - 2 * k)], sub(air, v[i]), 2.3 + 1.7 * k), sub(near, v[i]), 9), dt)), dt));
     });
     const out = at3(root, norm(at3(way, s.face[2], -low)), seg * 1.02), least = 2 * seg * Math.cos((19 * Math.PI) / 180);
     for (let pass = 0; pass < 12; pass++) {
@@ -130,5 +136,5 @@ export class Mane {
     return out;
   }
   /** Her hair come to rest at a pose, a light wind in it. */
-  static still(s: Skeleton, secs = 1.6, wind: V3 = [-104, 62, 26], gust: V3 = wind, low = 0, bow = 0): Lock[] { const m = new Mane(s); for (let i = 0; i < secs * 240; i++) m.step(s, 1 / 240, wind, gust, low, bow); return m.locks(); }
+  static still(s: Skeleton, secs = 1.6, wind: V3 = [-104, 62, 26], fly: Flight = {}): Lock[] { const m = new Mane(s); for (let i = 0; i < secs * 240; i++) m.step(s, 1 / 240, wind, fly); return m.locks(); }
 }

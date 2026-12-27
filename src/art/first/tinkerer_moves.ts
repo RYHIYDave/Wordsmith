@@ -4,7 +4,7 @@ import { solve } from '../skeleton';
 import type { Bones, Posed, Skeleton } from '../skeleton';
 import { TF_BODY as B, TF_GRIP2, TF_REST } from './tinkerer_bones';
 import { Mane } from './tinkerer_mane';
-import type { Lock } from './tinkerer_mane';
+import type { Flight, Lock } from './tinkerer_mane';
 import { pipeMouth } from './tinkerer';
 import type { Puff } from './tinkerer';
 import type { V3 } from './tinkerer_paint';
@@ -71,26 +71,36 @@ export function townRunAt(k: number): Bones {
 }
 
 export interface Beat { /** both hands on the wrench; where she has it (`TfAround.slide`); her left hand open (1) or a fist (0) */ both?: boolean; slide?: number; left?: number; s: Skeleton; mane: Lock[]; /** her flywheel, in turns */ wheel: number; steam: Puff[]; eyes?: number }
-/** When in the loop her pipe puffs, how long a puff lasts (seconds), where it hangs `old` seconds after it left the mouth, seen from her; its size. */
-export interface Puffing { at: readonly number[]; life: number; way: (old: number) => V3; size?: number }
+/** A puff let go at the pipe's mouth: at which moment of the loop, how long it lasts (seconds), where it hangs `old` seconds later, seen from her, and how big it then is. */
+export interface Let { at: number; life: number; way: (old: number) => V3; r: (old: number) => number }
 /**
- * THE STEAM OF ONE WHO RUNS (the owner: “it needs to stream out behind her, not to the side”): each puff leaves the pipe's mouth and STAYS IN THE AIR where she left it, while she runs on: so they lie straight behind her, whichever way
- * she runs, close together at the mouth (a puff still has some of her speed as it comes out), a little higher the older they are, gone after one and a half of her lengths.
- * IN THE GAME this is not in her pictures: the game lets a puff go in the world at `pipeMouth`, six to a loop of her run, and leaves it there.
+ * THE STEAM OF ONE WHO RUNS (the owner: “it needs to stream out behind her, not to the side”): each puff leaves the pipe's mouth and STAYS IN THE AIR where she left it, while she runs on: so they lie straight behind her,
+ * whichever way she runs. THEY ARE LET GO SO OFTEN THAT THEY FLOW TOGETHER into one ribbon, three dots thick at the mouth and nine or ten further back, its edges uneven, a little higher the older it is; from the middle on it
+ * tears: they come in clumps (`CLUMPS`, so many puffs each), and those between two clumps are gone sooner; each clump has its own size and height. About 65 dots long.
+ * IN THE GAME this is not in her pictures: the game lets these puffs go in the world at `pipeMouth`, `TRAIL.length` to a loop of her run, and leaves them there.
  */
-export const SPEED = 154, LETS_GO = 0.1;
-export const TRAIL: Puffing = { at: Array.from({ length: 6 }, (_, i) => i / 6), life: 0.75, way: (old) => [-SPEED * (old - LETS_GO * (1 - Math.exp(-old / LETS_GO))), 0, 16 * (1 - Math.exp(-old / 0.55))] };
-/** AND OF ONE WHO STANDS: a thin wisp, straight up. */
-export const WISP: Puffing = { at: Array.from({ length: 20 }, (_, i) => i / 20), life: 1.25, way: (old) => [0, 0, 1 + 12.5 * old], size: 0.26 };
+export const SPEED = 154, REACH = 65;
+const CLUMPS = [8, 6, 8, 7, 9, 6, 8, 7], any = (n: number): number => { const q = Math.sin(n * 91.7 + 13.1) * 9341.7; return q - Math.floor(q); };
+export const TRAIL: readonly Let[] = CLUMPS.flatMap((many, c) => Array.from({ length: many }, (_, j) => {
+  const all = CLUMPS.reduce((a, b) => a + b, 0), i = CLUMPS.slice(0, c).reduce((a, b) => a + b, 0) + j, full = REACH / SPEED, mid = 1 - Math.abs((j + 0.5) / many - 0.5) * 2, last = 0.84 + 0.16 * any(c + 40);
+  const life = full * (mid < 0.34 ? 0.49 + 0.06 * any(i) : mid < 0.56 ? 0.57 + 0.12 * any(i) : last * (0.86 + 0.14 * mid)), big = 0.8 + 0.4 * any(c + 7), up = (any(c + 21) - 0.4) * 7, jag = any(i + 60) - 0.5, own = any(i + 200) - 0.5;
+  // (toward its end it is torn: smaller puffs, further apart in height)
+  const torn = (k: number): number => Math.max(0, Math.min(1, (k - 0.45) / 0.4));
+  return { at: i / all, life, way: (old: number): V3 => { const k = old / full; return [-SPEED * old, 0, 7 * k + (up * k + jag * (1.6 * Math.min(1, k * 3) + 4.6 * torn(k))) * Math.min(1, k / 0.12)]; }, r: (old: number): number => { const k = old / full; return (1.5 + 2.8 * Math.min(1, k * 1.9) ** 0.8) * (1 + (big - 1) * Math.min(1, k * 2) + (0.25 + 0.5 * torn(k)) * own * Math.min(1, k * 4)) * (1 - 0.42 * torn(k)); } };
+}));
+/**
+ * STANDING SHE HAS NO STEAM IN HER PICTURES. In the game: one small round puff every `every` seconds, let go at `pipeMouth`; it rises straight up and is gone after `life` seconds.
+ */
+export const BREATH = { every: 2, life: 0.5, way: (old: number): V3 => [0, 0, 1 + 18 * old], r: (old: number): number => 1.6 + 2.4 * old } as const;
 /** A loop in `n` pictures: her mane run round it until it comes back to where it was. `turns`: of her flywheel in one loop (whole ones close it). */
-export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: (k: number) => V3, turns: number, puffs: Puffing, rounds = 5, gust: (k: number) => V3 = wind, low = 0, bow = 0): Beat[] {
+export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: (k: number) => V3, turns: number, puffs: readonly Let[], rounds = 5, fly: (k: number) => Flight = () => ({})): Beat[] {
   const S = 1 / 240, steps = Math.max(1, Math.round(secs / n / S)), dt = secs / n / steps, sk: Skeleton[] = Array.from({ length: n * steps }, (_, i) => solve(B, at(i / (n * steps)) as Posed));
   const m = new Mane(sk[0]), out: Beat[] = [];
   for (let r = 0; r <= rounds; r++) for (let i = 0; i < n * steps; i++) {
-    m.step(sk[i], dt, wind(i / (n * steps)), gust(i / (n * steps)), low, bow);
+    m.step(sk[i], dt, wind(i / (n * steps)), fly(i / (n * steps)));
     if (r === rounds && i % steps === 0) {
       const k = i / (n * steps), steam: Puff[] = [];
-      puffs.at.forEach((a, id) => { const g = pipeMouth(sk[Math.floor((((a % 1) + 1) % 1) * n * steps) % sk.length]).p; for (let old = ((((k - a) % 1) + 1) % 1) * secs; old < puffs.life; old += secs) { const w = puffs.way(old); steam.push({ p: [g[0] + w[0], g[1] + w[1], g[2] + w[2]], age: old / puffs.life, id, size: puffs.size }); } });
+      for (const u of puffs) { const g = pipeMouth(sk[Math.floor(u.at * n * steps) % sk.length]).p; for (let old = ((((k - u.at) % 1) + 1) % 1) * secs; old < u.life; old += secs) { const w = u.way(old); steam.push({ p: [g[0] + w[0], g[1] + w[1], g[2] + w[2]], age: old / u.life, r: u.r(old) }); } }
       out.push({ s: sk[i], mane: m.locks(), wheel: (turns * i) / (n * steps), steam });
     }
   }
@@ -100,7 +110,7 @@ export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: 
 export const standWind = (k: number): V3 => [-104 - 22 * sin(k) - 12 * sin(2 * k + 0.2), 62 + 20 * cos(k), 26 + 12 * sin(2 * k)];
 export const runWind = (k: number): V3 => [-190, 86 + 40 * sin(k), 10 * cos(2 * k)];
 /** No steam while she stands or walks about the town (a cloud by itself is no steam); running, the pipe never stops (`TRAIL`). */
-const QUIET: Puffing = { at: [], life: 1, way: () => [0, 0, 0] };
+const QUIET: readonly Let[] = [];
 export const standLoop = (n: number): Beat[] => loopOf(standAt, STAND, n, standWind, 1, QUIET).map((b, i) => ({ ...b, both: true, eyes: Math.abs(i / n - 0.78) < 0.03 ? 0 : 1 }));
 export const townLoop = (n: number): Beat[] => loopOf(townAt, TOWN, n, (k) => [-84 - 18 * sin(k), 56 + 16 * cos(k), 20 + 10 * sin(2 * k)], 1, QUIET).map((b) => ({ ...b, slide: TOWN_SLIDE, left: 0 }));
 export const townRunLoop = (n: number): Beat[] => loopOf(townRunAt, TOWN_RUN, n, (k) => [-150, 70 + 34 * sin(k), 8 * cos(2 * k)], 1, QUIET).map((b) => ({ ...b, both: true }));
