@@ -915,6 +915,8 @@ func _topples_at(m, hero) -> void:
 ## THE SIGN: the stones a blow will strike, from when on, when it strikes, how high they stand for it; `keep`: how long after it is over.
 var _warned := {}
 func _warn(L: Array, from: float, hit: float, strong: float, keep: float) -> void:
+	if hero_ != null and L.any(func(q): return Vector2(q[0] + 0.5, q[1] + 0.5).distance_to(hero_.world * 2.0) < 2.4):
+		_came = _clock + maxf(0.0, hit - (0.0 if act == null else float(act["t"])))
 	fx.sign_on(L, strong)
 	_warned = {"t": 0.0 if act == null else float(act["t"]), "from": from, "hit": hit, "ends": hit + keep, "slow": strong > 1.2}
 
@@ -1174,6 +1176,8 @@ func step(m, dt: float, hero) -> void:
 		if not _off.is_empty():
 			_flies(dt)
 	super(m, dt, hero)
+	if phase in [1, 2] and fx != null and not under:
+		_still_comes(m, dt, hero)
 	if act != null or under:
 		_acted = _clock
 	_keeps_in(m, hero)
@@ -1227,6 +1231,58 @@ func _slaps(m, A: Dictionary, t0: float, hero) -> void:
 		snd("flags")
 	if t0 < 0.5 and t1 >= 0.5:
 		A["p"] = A["aim"]
+
+
+## HE IS NEVER AWAY FROM A HERO FOR LONG: where nothing of his has come at the hero for QUIET seconds (he lies behind his own throw, he feeds, he turns, he is at the other end of the hall), the floor
+## splits all the same: from under his hand, or, that too far, from under the nearest of his dead, one flag after the other along the line to him, told TOLD seconds before like any of his. So at
+## most four seconds go by without something of his coming, near or far. (His first two acts; his last has his staff.)
+const QUIET := 2.7
+const TOLD := 0.85
+var _came := 0.0
+var _loose := {}
+func _still_comes(m, dt: float, hero) -> void:
+	if not _loose.is_empty():
+		_loose["t"] = float(_loose["t"]) + dt
+		if float(_loose["t"]) < TOLD:
+			return
+		if not _loose.has("off"):
+			_loose["off"] = true
+			snd("rib_off")
+			_came = _clock
+		var x0: float = _loose["x"]
+		_loose["x"] = x0 + CRACK_PACE * dt
+		var o: Vector2 = hero.world - _loose["from"]
+		var f: Vector2 = _loose["f"]
+		if not _loose.has("hit") and hero.alive and o.dot(f) > x0 - 0.4 and o.dot(f) < float(_loose["x"]) + 0.4 and absf(o.cross(f)) < 0.6:
+			_loose["hit"] = true
+			strike(m, hero, "crack")
+		if float(_loose["x"]) > float(_loose["far"]):
+			_loose = {}
+		return
+	if not hero.alive or m.dead or in_act < 2.0 or _clock - _came < QUIET:
+		return
+	var h := hand_at()
+	var from := Vector2(h.x, h.y)
+	if from.distance_to(hero.world) > 6.5 or not m.mgr.sees(from, hero.world):
+		var best := 6.5
+		from = Vector2.INF
+		for b in bodies:
+			var d: float = b["at"].distance_to(hero.world)
+			if d < best and d > 1.0 and m.mgr.sees(b["at"], hero.world):
+				best = d
+				from = b["at"]
+	if from == Vector2.INF:
+		from = hero.world + (m.world - hero.world).normalized() * 4.0
+	var to: Vector2 = hero.world + hv * 0.35 - from
+	# (he stands on his very hand: from behind it)
+	if to.length() < 0.8:
+		from -= w8 * 1.2
+		to = hero.world - from
+	_loose = {"t": 0.0, "from": from, "f": to.normalized(), "x": 0.0, "far": minf(CRACK, to.length() + 1.4)}
+	_note("crack")
+	snd("flags")
+	var t: float = 0.0 if act == null else float(act["t"])
+	_warn(_line_of(from, _loose["f"], 0.0, float(_loose["far"]), 0.6, t + TOLD, CRACK_PACE), t, t + TOLD, 1.5, float(_loose["far"]) / CRACK_PACE)
 
 
 ## THE FLOOR SPLITS to a hero far off: it is the paving that leaps, one flag after the other, along the line to him.

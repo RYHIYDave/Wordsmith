@@ -3099,6 +3099,9 @@ func rolled_through(who = null, from := Vector2.INF) -> void:
 func _portal_cap(m, dmg: float) -> float:
 	var most: float = floorf(PortalRun.cap(m.mgr.main, m) * (max_barrier + max_life))
 	if not _biting:
+		if m.has_meta("strikes"):
+			m.set_meta("struck_him", m.get_meta("strikes"))
+			m.remove_meta("strikes")
 		return minf(dmg, most)
 	var id: int = m.get_instance_id()
 	var g: Array = _ground.get(id, [-99.0, 0.0])
