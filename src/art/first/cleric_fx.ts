@@ -72,7 +72,7 @@ export function layStar(f: Form, at: V3, eye: V3, along: V3, r: number, tone: nu
   f.begin('star', STUFF.light);
   const P: V3[] = [];
   for (let i = 0; i < n * 2; i++) { const a = ((i + (i % 2 ? 0 : 0.35 * (hash(i, seed, 2) - 0.5))) / (n * 2)) * Math.PI * 2, k = i % 2 ? 0.3 : (0.6 + 0.4 * hash(i, seed, 7)) * (Math.cos(a) > 0.6 ? 1.35 : 1); P.push(add(at, add(mul(x, Math.cos(a) * r * k), mul(y, Math.sin(a) * r * k)))); }
-  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], e = (j: number): number => (j % 2 ? tone : tone - 1.6); f.tri(add(at, mul(eye, -12)), add(a, mul(eye, -12)), add(b, mul(eye, -12)), eye, eye, eye, [4.4, 0], [e(i), 0], [e(i + 1), 0]); }
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], e = (j: number): number => (j % 2 ? tone : tone - 1.6); f.tri(add(at, mul(eye, -20)), add(a, mul(eye, -20)), add(b, mul(eye, -20)), eye, eye, eye, [4.4, 0], [e(i), 0], [e(i + 1), 0]); }
 }
 /** The pane's own facets: eight pieces of its shape (u across, v up it). */
 const FACETS: readonly (readonly (readonly [number, number])[])[] = (() => {
@@ -97,7 +97,7 @@ export function layBlow(f: Form, name: string, fr: number, eye: V3): void {
   const m = MOVES[name], t = fr * FR, since = (fr - HIT) * FR;
   if (name === 'tap1') {
     if (fr >= 7 && fr <= 11) laySweep(f, m, t, eye, { left: fr <= 9 ? 1 : fr <= 10 ? 0.7 : 0.35, seed: 3, back: fr === 7 ? 1 : 1.9, hot: fr <= 9, long: 0.74 });
-    if (since >= 0) { const p = at(name, HIT), v = sub(p.iron, at(name, HIT - 0.5).iron); laySplinters(f, p.iron, mul(norm(v), 430), eye, since + 0.02, 11, { seed: 5 }); }
+    if (since >= 0) { const p = at(name, HIT), v = sub(p.iron, at(name, HIT - 0.5).iron); laySplinters(f, add(p.iron, mul(norm(v), 14)), mul(norm(v), 430), eye, since + 0.02, 11, { seed: 5 }); }
   } else if (name === 'tap2') {
     const hit = at(name, HIT);
     if (since >= 0 && since < 0.2) {
@@ -115,9 +115,10 @@ export function layBlow(f: Form, name: string, fr: number, eye: V3): void {
     if (since >= 0) {
       const p = at(name, HIT), v = norm(sub(p.iron, at(name, HIT - 0.4).iron));
       if (fr <= 9) layStar(f, p.iron, eye, v, fr < 9 ? 34 : 24, fr < 9 ? 3.8 : 2.8, 4 + fr);
-      laySplinters(f, p.iron, mul(norm([1, 0, 0.15]), 620), eye, since + 0.015, 16, { seed: 11, wide: 1.25, size: 1.5 });
+      // (from the far side of the head: the iron itself stays dark in the middle of the burst)
+      laySplinters(f, add(p.iron, [17, 0, 3]), mul(norm([1, 0, 0.15]), 620), eye, since + 0.015, 16, { seed: 11, wide: 1.25, size: 1.5 });
       // (the shield's pieces burst out of it, on and up)
-      if (since < 0.3) layFacets(f, at(name, 0), eye, 1, (i) => { const k = since / 0.3, h = hash(i, 3, 5), a = (i / 8) * Math.PI * 2 + h, d = norm([0.75 + 0.5 * h, Math.cos(a) * 0.9, 0.35 + Math.sin(a) * 0.75]); return { p: add(p.iron, add(mul(d, 12 + 74 * (1 - (1 - k) ** 2) * (0.6 + 0.6 * h)), [0, 0, -40 * k * k])), size: (0.85 - 0.3 * h) * (1 - k ** 1.5), tone: 4.4 - 3.4 * k, turn: (h - 0.5) * 9 * k + i }; });
+      if (since < 0.3) layFacets(f, at(name, 0), eye, 1, (i) => { const k = since / 0.3, h = hash(i, 3, 5), a = (i / 8) * Math.PI * 2 + h, d = norm([0.75 + 0.5 * h, Math.cos(a) * 0.9, 0.35 + Math.sin(a) * 0.75]); return { p: add(p.iron, add(mul(d, 25 + 66 * (1 - (1 - k) ** 2) * (0.6 + 0.6 * h)), [0, 0, -40 * k * k])), size: (0.85 - 0.3 * h) * (1 - k ** 1.5), tone: 4.4 - 3.4 * k, turn: (h - 0.5) * 9 * k + i }; });
     }
     // (and out of the head back before her palm)
     if (fr >= 13 && fr <= 17) { const to = at(name, 18), now = at(name, fr); layFacets(f, to, eye, 1, (i, c) => { const k = clamp((fr - 12.4 - 0.25 * (i % 4)) / 3.4); if (k <= 0.05 || k >= 1) return null; const home = add(c, sub(now.shield.c, to.shield.c)); return { p: lerp3(now.iron, home, k * k * (3 - 2 * k)), size: 0.3 + 0.65 * k, tone: 3.8 - 1.4 * k, turn: 2.4 * (1 - k) * (i % 2 ? 1 : -1) }; }); }
