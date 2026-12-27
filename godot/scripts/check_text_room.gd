@@ -363,6 +363,11 @@ func _rim() -> void:
 	h.unhurt = true
 	await M.go_to("town", "gate")
 	await _wait(0.6)
+	inv.toggle()
+	await _wait(0.3)
+	# (for whoever lays a page into the gear screen's window)
+	print("PANEL the window %d x %d dots, the row of pages from %d, %d high; under it from y %d to the foot, x %d to %d" % [inv._hw(), inv._vh(), inv._tabs[0]["r"].position.y, inv._tabs[0]["r"].size.y, inv._page_y, inv._nu.x0, inv._nu.x1])
+	inv.toggle()
 	var hv := func(p: Vector2) -> Vector2: return p + M._hud.position
 	var two := func(r: Rect2) -> Rect2: return Rect2(r.position * 2.0, r.size * 2.0)
 	var shut := func() -> void:
