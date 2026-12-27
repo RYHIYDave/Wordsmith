@@ -45,21 +45,21 @@ export function runAt(k: number): Bones {
     px: 1.5, py: 0.9 * s, pz: bob, yaw: -4 - 10 * lead, pitch: 13, roll: 3 * s, twist: -16 + 13 * lead, bend: 9 + 2 * beat, side: -2 * s, hunch: 0,
     faceTurn: 1, faceUp: 7, faceTilt: -2 - 2 * s,
     // THE WRENCH IN BOTH GLOVES, low before her: its jaws lead, and swing a little against each step
-    rhIn: 2, rhx: 5 - 1.4 * lead, rhy: -10.5 + 0.9 * s, rhz: 39.8 + 0.8 * bob, re: 0, lhIn: 3, lhx: TF_GRIP2, lhy: 0, lhz: 0, le: 0,
-    wAz: 14 + 7 * lead, wEl: -17 + 2.5 * cos(2 * (k - 0.26)), wRoll: 14 + 5 * s,
+    rhIn: 2, rhx: 11 - 1.4 * lead, rhy: -10.5 + 0.9 * s, rhz: 40.6 + 0.8 * bob, re: 0, lhIn: 3, lhx: TF_GRIP2, lhy: 0, lhz: 0, le: 0,
+    wAz: 5 + 7 * lead, wEl: -31 + 2.5 * cos(2 * (k - 0.26)), wRoll: 11 + 4 * s,
     lfx: L[0], lfy: 0.9 + outside(k), lfz: L[1], lfp: L[2], lft: 6, lk: 9, rfx: R[0], rfy: -0.9 - outside(k + 0.5), rfz: R[1], rfp: R[2], rft: -6, rk: -8,
   };
 }
 
 /** IN TOWN her wrench is her walking stick, turned over: its jaws planted on the floor at her right, her fist on its grip, the ring up; her weight on her left leg, a fist on that hip, her chin up. */
 export const TOWN = 2.4;
-export const TOWN_SLIDE = 6;
+export const TOWN_SLIDE = -3;
 export function townAt(k: number): Bones {
   const b = sin(k), c = sin(k - 0.13);
   return {
     ...TF_REST, hunch: 0,
     px: 0, py: 2.6 + 0.4 * cos(k), pz: -0.9 + 0.35 * b, yaw: 8, pitch: 0, roll: -5, twist: -14 + 0.8 * c, bend: 3 - 0.9 * b, side: 9, faceTurn: 6 + 1.5 * c, faceUp: 8 + 0.8 * b, faceTilt: 5,
-    rhIn: 2, rhx: 6, rhy: -20, rhz: 40.4, re: -16, wAz: -90, wEl: -83, wRoll: 78, lhIn: 0, lhx: 0.5, lhy: 1.4, lhz: -14.2 + 0.3 * b, le: -74,
+    rhIn: 2, rhx: 6, rhy: -20, rhz: 36.9, re: -16, wAz: -90, wEl: -83, wRoll: 90, lhIn: 0, lhx: 0.5, lhy: 1.4, lhz: -14.2 + 0.3 * b, le: -74,
     lfx: -1.5, lfy: 1.5, lft: 20, lk: 14, rfx: 3.5, rfy: -5.5, rft: -26, rk: -20,
   };
 }
@@ -67,7 +67,7 @@ export function townAt(k: number): Bones {
 export const TOWN_RUN = 0.62;
 export function townRunAt(k: number): Bones {
   const r = runAt(k), beat = cos(2 * (k - 0.14));
-  return { ...r, pz: r.pz + 1, pitch: 10, bend: 7 + 1.5 * beat, faceUp: 9 };
+  return { ...r, pz: r.pz + 1, rhx: r.rhx - 0.8, rhz: r.rhz + 0.6, pitch: 12, bend: 9 + 1.5 * beat, faceUp: 9 };
 }
 
 export interface Beat { /** both hands on the wrench; where she has it (`TfAround.slide`); her left hand open (1) or a fist (0) */ both?: boolean; slide?: number; left?: number; s: Skeleton; mane: Lock[]; /** her flywheel, in turns */ wheel: number; steam: Puff[]; eyes?: number }

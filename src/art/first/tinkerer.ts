@@ -56,7 +56,9 @@ const boot: Stuff = { tones: BOOT, shade: cloth(1.4, 2.6, 0.9), rim: 0.7, under:
 const sole: Stuff = { tones: BOOT, shade: () => 1, rim: 0, under: 0, whole: 2 };
 const strap: Stuff = { tones: STRAP, shade: cloth(1.4, 2.3, 0.9), rim: 0.4, under: 0.5, whole: 3, bold: 1.3 };
 /** The broad sides of the wrench: steel, not chalk; the light is on its edges. */
-const flat: Stuff = { tones: IRON, shade: (d) => metal(1.55, 1.85, 1.15)(d), rim: 0, under: 0.6, whole: 5 };
+const flat: Stuff = { tones: IRON, shade: (d) => metal(1.75, 1.75, 1.6)(d), rim: 0, under: 0.6, whole: 5 };
+/** The deeper face of its head, within the rim. */
+const panel: Stuff = { ...flat, least: 1, shade: (d) => metal(1.75, 1.75, 1.6)(d) - 0.85 };
 const inner: Stuff = { tones: IRON, shade: (d) => 0.5 + 0.9 * d.nl * d.sun, rim: 0, under: 0, whole: 2 };
 const iron: Stuff = { tones: IRON, shade: metal(1.75, 2.15, 1.2), rim: 1.2, under: 0.8, whole: 4, bold: 1.2 };
 const black: Stuff = { tones: BLACK, shade: metal(1.5, 2.6, 1.2), rim: 0.9, under: 0.8, whole: 4 };
@@ -110,7 +112,7 @@ const sheafOf = (n: string): string => {
   if (/^mane/.test(n)) return 'tail';
   if (/^(cup|glass|band)/.test(n)) return 'goggles';
   if (/^(face|nose|neck)/.test(n)) return 'face';
-  if (/^(jaws|notch|shaft|collar|grip|ring|broad)/.test(n)) return 'wrench';
+  if (/^(jaws|notch|panel|shaft|grip|ring|broad)/.test(n)) return 'wrench';
   if (/^(boiler|hoop|well|lid|lip)/.test(n)) return 'boiler';
   if (/^(pipe|mouth|throat)/.test(n)) return 'pipe';
   if (/^(wheel|spokes|weight|hub)/.test(n)) return 'wheel';
@@ -433,7 +435,7 @@ function pack(f: Form, s: Skeleton, turns: number, k: Thrown): V3 {
   return at3(m, md, 3.4);
 }
 
-/** HER WRENCH: a slab of bright iron nearly as long as she is: two great jaws, a grooved shaft, a leather grip, a ring. Gives the middle of its jaws. */
+/** HER WRENCH: a slab of bright iron: a broad round head with a short square mouth, a thick flat shaft, a leather grip, a small ring. Gives the middle of its mouth. */
 function wrench(f: Form, s: Skeleton, slide = 0): V3 {
   const p = s.point, ac = s.across, o = at3(s.handR, p, -slide), th = norm(cross(p, ac)), W = TF_WRENCH, Q = (x: number, y: number, z = 0): V3 => at3(o, p, x, ac, y, th, z);
   const T = W.thick / 2, H = W.half, N = W.neck, J = W.jaws;
@@ -454,20 +456,22 @@ function wrench(f: Form, s: Skeleton, slide = 0): V3 {
     f.begin(`broad${name}`, flat);
     for (const z of [t, -t]) fan(f, inn.map(([x, y]) => Q(x, y, z)), z > 0 ? th : mul(th, -1));
   };
-  const jaw = (g: 1 | -1): [number, number][] => { const o: [number, number][] = [[N + 1, 0], [N - 2, g * 2.6], [N + 0.8, g * H * 0.66], [N + 4.6, g * H * 0.98], [N + 9.6, g * H * 1.04], [J, g * H * 1.02], [J, g * H * 0.42], [N + 8, g * H * 0.42], [N + 5.8, g * H * 0.2], [N + 5.6, 0]]; return g > 0 ? o : o; };
-  // (its corners: up one side to its tip, down into the notch and out again, down the other)
-  const JN = 6, askew = 13 * D, turnIn = ([x, y]: [number, number]): [number, number] => { const k = clamp((x - N) / 6), a0 = askew * k, dx = x - N; return [N + dx * Math.cos(a0) - y * Math.sin(a0), dx * Math.sin(a0) + y * Math.cos(a0)]; };
-  plate('jaws', iron, [...jaw(1), ...jaw(-1).reverse().slice(1, -1)].map(turnIn), T, 0.8, (i) => i >= JN && i <= JN + 5);
-  for (const z of [T, -T]) { f.dot('broadjaws', Q(N + 3, 0, z), { rgb: BRASS[3], wide: 2 }, 2.5); }
-  // the shaft
-  plate('shaft', iron, [[-9, -2], [-9, 2], [N + 0.5, 2.4], [N + 0.5, -2.4]], T * 0.8, 1.15);
-  f.begin('collar', brass);
-  f.loft([[N - 3.6, 0], [N - 3.4, 0.5], [N - 0.6, 0.6], [N - 0.4, 0]].map(([x, k]) => ring(Q(x, 0), ac, 2.7 + k, th, 2.2 + k, 10, { square: 4 })), { cap: [true, true] });
+  // THE HEAD: round-shouldered, growing out of the shaft, as broad as it is long; a short square mouth a third as deep as the head, between two blunt jaws; the whole of it turned fifteen
+  // degrees to one side. (up its one side to the tip, down into the mouth, across, out again, and back down the other)
+  const M = 3.8, half: readonly (readonly [number, number])[] = [[-2.6, 2.7], [-0.2, 3.5], [2, 5.4], [4.5, 7.3], [7.3, 8.2], [10.2, 8.2], [13, 7.8], [15.4, 7], [15.4, M], [9.2, M]];
+  const askew = 15 * D, turned = ([x, y]: readonly [number, number]): [number, number] => { const k = clamp((x + 1) / 6), a0 = askew * k * k * (3 - 2 * k), dx = x - 1; return [N + 1 + dx * Math.cos(a0) - y * Math.sin(a0), dx * Math.sin(a0) + y * Math.cos(a0)]; };
+  const outline = [...half.map(turned), ...half.map(([x, y]) => [x, -y] as const).reverse().map(turned)];
+  plate('jaws', iron, outline, T, 0.6, (i) => i >= half.length - 2 && i <= half.length);
+  // (its flat face lies a little deeper, within a raised rim)
+  f.begin('panel', panel);
+  { const inside = ([[0, 1.6], [2.4, 3.6], [4.8, 5.4], [7.2, 6.2], [8.4, 6.2], [7.4, 4.6]] as const), pts = [...inside.map(turned), ...inside.map(([x, y]) => [x, -y] as const).reverse().map(turned)]; for (const z of [T + 0.08, -T - 0.08]) fan(f, pts.map(([x, y]) => Q(x, y, z)), z > 0 ? th : mul(th, -1)); }
+  // the shaft: thick, flat, its edges bright
+  plate('shaft', iron, [[-6, -2.4], [-6, 2.4], [N - 2.6, W.shaft], [N - 2.6, -W.shaft]], 1.9, 0.9);
   f.begin('grip', strap);
-  f.loft([-6.5, -6, 6.5, 7].map((x, i) => ring(Q(x, 0), ac, i % 3 ? 2.3 : 1.7, th, i % 3 ? 1.95 : 1.4, 10)), { cap: [true, true] });
+  f.loft([-4, -3.6, 11.2, 11.6].map((x, i) => ring(Q(x, 0), ac, i % 3 ? 3 : 2.4, th, i % 3 ? 2.4 : 1.8, 10, { square: 2.6 })), { cap: [true, true] });
   // the ring
   f.begin('ring', iron);
-  f.loft([[1, 1.2], [0.94, 1.7], [0.6, 1.7], [0.5, 1], [0.5, -1], [0.6, -1.7], [0.94, -1.7], [1, -1.2], [1, 1.2]].map(([k, z]) => ring(Q(W.butt, 0, z), p, 4.6 * k, ac, 4.6 * k, 16)), { ringed: true });
+  f.loft([[1, 1.2], [0.94, 1.7], [0.6, 1.7], [0.5, 1], [0.5, -1], [0.6, -1.7], [0.94, -1.7], [1, -1.2], [1, 1.2]].map(([k, z]) => ring(Q(W.butt, 0, z), p, 3.7 * k, ac, 3.7 * k, 16)), { ringed: true });
   return Q(J - 4, 0);
 }
 /** A flat face of any outline, cut into threes from ear to ear. */

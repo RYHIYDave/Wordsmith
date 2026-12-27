@@ -22,8 +22,11 @@ export const TF_BODY: Build = {
   pad: 1.5,
 };
 
-/** HER WRENCH, along its own line from the middle of her right hand: its ring end behind the hand, its jaws before it. Nearly as long as she is. */
-export const TF_WRENCH = { butt: -12.5, neck: 29, jaws: 45, half: 10, thick: 4.4, shaft: 2.1 } as const;
+/**
+ * HER WRENCH, along its own line from the middle of her right hand: the middle of its small closed ring behind the hand; where the head grows out of the shaft, and the tips of its two blunt jaws, before it; half the head's
+ * breadth, half the shaft's. About 46 from end to end (the owner: “The wrench is a little big and looks more like tuning fork”; it was 62): the head as broad as it is long, as on her wrench in the bag.
+ */
+export const TF_WRENCH = { butt: -7.8, neck: 19.4, jaws: 34.8, half: 8.2, thick: 3.2, shaft: 2.7 } as const;
 /** THE PACK, in the chest's own forward, left and up from the root of her neck: its middle; half as deep, wide and high; the flywheel's hub on its left, its radius. */
 export const TF_PACK = { c: [-9.6, 0, -7.6] as V3, h: [4.8, 6.2, 8] as V3, hub: [-12.6, 8.8, -6.6] as V3, wheel: 10.4 } as const;
 /** The pack thrown about on its straps: `up` and `back` so many dots from where it hangs; `lid`: its mouth's lid, 0 shut to 1 flung open. */
@@ -33,7 +36,7 @@ export const onPack = (s: Skeleton, v: V3, k: Thrown = {}): V3 => add(s.neck, al
 /** THE MACHINE'S MOUTH, on top of the boiler, 8 by 11 dots: its middle, and the way it looks (a folded turret comes out of it). */
 export const mouthOf = (s: Skeleton, k: Thrown = {}): { p: V3; d: V3 } => ({ p: onPack(s, [TF_PACK.c[0], 0, TF_PACK.c[2] + TF_PACK.h[2] + 0.8], k), d: s.upper[2] });
 /** Where her left fist has the shaft in her stand and her run: so far before the right one, toward the jaws. */
-export const TF_GRIP2 = 12;
+export const TF_GRIP2 = 8;
 /** The two ends of the wrench, and its jaws' middle; `slide`: her right hand holds it this much nearer the jaws than where it is wrapped. */
 export const wrenchAt = (s: Skeleton, slide = 0): { butt: V3; neck: V3; jaws: V3 } => { const at = (x: number): V3 => add(s.handR, mul(s.point, x - slide)); return { butt: at(TF_WRENCH.butt), neck: at(TF_WRENCH.neck), jaws: at(TF_WRENCH.jaws) }; };
 
@@ -66,6 +69,6 @@ export const TF_STANDS: Record<'vee' | 'shoulder' | 'low', Bones> = {
  */
 export const TF_REST: Bones = {
   ...S0, px: -1, py: 0.5, pz: -5, yaw: -10, pitch: 6, twist: -24, bend: 8, side: 3, faceTurn: 0, faceUp: 9, faceTilt: -4,
-  rhIn: 2, rhx: 3, rhy: -10, rhz: 33.6, re: 0, lhIn: 3, lhx: TF_GRIP2, lhy: 0, lhz: 0, le: 0,
-  lfx: 5, lfy: 8.5, lft: 14, lk: 16, rfx: -5, rfy: -8.5, rft: -34, rk: -26, wAz: 20, wEl: -25, wRoll: 14,
+  rhIn: 2, rhx: 7, rhy: -10, rhz: 33.6, re: 0, lhIn: 3, lhx: TF_GRIP2, lhy: 0, lhz: 0, le: 0,
+  lfx: 5, lfy: 8.5, lft: 14, lk: 16, rfx: -5, rfy: -8.5, rft: -34, rk: -26, wAz: 12, wEl: -34, wRoll: 11,
 };
