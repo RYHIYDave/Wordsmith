@@ -130,6 +130,11 @@ func _met(m, i: int, quiet: bool) -> void:
 	var out: Vector2 = m.world - h.world
 	out = out.normalized() if out.length() > 0.05 else h.face
 	var way := out
+	# (what flies says its own way: first.gd how_met)
+	var own: Dictionary = h.first.how_met(m, i, quiet)
+	if not own.is_empty():
+		hit(m, own.get("way", out), own, bool(own.get("quiet", quiet)))
+		return
 	var how := {}
 	var now: Dictionary = h.first.now
 	var blade: bool = not now.is_empty() and now["L"].has("hit") and absi(int(now["i"]) - int(now["L"]["hit"])) < 6

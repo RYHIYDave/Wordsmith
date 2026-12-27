@@ -62,16 +62,18 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	if h.has("cnbutt") and _butt(from, way, frac, n, first):
 		return
 	var far: float = float(_def(0)["range"]) + (3.0 if h.has("cnlong") else 0.0)
-	shoot(0, from, way.rotated(0.16 * n * (1 if n % 2 == 1 else -1)), far, frac, [], n, false, {"look": "ball", "cannon": true})
+	shoot(0, from, way.rotated(0.16 * n * (1 if n % 2 == 1 else -1)), far, frac, [], n, false, {"look": "ball", "cannon": true, "nth": _blow})
 	if h.has("cngrape") and _blow == 2 and n == 0:
 		for a in [-0.36, -0.18, 0.18, 0.36]:
-			shoot(0, from, way.rotated(a), far * 0.7, frac * 0.4 / float(_def(0)["dmg"]), [], 1, true, {"look": "ball", "cannon": true})
+			shoot(0, from, way.rotated(a), far * 0.7, frac * 0.4 / float(_def(0)["dmg"]), [], 1, true, {"look": "ball", "cannon": true, "nth": _blow})
 	fired += 1
 	if first and n == 0:
-		h.kick(1.2)
+		# (DRAWN LARGE, first/cannoneer.gd: the kick is in him, the picture is not shaken for a plain shot)
+		if not large():
+			h.kick(1.2)
 		# (the kick of it: half a step back)
 		h._slide(-way * 0.22)
-		_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y})
+		_say({"t": "cnShot", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "n": _blow})
 
 
 ## The Butt: somebody right before him is struck with the gun itself.
@@ -314,13 +316,29 @@ func on_back() -> int:
 func _say(e: Dictionary) -> void:
 	if own() and str(e["t"]) == "burst" and look != null and is_instance_valid(look):
 		snd("cn_ball_blow", "", linear_to_db(0.8))
-		look.on_event({"t": "cnBall", "x": e["x"], "y": e["y"]}, h.fx)
+		look.on_event({"t": "cnBall", "x": e["x"], "y": e["y"], "n": int(_burst_of.get("nth", 0)), "small": bool(_burst_of.get("volley", false))}, h.fx)
 		return
 	super(e)
+
+
+## (which ball it is that bursts: its picture and what it does to those round it are told by it)
+var _burst_of := {}
+func _ball_burst(p: Dictionary, m) -> void:
+	_burst_of = p
+	if large():
+		h.burst_from = [m.world, float(T["swap"]["ball"]["r"]) * float(h.loadout.r(int(p["skill"]))["size"]), 1.2]
+	super(p, m)
+	h.burst_from = []
+	_burst_of = {}
+
+
+## Whether he is seen drawn large now (first/cannoneer.gd).
+func large() -> bool:
+	return h.first != null and h.first.has_method("told") and h.first.lists.has("tap1")
 
 
 func _end_shot(p: Dictionary) -> void:
 	if own() and look != null and is_instance_valid(look):
 		snd("cn_ball_blow", "", linear_to_db(0.8))
-		look.on_event({"t": "cnBall", "x": p["x"], "y": p["y"]}, h.fx)
+		look.on_event({"t": "cnBall", "x": p["x"], "y": p["y"], "n": int(p.get("nth", 0)), "small": bool(p.get("volley", false))}, h.fx)
 	super(p)

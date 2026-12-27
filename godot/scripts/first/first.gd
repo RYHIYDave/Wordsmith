@@ -327,6 +327,11 @@ func blow_way(or_: Vector2) -> Vector2:
 	return on.normalized() if on.length() > 0.1 else or_
 
 
+## (his own; answers.gd) How `m` is struck by something of his that is no blade near its picture (a ball, an arrow): {way (on the floor), quiet, and what a list's `blow` may say}; {} as any blow.
+func how_met(_m, _i: int, _quiet: bool) -> Dictionary:
+	return {}
+
+
 ## (each picture) Where what he strikes with goes through the floor, tiles: laid once a blow.
 func _through_floor() -> void:
 	if not strikes() or not now["L"].has("room") or not now["L"]["room"].has("tip") or int(now["i"]) < int(now["L"]["hit"]):

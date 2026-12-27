@@ -1,0 +1,325 @@
+## THE CANNONEER DRAWN LARGE (first.gd): what is his alone. His kegs, counted on his back; his three shots by the clock of the blow itself; his fire at the gun's mouth and the ring that
+## rolls out of it, the ball one sees fly, where it strikes and the paving it breaks; how those it meets are struck. Pictures: assets/first/cannoneer, cannoneer_fx (tools/first/cannoneer_*).
+## What he does, when, how hard and how far stays heroes/cannoneer.gd's, which tells this what happens (`told`).
+extends "res://scripts/first/first.gd"
+
+const Look := preload("res://scripts/heroes/six_look.gd")
+## How long the broken paving lies there, seconds, how many of them at once; and how far apart what the ball leaves in the air is, tiles.
+const LIES := 2.6
+const MANY := 5
+const APART := 0.36
+
+var fx_file: File
+var things: Things
+## (the pictures he waits in the end of a shot for the next one)
+var _waits := 0.0
+var _waits_of := ""
+
+
+func begun() -> void:
+	fx_file = _file("cannoneer_fx")
+
+
+# --- his shots, by their own clock ---
+
+func moment(a, side: int, list: int, i: int, what: String, L: Dictionary) -> int:
+	var kit = h.kit
+	if not L.has("hit") or kit == null or not what.begins_with("tap"):
+		return super(a, side, list, i, what, L)
+	var hit := float(L["hit"])
+	var fps := float(L["fps"])
+	var at: Dictionary = kit.attack
+	if not at.is_empty() and int(at["skill"]) == 0 and float(at["age"]) < float(at["wind"]):
+		_waits = 0.0
+		return int(float(at["age"]) / float(at["wind"]) * hit + 0.001)
+	var since := 0.0
+	if not at.is_empty() and int(at["skill"]) == 0:
+		since = float(at["age"]) - float(at["wind"])
+	elif not kit._tail.is_empty():
+		since = kit._clock - float(kit._tail["at"])
+	else:
+		return super(a, side, list, i, what, L)
+	var f := hit + since * fps
+	# (at the end of a shot he stands ready for the next one as long as the gun is not yet his again; then he goes home)
+	var next := float(L["blow"].get("next", L["n"]))
+	if kit.swing_t > 0.0 and f > next:
+		_waits = f - next
+	return int(f - _waits + 0.001)
+
+
+# --- the kegs on his back ---
+
+var _kegs: Array = []
+
+
+func with(f: Dictionary, side: int, dt: float) -> void:
+	super(f, side, dt)
+	while _kegs.size() < 3:
+		var s := Sprite2D.new()
+		s.name = "FirstKeg%d" % _kegs.size()
+		s.centered = false
+		h.add_child(s)
+		h.move_child(s, h._sprite.get_index() + 1 + _kegs.size())
+		_kegs.append(s)
+	var n: int = h.kit.on_back() if h.kit != null and h.kit.has_method("on_back") else 3
+	for i in 3:
+		var s: Sprite2D = _kegs[i]
+		var key: String = "%s+%d" % [now.get("name", ""), i + 1]
+		s.visible = f.has("first") and i < n and h._sprite.visible and lists.has(key)
+		if not s.visible:
+			continue
+		var p := file.frame(int(lists[key]["at"][side][int(now["i"])]))
+		Ink.wear(s, p["tex"])
+		s.offset = p["offset"]
+		s.position = h._sprite.position
+		s.scale = h._sprite.scale
+		s.modulate = h._sprite.modulate
+		s.self_modulate = h._sprite.self_modulate
+
+
+func gone() -> void:
+	super()
+	for s in _kegs:
+		if is_instance_valid(s):
+			s.queue_free()
+	_kegs.clear()
+	if things != null and is_instance_valid(things):
+		things.queue_free()
+	things = null
+
+
+# --- what he sends ---
+
+## THE FIRE, THE BALL, THE STRIKE: a child of this place's fx.gd, as the answers are; `over` is drawn above everybody.
+class Things extends Node2D:
+	var of
+	var over: Node2D
+	## {s: its sprite, L: its list, side, t, at (screen), times: null or when each picture begins, stays: seconds it lies there, fading (0: played once)}
+	var plays: Array = []
+	## one of his balls in flight -> {s, shade, left: how far it had gone when it last left smoke, n}
+	var balls := {}
+
+	func _ready() -> void:
+		name = "CannonThings"
+		over = Node2D.new()
+		over.z_index = 40
+		add_child(over)
+
+	func _process(dt: float) -> void:
+		for q in plays:
+			q["t"] = float(q["t"]) + dt
+			_show(q)
+		plays = plays.filter(func(q): return is_instance_valid(q["s"]) and not (q["s"] as Node).is_queued_for_deletion())
+		of.fly(dt)
+
+	func _show(q: Dictionary) -> void:
+		var L: Dictionary = q["L"]
+		var t: float = q["t"]
+		var i := int(t * float(L["fps"]) + 0.001)
+		if q["times"] != null:
+			var left := t
+			i = 0
+			for d in q["times"]:
+				left -= float(d)
+				if left < 0.0:
+					break
+				i += 1
+		if float(q["stays"]) > 0.0:
+			# (it goes in four steps, never as a haze)
+			i = 0
+			var k := t / float(q["stays"])
+			if k >= 1.0:
+				q["s"].queue_free()
+				return
+			q["s"].self_modulate.a = 1.0 if k < 0.62 else [0.72, 0.46, 0.22][mini(2, int((k - 0.62) / 0.127))]
+		elif i >= int(L["n"]):
+			q["s"].queue_free()
+			return
+		of.wear(q["s"], L, q["side"], i)
+
+	func _exit_tree() -> void:
+		balls.clear()
+
+
+func _things() -> Things:
+	if h.fx == null or not is_instance_valid(h.fx):
+		return null
+	if things == null or not is_instance_valid(things) or things.get_parent() != h.fx:
+		things = Things.new()
+		things.of = self
+		h.fx.add_child(things)
+	return things
+
+
+## Picture `i` of a list of what he sends, on sprite `s`.
+func wear(s: Sprite2D, L: Dictionary, side: int, i: int) -> void:
+	var p := fx_file.frame(int(L["at"][side][i]))
+	Ink.wear(s, p["tex"])
+	s.offset = p["offset"]
+
+
+func _sprite(over: bool, at: Vector2, big := 1.0) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.centered = false
+	s.position = at.round()
+	s.scale = Vector2.ONE * big
+	(things.over if over else things).add_child(s)
+	return s
+
+
+## List `n` played once at a place on the screen (from the floor's own middle), or lying there (`stays`).
+func play(n: String, at: Vector2, side: int, over: bool, stays := 0.0, times = null, big := 1.0) -> void:
+	var T := _things()
+	if T == null or not fx_file.lists.has(n):
+		return
+	var q := {"s": _sprite(over, at, big), "L": fx_file.lists[n], "side": side, "t": 0.0, "times": times, "stays": stays, "n": n}
+	T.plays.append(q)
+	T._show(q)
+	if stays > 0.0:
+		T.move_child(q["s"], 0)
+		var lying: Array = T.plays.filter(func(p): return float(p["stays"]) > 0.0)
+		if lying.size() > MANY:
+			lying[0]["t"] = maxf(float(lying[0]["t"]), float(lying[0]["stays"]) * 0.8)
+
+
+## A place on the floor, `z` dots up, on the screen.
+func _at(p: Vector2, z := 0.0) -> Vector2:
+	return Iso.to_screen(p.x, p.y) - Vector2(0.0, z + (h.map.lift_at(p.x, p.y) if h.map != null and not h.map.height.is_empty() else 0.0))
+
+
+## Which of his shots this is, 0 to 2; and where the mouth of his gun is as it goes off: dots of his own room.
+func _nth(e: Dictionary) -> int:
+	return clampi(int(e.get("n", 0)), 0, 2)
+
+
+func _mouth(nth: int) -> Vector3:
+	var L: Dictionary = lists["tap%d" % (nth + 1)]
+	var v: Array = L["room"]["tip"][int(L["hit"])]
+	return Vector3(v[0], v[1], v[2])
+
+
+## (heroes/cannoneer_look.gd told) What happened: true if it is shown here.
+func told(e: Dictionary, look) -> bool:
+	if fx_file == null or not lists.has("tap1"):
+		return false
+	match str(e["t"]):
+		"cnShot":
+			if e.get("big", false):
+				return false
+			if _things() == null:
+				return false
+			var n := _nth(e)
+			var side: int = h._side
+			var m := _mouth(n)
+			var way := Vector2(e["dx"], e["dy"])
+			var at := _at(h.world) + on_screen(m, side)
+			# (the fire is before him where the gun points toward the eye, behind him where it points away)
+			var before: bool = side in [0, 2, 3, 4, 7]
+			play("flash%d" % (n + 1), at, side, before)
+			look._lights(h.world + on_floor(m, side) + way * 0.7, [1.5, 1.5, 2.2][n], 0.18)
+			var L: Dictionary = lists["tap%d" % (n + 1)]
+			var feet: Array = L["room"]["feet"][int(L["hit"])]
+			var f: Array = feet[1 if n == 1 else 0]
+			var foot := Vector3(f[0], f[1], 0.0)
+			play("heel", _at(h.world) + on_screen(foot, side), side, before, 0.0, null, [0.8, 0.8, 1.0][n])
+			if n == 2:
+				var a = Answers.of(h)
+				if a != null:
+					a.kick(way, 3.0)
+					var o: Vector2 = h.world + on_floor(foot, side)
+					a.floor_cut(o + way * 0.1, o - way * 0.42, 0.7)
+			return true
+		"cnBall":
+			if _things() == null:
+				return false
+			var n := _nth(e)
+			var p := Vector2(e["x"], e["y"])
+			var small: float = 0.6 if e.get("small", false) else 1.0
+			look._lights(p, 1.5 * small, 0.36)
+			play("strike%d" % (n + 1), _at(p), 0, true, 0.0, fx_file.d["more"]["strike"], small)
+			if paved(p):
+				play("broken%d" % (n + 1), _at(p), 0, false, LIES, null, small)
+			return true
+	return false
+
+
+## Whether the floor there is stone that breaks: his broken paving never lies on grass, planks or water.
+func paved(p: Vector2) -> bool:
+	if h.map == null or not h._clear(p.x, p.y):
+		return false
+	# (a whole dish of stone wants whole floor under it, no drop and no wall)
+	for d in [Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+		if not h.map.open_at(floori(p.x + d.x), floori(p.y + d.y)):
+			return false
+	return true
+
+
+## (each frame) HIS BALLS IN FLIGHT: out of the mouth, high, a little lower as they go, turning over; smoke left behind them.
+func fly(dt: float) -> void:
+	var T := things
+	var here := {}
+	for p in h.kit.shots if h.kit != null else []:
+		if not p.get("cannon", false) or not p.has("nth"):
+			continue
+		var v := Vector2(p["vx"], p["vy"])
+		if v.length() < 0.01:
+			continue
+		var u := v.normalized()
+		var key: int = p.get_or_add("first_id", randi())
+		here[key] = true
+		if not T.balls.has(key):
+			var side: int = Look.side_of(u)
+			var m := on_floor(_mouth(int(p["nth"])), side)
+			T.balls[key] = {"s": _sprite(true, Vector2.ZERO), "shade": _sprite(false, Vector2.ZERO), "side": side, "from": Vector2(p["x"], p["y"]) - u * 0.4, "mouth": m, "high": _mouth(int(p["nth"])).z, "left": 0.0, "t": 0.0, "k": randi() % 3}
+		var b: Dictionary = T.balls[key]
+		b["t"] = float(b["t"]) + dt
+		var at := Vector2(p["x"], p["y"])
+		var gone_: float = (at - (b["from"] as Vector2)).dot(u)
+		var first_: float = (b["mouth"] as Vector2).dot(u)
+		var out: bool = gone_ >= first_ - 0.15
+		var s: Sprite2D = b["s"]
+		var small: float = 0.6 if p.get("volley", false) else 1.0
+		s.visible = out
+		b["shade"].visible = out
+		if not out:
+			continue
+		# (from the mouth's own line over to the line it is told on, within a tile and a half)
+		var k := clampf((gone_ - first_) / 1.5, 0.0, 1.0)
+		var beside: Vector2 = (b["mouth"] as Vector2) - u * first_
+		var on := at + beside * (1.0 - k)
+		var z: float = lerpf(float(b["high"]), 25.0, smoothstep(0.0, 1.0, clampf((gone_ - first_) / 3.0, 0.0, 1.0)))
+		var hot: bool = gone_ - first_ < 1.6
+		var L: Dictionary = fx_file.lists["ball_hot" if hot else "ball"]
+		wear(s, L, b["side"], mini(3, int((gone_ - first_) / 0.4)) if hot else int(float(b["t"]) * float(L["fps"])) % int(L["n"]))
+		s.position = _at(on, z).round()
+		s.scale = Vector2.ONE * small
+		var sh: Sprite2D = b["shade"]
+		wear(sh, fx_file.lists["ball"], b["side"], 0)
+		sh.self_modulate = Color(0.03, 0.02, 0.09, 0.42)
+		sh.scale = Vector2(1.0, 0.45) * small
+		sh.position = _at(on).round()
+		while gone_ - float(b["left"]) > APART:
+			b["left"] = maxf(float(b["left"]) + APART, first_ - 0.2)
+			b["k"] = (int(b["k"]) + 1) % 3
+			play("wake%d" % b["k"], _at(on - u * (gone_ - float(b["left"]) + 0.25), z), b["side"], true, 0.0, null, small)
+	for key in T.balls.keys():
+		if not here.has(key):
+			for w in ["s", "shade"]:
+				if is_instance_valid(T.balls[key][w]):
+					T.balls[key][w].queue_free()
+			T.balls.erase(key)
+
+
+# --- whom it meets ---
+
+## (answers.gd) The one the ball goes into takes all of it, the way it flew; those round him are pushed out from the middle.
+func how_met(m, _i: int, quiet: bool) -> Dictionary:
+	var kit = h.kit
+	var p: Dictionary = kit.striking if kit != null and "striking" in kit else {}
+	if not p.is_empty() and p.get("cannon", false):
+		var great: bool = int(p.get("nth", 0)) == 2
+		return {"way": Vector2(p["vx"], p["vy"]).normalized(), "hold": 2, "shove": 1.7 if great else 1.4, "chips": 1.6 if great else 1.25, "throw": 2.2 if great else 1.8, "high": 44.0 if great else 34.0, "quiet": false}
+	if h.burst_from.size() == 3:
+		var by: Vector2 = m.world - (h.burst_from[0] as Vector2)
+		return {"way": by.normalized() if by.length() > 0.1 else h.face, "hold": 0, "shove": 1.3, "chips": 0.9, "throw": 1.5, "high": 34.0, "quiet": quiet}
+	return {}

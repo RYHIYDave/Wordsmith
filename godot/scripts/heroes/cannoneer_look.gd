@@ -106,7 +106,7 @@ func _over_him() -> void:
 	for i in 3:
 		var s: Sprite2D = _backs[i]
 		var K = Sets.get_set("cannoneer_anew-keg%d" % (i + 1))
-		s.visible = kit.own() and K != null and i < kit.on_back() and kit.h._sprite.visible
+		s.visible = kit.own() and K != null and i < kit.on_back() and kit.h._sprite.visible and not (kit.h.first != null and kit.h.first.shows())
 		if not s.visible:
 			continue
 		var n_: String = kit.Art.name_of(int(a.last[1]))
@@ -146,6 +146,9 @@ func _exit_tree() -> void:
 
 
 func told(e: Dictionary, fx) -> void:
+	# (DRAWN LARGE: his plain shots' fire, ball and strike are first/cannoneer.gd's)
+	if kit.large() and kit.h.first.told(e, self):
+		return
 	if things() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
 		match str(e["t"]):
@@ -243,6 +246,8 @@ func _ball(c: CanvasItem, o: Vector2, r: float) -> void:
 
 
 func shot(c: CanvasItem, p: Dictionary) -> void:
+	if kit.large() and p.get("cannon", false):
+		return
 	if things() != null:
 		# (still in the fire at the mouth: a dark dot in the middle of it was an eye)
 		if int(p["skill"]) == 0 and float(p["age"]) < 0.09:
