@@ -47,7 +47,7 @@ const SAYS := {
 }
 ## (how much more an attack deals, as every card says it)
 const MORE := "(\\d+)% inc\\w+ (?:\\w+ )?(?:and \\w+ )?damage"
-const MIGHT := "Might: (\\d+)%"
+const MIGHT := "Might(?::| \\()\\s?(\\d+(?:\\.\\d+)?)%"
 const FIRE_GROUND := "Leaves Burning Ground for (\\d+)"
 ## (where {n}, {m} and {p} stand: in the word's own text, else in that of the words it is melded of)
 const NUMBERS := {
