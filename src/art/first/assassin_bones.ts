@@ -23,8 +23,8 @@ export interface Held { at: V3; way: V3; tip: V3; /** the way its edge looks */ 
 /** Where his two daggers are. The edge looks away from the forearm. */
 export function daggersOf(s: Skeleton, q: Pick<Bones, 'wAz' | 'wEl' | 'pAz' | 'pEl'>): { r: Held; l: Held } {
   const one = (hand: V3, elbow: V3, way: V3, side: number): Held => {
-    // (away from the forearm; where the two lie nearly on one line, to his own side of it, so that it never turns over between two pictures)
-    const arm = norm(sub(elbow, hand)), e = add(sub(mul(way, dot(way, arm)), arm), mul(s.chest[1], side * 0.22)), edge = norm(sub(e, mul(way, dot(e, way))), norm(cross(way, [0, 0, 1]), [0, 1, 0]));
+    // (away from the forearm; where the two lie nearly on one line, down and to his own side of it: so it never turns over between two pictures, and the flat of the blade is seen from the side, not its back)
+    const arm = norm(sub(elbow, hand)), e = add(sub(mul(way, dot(way, arm)), arm), [s.chest[1][0] * side * 0.22, s.chest[1][1] * side * 0.22, s.chest[1][2] * side * 0.22 - 0.4]), edge = norm(sub(e, mul(way, dot(e, way))), norm(cross(way, [0, 0, 1]), [0, 1, 0]));
     return { at: hand, way, tip: add(hand, mul(way, AF_DAGGER.tip)), edge };
   };
   return { r: one(s.handR, s.elbowR, heading(q.wAz, q.wEl), -1), l: one(s.handL, s.elbowL, heading(q.pAz, q.pEl), 1) };

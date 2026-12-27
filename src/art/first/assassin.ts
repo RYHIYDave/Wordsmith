@@ -3,7 +3,7 @@
 // long plate of bone with two narrow slits and no mouth, the hood, linen wound round shins and forearms, a belt with nine knives, two daggers held blade down.
 // No shape, bone or length of the old figure (art/heroes6/assassin.ts) is in it.
 //   HIS SHAPE: a cat before the leap; the mask hangs low before the shoulders, a blade across under it; the cloak runs off behind him in long points like smoke.
-//   HIS THREE LIGHTS: nearly white (the mask, the blades, the linen), black green, deep indigo; the jade is inside the cloak and shows when it turns over.
+//   HIS THREE LIGHTS: nearly white (the mask, the blades, the linen), the blue black of the cloak, deep indigo; the jade is inside the cloak and shows when it turns over.
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot.
 import { AF_BODY, AF_CANVAS, AF_DAGGER, AF_SPIN, daggersOf } from './assassin_bones';
 import type { AfSide, Held } from './assassin_bones';
@@ -18,7 +18,7 @@ import type { Posed, Skeleton } from '../skeleton';
 const B = AF_BODY, D = Math.PI / 180, O: V3 = [0, 0, 0];
 
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first --------------------------------------------------------------------
-const NIGHT = tones('#09091b', '#0f172b', '#17293b', '#23434e', '#55837c');
+const NIGHT = tones('#08081a', '#0f132b', '#18233c', '#26384f', '#587c8a');
 const JADE = tones('#063038', '#0a5a54', '#12936e', '#34d08e', '#a4f8c0');
 const SUIT = tones('#11142e', '#1c2b46', '#2f4c60', '#527c82', '#94bcae');
 const HOSE = tones('#0f1130', '#1a2146', '#2b3862', '#4a6288', '#869fb8');
@@ -34,16 +34,16 @@ const cloth = (k = 0) => (d: Look): number => {
   return k + dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
 /** (the mantle: what of it looks at the eye keeps some light even in the shade, so that the near shoulder comes forward) */
-const night: Stuff = { tones: NIGHT, shade: (d) => Math.max(cloth()(d), 0.7 + 1.15 * d.nz ** 2 - 0.7 * d.occ), rim: 0.6, under: 0.8, whole: 6 };
-const drape: Stuff = { tones: NIGHT, shade: (d) => Math.min(3.4, cloth(-0.15)(d)), rim: 0.5, under: 0.6, whole: 9 };
+const night: Stuff = { tones: NIGHT, shade: (d) => Math.max(cloth()(d), 0.7 + 1.15 * d.nz ** 2 - 0.7 * d.occ), rim: 0.6, under: 0.8, whole: 14 };
+const drape: Stuff = { tones: NIGHT, shade: (d) => Math.min(3.4, cloth(-0.15)(d)), rim: 0.5, under: 0.6, whole: 18 };
 const hoodS: Stuff = { tones: NIGHT, shade: cloth(0.1), rim: 0.7, under: 0.9, whole: 5 };
-const strips: Stuff = { ...drape, bold: 1.7 };
+const strips: Stuff = { ...drape, bold: 1.7, whole: 9 };
 const jade: Stuff = { tones: JADE, shade: cloth(-0.5), rim: 0.3, under: 0.8, whole: 5 };
 const jadeDim: Stuff = { ...jade, most: 1 };
 const suit: Stuff = { tones: SUIT, shade: cloth(-0.1), rim: 0.5, under: 0.8, whole: 4 };
 const linen: Stuff = { tones: LINEN, shade: cloth(0.1), rim: 0.4, under: 0.7, whole: 4 };
 const bone: Stuff = { tones: BONE, shade: (d) => (d.sun > 0.45 ? 2.3 + 1.9 * d.nl : 1.55 + 0.7 * clamp(-d.nx) + 0.4 * d.ny), rim: 0.3, under: 0.5, whole: 3 };
-const steel: Stuff = { tones: BLADE, shade: (d) => (d.tag ? 1.5 : 2.9) + 1.5 * d.nl - (d.sun > 0.4 ? 0 : 0.8), rim: 0.4, under: 0.3, whole: 3, bold: 1.5, least: 1 };
+const steel: Stuff = { tones: BLADE, shade: (d) => (d.tag ? 1.8 : 3.0) + 1.4 * d.nl - (d.sun > 0.4 ? 0 : 0.35), rim: 0.4, under: 0.3, whole: 3, bold: 1.5, least: 1 };
 const glove: Stuff = { tones: LEATHER, shade: cloth(0.1), rim: 0.6, under: 0.8, whole: 2 };
 const hose: Stuff = { tones: HOSE, shade: cloth(-0.2), rim: 0.5, under: 0.8, whole: 4 };
 const boot: Stuff = { tones: LEATHER, shade: cloth(-0.1), rim: 0.6, under: 0.7, whole: 4 };
@@ -78,7 +78,7 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.8, shut = 0): Now {
   return { top, out, rods, down: norm(sub(s.pelvis, s.neck)), wind, floor, ...(shut ? { long: [50, 59, 52, 62, 52, 60, 46], floats: 0.3 } : {}) };
 }
 /** The cloak as it has settled on a pose that is held, in a light wind. */
-export function settled(s: Skeleton, wind: V3 = [-54, 14, -3], secs = 3): Hang {
+export function settled(s: Skeleton, wind: V3 = [-54, 14, -12], secs = 3): Hang {
   const c = new Cloak(clothNow(s, wind)), n = Math.round(secs * 240);
   for (let i = 0; i < n; i++) { const g = 1 + 0.5 * Math.sin(i * 0.012); c.step(clothNow(s, mul(wind, g)), 1 / 240); }
   return c.rows();
@@ -290,9 +290,9 @@ function mantle(f: Form, s: Skeleton): void {
     const near = at3(s.neck, cf, c * 4, cl, n * 5, cu, 1.6);
     return lerp3(body, k < 1 ? lerp3(near, over, k ** 0.8) : over, w);
   };
-  const fold = (deg: number, k: number): number => k * (0.9 * bump(deg, 40, 26) - 0.8 * bump(deg, 14, 14) - 0.7 * bump(deg, 66, 14) + 0.8 * bump(deg, 320, 26) - 0.8 * bump(deg, 346, 14) - 0.6 * bump(deg, 292, 14) + 0.9 * bump(deg, 150, 24) - 0.8 * bump(deg, 180, 14) + 0.9 * bump(deg, 210, 24) - 0.6 * bump(deg, 124, 12) - 0.6 * bump(deg, 236, 12));
+  const fold = (deg: number, k: number): number => k * (0.9 * bump(deg, 40, 26) - 0.8 * bump(deg, 14, 14) - 0.7 * bump(deg, 66, 14) + 0.8 * bump(deg, 320, 26) - 0.8 * bump(deg, 346, 14) - 0.6 * bump(deg, 292, 14) + 0.7 * bump(deg, 180, 34) - 0.6 * bump(deg, 140, 14) - 0.6 * bump(deg, 220, 14));
   // (where it ends: a point over each arm, two before, three behind)
-  const ends = (deg: number): number => 1.05 + 0.62 * Math.max(bump(deg, 92, 40), bump(deg, 268, 40)) + 0.5 * Math.max(bump(deg, 24, 26), bump(deg, 336, 26)) + 0.55 * Math.max(bump(deg, 140, 26), bump(deg, 220, 26)) + 0.75 * bump(deg, 180, 26);
+  const ends = (deg: number): number => 1.05 + 0.62 * Math.max(bump(deg, 92, 40), bump(deg, 268, 40)) + 0.5 * Math.max(bump(deg, 24, 26), bump(deg, 336, 26)) + 0.3 * Math.max(bump(deg, 132, 24), bump(deg, 228, 24)) + 0.95 * bump(deg, 180, 42);
   f.begin('mantle', night, 0.3);
   f.loft([0.1, 0.4, 0.7, 0.92, 1].map((t) => Array.from({ length: N }, (_, i) => { const a = (i / N) * 360, k = t * ends(a); return on(a, k, fold(a, 1.4 * t) + (t === 1 ? 0.3 : 0)); })), { back: jadeDim });
   const roll = (name: string, z: number, rf: number, rl: number, r: number, tip: number, off: number, shift: number): void => {
@@ -352,7 +352,7 @@ function hood(f: Form, s: Skeleton, out: number, eye: V3): void {
 /** The cloth without its small unrest: each point a little toward those above and below and beside it in its strip; the seams between strips stay shut. */
 function soothed(rows: Hang): V3[][] {
   let p = rows.map((r) => r.map((q) => q));
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 6; pass++) {
     const w = p;
     p = w.map((r, i) => r.map((q, j) => {
       if (i === 0) return q;

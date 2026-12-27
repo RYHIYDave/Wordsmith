@@ -23,7 +23,7 @@ export interface AfMove {
 }
 const TAU = Math.PI * 2, cos = (u: number, at = 0): number => Math.cos((u - at) * TAU), clamp = (v: number): number => Math.max(0, Math.min(1, v)), soft = (k: number): number => { const c = clamp(k); return c * c * (3 - 2 * c); };
 /** A light breeze from before him; it comes and goes. */
-export const BREEZE: V3 = [-54, 14, -3];
+export const BREEZE: V3 = [-54, 14, -12];
 
 // --- HE STANDS: two seconds, over and over. The breath goes through his back and lets the blade under the mask sink by a dot; the head does not move.
 const STAND_T = 2.4;
