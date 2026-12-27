@@ -1,16 +1,20 @@
 ## THE GREAT FURNACE, IN THE RUNNING GAME (`--only=greatfurnace --greatfurnace=1 --shots=<dir> --phone=1266x585 --touch=1`, WS_LEVEL=3 WS_CARD=furnace WS_LAYING=floor3v4_n1):
 ##   `--what=places --at=x,y;x,y`   each place as he comes to it, nobody else about; bare (no letters, no buttons); the most draw calls, a frame's time
 ##   `--what=blow --him=u,w --to=a,b --pose=spin --t=1.6`   him in his hall (u from the furnace's middle along it, w out from it) in the middle of a blow, the hero (a, b) from him
+##   `--what=walk`                 on foot from the level's start to his hall, nobody else about: how long, whether he sticks anywhere; `--peek=` pictures on the way;
+##                                 `--from=x,y;x,y` only these stretches (each from where it says, `--secs` long), for a film (`--frames=<dir>`)
 ##   `--what=end`                  his life at its last: he falls; a picture every `--peek` seconds
 ##   anything else: check_stoker_anew.gd's own (`fight`, `poses`), in this hall
 extends "res://scripts/check_stoker_anew.gd"
+
+const Great := preload("res://scripts/great_furnace.gd")
 
 
 func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
-	if not M._arg("what") in ["places", "blow", "end"]:
+	if not M._arg("what") in ["places", "blow", "end", "walk"]:
 		await super(main, hero, d)
 		return
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
@@ -42,8 +46,81 @@ func run(main, hero, d: String) -> void:
 		await _places()
 	elif M._arg("what") == "end":
 		await _end()
+	elif M._arg("what") == "walk":
+		await _walk()
 	else:
 		await _blow()
+
+
+## The way over the floor from a place to another, tile by tile, its corners cut where both sides are free.
+func _way(from: Vector2, to: Vector2) -> Array:
+	var map = M.map
+	var g := AStarGrid2D.new()
+	g.region = Rect2i(0, 0, map.w, map.h)
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.update()
+	var way := {}
+	for d in map.doors:
+		for i in d.get("way", []) + d.get("tiles", []):
+			way[int(i)] = true
+	for y in map.h:
+		for x in map.w:
+			var i: int = y * map.w + x
+			# (down into a pit and out by its steps is a way about, not the way)
+			if (map.walk[i] == 0 or (not map.height.is_empty() and map.height[i] < 0)) and not way.has(i):
+				g.set_point_solid(Vector2i(x, y))
+				continue
+			# (not along a wall where there is room)
+			for o in [i - 1, i + 1, i - map.w, i + map.w]:
+				if o >= 0 and o < map.walk.size() and map.walk[o] == 0 and not way.has(o):
+					g.set_point_weight_scale(Vector2i(x, y), 2.2)
+	return Array(g.get_id_path(Vector2i(from.floor()), Vector2i(to.floor()), true)).map(func(c): return Vector2(c) + Vector2(0.5, 0.5))
+
+
+func _walk() -> void:
+	if boss != null:
+		boss.waits = true
+	h.unhurt = true
+	for d in M.map.doors:
+		if d["kind"] == "gate":
+			d["want"] = 1
+			for t in d["tiles"]:
+				M.map.shut[int(t)] = 0
+				M.map.walk[int(t)] = 1
+	var from: Vector2 = h.world
+	var to: Vector2 = Great.stand
+	var W := _way(from, to)
+	print("GREATFURNACE WALK %s: %d steps from %s to %s" % [OS.get_environment("WS_LAYING"), W.size(), from, to])
+	_bare()
+	var quiet: bool = M._arg("peek") == "" and M._arg("frames") == ""
+	# (nothing is drawn while nobody looks: it needs --fixed-fps)
+	RenderingServer.render_loop_enabled = not quiet
+	var t := 0.0
+	var k := 1
+	var still := 0.0
+	var was: Vector2 = h.world
+	var stuck: Array = []
+	while k < W.size() and t < 400.0:
+		if h.world.distance_to(W[k]) < 0.5:
+			k += 1
+			continue
+		_go(W[k] - h.world)
+		await _frame()
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		still = still + dt if h.world.distance_to(was) < 0.02 else 0.0
+		was = h.world
+		if still > 1.2:
+			stuck.append(h.world.snapped(Vector2(0.1, 0.1)))
+			h.world = W[k]
+			h._place()
+			still = 0.0
+		# (his fight not begun: he is only looked at from afar)
+		if boss != null and h.world.distance_to(boss.world) < 9.0:
+			break
+	h.auto_dir = Vector2.ZERO
+	RenderingServer.render_loop_enabled = true
+	print("GREATFURNACE WALK DONE %s: %d of %d steps in %.0f s, stuck %d times %s" % [OS.get_environment("WS_LAYING"), k, W.size(), t, stuck.size(), stuck])
 
 
 ## He falls in the middle of his hall: the mouths after him.

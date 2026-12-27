@@ -32,6 +32,35 @@ function toWall(x: number, y: number): number {
   for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (!A.isFloor(i + a, j + b)) d = mn(d, Math.hypot(mx(0, i + a - x, x - i - a - 1), mx(0, j + b - y, y - j - b - 1)));
   return d;
 }
+/** WHERE HE HAS GONE: the prints of a giant's boots, left and right, from where one comes in on toward his hall; and how dark the ash is there (0 none). */
+let prints = new Map<number, number[][]>();
+function trodden(x: number, y: number): number {
+  let v = 0;
+  for (const p of prints.get(Math.floor(y) * A.W + Math.floor(x)) ?? []) {
+    const a = x - p[0], b = y - p[1], u = a * p[2] + b * p[3], w = -a * p[3] + b * p[2], sole = mx(ab(w) - 0.21 + 0.06 * mx(0, -u), ab(u) - 0.5, (ab(u) + ab(w) - 0.6) * 0.7071), heel = u < -0.15 && u > -0.22;
+    if (sole < 0) v = mn(v, heel ? -0.5 : -1.5); else if (sole < 0.06 && v === 0) v = 0.8;
+  }
+  return v;
+}
+function walked(L: Layout & Record<string, any>, to: { x: number; y: number }): void {
+  prints = new Map();
+  const w = L.w, far = new Int32Array(w * L.h).fill(-1), way = new Set<number>(L.doors.flatMap((d) => [...d.way, ...(d.tiles ?? [])]));
+  const ok = (c: number): boolean => (L.walk[c] === 1 || opened.has(c) || way.has(c)) && !shut.has(c), Q = [Math.floor(to.y) * w + Math.floor(to.x)];
+  far[Q[0]] = 0;
+  for (let i = 0; i < Q.length; i++) for (const o of [Q[i] - 1, Q[i] + 1, Q[i] - w, Q[i] + w]) if (o >= 0 && o < far.length && far[o] < 0 && ok(o)) (far[o] = far[Q[i]] + 1), Q.push(o);
+  let c = Math.floor(L.start.y) * w + Math.floor(L.start.x), P0: number[][] = [];
+  while (far[c] > 0 && P0.length < 90) { P0.push([(c % w) + 0.5, Math.floor(c / w) + 0.5]); let n = c; for (const o of [c - 1, c + 1, c - w, c + w, c - w - 1, c - w + 1, c + w - 1, c + w + 1]) if (o >= 0 && far[o] >= 0 && far[o] < far[n]) n = o; if (n === c) break; c = n; }
+  for (let k = 0; k < 14; k++) P0 = P0.map((v, i) => (i && i < P0.length - 1 ? [(P0[i - 1][0] + v[0] * 2 + P0[i + 1][0]) / 4, (P0[i - 1][1] + v[1] * 2 + P0[i + 1][1]) / 4] : v));
+  let gone = 0, side = 1;
+  for (let i = 1; i < P0.length; i++) {
+    const a = P0[i - 1], b = P0[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    gone += l;
+    if (gone < 1.55) continue;
+    gone = 0; side = -side;
+    const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, q = [b[0] - uy * 0.4 * side, b[1] + ux * 0.4 * side, ux, uy];
+    for (let y = Math.floor(q[1] - 0.7); y <= q[1] + 0.7; y++) for (let x = Math.floor(q[0] - 0.7); x <= q[0] + 0.7; x++) { const t = y * A.W + x; if (!prints.has(t)) prints.set(t, []); prints.get(t)!.push(q); }
+  }
+}
 /** One stone or plate in rows `H` deep and `L` long: where in it a place is, its number. */
 const P = { fx: 0, fy: 0, L: 1, s: 0, cx: 0, cy: 0 };
 function course(x: number, y: number, L: number, H: number, s: number): void {
@@ -40,7 +69,7 @@ function course(x: number, y: number, L: number, H: number, s: number): void {
   P.cx = x - P.fx + P.L / 2; P.cy = y - P.fy + H / 2;
 }
 /** The floor's fields where no light falls: three calm tones, in shapes as large as a third of a room, their rims stone by stone. */
-const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return 0.75 + up + (a > (up ? 0.72 : 0.55) ? 0.95 : a < (up ? 0.32 : 0.27) ? -0.95 : 0); };
+const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return 0.75 + up + (a > (up ? 0.72 : 0.46) ? 0.95 : up && a < 0.32 ? -0.95 : 0); };
 function floorSkin(x: number, y: number, i: number, j: number): void {
   const c = j * A.W + i;
   P.cx = -1;
@@ -51,7 +80,15 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     return;
   }
   // ASH, drifted against the walls and where nobody walks: one pale shape with a clean rim, its crest lighter
-  const d = toWall(x, y), much = ashy[c], n = noise(x * 0.42 + 30, y * 0.42 + 30, 5) * 0.92 + noise(x * 1.3, y * 1.3, 6) * 0.08, drift = much > 0 ? n * (0.55 + 1.5 * much) - 0.36 - mn(3, d) * (0.42 - 0.34 * much) : -1;
+  // (`much` over 1: a yard under ash from wall to wall, in calm tones, trodden darker where one goes; great footprints in it)
+  const d = toWall(x, y), much = ashy[c];
+  if (much > 1) {
+    P.cx = -1;
+    const a = noise(x * 0.16 + 9, y * 0.16 + 9, 5), t = trodden(x, y), e = 0.14, sl = (noise((x - e) * 0.3 + 30, (y + e) * 0.3 + 30, 8) - noise((x + e) * 0.3 + 30, (y - e) * 0.3 + 30, 8)) * 9;
+    S.m = ASH; S.v = (a > 0.6 ? 0.55 : a < 0.36 ? -0.45 : 0) - 0.35 + (d < 0.9 + noise(x * 0.5, y * 0.5, 9) ? 0.75 : 0) + (sl > 0.5 ? 0.35 : 0) + t;
+    return;
+  }
+  const n = noise(x * 0.42 + 30, y * 0.42 + 30, 5) * 0.92 + noise(x * 1.3, y * 1.3, 6) * 0.08, drift = much > 0 ? n * (0.55 + 1.5 * much) - 0.36 - mn(3, d) * (0.42 - 0.34 * much) : -1;
   if (drift > 0) {
     const e = 0.12, sl = (noise((x - e) * 0.42 + 30, (y + e) * 0.42 + 30, 5) - noise((x + e) * 0.42 + 30, (y - e) * 0.42 + 30, 5)) * 6;
     P.cx = -1;
@@ -75,7 +112,7 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     // CINDERS, trodden flat: calm, a few dark lumps in it
     S.m = COAL;
     const k = noise(x * 5, y * 5, 31);
-    S.v = 0.25 + (k > 0.8 ? 0.9 : k < 0.17 ? -0.8 : 0);
+    S.v = 0.9 + (k > 0.9 ? 0.6 : k < 0.09 ? -1 : 0);
     return;
   }
   course(x, y, 1, 0.5, 31);
@@ -119,7 +156,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
 }
 const rivetRow = (u: number, v: number): number => Math.hypot((ab((u / 0.35 + 400.5) % 1) - 0.5) * 0.35, v);
 const SKIN: Skin = {
-  water: SOOT, mist: SOOT, worked: [BRICK, SOOT], floor: floorSkin, stone: stoneSkin, kerb: true, clean: true, sky: () => 0, ripple: () => 0,
+  water: SOOT, mist: SOOT, worked: [BRICK, SOOT], floor: floorSkin, stone: stoneSkin, kerb: true, clean: true, touch: 0.24, sky: () => 0, ripple: () => 0,
   other: (m, x, y, z) => {
     if (m === WOOD) S.v = (noise((x - y) * 9, z * 2 + (x + y), 23) - 0.5) * 1.1;
     else if (m === RUST) S.v = (noise(x * 4 + z * 2, y * 4 - z * 2, 26) - 0.5) * 0.8 + 0.1;
@@ -227,7 +264,7 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
   A.begin(L, SKIN, 1.15, (i, j) => (near(boss, i, j) ? 0.5 : 1.15), (k, i, j) => (k <= 2 ? (near(boss, i, j) ? 0.5 : 1.15) : k === 3 ? [2.4, true] : k === 4 ? [3.2, true] : k <= 6 ? [4.0, true] : near(boss, i, j) ? [8.6, true] : [5.4, true]));
   const N = A.W * A.H;
   LW = L.w; L0 = L; shut = new Set(); opened = new Set();
-  ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); pale = new Float32Array(N); trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field;
+  ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); pale = new Float32Array(N); trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field; G.FIELD.up = (x, y) => pale[Math.floor(y) * A.W + Math.floor(x)];
   for (const h of L.hazards as any[]) for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) trap[(h.y + j) * A.W + h.x + i] = h.kind === 'spikes' ? 1 : 2;
   for (const t of q.things) if (t.solid) opened.add(Math.floor(t.y) * L.w + Math.floor(t.x));
   const E = L.ways.exit, face: 'x' | 'y' = E.alongX ? 'y' : 'x';
@@ -242,16 +279,23 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
   }
   hall(boss, face, movers);
   furnish(L, boss, movers);
+  // (ribs of iron up every other far wall, where no mouth is)
+  A.faces((f, p, a, b) => {
+    if (near(boss, f === 'y' ? (a + b) / 2 : p - 1, f === 'y' ? p - 1 : (a + b) / 2) || b - a < 3) return;
+    const F1 = G.frame(f, p, 0), high = (u: number): number => { const q1 = mx(a, mn(b - 1, Math.floor(u))); return f === 'y' ? A.wallHeight(q1, p - 1) : A.wallHeight(p - 1, q1); };
+    ribs(F1, a, b, (u) => mn(high(u - 0.3), high(u + 0.3)), (u) => !G.fanList().some((q1) => q1.face === f && ab(q1.p - p) < 2 && ab(q1.c - u) < q1.half + 1.3) && !ROOMS.CHUTES.some((c) => Math.hypot(c[0][0] - F1.at(u, 0)[0], c[0][1] - F1.at(u, 0)[1]) < 1.6), 4.4);
+  });
+  walked(L, { x: boss.x + boss.w / 2, y: boss.y + boss.h / 2 });
   doors(L, movers);
   void away; void BONE; void L0; void SOOT;
   A.seal();
-  return { movers, more: { hall: [boss.x, boss.y, boss.w, boss.h], face: face === 'y' ? 1 : 0, plane: H.F.p, centre: H.F.c + H.centre, ways: { open: [...opened].filter((c) => !shut.has(c)), shut: [...shut] }, hot: G.rimList().map((r) => [r.x0, r.y0, r.x1, r.y1, r.z, r.k]), chute: chuteAt,
+  return { movers, more: { hall: [boss.x, boss.y, boss.w, boss.h], face: face === 'y' ? 1 : 0, plane: H.F.p, centre: H.F.c + H.centre, ways: { open: [...opened].filter((c) => !shut.has(c)), shut: [...shut] }, hot: G.rimList().map((r) => [r.x0, r.y0, r.x1, r.y1, r.z, r.k]), chutes: [chuteAt!, ...ROOMS.CHUTES], steam: ROOMS.STEAM,
     fans: G.fanList().map((f) => [f.face === 'y' ? 1 : 0, f.p, f.c, f.half, f.far, f.wide, f.k, f.high, f.from]) } };
 }
 /** EVERY OTHER ROOM: which is which, by its place on the way; each stood along its own walls. */
 function furnish(L: Layout & Record<string, any>, boss: Room, movers: Mover[]): void {
   const taken = new Uint8Array(L.w * L.h), mark = (x: number, y: number, r: number): void => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (i >= 0 && j >= 0 && i < L.w && j < L.h) taken[j * L.w + i] = 1; };
-  for (const d of L.doors) for (const t of [...d.way, ...(d.tiles ?? [])]) mark((t % L.w) + 0.5, Math.floor(t / L.w) + 0.5, 3);
+  for (const d of L.doors) for (const t of [...d.way, ...(d.tiles ?? [])]) mark((t % L.w) + 0.5, Math.floor(t / L.w) + 0.5, 2.4);
   for (const h of L.hazards as any[]) for (let j = -1; j <= h.h; j++) for (let i = -1; i <= h.w; i++) taken[(h.y + j) * L.w + h.x + i] = 1;
   for (const p of L.props as any[]) if (p.i !== L.furnace?.crank) mark(p.x, p.y, 1);
   mark(L.start.x, L.start.y, 3); mark(L.waypoint.x, L.waypoint.y, 2);
@@ -259,18 +303,26 @@ function furnish(L: Layout & Record<string, any>, boss: Room, movers: Mover[]): 
   // (the ways without a door: wherever a room's floor goes on through its wall)
   const inside = new Int16Array(L.w * L.h).fill(-1);
   for (const r of L.rooms as Room[]) for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) inside[j * L.w + i] = r.id;
-  for (let j = 1; j < L.h - 1; j++) for (let i = 1; i < L.w - 1; i++) if (L.walk[j * L.w + i] && inside[j * L.w + i] < 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside[(j + b) * L.w + i + a] >= 0 && A.isFloor(i + a, j + b)) mark(i + 0.5, j + 0.5, 3);
-  const rooms = (L.rooms as Room[]).filter((r) => r !== boss), last = mx(...rooms.map((r) => r.path));
+  for (let j = 1; j < L.h - 1; j++) for (let i = 1; i < L.w - 1; i++) if (L.walk[j * L.w + i] && inside[j * L.w + i] < 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside[(j + b) * L.w + i + a] >= 0 && A.isFloor(i + a, j + b)) mark(i + 0.5, j + 0.5, 2);
+  // (THE WAY, room after room, each hotter than the last; the one with the trench across it is the long fire wherever it lies; the wing that ends at his den; the rest)
+  const WAY = [ROOMS.ashYard, ROOMS.coalStore, ROOMS.toolRoom, ROOMS.tubYard, ROOMS.cages, ROOMS.chutes, ROOMS.rowOfMouths, ROOMS.bellowsRoom], WING = [ROOMS.clinker, ROOMS.waterTank, ROOMS.mending, ROOMS.chimneyFoot, ROOMS.sleepers];
+  const inRoom = (r: Room, x: number, y: number): boolean => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h, den: Room = { id: 250, ...L.arena.room, kind: 'den', path: -1 };
+  const rooms = [...(L.rooms as Room[]).filter((r) => r !== boss), den], last = mx(...rooms.map((r) => r.path)), C0 = (L.channels as any[])[0], fire = C0 ? rooms.find((r) => (C0.alongX ? inRoom(r, C0.open0 + 0.5, C0.row + 0.5) : inRoom(r, C0.row + 0.5, C0.open0 + 0.5)))!.path : 99;
+  let wing = 0;
+  ROOMS.STEAM.length = 0; ROOMS.CHUTES.length = 0;
+  for (let j = den.y; j < den.y + den.h; j++) for (let i = den.x; i < den.x + den.w; i++) inside[j * L.w + i] = den.id;
   for (const r of rooms) {
     const F = G.frame('y', r.y, r.x), B = G.frame('x', r.x, r.y), each = (F1: Frame, u0: number, w0: number, u1: number, w1: number, f: (i: number, j: number) => void): void => { const [x0, y0, , x1, y1] = F1.B(u0, w0, 0, u1, w1, 0); for (let j = Math.floor(y0 + 1e-6); j < y1 - 1e-6; j++) for (let i = Math.floor(x0 + 1e-6); i < x1 - 1e-6; i++) f(i, j); };
     const q: ROOMS.Where = {
       r, F, B, W: r.w, H: r.h, seed: r.id * 97 + r.x, movers, heat: r.path >= 0 ? r.path / last : 0.5,
-      free: (F1, u0, w0, u1, w1) => { let ok = true; each(F1, u0, w0, u1, w1, (i, j) => { const c = j * L.w + i; if (i < 0 || j < 0 || i >= L.w || j >= L.h || inside[c] !== r.id || !A.isFloor(i, j) || L.cut[c] || taken[c] || L.height[c] || L.stair[c] || (!L.walk[c] && !opened.has(c))) ok = false; }); return ok; },
+      free: (F1, u0, w0, u1, w1, up = 0) => { let ok = true; each(F1, u0, w0, u1, w1, (i, j) => { const c = j * L.w + i; if (i < 0 || j < 0 || i >= L.w || j >= L.h || inside[c] !== r.id || !A.isFloor(i, j) || L.cut[c] || taken[c] || L.height[c] !== up || L.stair[c] || (!L.walk[c] && !opened.has(c))) ok = false; }); return ok; },
       take: (F1, u0, w0, u1, w1) => { block(F1, u0, w0, u1, w1); each(F1, u0, w0, u1, w1, (i, j) => { taken[j * L.w + i] = 1; }); },
       keep: (F1, u0, w0, u1, w1) => each(F1, u0, w0, u1, w1, (i, j) => { taken[j * L.w + i] = 1; }),
       floor: (kind, ash) => { for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) (ground[j * A.W + i] = kind), (ashy[j * A.W + i] = ash); },
     };
-    (r.path === 3 ? ROOMS.tubYard : r.path === 7 ? ROOMS.rowOfMouths : r.nook || r.w < 6 ? () => {} : ROOMS.plain)(q);
+const ch = (L.channels as any[]).find((c) => (c.alongX ? inRoom(r, c.open0 + 0.5, c.row + 0.5) : inRoom(r, c.row + 0.5, c.open0 + 0.5)));
+    if (r === den) ROOMS.den(q); else if (ch) ROOMS.longFire(q, ch); else if (r.path >= 0) WAY[r.path - (r.path > fire ? 1 : 0)](q);
+    else if (r.nook || r.w < 6) ROOMS.cell(q); else if (r.kind === 'treasure') ROOMS.stove(q); else if (r.kind === 'guardian') ROOMS.chimneyFoot(q); else if (r.stoker) WING[wing++ % WING.length](q); else ROOMS.ashPit(q);
   }
 }
 /** WAYS THROUGH, and what can be opened, thrown or broken: where the maps have them. */

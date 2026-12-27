@@ -93,8 +93,16 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_along_x = int(more["face"]) == 1
 	_plane = float(more["plane"])
 	_centre = float(more["centre"])
-	if more.get("chute") != null:
-		_chute = more["chute"].map(func(q): return Vector3(q[0], q[1], q[2]))
+	for c in more["chutes"]:
+		_chutes.append(c.map(func(q): return Vector3(q[0], q[1], q[2])))
+	for q in more["steam"]:
+		_steam.append(Vector3(q[0], q[1], q[2]))
+	for k in _movers:
+		var kind: String = str(k).rstrip("0123456789")
+		if kind == "bellows":
+			_bellows.append([k, _movers[k]["at"], _movers[k]["steps"].size(), _rand(int(_movers[k]["at"].x), 3) if str(k) != "bellows0" else 0.0])
+		elif kind == "sway":
+			_sways.append([k, _movers[k]["at"], _rand(int(_movers[k]["at"].x * 3.0), int(_movers[k]["at"].y))])
 	_mouths = sh["more"]["mouths"]
 	_way = Node2D.new()
 	_way.draw.connect(_draw_way)
@@ -136,8 +144,8 @@ func force(k: float) -> void:
 
 
 ## How far the bellows are open, 0 to 1; and how the fire answers them: up as they are pressed, slowly down again.
-func stroke() -> float:
-	var u := fposmod(_t / STROKE, 1.0)
+func stroke(late := 0.0) -> float:
+	var u := fposmod((_t + late) / STROKE, 1.0)
 	if _out > 0.0:
 		return 0.0
 	return smoothstep(0.0, OPENS, u) if u < OPENS else 1.0 - smoothstep(OPENS, SHUTS, u)
@@ -366,7 +374,12 @@ func _process(dt: float) -> void:
 	if _way_at != Vector2.INF and hero.world.distance_squared_to(_way_at) < 700.0:
 		_way.queue_redraw()
 		_column.queue_redraw()
-	_show("bellows0", roundi(stroke() * 7.0))
+	for b in _bellows:
+		if b[1].distance_squared_to(hero.world) < 1600.0:
+			_show(b[0], roundi(stroke(b[3] * STROKE) * (b[2] - 1)))
+	for c in _sways:
+		if c[1].distance_squared_to(hero.world) < 1600.0:
+			_show(c[0], clampi(roundi(2.0 + 2.0 * sin(_t * 0.9 + c[2] * 6.3)), 0, 4))
 	_going_out(dt)
 	_watch_him()
 	_mind_door(dt)
@@ -666,7 +679,10 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 
 # --- what goes up ---
 
-var _chute: Array = []
+var _chutes: Array = []
+var _bellows: Array = []
+var _sways: Array = []
+var _steam: Array = []
 var _mouths: Array = []
 var _chimneys: Node2D
 ## (a load down the chute: every so many seconds)
@@ -700,18 +716,22 @@ func _draw_air() -> void:
 		var f: Dictionary = _fans[i]
 		var r := Rect2(f["c"] - f["half"], f["p"] - 0.6, f["half"] * 2.0, 1.4) if f["x"] else Rect2(f["p"] - 0.6, f["c"] - f["half"], 1.4, f["half"] * 2.0)
 		_sparks(r, f["from"] + 0.3, int(6 + 3 * f["k"]), i + 60, 2.0 + f["high"], mid)
-	_draw_load(mid)
+	for i in _chutes.size():
+		_draw_load(mid, _chutes[i], i)
+	for q in _steam:
+		_draw_steam(q, mid)
 	super()
 
 
 ## A LOAD OF COAL comes down the chute into the hill: it slides, falls, bursts in sparks and rolls.
-func _draw_load(mid: Vector2) -> void:
-	if _chute.is_empty() or _out > 0.0:
+func _draw_load(mid: Vector2, _chute: Array, n: int) -> void:
+	if out_at(Vector2(_chute[1].x, _chute[1].y)):
 		return
 	var o := Iso.to_screen(_chute[1].x, _chute[1].y) - Vector2(0, _chute[1].z * ZPX)
 	if absf(o.x - mid.x) > 800.0 or absf(o.y - mid.y) > 640.0:
 		return
-	var t := fposmod(_t, LOAD)
+	var t := fposmod(_t + n * 4.7, LOAD)
+	var way := Vector2(_chute[1].x - _chute[0].x, _chute[1].y - _chute[0].y).normalized()
 	if t > 3.2:
 		return
 	for i in 26:
@@ -723,8 +743,8 @@ func _draw_load(mid: Vector2) -> void:
 		var dy := (_rand(i, 6) - 0.5) * 0.8
 		if u < 0.55:
 			p = _chute[0].lerp(_chute[1], u * u / 0.3025)
-			p.x += dy * (0.0 if _along_x else 1.0)
-			p.y += dy * (1.0 if _along_x else 0.0)
+			p.x -= dy * way.y
+			p.y += dy * way.x
 		else:
 			# (down onto the hill, then its own way over it and to rest)
 			var v := u - 0.55
@@ -746,6 +766,21 @@ func _draw_load(mid: Vector2) -> void:
 			var a := (_rand(i, 12) - 0.5) * 2.6
 			var at := c + Vector2(sin(a) * 210.0 * v, -cos(a) * 190.0 * v * (0.4 + 0.6 * _rand(i, 13)) + 230.0 * v * v)
 			_air.draw_rect(Rect2(at.round(), Vector2(3, 3) if i % 3 == 0 else Vector2(2, 2)), Color("#fff0c0") if v < 0.2 else Color("#ffb04a") if v < 0.5 else Color("#e0561e"))
+
+
+## Steam off a trough of black water: a few soft heaps with an edge, that come up, lean, and are gone.
+func _draw_steam(q: Vector3, mid: Vector2) -> void:
+	var o := Iso.to_screen(q.x, q.y) - Vector2(0, q.z * ZPX)
+	if absf(o.x - mid.x) > 760.0 or absf(o.y - mid.y) > 460.0:
+		return
+	for i in 6:
+		var u := fposmod(_t * 0.23 + i / 6.0 + q.x * 0.37, 1.0)
+		var r := (5.0 + 11.0 * u) * (1.0 - 0.55 * u * u)
+		var at := (o + Vector2(sin(u * 5.0 + i * 1.7) * 7.0 + 12.0 * u, -52.0 * u)).round()
+		var a := 0.42 * minf(1.0, u * 6.0) * (1.0 - u)
+		for k in 3:
+			var s := r * (1.0 - 0.28 * k)
+			_air.draw_rect(Rect2((at - Vector2(s, s * (0.42 + 0.2 * k)) - Vector2(0, 2.0 * k)).round(), Vector2(s * 2.0, s * (0.84 + 0.4 * k)).round()), Color(0.72, 0.67, 0.68, a * 0.5))
 
 
 ## A lump as it falls: a broken block, its upper face lighter, what looks down aglow; `turn`: which way up it is just now.

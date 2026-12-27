@@ -27,7 +27,7 @@ export const STUFFS: Stuff[] = [
 export const EMBER: RGB[] = [[30, 10, 18], [54, 16, 22], [96, 26, 25], [156, 45, 26], [204, 76, 28], [230, 106, 38], [244, 142, 58], [250, 176, 88], [255, 214, 138]];
 export const GOLD: RGB[] = [[60, 20, 20], [96, 34, 24], [150, 56, 26], [206, 92, 30], [242, 134, 40], [252, 162, 56], [255, 204, 108], [255, 230, 160], [255, 248, 218]];
 export function colours(): void {
-  A.colours(STUFFS, EMBER, (c) => c, { below: { ramp: GOLD, mix: [0, 0.86, 0.9] } });
+  A.colours(STUFFS, EMBER, (c) => c, { below: { ramp: GOLD, mix: [0, 0.82, 0.86] } });
   INK.crust = COAL; INK.ash = ASH; INK.glow = GLOW; INK.cap = cap;
 }
 
@@ -65,7 +65,7 @@ export function fanAt(q: Fan, x: number, y: number): number {
 export const STEPS = [0.2, 0.46, 0.74, 1];
 /** How strong the light is on a dot, 0 to 4: its steps. */
 type Free = (dx: number, dy: number, dz: number, far: number) => boolean;
-export function lightAt(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, free: Free): number {
+export function lightAt(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, free: Free, what = 0): number {
   let best = 0;
   const c = Math.floor(y) * 4096 + Math.floor(x);
   for (const q of fcell.get(c) ?? []) {
@@ -89,14 +89,15 @@ export function lightAt(x: number, y: number, z: number, nx: number, ny: number,
   for (const q of rcell.get(c) ?? []) {
     if (q.floor && !flat) continue;
     const d = q.d(x, y);
-    if (d > q.r || (!flat && d < 0.02)) continue; // (nothing is lit by what it is part of)
-    let l = (d < q.r * 0.42 ? 2 : 1) + q.k - 1;
-    if (!flat) {
-      // (a wall by a heap, a tub's neighbour: lit from the heap's side, and only as high as it glows)
-      const e = 0.05, gx = q.d(x + e, y) - q.d(x - e, y), gy = q.d(x, y + e) - q.d(x, y - e), g = Math.hypot(gx, gy) || 1, s = (-gx * nx - gy * ny) / g * 0.8 - nz * 0.3 * Math.sign(z - q.z) + 0.15;
-      if (s < 0.05 || z > q.z + q.r * 0.95) continue;
-      if (z > q.z + q.r * 0.45) l -= 1;
-    }
+    if (d > q.r || (what === 3 && !flat && d < 0.02)) continue; // (nothing is lit by what it is part of)
+    // (on a wall or a thing beside it: as round as on the floor, and only on the side that looks to it)
+    const e = flat ? d : Math.hypot(mx(0, d), mx(0, z - q.z));
+    if (e > q.r) continue;
+    let l = (e < q.r * 0.42 ? 2 : 1) + q.k - 1;
+    if (!flat && what === 3) {
+      const h = 0.05, gx = q.d(x + h, y) - q.d(x - h, y), gy = q.d(x, y + h) - q.d(x, y - h), g = Math.hypot(gx, gy) || 1, s = ((-gx * nx - gy * ny) / g) * 0.8 - nz * 0.3 * Math.sign(z - q.z) + 0.15;
+      if (s < 0.05) continue;
+    } else if (!flat && (((q.x0 + q.x1) / 2 - x) * nx + ((q.y0 + q.y1) / 2 - y) * ny < 0.05 || nz > 0.5)) continue; // (a wall's own room side alone)
     if (l > best) best = l;
   }
   if (!flat && z < 7) for (const q of washes) {
@@ -115,25 +116,25 @@ export const lit = (l: number): void => { said = l; };
 /** (or no more than this: a coal stays a coal in the brightest light) */
 export const cap = (l: number): void => { most = l; };
 /** How the floor's own tone goes where no light falls: large calm fields, stone by stone (great_furnace.ts); in the light there are none: a pool is one piece. */
-export const FIELD = { f: (_x: number, _y: number): number => 0 };
-export const LIFT = [0, 1.8, 2.8, 2.8, 3.8], ROWOF = [0, 1, 1, 2, 2];
-export function light(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, _what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
-  got = said >= 0 ? said : z < -0.2 ? 0 : lightAt(x, y, z, nx, ny, nz, flat, free);
+export const FIELD = { f: (_x: number, _y: number): number => 0, up: (_x: number, _y: number): number => 0 };
+export const LIFT = [0, 0.8, 1.8, 1.8, 3.75], ROWOF = [0, 1, 1, 2, 2];
+export function light(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
+  got = said >= 0 ? said : z < -0.2 ? 0 : lightAt(x, y, z, nx, ny, nz, flat, free, what);
   got = mn(got, most); said = -1; most = 4;
   // (what the night itself gives: from above most, a little from the left)
   const amb = 0.5 + 0.45 * mx(0, 1 - ab(nz) * 2) + 1.5 * mx(0, nz) + 0.95 * mx(0, ny) - 0.3 * mx(0, nx) + 0.2 * mx(0, -ny);
-  return [amb + (flat && got === 0 ? FIELD.f(x, y) : 0), LIFT[got]];
+  return [amb + (flat && got === 0 ? FIELD.f(x, y) : 0), LIFT[got] + (flat && got > 0 && got < 4 ? FIELD.up(x, y) : 0)];
 }
 export const takes = (): number => ROWOF[got];
 export const lastLight = (): number => got;
 
 // --- building at a wall ---
 /** A WALL'S OWN MEASURE: u along it (from `c`), w out of it, z up. Told so, a thing stands the same at either of a room's two far walls, the one the other's mirror. */
-export type Frame = { face: 'x' | 'y'; p: number; c: number; T: (f: F3) => F3; B: (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number) => number[]; at: (u: number, w: number) => [number, number]; of: (x: number, y: number) => [number, number] };
-export const frame = (face: 'x' | 'y', p: number, c: number): Frame => ({
-  face, p, c,
-  T: face === 'y' ? (f) => (x, y, z) => f(x - c, y - p, z) : (f) => (x, y, z) => f(y - c, x - p, z),
-  B: (u0, w0, z0, u1, w1, z1) => (face === 'y' ? [c + u0, p + w0, z0, c + u1, p + w1, z1] : [p + w0, c + u0, z0, p + w1, c + u1, z1]),
+export type Frame = { face: 'x' | 'y'; p: number; c: number; /** (how high the ground is it stands on) */ lift: number; T: (f: F3) => F3; B: (u0: number, w0: number, z0: number, u1: number, w1: number, z1: number) => number[]; at: (u: number, w: number) => [number, number]; of: (x: number, y: number) => [number, number] };
+export const frame = (face: 'x' | 'y', p: number, c: number, lift = 0): Frame => ({
+  face, p, c, lift,
+  T: face === 'y' ? (f) => (x, y, z) => f(x - c, y - p, z - lift) : (f) => (x, y, z) => f(y - c, x - p, z - lift),
+  B: (u0, w0, z0, u1, w1, z1) => (face === 'y' ? [c + u0, p + w0, z0 + lift, c + u1, p + w1, z1 + lift] : [p + w0, c + u0, z0 + lift, p + w1, c + u1, z1 + lift]),
   at: (u, w) => (face === 'y' ? [c + u, p + w] : [p + w, c + u]),
   of: (x, y) => (face === 'y' ? [x - c, y - p] : [y - c, x - p]),
 });
@@ -143,7 +144,7 @@ type More = { stand?: boolean; d?: number; v?: F3; paint?: (u: number, w: number
 export const part = (F: Frame, f: F3, m: number | F3, b: [number, number, number, number, number, number], q: More = {}): Obj => ({
   f: F.T(f), m: typeof m === 'number' ? m : F.T(m), box: F.B(...b), stand: q.stand, d: q.d === undefined ? undefined : F.c + F.p + q.d, v: q.v ? F.T(q.v) : undefined, ghost: q.ghost,
   slice: q.slice ? (x, y) => q.slice!(...F.of(x, y)) : undefined,
-  paint: q.paint ? (x, y, z, nx, ny, nz) => { const [u, w] = F.of(x, y); if (F.face === 'y') q.paint!(u, w, z, nx, ny, nz); else q.paint!(u, w, z, ny, nx, nz); } : undefined,
+  paint: q.paint ? (x, y, z, nx, ny, nz) => { const [u, w] = F.of(x, y); if (F.face === 'y') q.paint!(u, w, z - F.lift, nx, ny, nz); else q.paint!(u, w, z - F.lift, ny, nx, nz); } : undefined,
 });
 export const put = (...a: Parameters<typeof part>): void => { A.add(part(...a)); };
 /** Rivets in a row: how far (u, v) is from the nearest, `g` apart. */

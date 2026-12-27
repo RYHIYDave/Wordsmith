@@ -16,9 +16,9 @@ const mx = Math.max, mn = Math.min, ab = Math.abs;
 export function heapAt(F: Frame, b: [number, number, number, number], q: { z?: number; high: (u: number, w: number) => number; hot: (u: number, w: number, z: number) => number; seed: number; size?: number; ash?: number; thick?: number; within?: F3; d?: number; stand?: boolean; many?: number }): Heap {
   const B = F.B(b[0], b[1], 0, b[2], b[3], 0);
   const H = new Heap({
-    x0: B[0], y0: B[1], x1: B[3], y1: B[4], z: q.z, seed: q.seed, size: q.size, ash: q.ash, thick: q.thick, many: q.many,
+    x0: B[0], y0: B[1], x1: B[3], y1: B[4], z: (q.z ?? 0) + F.lift, seed: q.seed, size: q.size, ash: q.ash, thick: q.thick, many: q.many,
     high: (x, y) => { const [u, w] = F.of(x, y); return u < b[0] || u > b[2] || w < b[1] || w > b[3] ? 0 : q.high(u, w); },
-    hot: (x, y, z) => { const [u, w] = F.of(x, y); return q.hot(u, w, z); },
+    hot: (x, y, z) => { const [u, w] = F.of(x, y); return q.hot(u, w, z - F.lift); },
     within: q.within ? F.T(q.within) : undefined,
   });
   A.add({ f: H.f, m: COAL, box: H.box(), stand: q.stand ?? true, d: F.c + F.p + (q.d ?? (b[0] + b[2] + b[1] + b[3]) / 2), paint: H.paint });
@@ -31,7 +31,7 @@ export function hill(F: Frame, cu: number, cw: number, ru: number, rw: number, h
     seed, ...more, high: (u, w) => { const t = e1(u, w); return t > 1 ? 0 : high * (1 - t ** 1.6) ** 0.9; }, d: cu + cw,
     hot: (u, w, z) => (heat <= 0 ? 0 : mx(0, mn(1, heat * (1.22 - e1(u, w) * 0.85 + 0.15 * (1 - z / high)) * (0.8 + 0.45 * noise(u * 0.7 + 9, w * 0.7 + 9, seed + 1))))),
   });
-  if (heat > 0.12) { const [x, y] = F.at(cu, cw), rx = F.face === 'y' ? ru : rw, ry = F.face === 'y' ? rw : ru; G.rim({ x0: x - rx, y0: y - ry, x1: x + rx, y1: y + ry, d: (a, b) => (Math.hypot((a - x) / rx, (b - y) / ry) - 1) * mn(rx, ry), r: more.rim ?? 0.35 + heat * 0.75, k: 1, z: high * 0.4 }); }
+  if (heat > 0.12) { const [x, y] = F.at(cu, cw), rx = F.face === 'y' ? ru : rw, ry = F.face === 'y' ? rw : ru; G.rim({ x0: x - rx, y0: y - ry, x1: x + rx, y1: y + ry, d: (a, b) => (Math.hypot((a - x) / rx, (b - y) / ry) - 1) * mn(rx, ry), r: more.rim ?? 0.3 + heat * 0.55, k: 1, z: high * 0.4 + F.lift }); }
 }
 /** Crumbs of it strewn about: cold ones, and a few that still burn. */
 export const crumbs = (F: Frame, cu: number, cw: number, r: number, seed: number, many = 0.16, heat = 0.25): void => {
@@ -48,12 +48,13 @@ export const arch = (q: Arch, u: number, z: number, r = 0): number => {
 const top = (q: Arch): number => q.z1 + q.half;
 /** ONE MOUTH OF THE FURNACE: a ring of iron bound and riveted round its arch, brick within burnt to glass; coals heaped to its sill; its two leaves of iron stand open.
  *  `deep` how far in it goes; `k` its light (1 to 4), `far` how far that goes over the floor; `leaves`: whether it has doors, and how far they stand open (radians). */
-export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: number; wide: number; ring: number; out: number; leaves?: number; heat?: number; seed: number; tongue?: number }): void {
+export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: number; wide: number; ring: number; out: number; leaves?: number; heat?: number; seed: number; box?: boolean }): void {
   const { c, half, z0 } = q, H = top(q), heat = o.heat ?? 1;
-  A.carve(F.T((u, w, z) => mx(arch(q, u, z, -0.08), -w - o.deep - 0.3)), F.B(c - half - 0.2, -o.deep - 0.4, z0 - 0.2, c + half + 0.2, 0.6, H + 0.2));
+  // (`box`: in a stove's own side, which has its throat already)
+  if (!o.box) A.carve(F.T((u, w, z) => mx(arch(q, u, z, -0.08), -w - o.deep - 0.3)), F.B(c - half - 0.2, -o.deep - 0.4, z0 - 0.2, c + half + 0.2, 0.6, H + 0.2));
   // (its throat: brick, lit from the bed up)
-  put(F, (u, w, z) => mx(arch(q, u, z, -0.3), -arch(q, u, z, 0), w - 0.02, -w - o.deep - 0.3), BRICK, [c - half - 0.3, -o.deep - 0.3, z0 - 0.3, c + half + 0.3, 0.02, H + 0.3], { paint: (u, w, z) => throat(u, w, z) });
-  put(F, (u, w, z) => mx(arch(q, u, z, -0.3), ab(w + o.deep + 0.15) - 0.15), BRICK, [c - half - 0.3, -o.deep - 0.3, z0 - 0.3, c + half + 0.3, -o.deep, H + 0.3], { paint: (u, w, z) => throat(u, w, z) });
+  if (!o.box) put(F, (u, w, z) => mx(arch(q, u, z, -0.3), -arch(q, u, z, 0), w - 0.02, -w - o.deep - 0.3), BRICK, [c - half - 0.3, -o.deep - 0.3, z0 - 0.3, c + half + 0.3, 0.02, H + 0.3], { paint: (u, w, z) => throat(u, w, z) });
+  if (!o.box) put(F, (u, w, z) => mx(arch(q, u, z, -0.3), ab(w + o.deep + 0.15) - 0.15), BRICK, [c - half - 0.3, -o.deep - 0.3, z0 - 0.3, c + half + 0.3, -o.deep, H + 0.3], { paint: (u, w, z) => throat(u, w, z) });
   const throat = (u: number, w: number, z: number): void => {
     const h = 0.24, n = Math.floor(z / h), l = 0.52, f = ((w < -o.deep + 0.05 ? u : w) + (n & 1) * 0.26 + 40) % l;
     S.m = BRICK; S.v = (h2(Math.floor(((w < -o.deep + 0.05 ? u : w) + (n & 1) * 0.26 + 40) / l), n, o.seed) - 0.5) * 0.9 - (mn(f, l - f) < 0.025 || (z / h) % 1 < 0.1 ? 0.9 : 0);
@@ -62,20 +63,33 @@ export function mouth(F: Frame, q: Arch, o: { deep: number; k: number; far: numb
   };
   // THE COALS in it, heaped to the sill and rising toward the back; white at the heart, black crust above
   const rise = (w: number): number => mn(H - z0 - 0.5, 0.18 + mx(0, -w) * 0.62);
-  heapAt(F, [c - half, -o.deep, c + half, 0.1], { z: z0 - 0.35, seed: o.seed, size: 0.85 + half * 0.2, ash: 0.12, stand: false, high: (u, w) => (0.35 + rise(w)) * (1 - 0.25 * ((u - c) / half) ** 4), hot: (u, w, z) => heat * mx(0.25, mn(1, 1.16 - mx(0, z - z0 - 0.1) * 0.3 - ab(u - c) / half * 0.14 + (noise(u * 1.1 + 40, w * 1.1 + z + 40, o.seed) - 0.5) * 0.8)), within: (u, _w, z) => arch(q, u, mx(z, z0 + 0.1), 0.02) });
+  heapAt(F, [c - half, -o.deep, c + half, 0.1], { z: z0 - 0.35, seed: o.seed, size: 0.85 + half * 0.2, ash: 0.12, stand: !!o.box, d: o.box ? c - 0.5 : undefined, high: (u, w) => (0.35 + rise(w)) * (1 - 0.25 * ((u - c) / half) ** 4), hot: (u, w, z) => heat * mx(0.25, mn(1, 1.16 - mx(0, z - z0 - 0.1) * 0.3 - ab(u - c) / half * 0.14 + (noise(u * 1.1 + 40, w * 1.1 + z + 40, o.seed) - 0.5) * 0.8)), within: (u, _w, z) => arch(q, u, mx(z, z0 + 0.1), 0.02) });
   // THE RING: heavy plates end to end, a rivet in each joint's two sides
   const R = o.ring;
   put(F, (u, w, z) => {
     const a = u - c, e = arch(q, u, z, 0), th = z > q.z1 ? Math.atan2(z - q.z1, a) : a > 0 ? (z - q.z1) / half : Math.PI - (z - q.z1) / half, s = th * half, g = ab(((s / 0.86 + 40.5) % 1) - 0.5) * 0.86;
     const body = mx(e - R, -e, w - o.out, -w - 0.3, z0 - 0.42 - z), lip = mx(ab(e - R) - 0.055, w - o.out - 0.07, -w, z0 - 0.42 - z);
     return mn(mx(body, 0.03 - g < 0 ? -9 : mn(0.03 - g + 0.02, body + 0.05)), lip, mx(Math.hypot(mn(ab(g - 0.16), ab(g - 0.36)), ab(e - R * 0.5) - R * 0.2) - 0.05, w - o.out - 0.045, -w));
-  }, IRON, [c - half - R - 0.1, -0.3, z0 - 0.42, c + half + R + 0.1, o.out + 0.1, H + R + 0.1]);
+  }, IRON, [c - half - R - 0.1, -0.3, z0 - 0.42, c + half + R + 0.1, o.out + 0.1, H + R + 0.1], o.box ? { stand: true, d: c } : {});
   // (its sill: one great bar, worn hollow where the coals are raked over it)
-  put(F, (u, w, z) => mx(ab(u - c) - half - R - 0.12, z - z0 - 0.02 + 0.1 * mx(0, 1 - ((u - c) / half) ** 2), w - o.out - 0.28, -w - 0.4), IRON, [c - half - R - 0.12, -0.4, 0, c + half + R + 0.12, o.out + 0.28, z0 + 0.04], { v: (_u, w, z) => (z < z0 - 0.12 && ab(w - o.out - 0.28) < 0.03 && ab(z - z0 + 0.16) < 0.03 ? -1 : 0) });
-  G.fan({ face: F.face, p: F.p + 0.1, c: F.c + c, half: half * 0.96, far: o.far, wide: o.wide, k: o.k, high: H - z0, from: z0 });
-  G.wash({ face: F.face, p: F.p, c: F.c, out: o.out + 0.35, e: (u, z) => arch(q, u, z, 0), r: 0.5 + half * 0.55, k: 1 });
+  put(F, (u, w, z) => mx(ab(u - c) - half - R - 0.12, z - z0 - 0.02 + 0.1 * mx(0, 1 - ((u - c) / half) ** 2), w - o.out - 0.28, -w - 0.4), IRON, [c - half - R - 0.12, -0.4, 0, c + half + R + 0.12, o.out + 0.28, z0 + 0.04], { v: (_u, w, z) => (z < z0 - 0.12 && ab(w - o.out - 0.28) < 0.03 && ab(z - z0 + 0.16) < 0.03 ? -1 : 0), ...(o.box ? { stand: true, d: c + 0.1 } : {}) });
+  G.fan({ face: F.face, p: F.p + 0.1, c: F.c + c, half: half * 0.96, far: o.far, wide: o.wide, k: o.k, high: H - z0, from: z0 + F.lift });
+  G.wash({ face: F.face, p: F.p, c: F.c, out: o.out + 0.35, e: (u, z) => arch(q, u, z - F.lift, 0), r: 0.5 + half * 0.55, k: 1 });
   if (o.leaves) for (const s of [-1, 1]) leaf(F, q, s, o.leaves, o.out, o.k);
 }
+/** A STOVE THAT STANDS BY ITSELF, where no wall is high enough for a mouth: a block of riveted plate, its door toward the room, a flue up from it. 4 by 1.7 tiles. */
+export function stove(F: Frame, o: { k: number; far: number; seed: number; heat?: number }): void {
+  const q: Arch = { c: 2, half: 0.95, z0: 0.36, z1: 0.9 }, D = 1.55, N = shifted(F, D);
+  put(F, (u, w, z) => {
+    const a = ab(u - 2), b = mx(a - 1.55, ab(w - D / 2) - D / 2, z - 2.35, (a + z - 1.55 - 2.35 + 0.35) * 0.7071), hole = mx(arch(q, u, z, 0), D - 1.3 - w);
+    let d = mx(b, -hole);
+    d = mn(d, mx(b - 0.06, mn(ab(z - 0.12), ab(z - 1.95)) - 0.07, -hole), mx(Math.hypot(ab(((u / 0.34 + 40.5) % 1) - 0.5) * 0.34, z - 1.95) - 0.045, b - 0.09));
+    return mn(d, mx(ab(a - 1.35) - 0.14, ab(ab(w - D / 2) - 0.55) - 0.14, z - 0.12));
+  }, (u, w, z) => (arch(q, u, z, -0.05) < 0 && w < D - 0.02 ? BRICK : IRON), [0.3, -0.1, 0, 3.7, D + 0.1, 2.45], { stand: true, d: 2 + 0.7, paint: (u, w, z) => { if (arch(q, u, z, -0.06) < 0 && w < D - 0.02) { S.m = BRICK; S.v = (noise(u * 6 + w * 4 + 40, z * 5, o.seed) - 0.5) * 0.8; G.lit(mn(o.k, z < 1.1 ? 4 : 3)); } else { S.m = IRON; S.v = (noise(u * 2 + 40, z * 2 + w, o.seed) - 0.5) * 0.8 + 0.1; } } });
+  mouth(N, q, { deep: 1.2, k: o.k, far: o.far, wide: 0.36, ring: 0.24, out: 0.16, leaves: 2.15, heat: o.heat ?? 1, seed: o.seed, box: true });
+  flue(F, 1.5, 0.75, 0.3, 2.3, 4.6);
+}
+const shifted = (F: Frame, d: number): Frame => G.frame(F.face, F.p + d, F.c, F.lift);
 /** A leaf of its door: half an arch of riveted plate, hung on two straps, stood open. */
 function leaf(F: Frame, q: Arch, s: number, open: number, out: number, k: number): void {
   const L = q.half, hu = q.c + s * (L + 0.16), hw = out + 0.12, cu = -s * Math.cos(open), cw = Math.sin(open), H = top(q);
@@ -129,8 +143,8 @@ export function plate(F: Frame, c: number, half: number, z1: number, out: number
 
 // --- the bellows ---
 /** A BELLOWS as large as a wagon, its nose toward u0: two boards of oak bound in iron, leather in folds between; `k` how far it is open. */
-export function bellows(F: Frame, u0: number, L: number, w0: number, k: number): Obj[] {
-  const W = 1.55, z0 = 0.62, lift = 0.4 + 1.55 * k;
+export function bellows(F: Frame, u0: number, L: number, w0: number, k: number, W = 1.55): Obj[] {
+  const z0 = 0.62, lift = 0.4 + 1.55 * k;
   // (t: 0 at its nose, 1 at its tail)
   const wide = (t: number): number => { const s = mn(1, mx(0, t)); return W * (0.24 + 0.76 * Math.sin(mn(1, s * 1.25) * 1.5708)) * (s > 0.8 ? Math.sqrt(mx(0.02, 1 - ((s - 0.8) / 0.26) ** 2)) : 1); };
   const topAt = (t: number): number => z0 + 0.2 + (lift - 0.06) * mx(0, t) ** 0.92;
@@ -189,7 +203,7 @@ export function tub(F: Frame, cu: number, cw: number, seed: number, heat: number
   const lo = more.load ?? 0.42;
   const inT = L((a, b, z) => mx(side(a, b, mn(z, 1.0)) + 0.07, 0.42 - z)) as F3;
   heapAt(F, al === 'u' ? [cu - 0.85, cw - 0.65, cu + 0.85, cw + 0.65] : [cu - 0.65, cw - 0.85, cu + 0.65, cw + 0.85], { z: 0.8, seed, size: 0.72, ash: 0.2, d: cu + cw + 0.01, high: (u, w) => { const a = al === 'u' ? (u - cu) / 0.8 : (w - cw) / 0.8, b = al === 'u' ? (w - cw) / 0.6 : (u - cu) / 0.6, t = Math.hypot(a, b); return t > 1.05 ? 0 : 0.2 + lo * (1 - t * t) + 0.08; }, hot: (u, w, z) => heat * mx(0.2, mn(1, 1.15 - Math.hypot(u - cu, w - cw) * 0.45 - (z - 1.0) * 0.4)), within: inT });
-  if (heat > 0.2) { const [x, y] = F.at(cu, cw), rx = (F.face === 'y') === (al === 'u') ? 0.8 : 0.6, ry = rx === 0.8 ? 0.6 : 0.8; G.rim({ x0: x - rx, y0: y - ry, x1: x + rx, y1: y + ry, d: (a, b) => mx(0.0, Math.hypot(mx(0, ab(a - x) - rx + 0.2), mx(0, ab(b - y) - ry + 0.2)) - 0.2), r: 0.75, k: 1, z: 1.0 }); }
+  if (heat > 0.2) { const [x, y] = F.at(cu, cw), rx = (F.face === 'y') === (al === 'u') ? 0.8 : 0.6, ry = rx === 0.8 ? 0.6 : 0.8; G.rim({ x0: x - rx, y0: y - ry, x1: x + rx, y1: y + ry, d: (a, b) => mx(0.0, Math.hypot(mx(0, ab(a - x) - rx + 0.2), mx(0, ab(b - y) - ry + 0.2)) - 0.2), r: 0.75, k: 1, z: 1.0 + F.lift }); }
 }
 /** Rails for them: two bars of iron on sleepers, along u from a to b (or along w). */
 export function rails(F: Frame, a: number, b: number, at: number, along: 'u' | 'w' = 'u'): void {
@@ -209,7 +223,7 @@ export function trough(F: Frame, a: number, b: number, at: number, seed: number,
     heapAt(F, al === 'u' ? [s, at - half, e, at + half] : [at - half, s, at + half, e], { z: 0.06, seed: seed + Math.round(s), size: 0.78, ash: 0.18, d: (s + e) / 2 + at + 0.01, high: (u, w) => { const q = al === 'u' ? u : w, t = (al === 'u' ? w : u) - at; return q < a + 0.1 || q > b - 0.1 || ab(t) > half - 0.09 ? 0 : H + 0.12 + 0.24 * noise(q * 0.9 + 60, 3, seed) * (1 - (t / half) ** 2); }, hot: (u, w, z) => { const q = al === 'u' ? u : w; return heat * mx(0.15, mn(1, 0.72 + (noise(q * 0.55 + 60, 7, seed) - 0.5) * 1.1 - (z - H) * 0.3)); } });
   }
   const [x0, y0] = al === 'u' ? F.at(a, at - half) : F.at(at - half, a), [x1, y1] = al === 'u' ? F.at(b, at + half) : F.at(at + half, b);
-  G.rim({ x0: mn(x0, x1), y0: mn(y0, y1), x1: mx(x0, x1), y1: mx(y0, y1), d: (x, y) => Math.hypot(mx(0, mn(x0, x1) - x, x - mx(x0, x1)), mx(0, mn(y0, y1) - y, y - mx(y0, y1))) - 0.01, r: more.r ?? 1.6, k: more.k ?? 1, z: 0.4 });
+  G.rim({ x0: mn(x0, x1), y0: mn(y0, y1), x1: mx(x0, x1), y1: mx(y0, y1), d: (x, y) => Math.hypot(mx(0, mn(x0, x1) - x, x - mx(x0, x1)), mx(0, mn(y0, y1) - y, y - mx(y0, y1))) - 0.01, r: more.r ?? 1.6, k: more.k ?? 1, z: 0.4 + F.lift });
 }
 
 // --- the chute ---

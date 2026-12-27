@@ -111,6 +111,8 @@ export type Skin = {
   other: (m: number, x: number, y: number, z: number, nz: number) => void;
   /** (no dither where two tones meet: an edge, and a smaller file) */
   crisp?: boolean;
+  /** How far up the shade of touch is asked after on flat ground (0.62 if not told); below a quarter each thing's own shape is asked, and no thing has a square of dusk about it. */
+  touch?: number;
   /** Each thing's own shape is asked from further off: no square shade round a round thing on open ground. */
   fine?: boolean;
   /** AN HOUR OF ITS OWN for a part of the place: the light's way there over the floor for each unit it falls (null: the place's). */
@@ -767,7 +769,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   const r1 = 0.055, c1 = near(px + nx * r1, py + ny * r1, pz + nz * r1, ground) / r1, r2 = 0.24, c2 = near(px + nx * r2, py + ny * r2, pz + nz * r2, ground) / r2;
   touching = false;
   let ao = mn(1, 0.42 + 0.58 * mn(1, c1 * 0.45 + c2 * 0.62));
-  const r3 = skin.fine ? 0.3 : 0.62;
+  const r3 = skin.touch ?? (skin.fine ? 0.3 : 0.62);
   if (flat && skin.openGround) ao = 1; else if (flat && !skin.light) { touching = true; ao = mn(ao, 0.5 + 0.5 * mn(1, (near(px, py, pz + r3, ground) / r3) * 1.05)); touching = false; }
   let edge = flat ? 0 : mx(0, 1 + near(px - nx * 0.045, py - ny * 0.045, pz - nz * 0.045, ground) / 0.045 - 0.12);
   if (unders.length) edge = mn(1, edge); // (a sliver thinner than that is no brighter than an edge)

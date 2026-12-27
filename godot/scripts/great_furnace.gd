@@ -58,10 +58,30 @@ static func lay(map) -> bool:
 	return true
 
 
-## (portal_run.gd one_boss) The Stoker, where he waits.
-static func place(own: Dictionary) -> void:
+## (portal_run.gd one_boss) The Stoker, where he waits; and whoever of the floor's own stood where something stands now, on the nearest free tile.
+static func place(own: Dictionary, all: Array, map) -> void:
 	if not laid:
 		return
+	var had := {}
+	for m in all:
+		had[Vector2i(floori(float(m["x"])), floori(float(m["y"])))] = true
+	for m in all:
+		var c := Vector2i(floori(float(m["x"])), floori(float(m["y"])))
+		if is_same(m, own) or map.walkable(c.x, c.y):
+			continue
+		var best := Vector2i(-1, -1)
+		var bd := 1 << 30
+		for y in range(-6, 7):
+			for x in range(-6, 7):
+				var q := c + Vector2i(x, y)
+				var d := x * x + y * y
+				if d < bd and not had.has(q) and map.walkable(q.x, q.y):
+					bd = d
+					best = q
+		if best.x >= 0:
+			had[best] = true
+			m["x"] = best.x + 0.5
+			m["y"] = best.y + 0.5
 	own["x"] = stand.x
 	own["y"] = stand.y
 	own["fx"] = faces.x

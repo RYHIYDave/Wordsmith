@@ -85,9 +85,9 @@ export class Heap {
       }
     }
   }
-  private at(x: number, y: number): number { return (Math.floor((y - this.w.y0) / this.g) + 3) * this.gw + Math.floor((x - this.w.x0) / this.g) + 3; }
+  private at(x: number, y: number): number { return mn(this.gh - 1, mx(0, Math.floor((y - this.w.y0) / this.g) + 3)) * this.gw + mn(this.gw - 1, mx(0, Math.floor((x - this.w.x0) / this.g) + 3)); }
   private put(n: number): void {
-    const q = this.L[n], R = q.r * 1.05 + 0.1, x0 = Math.floor((q.x - R - this.w.x0) / this.g) + 3, x1 = Math.floor((q.x + R - this.w.x0) / this.g) + 3, y0 = Math.floor((q.y - R - this.w.y0) / this.g) + 3, y1 = Math.floor((q.y + R - this.w.y0) / this.g) + 3;
+    const q = this.L[n], R = q.r * 1.05 + 0.27, x0 = Math.floor((q.x - R - this.w.x0) / this.g) + 3, x1 = Math.floor((q.x + R - this.w.x0) / this.g) + 3, y0 = Math.floor((q.y - R - this.w.y0) / this.g) + 3, y1 = Math.floor((q.y + R - this.w.y0) / this.g) + 3;
     for (let j = mx(0, y0); j <= mn(this.gh - 1, y1); j++) for (let i = mx(0, x0); i <= mn(this.gw - 1, x1); i++) this.cells[j * this.gw + i].push(n);
   }
   private *round(x: number, y: number, R: number): Iterable<number> {
@@ -112,7 +112,7 @@ export class Heap {
       if (e < d) { d = e; this.last = n; }
     }
     // (a place off the grid's own cell asks only what is near it: never a step past what the next cell holds)
-    d = mn(d, 0.1);
+    d = mn(d, 0.26);
     if (w.within) d = mx(d, w.within(x, y, z));
     return d;
   };

@@ -460,7 +460,7 @@ static func one_boss(main, data: Dictionary, map) -> void:
 		out.append(m)
 	if own != null:
 		if boss == "stoker":
-			Furnace.Great.place(own)
+			Furnace.Great.place(own, out, map)
 		out = out.filter(func(m): return not bool(m["boss"]))
 		own["boss"] = true
 		own["elite"] = false
