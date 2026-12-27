@@ -1946,6 +1946,9 @@ func _ready() -> void:
 	# (THE PAINTED MOVES of every hero, painted_moves.gd: off, on with the heroes' row of the test page)
 	if _arg("paintedmoves") != "":
 		preload("res://scripts/painted_moves.gd").ON = _arg("paintedmoves") == "1"
+	# (THE HEROES FIRST, each drawn new and a quarter larger, first/first.gd: off till his yes)
+	if _arg("heroesfirst") != "":
+		preload("res://scripts/first/first.gd").ON = _arg("heroesfirst") == "1"
 	# (THE THINGS IN THE BAG PAINTED ANEW, items_anew.gd: off; it belongs to the test page's "Everything new")
 	if _arg("itemsanew") != "":
 		preload("res://scripts/items_anew.gd").ON = _arg("itemsanew") == "1"

@@ -1,0 +1,169 @@
+// THE HEROES FIRST: A HERO'S NEW PICTURES INTO THE GAME, the same way for every one of them (godot/scripts/first/first.gd shows them behind `--heroesfirst=1`).
+//      npx tsx tools/first/bake.ts <hero>                 all his lists
+//      npx tsx tools/first/bake.ts <hero> tap1 tap2       only these again, the others as they were baked last (.bake/first/<hero>/)
+// HOW A HERO IS ENTERED: write tools/first/<hero>_lists.ts, `export const HERO: FirstHero = {...}` (below), and run this. It writes godot/assets/first/<hero>/<hero>.json and its
+// sheets, one byte a dot; the game finds him by that file. No other file is touched, no list of names is kept anywhere. Off, and for a hero without the file, all is as it was.
+//
+// WHAT A LIST IS: a move seen from eight sides, `n` pictures, thirty a second unless `fps` says otherwise. The game goes on choosing what he does as it does today and asks for the
+// list of the same NAME, at the same moment of it; a list that is not here is shown in his old pictures. THE NAMES (first.gd `name_of`):
+//   stand run town_stand town_run   tap1 tap2 tap3   hold hold_on hold_end   roll   struck_f struck_b   fall   big_in big_1 big_2 big_3 big_on big_go big_end big_walk
+//   tap1_walk0 .. tap3_walk3 and hold_walk0 .. 3 where he strikes as he walks (0 the way he faces, then round to his right); without them tap1 .. is shown
+//   leap leap_land and rest1 rest2 rest3 for the Warrior.   Names of a hero's own are his file's own names of today.
+//   `hit`: the picture the blow lands on (the first is 0): the game lands it there whatever his pace. The pictures before it take as long as his wind-up takes today.
+//   `stride`: how many TILES he goes in one round of a walk, so that his feet grip the floor; without it the round takes as long as it does today.
+//   A move may have more pictures than today's: his way home is played on while he stands (any step or move cuts it).
+//   `blow`: what the world answers when it meets somebody (godot/scripts/first/answers.gd says what may stand in it): `way` [ahead, to his left] the way it goes as it lands ...
+//   `room(i)`: places in his own room (x the way he faces, y to his left, z up, in dots) the game needs at picture i: `feet` the middle of each foot, for his shade; `knot` where his
+//   loose cloth is fixed and `trunk` [hips, neck], which it may not go through; `tip` and `root` of what he strikes with.
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import zlib from 'node:zlib';
+import type { WuSide } from '../../src/art/warrior_up';
+import type { V3 } from '../../src/art/skeleton';
+// @ts-expect-error (plain JavaScript)
+import { crc32 } from '../png.mjs';
+
+/** The eight sides in the game's order (baked_hero.gd SIDES), each painted; how far each turns him to his left is art/warrior_up.ts WU_SPIN. */
+export const SIDES: readonly WuSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
+/** A painted picture: `d` red, green, blue, alpha; the floor point under him is dot (ax, ay) of it. */
+export interface Shot { w: number; h: number; d: Uint8ClampedArray | Uint8Array; ax: number; ay: number }
+export type Room = Record<string, V3 | readonly V3[]>;
+export interface FirstList {
+  n: number; fps?: number; hit?: number; stride?: number; blow?: Record<string, unknown>;
+  shot: (side: WuSide, i: number) => Shot;
+  room?: (i: number) => Room;
+}
+export interface FirstHero {
+  hero: string;
+  /** Dots from sole to crown (58 before). */
+  tall: number;
+  lists: Record<string, FirstList>;
+  /** His loose cloth, hung by the game (godot/scripts/first/cloth.gd says what one is). */
+  cloth?: readonly unknown[];
+  /** Anything else of his own that his own script (godot/scripts/first/<hero>.gd) reads. */
+  more?: Record<string, unknown>;
+}
+
+interface Cut { w: number; h: number; ax: number; ay: number; d: Uint8Array; key: string }
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
+const listsOf = async (hero: string): Promise<FirstHero> => ((await import(pathToFileURL(path.join(HERE, `${hero}_lists.ts`)).href)) as { HERO: FirstHero }).HERO;
+
+/** Cut to the box round him. */
+function cut(s: Shot): Cut {
+  let x0 = s.w, y0 = s.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.d[(y * s.w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 0; }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, d = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) d.set(s.d.subarray(((y0 + y) * s.w + x0) * 4, ((y0 + y) * s.w + x0 + w) * 4), y * w * 4);
+  for (let i = 3; i < d.length; i += 4) if (!d[i]) d[i - 1] = d[i - 2] = d[i - 3] = 0;
+  const ax = s.ax - x0, ay = s.ay - y0;
+  return { w, h, ax, ay, d, key: createHash('md5').update(`${w} ${h} ${ax} ${ay} `).update(d).digest('hex') };
+}
+
+// --- one of the painters, side by side
+if (!isMainThread && workerData?.first) {
+  const H = await listsOf(workerData.first as string);
+  parentPort!.on('message', ([name, side]: [string, WuSide]) => {
+    const L = H.lists[name], out: Cut[] = [];
+    try { for (let i = 0; i < L.n; i++) out.push(cut(L.shot(side, i))); } catch (e) { parentPort!.postMessage({ name, side, error: `${(e as Error).stack}` }); return; }
+    parentPort!.postMessage({ name, side, out }, out.map((c) => c.d.buffer as ArrayBuffer));
+  });
+  parentPort!.postMessage('ready');
+}
+
+/** A picture of numbers, a byte a dot (PNG, grey, 8 bits). */
+function greyPng(w: number, h: number, d: Uint8Array): Buffer {
+  const chunk = (t: string, b: Buffer): Buffer => { const n = Buffer.alloc(4), c = Buffer.alloc(4), td = Buffer.concat([Buffer.from(t, 'ascii'), b]); n.writeUInt32BE(b.length); c.writeUInt32BE(crc32(td)); return Buffer.concat([n, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 0;
+  const raw = Buffer.alloc((w + 1) * h);
+  for (let y = 0; y < h; y++) raw.set(d.subarray(y * w, (y + 1) * w), y * (w + 1) + 1);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+const round = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * 10) / 10 : Array.isArray(v) ? v.map(round) : v);
+
+async function main(): Promise<void> {
+  const [hero, ...only] = process.argv.slice(2);
+  if (!hero) throw new Error('whose?   npx tsx tools/first/bake.ts <hero> [list ...]');
+  const t0 = Date.now(), H = await listsOf(hero), kept = path.join(ROOT, '.bake/first', hero), names = Object.keys(H.lists);
+  fs.mkdirSync(kept, { recursive: true });
+  const fileOf = (n: string): string => path.join(kept, `${n}.json.gz`);
+  const todo = names.filter((n) => !only.length || only.includes(n) || !fs.existsSync(fileOf(n)));
+  // --- painted, as many at a time as this machine has hands
+  const work = todo.flatMap((n) => SIDES.map((s) => [n, s] as [string, WuSide])).sort((a, b) => H.lists[b[0]].n - H.lists[a[0]].n);
+  const got = new Map<string, Record<string, Cut[]>>(todo.map((n) => [n, {}]));
+  if (work.length) await new Promise<void>((done, fail) => {
+    let left = work.length;
+    const begun = new Set<string>();
+    const hands = Math.min(Math.max(1, Number(process.env.HANDS ?? os.cpus().length)), work.length);
+    for (let k = 0; k < hands; k++) {
+      const w = new Worker(fileURLToPath(import.meta.url), { workerData: { first: hero }, execArgv: ['--import', 'tsx'] });
+      // (he stays with a list as long as there is something of it to do, for what a list needs worked out first, its cloth, is worked out by each who paints of it)
+      let mine = '';
+      const next = (): void => {
+        const rest = new Map<string, number>();
+        for (const [n] of work) rest.set(n, (rest.get(n) ?? 0) + 1);
+        if (!rest.size) { void w.terminate(); return; }
+        if (!rest.has(mine)) { const fresh = [...rest].filter(([n]) => !begun.has(n)); mine = (fresh.length ? fresh : [...rest]).sort((a, b) => b[1] * H.lists[b[0]].n - a[1] * H.lists[a[0]].n)[0][0]; }
+        begun.add(mine);
+        w.postMessage(work.splice(work.findIndex(([n]) => n === mine), 1)[0]);
+      };
+      w.on('message', (m: 'ready' | { name: string; side: WuSide; out?: Cut[]; error?: string }) => {
+        if (m !== 'ready') { if (m.error) { fail(new Error(`${m.name} from ${m.side}: ${m.error}`)); return; } got.get(m.name)![m.side] = m.out!; if (--left === 0) done(); }
+        next();
+      });
+      w.on('error', fail);
+    }
+  });
+  for (const n of todo) fs.writeFileSync(fileOf(n), zlib.gzipSync(JSON.stringify(SIDES.map((s) => got.get(n)![s].map((c) => ({ ...c, d: Buffer.from(c.d).toString('base64') })))), { level: 1 }));
+  // --- each picture once, laid on sheets in the order of the lists
+  const all: Cut[] = [], where = new Map<string, number>(), at: Record<string, number[][]> = {}, order: number[] = [];
+  for (const n of names) {
+    const sides = got.has(n) ? SIDES.map((s) => got.get(n)![s]) : (JSON.parse(zlib.gunzipSync(fs.readFileSync(fileOf(n))).toString()) as (Omit<Cut, 'd'> & { d: string })[][]).map((s) => s.map((c) => ({ ...c, d: new Uint8Array(Buffer.from(c.d, 'base64')) })));
+    const mine: number[] = [];
+    at[n] = sides.map((s) => s.map((c) => { let i = where.get(c.key); if (i === undefined) { i = all.push(c) - 1; where.set(c.key, i); mine.push(i); } return i; }));
+    order.push(...mine.sort((a, b) => all[b].h - all[a].h));
+  }
+  const count = new Map<number, number>();
+  for (const c of all) { const u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h); for (const v of u) if (v >>> 24) count.set(v, (count.get(v) ?? 0) + 1); }
+  let cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  const num = new Map<number, number>();
+  if (cols.length > 255) {
+    // (more colours than a byte can say: the rarest go to the nearest of the rest)
+    const more = cols.slice(255); cols = cols.slice(0, 255);
+    const far = (a: number, b: number): number => { let s = 0; for (const k of [0, 8, 16, 24]) s += (((a >>> k) & 255) - ((b >>> k) & 255)) ** 2 * (k === 24 ? 4 : 1); return s; };
+    for (const m of more) { let b = 0; for (let i = 1; i < cols.length; i++) if (far(cols[i], m) < far(cols[b], m)) b = i; num.set(m, b + 1); }
+    console.log(`(${more.length} rare colours went to their nearest)`);
+  }
+  cols.forEach((c, i) => num.set(c, i + 1));
+  const W = 2048, H2 = 2048, sheets: { d: Uint8Array; h: number }[] = [], frames: number[] = new Array(all.length * 7).fill(0);
+  let x = W, y = H2, row = 0;
+  for (const i of order) {
+    const c = all[i];
+    if (x + c.w + 1 > W) { x = 0; y += row + 1; row = 0; }
+    if (!sheets.length || y + c.h + 1 > H2) { sheets.push({ d: new Uint8Array(W * H2), h: 0 }); x = y = row = 0; }
+    const s = sheets[sheets.length - 1], u = new Uint32Array(c.d.buffer, c.d.byteOffset, c.w * c.h);
+    for (let q = 0; q < c.h; q++) for (let p = 0; p < c.w; p++) s.d[(y + q) * W + x + p] = num.get(u[q * c.w + p]) ?? 0;
+    frames.splice(i * 7, 7, sheets.length - 1, x, y, c.w, c.h, c.ax, c.ay);
+    x += c.w + 1; row = Math.max(row, c.h); s.h = Math.max(s.h, y + c.h);
+  }
+  const to = path.join(ROOT, 'godot/assets/first', hero);
+  fs.mkdirSync(to, { recursive: true });
+  for (const f of fs.readdirSync(to)) if (/^.*-\d+\.png$/.test(f) && f.startsWith(`${hero}-`) && Number(f.slice(hero.length + 1, -4)) >= sheets.length) for (const g of [f, `${f}.import`]) fs.rmSync(path.join(to, g), { force: true });
+  let bytes = 0;
+  sheets.forEach((s, i) => { const h = Math.min(H2, (s.h + 3) & ~3), png = greyPng(W, h, s.d.subarray(0, W * h)); bytes += png.length; fs.writeFileSync(path.join(to, `${hero}-${i}.png`), png); });
+  const hex = (c: number): string => `#${[0, 8, 16, 24].map((k) => ((c >>> k) & 255).toString(16).padStart(2, '0')).join('')}`;
+  const lists = Object.fromEntries(names.map((n) => {
+    const { n: many, fps, hit, stride, blow, room } = H.lists[n], rooms = room ? Array.from({ length: many }, (_, i) => room(i)) : [], keys = [...new Set(rooms.flatMap((r) => Object.keys(r)))];
+    return [n, { n: many, fps: fps ?? 30, ...(hit === undefined ? {} : { hit }), ...(stride === undefined ? {} : { stride }), ...(blow ? { blow } : {}), at: at[n], ...(keys.length ? { room: Object.fromEntries(keys.map((k) => [k, rooms.map((r) => round(r[k]))])) } : {}) }];
+  }));
+  const json = JSON.stringify({ hero: H.hero, tall: H.tall, sheets: sheets.map((_, i) => `${hero}-${i}.png`), inks: ['#00000000', ...cols.map(hex)], frames, lists, ...(H.cloth ? { cloth: H.cloth } : {}), ...(H.more ? { more: H.more } : {}) });
+  fs.writeFileSync(path.join(to, `${hero}.json`), json);
+  const dots = sheets.reduce((a, s) => a + W * Math.min(H2, (s.h + 3) & ~3), 0);
+  console.log(`${hero}: ${names.map((n) => `${n} ${H.lists[n].n}`).join(', ')}; painted now ${todo.length ? todo.join(', ') : 'nothing'}`);
+  console.log(`${all.length} pictures on ${sheets.length} sheets, ${cols.length} colours, ${(dots / 1048576).toFixed(1)} MB held, ${(bytes / 1048576).toFixed(2)} MB on the disk, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+}
+if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
