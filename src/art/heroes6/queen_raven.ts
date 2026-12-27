@@ -100,7 +100,7 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.15, lift: 0.14, whole: 1, least: 2, paint: (d) => fingers(d.tag) }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 3, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#0d0d1c', '#141629', '#1e2238', '#2a3048'), whole: 1 }),
-    shaft: c.stuff({ cold: 0.4, ramp: SHAFT, gain: 1.3, lift: 0.04, rim: 1, whole: 3, bold: 1.5, airy: true }),
+    shaft: c.stuff({ cold: 0.4, ramp: SHAFT, gain: 1.3, lift: 0.08, rim: 1, least: 3, whole: 3, bold: 1.5, airy: true }),
     hair: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.08, rim: 1, whole: 5 }),
   };
   // (what is one part for the dark line: all her plumage with the face in it; the bones of her crest; her scythe from the foot to the last feather)
