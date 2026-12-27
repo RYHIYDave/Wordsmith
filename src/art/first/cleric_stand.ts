@@ -55,9 +55,9 @@ export const RUN: ClericMove = {
     const lean = 9;
     return { ...standing(B), px: 1, py: 1.3 * Math.sin(p * TAU + 0.5), pz: -5.4 + 1.7 * up, yaw: -10 * c - 3, pitch: lean, roll: -2.4 * s, twist: 17 * c + 1, bend: 2, side: 2.2 * s, faceTurn: 0, faceUp: 1,
       lfx: l.x, lfy: 0.5, lfz: l.z, lfp: l.toes, lft: 7, lk: 6, rfx: r.x, rfy: -0.5, rfz: r.z, rfp: r.toes, rft: -9, rk: -8,
-      ...rightHand(4 + 5 * c, -23.5, 41.5 + 0.8 * up, -52, 56 + 3 * c), re: -8, ...leftHand(13 - 3.5 * c, 26.5, 45 + 1.1 * up), le: -10 } as Bones;
+      ...rightHand(4 + 5 * c, -26, 45.5 + 0.8 * up, -56, 58 + 3 * c), re: -8, ...leftHand(13 - 3.5 * c, 26.5, 45 + 1.1 * up), le: -10 } as Bones;
   },
-  head: (s, f) => hangs(s, -31 + 14 * Math.cos((f / RUN_FRAMES - 0.2) * TAU), 1),
+  head: (s, f) => hangs(s, -20 + 14 * Math.cos((f / RUN_FRAMES - 0.2) * TAU), -10),
   shield: (s, f) => shieldAt(s, 14 - 3 * Math.cos((f / RUN_FRAMES) * TAU), 4),
   wind: (f) => [-222 - 10 * Math.sin((f / RUN_FRAMES) * TAU * 2), 0, 0],
 };

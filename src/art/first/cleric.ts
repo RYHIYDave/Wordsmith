@@ -55,6 +55,8 @@ const veil: Stuff = { tones: VEIL, shade: cloth(0.9, 2.2, 0.8), rim: 0.5, under:
 const veilin: Stuff = { tones: VEILIN, shade: cloth(0.5, 1.7, 0.5), rim: 0.1, under: 0.6, whole: 6, takes: 0.6 };
 const linen: Stuff = { tones: LINEN, shade: cloth(1.5, 2.5, 1.35), rim: 0.6, under: 0.9, whole: 4, takes: 0.9 };
 const skin: Stuff = { tones: SKIN, shade: cloth(1.3, 2.3, 1.25), rim: 0.4, under: 0.7, whole: 3, takes: 0.8 };
+/** (a fist: its fingers a clear tone apart, never the darkest) */
+const skinfist: Stuff = { ...skin, least: 1, whole: 2 };
 const skinlit: Stuff = { ...skin, takes: 0, least: 1, shade: (d) => skin.shade(d) + 0.45 }, ironlit: Stuff = { ...iron, takes: 0 }, linenlit: Stuff = { ...linen, takes: 0 };
 const copper: Stuff = { tones: COPPER, shade: cloth(1.0, 2.7, 0.9), rim: 0.8, under: 0.8, whole: 3, takes: 0.5 };
 const wood: Stuff = { tones: WOOD, shade: cloth(1.0, 2.6, 0.9), rim: 0.7, under: 0.5, whole: 3, bold: 1.4, shadeless: true };
@@ -112,7 +114,7 @@ export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim
   // --- the habit: its two halves behind her, then the sheet before her
   f.begin('skirtL', habit); f.loft(pleated(cl0[1], 1.9, 4.6, 0.35, 0.06, 0.12, s.pelvis), { open: true, back: under });
   f.begin('skirtR', habit); f.loft(pleated(cl0[2], 1.9, 4.6, 0.3, -0.06, 0.12, s.pelvis), { open: true, back: under });
-  f.begin('apron', habit, 0.15); f.loft(pleated(cl0[0], 1, 2.4, 0.2, 0.08, 0.12, s.pelvis), { open: true, back: under });
+  f.begin('apron', habit, 0.15); f.loft(pleated(cl0[0], 2, 4.2, 0.1, 0.06, 0.02, s.pelvis), { open: true, back: under });
   arms(f, s, far, o);
   headOf(f, s, cl0[cl0.length - 1]);
   const { butt, tip } = haftOf(s), head = o.head ?? add(tip, [0, 0, -(CF_FLAIL.chain + CF_FLAIL.neck)]);
@@ -217,14 +219,14 @@ function arms(f: Form, s: Skeleton, far: (p: V3) => number, o: ClericAround): vo
 function fist(f: Form, S: 'L' | 'R', hand: V3, fd: V3, grip: V3, out: V3, from: V3, dk: number): void {
   const r = sq(fd, grip, out), o0 = norm(cross(grip, r)), o = dot(o0, from) >= 0 ? o0 : mul(o0, -1);
   const slab = (x: number, up: number, lo: number, wd: number): V3[] => [[1, up], [0.55, up + 0.5], [-0.55, up + 0.5], [-1, up], [-1, lo], [1, lo]].map(([y, z]) => at3(hand, r, x, grip, y * wd, o, z));
-  f.begin(`palm${S}`, skin, dk);
+  f.begin(`palm${S}`, skinfist, dk * 0.5);
   f.loft([slab(-4.4, 0.8, -1.4, 2.0), slab(-2.4, 1.8, -1.4, 3.0), slab(0.2, 2.3, 0, 3.4), slab(2.0, 2.2, 0.4, 3.4)], { cap: [true, true] });
   for (let i = 0; i < 4; i++) {
     const y = (i - 1.5) * 1.75, k = i === 0 || i === 3 ? 0.94 : 1.04;
-    f.begin(`finger${S}${i}`, skin, dk + (i % 2 ? -0.3 : 0.3));
+    f.begin(`finger${S}${i}`, skinfist, dk * 0.5 + (i % 2 ? -0.35 : 0.75));
     f.tube([at3(hand, r, 1.4, grip, y, o, 1.9), at3(hand, r, 3.2 * k, grip, y, o, 1.1), at3(hand, r, 3.0 * k, grip, y, o, -1.5), at3(hand, r, 0.9, grip, y, o, -2.6), at3(hand, r, -1.2, grip, y, o, -1.8)], [1.0, 1.1, 1.05, 0.95, 0.8], o, 7);
   }
-  f.begin(`thumb${S}`, skin, dk + 0.3);
+  f.begin(`thumb${S}`, skinfist, dk * 0.5 + 0.6);
   f.tube([at3(hand, r, -2.8, grip, 2.0, o, -0.4), at3(hand, r, -1.3, grip, 3.5, o, -2.1), at3(hand, r, 1.4, grip, 3.1, o, -2.9)], [1.35, 1.15, 0.9], o, 7);
 }
 /** HER OPEN HAND, thrown out flat against what comes: the palm the way the shield faces, the fingers up and a little apart. */
