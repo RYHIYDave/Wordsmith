@@ -15,7 +15,7 @@ const DRAWN: Pose = { pz: -1.6, px: -1, py: 0, yaw: -10, roll: 0, twist: -2, pit
 /** BOTH HANDS ON THE IRON. He is as wide as two men, and what a narrow man reaches he does not: the gun is brought nearer, and his left hand back along it, till both arms reach it with a little
  * bend left in them. */
 function held(p: Pose): Pose {
-  const o: Pose = { ...p }, arm = (CF_BUILD.upperArm + CF_BUILD.foreArm) * 0.955;
+  const o: Pose = { ...p }, arm = (CF_BUILD.upperArm + CF_BUILD.foreArm) * 0.955, least = Math.min(15, p.ou ?? 25);
   for (let i = 0; i < 90; i++) {
     const a = poseCf({ name: '', n: 1, keys: [{ f: 0, p: o }] }, CF_REST, 0, false), g = a.gun, l = norm(cross([0, 0, 1], g.u), [0, 1, 0]), up = cross(g.u, l), w = ((o.oa ?? 170) * Math.PI) / 180, ou = o.ou ?? 25, r = cfIron(ou) + 1.5;
     const L: V3 = add(gunAt(g, ou), add(mul(up, Math.cos(w) * r), mul(l, Math.sin(w) * r))), R = gunAt(g, -1.8);
@@ -24,7 +24,7 @@ function held(p: Pose): Pose {
     const off = (h: V3, t: V3): V3 => { const d = sub(h, t); return len(d) > 0.4 ? d : [0, 0, 0]; };
     const dl = o.l === 'over' ? add(over(a.s.shoulderL, L), off(a.s.handL, L)) : ([0, 0, 0] as V3), dr = add(over(a.s.shoulderR, R), off(a.s.handR, R));
     if (len(dl) + len(dr) < 0.05) break;
-    if (len(dl) > 0.05 && ou > 15) o.ou = Math.max(15, ou - 0.25);
+    if (len(dl) > 0.05 && ou > least) o.ou = Math.max(least, ou - 0.25);
     const m = mul(add(dl, dr), 0.4); o.gx = (o.gx as number) + m[0]; o.gy = (o.gy as number) + m[1]; o.gz = (o.gz as number) + m[2];
   }
   return o;
@@ -81,15 +81,15 @@ const TAP2: CfMove = { name: 'tap2', n: 31, hit: 10, chain: 21, keys: [
   at(26, { ...L(2, 1.6, 4, 0, 24, 26), ...R(6, -1.6, 0, 0, -30, -28), px: 0, pz: -3, yaw: -14, twist: -20, pitch: -2, bend: 0, ...G(3, -18, -4, 2, 26, 0) }),
   ah(31),
 ] };
-/** THREE, THE GREAT ONE: he heaves the gun up over his head, stands under it on his toes with one foot in the air, and brings it down as a woodcutter his axe, all his weight dropped after it into a squat as
- * wide as a door: as it lies level it goes off at his belly, and throws all of him back on his heels. */
+/** THREE, THE GREAT ONE: he heaves the gun up over his head and back as a woodcutter his axe, stands under it on his toes with one foot in the air, and brings it down, all his weight dropped after it into a
+ * squat as wide as a door: as it lies level it goes off at his belly, and throws all of him back on his heels. */
 const TAP3: CfMove = { name: 'tap3', n: 36, hit: 10, chain: 24, keys: [
   at(0, END2),
   at(3, { ...L(-9, 2, 0, 0, 34, 30), ...R(8, -1, 0, 0, -26, -22), px: 1, pz: -9, yaw: -8, twist: -10, pitch: 4, bend: 8, faceTurn: 0, faceUp: 4, ...G(5, -16, 5, -3, 46, 0), em: 0.7 }),
   at(4.4, { ...L(-3, 1.4, 4, 20, 28, 24), ...R(-1, -1, 0, 16, -30, -24), px: 0, pz: -1, yaw: -9, twist: -10, pitch: -3, bend: 0, faceTurn: 0, faceUp: 8, ...G(6, -17, 14, 0, 58, 0), em: 0.8 }),
-  at(5.6, { ...L(2, 1, 2, 24, 20, 18), ...R(-9, -1, 0, 28, -34, -28), px: -2, pz: 5, yaw: -10, twist: -8, pitch: -8, bend: -9, faceTurn: 0, faceUp: 12, ...G(-3, -11, 23, 0, 70, 0), em: 0.9 }),
-  at(8, { ...L(13, 1, 13, -10, 16, 18), ...R(-13, -2, 0, 30, -44, -34), px: -7, pz: 6.4, yaw: -18, twist: -12, pitch: -15, bend: -14, faceTurn: 0, faceUp: 10, ...G(-9, -11, 26, 0, 96, 0), em: 1 }),
-  at(9, { ...L(23, 1, 8, -12, 18, 20), ...R(-17, -2, 0, 16, -54, -44), px: -3, pz: 1, yaw: -20, twist: -12, pitch: -6, bend: -8, faceTurn: 0, faceUp: 6, ...G(-6, -12, 25, 0, 88, 0), em: 1 }),
+  at(5.6, { ...L(2, 1, 2, 24, 20, 18), ...R(-9, -1, 0, 28, -34, -28), px: -2, pz: 5, yaw: -8, twist: -6, pitch: -8, bend: -9, faceTurn: 0, faceUp: 4, ...G(8, -14, 22, 0, 92, 0), ou: 14, le: 18, re: 18, em: 0.9 }),
+  at(8, { ...L(13, 1, 13, -10, 16, 18), ...R(-13, -2, 0, 30, -44, -34), px: -7, pz: 6.4, yaw: -10, twist: -6, pitch: -14, bend: -14, faceTurn: 0, faceUp: 0, ...G(-4, -5, 31, 0, 152, 0), ou: 10, le: 40, re: 40, em: 1 }),
+  at(9, { ...L(23, 1, 8, -12, 18, 20), ...R(-17, -2, 0, 16, -54, -44), px: -3, pz: 1, yaw: -14, twist: -8, pitch: -4, bend: -8, faceTurn: 0, faceUp: -2, ...G(-2, -6, 30, 0, 145, 0), ou: 11, le: 36, re: 36, em: 1 }),
   at(10, { ...L(28, 1, 0, 0, 18, 22), ...R(-19, -2, 0, 0, -58, -50), px: 9, pz: -15, yaw: -22, twist: -10, pitch: 13, bend: 11, faceTurn: 0, faceUp: -2, ...G(12, -18, -2, 0, 1, 0), em: 1 }),
   at(11, { ...L(28, 1, 0, -14, 18, 22), ...R(-19, -2, 0, 0, -58, -50), px: 1, pz: -12, yaw: -36, twist: -22, pitch: -10, bend: -10, faceTurn: 0, faceUp: 4, ...G(7, -21, -5, -6, 26, 0), le: -8, em: 0.9 }),
   at(12.4, D, { ...L(28, 1, 2, -28, 20, 22), ...R(-20, -2, 0, 0, -62, -52), px: -8, pz: -10 }),
