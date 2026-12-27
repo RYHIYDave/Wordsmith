@@ -77,6 +77,12 @@ export function page(cells: Bare[][], k: number, floor: C3): { w: number; h: num
 if (process.argv[1]?.endsWith('cannoneer_bare.ts')) {
   const [out, what, sides = 'frontL,front,toward,away', times = '2', how = 'bare', file = '../../src/art/first/cannoneer_moves.ts'] = process.argv.slice(2);
   const M = await import(file), moves = (M.CF_MOVES ?? M.CN_MOVES) as Record<string, CnMove>, rest = (M.CF_REST ?? M.CN_REST) as Pose, list = (sides === 'all' ? Object.keys(CN_SPIN) : sides.split(',')) as CnSide[];
+  // (`--strip`: a row a side, a column a picture: <move>:<from>-<to>/<step>)
+  if (/-/.test(what)) {
+    const cells = list.map((sd) => what.split(',').flatMap((w) => { const [n, r] = w.split(':'), [a, b, c] = r.split(/[-/]/).map(Number), o: Bare[] = []; for (let f = a; f <= b; f += c || 1) o.push(bare(moves[n], rest, f, sd, how === 'black')); return o; }));
+    const p = page(cells, Number(times), [150, 144, 140]);
+    fs.writeFileSync(out, encodePng(p.w, p.h, Buffer.from(p.buf))); console.log(p.w, p.h); process.exit(0);
+  }
   const cells = what.split(',').map((w) => { const [n, f] = w.split(':'); return list.map((sd) => bare(moves[n], rest, Number(f), sd, how === 'black')); });
   const p = page(cells, Number(times), [150, 144, 140]);
   fs.writeFileSync(out, encodePng(p.w, p.h, Buffer.from(p.buf)));
