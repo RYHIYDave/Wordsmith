@@ -3,12 +3,18 @@
 ##   `--only=hits --what=boss --fair=3:canyon,4:keep --cls=cleric,warrior --hand=still,never --n=2`: a line a fight, HITBOSS: seconds till he fell, or the boss did; every blow by its move.
 ##     still    he stands where he stands and holds ONE button, `--button=tap|hold|big` (hold: the Cleric's ward, the Mage's and the others' hold)
 ##     never    he goes to him and fights, and never gets out of a blow's way
+##     half     the same, but he gets out of every second blow, by the toss of a coin, a step for each: the middling hand, whatever fight it is, new ones too (the hands of
+##              check_boss_profile.gd read a boss's own signs, and one that does not know a new fight's proves nothing)
+##     good     the same, of six blows in seven. Both with three flasks, one at 35% of his life.
 ##   `--what=foes --fair=3:canyon`: one of each kind that lives there, set down beside one who stands still: HITFOE, each blow of his.
 ##   `--what=crowd --fair=3:canyon`: the level's own horde about one who stands still (tap: he strikes): HITCROWD, seconds till he fell.
 extends "res://scripts/check_ratking_deadly.gd"
 
 const PRun := preload("res://scripts/portal_run.gd")
-const SECS := 90.0
+const SECS := 150.0
+const SLIPS := {"half": 0.5, "good": 0.85}
+var _step_t := 0.0
+var _step := Vector2.ZERO
 
 
 func run(main, hero, d: String) -> void:
@@ -85,6 +91,12 @@ func _hands(hand: String, to: Vector2, dl: float, reach: float, t: float) -> voi
 		if b == "hold" and M._arg("letgo") != "" and fmod(t, 4.0) > 3.8:
 			h.auto_whirl = false
 		return
+	if _step_t > 0.0:
+		_step_t -= 1.0 / 30.0
+		h.auto_dir = Iso.to_screen(_step.x, _step.y).normalized()
+		h.auto_attack = false
+		h.auto_whirl = false
+		return
 	if dl > reach:
 		h.auto_dir = Iso.to_screen(to.x, to.y).normalized()
 	h.auto_attack = dl <= reach + 0.4
@@ -129,7 +141,22 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	h.blow_log = []
+	_step_t = 0.0
+	if SLIPS.has(hand):
+		M.loot.potions = M.loot.POTIONS
+		var lucky := {"for": -9.0, "yes": false}
+		h.slips = func(_src) -> bool:
+			# (what comes within the same moment is one thing to get out of)
+			if h._clock - float(lucky["for"]) > 0.35:
+				lucky["yes"] = randf() < float(SLIPS[hand])
+				lucky["for"] = h._clock
+				if lucky["yes"]:
+					_step_t = 0.45
+					_step = Vector2.from_angle(randf() * TAU)
+			return lucky["yes"]
 	var whole: float = h.max_life + h.max_barrier
+	var drunk := 0
+	var low := 1.0
 	var melee: bool = cls in ["warrior", "brawler", "assassin", "gladiator", "cleric", "demon"]
 	var t := 0.0
 	var was := [h.life]
@@ -172,6 +199,8 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 		was[0] = h.life
 		if h.life < h.max_life * 0.35 and M.loot.potions > 0:
 			M.loot.drink()
+			drunk += 1
+		low = minf(low, (h.life + h.barrier) / whole)
 		var tg: Dictionary = _target(lead)
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		_hands(hand, to, to.length(), (1.5 if melee else 4.5) + float(tg["r"]), t)
@@ -180,7 +209,7 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 	for m in L:
 		if is_instance_valid(m) and not m.dead:
 			left = maxf(left, float(m.life) / m.max_life)
-	print("HITBOSS " + JSON.stringify({"n": n, "card": card, "boss": kind, "cls": cls, "hand": hand, "button": M._arg("button"), "k": k, "end": end, "t": snappedf(t, 0.1), "first": snappedf(t1, 0.1), "caught": caught, "left": snappedf(left, 0.01), "whole": roundi(whole),
+	print("HITBOSS " + JSON.stringify({"n": n, "card": card, "boss": kind, "cls": cls, "hand": hand, "button": M._arg("button"), "k": k, "end": end, "t": snappedf(t, 0.1), "first": snappedf(t1, 0.1), "caught": caught, "drunk": drunk, "low": snappedf(low, 0.01), "left": snappedf(left, 0.01), "whole": roundi(whole),
 		"by": by, "hits": hits, "roll": [boss.dmg_min, boss.dmg_max] if is_instance_valid(boss) else [], "wall": (Time.get_ticks_msec() - wall) / 1000}))
 
 
@@ -188,6 +217,7 @@ func _off() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
+	h.slips = Callable()
 	if h.kit != null and "hold_auto" in h.kit:
 		h.kit.hold_auto = false
 	h.blow_log = null

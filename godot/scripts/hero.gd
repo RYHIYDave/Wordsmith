@@ -2949,6 +2949,10 @@ func _miss_over(src, by: Vector2) -> void:
 func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null, from := Vector2.INF, bare := false) -> void:
 	if untouched():
 		return
+	# (a check's: a hand that gets out of so many of the blows that would have struck him: check_hits.gd)
+	if slips.is_valid() and slips.call(src):
+		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0}
+		return
 	# (BOSSES HIT HARDER: how much harder, asked as the blow comes; anything that hurts him while it is worked is never harder)
 	var own := _boss_own(src)
 	var hard := own if _harder_on(src) else 1.0
@@ -3022,6 +3026,8 @@ var _striker = null
 var _biting := false
 var _ground := {}
 var peril_move := ""
+## (a check's: whether he gets out of this blow's way)
+var slips := Callable()
 
 
 ## (THE PORTAL RUN) How long he has not gone a step of himself.
