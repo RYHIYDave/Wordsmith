@@ -99,8 +99,6 @@ func _over_him() -> void:
 	while _backs.size() < 3:
 		var s := Sprite2D.new()
 		s.centered = false
-		# (laid over his picture, dot on dot: whatever turns that turns these: act3/hero_flung.gd)
-		s.add_to_group("worn")
 		kit.h.add_child(s)
 		kit.h.move_child(s, kit.h._sprite.get_index() + 1 + _backs.size())
 		_backs.append(s)

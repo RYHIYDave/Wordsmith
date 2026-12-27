@@ -3,10 +3,7 @@
 ##   rules  who is struck and who is not: a hero who stands still, all round him and at every distance; a small one and a barrel in the way; how much it takes
 ##   use    three minutes of one knight against the Warrior up close, and against the Ranger who keeps his distance: how often he makes each blow
 ##   hand   how much life a middling hand (it sees a blow 0.6 s after it begins) loses to two knights at level 19, with the sweep and without (`--fights=`); `--who=` one of the two heroes
-##   fly    the hero struck off his feet (act3/hero_flung.gd): how far, how long in the air, how high, and when he is his own again, for each hero of `--cls=`; into a wall; killed
-##          by it; with `--stills=1` a picture every other frame of it
-##   aloft  every hero of `--cls=` thrown each of eight ways, at his highest and on his back; crack: the overhead blow's cleft from four sides; poses: a hero's own
-##          pictures, to choose from: stills
+##   crack  the overhead blow's cleft from four sides: stills
 ##   film   (with --write-movie) a hero who fights a knight in the hall
 extends RefCounted
 
@@ -107,12 +104,6 @@ func run(main, hero, d: String) -> void:
 			await _hands()
 		"film":
 			await _film()
-		"fly":
-			await _fly()
-		"poses":
-			await _poses()
-		"aloft":
-			await _aloft()
 		"crack":
 			await _crack()
 		_:
@@ -166,6 +157,7 @@ func _sides() -> void:
 
 
 # ---------------------------------------------------------------------------------------------------------------- WHO IS STRUCK
+var _shoved := 0.0
 ## One sweep of a knight at `c` facing `f`, the hero standing still at `at`: what it took of him, of his whole life.
 func _once(m, c: Vector2, f: Vector2, at: Vector2, act := 1) -> float:
 	m.world = c
@@ -188,6 +180,7 @@ func _once(m, c: Vector2, f: Vector2, at: Vector2, act := 1) -> float:
 			m.world = c
 		await _frame()
 		long += M.get_process_delta_time()
+	_shoved = maxf(_shoved, h.world.distance_to(at))
 	# (what his barrier took of it too)
 	var took := 0.0
 	for lb in h.blow_log:
@@ -228,6 +221,7 @@ func _rules() -> void:
 			if took > 0.0:
 				hit.append(took)
 	_line(wrong.is_empty(), "48 places all round him: struck before him and at his sides, not behind him%s" % ("" if wrong.is_empty() else ": wrong at %s" % [wrong]))
+	_line(not hit.is_empty() and _shoved < 0.02 and h.fling_lift == 0.0 and h.fling_pic.is_empty(), "struck %d times, he stays on his feet where he stands (moved %.3f tiles at the most)" % [hit.size(), _shoved])
 	var far: float = await _once(m, c, Vector2(1, 0), c + Vector2(4.9, 0))
 	_line(far == 0.0, "five tiles before him: not struck")
 	hit.sort()
@@ -256,132 +250,6 @@ func _rules() -> void:
 		_line(int(b["state"]) == 1, "a %s in the way is broken" % b["kind"])
 	# (THE TALLY OF HIS CHOICE: never twice running)
 	h.unhurt = true
-
-
-# ---------------------------------------------------------------------------------------------------------------- HE FLIES
-const Flung := preload("res://scripts/act3/hero_flung.gd")
-
-
-## One sweep over the hero at `at`: [tiles he went, seconds with his picture off the floor, the highest, seconds from the blow till he walks again]
-func _flight(m, c: Vector2, f: Vector2, at: Vector2, name := "") -> Array:
-	m._cd = 99.0
-	m.world = c
-	h.world = at
-	h.face = (c - at).normalized()
-	h.life = h.max_life
-	h.barrier = 0.0
-	h._invuln = 0.0
-	m.h2.start_act(m, m.h2.acts(), 1, h)
-	m.face = f
-	var struck := -1.0
-	var from := at
-	var t := 0.0
-	var air := 0.0
-	var high := 0.0
-	var free := -1.0
-	var i := 0
-	while t < 2.6:
-		if struck < 0.0:
-			h.world = at
-			m.face = f
-		else:
-			# (he pushes his stick all the while, back at the knight: from when does he move by it?)
-			var back: Vector2 = Iso.to_screen(c.x - h.world.x, c.y - h.world.y).normalized()
-			_go(back)
-			h.auto_attack = true
-		await _frame()
-		t += M.get_process_delta_time()
-		if struck < 0.0 and h.has_node("flung"):
-			struck = t
-			from = at
-		if struck >= 0.0 and free < 0.0:
-			if h.fling_lift > 0.5:
-				air += M.get_process_delta_time()
-				high = maxf(high, h.fling_lift)
-			if not h.has_node("flung"):
-				free = t - struck
-				break
-		if name != "" and struck >= 0.0 and i % 2 == 0:
-			await RenderingServer.frame_post_draw
-			var im: Image = M.get_viewport().get_texture().get_image()
-			im.save_png("%s/fly_%s_%02d.png" % [dir, name, i])
-		i += 1 if struck >= 0.0 else 0
-	_go(Vector2.ZERO)
-	h.auto_attack = false
-	return [0.0, air, high, free, Flung.last.duplicate()]
-
-
-func _fly() -> void:
-	var stills := _arg("stills") == "1"
-	for cls in _arg("cls", "warrior").split(","):
-		await _hero(cls)
-		var c := _open(Vector2(51.5, 32.5))
-		_empty()
-		h.unhurt = false
-		h.practice = true
-		h.stats["dodge"] = 0.0
-		h.stats["block_chance"] = 0.0
-		var m = _knight(c, Vector2(1, 0))
-		m.max_life = 1e6
-		m.life = 1e6
-		for i in 10:
-			await _frame()
-		if stills:
-			for q in [["front", Vector2(1, 0), 0.0], ["side", Vector2(0, 1), 50.0]]:
-				await _flight(m, c, q[1], KN.beside(c, q[1], 1, cos(deg_to_rad(q[2])) * 1.8, sin(deg_to_rad(q[2])) * 1.8), "%s_%s" % [cls, q[0]])
-			continue
-		var all := []
-		for k in 8:
-			var f := Vector2.RIGHT.rotated(k * PI / 4.0)
-			all.append(await _flight(m, c, f, KN.beside(c, f, 1, 1.8, 0.4)))
-		var L: Dictionary = all[0][4]
-		var ok: bool = all.all(func(a): return absf(float(a[4].get("far", 0.0)) - 3.0) < 0.15 and absf(float(a[4].get("slid", 0.0)) - 0.5) < 0.1 and absf(float(a[4]["air"]) - 0.55) < 0.05 and a[3] > 0.85 and a[3] < 1.05) and h.fling_lift == 0.0 and h.fling_pic.is_empty() and h.scene_pace == 0.0 and h._sprite.rotation == 0.0 and h._sprite.position.x == 0.0
-		_line(ok, "%s, eight ways: %.2f to %.2f tiles through the air and %.2f on his back, %.2f s off his feet, his hips %.0f dots up (he stands 58), turned %s degrees, his own again %.2f s after the blow" % [cls, all.map(func(a): return a[4]["far"]).min(), all.map(func(a): return a[4]["far"]).max(), L["slid"], L["air"], L["high"], all.map(func(a): return roundi(a[4]["turned"])), all[0][3]])
-		if cls != "warrior":
-			continue
-		# (INTO A WALL: he stays on the floor's side of it)
-		for d in [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]:
-			var wall := Vector2.INF
-			for q in 120:
-				var x: Vector2 = c + d * 0.2 * q
-				if not M.map.fits(x.x, x.y, 0.3):
-					wall = x - d * 0.2
-					break
-			h._knock_t = 0.0
-			h.world = wall
-			var gone := wall != Vector2.INF and Flung.throw_him(h, wall - d)
-			for i in 40:
-				await _frame()
-			_line(gone and M.map.fits(h.world.x, h.world.y, 0.3) and h.world.distance_to(wall) < 0.6 and bool(Flung.last.get("wall", false)) and not h.has_node("flung"), "thrown at a wall %s: he strikes it and drops at its foot (%.2f tiles)" % [d, h.world.distance_to(wall)])
-		# (NOTHING STRIKES HIM till he stands again)
-		h.world = c + Vector2(0, 3)
-		h._invuln = 0.0
-		h._knock_t = 0.0
-		h.life = h.max_life
-		Flung.throw_him(h, h.world + Vector2(0, 1))
-		h.blow_log = []
-		while h.has_node("flung"):
-			m.harm_hero(h, 5.0)
-			await _frame()
-		var through: int = h.blow_log.filter(func(b): return not b.get("dodged", false)).size()
-		for i in 6:
-			await _frame()
-		m.harm_hero(h, 5.0)
-		_line(through == 0 and h.blow_log.filter(func(b): return not b.get("dodged", false)).size() == 1, "struck again in every picture of it: %d blows came through; one just after he stands: it does" % through)
-		h.blow_log = null
-		# (STRUCK DOWN BY IT, in the air)
-		h.world = c + Vector2(0, 3)
-		Flung.throw_him(h, h.world - Vector2(0, 1))
-		for i in 5:
-			await _frame()
-		h.practice = false
-		h.life = 0.0
-		h.alive = false
-		for i in 6:
-			await _frame()
-		_line(h.fling_lift == 0.0 and h.fling_pic.is_empty() and h.scene_pace == 0.0 and not h.has_node("flung"), "struck down in the air: he lies on the floor, nothing of the throw left on him")
-		h.alive = true
-		h.life = h.max_life
 
 
 ## (the overhead blow's cleft, as it runs out, stands and shuts: from four of his sides)
@@ -414,55 +282,6 @@ func _crack() -> void:
 				M.get_viewport().get_texture().get_image().save_png("%s/crack_%d_%d.png" % [dir, k, shot])
 				shot += 1
 		_empty()
-
-
-## (every hero of `--cls=`, thrown each of eight ways: at his highest, and on his back in his dust)
-func _aloft() -> void:
-	for cls in _arg("cls", "warrior").split(","):
-		await _hero(cls)
-		var c := _open(Vector2(51.5, 32.5))
-		_empty()
-		await M._wait(0.4)
-		for k in 8:
-			var f := Vector2.RIGHT.rotated(k * PI / 4.0)
-			h.world = c
-			h._knock_t = 0.0
-			h.face = -f
-			await M._wait(0.1)
-			Flung.throw_him(h, c - f)
-			var shot := 0
-			while h.has_node("flung") and shot < 2:
-				await _frame()
-				var F = h.get_node("flung") if h.has_node("flung") else null
-				if F == null or (shot == 0 and F.t < 0.26) or (shot == 1 and (F.part != "lie" or F.pt < 0.1)):
-					continue
-				await RenderingServer.frame_post_draw
-				M.get_viewport().get_texture().get_image().save_png("%s/up_%s_%d_%d.png" % [dir, cls, k, shot])
-				shot += 1
-			while h.has_node("flung"):
-				await _frame()
-
-
-## (which of a hero's own pictures lies best in the air: his struck list and his falling one, a picture of every sixth of each, `--cls=`)
-func _poses() -> void:
-	for cls in _arg("cls", "warrior").split(","):
-		await _hero(cls)
-		_empty()
-		h.world = _open(Vector2(51.5, 32.5))
-		h.face = Vector2(1, 0)
-		await M._wait(0.5)
-		# (`--lists=`: others of his, all at once, three pictures of each)
-		for l in (Array(_arg("lists").split(",")).map(func(x): return int(x)) if _arg("lists") != "" else [46, 57]):
-			for k in 7:
-				h.face = Vector2(0, 1) if _arg("left") == "1" else Vector2(1, 0)
-				h.fling_pic = [l, minf(k / 6.0, 0.999)]
-				await _frame()
-				h.fling_pic = [l, minf(k / 6.0, 0.999)]
-				await _frame()
-				await RenderingServer.frame_post_draw
-				M.get_viewport().get_texture().get_image().save_png("%s/pose_%s_%d_%d.png" % [dir, cls, l, k])
-		h.fling_pic = []
-		print("    %s lists %d %d sides %d" % [cls, h.art.count(0, 46), h.art.count(0, 57), h.art.sides()])
 
 
 # ---------------------------------------------------------------------------------------------------------------- HOW OFTEN
@@ -651,7 +470,7 @@ func _hands() -> void:
 
 # ---------------------------------------------------------------------------------------------------------------- THE FILM
 ## A Warrior and a knight, both with the life they have, in the hall: he strikes, rolls out of the first sweep, steps aside from the cleaves, is caught by the second
-## sweep and flies, and comes back. (Which blow catches him is said here; the rest is the game's.)
+## sweep, and strikes on. (Which blow catches him is said here; the rest is the game's.)
 func _film() -> void:
 	await _hero(_arg("cls", "warrior"))
 	_empty()
@@ -671,19 +490,12 @@ func _film() -> void:
 	var was = null
 	var id := ""
 	var hit_at := -9.0
-	var flown := false
 	var rest := float(_arg("rest", "0.75"))
 	while t < float(_arg("long", "16")):
 		await _frame()
 		t += M.get_process_delta_time()
 		_go(Vector2.ZERO)
 		h.auto_attack = false
-		if h.has_node("flung") and not flown:
-			flown = true
-			print("FILM %.2f he flies" % t)
-		if flown and h.has_node("flung") and h.get_node("flung").part == "rise" and not made.has("up"):
-			made["up"] = 1
-			print("FILM %.2f up again; %s" % [t, Flung.last])
 		if not is_instance_valid(m) or m.dead:
 			if not made.has("dead"):
 				made["dead"] = 1
@@ -719,7 +531,7 @@ func _film() -> void:
 			if h.world.distance_to(spot) > 0.3:
 				_go(Iso.to_screen(spot.x - h.world.x, spot.y - h.world.y).normalized())
 				continue
-		# (he fights from the lower left of it, as one sees them: there lies the open floor he is thrown out over)
+		# (he fights from the lower left of it, as one sees them)
 		var to: Vector2 = m.world + Vector2(-0.3, 1.0).normalized() * 1.8 - h.world
 		if to.length() > 0.4:
 			_go(Iso.to_screen(to.x, to.y).normalized())
