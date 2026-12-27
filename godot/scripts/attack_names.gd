@@ -11,7 +11,7 @@ enum {SHORT, LONG, THING}
 const NAMES := {
 	SHORT: ["Strike", "Whirl", "Lunge", "Cleave", "Smash", "Shot", "Snipe", "Trap", "Snare", "Spear", "Ball", "Orb", "Wave", "Beam", "Punch", "Kick", "Stab", "Thrust", "Dance", "Ward", "Fence",
 		"Turret", "Golem", "Warp", "Curse", "Jump", "Smoke Step", "Blast Jump", "Vial Toss", "Bomb Toss", "Coin Toss"],
-	LONG: ["Whirlwind", "Axe Throw", "Axefall", "Earthquake", "Bull Rush", "Shoulder Charge", "Volley", "Barrage", "Longshot", "Fist Flurry", "Hundred Kicks", "Dagger Storm", "Deathblow",
+	LONG: ["Whirlwind", "Axe Throw", "Axefall", "Earthquake", "Bull Rush", "Shoulder Charge", "Volley", "Barrage", "Longshot", "Fist Flurry", "Kick Flurry", "Dagger Storm", "Deathblow",
 		"Showstopper", "Somersault", "Quickdraw", "Scattershot", "Broadside", "Reap", "Boneburst", "Harvest", "Judgement", "Twin Cut", "Rally", "Hellfire Bolt", "Claw Rake", "Damnation", "Hellgate", "Salvo"],
 	THING: ["Cannonball", "Barrel", "Discus", "Flail", "Contraption"],
 }
@@ -27,7 +27,7 @@ const FRONT := {
 	# --- the first 23 melds
 	"eruption": ["Erupting"], "thunder": ["Thunder", "Thundering", "Thundering"], "blight": ["Blight", "Blighted", "Blighted"], "scald": ["Scalding"],
 	"frostbite": ["Frostbite", "Frostbitten", "Frostbitten"], "demolition": ["Demolition", "Demolishing", "Demolition"], "shatter": ["Shattering"], "chainreaction": ["Chaining"],
-	"rupture": ["Rupturing"], "siphon": ["Siphoning"], "rimeward": ["Icebound"],
+	"rupture": ["Rupturing"], "siphon": ["Siphoning"], "rimeward": ["Rimebound"],
 	# --- the designed ones
 	"flurry": ["Flurrying"], "bloodlust": ["Bloodthirsty"], "conduit": ["Conducting"], "marrow": ["Marrow-Deep"], "quickfuse": ["Quick-Fused"], "needle": ["Needling"],
 	"quickdraw": ["Quick-Drawn"], "fortress": ["Fortified"], "cinderward": ["Cinder-Warded"], "blink": ["Blinking"], "cataclysm": ["Cataclysmic"], "miasma": ["Miasmic"],
@@ -57,7 +57,7 @@ const FRONT := {
 ## Where a word would say the attack's own name over again: [word, name]: what it is called there.
 const PAIRS := {
 	"earthquake Earthquake": "Tectonic", "harvest Harvest": "Bountiful", "bloodharvest Harvest": "Bloody", "barrage Barrage": "Relentless", "hexwave Wave": "Hexed", "bloodwave Wave": "Bloody",
-	"firetrap Trap": "Fiery", "firewhirl Whirl": "Fiery", "firewhirl Whirlwind": "Fiery", "whirlpool Whirl": "Swirling", "whirlpool Whirlwind": "Swirling", "flurry Fist Flurry": "Quickened",
+	"firetrap Trap": "Fiery", "firewhirl Whirl": "Fiery", "firewhirl Whirlwind": "Fiery", "whirlpool Whirl": "Swirling", "whirlpool Whirlwind": "Swirling", "flurry Fist Flurry": "Quickened", "flurry Kick Flurry": "Quickened",
 	"deathblow Deathblow": "Final", "quickdraw Quickdraw": "Snap", "scatter Scattershot": "Far-Flung", "tripwire Trap": "Hair-Thin", "bloodcurse Curse": "Bloody", "gravewarden Ward": "Grave",
 	"cinderward Ward": "Cinder", "bloodburst Boneburst": "Bloody", "soulstorm Dagger Storm": "Soulful", "charge Shoulder Charge": "Headlong",
 	"twin Twin Cut": "Double", "reaping Reap": "Grim", "bloodharvest Reap": "Bloody", "spearwall Spear": "Bristling", "quickfuse Quickdraw": "Short-Fused", "rush Bull Rush": "Hurtling",
