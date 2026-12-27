@@ -3,8 +3,8 @@
 ##   THE CARD (`take`, loot.gd _card_taken): the first one a player picks up, everything stands still, dark but the card (lesson_light.gd, as every lesson), shown large in its own light: whose it
 ##     is, what the stranger does with it, DONE. Never with another lesson, a scene or a panel: it waits (`_moment`) till they are over.
 ##   THE WAY TO HIM: right after it, and once each time he comes home, the line at the top for LINE seconds (guide.gd). In town the stranger has the mark the others have when they wait for one
-##     (quest610.gd givers), and the finger comes down on him; the wordsmith, the Armourer and the mystic first: one mark at a time (`due`).
-##   USED WITH THE MARK OVER HIM he opens on the cards at once (town.gd "royalcards"), and that is the end of it.
+##     (quest610.gd givers), and the finger comes down on him; the wordsmith, the Armourer and the mystic first: one mark at a time (hand_lesson.gd `waits`).
+##   USED WITH THE MARK OVER HIM the first hand is offered to be shown (town.gd "royalcards", hand_lesson.gd).
 ##   ONCE FOR EVERY PLAYER, not for every hero (main.gd talk_said, kept with the stash): CARD the large card seen, CALL the stranger's cards opened. Two keys: who held cards before there was
 ##     this has the line and the mark at his next homecoming, and the large card with the next one he picks up.
 ##   In the checks it is off unless `--royallesson=1` asks for it.
@@ -73,11 +73,6 @@ static func _his(m) -> bool:
 
 static func holds(m) -> bool:
 	return RoyalCards.ROYALS.any(func(r): return RoyalCards.held(m.loot.cards, r) > 0)
-
-
-## The stranger waits for him with the mark: a card held, his cards' page never opened for this player, and nobody before him (`others`: who else has a mark now).
-static func due(m, others: Array) -> bool:
-	return _his(m) and not m.talk_said.has(CALL) and holds(m) and others.is_empty()
 
 
 ## His cards' page has been opened: never again, for whoever plays.

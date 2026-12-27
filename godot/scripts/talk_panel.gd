@@ -77,7 +77,7 @@ func _ready() -> void:
 func _show_him() -> void:
 	if town.folk != null and town.folk._who.has(who):
 		var w: Dictionary = town.folk._who[who]
-		var L: Array = w["lists"].get("look1", w["lists"]["idle"])
+		var L: Array = w["lists"].get("look1", w["lists"].get("idle", w["lists"][w["list"]]))
 		var fr: Array = w["frames"][int(L[posmod(int(t * 30.0), L.size())])]
 		_pic.material = w["mat"]
 		_pic.texture = w["sheet"]

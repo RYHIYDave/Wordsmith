@@ -4024,6 +4024,11 @@ func hand_problem(h: Dictionary) -> String:
 	return ""
 
 
+## The level the pieces of hand `h` are made for.
+func hand_level(h: Dictionary) -> int:
+	return clampi(_town_power() + int(RoyalCards.hand_pays(h)["plus"]), 1, 25)
+
+
 ## THE ROYAL CARDS (game.ts handInCards): hand `h` in to the stranger, in town: its cards are his no more, and what it pays is in his
 ## bag: so many pieces of that rarity (rolled by the game's own rollItem: items.json royal.pieces), so many levels over what the
 ## stranger throws for. "" if it was handed in; else why not.
@@ -4042,7 +4047,7 @@ func hand_in(h: Dictionary) -> String:
 		if int(cards.get(r, 0)) <= 0:
 			cards.erase(r)
 	won_hand = []
-	var lv := clampi(_town_power() + int(pays["plus"]), 1, 25)
+	var lv := hand_level(h)
 	var pool: Array = royal["pieces"][str(lv)][str(int(pays["rarity"]))]
 	for k in n:
 		var it: Dictionary = pool[randi() % pool.size()].duplicate(true)
