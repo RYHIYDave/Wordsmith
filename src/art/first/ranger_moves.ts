@@ -155,20 +155,20 @@ function stride(): Motion {
     guard(0),
     // (the bow swings up before him, the front knee with it: the whole of him goes up on the back foot)
     drawn(2.8, 26, 30, 0.45, { at: [15, -5, 56] }, { ...L(17, 1, 11, -22, 6, 6), ...F(-13, -2, 0, 14, -62, -48), px: -2, pz: -2.5, yaw: -58, twist: -14, pitch: -6, roll: 2, bend: -6, side: 0, ...ahead, faceUp: 6 }, { er: [-0.5, -0.8, 0.4] }),
-    drawn(6, 4, 6, 1.0, JAW, line),
-    drawn(9, 2, 4, 1.05, [-2.2, -4.8, -3.2], { ...line, px: -7, pz: -9.8, pitch: -14, bend: -11 }),
-    loose(10, [0, 2, 1], [172, -66, 1], [0, 2, 4], { ...gone, ...F(-24, -1, 2.5, 50, -56, -44), px: 3, pz: -10.5, pitch: 3, bend: -4, yaw: -70, twist: -30 }, { er: [-0.6, -0.8, 0.2] }),
-    loose(12, [0, 3, 1], [178, -22, 0.98], [0, -18, 6], gone, { er: [-0.3, -0.5, 0.8] }),
-    loose(15.5, [1, -3, 1], [180, -26, 0.95], [2, -34, 10], { ...gone, px: 20, pz: -4.5, pitch: 23 }, { er: [-0.2, -0.6, 0.8] }),
-    loose(20, [4, -10, 0.96], [-165, -40, 0.86], [6, -40, 24], { ...gone, ...F(-24, -2, 6, 50, -44, -34), px: 14, pz: -5, yaw: -54, twist: -28, pitch: 14, bend: 0 }, { er: [-0.7, -0.7, 0.1] }),
+    drawn(6, 4, 24, 1.0, JAW, line),
+    drawn(9, 2, 18, 1.05, [-2.2, -4.8, -3.2], { ...line, px: -7, pz: -9.8, pitch: -14, bend: -11 }),
+    loose(10, [0, 2, 1], [172, -66, 1], [0, 2, 12], { ...gone, ...F(-24, -1, 2.5, 50, -56, -44), px: 3, pz: -10.5, pitch: 3, bend: -4, yaw: -70, twist: -30 }, { er: [-0.6, -0.8, 0.2] }),
+    loose(12, [0, 3, 1], [178, -22, 0.98], [0, -14, 13], gone, { er: [-0.3, -0.5, 0.8] }),
+    loose(15.5, [1, -3, 1], [180, -26, 0.95], [2, -26, 20], { ...gone, px: 20, pz: -4.5, pitch: 23 }, { er: [-0.2, -0.6, 0.8] }),
+    loose(20, [4, -10, 0.96], [-165, -40, 0.86], [6, -30, 30], { ...gone, ...F(-24, -2, 6, 50, -44, -34), px: 14, pz: -5, yaw: -54, twist: -28, pitch: 14, bend: 0 }, { er: [-0.7, -0.7, 0.1] }),
     ...home(0),
   ], { hit: HIT * FR });
 }
 /** Home: an arrow out of the quiver, on the string, and his stand. */
 function home(T: number): At[] {
   return [
-    loose(23.4, [6, -14, 0.94], QUIVER, [6, -40, 22], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, { ...AT_QUIVER, turn: T }),
-    drawn(26, -20, 14, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }, { turn: T }),
+    loose(23.4, [6, -14, 0.94], QUIVER, [6, -26, 34], { ...L(19, 2, 2, 0, 7, 7), ...F(-19, -3, 0, 20, -34, -26), px: 5, pz: -8.5, yaw: -40, twist: -16, pitch: 12, bend: 8, side: -1, ...ahead }, { ...AT_QUIVER, turn: T }),
+    drawn(26, -16, 20, 0.4, { at: add(at0({}).handR, [0, 0, 1]) }, { ...R, pz: -8 }, { turn: T }),
     guard(LONG, T),
   ];
 }
@@ -206,13 +206,13 @@ function moon(): Motion {
     loose(1.4, [2, 10, 0.96], QUIVER, [4, 6, 34], { ...L(20, 3, 2.5, 0, 8, 10), ...F(-24, -4, 0, 20, -70, -54), px: -3, pz: -12, yaw: -56, twist: -20, pitch: 4, roll: 0, bend: 0, side: 0, ...ahead, faceUp: 4 }, AT_QUIVER),
     // (up on his toes, the bow to the sky, before he drops)
     drawn(3.2, 34, 26, 0.5, { at: [8, -5, 57] }, { ...L(17, 1, 6, -10, 5, 5), ...F(-19, -2, 0, 30, -60, -46), px: -5, pz: -7, yaw: -60, twist: -14, pitch: -6, roll: 0, bend: -8, side: 0, ...ahead, faceUp: 12 }, { er: [-0.5, -0.8, 0.5] }),
-    drawn(6.2, 9, 5, 1.04, [-3.5, -5.2, -3.4], { ...knee, px: -9.5, pz: -21.5, pitch: -20, bend: -19 }),
-    drawn(9, 6, 2, 1.12, [-5, -5.4, -3], knee),
+    drawn(6.2, 9, 25, 1.04, [-3.5, -5.2, -3.4], { ...knee, px: -9.5, pz: -21.5, pitch: -20, bend: -19 }),
+    drawn(9, 6, 27, 1.12, [-5, -5.4, -3], knee),
     // IT LEAVES, and takes him with it
-    loose(10, [0, 6, 1], [176, 48, 1], [0, 5, 2], { ...spear, px: 2, pz: -20, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
-    loose(12, [0, 3, 1], [174, 30, 1], [0, -26, 4], spear, { er: [-0.2, -0.5, 1] }),
-    loose(15.5, [0, 0, 1], [178, 18, 0.98], [2, -46, 8], { ...spear, px: 14, pz: -22, pitch: 35 }, { er: [-0.2, -0.6, 0.9] }),
-    loose(20.5, [3, -8, 0.97], [-166, -36, 0.88], [6, -44, 22], { ...spear, ...F(-32, -2, 0, 44, -40, -32), px: 8, pz: -17.5, yaw: -54, twist: -24, pitch: 22, bend: 6 }, { er: [-0.7, -0.7, 0] }),
+    loose(10, [0, 6, 1], [176, 48, 1], [0, 5, 19], { ...spear, px: 2, pz: -20, pitch: 12, bend: 2 }, { er: [-0.5, -0.8, 0.5] }),
+    loose(12, [0, 4, 1], [174, 30, 1], [0, -16, 18], spear, { er: [-0.2, -0.5, 1] }),
+    loose(15.5, [0, 0, 1], [178, 18, 0.98], [2, -30, 30], { ...spear, px: 14, pz: -22, pitch: 35 }, { er: [-0.2, -0.6, 0.9] }),
+    loose(20.5, [3, -8, 0.97], [-166, -36, 0.88], [6, -32, 34], { ...spear, ...F(-32, -2, 0, 44, -40, -32), px: 8, pz: -17.5, yaw: -54, twist: -24, pitch: 22, bend: 6 }, { er: [-0.7, -0.7, 0] }),
     ...home(0),
   ], { hit: HIT * FR });
 }

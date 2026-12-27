@@ -13,6 +13,10 @@ func _hero() -> String:
 	return "ranger"
 
 
+func _kinds_here() -> Array:
+	return [["skeleton", "archer"], [LARGE]]
+
+
 ## (as film_ranger_mage.gd has it, of this floor's own dead)
 func _pour() -> void:
 	var dt: float = M.get_process_delta_time()

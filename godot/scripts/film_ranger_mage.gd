@@ -68,6 +68,10 @@ func _still() -> void:
 	M.loot.offer = ""
 
 
+func _kinds_here() -> Array:
+	return FOLK[M._arg("floor")]
+
+
 func _up(reach := 99.0) -> Array:
 	return foes_.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(h.world) < reach)
 
@@ -326,7 +330,7 @@ func _fight(tell: Callable) -> void:
 	lot["size"] = 400
 	lot["shape"] = "waves"
 	# (each kind's pictures in hand before)
-	for row in FOLK[M._arg("floor")]:
+	for row in _kinds_here():
 		for k in row:
 			H._figure(k)
 			H._cut_ahead(k)
