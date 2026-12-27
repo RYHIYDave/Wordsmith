@@ -168,29 +168,35 @@ func _middle() -> void:
 			await _frame()
 			held += await _round([c, c + w])
 		_line(held.is_empty() and M.map.fits(c.x, c.y, 0.3), "%s he walks across, four ways: held up %s" % [q[1], held])
-	_line(_stone().distance_to(M.town.BY_THE_WALL) < 0.01, "the stone stands at the wall, %s" % _stone())
+	_line(_stone().distance_to(M.town.ALCOVE_MOUTH) < 0.01, "the stone stands in its alcove, used from %s" % _stone())
 
 
 func _pictures() -> void:
 	RenderingServer.render_loop_enabled = true
-	var over := Node2D.new()
-	over.z_index = 4000
-	over.draw.connect(func():
-		for y in range(6 * 8, 20 * 8):
-			for x in range(6 * 8, 22 * 8):
-				var p := Vector2(x + 0.5, y + 0.5) / 8.0
-				if not M.map.fits(p.x, p.y, 0.01):
-					over.draw_rect(Rect2(Iso.to_screen(p.x, p.y) - Vector2(2, 1), Vector2(4, 2)), Color(1, 0.3, 0.2, 0.8)))
-	M.town.stands.add_child(over)
-	M._hud.visible = false
-	M._mini.visible = false
 	var i := 0
-	for at in [Vector2(12.5, 11.5), Vector2(10.5, 8.0), Vector2(18.5, 16.6), Vector2(8.8, 18.4), Vector2(18.6, 9.8), Vector2(12.6, 10.8), Vector2(13.8, 9.2)]:
-		h.world = M._free_near(at)
+	for q in M._arg("spots").split(";", false):
+		await M.go_to("town", "start")
+		await _go(1.5)
+		if M._inv.visible:
+			M._inv.toggle()
+		M._hud.visible = false
+		M._mini.visible = false
+		if M._touch != null:
+			M._touch.modulate.a = 0.0
+		M._hud.written.clear()
+		h.world = M._free_near(Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
 		h._place()
-		for on in [false, true]:
-			over.visible = on
-			await _go(1.0)
+		await _go(1.6)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/spot_%d.png" % [dir, i])
+		# (`--dark=1`: the same after the day's try: the rift out, and the alcove with it)
+		if M._arg("dark") == "1":
+			for d in M.town.stands.get_children():
+				if d.get("alcove") == true:
+					d.set_process(false)
+					d._k = 0.0
+					d._show()
+			await _go(0.2)
 			await RenderingServer.frame_post_draw
-			M.get_viewport().get_texture().get_image().save_png("%s/town_%d%s.png" % [dir, i, "_closed" if on else ""])
+			M.get_viewport().get_texture().get_image().save_png("%s/spot_%d_dark.png" % [dir, i])
 		i += 1

@@ -205,6 +205,8 @@ export type Skin = {
   sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
   /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
   takes?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, m: number) => number;
+  /** A LIGHT A PLACE WORKS OUT ITSELF, in the second light's rows (0 to 3; the stronger of it and the veins counts). `free(X, Y, Z)`: whether nothing stands on the way there. */
+  shine?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, free: (X: number, Y: number, Z: number) => boolean) => number;
 };
 let skin: Skin;
 /** (`tag`: a mark Godot is told of; `ghost`: not seen, only its shadow) */
@@ -835,6 +837,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       }
     }
   }
+  if (skin.shine) glow = mx(glow, skin.shine(px, py, pz, nx, ny, nz, (X, Y, Z) => { const ax = X - px, ay = Y - py, az = Z - pz, q = Math.hypot(ax, ay, az) + 1e-6; return !march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.05, ground); }));
   if (S.wet > 0 && !mirrored) { const g = gleam(px, py, S.wet); if (g > 0) glow += g * 2.2; }
   v += (warm + cold + glow) * (skin.sky && lit ? 0.4 : 1.1); // (in the open a torch by a moonlit wall adds little: else it burns white)
   // THE FIRE FROM BELOW
