@@ -1,0 +1,79 @@
+// HOW THE ASSASSIN DRAWN LARGE STANDS, RUNS AND GOES ABOUT IN TOWN (art/first/assassin.ts paints him; his blows are art/first/assassin_moves.ts).
+// Still, then sudden: standing, only his breath, the hem of the cloak and now and then a finger's breadth of the blade move; running, he lies along his own
+// speed, the mask level, the cloak a long black flame behind him. At the game's own pace, 4.6 tiles a second, no foot slides.
+import { AF_BODY, AF_REST, drawn } from './assassin_bones';
+import { heading, norm, standing } from '../skeleton';
+import type { Bones, V3 } from '../skeleton';
+
+/** A tile along the way he goes, in his own lengths. */
+export const TILE = 32 / Math.sqrt(2 / 3);
+export interface AfMove {
+  name: string;
+  frames: number;
+  fps: number;
+  loop?: boolean;
+  /** His bones at a moment (seconds). */
+  pose: (t: number) => Bones;
+  /** How far he has gone by then, the way he faces. */
+  gone?: (t: number) => number;
+  /** What the air of the room does (lengths a second). */
+  air?: (t: number) => V3;
+  /** His hands are empty and his cloak hangs shut. */
+  town?: boolean;
+}
+const TAU = Math.PI * 2, cos = (u: number, at = 0): number => Math.cos((u - at) * TAU), clamp = (v: number): number => Math.max(0, Math.min(1, v)), soft = (k: number): number => { const c = clamp(k); return c * c * (3 - 2 * c); };
+/** A light breeze from before him; it comes and goes. */
+export const BREEZE: V3 = [-50, 2, 4];
+
+// --- HE STANDS: two seconds, over and over. The breath goes through his back and lets the blade under the mask sink by a dot; the head does not move.
+const STAND_T = 2.4;
+export const STAND: AfMove = {
+  name: 'stand', frames: 24, fps: 10, loop: true,
+  pose: (t) => { const b = 0.5 - 0.5 * cos(t / STAND_T); return { ...AF_REST, pz: AF_REST.pz - 1.3 * b, bend: AF_REST.bend + 1.6 * b, hunch: (AF_REST.hunch ?? 0) + 1.6 * b, rhz: AF_REST.rhz - 1.0 * b, wEl: AF_REST.wEl + 1.5 * b }; },
+  air: (t) => { const g = 1 + 0.3 * Math.sin((t / STAND_T) * TAU); return [BREEZE[0] * g, BREEZE[1], BREEZE[2] * g]; },
+};
+
+// --- HE RUNS
+export const RUN_V = 4.6 * TILE, RUN_T = 16 / 30;
+/** One foot at a moment of the step (0: it comes down): how far before him, how high, how far on its toes. */
+function foot(u: number, stand: number, v: number, T: number, lift: number, more: number): { x: number; z: number; p: number } {
+  const far = (v * T * stand) / 2, k = ((u % 1) + 1) % 1;
+  if (k < stand) { const s = k / stand; return { x: far - 2 * far * s, z: s > 0.6 ? 2.6 * ((s - 0.6) / 0.4) ** 1.5 : 0, p: s < 0.16 ? -12 * (1 - s / 0.16) : s > 0.45 ? 46 * soft((s - 0.45) / 0.55) : 0 }; }
+  const s = (k - stand) / (1 - stand), m = -v * T * (1 - stand) * more, s2 = s * s, s3 = s2 * s;
+  const x = (2 * s3 - 3 * s2 + 1) * -far + (s3 - 2 * s2 + s) * m + (3 * s2 - 2 * s3) * far + (s3 - s2) * m;
+  return { x, z: 2.6 * (1 - s) ** 3 + lift * Math.sin(Math.PI * Math.min(1, s * 1.0)) ** 1.15 * (1.25 - 0.75 * s), p: s < 0.34 ? 46 + 34 * soft(s / 0.34) : 80 - 92 * soft((s - 0.34) / 0.6) };
+}
+export const RUN: AfMove = {
+  name: 'run', frames: 16, fps: 30, loop: true, gone: (t) => t * RUN_V,
+  pose: (t) => {
+    const u = t / RUN_T, S = 0.3, l = foot(u, S, RUN_V, RUN_T, 14, 1.5), r = foot(u + 0.5, S, RUN_V, RUN_T, 14, 1.5);
+    // (the left foot is furthest before him about u = 0)
+    const a = cos(u, 0.02), bob = cos(2 * u, 0.3);
+    const q = drawn({
+      ...standing(AF_BODY), px: 3, py: 0, pz: -8 + 2.2 * bob, yaw: -9 * a, pitch: 32, roll: 2 * a, twist: 26 * a, bend: 16, side: 0, hunch: 14, shrug: 0.4, faceTurn: 0, faceUp: 1,
+      // (the arm goes against the leg: before him the fist comes up under the mask, behind him it brushes his hip; the elbow stays behind it, so that the blade trails)
+      lhIn: 2, lhx: 17 - 13 * a, lhy: 13.5 - 3.5 * -a, lhz: 34 - 5 * a, le: -10, rhIn: 2, rhx: 17 + 13 * a, rhy: -13.5 + 3.5 * a, rhz: 34 + 5 * a, re: -10,
+      lfx: l.x, lfy: -1, lfz: l.z, lfp: l.p, lft: 4, lk: 6, rfx: r.x, rfy: 1, rfz: r.z, rfp: r.p, rft: -4, rk: -6,
+    }, 16, 16, [0, -1, -0.3], [0, 1, -0.3]);
+    return { ...q, ...trailing(q, false, [-1, -0.42, -0.12], 0.72), ...trailing(q, true, [-1, 0.42, -0.12], 0.72) };
+  },
+};
+/** A blade turned from where it lies along the forearm toward `to`, `k` of the way: running, both lie back along his own speed and never stand up behind his head. */
+export function trailing(q: Bones, left: boolean, to: V3, k: number): Partial<Bones> {
+  const w = heading(left ? q.pAz : q.wAz, left ? q.pEl : q.wEl), t = norm(to), v = norm([w[0] * (1 - k) + t[0] * k, w[1] * (1 - k) + t[1] * k, w[2] * (1 - k) + t[2] * k]);
+  const az = (Math.atan2(v[1], v[0]) * 180) / Math.PI, el = (Math.asin(v[2]) * 180) / Math.PI;
+  return left ? { pAz: az, pEl: el } : { wAz: az, wEl: el };
+}
+
+// --- IN TOWN: he stands upright for once, his weight on one leg, the cloak about him, his hands empty; the mask a little to one side, watching.
+export const AF_TOWN: Bones = {
+  ...standing(AF_BODY), px: 0, py: 1.2, pz: -2.2, yaw: -14, pitch: 2, roll: -3, twist: 6, bend: 6, side: 4, hunch: 8, shrug: 0.3, faceTurn: 6, faceUp: -4, faceTilt: 5,
+  lhIn: 2, lhx: 7, lhy: 13, lhz: 37, le: -30, rhIn: 2, rhx: 3, rhy: -13, rhz: 32, re: -12,
+  lfx: 7, lfy: 5, lft: 24, lk: 18, rfx: -5, rfy: -1.5, rft: -16, rk: -10,
+};
+export const TOWN_STAND: AfMove = {
+  name: 'town_stand', frames: 24, fps: 10, loop: true, town: true,
+  pose: (t) => { const b = 0.5 - 0.5 * cos(t / STAND_T); return { ...AF_TOWN, pz: AF_TOWN.pz - 0.6 * b, bend: AF_TOWN.bend + 1.2 * b, hunch: (AF_TOWN.hunch ?? 0) + 1.2 * b }; },
+  air: (t) => [-20 - 8 * Math.sin((t / STAND_T) * TAU), 4, 0],
+};
+export const WAYS: readonly AfMove[] = [STAND, RUN, TOWN_STAND];
