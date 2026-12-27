@@ -11,7 +11,7 @@ import { TF_BODY, TF_PACK, TF_REST, TF_WRENCH, onPack } from './tinkerer_bones';
 
 export const FR = 1 / 30, D = Math.PI / 180, B = TF_BODY;
 /** Along her wrench from the middle of her right fist: where the turret meets it (between its jaws and their root), and where her left fist holds it. */
-export const MEET = 36, GRIP2 = -10.5;
+export const MEET = 37, GRIP2 = -8.5;
 export type P = Partial<Bones>;
 const R0 = solve(B, TF_REST as Posed);
 /** Her stand, both hands told where a blow tells them: the right on the floor's measure, the left on the wrench (it is still free: `Blow.held`). */
