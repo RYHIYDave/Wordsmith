@@ -237,6 +237,21 @@ const FACES: Record<string, { x: number; y: number; rows: readonly string[] }> =
     '...lllmkb...',
     '...wlmkb....',
     '....kkk.....'] },
+  side: { x: 10, y: 1, rows: [
+    '....dkkkkkb',
+    '...ldkkkkgb',
+    '...wmdkkkkgb',
+    '...lkxxxxkgb',
+    '...xCCcxxkGb',
+    '..wmkkkkkkGb',
+    '..wwlmmddkGb',
+    '.wwwllmmdkGb',
+    '..mkllllkGb.',
+    '...mllmmkGb.',
+    '...xxkllkGb.',
+    '...lllmkkb..',
+    '....wlmkb...',
+    '.....kkb....'] },
 };
 /** What tools/first/queen_look.ts asks for: her, for a side. */
 export function build(view: string): { clay: Clay; stamps: Stamp[]; light: Light } {
