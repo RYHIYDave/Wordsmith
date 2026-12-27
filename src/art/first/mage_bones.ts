@@ -98,9 +98,9 @@ const flat: Bones = {
  */
 export const GUARD: MagePose = {
   ...flat, ...MORE0,
-  px: -2.5, py: -1.2, pz: -6.4, yaw: -44, pitch: 5, roll: 5, twist: -14, bend: 5, side: -7, faceTurn: 0, faceUp: 3, faceTilt: -4,
-  lfx: 17, lfy: -2, lft: 2, lk: 6, rfx: -14, rfy: -1.5, rft: -62, rk: -44,
-  rhIn: 1, rhx: 8.5, rhy: -4.5, rhz: -19, re: 10, wAz: 2, wEl: -7,
+  px: -6, py: -1.6, pz: -8.6, yaw: -46, pitch: 8, roll: 6, twist: -14, bend: 5, side: -7, faceTurn: 0, faceUp: 3, faceTilt: -4,
+  lfx: 17, lfy: -2.5, lft: 2, lk: 10, rfx: -15.5, rfy: 0, rft: -58, rk: -30,
+  rhIn: 1, rhx: 10, rhy: -4.5, rhz: -18.5, re: 10, wAz: 2, wEl: -7,
   lhIn: 1, lhx: 20, lhy: 2.5, lhz: 4.5, le: -24,
   open: 1, palmAz: 20, palmEl: 62, light: 1, power: 1,
 };
@@ -110,9 +110,9 @@ export const TOWN: MagePose = {
   ...flat, ...MORE0,
   px: 0, py: 1.6, pz: -0.7, yaw: -12, roll: -5, twist: 4, side: 7, bend: -3, faceTurn: 4, faceUp: 4, faceTilt: 3,
   lfx: -1.5, lfy: -1.4, lft: 10, lk: 6, rfx: 5, rfy: -2, rft: -26, rk: -18,
-  rhIn: 2, rhx: 3, rhy: -20.5, rhz: STAFF.foot + 0.4, wAz: 180, wEl: 90, re: 14,
+  rhIn: 2, rhx: -3, rhy: -20, rhz: STAFF.foot + 0.4, wAz: 180, wEl: 90, re: 14,
   lhIn: 0, lhx: 1.6, lhy: 2.2, lhz: -16.4, le: -34,
-  open: 0.15, power: 0.6, light: 0, windX: -30,
+  open: 0.35, palmAz: -70, palmEl: -8, power: 0.6, light: 0, windX: -30,
 };
 
 const FR = 1 / 30;
@@ -121,9 +121,9 @@ export const STAND: MageMove = {
   name: 'stands in her guard', rest: GUARD, long: 2.4, loops: true,
   keys: [
     { at: 0, pose: {} },
-    { at: 0.6, pose: { px: -1.7, pz: -6.9, bend: 6.4, lhz: 5.4, power: 1.5, light: 1.35, windX: -80, windZ: 30, rise: 0.12 }, ease: 'io' },
-    { at: 1.2, pose: { px: -1.2, py: -0.9, pz: -6.5, roll: 4, side: -6, lhx: 20.8, lhz: 4.8, wEl: -5 }, ease: 'io' },
-    { at: 1.8, pose: { px: -1.9, pz: -7, bend: 6.6, lhz: 5.8, power: 1.7, light: 1.5, windX: -100, windZ: 50, rise: 0.2 }, ease: 'io' },
+    { at: 0.6, pose: { px: -5, pz: -9.1, bend: 6.4, lhz: 5.4, power: 1.5, light: 1.35, windX: -80, windZ: 30, rise: 0.12 }, ease: 'io' },
+    { at: 1.2, pose: { px: -4.4, py: -1.2, pz: -8.6, roll: 5, side: -6, lhx: 20.8, lhz: 4.8, wEl: -5 }, ease: 'io' },
+    { at: 1.8, pose: { px: -5.2, pz: -9.2, bend: 6.6, lhz: 5.8, power: 1.7, light: 1.5, windX: -100, windZ: 50, rise: 0.2 }, ease: 'io' },
     { at: 2.4, pose: {}, ease: 'io' },
   ],
 };
@@ -170,11 +170,11 @@ export const RUN: MageMove = runOf('runs', GUARD, {
     light: 0.7, power: 1.3, windX: 0, windY: 0, windZ: 20,
   }),
 }, 0.56, 190);
-/** In town she goes at the same pace, upright, the staff carried steep in her hand. */
+/** In town she goes at the same pace, upright, the staff carried at her side, its head up a little. */
 export const RUN_TOWN: MageMove = runOf('runs in town', TOWN, {
   reach: 13, push: 15, kick: 9, lean: 7, bend: 2, sink: 2.4, bob: 1.4, hips: 8, counter: 0.5, yaw: -6, twist: 0, look: 2, wide: 2.2,
   more: (swing, step) => ({
-    rhIn: 0, rhx: 6, rhy: -8, rhz: -12 + 0.8 * Math.cos(step * Math.PI * 2), re: -6, wAz: 8, wEl: 68 + swing * 3,
+    rhIn: 0, rhx: 4, rhy: -7, rhz: -17 + 0.8 * Math.cos(step * Math.PI * 2), re: 0, wAz: -3, wEl: 24 + swing * 3,
     lhIn: 0, lhx: 1 - 8 * swing, lhy: 3, lhz: -21 + 2.5 * Math.abs(swing), le: 0, open: 0.3, palmAz: 90, palmEl: 0,
     light: 0, power: 0.7, windX: 0, windY: 0, windZ: 10,
   }),

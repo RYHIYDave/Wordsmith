@@ -27,7 +27,7 @@ const LINING = ramp7('#1c0a2e', '#300f40', '#4a1652', '#681e62', '#8a2c72', '#aa
 const NIGHT = ramp7('#0c1130', '#121c46', '#182e60', '#20467a', '#2f6490', '#5490ac', '#9cccd0');
 const HAIR = ramp7('#380c3a', '#741048', '#ae1a50', '#dc2a58', '#fa4c6c', '#ff7e88', '#ffb6b4');
 const SKIN = ramp7('#3c1a3e', '#7c3c58', '#b46460', '#e09476', '#f8bc98', '#ffe0c0', '#fff6e4');
-const BOOT = ramp7('#1a0e24', '#301834', '#4e2446', '#743a56', '#9a586a', '#c08686', '#e6bcaa');
+const BOOT = ramp7('#24123a', '#442044', '#633052', '#82455e', '#a26470', '#c48f8a', '#e8c2b2');
 const HOSE = ramp7('#100e26', '#181634', '#24224a', '#34325e', '#4a4a7c', '#6a6c9e', '#9698c0');
 const LEATHER = ramp7('#1c0f18', '#36201e', '#5a3626', '#84532f', '#b07a44', '#dcae6c', '#fae4ac');
 const STEEL = ramp7('#1a1c3a', '#333a5e', '#545e86', '#7e8bb0', '#aebad4', '#dce6f0', '#ffffff');
@@ -87,7 +87,7 @@ function nearLarger(st: Stage): Stage {
 
 export type Size = { w: number; h: number; ax: number; ay: number };
 /** Her solid under the light, before what is laid on the picture itself: her face, the light in her hand, the friend's edge. */
-function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7; st: Stage; b: Solid7 } {
+export function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7; st: Stage; b: Solid7 } {
   const { s, more, loose } = f, st = nearLarger(stage(SIDES[side], size.ax, size.ay, size)), b = new Solid7();
   b.deepSeams = true; b.dotsOwn = true; b.sun = 0.52;
   const pow = Math.max(0, more.power);
@@ -102,10 +102,10 @@ function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7; st: S
     nightIn: b.stuff({ ramp: NIGHT, seam: 1.4, whole: 8, steps: [0, 0, 1, 1, 1, 1, 1] }),
     hair: b.stuff({ ramp: HAIR, seam: 1.1, whole: 7, steps: [0, 1, 2, 3, 4, 5, 5], gain: 1.1, lift: 0.0, edge: true, takes: 0.5 }),
     hairIn: b.stuff({ ramp: HAIR, seam: 1.1, whole: 8, steps: [0, 1, 1, 1, 2, 2, 2], takes: 0.6 }),
-    skin: b.stuff({ ramp: SKIN, seam: 1.2, whole: 5, lift: 0.06, least: 1, takes: 0.8, bold: 1.3 }),
-    boot: b.stuff({ ramp: BOOT, seam: 1.4, whole: 7, gain: 1.1, takes: 0.7 }),
-    hose: b.stuff({ ramp: HOSE, seam: 1.4, whole: 8, takes: 0.8 }),
-    leather: b.stuff({ ramp: LEATHER, seam: 1, whole: 5, takes: 0.7 }),
+    skin: b.stuff({ ramp: SKIN, seam: 1.2, whole: 5, lift: 0.06, least: 1, takes: 0.35, bold: 1.3 }),
+    boot: b.stuff({ ramp: BOOT, seam: 1.4, whole: 8, steps: [0, 1, 2, 3, 4, 4, 5], gain: 1.1, takes: 0.5 }),
+    hose: b.stuff({ ramp: HOSE, seam: 1.4, whole: 8, steps: [0, 1, 2, 3, 3, 4, 4], takes: 0.5 }),
+    leather: b.stuff({ ramp: LEATHER, seam: 1, whole: 6, steps: [0, 1, 2, 2, 3, 4, 5], takes: 0.5 }),
     steel: b.stuff({ ramp: STEEL, seam: 1, whole: 4, gain: 1.2, gloss: 0.9, takes: 0.8, bold: 1.4 }),
     wood: b.stuff({ ramp: WOOD, seam: 1.2, whole: 5, gain: 1.15, bold: 1.5, takes: 0.7 }),
     horn: b.stuff({ ramp: IRON, seam: 1, whole: 5, gain: 1.2, takes: 0.5, bold: 1.5 }),
@@ -237,7 +237,7 @@ function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7; st: S
       { p: at(0, 0, -0.4), x: 5.6, y: 5.3 }, { p: at(-0.1, 0, 3.4), x: 5.1, y: 4.8 }, { p: at(-0.4, 0, 8), x: 4.5, y: 4.2 }, { p: at(-0.9, -0.2, 13.5), x: 3.6, y: 3.5 }, { p: tip[0], x: 2.9, y: 2.9 }, { p: tip[1], x: 1.9, y: 2 }, { p: tip[2], x: 0.35, y: 0.35 }];
     b.loft('cone', M.felt, rows(cone, h.r[0], 9, 10), { cap: [false, true] });
     b.loft('band', M.leather, [ring(at(0, 0, 0.1), mul(h.r[0], 6), mul(h.r[1], 5.7), 12), ring(at(-0.1, 0, 2.9), mul(h.r[0], 5.7), mul(h.r[1], 5.4), 12)], {});
-    b.block('hatstone', M.gem, at(5.6, 1.4, 1.5), mul(h.r[0], 0.8), mul(h.r[1], 1.3), mul(h.r[2], 1.3)); }
+  }
 
   // ================ THE STAFF
   staff(b, M, s, way);
@@ -282,7 +282,7 @@ export const palmOf = (m: { palmAz: number; palmEl: number }): V3 => [Math.cos(m
 
 /** HER OPEN HAND: a palm, four long fingers that spread and bend round what they hold, a thumb; the glove ends at the knuckles. */
 function openHand(b: Solid7, skin: number, glove: number, ha: V3, fa: V3, more: { open: number; palmAz: number; palmEl: number }, k: number): void {
-  const P = palmOf(more), up = flatTo(add(mul(fa, 0.75), [0, 0, 0.75]), P), T = cross(P, up), at = (u: number, t: number, p: number): V3 => add(ha, add(mul(up, u * k), add(mul(T, t * k), mul(P, p * k))));
+  const P = palmOf(more), up = flatTo(add(mul(fa, 0.75), [0, 0, 0.75 * clamp(P[2] * 1.4)]), P), T = cross(P, up), at = (u: number, t: number, p: number): V3 => add(ha, add(mul(up, u * k), add(mul(T, t * k), mul(P, p * k))));
   const op = clamp(more.open);
   const q = (u: number, w: number, th: number): V3[] => [at(u, w, th), at(u, w, -th), at(u, -w, -th), at(u, -w, th)];
   b.loft('palm', glove, [q(-1.6, 1.4, 1), q(0.6, 2.2, 1.1), q(2.9, 2.5, 0.9)], { cap: [true, true] });

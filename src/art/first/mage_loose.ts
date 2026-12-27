@@ -26,7 +26,7 @@ const D = Math.PI / 180;
 /** THE LOCKS: where each begins on her head (degrees round from her face, over her left; height), how long, how broad; `front`: it falls before her shoulder. */
 export const LOCKS: readonly { a: number; u: number; long: number; wide: number; deep: number; front?: boolean }[] = [
   { a: 84, u: 0, long: 21, wide: 2, deep: 1.4, front: true },
-  { a: -84, u: 0, long: 23, wide: 2, deep: 1.4, front: true },
+  { a: -102, u: 0, long: 23, wide: 2, deep: 1.4, front: true },
   { a: 104, u: -0.8, long: 34, wide: 3.6, deep: 2 },
   { a: -104, u: -0.8, long: 34, wide: 3.6, deep: 2 },
   { a: 130, u: -1.4, long: 41, wide: 4.4, deep: 2.3 },
@@ -39,8 +39,8 @@ const LINKS = 8;
 
 /** HER ROBE'S TAILS: four, open before her: [where round her hips, how long]; a tail ends where the next begins. */
 export const TAILS: readonly (readonly (readonly [number, number])[])[] = [
-  [[62, 19], [78, 27], [94, 33], [109, 24]],
-  [[114, 23], [134, 29], [154, 35], [174, 24]],
+  [[66, 15], [81, 21], [96, 26], [110, 20]],
+  [[115, 21], [134, 28], [154, 35], [174, 24]],
   [[194, 23], [216, 36], [238, 29], [259, 23]],
   [[265, 22], [285, 31], [305, 24], [321, 15]],
 ];
@@ -168,8 +168,8 @@ class Swing {
     // ---- the sleeves' ends
     for (const side of [1, -1] as const) {
       const at = (s: Skeleton): V3 => { const h = side > 0 ? s.handL : s.handR, e = side > 0 ? s.elbowL : s.elbowR; return lerp3(e, h, 0.64); };
-      const a = put({ p: at(s0), pin: at }), b = put({ p: add(at(s0), [0, 0, -7.5]), air: 3, r: 0.4, on: BODY | LEGS });
-      this.rods.push({ a, b, l: 7.5, stiff: 1 });
+      const a = put({ p: at(s0), pin: at }), b = put({ p: add(at(s0), [0, 0, -5.8]), air: 3, r: 0.4, on: BODY | LEGS });
+      this.rods.push({ a, b, l: 5.8, stiff: 1 });
       this.sleeves.push(b);
     }
   }

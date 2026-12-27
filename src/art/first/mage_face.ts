@@ -33,7 +33,9 @@ export const FACES: Record<string, Sprite> = {
     '.65555433.',
     '.5mmm443..',
     '..5n443...',
-    '..5543....'] },
+    '..5543....',
+    '...2211...',
+    '...221....'] },
   // she looks down to the right
   '-45': { x: -6, y: -5, rows: [
     'abcccccd..',
@@ -45,14 +47,15 @@ export const FACES: Record<string, Sprite> = {
     '.4455554.4',
     '..444mmm4.',
     '...4444n..',
-    '....4454..'] },
+    '....4454..',
+    '...1122...'] },
   // to the left
   '90': { x: -3, y: -5, rows: [
     '...ddccb',
     '..5dddcc',
     '..555ddc',
-    '..5KKK4d',
-    '..5IWK43',
+    '..5KKKKd',
+    '..54IWK4',
     '.6655544',
     '66.55544',
     '..5555 4',
@@ -64,8 +67,8 @@ export const FACES: Record<string, Sprite> = {
     'bccdd...',
     'ccddd4..',
     'cdd444..',
-    'd4KKK4..',
-    '34KWI4..',
+    'dKKKK4..',
+    '4KWI45..',
     '4455544.',
     '44555.44',
     '4 4554..',
@@ -87,7 +90,7 @@ export function stampFace(dr: Drawn7, st: Stage, b: Solid7, s: Skeleton, more: M
   for (const k of Object.keys(FACES)) { const d = Math.abs(((deg - Number(k) + 540) % 360) - 180); if (d < far) { far = d; best = k; } }
   if (!best) return;
   const sp = FACES[best], W = dr.px.w, X0 = Math.floor(px), Y0 = Math.floor(py), near = st.near(P), burn = more.eyes, cry = more.mouth;
-  const ok = new Set(['face', 'hair', 'fringe', 'neck'].map((n) => b.named(n)));
+  const ok = new Set(['face', 'hair', 'fringe', 'neck', 'lock0', 'lock1'].map((n) => b.named(n)));
   const col = (ch: string): RGB | null => {
     if (ch >= '1' && ch <= '6') return SKIN[Number(ch)];
     if (ch >= 'a' && ch <= 'e') return HAIR['abcde'.indexOf(ch) + 1];
