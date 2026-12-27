@@ -324,5 +324,8 @@ picture, no light or particles without a thought. File names that differ only in
   limp spaghetti”)
 - WHAT LIES ON A SHOULDER LIES ON THE SHOULDER OF THE HAND THAT HOLDS IT. If something of the figure is in the way, that thing makes room, not the hold. (“No one in history has held something over their opposite shoulder”)
 - Every hero holds his weapon in a way no other hero does: lay the hold as a flat black shape beside the others'. A shield is pushed out ahead, where she looks, in every blow too.
+- WHAT TRAILS FROM ONE WHO RUNS STREAMS STRAIGHT BEHIND, against the way they run, from every one of the eight sides: smoke, steam, hair, scarf, cloak. Smoke is let go into the world by the game and stays where it was left; it is
+  never painted into the run's loop. It flows, it is not a string of beads; standing, one small puff now and then, no thin stick over the head. (“If you're going to put smoke coming out of her backpack and she's running it needs to
+  stream out behind her, not to the side.”)
 - What one knows a hero by keeps its colour (the Warrior's blade glows cyan, his gloves are brown). A wrench with long tines is a tuning fork.
 - NO BACKGROUND IS EVER SEEN UNDER A CLIFF: the rock below a way goes on down out of the picture.
