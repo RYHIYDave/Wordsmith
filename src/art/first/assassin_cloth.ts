@@ -13,7 +13,7 @@ export const POINTS: readonly { long: number; wide: number }[] = [
 export const LINES = 3, ROWS = 14, WHOLE = 6;
 const COLS = POINTS.length * LINES;
 /** What a moment gives it: its upper edge (`COLS` points, `edgeOf`), the way it leaves there, what is in its way, the wind (lengths a second). */
-export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; wind: V3; floor?: number }
+export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; /** down his back: how it lies at the start */ down: V3; wind: V3; floor?: number }
 type P3 = [number, number, number];
 /** Where along the upper edge (0 to 1) each of its columns is. */
 export const ALONG: readonly number[] = ((): number[] => {
@@ -31,7 +31,7 @@ export class Cloak {
   constructor(now: Now) {
     const at = (i: number, j: number): number => i * COLS + j;
     for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
-      const L = (POINTS[Math.floor(j / LINES)].long * i) / (ROWS - 1), p = add(now.top[j], add(mul(now.out[j], 0.55 * L), [0, 0, -0.6 * L]));
+      const L = (POINTS[Math.floor(j / LINES)].long * i) / (ROWS - 1), p = add(now.top[j], add(mul(now.out[j], 0.2 * L), mul(now.down, 0.85 * L)));
       this.p.push([...p] as P3); this.q.push([...p] as P3);
     }
     // (its width: at the hips so much wider than at the shoulders, a strip at its foot no wider than there)
