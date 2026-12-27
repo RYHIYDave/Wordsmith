@@ -60,6 +60,9 @@ const PAIRS := {
 	"firetrap Trap": "Fiery", "firewhirl Whirl": "Fiery", "firewhirl Whirlwind": "Fiery", "whirlpool Whirl": "Swirling", "whirlpool Whirlwind": "Swirling", "flurry Fist Flurry": "Quickened",
 	"deathblow Deathblow": "Final", "quickdraw Quickdraw": "Snap", "scatter Scattershot": "Far-Flung", "tripwire Trap": "Hair-Thin", "bloodcurse Curse": "Bloody", "gravewarden Ward": "Grave",
 	"cinderward Ward": "Cinder", "bloodburst Boneburst": "Bloody", "soulstorm Dagger Storm": "Soulful", "charge Shoulder Charge": "Headlong",
+	"twin Twin Cut": "Double", "reaping Reap": "Grim", "bloodharvest Reap": "Bloody", "spearwall Spear": "Bristling", "quickfuse Quickdraw": "Short-Fused", "rush Bull Rush": "Hurtling",
+	"longspear Longshot": "Far-Reaching", "broadspear Broadside": "Sweeping", "deathburst Deathblow": "Bursting", "wraithspear Axe Throw": "Spectral", "stormfront Dagger Storm": "Rolling",
+	"stormglass Dagger Storm": "Glass", "stormwake Dagger Storm": "Restless", "stormlance Dagger Storm": "Lancing",
 }
 
 static var _of := {}
@@ -105,17 +108,18 @@ static func beats(name: String) -> int:
 static func front(w: String, name := "") -> String:
 	var W = _words()
 	var base: String = str(W.data()["melds"]["rankOf"][w]["word"]) if W.is_rank(w) else w
+	var own := str(W.word(w)["front"])
+	# (a word of rank II that says so in front goes on saying it)
+	var two := " II" if own.ends_with(" II") else ""
 	if name != "":
 		var key := base + " " + name.capitalize()
 		if PAIRS.has(key):
-			return PAIRS[key]
-	var own := str(W.word(w)["front"])
+			return PAIRS[key] + two
 	if not FRONT.has(base):
 		return own
 	var f: Array = FRONT[base]
 	var said: String = f[0] if f.size() == 1 or name == "" else f[of_name(name)]
-	# (a word of rank II that says so in front goes on saying it)
-	return said + " II" if own.ends_with(" II") else said
+	return said + two
 
 
 ## The words in front as they are read, first to last: a shaping word before one of damage or a meld, whichever slot each is in (“Heavy Flaming Axefall”, never “Flaming Heavy
