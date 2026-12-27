@@ -1,6 +1,7 @@
 ## THE BRAWLER DRAWN NEW, what is his own beside first.gd (tools/first/brawler_lists.ts writes his file):
 ##   THE WAY IN: a blow is drawn from the end of the one it follows in a row. After another, or out of his guard, its first pictures are others (`more.from`).
 ##   THE FLOOR keeps what a blow did to it, the dust, the crack under his foot, the scrape of his fist, where it was done (`<blow>_floor`), whatever he does next.
+##   THE WIND of a blow is a picture of its own over him (`<blow>_air`; where he is nearer the eye it is cut out): a blow that colours him does not colour it.
 extends "res://scripts/first/first.gd"
 
 ## (an old blow's way home is so far on that he stands in his guard again, pictures)
@@ -9,6 +10,7 @@ const GONE_HOME := 3
 var _lead := ""
 var _marked := -1
 var _floor: Node2D = null
+var _air: Sprite2D = null
 ## What lies on the floor now: {sp: its picture, list, side, t: pictures so far}
 var _marks: Array = []
 
@@ -73,6 +75,7 @@ func _lay(m: Dictionary) -> void:
 
 func with(f: Dictionary, side: int, dt: float) -> void:
 	super(f, side, dt)
+	_wind(f, side)
 	for m in _marks:
 		if not is_instance_valid(m["sp"]):
 			m["t"] = 999.0
@@ -85,8 +88,35 @@ func with(f: Dictionary, side: int, dt: float) -> void:
 	_marks = _marks.filter(func(q): return float(q["t"]) < float(lists[q["list"]]["n"]))
 
 
+## The wind of the blow he is in, laid over him.
+func _wind(f: Dictionary, side: int) -> void:
+	var L = lists.get(str(now.get("name", "")) + "_air") if f.has("first") else null
+	var i: int = int(now["i"]) - int(file.d["more"]["floor"][now["name"]]) if L != null else -1
+	var on: bool = i >= 0 and i < int(L["n"]) and h._sprite.visible if L != null else false
+	if not on:
+		if _air != null and is_instance_valid(_air):
+			_air.visible = false
+		return
+	if _air == null or not is_instance_valid(_air):
+		_air = Sprite2D.new()
+		_air.name = "BrawlerWind"
+		_air.centered = false
+		_air.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		h.add_child(_air)
+	h.move_child(_air, h.get_child_count() - 1)
+	var w := file.frame(int(L["at"][side][i]))
+	_air.visible = true
+	Ink.wear(_air, w["tex"])
+	_air.offset = w["offset"]
+	_air.scale = h._sprite.scale
+	_air.position = h._sprite.position
+
+
 func gone() -> void:
 	super()
+	if _air != null and is_instance_valid(_air):
+		_air.queue_free()
+	_air = null
 	if _floor != null and is_instance_valid(_floor):
 		_floor.queue_free()
 	_floor = null

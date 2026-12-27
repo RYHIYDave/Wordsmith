@@ -8,8 +8,8 @@ const Iso := preload("res://scripts/iso.gd")
 const First := preload("res://scripts/first/first.gd")
 const Finder := preload("res://scripts/check_ranger_run.gd")
 ## (where they stand as it begins, in tiles on the screen's own axes: to its right, down it)
-const A := [Vector2(5.4, -0.9), Vector2(6.0, 0.4), Vector2(5.5, 1.5), Vector2(7.0, -0.4), Vector2(7.2, 1.1), Vector2(6.6, 2.2)]
-const B := [Vector2(-5.6, 2.2), Vector2(-6.2, 1.0), Vector2(-5.2, 3.2), Vector2(-7.0, 2.4), Vector2(-6.8, 0.0)]
+const A := [Vector2(3.6, -0.9), Vector2(4.0, 0.2), Vector2(4.8, -0.4), Vector2(7.4, -1.0), Vector2(7.8, 0.1)]
+const B := [Vector2(-8.4, -0.8), Vector2(-8.0, 0.2), Vector2(-9.2, -0.3), Vector2(-11.6, -0.9), Vector2(-11.8, 0.2)]
 var M
 var h
 var dir := ""
@@ -34,10 +34,17 @@ func run(main, hero, d: String) -> void:
 	finder.M = M
 	finder.h = h
 	spot = finder._open_spot(6)
+	# (`--at=120,194`: so many dots of the screen from there)
+	if M._arg("at") != "":
+		var by: PackedStringArray = M._arg("at").split(",")
+		spot = M._free_near(spot + Iso.to_world(Vector2(float(by[0]), float(by[1]))))
+	print("FIRST he stands at ", spot, " of ", M.place)
 	h.world = spot
 	h._place()
 	_gather()
-	if str(M._arg("part")) == "try":
+	if str(M._arg("part")) == "look":
+		await _look()
+	elif str(M._arg("part")) == "try":
 		await _try()
 	else:
 		await _film()
@@ -85,7 +92,7 @@ func _lay_crowd() -> void:
 		var o = small[i]
 		_stand(o, _at(at[i]), 1.0)
 	if large != null:
-		_stand(large, _at(Vector2(8.2, 0.6)), 1.0)
+		_stand(large, _at(Vector2(9.0, -0.2)), 1.0)
 
 
 func _stand(o, where: Vector2, _k: float) -> void:
@@ -104,7 +111,7 @@ func _film() -> void:
 		First.ON = half == "NEW"
 		if h.kit != null:
 			h.kit._clear_own()
-		h.world = _at(Vector2(-1.5, -0.4))
+		h.world = _at(Vector2(-2.4, 0.0))
 		h._place()
 		h._turn(Iso.screen_dir_to_world(Vector2(1, 0)).normalized())
 		var all := _again(kinds + ([big_kind] if big_kind != "" else []))
@@ -133,14 +140,20 @@ func _hand(half: String) -> void:
 	var t := 0.0
 	var K = h.kit
 	# [when, what]: the way he runs on the screen, a tap, a hold
-	var plan := [[0.0, Vector2(1, 0.1)], [1.0, "tap"], [1.05, Vector2.ZERO], [1.1, "tap"], [1.2, "tap"], [4.3, Vector2(-1, 0.3)], [4.75, "hold"], [4.8, Vector2.ZERO], [4.9, "hold"], [5.0, "hold"]]
-	var long := 9.4 if half == "TODAY" else 11.0
+	var plan := [[0.0, Vector2(1, 0.0)], [0.75, "tap"], [0.8, Vector2.ZERO], [0.85, "tap"], [0.95, "tap"], [3.75, Vector2(-1, 0.0)], [4.45, "hold"], [4.5, Vector2.ZERO], [4.6, "hold"], [4.7, "hold"]]
+	var long := 8.8 if half == "TODAY" else 10.6
 	while t < long:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
 		h.life = h.max_life
 		h.mana = h.max_mana
+		# (they come at him and stand up to him; none of them gets to strike: it is his blows one is to see)
+		for o in M._monsters.list:
+			if is_instance_valid(o) and not o.dead:
+				o._cd = maxf(o._cd, 0.8)
+		if int(t * 30.0) % 15 == 0:
+			print("NOW %.2f %s" % [t, [h.first.now.get("name"), h.first.now.get("i"), h._sprite.visible, h._sprite.modulate, h._sprite.self_modulate, h._sprite.offset, h._sprite.texture.region] if h.first != null else "old"])
 		while not plan.is_empty() and t >= float(plan[0][0]):
 			var w = plan.pop_front()[1]
 			if w is Vector2:
@@ -196,3 +209,20 @@ func _try() -> void:
 					wrong += 1
 		print("TRY %s: %s" % [row, told])
 	print("TRY pictures beside the rules' own by more than one: %d; answered: %s" % [wrong, h.first.answers.seen if h.first != null and h.first.answers != null else "nothing"])
+
+
+## He stands, runs, stands: what he is shown in, and a picture of each.
+func _look() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o):
+			M._monsters.list.erase(o)
+			o.queue_free()
+	h.world = spot
+	h._place()
+	for w in [Vector2.ZERO, Vector2(1, 0.4), Vector2(-1, 0.4), Vector2.ZERO]:
+		_walk(w)
+		await M._wait(0.8)
+		var sp: Sprite2D = h._sprite
+		print("LOOK now %s i %s side %s | visible %s mod %s self %s | tex %s region %s offset %s scale %s | material %s list %s" % [h.first.now.get("name"), h.first.now.get("i"), h.first.now.get("side"), sp.visible, sp.modulate, sp.self_modulate, sp.texture, sp.texture.region, sp.offset, sp.scale,
+			sp.material, sp.material.get_shader_parameter("ink_list") if sp.material is ShaderMaterial else "none"])
+		await M._snap("%s/look_%d.png" % [dir, randi() % 10000])
