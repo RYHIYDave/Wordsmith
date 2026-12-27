@@ -4,3 +4,5 @@
 
 The lesson: `godot/scripts/potion_lesson.gd`. Its check: `check_potion_lesson.gd`, `--only=potionlesson --potionlesson=1 --part=play | again | hands | screens | picture`
 (headless with `--ptgp=1.333`; `again` in the same user folder after `play`; `hands` with `--heroes=warrior,mage,...`). In every other check the lesson is off.
+
+`joined_the_moment_it_stops.png`: the same moment after the join with the third update of 27 December (the smaller life number; level and gold no longer in the corner).
