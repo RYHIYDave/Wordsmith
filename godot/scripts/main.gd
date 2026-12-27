@@ -3434,17 +3434,8 @@ func _build(where: String, arrive: String) -> void:
 			# comes in (loot.gd enter_place), and till then loot.gd power() is the last place's depth: fix/visit-same)
 			if map != null:
 				loot.map = map
-			for d in mdata.get("monsters", []):
-				if d is Dictionary and not (d.get("carries", []) as Array).is_empty():
-					d["carries"] = (d["carries"] as Array).map(func(w): return loot.drop_ok(loot.tilt_word(str(w), vrng), vrng))
-					# (on an endless level, now and then one carries Plundering or Greed, and fights with it: loot.gd RARE_CARRY)
-					if in_endless and (vrng.randf() if vrng != null else randf()) < loot.RARE_CARRY:
-						var prize: String = ["plundering", "greed"][vrng.randi() % 2] if vrng != null else ["plundering", "greed"].pick_random()
-						d["carries"] = [prize]
-						var ws: Array = (d.get("words", []) as Array).duplicate()
-						if not ws.has(prize):
-							ws.append(prize)
-						d["words"] = ws
+			# (WHAT HIS NAME SAYS, WHAT HE FIGHTS WITH, WHAT HE CARRIES: one roll for all three, and for his pack: foe_runes.gd)
+			preload("res://scripts/foe_runes.gd").settle(self, mdata, vrng)
 		await Ahead.breath("what they carry")
 		# (THE FLOOR'S PAY HELD: a longer floor's laid monsters pay its factor of their file's pay, never on an endless level or the
 		# final arena: loot.gd PAY_HELD)
@@ -8017,6 +8008,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "attackspread":
 		await load("res://scripts/check_attacks_spread.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (A FOE CARRIES WHAT HIS NAME SAYS: --only=foerunes --portalrun=1: check_foe_runes.gd)
+	if _arg("only") == "foerunes":
+		await load("res://scripts/check_foe_runes.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE BAG STAYS ON THE ATTACKS PAGE: --only=attackspage: check_attacks_page.gd)

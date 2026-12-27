@@ -31,6 +31,7 @@ const Monster := preload("res://scripts/monster.gd")
 const Iso := preload("res://scripts/iso.gd")
 const FloorMap := preload("res://scripts/floor_map.gd")
 const Words := preload("res://scripts/words.gd")
+const FoeRunes := preload("res://scripts/foe_runes.gd")
 
 ## (the first five levels: floors 2 to 5 of the story; on an endless level, 1 to 5)
 const STORY_FROM := 2
@@ -169,7 +170,8 @@ func lay(mdata: Dictionary, seed := -1) -> bool:
 	if at == null:
 		return false
 	var P: int = loot.power()
-	var pool: Array = loot.words_found_at(P).duplicate()
+	# (words a foe can fight with, and on the portal's first five levels the damage words alone, in his name too: foe_runes.gd)
+	var pool: Array = loot.words_found_at(P).filter(func(w): return FoeRunes.may_have(loot, str(w)))
 	if pool.is_empty():
 		return false
 	# (THE BONUS WORD first, and his own words with it: he fights with it too, and it is the one he leaves)
@@ -178,6 +180,9 @@ func lay(mdata: Dictionary, seed := -1) -> bool:
 	bonus = loot.tilt_word(bonus, _rng)
 	# (THE RARE RUNES: what may not drop here, another in its place: loot.gd drop_ok)
 	bonus = loot.drop_ok(bonus, _rng)
+	if not FoeRunes.may_carry(loot, bonus):
+		var may: Array = FoeRunes.pool(loot)
+		bonus = str(may[_rng.randi_range(0, may.size() - 1)])
 	var his := _draw(pool, (3 if P >= 10 else 2) + 1, [bonus])
 	var d := _rare(t, his, at)
 	var fig = monsters.figure_of(str(d["figure"]))
