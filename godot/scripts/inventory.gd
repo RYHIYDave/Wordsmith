@@ -680,6 +680,13 @@ func _two_handed_kind(it: Dictionary) -> String:
 	return "%s %s - Two-Handed" % [RARITY_NAMES[int(it["rarity"])], str(it.get("kind", "Weapon"))]
 
 
+## (ONE WEAPON IN EACH HAND) What an empty slot shows faintly: GHOST's, or for a hand of the Gunslinger, the Assassin and the Gladiator his own weapon's (heroes/six_arms.gd).
+const SixArms := preload("res://scripts/heroes/six_arms.gd")
+func ghost(slot: String) -> String:
+	var his: String = SixArms.ghost(loot.cls, slot) if SixArms.Six.on() else ""
+	return his if his != "" else str(GHOST.get(slot, ""))
+
+
 ## Why piece `it` cannot go on with the weapon he wears, the stock line, or "" (A HAND NOT FREE).
 func _hand_problem(it) -> String:
 	if not TWOHAND_NOTE or not (it is Dictionary) or str(it.get("slot", "")) != "offhand":
@@ -1833,7 +1840,7 @@ func _draw_gear() -> void:
 			_pips(it, r)
 		else:
 			# (an empty slot shows, faintly, the kind of thing that goes in it)
-			_icon_at(GHOST[slot], r, 0.3)
+			_icon_at(ghost(slot), r, 0.3)
 		_hits.append([r, "worn", slot, it])
 	# beside him: his numbers at a glance (what changes when a piece is put on: ui/inventory.ts drawGlance)
 	var gx := M + DOLL_W * K + 8.0 * K
@@ -2925,6 +2932,9 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 	var base: String = str(it.get("base", it["name"]))
 	# (A HAND NOT FREE: a weapon for both hands says so in its kind's line, “Magic Staff - Two-Handed”)
 	var kind_line := _two_handed_kind(it)
+	# (ONE WEAPON IN EACH HAND: which hand it goes into, for those who hold one in each: heroes/six_arms.gd)
+	if SixArms.one_hand(it):
+		kind_line = "%s %s" % [RARITY_NAMES[int(it["rarity"])], SixArms.SAID[str(it["kind"])]]
 	rows.append([kind_line if kind_line != "" else "%s %s%s" % [RARITY_NAMES[int(it["rarity"])], kind, (" - " + base) if base != str(it["name"]) else ""], DIM, true])
 	var implicit: Array = loot.lines_of(it, "implicit").duplicate()
 	if slot == "mainhand" and not implicit.is_empty() and str(implicit[0]).begins_with("Adds ") and str(implicit[0]).ends_with(" Damage"):
@@ -3562,7 +3572,7 @@ func _gb_beside(p: Vector2, w: float, foot: float, head: float, worn: Dictionary
 		_gbox(box, BOX, EDGE)
 		var cell := Rect2(q + Vector2(3.0 * K, 3.0 * K), Vector2(CELL, CELL))
 		_gbox(cell, SLOT, EDGE)
-		_icon_at(GHOST.get(worn["slot"], ""), cell, 0.3)
+		_icon_at(ghost(str(worn["slot"])), cell, 0.3)
 		_top(Vector2(cell.end.x + 5.0 * K, cell.position.y + 6.0 * K), "Nothing on", NORMAL, DIM)
 		if note != "":
 			_small(Vector2(q.x + K, box.end.y + 4.0 * K), note, BAD)

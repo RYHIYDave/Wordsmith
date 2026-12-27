@@ -4282,7 +4282,7 @@ func _process(dt: float) -> void:
 	# (DELVE DEEPER: the record stone's ask, waiting for its second press)
 	# (THE UNIQUE WEAPON IN HIS HAND drawn as itself: hero.gd dress)
 	if hero != null and loot != null and not hero.arts.is_empty():
-		hero.dress(loot.gear["mainhand"])
+		hero.dress(loot.gear["mainhand"], loot.gear["offhand"])
 	if saving:
 		_save_t += dt
 		if _save_t > 5.0:
@@ -6437,6 +6437,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "oldsix":
 		await load("res://scripts/film_six_of_today.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (ONE WEAPON IN EACH HAND: heroes/six_arms.gd)
+	if _arg("only") == "eachhand":
+		await load("res://scripts/check_one_in_each_hand.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "itemsanew":

@@ -151,10 +151,11 @@ export function wraps(s: Smith, q: number, L: Look = {}): void {
 }
 
 // --- WHAT THE SIX NEW HEROES HOLD: their painters' own solids
-function daggers(s: Smith, q: number): void {
+/** ONE DAGGER of the Assassin's two: the main hand's leans to the right, the off hand's (`left`) to the left, so that the two slots beside each other are a pair. */
+function onedagger(s: Smith, q: number, left = false): void {
   const blades = [ramp7('#0c2836', '#17505c', '#2c8288', '#5cbab4', '#a4e6d8', '#e4fff6', '#ffffff'), ramp7('#07061a', '#131236', '#242658', '#38447e', '#4f74a4', '#a4f0fa', '#ffffff'), ramp7('#2a1f3c', '#54455e', '#8a7780', '#bca99a', '#e2d6ba', '#fbf5de', '#ffffff')];
   const steel = s.b.stuff({ ramp: blades[q], gain: 1.7, lift: 0.14, steps: [2, 2, 3, 3, 5, 5, 6], bold: 1.3, takes: 0, seam: 0.5 }), hilt = s.mat(q === 2 ? ramp7('#062430', '#0a3f4a', '#0f665f', '#1a9577', '#36c08e', '#78e0ac', '#c4fbd6') : ramp7('#0a0d22', '#141d38', '#22324c', '#365064', '#5a7a86', '#98bcba', '#e0f6ec'), { gain: 1.4, lift: 0.08 });
-  for (const [deg, x, z, n] of [[126, 6.6, -3, 'a'], [54, -6.6, 3, 'b']] as const) { const f = frame(deg, x, -9.6, z); dagger(s.b, `dag${n}`, steel, hilt, f.P(0, 0), f.u, f.v, 1); }
+  const f = frame(left ? 133 : 47, left ? 7 : -7, -7.4); dagger(s.b, 'dag', steel, hilt, f.P(0, 0), f.u, f.v, 1);
 }
 
 // --- WHAT IS WORN
@@ -452,7 +453,9 @@ const U = (build: (s: Smith) => void): Thing => ({ rim: RIMS[3], build });
 /** The things there are till now, by the names the game has for their pictures (icons.json; six_arms.png by its rows). */
 export const KINDS: Record<string, (q: number) => Thing> = {
   greatsword: Q(greatsword), battleaxe: Q(battleaxe), warhammer: Q(warhammer), bow: Q(bow), staff: Q(staff), wrench: Q(wrench), wraps: Q(wraps),
-  sword: Q(A.sword), wand: Q(A.wand), tome: Q(A.tome), talons: Q(A.talons), scythe: Q(A.scythe), daggers: Q(daggers), gun: Q(A.gun), swordshield: Q(A.swordshield), arenasword: Q(A.arenasword), twinswords: Q(A.twinswords), flail: Q(A.flail), wands: Q(A.wands),
+  sword: Q(A.sword), wand: Q(A.wand), tome: Q(A.tome), talons: Q(A.talons), scythe: Q(A.scythe), gun: Q(A.gun), flail: Q(A.flail),
+  // (ONE WEAPON IN EACH HAND: the main hand's, and the off hand's)
+  dagger: Q(onedagger), dagger2: Q((s, q) => onedagger(s, q, true)), gladius: Q(A.onegladius), gladius2: Q((s, q) => A.onegladius(s, q, true)), roundshield: Q(A.roundshield), bonewand: Q(A.onewand), bonewand2: Q((s, q) => A.onewand(s, q, true)),
   helm: Q(helm), hood: Q(hood), cowl: Q((s, q) => hood(s, q, W.CLOTHS[q])), robe: Q((s, q) => W.robe(s, q)), slippers: Q(W.slippers), shield: Q(W.shield), quiver: Q(W.quiver), focus: Q(W.focus), armor: Q(armour), gloves: Q(gloves), boots: Q(boots), belt: Q(belt), ring: Q(ringOf), amulet: Q(amulet),
 };
 export const UNIQUES: Record<string, Thing> = { windcutter: U(windcutter), deathknell: U(deathknell), rimecrown: U(rimecrown), vaultdoor: U(vaultdoor), wardenskeys: U(wardenskeys), drownedarm: U(drownedarm), thickskull: U(thickskull) };

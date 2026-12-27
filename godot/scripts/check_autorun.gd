@@ -74,11 +74,11 @@ func run(main, hero, d: String) -> void:
 		if M.place != "floor%d" % f:
 			await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
 		await M._wait(2.0)
-		# (WS_ARMS="Twin Swords": the Gladiator's other way in his hands)
+		# (WS_ARMS=two: the Gladiator's other way in his hands)
 		if OS.has_environment("WS_ARMS") and M.loot.gear.get("mainhand") != null:
-			load("res://scripts/heroes/six_arms.gd")._as(M.loot.gear["mainhand"], OS.get_environment("WS_ARMS"))
+			load("res://scripts/heroes/six_arms.gd").arm(M.loot, OS.get_environment("WS_ARMS"))
 			M.loot.derive()
-			h.dress(M.loot.gear["mainhand"])
+			h.dress(M.loot.gear["mainhand"], M.loot.gear["offhand"])
 		var r := await _play(f, k)
 		if OS.has_environment("WS_ARMS"):
 			print("AUTORUN in his hands: %s, his way %s" % [M.loot.gear["mainhand"].get("kind", "?"), h.kit.arms()])

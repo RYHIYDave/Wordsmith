@@ -190,9 +190,9 @@ static func arts(c: String, way_ := "") -> Dictionary:
 	return {"dungeon": B.new("res://assets/heroes", g, b[1]), "town": B.new("res://assets/heroes", g, b[2])}
 
 
-## A HERO WITH TWO WAYS (the Gladiator, by the weapon he holds): "" the first, "two" two swords.
-static func way(c: String, item) -> String:
-	return "two" if c == "gladiator" and load("res://scripts/heroes/six_arms.gd").way_of(item) == "two" else ""
+## A HERO WITH TWO WAYS (the Gladiator, by what is in his off hand): "" the first, "two" two swords.
+static func way(c: String, off) -> String:
+	return "two" if c == "gladiator" and load("res://scripts/heroes/six_arms.gd").way_of(off) == "two" else ""
 
 
 ## What his moves are called, say and look like in his other way, and the few numbers of it that the frame reads.

@@ -356,7 +356,7 @@ func gear() -> void:
 			continue
 		_cell(c)
 		if c["item"] == null:
-			thing(I.GHOST[c["where"]], c["r"], 0.22)
+			thing(I.ghost(str(c["where"])), c["r"], 0.22)
 		I._hits.append([c["r"], "worn", c["where"], c["item"]])
 	# his level, and what he has
 	var y: float = I._page_y + 2.0 * row
@@ -949,7 +949,7 @@ func _beside_card(q: Vector2, w: float, worn: Dictionary, top: float) -> void:
 		S.panel(I, box, false)
 		var c := Rect2(q + Vector2(10, 10), Vector2(66, 66))
 		S.slot(I, c)
-		thing(I.GHOST.get(worn["slot"], ""), c, 0.3)
+		thing(I.ghost(str(worn["slot"])), c, 0.3)
 		S.text(I, Vector2(c.end.x + 14.0, q.y + 43.0 - S.CAP / 2.0), "Nothing on", S.DIM)
 		if worn.get("note", "") != "":
 			var ls: Array = S.wrap(worn["note"], w, S.LINE)

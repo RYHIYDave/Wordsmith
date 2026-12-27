@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""THE SIX NEW HEROES' WEAPONS, their inventory pictures till their painters bring their own (godot/scripts/heroes/six_arms.gd): eight kinds, three of
+"""THE SIX NEW HEROES' WEAPONS, their inventory pictures till their painters bring their own (godot/scripts/heroes/six_arms.gd): ten kinds, three of
 each (plain, better, best), 32 dots a side, flat pieces under one light from the upper left, five tones, the game's dark ink where one passes another.
-  python3 tools/heroes6_arms_icons.py   -> godot/assets/loot/six_arms.png (24 in a row, 33 dots apart)"""
+  python3 tools/heroes6_arms_icons.py   -> godot/assets/loot/six_arms.png (30 in a row, 33 dots apart)"""
 import math, os
 from PIL import Image, ImageDraw
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot", "assets", "loot", "six_arms.png")
@@ -75,8 +75,7 @@ def draw(k, t):
         if t:
             p.poly([(18, 9), (23, 9), (22, 13), (18, 12)], [IRON, IRON, CYAN][t][2])
     elif k == 1:
-        for a, b in (((8, 27), (21, 5)), ((24, 27), (11, 5))):
-            sword(p, a, b, t, 2.2 if t != 1 else 3.0)
+        sword(p, (6, 27), (27, 4), t, 2.2 if t != 1 else 3.0)
     elif k == 2:
         p.bar((5, 23), (25, 11), 5.4, 4.2, [IRON[3], IRON[4], IRON[3]][t], IRON[1])
         for q in (0.12, 0.5, 0.86):
@@ -86,14 +85,16 @@ def draw(k, t):
         if t == 2:
             p.poly([(9, 25), (14, 22), (15, 28), (10, 30)], BRASS[2])
     elif k == 3:
-        sword(p, (6, 28), (25, 5), t)
-        p.poly([(16, 11), (24, 12), (28, 18), (25, 26), (17, 28), (11, 22), (11, 15)], M[2])
-        p.d.polygon([(16, 13), (23, 14), (26, 18), (23, 24), (17, 26), (13, 21), (13, 16)], fill=RED[2])
-        p.d.polygon([(16, 13), (22, 14), (17, 20), (13, 19), (13, 16)], fill=RED[3])
-        p.poly([(18, 17), (22, 18), (22, 22), (18, 22)], M[4])
-    elif k == 5:
-        sword(p, (4, 24), (22, 3), t, 2.4)
-        sword(p, (11, 30), (29, 9), t, 2.4)
+        # (the Gladiator's round shield)
+        p.poly([(11, 3), (20, 3), (28, 10), (28, 20), (20, 28), (11, 28), (3, 20), (3, 10)], M[2])
+        p.d.polygon([(12, 6), (19, 6), (25, 12), (25, 19), (19, 25), (12, 25), (6, 19), (6, 12)], fill=RED[2])
+        p.d.polygon([(12, 6), (18, 6), (15, 15), (6, 18), (6, 12)], fill=RED[3])
+        p.poly([(13, 13), (18, 13), (18, 18), (13, 18)], M[4])
+    elif k in (4, 5):
+        # (his sword in the main hand; the off hand's leans the other way)
+        sword(p, *(((5, 28), (27, 4)) if k == 4 else ((26, 28), (4, 4))), t, 2.8)
+    elif k == 9:
+        sword(p, (25, 27), (4, 4), t, 2.2 if t != 1 else 3.0)
     elif k == 6:
         # (haft, chain, and the ball she swings: steel spikes, brass points, wedges of green copper)
         p.bar((5, 29), (10, 13), 1.6, 1.6, WOOD[4], WOOD[2])
@@ -109,7 +110,8 @@ def draw(k, t):
         p.d.polygon([(19, 15), (22, 15), (24, 17), (23, 21), (20, 22), (17, 20), (17, 17)], fill=STEEL[2])
         p.d.polygon([(19, 16), (21, 16), (21, 18), (19, 19), (18, 18)], fill=STEEL[4])
     else:
-        for a, b in (((7, 28), (12, 7)), ((18, 28), (25, 7))):
+        # (7 the main hand's wand, 8 the off hand's)
+        for a, b in ((((7, 26), (23, 8)) if k == 7 else ((24, 26), (8, 8))),):
             p.bar(a, b, 1.6, 2.2, BONE[4], BONE[1 if t else 2])
             p.poly([(a[0] - 3, a[1] - 1), (a[0], a[1] - 3), (a[0] + 3, a[1] - 1), (a[0], a[1] + 2)], BONE[3])
             p.poly([(b[0] - 3, b[1]), (b[0] + 1, b[1] - 5), (b[0] + 4, b[1]), (b[0], b[1] + 2)], CYAN[2])
@@ -119,11 +121,8 @@ def draw(k, t):
     return p.rim(RIM[t])
 
 
-out = Image.new("RGBA", (24 * 33, 32))
-for k in range(8):
-    # (4: empty since the Gladiator's Arena Sword went; the others keep their places, a saved piece knows its picture by its number)
-    if k == 4:
-        continue
+out = Image.new("RGBA", (30 * 33, 32))
+for k in range(10):
     for t in range(3):
         out.paste(draw(k, t), ((k * 3 + t) * 33, 0))
 out.save(OUT)
