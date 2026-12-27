@@ -793,9 +793,18 @@ func first_spare() -> String:
 	return h[0] if not h.is_empty() else ""
 
 
-## His class's first word (defs.ts FIRST_WORD): the wordsmith's as his ring is lit, and the fallen wordsmith's satchel's.
+## EVERY HERO'S OWN FIRST WORD, the wordsmith's as his ring is lit: the owner's picks, 27 Dec 2026, one of the five damage words each. The one
+## place it is said; the lesson puts it on the tap, whoever he is (guide.gd, inventory.gd _coach).
+const FIRST_WORDS := {
+	"warrior": "power", "ranger": "poison", "mage": "frost", "brawler": "power", "tinkerer": "lightning", "demon": "fire",
+	"necromancer": "fire", "assassin": "poison", "cannoneer": "fire", "gladiator": "power", "cleric": "frost", "spellslinger": "lightning",
+	# (the old class, where a save still knows him)
+	"warlock": "fire",
+}
+
+
 func first_word() -> String:
-	return str(_words.get("firstOf", {}).get(cls, {}).get("word", _words["first"]))
+	return str(FIRST_WORDS.get(cls, _words["first"]))
 
 
 ## HIS CLASS (main.gd set_class): his first word and the armourer's word for him; a new hero's starting attributes and weapon.
@@ -1351,6 +1360,19 @@ const QUEEN_ONLY := ["mirroring"]
 const MIRROR_CHANCE := 0.01
 
 
+## THE FIRST FIVE LEVELS DROP DAMAGE WORDS ALONE. The owner, 27 Dec 2026: “Finisher should not be dropping early on.  Only damage words should be
+## dropping in the first five levels”. By the portal's level, whichever floor it is laid as; asked by may_drop, which all that falls goes through
+## (monsters, chests, bosses and their gifts, strongholds, the rift, the chained rare). As many words fall as ever; the wordsmith's shelf is as it was.
+const DAMAGE_WORDS := ["power", "fire", "frost", "lightning", "poison"]
+const DAMAGE_ONLY_TO := 5
+
+
+func early_level() -> bool:
+	if main == null or _endless_here() or not main.PortalRun.active(main):
+		return false
+	return main.PortalRun.level_of(main) <= DAMAGE_ONLY_TO
+
+
 func _endless_here() -> bool:
 	return main != null and bool(main.get("in_endless"))
 
@@ -1358,6 +1380,8 @@ func _endless_here() -> bool:
 ## May rune `w` drop here? (And HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: never Hexing, its Rank II or a meld with
 ## it for a player who does not own the Warlock; in its place, as for the rare runes, another the level gives: drop_ok, drops_at.)
 func may_drop(w: String) -> bool:
+	if early_level() and not DAMAGE_WORDS.has(w):
+		return false
 	return not QUEEN_ONLY.has(w) and (_endless_here() or not ENDLESS_DROPS.has(w)) and not ClassWords.withheld(w)
 
 
@@ -3044,10 +3068,10 @@ func ask_meld() -> void:
 ## The two words the wordsmith gives for the Meldstone, the class's own pair (give_meldstone).
 func meldstone_words() -> Array:
 	var D: Dictionary = Words.data()
-	var first = D.get("firstOf", {}).get(cls, {})
-	var furn = D.get("furnaceOf", {}).get(cls, "")
-	if first is Dictionary and str(first.get("word", "")) != "" and str(furn) != "" and Words.meld_of(str(first["word"]), str(furn)) != "":
-		return [str(first["word"]), str(furn)]
+	var first := first_word()
+	var furn := str(D.get("furnaceOf", {}).get(cls, ""))
+	if furn != "" and furn != first and Words.meld_of(first, furn) != "":
+		return [first, furn]
 	return D["meldstone"]
 
 
