@@ -153,6 +153,9 @@ export type Skin = {
   head?: (c: number, x: number, y: number, z: number, p: number, h: number) => number;
   /** How the foot of it all is lost below (k: 0 at the ground, 1 at FOOT): a tone of the mist, -1 nothing there, 9 as it is. */
   foot?: (k: number, x: number, y: number, z: number, nx: number, lit?: boolean) => number;
+  /** THE GROUND'S LIGHT TOLD BY THE PLACE: how much of the great light lies on a spot of the ground (0 to 1), whatever the walls' own shapes say; what stands on the ground still throws its
+   *  shadow there. `add`: so many tones lighter in it, `shade`: so many outside it (a stuff of its own must fit), in place of the common way. */
+  ground?: { at: (x: number, y: number) => number; add: number; shade: number };
   /** How far the rock under the ground's edge stands out past it, so deep down (0 to 1.1 tiles; none in a place that does not say). */
   crag?: (x: number, y: number, z: number) => number;
   /** Or a fire burns under the place: how much of it falls on that foot, `k` 0 at the floor to 1 (instead of going down into a mist). */
@@ -618,6 +621,13 @@ function seesLow(x: number, y: number, z: number, nx: number, ny: number, nz: nu
   }
   return true;
 }
+/** Whether nothing that stands on the ground throws its shadow on a spot of it (walls, and what is up on them, are not asked). */
+function openTo(x: number, y: number, z: number): boolean {
+  const l = Math.hypot(AX, AY, 1), dx = -AX / l, dy = -AY / l, dz = 1 / l;
+  let met = false;
+  for (const p of [1, 2]) { part1 = p; met = met || march(x + dx * 0.012, y + dy * 0.012, z + 0.02 + dz * 0.012, dx, dy, dz, mx(0.1, (5 - z) / dz), false); part1 = 0; }
+  return !met;
+}
 /** A wall that has fallen: what is left of its courses, block by block. */
 function brokenWall(i: number, j: number, x: number, y: number, z: number, p: number, h: number): number {
   let d = 9;
@@ -811,13 +821,14 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   toLight = true;
   turnTo(px + nx * 0.03, py + ny * 0.03);
   const low = !!skin.low && (what === 1 || (what === 4 && nz > (skin.low.steep ?? 0.7) && pz > -0.1 && pz < 0.5) || (what === 3 && onGround(o!) && !(skin.low.small && great(o!))));
-  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * WLX + ny * WLY + nz * LZ, lit = face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
+  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * WLX + ny * WLY + nz * LZ, told = skin.ground && ((flat && what === 1) || (what === 3 && up && o!.z1 < 0.12 && o!.z0 > -0.05)) ? (openTo(px, py, pz) ? skin.ground.at(px, py) : 0) : -1, lit = told >= 0 ? told > 0.5 : face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
   if (own) {
     // (told already)
   } else if (within0) {
     if (lit) v = S.lit >= 0 ? S.lit * lk + v * (1 - lk) : v + lk * (1.3 + 2.4 * Math.sqrt(face) + S.gloss * 0.9);
     else if (src && !flat) v += 0.35 * lk; // (thrown back up from the floor it falls on)
-  } else if (lit) v = S.lit >= 0 ? S.lit : v + ((2 + 2.85 * Math.sqrt(face)) * (skin.litBy ?? 1) + S.gloss * 0.9) * left;
+  } else if (told >= 0) v += told * skin.ground!.add;
+  else if (lit) v = S.lit >= 0 ? S.lit : v + ((2 + 2.85 * Math.sqrt(face)) * (skin.litBy ?? 1) + S.gloss * 0.9) * left;
   else if (!flat && !skin.sky) {
     // (thrown back up from the floor it falls on)
     let n0 = 0;
@@ -858,6 +869,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
       }
     }
   }
+  if (told >= 0) v += skin.ground!.shade * mx(0, 1 - warm); // (where a fire lies on it, it is as bright as ever)
   if (skin.shine) glow = mx(glow, skin.shine(px, py, pz, nx, ny, nz, (X, Y, Z) => { const ax = X - px, ay = Y - py, az = Z - pz, q = Math.hypot(ax, ay, az) + 1e-6; return !march(px + nx * 0.02, py + ny * 0.02, pz + nz * 0.02, ax / q, ay / q, az / q, q - 0.05, ground); }));
   if (S.wet > 0 && !mirrored) { const g = gleam(px, py, S.wet); if (g > 0) glow += g * 2.2; }
   v += (warm + cold + glow) * (skin.sky && lit ? 0.4 : 1.1); // (in the open a torch by a moonlit wall adds little: else it burns white)
@@ -1019,6 +1031,7 @@ export function floorAt(x: number, y: number): [number, number, number] {
   }
   if (!canal) skin.floor(x, y, i, j);
   const z = groundAt(x, y);
+  if (skin.ground) return [skin.ground.at(x, y) > 0.5 && openTo(x, y, z + 0.01) ? 1 : 0, mn(1, warm), S.water < 1 || skin.mirrors?.(x, y) ? 1 : 0];
   if (skin.light) return [1, mn(1, warm), S.water < 1 ? 1 : 0]; // (a place that tells its own light: all its ground is in it)
   if (unders.length) {
     // (whether a lamp's light falls there, how much, and whether a fire is under it)

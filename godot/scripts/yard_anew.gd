@@ -100,6 +100,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	FALL = Vector2(1.9, -0.9)
 	in_shade = Color(0.8, 0.88, 1.08)
 	in_light = Color(1.2, 1.18, 1.06)
+	# (whoever stands in the moon throws the stones' own shade: blue, it lay there like a puddle)
+	night_cast = Vector3(0.16, 0.18, 0.27)
 	wind = 3.4
 	run = Vector2(900, 200)
 	sky_at = Vector2(800, 283)
