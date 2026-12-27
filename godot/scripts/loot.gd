@@ -420,12 +420,14 @@ const DUST_WAIT := 2.75
 ## FLESH_DUST, at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes, switch them on (Recommended)”.
 static var FIRST_MELD := true
 var meld_taught := false
-## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): home from level BURN_FROM or a later one with a rune to spare, the armourer has a mark over him; used, he asks whether to
-## show how a rune is burned onto gear, and gives a plain (white) weapon of the hero's own kind for it (burn_tut_piece). Shown once (`burn_tut`, saved "burnTut"; the player's:
+## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): home from level BURN_FROM or a later one, the armourer has a mark over him; used, he asks whether to
+## show how a rune is burned onto gear, and gives a plain (white) weapon of the hero's own kind (burn_tut_piece) and a rune for it. Shown once (`burn_tut`, saved "burnTut"; the player's:
 ## burn_lesson.gd DONE). `--burntut=0` turns it off for a run.
 static var BURN_TUT := true
 ## ("" not begun; "due" the plain weapon given and the lesson not over; "done" shown through or skipped)
 var burn_tut := ""
+## (the rune given with it, once a save: "" none yet; saved "burnRune")
+var burn_rune := ""
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
 var told_carrier := false
 ## THE CHAINED RARE: the floors of the story whose chained rare he has beaten; there he is never chained again (chained_rare.gd).
@@ -2960,9 +2962,8 @@ func burn_tut_starts() -> bool:
 	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
 
 
-## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, has
-## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him (burn_lesson.gd DONE,
-## main.gd talk_said). A mark stands over the armourer till he is used; nothing makes him.
+## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, and
+## whoever plays has not had it yet, with this hero or one before him (burn_lesson.gd DONE, main.gd talk_said). A mark stands over the armourer till he is used; nothing makes him.
 const BURN_FROM := 3
 const BurnLesson := preload("res://scripts/burn_lesson.gd")
 func burn_tut_offered() -> bool:
@@ -2973,7 +2974,7 @@ func burn_tut_offered() -> bool:
 	# (he was told NOT NOW: burn_lesson.gd)
 	if BurnLesson.not_now(main):
 		return false
-	return BurnLesson.rune(self, hero, {}) != ""
+	return not BurnLesson.spent(self)
 
 
 ## (THE FIRST BURN) Seen through, skipped, burned or kept: never shown again to this save, nor to whoever plays.

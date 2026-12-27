@@ -2647,7 +2647,7 @@ func _draw_reading(blink: bool, first: bool) -> void:
 				_piece_rows(rows, _word, _over["where"], false, inner)
 		"result":
 			var lit: bool = _result["t"] < 0.7 and int(_result["t"] * 10.0) % 2 == 0
-			_lines(rows, "The power of the %s rune now lives in the %s. New modifier:" % [_form(_result["word"], "name"), _result["item"]], TEXT, SMALL, inner)
+			_lines(rows, "The energy of the %s rune now lives in the %s. New modifier:" % [_form(_result["word"], "name"), _result["item"]], TEXT, SMALL, inner)
 			var big: bool = _width(_result["text"], NORMAL * 2) <= inner
 			_lines(rows, _result["text"], Color.WHITE if lit else loot.word_color(_result["word"]), NORMAL * 2 if big else NORMAL, inner)
 		"hand":
@@ -2868,17 +2868,17 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	for o in opts:
 		could.append(o["rangeMana"] if loot.limit == "mana" and o.has("rangeMana") else o["range"])
 	var n0 := rows.size()
-	# (whose power goes where, and what gear gets of it, by name: a MODIFIER)
+	# (whose energy goes where, and what gear gets of it, by name: a MODIFIER)
 	var rune := _form(w, "name")
-	_lines(rows, ("The power of the %s rune imbues the %s with one of these modifiers. Which modifier, and how strong, is random." if opts.size() > 1
-		else "The power of the %s rune imbues the %s with this modifier. How strong is random.") % [rune, it["name"]], DIM, SMALL, inner)
+	_lines(rows, ("The energy of the %s rune imbues the %s with one of these modifiers. Which modifier, and how strong, is random." if opts.size() > 1
+		else "The energy of the %s rune imbues the %s with this modifier. How strong is random.") % [rune, it["name"]], DIM, SMALL, inner)
 	for c in could:
 		_lines(rows, str(c), Color.WHITE, SMALL, inner)
 	# (THE FIRST BURN lights these lines: burn_lesson.gd)
 	for i in range(n0, rows.size()):
 		rows[i]["could"] = true
 	if asking:
-		_lines(rows, "The %s rune burns up as the power leaves the stone." % rune, DIM, SMALL, inner)
+		_lines(rows, "The %s rune burns up as the energy leaves the stone." % rune, DIM, SMALL, inner)
 	else:
 		_lines(rows, ("Let go to choose the %s." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose the %s.", "Tap to choose the %s.")) % it["name"], DIM, SMALL, inner)
 

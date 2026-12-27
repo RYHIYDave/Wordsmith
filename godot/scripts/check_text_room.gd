@@ -283,6 +283,9 @@ func _burn() -> void:
 		await C._frames(6)
 		for keep in [false, true]:
 			await C._home(c, R)
+			# (one with as long an attack's name as there is)
+			if c == "spellslinger":
+				M.hero.loadout.put(0, "behind", "frenzied")
 			await C._use()
 			await _look("burn_%s_asks" % c)
 			await C._choice(0)

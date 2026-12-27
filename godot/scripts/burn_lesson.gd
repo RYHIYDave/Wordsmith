@@ -2,13 +2,14 @@
 ## the word they get for completing the task, but I do want the game to show the player that you can burn a word onto an item.”). `--only=burntut` (check_burn_tut.gd).
 ##   HE ASKS FIRST (`ask`): the armourer, used with the mark over his head (loot.gd burn_tut_offered), says what burning is good for, on the talk's panel: SHOW ME or NOT NOW.
 ##     NOT NOW opens his shop; he asks again once another level is won, three times at the most (main.gd talk_said "burn_no", the player's).
-##   SHOW ME: the plain weapon is handed over, seen to fly into the backpack, and it goes on ONE THING AT A TIME, all dark but that thing (lesson_light.gd, as the potion's):
+##   SHOW ME: a plain weapon and a rune are handed over, once a save (loot.gd burn_rune), seen to fly into the backpack: the rune the damage word his hero got from the
+##     wordsmith (`pick`), so that what is burned makes an attack of his hit harder. No rune of his own is needed, and none is touched. It goes on ONE THING AT A TIME, all dark but that thing (lesson_light.gd, as the potion's):
 ##     1 the backpack   2 the rune   3 the plain weapon   4 on the card, what can come of it, and NEXT   5 BURN RUNE and KEEP RUNE   6 what came of it, and DONE.
 ##   Each line stands on a small plate right beside its thing, with how far one is. What is touched answers first (ANSWER), then a breath (BREATH), then the next ring. A touch
 ##   anywhere else only makes the ring flare. SKIP, always in the same place, ends it. Nobody has to burn: KEEP RUNE is as good an end.
 ##   The gear screen is the game's own, its presses made by this (inventory.gd _press); the game is held all the while.
 ##   THE APP CLOSED IN THE MIDDLE: nothing is burned but on BURN RUNE, and then it is over; before that the armourer has his mark again and asks again (`burn_tut` "due": the weapon
-##   is his already, no second one is given).
+##   and the rune are his already, no others are given).
 extends Control
 
 const S := preload("res://scripts/slate.gd")
@@ -16,10 +17,6 @@ const Light := preload("res://scripts/lesson_light.gd")
 const Words := preload("res://scripts/words.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Items := preload("res://scripts/items_anew.gd")
-const Melds52 := preload("res://scripts/melds52.gd")
-const ClassMelds := preload("res://scripts/class_melds.gd")
-const ClassWords := preload("res://scripts/class_words.gd")
-const DoorWords := preload("res://scripts/door_words.gd")
 
 const STEPS := 6
 ## (between a plate's letters and the button on it, dots: the ring goes round that)
@@ -31,10 +28,12 @@ const BREATH := 0.34
 const GOES_IN := 0.75
 ## (main.gd talk_said: whoever plays has had it, shown or skipped. A key of its own: "burned", the lesson before this one, holds nobody back)
 const DONE := "burnLesson"
+## (the damage words, and what each is called on gear)
+const DAMAGE := {"power": "Physical Damage", "poison": "Poison Damage", "frost": "Frost Damage", "fire": "Fire Damage", "lightning": "Lightning Damage"}
 ## (he asks so often, no oftener)
 const ASKS := 3
 ## (his numbers, each called what it is)
-const NAMES := {"hit": "Damage per hit", "speed": "Attacks per second", "crit": "Critical chance", "life": "Maximum life", "barrier": "Maximum barrier", "dodge": "Dodge chance",
+const NAMES := {"speed": "Attacks per second", "crit": "Critical chance", "life": "Maximum life", "barrier": "Maximum barrier", "dodge": "Dodge chance",
 	"cdr": "Cooldown recovery", "mana": "Maximum mana"}
 
 var main
@@ -83,31 +82,38 @@ func _ready() -> void:
 
 # --- he asks ---
 
-## The rune to show it with: one he has twice before one he has once, a plain one before a stronger; never one that sits in an attack, never a meld, a door's or one that
-## changes a thing at the bench, never this hero's own. "" none.
-static func rune(loot, hero, it: Dictionary) -> String:
-	var set_in: Array = []
-	for i in 3:
-		for w in (hero.loadout.front[i] as Array) + (hero.loadout.behind[i] as Array):
-			if w != null:
-				set_in.append(str(w))
-	var best := ""
-	var least := INF
-	var held: Array = loot.held()
-	for i in held.size():
-		var w := str(held[i])
-		if set_in.has(w) or w in ["splitting", "binding"] or w == loot.first_word() or w == ClassWords.word_of(hero.cls) or DoorWords.is_door(w):
-			continue
-		if Words.is_meld(w) or Words.made().has(w) or Melds52.is_new(w) and not Words.is_rank(w) or ClassMelds.is_meld(w):
-			continue
-		if not it.is_empty() and loot.burn_options(w, it).is_empty():
-			continue
-		# (a level 2 rune is worth more than two plain ones; of like worth, the first in his line of runes)
-		var worth := (1000.0 if Words.is_rank(w) else 0.0) + (0.0 if int(loot.words[w]) > 1 else 100.0) + i
-		if worth < least:
-			least = worth
-			best = w
-	return best
+## The rune he gives: the damage word this hero got from the wordsmith (loot.gd FIRST_WORDS), if it is still on an attack; else another damage word that is on one (an older
+## save began with Power); none at all, the wordsmith's. The one given already, if it has been.
+static func pick(loot, hero) -> String:
+	if loot.burn_rune != "":
+		return loot.burn_rune
+	var first: String = loot.first_word()
+	if attack(hero, first) >= 0:
+		return first
+	for side in [hero.loadout.front, hero.loadout.behind]:
+		for i in 3:
+			for w in side[i]:
+				if w != null and DAMAGE.has(_plain(str(w))):
+					return _plain(str(w))
+	return first
+
+
+## The attack that has the word `w` (a level 2 rune of it, too), one with the word in front before one with it behind; -1 none.
+static func attack(hero, w: String) -> int:
+	for side in [hero.loadout.front, hero.loadout.behind]:
+		for i in 3:
+			if (side[i] as Array).any(func(x): return x != null and _plain(str(x)) == w):
+				return i
+	return -1
+
+
+static func _plain(w: String) -> String:
+	return str(Words.parts_of(w)[0]) if Words.is_rank(w) else w
+
+
+## (loot.gd burn_tut_offered) Both were given, and one of them is no longer in his bag: there is nothing to show it with, and nothing is given twice.
+static func spent(loot) -> bool:
+	return loot.burn_rune != "" and (weapon(loot) < 0 or int(loot.words.get(loot.burn_rune, 0)) <= 0)
 
 
 ## The plain weapon he gave, its place in the bag; -1 not there (or something has been burned into it since).
@@ -133,8 +139,35 @@ func ask() -> void:
 	if weapon(loot) < 0 and loot.bag.size() >= loot.BAG:
 		_talk(["Your bag is full. Sell a piece of gear first, then I can hand you a plain %s." % name_], ["OPEN SHOP"], func(_w): _shop())
 		return
-	_talk(["The power in a rune is not only for attacks. Burn a rune into a weapon or a piece of armor, and the rune's power imbues the gear for good. Practice on this plain %s." % name_],
-		["SHOW ME", "NOT NOW"], func(what): start() if what == "SHOW ME" else later())
+	word = pick(loot, main.hero)
+	_look(loot.bag[weapon(loot)] if weapon(loot) >= 0 else _piece["it"])
+	var why := ""
+	if _at >= 0 and _more.has(true):
+		why = " Your %s already has %s: a weapon imbued with %s %s %s hit even harder." % [_attack(), rune_name(), rune_name(), "makes" if not _more.has(false) else "can make", _attack()]
+	_talk(["The energy in a rune is not only for attacks. Burn a rune into a weapon or a piece of armor, and the rune's energy imbues the gear for good.%s Take this %s rune and this plain %s to practice."
+		% [why, rune_name(), name_]], ["SHOW ME", "NOT NOW"], func(what): start() if what == "SHOW ME" else later())
+
+
+## What burning `word` into `it` would do for him: `_at` the attack that has the word (-1 none), `_more` for each modifier it can add, whether that attack's hit (his first's, if none
+## has it) is harder with the weapon in his hand. Each tried at its least.
+var _at := -1
+var _more: Array = []
+func _look(it: Dictionary) -> void:
+	_at = attack(main.hero, word)
+	_more = []
+	var I = main._inv
+	var i := maxi(0, _at)
+	var plain: Array = _with(it, func(): return I.hit_range(i, true))
+	for o in main.loot.burn_options(word, it):
+		var with := it.duplicate(true)
+		with["mods"] = with["mods"] + o["rolls"][0][1]
+		var now: Array = _with(with, func(): return I.hit_range(i, true))
+		_more.append(float(now[1]) > float(plain[1]) + 0.0001)
+
+
+## The attack that has the word, by its plain name.
+func _attack() -> String:
+	return str(Words.skill(main.hero.loadout.id(maxi(0, _at)))["name"]).to_upper()
 
 
 func _talk(lines: Array, buttons: Array, then: Callable) -> void:
@@ -165,7 +198,7 @@ func _shop() -> void:
 	main._inv.open_shop("armourer")
 
 
-## SHOW ME: the weapon handed over, and the first step.
+## SHOW ME: the weapon and the rune handed over, and the first step.
 func start() -> void:
 	var loot = main.loot
 	if weapon(loot) < 0:
@@ -174,10 +207,14 @@ func start() -> void:
 		_piece = {}
 	loot.burn_tut = "due"
 	_mine = loot.bag[weapon(loot)] if weapon(loot) >= 0 else {}
-	word = rune(loot, main.hero, _mine) if not _mine.is_empty() else ""
-	if word == "":
+	if _mine.is_empty():
 		loot.burn_tut_end()
 		return
+	word = pick(loot, main.hero)
+	if loot.burn_rune == "":
+		loot.burn_rune = word
+		loot.words[word] = int(loot.words.get(word, 0)) + 1
+	_look(_mine)
 	main.save_now()
 	loot.sfx.play("rare")
 	_offered = loot.offered
@@ -351,34 +388,51 @@ func _burn() -> void:
 	_since = 0.0
 
 
-## His numbers with `a` in his hand and with `b`: [[name, before, after]], the first two that differ; none of them do, the new lines' own, counted over all he wears.
+## His numbers with `a` in his hand and with `b`: [[name, before, after]], at most two: the hit of the attack that has the word (his first, if none has it), by the attack's whole
+## name, then what else differs; nothing does, what he now has of the word's damage. Never the same number twice: as many places as it takes, two at the most.
 func _numbers(a: Dictionary, b: Dictionary) -> Array:
 	var I = main._inv
-	var was: Dictionary = _with(a, I._lv_read)
-	var now: Dictionary = _with(b, I._lv_read)
+	var L = main.hero.loadout
+	var i := maxi(0, _at)
+	var read := func() -> Dictionary:
+		var d: Dictionary = I._lv_read()
+		d["hit"] = I.hit_range(i, true)
+		return d
+	var was: Dictionary = _with(a, read)
+	var now: Dictionary = _with(b, read)
 	var out: Array = []
 	for k in ["hit", "speed", "crit", "life", "barrier", "dodge", "cdr", "mana"]:
 		if not was.has(k) or not now.has(k):
 			continue
-		var fine = 0
 		if k == "hit":
-			fine = I._lv_places(was[k], now[k])
-			if fine < 0:
-				continue
-		elif absf(float(now[k]) - float(was[k])) <= 0.0001:
-			continue
-		else:
-			fine = I._lv_fmt(k, was[k]) == I._lv_fmt(k, now[k])
-		out.append([NAMES[k], I._lv_fmt(k, was[k], fine), I._lv_fmt(k, now[k], fine)])
+			var fine := _places(was[k], now[k])
+			if fine >= 0:
+				out.append([Words.skill_name(L.id(i), L.fronts(i), L.behinds(i)) + ": damage per hit", I._lv_fmt(k, was[k], fine), I._lv_fmt(k, now[k], fine)])
+		elif absf(float(now[k]) - float(was[k])) > 0.0001:
+			var fine: bool = I._lv_fmt(k, was[k]) == I._lv_fmt(k, now[k])
+			out.append([NAMES[k], I._lv_fmt(k, was[k], fine), I._lv_fmt(k, now[k], fine)])
 	if out.is_empty():
-		var sums := func() -> Dictionary: return I._gb_sums(main.loot.gear.values().filter(func(g): return g != null))
-		var s0: Dictionary = _with(a, sums)
-		var s1: Dictionary = _with(b, sums)
-		for kind in s1:
-			if absf(float(s1[kind]) - float(s0.get(kind, 0.0))) > 0.001:
-				var unit := "%" if str(kind).contains("#%") else ""
-				out.append([str(kind).replace("#%", "").replace("#", "").strip_edges(), _n(s0.get(kind, 0.0)) + unit, _n(s1[kind]) + unit])
+		# (no attack of his has the word: what he now has of its damage)
+		var key: String = {"power": "phys", "lightning": "light"}.get(word, word)
+		var stats := func() -> Array: return ["_pct", "_min", "_max"].map(func(q): return float(main.hero.stats.get(key + q, 0.0)))
+		var s0: Array = _with(a, stats)
+		var s1: Array = _with(b, stats)
+		if s1[0] != s0[0]:
+			out.append([DAMAGE[word], _n(s0[0]) + "%", _n(s1[0]) + "%"])
+		if s1[2] != s0[2]:
+			out.append(["Added " + DAMAGE[word], "0" if s0[2] <= 0.0 else "%s-%s" % [_n(s0[1]), _n(s0[2])], "%s-%s" % [_n(s1[1]), _n(s1[2])]])
 	return out.slice(0, 2)
+
+
+## How many places a hit is shown with, before and after: the fewest that tell both its least and its most apart (one that stands still but for the other); -1 it is the same.
+static func _places(a: Array, b: Array) -> int:
+	var moved := [0, 1].filter(func(e): return absf(float(a[e]) - float(b[e])) > 0.0001)
+	if moved.is_empty():
+		return -1
+	for p in 2:
+		if moved.all(func(e): return "%.*f" % [p, a[e]] != "%.*f" % [p, b[e]]):
+			return p
+	return 2
 
 
 static func _n(x) -> String:
@@ -518,8 +572,8 @@ func _kind() -> String:
 	return str(_it().get("kind", "weapon")).to_lower()
 
 
-## What to do, large. EVERY LINE NAMES THE THING AND SAYS WHAT HAPPENS TO IT, whose power goes where (27 Dec 2026: “don’t just say “these” say modifiers.  Describe what is
-## happening.”): MODIFIER is what gear carries, IMBUE what a rune does to it.
+## What to do, large. EVERY LINE NAMES THE THING AND SAYS WHAT HAPPENS TO IT, whose energy goes where (27 Dec 2026: “don’t just say “these” say modifiers.  Describe what is
+## happening.”): ENERGY is what is inside a rune ("power" would be read for the rune POWER), MODIFIER what gear carries, IMBUE what a rune does to it.
 func line() -> String:
 	match step:
 		1:
@@ -529,7 +583,7 @@ func line() -> String:
 		3:
 			return "NOW TAP THE %s" % str(_it().get("name", "weapon")).to_upper()
 		4:
-			return "THE %s RUNE'S POWER ADDS %s" % [rune_name(), "ONE OF THESE MODIFIERS" if main.loot.burn_options(word, _it()).size() > 1 else "THIS MODIFIER"]
+			return "THE %s RUNE ADDS %s" % [rune_name(), "ONE OF THESE MODIFIERS" if main.loot.burn_options(word, _it()).size() > 1 else "THIS MODIFIER"]
 		5:
 			return "BURN THE %s RUNE, OR KEEP THE RUNE FOR LATER" % rune_name()
 	return ""
@@ -538,15 +592,26 @@ func line() -> String:
 ## What happens then, small under it.
 func tells() -> String:
 	match step:
-		1:
-			return "Your runes and your gear are in your backpack."
 		2:
-			return "The power inside the rune will go into your %s." % (_kind() if _kind() in ["staff", "wand"] else "weapon")
+			return "The energy inside the rune will go into your %s." % (_kind() if _kind() in ["staff", "wand"] else "weapon")
 		3:
-			return "The %s will take in the power of the %s rune." % [_kind(), rune_name()]
+			return "The %s will take in the energy of the %s rune." % [_kind(), rune_name()]
+		4:
+			return _gives()
 		5:
-			return "Burning imbues the %s with the rune's power for good." % _kind()
+			return "Burning imbues the %s with the rune's energy for good." % _kind()
 	return ""
+
+
+## What the modifiers do for his attacks, only what is so (_look).
+func _gives() -> String:
+	var all: bool = not _more.has(false)
+	var each := "Each of these modifiers makes" if _more.size() > 1 else "This modifier makes"
+	if word == "power":
+		return each + " your attacks hit harder." if all else "Physical Damage makes every physical attack hit harder."
+	if _at >= 0 and all:
+		return "%s %s hit harder, because %s has %s." % [each, _attack(), _attack(), rune_name()]
+	return "%s makes every attack with %s hit harder." % [DAMAGE.get(word, ""), rune_name()]
 
 
 func rune_name() -> String:
@@ -701,7 +766,7 @@ func _count() -> String:
 	return "%d OF %d" % [step, STEPS]
 
 
-## The plain weapon on its way from his hand to the backpack.
+## The plain weapon and the rune on their way from his hand to the backpack.
 func _flight() -> void:
 	var i := weapon(main.loot)
 	if i < 0:
@@ -709,7 +774,9 @@ func _flight() -> void:
 	var to: Vector2 = main._hud._anew.pack_at().get_center()
 	var k := smoothstep(0.12, 1.0, t / FLIES)
 	var at := _from.lerp(to, k) - Vector2(0, 90.0 * sin(k * PI))
-	_thing(main.loot.bag[i], at, 2.0 if k < 0.7 else lerpf(2.0, 1.0, (k - 0.7) / 0.3))
+	var big := 2.0 if k < 0.7 else lerpf(2.0, 1.0, (k - 0.7) / 0.3)
+	_thing(main.loot.bag[i], at - Vector2(28.0 * big * (1.0 - k), 0), big)
+	S.stone(self, at + Vector2(28.0 * big * (1.0 - k), 0), word, 30.0 * big)
 
 
 ## A thing's picture `k` times as large, its middle at `mid`.
@@ -744,7 +811,7 @@ func _end(all: Rect2) -> void:
 	var name_ := str(it.get("name", "")).to_upper()
 	if kept:
 		rows.append([rune_name() + " RUNE", main.loot.word_color(word), S.fit(rune_name() + " RUNE", room, [S.HEAD, S.LINE])])
-		for l in S.wrap("The %s rune stays in your bag, with all of the rune's power inside." % rune_name(), room):
+		for l in S.wrap("The %s rune stays in your bag, with all of the rune's energy inside." % rune_name(), room):
 			rows.append([l, S.TEXT, S.LINE])
 		rows.append([])
 		for l in S.wrap("To imbue a weapon or armor later, tap a rune, then tap the gear.", room):
@@ -760,9 +827,16 @@ func _end(all: Rect2) -> void:
 				for l in S.wrap("WITH THE %s IN YOUR HAND" % name_, room):
 					rows.append([l, S.DIM, S.LINE])
 			for q in _nums:
-				rows.append(["nums", q])
+				# (its name and its numbers on one row, or, where they are too long for one, the numbers on the next)
+				var nums: float = S.width(str(q[1]), S.LINE) + S.width(str(q[2]), S.LINE) + 30.0
+				if S.width(str(q[0]), S.LINE) + 14.0 + nums <= room:
+					rows.append(["nums", q])
+				else:
+					for l in S.wrap(str(q[0]), room):
+						rows.append([l, S.DIM, S.LINE])
+					rows.append(["nums", ["", q[1], q[2]]])
 			rows.append([])
-			for l in S.wrap("The %s rune burned up. The rune's power now lives in the %s." % [rune_name(), str(it.get("name", ""))], room):
+			for l in S.wrap("The %s rune burned up. The rune's energy now lives in the %s." % [rune_name(), str(it.get("name", ""))], room):
 				rows.append([l, S.TEXT, S.LINE])
 	var h := 0.0
 	for q in rows:
@@ -798,7 +872,7 @@ func _end(all: Rect2) -> void:
 			continue
 		if str(q[0]) == "nums":
 			var n: Array = q[1]
-			var at := x + S.text(self, Vector2(x, y), str(n[0]), S.DIM, S.LINE) + 14.0
+			var at := x + (S.text(self, Vector2(x, y), str(n[0]), S.DIM, S.LINE) + 14.0 if str(n[0]) != "" else 0.0)
 			at += S.text(self, Vector2(at, y), str(n[1]), S.TEXT, S.LINE) + 10.0
 			# (an arrow of the menus' own dots)
 			for i in 5:

@@ -1806,8 +1806,8 @@ func _burn_lesson(shots := "") -> String:
 			await _shot("%s_%d" % [shots, k + 1])
 		await B._do("no" if k == 5 else "")
 	await M._wait(0.5)
-	if L.burn_tut != "done" or not M.talk_said.has("burnLesson") or L.spare() != had or M._inv.visible:
-		return "%s; runes %d of %d" % [L.burn_tut, L.spare(), had]
+	if L.burn_tut != "done" or not M.talk_said.has("burnLesson") or L.spare() != had + 1 or M._inv.visible:
+		return "%s; runes %d of %d" % [L.burn_tut, L.spare(), had + 1]
 	return "" if not M.quest610.givers().has("armourer") else "his mark is still there"
 
 
@@ -1838,7 +1838,7 @@ func _burn() -> void:
 	var no: Array = [L.burn_tut_offered()]
 	await at.call("town", 4, {})
 	await M._wait(1.0)
-	no.append(L.burn_tut_offered())
+	var none: bool = L.burn_tut_offered()
 	await at.call("town", 4, {"heavy": 1})
 	await M._wait(1.0)
 	M.practice = true
@@ -1847,7 +1847,7 @@ func _burn() -> void:
 	PR.PORTAL_RUN = false
 	no.append(L.burn_tut_offered())
 	PR.PORTAL_RUN = true
-	_line(not no.has(true) and L.burn_tut_offered() and M.quest610.givers() == ["armourer"], "he has it for him home from level 3 with a word to spare (%s); not after level 2, without a word, in the practice room, the portal off: %s" % [M.quest610.givers(), no])
+	_line(not no.has(true) and none and L.burn_tut_offered() and M.quest610.givers() == ["armourer"], "he has it for him home from level 3, with a word to spare or none (%s); not after level 2, in the practice room, the portal off: %s" % [M.quest610.givers(), no])
 	# --- nothing makes him
 	await _to_forge()
 	await M._wait(6.0)
