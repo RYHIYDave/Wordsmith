@@ -26,7 +26,9 @@ const LEATHER = tones('#1a1030', '#402238', '#703e36', '#a86a40', '#e6b270');
 const PALE = tones('#3a2238', '#7c4c40', '#b8804c', '#e6be7c', '#fff0c6');
 const BARK = tones('#1a1030', '#38203a', '#5e3836', '#8c5840', '#c08a58');
 const LINEN = tones('#4a4468', '#8a84a0', '#c4bcbc', '#ece4d0', '#fffaec');
-const SKIN = tones('#4a2a4c', '#97525a', '#d48e6c', '#f6c092', '#ffe6be');
+const SKIN = tones('#5c3462', '#9a5a68', '#cc8c78', '#eeb690', '#fcdab2');
+/** His moustache: a warm middling brown, light above and darker below. */
+const TASH = tones('#4c2826', '#7c462c', '#a8683c', '#ba7c4a');
 const BROWN = tones('#1c1026', '#34182a', '#562c2a', '#844a30', '#ba7a46');
 const STEEL = tones('#1c1a48', '#46568a', '#8aa4c0', '#d4e4ea', '#fffdf4');
 const CYAN = tones('#0c5a7c', '#14a0bc', '#22d0e0', '#78f0f0', '#d8fffa', '#ffffff');
@@ -57,8 +59,10 @@ const leather: Stuff = { tones: LEATHER, shade: hide, rim: 0.6, under: 0.8, whol
 const strap: Stuff = { tones: BARK, shade: hide, rim: 0.4, under: 0.5, whole: 3, takes: 0.3, bold: 1.2, least: 1 };
 const linen: Stuff = { tones: LINEN, shade: (d) => wool(d) + 0.5, rim: 0.4, under: 0.7, whole: 3, least: 1 };
 const skin: Stuff = { tones: SKIN, shade: flesh, rim: 0.3, under: 0.7, whole: 3, takes: 0.3 };
+/** (HIS FACE: no shadow of the brim falls on it, or it is one brown mask: a pale plane before, a darker one at the cheek, the jaw darker still) */
+const visage: Stuff = { tones: SKIN, shade: (d) => 2.62 + 2.35 * d.nl + 0.45 * clamp(d.ny + 0.1), rim: 0, under: 0.15, whole: 3, takes: 0, least: 2 };
 const hair: Stuff = { tones: BROWN, shade: (d) => wool(d) - 0.1, rim: 0.4, under: 0.5, whole: 3, takes: 0.4, least: 1 };
-const tash: Stuff = { tones: BROWN, shade: (d) => 1.5 + 1.5 * d.nl, rim: 0, under: 0.2, whole: 2, takes: 0, bold: 1.5 };
+const tash: Stuff = { tones: TASH, shade: (d) => (d.ny > 0.12 ? 2.1 : 1.1), rim: 0, under: 0, whole: 2, takes: 0, bold: 1.5, least: 1 };
 const belly: Stuff = { tones: PALE, shade: (d) => 1.7 + 2.0 * d.nl, rim: 0.5, under: 0.4, whole: 3, takes: 0.2, bold: 1.5, least: 1 };
 const backed: Stuff = { tones: BARK, shade: (d) => 1.0 + 2.0 * d.nl, rim: 0.3, under: 0.3, whole: 3, takes: 0.2, bold: 1.3, least: 1 };
 const shaft: Stuff = { tones: PALE, shade: (d) => 2.0 + 1.6 * d.nl, rim: 0, under: 0.2, whole: 2, takes: 0, bold: 2.2 };
@@ -256,7 +260,8 @@ export function dressed(s: Skeleton, q: Posed, around: RfAround, cam: Cam): { f:
   quiver(f, s, around.arrows ?? 3);
   // --- the bow: in his hand, or on his back with its string across his chest
   const stowed = q.stow > 0.5, bow = stowed ? slung(s) : bowOf(s, q);
-  for (const S of ['L', 'R'] as const) arm(f, s, S, 0.9 * far(S === 'L' ? s.elbowL : s.elbowR), stowed || (S === 'R' && !onString(s, bow)) ? null : bow, S === 'R' ? around.open ?? 0 : 0);
+  // (the drawing arm, when it lies beyond him, is much darker: its bracer comes just under his chin and is as brown as his moustache)
+  for (const S of ['L', 'R'] as const) arm(f, s, S, (S === 'R' ? 1.6 : 0.9) * far(S === 'L' ? s.elbowL : s.elbowR), stowed || (S === 'R' && !onString(s, bow)) ? null : bow, S === 'R' ? around.open ?? 0 : 0);
   longbow(f, bow, stowed ? [at3(s.waist, cf, 5, cl, -7.4, cu, 1), at3(s.ribs, cf, 7.2, cl, -2, cu, 3), at3(s.shoulderL, cf, 5.2, cl, -4.4, cu, 0.4), at3(s.shoulderL, cf, 0.4, cl, -3.6, cu, 4.4)] : null);
   if (!stowed && around.arrow !== false) arrow(f, 'arrow', bow.nock, bow.point, bow.side);
   if (around.held) arrow(f, 'held', around.held.nock, around.held.way, sq(cl, around.held.way));
@@ -484,7 +489,7 @@ function head(f: Form, s: Skeleton, drawn = 0): void {
   const [x, y, z] = s.face, c = s.head, at = (a: number, b: number, e: number): V3 => at3(c, x, a, y, b, z, e), [rx, ry, rz] = B.headR;
   f.begin('neck', skin, -0.6);
   f.tube([at3(s.neck, s.upper[2], -2), at3(s.skull, x, -0.5), at(-0.8, 0, -3)], [2.7, 2.5, 2.7], x, 10);
-  f.begin('face', skin);
+  f.begin('face', visage);
   // (rows from the chin up: how far before and behind, how broad; the brow stands over the eyes, the cheekbones out, the jaw narrow)
   const row = (h: number, front: number, back: number, w: number, k = 0): V3[] => ring(at(0, 0, h * rz), x, front * rx, y, w * ry, 20, { back: back * rx, square: 2.2, f: (d) => 1 + k * (bump(d, 52, 24) + bump(d, 308, 24)) });
   f.loft([row(-1.3, 0.72, -0.1, 0.32), row(-1.2, 0.94, 0.2, 0.5), row(-0.86, 0.97, 0.62, 0.74), row(-0.5, 0.95, 0.86, 0.9, 0.02), row(-0.2, 0.96, 0.96, 0.97, 0.05), row(0.04, 0.88, 1, 0.98, 0.02), row(0.24, 0.98, 1, 0.98), row(0.62, 0.96, 1, 0.95), row(0.95, 0.5, 0.6, 0.5)], { cap: [true, true] });
@@ -495,16 +500,16 @@ function head(f: Form, s: Skeleton, drawn = 0): void {
   f.begin('hair', hair);
   const lock = (h: number, r: number, from: number, wave: number): V3[] => Array.from({ length: 17 }, (_, i) => { const a = from + ((360 - 2 * from) * i) / 16, k = r + wave * Math.sin(a * 5 * D); return at((Math.cos(a * D) * k - 0.02) * rx, Math.sin(a * D) * k * ry * 1.06, h * rz); });
   f.loft([lock(0.9, 0.8, 66, 0), lock(0.5, 1.12, 84, 0.02), lock(0.2, 1.16, 96, 0.03), lock(-0.2, 1.15, 116, 0.05), lock(-0.6, 1.1, 124, 0.07), lock(-0.95, 1.0, 130, 0.1)], { open: true });
-  // THE MOUSTACHE: thick under the nose, swept out and up at its ends
+  // THE MOUSTACHE: thick under the nose, two dots deep, its ends hanging past the corners of his mouth; under it bare skin and the chin
   f.begin('tash', tash);
-  for (const sg of [1, -1]) f.tube([at(rx * 1.02, sg * 0.1, -0.46 * rz), at(rx * 1.0, sg * 1.3, -0.52 * rz), at(rx * 0.92, sg * 2.6, -0.56 * rz), at(rx * 0.8, sg * 3.8, -0.46 * rz), at(rx * 0.72, sg * 4.7, -0.24 * rz)], [[0.8, 0.8], [1.0, 0.95], [0.85, 0.85], [0.6, 0.6], 0.25], z, 7);
-  // brows and eyes; the mouth's shadow
+  for (const sg of [1, -1]) f.tube([at(rx * 1.04, 0, -0.5 * rz), at(rx * 1.02, sg * 1.3, -0.52 * rz), at(rx * 0.95, sg * 2.4, -0.6 * rz), at(rx * 0.88, sg * 3.0, -0.78 * rz), at(rx * 0.86, sg * 3.05, -0.95 * rz)], [[1.15, 0.95], [1.2, 1.0], [1.05, 0.85], [0.75, 0.6], 0.4], z, 8);
+  // the brows; each eye a dark dot two high and a white one beside it, away from the nose; the shade under the nose's tip
   for (const sg of [1, -1]) {
-    f.line('face', [at(rx * 0.98, sg * 0.9, 0.2 * rz), at(rx * 0.86, sg * 3.3, 0.26 * rz)], { rgb: BROWN[1] }, 2.2);
-    f.line('face', [at(rx * 0.9, sg * 1.5, 0.02 * rz), at(rx * 0.82, sg * 2.8, 0.02 * rz)], { rgb: [22, 16, 44] }, 2.2);
-    f.dot('face', at(rx * 0.8, sg * 3.3, 0.02 * rz), { rgb: LINEN[4] }, 2.2);
+    f.line('face', [at(rx * 0.98, sg * 1.2, 0.3 * rz), at(rx * 0.84, sg * 3.5, 0.32 * rz)], { rgb: BROWN[2] }, 2.4);
+    f.line('face', [at(rx * 0.9, sg * 2.0, 0.12 * rz), at(rx * 0.9, sg * 2.0, -0.04 * rz)], { rgb: [22, 16, 44] }, 2.4);
+    f.dot('face', at(rx * 0.82, sg * 3.05, -0.0 * rz), { rgb: [255, 252, 244] }, 2.4);
   }
-  f.line('face', [at(rx * 0.98, -1.2, -0.84 * rz), at(rx * 0.98, 1.2, -0.84 * rz)], { rgb: SKIN[1] }, 1.8);
+  f.line('face', [at(rx * 1.16, -0.7, -0.36 * rz), at(rx * 1.16, 0.7, -0.36 * rz)], { rgb: SKIN[2] }, 2);
 
   // --- THE HAT: soft teal felt. Its brim is drawn out before into a long beak, turned up high behind and at his left, where the feather is stuck; the
   // crown is low and leans back to a blunt fold.
