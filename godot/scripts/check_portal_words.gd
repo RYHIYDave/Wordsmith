@@ -240,6 +240,7 @@ func _paid(n: int) -> void:
 		M.town._do("meld")
 		await M._wait(0.5)
 	L.burn_tut = "done"
+	M.talk_said["burnLesson"] = [1]
 	L.furnace = "done" if L.furnace == "out" else L.furnace
 	await _wait_for(func(): return M.talk == null or not M.talk_up(), 1.0)
 

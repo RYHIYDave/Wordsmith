@@ -95,7 +95,7 @@ const FALLS := 1.5
 const PLACES := {
 	"mere": {
 		"on": [6, 7, 8, 10, 11, 12, 13, 14, 15],
-		"line": "The air tears open. It is cold in there.",
+		"line": "A rift tears open in the air. Cold pours out of the rift.",
 		"held": "In the ice: %s.",
 		"films": ["wolf", "deer", "brute", "skeleton"],
 		"kinds": [
@@ -112,7 +112,7 @@ const PLACES := {
 	# (the open dunes, torn into the dark and the green: its six, art/desert-monsters)
 	"dunes": {
 		"on": [1, 2, 3, 4, 5, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-		"line": "The air tears open. Heat pours out.",
+		"line": "A rift tears open in the air. Heat pours out of the rift.",
 		"held": "Under the sand: %s.",
 		"films": ["devil"],
 		"kinds": [

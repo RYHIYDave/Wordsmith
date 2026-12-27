@@ -147,7 +147,7 @@ export const PLACES: Record<string, Place> = {
   iron: {
     out: 'godot/assets/iron_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], deep: IRON_DEEP, mist: DEEP, rows: { hot: HOT, deep: DEEP }, wheel: { steps: TURNS, box: WHEEL, at: turned }, deepMore: { doors: DOORS },
     // (its look has pictures without names: what stands where is written down by tools/iron_prison_things.ts)
-    lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things }) as Laid,
+    lay: (name) => layIron({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things, was: read('tools/iron_prison_things.json')[name].was }) as Laid,
   },
   chapel: {
     out: 'godot/assets/chapel_anew', layings: ['floor4v4', 'floor4v4_n1', 'floor4v4_n2', 'floor4v4_n3'], deep: CHAPEL_DEEP, mist: CHAPEL_MIST, heights: true,

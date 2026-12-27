@@ -39,6 +39,10 @@ func _line(ok: bool, what: String) -> bool:
 
 
 func run(main, hero, dir: String) -> void:
+	# (the save kept, the app closed and opened: `--only=portalsave --what=fire_first|fire_first_back|fire_hall|fire_hall_back`: check_no_fire_wall.gd)
+	if str(main._arg("what")).begins_with("fire_") and not get_script().resource_path.ends_with("check_no_fire_wall.gd"):
+		await load("res://scripts/check_no_fire_wall.gd").new().run(main, hero, "")
+		return
 	M = main
 	h = hero
 	for w in (M._arg("what") if M._arg("what") != "" else "deal,saves,chain").split(","):
@@ -350,7 +354,7 @@ func _look() -> void:
 		for k in [0.4, 0.8, 1.2, 1.6]:
 			await M._wait(k)
 			await M._snap("%s/look_%s_fallen_%.1f.png" % [M._arg("shots"), card, k])
-		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * 7.0)
+		h.world = M._free_near(PR.Furnace.side["at"] + PR.Furnace.side["way"] * 7.0)
 		h._place()
 		M.sight.see_all()
 		await M._wait(1.0)
@@ -690,8 +694,8 @@ func _way() -> void:
 			M._monsters.take_off(m)
 	if M._monsters.horde != null:
 		M._monsters.horde.crowds = []
-	if not PR.Furnace.fire.is_empty():
-		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * (7.0 if PR.Furnace.turned else 11.0))
+	if not PR.Furnace.side.is_empty():
+		h.world = M._free_near(PR.Furnace.side["at"] + PR.Furnace.side["way"] * (7.0 if PR.Furnace.turned else 11.0))
 		h._place()
 		await M._wait(1.2)
 		await M._snap("%s/way_%s_fire.png" % [M._arg("shots"), card])
@@ -838,8 +842,10 @@ func _by_the_book(L: Array) -> Array:
 			for e in (TownTalk.D()[who][k] if k != "" else TownTalk.D()[who]):
 				known[str(e["say"])] = str(e.get("who", who))
 	for q in L:
-		var s := RegEx.create_from_string("^Level \\d+, done").sub(str(q[1]), "Level 7, done")
-		if str(known.get(s, "")) != str(q[0]):
+		# (a line with a name filled in, {boss}, {place}, {word}: by what stands round the name)
+		var fits := func(l: String) -> bool:
+			return known[l] == str(q[0]) and str(q[1]).matchn(l.replace("{boss}", "*").replace("{place}", "*").replace("{word}", "*"))
+		if not known.keys().any(fits):
 			out.append(q)
 	return out
 
@@ -990,6 +996,7 @@ func _plays() -> void:
 	var early := _overheard()
 	_line(early.is_empty() and M.town.talker.due() == "trip", "nobody calls over before the talk (%s); it waits: %s" % [early, M.town.talker.due()])
 	await _shot("p1_home")
+	var early_burn: bool = M.loot.burn_tut_offered() or M.quest610.givers().has("armourer")
 	L = await _hear_him("p5_trip")
 	_line(L.size() == 1, "after the first trip: %s" % [L])
 	await M._wait(1.2)
@@ -1001,9 +1008,9 @@ func _plays() -> void:
 	if M._inv.visible:
 		M._inv.toggle()
 	await M._wait(4.0)
+	early_burn = early_burn or M.loot.burn_tut_offered() or M.quest610.givers().has("armourer")
 	_line(true, "as he gives the word: %s" % [_overheard()])
 	var burnt := 0
-	var early_burn := false
 	for lv in range(2, to + 1):
 		if M.loot.meld == "stone":
 			# (the Meldstone, after the fifth)
@@ -1034,15 +1041,15 @@ func _plays() -> void:
 			await _rest(C, 3.0)
 			await _shot("p7_home_%d" % lv)
 			await _rest(C, 7.0)
-			# (THE FIRST BURN: as soon as he has a word to spare, home from level 3 or a later one)
-			if lv < 3 and M.loot.burn_tut_offered():
-				early_burn = true
-			if lv >= 3 and burnt == 0 and M.loot.burn_tut_offered():
+			# (THE FIRST BURN: home from level 2, whatever runes he has; never after level 1)
+			if burnt == 0 and M.loot.burn_tut_offered():
+				var stands := [M.quest610.givers(), "the talk due: %s" % M.town.talker.due(), M.guide.banner(false), "level %d, %d attribute points, %d talents" % [M.loot.level, M.loot.points, h.talents.size()]]
+				print("PORTALRUN    home from level %d stands: %s" % [lv, stands])
 				var why: String = await _burn_lesson("p7_burn")
 				burnt = lv
 				_line(why == "", "home from level %d: the armourer shows him how a word is burned onto gear%s" % [lv, "" if why == "" else ": " + why])
 			elif burnt == 0 and lv >= 3:
-				print("PORTALRUN    no word to spare after level %d: %s" % [lv, M.loot.words])
+				print("PORTALRUN    he does not ask after level %d: %s" % [lv, M.loot.words])
 			for who in ["armourer", "mystic", "stranger"]:
 				h.world = M._free_near(M._speech._where(M.town, who) + Vector2(0.6, 1.8))
 				h._place()
@@ -1052,10 +1059,11 @@ func _plays() -> void:
 				await _rest(C, 5.5)
 			var o4 := _overheard()
 			# (not each of them each time)
-			_line(o4.size() >= 3, "in town: %s%s" % [o4, "" if o4.size() >= 3 else "; paused %s, open \"%s\", inventory %s, talk %s, settled %s, going %s, title %s, line %s" % [M.get_tree().paused, M._mini.open, M._inv.visible,
+			# (the wordsmith alone: the others say nothing till they are chosen, town_talk.gd)
+			_line(o4.size() >= 1, "in town: %s%s" % [o4, "" if o4.size() >= 1 else "; paused %s, open \"%s\", inventory %s, talk %s, settled %s, going %s, title %s, line %s" % [M.get_tree().paused, M._mini.open, M._inv.visible,
 				M.talk_up(), M.town.way_out.settled(), M._going, M._title, M._speech.talk_line]])
-	if to >= 3:
-		_line(burnt > 0 and not early_burn and M.loot.burn_tut == "done" and not M.loot.burn_tut_offered(), "the first burn was shown once, after level %d: %s" % [burnt, M.loot.burn_tut])
+	if to >= 2:
+		_line(burnt == 2 and not early_burn and M.loot.burn_tut == "done" and not M.loot.burn_tut_offered(), "the first burn was shown once, after level %d: %s" % [burnt, M.loot.burn_tut])
 	# HE FALLS FOR GOOD, and the next one's first words
 	M.deaths += 1
 	M.portal = {}
@@ -1753,9 +1761,6 @@ func _said() -> void:
 
 # --- THE FIRST BURN ---
 
-const Guide := preload("res://scripts/guide.gd")
-
-
 ## The lesson's own check, its hand on the gear screen (check_burn_tut.gd).
 func _burner():
 	var B = load("res://scripts/check_burn_tut.gd").new()
@@ -1763,6 +1768,7 @@ func _burner():
 	B.h = h
 	B.loot = M.loot
 	B.inv = M._inv
+	B.B = M.burn_lesson
 	return B
 
 
@@ -1784,20 +1790,7 @@ func _use() -> void:
 	await M._wait(0.4)
 
 
-func _speech_over() -> void:
-	var t := 0.0
-	while t < 12.0 and not M._speech.talk_line.is_empty():
-		await M.get_tree().process_frame
-		t += 1.0 / 30.0
-
-
-func _burn_line() -> Dictionary:
-	var b: Dictionary = M._hud.shown_banner
-	return b if str(b.get("text", "")) == Guide.BURN_TEXT else {}
-
-
-## The armourer used, the plain weapon his, the bag opened and the lesson gone through, each step by a tap on what it points at; BURN IT not pressed.
-## What went wrong, "" nothing.
+## The armourer used, SHOW ME, and the lesson gone through, each step by a tap on what it shows; the rune kept. What went wrong, "" nothing.
 func _burn_lesson(shots := "") -> String:
 	var L = M.loot
 	var B = _burner()
@@ -1808,43 +1801,22 @@ func _burn_lesson(shots := "") -> String:
 		await _shot(shots + "_1_mark")
 	var had: int = L.spare()
 	await _use()
-	var i: int = B._tutor()
-	if i < 0 or L.burn_tut != "due" or M.quest610.givers().has("armourer") or str(M.town.prompt[1]) != "armourer" or M._inv.visible:
-		return "used: no plain weapon (%d), or still asked: %s, %s" % [i, L.burn_tut, M.town.prompt]
-	var it: Dictionary = L.bag[i]
-	if int(it["rarity"]) != 0 or str(it["slot"]) != "mainhand":
-		return "no plain weapon: %s" % it["name"]
-	await _speech_over()
-	await M._wait(0.5)
-	if _burn_line().is_empty() or not M._hud._skip_button.has_area() or int(M.guide.point) != 4:
-		return "the line to open the bag is not there: %s, SKIP %s" % [M._hud.shown_banner, M._hud._skip_button]
-	if shots != "":
-		await _shot(shots + "_2_open")
-	await B._hud_tap(M._hud._inv_button)
-	await B._settle()
-	var steps: Array = []
-	for k in 4:
-		var st: Dictionary = B._st()
-		steps.append(str(st.get("step", "-")))
+	if not M.talk_up():
+		return "he does not ask"
+	await B._choice(0)
+	var i: int = B._plain()
+	if i < 0 or L.burn_tut != "due":
+		return "no plain weapon: %s" % L.burn_tut
+	for k in range(1, 7):
+		if not await B._asked(k):
+			return "step %d does not come" % k
 		if shots != "":
-			await _shot("%s_%d_%s" % [shots, k + 3, steps[k]])
-		match steps[k]:
-			"word":
-				await B._tap(B._tile_of(st["word"]))
-			"gear":
-				await B._tap(M._inv._cell_rect(st["where"]))
-			"could":
-				await B._tap_button("bt_next")
-			"burn":
-				await B._tap_button("bt_end")
-		await B._settle()
-	if steps != ["word", "gear", "could", "burn"] or L.burn_tut != "done" or not M.talk_said.has("burned") or L.spare() != had or not it.get("imbues", []).is_empty():
-		return "the steps %s; %s; words %d of %d; burned %s" % [steps, L.burn_tut, L.spare(), had, it.get("imbues", [])]
-	M._inv._press("no", null)
-	if M._inv.visible:
-		M._inv.toggle()
+			await _shot("%s_%d" % [shots, k + 1])
+		await B._do("no" if k == 5 else "")
 	await M._wait(0.5)
-	return "" if _burn_line().is_empty() and not M.quest610.givers().has("armourer") else "it is still told: %s" % [M._hud.shown_banner]
+	if L.burn_tut != "done" or not M.talk_said.has("burnLesson") or L.spare() != had + 1 or M._inv.visible:
+		return "%s; runes %d of %d" % [L.burn_tut, L.spare(), had + 1]
+	return "" if not M.quest610.givers().has("armourer") else "his mark is still there"
 
 
 func _burn() -> void:
@@ -1869,13 +1841,17 @@ func _burn() -> void:
 		M._build(town, "start")
 		M._arrived()
 	# --- when he has it for him
-	await at.call("town", 3, {"heavy": 1})
+	await at.call("town", 2, {"heavy": 1})
 	await M._wait(1.0)
 	var no: Array = [L.burn_tut_offered()]
-	await at.call("town", 4, {})
+	await at.call("town", 3, {})
 	await M._wait(1.0)
+	var none: bool = L.burn_tut_offered()
+	# (a talk waits at the wordsmith: that first)
+	M.portal["talk"]["trip"] = false
+	M.portal["talk"]["back"] = true
 	no.append(L.burn_tut_offered())
-	await at.call("town", 4, {"heavy": 1})
+	await at.call("town", 3, {"heavy": 1})
 	await M._wait(1.0)
 	M.practice = true
 	no.append(L.burn_tut_offered())
@@ -1883,13 +1859,13 @@ func _burn() -> void:
 	PR.PORTAL_RUN = false
 	no.append(L.burn_tut_offered())
 	PR.PORTAL_RUN = true
-	_line(not no.has(true) and L.burn_tut_offered() and M.quest610.givers() == ["armourer"], "he has it for him home from level 3 with a word to spare (%s); not after level 2, without a word, in the practice room, the portal off: %s" % [M.quest610.givers(), no])
+	_line(not no.has(true) and none and L.burn_tut_offered() and M.quest610.givers() == ["armourer"], "he has it for him home from level 2, with a word to spare or none (%s); not after level 1, while a talk waits at the wordsmith, in the practice room, the portal off: %s" % [M.quest610.givers(), no])
 	# --- nothing makes him
 	await _to_forge()
 	await M._wait(6.0)
-	_line(L.burn_tut == "" and _burn_line().is_empty() and not M._inv.visible and B._tutor() < 0, "nothing makes him: 6 s beside him, nothing given, nothing told (%s)" % [M._hud.shown_banner])
+	_line(L.burn_tut == "" and not M.burn_lesson.up() and not M.talk_up() and not M._inv.visible and B._plain() < 0, "nothing makes him: 6 s beside him, nothing given, nothing told")
 	var why: String = await _burn_lesson("b")
-	_line(why == "", "used: the plain weapon, the bag, the word, the weapon, what it could become, BURN IT, not pressed%s" % ["" if why == "" else ": " + why])
+	_line(why == "", "used: he asks, the plain weapon, the six steps, the rune kept%s" % ["" if why == "" else ": " + why])
 	await _to_forge()
 	await _use()
 	_line(M._inv.visible and M._inv.shop == "armourer", "used again: his shelves")
@@ -1898,47 +1874,24 @@ func _burn() -> void:
 	# --- once to whoever plays, kept with what was said in town
 	Save.write(M)
 	var file: Dictionary = Save.read()
-	_line(str(file["run"].get("burnTut")) == "done" and file["meta"]["townTalk"].has("burned"), "the save: %s, %s" % [file["run"].get("burnTut"), file["meta"]["townTalk"].get("burned")])
+	_line(str(file["run"].get("burnTut")) == "done" and file["meta"]["townTalk"].has("burnLesson"), "the save: %s, %s" % [file["run"].get("burnTut"), file["meta"]["townTalk"].get("burnLesson")])
 	await at.call("town", 6, {"heavy": 1})
 	await M._wait(0.6)
 	_line(L.burn_tut == "" and not L.burn_tut_offered(), "the next hero has had it")
-	# --- SKIP, by a tap; he says nothing new to it
-	M.talk_said.erase("burned")
-	await _to_forge()
-	await _use()
-	# (what he said as he was walked up to is over with it)
-	M._speech.heard.clear()
-	await _speech_over()
-	await M._wait(0.5)
-	var then := _burn_line()
-	var said: Array = TownTalk.D()["armourer"].map(func(e): return str(e["say"]))
-	var new: Array = _overheard().filter(func(q): return said.has(str(q)))
-	await B._hud_tap(M._hud._skip_button)
-	await M._wait(0.4)
-	_line(new.is_empty() and not then.is_empty() and L.burn_tut == "done" and _burn_line().is_empty() and M.talk_said.has("burned"), "nothing of his passing words over it (%s), what to do; SKIP tapped: %s, nothing more" % [new, L.burn_tut])
-	# --- in all three towns nothing of it over the wheel
+	# --- in all three towns he has it for him
 	for q in [["town", 9], ["camp", 13], ["rim", 23]]:
-		M.talk_said.erase("burned")
+		M.talk_said.erase("burnLesson")
 		await at.call(q[0], q[1], {"heavy": 1})
-		M.town.talker._said_now = {"wordsmith": true, "mystic": true, "stranger": true}
 		await M._wait(1.0)
 		var there: bool = L.burn_tut_offered()
 		await _to_forge()
-		await _shot("b_9_%s_mark" % q[0])
 		await _use()
-		var free := []
-		var F: Rect2 = Rect2()
-		for spot in [Vector2(-0.2, 3.6), Vector2(1.6, 5.2), Vector2(-3.5, 4.6)]:
-			M.town.way_out._asked = false
-			h.world = M._free_near(Vector2(M.town.portal.at.x, M.town.portal.at.y) + spot)
-			h._place()
-			await M._wait(0.6)
-			M.town.portal.rest()
-			F = Rect2(M._hud.position + M._hud._skip_button.position * 2.0, M._hud._skip_button.size * 2.0)
-			free.append(not _burn_line().is_empty() and F.has_area() and F.end.x < h.get_viewport_rect().size.x * 0.5 and not F.intersects(M.town.way_out.on_screen()))
-		await _shot("b_9_%s_open" % q[0])
-		_line(there and not free.has(false), "%s, home from level %d: his to have; told at the left, SKIP clear of the wheel wherever he stands: %s" % [M.place, q[1] - 1, free])
-		M.guide.skip("burn")
+		var asks: bool = M.talk_up()
+		if asks:
+			await B._choice(0)
+		_line(there and asks and await B._asked(1), "%s, home from level %d: he asks and shows it" % [M.place, q[1] - 1])
+		M.burn_lesson.touch("skip")
+		await M._wait(0.3)
 
 
 # --- NO LEVEL WITHOUT MUSIC ---

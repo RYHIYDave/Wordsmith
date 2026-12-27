@@ -25,7 +25,7 @@
 ##   THE GATE in the back wall (game/ways.ts, game.ts updateWays, raiseGate, enterTown; the layout's `gate`: tools/godot_town.ts):
 ##   barred until the Meldstone is brought (main.gd way_depth under 6): it does not rise, and once a visit, as he comes within 4
 ##   tiles of it, "The gate is barred.". Unbarred, the first time he comes within 6 tiles of it (UNBAR_SEEN) its bars are
-##   struck off (its film, UNBAR_SECS; "The gate is unbarred. Beyond it, the mountain road."), the gate staying down while it
+##   struck off (its film, UNBAR_SECS; "The town gate is unbarred. The mountain road lies beyond the gate."), the gate staying down while it
 ##   plays; from then on it rises as he comes within 6 (GATE_RISE_AT, 1.1 s up) and falls once he is further than 8
 ##   (GATE_FALL_AT, 0.22 s down); up, walking into its doorway takes him out onto the mountain: floor 6, the Quarry. Come in
 ##   through it from floor 10, it stands up behind him. Its pictures are the game's own (render.ts standDoors: the portcullis at
@@ -197,11 +197,6 @@ var told_stairs := false
 var fm_say_at := -1.0
 var fm_told := false
 const FM_NEAR := 4.0
-## THE FIRST BURN (loot.gd BURN_TUT): when the armourer's line on it is due (his reward's words first, their time out), and whether
-## he has said it; the banner to open the inventory waits for it (bt_waiting). Said once, at the hand-in.
-var bt_say_at := -1.0
-var bt_told := false
-const BT_SAY := "The armourer: \"Take this plain weapon too. A word can be burned onto gear: let me show you.\""
 
 
 ## (it is laid whole: under the portal's light it is laid in pieces, portal_ahead.gd)
@@ -564,7 +559,6 @@ func _process(dt: float) -> void:
 	if not _kept.is_empty():
 		_show_given(dt)
 	_first_meld()
-	_first_burn()
 	# THE STAIRS DOWN: on their top step he goes down to floor 1 (ways.ts onTopStep); not while they are blocked (the stone lies on
 	# it): then, once a visit, as he comes near them, the line that points him to the waypoint
 	var st = data["stair"]
@@ -605,22 +599,20 @@ func _first_meld() -> void:
 	main.giver_says("wordsmith", loot.first_meld_line(), loot.MSG_QUEST)
 
 
-## THE FIRST BURN (loot.gd BURN_TUT): the armourer's line on it, once his reward's words have had their time.
-func _first_burn() -> void:
-	if bt_told or bt_say_at < 0.0 or _t < bt_say_at or not hero.alive or main._inv.visible:
-		return
-	bt_told = true
-	bt_say_at = -1.0
-	if loot.burn_tut_due():
-		main.giver_says("armourer", BT_SAY, loot.MSG_QUEST)
-
-
-## (THE FIRST BURN) His line on it is still to come: the banner waits for it.
-func bt_waiting() -> bool:
-	return bt_say_at >= 0.0 and not bt_told
-
-
 ## Where the wordsmith stands now (speech.gd _where: his figure, else his station), or null.
+## Whether the stranger waits for him with the mark (royal_lesson.gd), and where he stands.
+const RoyalLesson := preload("res://scripts/royal_lesson.gd")
+func royal_calls() -> bool:
+	return main.quest610 != null and not main.talk_said.has(RoyalLesson.CALL) and RoyalLesson.holds(main) and main.quest610.givers() == ["stranger"] and RoyalLesson.due(main, [])
+
+
+func stranger_at():
+	for s in data.get("stations", []):
+		if str(s["kind"]) == "stranger":
+			return Vector2(float(s["x"]), float(s["y"]))
+	return null
+
+
 func smith_at():
 	for f in _folk:
 		if str(f.get("kind", "")) == "wordsmith":
@@ -982,7 +974,7 @@ func _use() -> void:
 			var clap: String = main.quest1115.clapper_due() if main.quest1115 != null else ""
 			var song: String = main.quest1620.bird_due() if main.quest1620 != null else ""
 			if loot.burn_tut_offered():
-				# (THE FIRST BURN, THE PORTAL RUN: he gives the plain weapon, and the lesson begins; used again, his shelves)
+				# (THE FIRST BURN, THE PORTAL RUN: he asks whether to show it: burn_lesson.gd; NOT NOW and used again, his shelves)
 				prompt = ["E: Armourer", "firstburn"]
 			elif due == "reward":
 				prompt = ["E: " + str(loot.quest_text["rewardPrompt"]), "task"]
@@ -1013,7 +1005,7 @@ func _use() -> void:
 				prompt = ["E: Mystic", "mystic"]
 		"gate":
 			# (THE SHAFT'S RIM: game.ts interactHint, "Gate: words for Endless N")
-			prompt = ["E: Gate: words for %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
+			prompt = ["E: Gate: burn runes into %s" % (main.OneRun.way_name(main) if main.OneRun.on() else main.endless_name(main.endless)), "gate"]
 		"daystone":
 			prompt = ["E: Trial Stone", "daystone"]
 		"record":
@@ -1025,6 +1017,9 @@ func _use() -> void:
 			var court: String = main.quest1620.court_due() if best == "stranger" and main.quest1620 != null else ""
 			if court != "":
 				prompt = ["E: " + main.quest1620.prompt_of(court), "court"]
+			elif best == "stranger" and royal_calls():
+				# (THE FIRST ROYAL CARD: his mark over him, he opens on the cards: royal_lesson.gd)
+				prompt = ["E: Stranger", "royalcards"]
 			else:
 				prompt = ["E: %s" % best.capitalize(), best]
 	# (THE PORTAL, standing before it, nobody nearer: portal_town.gd)
@@ -1094,15 +1089,11 @@ func _do(what: String) -> void:
 		"task":
 			# (game.ts armourerHandIn: he asks the hero to put out floor 3's furnace; or, the furnace out, gives his word, HEAVY)
 			loot.armourer_hand_in()
-			# (THE FIRST BURN: his line on it once his reward's words have had their time: _first_burn)
-			if loot.burn_tut_due() and not bt_told:
-				bt_say_at = _t + float(main._speech.talk_line.get("long", 3.0)) + 0.2 if main._speech != null else _t + 3.0
 		"firstburn":
+			# (he asks first: burn_lesson.gd)
 			if talker != null:
 				talker.first_burn()
-			sfx.play("rare")
-			loot.burn_tut_give()
-			main.save_now()
+			main.burn_lesson.ask()
 		"meldask":
 			loot.ask_meld()
 		"wordsmith":
@@ -1141,6 +1132,10 @@ func _do(what: String) -> void:
 			main.quest1620.hand_in(main.quest1620.bird_due(), hero.world)
 		"court":
 			main.quest1620.hand_in(main.quest1620.court_due(), hero.world)
+		"royalcards":
+			main._inv.open_service("stranger")
+			main._inv.gm_cards = true
+			RoyalLesson.seen(main)
 		"stash", "lexicon", "stranger":
 			main._inv.open_service(what)
 			if what == "stranger":
@@ -1227,7 +1222,7 @@ func _step_gate(dt: float) -> void:
 	if unbar != null:
 		if unbar < 0.0 and far < UNBAR_SEEN:
 			unbar = 0.0
-			loot.say("The gate is unbarred. Beyond it, the mountain road.", Color("#8af078"))
+			loot.say("The town gate is unbarred. The mountain road lies beyond the gate.", Color("#8af078"))
 		elif unbar >= 0.0:
 			unbar += dt
 			if unbar >= UNBAR_SECS:

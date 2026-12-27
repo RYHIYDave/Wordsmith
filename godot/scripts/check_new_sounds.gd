@@ -282,7 +282,7 @@ func _screens() -> void:
 	cc.sfx = S
 	got = _heard(func(): cc._on_bought("brawler"))
 	_expect("a hero bought", got, "hero_unlock", "rare")
-	got = _heard(func(): cc._on_shop_changed({"why": "", "said": "Restored. There was nothing more to bring back."}))
+	got = _heard(func(): cc._on_shop_changed({"why": "", "said": "Your purchases are restored. The store had no further purchase to bring back."}))
 	_expect("RESTORE with nothing to bring back", got, "store_fail")
 	# (the same sound is not started again inside 40 ms, sfx.gd SAME_GAP: the next press a moment later, as a player's would be)
 	await _wait(0.06)
@@ -309,15 +309,13 @@ func _screens() -> void:
 	got = _heard(func(): M._inv._press("tab", "attacks"))
 	_expect("a tab turned", got, "page_turn")
 	# THE BURN LESSON: a step coming up
-	var bt = M._inv._bt
-	var tut_was: String = M.loot.burn_tut
-	M.loot.burn_tut = "due"
-	M._inv._page = "attacks"
-	bt._heard = ""
-	got = _heard(func(): bt.now())
-	_expect("the burn lesson's step (%s)" % str(bt._heard), got, "tut_step")
-	M.loot.burn_tut = tut_was
-	bt._heard = ""
+	var bt = M.burn_lesson
+	bt._go(2)
+	bt.t = bt.BREATH
+	got = _heard(func(): bt._process(0.01))
+	_expect("the burn lesson's step", got, "tut_step")
+	bt.step = 0
+	bt.phase = ""
 	M._inv._page = "gear"
 	M._inv.toggle()
 	await _wait(0.3)

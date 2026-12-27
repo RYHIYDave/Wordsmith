@@ -151,7 +151,7 @@ func pick(kind: String) -> String:
 		return "Choose companion in town"
 	var g := _group_of(kind)
 	if not hero.talents.has(D["groups"][g]["talent"]):
-		return "Take its talent first"
+		return "Learn the companion's talent first"
 	hero.picks["pet:" + g] = kind
 	# (the one let go goes, its picture with it: left, it stood frozen where it was till he left, one more with each pick; the bug
 	# hunt's fourth round, 25 Nov 2026)
@@ -168,7 +168,7 @@ func pick_collar(kind: String) -> String:
 	if not _in_town():
 		return "Choose companion in town"
 	if not collar_choices().has(kind):
-		return "Not that one"
+		return "The Pack Collar cannot call that companion"
 	hero.picks["pet:collar"] = kind
 	_call(kind)
 	return ""

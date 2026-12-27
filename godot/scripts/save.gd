@@ -55,9 +55,9 @@ static func slot_lines(L) -> Array:
 	var out: Array = []
 	var opens: Dictionary = Words.slot_opens()
 	if L.closed.has("front") and (opens["front"] as Array).size() > 1:
-		out.append("The second word slot IN FRONT now opens at level %d." % int(opens["front"][1]))
+		out.append("The second word slot IN FRONT of your attacks now opens at level %d." % int(opens["front"][1]))
 	if L.closed.has("behind") and (opens["behind"] as Array).size() > 1:
-		out.append("The second word slot BEHIND now opens at level %d." % int(opens["behind"][1]))
+		out.append("The second word slot BEHIND your attacks now opens at level %d." % int(opens["behind"][1]))
 	var order: Array = []
 	var count := {}
 	for w in L.came_back:
@@ -66,7 +66,7 @@ static func slot_lines(L) -> Array:
 		count[w] = int(count.get(w, 0)) + 1
 	if not order.is_empty():
 		var names: Array = order.map(func(w): return str(Words.word(w)["name"]).to_upper() + (" x%d" % int(count[w]) if int(count[w]) > 1 else ""))
-		out.append("Back with your words: %s." % ", ".join(PackedStringArray(names)))
+		out.append("Words given back to you: %s." % ", ".join(PackedStringArray(names)))
 	return out
 
 
@@ -104,7 +104,7 @@ static func run_of(main) -> Dictionary:
 		# (THE FIRST MELD TAUGHT: a meld made, loot.gd FIRST_MELD)
 		"meldTaught": loot.meld_taught,
 		# (THE FIRST BURN, taught at the armourer's hand-in: "due" while it waits, "done" once seen or skipped: loot.gd BURN_TUT)
-		"burnTut": loot.burn_tut,
+		"burnTut": loot.burn_tut, "burnRune": loot.burn_rune,
 		"chainedBeaten": loot.chained_beaten.duplicate(),
 		"chainedTold": loot.chained_told,
 		# (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet fallen for him: act1/quarry_carvers.gd)
@@ -580,6 +580,7 @@ static func restore_run(main, s: Dictionary) -> void:
 		loot.meld_taught = loot.meld == "open" and melded_before(loot, s)
 	# (THE FIRST BURN, loot.gd BURN_TUT: a save from before it has not been shown it, and is not: its hand-in is behind it or not)
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
+	loot.burn_rune = str(s.get("burnRune", "")) if loot.BurnLesson.DAMAGE.has(str(s.get("burnRune", ""))) else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
 	loot.wheel_met = {}

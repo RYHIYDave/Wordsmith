@@ -82,7 +82,7 @@
    "behind": "of Chokedamp",
    "attr": "dex",
    "element": null,
-   "about": "Smoking and Poison, melded. Smoke that is poison to breathe.",
+   "about": "Smoking and Poison, melded. Every breath of the smoke is poison.",
    "frontText": "Each Smoked enemy coughs poison every second: enemies within 1.2m of the Smoked enemy take 15% of attack damage as poison damage.",
    "behindText": "Enemies inside your Smoke Cloud choke: enemies stay Smoked while inside the cloud.",
    "monsterText": "While you are Blinded, the monster's poison on you lasts 100% longer.",
@@ -139,7 +139,7 @@
    "about": "Smoking and Lightning, melded. A storm cloud.",
    "frontText": "Lightning leaps through the smoke: every second, each Smoked enemy arcs a bolt to another Smoked enemy within 4m for 25% of attack damage.",
    "behindText": "Your Smoke Cloud is a thundercloud: every second a bolt Shocks the nearest enemy within 3m of the cloud's middle and deals 30% of attack damage.",
-   "monsterText": "Blows call down a bolt where you stood, 0.6 seconds later, for 50% of attack damage: step away.",
+   "monsterText": "Blows call down a bolt where you stood, 0.6 seconds later, for 50% of the monster's damage: step away.",
    "classMeld": true,
    "of": [
     "smoking",
@@ -245,7 +245,7 @@
    "attr": "dex",
    "element": null,
    "about": "Smoking and Precise, melded. From the smoke, a single sure shot.",
-   "frontText": "Your first hit on an enemy that has lost sight of you (Smoked, you beyond 2m) is a critical hit.",
+   "frontText": "Your first hit on a Smoked enemy more than 2m away is a critical hit.",
    "behindText": "While you stand in your Smoke Cloud, a hit on an enemy outside the cloud is a critical hit, no more than once every 1.5 seconds.",
    "monsterText": "A blow that Blinds you Marks you: the next blow within 4 seconds deals 50% more damage.",
    "classMeld": true,
@@ -316,7 +316,7 @@
    "behind": "of the Wisp",
    "attr": "dex",
    "element": null,
-   "about": "Smoking and Fleeting, melded. A puff, gone in a moment.",
+   "about": "Smoking and Fleeting, melded. A short, sharp puff of smoke.",
    "frontText": "Smoke is 33% shorter, but sharper: for the first second a Smoked enemy misses 70% of attacks.",
    "behindText": "When your Smoke Cloud ends while you stand inside, the cloud goes in a last puff: enemies within 3m lose you, Smoked for 1.5 seconds.",
    "monsterText": "The monster's Blind is brief (0.8 seconds) but comes again with every blow, however close together.",
@@ -355,7 +355,7 @@
    "about": "Smoking and Splitting, melded. The blast breaks into trails of smoke.",
    "frontText": "Splitting's copies are made of smoke: a copy that strikes a Smoked enemy splits again, at another enemy within 3m, for 25% of attack damage.",
    "behindText": "When you lay your Smoke Cloud, 6 shards of soot fly out from the cloud's middle for 25% of attack damage, Smoking every enemy hit.",
-   "monsterText": "When the monster splits on death, a puff of smoke Blinds you if you are within 2m.",
+   "monsterText": "When the monster splits on death into 2 monsters with 50% life each, a puff of smoke Blinds you if you are within 2m.",
    "classMeld": true,
    "of": [
     "smoking",
@@ -371,7 +371,7 @@
    "attr": "dex",
    "element": null,
    "about": "Smoking and Hexing, melded. Smoke from a cursed fire.",
-   "frontText": "Hitting a Smoked enemy Hexes the enemy for as long as the Smoke lasts. A Hexed enemy that has lost sight of you takes 15% more damage still.",
+   "frontText": "Hitting a Smoked enemy Hexes the enemy for as long as the Smoke lasts. A Hexed enemy blinded by Smoke takes a further 15% more damage.",
    "behindText": "Each enemy that loses you to your Smoke Cloud is Hexed for 4 seconds.",
    "monsterText": "While you are Blinded and Hexed, you take a further 15% more damage from the monster.",
    "classMeld": true,
@@ -406,7 +406,7 @@
    "behind": "of the Fogbound",
    "attr": "dex",
    "element": null,
-   "about": "Smoking and Binding, melded. Lost in the smoke, without any footing.",
+   "about": "Smoking and Binding, melded. The smoke holds enemies by the feet.",
    "frontText": "Binding holds a Smoked enemy until the Smoke runs out (3 seconds at most).",
    "behindText": "The first enemy to step into your Smoke Cloud is Bound for 1.8 seconds, and Smoked.",
    "monsterText": "While the monster has you rooted, you are Blinded.",
@@ -461,7 +461,7 @@
    "attr": "dex",
    "element": null,
    "about": "Smoking and Bleeding, melded. Smoke in an open wound.",
-   "frontText": "Enemies that have lost sight of you stumble about blind: stumbling counts as moving, so blind enemies Bleed 100% harder.",
+   "frontText": "Enemies blinded by Smoke stumble about. Stumbling counts as moving, so blind enemies take 100% more Bleed damage.",
    "behindText": "Enemies inside your Smoke Cloud Bleed until out of the cloud.",
    "monsterText": "While you are Blinded, you Bleed 100% harder from the monster.",
    "classMeld": true,
@@ -479,7 +479,7 @@
    "attr": "dex",
    "element": null,
    "about": "Smoking and Culling, melded. A killing from the smoke.",
-   "frontText": "Enemies that have lost sight of you are culled below 25% life (elites 12.5%), in place of 15%.",
+   "frontText": "Enemies blinded by Smoke are culled below 25% life (elites 12.5%), in place of 15%.",
    "behindText": "A kill while you stand in your Smoke Cloud goes unseen: every enemy within 4m is Smoked for 1.5 seconds.",
    "monsterText": "While you are below 35% life, the monster's blows Blind you 100% longer.",
    "classMeld": true,
@@ -570,7 +570,7 @@
    "element": "frost",
    "about": "Charging and Frost, melded. Sliding across the ice into the crowd.",
    "frontText": "Your lunge glides on ice: the lunge reaches 1m farther, and Chills the enemy you lunge at on arrival, so the blow Freezes the enemy.",
-   "behindText": "Each time you shrug something off while Unstoppable, frost bursts from you: enemies within 1.5m are Chilled.",
+   "behindText": "Each time Unstoppable stops a slow, a stun or a push on you, frost bursts from you and Chills enemies within 1.5m.",
    "monsterText": "If the monster's lunge ends within 1m of you, you are Chilled.",
    "classMeld": true,
    "of": [
@@ -695,7 +695,7 @@
    "attr": "str",
    "element": null,
    "about": "Charging and Volatile, melded. A charge that ends in a blast.",
-   "frontText": "A blow after a lunge of 2m or more that kills sets off a blast 100% stronger than Volatile's (24% of the enemy's life).",
+   "frontText": "A blow after a lunge of 2m or more that kills sets off a blast for 24% of the enemy's life, 100% more than Volatile's blast.",
    "behindText": "When Unstoppable ends, you burst: enemies within 1.5m take 60% of attack damage and are knocked back 1m.",
    "monsterText": "The lunge leaves a spark at the start. After 1 second, the spark bursts within 1m.",
    "classMeld": true,
@@ -766,7 +766,7 @@
    "behind": "of the Onward",
    "attr": "str",
    "element": null,
-   "about": "Charging and Lasting, melded. A charge that does not stop.",
+   "about": "Charging and Lasting, melded. A charge without an end.",
    "frontText": "The harder blow after a lunge lasts 3 seconds, for every hit of the attack and of the next attacks.",
    "behindText": "Each enemy you hit while Unstoppable adds 0.25 seconds to Unstoppable, up to 2 seconds more.",
    "monsterText": "Each blow that lands brings the next lunge 1 second sooner.",
@@ -784,9 +784,9 @@
    "behind": "of the Blitz",
    "attr": "str",
    "element": null,
-   "about": "Charging and Fleeting, melded. In and gone.",
+   "about": "Charging and Fleeting, melded. Strike, then spring back.",
    "frontText": "Lunges are short (2m at most) but hit and run: after the blow you spring back 1.5m toward where you set off.",
-   "behindText": "Unstoppable is shorter but harder: you take 35% less damage in place of 20%. When Unstoppable ends, you get Speed Burst for 1 second.",
+   "behindText": "Unstoppable is shorter but harder: you take 35% less damage in place of 20%. When Unstoppable ends, you gain Speed Burst for 1 second.",
    "monsterText": "After the blow at the end of a lunge, the monster springs back 1.5m.",
    "classMeld": true,
    "of": [
@@ -823,7 +823,7 @@
    "about": "Charging and Splitting, melded. Riders breaking off from the charge.",
    "frontText": "As you lunge, three riders break off: each lunges at another enemy within 3m of you, for 40% of attack damage.",
    "behindText": "While you are Unstoppable, six shards circle you, striking enemies on touch for 25% of attack damage (each enemy once a second).",
-   "monsterText": "When the monster splits on death, both halves lunge at you.",
+   "monsterText": "When the monster splits on death into 2 monsters with 50% life each, both halves lunge at you.",
    "classMeld": true,
    "of": [
     "charging",
@@ -1001,7 +1001,7 @@
    "attr": "dex",
    "element": null,
    "about": "Smoking and Charging, melded. Out of the smoke, and onto the enemy.",
-   "frontText": "A lunge at an enemy that has lost sight of you reaches 2m farther, and the blow is a critical hit.",
+   "frontText": "A lunge at an enemy blinded by Smoke reaches 2m farther, and the blow is a critical hit.",
    "behindText": "While you are Unstoppable you trail smoke: every enemy that comes within 1.2m of you is Smoked.",
    "monsterText": "The monster lunges out of nowhere, from up to 6m, and the blow at the end of the lunge Blinds you 100% longer.",
    "classMeld": true,
@@ -1286,371 +1286,371 @@
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Physical Damage, Added Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "chokedamp": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Poison Damage or Poison Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Poison Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "rimefog": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Frost Damage or Frost Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Frost Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "cinderhaze": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Fire Damage or Fire Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Fire Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "thunderhead": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Lightning Damage or Lightning Resistance.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Lightning Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "slipstream": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dodge or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "smokestack": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Chance to Stun or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "mirage": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "smother": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Life on Hit or Life on Kill.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Max Life or Life Regen."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "flashpowder": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "veilshot": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "blackout": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Movement Speed or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "shroud": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Barrier or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Barrier or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "haze": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Life Regen or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "wisp": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "smogbank": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "plume": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "witchsmoke": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "dusk": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "fogbound": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "censer": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "flue": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Critical Damage or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "rasp": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Physical Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Life Regen or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "garrote": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Max Life or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "billow": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "downdraft": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Pickup Reach.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Pickup Reach."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "bullrush": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Physical Damage, Added Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "adder": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Poison Damage or Poison Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Poison Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "floe": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Frost Damage or Frost Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Frost Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "comet": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Fire Damage or Fire Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Fire Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "thunderstride": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Lightning Damage or Lightning Resistance.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Lightning Resistance."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "gallop": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Attack Speed or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Dodge or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "trample": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Chance to Stun or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "pincer": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "bloodcharge": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Life on Hit or Life on Kill.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Max Life or Life Regen."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "cannonball": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "lancer": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "stampede": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Movement Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Attack Speed or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "rampart": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Barrier or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Barrier or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "onward": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Life Regen or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "blitz": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "broadside": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "outrider": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "hounding": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "inexorable": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Cooldown Recovery or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "tackle": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Armour or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "ridedown": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "runthrough": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Critical Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Critical Damage or Dexterity."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "hamstring": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Physical Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Life Regen or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "headlong": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Max Life or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "breaker": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Cooldown Recovery or Intelligence."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "haul": {
    "gear": [
     "Weapon, gloves, ring, amulet: Attack Speed or Strength, with Pickup Reach.",
     "Off hand, helm, chest, belt, boots: Movement Speed or Strength, with Pickup Reach."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   },
   "ambuscade": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity, with Attack Speed or Strength.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity, with Movement Speed or Strength."
    ],
-   "note": "A property of each word, both 25% weaker than alone. Two words of a kind never pair. Made only by an owner of the hero."
+   "note": "A modifier of each word, each 25% weaker. Two words of a kind never pair. Made only by an owner of the hero."
   }
  },
  "color": {

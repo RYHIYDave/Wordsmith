@@ -248,7 +248,7 @@ func pair() -> Dictionary:
 	var why: String = inv._ws_why()
 	var res := Words.meld_of(a, b)
 	if why != "" or res == "":
-		return {"s": (why if why != "" else "These do not meld").to_upper(), "c": BAD, "ok": false, "res": ""}
+		return {"s": (why if why != "" else "These two words do not meld").to_upper(), "c": BAD, "ok": false, "res": ""}
 	if known(res):
 		return {"s": "MAKES " + str(Words.word(res)["name"]).to_upper(), "c": inv.loot.word_color(res), "ok": true, "res": res}
 	return {"s": "A MELD YOU HAVE NOT FOUND", "c": PICK, "ok": true, "res": res}

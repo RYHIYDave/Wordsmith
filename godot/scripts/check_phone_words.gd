@@ -39,7 +39,7 @@ func run(main, hero, dir: String) -> void:
 		PW.f("level %d, dungeon %d%s", [3, 14, ", Hardcore"]): "level 3, the Physician's Theatre, Hardcore" if on else "level 3, dungeon 14, Hardcore",
 		PW.f("%s, level %d, dungeon %d%s", ["Warrior", 3, 2, ""]): "Warrior, level 3, the Headsman's Yard" if on else "Warrior, level 3, dungeon 2",
 		PW.f("No word found yet. The first lies in a satchel, half way through the first dungeon."): "No word found yet. The first lies in a satchel, half way through the Warden's Tomb." if on else "No word found yet. The first lies in a satchel, half way through the first dungeon.",
-		PW.t("No word slots until his ring is lit."): "No word slots until the wordsmith's ring is lit." if on else "No word slots until his ring is lit.",
+		PW.t("No word slots until his ring is lit."): "Word slots open once the wordsmith's ring of stones is lit." if on else "No word slots until his ring is lit.",
 		PW.card_line("The House of Quiet, Level 14"): "" if on else "The House of Quiet, Level 14",
 		PW.f("E: Waypoint: to dungeon %d", [11]): "E: Waypoint: to the Crier's Square" if on else "E: Waypoint: to dungeon 11",
 		PW.f("what you found in dungeon %d (%s)", [5, "2 words"]): "what you found in the Fleshmancer's Lair (2 words)" if on else "what you found in dungeon 5 (2 words)",
