@@ -389,12 +389,12 @@ func words(first: bool) -> void:
 		var label := "RUNES" if r[1] == "lex" or not I._all or I._page == "attacks" else "BAG"
 		S.slab(I, r[0], down, "slate", r[0].has_point(I._mouse))
 		# (how many he holds under it, where the button is high enough for two lines)
-		var more: bool = (held > 6 or r[1] == "swap") and r[0].size.y >= 48.0
+		var more: bool = (held > 6 or r[1] == "swap") and r[0].size.y >= 50.0
 		# (in the middle of its face, sunk or not)
-		var ry: float = r[0].position.y + (6.0 if down else 2.0) + roundf((r[0].size.y - 8.0 - (40.0 if more else 21.0)) / 2.0)
+		var ry: float = r[0].position.y + (6.0 if down else 2.0) + floorf((r[0].size.y - 8.0 - (39.0 if more else 21.0)) / 2.0)
 		S.text(I, Vector2(r[0].get_center().x, ry), label, S.CYAN if down else S.TEXT, S.fit(label, r[0].size.x - 8.0, [S.LINE, S.LOW]), "c")
 		if more:
-			S.text(I, Vector2(r[0].get_center().x, ry + 26.0), ("%d" % held) if label == "RUNES" else "%d/%d" % [I.loot.bag.size(), I.loot.BAG], S.DIM, S.LOW, "c")
+			S.text(I, Vector2(r[0].get_center().x, ry + 25.0), ("%d" % held) if label == "RUNES" else "%d/%d" % [I.loot.bag.size(), I.loot.BAG], S.DIM, S.LOW, "c")
 		I._hits.append([r[0], r[1], null, null])
 	for c in I._pouch:
 		word_cell(c["r"], c["w"], int(I.loot.words[c["w"]]))
