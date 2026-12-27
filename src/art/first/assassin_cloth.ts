@@ -5,15 +5,16 @@ import { add, cross, dot, len, lerp3, mul, norm, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 
 export interface Rod { a: V3; b: V3; ra: number; rb: number }
-/** THE POINTS, from his left shoulder round his back to his right one: how long each is from the shoulder to its tip, how wide it is among the others. */
+/** THE POINTS, from his left shoulder round his back to his right one: how long each is from the shoulder to its tip, how wide it is among the others.
+ * Short on his left, where the long back leg shows, longest over his right hip. */
 export const POINTS: readonly { long: number; wide: number }[] = [
-  { long: 47, wide: 1.0 }, { long: 60, wide: 1.1 }, { long: 50, wide: 0.9 }, { long: 68, wide: 1.25 }, { long: 53, wide: 0.9 }, { long: 63, wide: 1.1 }, { long: 45, wide: 1.0 },
+  { long: 33, wide: 0.9 }, { long: 50, wide: 1.0 }, { long: 42, wide: 0.9 }, { long: 64, wide: 1.25 }, { long: 52, wide: 0.9 }, { long: 65, wide: 1.15 }, { long: 48, wide: 1.0 },
 ];
 /** Each strip has three lines of points; so many rows; from this row on it hangs by itself. */
 export const LINES = 3, ROWS = 14, WHOLE = 6;
 const COLS = POINTS.length * LINES;
 /** What a moment gives it: its upper edge (`COLS` points, `edgeOf`), the way it leaves there, what is in its way, the wind (lengths a second). */
-export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; /** down his back: how it lies at the start */ down: V3; wind: V3; floor?: number }
+export interface Now { top: readonly V3[]; out: readonly V3[]; rods: readonly Rod[]; /** down his back: how it lies at the start */ down: V3; wind: V3; floor?: number; /** each point's length, if not `POINTS`' own (in town he wears it long) */ long?: readonly number[] }
 type P3 = [number, number, number];
 /** Where along the upper edge (0 to 1) each of its columns is. */
 export const ALONG: readonly number[] = ((): number[] => {
@@ -29,15 +30,16 @@ export class Cloak {
   private readonly links: [number, number, number, number][] = [];
   private t = 0;
   constructor(now: Now) {
+    const LONG = now.long ?? POINTS.map((p) => p.long);
     const at = (i: number, j: number): number => i * COLS + j;
     for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
-      const L = (POINTS[Math.floor(j / LINES)].long * i) / (ROWS - 1), p = add(now.top[j], add(mul(now.out[j], 0.2 * L), mul(now.down, 0.85 * L)));
+      const L = (LONG[Math.floor(j / LINES)] * i) / (ROWS - 1), p = add(now.top[j], add(mul(now.out[j], 0.2 * L), mul(now.down, 0.85 * L)));
       this.p.push([...p] as P3); this.q.push([...p] as P3);
     }
     // (its width: at the hips so much wider than at the shoulders, a strip at its foot no wider than there)
     const total = 72;
     for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
-      const st = Math.floor(j / LINES), dn = POINTS[st].long / (ROWS - 1), k = Math.min(1, i / WHOLE);
+      const st = Math.floor(j / LINES), dn = LONG[st] / (ROWS - 1), k = Math.min(1, i / WHOLE);
       if (i < ROWS - 1) this.links.push([at(i, j), at(i + 1, j), dn, 1]);
       if (i < ROWS - 2) this.links.push([at(i, j), at(i + 2, j), dn * 2, 0.1]);
       if (j % LINES < LINES - 1) {

@@ -289,6 +289,23 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     looks[k] = { nx, ny, nz, nl: Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]), sun: sun / c, occ: 0, u: UU[b] * u + UU[b + 2] * v + UU[b + 4] * r, v: UU[b + 1] * u + UU[b + 3] * v + UU[b + 5] * r,
       p: [P[a] * u + P[a + 3] * v + P[a + 6] * r, P[a + 1] * u + P[a + 4] * v + P[a + 7] * r, P[a + 2] * u + P[a + 5] * v + P[a + 8] * r], w: [w0 / lw, w1 / lw, w2 / lw], tag: f.tag[t] };
   }
+  // --- THE ASSASSIN ADDED: no loose dots, no slivers. A scrap of him that hangs on nothing and is smaller than `ISLE` is not there; where a sheet shows less than `SLIVER` dots of its other side it shows its
+  // own (cloth that turns over shows its lining as one clear shape or not at all).
+  {
+    const ISLE = 7, SLIVER = 14, near8 = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+    const scraps = (same: (k: number, j: number) => boolean, on: (k: number) => boolean, dirs: readonly number[], most: number, then: (g: readonly number[]) => void): void => {
+      const seen = new Uint8Array(M);
+      for (let k0 = 0; k0 < M; k0++) {
+        if (seen[k0] || !on(k0)) continue;
+        const g = [k0];
+        seen[k0] = 1;
+        for (let i = 0; i < g.length; i++) for (const d of dirs) { const j = g[i] + d; if (j < 0 || j >= M || seen[j] || Math.abs((j % w) - (g[i] % w)) > 1 || !on(j) || !same(g[i], j)) continue; seen[j] = 1; g.push(j); }
+        if (g.length < most) then(g);
+      }
+    };
+    scraps(() => true, (k) => part[k] >= 0, near8, ISLE, (g) => { for (const k of g) { part[k] = -1; stuff[k] = -1; z1[k] = -1e9; looks[k] = null; } });
+    scraps((k, j) => part[k] === part[j], (k) => part[k] >= 0 && stuff[k] !== f.of[part[k]], near8, SLIVER, (g) => { for (const k of g) stuff[k] = f.of[part[k]]; });
+  }
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
   const lit2 = Math.hypot(L[0], L[1]) || 1;

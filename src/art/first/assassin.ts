@@ -25,7 +25,7 @@ const HOSE = tones('#0f1130', '#1a2146', '#2b3862', '#4a6288', '#869fb8');
 const LINEN = tones('#322a4a', '#665e7c', '#a49ca4', '#dcd2c4', '#fbf3e0');
 const BONE = tones('#2e2848', '#8a8398', '#beb6b2', '#f0e8d6', '#fffcf0');
 const BLADE = tones('#1f1e50', '#40568c', '#86a8c2', '#dcebee', '#fffef8');
-const LEATHER = tones('#110f2a', '#201d44', '#38356a', '#5c5e94', '#969cc4');
+const LEATHER = tones('#110f2a', '#201d44', '#363660', '#565a86', '#8f98b8');
 const IRON = tones('#141432', '#30365a', '#5c6c8a', '#a4b4c0', '#eef2ec');
 const PIT = tones('#07071a', '#0a0a20');
 
@@ -33,7 +33,8 @@ const cloth = (k = 0) => (d: Look): number => {
   const lit = 1.3 + 2.25 * d.nl, dark = 0.55 + 0.6 * clamp(d.ny) + 0.4 * clamp(-d.nx) + 0.2 * d.nz;
   return k + dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
-const night: Stuff = { tones: NIGHT, shade: cloth(), rim: 0.6, under: 0.8, whole: 6 };
+/** (the mantle: what of it looks at the eye keeps some light even in the shade, so that the near shoulder comes forward) */
+const night: Stuff = { tones: NIGHT, shade: (d) => Math.max(cloth()(d), 0.7 + 1.15 * d.nz ** 2 - 0.7 * d.occ), rim: 0.6, under: 0.8, whole: 6 };
 const drape: Stuff = { tones: NIGHT, shade: (d) => Math.min(3.4, cloth(-0.15)(d)), rim: 0.5, under: 0.6, whole: 9 };
 const hoodS: Stuff = { tones: NIGHT, shade: cloth(0.1), rim: 0.7, under: 0.9, whole: 5 };
 const strips: Stuff = { ...drape, bold: 1.7 };
@@ -48,22 +49,23 @@ const hose: Stuff = { tones: HOSE, shade: cloth(-0.2), rim: 0.5, under: 0.8, who
 const boot: Stuff = { tones: LEATHER, shade: cloth(-0.1), rim: 0.6, under: 0.7, whole: 4 };
 const iron: Stuff = { tones: IRON, shade: cloth(0.2), rim: 0.7, under: 0.6, whole: 2, bold: 1.2 };
 const gloom: Stuff = { tones: PIT, shade: () => 0, under: 0, whole: 2 };
+const slit: Stuff = { ...gloom, bold: 1.6 };
 
 export function sideCam(side: AfSide): Cam { return camera(AF_SPIN[side], AF_CANVAS.ax, AF_CANVAS.ay, AF_CANVAS.w, AF_CANVAS.h); }
 
 /** Where the cloak hangs from: behind the points of his shoulders, over his back. */
-export function edgeOf(s: Skeleton): { top: V3[]; out: V3[] } {
+export function edgeOf(s: Skeleton, shut = 0): { top: V3[]; out: V3[] } {
   const [cf, cl, cu] = s.upper, top: V3[] = [], out: V3[] = [];
   for (const k of ALONG) {
-    const a = (78 + 204 * k) * D, c = Math.cos(a), n = Math.sin(a), side = n > 0 ? s.shoulderL : s.shoulderR, w = Math.abs(n) ** 3;
-    const p = at3(s.neck, cl, n * (B.shoulderHalf + 1), cf, c * (B.ribDeep + 1.5), cu, -1.5);
+    const a = (98 - 82 * shut + (180 + 82 * shut) * k) * D, c = Math.cos(a), n = Math.sin(a), side = n > 0 ? s.shoulderL : s.shoulderR, w = Math.abs(n) ** 3;
+    const p = at3(s.neck, cl, n * (B.shoulderHalf + 1), cf, c * (B.ribDeep + 1.5 + (c > 0 ? 2.5 : 0)), cu, -1.5 - (c > 0 ? 2.5 * c : 0));
     top.push(lerp3(p, add(side, at3([0, 0, 0], cl, Math.sign(n) * 3.2, cf, c * 4 - 1.5, cu, 1)), w * 0.8));
     out.push(norm(at3([0, 0, 0], cf, c - 0.3, cl, n * 0.8)));
   }
   return { top, out };
 }
-export function clothNow(s: Skeleton, wind: V3, floor = 0.8): Now {
-  const { top, out } = edgeOf(s), rods: Rod[] = [
+export function clothNow(s: Skeleton, wind: V3, floor = 0.8, shut = 0): Now {
+  const { top, out } = edgeOf(s, shut), rods: Rod[] = [
     { a: at3(s.neck, s.chest[2], -5), b: lerp3(s.waist, s.ribs, 0.3), ra: B.ribDeep + 2.2, rb: B.waistDeep + 2.2 },
     { a: at3(s.ribs, s.chest[1], 4, s.chest[2], 5), b: at3(s.ribs, s.chest[1], -4, s.chest[2], 5), ra: B.ribDeep + 1.8, rb: B.ribDeep + 1.8 },
     { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 2.6, rb: B.pelvisDeep + 2.6 },
@@ -71,10 +73,12 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.8): Now {
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.6, rb: B.legR[1] + 1.6 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.6, rb: B.legR[1] + 1.6 },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 1.6, rb: B.legR[2] + 1.4 },
   ];
-  return { top, out, rods, down: norm(sub(s.pelvis, s.neck)), wind, floor };
+  // (in town it hangs over his left arm)
+  if (shut) rods.push({ a: s.shoulderL, b: s.elbowL, ra: B.armR[0] + 2.0, rb: B.armR[1] + 2.2 }, { a: s.elbowL, b: s.handL, ra: B.armR[1] + 2.2, rb: B.armR[2] + 2.6 });
+  return { top, out, rods, down: norm(sub(s.pelvis, s.neck)), wind, floor, ...(shut ? { long: [47, 56, 50, 62, 52, 60, 46] } : {}) };
 }
 /** The cloak as it has settled on a pose that is held, in a light wind. */
-export function settled(s: Skeleton, wind: V3 = [-50, 2, 4], secs = 3): Hang {
+export function settled(s: Skeleton, wind: V3 = [-54, 14, -3], secs = 3): Hang {
   const c = new Cloak(clothNow(s, wind)), n = Math.round(secs * 240);
   for (let i = 0; i < n; i++) { const g = 1 + 0.5 * Math.sin(i * 0.012); c.step(clothNow(s, mul(wind, g)), 1 / 240); }
   return c.rows();
@@ -82,14 +86,14 @@ export function settled(s: Skeleton, wind: V3 = [-50, 2, 4], secs = 3): Hang {
 
 /** THE CLOAK THROUGH A MOVE, picture by picture, reckoned in the room: what he runs from it trails after. A move that goes round is gone through until it has settled; one that does not begins
  * as he stands (`from`: his pose and cloak before it; if not given, its own first pose held). */
-export function cloakThrough(m: { frames: number; fps: number; loop?: boolean; pose: (t: number) => Posed; gone?: (t: number) => number; air?: (t: number) => V3 }, before = 1.6): Hang[] {
+export function cloakThrough(m: { frames: number; fps: number; loop?: boolean; pose: (t: number) => Posed; gone?: (t: number) => number; air?: (t: number) => V3; town?: boolean }, before = 1.6): Hang[] {
   const DT = 1 / 240, per = Math.round(240 / m.fps), span = m.frames / m.fps, gone = m.gone ?? (() => 0), air = m.air ?? (() => [-40, 2, 4] as V3), lap = m.loop ? gone(span) : 0;
   const laps = m.loop ? Math.max(1, Math.ceil(before / span)) : 0, t0 = m.loop ? -laps * span : -before;
   const kept = new Map<number, Now>();
   const now = (t: number): Now => {
     const n = m.loop ? Math.floor(t / span + 1e-9) : 0, u = m.loop ? t - n * span : Math.max(0, t), far = m.loop ? gone(u) + n * lap : gone(u), key = Math.round(u * 240);
     let w = kept.get(key);
-    if (!w) kept.set(key, (w = clothNow(solve(B, m.pose(u)), air(u))));
+    if (!w) kept.set(key, (w = clothNow(solve(B, m.pose(u)), air(u), 0.8, m.town ? 1 : 0)));
     const go = (p: V3): V3 => [p[0] + far, p[1], p[2]];
     return { ...w, top: w.top.map(go), rods: w.rods.map((r) => ({ ...r, a: go(r.a), b: go(r.b) })) };
   };
@@ -124,8 +128,9 @@ export function paintAssassin(q: Posed, s: Skeleton, side: AfSide, around: AfAro
   arms(f, s, held, around.empty ?? [false, false], far);
   if (!around.empty?.[1]) dagger(f, 'R', held.r);
   if (!around.empty?.[0]) dagger(f, 'L', held.l);
+  (['L', 'R'] as const).forEach((S, i) => { if (around.empty?.[i]) sheathed(f, s, S); });
   mantle(f, s);
-  hood(f, s, around.out ?? 0);
+  hood(f, s, around.out ?? 0, eye);
   cloak(f, around.cloak ?? settled(s));
   around.with?.(f, cam);
   const drawn = paint(f, cam, { rim, form: { c: lerp3(s.pelvis, s.neck, 0.55), r: 42, k: 0.25 }, depth: { c: s.pelvis, r: 18, k: 0.25 } });
@@ -200,7 +205,8 @@ function arms(f: Form, s: Skeleton, held: { r: Held; l: Held }, empty: readonly 
     f.begin(`fore${S}`, linen, dk);
     const on = limb(f, el, ha, mul(bend, 1), [[-0.12, 2.0, 2.0, 2.0], [0.02, 2.9, 2.8, 2.8], [0.3, 3.3, 3.2, 3.1], [0.62, 2.7, 2.6, 2.5], [0.86, 2.2, 2.2, 2.3]]);
     wound(f, `fore${S}`, on, 0.16, 0.42, 3.0, 40); wound(f, `fore${S}`, on, 0.5, 0.76, 2.6, 40);
-    if (empty[left ? 0 : 1]) open(f, S, ha, fd, mul(cl, left ? 1 : -1), dk); else fist(f, S, ha, fd, h, dk);
+    const put = sheathAt(s, left);
+    if (empty[left ? 0 : 1] && len(sub(ha, put.at)) < 3) fist(f, S, ha, fd, put, dk); else if (empty[left ? 0 : 1]) open(f, S, ha, fd, mul(cl, left ? 1 : -1), dk); else fist(f, S, ha, fd, h, dk);
   }
 }
 /** A fist round a hilt: the back of the hand, four fingers bent round it, the thumb laid over them at the pommel's end. */
@@ -251,6 +257,25 @@ export function dagger(f: Form, S: string, h: Held): void {
   f.loft([[-grip + 0.3, 1.2], [-grip - 0.7, 1.9], [-grip - 1.8, 1.8], [-grip - 2.7, 0.8]].map(([d, r]) => ring(P(d, 0, 0), h.edge, r, n, r * 0.9, 8)), { cap: [true, true] });
 }
 
+/** A dagger put away: point down and back at his hip, in a plain dark sheath with an iron foot; its grip looks forward, where the hand finds it. */
+export function sheathAt(s: Skeleton, left: boolean): Held {
+  const [hf, hl, hu] = s.hips, k = left ? 1 : -1, way = norm(at3(O, hf, -0.62, hl, 0.16 * k, hu, -0.78));
+  return { at: at3(s.pelvis, hf, 4.6, hl, (B.pelvisHalf + 4.4) * k, hu, 4.4), way, tip: O, edge: norm(sub(hu, mul(way, dot(hu, way)))) };
+}
+function sheathed(f: Form, s: Skeleton, S: 'L' | 'R'): void {
+  const h = sheathAt(s, S === 'L'), n = cross(h.way, h.edge), P = (d: number, e: number, o: number): V3 => at3(h.at, h.way, d, h.edge, e, n, o), { guard: g, grip } = AF_DAGGER, L = 27;
+  f.begin(`sheath${S}`, boot, 0.3);
+  f.loft([[g, 2.6, 1.3], [L * 0.55, 2.5, 1.2], [L * 0.86, 1.9, 1.0]].map(([d, a, b]) => ring(P(d, 0, 0), h.edge, a, n, b, 8)), { cap: [true, true] });
+  f.begin(`foot${S}s`, iron, 0);
+  f.loft([[L * 0.84, 2.1, 1.2], [L, 0.8, 0.6]].map(([d, a, b]) => ring(P(d, 0, 0), h.edge, a, n, b, 8)), { cap: [true, true] });
+  f.begin(`guard${S}`, iron, 0.2);
+  f.loft([[-3.6, 1.0], [0, 1.4], [3.8, 1.0]].map(([e, r]) => ring(P(g - 0.6, e, 0), h.way, r, n, r * 0.9, 7)), { cap: [true, true] });
+  f.begin(`grip${S}`, boot, 0.4);
+  f.tube([P(g - 0.5, 0, 0), P(-1, 0, 0), P(-grip, 0, 0)], [1.25, 1.35, 1.15], h.edge, 8);
+  f.begin(`cap${S}`, iron, 0.4);
+  f.loft([[-grip + 0.3, 1.2], [-grip - 0.7, 1.9], [-grip - 1.8, 1.8], [-grip - 2.7, 0.8]].map(([d, r]) => ring(P(d, 0, 0), h.edge, r, n, r * 0.9, 8)), { cap: [true, true] });
+}
+
 // --- THE MANTLE over his shoulders: a cowl in two thick folds round his throat, and from it a short cape that lies over both shoulders and ends in points
 function mantle(f: Form, s: Skeleton): void {
   const [cf, cl, cu] = s.upper, N = 48;
@@ -280,7 +305,7 @@ function mantle(f: Form, s: Skeleton): void {
 }
 
 // --- THE HOOD, drawn deep over the brow; in its dark the long plate of bone, two narrow slits aslant, no mouth
-function hood(f: Form, s: Skeleton, out: number): void {
+function hood(f: Form, s: Skeleton, out: number, eye: V3): void {
   const [x, y, z] = s.face, c = s.head, [rx, ry, rz] = B.headR, P = (a: number, l: number, u: number): V3 => at3(c, x, a, y, l, z, u);
   // (rows from the opening back to the nape; each an arch from one cheek over the crown to the other)
   const arch = (a: number, w: number, top: number, low: number, tilt: number, peak = 0, n = 23): V3[] => Array.from({ length: n }, (_, i) => {
@@ -288,20 +313,20 @@ function hood(f: Form, s: Skeleton, out: number): void {
     return P(a - tilt * (1 - co) * 0.5 + peak * bump(deg, 0, 34), si * w * (1 - 0.05 * peak * bump(deg, 0, 40)), sg * up + peak * 0.12 * bump(deg, 0, 40));
   });
   f.begin('hoodin', gloom);
-  f.loft([arch(rx * 0.95, ry * 1.16, rz * 0.98, rz * 1.5, 1.6), arch(rx * 0.1, ry * 1.0, rz * 0.94, rz * 1.3, 0.6)], { open: true });
-  f.flat(arch(rx * 0.35, ry * 1.1, rz * 0.96, rz * 1.4, 0));
+  f.loft([arch(rx * 0.95, ry * 1.3, rz * 1.0, rz * 1.5, 1.6), arch(rx * 0.3, ry * 1.0, rz * 0.94, rz * 1.0, 0.4)], { open: true });
+  f.flat(arch(rx * 0.35, ry * 1.0, rz * 0.92, rz * 0.9, 0));
   f.begin('hood', hoodS);
   f.loft([
-    arch(rx * 0.98, ry * 1.18, rz * 0.98, rz * 1.5, 1.8, 2.4), arch(rx * 1.16, ry * 1.38, rz * 1.04, rz * 1.6, 2.2, 2.6), arch(rx * 0.82, ry * 1.56, rz * 1.14, rz * 1.7, 2.2, 1.3),
-    arch(rx * 0.1, ry * 1.7, rz * 1.17, rz * 1.8, 1.2, 0.3), arch(-rx * 0.7, ry * 1.7, rz * 1.06, rz * 1.9, 0), arch(-rx * 1.3, ry * 1.5, rz * 0.8, rz * 1.9, -1), arch(-rx * 1.72, ry * 1.0, rz * 0.46, rz * 1.8, -2.4), arch(-rx * 1.9, ry * 0.3, rz * 0.05, rz * 1.6, -3),
+    arch(rx * 0.98, ry * 1.32, rz * 1.0, rz * 1.5, 1.8, 2.4), arch(rx * 1.16, ry * 1.5, rz * 1.06, rz * 1.6, 2.2, 2.6), arch(rx * 0.82, ry * 1.63, rz * 1.15, rz * 1.4, 2.2, 1.3),
+    arch(rx * 0.1, ry * 1.7, rz * 1.17, rz * 0.8, 1.2, 0.3), arch(-rx * 0.7, ry * 1.7, rz * 1.06, rz * 0.5, 0), arch(-rx * 1.3, ry * 1.5, rz * 0.8, rz * 0.4, -0.4), arch(-rx * 1.66, ry * 1.0, rz * 0.4, rz * 0.35, -0.8), arch(-rx * 1.8, ry * 0.3, rz * 0.0, rz * 0.3, -0.6),
   ], { open: true });
   // (behind it runs out over his nape into the mantle in three folds)
   const [cf, cl, cu] = s.upper, nape = Array.from({ length: 21 }, (_, i) => 78 + (204 * i) / 20), fold = (d: number): number => 0.9 * bump(d, 180, 24) - 0.8 * bump(d, 152, 13) - 0.8 * bump(d, 208, 13) + 0.8 * bump(d, 126, 22) + 0.8 * bump(d, 234, 22);
   const h0 = nape.map((d) => P(Math.cos(d * D) * rx * 1.6 - 0.6, Math.sin(d * D) * ry * 1.6, -rz * 0.1)), h2 = nape.map((d) => at3(at3(s.neck, cu, 0.2 - 1.6 * Math.abs(Math.sin(d * D))), cf, Math.cos(d * D) * (9.2 + fold(d)), cl, Math.sin(d * D) * (10.4 + fold(d))));
   f.loft([h0, h0.map((p, i) => add(lerp3(p, h2[i], 0.42), mul(norm(sub(p, c)), 0.3 + 0.5 * fold(nape[i])))), h0.map((p, i) => add(lerp3(p, h2[i], 0.78), mul(cu, 0.6))), h2], { open: true });
   // THE MASK: long, a low keel down its middle, the brow drawn in over the eyes, the cheeks falling to a narrow chin
-  const W = ry * 1.0, face = (u: number, w: number, a: number, keel: number): V3[] => [-1, -0.72, -0.34, 0, 0.34, 0.72, 1].map((l) => P(a + (l === 0 ? keel : 0) - 2.6 * Math.abs(l) ** 1.7, l * w, u));
-  const rows: readonly (readonly [number, number, number, number])[] = [[rz * 0.9, W * 0.8, rx * 0.98, 0.1], [rz * 0.52, W * 1.0, rx * 1.2, 0.3], [rz * 0.22, W * 1.02, rx * 1.2, 0.5], [-rz * 0.2, W * 0.98, rx * 1.24, 0.8], [-rz * 0.72, W * 0.84, rx * 1.26, 0.7], [-rz * 1.2, W * 0.56, rx * 1.2, 0.4], [-rz * 1.62, W * 0.16, rx * 1.02, 0.1]];
+  const W = ry * 1.14, face = (u: number, w: number, a: number, keel: number): V3[] => [-1, -0.72, -0.34, 0, 0.34, 0.72, 1].map((l) => P(a + (l === 0 ? keel : 0) - 2.6 * Math.abs(l) ** 1.7, l * w, u));
+  const rows: readonly (readonly [number, number, number, number])[] = [[rz * 0.9, W * 0.8, rx * 0.98, 0.1], [rz * 0.52, W * 1.0, rx * 1.2, 0.3], [rz * 0.22, W * 1.02, rx * 1.2, 0.5], [-rz * 0.2, W * 0.98, rx * 1.24, 0.8], [-rz * 0.72, W * 0.84, rx * 1.26, 0.7], [-rz * 1.24, W * 0.56, rx * 1.2, 0.4], [-rz * 1.7, W * 0.15, rx * 1.02, 0.1]];
   f.begin('mask', bone);
   f.loft(rows.map(([u, w, a, k]) => face(u, w, a, k)), { open: true });
   // the slits
@@ -311,13 +336,14 @@ function hood(f: Form, s: Skeleton, out: number): void {
     const [a, b] = [rows[i], rows[i + 1]], k = clamp((a[0] - u) / (a[0] - b[0])), w = a[1] + (b[1] - a[1]) * k, d = a[2] + (b[2] - a[2]) * k;
     return P(d - 2.6 * Math.abs(l / w) ** 1.7, l, u);
   };
-  const e = rz * 0.1, dark: readonly [number, number, number] = [10, 9, 30];
+  const e = rz * 0.08;
   for (const sg of [1, -1]) {
-    // (each a cut of two dots' height at its inner end that runs up and out to nothing)
-    const cut = (l0: number, u0: number, l1: number, u1: number): V3[] => [0, 0.34, 0.67, 1].map((k) => skin(sg * (l0 + (l1 - l0) * k), u0 + (u1 - u0) * k));
-    f.line('mask', cut(1.1, e - 0.7, 4.1, e + 1.5), { rgb: dark }, 2.2);
-    f.line('mask', cut(1.4, e - 1.4, 3.0, e - 0.2), { rgb: dark }, 2.2);
-    if (out < 0.5) f.dot('mask', skin(sg * 2.0, e - 0.3), { rgb: [92, 230, 234] }, 2.2);
+    // (each one thin cut, low beside the nose and high at the temple, a hair broader at its inner end)
+    const n = norm(at3(x, y, sg * 0.5)), Q = (l: number, u: number): V3 => add(skin(sg * l, u), mul(n, 0.3)), name = sg > 0 ? 'slitL' : 'slitR';
+    f.begin(name, slit);
+    f.flat([Q(1.0, e - 1.5), Q(1.1, e - 0.5), Q(2.8, e + 0.7), Q(4.6, e + 2.0), Q(4.5, e + 1.2), Q(2.9, e - 0.5), Q(1.7, e - 1.6)]);
+    // (the light in it: only where one looks into it)
+    if (out < 0.5 && dot(norm(at3(x, y, sg * 0.62)), eye) > 0.3) f.dot(name, Q(2.0, e - 0.45), { rgb: [92, 230, 234] }, 2.2);
   }
 }
 
