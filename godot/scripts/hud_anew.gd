@@ -104,15 +104,11 @@ func draw() -> void:
 	var home: bool = main != null and main.PortalRun.on() and main.is_home(main.place) and main.town != null and is_instance_valid(main.town) and main.town.portal != null
 	var held: bool = H.get_tree().paused or home and main.news_waits()
 	var toast_up: bool = loot != null and not loot.toast.is_empty() and not held and not card_up
-	H._skip_button = Rect2()
 	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up and not H.boss_ends() else {}
 	H.shown_banner = b
 	if card_up and main != null:
 		main.guide.gesture = {}
 		main.guide.point = -1
-	# (THE FIRST BURN's arrow stands under the bag: what is written there begins under it)
-	if home and int(main.guide.point) == 4:
-		log_end += S.u(26.0)
 	var notice_y: float = foot + (22.0 if bells_up else 0.0) if W >= 380.0 else H.NARROW_TOP + (22.0 if bells_up else 0.0)
 	H._notice_end = 0.0
 	if toast_up:
@@ -171,6 +167,11 @@ func potion_at() -> Rect2:
 	return Rect2(left() + GLOBE * 2.0 + 10.0 + (_mana_r() * 2.0 + 10.0 if H.hero.by_mana() else 0.0), roundf(TOP + GLOBE - S.TALL / 2.0), S.TALL, S.TALL)
 
 
+## The backpack's button as it is drawn, the same dots. (Its picture is painted in one size, 48 dots: the slab goes close round it.)
+func pack_at() -> Rect2:
+	return Rect2(left() + GLOBE - 27.0, TOP + GLOBE * 2.0 + 14.0, 54.0, 54.0)
+
+
 func potion_on(ci: CanvasItem) -> void:
 	var potions: int = H.loot.potions if H.loot != null else 0
 	var fr := potion_at()
@@ -199,10 +200,8 @@ func _corner(pulse: bool) -> float:
 	# (HIS LEVEL AND HIS GOLD ARE NOT HERE, wherever he plays: the owner, 27 Dec 2026: “Get rid of the hero level on the main screen.  Put it in the inventory”,
 	# “Gold too”. They stand on GEAR, inventory_anew.gd, and his gold wherever he pays, services_anew.gd)
 	# the pack
-	x = left()
-	var y := TOP + GLOBE * 2.0 + 14.0
-	# (its picture is painted in one size, 48 dots: the slab goes close round it)
-	var pr := Rect2(x + GLOBE - 27.0, y, 54.0, 54.0)
+	var pr := pack_at()
+	var y := pr.position.y
 	var hears: Array = S.apart([fr, pr])
 	H._flask = _gp(hears[0])
 	H._inv_button = _gp((hears[1] as Rect2).intersection(Rect2(left(), 0.0, H.size.x, H.size.y)))
@@ -221,8 +220,6 @@ func _corner(pulse: bool) -> float:
 	S.pic(ci, "pack", pr.get_center() - Vector2(0, 1))
 	if not H._touching() or H._pad():
 		S.text(ci, pr.position + Vector2(6, 8), "Y" if H._pad() else "I", S.DIM, S.LOW)
-	if main != null and int(main.guide.point) == 4:
-		_asked(pr, pulse, "up")
 	y = pr.end.y
 	# LEVEL UP, else NEW TALENT
 	H._talent_button = Rect2()
@@ -236,7 +233,7 @@ func _corner(pulse: bool) -> float:
 	elif loot != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		ask = "NEW TALENT"
 	if ask != "":
-		var br := Rect2(left(), y + (34.0 if main != null and int(main.guide.point) == 4 else 10.0), maxf(S.u(196.0), S.width(ask) + 24.0), S.TALL)
+		var br := Rect2(left(), y + 10.0, maxf(S.u(196.0), S.width(ask) + 24.0), S.TALL)
 		hears = S.apart([fr, pr, br])
 		H._inv_button = _gp((hears[1] as Rect2).intersection(Rect2(left(), 0.0, H.size.x, H.size.y)))
 		if ask == "LEVEL UP":
@@ -260,21 +257,16 @@ func _may_go() -> bool:
 	return _may
 
 
-## What the guide points at: its edge lit as it pulses, and the arrow (`way` it points).
-func _asked(r: Rect2, pulse: bool, way: String) -> void:
+## What the guide points at: its edge lit as it pulses, and the arrow over it.
+func _asked(r: Rect2, pulse: bool) -> void:
 	if pulse:
 		for e in [Rect2(r.position, Vector2(r.size.x, 3)), Rect2(r.position.x, r.end.y - 3, r.size.x, 3), Rect2(r.position, Vector2(3, r.size.y)), Rect2(r.end.x - 3, r.position.y, 3, r.size.y)]:
 			H._ci.draw_rect(e, S.CYAN)
 	_game()
 	var g := _gp(r)
 	var c: Color = H.T["accent"]
-	match way:
-		"up":
-			H._arrow_up(g.get_center().x, g.end.y + 1.0, c)
-			H.arrow_at = {"to": Vector2(g.get_center().x, g.end.y + 1.0), "way": "up"}
-		_:
-			H._arrow(g.get_center().x, g.position.y - 9.0, c)
-			H.arrow_at = {"to": Vector2(g.get_center().x, g.position.y - 1.0), "way": "down"}
+	H._arrow(g.get_center().x, g.position.y - 9.0, c)
+	H.arrow_at = {"to": Vector2(g.get_center().x, g.position.y - 1.0), "way": "down"}
 	_dots()
 
 
@@ -554,7 +546,7 @@ func _attacks(pulse: bool) -> float:
 			S.text(ci, Vector2(r.get_center().x, ny - 14.0), how[s], S.CYAN if point == s else S.DIM, S.LOW, "c", true)
 			top = minf(top, ny - 16.0)
 		if point == s:
-			_asked(Rect2(r.position.x, ny, r.size.x, r.end.y - ny), false, "down")
+			_asked(Rect2(r.position.x, ny, r.size.x, r.end.y - ny), false)
 			if pulse:
 				ci.draw_rect(r.grow(2.0), S.CYAN, false, 3.0)
 		if s == 2 and big and float(ready.get("roll", 1.0)) < 1.0:
@@ -925,13 +917,6 @@ func _at_left(b: Dictionary, y: float) -> float:
 			S.text(ci, Vector2(left(), y), l, Color(S.TEXT, a), S.LINE, "l", true)
 			_wrote(y, S.width(l))
 			y += S.STEP
-	if str(b.get("skip", "")) != "":
-		var sr := Rect2(left(), y + 6.0, S.u(110.0), S.TALL)
-		S.button(ci, sr, "SKIP")
-		_wrote(sr.position.y, sr.size.x, sr.size.y)
-		H._skip_button = _gp(S.spot(sr))
-		H._skip_what = str(b["skip"])
-		y = sr.end.y
 	return y
 
 
@@ -1015,12 +1000,6 @@ func _banner(b: Dictionary) -> void:
 		r[2].call(mid, ty)
 		ty += r[0]
 	H._notice_end = box.end.y / 2.0
-	if str(b.get("skip", "")) != "":
-		var sr := Rect2(box.end.x - S.u(110.0), box.end.y + 4.0, S.u(110.0), S.TALL)
-		S.button(ci, sr, "SKIP")
-		H._skip_button = _gp(Rect2(sr.position.x, sr.position.y, sr.size.x, S.THUMB).grow_individual(maxf(0.0, S.THUMB - sr.size.x), 0.0, 0.0, 0.0))
-		H._skip_what = str(b["skip"])
-		H._notice_end = sr.end.y / 2.0
 	_game()
 
 

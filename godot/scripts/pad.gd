@@ -136,8 +136,8 @@ func _process(dt: float) -> void:
 		return
 	var in_play: bool = main._title == null and main._cards == null and h != null and h.alive and not get_tree().paused \
 		and (main._inv == null or not main._inv.visible) and (main._mini == null or main._mini.open == "")
-	# (THE POTION SHOWN: X is read there, nothing else: potion_lesson.gd)
-	if main.potion_lesson != null and main.potion_lesson.up():
+	# (A LESSON UP: its buttons are read there, nothing else: potion_lesson.gd, burn_lesson.gd)
+	if main.lesson_up():
 		pointer = false
 		_x_spent = true
 	elif in_play:

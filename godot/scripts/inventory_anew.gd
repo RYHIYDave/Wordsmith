@@ -141,10 +141,12 @@ func lay() -> void:
 			I._lex_r = br
 		var held: Array = I.loot.held()
 		# (a word in hand that is not among the first six is shown first)
-		if I._word != "" and held.find(I._word) >= 6:
+		# (and the one the lesson at the armourer is to show: burn_lesson.gd)
+		var front: String = I.main.burn_lesson.word if I.main != null and I.main.burn_lesson != null and I.main.burn_lesson.up() else I._word
+		if front != "" and held.find(front) >= 6:
 			held = held.duplicate()
-			held.erase(I._word)
-			held.push_front(I._word)
+			held.erase(front)
+			held.push_front(front)
 		var most: int = 6 + (bag_rows * 8 if I._all else 0)
 		for i in mini(held.size(), most):
 			var r := Rect2(x0 + i * col, I._pouch_y, word, word) if i < 6 else Rect2(x0 + ((i - 6) % 8) * col, I._bag_y + floorf((i - 6) / 8.0) * pitch, cell, cell)
@@ -806,6 +808,8 @@ func stats() -> void:
 ## What stands over the game's half on the GEAR page when nothing is read there: a level's +5 to place, his numbers as they change, the Pack
 ## Collar's companions.
 func beside() -> void:
+	if I.main != null and I.main.burn_lesson != null and I.main.burn_lesson.up():
+		return
 	if I._page != "gear" or I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != "" or I._rb_on != "" or not I._picked.is_empty() or I._reading() != "":
 		return
 	var w := minf(S.u(560.0), g1 - g0)
@@ -911,7 +915,9 @@ func card(rows: Array, buttons: Array, about, w: float, inner: float, blink: boo
 		h -= I._row_h(rows.pop_back())
 	var x := g1 - w
 	var mid: float = about.get_center().y if about != null else I._vh() / 2.0
-	var y := clampf(roundf(mid - h / 2.0) if from < 0.0 else from, 10.0, maxf(10.0, I._vh() - h - 12.0))
+	# (THE FIRST BURN SHOWN: its line stands under the buttons, burn_lesson.gd)
+	var under: float = I.main.burn_lesson.under() if I.main != null and I.main.burn_lesson != null else 0.0
+	var y := clampf(roundf(mid - h / 2.0) if from < 0.0 else from, 10.0, maxf(10.0, I._vh() - h - 12.0 - under))
 	if I._tall():
 		y = maxf(8.0, I.size.y - I._ph() - h - 10.0)
 	var box := Rect2(x, y, w, h)

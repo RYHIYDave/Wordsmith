@@ -690,6 +690,8 @@ var gate_taught := false
 ## (THE POTION SHOWN, potion_lesson.gd: whether this player has drunk the one it asks for; the account's, as the gate's; and the lesson itself)
 var potion_told := false
 var potion_lesson = null
+## (THE FIRST BURN SHOWN, burn_lesson.gd)
+var burn_lesson = null
 const PLAN_MAX := 3
 ## (ENDLESS_KEY, game/endless_key.ts) The shards lying on the floor (shards.gd); the landing at the Rim open for this hero, the four
 ## set in the bench (game.ts hero.finalOpen: open until he goes through and wins below).
@@ -1647,7 +1649,7 @@ func _ready() -> void:
 		preload("res://scripts/fx_cloud.gd").ON = _arg("clouds2") == "1"
 	if _arg("defart") == "0":
 		preload("res://scripts/loot.gd").DEFENCE_ART = false
-	# (THE FIRST BURN, TAUGHT AT THE ARMOURER: `--burntut=1` on for a run, `=0` off: loot.gd BURN_TUT, off till his yes to the pictures)
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER: `--burntut=0` off for a run: loot.gd BURN_TUT)
 	if _arg("burntut") != "":
 		Loot.BURN_TUT = _arg("burntut") == "1"
 	# (HIS CURSE THROWN, on at his yes to its pictures: `--curse=round` to run without it: heroes/warlock.gd CURSE_RANGED)
@@ -2105,6 +2107,10 @@ func _ready() -> void:
 	potion_lesson = preload("res://scripts/potion_lesson.gd").new()
 	potion_lesson.main = self
 	layer.add_child(potion_lesson)
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER: burn_lesson.gd)
+	burn_lesson = preload("res://scripts/burn_lesson.gd").new()
+	burn_lesson.main = self
+	layer.add_child(burn_lesson)
 	_curtain = ColorRect.new()
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2711,7 +2717,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive, potion_lesson]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -4623,6 +4629,11 @@ func town_bare() -> bool:
 ## (THE PORTAL RUN, in town) What is new (a word found, a move, a place for a word) waits, its clock with it: the wheel is at work, or somebody speaks.
 func news_waits() -> bool:
 	return PortalRun.on() and is_home(place) and town != null and is_instance_valid(town) and (town_bare() or _speech != null and not _speech.talk_line.is_empty() or _greets())
+
+
+## Whether a lesson has the screen (potion_lesson.gd, burn_lesson.gd): the game held, nothing but the one thing it shows answers.
+func lesson_up() -> bool:
+	return potion_lesson != null and potion_lesson.up() or burn_lesson != null and burn_lesson.up()
 
 
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.
@@ -7552,7 +7563,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_potion_lesson.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE FIRST BURN, TAUGHT AT THE ARMOURER, loot.gd BURN_TUT: check_burn_tut.gd)
+	# (THE FIRST BURN, SHOWN AT THE ARMOURER, burn_lesson.gd: check_burn_tut.gd)
 	if _arg("only") == "burntut":
 		await preload("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
 		get_tree().quit()

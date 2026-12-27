@@ -19,7 +19,7 @@
 ##     move it is only lent (game.ts placeWord): it is set at once, the word that was there goes back to his words, and it is
 ##     taken out again by dragging it out, a second press on it, or the right button (unsocket). What a slot refuses is said in
 ##     the game's own words (loadout.gd problem: "One damage word per side", "Already there"). On a piece of gear it is used
-##     up (game.ts imbue): the screen asks once (BURN IT, CANCEL), what it becomes is rolled, and the card says what it
+##     up (game.ts imbue): the screen asks once (BURN RUNE, KEEP RUNE), what it becomes is rolled, and the card says what it
 ##     became.
 ##   THE BAG: 24, eight to a row. A press wears the piece (what was worn there goes to the bag in its place). Under each
 ##     piece its four places for properties (ui/panels.ts drawItemPips): those it was found with, the words burned in, each
@@ -71,10 +71,7 @@ const AttrTint := preload("res://scripts/attr_tint.gd")
 const MeldStone := preload("res://scripts/meld_stone.gd")
 ## (THE FIRST MELD: the guide's pointer, drawn as it is on the flask)
 const Guide := preload("res://scripts/guide.gd")
-## THE FIRST BURN, TAUGHT AT THE ARMOURER (loot.gd BURN_TUT): its steps on this screen and their pointer (burn_tut.gd); where the card
-## shows what a word could become on a piece, and the card itself, as last drawn (_draw_reading), for its pointer
-const BurnTut := preload("res://scripts/burn_tut.gd")
-var _bt  # burn_tut.gd
+## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd, which makes this screen's own presses): where the card says what a rune could become, and the card itself, as last drawn.
 var _bt_could := Rect2()
 var _bt_card := Rect2()
 ## (his yes to the mock-up, 23 Nov 2026: “Build both in the game (Recommended)”)
@@ -259,7 +256,6 @@ func _ready() -> void:
 	_tal = TalentsPage.new(self, _hud["theme"], _hud["palette"])
 	_rb = RuneBag.new(self)
 	_ms = MeldStone.new(self)
-	_bt = BurnTut.new(self)
 	visible = false
 	if not InputMap.has_action("inventory"):
 		InputMap.add_action("inventory")
@@ -272,7 +268,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	# (not over the death screen, nor for one fallen: it closed the screen and he spent points dead; the bug hunt's sixth round)
 	var fallen: bool = main != null and main.hero != null and not main.hero.alive
-	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and main.potion_lesson != null and main.potion_lesson.up()) and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
+	if Input.is_action_just_pressed("inventory") and not fallen and not (main != null and main.lesson_up()) and not (main != null and (main._title != null or main._cards != null)) and not (_rb != null and _rb.typing()):
 		toggle()
 	if not visible:
 		return
@@ -338,9 +334,6 @@ func toggle() -> void:
 		wsmith = ""
 		svc = ""
 		_fm_closed()
-		# (THE FIRST BURN: closed at BURN IT, it is over; before it, it waits)
-		if _bt != null:
-			_bt.closed()
 		# (THE CLICK THAT CLOSED IT IS NO BLOW: his “pressing DONE in the inventory screen also inputs an attack when it closes”,
 		# 28 Nov 2026; DONE, a shop's or a service's close, as CONTINUE on the start screen: main.gd _drop_held_clicks)
 		if main != null:
@@ -881,9 +874,6 @@ func _press(action: String, arg) -> void:
 				_burned()
 		"no":
 			_pending = {}
-		"bt_next", "bt_skip", "bt_end", "bt_box":
-			# (THE FIRST BURN: its box's buttons, burn_tut.gd)
-			_bt.press(action)
 		"buy":
 			loot.buy(shop, arg)
 		"buyback":
@@ -1638,8 +1628,6 @@ func _draw() -> void:
 	# the card of the piece pointed at
 	elif not _hover.is_empty() and _hover["item"] != null and _word == "" and _pending.is_empty() and not _fingers():
 		_card(_hover["item"], _to_screen(_hover["at"]))
-	# (THE FIRST BURN: its step's pointer and its box, over everything: burn_tut.gd)
-	_bt.draw(_bt.now())
 
 
 # --- the ATTACKS page ---
@@ -2623,7 +2611,8 @@ func _draw_reading(blink: bool, first: bool) -> void:
 	if _word != "" and int(loot.words.get(_word, 0)) <= 0:
 		_word = ""
 	var what := _reading()
-	if what == "":
+	# (THE FIRST BURN SHOWN, burn_lesson.gd: the rune in hand is told of there; of this only the card that asks)
+	if what == "" or what != "pending" and main != null and main.burn_lesson != null and main.burn_lesson.up():
 		return
 	var W := _hw()
 	_sl = Slate.ON
@@ -2638,8 +2627,8 @@ func _draw_reading(blink: bool, first: bool) -> void:
 			about = _cell_rect(_pending["where"])
 			_piece_rows(rows, _pending["word"], _pending["where"], true, inner)
 			# (SPLITTING AND BINDING: SPLIT IT, BIND THEM; Binding's only once its second piece is pressed)
-			var yes := "SPLIT IT" if _pending["word"] == "splitting" else ("BIND THEM" if _pending["word"] == "binding" else "BURN IT")
-			buttons = [["CANCEL", "no"]] if _pending["word"] == "binding" and not _pending.has("with") else [[yes, "yes"], ["CANCEL", "no"]]
+			var yes := "SPLIT IT" if _pending["word"] == "splitting" else ("BIND THEM" if _pending["word"] == "binding" else "BURN RUNE")
+			buttons = [["CANCEL", "no"]] if _pending["word"] == "binding" and not _pending.has("with") else [[yes, "yes"], ["CANCEL" if _pending["word"] == "splitting" or _pending["word"] == "binding" else "KEEP RUNE", "no"]]
 		"over":
 			about = _over["r"]
 			if _over["kind"] == "slot":
@@ -2876,13 +2865,18 @@ func _piece_rows(rows: Array, w: String, where, asking: bool, inner: float) -> v
 	for o in opts:
 		could.append(o["rangeMana"] if loot.limit == "mana" and o.has("rangeMana") else o["range"])
 	var n0 := rows.size()
-	_lines(rows, "The piece gets one of these properties. Which one, and how strong, is random." if opts.size() > 1 else "The piece gets this property. How strong is random.", DIM, SMALL, inner)
-	_lines(rows, "   or   ".join(could), Color.WHITE, SMALL, inner)
-	# (THE FIRST BURN points at these lines: burn_tut.gd)
+	_lines(rows, ("The %s gets one of these. Which one, and how strong, is random." if opts.size() > 1 else "The %s gets this. How strong is random.") % str(it["name"]), DIM, SMALL, inner)
+	# (THE FIRST BURN SHOWN: each on a line of its own)
+	if main != null and main.burn_lesson != null and main.burn_lesson.up():
+		for i in could.size():
+			_lines(rows, ("or " if i > 0 else "") + str(could[i]), Color.WHITE, SMALL, inner)
+	else:
+		_lines(rows, "   or   ".join(could), Color.WHITE, SMALL, inner)
+	# (THE FIRST BURN lights these lines: burn_lesson.gd)
 	for i in range(n0, rows.size()):
 		rows[i]["could"] = true
 	if asking:
-		_lines(rows, "The word is used up.", DIM, SMALL, inner)
+		_lines(rows, "The rune is used up.", DIM, SMALL, inner)
 	else:
 		_lines(rows, "Let go to choose this." if not _drag.is_empty() and _drag["moving"] else _tap("Click to choose this.", "Tap to choose this."), DIM, SMALL, inner)
 

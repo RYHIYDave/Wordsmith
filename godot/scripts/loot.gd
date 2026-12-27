@@ -420,16 +420,11 @@ const DUST_WAIT := 2.75
 ## FLESH_DUST, at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes, switch them on (Recommended)”.
 static var FIRST_MELD := true
 var meld_taught := false
-## THE FIRST BURN, TAUGHT AT THE ARMOURER (burn_tut.gd; his words, 10 Dec 2026, 22:17: “I’d like one of the earlier quests, maybe
-## the armorer’s first quest with the stoker, to give a crafting tutorial.  I don’t want to force the player to burn the word they get
-## for completing the task, but I do want the game to show the player that you can burn a word onto an item.”): the furnace's quest
-## rewarded, the armourer gives his word as ever and with it a plain (white) weapon of the hero's own kind (burn_tut_piece); then the
-## game shows how a word is burned onto gear: the inventory opened (guide.gd its banner, hud.gd its button lit), a word pressed, a
-## piece pressed, what it could become pointed out, BURN IT pointed at, and it ends there, pressed or not. SKIP at every step. Shown
-## once a save (`burn_tut`, saved "burnTut"). OFF until his yes to the pictures (pictures first); `--burntut=1` (or 0) for a run.
-## ON at his yes to the pictures, 11 Dec 2026: “Yes, switch it on (Recommended)”; `--burntut=0` turns it off for a run.
+## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): home from level BURN_FROM or a later one with a rune to spare, the armourer has a mark over him; used, he asks whether to
+## show how a rune is burned onto gear, and gives a plain (white) weapon of the hero's own kind for it (burn_tut_piece). Shown once (`burn_tut`, saved "burnTut"; the player's:
+## main.gd talk_said "burned"). `--burntut=0` turns it off for a run.
 static var BURN_TUT := true
-## ("" not begun; "due" the plain weapon given and the lesson waiting; "done" shown through, skipped or ended)
+## ("" not begun; "due" the plain weapon given and the lesson not over; "done" shown through or skipped)
 var burn_tut := ""
 ## (game.ts toldCarrier: what the rune over a monster's head means has been said)
 var told_carrier := false
@@ -2953,17 +2948,14 @@ func armourer_hand_in() -> bool:
 		gain_word(quest_text["word"], false)
 		sfx.play("rare")
 		_giver_says("armourer", quest_text["reward"])
-		# (THE FIRST BURN: and a plain weapon of his own kind, to be shown how a word is burned onto it: burn_tut.gd)
-		if burn_tut_starts():
-			burn_tut_give()
 		return true
 	return false
 
 
-## (THE FIRST BURN) Does the lesson begin at this hand-in: the switch on, never shown to this save, and not for a test hero, in the
+## (THE FIRST BURN) May it be shown to this hero: the switch on, never shown to this save (or closed in the middle of it), and not for a test hero, in the
 ## practice room or on an endless level (no story there, as the guide has it).
 func burn_tut_starts() -> bool:
-	if not BURN_TUT or burn_tut != "" or main == null:
+	if not BURN_TUT or burn_tut == "done" or main == null:
 		return false
 	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
 
@@ -2972,23 +2964,19 @@ func burn_tut_starts() -> bool:
 ## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him ("burned", main.gd
 ## talk_said). A mark stands over the armourer till he is used; nothing makes him.
 const BURN_FROM := 3
+const BurnLesson := preload("res://scripts/burn_lesson.gd")
 func burn_tut_offered() -> bool:
 	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts() or main.talk_said.has("burned"):
 		return false
 	if not ring_lit or first_word_waits():
 		return false
-	for w in words:
-		if int(words[w]) > 0 and not DoorWords.is_door(w) and not (w in ["splitting", "binding"]):
-			return true
-	return false
+	# (he was told NOT NOW: burn_lesson.gd)
+	if BurnLesson.not_now(main):
+		return false
+	return BurnLesson.rune(self, hero, {}) != ""
 
 
-## (THE FIRST BURN) Is the lesson waiting to be shown?
-func burn_tut_due() -> bool:
-	return BURN_TUT and burn_tut == "due" and main != null and int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
-
-
-## (THE FIRST BURN) Seen through, skipped, or ended at BURN IT: never shown again to this save.
+## (THE FIRST BURN) Seen through, skipped, burned or kept: never shown again to this save, nor to whoever plays.
 func burn_tut_end() -> void:
 	if burn_tut == "due":
 		burn_tut = "done"
@@ -3011,17 +2999,10 @@ func burn_tut_piece() -> Dictionary:
 	return it
 
 
-## (THE FIRST BURN) The plain weapon given: into the bag, or, the bag full, laid at his feet; the lesson waits.
-func burn_tut_give() -> void:
-	var it := burn_tut_piece()
-	burn_tut = "due"
-	if it.is_empty():
-		return
-	if bag.size() < BAG:
+## (THE FIRST BURN) The plain weapon given, into the bag (it has room: burn_lesson.gd ask).
+func burn_tut_give(it: Dictionary) -> void:
+	if not it.is_empty() and bag.size() < BAG:
 		bag.append(it)
-	elif hero != null:
-		lay_item(hero.world, it)
-	say("You receive a plain %s." % str(it["name"]).to_upper(), RARITY_COLOR[0])
 
 
 ## The crank's gear taken up where the Stoker fell (game.ts furnaceGearTaken); the crank turned with it and the furnace

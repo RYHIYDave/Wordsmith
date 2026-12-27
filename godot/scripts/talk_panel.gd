@@ -16,6 +16,10 @@ var lines: Array = []
 var at := 0
 var t := 0.0
 var then := Callable()
+## (A CHOICE, burn_lesson.gd: the last line's buttons in place of NEXT and SKIP, the first the one that goes on; `chosen` is told which was pressed, and nothing else on the screen
+## answers. Esc is the last of them)
+var choices: Array = []
+var chosen := Callable()
 var _was_paused := false
 var _hidden: Array = []
 var _frame: Control
@@ -99,7 +103,10 @@ func _process(dt: float) -> void:
 	_show_him()
 	if t > GUARD:
 		if Input.is_action_just_pressed("pause"):
-			close()
+			if choices.is_empty():
+				close()
+			else:
+				_choose(choices[-1])
 			return
 		if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept"):
 			on()
@@ -122,6 +129,13 @@ func _input(ev: InputEvent) -> void:
 
 ## A press at `p`, the view's dots, a mouse's or a finger's: SKIP ends it, anywhere else goes on.
 func _press(p: Vector2) -> void:
+	if _asks():
+		var two: Array = S.apart([_on, _skip])
+		for i in choices.size():
+			if two[i].has_point(p - position):
+				_choose(choices[i])
+				return
+		return
 	if S.spot(_skip).has_point(p - position):
 		close()
 	else:
@@ -129,7 +143,22 @@ func _press(p: Vector2) -> void:
 
 
 ## On to the next; after the last, done.
+func _asks() -> bool:
+	return not choices.is_empty() and at == lines.size() - 1
+
+
+func _choose(what: String) -> void:
+	main.sfx.play("click")
+	var tell := chosen
+	close()
+	if tell.is_valid():
+		tell.call(what)
+
+
 func on() -> void:
+	if _asks():
+		_choose(choices[0])
+		return
 	main.sfx.play("click")
 	at += 1
 	if at >= lines.size():
@@ -178,8 +207,16 @@ func _draw() -> void:
 	var bw := S.u(150.0)
 	_on = Rect2(r.end.x - bw - 14.0, r.end.y - th - 14.0, bw, th)
 	_skip = Rect2(_on.position.x, r.position.y + 14.0, bw, th)
-	S.button(self, _on, "OK" if at == lines.size() - 1 else "NEXT", false, "pink")
-	S.button(self, _skip, "SKIP")
+	if _asks():
+		# (one over the other at the foot; one alone, the one that goes on)
+		_skip = _on if choices.size() > 1 else Rect2()
+		if choices.size() > 1:
+			_on.position.y -= th + 14.0
+			S.button(self, _skip, str(choices[1]))
+		S.button(self, _on, str(choices[0]), false, "pink")
+	else:
+		S.button(self, _on, "OK" if at == lines.size() - 1 else "NEXT", false, "pink")
+		S.button(self, _skip, "SKIP")
 	S.text(self, Vector2(x, r.position.y + 17.0), who.to_upper(), S.CYAN, S.LINE)
 	var room := _on.position.x - x - 24.0
 	# (every line of one talk in one size: the larger where each of them goes in so)
@@ -200,5 +237,5 @@ func _draw() -> void:
 		y += step
 	# (how far through it he is)
 	dashes = r.end.y - 22.0
-	for i in lines.size():
+	for i in lines.size() if lines.size() > 1 else 0:
 		draw_rect(Rect2(x + i * 16.0, r.end.y - 22.0, 9, 6), S.CYAN if i == at else S.EDGE)
