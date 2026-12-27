@@ -211,7 +211,7 @@ export const PLACES: Record<string, Place> = {
     // (no sky is ever seen; only the clouds, whose shade runs over the fields)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]], tones: () => ({ night: [[0, 0, 0], [60, 56, 90]], day: [[0, 0, 0], [60, 56, 90]] }), more: { moon: [0, 0], skies: 0 } },
   },
-  // (floor 18, the Glass Gallery, by snow light: godot/scripts/gallery_anew.gd; what stands on it by name, tools/floor18_things.ts)
+  // (floor 18, the Glass Gallery, by the light of her mirrors: godot/scripts/gallery_anew.gd; what stands on it by name, tools/floor18_things.ts)
   gallery: {
     out: 'godot/assets/gallery_anew', layings: ['floor18'], deep: GALLERY.ROOFS, mist: GALLERY_MIST,
     lay: () => GALLERY.layGallery(read('godot/assets/floor18/layout.json') as Layout, read('tools/floor18_things.json'), read('godot/assets/floor18/land.json').gallery),
