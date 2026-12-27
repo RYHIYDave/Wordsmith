@@ -5,6 +5,7 @@
 ##   turn   the page changed twenty times, RUNES
 ##   shop   beside a shop
 ##   lesson the first word waiting for its place
+##   hands  one weapon in each hand: a piece of the bag goes into its own, on ATTACKS and on GEAR (--cls=spellslinger, assassin, gladiator)
 ## (the parts with a finger at --phone=1278x589 --safe=89,0,89,32: on a larger window the machine's own pointer stops at its screen's edge, and a tap further right is taken for a drag)
 extends "res://scripts/check_attacks_spread.gd"
 
@@ -48,6 +49,7 @@ func run(main, hero, d: String) -> void:
 			"turn": await _turns()
 			"shop": await _at_shop()
 			"lesson": await _lesson()
+			"hands": await _hands()
 	print("ATTACKSPAGE DONE: %d checks, WRONG: %s" % [n, str(bad)])
 
 
@@ -254,3 +256,39 @@ func _lesson() -> void:
 	_line(h.loadout.front[0][0] == "power" and not L.first_word_waits(), "tapped, and its slot tapped: %s" % str(h.loadout.front))
 	inv.toggle()
 	h.first_levels = false
+
+
+## ONE WEAPON IN EACH HAND (heroes/six_arms.gd), WITH A FINGER, on ATTACKS and on GEAR: a piece of the bag goes into its own hand and the other keeps what it has (`--cls=spellslinger|assassin|gladiator`).
+func _hands() -> void:
+	const Arms := preload("res://scripts/heroes/six_arms.gd")
+	M.set_class(h.cls, true)
+	L.level = 12
+	L.taught = true
+	L.ring_lit = true
+	L.bag.clear()
+	var of := {}
+	for it in L._lists_at(9)[1]:
+		if it.get("six") is Dictionary and not of.has(str(it["kind"])):
+			of[str(it["kind"])] = it
+	for q in 2:
+		for k in of:
+			var it: Dictionary = (of[k] as Dictionary).duplicate(true)
+			it["name"] = "%s %d" % [k, q]
+			L.bag.append(it)
+	L.derive()
+	for pg in ["attacks", "gear"]:
+		await _open(pg)
+		for k in of:
+			var i: int = range(L.bag.size()).filter(func(x): return str(L.bag[x]["kind"]) == k)[0]
+			var it: Dictionary = L.bag[i]
+			var hand: String = it["slot"]
+			var other: String = "offhand" if hand == "mainhand" else "mainhand"
+			var kept = L.gear[other]
+			var cell: Array = inv._cells.filter(func(c): return not c["worn"] and is_same(c["item"], it))
+			await tap(on(cell[0]["r"]))
+			await _shot("hands_%s_%s_%s" % [h.cls, pg, k.to_lower().replace(" ", "_")])
+			await _press_card("pick_do")
+			await M.get_tree().create_timer(0.6, true).timeout
+			_line(is_same(L.gear[hand], it) and is_same(L.gear[other], kept) and inv._page == pg, "%s, %s: %s tapped and put on: main hand %s, off hand %s" % [h.cls, pg.to_upper(), it["name"], L.gear["mainhand"]["name"], L.gear["offhand"]["name"]])
+		inv.toggle()
+		await _wait(0.3)
