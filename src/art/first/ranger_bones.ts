@@ -11,8 +11,8 @@ import type { Bones, Build, Posed, Skeleton, V3 } from '../skeleton';
 
 /** HIS LENGTHS. Knee to floor 22.2, hip to knee 17.2: long below the knee (the owner, of his old one: “long upper legs and short legs below the knee”). */
 export const RF_BODY: Build = {
-  ...buildOf(72, 1.2, { shoulders: 1.06, chest: 0.98, waist: 0.84, hips: 0.92, depth: 1.02, arms: 1.05, limbs: 0.9, pad: 1.1 }),
-  ankle: 3, shank: 19.2, thigh: 17.2, waist: 5.2, ribs: 6.4, chest: 9, neck: 4.6, stance: 4.2,
+  ...buildOf(72, 1.3, { shoulders: 1.06, chest: 0.98, waist: 0.84, hips: 0.92, depth: 1.02, arms: 1.05, limbs: 0.9, pad: 1.1 }),
+  ankle: 3, shank: 19.2, thigh: 17.2, waist: 5.2, ribs: 6.2, chest: 8.8, neck: 4.5, stance: 4.2,
 };
 const B = RF_BODY;
 
