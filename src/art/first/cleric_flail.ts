@@ -4,13 +4,15 @@
 // it, and at the hit fist, haft, chain and head lie in one line; then the head goes past and drags the haft, and her, after it.
 import { add, cross, dot, heading, len, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Build, Posed, Skeleton, V3 } from '../skeleton';
+import { CF_FLAIL, shieldAt } from './cleric_bones';
+import type { ShieldAt } from './cleric_bones';
 
 export const FR = 1 / 30;
 export const D = Math.PI / 180;
 export const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
 export const soft = (u: number): number => { const v = clamp(u); return v * v * (3 - 2 * v); };
 /** From the middle of her fist to the haft's end; the chain; from its last link to the middle of the head; the head's own half (its spikes stand out past it). */
-export const HAFT = 16, CHAIN = 30, RING = 9, HEAD = 9.5;
+export const HAFT = CF_FLAIL.out, CHAIN = CF_FLAIL.chain, RING = CF_FLAIL.neck, HEAD = CF_FLAIL.iron;
 /** From the haft's end to the middle of the head. */
 export const OUT = CHAIN + RING;
 
@@ -24,10 +26,12 @@ export interface Extra {
   out?: number;
   /** Her left hand is on the haft too (0 to 1). */
   both?: number;
+  /** The shield: which way it faces (degrees to her left of ahead, above level, tipped to her right). */
+  sh?: readonly [number, number, number];
   open?: number; heat?: number; s?: number; grown?: number; flare?: number; facets?: number; gust?: number;
 }
 export interface Key extends Extra { f: number; p: P; h: Way; c: Way }
-export interface Raw { q: Bones; h: V3; c: V3; slack: number; out: number; both: number; open: number; heat: number; s: number; grown: number; flare: number; facets: number; gust: number; stride?: number }
+export interface Raw { q: Bones; h: V3; c: V3; slack: number; out: number; both: number; open: number; heat: number; s: number; grown: number; flare: number; facets: number; gust: number; sh: [number, number, number]; stride?: number }
 export interface Move { name: string; how: string; frames: number; loop?: boolean; hit?: number; at(t: number): Raw }
 
 /** What the painter gets (the fields of heroes6/cleric_anew.ts `Pose`, and two more). */
@@ -35,6 +39,8 @@ export interface Pose {
   s: Skeleton; q: Bones;
   tip: V3; chain: readonly V3[]; iron: V3; up: V3; turn: number; haft: V3;
   pane: { s: number; grown: number; flare: number; facets: number };
+  /** The shield as cleric_bones.ts has it. */
+  shield: ShieldAt;
   open: number; heat: number; lag: V3; spun: number; fling: number; veil: V3; both: number; gust: number;
   robe?: { at: number; was: readonly Skeleton[] };
 }
@@ -88,6 +94,8 @@ export function turning(T: readonly number[], W: readonly V3[]): (t: number) => 
   };
 }
 
+/** How the shield faces as she stands. */
+export const SH0: readonly [number, number, number] = [30, 0, 0];
 export interface Body { B: Build; REST: Bones }
 /** A key's hands, whatever they were measured from, both from their own shoulders along the way she faces. */
 export function whole(b: Body, k: { p: P }): Record<string, number> {
@@ -98,6 +106,7 @@ export function keyed(b: Body, name: string, how: string, keys: readonly Key[], 
   const W = keys.map((k) => whole(b, k)), T = keys.map((k) => k.f), fs = new Map(FIELDS.map((f) => [f, curve(T, W.map((w) => w[f] ?? 0))]));
   const of = (g: (k: Key) => number): ((t: number) => number) => curve(T, keys.map(g));
   const h = turning(T, keys.map((k) => heading(k.h[0], k.h[1]))), c = turning(T, keys.map((k) => heading(k.c[0], k.c[1])));
+  const sh = [0, 1, 2].map((i) => curve(T, keys.map((k) => (k.sh ?? SH0)[i])));
   const n = { slack: of((k) => k.slack ?? 0), out: of((k) => k.out ?? 1), both: of((k) => k.both ?? 0), heat: of((k) => k.heat ?? 1), s: of((k) => k.s ?? 1), grown: of((k) => k.grown ?? 0), flare: of((k) => k.flare ?? 0), gust: of((k) => k.gust ?? 0) };
   return {
     name, how, frames: Math.round(T[T.length - 1]) + (more.loop ? 0 : 1), ...more,
@@ -117,17 +126,18 @@ export function keyed(b: Body, name: string, how: string, keys: readonly Key[], 
           q[`${s}fz`] += Math.min(4.2, 1.4 + far * 0.2) * Math.sin(Math.PI * w);
         });
       }
-      return { q: q as unknown as Bones, h: h(f), c: c(f), slack: n.slack(f), out: n.out(f), both: n.both(f), open: keys[i].open ?? 1, heat: n.heat(f), s: n.s(f), grown: n.grown(f), flare: n.flare(f), facets: keys[i].facets ?? 4, gust: n.gust(f) };
+      return { q: q as unknown as Bones, h: h(f), c: c(f), slack: n.slack(f), out: n.out(f), both: n.both(f), open: keys[i].open ?? 1, heat: n.heat(f), s: n.s(f), grown: n.grown(f), flare: n.flare(f), facets: keys[i].facets ?? 4, gust: n.gust(f), sh: [sh[0](f), sh[1](f), sh[2](f)] };
     },
   };
 }
 
 /** Her bones at a moment, her left hand on the haft where the move has it there. */
 export function bonesOf(b: Body, r: Raw): { s: Skeleton; q: Bones } {
-  let s = solve(b.B, r.q as Posed);
-  if (r.both < 0.02) return { s, q: r.q };
+  const el = Math.asin(clamp(r.h[2], -1, 1)) / D, az = Math.atan2(r.h[1], r.h[0]) / D, q0 = { ...r.q, wAz: az, wEl: el } as Bones;
+  let s = solve(b.B, q0 as Posed);
+  if (r.both < 0.02) return { s, q: q0 };
   // (under the right one, toward the butt)
-  const to = lerp3(s.handL, add(s.handR, mul(r.h, -8)), soft(r.both)), q = { ...r.q, lhIn: 2 as const, lhx: to[0], lhy: to[1], lhz: to[2] };
+  const to = lerp3(s.handL, add(s.handR, mul(r.h, -6.8)), soft(r.both)), q = { ...q0, lhIn: 2 as const, lhx: to[0], lhy: to[1], lhz: to[2] };
   s = solve(b.B, q as Posed);
   return { s, q };
 }
@@ -135,7 +145,7 @@ export function bonesOf(b: Body, r: Raw): { s: Skeleton; q: Bones } {
 export function flailAt(s: Skeleton, r: Raw, v: V3 = [0, 0, 0]): { tip: V3; chain: V3[]; iron: V3; up: V3; haft: V3 } {
   const long = CHAIN * r.out, slack = clamp(r.slack), tip = add(s.handR, mul(r.h, HAFT));
   let iron = add(tip, mul(r.c, long * (1 - 0.42 * slack) + RING));
-  if (iron[2] < HEAD - 1.5) iron = [iron[0], iron[1], HEAD - 1.5];
+  if (iron[2] < HEAD) iron = [iron[0], iron[1], HEAD];
   const pull = norm(sub(tip, iron), [0, 0, 1]), up = norm(add(pull, [0, 0, slack * 1.1]), pull), ringAt = add(iron, mul(up, RING - 0.8));
   const chord = len(sub(ringAt, tip)), sag = 0.72 * Math.sqrt(Math.max(0, (long + 0.8) ** 2 - chord * chord)) / 1.6 * (slack > 0.02 || chord < long - 1 ? 1 : 0);
   // (what is loose falls, and stays behind the way the head goes)
@@ -150,7 +160,7 @@ export function poseOf(b: Body, m: Move, t: number): Pose {
   if (m.loop) turned -= Math.round(turned / 360) * 360;
   const lag = mul(sub(s.pelvis, s2.pelvis), -0.7), g = now.gust, veil = add(mul(sub(s.head, s2.head), -0.9), [-g, 0, g * 0.3]);
   return {
-    s, q, ...flailAt(s, now, v), turn: 24, pane: { s: clamp(now.s * (1 - now.both)), grown: clamp(now.grown), flare: clamp(now.flare), facets: now.facets }, open: now.both > 0.5 ? 0 : now.open, heat: now.heat, both: now.both, gust: g,
+    s, q, ...flailAt(s, now, v), turn: 24, pane: { s: clamp(now.s * (1 - now.both)), grown: clamp(now.grown), flare: clamp(now.flare), facets: now.facets }, shield: shieldAt(s, now.sh[0], now.sh[1], now.sh[2]), open: now.both > 0.5 ? 0 : now.open, heat: now.heat, both: now.both, gust: g,
     lag: [lag[0] - g * 0.5, lag[1], clamp(lag[2], -3, 4.5)], spun: clamp(-turned * 0.5, -36, 36), fling: clamp(Math.abs(turned) * 0.07 + Math.max(0, s2.pelvis[2] - s.pelvis[2]) * 0.3, 0, 5), veil: len(veil) > 14 + g ? mul(veil, (14 + g) / len(veil)) : veil,
     ...(now.stride === undefined ? {} : { robe: { at: now.stride, was: [s, ...[1, 2, 3, 4].map((n) => bonesOf(b, was(n)).s)] } }),
   };

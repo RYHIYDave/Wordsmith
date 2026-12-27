@@ -8,6 +8,7 @@ import { add, cross, dot, len, lerp3, mul, norm, sub } from '../../src/art/skele
 import type { Build, V3 } from '../../src/art/skeleton';
 import { clamp, HEAD } from '../../src/art/first/cleric_flail';
 import type { Pose } from '../../src/art/first/cleric_flail';
+import { CF_SHIELD } from '../../src/art/first/cleric_bones';
 export const CV = { w: 520, h: 380, ax: 260, ay: 260 };
 type C = [number, number, number];
 const T = { skin: [236, 176, 140] as C, habit: [58, 76, 122] as C, steel: [150, 168, 204] as C, veil: [70, 54, 110] as C, linen: [220, 222, 230] as C, iron: [170, 176, 206] as C, haft: [146, 92, 60] as C, chain: [122, 122, 158] as C, boot: [150, 96, 60] as C, far: [44, 58, 98] as C, pane: [120, 220, 232] as C };
@@ -59,16 +60,16 @@ export function wire(p: Pose, B: Build, side: WuSide, flat = false): Px {
   let q = back, d: V3 = norm(add(mul(s.face[0], -0.9), [0, 0, -0.6]));
   for (let i = 0; i < 6; i++) { const v = norm(add([0, 0, -1 + 0.02 * len(p.veil)], add(mul(p.veil, 0.17), mul(s.face[0], -0.35)))); d = norm(add(mul(d, 0.45), mul(v, 0.55))); const n = add(q, mul(d, 6)); cap(q, n, 6 + i * 0.7 - (i > 3 ? (i - 3) * 1.8 : 0), 6.6 + i * 0.7 - (i > 2 ? (i - 2) * 1.8 : 0), T.veil); q = n; }
   // the flail
-  cap(add(s.handR, mul(p.haft, p.both > 0.3 ? -14 : -5)), p.tip, 1.9, 2.1, T.haft);
+  cap(add(s.handR, mul(p.haft, -8)), p.tip, 1.9, 2.1, T.haft);
   for (let i = 0; i + 1 < p.chain.length; i++) if (flat || i % 2 === 0) cap(p.chain[i], p.chain[i + 1], 1.6, 1.6, T.chain); else cap(p.chain[i], p.chain[i + 1], 0.9, 0.9, T.chain);
   cap(p.iron, p.iron, HEAD, HEAD, T.iron);
   const ax = [p.up, norm(cross(p.up, [0.3, 0.8, 0.2])), norm(cross(p.up, cross(p.up, [0.3, 0.8, 0.2])))] as V3[];
-  for (const a of ax) for (const k of [1, -1]) if (!(a === p.up && k === 1)) cap(add(p.iron, mul(a, k * (HEAD - 2))), add(p.iron, mul(a, k * (HEAD + 6))), 3.4, 0.6, T.iron);
+  for (const a of ax) for (const k of [1, -1]) if (!(a === p.up && k === 1)) cap(add(p.iron, mul(a, k * (HEAD - 2))), add(p.iron, mul(a, k * (HEAD + 5))), 3.4, 0.6, T.iron);
   void sub; void dot;
   // the pane
   if (p.pane.s > 0.1) {
-    const f = norm([Math.max(0.2, s.handL[0] - s.shoulderL[0]), (s.handL[1] - s.shoulderL[1]) * 0.35, 0]), l: V3 = [-f[1], f[0], 0], h = 14 * p.pane.s * (1 + p.pane.grown), t = 44 * p.pane.s * (1 + p.pane.grown), c = add(s.handL, mul(f, 5));
-    const P = ([[-1, 0.42], [0, 0.55], [1, 0.42], [0.9, -0.1], [0, -0.6], [-0.9, -0.1]] as const).map(([u, v]) => { const q3 = add(add(c, mul(l, u * h)), [0, 0, v * t]); return st.at([q3[0], q3[1], Math.max(1, q3[2])]) as [number, number]; });
+    const k = p.pane.s * (1 + p.pane.grown), { c, u, l } = p.shield, S = CF_SHIELD;
+    const P = ([[-1, S.up * 0.8], [0, S.up], [1, S.up * 0.8], [0.86, -S.down * 0.4], [0, -S.down], [-0.86, -S.down * 0.4]] as const).map(([x, y]) => { const q3 = add(c, add(mul(l, x * S.half * k), mul(u, y * k))); return st.at([q3[0], q3[1], Math.max(1, q3[2])]) as [number, number]; });
     poly(P, st.near(c) + 2, T.pane, 0.8 + 0.4 * p.pane.flare);
   }
   return o;

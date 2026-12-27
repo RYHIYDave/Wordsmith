@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { B, FR, HIT, MOVES, poseOf } from '../../src/art/first/cleric_moves';
 import * as OLD from '../../src/art/heroes6/cleric_moves';
 import { CLERIC as OLDB, paneAt } from '../../src/art/heroes6/cleric_anew';
-import { REST } from '../../src/art/first/cleric_bones';
+import { CF_REST as REST } from '../../src/art/first/cleric_bones';
 import { add, mul, solve } from '../../src/art/skeleton';
 import type { Build, Posed, Skeleton, V3 } from '../../src/art/skeleton';
 import { stage } from '../../src/art/skin';

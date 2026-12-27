@@ -5,7 +5,8 @@ import { writeFileSync } from 'node:fs';
 import { encodePng } from '../png.mjs';
 import { heading, mul, solve } from '../../src/art/skeleton';
 import type { Posed } from '../../src/art/skeleton';
-import { ROUGH as B, REST } from '../../src/art/first/cleric_bones';
+import { CF_BODY as B, CF_REST as REST } from '../../src/art/first/cleric_bones';
+import { shieldAt } from '../../src/art/first/cleric_bones';
 import { bonesOf, flailAt } from '../../src/art/first/cleric_flail';
 import type { P, Pose, Raw, Way } from '../../src/art/first/cleric_flail';
 import { CV, wire } from './cleric_wire';
@@ -20,9 +21,9 @@ export const rh = (x: number, y: number, z: number, re = 0): P => ({ rhIn: 1, rh
 export const lh = (x: number, y: number, z: number, le = 0): P => ({ lhIn: 1, lhx: x, lhy: y, lhz: z, le });
 export interface One { n: string; p: P; h: Way; c: Way; both?: number; s?: number; lag?: [number, number, number]; veil?: [number, number, number]; flare?: number; slack?: number }
 export function still(k: One): Pose {
-  const r: Raw = { q: { ...REST, ...k.p }, h: heading(k.h[0], k.h[1]), c: heading(k.c[0], k.c[1]), slack: k.slack ?? 0, out: 1, both: k.both ?? 0, open: 1, heat: 1, s: k.s ?? 1, grown: 0, flare: k.flare ?? 0, facets: 4, gust: 0 } as Raw;
+  const r: Raw = { q: { ...REST, ...k.p }, h: heading(k.h[0], k.h[1]), c: heading(k.c[0], k.c[1]), slack: k.slack ?? 0, out: 1, both: k.both ?? 0, open: 1, heat: 1, s: k.s ?? 1, grown: 0, flare: k.flare ?? 0, facets: 4, gust: 0, sh: [0, 0, 0] } as Raw;
   const { s, q } = bonesOf({ B, REST }, r);
-  return { s, q, ...flailAt(s, r), turn: 24, pane: { s: r.s * (1 - r.both), grown: 0, flare: r.flare, facets: 4 }, open: 1, heat: 1, both: r.both, gust: 0, lag: k.lag ?? [0, 0, 0], spun: 0, fling: 1, veil: k.veil ?? [0, 0, 0] };
+  return { s, q, ...flailAt(s, r), turn: 24, pane: { s: r.s * (1 - r.both), grown: 0, flare: r.flare, facets: 4 }, shield: shieldAt(s, 0), open: 1, heat: 1, both: r.both, gust: 0, lag: k.lag ?? [0, 0, 0], spun: 0, fling: 1, veil: k.veil ?? [0, 0, 0] };
 }
 const LIST: One[] = [
   // A: THE PULL. The head is behind and over her at its whole length and she hangs against it like a hammer thrower: hips forward, back bent, front foot off the floor
