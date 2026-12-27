@@ -165,7 +165,7 @@ export function airOf(b: Blow, f: number, F: Form, G: Form, stays = false): void
   F.begin('wind', wind);
   switch (b.id) {
     case 'punch1':
-      spear(F, b, f, [-14, 10, 44], home, 10.5, 5.5);
+      spear(F, b, f, [22, 6, 45], home, 11, 5.5);
       driven(F, b, f, { at: 12, long: 4, way: [1, 0, -0.02], reach: 126, open: 20, n: 8, size: 24, wide: 5, high: 11 }, home);
       dusted(G, here(49, -9), [-1, 0, 0], f, 12, 8, 17, 6, 120);
       break;
@@ -191,7 +191,7 @@ export function airOf(b: Blow, f: number, F: Form, G: Form, stays = false): void
     case 'kick2':
       spear(F, b, f, [22, 0, 42], home, 9, 5);
       driven(F, b, f, { at: 17, long: 9, way: [1, 0, 0], reach: 160, open: 30, n: 13, size: 40, wide: 5, high: 20 }, home);
-      driven(F, b, f, { at: 17, long: 9, way: [1, 0, 0], reach: 156, open: 27, n: 7, size: 30, wide: 3.4, high: 4, from: [64, 0, 6] }, home);
+      driven(F, b, f, { at: 18, long: 8, way: [1, 0, -0.12], reach: 160, open: 24, n: 6, size: 46, wide: 4, high: 14 }, home);
       dusted(G, here(34, -6), [-1, 0, 0], f, 16, 9, 18, 7, 110);
       for (let i = 0; i < 4; i++) dusted(G, here(86 + i * 18, (i % 2 ? 1 : -1) * (5 + i * 5)), [1, (i % 2 ? 1 : -1) * 0.35, 0], f, 18 + i, 8, 17 + i, 4, 60);
       break;
