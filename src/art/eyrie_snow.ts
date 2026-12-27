@@ -184,7 +184,7 @@ function light(_x: number, _y: number, _z: number, nx: number, ny: number, nz: n
   void flat;
   return [amb, 0.95 + 3.35 * Math.pow(f, 0.85)];
 }
-export const SKIN: Skin = { ...L.SKIN, floor: floorSkin, stone: stoneSkin, light, land: near, landAt: (i, j) => SL.landAt(i, j) || nests.some((n) => ab(n[0] - i) < 4 && ab(n[1] - j) < 4) };
+export const SKIN: Skin = { ...L.SKIN, floor: floorSkin, stone: stoneSkin, light, land: near, landAt: (i, j) => L.SKIN.landAt!(i, j) || nests.some((n) => ab(n[0] - i) < 4 && ab(n[1] - j) < 4) };
 
 // --- what stands there ---
 type Put = Parameters<typeof A.add>[0];

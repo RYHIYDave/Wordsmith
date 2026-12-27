@@ -197,7 +197,7 @@ function light(_x: number, _y: number, z: number, nx: number, ny: number, nz: nu
   return [amb + (thing ? 0.7 + 1.5 * f : 0.95 * f), 0];
 }
 export const SKIN: Skin = {
-  water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: rock, landAt: SL.landAt, light, within: () => false, crisp: true,
+  water: SNOW, mist: MIST, floor: roadSkin, stone: stoneSkin, worked: [SLATE, SLATE, STONE], other: otherSkin, ripple: () => 0, sky: () => 4, land: rock, landAt: (i, j) => G.fromFloor(i + 0.5, j + 0.5) < 9, light, within: () => false, crisp: true,
   // (it goes down out of the picture, darker and bluer the deeper: no cloud takes it, nothing is seen under it)
   foot: () => 9, sink: (z) => 0.86 * (1 - Math.exp(z / 3.9)),
 };
@@ -215,6 +215,22 @@ export function paint(T = RAMPS): void {
     const c = A.NIGHT[1 + m * 9 + mx(0, Math.round(t * 0.5 - 0.3))];
     T[i] = [c[0] * 0.86, c[1] * 0.82, c[2] * 0.98].map(Math.round) as RGB;
   }
+}
+/** What a dot of it is. NOTHING IS SEEN UNDER ROCK: where a crag leans out over nothing, what is under it is the mountain's own dark side. (The hands go down each stretch
+ *  row by row: whether there is rock over a column is asked upward once and then known.) */
+const overs = new Map<number, [number, number]>();
+export function dot(X: number, Y: number, ground: boolean): A.Dot {
+  const o = A.look(X, Y, ground);
+  if (ground) return o;
+  if (o.c) { overs.set(X, [Y, o.stand ? overs.get(X)?.[0] === Y - 1 ? overs.get(X)![1] : -1 : o.z > -1.5 ? 1 : 2]); return o; }
+  const was = overs.get(X);
+  let over = was && was[0] === Y - 1 ? was[1] : -1;
+  if (over < 0) { over = 0; for (let y = Y - 3; y > Y - 600 && !over; y -= 6) { const q = A.look(X, y, false); if (q.c && !q.stand) over = q.z > -1.5 ? 1 : 2; } A.look(X, Y, false); }
+  overs.set(X, [Y, over]);
+  if (!over) return o;
+  const leaf = Math.floor((Y + X * 0.27) / 7), t = (((Y + X * 0.27) / 7) % 1 + 1) % 1 < 0.15 && h2(leaf, Math.floor(X / 40), 65) > 0.4 ? 0 : 1;
+  o.c = A.rowOf(over === 1 ? SLATE : MIST) + t; o.stand = false; o.z = -1; o.tag = 0;
+  return o;
 }
 export type Q = { name: string; layout: Layout; things: Thing[]; holds: any; boss: any; way: number[][] };
 /** Another look of the same road (`--eyriesnow=1`: eyrie_snow.ts): its skin, its colours, and what more is stood there once the mountain is. */

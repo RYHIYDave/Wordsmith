@@ -103,6 +103,7 @@ function platesAt(x: number, y: number, z: number): number[][] {
       }
     }
   }
+  if (heaps.size > 6e6) heaps.clear(); // (a deep place has more of them than can be kept)
   heaps.set(key, L.length ? L : NOP);
   return L;
 }

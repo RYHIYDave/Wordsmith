@@ -22,7 +22,7 @@ import * as QA from '../src/art/quarry_anew';
 import { MIST as QUARRY_MIST, PINES, layQuarry } from '../src/art/quarry_anew';
 import * as QD from '../src/art/quarry_deep';
 import * as CUT from '../src/art/quarry_cut';
-import { layLedge } from '../src/art/ledge_anew';
+import { dot as ledgeDot, layLedge } from '../src/art/ledge_anew';
 import { MIST as LEDGE_MIST } from '../src/art/ledge_kit';
 import * as LD from '../src/art/ledge_deep';
 import * as EYRIE from '../src/art/eyrie_snow';
@@ -278,7 +278,7 @@ function lowsOf(L: Layout): Map<number, number> {
 const notTooLow = (X: number, Y: number): boolean => Y < (lows.get(Math.floor(X / 32)) ?? -1e9);
 // (floor 7, the Ledge Road over the clouds: what stands on it by name, tools/floor7_things.ts)
 PLACES.ledge = {
-  out: 'godot/assets/ledge_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor7v3${n}`), mist: LEDGE_MIST, heights: true, seen: notTooLow,
+  out: 'godot/assets/ledge_anew', layings: ['', '_n1', '_n2', '_n3'].map((n) => `floor7v3${n}`), mist: LEDGE_MIST, heights: true, dot: ledgeDot, seen: notTooLow,
   lay: (name) => {
     const f = `godot/assets/${name}/`, layout = read(`${f}layout.json`), T = read('tools/floor7_things.json')[name] as [string, number, number, number][];
     lows = lowsOf(layout);
