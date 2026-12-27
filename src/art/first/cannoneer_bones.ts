@@ -9,7 +9,7 @@ import type { Bones, Build, Posed, Skeleton, V3 } from '../skeleton';
 
 export const CF_BUILD: Build = {
   tall: 77, ankle: 3.6, shank: 15.2, thigh: 15.4, hipHalf: 7.4, stance: 14.5, waist: 6.4, ribs: 8.2, chest: 13.2, shoulderHalf: 18.4, shoulderDrop: 4.6,
-  neck: 5.6, headUp: 4.2, headFwd: 3.2, headR: [6.0, 5.4, 6.2], upperArm: 18.4, foreArm: 19.6, heel: 4.0, ball: 9.6,
+  neck: 5.8, headUp: 4.6, headFwd: 3.2, headR: [6.7, 6.1, 6.8], upperArm: 18.4, foreArm: 19.6, heel: 4.0, ball: 9.6,
   ribHalf: 15.4, ribDeep: 10.6, waistHalf: 15.0, waistDeep: 12.4, pelvisHalf: 12.6, pelvisDeep: 9.2,
   armR: [6.8, 5.4, 4.2], legR: [8.4, 6.6, 5.2], pad: 1.2,
 };
@@ -66,6 +66,8 @@ export interface Pose extends Partial<Bones> {
   cl?: number; cr?: number; cz?: number; crz?: number;
   /** The wind's own time, in turns: his scarf's ends wave once from 0 to 1 (a loop goes from 0 to a whole number). */
   wv?: number;
+  /** How fast he goes forward, dots a picture (his cloth streams behind him by it). */
+  vx?: number;
 }
 export interface K { f: number; p: Pose }
 export interface CfMove {
@@ -87,7 +89,7 @@ export interface CfMove {
 const LEN_ROD = CF_ROD;
 
 const NUM = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp',
-  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh', 'cl', 'cr', 'cz', 'crz', 'ou', 'oa', 'wv'] as const;
+  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh', 'cl', 'cr', 'cz', 'crz', 'ou', 'oa', 'wv', 'vx'] as const;
 
 const gunOf = (p: V3, az: number, el: number, roll: number): Gun => {
   const u = heading(az, el);
@@ -254,6 +256,7 @@ export function poseCf(m: CfMove, rest: Pose, f: number, blown = true): CfPosed 
   };
   let lag: V3 = [0, 0, 0];
   if (blown && (loop || f > 0)) { const was = poseCf(m, rest, loop ? f - 1.5 : Math.max(0, f - 1.5), false).s.head; const v = sub(was, s.head); lag = v.map((x) => Math.max(-9, Math.min(9, x * 1.3))) as unknown as V3; }
+  lag = [lag[0] - n.vx * 1.9, lag[1], lag[2]];
   let swing: V3 | undefined;
   if (blown && m.swings) { const c1 = chestC(poseCf(m, rest, loop ? f - 2.5 : Math.max(0, f - 2.5), false).s), c0 = chestC(s); swing = [0, 1, 2].map((i) => Math.max(-1.3, Math.min(1.3, (c1[i] - c0[i]) * 0.45))) as unknown as V3; }
   const off = (p: V3, h: V3): number => Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]);
