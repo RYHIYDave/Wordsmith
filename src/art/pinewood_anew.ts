@@ -333,10 +333,12 @@ export const HOURS = { roofed, nightly, evening };
 /** The rows of colours Godot needs besides the day's: under the roof, by night, in the evening. */
 export const hours = (): Record<string, RGB[]> => Object.fromEntries(Object.entries(HOURS).map(([k, f]) => { const o: RGB[] = [[0, 0, 0]]; RAMPS.forEach((_, m) => { for (let t = 0; t < 9; t++) o[A.rowOf(m) + t] = f(m, t); }); return [k, o]; }));
 
+/** Another dress for the same map (autumn_wood.ts): its colours, by the same numbers; how its ground is worked; its light. Not told: the pinewood's own. */
+export type Dress = { ramps: RGB[][]; steady: number[]; skin: Skin; light: [number, number, number, number, number] };
 /** The map laid and asked: what `pinewood_things.ts` needs before it stands anything. */
-export function ground(layout: Layout, T: { things: Thing9[]; land: Land9 }): void {
-  A.setLight(SUN[0], SUN[1], 5.6, -0.6, 5.2);
-  A.colours(stuffs(), RAMPS[FIRE], (c) => c);
+export function ground(layout: Layout, T: { things: Thing9[]; land: Land9 }, as?: Dress): void {
+  if (as) A.setLight(...as.light); else A.setLight(SUN[0], SUN[1], 5.6, -0.6, 5.2);
+  A.colours(as ? as.ramps.map((tones, m) => ({ tones, warm: false, steady: as.steady.includes(m) })) : stuffs(), (as?.ramps ?? RAMPS)[FIRE], (c) => c);
   L0 = layout; land = T.land; things = T.things;
   const of = (role: string): { x: number; y: number; rx: number; ry: number } => land.areas.find((a) => a.role === role)!.blob;
   const h = of('boss'), c = of('lair'), g = of('side'), y = of('yard');
@@ -357,7 +359,7 @@ export function ground(layout: Layout, T: { things: Thing9[]; land: Land9 }): vo
   const seen = new Uint8Array(w * hh);
   for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) if (tiles[j * w + i] === 1 && (tiles[j * w + i + 1] !== 1 || tiles[j * w + i - 1] !== 1 || tiles[(j + 1) * w + i] !== 1 || tiles[(j - 1) * w + i] !== 1)) for (let b = -24; b <= 24; b++) for (let a = -24; a <= 24; a++) if (ab(a - b) <= 23 && a + b >= -24 && a + b <= 32) { const x = i + a, q = j + b; if (x > 0 && q > 0 && x < w && q < hh) seen[q * w + x] = 1; }
   for (let k = 0; k < w * hh; k++) if (tiles[k] !== 1) tiles[k] = seen[k] ? 2 : 0;
-  A.begin({ ...layout, tiles, cut: layout.cut.map(() => 0), height: null as any, stair: null as any }, SKIN, 0, undefined, () => [0, true]);
+  A.begin({ ...layout, tiles, cut: layout.cut.map(() => 0), height: null as any, stair: null as any }, as?.skin ?? SKIN, 0, undefined, () => [0, true]);
   FAR = new Float32Array(A.W * A.H).fill(30);
   for (let j = 0; j < A.H; j++) for (let i = 0; i < A.W; i++) if (A.kindAt(i, j)) { let d = isFloor(i, j) ? 0 : 30; for (let r = 1; r < 26 && d > r - 1; r++) for (let k = -r; k <= r; k++) for (const [a, b] of [[k, -r], [k, r], [-r, k], [r, k]]) if (isFloor(i + a, j + b)) d = mn(d, hy(mx(0, ab(a) - 0.5), mx(0, ab(b) - 0.5))); FAR[j * A.W + i] = d; }
   bridgeOf = new Uint8Array(A.W * A.H);

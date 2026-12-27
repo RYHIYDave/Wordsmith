@@ -19,8 +19,8 @@ const beam = (x: number, y: number, z: number, a: V3, b: V3, r: number): number 
   return mx(mx(ab(fx), ab(fy), ab(fz)) * 0.9 + hy(fx, fy, fz) * 0.1 - r, -t, t - l) * 0.85;
 };
 /** A shape told in its own way: u along it, w across; turned by `t`. */
-const turned = (X: number, Y: number, t: number) => (f: F3): F3 => { const c = Math.cos(t), s = Math.sin(t); return (x, y, z) => f((x - X) * c + (y - Y) * s, -(x - X) * s + (y - Y) * c, z); };
-const round = (X: number, Y: number, r: number, h: number, z0 = 0): number[] => [X - r, Y - r, z0, X + r, Y + r, h];
+export const turned = (X: number, Y: number, t: number) => (f: F3): F3 => { const c = Math.cos(t), s = Math.sin(t); return (x, y, z) => f((x - X) * c + (y - Y) * s, -(x - X) * s + (y - Y) * c, z); };
+export const round = (X: number, Y: number, r: number, h: number, z0 = 0): number[] => [X - r, Y - r, z0, X + r, Y + r, h];
 /** The cult's shrieking skull, flat, half a unit high (the quarry's, quarry_anew.ts). */
 const skullOn = (a0: number, z: number): boolean => {
   const a = ab(a0);
@@ -118,7 +118,7 @@ function stockade(X: number, Y: number): void {
   }, (x, y, z) => (z > 3.1 ? MOSS : ab(ab(x - X) - 1.32) < 0.7 ? WOOD : z > 2.1 && ab(x - X) > 1.95 ? WOOD : BARK), [X - 3.55, Y - 1.3, 0, X + 3.55, Y + 0.38, 4.15], true, d, (x, _y, z) => (z > 3.1 ? (fr(z / 0.17) < 0.3 ? -0.9 : 0.1) : ab(ab(x - X) - 1.32) < 0.7 ? (fr(z / 0.29) < 0.2 ? -1.1 : 0) - 0.3 : fr((x - X) / 0.12) < 0.2 ? -0.7 : 0.1) + (ab(x - X) > 2 && fr(z * 1.7 + h2(Math.round((x - X) / 0.36), 1)) < 0.08 ? -0.8 : 0));
   for (const s of [-1, 1]) put((x, y, z) => mx(ab(x - X - s * 1.32) - 0.31, ab(y - Y - 0.16 - 0.03 * Math.sin(x * 12)) - 0.03, z - 2.2, 0.85 + 0.35 * noise(x * 7, 2, 6) - z) * 0.8, (x, _y, z) => (skullOn((x - X - s * 1.32) * 0.8, (z - 1.6) * 0.7) ? BONE : VIOLET), [X + s * 1.32 - 0.36, Y + 0.05, 0.8, X + s * 1.32 + 0.36, Y + 0.26, 2.25], true, d + 0.6);
 }
-const gateLeaf = (X: number, Y: number, open: boolean): Put[] => [{
+export const gateLeaf = (X: number, Y: number, open: boolean): Put[] => [{
   f: (x, y, z) => mx(ab(x - X) - 0.68, open ? ab(y - Y + 0.95) - 0.03 : ab(y - Y + 0.35) - 0.07, z - 2.36),
   m: open ? HEART : (x, _y, z) => (skullOn((x - X) * 0.55, (z - 1.25) * 0.55) ? BONE : ab(ab(z - 1.2) - 0.75) < 0.07 ? IRON : WOOD),
   v: (x) => (open ? -1 : fr((x - X) / 0.2) < 0.14 ? -1 : 0.1), stand: true, d: X + Y - 0.18, box: [X - 0.72, Y - 1, 0, X + 0.72, Y - 0.25, 2.4],
@@ -347,7 +347,7 @@ function theDen(taken: number[][], T: P.Thing9List): void {
 }
 
 // --- the bridges: split logs across two trunks, low rails of poles ---
-function bridge(b: Land9['bridges'][number]): void {
+export function bridge(b: Land9['bridges'][number]): void {
   // (it lies the way the stream is crossed; whole planks, each a hand wide, none quite straight)
   const V = turned(b.x, b.y, b.ang), L = b.len / 2 + 0.55, W = b.wide / 2 + 0.05, R = L + W;
   put(V((u, w, z) => { const k = Math.floor(u / 0.17), e = fr(u / 0.17) - 0.5, h = 0.13 * mx(0, 1 - (u / L) ** 2), l = W + 0.1 * (h2(k, 1, 5) - 0.5); return mn(mx(ab(e) * 0.17 - 0.076, ab(w) - l, ab(z - 0.03 - h) - 0.045, ab(u) - L), mx(ab(ab(w) - W + 0.22) - 0.09, z - 0.0 - h, ab(u) - L - 0.12)) * 0.9; }), V((_u, w, z) => (ab(w) > W - 0.02 && z < 0.02 ? BARK : WOOD)), [b.x - R, b.y - R, -0.2, b.x + R, b.y + R, 0.26], false, b.x + b.y, V((u, w) => (h2(Math.floor(u / 0.17), 2, 5) - 0.5) * 0.9 + (fr(w * 3 + h2(Math.floor(u / 0.17), 3) * 3) < 0.1 ? -0.7 : 0) - 0.1));
@@ -359,22 +359,22 @@ function bridge(b: Land9['bridges'][number]): void {
 
 // --- what can be opened or broken ---
 /** The hunter's basket, of split roots, with berries in it; or a keg bound with withies. */
-function basket(X: number, Y: number, broken: boolean): Put[] {
+export function basket(X: number, Y: number, broken: boolean): Put[] {
   const s = Math.round(X * 31 + Y * 17);
   if (broken) return [{ f: (x, y, z) => { let q = 9; for (let i = 0; i < 6; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.7, b = y - Y - (h2(i, s, 1) - 0.5) * 0.7, t = h2(i, s, 2) * 3; q = mn(q, mx(ab(a * Math.cos(t) + b * Math.sin(t)) - 0.18, ab(b * Math.cos(t) - a * Math.sin(t)) - 0.07, z - 0.05)); } return q; }, m: (x, y) => (noise(x * 5, y * 5, s) > 0.62 ? BERRY : HIDE), stand: false, d: X + Y, box: round(X, Y, 0.55, 0.12) }];
   return [{ f: (x, y, z) => { const a = x - X, b = y - Y, q = hy(a, b), r = 0.25 + 0.16 * Math.sin(mn(1, z / 0.5) * 2.2); return mn(mx(q - r, z - 0.48), mx(q - r - 0.03, ab(z - 0.46) - 0.04), mx(q - 0.27 - (0.58 - z) * 0.5, 0.45 - z, z - 0.57), mx(ab(hy(a, z - 0.46) - 0.32) - 0.025, ab(b) - 0.03, 0.46 - z)) * 0.85; }, m: (x, y, z) => (z > 0.49 && hy(x - X, y - Y) < 0.29 && ab(hy(x - X, z - 0.46) - 0.32) > 0.03 ? BERRY : HIDE), v: (x, y, z) => ((Math.floor(z / 0.085) + Math.floor(Math.atan2(y - Y, x - X) * 3.2)) & 1 ? 0.55 : -0.35), stand: true, d: X + Y, box: round(X, Y, 0.45, 0.85) }];
 }
-function keg(X: number, Y: number, broken: boolean): Put[] {
+export function keg(X: number, Y: number, broken: boolean): Put[] {
   const s = Math.round(X * 31 + Y * 17);
   if (broken) return [{ f: (x, y, z) => { let q = 9; for (let i = 0; i < 7; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.8, b = y - Y - (h2(i, s, 1) - 0.5) * 0.8, t = h2(i, s, 2) * 3; q = mn(q, mx(ab(a * Math.cos(t) + b * Math.sin(t)) - 0.26, ab(b * Math.cos(t) - a * Math.sin(t)) - 0.06, z - 0.06)); } return q; }, m: WOOD, stand: false, d: X + Y, box: round(X, Y, 0.65, 0.1) }];
   return [{ f: (x, y, z) => { const q = hy(x - X, y - Y), r = 0.27 + 0.07 * Math.sin((z / 0.72) * 3.14); return mn(mx(q - r, z - 0.72, -mx(q - r + 0.05, 0.67 - z)), mx(q - r - 0.022, mn(ab(z - 0.16), ab(z - 0.56)) - 0.035)); }, m: (x, y, z) => (mn(ab(z - 0.16), ab(z - 0.56)) < 0.04 && hy(x - X, y - Y) > 0.27 ? BARK : WOOD), v: (x, y, z) => (z > 0.7 ? 0.4 : fr(Math.atan2(y - Y, x - X) * 1.9) < 0.14 ? -0.9 : 0.1), stand: true, d: X + Y, box: round(X, Y, 0.42, 0.74) }];
 }
-function strongbox(X: number, Y: number, open: boolean): Put[] {
+export function strongbox(X: number, Y: number, open: boolean): Put[] {
   const f = (a: number, b: number, z: number): number => mn(mx(box(a, b, z, 0, 0, 0.24, 0.42, 0.28, 0.24), open ? -mx(ab(a) - 0.34, ab(b) - 0.2, 0.12 - z) : -9), open ? mx(ab(a) - 0.44, ab((b + 0.36) * 0.94 + (z - 0.62) * 0.34) - 0.06, ab((z - 0.62) * 0.94 - (b + 0.36) * 0.34) - 0.26) : mx(ab(a) - 0.44, ab(b) - 0.3, 0.48 - z, z - 0.72 + b * b * 2.4));
   return [{ f: (x, y, z) => f(x - X, y - Y, z), m: (x, _y, z) => { const a = x - X; return ab(ab(a) - 0.3) < 0.05 || ab(z - 0.46) < 0.035 || (ab(a) < 0.09 && ab(z - 0.4) < 0.1) || ab(a) > 0.41 ? BRASS : WOOD; }, v: (_x, _y, z) => (fr(z / 0.12) < 0.16 ? -0.6 : 0.2), stand: true, d: X + Y, box: [X - 0.55, Y - 0.75, 0, X + 0.55, Y + 0.45, 1.0] }];
 }
 /** The hunters' pit: axed stakes that spring out of the needles. */
-function stakes(q: any, k: number): Put[] {
+export function stakes(q: any, k: number): Put[] {
   const top = [0.05, 0.12, 0.2, 0.42, 0.66, 0.8, 0.85][k], out: Put[] = [];
   for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) out.push({ f: (x, y, z) => { let e = 9; for (let n = 0; n < 5; n++) { const a = [0.24, 0.76, 0.5, 0.24, 0.76][n], b = [0.24, 0.24, 0.5, 0.76, 0.76][n], l = (h2(n, i, j) - 0.5) * 0.25; e = mn(e, mx(hy(x - i - a - l * z, y - j - b) - mn(0.075, mx(0.004, (top - z) * 0.3)), z - top)); } return e * 0.9; }, m: (_x, _y, z) => (z > top - 0.22 ? WOOD : BARK), v: (_x, _y, z) => (z > top - 0.22 ? 1 : 0), stand: true, d: i + j + 1, box: [i, j, 0, i + 1, j + 1, top + 0.02] });
   return out;
@@ -383,7 +383,7 @@ function stakes(q: any, k: number): Put[] {
 function gateOn(X: number, Y: number, alongX: boolean): void {
   for (const s of [-1, 1]) { const a = alongX ? X + s * 1.15 : X, b = alongX ? Y : Y + s * 1.15; clawed(a, b, 3.6, alongX ? X : X + 0.001, alongX ? Y + 0.001 : Y, 40 + s, true, 0, a + b); }
 }
-function knot(X: number, Y: number, alongX: boolean, k: number): Put[] {
+export function knot(X: number, Y: number, alongX: boolean, k: number): Put[] {
   const o = k * 0.95, Q: V3[] = [];
   for (let i = 0; i < 9; i++) { const s = i & 1 ? 1 : -1, z0 = 0.05 + 0.2 * i, l = 1.35 * (1 - o * 0.85) * (0.8 + 0.3 * h2(i, 7)); Q.push([s * 1.15, 0, z0 * (1 - o * 0.5), s * (1.15 - l * 0.6), 0.16 * (h2(i, 3) - 0.5) * 2, (z0 + 0.25) * (1 - o * 0.6), s * (1.15 - l), 0.2 * (h2(i, 4) - 0.5), (z0 + 0.1 + 0.3 * h2(i, 5)) * (1 - o * 0.75)]); }
   return [{ f: (x, y, z) => { const u = alongX ? x - X : y - Y, w = alongX ? y - Y : x - X; let e = 9; for (const q of Q) e = mn(e, capsule(u, w, z, [q[0], q[1], q[2]], [q[3], q[4], q[5]], 0.13, 0.09), capsule(u, w, z, [q[3], q[4], q[5]], [q[6], q[7], q[8]], 0.09, 0.025)); return e * 0.9; }, m: BARKD, v: (x, y, z) => (fr((x + y) * 3 + z * 4) < 0.25 ? -0.9 : 0.2), stand: true, d: X + Y, box: round(X, Y, 1.5, 2.3) }];

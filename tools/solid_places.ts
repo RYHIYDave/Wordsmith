@@ -29,6 +29,7 @@ import * as CD from '../src/art/canyon_deep';
 import { layPinewood } from '../src/art/pinewood_things';
 import { roomy } from '../src/art/room_to_fight';
 import { CH as PCH, CW as PCW, coins } from '../src/art/pinewood_anew';
+import { CH as ACH, CW as ACW, coins as autumnCoins, layAutumn } from '../src/art/autumn_wood';
 import { PANE_H, PANE_W, layWard, paneDot } from '../src/art/ward_anew';
 import { layMillrace } from '../src/art/millrace_anew';
 import * as UNDER from '../src/art/undercity_anew';
@@ -166,6 +167,12 @@ export const PLACES: Record<string, Place> = {
     lay: (name) => layPinewood(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name], name)),
     // (no sky is ever seen: its cloud picture is the coins of light the roof of needles lets through)
     sky: { pictures: [['far', 8, 8, () => 1], ['clouds', PCW, PCH, coins]], tones: () => ({ night: [[0, 0, 0], [40, 60, 60]], day: [[0, 0, 0], [40, 60, 60]] }), more: { moon: [0, 0], skies: 0 } },
+  },
+  // (the same floor 9 as an old wood in autumn: `--autumnwood=1`, off)
+  autumn: {
+    out: 'godot/assets/autumn_wood', layings: ['floor9', 'floor9_n1', 'floor9_n2', 'floor9_n3'], mist: 0, widest: 2048,
+    lay: (name) => layAutumn(...roomy(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor9_things.json')[name], name)),
+    sky: { pictures: [['far', 8, 8, () => 1], ['clouds', ACW, ACH, autumnCoins]], tones: () => ({ night: [[0, 0, 0], [40, 60, 60]], day: [[0, 0, 0], [40, 60, 60]] }), more: { moon: [0, 0], skies: 0 } },
   },
   // (floor 11, the Gate Ward: houses on every side, so nothing lies under it; what stands there by name, tools/floor11_things.ts)
   ward: {
