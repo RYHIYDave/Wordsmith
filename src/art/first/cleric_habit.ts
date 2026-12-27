@@ -25,7 +25,7 @@ interface Panel { a: number; b: number; cols: number; long: number; flare: numbe
 export const PANELS: readonly Panel[] = [
   { a: -46, b: 30, cols: 11, long: 30, flare: 0.12, lee: 0.3 },
   { a: 84, b: 181, cols: 13, long: 31.5, flare: 0.44, lee: 1, leg: 'L' },
-  { a: 179, b: 288, cols: 14, long: 31.5, flare: 0.44, lee: 1, leg: 'R' },
+  { a: 179, b: 264, cols: 12, long: 31.5, flare: 0.44, lee: 1, leg: 'R' },
 ];
 const ROWS = 11, VROWS = 13, VCOLS = 11, VLONG = 46;
 
