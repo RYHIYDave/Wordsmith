@@ -183,6 +183,17 @@ static func snug(ci: CanvasItem, at: Vector2, s: String, c: Color, n: int, w: fl
 	_run(ci, Vector2(roundf(at.x - (width(s, n) - less * (s.length() - 1)) / 2.0), roundf(at.y)), s, c, n, less)
 
 
+## The same from the left at `at`.
+static func snug_left(ci: CanvasItem, at: Vector2, s: String, c: Color, n: int, w: float) -> void:
+	var over := width(s, n) - w
+	if over <= 0.0:
+		text(ci, at, s, c, n)
+		return
+	var less := clampf(ceilf(over / maxf(1.0, s.length() - 1.0)), 0.0, n - 1.0)
+	tell("text", ci, Rect2(at.x, at.y, width(s, n) - less * (s.length() - 1), 7.0 * n), s, n, "l", c)
+	_run(ci, at.round(), s, c, n, less)
+
+
 static func _run(ci: CanvasItem, at: Vector2, s: String, c: Color, n: int, less := 0.0) -> void:
 	var f: Dictionary = _L["fonts"][str(n)]
 	var h := float(f["h"])

@@ -488,7 +488,7 @@ func _attacks(pulse: bool) -> float:
 	var it: Array = []
 	for s in 3:
 		if hero.move_open(s):
-			it.append([s, 10.0 + (L.front[s].size() + L.behind[s].size()) * (HOLE + 2.0) + _sign_w(skills[s]), S.width(how[s]) + 8.0, S.width(how[s], S.LOW) + 8.0])
+			it.append(_block(s, how[s]))
 	var x0 := left()
 	var x1 := right()
 	var row := _row_now(it, x0, x1)
@@ -563,6 +563,14 @@ func _attacks(pulse: bool) -> float:
 func _wiped(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse: bool, big: bool) -> void:
 	H._ci.draw_set_transform(-H._wipe.position)
 	_slab(s, r, ready, skills, hot, pulse, big)
+
+
+## What the attack `s` takes up in the row: [which, how wide its slab, how wide what is written beside it, in S.LINE and in S.LOW] (`many` slots, else as many as it has).
+func _block(s: int, how: String, many := -1) -> Array:
+	var L = H.hero.loadout
+	if many < 0:
+		many = L.front[s].size() + L.behind[s].size()
+	return [s, 10.0 + many * (HOLE + 2.0) + _sign_w(H._skills()[s]), S.width(how) + 8.0, S.width(how, S.LOW) + 8.0]
 
 
 ## (the lunge's blade lies long: 42 dots)

@@ -233,8 +233,8 @@ func _t(s: String, x: float, y: float, c: Color, opts := {}) -> float:
 	if not S.ON:
 		return PF.draw(self, s, x, y, c, opts)
 	draw_set_transform(Vector2.ZERO)
-	var n: int = S.LINE if int(opts.get("scale", 1)) == 1 else (S.HEAD if int(opts["scale"]) == 2 else S.BIG)
-	# (told apart by their colour, not by their size: slate.gd)
+	# (its places are laid for letters of 14 dots, on an iPhone SE too: they have been so large here from the first)
+	var n: int = S.LOW if int(opts.get("scale", 1)) == 1 else (S.HEAD if int(opts["scale"]) == 2 else S.BIG)
 	var wide := S.text(self, Vector2(x, y) * 2.0, s, c, n, {"center": "c", "right": "r"}.get(str(opts.get("align", "")), "l"), opts.has("shadow"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	return wide / 2.0
@@ -242,7 +242,7 @@ func _t(s: String, x: float, y: float, c: Color, opts := {}) -> float:
 
 ## (a line of `s` as wide as `wd` game pixels at most)
 func _wrap(s: String, wd: float, font := "normal") -> Array:
-	return S.wrap(s, wd * 2.0) if S.ON else PF.wrap(s, wd, font)
+	return S.wrap(s, wd * 2.0, S.LOW) if S.ON else PF.wrap(s, wd, font)
 
 
 ## A box of its own fill and edge; `what` "slot", "panel" or "" of the new kit.

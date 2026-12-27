@@ -598,17 +598,27 @@ func stranger(_blink: bool) -> void:
 		return
 	if loot.won >= 0 and loot.won < loot.bag.size():
 		var it: Dictionary = loot.bag[loot.won]
-		var r := Rect2(x0, y, x1 - x0, 92.0)
+		# (its name on two lines where the half is narrow)
+		var nl: Array = S.wrap_even(str(it["name"]).to_upper(), x1 - x0 - 103.0, S.LINE)
+		var said: Array = S.wrap_even("A %s piece. It is in your bag." % I.RARITY_WORD[clampi(int(it["rarity"]), 0, 3)], x1 - x0 - 103.0, S.LOW)
+		var tall := 14.0 + 6.0 + nl.size() * S.STEP + 1.0 + said.size() * 19.0 - 5.0
+		var r := Rect2(x0, y, x1 - x0, maxf(92.0, tall + 26.0))
 		S.panel(I, r, false)
 		var c: Color = S.RARITY[clampi(int(it["rarity"]), 0, 3)]
-		var cr := Rect2(r.position + Vector2(13, 13), Vector2(66, 66))
+		var cr := Rect2(r.position + Vector2(13, roundf((r.size.y - 66.0) / 2.0)), Vector2(66, 66))
 		S.slot(I, cr, c)
 		N.thing(it["icon"], cr)
-		var nm := str(it["name"]).to_upper()
-		S.text(I, Vector2(cr.end.x + 14.0, y + 20.0), "YOU GOT", S.DIM, S.LOW)
-		S.text(I, Vector2(cr.end.x + 14.0, y + 40.0), nm, c, S.fit(nm, r.end.x - cr.end.x - 24.0, [S.LINE, S.LOW]))
-		S.text(I, Vector2(cr.end.x + 14.0, y + 46.0 + S.CAP), "A %s piece. It is in your bag." % I.RARITY_WORD[clampi(int(it["rarity"]), 0, 3)], S.TEXT, S.LOW)
-		y += 106.0
+		var ty := roundf(r.get_center().y - tall / 2.0)
+		S.text(I, Vector2(cr.end.x + 14.0, ty), "YOU GOT", S.DIM, S.LOW)
+		ty += 20.0
+		for l in nl:
+			S.text(I, Vector2(cr.end.x + 14.0, ty), l, c)
+			ty += S.STEP
+		ty += 1.0
+		for l in said:
+			S.text(I, Vector2(cr.end.x + 14.0, ty), l, S.TEXT, S.LOW)
+			ty += 19.0
+		y += r.size.y + 14.0
 	if I.gm_pick < 0:
 		lines("Tap a kind of piece to throw for it." if I._fingers() else "Click a kind of piece to throw for it.", y, S.DIM)
 		return
@@ -662,8 +672,8 @@ func _cards(y: float) -> void:
 		# (its two lines in the middle of its face)
 		var hn := S.LINE if tall else S.LOW
 		var ty := roundf(S.face(rr, on).get_center().y - (7.0 * hn + 5.0 + 14.0) / 2.0)
-		S.text(I, Vector2(rr.position.x + 12.0, ty), nm, S.CYAN if on else Color(R["label"][h["main"]]), hn)
-		S.text(I, Vector2(rr.position.x + 12.0, ty + 7.0 * hn + 5.0), pays, S.TEXT, S.LOW)
+		S.snug_left(I, Vector2(rr.position.x + 12.0, ty), nm, S.CYAN if on else Color(R["label"][h["main"]]), hn, bw - 20.0)
+		S.snug_left(I, Vector2(rr.position.x + 12.0, ty + 7.0 * hn + 5.0), pays, S.TEXT, S.LOW, bw - 20.0)
 		I._hits.append([rr, "cd_hand", key, null])
 	y += many * (rh + 3.0)
 	if I.cd_pick != "" and picked == null:
@@ -769,7 +779,10 @@ func lexicon(_blink: bool) -> void:
 		room = br.position.x - 10.0 - x0
 		z = minf(z, floorf((room + 4.0) / maxf(4.0, kept.size())) - 4.0)
 		sy = H - 10.0 - z
-	S.text(I, Vector2(x0, sy - 22.0), "KEPT FOR THE NEXT HERO" if not kept.is_empty() else "NONE KEPT FOR YOUR NEXT HERO YET", S.DIM, S.LOW)
+	var kl := "KEPT FOR THE NEXT HERO" if not kept.is_empty() else "NONE KEPT FOR YOUR NEXT HERO YET"
+	if I.lx_pick == "" and S.width(kl, S.LOW) + 12.0 + S.width("ONE MORE: %d GOLD" % loot.keep_cost(), S.LOW) > x1 - x0:
+		kl = "KEPT" if not kept.is_empty() else "NONE KEPT"
+	S.text(I, Vector2(x0, sy - 22.0), kl, S.DIM, S.LOW)
 	if I.lx_pick == "":
 		S.text(I, Vector2(x1, sy - 22.0), "ONE MORE: %d GOLD" % loot.keep_cost(), S.GOLD, S.LOW, "r")
 	if kept.is_empty():

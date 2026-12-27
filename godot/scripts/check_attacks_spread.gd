@@ -92,7 +92,7 @@ func _row(name: String) -> void:
 	var it: Array = []
 	for i in 3:
 		if h.move_open(i):
-			it.append([i, 10.0 + (h.loadout.front[i].size() + h.loadout.behind[i].size()) * 42.0 + 46.0, S.width(["TAP", "HOLD", "SWIPE+HOLD"][i]) + 10.0, S.width(["TAP", "HOLD", "SWIPE+HOLD"][i], S.LOW) + 8.0])
+			it.append(A._block(i, ["TAP", "HOLD", "SWIPE+HOLD"][i]))
 	var at: Array = []
 	for k in it:
 		var hw: float = A._aside(k, q["side"]) if not M.pad_live else 0.0
@@ -204,7 +204,7 @@ func _page_says(name: String) -> void:
 	for i in range(1, hs.size()):
 		steps.append(hs[i].position.y - hs[i - 1].position.y)
 	var first: float = inv._pouch[0]["r"].position.y if not inv._pouch.is_empty() else inv._strip_y
-	_line(hs.all(func(r): return r.size.y >= (50.0 if A.over else 63.0)) and steps.max() == steps.min() and inv._rows_end <= first and inv._tabs[-1]["r"].end.x <= inv._done.position.x,
+	_line(hs.all(func(r): return r.size.y >= 2.0 * S.CAP + 5.0 + 10.0) and steps.max() == steps.min() and inv._rows_end <= first and inv._tabs[-1]["r"].end.x <= inv._done.position.x,
 		"%s: slabs %s high, every %s, the rows end at %d, his words begin at %d; letters: tabs %d, names %d, how %d, hits %d" % [name, hs[0].size.y, steps, inv._rows_end, first, A.tab_n, A.name_n, A.how_n, A.hit_n])
 
 
@@ -312,9 +312,10 @@ func _deals() -> void:
 				_state(rows, 6, {})
 				var it: Array = []
 				for a in 3:
-					it.append([a, 10.0 + 84.0 + 46.0, S.width(["TAP", "HOLD", "SWIPE+HOLD"][a]) + 10.0, S.width(["TAP", "HOLD", "SWIPE+HOLD"][a], S.LOW) + 8.0])
+					it.append(M._hud._anew._block(a, ["TAP", "HOLD", "SWIPE+HOLD"][a], 2))
 				var q: Dictionary = A._lay_row(it, A.left(), A.right())
-				low += int(q["n"] == S.LOW)
+				# (the letters have one size on a phone now: how often how it is made must go over the names, or a name on a third line)
+				low += int(q["side"] == 0 or q["lines"].values().any(func(l): return l.size() > 2))
 			small[k[0]] = int(small.get(k[0], 0)) + low
 			says += " %s %d" % [k[0], low]
 		lines.append(says)
@@ -330,7 +331,7 @@ func _deals() -> void:
 		var it: Array = []
 		for a in 3:
 			rows.append([[all[rng.randi() % all.size()], all[rng.randi() % all.size()]], [all[rng.randi() % all.size()], all[rng.randi() % all.size()]]])
-			it.append([a, 10.0 + 4.0 * 42.0 + 46.0, S.width(["TAP", "HOLD", "SWIPE+HOLD"][a]) + 10.0, S.width(["TAP", "HOLD", "SWIPE+HOLD"][a], S.LOW) + 8.0])
+			it.append(M._hud._anew._block(a, ["TAP", "HOLD", "SWIPE+HOLD"][a], 4))
 		_state(rows, 30, {})
 		var q: Dictionary = A._lay_row(it, A.left(), A.right())
 		over += int(q["side"] == S.LOW)

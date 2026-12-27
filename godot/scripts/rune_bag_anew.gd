@@ -70,7 +70,7 @@ func draw(r: Rect2, smith: bool) -> void:
 	wee = 24.0 if fine else 36.0
 	var gx := x0 + rail + 8.0
 	var gw := x1 - 16.0 - gx
-	var cols := maxi(3, int(floorf(gw / (88.0 if fine else 112.0))))
+	var cols := maxi(3 if gw > 270.0 else 2, int(floorf(gw / (88.0 if fine else 112.0))))
 	var geo := [gx / K, tile_h / K + 2.0, 15.0, 24.0, row2 / K, cols, gw / K / cols]
 	if geo != [B.GRID_X, B.TILE_H, B.HEAD_H, B.CHIP, B.HEAD_Y, B._cols, B._tile_w]:
 		B._dirty = true
@@ -354,8 +354,10 @@ func _card() -> void:
 	var r := Rect2(x0 - 2.0, 8.0, x1 - x0 + 4.0, H - 18.0)
 	S.panel(ci, r)
 	_hit(r, "card")
-	_stone(w, r.position + Vector2(84, 80), 144.0)
-	var tx := r.position.x + 166.0
+	# (a narrow half, a tablet's: its stone a size smaller)
+	var z := 144.0 if r.size.x > 420.0 else 96.0
+	_stone(w, r.position + Vector2(12.0 + z / 2.0, 8.0 + z / 2.0), z)
+	var tx := r.position.x + z + 22.0
 	var room := r.end.x - 34.0 - tx
 	var nm := str(wd["name"]).to_upper()
 	S.text(ci, Vector2(tx, r.position.y + 20.0), nm, c, S.fit(nm, room, [S.BIG, S.HEAD, S.LINE, 2]))
@@ -372,7 +374,7 @@ func _card() -> void:
 	if B.ATTR.has(attr):
 		S.text(ci, Vector2(tx, r.position.y + 42.0 + 7.0 * S.BIG + 2.0 * S.STEP), "GROWS WITH " + B.ATTR[attr], B.inv.ATTR_COLOR[attr], S.LOW)
 	# the three
-	var y := r.position.y + 162.0
+	var y := r.position.y + maxf(z + 18.0, 42.0 + 7.0 * S.BIG + 2.0 * S.STEP + 26.0)
 	var bw := minf(floorf((r.size.x - 24.0 - 16.0) / 3.0), S.u(200.0))
 	var i := 0
 	for q in [["front", "IN FRONT"], ["behind", "BEHIND"], ["monster", "MONSTER"]]:
