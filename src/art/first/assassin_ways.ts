@@ -1,7 +1,7 @@
 // HOW THE ASSASSIN DRAWN LARGE STANDS, RUNS AND GOES ABOUT IN TOWN (art/first/assassin.ts paints him; his blows are art/first/assassin_moves.ts).
 // Still, then sudden: standing, only his breath, the hem of the cloak and now and then a finger's breadth of the blade move; running, he lies along his own
 // speed, the mask level, the cloak a long black flame behind him. At the game's own pace, 4.6 tiles a second, no foot slides.
-import { AF_BODY, AF_REST, drawn, rested } from './assassin_bones';
+import { AF_BODY, AF_REST, drawn, rested, tipped } from './assassin_bones';
 import { heading, norm, standing } from '../skeleton';
 import type { Bones, V3 } from '../skeleton';
 
@@ -37,29 +37,37 @@ export const STAND: AfMove = {
 
 // --- HE RUNS
 export const RUN_V = 4.6 * TILE, RUN_T = 16 / 30;
-/** One foot at a moment of the step (0: it comes down): how far before him, how high, how far on its toes. */
+/** One foot at a moment of the step (0: it comes down): how far before him, how high, how far on its toes. What of it is on the floor goes back exactly as fast as he runs. */
 function foot(u: number, stand: number, v: number, T: number, lift: number, more: number): { x: number; z: number; p: number } {
   const far = (v * T * stand) / 2, k = ((u % 1) + 1) % 1;
-  if (k < stand) { const s = k / stand; return { x: far - 2 * far * s, z: s > 0.6 ? 2.6 * ((s - 0.6) / 0.4) ** 1.5 : 0, p: s < 0.16 ? -12 * (1 - s / 0.16) : s > 0.45 ? 46 * soft((s - 0.45) / 0.55) : 0 }; }
-  const s = (k - stand) / (1 - stand), m = -v * T * (1 - stand) * more, s2 = s * s, s3 = s2 * s;
-  const x = (2 * s3 - 3 * s2 + 1) * -far + (s3 - 2 * s2 + s) * m + (3 * s2 - 2 * s3) * far + (s3 - s2) * m;
-  return { x, z: 2.6 * (1 - s) ** 3 + lift * Math.sin(Math.PI * Math.min(1, s * 1.0)) ** 1.15 * (1.25 - 0.75 * s), p: s < 0.34 ? 46 + 34 * soft(s / 0.34) : 80 - 92 * soft((s - 0.34) / 0.6) };
+  let x: number, up = 0, p: number;
+  if (k < stand) { const s = k / stand; x = far - 2 * far * s; p = s < 0.16 ? -12 * (1 - s / 0.16) : s > 0.45 ? 46 * soft((s - 0.45) / 0.55) : 0; }
+  else {
+    const s = (k - stand) / (1 - stand), m = -v * T * (1 - stand) * more, s2 = s * s, s3 = s2 * s;
+    x = (2 * s3 - 3 * s2 + 1) * -far + (s3 - 2 * s2 + s) * m + (3 * s2 - 2 * s3) * far + (s3 - s2) * m;
+    up = lift * Math.sin(Math.PI * s) ** 1.15 * (1.25 - 0.75 * s);
+    p = s < 0.34 ? 46 + 34 * soft(s / 0.34) : 80 - 92 * soft((s - 0.34) / 0.66);
+  }
+  const t = tipped(p);
+  return { x: x + t.x, z: t.z + up, p };
 }
 export const RUN: AfMove = {
   name: 'run', frames: 16, fps: 30, loop: true, gone: (t) => t * RUN_V,
   // (half the air goes with him, and it presses the cloak down: from straight before, no point of it may stand up over the hood like a horn)
   air: () => [74, 0, -46],
   pose: (t) => {
-    const u = t / RUN_T, S = 0.3, l = foot(u, S, RUN_V, RUN_T, 14, 1.5), r = foot(u + 0.5, S, RUN_V, RUN_T, 14, 1.5);
+    const u = t / RUN_T, S = 0.3, l = foot(u, S, RUN_V, RUN_T, 11, 1.5), r = foot(u + 0.5, S, RUN_V, RUN_T, 11, 1.5);
     // (the left foot is furthest before him about u = 0)
     const a = cos(u, 0.02), bob = cos(2 * u, 0.3);
     const q = drawn({
       ...standing(AF_BODY), px: 3, py: 0, pz: -8 + 2.2 * bob, yaw: -9 * a, pitch: 32, roll: 2 * a, twist: 26 * a, bend: 16, side: 0, hunch: 14, shrug: 0.4, faceTurn: 0, faceUp: 1,
       // (the arm goes against the leg: before him the fist comes up under the mask, behind him it brushes his hip; the elbow stays behind it, so that the blade trails)
-      lhIn: 2, lhx: 17 - 13 * a, lhy: 13.5 - 3.5 * -a, lhz: 35 - 5 * a, le: -10, rhIn: 2, rhx: 17 + 13 * a, rhy: -13.5 + 3.5 * a, rhz: 35 + 5 * a, re: -10,
+      lhIn: 2, lhx: 17 - 13 * a, lhy: 13.5 + 3.5 * a, lhz: 32.5 - 4.5 * a, le: -10, rhIn: 2, rhx: 17 + 13 * a, rhy: -13.5 + 3.5 * a, rhz: 32.5 + 4.5 * a, re: -10,
       lfx: l.x, lfy: -1, lfz: l.z, lfp: l.p, lft: 4, lk: 6, rfx: r.x, rfy: 1, rfz: r.z, rfp: r.p, rft: -4, rk: -6,
-    }, 16, 16, [0, -1, -0.3], [0, 1, -0.3]);
-    return { ...q, ...trailing(q, false, [-1, -0.12, -0.4], 0.8), ...trailing(q, true, [-1, 0.12, -0.4], 0.8) };
+    }, 22, 22, [0, -1, -0.7], [0, 1, -0.7]);
+    // (behind him a blade trails along his speed; before him it lies out along the forearm, as when he stands, so that it is seen and not lost behind his breast)
+    const back = (k: number): number => 0.06 + 0.74 * soft((0.75 - k) / 1.1);
+    return { ...q, ...trailing(q, false, [-1, -0.12, -0.4], back(a)), ...trailing(q, true, [-1, 0.12, -0.4], back(-a)) };
   },
 };
 /** A blade turned from where it lies along the forearm toward `to`, `k` of the way: running, both lie back along his own speed and never stand up behind his head. */
@@ -70,7 +78,7 @@ export function trailing(q: Bones, left: boolean, to: V3, k: number): Partial<Bo
 }
 
 // --- IN TOWN: tall for once and quite still, his weight on one leg, the cloak shut over his left side, the right hand on the grip of the dagger at his hip; the mask lowered, watching from under the hood.
-const ON_HILT = { rhIn: 2, rhx: 6, rhy: -12.4, rhz: 44.6 } as const;
+const ON_HILT = { rhIn: 2, rhx: 6.5, rhy: -8.1, rhz: 44.8 } as const;
 export const AF_TOWN: Bones = {
   ...standing(AF_BODY), px: 0, py: 1.4, pz: -1.6, yaw: 10, pitch: 1, roll: -3, twist: -6, bend: 5, side: 4, hunch: 9, shrug: 0.25, faceTurn: 0, faceUp: -10, faceTilt: 3,
   lhIn: 2, lhx: 9, lhy: 9, lhz: 40, le: -24, ...ON_HILT, re: -12,

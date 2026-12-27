@@ -20,12 +20,12 @@ const B = AF_BODY, D = Math.PI / 180, O: V3 = [0, 0, 0];
 // --- WHAT HE IS MADE OF: five tones each, a good step apart, darkest first --------------------------------------------------------------------
 const NIGHT = tones('#0b0b21', '#111630', '#18233c', '#26384f', '#587c8a');
 const JADE = tones('#063038', '#0a5a54', '#12936e', '#34d08e', '#a4f8c0');
-const SUIT = tones('#11142e', '#1c2b46', '#2f4c60', '#527c82', '#94bcae');
-const HOSE = tones('#0f1130', '#1a2146', '#2b3862', '#4a6288', '#869fb8');
+const SUIT = tones('#1a2440', '#223350', '#32505f', '#527c82', '#94bcae');
+const HOSE = tones('#1c2048', '#222b56', '#2f3d68', '#4a6288', '#869fb8');
 const LINEN = tones('#322a4a', '#665e7c', '#a49ca4', '#dcd2c4', '#fbf3e0');
 const BONE = tones('#2e2848', '#8a8398', '#beb6b2', '#f0e8d6', '#fffcf0');
 const BLADE = tones('#1f1e50', '#40568c', '#86a8c2', '#dcebee', '#fffef8');
-const LEATHER = tones('#110f2a', '#201d44', '#363660', '#565a86', '#8f98b8');
+const LEATHER = tones('#201e46', '#2a2856', '#3b3a68', '#565a86', '#8f98b8');
 const IRON = tones('#141432', '#30365a', '#5c6c8a', '#a4b4c0', '#eef2ec');
 const PIT = tones('#07071a', '#0a0a20');
 
@@ -33,8 +33,8 @@ const cloth = (k = 0) => (d: Look): number => {
   const lit = 1.3 + 2.25 * d.nl, dark = 0.55 + 0.6 * clamp(d.ny) + 0.4 * clamp(-d.nx) + 0.2 * d.nz;
   return k + dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
-/** (the mantle: what of it looks at the eye keeps some light even in the shade, so that the near shoulder comes forward) */
-const night: Stuff = { tones: NIGHT, shade: (d) => Math.max(cloth()(d), 0.7 + 1.15 * d.nz ** 2 - 0.7 * d.occ), rim: 0.6, under: 0.8, whole: 14 };
+/** (the mantle: what of it looks at the eye keeps some light even in the shade, so that the near shoulder comes forward; its lightest tone lies between the cloak's and the hood's crown, or from behind it is a patch sewn on) */
+const night: Stuff = { tones: [...NIGHT.slice(0, 4), ...tones('#3c566c')], shade: (d) => Math.max(cloth()(d), 0.7 + 1.15 * d.nz ** 2 - 0.7 * d.occ), rim: 0.6, under: 0.8, whole: 14 };
 const drape: Stuff = { tones: NIGHT, shade: (d) => Math.min(3.4, cloth(-0.15)(d)), rim: 0.5, under: 0.6, whole: 18 };
 const hoodS: Stuff = { tones: NIGHT, shade: cloth(0.1), rim: 0.7, under: 0.9, whole: 5 };
 const strips: Stuff = { ...drape, bold: 1.7, whole: 9 };
@@ -311,7 +311,7 @@ function mantle(f: Form, s: Skeleton): void {
   const fold = (deg: number, k: number): number => k * (0.9 * bump(deg, 40, 26) - 0.8 * bump(deg, 14, 14) - 0.7 * bump(deg, 66, 14) + 0.8 * bump(deg, 320, 26) - 0.8 * bump(deg, 346, 14) - 0.6 * bump(deg, 292, 14) + 0.7 * bump(deg, 180, 34) - 0.6 * bump(deg, 140, 14) - 0.6 * bump(deg, 220, 14));
   // (where it ends: a point over each arm, two before, three behind)
   const ends = (deg: number): number => 1.05 + 0.62 * Math.max(bump(deg, 92, 40), bump(deg, 268, 40)) + 0.5 * Math.max(bump(deg, 24, 26), bump(deg, 336, 26)) + 0.3 * Math.max(bump(deg, 132, 24), bump(deg, 228, 24)) + 0.95 * bump(deg, 180, 42);
-  f.begin('mantle', night, 0.3);
+  f.begin('mantle', night, 0.35);
   f.loft([0.1, 0.4, 0.7, 0.92, 1].map((t) => Array.from({ length: N }, (_, i) => { const a = (i / N) * 360, k = t * ends(a); return on(a, k, fold(a, 1.4 * t) + (t === 1 ? 0.3 : 0)); })), { back: jadeDim });
   const roll = (name: string, z: number, rf: number, rl: number, r: number, tip: number, off: number, shift: number): void => {
     f.begin(name, night, shift);

@@ -44,6 +44,12 @@ export function drawn(q: Bones, offR = 16, offL = 16, toR?: V3, toL?: V3): Bones
 }
 
 const UP = standing(AF_BODY);
+/** A FOOT THAT STANDS ON THE FLOOR while it is tipped (`deg`: onto its toes; below 0, onto its heel): how far its ankle is then before where it is when the foot is flat, and how far up, so that what
+ *  stands on the floor stays where it was and nothing of it goes under. */
+export function tipped(deg: number): { x: number; z: number } {
+  const a = deg / DEG, c = Math.cos(a), n = Math.sin(a), { ball, heel, ankle } = AF_BODY;
+  return deg >= 0 ? { x: ball - ball * c + ankle * n, z: ball * n + ankle * c - ankle } : { x: heel * c - heel + ankle * n, z: ankle * c - heel * n - ankle };
+}
 /**
  * HE STANDS LIKE A CAT BEFORE THE LEAP (chosen of eight as flat black shapes): right foot before, the left leg long behind on its toes; the left hand by the
  * floor, its blade rising back past the elbow; the right fist before his breast, its blade across under the mask; the mask looks straight ahead.
@@ -51,7 +57,7 @@ const UP = standing(AF_BODY);
 const restOf = (q: Bones): Bones => drawn(q, 10, 20, [0, -1, -0.6]);
 export const AF_REST: Bones = restOf({ ...UP, px: -1, py: 1, pz: -16.5, yaw: 6, pitch: 22, roll: 0, twist: -8, bend: 18, side: 0, hunch: 16, shrug: 0.5, faceTurn: 0, faceUp: 0,
   lhIn: 2, lhx: 26.5, lhy: 13.5, lhz: 9.5, le: -18, rhIn: 2, rhx: 28.5, rhy: -3, rhz: 36, re: -20,
-  rfx: 22.5, rfy: -7.5, rft: -8, rk: -14, lfx: -27, lfy: 10.5, lfz: 3, lfp: 34, lft: 26, lk: 26 });
+  rfx: 22.5, rfy: -7.5, rft: -8, rk: -14, lfx: -27, lfy: 10.5, lfz: tipped(34).z, lfp: 34, lft: 26, lk: 26 });
 /** The same stand with something of it changed: the blades stay on the forearms as he holds them there. */
 export const rested = (more: Partial<Bones>): Bones => restOf({ ...AF_REST, ...more });
 /** By name, for looking at them (tools/first/assassin_look.ts). */
