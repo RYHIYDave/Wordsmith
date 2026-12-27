@@ -8,8 +8,8 @@ const G = (gx: number, gy: number, gz: number, gaz: number, gel: number, grl = 0
 
 /** ONE, THE LIFT: feet wide as at the bar, knees out over them, the gun at his right hip and out before him, his left shoulder pushed to the eye with the arm that bears it, his head low in front of his shoulders. */
 export const LIFT: Pose = {
-  ...L(5, 7), ...R(4, -4.5), pz: -4.8, px: -1.5, py: 1.6, yaw: -15, twist: -24, pitch: 1, bend: 6, side: 1, hunch: 8, shrug: 0.2, faceTurn: 0, faceUp: -1,
-  ...G(-1.5, -18, -16.5, 4, 4), l: 'over', ou: 28, oa: 118, r: 'gun', le: 45, re: 0, em: 0.35,
+  ...L(1.5, 8), ...R(8, -4), pz: -4.8, px: -1.5, py: 1.6, yaw: -15, twist: -24, pitch: 1, bend: 6, side: 1, hunch: 8, shrug: 0.2, faceTurn: 0, faceUp: -1,
+  ...G(-1.5, -18, -16, 4, 8), l: 'over', ou: 28, oa: 118, r: 'gun', le: 45, re: 0, em: 0.35,
 };
 /** TWO, THE HAUL: the iron drags him forward: a long step, both arms long, the mouth low before his front foot, his back a hump over it. */
 export const HAUL: Pose = {
@@ -44,7 +44,7 @@ function going(name: string, n: number, pace: number, base: Pose, o: { wide: num
     // (the ball of his foot is what stays where it is; the heel comes up behind it)
     let ball: number, up: number, off = 0;
     if (u < o.bears) { const q = u / o.bears; ball = reach - 2 * reach * q; up = q < 0.14 ? -16 * (1 - q / 0.14) : q > 0.52 ? o.heel * Math.pow((q - 0.52) / 0.48, 1.4) : 0; }
-    else { const q = (u - o.bears) / (1 - o.bears), s = q * q * (3 - 2 * q); ball = -reach + 2 * reach * s; up = o.heel * (1 + 0.5 * Math.sin(Math.PI * Math.min(1, q * 2.4))) * (1 - Math.min(1, q * 1.15)) - 16 * Math.max(0, (q - 0.6) / 0.4); off = Math.sin(Math.PI * Math.pow(q, 0.82)) * o.lift; }
+    else { const q = (u - o.bears) / (1 - o.bears), s = q * q * (3 - 2 * q); ball = -reach + 2 * reach * s + Math.sin(Math.PI * Math.min(1, Math.max(0, (q - 0.45) / 0.55))) * o.wide; up = o.heel * (1 + 0.5 * Math.sin(Math.PI * Math.min(1, q * 2.4))) * (1 - Math.min(1, q * 1.15)) - 16 * Math.max(0, (q - 0.6) / 0.4); off = Math.sin(Math.PI * Math.pow(q, 0.82)) * o.lift; }
     const a = (up * Math.PI) / 180, x = ball - TOE * Math.cos(a) + 3.6 * Math.sin(a) + 7, z = (up > 0 ? toes(up) : up < 0 ? 4 * Math.sin(-a) : 0) + off;
     return left ? { lfx: x, lfy: y, lfz: z, lfp: up, lft: t, lk: kn } : { rfx: x, rfy: y, rfz: z, rfp: up, rft: t, rk: kn };
   };
@@ -57,13 +57,13 @@ function going(name: string, n: number, pace: number, base: Pose, o: { wide: num
   }
   return { name, n, loop: true, swings: true, keys };
 }
-export const RUN: CfMove = going('run', 18, GOES, P(CF_REST, { yaw: -17, twist: -24 }), { wide: 5, lift: 5.6, heel: 50, lean: 12, hunch: 9, sink: 6, bob: 2.3, sway: 8, swing: 6, bears: 0.42 },
+export const RUN: CfMove = going('run', 20, GOES, P(CF_REST, { yaw: -17, twist: -24 }), { wide: 5, lift: 8.5, heel: 58, lean: 13, hunch: 7, sink: 3.4, bob: 2.6, sway: 8, swing: 9, bears: 0.37 },
   (st, ro) => HIP(-1 - st * 0.4, -ro * 0.5, 0.6 - st * 2.0, ro * 2, 1.5 - st * 4));
 
 /** IN TOWN nobody is about to be shot at: the gun over his right shoulder as he carries a beam off a ship, his fist round its tiller before it, the other on his belt; one hip out. (Its way is told past upright, so that it goes over his shoulder on its way there and is never swung before him.) */
 export const TOWN: Pose = P(CF_REST, {
   ...L(3, 1, 0, 0, 24, 24), ...R(-1, 0, 0, 0, -30, -26), pz: -2.2, px: -1, py: 2.4, yaw: -6, twist: 4, roll: -3, pitch: -2, bend: 3, side: 5, hunch: 5, shrug: 0.05, faceTurn: 4, faceUp: 0,
-  ...G(13.5, -15, 13.5, 6, 150, 180), r: 'gun', ru: -1.8, l: 'free', lx: 11.5, ly: 17.5, lz: -21, lp: null, le: 10, re: 0,
+  ...G(13.5, -14.5, 13.5, 22, 150, 180), r: 'gun', ru: -1.8, l: 'free', lx: 11.5, ly: 17.5, lz: -21, lp: null, le: 10, re: 0,
 });
 export const TOWN_STAND: CfMove = { name: 'town_stand', loop: true, n: 60, swings: true, keys: [
   k(0, TOWN, { wv: 0 }), k(16, TOWN, { pz: -3.2, bend: 5, faceTurn: 10, gz: 13, wv: 0.5 }), k(31, TOWN, { py: 1.6, side: 4, bend: 2.4, faceTurn: 16, wv: 1 }), k(46, TOWN, { pz: -3.2, bend: 5, faceTurn: -6, gz: 13, wv: 1.5 }), k(60, TOWN, { wv: 2 }),

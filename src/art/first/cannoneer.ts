@@ -20,7 +20,7 @@ export type { CfSide };
 // ---- HIS COLOURS, seven tones each: pale and warm in the light, his own loud colour in the middle, violet and indigo in the dark
 const SKIN = ramp7('#2a1238', '#4e1f42', '#83384a', '#b8583e', '#e08650', '#f8b878', '#ffe6bc');
 const FACE = ramp7('#331640', '#5c2744', '#94434a', '#c96c50', '#ec9c6c', '#fbcb98', '#fff2d6');
-const HAIR = ramp7('#1a0e28', '#2a142e', '#401c30', '#5a2830', '#783a30', '#985234', '#bb7444');
+const HAIR = ramp7('#1a0e28', '#2a142e', '#3c1a30', '#522430', '#6c3230', '#8a4632', '#b0683e');
 const RED = ramp7('#2e0830', '#580a36', '#8a102e', '#bc1e2a', '#e03228', '#f4502e', '#ff8652');
 const CREAM = ramp7('#2a2650', '#443e6c', '#6c6488', '#988e9c', '#c2b6ac', '#e0d4be', '#f8f0d8');
 const BAND = ramp7('#181a44', '#202860', '#2b3a80', '#3a539e', '#5274ba', '#7a9cd4', '#aac6ea');
@@ -83,15 +83,16 @@ export function cfStuffs(b: Solid7, ember: number): Stuffs {
   const green = b.stuff({ ramp: GREEN, gain: 1.45, lift: -0.02, seam: 0.8, whole: 3, takes: 0.4 });
   return {
     band, green,
-    skin: b.stuff({ ramp: SKIN, gain: 1.5, lift: -0.09, steps: calm, seam: 0.8, whole: 7, takes: 0.35 }),
-    face: b.stuff({ ramp: FACE, gain: 1.25, lift: 0.0, steps: calm, seam: 0.9, whole: 3, takes: 0.3 }),
-    hair: b.stuff({ ramp: HAIR, gain: 1.45, lift: -0.02, steps: calm, seam: 0.6, whole: 4, takes: 0.2 }),
+    skin: b.stuff({ ramp: SKIN, gain: 1.5, lift: -0.09, steps: [1, 2, 2, 3, 4, 5, 6], seam: 0.8, whole: 7, takes: 0.35 }),
+    face: b.stuff({ ramp: FACE, gain: 1.3, lift: -0.04, steps: [1, 2, 2, 3, 4, 5, 5], seam: 0.9, whole: 3, takes: 0.3 }),
+    hair: b.stuff({ ramp: HAIR, gain: 1.45, lift: -0.02, steps: calm, seam: 1.7, whole: 4, takes: 0.2 }),
+    tache: b.stuff({ ramp: ramp7('#22102c', '#3a1a30', '#562630', '#703430', '#8c4a34', '#a8623c', '#c88650'), gain: 1.4, lift: 0.0, steps: calm, seam: 1.0, whole: 3, takes: 0.2 }),
     red: b.stuff({ ramp: RED, gain: 1.4, lift: -0.06, steps: calm, seam: 0.6, whole: 5, takes: 0 }),
     shirt: b.stuff({ ramp: CREAM, gain: 1.4, lift: -0.05, steps: calm, seam: 0.8, whole: 5, takes: 0.4, paint: (u, _v, t) => ((((Math.floor(u) % 2) + 2) % 2) ? [band, t] as const : 0) }),
-    slate: b.stuff({ ramp: SLATE, gain: 1.45, lift: -0.06, steps: calm, seam: 0.8, whole: 8, takes: 0.3 }),
+    slate: b.stuff({ ramp: SLATE, gain: 1.6, lift: -0.11, steps: calm, seam: 0.8, whole: 8, takes: 0.3 }),
     leather: b.stuff({ ramp: LEATHER, gain: 1.4, lift: -0.06, steps: calm, seam: 0.6, whole: 5, takes: 0.3 }),
-    boot: b.stuff({ ramp: BOOT, gain: 1.45, lift: -0.06, steps: calm, seam: 0.7, whole: 6, takes: 0.2 }),
-    oak: b.stuff({ ramp: OAK, gain: 1.4, lift: -0.08, steps: calm, seam: 0.7, whole: 5, takes: 0.3 }),
+    boot: b.stuff({ ramp: BOOT, gain: 1.6, lift: -0.13, steps: calm, seam: 0.7, whole: 6, takes: 0.2 }),
+    oak: b.stuff({ ramp: OAK, gain: 1.5, lift: -0.12, steps: calm, seam: 0.7, whole: 5, takes: 0.3 }),
     hoop: b.stuff({ ramp: HOOP, gain: 1.45, lift: -0.12, steps: calm, seam: 0.6, whole: 3, takes: 0.4 }),
     brass: b.stuff({ ramp: BRONZE, gain: 1.6, lift: -0.05, steps: calm, seam: 0.6, whole: 3, takes: 0.4 }),
     bronze: b.stuff({ ramp: BRONZE, gain: 1.75, lift: -0.13, steps: calm, seam: 0.6, whole: 6, takes: 0.5 }),
@@ -276,7 +277,7 @@ export function buildCf(o: CfPosed, kegs = 3): Solid7 {
     const kn = P(-1.24, -0.3, 0.12), lag = o.lag, tau = o.wave * TAU;
     b.ball('knot', m.red, kn, mul(ff, 2.2), mul(fl, 2.5), mul(fu, 2.2), 3, 6);
     // (two long ends: they hang, are blown the way he does not go, and wave)
-    for (const [i, L0, w0, y0] of [[0, 30, 3.4, -0.7], [1, 21, 2.9, 0.9]] as const) {
+    for (const [i, L0, w0, y0] of [[0, 30, 3.3, -0.7], [1, 20, 2.8, 0.9]] as const) {
       const n = 6, step = L0 / n, blow = add(mul(lag, 0.13), add(mul(ff, -0.5), mul(fl, -0.16 + i * 0.3))), flow = clamp(0.8 + len(lag) / 20);
       let p = at3(kn, fl, y0 * 1.2, ff, -1), dn = norm(add(mul(ff, -0.9), [0, 0, 0.3 - i * 0.4]));
       const pts: V3[] = [p], ways: V3[] = [dn];
@@ -285,16 +286,27 @@ export function buildCf(o: CfPosed, kegs = 3): Solid7 {
         dn = norm(add(mul(dn, 1), add(mul([0, 0, -1], g * (1 - 0.78 * flow)), add(mul(blow, 0.42), add(mul(fl, wv * 0.7), [0, 0, wv])))));
         p = at3(p, dn, step); pts.push(p); ways.push(dn);
       }
-      const rows = pts.map((q, k) => { const u0 = sq([0, 0, 1], ways[k], fl), c0 = cross(ways[k], u0), tw = 0.55 - i * 0.5 + 0.75 * Math.sin(tau - k * 0.8 - i), a = add(mul(u0, Math.cos(tw)), mul(c0, Math.sin(tw))), w = w0 * [0.55, 0.9, 1.12, 1.2, 1.18, 1.1, 0.75][k]; return [at3(q, a, w), at3(q, a, -w)]; });
-      for (let k = 0; k < n; k++) b.quad(`end${i}`, m.red, rows[k][0], rows[k + 1][0], rows[k + 1][1], rows[k][1], k % 2 ? -0.05 : 0.04);
+      // (a strip folded once along its middle, so that one half is in the light and one is not; its end cut aslant)
+      const rows = pts.map((q, k) => {
+        const u0 = sq([0, 0, 1], ways[k], fl), c0 = cross(ways[k], u0), tw = 0.42 - i * 0.75 + 0.26 * Math.sin(tau - k * 0.7 - i), a = add(mul(u0, Math.cos(tw)), mul(c0, Math.sin(tw))), h = add(mul(c0, Math.cos(tw)), mul(u0, -Math.sin(tw)));
+        const w = w0 * [0.42, 0.72, 0.95, 1.06, 1.08, 1.0, 0.8][k], f = 1.5 + 0.7 * Math.sin(tau - k * 1.1);
+        return [at3(q, a, w, ways[k], k === n ? 2.6 : 0), at3(q, h, f * (k ? 1 : 0.4), a, 0.1 * w), at3(q, a, -w, ways[k], k === n ? -2.2 : 0)];
+      });
+      for (let k = 0; k < n; k++) for (const e of [0, 1]) b.quad(`end${i}`, m.red, rows[k][e], rows[k + 1][e], rows[k + 1][e + 1], rows[k][e + 1], e ? -0.07 : 0.05);
     }
   }
   // (the beard: from ear to ear, broad over his breast, three thick locks; it shakes after him)
   const shake = (k: number): V3 => mul(sw, 0.5 * k), BR = (z: number, f: number, k: number, w: number, at: number, q: number, L?: Lumps): Row => { const r = hr(z, f, k, w, 0, at, L); return { ...r, c: add(r.c, shake(q)) }; };
-  skin(b, 'beard', m.hair, [BR(-0.16, 0.72, 0.1, 1.12, 0, 0), BR(-0.5, 1.12, 0.14, 1.26, 0, 0), BR(-1.0, 1.44, 0.2, 1.34, 0, 0.2, [[0, 20, 0.8]]), BR(-1.6, 1.42, 0.1, 1.2, 0.06, 0.6, [[0, 22, 1.0]]), BR(-2.2, 1.1, -0.1, 0.84, 0.18, 1), BR(-2.7, 0.6, -0.2, 0.36, 0.34, 1.2)], 10);
+  skin(b, 'beard', m.hair, [BR(-0.12, 0.6, 0.1, 1.14, 0, 0), BR(-0.4, 1.02, 0.14, 1.3, 0, 0), BR(-0.95, 1.16, 0.2, 1.4, 0, 0.2, [[24, 22, 0.7], [-24, 22, 0.7]]), BR(-1.5, 1.08, 0.1, 1.24, 0.08, 0.5, [[24, 22, 1.0], [-24, 22, 1.0], [0, 12, -0.8]]), BR(-2.05, 0.92, -0.1, 0.94, 0.16, 0.8, [[0, 14, -1.0]])], 12);
+  // (its locks: one long in the middle, one at each side, cut by nobody)
+  for (const [i, y, z, w] of [[0, 0.0, -3.5, 2.5], [1, 0.62, -2.9, 2.2], [2, -0.62, -3.0, 2.2]] as const) {
+    const Q = (x: number, yy: number, zz: number, r: number, q: number): V3[] => { const c = add(P(x, yy, zz), shake(q)); return [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([j, k]) => at3(c, ff, j * r * 0.85, fl, k * r)); };
+    b.loft('beard', m.hair, [Q(0.62, y * 0.8, -1.7, w, 0.7), Q(0.72, y * 0.9, -2.3, w * 0.86, 1), Q(0.7, y * 1.05, z, 0.3, 1.4)], { cap: [true, true], dk: () => [0.03, -0.03, 0.0][i] });
+  }
+  // (the moustache: two thick wings from under his nose down past the corners of his mouth, the lightest of his hair)
   for (const sd of [1, -1]) {
-    const Q = (x: number, y: number, z: number, r: number): V3[] => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([i, j]) => at3(P(x, y * sd, z), ff, i * r, fu, j * r));
-    b.loft('tache', m.hair, [Q(1.3, 0.0, -0.44, 1.2), Q(1.22, 0.5, -0.56, 1.6), Q(1.0, 1.02, -0.88, 1.2), Q(0.9, 1.3, -1.1, 0.4)], { cap: [true, true], dk: () => 0.12 });
+    const Q = (x: number, y: number, z: number, r: number, t = 1): V3[] => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([i, j]) => at3(P(x, y * sd, z), ff, i * r, fu, j * r * t));
+    b.loft('tache', m.tache, [Q(1.2, 0.0, -0.46, 0.9), Q(1.18, 0.42, -0.58, 1.4), Q(1.06, 0.88, -0.86, 1.2), Q(0.96, 1.1, -1.2, 0.35)], { cap: [true, true] });
   }
   if (!o.shut) for (const sd of [1, -1]) for (const on2 of ['face', 'cheek']) { b.dot(P(1.02, 0.46 * sd, 0.08), m.eye, 0, on2, 0, 0, 4); b.dot(P(0.94, 0.78 * sd, 0.08), m.eye, 5, on2, 0, 0, 4); }
   b.ball('gold', m.brass, P(-0.1, 1.3 * sideOf(s, fl), -0.5), mul(ff, 1.3), mul(fl, 0.8), mul(fu, 1.4), 3, 6);
