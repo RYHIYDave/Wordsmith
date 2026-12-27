@@ -88,11 +88,11 @@ export const paintShown = (p: Shown, side: RfSide, canvas?: { w: number; h: numb
 void at3; void dot; void sub;
 
 // ---------------------------------------------------------------------------------------------
-// HIS LISTS, as they are baked: how many pictures (30 a second), from which picture on every second one is enough, and which are packed (a sheet of their own to a side).
-export interface List { name: string; n: number; twos?: number; pack?: string }
+// HIS LISTS, as tools/first/bake.ts takes them in (tools/first/ranger_lists.ts): how many pictures (30 a second), from which picture on every second one is enough.
+export interface List { name: string; n: number; twos?: number; hit?: number; stride?: number }
 export const LISTS: List[] = [
-  { name: 'idle', n: 72, twos: 0 },
-  ...['tap1', 'tap2', 'tap3'].map((name) => ({ name, n: LONG + 1, twos: 14 })),
+  { name: 'stand', n: 72, twos: 0 },
+  ...['tap1', 'tap2', 'tap3'].map((name) => ({ name, n: LONG + 1, twos: 14, hit: HIT })),
 ];
 /** A thing he does round and round, `secs` long: gone through till his cloth goes round with it, its end laid into its beginning. */
 export function shownLoop(at: (k: number) => Posed, n: number, rounds: number, wind = 1): Shown[] {
@@ -105,7 +105,7 @@ export function shownLoop(at: (k: number) => Posed, n: number, rounds: number, w
 }
 const LOOPS: Record<string, () => Shown[]> = {
   // (STAND-IN till his partner's breathing is there)
-  idle: () => shownLoop(() => RF_GUARD as Posed, 72, 1),
+  stand: () => shownLoop(() => RF_GUARD as Posed, 72, 1),
 };
 export function listShown(name: string): Shown[] {
   const had = KEPT.get(name);

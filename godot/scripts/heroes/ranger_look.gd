@@ -271,6 +271,9 @@ func draw_air(c: CanvasItem) -> void:
 	if not sn.is_empty():
 		_sda.snipe_air(kit.h.world, sn, _t)
 	for p in kit.shots:
+		# (THE HEROES FIRST: his arrow painted as a lance: first/ranger.gd)
+		if Fx.WildRanger.newly(kit.h, p):
+			continue
 		var v := Vector2(p["vx"], p["vy"])
 		# (THE SNIPE: the streak behind the arrow it loosed, under the arrow: render/swap_fx.ts drawSnipeStreak)
 		if p.has("snipe") and (kit.h.fx == null or kit.h.fx.kit.page_of(kit.h) == ""):

@@ -46,7 +46,7 @@ function streak(f: Form, name: string, s: Stuff, x0: number, x1: number, y: numb
 export type FxName = 'arrow' | 'great' | 'gust' | 'greatgust' | 'punch' | 'greatpunch' | 'stuck';
 /** Each: how many pictures, how many ways round, its canvas (the middle is the middle). */
 export const RF_FX: Readonly<Record<FxName, { n: number; ways: number; w: number; h: number }>> = {
-  arrow: { n: 4, ways: 32, w: 220, h: 170 }, great: { n: 4, ways: 32, w: 300, h: 220 }, gust: { n: 6, ways: 16, w: 190, h: 170 }, greatgust: { n: 8, ways: 16, w: 280, h: 250 },
+  arrow: { n: 6, ways: 32, w: 220, h: 170 }, great: { n: 6, ways: 32, w: 300, h: 220 }, gust: { n: 6, ways: 16, w: 190, h: 170 }, greatgust: { n: 8, ways: 16, w: 280, h: 250 },
   punch: { n: 5, ways: 16, w: 200, h: 170 }, greatpunch: { n: 6, ways: 16, w: 280, h: 230 }, stuck: { n: 4, ways: 16, w: 90, h: 90 },
 };
 /** One of them as it stands at picture `i`, going the way +x. */
@@ -54,16 +54,16 @@ export function fxForm(name: FxName, i: number): Form {
   const f = new Form(), big = name.startsWith('great'), k = i / Math.max(1, RF_FX[name].n - 1);
   if (name === 'arrow' || name === 'great') {
     // THE LANCE: the air torn open round its head, wound once round its shaft, and a wake that frays away behind
-    const S = big ? 1.55 : 1, t = i * 90;
+    const S = big ? 1.55 : 1, t = i * 90, W = i === 0 ? 0.12 : i === 1 ? 0.5 : 1;
     arrowOn(f, [0, 0, 0], [1, 0, 0], { long: big ? 48 : 38, thick: big ? 1.4 : 1 });
     const T = -19 * (big ? 1.2 : 1);
-    streak(f, 'core', HOT, T - 1, T - 34 * S, 0, 0.1, 1.5 * S, 3 + i * 11);
-    streak(f, 'under', COOL, T - 2 - hash(i) * 5, T - (46 + 9 * hash(i + 5)) * S, 0, -2.6 * S, 1.9 * S, 9 + i * 7, 0.8);
-    streak(f, 'over', COOL, T - 3 - hash(i + 2) * 6, T - (38 + 14 * hash(i + 9)) * S, 0, 2.7 * S, 1.7 * S, 17 + i * 5, 0.8);
-    streak(f, 'far', FAINT, T - 18 * S, T - (62 + 12 * hash(i + 3)) * S, 2.2, 0.6, 1.5 * S, 31 + i * 3, 1.2);
+    streak(f, 'core', HOT, T - 1, T - 34 * S * W, 0, 0.1, 1.5 * S, 3 + i * 11);
+    streak(f, 'under', COOL, T - 2 - hash(i) * 5, T - (46 + 9 * hash(i + 5)) * S * W, 0, -2.6 * S, 1.9 * S, 9 + i * 7, 0.8);
+    streak(f, 'over', COOL, T - 3 - hash(i + 2) * 6, T - (38 + 14 * hash(i + 9)) * S * W, 0, 2.7 * S, 1.7 * S, 17 + i * 5, 0.8);
+    if (W === 1) streak(f, 'far', FAINT, T - 18 * S, T - (62 + 12 * hash(i + 3)) * S, 2.2, 0.6, 1.5 * S, 31 + i * 3, 1.2);
     hoop(f, 'turn', HOT, 4, 6.6 * S, t, 235, 4.4 * S, 40 + i, -13 * S);
     hoop(f, 'turn2', COOL, -10 * S, 8.6 * S, t + 170, 210, 3.8 * S, 50 + i, -14 * S);
-    if (big) hoop(f, 'turn3', FAINT, -27 * S, 10.5 * S, t + 320, 230, 4.2 * S, 60 + i, -16 * S);
+    if (big && W === 1) hoop(f, 'turn3', FAINT, -27 * S, 10.5 * S, t + 320, 230, 4.2 * S, 60 + i, -16 * S);
     return f;
   }
   if (name === 'gust' || name === 'greatgust') {
