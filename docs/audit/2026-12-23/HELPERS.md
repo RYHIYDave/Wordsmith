@@ -56,7 +56,7 @@ Running it:
 4. NO PART IS A PLAIN SHAPE. Ball, box, cone, stick, tube are not finished: a tooth swells at the gum, a stone has a broken face and drill marks, a plank has grain and a split end, a shoulder runs from the
    neck into the arm. No two alike. A mark is two dots at least. The solid (src/art/anew_solid.ts) gives form and light; that is half the work, the drawn things on it are the other half.
 5. NEVER FLATTER. One light from the upper left, and it is obeyed: a third of the figure really dark, sharp shadows thrown on himself, the COLOUR turns as it darkens (never plain black, never brown over all).
-   Crisp steps, no soft gradient, no smooth render's shine, no balloon. NO BLACK OUTLINES, round nothing and round no part of it: his words of 26 December to a skeleton with a dark seam round every bone: “Nothing should have those black cartoony outlines.  Nothing else in the game has those anymore”. Forms part by LIGHT AND SHADE: the one behind a whole tone darker; where a seam is needed it is the deep tone of its own stuff, never near black. COUNT IT with docs/audit/2026-12-26/tools/outlines.py on the cut-out: line at most 8 of 100, edge at most 60 (bones 27); src/art/picked_solid.ts lays such a seam by itself; round every hero and living monster one dot of light in its side's colour; a soft dark oval under who stands.
+   Crisp steps, no soft gradient, no smooth render's shine, no balloon. NO BLACK OUTLINES, BUT ON THE TWELVE HEROES: these all have the same one-dot dark line (#120f2c) round them, inside the cyan light, and where one part ends before another (his pick of the evening of 26 December, shown all twelve both ways: “Yeah A for the lining”; `deepSeams = false` in anew_solid.ts). On everything else none, round nothing and round no part of it: his words of 26 December to a skeleton with a dark seam round every bone: “Nothing should have those black cartoony outlines.  Nothing else in the game has those anymore”. Forms part by LIGHT AND SHADE: the one behind a whole tone darker; where a seam is needed it is the deep tone of its own stuff, never near black. COUNT IT with docs/audit/2026-12-26/tools/outlines.py on the cut-out: line at most 8 of 100, edge at most 60 (bones 27); src/art/picked_solid.ts lays such a seam by itself; round every hero and living monster one dot of light in its side's colour; a soft dark oval under who stands.
 6. The stuff is named at first sight: cloth hangs from somewhere in folds, iron has an edge and a dent, bone has joints, wet stone shines, skin is skin (not boards with straps).
 7. Glows are kept: cyan is the friend's; pink burning to gold is the enemy's; a real fire is orange. Nothing else glows. A light belongs to its thing and moves with it; it lights what is near.
 8. "UPDATED" MEANS A NEW DRAWING, never new colours on the old one: put the flat outlines side by side, if they are the same it is a repaint. Size, age and what he once chose about a face stay.
@@ -70,7 +70,7 @@ Running it:
 
 ## 4. Heroes: one family by the brush [24 to 27, 46]
 
-- Large calm planes, each stuff in three to five clear tones a good step apart, where one form lies over another a darker tone of its own stuff, not a black line. No specks, stripes, thin strokes, filigree. COUNT IT with
+- Large calm planes, each stuff in three to five clear tones a good step apart, where one form lies over another a darker tone of its own stuff (on a hero the one-dot dark line of all heroes). No specks, stripes, thin strokes, filigree. COUNT IT with
   docs/audit/2026-12-25/tools/patches.py on 1:1 cut-outs: 5 dots of one colour together or more, at most 45 of 100 neighbours of another colour (Cannoneer 6.2 and 38, Gladiator 4.7 and 45, Cleric 5.1 and 43,
   Assassin 6.3 and 38), in every move. For cloth and faces; a skeleton needs its gaps.
 - Tall or squat as his design says; alike is how he is PAINTED. Look at him beside three others, five times enlarged, front and back.
@@ -303,3 +303,14 @@ picture, no light or particles without a thought. File names that differ only in
 | the hand a figure strikes with | facings.gd (truly, hand); `--only=leftright --kinds=<your kinds>` |
 | is any baked picture cut off at its canvas's edge (a claw, a horn, a wing that ends in a straight line; the Demon's stand was) | docs/audit/2026-12-26/tools/cut_scan.py <godot/assets> --only=<your figure> --sheet=<out.jpg>: run it after every bake and LOOK at the sheet; wakes that only end there are fine |
 | how deadly, how long | docs/audit/2026-12-23/one-life/ (feat/one-life), check_boss_*_deadly.gd |
+
+## Added on the evening of 26 December (his words and what I overlooked)
+
+- A ROOM'S BACK WALLS ARE WHOLE AND OF ONE HEIGHT FROM CORNER TO CORNER; ITS FLOOR IS FLAT UP TO THE WALLS: no idle step, no platform, no low piece of wall between two high ones. (“Wall sections are missing and the floors have weird platforms”)
+- NO KNOCKBACK OF THE HERO, by nobody: he takes a hit where he stands.
+- EVERY LEVEL STANDS ON ITS OWN AT ONE GLANCE among all the others, and has its own kind of light; ideas for a place are real and calm, never extreme. (“Tone the ideas down, they don’t need to be that extreme.”)
+- Light in four flat steps with a clean edge = a stencil. Pale lilac on walls and rims = icing. A light dashed line along wall tops or rows of dark dashes on a floor = stitching. A square basin with even steps = a swimming pool. A floor of
+  huge even slabs in one grey = a parking lot.
+- A hero upright with one foot behind the other = a narrow column on one leg. Both feet are seen, set wide.
+- “More often” changes only how often: no tuning, no new round.
+- His word SWOLD = swipe and hold, a hero's big move. The game's own texts keep saying swipe and hold.

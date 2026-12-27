@@ -6,6 +6,13 @@ needs a reimagining.  She doesn’t look as good as you think she does.  Sure, s
 
 So: SAME characters, same clothes, same weapons, same brush. NEW drawing. NO burning words or signs on the weapons.
 
+## THE LINE (the owner's newest pick; it stands above every “no black line” in these briefs)
+
+On the evening of 26 December he was shown all twelve heroes both ways and picked: “Yeah A for the lining”. ALL HEROES HAVE THE SAME THIN DARK LINE: one dot of near-black indigo (#120f2c) round the whole
+figure, INSIDE the one-dot cyan light, and where one part ends before another. It is what `src/art/anew_solid.ts` lays with `deepSeams = false`, its default (docs/art/RULEBOOK.md on main, rule 16; art/ranger_calm.ts).
+One dot, never two; no second dark rim beside it; none along a fold or inside one and the same part (there a deeper tone of its own stuff); small things that belong together share one line. Cloth, hair and chains
+that hang loose carry it too. Monsters, townsfolk, places, things and what flies from a blow have none. outlines.py counts it as a fault: for a hero leave its `line` out, `edge` counts as ever.
+
 ## What is wrong today (looked at in a real fight, at the phone's size)
 
 - A hero is 58 dots high on a screen of 590, a tenth of it. Beside a boss he is lost, and half the time behind him.
@@ -19,7 +26,7 @@ So: SAME characters, same clothes, same weapons, same brush. NEW drawing. NO bur
 
 1. A QUARTER LARGER: his body 72 dots from sole to crown (58 today). His feet, his hit circle and his pace stay. The dots gained are used for DRAWING: they are never the old picture blown up.
 2. HE IS THE CLEAREST THING ON THE SCREEN: three clear steps of light on him (nearly white, his own loud colour, deep indigo), one great light plane near the eye, one deep shadow. He stands off from a pale floor, a dark
-   one and a red one. The one-dot cyan light round him stays. No black line anywhere.
+   one and a red one. The one-dot cyan light round him stays, and inside it the one-dot dark line of all heroes (THE LINE, above).
 3. A POSE WITH INTENT even when he stands still: weight on one leg, a shoulder pushed toward the eye, large near and small far, the weapon a great clean shape of its own. As a flat black shape one knows who it is.
 4. CLOTH, HAIR, CHAINS HAVE A LIFE OF THEIR OWN: they lag, whip round after the blow, settle; a little wind when he stands.
 5. THE BODY DOES THE HITTING: he coils before it (the time stays as it is: his pick of November), then hips, shoulder, arms, blade, one after the other; the step carries him in; he overshoots and has to catch the weight.

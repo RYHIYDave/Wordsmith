@@ -5,6 +5,13 @@ looks at” hold for every hero, word for word. Pictures: docs/audit/2026-12-26/
 
 SAME character, same clothes, same weapon, same family of colours, same brush. NEW drawing, on bones of its own, a quarter larger than today. No burning words or signs on the weapons. The Demon stays as he is: he is the measure.
 
+## THE LINE (the owner's newest pick; it stands above every “no black line” in these briefs)
+
+On the evening of 26 December he was shown all twelve heroes both ways and picked: “Yeah A for the lining”. ALL HEROES HAVE THE SAME THIN DARK LINE: one dot of near-black indigo (#120f2c) round the whole
+figure, INSIDE the one-dot cyan light, and where one part ends before another. It is what `src/art/anew_solid.ts` lays with `deepSeams = false`, its default (docs/art/RULEBOOK.md on main, rule 16; art/ranger_calm.ts).
+One dot, never two; no second dark rim beside it; none along a fold or inside one and the same part (there a deeper tone of its own stuff); small things that belong together share one line. Cloth, hair and chains
+that hang loose carry it too. Monsters, townsfolk, places, things and what flies from a blow have none. outlines.py counts it as a fault: for a hero leave its `line` out, `edge` counts as ever.
+
 ## What nine8.jpg shows, true of all of them
 
 They are NARROW COLUMNS ON ONE LEG: seen from the front left one foot hides the other, arms and weapon lie before the belly, everything is upright. The Demon is wide and low, a limb thrown toward the eye. So: BOTH FEET SEEN, set wide;
@@ -64,5 +71,5 @@ art/first-warrior-blows as soon as they stand there; what your hero needs beyond
 
 ## The gate
 
-Before a report: the hero beside the Demon and the Stoker at one scale; on a pale floor, a dark one, a red one; one second at the phone's size: is he the first thing you look at? No black line, no speck, no stripe, no filigree: large calm planes. A face that is
+Before a report: the hero beside the Demon and the Stoker at one scale; on a pale floor, a dark one, a red one; one second at the phone's size: is he the first thing you look at? The one-dot dark line of all heroes and no other (THE LINE, above), no speck, no stripe, no filigree: large calm planes. A face that is
 right eight times enlarged. Hands with fingers. The weapon truly held, from all eight sides, never passing from hand to hand. docs/audit/2026-12-26/tools/outlines.py and cut_scan.py. If you would not bet on his yes, draw it again.
