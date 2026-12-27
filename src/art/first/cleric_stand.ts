@@ -1,7 +1,7 @@
 // THE CLERIC DRAWN LARGE: STANDING, RUNNING, AND AT EASE IN TOWN (27 December 2026). Her blows: art/first/cleric_moves.ts.
 //   STANDING she bars the way; she breathes, the head of the flail swings slowly on its chain, a wind lifts habit and veil. Its first picture is `CF_REST`: every blow begins and ends there.
 //   RUNNING she strides: chest up, head level; heel down, the weight over it, off the toes; the foot that stands goes back exactly as fast as the floor does at her pace; no knee above the belt, no hop.
-//      The flail low at her right side, its head swinging beside her knee, there and back once in two steps, never lower than a hand over the floor; the shield close before her left side.
+//      The flail low at her right side, its head swinging beside her knee, there and back once in two steps, never lower than a hand over the floor; the shield pushed out ahead of her, where she runs.
 //   IN TOWN the shield is out, the flail over her right shoulder, its head hanging behind her arm; her feet closer, her weight on one leg.
 import { CF_BODY, CF_FLAIL, CF_LINE, CF_REST, haftOf, leftFoot, leftHand, rightFoot, rightHand, shieldAt } from './cleric_bones';
 import type { ShieldAt } from './cleric_bones';
@@ -55,10 +55,10 @@ export const RUN: ClericMove = {
     const lean = 9;
     return { ...standing(B), px: 1, py: 1.3 * Math.sin(p * TAU + 0.5), pz: -5.4 + 1.7 * up, yaw: -10 * c - 3, pitch: lean, roll: -2.4 * s, twist: 17 * c + 1, bend: 2, side: 2.2 * s, faceTurn: 0, faceUp: 1,
       lfx: l.x, lfy: 0.5, lfz: l.z, lfp: l.toes, lft: 7, lk: 6, rfx: r.x, rfy: -0.5, rfz: r.z, rfp: r.toes, rft: -9, rk: -8,
-      ...rightHand(4 + 5 * c, -26, 45.5 + 0.8 * up, -56, 58 + 3 * c), re: -8, ...leftHand(13 - 3.5 * c, 26.5, 45 + 1.1 * up), le: -10 } as Bones;
+      ...rightHand(4 + 5 * c, -26, 45.5 + 0.8 * up, -56, 58 + 3 * c), re: -8, ...leftHand(28.5 - 1.6 * c, 12.5, 43.5 + 1.0 * up), le: -6 } as Bones;
   },
   head: (s, f) => hangs(s, -20 + 14 * Math.cos((f / RUN_FRAMES - 0.2) * TAU), -10),
-  shield: (s, f) => shieldAt(s, 14 - 3 * Math.cos((f / RUN_FRAMES) * TAU), 4),
+  shield: (s, f) => shieldAt(s, 0),
   wind: (f) => [-222 - 10 * Math.sin((f / RUN_FRAMES) * TAU * 2), 0, 0],
 };
 

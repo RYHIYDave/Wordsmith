@@ -9,3 +9,6 @@
 - Cloth (habit, veil) follows by itself: `drape` steps it through a move once (`art/first/cleric_habit.ts`; how it lies is worked out from the bones alone, so it never wraps round her). Only the bones, the flail's head and the shield are yours to say.
 - She is painted by `paintCleric(skeleton, side, { cloth, head, shield, ... })` (`art/first/cleric.ts`); standing, running and at ease in town: `art/first/cleric_stand.ts`.
 - To look: `tools/first/cleric_look.ts` (her stand), `cleric_strip.ts` (a move as a strip), `cleric_check.ts` (feet, bones, chain, cloth in numbers), `cleric_blink.ts` (do her planes blink), `cleric_cuts.ts` and `cleric_page.py` (cut-outs, the page).
+- THE SHIELD IS PUSHED OUT AHEAD, where she looks: the left arm goes straight out before its shoulder, the palm flat behind the pane, the pane square to the way she faces (`shieldAt(s, 0)`), its middle at the
+  height of her chest. Never out to her side, never over her head. In town there is none. `cleric_check.ts` measures it (arm at most 15 degrees off the way she looks, the pane at most 5). `3_eight_sides.jpg` shows it.
+- No cyan on her face, her band or her wimple: the shield's light does not fall there.
