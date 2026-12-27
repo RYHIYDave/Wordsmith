@@ -117,14 +117,23 @@ function veilLies(s: Skeleton, wind: V3, turn: number): Sheet {
 /** All her cloth, as it would lie if she stood still so. */
 export const lies = (s: Skeleton, wind: V3, turn = 0): Sheet[] => [...PANELS.map((p) => habitLies(s, p, wind)), veilLies(s, wind, turn)];
 
+const EASY = 8, wayOf = (s: Skeleton): number => { const f = beltOf(s).f; return Math.atan2(f[1], f[0]) / D; };
 /** HER CLOTH ON ITS WAY: step it with her bones; it follows them. */
 export class Follows {
-  q: Sheet[]; private readonly v: Sheet[];
-  constructor(s: Skeleton, wind: V3, turn = 0) { this.q = lies(s, wind, turn); this.v = this.q.map((a) => a.map((r) => r.map((): V3 => [0, 0, 0]))); }
+  q: Sheet[]; private readonly v: Sheet[]; private way: number;
+  constructor(s: Skeleton, wind: V3, turn = 0) { this.way = wayOf(s); this.q = lies(s, wind, turn); this.v = this.q.map((a) => a.map((r) => r.map((): V3 => [0, 0, 0]))); }
   step(s: Skeleton, wind: V3, turn: number, dt: number): void {
     const to = lies(s, wind, turn), legs = legsOf(s), over = overSteel(s);
-    this.q.forEach((sheet, n) => sheet.forEach((row, i) => row.forEach((p, j) => {
-      const k = i / (sheet.length - 1);
+    // (WHERE HER HIPS ARE TORN ROUND THE HABIT IS TORN ROUND WITH THEM, the hem a little less: left behind, its front hung over the wrong leg and was blown up to a ball. Only what is faster than
+    // `EASY` degrees a picture: as she runs her hips never turn so fast, and nothing is changed. And only round to her left, the way the flail goes: when she throws herself behind the shield, to her right,
+    // she runs out from under it and it must stream behind her)
+    const way = wayOf(s), d = ((way - this.way + 540) % 360) - 180, torn = Math.max(0, d - EASY * 30 * dt), mid = beltOf(s).c; this.way = way;
+    this.q.forEach((sheet, n) => sheet.forEach((row, i) => row.forEach((p0, j) => {
+      const k = i / (sheet.length - 1); let p = p0;
+      if (torn && i && n < PANELS.length) {
+        const a = torn * mix(1, 0.7, k) * D, c = Math.cos(a), e = Math.sin(a), x = p[0] - mid[0], y = p[1] - mid[1], v = this.v[n][i][j];
+        p = [mid[0] + x * c - y * e, mid[1] + x * e + y * c, p[2]]; this.v[n][i][j] = [v[0] * c - v[1] * e, v[0] * e + v[1] * c, v[2]];
+      }
       if (!i) { row[j] = to[n][0][j]; return; }
       // (how quickly it comes: at once where it hangs, late at the hem; it swings past by a little)
       const veil = n === PANELS.length, w = veil ? (i < 3 ? 75 - 12 * i : mix(42, 11, Math.sqrt(k))) : mix(60, 15, Math.sqrt(k)), z = veil ? 0.5 : 0.55, a = sub(mul(sub(to[n][i][j], p), w * w), mul(this.v[n][i][j], 2 * z * w)), v = add(this.v[n][i][j], mul(a, dt));
