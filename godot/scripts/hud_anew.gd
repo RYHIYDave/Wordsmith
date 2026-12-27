@@ -38,12 +38,17 @@ const MAP := 284.0
 
 ## (how far in from the HUD's own left and right edge, its phone's notch already taken off)
 func left() -> float:
-	return maxf(8.0, SIDE - H.position.x)
+	return maxf(8.0, _in_by() - H.position.x)
+
+
+## (a tablet's corners reach not so far in, and its screen is the narrowest in dots: the gear screen does the same there)
+func _in_by() -> float:
+	return SIDE if H.get_viewport_rect().size.x >= 900.0 else 14.0
 
 
 func right() -> float:
 	var view: float = H.get_viewport_rect().size.x
-	return H.size.x - maxf(8.0, SIDE - (view - H.position.x - H.size.x))
+	return H.size.x - maxf(8.0, _in_by() - (view - H.position.x - H.size.x))
 
 
 func _gp(r: Rect2) -> Rect2:
@@ -188,7 +193,7 @@ func _corner(pulse: bool) -> float:
 	var pr := Rect2(x + GLOBE - 27.0, y, 54.0, 54.0)
 	var hears: Array = S.apart([fr, pr])
 	H._flask = _gp(hears[0])
-	H._inv_button = _gp(hears[1])
+	H._inv_button = _gp((hears[1] as Rect2).intersection(Rect2(left(), 0.0, H.size.x, H.size.y)))
 	# (a point waiting: the pack glows cyan, and LEVEL UP stands under it. NOTHING STANDS BESIDE THE PACK, his words, 26 Dec 2026: “There doesn't need to be
 	# runes next to the inventory button.  Or a number”)
 	var pts: int = loot.points if loot != null and Inv.LEVELUP_GEAR else 0
@@ -221,7 +226,7 @@ func _corner(pulse: bool) -> float:
 	if ask != "":
 		var br := Rect2(left(), y + (34.0 if main != null and int(main.guide.point) == 4 else 10.0), maxf(S.u(196.0), S.width(ask) + 24.0), S.TALL)
 		hears = S.apart([fr, pr, br])
-		H._inv_button = _gp(hears[1])
+		H._inv_button = _gp((hears[1] as Rect2).intersection(Rect2(left(), 0.0, H.size.x, H.size.y)))
 		if ask == "LEVEL UP":
 			H._level_button = _gp(hears[2])
 		else:
