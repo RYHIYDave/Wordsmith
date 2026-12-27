@@ -5,7 +5,7 @@
 ##   of one tone by how it faces. The screen is the picture's own dots, so what is drawn here is as crisp as he is.
 ## WHAT ONE IS (`cloth` of his lists, tools/first/bake.ts):  {at: the place of his room it hangs from ("knot"), off: [ahead, to his left, up] from there, long, n: points, w: [how broad at its
 ## root, at its broadest, at its foot], beat: how quick its wave, seed, heavy: how much its weight counts, tear: how far each point of its torn foot runs out, tones: five, darkest first,
-## shade: tones added, trunk: how far it keeps from the line from his hips to his neck}
+## shade: tones added, trunk: how far it keeps from the line from his hips to his neck, head: and from the middle of his head (`head` in his room)}
 extends RefCounted
 
 const RIGHT := Vector3(0.70710678, -0.70710678, 0.0)
@@ -18,6 +18,8 @@ const WEIGHT := 130.0
 const WAVE := 0.72
 const BREEZE := Vector3(-78.0, 12.0, 14.0)
 const STEP := 1.0 / 120.0
+## (before him only what is so much nearer the eye than the middle of him, dots)
+const NEARER := 7.0
 ## The one dot of a friend's light round it, as it stands over a floor (his own is laid thin over it: src/art/hero3_knight.ts FRIEND_RIM).
 const RIM := Color("#1c8296")
 
@@ -45,7 +47,7 @@ class End extends RefCounted:
 			p[i] = root + back * seg * i * 0.9 + Vector3(0, 0, -seg * i * 0.4)
 			q[i] = p[i]
 
-	func step(root: Vector3, wind: Vector3, a0: Vector3, a1: Vector3, r: float, dt: float) -> void:
+	func step(root: Vector3, wind: Vector3, a0: Vector3, a1: Vector3, r: float, head: Vector3, hr: float, dt: float) -> void:
 		t += dt
 		var beat := float(of["beat"])
 		var seed_ := float(of["seed"])
@@ -87,6 +89,12 @@ class End extends RefCounted:
 					var l := o.length()
 					if l < r and l > 0.001:
 						at = c + o * (r / l)
+				if hr > 0.0:
+					# (never before his face: off his head, and rather over it or behind it than round it)
+					var o := at - head
+					var l := o.length()
+					if l < hr and l > 0.001:
+						at = head + o * (hr / l)
 				if at.z < 1.2:
 					at.z = 1.2
 				p[i] = at
@@ -99,6 +107,9 @@ var _laid := false
 var _root: Array[Vector3] = []
 var _wind := Vector3.ZERO
 var _foot := Vector3.ZERO
+var _hips := Vector3.ZERO
+var _neck := Vector3.ZERO
+var _head := Vector3.ZERO
 ## (what is behind him and what is before him, laid anew each time: corners, colours)
 var pts := [PackedVector2Array(), PackedVector2Array()]
 var cols := [PackedColorArray(), PackedColorArray()]
@@ -131,6 +142,8 @@ func step(dt: float, side: int) -> void:
 	var a0: Vector3 = here + first.turned(trunk[0], side)
 	var a1: Vector3 = here + first.turned(trunk[1], side)
 	var goal: Vector3 = first.turned(BREEZE, side)
+	var skull = first.room("head")
+	var head: Vector3 = here + first.turned(skull, side) if skull != null else Vector3.ZERO
 	var roots: Array[Vector3] = []
 	for e in ends:
 		var o: Array = e.of.get("off", [0, 0, 0])
@@ -149,11 +162,14 @@ func step(dt: float, side: int) -> void:
 		var k := float(j + 1) / steps
 		for i in ends.size():
 			# (its root carried smoothly from where it was to where it is)
-			ends[i].step(_root[i].lerp(roots[i], k), _wind, a0, a1, float(ends[i].of.get("trunk", 8.5)), STEP)
+			ends[i].step(_root[i].lerp(roots[i], k), _wind, a0, a1, float(ends[i].of.get("trunk", 8.5)), head, float(ends[i].of.get("head", 0.0)) if skull != null else 0.0, STEP)
 	if steps > 0:
 		for i in ends.size():
 			_root[i] = roots[i]
-	_lay(here, (a0 + a1) / 2.0)
+	_hips = a0
+	_neck = a1
+	_head = head if skull != null else a1
+	_lay(here)
 
 
 ## (he is not shown new) Begun afresh when he is again.
@@ -171,10 +187,9 @@ func _shift(by: Vector3) -> void:
 
 
 ## Its pieces now, on the screen from the floor point under him: (four corners as two triangles) those behind him, those before him.
-func _lay(here: Vector3, heart: Vector3) -> void:
+func _lay(here: Vector3) -> void:
 	pts = [PackedVector2Array(), PackedVector2Array()]
 	cols = [PackedColorArray(), PackedColorArray()]
-	var mid := heart.dot(EYE)
 	for ei in range(ends.size() - 1, -1, -1):
 		var e := ends[ei]
 		var n := e.n
@@ -220,20 +235,20 @@ func _lay(here: Vector3, heart: Vector3) -> void:
 		for i in tear.size():
 			var a := _across(L[M], C[M], R[M], float(i) / tear.size())
 			var b := _across(L[M], C[M], R[M], float(i + 1) / tear.size())
-			_piece(e, here, mid, [a, a.lerp(b, 0.7 if i % 2 else 0.3) + T * float(tear[i]), b], add)
+			_piece(e, here, [a, a.lerp(b, 0.7 if i % 2 else 0.3) + T * float(tear[i]), b], add)
 		for m in range(M - 1, -1, -1):
 			var one := [L[m], L[m + 1], C[m + 1], C[m]]
 			var two := [C[m], C[m + 1], R[m + 1], R[m]]
 			var up := (L[m] - R[m]).dot(EYE) > 0.0
-			_piece(e, here, mid, two if up else one, add)
-			_piece(e, here, mid, one if up else two, add)
+			_piece(e, here, two if up else one, add)
+			_piece(e, here, one if up else two, add)
 
 
 static func _across(l: Vector3, c: Vector3, r: Vector3, u: float) -> Vector3:
 	return l.lerp(c, u * 2.0) if u <= 0.5 else c.lerp(r, u * 2.0 - 1.0)
 
 
-func _piece(e: End, here: Vector3, mid: float, q: Array, add: float) -> void:
+func _piece(e: End, here: Vector3, q: Array, add: float) -> void:
 	var n: Vector3 = (q[1] - q[0]).cross(q[-1] - q[0]).normalized()
 	if n.dot(EYE) < 0.0:
 		n = -n
@@ -241,7 +256,10 @@ func _piece(e: End, here: Vector3, mid: float, q: Array, add: float) -> void:
 	var ny := n.dot(UP)
 	var nl := maxf(0.0, (nx * SUN.x + ny * SUN.y + n.dot(EYE) * SUN.z) / 1.0174)
 	var c := e.tones[clampi(roundi(1.35 + 2.1 * nl + add), 0, e.tones.size() - 1)]
-	var over := 1 if (q[0] as Vector3).dot(EYE) > mid else 0
+	# (before what of him is at its own height: his trunk; from the neck up his head)
+	var p0: Vector3 = q[0]
+	var by: Vector3 = _head if p0.z > _neck.z else _hips.lerp(_neck, clampf((p0.z - _hips.z) / maxf(1.0, _neck.z - _hips.z), 0.0, 1.0))
+	var over := 1 if p0.dot(EYE) - p0.z * 0.5 > by.dot(EYE) - by.z * 0.5 + NEARER else 0
 	var at: Array[Vector2] = []
 	for v: Vector3 in q:
 		var d := v - here
