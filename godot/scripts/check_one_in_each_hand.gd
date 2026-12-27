@@ -333,12 +333,22 @@ func _shot() -> void:
 	L.derive()
 	h.life = h.max_life
 	await M._wait(0.5)
+	for q in L.gear:
+		print("SHOT WEARS %s: %s" % [q, _tell(L.gear[q])])
+	print("SHOT %s to %s, %s a second, all damage %s, crit %s, dex %s" % [h.stats["dmg_min"], h.stats["dmg_max"], h.stats["aps"], h.stats["dmg_pct"], h.stats["crit_chance"], h.stats["dex"]])
 	M._inv.open_on(0)
+	M._inv._press("tab", "gear")
 	await M._wait(0.8)
 	await _snap("%s_%s" % [tag, "_".join(who)])
-	M._inv._press("bag", 1)
+	# (a card of the off hand's, laid beside what he has on there; and with nothing on there)
+	M._inv._tap_piece("bag", 2)
 	await M._wait(0.4)
-	await _snap("%s_%s_main" % [tag, "_".join(who)])
-	M._inv._press("bag", 3)
+	M._inv._press("gb_compare", null)
 	await M._wait(0.4)
-	await _snap("%s_%s_off" % [tag, "_".join(who)])
+	await _snap("%s_%s_card" % [tag, "_".join(who)])
+	M._inv._picked = {}
+	L.gear["mainhand"] = null
+	L.gear["offhand"] = null
+	L.derive()
+	await M._wait(0.3)
+	await _snap("%s_%s_empty" % [tag, "_".join(who)])
