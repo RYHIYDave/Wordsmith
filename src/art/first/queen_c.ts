@@ -14,7 +14,7 @@ export const pic = (x: number, up: number, to = 0): V3 => { const p = add(mul(PL
 /** A place of the floor by the picture from in front. */
 const floorAt = (x: number, to: number): V3 => pic(x, -to * 0.57735, to);
 
-const ASH = ramp('#1f1a34', '#3a3354', '#625a78', '#9189a0', '#bdb4be', '#e2dad9', '#fdf9f3');
+const ASH = ramp('#1f1a34', '#3c3557', '#69617f', '#9d95aa', '#cbc3ca', '#ebe5e1', '#fffdf9');
 const WHITE = ramp('#2a2244', '#4f4569', '#81779a', '#b3abbf', '#dcd6dc', '#f5f1ee', '#ffffff');
 const BLACK = ramp('#07060f', '#0f0d1d', '#19162d', '#282442', '#3d385f', '#625c8a', '#9b96be');
 const BONE = ramp('#271b38', '#483a57', '#7b6b7f', '#aa9b9f', '#d6c8bb', '#f4ead9', '#fffef8');
@@ -22,7 +22,7 @@ const SKIN = ramp('#2b2342', '#51456f', '#857aa2', '#b8adc6', '#e0d8e2', '#f9f5f
 /** Where one tone ends and the next begins: the last only where the light falls full. */
 const SEVEN = [0.15, 0.28, 0.41, 0.55, 0.7, 0.88], SIX = [0.16, 0.31, 0.46, 0.64, 0.85];
 const HAIR = ramp('#262844', '#474c6e', '#7a829e', '#b0b8c8', '#dde2e8', '#ffffff');
-const DEAD = ramp('#0f0e20', '#1f1e3a', '#363855', '#575d7b', '#8790a6', '#c3ccd2');
+const DEAD = ramp('#0f1024', '#1b2341', '#2f4063', '#506988', '#86a2b5', '#cbdde2');
 
 export interface PoseC {
   hip: V3; waist: V3; chest: V3; neck: V3; head: V3;
@@ -36,9 +36,9 @@ export interface PoseC {
   feet?: readonly [V3, V3];
   /** The spine from its butt to its head; how far along it the near hand holds it; the blade's middle line; the way square to the blade; the side its edge is on. */
   spine: readonly V3[]; hold: number; blade: readonly V3[]; flat: V3; inner: V3;
-  /** Her robe, open before her: its top from her far shoulder round her nape to the near one; its hem: where on the way round (0 to 1) each of its corners lies, whether a hand of the dead holds it there, and how
+  /** Her robe, open before her: its top from her far shoulder round her nape to the near one; its hem: where on the way round (0 to 1) each of its corners lies, whether a hand of the dead holds it there (1), or it is a torn end or the bottom of a tear (2), and how
    *  deep it hangs from there to the next; the way it leaves her shoulders and the way it comes to the hem; how many long folds, how deep. */
-  robe: { top: readonly V3[]; hem: readonly (readonly [number, V3, 0 | 1, number])[]; leave: readonly V3[]; come: readonly V3[]; folds: number; deep: number; seed: number };
+  robe: { top: readonly V3[]; hem: readonly (readonly [number, V3, 0 | 1 | 2, number])[]; /** The slow wave through its free end: how high. */ wave: number; leave: readonly V3[]; come: readonly V3[]; folds: number; deep: number; seed: number };
   /** The gown: the middle of it at the hip, the thigh, the knee, the shin, the hem; how far out ahead, behind, aside; how its folds turn on the way down; where its tail goes;
    *  open over the near leg: at which side (degrees), from how far down, how wide at the hem (half). */
   gown: { mid: readonly V3[]; ahead: readonly number[]; behind: readonly number[]; side: readonly number[]; swirl: number; tail: V3; tailAt: number; slit: number; slitFrom: number; slitWide: number };
@@ -64,13 +64,13 @@ export const STAND: PoseC = {
   blade: [pic(64, 62.6, 13), pic(78, 70, 13), pic(85, 85, 13), pic(83, 102, 13), pic(70, 116, 13), pic(46, 124, 13)], flat: TO, inner: pic(46, 90, 13),
   robe: {
     top: [[1.4, -10.2, 75.4], [-4.6, -6, 78.2], [-6.8, 0, 79], [-6.6, 5.4, 77.4], [-3.6, 10.6, 73.6]],
-    hem: [[0, pic(-25, 10, 1), 1, 4], [0.17, pic(4, 14, -15), 1, 5], [0.36, pic(45, 29, -15), 1, 0], [0.47, pic(79, 41, -12), 0, 0], [0.56, pic(108, 50, -5), 0, 0], [0.63, pic(92, 30, 5), 0, 0], [0.73, pic(70, 16, 10), 1, 6], [0.87, pic(44, 10, 13), 1, 6.5], [1, pic(20, 9, 14), 1, 0]],
+    hem: [[0, pic(-25, 10, 1), 1, 4], [0.17, pic(4, 14, -15), 1, 5], [0.36, pic(45, 29, -15), 1, 0], [0.46, pic(80, 41, -12), 0, 0], [0.55, pic(115, 58, -7), 2, 2], [0.61, pic(91, 39, -1), 2, 0], [0.66, pic(104, 33, 3), 2, 3], [0.73, pic(70, 15, 10), 1, 6], [0.87, pic(44, 10, 13), 1, 6.5], [1, pic(20, 9, 14), 1, 0]],
     leave: [[-6, -10, -52], [-14, -8, -74], [-14, 2, -92], [-12, 12, -96], [-6, 14, -62]],
-    come: [[10, -26, -30], [-20, -8, -24], [-56, 26, -14], [-70, 58, 14], [-60, 56, 20], [-22, 34, -14], [2, 16, -40]], folds: 11, deep: 2.6, seed: 0.2,
+    come: [[10, -26, -30], [-20, -8, -24], [-56, 26, -14], [-70, 58, 14], [-60, 56, 20], [-22, 34, -14], [2, 16, -40]], folds: 11, deep: 2.6, seed: 0.2, wave: 0,
   },
   gown: { mid: [[2.2, 0.5, 57], [2.2, 0.6, 46], [2.2, 0.6, 35], [-1.4, 1.8, 24], [-8, 5, 11.6]], ahead: [6.0, 6.5, 5.8, 5.4, 6.4], behind: [6.4, 7.2, 6.2, 6.4, 9.6], side: [6.9, 7.5, 6.3, 5.8, 7.4], swirl: 40, tail: [-22, 20, 3], tailAt: 140, slit: 44, slitFrom: 0.25, slitWide: 62 },
   dead: [{ x: -40, to: 10, up: 3, way: [0.2, 0.3, 1], turn: 14, curl: [0.2, 0.3, 0.44, 0.62], fan: 38, big: 1.24 }],
-  bear: [{ hem: 0, x: -6, to: 4, big: 1.12, turn: -12, inside: true }, { hem: 1, x: 3, to: -4, big: 1.1, turn: -10 }, { hem: 2, x: -4, to: -4, big: 1.14, turn: 6 }, { hem: 6, x: 8, to: 4, big: 1.12, turn: 14 }, { hem: 7, x: -5, to: 5, big: 1.18, turn: -10 }, { hem: 8, x: 5, to: 4, big: 1.12, turn: 6 }],
+  bear: [{ hem: 0, x: -6, to: 4, big: 1.12, turn: -12, inside: true }, { hem: 1, x: 3, to: -4, big: 1.1, turn: -10 }, { hem: 2, x: -4, to: -4, big: 1.14, turn: 6 }, { hem: 7, x: 7, to: 4, big: 1.12, turn: 14 }, { hem: 8, x: -5, to: 5, big: 1.18, turn: -10 }, { hem: 9, x: 5, to: 4, big: 1.12, turn: 6 }],
   sole: { wrist: pic(-3.5, -4.5, 16), floor: pic(1, -10, 16.5) },
   hair: [
     [[-3, -2.4, 3.4], [-10, -3, 3.6], [-18, 0, 0], [-27, 6, 1.6], [-37, 14, -3]],
@@ -78,8 +78,8 @@ export const STAND: PoseC = {
     [[-3.6, 2, 0.4], [-9, 3.4, -7], [-16, 7, -15], [-24, 14, -16], [-33, 24, -23]],
     [[-3.4, -1, 2.8], [-11, -1, 1], [-20, 2, -4], [-30, 9, -3], [-42, 18, -8]],
     [[-4, 0.6, -0.6], [-10, 1.6, -11], [-17, 5.4, -21], [-24, 11, -25], [-32, 19, -33]],
-    [[-4.6, -1.4, 0], [-11.4, -3.4, -13], [-17, -3, -27], [-21, 0.4, -40], [-27, 5, -51]],
-    [[-4.8, 0.4, -0.6], [-12, 0.6, -14], [-18, 2, -29], [-23, 6, -42], [-31, 12.6, -50]],
+    [[-4.6, -1.4, 0], [-13, -3.4, -11], [-22, -3, -24], [-34, 1.4, -36], [-48, 9, -45]],
+    [[-4.8, 0.4, -0.6], [-13.4, 0.8, -12], [-23, 3, -26], [-36, 9, -39], [-51, 18, -47]],
   ],
 };
 
@@ -111,15 +111,16 @@ export const SWING: PoseC = {
 
 export function queenC(p: PoseC): { clay: Clay; stamps: Stamp[]; light: Light } {
   const c = new Clay(), M = {
-    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.26, whole: 9, least: 1 }),
+    ash: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.42, whole: 10, least: 1 }),
     white: c.stuff({ ramp: WHITE, cuts: SEVEN, gain: 1.08, lift: 0.0, through: 0.35, whole: 6, rim: 1, least: 1 }),
     inside: c.stuff({ ramp: ASH, cuts: SEVEN, gain: 0.9, lift: 0.06, sky: 1.3, through: 0.5, whole: 9, most: 4, least: 1 }),
     black: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.94, lift: 0.0, through: 0.4, whole: 7, most: 4 }),
     bodice: c.stuff({ ramp: BLACK, cuts: SEVEN, gain: 0.6, lift: 0, whole: 2, most: 2, part: 0 }),
     bone: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.0, rim: 1, whole: 3 }),
     rib: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.0, lift: 0.1, whole: 2, bold: 1.15, part: 0, least: 2 }),
-    spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.08, lift: 0, rim: 1, whole: 2, bold: 1.2 }),
-    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.06, sun: 0.8, sky: 1.3, whole: 9, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
+    spine: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 1.08, lift: 0, rim: 1, whole: 2, casts: false }),
+    disc: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.5, lift: -0.05, whole: 2, most: 1, casts: false }),
+    blade: c.stuff({ ramp: BONE, cuts: SEVEN, gain: 0.9, lift: 0.06, sun: 0.8, sky: 1.3, whole: 9, casts: false, paint: (d) => (d.tag === 3 ? 1 : d.tag === 1 ? -1 : 0) }),
     torn: c.stuff({ ramp: ramp('#5a5478', '#938dac', '#cdc7d2', '#f1eadf', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.16 ? 4 : d.u < 0.42 ? 3 : d.u < 0.68 ? 2 : d.u < 0.86 ? 1 : 0] }),
     cold: c.stuff({ ramp: ramp('#1d4a68', '#2b8fa6', '#55d2dc', '#b0f8f4', '#ffffff'), glows: true, whole: 4, paint: (d) => [d.u < 0.1 ? 4 : d.u < 0.34 ? 3 : d.u < 0.62 ? 2 : d.u < 0.84 ? 1 : 0] }),
     skin: c.stuff({ ramp: SKIN, cuts: SIX, gain: 1.02, lift: 0.04, whole: 3, least: 1 }),
@@ -163,10 +164,10 @@ function body(c: Clay, M: Mats, p: PoseC): Form {
 function corset(c: Clay, M: Mats, p: PoseC, torso: Form): void {
   const base = add(p.waist, mul(p.chestW[2], -3)), top = chestAt(p, -0.4, 0, 6), axis = (h: number): V3 => lerp3(base, top, h), [cf, cl] = p.chestW;
   const on = (deg: number, h: number, off: number): V3 => { const a = (deg * Math.PI) / 180; return onSkin(torso, axis(h), add(mul(cf, Math.cos(a)), mul(cl, Math.sin(a))), off); };
-  const list = [[0.03, 0.1, 0.3, 48], [0.24, 0.31, 0.5, 30], [0.45, 0.52, 0.68, 9], [0.67, 0.74, 0.86, 9]] as const;
+  const list = [[0.0, 0.04, 0.14, 46], [0.23, 0.29, 0.4, 28], [0.46, 0.53, 0.64, 9], [0.69, 0.76, 0.87, 9]] as const;
   for (const s of [1, -1]) list.forEach(([hF, hS, hB, stop], i) => {
     const pts = Array.from({ length: 13 }, (_, k) => { const t = k / 12, deg = mixn(178, stop, t), h = t < 0.5 ? mixn(hB, hS, sm(t * 2)) : mixn(hS, hF, sm(t * 2 - 1)); return on(s * deg, h + (i < 2 && t > 0.82 ? (t - 0.82) * 0.45 : 0), 0.4); });
-    c.tube(`rib${i}${s}`, M.rib, pts, i < 2 ? [0.8, 0.95, 1.05, 1.05, 0.85, 0.2] : [0.8, 0.95, 1.05, 1.05, 0.95, 0.85], { n: 7, steps: 26 });
+    c.tube(`rib${i}${s}`, M.rib, pts, i < 2 ? [0.7, 0.85, 0.95, 1.0, 0.85, 0.2] : [0.7, 0.85, 0.95, 1.0, 0.95, 0.85], { n: 7, steps: 26 });
   });
   // (the uppermost runs out to her shoulders, a collar bone each side)
   for (const s of [1, -1]) c.tube(`collar${s}`, M.rib, [on(s * 8, 0.9, 0.5), on(s * 40, 0.97, 0.6), at3(lerp3(p.neck, s > 0 ? p.shL : p.shR, 0.86), p.chestW[2], 1.7, cf, 1.2)], [0.9, 1.0, 0.45], { n: 7, steps: 9 });
@@ -176,11 +177,12 @@ function corset(c: Clay, M: Mats, p: PoseC, torso: Form): void {
 function legs(c: Clay, M: Mats, p: PoseC): void {
   p.legs.forEach(([hip, knee, ankle], i) => {
     const d = norm(sub(ankle, knee)), toe = at3(ankle, norm(p.feet?.[i] ?? add(d, [0.55, 0, -0.5])), 9), heel = at3(ankle, [-1, 0, -0.35], 1.3);
-    const kn = norm(sub(knee, lerp3(hip, ankle, 0.5))), f = grow(1.0, bent(i ? [lerp3(hip, knee, 0.72), knee] : [hip, lerp3(hip, knee, 0.45), lerp3(hip, knee, 0.86), knee], i ? [3.0, 2.5] : [5.0, 4.2, 2.8, 2.5], 8), egg(at3(knee, kn, 0.7), [1.7, 1.9, 2.0]), bent([knee, at3(lerp3(knee, ankle, 0.3), kn, -0.9), lerp3(knee, ankle, 0.66), ankle], [2.2, 2.6, 1.8, 1.15], 9), bent([heel, at3(ankle, d, 0.6), lerp3(ankle, toe, 0.55), toe], [1.0, 1.3, 1.3, 0.4], 8));
+    const kn = norm(sub(knee, lerp3(hip, ankle, 0.5))), top = i ? lerp3(hip, knee, 0.72) : hip, f = grow(1.0, bent([top, lerp3(top, knee, 0.5), at3(knee, kn, 0.3), at3(lerp3(knee, ankle, 0.3), kn, -0.7), lerp3(knee, ankle, 0.68), ankle], i ? [3.0, 2.8, 2.4, 2.5, 1.7, 1.15] : [5.0, 4.0, 2.55, 2.6, 1.7, 1.15], 22), bent([heel, at3(ankle, d, 0.6), lerp3(ankle, toe, 0.55), toe], [1.0, 1.3, 1.3, 0.4], 8));
     lay(c, `leg${i}`, M.skin, f, [Math.min(hip[0], ankle[0], toe[0]) - 7, Math.min(hip[1], ankle[1]) - 7, toe[2] - 2], [Math.max(hip[0], knee[0]) + 7, Math.max(hip[1], ankle[1]) + 7, hip[2] + 2], 0.55);
   });
 }
 
+const len3 = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** The unbroken stretches of a line with gaps in it. */
 function runs(l: readonly (V3 | undefined)[]): V3[][] { const out: V3[][] = []; let now: V3[] = []; for (let i = 0; i <= l.length; i++) { const p = l[i]; if (p) now.push(p); else { if (now.length > 5) out.push(now); now = []; } } return out; }
 /** The black silk: close over hip and thigh, its folds turning on the way down, its hem lifted by the hands under it and drawn off behind her in a tail. */
@@ -255,7 +257,7 @@ function hemAt(o: PoseC['robe'], u: number): { p: V3; f: number; swag: boolean }
   const f = clamp((u - h[i][0]) / (h[i + 1][0] - h[i][0])), [, A, ha, sag] = h[i], [, B, hb] = h[i + 1], chord = sub(B, A), Q = (k: number): V3 => h[k < 0 ? 0 : k > n ? n : k][1];
   const ta = ha ? chord : mul(sub(B, Q(i - 1)), 0.55), tb = hb ? chord : mul(sub(Q(i + 2), A), 0.55), g = ha && hb ? mixn(f, sm(f), 0.7) : ha ? Math.pow(f, 1.3) : hb ? 1 - Math.pow(1 - f, 1.3) : f, g2 = g * g, g3 = g2 * g;
   const q = add(add(mul(A, 2 * g3 - 3 * g2 + 1), mul(ta, g3 - 2 * g2 + g)), add(mul(B, -2 * g3 + 3 * g2), mul(tb, g3 - g2)));
-  return { p: [q[0], q[1], q[2] - sag * 4 * g * (1 - g)], f, swag: !!(ha && hb) };
+  return { p: [q[0], q[1], q[2] - sag * 4 * g * (1 - g)], f, swag: ha === 1 && hb === 1 };
 }
 /** Her robe: lines of silk from her shoulders to the hem, each leaving the one and coming to the other its own way; long folds down it, and between two hands the hem hangs in swags. Under it, those who carry it. */
 function robe(c: Clay, M: Mats, p: PoseC): void {
@@ -272,7 +274,8 @@ function robe(c: Clay, M: Mats, p: PoseC): void {
       // (a long fold: a broad round ridge, a narrow valley; it dies into the swags, and where the silk is gathered in a hand)
       const x = u * o.folds + 0.3 * Math.sin(u * 13 + v * 2.2) + o.seed, k = Math.floor(x), g = x - k, long = (2 * Math.pow(Math.abs(Math.sin(x * Math.PI)), 0.6) - 1.2) * (0.72 + 0.28 * Math.sin(k * 2.6 + 1)), near = sm((v - 0.5) / 0.5);
       const w = ((1 - v) * 15) / (bow + 0.05), hang = swag ? 1.25 * Math.cos(w * Math.PI * 2) * Math.exp(-0.75 * w) * Math.sqrt(bow) * near : 0, deep = o.deep * Math.min(1, 0.1 + 1.5 * v) * (swag ? 1 - near * (1 - 0.35 * bow) : 1) * Math.min(1, 8 * u + 0.2, 8 * (1 - u) + 0.2);
-      const z = at3(q, n, deep * long + hang);
+      const free = sm((u - 0.36) / 0.12) * (1 - sm((u - 0.64) / 0.1)), wave = o.wave * free * sm((v - 0.3) / 0.4) * Math.sin(v * 9.5 - u * 7 + 0.4);
+      const z = at3(q, n, deep * long * (1 + 0.25 * free) + hang + wave);
       if (v > 0.06 && v < (swag ? 0.86 : 0.97) && u > 0.02 && u < 0.98) { if (g < 0.07) put(valley, k, i, z); if (Math.abs(g - 0.4) < 0.04) put(ridge, k, i, z); }
       return z;
     }));
@@ -282,7 +285,7 @@ function robe(c: Clay, M: Mats, p: PoseC): void {
   for (const l of ridge.values()) runs(l).forEach((r) => c.line('robe', r, { add: 1 }, 1.2));
   // (the swags: a dark line and a light one from hand to hand; the hem's own edge)
   for (let s = 0; s < o.hem.length - 1; s++) {
-    if (!o.hem[s][2] || !o.hem[s + 1][2]) continue;
+    if (o.hem[s][2] !== 1 || o.hem[s + 1][2] !== 1) continue;
     for (const [up, add0] of [[0.075, -1], [0.11, 1], [0.165, -1]] as const) { const l: V3[] = []; for (let k = 1; k <= 23; k++) { const f = k / 24, u = mixn(o.hem[s][0], o.hem[s + 1][0], f), v = 1 - up * 4 * f * (1 - f), i = v * R, j = Math.round(u * N), i0 = Math.floor(i); l.push(lerp3(rows[i0][j], rows[Math.min(R, i0 + 1)][j], i - i0)); } c.line('robe', l, { add: add0 }, 1.4); }
   }
   c.line('robe', rows[R], { add: 1 }, 1.4);
@@ -309,14 +312,14 @@ function deadHand(c: Clay, m: number, name: string, r: PoseC['dead'][number], i:
 
 /** The spine she reaps with, and its moon. */
 function scythe(c: Clay, M: Mats, p: PoseC): void {
-  const N = 17, S = even(p.spine, N * 4), n = p.flat;
+  const N = 12, S = even(p.spine, N * 6), n = p.flat;
+  c.tube('spine', M.disc, S.filter((_, i) => i % 6 === 0), [1.3, 1.5, 1.9], { n: 7, steps: 48 });
   for (let i = 0; i < N; i++) {
-    const a = S[i * 4], b = S[i * 4 + 3], q = lerp3(a, b, 0.5), z = norm(sub(b, a)), up = norm(sub(U, mul(z, z[2]))), t = i / (N - 1), r = mixn(1.45, 2.15, sm(t * 1.2)) * (i === N - 1 ? 1.25 : 1), hidden = Math.abs(i / N - p.hold) < 0.045;
-    // (a body with a waist, the long process on its upper side leaning back, one to each side)
-    c.tube('spine', M.spine, [at3(q, z, -1.75), at3(q, z, -0.9), at3(q, z, 0.6), at3(q, z, 1.6)], [r * 0.95, r * 0.74, r * 0.74, r], { n: 9, steps: 8 });
-    if (!hidden) { c.tube('spine', M.spine, [at3(q, up, r * 0.5), at3(at3(q, up, r * 1.7), z, -0.7), at3(at3(q, up, r * 2.5), z, -1.8)], [r * 0.5, r * 0.42, 0.18], { ry: [r * 0.34, r * 0.3, 0.12], ref: z, n: 6, steps: 5 }); for (const s of [1, -1]) c.tube('spine', M.spine, [at3(q, n, s * r * 0.5), at3(at3(q, n, s * r * 1.6), up, -0.6)], [r * 0.4, 0.2], { n: 6, steps: 3 }); }
+    const a = S[i * 6], b = S[i * 6 + 6], q = lerp3(a, b, 0.5), z = norm(sub(b, a)), up = norm(sub(U, mul(z, z[2]))), t = i / (N - 1), r = mixn(1.9, 2.7, sm(t * 1.1)), l = len3(a, b) * 0.4, hidden = Math.abs((i + 0.5) / N - p.hold) < 0.05 || (p.gripR !== undefined && Math.abs((i + 0.5) / N - p.gripR) < 0.05);
+    // (a body with a waist, wide at both its ends, a gap to the next; the long process on its upper side leaning back, one to each side)
+    c.tube('spine', M.spine, [at3(q, z, -l), at3(q, z, -l * 0.5), at3(q, z, l * 0.45), at3(q, z, l)], [r, r * 0.8, r * 0.8, r], { n: 10, steps: 8 });
+    if (!hidden) { c.tube('spine', M.spine, [at3(q, up, r * 0.5), at3(at3(q, up, r * 1.5), z, -0.8), at3(at3(q, up, r * 2.3), z, -2.4)], [r * 0.52, r * 0.44, 0.2], { ry: [r * 0.36, r * 0.32, 0.14], ref: z, n: 7, steps: 6 }); for (const s of [1, -1]) c.tube('spine', M.spine, [at3(q, n, s * r * 0.5), at3(at3(q, n, s * r * 1.5), up, -0.9)], [r * 0.42, 0.24], { n: 6, steps: 3 }); }
   }
-  c.tube('spine', M.spine, S.filter((_, i) => i % 4 === 0), [0.9, 0.9], { n: 7, steps: 40 });
   const b = moon(c, 'blade', M.blade, p.blade, [2.0, 3.7, 4.9, 4.8, 3.3, 0.1], n, p.inner, { thick: 1.5, edge: 0.24 });
   c.line('blade', b.edge.slice(1), { tone: 6 }, 1.6);
   // (what the blade has torn out of the air: tongues along the way it came, broad at the steel, each gone at its own time)

@@ -116,6 +116,8 @@ export interface Stuff {
   whole?: number;
   /** Thin things count for more in a dot than they fill. */
   bold?: number;
+  /** It throws no shadow on the rest of her (false). */
+  casts?: boolean;
   /** It burns: no shadow on it and none from it; its tone is what `paint` says, or the middle one. */
   glows?: boolean;
   /** Lowest and highest tone the light may give it. */
@@ -481,7 +483,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     fill(Q[0], Q[1], Q[2], Q[3], Q[4], Q[5], Q[6], Q[7], Q[8], sw, sh, (i, z, u, w) => { if (z > Z[i]) { Z[i] = z; T[i] = t; Uu[i] = u; Vv[i] = w; } });
   }
   const casts: number[] = [];
-  for (let t = 0; t < n0; t++) if (!clay.stuffs[MM[t]].glows) casts.push(t);
+  for (let t = 0; t < n0; t++) if (!clay.stuffs[MM[t]].glows && clay.stuffs[MM[t]].casts !== false) casts.push(t);
   const sun = new Seen(P, casts, L, LS), sky = WAYS.map((d) => new Seen(P, casts, d, SKY)), glow = B ? new Seen(casts.length ? P : [], casts, B, 2.5) : null;
   // ---- each dot: whose it is, how much light it has
   const part = new Int32Array(N).fill(-1), stuff = new Int32Array(N).fill(-1), z1 = new Float32Array(N).fill(-Infinity), val = new Float32Array(N), who = new Int32Array(N).fill(-1), lit = new Float32Array(N), open = new Float32Array(N), nrm: V3[] = new Array(N), here: V3[] = new Array(N);
