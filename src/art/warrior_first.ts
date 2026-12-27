@@ -20,7 +20,7 @@ import type { Build, Skeleton } from './skeleton';
 
 // --- HIS BONES -----------------------------------------------------------------------------------------------------------------------------
 /** 72 from sole to crown; broad and deep, his neck short. */
-export const WF_BODY: Build = { ...buildOf(72, 1.24, { shoulders: 1.36, chest: 1.34, waist: 1.2, hips: 1.14, depth: 1.16, arms: 1.07, limbs: 1.3, pad: 1.6 }), neck: 5.8 };
+export const WF_BODY: Build = { ...buildOf(72, 1.24, { shoulders: 1.36, chest: 1.34, waist: 1.2, hips: 1.14, depth: 1.16, arms: 1.0, limbs: 1.3, pad: 1.6 }), neck: 5.8 };
 const B = WF_BODY;
 /** THE GREAT SWORD: from the right hand's middle: where its guard is, how long its blade is, how far its grip runs down, half how broad it is. */
 export const WF_SWORD = { guard: 4.6, blade: 53, grip: 13.5, wide: 4.3 } as const;
@@ -41,11 +41,11 @@ const DARK = tones('#0c0a22', '#0c0a22', '#120f2e', '#18143a', '#201c46', '#2a26
 
 /** STEEL: lit planes nearly white, a narrow middle, a deep dark that still has its form; at the edge away from the light a breath of the floor thrown back. */
 const steelShade = (d: Look): number => {
-  const lit = 0.95 + 2.75 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 0.55 + 0.75 * clamp(0.7 * d.ny + 0.4 * d.nz) + (d.nx > 0.2 ? 0.55 * step(0.3, 0.8, 1 - d.nz) : 0);
+  const lit = 0.95 + 2.75 * d.nl + 0.35 * step(0.86, 0.96, d.nl), dark = 1.02 + 0.92 * (0.62 * d.nz + 0.6 * d.ny) - 0.9 * clamp(d.nx - 0.3) + (d.nx > 0.2 ? 0.5 * step(0.45, 0.85, 1 - d.nz) : 0);
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
 const clothShade = (d: Look): number => {
-  const lit = 1.35 + 2.1 * d.nl, dark = 0.95 + 0.5 * clamp(d.ny) + 0.4 * clamp(-d.nx) + 0.2 * d.nz;
+  const lit = 1.35 + 2.1 * d.nl, dark = 1.02 + 0.6 * clamp(d.ny) + 0.5 * clamp(-d.nx) + 0.2 * d.nz;
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
 };
 const mailShade = (d: Look): number => {
@@ -67,14 +67,14 @@ const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 
 const D = Math.PI / 180;
 
 // --- HIS COAT'S SIX FLAPS: from which to which angle round his hips they hang (0 before him, 90 at his left), how long, how their feet are torn
-interface Flap { a: number; b: number; of: SheetOf; /** where it is torn into strips: at which of its columns; how far down it is whole; how far each strip runs out past its foot, and where in the strip its point lies */ cut: readonly number[]; whole: number; runs: readonly (readonly [number, number])[] }
-const FLAPS: readonly Flap[] = [
-  { a: 12, b: 62, of: { cols: 5, rows: 10, long: 26, flare: 0.6, air: 1 }, cut: [0, 1.6, 4], whole: 7, runs: [[1, 0.3], [6, 0.6]] },
-  { a: -52, b: 6, of: { cols: 6, rows: 10, long: 27, flare: 0.5, air: 1 }, cut: [0, 3.2, 5], whole: 7, runs: [[7, 0.6], [2, 0.3]] },
-  { a: 66, b: 116, of: { cols: 6, rows: 10, long: 24, flare: 0.5, air: 1 }, cut: [0, 2, 5], whole: 6, runs: [[3, 0.4], [7, 0.75]] },
-  { a: -106, b: -54, of: { cols: 6, rows: 10, long: 24, flare: 0.5, air: 1 }, cut: [0, 3, 5], whole: 6, runs: [[6.5, 0.3], [3, 0.6]] },
-  { a: 118, b: 176, of: { cols: 7, rows: 10, long: 28, flare: 0.5, air: 1 }, cut: [0, 2, 4, 6], whole: 6, runs: [[3, 0.6], [8, 0.4], [4, 0.8]] },
-  { a: 184, b: 246, of: { cols: 7, rows: 10, long: 27, flare: 0.5, air: 1 }, cut: [0, 3, 6], whole: 6, runs: [[7.5, 0.45], [4, 0.7]] },
+export interface Flap { a: number; b: number; of: SheetOf; /** where it is torn into strips: at which of its columns; how far down it is whole; how far each strip runs out past its foot, and where in the strip its point lies */ cut: readonly number[]; whole: number; runs: readonly (readonly [number, number])[]; /** how much of the wind he runs into it feels (what hangs before him lies against his thighs) */ lee: number }
+export const FLAPS: readonly Flap[] = [
+  { a: 12, b: 62, of: { cols: 5, rows: 10, long: 26, flare: 0.6, air: 0.55 }, cut: [0, 1.6, 4], whole: 7, runs: [[1, 0.3], [6, 0.6]], lee: 0.25 },
+  { a: -52, b: 6, of: { cols: 6, rows: 10, long: 27, flare: 0.5, air: 0.55 }, cut: [0, 3.2, 5], whole: 7, runs: [[7, 0.6], [2, 0.3]], lee: 0.25 },
+  { a: 66, b: 116, of: { cols: 6, rows: 10, long: 24, flare: 0.5, air: 0.55 }, cut: [0, 2, 5], whole: 6, runs: [[3, 0.4], [7, 0.75]], lee: 0.6 },
+  { a: -106, b: -54, of: { cols: 6, rows: 10, long: 24, flare: 0.5, air: 0.55 }, cut: [0, 3, 5], whole: 6, runs: [[6.5, 0.3], [3, 0.6]], lee: 0.6 },
+  { a: 118, b: 176, of: { cols: 7, rows: 10, long: 28, flare: 0.5, air: 0.55 }, cut: [0, 2, 4, 6], whole: 6, runs: [[3, 0.6], [8, 0.4], [4, 0.8]], lee: 1 },
+  { a: 184, b: 246, of: { cols: 7, rows: 10, long: 27, flare: 0.5, air: 0.55 }, cut: [0, 3, 6], whole: 6, runs: [[7.5, 0.45], [4, 0.7]], lee: 1 },
 ];
 interface Belt { c: V3; f: V3; l: V3; u: V3; a: number; b: number }
 /** Where his belt runs: its middle, its ways, its half-lengths before and to the side. */
@@ -89,10 +89,12 @@ export function clothNow(s: Skeleton, wind: V3, floor = 0.7): Now[] {
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + 2.0 }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + 2.0 },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.6 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + 2.0, rb: B.legR[2] + 1.6 },
     { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 1.6, rb: B.pelvisDeep + 1.6 },
+    // (and what lies between his thighs: a flap before him does not slip through to his back)
+    ...[0.4, 0.7, 1].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.4 - 1.4 * k, rb: 5.4 - 1.4 * k })),
   ];
   return FLAPS.map((f) => {
     const C = f.of.cols, deg = Array.from({ length: C }, (_, j) => f.a + ((f.b - f.a) * j) / (C - 1));
-    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind, floor };
+    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, f.lee), floor };
   });
 }
 export type Coat = readonly (readonly (readonly V3[])[])[];
@@ -229,7 +231,7 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     f.line(`fore${S}`, [0.2, 0.45, 0.68].map((t, i) => at3(lerp3(el, hand, t), vo, [aE + 1.4, aE + 1.4, aW + 1.4][i])), { add: 1 }, 2);
     // the elbow: a cop with a fluted wing
     const ex = sq(bend, norm(sub(fd, mul(ud, -1)), fd)), ed = norm(add(ud, fd), ud), es = cross(ed, ex);
-    f.begin(`elbow${S}`, steel, dk + 0.2);
+    f.begin(`elbow${S}`, steel, dk - 0.3);
     f.loft([[-3.6, 0.4], [-2.2, 0.86], [0, 1], [2.2, 0.86], [3.6, 0.4]].map(([y, r]) => [-104, -68, -34, 0, 34, 68, 104].map((a) => at3(at3(el, ed, y), ex, Math.cos(a * D) * (aE + 2.0) * r + (a === 0 ? 1.1 * r : 0), es, Math.sin(a * D) * (aE + 1.4) * r))), { open: true });
     hands(f, { left, hand, fd, el, out, dk, grip: point, trunk: breast, aW, fore });
     pauldron(f, { left, sh, out, cu, cf, ud, dk: far(sh) * 1.7 });
@@ -310,19 +312,21 @@ function pauldron(f: Form, h: ShoulderAt): void {
   const on = (deg: number, t: number, r: number): V3 => {
     const w = at3([0, 0, 0], up, Math.cos(deg * D), out, Math.sin(deg * D)), low = clamp((deg - 40) / 80), bow = Math.pow(1 - Math.pow(Math.abs(t) * 0.955, 2.5), 1 / 2.5);
     const R0 = (9.0 + 0.9 * Math.sin(clamp((deg + 50) / 130) * Math.PI)) * r * k;
-    return at3(at3(at3(c, h.ud, 3.6 * k * low), w, R0 * bow + (1 - Math.min(1, Math.abs(t) / 0.22)) * 0.9 * k), x, t * 9.8 * k * (1 - 0.1 * low));
+    return at3(at3(at3(c, h.ud, 3.6 * k * low), w, R0 * bow + (1 - Math.min(1, Math.abs(t) / 0.5)) * 1.7 * k), x, t * 9.8 * k * (1 - 0.1 * low));
   };
-  const T = [-1, -0.9, -0.76, -0.6, -0.42, -0.22, 0, 0.22, 0.42, 0.6, 0.76, 0.9, 1];
+  const T = [-1, -0.88, -0.72, -0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54, 0.72, 0.88, 1];
+  // (every lower edge runs down to a point on the ridge, as a gothic plate's does)
+  const point = (t: number): number => 1 - Math.min(1, Math.abs(t) * 1.15);
+  const row = (deg: number, r: number, k2: number): V3[] => T.map((t) => on(deg + 11 * k2 * point(t), t, r));
   const lame = (n: number, a: number, b: number, r: number, lip: number, shift: number): void => {
     f.begin(`lame${n}${S}`, steel, h.dk + shift);
-    f.loft([on1(a, r - 0.02), on1((a + b) / 2, r + 0.012), on1(b - 4, r + 0.01), on1(b - 1, r + lip), on1(b + 1.5, r + lip), on1(b + 1.5, r - 0.05)], { open: true });
+    f.loft([row(a, r - 0.02, 0), row((a + b) / 2, r + 0.012, 0.5), row(b - 4, r + 0.01, 1), row(b - 1, r + lip, 1), row(b + 1.5, r + lip, 1), row(b + 1.5, r - 0.05, 1)], { open: true });
   };
-  const on1 = (deg: number, r: number): V3[] => T.map((t) => on(deg, t, r));
-  lame(5, 92, 122, 0.83, 0.06, -0.35);
-  lame(4, 64, 97, 0.9, 0.07, -0.2);
-  lame(3, 32, 69, 0.96, 0.07, 0.25);
-  lame(2, -4, 37, 1.02, 0.08, 0);
-  lame(1, -52, 0, 1.0, 0.09, -0.5);
+  lame(5, 90, 116, 0.84, 0.06, -0.3);
+  lame(4, 64, 92, 0.9, 0.07, -0.1);
+  lame(3, 34, 65, 0.96, 0.08, 0.2);
+  lame(2, 0, 35, 1.02, 0.09, 0.05);
+  lame(1, -52, 2, 1.0, 0.1, -0.35);
   if (h.left) for (const [n, deg, t, r] of [[3, 50, -0.34, 0.98], [2, 14, 0.42, 1.04]] as const) {
     f.line(`lame${n}${S}`, [on(deg - 5, t - 0.1, r), on(deg - 7, t + 0.02, r), on(deg - 4, t + 0.14, r)], { add: -1 }, 2.4);
     f.line(`lame${n}${S}`, [on(deg + 3, t - 0.04, r), on(deg + 3, t + 0.1, r)], { add: 1 }, 2.4);

@@ -182,7 +182,7 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3 }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** how far a shadow falls (19) */ reach?: number }
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -232,9 +232,13 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       if (d > sz[k]) sz[k] = d;
     });
   }
+  // (a shadow falls as far as `REACH`: what stands well over a thing, his chest over his shin, does not darken it: his legs would drown in it)
+  const REACH = o.reach ?? 19;
   const shaded = (x: number, y: number, z: number, bias: number): boolean => {
     const i = Math.floor((x * lx[0] + y * lx[1] + z * lx[2] - u0) * LG + 3), j = Math.floor((x * ly[0] + y * ly[1] + z * ly[2] - v0) * LG + 3);
-    return i >= 0 && j >= 0 && i < SW && j < SH && sz[j * SW + i] > x * L[0] + y * L[1] + z * L[2] + bias;
+    if (i < 0 || j < 0 || i >= SW || j >= SH) return false;
+    const d = sz[j * SW + i] - (x * L[0] + y * L[1] + z * L[2]);
+    return d > bias && d < REACH;
   };
   // --- what the eye sees, sixteen places a dot
   const FW = w * S, FH = h * S, fz = new Float32Array(FW * FH).fill(-1e9), ft = new Int32Array(FW * FH).fill(-1), fu = new Float32Array(FW * FH), fv = new Float32Array(FW * FH);
