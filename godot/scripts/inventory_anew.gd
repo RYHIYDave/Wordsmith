@@ -329,10 +329,7 @@ func word_cell(r: Rect2, w: String, n: int) -> void:
 
 
 func stone(w: String, mid: Vector2, z := 48.0, mod := Color.WHITE) -> void:
-	# (the HUD's own sheet has every word's stone, the later ones' too)
-	var hud = I.main._hud if I.main != null else null
-	if hud != null:
-		S.stone(I, mid, w, hud._data["pics"], hud._tex, z, mod, Words.is_meld(w))
+	S.stone(I, mid, w, z, mod)
 
 
 func bag(first: bool) -> void:

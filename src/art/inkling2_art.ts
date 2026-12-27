@@ -2,6 +2,7 @@
 // FOUR SIDES each truly turned (the art rulebook's Monsters 9): ink forever dripping off its chin and its claws; ink flung where its
 // claws strike, where it is struck and as it bursts (Hits 4: what flies off it is its own, ink); a smear through its rake (Movement 9);
 // its eyes' light. Nothing cyan.
+import { BODY_ONLY } from './body_only';
 import { Px } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import { toSprite } from './kit';
@@ -50,6 +51,7 @@ export function ikPainted(which: string, i: number, v: number): { px: Px; lights
   const pr = (f: number, l: number, u: number): readonly number[] => d.at([f, l, u]);
   const out = new Px(d.px.w, d.px.h);
   const lights: Light[] = [];
+  if (BODY_ONLY.on) return { px: d.px, lights };
   if (Q.eyes > 0.3) for (const e of d.eyes) {
     const p = d.at(e);
     lights.push({ x: p[0], y: p[1], r: 3.5, color: FLAME[2], a: Math.min(0.5, 0.32 * Q.eyes) });

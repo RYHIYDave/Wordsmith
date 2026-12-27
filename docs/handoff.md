@@ -19,7 +19,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 - **EVERYTHING NEW IS ON FOR EVERYBODY since the second update of 26 December** (his words that morning: “No put it all in i want it today”, and “And don't bloat it with the old stuff from before”): the portal and the random
   levels, one life, crowds, the new fights, twelve heroes, the free roll with swipe and hold, the new paint, floors, town, items, menus, title, talent trees. THE HIDDEN SWITCH IS GONE. The old pictures are out of the packs; they
   still lie in the repository.
-- `main` = the fourth update of 26 December (three fixes off his list), on top of `d0597c0a3` (the third, by another chat: his own list of the afternoon) and `9066c21db` (the second, everything new). Expected numbers: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123; as read out of the build logs they stand in this page on the branch `claude/happy-shannon-jfjx0w`. The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
+- `main` = the fifth update of 26 December (THE MAP, THE RUNES and the figures' shadows), on top of `f58444cd1` (the fourth, three fixes off his list: iPhone 1.0 (89), Android 1.0.31, Windows 1.0.123), `d0597c0a3` (the third, by another chat: his own list of the afternoon) and `9066c21db` (the second, everything new). Expected numbers: iPhone 1.0 (90), Android 1.0.32, Windows 1.0.124; as read out of the build logs they stand in this page on the branch `claude/happy-shannon-jfjx0w`. The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
   is uploaded to Google by hand.
 - Behind five taps on the word Paused (PAUSE first) stands a page with FIGHT A BOSS, frames a second and memory. Every new row can still be turned off by `--name=0` on a machine, to find a fault by halves.
 - ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
@@ -76,7 +76,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
 | 12 | Rat King | his yes | 809d3c7d5 |
 | 13 | LOBSTER AND CRANE | the older fight is live; a new one from nothing is being finished (he said yes to its text and has not seen it) | art/pair-simple, WHERE_I_STAND.md |
 | 14 | Physician | his yes | cd35f094d |
-| 15 | CENSOR, big | the older fight is live; his four changes are being finished, with colossal heads that roll | art/censor-busts, WHERE_I_STAND.md |
+| 15 | CENSOR, big | the older fight is live; the new one has his yes, light and dark and the ink bodies come more often at his word, then it goes in | art/censor-busts df68b75c1 |
 | 16 | Princess | his yes | 75f00a0c6 |
 | 17 | Prince | his yes | 9cf0a15ae |
 | 18 | Queen of glass | his yes; she says nothing as she comes | 8e0976ebf |
@@ -103,10 +103,12 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
 - What he finds as he plays: that comes before everything else.
 - A scene never counts on where the hero stands (“A hero has a 99% to not be standing where you think they're going to be standing.”).
 - HIS LIST OF 26 DECEMBER, sent through the queue page while he played. LIVE since the fourth update: the Cleric's walk (art/cleric-run 88d11ccdc), the Guardian's swing no larger than his club (fix/guardian-swing 8fd90cb28), the moonlight
-  of level 1 that comes only through openings one can see (art/warden-moonlight 00ef93387, src/art/king_vault.ts). BEING BUILT, each with his word: THE MAP, plain and useful, and on it only what has been discovered
-  (“Less than all of that.  Much more streamlined and functional”, “no boss until you’ve gotten close”; art/map-anew); THE RUNES, one shape, painted as well as the items, while the items stay as they are
-  (“Keep the items, keep the consistent rune shape, just need the quality of the runes increased”; art/items-runes).
-- Being finished: the pair's new fight, the Censor's new fight (each branch with a page WHERE_I_STAND.md).
+  of level 1 that comes only through openings one can see (art/warden-moonlight 00ef93387, src/art/king_vault.ts). LIVE since the fifth: THE MAP, plain and useful, and on it only what has been discovered
+  (“Less than all of that.  Much more streamlined and functional”, “no boss until you’ve gotten close”; `godot/scripts/plain_map.gd`, art/map-anew 253159162); THE RUNES, all 440 on one slab, painted as well as the items,
+  while the items stay as they are (“Keep the items, keep the consistent rune shape, just need the quality of the runes increased”; `src/art/runes_carved.ts`, `godot/scripts/runes_carved.gd`, art/items-runes); a swipe painted
+  into a figure throws no shadow any more (`godot/assets/body_twins`, `tools/body_twins.ts` and `.py`: to be run again after any of its 34 figures is baked anew). BEING BUILT: THE LIGHT IN EVERY LEVEL, the indoor ones first
+  (“I need all the light beams in all levels looked at.  Especially indoor levels.”; art/light-palace-city, art/light-deep-open), and THE GOBLET KING'S THRONE HALL made a hall for a king (art/kings-hall).
+- Being finished: the pair's new fight (art/pair-simple, WHERE_I_STAND.md); the Censor's new fight, which has his yes with two wishes (“Yes, but I want the light and dark stuff more often and the ink bodies on the busts more often.”; art/censor-busts df68b75c1 and later).
 - To be asked: a new place for three things of the third town (the door that burns words into a level past 20, the wall of the big bosses, the stone of records); a fair on the ice as the wolf's level.
 - Small things known: levels 16 to 20 have no music of their own; the Hollow Wood's small wolves read as sheep in a crowd; floor 14's gas trap and light bulb; floor 5's cult banners; monsters' own words and melds in old paint.
 

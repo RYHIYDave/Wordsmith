@@ -246,30 +246,30 @@ func _trembles() -> void:
 	await M._wait(2.0)
 	var mini = M._mini
 	var inv = M._inv
-	# IN PLAY: THE SMALL MAP AND THE PAUSE BUTTON UNDER IT; what the HUD claims stays its own
+	# IN PLAY: THE SMALL MAP AND THE PAUSE BUTTON BESIDE IT; what the HUD claims stays its own
 	var W := floorf(mini.size.x / 2.0)
-	var mw := minf(66.0, floorf(W * 0.2))
 	var mo: Vector2 = mini.global_position
-	var map_r := Rect2(Vector2(W - mw - 4, 4) * 2.0 + mo, Vector2(mw, mini.MH) * 2.0)
-	var pause_r := Rect2(Vector2(W - 14 - 4, mini.MH + 7) * 2.0 + mo, Vector2(14, 12) * 2.0)
-	var on_map := Vector2(pause_r.get_center().x, map_r.end.y - 3.0)
+	var map_r := Rect2(mini._map_r(W).position * 2.0 + mo, mini._map_r(W).size * 2.0)
+	var pause_r := Rect2(mini._pause_r(W).position * 2.0 + mo, mini._pause_r(W).size * 2.0)
+	var on_map := Vector2(map_r.end.x - 3.0, pause_r.get_center().y)
 	var to_pause: bool = pause_r.has_point(TG.snap(M, on_map, TG.targets(M)))
 	await _finger(on_map, tremble)
 	await _frames(3)
+	var large: bool = mini.plain.large
+	mini.plain.large = false
 	var opened: String = mini.open
-	mini.show_panel("")
 	await _frames(4)
-	_line(opened == "map", "in play, a finger on the small map's foot right over the pause button (%s, in the pause's grown area: %s): the large map opens ('%s')" % [on_map, to_pause, opened])
-	var gap := Vector2(pause_r.get_center().x, (map_r.end.y + pause_r.position.y) / 2.0)
+	_line(large and opened == "", "in play, a finger on the small map's edge right beside the pause button (%s, in the pause's grown area: %s): the large map opens (%s, panel '%s')" % [on_map, to_pause, large, opened])
+	var gap := Vector2(pause_r.get_center().x, pause_r.end.y + 12.0)
 	await _finger(gap, tremble)
 	await _frames(3)
 	opened = mini.open
 	mini.show_panel("")
 	await _frames(4)
 	if _small(pause_r):
-		_line(opened == "pause", "in play, a finger in the gap between the small map and the pause button (%s): the pause panel ('%s')" % [gap, opened])
+		_line(opened == "pause", "in play, a finger under the pause button (%s): the pause panel ('%s')" % [gap, opened])
 	else:
-		_line(opened == "", "in play, the pause button not small here (%s): not grown; a finger in the gap under the small map (%s) presses nothing ('%s')" % [_pts(pause_r), gap, opened])
+		_line(opened == "", "in play, the pause button not small here (%s): not grown; a finger just under it (%s) presses nothing ('%s')" % [_pts(pause_r), gap, opened])
 	var hud = M._hud
 	var ib: Vector2 = (hud._inv_button.get_center() * 2.0) + hud.global_position
 	await _finger(ib, tremble)

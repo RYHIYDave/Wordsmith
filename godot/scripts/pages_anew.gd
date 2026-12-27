@@ -234,30 +234,6 @@ static func onelife(m) -> Array:
 	return dialog(m, m.size, {"title": m.OneLife.TOLD_TITLE, "color": S.BAD, "lines": lines, "rows": [[b]], "veil": 0.75, "wide": 960.0}, _ptr(m))
 
 
-## THE LARGE MAP'S FRAME AND ITS LEGEND: [[colour, name, sign or ""], ...]; the map itself is minimap.gd's.
-static func legend(m, items: Array, icon: Callable) -> void:
-	m.draw_set_transform(Vector2.ZERO)
-	var h := 40.0
-	var y: float = m.size.y - h
-	m.draw_rect(Rect2(-m.position.x, y, m.size.x + 400.0, h + 200.0), S.NIGHT)
-	m.draw_rect(Rect2(-m.position.x, y - 2.0, m.size.x + 400.0, 2), S.EDGE)
-	var n := S.LINE
-	var w := 0.0
-	for k in [S.LINE, S.LOW]:
-		n = k
-		w = 0.0
-		for it in items:
-			w += 26.0 + S.width(it[1], n) + 24.0
-		if w - 24.0 <= m.size.x - 80.0:
-			break
-	var x: float = roundf((m.size.x - w + 24.0) / 2.0)
-	for it in items:
-		icon.call(it, Vector2(x + 8.0, y + 19.0))
-		m.draw_set_transform(Vector2.ZERO)
-		x += 26.0
-		x += S.text(m, Vector2(x, y + 20.0 - 3.5 * n), str(it[1]).to_upper(), S.TEXT, n) + 24.0
-
-
 # --- the fall's question: ad_revive.gd ---
 
 static func revive(a) -> Array:
@@ -545,12 +521,11 @@ static func side_places(pr: Rect2) -> Array:
 
 
 ## A WORD READ: its stone, its name, what it grows with, and one of its four texts, large, by four buttons. Returns the buttons [[place in dots,
-## which], ...]. `pics`: the words' pictures (the HUD's: [x, y, w, h]).
-static func word_panel(ci: CanvasItem, loot, pics: Dictionary, grows: String, pr: Rect2, w: String, side: String, ptr := Vector2(-1, -1)) -> Array:
+## which], ...].
+static func word_panel(ci: CanvasItem, loot, grows: String, pr: Rect2, w: String, side: String, ptr := Vector2(-1, -1)) -> Array:
 	S.panel(ci, pr)
-	var meld: bool = Words.is_meld(w) or Words.is_rank(w)
 	var low := pr.size.y < 330.0
-	S.stone(ci, pr.position + (Vector2(42, 34) if low else Vector2(46, 44)), w, pics, loot.sheet, 48.0 if low else 60.0, Color.WHITE, meld)
+	S.stone(ci, pr.position + (Vector2(42, 34) if low else Vector2(46, 44)), w, 48.0 if low else 60.0)
 	var name_ := str(Words.word(w)["name"]).to_upper()
 	S.text(ci, pr.position + (Vector2(80, 16) if low else Vector2(88, 16)), name_, loot.word_color(w), S.fit(name_, pr.size.x - 130.0, [S.HEAD, 4, S.LINE]))
 	if grows != "" and not low:
@@ -626,7 +601,7 @@ static func lex(t, ci: CanvasItem) -> void:
 			var nm := str(Words.word(w)["name"]).to_upper()
 			var n := S.fit(nm, r.size.x - 72.0, [S.LINE, S.LOW])
 			S.text(ci, Vector2(r.position.x + 62.0, r.get_center().y - 3.5 * n + d), nm, S.CYAN if on else loot.word_color(w), n)
-		S.stone(ci, (Vector2(r.position.x + 33.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, t._word_pics(), loot.sheet, 48.0 if r.size.x >= 54.0 else 36.0, Color.WHITE, Words.is_meld(w) or Words.is_rank(w))
+		S.stone(ci, (Vector2(r.position.x + 33.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, 48.0 if r.size.x >= 54.0 else 36.0)
 		# (the words kept in it for the next hero, how many)
 		var kept := int(loot.lexicon.get(w, 0))
 		if kept > 0:
@@ -643,7 +618,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	if _lex_of != open:
 		_lex_of = open
 		lex_side = "front"
-	word_panel(ci, loot, t._word_pics(), str(t.H["words"].get(open, {}).get("grows", "")), pr, open, lex_side, ptr * 2.0)
+	word_panel(ci, loot, str(t.H["words"].get(open, {}).get("grows", "")), pr, open, lex_side, ptr * 2.0)
 
 
 static func lex_press(t, p: Vector2) -> bool:

@@ -29,6 +29,10 @@ func _init(hud) -> void:
 	H = hud
 
 
+## (what the pause button and the small map take at the right: minimap.gd _map_r)
+const MAP := 304.0
+
+
 ## (how far in from the HUD's own left and right edge, its phone's notch already taken off)
 func left() -> float:
 	return maxf(8.0, SIDE - H.position.x)
@@ -196,7 +200,7 @@ func _corner(pulse: bool) -> float:
 		lx += 14.0
 	if spare > 0:
 		var w: String = loot.first_spare()
-		S.stone(ci, Vector2(lx + 24.0, pr.get_center().y - 3.0), w, H._data["pics"], H._tex)
+		S.stone(ci, Vector2(lx + 24.0, pr.get_center().y - 3.0), w)
 		lx += 54.0
 		lx += S.text(ci, Vector2(lx, pr.get_center().y - 13.0), "%d" % spare, Color(H._data["word_color"][w]), S.LINE, "l", true) + 12.0
 	for st in [["stone", loot != null and loot.quest != ""], ["meldstone", loot != null and loot.meld == "stone" and (loot._taken.is_empty() or float(loot._taken["g"]) >= 0.8)]]:
@@ -446,7 +450,7 @@ func _slab(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse:
 			S.slot(ci, hole, (S.CYAN if pulse else Color("#22a8c0")) if lit or (k == fresh and w == null) else S.RIM, Color("#12506a") if lit and pulse else S.INK)
 			if w != null:
 				var dark: bool = hero.hush_t > 0.0 or H._moth_is(H._moth_dark, s, side, k)
-				S.stone(ci, hole.get_center(), w, H._data["pics"], H._tex, 36.0, Color(0.45, 0.45, 0.5) if dark else Color.WHITE, Words.is_meld(w))
+				S.stone(ci, hole.get_center(), w, 36.0, Color(0.45, 0.45, 0.5) if dark else Color.WHITE)
 			else:
 				S.plus(ci, hole.get_center(), S.CYAN if lit else S.LIT2)
 			# (a word the Censor has struck out: his ink lies over it: act2/censor_word.gd)
@@ -556,8 +560,8 @@ func _bosses(_ink: Color) -> Array:
 	var shown: Array = ([boss, pair] if boss.kind == "scraper" else [pair, boss]) if pair != null and pair.state != "sleep" else [boss]
 	# (between the gold and the small map; two: one under the other, each its name and its bar)
 	var x0 := left() + 330.0
-	var x1 := right() - 240.0
-	if x1 - x0 < 300.0:
+	var x1 := right() - MAP
+	if x1 - x0 < 240.0:
 		x0 = left()
 		x1 = right()
 	for i in shown.size():
@@ -692,7 +696,7 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 func _toast(word: String, age: float, top: float, big: bool) -> float:
 	var c := Color(H._data["word_color"][word])
 	return _notice("WORD FOUND", str(H._data["words"][word]["name"]).to_upper(), ["A power word. Words change your attacks."] if big else [], c, age, 3.0 if big else 2.3, top, 48.0,
-		func(mid: Vector2, a: float): S.stone(H._ci, mid, word, H._data["pics"], H._tex, 48.0, Color(1, 1, 1, a), Words.is_meld(word) or Words.is_rank(word)))
+		func(mid: Vector2, a: float): S.stone(H._ci, mid, word, 48.0, Color(1, 1, 1, a)))
 
 
 func _move_toast(skill: int, age: float, top: float) -> float:
@@ -792,7 +796,7 @@ func _banner(b: Dictionary) -> void:
 	var cap: String = b["caption"]
 	var cap_c := S.PINK_HI if cap == "WORDSMITHING" else S.CYAN
 	# (between the corners: what stands at the left, and the map)
-	var room: float = minf(620.0, H.size.x - 2.0 * maxf(330.0, H.size.x - right() + 210.0)) if H.size.x > 1100.0 else H.size.x - 440.0
+	var room: float = minf(620.0, H.size.x - 2.0 * maxf(330.0, H.size.x - right() + MAP)) if H.size.x > 1100.0 else H.size.x - 440.0
 	room = maxf(room, 340.0)
 	var fresh := age < 0.55 and int(floorf(age * 10.0)) % 2 == 0
 	var rows: Array = []  # [height, width, what draws it at (mid, y)]

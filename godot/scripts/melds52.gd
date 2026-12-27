@@ -11,7 +11,7 @@
 ##     its level 2, as two of a damage rune make its Rank II: its rune, stronger, as each one's doc line says.
 ##   ON GEAR: one property of each of its two runes, each a quarter weaker than alone (loot.gd melds52_options); a level 2 rune's
 ##     rune's own, half as strong again.
-##   THE STONES: the approved pictures, baked into assets/words/melds52.png (24 x 24 each), put under the loot's and the HUD's sheets.
+##   THE STONES: runes_carved.gd, as every rune's.
 ## ON: whether the wordsmith makes them (words.gd meld_of, meld_problem). The words themselves, their names and stones are always
 ## known, so a save that holds one always reads. ON at his yes to the films of all 98 at work, checked against his Art Rulebook,
 ## 23 Nov 2026: “Get those melds in”.
@@ -19,7 +19,6 @@ extends RefCounted
 const DoorWords := preload("res://scripts/door_words.gd")
 
 const FILE := "res://assets/words/melds52.json"
-const SHEET := "res://assets/words/melds52.png"
 ## (ON at his yes to the films: “Get those melds in”, 23 Nov 2026)
 static var ON := true
 ## (SWIFT II in front: so many times Swift's speed; with words.gd ACTION_SPEED, of a wait and of the mana too)
@@ -252,30 +251,6 @@ static func add_hud(H: Dictionary) -> void:
 		H["word_color"][id] = t["color"][id]
 		H["words"][id] = {"front": str(wd["front"]).to_upper(), "behind": str(wd["behind"]).trim_prefix("of ").to_upper(),
 			"name": wd["name"], "grows": "grows with " + _attr_name(str(wd["attr"]))}
-
-
-## THE STONES INTO A SHEET: `tex` a sheet of the words' stones (two picture pixels to a game pixel); `put` called with each one's id
-## and its place in the sheet returned (Rect2). The sheet returned is `tex` with the stones' own sheet under it.
-static func stones(tex: Texture2D, put: Callable) -> Texture2D:
-	if tex == null:
-		return tex
-	var src: Image = tex.get_image()
-	if src.is_compressed():
-		src.decompress()
-	src.convert(Image.FORMAT_RGBA8)
-	var add: Image = (load(preload("res://scripts/items_anew.gd").file(SHEET)) as Texture2D).get_image()
-	if add.is_compressed():
-		add.decompress()
-	add.convert(Image.FORMAT_RGBA8)
-	var w := maxi(src.get_width(), add.get_width())
-	var img := Image.create(w, src.get_height() + 1 + add.get_height(), false, Image.FORMAT_RGBA8)
-	img.blit_rect(src, Rect2i(0, 0, src.get_width(), src.get_height()), Vector2i.ZERO)
-	var y0: int = src.get_height() + 1
-	img.blit_rect(add, Rect2i(0, 0, add.get_width(), add.get_height()), Vector2i(0, y0))
-	var at: Dictionary = T()["stones"]
-	for id in at:
-		put.call(id, Rect2(float(at[id][0]), float(at[id][1] + y0), 24.0, 24.0))
-	return ImageTexture.create_from_image(img)
 
 
 ## A meld's line behind a move, on the move's page: the doc's own; ONRUSH's his own while ONRUSH_QUICK is on.

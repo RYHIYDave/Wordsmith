@@ -94,7 +94,7 @@ func run(main, hero, dir: String) -> void:
 		if str(pg["name"]) == "DOOR":
 			page = pg
 	var named: Array = DoorWords.IDS.map(func(w): return str(Words.word(w)["name"]))
-	var stones: Array = DoorWords.IDS.filter(func(w): return Melds52.T()["stones"].has(w))
+	var stones: Array = DoorWords.IDS.filter(func(w): return preload("res://scripts/runes_carved.gd").has(w))
 	_line(named == ["Chains", "Siege", "Toll", "Crown"] and stones.size() == 4 and live.all(func(w): return Words.ids().has(w)) and page != null and page["words"] == live and live.has("siege") == AltarRooms.ON,
 		"known: %s, each its stone (%d), among the words to find those that do anything now (Siege only with the altar rooms on: %s), the Lexicon's page DOOR: %s" % [named, stones.size(), AltarRooms.ON, page["words"] if page != null else null])
 	# NOTHING BUT THE DOOR TAKES ONE
