@@ -25,6 +25,10 @@ func _init(bag) -> void:
 	ci = B.inv
 
 
+## (its ground, its own place at nought)
+var beyond := Rect2()
+
+
 func top() -> float:
 	return (row2 + 60.0 + (62.0 if B.group == "MELDS" and B.q == "" else 0.0)) / K
 
@@ -72,7 +76,13 @@ func draw(r: Rect2, smith: bool) -> void:
 		B._lay()
 	B.scroll = clampf(B.scroll, 0.0, B._max())
 	ci.draw_set_transform(B.inv._xf + B.rect.position)
-	ci.draw_rect(Rect2(0, 0, W, H), S.NIGHT)
+	S.shift = B.rect.position
+	# (its ground goes on under a phone's notch and home bar, to the screen's edges)
+	var L: float = B.inv.offset_left if left_half or B.inv._tall() else 0.0
+	var R: float = 0.0 if left_half and not B.inv._tall() else -B.inv.offset_right
+	beyond = Rect2(-L, -B.inv.offset_top, W + L + R, H + B.inv.offset_top - B.inv.offset_bottom)
+	ci.draw_rect(beyond, S.NIGHT)
+	S.tell("cover", ci, beyond)
 	if B.card == "":
 		_grid(smith)
 		_head(smith)
@@ -90,6 +100,7 @@ func draw(r: Rect2, smith: bool) -> void:
 		ci.draw_rect(Rect2(W - 2.0, 0, 2, H), S.EDGE)
 	B._place_search(Rect2(gx / K, row2 / K, (x1 - gx) / K, 27.0))
 	ci.draw_set_transform(B.inv._xf)
+	S.shift = Vector2.ZERO
 
 
 func _grid(smith: bool) -> void:
@@ -123,8 +134,9 @@ func _grid(smith: bool) -> void:
 		if vis.size.y > 8.0:
 			_hit(vis, "tile", it["id"])
 	# (what runs on past the grid's top and foot is covered again)
-	ci.draw_rect(Rect2(0, 0, W, t), S.NIGHT)
-	ci.draw_rect(Rect2(0, bot, W, H - bot), S.NIGHT)
+	for r in [Rect2(beyond.position, Vector2(beyond.size.x, t - beyond.position.y)), Rect2(beyond.position.x, bot, beyond.size.x, beyond.end.y - bot)]:
+		ci.draw_rect(r, S.NIGHT)
+		S.tell("cover", ci, r)
 
 
 func _tile(w: String, r: Rect2, partner) -> void:
@@ -233,6 +245,7 @@ func _rail() -> void:
 	for w in ids:
 		counts["ALL"] += 1
 		counts[B.group_of(w)] = int(counts.get(B.group_of(w), 0)) + 1
+	var cn := S.fit_all(B.GROUPS.map(func(g): return "%d" % int(counts.get(g, 0))), 36.0)
 	var n: int = B.GROUPS.size()
 	var h := minf(76.0, floorf((H - 10.0 - row2 - 4.0 * (n - 1)) / n))
 	for i in n:
@@ -246,7 +259,7 @@ func _rail() -> void:
 			S.runes(ci, Vector2(r.position.x + 26.0, y - 8.0), ["XX.XX", "XX.XX", ".....", "XX.XX", "XX.XX"], S.CYAN if on else S.TEXT, S.TEXT, 4.0)
 		else:
 			_stone(B.GROUP_ICON[g], Vector2(r.position.x + 26.0, y - 8.0), 36.0, 1.0 if c > 0 else 0.35)
-		S.text(ci, Vector2(r.end.x - 8.0, y - 18.0), "%d" % c, S.CYAN if on else (S.TEXT if c > 0 else S.FAINT), S.fit("%d" % c, 36.0, [S.LINE, S.LOW]), "r")
+		S.text(ci, Vector2(r.end.x - 8.0, y - 18.0), "%d" % c, S.CYAN if on else (S.TEXT if c > 0 else S.FAINT), cn, "r")
 		S.text(ci, Vector2(r.get_center().x, r.end.y - 23.0 + d * 0.6), g, S.CYAN if on else (S.TEXT if c > 0 else S.FAINT), S.LOW, "c")
 		_hit(r, "group", g)
 
@@ -359,12 +372,12 @@ func _card() -> void:
 		if ps.size() == 1:
 			ps = [ps[0], ps[0]]
 		var x := r.position.x + 14.0
+		var n := S.fit_all(ps.map(func(q): return B.name_of(q).to_upper()), (r.size.x - 60.0) / 2.0 - 60.0)
 		for j in ps.size():
 			if j == 1:
 				S.plus(ci, Vector2(x + 8.0, y + 26.0), S.DIM)
 				x += 24.0
 			var pn: String = B.name_of(ps[j]).to_upper()
-			var n := S.fit(pn, (r.size.x - 60.0) / 2.0 - 60.0, [S.LINE, S.LOW])
 			var pr := Rect2(x, y, 58.0 + S.width(pn, n), 54.0)
 			S.slab(ci, pr)
 			_stone(ps[j], Vector2(x + 26.0, y + 24.0), 36.0)

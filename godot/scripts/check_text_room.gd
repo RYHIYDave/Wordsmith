@@ -1,0 +1,287 @@
+## ROOM FOR EVERY WORD (his words, 26 Dec 2026: “so the text doesn't get squished and change font size”): `--only=textroom --part=play,gear --level=6|30 --shots=<dir>
+## --phone=2556x1179 --safe=177,0,177,63 --touch=1 --menusanew=1`, `--cls=`. check_menus_anew.gd goes through every menu with a finger; wherever it takes a picture, here every
+## text drawn in that moment (slate.gd `ear`, pixel_font.gd `ear`) is a rectangle with a size, and
+##   OVER     no two lie over one another (what a panel drawn later covers is not there)
+##   OUT      none leaves the slab, the slot or the panel it begins in, nor the half of the gear screen, nor the screen
+##   SIZES    like things side by side have one size: buttons in a row or under one another, the lines of a list, a column of numbers
+## A line for each fault, a picture of each place that has one (<place>.png, the fault's boxes drawn on it). TEXTROOM DONE: how many places, how many faults.
+extends "res://scripts/check_menus_anew.gd"
+
+const PF := preload("res://scripts/pixel_font.gd")
+var said: Array = []
+var places := 0
+var faults := {}
+
+
+func _heard(kind: String, ci: CanvasItem, r: Rect2, s: String, size: int, align: String, c: Color, shift: Vector2) -> void:
+	if kind == "old":
+		# (the older letters: two dots to a game pixel, on the screens only, not what is written in the world)
+		if not ci is Control:
+			return
+		r = Rect2(r.position * 2.0, r.size * 2.0)
+		size *= 2
+		shift = Slate.shift
+	var o := shift
+	if "_xf" in ci:
+		o += ci._xf
+	said.append({"kind": "text" if kind == "old" else kind, "old": kind == "old", "ci": ci, "r": Rect2(r.position + o, r.size), "s": s, "n": size, "al": align, "c": c, "f": Engine.get_process_frames(), "half": o})
+
+
+func _shot(name: String) -> void:
+	await _look(name)
+	# (at a service, the gear screen's other pages beside it too)
+	if inv.visible and (inv.shop != "" or inv.altar >= 0 or inv.wsmith == "trade" or inv.svc != "") and name.count("_") == 1:
+		var was: String = inv._page
+		for pg in ["attacks", "stats", "talents"]:
+			inv._page = pg
+			await _look("%s_%s" % [name, pg])
+		inv._page = was
+
+
+func _look(name: String) -> void:
+	# (painted only for the picture: the waiting between goes many times faster unpainted; needs --fixed-fps)
+	RenderingServer.render_loop_enabled = true
+	said = []
+	Slate.ear = _heard
+	PF.ear = _heard
+	for i in 3:
+		for q in M.get_tree().root.find_children("*", "Control", true, false):
+			if q.is_visible_in_tree() and q.get_script() != null:
+				q.queue_redraw()
+		await M.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	Slate.ear = Callable()
+	PF.ear = Callable()
+	places += 1
+	var img: Image = M.get_viewport().get_texture().get_image()
+	RenderingServer.render_loop_enabled = false
+	# (--all=1: a picture of every place, to be looked at: what stands badly without breaking a rule)
+	if M._arg("all") == "1":
+		img.save_png("%s/%s.png" % [dir, name])
+	# (of each canvas item its last whole drawing)
+	var last := {}
+	for q in said:
+		if is_instance_valid(q["ci"]):
+			last[q["ci"]] = maxi(int(last.get(q["ci"], 0)), int(q["f"]))
+	var out: Array = []
+	var by := {}
+	for q in said:
+		if is_instance_valid(q["ci"]) and q["f"] == last[q["ci"]]:
+			by.get_or_add(q["ci"], []).append(q)
+	for ci in by:
+		_read(ci, by[ci], out)
+	if out.is_empty():
+		return
+	faults[name] = out.size()
+	for q in out:
+		print("TEXTROOM %s: %s" % [name, q[0]])
+		for r in q[1]:
+			var b := Rect2i(r.grow(3.0)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+			for e in [Rect2i(b.position, Vector2i(b.size.x, 1)), Rect2i(b.position + Vector2i(0, b.size.y - 1), Vector2i(b.size.x, 1)), Rect2i(b.position, Vector2i(1, b.size.y)), Rect2i(b.position + Vector2i(b.size.x - 1, 0), Vector2i(1, b.size.y))]:
+				img.fill_rect(e, Color.WHITE)
+	img.save_png("%s/%s.png" % [dir, name])
+
+
+func _read(ci: CanvasItem, all: Array, out: Array) -> void:
+	var on_: Transform2D = ci.get_global_transform_with_canvas()
+	var view: Rect2 = M.get_viewport().get_visible_rect()
+	var texts: Array = []
+	for i in all.size():
+		var q: Dictionary = all[i]
+		# (the melding stone's own "?" is drawn from the stone's corner, not the screen's: meld_stone.gd)
+		if q["kind"] != "text" or str(q["s"]).strip_edges() in ["", "?"] or (q["c"] as Color).a < 0.25:
+			continue
+		var r: Rect2 = q["r"]
+		# (covered by what was laid over it later; drawn a second time over its own dark edge)
+		var gone := false
+		for j in range(i + 1, all.size()):
+			var o: Dictionary = all[j]
+			if o["kind"] == "cover" or o["kind"] == "cut" and (o["c"] as Color).a > 0.6:
+				var b: Rect2 = (o["r"] as Rect2).intersection(r)
+				if b.size.x <= 0.0 or b.size.y < r.size.y - 4.0 or (o["r"] as Rect2).size.y <= 12.0:
+					continue
+				# (what is left of it to be seen)
+				if b.position.x <= r.position.x + 1.0:
+					r = Rect2(b.end.x, r.position.y, r.end.x - b.end.x, r.size.y)
+				elif b.end.x >= r.end.x - 1.0:
+					r = Rect2(r.position, Vector2(b.position.x - r.position.x, r.size.y))
+				gone = gone or r.size.x < 2.0
+			elif o["kind"] == "text" and o["s"] == q["s"] and (o["r"] as Rect2).position.distance_to(r.position) < 4.0:
+				gone = true
+		if gone:
+			continue
+		# (what lies half over it; at a list's edge, where it runs on out of sight, so it must be)
+		for j in range(i + 1, all.size()):
+			var o: Dictionary = all[j]
+			var b: Rect2 = (o["r"] as Rect2).intersection(r)
+			if o["kind"] in ["slab", "slot", "panel"] and b.size.x > r.size.x * 0.4 and b.size.y > 2.0 and not all.slice(j).any(func(k): return k["kind"] == "cover" and (k["r"] as Rect2).intersects(r)):
+				out.append(["OVER  '%s' (%d) lies %d deep under a %s" % [q["s"], q["n"], b.size.y, o["kind"]], [on_ * r]])
+				break
+		# (what it is written on: the last thing laid there before it)
+		var home := {}
+		var w0: Rect2 = q["r"]
+		var from := Vector2(w0.get_center().x if q["al"] == "c" else (w0.end.x - 1.0 if q["al"] == "r" else w0.position.x + 1.0), w0.get_center().y)
+		for j in range(i - 1, -1, -1):
+			var o: Dictionary = all[j]
+			if o["kind"] == "text" or not (o["r"] as Rect2).has_point(from) or o["kind"] == "cut" and (o["c"] as Color).a < 0.6:
+				continue
+			home = o if o["kind"] != "cover" else {}
+			# (a piece of a slab, a slot, a panel or a card: the whole of it)
+			for k in range(j - 1, maxi(-1, j - 5), -1):
+				var g: Dictionary = all[k]
+				if o["kind"] == "cut" and g["kind"] in ["slab", "slot", "panel", "cut"] and (g["r"] as Rect2).grow(1.0).encloses(o["r"]) and (g["r"] as Rect2).get_area() < (o["r"] as Rect2).get_area() * 1.6:
+					home = g
+			break
+		texts.append([q, r, home])
+	var at := func(r: Rect2) -> Rect2: return on_ * r
+	# OVER
+	for i in texts.size():
+		for j in range(i + 1, texts.size()):
+			var b: Rect2 = (texts[i][1] as Rect2).intersection(texts[j][1])
+			if b.size.x > 1.5 and b.size.y > 1.5:
+				out.append(["OVER  '%s' (%d) and '%s' (%d), by %d x %d" % [texts[i][0]["s"], texts[i][0]["n"], texts[j][0]["s"], texts[j][0]["n"], b.size.x, b.size.y], [at.call(texts[i][1]), at.call(texts[j][1])]])
+	# OUT
+	for t in texts:
+		var r: Rect2 = t[1]
+		var home: Rect2 = view if t[2].is_empty() else t[2]["r"]
+		var name: String = "the screen" if t[2].is_empty() else "its " + t[2]["kind"]
+		if t[2].is_empty():
+			r = at.call(r)
+			if "_xf" in ci and ci == inv and (t[0]["half"] as Vector2).x != 0.0:
+				# (of the gear screen's own two halves the one it is written in)
+				var w: float = inv.size.x / 2.0
+				if not inv._tall():
+					home = on_ * (Rect2(0, -200, w, 2000) if (t[1] as Rect2).position.x < w else Rect2(w, -200, w, 2000))
+					name = "its half"
+		elif t[2]["kind"] == "slab":
+			# (its face, not its lit edge nor its foot)
+			home = Slate.face(home, t[2]["n"] == 1).grow_individual(-1.0, 0.0, -1.0, 0.0)
+		elif t[2]["kind"] != "slot":
+			home = home.grow_individual(-1.0, 0.0, -1.0, 0.0)
+		var over := maxf(maxf(home.position.x - r.position.x, r.end.x - home.end.x), maxf(home.position.y - r.position.y, r.end.y - home.end.y))
+		if over > 0.5:
+			out.append(["OUT   '%s' (%d) leaves %s by %d" % [t[0]["s"], t[0]["n"], name, ceili(over)], [at.call(t[1])]])
+	# SIZES
+	var told := {}
+	for i in texts.size():
+		for j in range(i + 1, texts.size()):
+			var a: Dictionary = texts[i][0]
+			var b: Dictionary = texts[j][0]
+			if a["n"] == b["n"] or maxi(a["n"], b["n"]) > 4 or a["old"] != b["old"]:
+				continue
+			var ra: Rect2 = texts[i][1]
+			var rb: Rect2 = texts[j][1]
+			var why := ""
+			if not texts[i][2].is_empty() and not texts[j][2].is_empty() and texts[i][2]["kind"] == "slab" and texts[j][2]["kind"] == "slab" and texts[i][2] != texts[j][2]:
+				var sa: Rect2 = texts[i][2]["r"]
+				var sb: Rect2 = texts[j][2]["r"]
+				# (the same line of two buttons as high as each other: side by side, or one under the other)
+				var same: bool = absf((ra.get_center().y - sa.position.y) - (rb.get_center().y - sb.position.y)) < 5.0 and absf(sa.size.y - sb.size.y) < 2.0
+				var row: bool = absf(sa.position.y - sb.position.y) < 2.0 and maxf(sa.position.x, sb.position.x) - minf(sa.end.x, sb.end.x) < 30.0
+				var col: bool = absf(sa.position.x - sb.position.x) < 2.0 and absf(sa.size.x - sb.size.x) < 2.0 and maxf(sa.position.y, sb.position.y) - minf(sa.end.y, sb.end.y) < 30.0
+				if same and (row or col):
+					why = "two buttons " + ("in a row" if row else "under one another")
+			elif texts[i][2].get("kind", "") in ["", "panel"] and texts[j][2].get("kind", "") in ["", "panel"] and a["half"] == b["half"]:
+				var left: bool = a["al"] == "l" and b["al"] == "l" and absf(ra.position.x - rb.position.x) < 1.5
+				var right: bool = a["al"] == "r" and b["al"] == "r" and absf(ra.end.x - rb.end.x) < 1.5
+				if (left or right) and a["c"] == b["c"] and absf(ra.position.y - rb.position.y) < 52.0:
+					why = "a list" if left else "a column"
+				elif a["al"] == "c" and b["al"] == "c" and absf(ra.get_center().y - rb.get_center().y) < 5.0 and maxf(ra.position.x, rb.position.x) - minf(ra.end.x, rb.end.x) < 160.0:
+					why = "in one line"
+			if why != "":
+				var key := "%s %d %d" % [why, minf(ra.position.y, rb.position.y) / 30.0, a["half"].x]
+				if not told.has(key):
+					told[key] = true
+					out.append(["SIZES %s: '%s' (%d), '%s' (%d)" % [why, a["s"], a["n"], b["s"], b["n"]], [at.call(ra), at.call(rb)]])
+
+
+func dress() -> void:
+	super()
+	var lv: int = maxi(1, int(M._arg("level"))) if M._arg("level") != "" else 20
+	L.level = lv
+	h.loadout.set_level(lv, true)
+	if lv >= 30:
+		# (the longest there are, and as many and as much as a player may have)
+		var LO = h.loadout
+		for i in 3:
+			for q in [[LO.front[i], ["chainreaction", "cauterize", "contagion", "demolition", "powderkeg", "avalanche"]], [LO.behind[i], ["powderkeg", "chainreaction", "demolition", "contagion", "cauterize", "avalanche"]]]:
+				for k in q[0].size():
+					q[0][k] = q[1][(i * 2 + k) % 6]
+		LO._r = [null, null, null]
+		L.gold = 1284750
+		for w in L._words["order"]:
+			L.words[w] = 12
+	L.derive()
+	h.life = h.max_life
+
+
+func run(main, hero, d: String) -> void:
+	RenderingServer.render_loop_enabled = false
+	for p in main._arg("part").split(","):
+		await _go(main, hero, d, p)
+	print("TEXTROOM DONE: %d places, faults in %d: %s" % [places, faults.size(), str(faults)])
+
+
+func _go(main, hero, d: String, p: String) -> void:
+	M = main
+	h = hero
+	L = M.loot
+	inv = M._inv
+	dir = d
+	if _finger == null:
+		for k in ["met", "trip", "life", "wheel", "after"]:
+			preload("res://scripts/town_talk.gd").told(M)[k] = true
+		_finger = Control.new()
+		M.add_child(_finger)
+		dress()
+		await M.get_tree().create_timer(2.0).timeout
+	match p:
+		"play": await _play()
+		"gear": await _gear()
+		"attacks": await _attacks()
+		"card": await _rune_card()
+		"talents": await _talents()
+		"stats": await _stats()
+		"panels": await _panels()
+		"title": await _title()
+		"town1": await _town1()
+		"town2": await _town2()
+		"test":
+			# (its finger does not know of a notch)
+			if M._arg("safe") in ["", "0,0,0,0"]:
+				await _test_pages()
+		"notices": await _notices()
+		"heroes": await _heroes()
+		"more": await _more()
+	if inv.visible:
+		inv.toggle()
+	M.get_tree().paused = false
+	await _wait(0.2)
+
+
+## The talk panel with every line there is, the level of the day's panel, a boss's bar and two, the town's line of what to do.
+func _more() -> void:
+	await M.go_to("town", "gate")
+	await _wait(0.5)
+	var Talk = preload("res://scripts/town_talk.gd")
+	var most := {}
+	for k in ["meets", "portal", "todo", "life", "shops", "reward", "trip", "next", "remind"]:
+		for e in Talk.list_of("wordsmith." + k):
+			var line: String = Talk._filled(M, str(e["say"]), {"boss": "THE WARPED WORDSMITH", "card": ""})
+			if line.length() > str(most.get("l", "")).length():
+				most["l"] = line
+	var p = preload("res://scripts/talk_panel.gd").open(M, M.town, "wordsmith", [str(most.get("l", ""))])
+	await _wait(0.4)
+	await _shot("m_talk")
+	if is_instance_valid(p):
+		p.get_parent().queue_free()
+	M.get_tree().paused = false
+	await _wait(0.3)
+	p = load("res://scripts/daily/daily_panel.gd").open(M, M.Daily.shown())
+	await _wait(0.8)
+	await _shot("m_daily")
+	if is_instance_valid(p):
+		p.get_parent().queue_free()
+	M.get_tree().paused = false
+	await _wait(0.3)
+	await _shot("m_town")

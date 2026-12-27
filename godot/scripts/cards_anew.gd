@@ -220,6 +220,9 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 	ci.draw_set_transform(Vector2.ZERO)
 	var x0: float = L["back"].position.x * 2.0
 	S.text(ci, Vector2(x0, 18), "CHOOSE YOUR HERO", S.TEXT, S.HEAD)
+	# (their names all in one size)
+	var least: float = L["cards"].reduce(func(a, q): return minf(a, (q as Rect2).size.x * 2.0), INF)
+	var nn := S.fit_all(C.K["order"].map(func(c): return str(C.K["classes"][c]["name"]).to_upper()), least - 8.0, [S.LINE, S.LOW] if least > 200.0 else [S.LOW])
 	for i in C.K["order"].size():
 		var c: String = C.K["order"][i]
 		var card: Rect2 = L["cards"][i]
@@ -227,7 +230,7 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 		var w := window(card, c)
 		var name_ := str(C.K["classes"][c]["name"]).to_upper()
 		# (one longer than its tile all the same: its letters nearer each other)
-		S.snug(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), r.size.x - 10.0)
+		S.snug(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), nn, r.size.x - 10.0)
 		var tag := _tag(c)
 		if not tag.is_empty():
 			S.cut(ci, Rect2(w.position, Vector2(S.width(tag[0], S.LOW) + 14.0, 24)), S.INK, 4.0)

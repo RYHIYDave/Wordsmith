@@ -58,6 +58,18 @@ static func _up() -> void:
 		_tex = load(DIR + "kit.png")
 
 
+# --- what is being drawn, told to whoever listens (check_text_room.gd: whether every word has its room); nobody does in the game ---
+
+static var ear := Callable()
+## (how far what is drawn now is moved on its canvas item beside the gear screen's own two halves: rune_bag_anew.gd)
+static var shift := Vector2.ZERO
+
+
+static func tell(kind: String, ci: CanvasItem, r: Rect2, s := "", n := 0, align := "", c := Color.WHITE) -> void:
+	if ear.is_valid():
+		ear.call(kind, ci, r, s, n, align, c, shift)
+
+
 # --- the letters ---
 
 static func _glyph(f: Dictionary, code: int) -> Array:
@@ -83,6 +95,7 @@ static func text(ci: CanvasItem, at: Vector2, s: String, c := TEXT, n := LINE, a
 	var w := width(s, n)
 	var x := roundf(at.x - (w if align == "r" else (w / 2.0 if align == "c" else 0.0)))
 	var y := roundf(at.y)
+	tell("text", ci, Rect2(x, y, w, 7.0 * n), s, n, align, c)
 	if ink:
 		var d := 3.0 if n >= 3 else 2.0
 		for o in [Vector2(-d, 0), Vector2(d, 0), Vector2(0, -d), Vector2(0, d), Vector2(-d, -d), Vector2(d, d), Vector2(-d, d), Vector2(d, -d)]:
@@ -95,6 +108,8 @@ static func text(ci: CanvasItem, at: Vector2, s: String, c := TEXT, n := LINE, a
 static func snug(ci: CanvasItem, at: Vector2, s: String, c: Color, n: int, w: float) -> void:
 	var over := width(s, n) - w
 	var less := clampf(ceilf(over / maxf(1.0, s.length() - 1.0)), 0.0, n - 1.0)
+	var long := width(s, n) - less * (s.length() - 1)
+	tell("text", ci, Rect2(at.x - long / 2.0, at.y, long, 7.0 * n), s, n, "c", c)
 	_run(ci, Vector2(roundf(at.x - (width(s, n) - less * (s.length() - 1)) / 2.0), roundf(at.y)), s, c, n, less)
 
 
@@ -168,6 +183,14 @@ static func fit(s: String, w: float, ns: Array) -> int:
 	return ns[-1]
 
 
+## The largest of the sizes `ns` at which every one of `names` is no wider than `w`: like things side by side have one size.
+static func fit_all(names: Array, w: float, ns := [LINE, LOW]) -> int:
+	for n in ns:
+		if names.all(func(s): return width(str(s), n) <= w):
+			return n
+	return ns[-1]
+
+
 ## Places for `names` in one row from `x0` to `x1`, each as wide as its name needs, all in one size: [[place, size], ...].
 static func row_of(names: Array, x0: float, x1: float, y: float, h: float, gap := 4.0) -> Array:
 	var n := LINE
@@ -190,6 +213,30 @@ static func row_of(names: Array, x0: float, x1: float, y: float, h: float, gap :
 	return out
 
 
+## ONE SIZE FOR THE BUTTONS OF SOME ROWS: LINE where every row has room for its names so, each with air round it; else LOW for all of them.
+static func one_size(rows: Array, room: float, gap := 8.0, air := 20.0) -> int:
+	for names in rows:
+		var sum: float = -gap
+		for s in names:
+			sum += width(s) + air + gap
+		if sum > room:
+			return LOW
+	return LINE
+
+
+## The widths of a row of buttons `room` wide together, their letters in size `n`: all alike while every name fits so, else each as wide as its name needs and an even share
+## of what is left. `most`: no wider than this.
+static func shares(names: Array, room: float, n: int, gap := 8.0, most := INF, air := 20.0) -> Array:
+	var free := room - gap * (names.size() - 1)
+	var each := minf(most, floorf(free / names.size()))
+	var ws: Array = names.map(func(s): return width(s, n))
+	if ws.all(func(w): return w + air <= each):
+		return ws.map(func(_w): return each)
+	var sum: float = ws.reduce(func(a, w): return a + w, 0.0)
+	var more := minf((free - sum) / names.size(), maxf(air, most - ws.max()))
+	return ws.map(func(w): return floorf(w + more))
+
+
 # --- the pieces ---
 
 ## A shape with its corners cut by `k`.
@@ -198,6 +245,7 @@ static func cut(ci: CanvasItem, r: Rect2, c: Color, k := 4.0) -> void:
 	var y := r.position.y
 	var w := r.size.x
 	var h := r.size.y
+	tell("cut", ci, r, "", 0, "", c)
 	var i := 0.0
 	while i < k:
 		var a := k - i
@@ -211,6 +259,7 @@ static func cut(ci: CanvasItem, r: Rect2, c: Color, k := 4.0) -> void:
 static func panel(ci: CanvasItem, r: Rect2, rivet := true, fill := NIGHT) -> void:
 	cut(ci, r, EDGE, 10.0)
 	cut(ci, r.grow(-2.0), fill, 9.0)
+	tell("panel", ci, r)
 	if rivet and r.size.x > 60.0:
 		var p := Vector2(r.end.x - 22.0, r.position.y + 10.0)
 		cut(ci, Rect2(p, Vector2(12, 12)), Color("#0a0924"), 3.0)
@@ -222,6 +271,7 @@ static func panel(ci: CanvasItem, r: Rect2, rivet := true, fill := NIGHT) -> voi
 ## WHAT ONE PRESSES. `down`: chosen, sunk; `kind` "slate", "pink" (the one that goes on) or "dead". Returns how far what lies on it moves down.
 static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot := false) -> float:
 	r = Rect2(r.position.round(), r.size.round())
+	tell("slab", ci, r, "", 1 if down and kind != "pink" else 0)
 	var x := r.position.x
 	var y := r.position.y
 	var w := r.size.x
@@ -257,6 +307,11 @@ static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot :
 	return -3.0
 
 
+## What of a slab is free to be written on: between its lit edge and its foot; sunk, under its shadow and over its line of light.
+static func face(r: Rect2, down := false) -> Rect2:
+	return Rect2(r.position.x, r.position.y + 6.0, r.size.x, r.size.y - 11.0) if down else Rect2(r.position.x, r.position.y + 3.0, r.size.x, r.size.y - 9.0)
+
+
 ## A slab with its name in the middle, as large as fits (LINE, then LOW).
 static func button(ci: CanvasItem, r: Rect2, s: String, down := false, kind := "slate", hot := false, size := 0) -> void:
 	var d := slab(ci, r, down, kind, hot)
@@ -269,6 +324,7 @@ static func button(ci: CanvasItem, r: Rect2, s: String, down := false, kind := "
 static func slot(ci: CanvasItem, r: Rect2, rim := RIM, fill := INK) -> void:
 	cut(ci, r, rim, 4.0)
 	cut(ci, r.grow(-2.0), fill, 3.0)
+	tell("slot", ci, r)
 	ci.draw_rect(Rect2(r.position.x + 5, r.position.y + 2, r.size.x - 10, 3), HOLE)
 
 

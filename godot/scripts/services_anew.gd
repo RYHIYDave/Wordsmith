@@ -205,11 +205,13 @@ func _word_page(w: String, r: Rect2) -> void:
 
 
 ## A word on a slab of its own: its stone, its name; `n` how many.
-func _word_slab(r: Rect2, w: String, on: bool, n := 0, dim := false) -> void:
+## `f`: how large its name's letters are, where others stand beside it (0: as large as they go).
+func _word_slab(r: Rect2, w: String, on: bool, n := 0, dim := false, f := 0) -> void:
 	var d := S.slab(I, r, on, "dead" if dim else "slate", r.has_point(I._mouse) and not on)
 	N.stone(w, Vector2(r.position.x + 34.0, r.get_center().y + d), 48.0, Color(1, 1, 1, 0.45 if dim else 1.0))
 	var nm := str(Words.word(w)["name"]).to_upper()
-	var f := S.fit(nm, r.size.x - 74.0 - (30.0 if n > 0 else 0.0), [S.LINE, S.LOW])
+	if f == 0:
+		f = S.fit(nm, r.size.x - 74.0 - (30.0 if n > 0 else 0.0), [S.LINE, S.LOW])
 	S.text(I, Vector2(r.position.x + 64.0, r.get_center().y - 3.5 * f + d), nm, S.CYAN if on else (S.FAINT if dim else I.loot.word_color(w)), f)
 	if n > 0:
 		S.text(I, Vector2(r.end.x - 10.0, r.get_center().y - 10.0 + d), "x%d" % n, S.TEXT, S.LINE, "r")
@@ -255,6 +257,10 @@ func trade() -> void:
 	# (a word of his being read: its page over what lies under his shelf)
 	if I.ws_pick == "":
 		S.text(I, Vector2(x0, T["sold_cap"]), "BUY BACK: %d GOLD" % loot.word_sell_value(), S.DIM)
+	var stock: Array = T["cells"].filter(func(c): return not c["bought"])
+	var f := S.LINE
+	if not stock.is_empty():
+		f = S.fit_all(stock.map(func(c): return I._ws_cell_word(c["id"])).filter(func(w): return w != null).map(func(w): return str(Words.word(w)["name"]).to_upper()), stock[0]["r"].size.x - 74.0)
 	for c in T["cells"]:
 		var r: Rect2 = c["r"]
 		var w = I._ws_cell_word(c["id"])
@@ -268,7 +274,7 @@ func trade() -> void:
 			S.slot(I, r)
 			S.text(I, r.get_center() - Vector2(0, 10), "SOLD", S.FAINT, S.LINE, "c")
 		else:
-			_word_slab(r, w, I.ws_pick == c["id"], 0, loot.gold < int(I._ws_offer(c["id"])["cost"]) and I.ws_pick != c["id"])
+			_word_slab(r, w, I.ws_pick == c["id"], 0, loot.gold < int(I._ws_offer(c["id"])["cost"]) and I.ws_pick != c["id"], f)
 		if w != null:
 			I._hits.append([r, "ws_cell", c["id"], null])
 	if not I._over.is_empty() and I._over["kind"] == "sell" and not I._drag.is_empty() and I._drag["moving"]:
@@ -643,12 +649,15 @@ func _cards(y: float) -> void:
 		var on: bool = key == I.cd_pick
 		if on:
 			picked = h
-		var d := S.slab(I, rr, on, "slate", rr.has_point(I._mouse))
+		S.slab(I, rr, on, "slate", rr.has_point(I._mouse))
 		var nm: String = RC.hand_name(h, R["names"]).to_upper()
 		var pays: String = RC.pays_name(RC.hand_pays(h))
 		var tall: bool = rh >= 56.0 and hands.all(func(q): return S.width(RC.hand_name(q, R["names"]).to_upper()) <= bw - 24.0)
-		S.text(I, rr.position + Vector2(12, 7.0 + d), nm, S.CYAN if on else Color(R["label"][h["main"]]), S.LINE if tall else S.LOW)
-		S.text(I, rr.position + Vector2(12, (32.0 if tall else 25.0) + d), pays, S.TEXT, S.LOW)
+		# (its two lines in the middle of its face)
+		var hn := S.LINE if tall else S.LOW
+		var ty := roundf(S.face(rr, on).get_center().y - (7.0 * hn + 4.0 + 14.0) / 2.0)
+		S.text(I, Vector2(rr.position.x + 12.0, ty), nm, S.CYAN if on else Color(R["label"][h["main"]]), hn)
+		S.text(I, Vector2(rr.position.x + 12.0, ty + 7.0 * hn + 4.0), pays, S.TEXT, S.LOW)
 		I._hits.append([rr, "cd_hand", key, null])
 	y += many * (rh + 3.0)
 	if I.cd_pick != "" and picked == null:
@@ -659,7 +668,7 @@ func _cards(y: float) -> void:
 			if int(i) < loot.bag.size():
 				won.append(loot.bag[int(i)])
 		if not won.is_empty():
-			S.text(I, Vector2(x0, y + 8.0), "YOU GOT. IN YOUR BAG:", S.DIM, S.LOW)
+			S.text(I, Vector2(x0, y + 1.0), "YOU GOT. IN YOUR BAG:", S.DIM)
 			y += 28.0
 			for it in won:
 				if y + 21.0 > H - 6.0:

@@ -66,11 +66,11 @@ func lay() -> void:
 	I._page_y = TOP + TAB_H + 6.0
 	var page: String = I._page
 	var service: bool = I.shop != "" or I.altar >= 0 or I.wsmith != "" or I.svc != ""
-	# (WHERE HE WORKS WITH HIS WORDS, the wordsmith's, an altar, a gate, they stay at the panel's foot on every page. AT ANY OTHER SERVICE ATTACKS AND STATS ARE
-	# THE VERY SAME AS IN HIS OWN INVENTORY: the bag stands on GEAR, the page a shop opens on. His words, 26 Dec 2026, of ATTACKS beside a shop: “Same with
+	# (WHERE HE WORKS WITH HIS WORDS, the wordsmith's, an altar, a gate, they stay at the panel's foot on GEAR and ATTACKS. AT ANY OTHER SERVICE ATTACKS, AND STATS
+	# EVERYWHERE, ARE THE VERY SAME AS IN HIS OWN INVENTORY: the bag stands on GEAR, the page a shop opens on. His words, 26 Dec 2026, of ATTACKS beside a shop: “Same with
 	# the attacks here”)
 	var work: bool = I.altar >= 0 or I.wsmith != "" or I.svc == "gate"
-	if service and not work and page in ["attacks", "stats"]:
+	if service and (page == "stats" or page == "attacks" and not work):
 		service = false
 	if service:
 		I._lex = false
@@ -346,7 +346,13 @@ func gear() -> void:
 	var rx := x0 + 7.0 * col + worn / 2.0
 	I._hud_pic("gold", Rect2(rx - 13.0, y + 6.0, 27, 21))
 	var g := "%d" % I.loot.gold
-	S.text(I, Vector2(rx + 2.0, y + 36.0), g, S.GOLD, S.fit(g, col - 2.0, [S.LINE, S.LOW]), "c")
+	# (from the boots beside it to the panel's edge)
+	var room := x1 - (x0 + 6.0 * col + worn) - 1.0
+	# (more than there is room for: in thousands, 1284K)
+	if S.width(g, S.LOW) > room:
+		g = "%dK" % floori(I.loot.gold / 1000.0)
+	var gn := S.fit(g, room, [S.LINE, S.LOW])
+	S.text(I, Vector2(clampf(rx + 2.0, x1 - room + S.width(g, gn) / 2.0, x1 - S.width(g, gn) / 2.0), y + 36.0), g, S.GOLD, gn, "c")
 	var q6 = I.main.quest610 if I.main != null else null
 	if q6 != null and (q6.dust > 0 or I.loot.meld != ""):
 		I._film_pic("rd_icon", Vector2(rx - 26.0, y + 60.0))
@@ -599,12 +605,12 @@ func stats() -> void:
 	# his three attributes and his level, how far to the next under them
 	var cw := floorf(w / 4.0)
 	var i := 0
+	# (the three by their whole names where every one has room, else all by their first letters)
+	var whole: bool = ["str", "dex", "int"].all(func(a): return S.width(I.ATTR_NAME[a]) <= cw - 6.0)
 	for a in ["str", "dex", "int", ""]:
 		var x := x0 + cw * i + cw / 2.0
-		var nm: String = I.ATTR_NAME[a] if a != "" else "LEVEL"
-		if S.width(nm, S.LOW) > cw - 6.0:
-			nm = nm.substr(0, 3)
-		S.text(I, Vector2(x, y), nm, I.ATTR_COLOR[a] if a != "" else S.DIM, S.fit(nm, cw - 6.0, [S.LINE, S.LOW]), "c")
+		var nm: String = "LEVEL" if a == "" else (I.ATTR_NAME[a] if whole else I.ATTR_NAME[a].substr(0, 3))
+		S.text(I, Vector2(x, y), nm, I.ATTR_COLOR[a] if a != "" else S.DIM, S.fit("LEVEL", cw - 6.0, [S.LINE, S.LOW]), "c")
 		S.text(I, Vector2(x, y + 27.0), "%d" % (roundi(s[a]) if a != "" else I.loot.level), Color.WHITE, S.HEAD, "c")
 		i += 1
 	y += 72.0
@@ -635,25 +641,45 @@ func stats() -> void:
 		right.append(["AREA", "+%d%%" % roundi((float(s["area"]) - 1.0) * 100.0)])
 	if float(s.get("move_speed", 0.0)) != 0.0:
 		right.append(["MOVE SPEED", "+%d%%" % roundi(float(s["move_speed"]))])
-	# (side by side; one under the other where the panel is narrow and tall)
-	var over := w < 520.0
-	var bw := w if over else floorf((w - 20.0) / 2.0)
-	var lines: int = left.size() + right.size() + 2 if over else maxi(left.size(), right.size())
-	var pitch := clampf(floorf((ry - 10.0 - y - 32.0) / lines), 20.0, 40.0)
-	for b in [[x0, "DEFENCE", left, y], [x0 if over else x0 + bw + 20.0, "ATTACK", right, y + (left.size() + 1) * pitch + 14.0 if over else y]]:
+	# (side by side, each side as wide as its longest line; what they are called in one size and what they come to in one size: large where every line has room so; one
+	# under the other where the panel is narrow and tall)
+	var need := func(list: Array, a: int, b: int) -> float: return list.reduce(func(m, q): return maxf(m, S.width(q[0], a) + S.width(q[1], b)), 0.0) + 14.0
+	var free: float = ry - 10.0 - y - 32.0
+	var under := false
+	var ln := S.LOW
+	var vn := S.LOW
+	var wl := 0.0
+	for k in [[S.LINE, S.LINE, false], [S.LINE, S.LINE, true], [S.LOW, S.LINE, false], [S.LOW, S.LINE, true], [S.LOW, S.LOW, false], [S.LOW, S.LOW, true]]:
+		ln = k[0]
+		vn = k[1]
+		under = k[2]
+		var nl: float = need.call(left, ln, vn)
+		var nr: float = need.call(right, ln, vn)
+		if under and maxf(nl, nr) <= w and floorf(free / (left.size() + right.size() + 2)) >= 7.0 * vn + 5.0:
+			break
+		if not under and nl + nr + 18.0 <= w and floorf(free / maxi(left.size(), right.size())) >= 7.0 * vn + 5.0:
+			wl = floorf(clampf((w - 18.0) / 2.0, nl, w - 18.0 - nr))
+			break
+	if not under and wl <= 0.0:
+		wl = floorf((w - 18.0) / 2.0)
+	var wr := w if under else w - 18.0 - wl
+	var lines: int = left.size() + right.size() + 2 if under else maxi(left.size(), right.size())
+	var pitch := clampf(floorf(free / lines), 7.0 * vn + 3.0, 40.0)
+	for b in [[x0, "DEFENCE", left, y, w if under else wl], [x0 if under else x0 + wl + 18.0, "ATTACK", right, y + (left.size() + 1) * pitch + 14.0 if under else y, wr]]:
 		S.text(I, Vector2(b[0], b[3]), b[1], S.CYAN)
-		I.draw_rect(Rect2(b[0], b[3] + 26.0, bw, 2), S.EDGE)
+		I.draw_rect(Rect2(b[0], b[3] + 26.0, b[4], 2), S.EDGE)
 		var yy: float = b[3] + 36.0
 		for q in b[2]:
-			if yy + 21.0 > ry - 6.0:
+			if yy + 7.0 * vn > ry - 4.0:
 				break
-			var vw := S.text(I, Vector2(b[0] + bw, yy), q[1], Color.WHITE, S.fit(q[1], bw * 0.6, [S.LINE, S.LOW]), "r")
-			S.text(I, Vector2(b[0], yy), q[0], S.DIM, S.fit(q[0], bw - vw - 8.0, [S.LINE, S.LOW]))
+			S.text(I, Vector2(b[0] + b[4], yy), q[1], Color.WHITE, vn, "r")
+			S.text(I, Vector2(b[0], yy + (7.0 * (vn - ln)) / 2.0), q[0], S.DIM, ln)
 			yy += pitch
+	var rn := S.LINE if cw >= 58.0 + S.width("75%") + 6.0 else S.LOW
 	for k in 4:
 		var x := x0 + cw * k
 		stone(res[k][0], Vector2(x + 28.0, ry + 26.0))
-		S.text(I, Vector2(x + 58.0, ry + 16.0), "%d%%" % roundi(s.get(res[k][1], 0.0)), I.loot.word_color(res[k][0]))
+		S.text(I, Vector2(x + 58.0, ry + 26.0 - 3.5 * rn), "%d%%" % roundi(s.get(res[k][1], 0.0)), I.loot.word_color(res[k][0]), rn)
 
 
 # --- over the game's half ---
@@ -920,6 +946,7 @@ func flash() -> void:
 	var by := clampf(I._to_screen(Vector2(0, y0)).y + 35.0 - band / 2.0, 8.0, I.size.y - band - 8.0)
 	var a := 0.94 if k < 0.8 else maxf(0.0, 0.94 * (1.0 - (k - 0.8) / 0.3))
 	I.draw_rect(Rect2(0, by, I.size.x, band), Color(Color.WHITE if k < 0.12 else S.INK, a))
+	S.tell("cover", I, Rect2(0, by, I.size.x, band))
 	var c: Color = I.loot.word_color(I._flash["word"])
 	for y in [by, by + band - 4.0]:
 		I.draw_rect(Rect2(0, y, I.size.x, 4), Color(c, a))

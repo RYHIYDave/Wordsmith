@@ -359,7 +359,7 @@ func layout() -> Dictionary:
 	var big := 3 if name_w * 3.0 <= W - 12.0 and head_top >= 9.0 * 3.0 + 1.0 else 2
 	var name_y := maxf(3.0, maxf(floorf((head_top - 9.0 * big) / 2.0), head_top - 9.0 * big - NAME_GAP))
 	if Pages.wide(self):
-		rects = Pages.title_rects(self, count, menu_page)
+		rects = Pages.title_rects(self, _items(), menu_page)
 		rows_top = (rects[0] as Rect2).position.y
 	return {"lift": lift, "oy": oy, "ox": floorf((W - float(R["w"])) / 2.0), "rects": rects, "rowsTop": rows_top, "big": big, "nameY": name_y}
 

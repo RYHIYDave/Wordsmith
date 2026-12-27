@@ -680,15 +680,14 @@ func _bosses(_ink: Color) -> Array:
 	if x1 - x0 < 300.0:
 		x0 = left()
 		x1 = right()
+	var titled := func(b) -> String: return str(b.title) if S.width(str(b.title)) <= x1 - x0 else str(b.def.get("name", b.title))
+	var tn := S.fit_all(shown.map(titled), x1 - x0)
 	for i in shown.size():
 		var b = shown[i]
 		var y := TOP + i * 44.0
 		var w := minf(420.0, x1 - x0)
 		var mid := clampf(H.size.x / 2.0, x0 + w / 2.0, x1 - w / 2.0)
-		var title: String = str(b.title)
-		if S.width(title) > x1 - x0:
-			title = str(b.def.get("name", title))
-		S.text(ci, Vector2(mid, y), title, H.P["fr4"], S.fit(title, x1 - x0, [S.LINE, S.LOW]), "c", true)
+		S.text(ci, Vector2(mid, y), titled.call(b), H.P["fr4"], tn, "c", true)
 		var r := Rect2(roundf(mid - w / 2.0), y + 26.0, w, 12.0)
 		S.cut(ci, r.grow(2.0), S.INK, 3.0)
 		ci.draw_rect(r, Color("#5a1030"))
