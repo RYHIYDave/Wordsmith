@@ -4021,6 +4021,9 @@ func _card_taken(r: String, at: Vector2) -> void:
 		main.fx.event({"t": "cardGot", "royal": r, "x": at.x, "y": at.y})
 		main.fx.event({"t": "text", "x": hero.world.x, "y": hero.world.y, "text": "THE %s'S CARD" % str(royal["names"][r]["one"]).to_upper(), "color": "#e8dcc0"})
 	sfx.play("word", linear_to_db(0.6))
+	# (a player's first: shown large, and the way to the stranger: royal_lesson.gd)
+	if main != null and main.get("royal_lesson") != null:
+		main.royal_lesson.take(r)
 
 
 ## Every hand his cards make, best first (handsFrom).

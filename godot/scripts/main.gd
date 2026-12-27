@@ -692,6 +692,8 @@ var potion_told := false
 var potion_lesson = null
 ## (THE FIRST BURN SHOWN, burn_lesson.gd)
 var burn_lesson = null
+## (THE FIRST ROYAL CARD, royal_lesson.gd)
+var royal_lesson = null
 const PLAN_MAX := 3
 ## (ENDLESS_KEY, game/endless_key.ts) The shards lying on the floor (shards.gd); the landing at the Rim open for this hero, the four
 ## set in the bench (game.ts hero.finalOpen: open until he goes through and wins below).
@@ -2111,6 +2113,10 @@ func _ready() -> void:
 	burn_lesson = preload("res://scripts/burn_lesson.gd").new()
 	burn_lesson.main = self
 	layer.add_child(burn_lesson)
+	# (THE FIRST ROYAL CARD CALLS ONE TO THE STRANGER: royal_lesson.gd)
+	royal_lesson = preload("res://scripts/royal_lesson.gd").new()
+	royal_lesson.main = self
+	layer.add_child(royal_lesson)
 	_curtain = ColorRect.new()
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2717,7 +2723,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson, royal_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -4638,7 +4644,7 @@ func news_waits() -> bool:
 
 ## Whether a lesson has the screen (potion_lesson.gd, burn_lesson.gd): the game held, nothing but the one thing it shows answers.
 func lesson_up() -> bool:
-	return potion_lesson != null and potion_lesson.up() or burn_lesson != null and burn_lesson.up()
+	return potion_lesson != null and potion_lesson.up() or burn_lesson != null and burn_lesson.up() or royal_lesson != null and royal_lesson.up()
 
 
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.
@@ -7566,6 +7572,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (HURT, THE GAME STOPS AND SHOWS THE POTION: check_potion_lesson.gd)
 	if _arg("only") == "potionlesson":
 		await load("res://scripts/check_potion_lesson.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE FIRST ROYAL CARD, royal_lesson.gd: check_royal_lesson.gd)
+	if _arg("only") == "royallesson":
+		await load("res://scripts/check_royal_lesson.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE FIRST BURN, SHOWN AT THE ARMOURER, burn_lesson.gd: check_burn_tut.gd)
