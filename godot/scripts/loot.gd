@@ -411,15 +411,12 @@ var meld_ask := false
 ## switch them on (Recommended)”.
 static var FLESH_DUST := true
 const DUST_WAIT := 2.75
-## THE FIRST MELD TAUGHT AT THE WORDSMITH (docs/story/first_meld_tutorial.md, the Story lane's; his words, 30 Nov 2026: “Then there
-## needs a be a tutorial on how to meld your first words when you get back to town with the meld stone.”): from the Meldstone's
-## hand-in until his first meld is made, the wordsmith teaches it in seven steps (town.gd: his line 2.9 s after; guide.gd: the banner,
-## the quest's line, his rune; inventory.gd and meld_stone.gd: the steps on his half and the cyan arrow). `meld_taught` (saved,
-## "meldTaught") once a meld is made. OFF until his yes to the pictures. FIRST_MELD MUST NOT GO ON WITHOUT FLESH_DUST: without the
-## Fleshmancer's runedust he comes back with none, and the tutorial stops at its last press (“Needs 1 runedust”). ON, with
-## FLESH_DUST, at his yes, 1 Dec 2026, by pop-up, to the pictures: “Yes, switch them on (Recommended)”.
-static var FIRST_MELD := true
+## THE FIRST MELD, SHOWN AT THE WORDSMITH: meld_lesson.gd. `meld_taught` (saved, "meldTaught"): this hero has melded once; till then a meld costs him no gold.
 var meld_taught := false
+## (his two words for the first meld: "" not given; "old" with the stone, before the lesson of now; "given": saved "meldGave")
+var meld_gave := ""
+const MeldLesson := preload("res://scripts/meld_lesson.gd")
+const WordLesson := preload("res://scripts/word_lesson.gd")
 ## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): home from level BURN_FROM or a later one, the armourer has a mark over him; used, he asks whether to
 ## show how a rune is burned onto gear, and gives a plain (white) weapon of the hero's own kind (burn_tut_piece) and a rune for it. Shown once (`burn_tut`, saved "burnTut"; the player's:
 ## burn_lesson.gd DONE). `--burntut=0` turns it off for a run.
@@ -891,6 +888,11 @@ func give_word(w: String) -> void:
 	words[w] = int(words.get(w, 0)) + 1
 	say("The wordsmith gives you a word: %s." % str(Words.word(w)["name"]).to_upper(), MSG_WORD)
 	sfx.play("rare")
+	# (THE FIRST WORD'S LESSON, word_lesson.gd: he asks first whether to show it)
+	if main != null and WordLesson.due(main):
+		main.save_now()
+		main.word_lesson.ask()
+		return
 	if main != null:
 		offered = w
 		main.offer_word(w)
@@ -2899,7 +2901,6 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 	main.quest610.dust -= meld_cost()
 	# (GOLD SINKS: its gold, once, as it is made; before meld_taught is set, so the first is free)
 	gold -= meld_gold()
-	# (FIRST_MELD: a meld made, his first meld is taught, never shown again)
 	meld_taught = true
 	var k := _know(m)
 	var first: bool = not k["found"]
@@ -2975,6 +2976,9 @@ func burn_tut_offered() -> bool:
 		return false
 	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
 		return false
+	# (ONE AT A TIME: the first word's lesson before it)
+	if WordLesson.due(main):
+		return false
 	# (he was told NOT NOW: burn_lesson.gd)
 	if BurnLesson.not_now(main):
 		return false
@@ -3033,10 +3037,6 @@ const MELD_COLOR := Color("#5ce8f8")
 const MELD_ASK := "The wordsmith: \"The cult holds the prison yet. Under the ossuary lies their stronghold, and in it the MELDSTONE. Bring it to me, and I will unbar the gate down the mountain.\""
 const MELD_TAKES := "The wordsmith takes the MELDSTONE."
 const MELD_WORDS := "He gives you two words, %s and %s, to meld."
-const MELD_LESSON := [
-	"MELDING: two words made one. Open the wordsmith, then MELD.",
-	"Place a word into the altar; then the other word. MELD makes them one.",
-]
 ## (render/meld_drops.ts: how high it hangs, how far it bobs; RISE and TAKEN, the moments of its rising and of its taking)
 const HOVER := 8.0
 const BOB := 1.5
@@ -3258,40 +3258,19 @@ func give_meldstone() -> void:
 	# (Sunder, Needle, Scald, Fumes, Chain Reaction, Onrush), the words he has set where they are. His pick, 29 Nov 2026, told the
 	# Meldstone gave every class Flame and Frost: “Yes, each class its own pair (Recommended)”, after “every class should not get
 	# scald”. The game's old pair, words.json `meldstone`, where a class has none.)
+	# (THE FIRST MELD'S LESSON still before him: it hands them over, meld_lesson.gd)
+	if main != null and MeldLesson.teaches(main):
+		return
+	meld_words_given()
+
+
+## The two words that meld, his: with the stone, or with the lesson; once a save (`meld_gave`).
+func meld_words_given() -> void:
+	meld_gave = "given"
 	var ws: Array = meldstone_words()
 	gain_word(ws[0], false)
 	words[ws[1]] = int(words.get(ws[1], 0)) + 1
 	say(MELD_WORDS % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()], MSG_QUEST)
-	# (FIRST_MELD: the wordsmith's steps take the lesson's place: town.gd, inventory.gd)
-	if first_meld_due():
-		return
-	for line in MELD_LESSON:
-		say(line, MSG_QUEST)
-
-
-## THE FIRST MELD WAITS (FIRST_MELD; docs/story/first_meld_tutorial.md section 4): the switch on, melding open, no meld made yet;
-## never for a test hero, in the practice room or on an endless level (no story there, as the guide has it).
-func first_meld_due() -> bool:
-	if not FIRST_MELD or meld != "open" or meld_taught or main == null:
-		return false
-	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
-
-
-## (FIRST_MELD) The wordsmith's lines, his two words named: his first (2.9 s after the hand-in), and his last as the screen is
-## closed on the first meld (`made`: what it made; a level higher: "one word, made stronger").
-const FM_SAY := "The wordsmith: \"With the MELDSTONE, %s and %s become one. Let me show you.\""
-const FM_DONE := "The wordsmith: \"%s does the work of both, and then some. Find more runedust with the cult, below.\""
-const FM_DONE_RANK := "The wordsmith: \"%s: one word, made stronger. Find more runedust with the cult, below.\""
-
-
-func first_meld_line() -> String:
-	var ws: Array = meldstone_words()
-	return FM_SAY % [str(Words.word(ws[0])["name"]).to_upper(), str(Words.word(ws[1])["name"]).to_upper()]
-
-
-func first_meld_done_line(made: String) -> String:
-	var nm := str(Words.word(made)["name"]).to_upper()
-	return (FM_DONE_RANK if Words.is_rank(made) or made.ends_with("2") else FM_DONE) % nm
 
 
 # --- what is said ---
