@@ -25,9 +25,9 @@ const Bodies := preload("res://scripts/act2/censor_bodies.gd")
 const Dull := preload("res://scripts/act2/censor_dull.gd")
 const SCULPT_ACTS := [
 	{"id": "cens:stroke", "clip": "attack", "long": 1.5, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 4.4},
-	{"id": "cens:cross", "clip": "brace", "long": 60.0, "hit": 0.7, "dmg": 1.15, "cooldown": 13.0, "first": 12.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:cross", "clip": "brace", "long": 60.0, "hit": 0.7, "dmg": 1.15, "cooldown": 13.0, "first": 3.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:take", "clip": "walk", "long": 60.0, "hit": 0.58, "dmg": 1.2, "cooldown": 18.0, "first": 8.0, "after": 0.0, "near": 0.0, "far": 99.0},
-	{"id": "cens:hush", "clip": "hush", "long": 2.6, "hit": 1.06, "dmg": 0.0, "cooldown": 14.0, "first": 4.0, "after": 0.0, "near": 0.0, "far": 14.0},
+	{"id": "cens:hush", "clip": "hush", "long": 2.2, "hit": 1.06, "dmg": 0.0, "cooldown": 14.0, "first": 4.0, "after": 0.0, "near": 0.0, "far": 14.0},
 	{"id": "cens:light", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.9, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:out", "clip": "self", "long": 60.0, "hit": 0.8, "dmg": 1.15, "cooldown": 13.0, "first": 6.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:blind", "clip": "cover", "long": 2.8, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
@@ -52,7 +52,7 @@ const LASTS := {1: 5.2, 2: 4.2, 3: 2.6, 5: 4.2, 8: 3.8, 9: 3.4, 11: 4.0}
 const LONGER := 7.0
 ## (`told`: so long before the heads are at the hero their lanes are fixed, and told, from near and from far, but never less than `aim` before they fly; `gap`: so far apart they go by where the hero is. Fixed as the brush goes back, 1.04 s before, no head and no ride met
 ## the measuring hand once in 76: what is aimed at where he stood a second ago is a show and no move)
-const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "told": 0.74, "aim": [0.24, 0.42], "gap": 2.0, "speed": 12.0, "far": 14.0, "most": 3, "brush": 3.3, "round": 100.0}
+const ROLL := {"goes": 11.5, "behind": 1.7, "sweep": 1.95, "hit": 1.04, "told": 0.74, "aim": [0.24, 0.42], "gap": 2.0, "speed": 12.0, "far": 14.0, "most": 3, "brush": 3.3, "round": 100.0}
 ## A COLOSSAL HEAD: how fast he goes to it; how far behind it he stands as he sets the brush to it; so long the lean is; till when it may still be turned after the hero, degrees a second; from how near and how far.
 const TIP := {"goes": 11.5, "behind": 2.02, "long": 2.3, "aims": 1.24, "turns": 26.0, "near": 3.0, "far": 15.0, "best": 5.6}
 ## (so far behind it his feet are, second by second: they slide back as he heaves, the brush stays where it is set; as it goes he is left where he stands)
@@ -65,7 +65,7 @@ const RIDE := {"goes": 16.0, "warn": 0.8, "hit": 0.7, "fast": 24.0, "half": 0.76
 const HOLD_AGAIN := 6.0
 
 ## (measured: check_ratking_deadly.gd --boss=censor --censorbusts=1; his life so many times his kind's, his blows so much of theirs)
-static var MINE := {"life": 2.45, "harm": 1.6}
+static var MINE := {"life": 2.45, "harm": 1.45}
 ## So many whole heads he leaves on the floor's columns till his second act, in it so many till the bodies have stood up once, and from then on so many: there is light in the hall's middle too in his
 ## third act, not at its walls alone. What he throws then he sweeps up from what lies broken.
 const LEAVES := 7
@@ -81,6 +81,7 @@ var _between := 0
 var _held_was := -99.0
 var _roll := {}
 var _tip := {}
+var _ride_by := {}
 var _lane2 := {}
 ## (the checks: each act as it began, and each great blow as it falls: [seconds, which])
 var log_: Array = []
@@ -323,17 +324,23 @@ func _choose(m, hero) -> void:
 		var dark: bool = light.night and _dawns < 0.0 and left > 1.3
 		for i in (BY_NIGHT if dark else BY_DAY):
 			# (if his plain ones are used up he does not wait for a great one: whichever comes soonest, but never the same twice)
-			if cds[i] > (6.0 if full and i != _last_great else 0.0) or (left < float(LASTS[i]) * 0.5 and (dark or not light.night) and _dawns < 0.0) or not _may(m, i, hero):
+			# (nor the ride in the first day: it would last past the first dark)
+			if i == I_CROSS and nights == 0:
+				continue
+			if cds[i] > (6.0 if full and i != _last_great else 0.0) or (left < float(LASTS[i]) * (0.8 if i == I_CROSS else 0.5) and (dark or not light.night) and _dawns < 0.0) or not _may(m, i, hero):
 				continue
 			# (what has waited longest; the heads against one who keeps off)
 			var k: float = -cds[i] + randf() * 2.5
 			if i == I_HEADS and (hero.world.distance_to(m.world) > 5.0 or _off > 0.5):
 				k += 14.0 if _keeps_off else 7.0
 			if i == I_TAKE:
-				k -= 1.0
+				k += 1.0
 			# (THE COLOSSAL HEADS: twice at the least before his third act)
 			if i == I_ROLLS:
-				k += 9.0 if phase < 3 and Busts.live.rolled < 2 else 2.0
+				k += 20.0 if phase < 3 and Busts.live.rolled < 2 else 4.0
+			# (the longest of all: it is begun only where a day has room for it, so it comes first there: mostly in the third)
+			if i == I_CROSS:
+				k += 4.0
 			# (what is his in the dark alone)
 			if i in [I_FLOOD, I_OUT] and i != _last_great:
 				k += 8.0
@@ -360,6 +367,11 @@ func _may(m, i: int, hero) -> bool:
 	if i == I_ROLLS:
 		_tip = _tip_from(m, hero)
 		return not _tip.is_empty()
+	# (the ride: only while a lane is free. Beside one of the great ones there is none, and he set out and gave it up in the same breath)
+	if i == I_CROSS and Busts.here():
+		_ride_by = _lane_through(m, hero, m.world, Vector2.ZERO)
+		if _ride_by.is_empty():
+			return false
 	if i == I_BODIES:
 		return _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2
 	# (the flood: only while one looks, for its look is the one dry place; and he makes it in the middle of his hall)
@@ -416,6 +428,9 @@ func start(m, a: Dictionary, hero) -> void:
 			act["cracked"] = 0
 		"cens:cross":
 			act["lane"] = _lane_through(m, hero, m.world, Vector2.ZERO)
+			if act["lane"].is_empty():
+				act["lane"] = _ride_by
+			_ride_by = {}
 			act["n"] = 0
 		"cens:rolls":
 			if _tip.is_empty():
@@ -491,8 +506,6 @@ func end(m, a: Dictionary, hero) -> void:
 	var at_once := false
 	for b in (Busts.live.list if Busts.here() else []):
 		b.erase("held")
-	if id == "cens:cross" and clock - _elbow < AT_HIS_ELBOW + 8.0:
-		cds[I_CROSS] += 5.0
 	if id == "cens:heads" and _keeps_off:
 		# (his answer to one who keeps off: to him about every second great move of his is this one)
 		cds[I_HEADS] = minf(cds[I_HEADS], 2.0)
@@ -532,10 +545,10 @@ func end(m, a: Dictionary, hero) -> void:
 	elif next != 0 and id != "cens:stroke":
 		# (between two great ones he is there to be struck)
 		rest = randf_range(0.5, 0.85)
-	_breath = randf_range(0.95, 1.25) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood", "cens:light"] and not at_once else 0.0
+	_breath = randf_range(0.85, 1.1) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood", "cens:light"] and not at_once else 0.0
 	if id == "cens:rolls":
 		# (nothing else of his while it rolls)
-		rest = maxf(rest, 0.9)
+		rest = maxf(rest, 0.6)
 	if id == "cens:out":
 		_last_out = nights
 	if _breath > 0.0 and clock - _elbow < AT_HIS_ELBOW and not _keeps_off:
@@ -574,7 +587,7 @@ func _down_at_once(m, a: Dictionary, dt: float, hero) -> void:
 ## HIS OWN CLOCK FOR IT, whatever act it is and however fast he goes down, seconds: the day lies so long the first time (`first`), so long each time after (`day`); then so long the dark (`night`); so soon after
 ## it fell one that opens its eyes (`wakes`), and there is always one, as long as one is whole; so long he is not blinded by it (`his`).
 ## (the day's are told from when it is back to when he begins to paint it out: a second and a half more, and it is gone)
-const SKY := {"first": [9.6, 10.5], "day": [7.3, 7.9], "night": [7.4, 8.0], "wakes": 0.15, "his": 3.9}
+const SKY := {"first": [9.6, 10.5], "day": [8.2, 8.8], "night": [7.4, 8.0], "wakes": 0.15, "his": 3.9}
 ## THE LONG WAY, once: up over the rows of faces, as he always did it, only quicker from shaft to shaft (censor_fight.gd ROWS).
 const ROWS2 := {"x": 20.5, "from": 24.0, "high": 34.0, "fast": 13.0, "each": 0.84, "cut": 0.6}
 ## HE PAINTS THE DAY OUT, where he is and in the middle of his fight: his brush up, the day's shafts stand in the air; two strokes, one after the other, each at the hero, along the floor; and with each the same swing throws
@@ -1886,6 +1899,9 @@ func _to_raise(m, hero) -> Array:
 	var most: int = MANY[phase - 1]
 	var wet := func(b) -> bool: return not light.lit(b["at"], 0.3) and not preload("res://scripts/act2/censor_fight_marks.gd").day_at(m.mgr.perils, b["at"])
 	for g in range(1, 5):
+		# (who is awake keeps his head: his look was gone from one moment to the next, and the light came back out of nothing)
+		if light.open_at(g - 1) != null:
+			continue
 		var W: Array = Busts.live.standing(g, Busts.WHOLE).filter(wet)
 		var d: float = Busts.live.middle(g).distance_to(H)
 		if not W.is_empty() and d > 2.0:
