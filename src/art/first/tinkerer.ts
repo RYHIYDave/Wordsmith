@@ -1,0 +1,402 @@
+// THE TINKERER DRAWN LARGE (27 December 2026; “they just need to be the most exciting thing in the game”): the same woman, a quarter larger, on bones of her
+// own (tinkerer_bones.ts), built piece by piece and painted by tinkerer_paint.ts. NOTHING OF HER OLD PICTURE IS IN IT; what is kept is what she wears and is:
+// wild red hair, goggles, blue overalls, the big wrench, the pack on her back, a mischief of an engineer.
+//   FOUR GREAT PATCHES: a mane of fire (tinkerer_mane.ts moves it), blue overalls, a slab of bright iron, tan gloves as big as her face. On her back a small
+//   steam engine: a riveted boiler, a crooked pipe that puffs, a flywheel that turns (`wheel`) and answers what she does.
+//   The wrench is in her RIGHT hand; every side is the same woman turned on the floor (`camera`), nothing is ever mirrored.
+import { FRIEND_RIM } from '../hero3_knight';
+import type { Skeleton, V3 } from '../skeleton';
+import { trunkOf } from '../skeleton';
+import { Form, add, at3, bump, camera, clamp, cross, dot, len, lerp3, mean, mul, norm, paint, rgb, ring, sq, step, sub, tones } from './tinkerer_paint';
+import type { Cam, Dots, Look, Painted, RGB, Stuff } from './tinkerer_paint';
+import { TF_BODY as B, TF_PACK, TF_WRENCH, onPack } from './tinkerer_bones';
+import { Mane } from './tinkerer_mane';
+import type { Lock } from './tinkerer_mane';
+
+/** The picture she is painted on, and the floor point under her. */
+export const TF_CANVAS = { w: 280, h: 240, ax: 140, ay: 170 };
+/** Her eight sides: turned so many degrees to her left (the game's, art/warrior_up.ts WU_SPIN). */
+export const TF_SIDES = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 } as const;
+export type TfSide = keyof typeof TF_SIDES;
+
+// --- WHAT SHE IS MADE OF: darkest first, a good step apart ---------------------------------------------------------------------------------------
+const HAIR = tones('#3a0a2e', '#7c122e', '#c22420', '#f2501c', '#ff8c38', '#ffd082');
+const DENIM = tones('#12143e', '#1e2c6c', '#2c52a6', '#4a84d8', '#8cbef2', '#d8eeff');
+const SHIRT = tones('#1c1e50', '#3c4884', '#7088c0', '#aac6e8', '#e0f0fc', '#ffffff');
+const SKIN = tones('#5c2242', '#a04c50', '#de8a6c', '#fabc94', '#ffe4c8');
+const TAN = tones('#2c1028', '#5c2c2c', '#98542c', '#d08c40', '#f4c06c', '#ffe8b0');
+const BOOT = tones('#1a0c24', '#38182c', '#64302c', '#965636', '#c88a54', '#f0c48c');
+const STRAP = tones('#1e0c22', '#40192a', '#6e3428', '#a05c34', '#cc8c50', '#ecc088');
+const IRON = tones('#1a1a46', '#38447c', '#7488b8', '#bccce4', '#eef6fc', '#ffffff');
+const BOILER = tones('#100e2c', '#1e2048', '#343a6c', '#566092', '#8c9ac4', '#d0dcf0');
+const BRASS = tones('#30122a', '#6a301e', '#ac661c', '#e8a82a', '#ffe070', '#fffcd8');
+const GLASS = tones('#0a1c44', '#0e3e68', '#1c7c98', '#54d4dc', '#d4fffa', '#ffffff');
+const DARK = tones('#0e0a26', '#0e0a26', '#16103a', '#1e1848');
+
+const cloth = (lit0: number, lit1: number, dark0: number) => (d: Look): number => {
+  const lit = lit0 + lit1 * d.nl, dark = dark0 + 0.55 * clamp(d.ny) + 0.45 * clamp(-d.nx) + 0.2 * d.nz;
+  return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.8 * d.occ;
+};
+/** Metal: lit planes nearly white, a narrow middle, a dark that keeps its form, a breath of the floor thrown back on the side away from the light. */
+const metal = (lit0: number, lit1: number) => (d: Look): number => {
+  const lit = lit0 + lit1 * d.nl + 0.4 * step(0.86, 0.96, d.nl), dark = 0.6 + 0.8 * clamp(0.7 * d.ny + 0.4 * d.nz) + (d.nx > 0.2 ? 0.6 * step(0.3, 0.8, 1 - d.nz) : 0);
+  return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
+};
+const hair: Stuff = { tones: HAIR, shade: (d) => { const lit = 1.7 + 2.5 * d.nl, dark = 1.0 + 0.7 * clamp(d.ny) + 0.4 * clamp(-d.nx); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ; }, rim: 0.8, under: 0.9, whole: 4 };
+const denim: Stuff = { tones: DENIM, shade: cloth(1.6, 2.5, 1.0), rim: 0.6, under: 0.9, whole: 5 };
+const patch: Stuff = { tones: DENIM, shade: (d) => cloth(1.6, 2.5, 1.0)(d) + 0.9, rim: 0.3, under: 0.5, whole: 4 };
+const shirt: Stuff = { tones: SHIRT, shade: cloth(1.7, 2.5, 1.2), rim: 0.5, under: 0.9, whole: 4 };
+const skin: Stuff = { tones: SKIN, shade: cloth(1.6, 2.1, 1.2), rim: 0.3, under: 0.6, whole: 3 };
+const face: Stuff = { tones: SKIN, shade: (d) => { const lit = 1.9 + 1.9 * d.nl, dark = 1.7 + 0.4 * clamp(d.ny); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.4 * d.occ; }, rim: 0, under: 0.7, whole: 3, least: 1 };
+const tan: Stuff = { tones: TAN, shade: cloth(1.8, 2.4, 1.1), rim: 0.6, under: 0.8, whole: 3 };
+const boot: Stuff = { tones: BOOT, shade: cloth(1.4, 2.6, 0.9), rim: 0.7, under: 0.8, whole: 4 };
+const sole: Stuff = { tones: BOOT, shade: () => 0.4, rim: 0, under: 0, whole: 2 };
+const strap: Stuff = { tones: STRAP, shade: cloth(1.4, 2.3, 0.9), rim: 0.4, under: 0.5, whole: 3, bold: 1.3 };
+const iron: Stuff = { tones: IRON, shade: metal(1.5, 2.9), rim: 0.9, under: 0.8, whole: 4, bold: 1.2 };
+const groove: Stuff = { tones: IRON, shade: (d) => metal(1.5, 2.9)(d) - 1.3, rim: 0, under: 0, whole: 3 };
+const boiler: Stuff = { tones: BOILER, shade: metal(1.1, 2.8), rim: 0.9, under: 0.8, whole: 5 };
+const brass: Stuff = { tones: BRASS, shade: metal(1.5, 2.9), rim: 0.8, under: 0.7, whole: 3, bold: 1.3 };
+const glass: Stuff = { tones: GLASS, shade: (d) => (d.u < 0.5 ? 1 : 2) + (d.tag === 1 ? 2.4 : 0), whole: 1, bold: 1.5, under: 0 };
+const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2 };
+
+const D = Math.PI / 180;
+const INK = rgb('#2a0c2c'), WHITE = rgb('#fffaf0'), IRIS = rgb('#1c6c74'), LIP = rgb('#a8323c'), CHEEK = rgb('#ee9478'), BROW = rgb('#a82420');
+
+/** What a moment says that the bones do not. */
+export interface TfAround {
+  /** Her mane, stepped along with her move (`new Mane(s)`, `step`); without it, hair at rest at this pose. */
+  mane?: readonly Lock[];
+  /** Her flywheel, in turns. */
+  wheel?: number;
+  /** Her left hand: 0 a fist, 1 open; the way its palm looks (else down and in). What it holds. */
+  left?: number;
+  palm?: V3;
+  holds?: 'bomb' | null;
+  /** Her eyes: 1 open, 0 shut; and her mouth: 0 a crooked smile, 1 a grin, 2 a shout. */
+  eyes?: number;
+  mouth?: number;
+  /** Bombs on her belt (2). */
+  bombs?: number;
+  /** Laid with her before she is painted. */
+  with?: (f: Form, cam: Cam) => void;
+}
+export interface TfFrame { drawn: Painted; cam: Cam; /** where her pipe's mouth is, and the bomb in her left hand */ pipe: V3; left: V3; jaws: V3 }
+export const tfCam = (side: TfSide): Cam => camera(TF_SIDES[side], TF_CANVAS.ax, TF_CANVAS.ay, TF_CANVAS.w, TF_CANVAS.h);
+
+/** Rows along a limb: at each point its half-lengths before, behind and to the side; `ref` the way its front looks. */
+type Girth = readonly [number, number, number];
+function rows(ps: readonly V3[], ref: V3, g: readonly Girth[], n = 12, square = 2.2, f?: (i: number) => ((deg: number) => number) | undefined): V3[][] {
+  return ps.map((p, i) => {
+    const t = norm(sub(ps[Math.min(ps.length - 1, i + 1)], ps[Math.max(0, i - 1)])), x = sq(ref, t), y = cross(t, x);
+    return ring(p, x, g[i][0], y, g[i][2], n, { back: g[i][1], square, f: f?.(i) });
+  });
+}
+
+/** HER, at a pose, from one of her eight sides. */
+export function paintTinkerer(s: Skeleton, side: TfSide, a: TfAround = {}, rim: string | null = FRIEND_RIM): TfFrame {
+  const cam = tfCam(side), f = new Form(), eye = cam.eye;
+  const [cf, cl, cu] = s.upper, [hf, hl, hu] = s.hips;
+  const [rib, bel, pel] = trunkOf(B, s);
+  const far = (p: V3): number => -0.8 * step(2, 10, dot(sub(add(s.pelvis, [0, 0, p[2] - s.pelvis[2]]), p), eye));
+
+  // --- HER LEGS: overalls cut wide enough to work in, a pale patch on each knee, stuffed into boots
+  for (const S of ['L', 'R'] as const) {
+    const L = S === 'L', hip = L ? s.hipL : s.hipR, knee = L ? s.kneeL : s.kneeR, ank = L ? s.ankleL : s.ankleR, heel = L ? s.heelL : s.heelR, toe = L ? s.toeL : s.toeR, sg = L ? 1 : -1;
+    const kn = norm(sub(knee, lerp3(hip, ank, 0.5)), hf), dk = far(lerp3(hip, ank, 0.6)), th = norm(sub(knee, hip)), sh = norm(sub(ank, knee));
+    const T = (t: number): V3 => lerp3(hip, knee, t), K = (t: number): V3 => lerp3(knee, ank, t);
+    f.begin(`leg${S}`, denim, dk);
+    f.loft(rows([at3(hip, hu, 2.4, hl, sg * 0.3), T(0.12), T(0.42), T(0.78), at3(knee, kn, 0.3), K(0.18), K(0.42), K(0.6), K(0.7)], kn,
+      [[4.4, 5, 4.4], [5, 5.4, 5], [4.9, 4.9, 4.9], [4.3, 4.1, 4.3], [4.3, 3.9, 4.2], [3.9, 4.5, 4.2], [3.9, 4.7, 4.3], [4.1, 4.4, 4.2], [3, 3, 3]]), { cap: [true, true] });
+    // (the patch: a square of paler stuff over the knee)
+    const q = (t: number, d: number, up: number): V3 => { const c = t < 0 ? at3(knee, th, t) : at3(knee, sh, t), ax = norm(add(th, sh)), y = cross(ax, sq(kn, ax)); return at3(at3(c, sq(kn, ax), Math.cos(d * D) * (4.75 + up)), y, Math.sin(d * D) * 4.7); };
+    f.begin(`knee${S}`, patch, dk);
+    f.loft([-3.4, 0, 3].map((t) => [-46, -16, 16, 46].map((d) => q(t, d, t === 0 ? 0.35 : 0))), { open: true });
+    // THE BOOT: a turned-down cuff, a shaft, a hard round toe over a thick sole
+    const fw = norm(sub(toe, heel)), fu = norm(sub([0, 0, 1], mul(fw, fw[2])), [0, 0, 1]), fs = cross(fu, fw), long = len(sub(toe, heel));
+    const sf = sq(fw, sh);
+    f.begin(`boot${S}`, boot, dk);
+    f.loft(rows([K(0.66), K(0.84), K(1), at3(ank, sh, 1.6)], sf, [[3.7, 3.8, 3.5], [3.2, 3.5, 3.1], [3.4, 3.4, 2.9], [3.2, 3.2, 2.8]]), { cap: [true, true] });
+    const at = (x: number, y: number, z: number): V3 => { const p = at3(heel, fw, x, fs, y, fu, z); return p[2] < 0 ? [p[0], p[1], 0] : p; };
+    const arch = (x: number, w: number, z0: number, z1: number, n = 9): V3[] => Array.from({ length: n }, (_, i) => { const t = (i / (n - 1)) * Math.PI; return at(x, -Math.cos(t) * w, z0 + (z1 - z0) * Math.pow(Math.sin(t), 0.75)); });
+    f.begin(`foot${S}`, boot, dk);
+    f.loft([arch(-1.4, 1.6, 1, 3.2), arch(-0.6, 2.6, 1, 4.6), arch(long * 0.3, 2.8, 1, 5.4), arch(long * 0.62, 3.1, 1, 4.2), arch(long * 0.9, 3.3, 1, 3.7), arch(long + 1.2, 2.9, 1, 3.2), arch(long + 2.4, 1.4, 1, 2)], { cap: [true, true] });
+    f.begin(`sole${S}`, sole, dk);
+    const pad = (z: number): V3[] => [[-1.7, 1.5], [0, 2.8], [long * 0.35, 2.7], [long * 0.75, 3.4], [long + 1, 3.2], [long + 2.6, 1.5]].flatMap(([x, w], i, A) => (i < A.length ? [at(x, w, z)] : [])).concat([[long + 2.6, 1.5], [long + 1, 3.2], [long * 0.75, 3.4], [long * 0.35, 2.7], [0, 2.8], [-1.7, 1.5]].map(([x, w]) => at(x, -w, z)));
+    f.loft([pad(0), pad(1.3)], { cap: [true, true], hard: true });
+    f.begin(`cuff${S}`, tan, dk - 0.3);
+    f.loft(rows([K(0.6), K(0.68), K(0.78)], sf, [[4.1, 4.2, 4], [4.5, 4.6, 4.3], [4, 4.1, 3.8]]), { cap: [true, true] });
+  }
+
+  // --- HER TRUNK: a shirt; the overalls over it, up to a bib on her breast
+  const swell = (deg: number): number => 1 + 0.2 * (bump(deg, 32, 34) + bump(deg, -32 + 360, 34) + bump(deg, -32, 34));
+  f.begin('shirt', shirt);
+  f.loft([
+    ring(bel.c, s.belly[0], 3.8, s.belly[1], 4.4, 16),
+    ring(at3(rib.c, s.chest[2], -3.2), s.chest[0], 4.3, s.chest[1], 5.1, 16),
+    ring(at3(rib.c, s.chest[2], 0.8), s.chest[0], 4.7, s.chest[1], 5.7, 16, { back: 4.4, f: swell }),
+    ring(at3(s.neck, cu, -3.4), cf, 4.1, cl, 6.6, 16, { back: 4.2 }),
+    ring(at3(s.neck, cu, -1.2), cf, 3.1, cl, 5.8, 16),
+    ring(at3(s.neck, cu, 0.4), cf, 2.2, cl, 2.8, 16),
+  ], { cap: [true, true] });
+  f.begin('seat', denim);
+  f.loft([
+    ring(at3(pel.c, hu, -4.4), hf, 3.4, hl, 4.4, 16, { back: 4.2 }),
+    ring(at3(pel.c, hu, -1.6), hf, 4.7, hl, 6.6, 16, { back: 5.6 }),
+    ring(at3(pel.c, hu, 1.4), hf, 4.6, hl, 6.2, 16, { back: 5.2 }),
+    ring(at3(bel.c, s.belly[2], -1.2), s.belly[0], 4.2, s.belly[1], 4.9, 16),
+    ring(at3(bel.c, s.belly[2], 1.6), s.belly[0], 4.2, s.belly[1], 4.8, 16),
+  ], { cap: [true, true] });
+  const over = (c: V3, r: readonly V3[], x: number, y: number, deg: number, k = 0): V3 => at3(c, r[0], Math.cos(deg * D) * (x + k), r[1], Math.sin(deg * D) * (y + k));
+  const bibDeg = [-62, -40, -16, 0, 16, 40, 62];
+  f.begin('bib', denim);
+  f.loft([
+    bibDeg.map((d) => over(at3(bel.c, s.belly[2], 0.6), s.belly, 4.3, 4.9, d * 1.2)),
+    bibDeg.map((d) => over(at3(rib.c, s.chest[2], -3.2), s.chest, 4.9, 5.7, d)),
+    bibDeg.map((d) => over(at3(rib.c, s.chest[2], 0.8), s.chest, 5.4 * swell(d), 6.2 * swell(d), d * 0.92)),
+    bibDeg.map((d) => over(at3(s.neck, cu, -4.2), s.upper, 5.3, 7, d * 0.72)),
+  ], { open: true });
+  // (its top edge, worn pale; a brass button at each corner)
+  f.line('bib', [-44, -20, 0, 20, 44].map((d) => over(at3(s.neck, cu, -4.4), s.upper, 5.3, 7, d)), { add: 1 }, 2);
+
+  // --- THE PACK'S TWO STRAPS over her shoulders and under her arms; her belt with its buckle, a pouch, two bombs
+  for (const sg of [1, -1] as const) {
+    const c: V3[] = [at3(s.neck, cu, 0.2, cl, sg * 4.6, cf, -3.4), at3(s.neck, cu, 0.9, cl, sg * 4.8, cf, 0), at3(s.neck, cu, -0.6, cl, sg * 4.9, cf, 3), at3(s.neck, cu, -4, cl, sg * 4.7, cf, 5), at3(rib.c, s.chest[2], 0, s.chest[0], 5.6, s.chest[1], sg * 3.6), at3(rib.c, s.chest[2], -3, s.chest[0], 4.4, s.chest[1], sg * 4.7), at3(rib.c, s.chest[2], -4.6, s.chest[0], 1, s.chest[1], sg * 6), at3(rib.c, s.chest[2], -4.6, s.chest[0], -3.6, s.chest[1], sg * 5)];
+    const mid = at3(rib.c, s.chest[2], 1);
+    f.begin(`strap${sg}`, strap);
+    f.loft(c.map((p, i) => { const t = norm(sub(c[Math.min(c.length - 1, i + 1)], c[Math.max(0, i - 1)])), out = sq(sub(p, mid), t), w = cross(t, out); return ring(at3(p, out, 0.2), out, 0.55, w, 1.3, 8, { square: 4 }); }), { cap: [true, true] });
+    f.begin(`buckle${sg}`, brass);
+    { const p = at3(s.neck, cu, -4.2, cl, sg * 4.7, cf, 5.7); f.loft([-1.4, 1.4].map((z) => ring(at3(p, cu, z), cf, 0.7, cl, 1.7, 8, { square: 5 })), { cap: [true, true], hard: true }); }
+  }
+  {
+    const bc = at3(pel.c, hu, 1.9, hl, 0), tilt = (deg: number): number => 0.9 * Math.sin((deg - 60) * D);
+    const at = (deg: number, k: number, z: number): V3 => at3(at3(bc, hf, Math.cos(deg * D) * (4.9 + k), hl, Math.sin(deg * D) * (6.4 + k)), hu, z + tilt(deg));
+    f.begin('belt', strap);
+    f.loft([[-1.6, 0.2], [-1.4, 0.8], [1.2, 0.8], [1.4, 0.1]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => at(i * 20, k, z))), { cap: [true, true] });
+    f.begin('clasp', brass);
+    f.loft([-1.9, 1.7].map((z) => [at(-17, 1.3, z), at(0, 1.6, z), at(17, 1.3, z), at(14, 0.2, z), at(-14, 0.2, z)]), { cap: [true, true], hard: true });
+    // (a pouch at her right hip behind; bombs at her left, where her free hand finds them)
+    f.begin('pouch', tan, -0.4);
+    { const p = at(232, 2, -2.6), o = norm(sub(at(232, 4, 0), at(232, 0, 0))), w = cross(hu, o); f.loft([[-3, 0.8], [-2.4, 1], [1.4, 1], [2.4, 0.7]].map(([z, k]) => ring(at3(p, hu, z), o, 1.9 * k, w, 3.1 * k, 10, { square: 4 })), { cap: [true, true] }); }
+    for (let i = 0; i < (a.bombs ?? 2); i++) { const deg = 82 + i * 38, p = at(deg, 3, -3.4); bombAt(f, `bomb${i}`, p, 2.7, norm(at3(hu, norm(sub(p, bc)), 0.2)), false); }
+  }
+
+  // --- HER ARMS: sleeves rolled above the elbow, a bare elbow, and gloves as big as her face
+  for (const S of ['L', 'R'] as const) {
+    const L = S === 'L', sh = L ? s.shoulderL : s.shoulderR, el = L ? s.elbowL : s.elbowR, ha = L ? s.handL : s.handR, sg = L ? 1 : -1;
+    const ua = norm(sub(el, sh)), fa = norm(sub(ha, el)), bend = norm(sub(el, lerp3(sh, ha, 0.5)), cu), dk = far(el) * 0.8;
+    f.begin(`sleeve${S}`, shirt, dk);
+    f.loft(rows([at3(sh, ua, -2.6, cl, -sg * 1.4), at3(sh, ua, -0.8), lerp3(sh, el, 0.3), lerp3(sh, el, 0.66), lerp3(sh, el, 0.8)], bend, [[1.6, 1.6, 1.8], [3.3, 3.3, 3.2], [3.5, 3.6, 3.4], [3.2, 3.4, 3.2], [2.4, 2.4, 2.4]]), { cap: [true, true] });
+    f.begin(`roll${S}`, shirt, dk + 0.5);
+    f.loft(rows([0.68, 0.74, 0.84, 0.9].map((t) => lerp3(sh, el, t)), bend, [[2.9, 3, 2.9], [3.7, 3.8, 3.7], [3.7, 3.8, 3.7], [2.8, 2.9, 2.8]]), { cap: [true, true] });
+    f.begin(`arm${S}`, skin, dk);
+    f.loft(rows([lerp3(sh, el, 0.8), el, lerp3(el, ha, 0.2), lerp3(el, ha, 0.45)], bend, [[2.3, 2.3, 2.2], [2.3, 2.3, 2.2], [2.5, 2.4, 2.3], [2.2, 2.2, 2.1]]), { cap: [true, true] });
+    // (the glove: a stiff cuff flared open toward the elbow)
+    const G = (t: number): V3 => lerp3(el, ha, t), wr = add(ha, mul(fa, -3.4));
+    f.begin(`gaunt${S}`, tan, dk);
+    f.loft(rows([G(0.3), G(0.33), G(0.55), wr], bend, [[3.9, 3.9, 3.8], [4.1, 4.1, 4], [3, 3.1, 2.9], [2.2, 2.4, 2.4]]), { cap: [true, true] });
+    if (L) {
+      const open = a.left ?? 1;
+      if (a.holds === 'bomb') { const pn = a.palm ? norm(a.palm) : [0, 0, 1] as V3; bombAt(f, 'held', at3(ha, pn, 4.2, fa, 1.4), 4, norm(at3(pn, [0, 0, 1], 0.6)), true); openHand(f, S, ha, fa, pn, dk, 0.75); }
+      else if (open > 0.3) openHand(f, S, ha, fa, a.palm ? norm(a.palm) : norm(at3(mul(cl, -0.7), cu, -0.8, cf, 0.1)), dk, 1 - open * 0.75);
+      else fist(f, S, ha, fa, sq(a.palm ?? cf, fa), dk);
+    } else fist(f, S, ha, fa, s.point, dk);
+  }
+
+  head(f, s, cam, a);
+  const mane = a.mane ?? Mane.still(s);
+  mane.forEach((l, i) => {
+    f.begin(`mane${l.sheaf}`, hair, l.dk);
+    const n = l.p.length;
+    f.loft(l.p.map((p, j) => { const t = norm(sub(l.p[Math.min(n - 1, j + 1)], l.p[Math.max(0, j - 1)])), x = sq(l.out, t), y = cross(t, x), w = l.w[j]; return ring(p, x, w * 0.72, y, w, 8, { square: 1.7 }); }), { cap: [true, true], tag: i });
+  });
+  const pipe = pack(f, s, a.wheel ?? 0);
+  const jaws = wrench(f, s);
+  a.with?.(f, cam);
+  const drawn = paint(f, cam, { rim, form: { c: add(s.pelvis, [0, 0, 14]), r: 46, k: 0.35 }, depth: { c: s.ribs, r: 24, k: 0.3 } });
+  return { drawn, cam, pipe, left: s.handL, jaws };
+}
+
+/** A BOMB: a round of black iron, a brass cap, a stub of fuse (`lit`: burning). */
+function bombAt(f: Form, name: string, c: V3, r: number, up: V3, lit: boolean): void {
+  const x = sq([1, 0, 0], up), y = cross(up, x);
+  f.begin(name, boiler, lit ? 0 : -0.3);
+  f.ball(c, mul(x, r), mul(y, r), mul(up, r), 7, 12);
+  f.begin(`${name}cap`, brass);
+  f.loft([ring(at3(c, up, r * 0.78), x, r * 0.52, y, r * 0.52, 8), ring(at3(c, up, r * 1.22), x, r * 0.46, y, r * 0.46, 8)], { cap: [true, true] });
+}
+
+/** A FIST round something that runs along `g` (toward the thumb): the back of the hand, four fingers bent round it, the thumb over them. */
+function fist(f: Form, S: 'L' | 'R', c: V3, fa: V3, g0: V3, dk: number): void {
+  const g = norm(g0), d = sq(fa, g, sq([0, 0, -1], g)), n = S === 'R' ? cross(d, g) : cross(g, d);
+  f.begin(`palm${S}`, tan, dk);
+  const box = (z: number, k: number): V3[] => ring(at3(c, n, 1.7, d, -0.5, g, z), d, 3.1 * k, n, 1.6 * k, 10, { square: 3 });
+  f.loft([box(-3.7, 0.7), box(-3.1, 1), box(2.9, 1), box(3.5, 0.7)], { cap: [true, true] });
+  for (let i = 0; i < 4; i++) {
+    const z = -2.75 + i * 1.8;
+    f.begin(`finger${S}${i}`, tan, dk + (i % 2 ? 0.25 : -0.2));
+    f.tube([at3(c, d, 1.5, n, 2.5, g, z), at3(c, d, 3.3, n, 1.1, g, z), at3(c, d, 3.2, n, -1.7, g, z), at3(c, d, 0.6, n, -3, g, z), at3(c, d, -1.2, n, -2.4, g, z)], [[1.1, 1], [1.25, 1.02], [1.25, 1.02], [1.15, 1], [0.8, 0.8]], g, 8);
+  }
+  f.begin(`thumb${S}`, tan, dk + 0.2);
+  f.tube([at3(c, d, -2, n, 1.6, g, 3.2), at3(c, d, -2, n, -1, g, 4), at3(c, d, 0.4, n, -3.2, g, 3.8), at3(c, d, 2.2, n, -3.3, g, 3)], [1.3, 1.35, 1.25, 0.9], g, 8);
+}
+/** AN OPEN HAND, its palm looking along `pn`, its fingers spread and bent by `bend` (0 flat, 1 a claw). */
+function openHand(f: Form, S: 'L' | 'R', c: V3, fa: V3, pn0: V3, dk: number, bend: number): void {
+  const d = fa, pn = sq(pn0, d), g = S === 'R' ? cross(pn, d) : cross(d, pn);   // (g: toward the thumb)
+  f.begin(`palm${S}`, tan, dk);
+  const row = (x: number, w: number, t: number): V3[] => ring(at3(c, d, x, pn, 0), g, w, pn, t, 10, { square: 2.8 });
+  f.loft([row(-3.6, 2, 1.5), row(-2, 2.9, 1.8), row(1.2, 3.3, 1.7), row(2.2, 3, 1.3)], { cap: [true, true] });
+  for (let i = 0; i < 4; i++) {
+    const k = (i - 1.5) / 1.5, sp = k * 0.3, L = [3.6, 4, 3.9, 3.2][3 - i];
+    let p = at3(c, d, 1.9, g, k * 2.5), a0 = 0.15 + 0.5 * bend;
+    const ps = [at3(p, d, -1), p];
+    for (let j = 0; j < 3; j++) { const w = norm(at3(at3([0, 0, 0], d, Math.cos(a0), pn, Math.sin(a0)), g, sp)); p = at3(p, w, L * [0.45, 0.33, 0.28][j]); ps.push(p); a0 += 0.25 + 0.55 * bend; }
+    f.begin(`finger${S}${i}`, tan, dk + (i % 2 ? 0.25 : -0.2));
+    f.tube(ps, [1.05, 1.15, 1.1, 1, 0.7], g, 8);
+  }
+  f.begin(`thumb${S}`, tan, dk + 0.2);
+  f.tube([at3(c, d, -2, g, 2), at3(c, d, -0.4, g, 3.9, pn, 0.5), at3(c, d, 1.4, g, 5, pn, 1.2 + bend), at3(c, d, 2.8, g, 5.2, pn, 1.8 + bend * 1.6)], [1.2, 1.35, 1.2, 0.8], pn, 8);
+}
+
+/** HER HEAD: a grown woman's, square in the jaw; hair swept up off it by the band of her goggles. */
+function head(f: Form, s: Skeleton, cam: Cam, a: TfAround): void {
+  const [ff, fl, fu] = s.face, H = (x: number, y: number, z: number): V3 => at3(s.head, ff, x, fl, y, fu, z);
+  f.begin('neck', skin, -0.5);
+  f.tube([at3(s.neck, s.upper[2], -0.6), lerp3(s.neck, s.skull, 0.6), H(-1.2, 0, -3)], [2.3, 1.9, 1.9], s.upper[0], 10);
+  const slice = (z: number, fx: number, bx: number, w: number, sq2 = 2.1): V3[] => Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), k = Math.pow(Math.pow(Math.abs(c), sq2) + Math.pow(Math.abs(q), sq2), -1 / sq2); return H(c > 0 ? c * k * fx : c * k * bx, q * k * w, z); });
+  f.begin('face', face);
+  f.loft([slice(-5.9, 3.3, -1.4, 1.1), slice(-5.3, 4.3, -0.4, 2), slice(-3.9, 4.6, 1.4, 3.3), slice(-1.9, 4.7, 3.4, 4.3), slice(0.2, 4.6, 4.4, 4.55), slice(2.4, 4.6, 4.8, 4.5), slice(4.3, 3.6, 4, 3.6), slice(5.6, 1.6, 2, 1.6)], { cap: [true, true] });
+  f.begin('nose', face, 0.2);
+  f.loft([[H(4.4, 0.35, 0.7), H(4.9, 0, 0.8), H(4.4, -0.35, 0.7)], [H(4.4, 0.8, -1.4), H(6, 0, -1.2), H(4.4, -0.8, -1.4)], [H(4.4, 0.9, -1.9), H(5.4, 0, -2), H(4.4, -0.9, -1.9)]], { cap: [true, true] });
+  // --- her hair's crown, under the band
+  f.begin('crown', hair);
+  f.ball(H(-0.9, 0, 1.3), mul(ff, 5.7), mul(fl, 5.4), mul(fu, 5.7), 8, 14);
+  // (what falls before her ears)
+  for (const sg of [1, -1] as const) { f.begin(`temple${sg}`, hair, 0.2); f.tube([H(2.6, sg * 4, 2.8), H(2.9, sg * 4.6, 0.2), H(2.7, sg * 4.6, -2.4), H(3.4, sg * 4.1, -4.6)], [1.2, 1.3, 0.95, 0.15], ff, 8); }
+  // --- THE GOGGLES, pushed up on her brow: a leather band, two brass cups, thick glass that catches the light
+  f.begin('band', strap);
+  f.loft([[-1, 0], [-0.8, 0.45], [0.8, 0.45], [1, 0]].map(([z, k]) => Array.from({ length: 18 }, (_, i) => { const t = (i * 20) * D, x = Math.cos(t), y = Math.sin(t); return H(-0.8 + x * (5.8 + k), y * (5.5 + k), 3 + z - x * -0.5); })), { cap: [false, false] });
+  for (const sg of [1, -1] as const) {
+    const az = sg * 27 * D, el = 24 * D, d = norm(at3(at3([0, 0, 0], ff, Math.cos(az) * Math.cos(el), fl, Math.sin(az) * Math.cos(el)), fu, Math.sin(el)));
+    const c = H(4.1 * Math.cos(az), 5.2 * Math.sin(az) + sg * 0.35, 3.5), x = sq(fl, d), y = cross(d, x), R = 3;
+    f.begin(`cup${sg}`, brass);
+    f.loft([[-0.6, 0.9], [1.3, 1], [1.7, 0.94], [1.7, 0.7]].map(([z, k]) => ring(at3(c, d, z), x, R * k, y, R * k, 14)), {});
+    f.begin(`glass${sg}`, glass);
+    const g = at3(c, d, 1.5), up = cam.up, gl = sq(at3(cam.right, up, 1.2), d), gw = cross(d, gl), r = R * 0.74;
+    f.loft([ring(g, x, r, y, r, 14), ring(at3(g, d, 0.05), x, r * 0.05, y, r * 0.05, 14)], {});
+    // (the light on it: one broad bar, the way the light comes)
+    const bar = (k: number, w: number): void => f.flat([at3(g, gl, k, gw, -w), at3(g, gl, k + 0.95, gw, -w * 0.9), at3(g, gl, k + 0.95, gw, w * 0.9), at3(g, gl, k, gw, w)].map((p) => at3(p, d, 0.25)), 1);
+    bar(-0.1, 1.9);
+  }
+  // --- HER FACE, dot by dot: a brow line, two eyes of a dark and a light, a mouth pulled up at one corner
+  const E = cam.eye, near = dot(ff, E);
+  if (near > 0.12) {
+    const turn = dot(ff, cam.right), at0 = H(4.4, 0, -0.4), A = cam.at(at0), dots: [number, number, RGB][] = [];
+    const rel = (p: V3): readonly [number, number] => { const q = cam.at(p); return [Math.round(q[0] - A[0]), Math.round(q[1] - A[1])]; };
+    const open = a.eyes ?? 1, m = a.mouth ?? 0;
+    for (const sg of [1, -1] as const) {
+      const n = norm(at3(at3([0, 0, 0], ff, 0.9), fl, sg * 0.44)), see = dot(n, E);
+      if (see < 0.2) continue;
+      const [x, y] = rel(H(4.3, sg * 2.05, 0)), wide = see > 0.5 ? 3 : 2, out = dot(fl, cam.right) * sg > 0 ? 1 : -1;
+      // (from the nose outward: the lash runs over the whole eye and a dot past it)
+      const X = (i: number): number => x + out * (i - 1);
+      for (let i = 0; i < wide; i++) dots.push([X(i), y - 1, INK]);
+      if (open > 0.5) {
+        const ir = turn * out > 0.25 ? wide - 1 : turn * out < -0.25 ? 0 : wide === 3 ? 1 : 0;
+        for (let i = 0; i < wide; i++) { dots.push([X(i), y, i === ir ? INK : WHITE]); }
+        dots.push([X(ir), y + 1, IRIS]);
+        for (let i = 0; i < wide; i++) if (i !== ir && wide === 3 && i === 1) dots.push([X(i), y + 1, WHITE]);
+      }
+      // (the brow over it, higher outside: up to something)
+      for (let i = 0; i < wide; i++) dots.push([X(i), y - 3 - (i === wide - 1 ? 0 : 0), BROW]);
+    }
+    const [mx, my] = rel(H(4.6, 0, -3.6)), up = turn > 0 ? 1 : -1;
+    if (m === 0) dots.push([mx - 1, my, LIP], [mx, my, LIP], [mx + 1, my, LIP], [mx + 2 * up, my - 1, LIP]);
+    else if (m === 1) dots.push([mx - 2, my - 1, LIP], [mx - 1, my - 1, WHITE], [mx, my - 1, WHITE], [mx + 1, my - 1, WHITE], [mx + 2, my - 1, LIP], [mx - 1, my, LIP], [mx, my, LIP], [mx + 1, my, LIP]);
+    else dots.push([mx - 1, my - 1, WHITE], [mx, my - 1, WHITE], [mx + 1, my - 1, WHITE], [mx - 2, my, LIP], [mx - 1, my, INK], [mx, my, INK], [mx + 1, my, INK], [mx + 2, my, LIP], [mx - 1, my + 1, LIP], [mx, my + 1, LIP], [mx + 1, my + 1, LIP]);
+    f.stamp(['face', 'nose'], at0, dots, 5);
+  }
+  void CHEEK; void mean;
+}
+
+/** THE ENGINE ON HER BACK: a boiler in brass bands, a crooked pipe with a wide mouth at its right, at its left the flywheel. Gives where the pipe's mouth is. */
+function pack(f: Form, s: Skeleton, turns: number): V3 {
+  const [u0, u1, u2] = s.upper, P = (x: number, y: number, z: number): V3 => onPack(s, [x, y, z]), [cx, , cz] = TF_PACK.c, [hx, hy, hz] = TF_PACK.h;
+  const band = (z: number, k: number, add0 = 0): V3[] => ring(P(cx, 0, cz + z), u0, hx * k + add0, u1, hy * k + add0, 18, { square: 2.3 });
+  f.begin('boiler', boiler);
+  f.loft([band(-hz - 1.4, 0.45), band(-hz, 0.9), band(-hz + 1.2, 1), band(hz - 2, 1), band(hz - 0.4, 0.86), band(hz + 0.9, 0.5), band(hz + 1.3, 0.2)], { cap: [true, true] });
+  for (const z of [-hz + 2.6, hz - 3.2]) { f.begin(`hoop${z}`, brass); f.loft([band(z - 0.9, 1, 0.1), band(z - 0.8, 1, 0.7), band(z + 0.8, 1, 0.7), band(z + 0.9, 1, 0.1)]); }
+  // (the pipe: out of the boiler's side, up, out and back, a wide mouth)
+  const way = [P(cx, -hy + 0.6, cz - 1), P(cx - 0.6, -hy - 2.4, cz - 0.4), P(cx - 1, -hy - 3.2, cz + 3), P(cx - 1.4, -hy - 3.2, cz + 9), P(cx - 3, -hy - 4, cz + 13.5), P(cx - 5, -hy - 5, cz + 17)];
+  f.begin('pipe', brass);
+  f.tube(way, [1.7, 1.75, 1.75, 1.75, 1.8, 1.9], u0, 10);
+  const m = way[5], md = norm(sub(way[5], way[4])), mx = sq(u0, md), my = cross(md, mx);
+  f.begin('mouth', brass, 0.3);
+  f.loft([ring(at3(m, md, -0.6), mx, 2.1, my, 2.1, 12), ring(at3(m, md, 2.2), mx, 3.2, my, 3.2, 12), ring(at3(m, md, 3), mx, 3.1, my, 3.1, 12), ring(at3(m, md, 2.6), mx, 2.4, my, 2.4, 12)], {});
+  f.begin('throat', gloom);
+  f.flat(ring(at3(m, md, 2.5), mx, 2.5, my, 2.5, 12));
+  // THE FLYWHEEL: a heavy rim, five spokes, a weight in it: one sees it turn
+  const hub = P(...TF_PACK.hub as unknown as [number, number, number]), R = TF_PACK.wheel, ax = u1;
+  const E = (deg: number): V3 => { const q = (deg + turns * 360) * D; return at3(mul(u0, Math.cos(q)), u2, Math.sin(q)); };
+  f.begin('wheel', brass);
+  f.loft([[1.3, 0.99], [1.3, 0.76], [-1.3, 0.76], [-1.3, 0.99], [0, 1.02], [1.3, 0.99]].map(([y, k]) => Array.from({ length: 24 }, (_, i) => at3(at3(hub, E(i * 15), R * k), ax, y))), { ringed: true });
+  f.begin('spokes', brass, -0.8);
+  for (let i = 0; i < 5; i++) f.tube([at3(hub, E(i * 72), 1), at3(hub, E(i * 72 + 4), R * 0.8)], [[0.7, 1], [0.6, 0.8]], ax, 6);
+  f.begin('weight', brass, 0.2);
+  { const arc = [-34, -18, 0, 18, 34]; for (const y of [1.1, -1.1]) f.loft([arc.map((q) => at3(at3(hub, E(q), R * 0.8), ax, y)), arc.map((q) => at3(at3(hub, E(q), R * 0.45), ax, y))], { open: true, hard: true }); f.loft([1.1, -1.1].map((y) => arc.map((q) => at3(at3(hub, E(q), R * 0.45), ax, y))), { open: true, hard: true }); }
+  f.begin('hub', boiler, 0.4);
+  f.tube([at3(hub, ax, -3.4), at3(hub, ax, 2)], [2, 1.9], u0, 10);
+  return at3(m, md, 3.4);
+}
+
+/** HER WRENCH: a slab of bright iron nearly as long as she is: two great jaws, a grooved shaft, a leather grip, a ring. Gives the middle of its jaws. */
+function wrench(f: Form, s: Skeleton): V3 {
+  const p = s.point, ac = s.across, th = norm(cross(p, ac)), W = TF_WRENCH, Q = (x: number, y: number, z = 0): V3 => at3(s.handR, p, x, ac, y, th, z);
+  const T = W.thick / 2, H = W.half, N = W.neck, J = W.jaws;
+  // (a plate with broken edges: its face, a slope all round, its side)
+  const plate = (name: string, m: Stuff, pts: readonly (readonly [number, number])[], t = T, cut = 0.9): void => {
+    // (each corner moved in from both its edges; which way in is, by which way round the outline runs)
+    const nn = pts.length, round = Math.sign(pts.reduce((q, [x, y], i) => { const [x1, y1] = pts[(i + 1) % nn]; return q + x * y1 - x1 * y; }, 0));
+    const inn = pts.map(([x, y], i) => { const [ax, ay] = pts[(i + nn - 1) % nn], [bx, by] = pts[(i + 1) % nn], l0 = Math.hypot(x - ax, y - ay) || 1, l1 = Math.hypot(bx - x, by - y) || 1; const nx = -((y - ay) / l0 + (by - y) / l1) * round, ny = ((x - ax) / l0 + (bx - x) / l1) * round, l = Math.hypot(nx, ny) || 1; return [x + (nx / l) * cut, y + (ny / l) * cut] as const; });
+    f.begin(name, m);
+    f.loft([inn.map(([x, y]) => Q(x, y, t)), pts.map(([x, y]) => Q(x, y, t - cut)), pts.map(([x, y]) => Q(x, y, -t + cut)), inn.map(([x, y]) => Q(x, y, -t))], { hard: true });
+    for (const z of [t, -t]) { const r = inn.map(([x, y]) => Q(x, y, z)), k = inn.length; void k; fan(f, r, z > 0 ? th : mul(th, -1)); }
+  };
+  const jaw = (g: 1 | -1): [number, number][] => { const o: [number, number][] = [[N + 1, 0], [N - 1.5, g * 2.4], [N + 1.2, g * H * 0.72], [N + 5.2, g * H], [N + 10.6, g * H * 1.02], [J - 0.4, g * H * 0.86], [J, g * H * 0.62], [J - 1.6, g * H * 0.4], [N + 8.2, g * H * 0.36], [N + 6.6, g * H * 0.2], [N + 6.4, 0]]; return g > 0 ? o : o; };
+  plate('jaws', iron, [...jaw(1), ...jaw(-1).reverse().slice(1, -1)]);
+  // the shaft, a groove down each broad side
+  plate('shaft', iron, [[-13, -1.9], [-13, 1.9], [N + 0.5, 2.3], [N + 0.5, -2.3]], T * 0.72, 0.6);
+  f.begin('groove', groove);
+  for (const z of [1, -1]) f.flat([Q(8, -0.75, z * (T * 0.72 + 0.06)), Q(N - 4, -0.85, z * (T * 0.72 + 0.06)), Q(N - 4, 0.85, z * (T * 0.72 + 0.06)), Q(8, 0.75, z * (T * 0.72 + 0.06))]);
+  f.begin('collar', brass);
+  f.loft([[N - 3.6, 0], [N - 3.4, 0.5], [N - 0.6, 0.6], [N - 0.4, 0]].map(([x, k]) => ring(Q(x, 0), ac, 2.7 + k, th, 2.2 + k, 10, { square: 4 })), { cap: [true, true] });
+  f.begin('grip', strap);
+  f.loft([-9.5, -9, 6.5, 7].map((x, i) => ring(Q(x, 0), ac, i % 3 ? 2.3 : 1.7, th, i % 3 ? 1.95 : 1.4, 10)), { cap: [true, true] });
+  // the ring
+  f.begin('ring', iron);
+  f.loft([[1, 1.2], [0.94, 1.7], [0.6, 1.7], [0.5, 1], [0.5, -1], [0.6, -1.7], [0.94, -1.7], [1, -1.2], [1, 1.2]].map(([k, z]) => ring(Q(W.butt, 0, z), p, 4.6 * k, ac, 4.6 * k, 16)), { ringed: true });
+  return Q(J - 4, 0);
+}
+/** A flat face of any outline, cut into threes from ear to ear. */
+function fan(f: Form, r: readonly V3[], n: V3): void {
+  const x = sq([0.31, 0.5, 0.8], n), y = cross(n, x), q = r.map((p) => [dot(p, x), dot(p, y)] as const);
+  let ix = r.map((_, i) => i);
+  const area = (a: number, b: number, c: number): number => (q[b][0] - q[a][0]) * (q[c][1] - q[a][1]) - (q[b][1] - q[a][1]) * (q[c][0] - q[a][0]);
+  let sum = 0;
+  for (let i = 0; i < ix.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; sum += a[0] * b[1] - b[0] * a[1]; }
+  if (sum < 0) ix = ix.reverse();
+  for (let guard = 0; ix.length > 2 && guard < 200; guard++) {
+    let cut = false;
+    for (let i = 0; i < ix.length; i++) {
+      const a = ix[(i + ix.length - 1) % ix.length], b = ix[i], c = ix[(i + 1) % ix.length];
+      if (area(a, b, c) <= 1e-6) continue;
+      if (ix.some((k) => k !== a && k !== b && k !== c && area(a, b, k) >= -1e-9 && area(b, c, k) >= -1e-9 && area(c, a, k) >= -1e-9)) continue;
+      f.tri(r[a], r[b], r[c], n, n, n);
+      ix.splice(i, 1);
+      cut = true;
+      break;
+    }
+    if (!cut) break;
+  }
+}
+export { DENIM, HAIR };
+export type { Dots };

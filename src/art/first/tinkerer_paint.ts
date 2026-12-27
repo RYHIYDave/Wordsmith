@@ -49,6 +49,9 @@ export interface Lamp { a: V3; b: V3; r: number; k: number; hue?: readonly RGB[]
 export interface Lay { open?: boolean; cap?: readonly [boolean, boolean]; /** each piece one plane, no turning of the light over it */ hard?: boolean; /** only round it does the light turn: from ring to ring there is an edge */ ringed?: boolean; tag?: number; back?: Stuff; u?: readonly [number, number] }
 type How = { tone?: number; add?: number; rgb?: RGB; wide?: number };
 interface Mark { part: number; pts: readonly V3[]; how: How; loose: number }
+/** A small drawing laid dot by dot (across, down from the dot its place falls on; its colour) on the parts it belongs to: eyes, a mouth. */
+export type Dots = readonly (readonly [number, number, RGB])[];
+interface Stamp { parts: readonly number[]; at: V3; dots: Dots; loose: number }
 
 const V0: V3 = [0, 0, 0];
 export const at3 = (c: V3, x: V3, a: number, y: V3 = V0, b = 0, z: V3 = V0, e = 0): V3 => [c[0] + x[0] * a + y[0] * b + z[0] * e, c[1] + x[1] * a + y[1] * b + z[1] * e, c[2] + x[2] * a + y[2] * b + z[2] * e];
@@ -75,6 +78,7 @@ export class Form {
   /** Each part's own shift of tone (a far leg darker). */
   readonly shift: number[] = [];
   readonly marks: Mark[] = [];
+  readonly stamps: Stamp[] = [];
   readonly lamps: Lamp[] = [];
   // (each piece: three corners, three ways of facing, a place on its part for each, its part, its other side's stuff, its tag)
   readonly P: number[] = [];
@@ -161,6 +165,7 @@ export class Form {
   }
   /** Marks: dots along a line on the part `name`, seen where that part is; a dot. */
   line(name: string, pts: readonly V3[], how: How, loose = 1.5): void { const part = this.named(name); if (part >= 0) this.marks.push({ part, pts, how, loose }); }
+  stamp(names: readonly string[], at: V3, dots: Dots, loose = 3): void { const parts = names.map((n) => this.named(n)).filter((i) => i >= 0); if (parts.length) this.stamps.push({ parts, at, dots, loose }); }
   dot(name: string, p: V3, how: How, loose = 1.5): void { this.line(name, [p], how, loose); }
 }
 
@@ -371,6 +376,14 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
         laid.add(key);
         put(x, y, a2 + (b2 - a2) * t);
       }
+    }
+  }
+  for (const m of f.stamps) {
+    const [x, y] = cam.at(m.at), z = cam.near(m.at), x0 = Math.floor(x) - ox, y0 = Math.floor(y) - oy;
+    for (const [dx, dy, c] of m.dots) {
+      const xx = x0 + dx, yy = y0 + dy, k = yy * w + xx;
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h || !m.parts.includes(part[k]) || z - z1[k] > m.loose || z1[k] - z > m.loose) continue;
+      col.set(k, c);
     }
   }
   // --- its colour, and what burns on the planes that face it
