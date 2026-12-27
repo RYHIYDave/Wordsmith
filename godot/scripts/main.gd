@@ -1458,6 +1458,9 @@ func _ready() -> void:
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = true
 	elif _arg("altarnames") == "0":
 		preload("res://scripts/act1/holds.gd").ALTAR_NAMES = false
+	# (THE STRONGHOLDS' DOORS ONE SEES OPEN, act1/hold_gate.gd, and the hint of the first one, act1/hold_hint.gd: `--strongdoor=1` or 0)
+	if _arg("strongdoor") != "":
+		preload("res://scripts/act1/hold_gate.gd").ON = _arg("strongdoor") == "1"
 	# (THE HUD'S WORDS EDGED, hud.gd, off: `--hudwordsedged=1` for a run)
 	if _arg("hudwordsedged") != "":
 		Hud.HUD_WORDS_EDGED = _arg("hudwordsedged") == "1"
@@ -6050,6 +6053,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "pcfixes":
 		await preload("res://scripts/check_pc_fixes.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "strongdoor":
+		await preload("res://scripts/check_strong_door.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "holdfronts":
