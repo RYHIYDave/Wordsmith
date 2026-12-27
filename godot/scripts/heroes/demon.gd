@@ -290,6 +290,12 @@ func plain_burn() -> float:
 	return maxf(h.avg_hit(0, share, "fire"), h.avg_hit(0, share))
 
 
+## What kind of damage his Burn on `m` does: that of the word on the move that lit it, `i`; without one plain, and as it is where it burns already (his ring keeps them alight: -1).
+func _burn_kind(m, i: int) -> String:
+	var el := str(h.loadout.r(i)["element"]) if i >= 0 else "phys"
+	return el if el != "phys" else (m.burn_el if m.burn_t > 0.0 else "phys")
+
+
 ## His Burn now, a second: 40% of attack damage (his tap's average hit, less the tap's own share), of fire; what the ring adds white-hot
 ## and what so few burning adds, added together.
 func burn_dps(fan := 0.0) -> float:
@@ -334,9 +340,10 @@ func _as_hot_as_now(m) -> void:
 
 ## It burns with his fire, `extra` a second on top (Flame in front of the move that struck it). His own fire on it already is as hot
 ## as his fire is now, no hotter for having been lit when the ring was at its widest; a harder one, of a meld or a ground, is left.
-func _light(m, extra := 0.0, secs := -1.0, fan := 0.0) -> void:
+func _light(m, extra := 0.0, secs := -1.0, fan := 0.0, i := -1) -> void:
 	if m.dead or h.monsters.shut_in(m):
 		return
+	var kind := _burn_kind(m, i)
 	var id: int = m.get_instance_id()
 	var dur: float = secs if secs > 0.0 else float(N["burn"]["secs"])
 	var had: Dictionary = _mine.get(id, {})
@@ -353,10 +360,11 @@ func _light(m, extra := 0.0, secs := -1.0, fan := 0.0) -> void:
 	var dps: float = burn_dps(fan) + extra
 	if lit and not had.is_empty() and m.burn_base() <= float(had["dps"]) * 1.001:
 		m.burn_dps = dps * m.burn_k
+		m.burn_el = kind
 		m.burn_t = maxf(m.burn_t, dur)
 	else:
 		var left: float = m.burn_t
-		m.set_alight(dps, maxf(dur, left))
+		m.set_alight(dps, maxf(dur, left), kind)
 	m.burn_ground = false
 	if m.last_skill < 0:
 		m.last_skill = 0
@@ -377,7 +385,7 @@ func on_hit(m, i: int, dmg: float) -> void:
 	if m.dead or i == 1:
 		return
 	var was: bool = m.burn_t > 0.0
-	_light(m, _flame_of(i, dmg), float(N["burn"]["secs"]) * float(h.loadout.r(i)["last"]), float(Tree20.N["fan"]["each"]) if rake and was and h.has("dmfan") else 0.0)
+	_light(m, _flame_of(i, dmg), float(N["burn"]["secs"]) * float(h.loadout.r(i)["last"]), float(Tree20.N["fan"]["each"]) if rake and was and h.has("dmfan") else 0.0, i)
 	if rake:
 		_raked(m, dmg, was)
 
@@ -520,7 +528,7 @@ func _rip(at: Vector2, rad: float, frac: float, n: int, echo: bool, second := fa
 		hits += 1
 		var relit: float = _flame_of(1, h.avg_hit(1, frac))
 		if not m.dead and owed * float(D["pay"]) >= 1.0:
-			m.damage(h.side(m, roundf(owed * float(D["pay"])), 1), "fire", false, true, [], false, true, 1)
+			m.damage(h.side(m, roundf(owed * float(D["pay"])), 1), str(h.loadout.r(1)["element"]), false, true, [], false, true, 1)
 		if m.dead:
 			fallen.append(m.world)
 			continue
@@ -973,7 +981,7 @@ func _raked(m, dmg: float, was: bool) -> void:
 		if m.boss:
 			m.damage(maxf(1.0, roundf(dmg * float(D["boss"]))), str(h.loadout.r(0)["element"]), false, true, [], false, false, 0)
 		else:
-			m.damage(m.life + 1.0, "fire", false, true, [], false, false, 0)
+			m.damage(m.life + 1.0, str(h.loadout.r(0)["element"]), false, true, [], false, false, 0)
 			h.heal_flat(h.max_life * float(D["heal"]))
 			return
 	if m.dead or m.boss:
@@ -1148,7 +1156,7 @@ func _step_tree(dt: float) -> void:
 				continue
 			(w["hit"] as Array).append(m)
 			_hit_by("wave", m, float(W2["dmg"]) * float(w["frac"]), (w["hit"] as Array).size() > 3)
-		if float(w["left"]) <= 0.0 or not _open(at):
+		if float(w["left"]) <= 0.0 or not _flown(at):
 			hellwaves.remove_at(k)
 	# DAMNED SOULS: each to the one it flies at; that one gone, to the nearest left
 	var D: Dictionary = Tree20.N["souls"]

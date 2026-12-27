@@ -19,8 +19,8 @@ const TWIGS := {
 		"text": "While you hold Hellgate, the gate drags enemies within 3m to the middle. Does not affect Bosses."},
 	"tinkerer": {"id": "bigcluster", "name": "Cluster Rockets", "path": "works", "from": "bombsaway", "at": [-2.85, 0.75],
 		"text": "Each Salvo rocket bursts into 3 small rockets. Each small rocket deals 50% of the damage."},
-	"brawler": {"id": "bigkicks", "name": "Hundred Kicks", "path": "kick", "from": "vswitchkick", "at": [7.65, 3.4],
-		"text": "Fist Flurry becomes Hundred Kicks: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. The last kick is a leaping axe kick for 150% damage within 1.5m."},
+	"brawler": {"id": "bigkicks", "name": "Kick Flurry", "path": "kick", "from": "vswitchkick", "at": [7.65, 3.4],
+		"text": "Fist Flurry becomes Kick Flurry: 5 kicks per second for 16% damage each, in a wider arc, that knock enemies back. The last kick is a leaping axe kick for 150% damage within 1.5m."},
 }
 const DEMON_TWIG := ["The Maw", "damnation", [1.95, 2.85], ["dmfan"], false, TWIGS["warlock"]["text"]]
 const DEMON_RUNE := ["X.ooo.X", ".X.o.X.", "..X.X..", ".X.o.X.", "X.ooo.X"]

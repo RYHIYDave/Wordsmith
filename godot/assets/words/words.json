@@ -1024,7 +1024,7 @@
    "radius": 0.3,
    "speed": 14,
    "sockets": true,
-   "desc": "Hurl a bolt of hellfire at one enemy for 80% damage. The enemy also takes 50% of the bolt's damage as fire damage per second for 4 seconds.",
+   "desc": "Hurl a bolt of hellfire at one enemy for 80% damage. The enemy also takes 50% of the bolt's damage per second for 4 seconds.",
    "verb": "HURL HELLFIRE",
    "windup": 0.24,
    "follow": 0.4
@@ -1384,25 +1384,6 @@
    "windup": 0.2,
    "follow": 0.32
   },
-  "beam": {
-   "id": "beam",
-   "name": "Beam",
-   "kind": "beam",
-   "icon": "beam",
-   "dmg": 0.5,
-   "cooldown": 4,
-   "mana": 16,
-   "range": 9,
-   "radius": 0.4,
-   "speed": 0,
-   "sockets": true,
-   "desc": "HOLD: a beam toward your finger for 2 seconds, hitting every enemy in line every 0.2 seconds for 50% damage.",
-   "verb": "FIRE A BEAM",
-   "windup": 0.14,
-   "follow": 0.2,
-   "channel": 2,
-   "tick": 0.2
-  },
   "snare": {
    "id": "snare",
    "name": "Snare",
@@ -1471,6 +1452,23 @@
    "verb": "THROW A CONTRAPTION",
    "windup": 0.22,
    "follow": 0.34
+  },
+  "nova": {
+   "id": "nova",
+   "name": "Nova",
+   "kind": "burst",
+   "icon": "nova",
+   "dmg": 3.75,
+   "cooldown": 5,
+   "mana": 14,
+   "range": 0,
+   "radius": 3,
+   "speed": 0,
+   "sockets": true,
+   "desc": "A ring bursts out of you, hitting every enemy within 3m for 375% damage.",
+   "verb": "BURST",
+   "windup": 0.26,
+   "follow": 0.38
   }
  },
  "grows": "str",

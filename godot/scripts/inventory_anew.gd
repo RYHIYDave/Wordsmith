@@ -744,7 +744,7 @@ func stats() -> void:
 	if I.loot.DEFENCE_LAYERS:
 		left.append(["DODGE", ("%d (%d%%)" % [roundi(s.get("dodge", 0.0)), roundi(hero.dodge_chance() * 100.0)]) if s.get("dodge", 0.0) > 0.0 else "0"])
 		left.append(["BARRIER", "%d / %d" % [ceili(hero.barrier), roundi(hero.max_barrier)]])
-	left.append(["FLASKS", "%d" % I.loot.potions])
+	left.append(["POTIONS", "%d" % I.loot.potions])
 	var mana: bool = hero.loadout.limit == "mana"
 	var right := [["WEAPON DAMAGE", "%d-%d" % [roundi(s["dmg_min"]), roundi(s["dmg_max"])]], ["ATTACKS A SECOND", "%.2f" % s["aps"]],
 		["CRITICAL CHANCE", "%.1f%%" % s["crit_chance"]], ["CRITICAL DAMAGE", "+%d%%" % roundi(s.get("crit_mult", 0.0))]]

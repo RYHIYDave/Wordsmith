@@ -50,7 +50,7 @@ const FLAME := ["...X...", "..XX.X.", ".XXoXX.", ".XoooX.", "..XXX.."]
 const RING := ["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX.."]
 const MOVE_RUNE := {
 	"ball": ["..XXX..", ".XooXX.", ".XoXXX.", ".XXXXX.", "..XXX.."],
-	"beam": [".......", "X......", "XooXXXX", "X......", "......."],
+	"nova": ["X.XXX.X", ".X...X.", "X..o..X", ".X...X.", "X.XXX.X"],
 	"spear": [".......", ".....X.", "XXXXXoX", ".....X.", "......."],
 	"snare": ["..XXX..", ".X...X.", ".X...X.", "..X.X..", "...o..."],
 	"snipe": ["...X...", ".X.X.X.", "XXXoXXX", ".X.X.X.", "...X..."],

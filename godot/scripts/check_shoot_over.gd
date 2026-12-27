@@ -195,7 +195,8 @@ func _find(seqs: Array, lo: float, hi: float, over := 0.0) -> Array:
 					var dd := a.distance_to(b)
 					if dd < lo or dd > hi or not map.fits(b.x, b.y, h.RADIUS) or _room(b) < 11:
 						continue
-					if not seqs.has(_seq(a, b)) or _over_len(a, b) < over or (not wall and not _flown(a, b)):
+					# (a real wall: one that stands; what the grid calls a wall and is painted flat is shot over since 27 Dec 2026, floor_map.gd `low`)
+					if not seqs.has(_seq(a, b)) or _over_len(a, b) < over or (not wall and not _flown(a, b)) or (wall and not _stands(a, b)):
 						continue
 					var r := _room(a) + _room(b)
 					if r > best_room:
@@ -206,6 +207,20 @@ func _find(seqs: Array, lo: float, hi: float, over := 0.0) -> Array:
 			if found >= 60:
 				return best
 	return best
+
+
+## (a wall between them, wall wherever the grid has one: half a tile and more of it, none of it low)
+func _stands(a: Vector2, b: Vector2) -> bool:
+	var d := b - a
+	var k := int(ceil(d.length() * 4.0))
+	var c := 0
+	for i in range(1, k):
+		var p := a + d * (float(i) / k)
+		if M.map.tile(floori(p.x), floori(p.y)) == FloorMap.WALL:
+			if M.map.over_at(floori(p.x), floori(p.y)):
+				return false
+			c += 1
+	return c >= 3
 
 
 ## (nothing standing on the floor between them, a barrel, a stone, a tree: something flying with the switch on goes all the way)

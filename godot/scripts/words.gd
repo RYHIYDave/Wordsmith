@@ -1485,8 +1485,6 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		match def["kind"]:
 			"projectile":
 				lines.append("Twin: two shots, each for %s. An enemy takes only one shot." % _pct(each))
-			"beam":
-				lines.append("Twin: two beams side by side, each for %s. An enemy takes only one beam." % _pct(each))
 			"wave":
 				lines.append("Twin: two waves, fanned apart, each for %s. An enemy takes only one wave." % _pct(each))
 			"summon":
@@ -1962,7 +1960,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"scald":
 				said = "a burning enemy that gets chilled, or a chilled enemy set burning, cracks for %s of the hit." % _pct(float(T["scald"]["crack"]) * 100.0)
 			"wildfire":
-				said = "Shock's bolts set every enemy struck burning." if SHOCK else "arcs set every enemy struck burning."
+				said = "Shock's bolts set every enemy hit on fire." if SHOCK else "arcs set every enemy hit on fire."
 			"fumes":
 				said = "an enemy both burning and poisoned gives off a toxic cloud."
 				# (FUMES_FEED: the Story chat's line, with the design's number)
