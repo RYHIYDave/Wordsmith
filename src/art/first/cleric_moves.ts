@@ -1,0 +1,91 @@
+// THE CLERIC'S PLAIN CHAIN, DRAWN ANEW (heroes first): one weight that never stops, and a broad woman who goes with it. Count, times, strength and reach are today's:
+// three blows, each landing in picture 8 (0.27 s), the next may take over from picture 13, home at 22.
+//   ONE    the head torn round her from behind, breast high, the chain dead straight; it goes past and drags her shoulders and her back foot round after it
+//   TWO    her whole weight behind the shield, shoulder down, the back leg one line; the head is left behind on its taut chain, and as she stops it flies on over her
+//   THREE  round over her head, both hands on the haft, she hangs against it; then over and down, and it takes her off her feet
+// Every blow begins where the last one's head has got to.
+import { heading, solve } from '../skeleton';
+import type { Bones, Build, V3 } from '../skeleton';
+import { REST, ROUGH as B } from './cleric_bones';
+import { bonesOf, flailAt, FR, keyed, poseOf as posed } from './cleric_flail';
+import type { Body, Key, Move, P, Pose, Way } from './cleric_flail';
+
+export const BODY: Body = { B, REST };
+export { B, FR };
+const D = Math.PI / 180, sind = (a: number): number => Math.sin(a * D), cosd = (a: number): number => Math.cos(a * D);
+export const onToes = (deg: number): number => (deg > 0 ? (B as Build).ball * sind(deg) + (B as Build).ankle * (cosd(deg) - 1) : 0);
+const L = (x: number, y: number, z = 0, toes = 0, turn = 14, knee = 12): P => ({ lfx: x, lfy: y, lfz: z + onToes(toes), lfp: toes, lft: turn, lk: knee });
+const Rf = (x: number, y: number, z = 0, toes = 0, turn = -30, knee = -24): P => ({ rfx: x, rfy: y, rfz: z + onToes(toes), rfp: toes, rft: turn, rk: knee });
+const rh = (x: number, y: number, z: number, re = 0): P => ({ rhIn: 1, rhx: x, rhy: y, rhz: z, re });
+const lh = (x: number, y: number, z: number, le = 0): P => ({ lhIn: 1, lhx: x, lhy: y, lhz: z, le });
+
+/** As she stands (HERO CLERIC, FIGURE has the last word on it): the haft forward and up from her hip, the head hanging before her knee. */
+const H0: Way = [-8, 46], C0: Way = [0, -84];
+const REST0: Key = { f: 0, p: {}, h: H0, c: C0 };
+export const HIT = 8, NEXT = 13, END = 22;
+
+const ONE: Key[] = [
+  REST0,
+  // (hips first, away from her mark; the haft goes back past her hip and the head is dragged after it, low)
+  { f: 2, p: { ...L(12, 5, 2, 0, 6, 10), ...Rf(-11, -6, 0, 0, -58, -42), px: -6, pz: -6, yaw: -44, twist: -16, side: 5, faceTurn: 16, ...rh(-6, -16, -12), ...lh(19, 4, -8) }, h: [-118, -8], c: [-64, -40] },
+  { f: 4, p: { ...L(15, 5, 2, 8, 4, 10), ...Rf(-15, -7, 0, 0, -70, -50), px: -13, py: -2, pz: -9, yaw: -66, twist: -36, pitch: -6, bend: -6, side: 9, faceTurn: 40, ...rh(-18, -12, 2), ...lh(22, 1, -3) }, h: [-168, 14], c: [-134, -14] },
+  // TOP: the whole of her wound the other way, all her weight on the back leg, the head out behind her at its full length
+  { f: 6, p: { ...L(17, 5, 1, 20, 4, 12), ...Rf(-16, -7, 0, 0, -76, -54), px: -16, py: -3, pz: -11, yaw: -74, twist: -50, pitch: -9, bend: -10, side: 10, faceTurn: 48, ...rh(-20, -6, 10), ...lh(23, -2, 0) }, h: [-186, 22], c: [-176, 6] },
+  // THE STRIKE: the front foot stamps out, the hips tear round, then the chest; the fist is past her side and the head is still behind it
+  { f: 7, p: { ...L(32, 7, 3, -8, 10, 12), ...Rf(-17, -6, 0, 30, -48, -32), px: 0, py: 0, pz: -11, yaw: -14, twist: -36, pitch: 6, bend: 0, side: 4, faceTurn: 18, ...rh(0, -24, 4), ...lh(14, 9, -6) }, h: [-78, 8], c: [-136, 8] },
+  // THE HIT: fist, haft, chain, head: one line, dead ahead, the hips already past it
+  { f: 8, p: { ...L(35, 8, 0, 0, 18, 14), ...Rf(-17, -5, 0, 52, -18, -12), px: 20, py: 4, pz: -14, yaw: 46, twist: 32, pitch: 18, bend: 8, side: -5, faceTurn: -20, ...rh(27, 1, -2), ...lh(8, 17, -8) }, h: [6, -4], c: [-6, -4] },
+  // (past them: now it is the head that pulls. It drags the haft after it, her shoulders after that, and the back foot comes round on its toes; she leans out against it)
+  { f: 9, p: { ...L(35, 8, 0, 0, 24, 18), ...Rf(-15, -3, 0, 56, -4, -2), px: 21, py: -2, pz: -14, yaw: 66, twist: 40, pitch: 14, bend: 8, side: 2, faceTurn: -24, ...rh(17, 21, -2), ...lh(-2, 18, -9) }, h: [34, -4], c: [50, 0] },
+  { f: 10, p: { ...L(35, 8, 0, 0, 30, 24), ...Rf(-12, -1, 1, 56, 8, 8), px: 18, py: -6, pz: -13, yaw: 80, twist: 44, pitch: 7, bend: 6, side: 9, faceTurn: -20, ...rh(6, 25, 1), ...lh(-7, 12, -10) }, h: [66, 0], c: [86, 6] },
+  { f: 11.5, p: { ...L(35, 8, 0, 0, 34, 28), ...Rf(-9, 0, 1, 52, 14, 12), px: 14, py: -7, pz: -12, yaw: 88, twist: 46, pitch: 2, bend: 5, side: 12, faceTurn: -14, ...rh(-3, 22, 6), ...lh(-6, 8, -10) }, h: [96, 8], c: [120, 14] },
+  { f: 13, p: { ...L(35, 8, 0, 0, 36, 30), ...Rf(-8, 0, 0, 48, 16, 12), px: 11, py: -6, pz: -12, yaw: 90, twist: 44, pitch: 0, bend: 5, side: 12, faceTurn: -10, ...rh(-6, 19, 10), ...lh(-2, 8, -9) }, h: [116, 20], c: [144, 22] },
+  // (nothing follows: it swings on behind her and down, and she steps up over her feet)
+  { f: 16, p: { ...L(26, 7, 2, 0, 24, 20), ...Rf(-11, -4, 1, 30, -8, -6), px: 5, py: -1, pz: -8, yaw: 44, twist: 20, pitch: 2, bend: 5, side: 4, faceTurn: 0, ...rh(-2, 4, 12), ...lh(10, 6, -9) }, h: [186, 24], c: [204, 4] },
+  { f: 19, p: { ...L(13, 5, 0, 0, 18, 15), ...Rf(-9, -5, 0, 6, -34, -28), px: 1, pz: -5, yaw: 2, twist: 8, bend: 4, ...rh(5, -9, -6), ...lh(16, 3, -10) }, h: [296, 26], c: [282, -46] },
+  { ...REST0, f: END },
+];
+const TWO: Key[] = [
+  { ...ONE[9], f: 0 },
+  // (she sinks behind the shield, her left shoulder drawn back under it, and the haft goes over her right shoulder with the head behind)
+  { f: 3, p: { ...L(33, 8, 0, 0, 30, 24), ...Rf(-13, -3, 1, 30, 0, 2), px: 0, py: -2, pz: -13, yaw: 82, twist: 26, pitch: -2, bend: 10, side: 2, faceTurn: -44, faceUp: 4, ...rh(-10, 2, 20), ...lh(9, 20, 3, 12) }, h: [150, 30], c: [170, 20], flare: 0.2 },
+  { f: 6, p: { ...L(24, 7, 4, 12, 22, 20), ...Rf(-21, -4, 0, 0, 0, 0), px: -19, py: -1, pz: -14, yaw: 74, twist: 24, pitch: -10, bend: 18, side: 2, faceTurn: -52, faceUp: 8, ...rh(-14, -4, 18), ...lh(-5, 8, -8, 14) }, h: [176, 24], c: [184, 14], flare: 0.4 },
+  // THE RAM: off the back leg, the front foot stamps, hips, back, shoulder; the head is jerked after her and the chain stands straight out behind
+  { f: 7, p: { ...L(37, 7, 4, -8, 8, 12), ...Rf(-21, -5, 0, 36, -10, -8), px: 4, py: 0, pz: -12, yaw: 28, twist: 4, pitch: 14, bend: 14, side: 0, faceTurn: -14, faceUp: 6, ...rh(-16, -8, 12), ...lh(13, 5, -12, 6) }, h: [186, 18], c: [184, 12], flare: 0.7, grown: 0.1 },
+  { f: 8, p: { ...L(37, 7, 0, 0, 4, 10), ...Rf(-19, -5, 0, 62, -14, -10), px: 31, py: -1, pz: -14, yaw: -34, twist: -30, pitch: 26, bend: 12, side: 0, faceTurn: 32, faceUp: 10, ...rh(-20, -9, 10), ...lh(27, 1, -6, 6) }, h: [184, 20], c: [182, 14], flare: 1, grown: 0.22 },
+  { f: 9.5, p: { ...L(37, 7, 0, 0, 4, 10), ...Rf(-18, -5, 0, 66, -14, -10), px: 33, py: -1, pz: -15, yaw: -40, twist: -32, pitch: 28, bend: 13, side: 0, faceTurn: 34, faceUp: 12, ...rh(-18, -8, 13), ...lh(27, 0, -5, 6) }, h: [184, 32], c: [184, 26], flare: 0.85, grown: 0.2 },
+  // (she has stopped, the head has not: it flies on over her and the haft goes up after it)
+  { f: 11, p: { ...L(37, 7, 0, 0, 4, 10), ...Rf(-18, -5, 0, 58, -18, -14), px: 28, py: -1, pz: -14, yaw: -36, twist: -26, pitch: 20, bend: 8, side: 0, faceTurn: 28, faceUp: 10, ...rh(-6, -7, 24), ...lh(25, 0, -6, 6) }, h: [186, 62], c: [186, 62], flare: 0.4, grown: 0.1 },
+  { f: 13, p: { ...L(37, 7, 0, 0, 4, 10), ...Rf(-19, -5, 0, 44, -28, -18), px: 19, py: 0, pz: -13, yaw: -34, twist: -18, pitch: 8, bend: 0, side: 2, faceTurn: 22, faceUp: 8, ...rh(12, -5, 24), ...lh(22, 2, -4, 4) }, h: [-14, 56], c: [-16, 24], flare: 0 },
+  { f: 16, p: { ...L(26, 6, 2, 0, 6, 8), ...Rf(-13, -5, 0, 16, -38, -28), px: 7, pz: -8, yaw: -22, twist: -6, pitch: 3, bend: 2, faceTurn: 8, ...rh(12, -3, 8), ...lh(19, 2, -8) }, h: [-4, 40], c: [-4, -34] },
+  { f: 19, p: { ...L(13, 5, 0, 0, 14, 13), ...Rf(-9, -5, 0, 4, -40, -32), px: 1, pz: -5, yaw: -16, twist: 4, bend: 4, ...rh(9, -6, -8), ...lh(17, 2, -10) }, h: [-4, 42], c: [-10, -62] },
+  { ...REST0, f: END },
+];
+const THREE: Key[] = [
+  { ...TWO[7], f: 0 },
+  // (on round over her: her left hand comes to the haft, she draws herself up under it)
+  { f: 2, p: { ...L(32, 7, 2, 0, 6, 10), ...Rf(-19, -5, 0, 16, -40, -30), px: 6, py: -2, pz: -8, yaw: -20, twist: -2, pitch: -2, bend: -6, side: -6, faceTurn: 10, faceUp: 10, ...rh(6, 5, 26), ...lh(9, -4, 24) }, h: [72, 34], c: [58, 12], both: 0.6 },
+  { f: 4, p: { ...L(22, 6, 7, -4, 6, 10), ...Rf(-15, -6, 0, 4, -52, -38), px: -7, py: -1, pz: -9, yaw: -38, twist: -22, pitch: -12, bend: -14, side: 2, faceTurn: 30, faceUp: 10, ...rh(-10, -4, 23) }, h: [148, 32], c: [134, 20], both: 1 },
+  // TOP: she hangs against it, hips forward, back bent, the front foot off the floor
+  { f: 5, p: { ...L(20, 6, 12, -14, 6, 8), ...Rf(-13, -6, 0, 0, -56, -40), px: -12, py: 0, pz: -11, yaw: -52, twist: -32, pitch: -17, bend: -18, side: 6, faceTurn: 42, faceUp: 10, ...rh(-16, -10, 18) }, h: [180, 32], c: [176, 24], both: 1 },
+  { f: 6, p: { ...L(21, 6, 13, -16, 6, 8), ...Rf(-13, -6, 0, 0, -56, -40), px: -14, py: 0, pz: -12, yaw: -54, twist: -34, pitch: -20, bend: -20, side: 6, faceTurn: 43, faceUp: 10, ...rh(-17, -10, 17) }, h: [184, 30], c: [184, 20], both: 1 },
+  // THE STRIKE: off the back leg, up and over: the haft is through, the head is still over her
+  { f: 7, p: { ...L(32, 7, 14, -10, 4, 10), ...Rf(-19, -6, 2, 58, -28, -20), px: 7, py: 0, pz: 2, yaw: -8, twist: -12, pitch: 8, bend: -8, side: 2, faceTurn: 8, faceUp: 12, ...rh(4, -9, 26) }, h: [180, 82], c: [186, 52], both: 1 },
+  // THE HIT: it has her: both feet off the floor, everything she has in one line behind the head
+  { f: 8, p: { ...L(30, 7, 8, -8, 6, 10), ...Rf(-20, -6, 13, 60, -10, -10), px: 28, py: 0, pz: 2, yaw: 32, twist: 24, pitch: 38, bend: 12, side: 0, faceTurn: -16, faceUp: 16, ...rh(26, 2, 4) }, h: [0, -4], c: [0, -10], both: 1 },
+  // (she comes down on the front foot, deep; the head bites the floor and goes on to her left, she after it)
+  { f: 9, p: { ...L(38, 8, 0, 0, 12, 12), ...Rf(-13, -5, 9, 64, -6, -6), px: 30, py: 1, pz: -12, yaw: 44, twist: 32, pitch: 36, bend: 14, faceTurn: -20, faceUp: 14, ...rh(25, 6, -4) }, h: [8, -16], c: [14, -22], both: 1 },
+  { f: 11, p: { ...L(38, 8, 0, 0, 20, 18), ...Rf(-12, -4, 0, 62, -2, 0), px: 29, py: -1, pz: -17, yaw: 58, twist: 34, pitch: 28, bend: 16, side: 2, faceTurn: -18, faceUp: 10, ...rh(17, 15, -8) }, h: [36, -14], c: [46, -20], both: 1 },
+  { f: 13, p: { ...L(38, 8, 0, 0, 24, 20), ...Rf(-13, -4, 0, 56, -4, -2), px: 23, py: -3, pz: -16, yaw: 60, twist: 30, pitch: 18, bend: 14, side: 6, faceTurn: -12, faceUp: 8, ...rh(10, 17, -6) }, h: [54, -2], c: [62, -20], both: 1 },
+  // (she wrenches it back and up into her guard, and the shield is there again)
+  { f: 16, p: { ...L(29, 7, 2, 0, 16, 14), ...Rf(-14, -5, 0, 26, -26, -18), px: 7, py: -2, pz: -9, yaw: 14, twist: 6, pitch: 0, bend: 2, side: 5, faceTurn: 4, faceUp: 4, ...rh(4, -2, 5), ...lh(13, 5, -6) }, h: [22, 52], c: [26, -8], both: 0.15 },
+  { f: 19, p: { ...L(14, 5, 0, 0, 14, 13), ...Rf(-9, -5, 0, 4, -40, -32), px: 1, pz: -5, yaw: -12, twist: 6, bend: 4, ...rh(7, -6, -8), ...lh(17, 2, -10) }, h: [-6, 48], c: [-30, -66] },
+  { ...REST0, f: END },
+];
+export const MOVES: Record<string, Move> = {
+  tap1: keyed(BODY, 'tap1', 'the head torn round her, breast high, and she after it', ONE, { hit: HIT }),
+  tap2: keyed(BODY, 'tap2', 'her whole weight behind the shield', TWO, { hit: HIT }),
+  tap3: keyed(BODY, 'tap3', 'round over her head, over and down, and it takes her off her feet', THREE, { hit: HIT }),
+};
+export const poseOf = (m: Move, t: number): Pose => posed(BODY, m, t);
+void heading; void solve; void bonesOf; void flailAt; void (0 as unknown as V3 | Bones);
