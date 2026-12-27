@@ -1994,6 +1994,12 @@ func _step_contraptions(dt: float) -> void:
 		c["next"] = (float(C["boltEvery"] if energy else C["every"]) / pace) if shot else 0.2
 
 
+## How far Contraption `c` shoots, tiles: bombs, bolts and flames each their own, farther for each bolted on its tower. (No word makes it more: _lob_vial, _contraption_bolt, breathe.)
+func turret_reach(c: Dictionary) -> float:
+	var most: float = {"energy": float(_C()["boltReach"]), "flames": float(TK.FLAME["reach"])}.get(ammo(), float(_C()["reach"]))
+	return most + (rigs.far(c) if TK.TINK_TURRETS else 0.0)
+
+
 ## What is near Contraption `c` for it to fire at (awake, seen, not shut in, in its sight), nearest first, within `reach`.
 func _near_con(c: Dictionary, reach: float) -> Array:
 	var at := Vector2(c["x"], c["y"])

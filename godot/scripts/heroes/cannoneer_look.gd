@@ -70,7 +70,7 @@ func stands_now(_dt_: float) -> void:
 			if off > 0.4:
 				kit.skids(slides(off))
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
-		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)))
+		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)), RangeRings.blink(float(g["t"])))
 
 
 ## The first picture of his hold that has no barrel in it (tools/heroes6_cannoneer_bake.ts).
@@ -126,6 +126,11 @@ func _over_him() -> void:
 		s.self_modulate = kit.h._sprite.self_modulate
 
 
+## (how far each barrel's blast goes, and its fuse, on the ground)
+const RangeRings := preload("res://scripts/range_rings.gd")
+var rings = null
+
+
 func _ready() -> void:
 	super()
 	process_priority = 50
@@ -135,10 +140,16 @@ func _process(dt: float) -> void:
 	super(dt)
 	if kit != null and is_instance_valid(kit.h):
 		_over_him()
+		if kit.own():
+			if rings == null or not is_instance_valid(rings):
+				rings = RangeRings.lay(self, kit)
+			rings.barrels(dt, func(g): return not g.get("held", false) and seen_at(g).distance_to(Vector2(g["x"], g["y"])) < 0.02)
 
 
 func _exit_tree() -> void:
 	super()
+	if rings != null and is_instance_valid(rings):
+		rings.queue_free()
 	for s in _backs:
 		if is_instance_valid(s):
 			s.queue_free()
@@ -173,6 +184,8 @@ func told(e: Dictionary, fx) -> void:
 				_lights(p, 1.2, 0.32)
 				_blast("burst", p)
 			"cnBoom":
+				if rings != null and is_instance_valid(rings):
+					rings.went(p)
 				_lights(p, float(e["r"]) * 0.95, 0.45)
 				_blast("burst_keg", p, float(e["r"]) / 1.6)
 			"cnBig":
