@@ -611,6 +611,12 @@ var _rising := 0.0
 var tale := {"out": [], "back": [], "rose": [], "woke": []}
 
 
+## WHO KEEPS OFF AND SHOOTS HIM hits him so much harder: half of his shots go into the bodies that come at him, and he took two and a half minutes for what others do in one. (Measured: check_ratking_deadly.gd --hands=far)
+const SHOT := 1.35
+func hurt_k(m) -> float:
+	return super(m) * (SHOT if Busts.here() and _keeps_off and not str(m.mgr.hero.cls) in UP_CLOSE else 1.0)
+
+
 ## HOWEVER FAST HE GOES DOWN, THE LIGHT GOES OUT THREE TIMES: before that he does not fall (censor_fight.gd has a floor for each of his acts; this is that of the third).
 const LAST := 0.05
 func life_floor(m) -> float:
@@ -1894,7 +1900,9 @@ func _to_raise(m, hero) -> Array:
 		for b in W.slice(0, mini(2, most) if out.is_empty() else maxi(0, most - out.size())):
 			out.append([0 if out.is_empty() or i == 0 else 1, b])
 	# (too few of them whole: the ink gathers up what lies broken, and holds it together; each on another side of him than those before)
-	var F: Array = Busts.live.fallen().filter(func(q): return (q["at"] as Vector2).distance_to(H) > 2.4 and (q["at"] as Vector2).distance_to(H) < 8.0 and wet.call(q) and m.mgr.clear(q["at"].x, q["at"].y, 0.34, false))
+	# (none for a while: then further off too, and nearer to him)
+	var long: bool = clock - _fell > _till_more + 1.2
+	var F: Array = Busts.live.fallen().filter(func(q): return (q["at"] as Vector2).distance_to(H) > (1.7 if long else 2.4) and (q["at"] as Vector2).distance_to(H) < (13.0 if long else 8.0) and wet.call(q) and m.mgr.clear(q["at"].x, q["at"].y, 0.34, false))
 	while out.size() < most and not F.is_empty():
 		var best = null
 		var top := -INF
