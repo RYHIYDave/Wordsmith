@@ -1,6 +1,9 @@
 // THE PAINTER UNDER THE BRAWLER. It is the Warrior's (art/first_paint.ts on art/warrior-first, 27 Dec 2026, by his helper), taken as it stood that night into a file of
 // his own so that neither has to wait for the other: one light from the upper left, the figure's own shadow on itself with a sharp edge, sixteen looks at every dot, each
-// dot of ONE part, tones cut from the light in clear steps; no black line anywhere. Numbers in, dots out; it knows nothing of any hero.
+// dot of ONE part, tones cut from the light in clear steps. Numbers in, dots out; it knows nothing of any hero.
+//   THE LINE OF ALL HEROES (`PaintOpts.line`; the owner's pick, 26 Dec 2026, shown all twelve both ways: “Yeah A for the lining”): one dot of near-black indigo where one part
+// ends before another, and round him inside the cyan light, as art/anew_solid.ts lays it by default for the twelve: round him on the sides away from the light, right and
+// below. One dot, never two; none along a fold or a muscle: parts that belong together (`group`) share one line, and between them only their own deeper tone parts them.
 // HOW A HERO IS BUILT WITH IT: `new Form()`, a stuff for each thing he is made of, `part(name, stuff)`, then `loft`, `sheet`, `quad`, `ball` ...; `paint(form, cam)`.
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot of the picture.
 import { Px, rgba } from '../../engine/px';
@@ -177,7 +180,9 @@ export const SUN: V3 = norm([-0.56, 0.58, 0.62]);
 
 const S = 4;
 export interface Painted { px: Px; /** how near the eye each dot is, the part it is of (-1 none), its tone */ z: Float32Array; part: Int32Array; tone: Int8Array; names: readonly string[] }
-export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3 }
+export interface PaintOpts { rim?: string | null; /** the whole of him as one body: lighter toward the light, darker away, round `c`, `r` dots big, by `k` tones */ form?: { c: V3; r: number; k: number }; /** what is further than `c` by `r` is a tone darker */ depth?: { c: V3; r: number; k: number }; sun?: V3; /** the dark line of all heroes: which part belongs with which (one name, one line round it all), and how far one must lie before another to have it */ line?: { group: (part: string) => string; far: number } }
+/** The line's one colour (art/anew_solid.ts DARK). */
+export const DARK_LINE: RGB = rgb('#120f2c');
 
 /** HIM, PAINTED. */
 export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
@@ -284,7 +289,7 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
   }
   // --- its tone
   const tone = new Int8Array(M).fill(-1), fixed = new Uint8Array(M), heart = o.form ? cam.at(o.form.c) : [0, 0], deepAt = o.depth ? cam.near(o.depth.c) : 0;
-  const lit2 = Math.hypot(L[0], L[1]) || 1;
+  const lit2 = Math.hypot(L[0], L[1]) || 1, lined = new Uint8Array(M), names = new Map<string, number>(), groups = o.line ? f.names.map((q) => { const g = o.line!.group(q); if (!names.has(g)) names.set(g, names.size); return names.get(g) as number; }) : null, farOf = o.line?.far ?? 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = y * w + x, p = part[k];
     if (p < 0) continue;
@@ -307,6 +312,7 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
       const xx = x + dx, yy = y + dy, j = xx < 0 || yy < 0 || xx >= w || yy >= h ? -1 : yy * w + xx, toward = dx + dy < 0;
       if (j < 0 || part[j] < 0) { if (toward) rim = Math.max(rim, 1); continue; }
       const dz = z1[j] - z1[k];
+      if (groups && groups[part[j]] !== groups[p] && dz > farOf && !f.stuffs[stuff[j]].glows) lined[k] = 1;
       if (part[j] === p && stuff[j] === stuff[k]) { if (dz > 2.6) under = Math.max(under, 0.6); else if (dz < -2.6 && toward) rim = Math.max(rim, 1); continue; }
       if (toward && dz < -0.5) rim = Math.max(rim, 1);
       if (dz > 0.35 && !f.stuffs[stuff[j]].glows) under = Math.max(under, toward ? 1 : 0.7);
@@ -314,6 +320,17 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     if (rim && !under) { const e = s.rim ?? 0; if (e) v += e * (d.sun > 0.3 || d.ny > 0.2 ? 1 : 0.5); }
     v -= under * (s.under ?? 1);
     tone[k] = clamp(Math.round(v), s.least ?? 0, Math.min(top, s.most ?? top));
+  }
+  // (a scrap of the line is none: fewer than four dots together)
+  if (groups) {
+    const seen = new Uint8Array(M);
+    for (let k0 = 0; k0 < M; k0++) {
+      if (!lined[k0] || seen[k0]) continue;
+      const g = [k0];
+      seen[k0] = 1;
+      for (let i = 0; i < g.length; i++) for (const d of [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1]) { const j = g[i] + d; if (j >= 0 && j < M && lined[j] && !seen[j]) { seen[j] = 1; g.push(j); } }
+      if (g.length < 4) for (const k of g) lined[k] = 0;
+    }
   }
   // --- no crumbs: a scrap of a tone too small takes the tone it touches most
   for (let pass = 0; pass < 3; pass++) {
@@ -374,8 +391,8 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const k = y * w + x;
     if (part[k] < 0) continue;
     const s = f.stuffs[stuff[k]], d = looks[k] as Look;
-    let c = col.get(k) ?? s.tones[tone[k]];
-    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k)) for (const l of f.lamps) {
+    let c = lined[k] ? DARK_LINE : col.get(k) ?? s.tones[tone[k]];
+    if (!s.glows && (s.takes ?? 1) > 0 && f.lamps.length && !col.has(k) && !lined[k]) for (const l of f.lamps) {
       const ab = sub(l.b, l.a), t = clamp(dot(sub(d.p, l.a), ab) / (dot(ab, ab) || 1)), to = sub(add(l.a, mul(ab, t)), d.p), far = len(to);
       if (far > l.r * 2.5) continue;
       const e = ((s.takes ?? 1) * l.k * (0.25 + 0.75 * Math.max(0, dot(d.w, to) / (far || 1)))) / (1 + (far / l.r) ** 2), hue = l.hue ?? GLOW, i = Math.round((tone[k] / (s.tones.length - 1)) * (hue.length - 1));
@@ -384,6 +401,11 @@ export function paint(f: Form, cam: Cam, o: PaintOpts = {}): Painted {
     const i = (y + oy) * W + x + ox;
     zOut[i] = z1[k]; partOut[i] = part[k]; toneOut[i] = tone[k];
     d8[i * 4] = c[0]; d8[i * 4 + 1] = c[1]; d8[i * 4 + 2] = c[2]; d8[i * 4 + 3] = 255;
+  }
+  // (round him, away from the light; then the friend's edge outside that)
+  if (o.line) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (partOut[i] < 0 && (partOut[i - 1] >= 0 || partOut[i - W] >= 0)) { d8[i * 4] = DARK_LINE[0]; d8[i * 4 + 1] = DARK_LINE[1]; d8[i * 4 + 2] = DARK_LINE[2]; d8[i * 4 + 3] = 255; }
   }
   if (o.rim) edge(out, o.rim);
   return done;

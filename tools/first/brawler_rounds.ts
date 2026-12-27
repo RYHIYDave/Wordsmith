@@ -1,5 +1,5 @@
 // A ROUND OF THE BRAWLER'S AS A STRIP OF PICTURES, or as a film's frames, seen from one side, the band moving with him as the game moves it.
-//   npx tsx tools/first/brawler_strip.ts <out.png | folder/> <stand|run|town> <side> [times] [pictures in the strip | pictures a second] [seconds]
+//   npx tsx tools/first/brawler_rounds.ts <out.png | folder/> <stand|run|town> <side> [times] [pictures in the strip | pictures a second] [seconds]
 import fs from 'node:fs';
 import { BR_CANVAS as C, BandWalk, paintBrawler } from '../../src/art/first/brawler';
 import type { BrSide } from '../../src/art/first/brawler';
