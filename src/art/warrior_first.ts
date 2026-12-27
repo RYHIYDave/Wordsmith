@@ -36,6 +36,8 @@ const LINING = tones('#3c0c34', '#560f38', '#7a183c', '#9c2440', '#be3a48');
 const WINE = tones('#380c3a', '#5a0f3a', '#9c1c40', '#d2344c', '#f47468');
 const PLUM = tones('#221038', '#2e1440', '#50265c', '#78427a', '#a874a0');
 const IRON = tones('#211e50', '#2c3464', '#5a7090', '#a2b8c2', '#ecf2ec');
+/** (the pouch at his belt, brown as today's: “plum” it was a lump one could not name) */
+const HIDE = tones('#2c1630', '#4c2a34', '#7c4a36', '#ab7442', '#dca868');
 const CYAN = tones('#0b4a68', '#1295b2', '#22d0e0', '#7af0f0', '#d8fffa', '#ffffff');
 const DARK = tones('#0c0a22', '#0c0a22', '#120f2e', '#18143a', '#201c46', '#2a2652', '#343060');
 
@@ -69,6 +71,7 @@ const red: Stuff = { tones: RED, shade: clothShade, rim: 0.45, under: 0.8, whole
 const lining: Stuff = { tones: LINING, shade: (d) => clothShade(d) - 0.4, rim: 0.2, under: 0.7, whole: 4, takes: 0.25 };
 const wine: Stuff = { tones: WINE, shade: clothShade, rim: 0.5, under: 0.8, whole: 4, takes: 0.4 };
 const plum: Stuff = { tones: PLUM, shade: clothShade, rim: 0.5, under: 0.7, whole: 3, takes: 0.5 };
+const hide: Stuff = { tones: HIDE, shade: clothShade, rim: 0.6, under: 1.2, whole: 3, takes: 0.4 };
 const finger: Stuff = { ...plum, shade: (d) => clothShade(d) + 0.35 * step(0.2, 0.7, d.ny), whole: 2, bold: 1.1 };
 const gloom: Stuff = { tones: DARK, shade: () => 0.4, under: 0, whole: 2, takes: 0 };
 const burning: Stuff = { tones: CYAN, shade: (d) => 5 * d.u, glows: true, bold: 1.8 };
@@ -78,13 +81,14 @@ const D = Math.PI / 180;
 // --- HIS COAT'S SIX FLAPS: from which to which angle round his hips they hang (0 before him, 90 at his left), how long, how their feet are torn
 export interface Flap { a: number; b: number; of: SheetOf; /** where it is torn into strips: at which of its columns; how far down it is whole; how far each strip runs out past its foot, and where in the strip its point lies */ cut: readonly number[]; whole: number; runs: readonly (readonly [number, number])[]; /** how much of the wind he runs into it feels (what hangs before him lies against his thighs) */ lee: number }
 export const FLAPS: readonly Flap[] = [
-  // (as long as today's, to his knees; shorter where they would hang before his far leg and make a post of him)
-  { a: 12, b: 62, of: { cols: 5, rows: 10, long: 23, flare: 0.6, air: 0.55 }, cut: [0, 1.6, 4], whole: 7, runs: [[1, 0.3], [6, 0.6]], lee: 0.25 },
-  { a: -52, b: 6, of: { cols: 6, rows: 10, long: 23.6, flare: 0.6, air: 0.55 }, cut: [0, 3.2, 5], whole: 7, runs: [[7, 0.6], [2, 0.3]], lee: 0.25 },
-  { a: 66, b: 116, of: { cols: 6, rows: 10, long: 21, flare: 0.6, air: 0.55 }, cut: [0, 2, 5], whole: 6, runs: [[3, 0.4], [6.5, 0.75]], lee: 0.4 },
-  { a: -106, b: -54, of: { cols: 6, rows: 10, long: 21.5, flare: 0.6, air: 0.55 }, cut: [0, 3, 5], whole: 6, runs: [[6.5, 0.3], [3, 0.6]], lee: 0.6 },
+  // (as long as today's, to his knees; parted before him, so that each lies over a thigh and nothing hangs between his legs; shorter where they would hide his far leg)
+  { a: 14, b: 72, of: { cols: 7, rows: 10, long: 23, flare: 0.45, air: 0.55, keeps: 70, heavy: 1.8 }, cut: [0, 2, 4.4, 6], whole: 7, runs: [[1.5, 0.3], [6, 0.5], [2.5, 0.7]], lee: 0.25 },
+  { a: -74, b: -18, of: { cols: 6, rows: 10, long: 20, flare: 0.5, air: 0.55, keeps: 60, heavy: 1.8 }, cut: [0, 3.2, 5], whole: 7, runs: [[6, 0.4], [2, 0.3]], lee: 0.4 },
+  { a: 76, b: 118, of: { cols: 5, rows: 10, long: 20, flare: 0.5, air: 0.55, keeps: 40, heavy: 1.4 }, cut: [0, 1.6, 4], whole: 6, runs: [[2.6, 0.4], [6, 0.7]], lee: 0.4 },
+  // (the right one hangs plumb and close to him: the great sword lies there, a hand's breadth outside it)
+  { a: -120, b: -80, of: { cols: 6, rows: 10, long: 18, flare: 0.25, air: 0.4, keeps: 80, heavy: 2 }, cut: [0, 3, 5], whole: 6, runs: [[5.4, 0.4], [2.4, 0.6]], lee: 0.15 },
   { a: 118, b: 176, of: { cols: 7, rows: 10, long: 14, flare: 0.4, air: 2.0 }, cut: [0, 2, 4, 6], whole: 6, runs: [[2.4, 0.6], [6, 0.4], [3, 0.8]], lee: 1.1 },
-  { a: 184, b: 246, of: { cols: 7, rows: 10, long: 18, flare: 0.5, air: 1.5 }, cut: [0, 3, 6], whole: 6, runs: [[6.5, 0.45], [3.6, 0.7]], lee: 1.1 },
+  { a: 184, b: 234, of: { cols: 7, rows: 10, long: 18, flare: 0.5, air: 1.5 }, cut: [0, 3, 6], whole: 6, runs: [[6.5, 0.45], [3.6, 0.7]], lee: 1.1 },
 ];
 interface Belt { c: V3; f: V3; l: V3; u: V3; a: number; b: number }
 /** Where his belt runs: its middle, its ways, its half-lengths before and to the side. */
@@ -93,19 +97,20 @@ export function beltOf(s: Skeleton): Belt {
   return { c: add(s.pelvis, mul(hu, B.waist * 0.78)), f: hf, l: hl, u: hu, a: B.waistDeep + 2.5, b: B.waistHalf + 2.7 };
 }
 const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.c, w.f, Math.cos(deg * D) * (w.a + more), w.l, Math.sin(deg * D) * (w.b + more)), w.u, up);
-/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs). */
-export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 4.0, cling = 0.6, press = 0): Now[] {
+/** What his coat is given at a moment. `cling`: how it goes with the thigh it lies on; `press`: how much of the wind what hangs before him feels at the least (running, it is pressed to his thighs); `sword`: it stays inside of the great sword at his hip. */
+export function clothNow(s: Skeleton, wind: V3, floor = 0.7, knee = 5.4, cling = 0.6, press = 0, sword = false): Now[] {
   const w = beltOf(s), rods: Rod[] = [
-    // (`knee`: the point of its plate stands four lengths out from the bone; as he runs less is asked, or his knees would part the coat and it would never hang before him)
+    // (`knee`: the point of its plate stands five lengths out from the bone; as he runs less is asked, or his knees would part the coat and it would never hang before him)
     { a: s.hipL, b: s.kneeL, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee }, { a: s.hipR, b: s.kneeR, ra: B.legR[0] + 1.9, rb: B.legR[1] + knee },
     { a: s.kneeL, b: s.ankleL, ra: B.legR[1] + knee, rb: B.legR[2] + 1.6 }, { a: s.kneeR, b: s.ankleR, ra: B.legR[1] + knee, rb: B.legR[2] + 1.6 },
     { a: add(s.hipL, mul(s.hips[2], 1.5)), b: add(s.hipR, mul(s.hips[2], 1.5)), ra: B.pelvisDeep + 1.6, rb: B.pelvisDeep + 1.6 },
     // (and what lies between his thighs: a flap before him does not slip through to his back)
     ...[0.4, 0.7, 1].map((k): Rod => ({ a: lerp3(s.hipL, s.kneeL, k), b: lerp3(s.hipR, s.kneeR, k), ra: 5.4 - 1.4 * k, rb: 5.4 - 1.4 * k })),
   ];
+  const g = swordOf(s), flat = norm(cross(s.point, s.across)), to = dot(sub(s.pelvis, g.guard), flat) >= 0 ? 1 : -1, wall = sword ? { at: g.guard, t: s.point, e: s.across, n: mul(flat, to), long: WF_SWORD.blade as number, wide: WF_SWORD.wide as number } : null;
   return FLAPS.map((f) => {
     const C = f.of.cols, deg = Array.from({ length: C }, (_, j) => f.a + ((f.b - f.a) * j) / (C - 1));
-    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, Math.max(f.lee, press)), floor, cling };
+    return { top: deg.map((a) => onBelt(w, a, -0.3, -1.6)), out: deg.map((a) => norm(sub(onBelt(w, a, 1), onBelt(w, a)))), rods, wind: mul(wind, Math.max(f.lee, press)), floor, cling, ...(wall ? { wall } : {}) };
   });
 }
 export type Coat = readonly (readonly (readonly V3[])[])[];
@@ -135,7 +140,7 @@ export function groupOf(name: string): string {
   if (/^(skull|gap|brow|slit|muzzle|pivot)$/.test(q)) return 'helm';
   if (/^(wrap|knot|end)$/.test(q)) return 'scarf';
   if (/^(coat|flap)$/.test(q)) return 'coat';
-  if (/^(belt|buckle|buckleglow|pouch|pouchlid|strap)$/.test(q)) return 'belt';
+  if (/^(belt|buckle|buckleglow|pouch|pouchlid|pouchstud|strap)$/.test(q)) return 'belt';
   if (/^(edge|edgeA|edgeB|groove|spine)$/.test(q)) return 'blade';
   if (/^(cross|block|grip|pommel)$/.test(q)) return 'hilt';
   if (/^lame\d/.test(name)) return `shoulder${S}`;
@@ -240,10 +245,13 @@ export function paintFirst(s: Skeleton, side: WuSide, around: FirstAround = {}, 
     f.begin('buckleglow', burning);
     f.loft([ring(add(c, mul(o, 0.7)), r, 1.9, hu, 1.7, 8, { turn: 22.5 }), ring(add(c, mul(o, 0.9)), r, 0.1, hu, 0.1, 8, { turn: 22.5 })], { u: [0.55, 0.9] });
     const p = onBelt(w, 134, 2.2, -2.6), po = norm(sub(onBelt(w, 134, 2), onBelt(w, 134))), pr = norm(cross(hu, po));
-    f.begin('pouch', plum);
-    f.ball(p, mul(pr, 3.2), mul(po, 2), mul(hu, 3.3), 6, 10);
-    f.begin('pouchlid', plum, 0.8);
-    f.loft([[2.9, 1.0], [1.8, 2.3], [-0.6, 2.6]].map(([z, x]) => [-1, -0.5, 0, 0.5, 1].map((y) => at3(at3(p, hu, z), pr, y * 3.4, po, x * (1 - 0.16 * y * y)))), { open: true });
+    // (a square little bag of brown hide with a lid over its upper half and an iron stud that holds it)
+    f.begin('pouch', hide, -0.6);
+    f.loft([[2.6, 1.6, 2.7], [1.4, 2.0, 3.0], [-2.2, 2.2, 3.2], [-3.6, 1.6, 2.6]].map(([z, x, y]) => ring(at3(p, hu, z), pr, y, po, x, 12, { square: 4 })), { cap: [true, true] });
+    f.begin('pouchlid', hide, 0.7);
+    f.loft([[3.0, 1.2], [1.8, 2.6], [-0.2, 2.9], [-0.9, 2.5]].map(([z, x], i) => [-1, -0.6, 0, 0.6, 1].map((y) => at3(at3(p, hu, z - (i > 1 ? 0.9 * (1 - y * y) : 0)), pr, y * 3.4, po, x * (1 - 0.12 * y * y)))), { open: true });
+    f.begin('pouchstud', iron, 1);
+    f.ball(at3(at3(p, hu, -1.0), po, 3.0), mul(pr, 0.95), mul(po, 0.7), mul(hu, 0.95), 4, 6);
   }
 
   // --- THE ARMS ------------------------------------------------------------------------------------------------------------------------------

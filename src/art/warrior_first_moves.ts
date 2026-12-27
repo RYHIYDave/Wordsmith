@@ -29,9 +29,9 @@ export const WF_REST: Bones = {
   ...standing(B0),
   px: 1, pz: -9.6, yaw: -38, pitch: 7, twist: -25, bend: 9, side: 10, hunch: 4, shrug: 1,
   faceTurn: 2, faceUp: 1, faceTilt: 0,
-  rhIn: 2, rhx: 1, rhy: -15.5, rhz: 27, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
+  rhIn: 2, rhx: 1, rhy: -17.2, rhz: 27, re: 6, lhIn: 3, lhx: -8.2, lhy: 0, lhz: 0, le: 10,
   lfx: 29, lfy: 7, lft: 8, lk: 16, rfx: -28.5, rfy: -3, rfz: 3.75, rfp: 34, rft: -44, rk: -14,
-  wAz: 165, wEl: -16, wRoll: 0,
+  wAz: 167, wEl: -16, wRoll: 0,
 };
 const R = WF_REST;
 
@@ -109,7 +109,7 @@ const town: WfMove = {
   ]),
 };
 const townrun: WfMove = {
-  name: 'townrun', n: 15, fps: 30, loop: true, wind: [-130, 0, 0], away: 'loose',
+  name: 'townrun', n: 15, fps: 30, loop: true, wind: [-104, 0, 0], away: 'loose',
   keys: KNIGHT_TOWN_RUN3.motion.keys.map((k) => { const p = grown({ ...(k.pose as unknown as Record<string, number>) }); return { at: k.at, ease: 'lin' as const, pose: { ...p, lfx: p.lfx * 1.12, rfx: p.rfx * 1.12 } as unknown as P }; }),
 };
 
@@ -228,7 +228,7 @@ export function drape(m: WfMove, from?: Coat): Coat[] {
   const go = (t0: number, t1: number, each?: (f: number) => void): void => {
     const N = Math.round((t1 - t0) / DT);
     for (let i = 0; i < N; i++) {
-      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, runs = m.name.endsWith('run'), now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, runs ? 2 : 4, runs ? 0.25 : 0.6, runs ? 0.8 : 0);
+      const t = t0 + (i + 1) * DT, u = m.loop ? ((t % long) + long) % long : t, runs = m.name.endsWith('run'), now = clothNow(solve(B0, bonesAt(m.keys, R, u)), wind(t), 0.7, runs ? 4 : 5.4, runs ? 0.25 : 0.6, runs ? 2.6 : 0, m.hit === undefined && !m.away);
       H.forEach((h, n) => h.step(now[n], DT));
       const f = (t * m.fps);
       if (each && Math.abs(f - Math.round(f)) < 1e-4) each(Math.round(f));
