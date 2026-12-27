@@ -218,6 +218,15 @@ export function broken(seed: number, big = 1, high = 1): Pic {
   return P;
 }
 
+/** HIS HEEL PLOUGHS THE FLOOR as the kick throws him back: chips and low dust thrown out ahead of it the way he slides from, two short furrows are left (heel's own list is only what flies). Anchor: his front heel. */
+export function heel(side: CfSide, i: number): Pic {
+  const cam = camOf(side), P = pic(150, 110, 75, 66), L: Lump[] = [], r = rnd(77), t = i / 9;
+  for (let j = 0; j < 13; j++) { const q = (r() - 0.5) * 1.9, d = (10 + 26 * r()) * ease(t * 1.5), h = (3 + 9 * r()) * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.6), [x, y, z] = cam([-Math.cos(q) * d * 0.4 + 6 + d * 0.5, Math.sin(q) * d, h]); L.push({ x, y, z, r: Math.max(0, (5 + 4 * r()) * (0.6 + 0.7 * ease(t * 1.4)) - 9.5 * clamp((t - 0.4) / 0.6)), hot: 0, torn: clamp(0.05 + t * 0.45), dust: true, flat: 0.8 }); }
+  puffs(P, L.filter((l) => l.r > 1), { seed: 71, run: i * 0.2, cell: 7, warp: 0.8 });
+  for (let j = 0; j < 8; j++) { const q = (r() - 0.5) * 2.2, far = 12 + 30 * r(), hi = 8 + 20 * r(), s = 2.2 + 2.6 * r(), a = (i + 0.7) / 9 / (0.6 + 0.4 * r()), sp = r() * 6; if (a > 1) continue; const [x, y] = cam([Math.cos(q) * far * a + 4, Math.sin(q) * far * a, hi * 4 * a * (1 - a) + 1]); slab(P, x, y, s, s * 0.6, sp + a * 4, sp + a * 6, j); }
+  return P;
+}
+
 export function sheet(pics: Pic[][], k: number, floor: readonly C3[]): { w: number; h: number; buf: Uint8Array } {
   const cols = Math.max(...pics.map((r) => r.length)), all = pics.flat(); let l = 0, u = 0, rr = 0, dn = 0;
   for (const p of all) for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.d[(y * p.w + x) * 4 + 3]) { l = Math.max(l, p.ax - x); rr = Math.max(rr, x - p.ax + 1); u = Math.max(u, p.ay - y); dn = Math.max(dn, y - p.ay + 1); }
@@ -232,6 +241,7 @@ if (process.argv[1]?.endsWith('first/cannoneer_fx.ts') && process.argv[2] === 'l
   if (n === 'muzzle') rows = s.split('+').map((sd) => (process.env.PICS ?? '0,1,2,3,4,6,8,10,12,14').split(',').map(Number).map((i) => muzzle(sd as CfSide, i, Number(kk), 5)));
   if (n === 'strike') rows = [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13]].map((q) => q.map((i) => strike(i, Number(s || 3), true)));
   if (n === 'ball') rows = [[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ball((s || 'frontL') as CfSide, i, i < 3 ? 0.9 - i * 0.3 : 0)), ...[0, 1, 2].map((m) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => wake((s || 'frontL') as CfSide, m, i)))];
+  if (n === 'heel') rows = s.split('+').map((sd) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => heel(sd as CfSide, i)));
   if (n === 'broken') rows = [[1, 2, 3].map((q) => broken(q)), [4, 5, 6].map((q) => broken(q, 0.72, 0.6))];
   const p = sheet(rows, Number(times), [[58, 52, 74]]);
   fs.writeFileSync(out, encodePng(p.w, p.h, Buffer.from(p.buf))); console.log(p.w, p.h);
