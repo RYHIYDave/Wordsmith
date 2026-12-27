@@ -3020,6 +3020,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 				bm = _blow_src(src)
 			# (whose blow it was: the fight run weighs floor 13's pair each by his own, check_boss_profile.gd)
 			lb["by"] = bm
+			lb["mv"] = _move_of(bm) if bm != null and bo else ""
 			lb["fm"] = str(bm.get("fear_move")) if bm != null and bm.get("fear_move") != null else ""
 			if bm != null and bo and float(bm.get("last_roll")) > 0.0:
 				# (how much harder it would have been at the top of its roll: for the checks of rule 3c)

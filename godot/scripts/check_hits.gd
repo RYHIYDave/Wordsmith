@@ -169,6 +169,7 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 	var by := {}
 	var last := ["-"]
 	var hits: Array = []
+	var did: Array = []
 	var end := "time"
 	var t1 := -1.0
 	var caught := 0
@@ -185,9 +186,15 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 		var a = _act(lead)
 		if a != null:
 			last[0] = _id_of(lead, a).trim_prefix(str(lead.kind) + ":")
+			if did.is_empty() or did[-1][1] != last[0]:
+				did.append([snappedf(t, 0.1), last[0]])
+		elif not did.is_empty() and did[-1][1] != "":
+			did.append([snappedf(t, 0.1), ""])
 		var name := func(lb: Dictionary) -> String:
 			var who = lb.get("by")
 			var pre := "" if who == null or not is_instance_valid(who) or who.boss else str(who.kind) + "/"
+			if str(lb.get("mv", "")) != "":
+				return pre + str(lb["mv"])
 			return pre + (str(lb["mark"]) if str(lb.get("mark", "")) != "" else (str(lb["fm"]) if str(lb.get("fm", "")) != "" else last[0]))
 		var fell := false
 		for b in _took(whole, was, name):
@@ -216,7 +223,7 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 		if is_instance_valid(m) and not m.dead:
 			left = maxf(left, float(m.life) / m.max_life)
 	print("HITBOSS " + JSON.stringify({"n": n, "card": card, "boss": kind, "cls": cls, "hand": hand, "button": M._arg("button"), "k": k, "end": end, "t": snappedf(t, 0.1), "first": snappedf(t1, 0.1), "caught": caught, "drunk": drunk, "low": snappedf(low, 0.01), "left": snappedf(left, 0.01), "whole": roundi(whole),
-		"by": by, "hits": hits, "roll": [boss.dmg_min, boss.dmg_max] if is_instance_valid(boss) else [], "wall": (Time.get_ticks_msec() - wall) / 1000}))
+		"by": by, "hits": hits, "did": did, "roll": [boss.dmg_min, boss.dmg_max] if is_instance_valid(boss) else [], "wall": (Time.get_ticks_msec() - wall) / 1000}))
 
 
 func _off() -> void:
