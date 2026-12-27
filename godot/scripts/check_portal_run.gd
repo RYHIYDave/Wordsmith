@@ -1806,7 +1806,7 @@ func _burn_lesson(shots := "") -> String:
 			await _shot("%s_%d" % [shots, k + 1])
 		await B._do("no" if k == 5 else "")
 	await M._wait(0.5)
-	if L.burn_tut != "done" or not M.talk_said.has("burned") or L.spare() != had or M._inv.visible:
+	if L.burn_tut != "done" or not M.talk_said.has("burnLesson") or L.spare() != had or M._inv.visible:
 		return "%s; runes %d of %d" % [L.burn_tut, L.spare(), had]
 	return "" if not M.quest610.givers().has("armourer") else "his mark is still there"
 
@@ -1862,13 +1862,13 @@ func _burn() -> void:
 	# --- once to whoever plays, kept with what was said in town
 	Save.write(M)
 	var file: Dictionary = Save.read()
-	_line(str(file["run"].get("burnTut")) == "done" and file["meta"]["townTalk"].has("burned"), "the save: %s, %s" % [file["run"].get("burnTut"), file["meta"]["townTalk"].get("burned")])
+	_line(str(file["run"].get("burnTut")) == "done" and file["meta"]["townTalk"].has("burnLesson"), "the save: %s, %s" % [file["run"].get("burnTut"), file["meta"]["townTalk"].get("burnLesson")])
 	await at.call("town", 6, {"heavy": 1})
 	await M._wait(0.6)
 	_line(L.burn_tut == "" and not L.burn_tut_offered(), "the next hero has had it")
 	# --- in all three towns he has it for him
 	for q in [["town", 9], ["camp", 13], ["rim", 23]]:
-		M.talk_said.erase("burned")
+		M.talk_said.erase("burnLesson")
 		await at.call(q[0], q[1], {"heavy": 1})
 		await M._wait(1.0)
 		var there: bool = L.burn_tut_offered()

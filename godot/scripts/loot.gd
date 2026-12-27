@@ -422,7 +422,7 @@ static var FIRST_MELD := true
 var meld_taught := false
 ## THE FIRST BURN, SHOWN AT THE ARMOURER (burn_lesson.gd): home from level BURN_FROM or a later one with a rune to spare, the armourer has a mark over him; used, he asks whether to
 ## show how a rune is burned onto gear, and gives a plain (white) weapon of the hero's own kind for it (burn_tut_piece). Shown once (`burn_tut`, saved "burnTut"; the player's:
-## main.gd talk_said "burned"). `--burntut=0` turns it off for a run.
+## burn_lesson.gd DONE). `--burntut=0` turns it off for a run.
 static var BURN_TUT := true
 ## ("" not begun; "due" the plain weapon given and the lesson not over; "done" shown through or skipped)
 var burn_tut := ""
@@ -2952,21 +2952,21 @@ func armourer_hand_in() -> bool:
 	return false
 
 
-## (THE FIRST BURN) May it be shown to this hero: the switch on, never shown to this save (or closed in the middle of it), and not for a test hero, in the
+## (THE FIRST BURN) May it be shown to this hero: the switch on, whoever plays has not had it (`burn_tut` alone does not say: "done" may be the lesson before this one), and not for a test hero, in the
 ## practice room or on an endless level (no story there, as the guide has it).
 func burn_tut_starts() -> bool:
-	if not BURN_TUT or burn_tut == "done" or main == null:
+	if not BURN_TUT or main == null or main.talk_said.has(BurnLesson.DONE):
 		return false
 	return int(main.get("trial")) <= 0 and main.get("practice") != true and main.get("in_endless") != true
 
 
 ## (THE FIRST BURN, THE PORTAL RUN: no furnace's errand to hand in) It is to be had at the armourer: he has been home from this level or a later one, has
-## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him ("burned", main.gd
-## talk_said). A mark stands over the armourer till he is used; nothing makes him.
+## a word in his bag that is in no attack and can be burned, and whoever plays has not had it yet, with this hero or one before him (burn_lesson.gd DONE,
+## main.gd talk_said). A mark stands over the armourer till he is used; nothing makes him.
 const BURN_FROM := 3
 const BurnLesson := preload("res://scripts/burn_lesson.gd")
 func burn_tut_offered() -> bool:
-	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts() or main.talk_said.has("burned"):
+	if main == null or not main.PortalRun.on() or not main.PortalRun._his(main) or cleared < BURN_FROM or not burn_tut_starts():
 		return false
 	if not ring_lit or first_word_waits():
 		return false
@@ -2981,7 +2981,7 @@ func burn_tut_end() -> void:
 	if burn_tut == "due":
 		burn_tut = "done"
 		if main != null and main.PortalRun.on():
-			main.talk_said["burned"] = [1]
+			main.talk_said[BurnLesson.DONE] = [1]
 
 
 ## (THE FIRST BURN) The plain weapon the armourer gives: a white piece of the hero's own kind (own_kind: the Warrior's made his axe or

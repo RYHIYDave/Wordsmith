@@ -313,7 +313,7 @@ func _walk(c: String, keep: bool) -> void:
 	await _frames(20)
 	var vague: Array = lines.filter(func(l): return _vague(str(l)))
 	_line(vague.is_empty(), "%s: every line names its thing: no \"it\", \"this\", \"these\" alone, no \"gone\", \"used up\" or \"word\"%s" % [c, "" if vague.is_empty() else ": %s" % [vague]])
-	_line(B.step == 0 and not inv.visible and not M.get_tree().paused and M.is_home(M.place) and loot.bag.size() == had + 1 and M.talk_said.has("burned"), "%s: DONE: in town, nothing open, the game going on" % c)
+	_line(B.step == 0 and not inv.visible and not M.get_tree().paused and M.is_home(M.place) and loot.bag.size() == had + 1 and M.talk_said.has(B.DONE), "%s: DONE: in town, nothing open, the game going on" % c)
 	await _beside()
 	_line(not M.quest610.givers().has("armourer") and M.town.prompt[1] == "armourer", "%s: his mark is gone" % c)
 	await _use()
@@ -459,6 +459,27 @@ func _more() -> void:
 	B.touch("done")
 	await _frames(20)
 	await _pad(R)
+	# WHO HAS HAD THE OLD LESSON, his weapon of then in the bag with a rune in it, or plain: asked once more
+	for burned in [true, false]:
+		await _home("warrior", R)
+		var old: Dictionary = loot.burn_tut_piece()
+		loot.bag.append(old)
+		if burned:
+			loot.burn("leech", loot.bag.size() - 1)
+		loot.burn_tut = "done"
+		M.talk_said["burned"] = [1]
+		await _again()
+		var asked: bool = loot.burn_tut_offered() and loot.burn_tut == "done"
+		var things: int = loot.bag.size()
+		var through: bool = await _to(5)
+		await _do()
+		await _asked(6)
+		var mine: Dictionary = B._mine
+		var good: bool = mine["imbues"].size() == 1 and str(mine["imbues"][0]["word"]) == "heavy" and loot.bag.size() == things + (1 if burned else 0)
+		await _do()
+		await _frames(20)
+		await _again()
+		_line(asked and through and good and not loot.burn_tut_offered(), "the old lesson had, its weapon %s: he asks once more (%s), a rune goes into %s; after that, opened anew, never again" % ["burned" if burned else "plain", asked, "a new plain one" if burned else "that one"])
 	# PROMPTS OFF
 	await _home("warrior", R)
 	loot.taught = true

@@ -29,6 +29,8 @@ const FLIES := 0.8
 const ANSWER := 0.38
 const BREATH := 0.34
 const GOES_IN := 0.75
+## (main.gd talk_said: whoever plays has had it, shown or skipped. A key of its own: "burned", the lesson before this one, holds nobody back)
+const DONE := "burnLesson"
 ## (he asks so often, no oftener)
 const ASKS := 3
 ## (his numbers, each called what it is)
@@ -55,6 +57,8 @@ var _was := {}
 var _nums: Array = []
 var _new: Array = []
 var _burned := false
+## (the plain weapon of this time: one of an older lesson may lie in the bag, a rune in it)
+var _mine := {}
 var _since := 9.0
 ## (where the things are as last drawn, this screen's dots: for the presses and the checks)
 var plate := Rect2()
@@ -169,7 +173,8 @@ func start() -> void:
 		loot.burn_tut_give(_piece["it"])
 		_piece = {}
 	loot.burn_tut = "due"
-	word = rune(loot, main.hero, loot.bag[weapon(loot)]) if weapon(loot) >= 0 else ""
+	_mine = loot.bag[weapon(loot)] if weapon(loot) >= 0 else {}
+	word = rune(loot, main.hero, _mine) if not _mine.is_empty() else ""
 	if word == "":
 		loot.burn_tut_end()
 		return
@@ -735,10 +740,7 @@ func _end(all: Rect2) -> void:
 	var tx := pic + 34.0
 	var room := w - tx - 22.0
 	var rows: Array = []
-	var it: Dictionary = {}
-	for b in main.loot.bag:
-		if b is Dictionary and b.get("tutor", false):
-			it = b
+	var it := _mine
 	var name_ := str(it.get("name", "")).to_upper()
 	if kept:
 		rows.append([rune_name() + " RUNE", main.loot.word_color(word), S.fit(rune_name() + " RUNE", room, [S.HEAD, S.LINE])])
