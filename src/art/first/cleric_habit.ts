@@ -24,14 +24,14 @@ export const onBelt = (w: Belt, deg: number, more = 0, up = 0): V3 => at3(at3(w.
 interface Panel { a: number; b: number; cols: number; long: number; flare: number; lee: number; leg?: 'L' | 'R' }
 export const PANELS: readonly Panel[] = [
   { a: -46, b: 30, cols: 11, long: 30, flare: 0.12, lee: 0.3 },
-  { a: 84, b: 181, cols: 13, long: 31.5, flare: 0.44, lee: 1, leg: 'L' },
-  { a: 179, b: 264, cols: 12, long: 31.5, flare: 0.44, lee: 1, leg: 'R' },
+  { a: 84, b: 168, cols: 13, long: 31, flare: 0.42, lee: 1, leg: 'L' },
+  { a: 190, b: 266, cols: 12, long: 30, flare: 0.42, lee: 1.15, leg: 'R' },
 ];
 const ROWS = 11, VROWS = 13, VCOLS = 11, VLONG = 46;
 
 interface Cap { a: V3; b: V3; ra: number; rb: number }
 const legsOf = (s: Skeleton): Cap[] => (['L', 'R'] as const).flatMap((S) => [
-  { a: s[`hip${S}`], b: s[`knee${S}`], ra: B.legR[0] + 2.6, rb: B.legR[1] + 5.0 }, { a: s[`knee${S}`], b: s[`ankle${S}`], ra: B.legR[1] + 5.0, rb: B.legR[2] + 3.2 }, { a: s[`heel${S}`], b: s[`toe${S}`], ra: 4.4, rb: 4.0 },
+  { a: s[`hip${S}`], b: s[`knee${S}`], ra: B.legR[0] + 2.6, rb: B.legR[1] + 4.9 }, { a: s[`knee${S}`], b: s[`ankle${S}`], ra: B.legR[1] + 4.9, rb: B.legR[2] + 3.2 }, { a: s[`heel${S}`], b: s[`toe${S}`], ra: 4.4, rb: 4.0 },
 ]);
 /** How deep a point is in one of them (0: not at all). */
 const into = (p: V3, c: Cap): number => { const d = sub(c.b, c.a), t = clamp(dot(sub(p, c.a), d) / (dot(d, d) || 1)); return Math.max(0, c.ra + (c.rb - c.ra) * t - len(sub(p, lerp3(c.a, c.b, t)))); };
@@ -41,7 +41,7 @@ const outOf = (p: V3, c: Cap, or: V3): V3 => { const d = sub(c.b, c.a), t = clam
 function habitLies(s: Skeleton, p: Panel, wind: V3): Sheet {
   const w = beltOf(s), X = norm([w.f[0], w.f[1], 0], [1, 0, 0]), Y: V3 = [-X[1], X[0], 0], legs = legsOf(s), ds = p.long / (ROWS - 1), W0 = mul(wind, p.lee / 330), W = add(W0, [0, 0, 0.6 * Math.max(0, Math.hypot(W0[0], W0[1]) - 0.5)]), rows: Sheet = Array.from({ length: ROWS }, () => []);
   // (the way its leg stands, from the hip down: the whole sheet goes some of that way with it)
-  const g = p.leg ? sub(s[`ankle${p.leg}`], s[`hip${p.leg}`]) : null, go: V3 = g ? mul([g[0], g[1], 0], 0.62 / Math.max(12, Math.hypot(g[0], g[1], g[2]))) : [0, 0, 0];
+  const g = p.leg ? sub(s[`ankle${p.leg}`], s[`hip${p.leg}`]) : null, go: V3 = g ? mul([g[0], g[1], 0], 0.85 / Math.max(12, Math.hypot(g[0], g[1], g[2]))) : [0, 0, 0];
   for (let j = 0; j < p.cols; j++) {
     const deg = p.a + ((p.b - p.a) * j) / (p.cols - 1), d = at3([0, 0, 0], X, Math.cos(deg * D), Y, Math.sin(deg * D));
     let q = onBelt(w, deg, -0.3, -1.4);
