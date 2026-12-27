@@ -188,6 +188,11 @@ func _does(side: String) -> String:
 	return _says[side]
 
 
+## The same while the word is not set yet: who does it.
+func _would(side: String) -> String:
+	return LessonWords.with(word, side, _does(side))
+
+
 ## The attack's name with the word there.
 func _named(side: String) -> String:
 	var L = main.hero.loadout
@@ -227,8 +232,8 @@ func tells() -> String:
 			var other := "behind" if open.has("front") else "front"
 			var says := "behind %s" % _attack() if other == "behind" else "in front of %s" % _attack()
 			if main.hero.loadout.slots(0, other).is_empty():
-				return "%s\nThe slot %s opens at level %d." % [_does(open.keys()[0]), says, int(Words.slot_opens()[other][0])]
-			return "%s\nAnother word sits %s." % [_does(open.keys()[0]), says]
+				return "%s\nThe slot %s opens at level %d." % [_would(open.keys()[0]), says, int(Words.slot_opens()[other][0])]
+			return "%s\nAnother word sits %s." % [_would(open.keys()[0]), says]
 	return ""
 
 
@@ -256,7 +261,7 @@ func _more_seen(_hs: Array) -> void:
 		var half := size.x / 2.0
 		var most := (r.position.x - 30.0 - 8.0) if front else (size.x - 8.0 - half - 8.0)
 		var name_: Array = S.wrap(_named(q[0]), most - 28.0)
-		var does: Array = S.wrap(_does(q[0]), most - 28.0)
+		var does: Array = S.wrap(_would(q[0]), most - 28.0)
 		var w := 0.0
 		for l in name_ + does:
 			w = maxf(w, S.width(l))

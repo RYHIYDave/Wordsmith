@@ -57,6 +57,13 @@ static func look(main, w: String, side: String, alone := false) -> Dictionary:
 	return {"r": r, "more": roundi((float(h1[0]) + float(h1[1])) / maxf(0.01, float(h0[0]) + float(h0[1])) * 100.0 - 100.0)}
 
 
+## The same before the word is set, or the runes melded: who does it. "With FLAME in front, CLAW RAKE deals ..."
+static func with(w: String, side: String, line: String) -> String:
+	if line.begins_with("Each ") or line.begins_with("Using "):
+		line = line.left(1).to_lower() + line.substr(1)
+	return "With %s %s, %s" % [str(Words.word(w)["name"]).to_upper(), "in front" if side == "front" else "behind", line]
+
+
 static func says(main, w: String, side: String, alone := false) -> String:
 	var key := w + " " + side
 	var own: String = str(Words.word(w)["frontText" if side == "front" else "behindText"])

@@ -486,8 +486,10 @@ func _texts() -> void:
 			var w: String = Words.meld_of(two[0], two[1]) if meld else loot.first_word()
 			for side in ["front", "behind"]:
 				var was: Array = [h.loadout.front[0].duplicate(), h.loadout.behind[0].duplicate()]
+				# (as the last card says it, and as the step before the word is set)
 				var s: String = LW.says(M, w, side, true)
-				var fails: Array = rules.filter(func(q): return RegEx.create_from_string("(?i)" + str(q[1])).search(s) != null).map(func(q): return q[0])
+				var before: String = LW.with(w, side, s)
+				var fails: Array = rules.filter(func(q): return RegEx.create_from_string("(?i)" + str(q[1])).search(s) != null or RegEx.create_from_string("(?i)" + str(q[1])).search(before) != null).map(func(q): return q[0])
 				for no in ["Converts", "Apply", "increased", "Single Target", "{", "?", " -", " 0%"]:
 					if s.contains(no):
 						fails.append(no)
@@ -496,7 +498,7 @@ func _texts() -> void:
 				if was != [h.loadout.front[0], h.loadout.behind[0]] or not LW.SAYS.has(w + " " + side):
 					fails.append("his words moved, or none of its own")
 				seen[w + side] = true
-				_line(fails.is_empty(), "%s: %s: %s%s" % [c, Words.skill_name(h.loadout.id(0), [w] if side == "front" else [], [] if side == "front" else [w]).to_upper(), s, "" if fails.is_empty() else " %s" % [fails]])
+				_line(fails.is_empty(), "%s: %s: %s%s" % [c, Words.skill_name(h.loadout.id(0), [w] if side == "front" else [], [] if side == "front" else [w]).to_upper(), before, "" if fails.is_empty() else " %s" % [fails]])
 
 
 # --- on this screen ---

@@ -198,7 +198,7 @@ func tells() -> String:
 		"second":
 			return "The Meldstone can join %s and %s into a single word." % [rune_name(pair[0]), rune_name(pair[1])]
 		"next":
-			return "With %s in front, %s" % [rune_name(), _says["front"]]
+			return LessonWords.with(word, "front", _says["front"])
 		"meld":
 			return "The Meldstone melts the two runes into one %s rune. The meld costs %d runedust%s." % [rune_name(), main.loot.meld_cost(), " and %d gold" % main.loot.meld_gold() if main.loot.meld_gold() > 0 else ""]
 	return ""
