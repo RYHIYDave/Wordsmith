@@ -104,6 +104,16 @@ const FISTS = {
     'wcwcwcwab',
     'wbwbwbwb.',
     '.b.b.b...'] },
+  /** (one that falls to the right, the arm along it from there: the back of the hand above, the four fingers over the shaft, parted by three short strokes across it) */
+  lying: { at: [4, 4], rows: [
+    '...wwww...',
+    '.wwwwwwww.',
+    'wwwwwwwwwa',
+    'wwwcwwcwwa',
+    'wwcawcawca',
+    '.wcwacwaca',
+    '..bawbabb.',
+    '....bbb...'] },
   down: { at: [4, 3], rows: [
     '.wwwww...',
     'wwwwwwww.',

@@ -99,8 +99,8 @@ export interface Stuff {
   least?: number; most?: number;
   /** How far it goes down where a form as light as itself ends before it (tones; 1). 0: never. */
   part?: number;
-  /** How strongly her own cold light from below takes on it (1; 0: not at all), and how much of its own colour stays in it (0.22). */
-  cold?: number; tint?: number;
+  /** How strongly her own cold light from below takes on it (1; 0: not at all), how high up it finds it, and how much of its own colour stays in it (0.22). */
+  cold?: number; reach?: number; tint?: number;
   /** Its own marks: a change of tone (a number), or a tone to be taken as it is, whatever the light ([tone]), or another stuff's tone ([tone, stuff]). */
   paint?: (d: Dot) => number | readonly [number] | readonly [number, number] | null;
 }
@@ -303,7 +303,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
     let a = 0, b = 0;
     if (!s.glows) sky.forEach((o, i) => { const c = dot(n, WAYS[i]); if (c <= 0.02) return; const g = c * (0.55 + 0.45 * WAYS[i][2]); b += g; if (o.free(add(P, mul(n, 0.8)), 0.9 + 0.8 * (1 - c))) a += g; });
     const o = b > 0 ? a / b : 1;
-    if (B && glow && light.cold && !s.glows) { const f = dot(n, B); if (f > 0) below[k] = f * (glow.free(add(P, mul(n, 0.5)), 0.7 + 0.8 * (1 - f)) ? 1 : 0.22) * light.cold.k * (s.cold ?? 1) * Math.max(0.12, 1.12 - 0.86 * (P[2] / light.cold.tall)); }
+    if (B && glow && light.cold && !s.glows && P[2] < (s.reach ?? 1e3)) { const f = dot(n, B); if (f > 0) below[k] = f * (glow.free(add(P, mul(n, 0.5)), 0.7 + 0.8 * (1 - f)) ? 1 : 0.22) * light.cold.k * (s.cold ?? 1) * Math.max(0.12, 1.12 - 0.86 * (P[2] / light.cold.tall)); }
     part[k] = Math.floor(best / 256); stuff[k] = m; z1[k] = zz / cnt; who[k] = mid; lit[k] = suns / cnt; open[k] = o; nrm[k] = n;
     let q = 0.64 * (s.sun ?? 1) * (sum / cnt) + (s.sky ?? 1) * o * (0.2 + 0.13 * n[2] + 0.05 * dot(n, eye));
     if (light.form && heart) q += light.form.k * clamp(((x - heart[0]) * SUN[0] - (y - heart[1]) * SUN[2]) / sl / light.form.r, -1, 1) * 0.5;
