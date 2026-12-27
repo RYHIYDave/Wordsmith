@@ -17,7 +17,7 @@ const coatOf = (m: WfMove): Coat[] => { let c = hung.get(m.name); if (!c) hung.s
 /** Places in his own room, in dots: the middle of each foot; the knot of his scarf; hips and neck; the sword. */
 function roomOf(s: Skeleton): Room {
   const w = swordOf(s), [cf, cl, cu] = s.upper, knot = add(add(add(s.neck, mul(cf, -6.6)), mul(cl, 3.4)), mul(cu, 0.4));
-  return { feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], knot, trunk: [s.pelvis, s.neck] as readonly V3[], root: w.guard, tip: w.tip };
+  return { head: s.head, feet: [lerp3(s.heelL, s.toeL, 0.5), lerp3(s.heelR, s.toeR, 0.5)] as readonly V3[], knot, trunk: [s.pelvis, s.neck] as readonly V3[], root: w.guard, tip: w.tip };
 }
 function list(m: WfMove, more: Partial<FirstList> = {}): FirstList {
   return {
@@ -36,7 +36,7 @@ function list(m: WfMove, more: Partial<FirstList> = {}): FirstList {
 void HIT;
 /** His scarf's two ends (art/first_scarf.ts), hung by the game from the knot behind his neck. */
 const WINE = ['#26062c', '#5a0f3a', '#9c1c40', '#d2344c', '#f47468'];
-const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: WINE, shade: i ? -0.5 : 0, trunk: 8.5 }));
+const scarf = ENDS.map((e, i) => ({ at: 'knot', off: [0, 0, i ? -0.8 : 0.6], long: e.long, n: e.n, w: e.w, beat: e.beat, seed: e.seed, heavy: e.heavy, tear: e.tear, tones: WINE, shade: i ? -0.5 : 0, trunk: 9.5, head: 13 }));
 export const HERO: FirstHero = {
   hero: 'warrior', tall: 72, cloth: scarf,
   lists: {

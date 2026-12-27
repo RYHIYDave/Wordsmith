@@ -14,7 +14,7 @@
 //   A move may have more pictures than today's: his way home is played on while he stands (any step or move cuts it).
 //   `blow`: what the world answers when it meets somebody (godot/scripts/first/answers.gd says what may stand in it): `way` [ahead, to his left] the way it goes as it lands ...
 //   `room(i)`: places in his own room (x the way he faces, y to his left, z up, in dots) the game needs at picture i: `feet` the middle of each foot, for his shade; `knot` where his
-//   loose cloth is fixed and `trunk` [hips, neck], which it may not go through; `tip` and `root` of what he strikes with.
+//   loose cloth is fixed, `trunk` [hips, neck] and `head`, which it may not go through; `tip` and `root` of what he strikes with.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
