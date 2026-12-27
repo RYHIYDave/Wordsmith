@@ -231,7 +231,7 @@ func _first_hint() -> void:
 			_dots_disc(c, mid, r, Color(Slate.CYAN, clampf(1.0 - out, 0.0, 1.0)), r - 6.0)
 		_dots_disc(c, mid + Vector2(0, 26.0 * (1.0 - down)), 30.0, Color(P["ink"], 0.6 * a))
 		_dots_disc(c, mid + Vector2(0, 26.0 * (1.0 - down)), 26.0 if k < 0.25 else 22.0, Color(P["white"], a))
-	Slate.text(c, mid + Vector2(0, 76), s, Slate.TEXT, Slate.LINE, "c", true)
+	Slate.text(c, mid + Vector2(0, 74), s, Slate.TEXT, Slate.LINE, "c", true)
 
 
 ## A disc in the game's own dots, four of the screen's; with `hole`, a ring.

@@ -14,6 +14,9 @@ var _since := -1.0
 
 func _trial(cls: String, f: int) -> void:
 	await super._trial(cls, f)
+	# (WS_REAL: a real hero has his own words)
+	if OS.get_environment("WS_REAL") == "1":
+		return
 	h.loadout.front[0] = ["fire"]
 	# (WS_LEVEL, portal_run.gd: at a level under 6 he has the one word)
 	h.loadout.front[1] = ["power"] if M.PortalRun.as_level <= 0 or M.PortalRun.as_level >= 6 else []
@@ -246,7 +249,8 @@ func run(main, hero, d: String) -> void:
 		for hand in (M._arg("hands").split(",") if M._arg("hands") != "" else PackedStringArray(["middling", "never"])):
 			for n in fights:
 				seed(9000 + 31 * all.find(cls) + 1000 * (n + int(M._arg("from"))) + (5 if hand == "middling" else 0))
-				REACT = 0.6
+				# ("good": he sees it sooner)
+				REACT = 0.3 if hand == "good" else 0.6
 				_good_now = hand != "never"
 				_far_now = hand == "far"
 				only_rolls = hand == "roller"

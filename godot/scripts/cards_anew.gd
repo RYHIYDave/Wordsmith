@@ -14,7 +14,7 @@ var big := {}  # {clip, root, aura, body, lights}: the large one's layers
 
 ## Whether there is room for it (held sideways); else the cards as they are.
 static func on(size: Vector2) -> bool:
-	return S.ON and size.x >= 900.0 and size.x > size.y
+	return S.ON and size.x >= 760.0 and size.x > size.y
 
 
 func _init(cards) -> void:
@@ -52,8 +52,8 @@ func lay() -> Dictionary:
 	var ins: Dictionary = C._safe()
 	var x0 := maxf(EDGE, float(ins["l"]) * 2.0 + 10.0)
 	var x1 := W - maxf(EDGE, float(ins["r"]) * 2.0 + 10.0)
-	var th := S.THUMB
-	var foot := H - maxf(10.0, float(ins["b"]) * 2.0) - th
+	var th := S.TALL
+	var foot := H - maxf(10.0, float(ins["b"]) * 2.0) - 4.0 - th
 	var ids: Array = C.K["order"]
 	# (those who live by the same in one column: heroes/mixes.gd; six columns, or three where six would be narrower than the names)
 	var seats: Dictionary = C.Mixes.seats(C.K, ids, ids.size() > 6 and x1 - x0 - 252.0 >= 6 * 116.0)
@@ -62,7 +62,7 @@ func lay() -> Dictionary:
 	var side := clampf(roundf((x1 - x0) * 0.285), 260.0, 420.0)
 	# (a tile no narrower than the longest name)
 	side = maxf(240.0, minf(side, x1 - x0 - 12.0 - across * 138.0))
-	var y0 := 66.0
+	var y0 := 32.0 + 7.0 * S.HEAD
 	var gap := 6.0
 	var pitch := minf(floorf((x1 - side - 12.0 - x0) / across), 190.0)
 	var high := minf(floorf((foot - 10.0 - y0 - (rows - 1) * gap) / rows), 250.0)
@@ -85,24 +85,27 @@ func lay() -> Dictionary:
 	var right := Rect2(x0 + across * pitch + 8.0, 0, 0, foot)
 	right.size.x = x1 - right.position.x
 	# the foot: BACK at the left; from the right CONFIRM, START OVER, RESTORE, the MODE; between them what one should know
-	var confirm_w := 200.0
+	var confirm_w := S.u(200.0)
 	for c in ids:
 		if C._locked(c):
-			confirm_w = maxf(confirm_w, S.width(C._buy_label(c)) + 36.0)
-	var back := Rect2(x0, foot, 136.0, th)
+			confirm_w = maxf(confirm_w, S.width(C._buy_label(c)) + 28.0)
+	var back := Rect2(x0, foot, S.u(136.0), th)
 	var at := x1 - confirm_w
 	var confirm := Rect2(at, foot, confirm_w, th)
 	var out := {"cards": cards, "cw": cards[0].size.x, "ch": cards[0].size.y, "rows": rows, "gap": gap / 2.0, "y0": y0 / 2.0, "end": (foot - 10.0) / 2.0,
 		"back": _gp(back), "confirm": _gp(confirm), "mode": Rect2(-1000, -1000, 1, 1), "right": right}
 	if not C.saves.is_empty():
-		at -= 8.0 + 200.0
-		out["over"] = _gp(Rect2(at, foot, 200.0, th))
+		var ow := maxf(S.u(200.0), S.width("START OVER") + 24.0)
+		at -= 14.0 + ow
+		out["over"] = _gp(Rect2(at, foot, ow, th))
 	if C._restorable():
-		at -= 8.0 + 152.0
-		out["restore"] = _gp(Rect2(at, foot, 152.0, th))
+		var rw := maxf(S.u(160.0), S.width("RESTORE") + 24.0)
+		at -= 14.0 + rw
+		out["restore"] = _gp(Rect2(at, foot, rw, th))
 	if not C.no_mode:
-		at -= 8.0 + 258.0
-		out["mode"] = _gp(Rect2(at, foot, 258.0, th))
+		var mw := maxf(S.u(258.0), S.width("MODE: HARDCORE") + 24.0)
+		at -= 14.0 + mw
+		out["mode"] = _gp(Rect2(at, foot, mw, th))
 	out["say"] = Rect2(back.end.x + 18.0, foot, at - back.end.x - 34.0, th)
 	return out
 
@@ -122,6 +125,9 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 	if c == "demon":
 		k = 1.0 if w.size.y >= 120.0 else 0.6
 	Ly["root"].position = Vector2(roundf(w.size.x / 2.0) + (-16.0 if c == "demon" else 0.0) + (30.0 if w.size.y < 120.0 else 0.0), w.size.y - (24.0 if c == "demon" else 14.0))
+	if w.size.y < 90.0:
+		# (a tablet's low tiles: his head and shoulders, not his legs)
+		Ly["root"].position.y += 8.0 if c == "demon" else 24.0
 	if c == "necromancer" and _broad():
 		# (designed new she is broad, her scythe out before her: a step smaller, so that all of her is in it, and stands as tall as the others)
 		k *= 2.0 / 3.0
@@ -165,10 +171,10 @@ func blurb(L: Dictionary, c: String) -> Dictionary:
 	var g := _ground(r)
 	var out := {}
 	for n in [S.LINE, S.LOW]:
-		var step_ := 27.0 if n == S.LINE else 19.0
+		var step_: float = 7.0 * n + 6.0
 		var lines: Array = S.wrap_even(words, r.size.x, n)
 		var high: float = (lines.size() - 1) * step_ + 7.0 * n
-		var y := minf(g + 58.0, r.end.y - CLEAR - high)
+		var y := minf(g + 50.0, r.end.y - CLEAR - high)
 		out = {"lines": lines, "n": n, "step": step_, "y": y, "end": y + high}
 		if y >= g + 24.0:
 			break
@@ -220,6 +226,9 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 	ci.draw_set_transform(Vector2.ZERO)
 	var x0: float = L["back"].position.x * 2.0
 	S.text(ci, Vector2(x0, 18), "CHOOSE YOUR HERO", S.TEXT, S.HEAD)
+	# (their names all in one size)
+	var least: float = L["cards"].reduce(func(a, q): return minf(a, (q as Rect2).size.x * 2.0), INF)
+	var nn := S.fit_all(C.K["order"].map(func(c): return str(C.K["classes"][c]["name"]).to_upper()), least - 8.0, [S.LINE, S.LOW] if least > 200.0 else [S.LOW])
 	for i in C.K["order"].size():
 		var c: String = C.K["order"][i]
 		var card: Rect2 = L["cards"][i]
@@ -227,7 +236,7 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 		var w := window(card, c)
 		var name_ := str(C.K["classes"][c]["name"]).to_upper()
 		# (one longer than its tile all the same: its letters nearer each other)
-		S.snug(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), r.size.x - 10.0)
+		S.snug(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), nn, r.size.x - 10.0)
 		var tag := _tag(c)
 		if not tag.is_empty():
 			S.cut(ci, Rect2(w.position, Vector2(S.width(tag[0], S.LOW) + 14.0, 24)), S.INK, 4.0)
@@ -244,7 +253,7 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 	if ch != "":
 		var cl: Dictionary = C.K["classes"][ch]
 		var nm := str(cl["name"]).to_upper()
-		var n := S.fit(nm, side.size.x, [S.BIG, S.HEAD, 4, S.LINE])
+		var n := S.fit(nm, side.size.x, [S.BIG, S.HEAD, S.LINE])
 		S.text(ci, Vector2(mid, 24), nm, _color(ch), n, "c", true)
 		var B := blurb(L, ch)
 		var y: float = B["y"]
@@ -277,7 +286,7 @@ func _foot(ci: CanvasItem, L: Dictionary, ch: String) -> void:
 	if said[0] == "" or r.size.x < 60.0:
 		return
 	var n := S.LINE
-	var step_ := 26.0
+	var step_ := S.STEP
 	var lines := S.wrap(said[0], r.size.x, n)
 	if lines.size() * step_ > r.size.y + 8.0:
 		n = S.LOW

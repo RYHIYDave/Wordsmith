@@ -1003,6 +1003,9 @@ func _card(W: float) -> void:
 # ---- the pointer ----------------------------------------------------------------------------------------------------------
 
 func _hit_at(at: Vector2) -> Array:
+	# (what is drawn is smaller than what a finger may hit: beside a button, the nearest: slate.gd near)
+	if nu != null:
+		at = nu.S.near(at, hits.filter(func(h): return not h[1] in ["card", "card_away", "card_body", "thumb", "tile"] or h[1] == "card_away" and h[0].size.x < rect.size.x - 1.0).map(func(h): return h[0]))
 	for i in range(hits.size() - 1, -1, -1):
 		if hits[i][0].has_point(at):
 			return hits[i]

@@ -235,7 +235,10 @@ var landed: Array = []
 
 func blow(m, hero, mult: float, again := true) -> void:
 	var had: float = hero.life + hero.barrier
+	# (which of her blows it is, for the portal's rule: portal_run.gd HOW HARD IT HITS)
+	hero.peril_move = str(HITS.find_key(mult))
 	super(m, hero, mult, again)
+	hero.peril_move = ""
 	if hero.life + hero.barrier < had:
 		landed.append(mult)
 

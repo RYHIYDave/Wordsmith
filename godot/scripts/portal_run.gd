@@ -86,9 +86,9 @@ const SIDE := ["stoker", "warchief", "mistwolf", "keyblade", "keyflame"]
 
 ## (the level he is on, or was on last: main.gd last_floor)
 static var played := 1
-## NO BLOW OF ANYBODY'S, the big bosses' too, takes more than MOST of a hero whole, his life and his barrier (hero.gd _hurt_by); `most`: that, on a
-## level of the portal's, else 0.
-const MOST := 0.3
+## NO ONE BLOW takes more than so much of a hero whole, his life and his barrier (hero.gd _hurt_by): a boss's, anybody else's (`cap`, and see HOW HARD IT HITS
+## below); `most`: whether that holds, on a level of the portal's (its boss's cap), else 0.
+const MOST := {"boss": 0.45, "else": 0.35, "first": 0.36}
 static var most := 0.0
 ## (the checks: the decks dealt by this number; less, by luck)
 static var dice := -1
@@ -541,8 +541,7 @@ static func other_level(main, floor_n: int) -> int:
 		n = level(main)
 	if n > DEEPEST or floor_n < 1 or floor_n > DEEPEST:
 		return 0
-	# (its own number: only what is eased there too: EASE)
-	return n if n != floor_n or (floor_n <= EASE_TO and (BEGINNER.has(n) or not _easing(str(here(main)["boss"])).is_empty())) else 0
+	return n if n != floor_n else 0
 
 
 ## (loot.gd power) What is found on the floor he is on, and what the town sells after it, goes by; 0: as without the portal.
@@ -564,80 +563,211 @@ static func strength(main, f: int, n: int) -> Dictionary:
 	var S: Dictionary = main.strength_at(f, float(n), 1.0, float(n))
 	S["words"] = main.loot.words_found_at(n)
 	S["portal"] = n
-	var e := ease_of(here(main), f, n)
-	S["boss_dmg"] = float(S["dmg"]) * float(e[3])
-	S["life"] *= float(e[0])
-	S["dmg"] *= float(e[1])
-	S["boss"] *= float(e[2])
-	var b: float = BEGINNER.get(n, 1.0)
-	S["dmg"] *= b
-	S["boss_dmg"] *= b
-	# (whole up to level EASE_TO, gone by EASED)
-	var k := clampf(float(EASED - n) / float(EASED - EASE_TO), 0.0, 1.0)
-	if k > 0.0:
-		S["soft"] = {}
-		for kind in SOFT:
-			S["soft"][kind] = pow(float(SOFT[kind]), k)
+	# (how hard its foes and its boss strike, and how long its boss stands: HOW HARD IT HITS, below)
 	return S
 
 
-## WHAT THE RULE ALONE DOES NOT MAKE FAIR, by its boss, measured at levels 2 to 4 (tools/portal_fair.sh): [its foes' life, their blows, its
-## boss's life, his blows], times what the rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where
-## it is nothing (a place above its number has none).
-const EASE_TO := 4
-const EASED := 8
-const EASE := {
-	"headsman": [1.0, 1.0, 0.85, 0.9], "chained": [1.0, 1.0, 0.6, 1.0],
-	"stoker": [1.0, 1.0, 0.65, 0.5], "unfinished": [1.0, 1.0, 0.65, 0.3], "queen": [1.0, 1.0, 0.6, 0.34], "cantor": [1.0, 1.0, 1.0, 0.35], "stag": [1.0, 1.0, 0.52, 0.31],
-	"warchief": [1.0, 1.0, 0.42, 0.4], "crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
-	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.68, 0.235], "gking": [1.0, 0.55, 0.3, 0.38],
+# --- HOW HARD IT HITS ---
+
+## THE ONE PLACE WHERE IT IS SAID HOW HARD ANYBODY STRIKES on a level of the portal's. His words, 26 Dec 2026, to a boss who could not kill a hero standing still before
+## him: “The bosses, and probably everything should do significantly more damage.  I should not be able to do this”.
+##   THE MEASURE is a REAL hero of that level: one who has played his way there and kept what he found (check_real_hero.gd): WHOLE, his life and his barrier together; CUT, what his
+##     armour takes of a blow. (Till then it was a hero made for the level, far weaker than a player's: his foes were made soft for him, and nothing hurt a player.)
+##   A BLOW, after his armour, takes of him: SHARE, by who strikes: a small one, a middle one, a large one; a boss's plain blow, his great ones; a big boss's (every fifth
+##     level). Whatever the figure's own files and fight say of a blow only moves it between the two numbers. So a new fight is as hard as the others by itself.
+##   THE CULTISTS' CIRCLE (cult_burst.gd), one hit that is told a whole second before, is a real blow, not a small one's: "circle".
+##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
+##   THE SAME MOVE'S NEXT BLOW, within AGAIN_FOR seconds of the first (a second cut, a third ring), takes AGAIN of that. GROUND that bites and bites: all its
+##     bites within GROUND_FOR seconds are together one blow of his, no more (`tick`, `ground_most`).
+##   NOBODY STANDS STILL: who has not gone a step of himself for STANDS `secs` seconds (`big`: before a big boss) is struck the harder the longer he stands, by so much more a second, up to the cap; and before a boss his
+##     barrier does not begin to fill again (`fight`: so long after the last blow of his). A step, a roll,
+##     and it is over: who fights as one fights, and moves, never meets it.
+##   WHAT A BLOW LEAVES (poison, fire) is part of what it takes of him: LEFT of what it was.
+##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
+const WHOLE := {1: 90, 2: 225, 3: 320, 4: 375, 5: 430, 6: 500, 7: 610, 8: 690, 9: 750, 10: 830, 11: 870, 12: 930, 15: 1080, 18: 1220, 20: 1260}
+const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.28, 8: 0.27, 10: 0.33, 12: 0.3, 20: 0.29}
+const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "circle": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
+## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
+## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that:
+## a fight half as long again as the others lands so many more of them; `life`: his life times that, so that a hand that gets out of half his blows needs 45 to 75 seconds for him (a big one
+## 75 to 120), measured with real heroes at level 3 (tools/hits.sh, HAND=half): one line a boss, his fight's length in it.
+const FIGHT := {
+	"amalgam": {"life": 1.0}, "cantor": {"life": 1.0}, "queen": {"life": 0.65}, "stag": {"life": 0.57}, "warchief": {"life": 0.9}, "gking": {"life": 0.55}, "scraper": {"life": 0.8}, "quill": {"life": 0.8},
+	"prince": {"life": 0.5},
+	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "life": 2.2},
+	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3, "life": 1.0},
+	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3, "life": 2.2},
+	"unfinished": {"plain": ["back", "hop"], "unit": 0.85, "life": 1.15},
+	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62, "life": 0.85},
+	"ratking": {"plain": ["string", "close"], "chip": ["fly", "bite"], "unit": 0.62, "life": 0.8},
+	"physician": {"plain": ["rap", "dart"], "unit": 0.44, "k": 0.85, "life": 0.45},
+	"princess": {"plain": ["spear", "wing"], "unit": 0.32, "life": 0.36},
+	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.45},
+	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.81},
+	"moth": {"plain": ["stab", "legs", "out"], "chip": ["river", "fire"], "unit": 0.36, "life": 0.75}, "wsboss": {"plain": ["stomp", "flame", "frost", "lightning", "poison"], "unit": 1.2, "k": 0.9, "life": 0.3},
+	"censor": {"plain": ["stroke", "light", "dusk"], "unit": 1.45, "k": 1.3, "life": 0.95},
+	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "k": 1.25, "life": 1.7},
 }
-## A LEVEL IN ONE GO IS MORE THAN ITS WAY AND ITS BOSS APART: a beginner, who has one word and three flasks, comes to the boss with what the way has left him
-## (tools/portal_whole.sh). So at the first three levels of the deck every blow, foes', crowds' and boss's, is that much softer.
-const BEGINNER := {2: 0.8, 3: 0.87, 4: 0.94}
-## THE FOES A BEGINNER CANNOT ANSWER YET, their blows times that at levels 2 to 4 (wherever they stand; `soft`: monster.gd): the Firepot Throwers, who come six
-## at a time and whose fires lie over each other on the floor for five seconds.
-const SOFT := {"firepot": 0.5}
-## (as he fights today, where his new fight's switch is off and its numbers do not do)
-const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
-## (and at every level, his own too: his blows times that; ALWAYS_TODAY: as he fights where his new fight's switch is off)
-const ALWAYS := {"censor": 1.15}
-const ALWAYS_TODAY := {"censor": 0.7}
-## (and at the level that is his floor's own number, where nothing is reckoned and he was harder than on the levels before it and after it: measured, twelve fights a hand)
-const OWN_NUMBER := {"warchief": 0.85}
+const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
+const RANK := {"leader": 1.3, "guardian": 1.4}
+const FIRST := 1.2
+const AGAIN := 0.5
+const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
+## (a boss's blow: toward the lower of the two)
+const MOVES := 0.9
+## (the first boss of his deck meets a hero with one word and little to strike with: his blows times that)
+const GENTLE := {2: 0.75}
+## HOW LONG A BOSS STANDS, by level: the game's own rule gives him two fifths of a life more a level (main.gd strength_at), and a real hero's blows grow faster: so much more life on top,
+## that a fight is as long at every level. (One place, with `life` of FIGHT: monster.gd setup asks `arm`.)
+const LASTS := {1: 1.0, 2: 0.75, 3: 1.0, 4: 1.2, 5: 1.4, 6: 1.9, 7: 2.2, 8: 2.5, 10: 2.7, 12: 3.0, 13: 4.0, 14: 4.5, 15: 5.2, 16: 6.1, 17: 8.0, 18: 9.0, 20: 9.2, 21: 9.2, 23: 13.0, 25: 15.0}
+const STANDS := {"secs": 4.5, "big": 3.5, "within": 0.7, "boss": 0.5, "else": 0.25, "fight": 20.0}
+const LEFT := 0.5
+## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
+const CHIP := 0.4
+## (what no armour stands against, Flame, Frost, Lightning: so much is withstood of it)
+const CUT_ELSE := 0.05
+## (ground that bites again and again: all its bites within so many seconds together one blow, never more than the cap)
+const GROUND_FOR := 3.0
 
 
-## (main.gd, the floor's monsters about to be laid) Its boss's blows eased where they are at every level.
-static func always(main, monsters) -> void:
-	var k := 1.0
-	if active(main):
-		var c := here(main)
-		k = float(ALWAYS.get(str(c["boss"]), 1.0))
-		if ALWAYS_TODAY.has(str(c["boss"])) and not load("res://scripts/anew.gd").new_fight({"kind": c["boss"]}):
-			k = float(ALWAYS_TODAY[str(c["boss"])])
-		if (as_level if as_level > 0 else level(main)) == int(c["floor"]):
-			k *= float(OWN_NUMBER.get(str(c["boss"]), 1.0))
-	if k == 1.0:
+static func _at(T: Dictionary, n: int) -> float:
+	var lo := 1
+	for k in T:
+		if k <= n:
+			lo = k
+		else:
+			return lerpf(float(T[lo]), float(T[k]), float(n - lo) / float(k - lo))
+	return float(T[lo])
+
+
+static func level_of(main) -> int:
+	if as_level > 0:
+		return as_level + maxi(0, int(main.endless))
+	return DEEPEST + int(main.endless) if int(main.endless) > 0 else level(main)
+
+
+## The hero a blow is measured by at level `n`: half way between a real one of that level and him who stands there, as he is (`h`). So what he has made of himself counts, but nobody
+## outgrows his level so far that nothing can hurt him, and nobody is so frail that a plain blow is a great one.
+static func whole(main, n: int, h) -> float:
+	var T: float = _at(WHOLE, mini(n, DEEPEST)) * (main.endless_tough() if n > DEEPEST else 1.0)
+	var his: float = float(h.max_life) + float(h.max_barrier) if h != null and is_instance_valid(h) else T
+	# (one who has less than his level's is measured by himself: he has it hard enough)
+	return sqrt(T * minf(his, T * 2.5)) if his >= T else maxf(his, T * 0.4)
+
+
+## Who strikes: "small", "middle", "large"; a boss: "plain" or "great", "big ..." on a fifth level.
+static func who(main, m, move := "") -> String:
+	if not bool(m.boss):
+		if move == "circle":
+			return "circle"
+		return SIZES.get(str(m.def.get("size", "small")), "small")
+	var kind := str(m.kind)
+	var F: Dictionary = FIGHT.get(kind, {})
+	var plain: bool = move == "" or ((F["plain"] as Array).has(move) or (F.get("chip", []) as Array).has(move) if F.has("plain") else move == _first_move(m))
+	return ("big " if is_big(level_of(main)) else "") + ("plain" if plain else "great")
+
+
+static func _unit(m, F: Dictionary) -> float:
+	if F.has("unit"):
+		return float(F["unit"])
+	for a in _acts(m):
+		if not a.get("forced", false):
+			return maxf(0.1, float(a.get("dmg", 1.0)))
+	return 1.0
+
+
+static func _first_move(m) -> String:
+	for a in _acts(m):
+		if not a.get("forced", false):
+			return str(a["id"]).get_slice(":", str(a["id"]).get_slice_count(":") - 1)
+	return ""
+
+
+static func _acts(m) -> Array:
+	var ai = m.h2
+	if ai == null:
+		return m._moves if m._moves is Array else []
+	if ai.has_method("read_acts"):
+		return ai.read_acts()
+	if ai.has_method("acts"):
+		return ai.acts()
+	return ai.get("ACTS") if ai.get("ACTS") is Array else []
+
+
+## The move he is in, without his kind; "" none.
+static func move_now(m) -> String:
+	if not bool(m.boss):
+		return ""
+	var ai = m.h2
+	var a = null
+	if ai == null:
+		var i := int(m._move)
+		return str(m._moves[i]["id"]) if i >= 0 and i < m._moves.size() else ""
+	a = ai.read_act() if ai.has_method("read_act") else ai.get("act")
+	if not (a is Dictionary) or not a.has("i"):
+		return ""
+	var A := _acts(m)
+	var i := int(a["i"])
+	return str(A[i]["id"]).get_slice(":", str(A[i]["id"]).get_slice_count(":") - 1) if i >= 0 and i < A.size() else ""
+
+
+static func _rank(m) -> float:
+	return 1.0 if bool(m.boss) else (float(RANK["guardian"]) if bool(m.champion) else (float(RANK["leader"]) if bool(m.elite) else 1.0))
+
+
+## (monster.gd setup, horde.gd) His own numbers made what his ordinary blow is on this level, so that all that is worked out from them (what his words leave, his burning
+## ground) is as strong as he.
+static func arm(main, m) -> void:
+	if main == null or not active(main) or level_of(main) <= 1:
 		return
-	if monsters.strength.is_empty():
-		monsters.strength = {"life": 1.0, "boss": 1.0, "dmg": 1.0, "xp": 1.0, "words": []}
-	monsters.strength["boss_dmg"] = float(monsters.strength.get("boss_dmg", monsters.strength["dmg"])) * k
+	if bool(m.boss):
+		m.max_life = maxf(1.0, roundf(m.max_life * float(FIGHT.get(str(m.kind), {}).get("life", 1.0)) * _at(LASTS, level_of(main))))
+		m.life = m.max_life
+	var avg: float = (m.dmg_min + m.dmg_max) / 2.0
+	if avg <= 0.0:
+		return
+	var S: Array = SHARE[who(main, m)]
+	var want: float = (float(S[0]) + float(S[1])) / 2.0 * _rank(m) * whole(main, level_of(main), m.mgr.hero) / (1.0 - _at(CUT, level_of(main)))
+	m.dmg_min *= want / avg
+	m.dmg_max *= want / avg
 
 
-static func _easing(boss: String) -> Array:
-	if EASE_TODAY.has(boss) and not load("res://scripts/anew.gd").new_fight({"kind": boss}):
-		return EASE_TODAY[boss]
-	return EASE.get(boss, [])
+## (hero.gd hurt_by) A blow of `m`'s, `raw` before his armour, of element `el`, as it is to be. `tick`: one bite of ground that bites again and again.
+static func blow(main, m, raw: float, el: String, move: String, tick: bool, clock: float) -> float:
+	var n := level_of(main)
+	if n <= 1:
+		return raw * FIRST
+	var avg: float = (m.dmg_min + m.dmg_max) / 2.0
+	if avg <= 0.0 or raw <= 0.0:
+		return raw
+	var F: Dictionary = FIGHT.get(str(m.kind), {}) if bool(m.boss) else {}
+	var k := raw / avg / (_unit(m, F) if bool(m.boss) else 1.0)
+	var chip: bool = k < CHIP or (F.get("chip", []) as Array).has(move)
+	var by := who(main, m, move)
+	var S: Array = SHARE[by]
+	var mid := (float(S[0]) + float(S[1])) / 2.0
+	var s := mid * k if tick or chip else clampf(mid * k * (MOVES if bool(m.boss) else 1.0), float(S[0]), float(S[1]))
+	s *= float(F.get("k", 1.0)) * (float(GENTLE.get(n, 1.0)) if bool(m.boss) else 1.0)
+	if bool(m.boss) and not tick and not chip:
+		var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
+		if str(was[0]) == move and clock - float(was[1]) < float(AGAIN_FOR["plain" if by.ends_with("plain") else "great"]):
+			s *= AGAIN
+		else:
+			# (counted when it has reached him: hero.gd _portal_cap; not one he dodged, nor one her ward stopped)
+			m.set_meta("strikes", [move, clock])
+	if not tick:
+		s *= 1.0 + float(STANDS["boss" if bool(m.boss) else "else"]) * maxf(0.0, m.mgr.hero.stood_for() - float(STANDS["big" if by.begins_with("big") else "secs"]))
+	return s * _rank(m) * whole(main, n, m.mgr.hero) / (1.0 - (_at(CUT, n) if el == "phys" else CUT_ELSE))
 
 
-static func ease_of(c: Dictionary, f: int, n: int) -> Array:
-	var e := _easing(str(c["boss"]))
-	if e.is_empty() or n >= f and f > EASE_TO:
-		return [1.0, 1.0, 1.0, 1.0]
-	# (a floor no deeper than that: gone by level EASED)
-	var to := f if f > EASE_TO else EASED
-	var k := clampf(float(to - n) / maxf(1.0, float(to - EASE_TO)), 0.0, 1.0)
-	return e.map(func(v): return pow(float(v), k))
+## The most his ground may take of him, all its bites within GROUND_FOR seconds together: one blow of his.
+static func ground_most(main, m) -> float:
+	return cap(main, m) if level_of(main) <= 1 else minf(cap(main, m), float(SHARE[who(main, m, "ground")][1]) * _rank(m))
+
+
+## The most one blow of `m`'s may take of him.
+static func cap(main, m) -> float:
+	return float(MOST["first"]) if level_of(main) <= 1 else float(MOST["boss" if m != null and bool(m.boss) else "else"])
 
 
 ## A floor's own list of foes (`data`, its monsters.json as read) made level `n`'s before anything is dealt from it, by the visit's number: the

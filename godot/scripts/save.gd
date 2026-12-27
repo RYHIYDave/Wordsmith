@@ -661,6 +661,10 @@ static func restore_run(main, s: Dictionary) -> void:
 	# (THE PORTAL RUN, no quests: what of one is in his hand, paid: portal_gifts.gd)
 	if main.PortalRun.on() and main.PortalRun.quiet(main):
 		preload("res://scripts/portal_gifts.gd").paid(main)
+	# (a check's hero, WS_REAL: his talents with him, which a save's own way in puts back itself)
+	if s.get("real") == true:
+		main.restore_talents(s)
+		loot.derive()
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

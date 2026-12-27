@@ -3,7 +3,10 @@
 ## slate with one lit upper edge; chosen, it sinks and turns cyan. A slot is a hole in it; a point (a talent) an iron eye set in a weapon.
 ##   Everything here is in the screen's own dots, on whatever canvas item is given (its transform set to one dot a dot).
 ##   LETTERS: the game's own font, `n` dots to a dot of the font, its slanted strokes smoothed (tools/menus_anew/bake.py, assets/menus): a
-##     capital is 7n high. BIG 6, HEAD 5, LINE 3 (21 dots: what one reads), LOW 2 (14: only where the brief allows it).
+##     capital is 7n high. ABOUT A THIRD SMALLER THAN THEY WERE PAINTED (the owner on his iPhone, 26 Dec 2026: “Disagree if you want, but I feel the font and the
+##     buttons could be at least 30% smaller”): BIG 4, HEAD 3, LINE and LOW 2 (14 dots: 1.5 mm on his phone, the least one reads). What only explains is told
+##     apart by its colour (DIM) and its place, not by its size. A screen with smaller dots (an iPhone SE's) shrinks less: fit_to.
+##   BUTTONS are drawn TALL high, about 0.7 of a finger's THUMB; what hears the finger stays THUMB large: spot, apart, near.
 extends RefCounted
 
 const Six := preload("res://scripts/heroes/six_pics.gd")
@@ -37,16 +40,83 @@ const BAD := Color("#ff6e80")
 const RARITY := [Color("#c8c8c8"), Color("#6888f8"), Color("#f8d858"), Color("#f08030")]
 ## the least a finger is given: 44 points, on a phone seen 585 dots high; on a screen with more dots to it, more of them (fit_to)
 static var THUMB := 66.0
+## how high a button is drawn; a line of letters: a capital's height, from one line to the next; `u`: a distance as it was painted, in today's measure
+static var TALL := 46.0
+static var CAP := 14.0
+static var STEP := 19.0
+static var K := 0.7
+
+static var BIG := 4
+static var HEAD := 3
+static var LINE := 2
+static var LOW := 2
 
 
+## (every phone's glass is about as high: how many dots there are to it says how small one is. 588 on an iPhone 16, 540 on a Pixel, 750 on an SE, where two dots a dot of
+## the font would be 1.1 mm: there the letters stay three)
 static func fit_to(high: float) -> void:
 	THUMB = roundf(66.0 * clampf(high / 585.0, 1.0, 1.3))
+	var fine := high >= 660.0
+	K = 0.85 if fine else 0.7
+	TALL = roundf(THUMB * K)
+	BIG = 5 if fine else 4
+	HEAD = 4 if fine else 3
+	LINE = 3 if fine else 2
+	LOW = 2
+	CAP = 7.0 * LINE
+	STEP = CAP + 5.0
 
 
-const BIG := 6
-const HEAD := 5
-const LINE := 3
-const LOW := 2
+static func u(x: float) -> float:
+	return roundf(x * K)
+
+
+# --- the finger: what it may hit is as large as ever, whatever is drawn ---
+
+## The place that hears the finger for what is drawn at `r`: a THUMB each way at least, round the same middle.
+static func spot(r: Rect2) -> Rect2:
+	if not r.has_area():
+		return r
+	return r.grow_individual(maxf(0.0, (THUMB - r.size.x) / 2.0), maxf(0.0, (THUMB - r.size.y) / 2.0), maxf(0.0, (THUMB - r.size.x) / 2.0), maxf(0.0, (THUMB - r.size.y) / 2.0))
+
+
+## The same for several beside or under one another: where two would overlap they meet in the middle of what lies between the two drawn.
+static func apart(rs: Array) -> Array:
+	var out: Array = rs.map(func(r): return spot(r))
+	for i in rs.size():
+		for j in rs.size():
+			var a: Rect2 = rs[i]
+			var b: Rect2 = rs[j]
+			if i == j or not a.has_area() or not b.has_area() or not (out[i] as Rect2).intersects(out[j]):
+				continue
+			var o: Rect2 = out[i]
+			if b.position.x >= a.end.x and b.position.x - a.end.x >= b.position.y - a.end.y:
+				o.end.x = minf(o.end.x, floorf((a.end.x + b.position.x) / 2.0))
+			elif b.position.y >= a.end.y:
+				o.end.y = minf(o.end.y, floorf((a.end.y + b.position.y) / 2.0))
+			if a.position.x >= b.end.x and a.position.x - b.end.x >= a.position.y - b.end.y:
+				var x := maxf(o.position.x, floorf((b.end.x + a.position.x) / 2.0))
+				o = Rect2(x, o.position.y, o.end.x - x, o.size.y)
+			elif a.position.y >= b.end.y:
+				var y := maxf(o.position.y, floorf((b.end.y + a.position.y) / 2.0))
+				o = Rect2(o.position.x, y, o.size.x, o.end.y - y)
+			out[i] = o
+	return out
+
+
+## A finger put down at `at` beside what is drawn: the nearest of `rs` whose place that hears it (`spot`) it lies in, as a point on that one; on one of them, or near none, `at` itself.
+static func near(at: Vector2, rs: Array) -> Vector2:
+	var best := at
+	var least := INF
+	for r in rs:
+		if r.has_point(at):
+			return at
+		if spot(r).has_point(at):
+			var q := Vector2(clampf(at.x, r.position.x + 1.0, r.end.x - 2.0), clampf(at.y, r.position.y + 1.0, r.end.y - 2.0))
+			if q.distance_squared_to(at) < least:
+				least = q.distance_squared_to(at)
+				best = q
+	return best
 
 static var _L := {}
 static var _tex: Texture2D
@@ -56,6 +126,18 @@ static func _up() -> void:
 	if _L.is_empty():
 		_L = JSON.parse_string(FileAccess.get_file_as_string(DIR + "kit.json"))
 		_tex = load(DIR + "kit.png")
+
+
+# --- what is being drawn, told to whoever listens (check_text_room.gd: whether every word has its room); nobody does in the game ---
+
+static var ear := Callable()
+## (how far what is drawn now is moved on its canvas item beside the gear screen's own two halves: rune_bag_anew.gd)
+static var shift := Vector2.ZERO
+
+
+static func tell(kind: String, ci: CanvasItem, r: Rect2, s := "", n := 0, align := "", c := Color.WHITE) -> void:
+	if ear.is_valid():
+		ear.call(kind, ci, r, s, n, align, c, shift)
 
 
 # --- the letters ---
@@ -83,6 +165,7 @@ static func text(ci: CanvasItem, at: Vector2, s: String, c := TEXT, n := LINE, a
 	var w := width(s, n)
 	var x := roundf(at.x - (w if align == "r" else (w / 2.0 if align == "c" else 0.0)))
 	var y := roundf(at.y)
+	tell("text", ci, Rect2(x, y, w, 7.0 * n), s, n, align, c)
 	if ink:
 		var d := 3.0 if n >= 3 else 2.0
 		for o in [Vector2(-d, 0), Vector2(d, 0), Vector2(0, -d), Vector2(0, d), Vector2(-d, -d), Vector2(d, d), Vector2(-d, d), Vector2(d, -d)]:
@@ -95,7 +178,20 @@ static func text(ci: CanvasItem, at: Vector2, s: String, c := TEXT, n := LINE, a
 static func snug(ci: CanvasItem, at: Vector2, s: String, c: Color, n: int, w: float) -> void:
 	var over := width(s, n) - w
 	var less := clampf(ceilf(over / maxf(1.0, s.length() - 1.0)), 0.0, n - 1.0)
+	var long := width(s, n) - less * (s.length() - 1)
+	tell("text", ci, Rect2(at.x - long / 2.0, at.y, long, 7.0 * n), s, n, "c", c)
 	_run(ci, Vector2(roundf(at.x - (width(s, n) - less * (s.length() - 1)) / 2.0), roundf(at.y)), s, c, n, less)
+
+
+## The same from the left at `at`.
+static func snug_left(ci: CanvasItem, at: Vector2, s: String, c: Color, n: int, w: float) -> void:
+	var over := width(s, n) - w
+	if over <= 0.0:
+		text(ci, at, s, c, n)
+		return
+	var less := clampf(ceilf(over / maxf(1.0, s.length() - 1.0)), 0.0, n - 1.0)
+	tell("text", ci, Rect2(at.x, at.y, width(s, n) - less * (s.length() - 1), 7.0 * n), s, n, "l", c)
+	_run(ci, at.round(), s, c, n, less)
 
 
 static func _run(ci: CanvasItem, at: Vector2, s: String, c: Color, n: int, less := 0.0) -> void:
@@ -168,6 +264,14 @@ static func fit(s: String, w: float, ns: Array) -> int:
 	return ns[-1]
 
 
+## The largest of the sizes `ns` at which every one of `names` is no wider than `w`: like things side by side have one size.
+static func fit_all(names: Array, w: float, ns := [LINE, LOW]) -> int:
+	for n in ns:
+		if names.all(func(s): return width(str(s), n) <= w):
+			return n
+	return ns[-1]
+
+
 ## Places for `names` in one row from `x0` to `x1`, each as wide as its name needs, all in one size: [[place, size], ...].
 static func row_of(names: Array, x0: float, x1: float, y: float, h: float, gap := 4.0) -> Array:
 	var n := LINE
@@ -190,6 +294,30 @@ static func row_of(names: Array, x0: float, x1: float, y: float, h: float, gap :
 	return out
 
 
+## ONE SIZE FOR THE BUTTONS OF SOME ROWS: LINE where every row has room for its names so, each with air round it; else LOW for all of them.
+static func one_size(rows: Array, room: float, gap := 8.0, air := 16.0) -> int:
+	for names in rows:
+		var sum: float = -gap
+		for s in names:
+			sum += width(s) + air + gap
+		if sum > room:
+			return LOW
+	return LINE
+
+
+## The widths of a row of buttons `room` wide together, their letters in size `n`: all alike while every name fits so, else each as wide as its name needs and an even share
+## of what is left. `most`: no wider than this.
+static func shares(names: Array, room: float, n: int, gap := 8.0, most := INF, air := 20.0) -> Array:
+	var free := room - gap * (names.size() - 1)
+	var each := minf(most, floorf(free / names.size()))
+	var ws: Array = names.map(func(s): return width(s, n))
+	if ws.all(func(w): return w + air <= each):
+		return ws.map(func(_w): return each)
+	var sum: float = ws.reduce(func(a, w): return a + w, 0.0)
+	var more := minf((free - sum) / names.size(), maxf(air, most - ws.max()))
+	return ws.map(func(w): return floorf(w + more))
+
+
 # --- the pieces ---
 
 ## A shape with its corners cut by `k`.
@@ -198,6 +326,7 @@ static func cut(ci: CanvasItem, r: Rect2, c: Color, k := 4.0) -> void:
 	var y := r.position.y
 	var w := r.size.x
 	var h := r.size.y
+	tell("cut", ci, r, "", 0, "", c)
 	var i := 0.0
 	while i < k:
 		var a := k - i
@@ -211,6 +340,7 @@ static func cut(ci: CanvasItem, r: Rect2, c: Color, k := 4.0) -> void:
 static func panel(ci: CanvasItem, r: Rect2, rivet := true, fill := NIGHT) -> void:
 	cut(ci, r, EDGE, 10.0)
 	cut(ci, r.grow(-2.0), fill, 9.0)
+	tell("panel", ci, r)
 	if rivet and r.size.x > 60.0:
 		var p := Vector2(r.end.x - 22.0, r.position.y + 10.0)
 		cut(ci, Rect2(p, Vector2(12, 12)), Color("#0a0924"), 3.0)
@@ -222,15 +352,20 @@ static func panel(ci: CanvasItem, r: Rect2, rivet := true, fill := NIGHT) -> voi
 ## WHAT ONE PRESSES. `down`: chosen, sunk; `kind` "slate", "pink" (the one that goes on) or "dead". Returns how far what lies on it moves down.
 static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot := false) -> float:
 	r = Rect2(r.position.round(), r.size.round())
+	tell("slab", ci, r, "", 1 if down and kind != "pink" else 0)
 	var x := r.position.x
 	var y := r.position.y
 	var w := r.size.x
 	var h := r.size.y
+	# (its lit edge and its foot as thick as it is high)
+	var fine := h < 56.0
+	var e := 2.0 if fine else 3.0
+	var f := 4.0 if fine else 6.0
 	if down and kind != "pink":
-		cut(ci, r, FOOT)
-		cut(ci, Rect2(x + 2, y + 6, w - 4, h - 8), SUNK)
+		cut(ci, r, FOOT, f - 1.0 if fine else 4.0)
+		cut(ci, Rect2(x + 2, y + f, w - 4, h - f - 2), SUNK, 3.0 if fine else 4.0)
 		ci.draw_rect(Rect2(x + 6, y + h - 4, w - 12, 2), CYAN)
-		return 3.0
+		return 1.0 if fine else 3.0
 	var face := FACE_HOT if hot else FACE
 	var hi := LIT
 	var side := LIT2
@@ -244,17 +379,25 @@ static func slab(ci: CanvasItem, r: Rect2, down := false, kind := "slate", hot :
 		face = Color("#1c1e4c")
 		hi = Color("#30356e")
 		side = Color("#262a5e")
-	cut(ci, r, foot)
-	cut(ci, Rect2(x, y, w, h - 6), face)
-	ci.draw_rect(Rect2(x + 4, y, w - 8, 3), hi)
-	ci.draw_rect(Rect2(x, y + 4, 2, h - 14), side)
+	var k := 3.0 if fine else 4.0
+	cut(ci, r, foot, k)
+	cut(ci, Rect2(x, y, w, h - f), face, k)
+	ci.draw_rect(Rect2(x + k, y, w - 2.0 * k, e), hi)
+	ci.draw_rect(Rect2(x, y + k, 2, h - f - 2.0 * k), side)
 	# (one chip out of its lit edge: the touch of the world)
-	if w >= 100.0:
-		var q := x + w - 30.0 - float((int(w) * 7 + int(h)) % 13)
-		ci.draw_rect(Rect2(q, y, 10, 3), foot)
-		ci.draw_rect(Rect2(q - 1, y + 3, 12, 2), hi)
-		ci.draw_rect(Rect2(q + 2, y + 5, 7, 2), side)
-	return -3.0
+	if w >= 100.0 or fine and w >= 70.0:
+		var q := x + w - (22.0 if fine else 30.0) - float((int(w) * 7 + int(h)) % 13)
+		ci.draw_rect(Rect2(q, y, 8 if fine else 10, e), foot)
+		ci.draw_rect(Rect2(q - 1, y + e, 10 if fine else 12, 2), hi)
+		ci.draw_rect(Rect2(q + 2, y + e + 2, 5 if fine else 7, 2), side)
+	return -1.0 if fine else -3.0
+
+
+## What of a slab is free to be written on: between its lit edge and its foot; sunk, under its shadow and over its line of light.
+static func face(r: Rect2, down := false) -> Rect2:
+	var f := 4.0 if r.size.y < 56.0 else 6.0
+	var e := 2.0 if r.size.y < 56.0 else 3.0
+	return Rect2(r.position.x, r.position.y + f, r.size.x, r.size.y - f - 5.0) if down else Rect2(r.position.x, r.position.y + e, r.size.x, r.size.y - e - f)
 
 
 ## A slab with its name in the middle, as large as fits (LINE, then LOW).
@@ -269,11 +412,16 @@ static func button(ci: CanvasItem, r: Rect2, s: String, down := false, kind := "
 static func slot(ci: CanvasItem, r: Rect2, rim := RIM, fill := INK) -> void:
 	cut(ci, r, rim, 4.0)
 	cut(ci, r.grow(-2.0), fill, 3.0)
+	tell("slot", ci, r)
 	ci.draw_rect(Rect2(r.position.x + 5, r.position.y + 2, r.size.x - 10, 3), HOLE)
 
 
-static func plus(ci: CanvasItem, mid: Vector2, c := LIT2) -> void:
+static func plus(ci: CanvasItem, mid: Vector2, c := LIT2, small := false) -> void:
 	mid = mid.round()
+	if small:
+		ci.draw_rect(Rect2(mid.x - 6, mid.y - 1, 12, 2), c)
+		ci.draw_rect(Rect2(mid.x - 1, mid.y - 6, 2, 12), c)
+		return
 	ci.draw_rect(Rect2(mid.x - 9, mid.y - 2, 18, 4), c)
 	ci.draw_rect(Rect2(mid.x - 2, mid.y - 9, 4, 18), c)
 
@@ -333,6 +481,8 @@ static var _globes := {}
 
 
 static func globe(ci: CanvasItem, mid: Vector2, r: int, f: float, tones: Array, barrier := 0.0) -> void:
+	# (its iron as thick as it is large)
+	var iron := 6 if r >= 40 else 4
 	for full in [false, true]:
 		var key := "%d %s %s" % [r, full, str(tones[0])]
 		if not _globes.has(key):
@@ -343,9 +493,9 @@ static func globe(ci: CanvasItem, mid: Vector2, r: int, f: float, tones: Array, 
 					if q > r:
 						continue
 					var c := Color("#0a0818")
-					if q > r - 6:
+					if q > r - iron:
 						c = Color("#aab2ee") if x + y < -r * 0.75 else (Color("#6b719c") if x + y < r * 0.5 else Color("#33366a"))
-					elif q <= r - 9:
+					elif q <= r - iron - 3:
 						var l := Vector2(x + r * 0.3, y + r * 0.32).length()
 						c = (tones[0] if l < r * 0.24 else (tones[1] if l < r * 0.75 else (tones[2] if l < r * 1.05 else tones[3]))) if full else tones[4]
 					img.fill_rect(Rect2i(x + r, y + r, 2, 2), c)
@@ -353,13 +503,13 @@ static func globe(ci: CanvasItem, mid: Vector2, r: int, f: float, tones: Array, 
 	var from := (mid - Vector2(r, r)).round()
 	ci.draw_texture(_globes["%d false %s" % [r, str(tones[0])]], from)
 	# (as high as it is full, inside its iron)
-	var inner := float(r - 9)
+	var inner := float(r - iron - 3)
 	var top := roundf(r - inner + inner * 2.0 * (1.0 - clampf(f, 0.0, 1.0)))
-	var src := Rect2(9, top, r * 2 - 18, r * 2 - 9 - top)
+	var src := Rect2(iron + 3, top, r * 2 - 2 * (iron + 3), r * 2 - iron - 3 - top)
 	if src.size.y > 0.0 and f > 0.0:
 		ci.draw_texture_rect_region(_globes["%d true %s" % [r, str(tones[0])]], Rect2(from + src.position, src.size), src)
 	if barrier > 0.0:
-		ci.draw_arc(mid, r - 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(barrier, 0.0, 1.0), 48, CYAN, 5.0)
+		ci.draw_arc(mid, r - iron / 2.0 - 1.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(barrier, 0.0, 1.0), 48, CYAN, iron - 1.0)
 
 
 const LIFE := [Color("#ff7a80"), Color("#e8344e"), Color("#b01c40"), Color("#7a1238"), Color("#2a0c28")]

@@ -3,6 +3,8 @@
 #   way   from the first step till the boss is awake (check_portal_fair.gd)
 #   boss  his fight to its end, by his own check: the finished new fights (anew.gd DONE), today's for the rest (OLD=1: today's for all of them)
 # LEVELS ("2 3 4"), CLS ("warrior mage ranger"), HANDS ("middling careless"), JOBS at once (4), TURN (another throw of the dice). A log each; then tools/portal_fair.py <dir>.
+# WS_REAL=1: the hero is one who has played his way there (tools/real_hero.sh), not the one made for the level: since 26 Dec 2026 everything is measured with him. WS_FIRST_FALL=1: one life a fight.
+# HANDS: middling (dodges a move 0.6 s after its sign), good (0.3 s; the new fights that have checks of their own know only the first), careless (never dodges); who stands still: tools/hits.sh.
 # KEEP=1: what has been measured is left as it is (one stopped halfway goes on).
 # GAME: another copy of godot/ to run (a frozen one, so that work can go on beside it: tools/freeze.sh <dir>).
 OUT=$(realpath -m "$1"); PH=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
@@ -17,7 +19,7 @@ one() {
   G="timeout ${SECS:-900} godot --headless --path $GAME --fixed-fps 30 --"
   if [ "$PH" = way ]; then $G --only=portalfair --portalrun=1 --fair=$n:$f --cls=$c --hand=$hand --till=boss --turn=$TURN $F > "$L" 2>&1
   else
-    P=$([ $hand = middling ] && echo good || echo careless); Q=$([ $hand = middling ] && echo middling || echo never)
+    P=$([ $hand = careless ] && echo careless || echo good); Q=$([ $hand = careless ] && echo never || echo $hand)
     export WS_LEVEL=$n WS_CARD=$f WS_PROFILE_CLS=$c WS_RK_FIGHTS=1 WS_AM_FIGHTS=1 WS_RK_HAND=$Q WS_AM_HANDS=$Q
     old() { $G --only=ratkingdeadly --boss=$1 --hands=$Q --turn=$TURN $F; }
     case "$f$OLD" in

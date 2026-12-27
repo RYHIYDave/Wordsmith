@@ -28,6 +28,7 @@ const BLOWS: B[] = [
   one('mirror', 'attack', 'second_slash', "the second; its weapon the left blade's end", 32, 43, 'through', tip('mirror', SHARD.tip, true)),
   one('mirror', 'fan', 'splinters_thrown', "the splinters thrown; its weapon the right blade's end", 26, 38, 'through', tip('mirror', SHARD.tip)),
   one('knight', 'attack', 'cleave', "the cleave; its weapon the great sword's end", 34, 48, 'buried', tip('knight', PLANK.tip)),
+  one('knight', 'sweep', 'low_sweep', "the low sweep; its weapon the great sword's end", 33, 62, 'through', tip('knight', PLANK.tip)),
   one('knight', 'banner', 'banner_driven', "the banner driven into the floor; its weapon the staff's head", 41, 55, 'buried', tip('knight', STAFF.tip * 0.5, true), 10),
 ];
 for (const b of BLOWS) {

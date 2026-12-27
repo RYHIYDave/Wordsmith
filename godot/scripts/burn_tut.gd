@@ -295,33 +295,34 @@ func _box_anew(st: Dictionary) -> void:
 		buttons_.append(["SKIP", "bt_skip"])
 	var x: float = inv._nu.g0
 	var w: float = inv._nu.g1 - x
-	var bw := 124.0
-	var bh: float = S.THUMB - 10.0
-	var room := w - 40.0 - bw - 16.0
+	var bw: float = S.u(124.0)
+	var bh: float = S.TALL
+	var room := w - 36.0 - bw - 16.0
 	var lines: Array = S.wrap_even(_said(st), room, S.LINE)
 	# (the phone upright: the step on a line of its own)
 	var steps := "STEP %d OF 5" % int(NUMBER.get(step, 2))
 	var beside: bool = S.width("WORDSMITHING", S.LINE) + 16.0 + S.width(steps, S.LINE) <= room + 8.0
-	var text_h := (32.0 if beside else 60.0) + lines.size() * 28.0
-	var row_h: float = buttons_.size() * bh + (buttons_.size() - 1) * 6.0
+	var step_: float = S.STEP + 2.0
+	var text_h: float = (step_ + 3.0) + (0.0 if beside else step_) + lines.size() * step_
+	var row_h: float = buttons_.size() * bh + (buttons_.size() - 1) * 14.0
 	var h := 30.0 + maxf(text_h, row_h)
 	box = Rect2(x, 8.0, w, h)
 	S.panel(inv, box, false)
 	var ty := box.position.y + 16.0 + roundf((maxf(text_h, row_h) - text_h) / 2.0)
 	var tx := S.text(inv, Vector2(x + 20.0, ty), "WORDSMITHING", S.PINK_HI, S.LINE)
 	if not beside:
-		ty += 28.0
+		ty += step_
 	S.text(inv, Vector2(x + 20.0 + (tx + 16.0 if beside else 0.0), ty), steps, S.DIM, S.LINE)
-	ty += 32.0
+	ty += step_ + 3.0
 	for l in lines:
 		S.text(inv, Vector2(x + 20.0, ty), l, S.CYAN, S.LINE)
-		ty += 28.0
+		ty += step_
 	var by := box.position.y + 15.0 + roundf((maxf(text_h, row_h) - row_h) / 2.0)
 	for b in buttons_:
 		var br := Rect2(box.end.x - 16.0 - bw, by, bw, bh)
 		S.button(inv, br, b[0])
-		_button(br, b[1])
-		by += bh + 6.0
+		_button(S.spot(br).intersection(Rect2(br.position.x - 40.0, br.position.y - 7.0, 400.0, bh + 14.0)), b[1])
+		by += bh + 14.0
 	# (the box itself, last: a press on it is its own, not the game's behind it)
 	inv._card_buttons.append([box, "bt_box"])
 
