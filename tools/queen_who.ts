@@ -1,8 +1,8 @@
 // The three new queens by name, and how they are looked at. For tools/queen_*.ts.
 import type { Clay, Light, Stamp } from '../src/art/heroes6/queen_solid';
 import type { PaintView } from '../src/art/skin';
-export const SIZE = { w: 230, h: 220, ax: 105, ay: 180 };
-export const VIEWS: Record<string, PaintView> = { front: 'frontL', rear: 'rear', side: 'sideL', swing: 'frontL', right: 'front', away: 'away', toward: 'toward' };
+export const SIZE = { w: 250, h: 230, ax: 125, ay: 185 };
+export const VIEWS: Record<string, PaintView> = { front: 'frontL', rear: 'rear', side: 'sideL', swing: 'turn-118', right: 'front', away: 'away', toward: 'toward' };
 export type Queen = (what: string, view: string) => { clay: Clay; stamps: Stamp[]; light?: Light };
 /** (her great swing, where it is made: `SWING`) */
 const pose = (m: { STAND: unknown }, what: string): never => ((what === 'swing' && (m as { SWING?: unknown }).SWING) || m.STAND) as never;
