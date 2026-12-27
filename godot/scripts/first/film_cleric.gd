@@ -4,11 +4,12 @@
 extends "res://scripts/film_nun.gd"
 
 const First := preload("res://scripts/first/first.gd")
-## Who comes, and when: [second, kind, how far, degrees from the way she first looks, how many blows of hers it lives]
-const CROWD := [[0.0, "skeleton", 3.4, -8.0, 0.9], [0.0, "skeleton", 4.0, 22.0, 1.4], [0.0, "skeleton", 4.4, -34.0, 0.9], [0.0, "brute", 6.0, 4.0, 7.0], [0.0, "skeleton", 5.2, 60.0, 1.4],
-	[0.9, "skeleton", 5.0, -80.0, 0.9], [1.3, "skeleton", 5.0, 110.0, 0.9], [1.8, "skeleton", 5.2, -20.0, 1.4], [2.3, "skeleton", 5.0, 30.0, 0.9], [2.9, "skeleton", 5.0, 160.0, 0.9],
-	[3.4, "skeleton", 5.2, -50.0, 0.9], [3.9, "skeleton", 5.0, 10.0, 0.9], [4.3, "skeleton", 5.0, 70.0, 0.9]]
-const FIGHT := 7.2
+## Who comes, and when, in three waves: [second, kind, how far from where she is then, from which side (degrees from the lower right of the picture, to the left as she looks there; 135 is the
+## picture's left, -45 its right), how many blows of hers it lives, how fast]. The large one comes at her side, never between her and the eye.
+const CROWD := [[0.0, "skeleton", 2.7, -26.0, 0.8, 2.2], [0.0, "skeleton", 3.3, 12.0, 1.3, 2.2], [0.0, "skeleton", 3.8, -52.0, 1.3, 2.2],
+	[1.9, "skeleton", 4.6, 128.0, 0.8, 1.5], [1.9, "skeleton", 5.0, 146.0, 1.3, 1.5], [1.9, "skeleton", 5.4, 116.0, 1.3, 1.5], [2.1, "skeleton", 5.6, 160.0, 0.8, 1.5],
+	[4.2, "brute", 4.8, -48.0, 5.4, 1.6], [4.2, "skeleton", 4.4, -14.0, 0.8, 1.9], [4.3, "skeleton", 5.2, -84.0, 0.8, 1.9], [4.6, "skeleton", 5.6, 8.0, 0.8, 1.9]]
+const FIGHT := 8.3
 const STANDS := 2.2
 var _came := 0
 var _part := "now"
@@ -24,7 +25,7 @@ func _comes(t: float) -> void:
 	while _came < CROWD.size() and t >= float(CROWD[_came][0]):
 		var q: Array = CROWD[_came]
 		_came += 1
-		var p: Vector2 = M._free_near(_room_at + side.rotated(deg_to_rad(float(q[3]))) * float(q[2]))
+		var p: Vector2 = M._free_near(h.world + side.rotated(deg_to_rad(float(q[3]))) * float(q[2]))
 		var m = M._monsters.call_up(str(q[1]), p, 900 + _came, (h.world - p).normalized())
 		if m == null:
 			print("NOBODY CAME: ", q)
@@ -33,7 +34,7 @@ func _comes(t: float) -> void:
 		m.state = "chase"
 		m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * float(q[4]))
 		m.life = m.max_life
-		m.speed = 2.6 if str(q[1]) != "brute" else 1.5
+		m.speed = float(q[5])
 		m._cd = 1.4 + 0.3 * (_came % 3)
 		foes_.append(m)
 
@@ -41,7 +42,10 @@ func _comes(t: float) -> void:
 var _room_at := Vector2.ZERO
 
 
-func _half(what_: String, f0: int) -> void:
+var _f0 := 0
+
+
+func _half(what_: String) -> void:
 	_part = what_
 	First.ON = what_ == "new"
 	h.first = null
@@ -63,15 +67,17 @@ func _half(what_: String, f0: int) -> void:
 	_came = 0
 	await _play(0.15)
 	_black.visible = false
-	_told(what_, f0)
+	if _f0 == 0:
+		_f0 = Engine.get_process_frames()
+	_told(what_, _f0)
 	await _play(FIGHT, func(t: float) -> void:
 		_comes(t)
 		var m = _nearest()
 		# (a thumb that presses again and again, and steps toward the next one between two chains)
 		if h._act == "":
 			_to_near()
-			h.auto_dir = (m.world - h.world).normalized() if m != null and m.world.distance_to(h.world) > 1.9 else Vector2.ZERO
-		h.auto_attack = m != null and m.world.distance_to(h.world) < 3.0 and fmod(t, 0.2) < 0.1
+			h.auto_dir = (m.world - h.world).normalized() if m != null and m.world.distance_to(h.world) > 2.1 else Vector2.ZERO
+		h.auto_attack = m != null and m.world.distance_to(h.world) < 2.6 and fmod(t, 0.2) < 0.1
 		if M._arg("stills") == "1":
 			_cut_out())
 	h.auto_attack = false
@@ -121,16 +127,15 @@ func run(main, hero, d: String) -> void:
 	h._place()
 	M.get_tree().process_frame.connect(_still)
 	await M._wait(3.0)
-	var f0 := Engine.get_process_frames()
 	h.sfx.told = []
 	for p in ["now", "new"]:
 		if M._arg("part") == "" or M._arg("part") == p:
-			await _half(p, f0)
+			await _half(p)
 			_black.visible = p == "now"
 	_gone_all()
 	h._turn(Vector2(0.0, 1.0))
-	_told("stands", f0)
+	_told("stands", _f0)
 	await _play(STANDS)
-	_told("end", f0)
+	_told("end", _f0)
 	h.sfx.told = null
 	M.get_tree().process_frame.disconnect(_still)
