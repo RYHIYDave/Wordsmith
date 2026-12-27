@@ -5,6 +5,7 @@
 - `all_of_mine.jpg`: all of it on one sheet, with the last hall as it is.
 - `18_mirrors.jpg`: THE MIRROR HALL AS IT IS NOW (the mirrors throw the light). In `18_mirror_hall.jpg` and `all_of_mine.jpg` it still has its rows of windows: that is
   6f3a88eaae, kept to fall back on.
+- `18_her_fight_to_its_end.jpg`: her fight once through to its end, the glasses going blind one after another, and in her entrance too.
 - `15_waits.jpg`: the reading rooms, painted only; the work is in 7c144e9450 and waits for art/censor-busts.
 
 Two numbers in the message of da175317e0 were wrong; these are right:
