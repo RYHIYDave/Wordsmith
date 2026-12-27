@@ -19,6 +19,22 @@ const ENTRANCE := {
 const BURST := 1.3
 ## (THE STOKER PAINTED ANEW, off: the same scene with him in it)
 const STAnew := preload("res://scripts/stoker_anew.gd")
+## (IN THE GREAT FURNACE, great_furnace.gd: the same scene before the great mouth: he feeds the coals that lie out of it; they choke it, the whole hall sinks to embers; it
+## bursts, and his shadow goes over the floor, the hall long, over whoever has come. The small room's wall and what lay on it are not shown)
+const Great := preload("res://scripts/great_furnace.gd")
+const FROM_WALL := 5.1
+const SHADE := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D pal : filter_nearest;
+uniform int sort = 0;
+uniform float strong = 0.8;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float a = sort == 3 ? texelFetch(pal, ivec2(int(c.r * 255.0 + 0.5), textureSize(pal, 0).y > 1 ? int(c.a * 255.0 + 0.5) : 0), 0).a : sort > 0 ? (c.r > 0.001 ? 1.0 : 0.0) : c.a;
+	COLOR = vec4(0.09, 0.035, 0.05, step(0.5, a) * strong);
+}
+"""
 
 
 static func mark(c) -> Vector2:
@@ -51,6 +67,7 @@ class Scene:
 	var warm: Array = []
 	var act := ""
 	var way := ""
+	var shadow: Sprite2D = null
 
 	func laid() -> bool:
 		var A = main.map.arena
@@ -64,7 +81,10 @@ class Scene:
 		corner = Vector2(float(R["x"]), float(R["y"]))
 		var along := float(F["a"]) + 2.0
 		mouth = Vector2(along, corner.y) if way == "a" else Vector2(corner.x, along)
-		var w := mouth + (Vector2(-0.35, 2.3) if way == "a" else Vector2(2.3, -0.35))
+		if Great.laid:
+			mouth = Vector2(float(F["a"]) + 2.0, float(F["plane"])) if way == "a" else Vector2(float(F["plane"]), float(F["a"]) + 2.0)
+		var out: float = FROM_WALL if Great.laid else 2.3
+		var w := mouth + (Vector2(-0.35, out) if way == "a" else Vector2(out, -0.35))
 		if not main.map.walkable(floori(w.x), floori(w.y)):
 			return false
 		m.world = w
@@ -89,7 +109,19 @@ class Scene:
 	func waiting(_dt: float) -> void:
 		show(him, act, "him", 0.0, at)
 
+	## (the hall itself, where it is the great one)
+	func hall():
+		return Great.look if Great.laid and is_instance_valid(Great.look) else null
+
 	func began_now() -> void:
+		if hall() != null:
+			shadow = Sprite2D.new()
+			shadow.centered = false
+			shadow.region_enabled = true
+			shadow.visible = false
+			hall()._cast.add_child(shadow)
+			_nodes.append(shadow)
+			return
 		hold_glows(screen(mouth), 190.0)
 		for g in look._glow_nodes:
 			if is_instance_valid(g) and g.position.distance_to(screen(mouth)) >= 190.0 and g.position.distance_to(screen(corner) + Vector2(-190.0 if side == "a" else 190.0, 20.0)) < 230.0:
@@ -143,6 +175,8 @@ class Scene:
 
 	## (the furnace's own picture of it gone out, for as long as the coals choke it; whatever it feeds elsewhere is far out of sight)
 	func _choked(on: bool) -> void:
+		if hall() != null:
+			return
 		if on == dark or not look.has_variant("furnace") or (on and look._shown.has("furnace")):
 			return
 		dark = on
@@ -153,10 +187,31 @@ class Scene:
 
 	func let_go() -> void:
 		_choked(false)
+		_give_back()
+
+	func _give_back() -> void:
+		if hall() != null:
+			hall().force(0.0)
+			hall().burst_out(0.0)
+
+	## His shadow on the floor, away from the great mouth: `far` times his own height.
+	func _on_floor(far: float, k: float) -> void:
+		var f := Vector2(0.12, 1.0).normalized() if way == "a" else Vector2(1.0, 0.12).normalized()
+		var across := Iso.to_screen(-f.y, f.x) / 45.25
+		if across.x < 0.0:
+			across = -across
+		shadow.visible = k > 0.03
+		shadow.material = hall()._mat_for(him, SHADE, hall()._side_mats, "scene")
+		shadow.texture = him.texture
+		shadow.region_rect = him.region_rect
+		shadow.offset = him.offset
+		shadow.transform = Transform2D(across * (1.0 + 0.12 * far), -Iso.to_screen(f.x * far, f.y * far) / 39.2, him.position)
+		shadow.material.set_shader_parameter("strong", 0.82 * k)
 
 	func _exit_tree() -> void:
 		if look != null and is_instance_valid(look):
 			_choked(false)
+			_give_back()
 		super()
 
 	func play(_dt: float) -> void:
@@ -167,6 +222,12 @@ class Scene:
 		var choke: float = e(0.5, 0.85, t) * (1.0 if t < BURST else 0.0)
 		var hot: float = 0.0 if t < BURST else 1.0 - e(2.55, 3.55, t)
 		_choked(t >= 0.66 and t < BURST)
+		var H = hall()
+		if H != null:
+			# (the coals go dark under what he has thrown on them; then all of it at once, the hall white with it; and down to what it was)
+			H.force(-choke if t < BURST else 1.0 * hot)
+			H.burst_out(0.0 if t < BURST else e(BURST, BURST + 0.07, t) * (1.0 - e(BURST + 0.22, BURST + 0.75, t)))
+			_on_floor(lerpf(1.1, 3.3, hot) if t >= BURST else 1.1, 1.0 - 0.9 * choke if t < BURST else 1.0)
 		var flick := 1.0 + 0.09 * sin(t * 41.0) * sin(t * 17.0)
 		for g in _glows:
 			if is_instance_valid(g[0]):
@@ -188,7 +249,7 @@ class Scene:
 			sound("fire", 2.0, 0.6)
 			hero.kick(9.0)
 			m.mgr.fx.hold_for(0.06)
-			for i in 46:
+			for i in 46 if hall() == null else 90:
 				bits().throw(M + Vector2(-14 * f, 8), 30.0, Vector2(randf_range(-330, -30) * f, randf_range(10, 150)), randf_range(20, 330), [Color("#ffe2b8"), Color("#f8a878"), Color("#de6448")][i % 3], 2.0, randf_range(0.3, 1.0), 420.0)
 		# (painted anew he roars once, as he comes round with his own doors open)
 		if due("roar", 1.95 if STAnew.STOKER_ANEW else 1.72):
@@ -207,6 +268,10 @@ class Scene:
 			for i in 14:
 				bits().throw(at + Vector2(-74 * f, 26), 2.0, Vector2(randf_range(-120, 120), randf_range(-40, 50)), randf_range(40, 170), Color("#f8a878"), 2.0, 0.6)
 		var on := t >= BURST
+		if H != null:
+			him.modulate = Color(1.0, 0.95, 0.95).lerp(Color(1.42, 1.26, 1.14), hot if on else 0.0) * (1.0 - 0.3 * choke)
+			him.modulate.a = 1.0
+			return
 		for i in walls.size():
 			walls[i].visible = on and hot > 0.02
 			walls[i].modulate = Color(1.12 * flick, 1.08 * flick, 1.05 * flick, hot)

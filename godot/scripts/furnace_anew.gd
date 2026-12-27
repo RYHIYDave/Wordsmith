@@ -127,6 +127,14 @@ func look_data() -> Dictionary:
 
 # --- the fire's colours ---
 
+## (a scene's own hand on the fire, boss_cines/stoker.gd: below 0 it is choked, -1 out; above 0 it bursts)
+var forced := 0.0
+func force(k: float) -> void:
+	if absf(k - forced) > 0.01:
+		_dusk_told = -1.0
+	forced = k
+
+
 ## How far the bellows are open, 0 to 1; and how the fire answers them: up as they are pressed, slowly down again.
 func stroke() -> float:
 	var u := fposmod(_t / STROKE, 1.0)
@@ -149,16 +157,16 @@ func _tone(row: int, k: float) -> Color:
 
 ## The table written anew: what lies in the dark, what the fire lights, what burns.
 func _breathe() -> void:
-	var up := flare()
+	var up := flare() * (1.0 - absf(minf(forced, 0.0))) + 1.7 * maxf(forced, 0.0) + 5.0 * minf(forced, 0.0)
 	var slow := sin(_t * 0.9)
 	# (his fight's dark: the stone goes down most, what the fire lights less, the coals not at all)
-	var d := dusk
+	var d := maxf(dusk, maxf(0.0, -forced))
 	for s in STUFFS:
 		var r := 1 + s * 27
 		for i in 9:
-			_table.set_pixel(r + i, 0, _tone(r, i - 0.95 * d) * lerpf(1.0, 0.72, d))
-			_table.set_pixel(r + 9 + i, 0, _tone(r + 9, i + 0.42 * up + 0.08 * slow - 0.16 - 0.55 * d) * (0.95 + 0.09 * up))
-			_table.set_pixel(r + 18 + i, 0, _tone(r + 18, i + 0.4 * up + 0.08 * slow - 0.2 - 0.6 * d) * (0.96 + 0.06 * up))
+			_table.set_pixel(r + i, 0, _tone(r, i - 0.22 * d) * lerpf(1.0, 0.93, d))
+			_table.set_pixel(r + 9 + i, 0, _tone(r + 9, i + 0.42 * up + 0.08 * slow - 0.1 - 0.4 * d) * (0.95 + 0.09 * up))
+			_table.set_pixel(r + 18 + i, 0, _tone(r + 18, i + 0.4 * up + 0.08 * slow - 0.14 - 0.5 * d) * (0.96 + 0.06 * up))
 	for p in GLOWS:
 		var r := _glow_row + p * 9
 		var w := sin(TAU * (_t / 7.0 - p / float(GLOWS)))
@@ -175,8 +183,9 @@ func _out_line() -> void:
 		var r := 1 + s * 27
 		for q in 2:
 			for i in 9:
-				var stone: Color = _night[r + maxi(0, i - 1 - q)]
-				_table.set_pixel(r + 9 * (q + 1) + i, 1, stone.lerp(Color(0.34, 0.1, 0.1), 0.26))
+				# (whatever step of the light it was: one floor again, no stain of the light left on it)
+				var k := i * 1.15 if i < 3 else 3.55 + (i - 3) * (0.16 if q == 0 else 0.1)
+				_table.set_pixel(r + 9 * (q + 1) + i, 1, _tone(r, k).lerp(Color(0.3, 0.12, 0.1), 0.07))
 	for p in GLOWS:
 		for i in 9:
 			_table.set_pixel(_glow_row + p * 9 + i, 1, [Color8(24, 15, 20), Color8(30, 16, 21), Color8(38, 18, 22), Color8(50, 20, 24), Color8(70, 23, 25), Color8(98, 27, 26), Color8(130, 34, 26), Color8(160, 46, 26), Color8(188, 66, 32)][i])
@@ -214,6 +223,55 @@ func out_at(w: Vector2) -> bool:
 	return _out > 0.0 and w.distance_to(Vector2(_centre, _plane) if _along_x else Vector2(_plane, _centre)) < _out
 
 
+# --- the burst (boss_cines/stoker.gd) ---
+
+## Fire that stands out of the great mouth and falls back into it: `k` 0 to 1, how far.
+var burst := 0.0
+var _burst_node: Node2D
+func burst_out(k: float) -> void:
+	burst = k
+	if _burst_node == null:
+		_burst_node = Node2D.new()
+		var at := Vector2(_centre, _plane + 1.6) if _along_x else Vector2(_plane + 1.6, _centre)
+		_burst_node.position = Iso.to_screen(at.x, at.y)
+		_burst_node.draw.connect(_draw_burst)
+		stands.add_child(_burst_node)
+	_burst_node.visible = k > 0.01
+	_burst_node.queue_redraw()
+
+
+## A tongue of fire: torn, leaning, broad at its foot.
+static func _tongue(c: Node2D, at: Vector2, wide: float, tall: float, lean: float, n: int, col: Color) -> void:
+	var L := PackedVector2Array()
+	var R := PackedVector2Array()
+	for i in 6:
+		var u := i / 5.0
+		var w := wide * pow(1.0 - u, 0.75) * (0.72 + 0.5 * _rand(n + i * 3, 1)) * (0.0 if i == 5 else 1.0)
+		var p := at + Vector2(lean * u * u + (_rand(n + i, 2) - 0.5) * wide * 0.7 * u, -tall * u)
+		L.append((p - Vector2(w, 0)).round())
+		R.append((p + Vector2(w * (0.8 + 0.4 * _rand(n + i, 3)), 0)).round())
+	R.reverse()
+	L.append_array(R.slice(1))
+	if Geometry2D.triangulate_polygon(L).size() > 0:
+		c.draw_colored_polygon(L, col)
+
+
+func _draw_burst() -> void:
+	var c := _burst_node
+	var along := Iso.to_screen(1, 0) if _along_x else Iso.to_screen(0, 1)
+	var out := (Iso.to_screen(0, 1) if _along_x else Iso.to_screen(1, 0))
+	var beat := int(_t * 14.0)
+	for deep in 4:
+		var col: Color = [Color("#a02c1c"), Color("#e8561c"), Color("#ffa23c"), Color("#fff0c0")][deep]
+		var far: float = [1.0, 0.86, 0.66, 0.42][deep] * burst
+		for i in 11:
+			var u := (i - 5) / 5.0
+			var n := i * 13 + deep * 41 + beat * 7
+			var tall := (70.0 + 130.0 * _rand(n, 5)) * far * (1.15 - 0.55 * u * u)
+			var at := along * u * (2.1 - 0.25 * deep) + out * (1.4 * far * (0.3 + 0.7 * _rand(n, 6))) - Vector2(0, 18)
+			_tongue(c, at, (24.0 - 3.0 * deep) * (0.5 + 0.5 * far), tall, (_rand(n, 7) - 0.5) * 60.0, n, col)
+
+
 # --- his door ---
 
 var _gate := -1
@@ -232,7 +290,6 @@ func _find_gate() -> void:
 			_gate = i
 			_gate_at = Vector2(d["middle"]["x"], d["middle"]["y"])
 			_gate_x = bool(d["alongX"])
-			_gate_shut = 1.0 - float(d["open"])
 	if _gate < 0:
 		return
 	_fire_wall = Node2D.new()
@@ -246,10 +303,35 @@ func has_door(i: int) -> bool:
 
 
 func show_door(i: int, open: float) -> void:
-	if i == _gate and i >= 0:
-		_gate_shut = 1.0 - open
+	if i != _gate or i < 0:
+		super(i, open)
+
+
+## HIS DOOR, which nobody else minds (doors.gd leaves it alone: portal_run.gd gateless): open as the hero comes; once his fight or his entrance has begun and the hero is
+## well inside, the fire springs up behind him; it dies as he falls, and stands open again if the hero does.
+const SPRINGS := 0.22
+const SINKS := 0.9
+var barred := false
+func _mind_door(dt: float) -> void:
+	if _gate < 0 or main == null or main.map == null:
 		return
-	super(i, open)
+	var he: bool = _he != null and is_instance_valid(_he) and not _he.dead
+	var on: bool = he and hero.alive and (_he.cine != null or (_he.state != "sleep" and not _he.waits)) and not (_he.has_meta("arrival") and is_instance_valid(_he.get_meta("arrival")) and _he.cine == null)
+	if on and not barred and not _hall.grow(-1.2).has_point(hero.world):
+		on = false
+	if on != barred:
+		barred = on
+		for t in main.map.doors[_gate]["tiles"]:
+			main.map.walk[int(t)] = 0 if on else 1
+			main.map.shut[int(t)] = 1 if on else 0
+		# (whoever stands in it as it springs is outside)
+		var way := (_gate_at - _hall.get_center()).normalized() * Vector2(0.0 if _gate_x else 1.0, 1.0 if _gate_x else 0.0)
+		for m in monsters.list if on else []:
+			if is_instance_valid(m) and not m.dead and m != _he and main.map.doors[_gate]["tiles"].has(floori(m.world.y) * main.map.w + floori(m.world.x)):
+				m.world = main._free_near(_gate_at + way.sign() * 1.4)
+		if main.sfx != null:
+			main.sfx.play("wsn_fire_up" if on else "gate_fire_out", -3.0)
+	_gate_shut = move_toward(_gate_shut, 1.0 if barred else 0.0, dt / (SPRINGS if barred else SINKS))
 
 
 ## Torn sheets of flame from pier to pier, three deep, taller than a man: they leap up out of the sill, and sink back into it.
@@ -259,22 +341,18 @@ func _draw_fire_wall() -> void:
 	if along.x < 0.0:
 		along = -along
 	var o := Iso.to_screen(_gate_at.x, _gate_at.y) - c.position
-	var beat := int(_t * 11.0)
+	var beat := int(_t * 10.0)
 	var k := _gate_shut
-	for deep in 3:
-		var col: Color = [Color("#a02c1c"), Color("#ee6420"), Color("#ffc458")][deep]
-		var tall: float = [112.0, 84.0, 50.0][deep] * k * (1.0 + 0.5 * sin(PI * k)) * (1.0 + 0.12 * flare())
-		for i in 33:
-			var u := (i - 16) / 16.0 * 1.42
-			var n := _rand(i * 5 + deep * 71, beat) * 0.45 + _rand(i / 3 + deep * 13, beat / 2) * 0.55
-			var h := tall * (0.35 + 0.85 * n) * (1.0 - 0.18 * absf(u))
-			if deep == 2 and n < 0.34:
-				continue
-			var at := (o + along * u + Vector2(0, 8 - deep * 3)).round()
-			var lean := roundf((_rand(i, beat + 3) - 0.5) * 6.0)
-			c.draw_rect(Rect2(at + Vector2(-2, -h * 0.55), Vector2(4, h * 0.55)), col)
-			c.draw_rect(Rect2(at + Vector2(-2 + lean, -h * 0.85), Vector2(3, h * 0.36)), col)
-			c.draw_rect(Rect2(at + Vector2(-1 + lean * 1.8, -h), Vector2(2, h * 0.2)), col)
+	for deep in 4:
+		var col: Color = [Color("#a02c1c"), Color("#ee6420"), Color("#ffb044"), Color("#fff0c0")][deep]
+		var high: float = [104.0, 80.0, 54.0, 26.0][deep] * k * (1.0 + 0.55 * sin(PI * k)) * (1.0 + 0.12 * flare())
+		var many: int = [9, 9, 8, 7][deep]
+		for i in many:
+			var u := ((i + 0.5) / many * 2.0 - 1.0) * 1.36
+			# (each tongue its own time: it leaps, thins, and leaps again)
+			var n := i * 17 + deep * 71 + int((_t * 7.0 + _rand(i, deep) * 5.0)) * 5
+			var tall := high * (0.45 + 0.75 * _rand(n, 4)) * (1.0 - 0.16 * absf(u))
+			_tongue(c, (o + along * u + Vector2(0, 7 - deep * 2)).round(), 13.0 - 2.0 * deep, tall, (_rand(n, 6) - 0.5) * 22.0, n + beat, col)
 
 
 # --- each frame ---
@@ -291,6 +369,7 @@ func _process(dt: float) -> void:
 	_show("bellows0", roundi(stroke() * 7.0))
 	_going_out(dt)
 	_watch_him()
+	_mind_door(dt)
 	_beat -= dt
 	if _beat <= 0.0 or absf(dusk - _dusk_told) > 0.02:
 		_beat = 1.0 / 12.0

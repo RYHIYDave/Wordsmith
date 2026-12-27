@@ -1,6 +1,7 @@
 ## THE GREAT FURNACE, IN THE RUNNING GAME (`--only=greatfurnace --greatfurnace=1 --shots=<dir> --phone=1266x585 --touch=1`, WS_LEVEL=3 WS_CARD=furnace WS_LAYING=floor3v4_n1):
 ##   `--what=places --at=x,y;x,y`   each place as he comes to it, nobody else about; bare (no letters, no buttons); the most draw calls, a frame's time
 ##   `--what=blow --him=u,w --to=a,b --pose=spin --t=1.6`   him in his hall (u from the furnace's middle along it, w out from it) in the middle of a blow, the hero (a, b) from him
+##   `--what=end`                  his life at its last: he falls; a picture every `--peek` seconds
 ##   anything else: check_stoker_anew.gd's own (`fight`, `poses`), in this hall
 extends "res://scripts/check_stoker_anew.gd"
 
@@ -9,7 +10,7 @@ func run(main, hero, d: String) -> void:
 	M = main
 	h = hero
 	dir = d
-	if not M._arg("what") in ["places", "blow"]:
+	if not M._arg("what") in ["places", "blow", "end"]:
 		await super(main, hero, d)
 		return
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
@@ -39,8 +40,26 @@ func run(main, hero, d: String) -> void:
 	print("GREATFURNACE he stands at %s, the hero at %s, the hall %s, the place %s" % [boss.world if boss != null else null, h.world, M.map.arena["room"] if M.map.arena is Dictionary else null, M.prison_anew])
 	if M._arg("what") == "places":
 		await _places()
+	elif M._arg("what") == "end":
+		await _end()
 	else:
 		await _blow()
+
+
+## He falls in the middle of his hall: the mouths after him.
+func _end() -> void:
+	boss.waits = false
+	if boss.state == "sleep":
+		boss.state = "chase"
+	h.world = boss.world + (Vector2(3.0, 2.0) if M.prison_anew._along_x else Vector2(2.0, 3.0))
+	h._place()
+	await _wait_calm(1.5)
+	boss.hurt(1e9)
+	var t := 0.0
+	while t < 9.0:
+		await _frame()
+		t += M.get_process_delta_time()
+	print("GREATFURNACE END: the fire %.1f tiles out, his door %s" % [M.prison_anew._out, "shut" if M.prison_anew.barred else "open"])
 
 
 func _bare() -> void:
@@ -115,3 +134,22 @@ func _blow() -> void:
 		_bare()
 		await _snap("blow_%s_%d" % [pose, roundi(float(T) * 100)])
 	print("GREATFURNACE BLOW %s to %.2f s, he at %s, the hero at %s" % [pose, t, boss.world, h.world])
+
+
+## (`--peek=1.5`: of a fight a small picture every so many seconds)
+var _peeked := 0.0
+var _peeks := 0
+func _frame() -> void:
+	await super()
+	var by := float(M._arg("peek")) if M._arg("peek") != "" else 0.0
+	if by <= 0.0:
+		return
+	_peeked += M.get_process_delta_time()
+	if _peeked < by:
+		return
+	_peeked = 0.0
+	await RenderingServer.frame_post_draw
+	var im: Image = M.get_viewport().get_texture().get_image()
+	im.resize(633, 292, Image.INTERPOLATE_BILINEAR)
+	im.save_jpg("%s/peek_%03d.jpg" % [dir, _peeks], 0.9)
+	_peeks += 1

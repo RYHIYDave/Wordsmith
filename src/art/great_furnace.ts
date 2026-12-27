@@ -21,7 +21,7 @@ export type Mover = OLD.Mover;
 
 // --- the ground and the walls ---
 /** Each tile's ground: 0 flags of soot-black stone, 1 plates of iron, 2 trodden cinders. Each tile's wall: 0 burnt brick, 1 the furnace's own iron. */
-let ground: Uint8Array, wall: Uint8Array, ashy: Float32Array, trap: Uint8Array, away: Uint8Array;
+let ground: Uint8Array, wall: Uint8Array, pale: Float32Array, ashy: Float32Array, trap: Uint8Array, away: Uint8Array;
 /** How far the nearest wall is (tiles, to 4); by tile, how many rings of floor are round it. */
 let walls: Float32Array;
 function toWall(x: number, y: number): number {
@@ -40,7 +40,7 @@ function course(x: number, y: number, L: number, H: number, s: number): void {
   P.cx = x - P.fx + P.L / 2; P.cy = y - P.fy + H / 2;
 }
 /** The floor's fields where no light falls: three calm tones, in shapes as large as a third of a room, their rims stone by stone. */
-const field = (): number => { if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return 0.75 + (a > 0.55 ? 0.95 : a < 0.27 ? -0.9 : 0); };
+const field = (x: number, y: number): number => { const up = pale[Math.floor(y) * A.W + Math.floor(x)]; if (P.cx < 0) return 0.4; const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return 0.75 + up + (a > (up ? 0.72 : 0.55) ? 0.95 : a < (up ? 0.32 : 0.27) ? -0.95 : 0); };
 function floorSkin(x: number, y: number, i: number, j: number): void {
   const c = j * A.W + i;
   P.cx = -1;
@@ -160,9 +160,9 @@ function hall(r: Room, face: 'x' | 'y', movers: Mover[]): Hall {
   const M: X.Arch = { c, half: 2.35, z0: 0.5, z1: 2.15 }, N: X.Arch = { c: c - 7.1, half: 1.35, z0: 0.45, z1: 1.35 }, O: X.Arch = { c: c + 7.1, half: 1.35, z0: 0.45, z1: 1.35 };
   X.plate(F, c, 4.5, 6.2, 0.32, [M]);
   for (const q of [N, O]) X.plate(F, q.c, 2.3, 3.7, 0.24, [q]);
-  X.mouth(F, M, { deep: 3, k: 4, far: 17, wide: 0.42, ring: 0.5, out: 0.62, leaves: 2.15, seed: 101 });
-  X.mouth(F, N, { deep: 2.2, k: 3, far: 9, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 102 });
-  X.mouth(F, O, { deep: 2.2, k: 3, far: 9, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 103 });
+  X.mouth(F, M, { deep: 3, k: 4, far: 17.5, wide: 0.42, ring: 0.5, out: 0.62, leaves: 2.15, seed: 101 });
+  X.mouth(F, N, { deep: 2.2, k: 3, far: 9.5, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 102 });
+  X.mouth(F, O, { deep: 2.2, k: 3, far: 9.5, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 103 });
   // (flues and pipes, up into the dark; no two alike, none over another's middle like an eye)
   X.flue(F, c - 2.2, 0.75, 0.62, 5.9, 8.8); X.flue(F, c + 0.9, 0.62, 0.44, 6.1, 8.8); X.flue(F, c + 2.6, 0.5, 0.3, 5.6, 8.8, RUST);
   X.flue(F, N.c + 0.35, 0.6, 0.5, 3.5, 8.8); X.flue(F, O.c - 0.5, 0.6, 0.5, 3.5, 8.8);
@@ -195,11 +195,12 @@ function hall(r: Room, face: 'x' | 'y', movers: Mover[]): Hall {
   // TUBS on a short rail along the near wall, heaped
   const at = D - 1.3, t0 = c - 3.4;
   X.rails(F, t0 - 1.4, t0 + 8.6, at);
-  X.tub(F, t0, at, 121, 0.95); X.tub(F, t0 + 2.35, at, 122, 0.7, { load: 0.3 }); X.tub(F, t0 + 6.6, at, 123, 0.9, { load: 0.5 });
-  block(F, t0 - 1.1, D - 2.1, t0 + 3.5, D); block(F, t0 + 5.6, D - 2.1, t0 + 7.7, D);
-  X.crumbs(F, t0 + 4.6, at - 0.4, 1.3, 124, 0.12, 0.2);
+  X.tub(F, t0, at, 121, 0.95); X.tub(F, t0 + 2.35, at, 122, 0.7, { load: 0.3 }); X.tub(F, t0 + 4.7, at, 125, 0.95, { load: 0.45 }); X.tub(F, t0 + 7.05, at, 123, 0.9, { load: 0.5 });
+  block(F, t0 - 1.1, D - 2.1, t0 + 8.1, D);
+  // A TROUGH OF COALS along the other near wall, as long as it: the hall's near half has its light from there, and from the tubs
+  X.trough(F, 7, D - 1.2, L - 0.55, 141, 1, { along: 'w', r: 2.4 }); block(F, L - 1, 7, L, D - 1);
   // HIS OWN: spare shovels on the bellows' wall
-  X.shovels(B, D - 2.6, 131, 1, true); block(B, D - 3.6, 0, D - 1.2, 1);
+  X.shovels(B, D - 2.4, 131, 1, true); block(B, D - 3.4, 0, D - 1, 1);
   return H;
 }
 /** RIBS OF IRON up a far wall, a buttress of brick between two of them where it is long: so many, and none where something stands against it (`free`). */
@@ -226,7 +227,7 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
   A.begin(L, SKIN, 1.15, (i, j) => (near(boss, i, j) ? 0.5 : 1.15), (k, i, j) => (k <= 2 ? (near(boss, i, j) ? 0.5 : 1.15) : k === 3 ? [2.4, true] : k === 4 ? [3.2, true] : k <= 6 ? [4.0, true] : near(boss, i, j) ? [8.6, true] : [5.4, true]));
   const N = A.W * A.H;
   LW = L.w; L0 = L; shut = new Set(); opened = new Set();
-  ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field;
+  ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); pale = new Float32Array(N); trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field;
   for (const h of L.hazards as any[]) for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) trap[(h.y + j) * A.W + h.x + i] = h.kind === 'spikes' ? 1 : 2;
   for (const t of q.things) if (t.solid) opened.add(Math.floor(t.y) * L.w + Math.floor(t.x));
   const E = L.ways.exit, face: 'x' | 'y' = E.alongX ? 'y' : 'x';
@@ -236,7 +237,8 @@ export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, un
     const [u, w] = H.F.of(i + 0.5, j + 0.5), c = j * A.W + i;
     if (w < 0 && !A.isFloor(i, j)) wall[c] = 1;
     ground[c] = w < 6 || ab(u - H.centre) < 3 ? 1 : 0;
-    ashy[c] = w > 7 ? 0.42 : 0;
+    ashy[c] = u < 5 && w > 7 && w < 15 ? 0.42 : 0;
+    pale[c] = 1; // (his hall's floor is trodden bright: he and his blows are seen on it wherever they are)
   }
   hall(boss, face, movers);
   furnish(L, boss, movers);

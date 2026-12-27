@@ -12,8 +12,8 @@ const mx = Math.max, mn = Math.min, ab = Math.abs;
 // --- the stuffs: soot, black iron, brick burnt red, ash; all of it darker than the coals ---
 export const IRON = 0, SOOT = 1, BRICK = 2, RUST = 3, WOOD = 4, ASH = 5, BONE = 6, COAL = 7, GLOW = 8;
 export const STUFFS: Stuff[] = [
-  /* iron  */ { warm: true, tones: [[18, 14, 20], [28, 23, 29], [41, 34, 40], [58, 50, 55], [78, 68, 73], [104, 93, 98], [138, 127, 134], [186, 176, 176], [232, 224, 216]] },
-  /* soot  */ { warm: true, tones: [[20, 15, 21], [30, 23, 30], [42, 33, 40], [56, 45, 51], [73, 60, 65], [97, 81, 83], [134, 115, 112], [180, 161, 151], [226, 210, 194]] },
+  /* iron  */ { warm: true, tones: [[18, 14, 20], [28, 23, 29], [41, 34, 40], [59, 51, 55], [87, 77, 80], [106, 95, 98], [138, 127, 134], [186, 176, 176], [232, 224, 216]] },
+  /* soot  */ { warm: true, tones: [[20, 15, 21], [30, 23, 30], [42, 33, 40], [57, 47, 52], [84, 71, 74], [102, 87, 88], [134, 115, 112], [180, 161, 151], [226, 210, 194]] },
   /* brick */ { warm: true, tones: [[23, 13, 20], [36, 20, 28], [53, 29, 35], [72, 40, 43], [96, 54, 53], [126, 74, 66], [162, 104, 88], [202, 148, 122], [236, 200, 170]] },
   /* rust  */ { warm: true, tones: [[26, 14, 20], [42, 21, 27], [62, 31, 33], [86, 44, 40], [114, 62, 49], [146, 86, 62], [182, 120, 86], [216, 164, 124], [242, 212, 176]] },
   /* wood  */ { warm: true, tones: [[23, 15, 20], [36, 24, 29], [53, 35, 38], [73, 49, 47], [98, 67, 59], [130, 92, 75], [168, 126, 98], [206, 168, 134], [238, 212, 178]] },
@@ -24,10 +24,10 @@ export const STUFFS: Stuff[] = [
   ...[0, 1, 2, 3].map((): Stuff => ({ steady: true, tones: [[66, 16, 26], [104, 22, 26], [148, 32, 24], [194, 52, 22], [230, 86, 24], [248, 130, 36], [255, 178, 64], [255, 220, 124], [255, 246, 208]] })),
 ];
 /** The light on them: ember red to orange (the second row of a stuff), white-gold (the third). */
-export const EMBER: RGB[] = [[30, 10, 18], [54, 16, 22], [88, 25, 25], [130, 40, 28], [174, 62, 30], [212, 94, 38], [238, 134, 56], [250, 176, 88], [255, 214, 138]];
-export const GOLD: RGB[] = [[60, 20, 20], [96, 34, 24], [142, 56, 28], [190, 88, 34], [228, 128, 46], [247, 168, 70], [255, 204, 108], [255, 230, 160], [255, 248, 218]];
+export const EMBER: RGB[] = [[30, 10, 18], [54, 16, 22], [96, 26, 25], [156, 45, 26], [204, 76, 28], [230, 106, 38], [244, 142, 58], [250, 176, 88], [255, 214, 138]];
+export const GOLD: RGB[] = [[60, 20, 20], [96, 34, 24], [150, 56, 26], [206, 92, 30], [242, 134, 40], [252, 162, 56], [255, 204, 108], [255, 230, 160], [255, 248, 218]];
 export function colours(): void {
-  A.colours(STUFFS, EMBER, (c) => c, { below: { ramp: GOLD, mix: [0, 0.8, 0.84] } });
+  A.colours(STUFFS, EMBER, (c) => c, { below: { ramp: GOLD, mix: [0, 0.86, 0.9] } });
   INK.crust = COAL; INK.ash = ASH; INK.glow = GLOW; INK.cap = cap;
 }
 
@@ -35,7 +35,7 @@ export function colours(): void {
 /** A mouth's fan: the wall it is in (face, its line), its middle, half its breadth, how far it reaches, how much it widens; how strong (1: white-gold at its sill). */
 export type Fan = { face: 'x' | 'y'; p: number; c: number; half: number; far: number; wide: number; k: number; high: number; from: number };
 /** What lights a rim round itself: how far a place on the floor is from it (below 0: under it), how far the light goes; `z` where it burns. */
-export type Rim = { x0: number; y0: number; x1: number; y1: number; d: (x: number, y: number) => number; r: number; k: number; z: number };
+export type Rim = { x0: number; y0: number; x1: number; y1: number; d: (x: number, y: number) => number; r: number; k: number; z: number; /** (the floor alone takes it) */ floor?: boolean };
 /** The iron round a mouth, warm from what lies before it: how far outside the arch a place of the wall is, by its own measure; two steps. */
 export type Wash = { face: 'x' | 'y'; p: number; c: number; out: number; e: (u: number, z: number) => number; r: number; k: number };
 let washes: Wash[] = [], fans: Fan[] = [], rims: Rim[] = [], fcell = new Map<number, Fan[]>(), rcell = new Map<number, Rim[]>();
@@ -87,6 +87,7 @@ export function lightAt(x: number, y: number, z: number, nx: number, ny: number,
     best = l;
   }
   for (const q of rcell.get(c) ?? []) {
+    if (q.floor && !flat) continue;
     const d = q.d(x, y);
     if (d > q.r || (!flat && d < 0.02)) continue; // (nothing is lit by what it is part of)
     let l = (d < q.r * 0.42 ? 2 : 1) + q.k - 1;
@@ -115,7 +116,7 @@ export const lit = (l: number): void => { said = l; };
 export const cap = (l: number): void => { most = l; };
 /** How the floor's own tone goes where no light falls: large calm fields, stone by stone (great_furnace.ts); in the light there are none: a pool is one piece. */
 export const FIELD = { f: (_x: number, _y: number): number => 0 };
-export const LIFT = [0, 0.8, 1.8, 1.8, 3.7], ROWOF = [0, 1, 1, 2, 2];
+export const LIFT = [0, 1.8, 2.8, 2.8, 3.8], ROWOF = [0, 1, 1, 2, 2];
 export function light(x: number, y: number, z: number, nx: number, ny: number, nz: number, flat: boolean, _what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
   got = said >= 0 ? said : z < -0.2 ? 0 : lightAt(x, y, z, nx, ny, nz, flat, free);
   got = mn(got, most); said = -1; most = 4;

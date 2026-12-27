@@ -198,6 +198,20 @@ export function rails(F: Frame, a: number, b: number, at: number, along: 'u' | '
   put(F, L((s, t, z) => mx(ab(ab(t) - 0.42) - 0.045, z - 0.13, a - s, s - b)), IRON, B(0.5, 0.14), { v: (_u, _w, z) => (z > 0.11 ? 1.5 : -0.3) });
 }
 
+/** A LONG TROUGH OF COALS on the floor, from (a, at) along u or w to b: an iron kerb, riveted, coals heaped in it; its light a band beside it, `r` broad. */
+export function trough(F: Frame, a: number, b: number, at: number, seed: number, heat: number, more: { along?: 'u' | 'w'; r?: number; half?: number; high?: number; k?: number } = {}): void {
+  const al = more.along ?? 'u', half = more.half ?? 0.5, H = more.high ?? 0.36, L = (f: F3): F3 => (al === 'u' ? (u, w, z) => f(u, w - at, z) : (u, w, z) => f(w, u - at, z));
+  const B = (s0: number, t0: number, z0: number, s1: number, t1: number, z1: number): [number, number, number, number, number, number] => (al === 'u' ? [s0, at + t0, z0, s1, at + t1, z1] : [at + t0, s0, z0, at + t1, s1, z1]);
+  // (its two sides and its ends, by lengths, each sorted by itself)
+  for (let s = a; s < b - 0.01; s += 2) {
+    const e = mn(b, s + 2);
+    put(F, L((q, t, z) => { const o = mx(ab(t) - half, a - q, q - b), g = ab(((q + 400.5) % 1) - 0.5); return mx(mn(mx(o, -mx(ab(t) - half + 0.12, a + 0.12 - q, q - b + 0.12), z - H), mx(ab(o + 0.03) - 0.07, ab(z - H + 0.02) - 0.05), mx(o - 0.05, g - 0.06, z - H + 0.04, -o - 0.05)), s - q, q - e); }), IRON, B(s, -half - 0.1, 0, e, half + 0.1, H + 0.05), { stand: true, d: al === 'u' ? (s + e) / 2 + at : at + (s + e) / 2, v: (u, w, z) => (rivet(al === 'u' ? u : w, z - H * 0.45, 0.25) < 0.035 ? 1 : 0) });
+    heapAt(F, al === 'u' ? [s, at - half, e, at + half] : [at - half, s, at + half, e], { z: 0.06, seed: seed + Math.round(s), size: 0.78, ash: 0.18, d: (s + e) / 2 + at + 0.01, high: (u, w) => { const q = al === 'u' ? u : w, t = (al === 'u' ? w : u) - at; return q < a + 0.1 || q > b - 0.1 || ab(t) > half - 0.09 ? 0 : H + 0.12 + 0.24 * noise(q * 0.9 + 60, 3, seed) * (1 - (t / half) ** 2); }, hot: (u, w, z) => { const q = al === 'u' ? u : w; return heat * mx(0.15, mn(1, 0.72 + (noise(q * 0.55 + 60, 7, seed) - 0.5) * 1.1 - (z - H) * 0.3)); } });
+  }
+  const [x0, y0] = al === 'u' ? F.at(a, at - half) : F.at(at - half, a), [x1, y1] = al === 'u' ? F.at(b, at + half) : F.at(at + half, b);
+  G.rim({ x0: mn(x0, x1), y0: mn(y0, y1), x1: mx(x0, x1), y1: mx(y0, y1), d: (x, y) => Math.hypot(mx(0, mn(x0, x1) - x, x - mx(x0, x1)), mx(0, mn(y0, y1) - y, y - mx(y0, y1))) - 0.01, r: more.r ?? 1.6, k: more.k ?? 1, z: 0.4 });
+}
+
 // --- the chute ---
 /** A SLIDE of iron from above: out of the wall high up, down over the heap at (u1, w1), its flap hanging. */
 export function chute(F: Frame, u0: number, z0: number, u1: number, w1: number, z1: number): void {

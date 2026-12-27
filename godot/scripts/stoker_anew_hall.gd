@@ -9,7 +9,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Fx := preload("res://scripts/stoker_anew_fx.gd")
 const Great := preload("res://scripts/great_furnace.gd")
 ## (IN THE GREAT FURNACE the dark is the hall's own, in its table of colours, so that the coals burn on through it: furnace_anew.gd; so much of the veil is left)
-const THIN := 0.22
+const THIN := 0.06
 
 ## (never darker than this; his doors shut and running, and as he goes about)
 const DARK := {"shut": 0.58, "walks": 0.34}

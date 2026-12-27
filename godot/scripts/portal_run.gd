@@ -479,6 +479,8 @@ static func one_boss(main, data: Dictionary, map) -> void:
 		own["speed"] = float(own["speed"]) * (1.0 + SV.SWIFT_PACE)
 	data["monsters"] = out
 	gateless = own != null and not map.doors.any(func(d): return str(d["kind"]) == "bossgate" and map.in_room(map.room(int(d["room"])), Vector2(float(own["x"]), float(own["y"]))))
+	# (THE GREAT FURNACE: his gateway is a wall of fire that minds itself: furnace_anew.gd)
+	gateless = gateless or Furnace.Great.laid
 	chest_at = Vector2.INF
 	for m in stood:
 		if CHEST.has(str(m["kind"])):
