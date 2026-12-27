@@ -185,7 +185,7 @@
 
 | Before | After |
 |---|---|
-| Pay, and take what comes: most often plain, sometimes better. | Pay gold for one random piece of gear. Most often the gear is plain, sometimes magic or rare. |
+| Pay, and take what comes: most often plain, sometimes better. | Pay gold for one random piece of gear. Most often the gear is magic, sometimes rare, seldom unique. |
 | A %s piece. It is in your bag. | The %s gear is in your bag. |
 | YOU GOT | YOU WON |
 | Tap a kind of piece to throw for it. <br> Click a kind of piece to throw for it. | Tap a kind of gear to gamble for. <br> Click a kind of gear to gamble for. |

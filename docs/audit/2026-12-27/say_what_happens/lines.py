@@ -154,7 +154,7 @@ E = {
  ['town.gd', '"E: Gate: words for %s"', '"E: Gate: burn runes into %s"'],
 ],
 'STRANGER: gambling and royal cards': [
- ['inventory.gd', '"Pay, and take what comes: most often plain, sometimes better."', '"Pay gold for one random piece of gear. Most often the gear is plain, sometimes magic or rare."'],
+ ['inventory.gd', '"Pay, and take what comes: most often plain, sometimes better."', '"Pay gold for one random piece of gear. Most often the gear is magic, sometimes rare, seldom unique."'],
  ['services_anew.gd', '"A %s piece. It is in your bag."', '"The %s gear is in your bag."'],
  ['services_anew.gd', '"YOU GOT"', '"YOU WON"'],
  ['services_anew.gd', '"Tap a kind of piece to throw for it." if I._fingers() else "Click a kind of piece to throw for it."', '"Tap a kind of gear to gamble for." if I._fingers() else "Click a kind of gear to gamble for."'],

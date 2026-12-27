@@ -5019,7 +5019,7 @@ func _svc_button(label: String, x0: float, w: float, action: String, can: bool, 
 func _gm_blurb() -> String:
 	if loot.GoldSinks.dearer_on():
 		return ""
-	return "Pay gold for one random piece of gear. Most often the gear is plain, sometimes magic or rare."
+	return "Pay gold for one random piece of gear. Most often the gear is magic, sometimes rare, seldom unique."
 
 
 func _gm_side(blink: bool, x0: float, w: float) -> void:

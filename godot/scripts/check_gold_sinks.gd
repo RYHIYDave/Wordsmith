@@ -118,7 +118,7 @@ func run(main, hero, out: String) -> void:
 	var blurb_on: String = inv._gm_blurb()
 	GS.set_dearer(false)
 	var blurb_off: String = inv._gm_blurb()
-	_line(blurb_on == "" and blurb_off == "Pay gold for one random piece of gear. Most often the gear is plain, sometimes magic or rare.", "the line under THE STRANGER: switch on '%s' (none drawn); off '%s'" % [blurb_on, blurb_off])
+	_line(blurb_on == "" and blurb_off == "Pay gold for one random piece of gear. Most often the gear is magic, sometimes rare, seldom unique.", "the line under THE STRANGER: switch on '%s' (none drawn); off '%s'" % [blurb_on, blurb_off])
 	# (the pictures: his page at floor 10)
 	loot.ring_lit = true
 	loot.won = -1
