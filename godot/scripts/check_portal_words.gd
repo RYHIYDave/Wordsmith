@@ -213,6 +213,8 @@ func _go_home() -> bool:
 ## What waits for him in town: the stone handed in, the Meldstone; today's floors: their quests, done.
 func _paid(n: int) -> void:
 	var L = M.loot
+	for k in ["wordLesson", "meldLesson"]:
+		M.talk_said[k] = [1]
 	if L.quest == "heart":
 		var had := _count()
 		M.town._do("give")

@@ -692,6 +692,9 @@ var potion_told := false
 var potion_lesson = null
 ## (THE FIRST BURN SHOWN, burn_lesson.gd)
 var burn_lesson = null
+## (THE FIRST WORD AND THE FIRST MELD SHOWN, word_lesson.gd, meld_lesson.gd)
+var word_lesson = null
+var meld_lesson = null
 ## (THE FIRST ROYAL CARD, royal_lesson.gd)
 var royal_lesson = null
 const PLAN_MAX := 3
@@ -1718,9 +1721,6 @@ func _ready() -> void:
 	# (THE UNDO ASKS, on since the update of 20 Dec 2026: `--undoasks=0` sets it off for a run: talents_page.gd UNDO_ASKS)
 	if _arg("undoasks") != "":
 		preload("res://scripts/talents_page.gd").UNDO_ASKS = _arg("undoasks") == "1"
-	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, on since the update of 20 Dec 2026: `--buyclear=0` sets it off for a run: inventory.gd BUY_CLEAR_OF_LESSON)
-	if _arg("buyclear") != "":
-		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
 	# (LITTLE RED BARS over whoever is hurt, on: monster.gd RED_BARS; `--redbars=0` as before)
 	if _arg("redbars") != "":
@@ -2113,6 +2113,12 @@ func _ready() -> void:
 	burn_lesson = preload("res://scripts/burn_lesson.gd").new()
 	burn_lesson.main = self
 	layer.add_child(burn_lesson)
+	# (AND AT THE WORDSMITH: word_lesson.gd, meld_lesson.gd)
+	word_lesson = preload("res://scripts/word_lesson.gd").new()
+	meld_lesson = preload("res://scripts/meld_lesson.gd").new()
+	for l in [word_lesson, meld_lesson]:
+		l.main = self
+		layer.add_child(l)
 	# (THE FIRST ROYAL CARD CALLS ONE TO THE STRANGER: royal_lesson.gd)
 	royal_lesson = preload("res://scripts/royal_lesson.gd").new()
 	royal_lesson.main = self
@@ -2169,7 +2175,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["testpage", "town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "lightdeep", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "smithlessons", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "threeweapons", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
@@ -2723,7 +2729,7 @@ func safe_insets() -> Dictionary:
 ## The HUD, the small map and the gear screen set within the safe part of the screen (safe_insets), as the screen is now.
 func place_safe() -> void:
 	var s := safe_insets()
-	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson, royal_lesson]:
+	for c in [_hud, _mini, _inv, _revive, potion_lesson, burn_lesson, word_lesson, meld_lesson, royal_lesson]:
 		if c != null and is_instance_valid(c):
 			c.offset_left = s["l"] * 2.0
 			c.offset_top = s["t"] * 2.0
@@ -4642,9 +4648,17 @@ func news_waits() -> bool:
 	return PortalRun.on() and is_home(place) and town != null and is_instance_valid(town) and (town_bare() or _speech != null and not _speech.talk_line.is_empty() or _greets())
 
 
-## Whether a lesson has the screen (potion_lesson.gd, burn_lesson.gd): the game held, nothing but the one thing it shows answers.
+## Whether a lesson has the screen (potion_lesson.gd, lesson.gd): the game held, nothing but the one thing it shows answers.
 func lesson_up() -> bool:
-	return potion_lesson != null and potion_lesson.up() or burn_lesson != null and burn_lesson.up() or royal_lesson != null and royal_lesson.up()
+	return potion_lesson != null and potion_lesson.up() or lesson_now() != null or royal_lesson != null and royal_lesson.up()
+
+
+## The lesson of the menus that has the screen (lesson.gd: the first word's, the armourer's, the first meld's), or null.
+func lesson_now():
+	for l in [word_lesson, burn_lesson, meld_lesson]:
+		if l != null and l.up():
+			return l
+	return null
 
 
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.
@@ -7584,9 +7598,9 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_burn_tut.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
-	# (THE FIRST MELD TAUGHT AT THE WORDSMITH, loot.gd FIRST_MELD: check_first_meld.gd)
-	if _arg("only") == "firstmeld":
-		await preload("res://scripts/check_first_meld.gd").new().run(self, hero, dir)
+	# (THE FIRST WORD AND THE FIRST MELD, SHOWN AT THE WORDSMITH, word_lesson.gd, meld_lesson.gd: check_smith_lessons.gd)
+	if _arg("only") == "smithlessons":
+		await preload("res://scripts/check_smith_lessons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE CULT'S OBELISKS IN THE SWAMP COLOSSUS'S FIGHT, and the way on after him: check_obelisks.gd)
@@ -7988,11 +8002,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE UNDO ASKS, its proof and pictures: check_undo_asks.gd)
 	if _arg("only") == "undoasks":
 		await load("res://scripts/check_undo_asks.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	# (THE SHELF'S BUY BUTTON CLEAR OF THE FIRST MELD'S LINE, its proof and picture: check_buy_clear.gd)
-	if _arg("only") == "buyclear":
-		await load("res://scripts/check_buy_clear.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "plaincall":
@@ -12053,7 +12062,7 @@ func _descent_shots(h: Hero, dir: String) -> void:
 	var had := [int(loot.words.get(pair[0], 0)), int(loot.words.get(pair[1], 0))]
 	await _key(KEY_E)
 	await _wait(0.4)
-	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said(loot.MELD_LESSON[0]), _wu_said(loot.MELD_LESSON[1]), _wu_said("The gate is unbarred.")]
+	var said := [_wu_said(loot.MELD_TAKES), _wu_said("He gives you two words"), _wu_said("The gate is unbarred.")]
 	await _d_step(dir, "wordsmith_given", giving == "E: Wordsmith (meld)" and loot.meld == "open" and int(loot.words.get(pair[0], 0)) == had[0] + 1 and int(loot.words.get(pair[1], 0)) == had[1] + 1 and not said.has("") and way_depth == 6 and town.unbar == -1.0,
 		"\"%s\": %s %d -> %d, %s %d -> %d; said: %s" % [giving, str(pair[0]).to_upper(), had[0], int(loot.words.get(pair[0], 0)), str(pair[1]).to_upper(), had[1], int(loot.words.get(pair[1], 0)), " / ".join(said)])
 	# (the stone's flight to the slab takes nearly three seconds, town.gd GIVEN: waited for, four at the most)

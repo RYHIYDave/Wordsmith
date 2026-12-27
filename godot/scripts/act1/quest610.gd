@@ -394,7 +394,7 @@ func givers() -> Array:
 	# (THE PORTAL RUN: the talk that waits for him: town_talk.gd)
 	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
 		out.append("wordsmith")
-	elif loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
+	elif loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.ring_due() or loot.WordLesson.due(main) or loot.MeldLesson.due(main):
 		out.append("wordsmith")
 	# (QUESTS1115: the armourer's clapper, the mystic's jar: act2/quest1115.gd)
 	var q11 = main.quest1115
@@ -1413,9 +1413,9 @@ class _Marks extends Node2D:
 			for s in main.town.data["stations"]:
 				if not who.has(s["kind"]):
 					continue
-				# (THE FIRST MELD, loot.gd FIRST_MELD: his rune waits while his own words are in the box over his head, where it
+				# (HIS LESSONS, word_lesson.gd, meld_lesson.gd: his rune waits while his own words are in the box over his head, where it
 				# would lie on their last line)
-				if s["kind"] == "wordsmith" and main.loot.first_meld_due() and main._speech != null and str(main._speech.talk_line.get("who", "")) == "wordsmith":
+				if s["kind"] == "wordsmith" and (main.loot.WordLesson.due(main) or main.loot.MeldLesson.due(main)) and main._speech != null and str(main._speech.talk_line.get("who", "")) == "wordsmith":
 					continue
 				var name := Iso.to_screen(float(s["x"]), float(s["y"])) / 2.0 - Vector2(0, float(NAME_LIFT.get(s["kind"], 40)))
 				var head = null
