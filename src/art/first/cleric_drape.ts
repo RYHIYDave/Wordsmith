@@ -46,10 +46,20 @@ export function drape(m: Move): Cloth[] {
   const lead = OUT_OF[m.name] ? 11 : m.loop ? 30 : 0, from = -lead * FR, H = hungAt(at(from).s), out: Cloth[] = [], wind = (u: number): V3 => mul(BREEZE, 0.85 + 0.2 * Math.sin(u * Math.PI * 2));
   for (let f = -lead; f < m.frames; f++) {
     if (f >= 0) out.push(H.map((h) => h.rows()));
-    for (let k = 1; k <= PER; k++) { const u = (f + k / PER) * FR, p = at(u), now = clothNow(p.s, wind(u)); if (!m.loop) { const home = clamp((f + k / PER - 11) / 3); now[2] = { ...now[2], wind: add(add(mul(now[2].wind, 0.9 - 0.2 * home), mul(p.s.face[0], -VEIL_BACK * (1 + 1.6 * home))), [0, 0, -VEIL_DOWN - 260 * home]) }; } H.forEach((h, i) => h.step(now[i], DT)); behind(H[2], p, at(u - DT), m.loop ? 0 : clamp((f + k / PER - 12) / 3)); }
+    for (let k = 1; k <= PER; k++) { const u = (f + k / PER) * FR, p = at(u), now = clothNow(p.s, wind(u)); if (!m.loop) { const home = clamp((f + k / PER - 11) / 3); // (wound up, her arm is behind her, where her veil would fly: there it hangs down her back)
+        const hangs = m.name !== 'tap2' ? clamp((f + k / PER - 1) / 1.5) * clamp(6.6 - (f + k / PER)) : 0;
+        now[2] = { ...now[2], wind: add(add(mul(now[2].wind, (0.9 - 0.2 * home) * (1 - 0.8 * hangs)), mul(p.s.face[0], -VEIL_BACK * (1 + 1.6 * home) * (1 - 0.9 * hangs))), add(mul(p.s.face[1], m.name === 'tap1' ? 420 * hangs : 0), [0, 0, -VEIL_DOWN - 260 * home - 620 * hangs])) };
+        // (and it goes round her arms and the haft, not over her fists)
+        now[2] = { ...now[2], rods: [...now[2].rods, { a: p.s.elbowR, b: p.s.handR, ra: 5, rb: 6 }, { a: p.s.elbowL, b: p.s.handL, ra: 5, rb: 6 }, { a: p.s.handR, b: p.tip, ra: 6, rb: 4 }] };
+        // (the habit is heavy wool)
+        for (const n of [0, 1]) now[n] = { ...now[n], wind: add(now[n].wind, [0, 0, -190]) }; } H.forEach((h, i) => h.step(now[i], DT)); if (!m.loop) heavy(H, p); behind(H[2], p, at(u - DT), m.loop ? 0 : clamp((f + k / PER - 12) / 3)); }
   }
   hung.set(m.name, out);
   return out;
+}
+/** ... and her habit never flies up over her belt. */
+function heavy(H: readonly Hung[], p: Pose): void {
+  for (const n of [0, 1]) for (let k = H[n].of.cols; k < H[n].p.length; k++) { const a = H[n].p[k], top = p.s.pelvis[2] + 5 - 1.5 * Math.floor(k / H[n].of.cols); if (a[2] > top) a[2] -= (a[2] - top) * 0.35; }
 }
 /** THE HEAD BURNS: its iron and its spikes in her light, the hotter the whiter. */
 function layHot(f: Form, p: Pose, turn: number): void {
