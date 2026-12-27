@@ -84,7 +84,7 @@ function driven(F: Form, b: Blow, f: number, g: Gust, home: V3): void {
     // (one in three is a great one)
     const c1 = chance(i, b.hit), c2 = chance(i + 31, b.long), big = i % 3 === 1 ? 1 : 0.42 + 0.25 * c1, a = ((i + 0.5 + 0.5 * (c2 - 0.5)) / g.n - 0.5) * 2 * g.open * (Math.PI / 180), h = (c1 - 0.5) * 2 * g.high;
     const d = norm(add(add(mul(way, Math.cos(a)), mul(sd, Math.sin(a))), mul(up, h * 0.014))), go = far * out * (0.62 + 0.38 * big) * (0.6 + 0.4 * Math.cos(a)), size = g.size * 1.9 * big * (u < 0.3 ? 0.5 + 1.6 * u : 1 - 0.5 * u);
-    const round = (i * 2.4) % (Math.PI * 2), p = add(add(o, mul(up, h * 0.35 + 7 * Math.sin(round))), mul(sd, Math.sin(a) * g.wide * 1.4 + 6 * Math.cos(round))), tip = add(p, mul(d, go + size * 0.25)), tail = add(p, mul(d, Math.max(7, go - size * 0.75)));
+    const round = (i * 2.4) % (Math.PI * 2), p = add(add(o, mul(up, h * 0.35 + 7 * Math.sin(round))), mul(sd, Math.sin(a) * g.wide * 1.4 + 6 * Math.cos(round))), tip = add(p, mul(d, go + size * 0.25)), tail = add(p, mul(d, Math.max(12, go - size * 0.75)));
     blade(F, sub(tail, home), sub(tip, home), g.wide * 0.62 * (0.45 + 0.75 * big) * (1 - u) ** 0.5, up, clamp(4.6 - 3 * u - (1 - big) * 1.2, 1, 4), 0.45);
   }
 }

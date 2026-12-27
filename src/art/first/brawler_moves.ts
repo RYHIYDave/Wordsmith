@@ -87,7 +87,7 @@ const punch2: Blow = {
 };
 // ------------------------------------------------------------------------------------------------------------------------------ PUNCH THREE: THE HAYMAKER
 const hayW: Full = pose({ px: -13, py: 3, pz: -11, yaw: 68, twist: 52, pitch: -8, bend: 4, side: -10, roll: -4, hunch: 6, shrug: 0, faceTurn: 0, faceUp: 4, ...L(-12, 15, 0, 0, 70, 60), ...R(6, -6, 17, 20, 10, 10, 24), lRoll: 60, rRoll: 60 }, { L: [-50, -6, 50], eL: [-0.3, 0.8, 0.6], R: [21, 8, 4], eR: [0, -0.6, -1], chest: 'R' });
-const hayS: Full = pose({ px: 34, py: -2, pz: -17, yaw: -46, twist: -40, pitch: 26, bend: 24, side: 6, hunch: 12, shrug: 0, faceTurn: 0, faceUp: 6, ...L(-8, 10, 21, 74, 0, 0, -40), ...R(43, -10, 0, 0, -14, -16), lRoll: 90, lBig: 1.5 }, { L: [100, 0, 40], eL: [0, 1, 0.5], R: [-20, -20, 6], eR: [-1, -0.4, -0.6], chest: 'R' });
+const hayS: Full = pose({ px: 34, py: -2, pz: -17, yaw: -46, twist: -40, pitch: 26, bend: 24, side: 6, hunch: 12, shrug: 0, faceTurn: 0, faceUp: 6, ...L(-8, 10, 21, 74, 0, 0, -40), ...R(43, -10, 0, 0, -14, -16), lRoll: 90, lBig: 1.65 }, { L: [100, 0, 40], eL: [0, 1, 0.5], R: [-20, -20, 6], eR: [-1, -0.4, -0.6], chest: 'R' });
 const punch3: Blow = {
   id: 'punch3', home: 0, was: 'hook', long: 32, from: 13, hit: 15, limb: 'fistL', place: PLACE.punch3,
   keys: [

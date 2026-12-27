@@ -61,7 +61,7 @@ for (const b of Object.values(BLOWS)) {
 for (const [name, l] of Object.entries(LEADS)) lists[name] = { n: l.n, room: (i) => { const p = at(l.of, i, l.keys); return room(p.s, p.q, l.of); }, shot: (side, i) => { const p = at(l.of, i, l.keys); return shotOf(p.s, p.q, WU_SPIN[side].spin); } };
 // --- how he stands and goes: the figure's own (art/first/brawler_stand.ts)
 for (const [name, l] of [['stand', LOOPS.stand], ['run', LOOPS.run], ['town_stand', LOOPS.town]] as const) {
-  const n = Math.round(l.long * 30), pose = (i: number): BrPose => l.at((i / n) * l.long);
+  const n = Math.round(l.long * (name === 'town_stand' ? 15 : 30)), pose = (i: number): BrPose => l.at((i / n) * l.long);
   lists[name] = { n, fps: n / l.long, ...(l.pace ? { stride: (l.pace * l.long) / 39.19 } : {}), room: (i) => { const q = pose(i); return room(posed(q), q); }, shot: (side, i) => { const q = pose(i); return shotOf(posed(q), q, WU_SPIN[side].spin); } };
 }
 

@@ -8,8 +8,8 @@ const Iso := preload("res://scripts/iso.gd")
 const First := preload("res://scripts/first/first.gd")
 const Finder := preload("res://scripts/check_ranger_run.gd")
 ## (where they stand as it begins, in tiles on the screen's own axes: to its right, down it)
-const A := [Vector2(3.6, -0.9), Vector2(4.0, 0.2), Vector2(4.8, -0.4), Vector2(7.4, -1.0), Vector2(7.8, 0.1)]
-const B := [Vector2(-8.4, -0.8), Vector2(-8.0, 0.2), Vector2(-9.2, -0.3), Vector2(-11.6, -0.9), Vector2(-11.8, 0.2)]
+const A := [Vector2(3.4, 0.9), Vector2(3.9, 1.9), Vector2(4.6, 1.2), Vector2(5.4, 2.4), Vector2(5.8, 1.4)]
+const B := [Vector2(-7.4, 1.6), Vector2(-7.0, 2.6), Vector2(-8.2, 2.0), Vector2(-8.8, 3.0), Vector2(-9.4, 2.2)]
 var M
 var h
 var dir := ""
@@ -92,7 +92,7 @@ func _lay_crowd() -> void:
 		var o = small[i]
 		_stand(o, _at(at[i]), 1.0)
 	if large != null:
-		_stand(large, _at(Vector2(9.0, -0.2)), 1.0)
+		_stand(large, _at(Vector2(8.0, 1.8)), 1.0)
 
 
 func _stand(o, where: Vector2, _k: float) -> void:
@@ -114,6 +114,9 @@ func _film() -> void:
 		h.world = _at(Vector2(-2.4, 0.0))
 		h._place()
 		h._turn(Iso.screen_dir_to_world(Vector2(1, 0)).normalized())
+		# (the fallen of the first half are gone from the floor)
+		if half == "NEW":
+			await M._wait(3.5)
 		var all := _again(kinds + ([big_kind] if big_kind != "" else []))
 		small = all.slice(0, kinds.size())
 		large = all[-1] if big_kind != "" else null
@@ -140,7 +143,7 @@ func _hand(half: String) -> void:
 	var t := 0.0
 	var K = h.kit
 	# [when, what]: the way he runs on the screen, a tap, a hold
-	var plan := [[0.0, Vector2(1, 0.0)], [0.75, "tap"], [0.8, Vector2.ZERO], [0.85, "tap"], [0.95, "tap"], [3.75, Vector2(-1, 0.0)], [4.45, "hold"], [4.5, Vector2.ZERO], [4.6, "hold"], [4.7, "hold"]]
+	var plan := [[0.0, Vector2(1, 0.3)], [0.75, "tap"], [0.8, Vector2.ZERO], [0.85, "tap"], [0.95, "tap"], [3.75, Vector2(-1, 0.15)], [4.45, "hold"], [4.5, Vector2.ZERO], [4.6, "hold"], [4.7, "hold"]]
 	var long := 8.8 if half == "TODAY" else 10.6
 	while t < long:
 		await M.get_tree().process_frame
