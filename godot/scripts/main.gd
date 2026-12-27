@@ -6572,6 +6572,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (SWIPE+HOLD AND THE PLAIN ROLL: --only=swipehold, check_swipehold.gd: the gesture told apart, the roll, its talents, the switch
 	# off; --only=swipeholdfilm, its pictures and films)
+	if _arg("only") == "bigthumb":
+		await load("res://scripts/check_big_thumb.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "swipehold":
 		await preload("res://scripts/check_swipehold.gd").new().run(self, hero, dir)
 		get_tree().quit()

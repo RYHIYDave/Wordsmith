@@ -31,7 +31,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
   `--only=noit --part=says` (the cards of words, melds, talents and attacks, as the running game has them); both must end with 0 fail. A text names the thing it speaks of (no “it”, “these”, “here”), says what happens to
   it (not “gone”, “used up”, “gets”), and by how much. A WORD is what is found, given, sold, set on an attack, melded; a RUNE is the stone it is carved in, and only the rune is BURNED; the rune's ENERGY imbues gear with a
   MODIFIER; what a word does is its EFFECT. A LEVEL is a level, never a floor. What townsfolk say, names and closed old menus stand in `godot/scripts/say_ok.json`, each looked at by eye. The numbers on the melds' cards
-  are the game's own at no attributes (`--only=meldsay` measures them): change a word's number and the melds' phrases change with it.
+  are the game's own at no attributes (`--only=meldsay` holds every word's and meld's card, its damage and its area, against what the game deals: 0 wrong before an update).
 - HIS WORD “SWOLD” IS SWIPE AND HOLD (26 December 2026: “I'm calling it swold now”): a hero's big move, held after a swipe. The game's own texts still say swipe and hold.
 - IN THE EIGHTH UPDATE: the black lining on the Ranger and the Mage; the wordsmith's talk with dry humour, line by line his; the Warden's fight (an awake boss is locked
   from farther off, flying shots are led, his blows break the block a hero is chained to); the King's Knights' overhead blow strikes up close; the Cleric walks under her flying flail (`heroes/big/cleric.gd`, her
