@@ -5,12 +5,12 @@
 import { add, buildOf, cross, dot, heading, len, lerp3, mul, norm, solve, standing, sub } from '../skeleton';
 import type { Bones, Build, Posed, Skeleton, V3 } from '../skeleton';
 
-export const CF_BODY: Build = { ...buildOf(72, 1.2, { shoulders: 1.2, chest: 1.16, waist: 1.04, hips: 1.2, depth: 1.12, arms: 1.03, limbs: 1.16, legs: 1.02, pad: 1.5 }), neck: 6 };
+export const CF_BODY: Build = { ...buildOf(72, 1.4, { shoulders: 1.2, chest: 1.16, waist: 1.04, hips: 1.2, depth: 1.12, arms: 1.03, limbs: 1.16, legs: 1.02, pad: 1.5 }), neck: 5.2 };
 const B = CF_BODY, D = Math.PI / 180;
 
 /** THE FLAIL. Along its haft from the middle of her right fist: to its cap (`out`), to its butt (`butt`). The chain: so many links, so long in all when it is taut (from the cap to the ring on the head).
  *  The head: from the ring to its middle (`neck`), the iron's radius, how far its spikes stand out of its middle. */
-export const CF_FLAIL = { out: 21, butt: 8, links: 6, chain: 24, neck: 9.4, iron: 7.4, spikes: 12.4 } as const;
+export const CF_FLAIL = { out: 21, butt: 8, links: 5, chain: 24, neck: 9.8, iron: 7.8, spikes: 13.4 } as const;
 /** From the cap of the haft to the middle of the head, all of it taut. */
 export const CF_LINE = CF_FLAIL.chain + CF_FLAIL.neck;
 /** THE SHIELD OF LIGHT: half as wide, how far up and down from the point before her palm, how far before the palm it stands. */
@@ -28,8 +28,8 @@ export const rightFoot = (x: number, y: number, z = 0, toes = 0, turn = -40, kne
  *  stands ASTRIDE, wide across, the flail out to her right, the shield out to her left, and nothing before her belly from any side. `gate` is the one kept. */
 export const CF_STANDS: Record<'gate' | 'swung' | 'low', Bones> = {
   // THE GATE: nobody gets past her. Her weight over the right leg, the left one planted wide, chest up, chin up; both arms out from her
-  gate: { ...standing(B), px: -1, py: -4.5, pz: -4.6, yaw: -20, pitch: -1, roll: 3, twist: 26, bend: 1, side: -5, faceTurn: 3, faceUp: 4,
-    ...rightHand(-1, -23, 41, -66, 30), re: -10, ...leftHand(13, 30, 49), le: -16, ...leftFoot(5, 13, 0, 0, 34, 34), ...rightFoot(-3, -6, 0, 0, -46, -40) } as Bones,
+  gate: { ...standing(B), px: -1, py: -4.5, pz: -3.6, yaw: -20, pitch: -1, roll: 3, twist: 26, bend: 1, side: -5, faceTurn: 3, faceUp: 4,
+    ...rightHand(-3, -28.5, 39, -66, 34), re: -10, ...leftHand(13, 30, 49), le: -16, ...leftFoot(5, 13, 0, 0, 34, 34), ...rightFoot(-3, -6, 0, 0, -46, -40) } as Bones,
   // the flail let swing behind her, the shield before her: about to step in
   swung: { ...standing(B), px: 2, py: -1, pz: -8, yaw: -34, pitch: 5, roll: 0, twist: 14, bend: 4, side: -2, faceTurn: 3, faceUp: 1,
     ...rightHand(-9, -24, 40, -120, 26), re: 0, ...leftHand(19, 22, 48), le: -10, ...leftFoot(12, 11, 0, 0, 16, 18), ...rightFoot(-14, -9, 0, 0, -58, -46) } as Bones,
