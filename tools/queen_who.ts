@@ -9,4 +9,5 @@ const pose = (m: { STAND: unknown }, what: string): never => ((what === 'swing' 
 export const QUEENS: Record<string, () => Promise<Queen>> = {
   dragon: async () => { const m = await import('../src/art/heroes6/queen_dragon'); return (what, view) => m.dragonQueen(pose(m, what), view); },
   raven: async () => { const m = await import('../src/art/heroes6/queen_raven'); return (what, view) => m.ravenQueen(pose(m, what), view); },
+  carried: async () => { const m = await import('../src/art/heroes6/queen_carried'); return (what, view) => m.carriedQueen(pose(m, what), view); },
 };
