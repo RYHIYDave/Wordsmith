@@ -28,7 +28,7 @@ const SAYS := {
 	"needle behind": "{a} leaves a poison cloud and marks enemies. The next hit on a marked enemy doubles the poison.",
 	"chainreaction front": "{a} deals {n}% more damage and shocks enemies. Every enemy killed by {a} explodes.",
 	"chainreaction behind": "{a} leaves shocked ground and a rune that explodes. An explosion sets off other runes nearby.",
-	"onslaught front": "{a} deals {n}% more damage and {both}, for {m}% and {p}%. The second hit pushes enemies back.",
+	"onslaught front": "{a} {both}. The second hit deals full damage and pushes enemies back {n}m.",
 	"onslaught behind": "{a} repeats after {n} seconds for {m}% damage. Each hit raises your damage by {p}%.",
 	"fervor front": "{a} deals {n}% more damage. Each kill burns nearby enemies and makes you attack {m}% faster for {p} seconds.",
 	"fervor behind": "{a} leaves burning ground for {n} seconds. Each hit makes you attack {m}% faster for {p} seconds.",
@@ -42,7 +42,7 @@ const SAYS := {
 	"duelist behind": "{a} marks the first enemy hit. The next hit on the marked enemy is always a critical hit.",
 	"avalanche front": "{a} deals {n}% more damage and pushes enemies back. An enemy pushed into a wall or another enemy freezes.",
 	"avalanche behind": "{a} leaves frozen ground for {n} seconds. {a} deals {m}% more damage to enemies on frozen ground.",
-	"forking front": "{a} deals {n}% more damage and {both}, for {m}% each. Each hit jumps to a second enemy.",
+	"forking front": "{a} {both} for {n}% damage each. Each hit jumps to a second enemy for {m}% damage.",
 	"forking behind": "{a} leaves shocked ground and repeats for {n}% damage. Each hit jumps to a second enemy.",
 }
 ## (how much more an attack deals, as every card says it)
@@ -55,11 +55,11 @@ const NUMBERS := {
 	"frost front": [MORE], "frost behind": ["Ground for (\\d+) seconds"], "lightning front": [MORE], "lightning behind": ["Ground for (\\d+) seconds"],
 	"poison front": [MORE, "over (\\d+) seconds", "up to (\\d+) times"], "poison behind": ["Cloud for (\\d+) seconds"], "scald front": ["deals (\\d+)% of attack damage"],
 	"onrush front": [MORE, "(\\d+)% inc\\w+ action speed"], "onrush behind": ["Speed Burst for (\\d+) seconds", MIGHT], "needle front": [MORE, "up to (\\d+) nearby"], "chainreaction front": [MORE],
-	"onslaught front": [MORE, "for (\\d+)% damage each", "second hit deals (\\d+)%"], "onslaught behind": ["after ([\\d.]+) seconds", "repeat deals (\\d+)%", MIGHT],
+	"onslaught front": ["pushes enemies (\\d+)m"], "onslaught behind": ["after ([\\d.]+) seconds", "repeat deals (\\d+)%", MIGHT],
 	"fervor front": [MORE, "gain (\\d+)% inc\\w+ attack speed", "Burn damage for (\\d+) seconds"], "fervor behind": [FIRE_GROUND, "Frenzy: (\\d+)%", "Frenzy: \\d+% inc\\w+ attack speed for (\\d+)"],
 	"cinderbrood front": [MORE, "cooldowns by (\\d+) second"], "cinderbrood behind": [FIRE_GROUND], "nightshade front": [MORE, "below (\\d+)% life"], "nightshade behind": ["first enemy below (\\d+)% life"],
 	"powderkeg front": [MORE], "duelist front": [MORE, "within (\\d+)m"], "avalanche front": [MORE], "avalanche behind": ["Frozen Ground for (\\d+) seconds", "(\\d+)% inc\\w+ damage to Chilled"],
-	"forking front": [MORE, "for (\\d+)% damage each"], "forking behind": ["seconds for (\\d+)% damage"],
+	"forking front": ["for (\\d+)% damage each", "second enemy within \\d+m for (\\d+)%"], "forking behind": ["seconds for (\\d+)% damage"],
 }
 
 
