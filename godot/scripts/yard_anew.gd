@@ -1,7 +1,7 @@
-## THE HEADSMAN'S YARD ANEW: floor 2 under the open night sky (src/art/yard_anew.ts made it, yard_deep.ts what lies beyond; solid_place.gd draws
+## THE HEADSMAN'S YARD ANEW: floor 2 under the open night sky (src/art/yard_anew.ts made it, yard_below.ts the town far below; solid_place.gd draws
 ## it: read its head). Behind PRISON_ANEW with floor 1 (`--prisonanew=1`): off, nothing here is ever made. What only this place has:
 ##   THE WIND: straw and leaves driven over the stones, flames laid over, all one way. RAVENS on the battlements, that fly up as a fight begins.
-##   A LANTERN that goes over the far bridge. THE WAYPOINT'S own light.
+##   A LANTERN that goes over the high bridge below. THE WAYPOINT'S own light.
 ##   HIS GREAT GALLOWS: its three nooses swing, and their shadows with them, over his ground and over the boards of his scaffold.
 ##   THE CELL ROW: from outside one great house; while he is inside, the yards rest and its inside is drawn (row_anew.gd).
 ##   WHAT THE GAME ASKS OF TODAY'S LOOK: where his scaffold and his gate stand (his entrance), the traps' small pictures.
@@ -104,7 +104,6 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	night_cast = Vector3(0.16, 0.18, 0.27)
 	wind = 3.4
 	run = Vector2(900, 200)
-	sky_at = Vector2(800, 283)
 	sky_slides = Vector2(0.02, 0.015)
 	gloom_every = 46.0
 	_his = Yard.room(laying)
@@ -236,13 +235,11 @@ func _banks() -> Image:
 
 func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	await super(place, back, sh)
-	if sky_more.has("at"):
-		sky_at = Vector2(sky_more["at"][0], sky_more["at"][1])
+	sky_at = Vector2(sky_more["at"][0], sky_more["at"][1])
 	# (WHAT LIES BELOW, src/art/yard_below.ts: a town seen from above; it closes on itself from top to bottom too, so that there is no edge anywhere)
-	if sky_more.get("wrapped", false):
-		var m: ShaderMaterial = _deep[0].material
-		m.shader = m.shader.duplicate()
-		m.shader.code = m.shader.code.replace("clamp(int(q.y), 0, s.y - 1)", "(int(q.y) + s.y * 256) % s.y")
+	var m: ShaderMaterial = _deep[0].material
+	m.shader = m.shader.duplicate()
+	m.shader.code = m.shader.code.replace("clamp(int(q.y), 0, s.y - 1)", "(int(q.y) + s.y * 256) % s.y")
 	_clouds = await Ahead.aside(_banks)
 	_clouds_tex = ImageTexture.create_from_image(_clouds)
 	cloudy = 0.72
@@ -341,23 +338,15 @@ func _process(dt: float) -> void:
 	if _indoors:
 		for f in _flames:
 			f[1].visible = false
-	# (somebody goes over the far bridge with a lantern, there and back; behind a nearer tower he is not seen)
+	# (somebody goes over the high bridge far below with a lantern, there and back)
 	var u := pingpong(_t * 0.012 + 0.12, 1.0)
 	var slid := (sky_at + _mid() * sky_slides).round()
 	var wide := float(_far.get_width())
-	if sky_more.has("walk"):
-		# (over the high bridge from rock to rock, seen from above as all else)
-		var W: Array = sky_more["walk"]
-		var on := Vector2(lerpf(W[0], W[2], 0.06 + 0.88 * u), lerpf(W[1], W[3], 0.06 + 0.88 * u))
-		var high := float(_far.get_height())
-		_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, fposmod(on.y - slid.y + high / 2.0, high) - high / 2.0 - 4.0)).round()
-		_lantern.visible = not _indoors
-	else:
-		var B: Array = sky_more["bridge"]
-		var on := Vector2(lerpf(B[0] + 12.0, B[1] - 12.0, u), float(B[2]))
-		_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, on.y - slid.y - 9.0)).round()
-		var under := int(_far.get_pixel(int(on.x), int(on.y) + 1).r * 255.0 + 0.5)
-		_lantern.visible = under >= BRIDGE_TONES.x and under <= BRIDGE_TONES.y and not _indoors
+	var W: Array = sky_more["walk"]
+	var on := Vector2(lerpf(W[0], W[2], 0.06 + 0.88 * u), lerpf(W[1], W[3], 0.06 + 0.88 * u))
+	var high := float(_far.get_height())
+	_lantern.position = (_mid() + Vector2(fposmod(on.x - slid.x + wide / 2.0, wide) - wide / 2.0, fposmod(on.y - slid.y + high / 2.0, high) - high / 2.0 - 4.0)).round()
+	_lantern.visible = not _indoors
 	if _lantern.visible:
 		_lantern.queue_redraw()
 	if _warp >= 0.0:
@@ -398,14 +387,12 @@ func _process(dt: float) -> void:
 			r.queue_redraw()
 
 
-## (the far picture's numbers that are the bridge's own: yard_deep.ts ROWS[2])
-const BRIDGE_TONES := Vector2i(54, 58)
 func _draw_lantern() -> void:
 	var b := 0.8 + 0.2 * sin(_t * 7.0)
-	_lantern.draw_rect(Rect2(-4, -3, 9, 7), Color(1.0, 0.62, 0.26, 0.16 * b))
-	_lantern.draw_rect(Rect2(-2, -5, 5, 11), Color(1.0, 0.62, 0.26, 0.16 * b))
+	_lantern.draw_rect(Rect2(-4, -3, 9, 7), Color(0.69, 0.44, 0.27, 0.16 * b))
+	_lantern.draw_rect(Rect2(-2, -5, 5, 11), Color(0.69, 0.44, 0.27, 0.16 * b))
 	_lantern.draw_rect(Rect2(-3, -1, 2, 7), Color("#1a1a3a"))
-	_lantern.draw_rect(Rect2(0, 0, 2, 2), Color(1.0, 0.86, 0.5, b))
+	_lantern.draw_rect(Rect2(0, 0, 2, 2), Color(0.69, 0.44, 0.27, b))
 
 
 ## A raven: a dark shape with one edge of light; it sits and turns its head, hops, and goes up with the wind when it must.

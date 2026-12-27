@@ -1,9 +1,9 @@
-// WHAT LIES BELOW THE HEADSMAN'S YARDS (in place of yard_deep.ts, which had a horizon, a moon and stars): what one really sees looking down from a castle at
+// WHAT LIES BELOW THE HEADSMAN'S YARDS: what one really sees looking down from a castle at
 // night, in the game's own projection. No sky anywhere. Far below: the prison's town, its lanes, its river, a lantern here and there; out of it stands a lower
 // rock with the lower castle on it, and a bridge on tall piers goes over to it. The deeper the smaller, the paler, the calmer; thin mist lies in the lanes.
 //   HOW IT IS MADE: a map of heights, one for each dot of the ground, as the eye lays it on the screen: what stands `h` dots high at (x, y) is seen at (x, y - h). Painted
 //     from the far edge to the near one, column by column. The moon's light comes from the same side as on the walls (yard_anew.ts), a little steeper.
-//   IT CLOSES ON ITSELF both ways, from left to right and from top to bottom: there is no edge anywhere (yard_anew.gd WRAPPED).
+//   IT CLOSES ON ITSELF both ways, from left to right and from top to bottom: there is no edge anywhere (yard_anew.gd `_lay_sky`).
 //   On the ground: U = y + x / 2, V = y - x / 2 (a tile's two sides); only such directions are built in as give a clean line of dots (TURN).
 import { h2 } from './solid/shapes';
 
@@ -19,7 +19,7 @@ const ROCK = set([20, 27, 58], [27, 36, 70], [36, 47, 83], [47, 60, 96]);
 const RIVER = set([27, 42, 80], [33, 50, 90], [44, 64, 104]);
 const FOG = set([50, 68, 106], [57, 77, 115], [64, 86, 123]);
 const TREE = set([20, 36, 66], [27, 48, 78], [36, 60, 88]);
-const LAMP = set([52, 50, 80], [86, 68, 82], [226, 150, 80], [255, 222, 146]);
+const LAMP = set([52, 50, 80], [86, 68, 82], [150, 92, 60], [176, 112, 68]);
 
 const mn = Math.min, mx = Math.max, ab = Math.abs, N = PW * PH;
 const wx = (x: number): number => ((x % PW) + PW) % PW, wy = (y: number): number => ((y % PH) + PH) % PH;
@@ -298,5 +298,5 @@ export const tones = (): { night: RGB[]; day: RGB[] } => ({
   // (the morning: the same town, its shade lifted, its light gone gold)
   day: COLOURS.map((c, i) => (!i ? c : i >= FOG && i < FOG + 3 ? [168 + (i - FOG) * 12, 160 + (i - FOG) * 11, 158 + (i - FOG) * 7] : i >= LAMP ? COLOURS[TOWN + 1].map((v, q) => v * [1.5, 1.35, 0.8][q] + [66, 56, 56][q]) : [c[0] * 1.5 + 66, c[1] * 1.35 + 56, c[2] * 0.8 + 56]).map(Math.round) as RGB),
 });
-/** What Godot must know besides: that it closes on itself both ways, which place of it lies under the middle of the screen, and where the bridge goes, from one end to the other, on the picture. */
-export const more = (): object => ({ moon: [0, -4000], skies: 0, wrapped: true, at: [1356, 156], walk: [BRIDGE.x0, BRIDGE.y0 - BRIDGE.z, BRIDGE.x1, BRIDGE.y1 - BRIDGE.z] });
+/** What Godot must know besides: which place of it lies under the middle of the screen, and where the bridge goes, from one end to the other, on the picture. */
+export const more = (): object => ({ moon: [0, -4000], skies: 0, at: [1356, 156], walk: [BRIDGE.x0, BRIDGE.y0 - BRIDGE.z, BRIDGE.x1, BRIDGE.y1 - BRIDGE.z] });

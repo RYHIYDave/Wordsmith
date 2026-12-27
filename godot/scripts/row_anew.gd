@@ -34,16 +34,13 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_deep = [_beyond]
 
 
-## (its floor keeps its own blue stones, whatever the yards' are: src/art/yard_anew.ts rowTones)
+## (its floor and roofs keep their own blue, whatever the yards' are: src/art/yard_anew.ts rowTones)
 func _first(sh: Dictionary) -> Array:
-	var all: Array = super(sh)
-	if not (sh.get("more") is Dictionary and sh["more"].has("row")):
-		return all
-	all = all.duplicate()
-	var own: Dictionary = sh["more"]["row"]
-	var c: Array = own["day" if by_day else "night"]
-	for i in c.size():
-		all[int(own["at"]) + i] = c[i]
+	var all: Array = super(sh).duplicate()
+	for own in sh["more"]["row"]:
+		var c: Array = own["day" if by_day else "night"]
+		for i in c.size():
+			all[int(own["at"]) + i] = c[i]
 	return all
 
 
