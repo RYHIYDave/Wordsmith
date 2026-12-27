@@ -14,7 +14,7 @@ const ON := {
 	"the floors, the town": ["placesanew=all", "townanew=1"],
 	"things, pages, the title": ["itemsanew=1", "titleanew=1", "menusanew=1"],
 	# (the fights that are finished: anew.gd DONE)
-	"the bosses": ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"],
+	"the bosses": ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1", "censorlight=1", "censorbusts=1"],
 	"the small ones": ["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1",
 		"palaceguards=1", "smalltrolls=1"],
 	"the new places": ["chiefjungle=1", "chainedshore=1", "lastmooring=1"],
