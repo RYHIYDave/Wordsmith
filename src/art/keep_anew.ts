@@ -12,7 +12,7 @@ import type { Step } from './keep_things';
 import { knight, POSES } from './keep_vigil';
 import { aisleAt, atColumn, hallFloor, layHall, loftFloor } from './keep_hall';
 import { airOver, noWindows, stained } from './keep_glass';
-import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, starlight, taken, wallFace, wallHead } from './keep_rooms';
+import { GOES, chamberFloor, hourAt, ivy, layRooms, mirrors, mosaic, openSky, ownThing, roomFloor, starlight, taken, wallFace, wallHead, WATCH } from './keep_rooms';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -311,6 +311,15 @@ function vigil(movers: Mover[]): Kneels[] {
       if (pose < POSES - 1) out.push({ x: X, y: Y, hall, i });
       i++;
     }
+  }
+  // (and those who keep watch round his empty armour)
+  for (const [X, Y] of WATCH) {
+    const s = Math.round(X * 97 + Y * 31), pose = Math.floor(h2(s, 6) * (POSES - 1)), turn = (h2(s, 7) - 0.5) * 0.35;
+    const steps = [0, 1, 2].map((n) => [knight(X, Y, LEDGE, pose, turn, n)]);
+    A.add({ ...steps[0][0], ghost: true, stand: true });
+    movers.push({ kind: 'vigil', i, x: X, y: Y, steps });
+    out.push({ x: X, y: Y, hall: false, i });
+    i++;
   }
   return out;
 }

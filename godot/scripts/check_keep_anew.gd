@@ -275,7 +275,8 @@ func _work() -> void:
 		print("KEEP WORK: the switch is off")
 		return
 	# a head that turns as he goes by, one at a time
-	_place_him(Vector2(27.5, 78.0))
+	# (by the castle's gate, where they kneel beside the way)
+	_place_him(Vector2(37.6, 120.4) if P.by_the_sea() else Vector2(27.5, 78.0))
 	var turned: Array = []
 	var most := 0
 	for i in 300:

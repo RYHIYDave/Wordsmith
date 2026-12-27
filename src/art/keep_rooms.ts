@@ -131,6 +131,9 @@ export const mirrors = (x: number, y: number): boolean => x > 24.4 && x < 29.6 &
 /** WHO STILL KNEELS: his knights along the way, in the court and by the sea; elsewhere the terraces are somebody's own. */
 export const taken = (x: number, y: number): boolean => { const r = roomAt(x, y); return !((r === 0 && x < 35 && (y > 129.6 || y < 124.9)) || (r === 2 && x < 16.2) || (r === 1 && x < 36.2 && y > 113)); };
 
+/** (those of them who kneel round his armour, behind the men of iron) */
+export const WATCH: [number, number][] = [[22.55, 46.0], [22.75, 47.35], [22.7, 53.15], [22.5, 54.45]];
+
 // --- the walls' faces ---
 type Paint = { face: 'x' | 'y'; p: number; a: number; b: number; z0: number; z1: number; f: (u: number, z: number, e: number) => boolean };
 let paints: Paint[] = [];
@@ -191,7 +194,7 @@ function leaves(u: number, z: number, more: number): void {
 }
 // --- what more than one room has ---
 /** (the throne hall keeps the light it has: none of theirs goes over its walls) */
-const apart = (x: number, y: number): boolean => x < 39.9 || x > 64.6 || y < 17.5 || y > 44 || (x < 46.4 && y > 42.7);
+const apart = (x: number, y: number): boolean => x < 39.9 || (x > 64.6 && y > 42.6) || y < 17.5 || y > 44 || (x < 46.4 && y > 42.7);
 /** A fire that lives: godot draws the flame (as large as a torch's, or so large as a brazier's), here is its light. `r` how far, `k` how strong, `fall` how slowly it grows weaker. */
 const fire = (x: number, y: number, z: number, r: number, k: number, fall?: number, big = true): void => { A.lamp(x, y, z, 0.45, big ? 0.85 : 0.5); A.lamp(x, y, z + 0.25, r, k, { dark: true, where: apart, fall }); };
 /** A cask on its side, its heads toward `axis`, hooped; `tap`: a spigot in its near head. */
