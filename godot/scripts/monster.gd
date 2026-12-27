@@ -655,7 +655,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			h2 = StokerAnew.rules()
 		elif kind == "censor" and CensorAnew.CENSOR_ANEW:
 			# (THE CENSOR PAINTED ANEW, off: a fight of his own, act2/censor_fight.gd)
-			h2 = load("res://scripts/act2/censor_fight.gd").new()
+			h2 = load("res://scripts/act2/censor_sculptures.gd" if load("res://scripts/act2/censor_busts.gd").on() else "res://scripts/act2/censor_fight.gd").new()
 		elif kind == "prince" and Anew.on("prince") and Anew.script_of("prince").PRINCE_FIGHT:
 			# (THE PRINCE'S NEW FIGHT, off: prince_anew.gd PRINCE_FIGHT)
 			h2 = load("res://scripts/act3/prince_fight.gd").new()
@@ -1878,7 +1878,7 @@ func damage(dmg: float, el := "phys", crit := false, heavy := false, front: Arra
 
 ## A word rising from it that says why a blow did nothing ("Invulnerable", "Shielded"), no oftener than every `gap` seconds.
 func _told_word(text: String, gap: float, color := "#ffd27a") -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now: float = mgr.now_()
 	if now - _word_told < gap:
 		return
 	_word_told = now
@@ -3031,7 +3031,7 @@ func call_out(move: String, basic := false) -> void:
 	var line = V["calls"].get(kind, {}).get(move)
 	if line == null:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now: float = mgr.now_()
 	var T: Dictionary = V["tune"]
 	if now - _called_at < float(T["gap"]) or (basic and now - _basic_at < float(T["basicGap"])):
 		return
@@ -3567,7 +3567,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# (a boss's life over him for a while after he is struck; any other's is drawn over the dark as the game draws it: _Over)
 	_bar_drawn = false
-	if _bar <= 0.0 or dead or not boss or RED_BARS or preload("res://scripts/bare_film.gd").ON:
+	if _bar <= 0.0 or dead or not boss or RED_BARS or has_meta("no_bar") or preload("res://scripts/bare_film.gd").ON:
 		return
 	var w := 80.0
 	draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 6), Color(0.04, 0.04, 0.1, 0.85))

@@ -40,7 +40,13 @@ void fragment() {
 	float p = (0.35 + 1.1 * smoothstep(0.30, 0.72, bar)) * (1.0 - abs(u * u * u)) * foot * (1.0 - 0.35 * up) * (0.9 + 0.1 * sin(t * 0.5 + own));
 	float grid = (4.0 * two(mod(g, 2.0)) + two(floor(mod(g, 4.0) / 2.0)) + 0.5) / 16.0;
 	float q = floor(p * 5.0 + grid) / 5.0;
-	COLOR = vec4(vec3(1.0, 0.84, 0.44) * strong * q, step(abs(u), 1.0));
+	// (AND THE PATCH IT MAKES: a round of light where it lands, as wide as it is, broken into coins by the leaves it came through, in two steps)
+	float r = length(g / vec2(broad * 1.04, broad * 0.52));
+	float leaf = texture(cloth, vec2(g.x * 2.6 + own * 5.0 + 3.0 * sin(t * 0.4), g.y * 5.2 + own) / 320.0).r;
+	float coin = smoothstep(1.0, 0.55, r) * 0.55 + leaf;
+	float pool = r < 1.0 ? (coin > 0.98 ? 1.0 : coin > 0.74 ? 0.55 : 0.0) : 0.0;
+	q = max(q * step(abs(u), 1.0) * smoothstep(0.35, 0.75, r + max(0.0, up) * 6.0), pool);
+	COLOR = vec4(vec3(1.0, 0.84, 0.44) * strong * q, step(0.001, q));
 }
 """
 const SMOKE := """

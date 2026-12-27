@@ -200,6 +200,8 @@ var freeze := 0.0
 var _since_hold := 1.0
 var _held := false
 var _held_tick := 0
+## (the checks that film: how long one of their pictures is; a hold lasts so many of them, however long the machine draws at one. 0, the game: the clock's own time)
+var film_step := 0.0
 
 var wild: Wild
 ## (big and wild, the Mage's: her crystal's crackle, the Wave, the Orb, the Warp: fx_wild_mage.gd)
@@ -440,9 +442,9 @@ func advance(dt: float, lights := true) -> void:
 	var real := dt
 	if _held:
 		var now := Time.get_ticks_usec()
-		real = minf(0.1, (now - _held_tick) / 1000000.0)
+		real = minf(0.1, (now - _held_tick) / 1000000.0) if film_step <= 0.0 else film_step
 		# (a film is written slower than it is seen: there a hold is as long as so many of its pictures)
-		if OS.has_feature("movie"):
+		if OS.has_feature("movie") and film_step <= 0.0:
 			real = dt / maxf(0.01, Engine.time_scale)
 		_held_tick = now
 	if freeze > 0.0:
@@ -804,6 +806,9 @@ func float_text(x: float, y: float, text: String, color: Color, big := false, z 
 	for f: Dictionary in floaters:
 		if f["t"] < 0.3 and absf(f["x"] - x) < 0.45 and absf(f["y"] - y) < 0.45:
 			lift += 10.0 if f["big"] else 7.0
+	# (a film without numbers: check_censor_anew.gd _bare)
+	if has_meta("bare"):
+		return
 	floaters.append({"x": x, "y": y, "z": z + minf(lift, 42.0), "text": text, "color": color, "t": 0.0, "big": big,
 		"drift": L.rnd(-3, 3) if lift > 0.0 else L.rnd(-6, 6)})
 	if over_him:

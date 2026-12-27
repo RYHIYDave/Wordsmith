@@ -7,9 +7,9 @@ any more; in the repository they can.   tools/old_files.py --list: every file of
 import fnmatch, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
 # THE BOSSES OF BEFORE, whose new fights are in anew.gd DONE: their bodies and their old entrances.
-# (IN: the Censor, his new fight being unfinished; the Mist Wolf's old body, who is the winter rift's wolf.)
+# (IN: the Mist Wolf's old body, who is the winter rift's wolf.)
 # (headsman-stoneLying, -light, -turn, -whet: IN, his new entrance shows the stone; so of him only the numbered sheets)
-BOSSES = """warden headsman-? headsman-?? stoker chained chained1 chained2 amalgam unfinished2 queen stag crier ratking physician princess prince gqueen gking gking_1 gking_2 moth wsboss warchief8
+BOSSES = """warden censor censor_entrance censor_entrance_props headsman-? headsman-?? stoker chained chained1 chained2 amalgam unfinished2 queen stag crier ratking physician princess prince gqueen gking gking_1 gking_2 moth wsboss warchief8
   chained_entrance_front chained_entrance_frontL stag_entrance_l stag_entrance_r queen_entrance_front queen_entrance_frontL amalgam_entrance_front amalgam_entrance_frontL
   princess_entrance_near princess_entrance_far crier_entrance gqueen_entrance prince_entrance fleshmancer cantor cantor_entrance scraper quill pair_entrance pair_entrance_*""".split()
 # (the Drowned Eye of before is the Swamp Colossus, whose pictures have a folder of their own; the Warped Wordsmith's old entrance has its own; eye_entrance is IN: the new fen's gateway looks with that eye)
