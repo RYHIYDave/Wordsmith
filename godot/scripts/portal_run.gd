@@ -594,32 +594,34 @@ const EASE_TODAY := {"headsman": [1.0, 1.0]}
 ##     level). Whatever the figure's own files and fight say of a blow only moves it between the two numbers. So a new fight is as hard as the others by itself.
 ##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
 ##   THE SAME MOVE'S NEXT BLOW, within AGAIN_FOR seconds of the first (a second cut, a third ring), takes AGAIN of that. GROUND that bites and bites counts as one blow together (`tick`).
+##   NOBODY STANDS STILL: who has not left his place for STANDS `secs` has each of a boss's blows at its hardest and `k` times that (never over the cap), the second and the third of
+##     a move whole like the first. One who moves, however little, never meets it.
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
 const WHOLE := {1: 90, 2: 225, 3: 335, 4: 385, 5: 440, 6: 540, 8: 700, 10: 860, 15: 1300, 20: 1800}
 const CUT := {1: 0.0, 2: 0.18, 3: 0.21, 4: 0.23, 5: 0.25, 6: 0.27, 10: 0.3, 20: 0.3}
 const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
 ## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
-## his his plain blow is (else his first move's `dmg`, else 1); `k`, for a fight that lands fewer of them than the others do: his blows times that,
-## still between the two numbers.
+## his his plain blow is (else his first move's `dmg`, else 1).
 const FIGHT := {
-	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27, "k": 1.15},
+	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27},
 	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3},
-	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3, "k": 1.15},
-	"unfinished": {"plain": ["back", "hop"], "unit": 0.85, "k": 1.25},
+	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3},
+	"unfinished": {"plain": ["back", "hop"], "unit": 0.85},
 	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62},
 	"ratking": {"plain": ["string", "close"], "chip": ["fly", "bite"], "unit": 0.62},
 	"physician": {"plain": ["rap", "dart"], "unit": 0.44},
 	"princess": {"plain": ["spear", "wing"], "unit": 0.32},
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42},
-	"amalgam": {"k": 1.25},
-	"stag": {"k": 1.15},
 	"fleshmancer": {"plain": ["arm", "swims"], "unit": 0.62},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
 const RANK := {"leader": 1.3, "guardian": 1.4}
 const FIRST := 1.2
-const AGAIN := 0.6
+const AGAIN := 0.5
 const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
+## (a boss's blow on one who does not stand still: toward the lower of the two)
+const MOVES := 0.92
+const STANDS := {"secs": 2.5, "within": 0.7, "k": 1.25}
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
 const CHIP := 0.4
 ## (what no armour stands against, Flame, Frost, Lightning: so much is withstood of it)
@@ -649,7 +651,8 @@ static func level_of(main) -> int:
 static func whole(main, n: int, h) -> float:
 	var T: float = _at(WHOLE, mini(n, DEEPEST)) * (main.endless_tough() if n > DEEPEST else 1.0)
 	var his: float = float(h.max_life) + float(h.max_barrier) if h != null and is_instance_valid(h) else T
-	return sqrt(T * clampf(his, T * 0.4, T * 2.5))
+	# (one who has less than his level's is measured by himself for the most of it: he has it hard enough)
+	return sqrt(T * clampf(his, T * 0.4, T * 2.5)) if his >= T else pow(T, 0.25) * pow(maxf(his, T * 0.4), 0.75)
 
 
 ## Who strikes: "small", "middle", "large"; a boss: "plain" or "great", "big ..." on a fifth level.
@@ -738,13 +741,15 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 	var by := who(main, m, move)
 	var S: Array = SHARE[by]
 	var mid := (float(S[0]) + float(S[1])) / 2.0
-	k *= float(F.get("k", 1.0))
-	var s := mid * k if tick or chip else clampf(mid * k, float(S[0]), float(S[1]))
+	var s := mid * k if tick or chip else clampf(mid * k * (MOVES if bool(m.boss) else 1.0), float(S[0]), float(S[1]))
 	if bool(m.boss):
+		var stands: bool = not tick and not chip and m.mgr.hero.stood_for() > float(STANDS["secs"])
+		if stands:
+			s = float(S[1]) * float(STANDS["k"])
 		if not tick and not chip:
 			var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
 			if str(was[0]) == move and clock - float(was[1]) < float(AGAIN_FOR["plain" if by.ends_with("plain") else "great"]):
-				s *= AGAIN
+				s *= 1.0 if stands else AGAIN
 			else:
 				m.set_meta("struck_him", [move, clock])
 	return s * _rank(m) * whole(main, n, m.mgr.hero) / (1.0 - (_at(CUT, n) if el == "phys" else CUT_ELSE))

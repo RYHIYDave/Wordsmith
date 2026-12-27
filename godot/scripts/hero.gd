@@ -2051,6 +2051,9 @@ func heal_k() -> float:
 
 func _process(dt: float) -> void:
 	_clock += dt
+	if world.distance_to(_stood_at) > PortalRun.STANDS["within"]:
+		_stood_at = world
+		_stood_from = _clock
 	if not scene_on:
 		scene_after = maxf(0.0, scene_after - dt)
 	# (what is on him runs on `on`: it stands still while a boss's entrance holds him)
@@ -3016,6 +3019,13 @@ var _striker = null
 var _biting := false
 var _ground := {}
 var peril_move := ""
+
+
+## (THE PORTAL RUN) How long he has stood where he stands.
+var _stood_at := Vector2.INF
+var _stood_from := 0.0
+func stood_for() -> float:
+	return _clock - _stood_from
 
 
 ## The move of `m`'s whose blow this is: what laid the mark, else the one he is in.
