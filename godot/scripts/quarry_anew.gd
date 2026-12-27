@@ -95,6 +95,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	by_day = false
 	# (what stands on the ground throws two thirds of the light's own way: solid/world.ts `low`; in the cut the sun is high: quarry_cut.ts SUN)
 	FALL = Vector2(0.84, -0.5) if cut else Vector2(1.62, -0.62) * 0.667
+	whole_things = cut
 	in_shade = Color(0.80, 0.86, 1.02)
 	in_light = Color(1.14, 1.08, 0.96)
 	day_cast = Vector3(0.227, 0.298, 0.427)

@@ -1969,6 +1969,9 @@ func _ready() -> void:
 	# (FLOOR 6 A WORKING QUARRY, off till his yes: `--quarrycut=1`: quarry_anew.gd QUARRY_CUT, src/art/quarry_cut.ts)
 	if _arg("quarrycut") != "":
 		load("res://scripts/quarry_anew.gd").QUARRY_CUT = _arg("quarrycut") == "1"
+	# (FLOOR 7 IN SNOW, off till his yes: `--eyriesnow=1`: ledge_anew.gd EYRIE_SNOW, src/art/eyrie_snow.ts)
+	if _arg("eyriesnow") != "":
+		load("res://scripts/ledge_anew.gd").EYRIE_SNOW = _arg("eyriesnow") == "1"
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
 	if _arg("chiefjungle") != "":
 		TrollCity.ON = _arg("chiefjungle") == "1"

@@ -20,9 +20,9 @@ const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 /** The night's road's stuffs, those the morning touches in its colours: blue in the shade, rose and then gold in the light. */
 export const RAMPS: RGB[][] = L.RAMPS.slice();
-RAMPS[ROAD] = [[22, 25, 50], [33, 38, 68], [47, 53, 88], [66, 72, 108], [88, 92, 128], [132, 116, 132], [162, 138, 140], [196, 166, 150], [232, 204, 172]];
+RAMPS[ROAD] = [[22, 25, 50], [33, 38, 68], [47, 53, 88], [66, 72, 108], [84, 86, 122], [114, 101, 118], [138, 119, 126], [168, 142, 134], [214, 184, 160]];
 RAMPS[SLATE] = [[18, 23, 48], [28, 35, 66], [40, 50, 86], [56, 68, 108], [80, 94, 134], [140, 114, 126], [186, 144, 130], [228, 182, 144], [252, 224, 178]];
-RAMPS[SNOW] = [[48, 64, 108], [64, 84, 132], [84, 108, 158], [106, 132, 182], [138, 160, 204], [194, 186, 212], [228, 214, 224], [246, 234, 230], [255, 250, 242]];
+RAMPS[SNOW] = [[48, 64, 108], [64, 84, 132], [84, 108, 158], [106, 132, 182], [138, 160, 204], [180, 176, 210], [214, 204, 220], [240, 228, 228], [255, 248, 238]];
 RAMPS[STONE] = [[24, 27, 52], [36, 41, 70], [52, 58, 92], [72, 80, 114], [98, 106, 140], [156, 132, 138], [198, 162, 146], [234, 196, 160], [254, 232, 194]];
 RAMPS[WOOD] = [[26, 25, 50], [40, 37, 66], [58, 52, 80], [80, 70, 92], [106, 88, 100], [154, 112, 94], [196, 146, 106], [230, 186, 132], [252, 224, 174]];
 RAMPS[BONE] = [[52, 52, 90], [74, 76, 118], [100, 104, 144], [130, 134, 168], [160, 162, 190], [212, 190, 180], [238, 216, 190], [252, 236, 208], [255, 250, 232]];
@@ -35,25 +35,36 @@ RAMPS[11] = [[84, 102, 156], [106, 122, 174], [134, 144, 190], [170, 162, 198], 
 const F = 16, tiles = new Map<number, Float32Array>();
 const near2 = (x: number, y: number, a: number, b: number): number => hy(x - a, y - b);
 const s01 = (t: number): number => { const u = mx(0, mn(1, t)); return u * u * (3 - 2 * u); };
-/** How far the middle of the way is, and how far along that piece of it. */
-function way(x: number, y: number): number {
-  let d = 9;
-  for (const l of L.paths[Math.floor(y) * A.W + Math.floor(x)] ?? []) { const ux = l[2] - l[0], uy = l[3] - l[1], t = mn(1, mx(0, ((x - l[0]) * ux + (y - l[1]) * uy) / (ux * ux + uy * uy || 1))); d = mn(d, near2(x, y, l[0] + ux * t, l[1] + uy * t)); }
-  return d;
+/** How far the cliff's foot is from a spot, and how far the drop: by quarters of a tile. */
+let toCliff = new Float32Array(0), toDrop = new Float32Array(0), gw = 0, gh = 0;
+function measure(): void {
+  gw = A.W * 4; gh = A.H * 4;
+  const N = gw * gh; toCliff = new Float32Array(N).fill(99); toDrop = new Float32Array(N).fill(99);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const x = (i + 0.5) / 4, y = (j + 0.5) / 4, q = G.fromFloor(x, y); if (q > 1.1 && q < 5) (L.overDrop(x, y) ? toDrop : toCliff)[j * gw + i] = 0; } // (a tile past the edge: a lone thing on the road is no side of it)
+  for (const D of [toCliff, toDrop]) for (const [from, to, by] of [[gw + 1, N - gw - 1, 1], [N - gw - 2, gw, -1]]) for (let c = from; c !== to; c += by) D[c] = mn(D[c], D[c - by] + 0.25, D[c - gw * by] + 0.25, D[c - gw * by - 1] + 0.354, D[c - gw * by + 1] + 0.354);
+  for (const D of [toCliff, toDrop]) for (let c = 0; c < N; c++) D[c] = mx(0, D[c] - 1.1);
+  // (the road's edge is a stair of tiles: what lies along it is not)
+  for (const D of [toCliff, toDrop]) for (let n = 0; n < 4; n++) for (const w of [1, gw]) { const T = D.slice(); for (let c = 3 * gw; c < N - 3 * gw; c++) if (T[c] < 12) D[c] = (T[c - 3 * w] + T[c - 2 * w] + T[c - w] + T[c] + T[c + w] + T[c + 2 * w] + T[c + 3 * w]) / 7; }
+}
+function at(D: Float32Array, x: number, y: number): number {
+  const u = mx(0, mn(gw - 2, x * 4 - 0.5)), v = mx(0, mn(gh - 2, y * 4 - 0.5)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, c = j * gw + i;
+  return (D[c] * (1 - a) + D[c + 1] * a) * (1 - b) + (D[c + gw] * (1 - a) + D[c + gw + 1] * a) * b;
 }
 /** Boots' prints: [x, y, the way they go: cos, sin, which foot]. */
 let prints = new Map<number, number[][]>();
 function raw(x: number, y: number): number {
   const l = G.floorLine(x, y);
   if (l > 1.9) return -1;
-  const cliff = !L.overDrop(x - 0.9 - mx(0, -l) * 0.6, y - 0.9 - mx(0, -l) * 0.6), d = way(x, y), n = noise(x * 0.23, y * 0.23, 601), m = noise(x * 0.61, y * 0.61, 602);
-  // trodden through to the rock along the way, a broad frayed band; outside it deep
-  const bare = 0.9 + n * 1.2 + (m - 0.5) * 0.7, side = 1.35 + 1.5 * n + (m - 0.5) * 0.9, deep = mn(s01((d - bare) / 1.3), 1 - s01((-l - side) / 1.1)), wind = noise((x + y) * 0.42, (x - y) * 1.1, 603);
-  let h = -0.05 + 0.2 * deep + deep * (wind - 0.4) * 0.12;
-  if (deep < 0.05 && m > 0.7) h += 0.09 * s01((m - 0.7) * 8);
+  // trodden through to the rock along the middle of the road, a band with a frayed edge; toward both sides deep
+  const c = at(toCliff, x, y), o = at(toDrop, x, y), n = noise(x * 0.23, y * 0.23, 601), m = noise(x * 0.61, y * 0.61, 602), mid = ab(o - c) / 2, bare = 0.95 + n * 1.1 + (m - 0.5) * 0.9, deep = s01((mid - bare) / 1.1), wind = noise((x + y) * 0.42, (x - y) * 1.1, 603);
+  // (rags of it still lie on the rock, more toward its sides)
+  const f = noise(x * 1.5, y * 1.5, 606);
+  let h = -0.05 + 0.2 * deep + deep * (wind - 0.4) * 0.12 + 0.11 * s01((mid / bare - 0.35) * 1.4) * s01((f - 0.45) * 5) * (1 - deep);
   // the drifts against the cliff: long waves of it, high here, hardly any there
-  if (cliff) { const k = 0.25 + 1.15 * s01((noise((x - y) * 0.16 + 5, (x + y) * 0.12, 604) - 0.28) * 1.9); h += k * 0.75 * Math.exp(-mx(0, -l - 0.05) / (0.5 + 0.5 * k)) + mx(0, l) * 0.35 * k; }
-  else if (l > -0.9) h += 0.1 * s01(1 + l / 0.9) + (l > -0.02 + 0.2 * (noise((x - y) * 0.9, 3, 605) - 0.3) ? -9 : 0); // (a lip of it over the drop, and there it has broken off)
+  const k = 0.25 + 1.15 * s01((noise((x - y) * 0.16 + 5, (x + y) * 0.12, 604) - 0.28) * 1.9);
+  h += (k * 0.75 * Math.exp(-mx(0, c - 0.1) / (0.35 + 0.4 * k)) + (o > c ? mx(0, l) * 0.35 * k : 0)) * s01((o - 0.4) / 1.6);
+  // a lip of it over the drop, its edge round
+  if (o < 1) h = mn(h + 0.1 * s01(1 - o), (0.06 + 0.2 * (noise((x - y) * 0.9, 3, 605) - 0.3) - l) * 0.8 + mx(0, o - 0.6) * 3);
   if (h > -0.01 && h < 9) h += 0.035;
   for (const p of prints.get(Math.floor(y * 2) * 8192 + Math.floor(x * 2)) ?? []) { const u = (x - p[0]) * p[2] + (y - p[1]) * p[3], w = -(x - p[0]) * p[3] + (y - p[1]) * p[2], e = hy(u / 0.17, w / (u > 0 ? 0.085 : 0.07)); if (e < 1) h = mn(h, mx(0.01, h - 0.11)); else if (e < 1.35) h += 0.02; }
   return h;
@@ -80,7 +91,7 @@ function walkers(q: Q): void {
   const M = q.way.filter((_, i) => i % 5 === 0);
   for (let i = 0; i < M.length - 4; i++) {
     const r = h2(i, 7, 611);
-    if (i % 6 === 0) trail(M.slice(i, i + 5), 1.7 + 0.8 * r, i);
+    if (i % 5 === 0) trail(M.slice(i, i + 5), (2.1 + 1.5 * r) * (i % 2 ? 1 : -1), i);
     if (i % 9 === 4) { const [x, y] = M[i], s = r < 0.5 ? 1 : -1, P = Array.from({ length: 7 }, (_, k) => [x + k * 0.62 + s * 0.12 * k * k * 0.3, y + k * 0.62 - s * 0.12 * k * k * 0.3]); trail(P, 0, i); }
   }
 }
@@ -99,7 +110,7 @@ const shelf = (n: Nest, x: number, y: number, z: number): number => {
 const near: F3 = (x, y, z) => {
   let d = SL.near(x, y, z);
   for (const n of nests) { const e = shelf(n, x, y, z); if (e < d) d = e; }
-  if (z < 1.9 && d > 0) { const h = snowAt(x, y); if (h > 0) d = mn(d, mx((z - h) * 0.8, -0.16 - z)); }
+  if (z < 1.9 && d > 0) { const h = snowAt(x, y); if (h > 0) d = mn(d, mx((z - h) * 0.55, -0.05 - z)); }
   return d;
 };
 /** White streaks down the rock under a nest: how white at a point (0: none). */
@@ -124,7 +135,7 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
     if (h > 0 && ab(z - h) < 0.03) {
       // (clean where it is deep; where feet have packed it a little darker; a crust's soft lines from the wind, few)
       S.m = SNOW;
-      const d = way(x, y), pack = d < 2.1 && h < 0.17;
+      const pack = h < 0.13;
       S.v = pack ? -0.55 : 0.1;
       return;
     }
@@ -148,12 +159,12 @@ function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: n
 // --- the light ---
 const norm = (a: number[]): number[] => { const l = hy(...a); return a.map((q) => q / l); };
 /** Whence the sun shines: from the left, low, over the clouds. */
-export const SUN = norm([-0.64, 0.64, 0.42]);
+export const SUN = norm([-0.6, 0.68, 0.42]);
 function light(_x: number, _y: number, _z: number, nx: number, ny: number, nz: number, flat: boolean, what: number, free: (dx: number, dy: number, dz: number, far: number, things?: boolean) => boolean): [number, number] {
   const thing = what === 3, f = nx * SUN[0] + ny * SUN[1] + nz * SUN[2], amb = 1.15 + 1.75 * mx(0, nz) + 0.75 * mx(0, ny) + (thing ? 0.3 : 0);
-  if (f < 0.03 || !free(SUN[0], SUN[1], SUN[2], 13)) return [amb, 0];
+  if (f < 0.03 || !free(SUN[0], SUN[1], SUN[2], 8)) return [amb, 0];
   void flat;
-  return [amb, 1.35 + 3.3 * Math.pow(f, 0.7)];
+  return [amb, 0.95 + 3.35 * Math.pow(f, 0.85)];
 }
 export const SKIN: Skin = { ...L.SKIN, floor: floorSkin, stone: stoneSkin, light, land: near, landAt: (i, j) => SL.landAt(i, j) || nests.some((n) => ab(n[0] - i) < 4 && ab(n[1] - j) < 4) };
 
@@ -207,12 +218,12 @@ function icicles(x0: number, y0: number, x1: number, y1: number): void {
   }
 }
 /** What is shown so far, by laying: her nests; and where ice is looked for. */
-const SHOWS: Record<string, { nests: Nest[]; ice: number[] }> = { floor7v3: { nests: [], ice: [170, 100, 194, 124] } };
+const SHOWS: Record<string, { nests: Nest[]; ice: number[] }> = { floor7v3: { nests: [[176.2, 111.7, 2.5, 1.5, 1], [191.4, 106.2, 2.5, 0.95, 2], [184.4, 118.9, -1.2, 1.15, 3]], ice: [168, 98, 196, 126] } };
 export const LOOK: L.Look = {
   skin: SKIN,
   paint: () => L.paint(RAMPS),
   stand: (q) => {
-    tiles.clear(); nests = SHOWS[q.name]?.nests ?? []; walkers(q);
+    tiles.clear(); measure(); nests = SHOWS[q.name]?.nests ?? []; walkers(q);
     for (const n of nests) nest(n);
     const ice = SHOWS[q.name]?.ice;
     if (ice) icicles(ice[0], ice[1], ice[2], ice[3]);
@@ -228,7 +239,7 @@ const MORNING: RGB[] = [[0, 0, 0],
   ...ramp(5, [158, 160, 200], [172, 166, 200], [200, 178, 198], [232, 196, 190], [250, 220, 194]),
   ...ramp(5, [106, 120, 174], [122, 132, 182], [154, 146, 186], [206, 170, 182], [246, 208, 184]),
   ...ramp(5, [66, 80, 132], [82, 96, 148], [110, 116, 164], [172, 142, 166], [240, 196, 172]),
-  ...ramp(9, [66, 88, 148], [86, 108, 168], [112, 128, 184], [152, 146, 192], [204, 164, 184], [238, 184, 176], [250, 206, 172], [254, 226, 184], [255, 242, 212])];
+  ...ramp(9, [56, 80, 146], [72, 98, 166], [92, 118, 184], [118, 138, 200], [150, 156, 208], [192, 172, 206], [230, 190, 200], [250, 214, 196], [255, 238, 212])];
 if (MORNING.length !== LD.COLOURS.length) throw new Error(`eyrie_snow.ts: ${MORNING.length} colours for ledge_deep.ts's ${LD.COLOURS.length}`);
 export const tones = (): { night: RGB[]; day: RGB[] } => ({ night: MORNING, day: MORNING });
 /** (for whoever looks for a place for a nest: how far the mountain is) */

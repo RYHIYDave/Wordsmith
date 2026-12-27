@@ -16,6 +16,11 @@ const Eclipse := preload("res://scripts/act1/eclipse_anew.gd")
 const Wind := preload("res://scripts/wind_anew.gd")
 var night = null
 const HERE := "res://assets/ledge_anew/"
+## THE SAME ROAD IN SNOW, EARLY (`--eyriesnow=1`, off till his yes; src/art/eyrie_snow.ts): snow trodden to the rock, a low sun over the clouds, her nests along the cliffs.
+## Baked so far: floor7v3, round one place of it; any other laying is as ever.
+const SNOWY := "res://assets/eyrie_snow/"
+static var EYRIE_SNOW := false
+var _snowy := false
 const LOOKS := "res://assets/looks/"
 ## The three: how far along the way (0 to 1), half her breadth (tiles), how long it takes, how long it stands still over him, the scream's loudness, the wings'.
 const SHADOWS := [[0.17, 2.8, 1.5, 0.0, -20.0, -16.0], [0.45, 4.0, 2.1, 0.0, -13.0, -10.0], [0.72, 5.6, 2.6, 1.7, -7.0, -5.0]]
@@ -86,8 +91,9 @@ static func here(where: String, name: String) -> bool:
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
-	dir = HERE
 	laying = laying.trim_suffix("_lookouts")
+	_snowy = EYRIE_SNOW and made(SNOWY, laying)
+	dir = SNOWY if _snowy else HERE
 	by_day = false
 	heights = true
 	clouded = BIRD
@@ -100,6 +106,14 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	thrown = Color(0.62, 0.66, 0.78)
 	drips = 0.0
 	wind = 3.0
+	if _snowy:
+		# (the sun is low over the clouds, to the left: long blue shadows, warm on whoever stands there: eyrie_snow.ts SUN)
+		FALL = Vector2(1.0, -1.13)
+		in_shade = Color(0.84, 0.86, 1.06)
+		in_light = Color(1.16, 1.06, 0.98)
+		night_cast = Vector3(0.36, 0.45, 0.66)
+		dust = Color(1.0, 0.97, 0.94)
+		whole_things = true
 	sky_at = Vector2(560, 316)
 	sky_slides = Vector2(0.03, 0.03)
 	if Wind.WIND_ANEW:
@@ -119,7 +133,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var under_all: int = _deep[0].get_index() + 1
 	# (each lookout's view, held to its lookout: read in when he comes near it, let go behind him)
 	for v in S["views"]:
-		_views.append({"at": Vector2(v["lx"], v["ly"]), "off": Vector2(30, 178), "pic": str(v["pic"]), "from": Vector2(float(v["tx"]) - 400.0, maxf(0.0, float(v["ty"]) - 150.0)), "node": null, "reach": 1500.0})
+		_views.append({"at": Vector2(v["lx"], v["ly"]), "off": Vector2(30, 178), "pic": str(v["pic"]), "from": Vector2(float(v["tx"]) - 400.0, maxf(0.0, float(v["ty"]) - 150.0)), "node": null, "reach": 600.0 if _snowy else 1500.0})
 	# (which side of the screen the drop lies on, seen from the middle of the eyrie: the way's last place)
 	_side = signf((_eyrie.x - _eyrie.y) - (float(_way_pts[-1][0]) - float(_way_pts[-1][1])))
 	if _side == 0.0:
@@ -313,7 +327,8 @@ func _step_her(dt: float) -> void:
 var _prop_mat: ShaderMaterial
 func _prop_shadow(m: Dictionary) -> void:
 	super(m)
-	if not Things.THINGS_ANEW or m["steps"].is_empty():
+	# (on snow a thing stands out by itself: no pool under it, no rim round it)
+	if not Things.THINGS_ANEW or m["steps"].is_empty() or _snowy:
 		return
 	if _prop_mat == null:
 		_prop_mat = _mat(STANDS)
