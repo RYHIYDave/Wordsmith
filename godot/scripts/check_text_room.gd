@@ -216,6 +216,7 @@ func dress() -> void:
 
 
 func run(main, hero, d: String) -> void:
+	_whole_window()
 	RenderingServer.render_loop_enabled = false
 	for p in main._arg("part").split(","):
 		await _go(main, hero, d, p)
