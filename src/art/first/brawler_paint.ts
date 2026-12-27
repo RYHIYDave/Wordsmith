@@ -1,13 +1,6 @@
-// THE PAINTER UNDER THE HEROES DRAWN LARGE (begun with the Warrior, art/warrior_first.ts). Numbers in, dots out; it knows nothing of any hero.
-// It has the best of its three elders and none of their ink: the solid of art/solid_anew.ts and art/anew_solid.ts (one light from the upper left, the
-// figure's own shadow on itself with a sharp edge, sixteen looks at every dot, each dot of ONE part), the Demon's two lights (art/demon_solid.ts: what burns
-// on him lights him), and what a man in steel wants besides:
-//   - PLATES ARE ROUND, their steps of light are not: the way a plate faces turns smoothly over it, and the tone is cut from that in clear steps, so
-//     that a light on a shoulder has the shape a painter would give it and not that of the net it is made of;
-//   - STEEL IS NO CLOTH (`steel`): it has a lit sky over it, a dark land before it and a paler floor under it, and throws all three back;
-//   - A WORN EDGE is a line of light where a plate ends toward the light; under it the next plate goes dark in its own colour. No black line anywhere;
-//   - DEPTH: what is near the eye is a little lighter, what is far a little darker and colder (`far`);
-//   - MARKS (`line`, `dot`): rivets, a slit, a seam: laid dot by dot on the part they belong to, seen only where it is.
+// THE PAINTER UNDER THE BRAWLER. It is the Warrior's (art/first_paint.ts on art/warrior-first, 27 Dec 2026, by his helper), taken as it stood that night into a file of
+// his own so that neither has to wait for the other: one light from the upper left, the figure's own shadow on itself with a sharp edge, sixteen looks at every dot, each
+// dot of ONE part, tones cut from the light in clear steps; no black line anywhere. Numbers in, dots out; it knows nothing of any hero.
 // HOW A HERO IS BUILT WITH IT: `new Form()`, a stuff for each thing he is made of, `part(name, stuff)`, then `loft`, `sheet`, `quad`, `ball` ...; `paint(form, cam)`.
 // Lengths are the skeleton's: x the way he faces, y to his left, z up; an upright length of 1 is one dot of the picture.
 import { Px, rgba } from '../../engine/px';
