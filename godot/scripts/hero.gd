@@ -2051,7 +2051,10 @@ func heal_k() -> float:
 
 func _process(dt: float) -> void:
 	_clock += dt
-	if world.distance_to(_stood_at) > PortalRun.STANDS["within"]:
+	if _knock_t > 0.0 or held > 0.0:
+		# (thrown or dragged is not gone of himself)
+		_stood_at = world
+	elif world.distance_to(_stood_at) > float(PortalRun.STANDS["within"]):
 		_stood_at = world
 		_stood_from = _clock
 	if not scene_on:
