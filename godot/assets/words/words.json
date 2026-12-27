@@ -2513,7 +2513,7 @@
     "Amulet: Physical Damage or Strength or Added Damage.",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "poison": {
    "gear": [
@@ -2523,7 +2523,7 @@
     "Off hand: Poison Resistance or Poison Damage.",
     "Helm, chest, belt, boots: Poison Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "frost": {
    "gear": [
@@ -2533,7 +2533,7 @@
     "Off hand: Frost Resistance or Frost Damage.",
     "Helm, chest, belt, boots: Frost Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "fire": {
    "gear": [
@@ -2543,7 +2543,7 @@
     "Off hand: Fire Resistance or Fire Damage.",
     "Helm, chest, belt, boots: Fire Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "lightning": {
    "gear": [
@@ -2553,7 +2553,7 @@
     "Off hand: Lightning Resistance or Lightning Damage.",
     "Helm, chest, belt, boots: Lightning Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "swift": {
    "gear": [
@@ -2562,14 +2562,14 @@
     "Boots: Movement Speed or Dexterity or Dodge.",
     "Off hand, helm, chest, belt: Dodge or Dexterity."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "twin": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Chance or Dexterity.",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "leech": {
    "gear": [
@@ -2577,14 +2577,14 @@
     "Gloves, ring, amulet: Life on Hit or Life on Kill or Max Life.",
     "Off hand, helm, chest, belt, boots: Max Life or Life Regen."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "volatile": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Max Mana or Intelligence."
@@ -2596,7 +2596,7 @@
     "Gloves: Chance to Stun or Strength or Armour.",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "precise": {
    "gear": [
@@ -2604,7 +2604,7 @@
     "Off hand: Critical Damage or Dexterity or Critical Chance.",
     "Helm, chest, belt, boots: Critical Damage or Dexterity."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "frenzied": {
    "gear": [
@@ -2612,14 +2612,14 @@
     "Off hand: Movement Speed or Strength or Attack Speed.",
     "Helm, chest, belt, boots: Movement Speed or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "guarding": {
    "gear": [
     "Weapon, gloves, ring, amulet: Barrier or Strength.",
     "Off hand, helm, chest, belt, boots: Barrier or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "lasting": {
    "gear": [
@@ -2627,14 +2627,14 @@
     "Ring, amulet: Damage or Intelligence or Life Regen.",
     "Off hand, helm, chest, belt, boots: Life Regen or Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "fleeting": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Dexterity.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Dexterity."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Mana Cost or Dexterity.",
     "Off hand, helm, chest, belt, boots: Mana Cost or Dexterity."
@@ -2645,20 +2645,20 @@
     "Weapon, gloves, ring, amulet: Area of Effect or Strength.",
     "Off hand, helm, chest, belt, boots: Armour or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "pulling": {
    "gear": [
     "Weapon, gloves, ring, amulet: Pickup Reach.",
     "Off hand, helm, chest, belt, boots: Pickup Reach."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "splitting": {
    "gear": [
     "At the bench: a piece becomes two pieces, and the two pieces share the properties."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "hexing": {
    "gear": [
@@ -2666,14 +2666,14 @@
     "Off hand: Intelligence or Damage.",
     "Helm, chest, belt, boots: Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "stilling": {
    "gear": [
     "Weapon, gloves, ring, amulet: Cooldown Recovery or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Mana Cost or Intelligence.",
     "Off hand, helm, chest, belt, boots: Mana Cost or Intelligence."
@@ -2683,28 +2683,28 @@
    "gear": [
     "At the bench: a second piece of the same kind bound into the first, four properties in all."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "piercing": {
    "gear": [
     "Weapon, gloves, ring, amulet: Critical Damage or Dexterity.",
     "Off hand, helm, chest, belt, boots: Critical Damage or Dexterity."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "bleeding": {
    "gear": [
     "Weapon, gloves, ring, amulet: Physical Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Life Regen or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "reaping": {
    "gear": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Life on Kill or Intelligence.",
     "Off hand, helm, chest, belt, boots: Mana Cost or Intelligence."
@@ -2715,14 +2715,14 @@
     "Weapon, gloves, ring, amulet: Damage or Strength.",
     "Off hand, helm, chest, belt, boots: Max Life or Strength."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "surging": {
    "gear": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Cooldown Recovery or Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon, gloves, ring, amulet: Area of Effect or Intelligence.",
     "Off hand, helm, chest, belt, boots: Mana Regen or Intelligence."
@@ -2733,14 +2733,14 @@
     "Weapon, gloves, ring, amulet: Gold Find or Dexterity.",
     "Off hand, helm, chest, belt, boots: Magic Find or Dexterity or Gold Find."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "mirroring": {
    "gear": [
     "Weapon, gloves, ring, amulet: Damage or Intelligence.",
     "Off hand, helm, chest, belt, boots: Barrier or Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "eruption": {
    "gear": [
@@ -2750,7 +2750,7 @@
     "Gloves, ring: Physical Damage and Fire Damage, or Physical Damage and Added Fire Damage, or Physical Damage and Fire Resistance, or Added Damage and Fire Damage, or Added Damage and Added Fire Damage, or Added Damage and Fire Resistance, or Strength and Fire Damage, or Strength and Added Fire Damage, or Strength and Fire Resistance.",
     "Amulet: Physical Damage and Fire Damage, or Physical Damage and Fire Resistance, or Strength and Fire Damage, or Strength and Fire Resistance, or Added Damage and Fire Damage, or Added Damage and Fire Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "avalanche": {
    "gear": [
@@ -2760,7 +2760,7 @@
     "Gloves, ring: Physical Damage and Frost Damage, or Physical Damage and Added Frost Damage, or Physical Damage and Frost Resistance, or Added Damage and Frost Damage, or Added Damage and Added Frost Damage, or Added Damage and Frost Resistance, or Strength and Frost Damage, or Strength and Added Frost Damage, or Strength and Frost Resistance.",
     "Amulet: Physical Damage and Frost Damage, or Physical Damage and Frost Resistance, or Strength and Frost Damage, or Strength and Frost Resistance, or Added Damage and Frost Damage, or Added Damage and Frost Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "thunder": {
    "gear": [
@@ -2770,7 +2770,7 @@
     "Gloves, ring: Physical Damage and Lightning Damage, or Physical Damage and Added Lightning Damage, or Physical Damage and Lightning Resistance, or Added Damage and Lightning Damage, or Added Damage and Added Lightning Damage, or Added Damage and Lightning Resistance, or Strength and Lightning Damage, or Strength and Added Lightning Damage, or Strength and Lightning Resistance.",
     "Amulet: Physical Damage and Lightning Damage, or Physical Damage and Lightning Resistance, or Strength and Lightning Damage, or Strength and Lightning Resistance, or Added Damage and Lightning Damage, or Added Damage and Lightning Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "blight": {
    "gear": [
@@ -2780,7 +2780,7 @@
     "Gloves, ring: Physical Damage and Poison Damage, or Physical Damage and Added Poison Damage, or Physical Damage and Poison Resistance, or Added Damage and Poison Damage, or Added Damage and Added Poison Damage, or Added Damage and Poison Resistance, or Strength and Poison Damage, or Strength and Added Poison Damage, or Strength and Poison Resistance.",
     "Amulet: Physical Damage and Poison Damage, or Physical Damage and Poison Resistance, or Strength and Poison Damage, or Strength and Poison Resistance, or Added Damage and Poison Damage, or Added Damage and Poison Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "scald": {
    "gear": [
@@ -2790,7 +2790,7 @@
     "Gloves, ring: Fire Damage and Frost Damage, or Fire Damage and Added Frost Damage, or Fire Damage and Frost Resistance, or Added Fire Damage and Frost Damage, or Added Fire Damage and Added Frost Damage, or Added Fire Damage and Frost Resistance, or Fire Resistance and Frost Damage, or Fire Resistance and Added Frost Damage, or Fire Resistance and Frost Resistance.",
     "Amulet: Fire Damage and Frost Damage, or Fire Damage and Frost Resistance, or Fire Resistance and Frost Damage, or Fire Resistance and Frost Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "wildfire": {
    "gear": [
@@ -2800,7 +2800,7 @@
     "Gloves, ring: Fire Damage and Lightning Damage, or Fire Damage and Added Lightning Damage, or Fire Damage and Lightning Resistance, or Added Fire Damage and Lightning Damage, or Added Fire Damage and Added Lightning Damage, or Added Fire Damage and Lightning Resistance, or Fire Resistance and Lightning Damage, or Fire Resistance and Added Lightning Damage, or Fire Resistance and Lightning Resistance.",
     "Amulet: Fire Damage and Lightning Damage, or Fire Damage and Lightning Resistance, or Fire Resistance and Lightning Damage, or Fire Resistance and Lightning Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "fumes": {
    "gear": [
@@ -2810,7 +2810,7 @@
     "Gloves, ring: Fire Damage and Poison Damage, or Fire Damage and Added Poison Damage, or Fire Damage and Poison Resistance, or Added Fire Damage and Poison Damage, or Added Fire Damage and Added Poison Damage, or Added Fire Damage and Poison Resistance, or Fire Resistance and Poison Damage, or Fire Resistance and Added Poison Damage, or Fire Resistance and Poison Resistance.",
     "Amulet: Fire Damage and Poison Damage, or Fire Damage and Poison Resistance, or Fire Resistance and Poison Damage, or Fire Resistance and Poison Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "hailstorm": {
    "gear": [
@@ -2820,7 +2820,7 @@
     "Gloves, ring: Frost Damage and Lightning Damage, or Frost Damage and Added Lightning Damage, or Frost Damage and Lightning Resistance, or Added Frost Damage and Lightning Damage, or Added Frost Damage and Added Lightning Damage, or Added Frost Damage and Lightning Resistance, or Frost Resistance and Lightning Damage, or Frost Resistance and Added Lightning Damage, or Frost Resistance and Lightning Resistance.",
     "Amulet: Frost Damage and Lightning Damage, or Frost Damage and Lightning Resistance, or Frost Resistance and Lightning Damage, or Frost Resistance and Lightning Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "frostbite": {
    "gear": [
@@ -2830,7 +2830,7 @@
     "Gloves, ring: Frost Damage and Poison Damage, or Frost Damage and Added Poison Damage, or Frost Damage and Poison Resistance, or Added Frost Damage and Poison Damage, or Added Frost Damage and Added Poison Damage, or Added Frost Damage and Poison Resistance, or Frost Resistance and Poison Damage, or Frost Resistance and Added Poison Damage, or Frost Resistance and Poison Resistance.",
     "Amulet: Frost Damage and Poison Damage, or Frost Damage and Poison Resistance, or Frost Resistance and Poison Damage, or Frost Resistance and Poison Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "contagion": {
    "gear": [
@@ -2840,7 +2840,7 @@
     "Gloves, ring: Lightning Damage and Poison Damage, or Lightning Damage and Added Poison Damage, or Lightning Damage and Poison Resistance, or Added Lightning Damage and Poison Damage, or Added Lightning Damage and Added Poison Damage, or Added Lightning Damage and Poison Resistance, or Lightning Resistance and Poison Damage, or Lightning Resistance and Added Poison Damage, or Lightning Resistance and Poison Resistance.",
     "Amulet: Lightning Damage and Poison Damage, or Lightning Damage and Poison Resistance, or Lightning Resistance and Poison Damage, or Lightning Resistance and Poison Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "demolition": {
    "gear": [
@@ -2848,7 +2848,7 @@
     "Off hand, helm, chest, belt, boots: Armour and Cooldown Recovery, or Armour and Intelligence, or Strength and Cooldown Recovery, or Strength and Intelligence.",
     "Amulet: Physical Damage and Area of Effect, or Physical Damage and Intelligence, or Strength and Area of Effect, or Strength and Intelligence, or Added Damage and Area of Effect, or Added Damage and Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon, gloves, ring: Physical Damage and Area of Effect, or Physical Damage and Intelligence, or Added Damage and Area of Effect, or Added Damage and Intelligence, or Strength and Area of Effect, or Strength and Intelligence.",
     "Off hand, helm, chest, belt, boots: Armour and Max Mana, or Armour and Intelligence, or Strength and Max Mana, or Strength and Intelligence.",
@@ -2863,7 +2863,7 @@
     "Gloves, ring: Fire Damage and Area of Effect, or Fire Damage and Intelligence, or Added Fire Damage and Area of Effect, or Added Fire Damage and Intelligence, or Fire Resistance and Area of Effect, or Fire Resistance and Intelligence.",
     "Amulet: Fire Damage and Area of Effect, or Fire Damage and Intelligence, or Fire Resistance and Area of Effect, or Fire Resistance and Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon: Fire Damage and Area of Effect, or Fire Damage and Intelligence, or Added Fire Damage and Area of Effect, or Added Fire Damage and Intelligence.",
     "Off hand: Fire Resistance and Max Mana, or Fire Resistance and Intelligence, or Fire Damage and Max Mana, or Fire Damage and Intelligence.",
@@ -2880,7 +2880,7 @@
     "Gloves, ring: Frost Damage and Area of Effect, or Frost Damage and Intelligence, or Added Frost Damage and Area of Effect, or Added Frost Damage and Intelligence, or Frost Resistance and Area of Effect, or Frost Resistance and Intelligence.",
     "Amulet: Frost Damage and Area of Effect, or Frost Damage and Intelligence, or Frost Resistance and Area of Effect, or Frost Resistance and Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon: Frost Damage and Area of Effect, or Frost Damage and Intelligence, or Added Frost Damage and Area of Effect, or Added Frost Damage and Intelligence.",
     "Off hand: Frost Resistance and Max Mana, or Frost Resistance and Intelligence, or Frost Damage and Max Mana, or Frost Damage and Intelligence.",
@@ -2897,7 +2897,7 @@
     "Gloves, ring: Lightning Damage and Area of Effect, or Lightning Damage and Intelligence, or Added Lightning Damage and Area of Effect, or Added Lightning Damage and Intelligence, or Lightning Resistance and Area of Effect, or Lightning Resistance and Intelligence.",
     "Amulet: Lightning Damage and Area of Effect, or Lightning Damage and Intelligence, or Lightning Resistance and Area of Effect, or Lightning Resistance and Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon: Lightning Damage and Area of Effect, or Lightning Damage and Intelligence, or Added Lightning Damage and Area of Effect, or Added Lightning Damage and Intelligence.",
     "Off hand: Lightning Resistance and Max Mana, or Lightning Resistance and Intelligence, or Lightning Damage and Max Mana, or Lightning Damage and Intelligence.",
@@ -2914,7 +2914,7 @@
     "Gloves, ring: Poison Damage and Area of Effect, or Poison Damage and Intelligence, or Added Poison Damage and Area of Effect, or Added Poison Damage and Intelligence, or Poison Resistance and Area of Effect, or Poison Resistance and Intelligence.",
     "Amulet: Poison Damage and Area of Effect, or Poison Damage and Intelligence, or Poison Resistance and Area of Effect, or Poison Resistance and Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon: Poison Damage and Area of Effect, or Poison Damage and Intelligence, or Added Poison Damage and Area of Effect, or Added Poison Damage and Intelligence.",
     "Off hand: Poison Resistance and Max Mana, or Poison Resistance and Intelligence, or Poison Damage and Max Mana, or Poison Damage and Intelligence.",
@@ -2931,7 +2931,7 @@
     "Gloves, ring: Life on Hit and Poison Damage, or Life on Hit and Added Poison Damage, or Life on Hit and Poison Resistance, or Life on Kill and Poison Damage, or Life on Kill and Added Poison Damage, or Life on Kill and Poison Resistance, or Max Life and Poison Damage, or Max Life and Added Poison Damage, or Max Life and Poison Resistance.",
     "Amulet: Life on Hit and Poison Damage, or Life on Hit and Poison Resistance, or Life on Kill and Poison Damage, or Life on Kill and Poison Resistance, or Max Life and Poison Damage, or Max Life and Poison Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "cauterize": {
    "gear": [
@@ -2941,7 +2941,7 @@
     "Gloves, ring: Life on Hit and Fire Damage, or Life on Hit and Added Fire Damage, or Life on Hit and Fire Resistance, or Life on Kill and Fire Damage, or Life on Kill and Added Fire Damage, or Life on Kill and Fire Resistance, or Max Life and Fire Damage, or Max Life and Added Fire Damage, or Max Life and Fire Resistance.",
     "Amulet: Life on Hit and Fire Damage, or Life on Hit and Fire Resistance, or Life on Kill and Fire Damage, or Life on Kill and Fire Resistance, or Max Life and Fire Damage, or Max Life and Fire Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "forking": {
    "gear": [
@@ -2951,7 +2951,7 @@
     "Gloves, ring: Critical Chance and Lightning Damage, or Critical Chance and Added Lightning Damage, or Critical Chance and Lightning Resistance, or Dexterity and Lightning Damage, or Dexterity and Added Lightning Damage, or Dexterity and Lightning Resistance.",
     "Amulet: Critical Chance and Lightning Damage, or Critical Chance and Lightning Resistance, or Dexterity and Lightning Damage, or Dexterity and Lightning Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "shiver": {
    "gear": [
@@ -2961,7 +2961,7 @@
     "Gloves, ring: Critical Chance and Frost Damage, or Critical Chance and Added Frost Damage, or Critical Chance and Frost Resistance, or Dexterity and Frost Damage, or Dexterity and Added Frost Damage, or Dexterity and Frost Resistance.",
     "Amulet: Critical Chance and Frost Damage, or Critical Chance and Frost Resistance, or Dexterity and Frost Damage, or Dexterity and Frost Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "sunder": {
    "gear": [
@@ -2970,7 +2970,7 @@
     "Gloves: Chance to Stun and Physical Damage, or Chance to Stun and Added Damage, or Chance to Stun and Strength, or Strength and Physical Damage, or Strength and Added Damage, or Armour and Physical Damage, or Armour and Added Damage, or Armour and Strength.",
     "Amulet: Chance to Stun and Physical Damage, or Chance to Stun and Strength, or Strength and Physical Damage, or Chance to Stun and Added Damage, or Strength and Added Damage."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "fervor": {
    "gear": [
@@ -2980,7 +2980,7 @@
     "Gloves, ring: Attack Speed and Fire Damage, or Attack Speed and Added Fire Damage, or Attack Speed and Fire Resistance, or Strength and Fire Damage, or Strength and Added Fire Damage, or Strength and Fire Resistance.",
     "Amulet: Attack Speed and Fire Damage, or Attack Speed and Fire Resistance, or Strength and Fire Damage, or Strength and Fire Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "rimeward": {
    "gear": [
@@ -2990,14 +2990,14 @@
     "Gloves, ring: Barrier and Frost Damage, or Barrier and Added Frost Damage, or Barrier and Frost Resistance, or Strength and Frost Damage, or Strength and Added Frost Damage, or Strength and Frost Resistance.",
     "Amulet: Barrier and Frost Damage, or Barrier and Frost Resistance, or Strength and Frost Damage, or Strength and Frost Resistance."
    ],
-   "note": "Both properties at once, each a little weaker than alone."
+   "note": "Both properties, each a bit weaker than alone."
   },
   "implode": {
    "gear": [
     "Weapon, gloves, amulet, ring: Pickup Reach and Area of Effect, or Pickup Reach and Intelligence.",
     "Off hand, helm, chest, belt, boots: Pickup Reach and Cooldown Recovery, or Pickup Reach and Intelligence."
    ],
-   "note": "Both properties at once, each a little weaker than alone.",
+   "note": "Both properties, each a bit weaker than alone.",
    "gearMana": [
     "Weapon, gloves, amulet, ring: Pickup Reach and Area of Effect, or Pickup Reach and Intelligence.",
     "Off hand, helm, chest, belt, boots: Pickup Reach and Max Mana, or Pickup Reach and Intelligence."

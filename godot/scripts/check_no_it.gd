@@ -6,7 +6,50 @@ extends RefCounted
 const HEROES := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon", "necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
 
 
+## `--part=fit` (with a screen): every word read on the smallest panel there is for it (the wordsmith's shelf on a phone, 525 x 280 dots), each of its four texts:
+## how many lose a line at the panel's foot (pages_anew.gd word_panel draws no line past it).
+func _fit(main) -> void:
+	var P := load("res://scripts/pages_anew.gd")
+	var S := preload("res://scripts/slate.gd")
+	var L = main.loot
+	var ci := Control.new()
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	main.add_child(layer)
+	layer.add_child(ci)
+	var now := ["power", "front"]
+	var drawn: Array = [[]]
+	ci.draw.connect(func():
+		drawn[0] = []
+		P.word_panel(ci, L, "", Rect2(100, 180, 525, 280), now[0], now[1]))
+	S.ear = func(_kind, c, _r, s, _n, _al, _c, _sh):
+		if c == ci:
+			drawn[0].append(s)
+	var n := 0
+	if main._place != null:
+		main._place.visible = false
+	var cut: Array = []
+	for w in main.Words.data()["words"]:
+		for side in ["front", "behind", "gear", "monster"]:
+			L._know(w)[side] = true
+			now[0] = w
+			now[1] = side
+			ci.queue_redraw()
+			await main.get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var want: String = str(P.word_text(L, w, side)[0]).replace("\n", " ").strip_edges()
+			var got := " ".join(PackedStringArray(drawn[0]))
+			n += 1
+			if want != "" and not got.contains(want.get_slice(" ", want.get_slice_count(" ") - 1)) or not got.ends_with(want.right(12)):
+				cut.append("%s.%s" % [w, side])
+	S.ear = Callable()
+	print("NOIT FIT %d texts of words on the small panel, %d cut off: %s" % [n, cut.size(), cut])
+
+
 func run(main, _hero, dir: String) -> void:
+	if main._arg("part") == "fit":
+		await _fit(main)
+		return
 	var out: Array = []
 	var W = main.Words
 	var Talents := load("res://scripts/talents.gd")

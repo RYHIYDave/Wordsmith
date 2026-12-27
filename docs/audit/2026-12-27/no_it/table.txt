@@ -41,7 +41,7 @@ words/words skills.spear.desc | A crystal lance that pierces every enemy in its 
 words/words skills.beam.desc | HOLD: a beam toward your finger for 2 seconds, hitting every enemy in its line every 0.2 seconds for 50% damage. | HOLD: a beam toward your finger for 2 seconds, hitting every enemy in line every 0.2 seconds for 50% damage.
 words/words skills.snipe.desc | HOLD to draw for up to 1.5 seconds, then release: an arrow that pierces all enemies and knocks them back. The longer you draw, the harder, wider and faster the arrow. | HOLD to draw for up to 1.5 seconds, then release: an arrow that pierces all enemies and knocks enemies back. The longer you draw, the harder, wider and faster the arrow.
 words/words classes.warlock.blurb | A demon inside. It wants out. | A demon inside wants out.
-words/words page.power.note | Both at once, each a little weaker than its word alone. | Both properties at once, each a little weaker than alone.
+words/words page.power.note | Both at once, each a little weaker than its word alone. | Both properties, each a bit weaker than alone.
 words/words page.splitting.gear.0 | At the bench: one piece made two, its properties shared between them. | At the bench: a piece becomes two pieces, and the two pieces share the properties.
 words/words page.power2.note | Half as strong again as Power. | 50% stronger than Power.
 words/words page.fire2.note | Half as strong again as Flame. | 50% stronger than Flame.
@@ -557,6 +557,7 @@ words/class_words words.charging.about | The word of the closing distance. The b
 words/class_words words.charging.frontText | Lunge up to 3 tiles at the enemy before the attack lands. After a lunge of 2 tiles or more, it hits 25% harder. | Lunge up to 3 tiles at the enemy before the attack lands. After a lunge of 2 tiles or more, the attack deals 25% more damage.
 words/class_words words.charging.monsterText | Lunges at you before its blow. | Lunges at you before the blow.
 words/class_words words.finisher.monsterText | Every third blow it lands, lands again. | Every third blow that lands, lands again.
+words/class_words page.smoking.note | Both at once, each a little weaker than its word alone. | Both properties at once, each a little weaker than alone.
 talents trees.warrior.talents.7.text | Melee attacks hit every enemy in their arc. | Melee attacks hit every enemy in the attack's arc.
 talents trees.warrior.talents.13.text | Shoulder Charge carries the enemies it hits with you, then stuns them for 0.8 seconds where you stop. 50% reduced duration on Elites. Does not affect Bosses. | Shoulder Charge carries every enemy hit along, then stuns the carried enemies for 0.8 seconds where you stop. 50% reduced duration on Elites. Does not affect Bosses.
 talents trees.warrior.talents.14.text | Smash hits every enemy in a half circle in front of you. | Smash hits every enemy in a 180-degree arc in front of you.
@@ -902,4 +903,4 @@ heroes/tree_spellslinger.gd:42 | Each Quickdraw that hits makes that enemy take 
 heroes/warlock.gd:58 | Throw chains of smoke up to 9 tiles. Every enemy within 3.5 tiles of where they land is Cursed. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, its burns spread to enemies nearby. | Throw chains of smoke up to 9 tiles. Every enemy within 3.5 tiles of the chains is Cursed. Curse: Take 40% of attack damage per second for 6 seconds. When a Cursed enemy dies, the enemy's burns spread to nearby enemies.
 heroes/warlock.gd:157 | Every enemy within 6 tiles takes 80% damage, is knocked back 2.4 tiles and Staggered. Every burn on a Cursed or Burning enemy deals 150% of its remaining damage at once. | Every enemy within 6 tiles takes 80% damage, is knocked back 2.4 tiles and Staggered. Every burn on a Cursed or Burning enemy deals 150% of the burn's remaining damage at once.
 heroes/warlock.gd:170 | Demon Form's roar is 50% wider, Curses every enemy it hits, and makes them flee for 2 seconds. Bosses do not flee. | Demon Form's roar is 50% wider, Curses every enemy hit, and makes cursed enemies flee for 2 seconds. Bosses do not flee.
-CHANGED 904 different lines; longer by more than a fifth: 0
+CHANGED 905 different lines; longer by more than a fifth: 0
