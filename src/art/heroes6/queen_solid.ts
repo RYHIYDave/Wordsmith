@@ -192,7 +192,7 @@ export class Clay {
 
 // ---- the picture -----------------------------------------------------------------------------------------------------------------------------
 /** A picture laid by hand on a place of her: a face, a hand. Rows of letters, each a colour of `ink`; `.` leaves what is there. (`x`, `y`): the letter that lies on the place. */
-export interface Stamp { on: V3; x: number; y: number; rows: readonly string[]; ink: Readonly<Record<string, string>>; /** Only over these parts (all, if not said). */ over?: RegExp; /** Lies on nothing nearer than its place by more than this. */ near?: number; /** Behind all of her: only where nothing is. */ behind?: boolean }
+export interface Stamp { on: V3; x: number; y: number; rows: readonly string[]; ink: Readonly<Record<string, string>>; /** Only over these parts (all, if not said). */ over?: RegExp; /** Lies on nothing nearer than its place by more than this. */ near?: number; /** Behind all of her: only where nothing is. */ behind?: boolean; /** Under these parts of hers. */ under?: RegExp }
 export interface View { view: PaintView; w: number; h: number; ax: number; ay: number }
 export interface Painted { px: Px; part: Int32Array; stuff: Int32Array; tone: Int8Array; z: Float32Array; names: readonly string[]; at: (p: V3) => readonly [number, number] }
 
@@ -399,6 +399,7 @@ export function paint(clay: Clay, v: View, stamps: readonly Stamp[] = [], light:
       const x = X + i, y = Y + j, k = y * W + x;
       if (x < 0 || y < 0 || x >= W || y >= H) return;
       if (s.behind && d[k * 4 + 3]) return;
+      if (s.under && part[k] >= 0 && s.under.test(clay.names[part[k]])) return;
       if (s.over && (part[k] < 0 || !s.over.test(clay.names[part[k]]))) return;
       if (s.near !== undefined && z1[k] - zs > s.near) return;
       if (c === '-') { d[k * 4 + 3] = 0; part[k] = -1; return; }
