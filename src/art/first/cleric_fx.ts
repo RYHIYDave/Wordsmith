@@ -33,6 +33,12 @@ function wayOf(m: Move, t: number, back: number, eye: V3): Seen[] {
 }
 const put = (f: Form, P: readonly V3[], eye: V3, U: readonly number[]): void => { for (let i = 1; i < P.length - 1; i++) f.tri(P[0], P[i], P[i + 1], eye, eye, eye, [U[0], 0], [U[i], 0], [U[i + 1], 0]); };
 
+/** (for the force card) How long the longest bristle of a sweep is as it is painted: dots of the picture, seen through `at`. */
+export function sweepLong(m: Move, t: number, eye: V3, back: number, seed: number, long: number, at: (p: V3) => readonly [number, number]): number {
+  const W = wayOf(m, t, back, eye), N = 9, most = Math.max(...Array.from({ length: N }, (_, i) => { const k = ((i + 0.5) / N) * 2 - 1; return clamp(((i % 3 === 1 ? 0.82 : 0.46) + 0.34 * (hash(i, seed, 41) - 0.4) + 0.12 * (1 - k * k)) * long, 0.15, 1); }));
+  let far = 0; for (let i = 0; i < Math.floor((W.length - 1) * most); i++) { const a = at(W[i].iron), b = at(W[i + 1].iron); far += Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  return far;
+}
 export function laySweep(f: Form, m: Move, t: number, eye: V3, o: { left?: number; seed?: number; hot?: boolean; back?: number; /** how long its bristles are (1) */ long?: number } = {}): void {
   const left = o.left ?? 1, seed = o.seed ?? 1, W = wayOf(m, t, o.back ?? 1.9, eye), M = W.length - 1, R = CF_FLAIL.spikes, stuff = o.hot ? STUFF.light : STUFF.iron, N = 9;
   const at = (a: number, k: number): { p: V3; v: number } => { const x = clamp(a) * M, i = Math.min(M - 1, Math.floor(x)), u = x - i, p = W[i], q = W[i + 1]; return { p: add(lerp3(p.iron, q.iron, u), mul(lerp3(p.side, q.side, u), k * R)), v: p.v + (q.v - p.v) * u }; };
