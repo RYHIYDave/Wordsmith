@@ -23,17 +23,18 @@ const PANES := 6
 const BEHIND := 0.3
 const AHEAD := 3.1
 const SEEN := 6.5
-## HER GLASSES (act3/gqueen_fight_marks.gd HALL, the last her great one): the wall's line and the middle, how wide and high the glass is, which way its light falls over the
-## floor for each unit it falls. None straight out from its wall, and none from glass to glass: so go her blows.
+## HER GLASSES (act3/gqueen_fight_marks.gd HALL, the last her great one): the wall's line and the middle, how wide the glass is, how long its shape lies on the floor (tiles, never
+## more than one and a half times as long as the glass is high), and how far it leans aside for each tile it goes out from the wall. None straight out, and none from
+## glass to glass: so go her blows. No two of them cross.
 const GLASSES := [
-	{"of": 0, "face": 0, "p": 35.3, "c": 133.1, "w": 1.5, "h": 2.5, "way": Vector2(2.3, 2.0)},
-	{"of": 1, "face": 0, "p": 35.3, "c": 137.5, "w": 1.5, "h": 2.5, "way": Vector2(-1.5, 2.7)},
-	{"of": 2, "face": 0, "p": 35.3, "c": 141.9, "w": 1.5, "h": 2.5, "way": Vector2(1.9, 2.8)},
-	{"of": 3, "face": 0, "p": 35.3, "c": 146.3, "w": 1.5, "h": 2.5, "way": Vector2(-2.3, 2.3)},
-	{"of": 4, "face": 0, "p": 35.3, "c": 150.7, "w": 1.5, "h": 2.5, "way": Vector2(-1.2, 2.2)},
-	{"of": 6, "face": 1, "p": 132.3, "c": 44.5, "w": 2.3, "h": 3.2, "way": Vector2(2.7, 1.1)},
+	{"of": 0, "face": 0, "p": 35.3, "c": 133.1, "w": 1.5, "h": 2.5, "long": 3.4, "lean": 0.95},
+	{"of": 1, "face": 0, "p": 35.3, "c": 137.5, "w": 1.5, "h": 2.5, "long": 3.6, "lean": 0.4},
+	{"of": 2, "face": 0, "p": 35.3, "c": 141.9, "w": 1.5, "h": 2.5, "long": 3.7, "lean": 0.14},
+	{"of": 3, "face": 0, "p": 35.3, "c": 146.3, "w": 1.5, "h": 2.5, "long": 3.4, "lean": 0.72},
+	{"of": 4, "face": 0, "p": 35.3, "c": 150.7, "w": 1.5, "h": 2.5, "long": 3.6, "lean": 0.24},
+	{"of": 6, "face": 1, "p": 132.3, "c": 44.5, "w": 2.3, "h": 3.2, "long": 4.7, "lean": 0.42},
 ]
-const GLASS_FOOT := 0.14
+const GLASS_FOOT := 0.12
 ## (the day's own way in her hall: gallery_anew.ts HALL_DAY)
 const HALL_DAY := Vector2(1.9, -2.0)
 ## (the glasses that never show her: she is not in every one)
@@ -56,24 +57,25 @@ int gone(vec2 f) {
 	}
 	return 0;
 }
-// HER GLASSES' LIGHT in her hall: how many of their shapes lie on a place, two for each, three in its gleams. (face, line, middle, how blind; wide, high, its way over the floor)
+// HER GLASSES' LIGHT in her hall. (face, line, middle, how blind; wide, long, its lean)
 uniform vec4 gl[6];
 uniform vec4 gw[6];
 uniform vec4 hall = vec4(0.0);
+bool in_hall(vec2 f) { return f.x > hall.x && f.y > hall.y && f.x < hall.z && f.y < hall.w; }
+// (how much lighter a place is by it: a glass's own shape, straight sides and a round arch at its far end; the glass's frame, a thin darker line just inside
+// the rim; two gleams aslant, a step more; where two touch, a step more)
 int thrown(vec2 f) {
-	if (f.x < hall.x || f.y < hall.y || f.x > hall.z || f.y > hall.w) return 0;
 	int d = 0;
 	for (int i = 0; i < 6; i++) {
 		if (gl[i].w >= 1.0) continue;
-		float z = gl[i].x < 0.5 ? (f.y - gl[i].y) / gw[i].w : (f.x - gl[i].y) / gw[i].z;
-		float u = gl[i].x < 0.5 ? f.x - gw[i].z * z - gl[i].z : f.y - gw[i].w * z - gl[i].z;
-		float b = z - 0.14, r = gw[i].x * 0.5, up = b - (gw[i].y - r);
-		// (its shape; and in it the two gleams that lie aslant on each of her glasses: a step more)
+		float out_ = (gl[i].x < 0.5 ? f.y : f.x) - gl[i].y;
+		float b = out_ - 0.12, r = gw[i].x * 0.5;
+		if (b < 0.0 || b > gw[i].y) continue;
+		float u = (gl[i].x < 0.5 ? f.x : f.y) - gw[i].z * out_ - gl[i].z, up = b - (gw[i].y - r);
 		float e = max(up > 0.0 ? length(vec2(u, up)) - r : abs(u) - r, -b);
-		if (e < 0.0 && h1(floor(vec2(u, b) * 5.0)) >= gl[i].w) {
-			float q = b / gw[i].y - 0.55 * u / r;
-			d += (q > 0.3 && q < 0.56) || (q > 0.68 && q < 0.78) ? 3 : 2;
-		}
+		if (e > 0.0 || h1(floor(vec2(u, b) * 5.0)) < gl[i].w) continue;
+		float q = b / gw[i].y - 0.22 * u / r;
+		d += e > -0.17 && e < -0.1 ? 1 : (d > 0 ? 1 : 3) + ((q > 0.34 && q < 0.52) || (q > 0.62 && q < 0.7) ? 1 : 0);
 	}
 	return d;
 }
@@ -102,7 +104,8 @@ int lit_dot(int n, vec2 f) {
 	if (g == 2 && n < 10) return mod(floor(f.x) + floor(f.y), 2.0) < 0.5 ? 4 : 3;
 	if (t < 5) return n;
 	if (g > 0) return shaded(n);
-	return n - min(t - 3, flake(f));
+	// (no flakes' shadows in her hall: on a phone they are spots)
+	return in_hall(f) ? n : n - min(t - 3, flake(f));
 }
 """
 ## (the ground's own dots: those in the light; the panes, behind which it snows)
@@ -115,11 +118,14 @@ const GROUND_AT := """
 			if (h1(g + float(i) * 9.0) > 0.45 && length(q - g - 0.3 - 0.4 * vec2(h1(g + 1.7), h1(g + 4.1))) < (i == 0 ? 0.14 : 0.13)) n = max(int(rows.x), n - (i == 0 ? 4 : 2));
 		}
 	} else if (n > 0 && n < int(rows.y)) n = lit_dot(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);
-	// (marble and the runner: two steps lighter, three in a gleam, each square still its own; where two of them cross, or one lies in the day, a step more)
+	// (marble and the runner, each square still its own; never lighter than the window's own day)
 	if ((n > 0 && n < 10) || (n > int(rows.z) && n < int(rows.z) + 10)) {
 		vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5;
-		int d = thrown(f), t = (n - 1) % 9;
-		if (d > 0) n += min(8 - t, t >= 5 ? d / 2 : max(1, 1 + min(d / 2, 2) + (d & 1) - min(1, flake(f))));
+		if (in_hall(f)) {
+			int d = thrown(f), t = (n - 1) % 9;
+			// (in the day itself its frame is the darker line, all else of it a step lighter)
+			if (d > 0) n += t >= 5 ? (d == 1 ? -2 : min(1, 7 - t)) : min(7 - t, d);
+		}
 	}
 """
 ## What is seen in a glass: cut to it (its face, line, middle, sill; wide, high, pointed or not, its gleams), dimmer where the silver gleams.
@@ -317,7 +323,7 @@ func _process(dt: float) -> void:
 # --- her glasses' light ---
 
 var _blind := PackedFloat32Array()
-var _ways_now := PackedVector2Array()
+var _leans := PackedFloat32Array()
 var _hall_r := Rect2()
 var _glass_at := -1.0
 func _in_hall(w: Vector2) -> bool:
@@ -333,7 +339,7 @@ func _glasses(dt: float) -> void:
 		return
 	if _blind.is_empty():
 		_blind.resize(GLASSES.size())
-		_ways_now.resize(GLASSES.size())
+		_leans.resize(GLASSES.size())
 	var stand: Array = []
 	if monsters != null:
 		for m in monsters.list:
@@ -353,9 +359,9 @@ func _glasses(dt: float) -> void:
 	var b := PackedVector4Array()
 	for i in GLASSES.size():
 		var g: Dictionary = GLASSES[i]
-		_ways_now[i] = (g["way"] as Vector2).rotated(0.035 * sin(_t * TAU / (9.0 + 1.7 * i) + i * 2.1))
+		_leans[i] = float(g["lean"]) + 0.05 * sin(_t * TAU / (9.0 + 1.7 * i) + i * 2.1)
 		a.append(Vector4(g["face"], g["p"], g["c"], _blind[i]))
-		b.append(Vector4(g["w"], g["h"], _ways_now[i].x, _ways_now[i].y))
+		b.append(Vector4(g["w"], g["long"], _leans[i], 0.0))
 	for m in _all_mats:
 		m.set_shader_parameter("gl", a)
 		m.set_shader_parameter("gw", b)
@@ -376,12 +382,21 @@ func _thrown_at(w: Vector2) -> bool:
 		if _blind[i] >= 0.5:
 			continue
 		var g: Dictionary = GLASSES[i]
-		var way: Vector2 = _ways_now[i]
-		var z: float = (w.y - float(g["p"])) / way.y if int(g["face"]) == 0 else (w.x - float(g["p"])) / way.x
-		var u: float = (w.x - way.x * z if int(g["face"]) == 0 else w.y - way.y * z) - float(g["c"])
-		if z > GLASS_FOOT and z < GLASS_FOOT + float(g["h"]) and absf(u) < float(g["w"]) * 0.5:
+		var y_wall := int(g["face"]) == 0
+		var out: float = (w.y if y_wall else w.x) - float(g["p"])
+		var u: float = (w.x if y_wall else w.y) - _leans[i] * out - float(g["c"])
+		if out > GLASS_FOOT and out < GLASS_FOOT + float(g["long"]) and absf(u) < float(g["w"]) * 0.5:
 			return true
 	return false
+
+
+## (in her hall the light falls nearly along the picture: a figure's shade keeps its breadth)
+func _breadth_at(w: Vector2, f: Vector2) -> Vector2:
+	if not _in_hall(w):
+		return super(w, f)
+	var n := Vector2(-f.y, f.x).normalized() * 0.62
+	var b := Vector2(n.x - n.y, (n.x + n.y) * 0.5)
+	return b if b.x > 0.0 else -b
 
 
 func at_floor(w: Vector2) -> Color:
@@ -493,26 +508,21 @@ func _quieter(dt: float) -> void:
 	(_tones as ImageTexture).update(i)
 
 
-## THE AIR between each of her glasses and the shape it throws: pale, in two hard steps, as wide as the glass; brightest by the glass. It lies on the floor's side of whoever is there.
+## THE AIR between each of her glasses and the shape it throws: one pale step, from the glass's own breadth down to the shape's far end.
 func _draw_beams() -> void:
 	for i in _blind.size():
-		var a := 1.0 - _blind[i]
-		if a <= 0.02:
+		var a := 0.06 * (1.0 - _blind[i])
+		if a <= 0.001:
 			continue
 		var g: Dictionary = GLASSES[i]
-		var way: Vector2 = _ways_now[i]
-		var along := Vector2(1, 0) if int(g["face"]) == 0 else Vector2(0, 1)
-		var foot := Vector2(float(g["c"]), float(g["p"])) if int(g["face"]) == 0 else Vector2(float(g["p"]), float(g["c"]))
-		for s in [[1.0, 0.075], [0.42, 0.085]]:
-			var pts := PackedVector2Array()
-			for e in [-0.5, 0.5]:
-				for z: float in [GLASS_FOOT, GLASS_FOOT + float(g["h"]) - float(g["w"]) * 0.3]:
-					var w: Vector2 = foot + along * float(g["w"]) * e
-					pts.append(Iso.to_screen(w.x, w.y) - Vector2(0, z * ZPX))
-					# (so far along its way: at the end of it, on the floor)
-					w += way * z * float(s[0])
-					pts.append(Iso.to_screen(w.x, w.y) - Vector2(0, z * (1.0 - float(s[0])) * ZPX))
-			_beams.draw_colored_polygon(Geometry2D.convex_hull(pts).slice(0, -1), Color(0.86, 0.92, 1.0, float(s[1]) * a).lerp(Color(1.0, 0.965, 0.84, float(s[1]) * a), _cream))
+		var y_wall := int(g["face"]) == 0
+		var pts := PackedVector2Array()
+		for e in [-0.5, 0.5]:
+			for q in [[0.0, 0.0], [0.0, float(g["h"]) * 0.7], [GLASS_FOOT + float(g["long"]) - float(g["w"]) * 0.35, 0.0]]:
+				var u: float = float(g["c"]) + float(g["w"]) * e * (1.0 if float(q[0]) == 0.0 else 0.8) + _leans[i] * float(q[0])
+				var p: float = float(g["p"]) + float(q[0])
+				pts.append((Iso.to_screen(u, p) if y_wall else Iso.to_screen(p, u)) - Vector2(0, float(q[1]) * ZPX))
+		_beams.draw_colored_polygon(Geometry2D.convex_hull(pts).slice(0, -1), Color(0.86, 0.92, 1.0, a).lerp(Color(1.0, 0.965, 0.84, a), _cream))
 
 
 ## The patch of light `who` (a mirror's number; 1000 to 1002 the hall's) goes out.
