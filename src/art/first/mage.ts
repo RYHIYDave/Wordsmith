@@ -243,7 +243,7 @@ function drawMage(f: MageFrame, side: SideName, size: Size): { dr: Drawn7; st: S
   staff(b, M, s, way);
   const lampAt = way.crystal;
   if (pow > 0.02) {
-    b.bulb = { at: lampAt, r: 5 + 8 * Math.min(3, pow), k: 0.14 + 0.23 * Math.min(3, pow), ramp: LAMP, skip: /gem|prong|shaft/ };
+    b.bulb = { at: lampAt, r: 5 + 8 * Math.min(3, pow) + 9 * clamp(pow - 1.6, 0, 1.4), k: 0.14 + 0.23 * Math.min(3, pow), ramp: LAMP, skip: /gem|prong|shaft/ };
   }
   if (more.light > 0.05) b.glows.push({ a: add(s.handL, mul(palmOf(more), 3)), b: add(s.handL, mul(palmOf(more), 4)), r: 4 + 3 * more.light, k: 0.34 + 0.32 * Math.min(2, more.light) });
 

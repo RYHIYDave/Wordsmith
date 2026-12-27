@@ -61,7 +61,7 @@ export function hatFrame(s: Skeleton): { c: V3; r: Rot } {
 /** Where the bent part of the hat is when nothing pulls at it. */
 const HAT_REST: readonly V3[] = [[-2.4, -0.6, 19], [-7, -0.6, 23.2], [-13, 0.4, 21]];
 
-interface Dot3 { p: V3; q: V3; pin: ((s: Skeleton) => V3) | null; /** Drawn toward a place on her: where, how strongly. */ to?: (s: Skeleton) => V3; k?: number; air: number; heavy: number; n: number; r: number; on: number; /** It lies close: never further than this off what the hair lies on. */ close?: number }
+interface Dot3 { p: V3; q: V3; pin: ((s: Skeleton) => V3) | null; /** Drawn toward a place on her: where, how strongly. */ to?: (s: Skeleton) => V3; k?: number; air: number; heavy: number; n: number; r: number; on: number; /** It stays under the brim of her hat. */ under?: boolean; /** It lies close: never further than this off what the hair lies on. */ close?: number }
 interface Rod { a: number; b: number; l: number; stiff: number; /** 1: it pulls only (when longer); -1: it pushes only (when bent short). */ only?: 1 | -1 }
 /** What nothing loose goes into: a round rod of her. */
 interface Cap { a: (s: Skeleton) => V3; b: (s: Skeleton) => V3; r: number; r2: number; on: number }
@@ -107,7 +107,7 @@ class Swing {
       for (let i = 0; i < LINKS; i++) {
         const k = i * seg, out = L.front ? 1.4 + 0.1 * k : 1.6 + 0.16 * k;
         const at = (s: Skeleton): V3 => add(s.head, along(s.face, [dir[0] * (4.6 + (i ? out : 0)) - 0.4 , dir[1] * (4.3 + (i ? out * 0.8 : 0)), L.u + 0.6 - k * (i ? 0.98 : 0)]));
-        ids.push(put({ p: at(s0), pin: i === 0 ? root : null, to: i > 0 && i < 4 ? at : undefined, k: [0, 60, 26, 8][i] ?? 0, air: 3.4 + 0.25 * i, r: L.front ? 1 : 1.4, on: (L.front ? BODY : OVER) | HEAD | ARMS }));
+        ids.push(put({ p: at(s0), pin: i === 0 ? root : null, to: i > 0 && i < 4 ? at : undefined, k: [0, 60, 26, 8][i] ?? 0, air: 3.4 + 0.25 * i, r: L.front ? 1 : 1.4, on: (L.front ? BODY : OVER) | HEAD | ARMS, under: i > 0 }));
         if (i) this.rods.push({ a: ids[i - 1], b: ids[i], l: seg, stiff: 1 });
         if (i > 1) this.rods.push({ a: ids[i - 2], b: ids[i], l: seg * 1.9, stiff: 0.3, only: -1 });
       }
@@ -188,6 +188,7 @@ class Swing {
       o.p = add(o.p, far > 6 ? mul(go, 6 / far) : go);
       o.q = q;
     }
+    const hat = hatFrame(s);
     const caps = CAPS.map((c) => ({ a: c.a(s), b: c.b(s), r: c.r, r2: c.r2, on: c.on }));
     for (let i = 0; i < 9; i++) {
       for (const r of this.rods) {
@@ -208,6 +209,11 @@ class Swing {
           if (!(o.on & c.on)) continue;
           const ab = sub(c.b, c.a), k = Math.max(0, Math.min(1, dot(sub(o.p, c.a), ab) / (dot(ab, ab) || 1))), n = add(c.a, mul(ab, k)), d = sub(o.p, n), l = len(d), R = c.r + (c.r2 - c.r) * k + o.r;
           if (l < R) o.p = add(n, mul(d, R / (l || 1e-6)));
+        }
+        if (o.under) {
+          // (the brim: broad as it is, a little lower toward its back; what is blown up against it slides out along it)
+          const d = sub(o.p, hat.c), x = dot(d, hat.r[0]), y = dot(d, hat.r[1]), z = dot(d, hat.r[2]), far = Math.hypot(x, y), roof = (far < 16.5 ? -1.6 : -1.6 + (far - 16.5) * 2.2) - (x < 0 ? Math.min(2.6, -x * 0.22) : 0);
+          if (z > roof && far < 24) o.p = add(o.p, mul(hat.r[2], roof - z));
         }
         if (o.p[2] < 0.9) o.p = [o.p[0], o.p[1], 0.9];
       }
