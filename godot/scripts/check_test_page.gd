@@ -400,6 +400,9 @@ func _s_finger() -> void:
 		_line(not M.talk_up() and k == many, "touched through: %d touches for %d lines, the talk is %s" % [k, many, "still up" if M.talk_up() else "over"])
 	await _go(0.5)
 	_line(not M.get_tree().paused and M._hud.visible, "the game goes on: held %s, the HUD there %s" % [M.get_tree().paused, M._hud.visible])
+	if M._arg("hurry") != "":
+		await _hurry(int(M._arg("hurry")))
+		return
 	var from: Vector2 = h.world
 	var o: Vector2 = M.get_viewport().get_visible_rect().size * Vector2(0.2, 0.6)
 	_finger(o, "down")
@@ -556,8 +559,11 @@ func _came_back() -> void:
 	await _look("finger_exit_title")
 	await _tap(_button("title:resume"))
 	var there: bool = await _go(40.0, func() -> bool: return M._title == null and str(M.place) == str(kept["place"]) and not M._going)
-	_line(there and M.hero.world.distance_to(kept["at"]) < 1.5, "CONTINUE: %s, %.1f tiles from where he left it" % [M.place, M.hero.world.distance_to(kept["at"])])
+	# (in town he wakes where one wakes there)
+	_line(there and (kept.has("town") or M.hero.world.distance_to(kept["at"]) < 1.5), "CONTINUE: %s, %.1f tiles from where he left it" % [M.place, M.hero.world.distance_to(kept["at"])])
 	await _go(1.0)
+	if kept.has("town"):
+		return
 	var lost := 0
 	for i in (kept["seen"] as PackedByteArray).size():
 		if kept["seen"][i] == 1 and M.sight.explored[i] == 0:
@@ -588,3 +594,40 @@ func _keepers() -> void:
 
 
 const TownTalkLines := preload("res://scripts/town_talk.gd")
+
+
+## OUT OF TOWN WHILE THE LEVEL AHEAD IS BEING READ (`--hurry=N`: as its Nth thing is made beside, portal_ahead.gd _work): SAVE AND EXIT, and the start screen comes up. A game that waits
+## for that work with its own thread, which the work waits for to make a picture, stands still for good (26 Dec 2026, found as a playthrough never closed).
+func _hurry(nth: int) -> void:
+	var loop = Engine.get_main_loop()
+	var had = -1
+	var k := 0
+	# (read already, as he was talked to: once more from the beginning)
+	await _go(20.0, func() -> bool: return M.ahead._task < 0 and M.ahead._asked == "" and M.ahead._jobs.is_empty())
+	M.ahead.forget()
+	for i in 3000:
+		await loop.process_frame
+		# (`--hurry=-N`: as the Nth picture of it is being taken in)
+		if nth < 0:
+			if M.ahead._asked != "" and M.ahead._asked != str(had):
+				had = M.ahead._asked
+				k -= 1
+				if k == nth:
+					break
+			continue
+		if M.ahead._task >= 0 and M.ahead._task != had:
+			had = M.ahead._task
+			k += 1
+			if k == nth:
+				break
+	if not _line(k == nth, "in town, the level ahead being read: its thing %d, done already: %s" % [k, str(had) if had is String else WorkerThreadPool.is_task_completed(had) if had >= 0 and M.ahead._task == had else "gone"]):
+		return
+	kept = {"at": h.world, "place": M.place, "cls": str(h.cls), "seen": PackedByteArray(), "skull": null, "town": true}
+	was = [n, bad]
+	print("HURRY leaves")
+	_line(M.save_and_exit(), "SAVE AND EXIT")
+	was = [n, bad]
+	for i in 900:
+		await loop.process_frame
+		if not is_instance_valid(M) or not M.is_inside_tree():
+			return

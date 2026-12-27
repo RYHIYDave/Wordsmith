@@ -23,6 +23,8 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
   is uploaded to Google by hand.
 - Behind five taps on the word Paused (PAUSE first) stands a page with FIGHT A BOSS, frames a second and memory. Every new row can still be turned off by `--name=0` on a machine, to find a fault by halves.
 - ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
+- A TASK BESIDE IS WAITED FOR BY `godot/scripts/wait_beside.gd`, never by `WorkerThreadPool.wait_for_task_completion` alone where it is not done yet: a picture made on another thread needs the game's own to hand it over, and
+  both stood still for good (out of town by SAVE AND EXIT while the level ahead was being read; `tools/test_page_finger.py <dir> warrior --skip --hurry=3` tries it).
 - THE FINGER TEST BEFORE EVERY UPDATE: `tools/test_page_finger.py`, a new game from the start screen to walking in town with nothing but touches. On the morning of the 26th no phone got past the first talk in town
   (“I can’t advance the dialogue to get into the game”): the panel swallowed every touch, and every check of ours had pressed with a mouse. Whatever has a new panel is tried with real touch events.
 - HIS WORD “SWOLD” IS SWIPE AND HOLD (26 December 2026: “I'm calling it swold now”): a hero's big move, held after a swipe. The game's own texts still say swipe and hold.
