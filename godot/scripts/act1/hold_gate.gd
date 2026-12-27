@@ -286,8 +286,18 @@ func _take_altar(burns: bool) -> void:
 			place._flat.move_child(f, 0)
 	if not burns:
 		return
+	# (the quarry's and the fen's are baked in one picture with the door: its part of it)
+	var alone: bool = gone.any(func(s): return absf(s.position.y - deep) < 0.02)
 	for s in gone:
-		if absf(s.position.y - deep) > 0.02:
+		var part: Rect2 = s.region_rect
+		var off: Vector2 = s.position + s.offset
+		if not alone:
+			var here := Rect2(off, part.size).intersection(Rect2(mid - Vector2(56, 34), Vector2(108, 64)))
+			if not here.has_area():
+				continue
+			part = Rect2(part.position + here.position - off, here.size)
+			off = here.position
+		elif absf(s.position.y - deep) > 0.02:
 			continue
 		var m := _shader(BURNS)
 		m.set_shader_parameter("numbers", 1)
@@ -298,9 +308,9 @@ func _take_altar(burns: bool) -> void:
 		c.texture = s.texture
 		c.centered = false
 		c.region_enabled = true
-		c.region_rect = s.region_rect
-		c.position = s.position
-		c.offset = s.offset
+		c.region_rect = part
+		c.position = Vector2(0, deep)
+		c.offset = off - c.position
 		c.material = m
 		c.visibility_layer = place._flat.visibility_layer
 		place.stands.add_child(c)

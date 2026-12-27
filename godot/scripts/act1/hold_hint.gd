@@ -91,6 +91,9 @@ func banner(run: bool, dt: float) -> Dictionary:
 	var step := step_of(H, best)
 	if told().has(step):
 		return {}
+	# (not before one can walk in)
+	if step == "open" and H.gates.size() > best and H.gates[best] != null and not H.gates[best].stands_open():
+		return {}
 	var line := step
 	if step != "open" and H.st[best]["words"].is_empty() and not main.loot.held().any(func(w): return H.problem(best, w) == ""):
 		line = "bare" if step == "shut" else "bareAltar"

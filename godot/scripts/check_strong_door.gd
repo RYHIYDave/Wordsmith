@@ -17,8 +17,14 @@ func _ln(ok: bool, what: String) -> void:
 
 
 func _still(f: int, name: String) -> void:
-	if out != "":
-		await M._snap("%s/f%02d_%s.png" % [out, f, name])
+	if out == "":
+		return
+	# (drawn only for its pictures: it needs --fixed-fps; to be taken out if the game ever gets particles of the graphics card's own)
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await _frame()
+	await M._snap("%s/f%02d_%s.png" % [out, f, name])
+	RenderingServer.render_loop_enabled = false
 
 
 ## A finger on the gear screen's own `action`; false: it is not there.
@@ -32,10 +38,14 @@ func _on_inv(action: String, arg = null) -> bool:
 	return false
 
 
-func _clear_out(at: Vector2, r: float) -> void:
-	for m in M._monsters.list:
-		if is_instance_valid(m) and not m.dead and m.world.distance_to(at) < r:
-			m.hurt(1e9)
+## (nobody else on the floor: what is tried is the door)
+func _clear_out() -> void:
+	M._monsters.horde = null
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m):
+			m.hide()
+			m.queue_free()
+	M._monsters.list.clear()
 
 
 func _hint() -> String:
@@ -52,13 +62,20 @@ func run(main, hero, d: String) -> void:
 	L.taught = true
 	L.ring_lit = true
 	L.quest_given = true
+	h.walked = 99.0
 	var film: bool = M._arg("film") == "1"
+	RenderingServer.render_loop_enabled = film
 	for f in Array((M._arg("floors") if M._arg("floors") != "" else "6,7,8,9,10").split(",")).map(func(x): return int(x)):
 		await _floor(f, L, film)
 	print("STRONGDOOR DONE: %d checks, %d wrong" % [many, wrong])
 
 
 func _floor(f: int, L, film: bool) -> void:
+	# (the level he is on, as the portal deals it, so that it is written and read as one: portal_run.gd)
+	for D in [M.PortalRun.CARDS, M.PortalRun.BIG]:
+		for id in D:
+			if int(D[id]["floor"]) == f and id != "tusk":
+				M.portal = {"level": 10 if D == M.PortalRun.BIG else 6, "card": id, "deck": [], "last": id}
 	M.go_to("floor%d" % f, "down")
 	await M._w_until(func(): return M.place == "floor%d" % f and not M._going, 30.0)
 	await _go(1.0)
@@ -71,7 +88,7 @@ func _floor(f: int, L, film: bool) -> void:
 	if G == null:
 		return
 	L.words = {}
-	_clear_out(gate, 22.0)
+	_clear_out()
 	h.world = M._spot_near(gate + Vector2(-1.0, 5.6), 0.8, h.world)
 	h._place()
 	await _go(2.5)
@@ -87,8 +104,11 @@ func _floor(f: int, L, film: bool) -> void:
 			_ln(_hint().contains("Burn a rune on the altar") and M.guide.hold_hint.mark == altar, "with one: \"%s\", the arrow at the altar" % _hint())
 		await _still(f, "1_shut")
 	L.words = {"fire": 1, "swift": 1, "power": 1}
+	if film:
+		await _film(H, G, gate)
+		return
 	# (the altar, by finger: he walks to it and it opens)
-	await _tap(M._touch.to_view(altar) - Vector2(0, 10))
+	await _tap((M._touch.to_view(altar) - Vector2(0, 10)) * 2.0)
 	var told := ""
 	var t := 0.0
 	while t < 8.0 and not (M._inv.visible and M._inv.altar == 0):
@@ -125,12 +145,6 @@ func _floor(f: int, L, film: bool) -> void:
 		H.open_door(0)
 	if M._inv.visible:
 		M._inv.toggle()
-	if film:
-		await M._w_until(func(): return G.t > 3.1, 8.0)
-		await _thumb_to(func(): return gate + Vector2(-0.2, 1.4), 6.0, func(): return h.world.distance_to(gate + Vector2(-0.2, 1.4)) < 0.4)
-		await _thumb_to(func(): return gate + Vector2(-0.2, 0.2), 5.0, func(): return H._going or H.inside == 0)
-		await _go(3.0)
-		return
 	var early: bool = G.stands_open()
 	for w in [0.35, 0.75, 1.1, 1.75, 2.3, 3.0]:
 		await M._w_until(func(): return G.t >= w, 8.0)
@@ -159,24 +173,45 @@ func _floor(f: int, L, film: bool) -> void:
 	_ln(H.inside < 0 and str(G.label().get("text", "")) == "STRONGHOLD" and G._shown == Gate.ANGLES.size() - 1, "out again: the door stands open, its name over it")
 	_ln(_hint() == "", "and the hint does not come back")
 	await _still(f, "7_out_again")
-	# (the floor kept, laid again, put back)
-	var kept: Dictionary = JSON.parse_string(JSON.stringify(Keep.of(M)))
-	M.go_to("town", "start")
-	await M._w_until(func(): return M.place == "town" and not M._going, 30.0)
-	await _go(0.5)
-	M.go_to("floor%d" % f, "down")
+	# (written as the game writes it, the app gone, opened again: check_one_floor.gd _picked_up)
+	var laying := str(M.look.anew.laying)
+	var run: Dictionary = Save.run_of(M)
+	run["keep"] = Keep.of(M)
+	var text := JSON.stringify(run)
+	M._build("town", "start")
+	await _go(0.4)
+	var back: Dictionary = JSON.parse_string(text)
+	Save.restore_run(M, back)
+	var kept: Dictionary = Keep.begin(M, back)
+	M._build(str(kept.get("place", "town")), "start")
 	await M._w_until(func(): return M.place == "floor%d" % f and not M._going, 30.0)
 	var was: int = M.sfx.played.get("hold_door", 0)
 	Keep.put_back(M, kept)
+	_ln(str(M.look.anew.laying) == laying, "saved and opened again: the same laying, %s" % M.look.anew.laying)
 	H = M.holds
 	G = H.gates[0] if not H.gates.is_empty() else null
-	h.world = M._spot_near(gate + Vector2(-1.0, 4.0), 0.8, h.world)
-	h._place()
-	_clear_out(gate, 22.0)
+	_clear_out()
 	await _go(1.5)
-	_ln(G != null and H.st[0]["open"] and G.stands_open() and G._shown == Gate.ANGLES.size() - 1 and int(M.sfx.played.get("hold_door", 0)) == was, "put back from what was kept: open at once, no sound, light and name there (%s)" % str(G.label().get("text", "") if G != null else ""))
+	_ln(G != null and str(G.label().get("text", "")) == "STRONGHOLD" and H.st[0]["open"] and G.stands_open() and G._shown == Gate.ANGLES.size() - 1 and int(M.sfx.played.get("hold_door", 0)) == was, "put back from what was kept: open at once, no sound, light and name there (%s)" % str(G.label().get("text", "") if G != null else ""))
 	await _still(f, "8_put_back")
 	# (one beaten: nothing of it is told any more)
 	H.st[0]["won"] = true
 	M.guide.banner(true)
 	_ln(M.guide.hold_hint.told().size() == 3, "one beaten: all three lines are over")
+
+
+## One opening for the movie writer: up to the altar, the runes given, back a step out of the light as it opens, then through it and in.
+func _film(H, G, gate: Vector2) -> void:
+	print("FILMFROM %d" % Engine.get_frames_drawn())
+	var by := gate + Vector2(-1.6, 2.6)
+	await _thumb_to(func(): return by, 2.5, func(): return h.world.distance_to(by) < 0.25)
+	h.face = Vector2(0.7071, -0.7071)
+	await _go(0.5)
+	H.lay(0, "fire")
+	H.open_door(0)
+	await M._w_until(func(): return G.t > 4.8, 8.0)
+	await _thumb_to(func(): return gate + Vector2(-0.3, 3.2), 4.0, func(): return h.world.distance_to(gate + Vector2(-0.3, 3.2)) < 0.35)
+	await _go(1.3)
+	await _thumb_to(func(): return gate + Vector2(-0.1, 0.2), 6.0, func(): return H._going or H.inside == 0)
+	await _go(2.8)
+	print("FILMTO %d" % Engine.get_frames_drawn())
