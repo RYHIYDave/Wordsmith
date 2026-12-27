@@ -106,10 +106,12 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
   does the hitting, the world answers a blow. NO burning words on the weapons (“Not the words.”). Two helpers draw each hero (“Put two helpers on each hero”): one the figure, one its blows (`heroes_pairs.md`; art/first-<hero>-figure and -blows;
   the shared loader on art/first-warrior-blows, switch `heroesfirst=1`). FIRST A NOW AND NEW PICTURE OF EVERY HERO; the blows of all but the Warrior from 1 January on. HIS YES, each to its page now and new: Assassin 275be4854, Cannoneer
   45a4d2aa4, Gladiator deacde16e, Mage adc62a596, Brawler b0b866000 (owed: facing straight down his band stands up like a feather, let it wave there), Gunslinger 56467e9dc, Ranger e165ac370 (art/first-<hero>-figure).
-  THE CLERIC 7540d8734: “Good but becareful with the shield that it’s pushed out where she wants it and not to the side for no reason”: her shield always stands ahead, where she looks. THE TINKERER: “The wrench is a little big and looks more
-  like tuning fork” (mended, 40778756e), then “I don’t like her hold it looks too much like the mage staff or cannoneer”: three holds are drawn, he picks.
-  THE WARRIOR: “Sure, show me what you would do with the warrior” (art/warrior-first, art/first-warrior-blows). THE NECROMANCER IS TO BE REIMAGINED (“And the necro needs a reimagining.  She doesn’t look as good as you think she does.”): four finished
-  designs to pick from (art/queen-reimagined, art/queen-reimagined-two).
+  THE CLERIC 7540d8734: “Good but becareful with the shield that it’s pushed out where she wants it and not to the side for no reason”: her shield always stands ahead, where she looks; mended from all eight sides (ee7bd73aa, cloth 9a4ac7433). THE TINKERER: “The wrench is a little big and looks more
+  like tuning fork” (mended, 40778756e), then “I don’t like her hold it looks too much like the mage staff or cannoneer”: three holds are drawn, A low at her side with a folded turret in the other hand, B on her shoulder, C gripped short (78d10c8f4, holds/three_holds.jpg): he picks.
+  THE WARRIOR: “Sure, show me what you would do with the warrior”: figure e7cecf976 (art/warrior-first), blade cyan and gloves brown as today; his three new blows in the game, film now and new c44e03ae0
+  (art/first-warrior-blows): to be shown. His plain blow then reaches 2.17 tiles for 1.67, because the drawn blade is that long. Whirl, lunge, roll, being struck and falling: from 1 January (the last three are drawn on art/warrior-first). THE NECROMANCER IS TO BE REIMAGINED (“And the necro needs a reimagining.  She doesn’t look as good as you think she does.”): four finished
+  designs on one page. THE LETTERS HE SEES: A the one they carry (helpers' C, bd932f047), B the dragon's queen (helpers' A, 03852489d), C the raven queen (helpers' B, 03852489d, the scythe low), D the buried queen (helpers' D, bd932f047);
+  art/queen-reimagined and art/queen-reimagined-two.
 - THE EVENING'S LIST, each on a branch of its own, the orders in `docs/audit/2026-12-26/queue/` on `claude/happy-shannon-jfjx0w`; they come together on `feat/join-26-dec-evening`. FOR THE NEXT UPDATE, ready:
   - THE KING'S KNIGHTS, the low sweep, his pick and his yes, with NO KNOCKBACK of the hero (art/knights-sweep ed035b358). No blow of any enemy throws or pushes the hero.
   - THE MIRROR HALL: no window anywhere, SHE STARES INTO HER MIRRORS, his own idea and his yes (art/light-palace-city 83dbe6ab7, the same as 2b1a880c5 with `main` in it).
@@ -117,8 +119,10 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
     heroes as a real player has them; who stands still before a boss is dead in some ten to twenty seconds; fights of 45 to 95 seconds. Not measured: level 22, 26 and deeper, and most heroes past level 4. Ordinary foes past level 13 still fall too fast.
   - LETTERS AND BUTTONS A THIRD SMALLER on every page, his yes (“Yes, this size (Recommended)”; art/items-runes 4ab161e49, report a10a4bd0e). A capital is 14 dots high where it was 21, buttons 46 where they were 62 to 66, the finger's place stays 66.
   - THE FLESHMANCER'S SPLIT FLOOR never strikes without its sign any more (on the joining branch).
-  - ALL OF THESE STAND TOGETHER IN 73134a3f528298292278fbfaff0b29deade62aee (feat/join-26-dec-evening, on `main` c84cbf25c), THE COMMIT TO RELEASE, with a rare crash at the change of levels mended (a floor waits for its own unpacking,
-    solid_place.gd): scripts load, the finger 0 wrong with two heroes, the chain twice clean. It goes out on the evening of 27 December; if LEVEL 7's cliff (below) is ready by then, that too.
+  - LEVEL 7'S CLIFF: the rock under the road goes down out of the picture in all four layings of the live level (art/quarry-and-eyrie 4e057d3b7, five .solid files; `tools/under_cliff.py` counts 0 dots of background under it). The lookouts
+    no longer look down on the valley: that was the background under the cliff.
+  - ALL OF THESE STAND TOGETHER IN 98a449b09e115a4ad3c9027bc23e034b779672a3 (feat/join-26-dec-evening, on `main` c84cbf25c), THE COMMIT TO RELEASE, with a rare crash at the change of levels mended (a floor waits for its own unpacking,
+    solid_place.gd): scripts load, the finger 0 wrong with two heroes, the chain twice clean, level 7 walked in all four layings. IT WAITS ONLY FOR HIS WORD; if he gives none, it goes out on the evening of 27 December.
 - STILL BEING MADE:
   - LEVEL 3, THE GREAT FURNACE (art/great-furnace, great_furnace.md): “The stoker needs a proper boss room and I liked when the furnace had the light coming out of it and not from the bottom.  Needs to look more like hot coals throughout the level”:
     his yes to the pictures of 444fb1e8c (“Yes, build it (Recommended)”); the whole level is being built; it rests until January.
@@ -127,8 +131,8 @@ The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 
   - LEVELS 6, 7 AND 9 each a place of its own (“Check all the levels and make sure each is unique enough to stand on its own”; levels_6_7_9.md; his yes to the ideas, “Yes, draw all three (Recommended)”, after “Tone the ideas down, they
     don’t need to be that extreme.”): a working quarry in great steps (6), snow and a low sun on the eyrie (7), an autumn wood (9). THE AUTUMN WOOD HAS HIS YES (“Yes, like this (Recommended)”, the picture 9_wood.jpg of d8be3f431): the whole level
     is to be built so, red leaves only at the edges, the small wolves painted anew. THE QUARRY HAS HIS YES TOO (“Yes, like this (Recommended)”, 6_quarry.jpg of 5a1b5a803). THE SNOWY EYRIE,
-    7_eyrie.jpg of 5b7adb584: “Good, but I can see the background under the cliff.  Please fix that.” NO BACKGROUND IS EVER SEEN UNDER A CLIFF, ON ANY LEVEL: the rock below a path goes on down out of the picture. The live level 7 has the fault
-    too and is being mended first (LEVEL 7: NO BACKGROUND UNDER THE CLIFF, art/quarry-and-eyrie). All three are built whole after the heroes, in January (art/quarry-and-eyrie, art/autumn-wood).
+    7_eyrie.jpg of 5b7adb584: “Good, but I can see the background under the cliff.  Please fix that.” NO BACKGROUND IS EVER SEEN UNDER A CLIFF, ON ANY LEVEL: the rock below a path goes on down out of the picture. The live level 7 had the fault
+    too: mended in both (4e057d3b7). All three are built whole after the heroes, in January (art/quarry-and-eyrie, art/autumn-wood).
   - THE LIGHT IN EVERY LEVEL: EVERY LEVEL HAS A LIGHT OF ITS OWN (“I don’t want every level to look the same with the same light coming through all the windows.  We want variety in these levels”; “Not every level has to have these grand window
     lighting.”): the list is `light_variety.md`. LEVELS 4, 5, 15 AND 17 STAY AS THEY ARE (of the lair's new light: “Why do we need to change the fleshmacners lair?”; of the
     masked ball's: “What is wrong with the prince’s level??”). NO LOOK IS CHANGED THAT HE HAS NOT COMPLAINED OF OR ASKED FOR. With the Mirror Hall in, this list is finished.
