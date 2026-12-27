@@ -152,9 +152,9 @@ const TAP3 = mv(22, [
   // (off the front foot, up out of it and back, the arms going wide)
   k(12, { spin: 360, px: 12, py: 0, pz: -9, yaw: 16, pitch: 8, twist: 10, bend: 2, side: 4, faceTurn: -4, faceUp: 10, lhx: -4, lhy: 19, lhz: 5, le: 4, sAz: 92, sEl: 10, rhx: 18, rhy: -3, rhz: -9, re: 14, wAz: 10, wEl: -10, lfx: 9, lfy: 5, lft: 24, lfp: 20, lfz: 1.6, rfx: 15, rfy: -9, rfz: 5, rfp: 20, rft: -24, lk: 20, rk: -20 }, true),
   // (and there he is)
-  k(14, { spin: 360, px: 2, py: -1, pz: -3, yaw: 4, pitch: -6, twist: -16, bend: -16, side: 1, faceTurn: -10, faceUp: 18, lhx: 4, lhy: 18, lhz: 1, le: 10, sAz: 48, sEl: 14, rhx: 6, rhy: -18, rhz: 3, re: 10, wAz: -66, wEl: 24, lfx: 1, lfy: 7, lft: 34, rfx: 4, rfy: -7, rfz: 1.5, rfp: -10, rft: -20, lk: 30, rk: -18 }, true),
-  k(16, { spin: 360, px: 0, py: -1, pz: -1.6, yaw: 6, pitch: -9, twist: -18, bend: -21, side: 0, faceTurn: -22, faceUp: 25, lhx: 3, lhy: 18, lhz: 3, le: 10, sAz: 50, sEl: 18, rhx: 2, rhy: -16, rhz: 12, re: 10, wAz: -80, wEl: 50, lfx: -3, lfy: 7, lft: 36, rfx: 4, rfy: -7, rft: -18, lk: 32, rk: -16 }),
-  k(18, { spin: 360, px: 0, py: -1, pz: -1.4, yaw: 6, pitch: -9, twist: -18, bend: -21, side: 0, faceTurn: -26, faceUp: 26, lhx: 3, lhy: 18, lhz: 3.6, le: 10, sAz: 50, sEl: 18, rhx: 2, rhy: -16, rhz: 12.5, re: 10, wAz: -82, wEl: 54, lfx: -3, lfy: 7, lft: 36, rfx: 4, rfy: -7, rft: -18, lk: 32, rk: -16 }),
+  k(14, { spin: 360, px: 2, py: -1, pz: -3, yaw: 4, pitch: -6, twist: -16, bend: -16, side: 1, faceTurn: -10, faceUp: 18, lhx: 4, lhy: 18, lhz: 1, le: 10, sAz: 48, sEl: 14, rhx: 6, rhy: -18, rhz: 3, re: 10, wAz: -66, wEl: 24, lfx: -1, lfy: 8.5, lft: 34, rfx: 4, rfy: -8, rfz: 1.5, rfp: -10, rft: -20, lk: 30, rk: -18 }, true),
+  k(16, { spin: 360, px: 0, py: -1, pz: -1.6, yaw: 6, pitch: -9, twist: -18, bend: -21, side: 0, faceTurn: -22, faceUp: 25, lhx: 3, lhy: 18, lhz: 3, le: 10, sAz: 50, sEl: 18, rhx: 2, rhy: -16, rhz: 12, re: 10, wAz: -80, wEl: 50, lfx: -6, lfy: 9.5, lft: 36, rfx: 5, rfy: -9, rft: -18, lk: 32, rk: -16 }),
+  k(18, { spin: 360, px: 0, py: -1, pz: -1.4, yaw: 6, pitch: -9, twist: -18, bend: -21, side: 0, faceTurn: -26, faceUp: 26, lhx: 3, lhy: 18, lhz: 3.6, le: 10, sAz: 50, sEl: 18, rhx: 2, rhy: -16, rhz: 12.5, re: 10, wAz: -82, wEl: 54, lfx: -6, lfy: 9.5, lft: 36, rfx: 5, rfy: -9, rft: -18, lk: 32, rk: -16 }),
   k(22, { spin: 360 }),
 ], 8);
 /** Home again, when no other blow follows. */

@@ -15,7 +15,7 @@ import { add, lerp3, mul, norm, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 
 const STEEL = tones('#ffffff', '#e2effc', '#a9c6e6', '#6886bd', '#3c4a86');
-const WALL = tones('#fff6e6', '#f0a48c', '#d8423a', '#98203a', '#4e1640'), CLAP = tones('#ffffff', '#f2e8e4', '#c4b8c8', '#857a9a');
+const WALL = tones('#fff0dc', '#f4582e', '#d02a30', '#8e1636', '#46123e'), CLAP = tones('#ffffff', '#f2e8e4', '#c4b8c8', '#857a9a');
 const DUST = tones('#d9cfd0', '#a297a6', '#675b78');
 
 /** How many pictures each is seen, from the landing on. */
@@ -45,7 +45,7 @@ function shard(o: Air, a: readonly [number, number], b: readonly [number, number
 
 interface Sheet { /** the edge that leads outward, and the other */ out: V3; in: V3 }
 /** THE SHEET A THING SWEEPS from `t0` to `t1` (pictures of the move). `u` runs from the thing back to where it began, `v` from the outer edge in; `ink(u, v, row)` says the tone, or -1 for torn away. */
-function swept(o: Air, at: (t: number) => Sheet, t0: number, t1: number, ink: (u: number, v: number) => RGB | null): void {
+function swept(o: Air, at: (t: number) => Sheet, t0: number, t1: number, ink: (u: number, v: number) => RGB | null, core = 0): void {
   const { px, cam } = o, W = px.w, H = px.h, N = Math.max(8, Math.ceil((t1 - t0) * 28)), U = new Float32Array(W * H).fill(-1), V = new Float32Array(W * H), Z = new Float32Array(W * H).fill(-1e9);
   const row = Array.from({ length: N + 1 }, (_, i) => { const s = at(t1 + ((t0 - t1) * i) / N); return { o: [...cam.at(s.out), cam.near(s.out)], n: [...cam.at(s.in), cam.near(s.in)], u: i / N }; });
   const tri = (a: number[], b: number[], c: number[]): void => {
@@ -64,7 +64,15 @@ function swept(o: Air, at: (t: number) => Sheet, t0: number, t1: number, ink: (u
     const a = row[i], b = row[i + 1], A = [a.o[0], a.o[1], a.o[2], a.u, 0], B = [b.o[0], b.o[1], b.o[2], b.u, 0], C = [b.n[0], b.n[1], b.n[2], b.u, 1], D = [a.n[0], a.n[1], a.n[2], a.u, 1];
     tri(A, B, C); tri(A, C, D);
   }
-  for (let i = 0; i < W * H; i++) if (U[i] >= 0) { const c = ink(U[i], V[i]); if (c) dot2(o, i % W, Math.floor(i / W), Z[i] + 1.5, c); }
+  // (seen edge on a sheet is a line: it keeps a body, thick at the thing, thin where it began)
+  if (core) for (let n = 0; n < N; n++) {
+    const p = row[n], q = row[n + 1], L = Math.hypot(q.o[0] - p.o[0], q.o[1] - p.o[1]), m = Math.max(1, Math.ceil(L * 1.5));
+    for (let j = 0; j < m; j++) {
+      const k = j / m, u = p.u + (q.u - p.u) * k, r = core * Math.pow(1 - u, 0.7), cx = p.o[0] + (q.o[0] - p.o[0]) * k, cy = p.o[1] + (q.o[1] - p.o[1]) * k, cz = p.o[2] + (q.o[2] - p.o[2]) * k;
+      for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const i = y * W + x, d = Math.hypot(x - cx, y - cy); if (d <= r && x > 0 && y > 0 && x < W && y < H && (U[i] < 0 || V[i] < 0)) { const v = -0.001 - (d / Math.max(1, r)) * 0.3; if (U[i] < 0 || v > V[i]) { U[i] = u; V[i] = v; Z[i] = cz; } } }
+    }
+  }
+  for (let i = 0; i < W * H; i++) if (U[i] >= 0) { const c = ink(U[i], Math.abs(V[i])); if (c) dot2(o, i % W, Math.floor(i / W), Z[i] + 1.5, c); }
 }
 /** The tone of a torn sheet: `band` rows along it, each with a tail of its own; `gone` 0 whole to 1 nothing left; `thin`: how little of its breadth is left at the tail. */
 const torn = (T: readonly RGB[], bands: number, gone: number, seed: number, thin: number) => (u: number, v: number): RGB | null => {
@@ -96,16 +104,16 @@ export function airOf(mv: string, f: number, side: GfSide, before: Before = null
     // (splinters off the point, thrown on and open)
     [[-0.74, 13], [-0.3, 23], [0.14, 30], [0.58, 17]].forEach(([a, long], i) => {
       const dx = u[0] * Math.cos(a) - u[1] * Math.sin(a), dy = u[0] * Math.sin(a) + u[1] * Math.cos(a), r0 = 1 + n * 8, r1 = r0 + long * (1 - 0.3 * n);
-      if (n < 3) shard(o, [A[0] + dx * r0, A[1] + dy * r0], [A[0] + dx * r1, A[1] + dy * r1], 4.6 - 1.3 * n, z + 40, STEEL[Math.min(4, n + (i % 2))]);
+      if (n < 3) shard(o, [A[0] + dx * r1, A[1] + dy * r1], [A[0] + dx * r0, A[1] + dy * r0], [6.5, 3, 1.8][n], z + 40, STEEL[Math.min(4, n + (i % 2))], undefined, true);
     });
   } else if (mv === 'tap2') {
     const up: V3 = [0, 0, 1], wall = (t: number): Sheet => { const h = poseAt(MOVES.tap2, t).shield as NonNullable<GfPosed['shield']>, v = norm(sub(up, mul(h.n, h.n[2]))), c = add(h.c, mul(h.n, 2)); return { out: add(c, mul(v, h.r * 0.98)), in: add(c, mul(v, -h.r * 0.98)) }; };
     const gone = n / SEEN.tap2;
     // (as tall as the shield at its front; behind it torn into long tongues, each with an end of its own; the light is at the front)
     swept(o, wall, 4.05 + 0.35 * n, Math.min(8.2, f), (u, v) => {
-      const b = Math.min(10, Math.floor(v * 11)), mid = 1 - Math.abs(v - 0.5) * 2, tail = (0.56 + 0.34 * mid + 0.22 * (hash(b, 41, 3) - 0.5)) * (1 - 0.8 * gone);
+      const b = Math.min(10, Math.floor(v * 11)), mid = 1 - Math.abs(v - 0.5) * 2, tail = (0.44 + 0.3 * mid + 0.2 * (hash(b, 41, 3) - 0.5)) * (1 - 0.75 * gone);
       if (u > tail || (u > 0.1 && hash(b, 41, 9) < gone * 0.9 - 0.12)) return null;
-      return WALL[Math.min(4, Math.floor((u / tail) * 3.4 + gone * 1.4 + (hash(b, 41, 21) - 0.5) * 0.7 + (u < 0.05 && n < 2 ? -1 : 0.5)))];
+      return WALL[Math.min(4, Math.floor((u / tail) * 3.4 + gone * 1.4 + (hash(b, 41, 21) - 0.5) * 0.7 + 0.7)) * (u < 0.045 && n < 2 ? 0 : 1)];
     });
     if (n < 3) {
       // (THE CLAP: the air struck flat before the face bursts out past its rim, the way he struck: broad torn wedges, no two alike, behind the shield at first, then on ahead)
@@ -118,13 +126,13 @@ export function airOf(mv: string, f: number, side: GfSide, before: Before = null
   } else {
     const sweep = (t: number): Sheet => { const w = blade(t); return { out: add(w.tip, mul(w.way, 1.5)), in: lerp3(w.tip, w.guard, 0.92) }; };
     const gone = Math.max(0, (n - 0.6) / (SEEN.tap3 - 1));
-    swept(o, sweep, Math.max(6.05, f - 2 - 0.12 * n), Math.min(f, 10.6), torn(STEEL, 11, gone, 77, 0.16));
+    swept(o, sweep, Math.max(6.05, f - 2 - 0.12 * n), Math.min(f, 10.6), torn(STEEL, 11, gone, 77, 0.16), 3.2 * (1 - gone));
     // (the stamp of his right foot: torn dust, low, thrown out to both sides)
     const toe = poseAt(MOVES.tap3, hit).s.toeR, T = cam.at([toe[0], toe[1], 0]), k = n / 5;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.3 + hash(i, 3, 3) * 0.5, r0 = 6 + 15 * Math.sqrt(k) * (0.7 + 0.5 * hash(i, 3, 6)), r1 = r0 + (14 - 9 * k) * (0.6 + 0.6 * hash(i, 3, 9)), lift = (5 + 8 * hash(i, 3, 12)) * Math.sin(Math.min(1, k + 0.15) * Math.PI);
       if (k > 0.5 && hash(i, 3, 15) < k - 0.3) continue;
-      shard(o, [T[0] + Math.cos(a) * r0, T[1] + Math.sin(a) * r0 * 0.5], [T[0] + Math.cos(a) * r1, T[1] + Math.sin(a) * r1 * 0.5 - lift], 8 - 5 * k, near([toe[0], toe[1], 0]) - 4, DUST[Math.min(2, 1 + Math.floor(k * 1.6))], DUST[Math.min(2, Math.floor(k * 1.8))]);
+      shard(o, [T[0] + Math.cos(a) * (r1 + 4), T[1] + Math.sin(a) * r1 * 0.5 - lift], [T[0] + Math.cos(a) * r0, T[1] + Math.sin(a) * r0 * 0.5 + 1], 10 - 7 * k, near([toe[0], toe[1], 0]) - 4, DUST[Math.min(2, 1 + Math.floor(k * 1.6))], DUST[Math.min(2, Math.floor(k * 1.8))], true);
     }
   }
   return o.px;
