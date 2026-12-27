@@ -1,6 +1,6 @@
 // THE CANNONEER DRAWN ANEW (the heroes first): HIS BONES, HIS GUN'S MEASURE, AND HOW A POSE IS SAID. Nothing here is painted (cannoneer.ts beside this) and no move is told
 // here (cannoneer_stands.ts: how he stands, runs, waits in town; cannoneer_moves.ts: his blows).
-//   HE IS A POWER LIFTER WHO CARRIES GUNPOWDER ALL DAY: 77 dots from sole to crown when he stands straight, 72 as he stands (he is never straight: his knees are bent and wide), shoulders
+//   HE IS A POWER LIFTER WHO CARRIES GUNPOWDER ALL DAY: 77 dots from sole to crown when he stands straight, 74 as he stands (he is never straight: his knees are bent and wide), shoulders
 //   as wide as two men's, a trunk like a cask, legs a hip and a half apart, forearms like hams, a head that is small on all that and pushed forward.
 //   x is the way he faces, y to his left, z up; picture dots; degrees. The joints are named as in art/skeleton.ts.
 //   THE GUN IS ON NUMBERS OF ITS OWN (from the middle of his chest: `gx gy gz`; its way `gaz gel`; its roll `grl`), and his hands are put on it: so that they never slide on the iron.

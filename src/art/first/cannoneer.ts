@@ -86,7 +86,7 @@ export function cfStuffs(b: Solid7, ember: number): Stuffs {
   const green = b.stuff({ ramp: GREEN, gain: 1.45, lift: -0.02, steps: calm, seam: 0.8, whole: 3, takes: 0.4 });
   return {
     band, green,
-    skin: b.stuff({ ramp: SKIN, gain: 1.5, lift: -0.09, steps: [1, 2, 2, 3, 4, 5, 6], seam: 0.8, whole: 7, takes: 0.35 }),
+    skin: b.stuff({ ramp: SKIN, gain: 1.6, lift: -0.16, steps: [1, 2, 2, 3, 4, 5, 6], seam: 0.8, whole: 7, takes: 0.35 }),
     face: b.stuff({ ramp: FACE, gain: 1.3, lift: -0.04, steps: [1, 2, 2, 3, 4, 5, 5], seam: 0.9, whole: 3, takes: 0.3 }),
     hair: b.stuff({ ramp: HAIR, gain: 1.45, lift: -0.02, steps: calm, seam: 1.7, whole: 4, takes: 0.2 }),
     tache: b.stuff({ ramp: ramp7(LINE, '#3a1a30', '#562630', '#703430', '#8c4a34', '#a8623c', '#c88650'), gain: 1.4, lift: 0.0, steps: calm, seam: 1.0, whole: 3, takes: 0.2 }),
@@ -256,10 +256,10 @@ export function buildCf(o: CfPosed, kegs = 3): Solid7 {
     const ud = norm(sub(el, sh), [0, 0, -1]), fd = norm(sub(hand, el), cf), raw = sub(fd, ud), front = len(raw) > 0.12 ? norm(raw) : cf, flex = clamp(1 - (dot(ud, fd) + 1) / 2);
     const top = add(sh, mul(uu, 1.2));
     skin(b, `upper${S}`, m.skin, limb(top, el, front, [
-      [-0.36, 3.4, 3.8, 3.8], [-0.2, 7.0, 7.4, 7.0], [0.06, 9.0, 9.2, 8.8], [0.32, 8.6, 9.0, 8.6, [[60 * sd, 50, 0.5]]], [0.56, 7.4 + flex * 1.6, 8.0, 6.9, [[0, 46, 1.0 + flex * 1.4], [180, 50, 0.6]]], [0.84, 6.4, 6.4, 6.2], [1.04, 5.2, 6.0, 5.6], [1.14, 3.2, 4.0, 3.6],
+[-0.36, 3.4, 3.8, 3.8], [-0.2, 7.0, 7.4, 7.0], [0.04, 9.2, 9.4, 9.0, [[90 * sd, 50, 0.8]]], [0.28, 8.8, 9.2, 8.8, [[90 * sd, 40, 1.0], [38 * sd, 22, -0.9], [142 * sd, 22, -0.8]]], [0.42, 7.6 + flex * 1.0, 8.2, 6.7, [[0, 40, 1.0], [180, 44, 0.8]]], [0.6, 7.7 + flex * 1.7, 8.2, 6.5, [[0, 40, 1.3 + flex * 1.4], [180, 44, 1.0]]], [0.84, 6.4, 6.6, 6.2], [1.04, 5.2, 6.0, 5.6], [1.14, 3.2, 4.0, 3.6],
     ]), 10);
     skin(b, `fore${S}`, m.skin, limb(el, hand, norm(add(mul(sq(front, fd), 0.7), mul(sq(mul(cl, sd), fd), 0.7))), [
-      [-0.16, 4.2, 4.6, 4.4], [0.0, 6.6, 6.8, 6.6], [0.2, 9.0, 8.0, 8.0, [[10, 50, 0.6]]], [0.42, 8.6, 7.6, 7.8], [0.66, 6.6, 6.0, 6.4], [0.84, 5.2, 4.8, 5.2],
+      [-0.16, 4.2, 4.6, 4.4], [0.0, 6.6, 6.8, 6.6], [0.18, 9.1, 7.8, 8.0, [[24 * sd, 40, 1.0], [-50 * sd, 26, -0.7]]], [0.4, 8.6, 7.4, 7.6, [[24 * sd, 40, 0.9], [-50 * sd, 26, -0.7]]], [0.66, 6.6, 6.0, 6.4], [0.84, 5.2, 4.8, 5.2],
     ]), 10);
     skin(b, `fore${S}`, m.leather, limb(el, hand, sq(cu, fd), [[0.58, 5.6, 5.6, 5.6], [0.6, 7.4, 7.0, 7.4], [0.8, 6.3, 6.0, 6.3], [0.82, 4.6, 4.6, 4.6]]), 10);
     const grip: Grip = L ? o.gripL : o.gripR;
@@ -342,7 +342,7 @@ void cfIron;
 
 export interface CfFrame { px: Px; drawn: Drawn7; ax: number; ay: number; muzzle: { x: number; y: number }; over: boolean; solid: Solid7 }
 /** ALL HIS BREATH: him at ten moments of a loop in which he only stands; given to `paintCf`, a plane is as light as it is in the mean of them, so that it hardly blinks as he breathes
- * (tools: of 100 dots that stay, 2.4 blink; 2.9 without, 2.1 in today's). Not for a run or a blow. */
+ * (tools: of 100 dots that stay, 2.5 blink; 3.0 without, 2.1 in today's). Not for a run or a blow. */
 export const breathOf = (pose: (f: number) => CfPosed, n: number, kegs = 3): Solid7[] => Array.from({ length: 10 }, (_, i) => buildCf(pose((i * n) / 10), kegs));
 /** HIM, from one of his eight sides. */
 export function paintCf(o: CfPosed, side: CfSide, kegs = 3, rim: string | null = WU_RIM, breath: readonly Solid7[] | null = null): CfFrame {
