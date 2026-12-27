@@ -605,7 +605,7 @@ const FIGHT := {
 	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42, "life": 0.45},
 	"eye": {"plain": ["arm", "wreck", "surge", "sweep"], "life": 0.9},
 	"moth": {"plain": ["stab", "legs", "out"], "chip": ["river", "fire"], "unit": 0.36, "life": 0.75}, "wsboss": {"plain": ["stomp", "flame", "frost", "lightning", "poison"], "unit": 1.2, "k": 0.9, "life": 0.3},
-	"censor": {"plain": ["stroke", "light", "dusk"], "unit": 1.45, "life": 0.77},
+	"censor": {"plain": ["stroke", "light", "dusk"], "unit": 1.45, "k": 1.3, "life": 0.95},
 	"fleshmancer": {"plain": ["arm", "swims", "crack"], "unit": 0.62, "k": 1.25, "life": 1.7},
 }
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}

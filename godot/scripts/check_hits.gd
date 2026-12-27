@@ -204,6 +204,9 @@ func _boss_fight(cls: String, n: int, card: String, hand: String, k: int) -> voi
 			last[0] = _id_of(lead, a).trim_prefix(str(lead.kind) + ":")
 			if did.is_empty() or did[-1][1] != last[0]:
 				did.append([snappedf(t, 0.1), last[0]])
+		elif lead.h2 != null and "move" in lead.h2 and lead.h2.move is String:
+			if did.is_empty() or did[-1][1] != lead.h2.move:
+				did.append([snappedf(t, 0.1), lead.h2.move])
 		elif not did.is_empty() and did[-1][1] != "":
 			did.append([snappedf(t, 0.1), ""])
 		var name := func(lb: Dictionary) -> String:
