@@ -1107,7 +1107,7 @@ func _step_tree(dt: float) -> void:
 				(w["hit"] as Array).append(m)
 				h.hit_monster(m, 0, float(w["frac"]), (w["hit"] as Array).size() > 3)
 		_by = ""
-		if float(w["left"]) <= 0.0 or not _open(at):
+		if float(w["left"]) <= 0.0 or not _flown(at):
 			hellwaves.remove_at(k)
 	# (DAMNED SOULS: each flies to the one it goes for; if that one is gone, to the nearest left; in, it curses it and sets it burning)
 	for k in range(souls.size() - 1, -1, -1):

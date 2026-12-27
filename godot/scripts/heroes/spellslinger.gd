@@ -9,7 +9,7 @@
 ##   THE ROLL TURNED      (ssload) he reloads as he rolls.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"shots": 6, "reload": 1.5, "novaR": 2.5, "nova": 0.9, "fan": 0.02, "beat": 0.1, "walk": 0.8, "every": 0.125, "reach": 6.0, "turns": 2.5, "both": 8, "jerk": 0.16, "off": 0.9}
+static var N := {"shots": 6, "reload": 1.5, "novaR": 2.5, "nova": 0.9, "fan": 0.02, "beat": 0.1, "walk": 0.8, "every": 0.125, "reach": 6.0, "turns": 2.5, "both": 8}
 
 var loaded: int = N["shots"]
 var reload_t := 0.0
@@ -116,8 +116,6 @@ func _shot_hit(p: Dictionary, m) -> void:
 	else:
 		super(p, m)
 	_say({"t": "ssHit", "big": int(p["skill"]) == 2, "x": m.world.x, "y": m.world.y, "dx": p["vx"], "dy": p["vy"], "el": p["element"], "pop": m.pop if is_instance_valid(m) else 0.0})
-	if int(p["skill"]) == 2:
-		_jerk(m, Vector2(p["vx"], p["vy"]).normalized())
 	if int(p["skill"]) != 0:
 		return
 	if h.has("sscurse"):
@@ -353,43 +351,8 @@ func colours() -> void:
 	h.art.relit(key, turn)
 
 
-# --- whom the Dance hits is jerked outward at every shot, and stands dazed till it is over ---
-
-## {monster: how far it has been driven out by now, tiles}
-var hung := {}
-## (whose daze is his alone: no sparks over them till it is over: fx_words3.gd)
-var _whirled: Array = []
-func _jerk(m, way: Vector2) -> void:
-	if not is_instance_valid(m) or m.dead or m.boss or not h.big.held():
-		return
-	if not hung.has(m):
-		hung[m] = 0.0
-		# (one dazed before by something else keeps its sparks)
-		if m.stun_t <= 0.0:
-			m.set_meta(&"whirled", true)
-			_whirled.append(m)
-		m.break_off()
-	m.stun_t = maxf(m.stun_t, 0.5)
-	# (each time a little less: he never shoots them out of his own reach)
-	var far: float = minf(float(N["jerk"]), float(N["off"]) - float(hung[m]))
-	if far > 0.01 and h.world.distance_to(m.world) < float(N["reach"]) - 0.6:
-		hung[m] = float(hung[m]) + far
-		m.thrown = {"vx": way.x * far / 0.06, "vy": way.y * far / 0.06, "t": 0.06}
-
-
 func _hang(dt: float) -> void:
 	since_full += dt
-	for m in _whirled.duplicate():
-		if not is_instance_valid(m) or m.dead or (m.stun_t <= 0.0 and not hung.has(m)):
-			_unmark(m)
-	if not hung.is_empty() and (h.big == null or not h.big.held()):
-		hung.clear()
-
-
-func _unmark(m) -> void:
-	_whirled.erase(m)
-	if is_instance_valid(m) and m.has_meta(&"whirled"):
-		m.remove_meta(&"whirled")
 
 
 var since_full := 99.0
@@ -533,9 +496,6 @@ func roll_ends(mv: Dictionary) -> void:
 
 
 func _gone() -> void:
-	for m in _whirled.duplicate():
-		_unmark(m)
-	hung.clear()
 	hexed.clear()
 	reload_t = 0.0
 	loaded = most()

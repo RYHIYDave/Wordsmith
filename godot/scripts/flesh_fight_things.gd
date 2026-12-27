@@ -125,7 +125,7 @@ func _walks(m, dt: float, hero) -> void:
 	if d.length() < REACH * 0.7:
 		m.face = d.normalized()
 		return
-	var v: Vector2 = d.normalized() if m.mgr.sees(m.world, hero.world) else m.mgr.flow_dir(m.world)
+	var v: Vector2 = d.normalized() if m.mgr.sees(m.world, hero.world) and m.mgr.walks(m.world, hero.world) else m.mgr.flow_dir(m.world)
 	if v == Vector2.ZERO:
 		return
 	m.face = v

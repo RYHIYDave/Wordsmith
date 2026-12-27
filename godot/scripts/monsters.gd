@@ -1091,6 +1091,17 @@ func sees(a: Vector2, b: Vector2) -> bool:
 	return true
 
 
+## Whether whoever goes from `a` straight to `b` has ground under him all the way: sight goes over a grave and over water, feet do not.
+func walks(a: Vector2, b: Vector2) -> bool:
+	var d := b - a
+	var n := int(ceil(d.length() * 4.0))
+	for i in range(1, n):
+		var p := a + d * (float(i) / n)
+		if not map.passable(floori(p.x), floori(p.y)):
+			return false
+	return true
+
+
 ## (WHAT GOES FOR HIS ENEMIES ON ITS OWN: her Golem and its tesla coil, her Contraptions and their bolts' leaps, the Bound Demon and
 ## the Damned Souls, the Ranger's companions, the Fleshmancer's Brand's risen, the Mage's Stormcaller) Whether one of them at `from`
 ## sees monster `m`: a clear line to it, as `sees`; or, where its own rules say where it is seen from (`sighted`: the Drowned Eye's
@@ -1695,8 +1706,8 @@ func _fly(dt: float) -> void:
 		FoeHigh.fly(self, a, p0, p)
 		var walls: bool = a.get("walls", false) and p.x >= 0.0 and p.y >= 0.0 and p.x < map.w and p.y < map.h
 		# (SHOTS OVER THE GAPS, floor_map.gd SHOOT_OVER: with it on, an arrow, a bolt or a great arrow flies on over open water and the
-		# drop, as his own do; a spear comes down at the water's edge, as before)
-		var flown: bool = map.open_at(floori(p.x), floori(p.y)) if a.has("spear") else map.sight_at(floori(p.x), floori(p.y))
+		# drop, and over what lies low, as his own do; a spear too, and it is laid where one can fetch it: _lay_spear)
+		var flown: bool = map.sight_at(floori(p.x), floori(p.y))
 		var gone: bool = a["left"] <= 0.0 or (not flown and not walls)
 		if not gone and not a["hit"] and hero.alive and p.distance_to(hero.world) <= a["r"] + HERO_R:
 			# (with its monster's words, from a second back along its flight: game.ts updateProjectiles, hurtHero's (ox, oy))

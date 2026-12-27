@@ -1156,7 +1156,7 @@ func _step_tree(dt: float) -> void:
 				continue
 			(w["hit"] as Array).append(m)
 			_hit_by("wave", m, float(W2["dmg"]) * float(w["frac"]), (w["hit"] as Array).size() > 3)
-		if float(w["left"]) <= 0.0 or not _open(at):
+		if float(w["left"]) <= 0.0 or not _flown(at):
 			hellwaves.remove_at(k)
 	# DAMNED SOULS: each to the one it flies at; that one gone, to the nearest left
 	var D: Dictionary = Tree20.N["souls"]

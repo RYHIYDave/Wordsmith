@@ -2667,7 +2667,7 @@ func _kb_step(p: Dictionary, dt: float) -> bool:
 
 ## game.ts isOpen: whether what flies passes a place: open ground, and not the wall half of a tile cut corner to corner.
 func _kb_open(at: Vector2) -> bool:
-	return map.open_at(floori(at.x), floori(at.y)) and not map.in_wall(at.x, at.y)
+	return map.sight_at(floori(at.x), floori(at.y)) and (map.over_at(floori(at.x), floori(at.y)) or not map.in_wall(at.x, at.y))
 
 
 func _draw_kb(p: Dictionary) -> void:
