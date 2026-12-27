@@ -44,6 +44,7 @@ func _lights(p: Vector2, r: float, dur: float) -> void:
 			P.glows[-1]["fierce"] = true
 
 
+const BLASTS := {1: 2.5, 2: 3.5, 3: 5.0}
 func _blast(n_: String, p: Vector2, big := 1.0) -> void:
 	play(things(), n_ + "_floor", p, 0, {"floor": true, "big": big, "up": ground(p)})
 	play(things(), n_, p, 0, {"big": big, "up": ground(p)})
@@ -68,13 +69,14 @@ func stands_now(_dt_: float) -> void:
 			g["held"] = false
 			var off := (g["hand"] as Vector2).distance_to(Vector2(g["x"], g["y"]))
 			if off > 0.4:
-				kit.skids(slides(off))
+				kit.skids(Kit.slides(off))
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
 		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)), RangeRings.blink(float(g["t"])))
 		if rings != null and is_instance_valid(rings) and _stands.get("keg%d" % i) != null:
 			rings.edge(_stands["keg%d" % i], Vector2(g["x"], g["y"]), float(g["t"]))
 
 
+const Kit := preload("res://scripts/heroes/cannoneer.gd")
 ## The first picture of his hold that has no barrel in it (tools/heroes6_cannoneer_bake.ts).
 const IN_ARMS := 13
 
@@ -87,13 +89,7 @@ func seen_at(g: Dictionary) -> Vector2:
 	var from: Vector2 = g["hand"]
 	if g.get("held", false):
 		return from
-	var k := clampf(float(g.get("slid", 0.0)) / slides(from.distance_to(to)), 0.0, 1.0)
-	return from.lerp(to, 1.0 - (1.0 - k) * (1.0 - k))
-
-
-## How long a barrel slides over so many tiles, seconds.
-func slides(off: float) -> float:
-	return 0.1 + 0.07 * off
+	return Kit.slid(from, to, float(g.get("slid", 0.0)))
 
 
 ## (after his own picture is chosen: the kegs on his back over it)
@@ -189,7 +185,12 @@ func told(e: Dictionary, fx) -> void:
 				if rings != null and is_instance_valid(rings):
 					rings.went(p)
 				_lights(p, float(e["r"]) * 0.95, 0.45)
-				_blast("burst_keg", p, float(e["r"]) / 1.6)
+				# (painted for each size, its fire out to the ring, never one blown up: tools/heroes6_cannoneer_barrel_blasts.py)
+				var best := 1
+				for k in BLASTS:
+					if absf(log(BLASTS[k] / float(e["r"]))) < absf(log(BLASTS[best] / float(e["r"]))):
+						best = k
+				_blast("burst_barrel_%d" % best, p)
 			"cnBig":
 				_lights(p, float(e["r"]) * 0.75, 0.7)
 				_blast("burst_big_%d" % int(e["n"]), p, float(e["r"]) / [2.0, 3.0, 4.0][int(e["n"]) - 1])
