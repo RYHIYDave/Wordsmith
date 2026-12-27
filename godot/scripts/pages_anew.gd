@@ -791,6 +791,11 @@ static func test_list(p) -> void:
 		S.cut(g, Rect2(v.end.x - 8.0, v.position.y + (v.size.y - h) * p.scroll * 2.0 / over, 8, h), S.LIT, 2.0)
 
 
+## (a boss's name as his slab tells it)
+static func boss_name(s: String) -> String:
+	return s.to_upper().trim_prefix("THE ").replace(" AND THE ", " AND ")
+
+
 static func bosses_lay(p) -> Dictionary:
 	var e := _room_of(p)
 	var x0: float = e[0]
@@ -811,13 +816,61 @@ static func bosses_lay(p) -> Dictionary:
 	y += 10.0
 	var foot: float = e[2] - 4.0 - S.TALL
 	var hw := minf(230.0, (x1 - x0) * 0.18)
-	var bh := minf(S.TALL + 14.0, floorf((foot - 8.0 - y) / Door.rows().size()) - 4.0)
-	for r in Door.rows():
-		out["heads"].append([r[0], Vector2(x0, y), hw - 12.0, bh])
-		var bw := minf(190.0, floorf((x1 - x0 - hw + 5.0) / (r[1] as Array).size()))
+	var rows: Array = Door.rows()
+	# (a tablet is narrow: where the longest word of a name has no room beside the heads, the heads stand over their rows, or not at all if
+	# there is but one, for each slab tells its floor; as many bosses to a row as their words allow, each slab as wide as its own need)
+	var need := func(b) -> float:
+		var most := S.width("SIDE BOSS" if Door.SIDE.has(b[0]) else "FLOOR %d" % int(b[1]), S.LOW)
+		for q in boss_name(str(b[2])).split(" "):
+			most = maxf(most, S.width(q))
+		return most + 14.0
+	var over_ := 0.0
+	if rows.any(func(r): return r[1].any(func(b): return need.call(b) > floorf((x1 - x0 - hw + 5.0) / (r[1] as Array).size()) - 5.0)):
+		hw = 0.0
+		var groups: Array = []
+		for r in rows:
+			if r[0] != "" or groups.is_empty():
+				groups.append([r[0], []])
+			groups[-1][1].append_array(r[1])
+		for most in [6, 5, 4, 3, 2, 1]:
+			rows = []
+			for g in groups:
+				var n: int = g[1].size()
+				var per_ := ceili(n / float(ceili(n / float(most))))
+				for i in range(0, n, per_):
+					rows.append([g[0] if i == 0 and groups.size() > 1 else "", g[1].slice(i, i + per_)])
+			if rows.all(func(r): return r[1].reduce(func(sum, b): return sum + need.call(b) + 5.0, -5.0) <= x1 - x0):
+				break
+		over_ = S.STEP + 2.0 if groups.size() > 1 else 0.0
+	var told := rows.filter(func(r): return r[0] != "").size()
+	var bh := minf(S.TALL + 14.0, floorf((foot - 8.0 - y - told * over_) / rows.size()) - 4.0)
+	for r in rows:
+		if hw > 0.0:
+			out["heads"].append([r[0], Vector2(x0, y), hw - 12.0, bh])
+		elif r[0] != "":
+			out["heads"].append([r[0], Vector2(x0, y), x1 - x0, S.STEP])
+			y += over_
+		var bw := floorf((x1 - x0 - hw + 5.0) / (r[1] as Array).size())
+		var wides: Array = r[1].map(func(_b): return minf(190.0, bw) - 5.0 if hw > 0.0 else bw - 5.0)
+		if hw == 0.0:
+			# (those that need more have it, the others share what is left)
+			var big: Array = []
+			for _i in wides.size():
+				for i in wides.size():
+					if not i in big and need.call(r[1][i]) > wides[i]:
+						big.append(i)
+						wides[i] = ceilf(need.call(r[1][i]))
+				var left_ := x1 - x0 - 5.0 * (wides.size() - 1)
+				for i in big:
+					left_ -= wides[i]
+				for i in wides.size():
+					if not i in big:
+						wides[i] = floorf(left_ / (wides.size() - big.size()))
+		var bx := x0 + hw
 		for i in (r[1] as Array).size():
 			var b: Array = r[1][i]
-			out["buttons"].append({"kind": b[0], "name": b[2], "sub": "SIDE BOSS" if Door.SIDE.has(b[0]) else "FLOOR %d" % int(b[1]), "r": gp(Rect2(x0 + hw + i * bw, y, bw - 5.0, bh)), "finale": false, "tuned": Door.waiting_tuned(str(b[0]))})
+			out["buttons"].append({"kind": b[0], "name": b[2], "sub": "SIDE BOSS" if Door.SIDE.has(b[0]) else "FLOOR %d" % int(b[1]), "r": gp(Rect2(bx, y, wides[i], bh)), "finale": false, "tuned": Door.waiting_tuned(str(b[0]))})
+			bx += wides[i] + 5.0
 		y += bh + 4.0
 	out["back"] = gp(Rect2(x0, foot, S.u(160.0), S.TALL))
 	var F: Array = Door.FINALE
@@ -842,7 +895,7 @@ static func bosses(p) -> void:
 		var hl := S.wrap(h[0], h[2])
 		for i in hl.size():
 			S.text(p, h[1] + Vector2(0, h[3] / 2.0 - (S.STEP * hl.size() - 5.0) / 2.0 + S.STEP * i), hl[i], S.DIM)
-	var short := func(b) -> String: return str(b["name"]).to_upper().trim_prefix("THE ").replace(" AND THE ", " AND ")
+	var short := func(b) -> String: return boss_name(str(b["name"]))
 	var n := S.LINE if L["buttons"].all(func(b): return b["finale"] or S.width(short.call(b)) <= (b["r"] as Rect2).size.x * 2.0 - 10.0) else S.LOW
 	for b in L["buttons"]:
 		var r := dots(b["r"])
@@ -852,10 +905,11 @@ static func bosses(p) -> void:
 		var d := S.slab(p, r, false, "slate", (b["r"] as Rect2).has_point(ptr))
 		var nm: String = short.call(b)
 		var nl := S.wrap(nm, r.size.x - 8.0, n)
-		var tall := nl.size() * (7.0 * n + 4.0) + 14.0
+		var step := 7.0 * n + (4.0 if nl.size() * (7.0 * n + 4.0) + 14.0 <= r.size.y - 12.0 else 2.0)
+		var tall := nl.size() * step + 14.0
 		var y := r.get_center().y - tall / 2.0 + d
 		for l in nl:
 			S.text(p, Vector2(r.get_center().x, y), l, S.TEXT, n, "c")
-			y += 7.0 * n + 4.0
+			y += step
 		S.text(p, Vector2(r.get_center().x, y), "TUNED" if b["tuned"] else b["sub"], S.CYAN if b["tuned"] else S.DIM, S.LOW, "c")
 	S.button(p, dots(L["back"]), "BACK", false, "slate", (L["back"] as Rect2).has_point(ptr))
