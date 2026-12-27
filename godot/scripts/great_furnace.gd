@@ -15,6 +15,8 @@ static var laid := false
 static var look = null
 static var stand := Vector2.ZERO
 static var faces := Vector2(0, -1)
+## (his old small room, his den now: its middle)
+static var den := Vector2.INF
 ## (how far out from the furnace's wall he waits, tiles)
 const OUT := 5.6
 
@@ -48,6 +50,8 @@ static func lay(map) -> bool:
 	var c := float(W["centre"])
 	stand = Vector2(c, plane + OUT) if along else Vector2(plane + OUT, c)
 	faces = Vector2(0, -1) if along else Vector2(-1, 0)
+	var R: Dictionary = map.arena["room"]
+	den = Vector2(float(R["x"]) + float(R["w"]) / 2.0, float(R["y"]) + float(R["h"]) / 2.0)
 	map.arena = map.arena.duplicate()
 	map.arena["room"] = {"x": int(hall["x"]), "y": int(hall["y"]), "w": int(hall["w"]), "h": int(hall["h"])}
 	map.arena["keeper"] = {"x": stand.x, "y": stand.y}
@@ -56,6 +60,12 @@ static func lay(map) -> bool:
 	map.furnace = null
 	laid = true
 	return true
+
+
+## (portal_furnace.gd furnish) What he keeps in his den: a chest, one of the floor's from then on.
+static func furnish(main) -> void:
+	if den != Vector2.INF and main.loot != null and main.loot.map == main.map:
+		preload("res://scripts/camp_chest.gd").lay(main, main.loot.floor_near(den - Vector2(1.5, 1.5)))
 
 
 ## (portal_run.gd one_boss) The Stoker, where he waits; and whoever of the floor's own stood where something stands now, on the nearest free tile.

@@ -2,7 +2,7 @@
 ##   `--what=places --at=x,y;x,y`   each place as he comes to it, nobody else about; bare (no letters, no buttons); the most draw calls, a frame's time
 ##   `--what=blow --him=u,w --to=a,b --pose=spin --t=1.6`   him in his hall (u from the furnace's middle along it, w out from it) in the middle of a blow, the hero (a, b) from him
 ##   `--what=walk`                 on foot from the level's start to his hall, nobody else about: how long, whether he sticks anywhere; `--peek=` pictures on the way;
-##                                 `--from=x,y;x,y` only these stretches (each from where it says, `--secs` long), for a film (`--frames=<dir>`)
+##                                 `--legs=x,y>x,y;...` only these stretches, `--secs` long each, the floor's own monsters there: for a film
 ##   `--what=end`                  his life at its last: he falls; a picture every `--peek` seconds
 ##   anything else: check_stoker_anew.gd's own (`fight`, `poses`), in this hall
 extends "res://scripts/check_stoker_anew.gd"
@@ -15,6 +15,9 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	if not M._arg("what") in ["places", "blow", "end", "walk"]:
+		# (a fight only counted: nothing is drawn, for it needs only --fixed-fps)
+		if M._arg("what") == "fight" and M._arg("peek") == "" and M._arg("film") == "":
+			RenderingServer.render_loop_enabled = false
 		await super(main, hero, d)
 		return
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
@@ -31,7 +34,7 @@ func run(main, hero, d: String) -> void:
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and m.kind == "stoker":
 			boss = m
-		elif is_instance_valid(m):
+		elif is_instance_valid(m) and M._arg("legs") == "":
 			M._monsters.list.erase(m)
 			m.queue_free()
 	if M._touch != null:
@@ -77,7 +80,54 @@ func _way(from: Vector2, to: Vector2) -> Array:
 	return Array(g.get_id_path(Vector2i(from.floor()), Vector2i(to.floor()), true)).map(func(c): return Vector2(c) + Vector2(0.5, 0.5))
 
 
+## (`--legs=x,y>x,y;x,y>x,y`: only these stretches of it, one after another, the floor's own monsters there, his life his own; he strikes who comes near; FILM lines say
+## which pictures each is, for tools/great_furnace_film.sh)
+func _legs() -> void:
+	h.unhurt = false
+	for d in M.map.doors:
+		if d["kind"] in ["gate", "trapgate"]:
+			d["want"] = 1
+			for t in d["tiles"]:
+				M.map.shut[int(t)] = 0
+				M.map.walk[int(t)] = 1
+	if boss != null:
+		boss.waits = true
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 3.6
+	for leg in M._arg("legs").split(";", false):
+		var a := Vector2(float(leg.get_slice(">", 0).get_slice(",", 0)), float(leg.get_slice(">", 0).get_slice(",", 1)))
+		var b := Vector2(float(leg.get_slice(">", 1).get_slice(",", 0)), float(leg.get_slice(">", 1).get_slice(",", 1)))
+		h.world = M._free_near(a)
+		h.life = h.max_life
+		h._place()
+		h._turn((b - a).normalized())
+		await M._wait(0.9)
+		_bare()
+		var W := _way(h.world, M._free_near(b))
+		var k := 1
+		var t := 0.0
+		var from := Engine.get_process_frames()
+		while t < secs:
+			var near = null
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and m != boss and m.world.distance_to(h.world) < 2.0:
+					near = m
+			h.auto_attack = near != null
+			if near != null:
+				h._turn((near.world - h.world).normalized())
+			while k < W.size() and h.world.distance_to(W[k]) < 0.6:
+				k += 1
+			_go(W[k] - h.world if k < W.size() and (near == null or fmod(t, 0.9) > 0.45) else Vector2.ZERO)
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		print("FILM %d %d" % [from, Engine.get_process_frames()])
+	h.auto_attack = false
+	h.auto_dir = Vector2.ZERO
+
+
 func _walk() -> void:
+	if M._arg("legs") != "":
+		await _legs()
+		return
 	if boss != null:
 		boss.waits = true
 	h.unhurt = true

@@ -108,6 +108,9 @@ static func cleared(map, id: int) -> bool:
 ## (main.gd _build, the place drawn, its furnace there)
 static func furnish(main) -> void:
 	var map = main.map
+	if Great.laid:
+		Great.furnish(main)
+		return
 	if fire.is_empty() or main.look == null:
 		return
 	if turned:
