@@ -314,3 +314,15 @@ picture, no light or particles without a thought. File names that differ only in
 - A hero upright with one foot behind the other = a narrow column on one leg. Both feet are seen, set wide.
 - “More often” changes only how often: no tuning, no new round.
 - His word SWOLD = swipe and hold, a hero's big move. The game's own texts keep saying swipe and hold.
+
+## Added on 27 December (his words, and what a drawing has to do about them)
+
+- AN OVERHEAD CHOP SHOWS THE BLADE STRAIGHT UP OVER THE HEAD, clear of helm and shoulders, both arms stretched; then the blade itself on its way down, straight before him; then it STAYS where it landed for a moment. A blade that goes flat
+  or hangs behind the back before the blow, or slides off sideways after it, is a side swing. No long wind-up and no slam into the ground for it. (“doesn't scream overhead chop.  It doesn't need a massive wind up or a big slam into the
+  ground, but it just needs a little more oomph”)
+- ARMS HAVE BONES: a shoulder that is seen, an elbow as a hard corner, a forearm thick below the elbow and narrow at the wrist, three tones. One tube of one width in a soft curve is a noodle, on a thin woman above all. (“her arms look like
+  limp spaghetti”)
+- WHAT LIES ON A SHOULDER LIES ON THE SHOULDER OF THE HAND THAT HOLDS IT. If something of the figure is in the way, that thing makes room, not the hold. (“No one in history has held something over their opposite shoulder”)
+- Every hero holds his weapon in a way no other hero does: lay the hold as a flat black shape beside the others'. A shield is pushed out ahead, where she looks, in every blow too.
+- What one knows a hero by keeps its colour (the Warrior's blade glows cyan, his gloves are brown). A wrench with long tines is a tuning fork.
+- NO BACKGROUND IS EVER SEEN UNDER A CLIFF: the rock below a way goes on down out of the picture.
