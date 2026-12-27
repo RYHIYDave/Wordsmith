@@ -72,6 +72,19 @@ export const nape = (s: Skeleton, deg: number): V3 => {
   const [ff, fl, fu] = s.face, R = B.headR, a = Math.abs(deg) / 100;
   return at3(at3(s.head, ff, -Math.cos(deg * D) * (R[0] * 1.12) + 0.4, fl, Math.sin(deg * D) * (R[1] * 1.46)), fu, 1.2 - 2.4 * a);
 };
+/** OVER HER SHOULDERS' STEEL: whatever of the veil stands in a shoulder, or close before it as it comes back into the veil, goes out from her and up: the veil lies on the steel, the steel never looks through it. */
+function overSteel(s: Skeleton): (p: V3, i: number) => V3 {
+  const [cf, cl, cu] = s.upper, R = 13.4, mid = at3(s.ribs, cf, 1);
+  // (only the shoulder that is turned back under the veil; as she stands or runs neither is)
+  const balls = (['L', 'R'] as const).map((S) => ({ c: at3(s[`shoulder${S}`], cl, S === 'L' ? 0.2 : -0.2, cu, -2.6), k: soft((-dot(sub(s[`shoulder${S}`], s.neck), norm([s.face[0][0], s.face[0][1], 0], cf)) - 2.5) / 4) })).filter((q) => q.k > 0);
+  return (p, i) => (i < 2 ? p : balls.reduce((a, { c, k }) => {
+    // (out from the middle of her, away from her breast rather than over it)
+    const w: V3 = [c[0] - mid[0] - cf[0] * 13, c[1] - mid[1] - cf[1] * 13, 0], b = norm(add(norm(w, mul(cf, -1)), [0, 0, 0.5])), o = sub(a, c), m = dot(o, b), h = R * R - (dot(o, o) - m * m);
+    if (h <= 0) return a;
+    const half = Math.sqrt(h), out = half - m, before = -half - m;
+    return out <= 0 ? a : at3(a, b, out * k * clamp(1 - before / 7));
+  }, p));
+}
 /** HOW THE VEIL LIES: one line from her nape, down her neck and out on the wind; the cloth across it, broad, its two lower corners run out into points. `turn`: where the wave that runs down it is (0 to 1). */
 function veilLies(s: Skeleton, wind: V3, turn: number): Sheet {
   const ff = s.face[0], cf = s.upper[0], cl = s.upper[1], cu = s.upper[2], hf = norm([ff[0] + cf[0], ff[1] + cf[1], 0], [1, 0, 0]), W = mul(wind, 1 / 110), ds = VLONG / (VROWS - 1);
@@ -79,7 +92,7 @@ function veilLies(s: Skeleton, wind: V3, turn: number): Sheet {
     { a: at3(s.neck, cu, -8.4, cl, B.shoulderHalf * 0.8, cf, 3), b: at3(s.neck, cu, -8.4, cl, -B.shoulderHalf * 0.8, cf, 3), ra: 12.4, rb: 12.4 },
     { a: at3(s.ribs, cf, 4), b: at3(s.pelvis, s.hips[0], 4), ra: B.ribDeep + 8, rb: B.pelvisDeep + 8.6 },
   ];
-  const clear = (p: V3): V3 => back.reduce((a, c) => outOf(a, c, mul(hf, -1)), p);
+  const clear = (p: V3): V3 => back.reduce((a, c) => outOf(a, c, mul(hf, -1)), p), over = overSteel(s);
   let q = nape(s, 0); const line: V3[] = [q];
   for (let i = 1; i < VROWS; i++) {
     const k = i / (VROWS - 1), wave = 0.4 * Math.sin((turn - k * 1.05) * Math.PI * 2) * k;
@@ -97,7 +110,7 @@ function veilLies(s: Skeleton, wind: V3, turn: number): Sheet {
     return Array.from({ length: VCOLS }, (_, j) => {
       const u = 1 - (2 * j) / (VCOLS - 1), top = add(nape(s, u * 92), sub(c, line[0])), flat = at3(at3(c, side, u * hw), up, -(3 + 7 * soft(k * 2.2)) * Math.abs(u) ** 1.7 * (1 - 0.25 * k), t, k * k * (3.0 * u * u * (u > 0 ? 1.4 : 0.6) - 1));
       const p = lerp3(top, flat, into0);
-      return i ? clear(p) : nape(s, u * 92);
+      return i ? over(clear(p), i) : nape(s, u * 92);
     });
   });
 }
@@ -109,16 +122,17 @@ export class Follows {
   q: Sheet[]; private readonly v: Sheet[];
   constructor(s: Skeleton, wind: V3, turn = 0) { this.q = lies(s, wind, turn); this.v = this.q.map((a) => a.map((r) => r.map((): V3 => [0, 0, 0]))); }
   step(s: Skeleton, wind: V3, turn: number, dt: number): void {
-    const to = lies(s, wind, turn), legs = legsOf(s);
+    const to = lies(s, wind, turn), legs = legsOf(s), over = overSteel(s);
     this.q.forEach((sheet, n) => sheet.forEach((row, i) => row.forEach((p, j) => {
       const k = i / (sheet.length - 1);
       if (!i) { row[j] = to[n][0][j]; return; }
       // (how quickly it comes: at once where it hangs, late at the hem; it swings past by a little)
-      const veil = n === PANELS.length, w = veil ? mix(42, 11, Math.sqrt(k)) : mix(60, 15, Math.sqrt(k)), z = veil ? 0.5 : 0.55, a = sub(mul(sub(to[n][i][j], p), w * w), mul(this.v[n][i][j], 2 * z * w)), v = add(this.v[n][i][j], mul(a, dt));
+      const veil = n === PANELS.length, w = veil ? (i < 3 ? 75 - 12 * i : mix(42, 11, Math.sqrt(k))) : mix(60, 15, Math.sqrt(k)), z = veil ? 0.5 : 0.55, a = sub(mul(sub(to[n][i][j], p), w * w), mul(this.v[n][i][j], 2 * z * w)), v = add(this.v[n][i][j], mul(a, dt));
       let q = add(p, mul(v, dt));
       if (!veil) q = legs.reduce((x, c) => outOf(x, c, [0, 0, 1]), q);
       if (q[2] < 0.7) q = [q[0], q[1], 0.7];
-      this.v[n][i][j] = mul(sub(q, p), 1 / dt); row[j] = q;
+      // (lifted off the steel it does not fly on from it)
+      this.v[n][i][j] = mul(sub(q, p), 1 / dt); row[j] = veil ? over(q, i) : q;
     })));
   }
   rows(): Cloth { return this.q.map((a) => a.map((r) => r.map((p): V3 => [p[0], p[1], p[2]]))); }
