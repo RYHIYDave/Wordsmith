@@ -2,7 +2,7 @@
 //   npx tsx tools/first/gladiator_force.ts <folder> ; then node tools/force_card.mjs --body <folder>/<move>/force.json
 import fs from 'node:fs';
 import { FPS, MOVES, REST, poseAt } from '../../src/art/first/gladiator_moves';
-import { BUILD, posed } from './gladiator_stand_in';
+import { GF_BODY as BUILD, gfPosed as posed } from '../../src/art/first/gladiator_bones';
 import { stage } from '../../src/art/skin';
 import { add, mul } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
@@ -11,13 +11,13 @@ const st = turnedStage(stage('front', 0, 0), 45), r2 = (v: number): number => Ma
 const at = (p: V3): [number, number] => { const [x, y] = st.at(p); return [r2(x / 2), r2(y / 2)]; };
 const s0 = posed(REST).s, H = r2(Math.max(...[s0.heelL, s0.heelR, s0.toeL, s0.toeR].map((p) => at([p[0], p[1], 0])[1])) - at([s0.head[0], s0.head[1], s0.head[2] + BUILD.headR[2]])[1]);
 type G = ReturnType<typeof posed>;
-export const edgeOf = (p: G, what: 'R' | 'S'): readonly [V3, V3] => what === 'S' && p.shield ? [p.shield.c, add(p.shield.c, mul(p.shield.n, 1.6))] : [add(p.blades[0].hilt, mul(p.blades[0].way, 5)), add(p.blades[0].hilt, mul(p.blades[0].way, p.blades[0].long + 3))];
+export const edgeOf = (p: G, what: 'R' | 'S'): readonly [V3, V3] => what === 'S' && p.shield ? [p.shield.c, add(p.shield.c, mul(p.shield.up, p.shield.r))] : [p.swords[0].guard, p.swords[0].tip];
 const old = (m: string): unknown => { try { return JSON.parse(fs.readFileSync(`${process.argv[3]}/${m}/numbers.json`, 'utf8')); } catch { return undefined; } };
 void FPS;
 for (const [mv, what, cls, name, tiles, more] of [
-  ['tap1', 'R', 'NEW', 'the line: a lunge flat out from behind the shield', 1.75, { kind: 'thrust', whose: 'hero' }],
-  ['tap2', 'S', 'NEW', 'the wall: the shield smashed out to his left', 1.05, { kind: 'shield', whose: 'hero' }],
-  ['tap3', 'R', 'QUICK', "the wheel: once round, and the blade over the shield's rim", 1.75, {}],
+  ['tap1', 'R', 'NEW', 'the line: a lunge flat out from behind the shield', 2.4, { kind: 'thrust', whose: 'hero' }],
+  ['tap2', 'S', 'NEW', 'the wall: the shield smashed out to his left', 1.6, { kind: 'shield', whose: 'hero' }],
+  ['tap3', 'R', 'QUICK', "the wheel: once round, and the blade over the shield's rim", 2.4, {}],
 ] as const) {
   const m = MOVES[mv], weapon: number[][] = [], chest: number[][] = [];
   for (let f = 0; f <= m.n; f++) { const p = poseAt(m, f); weapon.push(at(edgeOf(p, what)[1])); chest.push(at(mul(add(p.s.ribs, p.s.neck), 0.5))); }

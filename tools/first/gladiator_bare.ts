@@ -1,14 +1,14 @@
 // THE GLADIATOR'S BLOWS, LOOKED AT BARE: a jointed figure without paint (each limb its own flat colour), and the same as one flat black shape. For posing on the bones before the painter stands, and for the
 // bare film the attack standard asks for. It takes whatever `posed` gives: a skeleton, a shield, blades.
 import type { Build, Skeleton, V3 } from '../../src/art/skeleton';
-import { add, cross, lerp3, mul, norm } from '../../src/art/skeleton';
+import { add, cross, mul, norm } from '../../src/art/skeleton';
 import { stage } from '../../src/art/skin';
 import { turnedStage } from '../../src/art/warrior_up';
 import type { Stage } from '../../src/art/skin';
 
 export type RGB = readonly [number, number, number];
 export interface Pic { w: number; h: number; d: Uint8ClampedArray }
-export interface BarePose { s: Skeleton; shield: { c: V3; n: V3; up: V3; r: number } | null; blades: readonly { hilt: V3; way: V3; edge: V3; long: number }[] }
+export interface BarePose { s: Skeleton; shield: { c: V3; n: V3; up: V3; r: number } | null; swords: readonly { fist: V3; way: V3; edge: V3; guard: V3; tip: V3 }[] }
 export const TURN: Record<string, number> = { front: 0, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, back: 90, side: 45 };
 
 /** One picture of him, dot for dot. `black`: one flat shape. */
@@ -72,15 +72,12 @@ export function bare(p: BarePose, B: Build, side: string, o: { w: number; h: num
     poly(ring(0.22, 2.6), [236, 196, 96], 0.6);
     poly(back, face ? [120, 80, 50] : [128, 88, 60]);
   }
-  for (const b of p.blades) {
-    const at = (k: number, e: number): V3 => add(add(b.hilt, mul(b.way, k)), mul(b.edge, e)), W = b.long * 0.12;
-    poly([at(2.5, -W), at(b.long * 0.8, -W), at(b.long + 3, 0), at(b.long * 0.8, W), at(2.5, W)], [226, 238, 250]);
-    poly([at(2.5, 0), at(b.long * 0.8, 0), at(b.long + 3, 0), at(b.long * 0.8, W), at(2.5, W)], [148, 176, 214], 0.2);
-    limb(at(2, -W * 2), at(2, W * 2), 1.2, 1.2, [206, 160, 70]);
-    limb(at(-4, 0), at(2, 0), 1.3, 1.3, [96, 60, 44]);
-    limb(at(-5, 0), at(-5, 0), 1.8, 1.8, [206, 160, 70]);
+  for (const b of p.swords) {
+    const long = Math.hypot(b.tip[0] - b.guard[0], b.tip[1] - b.guard[1], b.tip[2] - b.guard[2]), at = (k: number, e: number): V3 => add(add(b.guard, mul(b.way, k)), mul(b.edge, e)), W = 4;
+    poly([at(0, -W * 0.8), at(long * 0.7, -W), at(long, 0), at(long * 0.7, W), at(0, W * 0.8)], [226, 238, 250]);
+    poly([at(0, 0), at(long * 0.7, 0), at(long, 0), at(long * 0.7, W), at(0, W * 0.8)], [148, 176, 214], 0.2);
+    limb(at(0, -W * 1.4), at(0, W * 1.4), 1.4, 1.4, [206, 160, 70]);
+    limb(at(-8, 0), at(0, 0), 1.6, 1.6, [96, 60, 44]);
   }
   return { w, h, d };
 }
-/** How a pose reads in numbers: where the weapon's point is, and how much of the shape lies outside the body's own column. */
-export const far = (p: BarePose): V3 => { const b = p.blades[0]; return lerp3(b.hilt, add(b.hilt, mul(b.way, b.long + 3)), 1); };
