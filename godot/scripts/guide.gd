@@ -90,19 +90,19 @@ const QUEST_LOG := {
 	"furnace_stoker": ["THE FURNACE", "Defeat the Stoker."],
 	"furnace_grab": ["THE FURNACE", "Grab the crank gear."],
 	"furnace_crank": ["THE FURNACE", "Use the crank to shut down the furnace."],
-	"furnace_open": ["THE FURNACE", "The way is clear. Go on into the hall."],
+	"furnace_open": ["THE FURNACE", "The fire is out. Go into the hall."],
 	"meld": ["THE MELDSTONE", "Take the cult's Meldstone."],
 	"meldCarried": ["THE MELDSTONE", "Carry the Meldstone to town."],
 	# (THE FIRST MELD, loot.gd FIRST_MELD: its last step, and with no runedust)
-	"meldFirst": ["THE MELDSTONE", "Meld two words at the wordsmith."],
+	"meldFirst": ["THE MELDSTONE", "Meld two runes at the wordsmith."],
 	"meldDust": ["THE MELDSTONE", "Find runedust. The cult drops runedust."],
 	# (floors 6 to 10: the mystic's muster roll, act1/quest610.gd MUSTER_QUEST roll_step; docs/story/muster_roll_quest.md section 8)
 	"rollFind": ["THE MUSTER ROLL", "Find the stronghold in the Quarry."],
 	"rollFindAny": ["THE MUSTER ROLL", "Find a cult stronghold."],
 	"rollGuards": ["THE MUSTER ROLL", "Defeat the two guards."],
-	"rollTake": ["THE MUSTER ROLL", "Take the guard's word."],
-	"rollSpare": ["THE MUSTER ROLL", "Find a spare word. The guards carry a word."],
-	"rollAltar": ["THE MUSTER ROLL", "Give the altar a word."],
+	"rollTake": ["THE MUSTER ROLL", "Take the guard's rune."],
+	"rollSpare": ["THE MUSTER ROLL", "Find a spare rune. The guards carry a rune."],
+	"rollAltar": ["THE MUSTER ROLL", "Burn a rune on the altar."],
 	"rollDoor": ["THE MUSTER ROLL", "Go through the door."],
 	"rollWave": ["THE MUSTER ROLL", "Defeat wave %d of %d."],
 	"rollPage": ["THE MUSTER ROLL", "Take the muster roll page."],
@@ -111,8 +111,8 @@ const QUEST_LOG := {
 	# (floors 6 to 10: the mystic's feather, then the ward-stone)
 	"feather": ["THE QUEEN'S FEATHER", "Defeat the Queen vulture."],
 	"featherCarried": ["THE QUEEN'S FEATHER", "Give the mystic the feather."],
-	"wardstone": ["THE WARD-STONE", "Take the pieces (%d of 3)."],
-	"wardstoneWhole": ["THE WARD-STONE", "Set pieces in the obelisks."],
+	"wardstone": ["THE WARD-STONE", "Take the ward-stone's three parts (%d of 3)."],
+	"wardstoneWhole": ["THE WARD-STONE", "Set the ward-stone's parts in the obelisks."],
 	"wardstoneDone": ["THE WARD-STONE", "Defeat the Drowned Eye."],
 	# (floors 11 to 15: the mystic's jar, then the unstruck pages; the armourer's clapper)
 	"jar": ["THE CRIER'S VOICE", "Find a Silent Order jar."],
@@ -205,7 +205,7 @@ func quest_log() -> Array:
 				out.append(_logged("featherCarried"))
 			"given":
 				# (and not once the Fen is beaten and its way taken home, the way open to the eleventh: the Drowned Eye is dead, and
-				# "Set pieces in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
+				# "Set the ward-stone's parts in the obelisks." would send him back to a fight won; mended 2 Dec 2026)
 				if int(loot.cleared) < 10 and int(main.way_depth) < 11:
 					var p = q6.get("pillars")
 					if p != null and is_instance_valid(p) and p.siege_broken():
@@ -432,7 +432,7 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 			chained_t -= dt
 		# (his own words for it, 29 Nov 2026: “CHAINED FOES / Free and defeat the Chained Foe to take his word.”; the title big, no
 		# caption, at his pick “2, title big (Recommended)”)
-		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take the foe's word."}
+		return {"caption": "", "text": "CHAINED FOES", "sub": "Free and defeat the Chained Foe to take the foe's rune."}
 	# (THE SONGBIRD MADE PLAIN: the King fallen, the bird before his throne not yet taken; the title big, as the chained foe's;
 	# gone once it is taken: act3/quest1620.gd)
 	var q16 = main.get("quest1620")
@@ -512,7 +512,7 @@ func _banner_now(seen: bool, dt: float) -> Dictionary:
 
 ## THE FIRST BURN (loot.gd BURN_TUT; burn_tut.gd its steps on the gear screen): its first step, the screen closed, in town and out of
 ## a fight, once the armourer has said his line on it (town.gd bt_waiting): open the inventory. `skip`: hud.gd puts SKIP under it.
-const BURN_TEXT := "Burn a word onto gear"
+const BURN_TEXT := "Burn a rune into gear"
 
 
 func _burn_banner() -> Dictionary:
@@ -567,7 +567,7 @@ func _lesson() -> Dictionary:
 		if held != "":
 			var name: String = str(Words.word(held)["name"]).to_upper()
 			if main._in_fight():
-				return {"caption": "WORDSMITHING", "text": "You hold a word: %s" % name, "sub": "When the fight is over, the word goes on %s." % strike}
+				return {"caption": "WORDSMITHING", "text": "You hold a rune: %s" % name, "sub": "When the fight is over, set the rune on %s." % strike}
 			point = 0
 			ask_at = 0
 			# (with a controller: Y opens the inventory at that attack)
@@ -576,7 +576,7 @@ func _lesson() -> Dictionary:
 			return {"caption": "WORDSMITHING", "text": "Put %s on %s" % [name, strike], "sub": ("Press Y to use %s %s." if _pad() else "Tap to use %s %s.") % [name, strike]}
 		var lying: String = _word_near(hero.world)
 		if lying != "":
-			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over to take the word."}
+			return {"caption": "WORDSMITHING", "text": "A rune: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over the rune to take the rune."}
 	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
 	# ghost on him)
 	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)

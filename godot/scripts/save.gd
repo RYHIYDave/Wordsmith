@@ -55,9 +55,9 @@ static func slot_lines(L) -> Array:
 	var out: Array = []
 	var opens: Dictionary = Words.slot_opens()
 	if L.closed.has("front") and (opens["front"] as Array).size() > 1:
-		out.append("The second word slot IN FRONT now opens at level %d." % int(opens["front"][1]))
+		out.append("The second rune slot IN FRONT of your attacks now opens at level %d." % int(opens["front"][1]))
 	if L.closed.has("behind") and (opens["behind"] as Array).size() > 1:
-		out.append("The second word slot BEHIND now opens at level %d." % int(opens["behind"][1]))
+		out.append("The second rune slot BEHIND your attacks now opens at level %d." % int(opens["behind"][1]))
 	var order: Array = []
 	var count := {}
 	for w in L.came_back:
@@ -66,7 +66,7 @@ static func slot_lines(L) -> Array:
 		count[w] = int(count.get(w, 0)) + 1
 	if not order.is_empty():
 		var names: Array = order.map(func(w): return str(Words.word(w)["name"]).to_upper() + (" x%d" % int(count[w]) if int(count[w]) > 1 else ""))
-		out.append("Back with your words: %s." % ", ".join(PackedStringArray(names)))
+		out.append("Runes given back to you: %s." % ", ".join(PackedStringArray(names)))
 	return out
 
 

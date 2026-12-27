@@ -40,7 +40,7 @@ const TEXT := {
 	"markii": "You can have 2 Golems at once.",
 	"overdrive": "Sending your Golem gives the Golem and your turrets 100% increased attack speed for 5 seconds.",
 	"lightningrod": "After the Golem's 6th punch, enemies within 4m of the Golem attack the Golem instead of you for 3 seconds.",
-	"saddleguns": "A turret thrown onto your Golem rides on the Golem and shoots from there, up to 2. Turrets on the Golem deal 10% more damage, and blow up 30% wider.",
+	"saddleguns": "A turret thrown onto your Golem rides on the Golem and shoots from the Golem's back, up to 2 turrets. Turrets on the Golem deal 10% more damage, and blow up 30% wider.",
 }
 const DOES := {
 	"companyscrip": ["Sending your Golem and Blast Jump have no cooldown. Each use costs gold."],

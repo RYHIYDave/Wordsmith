@@ -862,7 +862,7 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 
 func _toast(word: String, age: float, top: float, big: bool) -> float:
 	var c := Color(H._data["word_color"][word])
-	return _notice("WORD FOUND", str(H._data["words"][word]["name"]).to_upper(), ["A power word. Words change your attacks."] if big else [], c, age, 3.0 if big else 2.3, top, 48.0,
+	return _notice("RUNE FOUND", str(H._data["words"][word]["name"]).to_upper(), ["Set a rune on an attack, and the attack gains the rune's power."] if big else [], c, age, 3.0 if big else 2.3, top, 48.0,
 		func(mid: Vector2, a: float): S.stone(H._ci, mid, word, 48.0, Color(1, 1, 1, a)))
 
 
@@ -880,7 +880,7 @@ func _slot_toast(age: float, top: float) -> float:
 	var st: Dictionary = H.main.slot_toast
 	var front: bool = str(st["side"]) == "front"
 	var n: int = maxi(1, int(st["n"]))
-	return _notice("NEW WORD SLOT", "IN FRONT" if front else "BEHIND", ["Set %s %s each attack." % ["a word" if n <= 1 else "two words", "in front of" if front else "behind"]],
+	return _notice("NEW RUNE SLOT", "IN FRONT" if front else "BEHIND", ["Set %s %s each attack." % ["a word" if n <= 1 else "two runes", "in front of" if front else "behind"]],
 		S.CYAN, age, 2.8, top, 58.0 * n, func(mid: Vector2, a: float):
 			for i in n:
 				var r := Rect2(mid + Vector2((i - n / 2.0) * 58.0 + 3.0, -26.0), Vector2(52, 52))

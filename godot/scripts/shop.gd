@@ -227,9 +227,9 @@ func restore() -> void:
 func _restored(ok: bool, back: Array) -> void:
 	restoring = false
 	if not ok:
-		why = "%s can't be reached right now, so nothing was restored. Try again in a moment." % store_name
+		why = "The game cannot reach %s right now, so no purchase was restored. Try again in a minute." % store_name
 	elif back.is_empty():
-		said = "Restored. There was nothing more to bring back."
+		said = "Your purchases are restored. The store had no further purchase to bring back."
 	else:
 		said = "Restored: %s." % ", ".join(back.map(func(c): return "the no-ads pass" if c == PASS else "the " + c.capitalize()))
 	changed.emit()

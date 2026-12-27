@@ -138,11 +138,11 @@ static func paid(main) -> void:
 			if main.loot.bag.size() >= main.loot.BAG:
 				continue
 			main.loot.bag.append(main.loot.for_him(what))
-			main.slot_note.append("An old task is done. %s is in your bag." % str(what["name"]))
+			main.slot_note.append("You finished an old task. Reward: %s, now in your bag." % str(what["name"]))
 		elif what is String:
 			main.loot._know(what)["found"] = true
 			main.loot.gain_word(what, false)
-			main.slot_note.append("An old task is done. You gain %s." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
+			main.slot_note.append("You finished an old task. Reward: the %s rune." % str(load("res://scripts/words.gd").word(what)["name"]).to_upper())
 		else:
 			continue
 		_give(main, q)

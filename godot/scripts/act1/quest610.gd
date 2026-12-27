@@ -497,7 +497,7 @@ func _drop_piece(n: int, at: Vector2) -> void:
 		if t["what"] == "piece" and int(t["n"]) == n:
 			return
 	_thing("piece", main.loot._scatter(at), n)
-	main.fx.float_text(at.x, at.y, "A PIECE OF THE WARD-STONE", QuestLook.name_color(PIECE))
+	main.fx.float_text(at.x, at.y, "A PART OF THE WARD-STONE", QuestLook.name_color(PIECE))
 
 
 ## THE PINEWOOD come into after the ward-stone: the Mist Wolf carries the first piece, the Troll Chieftain the second, the Stag the

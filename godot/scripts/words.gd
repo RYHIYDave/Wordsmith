@@ -278,63 +278,63 @@ const TEN_TUNE := {"eruptionEvery": 5, "eruptionBurn": 1.0, "thunderEvery": 4, "
 ## by switch: shown while it is on, the old ones while it is off. X filled from the design (Eruption 100, Demolition 50, Fumes 25);
 ## Eruption's front without Heat and Upheaval's behind, the design's lines; Charnel's front, his pick's line.
 const TEN_TEXT := {
-	"ERUPTION_SWAP": {"eruption": {"frontText": "Converts 50% of attack damage to physical damage and 50% to fire damage. Increased damage and AOE, applies Burn. Every 5th attack erupts for 150% of attack damage to nearby enemies.",
+	"ERUPTION_SWAP": {"eruption": {"frontText": "Converts 50% of attack damage to physical damage and 50% to fire damage. 19% increased damage, 15% increased AOE, applies Burn. Every 5th attack erupts for 150% of attack damage to nearby enemies.",
 		"behindText": "On hit, gain Might. Leaves Burning Ground. Burn from this Burning Ground deals 100% increased damage."}},
-	"THUNDER_SWAP": {"thunder": {"frontText": "Converts 50% of attack damage to physical damage and 50% to lightning damage. Increased damage and AOE, applies Shock. Every 4th attack releases a Thunderclap around you for 80% of attack damage.",
+	"THUNDER_SWAP": {"thunder": {"frontText": "Converts 50% of attack damage to physical damage and 50% to lightning damage. 19% increased damage, 15% increased AOE, applies Shock. Every 4th attack releases a Thunderclap around you for 80% of attack damage.",
 		"behindText": "On hit, gain Might. Leaves Shocked Ground. Shock bolts apply Stagger."}},
-	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. Increased damage and AOE, applies Poison. Poison deals up to 100% increased damage based on the enemy's missing life.",
+	"BLIGHT_NO_CLOUD": {"blight": {"frontText": "Converts 50% of attack damage to physical damage and 50% to poison damage. 19% increased damage, 15% increased AOE, applies Poison. Poison deals up to 100% increased damage based on the enemy's missing life.",
 		"behindText": "On hit, gain Might. Leaves a Poison Cloud. Poisoned enemies take 20% more damage. Hitting a Poisoned enemy spreads Poison to up to 3 enemies within 1.3m."}},
 	"DEMOLITION_RUNES": {"demolition": {"behindText": "On hit, gain Might. Leaves a Volatile Rune. Volatile Rune has 50% increased AOE and damage."}},
-	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "Increased physical damage and AOE, heals on hit. At full life, deal 100% increased damage."}},
-	"BERSERK_NEW": {"berserk": {"frontText": "Increased physical damage and AOE, increased damage based on your missing life. Below 50% life, hits knock nearby enemies back.",
+	"BLOODLUST_NO_SPRAY": {"bloodlust": {"frontText": "19% increased physical damage, 15% increased AOE, heals 1 life per enemy hit. At full life, deal 100% increased damage."}},
+	"BERSERK_NEW": {"berserk": {"frontText": "19% increased physical damage, 15% increased AOE, up to 60% increased damage, the lower your life. Below 50% life, hits knock nearby enemies back.",
 		"behindText": "On hit, gain Might and Frenzy. On kill, gain Might and Frenzy. Stacks from kills can exceed the maximum by 2."}},
-	"CHARNEL_NEW": {"charnel": {"frontText": "Increased physical damage and AOE, kills reduce cooldowns. Enemies killed burst into bone, hitting enemies within 1.5m for 50% of attack damage and knocking nearby enemies back."}},
+	"CHARNEL_NEW": {"charnel": {"frontText": "19% increased physical damage, 15% increased AOE, kills reduce all cooldowns by 1 second. Enemies killed burst into bone, hitting enemies within 1.5m for 50% of attack damage and knocking nearby enemies back."}},
 	"UPHEAVAL_AT_MOST": {"upheaval": {"behindText": "On hit, gain Might. At maximum Might, consume all Might to release a Surge around you for 20% of attack damage per stack consumed."}},
-	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. Increased poison and fire damage, applies Poison and Burn. Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
+	"FUMES_FEED": {"fumes": {"frontText": "Converts 50% of attack damage to poison damage and 50% to fire damage. 19% increased poison and fire damage, applies Poison and Burn. Burning enemies take 25% increased poison damage. Poisoned enemies take 25% increased fire damage."}},
 	"HEAVY_STAGGER": {
-		"bedrock": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects last longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3m.",
-			"behindText": "Leaves Cracked Ground. Effects last longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone Staggers an enemy within Cracked Ground and deals 30% of attack damage."},
-		"daze": {"frontText": "Increased damage, reduced action speed, applies Stagger, effects are shorter, Buffs are stronger. Stagger lasts 50% shorter. Hits on Staggered and Stunned enemies deal 30% increased damage and Stagger up to 3 nearby enemies.",
-			"behindText": "Leaves Cracked Ground. Effects are shorter, Buffs are stronger. Cracked Ground Staggers every 0.35 seconds."},
-		"gravity": {"frontText": "Increased damage, reduced action speed, applies Stagger, pulls enemies. Pulls every enemy within 2.6m of the blow. Stagger lasts 50% longer on pulled enemies.",
+		"bedrock": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, effects last 50% longer. Stagger lasts 50% longer. Hitting a Staggered or Stunned enemy knocks back enemies within 1.3m.",
+			"behindText": "Leaves Cracked Ground. Effects last 50% longer. Cracked Ground lasts 60 seconds. Every 1.5 seconds, a stone Staggers an enemy within Cracked Ground and deals 30% of attack damage."},
+		"daze": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, effects are 33% shorter, Buffs are 33% stronger. Stagger lasts 50% shorter. Hits on Staggered and Stunned enemies deal 30% increased damage and Stagger up to 3 nearby enemies.",
+			"behindText": "Leaves Cracked Ground. Effects are 33% shorter, Buffs are 33% stronger. Cracked Ground Staggers every 0.35 seconds."},
+		"gravity": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger, pulls enemies up to 1.1m. Pulls every enemy within 2.6m of the blow. Stagger lasts 50% longer on pulled enemies.",
 			"behindText": "Leaves Cracked Ground and a Vortex. Every 0.8 seconds, Vortex Staggers the enemies inside."},
-		"burden": {"frontText": "Increased damage, reduced action speed, applies Stagger and Hex. Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside the Hexed enemy are Staggered.",
-			"behindText": "Leaves Cracked Ground and a Hex Circle in the same place. Enemies Staggered within Hex Circle are Hexed and Bound for a moment."},
-		"standstill": {"frontText": "Increased damage, reduced action speed, applies Stagger and Still. Staggered enemies are Stilled. Stagger lasts 50% longer.",
+		"burden": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Hex. Hex lasts 100% longer on Staggered and Stunned enemies. When a Hexed enemy's Stagger ends, the enemies beside the Hexed enemy are Staggered.",
+			"behindText": "Leaves Cracked Ground and a Hex Circle in the same place. Enemies Staggered within Hex Circle are Hexed and Bound for 0.8 seconds."},
+		"standstill": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Still. Staggered enemies are Stilled. Stagger lasts 50% longer.",
 			"behindText": "Leaves Cracked Ground and a Time Bubble. Every 0.8 seconds, Time Bubble Staggers the enemies inside."},
-		"anchor": {"frontText": "Increased damage, reduced action speed, applies Stagger and Bind. Stagger lasts 100% longer on Bound enemies.",
+		"anchor": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Bind. Stagger lasts 100% longer on Bound enemies.",
 			"behindText": "Leaves Cracked Ground and a Snare. Snare Staggers the caught enemy."},
-		"mangle": {"frontText": "Increased damage, reduced action speed, applies Stagger and Bleed. When Stagger ends, Bleed deals 200% increased damage for the enemy's first steps.",
+		"mangle": {"frontText": "50% increased damage, 25% reduced action speed, applies Stagger and Bleed. When Stagger ends, Bleed deals 200% increased damage for the enemy's first steps.",
 			"behindText": "Leaves Cracked Ground and Thorns. Staggered enemies within Thorns take 30% of attack damage."}},
 	"FRONTS_LEAVE_NOTHING": {
-		"stinger": {"frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison, pierces enemies. Each enemy pierced gains 1 more stack of Poison than the enemy before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
-			"behindText": "Leaves a Poison Cloud. A Lance strikes along the attack's path. The Lance leaves a Poison Cloud along the path for 4 seconds."},
-		"gangrene": {"frontText": "Converts attack damage to poison damage. Increased poison damage, applies Poison and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
+		"stinger": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison, pierces enemies. Each enemy pierced gains 1 more stack of Poison than the enemy before. After 0.8 seconds, the last enemy pierced bursts, applying Poison to nearby enemies.",
+			"behindText": "Leaves a Poison Cloud. A Lance strikes along the attack's path for 80% of attack damage. The Lance leaves a Poison Cloud along the path for 4 seconds."},
+		"gangrene": {"frontText": "Converts attack damage to poison damage. 19% increased poison damage, applies Poison and Bleed. Bleed deals 15% more damage per stack of Poison. Enemies that die Poisoned and Bleeding spread Bleed to nearby enemies.",
 			"behindText": "Leaves a Poison Cloud and Thorns. Thorns leave a Poison Cloud."},
-		"smoulder": {"frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, effects last longer. Burn lasts 100% longer.",
-			"behindText": "Leaves Burning Ground. Effects last longer. Burning Ground lasts 200% longer."},
-		"inferno": {"frontText": "Converts attack damage to fire damage. Increased fire damage, applies Burn, reduced damage. 50% increased AOE.",
-			"behindText": "Leaves Burning Ground. On hit, deal damage to nearby enemies. Burning Ground spreads outward."},
-		"glide": {"frontText": "Converts attack damage to frost damage. Increased frost damage, applies Chill, increased action speed. Hitting a Chilled enemy grants 15% increased movement speed for 1 second.",
+		"smoulder": {"frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, effects last 50% longer. Burn lasts 100% longer.",
+			"behindText": "Leaves Burning Ground. Effects last 50% longer. Burning Ground lasts 200% longer."},
+		"inferno": {"frontText": "Converts attack damage to fire damage. 19% increased fire damage, applies Burn, 11% reduced damage. 50% increased AOE.",
+			"behindText": "Leaves Burning Ground. On hit, deal 25% of attack damage to nearby enemies. Burning Ground spreads outward."},
+		"glide": {"frontText": "Converts attack damage to frost damage. 19% increased frost damage, applies Chill, 20% increased action speed. Hitting a Chilled enemy grants 15% increased movement speed for 1 second.",
 			"behindText": "Leaves Frozen Ground. On use, gain Speed Burst. While within Frozen Ground, gain 30% increased movement speed, and enemies you pass are Chilled and knocked back."},
-		"spearwall": {"frontText": "On use, gain Barrier. Pierces enemies. Barrier is larger for each enemy pierced.",
-			"behindText": "Leaves a Ward Circle. A Lance strikes along the attack's path. The Lance leaves a wall of light along the path that stops enemy projectiles."},
-		"bastion": {"frontText": "On use, gain Barrier. Every 3rd use releases a Shockwave. Shockwave adds to your Barrier for each enemy hit.",
-			"behindText": "Leaves a Ward Circle. On dodge, release a Surge. Where your dodge lands, leaves a Ward Circle and knocks the enemies inside out of the circle."},
-		"aftermath": {"frontText": "Effects last longer, reduced damage. 50% increased AOE.",
-			"behindText": "Effects last longer. On hit, deal damage to nearby enemies. The damage to nearby enemies lingers for 1 second, hitting enemies that step in."},
-		"longspear": {"frontText": "Effects last longer, pierces enemies. Pierces 50% farther.",
-			"behindText": "Effects last longer. A Lance strikes along the attack's path. The Lance stays for 1.5 seconds, hitting enemies that cross the Lance."},
-		"resonance": {"frontText": "Effects last longer. Every 3rd use releases a Shockwave. Effects last 50% longer.",
-			"behindText": "Effects last longer. On dodge, release a Surge. The Surge strikes again each second for a few seconds where you dodged from."},
-		"quietus": {"frontText": "Effects are shorter, Buffs are stronger, culls enemies at low life.",
-			"behindText": "Effects are shorter, Buffs are stronger. Leaves a Reaper's Mark. Reaper's Mark lasts 33% shorter but is not spent: the Mark culls every enemy at low life that steps in."},
-		"thornspray": {"frontText": "Splits into 3 copies, applies Bleed. Copies apply Bleed, and make a Bleed already on the enemy stronger.",
-			"behindText": "Releases Shards. Leaves Thorns. Each Shard leaves a small patch of Thorns on landing."},
+		"spearwall": {"frontText": "On use, gain 10% of your maximum life as Barrier. Pierces enemies. Each enemy pierced adds 2% of your maximum life to the Barrier.",
+			"behindText": "Leaves a Ward Circle. A Lance strikes along the attack's path for 80% of attack damage. The Lance leaves a wall of light along the path that stops enemy projectiles."},
+		"bastion": {"frontText": "On use, gain 10% of your maximum life as Barrier. Every 3rd use releases a Shockwave for 80% of attack damage. Shockwave adds to your Barrier for each enemy hit.",
+			"behindText": "Leaves a Ward Circle. On dodge, release a Surge for 60% of attack damage. Where your dodge lands, leaves a Ward Circle and knocks the enemies inside out of the circle."},
+		"aftermath": {"frontText": "Effects last 50% longer, 11% reduced damage. 50% increased AOE.",
+			"behindText": "Effects last 50% longer. On hit, deal 25% of attack damage to nearby enemies. The damage to nearby enemies lingers for 1 second, hitting enemies that step in."},
+		"longspear": {"frontText": "Effects last 50% longer, pierces enemies. Pierces 50% farther.",
+			"behindText": "Effects last 50% longer. A Lance strikes along the attack's path for 80% of attack damage. The Lance stays for 1.5 seconds, hitting enemies that cross the Lance."},
+		"resonance": {"frontText": "Every 3rd use releases a Shockwave for 80% of attack damage. Effects last 50% longer.",
+			"behindText": "Effects last 50% longer. On dodge, release a Surge for 60% of attack damage. The Surge strikes again each second for 3 seconds where you dodged from, for 30% of attack damage."},
+		"quietus": {"frontText": "Effects are 33% shorter, Buffs are 33% stronger, kills enemies below 15% life.",
+			"behindText": "Effects are 33% shorter, Buffs are 33% stronger. Leaves a Reaper's Mark. Reaper's Mark lasts 33% shorter but is not spent: the Mark culls every enemy below 30% life that steps in."},
+		"thornspray": {"frontText": "Splits into 3 copies for 30% damage each, applies Bleed. Copies apply Bleed, and make a Bleed already on the enemy 30% stronger.",
+			"behindText": "Releases 6 Shards for 19% of attack damage each. Leaves Thorns. Each Shard leaves a patch of Thorns 0.5m wide on landing."},
 		"bloodhex": {"frontText": "Applies Hex and Bleed. Bleed does not end while the enemy is Hexed.",
 			"behindText": "Leaves a Hex Circle and Thorns in the same place. An enemy that dies inside leaves a new Hex Circle on the spot."},
-		"tangle": {"frontText": "Applies Bind. Every 3rd use releases a Shockwave.",
-			"behindText": "Leaves a Snare. On dodge, release a Surge. Surge Binds every enemy hit."}},
+		"tangle": {"frontText": "Applies Bind. Every 3rd use releases a Shockwave for 80% of attack damage.",
+			"behindText": "Leaves a Snare. On dodge, release a Surge for 60% of attack damage. Surge Binds every enemy hit."}},
 }
 ## (the texts each held one replaced, kept the first time it is put on: what shows again with it off)
 static var _ten_was := {}
@@ -975,7 +975,7 @@ static func meld_of(a: String, b: String) -> String:
 ## MELDS8 on). The game's own words.
 static func meld_problem(a: String, b: String) -> String:
 	if a == "" or b == "":
-		return "Two words go in"
+		return "The Meldstone takes two runes"
 	# (THE CLASS MELDS, class_melds.gd, their switch on: Smoking and Charging meld, for an owner of their hero only)
 	# (HEXING THE WARLOCK'S ALONE, class_words.gd OWNERS_ONLY: its melds and its Rank II made only by an owner of the Warlock; and so
 	# the class melds made with it, Witchsmoke and Hounding, only by an owner of the Warlock too)
@@ -985,14 +985,14 @@ static func meld_problem(a: String, b: String) -> String:
 	var CM := preload("res://scripts/class_melds.gd")
 	if CM.on() and (CM.is_base(a) or CM.is_base(b)):
 		if is_meld(a) or is_meld(b) or is_rank(a) or is_rank(b):
-			return "A melded word melds no further"
+			return "A melded rune cannot be melded again"
 		return CM.problem(a, b)
 	if NO_MELD.has(a) or NO_MELD.has(b):
 		return "%s does not meld" % str(word(a if NO_MELD.has(a) else b)["name"])
 	if is_rank(a) or is_rank(b):
-		return "Rank II is the top, for now" if a == b else "A ranked word melds no further"
+		return "Rank II is the highest rank for now" if a == b else "A Rank II rune cannot be melded again"
 	if is_meld(a) or is_meld(b):
-		return "A melded word melds no further"
+		return "A melded rune cannot be melded again"
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd, while ON: their two runes meld, two of one its level 2)
 	if Melds52.ON and Melds52.makes(a, b) != "":
 		return ""
@@ -1003,8 +1003,8 @@ static func meld_problem(a: String, b: String) -> String:
 	# (VOLATILE'S MELDS: Volatile melds with a damage word too)
 	var volt := (a == "volatile" and str(word(b)["kind"]) == "damage") or (b == "volatile" and str(word(a)["kind"]) == "damage")
 	if not volt and (str(word(a)["kind"]) != "damage" or str(word(b)["kind"]) != "damage"):
-		return "Only damage words and Volatile meld"
-	return "" if m != "" else "These do not meld"
+		return "Only damage runes and Volatile meld"
+	return "" if m != "" else "These two runes do not meld"
 
 
 ## The melded word on a side, or null (words.ts meldIn).
@@ -1244,16 +1244,16 @@ static func socket_problem(group: Array, w: String, most := 1) -> String:
 	if DoorWords.is_door(w):
 		return DoorWords.only()
 	if not group.has(null):
-		return "No free socket"
+		return "No free rune slot on this side of the attack"
 	if group.has(w):
-		return "Already there"
+		return "The attack already has the %s rune on this side" % str(word(w)["name"]).to_upper()
 	if is_damage(w):
 		var n := 0
 		for x in group:
 			if x != null and is_damage(x):
 				n += 1
 		if n >= most:
-			return "Two damage words per side" if most > 1 else "One damage word per side"
+			return "Each side of an attack holds two damage runes at most" if most > 1 else "Each side of an attack holds one damage rune at most"
 	return ""
 
 
@@ -1713,7 +1713,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		lines.append("Plundering: an enemy killed drops %s more gold." % _pct(r["plunder"] * 100.0))
 	if has.call(front, "greed"):
 		r["greed"] = minf(float(GREED["mfMost"]), float(GREED["mf"]) + float(GREED["grow"]) * grows_by.call(front, "greed"))
-		lines.append("Greedy: enemies killed drop better gear, %d%% increased magic find on the drops." % roundi(r["greed"]))
+		lines.append("Greedy: enemies killed drop gear with %d%% increased magic find." % roundi(r["greed"]))
 	if has.call(front, "mirroring"):
 		var MI: Dictionary = LW["mirroring"]
 		r["mirror"] = minf(float(MI["shareMost"]), float(MI["share"]) + 0.001 * grows_by.call(front, "mirroring"))
@@ -1897,7 +1897,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			lines.append("of Mirrors: leaves a Mirror for %s s; the Mirror repeats every attack you make, for %s." % [_num(MIRROR_STAND["life"]), _pct(r["mirror_leave"] * 100.0)])
 		else:
 			r["mirror_leave"] = minf(float(MI["leaveMost"]), float(MI["leaveShare"]) + 0.001 * grows_by.call(behind, "mirroring"))
-			lines.append("of Mirrors: leaves a mirror where you stood; the mirror repeats your next attack from there, for %s." % _pct(r["mirror_leave"] * 100.0))
+			lines.append("of Mirrors: leaves a mirror where you stood; the mirror repeats your next attack for %s of the damage." % _pct(r["mirror_leave"] * 100.0))
 	if has.call(behind, "vast"):
 		var V: Dictionary = D["vast"]
 		r["vast"] = minf(float(V["splashMost"]), float(V["splash"]) + 0.001 * grows_by.call(behind, "vast"))
@@ -1916,7 +1916,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 		r["last"] *= 1.0 - float(FL["shorter"])
 		r["pace"] /= 1.0 - float(FL["shorter"])
 		r["boost"] *= 1.0 + float(FL["stronger"])
-		lines.append("%s: everything the attack makes is %s shorter and does as much in the shorter time; boosts are %s stronger." % ["Fleeting" if has.call(front, "fleeting") else "of Moments", _pct(float(FL["shorter"]) * 100.0), _pct(float(FL["stronger"]) * 100.0)])
+		lines.append("%s: effects of the attack are %s shorter and deal the same damage in the shorter time; Buffs are %s stronger." % ["Fleeting" if has.call(front, "fleeting") else "of Moments", _pct(float(FL["shorter"]) * 100.0), _pct(float(FL["stronger"]) * 100.0)])
 	# (an element behind: it passes through, and hits softer; BEHIND_PLAIN: it does not pass through, and is as soft as BEHIND_SOFT)
 	if softer:
 		dmg_mult *= BEHIND_SOFT if BEHIND_PLAIN else 0.7
@@ -1958,7 +1958,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 				if POISON_KIND and POISON_HIT >= 0.0:
 					said = "the poison bites up to %s harder as the enemy's life runs out." % _pct((float(T["blight"]["most"]) - 1.0) * 100.0)
 			"scald":
-				said = "a burning enemy that gets chilled, or a chilled enemy set burning, cracks for %s of the hit." % _pct(float(T["scald"]["crack"]) * 100.0)
+				said = "chilling a burning enemy, or burning a chilled enemy, deals %s of the hit as extra damage." % _pct(float(T["scald"]["crack"]) * 100.0)
 			"wildfire":
 				said = "Shock's bolts set every enemy hit on fire." if SHOCK else "arcs set every enemy hit on fire."
 			"fumes":
@@ -1976,7 +1976,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"demolition":
 				said = "explosions are %s bigger; an elite or a boss explodes once at 50%% life." % _pct((float(T["demolition"]["bigger"]) - 1.0) * 100.0)
 			"powderkeg":
-				said = "a burning enemy killed explodes harder, and the blast sets others burning."
+				said = "a burning enemy killed explodes for 50% more damage, and the blast sets nearby enemies burning."
 			"shatter":
 				said = "a frozen enemy killed bursts into shards that hit nearby enemies for %s of the dead enemy's life." % _pct(float(T["shatter"]["share"]) * 100.0)
 			"chainreaction":
@@ -1999,7 +1999,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"rimeward":
 				said = "blocking a hit chills the attacker by %s for %s s." % [_pct(float(E["rimeward"]["slow"]) * 100.0), _num(E["rimeward"]["secs"])]
 			"implode":
-				said = "drags enemies within %sm together, then bursts there for %s of the hit." % [_num(E["implode"]["reach"]), _pct(float(E["implode"]["share"]) * 100.0)]
+				said = "drags enemies within %sm together, then bursts among the enemies for %s of the hit." % [_num(E["implode"]["reach"]), _pct(float(E["implode"]["share"]) * 100.0)]
 		if said != "":
 			lines.append("%s: %s" % [word(meld_f)["name"], said])
 	for meld_b in melds_b:
@@ -2035,7 +2035,7 @@ static func resolve(id: String, front: Array, behind: Array, d: Dictionary, cls 
 			"wildfire":
 				said = "the burning ground throws sparks at enemies within %sm." % _num(T["wildfire"]["reach"])
 			"fumes":
-				said = "the poison cloud explodes when anything burning comes in."
+				said = "the poison cloud explodes when a burning enemy steps in."
 			"hailstorm":
 				# (a storm of ice: the storm, slowing, in place of the ice)
 				drop.call("of Frost:")

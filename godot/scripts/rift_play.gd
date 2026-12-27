@@ -95,7 +95,7 @@ const FALLS := 1.5
 const PLACES := {
 	"mere": {
 		"on": [6, 7, 8, 10, 11, 12, 13, 14, 15],
-		"line": "The air tears open. It is cold in there.",
+		"line": "A rift tears open in the air. Cold pours out of the rift.",
 		"held": "In the ice: %s.",
 		"films": ["wolf", "deer", "brute", "skeleton"],
 		"kinds": [
@@ -112,7 +112,7 @@ const PLACES := {
 	# (the open dunes, torn into the dark and the green: its six, art/desert-monsters)
 	"dunes": {
 		"on": [1, 2, 3, 4, 5, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-		"line": "The air tears open. Heat pours out.",
+		"line": "A rift tears open in the air. Heat pours out of the rift.",
 		"held": "Under the sand: %s.",
 		"films": ["devil"],
 		"kinds": [
@@ -1306,7 +1306,7 @@ func prize() -> void:
 	if loot.words_fall() and (_rng.randi() % WORD_IN == 0 if word_for < 0 else word_for == 1):
 		var w: String = loot.drop_ok(loot._found())
 		loot._word(_before(-0.55), w, true)
-		held_in += " and a word: %s" % loot.Words.word(w)["name"]
+		held_in += " and a rune: %s" % loot.Words.word(w)["name"]
 	_say(P["held"] % held_in)
 	_to("done")
 

@@ -116,7 +116,7 @@ func pieces() -> Array:
 		for t in q6._things:
 			if (t["what"] == "piece" or t["what"] == "roll") and is_instance_valid(t["node"]):
 				var piece: bool = t["what"] == "piece"
-				out.append(_p("q6:%s:%d" % [t["what"], t["node"].get_instance_id()], "ward-stone piece" if piece else ("muster roll" if QOF.on() else "muster roll page"),
+				out.append(_p("q6:%s:%d" % [t["what"], t["node"].get_instance_id()], "part of the ward-stone" if piece else ("muster roll" if QOF.on() else "muster roll page"),
 					"THE WARD-STONE" if piece else "THE MUSTER ROLL", t["at"], q6.PULL, _bring_thing.bind(t), float(t["age"]) >= 0.0))
 		# (floor 9: a piece still carried by a foe alive on the floor: the Mist Wolf, the Troll Chieftain, a lair's guardian)
 		if main._monsters != null and int(main.map.depth) == 9:
@@ -136,7 +136,7 @@ func pieces() -> Array:
 					for b in q6.Q["pieces"]:
 						if str(b["kind"]) == str(m.kind):
 							who = str(b["name"])
-					var c := _p("q6:carried:%d" % int(m.get_meta("piece")), "ward-stone piece", "THE WARD-STONE", m.world, 0.0, Callable(), true)
+					var c := _p("q6:carried:%d" % int(m.get_meta("piece")), "part of the ward-stone", "THE WARD-STONE", m.world, 0.0, Callable(), true)
 					c["carrier"] = who
 					out.append(c)
 	var q11 = main.get("quest1115")
@@ -475,7 +475,7 @@ func banner(seen: bool, dt: float) -> Dictionary:
 		_show_t -= dt
 	var p: Dictionary = here.get(_now, _now_p)
 	if p["carrier"] != "":
-		return {"caption": "", "text": p["title"], "sub": "Defeat %s and take its piece." % str(p["carrier"])}
+		return {"caption": "", "text": p["title"], "sub": "Defeat %s and take the part of the ward-stone." % str(p["carrier"])}
 	return {"caption": "", "text": p["title"], "sub": "Pick up the %s." % str(p["name"])}
 
 

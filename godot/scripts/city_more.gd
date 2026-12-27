@@ -35,7 +35,7 @@ const LINES := {
 	"water": "The spout runs clear. There is water in the camp again.",
 	"oven": "The bread oven is lit. The mill on the Millrace turns again.",
 	"carts": "The ropes are cut. The way on into the city is open.",
-	"shutters": "The shutters are thrown open. Lamps are lit behind them again.",
+	"shutters": "The shutters are thrown open, and lamps are lit in the houses again.",
 }
 const LINE_COLOR := Color("#f0e8ff")
 ## (which floor's boss beaten makes each due; the story's order when more than one is due at once)

@@ -79,7 +79,7 @@ func found(m, p: String) -> void:
 	mgr.sfx.play("coin", linear_to_db(0.7))
 	m._tell({"t": "text", "x": m.world.x, "y": m.world.y, "text": NAME[p].capitalize() + "!", "color": "#" + COL[p][3].to_html(false)})
 	if mgr.loot != null:
-		mgr.loot.say("A monster here carries %s!" % NAME[p], COL[p][2])
+		mgr.loot.say("A monster on this level carries %s!" % NAME[p], COL[p][2])
 
 
 ## As it dies: a fountain of coins or gems, a flash, the chime.
