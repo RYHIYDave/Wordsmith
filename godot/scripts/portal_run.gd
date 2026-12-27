@@ -423,6 +423,7 @@ static func on_map(main, map) -> void:
 	Furnace.fire = {}
 	Furnace.turned = false
 	Furnace.chill = null
+	Furnace.Great.laid = false
 	if active(main) and str(here(main)["boss"]) == "stoker":
 		Furnace.lay(map)
 
@@ -458,6 +459,8 @@ static func one_boss(main, data: Dictionary, map) -> void:
 			continue
 		out.append(m)
 	if own != null:
+		if boss == "stoker":
+			Furnace.Great.place(own)
 		out = out.filter(func(m): return not bool(m["boss"]))
 		own["boss"] = true
 		own["elite"] = false

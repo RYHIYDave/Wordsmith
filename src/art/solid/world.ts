@@ -198,6 +198,8 @@ export type Skin = {
   /** WATER ONE SEES INTO: how high it stands, and the number of a dot of it: what lies under it there (its stuff, its tone, how deep; null: nothing
    *  near), what stands mirrored in it (a tone, -1 nothing), whether a shadow lies on it. 0: the open water, which Godot paints itself. */
   sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
+  /** (`light`) What `floorAt` says of a place: whether the light falls there, how much (0 to 1), whether it is water; `free` as in `light`. */
+  told?: (x: number, y: number, free: (dx: number, dy: number, dz: number, far: number) => boolean) => [number, number, number];
   /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
   takes?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, m: number) => number;
 };
@@ -974,6 +976,10 @@ function water(px: number, py: number, k: number, sx: number, sy: number, ground
 export function floorAt(x: number, y: number): [number, number, number] {
   const i = Math.floor(x), j = Math.floor(y);
   if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1 || (kind[j * W + i] !== 1 && kind[j * W + i] !== 4)) return [0, 0, 0];
+  if (skin.told) {
+    const z = groundAt(x, y) + 0.05;
+    return skin.told(x, y, (dx, dy, dz, far) => { toLight = true; const r = march(x + dx * 0.012, y + dy * 0.012, z + dz * 0.012, dx, dy, dz, far, false); toLight = false; return !r; });
+  }
   const canal = kind[j * W + i] === 4;
   if (skin.aim) turnLight(x, y);
   if (skin.spot) { const [a, b, c] = skin.spot(x, y); if (skin.way) turnWay(a, b); return [sees(a, b, c + 0.08, 0, 0, 1) ? 1 : 0, 0, 0]; }

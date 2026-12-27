@@ -12,6 +12,7 @@
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
+const Great := preload("res://scripts/great_furnace.gd")
 ## (how far from the fire he comes out, tiles)
 const OUT := 9.0
 const CHEST_OUT := 8.0
@@ -33,6 +34,9 @@ static func lay(map) -> void:
 	turned = false
 	fire = {}
 	chill = null
+	# (THE GREAT FURNACE: the way as the floor has it, his hall the great one: great_furnace.gd)
+	if Great.lay(map):
+		return
 	if not (map.furnace is Dictionary) or not (map.arena is Dictionary):
 		return
 	var g := int(map.furnace.get("gate", -1))

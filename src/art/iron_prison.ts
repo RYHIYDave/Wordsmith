@@ -514,14 +514,14 @@ function thing(t: Thing, from: { x: number; y: number }): void {
 // --- ways through ---
 /** A frame of iron over a door's way, one tile or three broad. */
 const HOLE = 0.47;
-function doorway(alongX: boolean, X: number, Y: number): void {
+export function doorway(alongX: boolean, X: number, Y: number): void {
   const L = (g: F3): F3 => (alongX ? (x, y, z) => g(x - X, y - Y, z) : (x, y, z) => g(y - Y, x - X, z));
   const B = (v0: number, v1: number, z0: number, z1: number): number[] => (alongX ? [X + v0, Y - 0.5, z0, X + v1, Y + 0.5, z1] : [X - 0.5, Y + v0, z0, X + 0.5, Y + v1, z1]);
   for (const s of [-1, 1]) A.add({ f: L((v, w, z) => mn(mx(ab(v - s * 0.62) - 0.15, ab(w) - 0.4, z - 1.9), mx(rivet(z, v - s * 0.56, 0.25) - 0.028, ab(w) - 0.42, z - 1.85))), m: IRON, stand: true, d: X + Y + s * 0.6, box: s < 0 ? B(-0.8, -HOLE, 0, 1.96) : B(HOLE, 0.8, 0, 1.96) });
   A.add({ f: L((v, w, z) => mn(mx(ab(v) - 0.78, ab(w) - 0.42, ab(z - 1.92) - 0.14), mx(rivet(v, z - 1.92, 0.25) - 0.028, ab(w) - 0.44))), m: IRON, stand: true, d: X + Y + 0.3, box: B(-0.8, 0.8, 1.74, 2.08) });
 }
 /** Its leaf: a cell's door, bars and a plate, `open` 0 to 1. */
-function leaf(alongX: boolean, X: number, Y: number, open: number): Parameters<typeof A.add>[0][] {
+export function leaf(alongX: boolean, X: number, Y: number, open: number): Parameters<typeof A.add>[0][] {
   const an = open * 1.42, ca = Math.cos(an), sa = Math.sin(an);
   const to = (x: number, y: number): [number, number] => { const v = (alongX ? x - X : y - Y) + HOLE, w = -(alongX ? y - Y : x - X); return [v * ca + w * sa - HOLE, -v * sa + w * ca]; };
   const f: F3 = (x, y, z) => { const [v, w] = to(x, y); return mn(mx(ab(((v + HOLE) / 0.188 + 40) % 1 - 0.5) * 0.188 - 0.026, ab(w) - 0.035, ab(v) - HOLE), mx(ab(ab(v) - HOLE + 0.04) - 0.045, ab(w) - 0.05), mx(ab(v) - HOLE, ab(w) - 0.05, mn(ab(z - 0.07), ab(z - 1.2), ab(z - 1.71)) - 0.04), mx(ab(v) - HOLE, ab(w) - 0.045, ab(z - 0.72) - 0.17), mx(z - 1.75, 0.02 - z) + 99) || 0; };
@@ -529,7 +529,7 @@ function leaf(alongX: boolean, X: number, Y: number, open: number): Parameters<t
   return [{ f: g, m: (x, y, z) => (ab(z - 0.72) < 0.175 ? RUST : IRON), stand: true, d: X + Y - 0.7 * open - 0.05, box: [X - 1.1, Y - 1.1, 0, X + 0.6, Y + 0.6, 1.78] }];
 }
 /** A SEALED DOOR'S LEAF: a slab of pale stone bound in iron, the rune of the word it wants standing out of it, as large as it goes. */
-function sealed(alongX: boolean, X: number, Y: number, open: number, word: keyof typeof GLYPH): Parameters<typeof A.add>[0][] {
+export function sealed(alongX: boolean, X: number, Y: number, open: number, word: keyof typeof GLYPH): Parameters<typeof A.add>[0][] {
   const g = GLYPH[word], n = g[0].length, m = g.length, c = 0.092, an = open * 1.42, ca = Math.cos(an), sa = Math.sin(an);
   const to = (x: number, y: number): [number, number] => { const v = (alongX ? x - X : y - Y) + HOLE, w = alongX ? y - Y : x - X; return [v * ca - w * sa - HOLE, v * sa + w * ca]; };
   const rune = (v0: number, z: number): boolean => { const v = alongX ? v0 : -v0, a = Math.floor(v / c + n / 2), b = Math.floor((1.0 - z) / c + m / 2); return a >= 0 && b >= 0 && a < n && b < m && g[b][a] !== '.'; };
@@ -556,7 +556,7 @@ function bossGate(alongX: boolean, X: number, Y: number): void {
   put((v, w, z0) => { const Q = 0.66, a = ab(v) / Q, h = (z0 - 3.3) / Q, W0 = w / Q, R = 0.52 - mx(0, -h) * 0.28, q = Math.hypot(a, W0); return mn(mx(ab(q - R) - 0.05, mn(ab(h - 0.42), ab(h), ab(h + 0.4)) - 0.055), mx(ab(q - R) - 0.045, ab((((Math.atan2(W0, v) / 6.2832) * 8 + 80) % 1) - 0.5) * 0.785 * q - 0.045, ab(h) - 0.45)) * 0.85 * Q; }, IRON, [-0.4, -0.4, 2.96, 0.4, 0.4, 3.63], 0.36);
 }
 /** Its portcullis, raised so far (0 down, 1 up under the beam: its teeth still seen). */
-function portcullis(alongX: boolean, X: number, Y: number, open: number, high: number): Parameters<typeof A.add>[0][] {
+export function portcullis(alongX: boolean, X: number, Y: number, open: number, high: number): Parameters<typeof A.add>[0][] {
   const g = open * (high - 0.4);
   const f = (v: number, w: number, z0: number): number => {
     const z = z0 - g, u = ab(((v / 0.3 + 40.5) % 1) - 0.5) * 0.3, h = ab((((z - 0.3) / 0.45 + 40.5) % 1) - 0.5) * 0.45;
@@ -565,7 +565,7 @@ function portcullis(alongX: boolean, X: number, Y: number, open: number, high: n
   return [{ f: alongX ? (x, y, z) => f(x - X, y - Y, z) : (x, y, z) => f(-(y - Y), x - X, z), m: IRON, stand: true, d: X + Y, box: alongX ? [X - 1.5, Y - 0.12, 0, X + 1.5, Y + 0.12, high] : [X - 0.12, Y - 1.5, 0, X + 0.12, Y + 1.5, high] }];
 }
 /** The frame of a lesser gate three tiles broad: two posts, a beam. */
-function gateFrame(alongX: boolean, X: number, Y: number): void {
+export function gateFrame(alongX: boolean, X: number, Y: number): void {
   const L = (g: F3): F3 => (alongX ? (x, y, z) => g(x - X, y - Y, z) : (x, y, z) => g(-(y - Y), x - X, z));
   const B = (v0: number, v1: number, z0: number, z1: number): number[] => (alongX ? [X + v0, Y - 0.45, z0, X + v1, Y + 0.45, z1] : [X - 0.45, Y - v1, z0, X + 0.45, Y - v0, z1]);
   for (const s of [-1, 1]) A.add({ f: L((v, w, z) => mn(mx(ab(v - s * 1.68) - 0.18, ab(w) - 0.34, z - 2.3), mx(rivet(z, v - s * 1.68, 0.25) - 0.028, ab(w) - 0.36, z - 2.25), mx(ab(v - s * 1.68) - 0.22, ab(w) - 0.38, mn(ab(z - 0.1), ab(z - 1.4)) - 0.08))), m: IRON, stand: true, d: X + Y + (alongX ? s : -s) * 1.8, box: s < 0 ? B(-2.12, -1.44, 0, 2.34) : B(1.44, 2.12, 0, 2.34) });
@@ -574,12 +574,12 @@ function gateFrame(alongX: boolean, X: number, Y: number): void {
 
 // --- what moves ---
 export type Mover = { kind: string; i: number; steps: (Parameters<typeof A.add>[0][] | null)[]; well?: Parameters<typeof A.withWell>[0]; x: number; y: number };
-function chestOf(X: number, Y: number, G: number, open: boolean): Parameters<typeof A.add>[0][] {
+export function chestOf(X: number, Y: number, G: number, open: boolean): Parameters<typeof A.add>[0][] {
   // (the jailers' strongbox: iron, bound in rust)
   const f = (a: number, b: number, z: number): number => mn(mx(box(a, b, z, 0, 0, 0.24, 0.44, 0.29, 0.24), open ? -mx(ab(a) - 0.36, ab(b) - 0.21, 0.12 - z) : -9), open ? box(a, b, z, 0, -0.33, 0.68, 0.45, 0.07, 0.25) : mx(ab(a) - 0.46, ab(b) - 0.31, 0.46 - z, z - 0.7 + ab(b) * 0.35), open ? 9 : mx(ab(a) - 0.1, ab(b - 0.31) - 0.05, ab(z - 0.42) - 0.12));
   return [{ f: (x, y, z) => f(x - X, y - Y, z - G), m: (x, y, z) => (ab(ab(x - X) - 0.3) < 0.055 || (ab(x - X) < 0.1 && y - Y > 0.28) || ab(z - G - 0.46) < 0.03 ? BONE : WOOD), stand: true, d: X + Y, box: [X - 0.55, Y - 0.6, G, X + 0.55, Y + 0.45, G + 1.0] }];
 }
-function caskOf(X: number, Y: number, G: number, barrel: boolean, broken: boolean): Parameters<typeof A.add>[0][] {
+export function caskOf(X: number, Y: number, G: number, barrel: boolean, broken: boolean): Parameters<typeof A.add>[0][] {
   const s = Math.round(X * 31 + Y * 17), b0 = [X - 0.45, Y - 0.45, G, X + 0.45, Y + 0.45, G + 0.95];
   if (broken) return [{ f: (x, y, z) => { let q = 9; for (let i = 0; i < 7; i++) { const a = x - X - (h2(i, s) - 0.5) * 0.7, b = y - Y - (h2(i, s, 1) - 0.5) * 0.7, t = h2(i, s, 2) * 3; q = mn(q, mx(ab(a * Math.cos(t) + b * Math.sin(t)) - (barrel ? 0.22 : 0.07), ab(b * Math.cos(t) - a * Math.sin(t)) - 0.05, z - G - 0.05 - 0.05 * h2(i, s, 4) - a * 0.2)); } return q * 0.9; }, m: barrel ? WOOD : RUST, stand: false, d: X + Y, box: b0 }];
   if (barrel) return [{ f: (x, y, z0) => { const z = z0 - G; return mx(oct(x - X, y - Y, 0.29 + 0.07 * (1 - ((z - 0.4) / 0.4) ** 2)), z - 0.8, -z, -mx(oct(x - X, y - Y, 0.27), 0.74 - z)) * 0.85; }, m: (_x, _y, z) => (ab(z - G - 0.2) < 0.045 || ab(z - G - 0.62) < 0.045 ? IRON : WOOD), stand: true, d: X + Y, box: b0 }];
@@ -611,13 +611,13 @@ function crankOf(X: number, Y: number, G: number, gear: boolean, an: number): Pa
   return out;
 }
 /** A lever in its iron box: up, or thrown down. */
-function leverOf(X: number, Y: number, G: number, down: boolean): Parameters<typeof A.add>[0][] {
+export function leverOf(X: number, Y: number, G: number, down: boolean): Parameters<typeof A.add>[0][] {
   const s = down ? 1 : -1;
   return [{ f: (x, y, z0) => { const a = x - X, b = y - Y, z = z0 - G, u = (a - b) * 0.7071, w = (a + b) * 0.7071; return mn(mx(ab(a) - 0.36, ab(b) - 0.36, z - 0.42, -mx(ab(u) - 0.3, ab(w) - 0.06, 0.2 - z)), mx(ab(a) - 0.42, ab(b) - 0.42, z - 0.1), capsule(u, w, z, [0, 0, 0.25], [s * 0.42, 0, 1.02], 0.055, 0.045), Math.hypot(u - s * 0.44, w, z - 1.06) - 0.12); }, m: (x, y, z) => (z - G > 0.94 ? HOTLESS : IRON), stand: true, d: X + Y, box: [X - 0.6, Y - 0.6, G, X + 0.6, Y + 0.6, G + 1.25] }];
 }
 const HOTLESS = RUST;
 /** The same thing, so many times as large, about the place it stands on. */
-function sized(N: number, X: number, Y: number, G: number, L: Parameters<typeof A.add>[0][]): Parameters<typeof A.add>[0][] {
+export function sized(N: number, X: number, Y: number, G: number, L: Parameters<typeof A.add>[0][]): Parameters<typeof A.add>[0][] {
   const at = (q: number, i: number): number => { const o = [X, Y, G][i % 3]; return o + (q - o) * N; };
   return L.map((o) => ({ ...o, f: (x, y, z) => o.f(X + (x - X) / N, Y + (y - Y) / N, G + (z - G) / N) * N, m: typeof o.m === 'number' ? o.m : (x: number, y: number, z: number) => (o.m as F3)(X + (x - X) / N, Y + (y - Y) / N, G + (z - G) / N), box: o.box.map(at) }));
 }

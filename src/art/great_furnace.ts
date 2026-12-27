@@ -1,0 +1,271 @@
+// THE GREAT FURNACE: floor 3, the Stoker's, made solid (solid/world.ts knows how; great_furnace_kit.ts its colours and its light; great_furnace_things.ts what stands
+// in it; coals.ts what burns). ONE COMES IN THROUGH COLD ASH AND WALKS TOWARD THE HEAT: a grey yard with a last ember, then ember red, orange, at last white-gold, and
+// at the end his hall, whose whole far wall is the furnace. Laid on the old floor's own maps (godot/assets/floor3v4*): its walls, doors, traps and chests stay where
+// they are; what stood on it and was no wall is gone, and what stands there now is told to the game by `ways` (tools/great_furnace_ways.ts).
+import * as A from './solid/world';
+import type { Layout, Skin } from './solid/world';
+import { h2, noise, oct } from './solid/shapes';
+import * as G from './great_furnace_kit';
+import type { Frame } from './great_furnace_kit';
+import * as X from './great_furnace_things';
+import * as OLD from './iron_prison';
+
+const { S } = A;
+const { IRON, SOOT, BRICK, RUST, WOOD, ASH, BONE, COAL } = G;
+const mx = Math.max, mn = Math.min, ab = Math.abs;
+export { SOOT as MIST };
+export const GLOW = G.GLOW;
+export type Room = { id: number; x: number; y: number; w: number; h: number; kind: string; path: number; stoker?: boolean; nook?: boolean };
+export type Mover = OLD.Mover;
+
+// --- the ground and the walls ---
+/** Each tile's ground: 0 flags of soot-black stone, 1 plates of iron, 2 trodden cinders. Each tile's wall: 0 burnt brick, 1 the furnace's own iron. */
+let ground: Uint8Array, wall: Uint8Array, ashy: Float32Array, trap: Uint8Array, away: Uint8Array;
+/** How far the nearest wall is (tiles, to 4); by tile, how many rings of floor are round it. */
+let walls: Float32Array;
+function toWall(x: number, y: number): number {
+  let d = 4;
+  const i = Math.floor(x), j = Math.floor(y), c = j * A.W + i;
+  if (walls[c] === 0) { let k = 1; for (; k < 5; k++) { let ok = true; for (let q = -k; q <= k && ok; q++) if (!A.isFloor(i + q, j - k) || !A.isFloor(i + q, j + k) || !A.isFloor(i - k, j + q) || !A.isFloor(i + k, j + q)) ok = false; if (!ok) break; } walls[c] = k; }
+  if (walls[c] >= 5) return d;
+  for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (!A.isFloor(i + a, j + b)) d = mn(d, Math.hypot(mx(0, i + a - x, x - i - a - 1), mx(0, j + b - y, y - j - b - 1)));
+  return d;
+}
+/** One stone or plate in rows `H` deep and `L` long: where in it a place is, its number. */
+const P = { fx: 0, fy: 0, L: 1, s: 0, cx: 0, cy: 0 };
+function course(x: number, y: number, L: number, H: number, s: number): void {
+  const k = Math.floor(y / H + 1e-9), o = x / L + (k & 1) * 0.5 + h2(k, s, 11) * 0.22 + 400, n = Math.floor(o), half = h2(n, k, s + 1) < 0.22;
+  P.fy = y - k * H; P.L = (half ? 0.5 : 1) * L; P.fx = ((half ? (o - n) % 0.5 : o - n)) * L; P.s = h2(half && o - n >= 0.5 ? n + 9001 : n, k, s + 2);
+  P.cx = x - P.fx + P.L / 2; P.cy = y - P.fy + H / 2;
+}
+/** The floor's fields where no light falls: three calm tones, in shapes as large as a third of a room, their rims stone by stone. */
+const field = (): number => { const a = noise(P.cx * 0.13 + 7, P.cy * 0.13 + 7, 2); return a > 0.6 ? 0.75 : a < 0.36 ? -0.75 : 0; };
+function floorSkin(x: number, y: number, i: number, j: number): void {
+  const c = j * A.W + i;
+  if (trap[c]) {
+    const u = x - i - 0.5, w = y - j - 0.5, e = mx(ab(u), ab(w)), q = Math.hypot((ab(((u + 0.5) * 3) % 1 - 0.5)) / 3, (ab(((w + 0.5) * 3) % 1 - 0.5)) / 3);
+    S.m = trap[c] === 1 ? IRON : RUST;
+    S.v = e > 0.47 ? -1.4 : e > 0.42 ? 0.9 : trap[c] === 1 ? (q < 0.075 ? -2.2 : q < 0.105 ? 0.8 : 0.1) : e < 0.3 && e > 0.26 ? -0.9 : 0.3;
+    return;
+  }
+  // ASH, drifted against the walls and where nobody walks: one pale shape with a clean rim, its crest lighter
+  const d = toWall(x, y), much = ashy[c], n = noise(x * 0.42 + 30, y * 0.42 + 30, 5) * 0.92 + noise(x * 1.3, y * 1.3, 6) * 0.08, drift = much > 0 ? n * (0.55 + 1.5 * much) - 0.36 - mn(3, d) * (0.42 - 0.34 * much) : -1;
+  if (drift > 0) {
+    const e = 0.12, sl = (noise((x - e) * 0.42 + 30, (y + e) * 0.42 + 30, 5) - noise((x + e) * 0.42 + 30, (y - e) * 0.42 + 30, 5)) * 6;
+    S.m = ASH; S.v = (drift < 0.035 ? -0.9 : -0.35) + mn(0.6, drift * 1.5) + (sl > 0.32 ? 0.7 : sl < -0.36 ? -0.7 : 0);
+    return;
+  }
+  P.cx = x; P.cy = y;
+  if (ground[c] === 1) {
+    // PLATES OF IRON, two tiles by one: a seam, a rivet in each corner, a raised rib across each second one
+    course(x, y, 2, 1, 21);
+    const { fx, fy, L, s } = P, ed = mn(fx, L - fx, fy, 1 - fy);
+    S.m = IRON;
+    S.v = (s - 0.5) * 0.12;
+    if (ed < 0.022) S.v -= 1.1;
+    else if (ed < 0.055) S.v += fx < 0.06 || 1 - fy < 0.06 ? 0.55 : -0.15;
+    else if (Math.hypot(mn(fx, L - fx) - 0.14, mn(fy, 1 - fy) - 0.14) < 0.042) S.v += 0.9;
+    else if (Math.hypot(mn(fx, L - fx) - 0.175, mn(fy, 1 - fy) - 0.115) < 0.04) S.v -= 0.6;
+    return;
+  }
+  if (ground[c] === 2) {
+    // CINDERS, trodden flat: calm, a few dark lumps in it
+    S.m = COAL;
+    const k = noise(x * 5, y * 5, 31);
+    S.v = 0.25 + (k > 0.8 ? 0.9 : k < 0.17 ? -0.8 : 0);
+    return;
+  }
+  course(x, y, 1, 0.5, 31);
+  const { fx, fy, L, s } = P, ed = mn(fx, L - fx, fy, 0.5 - fy);
+  S.m = SOOT;
+  S.v = (s - 0.5) * 0.16;
+  if (ed < 0.02) S.v -= s > 0.4 && s < 0.5 ? 0.3 : 0.85;
+  else if (ed < 0.045) S.v += fx < 0.05 || 0.5 - fy < 0.05 ? 0.35 : 0;
+}
+export const STOREY = 1.86;
+function stoneSkin(x: number, y: number, z: number, u: number, nx: number, ny: number, nz: number, what: number): void {
+  const c = Math.floor(y - ny * 0.02) * A.W + Math.floor(x - nx * 0.02), iron = wall[c] === 1 && z > -0.02;
+  if (nz > 0.75) {
+    // (a wall's head: a course of coping, soot on it)
+    S.m = iron ? IRON : SOOT;
+    course(x + y * 0.001, y, 1, 0.5, 41);
+    S.v = -0.25 + (P.s - 0.5) * 0.3 - (mn(P.fx, P.L - P.fx, P.fy, 0.5 - P.fy) < 0.022 ? 0.8 : 0);
+    return;
+  }
+  if (Number.isNaN(u)) { S.v = (noise(x * 3 + z * 2, y * 3 - z * 2, 19) - 0.5) * 0.5; return; }
+  const low = z < 0 ? -z * 0.62 : 0;
+  if (iron) {
+    // THE FURNACE'S FRONT: plates of black iron, a storey high, riveted; a belt between two storeys; soot and rust run down from the rivets
+    const H = 2.1, k = Math.floor(z / H), f = z - k * H, L = 1.7, o = u / L + (k & 1) * 0.5 + 400, n = Math.floor(o), e = mn(o - n, 1 - o + n) * L, s = h2(n, k, 51);
+    S.m = IRON;
+    S.v = 0.1 + (s - 0.5) * 0.55;
+    if (f < 0.16) S.v += rivetRow(u, f - 0.08) < 0.045 ? 1.2 : f < 0.025 ? -1.1 : f > 0.135 ? 0.7 : 0.25;
+    else if (e < 0.022) S.v -= 1.1;
+    else if (mn(Math.hypot(e - 0.12, ab((f / 0.35 + 40.5) % 1 - 0.5) * 0.35), Math.hypot(ab((u / 0.35 + 400.5) % 1 - 0.5) * 0.35, f - H + 0.13)) < 0.042) S.v += 1;
+    else if (noise(u * 1.9, k * 5 + f * 0.3, 52) > 0.7) { S.v -= 0.55; if (s > 0.7) S.m = RUST; }
+    return;
+  }
+  // BURNT BRICK: courses, blackened from the foot up; iron ties here and there
+  const ch = z < 0 ? 0.36 : 0.265, q = Math.floor(z / ch), len = (z < 0 ? 0.8 : 0.62) + 0.2 * h2(q, 3, 11), o = u / len + h2(q, 5, 12), b = Math.floor(o), fu = (o - b) * len, fv = z - q * ch, s = h2(b, q, 13);
+  S.m = BRICK;
+  const soot = z > 0 ? mx(0, 0.9 - z * 0.55 + (noise(u * 0.5, 2.2, 14) - 0.5) * 1.4) + (noise(u * 1.4, z * 0.22, 15) > 0.66 ? 0.6 : 0) : 0.5;
+  S.v = (h2(Math.floor(u / 2.3), Math.floor(z / 0.9), 16) - 0.5) * 0.35 + (s < 0.1 ? -0.5 : s > 0.9 ? 0.5 : (s - 0.5) * 0.3) - mn(1.1, soot * 0.7) - low;
+  if (soot > 0.55) S.m = SOOT;
+  if (mn(fu, len - fu) < 0.022 || fv < 0.024) S.v -= 0.75;
+  else if (ch - fv < 0.05) S.v += 0.35;
+}
+const rivetRow = (u: number, v: number): number => Math.hypot((ab((u / 0.35 + 400.5) % 1) - 0.5) * 0.35, v);
+const SKIN: Skin = {
+  water: SOOT, mist: SOOT, worked: [BRICK, SOOT], floor: floorSkin, stone: stoneSkin, kerb: true, clean: true, sky: () => 0, ripple: () => 0,
+  other: (m, x, y, z) => {
+    if (m === WOOD) S.v = (noise((x - y) * 9, z * 2 + (x + y), 23) - 0.5) * 1.1;
+    else if (m === RUST) S.v = (noise(x * 4 + z * 2, y * 4 - z * 2, 26) - 0.5) * 0.8 + 0.1;
+    else if (m === ASH) S.v = (noise(x * 3 + y * 2, z * 3, 25) - 0.5) * 0.9 - 0.4;
+    else if (m === IRON) S.v = 0.1;
+    else if (m === COAL) S.v = (noise(x * 5 + z * 3, y * 5 - z * 3, 27) - 0.5) * 0.8;
+  },
+  light: G.light, takes: G.takes,
+  // (for what moves: whether the fire's light falls there, and which of its steps)
+  told: (x, y, free) => { const l = G.lightAt(x, y, 0.05, 0, 0, 1, true, free); return [l > 0 ? 1 : 0, l / 4, 0]; },
+};
+
+// --- where something stands: the tiles it shuts ---
+let shut = new Set<number>(), opened = new Set<number>(), LW = 0, L0: Layout;
+/** Every tile whose middle lies in a box of a wall's own measure is shut. */
+export function block(F: Frame, u0: number, w0: number, u1: number, w1: number): void {
+  const [x0, y0, , x1, y1] = F.B(u0, w0, 0, u1, w1, 0);
+  for (let j = Math.floor(y0); j <= y1; j++) for (let i = Math.floor(x0); i <= x1; i++) if (i + 0.5 > x0 && i + 0.5 < x1 && j + 0.5 > y0 && j + 0.5 < y1 && A.isFloor(i, j)) shut.add(j * LW + i);
+}
+export function blockRound(F: Frame, cu: number, cw: number, ru: number, rw: number): void {
+  const [x0, y0, , x1, y1] = F.B(cu - ru, cw - rw, 0, cu + ru, cw + rw, 0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  for (let j = Math.floor(y0); j <= y1; j++) for (let i = Math.floor(x0); i <= x1; i++) if (Math.hypot((i + 0.5 - cx) / (x1 - cx), (j + 0.5 - cy) / (y1 - cy)) < 1 && A.isFloor(i, j)) shut.add(j * LW + i);
+}
+
+// --- HIS HALL ---
+export type Hall = { F: Frame; G: Frame; L: number; D: number; centre: number };
+/** His hall's own measure: F along the furnace (u from the corner it shares with the bellows' wall, w out of it), G along the bellows' wall (u out from the furnace). */
+export function hallOf(r: Room, face: 'x' | 'y'): Hall {
+  const F = G.frame(face, face === 'y' ? r.y : r.x, face === 'y' ? r.x : r.y), other = face === 'y' ? 'x' : 'y', Gf = G.frame(other, face === 'y' ? r.x : r.y, face === 'y' ? r.y : r.x);
+  const L = face === 'y' ? r.w : r.h, D = face === 'y' ? r.h : r.w;
+  return { F, G: Gf, L, D, centre: L / 2 };
+}
+export const STROKES = 8;
+let chuteAt: number[][] | null = null;
+function hall(r: Room, face: 'x' | 'y', movers: Mover[]): Hall {
+  const H = hallOf(r, face), { F, L, D, centre: c } = H, B = H.G;
+  // THE FURNACE: its front of plates, three mouths side by side, the middle one twice as high as he is
+  const M: X.Arch = { c, half: 2.35, z0: 0.5, z1: 2.15 }, N: X.Arch = { c: c - 7.1, half: 1.35, z0: 0.45, z1: 1.35 }, O: X.Arch = { c: c + 7.1, half: 1.35, z0: 0.45, z1: 1.35 };
+  X.plate(F, c, 4.5, 6.2, 0.32, [M]);
+  for (const q of [N, O]) X.plate(F, q.c, 2.3, 3.7, 0.24, [q]);
+  X.mouth(F, M, { deep: 3, k: 4, far: 17, wide: 0.42, ring: 0.5, out: 0.62, leaves: 2.15, seed: 101 });
+  X.mouth(F, N, { deep: 2.2, k: 3, far: 9, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 102 });
+  X.mouth(F, O, { deep: 2.2, k: 3, far: 9, wide: 0.34, ring: 0.34, out: 0.45, leaves: 2.2, seed: 103 });
+  // (flues and pipes, up into the dark; no two alike, none over another's middle like an eye)
+  X.flue(F, c - 2.2, 0.75, 0.62, 5.9, 8.8); X.flue(F, c + 0.9, 0.62, 0.44, 6.1, 8.8); X.flue(F, c + 2.6, 0.5, 0.3, 5.6, 8.8, RUST);
+  X.flue(F, N.c + 0.35, 0.6, 0.5, 3.5, 8.8); X.flue(F, O.c - 0.5, 0.6, 0.5, 3.5, 8.8);
+  X.pipe(F, [[N.c + 0.35, 1.05, 5.2], [c - 5.0, 1.05, 5.2], [c - 5.0, 0.4, 5.2], [c - 5.0, 0.4, 8.8]], 0.2, RUST);
+  X.pipe(F, [[O.c - 0.5, 0.95, 6.4], [c + 3.6, 0.95, 6.4], [c + 3.6, 0.35, 6.4]], 0.24);
+  X.pipe(F, [[O.c + 1.7, 0.3, 0.9], [O.c + 1.7, 0.3, 8.8]], 0.17, RUST);
+  // THE COALS that have come over the middle sill: a broad tongue before it
+  X.heapAt(F, [c - 3.2, 0.5, c + 3.2, 4.4], {
+    seed: 104, size: 1.0, ash: 0.05, d: c + 2.0,
+    high: (u, w) => { const a = (u - c) / (2.55 + 0.35 * noise(u * 0.9 + 4, 2, 8) + mx(0, w - 1) * 0.12), b = (w - 0.4) / (3.0 + 0.9 * (noise(u * 0.8 + 11, 1, 7) - 0.4)), t = Math.hypot(a, b); return t > 1 ? 0 : 1.15 * (1 - t ** 1.7) ** 0.9 * (1 - 0.35 * b); },
+    hot: (u, w, z) => mx(0.2, mn(1, 1.2 - mx(0, w - 1.0) * 0.25 - ab(u - c) * 0.11 - mx(0, z - 0.7) * 0.25 + (noise(u * 0.9 + 3, w * 0.9 + 3, 9) - 0.5) * 0.5)),
+  });
+  G.rim({ x0: F.at(c - 2.7, 0)[0], y0: F.at(c - 2.7, 0)[1], x1: F.at(c + 2.7, 3.2)[0], y1: F.at(c + 2.7, 3.2)[1], d: (x, y) => { const [u, w] = F.of(x, y); return (Math.hypot((u - c) / 2.8, mx(0, w - 0.4) / 3.2) - 1) * 2.8; }, r: 0.9, k: 3, z: 0.6 });
+  X.crumbs(F, c - 1.2, 4.6, 1.5, 105, 0.14, 0.5); X.crumbs(F, c + 2.6, 4.1, 1.2, 106, 0.14, 0.35);
+  blockRound(F, c, 0.4, 3.0, 3.4); block(F, 0, 0, L, 1); block(F, c - 4.2, 0, c + 4.2, 2.2);
+  for (const q of [N, O]) { X.heapAt(F, [q.c - 1.7, 0.4, q.c + 1.7, 2.1], { seed: 107 + Math.round(q.c), size: 0.8, ash: 0.25, high: (u, w) => { const t = Math.hypot((u - q.c) / 1.5, (w - 0.3) / 1.45); return t > 1 ? 0 : 0.62 * (1 - t ** 1.7); }, hot: (u, w) => mx(0.1, 0.95 - w * 0.36 - ab(u - q.c) * 0.14) }); block(F, q.c - 2.3, 0, q.c + 2.3, 2); }
+  // THE BELLOWS on the other wall, and the pipe that takes its breath over the wall to the furnace
+  const b0 = 13.2, bl = 5.4, bw = 1.95;
+  X.bellowsFrame(B, b0, bl, bw);
+  movers.push({ kind: 'bellows', i: 0, ...xy(B, b0 + bl / 2, bw), steps: Array.from({ length: STROKES }, (_, k) => [...X.bellows(B, b0, bl, bw, k / (STROKES - 1)), ...X.beam(B, b0, bl, bw, k / (STROKES - 1))]) });
+  for (const s of [-0.26, 0.26]) G.put(B, (u, w, z) => mx(ab(u - b0 - bl * 0.42) - 0.1, ab(w - 0.42 - s) - 0.06, z - 3.75), IRON, [b0 + bl * 0.42 - 0.1, 0.1, 0, b0 + bl * 0.42 + 0.1, 0.76, 3.75]);
+  X.pipe(B, [[b0 + 0.1, bw, 0.7], [b0 - 0.75, bw, 0.7], [b0 - 0.75, 0.45, 0.7], [b0 - 0.75, 0.45, 4.35], [0.7, 0.45, 4.35]], 0.27);
+  block(B, b0 - 1.2, 0, b0 + bl + 0.3, 3.5);
+  ribs(B, 0, D, () => 8.6, (u) => (u < b0 - 0.4 || u > b0 + bl + 0.2) && !(ab(u - 9.5) < 2.4) && !(ab(u - 4.6) < 0.9));
+  // TWO HILLS of coal against the walls, higher than he is; over the one in the corner the chute it comes down by
+  X.hill(F, 1.7, 2.0, 2.7, 2.5, 2.35, 0.62, 111); blockRound(F, 1.7, 2.0, 2.5, 2.3); block(F, 0, 0, 3, 3);
+  X.hill(F, L - 1.9, 2.4, 2.4, 2.9, 2.2, 0.72, 112); blockRound(F, L - 1.9, 2.4, 2.2, 2.7); block(F, L - 3, 0, L, 3);
+  X.chute(B, 4.6, 6.6, 2.4, 1.7, 3.6);
+  chuteAt = [[...B.at(4.6, 0.1), 6.7], [...B.at(2.4, 1.7), 3.7], [...B.at(2.1, 1.8), 2.2]].map((q) => q.map((v) => Math.round(v * 100) / 100));
+  // TUBS on a short rail along the near wall, heaped
+  const at = D - 1.3, t0 = c - 3.4;
+  X.rails(F, t0 - 1.4, t0 + 8.6, at);
+  X.tub(F, t0, at, 121, 0.95); X.tub(F, t0 + 2.35, at, 122, 0.7, { load: 0.3 }); X.tub(F, t0 + 6.6, at, 123, 0.9, { load: 0.5 });
+  block(F, t0 - 1.1, D - 2.1, t0 + 3.5, D); block(F, t0 + 5.6, D - 2.1, t0 + 7.7, D);
+  X.crumbs(F, t0 + 4.6, at - 0.4, 1.3, 124, 0.12, 0.2);
+  // HIS OWN: spare shovels on the bellows' wall
+  X.shovels(B, D - 2.6, 131, 1, true); block(B, D - 3.6, 0, D - 1.2, 1);
+  return H;
+}
+/** RIBS OF IRON up a far wall, a buttress of brick between two of them where it is long: so many, and none where something stands against it (`free`). */
+function ribs(F: Frame, a: number, b: number, high: (u: number) => number, free: (u: number) => boolean, every = 3.4): void {
+  const n = mx(1, Math.round((b - a) / every));
+  for (let i = 0; i <= n; i++) {
+    const c = mx(a + 0.22, mn(b - 0.22, a + ((b - a) * i) / n)), top = high(c) + 0.05;
+    if (top < 2 || !free(c)) continue;
+    G.put(F, (u, w, z) => { const g = ab(u - c); return mn(mx(ab(w - 0.17) - 0.035, g - 0.16, z - top), mx(g - 0.05, w - 0.17, -w - 0.1, z - top), mx(Math.hypot(ab(g - 0.1), ab((z / 0.42 + 40.5) % 1 - 0.5) * 0.42) - 0.035, w - 0.24, -w, z - top), mx(g - 0.22, w - 0.26, -w - 0.1, z - 0.3), mx(g - 0.2, w - 0.23, -w - 0.1, ab(z - 2.05) - 0.1)); }, IRON, [c - 0.24, 0, 0, c + 0.24, 0.27, top]);
+  }
+}
+const xy = (F: Frame, u: number, w: number): { x: number; y: number } => { const [x, y] = F.at(u, w); return { x, y }; };
+
+// --- the layings ---
+export type Thing = { what: string; x: number; y: number; solid: boolean };
+export type Input = { name: string; layout: Layout & Record<string, any>; things: Thing[] };
+export function layFurnace(q: Input): { movers: Mover[]; more: Record<string, unknown> } {
+  const L = q.layout, rooms = L.rooms as Room[], boss = rooms.find((r) => r.kind === 'boss')!, movers: Mover[] = [];
+  G.colours(); G.dark();
+  A.roof(8.8, -3.7);
+  const near = (r: Room, i: number, j: number): boolean => i >= r.x - 1 && i <= r.x + r.w && j >= r.y - 1 && j <= r.y + r.h;
+  // (a wall that would hide who stands behind it stays low; the farther the next floor behind it, the higher it goes, and never so high that it hides that; round his
+  // hall's near side only a parapet: the fight is seen)
+  A.begin(L, SKIN, 1.15, (i, j) => (near(boss, i, j) ? 0.5 : 1.15), (k, i, j) => (k <= 2 ? (near(boss, i, j) ? 0.5 : 1.15) : k === 3 ? [2.4, true] : k === 4 ? [3.2, true] : k <= 6 ? [4.0, true] : near(boss, i, j) ? [8.6, true] : [5.4, true]));
+  const N = A.W * A.H;
+  LW = L.w; L0 = L; shut = new Set(); opened = new Set();
+  ground = new Uint8Array(N); wall = new Uint8Array(N); ashy = new Float32Array(N); trap = new Uint8Array(N); away = new Uint8Array(N); walls = new Float32Array(N); G.FIELD.f = field;
+  for (const h of L.hazards as any[]) for (let j = 0; j < h.h; j++) for (let i = 0; i < h.w; i++) trap[(h.y + j) * A.W + h.x + i] = h.kind === 'spikes' ? 1 : 2;
+  for (const t of q.things) if (t.solid) opened.add(Math.floor(t.y) * L.w + Math.floor(t.x));
+  const E = L.ways.exit, face: 'x' | 'y' = E.alongX ? 'y' : 'x';
+  // (his hall: iron underfoot before the furnace and along the way from its mouth, stone round it; the wall of the furnace iron)
+  const H = hallOf(boss, face);
+  for (let j = boss.y - 1; j <= boss.y + boss.h; j++) for (let i = boss.x - 1; i <= boss.x + boss.w; i++) {
+    const [u, w] = H.F.of(i + 0.5, j + 0.5), c = j * A.W + i;
+    if (w < 0 && !A.isFloor(i, j)) wall[c] = 1;
+    ground[c] = w < 6 || ab(u - H.centre) < 3 ? 1 : 0;
+    ashy[c] = w > 7 ? 0.42 : 0;
+  }
+  hall(boss, face, movers);
+  doors(L, movers);
+  void away; void BONE; void L0; void SOOT;
+  A.seal();
+  return { movers, more: { hall: [boss.x, boss.y, boss.w, boss.h], face: face === 'y' ? 1 : 0, plane: H.F.p, centre: H.F.c + H.centre, ways: { open: [...opened].filter((c) => !shut.has(c)), shut: [...shut] }, hot: G.rimList().map((r) => [r.x0, r.y0, r.x1, r.y1, r.z, r.k]), chute: chuteAt,
+    fans: G.fanList().map((f) => [f.face === 'y' ? 1 : 0, f.p, f.c, f.half, f.far, f.wide, f.k, f.high, f.from]) } };
+}
+/** WAYS THROUGH, and what can be opened, thrown or broken: where the maps have them. */
+function doors(L: Layout & Record<string, any>, movers: Mover[]): void {
+  L.doors.forEach((d, i) => {
+    const way = (d.way as number[]).map((t) => [t % L.w, Math.floor(t / L.w)]), Xm = way.reduce((s, w) => s + w[0] + 0.5, 0) / way.length, Ym = way.reduce((s, w) => s + w[1] + 0.5, 0) / way.length;
+    if (d.kind === 'door' || d.kind === 'worddoor') {
+      OLD.doorway(d.alongX, Xm, Ym);
+      movers.push({ kind: 'door', i, x: Xm, y: Ym, steps: Array.from({ length: 7 }, (_, k) => (d.kind === 'worddoor' ? OLD.sealed(d.alongX, Xm, Ym, k / 6, (d as any).word) : OLD.leaf(d.alongX, Xm, Ym, k / 6))) });
+    } else if (d.kind === 'bossgate') X.gateway(d.alongX, Xm, Ym);
+    else { OLD.gateFrame(d.alongX, Xm, Ym); movers.push({ kind: 'door', i, x: Xm, y: Ym, steps: Array.from({ length: 9 }, (_, k) => OLD.portcullis(d.alongX, Xm, Ym, k / 8, 2.1)) }); }
+  });
+  if (L.waypoint) {
+    // (THE WAYPOINT: a plate of iron let into the floor, eight-sided, a groove round it: what glows in it is drawn live, cyan)
+    const wx = L.waypoint.x as number, wy = L.waypoint.y as number;
+    A.add({ f: (x, y, z) => { const o = oct(x - wx, y - wy, 0), q = Math.hypot(x - wx, y - wy); return mx(o - 1.02 + z * 0.8, z - 0.1 + (q > 0.6 && q < 0.74 ? 0.07 : 0) + (q < 0.2 ? 0.07 : 0)) * 0.8; }, m: IRON, box: [wx - 1.1, wy - 1.1, 0, wx + 1.1, wy + 1.1, 0.12] });
+  }
+  for (const p of L.props) {
+    if (p.i === L.furnace?.crank) continue;
+    const Z = A.groundAt(p.x, p.y);
+    if (p.kind === 'lever') { movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: [OLD.leverOf(p.x, p.y, Z, false), OLD.leverOf(p.x, p.y, Z, true)].map((q) => OLD.sized(0.8, p.x, p.y, Z, q)) }); continue; }
+    movers.push({ kind: 'prop', i: p.i, x: p.x, y: p.y, steps: (p.kind === 'chest' ? [OLD.chestOf(p.x, p.y, Z, false), OLD.chestOf(p.x, p.y, Z, true)] : [OLD.caskOf(p.x, p.y, Z, p.kind === 'barrel', false), OLD.caskOf(p.x, p.y, Z, p.kind === 'barrel', true)]).map((q) => OLD.sized(0.85, p.x, p.y, Z, q)) });
+  }
+  for (const h of L.hazards as any[]) if (h.slot) {
+    // (the slot its darts come from: an iron face, its mouth open)
+    const q = h.slot, x0 = q.x + 0.5 + q.dx * 0.5, y0 = q.y + 0.5 + q.dy * 0.5, F = G.frame(q.dx ? 'x' : 'y', q.dx ? x0 : y0, q.dx ? y0 : x0);
+    G.put(F, (u, w, z) => mn(mx(ab(u) - 0.36, ab(z - 1.05) - 0.36, w - 0.12, -w - 0.05, -mx(ab(u) - 0.07, ab(z - 1.05) - 0.2, 0.02 - w)), mx(Math.hypot(ab(u) - 0.27, ab(z - 1.05) - 0.27) - 0.05, w - 0.17)), (u, _w, z) => (ab(z - 1.05) < 0.2 && ab(u) < 0.07 ? SOOT : IRON), [-0.4, 0, 0.65, 0.4, 0.2, 1.45]);
+  }
+}

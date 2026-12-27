@@ -14,6 +14,8 @@ import * as YD from '../src/art/yard_deep';
 import { DEEP, HOT, layIron } from '../src/art/iron_prison';
 import { DOORS, IRON_DEEP, TURNS, WHEEL, turned } from '../src/art/iron_prison_deep';
 import { layCoals } from '../src/art/coals_look';
+import * as GREAT from '../src/art/great_furnace';
+import { FURNACE_DEEP, MOUTHS } from '../src/art/great_furnace_deep';
 import { MIST as CHAPEL_MIST, chandelierShade, chandelierThings, layChapel, layFilm } from '../src/art/bone_chapel';
 import { CHAPEL_DEEP } from '../src/art/bone_chapel_deep';
 import type { Mover as FaceMover } from '../src/art/face_floor';
@@ -142,6 +144,11 @@ export const PLACES: Record<string, Place> = {
       pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },
     },
+  },
+  // (floor 3 again, the Stoker's: THE GREAT FURNACE, on the same four maps)
+  furnace: {
+    out: 'godot/assets/furnace_anew', layings: ['floor3v4', 'floor3v4_n1', 'floor3v4_n2', 'floor3v4_n3'], mist: GREAT.MIST, widest: 2048, deep: FURNACE_DEEP, deepMore: { mouths: MOUTHS }, rows: { glow: GREAT.GLOW, soot: GREAT.MIST },
+    lay: (name) => GREAT.layFurnace({ name, layout: read(`godot/assets/${name}/layout.json`), things: read('tools/iron_prison_things.json')[name].things }) as Laid,
   },
   // (the coals of the Great Furnace alone, to look at)
   coals: { out: '', layings: ['heaps'], mist: 0, lay: () => layCoals() },

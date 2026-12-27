@@ -10,7 +10,7 @@ import { h2, noise } from './solid/shapes';
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 /** The stuffs a heap is made of, by the place's own numbers: the crust, the ash on it, the four rows of glow. */
-export const INK = { crust: 0, ash: 1, glow: 2 };
+export const INK = { crust: 0, ash: 1, glow: 2, cap: (_l: number): void => {} };
 export const ROWS = 4;
 
 type Lump = { x: number; y: number; z: number; r: number; p: Float64Array; n: number; heat: number; row: number; ash: number };
@@ -26,6 +26,8 @@ export type HeapWay = {
   size?: number; ash?: number;
   /** How thick the lumps lie over the bed, in lumps. */
   thick?: number;
+  /** How many of them there are to a place (1: heaped; a tenth: strewn). */
+  many?: number;
   /** Nothing of it past here (a tub's own sides): below 0 within. */
   within?: (x: number, y: number, z: number) => number;
 };
@@ -62,7 +64,7 @@ export class Heap {
     // THREE SIZES, dropped the great ones first; the small ones fall into what is left between them
     let k = 0;
     for (const [r0, r1, many, lift] of [[0.25, 0.34, 9, 1], [0.14, 0.21, 34, 0.9], [0.075, 0.11, 60, 0.7]] as const) {
-      const n = Math.ceil((area * many * thick) / (size * size));
+      const n = Math.ceil((area * many * thick * (w.many ?? 1)) / (size * size));
       for (let i = 0; i < n; i++) {
         k++;
         const x = w.x0 + (w.x1 - w.x0) * h2(k, w.seed, 1), y = w.y0 + (w.y1 - w.y0) * h2(k, w.seed, 2), H = w.high(x, y);
@@ -121,7 +123,7 @@ export class Heap {
     if (n < 0) {
       // (the bed: the fire itself; cold it is only dark)
       S.m = INK.glow + Math.floor(((x * 0.31 + y * 0.23 + noise(x * 0.8, y * 0.8, w.seed) * 1.1) % 1) * ROWS) % ROWS;
-      if (H < 0.12) { S.m = INK.crust; S.v = -2.4; return; }
+      if (H < 0.12) { S.m = INK.crust; S.v = -2.4; INK.cap(1); return; }
       S.glow = mn(8, 2.2 + H * 5.6 + (noise(x * 9, y * 9, w.seed + 3) - 0.5) * 3.2);
       return;
     }
@@ -145,6 +147,7 @@ export class Heap {
     const ash = w.ash ?? 0.35, burnt = ash > 0 && nz > 0.3 && big && q.ash + (noise(x * 4 / size, y * 4 / size, w.seed + 5) - 0.5) * 0.4 > 1.08 - ash;
     const face = h2(n, Math.round(nx * 4) * 9 + Math.round(ny * 4), 3) - 0.5;
     S.m = burnt ? INK.ash : INK.crust;
+    INK.cap(1);
     S.v = (burnt ? -0.7 : 0.15) + up * 1.5 + (ny > nx ? 0.7 : -0.7) + face * 1.1 - shut * 1.3 - (1 - o1) * 0.6 + (hot > -0.2 && H > 0.1 && low > -0.2 ? 0.4 : 0);
   };
 }
