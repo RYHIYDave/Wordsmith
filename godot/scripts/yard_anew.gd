@@ -389,10 +389,10 @@ func _process(dt: float) -> void:
 
 func _draw_lantern() -> void:
 	var b := 0.8 + 0.2 * sin(_t * 7.0)
-	_lantern.draw_rect(Rect2(-4, -3, 9, 7), Color(0.69, 0.44, 0.27, 0.16 * b))
-	_lantern.draw_rect(Rect2(-2, -5, 5, 11), Color(0.69, 0.44, 0.27, 0.16 * b))
+	_lantern.draw_rect(Rect2(-4, -3, 9, 7), Color(0.62, 0.385, 0.235, 0.16 * b))
+	_lantern.draw_rect(Rect2(-2, -5, 5, 11), Color(0.62, 0.385, 0.235, 0.16 * b))
 	_lantern.draw_rect(Rect2(-3, -1, 2, 7), Color("#1a1a3a"))
-	_lantern.draw_rect(Rect2(0, 0, 2, 2), Color(0.69, 0.44, 0.27, b))
+	_lantern.draw_rect(Rect2(0, 0, 2, 2), Color(0.62, 0.385, 0.235, b))
 
 
 ## A raven: a dark shape with one edge of light; it sits and turns its head, hops, and goes up with the wind when it must.

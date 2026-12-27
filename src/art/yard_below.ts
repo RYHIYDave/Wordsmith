@@ -19,7 +19,7 @@ const ROCK = set([20, 27, 58], [27, 36, 70], [36, 47, 83], [47, 60, 96]);
 const RIVER = set([27, 42, 80], [33, 50, 90], [44, 64, 104]);
 const FOG = set([50, 68, 106], [57, 77, 115], [64, 86, 123]);
 const TREE = set([20, 36, 66], [27, 48, 78], [36, 60, 88]);
-const LAMP = set([52, 50, 80], [86, 68, 82], [150, 92, 60], [176, 112, 68]);
+const LAMP = set([52, 50, 80], [86, 68, 82], [140, 86, 56], [158, 98, 60]);
 
 const mn = Math.min, mx = Math.max, ab = Math.abs, N = PW * PH;
 const wx = (x: number): number => ((x % PW) + PW) % PW, wy = (y: number): number => ((y % PH) + PH) % PH;
