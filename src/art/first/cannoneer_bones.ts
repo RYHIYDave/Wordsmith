@@ -68,6 +68,10 @@ export interface Pose extends Partial<Bones> {
   wv?: number;
   /** How fast he goes forward, dots a picture (his cloth streams behind him by it). */
   vx?: number;
+  /** What hangs on him thrown by a blow, dots over and above its own swing: belly, beard, kegs: forward, to his left, up (up to 5). */
+  sx?: number; sy?: number; sz?: number;
+  /** His mouth: 0 shut, 1 a roar. How hot the gun is inside after a shot: 1 white orange, 0 black again. */
+  roar?: number; hot?: number;
 }
 export interface K { f: number; p: Pose }
 export interface CfMove {
@@ -89,7 +93,7 @@ export interface CfMove {
 const LEN_ROD = CF_ROD;
 
 const NUM = ['px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'twist', 'bend', 'side', 'hunch', 'shrug', 'faceTurn', 'faceUp', 'faceTilt', 'le', 're', 'lfx', 'lfy', 'lfz', 'lfp', 'lft', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'lk', 'rk', 'lkUp', 'rkUp',
-  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh', 'cl', 'cr', 'cz', 'crz', 'ou', 'oa', 'wv', 'vx'] as const;
+  'gaz', 'gel', 'grl', 'lu', 'lv', 'lw', 'ru', 'rv', 'rw', 'kaz', 'kel', 'kl', 'dd', 'bd', 'em', 'rh', 'cl', 'cr', 'cz', 'crz', 'ou', 'oa', 'wv', 'vx', 'sx', 'sy', 'sz', 'roar', 'hot'] as const;
 
 const gunOf = (p: V3, az: number, el: number, roll: number): Gun => {
   const u = heading(az, el);
@@ -201,6 +205,7 @@ export interface CfPosed {
   lag: V3; swing?: V3;
   /** A keg gone from his back. The wind's own time, in turns. */
   less: 0 | 1; wave: number;
+  roar: number; hot: number;
   /** By how much a hand does not reach what it holds: nought in a good pose. */
   miss: number;
 }
@@ -259,8 +264,9 @@ export function poseCf(m: CfMove, rest: Pose, f: number, blown = true): CfPosed 
   lag = [lag[0] - n.vx * 1.9, lag[1], lag[2]];
   let swing: V3 | undefined;
   if (blown && m.swings) { const c1 = chestC(poseCf(m, rest, loop ? f - 2.5 : Math.max(0, f - 2.5), false).s), c0 = chestC(s); swing = [0, 1, 2].map((i) => Math.max(-1.3, Math.min(1.3, (c1[i] - c0[i]) * 0.45))) as unknown as V3; }
+  if (n.sx || n.sy || n.sz) swing = [0, 1, 2].map((i) => Math.max(-5, Math.min(5, (swing?.[i] ?? 0) + [n.sx, n.sy, n.sz][i]))) as unknown as V3;
   const off = (p: V3, h: V3): number => Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]);
-  const out: CfPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, CF_GUN.mouth + 3.4 - n.bd) : null, ember: n.em, wave: n.wv, shut: !!a.key.shut, foot: !!a.key.gs && gunAt(gun, -6)[2] < 0.95 && gun.u[2] > 0.7, lag, ...(swing ? { swing } : {}), less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
+  const out: CfPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, CF_GUN.mouth + 3.4 - n.bd) : null, ember: n.em, wave: n.wv, roar: n.roar, hot: n.hot, shut: !!a.key.shut, foot: !!a.key.gs && gunAt(gun, -6)[2] < 0.95 && gun.u[2] > 0.7, lag, ...(swing ? { swing } : {}), less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
   if (!m.ground || !blown) return out;
   const low = lowOf(out);
   if (m.ground === 'up' ? low >= 0 : Math.abs(low) < 0.05) return out;

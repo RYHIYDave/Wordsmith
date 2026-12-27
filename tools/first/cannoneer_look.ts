@@ -20,6 +20,8 @@ const BG = E.FLAT ? [206, 200, 190] : E.BG === 'pale' ? [196, 180, 150] : E.BG =
 const moves = { ...Object.fromEntries(Object.entries(stands.TRIES).map(([k, p]) => [k, stands.still(k, p)])), ...((stands as unknown as { CF_MOVES?: Record<string, CfMove> }).CF_MOVES ?? {}) };
 const rest = (stands as unknown as { CF_REST?: typeof stands.LIFT }).CF_REST ?? stands.LIFT;
 const main = async (): Promise<void> => {
+  // (his blows, if they stand beside this)
+  try { Object.assign(moves, (await import('../../src/art/first/' + 'cannoneer_moves')).CF_BLOWS); } catch { /* not there */ }
   const paint = E.DUMMY ? paintDummy : (await import("../../src/art/first/cannoneer")).paintCf;
   const cells: Uint8ClampedArray[][] = [];
   for (const r of rows) {
