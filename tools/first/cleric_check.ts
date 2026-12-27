@@ -1,7 +1,7 @@
 // THE CLERIC DRAWN LARGE, CHECKED BY NUMBERS: her standing, running and town stand.   npx tsx tools/first/cleric_check.ts
 //   the foot on the floor stays on its place of the floor; bones never stretch; the haft stays in her fist; the flail's head is over the floor, on its chain's length, and never in her body or a leg; the loop closes;
-//   her legs do not come through the habit; both feet reach the floor.
-import { CF_BODY as B, CF_FLAIL, CF_LINE, haftOf } from '../../src/art/first/cleric_bones';
+//   her legs do not come through the habit; both feet reach the floor; the shield is pushed out ahead of her, square to the way she looks, at the height of her chest (in town there is none).
+import { CF_BODY as B, CF_FLAIL, CF_SHIELD, CF_LINE, haftOf } from '../../src/art/first/cleric_bones';
 import { CF_STANDING, frameOf } from '../../src/art/first/cleric_stand';
 import { add, dot, len, lerp3, mul, sub } from '../../src/art/skeleton';
 import type { V3 } from '../../src/art/skeleton';
@@ -25,6 +25,14 @@ for (const m of Object.values(CF_STANDING)) {
     // (the habit's points against the bare legs under it)
     for (const sheet of (around.cloth ?? []).slice(0, -1)) for (const row of sheet.slice(3)) for (const p of row) for (const S of ['L', 'R'] as const) through = Math.max(through, B.legR[1] - off(p, s[`hip${S}`], s[`knee${S}`]), B.legR[2] - off(p, s[`knee${S}`], s[`ankle${S}`]));
   });
+  // (THE SHIELD: how far the arm goes off the way she looks, how far the pane is turned from it, how far out before her shoulder the hand is, how high its brow stands over her chin and its middle beside her shoulders)
+  let aside = 0, askew = 0, out = 1e9, brow = -1e9, high = -1e9, any = false;
+  F.forEach(({ s, around }) => {
+    const sh = around.shield; if (!sh) return; any = true;
+    const deg = (v: V3): number => (Math.atan2(v[1], v[0]) * 180) / Math.PI, arm = sub(s.handL, s.shoulderL);
+    aside = Math.max(aside, Math.abs(deg(arm))); askew = Math.max(askew, Math.abs(deg(sh.n)), (Math.abs(Math.asin(sh.n[2])) * 180) / Math.PI); out = Math.min(out, arm[0] / (B.upperArm + B.foreArm));
+    brow = Math.max(brow, sh.c[2] + CF_SHIELD.up - s.head[2]); high = Math.max(high, sh.c[2] - s.shoulderL[2]);
+  });
   const a = F[m.frames - 1].around.cloth ?? [], b = F[0].around.cloth ?? [], c = F[1].around.cloth ?? [];
   let seam = 0, pace = 0;
   a.forEach((sh, i) => sh.forEach((r, j) => r.forEach((p, k) => { seam = Math.max(seam, len(sub(b[i][j][k], p))); pace = Math.max(pace, len(sub(c[i][j][k], b[i][j][k]))); })));
@@ -37,6 +45,12 @@ for (const m of Object.values(CF_STANDING)) {
   say(chain < 0.05, `the chain is never longer than it is (${chain.toFixed(3)})`);
   say(near > 0, `the iron never touches her (${near.toFixed(1)} free at the least)`);
   say(through < 0, `no leg comes through the habit (${(-through).toFixed(1)} free at the least)`);
+  if (m.name === 'town') say(!any, 'no shield in town');
+  else {
+    say(any && aside < 15 && askew < 5, `the shield arm goes at most ${aside.toFixed(1)} degrees off the way she looks, the pane is turned at most ${askew.toFixed(1)}`);
+    say(out > 0.8, `the hand is ${(out * 100).toFixed(0)} of 100 of the arm's length ahead of the shoulder`);
+    say(brow < 0 && high < 0, `the pane's brow stays ${(-brow).toFixed(1)} under the middle of her head, its middle ${(-high).toFixed(1)} under her shoulder`);
+  }
   say(seam < pace * 1.6 + 0.4, `where it goes round the cloth moves ${seam.toFixed(2)} (${pace.toFixed(2)} in the next picture)`);
 }
 void add; void mul;

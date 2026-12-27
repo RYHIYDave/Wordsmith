@@ -25,11 +25,12 @@ export const leftFoot = (x: number, y: number, z = 0, toes = 0, turn = 10, knee 
 export const rightFoot = (x: number, y: number, z = 0, toes = 0, turn = -40, knee = -30): Partial<Bones> => ({ rfx: x, rfy: y, rfz: z + (toes > 0 ? onToes(toes) : 0), rfp: toes, rft: turn, rk: knee });
 
 /** THREE WAYS TO STAND, tried as flat black shapes (tools/first/cleric_shapes.ts). What the first three taught: one foot ahead and the other behind is one post from the front left; so she
- *  stands ASTRIDE, wide across, the flail out to her right, the shield out to her left, and nothing before her belly from any side. `gate` is the one kept. */
+ *  stands ASTRIDE, wide across, the flail out to her right. THE SHIELD IS PUSHED OUT AHEAD, where she looks: the left arm straight out before its shoulder, the pane square to the way she faces;
+ *  never out to her side, never over her head. `gate` is the one kept. */
 export const CF_STANDS: Record<'gate' | 'swung' | 'low', Bones> = {
-  // THE GATE: nobody gets past her. Her weight over the right leg, the left one planted wide, chest up, chin up; both arms out from her
-  gate: { ...standing(B), px: -1, py: -4.5, pz: -3.6, yaw: -20, pitch: -1, roll: 3, twist: 26, bend: 1, side: -5, faceTurn: 3, faceUp: 4,
-    ...rightHand(-3, -28.5, 39, -66, 34), re: -10, ...leftHand(13, 30, 49), le: -16, ...leftFoot(5, 13, 0, 0, 34, 34), ...rightFoot(-3, -6, 0, 0, -46, -40) } as Bones,
+  // THE GATE: nobody gets past her. Her weight over the right leg, the left one planted wide, chest up, chin up; the shield thrust out before her, the flail out from her side
+  gate: { ...standing(B), px: -1, py: -4.5, pz: -3.6, yaw: -20, pitch: 0, roll: 3, twist: 14, bend: 1, side: -5, faceTurn: 3, faceUp: 4,
+    ...rightHand(-3, -28.5, 39, -66, 34), re: -10, ...leftHand(25.5, 9.5, 45), le: -6, ...leftFoot(5, 13, 0, 0, 34, 34), ...rightFoot(-3, -6, 0, 0, -46, -40) } as Bones,
   // the flail let swing behind her, the shield before her: about to step in
   swung: { ...standing(B), px: 2, py: -1, pz: -8, yaw: -34, pitch: 5, roll: 0, twist: 14, bend: 4, side: -2, faceTurn: 3, faceUp: 1,
     ...rightHand(-9, -24, 40, -120, 26), re: 0, ...leftHand(19, 22, 48), le: -10, ...leftFoot(12, 11, 0, 0, 16, 18), ...rightFoot(-14, -9, 0, 0, -58, -46) } as Bones,

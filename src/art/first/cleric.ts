@@ -56,7 +56,7 @@ const veilin: Stuff = { tones: VEILIN, shade: cloth(0.5, 1.7, 0.5), rim: 0.1, un
 const linen: Stuff = { tones: LINEN, shade: cloth(1.5, 2.5, 1.35), rim: 0.6, under: 0.9, whole: 4, takes: 0.9 };
 const skin: Stuff = { tones: SKIN, shade: cloth(1.3, 2.3, 1.25), rim: 0.4, under: 0.7, whole: 3, takes: 0.8 };
 /** (a fist: its fingers a clear tone apart, never the darkest) */
-const skinfist: Stuff = { ...skin, least: 1, whole: 2 };
+const skinfist: Stuff = { ...skin, least: 1, whole: 2 }, skinface: Stuff = { ...skin, takes: 0 };
 const skinlit: Stuff = { ...skin, takes: 0, least: 1, shade: (d) => skin.shade(d) + 0.45 }, ironlit: Stuff = { ...iron, takes: 0 }, linenlit: Stuff = { ...linen, takes: 0 };
 const copper: Stuff = { tones: COPPER, shade: cloth(1.0, 2.7, 0.9), rim: 0.8, under: 0.8, whole: 3, takes: 0.5 };
 const wood: Stuff = { tones: WOOD, shade: cloth(1.0, 2.6, 0.9), rim: 0.7, under: 0.5, whole: 3, bold: 1.4, shadeless: true };
@@ -123,7 +123,7 @@ export function paintCleric(s: Skeleton, side: CfSide, o: ClericAround = {}, rim
   if (sh && there > 0.02) f.lamps.push(lampOf(sh, bright * there));
   o.with?.(f, cam);
   const drawn = paint(f, cam, { rim: null, form: { c: lerp3(s.pelvis, s.neck, 0.5), r: 46, k: 0.3 }, depth: { c: s.pelvis, r: 18, k: 0.25 }, line: { ink: LINE, gap: 0.8, group: groupOf } });
-  face(drawn, cam, s, !!sh && there > 0.3);
+  face(drawn, cam, s);
   if (rim) edge(drawn.px, rim);
   if (sh && there > 0.02) pane(drawn, cam, sh, { bright, there, grown: o.grown ?? 1 });
   return { px: drawn.px, drawn, cam, form: f, tip, head, shield: sh };
@@ -266,16 +266,16 @@ function headOf(f: Form, s: Skeleton, sheet: readonly (readonly V3[])[]): void {
   const [ff, fl, fu] = s.face, [cf, cl, cu] = s.upper, R = B.headR, h = s.head;
   const P = (x: number, y: number, z: number): V3 => at3(h, ff, x * R[0], fl, y * R[1], fu, z * R[2]);
   // the face: brow, cheekbones, a firm jaw and chin. Rows from the hair's line down; each from her right cheek round to her left
-  f.begin('face', skin, 0.55);
+  f.begin('face', skinface, 0.55);
   const A = [-88, -62, -38, -16, 0, 16, 38, 62, 88];
   const row = (z: number, x: number, y: number, nose = 0): V3[] => A.map((a) => P(Math.cos(a * D) * x + (a === 0 ? nose : 0), Math.sin(a * D) * y, z));
   f.loft([row(0.66, 0.86, 1.0), row(0.3, 1.0, 1.1), row(0.1, 0.96, 1.1), row(-0.1, 1.0, 1.1, 0.08), row(-0.32, 0.98, 1.04, 0.24), row(-0.44, 0.97, 0.98, 0.03), row(-0.76, 0.97, 0.76), row(-1.0, 0.84, 0.5), row(-1.1, 0.5, 0.28)], { open: true });
   // the wimple: a white cowl that shows round the face, over the throat
-  f.begin('wimple', linen, -0.1);
+  f.begin('wimple', linenlit, -0.1);
   const cowl = (k: number, x: number, r: number, z0: number): V3[] => Array.from({ length: 21 }, (_, i) => { const a = -158 + (316 * i) / 20, q = Math.abs(a) / 180; return at3(h, ff, x - 0.5 * q * k, fl, Math.sin(a * D) * r * R[1], fu, Math.cos(a * D) * r * R[2] * (Math.cos(a * D) < 0 ? 1.02 : 0.84) + z0); });
   f.loft([cowl(0, R[0] * 0.46, 1.0, -0.3), cowl(0, R[0] * 0.62, 1.12, -0.3), cowl(0, R[0] * 0.44, 1.28, 0), cowl(0, R[0] * 0.05, 1.3, 0.2), cowl(0, -R[0] * 0.4, 1.0, 0.2)], { open: true });
   // (the band across her brow)
-  f.begin('band', linen, 0.25);
+  f.begin('band', linenlit, 0.25);
   f.loft([[0.5, 1.08], [0.56, 1.14], [0.82, 1.06], [0.9, 0.8]].map(([z, r]) => [-80, -54, -28, 0, 28, 54, 80].map((a) => P(Math.cos(a * D) * r, Math.sin(a * D) * r * 1.14, z))), { open: true });
   // the throat and the collar: broad, round, lying over the steel
   const nk = s.neck;
@@ -297,25 +297,25 @@ function headOf(f: Form, s: Skeleton, sheet: readonly (readonly V3[])[]): void {
   f.loft(pleated(sheet, 1.6, 3.4, 0.1, 0.25, 0.2), { open: true, back: veilin });
 }
 
-/** HER FACE, put dot by dot as a face so small must be: a low straight brow, two open eyes, a nose with its shadow, a firm mouth, and her own shield's light along the cheek it stands before. One drawing
+/** HER FACE, put dot by dot as a face so small must be: a low straight brow, two open eyes, a nose with its shadow, a firm mouth. No light of her shield on it: dots of cyan on a cheek read as tears. One drawing
  *  for each of the five sides she shows it from; `at`: its first column and row, from the dot her nose's bridge falls on. */
 interface Drawing { at: readonly [number, number]; rows: readonly string[] }
 const FACES: Readonly<Record<'half' | 'full' | 'halfR' | 'sideL' | 'sideR', Drawing>> = {
-  half: { at: [-1, -2], rows: ['LLLLLBBB', 'BBLBBSSs', 'EWLSEWSs', 'LLDSSSSs', 'LDDSSSsx', '.SSSSsx.', 'sMMMSsx.', '.SSSsx..', '...x....'] },
-  full: { at: [-5, -3], rows: ['LBBLLLSSBB.', 'LLBBLLSBBS.', 'SWEWLLSWEWs', 'LLLLLDSSSSx', '.LLLSDDSSS.', '.LLSSSSSSx.', '..SMMMMx...', '...LSSSx...', '....sSx....'] },
-  halfR: { at: [-5, -2], rows: ['BBLLSSB', 'SBBLSBB', 'SSWESWE', 'SLLSSDX', 'sSLSSDX', 'sSLSSSx', '.sSMMMx', '..SSSS.', '...ss..'] },
-  sideL: { at: [-1, -2], rows: ['..L..', '..BBB', '.LEWS', 'LLLSS', '.DSSs', '..SSs', '..MMx', '..Ssx', '...x.'] },
-  sideR: { at: [-2, -2], rows: ['.S.', 'BBB', 'SWE', 'SSL', 'SSX', 'SSD', 'SM.', 'sS.', 's..'] },
+  half: { at: [-1, -2], rows: ['LLLLLBBB', 'BBLBBSSs', 'EWLSEWSs', 'LLDSSSSs', 'LDDSSSss', '.SSSSss.', 'sMMMSss.', '.SSSss..', '...s....'] },
+  full: { at: [-5, -3], rows: ['LBBLLLSSBB.', 'LLBBLLSBBS.', 'SWEWLLSWEWs', 'LLLLLDSSSSs', '.LLLSDDSSS.', '.LLSSSSSSs.', '..SMMMMs...', '...LSSSs...', '....sSs....'] },
+  halfR: { at: [-5, -2], rows: ['BBLLSSB', 'SBBLSBB', 'SSWESWE', 'SLLSSDS', 'sSLSSDS', 'sSLSSSs', '.sSMMMs', '..SSSS.', '...ss..'] },
+  sideL: { at: [-1, -2], rows: ['..L..', '..BBB', '.LEWS', 'LLLSS', '.DSSs', '..SSs', '..MMs', '..Sss', '...s.'] },
+  sideR: { at: [-2, -2], rows: ['.S.', 'BBB', 'SWE', 'SSL', 'SSS', 'SSD', 'SM.', 'sS.', 's..'] },
 };
-const FACE_INK: Readonly<Record<string, RGB>> = { B: rgb('#3a1238'), E: rgb('#120a26'), W: rgb('#f0fcff'), L: rgb('#ffdcb4'), S: rgb('#e39a78'), s: rgb('#b0604f'), D: rgb('#9a4650'), M: rgb('#8a4048'), x: rgb('#5cc4c4'), X: rgb('#b0f4ea') };
-function face(p: Painted, cam: Cam, s: Skeleton, lit: boolean): void {
+const FACE_INK: Readonly<Record<string, RGB>> = { B: rgb('#3a1238'), E: rgb('#120a26'), W: rgb('#f0fcff'), L: rgb('#ffdcb4'), S: rgb('#e39a78'), s: rgb('#b0604f'), D: rgb('#9a4650'), M: rgb('#8a4048') };
+function face(p: Painted, cam: Cam, s: Skeleton): void {
   const [ff, , fu] = s.face, flatEye = norm([cam.eye[0], cam.eye[1], 0]), a = Math.atan2(dot(ff, cam.right), dot(ff, flatEye)) / D, part = p.names.indexOf('face');
   // (bowed low or thrown far back, or turned from us: as the light alone has it)
   if (Math.abs(a) > 112 || Math.abs(Math.asin(clamp(ff[2], -1, 1)) / D) > 32 || part < 0) return;
   const F = FACES[a < -68 ? 'sideL' : a < -23 ? 'half' : a < 23 ? 'full' : a < 68 ? 'halfR' : 'sideR'], [cx, cy] = cam.at(at3(s.head, ff, B.headR[0], fu, -0.1 * B.headR[2])), W = p.px.w, d = p.px.d;
   F.rows.forEach((row, j) => [...row].forEach((ch, i) => {
     if (ch === '.') return;
-    const x = Math.floor(cx) + F.at[0] + i, y = Math.floor(cy) + F.at[1] + j, k = y * W + x, c = FACE_INK[!lit && (ch === 'x' || ch === 'X') ? 's' : ch];
+    const x = Math.floor(cx) + F.at[0] + i, y = Math.floor(cy) + F.at[1] + j, k = y * W + x, c = FACE_INK[ch];
     if (p.part[k] !== part) return;
     d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2];
   }));
