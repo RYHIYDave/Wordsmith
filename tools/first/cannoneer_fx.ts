@@ -38,7 +38,7 @@ export function camOf(side: CfSide): Cam { const st = turnedStage(stage('front',
 
 /** One lump: where on the picture (from the anchor) and how near, how large, how hot (1 white to 0 cold), how torn (0 whole to 1 gone); `flat`: drawn low over the floor. */
 export interface Lump { x: number; y: number; z: number; r: number; hot: number; torn: number; flat?: number; dust?: boolean; /** drawn out along a way of the picture */ ux?: number; uy?: number; long?: number }
-export interface Air { cell?: number; seed: number; /** how far the tearing has crept */ run: number; warp?: number; /** the light of a fire near by: where, how far, how strong */ by?: readonly [number, number, number, number] }
+export interface Air { /** no scrap smaller than so many dots */ least?: number; cell?: number; seed: number; /** how far the tearing has crept */ run: number; warp?: number; /** the light of a fire near by: where, how far, how strong */ by?: readonly [number, number, number, number] }
 /** THE FIELD OF LUMPS, painted. */
 export function puffs(P: Pic, L: readonly Lump[], o: Air): void {
   const { w, h, ax, ay, d } = P, cell = o.cell ?? 9, H = new Float32Array(w * h).fill(-1e9), HOT = new Float32Array(w * h), IN = new Float32Array(w * h), K = new Uint8Array(w * h), wp = o.warp ?? 1;
@@ -79,7 +79,7 @@ export function puffs(P: Pic, L: readonly Lump[], o: Air): void {
   }
   // (crumbs: a scrap of one tone smaller than five dots takes what is beside it; twice)
   for (let r = 0; r < 2; r++) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, a = [T[i - 1], T[i + 1], T[i - w], T[i + w]], same = a.filter((v) => v === T[i]).length; if (same === 0) T[i] = a[0] === a[1] ? a[0] : a[2] === a[3] ? a[2] : a[0]; }
-  whole(T, w, h, 7);
+  whole(T, w, h, o.least ?? 7);
   for (let i = 0; i < w * h; i++) { const t = T[i]; if (t < 0) continue; const c = t >= 20 ? DUST[t - 20] : t >= 10 ? SMOKE[t - 10] : FIRE[t]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
 }
 /** No island of what is painted smaller than so many dots. */
@@ -100,7 +100,7 @@ export function muzzle(side: CfSide, i: number, k: number, seed: number): Pic {
   const cam = camOf(side), S = Math.ceil(210 * k), P = pic(S * 2, Math.ceil(S * 1.7), S, Math.ceil(S * 0.95)), L: Lump[] = [], r = rnd(seed), put = (p: V3, rad: number, hot: number, torn: number, more: Partial<Lump> = {}): void => { const [x, y, z] = cam(p); L.push({ x, y, z, r: rad, hot, torn, ...more }); };
   const t = i / 14, [fx, fy] = cam([1, 0, 0]), fl = Math.hypot(fx, fy) || 1, ux = fx / fl, uy = fy / fl;
   // THE TONGUE: out along the gun, longest in the second picture, torn off its foot after that and going out at its point
-  const reach = [62, 98, 104, 96, 84][i] ?? 0, foot = [0, 0, 10, 34, 58][i] ?? 0;
+  const reach = [62, 98, 104, 92][i] ?? 0, foot = [0, 0, 12, 46][i] ?? 0;
   if (reach) for (const [n, len, off, wide, slow] of [[0, 1, 0, 1, 1], [1, 0.84, 0.16, 0.62, 0.86], [2, 0.76, -0.15, 0.56, 0.8], [3, 0.6, 0.3, 0.46, 0.7], [4, 0.52, -0.31, 0.42, 0.62]] as const) {
     // (five lances out of one root, each to a point of its own)
     const q = n * 2.4 + 0.7, from = foot * slow, to = reach * len, N = 15;
@@ -115,15 +115,18 @@ export function muzzle(side: CfSide, i: number, k: number, seed: number): Pic {
   // THE RING
   if (i >= 1) {
     const age = (i - 1) / 14, R = (13 + 33 * ease(age * 1.25, 2)) * k, out = (12 + 62 * ease(age * 1.1, 1.9)) * k, tube = (6.5 + 6 * ease(age * 1.6) - 11.5 * clamp((age - 0.42) / 0.58)) * k, hot = clamp(1.08 - age * 2.7, 0, 1.08), up = 10 * age * age * k;
-    const N = 46;
+    // (seen from the very side a ring would stand on its edge, and with the tongue through it be a cross: there it comes a little round to the eye, as a ring of smoke does that wavers)
+    const N = 46, tilt = side === 'side' ? 0.62 : side === 'sideL' ? -0.62 : side === 'back' || side === 'backL' ? (side === 'back' ? 0.2 : -0.2) : 0;
     for (let j = 0; j < N; j++) {
       const q = (j / N) * Math.PI * 2, big = 0.62 + 0.75 * two(Math.cos(q) * 1.7 + 9, Math.sin(q) * 1.7 + 9, seed + 3), Rj = R * (0.9 + 0.24 * two(Math.cos(q) * 1.2 + 30, Math.sin(q) * 1.2 + 30, seed + 4)), ahead = (two(Math.cos(q) * 1.4 + 50, Math.sin(q) * 1.4 + 50, seed + 8) - 0.5) * 15 * k * (0.4 + age);
-      put([out + ahead, Math.cos(q) * Rj, Math.sin(q) * Rj * 0.96 + up], Math.max(1, tube * big), hot * (0.75 + 0.45 * big), clamp((age - 0.14) * 0.62) * (0.8 + 0.5 * (1 - big)));
+      const y1 = Math.cos(q) * Rj;
+      put([out + ahead + y1 * Math.sin(tilt), y1 * Math.cos(tilt), Math.sin(q) * Rj * 0.96 + up], Math.max(1, tube * big), hot * (0.75 + 0.45 * big), clamp((age - 0.14) * 0.62) * (0.8 + 0.5 * (1 - big)));
     }
   }
   // what is left at the mouth: smoke that goes up out of the bore
-  if (i >= 3) { const a = (i - 3) / 12; for (let j = 0; j < 9; j++) { const b = j / 8, s = (8 + 34 * b) * (0.4 + 0.9 * ease(a)) * k; put([(6 + s * 0.9) * (1 - a * 0.35), (r() - 0.5) * 12 * k, (2 + 26 * a * (0.4 + b)) * k + (r() - 0.3) * 8 * k], (5.5 + 6 * ease(a) * (0.6 + 0.6 * r()) - 7 * clamp((a - 0.6) / 0.4)) * k, clamp(0.45 - a * 2.4, 0, 1), clamp(0.05 + a * 0.5)); } }
-  puffs(P, L.filter((l) => l.r > 0.8), { seed, run: i * 0.16, cell: 9 * Math.sqrt(k), warp: 0.6 + 0.9 * t, by: i < 7 ? [ux * (40 + 40 * t) * k, uy * (40 + 40 * t) * k, 90 * k, 1.15 - i * 0.14] : undefined });
+  // (straight away from the eye or toward it, it goes off to the side: in the middle of the ring it was a sign on a dial)
+  if (i >= 3) { const a = (i - 3) / 12, aside = side === 'away' || side === 'toward' ? 22 : 0; for (let j = 0; j < 9; j++) { const b = j / 8, s = (8 + 34 * b) * (0.4 + 0.9 * ease(a)) * k; put([(6 + s * 0.9) * (1 - a * 0.35), (r() - 0.5) * 12 * k + aside * (0.3 + 1.5 * a) * k, (2 + 26 * a * (0.4 + b)) * k + (r() - 0.3) * 8 * k], (5.5 + 6 * ease(a) * (0.6 + 0.6 * r()) - 7 * clamp((a - 0.6) / 0.4)) * k, clamp(0.45 - a * 2.4, 0, 1), clamp(0.05 + a * 0.5)); } }
+  puffs(P, L.filter((l) => l.r > 0.8), { seed, run: i * 0.16, least: i > 8 ? 22 : 9, cell: 9 * Math.sqrt(k), warp: 0.6 + 0.9 * t, by: i < 7 ? [ux * (40 + 40 * t) * k, uy * (40 + 40 * t) * k, 90 * k, 1.15 - i * 0.14] : undefined });
   return P;
 }
 
@@ -176,7 +179,7 @@ export function strike(i: number, seed: number, over: boolean): Pic {
     if (i >= 3) { const a = (i - 3) / 10; for (let j = 0; j < 17; j++) { const q = r() * 6.28, d = (12 + 44 * r()) * (0.55 + 0.7 * ease(a)), hh = (10 + 62 * r()) * (0.5 + 0.75 * ease(a)); L.push({ x: Math.cos(q) * d, y: Math.sin(q) * d * 0.45 - hh - 10 * a, z: Math.sin(q) * 30 - 6, r: Math.max(0, (15 + 9 * r()) * (0.7 + 0.5 * ease(a)) - 25 * clamp((a - 0.45) / 0.55)), hot: clamp(0.42 - a * 1.7) * (hh < 40 ? 1 : 0.6), torn: clamp(0.02 + a * 0.4) }); } }
     // the ring over the floor
     { const a = i / 12, D = R * (0.3 + 0.72 * ease(a * 1.25, 2.1)), N = 54, tube = (9 + 3 * ease(a * 2) - 12 * clamp((a - 0.36) / 0.64)); for (let j = 0; j < N; j++) { const q = (j / N) * 6.283, b = 0.5 + 0.95 * two(Math.cos(q) * 2 + 9, Math.sin(q) * 2 + 9, seed + 3), o = D * (0.93 + 0.13 * two(Math.cos(q) * 1.7 + 20, Math.sin(q) * 1.7 + 20, seed + 5)); if (tube * b < 1) continue; L.push({ x: Math.cos(q) * o, y: Math.sin(q) * o * 0.5 - tube * b * 0.55, z: Math.sin(q) * o * 0.8, r: tube * b, hot: clamp(0.92 - a * 4.4) * b, torn: clamp((a - 0.1) * 0.6), dust: true, flat: 0.8 }); } }
-    puffs(P, L.filter((l) => l.r > 1), { seed, run: i * 0.17, cell: 10, warp: 0.7 + 0.7 * t, by: i < 8 ? [0, -14, 96, 1.2 - i * 0.12] : undefined });
+    puffs(P, L.filter((l) => l.r > 1), { seed, run: i * 0.17, least: i > 8 ? 26 : 9, cell: 10, warp: 0.7 + 0.7 * t, by: i < 8 ? [0, -14, 96, 1.2 - i * 0.12] : undefined });
     // the stones
     for (let j = 0; j < 15; j++) { const q = r() * 6.283, far = 34 + 74 * r(), hi = 34 + 58 * r(), s = 4.6 + 8.4 * r() * r(), life = 0.56 + 0.4 * r(), spin = r() * 6, sp = (r() - 0.5) * 9, a = (i + 0.6) / 13 / life; if (a > 1.0) continue; slab(P, Math.cos(q) * far * (0.12 + 0.88 * ease(a, 1.5)), Math.sin(q) * far * 0.5 * (0.12 + 0.88 * ease(a, 1.5)) - hi * 4 * a * (1 - a) - 2, s, s * 0.6, spin + sp * a, 0.5 + a * 7 + spin, j); }
   }

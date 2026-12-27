@@ -332,6 +332,14 @@ func _ball_burst(p: Dictionary, m) -> void:
 	_burst_of = {}
 
 
+## (drawn large: whom the ball goes into is struck in its own fire, whose splinters fly: none of the common cyan tufts, as at a keg; and thrown the way it flew)
+func _shot_hit(p: Dictionary, m) -> void:
+	if large() and p.get("cannon", false):
+		h.burst_from = [m.world - Vector2(p["vx"], p["vy"]).normalized() * 0.8, 1.6, 1.4]
+	super(p, m)
+	h.burst_from = []
+
+
 ## Whether he is seen drawn large now (first/cannoneer.gd).
 func large() -> bool:
 	return h.first != null and h.first.has_method("told") and h.first.lists.has("tap1")

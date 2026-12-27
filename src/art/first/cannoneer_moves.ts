@@ -126,5 +126,7 @@ export function posed(m: CfMove, f: number): CfPosed {
   const p = poseCf(m, CF_REST, f), h = m.hit;
   if (h === undefined) return p;
   const loud = m.name === 'tap3' ? 1 : m.name === 'tap2' ? 0.7 : 0.55;
-  return { ...p, swing: sprung(m)[Math.min(m.n, Math.round(f))], shut: f >= h && f < h + 2, roar: loud * along(f, [h - 2, 0], [h, 0.35], [h + 2, 1], [h + 7, 1], [h + 11, 0]), hot: along(f, [h - 0.6, 0], [h, 1], [h + 3, 0.8], [h + 14, 0]) };
+  return { ...p, swing: sprung(m)[Math.min(m.n, Math.round(f))], shut: f >= h && f < h + 2, roar: loud * along(f, [h - 2, 0], [h, 0.35], [h + 2, 1], [h + 7, 1], [h + 11, 0]), hot: along(f, [h - 0.6, 0], [h, 1], [h + 3, 0.8], [h + 14, 0]),
+    // (the match is spent with the shot; a new one glows as he comes home)
+    ember: f < h ? p.ember : along(f, [h, 0], [h + 12, 0], [m.n, CF_REST.em ?? 0.35]) };
 }

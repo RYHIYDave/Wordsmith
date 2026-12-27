@@ -318,8 +318,8 @@ func how_met(m, _i: int, quiet: bool) -> Dictionary:
 	var p: Dictionary = kit.striking if kit != null and "striking" in kit else {}
 	if not p.is_empty() and p.get("cannon", false):
 		var great: bool = int(p.get("nth", 0)) == 2
-		return {"way": Vector2(p["vx"], p["vy"]).normalized(), "hold": 2, "shove": 1.7 if great else 1.4, "chips": 1.6 if great else 1.25, "throw": 2.2 if great else 1.8, "high": 44.0 if great else 34.0, "quiet": false}
+		return {"way": Vector2(p["vx"], p["vy"]).normalized(), "hold": 2, "shove": 1.7 if great else 1.4, "chips": 1.6 if great else 1.25, "throw": 2.2 if great else 1.8, "high": 44.0 if great else 34.0, "cut": false, "quiet": false}
 	if h.burst_from.size() == 3:
 		var by: Vector2 = m.world - (h.burst_from[0] as Vector2)
-		return {"way": by.normalized() if by.length() > 0.1 else h.face, "hold": 0, "shove": 1.3, "chips": 0.9, "throw": 1.5, "high": 34.0, "quiet": quiet}
+		return {"way": by.normalized() if by.length() > 0.1 else h.face, "hold": 0, "shove": 1.3, "chips": 0.9, "throw": 1.5, "high": 34.0, "cut": false, "quiet": quiet}
 	return {}
