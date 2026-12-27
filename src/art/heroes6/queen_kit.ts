@@ -74,7 +74,7 @@ export function crescent(c: Clay, name: string, m: number, arc: readonly V3[], w
 }
 /**
  * REAL FISTS, dot by dot: four fingers closed round a shaft, the thumb over it, the back of the hand toward the wrist. `up`: a shaft that stands, the arm from the picture's right; `slant`: one that
- * leans to the right; `flat`: one that lies, the fingers over it; `lying`: one that falls to the picture's right, the arm along it. Letters: w a b c, light to dark; the letter that lies on the shaft's middle: `at`.
+ * leans to the right, `slope`: one that leans farther; `flat`: one that lies, the fingers over it; `lying`: one that falls to the picture's right, the arm along it. Letters: w a b c, light to dark; the letter that lies on the shaft's middle: `at`.
  */
 const FISTS = {
   up: { at: [2, 4], rows: [
@@ -87,16 +87,27 @@ const FISTS = {
     'cbbwwab.',
     '.wwwwab.',
     '..bbb...'] },
-  slant: { at: [4, 4], rows: [
+  slant: { at: [4, 5], rows: [
     '...www...',
-    '..cwwwwa.',
-    '.wwbwwwwa',
-    '.cwwbwwwa',
-    'wwbwwwwaa',
-    'wcwwbwwab',
-    'wwbwwwaab',
-    '.wwwwaab.',
+    '..wwwwww.',
+    '.wcwwwwwa',
+    'wwwccwwwa',
+    'wcwwwwwaa',
+    'wwccwwwab',
+    'cwwwwwaab',
+    'wccwwwab.',
+    '.wwbwabb.',
     '..bbbb...'] },
+  slope: { at: [4, 4], rows: [
+    '....wwww..',
+    '..wwcwwww.',
+    '.wcwwcwwwa',
+    'wwwcwcwwwa',
+    'wcwcwwwwaa',
+    'wwcwwwwaab',
+    '.wcwwwaab.',
+    '..wwaabb..',
+    '...bbb....'] },
   flat: { at: [4, 3], rows: [
     '..wwwwa..',
     '.wwwwwwab',

@@ -1,5 +1,5 @@
 // B, THE RAVEN QUEEN: a mantle and a long train of black feathers with a cold blue green gleam; over her brow a raven's skull of steel; behind her head a crest of long
-// thin bones, tall and no two alike; a slim, very tall scythe upright in her far hand, its blade a raven's wing in steel that points where she looks.
+// thin bones, tall and no two alike; a scythe held low at her right side, its shaft past her hip and back, its blade a raven's wing in steel close over the floor before her, its point where she looks.
 // Lengths as heroes6/queen_solid.ts: x the way she faces, y to her left, z up.
 import { Clay, D, add, at3, cross, curve, dot, even, len, lerp3, mixn, mul, norm, ramp, read, rnd, sm, sub, turn } from './queen_solid';
 import type { Dot, Light, Stamp, V3 } from './queen_solid';
@@ -7,10 +7,10 @@ import { viewOf } from '../skin';
 import { SWEEP_TONES, coldLight, fingers, gripOf, sweepOf, sweepTone } from './queen_kit';
 
 const U: V3 = [0, 0, 1];
-/** The plane her scythe stands in: the way she faces, a hand's breadth inward (AH); square to it, TO. (The forward rule: its point goes where she looks.) */
-const AH: V3 = [Math.cos(12 * D), -Math.sin(12 * D), 0], TO: V3 = [Math.sin(12 * D), Math.cos(12 * D), 0];
-/** A place in it: so far ahead of the shaft's foot, so high. */
-const ahead = (f: number, z: number): V3 => [22 + AH[0] * f, -15 + AH[1] * f, z];
+/** The plane her scythe hangs in: the way she faces, a finger's breadth outward (AH); square to it, TO. (The forward rule: its point goes where she looks.) */
+const AH: V3 = [Math.cos(5 * D), -Math.sin(5 * D), 0], TO: V3 = [Math.sin(5 * D), Math.cos(5 * D), 0];
+/** Her right hand, low at her side; and a place in that plane: so far ahead of the hand, so high. */
+const HELD: V3 = [16.5, -15.6, 38.8], ahead = (f: number, z: number): V3 => [HELD[0] + AH[0] * f, HELD[1] + AH[1] * f, z];
 
 export interface RavenPose {
   hip: V3; waist: V3; chest: V3; neck: V3; head: V3; up: number; left: number;
@@ -30,9 +30,10 @@ export interface RavenPose {
 export const STAND: RavenPose = {
   hip: [-1.6, 3.2, 41], waist: [0.4, 0.6, 50], chest: [2.2, -0.8, 57.5], neck: [1.2, -0.6, 64.4], head: [2.8, -0.8, 75.4], up: 13, left: 15,
   shoulderL: [0, 8.6, 61.4], shoulderR: [0.6, -9, 62.6],
-  handR: [23.2, -15.2, 62], elbowR: [11, -14.4, 53.6], elbowL: [-3, 12.6, 50], handL: [6, 13, 46],
-  grip: ahead(2.6, 63), haft: norm(sub(ahead(5, 125), ahead(0, 3))), ahead: 60, behind: 62,
-  blade: [ahead(5, 121), ahead(16, 128), ahead(29.5, 128), ahead(42, 120), ahead(51.6, 105.6), ahead(57, 86)], plane: TO, inner: ahead(18, 84), folded: true,
+  handR: HELD, elbowR: [10, -14.4, 51.6], elbowL: [-3, 12.6, 50], handL: [6, 13, 46],
+  // (the scythe held low: the shaft from behind her past her hip down to the steel wing, that lies forward close over the floor beside her skirt and rises to its point)
+  grip: HELD, haft: norm(sub(ahead(26, 15), HELD)), ahead: 36, behind: 35,
+  blade: [ahead(12, 18.4), ahead(25, 12.8), ahead(38.5, 10.2), ahead(52, 11.6), ahead(63.6, 17), ahead(72.4, 26.6), ahead(77.6, 39)], plane: TO, inner: ahead(38, 66), folded: true,
   hem: { c: [2.5, 0, 1.6], ahead: 13, behind: 11, side: 10.5 },
   train: [[88, 40, 12], [70, 47, 15], [54, 52, 17], [38, 55, 19], [22, 54, 20], [6, 38, 13], [-10, 35, 12], [-26, 31, 11]],
 };
@@ -88,7 +89,7 @@ export function feather(c: Clay, name: string, m: number, root: V3, dir: V3, up:
 export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: Stamp[]; light: Light } {
   if (view === 'back') q = { ...q, ...BACK };
   const R = viewOf(view === 'rear' || view === 'back' ? 'rear' : view === 'side' ? 'sideL' : 'frontL').rows;
-  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65)));
+  gleam = norm(add(mul(R[0], -0.75), mul(R[1], -0.65))); const over = norm(add(mul(R[0], -0.15), mul(R[1], -1)));
   const c = new Clay(), M: Mats = {};
   Object.assign(M, {
     vane: c.stuff({ cold: 0.72, ramp: FEATHER, gain: 1.04, lift: -0.09, whole: 5, paint: vaned(1) }),
@@ -97,11 +98,18 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
     satin: c.stuff({ reach: 9, ramp: SATIN, gain: 1.0, lift: -0.08, whole: 12, most: 5, paint: (d) => (d.tag === 7 ? (d.p[2] > q.chest[2] - 3 ? -2 : -1) : 0) }),
     bone: c.stuff({ cold: 0.4, ramp: BONE, gain: 1.1, lift: 0.05, whole: 3, bold: 1.7, part: 0, airy: true, paint: (d) => (d.u < 0.2 ? [0, M.down] : [Math.max(1, Math.min(6, (d.u < 0.26 ? 3 : d.u < 0.36 ? 4 : 5) + (d.v > 0.6 ? 1 : d.v < 0.3 ? -2 : 0)))]) }), // (their roots lie in the dark between her plumes)
     // (steel: a tone by its place, the light only leans on it, so that the wing is the same wing however it lies: the flat, the ground edge, the last sharp line; its feathers by halves, their ends pale)
-    steel: c.stuff({ cold: 0.35, ramp: STEEL, gain: 1.1, lift: 0.05, whole: 4, part: 0, airy: true, paint: (d) => { const lean = d.v > 0.66 ? 1 : d.v < 0.22 ? -1 : 0, by = d.tag === 30 ? 5 : d.tag === 3 ? (d.w > 0.62 ? 6 : 5) : d.tag === 2 ? 4 : d.u > 0.88 ? 5 : d.u > 0.7 ? (d.tag % 2 ? 3 : 4) : d.tag % 2 ? 2 : 3; return d.tag ? [Math.max(1, Math.min(6, by + (d.tag === 3 ? Math.min(0, lean) : lean)))] : 0; } }),
+    steel: c.stuff({ cold: q.grip2 ? 0.35 : 0, ramp: STEEL, gain: 1.1, lift: 0.05, whole: 4, part: 0, airy: true, paint: (d) => {
+      const by = d.tag === 30 ? 5 : d.tag === 31 ? (d.w < 0.3 ? 6 : 5) : d.tag === 3 ? (d.w > 0.62 ? 6 : 5) : d.tag === 2 ? 4 : d.u > 0.88 ? 5 : d.u > 0.7 ? (d.tag % 2 ? 3 : 4) : d.tag % 2 ? 2 : 3;
+      // (standing, she holds it low: its flat face is lit all along, its feathers lie in shade under it, by halves, only their ends pale)
+      if (!q.grip2) return d.tag ? by - Math.max(0, Math.min(6, Math.floor(d.v * 7))) : 0;
+      const lean = d.v > 0.66 ? 1 : d.v < 0.22 ? -1 : 0;
+      return d.tag ? [Math.max(1, Math.min(6, by + (d.tag === 3 ? Math.min(0, lean) : lean)))] : 0;
+    } }),
     skin: c.stuff({ cold: 0, ramp: SKIN, gain: 1.15, lift: 0.14, whole: 1, least: 2, paint: (d) => fingers(d.tag) }),
     sweep: c.stuff({ ramp: ramp(...SWEEP_TONES), glows: true, whole: 10, part: 0, paint: (d) => [sweepTone(d.u, d.tag)] }),
     nail: c.stuff({ ramp: ramp('#0d0d1c', '#141629', '#1e2238', '#2a3048'), whole: 1 }),
-    shaft: c.stuff({ cold: 0.4, ramp: SHAFT, gain: 1.3, lift: 0.08, rim: 1, least: 3, whole: 3, bold: 1.5, airy: true }),
+    shaft: c.stuff(q.grip2 ? { cold: 0.4, ramp: SHAFT, gain: 1.3, lift: 0.08, rim: 1, least: 3, whole: 3, bold: 1.5, airy: true }
+      : { cold: 0, ramp: SHAFT, whole: 3, bold: 1.5, part: 0, airy: true, paint: (d) => (dot(d.n, over) > -0.3 ? 6 : 4) - (view === 'front' && d.u < 0.5 ? 1 : 0) - Math.max(0, Math.min(6, Math.floor(d.v * 7))) }), // (its upper side in the light; behind her hand, from in front, it lies under her shoulder)
     hair: c.stuff({ ramp: SATIN, gain: 1.0, lift: -0.08, rim: 1, whole: 5 }),
   });
   // (what is one part for the dark line: all her plumage with the face in it; the bones of her crest; her scythe from the foot to the last feather)
@@ -111,7 +119,7 @@ export function ravenQueen(q: RavenPose, view = 'front'): { clay: Clay; stamps: 
   crest(c, M, q);
   head(c, M, q);
   mantle(c, M, q, view in CLOAK);
-  arms(c, M, q);
+  arms(c, M, q, view === 'rear' || view === 'back');
   scythe(c, M, q);
   if (q.sweep) sweep(c, M, q);
   return { clay: c, stamps: faces(q, view), light: coldLight() };
@@ -683,16 +691,16 @@ const FAR: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
     '.....NNNNMMHHIHkkkh',
     '....NNNMNMMHIIHkkkh',
     '....NNNMNMMHIHHkkkh',
-    '....GNNMNMMHIHHkkkh',
-    '...GGNNNNMMHIHHkkkh',
-    '...GNNMNMMHHIHHkkkh',
-    '...GNNMNMMHHIHHkkkh',
-    '..GGNNMNMMHHIHHkkkh',
-    '..GNNNMNMMHHIHHkkkh',
-    '..GNNMMNMMHIIHkkkkh',
-    '..GNNMNMMMHIIHkkkkh',
-    '..GNNMNMMMHIHHkkkkh',
-    '.GGNNMNMMHHIHHkkkkh',
+    '....NNNMNMMHIHHkkkh',
+    '...NNNNNNMMHIHHkkkh',
+    '...NNNMNMMHHIHHkkkh',
+    '...NNNMNMMHHIHHkkkh',
+    '..NNNNMNMMHHIHHkkkh',
+    '..NNNNMNMMHHIHHkkkh',
+    '..NNNMMNMMHIIHkkkkh',
+    '..NNNMNMMMHIIHkkkkh',
+    '..NNNMNMMMHIHHkkkkh',
+    '.GNNNMNMMHHIHHkkkkh',
     '.GNNNMNMMHHIHHkkkkh',
     '.GNNMMNMMHHIHHkkkkh',
     '.GNNMMNMMHHIHHkkkkh',
@@ -794,67 +802,67 @@ const PLUMES: Record<string, Omit<Stamp, 'on' | 'ink'>> = {
     '........................IHkk....................',
     '........................hIkh....................',
     '.........................II.....................'] },
-  side: { x: 14, y: 23, rows: [
-    '.................N.......I............',
-    '.................N......I.............',
-    '................NMH....Ik.............',
-    '............I...NHH...IHk.............',
-    '............I..NMHH..IHkk......N......',
-    '...........IHk.NMHH.IHHkk....NN.......',
-    '...........IHkNMMHH.IHkkk...NMH.......',
-    '...........IHkNMMHHIHHkk..NNMH........',
-    '...........IHkkMHHHIHkkk.NNMHH........',
-    '...........IHkkMHHHHHkkkNMMHHH........',
-    '...........IHkkMHHIHkkkNMMHHH.........',
-    '.......SSSSTTUUHHHHHkkNNMMHHH.....II..',
-    '....SSSSTTTTTUUUHIHkkkNMMHHH...IIIk...',
-    '...SSSTTTTThhhUUUHkkkNMMHHH.IIIHHk....',
-    '..SSTTTUUUUhhhUUIHkkNMMHHHhIIHHkk.....',
-    '.STTTUUUUUUUhhUUHkkNMMHHHIIHHHkkk.....',
-    '.TTTUUVUUUUUUUUUkkMMHHHHIIHHkkkk......',
-    '.TTUVVUUUUUVVVVVkkMHHHhIHHHkkkk.......',
-    'TTUUUVVVVVVVVVVVhMHHHIIHHkkkkk..NNNNNN',
-    'TUUVVVVVVVVVVVVVhhHHHHHkkkkkhNNNMMMHH.',
-    'TUVVVVV.......hhhhhHHkkkkkNNNMMMHHH...',
-    'TUVVV..........hhhhkkkkNNNMMMMHHHH....',
-    'UVVV............hhhkhMMNMMMHHHHHH.....',
-    'UVV.............hhhhMMMHHHHHHHH.......',
-    'VV...............hhhHHHHHHHhhIII......',
-    'VV...............hhhhhhIIIIIIHHHIIII..',
-    'V................hhhhHHHHHHHHkkkkk....',
-    '.................hhhhkkkkkkkkkkk......',
-    '.................hhhHHkkkkkkkk........',
-    '.................hhhkkHHHHIIII........',
-    '.................hhhhkkkkkkHHII.......',
-    '..................hhhhhkkkkkkkkI......',
-    '.........hhhhhhhhhhhhhhhh.............',
-    '.......hhhhhhhhhhhhhhhhhhhhh..........',
-    '......hhhhhhhhhhhhhhhhhhhhhhh.........',
-    '......hhhhhhhhhhhhMMMMMMhhhhh.........',
-    '......hhhhhhMMMMMMMMMMMhHHHHHh........',
-    '......MMMMMMMMMMMMNNNNMMHHHHHHh.......',
-    '......NNNNMMNNNMMMhNNNMMNMMHHHh.......',
-    '.....hNNNMMMNNNMMhhNNNMMhNMHHHhh......',
-    '.....hhNNMMhhNNMMhhhNNMhhNNMHhhh......',
-    '....hhhNNMMhhhNMhhhhhNMhhhNNHhhhh.....',
-    '...hMMMMNMMMMMhNHHHHhkkkkkhNNkkkk.....',
-    '...hMMMMMMMMMMhHHHHHHkkkkkkkkkkkkh....',
-    '...NNNNMNNNNMMhNMMHHHHHHHkkHHHHkkh....',
-    '...hNNNMNNNNMMMNMMHHHhIHHkkhIHHkkh....',
-    '....NNMMhNNNMMhhNMHHHkIHHkkhIHHkkhh...',
-    '....NNMMhNNNMMhhNMHHkkhIHkkhhIHkkkkh..',
-    '.....NMhhhNNMhkkkNHHHkkIIkkkkIIkkkkk..',
-    '.....HHHHHNNMkkkkhNHHkkhIkkkkhIkkkkk..',
-    '.....HHHHHHNIHHkkkIHHkkhkkkkkhIkkkkkh.',
-    '.....MMMMHHhIHHkkhhIHkkhkkkkkkIkkkkk..',
-    '.....NNMMHHhIHHkkhhIIkkhIkkkkkhIkkkk..',
-    '.....hNMMHHhhIHkhhhhIkkhhIkkkkkIkkkk..',
-    '......NMMHHhhIIkhhhhhIhhhIkkkkhhIkkh..',
-    '......hNMHhhhhhhhhh....hhIIkkkhhIIk...',
-    '.......NHhhhh...........hhIkkkhhhII...',
-    '........N................hhIkhhhh.....',
-    '..........................hhIhh.......',
-    '...........................hh.........'] },
+  side: { x: 15, y: 23, rows: [
+    '..................N.......I............',
+    '..................N......I.............',
+    '.................NMH....Ik.............',
+    '.............I...NHH...IHk.............',
+    '.............I..NMHH..IHkk......N......',
+    '............IHk.NMHH.IHHkk....NN.......',
+    '............IHkNMMHH.IHkkk...NMH.......',
+    '............IHkNMMHHIHHkk..NNMH........',
+    '............IHkkMHHHIHkkk.NNMHH........',
+    '............IHkkMHHHHHkkkNMMHHH........',
+    '............IHkkMHHIHkkkNMMHHH.........',
+    '........SSSSTTUUHHHHHkkNNMMHHH.....II..',
+    '.....SSSSTTTTTUUUHIHkkkNMMHHH...IIIk...',
+    '....SSSTTTTThhhUUUHkkkNMMHHH.IIIHHk....',
+    '...SSTTTUUUUhhhUUIHkkNMMHHHhIIHHkk.....',
+    '..STTTUUUUUUUhhUUHkkNMMHHHIIHHHkkk.....',
+    '..TTTUUVUUUUUUUUUkkMMHHHHIIHHkkkk......',
+    '..TTUVVUUUUUVVVVVkkMHHHhIHHHkkkk.......',
+    '.TTUUUVVVVVVVVVVVhMHHHIIHHkkkkk..NNNNNN',
+    '.TUUVVVVVVVVVVVVVhhHHHHHkkkkkhNNNMMMHH.',
+    '.TUVVVVV.......hhhhhHHkkkkkNNNMMMHHH...',
+    '.TUVVV..........hhhhkkkkNNNMMMMHHHH....',
+    '.UVVV............hhhkhMMNMMMHHHHHH.....',
+    '.UVV.............hhhhMMMHHHHHHHH.......',
+    '.VV...............hhhHHHHHHHhhIII......',
+    '.VV...............hhhhhhIIIIIIHHHIIII..',
+    '.V................hhhhHHHHHHHHkkkkk....',
+    '..................hhhhkkkkkkkkkkk......',
+    '..................hhhHHkkkkkkkk........',
+    '..................hhhkkHHHHIIII........',
+    '..................hhhhkkkkkkHHII.......',
+    '...................hhhhhkkkkkkkkI......',
+    '..........hhhhhhhhhhhhhhhh.............',
+    '........hhhhhhhhhhhhhhhhhhhhh..........',
+    '...hhh.hhhhhhhhhhhhhhhhhhhhhhh.........',
+    '..hhhh.hhhhhhhhhhhhMMMMMMhhhhh.........',
+    '..hhhhhhhhhhhMMMMMMMMMMMhHHHHHh........',
+    '.kkkkkkMMMMMMMMMMMMNNNNMMHHHHHHh.......',
+    'hkkkkkkNNNNMMNNNMMMhNNNMMNMMHHHh.......',
+    'kkkkkkhNNNMMMNNNMMhhNNNMMhNMHHHhh......',
+    'IHHHkkhhNNMMhhNNMMhhhNNMhhNNMHhhh......',
+    'IHHkkkhhNNMMhhhNMhhhhhNMhhhNNHhhhh.....',
+    'IIHkkhMMMNMMMMMhNHHHHhkkkkkhNNkkkk.....',
+    'hIHkkMMMMMMMMMMhHHHHHHkkkkkkkkkkkkh....',
+    '.IHkNNNNMNNNNMMhNMMHHHHHHHkkHHHHkkh....',
+    '.Ik.hNNNMNNNNMMMNMMHHHhIHHkkhIHHkkh....',
+    '.....NNMMhNNNMMhhNMHHHkIHHkkhIHHkkhh...',
+    '.....NNMMhNNNMMhhNMHHkkhIHkkhhIHkkkkh..',
+    '......NMhhhNNMhkkkNHHHkkIIkkkkIIkkkkk..',
+    '......HHHHHNNMkkkkhNHHkkhIkkkkhIkkkkk..',
+    '......HHHHHHNIHHkkkIHHkkhkkkkkhIkkkkkh.',
+    '......MMMMHHhIHHkkhhIHkkhkkkkkkIkkkkk..',
+    '......NNMMHHhIHHkkhhIIkkhIkkkkkhIkkkk..',
+    '......hNMMHHhhIHkhhhhIkkhhIkkkkkIkkkk..',
+    '.......NMMHHhhIIkhhhhhIhhhIkkkkhhIkkh..',
+    '.......hNMHhhhhhhhhh....hhIIkkkhhIIk...',
+    '........NHhhhh...........hhIkkkhhhII...',
+    '.........N................hhIkhhhh.....',
+    '...........................hhIhh.......',
+    '............................hh.........'] },
   back: { x: 14, y: 23, rows: [
     '.................N.......I............',
     '.................N......I.............',
@@ -1115,8 +1123,8 @@ const FACE = { w: '#fcfafb', a: '#e4e0ec', b: '#b9b4d0', c: '#807aa8', d: '#4a44
 const HAND = { w: '#fcfafb', a: '#dcd8e8', b: '#b0aaca', c: '#7d74a4' };
 function faces(q: RavenPose, view: string): Stamp[] {
   const on = q.head, ink = PLUME, laid = (r: Record<string, Omit<Stamp, 'on' | 'ink'>>, o: Partial<Stamp> = {}): Stamp[] => (r[view] ? [{ on, ink, kin: 'plumage', ...o, ...r[view] }] : []);
-  const fists = q.grip2 ? [gripOf(q.grip, 'lying', HAND, { kin: 'armL' }), gripOf(q.grip2, 'lying', HAND, { kin: 'armR' })] : [gripOf(q.grip, 'up', HAND, { over: view === 'rear' || view === 'back', kin: 'armR' })];
-  return [...laid(OPENED, { behind: true }), ...laid(SHED, { behind: true, loose: true }), ...laid(FAR, { behind: true }), ...laid(CLOAK, { under: /^(crest|arm|hand|shaft|beak)/ }), ...laid(STRIDE, { ink: GOWN, kin: 'body', under: /^(arm|shaft|steel|flat|edge|joint|sweep)/ }), ...face(q, view), ...laid(PLUMES, view === 'rear' ? { under: /^crest/ } : {}), ...laid(ARM, { ink: { ...PLUME, ...GOWN }, kin: 'armL' }), ...fists];
+  const fists = q.grip2 ? [gripOf(q.grip, 'lying', HAND, { kin: 'armL' }), gripOf(q.grip2, 'lying', HAND, { kin: 'armR' })] : [gripOf(q.grip, view === 'front' ? 'slant' : 'slope', HAND, { over: view === 'rear' || view === 'back', kin: 'armR' })];
+  return [...laid(OPENED, { behind: true }), ...laid(SHED, { behind: true, loose: true }), ...laid(FAR, { behind: true }), ...laid(CLOAK, { under: view === 'rear' || view === 'back' ? /^(crest|hand|shaft|steel|flat|edge|joint|beak)/ : /^(crest|arm|hand|shaft|beak)/ }), ...laid(STRIDE, { ink: GOWN, kin: 'body', under: /^(arm|shaft|steel|flat|edge|joint|sweep)/ }), ...face(q, view), ...laid(PLUMES, view === 'rear' ? { under: /^(crest|shaft)/ } : view === 'front' ? { under: /^shaft/ } : {}), ...laid(ARM, { ink: { ...PLUME, ...GOWN }, kin: 'armL' }), ...fists];
 }
 function face(q: RavenPose, view: string): Stamp[] {
   if (view === 'front') return [{ on: q.head, x: 6, y: 4, over: /^(face|nose|hair)$/, ink: FACE, kin: 'plumage', rows: [
@@ -1247,10 +1255,10 @@ function mantle(c: Clay, M: Mats, q: RavenPose, ghost: boolean): void {
   }
 }
 
-function arms(c: Clay, M: Mats, q: RavenPose): void {
+function arms(c: Clay, M: Mats, q: RavenPose, behind: boolean): void {
   // (her fists are laid by hand: `faces`)
   for (const s of [1, -1] as const) {
-    if (s > 0 && (q.folded || q.grip2)) continue; // (under the cloak, or laid by hand: ARM)
+    if (s > 0 ? q.folded || q.grip2 : behind && !q.grip2) continue; // (under the cloak, or laid by hand: ARM)
     const sh = s > 0 ? q.shoulderL : q.shoulderR, el = s > 0 ? q.elbowL : q.elbowR, ha = s > 0 ? q.handL : q.handR;
     c.tube(s > 0 ? 'armL' : 'armR', M.skin, [lerp3(sh, el, s > 0 ? 0.42 : 0.1), lerp3(sh, el, 0.6), el, lerp3(el, ha, 0.45), ha], [2.2, 2.1, 1.8, 1.75, 1.2], { n: 10, steps: 18 });
   }
@@ -1258,24 +1266,24 @@ function arms(c: Clay, M: Mats, q: RavenPose): void {
 
 function scythe(c: Clay, M: Mats, q: RavenPose): void {
   const butt = at3(q.grip, q.haft, -q.ahead), head = at3(q.grip, q.haft, q.behind);
-  c.tube('shaft', M.shaft, [butt, q.grip, head], [0.5, 1.0, 1.25], { n: 6, steps: 34, bump: (t) => (Math.abs(t - 0.93) < 0.02 ? 0.5 : 0) });
+  c.tube('shaft', M.shaft, [butt, q.grip, head], q.grip2 ? [0.5, 1.0, 1.25] : [1.0, 1.3, 1.45], { n: 6, steps: 34, bump: (t) => (Math.abs(t - 0.93) < 0.02 ? 0.5 : 0) });
   // THE WING: one broad crescent. Along its inner side the ground edge; its outer side is steel feathers, close one over the next, only their ends stand off it like teeth, all toward its point
-  const S = 48, arc = even(q.blade, S), n = q.plane, F = 8, broad = [2.4, 4.0, 5.2, 5.6, 5.0, 3.7, 2.1, 0.08];
+  const S = 48, arc = even(q.blade, S), n = q.plane, F = 8, slim = q.grip2 ? 1 : 0.82, broad = [2.4, 4.0, 5.2, 5.6, 5.0, 3.7, 2.1, 0.08].map((v) => v * slim); // (lying low it is seen in its full breadth: a little slimmer)
   const at = (t: number): { p: V3; t: V3; o: V3; w: number } => { const x = Math.max(0, Math.min(0.9999, t)) * S, i = Math.floor(x), p = lerp3(arc[i], arc[i + 1], x - i), g = norm(sub(arc[Math.min(S, i + 2)], arc[Math.max(0, i - 1)])); let o = norm(cross(n, g)); if (dot(o, sub(p, q.inner)) < 0) o = mul(o, -1); return { p, t: g, o, w: read(broad, t) }; };
   for (let i = 0; i < F; i++) {
     const t0 = -0.04 + (0.8 * i) / F, t1 = t0 + 0.31, tip = at(t1), line: V3[] = [];
     // (each follows the curve, and leaves it at its end)
-    for (let k = 0; k <= 6; k++) { const u = k / 6, a = at(mixn(t0, t1, u)); line.push(at3(a.p, a.o, a.w * mixn(0.1, 0.62, u) + (u > 0.45 ? (u - 0.45) * 1.8 * (5.6 - i * 0.42) : 0), n, 1.15 + (F - i) * 0.14)); }
+    for (let k = 0; k <= 6; k++) { const u = k / 6, a = at(mixn(t0, t1, u)); line.push(at3(a.p, a.o, a.w * mixn(0.1, 0.62, u) + (u > 0.45 ? (u - 0.45) * 1.8 * (5.6 - i * 0.42) * (q.grip2 || i < F - 1 ? slim : 0.1) : 0), n, 1.15 + (F - i) * 0.14)); }
     feather(c, `steel${i}`, M.steel, line[0], tip.t, turn(n, tip.t, 24), 1, Math.max(1.8, tip.w * 0.56), { line, fold: 0.2, tag: 10 + i * 2, halves: true });
   }
   const rows = arc.map((_, i) => at(i / S)), line = (k: number, h: number): V3[] => rows.map((r) => at3(r.p, r.o, k * r.w, n, h));
   for (const s of [1, -1]) {
     const back = [line(0.6, 0.2 * s), line(0.12, 0.7 * s)], edge = [line(0.16, 0.7 * s), line(-0.62, 0.55 * s), line(-1, 0)];
     c.folds('flat', M.steel, s > 0 ? back : back.reverse(), { steps: S, tag: 2 });
-    c.folds('edge', M.steel, s > 0 ? edge : edge.reverse(), { steps: S, tag: 3 });
+    c.folds('edge', M.steel, s > 0 ? edge : edge.reverse(), { steps: S, tag: s > 0 || q.grip2 ? 3 : 31 });
   }
   // (the wing's own joint, where it is let into the shaft)
-  c.lump('joint', M.steel, head, q.haft, 3.4, norm(cross(n, q.haft)), 2.8, n, 2, { n: 8, up: 5 });
+  c.lump('joint', M.steel, head, q.haft, 3.4, norm(cross(n, q.haft)), 2.8, n, 2, { n: 8, up: 5, tag: q.grip2 ? 0 : 30 });
 }
 /** THE WAY THE BLADE HAS COME (queen_kit.ts `sweepOf`). */
 function sweep(c: Clay, M: Mats, q: RavenPose): void {
