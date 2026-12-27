@@ -31,7 +31,7 @@ void vertex() { at = UV; }
 void fragment() {
 	bool lit = at.x > burnt;
 	vec4 c = COLOR;
-	if (at.y > 1.5) { c.a *= mix(0.42, 0.55, lit ? calm : 0.0); }
+	if (at.y > 1.5) { c.a *= 0.7; }
 	else if (at.y > 0.5) { c.a *= lit ? 1.0 : 0.0; }
 	else { c.a *= lit ? calm : 0.34; }
 	if (flare > 0.0 && at.y < 1.5) { c = vec4(mix(c.rgb, vec3(1.0), flare), 1.0); }
@@ -46,6 +46,7 @@ class Ring extends Node2D:
 	## (whose it is; the time it had as it began; since when it flares, -1 not)
 	var g: Dictionary = {}
 	var had := 1.0
+	var left := 1.0
 	var flares := -1.0
 	## (where the spark is on it: a place a part of the way round, INF where the ring is not seen)
 	var way := PackedVector2Array()
@@ -78,6 +79,7 @@ var kit = null
 var _of := {}
 var _turrets := {}
 var _signed := ""
+var _todo: Array = []
 var _was := {}
 var _spark: Spark
 
@@ -204,6 +206,7 @@ func barrels(dt: float, stands: Callable) -> void:
 		var r: Ring = _new(Vector2(g["x"], g["y"]), kit.keg_r() * float(kit.h.loadout.r(1)["size"]), [], true)
 		r.g = g
 		r.had = maxf(0.01, float(g["t"]))
+		r.left = r.had
 		g["ring"] = r
 		_of[r] = true
 	for r: Ring in _of.keys():
@@ -221,8 +224,11 @@ func barrels(dt: float, stands: Callable) -> void:
 			_of.erase(r)
 			r.queue_free()
 			continue
-		if r.g.get("set_off", false):
-			# (set off by another: all of it at once)
+		# (set off by another barrel or by his Big One: all of it at once, not a spark that leaps)
+		if r.g.get("set_off", false) or r.left - float(r.g["t"]) > dt + 0.2:
+			r.g["set_off_ring"] = true
+		r.left = float(r.g["t"])
+		if r.g.has("set_off_ring"):
 			mat.set_shader_parameter("burnt", -1.0)
 			mat.set_shader_parameter("flare", 1.0)
 			continue
@@ -266,10 +272,20 @@ func turrets(up: Array) -> void:
 		sign += "%d %.2f %.2f %.2f;" % [int(q[0]), q[1].x, q[1].y, q[2]]
 	if sign != _signed:
 		_signed = sign
-		for id in _turrets:
+		for id in _turrets.keys():
+			if not up.any(func(q): return int(q[0]) == id):
+				_turrets[id].queue_free()
+				_turrets.erase(id)
+		# (the outlines that change with it, one a frame, the new turret's first: three at once would be felt)
+		_todo = up.map(func(q): return int(q[0]))
+		_todo.sort_custom(func(a, b): return int(_turrets.has(a)) < int(_turrets.has(b)))
+	if not _todo.is_empty():
+		var id: int = _todo.pop_front()
+		var q: Array = up.filter(func(o): return int(o[0]) == id)[0]
+		if _turrets.has(id):
 			_turrets[id].queue_free()
-		_turrets.clear()
-		for q in up:
-			_turrets[int(q[0])] = _new(q[1], q[2], up.filter(func(o): return o != q).map(func(o): return [o[1], o[2]]), false)
+		_turrets[id] = _new(q[1], q[2], up.filter(func(o): return int(o[0]) != id).map(func(o): return [o[1], o[2]]), false)
 	for q in up:
+		if not _turrets.has(int(q[0])):
+			continue
 		(_turrets[int(q[0])].material as ShaderMaterial).set_shader_parameter("calm", lerpf(1.0, CALM, clampf((float(q[3]) - BRIGHT) / 0.25, 0.0, 1.0)))
