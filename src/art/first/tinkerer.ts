@@ -44,7 +44,7 @@ const metal = (lit0: number, lit1: number, base = 0.6) => (d: Look): number => {
   return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.7 * d.occ;
 };
 const hair: Stuff = { tones: HAIR, shade: (d) => { const lit = 1.7 + 2.5 * d.nl, dark = 1.0 + 0.7 * clamp(d.ny) + 0.4 * clamp(-d.nx); return dark + (lit - dark) * step(0.3, 0.7, d.sun) - 0.5 * d.occ; }, rim: 0.8, under: 0.9, whole: 4 };
-const lock: Stuff = { ...hair, most: 3 };
+const lock: Stuff = { ...hair, most: 2 };
 const denim: Stuff = { tones: DENIM, shade: cloth(1.6, 2.5, 1.0), rim: 0.6, under: 0.9, whole: 5 };
 const patch: Stuff = { tones: DENIM, shade: (d) => cloth(1.6, 2.5, 1.0)(d) + 0.9, rim: 0.3, under: 0.5, whole: 4 };
 const shirt: Stuff = { tones: SHIRT, shade: cloth(1.7, 2.5, 1.2), rim: 0.5, under: 0.9, whole: 4 };
@@ -327,7 +327,7 @@ function pack(f: Form, s: Skeleton, turns: number): V3 {
   f.loft([band(-hz - 1.4, 0.45), band(-hz, 0.9), band(-hz + 1.2, 1), band(hz - 2, 1), band(hz - 0.4, 0.86), band(hz + 0.9, 0.5), band(hz + 1.3, 0.2)], { cap: [true, true] });
   for (const z of [-hz + 2.6, hz - 3.2]) { f.begin(`hoop${z}`, brass); f.loft([band(z - 0.9, 1, 0.1), band(z - 0.8, 1, 0.7), band(z + 0.8, 1, 0.7), band(z + 0.9, 1, 0.1)]); }
   // (the pipe: out of the boiler's side, up, out and back, a wide mouth)
-  const way = [P(cx - 0.6, -hy + 0.6, cz - 3), P(cx - 1.4, -hy - 2.2, cz - 3), P(cx - 2.4, -hy - 5.4, cz - 1.6), P(cx - 3, -hy - 7.2, cz + 2), P(cx - 3.4, -hy - 7.6, cz + 7), P(cx - 4.2, -hy - 8.2, cz + 12)];
+  const way = [P(cx - 0.6, -hy + 0.6, cz - 3), P(cx - 1.4, -hy - 2.2, cz - 3), P(cx - 2.4, -hy - 5.4, cz - 1.6), P(cx - 3, -hy - 7.2, cz + 2), P(cx - 4.4, -hy - 7.6, cz + 5.6), P(cx - 7, -hy - 8.2, cz + 8.6)];
   f.begin('pipe', brass, -0.4);
   f.tube(way, [1.7, 1.75, 1.75, 1.75, 1.8, 1.9], u0, 10);
   const m = way[5], md = norm(sub(way[5], way[4])), mx = sq(u0, md), my = cross(md, mx);

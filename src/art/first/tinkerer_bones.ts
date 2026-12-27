@@ -37,8 +37,8 @@ export const TF_STANDS: Record<'vee' | 'shoulder' | 'low', Bones> = {
   // the wrench lifted out from her right hip, its jaws high beside her; her left hand low and open, ready to snatch
   vee: {
     ...S0, px: 0, py: 1, pz: -4.2, yaw: 12, pitch: 5, twist: -30, bend: 7, side: 4, faceTurn: 4, faceUp: 12, faceTilt: -5,
-    rhIn: 2, rhx: 0, rhy: -22.5, rhz: 37, re: -10, lhIn: 2, lhx: 5, lhy: 21, lhz: 34, le: -24,
-    lfx: -4, lfy: 10, lft: 34, lk: 30, rfx: 5, rfy: -9, rft: -18, rk: -12, wAz: -92, wEl: 61, wRoll: 4,
+    rhIn: 2, rhx: 3.5, rhy: -22.5, rhz: 36.5, re: -10, lhIn: 2, lhx: 5, lhy: 21, lhz: 34, le: -24,
+    lfx: -4, lfy: 10, lft: 34, lk: 30, rfx: 5, rfy: -9, rft: -18, rk: -12, wAz: -64, wEl: 60, wRoll: -10,
   },
   // over her right shoulder, the jaws behind her head; her left fist on her hip
   shoulder: {

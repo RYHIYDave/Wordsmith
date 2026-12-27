@@ -36,7 +36,7 @@ export function runAt(k: number): Bones {
     px: 1.5, py: 0.9 * s, pz: -4.6 - 1.7 * beat, yaw: -11 * lead, pitch: 17, roll: 3 * s, twist: 20 * lead - 6, bend: 13 + 2 * beat, side: -2 * s, hunch: 4,
     faceTurn: 2, faceUp: 6, faceTilt: -3 - 2 * s,
     // the wrench out at her right, its jaws ahead of her, dipping with each step
-    rhIn: 0, rhx: 7 - 3.5 * lead, rhy: -9.5, rhz: -13.5 + 0.9 * beat, re: -14, wAz: -80 + 5 * lead, wEl: 34 + 4 * cos(2 * (k - 0.26)), wRoll: -4,
+    rhIn: 0, rhx: 7 - 3.5 * lead, rhy: -9.5, rhz: -13.5 + 0.9 * beat, re: -14, wAz: -68 + 5 * lead, wEl: 53 + 4 * cos(2 * (k - 0.26)), wRoll: -8,
     // the left arm pumps
     lhIn: 0, lhx: -2.5 - 12.5 * lead, lhy: 5 - 2 * Math.abs(lead), lhz: -13 + 3.5 * lead * lead + 2.5 * -lead, le: -26,
     lfx: L[0], lfy: -1, lfz: L[1], lfp: L[2], lft: 6, lk: 8, rfx: R[0], rfy: 1, rfz: R[1], rfp: R[2], rft: -6, rk: -8,
@@ -55,6 +55,6 @@ export function loopOf(at: (k: number) => Bones, secs: number, n: number, wind: 
   return out;
 }
 export const standWind = (k: number): V3 => [-20 - 9 * sin(k) - 5 * sin(2 * k + 0.2), 6 * cos(k), 5 + 5 * sin(2 * k)];
-export const runWind = (k: number): V3 => [-150, 10 * sin(k), 22 + 14 * cos(2 * k)];
+export const runWind = (k: number): V3 => [-190, 12 * sin(k), 10 + 14 * cos(2 * k)];
 export const standLoop = (n: number): Beat[] => loopOf(standAt, STAND, n, standWind, 0.2);
 export const runLoop = (n: number): Beat[] => loopOf(runAt, RUN, n, runWind, 0.8);
